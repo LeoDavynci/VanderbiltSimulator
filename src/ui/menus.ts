@@ -28,7 +28,7 @@ import { buildWorldMap, type WaypointAccess } from "./worldMap";
 import { buildRoster, fillRoster } from "./online";
 import { sendSuggestion } from "../core/suggestions";
 import { buildGuide, type GuideView } from "./howToPlay";
-import { guideSteps } from "./howToPlayData";
+import { guideSteps, newsSteps, NEWS_ID } from "./howToPlayData";
 
 type Tab = "controls" | "graphics" | "sound" | "profile";
 const TABS: readonly (readonly [Tab, string])[] = [["controls", "CONTROLS"], ["graphics", "GRAPHICS"], ["sound", "SOUND"], ["profile", "PROFILE"]];
@@ -170,7 +170,7 @@ export class Menus implements System {
     window.addEventListener("keydown", (e) => {
       if (e.repeat || this.screen === "title" || this.screen === "connecting" || (this.inTitle && this.screen === "none")) return;
       if (e.code === "Escape" && performance.now() - this.lockOpenedAt < 100) return; // same Esc press already handled
-      if (this.screen === "howto" && (e.code === "ArrowRight" || e.code === "ArrowLeft")) { this.guide?.go(e.code === "ArrowRight" ? 1 : -1); return; }
+      if ((this.screen === "howto" || this.screen === "news") && (e.code === "ArrowRight" || e.code === "ArrowLeft")) { this.guide?.go(e.code === "ArrowRight" ? 1 : -1); return; }
       if (e.code === "Escape" && this.screen === "none" && this.escapeHook?.()) { this.escapeAt = performance.now(); return; }
       let next: Screen | null = null;
       if (e.code === "Escape") next = escapeTarget(this.screen, this.back);
@@ -240,14 +240,19 @@ export class Menus implements System {
     }
     if (!this.canPlay) { this.show("connecting"); return; }
     this.enterWorld();
-    safeRequestPointerLock(this.canvas);
+    if (this.screen === "none") safeRequestPointerLock(this.canvas);
   }
 
   private enterWorld(): void {
     this.joiningFromTitle = false;
     this.inTitle = false;
     this.host.backdrop(false);
-    this.show("none");
+    if (this.save.newsSeen !== NEWS_ID) { // once per week's popup; Esc or DONE hands the mouse back
+      this.save.newsSeen = NEWS_ID;
+      writeSave(this.save);
+      this.back = "none";
+      this.show("news");
+    } else this.show("none");
   }
 
   private get canPlay(): boolean {
@@ -271,6 +276,7 @@ export class Menus implements System {
     if (s === "character") return this.characterScreen();
     if (s === "howto") return this.howToPlayScreen();
     if (s === "suggest") return this.suggestionScreen();
+    if (s === "news") return this.newsScreen();
     const card = el("div", "u-panel u-card u-logcard u-creditcard");
     el("div", "u-lbl u-head", "Credits", card);
     card.appendChild(buildCredits(credits));
@@ -310,6 +316,14 @@ export class Menus implements System {
   private howToPlayScreen(): HTMLElement {
     const k = funSettings(this.save).keys, d = CONFIG.funMode.keys, name = (code: string | null, fallback: string) => (code ? keyLabel(code) : `${keyLabel(fallback)}?`);
     this.guide = buildGuide(guideSteps({ swing: name(k.swing, d.swing), glider: name(k.glider, d.glider), dive: name(k.dive, d.dive), map: keyLabel("KeyM") }), { onClose: () => this.show(this.back) });
+    return this.guide.root;
+  }
+
+  private newsScreen(): HTMLElement {
+    const k = funSettings(this.save).keys, d = CONFIG.funMode.keys;
+    const steps = newsSteps({ swing: k.swing ? keyLabel(k.swing) : `${keyLabel(d.swing)}?`, glider: "", dive: "", map: "" });
+    for (const s of steps) for (const f of s.figures) if (f.kind === "photo") new Image().src = f.src; // so a page flip does not wait on the picture
+    this.guide = buildGuide(steps, { onClose: () => this.resume() }, "NEW THIS WEEK");
     return this.guide.root;
   }
 

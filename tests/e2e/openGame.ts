@@ -43,6 +43,8 @@ export async function openGame(relay?: (socket: WebSocketRoute) => void): Promis
     await page.getByRole("button", { name: "PLAY", exact: true }).click({ timeout: 480_000 });
     await page.getByLabel("CHOOSE A NAME").fill("Screenshot");
     await page.getByRole("button", { name: "PLAY", exact: true }).click();
+    await page.locator(".u-screen.s-news, .u-screen.s-none").first().waitFor({ state: "attached" });
+    if (await page.locator(".u-screen.s-news").count()) await page.keyboard.press("Escape"); // the NEW THIS WEEK popup, once per save
     await page.locator(".u-screen").waitFor({ state: "hidden" });
     return { page, errors, close };
   } catch (e) {
