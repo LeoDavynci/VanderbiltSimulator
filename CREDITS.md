@@ -109,3 +109,7 @@ Original procedural geometry and colors for this project. Based on the existing 
 ## Medical Center Drive and the Garland walk
 
 Original procedural geometry and glass shader for the project. Campus map and height data use the OpenStreetMap and USGS sources and licenses listed above. The plaza includes a study of Herb Alpert's *Guardian Spirit*, a red steel piece outside Eskind and the open loop near Medical Center North. The artworks and trademarks remain with their owners. Private videos IMG_5715, IMG_5716 and IMG_5718, Google Street View and Vanderbilt reference photographs were used for visual comparison only. No source photos, clips or panorama textures ship with the game. See the [exterior report](docs/fit-reports/medical-drive.md) for references.
+
+## NEW THIS WEEK popup photos
+
+public/news/*.jpg are screenshots of this game, taken in the project's own build. The scenes use the project's original geometry. Meteor, Roth dining hall, Alumni Cafe and web swing, December 2026. No outside imagery.

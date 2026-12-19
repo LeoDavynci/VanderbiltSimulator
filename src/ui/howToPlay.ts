@@ -36,6 +36,10 @@ function figure(parent: HTMLElement, f: GuideFigure): void {
   if (f.kind === "keys") {
     const row = el("div", f.layout === "wasd" ? "u-gkeys wasd" : "u-gkeys", "", box);
     for (const k of f.keys) keycap(row, k, f.layout === "wasd" ? `k-${k.toLowerCase()}` : "");
+  } else if (f.kind === "photo") {
+    const img = el("img", "u-gphoto", "", box) as HTMLImageElement;
+    img.src = f.src;
+    img.alt = f.caption;
   } else if (f.kind === "mouse") mouseArt(box, f.button);
   else if (f.kind === "slot") {
     const slot = el("div", "u-gslot", "", box);
@@ -46,7 +50,7 @@ function figure(parent: HTMLElement, f: GuideFigure): void {
     const chip = el("div", "u-gslot map", "", box);
     chip.appendChild(icon("map"));
   }
-  el("div", "u-gcap", f.caption, box);
+  if (f.kind !== "photo") el("div", "u-gcap", f.caption, box);
 }
 
 function fillLine(p: HTMLElement, line: string): void {
@@ -56,15 +60,15 @@ function fillLine(p: HTMLElement, line: string): void {
   }
 }
 
-export function buildGuide(steps: readonly GuideStep[], h: GuideHandlers): GuideView {
+export function buildGuide(steps: readonly GuideStep[], h: GuideHandlers, heading = "HOW TO PLAY"): GuideView {
   let index = 0;
   const card = el("div", "u-panel u-guide");
   card.setAttribute("role", "dialog");
-  card.setAttribute("aria-label", "How to play");
+  card.setAttribute("aria-label", heading.toLowerCase());
   const head = el("div", "u-ghead", "", card);
   const title = el("div", "u-glbl", "", head);
   el("i", "u-gdot", "", title);
-  title.append("HOW TO PLAY");
+  title.append(heading);
   const close = el("button", "u-btn u-gclose", "CLOSE", head);
   close.onclick = h.onClose;
   const art = el("div", "u-gart", "", card);
