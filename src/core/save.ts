@@ -51,7 +51,6 @@ export interface SaveData {
   bestSnowScore?: number;
   newsSeen?: string; // id of the last NEW THIS WEEK popup shown
   swingTipSeen?: boolean; // the first-time web swing tip has been shown
-  name?: string;
   look?: Look; // character screen choice, normalized on load
   settings: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; quality?: Tier; resolution?: number; fpsCap?: number; renderDistance?: number; fun?: FunSettings }; // quality unset means pick from hardware
 }
@@ -65,12 +64,17 @@ export const defaultSave = (): SaveData => ({
 });
 
 // A missing, corrupt, or wrong-version save starts fresh and never throws.
-export function loadSave(store: Pick<Storage, "getItem"> = localStorage): SaveData {
+export function loadSave(store: Pick<Storage, "getItem"> & Partial<Pick<Storage, "setItem">> = localStorage): SaveData {
   try {
     const raw = store.getItem(CONFIG.save.key);
-    const data = raw ? (JSON.parse(raw) as SaveData) : null;
+    const data = raw ? (JSON.parse(raw) as SaveData & { name?: unknown }) : null;
     const d = defaultSave();
-    return data?.version === 1 ? { ...d, ...data, settings: { ...d.settings, ...data.settings } } : d;
+    if (data?.version !== 1) return d;
+    const hadName = "name" in data;
+    delete data.name;
+    const save: SaveData = { ...d, ...data, settings: { ...d.settings, ...data.settings } };
+    if (hadName && store.setItem) writeSave(save, store as Pick<Storage, "setItem">);
+    return save;
   } catch {
     return defaultSave();
   }

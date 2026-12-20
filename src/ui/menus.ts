@@ -39,11 +39,12 @@ const TABS: readonly (readonly [Tab, string])[] = [["controls", "CONTROLS"], ["g
 // What the menus need from the rest of the game. main.ts supplies it so the menus never import the walker.
 export interface MenuHost {
   account: Account;
+  guestName: string;
   backdrop(on: boolean): void; // title screen camera
   front(on: boolean): void; // character screen camera
   orbit(turn: number, tip: number, zoom: number, panX: number, panY: number): void;
   look(l: Look): void;
-  multiplayer: { state(): LobbyState; count(): Promise<number | null>; join(name: string): void; leave(): void };
+  multiplayer: { state(): LobbyState; count(): Promise<number | null>; join(): void; leave(): void };
   squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
   progress(): { found: number; total: number }; // places discovered, out of the named buildings
   syncState(): SyncState; // whether progress is reaching the account
@@ -113,9 +114,8 @@ export class Menus implements System {
     document.body.classList.add("is-title"); // keep the HUD off until the title is dismissed, loading screen included
     host.backdrop(true);
     host.look(this.look);
-    host.account.onChange = () => { // the account's name is the player's name, on this device too
+    host.account.onChange = () => {
       const name = tidyName(host.account.name);
-      if (name) { save.name = name; writeSave(save); }
       events.emit("accountChanged", { name: name || null });
     };
     // The title is up at once; Play and the character screen wait for the world, with the progress on the Play button.
@@ -235,9 +235,7 @@ export class Menus implements System {
 
   private play(): void {
     if (this.inTitle) {
-      const name = tidyName(this.save.name);
-      if (!name) { this.show("name"); return; }
-      this.host.multiplayer.join(name);
+      this.host.multiplayer.join();
       if (this.host.multiplayer.state() === "connecting") {
         this.joiningFromTitle = true;
         return;
@@ -274,7 +272,6 @@ export class Menus implements System {
   private build(s: Exclude<Screen, "none">): HTMLElement {
     if (s === "title") return this.titleScreen();
     if (s === "connecting") return this.connectionScreen();
-    if (s === "name") return this.nameScreen();
     if (s === "account") return this.accountPanel();
     if (s === "settings") return this.settingsPanel();
     if (s === "map") return this.mapScreen();
@@ -377,30 +374,6 @@ export class Menus implements System {
     return card;
   }
 
-  private nameScreen(): HTMLElement {
-    const card = el("div", "u-panel u-card");
-    const form = el("form", "", "", card);
-    el("label", "u-lbl u-head", "CHOOSE A NAME", form).htmlFor = "player-name";
-    const name = el("input", "u-name", "", form);
-    name.id = "player-name";
-    name.maxLength = NAME_MAX;
-    name.setAttribute("autocomplete", "nickname");
-    const play = el("button", "u-btn primary", "PLAY", form);
-    play.disabled = true;
-    name.oninput = () => { play.disabled = !tidyName(name.value); };
-    form.onsubmit = (event) => {
-      event.preventDefault();
-      const value = tidyName(name.value);
-      if (!value) return;
-      this.save.name = value;
-      writeSave(this.save);
-      this.play();
-    };
-    this.btn(card, "BACK", () => this.show("title"));
-    queueMicrotask(() => { if (name.isConnected) name.focus(); });
-    return card;
-  }
-
   private connectionScreen(): HTMLElement {
     const state = this.displayedConnection = this.host.multiplayer.state();
     const card = el("div", "u-panel u-card");
@@ -479,8 +452,8 @@ export class Menus implements System {
   private profileTab(body: HTMLElement): void {
     const { email } = this.host.account, places = this.host.progress();
     el("div", "u-lbl u-sect", "NAME", body);
-    const who = el("div", "u-sub", email ? `Signed in as ${email}` : "Playing as a guest");
-    this.nameInput(body, who);
+    const who = el("div", "u-sub", email ? `Signed in as ${email}` : `Playing as ${this.host.guestName}`);
+    if (email) this.nameInput(body, who);
     body.appendChild(who);
     const actions = el("div", "u-foot", "", body);
     this.btn(actions, "EDIT CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); });
@@ -526,16 +499,15 @@ export class Menus implements System {
   /** In the world, not on the title screen: what counts as time played. */
   get playing(): boolean { return !this.inTitle; }
 
-  /** Typing saves on this device; leaving the box also saves to the account, and says how that went in `status`. */
   private nameInput(parent: HTMLElement, status: HTMLElement): void {
+    const account = this.host.account;
     const name = el("input", "u-name", "", parent);
-    name.maxLength = NAME_MAX; name.placeholder = "Your name"; name.value = this.save.name ?? ""; name.setAttribute("aria-label", "Name");
-    name.oninput = () => { this.save.name = name.value; writeSave(this.save); };
+    name.maxLength = NAME_MAX; name.placeholder = "Your name"; name.value = account.name ?? ""; name.setAttribute("aria-label", "Name");
     name.onchange = () => {
-      const account = this.host.account;
-      if (!account.email) return;
-      if (!tidyName(name.value)) { name.value = this.save.name = account.name ?? ""; writeSave(this.save); return; } // an account keeps its name
-      void account.rename(name.value).then((result) => { status.textContent = result.ok ? "Name saved to your account." : result.message; });
+      if (!tidyName(name.value)) { name.value = account.name ?? ""; return; }
+      void account.rename(name.value).then((result) => {
+        status.textContent = result.ok ? "Name saved to your account." : result.message;
+      });
     };
     name.onkeydown = name.onkeyup = (e) => e.stopPropagation(); // typing M must not open the map
   }
@@ -633,7 +605,8 @@ export class Menus implements System {
     const body = el("div", "u-body", "", card);
     el("div", "u-lbl u-sect", "NAME", body);
     const saved = el("div", "u-sub");
-    this.nameInput(body, saved);
+    if (this.host.account.email) this.nameInput(body, saved);
+    else saved.textContent = this.host.guestName;
     body.appendChild(saved);
     const wear = (patch: Partial<Look>) => {
       this.look = { ...this.look, ...patch };

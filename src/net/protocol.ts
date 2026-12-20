@@ -297,6 +297,10 @@ export function parseStatus(raw: unknown): Status | null {
 
 /** A name the server will relay: printable characters only, trimmed, at most NAME_MAX. Empty when nothing usable is left. */
 export const tidyName = (raw: unknown): string => (typeof raw === "string" ? raw.replace(/[^\p{L}\p{N} _.-]/gu, "").trim().slice(0, NAME_MAX) : "");
+export function randomGuestName(random = Math.random): string {
+  return `Commodore${Math.floor(random() * 10_000).toString().padStart(4, "0")}`;
+}
+
 export const cleanName = (raw: unknown): string => tidyName(raw) || "Student";
 
 /** A look the server will relay: a plain object of modest size, or null (the client then normalizes it). */

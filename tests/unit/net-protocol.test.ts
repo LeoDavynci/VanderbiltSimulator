@@ -1,12 +1,17 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BITE_HIT, DRONE_FLAG, DRONE_Y_MIN, DRONE_Y_STEP, cleanLook, cleanName, tidyName, decodePose, decodeRelayed, encodePose, LOOK_MAX_CHARS, NAME_MAX, parseHi, parseHitOut, parseServerMsg, parseSnowThrow, POSE_BYTES, RELAYED_BYTES, RELAYED_WEB_BYTES, WEB_BYTES, relayPose, legacyRelayedPose, type NetPose } from "../../src/net/protocol";
+import { BITE_HIT, DRONE_FLAG, DRONE_Y_MIN, DRONE_Y_STEP, cleanLook, cleanName, randomGuestName, tidyName, decodePose, decodeRelayed, encodePose, LOOK_MAX_CHARS, NAME_MAX, parseHi, parseHitOut, parseServerMsg, parseSnowThrow, POSE_BYTES, RELAYED_BYTES, RELAYED_WEB_BYTES, WEB_BYTES, relayPose, legacyRelayedPose, type NetPose } from "../../src/net/protocol";
 import { lerpYaw, push, sample, type Snap } from "../../src/net/interp";
 
 const pose: NetPose = { x: 12.5, y: 3.25, z: -40.75, yaw: 1.5, speed: 5.5, vy: -2.5, grounded: true, slide: false, glide: true, squirrel: false, ride: 2, down: false, punch: false };
 const snap = (t: number, x: number, over: Partial<NetPose> = {}): Snap => ({ t, pose: { ...pose, x, z: 0, ...over } });
 
 describe("net protocol", () => {
+  it("assigns a four-digit Commodore name that survives the relay name filter", () => {
+    expect(randomGuestName(() => 0)).toBe("Commodore0000");
+    expect(randomGuestName(() => 0.0423)).toBe("Commodore0423");
+    expect(cleanName(randomGuestName(() => 0.99999))).toBe("Commodore9999");
+  });
   it("imports no engine, so the server can use it", () => {
     for (const f of ["src/net/protocol.ts", "src/net/interp.ts"]) expect(readFileSync(f, "utf8")).not.toMatch(/@babylonjs/);
   });

@@ -55,7 +55,7 @@ import { roadTest, pavedTop } from "./props/roadSurface";
 import { findJunctions, lightFor } from "./props/junctions";
 import { Signals } from "./world/signals";
 import { Drone } from "./systems/drone";
-import { BITE_HIT, tidyName } from "./net/protocol";
+import { BITE_HIT, randomGuestName, tidyName } from "./net/protocol";
 import { SquirrelActions } from "./player/squirrelActions";
 import { loadGoldenSquirrels } from "./systems/goldenSquirrels";
 import { Helicopter } from "./systems/helicopter";
@@ -138,12 +138,13 @@ if (import.meta.env.DEV) Object.assign(window, { game, walker, groundAt: (x: num
 for (const face of ["400 1em Barlow", "700 1em Barlow", "900 1em Barlow"]) void document.fonts.load(face); // canvas text (name tags, speech) cannot wait for CSS to ask
 if (import.meta.env.PROD) void import("@vercel/analytics").then(({ inject }) => inject()); // page views on Vercel; nothing in dev, and loaded after the game starts
 const save = loadSave();
+const guestName = randomGuestName();
 const account = new Account();
 void account.start(); // guests carry on; a saved session is restored in the background
 // All players join the shared lobby. ?mp can point the game to a local relay.
 const netUrl = query.get("mp") ?? CONFIG.net.url;
 let multiplayerRoom: string = CONFIG.net.lobby;
-const net = game.add(new Net(scene, walker, { url: netUrl, name: (query.get("name") ?? save.name ?? "").trim() || `Student${Math.floor(Math.random() * 900 + 100)}`, look: save.look }));
+const net = game.add(new Net(scene, walker, { url: netUrl, name: guestName, look: save.look }));
 let snowballs: Snowballs | undefined;
 const snowOnGround = (): boolean => weather.groundSnowCover >= CONFIG.snow.pickupSnowMin;
 walker.snowPickupLook = () => net.online && snowOnGround() && !walker.indoors && !walker.riding && !walker.squirrel;
@@ -193,7 +194,7 @@ if (chat) {
 }
 game.events.on("accountChanged", ({ name }) => {
   chat?.refresh();
-  if (name) net.setName(name);
+  net.setName(name ?? guestName);
   walker.admin = account.admin;
   if (!walker.canFly) walker.flying = false;
 });
@@ -268,13 +269,14 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   },
   look: (l) => { walker.setLook(l); net.setLook(l); syncNpc(); },
   account,
+  guestName,
   multiplayer: {
     state: () => net.lobbyState,
     count: async () => {
       const status = await fetchStatus(netUrl, multiplayerRoom);
       return status && status !== "quota" ? status.online : null;
     },
-    join: (name) => net.join(multiplayerRoom, query.get("name")?.trim() || name),
+    join: () => net.join(multiplayerRoom),
     leave: () => net.leave(),
   },
   orbit: (turn, tip, zoom, panX, panY) => walker.orbitFront(turn, tip, zoom, panX, panY),
@@ -349,7 +351,7 @@ account.beforeSignOut = () => Promise.all([stats.flush(), resume.flush()]).then(
 /** Show the signed in player's NPC, in the look their character has now, while they have added it. */
 function syncNpc(): void {
   const n = account.npc;
-  myNpc?.set(n?.on ? { slots: n.slots, home: n.home, look: save.look, name: tidyName(account.name ?? save.name ?? "") || "Student" } : null);
+  myNpc?.set(n?.on ? { slots: n.slots, home: n.home, look: save.look, name: tidyName(account.name) || guestName } : null);
 }
 account.onNpc = syncNpc;
 game.events.on("accountChanged", () => { void account.loadNpc(); void account.loadSpot(); });
