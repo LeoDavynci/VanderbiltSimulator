@@ -7,6 +7,7 @@ import { mrCParts } from "../../src/player/mrCShape";
 describe("mrCMath", () => {
   it("uses the configured 10% spawn chance and taller tag/bark lifts for the hat", () => {
     expect(CONFIG.mrC.spawnChance).toBe(0.1);
+    expect("showRange" in CONFIG.mrC).toBe(false);
     expect(CONFIG.mrC.tagLift).toBeGreaterThan(CONFIG.chancellor.tagLift);
     expect(CONFIG.mrC.barkLift).toBeGreaterThan(CONFIG.chancellor.barkLift);
   });

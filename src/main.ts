@@ -182,12 +182,14 @@ net.onQuota = () => game.events.emit("toast", { title: "Multiplayer quota reache
 // AmbientAudio is registered after `time` below so it can swap daytime birds for night owls.
 let drone: Drone | null = null; // built later during loading
 let myNpc: MyNpc | null = null; // the signed in player's own NPC, built with the crowd
+const specials: Array<{ name: string; npc: { position: { x: number; z: number } | null } }> = []; // spawned Chancellor and Mr. C, shown as map dots
+const withSpecials = () => [...net.positions, ...specials.flatMap((s, i) => s.npc.position ? [{ id: -(i + 1), name: s.name, x: s.npc.position.x, z: s.npc.position.z }] : [])];
 let allBuildings: readonly { id?: string; name?: string; footprint: readonly (readonly [number, number])[] }[] = [];
 const mapPose = game.add(new MapPoser(() => ({ x: walker.body.position.x, z: walker.body.position.z, heliYaw: walker.heliYaw, rideYaw: walker.motion.riding ? walker.pose.yaw : null, avatarYaw: walker.netState.yaw, camYaw: (() => { const f = walker.camera.getForwardRay(1).direction; return cameraYaw(f.x, f.z); })() }))); // where we are and which way we FACE (not the camera yaw), for the maps
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), zoom: () => walker.spy, hintCtx: () => ({
   snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, fun: funSettings(save), swingMode: walker.swingMode,
 }) }));
-hud.minimap.others = () => net.positions;
+hud.minimap.others = withSpecials;
 let fading = false;
 const chat = mobile ? null : new Chat({ send: (t) => { if (!net.online) return false; void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, canSend: () => account.email !== null, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
   pointer: { release: () => { if (document.pointerLockElement) document.exitPointerLock(); }, capture: () => { if (!document.pointerLockElement) safeRequestPointerLock(canvas); } } }); // a refused lock just waits for the next click
@@ -325,7 +327,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
     } : undefined;
   },
   pose: () => mapPose.pose,
-  others: () => net.positions,
+  others: withSpecials,
   me: () => (net.online ? net.name : null),
   meId: () => net.id,
   npcRoutes: () => (myNpc ? { stand: (b) => myNpc!.standAt(b), route: (a, b) => myNpc!.routeBetween(a, b) } : null),
@@ -553,6 +555,7 @@ async function prepareWorld(): Promise<void> {
     sidewalks, () => allBuildings));
   const chancellor = game.add(new Chancellor(scene, game.events, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, () => menus.playing, sidewalks));
   const mrC = game.add(new MrC(scene, game.events, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, () => menus.playing, sidewalks));
+  specials.push({ name: "Chancellor", npc: chancellor }, { name: "Mr. C", npc: mrC });
   if (import.meta.env.DEV) Object.assign(window, { chancellor, mrC });
   syncNpc();
   const barks = game.add(new Barks(scene, crowd.headAt));
