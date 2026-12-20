@@ -17,4 +17,21 @@ describe("save", () => {
     expect(loadSave(store(saved)).mode).toBe("scooter");
     expect(() => writeSave(s, { setItem: () => { throw new Error("quota"); } })).not.toThrow();
   });
+
+  it("removes a legacy saved guest name on load and writes the cleaned save back", () => {
+    let written: string | null = null;
+    const old = JSON.stringify({ ...defaultSave(), mode: "scooter", name: "OldGuest" });
+    const loaded = loadSave({ getItem: () => old, setItem: (_k, v) => { written = v; } });
+    expect("name" in loaded).toBe(false);
+    expect(loaded.mode).toBe("scooter");
+    expect(written).not.toBeNull();
+    expect("name" in JSON.parse(written!)).toBe(false);
+  });
+
+  it("does not rewrite a save that has no legacy name", () => {
+    let writes = 0;
+    const clean = JSON.stringify(defaultSave());
+    loadSave({ getItem: () => clean, setItem: () => { writes += 1; } });
+    expect(writes).toBe(0);
+  });
 });

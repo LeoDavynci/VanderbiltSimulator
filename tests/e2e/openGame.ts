@@ -41,8 +41,6 @@ export async function openGame(relay?: (socket: WebSocketRoute) => void): Promis
       return g.scene.meshes.some((m) => m.name.startsWith("treeL0")) && g.scene.meshes.some((m) => m.name.startsWith("paths_"));
     }, undefined, { timeout: 30_000 }).catch(() => console.warn("paths or trees did not load, shooting anyway"));
     await page.getByRole("button", { name: "PLAY", exact: true }).click({ timeout: 480_000 });
-    await page.getByLabel("CHOOSE A NAME").fill("Screenshot");
-    await page.getByRole("button", { name: "PLAY", exact: true }).click();
     await page.locator(".u-screen.s-news, .u-screen.s-none").first().waitFor({ state: "attached" });
     if (await page.locator(".u-screen.s-news").count()) await page.keyboard.press("Escape"); // the NEW THIS WEEK popup, once per save
     await page.locator(".u-screen").waitFor({ state: "hidden" });

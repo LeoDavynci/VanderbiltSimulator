@@ -123,11 +123,10 @@ export class Net implements System {
 
   get others(): string[] { return [...this.remotes.values()].map((r) => r.name); }
 
-  /** Enter a room, under `name` if given. Reconnects by itself if the connection drops, until leave(). */
-  join(room: string, name?: string): void {
-    if (this.room === room && (!name || name === this.opts.name)) return;
+  /** Enter a room and reconnect if the connection drops, until leave(). */
+  join(room: string): void {
+    if (this.room === room) return;
     this.leave();
-    if (name) this.opts = { ...this.opts, name };
     this.room = room;
     if (Date.now() < this.quotaUntil) {
       this.connection = "quota";
@@ -301,7 +300,7 @@ export class Net implements System {
     if (this.online && token && mayReceiveToken(this.opts.url, import.meta.env.DEV)) this.ws!.send(JSON.stringify({ t: "sky", offset, weather, token }));
   }
 
-  /** Signed in or renamed while in the room: tell the room. */
+  /** Account identity changed: tell the room. */
   setName(name: string): void {
     this.opts = { ...this.opts, name };
     this.hi();
