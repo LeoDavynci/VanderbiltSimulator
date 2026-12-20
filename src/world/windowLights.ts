@@ -1,0 +1,101 @@
+import { Color3, Scene, SpotLight, Vector3 } from "@babylonjs/core";
+import { CONFIG } from "../core/config";
+import type { PackedMesh } from "./chunkCache";
+import { glowingBayCenters, type FacadeKey } from "./facade";
+
+const W = CONFIG.night.windows;
+type Emitter = { position: Vector3; outward: Vector3 };
+
+export function windowEmitters(mesh: PackedMesh, facade?: FacadeKey): Emitter[] {
+  const { positions: p, normals: n, uvs, indices } = mesh;
+  const centers = facade ? glowingBayCenters(facade) : [];
+  if (facade && !centers.length) return [];
+  const emitters = new Map<string, Emitter>();
+  const add = (position: Vector3, a: number) => {
+    const key = position.asArray().map((v) => Math.round(v * 20)).join(",");
+    if (emitters.has(key)) return;
+    const outward = Vector3.FromArray(n, a * 3);
+    position.addInPlace(outward.scale(W.faceOffset));
+    emitters.set(key, { position, outward });
+  };
+
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i]!, b = indices[i + 1]!, c = indices[i + 2]!;
+    if (Math.abs(n[a * 3 + 1]!) > 0.1) continue;
+    if (!facade) {
+      // Fitted pane faces are triangle fans. Solid trim on the same mesh has only zero UVs.
+      const vertices = new Set([a, b, c]);
+      while (indices[i + 3] === a) {
+        i += 3;
+        vertices.add(indices[i + 1]!);
+        vertices.add(indices[i + 2]!);
+      }
+      if (![...vertices].some((v) => uvs[v * 2] || uvs[v * 2 + 1])) continue;
+      const center = Vector3.Zero();
+      for (const v of vertices) center.addInPlace(Vector3.FromArray(p, v * 3));
+      add(center.scaleInPlace(1 / vertices.size), a);
+      continue;
+    }
+    const [u, v] = [uvs[a * 2]!, uvs[a * 2 + 1]!];
+    const bu = uvs[b * 2]! - u, bv = uvs[b * 2 + 1]! - v;
+    const cu = uvs[c * 2]! - u, cv = uvs[c * 2 + 1]! - v;
+    const area = bu * cv - bv * cu;
+    if (Math.abs(area) < 1e-6) continue;
+    const tile = CONFIG.facade.tileBays;
+    for (let col = Math.floor((u + Math.min(0, bu, cu)) / tile) * tile; col <= u + Math.max(0, bu, cu); col += tile) {
+      for (let row = Math.floor((v + Math.min(0, bv, cv)) / tile) * tile; row <= v + Math.max(0, bv, cv); row += tile) {
+        for (const [uc, vc] of centers) {
+          const du = col + uc - u, dv = row + vc - v;
+          const s = (du * cv - dv * cu) / area, t = (bu * dv - bv * du) / area;
+          if (s < -1e-5 || t < -1e-5 || s + t > 1 + 1e-5) continue;
+          add(Vector3.FromArray(p, a * 3).scaleInPlace(1 - s - t)
+            .addInPlace(Vector3.FromArray(p, b * 3).scaleInPlace(s))
+            .addInPlace(Vector3.FromArray(p, c * 3).scaleInPlace(t)), a);
+        }
+      }
+    }
+  }
+  return [...emitters.values()];
+}
+
+export function windowLights(scene: Scene, chunks: ReadonlyMap<string, Emitter[]>, level: () => number) {
+  const lights = Array.from({ length: W.count }, (_, i) => {
+    const light = new SpotLight(`windowSpill_${i}`, Vector3.Zero(), Vector3.Down(), W.angle, 1, scene);
+    light.includeOnlyWithLayerMask = CONFIG.render.streetlightReceiverMask | CONFIG.render.windowSpillGroundMask;
+    light.diffuse = new Color3(...W.color);
+    light.specular = Color3.Black();
+    light.range = W.range;
+    light.setEnabled(false);
+    return light;
+  });
+  let refreshIn = 0, selected: Emitter[] = [];
+  return {
+    update(dt: number) {
+      const camera = scene.activeCamera;
+      const brightness = camera?.layerMask === CONFIG.render.outdoorLayerMask ? level() : 0;
+      refreshIn -= dt;
+      if (!brightness) {
+        selected = [];
+        refreshIn = 0;
+      } else if (camera && refreshIn <= 0) {
+        const p = camera.globalPosition;
+        const nearby: { emitter: Emitter; distance: number }[] = [];
+        for (const sources of chunks.values()) for (const emitter of sources) {
+          const distance = Vector3.DistanceSquared(emitter.position, p);
+          if (distance <= W.selectionRange ** 2) nearby.push({ emitter, distance });
+        }
+        selected = nearby.sort((a, b) => a.distance - b.distance).slice(0, lights.length).map(({ emitter }) => emitter);
+        refreshIn = CONFIG.props.refillSec;
+      }
+      lights.forEach((light, i) => {
+        const emitter = selected[i];
+        if (light.isEnabled() !== Boolean(emitter)) light.setEnabled(Boolean(emitter));
+        if (!emitter) return;
+        light.position.copyFrom(emitter.position);
+        light.direction.set(emitter.outward.x, -W.tilt, emitter.outward.z).normalize();
+        light.intensity = W.intensity * brightness;
+      });
+    },
+    dispose() { for (const light of lights) light.dispose(); },
+  };
+}

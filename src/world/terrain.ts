@@ -56,6 +56,7 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
   }
   applyTerrainCuts(heights); // after the path grading, so sunken courts and ramps win
   const mat = new StandardMaterial("terrainMat", scene);
+  mat.maxSimultaneousLights = 2 + CONFIG.night.windows.count;
   mat.diffuseTexture = grassTexture(scene, CONFIG.terrain.color);
   mat.diffuseColor = Color3.White();
   mat.specularColor = Color3.Black();
@@ -122,6 +123,7 @@ function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numbe
   vd.positions = cut.mesh.positions; vd.normals = cut.mesh.normals; vd.indices = cut.lists[0]!; vd.uvs = cut.mesh.uvs; vd.colors = cut.mesh.colors;
   vd.applyToMesh(mesh);
   mesh.material = mat;
+  mesh.layerMask |= CONFIG.render.windowSpillGroundMask;
   const twin = collisionTwin(mesh, cx, cz, chunkName({ cx, cz }) + "_pick_terrain"); // the name keeps the "_terrain" ending that marks ground
   twin.freezeWorldMatrix();
   mesh.freezeWorldMatrix();
@@ -131,6 +133,7 @@ function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numbe
   fv.positions = cut.mesh.positions; fv.normals = cut.mesh.normals; fv.indices = cut.lists[1]!; fv.uvs = cut.mesh.uvs; fv.colors = cut.mesh.colors;
   fv.applyToMesh(far);
   far.material = mat;
+  far.layerMask |= CONFIG.render.windowSpillGroundMask;
   far.isPickable = false;
   far.freezeWorldMatrix();
   mesh.addLODLevel(CONFIG.terrain.lodFarM, far);

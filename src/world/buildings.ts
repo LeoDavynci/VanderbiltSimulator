@@ -26,6 +26,8 @@ import { chunkKey, parseChunkKey } from "./chunkStreamer";
 import { BuildingChunkCache, fnv1a, packMesh, type CachedBuildingChunk, type PackedMesh } from "./chunkCache";
 import { FacadeMaterials, facadeId, facadeKey, masonryTexture, wallPalette, type FacadeKey } from "./facade";
 import { blankColumn } from "../../shared/facadeVariety";
+import { windowEmitters, windowLights } from "./windowLights";
+import type { System } from "../core/game";
 
 export interface BuildingJson { id: string; name?: string; footprint: [number, number][]; holes?: [number, number][][]; height: number }
 // Terrain-level walks, including those without an explicit tone, belong to
@@ -258,6 +260,7 @@ export interface RisingBuildings {
   finish(): boolean;
 }
 export interface DestructibleBuildings extends ChunkLayer {
+  windowLighting: System;
   destroy(x: number, z: number, radius: number): BlastedBuilding[];
   beginRestore(animate: boolean): RisingBuildings | null;
   openGround(x: number, z: number): boolean;
@@ -300,12 +303,13 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   const roofMat = new StandardMaterial("roofs", scene);
   roofMat.specularColor = new Color3(0, 0, 0);
   const detailMat = new StandardMaterial("roofDetail", scene); // window glass, tiles and trim: the pane texture repeats over the glass, everything else samples its white corner
-  roofMat.maxSimultaneousLights = detailMat.maxSimultaneousLights = 2 + CONFIG.lamps.local.count;
+  roofMat.maxSimultaneousLights = detailMat.maxSimultaneousLights = 2 + CONFIG.lamps.local.count + CONFIG.night.windows.count;
   detailMat.specularColor = new Color3(0, 0, 0);
   detailMat.diffuseTexture = paneTexture(scene);
   detailMat.emissiveTexture = paneTexture(scene, true);
+  detailMat.useEmissiveAsIllumination = true;
   detailMat.emissiveTexture.level = 0;
-  detailMat.metadata = { glow: [1, 1, 1] };
+  detailMat.metadata = { glow: [1, 1, 1], glowTextureLevel: CONFIG.night.windows.fittedGlow };
   const lampMat = new StandardMaterial("exteriorLamps", scene);
   lampMat.specularColor = Color3.Black();
   lampMat.metadata = { glow: CONFIG.exteriorLamps.glow, nightOnly: true };
@@ -313,6 +317,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   towerAccentMat.specularColor = Color3.Black();
   towerAccentMat.metadata = { glow: CONFIG.westEndTower.glow };
   const meshes = new Map<string, Mesh[]>();
+  const windowChunks = new Map<string, ReturnType<typeof windowEmitters>>();
   let revision = 0;
   function replaceAffected(hit: BuildingJson[]): void {
     revision++;
@@ -351,6 +356,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
 
   return {
     name: "buildings",
+    windowLighting: windowLights(scene, windowChunks, () => detailMat.emissiveTexture!.level / CONFIG.night.windows.fittedGlow),
     openGround: (x, z) => !allShells(x, z, heightAt(x, z) + CONFIG.student.height / 2),
     destroy: (x, z, radius) => {
       const hit = data.filter((b) => !destroyed.has(b.id) && footprintNear(b.footprint, x, z, radius));
@@ -430,6 +436,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       const k = chunkKey(cx, cz);
       meshes.get(k)?.forEach((m) => m.dispose()); // geometry only, shared materials stay
       meshes.delete(k);
+      windowChunks.delete(k);
       onEntrances?.(k, []);
     },
   };
@@ -533,6 +540,10 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       for (const m of made) m.freezeWorldMatrix(); // static: skip the per-frame transform update
       meshes.get(k)?.forEach((m) => m.dispose());
       meshes.set(k, made);
+      windowChunks.set(k, [
+        ...(built.roofDetail ? windowEmitters(built.roofDetail) : []),
+        ...built.walls.flatMap((wall) => windowEmitters(wall.mesh, wall.key)),
+      ]);
       onEntrances?.(k, built.entrances);
   }
 }

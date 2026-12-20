@@ -523,7 +523,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   }
   for (const b of data.benches) colliders?.add({ x: b.x, z: b.z, r: CC.benchR, y0: benchGround(b), h: CC.benchH });
   const p = CONFIG.props, { mat, setTime } = createFoliageMaterial(scene, "foliage"), benchMat = levelMaterial(scene);
-  mat.maxSimultaneousLights = 2 + CONFIG.lamps.local.count;
+  mat.maxSimultaneousLights = 2 + CONFIG.lamps.local.count + CONFIG.night.windows.count;
   let clock = 0;
   const sets: InstanceSet[] = [];
   const litTrees: Parameters<typeof createAlumniFairyLights>[1][number][] = [];

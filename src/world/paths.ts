@@ -289,6 +289,7 @@ function pathMesh(scene: Scene, name: string, d: MeshData, mat: StandardMaterial
   VertexData.ComputeNormals(d.positions, d.indices, vd.normals);
   vd.applyToMesh(mesh);
   mesh.material = mat;
+  mesh.layerMask |= CONFIG.render.windowSpillGroundMask;
   mesh.checkCollisions = false;
   mesh.freezeWorldMatrix();
   mesh.isPickable = false;
@@ -349,6 +350,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   const grassClearance = surfaceClearance(ground, grassReach);
   const pathMaterial = (name: string, texture: StandardMaterial["diffuseTexture"]): StandardMaterial => {
     const material = new StandardMaterial(name, scene);
+    material.maxSimultaneousLights = 2 + CONFIG.night.windows.count;
     material.diffuseTexture = texture;
     material.diffuseColor = Color3.White();
     material.specularColor = Color3.Black();

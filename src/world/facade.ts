@@ -241,6 +241,16 @@ export function bayStyles(seed: number, count = F.tileBays * F.tileBays): BaySty
   });
 }
 
+const baySeed = (id: string) => id.length * 7919 + id.charCodeAt(0) * 31 + id.charCodeAt(id.length - 1);
+
+export function glowingBayCenters(k: FacadeKey): [number, number][] {
+  if (masonryTexture(k.wall) || k.style === "none" || k.style === "breeze" || k.style === "louver" || k.style === "pierced") return [];
+  const { wy, wh } = windowRect(k, 1);
+  const n = F.tileBays;
+  return bayStyles(baySeed(facadeId(k))).flatMap((s, i) =>
+    s.lit ? [[i % n + 0.5, n - Math.floor(i / n) - wy - wh / 2] as [number, number]] : []);
+}
+
 /** Night glow: black except the lit window panes, each with its own warm tint. */
 function drawGlow(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles: BayStyle[]): void {
   const n = F.tileBays, cell = size / n;
@@ -627,7 +637,7 @@ export class FacadeMaterials {
     const size = masonry?.size ?? F.texSize;
     const tex = new DynamicTexture(`facade_${id}`, size, this.scene, true);
     const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
-    const styles = masonry ? [] : bayStyles(id.length * 7919 + id.charCodeAt(0) * 31 + id.charCodeAt(id.length - 1));
+    const styles = masonry ? [] : bayStyles(baySeed(id));
     if (k.wall === "stadium_glass" || k.wall === "stadium_charcoal") for (const s of styles) { s.blind = 0; s.curtain = false; s.dark = false; }
     if (masonry && k.wall !== "greek_west_stone") drawMasonry(ctx, k.wall);
     else draw(ctx, k, size, styles);
@@ -636,7 +646,7 @@ export class FacadeMaterials {
     tex.uScale = tex.vScale = masonry ? 1 : 1 / F.tileBays;
     tex.anisotropicFilteringLevel = 8;
     m = new StandardMaterial(`facadeMat_${id}`, this.scene);
-    m.maxSimultaneousLights = 2 + CONFIG.lamps.local.count;
+    m.maxSimultaneousLights = 2 + CONFIG.lamps.local.count + CONFIG.night.windows.count;
     m.diffuseTexture = tex;
     m.specularColor = new Color3(0.05, 0.05, 0.05);
     this.cache.set(id, m);
@@ -647,6 +657,7 @@ export class FacadeMaterials {
     glow.wrapU = glow.wrapV = Texture.WRAP_ADDRESSMODE;
     glow.uScale = glow.vScale = 1 / F.tileBays;
     m.emissiveTexture = glow;
+    m.useEmissiveAsIllumination = true;
     m.emissiveColor = new Color3(0, 0, 0); // Lighting raises this after dark
     m.metadata = { glow: [1, 1, 1], glowTextureLevel: F.windowGlow };
     return m;
