@@ -42,7 +42,12 @@
 - The emote wheel is a ring of eight with a see-through middle. New emotes go on the end of `EMOTES`; network codes of older ones never move.
 
 ## 2026-12-15 Hills pull vehicles
-
 - Asked for directly by the user: cars barely rolled downhill. Slopes now pull cars, bikes and scooters (src/vehicles/slope.ts), with gravity at 14 m/s2 so it feels quick (CONFIG.hills).
 - A hill holds back someone on the throttle by at most 3 m/s2, so every bank on campus can still be driven up.
 - A coasting car rolls until something stops it. The handbrake holds it on a slope.
+
+## 2026-12-20 Chancellor NPC (real person override)
+- Asked for directly by the user, overriding the generic-NPC and no-real-people rule in AGENTS.md and docs/PRD.md for this private friends-only game.
+- Models Vanderbilt Chancellor Daniel Diermeier in a charcoal suit, white shirt, and dark slate-navy tie, with swept-back wavy salt-and-pepper hair, high rounded hairline, and tailored facial features.
+- Public Wikimedia Commons portraits were used as private visual reference only and are not copied into the repo, assets, or textures.
+- Rolls a 10% spawn chance once per play session/load (once playing), shows a brief toast hint when spawned nearby, strolls the sidewalk graph, and says a comedic line when approached.
