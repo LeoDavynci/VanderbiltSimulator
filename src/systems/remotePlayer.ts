@@ -16,6 +16,7 @@ import type { NetPose, NetSkid, RideCode } from "../net/protocol";
 import { seatSpot } from "../net/seat";
 import { buildCarMesh, buildRideMeshes } from "../world/vehicleMeshes";
 import { SquirrelRig } from "../world/squirrelMesh";
+import { npcName, standingPose } from "../net/leftBehind";
 import { disposeTag, makeNameTag, placeTag } from "./nameTag";
 import { DroneKit, RemotePilot } from "./remoteDrone";
 import { pilotFacing, pilotGaze, turnPilot } from "./remoteDroneMath";
@@ -51,7 +52,7 @@ export class RemotePlayer {
   private phase = 0; private crank = 0; private time = 0; private spin = 0;
   private kind = ""; private blendT = 0;
   private ride: { code: RideCode; root: TransformNode; wheels: TransformNode[] } | null = null;
-  private readonly tag: Mesh;
+  private tag: Mesh;
   private readonly pilot: RemotePilot; // their drone, and the goggles and radio they fly it with, while they fly
   private faceYaw = 0; private facing = false; // how a pilot is turned toward their drone; facing: faceYaw is in use
   private rope: LinesMesh | null = null; // the web line, made the first time they web
@@ -67,7 +68,20 @@ export class RemotePlayer {
 
   push(pose: NetPose, now: number): void { push(this.buf, { t: now, pose }); }
 
-  private makeTag(): Mesh { return makeNameTag(this.scene, String(this.id), this.name); }
+  private makeTag(npc = false): Mesh { return makeNameTag(this.scene, npc ? `${this.id}npc` : String(this.id), npc ? npcName(this.name) : this.name); }
+
+  /** They left. Stand where they were, on foot, as an NPC with its own name plate. Null when they were never drawn: nothing to leave behind. */
+  retire(now: number): NetPose | null {
+    const s = this.shown;
+    if (!s) return null;
+    const pose = standingPose(s, this.heightAt);
+    this.anchor = null;
+    this.hidden = false;
+    this.buf = [{ t: now, pose }];
+    disposeTag(this.tag);
+    this.tag = this.makeTag(true);
+    return pose;
+  }
 
   private setRide(code: RideCode): void {
     if (this.ride?.code === code) return;

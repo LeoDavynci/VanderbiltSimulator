@@ -1,8 +1,10 @@
 // The player's account: who is signed in, sign up with an emailed code, and sign in with a password. Guests never need any of this.
 // The Supabase library is loaded on demand so it does not slow the first paint.
 import { accountEmail, signInCode } from "../../shared/accountInput";
+import { scheduleSlots, type ClassSlot } from "../../shared/scheduleImport";
 import { tidyName } from "../net/protocol";
 import { CONFIG } from "./config";
+import { usableSpot, type Spot } from "./resume";
 import type { Stats } from "./stats";
 
 const A = CONFIG.account;
@@ -23,7 +25,16 @@ export interface AuthBackend {
   token(): Promise<string | null>;
   readStats(id: string): Promise<Stats | null>; // throws when the server cannot be read
   writeStats(id: string, stats: Stats): Promise<void>;
+  readSpot(id: string): Promise<Spot | null>; // throws when the server cannot be read
+  writeSpot(id: string, spot: Spot): Promise<void>;
+  readNpc(id: string): Promise<NpcState>; // throws when the server cannot be read
+  writeSchedule(id: string, slots: readonly ClassSlot[]): Promise<void>; // saving no classes also takes the NPC out of the world
+  setNpcOn(id: string, on: boolean): Promise<void>;
+  setHome(id: string, home: string | null): Promise<void>;
 }
+
+/** My NPC: the saved classes, whether the player has added the NPC to the world, and the building they live in (an OSM name, or null). */
+export interface NpcState { slots: ClassSlot[]; on: boolean; home: string | null }
 
 interface StatsRow { time_played_sec: number; distance_m: number; webs_swung: number; bonks: number; crashes: number; top_speed_mps: number; highest_m: number; discovered: string[]; golden_squirrels: number[] }
 
@@ -46,6 +57,35 @@ async function supabaseBackend(): Promise<AuthBackend> {
         bonks: s.bonks, crashes: s.crashes, top_speed_mps: s.topSpeedMps, highest_m: s.highestM,
         discovered: s.discovered, golden_squirrels: s.goldenSquirrels, updated_at: new Date().toISOString(),
       });
+      if (error) throw new Error(error.message);
+    },
+    readSpot: async (id) => {
+      const { data, error } = await client.from("player_stats").select("last_x,last_y,last_z").eq("user_id", id).maybeSingle();
+      if (error) throw new Error(error.message);
+      const row = data as { last_x: number | null; last_y: number | null; last_z: number | null } | null;
+      return row ? usableSpot({ x: row.last_x, y: row.last_y, z: row.last_z }) : null;
+    },
+    writeSpot: async (id, spot) => { // an upsert of only these columns leaves the progress counters alone
+      const { error } = await client.from("player_stats").upsert({ user_id: id, last_x: spot.x, last_y: spot.y, last_z: spot.z, updated_at: new Date().toISOString() });
+      if (error) throw new Error(error.message);
+    },
+    readNpc: async (id) => {
+      const { data, error } = await client.from("class_schedule").select("slots,npc_on,home").eq("user_id", id).maybeSingle();
+      if (error) throw new Error(error.message);
+      const row = data as { slots: unknown; npc_on: boolean; home: string | null } | null;
+      const slots = scheduleSlots(row?.slots, CONFIG.mySchedule.maxClasses);
+      return { slots, on: !!row?.npc_on && slots.length > 0, home: typeof row?.home === "string" && row.home ? row.home : null };
+    },
+    writeSchedule: async (id, slots) => {
+      const { error } = await client.from("class_schedule").upsert({ user_id: id, slots, ...(slots.length ? {} : { npc_on: false }), updated_at: new Date().toISOString() });
+      if (error) throw new Error(error.message);
+    },
+    setHome: async (id, home) => {
+      const { error } = await client.from("class_schedule").upsert({ user_id: id, home, updated_at: new Date().toISOString() });
+      if (error) throw new Error(error.message);
+    },
+    setNpcOn: async (id, on) => {
+      const { error } = await client.from("class_schedule").upsert({ user_id: id, npc_on: on, updated_at: new Date().toISOString() });
       if (error) throw new Error(error.message);
     },
     watch: (onUser) => {
@@ -95,6 +135,10 @@ export class Account {
   id: string | null = null;
   /** May fly and teleport. */
   admin = false;
+  /** My NPC for the signed in player, null until loaded or for a guest. */
+  npc: NpcState | null = null;
+  /** Called whenever npc changes. */
+  onNpc: () => void = () => {};
   /** Runs before signing out, while the session can still write. */
   beforeSignOut: () => Promise<void> = async () => {};
   /** Called whenever someone signs in, signs out or is renamed, including a session restored on load. */
@@ -179,6 +223,61 @@ export class Account {
 
   async readStats(id: string): Promise<Stats | null> { return (await this.connect()).readStats(id); }
   async writeStats(id: string, stats: Stats): Promise<void> { return (await this.connect()).writeStats(id, stats); }
+
+  /** Where the signed in player last stood (null for a guest, or before the first save). Set by loadSpot. */
+  spot: Spot | null = null;
+  /** True once loadSpot has heard back, so a first visit is not mistaken for a slow server. */
+  spotLoaded = false;
+
+  /** Read the saved spot. A server that cannot be reached leaves what was there. */
+  async loadSpot(): Promise<void> {
+    const id = this.id;
+    if (!id) { this.spot = null; this.spotLoaded = false; return; }
+    try { this.spot = await (await this.connect()).readSpot(id); } catch { return; }
+    if (this.id === id) this.spotLoaded = true;
+  }
+
+  /** Remember where the player is for the next visit. Quiet: a failed write just means the next one tries again. */
+  async saveSpot(spot: Spot): Promise<boolean> {
+    const id = this.id;
+    if (!id) return false;
+    try { await (await this.connect()).writeSpot(id, spot); this.spot = spot; return true; } catch { return false; }
+  }
+
+  /** Read the signed in player's NPC (null for a guest) and tell onNpc. A server that cannot be reached leaves what was there. */
+  async loadNpc(): Promise<void> {
+    const id = this.id;
+    try { this.npc = id ? await (await this.connect()).readNpc(id) : null; } catch { return; }
+    if (this.id === id) this.onNpc();
+  }
+
+  /** Save the classes. With none, the NPC comes out of the world too. */
+  async saveSchedule(slots: readonly ClassSlot[]): Promise<Result> {
+    const id = this.id, clean = scheduleSlots(slots, CONFIG.mySchedule.maxClasses);
+    if (!id) return fail("Sign in to save your schedule.");
+    const result = await this.call(async (b) => { await b.writeSchedule(id, clean); return null; }, "Could not save your schedule. Try again.");
+    if (result.ok) { this.npc = { slots: clean, on: !!this.npc?.on && clean.length > 0, home: this.npc?.home ?? null }; this.onNpc(); }
+    return result;
+  }
+
+  /** Where the NPC lives: its day starts and ends there. null clears it. Needs no saved classes. */
+  async saveHome(rawHome: string | null): Promise<Result> {
+    const id = this.id, home = rawHome && rawHome.length <= 120 ? rawHome : null;
+    if (!id) return fail("Sign in to save your home.");
+    const result = await this.call(async (b) => { await b.setHome(id, home); return null; }, "Could not save your home. Try again.");
+    if (result.ok) { this.npc = { slots: this.npc?.slots ?? [], on: this.npc?.on ?? false, home }; this.onNpc(); }
+    return result;
+  }
+
+  /** Add the NPC to the world, or take it out. Adding needs saved classes. */
+  async setNpcOn(on: boolean): Promise<Result> {
+    const id = this.id;
+    if (!id) return fail("Sign in to add your NPC.");
+    if (on && !this.npc?.slots.length) return fail("Import your schedule first.");
+    const result = await this.call(async (b) => { await b.setNpcOn(id, on); return null; }, "Could not update your NPC. Try again.");
+    if (result.ok && this.npc) { this.npc = { ...this.npc, on }; this.onNpc(); }
+    return result;
+  }
 
   async signOut(): Promise<Result> {
     await this.beforeSignOut().catch(() => {});

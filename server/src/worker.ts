@@ -39,7 +39,8 @@ export class Room implements DurableObject {
   private ids = new Set<number>();
   private helis: HeliState[] = Array.from({ length: HELI_COUNT }, padHeli);
   private fsaeAt: FsaeRest | null = null; // the one FSAE car: where it is, or was left
-  private sky: Sky = { t: "sky", offset: 0, weather: null }; // what an admin set: the room keeps it until they change it or everyone leaves
+  private sky: Sky = { t: "sky", offset: 0, weather: null }; // what an admin set: a held weather stays until they change it or everyone leaves, the time offset until that admin leaves
+  private skyBy = 0; // id of the admin who last moved the clock, or 0
   private fsaeDriver = 0; // id of who is in it, or 0
   private wreckTimers: (ReturnType<typeof setTimeout> | null)[] = Array.from({ length: HELI_COUNT }, () => null);
 
@@ -100,7 +101,7 @@ export class Room implements DurableObject {
         return;
       }
       const sky = parseSkyOut(data);
-      if (sky) { if (me.hi) void isAdmin(sky.token).then((ok) => { if (ok) this.tell(this.sky = { t: "sky", offset: sky.offset, weather: sky.weather }); }); return; }
+      if (sky) { if (me.hi) void isAdmin(sky.token).then((ok) => { if (ok) { this.skyBy = me.id; this.tell(this.sky = { t: "sky", offset: sky.offset, weather: sky.weather }); } }); return; }
       const into = parseHeliBoard(data);
       if (into) { const next = me.hi && aboardAny(this.helis, me.id) < 0 ? board(this.helis[into.h]!, me.id) : null; if (next) this.setHeli(into.h, next, 0); return; }
       const out = parseHeliLeave(data);
@@ -192,6 +193,7 @@ export class Room implements DurableObject {
     const h = aboardAny(this.helis, p.id);
     if (h >= 0) this.heliOut(h, p, false, null); // dropped off the network: no pose, so it carries on from where it was last known
     if (p.hi) this.broadcast(JSON.stringify({ t: "leave", id: p.id } satisfies Leave), ws);
+    if (this.skyBy === p.id) { this.skyBy = 0; if (this.sky.offset) this.tell(this.sky = { ...this.sky, offset: 0 }); } // the admin's time goes with them: the room is back on real time
     if (this.fsaeDriver === p.id) this.parkFsae(); // dropped off the network: it stays where it was last seen
   }
 }
