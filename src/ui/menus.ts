@@ -590,9 +590,9 @@ export class Menus implements System {
     }
     const view = buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
     const you = this.host.me();
-    if (you) { // who is online sits at the side of the map, kept current while it is open
+    if (you) { // who is online sits beside the map (below the legend on desktop, left of it on mobile), kept current while it is open
       const roster = buildRoster(you, this.host.others(), this.host.meId());
-      (view.querySelector(".u-map-side") ?? view).append(roster);
+      (view.querySelector(".u-map-panels") ?? view.querySelector(".u-map-side") ?? view).append(roster);
       const live = setInterval(() => { const me = this.host.me(); if (roster.isConnected && me) fillRoster(roster, me, this.host.others(), this.host.meId()); else clearInterval(live); }, 1000);
     }
     return view;

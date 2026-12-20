@@ -1161,6 +1161,7 @@ export const CONFIG = {
     bloom: { threshold: 0.55, weight: 0.57 }, exposureBoost: 0.18,
     poolRadius: 13, poolLift: 0.06, poolAlpha: 0.83, poolColor: [1, 0.78, 0.4] as const,
     poolFalloff: [[0, 1], [0.35, 0.66], [0.7, 0.18], [1, 0]] as const,
+    characters: { shadowBrightness: 0.34, litBrightness: 0.94, litStart: 0.06, litFull: 0.7, shadowTint: [0.88, 0.92, 1] as const, litTint: [1.04, 0.95, 0.82] as const },
     windows: { count: 3, range: 13, intensity: 0.575, fittedGlow: 0.43, color: [1, 0.7, 0.38] as const, angle: 2.35, tilt: 0.42, faceOffset: 0.18, selectionRange: 85 },
   },
   twilight: {

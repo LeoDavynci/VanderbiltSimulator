@@ -103,7 +103,7 @@ export class RemotePlayer {
         wheels.push(n);
       }
     }
-    for (const m of root.getChildMeshes()) m.layerMask = CONFIG.render.sharedLayerMask;
+    for (const m of root.getChildMeshes()) m.layerMask = CONFIG.render.sharedLayerMask | CONFIG.render.streetlightReceiverMask;
     this.ride = { code, root, wheels };
   }
 

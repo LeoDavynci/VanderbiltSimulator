@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { bakeLampPoolMap, isLampPoolMaterial, poolFalloffAt } from "../../src/world/lampPoolMap";
+import { bakeLampPoolMap, isCharacterLampMaterial, isLampPoolMaterial, poolFalloffAt } from "../../src/world/lampPoolMap";
 
 describe("lampPoolMap", () => {
   it("interpolates falloff stops and reaches zero at the radius edge", () => {
@@ -36,5 +36,12 @@ describe("lampPoolMap", () => {
     expect(isLampPoolMaterial("brickPaths")).toBe(true);
     expect(isLampPoolMaterial("roofs")).toBe(false);
     expect(isLampPoolMaterial("foliage")).toBe(false);
+  });
+
+  it("targets player and NPC materials for character night lighting", () => {
+    expect(isCharacterLampMaterial("avatar")).toBe(true);
+    expect(isCharacterLampMaterial("crowd")).toBe(true);
+    expect(isCharacterLampMaterial("terrainMat")).toBe(false);
+    expect(isCharacterLampMaterial("roofs")).toBe(false);
   });
 });
