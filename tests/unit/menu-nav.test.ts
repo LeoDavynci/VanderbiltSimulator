@@ -19,6 +19,7 @@ describe("menu navigation", () => {
     expect(escapeTarget("howto", "title")).toBe("title");
     expect(escapeTarget("name", "settings")).toBe("title");
     expect(escapeTarget("suggest", "settings")).toBe("title");
+    expect(escapeTarget("npc", "settings")).toBe("title");
   });
   it("returns from the account forms to the settings panel", () => {
     expect(escapeTarget("account", "none")).toBe("settings");

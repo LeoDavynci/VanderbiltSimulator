@@ -4,7 +4,8 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import type { SaveData } from "../core/save";
 import { el, uiRoot } from "./dom";
-import { formatClock } from "./format";
+import { formatClock, formatDate } from "./format";
+import { campusTime } from "../net/campusTime";
 import { keyLabel } from "../core/input";
 import { hintId, hintsFor, type Hint, type HintCtx } from "./hintMath";
 import { Minimap, type MapPose } from "./mapView";
@@ -170,7 +171,7 @@ export class Hud implements System {
     if ((this.hintT -= dt) <= 0) { this.hintT = 0.25; this.refreshHints(); }
     if ((this.weatherT -= dt) <= 0) {
       this.weatherT = 1;
-      this.weather.textContent = this.opts.weather().toUpperCase();
+      this.weather.textContent = `${this.opts.weather().toUpperCase()} · ${formatDate(campusTime(Date.now(), CONFIG.time.zone))}`;
       const count = this.opts.online?.() ?? null; // null when not in a room, so no count to show
       this.online.hidden = count === null;
       if (count !== null) this.online.textContent = `${count} ONLINE`;

@@ -25,7 +25,20 @@ export interface WaypointAccess {
   entrance(buildingId: string, from: { x: number; z: number }): { x: number; z: number; nx: number; nz: number } | null;
 }
 
+/** Plan mode (My NPC): the map shows a route and lets the player pick a building for a class, instead of placing a waypoint. */
+export interface MapPlan {
+  /** Drawn over the map each frame. */
+  draw(g: CanvasRenderingContext2D, at: (x: number, z: number) => [number, number], scale: number): void;
+  /** Changes whenever draw() would look different, so the map redraws. */
+  stamp(): string;
+  /** Where the view should be: it slides there whenever `key` changes. */
+  focus(): { key: string; x: number; z: number } | null;
+  /** While a building is being picked: the button's label and what to do with the building the reticle is on. Null: no button. */
+  pick(): { label: string; use(osmName: string): void } | null;
+}
+
 export interface WorldMapHost {
+  plan?: MapPlan;
   data: MapData;
   available: ReadonlySet<string>;
   pose: () => MapPose;
@@ -49,6 +62,7 @@ const hint = (parent: HTMLElement, keys: string, text: string): void => { const 
  */
 export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const data = host.data, b = data.bounds, wp = host.waypoint;
+  const nameOf = (osmName: string): string => (host.plan ? osmName : data.label(osmName)); // the planner names every building, found or not
   const wrap = el("div", "u-mapfull");
   const cv = el("canvas", "u-mapcv", "", wrap);
   const g = cv.getContext("2d")!;
@@ -98,7 +112,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     view.w = w; view.h = h; fit = fitScale(b, w, h, M.fitMargin); fitAll = fitScale(vb, w, h, M.fitMargin);
     if (!ready) { // first layout: open on the player at campus scale
-      const p = host.pose();
+      const p = host.plan?.focus() ?? host.pose();
       view.cx = p.x; view.cz = p.z; view.scale = goal = Math.min(maxScale(), fit * M.startZoom);
       anchorX = w / 2; anchorY = h / 2; ret.x = p.x; ret.z = p.z; ready = true; liveT = 1; // draw right away
     } else { view.scale = goal = Math.min(maxScale(), Math.max(fitAll, view.scale)); }
@@ -133,6 +147,13 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     return Math.hypot(w.x - view.cx, w.z - view.cz) <= Math.max(10, 18 / view.scale);
   };
   const doAction = (): void => {
+    if (host.plan) {
+      const pk = host.plan.pick();
+      if (!pk) return;
+      if (!lock?.name) { say("Click a building first"); return; }
+      pk.use(lock.name);
+      return;
+    }
     if (onWaypoint()) { wp.clear(); say("Waypoint removed"); return; }
     const t = aim();
     if (!chunkAvailable(host.available, t.x, t.z)) { say("Outside the playable area"); return; }
@@ -249,11 +270,11 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     // found places are placed first so their names win the room, then the well known ones, then the rest once zoomed in
     const rank = (n: { name: string }): number => (data.discovered(n.name) ? 0 : data.wellKnown(n.name) ? 1 : 2);
     for (const n of [...data.labels].sort((a, b) => rank(a) - rank(b))) {
-      const found = data.discovered(n.name);
+      const found = !host.plan && data.discovered(n.name);
       if ((!all && rank(n) === 2) || (lock && n.name === lock.name)) continue; // the reticle tag names the locked one
       const [px, py] = at(n.x, n.z);
       if (px < -60 || py < -10 || px > view.w + 60 || py > view.h + 10) continue;
-      const label = data.label(n.name), w = g.measureText(label).width;
+      const label = nameOf(n.name), w = g.measureText(label).width;
       if (placed.some((q) => Math.abs(q.x - px) < (q.w + w) / 2 + 2 && Math.abs(q.y - py) < 12)) continue;
       placed.push({ x: px, y: py, w });
       if (found) { diamond(px, py - 9, 5, GOLD); text(label, px, py + 2); } else text(label, px, py);
@@ -281,7 +302,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       }
       g.beginPath(); g.arc(rx, ry, 3, 0, Math.PI * 2); g.fillStyle = GOLD; g.fill();
       g.globalAlpha = 1;
-      if (lock.name) { g.font = "700 13px Barlow, system-ui, sans-serif"; g.textBaseline = "middle"; text(data.label(lock.name).toUpperCase(), rx, ry - size - 14); }
+      if (lock.name) { g.font = "700 13px Barlow, system-ui, sans-serif"; g.textBaseline = "middle"; text(nameOf(lock.name).toUpperCase(), rx, ry - size - 14); }
     }
     g.lineCap = "butt";
   };
@@ -313,6 +334,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       g.fillStyle = "rgba(255,215,90,.38)"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = GOLD; g.lineJoin = "round"; g.stroke();
     }
     const rt = wp.route();
+    if (host.plan) host.plan.draw(g, at, s);
     if (rt) strokeRoute(g, rt.pts, at, Math.min(U.route.fullMaxPx, Math.max(U.route.fullMinPx, U.route.fullWidthM * s)), U.route.outlinePx, U.route.color, U.route.outline);
     labels();
     const w = wp.get();
@@ -327,11 +349,11 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     g.save(); g.translate(qx, qy); g.rotate(p.yaw); g.scale(0.95, 0.95);
     g.fillStyle = "#fff"; g.strokeStyle = "#111"; g.lineWidth = 2; g.lineJoin = "round";
     g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 5); g.lineTo(-8, 9); g.closePath(); g.fill(); g.stroke(); g.restore();
-    reticle();
+    if (!host.plan || host.plan.pick() || lock) reticle(); // the planner only needs the crosshair while a building is being picked
   };
 
   // ---- per frame: input, easing, lock, overlay text, redraw when something moved
-  let last = performance.now(), prevText = "", prevAct = "", prevBar = "";
+  let last = performance.now(), prevText = "", prevAct = "", prevBar = "", prevFocus = "", prevStamp = "";
   const tick = (now: number): void => {
     if (!wrap.isConnected) { window.removeEventListener("keydown", onKey); window.removeEventListener("keyup", onKeyUp); window.removeEventListener("blur", onBlur); return; }
     requestAnimationFrame(tick);
@@ -362,15 +384,21 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     const settling = ret.x !== wasRet[0] || ret.z !== wasRet[1] || lockAmt !== wasRet[2];
     if (noteT > 0 && (noteT -= dt) <= 0) note.textContent = "";
     // overlay text
-    const label = lock ? (lock.name ? data.label(lock.name) : "Building") : "", p = host.pose();
-    const sub = `${formatDistance(Math.hypot(tx - p.x, tz - p.z))} from you`;
+    const label = lock ? (lock.name ? nameOf(lock.name) : "Building") : "", p = host.pose();
+    const sub = host.plan ? "" : `${formatDistance(Math.hypot(tx - p.x, tz - p.z))} from you`;
     if (label + sub !== prevText) { prevText = label + sub; placeName.textContent = label.toUpperCase(); placeSub.textContent = sub; place.classList.toggle("on", !!lock); }
-    const actLabel = onWaypoint() ? "REMOVE WAYPOINT" : "SET WAYPOINT";
+    const pick = host.plan?.pick() ?? null;
+    if (host.plan) foot.hidden = !pick; // nothing to show in the corner unless a building is being picked
+    const actLabel = host.plan ? (pick?.label ?? "") : onWaypoint() ? "REMOVE WAYPOINT" : "SET WAYPOINT";
     if (actLabel !== prevAct) { prevAct = actLabel; actText.textContent = actLabel; }
     const sb = scaleBar(view.scale, M.scaleBarPx), sbKey = `${sb.meters}|${Math.round(sb.px)}`;
     if (sbKey !== prevBar) { prevBar = sbKey; barLine.style.width = `${sb.px.toFixed(0)}px`; barText.textContent = formatMeters(sb.meters); }
+    const focus = host.plan?.focus();
+    if (focus && focus.key !== prevFocus) { prevFocus = focus.key; slideTo(focus.x, focus.z, null); }
+    const stamp = host.plan?.stamp() ?? "", planChanged = stamp !== prevStamp;
+    prevStamp = stamp;
     liveT += dt;
-    if (moving || settling || liveT >= 0.5 || ease) { liveT = 0; draw(); } // players move while the map is open
+    if (moving || settling || liveT >= 0.5 || ease || planChanged) { liveT = 0; draw(); } // players move while the map is open
   };
   requestAnimationFrame(tick);
   return wrap;

@@ -513,3 +513,85 @@ body.is-title .u-swingtip { display: none; }
 .u-meteor-notice { position: absolute; top: auto; right: auto; bottom: 92px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; white-space: nowrap; padding: 7px 12px; color: var(--fg); background: var(--panel); border-radius: 8px; pointer-events: none; }
 .u-meteor-restore { pointer-events: auto; cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--fg); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; }
 body.is-touch .u-meteor-notice { top: calc(56px + env(safe-area-inset-top)); bottom: auto; max-width: calc(100vw - 24px); }
+
+/* My NPC planner: drop a schedule, then edit each day's classes beside the map */
+.u-screen.s-npc { display: block; background: rgba(8, 10, 14, .3); backdrop-filter: blur(5px) saturate(.85) brightness(.7); -webkit-backdrop-filter: blur(5px) saturate(.85) brightness(.7); }
+.u-plan { position: absolute; inset: 0; display: grid; place-items: center; }
+.u-plan.planning { display: block; }
+.u-plan .u-map-side, .u-plan .u-map-hints, .u-plan .u-map-place { display: none; }
+.u-plan .u-map-foot { right: 438px; bottom: 14px; width: 230px; }
+.u-plan-upload { width: min(560px, 92vw); }
+.u-plan-loading { width: min(320px, 90vw); text-align: center; padding: 34px 20px; }
+.u-spin { width: 42px; height: 42px; margin: 0 auto 16px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, .2); border-top-color: #ffd75a; animation: u-spin .9s linear infinite; }
+@keyframes u-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .u-spin { animation-duration: 3s; } }
+.u-drop { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 38px 20px; margin: 14px 0; border: 2px dashed var(--border); border-radius: 16px; cursor: pointer; text-align: center; transition: border-color .15s, background .15s; }
+.u-drop:hover, .u-drop.over { border-color: #ffd75a; background: rgba(255, 215, 90, .1); }
+.u-drop-big { font-size: 17px; font-weight: 700; }
+.u-plan-paste { margin-bottom: 8px; } .u-plan-paste summary { cursor: pointer; margin-bottom: 8px; }
+.u-plan-note { min-height: 1.3em; margin: 6px 0; color: #ffd75a; font-size: 13px; }
+.u-plan-nomap { position: absolute; left: 24px; top: 100px; color: var(--fg-2); }
+.u-plan-top { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 16px; }
+.u-plan-top .u-btn { width: auto; margin: 0; padding: 9px 20px; white-space: nowrap; }
+.u-plan-tabs { flex: 1; display: flex; gap: 4px; justify-content: center; }
+.u-plan-tab { position: relative; font: inherit; font-size: 12px; letter-spacing: .06em; font-weight: 700; color: var(--muted); background: none; border: 0; border-radius: 999px; padding: 9px 16px; cursor: pointer; }
+.u-plan-tab:hover { color: var(--fg); background: rgba(255, 255, 255, .08); }
+.u-plan-tab:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+.u-plan-tab[aria-selected=true] { color: #14161a; background: #ffd75a; }
+.u-plan-tab.today::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+.u-plan-count { margin-left: 6px; font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgba(255, 255, 255, .18); }
+.u-plan-tab[aria-selected=true] .u-plan-count { background: rgba(0, 0, 0, .15); }
+.u-plan-status { font-size: 12px; color: var(--fg-2); max-width: 260px; text-align: right; } .u-plan-status.warn { color: #ff9b8c; }
+.u-plan-side { position: absolute; top: 84px; right: 14px; bottom: 14px; width: 410px; display: flex; flex-direction: column; gap: 10px; padding: 16px; overflow: hidden; }
+.u-plan-side .u-sub { margin: 0; }
+.u-plan-head { display: flex; justify-content: space-between; align-items: center; } .u-plan-head .u-head { margin: 0; }
+.u-plan-list { flex: 1; min-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .35) transparent; }
+.u-plan-hint { position: absolute; top: 88px; left: calc((100% - 424px) / 2); transform: translateX(-50%); padding: 8px 18px; border-radius: 999px; background: #ffd75a; color: #14161a; font-weight: 600; font-size: 13px; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); pointer-events: none; }
+.u-plan-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border-soft); border-radius: 14px; background: var(--surface); }
+.u-plan-card.sel { border-color: #ffd75a; box-shadow: 0 0 0 1px #ffd75a; }
+.u-plan-card.bad:not(.sel) { border-color: rgba(255, 122, 107, .7); }
+.u-plan-card .u-name { padding: 7px 10px; font-size: 13px; }
+.u-plan-row { display: flex; align-items: center; gap: 8px; } .u-plan-row .u-name { flex: 1; }
+.u-plan-del { font: inherit; font-size: 13px; width: 30px; height: 30px; border-radius: 50%; color: var(--muted); background: none; border: 1px solid var(--border-soft); cursor: pointer; } .u-plan-del:hover { color: #fff; border-color: #ff7a6b; }
+.u-plan-days { display: flex; gap: 4px; }
+.u-plan-day { flex: 1; font: inherit; font-size: 11px; font-weight: 700; padding: 5px 0; border-radius: 8px; border: 1px solid var(--border-soft); background: transparent; color: var(--muted); cursor: pointer; }
+.u-plan-day[aria-pressed=true] { color: #fff; background: rgba(255, 215, 90, .25); border-color: #ffd75a; }
+.u-plan-time { font: inherit; font-size: 13px; color: inherit; color-scheme: dark; background: transparent; border: 1px solid var(--border-soft); border-radius: 10px; padding: 6px 8px; }
+.u-plan-where { display: flex; align-items: center; gap: 8px; justify-content: space-between; } .u-plan-where .u-btn { width: auto; margin: 0; padding: 6px 14px; font-size: 11px; white-space: nowrap; }
+.u-plan-links { display: flex; gap: 14px; } .u-plan-links .u-link { font-size: 11px; color: var(--fg-2); }
+.u-plan-bldg { font-size: 13px; font-weight: 600; } .u-plan-bldg.bad { color: #ff9b8c; }
+.u-cal { height: 210px; flex: none; overflow-y: auto; border: 1px solid var(--border-soft); border-radius: 12px; background: rgba(0, 0, 0, .25); scrollbar-width: thin; }
+.u-cal-body { position: relative; cursor: crosshair; touch-action: none; user-select: none; }
+.u-cal-hour { position: absolute; left: 0; right: 0; border-top: 1px solid rgba(255, 255, 255, .1); pointer-events: none; }
+.u-cal-body > .u-cal-hour { pointer-events: auto; }
+.u-cal-hour span { position: absolute; left: 6px; top: -7px; font-size: 10px; color: var(--muted); pointer-events: none; }
+.u-cal-block { position: absolute; box-sizing: border-box; overflow: hidden; padding: 3px 7px; border-radius: 8px; cursor: grab; touch-action: none; user-select: none; color: #fff; font-size: 11px; line-height: 1.25; background: hsl(var(--hue) 50% 34% / .94); border: 1px solid hsl(var(--hue) 60% 62%); }
+.u-cal-block:active { cursor: grabbing; }
+.u-cal-block.sel { outline: 2px solid #ffd75a; z-index: 2; }
+.u-cal-block.bad { border-style: dashed; border-color: #ff9b8c; }
+.u-cal-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.u-cal-when, .u-cal-where { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
+.u-cal-handle { position: absolute; left: 0; right: 0; height: 8px; cursor: ns-resize; } .u-cal-handle.top { top: 0; } .u-cal-handle.bottom { bottom: 0; }
+.u-cal-ghost { position: absolute; left: 34px; right: 4px; border-radius: 8px; background: rgba(255, 215, 90, .3); border: 1px dashed #ffd75a; pointer-events: none; }
+
+
+.u-plan-home { display: flex; align-items: center; gap: 12px; } .u-plan-home .u-lbl { flex: none; } .u-plan-home .u-name { padding: 7px 10px; font-size: 13px; color-scheme: dark; }
+.u-plan-card.small { cursor: pointer; flex-direction: row; align-items: center; gap: 8px; padding: 9px 12px; }
+.u-plan-card.small:hover { background: rgba(255, 255, 255, .1); } .u-plan-card.small:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+.u-plan-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: hsl(var(--hue) 60% 55%); }
+.u-plan-small-name { flex: none; font-size: 13px; font-weight: 700; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-plan-small-where { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Concentric corners: a box that holds a button rounds at (button radius + the gap to its edge), so the curves run parallel. */
+#ui { --r-btn: 20px; } /* a .u-btn is about 40px tall, so its pill radius is 20 */
+.u-panel:has(button) { border-radius: calc(var(--r-btn) + 20px); } /* panel padding is 20px */
+.u-panel.u-map-foot { padding: 14px; border-radius: calc(var(--r-btn) + 14px); }
+.u-panel.u-plan-top { --r-in: 18px; --gap: 10px; padding: var(--gap); border-radius: calc(var(--r-in) + var(--gap)); }
+.u-plan-top .u-btn, .u-plan-tab { height: 36px; padding: 0 18px; border-radius: var(--r-in); }
+.u-plan-tab { display: inline-flex; align-items: center; }
+.u-panel.u-plan-side { --r-card: 24px; --gap: 12px; padding: var(--gap); border-radius: calc(var(--r-card) + var(--gap)); }
+.u-plan-card { --r-ctl: 14px; --gap: 10px; padding: var(--gap); border-radius: calc(var(--r-ctl) + var(--gap)); }
+.u-plan-card .u-name, .u-plan-time, .u-plan-home .u-name { border-radius: var(--r-ctl, 14px); }
+.u-plan-del { width: 28px; height: 28px; border-radius: 14px; }
+.u-plan-day { height: 28px; padding: 0; border-radius: 14px; }
+.u-plan-where .u-btn { height: 28px; padding: 0 14px; border-radius: 14px; }

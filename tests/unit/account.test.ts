@@ -18,6 +18,10 @@ function fake(errors: Partial<Record<keyof AuthBackend, AuthError>> = {}) {
     token: async () => null,
     readStats: async () => null,
     writeStats: async () => {},
+    readSpot: async () => null, writeSpot: async () => {},
+    readNpc: async () => ({ slots: [], on: false, home: null }),
+    writeSchedule: async () => {},
+    setNpcOn: async () => {}, setHome: async () => {},
   };
   return { calls, account: new Account(async () => backend), restore: (user: AuthUser) => tell(user) };
 }
@@ -53,7 +57,7 @@ describe("Account", () => {
     let first = true;
     const f = fake();
     const inner = new Account(async () => ({
-      watch: () => {}, signUp: async () => null, signIn: async () => null, verify: async () => null, resendSignUp: async () => null, sendResetCode: async () => null, signOut: async () => null, token: async () => null, readStats: async () => null, writeStats: async () => {},
+      watch: () => {}, readSpot: async () => null, writeSpot: async () => {}, signUp: async () => null, signIn: async () => null, verify: async () => null, resendSignUp: async () => null, sendResetCode: async () => null, signOut: async () => null, token: async () => null, readStats: async () => null, writeStats: async () => {}, readNpc: async () => ({ slots: [], on: false, home: null }), writeSchedule: async () => {}, setNpcOn: async () => {}, setHome: async () => {},
       update: async (changes) => { f.calls.push(["update", changes]); const e = first ? { message: "x", code: "same_password" } : null; first = false; return e; },
     }));
     expect(await inner.confirm(EMAIL, "123456", PASSWORD, "Ann")).toEqual({ ok: true });

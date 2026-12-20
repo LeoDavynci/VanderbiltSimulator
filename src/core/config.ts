@@ -1026,7 +1026,7 @@ export const CONFIG = {
     cascadeBias: 0.0045, cascadeNormalBias: 0.03, cacheSec: 5, minRefreshSec: 1 / 30, cacheMotionEpsilon: 0.001, cacheLightAngleDeg: 3,
   },
   crowd: {
-    count: 80, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, // meters from the player
+    count: 280, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, // pool size (shared by every graphics tier's crowdMul), then meters from the player: people appear 25 to 80 m away and are recycled past 92 m
     speedMin: 1, speedMax: 2.6, heightVar: 0.02, roamMinSec: 5, roamMaxSec: 15, spawnAttempts: 8,
     sepRadius: 1.4, sepStrength: 1.6, offsetMax: 1.8, offsetRate: 4, // separation push (personal space) and its smoothing, meters and 1/s
     // Spreading out: slide is the fastest a person drifts sideways to make room (m/s, so they do not skate), lane how far to either side of the route a walker likes to keep (m, each person has their own,
@@ -1039,6 +1039,10 @@ export const CONFIG = {
     style: { stride: [0.9, 1.1], arms: [0.55, 1.4], lift: [0.7, 1.4], slouch: [-0.04, 0.12], elbow: [0, 0.3], out: [0, 0.06], sway: [0.5, 2.2] },
     // Standing talk circles of 2 to 5 (chance per arrival, odds of 2..5, seconds), benches along the walks, bikes and scooters on long routes, lawn life after 4pm.
     tour: { chance: 0.03, min: 6, max: 10, minSec: 45, maxSec: 90, from: 9, to: 17 }, // a guide with a crowd around them, in the daytime
+    // Protest: a group of 5 to 9 students with signs, standing across from a door of one of these buildings and chanting, in the daytime. chance per arrival, at most maxGroups at once, signs
+    // are boards on poles in the blanket colors, chant lines come every chantEvery seconds from each member.
+    protest: { chance: 0.05, from: 10, to: 17.5, min: 5, max: 9, minSec: 120, maxSec: 300, maxGroups: 2, back: 4.5, spacing: 1.1, rowGap: 1.2, chantEvery: [6, 16] as const,
+      at: ["Kirkland Hall", "Rand Hall", "Sarratt Student Center", "Buttrick Hall", "Wilson Hall"] as readonly string[] },
     avoid: { look: 0.9, turns: [0.5, 1.0, 1.5, 2.2] as const }, // meters probed ahead, and the angles tried to either side to get around something in the way
     phone: { perSec: 0.03, minSec: 6, maxSec: 20, seated: 0.55 }, // walkers look at a phone, take a call or stop to check one; share of sitters on a phone
     party: { chance: 0.22, nightMul: 2.5, three: 0.3 }, // friends who come out of a door together and walk to the same place
@@ -1054,7 +1058,10 @@ export const CONFIG = {
     // or dives (knock launch number move, with a rest of restMul of a normal one) when it is closer than diveSec away.
     flee: { share: 0.5, sec: 6, far: 28, speedMul: 0.9, look: 1.2 },
     bump: { reach: 1.4, minSpeed: 1, closing: 0.4, stopSec: 0.9, cooldown: 5 },
-    dodge: { minSpeed: 3.5, lat: 1.5, ahead: 1.5, speed: 5.5, sec: 0.6, diveSec: 0.45, diveLat: 1.1, move: 6, restMul: 0.6, cooldown: 2.5 },
+    // nimble: the share of walkers quick enough to dodge at all; the rest only gasp and get run over. hit: a bike or scooter faster than minSpeed that reaches someone within reach m, heading
+    // at them (closing, as in bump), knocks them down: launch is the knock move (the car ram uses the same one), and the power grows from minPower to full at fullSpeed.
+    dodge: { minSpeed: 3.5, lat: 1.5, ahead: 1.5, speed: 5.5, sec: 0.6, diveSec: 0.45, diveLat: 1.1, move: 6, restMul: 0.6, cooldown: 2.5, nimble: 0.5 },
+    hit: { minSpeed: 2.5, reach: 1.0, closing: 0.35, launch: 3, fullSpeed: 10, minPower: 0.35 },
     // Flow: neighbors are found on a grid of cell meter buckets. Walkers keep to their right: someone heading straight at them (dot of headings below oncoming), ahead within look meters and less than width off to the side,
     // makes them edge right by up to push meters. Only walkers faster than minSpeed count.
     grid: { cell: 4 }, flow: { look: 5, width: 1.3, oncoming: -0.5, push: 0.9, minSpeed: 0.5 },
@@ -1080,8 +1087,8 @@ export const CONFIG = {
       },
     },
     huddle: { chance: 0.14, sizes: [0.5, 0.25, 0.15, 0.1] as const, minSec: 15, maxSec: 45, radius: 0.6, radiusPerExtra: 0.2 },
-    seats: { spacing: 55, offset: 2.3, odds: 0.5, range: 100, sitMinSec: 20, sitMaxSec: 70, hangRange: 70 },
-    ride: { pool: 12, chance: 0.14, minRoute: 90, banNear: 5, maxStep: 0.2, // no riding within banNear meters of steps and patios, or over a rise of maxStep in 2 m
+    seats: { spacing: 55, offset: 2.3, odds: 0.5, range: 100, sitMinSec: 20, sitMaxSec: 70, hangRange: 70, groundTol: 0.15, fill: 0.5, residentMax: 70, perTick: 3 }, // groundTol: a patio chair within this many meters of the ground is one a student can sit in. fill: the chance a seat in range already has someone sitting in it (the same seats every time), residentMax: how many of those at once, perTick: how many are seated per half second
+    ride: { pool: 40, chance: 0.3, minRoute: 45, banNear: 5, maxStep: 0.2, // no riding within banNear meters of steps and patios, or over a rise of maxStep in 2 m
        bike: [4.2, 5.8] as const, scooter: [3.2, 4.2] as const, bikeShare: 0.6 },
     lawn: { setupSec: 1.8, packSec: 2.4, arriveRange: 90, runMax: 5.5, leapSec: 0.5, leapHeight: 0.6, leapOdds: 0.35, holdSec: [1, 1.8] as const, minArea: 1500, range: 120, blanketArea: 600, chairArea: 1500, sitSec: [60, 240] as const, court: 6, hitSec: 0.35, volleySec: 1.3, throwSec: 1.0,
       sports: [{ at: [-103, -73], games: ["volley", "throw"] }, { at: [150, 65], games: ["throw", "volley"] }] as readonly { at: readonly [number, number]; games: readonly ("volley" | "throw")[] }[], sportAt: 40 }, // Alumni Lawn and Curry Field
@@ -1094,8 +1101,8 @@ export const CONFIG = {
     firstEnd: 8, lastEnd: 15, endMinute: 50, passMin: 12, // class ends at 8:50 ... 15:50
     lunch: { at: 12, width: 1.3 }, dinner: { at: 18.5, width: 1.1 }, // meal peaks and half widths, hours
     lawnFrom: 15.9, lawnFull: 16.6, lawnFade: [19.5, 21] as const, // people drift onto the lawns after 4pm, and go in at dusk
-    awake: [7, 22.5] as const, base: { night: 0.04, day: 0.3 }, // share of the crowd out at night and in an ordinary hour
-    boost: { rush: 0.55, meal: 0.4, lawn: 0.3 }, // added to the share at a class change, at a meal and on the lawns
+    awake: [7, 22.5] as const, base: { night: 0.04, day: 0.5 }, // share of the crowd out at night and in an ordinary hour (mid class, the campus is still busy)
+    boost: { rush: 0.5, meal: 0.45, lawn: 0.3 }, // added to the share at a class change, at a meal and on the lawns
     doorRange: 85, mealBoostRange: 110, // meters: doors that can empty or fill, and how near a dining hall lifts the whole crowd
     spawnEvery: 0.25, rushEvery: 0.06, // seconds between arrivals, ordinary and at a class change
     doorShare: { base: 0.15, rush: 0.75, meal: 0.35 }, // chance a new student comes out of a door instead of walking in from out of sight
@@ -1328,7 +1335,11 @@ export const CONFIG = {
   },
   furniture: { reach: 1.15, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
   // Accounts (Supabase).
+  // Students sitting in the chairs and benches of the room the player is in: each seat has someone in it with chance fill (always the same seats), but only the nearest max within rangeM of the player (and floorM up or down) are drawn, none within clearM.
+  roomPeople: { fill: 0.5, max: 24, rangeM: 25, floorM: 3.5, clearM: 1.8, everySec: 0.5 },
   suggestion: { emailMax: 254, buildingMax: 80, messageMax: 1000 },
+  myNpc: { calendar: { hourPx: 42 }, homeLeadMin: 2, homeStayMin: 5, walkMpm: 80, leadMin: 3, lingerMin: 3, walkMin: 15, showRange: 250, nodeMax: 60, runCap: 6, snapM: 8, tagLift: 0.35 }, // a player's own NPC (game minutes unless noted): shows up leadMin before a class and leaves lingerMin after the last, walks between buildings at walkMpm meters a minute (walkMin when a building has no walk), and from home at the start and back at the end (shows homeLeadMin before leaving, stays homeStayMin after arriving), is drawn within showRange meters, stands at the sidewalk node within nodeMax of the building, gaits no faster than runCap m/s, and jumps rather than glides when moved more than snapM in a frame
+  mySchedule: { autosaveMs: 1200, minLoadMs: 600, maxClasses: 30, maxFileBytes: 5_000_000, maxPages: 6, lineTolerance: 2, maxPasteChars: 20_000 }, // limits for the class schedule import; lineTolerance is PDF units within which text counts as one line
   account: { ...SUPABASE, emailDomain: "vanderbilt.edu", codeLength: 6, passwordMin: 8, resendSec: 60 },
   net: { url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 5, minSendHz: 3, playersPerRateStep: 10, delayMs: 250, lobby: "lobby", dayMinutes: 96, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2, tagHeight: 0.35, squirrelTagLift: 1.6, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, teleportM: 30 },
   junctions: { minWidth: 6, minAngle: 0.6, merge: 22, setback: 2, armMin: 6, signalWidth: 9, nose: 2.2, greenSec: 10, yellowSec: 3, clearSec: 2, stopSec: 1.5, brakeReach: 4 },
@@ -1381,7 +1392,7 @@ export const CONFIG = {
       rollMaxDeg: 4, rollRate: 8, pullBackM: 1.4, lookAheadM: 0.7, lookAheadRate: 6, diveLiftM: 0.45,
       speedLinesStart: 28, speedLinesFull: 45, speedLinesAlpha: 0.35,
     } },
-  time: { dayLengthMinutes: 24, startHour: 10.5 },
+  time: { dayLengthMinutes: 24, startHour: 10.5, zone: "America/Chicago" }, // the world's time is the real time in zone; dayLengthMinutes and startHour now only drive the weather schedule and the old shared clock
   // Budgets from CLAUDE.md, drawn as bars on the F3 overlay.
   budgets: { drawCalls: 500, triangles: 2_000_000, textureMB: 512, fps: 60, floorFps: 30 },
   meteor: {
@@ -1693,6 +1704,10 @@ export const CONFIG = {
     sparkle: { count: 18, size: [0.12, 0.3] as const, lifeSec: 0.55, color: [1, 0.92, 0.55] as const, spread: 2.4 },
   },
   save: { key: "vandy-game-save-v1", intervalSec: 30 },
+  // Where a player picks up again: noted in the save every noteSec (it reaches storage with the regular save every 30 s and when the tab hides), sent to the account every accountSec (only after moving minMoveM), never beyond maxM of the origin.
+  resume: { noteSec: 2, accountSec: 60, minMoveM: 5, maxM: 20000 },
+  // A player who leaves stays on as a wandering NPC for lingerSec, then goes once they are farther than farM (never a pop in view), and at the latest after capSec. It strolls the sidewalks at speed m/s, resting idleMin to idleMax s between walks of up to rangeM, and starts from a walk within nodeM.
+  leftBehind: { lingerSec: 120, farM: 35, capSec: 600, speed: 1.3, idleMin: 3, idleMax: 10, rangeM: 70, nodeM: 15, turnRate: 6 },
   render: {
     outdoorLayerMask: 0x0fffffff,
     interiorLayerMask: 0x10000000,

@@ -12,6 +12,9 @@ import { hasRoom, seatSpot } from "../net/seat";
 import { aboardAny, HELI_COUNT, padHeli, type HeliPose, type HeliState } from "../net/heli";
 import type { WeatherKind } from "../world/weatherMath";
 import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, type FsaeRest, type NetDrone, type NetPose, type RideCode, type SnowThrow, type SnowThrown } from "../net/protocol";
+import { leftBehindDone } from "../net/leftBehind";
+import { Wanderer } from "../npc/wanderMath";
+import type { Graph } from "../props/sidewalkGraph";
 import { RemoteKit, RemotePlayer } from "./remotePlayer";
 
 const N = CONFIG.net;
@@ -61,6 +64,7 @@ export class Net implements System {
   private quotaUntil = 0;
   private room: string | null = null;
   private remotes = new Map<number, RemotePlayer>();
+  private left: { who: RemotePlayer; age: number; walk: Wanderer | null }[] = []; // players who went: they stay on as wandering NPCs for a while, so nobody blinks out of the world
   private kit: RemoteKit | null = null; // built when the first player appears
   private selfId = 0;
   private social = false;
@@ -70,6 +74,8 @@ export class Net implements System {
   private boardWait = 0; // seconds until another board request may go out
   private retry: ReturnType<typeof setTimeout> | null = null;
   heightAt: (x: number, z: number) => number = () => 0;
+  /** The sidewalks, for players who left to stroll along. Null until the map is loaded: they stand until then. */
+  walkGraph: Graph | null = null;
 
   constructor(private scene: Scene, private walker: Walker, private opts: NetOptions) {}
 
@@ -373,11 +379,12 @@ export class Net implements System {
     if (m.t === "say") { if (m.id !== this.selfId) this.onChat(m.name, m.text); return; }
     if (m.t === "hit") { this.onHit(m.yaw, m.move, this.nameOf(m.from)); return; }
     if (m.t === "hello") { this.selfId = m.id; this.social = m.social === true; return; }
-    if (m.t === "leave") { this.remove(m.id); this.seats.delete(m.id); this.changed(); return; }
+    if (m.t === "leave") { this.retire(m.id); this.seats.delete(m.id); this.changed(); return; }
     if (m.id === this.selfId) return;
     // The relay lists who was already there before it sends the car, so a join after that is someone arriving.
     if (!this.remotes.has(m.id) && this.fsaeRest !== undefined) this.onJoin(m.name);
     this.remove(m.id); // a join for someone we know is a new look
+    for (const l of this.left) if (l.who.name === m.name) l.age = Infinity; // they are back: the real one replaces the NPC they left (it goes on the next update)
     this.kit ??= new RemoteKit(this.scene);
     const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look, (x, z) => this.heightAt(x, z));
     rp.hidden = aboardAny(this.helis, m.id) >= 0;
@@ -397,6 +404,18 @@ export class Net implements System {
     this.remotes.delete(id);
   }
 
+  /** Someone left: their avatar turns into an NPC where they stood. */
+  private retire(id: number): void {
+    const r = this.remotes.get(id);
+    this.remotes.delete(id);
+    if (!r) return;
+    const pose = r.retire(performance.now());
+    if (!pose) { r.dispose(); return; }
+    const ground = this.heightAt(pose.x, pose.z), L = CONFIG.leftBehind;
+    const walks = pose.seatHeight === undefined && Math.abs(pose.y - ground) < 0.6; // not in a chair, not on a roof or bridge
+    this.left.push({ who: r, age: 0, walk: walks ? new Wanderer(pose.x, pose.z, pose.yaw, this.walkGraph, L) : null });
+  }
+
   private clear(): void {
     this.social = false;
     this.selfId = 0;
@@ -408,6 +427,8 @@ export class Net implements System {
     this.walker.leaveSeat();
     for (const r of this.remotes.values()) r.dispose();
     this.remotes.clear();
+    for (const l of this.left) l.who.dispose();
+    this.left = [];
   }
 
   update(dt: number): void {
@@ -417,6 +438,19 @@ export class Net implements System {
     const sendInterval = 1 / sendHz;
     const delayMs = N.delayMs + (sendInterval - 1 / N.sendHz) * 1000;
     for (const r of this.remotes.values()) r.update(dt, now, delayMs);
+    const me = this.walker.body.position;
+    this.left = this.left.filter((l) => {
+      l.age += dt;
+      if (l.walk) {
+        const w = l.walk;
+        w.step(dt);
+        l.who.push({ x: w.x, y: this.heightAt(w.x, w.z), z: w.z, yaw: w.yaw, speed: w.speed, vy: 0, grounded: true, slide: false, glide: false, squirrel: false, ride: 0, down: false, punch: false }, now);
+      }
+      l.who.update(dt, now, delayMs);
+      const at = l.who.shown, gone = leftBehindDone(l.age, at ? Math.hypot(at.x - me.x, at.z - me.z) : Infinity);
+      if (gone) l.who.dispose();
+      return !gone;
+    });
     this.shareFsae(dt);
     if (!this.online) return;
     this.sendT += dt;

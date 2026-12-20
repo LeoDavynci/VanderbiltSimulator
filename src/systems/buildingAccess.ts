@@ -174,6 +174,9 @@ export class BuildingAccess implements System {
 
   get doors(): readonly BuildingEntrance[] { return this.entrances; }
 
+  /** The spot outside the door the player came in by, while they are indoors. A saved visit starts here rather than in the room. */
+  get doorstep(): Position | null { return this.room?.returnTo ?? null; }
+
   setChunk(key: string, entrances: BuildingEntrance[]): void {
     if (entrances.length) this.loaded.set(key, entrances);
     else this.loaded.delete(key);

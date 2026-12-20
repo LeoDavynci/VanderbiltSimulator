@@ -34,7 +34,7 @@ export function funSettings(save: Pick<SaveData, "settings">): FunSettings {
 
 export interface SaveData {
   version: 1;
-  position: { x: number; y: number; z: number };
+  position?: { x: number; y: number; z: number }; // where the player last stood on foot (a doorstep when indoors); older saves hold 0,0,0 for none
   mode: string;
   timeOfDay: number;
   discovered: string[];
@@ -58,7 +58,6 @@ export interface SaveData {
 
 export const defaultSave = (): SaveData => ({
   version: 1,
-  position: { x: 0, y: 0, z: 0 },
   mode: "student",
   timeOfDay: CONFIG.time.startHour,
   discovered: [],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clamp, formatClock, loadPercent } from "../../src/ui/format";
+import { clamp, formatClock, formatDate, loadPercent } from "../../src/ui/format";
 
 describe("ui format", () => {
   it("formats the clock and wraps", () => {
@@ -16,5 +16,12 @@ describe("ui format", () => {
   });
   it("clamps", () => {
     expect(clamp(5, [0.2, 3])).toBe(3);
+  });
+});
+
+describe("formatDate", () => {
+  it("shows the weekday, month and day", () => {
+    expect(formatDate({ weekday: 6, month: 11, day: 19 })).toBe("Sat Dec 19");
+    expect(formatDate({ weekday: 1, month: 0, day: 4 })).toBe("Mon Jan 4");
   });
 });

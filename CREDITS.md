@@ -5,6 +5,7 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 | Item | Source | License |
 | --- | --- | --- |
 | Campus Overpass snapshot and OpenStreetMap-derived database layers (building footprints and specs, paths, benches, and footprint-matched LiDAR data) | [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
+| pdf.js (pdfjs-dist), loaded only when a player imports a schedule PDF, to read its text on their device | [Mozilla pdf.js](https://github.com/mozilla/pdf.js) | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | LiDAR-derived terrain elevations, vegetation, and roof and building heights | [USGS 3DEP, TN_DavidsonCounty_D22](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services) | Public domain |
 | Link preview image (public/og.jpg) and the favicon and app icons derived from the SIM logo (public/favicon*.png, apple-touch-icon.png) | Project source. og.jpg is a screenshot of the game; the icons are the existing SIM logo with its white background made transparent | Project source |
 | Title screen video and its poster (public/title/) | Project source, rendered from the game by tools/title-video. Map data © OpenStreetMap contributors, elevation and heights from USGS 3DEP, as above | ODbL attribution for the map data |

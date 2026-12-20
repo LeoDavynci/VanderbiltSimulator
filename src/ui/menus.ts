@@ -19,6 +19,9 @@ import { formatDistance } from "./waypointMath";
 import type { SyncState } from "../systems/stats";
 import type { Account } from "../core/account";
 import { buildSignIn } from "./signIn";
+import { buildPlanner } from "./npcPlanner";
+import { campusTime } from "../net/campusTime";
+import { allLandmarks } from "./landmarks";
 import { buildCredits } from "./credits";
 import type { LobbyState } from "../systems/net";
 import { NAME_MAX, tidyName } from "../net/protocol";
@@ -50,6 +53,8 @@ export interface MenuHost {
   /** Admins only: the hour and held weather (null: the schedule), for the whole room when online. */
   sky?: { hour(): number; weather(): WeatherKind | null; setHour(h: number): void; setWeather(k: WeatherKind | null): void };
   waypoint: WaypointAccess; // the one waypoint the map places and removes
+  /** Where My NPC stands for a building and how it walks between two, for the planner's map. Null until the world has loaded. */
+  npcRoutes(): { stand(building: string): { x: number; z: number } | null; route(a: string, b: string): readonly (readonly [number, number])[] | null } | null;
   others(): readonly OtherPlayer[]; // other players in the room, for the map
   me(): string | null; // your name while online, null when playing alone
   meId(): number; // your id in the room (it picks your map colour), 0 when not in one
@@ -276,6 +281,7 @@ export class Menus implements System {
     if (s === "character") return this.characterScreen();
     if (s === "howto") return this.howToPlayScreen();
     if (s === "suggest") return this.suggestionScreen();
+    if (s === "npc") return this.npcScreen();
     if (s === "news") return this.newsScreen();
     const card = el("div", "u-panel u-card u-logcard u-creditcard");
     el("div", "u-lbl u-head", "Credits", card);
@@ -308,6 +314,7 @@ export class Menus implements System {
     void refreshCount();
     if (!isTouchDevice()) this.btn(menu, "HOW TO PLAY", () => this.show("howto"));
     this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); }).disabled = !this.ready;
+    if (this.host.account.email) this.btn(menu, this.host.account.npc?.on ? "MY NPC" : "ADD NPC", () => this.show("npc")).disabled = !this.ready; // signed in players only: an NPC needs an account, and the planner needs the map
     this.btn(menu, "ADD SUGGESTION", () => this.show("suggest"));
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", box);
     return box;
@@ -451,6 +458,20 @@ export class Menus implements System {
     this.btn(foot, "MAIN MENU", () => this.returnToTitle());
     this.btn(foot, "RESUME", () => this.resume(), "primary"); // the click is the user gesture pointer lock needs
     return card;
+  }
+
+  private npcScreen(): HTMLElement {
+    const names = [...new Set(allLandmarks().map((l) => l.osmName))].sort();
+    const leave = (): void => this.show("title");
+    return buildPlanner({
+      account: this.host.account, names, back: leave, today: () => campusTime(Date.now(), CONFIG.time.zone).weekday,
+      stand: (b) => this.host.npcRoutes()?.stand(b) ?? null,
+      route: (a, b) => this.host.npcRoutes()?.route(a, b) ?? null,
+      makeMap: (plan) => {
+        const info = this.host.map();
+        return info ? buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => [], waypoint: this.host.waypoint, plan, close: leave }) : null;
+      },
+    });
   }
 
   private profileTab(body: HTMLElement): void {
