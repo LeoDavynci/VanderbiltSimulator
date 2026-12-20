@@ -11,8 +11,8 @@ import type { System } from "../core/game";
 import { keyLabel } from "../core/input";
 import { defaultFun, funSettings, writeSave, type FunSettings, type FunToy, type SaveData } from "../core/save";
 import { defaultLook, LOOK_FIELDS, LOOK_TOGGLES, normalizeLook, type Look, type RGB } from "../player/character";
-import { resolveTier } from "../systems/quality";
-import { defaultRenderDistance, TIERS, type Tier } from "../systems/qualityMath";
+import { resolveTier, tierSettings } from "../systems/quality";
+import { defaultRenderDistance, renderScale, TIERS, type Tier } from "../systems/qualityMath";
 import { isTouchDevice, safeRequestPointerLock } from "./touch";
 import { el, uiRoot } from "./dom";
 import { formatDistance } from "./waypointMath";
@@ -556,9 +556,12 @@ export class Menus implements System {
     this.choice(body, "View", [["third", "Third person"], ["first", "First person"]], s.firstPerson ? "first" : "third", (v) => { s.firstPerson = v === "first"; });
     this.choice(body, "Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(s.quality), (v) => { s.quality = v as Tier; });
     this.choice(body, "Render distance", [["1", "Short"], ["2", "Medium"], ["3", "Full"]], String(s.renderDistance ?? defaultRenderDistance(resolveTier(s.quality))), (v) => { s.renderDistance = Number(v); });
+    const tier = resolveTier(s.quality);
+    const defaultRes = 1 / renderScale(tierSettings(tier).scaling, CONFIG.pixel);
+    const defaultCap = isTouchDevice() ? CONFIG.frame.mobileCapFps : CONFIG.frame.capFps;
     // the canvas holds exactly the pixels being drawn, and a change is applied before the readout is updated
-    this.slider(body, "Resolution", s.resolution ?? CONFIG.ui.resolutionDefault, CONFIG.ui.resolutionRange, 0.05, (v) => { s.resolution = v; }, () => `${this.canvas.width} × ${this.canvas.height}`);
-    this.choice(body, "Frame cap", CONFIG.frame.capChoices.map((f) => [String(f), f ? `${f} fps` : "Uncapped"] as const), String(s.fpsCap ?? CONFIG.frame.capFps), (v) => { s.fpsCap = Number(v); });
+    this.slider(body, "Resolution", s.resolution ?? defaultRes, CONFIG.ui.resolutionRange, 0.05, (v) => { s.resolution = v; }, () => `${this.canvas.width} × ${this.canvas.height}`);
+    this.choice(body, "Frame cap", CONFIG.frame.capChoices.map((f) => [String(f), f ? `${f} fps` : "Uncapped"] as const), String(s.fpsCap ?? defaultCap), (v) => { s.fpsCap = Number(v); });
     el("div", "u-sub", "Quality: shadows and crowd apply on reload.", body);
     const sky = this.host.sky;
     if (!sky) return;

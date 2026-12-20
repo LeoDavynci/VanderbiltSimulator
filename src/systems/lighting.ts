@@ -15,7 +15,7 @@ const CACHE_LIGHT_DOT = Math.cos(F.cacheLightAngleDeg * Math.PI / 180);
 export class Lighting implements System {
   readonly sun: DirectionalLight;
   private ambient: HemisphericLight;
-  private shadows: ShadowGenerator;
+  private shadows: ShadowGenerator | null = null;
   private cascaded = false;
   private shadowCache = {
     camera: null as Camera | null, view: Matrix.Zero(), projection: Matrix.Zero(), focus: Vector3.Zero(), light: Vector3.Zero(),
@@ -24,10 +24,21 @@ export class Lighting implements System {
   private dome: SkyDome;
   private elapsed = 0;
   private wx: WeatherEffects = NEUTRAL_EFFECTS;
+  private wxDirty = true;
   private indoors = false;
+  private applyIn = 0;
+  private lastHour = -1;
+  private lastMatCount = -1;
+  private lastFogMul = 1;
+  private lastCamH = -9999;
+  private readonly lastFwd = new Vector3(0, 0, 1);
+  private readonly sunDirScratch = new Vector3();
+  private readonly sunColorScratch = new Color3();
+  private readonly ambientColorScratch = new Color3();
+  private readonly snapCenterScratch = new Vector3();
 
-  /** shadowScale and cascades come from the quality tier and only apply at construction. */
-  constructor(private scene: Scene, private time: TimeOfDay, private focus: () => Vector3, shadowScale = 1, cascades: number = F.cascadeCount, shadowsOn = true) {
+  /** shadowScale, cascades, shadowsOn and simpleClouds come from the quality tier and only apply at construction. */
+  constructor(private scene: Scene, private time: TimeOfDay, private focus: () => Vector3, shadowScale = 1, cascades: number = F.cascadeCount, shadowsOn = true, simpleClouds = false) {
     this.ambient = new HemisphericLight("ambient", new Vector3(0, 1, 0), scene);
     this.ambient.groundColor = new Color3(...L.groundColor);
     this.sun = new DirectionalLight("sun", new Vector3(0, -1, 0), scene);
@@ -37,47 +48,54 @@ export class Lighting implements System {
     this.sun.shadowMinZ = 1;
     this.sun.shadowMaxZ = L.sunDistance * 2;
 
-    // Cascades follow the active camera; with no camera yet (or cascades off) use the single follow-player map.
-    let sg: ShadowGenerator;
-    if (F.cascades && scene.activeCamera) {
-      const c = new CascadedShadowGenerator(Math.round(F.cascadeMapSize * shadowScale), this.sun);
-      c.numCascades = Math.max(2, cascades); // Babylon needs at least 2 cascades
-      c.lambda = F.cascadeLambda;
-      c.shadowMaxZ = F.cascadeDistance;
-      c.stabilizeCascades = true; // stops shimmer when the camera turns
-      c.bias = F.cascadeBias / shadowScale; // Coarser shadow maps need more depth bias to prevent self-shadowing stripes.
-      c.normalBias = F.cascadeNormalBias;
-      sg = c;
-      this.cascaded = true;
-    } else {
-      sg = new ShadowGenerator(Math.round(L.shadowMapSize * shadowScale), this.sun);
-      sg.bias = L.shadowBias;
-      sg.normalBias = L.normalBias;
+    // Skip allocating the shadow map and registering chunk meshes when shadows are disabled (mobile).
+    if (shadowsOn) {
+      // Cascades follow the active camera; with no camera yet (or cascades off) use the single follow-player map.
+      let sg: ShadowGenerator;
+      if (F.cascades && scene.activeCamera) {
+        const c = new CascadedShadowGenerator(Math.round(F.cascadeMapSize * shadowScale), this.sun);
+        c.numCascades = Math.max(2, cascades); // Babylon needs at least 2 cascades
+        c.lambda = F.cascadeLambda;
+        c.shadowMaxZ = F.cascadeDistance;
+        c.stabilizeCascades = true; // stops shimmer when the camera turns
+        c.bias = F.cascadeBias / shadowScale; // Coarser shadow maps need more depth bias to prevent self-shadowing stripes.
+        c.normalBias = F.cascadeNormalBias;
+        sg = c;
+        this.cascaded = true;
+      } else {
+        sg = new ShadowGenerator(Math.round(L.shadowMapSize * shadowScale), this.sun);
+        sg.bias = L.shadowBias;
+        sg.normalBias = L.normalBias;
+      }
+      sg.usePercentageCloserFiltering = true;
+      sg.filteringQuality = ShadowGenerator.QUALITY_LOW; // The 1x1 PCF kernel keeps cast shadow edges crisp.
+      sg.transparencyShadow = false;
+      this.shadows = sg;
     }
-    sg.usePercentageCloserFiltering = true;
-    sg.filteringQuality = ShadowGenerator.QUALITY_LOW; // The 1x1 PCF kernel keeps cast shadow edges crisp.
-    sg.transparencyShadow = false;
-    this.shadows = sg;
     this.sun.shadowEnabled = shadowsOn; // off skips the whole shadow pass
 
-    this.dome = new SkyDome(scene);
+    this.dome = new SkyDome(scene, simpleClouds);
     scene.fogMode = Scene.FOGMODE_LINEAR;
     scene.fogStart = CONFIG.fog.start;
     scene.fogEnd = CONFIG.fog.end;
-    scene.meshes.forEach((m) => this.register(m));
-    // Merged meshes are renamed after creation, so read the name on the next frame.
-    scene.onNewMeshAddedObservable.add((m) => scene.onBeforeRenderObservable.addOnce(() => { if (!m.isDisposed()) this.register(m); }));
-    if (this.cascaded && shadowsOn) scene.onBeforeCameraRenderObservable.add((camera) => this.refreshCascades(camera));
+    if (this.shadows) {
+      scene.meshes.forEach((m) => this.register(m));
+      // Merged meshes are renamed after creation, so read the name on the next frame.
+      scene.onNewMeshAddedObservable.add((m) => scene.onBeforeRenderObservable.addOnce(() => { if (!m.isDisposed()) this.register(m); }));
+      if (this.cascaded) scene.onBeforeCameraRenderObservable.add((camera) => this.refreshCascades(camera));
+    }
     this.apply();
   }
 
   /** Streamed chunk meshes announce themselves by name. Casters leave the shadow map when they dispose. */
   private register(m: AbstractMesh): void {
+    const sg = this.shadows;
+    if (!sg) return;
     if (isShadowCaster(m.name)) {
-      this.shadows.addShadowCaster(m as Mesh);
+      sg.addShadowCaster(m as Mesh);
       this.shadowCache.dirty = true;
       m.onDisposeObservable.addOnce(() => {
-        this.shadows.removeShadowCaster(m as Mesh);
+        sg.removeShadowCaster(m as Mesh);
         this.shadowCache.dirty = true;
       });
     }
@@ -85,7 +103,7 @@ export class Lighting implements System {
   }
 
   private refreshCascades(camera: Camera): void {
-    if (this.indoors || !this.sun.shadowEnabled || !this.scene.shadowsEnabled) return;
+    if (this.indoors || !this.sun.shadowEnabled || !this.scene.shadowsEnabled || !this.shadows) return;
     const map = this.shadows.getShadowMap();
     if (!map) return;
     const cache = this.shadowCache;
@@ -134,30 +152,39 @@ export class Lighting implements System {
       this.shadowCache.dirty = true;
       this.scene.fogMode = Scene.FOGMODE_LINEAR;
       this.ambient.groundColor.set(L.groundColor[0], L.groundColor[1], L.groundColor[2]);
+      this.applyIn = 0;
       this.apply();
     }
   }
 
-  /** Weather multipliers from the Weather system; they take effect on the next apply (every frame). */
-  setWeather(w: WeatherEffects): void { this.wx = w; }
+  /** Weather multipliers from the Weather system; they take effect on the next apply. */
+  setWeather(w: WeatherEffects): void {
+    if (w.sunMul !== this.wx.sunMul || w.ambientMul !== this.wx.ambientMul || w.fogGrey !== this.wx.fogGrey || w.fogDistMul !== this.wx.fogDistMul || w.cloud !== this.wx.cloud || w.snow !== this.wx.snow) {
+      this.wxDirty = true;
+    }
+    this.wx = w;
+  }
 
   /** Pulls the fog in so a shorter render distance never shows the edge of the streamed world. 1 is the full distance. */
   fogMul = 1;
 
   private apply(): void {
     const s = skyState(this.time.hour);
-    const d = new Vector3(-s.toLight[0], -s.toLight[1], -s.toLight[2]);
-    this.sun.direction.copyFrom(d);
+    this.sunDirScratch.set(-s.toLight[0], -s.toLight[1], -s.toLight[2]);
+    this.sun.direction.copyFrom(this.sunDirScratch);
     const wx = this.wx;
     this.sun.intensity = s.sunIntensity * wx.sunMul;
-    this.sun.diffuse = new Color3(...s.sunColor);
-    this.sun.specular = new Color3(0, 0, 0);
+    this.sunColorScratch.set(s.sunColor[0], s.sunColor[1], s.sunColor[2]);
+    this.sun.diffuse = this.sunColorScratch;
+    this.sun.specular.set(0, 0, 0);
     this.ambient.intensity = s.ambient * wx.ambientMul;
-    this.ambient.diffuse = new Color3(...s.ambientColor);
+    this.ambientColorScratch.set(s.ambientColor[0], s.ambientColor[1], s.ambientColor[2]);
+    this.ambient.diffuse = this.ambientColorScratch;
     // Fog matches the dome horizon so far buildings fade into the sky; looking toward the sun it lifts and warms.
     const horizon = snowHaze(hazeColor(s.sky, s.sunColor, 0, wx.fogGrey), wx.snow);
     const zenith = snowHaze(hazeColor(s.zenith, s.sunColor, 0, wx.fogGrey * 0.7), wx.snow * 0.6);
     const fwd = this.scene.activeCamera?.getForwardRay(1).direction;
+    if (fwd) this.lastFwd.copyFrom(fwd);
     const facing = fwd ? sunFacing([fwd.x, fwd.y, fwd.z], s.toSun, s.elevationDeg) : 0;
     const fog = snowHaze(hazeColor(s.sky, s.sunColor, facing, wx.fogGrey), wx.snow);
     this.scene.clearColor.set(horizon[0], horizon[1], horizon[2], 1);
@@ -183,6 +210,12 @@ export class Lighting implements System {
     const dull = (c: [number, number, number], k: number): [number, number, number] => hazeColor(c, c, 0, wx.cloud * k);
     this.dome.setClouds({ light: dull(cl.light, 0.7), shade: dull(cl.shade, 0.5), opacity: Math.min(1, cl.opacity * (1 + wx.cloud * 0.5)) }, wx.cloud);
     this.dome.set(horizon, zenith, s, wx.cloud);
+    this.lastHour = this.time.hour;
+    this.lastMatCount = this.scene.materials.length;
+    this.lastFogMul = this.fogMul;
+    this.lastCamH = height;
+    this.wxDirty = false;
+    this.applyIn = L.applyIntervalSec;
   }
 
   update(dt: number): void {
@@ -192,9 +225,17 @@ export class Lighting implements System {
     this.dome.setTime((this.elapsed += dt) % 100000); // wrapped so float precision holds in long sessions
     if (!this.cascaded) {
       const snap = (L.shadowHalfExtent * 2) / L.shadowMapSize * 8;
-      const c = new Vector3(Math.round(f.x / snap) * snap, f.y, Math.round(f.z / snap) * snap);
-      this.sun.position = c.subtract(this.sun.direction.scale(L.sunDistance));
+      this.snapCenterScratch.set(Math.round(f.x / snap) * snap, f.y, Math.round(f.z / snap) * snap);
+      this.sun.direction.scaleToRef(L.sunDistance, this.sunDirScratch);
+      this.sun.position.copyFrom(this.snapCenterScratch).subtractInPlace(this.sunDirScratch);
     }
-    this.apply();
+    this.applyIn -= dt;
+    const cam = this.scene.activeCamera;
+    const fwd = cam?.getForwardRay(1).direction;
+    const turned = fwd ? Vector3.Dot(fwd, this.lastFwd) < L.applyTurnDot : false;
+    const camH = cam ? cam.globalPosition.y - f.y : 0;
+    const dirty = this.wxDirty || this.time.hour !== this.lastHour || this.scene.materials.length !== this.lastMatCount
+      || this.fogMul !== this.lastFogMul || Math.abs(camH - this.lastCamH) > 2 || turned;
+    if (dirty || this.applyIn <= 0) this.apply();
   }
 }

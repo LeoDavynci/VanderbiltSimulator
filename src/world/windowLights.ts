@@ -58,8 +58,8 @@ export function windowEmitters(mesh: PackedMesh, facade?: FacadeKey): Emitter[] 
   return [...emitters.values()];
 }
 
-export function windowLights(scene: Scene, chunks: ReadonlyMap<string, Emitter[]>, level: () => number) {
-  const lights = Array.from({ length: W.count }, (_, i) => {
+export function windowLights(scene: Scene, chunks: ReadonlyMap<string, Emitter[]>, level: () => number, maxLights: number = W.count) {
+  const lights = Array.from({ length: Math.max(0, maxLights) }, (_, i) => {
     const light = new SpotLight(`windowSpill_${i}`, Vector3.Zero(), Vector3.Down(), W.angle, 1, scene);
     light.includeOnlyWithLayerMask = CONFIG.render.streetlightReceiverMask | CONFIG.render.windowSpillGroundMask;
     light.diffuse = new Color3(...W.color);
@@ -72,7 +72,7 @@ export function windowLights(scene: Scene, chunks: ReadonlyMap<string, Emitter[]
   return {
     update(dt: number) {
       const camera = scene.activeCamera;
-      const brightness = camera?.layerMask === CONFIG.render.outdoorLayerMask ? level() : 0;
+      const brightness = lights.length && camera?.layerMask === CONFIG.render.outdoorLayerMask ? level() : 0;
       refreshIn -= dt;
       if (!brightness) {
         selected = [];

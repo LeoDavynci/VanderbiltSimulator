@@ -105,7 +105,8 @@ import { RoomPeople } from "./systems/roomPeople";
 import { TimeOfDay } from "./systems/timeOfDay";
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
-const game = new Game(canvas);
+const mobile = isTouchDevice();
+const game = new Game(canvas, mobile);
 const { scene } = game;
 
 // Placeholder world until terrain chunks land (P1-2): flat ground, sky color, light.
@@ -119,7 +120,6 @@ ground.checkCollisions = true;
 
 let meteor: MeteorSandbox | undefined;
 let streamer: ChunkManager | null = null; // set once terrain is loaded
-const mobile = isTouchDevice();
 const input = new Input(canvas);
 input.setEnabled(false);
 // The local review link starts in the court facing the Great Room passage.
@@ -362,9 +362,11 @@ const time = game.add(new TimeOfDay(game.events));
 game.add(new AmbientAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "ambience"), () => time.hour));
 if (import.meta.env.DEV) Object.assign(window, { net, time, account, syncNpc, npcDebug: () => myNpc }); // screenshot scripts stand in for a signed in player
 const tier = resolveTier(save.settings.quality);
+const tierCfg = tierSettings(tier);
+scene.metadata = { ...(scene.metadata as Record<string, unknown> | null), maxAnisotropy: tierCfg.anisotropy, propRefillMul: tierCfg.propRefillMul };
 const defaultRenderDist = defaultRenderDistance(tier);
-const lighting = game.add(new Lighting(scene, time, () => walker.body.position, tierSettings(tier).shadowMapMul, tierSettings(tier).cascades, tierSettings(tier).shadows));
-const weather = game.add(new Weather(scene, lighting));
+const lighting = game.add(new Lighting(scene, time, () => walker.body.position, tierCfg.shadowMapMul, tierCfg.cascades, tierCfg.shadows, tierCfg.simpleClouds));
+const weather = game.add(new Weather(scene, lighting, tierCfg.weatherMul));
 walker.snowCover = () => weather.groundSnowCover; // snow on the ground makes the car slide more
 if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow" | null) => weather.setWeather(k), snapWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow") => weather.snapWeather(k) });
 // Pipeline needs the camera, so it comes after the walker. Other cameras (drone) attach themselves.
@@ -392,7 +394,7 @@ game.add(new Speedometer(() => walker.carState));
 if (import.meta.env.DEV) void import("./dev/tuningPanel").then(({ TuningPanel }) => game.add(new TuningPanel(input))); // F2, never in the production build
 const quality = new Quality(game.engine, post);
 const applyFrame = (): void => {
-  const cap = save.settings.fpsCap ?? CONFIG.frame.capFps;
+  const cap = save.settings.fpsCap ?? (mobile ? CONFIG.frame.mobileCapFps : CONFIG.frame.capFps);
   game.fpsCap = cap;
   quality.apply(resolveTier(save.settings.quality), save.settings.resolution);
 };
@@ -451,11 +453,11 @@ async function prepareWorld(): Promise<void> {
   const pathTask = startupAsset("paths", () => loadPathChunks(scene, terrain ?? undefined, specs));
   const [buildings, paths, lamps, props, trees, grass, ambient, map, squirrels] = await Promise.all([
     startupAsset("buildings", () => loadBuildingChunks(scene, groundAt, (b) => { discovery.setBuildings(b); allBuildings = b; CONFIG.helicopter.pads.forEach((p, i) => { const f = b.find((x) => x.name === p.building); if (f) helicopter.setPad(i, "grid" in p ? roofHeliPad(f.footprint, groundAt, p) : zepposHeliPad(f.footprint, groundAt)); }); }, (key, doors) => buildingAccess.setChunk(key, doors),
-      (obstacles, surfaces, seats) => { blocked = obstacles; fittedFloorAt = surfaces; buildingSeats = seats; }, specs)),
+      (obstacles, surfaces, seats) => { blocked = obstacles; fittedFloorAt = surfaces; buildingSeats = seats; }, specs, tierCfg.windowLights)),
     pathTask,
-    startupAsset("lamps", () => loadLamps(scene, heightAt, colliders, () => !walker.indoors)),
-    startupAsset("props", () => loadStreetProps(scene, heightAt, colliders)),
-    startupAsset("trees", () => loadTrees(scene, heightAt, tierSettings(tier).lodMul, colliders, tierSettings(tier).shadows)),
+    startupAsset("lamps", () => loadLamps(scene, heightAt, colliders, () => !walker.indoors, tierCfg.lampLights, tierCfg.lampPoolSize)),
+    startupAsset("props", () => loadStreetProps(scene, heightAt, colliders, tierCfg.simpleFoliage)),
+    startupAsset("trees", () => loadTrees(scene, heightAt, tierCfg.lodMul, colliders, tierCfg.shadows, tierCfg.simpleFoliage)),
     mobile ? skipTask("grass") : startupAsset("grass", async () => loadGrass(scene, terrain?.meshHeightAt, (await pathTask)?.grassClearance)),
     mobile ? skipTask("ambient") : startupAsset("ambient", () => loadAmbientLife(scene, groundAt, () => walker.body.position, () => time.hour)),
     !terrain ? skipTask("map") : startupAsset("map", () => MapData.load(terrain.available)),
@@ -519,7 +521,8 @@ async function prepareWorld(): Promise<void> {
     const j = junctions.find((q) => q.signal && Math.hypot(q.x - to.x, q.z - to.z) < q.radius + 6);
     return !j || lightFor(j, Math.atan2(to.x - from.x, to.z - from.z), signals.time) === "green"; // walk with the parallel traffic
   }, () => time.hour, () => buildingAccess.doors, ways.filter((r) => r.kind === "lawn" && r.area).map((r) => r.points as [number, number][]), { steps: ways.filter((r) => r.kind === "steps").map((r) => r.points as [number, number][]), plazas: ways.filter((r) => r.kind === "plaza" && r.area).map((r) => r.points as [number, number][]) },
-  (x, z) => onPromenade(x, z, CONFIG.colliders.benchR) || onStreet(x, z, CONFIG.colliders.benchR)));
+  (x, z) => onPromenade(x, z, CONFIG.colliders.benchR) || onStreet(x, z, CONFIG.colliders.benchR),
+  Math.round(CONFIG.crowd.count * tierCfg.crowdMul)));
   colliders.addDynamic(crowd.colliderSource);
   crowd.addSeats(buildingSeats); // students sit in the patio chairs too
   crowd.playerSeat = () => walker.sitting;
@@ -571,7 +574,7 @@ async function prepareWorld(): Promise<void> {
   const traffic = game.add(new Traffic(scene, roads, driveSurface, () => walker.body.position, crowd.colliderSource, (x, z) => {
     const { cx, cz } = chunkOf({ x, z });
     return !terrain || terrain.available.has(chunkKey(cx, cz));
-  }, junctions, () => signals.time));
+  }, junctions, () => signals.time, Math.round(CONFIG.traffic.count * tierCfg.trafficMul)));
   colliders.addDynamic(traffic.colliderSource);
   const fsae = fsaeParkSpot();
   traffic.parkFsae(fsae.x, fsae.z, fsae.yaw);

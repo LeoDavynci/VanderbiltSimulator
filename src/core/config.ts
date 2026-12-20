@@ -1,6 +1,8 @@
 // All tunable numbers live here. Units: meters, seconds. Start values, tune by playtesting.
 import { courtCut } from "../../shared/offcampus/mcsCourt";
 import { SUPABASE } from "../../shared/supabase";
+const LAMP_LIGHT_COUNT = 6;
+const WINDOW_LIGHT_COUNT = 3;
 export const CONFIG = {
   swim: { pace: 1.15, sprint: 2.15, drag: 7, strokeHz: 1.18, eye: .29 },
   flight: { doubleTapMs: 275, speed: 65, verticalSpeed: 20 }, // double tap Space to toggle, m/s
@@ -35,7 +37,7 @@ export const CONFIG = {
     distanceSize: { near: 22, far: 145, maxScale: 2.8 },
     canopy: { density: 7, reach: [0.72, 0.98] as const, height: [-0.85, 0.65] as const },
   },
-  lighting: { shadowMapSize: 2048, shadowHalfExtent: 80, sunDistance: 300, shadowBias: 0.0006, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1 }, // fog start and end are fractions of the stream radius
+  lighting: { shadowMapSize: 2048, shadowHalfExtent: 80, sunDistance: 300, shadowBias: 0.0006, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1, applyIntervalSec: 0.25, applyTurnDot: 0.995 }, // fog start and end are fractions of the stream radius
   peabodyBridge: {
     sign: { widthFraction: 0.62, bandHeight: 0.56, radius: 0.73 },
     vegetationClearance: 2.8, stairRise: 0.16, deckThickness: 0.18, girderDepth: 0.38, railHeight: 1.15, picketPitch: 0.17,
@@ -449,7 +451,7 @@ export const CONFIG = {
   sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
   lamps: { planted: [[96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -113, 81.6], [58.8, -96, 107.3]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
     spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [100, 250], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
-    globeHeight: 0.93, local: { count: 6, range: 26, selectionRange: 165, viewBias: 0.75, intensity: 1.5, color: [1, 0.72, 0.40] as const },
+    globeHeight: 0.93, local: { count: LAMP_LIGHT_COUNT, range: 26, selectionRange: 165, viewBias: 0.75, rearKeepM: 10, intensity: 1.5, color: [1, 0.72, 0.40] as const },
   },
   clouds: {
     scale: 1.45, wind: [0.003, 0.0012] as const, coverage: 0.48, overcastCoverage: 0.69, softness: 0.016,
@@ -1141,13 +1143,13 @@ export const CONFIG = {
   // step in seconds. smoothRate: share of the way the step moves toward each frame's measured time. jumpFrac: a change bigger than
   // this share of the step is taken at once. paceSlackMs: a frame this early still counts as on time.
   screenshot: { key: "KeyI" }, // copies the view without the HUD to the clipboard
-  frame: { capFps: 0, capChoices: [30, 60, 0] as const, idleFps: 5, maxDt: 0.1, smoothRate: 0.1, jumpFrac: 0.35, paceSlackMs: 1.5 },
+  frame: { capFps: 0, mobileCapFps: 30, mobileIdleFps: 15, mobileIdleAfterSec: 4, capChoices: [30, 60, 0] as const, idleFps: 5, maxDt: 0.1, smoothRate: 0.1, jumpFrac: 0.35, paceSlackMs: 1.5 },
   quality: {
     tiers: {
-      mobile: { shadowMapMul: 0.5, cascades: 1, shadows: false, lodMul: 0.5, post: false, crowdMul: 0.4, scaling: 1.5, renderDistance: 1 }, // phones: no shadow pass, no post-process, 1-chunk radius
-      low: { shadowMapMul: 0.5, cascades: 1, shadows: true, lodMul: 0.6, post: false, crowdMul: 0.5, scaling: 1.5, renderDistance: 3 },
-      medium: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 0.85, post: true, crowdMul: 0.8, scaling: 1.15, renderDistance: 3 },
-      high: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 1, post: true, crowdMul: 1, scaling: 1, renderDistance: 3 },
+      mobile: { shadowMapMul: 0.5, cascades: 1, shadows: false, lodMul: 0.5, post: false, crowdMul: 0.4, trafficMul: 0.5, weatherMul: 0.4, lampLights: 0, windowLights: 0, simpleClouds: true, simpleFoliage: true, anisotropy: 2, lampPoolSize: 512, propRefillMul: 2, scaling: 1.5, renderDistance: 1 }, // phones: no shadow pass, no post-process, no dynamic night lights, flat clouds, 1-chunk radius
+      low: { shadowMapMul: 0.5, cascades: 1, shadows: true, lodMul: 0.6, post: false, crowdMul: 0.5, trafficMul: 0.75, weatherMul: 0.65, lampLights: LAMP_LIGHT_COUNT, windowLights: WINDOW_LIGHT_COUNT, simpleClouds: false, simpleFoliage: false, anisotropy: 4, lampPoolSize: 1024, propRefillMul: 1.5, scaling: 1.5, renderDistance: 3 },
+      medium: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 0.85, post: true, crowdMul: 0.8, trafficMul: 1, weatherMul: 1, lampLights: LAMP_LIGHT_COUNT, windowLights: WINDOW_LIGHT_COUNT, simpleClouds: false, simpleFoliage: false, anisotropy: 8, lampPoolSize: 2048, propRefillMul: 1, scaling: 1.15, renderDistance: 3 },
+      high: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 1, post: true, crowdMul: 1, trafficMul: 1, weatherMul: 1, lampLights: LAMP_LIGHT_COUNT, windowLights: WINDOW_LIGHT_COUNT, simpleClouds: false, simpleFoliage: false, anisotropy: 8, lampPoolSize: 2048, propRefillMul: 1, scaling: 1, renderDistance: 3 },
     },
     lowCores: 4, lowMemGb: 4, highCores: 8, highMemGb: 8, // below the low pair is low, at or above both high values is high
   },
@@ -1162,7 +1164,7 @@ export const CONFIG = {
     poolRadius: 13, poolLift: 0.06, poolAlpha: 0.83, poolColor: [1, 0.78, 0.4] as const,
     poolFalloff: [[0, 1], [0.35, 0.66], [0.7, 0.18], [1, 0]] as const,
     characters: { shadowBrightness: 0.34, litBrightness: 0.94, litStart: 0.06, litFull: 0.7, shadowTint: [0.88, 0.92, 1] as const, litTint: [1.04, 0.95, 0.82] as const },
-    windows: { count: 3, range: 13, intensity: 0.575, fittedGlow: 0.43, color: [1, 0.7, 0.38] as const, angle: 2.35, tilt: 0.42, faceOffset: 0.18, selectionRange: 85 },
+    windows: { count: WINDOW_LIGHT_COUNT, range: 13, intensity: 0.575, fittedGlow: 0.43, color: [1, 0.7, 0.38] as const, angle: 2.35, tilt: 0.42, faceOffset: 0.18, selectionRange: 85 },
   },
   twilight: {
     elevations: [-15, -6, 7, 24] as const,
@@ -1467,7 +1469,7 @@ export const CONFIG = {
   ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4,
     discoverBanner: { inSec: 0.8, holdSec: 2.6, outSec: 1.2 }, // a newly found place's name fades in at the top center, holds, then fades out
     sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
-    minimapPx: 160, minimapRadiusM: 90, mapZoomMax: 14, mapLabelZoom: 3.6, mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, full map resolution, how close counts as "at" a place
+    minimapPx: 160, minimapRadiusM: 90, minimapMobileSec: 0.1, mapZoomMax: 14, mapLabelZoom: 3.6, mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, mobile redraw interval, full map resolution, how close counts as "at" a place
     // HUD minimap: size multiplier (the view grows with it, so meters per pixel do not change), corner radius as a share of the half size (1 is a circle, 0 a square), zoom limits and the factor per key press (1 shows the base radius)
     minimapScale: 1.3, minimapCorner: 0.2, minimapZoom: { min: 0.5, max: 3, step: 1.25 },
     // Full map (M): start zoom as a multiple of the whole-map fit, reticle snap reach in screen pixels (capped in meters, pinned landmarks reach farther),
@@ -2235,5 +2237,5 @@ export const CONFIG = {
   },
   // The /buildings status page (src/ui/buildingsPage.ts). Meters unless the name says pixels.
   buildingsPage: { fitPadM: 40, focusPadM: 70, zoomStep: 1.4, wheelStep: 1.2, tagRadiusPx: 9, tagFontPx: 10, tagMaxMPerPx: 1, tipOffsetPx: 12 },
-  props: { nearRadius: 70, cosHalf: 0.4, refillSec: 0.25, treeLodFar: [45, 350, 384], treeBlobFar: 600, treeBlobSides: 11, benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground,
+  props: { nearRadius: 80, cosHalf: -0.1, refillSec: 0.25, refillMoveEps: 0.25, refillTurnDot: 0.999, treeLodFar: [45, 350, 384], treeBlobFar: 600, treeBlobSides: 11, benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground; wide cone past 90 deg keeps side and rear lights/shadows consistent,
 } as const;

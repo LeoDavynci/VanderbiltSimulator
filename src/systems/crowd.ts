@@ -41,7 +41,7 @@ const RESIDENT = -2; // an Act key: someone already sitting in a seat, there bef
 
 /** One white-shaded mesh per body piece shape that any student wears, thin-instanced with a color per wearer.
  * Draw calls follow the number of shapes, not of outfits, so every student can wear a different combination. */
-interface Part { mesh: Mesh; buf: Float32Array }
+interface Part { mesh: Mesh; buf: Float32Array; dirty: boolean }
 /** Where one worn piece of a student goes: its instance in a part, the piece's own scale, and the rig joint it follows. */
 interface Entry { part: Part; at: number; local: Matrix; node: TransformNode; phone?: boolean; umbrella?: boolean } // phone, umbrella: drawn only while its owner holds it up
 
@@ -73,7 +73,7 @@ export function buildCrowdParts(scene: Scene, looks: readonly Look[], rig: Avata
     mesh.thinInstanceSetBuffer("matrix", buf, 16, false);
     mesh.thinInstanceSetBuffer("color", colors, 4, true); // multiplies the baked shading
     mesh.alwaysSelectAsActiveMesh = true; // matrices rewritten each frame
-    const part = { mesh, buf };
+    const part = { mesh, buf, dirty: true };
     parts.push(part);
     list.forEach((e, at) => entries[e.student]!.push({ part, at, local: e.local, node: e.node, phone: key === "forearm.phone", umbrella: key === "forearm.umbrella" }));
   }
@@ -124,17 +124,17 @@ interface Student {
 export class Crowd implements System {
   private rng = mulberry32(K.seed);
   private st: Student[];
-  private xs = new Float32Array(K.count);
-  private zs = new Float32Array(K.count);
-  private yaws = new Float32Array(K.count);
-  private speeds = new Float32Array(K.count);
-  private grid = new SpatialGrid(K.grid.cell, K.count);
+  private xs: Float32Array;
+  private zs: Float32Array;
+  private yaws: Float32Array;
+  private speeds: Float32Array;
+  private grid: SpatialGrid;
   private near: number[] = [];
   private push = { x: 0, z: 0 };
   private keep = { x: 0, z: 0 };
   private wary = { x: 0, z: 0 };
-  private liveFlags: boolean[] = new Array<boolean>(K.count).fill(false);
-  private freeFlags: boolean[] = new Array<boolean>(K.count).fill(false);
+  private liveFlags: boolean[];
+  private freeFlags: boolean[];
   private looks: Look[];
   private rig: Avatar;
   private rigNodes: TransformNode[];
@@ -168,7 +168,7 @@ export class Crowd implements System {
   private lawns: LawnRT[];
   private propTimer = 0;
   private writeTick = 0;
-  private cleared = new Uint8Array(K.count);
+  private cleared: Uint8Array;
   /** How hard it rains, 0..1: the crowd thins, walkers hurry and many cover their heads. */
   rain: () => number = () => 0;
   /** How hard it snows, 0..1: lawn groups pelt each other with snowballs and build snowmen instead of playing volleyball or picnicking. */
@@ -188,7 +188,17 @@ export class Crowd implements System {
     lawnPolys: readonly (readonly Pt2[])[] = [],
     private rideBan: { steps: readonly (readonly Pt2[])[]; plazas: readonly (readonly Pt2[])[] } = { steps: [], plazas: [] }, // where bikes and scooters may not go
     blocksBench: (x: number, z: number) => boolean = () => false,
+    poolCount: number = K.count,
   ) {
+    const cap = Math.max(1, Math.min(K.count, Math.round(poolCount)));
+    this.xs = new Float32Array(cap);
+    this.zs = new Float32Array(cap);
+    this.yaws = new Float32Array(cap);
+    this.speeds = new Float32Array(cap);
+    this.grid = new SpatialGrid(K.grid.cell, cap);
+    this.liveFlags = new Array<boolean>(cap).fill(false);
+    this.freeFlags = new Array<boolean>(cap).fill(false);
+    this.cleared = new Uint8Array(cap);
     if (walks) this.graph = buildGraph(walks.lines, CONFIG.schedule.bridge);
     this.props = buildCrowdProps(scene);
     this.rides = new RidePool(scene, K.ride.pool);
@@ -207,14 +217,14 @@ export class Crowd implements System {
       return { poly, cx: c.x, cz: c.z, games: sport?.games ?? [], sc: null, groups: [], owner: [] };
     });
     walks?.lines.forEach((l, road) => { for (let s = 3; s < l.length; s += 6) this.starts.push({ road, s, dir: 1 }); });
-    this.st = Array.from({ length: K.count }, () => ({
+    this.st = Array.from({ length: cap }, () => ({
       phone: 0, phoneT: 0, watch: 0, watchX: 0, watchZ: 0, wave: 0, glance: 0, react: null, lookT: 0, lookX: 0, lookZ: 0, flee: 0, diving: false, dodge: 0, dodgeYaw: 0, scare: 0, lane: 0, gazeNod: 0, grudge: 0, grudgeSaid: false, lookWho: -1, gazeIn: 0, again: 0, againT: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: "", fade: 1, fadeDir: 0, stuck: 0,
       home: null, homing: false, live: false, heading: 0, roam: 0, speed: 0, run: 0, pace: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0, spot: null,
       chant: 0, cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, ko: -1, move: 0, vx: 0, vz: 0, chase: 0, swing: 0, grab: 0, door: 0, rest: 0, style: gaitStyle(0),
     }));
     this.st.forEach((s, i) => { s.style = gaitStyle(i + 1); });
     const deck = new Map<string, number[]>();
-    this.looks = Array.from({ length: K.count }, () => randomLook(this.rng, deck));
+    this.looks = Array.from({ length: cap }, () => randomLook(this.rng, deck));
     this.rig = new Avatar(scene, undefined, false); // one bare rig, posed for each student in turn
     this.rigNodes = this.rig.root.getDescendants(false) as TransformNode[]; // parents come first
     ({ parts: this.parts, entries: this.entries } = buildCrowdParts(scene, this.looks, this.rig));
@@ -796,7 +806,7 @@ export class Crowd implements System {
     });
     this.tickGames(dt);
     this.rides.owner.forEach((o, k) => { const q = this.st[o]; if (o >= 0 && !(q?.live && q.ride && q.rideIdx === k)) this.rides.hide(k); });
-    for (const part of this.parts) part.mesh.thinInstanceBufferUpdated("matrix");
+    for (const part of this.parts) if (part.dirty) { part.mesh.thinInstanceBufferUpdated("matrix"); part.dirty = false; }
   }
 
   private step(s: Student, i: number, dt: number, p: { x: number; z: number }): void {
@@ -1301,6 +1311,7 @@ export class Crowd implements System {
     for (const e of this.entries[i]!) {
       if ((e.phone && !holding) || (e.umbrella && hands !== "umbrella")) e.part.buf.fill(0, e.at * 16, e.at * 16 + 16); // a zero matrix draws nothing
       else e.local.multiplyToArray(e.node.getWorldMatrix(), e.part.buf, e.at * 16);
+      e.part.dirty = true;
     }
   }
 

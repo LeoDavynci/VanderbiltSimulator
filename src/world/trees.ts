@@ -489,7 +489,7 @@ export function treeLodDistances(lodMul: number): [number, number, number] {
   return [detail * lodMul, singleCrown * lodMul, limit * lodMul];
 }
 
-export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, colliders?: Colliders, shadowsOn = true): Promise<(System & { seats: FurnitureSeat[]; sets: InstanceSet[] }) | null> {
+export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, colliders?: Colliders, shadowsOn = true, simpleFoliage = false): Promise<(System & { seats: FurnitureSeat[]; sets: InstanceSet[] }) | null> {
   let data: TreesJson;
   try {
     const res = await fetch("/world/trees.json");
@@ -522,7 +522,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
     colliders?.add({ x: t.x, z: t.z, r: Math.min(CC.trunkMax, Math.max(CC.trunkMin, t.crownRadius * CONFIG.trees.sizeMul * CC.trunkFrac)), y0, h: Math.max(cappedTreeHeight(t.height), 2), tree: true });
   }
   for (const b of data.benches) colliders?.add({ x: b.x, z: b.z, r: CC.benchR, y0: benchGround(b), h: CC.benchH });
-  const p = CONFIG.props, { mat, setTime } = createFoliageMaterial(scene, "foliage"), benchMat = levelMaterial(scene);
+  const p = CONFIG.props, { mat, setTime } = createFoliageMaterial(scene, "foliage", true, simpleFoliage), benchMat = levelMaterial(scene);
   mat.maxSimultaneousLights = 2 + CONFIG.lamps.local.count + CONFIG.night.windows.count;
   let clock = 0;
   const sets: InstanceSet[] = [];

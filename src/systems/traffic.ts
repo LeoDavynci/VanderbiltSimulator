@@ -53,8 +53,9 @@ export class Traffic implements System {
     scene: Scene, roads: readonly Road[], private heightAt: HeightAt, private player: () => Pt,
     private people: Visit, loaded: (x: number, z: number) => boolean = () => true,
     junctions: readonly Junction[] = [], clock: () => number = () => 0,
+    count: number = T.count,
   ) {
-    this.sim = new TrafficSim(roads, heightAt, loaded, junctions, clock);
+    this.sim = new TrafficSim(roads, heightAt, loaded, junctions, clock, count);
     for (const { x, z, yaw } of [...garageCars, ...townhouseCars]) this.sim.park(x, z, yaw);
     this.cars = this.sim.cars;
     const mat = this.mat = vertexColorMaterial(scene, "car");

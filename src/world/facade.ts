@@ -644,7 +644,7 @@ export class FacadeMaterials {
     tex.update(true);
     tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
     tex.uScale = tex.vScale = masonry ? 1 : 1 / F.tileBays;
-    tex.anisotropicFilteringLevel = 8;
+    tex.anisotropicFilteringLevel = (this.scene.metadata as { maxAnisotropy?: number } | null)?.maxAnisotropy ?? 8;
     m = new StandardMaterial(`facadeMat_${id}`, this.scene);
     m.maxSimultaneousLights = 2 + CONFIG.lamps.local.count + CONFIG.night.windows.count;
     m.diffuseTexture = tex;

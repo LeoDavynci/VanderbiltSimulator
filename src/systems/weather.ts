@@ -37,11 +37,16 @@ export class Weather implements System {
   private scale = new Vector3(1, 1, 1);
   private q = new Quaternion();
 
-  constructor(private scene: Scene, private lighting: Lighting) {
+  private maxRain: number;
+  private maxFlakes: number;
+
+  constructor(private scene: Scene, private lighting: Lighting, particleMul = 1) {
     const lean = Math.atan2(R.slant, R.fall);
     this.tilt = Quaternion.RotationAxis(Vector3.Forward(), lean); // leans toward +x like the fall drift
-    this.rain = this.makeFall("rain", R.streaks, R.width, R.length, new Color3(0.75, 0.8, 0.9));
-    this.flakes = this.makeFall("snow", N.flakes, N.size, N.size, new Color3(1, 1, 1), true);
+    this.maxRain = Math.max(0, Math.round(R.streaks * particleMul));
+    this.maxFlakes = Math.max(0, Math.round(N.flakes * particleMul));
+    this.rain = this.makeFall("rain", this.maxRain, R.width, R.length, new Color3(0.75, 0.8, 0.9));
+    this.flakes = this.makeFall("snow", this.maxFlakes, N.size, N.size, new Color3(1, 1, 1), true);
   }
 
   private makeFall(name: string, count: number, width: number, height: number, color: Color3, round = false): Fall {
@@ -94,8 +99,8 @@ export class Weather implements System {
     this.cover = stepSnowCover(this.cover, fx.snow, dt);
     this.lighting.setWeather(fx);
     this.dampTerrain();
-    this.draw(this.rain, fx.rain, R.streaks, R.boxXZ, R.boxY, R.fall, R.slant, R.alpha, this.tilt);
-    this.draw(this.flakes, fx.snow, N.flakes, N.boxXZ, N.boxY, N.fall, N.drift, N.alpha, Quaternion.Identity(), true);
+    this.draw(this.rain, fx.rain, this.maxRain, R.boxXZ, R.boxY, R.fall, R.slant, R.alpha, this.tilt);
+    this.draw(this.flakes, fx.snow, this.maxFlakes, N.boxXZ, N.boxY, N.fall, N.drift, N.alpha, Quaternion.Identity(), true);
   }
 
   private dampTerrain(): void {
@@ -104,7 +109,7 @@ export class Weather implements System {
     this.terrain?.diffuseColor.set(d, d, d);
     this.snowState.cover = this.cover;
     this.snowState.light = 0.3 + 0.7 * Math.min(1, this.lighting.sun.intensity / 0.6); // snow reads bright by day, grey at night
-    if (this.scene.materials.length !== this.seen) { // chunks stream in, so new path, grass, roof and leaf materials appear over time
+    if (this.cover > 0.001 && this.scene.materials.length !== this.seen) { // attach SnowPlugin lazily once snow appears, cutting shader cost on clear days
       this.seen = this.scene.materials.length;
       for (const m of this.scene.materials) {
         const look = snowLook(m.name);

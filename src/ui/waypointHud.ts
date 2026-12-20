@@ -20,11 +20,12 @@ export class WaypointHud implements System {
   private readonly at = new Vector3();
   private open = true;
   private avoid: DOMRect | null = null; // the minimap, which the edge arrow must not sit on
-  private frame = 0;
+  private readonly onResize = (): void => { this.avoid = null; };
 
   constructor(private readonly scene: Scene, private readonly waypoints: Waypoints, private readonly groundAt: (x: number, z: number) => number, private readonly player: () => { x: number; z: number }, private readonly visible: () => boolean, events: EventBus) {
     this.pin.hidden = this.edge.hidden = true;
     events.on("screenChanged", ({ screen }) => { this.open = screen === "none"; }); // the full map draws its own marker
+    window.addEventListener("resize", this.onResize, { passive: true });
   }
 
   update(): void {
@@ -41,7 +42,7 @@ export class WaypointHud implements System {
     this.pin.hidden = !m.onScreen;
     this.edge.hidden = m.onScreen;
     if (!m.onScreen) {
-      if ((this.frame++ & 31) === 0) this.avoid = document.querySelector(".u-mini-box")?.getBoundingClientRect() ?? null;
+      this.avoid ??= document.querySelector(".u-mini-box")?.getBoundingClientRect() ?? null;
       const a = this.avoid;
       if (a && m.x < a.right + 30 && m.y < a.bottom + 10) m.y = a.bottom + 30; // slide down below the minimap and its place name
     }
@@ -52,5 +53,5 @@ export class WaypointHud implements System {
     if (!m.onScreen) this.arrow.style.transform = `rotate(${m.angle.toFixed(3)}rad)`;
   }
 
-  dispose(): void { this.root.remove(); }
+  dispose(): void { window.removeEventListener("resize", this.onResize); this.root.remove(); }
 }

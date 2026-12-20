@@ -481,6 +481,15 @@ body.is-title .u-swingtip { display: none; }
 .auth-digit { flex: 1; display: flex; align-items: center; justify-content: center; height: 56px; font-size: 26px; font-variant-numeric: tabular-nums; background: rgba(0, 0, 0, .18); border: 1px solid var(--border); border-radius: 12px; }
 .auth-code:focus-within .auth-digit.on { border-color: var(--fg); background: rgba(0, 0, 0, .34); }
 .auth-code:focus-within .auth-digit.on:empty::after { content: ""; width: 2px; height: 26px; background: var(--fg); animation: auth-caret 1s steps(1) infinite; }
+
+/* Avoid expensive compositor backdrop blurs over the live WebGL canvas on touch devices. */
+@media (pointer: coarse) {
+  #ui { --panel: rgba(24, 20, 19, .86); }
+  .u-panel, .u-pill-note, .u-gear, .u-keyrow kbd, .u-tbtn, .u-chat-box, .u-slot, .u-hotbar-warn, .u-swingtip {
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+  .u-screen.s-map { background: rgba(8, 10, 14, .82); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
 @keyframes auth-caret { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .auth-code .auth-digit::after { animation: none !important; } }
 .auth-pass { position: relative; }

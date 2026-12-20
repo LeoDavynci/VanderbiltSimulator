@@ -24,14 +24,24 @@ export class Game {
   idle = document.hidden;
   /** Total ms per system since last reset. Only filled while the F3 overlay is open. */
   profile: Record<string, number> | null = null;
+  private lastInputAt = performance.now();
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, private readonly mobile = false) {
     // shortcut: WebGL2 only, swap to WebGPUEngine with fallback in Phase 2 after the perf baseline.
     // Opaque canvas: foliage writes its leaf marker into alpha, which made copied frames (title cross fade) flash bright.
-    this.engine = new Engine(canvas, true, { stencil: true, alpha: false });
+    // Phones skip MSAA and stencil and ask for the low-power GPU to save tile memory and battery.
+    this.engine = new Engine(canvas, !mobile, { stencil: !mobile, alpha: false, powerPreference: mobile ? "low-power" : "default" });
     this.scene = new Scene(this.engine);
     if (import.meta.env.DEV) (window as unknown as { scene: Scene }).scene = this.scene; // console debugging on localhost only
     this.scene.skipPointerMovePicking = true; // nothing reacts to hover, and looking around would raycast on every mouse move
+    this.scene.skipPointerDownPicking = true;
+    this.scene.skipPointerUpPicking = true;
+    if (mobile) {
+      const wake = (): void => { this.lastInputAt = performance.now(); };
+      for (const evt of ["pointerdown", "pointermove", "touchstart", "touchmove", "keydown", "wheel"] as const) {
+        window.addEventListener(evt, wake, { passive: true });
+      }
+    }
     window.addEventListener("resize", () => this.engine.resize());
     window.addEventListener("blur", () => { this.idle = true; });
     window.addEventListener("focus", () => { this.idle = document.hidden; });
@@ -71,7 +81,11 @@ export class Game {
   start(): void {
     let slot = performance.now(), drawn = slot, dt = 0;
     this.engine.runRenderLoop(() => {
-      const now = performance.now(), next = paceFrame(now, slot, effectiveCap(this.fpsCap, this.idle));
+      if (document.hidden) return; // hidden tab: skip updates and rendering completely
+      const now = performance.now();
+      const resting = this.mobile && !this.idle && now - this.lastInputAt > CONFIG.frame.mobileIdleAfterSec * 1000;
+      const cap = resting ? (this.fpsCap > 0 ? Math.min(this.fpsCap, CONFIG.frame.mobileIdleFps) : CONFIG.frame.mobileIdleFps) : this.fpsCap;
+      const next = paceFrame(now, slot, effectiveCap(cap, this.idle));
       if (next === null) return; // early for the cap: skip, the last frame stays on screen
       slot = next;
       this.frameMs = now - drawn; drawn = now;

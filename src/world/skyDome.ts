@@ -146,19 +146,111 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
+// Mobile variant: replaces the 10-step volumetric raymarch with a single flat cloud layer to cut fragment ALU cost.
+Effect.ShadersStore["skyDomeSimpleFragmentShader"] = `
+precision mediump float;
+varying vec3 vDir;
+uniform vec3 horizon;
+uniform vec3 zenith;
+uniform vec3 sunDir;
+uniform vec3 sunColor;
+uniform vec2 twilight;
+uniform float discPower;
+uniform float haloPower;
+uniform float haloStrength;
+uniform float time;
+uniform vec3 cloudLight;
+uniform vec3 cloudShade;
+uniform float cloudOpacity;
+uniform float cloudScale;
+uniform vec2 cloudWind;
+uniform float cloudCoverage;
+uniform float cloudSoft;
+uniform vec2 cloudFade;
+uniform float starAmt;
+uniform vec4 starCfg;
+uniform vec3 moonDir;
+uniform vec3 moonColor;
+uniform vec3 moonCfg;
+uniform float moonAmt;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm2(vec2 p) {
+  return 0.66 * vnoise(p) + 0.34 * vnoise(p * 2.07 + 17.0);
+}
+float hash3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+void main() {
+  vec3 d = normalize(vDir);
+  float h = max(d.y, 0.0);
+  vec3 col = mix(horizon, zenith, pow(h, mix(0.55, ${G.heightPower.toFixed(3)}, twilight.x)));
+  float bearing = dot(d.xz, sunDir.xz) / max(length(d.xz) * length(sunDir.xz), 0.001);
+  float lowSky = smoothstep(0.0, 0.05, h) * (1.0 - smoothstep(0.05, ${G.glowHeight.toFixed(3)}, h));
+  float sunward = twilight.x * lowSky * smoothstep(-0.15, 1.0, bearing);
+  col = mix(col, ${glslRgb(G.sunward)}, sunward * ${G.glowStrength.toFixed(3)});
+  col = mix(col, zenith, twilight.x * lowSky * smoothstep(0.0, 1.0, -bearing) * ${G.coolStrength.toFixed(3)});
+  float opposite = twilight.y * smoothstep(0.15, 1.0, -bearing) * smoothstep(0.0, 0.04, h);
+  float beltHeight = ${G.beltHeight.toFixed(3)} + max(0.0, -sunDir.y) * ${G.beltRise.toFixed(3)};
+  float shadow = 1.0 - smoothstep(beltHeight * 0.4, beltHeight, h);
+  float belt = 1.0 - smoothstep(0.0, ${G.beltHalfWidth.toFixed(3)}, abs(h - beltHeight));
+  col = mix(col, ${glslRgb(G.shadow)}, opposite * shadow * ${G.shadowStrength.toFixed(3)});
+  col = mix(col, ${glslRgb(G.belt)}, opposite * belt * ${G.beltStrength.toFixed(3)});
+  float s = max(dot(d, sunDir), 0.0);
+  col += sunColor * (pow(s, discPower) * 3.0 + pow(s, haloPower) * haloStrength);
+  if (starAmt > 0.01 && d.y > ${N.starMinY.toFixed(3)}) {
+    vec3 g = d * starCfg.x;
+    vec3 id = floor(g);
+    vec3 f = fract(g) - 0.5;
+    float r = hash3(id);
+    if (r < starCfg.y) {
+      vec3 off = (vec3(hash3(id + 1.7), hash3(id + 5.3), hash3(id + 9.1)) - 0.5) * 0.6;
+      float tw = 0.65 + 0.35 * sin(time * starCfg.w + r * 80.0);
+      float b = smoothstep(0.16, 0.0, length(f - off)) * tw * (0.5 + r / starCfg.y * 0.5);
+      col += vec3(0.85, 0.9, 1.0) * b * starCfg.z * starAmt * smoothstep(0.03, 0.25, d.y);
+    }
+  }
+  if (moonAmt > 0.01) {
+    float m = max(dot(d, moonDir), 0.0);
+    col = mix(col, moonColor * 1.6, smoothstep(moonCfg.x, moonCfg.x + 0.00015, m) * moonAmt);
+    col += moonColor * pow(m, moonCfg.y) * moonCfg.z * moonAmt;
+  }
+  if (cloudOpacity > 0.01 && d.y > cloudFade.x) {
+    float fade = cloudOpacity * smoothstep(cloudFade.x, cloudFade.y, h);
+    vec2 uv = d.xz / (h + 0.20) * cloudScale + cloudWind * time;
+    float n = fbm2(uv);
+    float threshold = 1.0 - cloudCoverage;
+    float alpha = smoothstep(threshold - cloudSoft * 2.0, threshold + cloudSoft * 2.0, n) * fade;
+    float warmth = twilight.x * smoothstep(-0.1, 1.0, bearing);
+    vec3 light = mix(cloudLight, cloudLight.r * vec3(1.0, 0.65, 0.45), warmth * 0.38);
+    vec3 cCol = mix(cloudShade, light, clamp(0.45 + 0.55 * smoothstep(threshold, threshold + 0.25, n), 0.0, 1.0));
+    col = mix(col, cCol, alpha);
+  }
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
 /** A gradient sky with a sun disc and halo. It follows the camera, never shows fog, and is drawn behind everything. */
 export class SkyDome {
   private mat: ShaderMaterial;
   readonly mesh: Mesh;
+  private readonly cloudLightV = new Vector3();
+  private readonly cloudShadeV = new Vector3();
+  private readonly horizonV = new Vector3();
+  private readonly zenithV = new Vector3();
+  private readonly sunDirV = new Vector3();
+  private readonly sunColorV = new Vector3();
+  private readonly twilightV = new Vector2();
 
-  constructor(scene: Scene) {
-    this.mesh = MeshBuilder.CreateSphere("skyDome", { diameter: K.domeRadius * 2, segments: 16, sideOrientation: Mesh.BACKSIDE }, scene);
+  constructor(scene: Scene, simpleClouds = false) {
+    this.mesh = MeshBuilder.CreateSphere("skyDome", { diameter: K.domeRadius * 2, segments: simpleClouds ? 12 : 16, sideOrientation: Mesh.BACKSIDE }, scene);
     this.mesh.infiniteDistance = true;
     this.mesh.isPickable = false;
     this.mesh.alwaysSelectAsActiveMesh = true;
-    this.mat = new ShaderMaterial("skyDome", scene, "skyDome", {
+    this.mat = new ShaderMaterial("skyDome", scene, { vertex: "skyDome", fragment: simpleClouds ? "skyDomeSimple" : "skyDome" }, {
       attributes: ["position"],
-      uniforms: ["worldViewProjection", "cameraPosition", "horizon", "zenith", "sunDir", "sunColor", "twilight", "discPower", "haloPower", "haloStrength", "time", "cloudLight", "cloudShade", "cloudOpacity", "cloudScale", "cloudWind", "cloudCoverage", "cloudSoft", "cloudFade", "starAmt", "starCfg", "moonDir", "moonColor", "moonCfg", "moonAmt"],
+      uniforms: ["worldViewProjection", ...(simpleClouds ? [] : ["cameraPosition"]), "horizon", "zenith", "sunDir", "sunColor", "twilight", "discPower", "haloPower", "haloStrength", "time", "cloudLight", "cloudShade", "cloudOpacity", "cloudScale", "cloudWind", "cloudCoverage", "cloudSoft", "cloudFade", "starAmt", "starCfg", "moonDir", "moonColor", "moonCfg", "moonAmt"],
     });
     this.mat.backFaceCulling = false;
     this.mat.fogEnabled = false;
@@ -182,18 +274,26 @@ export class SkyDome {
 
   setClouds(c: CloudLook, overcast: number): void {
     this.mat.setFloat("cloudCoverage", C.coverage + (C.overcastCoverage - C.coverage) * overcast);
-    this.mat.setVector3("cloudLight", new Vector3(...c.light));
-    this.mat.setVector3("cloudShade", new Vector3(...c.shade));
+    this.cloudLightV.set(c.light[0], c.light[1], c.light[2]);
+    this.cloudShadeV.set(c.shade[0], c.shade[1], c.shade[2]);
+    this.mat.setVector3("cloudLight", this.cloudLightV);
+    this.mat.setVector3("cloudShade", this.cloudShadeV);
     this.mat.setFloat("cloudOpacity", c.opacity);
   }
 
   set(horizon: Rgb, zenith: Rgb, sky: SkyState, cloud: number): void {
-    this.mat.setVector3("horizon", new Vector3(...horizon));
-    this.mat.setVector3("zenith", new Vector3(...zenith));
-    this.mat.setVector3("sunDir", new Vector3(...sky.toSun));
-    this.mat.setVector3("sunColor", new Vector3(...sky.sunDiscColor).scaleInPlace(sky.sunGlow * (1 - cloud)));
+    this.horizonV.set(horizon[0], horizon[1], horizon[2]);
+    this.zenithV.set(zenith[0], zenith[1], zenith[2]);
+    this.sunDirV.set(sky.toSun[0], sky.toSun[1], sky.toSun[2]);
+    const glow = sky.sunGlow * (1 - cloud);
+    this.sunColorV.set(sky.sunDiscColor[0] * glow, sky.sunDiscColor[1] * glow, sky.sunDiscColor[2] * glow);
+    this.mat.setVector3("horizon", this.horizonV);
+    this.mat.setVector3("zenith", this.zenithV);
+    this.mat.setVector3("sunDir", this.sunDirV);
+    this.mat.setVector3("sunColor", this.sunColorV);
     const twilight = twilightGradient(sky.elevationDeg);
-    this.mat.setVector2("twilight", new Vector2(twilight.glow * (1 - cloud), twilight.belt * (1 - cloud)));
+    this.twilightV.set(twilight.glow * (1 - cloud), twilight.belt * (1 - cloud));
+    this.mat.setVector2("twilight", this.twilightV);
     const stars = starVisibility(zenith) * (1 - cloud);
     this.mat.setFloat("starAmt", stars);
     this.mat.setFloat("moonAmt", stars);

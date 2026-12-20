@@ -151,6 +151,9 @@ export class Minimap implements System {
   private data: MapData | null = null;
   private zoomLevel = loadZoom();
   private readonly dpr = Math.min(2, window.devicePixelRatio || 1);
+  private readonly touch = isTouchDevice();
+  private lastDrawAt = -Infinity;
+  private lastKey = "";
   /** Other players in the room, drawn as coloured dots; past the rim they sit on it, pointing the way. */
   others: () => readonly OtherPlayer[] = () => [];
   /** The active waypoint, drawn as an amber diamond (on the rim when it is out of range). */
@@ -188,7 +191,17 @@ export class Minimap implements System {
   update(): void {
     const d = this.data;
     if (!d) return;
-    const p = this.pose(), g = this.cv.getContext("2d")!, W = this.cv.width, R = W / 2, Rs = R * this.inset, corner = U.minimapCorner;
+    const now = performance.now();
+    if (this.touch && now - this.lastDrawAt < U.minimapMobileSec * 1000) return;
+    const p = this.pose();
+    const wp = this.waypoint(), rt = this.route(), others = this.others();
+    let otherKey = "";
+    for (const o of others) otherKey += `${o.id}:${Math.round(o.x)},${Math.round(o.z)};`;
+    const key = `${Math.round(p.x * 2)},${Math.round(p.z * 2)},${Math.round(p.yaw * 50)},${Math.round(p.camYaw * 50)},${this.zoomLevel},${wp ? `${Math.round(wp.x)},${Math.round(wp.z)}` : ""},${rt ? rt.pts.length : 0},${otherKey}`;
+    if (key === this.lastKey) return;
+    this.lastKey = key;
+    this.lastDrawAt = now;
+    const g = this.cv.getContext("2d")!, W = this.cv.width, R = W / 2, Rs = R * this.inset, corner = U.minimapCorner;
     const radiusM = (U.minimapRadiusM * U.minimapScale) / this.zoomLevel; // meters from the center to the middle of an edge
     const rot = -p.camYaw, z = Rs / radiusM, k = z / d.pxPerM;
     const [mx, my] = worldToMap(d.bounds, d.pxPerM, p.x, p.z);
@@ -198,15 +211,13 @@ export class Minimap implements System {
     g.fillStyle = WARM.land; g.fillRect(0, 0, W, W);
     g.translate(R, R); g.rotate(rot); g.scale(k, k);
     g.drawImage(d.canvas, -mx, -my);
-    const rt = this.route();
     if (rt) strokeRoute(g, rt.pts, (x, zz) => { const [a, b] = worldToMap(d.bounds, d.pxPerM, x, zz); return [a - mx, b - my]; }, (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, U.route.color, U.route.outline);
     g.restore();
-    const wp = this.waypoint();
     const mark = (dx: number, dz: number, draw: (r: number) => void, size: number) => {
       const m = minimapOffset(dx, dz, rot, radiusM, corner), r = W * (m.far ? size * 0.75 : size), at = Rs - r - W * 0.01;
       g.save(); g.translate(R + m.x * at, R + m.y * at); draw(r); g.restore();
     };
-    for (const o of this.others()) {
+    for (const o of others) {
       mark(o.x - p.x, o.z - p.z, (r) => { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fillStyle = playerColor(o.id); g.fill(); g.lineWidth = W * 0.012; g.strokeStyle = "#fff"; g.stroke(); }, 0.04);
     }
     if (wp) {

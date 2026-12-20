@@ -1,4 +1,4 @@
-import { Matrix, type Material, type Mesh, type Scene } from "@babylonjs/core";
+import { Matrix, Vector3, type Material, type Mesh, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { Colliders } from "./colliders";
 import type { System } from "../core/game";
@@ -11,6 +11,9 @@ export interface InstanceSetOptions { farDist: readonly number[]; nearRadius: nu
 export class InstanceSet implements System {
   private buckets: Buckets;
   private timer: number;
+  private readonly refillInterval: number;
+  private readonly lastCamPos = new Vector3(Infinity, Infinity, Infinity);
+  private readonly lastCamFwd = new Vector3(0, 0, 1);
   private blasted = new Set<number>();
   private templates?: ReturnType<typeof fragmentTemplates>;
 
@@ -23,7 +26,9 @@ export class InstanceSet implements System {
       m.thinInstanceSetBuffer("color", this.buckets.colors[k]!, 4, false);
     });
     shadowLevels.forEach((m, k) => this.initLevel(m, k));
-    this.timer = opts.refillSec; // refill on the first update
+    const refillMul = (scene.metadata as { propRefillMul?: number } | null)?.propRefillMul ?? 1;
+    this.refillInterval = opts.refillSec * refillMul;
+    this.timer = this.refillInterval; // refill on the first update
   }
 
   private initLevel(m: Mesh, k: number): void {
@@ -37,7 +42,7 @@ export class InstanceSet implements System {
 
   update(dt: number): void {
     this.timer += dt;
-    if (this.timer >= this.opts.refillSec) { this.timer = 0; this.refill(); }
+    if (this.timer >= this.refillInterval) { this.timer = 0; this.refill(); }
   }
 
   /** Hide hit instances immediately, then return a callback that raises them back to their original position. */
@@ -60,20 +65,23 @@ export class InstanceSet implements System {
       hits.push({ offset, y, depth, restoreCollision: colliders.hideAt(px, pz) });
     }
     if (!hits.length) return null;
-    this.refill();
+    this.refill(true);
     return (progress) => {
       for (const hit of hits) {
         this.matrices[hit.offset] = hit.y - hit.depth * (1 - progress);
         if (progress === 1) { this.blasted.delete(hit.offset); hit.restoreCollision(); }
       }
-      if (progress === 1) this.refill();
+      if (progress === 1) this.refill(true);
     };
   }
 
-  refill(): void {
+  refill(force = false): void {
     const cam = this.scene.activeCamera;
     if (!cam) return;
     const p = cam.globalPosition, f = cam.getForwardRay(1).direction;
+    if (!force && Vector3.DistanceSquared(p, this.lastCamPos) < CONFIG.props.refillMoveEps ** 2 && Vector3.Dot(f, this.lastCamFwd) >= CONFIG.props.refillTurnDot) return;
+    this.lastCamPos.copyFrom(p);
+    this.lastCamFwd.copyFrom(f);
     const o = this.opts, b = this.buckets;
     bucketInstances(this.matrices, this.colors, p, f, o.farDist, o.nearRadius, o.cosHalf, b);
     const last = this.levels.length - 1;
