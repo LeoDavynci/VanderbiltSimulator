@@ -4,11 +4,11 @@ import { isMountedHit, isSlapHit } from "../../src/player/mountedStrike";
 import { hasRoom } from "../../src/net/seat";
 import { isAdmin, logChat } from "./chatLog";
 import { aboard, aboardAny, board, HELI_COUNT, HELI_RESPAWN_SEC, leave as heliLeave, padHeli, respawn, type HeliState } from "../../src/net/heli";
-import { BITE_HIT, cleanLook, cleanName, MAX_PLAYERS, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSkyOut, parseSeatOut, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type Fsae, type FsaeRest, type Heli, type Say, type Sky, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
+import { BITE_HIT, cleanLook, cleanName, MAX_PLAYERS, parseDisguiseOut, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSkyOut, parseSeatOut, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type Disguise, type Fsae, type FsaeRest, type Heli, type Say, type Sky, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
 
 export interface Env { ROOM: DurableObjectNamespace }
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
-interface Player { id: number; name: string; look: object | null; hi: boolean; social: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0
+interface Player { id: number; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -50,11 +50,11 @@ export class Room implements DurableObject {
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     server.accept();
     server.binaryType = "arraybuffer"; // newer compatibility dates default to Blob
-    const player: Player = { id: this.freeId(), name: "Student", look: null, hi: false, social: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0 };
+    const player: Player = { id: this.freeId(), name: "Student", look: null, disguise: null, hi: false, social: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0 };
     this.players.set(server, player);
     this.ids.add(player.id);
     server.send(JSON.stringify({ t: "hello", id: player.id, social: true } satisfies Hello));
-    for (const other of this.players.values()) if (other.hi) server.send(JSON.stringify({ t: "join", id: other.id, name: other.name, look: other.look } satisfies Join));
+    for (const other of this.players.values()) if (other.hi) server.send(JSON.stringify({ t: "join", id: other.id, name: other.name, look: other.look, ...(other.disguise ? { disguise: other.disguise } : {}) } satisfies Join));
     this.helis.forEach((state, h) => server.send(JSON.stringify({ t: "heli", h, state, take: 0 } satisfies Heli)));
     server.send(JSON.stringify({ t: "fsae", at: this.fsaeAt } satisfies Fsae));
     server.send(JSON.stringify(this.sky));
@@ -102,6 +102,17 @@ export class Room implements DurableObject {
       }
       const sky = parseSkyOut(data);
       if (sky) { if (me.hi) void isAdmin(sky.token).then((ok) => { if (ok) { this.skyBy = me.id; this.tell(this.sky = { t: "sky", offset: sky.offset, weather: sky.weather }); } }); return; }
+      const dis = parseDisguiseOut(data);
+      if (dis) {
+        if (!me.hi) return;
+        const apply = (d: Disguise): void => {
+          me.disguise = d;
+          this.broadcast(JSON.stringify({ t: "join", id: me.id, name: me.name, look: me.look, ...(d ? { disguise: d } : {}) } satisfies Join), from);
+        };
+        if (dis.disguise === null) apply(null);
+        else void isAdmin(dis.token).then((ok) => { if (ok) apply(dis.disguise); });
+        return;
+      }
       const into = parseHeliBoard(data);
       if (into) { const next = me.hi && aboardAny(this.helis, me.id) < 0 ? board(this.helis[into.h]!, me.id) : null; if (next) this.setHeli(into.h, next, 0); return; }
       const out = parseHeliLeave(data);
@@ -113,7 +124,7 @@ export class Room implements DurableObject {
       me.name = cleanName(hi.name); me.look = cleanLook(hi.look);
       me.hi = true;
       me.social = hi.social === true;
-      this.broadcast(JSON.stringify({ t: "join", id: me.id, name: me.name, look: me.look } satisfies Join), from); // a changed look is a join again
+      this.broadcast(JSON.stringify({ t: "join", id: me.id, name: me.name, look: me.look, ...(me.disguise ? { disguise: me.disguise } : {}) } satisfies Join), from); // a changed look is a join again
       return;
     }
     if (!me.hi) return; // poses count only from players who have introduced themselves

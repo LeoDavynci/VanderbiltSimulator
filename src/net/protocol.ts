@@ -166,7 +166,10 @@ export function decodeRelayed(buf: ArrayBuffer): { id: number; pose: NetPose } |
 // JSON messages
 export interface Hi { t: "hi"; name: string; look: unknown; social?: true }
 export interface Hello { t: "hello"; id: number; social?: true }
-export interface Join { t: "join"; id: number; name: string; look: object | null }
+export type Disguise = "chancellor" | "mrC" | null;
+export const cleanDisguise = (raw: unknown): Disguise => (raw === "chancellor" || raw === "mrC" ? raw : null);
+export interface Join { t: "join"; id: number; name: string; look: object | null; disguise?: Disguise }
+export interface DisguiseOut { t: "disguise"; disguise: Disguise; token: string }
 export interface Leave { t: "leave"; id: number }
 /** A landed punch or ram. Client to server it names the victim (`to`); the server passes it to that player alone, naming the attacker (`from`). */
 export interface HitOut { t: "hit"; to: number; yaw: number; move: number }
@@ -210,6 +213,17 @@ export function parseSkyOut(text: string): SkyOut | null {
     const m = JSON.parse(text) as { t?: unknown; token?: unknown; offset?: unknown; weather?: unknown };
     const sky = m.t === "sky" ? cleanSky(m) : null, t = m.token;
     return sky && typeof t === "string" && t.length <= TOKEN_MAX && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(t) ? { ...sky, token: t } : null;
+  } catch { return null; }
+}
+/** An admin's request to pose as the Chancellor or Mr. C (or null to clear). Non-null disguises require a valid JWT for server-side admin check. */
+export function parseDisguiseOut(text: string): DisguiseOut | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; disguise?: unknown; token?: unknown };
+    if (m.t !== "disguise") return null;
+    if (m.disguise !== null && m.disguise !== "chancellor" && m.disguise !== "mrC") return null;
+    const t = typeof m.token === "string" ? m.token : "";
+    if (m.disguise === null) return { t: "disguise", disguise: null, token: t };
+    return t.length <= TOKEN_MAX && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(t) ? { t: "disguise", disguise: m.disguise, token: t } : null;
   } catch { return null; }
 }
 /** A squirrel's ankle bite: the bitten player hops, nobody falls over. Only a player who is a squirrel may send it. */
@@ -337,7 +351,10 @@ export function parseServerMsg(text: string): ServerMsg | null {
     if (m.t === "seat") return typeof m.on === "number" ? { t: "seat", id: m.id, on: m.on } : null;
     if (m.t === "hello") return { t: "hello", id: m.id, ...(m.social === true ? { social: true as const } : {}) };
     if (m.t === "leave") return { t: "leave", id: m.id };
-    if (m.t === "join") return { t: "join", id: m.id, name: cleanName(m.name), look: cleanLook(m.look) };
+    if (m.t === "join") {
+      const disguise = cleanDisguise(m.disguise);
+      return { t: "join", id: m.id, name: cleanName(m.name), look: cleanLook(m.look), ...(disguise ? { disguise } : {}) };
+    }
   } catch { /* not ours */ }
   return null;
 }

@@ -5,6 +5,7 @@ import { blendPose, type AvatarPose } from "./avatarAnim";
 import { roundedBoxData } from "./roundedBox";
 import { defaultLook, heightScale, normalizeLook, SKIN_TONES, type Look } from "./character";
 import { lookPieces, pieceGeo, scaleGeo, slotColor, type Bone, type Geo } from "./bodyShapes";
+import { disguiseParts, disguiseScale, type Disguise } from "./disguise";
 
 type RGB = readonly [number, number, number];
 const PACK: RGB = [0.72, 0.22, 0.15], GLIDER_A: RGB = [0.15, 0.6, 0.65], GLIDER_B: RGB = [0.95, 0.85, 0.3];
@@ -88,8 +89,8 @@ export class Avatar {
   private readonly hands: TransformNode[] = []; // left then right, at the fingertips
   private readonly height: number;
 
-  /** withMeshes false builds only the jointed rig, for posing (the crowd draws its own meshes). */
-  constructor(scene: Scene, look: Look = defaultLook(), withMeshes = true) {
+  /** withMeshes false builds only the jointed rig, for posing (the crowd draws its own meshes). disguise replaces the meshes with a special NPC look. */
+  constructor(scene: Scene, look: Look = defaultLook(), withMeshes = true, disguise: Disguise = null) {
     look = normalizeLook(look); // the character screen passes merged looks that were never normalized
     const node = (name: string, parent: TransformNode, x = 0, y = 0): TransformNode => {
       const n = new TransformNode(name, scene);
@@ -98,7 +99,7 @@ export class Avatar {
       return n;
     };
     this.root = new TransformNode("avatar", scene);
-    this.height = heightScale(look);
+    this.height = disguise ? disguiseScale(disguise) : heightScale(look);
     this.skinTone = SKIN_TONES[look.skin]!;
     this.root.scaling.setAll(this.height);
     this.body = node("avatarBody", this.root, 0, HIP_Y);
@@ -129,11 +130,20 @@ export class Avatar {
       m.layerMask = CONFIG.render.sharedLayerMask | CONFIG.render.streetlightReceiverMask;
       this.meshes.push(m);
     };
-    const pieces = lookPieces(look);
-    for (const bone of Object.keys(MESH_NAME) as Bone[]) for (const [side, parent] of this.bones[bone].entries()) {
-      const parts = pieces.filter((p) => p.bone === bone && (p.side === undefined || p.side === side))
-        .map((p) => paint(geoMesh(scene, p.key, scaleGeo(pieceGeo(p.key), p.scale, p.pivot)), slotColor(look, p.slot), 0, 0, 0, true));
-      part(parts, MESH_NAME[bone], parent);
+    if (disguise) {
+      const custom = disguiseParts(disguise);
+      for (const bone of Object.keys(MESH_NAME) as Bone[]) for (const [side, parent] of this.bones[bone].entries()) {
+        const parts = custom.filter((p) => p.bone === bone && (p.side === undefined || p.side === side))
+          .map((p) => paint(geoMesh(scene, `${disguise}.${p.key}`, p.geo), p.color, 0, 0, 0, true));
+        if (parts.length) part(parts, MESH_NAME[bone], parent);
+      }
+    } else {
+      const pieces = lookPieces(look);
+      for (const bone of Object.keys(MESH_NAME) as Bone[]) for (const [side, parent] of this.bones[bone].entries()) {
+        const parts = pieces.filter((p) => p.bone === bone && (p.side === undefined || p.side === side))
+          .map((p) => paint(geoMesh(scene, p.key, scaleGeo(pieceGeo(p.key), p.scale, p.pivot)), slotColor(look, p.slot), 0, 0, 0, true));
+        part(parts, MESH_NAME[bone], parent);
+      }
     }
     const RB = (w: number, h: number, d: number, r = 0.025): Mesh => { // rounded box: soft edges and corners
       const v = roundedBoxData(w, h, d, r);
