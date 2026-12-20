@@ -57,3 +57,8 @@
 - Models the modern Vanderbilt Mr. C mascot (black and gold naval tailcoat with white braided cords and brass buttons, tall black fore-and-aft hat with bright gold center stripe, oversized heroic mascot head with fierce angled brows, grinning teeth, white gloves, gold belt, and tall black boots).
 - Public game-day photos from Vanderbilt Athletics and Vanderbilt News were used as private visual reference only and are not copied into the repo, assets, or textures.
 - Same behavior as the Chancellor: 10% spawn roll once per play session/load (once playing), brief HUD toast hint when spawned nearby, strolls the sidewalk graph, and says a comedic line when approached.
+
+## 2026-12-20 Professor NPCs from RateMyProfessors
+- Asked for directly by the user, overriding the PRD rule against real people in NPCs for Vanderbilt faculty only.
+- Roster source: RateMyProfessors public GraphQL API for Vanderbilt University (`U2Nob29sLTQwMDI=`), fetched by `tools/fetch/professors.ts` into `shared/professorRoster.ts` (215 professors with 40 or more ratings across 17 campus buildings, no per-department cap). No anti-bot bypass is used. Coarse look overrides (no photos committed) live in `shared/professorLooks.ts`.
+- Behavior: local-only, render-distance spawned NPCs (`src/systems/professors.ts` + pure state math in `src/npc/professorMath.ts`). Each professor stays mostly near their home building, occasionally walks to secondary department buildings or nearby campus spots, sits on nearby outdoor patio tables and benches, goes inside their building (visible inside buildings with walkable interiors such as Featheringill, Alumni Hall, Kirkland Hall, and Eskind), and shows a floating name and department tag overhead.
