@@ -67,7 +67,7 @@ export function buildCrowdParts(scene: Scene, looks: readonly Look[], rig: Avata
     const mesh = paint(geoMesh(scene, `crowd_${key}`, pieceGeo(key)), [1, 1, 1], 0, 0, 0, true);
     mesh.material = mat;
     mesh.isPickable = false;
-    mesh.layerMask = CONFIG.render.sharedLayerMask;
+    mesh.layerMask = CONFIG.render.sharedLayerMask | CONFIG.render.streetlightReceiverMask;
     const buf = new Float32Array(list.length * 16), colors = new Float32Array(list.length * 4);
     list.forEach((e, i) => colors.set([e.color[0]!, e.color[1]!, e.color[2]!, 1], i * 4));
     mesh.thinInstanceSetBuffer("matrix", buf, 16, false);

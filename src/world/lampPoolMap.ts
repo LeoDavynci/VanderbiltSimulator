@@ -1,4 +1,5 @@
 import { MaterialPluginBase, RawTexture, Texture, type BaseTexture, type Scene, type StandardMaterial, type UniformBuffer } from "@babylonjs/core";
+import { CONFIG } from "../core/config";
 
 export interface LampPoolMap {
   data: Uint8Array;
@@ -13,6 +14,7 @@ export interface LampPoolMap {
 export interface LampPoolState { alpha: number }
 
 export const isLampPoolMaterial = (name: string): boolean => /^(terrainMat|paths\d*|promenadePaths|brickPaths)$/.test(name);
+export const isCharacterLampMaterial = (name: string): boolean => /^(avatar|crowd)$/.test(name);
 
 /** Linear interpolation across normalized [distance, strength] falloff stops. */
 export function poolFalloffAt(t: number, stops: readonly (readonly [number, number])[]): number {
@@ -82,7 +84,7 @@ export function createLampPoolTexture(scene: Scene, map: LampPoolMap): RawTextur
   return tex;
 }
 
-/** Projects smooth streetlight ground pools onto terrain and paths by world position, before fog. */
+/** Projects smooth streetlight ground pools onto terrain and paths by world position, and lifts characters in lamp pools or shadows, before fog. */
 export class LampPoolPlugin extends MaterialPluginBase {
   constructor(
     mat: StandardMaterial,
@@ -90,6 +92,7 @@ export class LampPoolPlugin extends MaterialPluginBase {
     private map: LampPoolMap,
     private color: readonly [number, number, number],
     private state: LampPoolState,
+    private mode: "ground" | "character" = "ground",
   ) {
     super(mat, "LampPool", 220, {});
     this._enable(true);
@@ -114,6 +117,25 @@ export class LampPoolPlugin extends MaterialPluginBase {
   }
   getCustomCode(shaderType: string): { [point: string]: string } | null {
     if (shaderType !== "fragment") return null;
+    if (this.mode === "character") {
+      const C = CONFIG.night.characters;
+      const maxAlpha = Math.max(0.01, CONFIG.night.poolAlpha);
+      return {
+        CUSTOM_FRAGMENT_DEFINITIONS: "uniform sampler2D lampPoolTex;",
+        CUSTOM_FRAGMENT_BEFORE_FOG: `
+          #ifdef VERTEXCOLOR
+          if (lampPoolColor.a > 0.001) {
+            vec2 lpUv = (vPositionW.xz - lampPoolBounds.xy) * lampPoolBounds.zw;
+            float lp = (lpUv.x >= 0.0 && lpUv.x <= 1.0 && lpUv.y >= 0.0 && lpUv.y <= 1.0) ? texture2D(lampPoolTex, lpUv).r : 0.0;
+            float lpNight = clamp(lampPoolColor.a / ${maxAlpha.toFixed(3)}, 0.0, 1.0);
+            float lpLit = smoothstep(${C.litStart.toFixed(3)}, ${C.litFull.toFixed(3)}, lp);
+            vec3 lpTint = mix(vec3(${C.shadowTint.map((v) => v.toFixed(3)).join(", ")}), vec3(${C.litTint.map((v) => v.toFixed(3)).join(", ")}), lpLit);
+            float lpLevel = mix(${C.shadowBrightness.toFixed(3)}, ${C.litBrightness.toFixed(3)}, lpLit);
+            color.rgb = mix(color.rgb, max(color.rgb, vColor.rgb * lpTint * lpLevel), lpNight);
+          }
+          #endif`,
+      };
+    }
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: "uniform sampler2D lampPoolTex;",
       CUSTOM_FRAGMENT_BEFORE_FOG: `

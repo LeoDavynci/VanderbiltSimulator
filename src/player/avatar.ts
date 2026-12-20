@@ -63,6 +63,7 @@ export function merge(parts: Mesh[], name: string, mat: StandardMaterial): Mesh 
 export function vertexColorMaterial(scene: Scene, name: string): StandardMaterial {
   const mat = new StandardMaterial(name, scene);
   mat.specularColor = Color3.Black(); // diffuse stays white so vertex colors show as is
+  mat.maxSimultaneousLights = 2 + CONFIG.lamps.local.count + CONFIG.night.windows.count;
   return mat;
 }
 
@@ -125,7 +126,7 @@ export class Avatar {
     const part = (parts: Mesh[], name: string, parent: TransformNode): void => {
       const m = merge(parts, name, mat);
       m.parent = parent;
-      m.layerMask = CONFIG.render.sharedLayerMask;
+      m.layerMask = CONFIG.render.sharedLayerMask | CONFIG.render.streetlightReceiverMask;
       this.meshes.push(m);
     };
     const pieces = lookPieces(look);

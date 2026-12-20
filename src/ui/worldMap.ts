@@ -67,14 +67,15 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const cv = el("canvas", "u-mapcv", "", wrap);
   const g = cv.getContext("2d")!;
 
-  // ---- overlay: top right column (close, legend, then the online list, which Menus adds), place name and scale bottom left, keys and the waypoint button bottom right
+  // ---- overlay: top right column (close, then legend and the online list, which Menus adds inside .u-map-panels), place name and scale bottom left, keys and the waypoint button bottom right
   const side = el("div", "u-map-side", "", wrap);
   const close = el("button", "u-btn u-map-close", "CLOSE", side);
   close.setAttribute("aria-label", "Close the map");
   const xi = el("span", "u-map-xi", "\u2715", close); // the cross sits in the same button as the word
   xi.setAttribute("aria-hidden", "true");
   close.onclick = () => host.close();
-  const key = el("div", "u-map-key u-panel", "", side);
+  const panels = el("div", "u-map-panels", "", side);
+  const key = el("div", "u-map-key u-panel", "", panels);
   el("div", "u-lbl u-map-title", "Campus map", key);
   const legend = el("div", "u-map-legend", "", key);
   for (const [cls, label] of LEGEND) { const it = el("span", "u-lg", "", legend); el("i", `u-lg-i ${cls}`, "", it); it.append(label); }
@@ -391,7 +392,8 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     if (host.plan) foot.hidden = !pick; // nothing to show in the corner unless a building is being picked
     const actLabel = host.plan ? (pick?.label ?? "") : onWaypoint() ? "REMOVE WAYPOINT" : "SET WAYPOINT";
     if (actLabel !== prevAct) { prevAct = actLabel; actText.textContent = actLabel; }
-    const sb = scaleBar(view.scale, M.scaleBarPx), sbKey = `${sb.meters}|${Math.round(sb.px)}`;
+    const targetPx = view.w <= 680 ? Math.min(M.scaleBarPx, Math.max(72, Math.floor(view.w * 0.3))) : M.scaleBarPx;
+    const sb = scaleBar(view.scale, targetPx), sbKey = `${sb.meters}|${Math.round(sb.px)}`;
     if (sbKey !== prevBar) { prevBar = sbKey; barLine.style.width = `${sb.px.toFixed(0)}px`; barText.textContent = formatMeters(sb.meters); }
     const focus = host.plan?.focus();
     if (focus && focus.key !== prevFocus) { prevFocus = focus.key; slideTo(focus.x, focus.z, null); }

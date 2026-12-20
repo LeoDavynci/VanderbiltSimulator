@@ -10,7 +10,7 @@ import { InstanceSet } from "../props/instanceSet";
 import { lampPoints, type LampPoint } from "../props/lampPoints";
 import type { PathJson } from "./paths";
 import { poolAlpha } from "./nightMath";
-import { bakeLampPoolMap, createLampPoolTexture, isLampPoolMaterial, LampPoolPlugin, type LampPoolState } from "./lampPoolMap";
+import { bakeLampPoolMap, createLampPoolTexture, isCharacterLampMaterial, isLampPoolMaterial, LampPoolPlugin, type LampPoolState } from "./lampPoolMap";
 import type { Colliders } from "../props/colliders";
 import { inPlayZone } from "../../shared/playZone";
 import { gridPoint } from "../../shared/grid";
@@ -121,9 +121,13 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
   if (poolMap && poolTex) {
     const attached = new Set<StandardMaterial>();
     const attach = (mat: unknown): void => {
-      if (mat instanceof StandardMaterial && isLampPoolMaterial(mat.name) && !attached.has(mat)) {
+      if (!(mat instanceof StandardMaterial) || attached.has(mat)) return;
+      if (isLampPoolMaterial(mat.name)) {
         attached.add(mat);
-        new LampPoolPlugin(mat, poolTex, poolMap, N.poolColor, poolState);
+        new LampPoolPlugin(mat, poolTex, poolMap, N.poolColor, poolState, "ground");
+      } else if (isCharacterLampMaterial(mat.name)) {
+        attached.add(mat);
+        new LampPoolPlugin(mat, poolTex, poolMap, N.poolColor, poolState, "character");
       }
     };
     for (const mat of scene.materials) attach(mat);
