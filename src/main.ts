@@ -80,6 +80,7 @@ import { sameSeat, type FurnitureSeat } from "./props/furnitureSeats";
 import { Crowd } from "./systems/crowd";
 import { MyNpc } from "./systems/myNpc";
 import { Chancellor } from "./systems/chancellor";
+import { MrC } from "./systems/mrC";
 import { buildGraph } from "./props/sidewalkGraph";
 import { Barks } from "./npc/barks";
 import { chooseSpot, usableSpot } from "./core/resume";
@@ -532,7 +533,8 @@ async function prepareWorld(): Promise<void> {
   myNpc = game.add(new MyNpc(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, () => time.hour, () => time.date.weekday,
     sidewalks, () => allBuildings));
   const chancellor = game.add(new Chancellor(scene, game.events, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, () => menus.playing, sidewalks));
-  if (import.meta.env.DEV) Object.assign(window, { chancellor });
+  const mrC = game.add(new MrC(scene, game.events, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, () => menus.playing, sidewalks));
+  if (import.meta.env.DEV) Object.assign(window, { chancellor, mrC });
   syncNpc();
   const barks = game.add(new Barks(scene, crowd.headAt));
   crowd.onSpeak = (i, kind) => barks.say(i, kind);

@@ -450,8 +450,8 @@ export const CONFIG = {
   },
   sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
   lamps: { planted: [[96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -113, 81.6], [58.8, -96, 107.3]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
-    spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [100, 250], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
-    globeHeight: 0.93, local: { count: LAMP_LIGHT_COUNT, range: 26, selectionRange: 165, viewBias: 0.75, rearKeepM: 10, intensity: 1.5, color: [1, 0.72, 0.40] as const },
+    spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [150, 380], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
+    globeHeight: 0.93, local: { count: LAMP_LIGHT_COUNT, range: 30, selectionRange: 260, viewBias: 0.75, rearKeepM: 20, intensity: 1.5, fadeSec: 0.45, swapFadeSec: 0.22, edgeFadeFrac: 0.2, color: [1, 0.72, 0.40] as const },
   },
   clouds: {
     scale: 1.45, wind: [0.003, 0.0012] as const, coverage: 0.48, overcastCoverage: 0.69, softness: 0.016,
@@ -1164,7 +1164,7 @@ export const CONFIG = {
     poolRadius: 13, poolLift: 0.06, poolAlpha: 0.83, poolColor: [1, 0.78, 0.4] as const,
     poolFalloff: [[0, 1], [0.35, 0.66], [0.7, 0.18], [1, 0]] as const,
     characters: { shadowBrightness: 0.34, litBrightness: 0.94, litStart: 0.06, litFull: 0.7, shadowTint: [0.88, 0.92, 1] as const, litTint: [1.04, 0.95, 0.82] as const },
-    windows: { count: WINDOW_LIGHT_COUNT, range: 13, intensity: 0.575, fittedGlow: 0.43, color: [1, 0.7, 0.38] as const, angle: 2.35, tilt: 0.42, faceOffset: 0.18, selectionRange: 85 },
+    windows: { count: WINDOW_LIGHT_COUNT, range: 16, intensity: 0.575, fittedGlow: 0.43, color: [1, 0.7, 0.38] as const, angle: 2.35, tilt: 0.42, faceOffset: 0.18, selectionRange: 160, fadeSec: 0.45, swapFadeSec: 0.22, edgeFadeFrac: 0.2 },
   },
   twilight: {
     elevations: [-15, -6, 7, 24] as const,
@@ -1376,6 +1376,7 @@ export const CONFIG = {
   suggestion: { emailMax: 254, buildingMax: 80, messageMax: 1000 },
   myNpc: { calendar: { hourPx: 42 }, homeLeadMin: 2, homeStayMin: 5, walkMpm: 80, leadMin: 3, lingerMin: 3, walkMin: 15, showRange: 250, nodeMax: 60, runCap: 6, snapM: 8, tagLift: 0.35 }, // a player's own NPC (game minutes unless noted): shows up leadMin before a class and leaves lingerMin after the last, walks between buildings at walkMpm meters a minute (walkMin when a building has no walk), and from home at the start and back at the end (shows homeLeadMin before leaving, stays homeStayMin after arriving), is drawn within showRange meters, stands at the sidewalk node within nodeMax of the building, gaits no faster than runCap m/s, and jumps rather than glides when moved more than snapM in a frame
   chancellor: { spawnChance: 0.1, spawnMinM: 25, spawnMaxM: 90, showRange: 250, greetM: 7, greetCooldownSec: 12, barkLifeSec: 4.5, barkLift: 0.62, barkRise: 0.08, barkWidth: 1.9, heightScale: 1.06, tagLift: 0.36, wander: { speed: 1.35, idleMin: 3, idleMax: 8, rangeM: 95, nodeM: 45, turnRate: 3.6 } }, // rare roaming Chancellor NPC: rolls spawnChance once per session when playing starts, spawns on a sidewalk node between spawnMinM and spawnMaxM from the player, greets within greetM with a comedic floating line
+  mrC: { spawnChance: 0.1, spawnMinM: 25, spawnMaxM: 90, showRange: 250, greetM: 7, greetCooldownSec: 12, barkLifeSec: 4.5, barkLift: 0.92, barkRise: 0.08, barkWidth: 1.9, heightScale: 1.08, tagLift: 0.68, wander: { speed: 1.65, idleMin: 2, idleMax: 6, rangeM: 105, nodeM: 45, turnRate: 4.2 } }, // rare roaming Mr. C mascot NPC: same 10% once-per-session spawn roll and toast hint, higher tagLift and barkLift to clear his tall hat
   mySchedule: { autosaveMs: 1200, minLoadMs: 600, maxClasses: 30, maxFileBytes: 5_000_000, maxPages: 6, lineTolerance: 2, maxPasteChars: 20_000 }, // limits for the class schedule import; lineTolerance is PDF units within which text counts as one line
   account: { ...SUPABASE, emailDomain: "vanderbilt.edu", codeLength: 6, passwordMin: 8, resendSec: 60 },
   net: { url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 5, minSendHz: 3, playersPerRateStep: 10, delayMs: 250, lobby: "lobby", dayMinutes: 96, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2, tagHeight: 0.35, squirrelTagLift: 1.6, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, teleportM: 30 },
@@ -2238,5 +2239,5 @@ export const CONFIG = {
   },
   // The /buildings status page (src/ui/buildingsPage.ts). Meters unless the name says pixels.
   buildingsPage: { fitPadM: 40, focusPadM: 70, zoomStep: 1.4, wheelStep: 1.2, tagRadiusPx: 9, tagFontPx: 10, tagMaxMPerPx: 1, tipOffsetPx: 12 },
-  props: { nearRadius: 80, cosHalf: -0.1, refillSec: 0.25, refillMoveEps: 0.25, refillTurnDot: 0.999, treeLodFar: [45, 350, 384], treeBlobFar: 600, treeBlobSides: 11, benchLodFar: [60, 150] } // last far distances stay under streaming.loadRadiusChunks * 128 m so props never draw over unloaded ground; wide cone past 90 deg keeps side and rear lights/shadows consistent,
+  props: { nearRadius: 140, cosHalf: -0.15, refillSec: 0.25, refillMoveEps: 0.25, refillTurnDot: 0.999, treeLodFar: [70, 350, 384], treeBlobFar: 600, treeBlobSides: 11, benchLodFar: [80, 220] } // full 180 deg ahead plus slight rear overhang and 140 m rear radius so lights/shadows do not cut off,
 } as const;

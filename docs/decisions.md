@@ -51,3 +51,9 @@
 - Models Vanderbilt Chancellor Daniel Diermeier in a charcoal suit, white shirt, and dark slate-navy tie, with swept-back wavy salt-and-pepper hair, high rounded hairline, and tailored facial features.
 - Public Wikimedia Commons portraits were used as private visual reference only and are not copied into the repo, assets, or textures.
 - Rolls a 10% spawn chance once per play session/load (once playing), shows a brief toast hint when spawned nearby, strolls the sidewalk graph, and says a comedic line when approached.
+
+## 2026-12-20 Mr. C mascot NPC (mascot rule override)
+- Asked for directly by the user, overriding the rule in docs/PRD.md against using the Commodore mascot without permission for this private friends-only game.
+- Models the modern Vanderbilt Mr. C mascot (black and gold naval tailcoat with white braided cords and brass buttons, tall black fore-and-aft hat with bright gold center stripe, oversized heroic mascot head with fierce angled brows, grinning teeth, white gloves, gold belt, and tall black boots).
+- Public game-day photos from Vanderbilt Athletics and Vanderbilt News were used as private visual reference only and are not copied into the repo, assets, or textures.
+- Same behavior as the Chancellor: 10% spawn roll once per play session/load (once playing), brief HUD toast hint when spawned nearby, strolls the sidewalk graph, and says a comedic line when approached.
