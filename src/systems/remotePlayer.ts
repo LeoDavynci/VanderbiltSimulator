@@ -60,7 +60,7 @@ export class RemotePlayer {
   private squirrel: { rig: SquirrelRig; build: number; y: number } | null = null; // their squirrel, while they play as one
   private webTrack = newWebTrack(); private ropeMode = 0; private ropeT = 0; // web poses and flips; rope mode and seconds in it
 
-  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null, private heightAt: (x: number, z: number) => number = () => 0, private disguise: Disguise = null) {
+  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null, private heightAt: (x: number, z: number) => number = () => 0, private disguise: Disguise = null, private mobile = false) {
     this.avatar = new Avatar(scene, (look ?? undefined) as Look | undefined, true, disguise);
     this.avatar.setVisible(false); // until the first snapshot says where
     this.tag = this.makeTag();
@@ -71,7 +71,7 @@ export class RemotePlayer {
 
   private makeTag(npc = false): Mesh {
     const shown = this.disguise ? disguiseName(this.disguise) : this.name;
-    return makeNameTag(this.scene, npc ? `${this.id}npc` : `${this.id}${this.disguise ?? ""}`, npc ? npcName(shown) : shown);
+    return makeNameTag(this.scene, npc ? `${this.id}npc` : `${this.id}${this.disguise ?? ""}`, npc ? npcName(shown) : shown, npc || this.disguise ? undefined : this.mobile ? "phone" : "laptop"); // a disguise or an NPC shows no device
   }
 
   /** They left. Stand where they were, on foot, as an NPC with its own name plate. Null when they were never drawn: nothing to leave behind. */

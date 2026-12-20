@@ -164,11 +164,11 @@ export function decodeRelayed(buf: ArrayBuffer): { id: number; pose: NetPose } |
 }
 
 // JSON messages
-export interface Hi { t: "hi"; name: string; look: unknown; social?: true }
+export interface Hi { t: "hi"; name: string; look: unknown; social?: true; mobile?: true }
 export interface Hello { t: "hello"; id: number; social?: true }
 export type Disguise = "chancellor" | "mrC" | null;
 export const cleanDisguise = (raw: unknown): Disguise => (raw === "chancellor" || raw === "mrC" ? raw : null);
-export interface Join { t: "join"; id: number; name: string; look: object | null; disguise?: Disguise }
+export interface Join { t: "join"; id: number; name: string; look: object | null; disguise?: Disguise; mobile?: true } // mobile: they play on a phone or tablet
 export interface DisguiseOut { t: "disguise"; disguise: Disguise; token: string }
 export interface Leave { t: "leave"; id: number }
 /** A landed punch or ram. Client to server it names the victim (`to`); the server passes it to that player alone, naming the attacker (`from`). */
@@ -326,7 +326,7 @@ export function cleanLook(raw: unknown): object | null {
 export function parseHi(text: string): Hi | null {
   try {
     const m = JSON.parse(text) as Partial<Hi>;
-    return m && m.t === "hi" ? { t: "hi", name: cleanName(m.name), look: cleanLook(m.look), ...(m.social === true ? { social: true as const } : {}) } : null;
+    return m && m.t === "hi" ? { t: "hi", name: cleanName(m.name), look: cleanLook(m.look), ...(m.social === true ? { social: true as const } : {}), ...(m.mobile === true ? { mobile: true as const } : {}) } : null;
   } catch { return null; }
 }
 
@@ -353,7 +353,7 @@ export function parseServerMsg(text: string): ServerMsg | null {
     if (m.t === "leave") return { t: "leave", id: m.id };
     if (m.t === "join") {
       const disguise = cleanDisguise(m.disguise);
-      return { t: "join", id: m.id, name: cleanName(m.name), look: cleanLook(m.look), ...(disguise ? { disguise } : {}) };
+      return { t: "join", id: m.id, name: cleanName(m.name), look: cleanLook(m.look), ...(disguise ? { disguise } : {}), ...(m.mobile === true ? { mobile: true as const } : {}) };
     }
   } catch { /* not ours */ }
   return null;

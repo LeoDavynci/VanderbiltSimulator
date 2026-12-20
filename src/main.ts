@@ -89,6 +89,7 @@ import { chooseSpot, usableSpot } from "./core/resume";
 import { funSettings, loadSave, writeSave } from "./core/save";
 import { Account } from "./core/account";
 import { Hud } from "./ui/hud";
+import type { HintCtx } from "./ui/hintMath";
 import { mixLevel } from "./core/mixer";
 import { Crosshair } from "./ui/crosshair";
 import { SwingTip } from "./systems/swingTip";
@@ -152,7 +153,7 @@ void account.start(); // guests carry on; a saved session is restored in the bac
 // All players join the shared lobby. ?mp can point the game to a local relay.
 const netUrl = query.get("mp") ?? CONFIG.net.url;
 let multiplayerRoom: string = CONFIG.net.lobby;
-const net = game.add(new Net(scene, walker, { url: netUrl, name: guestName, look: save.look }));
+const net = game.add(new Net(scene, walker, { url: netUrl, name: guestName, look: save.look, mobile }));
 let snowballs: Snowballs | undefined;
 const snowOnGround = (): boolean => weather.groundSnowCover >= CONFIG.snow.pickupSnowMin;
 walker.snowPickupLook = () => net.online && snowOnGround() && !walker.indoors && !walker.riding && !walker.squirrel;
@@ -190,9 +191,10 @@ const specials: Array<{ name: string; npc: { position: { x: number; z: number } 
 const withSpecials = () => [...net.positions, ...specials.flatMap((s, i) => s.npc.position ? [{ id: -(i + 1), name: s.name, x: s.npc.position.x, z: s.npc.position.z }] : [])];
 let allBuildings: readonly { id?: string; name?: string; footprint: readonly (readonly [number, number])[] }[] = [];
 const mapPose = game.add(new MapPoser(() => ({ x: walker.body.position.x, z: walker.body.position.z, heliYaw: walker.heliYaw, rideYaw: walker.motion.riding ? walker.pose.yaw : null, avatarYaw: walker.netState.yaw, camYaw: (() => { const f = walker.camera.getForwardRay(1).direction; return cameraYaw(f.x, f.z); })() }))); // where we are and which way we FACE (not the camera yaw), for the maps
-const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), zoom: () => walker.spy, hintCtx: () => ({
+const hintCtx = (): HintCtx => ({
   snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, fun: funSettings(save), swingMode: walker.swingMode,
-}) }));
+});
+const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), zoom: () => walker.spy, hintCtx }));
 hud.minimap.others = withSpecials;
 let fading = false;
 const chat = mobile ? null : new Chat({ send: (t) => { if (!net.online) return false; void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, canSend: () => true, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
@@ -232,7 +234,8 @@ if (!mobile) {
     (emote) => walker.playEmote(emote),
   ));
 }
-new TouchControls(input);
+const touch = new TouchControls(input, () => ({ ...hintCtx(), aiming: meteor?.aiming ?? false }));
+if (mobile) game.add({ update: () => touch.refresh() });
 game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers, () => meteor?.aiming ?? false));
 if (!mobile) game.add(new SwingTip(save, () => walker.swingMode)); // first-time note about the swing and zip markers
 const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
@@ -392,7 +395,7 @@ const tier = resolveTier(save.settings.quality);
 const tierCfg = tierSettings(tier);
 scene.metadata = { ...(scene.metadata as Record<string, unknown> | null), maxAnisotropy: tierCfg.anisotropy, propRefillMul: tierCfg.propRefillMul };
 const defaultRenderDist = defaultRenderDistance(tier);
-const lighting = game.add(new Lighting(scene, time, () => walker.body.position, tierCfg.shadowMapMul, tierCfg.cascades, tierCfg.shadows, tierCfg.simpleClouds));
+const lighting = game.add(new Lighting(scene, time, () => walker.body.position, tierCfg.shadowMapMul, tierCfg.cascades, tierCfg.shadows, tierCfg.simpleClouds, tierCfg.brightness));
 const weather = game.add(new Weather(scene, lighting, tierCfg.weatherMul));
 walker.snowCover = () => weather.groundSnowCover; // snow on the ground makes the car slide more
 if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow" | null) => weather.setWeather(k), snapWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow") => weather.snapWeather(k) });
