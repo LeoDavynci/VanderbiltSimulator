@@ -6,6 +6,8 @@ import { pdfText } from "../core/pdfText";
 import { parseSchedule } from "../../shared/scheduleImport";
 import { strokeRoute } from "./routeDraw";
 import { el } from "./dom";
+import stepMenu from "./assets/yes-step-1.png";
+import stepTab from "./assets/yes-step-2.png";
 import type { MapPlan } from "./worldMap";
 import { buildCalendar } from "./npcCalendar";
 import { placeWeight } from "../props/campusPlaces";
@@ -72,8 +74,18 @@ export function buildPlanner(host: PlannerHost): HTMLElement {
     root.replaceChildren(); root.classList.remove("planning"); map = null; // a map that has left the page stops drawing, so each visit builds a new one
     const card = el("div", "u-panel u-plan-upload", "", root);
     el("div", "u-lbl u-head", "MY NPC", card);
-    el("p", "u-sub", "Print your schedule from YES to a PDF (the list view), then drop it here. Your NPC will walk to each class on your real schedule, dressed like your character.", card);
-    const zone = el("label", "u-drop", "", card), input = el("input", "", "", zone);
+    el("p", "u-sub", "Get your schedule from YES as a PDF, then drop it here. Your NPC will walk to each class on your real schedule, dressed like your character.", card);
+    const cols = el("div", "u-plan-cols", "", card), steps = el("ol", "u-plan-steps", "", cols), right = el("div", "u-plan-right", "", cols);
+    const step = (words: (string | HTMLElement)[], pic?: { src: string; alt: string }): void => {
+      const body = el("div", "", "", el("li", "", "", steps)), p = el("p", "", "", body);
+      p.append(...words);
+      if (pic) { const img = el("img", "u-plan-pic", "", body); img.src = pic.src; img.alt = pic.alt; img.loading = "lazy"; }
+    };
+    const key = (text: string): HTMLElement => el("kbd", "", text);
+    step(["Sign in to YES, open Courses and Enrollment, then Student Registration."], { src: stepMenu, alt: "The YES Courses and Enrollment menu with Student Registration highlighted" });
+    step(["Open the Schedule tab."], { src: stepTab, alt: "The YES top bar with the Schedule tab in gold" });
+    step(["Print the page with ", key("Ctrl P"), " (", key("\u2318 P"), " on a Mac), then choose Save as PDF."]);
+    const zone = el("label", "u-drop", "", right), input = el("input", "", "", zone);
     input.type = "file"; input.accept = ".pdf,.txt,application/pdf,text/plain"; input.hidden = true;
     el("div", "u-drop-big", "Drop your schedule PDF here", zone); el("div", "u-sub", "or click to choose a file", zone);
     const take = (file: File | undefined): void => { if (file) void read(file); };
@@ -81,15 +93,16 @@ export function buildPlanner(host: PlannerHost): HTMLElement {
     zone.ondragenter = zone.ondragover = (e) => { e.preventDefault(); zone.classList.add("over"); };
     zone.ondragleave = () => zone.classList.remove("over");
     zone.ondrop = (e) => { e.preventDefault(); e.stopPropagation(); zone.classList.remove("over"); take(e.dataTransfer?.files[0]); };
-    const paste = el("details", "u-plan-paste", "", card);
+    const paste = el("details", "u-plan-paste", "", right);
     el("summary", "u-sub", "Paste text instead", paste);
     const area = el("textarea", "u-name", "", paste);
     area.rows = 4; area.maxLength = K.maxPasteChars; area.placeholder = "Select the list view on YES, copy and paste here"; area.setAttribute("aria-label", "Schedule text");
     const go = el("button", "u-btn", "READ PASTED TEXT", paste);
     go.type = "button"; go.onclick = () => void read(new File([area.value], "paste.txt", { type: "text/plain" }));
-    const msg = el("div", "u-plan-note", note, card);
+    const msg = el("div", "u-plan-note", note, right);
     msg.setAttribute("role", "status");
-    if (drafts.length) el("div", "u-sub", `Importing replaces your ${drafts.length} saved class${drafts.length === 1 ? "" : "es"}.`, card);
+    el("div", "u-sub", "The PDF is read on your device. Only your classes are saved.", right);
+    if (drafts.length) el("div", "u-sub", `Importing replaces your ${drafts.length} saved class${drafts.length === 1 ? "" : "es"}.`, right);
     const foot = el("div", "u-foot", "", card);
     const back = el("button", "u-btn", drafts.length ? "KEEP MY CLASSES" : "BACK", foot); back.type = "button";
     back.onclick = () => (drafts.length ? plan() : host.back());

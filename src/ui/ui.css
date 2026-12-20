@@ -520,7 +520,7 @@ body.is-touch .u-meteor-notice { top: calc(56px + env(safe-area-inset-top)); bot
 .u-plan.planning { display: block; }
 .u-plan .u-map-side, .u-plan .u-map-hints, .u-plan .u-map-place { display: none; }
 .u-plan .u-map-foot { right: 438px; bottom: 14px; width: 230px; }
-.u-plan-upload { width: min(560px, 92vw); }
+.u-plan-upload { width: min(880px, 94vw); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; }
 .u-plan-loading { width: min(320px, 90vw); text-align: center; padding: 34px 20px; }
 .u-spin { width: 42px; height: 42px; margin: 0 auto 16px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, .2); border-top-color: #ffd75a; animation: u-spin .9s linear infinite; }
 @keyframes u-spin { to { transform: rotate(360deg); } }
@@ -595,3 +595,14 @@ body.is-touch .u-meteor-notice { top: calc(56px + env(safe-area-inset-top)); bot
 .u-plan-del { width: 28px; height: 28px; border-radius: 14px; }
 .u-plan-day { height: 28px; padding: 0; border-radius: 14px; }
 .u-plan-where .u-btn { height: 28px; padding: 0 14px; border-radius: 14px; }
+
+/* My NPC upload: the steps to get the PDF from YES on the left, the drop zone on the right */
+.u-plan-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; margin-top: 12px; }
+.u-plan-steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.u-plan-steps li { counter-increment: step; display: flex; gap: 10px; }
+.u-plan-steps li::before { content: counter(step); flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #14161a; background: #ffd75a; }
+.u-plan-steps p { margin: 2px 0 6px; font-size: 13px; color: var(--fg-2); }
+.u-plan-steps kbd { font: inherit; font-size: 11px; font-weight: 700; padding: 1px 7px; color: var(--fg); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.u-plan-pic { display: block; max-width: 100%; max-height: 190px; border-radius: 10px; border: 1px solid var(--border-soft); }
+.u-plan-right .u-drop { margin-top: 0; }
+@media (max-width: 760px) { .u-plan-cols { grid-template-columns: 1fr; } }
