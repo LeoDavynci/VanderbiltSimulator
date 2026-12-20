@@ -2,7 +2,7 @@ import { greekWalkTest } from "../props/greekRow";
 import { roadTest } from "../props/roadSurface";
 import { inTreeClearing } from "../props/treeClearings";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
-import { Color3, DynamicTexture, Mesh, MeshBuilder, Scene, StandardMaterial, VertexBuffer, Constants } from "@babylonjs/core";
+import { Color3, DynamicTexture, Mesh, MeshBuilder, PointLight, Scene, StandardMaterial, Vector3, VertexBuffer, Constants } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { writeMatrix } from "../props/instanceLod";
@@ -46,7 +46,7 @@ function levels(scene: Scene, kind: "pole" | "head"): Mesh[] {
       cyl(0.012, 0.05, 0.05, 0.855, dark); // collar ring under the globe
     } else {
       const globe = MeshBuilder.CreateSphere("h", { diameter: 0.13, segments: tess > 5 ? 10 : 4 }, scene);
-      globe.position.y = 0.93; globe.bakeCurrentTransformIntoVertices(); // Vanderbilt style round globe
+      globe.position.y = L.globeHeight; globe.bakeCurrentTransformIntoVertices(); // Vanderbilt style round globe
       parts.push(paint(globe, [1, 0.95, 0.8]));
     }
     return Mesh.MergeMeshes(parts, true, true, undefined, false, false) as Mesh;
@@ -66,7 +66,17 @@ export function allLamps(paths: readonly PathJson[]): LampPoint[] {
   return out;
 }
 
-export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders): Promise<{ system: System; sets: InstanceSet[]; glow: StandardMaterial } | null> {
+export function nearestStreetlights(matrices: Float32Array, x: number, z: number): number[] {
+  const nearby: { offset: number; distance: number }[] = [];
+  for (let i = 0; i < matrices.length; i += 16) {
+    if (!Number.isFinite(matrices[i + 13]!)) continue;
+    const distance = (matrices[i + 12]! - x) ** 2 + (matrices[i + 14]! - z) ** 2;
+    if (distance <= L.local.selectionRange ** 2) nearby.push({ offset: i, distance });
+  }
+  return nearby.sort((a, b) => a.distance - b.distance).slice(0, L.local.count).map(({ offset }) => offset);
+}
+
+export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders, outdoors = () => true): Promise<{ system: System; sets: InstanceSet[]; glow: StandardMaterial } | null> {
   let paths: PathJson[];
   try {
     const res = await fetch("/world/paths.json");
@@ -123,11 +133,41 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
   pool.setEnabled(false);
 
   const sets = [new InstanceSet(scene, poles, m, colors, { ...opts, breakup: { level: 1, span: CONFIG.meteor.poleBreakSpan } }), new InstanceSet(scene, heads, m.slice(), colors, { ...opts, breakup: { level: 1, span: Infinity } }), new InstanceSet(scene, [pool], pm, colors, { ...opts, farDist: [Infinity], nearRadius: Infinity })];
+  // Reuse a few shadowless lights so the cost does not grow with the number of paths.
+  const lights = Array.from({ length: L.local.count }, (_, i) => {
+    const light = new PointLight(`streetlight_${i}`, Vector3.Zero(), scene);
+    light.includeOnlyWithLayerMask = CONFIG.render.streetlightReceiverMask;
+    light.diffuse = new Color3(...L.local.color);
+    light.specular = Color3.Black();
+    light.range = L.local.range;
+    light.setEnabled(false);
+    return light;
+  });
+  let slots: number[] = [], refillIn = 0;
   const update = (dt: number): void => {
     sets.forEach((s) => s.update(dt));
     const a = poolAlpha(glow.emissiveColor.r, L.glow[0]);
     poolMat.alpha = a;
     pool.setEnabled(a > 0.01);
+    const position = scene.activeCamera?.globalPosition;
+    const brightness = outdoors() && position ? glow.emissiveColor.r / L.glow[0] : 0;
+    refillIn -= dt;
+    if (!brightness) {
+      slots = [];
+      refillIn = 0;
+    } else if (position && refillIn <= 0) {
+      slots = nearestStreetlights(m, position.x, position.z);
+      refillIn = opts.refillSec;
+    }
+    lights.forEach((light, i) => {
+      const slot = slots[i];
+      const enabled = slot !== undefined && Number.isFinite(m[slot + 13]!);
+      if (light.isEnabled() !== enabled) light.setEnabled(enabled);
+      if (enabled) {
+        light.position.set(m[slot + 12]!, m[slot + 13]! + m[slot + 5]! * L.globeHeight, m[slot + 14]!);
+        light.intensity = brightness * L.local.intensity;
+      }
+    });
   };
-  return { sets, system: { update, dispose: () => { sets.forEach((s) => s.dispose()); poolMat.dispose(); tex.dispose(); } }, glow };
+  return { sets, system: { update, dispose: () => { sets.forEach((s) => s.dispose()); lights.forEach((light) => light.dispose()); poolMat.dispose(); tex.dispose(); } }, glow };
 }

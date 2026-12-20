@@ -1,12 +1,39 @@
 import { NullEngine, Scene, StandardMaterial, VertexBuffer } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
+import { fairyBulbs } from "../../src/world/alumniFairyLights";
+import { writeMatrix } from "../../src/props/instanceLod";
 import { bundleAtlasData, bundleLeaves } from "../../src/world/foliageAtlas";
 import { barkClumpScale, cappedTreeHeight, treeInstances, treeLevels, treeLodDistances, treeSpecies, treeVariant } from "../../src/world/trees";
 
 const tree = (height: number, crownRadius: number) => ({ x: 1, z: 2, height, crownRadius });
 
 describe("tree crowns", () => {
+  it("follows one side of the bark and scatters bulbs throughout the outer canopy", () => {
+    const matrices = new Float32Array(32);
+    writeMatrix(matrices, 1, -90, 8, -130, Math.PI / 2, 4, 10, 3);
+    const bulbs = fairyBulbs({ matrices, index: 1, lobes: [], boughs: [{ path: [[0, 0, 0], [0, 1, 0]], d: [0.2, 0.2], order: 0 }] });
+    expect(bulbs.length).toBeGreaterThan(5);
+    for (const p of bulbs) {
+      expect(p.y).toBeGreaterThanOrEqual(8 + CONFIG.alumniFairyLights.minHeight);
+      expect(p.y).toBeLessThan(8 + 10 * CONFIG.alumniFairyLights.tipFraction);
+      expect(Math.hypot((p.x + 90) / 3, (p.z + 130) / 4)).toBeCloseTo(0.1, 5);
+      expect(p.x).toBeCloseTo(bulbs[0]!.x, 5);
+      expect(p.z).toBeCloseTo(bulbs[0]!.z, 5);
+    }
+    const crown = { matrices, index: 1, boughs: [], lobes: [[0, 0.8, 0, 1, 0.25]] as const };
+    const canopy = fairyBulbs(crown);
+    expect(canopy.length).toBeGreaterThan(3 * bulbs.length);
+    expect(fairyBulbs(crown)).toEqual(canopy);
+    expect(canopy.some((p) => p.y < canopy[0]!.y)).toBe(true);
+    expect(canopy.some((p) => p.y > canopy[0]!.y)).toBe(true);
+    for (const p of canopy) {
+      const r = Math.hypot((p.x + 90) / 3, (p.y - 16) / 2.5, (p.z + 130) / 4);
+      expect(r).toBeGreaterThanOrEqual(CONFIG.alumniFairyLights.canopy.reach[0]);
+      expect(r).toBeLessThanOrEqual(CONFIG.alumniFairyLights.canopy.reach[1]);
+    }
+  });
+
   it("packs dozens of small leaves into each cutout while leaving gaps at the edges", () => {
     const A = CONFIG.trees.clumps.atlas;
     const atlas = bundleAtlasData();

@@ -25,7 +25,15 @@ export const CONFIG = {
   moves: { groundGraceSec: 0.08, coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.5, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7,
     mantleMin: 0.45, mantleMax: 2.1, mantleSec: 0.35, vaultMax: 1.25, vaultMaxThickness: 1.5, vaultMinSpeed: 4.0, vaultSec: 0.28, vaultClear: 0.25,
     slideSec: 0.9, slideBoost: 4.5, slideMinSpeed: 4, slideFlatDecel: 7.5, slideSlopeAccel: 28, slideMaxSpeed: 18, slideStopSpeed: 2.2, slideSteerRate: 2.0, slideCooldownSec: 0.9, slideDownhillMinSin: 0.06 },
-  exteriorLamps: { glow: [1.25, 0.83, 0.34] as const, fadeDegrees: 3 },
+  exteriorLamps: { glow: [1.25, 0.83, 0.34] as const, fadeDegrees: 4 },
+  alumniFairyLights: {
+    // Tree beds along the lawn paths, from the Alumni Hall end to the Rand patio approach.
+    perimeter: [[-166, -59], [-129, -19], [-100, -16], [-78, -48], [-64, -67], [-48, -99],
+      [-55, -146], [-77, -166], [-110, -161], [-134, -148], [-144, -124], [-150, -93], [-160, -79]] as const,
+    glow: [2.48, 0.90, 0.28] as const,
+    diameter: 0.07, spacing: 0.29, trunkSpacing: 0.8, spacingJitter: 0.4, minHeight: 1.5, tipFraction: 0.95,
+    canopy: { density: 7, reach: [0.72, 0.98] as const, height: [-0.85, 0.65] as const },
+  },
   lighting: { shadowMapSize: 2048, shadowHalfExtent: 80, sunDistance: 300, shadowBias: 0.0006, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1 }, // fog start and end are fractions of the stream radius
   peabodyBridge: {
     sign: { widthFraction: 0.62, bandHeight: 0.56, radius: 0.73 },
@@ -37,7 +45,7 @@ export const CONFIG = {
     iron: [0.18, 0.20, 0.20, 1], cap: [0.81, 0.78, 0.68, 1],
   },
   facade: {
-    bayWidth: 3.6, floorHeight: 4, texSize: 512, tileBays: 2, courses: 10, litFraction: 0.55, minFloor: 2.8, maxFloor: 6,
+    bayWidth: 3.6, floorHeight: 4, texSize: 512, tileBays: 2, courses: 10, litFraction: 0.64, windowGlow: 1.4, minFloor: 2.8, maxFloor: 6,
     gradeClearance: 0.25, gradeProbe: 0.06, minWindowBand: 1.25, windowTrimFraction: 0.065,
     gableMinRect: 0.8, ridgeFrac: 0.3, ridgeMax: 4.5, ridgeMinHeight: 3, // gable only when the footprint is box-like and the wall is tall enough
     roofSlate: [0.4, 0.42, 0.47, 1] as const, roofFlat: [0.56, 0.54, 0.5, 1] as const,
@@ -439,8 +447,15 @@ export const CONFIG = {
   },
   sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
   lamps: { planted: [[96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -113, 81.6], [58.8, -96, 107.3]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
-    spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [90, 200], rothschildHeight: 3.0, glow: [1, 0.85, 0.5] as const },
-  clouds: { scale: 1.1, wind: [0.006, 0.0025] as const, coverage: 0.6, overhead: { coverage: 0.5, scale: 2.2, fadeStart: 0.12, fadeEnd: 0.4 }, height: 0.26, softness: 0.025, toon: true, toonDrift: 0.4, horizonFade: [0.02, 0.28] as const, nightOpacity: 0.06, sunsetTint: 0.6 },
+    spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [90, 200], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
+    globeHeight: 0.93, local: { count: 4, range: 15, selectionRange: 65, intensity: 1.5, color: [1, 0.72, 0.40] as const },
+  },
+  clouds: {
+    scale: 1.45, wind: [0.003, 0.0012] as const, coverage: 0.48, overcastCoverage: 0.69, softness: 0.016,
+    horizonFade: [0.012, 0.12] as const, nightOpacity: 0.06, sunsetTint: 0.6,
+    wisps: { stretch: [1.9, 4.6] as const, threshold: [0.49, 0.69] as const, opacity: 0.38, drift: 1.6 },
+    volume: { base: 550, thickness: 150, steps: 10, extinction: 5.6, sunStep: 0.20, horizonFade: [0.035, 0.20] as const },
+  },
   pixel: { enabled: true, level: 2 }, // low-res pixel look: render at 1/level of the screen size and upscale with nearest-neighbor, never finer than the tier's own scaling
   postProcess: { enabled: true, fxaa: false, toneMap: false, bloom: { threshold: 1.0, weight: 0.12, kernel: 48, scale: 0.5 }, exposure: 1.0, contrast: 1.03, vignette: { weight: 0.25, stretch: 0.4 }, warmGrade: { enabled: true, globalHue: 30, globalDensity: 0, globalSaturation: -20 } }, // storybook look: no filmic tone map, little vignette, muted color
   // Cylinder in a Prism (Virginio Ferrari, 1980, bronze). Centre is the round planting bed in front of Furman Hall.
@@ -1136,13 +1151,28 @@ export const CONFIG = {
     lowCores: 4, lowMemGb: 4, highCores: 8, highMemGb: 8, // below the low pair is low, at or above both high values is high
   },
   night: {
-    nightFromDeg: 2, nightFullDeg: -8, // sun elevation where night starts and is complete
+    moonIntensity: 0.18, ambientIntensity: 0.30, cloudBrightness: 0.07,
+    horizon: [0.008, 0.012, 0.028] as const, zenith: [0.003, 0.005, 0.015] as const,
+    nightFromDeg: 0, nightFullDeg: -12, // sun elevation where night post-processing starts and is complete
     starZenithLum: [0.02, 0.12] as const, // zenith luminance: stars full below the first, gone above the second
     starCell: 38, starDensity: 0.22, starBright: 1.6, starTwinkle: 2.5, starMinY: 0.03,
     moonSize: 0.9996, moonHalo: 24, moonHaloStrength: 0.22, moonColor: [0.85, 0.9, 1] as const,
-    bloom: { threshold: 0.55, weight: 0.65 }, exposureBoost: 0.18,
-    poolRadius: 6.5, poolLift: 0.06, poolAlpha: 0.65, poolColor: [1, 0.78, 0.4] as const,
+    bloom: { threshold: 0.55, weight: 0.57 }, exposureBoost: 0.18,
+    poolRadius: 7.8, poolLift: 0.06, poolAlpha: 0.83, poolColor: [1, 0.78, 0.4] as const,
   },
+  twilight: {
+    elevations: [-15, -6, 7, 24] as const,
+    gold: { horizon: [0.96, 0.57, 0.32], zenith: [0.21, 0.36, 0.68], ambientColor: [1, 0.82, 0.64], ambient: 0.65, sunlight: 0.65 },
+    blue: { horizon: [0.25, 0.21, 0.36], zenith: [0.043, 0.072, 0.20], ambientColor: [0.51, 0.58, 0.92], ambient: 0.42 },
+    discFade: [-1, 3] as const,
+    gradient: {
+      glowIn: [-13, -3] as const, glowOut: [4, 18] as const,
+      beltIn: [-12, -5] as const, beltOut: [-3, 1] as const,
+      sunward: [1, 0.44, 0.23], belt: [0.61, 0.36, 0.48], shadow: [0.09, 0.13, 0.26],
+      heightPower: 0.33, glowHeight: 0.39, glowStrength: 0.68, coolStrength: 0.48,
+      beltHeight: 0.08, beltRise: 0.8, beltHalfWidth: 0.095, beltStrength: 0.57, shadowStrength: 0.53,
+    },
+  } as const,
   foliage: {
     texSize: 64, texSeed: 7, texMin: 1, texMax: 1, uvScale: 5, // leaf speckle texture, tiles across each crown mesh uvScale times
     fadeNear: 0.9, fadeFar: 4.5, // meters from the camera for fully dithered and solid bark
@@ -1712,6 +1742,7 @@ export const CONFIG = {
     outdoorLayerMask: 0x0fffffff,
     interiorLayerMask: 0x10000000,
     sharedLayerMask: 0x1fffffff,
+    streetlightReceiverMask: 0x20000000,
   },
   ebiInterior: {
     buildingId: "relation/10625821",

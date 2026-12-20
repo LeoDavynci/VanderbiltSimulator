@@ -46,6 +46,7 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 | Zeppos College and West End Tower study imagery (local reference archive) | User-supplied photos and Google Maps captures, Vanderbilt University, David M. Schwarz Architects, HASTINGS Architecture, Bybee Stone | Respective source rights |
 
 | Tree foliage bundle masks and overlap shading | Original procedural game texture | Project source |
+| Alumni Lawn fairy-light bulbs and placement | Original procedural geometry based on the supplied Rand Patio reference photo | Project source |
 | Rand and Sarratt exterior refinement | [Campus entrance plan](https://www.vanderbilt.edu/student-access/wp-content/uploads/sites/95/2025/09/AccessibleEntrancestoSarrattRand.pdf), [Vanderbilt Fleming Yard photos](https://engineering.vanderbilt.edu/2019/09/11/engineering-professor-students-dive-into-fleming-yard-renovation/), [Metro aerial imagery](https://maps.nashville.gov/arcgis/rest/services/Imagery/2026Imagery_WGS84/MapServer) | Original game geometry and procedural materials. University and Metro imagery used for visual reference only. |
 | Reference photos (not shipped, study only) | Wikimedia Commons, see data/reference/ATTRIBUTION.md | Public domain, CC0, CC BY, CC BY-SA per file |
 | Birds ambience loop (public/assets/audio/birds.ogg) | [isaiah658 on OpenGameArt, Ambient Bird Sounds](https://opengameart.org/content/ambient-bird-sounds) | CC0 |

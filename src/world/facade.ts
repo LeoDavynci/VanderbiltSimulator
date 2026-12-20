@@ -636,6 +636,7 @@ export class FacadeMaterials {
     tex.uScale = tex.vScale = masonry ? 1 : 1 / F.tileBays;
     tex.anisotropicFilteringLevel = 8;
     m = new StandardMaterial(`facadeMat_${id}`, this.scene);
+    m.maxSimultaneousLights = 2 + CONFIG.lamps.local.count;
     m.diffuseTexture = tex;
     m.specularColor = new Color3(0.05, 0.05, 0.05);
     this.cache.set(id, m);
@@ -647,7 +648,7 @@ export class FacadeMaterials {
     glow.uScale = glow.vScale = 1 / F.tileBays;
     m.emissiveTexture = glow;
     m.emissiveColor = new Color3(0, 0, 0); // Lighting raises this after dark
-    m.metadata = { glow: [1, 1, 1] };
+    m.metadata = { glow: [1, 1, 1], glowTextureLevel: F.windowGlow };
     return m;
   }
 }
