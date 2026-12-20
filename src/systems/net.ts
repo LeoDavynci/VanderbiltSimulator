@@ -102,8 +102,8 @@ export class Net implements System {
   get lobbyState(): LobbyState { return this.connection; }
   get online(): boolean { return this.ws?.readyState === WebSocket.OPEN; }
   /** Where each other player is drawn now, for the maps. */
-  get positions(): { id: number; name: string; x: number; z: number }[] {
-    return [...this.remotes].flatMap(([id, r]) => (r.shown ? [{ id, name: r.name, x: r.shown.x, z: r.shown.z }] : []));
+  get positions(): { id: number; name: string; x: number; z: number; mobile: boolean }[] {
+    return [...this.remotes].flatMap(([id, r]) => (r.shown ? [{ id, name: r.name, x: r.shown.x, z: r.shown.z, mobile: r.mobile }] : []));
   }
   furnitureOccupied(x: number, y: number, z: number): boolean {
     for (const player of this.remotes.values()) {

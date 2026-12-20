@@ -167,6 +167,7 @@ body.is-title .u-hud { display: none; }
 .u-map-act { width: 100%; margin: 0; padding: 10px 18px; display: flex; align-items: center; justify-content: center; }
 .u-mapfull .u-online { max-width: none; width: auto; box-sizing: border-box; }
 .u-online-row i { vertical-align: 0; }
+.u-online-dev { display: inline-flex; margin-left: 8px; vertical-align: -3px; opacity: .75; }
 
 /* Character */
 .u-char { width: min(340px, calc(100vw - 36px)); } .u-char .u-body { padding: 4px; margin: 0; scrollbar-color: rgba(255, 255, 255, .35) transparent; }
