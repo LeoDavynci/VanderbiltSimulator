@@ -169,20 +169,20 @@ export class Lighting implements System {
     // Windows and lamp heads glow once the sun is low. Materials with metadata.glow opt in; there are only a handful.
     const night = 1 - Math.min(1, Math.max(0, (s.elevationDeg + 3) / 9));
     for (const m of this.scene.materials) {
-      const meta = m.metadata as { glow?: readonly number[]; nightOnly?: boolean } | null;
+      const meta = m.metadata as { glow?: readonly number[]; glowTextureLevel?: number; nightOnly?: boolean } | null;
       const g = meta?.glow;
       if (!g) continue;
       const level = meta?.nightOnly ? nightLampLevel(s.elevationDeg, CONFIG.exteriorLamps.fadeDegrees) : night;
       const sm = m as StandardMaterial;
       // A glow texture is black except the lit windows, so fade its level. A flat emissive color would light the whole wall.
-      if (sm.emissiveTexture) sm.emissiveTexture.level = level;
+      if (sm.emissiveTexture) sm.emissiveTexture.level = level * (meta.glowTextureLevel ?? 1);
       else sm.emissiveColor.set(g[0]! * level, g[1]! * level, g[2]! * level);
     }
     const cl = cloudLook(s, CONFIG.clouds.nightOpacity, CONFIG.clouds.sunsetTint);
-    // Overcast: clouds go grey and dense (shortcut: tint and opacity only, the dome has no coverage setter).
+    // Overcast expands the cloud cover and softens its color.
     const dull = (c: [number, number, number], k: number): [number, number, number] => hazeColor(c, c, 0, wx.cloud * k);
-    this.dome.setClouds({ light: dull(cl.light, 0.7), shade: dull(cl.shade, 0.5), opacity: Math.min(1, cl.opacity * (1 + wx.cloud * 0.5)) });
-    this.dome.set(horizon, zenith, s.toSun, s.sunColor, s.elevationDeg > -2 && wx.cloud < 0.9);
+    this.dome.setClouds({ light: dull(cl.light, 0.7), shade: dull(cl.shade, 0.5), opacity: Math.min(1, cl.opacity * (1 + wx.cloud * 0.5)) }, wx.cloud);
+    this.dome.set(horizon, zenith, s, wx.cloud);
   }
 
   update(dt: number): void {

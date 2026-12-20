@@ -16,6 +16,8 @@ import { inPlayZone } from "../../shared/playZone";
 import { createFoliageMaterial } from "./foliageMaterial";
 import { terrainSurfaceAt } from "./buildingFacadeGrade";
 import { along, type P3, treeWood, type TreeWood } from "./treeWood";
+import { createAlumniFairyLights } from "./alumniFairyLights";
+import { pointInPolygon } from "../props/streetProps";
 
 export interface TreesJson {
   trees: { x: number; z: number; height: number; crownRadius: number; genus?: string }[];
@@ -349,7 +351,13 @@ function blobMesh(scene: Scene, name: string, mat: StandardMaterial, volume: Cro
   return mesh;
 }
 
+const DETAIL_WOOD_POINTS = [8, 5, 3, 2] as const;
+
 export function treeLevels(scene: Scene, mat: StandardMaterial, variant: Variant = "green", tag = "", shapeIdx = 0): Mesh[] {
+  return buildTreeLevels(scene, mat, variant, tag, shapeIdx).levels;
+}
+
+function buildTreeLevels(scene: Scene, mat: StandardMaterial, variant: Variant, tag: string, shapeIdx: number) {
   const T = CONFIG.trees, K = T.clumps;
   const raw = T.shapes[shapeIdx]!, W = T.crownWide, H = T.crownTall;
   // Wider and taller crowns only: lobes spread out in x and z, grow in half height, and keep their bottom edge so the trunk and its first branches stay as they were.
@@ -369,12 +377,13 @@ export function treeLevels(scene: Scene, mat: StandardMaterial, variant: Variant
   const near = crown(true), mid = crown(false);
   const far = solidCrown(scene, shape, volume, T.proxy.farSubdivisions, seed, leaf, true);
   const trunkHeight = Math.max(shape.trunkH, volume.center[1]);
-  return [
-    merged([...woodMeshes(scene, wood, [7, 5, 4, 3], [8, 5, 3, 2]), near], "treeL0_" + tag, mat, near),
+  const levels = [
+    merged([...woodMeshes(scene, wood, [7, 5, 4, 3], DETAIL_WOOD_POINTS), near], "treeL0_" + tag, mat, near),
     merged([...woodMeshes(scene, wood, [T.proxy.midTrunkSides, 4], [5, 3]), mid], "treeL1_" + tag, mat, mid),
     merged([limb(scene, new Vector3(0, wood.boughs[0]!.path[0]![1], 0), new Vector3(wood.top[0], trunkHeight, wood.top[2]), T.trunk.bottom * (1 + T.wood.flare * 0.5), T.trunk.top, T.proxy.farTrunkSides), far], "treeL2_" + tag, mat, far),
     blobMesh(scene, "treeL3_" + tag, mat, volume, Math.max(...shape.lobes.map(([x, , z, r]) => Math.hypot(x, z) + r)), leaf, seed),
   ];
+  return { levels, wood };
 }
 
 /** Pure: how much of its crown a tree wears, minLeaf to 1 full, picked by position. A half normal: most trees are full, fewer and fewer are thinner, none bare. Evergreens stay full. */
@@ -514,8 +523,10 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   }
   for (const b of data.benches) colliders?.add({ x: b.x, z: b.z, r: CC.benchR, y0: benchGround(b), h: CC.benchH });
   const p = CONFIG.props, { mat, setTime } = createFoliageMaterial(scene, "foliage"), benchMat = levelMaterial(scene);
+  mat.maxSimultaneousLights = 2 + CONFIG.lamps.local.count;
   let clock = 0;
   const sets: InstanceSet[] = [];
+  const litTrees: Parameters<typeof createAlumniFairyLights>[1][number][] = [];
   const opts = { farDist: treeLodDistances(lodMul), nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec };
   const broad = data.trees.filter((t) => treeSpecies(t) === "broad");
   const groups: [typeof broad, Species, Variant, number][] = [];
@@ -523,7 +534,16 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   for (const [list, species, variant, si] of groups) {
     if (!list.length) continue;
     const { matrices, colors } = treeInstances(list, heightAt, species, variant);
-    const levels = species === "conifer" ? coniferLevels(scene, mat) : treeLevels(scene, mat, variant, variant === "green" ? "g" + si : variant + "_" + si, si);
+    const tag = variant === "green" ? "g" + si : variant + "_" + si;
+    const tree = species === "broad" ? buildTreeLevels(scene, mat, variant, tag, si) : null;
+    const levels = tree?.levels ?? coniferLevels(scene, mat);
+    for (const level of levels) level.layerMask |= CONFIG.render.streetlightReceiverMask;
+    if (tree) {
+      const boughs = woodPaths(tree.wood, DETAIL_WOOD_POINTS.slice(0, 3));
+      list.forEach(({ x, z }, index) => {
+        if (pointInPolygon(x, z, CONFIG.alumniFairyLights.perimeter)) litTrees.push({ matrices, index, boughs, lobes: tree.wood.lobes });
+      });
+    }
     const shadowLevels = shadowsOn ? levels.slice(0, 1).map((level) => {
       const proxy = levels[2]!.clone(`treeShadow_${level.name}`);
       proxy.makeGeometryUnique(); // Thin-instance buffers belong to the geometry and each LOD has its own instances.
@@ -540,5 +560,10 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
     sets.push(new InstanceSet(scene, benchLevels(scene, benchMat), m, c, { farDist: p.benchLodFar.map((d) => d * lodMul), nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec }));
   }
   const seats = data.benches.flatMap((b) => benchSeats({ ...b, y: benchGround(b) }, CONFIG.furniture.streetBenchHeight));
-  return { seats, sets, update: (dt) => { clock += dt; setTime(clock); sets.forEach((s) => s.update(dt)); }, dispose: () => sets.forEach((s) => s.dispose()) };
+  const lights = createAlumniFairyLights(scene, litTrees);
+  return {
+    seats, sets,
+    update: (dt) => { clock += dt; setTime(clock); sets.forEach((s) => s.update(dt)); lights?.update(); },
+    dispose: () => { sets.forEach((s) => s.dispose()); lights?.dispose(); },
+  };
 }

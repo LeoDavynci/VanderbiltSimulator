@@ -451,7 +451,7 @@ async function prepareWorld(): Promise<void> {
     startupAsset("buildings", () => loadBuildingChunks(scene, groundAt, (b) => { discovery.setBuildings(b); allBuildings = b; CONFIG.helicopter.pads.forEach((p, i) => { const f = b.find((x) => x.name === p.building); if (f) helicopter.setPad(i, "grid" in p ? roofHeliPad(f.footprint, groundAt, p) : zepposHeliPad(f.footprint, groundAt)); }); }, (key, doors) => buildingAccess.setChunk(key, doors),
       (obstacles, surfaces, seats) => { blocked = obstacles; fittedFloorAt = surfaces; buildingSeats = seats; }, specs)),
     pathTask,
-    startupAsset("lamps", () => loadLamps(scene, heightAt, colliders)),
+    startupAsset("lamps", () => loadLamps(scene, heightAt, colliders, () => !walker.indoors)),
     startupAsset("props", () => loadStreetProps(scene, heightAt, colliders)),
     startupAsset("trees", () => loadTrees(scene, heightAt, tierSettings(tier).lodMul, colliders, tierSettings(tier).shadows)),
     mobile ? skipTask("grass") : startupAsset("grass", async () => loadGrass(scene, terrain?.meshHeightAt, (await pathTask)?.grassClearance)),

@@ -213,11 +213,13 @@ export function appendBuildingShadow(shadow: MeshData, b: BuildingJson, spec: Sp
 }
 
 /** One window pane that repeats across the glass: a light border all round a dark middle, so a window reads as a grid of panes with no mullion geometry. The corner texel stays white because every other roof-mesh face has uv (0, 0). */
-function paneTexture(scene: Scene): DynamicTexture {
-  const N = 64, EDGE = 3, tex = new DynamicTexture("panes", { width: N, height: N }, scene, true), g = tex.getContext();
-  g.fillStyle = "#fff"; g.fillRect(0, 0, N, N);
+function paneTexture(scene: Scene, glow = false): DynamicTexture {
+  const N = 64, EDGE = 3, tex = new DynamicTexture(glow ? "panesGlow" : "panes", { width: N, height: N }, scene, true), g = tex.getContext();
+  // Solid trim samples the corner, so the glow map leaves its border black.
+  g.fillStyle = glow ? "#000" : "#fff"; g.fillRect(0, 0, N, N);
   const tone = Math.round(255 * CONFIG.massing.collegiate.rothschildWindow.paneTone);
-  g.fillStyle = `rgb(${tone},${tone},${tone})`; g.fillRect(EDGE, EDGE, N - 2 * EDGE, N - 2 * EDGE);
+  g.fillStyle = glow ? "rgb(225,169,103)" : `rgb(${tone},${tone},${tone})`;
+  g.fillRect(EDGE, EDGE, N - 2 * EDGE, N - 2 * EDGE);
   tex.update();
   tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
   return tex;
@@ -229,6 +231,7 @@ function toMesh(name: string, d: Pick<MeshData | PackedMesh, "positions" | "norm
   v.positions = d.positions; v.normals = d.normals; v.uvs = d.uvs; v.indices = d.indices;
   if (d.colors.length) v.colors = d.colors;
   v.applyToMesh(m);
+  m.layerMask |= CONFIG.render.streetlightReceiverMask;
   m.checkCollisions = true;
   return m;
 }
@@ -297,8 +300,12 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   const roofMat = new StandardMaterial("roofs", scene);
   roofMat.specularColor = new Color3(0, 0, 0);
   const detailMat = new StandardMaterial("roofDetail", scene); // window glass, tiles and trim: the pane texture repeats over the glass, everything else samples its white corner
+  roofMat.maxSimultaneousLights = detailMat.maxSimultaneousLights = 2 + CONFIG.lamps.local.count;
   detailMat.specularColor = new Color3(0, 0, 0);
   detailMat.diffuseTexture = paneTexture(scene);
+  detailMat.emissiveTexture = paneTexture(scene, true);
+  detailMat.emissiveTexture.level = 0;
+  detailMat.metadata = { glow: [1, 1, 1] };
   const lampMat = new StandardMaterial("exteriorLamps", scene);
   lampMat.specularColor = Color3.Black();
   lampMat.metadata = { glow: CONFIG.exteriorLamps.glow, nightOnly: true };

@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { lampPoints } from "../../src/props/lampPoints";
+import { writeMatrix } from "../../src/props/instanceLod";
+import { nearestStreetlights } from "../../src/world/lamps";
+import { CONFIG } from "../../src/core/config";
+
+it("limits local lights to the nearest intact streetlights", () => {
+  const { count, selectionRange } = CONFIG.lamps.local;
+  const matrices = new Float32Array((count + 3) * 16);
+  writeMatrix(matrices, 0, 0, Infinity, 0, 0, 1, 1, 1);
+  writeMatrix(matrices, 1, selectionRange + 1, 0, 0, 0, 1, 1, 1);
+  for (let i = 2; i < count + 3; i++) writeMatrix(matrices, i, count + 3 - i, 0, 0, 0, 1, 1, 1);
+  expect(nearestStreetlights(matrices, 0, 0)).toEqual(Array.from({ length: count }, (_, i) => (count + 2 - i) * 16));
+  expect(nearestStreetlights(matrices, 0, selectionRange + 1)).toEqual([]);
+});
 
 describe("lampPoints", () => {
   it("spaces lamps along a line, half a spacing in", () => {
