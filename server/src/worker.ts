@@ -97,7 +97,7 @@ export class Room implements DurableObject {
       const say = parseSayOut(data);
       if (say) { // at most one line every 400 ms per player
         const now = Date.now();
-        if (me.hi && now - me.sayAt >= 400) { me.sayAt = now; void this.chat(from, me.id, say); }
+        if (me.hi && now - me.sayAt >= 400) { me.sayAt = now; void this.chat(from, me, say); }
         return;
       }
       const sky = parseSkyOut(data);
@@ -136,10 +136,10 @@ export class Room implements DurableObject {
     if (out && (ride === 3 || this.fsaeDriver === me.id)) this.trackFsae(me, decodePose(data));
   }
 
-  /** Show a line to the room only once it is recorded under a signed in account, with that account's name. */
-  private async chat(from: WebSocket, id: number, say: SayOut): Promise<void> {
-    const name = say.token ? await logChat(say.token, say.text) : null;
-    if (name !== null) { this.broadcast(JSON.stringify({ t: "say", id, name, text: say.text } satisfies Say), from); return; }
+  /** Show a line to the room: signed in players are recorded under their account name, guests use their own name. */
+  private async chat(from: WebSocket, me: Player, say: SayOut): Promise<void> {
+    const name = say.token ? await logChat(say.token, say.text) : me.name; // guests chat under their random name, unrecorded
+    if (name !== null) { this.broadcast(JSON.stringify({ t: "say", id: me.id, name, text: say.text } satisfies Say), from); return; }
     try { from.send(JSON.stringify({ t: "unsent" } satisfies Unsent)); } catch { /* closing */ }
   }
 

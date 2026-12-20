@@ -128,8 +128,12 @@ const input = new Input(canvas);
 input.setEnabled(false);
 // The local review link starts in the court facing the Great Room passage.
 const query = new URLSearchParams(location.search);
+function lawnStart(): { x: number; z: number; yaw: number } {
+  const { anchors, jitter } = CONFIG.startSpots, [ax, az] = anchors[Math.floor(Math.random() * anchors.length)]!;
+  return { x: ax + (Math.random() * 2 - 1) * jitter, z: az + (Math.random() * 2 - 1) * jitter, yaw: PLAYER_SPAWN.yaw };
+}
 const arrival = import.meta.env.DEV && query.get("start") === "rothschild"
-  ? CONFIG.rothschildInterior.courtStart : PLAYER_SPAWN;
+  ? CONFIG.rothschildInterior.courtStart : lawnStart();
 const resumeOn = !(import.meta.env.DEV && query.get("start")); // a review link starts where it says
 const walker = game.add(new Walker(scene, input, { x: arrival.x, y: 0, z: arrival.z }));
 walker.enabled = false;
@@ -191,7 +195,7 @@ const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () =>
 }) }));
 hud.minimap.others = withSpecials;
 let fading = false;
-const chat = mobile ? null : new Chat({ send: (t) => { if (!net.online) return false; void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, canSend: () => account.email !== null, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
+const chat = mobile ? null : new Chat({ send: (t) => { if (!net.online) return false; void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, canSend: () => true, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
   pointer: { release: () => { if (document.pointerLockElement) document.exitPointerLock(); }, capture: () => { if (!document.pointerLockElement) safeRequestPointerLock(canvas); } } }); // a refused lock just waits for the next click
 if (chat) {
   net.onChat = (name, text) => chat.push(name, text);
