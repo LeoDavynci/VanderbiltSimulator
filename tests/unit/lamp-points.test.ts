@@ -15,10 +15,10 @@ it("limits local lights to the nearest intact streetlights", () => {
 });
 
 it("keeps a distant lamp ahead of the camera in the lighting budget", () => {
-  const { count, selectionRange } = CONFIG.lamps.local;
+  const { count } = CONFIG.lamps.local;
   const matrices = new Float32Array((count + 1) * 16);
   for (let i = 0; i < count; i++) writeMatrix(matrices, i, 0, 0, -20 - i, 0, 1, 1, 1);
-  writeMatrix(matrices, count, 0, 0, selectionRange - 20, 0, 1, 1, 1);
+  writeMatrix(matrices, count, 0, 0, 145, 0, 1, 1, 1);
   expect(nearestStreetlights(matrices, 0, 0, { x: 0, z: 1 })).toContain(count * 16);
   expect(nearestStreetlights(matrices, 0, 0, { x: 0, z: -1 })).not.toContain(count * 16);
 });

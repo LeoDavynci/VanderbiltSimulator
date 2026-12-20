@@ -2,6 +2,7 @@ import { Color3, Scene, SpotLight, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { PackedMesh } from "./chunkCache";
 import { glowingBayCenters, type FacadeKey } from "./facade";
+import { angleFade, clearLightSlots, createLightSlots, edgeFade, stepLightSlots } from "./lightFade";
 
 const W = CONFIG.night.windows;
 type Emitter = { position: Vector3; outward: Vector3 };
@@ -69,16 +70,18 @@ export function windowLights(scene: Scene, chunks: ReadonlyMap<string, Emitter[]
     return light;
   });
   let refreshIn = 0, selected: Emitter[] = [];
+  const lightSlots = createLightSlots<Emitter>(lights.length);
   return {
     update(dt: number) {
       const camera = scene.activeCamera;
+      const p = camera?.globalPosition;
       const brightness = lights.length && camera?.layerMask === CONFIG.render.outdoorLayerMask ? level() : 0;
       refreshIn -= dt;
       if (!brightness) {
         selected = [];
         refreshIn = 0;
-      } else if (camera && refreshIn <= 0) {
-        const p = camera.globalPosition;
+        clearLightSlots(lightSlots);
+      } else if (camera && p && refreshIn <= 0) {
         const nearby: { emitter: Emitter; distance: number }[] = [];
         for (const sources of chunks.values()) for (const emitter of sources) {
           const distance = Vector3.DistanceSquared(emitter.position, p);
@@ -87,13 +90,20 @@ export function windowLights(scene: Scene, chunks: ReadonlyMap<string, Emitter[]
         selected = nearby.sort((a, b) => a.distance - b.distance).slice(0, lights.length).map(({ emitter }) => emitter);
         refreshIn = CONFIG.props.refillSec;
       }
+      const fwd = brightness && camera ? camera.getForwardRay(1).direction : null;
+      if (brightness) stepLightSlots(lightSlots, selected, dt, W);
       lights.forEach((light, i) => {
-        const emitter = selected[i];
-        if (light.isEnabled() !== Boolean(emitter)) light.setEnabled(Boolean(emitter));
-        if (!emitter) return;
+        const s = lightSlots[i]!;
+        const emitter = s.key;
+        const enabled = brightness > 0 && emitter !== null && s.fade > 0;
+        if (light.isEnabled() !== enabled) light.setEnabled(enabled);
+        if (!enabled || !emitter || !p) return;
         light.position.copyFrom(emitter.position);
         light.direction.set(emitter.outward.x, -W.tilt, emitter.outward.z).normalize();
-        light.intensity = W.intensity * brightness;
+        const dist = Vector3.Distance(emitter.position, p);
+        const df = edgeFade(dist, W.selectionRange, W.edgeFadeFrac);
+        const af = fwd ? angleFade(emitter.position.x - p.x, emitter.position.z - p.z, fwd.x, fwd.z, W.rearKeepM, W.angleFadeStart, W.angleFadeFull) : 1;
+        light.intensity = W.intensity * brightness * s.fade * df * af;
       });
     },
     dispose() { for (const light of lights) light.dispose(); },

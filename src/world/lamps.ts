@@ -10,6 +10,7 @@ import { InstanceSet } from "../props/instanceSet";
 import { lampPoints, type LampPoint } from "../props/lampPoints";
 import type { PathJson } from "./paths";
 import { poolAlpha } from "./nightMath";
+import { angleFade, clearLightSlots, createLightSlots, edgeFade, stepLightSlots } from "./lightFade";
 import { bakeLampPoolMap, createLampPoolTexture, isCharacterLampMaterial, isLampPoolMaterial, LampPoolPlugin, type LampPoolState } from "./lampPoolMap";
 import type { Colliders } from "../props/colliders";
 import { inPlayZone } from "../../shared/playZone";
@@ -147,7 +148,8 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
     light.setEnabled(false);
     return light;
   });
-  let slots: number[] = [], refillIn = 0;
+  let wanted: number[] = [], refillIn = 0;
+  const lightSlots = createLightSlots<number>(lights.length);
   const update = (dt: number): void => {
     sets.forEach((s) => s.update(dt));
     const a = outdoors() ? poolAlpha(glow.emissiveColor.r, L.glow[0]) : 0;
@@ -157,20 +159,29 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
     const brightness = lights.length && outdoors() && position ? glow.emissiveColor.r / L.glow[0] : 0;
     refillIn -= dt;
     if (!brightness) {
-      slots = [];
+      wanted = [];
       refillIn = 0;
+      clearLightSlots(lightSlots);
     } else if (camera && position && refillIn <= 0) {
-      slots = nearestStreetlights(m, position.x, position.z, camera.getForwardRay(1).direction);
+      wanted = nearestStreetlights(m, position.x, position.z, camera.getForwardRay(1).direction);
       refillIn = opts.refillSec;
     }
+    const fwd = brightness && camera ? camera.getForwardRay(1).direction : null;
+    if (brightness) stepLightSlots(lightSlots, wanted, dt, L.local);
     lights.forEach((light, i) => {
-      const slot = slots[i];
-      const enabled = slot !== undefined && Number.isFinite(m[slot + 13]!);
+      const s = lightSlots[i]!;
+      const slot = s.key;
+      const valid = slot !== null && Number.isFinite(m[slot + 13]!);
+      const enabled = brightness > 0 && valid && s.fade > 0;
       if (light.isEnabled() !== enabled) light.setEnabled(enabled);
-      if (enabled) {
-        light.position.set(m[slot + 12]!, m[slot + 13]! + m[slot + 5]! * L.globeHeight, m[slot + 14]!);
-        light.intensity = brightness * L.local.intensity;
-      }
+      if (!enabled || slot === null || !position) return;
+      const lx = m[slot + 12]!, ly = m[slot + 13]! + m[slot + 5]! * L.globeHeight, lz = m[slot + 14]!;
+      light.position.set(lx, ly, lz);
+      const dx = lx - position.x, dz = lz - position.z;
+      const dist = Math.hypot(dx, dz);
+      const df = edgeFade(dist, L.local.selectionRange, L.local.edgeFadeFrac);
+      const af = fwd ? angleFade(dx, dz, fwd.x, fwd.z, L.local.rearKeepM, L.local.angleFadeStart, L.local.angleFadeFull) : 1;
+      light.intensity = brightness * L.local.intensity * s.fade * df * af;
     });
   };
   return { sets, system: { update, dispose: () => { sets.forEach((s) => s.dispose()); lights.forEach((light) => light.dispose()); if (poolObserver) scene.onNewMaterialAddedObservable.remove(poolObserver); poolTex?.dispose(); } }, glow };
