@@ -9,6 +9,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "data:osm": "tsx tools/fetch/osm.ts",
+    "data:professors": "tsx tools/fetch/professors.ts",
     "data:lidar": "tools/python/.venv/bin/python tools/python/lidar.py",
     "build:world": "tsx tools/build/buildings.ts",
     "build:specs": "tsx tools/build/specs.ts",

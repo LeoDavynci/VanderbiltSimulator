@@ -80,6 +80,7 @@ import { sameSeat, type FurnitureSeat } from "./props/furnitureSeats";
 import { Crowd } from "./systems/crowd";
 import { MyNpc } from "./systems/myNpc";
 import { Chancellor } from "./systems/chancellor";
+import { Professors } from "./systems/professors";
 import { buildGraph } from "./props/sidewalkGraph";
 import { Barks } from "./npc/barks";
 import { chooseSpot, usableSpot } from "./core/resume";
@@ -179,7 +180,7 @@ net.onQuota = () => game.events.emit("toast", { title: "Multiplayer quota reache
 // AmbientAudio is registered after `time` below so it can swap daytime birds for night owls.
 let drone: Drone | null = null; // built later during loading
 let myNpc: MyNpc | null = null; // the signed in player's own NPC, built with the crowd
-let allBuildings: readonly { name?: string; footprint: readonly (readonly [number, number])[] }[] = [];
+let allBuildings: readonly { id?: string; name?: string; footprint: readonly (readonly [number, number])[] }[] = [];
 const mapPose = game.add(new MapPoser(() => ({ x: walker.body.position.x, z: walker.body.position.z, heliYaw: walker.heliYaw, rideYaw: walker.motion.riding ? walker.pose.yaw : null, avatarYaw: walker.netState.yaw, camYaw: (() => { const f = walker.camera.getForwardRay(1).direction; return cameraYaw(f.x, f.z); })() }))); // where we are and which way we FACE (not the camera yaw), for the maps
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), zoom: () => walker.spy, hintCtx: () => ({
   snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, fun: funSettings(save), swingMode: walker.swingMode,
@@ -588,10 +589,22 @@ async function prepareWorld(): Promise<void> {
     return (seat?.kind === "chair" && sameSeat(seat, { x, y, z })) || net.furnitureOccupied(x, y, z);
   };
   const roomPeople = game.add(new RoomPeople(scene, () => buildingAccess.furnitureSeats, () => walker.indoors, () => walker.body.position));
-  if (import.meta.env.DEV) Object.assign(window, { roomPeople }); // screenshot scripts count the sitters
+  const professors = game.add(new Professors(
+    scene,
+    (x, z) => terrainSurfaceAt(groundAt, x, z),
+    () => walker.body.position,
+    sidewalks,
+    () => allBuildings,
+    () => [...buildingSeats, ...crowd.furnitureSeats],
+    () => buildingAccess.currentBuilding,
+    () => buildingAccess.furnitureSeats,
+    (x, y, z) => roomPeople.occupies(x, y, z),
+    (x, y, z) => net.furnitureOccupied(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
+  ));
+  if (import.meta.env.DEV) Object.assign(window, { roomPeople, professors }); // screenshot scripts count the sitters and professors
   game.add(new Furniture(scene, input, game.events, walker,
     () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...crowd.furnitureSeats, ...buildingSeats],
-    (x, y, z) => net.furnitureOccupied(x, y, z) || roomPeople.occupies(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
+    (x, y, z) => net.furnitureOccupied(x, y, z) || roomPeople.occupies(x, y, z) || professors.occupies(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
   ));
   const rides = game.add(new Rides(scene, input, walker, SPAWN, driveSurface, props?.racks, traffic, (x, z, y) => {
     const q = colliders.resolve(x, z, CONFIG.rides.clearR, y, false);
