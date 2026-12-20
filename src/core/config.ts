@@ -451,7 +451,7 @@ export const CONFIG = {
   sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
   lamps: { planted: [[96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -113, 81.6], [58.8, -96, 107.3]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
     spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [150, 380], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
-    globeHeight: 0.93, local: { count: LAMP_LIGHT_COUNT, range: 30, selectionRange: 260, viewBias: 0.75, rearKeepM: 20, intensity: 1.5, fadeSec: 0.45, swapFadeSec: 0.22, edgeFadeFrac: 0.2, color: [1, 0.72, 0.40] as const },
+    globeHeight: 0.93, local: { count: LAMP_LIGHT_COUNT, range: 30, selectionRange: 260, viewBias: 0.75, rearKeepM: 15, intensity: 1.5, fadeSec: 0.45, swapFadeSec: 0.22, edgeFadeFrac: 0.2, angleFadeStart: -0.3, angleFadeFull: 0.0, color: [1, 0.72, 0.40] as const },
   },
   clouds: {
     scale: 1.45, wind: [0.003, 0.0012] as const, coverage: 0.48, overcastCoverage: 0.69, softness: 0.016,
@@ -1164,7 +1164,7 @@ export const CONFIG = {
     poolRadius: 13, poolLift: 0.06, poolAlpha: 0.83, poolColor: [1, 0.78, 0.4] as const,
     poolFalloff: [[0, 1], [0.35, 0.66], [0.7, 0.18], [1, 0]] as const,
     characters: { shadowBrightness: 0.34, litBrightness: 0.94, litStart: 0.06, litFull: 0.7, shadowTint: [0.88, 0.92, 1] as const, litTint: [1.04, 0.95, 0.82] as const },
-    windows: { count: WINDOW_LIGHT_COUNT, range: 16, intensity: 0.575, fittedGlow: 0.43, color: [1, 0.7, 0.38] as const, angle: 2.35, tilt: 0.42, faceOffset: 0.18, selectionRange: 160, fadeSec: 0.45, swapFadeSec: 0.22, edgeFadeFrac: 0.2 },
+    windows: { count: WINDOW_LIGHT_COUNT, range: 16, intensity: 0.575, fittedGlow: 0.43, color: [1, 0.7, 0.38] as const, angle: 2.35, tilt: 0.42, faceOffset: 0.18, selectionRange: 160, rearKeepM: 15, fadeSec: 0.45, swapFadeSec: 0.22, edgeFadeFrac: 0.2, angleFadeStart: -0.3, angleFadeFull: 0.0 },
   },
   twilight: {
     elevations: [-15, -6, 7, 24] as const,

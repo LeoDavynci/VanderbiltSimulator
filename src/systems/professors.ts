@@ -14,6 +14,7 @@ import {
 } from "../npc/professorMath";
 import { Avatar } from "../player/avatar";
 import { advancePhase, avatarPose, strideLen, type AvatarState } from "../player/avatarAnim";
+import { knockAt, launch, ragdollPose, restFor } from "../player/knock";
 import { mulberry32 } from "../props/ambientMath";
 import { sameSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import { shortestPath, type Graph, type Pt } from "../props/sidewalkGraph";
@@ -60,6 +61,12 @@ interface ProfSim {
   indoorSeat: FurnitureSeat | null;
   nextState: ProfState;
   initialized: boolean;
+  ko: number;
+  rest: number;
+  move: number;
+  vx: number;
+  vz: number;
+  startledUntil: number;
 }
 
 interface ProfVisual {
@@ -70,6 +77,7 @@ interface ProfVisual {
 export class Professors implements System {
   private readonly sims: ProfSim[];
   private readonly buildingOrder = new Map<string, readonly number[]>();
+  private readonly relevantBuildings = new Set<string>();
   private readonly visuals = new Map<number, ProfVisual>();
   private readonly anchors = new Map<string, BuildingAnchor>();
   private readonly altCache = new Map<string, readonly BuildingAnchor[]>();
@@ -116,11 +124,19 @@ export class Professors implements System {
         indoorSeat: null,
         nextState: "idle",
         initialized: false,
+        ko: -1,
+        rest: 0,
+        move: 0,
+        vx: 0,
+        vz: 0,
+        startledUntil: -Infinity,
       };
     });
     // Shuffle each building's roster once per session so every professor can spawn randomly.
     const groups = new Map<string, number[]>();
     for (const sim of this.sims) {
+      this.relevantBuildings.add(sim.entry.buildingId);
+      for (const altId of sim.entry.altBuildingIds ?? []) this.relevantBuildings.add(altId);
       const list = groups.get(sim.entry.buildingId) ?? [];
       list.push(sim.idx);
       groups.set(sim.entry.buildingId, list);
@@ -148,21 +164,136 @@ export class Professors implements System {
     return false;
   }
 
+  private profY(sim: ProfSim): number {
+    const seat = this.currentBuilding() ? sim.indoorSeat : (sim.state === "sit" ? sim.seat : null);
+    return seat ? seat.y : this.heightAt(sim.x, sim.z);
+  }
+
+  private nearest(
+    x: number,
+    z: number,
+    allow: (dx: number, dz: number, d: number, sim: ProfSim) => boolean,
+    reach: number = CONFIG.avatar.punch.reach,
+  ): ProfSim | null {
+    let best: ProfSim | null = null, near = reach;
+    for (const idx of this.visuals.keys()) {
+      const sim = this.sims[idx]!;
+      if (sim.ko >= 0) continue;
+      const dx = sim.x - x, dz = sim.z - z, d = Math.hypot(dx, dz);
+      if (d < near && allow(dx, dz, d, sim)) { best = sim; near = d; }
+    }
+    return best;
+  }
+
+  /** Nearest standing professor in punch reach of feet at (x, y, z), if any. */
+  inReach(x: number, y: number, z: number): { x: number; y: number; z: number } | null {
+    const sim = this.nearest(x, z, (_dx, _dz, _d, s) => Math.abs(this.profY(s) - y) < CONFIG.colliders.personH);
+    return sim ? { x: sim.x, y: this.profY(sim), z: sim.z } : null;
+  }
+
+  /** Bops the nearest visible professor in front of a punch from (x, z) facing yaw. */
+  punch(x: number, y: number, z: number, yaw: number, move: number): boolean {
+    const sin = Math.sin(yaw), cos = Math.cos(yaw);
+    const sim = this.nearest(x, z, (dx, dz, d, s) => dx * sin + dz * cos >= d * CONFIG.avatar.punch.coneCos
+      && Math.abs(this.profY(s) - y) < CONFIG.colliders.personH);
+    if (!sim) return false;
+    this.fall(sim, move, yaw, 1);
+    return true;
+  }
+
+  /** A rider's swing can hit a visible professor on that side at the same level. */
+  mountedHit(x: number, y: number, z: number, yaw: number, move: number): boolean {
+    const M = CONFIG.avatar.mountedStrike;
+    const sin = Math.sin(yaw), cos = Math.cos(yaw);
+    const sim = this.nearest(x, z, (dx, dz, d, s) => dx * sin + dz * cos >= d * M.coneCos
+      && Math.abs(this.profY(s) - y) < M.floorTolerance, M.reach);
+    if (!sim) return false;
+    this.fall(sim, move, yaw, 1);
+    return true;
+  }
+
+  /** A car at (x, z) travelling toward yaw sends visible professors at its nose flying. */
+  ram(x: number, z: number, yaw: number, speed: number): number {
+    if (this.currentBuilding() !== null) return 0;
+    const R = CONFIG.avatar.ram, power = Math.min(1, Math.max(R.minPower, speed / R.fullSpeed));
+    const sin = Math.sin(yaw), cos = Math.cos(yaw);
+    let hits = 0;
+    for (const idx of this.visuals.keys()) {
+      const sim = this.sims[idx]!;
+      const dx = sim.x - x, dz = sim.z - z;
+      if (sim.ko >= 0 || Math.hypot(dx, dz) > R.reach || dx * sin + dz * cos < 0) continue;
+      this.fall(sim, R.launch, yaw, power);
+      hits++;
+    }
+    return hits;
+  }
+
+  /** A squirrel ankle bite makes a visible professor hop in surprise. */
+  bite(x: number, y: number, z: number): boolean {
+    const q = CONFIG.squirrelActions;
+    const sim = this.nearest(x, z, (_dx, _dz, d, s) => d <= q.biteReach
+      && Math.abs(this.profY(s) - y) <= q.heightTolerance);
+    if (!sim) return false;
+    sim.startledUntil = this.time + q.startleSec;
+    return true;
+  }
+
+  /** Meteor impact knocks back visible outdoor professors inside radius. */
+  meteorBlast(x: number, y: number, z: number, radius: number): void {
+    if (this.currentBuilding() !== null) return;
+    for (const idx of this.visuals.keys()) {
+      const sim = this.sims[idx]!;
+      if (sim.ko >= 0) continue;
+      const py = this.profY(sim);
+      const distance = Math.hypot(sim.x - x, py - y, sim.z - z);
+      if (distance > radius) continue;
+      this.fall(sim, CONFIG.avatar.ram.launch, Math.atan2(sim.x - x, sim.z - z), CONFIG.meteor.npcPower * (1 - distance / (2 * radius)));
+    }
+  }
+
+  private fall(sim: ProfSim, move: number, yaw: number, power: number): void {
+    const v = launch(move, yaw);
+    sim.ko = 0;
+    sim.rest = restFor(0.5);
+    sim.move = move;
+    sim.vx = v.x * power;
+    sim.vz = v.z * power;
+    sim.speed = 0;
+    sim.route = [];
+    sim.yaw = yaw + Math.PI; // face the hit so the tumble falls away
+    if (this.currentBuilding() === null) {
+      sim.seat = null;
+      sim.state = "idle";
+      sim.timer = 1;
+    }
+  }
+
   private ensureAnchors(): void {
     const list = this.buildings();
     if (list.length === this.lastBuildingCount && this.anchors.size > 0) return;
     this.lastBuildingCount = list.length;
     const g = this.graph;
     for (const b of list) {
-      if (!b.id || this.anchors.has(b.id) || b.footprint.length < 3) continue;
+      if (!b.id || !this.relevantBuildings.has(b.id) || this.anchors.has(b.id) || b.footprint.length < 3) continue;
       const center = footprintCenter(b.footprint);
+      let radius = 0;
+      for (const [fx, fz] of b.footprint) {
+        const d = Math.hypot(fx - center.x, fz - center.z);
+        if (d > radius) radius = d;
+      }
+      const nodeLimit = radius + K.nodeMax;
+      const localLimit = radius + K.homeWanderRadius;
       let best = -1, bd: number = K.nodeMax;
       for (let i = 0; i < g.xs.length; i++) {
+        if (Math.hypot(g.xs[i]! - center.x, g.zs[i]! - center.z) > nodeLimit) continue;
         const d = distToFootprint(g.xs[i]!, g.zs[i]!, b.footprint);
         if (d < bd) { bd = d; best = i; }
       }
       if (best < 0) continue;
-      const localNodes = chooseLocalNodes(g, center.x, center.z, K.homeWanderRadius, (x, z) => distToFootprint(x, z, b.footprint));
+      const localNodes = chooseLocalNodes(g, center.x, center.z, K.homeWanderRadius, (x, z) => {
+        if (Math.hypot(x - center.x, z - center.z) > localLimit) return Infinity;
+        return distToFootprint(x, z, b.footprint);
+      });
       this.anchors.set(b.id, {
         id: b.id,
         cx: center.x,
@@ -289,6 +420,22 @@ export class Professors implements System {
   }
 
   private advanceSim(sim: ProfSim, dt: number): void {
+    if (sim.ko >= 0) {
+      const flying = knockAt(sim.move, sim.ko, sim.rest).q < 1;
+      sim.ko += dt;
+      if (flying && this.currentBuilding() === null) {
+        sim.x += sim.vx * dt;
+        sim.z += sim.vz * dt;
+      }
+      if (knockAt(sim.move, sim.ko, sim.rest).done) {
+        sim.ko = -1;
+        if (this.currentBuilding() === null) {
+          sim.state = "idle";
+          sim.timer = 1;
+        }
+      }
+      return;
+    }
     if (!sim.initialized && !this.initSim(sim)) return;
     const home = this.anchors.get(sim.entry.buildingId);
     if (!home) return;
@@ -485,7 +632,15 @@ export class Professors implements System {
     for (const [idx, v] of this.visuals) {
       const sim = this.sims[idx]!;
       const seat = insideBuilding ? sim.indoorSeat : (sim.state === "sit" ? sim.seat : null);
-      if (seat) {
+      const remaining = sim.startledUntil - this.time;
+      const hop = remaining > 0 ? CONFIG.squirrelActions.startleHeight * Math.sin(Math.PI * remaining / CONFIG.squirrelActions.startleSec) : 0;
+      if (sim.ko >= 0) {
+        const y = seat ? seat.y : this.heightAt(sim.x, sim.z);
+        const ky = knockAt(sim.move, sim.ko, sim.rest).y;
+        v.avatar.apply(ragdollPose(sim.move, sim.ko, sim.rest), dt);
+        v.avatar.place(sim.x, y + ky, sim.z, sim.yaw);
+        placeTag(this.scene, v.tag, sim.x, y + ky + CONFIG.student.height * v.avatar.restScale + K.tagLift, sim.z, false, K.tagFadeStart, K.tagFadeEnd);
+      } else if (seat) {
         const state: AvatarState = {
           mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null,
           phase: 0, time: this.time + sim.offset, climbT: 0,
@@ -493,8 +648,8 @@ export class Professors implements System {
           scale: v.avatar.restScale, idleT: this.time + sim.offset,
         };
         v.avatar.apply(avatarPose(state), dt);
-        v.avatar.place(seat.x, seat.y, seat.z, seat.yaw);
-        placeTag(this.scene, v.tag, seat.x, seat.y + CONFIG.student.height * v.avatar.restScale * 0.78 + K.tagLift, seat.z, false, K.tagFadeStart, K.tagFadeEnd);
+        v.avatar.place(seat.x, seat.y + hop, seat.z, seat.yaw);
+        placeTag(this.scene, v.tag, seat.x, seat.y + hop + CONFIG.student.height * v.avatar.restScale * 0.78 + K.tagLift, seat.z, false, K.tagFadeStart, K.tagFadeEnd);
       } else {
         const y = this.heightAt(sim.x, sim.z);
         v.avatar.apply(
@@ -505,8 +660,8 @@ export class Professors implements System {
           }),
           sim.speed > 0.1 ? 0 : dt,
         );
-        v.avatar.place(sim.x, y, sim.z, sim.yaw);
-        placeTag(this.scene, v.tag, sim.x, y + CONFIG.student.height * v.avatar.restScale + K.tagLift, sim.z, false, K.tagFadeStart, K.tagFadeEnd);
+        v.avatar.place(sim.x, y + hop, sim.z, sim.yaw);
+        placeTag(this.scene, v.tag, sim.x, y + hop + CONFIG.student.height * v.avatar.restScale + K.tagLift, sim.z, false, K.tagFadeStart, K.tagFadeEnd);
       }
     }
   }

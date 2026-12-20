@@ -251,7 +251,10 @@ game.add(new WaypointBeacon(scene, waypoints, (x, z) => groundAt(x, z), () => !w
 game.add(new WaypointHud(scene, waypoints, (x, z) => groundAt(x, z), () => walker.body.position, () => !walker.indoors, game.events));
 const backdrop = new Backdrop();
 let startupComplete = false;
-game.covered = () => startupComplete && backdrop.active; // the title video hides the world, so do not draw it (startup still does, to build its shaders)
+let warmReady: (() => boolean) | null = null;
+// Do not waste frames rendering behind the opaque title video until startup chunks and grass finish streaming;
+// once ready, warmUp renders briefly to compile shaders, then stops again while on the title screen.
+game.covered = () => backdrop.active && (startupComplete || !(warmReady?.() ?? false));
 const parkPlayer = (): void => { // behind the title menu the player stands still
   input.setEnabled(false);
   walker.enabled = false;
@@ -563,32 +566,36 @@ async function prepareWorld(): Promise<void> {
   game.events.on("crash", ({ x, z, force }) => crowd.stimulate({ kind: "crash", x, z, strength: force }));
   game.events.on("scrape", ({ x, z, force }) => crowd.stimulate({ kind: "scrape", x, z, strength: force }));
   const P = CONFIG.avatar;
+  let professors: Professors | null = null;
   const actions = new SquirrelActions();
   game.add({ update(dt) {
     actions.tick(dt);
     walker.squirrelBoost = actions.boosted;
     if (!walker.squirrel || !walker.enabled || walker.indoors || drone?.active) return;
     const body = input.pressed("Mouse0") || input.pressed("KeyF")
-      ? actions.bite(() => { const { x, y, z, yaw } = walker.pose; return net.bite(x, y, z, yaw) || crowd.bite(x, y, z); })
+      ? actions.bite(() => { const { x, y, z, yaw } = walker.pose; return net.bite(x, y, z, yaw) || crowd.bite(x, y, z) || (professors?.bite(x, y, z) ?? false); })
       : input.pressed("KeyX") ? actions.search(walker.pose, props?.bins ?? [])
       : input.pressed("KeyB") ? actions.eat() : null;
     if (body) game.events.emit("toast", { title: "Squirrel business", body });
   } });
-  walker.punchTarget = (x, y, z) => net.inReach(x, y, z) ?? crowd.inReach(x, y, z); // other players are fair game too
-  walker.onPunch = (x, z, yaw, move) => { if (net.strike(x, walker.pose.y, z, yaw, move, P.punch.reach, P.punch.coneCos) || crowd.punch(x, walker.pose.y, z, yaw, move)) game.events.emit("bop", { slap: move === 2, mine: true }); };
+  walker.punchTarget = (x, y, z) => net.inReach(x, y, z) ?? crowd.inReach(x, y, z) ?? professors?.inReach(x, y, z) ?? null; // other players and professors are fair game too
+  walker.onPunch = (x, z, yaw, move) => { if (net.strike(x, walker.pose.y, z, yaw, move, P.punch.reach, P.punch.coneCos) || crowd.punch(x, walker.pose.y, z, yaw, move) || (professors?.punch(x, walker.pose.y, z, yaw, move) ?? false)) game.events.emit("bop", { slap: move === 2, mine: true }); };
   walker.onMountedHit = (x, y, z, yaw, move) => {
     const M = P.mountedStrike;
-    if (net.strike(x, y, z, yaw, move, M.reach, M.coneCos) || crowd.mountedHit(x, y, z, yaw, move)) {
+    if (net.strike(x, y, z, yaw, move, M.reach, M.coneCos) || crowd.mountedHit(x, y, z, yaw, move) || (professors?.mountedHit(x, y, z, yaw, move) ?? false)) {
       game.events.emit("bop", { slap: isSlapHit(move), mine: true });
     }
   };
-  walker.onRam = (x, z, yaw, speed) => { if (net.strike(x, walker.pose.y, z, yaw, P.ram.launch, P.ram.reach, 0) || crowd.ram(x, z, yaw, speed)) game.events.emit("bop", { slap: false }); };
+  walker.onRam = (x, z, yaw, speed) => {
+    const hit = net.strike(x, walker.pose.y, z, yaw, P.ram.launch, P.ram.reach, 0) ? 1 : 0;
+    if (hit + crowd.ram(x, z, yaw, speed) + (professors?.ram(x, z, yaw, speed) ?? 0) > 0) game.events.emit("bop", { slap: false });
+  };
   crowd.rain = () => weather.rainAmount;
   crowd.snow = () => weather.snowAmount;
   setCrowdScale = (scale) => { crowd.scale = scale; };
   setCrowdScale(crowdScale * baseCrowdScale());
   if (import.meta.env.DEV) Object.assign(window, { crowd });
-  game.events.on("meteorImpact", ({ x, y, z, radius }) => crowd.meteorBlast(x, y, z, radius));
+  game.events.on("meteorImpact", ({ x, y, z, radius }) => { crowd.meteorBlast(x, y, z, radius); professors?.meteorBlast(x, y, z, radius); });
   crowd.playerPunching = () => walker.punching;
   crowd.playerDown = () => walker.down;
   crowd.onHitBack = (yaw, move) => { if (walker.hit(yaw, move)) game.events.emit("bop", { slap: move === 2 }); };
@@ -606,7 +613,7 @@ async function prepareWorld(): Promise<void> {
     return (seat?.kind === "chair" && sameSeat(seat, { x, y, z })) || net.furnitureOccupied(x, y, z);
   };
   const roomPeople = game.add(new RoomPeople(scene, () => buildingAccess.furnitureSeats, () => walker.indoors, () => walker.body.position));
-  const professors = game.add(new Professors(
+  professors = game.add(new Professors(
     scene,
     (x, z) => terrainSurfaceAt(groundAt, x, z),
     () => walker.body.position,
@@ -648,7 +655,8 @@ async function prepareWorld(): Promise<void> {
   progress(2);
 
   task("area", "start");
-  await game.warmUp(() => (streamer?.areaReady ?? true) && (grass?.ready ?? true));
+  warmReady = () => (streamer?.areaReady ?? true) && (grass?.ready ?? true);
+  await game.warmUp(warmReady);
   task("area", "done");
   if (terrain) ground.dispose();
   startupComplete = true;
