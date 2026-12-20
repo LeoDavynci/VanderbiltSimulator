@@ -9,6 +9,7 @@ import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import { Avatar } from "./avatar";
 import type { Look } from "./character";
+import type { Disguise } from "./disguise";
 import { advancePhase, avatarPose, type FlipKind, poseKind, smoothYaw, strideLen, type AvatarState } from "./avatarAnim";
 import { defaultFun, type FunSettings, type FunToy } from "../core/save";
 import { capSpeed, diveVy, glideVelocity, releaseVelocity, swingPivot, swingRopeLen, swingStep, type V3, webKind, zipCatchDamp, zipLaunch } from "./funMoves";
@@ -197,6 +198,8 @@ export class Walker implements System {
   private blend = 0; // 0 third person, 1 first person
   private fixedView: { pos: Vector3; target: Vector3 } | null = null;
   private avatar: Avatar;
+  private lastLook?: Look;
+  private disguise: Disguise = null;
   private avatarYaw = 0;
   /** Set while aboard the helicopter: the facing the others see, since the body itself does not turn. */
   heliYaw: number | null = null;
@@ -259,10 +262,20 @@ export class Walker implements System {
     if (snap) this.blend = on ? 1 : 0;
   }
 
-  /** Rebuild the avatar meshes with a new look. */
+  /** Rebuild the avatar meshes with a new look. Keeps any active admin disguise. */
   setLook(look: Look): void {
+    this.lastLook = look;
     this.avatar.dispose();
-    this.avatar = new Avatar(this.scene, look);
+    this.avatar = new Avatar(this.scene, look, true, this.disguise);
+    this.updateAvatar(0);
+  }
+
+  /** Admin disguise: pose as the Chancellor or Mr. C, or pass null to restore your own look. */
+  setDisguise(disguise: Disguise, look?: Look): void {
+    if (look) this.lastLook = look;
+    this.disguise = disguise;
+    this.avatar.dispose();
+    this.avatar = new Avatar(this.scene, this.lastLook, true, disguise);
     this.updateAvatar(0);
   }
 

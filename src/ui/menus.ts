@@ -13,6 +13,7 @@ import { defaultFun, funSettings, writeSave, type FunSettings, type FunToy, type
 import { defaultLook, LOOK_FIELDS, LOOK_TOGGLES, normalizeLook, type Look, type RGB } from "../player/character";
 import { resolveTier, tierSettings } from "../systems/quality";
 import { defaultRenderDistance, renderScale, TIERS, type Tier } from "../systems/qualityMath";
+import { DISGUISE_IDS, disguiseName, type Disguise } from "../player/disguise";
 import { isTouchDevice, safeRequestPointerLock } from "./touch";
 import { el, uiRoot } from "./dom";
 import { formatDistance } from "./waypointMath";
@@ -53,6 +54,8 @@ export interface MenuHost {
   teleport?: (x: number, z: number) => void;
   /** Admins only: the hour and held weather (null: the schedule), for the whole room when online. */
   sky?: { hour(): number; weather(): WeatherKind | null; setHour(h: number): void; setWeather(k: WeatherKind | null): void };
+  /** Admins only: pose as the Chancellor or Mr. C (null: your own look). */
+  disguise?: { current(): Disguise; set(d: Disguise): void };
   waypoint: WaypointAccess; // the one waypoint the map places and removes
   /** Where My NPC stands for a building and how it walks between two, for the planner's map. Null until the world has loaded. */
   npcRoutes(): { stand(building: string): { x: number; z: number } | null; route(a: string, b: string): readonly (readonly [number, number])[] | null } | null;
@@ -563,6 +566,17 @@ export class Menus implements System {
     this.slider(body, "Resolution", s.resolution ?? defaultRes, CONFIG.ui.resolutionRange, 0.05, (v) => { s.resolution = v; }, () => `${this.canvas.width} × ${this.canvas.height}`);
     this.choice(body, "Frame cap", CONFIG.frame.capChoices.map((f) => [String(f), f ? `${f} fps` : "Uncapped"] as const), String(s.fpsCap ?? defaultCap), (v) => { s.fpsCap = Number(v); });
     el("div", "u-sub", "Quality: shadows and crowd apply on reload.", body);
+    const disguise = this.host.disguise;
+    if (disguise) {
+      el("div", "u-lbl u-sect", "DISGUISE (ADMIN)", body);
+      this.choice(
+        body,
+        "Pose as",
+        [["none", "Me"], ...DISGUISE_IDS.map((d) => [d, disguiseName(d)] as const)],
+        disguise.current() ?? "none",
+        (v) => disguise.set(v === "none" ? null : (v as Disguise)),
+      );
+    }
     const sky = this.host.sky;
     if (!sky) return;
     el("div", "u-lbl u-sect", "SKY (ADMIN)", body);

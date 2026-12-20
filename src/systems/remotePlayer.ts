@@ -8,6 +8,7 @@ import { Avatar, vertexColorMaterial } from "../player/avatar";
 import { ragdollPose, restFor } from "../player/knock";
 import { advancePhase, avatarPose, poseKind, strideLen, wheelSpin, type AvatarState } from "../player/avatarAnim";
 import type { Look } from "../player/character";
+import { disguiseName, disguiseTagLift, type Disguise } from "../player/disguise";
 import { push, sample, type Snap } from "../net/interp";
 import { newWebTrack, remoteWebState } from "../player/remoteWebPose";
 import { hillPitch } from "../player/rideFit";
@@ -59,8 +60,8 @@ export class RemotePlayer {
   private squirrel: { rig: SquirrelRig; build: number; y: number } | null = null; // their squirrel, while they play as one
   private webTrack = newWebTrack(); private ropeMode = 0; private ropeT = 0; // web poses and flips; rope mode and seconds in it
 
-  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null, private heightAt: (x: number, z: number) => number = () => 0) {
-    this.avatar = new Avatar(scene, (look ?? undefined) as Look | undefined);
+  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null, private heightAt: (x: number, z: number) => number = () => 0, private disguise: Disguise = null) {
+    this.avatar = new Avatar(scene, (look ?? undefined) as Look | undefined, true, disguise);
     this.avatar.setVisible(false); // until the first snapshot says where
     this.tag = this.makeTag();
     this.pilot = new RemotePilot(scene, () => kit.drone, this.avatar, id, name);
@@ -68,7 +69,10 @@ export class RemotePlayer {
 
   push(pose: NetPose, now: number): void { push(this.buf, { t: now, pose }); }
 
-  private makeTag(npc = false): Mesh { return makeNameTag(this.scene, npc ? `${this.id}npc` : String(this.id), npc ? npcName(this.name) : this.name); }
+  private makeTag(npc = false): Mesh {
+    const shown = this.disguise ? disguiseName(this.disguise) : this.name;
+    return makeNameTag(this.scene, npc ? `${this.id}npc` : `${this.id}${this.disguise ?? ""}`, npc ? npcName(shown) : shown);
+  }
 
   /** They left. Stand where they were, on foot, as an NPC with its own name plate. Null when they were never drawn: nothing to leave behind. */
   retire(now: number): NetPose | null {
@@ -187,7 +191,8 @@ export class RemotePlayer {
     }
     const head = s.squirrel && !a ? CONFIG.squirrel.eyeHeight * N.squirrelTagLift // a squirrel's tag floats just over it
       : (s.seatHeight ?? CONFIG.student.height) * this.avatar.root.scaling.y + (s.seatHeight ? CONFIG.furniture.seatedTagLift : 0);
-    placeTag(this.scene, this.tag, s.x, s.y + head + N.tagHeight, s.z, this.hidden);
+    const tagLift = this.disguise && !s.squirrel && !s.seatHeight ? disguiseTagLift(this.disguise) : N.tagHeight;
+    placeTag(this.scene, this.tag, s.x, s.y + head + tagLift, s.z, this.hidden);
   }
 
   /** Their squirrel, built for their build on first sight and rebuilt if it changes. Climbing speed comes from how fast they rise. */

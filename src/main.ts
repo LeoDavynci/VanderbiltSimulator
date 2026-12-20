@@ -81,6 +81,7 @@ import { Crowd } from "./systems/crowd";
 import { MyNpc } from "./systems/myNpc";
 import { Chancellor } from "./systems/chancellor";
 import { MrC } from "./systems/mrC";
+import { disguiseLabel, type Disguise } from "./player/disguise";
 import { Professors } from "./systems/professors";
 import { buildGraph } from "./props/sidewalkGraph";
 import { Barks } from "./npc/barks";
@@ -195,11 +196,20 @@ if (chat) {
   net.onJoin = (name) => chat.joined(name);
   net.onUnsent = () => chat.notSent();
 }
+let adminDisguise: Disguise = null;
+const setAdminDisguise = (d: Disguise): void => {
+  adminDisguise = d;
+  walker.setDisguise(d, save.look);
+  if (net.online) void account.token().then((token) => net.setDisguise(d, token));
+  game.events.emit("toast", { title: "Disguise", body: d ? `Posing as ${disguiseLabel(d)}` : "Back to your own look" });
+};
+if (import.meta.env.DEV) Object.assign(window, { setDisguise: setAdminDisguise });
 game.events.on("accountChanged", ({ name }) => {
   chat?.refresh();
   net.setName(name ?? guestName);
   walker.admin = account.admin;
   if (!walker.canFly) walker.flying = false;
+  if (!account.admin && adminDisguise) setAdminDisguise(null);
 });
 game.events.on("fade", ({ on }) => {
   fading = on;
@@ -253,6 +263,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
     if (on) {
       if (played) void resume.flush();
       if (played && !net.online) time.offset = 0; // a solo admin's time ends when they go back to the title (the menus first call this before the clock exists)
+      if (played && adminDisguise) setAdminDisguise(null); // disguise clears when returning to title
       backdrop.show();
       if (startupComplete) parkPlayer();
     } else {
@@ -290,6 +301,10 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   map: () => mapInfo,
   progress: () => discovery.progress(),
   syncState: () => stats.state,
+  get disguise() { // admins can pose as the Chancellor or Mr. C (the relay verifies the token online)
+    if (!account.admin) return undefined;
+    return { current: () => adminDisguise, set: (d: Disguise) => setAdminDisguise(d) };
+  },
   get sky() { // admins set the room's sky from the settings; offline it just sets yours
     if (!account.admin) return undefined;
     const push = (offset: number, kind: WeatherKind | null): void => { void account.token().then((token) => net.setSky(offset, kind, token)); };

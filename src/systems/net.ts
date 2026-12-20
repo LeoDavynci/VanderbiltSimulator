@@ -11,7 +11,7 @@ import { fetchStatus, isFull } from "../net/lobby";
 import { hasRoom, seatSpot } from "../net/seat";
 import { aboardAny, HELI_COUNT, padHeli, type HeliPose, type HeliState } from "../net/heli";
 import type { WeatherKind } from "../world/weatherMath";
-import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, type FsaeRest, type NetDrone, type NetPose, type RideCode, type SnowThrow, type SnowThrown } from "../net/protocol";
+import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, type Disguise, type FsaeRest, type NetDrone, type NetPose, type RideCode, type SnowThrow, type SnowThrown } from "../net/protocol";
 import { leftBehindDone } from "../net/leftBehind";
 import { Wanderer } from "../npc/wanderMath";
 import type { Graph } from "../props/sidewalkGraph";
@@ -300,6 +300,13 @@ export class Net implements System {
     if (this.online && token && mayReceiveToken(this.opts.url, import.meta.env.DEV)) this.ws!.send(JSON.stringify({ t: "sky", offset, weather, token }));
   }
 
+  /** Admin only (the relay checks the token): pose as the Chancellor or Mr. C, or null to restore your own look. */
+  setDisguise(disguise: Disguise, token: string | null): void {
+    if (!this.online) return;
+    if (disguise === null) { this.ws!.send(JSON.stringify({ t: "disguise", disguise: null })); return; }
+    if (token && mayReceiveToken(this.opts.url, import.meta.env.DEV)) this.ws!.send(JSON.stringify({ t: "disguise", disguise, token }));
+  }
+
   /** Account identity changed: tell the room. */
   setName(name: string): void {
     this.opts = { ...this.opts, name };
@@ -385,7 +392,7 @@ export class Net implements System {
     this.remove(m.id); // a join for someone we know is a new look
     for (const l of this.left) if (l.who.name === m.name) l.age = Infinity; // they are back: the real one replaces the NPC they left (it goes on the next update)
     this.kit ??= new RemoteKit(this.scene);
-    const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look, (x, z) => this.heightAt(x, z));
+    const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look, (x, z) => this.heightAt(x, z), m.disguise ?? null);
     rp.hidden = aboardAny(this.helis, m.id) >= 0;
     const d = this.seats.get(m.id);
     if (d) rp.anchor = () => this.rideOf(d); // they were already riding along when we arrived
