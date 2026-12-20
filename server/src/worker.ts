@@ -9,7 +9,7 @@ import { BITE_HIT, cleanLook, cleanName, MAX_PLAYERS, parseDisguiseOut, parseHi,
 
 export interface Env { ROOM: DurableObjectNamespace }
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
-interface Player { id: number; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; offences: Offences } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0
+interface Player { id: number; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; offences: Offences } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -51,11 +51,11 @@ export class Room implements DurableObject {
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     server.accept();
     server.binaryType = "arraybuffer"; // newer compatibility dates default to Blob
-    const player: Player = { id: this.freeId(), name: "Student", look: null, disguise: null, hi: false, social: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0, offences: { strikes: [], mutedUntil: 0 } };
+    const player: Player = { id: this.freeId(), name: "Student", look: null, disguise: null, hi: false, social: false, mobile: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0, offences: { strikes: [], mutedUntil: 0 } };
     this.players.set(server, player);
     this.ids.add(player.id);
     server.send(JSON.stringify({ t: "hello", id: player.id, social: true } satisfies Hello));
-    for (const other of this.players.values()) if (other.hi) server.send(JSON.stringify({ t: "join", id: other.id, name: other.name, look: other.look, ...(other.disguise ? { disguise: other.disguise } : {}) } satisfies Join));
+    for (const other of this.players.values()) if (other.hi) server.send(JSON.stringify({ t: "join", id: other.id, name: other.name, look: other.look, ...(other.disguise ? { disguise: other.disguise } : {}), ...(other.mobile ? { mobile: true as const } : {}) } satisfies Join));
     this.helis.forEach((state, h) => server.send(JSON.stringify({ t: "heli", h, state, take: 0 } satisfies Heli)));
     server.send(JSON.stringify({ t: "fsae", at: this.fsaeAt } satisfies Fsae));
     server.send(JSON.stringify(this.sky));
@@ -108,7 +108,7 @@ export class Room implements DurableObject {
         if (!me.hi) return;
         const apply = (d: Disguise): void => {
           me.disguise = d;
-          this.broadcast(JSON.stringify({ t: "join", id: me.id, name: me.name, look: me.look, ...(d ? { disguise: d } : {}) } satisfies Join), from);
+          this.broadcast(JSON.stringify({ t: "join", id: me.id, name: me.name, look: me.look, ...(d ? { disguise: d } : {}), ...(me.mobile ? { mobile: true as const } : {}) } satisfies Join), from);
         };
         if (dis.disguise === null) apply(null);
         else void isAdmin(dis.token).then((ok) => { if (ok) apply(dis.disguise); });
@@ -126,7 +126,8 @@ export class Room implements DurableObject {
        me.look = cleanLook(hi.look);
       me.hi = true;
       me.social = hi.social === true;
-      this.broadcast(JSON.stringify({ t: "join", id: me.id, name: me.name, look: me.look, ...(me.disguise ? { disguise: me.disguise } : {}) } satisfies Join), from); // a changed look is a join again
+      me.mobile = hi.mobile === true;
+      this.broadcast(JSON.stringify({ t: "join", id: me.id, name: me.name, look: me.look, ...(me.disguise ? { disguise: me.disguise } : {}), ...(me.mobile ? { mobile: true as const } : {}) } satisfies Join), from); // a changed look is a join again
       return;
     }
     if (!me.hi) return; // poses count only from players who have introduced themselves

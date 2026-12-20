@@ -1,6 +1,7 @@
 import { CONFIG } from "../core/config";
 import type { Input } from "../core/input";
 import { el, uiRoot } from "./dom";
+import { layoutId, touchLayout, type Slot, type TouchCtx } from "./touchMath";
 
 const T = CONFIG.ui.touch;
 
@@ -22,15 +23,18 @@ export function safeRequestPointerLock(canvas: HTMLCanvasElement): void {
   }
 }
 
-// [label, code, cls]. Hold buttons stay down while touched; ACT drives Mouse0 directly through Input.
-const BUTTONS: readonly (readonly [string, string, string])[] = [
-  ["USE", "KeyE", ""], ["ACT", "Mouse0", ""], ["SLIDE", "KeyX", ""], ["DOWN", "KeyC", ""], ["JUMP", "Space", "big"],
+// [slot, class, angle]. What each button says and sends follows the situation (touchMath.ts). Hold buttons stay down while touched; Mouse0 and Mouse2 go through Input. The angle is degrees from straight up toward the left, on the arc around JUMP (see .u-tpad).
+const BUTTONS: readonly (readonly [Slot, string, number])[] = [
+  ["use", "", 8], ["act", "", 40], ["slide", "", 72], ["down", "", 104], ["jump", "big", 0],
 ];
 
 export class TouchControls {
   private held = new Set<string>();
+  private shown = "";
+  private readonly btns = new Map<Slot, { el: HTMLButtonElement; code: string }>();
 
-  constructor(private readonly input: Input) {
+  /** `ctx` says what the player is doing; the buttons relabel themselves to match. */
+  constructor(private readonly input: Input, private readonly ctx: () => TouchCtx) {
     if (!isTouchDevice()) return;
     document.body.classList.add("is-touch");
     HTMLCanvasElement.prototype.requestPointerLock = () => Promise.resolve(); // no pointer lock on phones, and the menus ask for it after every close
@@ -38,12 +42,15 @@ export class TouchControls {
     this.bindLook(root, input);
     this.bindStick(root);
     const pad = el("div", "u-tpad", "", root);
-    for (const [label, code, cls] of BUTTONS) {
-      const b = el("button", `u-tbtn ${cls}`.trim(), label, cls === "top" ? root : pad);
-      b.onpointerdown = (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); this.key(code, true); b.classList.add("on"); };
-      const up = (): void => { this.key(code, false); b.classList.remove("on"); };
+    for (const [slot, cls, angle] of BUTTONS) {
+      const b = el("button", `u-tbtn ${cls}`.trim(), "", pad), state = { el: b, code: "" };
+      this.btns.set(slot, state);
+      b.style.setProperty("--a", `${angle}deg`);
+      b.onpointerdown = (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); this.key(state.code, true); b.classList.add("on"); };
+      const up = (): void => { this.key(state.code, false); b.classList.remove("on"); };
       b.onpointerup = up; b.onpointercancel = up;
     }
+    this.refresh();
     // Fullscreen needs an in-world user gesture; attach to the touch overlay so menu taps and text inputs are untouched.
     const goFull = (): void => { if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => undefined); };
     root.addEventListener("pointerdown", goFull, { once: true });
@@ -51,7 +58,23 @@ export class TouchControls {
     window.addEventListener("blur", () => { for (const c of [...this.held]) this.key(c, false); });
   }
 
+  /** Relabel the buttons when the situation changed. A held button lets go of its old key first. Call every frame. */
+  refresh(): void {
+    if (!this.btns.size) return;
+    const layout = touchLayout(this.ctx()), id = layoutId(layout);
+    if (id === this.shown) return;
+    this.shown = id;
+    for (const [slot, s] of this.btns) {
+      const want = layout[slot];
+      if (want?.code !== s.code) { if (s.code) this.key(s.code, false); s.el.classList.remove("on"); }
+      s.code = want?.code ?? "";
+      s.el.textContent = want?.label ?? "";
+      s.el.hidden = !want;
+    }
+  }
+
   private key(code: string, down: boolean): void {
+    if (!code) return;
     if (down === this.held.has(code)) return;
     if (down) this.held.add(code); else this.held.delete(code);
     if (code === "Mouse0" || code === "Mouse2") {

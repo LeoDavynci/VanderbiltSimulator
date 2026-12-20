@@ -3,18 +3,48 @@ import { CONFIG } from "../core/config";
 
 const N = CONFIG.net;
 
-/** A name plate that always faces the camera: white text with a soft shadow, as big as fits. Starts disabled; see fadeTag. `key` keeps the engine names apart. */
-export function makeNameTag(scene: Scene, key: string, text: string): Mesh {
+export type DeviceIcon = "laptop" | "phone";
+const ICON_W = 60, ICON_GAP = 14; // plate pixels
+
+/** A small outline of a laptop or a phone, centered on (cx, cy). */
+function drawDeviceIcon(ctx: CanvasRenderingContext2D, device: DeviceIcon, cx: number, cy: number): void {
+  ctx.save();
+  ctx.strokeStyle = "#fff"; ctx.fillStyle = "#fff"; ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.beginPath();
+  if (device === "phone") {
+    ctx.roundRect(cx - 14, cy - 24, 28, 48, 6);
+    ctx.stroke();
+    ctx.fillRect(cx - 5, cy + 14, 10, 4);
+  } else {
+    ctx.roundRect(cx - 22, cy - 20, 44, 30, 4);
+    ctx.stroke();
+    ctx.moveTo(cx - 30, cy + 18); ctx.lineTo(cx + 30, cy + 18);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** A name plate that always faces the camera: white text with a soft shadow, as big as fits. Starts disabled; see fadeTag. `key` keeps the engine names apart. `device` adds a small laptop or phone icon before the name. */
+export function makeNameTag(scene: Scene, key: string, text: string, device?: DeviceIcon): Mesh {
   const w = N.tagWidth, h = w / 4;
   const tex = new DynamicTexture(`tag${key}`, { width: 512, height: 128 }, scene, true);
   tex.hasAlpha = true;
   const ctx = tex.getContext() as CanvasRenderingContext2D;
   ctx.clearRect(0, 0, 512, 128);
+  const room = device ? 480 - ICON_W - ICON_GAP : 480;
   let size = N.tagFont; // as big as fits: long names shrink instead of running off the plate
-  for (ctx.font = `bold ${size}px Barlow, sans-serif`; ctx.measureText(text).width > 480 && size > 24; ctx.font = `bold ${size}px Barlow, sans-serif`) size -= 4;
-  ctx.textAlign = "center";
+  for (ctx.font = `bold ${size}px Barlow, sans-serif`; ctx.measureText(text).width > room && size > 24; ctx.font = `bold ${size}px Barlow, sans-serif`) size -= 4;
   ctx.shadowColor = "rgba(0,0,0,0.75)"; ctx.shadowBlur = 10; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 4; // a soft shadow behind white text, no outline
-  ctx.fillStyle = "#fff"; ctx.fillText(text, 256, 64 + size * 0.35);
+  ctx.fillStyle = "#fff";
+  if (device) {
+    const textW = ctx.measureText(text).width, left = 256 - (ICON_W + ICON_GAP + textW) / 2;
+    drawDeviceIcon(ctx, device, left + ICON_W / 2, 64);
+    ctx.textAlign = "left";
+    ctx.fillText(text, left + ICON_W + ICON_GAP, 64 + size * 0.35);
+  } else {
+    ctx.textAlign = "center";
+    ctx.fillText(text, 256, 64 + size * 0.35);
+  }
   tex.update();
   const mat = new StandardMaterial(`tagMat${key}`, scene);
   mat.diffuseTexture = tex; mat.emissiveColor = Color3.White(); mat.disableLighting = true; mat.useAlphaFromDiffuseTexture = true; mat.backFaceCulling = false;

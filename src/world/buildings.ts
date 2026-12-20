@@ -6,6 +6,7 @@ import earcut from "earcut";
 import { chunkOf } from "../../shared/coords";
 import { CONFIG } from "../core/config";
 import { buildingBase, type HeightAt } from "./buildingBase";
+import { chunkContactAo } from "./contactAoMesh";
 import { buildChunkSignsMesh, type PlacedSign } from "./buildingSigns";
 import { centroid, footprintNear, groupByChunk } from "./buildingChunks";
 import { addFlatRoof, addGableRoof, addWalls, emptyMesh, planGable, signedArea, type MeshData } from "./buildingGeometry";
@@ -528,6 +529,8 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         accent.isPickable = false;
         made.push(accent);
       }
+      const ao = chunkContactAo(scene, `contactAo_${cx}_${cz}`, list.filter((b) => !destroyed.has(b.id)).map((b) => b.footprint), heightAt);
+      if (ao) made.push(ao);
       const signsMesh = buildChunkSignsMesh(scene, `buildings_${cx}_${cz}_signs`, built.signs);
       if (signsMesh) made.push(signsMesh);
       if (built.casters) {

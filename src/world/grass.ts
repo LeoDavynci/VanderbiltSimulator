@@ -137,7 +137,7 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pave
     L.mesh.thinInstanceSetBuffer("color", L.c, 4, false);
     L.mesh.thinInstanceCount = 0;
   }
-  const cache = new Map<string, GrassPoint[]>(), cfg = { cell: G.cell, spacing: G.spacing, keep: G.keep, seed: G.seed };
+  const cache = new Map<string, GrassPoint[]>(), cfg = { cell: G.cell, spacing: G.spacing, keep: G.keep, seed: G.seed, minGap: G.minGap };
   let lastKey = "", ready = false, lastRebuild = 0;
 
   let total = 0;

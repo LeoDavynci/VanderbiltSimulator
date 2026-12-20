@@ -1146,10 +1146,10 @@ export const CONFIG = {
   frame: { capFps: 0, mobileCapFps: 30, mobileIdleFps: 15, mobileIdleAfterSec: 4, capChoices: [30, 60, 0] as const, idleFps: 5, maxDt: 0.1, smoothRate: 0.1, jumpFrac: 0.35, paceSlackMs: 1.5 },
   quality: {
     tiers: {
-      mobile: { shadowMapMul: 0.5, cascades: 1, shadows: false, lodMul: 0.5, post: false, crowdMul: 0.4, trafficMul: 0.5, weatherMul: 0.4, lampLights: 0, windowLights: 0, simpleClouds: true, simpleFoliage: true, anisotropy: 2, lampPoolSize: 512, propRefillMul: 2, scaling: 1.5, renderDistance: 1 }, // phones: no shadow pass, no post-process, no dynamic night lights, flat clouds, 1-chunk radius
-      low: { shadowMapMul: 0.5, cascades: 1, shadows: true, lodMul: 0.6, post: false, crowdMul: 0.5, trafficMul: 0.75, weatherMul: 0.65, lampLights: LAMP_LIGHT_COUNT, windowLights: WINDOW_LIGHT_COUNT, simpleClouds: false, simpleFoliage: false, anisotropy: 4, lampPoolSize: 1024, propRefillMul: 1.5, scaling: 1.5, renderDistance: 3 },
-      medium: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 0.85, post: true, crowdMul: 0.8, trafficMul: 1, weatherMul: 1, lampLights: LAMP_LIGHT_COUNT, windowLights: WINDOW_LIGHT_COUNT, simpleClouds: false, simpleFoliage: false, anisotropy: 8, lampPoolSize: 2048, propRefillMul: 1, scaling: 1.15, renderDistance: 3 },
-      high: { shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 1, post: true, crowdMul: 1, trafficMul: 1, weatherMul: 1, lampLights: LAMP_LIGHT_COUNT, windowLights: WINDOW_LIGHT_COUNT, simpleClouds: false, simpleFoliage: false, anisotropy: 8, lampPoolSize: 2048, propRefillMul: 1, scaling: 1, renderDistance: 3 },
+      mobile: { brightness: 1.2, shadowMapMul: 0.5, cascades: 1, shadows: false, lodMul: 0.5, post: false, crowdMul: 0.4, trafficMul: 0.5, weatherMul: 0.4, lampLights: 0, windowLights: 0, simpleClouds: true, simpleFoliage: true, anisotropy: 2, lampPoolSize: 512, propRefillMul: 2, scaling: 1.5, renderDistance: 1 }, // phones: no shadow pass, no post-process, no dynamic night lights, flat clouds, 1-chunk radius
+      low: { brightness: 1, shadowMapMul: 0.5, cascades: 1, shadows: true, lodMul: 0.6, post: false, crowdMul: 0.5, trafficMul: 0.75, weatherMul: 0.65, lampLights: LAMP_LIGHT_COUNT, windowLights: WINDOW_LIGHT_COUNT, simpleClouds: false, simpleFoliage: false, anisotropy: 4, lampPoolSize: 1024, propRefillMul: 1.5, scaling: 1.5, renderDistance: 3 },
+      medium: { brightness: 1, shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 0.85, post: true, crowdMul: 0.8, trafficMul: 1, weatherMul: 1, lampLights: LAMP_LIGHT_COUNT, windowLights: WINDOW_LIGHT_COUNT, simpleClouds: false, simpleFoliage: false, anisotropy: 8, lampPoolSize: 2048, propRefillMul: 1, scaling: 1.15, renderDistance: 3 },
+      high: { brightness: 1, shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 1, post: true, crowdMul: 1, trafficMul: 1, weatherMul: 1, lampLights: LAMP_LIGHT_COUNT, windowLights: WINDOW_LIGHT_COUNT, simpleClouds: false, simpleFoliage: false, anisotropy: 8, lampPoolSize: 2048, propRefillMul: 1, scaling: 1, renderDistance: 3 },
     },
     lowCores: 4, lowMemGb: 4, highCores: 8, highMemGb: 8, // below the low pair is low, at or above both high values is high
   },
@@ -1194,7 +1194,7 @@ export const CONFIG = {
   // Hand-made circle colliders (meters). Trunk radius is a fraction of crown radius, clamped.
   colliders: { trunkFrac: 0.06, trunkMin: 0.15, trunkMax: 0.5, lampR: 0.15, benchR: 0.55, binR: 0.3, bollardR: 0.12, rackR: 0.45, personR: 0.3, personH: 1.8, benchH: 0.5 },
   // Grass tufts around the camera (src/world/grass.ts): grid cell and spacing in meters, kept fraction, cells loaded each way, instance cap, blade size.
-  grass: { cell: 12, spacing: 0.75, keep: 0.8, seed: 9117, radiusCells: 4, max: 30000, pathMargin: 0.5, height: 0.095, width: 0.028, lean: 0.085, rootDepth: 0.012, cellsPerFrame: 2, frameBudgetMs: 4, fillRebuildMs: 150, dryAt: 0.56, dryTall: 0.12, bareGain: 3, tuftJitter: 0.035,
+  grass: { cell: 12, spacing: 0.75, keep: 0.8, minGap: 0.6, seed: 9117, radiusCells: 4, max: 30000, pathMargin: 0.5, height: 0.095, width: 0.028, lean: 0.085, rootDepth: 0.012, cellsPerFrame: 2, frameBudgetMs: 4, fillRebuildMs: 150, dryAt: 0.56, dryTall: 0.12, bareGain: 3, tuftJitter: 0.035,
     // Tuft variants (blade count, spread radius, lean and height multipliers), each blade inside also has its own random angle, length, lean and width.
     variants: [{ blades: 5, spread: 0.22, lean: 0.8, height: 1 }, { blades: 8, spread: 0.34, lean: 1.2, height: 0.85 }, { blades: 4, spread: 0.15, lean: 1.5, height: 1.3 }, { blades: 6, spread: 0.28, lean: 1, height: 0.7 }] as const,
     profile: [[0.42, 0], [1, 0.55], [0.44, 1], [0, 0.8]] as const, bend: 0.9, // width and height multipliers from the root to the drooping tip
@@ -1207,6 +1207,10 @@ export const CONFIG = {
     brownScale: 14, brownAt: 0.45, brownSoft: 0.25, // shared lawn wear patches
     dryColors: [[0.66, 0.62, 0.37], [0.61, 0.58, 0.35], [0.70, 0.65, 0.41]] as const },
   fog: { start: 160, end: 420 }, // ends inside the streamed radius (3 chunks, 384 m) so the world edge never shows
+  aerial: { lowSunMul: 0.78, fromDeg: 0, toDeg: 35 }, // aerial perspective: fog distances shrink to lowSunMul as the sun sinks (more air along the light path), full length above toDeg
+  blueHour: { inDeg: [-12, -6] as const, outDeg: [-6, 1] as const, glowBoost: 0.3 }, // sun elevations where the blue hour rises and fades; lit windows and lamps glow this much brighter at its peak so they pop against the blue sky
+  interiorLight: { nightMul: 0.72, dayMul: 1.08, skyTint: 0.25, leakFromDeg: -4, leakFullDeg: 24 }, // indoor fill follows the sky: dimmer after dark, brighter and tinted toward the sky color while daylight comes through the windows
+  contactAo: { width: 0.9, alpha: 0.34, lift: 0.04 }, // baked contact shadow on the ground around each building: strip width m, darkest alpha at the wall, lift over the ground m
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
   snow: { throwKey: "KeyF", pickupPitchDeg: 80, lookDownPitchDeg: -89, pickupReach: 2, pickupFloorTolerance: 0.3, pickupSnowMin: 0.15, projectileGravity: 9.81, projectileStepSec: 1 / 60, playerHitRadius: 0.37, seatedHitScale: 0.65, playerHitCenters: [0.37, 0.86, 1.35] as const, projectileSegments: 6, durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },
   scooter: { maxSpeed: 8, reverse: 2, accel: 3.5, stallMin: 1.5, brake: 10, curbBump: 0.15, turnRate: 1.9, hopHeight: 0.5, drag: 1.5 },
@@ -1503,7 +1507,7 @@ export const CONFIG = {
     route: { kinds: { road: 1.15, sidewalk: 1, steps: 1.3 } as Record<string, number>, joinM: 4, snapM: 80, offRouteM: 18, minRerouteSec: 2.5, trimStepM: 0.4, miniPx: 3, outlinePx: 1.6, fullWidthM: 3.5, fullMinPx: 3, fullMaxPx: 9, color: "#ffc933", outline: "#5a3d00", dotM: 6 },
     settingsPanelPx: 520,
     swingTip: { fadeInSec: 0.6, holdSec: 6, fadeOutSec: 1.2, topPx: 140 }, // first-time web swing note: fade in, stay, fade out, distance from the top of the screen (px)
-    touch: { deadZone: 0.25, sprintAt: 0.92, lookScale: 1.4 } }, // phone controls: stick dead zone, stick fraction that sprints, drag pixels to mouse pixels
+    touch: { deadZone: 0.25, sprintAt: 0.92, lookScale: 2.3 } }, // phone controls: stick dead zone, stick fraction that sprints, drag pixels to mouse pixels
   paths: {
     // Default widths in meters by highway tag, used when OSM has no width tag.
     widths: { motorway: 12, trunk: 10, primary: 9, secondary: 8, tertiary: 7, residential: 6, unclassified: 6, living_street: 5, service: 3.5, pedestrian: 4, footway: 2, path: 1.5, cycleway: 2, track: 3, steps: 2 } as Record<string, number>,

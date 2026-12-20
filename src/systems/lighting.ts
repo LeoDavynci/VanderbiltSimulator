@@ -5,6 +5,7 @@ import { isShadowCaster, isShadowReceiver } from "./shadowRules";
 import { cloudLook, nightLampLevel, skyState } from "../world/sky";
 import { fogAltitudeMul, hazeColor, NEUTRAL_EFFECTS, snowHaze, sunFacing, type WeatherEffects } from "../world/weatherMath";
 import { SkyDome } from "../world/skyDome";
+import { blueHourGlow, interiorFill, lowSunHazeMul } from "../world/atmosphere";
 import type { TimeOfDay } from "./timeOfDay";
 
 const L = CONFIG.lighting;
@@ -37,8 +38,8 @@ export class Lighting implements System {
   private readonly ambientColorScratch = new Color3();
   private readonly snapCenterScratch = new Vector3();
 
-  /** shadowScale, cascades, shadowsOn and simpleClouds come from the quality tier and only apply at construction. */
-  constructor(private scene: Scene, private time: TimeOfDay, private focus: () => Vector3, shadowScale = 1, cascades: number = F.cascadeCount, shadowsOn = true, simpleClouds = false) {
+  /** shadowScale, cascades, shadowsOn, simpleClouds and brightness (a light multiplier, above 1 on phones) come from the quality tier and only apply at construction. */
+  constructor(private scene: Scene, private time: TimeOfDay, private focus: () => Vector3, shadowScale = 1, cascades: number = F.cascadeCount, shadowsOn = true, simpleClouds = false, private brightness = 1) {
     this.ambient = new HemisphericLight("ambient", new Vector3(0, 1, 0), scene);
     this.ambient.groundColor = new Color3(...L.groundColor);
     this.sun = new DirectionalLight("sun", new Vector3(0, -1, 0), scene);
@@ -145,8 +146,7 @@ export class Lighting implements System {
       const i = CONFIG.ebiInterior;
       this.scene.fogMode = Scene.FOGMODE_NONE;
       this.scene.clearColor.set(i.backdropColor[0], i.backdropColor[1], i.backdropColor[2], 1);
-      this.ambient.intensity = i.ambientIntensity;
-      this.ambient.diffuse.set(i.ambientColor[0], i.ambientColor[1], i.ambientColor[2]);
+      this.applyInterior();
       this.ambient.groundColor.set(i.groundColor[0], i.groundColor[1], i.groundColor[2]);
     } else {
       this.shadowCache.dirty = true;
@@ -155,6 +155,14 @@ export class Lighting implements System {
       this.applyIn = 0;
       this.apply();
     }
+  }
+
+  /** Indoor fill follows the sky outside: the windows let daylight in and go dark at night. */
+  private applyInterior(): void {
+    const i = CONFIG.ebiInterior, s = skyState(this.time.hour), f = interiorFill(s.elevationDeg, s.ambientColor, i.ambientIntensity, i.ambientColor);
+    this.ambient.intensity = f.intensity * this.brightness;
+    this.ambient.diffuse.set(f.color[0], f.color[1], f.color[2]);
+    this.lastHour = this.time.hour;
   }
 
   /** Weather multipliers from the Weather system; they take effect on the next apply. */
@@ -173,11 +181,11 @@ export class Lighting implements System {
     this.sunDirScratch.set(-s.toLight[0], -s.toLight[1], -s.toLight[2]);
     this.sun.direction.copyFrom(this.sunDirScratch);
     const wx = this.wx;
-    this.sun.intensity = s.sunIntensity * wx.sunMul;
+    this.sun.intensity = s.sunIntensity * wx.sunMul * this.brightness;
     this.sunColorScratch.set(s.sunColor[0], s.sunColor[1], s.sunColor[2]);
     this.sun.diffuse = this.sunColorScratch;
     this.sun.specular.set(0, 0, 0);
-    this.ambient.intensity = s.ambient * wx.ambientMul;
+    this.ambient.intensity = s.ambient * wx.ambientMul * this.brightness;
     this.ambientColorScratch.set(s.ambientColor[0], s.ambientColor[1], s.ambientColor[2]);
     this.ambient.diffuse = this.ambientColorScratch;
     // Fog matches the dome horizon so far buildings fade into the sky; looking toward the sun it lifts and warms.
@@ -191,15 +199,16 @@ export class Lighting implements System {
     this.scene.fogColor.set(fog[0], fog[1], fog[2]);
     const cam = this.scene.activeCamera, height = cam ? cam.globalPosition.y - this.focus().y : 0;
     const lift = fogAltitudeMul(height, CONFIG.fog.end); // from a drone or aerial view the world edge is farther away, so the fog lifts
-    this.scene.fogStart = CONFIG.fog.start * wx.fogDistMul * lift * lift * this.fogMul; // start lifts twice as fast, so the near field is clear from above
-    this.scene.fogEnd = CONFIG.fog.end * wx.fogDistMul * lift * this.fogMul;
+    const haze = lowSunHazeMul(s.elevationDeg); // aerial perspective: a low sun hazes the distance sooner
+    this.scene.fogStart = CONFIG.fog.start * wx.fogDistMul * haze * lift * lift * this.fogMul; // start lifts twice as fast, so the near field is clear from above
+    this.scene.fogEnd = CONFIG.fog.end * wx.fogDistMul * haze * lift * this.fogMul;
     // Windows and lamp heads glow once the sun is low. Materials with metadata.glow opt in; there are only a handful.
     const night = 1 - Math.min(1, Math.max(0, (s.elevationDeg + 3) / 9));
     for (const m of this.scene.materials) {
       const meta = m.metadata as { glow?: readonly number[]; glowTextureLevel?: number; nightOnly?: boolean } | null;
       const g = meta?.glow;
       if (!g) continue;
-      const level = meta?.nightOnly ? nightLampLevel(s.elevationDeg, CONFIG.exteriorLamps.fadeDegrees) : night;
+      const level = (meta?.nightOnly ? nightLampLevel(s.elevationDeg, CONFIG.exteriorLamps.fadeDegrees) : night) * blueHourGlow(s.elevationDeg);
       const sm = m as StandardMaterial;
       // A glow texture is black except the lit windows, so fade its level. A flat emissive color would light the whole wall.
       if (sm.emissiveTexture) sm.emissiveTexture.level = level * (meta.glowTextureLevel ?? 1);
@@ -221,7 +230,7 @@ export class Lighting implements System {
   update(dt: number): void {
     // The shadow volume rides along with the player, snapped to a coarse grid so shadows do not crawl.
     const f = this.focus();
-    if (this.indoors) return;
+    if (this.indoors) { if (this.time.hour !== this.lastHour) this.applyInterior(); return; }
     this.dome.setTime((this.elapsed += dt) % 100000); // wrapped so float precision holds in long sessions
     if (!this.cascaded) {
       const snap = (L.shadowHalfExtent * 2) / L.shadowMapSize * 8;
