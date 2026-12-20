@@ -23,6 +23,15 @@ it("keeps a distant lamp ahead of the camera in the lighting budget", () => {
   expect(nearestStreetlights(matrices, 0, 0, { x: 0, z: -1 })).not.toContain(count * 16);
 });
 
+it("keeps a nearby lamp behind the camera so its light still reaches ahead", () => {
+  const { count, rearKeepM } = CONFIG.lamps.local;
+  const matrices = new Float32Array((count + 1) * 16);
+  // Put `count` lamps ahead at 20..25 m and one lamp just behind within rearKeepM.
+  for (let i = 0; i < count; i++) writeMatrix(matrices, i, 0, 0, 20 + i, 0, 1, 1, 1);
+  writeMatrix(matrices, count, 0, 0, -(rearKeepM - 1), 0, 1, 1, 1);
+  expect(nearestStreetlights(matrices, 0, 0, { x: 0, z: 1 })).toContain(count * 16);
+});
+
 describe("lampPoints", () => {
   it("spaces lamps along a line, half a spacing in", () => {
     const p = lampPoints([[0, 0], [100, 0]], 30, 0);

@@ -161,7 +161,7 @@ const pick = <T>(a: readonly T[], t: number): T => a[Math.min(a.length - 1, Math
 
 /** Where a parked bike or scooter can stand. */
 export interface Rack { x: number; z: number; yaw: number; y?: number } // y: only where paving is raised above the terrain
-export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders): Promise<(System & { racks: Rack[]; sets: InstanceSet[]; bins: { x: number; y: number; z: number }[] }) | null> {
+export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders, simpleFoliage = false): Promise<(System & { racks: Rack[]; sets: InstanceSet[]; bins: { x: number; y: number; z: number }[] }) | null> {
   let paths: PathJson[], buildings: { id: string; footprint: [number, number][] }[];
   try {
     const [pr, br] = await Promise.all([fetch("/world/paths.json"), fetch("/world/buildings.json")]);
@@ -215,7 +215,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     const q = (p.t * 7.31) % 1; // second draw, so size and color vary independently of the kind
     return { p, size: vary(p.t > 1 - B.leafyFrac ? B.leafy : B.size, q), color: pick(LEAF, q) }; // the same greens as the trees
   });
-  const foliage = createFoliageMaterial(scene, "shrubFoliage", false); // the camera is never inside a bush
+  const foliage = createFoliageMaterial(scene, "shrubFoliage", false, simpleFoliage); // the camera is never inside a bush
   let clock = 0;
   const mat = new StandardMaterial("streetProps", scene);
   mat.specularColor = Color3.Black();

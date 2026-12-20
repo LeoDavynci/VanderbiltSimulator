@@ -22,7 +22,7 @@ function make(scene: Scene, name: string, fill: (ctx: CanvasRenderingContext2D, 
   fill(tex.getContext() as unknown as CanvasRenderingContext2D, size, rng(seed));
   tex.update(true);
   tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
-  tex.anisotropicFilteringLevel = 8;
+  tex.anisotropicFilteringLevel = (scene.metadata as { maxAnisotropy?: number } | null)?.maxAnisotropy ?? 8;
   return tex;
 }
 

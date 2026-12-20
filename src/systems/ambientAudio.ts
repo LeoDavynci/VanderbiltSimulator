@@ -29,7 +29,7 @@ export class AmbientAudio implements System {
     this.volume = volume;
     this.dayMix = isAmbientDay(this.hour()) ? 1 : 0;
     this.apply();
-    events.on("settingsChanged", (s) => { this.volume = s.volume * mixLevel(s.mix, "ambience"); this.apply(); });
+    events.on("settingsChanged", (s) => { this.volume = s.volume * mixLevel(s.mix, "ambience"); this.syncFocus(); });
     this.unwatch = watchTabAudio((on) => { this.focused = on; this.syncFocus(); });
     const start = () => {
       if (this.started) return;
@@ -63,7 +63,8 @@ export class AmbientAudio implements System {
     this.apply();
     this.syncDayLayers();
     if (!this.ctx) return;
-    if (this.focused && this.started) { if (this.ctx.state === "suspended") void this.ctx.resume(); }
+    const needed = this.focused && this.started && this.volume > 0 && this.dayMix < 0.999;
+    if (needed) { if (this.ctx.state === "suspended") void this.ctx.resume(); }
     else if (this.ctx.state === "running") void this.ctx.suspend();
   }
 
@@ -116,8 +117,7 @@ export class AmbientAudio implements System {
     const day = isAmbientDay(this.hour()), next = stepFade(this.dayMix, day ? 1 : 0, K.nightWind.fadeSec, dt);
     if (next !== this.dayMix) {
       this.dayMix = next;
-      this.apply();
-      this.syncDayLayers();
+      this.syncFocus();
     }
     if (!this.started || !this.focused || day || this.dayMix > 0.2) {
       if (day) this.owlT = 1.5;

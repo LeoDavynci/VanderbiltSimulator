@@ -60,7 +60,7 @@ export const defaultSave = (): SaveData => ({
   mode: "student",
   timeOfDay: CONFIG.time.startHour,
   discovered: [],
-  settings: { sensitivity: 1, volume: 0.7, firstPerson: false, resolution: CONFIG.ui.resolutionDefault },
+  settings: { sensitivity: 1, volume: 0.7, firstPerson: false }, // resolution and fpsCap unset so quality tier defaults apply
 });
 
 // A missing, corrupt, or wrong-version save starts fresh and never throws.

@@ -75,12 +75,14 @@ export function nearestStreetlights(matrices: Float32Array, x: number, z: number
     const distance = Math.hypot(dx, dz);
     if (distance > L.local.selectionRange) continue;
     const facing = forward && distance > 0 ? (dx * forward.x + dz * forward.z) / distance : 0;
-    nearby.push({ offset: i, score: distance * (1 - L.local.viewBias * facing) });
+    // Do not penalize lamps just behind the camera: their range reaches past the player onto walls ahead.
+    const bias = !forward ? 0 : distance <= L.local.rearKeepM ? L.local.viewBias : L.local.viewBias * facing;
+    nearby.push({ offset: i, score: distance * (1 - bias) });
   }
   return nearby.sort((a, b) => a.score - b.score).slice(0, L.local.count).map(({ offset }) => offset);
 }
 
-export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders, outdoors = () => true): Promise<{ system: System; sets: InstanceSet[]; glow: StandardMaterial } | null> {
+export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders, outdoors = () => true, maxLights: number = L.local.count, poolMapSize = 2048): Promise<{ system: System; sets: InstanceSet[]; glow: StandardMaterial } | null> {
   let paths: PathJson[];
   try {
     const res = await fetch("/world/paths.json");
@@ -115,7 +117,7 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
   heads.forEach((h) => (h.material = glow));
   // World-space ground lightmap projected onto terrain and paths so pools follow slopes smoothly with no flat-disc clipping.
   const poolState: LampPoolState = { alpha: 0 };
-  const poolMap = bakeLampPoolMap(lamps, N.poolRadius, N.poolFalloff);
+  const poolMap = bakeLampPoolMap(lamps, N.poolRadius, N.poolFalloff, poolMapSize);
   const poolTex = poolMap ? createLampPoolTexture(scene, poolMap) : null;
   let poolObserver: ReturnType<typeof scene.onNewMaterialAddedObservable.add> = null;
   if (poolMap && poolTex) {
@@ -136,7 +138,7 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
 
   const sets = [new InstanceSet(scene, poles, m, colors, { ...opts, breakup: { level: 1, span: CONFIG.meteor.poleBreakSpan } }), new InstanceSet(scene, heads, m.slice(), colors, { ...opts, breakup: { level: 1, span: Infinity } })];
   // Reuse a few shadowless lights so the cost does not grow with the number of paths.
-  const lights = Array.from({ length: L.local.count }, (_, i) => {
+  const lights = Array.from({ length: Math.max(0, maxLights) }, (_, i) => {
     const light = new PointLight(`streetlight_${i}`, Vector3.Zero(), scene);
     light.includeOnlyWithLayerMask = CONFIG.render.streetlightReceiverMask;
     light.diffuse = new Color3(...L.local.color);
@@ -152,7 +154,7 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
     poolState.alpha = a;
     const camera = scene.activeCamera;
     const position = camera?.globalPosition;
-    const brightness = outdoors() && position ? glow.emissiveColor.r / L.glow[0] : 0;
+    const brightness = lights.length && outdoors() && position ? glow.emissiveColor.r / L.glow[0] : 0;
     refillIn -= dt;
     if (!brightness) {
       slots = [];

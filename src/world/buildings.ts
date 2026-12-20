@@ -268,7 +268,7 @@ export interface DestructibleBuildings extends ChunkLayer {
 
 export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onData?: (b: BuildingJson[]) => void,
   onEntrances?: (chunk: string, entrances: BuildingEntrance[]) => void,
-  onWalkability?: (blocked: NeighborAt, surfaces: HeightAt, seats: FurnitureSeat[]) => void, sharedSpecs?: Promise<Map<string, SpecJson>>): Promise<DestructibleBuildings | null> {
+  onWalkability?: (blocked: NeighborAt, surfaces: HeightAt, seats: FurnitureSeat[]) => void, sharedSpecs?: Promise<Map<string, SpecJson>>, maxWindowLights: number = CONFIG.night.windows.count): Promise<DestructibleBuildings | null> {
   let data: BuildingJson[];
   let rawBuildings = "";
   try {
@@ -356,7 +356,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
 
   return {
     name: "buildings",
-    windowLighting: windowLights(scene, windowChunks, () => detailMat.emissiveTexture!.level / CONFIG.night.windows.fittedGlow),
+    windowLighting: windowLights(scene, windowChunks, () => detailMat.emissiveTexture!.level / CONFIG.night.windows.fittedGlow, maxWindowLights),
     openGround: (x, z) => !allShells(x, z, heightAt(x, z) + CONFIG.student.height / 2),
     destroy: (x, z, radius) => {
       const hit = data.filter((b) => !destroyed.has(b.id) && footprintNear(b.footprint, x, z, radius));
