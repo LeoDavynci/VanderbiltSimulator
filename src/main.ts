@@ -606,7 +606,7 @@ async function prepareWorld(): Promise<void> {
   const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene, meteor)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing
   menus.escapeHook = () => modeSwitch.escape(); // Esc lands the drone instead of pausing
   task("crowd", "done");
-  for (const system of [lamps?.system, props, trees, grass, ambient, squirrels]) if (system) game.add(system);
+  for (const system of [lamps?.system, buildings?.windowLighting, props, trees, grass, ambient, squirrels]) if (system) game.add(system);
   progress(2);
 
   task("area", "start");

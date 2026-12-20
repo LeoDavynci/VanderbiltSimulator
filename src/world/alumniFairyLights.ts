@@ -1,10 +1,27 @@
-import { Matrix, MeshBuilder, StandardMaterial, Vector3, type Scene } from "@babylonjs/core";
+import { MaterialPluginBase, Matrix, MeshBuilder, StandardMaterial, Vector3, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { writeMatrix } from "../props/instanceLod";
 import { rand01 } from "../props/streetProps";
 import type { Lobe, P3 } from "./treeWood";
 
 const F = CONFIG.alumniFairyLights;
+class FairyBulbDistance extends MaterialPluginBase {
+  constructor(material: StandardMaterial) {
+    super(material, "FairyBulbDistance", 200, {});
+    this._enable(true);
+  }
+
+  getCustomCode(shaderType: string) {
+    const D = F.distanceSize;
+    return shaderType === "vertex" ? { CUSTOM_VERTEX_UPDATE_WORLDPOS: `
+      vec4 bulbCenter = finalWorld[3];
+      float bulbDepth = (viewProjection * bulbCenter).w;
+      float bulbSize = mix(1.0, ${D.maxScale.toFixed(2)}, smoothstep(${D.near.toFixed(2)}, ${D.far.toFixed(2)}, bulbDepth));
+      worldPos.xyz = bulbCenter.xyz + (worldPos.xyz - bulbCenter.xyz) * bulbSize;
+    ` } : null;
+  }
+}
+
 type LightTree = {
   matrices: Float32Array;
   index: number;
@@ -73,6 +90,7 @@ export function createAlumniFairyLights(scene: Scene, trees: readonly LightTree[
   if (!count) return null;
 
   const mat = new StandardMaterial("alumniFairyGlow", scene);
+  new FairyBulbDistance(mat);
   mat.disableLighting = true;
   mat.metadata = { glow: F.glow, nightOnly: true };
   const mesh = MeshBuilder.CreatePolyhedron("alumniFairyBulbs", { type: 1, size: F.diameter / 2 }, scene);

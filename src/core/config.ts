@@ -32,6 +32,7 @@ export const CONFIG = {
       [-55, -146], [-77, -166], [-110, -161], [-134, -148], [-144, -124], [-150, -93], [-160, -79]] as const,
     glow: [2.48, 0.90, 0.28] as const,
     diameter: 0.07, spacing: 0.29, trunkSpacing: 0.8, spacingJitter: 0.4, minHeight: 1.5, tipFraction: 0.95,
+    distanceSize: { near: 22, far: 145, maxScale: 2.8 },
     canopy: { density: 7, reach: [0.72, 0.98] as const, height: [-0.85, 0.65] as const },
   },
   lighting: { shadowMapSize: 2048, shadowHalfExtent: 80, sunDistance: 300, shadowBias: 0.0006, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1 }, // fog start and end are fractions of the stream radius
@@ -45,7 +46,7 @@ export const CONFIG = {
     iron: [0.18, 0.20, 0.20, 1], cap: [0.81, 0.78, 0.68, 1],
   },
   facade: {
-    bayWidth: 3.6, floorHeight: 4, texSize: 512, tileBays: 2, courses: 10, litFraction: 0.64, windowGlow: 1.4, minFloor: 2.8, maxFloor: 6,
+    bayWidth: 3.6, floorHeight: 4, texSize: 512, tileBays: 2, courses: 10, litFraction: 0.64, windowGlow: 0.525, minFloor: 2.8, maxFloor: 6,
     gradeClearance: 0.25, gradeProbe: 0.06, minWindowBand: 1.25, windowTrimFraction: 0.065,
     gableMinRect: 0.8, ridgeFrac: 0.3, ridgeMax: 4.5, ridgeMinHeight: 3, // gable only when the footprint is box-like and the wall is tall enough
     roofSlate: [0.4, 0.42, 0.47, 1] as const, roofFlat: [0.56, 0.54, 0.5, 1] as const,
@@ -447,8 +448,8 @@ export const CONFIG = {
   },
   sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
   lamps: { planted: [[96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -113, 81.6], [58.8, -96, 107.3]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
-    spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [90, 200], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
-    globeHeight: 0.93, local: { count: 4, range: 15, selectionRange: 65, intensity: 1.5, color: [1, 0.72, 0.40] as const },
+    spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [100, 250], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
+    globeHeight: 0.93, local: { count: 6, range: 26, selectionRange: 165, viewBias: 0.75, intensity: 1.5, color: [1, 0.72, 0.40] as const },
   },
   clouds: {
     scale: 1.45, wind: [0.003, 0.0012] as const, coverage: 0.48, overcastCoverage: 0.69, softness: 0.016,
@@ -1151,14 +1152,16 @@ export const CONFIG = {
     lowCores: 4, lowMemGb: 4, highCores: 8, highMemGb: 8, // below the low pair is low, at or above both high values is high
   },
   night: {
-    moonIntensity: 0.18, ambientIntensity: 0.30, cloudBrightness: 0.07,
+    moonIntensity: 0.21, ambientIntensity: 0.40, cloudBrightness: 0.07,
     horizon: [0.008, 0.012, 0.028] as const, zenith: [0.003, 0.005, 0.015] as const,
     nightFromDeg: 0, nightFullDeg: -12, // sun elevation where night post-processing starts and is complete
     starZenithLum: [0.02, 0.12] as const, // zenith luminance: stars full below the first, gone above the second
     starCell: 38, starDensity: 0.22, starBright: 1.6, starTwinkle: 2.5, starMinY: 0.03,
     moonSize: 0.9996, moonHalo: 24, moonHaloStrength: 0.22, moonColor: [0.85, 0.9, 1] as const,
     bloom: { threshold: 0.55, weight: 0.57 }, exposureBoost: 0.18,
-    poolRadius: 7.8, poolLift: 0.06, poolAlpha: 0.83, poolColor: [1, 0.78, 0.4] as const,
+    poolRadius: 13, poolLift: 0.06, poolAlpha: 0.83, poolColor: [1, 0.78, 0.4] as const,
+    poolFalloff: [[0, 1], [0.35, 0.66], [0.7, 0.18], [1, 0]] as const,
+    windows: { count: 3, range: 13, intensity: 0.575, fittedGlow: 0.43, color: [1, 0.7, 0.38] as const, angle: 2.35, tilt: 0.42, faceOffset: 0.18, selectionRange: 85 },
   },
   twilight: {
     elevations: [-15, -6, 7, 24] as const,
@@ -1743,6 +1746,7 @@ export const CONFIG = {
     interiorLayerMask: 0x10000000,
     sharedLayerMask: 0x1fffffff,
     streetlightReceiverMask: 0x20000000,
+    windowSpillGroundMask: 0x40000000,
   },
   ebiInterior: {
     buildingId: "relation/10625821",

@@ -2,7 +2,7 @@ import { greekWalkTest } from "../props/greekRow";
 import { roadTest } from "../props/roadSurface";
 import { inTreeClearing } from "../props/treeClearings";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
-import { Color3, DynamicTexture, Mesh, MeshBuilder, PointLight, Scene, StandardMaterial, Vector3, VertexBuffer, Constants } from "@babylonjs/core";
+import { Color3, Mesh, MeshBuilder, PointLight, Scene, StandardMaterial, Vector3, VertexBuffer } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { writeMatrix } from "../props/instanceLod";
@@ -10,6 +10,7 @@ import { InstanceSet } from "../props/instanceSet";
 import { lampPoints, type LampPoint } from "../props/lampPoints";
 import type { PathJson } from "./paths";
 import { poolAlpha } from "./nightMath";
+import { bakeLampPoolMap, createLampPoolTexture, isLampPoolMaterial, LampPoolPlugin, type LampPoolState } from "./lampPoolMap";
 import type { Colliders } from "../props/colliders";
 import { inPlayZone } from "../../shared/playZone";
 import { gridPoint } from "../../shared/grid";
@@ -66,14 +67,17 @@ export function allLamps(paths: readonly PathJson[]): LampPoint[] {
   return out;
 }
 
-export function nearestStreetlights(matrices: Float32Array, x: number, z: number): number[] {
-  const nearby: { offset: number; distance: number }[] = [];
+export function nearestStreetlights(matrices: Float32Array, x: number, z: number, forward?: Pick<Vector3, "x" | "z">): number[] {
+  const nearby: { offset: number; score: number }[] = [];
   for (let i = 0; i < matrices.length; i += 16) {
     if (!Number.isFinite(matrices[i + 13]!)) continue;
-    const distance = (matrices[i + 12]! - x) ** 2 + (matrices[i + 14]! - z) ** 2;
-    if (distance <= L.local.selectionRange ** 2) nearby.push({ offset: i, distance });
+    const dx = matrices[i + 12]! - x, dz = matrices[i + 14]! - z;
+    const distance = Math.hypot(dx, dz);
+    if (distance > L.local.selectionRange) continue;
+    const facing = forward && distance > 0 ? (dx * forward.x + dz * forward.z) / distance : 0;
+    nearby.push({ offset: i, score: distance * (1 - L.local.viewBias * facing) });
   }
-  return nearby.sort((a, b) => a.distance - b.distance).slice(0, L.local.count).map(({ offset }) => offset);
+  return nearby.sort((a, b) => a.score - b.score).slice(0, L.local.count).map(({ offset }) => offset);
 }
 
 export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders, outdoors = () => true): Promise<{ system: System; sets: InstanceSet[]; glow: StandardMaterial } | null> {
@@ -109,30 +113,24 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
   const poles = levels(scene, "pole"), heads = levels(scene, "head");
   poles.forEach((p) => (p.material = poleMat));
   heads.forEach((h) => (h.material = glow));
-  // One flat disc, thin-instanced under every lamp. Its alpha follows the lamp head emissive level that Lighting already drives.
-  const tex = new DynamicTexture("lampPoolTex", 64, scene, false);
-  const ctx = tex.getContext();
-  const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grad.addColorStop(0, "rgba(255,255,255,1)"); grad.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = grad; ctx.fillRect(0, 0, 64, 64); tex.hasAlpha = true; tex.update();
-  const poolMat = new StandardMaterial("lampPool", scene);
-  poolMat.disableLighting = true;
-  poolMat.emissiveColor = new Color3(...N.poolColor);
-  poolMat.opacityTexture = tex;
-  poolMat.alphaMode = Constants.ALPHA_ADD;
-  poolMat.alpha = 0;
-  poolMat.backFaceCulling = false;
-  poolMat.disableDepthWrite = true;
-  poolMat.zOffset = -2;
-  const pool = MeshBuilder.CreateDisc("lampPool", { radius: 1, tessellation: 24 }, scene);
-  pool.rotation.x = Math.PI / 2; pool.bakeCurrentTransformIntoVertices(); // face up
-  pool.material = poolMat; pool.isPickable = false; pool.alwaysSelectAsActiveMesh = true;
-  const pm = new Float32Array(lamps.length * 16);
-  lamps.forEach((l, i) => writeMatrix(pm, i, l.x, heightAt(l.x, l.z) + N.poolLift, l.z, 0, N.poolRadius, 1, N.poolRadius));
+  // World-space ground lightmap projected onto terrain and paths so pools follow slopes smoothly with no flat-disc clipping.
+  const poolState: LampPoolState = { alpha: 0 };
+  const poolMap = bakeLampPoolMap(lamps, N.poolRadius, N.poolFalloff);
+  const poolTex = poolMap ? createLampPoolTexture(scene, poolMap) : null;
+  let poolObserver: ReturnType<typeof scene.onNewMaterialAddedObservable.add> = null;
+  if (poolMap && poolTex) {
+    const attached = new Set<StandardMaterial>();
+    const attach = (mat: unknown): void => {
+      if (mat instanceof StandardMaterial && isLampPoolMaterial(mat.name) && !attached.has(mat)) {
+        attached.add(mat);
+        new LampPoolPlugin(mat, poolTex, poolMap, N.poolColor, poolState);
+      }
+    };
+    for (const mat of scene.materials) attach(mat);
+    poolObserver = scene.onNewMaterialAddedObservable.add(attach);
+  }
 
-  pool.setEnabled(false);
-
-  const sets = [new InstanceSet(scene, poles, m, colors, { ...opts, breakup: { level: 1, span: CONFIG.meteor.poleBreakSpan } }), new InstanceSet(scene, heads, m.slice(), colors, { ...opts, breakup: { level: 1, span: Infinity } }), new InstanceSet(scene, [pool], pm, colors, { ...opts, farDist: [Infinity], nearRadius: Infinity })];
+  const sets = [new InstanceSet(scene, poles, m, colors, { ...opts, breakup: { level: 1, span: CONFIG.meteor.poleBreakSpan } }), new InstanceSet(scene, heads, m.slice(), colors, { ...opts, breakup: { level: 1, span: Infinity } })];
   // Reuse a few shadowless lights so the cost does not grow with the number of paths.
   const lights = Array.from({ length: L.local.count }, (_, i) => {
     const light = new PointLight(`streetlight_${i}`, Vector3.Zero(), scene);
@@ -146,17 +144,17 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
   let slots: number[] = [], refillIn = 0;
   const update = (dt: number): void => {
     sets.forEach((s) => s.update(dt));
-    const a = poolAlpha(glow.emissiveColor.r, L.glow[0]);
-    poolMat.alpha = a;
-    pool.setEnabled(a > 0.01);
-    const position = scene.activeCamera?.globalPosition;
+    const a = outdoors() ? poolAlpha(glow.emissiveColor.r, L.glow[0]) : 0;
+    poolState.alpha = a;
+    const camera = scene.activeCamera;
+    const position = camera?.globalPosition;
     const brightness = outdoors() && position ? glow.emissiveColor.r / L.glow[0] : 0;
     refillIn -= dt;
     if (!brightness) {
       slots = [];
       refillIn = 0;
-    } else if (position && refillIn <= 0) {
-      slots = nearestStreetlights(m, position.x, position.z);
+    } else if (camera && position && refillIn <= 0) {
+      slots = nearestStreetlights(m, position.x, position.z, camera.getForwardRay(1).direction);
       refillIn = opts.refillSec;
     }
     lights.forEach((light, i) => {
@@ -169,5 +167,5 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
       }
     });
   };
-  return { sets, system: { update, dispose: () => { sets.forEach((s) => s.dispose()); lights.forEach((light) => light.dispose()); poolMat.dispose(); tex.dispose(); } }, glow };
+  return { sets, system: { update, dispose: () => { sets.forEach((s) => s.dispose()); lights.forEach((light) => light.dispose()); if (poolObserver) scene.onNewMaterialAddedObservable.remove(poolObserver); poolTex?.dispose(); } }, glow };
 }
