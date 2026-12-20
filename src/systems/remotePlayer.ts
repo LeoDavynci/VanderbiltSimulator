@@ -60,7 +60,7 @@ export class RemotePlayer {
   private squirrel: { rig: SquirrelRig; build: number; y: number } | null = null; // their squirrel, while they play as one
   private webTrack = newWebTrack(); private ropeMode = 0; private ropeT = 0; // web poses and flips; rope mode and seconds in it
 
-  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null, private heightAt: (x: number, z: number) => number = () => 0, private disguise: Disguise = null, private mobile = false) {
+  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null, private heightAt: (x: number, z: number) => number = () => 0, private disguise: Disguise = null, readonly mobile = false) {
     this.avatar = new Avatar(scene, (look ?? undefined) as Look | undefined, true, disguise);
     this.avatar.setVisible(false); // until the first snapshot says where
     this.tag = this.makeTag();

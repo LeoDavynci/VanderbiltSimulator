@@ -44,7 +44,7 @@ export function centroid(poly: readonly (readonly [number, number])[]): { x: num
   return { x: x / poly.length, z: z / poly.length };
 }
 
-export interface OtherPlayer { id: number; name: string; x: number; z: number }
+export interface OtherPlayer { id: number; name: string; x: number; z: number; mobile?: boolean } // mobile: they play on a phone; unset for the Chancellor and Mr. C
 
 /** Where a point shows on the minimap of radius radiusM turned by rot: offset in the unit rounded square with corner radius `corner` (x right, y down, 1 is the rim; corner 1 is a circle), pinned to the rim with `far` set when it is out of range. */
 export function minimapOffset(dx: number, dz: number, rot: number, radiusM: number, corner = 1): { x: number; y: number; far: boolean } {
