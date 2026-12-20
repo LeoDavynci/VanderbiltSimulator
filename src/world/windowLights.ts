@@ -95,9 +95,9 @@ export function windowLights(scene: Scene, chunks: ReadonlyMap<string, Emitter[]
       lights.forEach((light, i) => {
         const s = lightSlots[i]!;
         const emitter = s.key;
-        const enabled = brightness > 0 && emitter !== null && s.fade > 0;
-        if (light.isEnabled() !== enabled) light.setEnabled(enabled);
-        if (!enabled || !emitter || !p) return;
+        const on = brightness > 0; // stay enabled all night: a changing light count recompiles every lit material (a freeze)
+        if (light.isEnabled() !== on) light.setEnabled(on);
+        if (!on || !emitter || !p) { light.intensity = 0; return; }
         light.position.copyFrom(emitter.position);
         light.direction.set(emitter.outward.x, -W.tilt, emitter.outward.z).normalize();
         const dist = Vector3.Distance(emitter.position, p);
