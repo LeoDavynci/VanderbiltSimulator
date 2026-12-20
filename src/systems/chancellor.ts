@@ -169,12 +169,7 @@ export class Chancellor implements System {
     w.step(dt);
     const p = this.player();
     const d = Math.hypot(w.x - p.x, w.z - p.z);
-    if (d > K.showRange) {
-      av.setVisible(false);
-      this.tag?.setEnabled(false);
-      this.bubble?.mesh.setEnabled(false);
-      return;
-    }
+    // Never despawn or hide by distance: once spawned, he stays visible and roaming for the whole session.
     const y = this.heightAt(w.x, w.z);
     this.phase = advancePhase(this.phase, w.speed, dt, strideLen(w.speed));
     av.apply(avatarPose({
