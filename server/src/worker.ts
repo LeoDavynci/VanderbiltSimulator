@@ -3,12 +3,13 @@ import { isMountedHit, isSlapHit } from "../../src/player/mountedStrike";
 // Poses are relayed as they arrive (about 5 a second per player), so a room with nobody in it does no work.
 import { hasRoom } from "../../src/net/seat";
 import { isAdmin, logChat } from "./chatLog";
+import { censor, strike, type Record as Offences } from "./moderation";
 import { aboard, aboardAny, board, HELI_COUNT, HELI_RESPAWN_SEC, leave as heliLeave, padHeli, respawn, type HeliState } from "../../src/net/heli";
 import { BITE_HIT, cleanLook, cleanName, MAX_PLAYERS, parseDisguiseOut, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSkyOut, parseSeatOut, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type Disguise, type Fsae, type FsaeRest, type Heli, type Say, type Sky, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
 
 export interface Env { ROOM: DurableObjectNamespace }
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
-interface Player { id: number; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0
+interface Player { id: number; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; offences: Offences } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -50,7 +51,7 @@ export class Room implements DurableObject {
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     server.accept();
     server.binaryType = "arraybuffer"; // newer compatibility dates default to Blob
-    const player: Player = { id: this.freeId(), name: "Student", look: null, disguise: null, hi: false, social: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0 };
+    const player: Player = { id: this.freeId(), name: "Student", look: null, disguise: null, hi: false, social: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0, offences: { strikes: [], mutedUntil: 0 } };
     this.players.set(server, player);
     this.ids.add(player.id);
     server.send(JSON.stringify({ t: "hello", id: player.id, social: true } satisfies Hello));
@@ -121,7 +122,8 @@ export class Room implements DurableObject {
       if (seat) { this.seat(me, seat); return; }
       const hi = parseHi(data);
       if (!hi) return;
-      me.name = cleanName(hi.name); me.look = cleanLook(hi.look);
+      me.name = censor(cleanName(hi.name)).text; // a filtered name shows as #####
+       me.look = cleanLook(hi.look);
       me.hi = true;
       me.social = hi.social === true;
       this.broadcast(JSON.stringify({ t: "join", id: me.id, name: me.name, look: me.look, ...(me.disguise ? { disguise: me.disguise } : {}) } satisfies Join), from); // a changed look is a join again
@@ -138,8 +140,12 @@ export class Room implements DurableObject {
 
   /** Show a line to the room: signed in players are recorded under their account name, guests use their own name. */
   private async chat(from: WebSocket, me: Player, say: SayOut): Promise<void> {
-    const name = say.token ? await logChat(say.token, say.text) : me.name; // guests chat under their random name, unrecorded
-    if (name !== null) { this.broadcast(JSON.stringify({ t: "say", id: me.id, name, text: say.text } satisfies Say), from); return; }
+    const now = Date.now();
+    if (now < me.offences.mutedUntil) { try { from.send(JSON.stringify({ t: "unsent" } satisfies Unsent)); } catch { /* closing */ } return; }
+    const { text, flagged } = censor(say.text);
+    if (flagged) strike(me.offences, now); // masked, and repeat offenders are muted
+    const name = say.token ? await logChat(say.token, text) : me.name; // guests chat under their random name, unrecorded
+    if (name !== null) { this.broadcast(JSON.stringify({ t: "say", id: me.id, name, text } satisfies Say), from); return; }
     try { from.send(JSON.stringify({ t: "unsent" } satisfies Unsent)); } catch { /* closing */ }
   }
 
