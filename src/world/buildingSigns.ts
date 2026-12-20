@@ -272,7 +272,19 @@ function paintSignSlot(ctx: CanvasRenderingContext2D, sign: FittedSign, rect: Si
   ctx.restore();
 }
 
-/** Build one batched Mesh + DynamicTexture atlas for all fitted signs in a chunk. */
+/**
+ * Signs of a chunk in atlases of at most S.batchSigns, one per step: a single atlas for a busy chunk was a 20 to 25 ms texture upload.
+ * Meshes go into `out` as they are made, so a caller that fails midway can still dispose them. Yields after each batch.
+ */
+export function* buildChunkSignsSteps(scene: Scene, name: string, placed: readonly PlacedSign[], out: Mesh[]): Generator<void> {
+  for (let i = 0; i < placed.length; i += S.batchSigns) {
+    const mesh = buildChunkSignsMesh(scene, i ? `${name}${i / S.batchSigns}` : name, placed.slice(i, i + S.batchSigns));
+    if (mesh) out.push(mesh);
+    if (i + S.batchSigns < placed.length) yield;
+  }
+}
+
+/** Build one batched Mesh + DynamicTexture atlas for the given signs. */
 export function buildChunkSignsMesh(scene: Scene, name: string, placed: readonly PlacedSign[]): Mesh | null {
   if (!placed.length) return null;
   const plan = planSignAtlas(placed.length);

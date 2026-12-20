@@ -1,5 +1,5 @@
 import { CONFIG } from "../core/config";
-import { tileNoise } from "./foliageMaterial";
+import { tileNoise } from "./tileNoise";
 import { CHUNK_SIZE, TERRAIN_SPACING } from "../../shared/world";
 
 export const CELLS = CHUNK_SIZE / TERRAIN_SPACING; // 64
@@ -17,15 +17,24 @@ const key = (cx: number, cz: number): string => `${cx},${cz}`;
 
 // Heights across many chunks, sampled on one global grid so seams match exactly.
 export class TerrainHeights {
-  private chunks = new Map<string, Float32Array>();
+  constructor(readonly chunks = new Map<string, Float32Array>()) {}
 
-  set(cx: number, cz: number, grid: Float32Array): void { this.chunks.set(key(cx, cz), grid); }
+  set(cx: number, cz: number, grid: Float32Array): void { this.chunks.set(key(cx, cz), grid); this.memoSize = -1; }
+
+  // Neighbor queries hit the same chunk over and over, and building its string key for each of the four corners allocated heavily.
+  private memoCx = NaN; private memoCz = NaN; private memoGrid: Float32Array | undefined; private memoSize = -1;
+  private chunk(cx: number, cz: number): Float32Array | undefined {
+    if (cx !== this.memoCx || cz !== this.memoCz || this.chunks.size !== this.memoSize) {
+      this.memoGrid = this.chunks.get(key(cx, cz)); this.memoCx = cx; this.memoCz = cz; this.memoSize = this.chunks.size;
+    }
+    return this.memoGrid;
+  }
 
   // Global vertex (i, j) = world (i*spacing, j*spacing). Edge vertices are stored in two chunks, either works.
   private vertex(i: number, j: number): number {
     const cx = Math.floor(i / CELLS), cz = Math.floor(j / CELLS);
     const ix = i - cx * CELLS, iz = j - cz * CELLS;
-    const own = this.chunks.get(key(cx, cz));
+    const own = this.chunk(cx, cz);
     if (own) return own[iz * VERTS + ix] ?? NaN;
     // Fall back to the west/south neighbor, where this vertex is index CELLS.
     const w = ix === 0 ? this.chunks.get(key(cx - 1, cz)) : undefined;

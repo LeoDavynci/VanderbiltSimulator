@@ -3,13 +3,14 @@ import { CONFIG } from "../core/config";
 import type { Colliders } from "./colliders";
 import type { System } from "../core/game";
 import { fragmentTemplates, spawnInstanceFragments } from "./instanceFragments";
-import { allocBuckets, bucketInstances, faceCamera, type Buckets } from "./instanceLod";
+import { allocBuckets, bucketInstances, faceCamera, indexInstances, type Buckets } from "./instanceLod";
 
 export interface InstanceSetOptions { farDist: readonly number[]; nearRadius: number; cosHalf: number; refillSec: number; billboardLast?: boolean; breakup?: { level: number; span: number; material?: Material } }
 
 /** Owns one mesh per LOD level (levels[0] is the most detailed) and re-buckets all instances a few times a second. */
 export class InstanceSet implements System {
   private buckets: Buckets;
+  private readonly nearby: ReturnType<typeof indexInstances>;
   private timer: number;
   private readonly refillInterval: number;
   private readonly lastCamPos = new Vector3(Infinity, Infinity, Infinity);
@@ -20,6 +21,7 @@ export class InstanceSet implements System {
   /** Level meshes become thin-instance hosts and must not be reused elsewhere. */
   constructor(private scene: Scene, readonly levels: Mesh[], private matrices: Float32Array, private colors: Float32Array, private opts: InstanceSetOptions, private shadowLevels: readonly Mesh[] = []) {
     if (levels.length !== opts.farDist.length) throw new Error("InstanceSet: need one far distance per level");
+    this.nearby = indexInstances(matrices);
     this.buckets = allocBuckets(matrices.length / 16, levels.length);
     levels.forEach((m, k) => {
       this.initLevel(m, k);
@@ -83,7 +85,7 @@ export class InstanceSet implements System {
     this.lastCamPos.copyFrom(p);
     this.lastCamFwd.copyFrom(f);
     const o = this.opts, b = this.buckets;
-    bucketInstances(this.matrices, this.colors, p, f, o.farDist, o.nearRadius, o.cosHalf, b);
+    bucketInstances(this.matrices, this.colors, p, f, o.farDist, o.nearRadius, o.cosHalf, b, this.nearby(p, o.farDist[o.farDist.length - 1] ?? 0));
     const last = this.levels.length - 1;
     if (o.billboardLast) faceCamera(b.matrices[last]!, b.counts[last]!, p);
     this.levels.forEach((m, k) => {

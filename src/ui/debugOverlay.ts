@@ -1,6 +1,7 @@
 import { SceneInstrumentation } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { Game, System } from "../core/game";
+import type { ChunkManager } from "../world/chunkManager";
 import type { Input } from "../core/input";
 import { DebugDetail } from "./debugDetail";
 import { estimateTextureBytes, formatDebug, topCosts } from "./debugFormat";
@@ -9,11 +10,12 @@ export interface DebugSources {
   position: () => { x: number; y: number; z: number };
   npcs?: () => number; // supplied by the crowd system later
   chunks?: () => number; // supplied by chunk streaming later
+  streaming?: () => Pick<ChunkManager, "maxFrameMs" | "layerMs"> | null;
   physics?: () => { ms: number; steps: number }; // the player's fixed physics steps last frame
 }
 
 const REFRESH_SEC = 0.25; // redraw a few times a second so the overlay itself stays cheap
-const W = 360, H = 440, GRAPH_H = 70, GRAPH_MS = 50, SAMPLES = W - 16;
+const W = 360, H = 470, GRAPH_H = 70, GRAPH_MS = 50, SAMPLES = W - 16;
 const GOOD = "#5ad17a", WARN = "#f2c14e", BAD = "#ef6461", DIM = "#aab";
 
 // F3 toggles an overlay with the PRD numbers (section 10), a frame time graph, a CPU breakdown and budget bars.
@@ -74,6 +76,7 @@ export class DebugOverlay implements System {
     this.inst.captureActiveMeshesEvaluationTime = this.visible;
     this.inst.captureRenderTargetsRenderTime = this.visible;
     this.inst.captureRenderTime = this.visible;
+    if (this.game.engine.getCaps().timerQuery) this.game.engine.captureGPUFrameTime(this.visible);
     this.ctx.clearRect(0, 0, W, H);
     this.history = [];
     this.reset();
@@ -137,6 +140,16 @@ export class DebugOverlay implements System {
     ];
     for (const [name, ms] of rows) this.bar(name, `${ms.toFixed(2)}`, ms / target, ms > target / 2 ? BAD : ms > target / 5 ? WARN : GOOD, (y += 15));
 
+    const engine = this.game.engine;
+    const gpu = engine.getCaps().timerQuery && engine.getGPUFrameTimeCounter();
+    this.text(`GPU frame ${gpu ? gpu.count ? (gpu.current / 1e6).toFixed(2) + " ms" : "pending" : "unavailable"}`, 8, (y += 15));
+    const stream = this.src.streaming?.();
+    if (stream) {
+      const worst = Object.entries(stream.layerMs).sort((a, b) => b[1].maxStepMs - a[1].maxStepMs)[0];
+      const step = worst ? `   ${worst[0]} step ${worst[1].maxStepMs.toFixed(1)} ms` : "";
+      this.text(`Stream peak ${stream.maxFrameMs.toFixed(1)} ms${step}`, 8, (y += 15));
+    }
+
     this.text("Budgets", 8, (y += 24), DIM);
     const textureBytes = estimateTextureBytes(this.game.scene.textures.map((t) => t.getSize()));
     const stats = {
@@ -160,6 +173,7 @@ export class DebugOverlay implements System {
   }
 
   dispose(): void {
+    if (this.visible) this.toggle();
     this.detail.dispose();
     this.inst.dispose();
     this.el.remove();

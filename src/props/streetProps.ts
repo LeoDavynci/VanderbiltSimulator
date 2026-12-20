@@ -1,3 +1,4 @@
+import { CHUNK_SIZE } from "../../shared/world";
 // Pure, deterministic placement of street furniture and ground dressing. No Babylon imports.
 import { lampPoints } from "./lampPoints";
 
@@ -22,7 +23,7 @@ export function rand01(seed: number, i: number): number {
 export function pointInPolygon(x: number, z: number, poly: readonly Pt[]): boolean {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, zi] = poly[i]!, [xj, zj] = poly[j]!;
+    const pi = poly[i]!, pj = poly[j]!, xi = pi[0], zi = pi[1], xj = pj[0], zj = pj[1]; // indexed reads: array destructuring allocated an iterator per call
     if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
   }
   return inside;
@@ -36,18 +37,20 @@ function distToSegment(px: number, pz: number, ax: number, az: number, bx: numbe
 
 const CELL = 16;
 interface Seg { ax: number; az: number; bx: number; bz: number; half: number }
-export interface SegIndex { cells: Map<string, Seg[]> }
+// Numeric keys: clearance runs per grass tuft, and building a string key for each call allocated heavily.
+const segKey = (cx: number, cz: number): number => (cx + 32768) * 65536 + cz + 32768;
+export interface SegIndex { cells: Map<number, Seg[]> }
 
 export function buildSegIndex(lines: readonly { points: readonly Pt[]; half: number }[], reach = 24): SegIndex {
-  const cells = new Map<string, Seg[]>();
+  const cells = new Map<number, Seg[]>();
   for (const l of lines)
     for (let i = 0; i + 1 < l.points.length; i++) {
-      const [ax, az] = l.points[i]!, [bx, bz] = l.points[i + 1]!;
+      const a = l.points[i]!, b = l.points[i + 1]!, ax = a[0], az = a[1], bx = b[0], bz = b[1];
       const seg = { ax, az, bx, bz, half: l.half };
       const r = l.half + reach;
       for (let cx = Math.floor((Math.min(ax, bx) - r) / CELL); cx <= Math.floor((Math.max(ax, bx) + r) / CELL); cx++)
         for (let cz = Math.floor((Math.min(az, bz) - r) / CELL); cz <= Math.floor((Math.max(az, bz) + r) / CELL); cz++) {
-          const k = `${cx},${cz}`;
+          const k = segKey(cx, cz);
           (cells.get(k) ?? cells.set(k, []).get(k)!).push(seg);
         }
     }
@@ -57,7 +60,7 @@ export function buildSegIndex(lines: readonly { points: readonly Pt[]; half: num
 /** Smallest gap between the point and any line edge (distance minus half width). Infinity when nothing is within ~24 m. */
 export function clearance(idx: SegIndex, x: number, z: number): number {
   let best = Infinity;
-  for (const s of idx.cells.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? [])
+  for (const s of idx.cells.get(segKey(Math.floor(x / CELL), Math.floor(z / CELL))) ?? [])
     best = Math.min(best, distToSegment(x, z, s.ax, s.az, s.bx, s.bz) - s.half);
   return best;
 }
@@ -98,7 +101,20 @@ export function makeGroundTest(footprints: readonly (readonly Pt[])[], paths: re
     const xs = f.map((p) => p[0]), zs = f.map((p) => p[1]);
     return { f, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
   });
-  const inBuilding = (x: number, z: number): boolean => boxes.some((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && pointInPolygon(x, z, b.f));
+  const byChunk = new Map<string, typeof boxes>();
+  for (const box of boxes) {
+    for (let cx = Math.floor(box.x0 / CHUNK_SIZE); cx <= Math.floor(box.x1 / CHUNK_SIZE); cx++) {
+      for (let cz = Math.floor(box.z0 / CHUNK_SIZE); cz <= Math.floor(box.z1 / CHUNK_SIZE); cz++) {
+        const key = `${cx},${cz}`;
+        if (!byChunk.has(key)) byChunk.set(key, []);
+        byChunk.get(key)!.push(box);
+      }
+    }
+  }
+  const inBuilding = (x: number, z: number): boolean =>
+    byChunk.get(`${Math.floor(x / CHUNK_SIZE)},${Math.floor(z / CHUNK_SIZE)}`)?.some(
+      b => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && pointInPolygon(x, z, b.f),
+    ) ?? false;
   const lines = paths.filter((p) => !p.area && p.kind !== "lawn");
   const all = buildSegIndex(lines.map((p) => ({ points: p.points, half: p.width / 2 })));
   const plazas = paths.filter((p) => p.area && p.kind === "plaza");

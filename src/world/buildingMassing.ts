@@ -614,8 +614,12 @@ function addLoggia(mesh: MeshData, grid: number, loggia: Loggia, baseY: number, 
   }
 }
 
-export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, baseY: number, floorHeight: number, earcut: Earcut,
-  groundAt: (x: number, z: number) => number, facade: { groundAt: (x: number, z: number) => number; foundation: readonly number[]; entrances: readonly BuildingEntrance[]; window: { w: number; h: number; sill: number }; wallsFor?: (wall: string) => { data: MeshData; textureMeters?: { width: number; height: number }; window: { w: number; h: number; sill: number } }; textureMeters?: { width: number; height: number }; solidColumn?: (o: FacadeOpening) => boolean }): void {
+export function addMassing(...args: Parameters<typeof massingSteps>): void {
+  for (const _ of massingSteps(...args));
+}
+
+export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, baseY: number, floorHeight: number, earcut: Earcut,
+  groundAt: (x: number, z: number) => number, facade: { groundAt: (x: number, z: number) => number; foundation: readonly number[]; entrances: readonly BuildingEntrance[]; window: { w: number; h: number; sill: number }; wallsFor?: (wall: string) => { data: MeshData; textureMeters?: { width: number; height: number }; window: { w: number; h: number; sill: number } }; textureMeters?: { width: number; height: number }; solidColumn?: (o: FacadeOpening) => boolean }): Generator<void> {
   const volumes = mass.volumes.map((volume) => ({
     volume, ring: volumeRing(mass.grid, volume), foot: baseY + (volume.y0 ?? -CONFIG.terrain.buildingSkirt),
     top: baseY + volume.eave, slope: volumeWallSlope(mass.grid, volume),
@@ -669,6 +673,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   }));
   const windowObstructions = [...panels, ...slabFrames, ...passageFrames];
   for (const { volume: v, ring, top: eaveY, foot: bottom, slope } of volumes) {
+    yield;
     const start = baseY + (v.y0 ?? 0);
     const occupiedHeight = eaveY - start;
     const floors = v.floors ?? Math.max(1, Math.round(occupiedHeight / floorHeight)); // v.floors overrides the spec floor height
@@ -789,6 +794,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   }
   const sidewalkRgb = CONFIG.paths.colors["sidewalk"];
   for (const walk of mass.walks ?? []) {
+    yield;
     const points = walk.points.map(([u, w]) => gridPoint(mass.grid, u, w));
     const walkTone = walk.tone === "sidewalk" && sidewalkRgb ? [...sidewalkRgb, 1] : M.tones.paving; // opt-in: campus sidewalk colour
     // Sample the terrain within long paving runs so they follow dips and crests.
@@ -817,6 +823,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     }
   }
   for (const pavement of mass.pavements ?? []) {
+    yield;
     const ring = pavement.points.map(([u, w]) => gridPoint(mass.grid, u, w));
     if (pavement.foundation) {
       const top = baseY + pavement.y;
@@ -847,6 +854,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     else addGroundPavement(roofs, ring, lift, M.tones[pavement.tone], surface);
   }
   for (const paint of mass.groundPaint ?? []) { // opt-in field paint (Recreation Center), draped on the terrain in layers
+    yield;
     const ring = paint.points.map(([u, w]) => gridPoint(mass.grid, u, w));
     addGroundPavement(roofs, ring, M.groundPaint.lift + paint.layer * M.groundPaint.step, M.tones[paint.tone], groundAt);
   }
@@ -939,6 +947,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   }
   for (const panel of panels) addFeatureWindow(roofs, panel);
   for (const sl of slabs) {
+    yield;
     const [cx, cz] = gridPoint(mass.grid, (sl.u[0] + sl.u[1]) / 2, (sl.w[0] + sl.w[1]) / 2);
     const color = sl.tone ? M.tones[sl.tone] : sl.brick ? M.tones.brick : K.stone;
     const sx = sl.w[1] - sl.w[0], sz = sl.u[1] - sl.u[0];

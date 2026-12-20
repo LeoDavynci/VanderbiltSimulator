@@ -64,9 +64,21 @@ export function placeTag(scene: Scene, tag: Mesh, x: number, y: number, z: numbe
 }
 
 /** Two-line floating plate (name + department subtitle) that always faces the camera. */
-export function makeSubtitledNameTag(scene: Scene, key: string, title: string, subtitle: string, width: number, titleFont: number, subFont: number): Mesh {
+export function makeSubtitledNameTag(scene: Scene, key: string, title: string, subtitle: string, width: number, titleFont: number, subFont: number, cache?: Map<string, DynamicTexture>): Mesh {
   const h = width * (160 / 512);
-  const tex = new DynamicTexture(`tag${key}`, { width: 512, height: 160 }, scene, true);
+  const cached = cache?.get(key);
+  const tex = cached ?? new DynamicTexture(`tag${key}`, { width: 512, height: 160 }, scene, true);
+  if (!cached) paintSubtitled(tex, title, subtitle, titleFont, subFont);
+  if (!cached) cache?.set(key, tex);
+  const mat = new StandardMaterial(`tagMat${key}`, scene);
+  mat.diffuseTexture = tex; mat.emissiveColor = Color3.White(); mat.disableLighting = true; mat.useAlphaFromDiffuseTexture = true; mat.backFaceCulling = false;
+  const m = MeshBuilder.CreatePlane(`tagPlane${key}`, { width, height: h }, scene);
+  m.material = mat; m.billboardMode = Mesh.BILLBOARDMODE_ALL; m.isPickable = false; m.layerMask = CONFIG.render.sharedLayerMask;
+  m.setEnabled(false);
+  return m;
+}
+
+function paintSubtitled(tex: DynamicTexture, title: string, subtitle: string, titleFont: number, subFont: number): void {
   tex.hasAlpha = true;
   const ctx = tex.getContext() as CanvasRenderingContext2D;
   ctx.clearRect(0, 0, 512, 160);
@@ -84,16 +96,10 @@ export function makeSubtitledNameTag(scene: Scene, key: string, title: string, s
   ctx.fillStyle = "rgba(255, 232, 173, 0.96)";
   ctx.fillText(subtitle, 256, 122);
   tex.update();
-  const mat = new StandardMaterial(`tagMat${key}`, scene);
-  mat.diffuseTexture = tex; mat.emissiveColor = Color3.White(); mat.disableLighting = true; mat.useAlphaFromDiffuseTexture = true; mat.backFaceCulling = false;
-  const m = MeshBuilder.CreatePlane(`tagPlane${key}`, { width, height: h }, scene);
-  m.material = mat; m.billboardMode = Mesh.BILLBOARDMODE_ALL; m.isPickable = false; m.layerMask = CONFIG.render.sharedLayerMask;
-  m.setEnabled(false);
-  return m;
 }
 
-/** Remove a tag and its texture. */
-export function disposeTag(tag: Mesh): void {
-  tag.material?.dispose(true, true);
+/** Remove a tag and its texture, or only the plate and material when the texture lives on in a cache. */
+export function disposeTag(tag: Mesh, keepTexture = false): void {
+  tag.material?.dispose(true, !keepTexture);
   tag.dispose();
 }

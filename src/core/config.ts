@@ -349,7 +349,7 @@ export const CONFIG = {
     sail: { sag: 0.14, segments: 8, mast: 0.09, mastSegments: 8, mastOver: 0.2 },
     // Lawn sculptures: bar facets, icosphere splits of the collar, how sharply its sleeves blend (higher is creasier), ground bite of a foot.
     sculpture: { segments: 18, collarLevel: 3, blend: 10, sink: 0.05 },
-    signs: { cellW: 512, cellH: 256, maxCols: 4, borderPx: 8, padX: 20, padY: 16, defaultTiltDeg: 0, fontFamily: "Georgia, serif" },
+    signs: { batchSigns: 8, /* signs per atlas texture, one uploaded per frame */ cellW: 512, cellH: 256, maxCols: 4, borderPx: 8, padX: 20, padY: 16, defaultTiltDeg: 0, fontFamily: "Georgia, serif" },
     gable: { endOver: 0.1, sideOver: 0.3, seam: 0.6, rib: 0.1, ribDark: 0.78, coping: 0.18, hipLift: 0.03, fineSeam: 0.45, fineRib: 0.06 }, // fineSeam, fineRib: opt-in tighter, thinner standing seams (Volume.fineSeams, Divinity School copper). // hipLift: opt-in standing seams on hip roofs (Volume.seamedHip) float this far above the slope. pitched massing roofs: overhangs, standing seam spacing and rib width, rib darkening, end coping
     masonry: { capDepth: 0.35, copingHeight: 0.29, copingInset: 0.10, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, gateTrim: 0.56, arcadeOpening: 0.75, arcadeSpring: 0.72, cloisterSpring: 0.60, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.62, archTip: 0.9, gateWall: 0.95, walkLift: 0.08, walkStep: 1.0 },
     collegiate: {
@@ -1146,10 +1146,10 @@ export const CONFIG = {
   frame: { capFps: 0, mobileCapFps: 30, mobileIdleFps: 15, mobileIdleAfterSec: 4, capChoices: [30, 60, 0] as const, idleFps: 5, maxDt: 0.1, smoothRate: 0.1, jumpFrac: 0.35, paceSlackMs: 1.5 },
   quality: {
     tiers: {
-      mobile: { brightness: 1.2, shadowMapMul: 0.5, cascades: 1, shadows: false, lodMul: 0.5, post: false, crowdMul: 0.4, trafficMul: 0.5, weatherMul: 0.4, lampLights: 0, windowLights: 0, simpleClouds: true, simpleFoliage: true, anisotropy: 2, lampPoolSize: 512, propRefillMul: 2, scaling: 1.5, renderDistance: 1 }, // phones: no shadow pass, no post-process, no dynamic night lights, flat clouds, 1-chunk radius
-      low: { brightness: 1, shadowMapMul: 0.5, cascades: 1, shadows: true, lodMul: 0.6, post: false, crowdMul: 0.5, trafficMul: 0.75, weatherMul: 0.65, lampLights: LAMP_LIGHT_COUNT, windowLights: WINDOW_LIGHT_COUNT, simpleClouds: false, simpleFoliage: false, anisotropy: 4, lampPoolSize: 1024, propRefillMul: 1.5, scaling: 1.5, renderDistance: 3 },
-      medium: { brightness: 1, shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 0.85, post: true, crowdMul: 0.8, trafficMul: 1, weatherMul: 1, lampLights: LAMP_LIGHT_COUNT, windowLights: WINDOW_LIGHT_COUNT, simpleClouds: false, simpleFoliage: false, anisotropy: 8, lampPoolSize: 2048, propRefillMul: 1, scaling: 1.15, renderDistance: 3 },
-      high: { brightness: 1, shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 1, post: true, crowdMul: 1, trafficMul: 1, weatherMul: 1, lampLights: LAMP_LIGHT_COUNT, windowLights: WINDOW_LIGHT_COUNT, simpleClouds: false, simpleFoliage: false, anisotropy: 8, lampPoolSize: 2048, propRefillMul: 1, scaling: 1, renderDistance: 3 },
+      mobile: { brightness: 1.2, shadowMapMul: 0.5, cascades: 1, shadows: false, lodMul: 0.5, post: false, simpleGlass: true, crowdMul: 0.4, trafficMul: 0.5, weatherMul: 0.4, lampLights: 0, windowLights: 0, simpleClouds: true, simpleFoliage: true, anisotropy: 2, lampPoolSize: 512, propRefillMul: 2, scaling: 1.5, renderDistance: 1 }, // phones: no shadow pass, no post-process, no dynamic night lights, flat clouds, 1-chunk radius
+      low: { brightness: 1, shadowMapMul: 0.5, cascades: 1, shadows: true, lodMul: 0.6, post: false, simpleGlass: true, crowdMul: 0.5, trafficMul: 0.75, weatherMul: 0.65, lampLights: LAMP_LIGHT_COUNT, windowLights: WINDOW_LIGHT_COUNT, simpleClouds: false, simpleFoliage: false, anisotropy: 4, lampPoolSize: 1024, propRefillMul: 1.5, scaling: 1.5, renderDistance: 3 },
+      medium: { brightness: 1, shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 0.85, post: true, simpleGlass: false, crowdMul: 0.8, trafficMul: 1, weatherMul: 1, lampLights: LAMP_LIGHT_COUNT, windowLights: WINDOW_LIGHT_COUNT, simpleClouds: false, simpleFoliage: false, anisotropy: 8, lampPoolSize: 2048, propRefillMul: 1, scaling: 1.15, renderDistance: 3 },
+      high: { brightness: 1, shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 1, post: true, simpleGlass: false, crowdMul: 1, trafficMul: 1, weatherMul: 1, lampLights: LAMP_LIGHT_COUNT, windowLights: WINDOW_LIGHT_COUNT, simpleClouds: false, simpleFoliage: false, anisotropy: 8, lampPoolSize: 2048, propRefillMul: 1, scaling: 1, renderDistance: 3 },
     },
     lowCores: 4, lowMemGb: 4, highCores: 8, highMemGb: 8, // below the low pair is low, at or above both high values is high
   },
@@ -1206,6 +1206,7 @@ export const CONFIG = {
     rootShade: 0.97, tipShades: [0.89, 1.08, 1.23] as const, // shade multipliers on the local lawn color
     brownScale: 14, brownAt: 0.45, brownSoft: 0.25, // shared lawn wear patches
     dryColors: [[0.66, 0.62, 0.37], [0.61, 0.58, 0.35], [0.70, 0.65, 0.41]] as const },
+  buildingLod: { detailM: 100, shellM: 220, hysteresisM: 12 },
   fog: { start: 160, end: 420 }, // ends inside the streamed radius (3 chunks, 384 m) so the world edge never shows
   aerial: { lowSunMul: 0.78, fromDeg: 0, toDeg: 35 }, // aerial perspective: fog distances shrink to lowSunMul as the sun sinks (more air along the light path), full length above toDeg
   blueHour: { inDeg: [-12, -6] as const, outDeg: [-6, 1] as const, glowBoost: 0.3 }, // sun elevations where the blue hour rises and fades; lit windows and lamps glow this much brighter at its peak so they pop against the blue sky
@@ -1452,7 +1453,7 @@ export const CONFIG = {
     flameCount: 7, flameSpacing: 2.7, skyHeight: 310, skyOffset: 120, descentSec: 3.6, smokeSize: 24, smokeRise: 29,
     wizard: { brim: 0.27, brimThickness: 0.012, crown: 0.22, hatY: 0.294, staff: 1.68, staffTilt: 0.48, view: [0.23, -0.18, 0.55] as const, hand: 0.09, orb: 0.13 },
     radius: 18, range: 500, size: 4, fragmentSpan: 7, fragmentSpeed: 7, fragmentLift: 8, fragmentSinkSec: 0.9, fragmentSpin: 2, fireSec: 0.55, smokeSec: 5, puffCount: 6, blastSize: 13, scorchGrid: 12, scorchOffset: 0.09, debrisCount: 48, debrisSec: 2.2, debrisSpeed: 18, debrisLift: 18, debrisGravity: 24, debrisSize: 1.2 },
-  streaming: { loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2, opBudgetMs: 4, startupRenderTimeoutMs: 30000, terrainFetchConcurrency: 16 },
+  streaming: { buildingCacheChunks: 8, loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2, opBudgetMs: 4, startupRenderTimeoutMs: 30000, terrainFetchConcurrency: 16 },
   // Things crossing the sky now and then. Times are random seconds between passes, altitudes meters above the player, radius is how far out a pass starts.
   skyTraffic: {
     birds: { everySec: [30, 70], firstSec: [8, 20], count: [5, 9], alt: [150, 240], speed: 9, radius: 450, size: 3.5, flapHz: 2.4, spread: 14 },

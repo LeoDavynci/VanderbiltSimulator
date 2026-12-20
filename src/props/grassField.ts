@@ -19,16 +19,23 @@ export function grassCell(cx: number, cz: number, cfg: GrassCfg, free: (x: numbe
   const out: PropPoint[] = [], n = Math.floor(cfg.cell / cfg.spacing);
   // shortcut: minGap under 1 keeps every rival inside the 3x3 neighbouring steps; a larger gap would miss some.
   const gap = Math.min(cfg.minGap ?? 0, 0.99) * cfg.spacing;
-  const wrap = (c: number, i: number): [number, number] => (i < 0 ? [c - 1, i + n] : i >= n ? [c + 1, i - n] : [c, i]);
+  // Each candidate is rolled once for this cell and its one step border, instead of once per rival that asks about it.
+  const w = n + 2, wrap = (c: number, i: number): [number, number] => (i < 0 ? [c - 1, i + n] : i >= n ? [c + 1, i - n] : [c, i]);
+  const slots: (Slot | null)[] = [];
+  for (let i = -1; i <= n; i++) for (let j = -1; j <= n; j++) {
+    if (gap <= 0 && (i < 0 || j < 0 || i >= n || j >= n)) { slots.push(null); continue; }
+    const [ax, ai] = wrap(cx, i), [az, aj] = wrap(cz, j);
+    slots.push(slot(ax, az, ai, aj, cfg));
+  }
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-    const s = slot(cx, cz, i, j, cfg);
+    const s = slots[(i + 1) * w + j + 1]!;
     if (!s) continue;
     if (gap > 0) {
       const rank = rand01(cfg.seed + 5, s.k);
       let beaten = false;
       for (let di = -1; di <= 1 && !beaten; di++) for (let dj = -1; dj <= 1 && !beaten; dj++) {
         if (!di && !dj) continue;
-        const [ax, ai] = wrap(cx, i + di), [az, aj] = wrap(cz, j + dj), o = slot(ax, az, ai, aj, cfg);
+        const o = slots[(i + 1 + di) * w + j + 1 + dj];
         beaten = !!o && Math.hypot(o.x - s.x, o.z - s.z) < gap && rand01(cfg.seed + 5, o.k) > rank;
       }
       if (beaten) continue;

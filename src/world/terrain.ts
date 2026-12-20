@@ -15,6 +15,7 @@ import { CELLS, decodeChunk, lawnDirtNoise, lawnTint, TerrainHeights, VERTS } fr
 interface Manifest { chunks: { cx: number; cz: number; terrain: string }[] }
 
 export interface Terrain {
+  grids: Map<string, Float32Array>;
   /** Meters above origin ground. 0 outside the baked area. Height grids are all in memory (about 4 MB), only meshes stream. */
   heightAt(x: number, z: number): number;
   meshHeightAt(x: number, z: number): number;
@@ -63,13 +64,15 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
   const meshes = new Map<string, Mesh>();
   const fullDetail = new Set<string>();
   const holes = configuredHoles();
+  function* steps(cx: number, cz: number): Generator<void> {
+    const k = chunkKey(cx, cz);
+    if (meshes.has(k) || !available.has(k)) return;
+    meshes.set(k, yield* buildChunk(scene, heights, cx, cz, mat, holes, fullDetail.has(k)));
+  }
   const layer: ChunkLayer = {
     name: "terrain",
-    load: (cx, cz) => {
-      const k = chunkKey(cx, cz);
-      if (meshes.has(k) || !available.has(k)) return;
-      meshes.set(k, buildChunk(scene, heights, cx, cz, mat, holes, fullDetail.has(k)));
-    },
+    load: (cx, cz) => { for (const _ of steps(cx, cz)); },
+    loadSteps: steps,
     unload: (cx, cz) => {
       const k = chunkKey(cx, cz);
       meshes.get(k)?.dispose(); // frees the vertex buffers too
@@ -77,17 +80,18 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
     },
   };
   const available = new Set(manifest.chunks.map((c) => chunkKey(c.cx, c.cz)));
-  return { heightAt: (x, z) => { const h = heights.heightAt(x, z); return Number.isNaN(h) ? 0 : h; }, meshHeightAt: (x, z) => heights.meshHeightAt(x, z),
+  return { grids: heights.chunks, heightAt: (x, z) => { const h = heights.heightAt(x, z); return Number.isNaN(h) ? 0 : h; }, meshHeightAt: (x, z) => heights.meshHeightAt(x, z),
     keepFullDetail: (key) => { fullDetail.add(key); }, available, layer };
 }
 
-function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: number, mat: StandardMaterial, holes: readonly TerrainHole[], fullDetail: boolean): Mesh {
+function* buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: number, mat: StandardMaterial, holes: readonly TerrainHole[], fullDetail: boolean): Generator<void, Mesh> {
   const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE, d = TERRAIN_SPACING;
   const positions = new Float32Array(VERTS * VERTS * 3);
   const normals = new Float32Array(VERTS * VERTS * 3);
   const uvs = new Float32Array(VERTS * VERTS * 2);
   const colors = new Float32Array(VERTS * VERTS * 4);
   for (let iz = 0; iz < VERTS; iz++) for (let ix = 0; ix < VERTS; ix++) {
+    if (ix === 0 && iz > 0) yield;
     const x = x0 + ix * d, z = z0 + iz * d, o = (iz * VERTS + ix) * 3, h0 = heights.meshHeightAt(x, z);
     positions.set([x, h0, z], o);
     const vi = iz * VERTS + ix;

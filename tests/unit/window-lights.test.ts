@@ -1,7 +1,8 @@
+import { MeshBuilder, NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { glowingBayCenters, type FacadeKey } from "../../src/world/facade";
-import { windowEmitters } from "../../src/world/windowLights";
+import { windowEmitters, windowSource } from "../../src/world/windowLights";
 
 it("places spill in front of actual glowing panes and skips untextured trim", () => {
   const k: FacadeKey = { wall: "brick_red", trim: "stone", style: "casement" };
@@ -23,4 +24,22 @@ it("places spill in front of actual glowing panes and skips untextured trim", ()
   }
   expect(windowEmitters(mesh)).toHaveLength(1);
   expect(windowEmitters({ ...mesh, uvs: new Float32Array(8) })).toEqual([]);
+});
+
+it("extracts emitters only when a facade comes into range and reuses them", () => {
+  const engine = new NullEngine();
+  try {
+    const box = MeshBuilder.CreateBox("facade", {}, new Scene(engine));
+    let scans = 0;
+    const data = {
+      get positions() { scans++; return new Float32Array(); },
+      normals: new Float32Array(), uvs: new Float32Array(), colors: new Float32Array(), indices: new Uint32Array(),
+    };
+    const source = windowSource(box, data);
+    source(new Vector3(0, 0, CONFIG.night.windows.selectionRange + CONFIG.night.windows.faceOffset + 2));
+    expect(scans).toBe(0);
+    source(Vector3.Zero());
+    windowSource(box, data)(Vector3.Zero()); // recreate the source on a cached chunk reload
+    expect(scans).toBe(1);
+  } finally { engine.dispose(); }
 });

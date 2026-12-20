@@ -67,11 +67,21 @@ export function indexSurfaces(paths: readonly { kind: string; points: Pt[]; hole
 
 export function surfaceClearance(chunks: ReadonlyMap<string, GroundArea[]>, reach: number) {
   const edges = new Map<string, ReturnType<typeof buildSegIndex>>();
+  // A tuft is tested against every area in its chunk, so each is first rejected by its outer ring's bounding box.
+  const boxes = new WeakMap<GroundArea, [number, number, number, number]>();
+  const inside = (x: number, z: number, area: GroundArea): boolean => {
+    let b = boxes.get(area);
+    if (!b) {
+      const r = area.rings[0] ?? [];
+      boxes.set(area, (b = [Math.min(...r.map(q => q[0])), Math.max(...r.map(q => q[0])), Math.min(...r.map(q => q[1])), Math.max(...r.map(q => q[1]))]));
+    }
+    return x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3] && inArea(x, z, area);
+  };
   return (x: number, z: number): number => {
     const key = chunkKey(Math.floor(x / CHUNK_SIZE), Math.floor(z / CHUNK_SIZE));
     const areas = chunks.get(key);
     if (!areas) return Infinity;
-    if (areas.some(area => inArea(x, z, area))) return 0;
+    if (areas.some(area => inside(x, z, area))) return 0;
     let index = edges.get(key);
     if (!index) {
       index = buildSegIndex(areas.flatMap(area => area.rings.map(ring => ({

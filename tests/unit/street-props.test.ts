@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { buildSegIndex, capList, clearance, placeStreetProps, pointInPolygon, rand01, ringPoints, type PathLike, type Pt } from "../../src/props/streetProps";
+import { buildSegIndex, capList, clearance, makeGroundTest, placeStreetProps, pointInPolygon, rand01, ringPoints, type PathLike, type Pt } from "../../src/props/streetProps";
 
 const square: Pt[] = [[0, 0], [20, 0], [20, 20], [0, 20]];
 const walk: PathLike = { kind: "sidewalk", width: 2, points: [[-30, -4], [50, -4]] };
@@ -52,4 +52,12 @@ describe("streetProps", () => {
     const r = placeStreetProps([square], [walk, plaza], { ...cfg, maxInstances: 5 });
     expect(r.hedges.length + r.flowers.length + r.bins.length + r.racks.length + r.bollards.length).toBeLessThanOrEqual(5);
   });
+});
+
+it("tests the full footprint across positive and negative chunk boundaries", () => {
+  const footprint: Pt[] = [[-130, -4], [132, -4], [132, 4], [-130, 4]];
+  const { inBuilding } = makeGroundTest([footprint], [], 0);
+  for (const x of [-129, -128, 0, 128, 131]) expect(inBuilding(x, 0)).toBe(true);
+  expect(inBuilding(-131, 0)).toBe(false);
+  expect(inBuilding(0, 5)).toBe(false);
 });

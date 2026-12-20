@@ -10,12 +10,16 @@ export function collisionTwin(m: Mesh, cx: number, cz: number, name = `${m.name}
   twin.isVisible = false;
   twin.layerMask = 0;
   twin.checkCollisions = true;
-  twin.metadata = { ...twin.metadata, collidableChunk: { cx, cz } };
+  twin.metadata = { ...twin.metadata, collidableChunk: { cx, cz, prepare: () => indexCollisionTwin(twin) } };
   m.checkCollisions = false;
   m.isPickable = false;
+  return twin;
+}
+
+// Keep the original submesh for distant ray picks until player collisions need the spatial index.
+function indexCollisionTwin(twin: Mesh): void {
   twin.releaseSubMeshes();
   const total = twin.getTotalIndices(), per = 3 * CONFIG.massing.collisionTris;
   for (let o = 0; o < total; o += per) SubMesh.CreateFromIndices(0, o, Math.min(per, total - o), twin);
   twin.createOrUpdateSubmeshesOctree(32, 2);
-  return twin;
 }

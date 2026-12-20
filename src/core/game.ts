@@ -92,12 +92,13 @@ export class Game {
       dt = smoothDt(dt, this.frameMs / 1000);
       for (const s of this.systems) {
         if (this.paused && !s.runWhenPaused) continue;
-        if (!this.profile) { s.update(dt); continue; }
+        const profile = this.profile; // F3 may close or reset the overlay during update.
+        if (!profile) { s.update(dt); continue; }
         const t0 = performance.now();
         s.update(dt);
         // shortcut: class names are minified in production builds, add a name field if profiling those matters.
         const name = s.constructor.name === "Object" ? "other systems" : s.constructor.name;
-        this.profile[name] = (this.profile[name] ?? 0) + performance.now() - t0;
+        profile[name] = (profile[name] ?? 0) + performance.now() - t0;
       }
       if (!this.covered()) this.scene.render();
     });

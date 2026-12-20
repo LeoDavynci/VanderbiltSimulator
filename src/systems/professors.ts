@@ -3,7 +3,7 @@
 // visits secondary department buildings), sits on nearby outdoor patio tables and benches, goes inside
 // their building (and appears inside when the building has a walkable interior), and displays a floating
 // name + department tag overhead.
-import type { Mesh, Scene } from "@babylonjs/core";
+import type { DynamicTexture, Mesh, Scene } from "@babylonjs/core";
 import { PROFESSOR_ROSTER, type ProfessorEntry } from "../../shared/professorRoster";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
@@ -35,6 +35,7 @@ interface BuildingAnchor {
   readonly cx: number;
   readonly cz: number;
   readonly homeNode: number;
+  readonly radius: number;
   readonly localNodes: readonly number[];
   readonly footprint: readonly Pt[];
 }
@@ -71,13 +72,16 @@ interface ProfSim {
 
 interface ProfVisual {
   readonly avatar: Avatar;
-  readonly tag: Mesh;
+  tag: Mesh | null; // made a frame after the avatar, so the two uploads never share a frame
 }
 
 export class Professors implements System {
   private readonly sims: ProfSim[];
   private readonly buildingOrder = new Map<string, readonly number[]>();
   private readonly relevantBuildings = new Set<string>();
+  private wantedVisuals = new Set<number>();
+  private seatSource?: readonly FurnitureSeat[];
+  private readonly seatsByBuilding = new Map<string, FurnitureSeat[]>();
   private readonly visuals = new Map<number, ProfVisual>();
   private readonly anchors = new Map<string, BuildingAnchor>();
   private readonly altCache = new Map<string, readonly BuildingAnchor[]>();
@@ -85,7 +89,7 @@ export class Professors implements System {
   private lastBuildingCount = -1;
   private time = 0;
   private refreshLeft = 0;
-  private wasIndoors = false;
+  private lastInterior: string | null = null;
 
   constructor(
     private readonly scene: Scene,
@@ -299,6 +303,7 @@ export class Professors implements System {
         cx: center.x,
         cz: center.z,
         homeNode: best,
+        radius,
         localNodes: localNodes.length ? localNodes : [best],
         footprint: b.footprint,
       });
@@ -370,7 +375,18 @@ export class Professors implements System {
   }
 
   private findFreeOutdoorSeat(home: BuildingAnchor, selfIdx: number): FurnitureSeat | null {
-    const candidates = nearestBuildingSeats(this.outdoorSeats(), home.cx, home.cz, K.seatRadius, (x, z) => distToFootprint(x, z, home.footprint));
+    const seats = this.outdoorSeats();
+    if (this.seatSource !== seats) {
+      this.seatSource = seats;
+      this.seatsByBuilding.clear();
+    }
+    let candidates = this.seatsByBuilding.get(home.id);
+    if (!candidates) {
+      candidates = nearestBuildingSeats(seats, home.cx, home.cz, K.seatRadius, (x, z) =>
+        Math.hypot(x - home.cx, z - home.cz) > home.radius + K.seatRadius
+          ? Infinity : distToFootprint(x, z, home.footprint));
+      this.seatsByBuilding.set(home.id, candidates);
+    }
     if (!candidates.length) return null;
     const occupied = this.occupiedOutdoor(selfIdx);
     const p = this.player();
@@ -509,23 +525,20 @@ export class Professors implements System {
   private createVisual(sim: ProfSim): ProfVisual {
     const avatar = new Avatar(this.scene, professorLook(sim.entry.id));
     avatar.setVisible(true);
-    const tag = makeSubtitledNameTag(
-      this.scene,
-      `prof_${sim.entry.id}`,
-      `Prof. ${sim.entry.name}`,
-      sim.entry.department,
-      K.tagWidth,
-      K.tagFont,
-      K.tagSubFont,
-    );
-    return { avatar, tag };
+    return { avatar, tag: null };
+  }
+
+  /** Name plates keep their texture after a professor drops out of range, so walking back repaints and uploads nothing. */
+  private tagTextures = new Map<string, DynamicTexture>();
+  private makeTag(sim: ProfSim): Mesh {
+    return makeSubtitledNameTag(this.scene, `prof_${sim.entry.id}`, `Prof. ${sim.entry.name}`, sim.entry.department, K.tagWidth, K.tagFont, K.tagSubFont, this.tagTextures);
   }
 
   private dropVisual(idx: number): void {
     const v = this.visuals.get(idx);
     if (!v) return;
     v.avatar.dispose();
-    disposeTag(v.tag);
+    if (v.tag) disposeTag(v.tag, true);
     this.visuals.delete(idx);
     this.sims[idx]!.indoorSeat = null;
   }
@@ -540,10 +553,8 @@ export class Professors implements System {
       if (dist <= limit) candidates.push({ idx: sim.idx, dist });
     }
     const want = new Set(selectVisible(candidates, K.maxVisible));
-    for (const idx of [...this.visuals.keys()]) if (!want.has(idx)) this.dropVisual(idx);
-    for (const idx of want) {
-      if (!this.visuals.has(idx)) this.visuals.set(idx, this.createVisual(this.sims[idx]!));
-    }
+    this.wantedVisuals = want;
+    for (const idx of this.visuals.keys()) if (!want.has(idx)) this.dropVisual(idx);
   }
 
   private refreshActiveSims(p: { x: number; z: number }, insideBuilding: string | null): void {
@@ -601,10 +612,8 @@ export class Professors implements System {
       occupied.push({ x: seat.x, z: seat.z });
       want.add(sim.idx);
     }
-    for (const idx of [...this.visuals.keys()]) if (!want.has(idx)) this.dropVisual(idx);
-    for (const idx of want) {
-      if (!this.visuals.has(idx)) this.visuals.set(idx, this.createVisual(this.sims[idx]!));
-    }
+    this.wantedVisuals = want;
+    for (const idx of this.visuals.keys()) if (!want.has(idx)) this.dropVisual(idx);
   }
 
   update(dt: number): void {
@@ -612,9 +621,9 @@ export class Professors implements System {
     this.ensureAnchors();
     const p = this.player();
     const insideBuilding = this.currentBuilding();
-    const isIndoors = insideBuilding !== null;
-    if (isIndoors !== this.wasIndoors) {
-      this.wasIndoors = isIndoors;
+    if (insideBuilding !== this.lastInterior) {
+      this.lastInterior = insideBuilding;
+      this.wantedVisuals.clear();
       this.refreshLeft = 0;
       for (const idx of [...this.visuals.keys()]) this.dropVisual(idx);
     }
@@ -629,6 +638,22 @@ export class Professors implements System {
       else this.refreshOutdoor(p);
     }
 
+    // Avatar buffers and name textures are expensive to upload in a single frame: one avatar or one plate a frame.
+    let busy = false;
+    for (const [idx, v] of this.visuals) {
+      if (v.tag) continue;
+      v.tag = this.makeTag(this.sims[idx]!);
+      busy = true;
+      break;
+    }
+    if (!busy) for (const idx of this.wantedVisuals) {
+      if (this.visuals.has(idx)) continue;
+      const sim = this.sims[idx]!;
+      if (!insideBuilding && (sim.state === "inside" || Math.hypot(sim.x - p.x, sim.z - p.z) > K.spawnRange)) continue;
+      this.visuals.set(idx, this.createVisual(sim));
+      break;
+    }
+
     for (const [idx, v] of this.visuals) {
       const sim = this.sims[idx]!;
       const seat = insideBuilding ? sim.indoorSeat : (sim.state === "sit" ? sim.seat : null);
@@ -639,7 +664,7 @@ export class Professors implements System {
         const ky = knockAt(sim.move, sim.ko, sim.rest).y;
         v.avatar.apply(ragdollPose(sim.move, sim.ko, sim.rest), dt);
         v.avatar.place(sim.x, y + ky, sim.z, sim.yaw);
-        placeTag(this.scene, v.tag, sim.x, y + ky + CONFIG.student.height * v.avatar.restScale + K.tagLift, sim.z, false, K.tagFadeStart, K.tagFadeEnd);
+        if (v.tag) placeTag(this.scene, v.tag, sim.x, y + ky + CONFIG.student.height * v.avatar.restScale + K.tagLift, sim.z, false, K.tagFadeStart, K.tagFadeEnd);
       } else if (seat) {
         const state: AvatarState = {
           mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null,
@@ -649,7 +674,7 @@ export class Professors implements System {
         };
         v.avatar.apply(avatarPose(state), dt);
         v.avatar.place(seat.x, seat.y + hop, seat.z, seat.yaw);
-        placeTag(this.scene, v.tag, seat.x, seat.y + hop + CONFIG.student.height * v.avatar.restScale * 0.78 + K.tagLift, seat.z, false, K.tagFadeStart, K.tagFadeEnd);
+        if (v.tag) placeTag(this.scene, v.tag, seat.x, seat.y + hop + CONFIG.student.height * v.avatar.restScale * 0.78 + K.tagLift, seat.z, false, K.tagFadeStart, K.tagFadeEnd);
       } else {
         const y = this.heightAt(sim.x, sim.z);
         v.avatar.apply(
@@ -661,12 +686,14 @@ export class Professors implements System {
           sim.speed > 0.1 ? 0 : dt,
         );
         v.avatar.place(sim.x, y + hop, sim.z, sim.yaw);
-        placeTag(this.scene, v.tag, sim.x, y + hop + CONFIG.student.height * v.avatar.restScale + K.tagLift, sim.z, false, K.tagFadeStart, K.tagFadeEnd);
+        if (v.tag) placeTag(this.scene, v.tag, sim.x, y + hop + CONFIG.student.height * v.avatar.restScale + K.tagLift, sim.z, false, K.tagFadeStart, K.tagFadeEnd);
       }
     }
   }
 
   dispose(): void {
     for (const idx of [...this.visuals.keys()]) this.dropVisual(idx);
+    this.tagTextures.forEach((t) => t.dispose());
+    this.tagTextures.clear();
   }
 }
