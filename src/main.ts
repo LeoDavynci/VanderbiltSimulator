@@ -71,7 +71,7 @@ import { buildPeabodyBridge } from "./world/peabodyBridge";
 import { loadPathChunks } from "./world/paths";
 import { loadTerrain } from "./world/terrain";
 import { configuredHoles, holeAwareHeight } from "./world/terrainHoles";
-import { ChunkManager, updateChunkCollisions, updateChunkDetails } from "./world/chunkManager";
+import { ChunkManager, updateChunkCollisions } from "./world/chunkManager";
 import { loadTrees } from "./world/trees";
 import { loadGrass } from "./world/grass";
 import { loadAmbientLife } from "./systems/ambientLife";
@@ -140,10 +140,18 @@ const walker = game.add(new Walker(scene, input, { x: arrival.x, y: 0, z: arriva
 walker.enabled = false;
 game.add(new DebugOverlay(game, input, {
   chunks: () => streamer?.loadedCount ?? 0,
+  streaming: () => streamer,
   physics: () => ({ ms: walker.physicsMs, steps: walker.physicsSteps }),
   position: () => ({ x: walker.body.position.x, y: walker.body.position.y - CONFIG.student.height / 2, z: walker.body.position.z }),
 }));
-if (import.meta.env.DEV) Object.assign(window, { game, walker, groundAt: (x: number, z: number) => groundAt(x, z), streamerStats: (reset = false) => streamer && (reset && (streamer.maxFrameMs = streamer.maxOpMs = 0), { loaded: streamer.loadedCount, maxOpMs: streamer.maxOpMs, maxFrameMs: streamer.maxFrameMs, layerMs: streamer.layerMs }) }); // console debugging only
+if (import.meta.env.DEV) Object.assign(window, {
+  game, walker, groundAt: (x: number, z: number) => groundAt(x, z),
+  streamerStats: (reset = false) => {
+    if (!streamer) return null;
+    if (reset) streamer.resetStats();
+    return { ready: streamer.areaReady, loaded: streamer.loadedCount, maxOpMs: streamer.maxOpMs, maxFrameMs: streamer.maxFrameMs, layerMs: streamer.layerMs };
+  },
+});
 for (const face of ["400 1em Barlow", "700 1em Barlow", "900 1em Barlow"]) void document.fonts.load(face); // canvas text (name tags, speech) cannot wait for CSS to ask
 if (import.meta.env.PROD) void import("@vercel/analytics").then(({ inject }) => inject()); // page views on Vercel; nothing in dev, and loaded after the game starts
 const save = loadSave();
@@ -483,7 +491,7 @@ async function prepareWorld(): Promise<void> {
   const pathTask = startupAsset("paths", () => loadPathChunks(scene, terrain ?? undefined, specs));
   const [buildings, paths, lamps, props, trees, grass, ambient, map, squirrels] = await Promise.all([
     startupAsset("buildings", () => loadBuildingChunks(scene, groundAt, (b) => { discovery.setBuildings(b); allBuildings = b; CONFIG.helicopter.pads.forEach((p, i) => { const f = b.find((x) => x.name === p.building); if (f) helicopter.setPad(i, "grid" in p ? roofHeliPad(f.footprint, groundAt, p) : zepposHeliPad(f.footprint, groundAt)); }); }, (key, doors) => buildingAccess.setChunk(key, doors),
-      (obstacles, surfaces, seats) => { blocked = obstacles; fittedFloorAt = surfaces; buildingSeats = seats; }, specs, tierCfg.windowLights)),
+      (obstacles, surfaces, seats) => { blocked = obstacles; fittedFloorAt = surfaces; buildingSeats = seats; }, specs, tierCfg.windowLights, tierCfg.simpleGlass, terrain?.grids)),
     pathTask,
     startupAsset("lamps", () => loadLamps(scene, heightAt, colliders, () => !walker.indoors, tierCfg.lampLights, tierCfg.lampPoolSize)),
     startupAsset("props", () => loadStreetProps(scene, heightAt, colliders, tierCfg.simpleFoliage)),
@@ -505,7 +513,7 @@ async function prepareWorld(): Promise<void> {
     let colScope = "";
     game.add({ update: () => {
       const c = chunkOf(walker.body.position), r = drone?.active ? 2 : 1, k = `${c.cx},${c.cz},${r},${streamer!.revision}`;
-      if (k !== colScope) { colScope = k; updateChunkCollisions(scene, c.cx, c.cz, r); updateChunkDetails(scene, c.cx, c.cz, r); }
+      if (k !== colScope) { colScope = k; updateChunkCollisions(scene, c.cx, c.cz, r); }
     } });
     game.add(new SafeGround(walker, terrain.available, holeAwareHeight(configuredHoles(), terrain.heightAt))); // a sunken areaway is not a fall
     if (map) { map.discovered = (name) => discovery.knows(name); mapInfo = { data: map, available: terrain.available }; hud.minimap.setData(map); }
@@ -623,13 +631,23 @@ async function prepareWorld(): Promise<void> {
     return (seat?.kind === "chair" && sameSeat(seat, { x, y, z })) || net.furnitureOccupied(x, y, z);
   };
   const roomPeople = game.add(new RoomPeople(scene, () => buildingAccess.furnitureSeats, () => walker.indoors, () => walker.body.position));
+  let lastBuildingSeats: readonly FurnitureSeat[] | undefined;
+  let lastCrowdSeats: readonly FurnitureSeat[] | undefined;
+  let professorSeats: FurnitureSeat[] = [];
   professors = game.add(new Professors(
     scene,
     (x, z) => terrainSurfaceAt(groundAt, x, z),
     () => walker.body.position,
     sidewalks,
     () => allBuildings,
-    () => [...buildingSeats, ...crowd.furnitureSeats],
+    () => {
+      if (lastBuildingSeats !== buildingSeats || lastCrowdSeats !== crowd.furnitureSeats) {
+        lastBuildingSeats = buildingSeats;
+        lastCrowdSeats = crowd.furnitureSeats;
+        professorSeats = [...buildingSeats, ...crowd.furnitureSeats];
+      }
+      return professorSeats;
+    },
     () => buildingAccess.currentBuilding,
     () => buildingAccess.furnitureSeats,
     (x, y, z) => roomPeople.occupies(x, y, z),
@@ -661,7 +679,7 @@ async function prepareWorld(): Promise<void> {
   const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene, meteor)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing
   menus.escapeHook = () => modeSwitch.escape(); // Esc lands the drone instead of pausing
   task("crowd", "done");
-  for (const system of [lamps?.system, buildings?.windowLighting, props, trees, grass, ambient, squirrels]) if (system) game.add(system);
+  for (const system of [lamps?.system, buildings?.visibility, buildings?.windowLighting, props, trees, grass, ambient, squirrels]) if (system) game.add(system);
   progress(2);
 
   task("area", "start");

@@ -15,12 +15,18 @@ describe("chunk cache helpers", () => {
     expect(Array.from(p.indices)).toEqual([0]);
   });
 
-  it("gracefully no-ops when IndexedDB is absent", async () => {
-    const cache = new BuildingChunkCache();
-    expect((await cache.loadAll("v1")).size).toBe(0);
-    await expect(cache.put("v1", "0,0", {
+  it("keeps only recent chunks when IndexedDB is absent", async () => {
+    const cache = new BuildingChunkCache("v1", 1);
+    await cache.prepare("0,0");
+    expect(cache.get("0,0")).toBeUndefined();
+    await expect(cache.put("0,0", {
       walls: [], roofs: packMesh({ positions: [], normals: [], uvs: [], colors: [], indices: [] }),
       roofDetail: null, roofAccent: null, signs: [], casters: null, entrances: [],
     })).resolves.toBeUndefined();
+    const first = cache.get("0,0")!;
+    expect(first).toBeDefined();
+    await cache.put("1,0", first);
+    expect(cache.get("0,0")).toBeUndefined();
+    expect(cache.get("1,0")).toBe(first);
   });
 });

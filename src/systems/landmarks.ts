@@ -11,8 +11,7 @@ export function distToFootprint(x: number, z: number, poly: readonly Pt[]): numb
   let inside = false;
   let best = Infinity;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [ax, az] = poly[j]!;
-    const [bx, bz] = poly[i]!;
+    const a = poly[j]!, b = poly[i]!, ax = a[0], az = a[1], bx = b[0], bz = b[1]; // indexed reads: array destructuring allocated an iterator per call
     if ((az > z) !== (bz > z) && x < ((bx - ax) * (z - az)) / (bz - az) + ax) inside = !inside;
     const dx = bx - ax, dz = bz - az, len2 = dx * dx + dz * dz;
     const t = len2 === 0 ? 0 : Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / len2));

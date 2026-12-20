@@ -1,3 +1,5 @@
+import { pathGeometry } from "../../src/world/pathGeometry";
+import { CONFIG } from "../../src/core/config";
 import { expect, it } from "vitest";
 import { inArea } from "../../src/world/groundCover";
 import { indexSurfaces, surfaceClearance, surfaceLayout } from "../../src/world/surfaceLayout";
@@ -61,4 +63,17 @@ it("keeps the promenade border continuous and panel cuts out of intersections", 
       expect(at(5,15.4)).toEqual(["joint"]);
     }
   }
+});
+
+it("packs transferable path buffers with terrain heights and matching attributes", () => {
+  const ground = indexSurfaces([horizontal], []).get("0,0")!;
+  const { t } = pathGeometry({ ground, items: [], cx: 0, cz: 0 }, () => false,
+    { heightAt: () => 5, meshHeightAt: () => 5 });
+  const vertices = t.positions.length / 3;
+  expect(vertices).toBeGreaterThan(0);
+  expect(t.positions[1]).toBeCloseTo(5 + CONFIG.paths.heights.road);
+  expect(t.normals).toHaveLength(vertices * 3);
+  expect(t.colors).toHaveLength(vertices * 4);
+  expect(t.uvs).toHaveLength(vertices * 2);
+  expect(t.indices.every(i => i < vertices)).toBe(true);
 });

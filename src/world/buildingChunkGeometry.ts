@@ -1,0 +1,251 @@
+import earcut from "earcut";
+import { chunkOf } from "../../shared/coords";
+import { CONFIG } from "../core/config";
+import { buildingBase, type HeightAt } from "./buildingBase";
+import { type PlacedSign } from "./buildingSigns";
+import { addFlatRoof, addGableRoof, addWalls, emptyMesh, planGable, signedArea, type MeshData } from "./buildingGeometry";
+import { addChimney, addClockTower, addColonnade, addDomeOnDrum, addMechanical, addParapet, addPlinthAndBands } from "./buildingParts";
+import { addBellTower, addEntranceStair, addGothicTower, addMansard, addPorch, stairProfile } from "./buildingParts2";
+import { addEntranceCanopy, addLoadingDock, addSitedEntranceDoor, addSteeple, doorPlan } from "./buildingParts3";
+import type { Massing } from "../../shared/buildingSpecs";
+import { addSculpture } from "./buildingSculpture";
+import { addHipRoof, massingSteps, volumePlan, volumeRing, volumeWallSlope } from "./buildingMassing";
+import { entranceApproach, entranceWallContains, planBuildingEntrances, type BuildingEntrance, type EntranceWall } from "./buildingEntrances";
+import { addSitedWalls, facadeGround } from "./buildingFacadeGrade";
+import { doorOpening, type FacadeOpening } from "./buildingFacadeOpenings";
+import { chunkKey } from "./chunkStreamer";
+import { packMesh, type CachedBuildingChunk } from "./chunkCache";
+import { facadeId, facadeKey, masonryTexture, wallPalette, type FacadeKey } from "./facadeKeys";
+import { blankColumn } from "../../shared/facadeVariety";
+
+export interface BuildingJson { id: string; name?: string; footprint: [number, number][]; holes?: [number, number][][]; height: number }
+// Terrain-level walks, including those without an explicit tone, belong to
+// surfaceLayout. Raised landings and ramps retain their fitted elevations.
+function rowShell(mass: Massing): Massing {
+  const concrete = <T extends { tone?: string }>(part: T) =>
+    part.tone === "paving" ? { ...part, tone: "rowConcrete" as const } : part;
+  return { ...mass, walks: [], ramps: mass.ramps?.map(concrete), slabs: mass.slabs?.map(concrete),
+    stairs: mass.stairs?.map(concrete), pathRamps: mass.pathRamps?.map(concrete),
+    pavements: mass.pavements?.map(p => p.foundation && !p.finish ? concrete(p) : p) };
+}
+
+export interface SpecJson { id: string; recipe?: string; family?: string; wall: string; trim: string; roof: string; floorHeight: number; parts?: string[]; massing?: Massing; lidarMassing?: true; groundWall?: string; bayWidth?: number }
+
+const F = CONFIG.facade;
+const K = CONFIG.landmarkParts;
+const K2 = CONFIG.landmarkParts2;
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+
+export type NeighborAt = (x: number, z: number, y: number, except?: string) => boolean;
+
+function massEntranceWalls(mass: Massing | undefined, baseY: number): EntranceWall[] {
+  return mass?.volumes.filter((v) => !v.crown && !v.openCrown).map((v) => ({
+    ring: volumeRing(mass.grid, v), foot: baseY + (v.y0 ?? -CONFIG.terrain.buildingSkirt), top: baseY + v.eave, slope: volumeWallSlope(mass.grid, v),
+  })) ?? [];
+}
+
+/** Index neighboring shells by occupied chunks so doors avoid party walls and overlapping wings. */
+export function entranceObstacles(data: readonly BuildingJson[], specs: ReadonlyMap<string, SpecJson>, heightAt: HeightAt): NeighborAt {
+  const chunks = new Map<string, { id: string; wall: EntranceWall }[]>();
+  for (const b of data) {
+    const baseY = buildingBase(b.footprint, heightAt).baseY;
+    const mass = specs.get(b.id)?.massing;
+    const shells = massEntranceWalls(mass, baseY);
+    if (!mass || mass.shellHeight !== undefined) shells.push({ ring: b.footprint, holes: b.holes,
+      foot: baseY - CONFIG.terrain.buildingSkirt, top: baseY + (mass?.shellHeight ?? Math.max(b.height, CONFIG.entrances.siting.minimumShellHeight)) });
+    for (const wall of shells) {
+      const xs = wall.ring.map(([x]) => x), zs = wall.ring.map(([, z]) => z);
+      const lo = chunkOf({ x: Math.min(...xs), z: Math.min(...zs) }), hi = chunkOf({ x: Math.max(...xs), z: Math.max(...zs) });
+      for (let cx = lo.cx; cx <= hi.cx; cx++) for (let cz = lo.cz; cz <= hi.cz; cz++) {
+        const k = chunkKey(cx, cz);
+        if (!chunks.has(k)) chunks.set(k, []);
+        chunks.get(k)!.push({ id: b.id, wall });
+      }
+    }
+  }
+  return (x, z, y, except) => {
+    const { cx, cz } = chunkOf({ x, z });
+    return chunks.get(chunkKey(cx, cz))?.some(({ id, wall }) => id !== except && entranceWallContains(wall, x, z, y)) ?? false;
+  };
+}
+
+interface Heights { baseY: number; topY: number; eaveY: number; floorH: number; gable: boolean }
+
+// Landmark-style parts, driven by the spec's part ids. They share the roof mesh (vertex colored), so they cost no draw calls.
+function addParts(m: MeshData, b: BuildingJson, parts: readonly string[], h: Heights, entrance: BuildingEntrance | undefined, openings: readonly FacadeOpening[]): void {
+  const has = (p: string) => parts.includes(p);
+  const obb = planGable(b.footprint);
+  if (has("P05") || has("P06")) addPlinthAndBands(m, b.footprint, h.baseY, h.eaveY, h.floorH, K.stone, has("P05"), has("P06"), openings);
+  if (!obb) return;
+  if (!h.gable) {
+    if (has("P04")) addParapet(m, b.footprint, h.eaveY, K.stone);
+    if (has("P21") && obb.rectangularity > 0.6) addMansard(m, obb, h.eaveY, K.slate, K.white);
+    if (has("P23")) addGothicTower(m, obb, h.eaveY, K.brick, K.stone, K2.dark, K.slate);
+    if (has("P20")) addClockTower(m, obb, h.eaveY, b.height, K.brick, K.stone, K.white, K.slate);
+    if (has("P13")) addDomeOnDrum(m, obb, h.eaveY, K.stone, K.copper);
+    if (has("P30") && !has("P20")) addMechanical(m, b.footprint, obb, Math.abs(signedArea(b.footprint)), h.eaveY, b.id, K.mechGray);
+  } else {
+    if (has("P34")) addChimney(m, obb, h.topY, K.brick);
+    if (has("P03") && obb.rectangularity > 0.6) addPorch(m, obb, h.baseY, h.eaveY - h.baseY, K.white, K.slate);
+    if (has("P22")) addBellTower(m, obb, h.eaveY, K2.tan, K2.dark, K.stone, K.copper);
+  }
+  if (has("P01") && !has("P03") && obb.rectangularity > 0.6) addEntranceStair(m, obb, h.baseY, has("P05") ? K.plinthH : 0.8, K.stone);
+  if (has("P36")) addSteeple(m, obb, h.gable ? h.topY : h.eaveY);
+  if (obb.rectangularity > 0.6) {
+    if (has("P32") && entrance) addEntranceCanopy(m, doorPlan(entrance), h.baseY, entrance.y - h.baseY, h.eaveY);
+    if (has("P33")) addLoadingDock(m, obb, h.baseY, h.eaveY, b.id);
+  }
+  if ((has("P10") || has("P11")) && obb.rectangularity > 0.6) addColonnade(m, obb, h.baseY, b.height, K.white, K.stone, has("P11"));
+}
+
+/** Shared mesh path for streaming and the campus-wide build check. */
+export function appendBuildingGeometry(...args: Parameters<typeof buildingSteps>): BuildingEntrance[] {
+  const steps = buildingSteps(...args);
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+  }
+}
+
+function* buildingSteps(walls: MeshData, roofs: MeshData, b: BuildingJson, spec: SpecJson | undefined, heightAt: HeightAt, neighborAt?: NeighborAt, wallsFor?: (key: FacadeKey) => MeshData): Generator<void, BuildingEntrance[]> {
+  const baseY = buildingBase(b.footprint, heightAt).baseY;
+  const mass = spec?.massing;
+  const shellHeight = mass?.shellHeight;
+  const topY = baseY + (shellHeight ?? Math.max(b.height, CONFIG.entrances.siting.minimumShellHeight));
+  const obb = planGable(b.footprint);
+  const plan = shellHeight === undefined && spec && spec.roof !== "flat" ? obb : null;
+  const ridge = plan ? Math.min(F.ridgeFrac * 2 * plan.halfAcross, F.ridgeMax) : 0;
+  const gable = plan !== null && plan.rectangularity >= F.gableMinRect && !spec?.parts?.includes("P21") && b.height > ridge + F.ridgeMinHeight && !b.holes?.length;
+  const eaveY = gable ? topY - ridge : topY;
+  const bottom = baseY - CONFIG.terrain.buildingSkirt;
+  const groundAt = facadeGround(mass, baseY, heightAt);
+  const faces = massEntranceWalls(mass, baseY);
+  if (!mass || shellHeight !== undefined) faces.push({ ring: b.footprint, holes: b.holes, foot: bottom, top: eaveY });
+  const stairs = spec?.parts?.includes("P01"), porch = spec?.parts?.includes("P03");
+  const preferred = !mass && obb && obb.rectangularity > 0.6 && (stairs || (porch && gable))
+    ? entranceApproach(obb, baseY + (porch ? K2.porch.deckH : stairProfile(spec?.parts?.includes("P05") ? K.plinthH : 0.8, false).top)) : undefined;
+  const entrances = planBuildingEntrances({ id: b.id, name: b.name, family: spec?.family, massing: mass }, baseY, faces, groundAt, preferred,
+    neighborAt && ((x, z, y) => neighborAt(x, z, y, b.id)));
+  for (const door of entrances) addSitedEntranceDoor(roofs, door, spec?.family);
+  const key = facadeKey(spec?.wall ?? "brick_red", spec?.trim ?? "limestone", spec?.family);
+  const solidColumn = spec?.wall.startsWith("var_") ? (o: FacadeOpening) => blankColumn(o.x, o.z) : undefined;
+  const facade = { solidColumn, blocked: solidColumn, groundAt, foundation: [...wallPalette(key.wall).base, 1], window: CONFIG.facadeStyles.window[key.style], entrances,
+    textureMeters: masonryTexture(key.wall),
+    wallsFor: (wall: string) => {
+      const alt = facadeKey(wall, spec?.trim ?? "limestone", spec?.family);
+      return { data: wallsFor?.(alt) ?? walls, textureMeters: masonryTexture(alt.wall), window: CONFIG.facadeStyles.window[alt.style] };
+    } };
+  if (mass && spec) {
+    // Greek Row sidewalk approaches are unioned with the public paths at terrain height.
+    const shell = spec.recipe?.startsWith("greek-") ? rowShell(mass) : mass;
+    yield* massingSteps(walls, roofs, shell, baseY, spec.floorHeight, earcut, heightAt, facade);
+    // An elevation fit replaces the shell. The configured columns still belong in front of it.
+    const portico = spec.lidarMassing && spec.parts?.includes("P11");
+    if (portico || (spec.lidarMassing && spec.parts?.includes("P10"))) {
+      const plan = planGable(b.footprint);
+      if (plan && plan.rectangularity > 0.6) addColonnade(roofs, plan, baseY, b.height, K.white, K.stone, !!portico);
+    }
+    if (shellHeight === undefined) return entrances;
+  }
+  const floors = Math.max(1, Math.round((eaveY - baseY) / (spec?.floorHeight ?? F.floorHeight)));
+  const floorH = clamp((eaveY - baseY) / floors, F.minFloor, F.maxFloor);
+  const openings = entrances.map(doorOpening);
+  const banded = !mass && (spec?.parts?.includes("P05") || spec?.parts?.includes("P06"));
+  const surface = { ...facade, start: baseY, bottom, top: eaveY, floors, bayWidth: spec?.bayWidth ?? F.bayWidth,
+    groundWindows: spec?.groundWall ? facade.wallsFor(spec.groundWall).data : undefined,
+    recordWindow: banded ? (opening: FacadeOpening) => openings.push(opening) : undefined };
+  if (!mass && spec?.parts?.includes("P05")) surface.groundAt = (x, z) => Math.max(groundAt(x, z), baseY + K.plinthH);
+  addSitedWalls(walls, roofs, b.footprint, surface);
+  b.holes?.forEach((h) => addSitedWalls(walls, roofs, h, { ...surface, hole: true }));
+  if (gable && plan && spec?.roof === "hip") addHipRoof(roofs, plan, eaveY, ridge, F.roofSlate);
+  else if (gable && plan) addGableRoof(roofs, plan, eaveY, ridge, F.roofSlate);
+  else addFlatRoof(roofs, b.footprint, b.holes ?? [], eaveY, F.roofFlat, earcut);
+  if (shellHeight === undefined) addParts(roofs, b, spec?.parts ?? [], { baseY, topY, eaveY, floorH, gable }, entrances[0], openings);
+  return entrances;
+}
+
+/** Lightweight extruded wall + plain roof hull for shadow casting without trim, mullions, tiles, or dormers. */
+export function appendBuildingShadow(shadow: MeshData, b: BuildingJson, spec: SpecJson | undefined, heightAt: HeightAt): void {
+  const baseY = buildingBase(b.footprint, heightAt).baseY;
+  const mass = spec?.massing;
+  const skirt = CONFIG.terrain.buildingSkirt;
+  const key = facadeKey(spec?.wall ?? "brick_red", spec?.trim ?? "limestone", spec?.family);
+  const color = [...wallPalette(key.wall).base, 1];
+  const span = 999; // one quad per wall edge instead of per-bay/per-floor subdivisions
+  if (mass) {
+    for (const v of mass.volumes) {
+      if (v.openCrown) continue;
+      const ring = volumeRing(mass.grid, v);
+      const bottom = baseY + (v.y0 ?? -skirt);
+      const eaveY = baseY + v.eave;
+      const slope = volumeWallSlope(mass.grid, v);
+      addWalls(shadow, ring, bottom, eaveY, span, span, false, { slope, color });
+      if (v.roof === "gable") addGableRoof(shadow, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, F.roofFlat);
+      else if (v.roof === "hip") addHipRoof(shadow, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, F.roofFlat);
+      else addFlatRoof(shadow, ring, [], eaveY, F.roofFlat, earcut, slope);
+    }
+    // Without a cast shadow a lawn sculpture looks like it floats.
+    for (const sculpture of mass.sculptures ?? []) addSculpture(shadow, mass.grid, sculpture, heightAt);
+    if (mass.shellHeight === undefined) return;
+  }
+  const shellHeight = mass?.shellHeight;
+  const topY = baseY + (shellHeight ?? Math.max(b.height, CONFIG.entrances.siting.minimumShellHeight));
+  const obb = planGable(b.footprint);
+  const plan = shellHeight === undefined && spec && spec.roof !== "flat" ? obb : null;
+  const ridge = plan ? Math.min(F.ridgeFrac * 2 * plan.halfAcross, F.ridgeMax) : 0;
+  const gable = plan !== null && plan.rectangularity >= F.gableMinRect && !spec?.parts?.includes("P21") && b.height > ridge + F.ridgeMinHeight && !b.holes?.length;
+  const eaveY = gable ? topY - ridge : topY;
+  const bottom = baseY - skirt;
+  addWalls(shadow, b.footprint, bottom, eaveY, span, span, false, { color });
+  b.holes?.forEach((h) => addWalls(shadow, h, bottom, eaveY, span, span, true, { color }));
+  if (gable && plan && spec?.roof === "hip") addHipRoof(shadow, plan, eaveY, ridge, F.roofFlat);
+  else if (gable && plan) addGableRoof(shadow, plan, eaveY, ridge, F.roofFlat);
+  else addFlatRoof(shadow, b.footprint, b.holes ?? [], eaveY, F.roofFlat, earcut);
+}
+
+export function* generateBuildingChunk(list: readonly BuildingJson[], specs: ReadonlyMap<string, SpecJson>,
+  heightAt: HeightAt, neighborAt: NeighborAt): Generator<void, CachedBuildingChunk> {
+  const walls = new Map<string, { key: FacadeKey; data: MeshData }>();
+  const roofs = emptyMesh();
+  const shadowHull = emptyMesh();
+  const entrances: BuildingEntrance[] = [];
+  const signs: PlacedSign[] = [];
+  for (const b of list) {
+    const spec = specs.get(b.id);
+    if (spec?.massing?.signs?.length) {
+      const baseY = buildingBase(b.footprint, heightAt).baseY;
+      for (const sign of spec.massing.signs) signs.push({ grid: spec.massing.grid, baseY, sign });
+    }
+    const key = facadeKey(spec?.wall ?? "brick_red", spec?.trim ?? "limestone", spec?.family);
+    const id = facadeId(key);
+    let w = walls.get(id);
+    if (!w) walls.set(id, (w = { key, data: emptyMesh() }));
+    const altWalls = (ak: FacadeKey): MeshData => {
+      const altId = facadeId(ak);
+      let a = walls.get(altId);
+      if (!a) walls.set(altId, (a = { key: ak, data: emptyMesh() }));
+      return a.data;
+    };
+    entrances.push(...(yield* buildingSteps(w.data, roofs, b, spec, heightAt, neighborAt, altWalls)));
+    appendBuildingShadow(shadowHull, b, spec, heightAt);
+    yield;
+  }
+  const casters = shadowHull;
+  const packedWalls: CachedBuildingChunk["walls"] = [];
+  for (const [id, w] of walls) {
+    if (!w.data.indices.length) continue;
+    packedWalls.push({ id, key: w.key, mesh: packMesh(w.data) });
+    yield;
+  }
+  return {
+    walls: packedWalls,
+    roofs: packMesh(roofs),
+    lamps: roofs.lamps?.indices.length ? packMesh(roofs.lamps) : undefined,
+    glass: roofs.glass?.indices.length ? packMesh(roofs.glass) : undefined,
+    roofDetail: roofs.detail?.indices.length ? packMesh(roofs.detail) : null,
+    roofAccent: roofs.accent?.indices.length ? packMesh(roofs.accent) : null,
+    signs,
+    casters: casters.indices.length ? { positions: new Float32Array(casters.positions), normals: new Float32Array(casters.normals), colors: new Float32Array(casters.colors), indices: new Uint32Array(casters.indices) } : null,
+    entrances,
+  } satisfies CachedBuildingChunk;
+}

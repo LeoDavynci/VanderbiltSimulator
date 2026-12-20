@@ -1,25 +1,21 @@
+import { pathGeometry, type Item, type PathGeometry } from "./pathGeometry";
 import type { SpecJson } from "./buildings";
 import { inGreekRow } from "../props/greekRow";
 import type { Terrain } from "./terrain";
-import { pavementMesh } from "./pavementMesh";
-import { indexSurfaces, surfaceClearance, surfaceLayout } from "./surfaceLayout";
-import { buildSegIndex, clearance } from "../props/streetProps";
-import { offRoad, roadTest } from "../props/roadSurface";
-import { drapeOnTerrain } from "./drape";
+import { indexSurfaces, surfaceClearance } from "./surfaceLayout";
+import { roadTest } from "../props/roadSurface";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
 import { brickWalkTexture, speckleTexture } from "./groundTextures";
 import { isRemovedGroundArea, type GroundArea } from "./groundCover";
-import { lawnDirtNoise, lawnTint } from "./terrainMath";
 import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CARMICHAEL_PROMENADE_END, CARMICHAEL_PROMENADE_SIDEWALK } from "../../shared/carmichaelFit";
 import { KISSAM_GRID } from "../../shared/kissamFrontFit";
 import { CHUNK_SIZE } from "../../shared/world";
-import { gridPoint, toGrid } from "../../shared/grid";
+import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
-import { appendMesh, bufferPolyline, clipPolylineToChunks, densify, ribbonMesh, type MeshData, type Pt } from "./pathsGeometry";
-import { findCrossings, roadMarkings, styledStrip, zebraMesh, type Strip } from "./pathsStyle";
+import { clipPolylineToChunks, densify, type Pt } from "./pathsGeometry";
 
 export interface PathJson { id: string; kind: string; width: number; points: Pt[]; holes?: Pt[][]; area?: true; brick?: true; pavers?: true }
 type HeightAt = (x: number, z: number) => number;
@@ -27,7 +23,6 @@ type HeightAt = (x: number, z: number) => number;
 const C = CONFIG.paths;
 const S = CONFIG.pathStyle;
 
-interface Item { kind: string; width: number; points: Pt[] }
 
 export function fittedTerracePaths(path: PathJson): PathJson[] {
   if (path.points.length < 2) return [path];
@@ -155,147 +150,6 @@ function indexByChunk(data: PathJson[]): Map<string, Item[]> {
   return map;
 }
 
-// One mesh per chunk with per-vertex colors, plus a brick mesh where present. Curbs run along road edges.
-// shortcut: flat y offsets, curbs are raised flat strips with no vertical face; heightAt drapes on terrain.
-function buildChunkMeshes(scene: Scene, items: Item[], ground: GroundArea[], cx: number, cz: number, pathMat: StandardMaterial, brickMat: StandardMaterial, paverMat: StandardMaterial, onRoad: ReturnType<typeof roadTest>, terrain?: Terrain): Mesh[] {
-  // Tiers (ground cover, road, footway, steps/curbs, markings) are merged into one draw call per chunk with tiny vertical lifts so they stack cleanly.
-  const d: MeshData[] = TIERS.map(() => ({ positions: [], indices: [] }));
-  const pavers: MeshData = { positions: [], indices: [] };
-  const brick: MeshData = { positions: [], indices: [] };
-  const colorsT: number[][] = TIERS.map(() => []);
-  let tier = 0;
-  const add = (kind: string, m: MeshData) => {
-    const [r, g, b] = C.colors[kind] ?? [1, 0, 1];
-    for (let i = 0; i < m.positions.length / 3; i++) colorsT[tier]!.push(r, g, b, 1);
-    appendMesh(d[tier]!, m);
-  };
-  const addColors = (m: MeshData, c: number[]) => { appendMesh(d[tier]!, m); for (const v of c) colorsT[tier]!.push(v); };
-  const flat = (m: MeshData, [r, g, b]: readonly [number, number, number]) => { for (let i = 0; i < m.positions.length / 3; i++) colorsT[tier]!.push(r, g, b, 1); appendMesh(d[tier]!, m); };
-  const heightAt = terrain?.heightAt;
-  const strip = (p: Item, y: number, s: Strip): boolean => {
-    const st = styledStrip(p.points, p.width, C.maxMitre, s, C.colors[p.kind] ?? [1, 0, 1], y, heightAt);
-    if (st) addColors(st.mesh, st.colors);
-    return !!st;
-  };
-  const cover = CONFIG.ground.cover;
-  const lawn = (x: number, z: number): [number, number, number] => {
-    const tint = lawnTint(x, z, 1, lawnDirtNoise(x, z));
-    return [0, 1, 2].map((i) => CONFIG.terrain.color[i]! * tint[i]!) as [number, number, number];
-  };
-  const { result, boundaries } = surfaceLayout(ground, cx, cz);
-  const edge = C.grassEdge;
-  const borders = Array.from(boundaries, ([kind, rings]) => ({
-    color: kind === "pavers" ? C.colors.edging! : cover.colors[kind] ?? C.colors[kind] ?? C.colors.sidewalk!,
-    index: buildSegIndex(rings.map(points => ({ points, half: 0 })), edge.width),
-  }));
-  for (const a of result) {
-    const m = pavementMesh(a.rings, C.heights.road, terrain?.meshHeightAt ?? (() => 0));
-    if (a.kind === "pavers") appendMesh(pavers, m);
-    else if (a.kind === "brick") appendMesh(brick, m);
-    else if (a.kind === "edge") {
-      const colors: number[] = [];
-      for (let i = 0; i < m.positions.length; i += 3) {
-        const x = m.positions[i]!, z = m.positions[i+2]!;
-        const wave = Math.sin(x * edge.frequency) * Math.cos(z * edge.frequency);
-        let distance: number = edge.width, color = C.colors.sidewalk!;
-        for (const border of borders) {
-          const d = clearance(border.index, x, z);
-          if (d < distance) { distance = d; color = border.color; }
-        }
-        const fraction = distance / edge.width;
-        const t = fraction + edge.wave * wave * fraction * (1 - fraction);
-        m.positions[i+1]! -= C.heights.road * (distance / edge.width);
-        const grass = lawn(x, z);
-        for (let j = 0; j < 3; j++) colors.push(color[j]! * (1 - t) + grass[j]! * t);
-        colors.push(1);
-      }
-      addColors(m, colors);
-    } else flat(m, cover.colors[a.kind] ?? C.colors[a.kind]!);
-  }
-  const roads = items.filter(p => p.kind === "road");
-  const foot = items.filter(p => p.kind === "sidewalk").map(p => p.points);
-  const cross = findCrossings(foot, roads, S.cross);
-  const atCrossing = (x: number, z: number) => cross.some(c =>
-    Math.abs((x-c.x)*c.dx + (z-c.z)*c.dz) <= S.zebra.depth / 2 &&
-    Math.hypot(x-c.x,z-c.z) <= c.width / 2 + S.zebra.depth / 2);
-  for (const p of items) {
-    tier = TIER_OF[p.kind] ?? 0;
-    const y = C.heights[p.kind as keyof typeof C.heights] ?? 0;
-    if (p.kind === "sidewalk") continue;
-    const r = bufferPolyline(p.points, p.width, C.maxMitre);
-    if (!r) continue;
-    if (p.kind === "steps") {
-      const T = S.steps;
-      const done = strip(p, y, { step: 0, tint: 0, joint: T.joint, jointHalf: T.jointHalf, jointMul: T.jointMul, cols: [{ t: -1, mul: 1 }, { t: 1, mul: 1 }] });
-      if (!done) add(p.kind, ribbonMesh(r, y, heightAt));
-      continue;
-    }
-    for (const edge of [r.left, r.right]) {
-      for (const run of offRoad(edge, (x, z) => onRoad(x, z, -0.3) || atCrossing(x, z))) { // no curb across a junction or crosswalk
-        const c = bufferPolyline(run, C.curbWidth, C.maxMitre);
-        if (c) { tier = TIER_OF.curb!; add("curb", ribbonMesh(c, C.heights.curb, heightAt)); tier = TIER_OF.road!; }
-      }
-    }
-  }
-  // Markings and crosswalks (flat quads above the road layer, same mesh).
-  tier = TIER_OF.marks!;
-  for (const c of cross) flat(zebraMesh(c, S.zebra, S.crosswalkY, heightAt), S.white);
-  for (const road of roads) {
-    const m = roadMarkings(road, roads, cross, S.marks);
-    for (const [pieces, col] of [[m.white, S.white], [m.yellow, S.yellow]] as const)
-      for (const seg of pieces) { const b = bufferPolyline(seg, S.lineWidth, C.maxMitre); if (b) flat(ribbonMesh(b, S.markY, heightAt), col); }
-  }
-  const merged: MeshData = { positions: [], indices: [] };
-  const mergedColors: number[] = [];
-  for (const t of TIERS) {
-    const part = d[t]!;
-    if (!part.indices.length) continue;
-    const lift = t * C.tierLift;
-    if (lift) for (let i = 1; i < part.positions.length; i += 3) part.positions[i]! += lift;
-    // Area meshes already match the terrain grid. Draping is still needed for raised details.
-    const painted = t > 0 && heightAt
-      ? drapeOnTerrain(part.positions, part.indices, colorsT[t]!, heightAt, C.drapeMargin)
-      : { ...part, colors: colorsT[t]! };
-    appendMesh(merged, painted);
-    for (const c of painted.colors) mergedColors.push(c);
-  }
-  const name = `paths_${cx}_${cz}`;
-  const meshes: Mesh[] = [];
-  if (merged.indices.length) meshes.push(pathMesh(scene, `${name}_t`, merged, pathMat, mergedColors));
-  if (pavers.indices.length) meshes.push(pathMesh(scene, `${name}_pavers`, pavers, paverMat));
-  if (brick.indices.length) meshes.push(pathMesh(scene, `${name}_brick`, brick, brickMat));
-  return meshes;
-}
-
-const TIERS = [0, 1, 2, 3, 4] as const;
-// Draw layer of each kind, higher wins: ground cover and plazas, roads, footways, steps and curbs, markings.
-const TIER_OF: Record<string, number> = { lawn: 0, plaza: 0, road: 1, sidewalk: 2, steps: 3, curb: 3, marks: 4 };
-
-function pathMesh(scene: Scene, name: string, d: MeshData, mat: StandardMaterial, colors?: number[]): Mesh {
-  const mesh = new Mesh(name, scene);
-  const vd = new VertexData();
-  vd.positions = d.positions;
-  vd.indices = d.indices;
-  if (colors) vd.colors = colors;
-  vd.uvs = [];
-  const tile = colors ? CONFIG.ground.speckleTile : CONFIG.ground.brickWalk.tile;
-  for (let i = 0; i < d.positions.length; i += 3) {
-    const x = d.positions[i]! / tile, z = d.positions[i + 2]! / tile;
-    if (colors) vd.uvs.push(x, z);
-    else if (mat.name === "promenadePaths") vd.uvs.push(...toGrid(CONFIG.ground.promenade.grid, x, z));
-    else vd.uvs.push((x + z) * Math.SQRT1_2, (z - x) * Math.SQRT1_2);
-  }
-  vd.normals = [];
-  VertexData.ComputeNormals(d.positions, d.indices, vd.normals);
-  vd.applyToMesh(mesh);
-  mesh.material = mat;
-  mesh.layerMask |= CONFIG.render.windowSpillGroundMask;
-  mesh.checkCollisions = false;
-  mesh.freezeWorldMatrix();
-  mesh.isPickable = false;
-  return mesh;
-}
-
 export function rowApproaches(specs: Iterable<SpecJson>): PathJson[] {
   const walks: PathJson[] = [];
   for (const { id, recipe, massing } of specs) {
@@ -312,7 +166,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   Promise<(ChunkLayer & { grassClearance: HeightAt }) | null> {
   let fitted: PathJson[];
   let byChunk: Map<string, Item[]>;
-  let onRoad: ReturnType<typeof roadTest>;
+  let roads: PathJson[];
   try {
     const res = await fetch("/world/paths.json");
     if (!res.ok) throw new Error(String(res.status));
@@ -321,7 +175,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
     const visible = terrain ? paths.filter(path => !isPeabodyBridgeWay(path.id)) : paths;
     fitted = visible.flatMap(fittedTerracePaths);
     const lines = fitted.map((p) => terrain && !p.area ? { ...p, points: densify(p.points, C.maxSegment) } : p);
-    onRoad = roadTest(fitted.filter((q) => q.kind === "road" && !q.area), S.cross.minRoad);
+    roads = fitted.filter(q => q.kind === "road" && !q.area);
     byChunk = indexByChunk(lines);
   } catch (e) {
     console.warn("paths.json missing, run npx tsx tools/build/paths.ts", e); // missing data must never blank the screen
@@ -364,14 +218,71 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   const paverMat = pathMaterial("promenadePaths", brickWalkTexture(scene, true));
   const brickMat = pathMaterial("brickPaths", brickWalkTexture(scene));
   const meshes = new Map<string, Mesh[]>();
+  const job = (cx: number, cz: number) => {
+    const k = chunkKey(cx, cz);
+    return { items: byChunk.get(k) ?? [], ground: ground.get(k) ?? [], cx, cz };
+  };
+  let onRoad: ReturnType<typeof roadTest> | undefined;
+  let worker: Worker | undefined;
+  let completed: { cx: number; cz: number; geometry: PathGeometry } | undefined;
+  let finish: (() => void) | undefined;
+  const stop = () => {
+    worker?.terminate();
+    worker = undefined;
+    finish?.();
+  };
+  if (terrain && typeof Worker !== "undefined") {
+    try {
+      worker = new Worker(new URL("./pathWorker.ts", import.meta.url), { type: "module" });
+      worker.onerror = worker.onmessageerror = () => {
+        console.warn("Path worker unavailable, building paths locally");
+        stop();
+      };
+      worker.postMessage({ grids: terrain.grids, roads });
+      scene.onDisposeObservable.addOnce(stop);
+    } catch { stop(); }
+  }
+  function* steps(cx: number, cz: number): Generator<void> {
+    const k = chunkKey(cx, cz);
+    const data = completed?.cx === cx && completed.cz === cz ? completed.geometry : undefined;
+    completed = undefined;
+    if (meshes.has(k) || (!byChunk.has(k) && !ground.has(k))) return;
+    const geometry = data ?? pathGeometry(job(cx, cz), onRoad ??= roadTest(roads, S.cross.minRoad), terrain);
+    const made: Mesh[] = [];
+    meshes.set(k, made);
+    for (const [kind, mat] of [["t", pathMat], ["pavers", paverMat], ["brick", brickMat]] as const) {
+      const buffers = geometry[kind];
+      if (!buffers.indices.length) continue;
+      const mesh = new Mesh(`paths_${cx}_${cz}_${kind}`, scene);
+      made.push(mesh);
+      Object.assign(new VertexData(), buffers).applyToMesh(mesh);
+      mesh.material = mat;
+      mesh.layerMask |= CONFIG.render.windowSpillGroundMask;
+      mesh.checkCollisions = false;
+      mesh.freezeWorldMatrix();
+      mesh.isPickable = false;
+      yield;
+    }
+  }
   return {
     name: "paths",
     grassClearance,
-    load: (cx, cz) => {
-      const k = chunkKey(cx, cz), items = byChunk.get(k) ?? [], areas = ground.get(k) ?? [];
-      if ((!items.length && !areas.length) || meshes.has(k)) return;
-      meshes.set(k, buildChunkMeshes(scene, items, areas, cx, cz, pathMat, brickMat, paverMat, onRoad, terrain));
+    prepare(cx, cz) {
+      const k = chunkKey(cx, cz);
+      const active = worker;
+      if (!active || (!byChunk.has(k) && !ground.has(k))) return;
+      return new Promise<void>(resolve => {
+        finish = resolve;
+        active.onmessage = ({ data }) => {
+          if (data.cx !== cx || data.cz !== cz) return;
+          completed = data;
+          resolve();
+        };
+        active.postMessage(job(cx, cz));
+      });
     },
+    load: (cx, cz) => { for (const _ of steps(cx, cz)); },
+    loadSteps: steps,
     unload: (cx, cz) => {
       const k = chunkKey(cx, cz);
       meshes.get(k)?.forEach((m) => m.dispose());

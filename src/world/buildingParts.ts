@@ -17,7 +17,7 @@ export function seeded(seed: string): () => number {
 export function pointInRing(x: number, z: number, ring: readonly Pt[]): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [ax, az] = ring[j]!, [bx, bz] = ring[i]!;
+    const a = ring[j]!, b = ring[i]!, ax = a[0], az = a[1], bx = b[0], bz = b[1]; // indexed reads: array destructuring allocated an iterator per call
     if ((az > z) !== (bz > z) && x < ((bx - ax) * (z - az)) / (bz - az) + ax) inside = !inside;
   }
   return inside;

@@ -1,4 +1,4 @@
-import { Color3, Scene, SpotLight, Vector3 } from "@babylonjs/core";
+import { BoundingBox, type Mesh, Color3, Scene, SpotLight, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { PackedMesh } from "./chunkCache";
 import { glowingBayCenters, type FacadeKey } from "./facade";
@@ -59,7 +59,25 @@ export function windowEmitters(mesh: PackedMesh, facade?: FacadeKey): Emitter[] 
   return [...emitters.values()];
 }
 
-export function windowLights(scene: Scene, chunks: ReadonlyMap<string, Emitter[]>, level: () => number, maxLights: number = W.count) {
+// Packed meshes survive brief unloads in the chunk cache. Evict their derived data with them.
+const emitterCache = new WeakMap<PackedMesh, Emitter[]>();
+const noEmitters: readonly Emitter[] = [];
+
+// A facade can extend beyond its owning chunk. Use its actual bounds before scanning triangles.
+export function windowSource(mesh: Mesh, data: PackedMesh, facade?: FacadeKey) {
+  const box = mesh.getBoundingInfo().boundingBox;
+  let emitters = emitterCache.get(data);
+  return (eye: Vector3) => {
+    if (!BoundingBox.IntersectsSphere(box.minimumWorld, box.maximumWorld, eye, W.selectionRange + W.faceOffset)) return noEmitters;
+    if (!emitters) {
+      emitters = windowEmitters(data, facade);
+      emitterCache.set(data, emitters);
+    }
+    return emitters;
+  };
+}
+
+export function windowLights(scene: Scene, chunks: ReadonlyMap<string, ReturnType<typeof windowSource>[]>, level: () => number, maxLights: number = W.count) {
   const lights = Array.from({ length: Math.max(0, maxLights) }, (_, i) => {
     const light = new SpotLight(`windowSpill_${i}`, Vector3.Zero(), Vector3.Down(), W.angle, 1, scene);
     light.includeOnlyWithLayerMask = CONFIG.render.streetlightReceiverMask | CONFIG.render.windowSpillGroundMask;
@@ -83,7 +101,7 @@ export function windowLights(scene: Scene, chunks: ReadonlyMap<string, Emitter[]
         clearLightSlots(lightSlots);
       } else if (camera && p && refreshIn <= 0) {
         const nearby: { emitter: Emitter; distance: number }[] = [];
-        for (const sources of chunks.values()) for (const emitter of sources) {
+        for (const sources of chunks.values()) for (const source of sources) for (const emitter of source(p)) {
           const distance = Vector3.DistanceSquared(emitter.position, p);
           if (distance <= W.selectionRange ** 2) nearby.push({ emitter, distance });
         }

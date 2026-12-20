@@ -60,6 +60,7 @@ void main() {
     float day = clamp(length(horizon)*.83,.14,1.);
     vec3 sky = mix(horizon, horizon*vec3(.39,.66,.98),sqrt(max(0.,ray.y)));
     vec3 reflected = mix(vec3(.24,.28,.23)*day,sky,smoothstep(-.12,.025,ray.y));
+#ifndef SIMPLE_GLASS
     float nearest = 250.;
     vec3 o = grid(p), d = grid(ray);
     vec3 inv = 1./(d+mix(vec3(-.00001),vec3(.00001),step(vec3(0.),d)));
@@ -75,6 +76,7 @@ void main() {
     block(o,inv,vec3(151.,0.,-905.),vec3(199.,21.,-766.),brick,nearest,reflected);
     block(o,inv,vec3(224.,0.,-910.),vec3(290.,27.,-808.),vec3(.67,.62,.57),nearest,reflected);
     if (nearest < 250.) reflected = mix(reflected*day,sky,.16);
+#endif
     float glint = pow(max(dot(ray,lightDirection),0.),180.) * sun;
     vec3 rgb = mix(pane.rgb*day, reflected, .61+.36*grazing) + glint*vec3(1.,.93,.79);
     // Average very thin MRB IV rails over the screen pixel. Analytic
@@ -93,10 +95,11 @@ void main() {
     gl_FragColor = vec4(mix(rgb,horizon,fog),mix(mix(pane.a,.94,grazing),1.,rail));
 }`;
 
-export function architecturalGlass(scene: Scene): ShaderMaterial {
+export function architecturalGlass(scene: Scene, simple = false): ShaderMaterial {
   const mat = new ShaderMaterial("architecturalGlass", scene, { vertexSource, fragmentSource }, {
     attributes: ["position", "normal", "color", "uv"],
     uniforms: ["worldViewProjection", "eye", "horizon", "lightDirection", "sun", "fogRange"],
+    defines: simple ? ["#define SIMPLE_GLASS"] : [],
     needAlphaBlending: true,
   });
   mat.backFaceCulling = false;
