@@ -1,0 +1,517 @@
+// Named Vanderbilt professor NPCs spawned within render distance of the player.
+// Each professor anchors to their department's home building, strolls nearby sidewalks (and occasionally
+// visits secondary department buildings), sits on nearby outdoor patio tables and benches, goes inside
+// their building (and appears inside when the building has a walkable interior), and displays a floating
+// name + department tag overhead.
+import type { Mesh, Scene } from "@babylonjs/core";
+import { PROFESSOR_ROSTER, type ProfessorEntry } from "../../shared/professorRoster";
+import { CONFIG } from "../core/config";
+import type { System } from "../core/game";
+import {
+  chooseLocalNodes, footprintCenter, nearestBuildingSeats, pickActivity,
+  pickInitialState, pickSpacedNode, pickSpacedSeat, professorLook, randRange,
+  selectVisible, shuffleIndices, stepAlongRoute, type ProfState,
+} from "../npc/professorMath";
+import { Avatar } from "../player/avatar";
+import { advancePhase, avatarPose, strideLen, type AvatarState } from "../player/avatarAnim";
+import { mulberry32 } from "../props/ambientMath";
+import { sameSeat, type FurnitureSeat } from "../props/furnitureSeats";
+import { shortestPath, type Graph, type Pt } from "../props/sidewalkGraph";
+import { distToFootprint } from "./landmarks";
+import { disposeTag, makeSubtitledNameTag, placeTag } from "./nameTag";
+
+const K = CONFIG.professors;
+const SIM_RANGE = K.spawnRange * K.simRangeMul;
+
+export interface ProfBuilding {
+  readonly id?: string;
+  readonly name?: string;
+  readonly footprint: readonly Pt[];
+}
+
+interface BuildingAnchor {
+  readonly id: string;
+  readonly cx: number;
+  readonly cz: number;
+  readonly homeNode: number;
+  readonly localNodes: readonly number[];
+  readonly footprint: readonly Pt[];
+}
+
+interface ProfSim {
+  readonly entry: ProfessorEntry;
+  readonly rng: () => number;
+  readonly idx: number;
+  state: ProfState;
+  timer: number;
+  x: number;
+  z: number;
+  yaw: number;
+  speed: number;
+  phase: number;
+  offset: number;
+  route: readonly Pt[];
+  routeProgress: number;
+  currentNode: number;
+  targetX: number;
+  targetZ: number;
+  targetBuildingId: string;
+  seat: FurnitureSeat | null;
+  indoorSeat: FurnitureSeat | null;
+  nextState: ProfState;
+  initialized: boolean;
+}
+
+interface ProfVisual {
+  readonly avatar: Avatar;
+  readonly tag: Mesh;
+}
+
+export class Professors implements System {
+  private readonly sims: ProfSim[];
+  private readonly buildingOrder = new Map<string, readonly number[]>();
+  private readonly visuals = new Map<number, ProfVisual>();
+  private readonly anchors = new Map<string, BuildingAnchor>();
+  private readonly altCache = new Map<string, readonly BuildingAnchor[]>();
+  private readonly activeSims = new Set<number>();
+  private lastBuildingCount = -1;
+  private time = 0;
+  private refreshLeft = 0;
+  private wasIndoors = false;
+
+  constructor(
+    private readonly scene: Scene,
+    private readonly heightAt: (x: number, z: number) => number,
+    private readonly player: () => { x: number; y: number; z: number },
+    private readonly graph: Graph,
+    private readonly buildings: () => readonly ProfBuilding[],
+    private readonly outdoorSeats: () => readonly FurnitureSeat[],
+    private readonly currentBuilding: () => string | null,
+    private readonly interiorSeats: () => readonly FurnitureSeat[],
+    private readonly indoorSeatTaken: (x: number, y: number, z: number) => boolean,
+    private readonly outdoorSeatTaken: (x: number, y: number, z: number) => boolean = () => false,
+    sessionSeed: number = Math.floor(Math.random() * 0xffffffff),
+  ) {
+    this.sims = PROFESSOR_ROSTER.map((entry, idx) => {
+      const rng = mulberry32((entry.id * 1597334677 + idx * 3812015801) >>> 0);
+      return {
+        entry,
+        rng,
+        idx,
+        state: "idle",
+        timer: 2 + rng() * 14,
+        x: 0,
+        z: 0,
+        yaw: rng() * Math.PI * 2,
+        speed: 0,
+        phase: rng() * 6,
+        offset: rng() * 20,
+        route: [],
+        routeProgress: 0,
+        currentNode: -1,
+        targetX: 0,
+        targetZ: 0,
+        targetBuildingId: entry.buildingId,
+        seat: null,
+        indoorSeat: null,
+        nextState: "idle",
+        initialized: false,
+      };
+    });
+    // Shuffle each building's roster once per session so every professor can spawn randomly.
+    const groups = new Map<string, number[]>();
+    for (const sim of this.sims) {
+      const list = groups.get(sim.entry.buildingId) ?? [];
+      list.push(sim.idx);
+      groups.set(sim.entry.buildingId, list);
+    }
+    const orderRng = mulberry32(sessionSeed >>> 0);
+    for (const [buildingId, list] of groups) {
+      const perm = shuffleIndices(list.length, orderRng);
+      this.buildingOrder.set(buildingId, perm.map((i) => list[i]!));
+    }
+  }
+
+  /** Number of professor avatars currently spawned and rendered. */
+  get activeCount(): number { return this.visuals.size; }
+
+  /** Total professors in the campus roster. */
+  get rosterCount(): number { return this.sims.length; }
+
+  /** True when a spawned professor occupies the seat at (x, y, z). */
+  occupies(x: number, y: number, z: number): boolean {
+    for (const idx of this.visuals.keys()) {
+      const s = this.sims[idx]!;
+      const seat = this.currentBuilding() ? s.indoorSeat : s.seat;
+      if (seat && sameSeat(seat, { x, y, z })) return true;
+    }
+    return false;
+  }
+
+  private ensureAnchors(): void {
+    const list = this.buildings();
+    if (list.length === this.lastBuildingCount && this.anchors.size > 0) return;
+    this.lastBuildingCount = list.length;
+    const g = this.graph;
+    for (const b of list) {
+      if (!b.id || this.anchors.has(b.id) || b.footprint.length < 3) continue;
+      const center = footprintCenter(b.footprint);
+      let best = -1, bd: number = K.nodeMax;
+      for (let i = 0; i < g.xs.length; i++) {
+        const d = distToFootprint(g.xs[i]!, g.zs[i]!, b.footprint);
+        if (d < bd) { bd = d; best = i; }
+      }
+      if (best < 0) continue;
+      const localNodes = chooseLocalNodes(g, center.x, center.z, K.homeWanderRadius, (x, z) => distToFootprint(x, z, b.footprint));
+      this.anchors.set(b.id, {
+        id: b.id,
+        cx: center.x,
+        cz: center.z,
+        homeNode: best,
+        localNodes: localNodes.length ? localNodes : [best],
+        footprint: b.footprint,
+      });
+      this.altCache.clear();
+    }
+  }
+
+  private occupiedOutdoor(selfIdx: number): { x: number; z: number }[] {
+    const out: { x: number; z: number }[] = [];
+    for (const idx of this.activeSims) {
+      if (idx === selfIdx) continue;
+      const s = this.sims[idx]!;
+      if (!s.initialized || s.state === "inside") continue;
+      out.push({ x: s.x, z: s.z });
+      // Also reserve each walking professor's destination so two don't converge on the exact same node.
+      if (s.state === "walk") out.push({ x: s.targetX, z: s.targetZ });
+    }
+    return out;
+  }
+
+  private initSim(sim: ProfSim): boolean {
+    const home = this.anchors.get(sim.entry.buildingId);
+    if (!home) return false;
+    sim.initialized = true;
+    const occupied = this.occupiedOutdoor(sim.idx);
+    const startNode = pickSpacedNode(this.graph, home.localNodes, occupied, K.minSpacingM, sim.rng);
+    const chosenNode = startNode >= 0 ? startNode : home.homeNode;
+    sim.currentNode = chosenNode;
+    sim.x = this.graph.xs[chosenNode]!;
+    sim.z = this.graph.zs[chosenNode]!;
+    sim.targetX = sim.x;
+    sim.targetZ = sim.z;
+    sim.yaw = Math.atan2(home.cx - sim.x, home.cz - sim.z);
+    // Randomly spawn across inside buildings, outdoor patio seats, walking, and idling.
+    const seat = this.findFreeOutdoorSeat(home, sim.idx);
+    const start = pickInitialState(sim.rng, seat !== null);
+    if (start === "inside") {
+      sim.state = "inside";
+      sim.targetBuildingId = home.id;
+      sim.timer = randRange(sim.rng, K.insideSec);
+    } else if (start === "sit" && seat) {
+      sim.seat = seat;
+      sim.x = seat.x;
+      sim.z = seat.z;
+      sim.targetX = seat.x;
+      sim.targetZ = seat.z;
+      sim.yaw = seat.yaw;
+      sim.state = "sit";
+      sim.timer = randRange(sim.rng, K.sitSec);
+    } else if (start === "walk") {
+      this.startWalk(sim, home, "idle");
+    } else {
+      sim.state = "idle";
+      sim.timer = randRange(sim.rng, K.standSec);
+    }
+    return true;
+  }
+
+  private altAnchors(entry: ProfessorEntry): readonly BuildingAnchor[] {
+    const cached = this.altCache.get(entry.department);
+    if (cached) return cached;
+    const out: BuildingAnchor[] = [];
+    for (const id of entry.altBuildingIds ?? []) {
+      const a = this.anchors.get(id);
+      if (a) out.push(a);
+    }
+    this.altCache.set(entry.department, out);
+    return out;
+  }
+
+  private findFreeOutdoorSeat(home: BuildingAnchor, selfIdx: number): FurnitureSeat | null {
+    const candidates = nearestBuildingSeats(this.outdoorSeats(), home.cx, home.cz, K.seatRadius, (x, z) => distToFootprint(x, z, home.footprint));
+    if (!candidates.length) return null;
+    const occupied = this.occupiedOutdoor(selfIdx);
+    const p = this.player();
+    occupied.push({ x: p.x, z: p.z });
+    return pickSpacedSeat(
+      candidates,
+      (s) => {
+        if (this.outdoorSeatTaken(s.x, s.y, s.z)) return true;
+        for (const idx of this.activeSims) {
+          if (idx === selfIdx) continue;
+          const other = this.sims[idx]!;
+          if (other.seat && sameSeat(other.seat, s)) return true;
+        }
+        return false;
+      },
+      occupied,
+      K.minSpacingM,
+      this.sims[selfIdx]!.rng,
+    );
+  }
+
+  private routeBetween(fromNode: number, toNode: number, fallbackFrom: Pt, fallbackTo: Pt): Pt[] {
+    if (fromNode >= 0 && toNode >= 0 && fromNode !== toNode) {
+      const path = shortestPath(this.graph, fromNode, toNode);
+      if (path && path.length > 1) return path.map((n): Pt => [this.graph.xs[n]!, this.graph.zs[n]!]);
+    }
+    return [fallbackFrom, fallbackTo];
+  }
+
+  private startWalk(sim: ProfSim, anchor: BuildingAnchor, after: ProfState, seat: FurnitureSeat | null = null): void {
+    const spaced = pickSpacedNode(this.graph, anchor.localNodes, this.occupiedOutdoor(sim.idx), K.minSpacingM, sim.rng);
+    const targetNode = after === "inside" ? anchor.homeNode : (spaced >= 0 ? spaced : anchor.homeNode);
+    const tx = seat ? seat.x : this.graph.xs[targetNode]!;
+    const tz = seat ? seat.z : this.graph.zs[targetNode]!;
+    const route = this.routeBetween(sim.currentNode, targetNode, [sim.x, sim.z], [tx, tz]);
+    if (seat) route.push([seat.x, seat.z]);
+    sim.route = route;
+    sim.routeProgress = 0;
+    sim.currentNode = targetNode;
+    sim.targetX = tx;
+    sim.targetZ = tz;
+    sim.targetBuildingId = anchor.id;
+    sim.seat = seat;
+    sim.nextState = after;
+    sim.state = "walk";
+    sim.speed = K.walkSpeed;
+  }
+
+  private advanceSim(sim: ProfSim, dt: number): void {
+    if (!sim.initialized && !this.initSim(sim)) return;
+    const home = this.anchors.get(sim.entry.buildingId);
+    if (!home) return;
+
+    if (sim.state === "walk") {
+      const step = stepAlongRoute(sim.route, sim.routeProgress, K.walkSpeed, dt);
+      sim.x = step.x;
+      sim.z = step.z;
+      sim.yaw = step.yaw;
+      sim.routeProgress = step.progress;
+      sim.speed = K.walkSpeed;
+      sim.phase = advancePhase(sim.phase, sim.speed, dt, strideLen(sim.speed));
+      if (!step.done) return;
+      sim.speed = 0;
+      sim.state = sim.nextState;
+      if (sim.state === "sit" && sim.seat) {
+        sim.x = sim.seat.x;
+        sim.z = sim.seat.z;
+        sim.yaw = sim.seat.yaw;
+        sim.timer = randRange(sim.rng, K.sitSec);
+      } else if (sim.state === "inside") {
+        sim.seat = null;
+        sim.timer = randRange(sim.rng, K.insideSec);
+      } else {
+        sim.seat = null;
+        sim.timer = randRange(sim.rng, K.standSec);
+      }
+      return;
+    }
+
+    sim.speed = 0;
+    sim.timer -= dt;
+    if (sim.timer > 0) return;
+
+    // Leave the current seat before choosing the next activity.
+    const wasInside = sim.state === "inside";
+    sim.seat = null;
+    sim.indoorSeat = null;
+    if (wasInside) {
+      const anchor = this.anchors.get(sim.targetBuildingId) ?? home;
+      const exitNode = pickSpacedNode(this.graph, anchor.localNodes, this.occupiedOutdoor(sim.idx), K.minSpacingM, sim.rng);
+      const chosen = exitNode >= 0 ? exitNode : anchor.homeNode;
+      sim.currentNode = chosen;
+      sim.x = this.graph.xs[chosen]!;
+      sim.z = this.graph.zs[chosen]!;
+      sim.targetX = sim.x;
+      sim.targetZ = sim.z;
+      sim.yaw = Math.atan2(sim.x - anchor.cx, sim.z - anchor.cz);
+    }
+
+    const alts = this.altAnchors(sim.entry);
+    const seat = this.findFreeOutdoorSeat(home, sim.idx);
+    const act = pickActivity(
+      sim.rng,
+      { sit: K.sitChance, inside: K.insideChance, alt: K.altTripChance },
+      seat !== null,
+      alts.length > 0,
+    );
+    if (act === "sit" && seat) {
+      this.startWalk(sim, home, "sit", seat);
+    } else if (act === "inside") {
+      this.startWalk(sim, home, "inside");
+    } else if (act === "walkAlt" && alts.length) {
+      const target = alts[Math.floor(sim.rng() * alts.length)]!;
+      this.startWalk(sim, target, "idle");
+    } else {
+      this.startWalk(sim, home, "idle");
+    }
+  }
+
+  private createVisual(sim: ProfSim): ProfVisual {
+    const avatar = new Avatar(this.scene, professorLook(sim.entry.id));
+    avatar.setVisible(true);
+    const tag = makeSubtitledNameTag(
+      this.scene,
+      `prof_${sim.entry.id}`,
+      `Prof. ${sim.entry.name}`,
+      sim.entry.department,
+      K.tagWidth,
+      K.tagFont,
+      K.tagSubFont,
+    );
+    return { avatar, tag };
+  }
+
+  private dropVisual(idx: number): void {
+    const v = this.visuals.get(idx);
+    if (!v) return;
+    v.avatar.dispose();
+    disposeTag(v.tag);
+    this.visuals.delete(idx);
+    this.sims[idx]!.indoorSeat = null;
+  }
+
+  private refreshOutdoor(p: { x: number; z: number }): void {
+    const candidates: { idx: number; dist: number }[] = [];
+    for (const idx of this.activeSims) {
+      const sim = this.sims[idx]!;
+      if (!sim.initialized || sim.state === "inside") continue;
+      const dist = Math.hypot(sim.x - p.x, sim.z - p.z);
+      const limit = this.visuals.has(sim.idx) ? K.despawnRange : K.spawnRange;
+      if (dist <= limit) candidates.push({ idx: sim.idx, dist });
+    }
+    const want = new Set(selectVisible(candidates, K.maxVisible));
+    for (const idx of [...this.visuals.keys()]) if (!want.has(idx)) this.dropVisual(idx);
+    for (const idx of want) {
+      if (!this.visuals.has(idx)) this.visuals.set(idx, this.createVisual(this.sims[idx]!));
+    }
+  }
+
+  private refreshActiveSims(p: { x: number; z: number }, insideBuilding: string | null): void {
+    this.activeSims.clear();
+    // Iterate each building's session-shuffled list so all 1,021 professors can spawn randomly.
+    for (const [buildingId, order] of this.buildingOrder) {
+      const anchor = this.anchors.get(buildingId);
+      if (!anchor) continue;
+      const nearHome = Math.hypot(anchor.cx - p.x, anchor.cz - p.z) <= SIM_RANGE;
+      const isCurrent = insideBuilding !== null && buildingId === insideBuilding;
+      let taken = 0;
+      for (const idx of order) {
+        const sim = this.sims[idx]!;
+        const visitingCurrent = insideBuilding !== null && sim.state === "inside" && sim.targetBuildingId === insideBuilding;
+        if (!nearHome && !isCurrent && !visitingCurrent && !this.visuals.has(idx)) continue;
+        if (!visitingCurrent && taken >= K.maxSimPerBuilding && !this.visuals.has(idx)) continue;
+        taken++;
+        this.activeSims.add(idx);
+      }
+    }
+  }
+
+  private refreshIndoor(buildingId: string, p: { x: number; y: number; z: number }): void {
+    const seats = this.interiorSeats();
+    const candidates: ProfSim[] = [];
+    for (const idx of this.activeSims) {
+      const sim = this.sims[idx]!;
+      if (!sim.initialized) continue;
+      const homeHere = sim.entry.buildingId === buildingId;
+      const visitingHere = sim.state === "inside" && sim.targetBuildingId === buildingId;
+      if ((homeHere && sim.state === "inside") || visitingHere) candidates.push(sim);
+    }
+    // Keep up to 4 faculty visible inside a building at once, spaced across real interior chairs.
+    const chosen = candidates.slice(0, Math.min(4, seats.length || 0));
+    const want = new Set<number>();
+    const claimed: FurnitureSeat[] = [];
+    const occupied: { x: number; z: number }[] = [{ x: p.x, z: p.z }];
+    for (const sim of chosen) {
+      let seat = sim.indoorSeat;
+      if (!seat || !seats.some((s) => sameSeat(s, seat!))) {
+        seat = pickSpacedSeat(
+          seats,
+          (s) =>
+            Math.hypot(s.x - p.x, s.z - p.z) < K.indoorClearM ||
+            this.indoorSeatTaken(s.x, s.y, s.z) ||
+            claimed.some((c) => sameSeat(c, s)),
+          occupied,
+          K.minSpacingM,
+          sim.rng,
+        );
+      }
+      if (!seat) continue;
+      sim.indoorSeat = seat;
+      claimed.push(seat);
+      occupied.push({ x: seat.x, z: seat.z });
+      want.add(sim.idx);
+    }
+    for (const idx of [...this.visuals.keys()]) if (!want.has(idx)) this.dropVisual(idx);
+    for (const idx of want) {
+      if (!this.visuals.has(idx)) this.visuals.set(idx, this.createVisual(this.sims[idx]!));
+    }
+  }
+
+  update(dt: number): void {
+    this.time += dt;
+    this.ensureAnchors();
+    const p = this.player();
+    const insideBuilding = this.currentBuilding();
+    const isIndoors = insideBuilding !== null;
+    if (isIndoors !== this.wasIndoors) {
+      this.wasIndoors = isIndoors;
+      this.refreshLeft = 0;
+      for (const idx of [...this.visuals.keys()]) this.dropVisual(idx);
+    }
+
+    if ((this.refreshLeft -= dt) <= 0) {
+      this.refreshLeft = K.refreshSec;
+      this.refreshActiveSims(p, insideBuilding);
+    }
+    for (const idx of this.activeSims) this.advanceSim(this.sims[idx]!, dt);
+    if (this.refreshLeft === K.refreshSec) {
+      if (insideBuilding) this.refreshIndoor(insideBuilding, p);
+      else this.refreshOutdoor(p);
+    }
+
+    for (const [idx, v] of this.visuals) {
+      const sim = this.sims[idx]!;
+      const seat = insideBuilding ? sim.indoorSeat : (sim.state === "sit" ? sim.seat : null);
+      if (seat) {
+        const state: AvatarState = {
+          mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null,
+          phase: 0, time: this.time + sim.offset, climbT: 0,
+          seat: "chair", seatHeight: seat.height, stride: strideLen(0),
+          scale: v.avatar.restScale, idleT: this.time + sim.offset,
+        };
+        v.avatar.apply(avatarPose(state), dt);
+        v.avatar.place(seat.x, seat.y, seat.z, seat.yaw);
+        placeTag(this.scene, v.tag, seat.x, seat.y + CONFIG.student.height * v.avatar.restScale * 0.78 + K.tagLift, seat.z, false, K.tagFadeStart, K.tagFadeEnd);
+      } else {
+        const y = this.heightAt(sim.x, sim.z);
+        v.avatar.apply(
+          avatarPose({
+            mode: "walk", speed: sim.speed, grounded: true, vy: 0, slide: false, ride: null,
+            phase: sim.phase, time: this.time + sim.offset, climbT: 0,
+            stride: strideLen(sim.speed), scale: v.avatar.restScale, idleT: this.time + sim.offset,
+          }),
+          sim.speed > 0.1 ? 0 : dt,
+        );
+        v.avatar.place(sim.x, y, sim.z, sim.yaw);
+        placeTag(this.scene, v.tag, sim.x, y + CONFIG.student.height * v.avatar.restScale + K.tagLift, sim.z, false, K.tagFadeStart, K.tagFadeEnd);
+      }
+    }
+  }
+
+  dispose(): void {
+    for (const idx of [...this.visuals.keys()]) this.dropVisual(idx);
+  }
+}
