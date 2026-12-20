@@ -172,9 +172,10 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
       const s = lightSlots[i]!;
       const slot = s.key;
       const valid = slot !== null && Number.isFinite(m[slot + 13]!);
-      const enabled = brightness > 0 && valid && s.fade > 0;
-      if (light.isEnabled() !== enabled) light.setEnabled(enabled);
-      if (!enabled || slot === null || !position) return;
+      // Keep every pooled light enabled all night: changing the enabled count recompiles every lit material (a visible freeze). Idle ones sit at intensity 0.
+      const on = brightness > 0;
+      if (light.isEnabled() !== on) light.setEnabled(on);
+      if (!on || !valid || slot === null || !position) { light.intensity = 0; return; }
       const lx = m[slot + 12]!, ly = m[slot + 13]! + m[slot + 5]! * L.globeHeight, lz = m[slot + 14]!;
       light.position.set(lx, ly, lz);
       const dx = lx - position.x, dz = lz - position.z;
