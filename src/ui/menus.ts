@@ -77,6 +77,7 @@ const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])
 const SWING_KEYS: readonly (readonly [FunToy, string])[] = [["swing", "Web swing (left click works too)"], ["glider", "Glider (press in the air)"], ["dive", "Dive (hold in the air)"]];
 
 const SAVE_NOTES: Record<SyncState, string> = {
+  local: "Progress stays on this device outside production.",
   guest: "Saved on this device. Sign up to keep it.",
   saving: "Saving to your account...",
   saved: "Saved to your account.",

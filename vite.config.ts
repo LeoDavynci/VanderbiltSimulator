@@ -7,7 +7,12 @@ const buildingsRoute = (req: IncomingMessage, _res: ServerResponse, next: () => 
   next();
 };
 
-export default defineConfig({
+export default defineConfig(({ command, mode }) => ({
+  define: {
+    "import.meta.env.GAME_DEPLOYMENT": JSON.stringify(
+      command === "build" && mode === "production" ? process.env.VERCEL_ENV || "" : "development",
+    ),
+  },
   plugins: [{
     name: "buildings-page",
     configureServer(server) { server.middlewares.use(buildingsRoute); },
@@ -19,4 +24,4 @@ export default defineConfig({
     rolldownOptions: { input: { main: "index.html", buildings: "buildings/index.html" } },
   },
   test: { include: ["tests/unit/**/*.test.ts"] },
-});
+}));

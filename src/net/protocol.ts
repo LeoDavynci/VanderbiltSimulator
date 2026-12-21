@@ -303,7 +303,7 @@ export const NAME_MAX = 16, LOOK_MAX_CHARS = 1500;
 export const MAX_PLAYERS = 16;
 
 /** What the server says about a room without joining it. */
-export interface Status { online: number; max: number }
+export interface Status { online: number; productionOnline?: number; max: number }
 export function parseStatus(raw: unknown): Status | null {
   const m = raw as Partial<Status> | null;
   return m && Number.isInteger(m.online) && Number.isInteger(m.max) && m.online! >= 0 && m.max! > 0 ? { online: m.online!, max: m.max! } : null;
