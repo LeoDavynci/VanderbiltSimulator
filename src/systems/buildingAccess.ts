@@ -14,6 +14,7 @@ import { buildEbiInterior } from "../world/ebiInterior";
 import { buildKirklandInterior } from "../world/kirklandInterior";
 import type { InteriorBuild, InteriorElevator, InteriorStorey, RoomDoor } from "../world/interiorParts";
 import { buildRothschildInterior } from "../world/rothschildInterior";
+import { buildResidence } from "../world/warrenInterior";
 import { buildKissamInterior } from "../world/kissamInterior";
 import { buildMayfieldInterior } from "../world/mayfieldInterior";
 import { buildPlanInterior } from "../world/planInterior";
@@ -39,6 +40,12 @@ const INTERIORS: Record<string, InteriorSource> = {
     name: "kissamInterior", elevation: CONFIG.kissamInterior.elevation, build: () => buildKissamInterior(), lightColor: CONFIG.kissamInterior.pointLightColor,
   },
 };
+for (const id of [CONFIG.residence.warren, CONFIG.residence.moore]) {
+  INTERIORS[id] = {
+    name: id === CONFIG.residence.warren ? "warrenInterior" : "mooreInterior",
+    elevation: CONFIG.residence.elevation, build: () => buildResidence(id), lightColor: CONFIG.residence.lightColor,
+  };
+}
 INTERIORS[CONFIG.kirklandInterior.buildingId] = { name: "kirklandInterior", elevation: CONFIG.kirklandInterior.elevation, build: buildKirklandInterior, lightColor: [1.0, 0.93, 0.8] };
 for (const id of CONFIG.mayfieldInterior.blocks) {
   INTERIORS[id] = { name: "mayfieldInterior", elevation: CONFIG.mayfieldInterior.elevation, build: buildMayfieldInterior, lightColor: CONFIG.mayfieldInterior.lightColor };
@@ -61,7 +68,7 @@ interface Lobby {
   arrival: { x: number; y: number; z: number; yaw: number };
   exits: BuildingEntrance[];
   elevators: InteriorElevator[];
-  floorLights: Array<{ y: number; lights: PointLight[] }>;
+  floorLights: Array<{ y: number; lights: PointLight[]; group?: string; meshes?: Mesh[] }>;
   lit?: number;
   /** The building's outside doors, noted while its chunk was loaded. */
   outsideDoors?: BuildingEntrance[];
@@ -237,7 +244,12 @@ export class BuildingAccess implements System {
     const current = room.floorLights.reduce((best, f) => (f.y <= y + 1 && f.y > best ? f.y : best), -Infinity);
     if (current === room.lit) return; // setEnabled resyncs every mesh in the scene
     room.lit = current;
-    for (const f of room.floorLights) for (const l of f.lights) l.setEnabled(f.y === current || current === -Infinity);
+    const group = room.floorLights.find((f) => f.y === current)?.group;
+    for (const f of room.floorLights) {
+      for (const l of f.lights) l.setEnabled(f.y === current || current === -Infinity);
+      // Keep collision and the open stair intact while skipping hundreds of hidden bedroom doors.
+      if (f.group && f.meshes) for (const m of f.meshes) m.isVisible = !group || group === f.group;
+    }
   }
 
   /** The leaves slide apart while the floor menu or the ride holds that stop, and close again after. */
@@ -407,6 +419,7 @@ export class BuildingAccess implements System {
     }));
     const isolate = built.isolateLights === true;
     const perPart = parts.map((part, floor) => ({
+      group: part.renderGroup, meshes: partMeshes[floor],
       // Level 1 is the base part; storeys sit at their own level. Isolated storeys all stay lit, so they share one level.
       y: y + ((part as Partial<InteriorStorey>).y ?? (floor && !isolate ? CONFIG.alumniInterior.levels[part.id as keyof typeof CONFIG.alumniInterior.levels] : 0)),
       lights: part.lights.map((l, idx) => {
@@ -431,6 +444,7 @@ export class BuildingAccess implements System {
         mesh.unfreezeWorldMatrix();
         mesh.position.set(leaf.x, stop.y, leaf.z);
         mesh.rotation.y = stop.yaw;
+        perPart.find((f) => f.group && Math.abs(f.y - stop.y) < 0.01)?.meshes?.push(mesh);
         meshes.push(mesh);
         return mesh;
       }),

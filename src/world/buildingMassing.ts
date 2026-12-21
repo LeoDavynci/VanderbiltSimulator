@@ -9,6 +9,7 @@ import { addCantedWindow } from "./buildingCantedWindows";
 import { addBoulder } from "./boulderGeometry";
 import { addGrassTuft } from "./grassTufts";
 import { addMedicalDrive } from "./medicalDrive";
+import { addWarrenCourt } from "./warrenCourt";
 import { addEskind } from "./eskindExterior";
 import { addLangford } from "./langfordExterior";
 import type { ArchDoor, ArchHood, Loggia, Massing, Portico, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
@@ -762,6 +763,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   for (const loggia of mass.loggias ?? []) addLoggia(roofs, mass.grid, loggia, baseY, groundAt, earcut);
   for (const portico of mass.porticos ?? []) addFittedPortico(roofs, mass.grid, portico, baseY);
   if (mass.medicalDrive) addMedicalDrive(roofs, mass, baseY, groundAt);
+  if (mass.warrenCourt) addWarrenCourt(roofs, mass.grid, baseY, mass.warrenCourt);
   if (mass.eskind) addEskind(roofs, mass.grid, baseY, groundAt, earcut);
   if (mass.langford) addLangford(roofs, mass.grid, baseY, groundAt, earcut);
   if (mass.westEndTower) addWestEndTower(roofs, mass.grid, baseY, earcut);

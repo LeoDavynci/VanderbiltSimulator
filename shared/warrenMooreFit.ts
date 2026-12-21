@@ -1,3 +1,4 @@
+import { COURT_PAVING, COURT_RAMPS, COURT_TABLES, COURT_WALLS, ELLISTON_ENTRY } from "./warrenCourtFit";
 import type { FeatureWindow, Massing, Pavement, PavementTone, Slab, Volume } from "./buildingSpecs";
 import { KISSAM_FRONT_PAVING, KISSAM_FRONT_RAILS, KISSAM_FRONT_STAIR, KISSAM_GRID } from "./kissamFrontFit";
 
@@ -56,7 +57,7 @@ function chimney(u: number, w: number, y: number, top: number): Slab[] {
 }
 
 export const MOORE: Massing = {
-  grid, baseH: 1.35, closedEaves: true, bayWidth: 3.15,
+  grid, warrenCourt: "moore", baseH: 1.35, closedEaves: true, bayWidth: 3.15,
   volumes: [
     // Rice Hall, with the Kirkland Circle bays and the roof returns at both ends.
     gable([75.9, 88.1], [-106.6, -31.9], 21.3, 4.5, "w", riceBands),
@@ -80,7 +81,8 @@ export const MOORE: Massing = {
   ],
   featureWindows: [
     ...tripleLights(73.2, -61, "u", true, [7.64, 11.42, 15.2], 1.75, 3.32),
-    ...tripleLights(90.7, -76.45, "u", false, [7.1, 11.05, 15], 1.8, 3.55),
+    { u: 90.7, w: -76.45, axis: "u", width: 7.8, height: 7.85, columns: 4, y: 3.01, trim: 0.25, glassTone: "bcmAmber" },
+    ...tripleLights(90.7, -76.45, "u", false, [11.05, 15], 1.8, 3.55),
     ...row(100, -37.65, "u", false, [6.4, 10.2, 14], 4.45, 3.38, 2),
     ...row(82, -28.8, "w", false, [8, 11.9, 15.8], 5, 3.58, 3),
     ...tripleLights(118.45, -109.3, "w", true, [7, 10.9, 14.8, 18.7, 22.6], 1.74, 3.32),
@@ -120,7 +122,7 @@ export const MOORE: Massing = {
 };
 
 export const WARREN: Massing = {
-  grid, baseH: 1.45, closedEaves: true, bayWidth: 3.2,
+  grid, warrenCourt: "warren", patioTables: COURT_TABLES, baseH: 1.45, closedEaves: true, bayWidth: 3.2,
   volumes: [
     // Delbruck wraps the campus edge; the court's covered walk passes beneath its west return.
     gable([139.7, 222.4], [-43.7, -31.7], 26.1, 5.1, "u", warrenBands),
@@ -149,12 +151,19 @@ export const WARREN: Massing = {
     ...row(154.9, -52.22, "w", true, [27.24], 2.1, 1.38, 3),
     ...row(185.5, -46.5, "w", true, [8.6, 12.7, 16.8, 20.9], 5.2, 3.62, 2),
     ...tripleLights(219.7, -58.95, "u", false, [5.5, 9.55, 13.6, 17.65, 21.7], 1.94, 3.44),
-    ...tripleLights(202.2, -79.65, "u", true, [4.9, 8.95, 13, 17.05, 21.1], 1.8, 3.5),
+    { u: 202.2, w: -79.65, axis: "u", flip: true, width: 7.8, height: 8.05, columns: 4, y: 2.96, trim: 0.25, glassTone: "bcmAmber" },
+    ...tripleLights(202.2, -79.65, "u", true, [13, 17.05, 21.1], 1.8, 3.5),
     ...tripleLights(210.95, -109.2, "w", true, [4.7, 8.75, 12.8, 16.85, 20.9], 1.73, 3.52),
     ...row(211, -28.9, "w", false, [31.2], 6.4, 2.94, 3),
     ...row(216.9, -37, "u", false, [31.2], 5.1, 2.94, 3),
     ...row(205.1, -37, "u", true, [31.2], 5.1, 2.94, 3),
   ],
+  // Drainage cobbles in the narrow strip along the projecting bay.
+  boulders: Array.from({ length: 24 }, (_, i) => ({
+    u: 202.43+0.19*(i%12), w: -74.32+0.15*Math.floor(i/12)+0.02*Math.cos(i*3),
+    size: [0.12+0.05*Math.abs(Math.sin(i)),0.12+0.04*(i%3),0.175], turn: i*17,
+    kind: i%4===0 ? "granite" : "limestone", seed: i+17,
+  })),
   passages: [{
     u: passageU, w: passageW, top: passageTop, floor: [6.39, 5.78],
     mouth: { width: 3.65, spring: 2.4, height: 4.15 },
@@ -163,9 +172,12 @@ export const WARREN: Massing = {
   }],
   doors: [
     { u: 185.5, w: -46.5, y: 3.63, width: 2.65, height: 3.55, axis: "w", flip: true, arch: 0.95, pointed: true, glazed: true },
+    ELLISTON_ENTRY,
+    { u: 205.05, w: -89.62, y: 1.63, width: 2.18, height: 2.57, flip: true, glazed: true, storefront: "ivory" },
     { u: 216.9, w: -70, y: 1.02, width: 2.55, height: 3.25, arch: 0.8, pointed: true, glazed: true },
   ],
   ramps: [
+    ...COURT_RAMPS,
     { u: [183.5, 187.5], w: [-51.9, -47.65], y: [3.53, 3.63], axis: "w", tone: "paving" },
     { u: [216.9, 230.5], w: [-71.8, -68.2], y: [1.02, 0.57], tone: "paving" },
     { u: [144.2, 148.9], w: [-51.14, -47.56], y: [6.12, 6.39], tone: "patio" },
@@ -173,14 +185,19 @@ export const WARREN: Massing = {
   ],
   pavements: [
     paving([[176.7, -50], [181.7, -51.6], [183.5, -53.1], [188.8, -52.55], [189.4, -49.55], [183.5, -49.45], [179.2, -48.35]]),
-    paving([[197.5, -69.2], [201.7, -73.6], [205.05, -73.6], [205.05, -68.65], [200.6, -69.15]]),
+    ...COURT_PAVING,
   ],
   slabs: [
+    ...COURT_WALLS,
+    // The hallway widens into a window seat at the Kissam end.
+    { u: [169.03,169.67], w: [-90.78,-88.35], y0: 3.63, h: 0.47, tone: "deck", sit: { face: "+u" } },
+    { u: [168.88,169.08], w: [-90.78,-88.35], y0: 4.1, h: 0.4, tone: "deck" },
+    landing([203.84,205.06], [-74.01,-72.09], ELLISTON_ENTRY.y),
     landing([183.5, 187.5], [-47.67, -46.48], 3.63),
     ...[12.35, 16.35, 20.35].map((y) => stone([152.14, 157.66], [-28.81, -28.71], y, 0.64)),
     ...[15.5, 19.4].map((y) => stone([152.2, 157.6], [-52.2, -52.09], y, 0.55)),
     ...[8.94, 12.99, 17.04, 21.09].map((y) => stone([219.69, 219.79], [-61.84, -56.06], y, 0.61)),
-    ...[8.4, 12.45, 16.5, 20.55].map((y) => stone([202.11, 202.21], [-82.32, -76.98], y, 0.55)),
+    ...[12.45, 16.5, 20.55].map((y) => stone([202.11, 202.21], [-82.32, -76.98], y, 0.55)),
     ...[8.22, 12.27, 16.32, 20.37].map((y) => stone([208.38, 213.52], [-109.3, -109.19], y, 0.53)),
     stone([148.72, 148.91], [-51.8, -51.36], 6.34, 4.45),
     stone([148.72, 148.91], [-47.34, -46.9], 6.34, 4.45),
@@ -196,7 +213,7 @@ export const WARREN: Massing = {
 };
 
 export const KISSAM: Massing = {
-  grid, baseH: 0.45, closedEaves: true, bayWidth: 3.7,
+  grid, warrenCourt: "kissam", baseH: 0.45, closedEaves: true, bayWidth: 3.7,
   volumes: [
     // Daylight halls with shallow standing-seam roofs and full-height glazed ends.
     { ...gable([120.9, 142.5], [-82.2, -69.1], 14.1, 3.2, "u", [6.9]), smoothRoof: false, gableGlazing: 6, roofColor: "bronze" },
@@ -242,7 +259,6 @@ export const KISSAM: Massing = {
   pavements: [
     ...KISSAM_FRONT_PAVING,
     paving([[162.25, -53.2], [166.55, -53.2], [168.15, -49.35], [165.8, -47.8], [162.8, -48.15]]),
-    paving([[173.1, -68.8], [176.7, -70.4], [179.1, -74], [181.1, -76.5], [182, -74.6], [178.5, -70.1], [173.1, -65.8]]),
     paving([[113.6, -71.9], [114.2, -75.15], [117.45, -76.6], [119.45, -75.6], [119.75, -71.6], [118.35, -69.2], [115.5, -67.92]], "flagstone"),
   ],
   slabs: [

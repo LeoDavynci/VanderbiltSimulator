@@ -1,6 +1,6 @@
 # Warren, Moore and Kissam exterior fit
 
-The supplied 12-sheet Vanderbilt floor-plan set locates Smith and Rice halls at Moore and Elliston and Delbruck halls at Warren. Moore levels 1–6 and Warren levels 0–5 establish the wing outlines, jogs, upper setbacks and public court approaches. The game uses its existing generic indoor lobbies.
+The supplied 12-sheet Vanderbilt floor-plan set locates Smith and Rice halls at Moore and Elliston and Delbruck halls at Warren. Moore levels 1–6 and Warren levels 0–5 establish the wing outlines, jogs, upper setbacks and public court approaches. Warren and Moore now have fitted interiors. The separate Kissam Center interior is unchanged.
 
 The registration uses OSM ways `1050096509` (Moore), `782304968` (Warren), and `1050096510` (Kissam) in a common 58.7° grid. The first axis follows West End. The overall footprint spans roughly 152 m along the street and 80 m toward campus. The baked base elevations relative to the game origin are −10.13 m for Moore, −12.11 m for Warren, and −8.74 m for Kissam. These distinct bases matter at the connected roofs and covered walk. [OpenStreetMap](https://www.openstreetmap.org/way/1050096509) · [Vanderbilt visitor map](https://cpc-fis.vanderbilt.edu/pdf/VisitorCampusMap.pdf)
 
@@ -53,3 +53,16 @@ The close lawn view and the campus approach show 11 columns beneath the L-shaped
 The supplied front-court photos and MoveVU parking photos show square black rack posts with locking loops on both sides of the Delbruck walk and two smaller rows by Moore. The fit adds the paved Delbruck connection and the Moore parking pads, with 27 rack posts across the four rows. Row lengths, spacing and counts are estimates from the visible racks and the game terrain. The existing ramp handrails extend toward both landings and use tighter post spacing. The `fit-kissam-racks` views show the result at ground level and from above. [Vanderbilt MoveVU bike rack map](https://www.vanderbilt.edu/movevu/bike-racks/)
 
 The nine collision-enabled routes passed. The player reached the Kissam front entrance through the bike walk, ramp and stair, reached Moore's entrance past the racks, and crossed the Delbruck passage in both directions.
+
+## Warren and Moore residences and court, December 2026
+
+The residence layouts use [Vanderbilt READY](https://ready.app.vanderbilt.edu/ready) plans and five private narrated walkthroughs. The earlier 90.3 score covers the exterior fit only.
+
+- From the arch, follow the fork toward the four tall windows. The red-framed side door beside them opens into Elliston's bulletin-board vestibule. The glass walk reaches the other Elliston door. Both terraces have tables, seating walls and graded approaches.
+- Warren has playable levels 0 through 5. The 21st Avenue door leads to the partial lower level with laundry. Elliston and Delbruck meet at a right angle above it. Moore has levels 1 through 6, with Rice ending at 4 and Smith continuing above. Elliston and Rice each have one lift. Delbruck and Smith have paired cars.
+- The four lounges share an open stair to level 2, a gallery, lounge seating, bookcase, pendant lights, opposite study bay and a kitchen. Use the elevators for the other floors. Shared studies use different finishes by floor, including teal on 2 and olive on 4.
+- To visit B208, take a Delbruck lift to 2 and follow the low-numbered corridor past the B200–07 turn. The corner room beyond B210 has a recessed wardrobe, windows on two walls, a bed, a desk, a pink tree, a shoe rack and the rugs from the walkthrough. The plan lists 135.42 square feet. Wall thicknesses and the furniture fit are approximate.
+
+The model uses the principal corridors, turns, entrance locations, lift banks, room relationships and upper setbacks as anchors. Repeated room spacings, numbering outside the filmed route, suite partitions, kitchens, fixtures and unseen furnishings are estimates. The window views are drawn. Mechanical levels, most service rooms and secondary stairwells are omitted. The code generates all artwork locally and ships no plan scans or video frames.
+
+The geometry tests cover both buildings' entrance mappings, lift stops, room labels, stairs and the courtyard grade. A browser check used the real interaction key at the side entrance and exit, opened and crossed the lounge doors, took the Delbruck elevator to 2, and opened and walked through B208. It repositioned the player between checks.

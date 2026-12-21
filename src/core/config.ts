@@ -27,6 +27,10 @@ export const CONFIG = {
   moves: { groundGraceSec: 0.08, coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.5, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7,
     mantleMin: 0.45, mantleMax: 2.1, mantleSec: 0.35, vaultMax: 1.25, vaultMaxThickness: 1.5, vaultMinSpeed: 4.0, vaultSec: 0.28, vaultClear: 0.25,
     slideSec: 0.9, slideBoost: 4.5, slideMinSpeed: 4, slideFlatDecel: 7.5, slideSlopeAccel: 28, slideMaxSpeed: 18, slideStopSpeed: 2.2, slideSteerRate: 2.0, slideCooldownSec: 0.9, slideDownhillMinSin: 0.06 },
+  warrenCourtyard: {
+    linkEave: 6.87, sash: [0.31,0.15,0.12,1], reflective: [0.32,0.45,0.49,0.28],
+    backing: [[0.92,0.64,0.31,1],[0.95,0.72,0.41,1],[0.77,0.61,0.34,1]],
+  } as const,
   exteriorLamps: { glow: [1.25, 0.83, 0.34] as const, fadeDegrees: 4 },
   alumniFairyLights: {
     // Tree beds along the lawn paths, from the Alumni Hall end to the Rand patio approach.
@@ -449,7 +453,11 @@ export const CONFIG = {
     },
   },
   sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
-  lamps: { planted: [[96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -113, 81.6], [58.8, -96, 107.3]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
+  lamps: { planted: [
+    // Warren court, from the arch to the glass walk and the two patio approaches.
+    [58.7,171.85,-51.37],[58.7,181.83,-62.98],[58.7,183.1,-69.54],[58.7,184.25,-81.14],
+    [58.7,202.12,-70.04],[58.7,201.75,-86.67],[58.7,175.86,-80.15],
+    [96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -113, 81.6], [58.8, -96, 107.3]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
     spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [150, 380], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
     globeHeight: 0.93, local: { count: LAMP_LIGHT_COUNT, range: 30, selectionRange: 260, viewBias: 0.75, rearKeepM: 15, intensity: 1.5, fadeSec: 0.45, swapFadeSec: 0.22, edgeFadeFrac: 0.2, angleFadeStart: -0.3, angleFadeFull: 0.0, color: [1, 0.72, 0.40] as const },
   },
@@ -524,6 +532,8 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
     clearings: [
+      // Warren's two terraces and glazed gallery. Replace returns on roofs and paving.
+      { grid: 58.7, u: [161.2,205.5], w: [-92,-43.8] },
       { grid: 60.4, u: [-460, -447], w: [-46, -29] }, // KKG stair and garden
       { grid: 60.2, u: [-316, -300], w: [122, 133] }, // Kappa Sigma veranda
       // NPHC chapter markers and western stair landing.
@@ -747,10 +757,21 @@ export const CONFIG = {
       // Smaller trees on Rothschild's triangular lawn, clear of the east path.
       [58.9, -320.65, -65.9, 3.6, 1.05, "Amelanchier"],
       [58.9, -333.64, -65.1, 3.4, 1.12, "Amelanchier"],
+      // Warren garden. Preserve the low canopy by the arch and frame the views of each lounge.
+      [58.7,165.53,-45.51,6.3,2.5,"Cercis"], [58.7,170.22,-45.46,6.4,2.45,"Cornus"],
+      [58.7,174.56,-45.49,6.2,2.5,"Cornus"], [58.7,168.1,-53.8,5.4,2.1,"Cercis"],
+      [58.7,174.5,-57.73,6.1,2.36,"Cornus"], [58.7,179.97,-68.58,8.3,3.45,"Prunus"],
+      [58.7,172.4,-81.68,8.2,3,"Gleditsia"], [58.7,182.7,-83.85,7,2.54,"Prunus"],
+      [58.7,192.04,-77.68,7.3,2.26,"Prunus"], [58.7,202.59,-67.76,5,1.62,"Magnolia"],
+      [58.7,200.36,-61.84,6.45,2.17,"Magnolia"], [58.7,192.46,-58.22,5.3,2.12,"Magnolia"],
+      [58.7,197.8,-49.1,9,3.3,"Cercis"], [58.7,202.16,-53.36,6.5,2.3,"Cornus"],
     ] as readonly (readonly [number, number, number, number, number, string?])[],
     // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).
-    benches: [[59, 46.45, -16, 239], [59, 46.45, -13.1, 239], [96.5, 279.5, 126.3, 186.5], [96.5, 283, 126.3, 186.5], [96.5, 286.5, 126.3, 186.5], [59, -87.2, 59.5, 239], [59, -87.2, 70.8, 239], [59, -87.2, 74.2, 239]] as readonly (readonly [number, number, number, number])[],
+    benches: [
+      [58.7,188.86,-68.2,192],[58.7,191.67,-70.11,206],
+      [58.7,185.26,-79.6,62],[58.7,185.39,-82.78,62],
+      [59, 46.45, -16, 239], [59, 46.45, -13.1, 239], [96.5, 279.5, 126.3, 186.5], [96.5, 283, 126.3, 186.5], [96.5, 286.5, 126.3, 186.5], [59, -87.2, 59.5, 239], [59, -87.2, 70.8, 239], [59, -87.2, 74.2, 239]] as readonly (readonly [number, number, number, number])[],
     flat: true, billboard: true,
     inventory: { // GIS tree inventory merge (tools/build/inventory.ts), DBH in inches
       matchRadius: 5, duplicateRadius: 1, maxHeightRatio: 2,
@@ -2109,6 +2130,14 @@ export const CONFIG = {
     galleryHeight: 3.65,
     arrival: 1.65,
     lights: { high: 0.86, low: 0.72, kitchen: 1.1 },
+  },
+  residence: {
+    warren: "way/782304968", moore: "way/1050096509",
+    elevation: 800, rise: 3.95, ceiling: 2.85, commonCeiling: 3.38, halfHall: 1.12, doorWidth: 1.06,
+    lightColor: [1, 0.94, 0.84] as const, lampRange: 15, lampPower: 0.65,
+    paper: [0.93,0.89,0.82,1], trim: [0.77,0.49,0.26,1], maple: [0.86,0.57,0.29,1],
+    accent: [[0.59,0.65,0.31,1], [0.32,0.55,0.59,1], [0.53,0.42,0.36,1]],
+    carpet: [0.32,0.31,0.29,1], atlasSize: 2048,
   },
   // Kissam Center levels 1 and 2 (way/1050096510). Layout from shared/kissamInteriorPlan.ts; finishes from the
   // 2016 FoodService Director tour, Vanderbilt event photos and a C210 photo the user supplied.
