@@ -332,11 +332,12 @@ export class Menus implements System {
     };
     void refreshCount();
     if (!isTouchDevice()) this.btn(menu, "HOW TO PLAY", () => this.show("howto"));
-    if (this.ready) { // while loading, only the progress button and How to play show
+    if (this.ready) { // while loading, only the progress button, How to play and Contribute show
       this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); });
       if (this.host.account.email) this.btn(menu, this.host.account.npc?.on ? "MY NPC" : "ADD NPC", () => this.show("npc")); // signed in players only: an NPC needs an account, and the planner needs the map
       this.btn(menu, "ADD SUGGESTION", () => this.show("suggest"));
     }
+    this.btn(menu, "CONTRIBUTE", () => window.open("/contribute/", "_blank", "noopener")); // its own tab, to keep open beside a terminal
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", box);
     return box;
   }
@@ -753,6 +754,6 @@ export class Menus implements System {
       const state = this.host.multiplayer.state();
       if (this.canPlay) this.enterWorld();
       else if (state !== "connecting" && (this.screen !== "connecting" || this.displayedConnection !== state)) this.show("connecting");
-    } else if (!this.inTitle && !this.canPlay) this.show("connecting");
+    } // a connection lost during play only shows a note on the HUD (Net.notice)
   }
 }

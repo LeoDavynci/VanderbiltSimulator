@@ -9,7 +9,7 @@ import { addChimney, addClockTower, addColonnade, addDomeOnDrum, addMechanical, 
 import { addBellTower, addEntranceStair, addGothicTower, addMansard, addPorch, stairProfile } from "./buildingParts2";
 import { addEntranceCanopy, addLoadingDock, addSitedEntranceDoor, addSteeple, doorPlan } from "./buildingParts3";
 import type { Massing } from "../../shared/buildingSpecs";
-import { addSculpture } from "./buildingSculpture";
+import { addSculpture, addTube } from "./buildingSculpture";
 import { addHipRoof, massingSteps, volumePlan, volumeRing, volumeWallSlope } from "./buildingMassing";
 import { entranceApproach, entranceWallContains, planBuildingEntrances, type BuildingEntrance, type EntranceWall } from "./buildingEntrances";
 import { addSitedWalls, facadeGround } from "./buildingFacadeGrade";
@@ -206,6 +206,7 @@ export function appendBuildingShadow(shadow: MeshData, b: BuildingJson, spec: Sp
     }
     // Without a cast shadow a lawn sculpture looks like it floats.
     for (const sculpture of mass.sculptures ?? []) addSculpture(shadow, mass.grid, sculpture, heightAt);
+    for (const tube of mass.tubes ?? []) addTube(shadow, mass.grid, tube, baseY);
     if (mass.shellHeight === undefined) return;
   }
   const shellHeight = mass?.shellHeight;

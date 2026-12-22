@@ -167,10 +167,14 @@ export function decodeRelayed(buf: ArrayBuffer): { id: number; pose: NetPose } |
 
 // JSON messages
 export interface Hi { t: "hi"; name: string; look: unknown; social?: true; mobile?: true }
-export interface Hello { t: "hello"; id: number; social?: true }
+export interface Hello { t: "hello"; id: number; social?: true; ping?: true } // ping: this relay answers PING with PONG
+/** Whole messages: a client that has heard nothing for a while checks that the connection still works. */
+export const PING = "ping", PONG = "pong";
+/** The random key a client reconnects with, or null. It takes over that client's old connection, which the relay may not know is dead. */
+export const cleanKey = (raw: string | null): string | null => (raw && /^[0-9a-f]{32}$/.test(raw) ? raw : null);
 export type Disguise = "chancellor" | "mrC" | null;
 export const cleanDisguise = (raw: unknown): Disguise => (raw === "chancellor" || raw === "mrC" ? raw : null);
-export interface Join { t: "join"; id: number; name: string; look: object | null; disguise?: Disguise; mobile?: true } // mobile: they play on a phone or tablet
+export interface Join { t: "join"; id: number; name: string; look: object | null; disguise?: Disguise; mobile?: true; bot?: true } // mobile: they play on a phone or tablet. bot: a fake player the relay runs
 export interface DisguiseOut { t: "disguise"; disguise: Disguise; token: string }
 export interface Leave { t: "leave"; id: number }
 /** A landed punch or ram. Client to server it names the victim (`to`); the server passes it to that player alone, naming the attacker (`from`). */
@@ -196,8 +200,8 @@ export interface SkyOut { offset: number; weather: WeatherKind | null; token: st
 export interface SnowThrow { t: "snow"; origin: V3; direction: V3 }
 export interface SnowThrown extends SnowThrow { id: number }
 export const SNOW_RELAY_MIN_MS = 250;
-/** Tag. Client to server: invite a player (with where we stand, the center of a new ring), answer an invite, or quit. */
-export type TagOut = { t: "tinvite"; to: number; x: number; z: number } | { t: "tanswer"; from: number; yes: boolean } | { t: "tquit" };
+/** Tag. Client to server: invite a player (with where we stand, the center of a new ring), answer an invite, quit, or say that fake player `from` landed a punch on us, which only we can tell. */
+export type TagOut = { t: "tinvite"; to: number; x: number; z: number } | { t: "tanswer"; from: number; yes: boolean } | { t: "tquit" } | { t: "tgot"; from: number };
 /** To the invited player alone. */
 export interface TagInvited { t: "tinvited"; from: number }
 /** To the inviter alone: they said no, or (busy) a game they are not in is running. */
@@ -210,6 +214,7 @@ export function parseTagOut(text: string): TagOut | null {
     const m = JSON.parse(text) as { t?: unknown; to?: unknown; from?: unknown; yes?: unknown; x?: unknown; z?: unknown };
     if (m.t === "tquit") return { t: "tquit" };
     if (m.t === "tanswer") return Number.isInteger(m.from) ? { t: "tanswer", from: m.from as number, yes: m.yes === true } : null;
+    if (m.t === "tgot") return Number.isInteger(m.from) ? { t: "tgot", from: m.from as number } : null;
     return m.t === "tinvite" && Number.isInteger(m.to) && finite(m.x) && finite(m.z) ? { t: "tinvite", to: m.to as number, x: m.x, z: m.z } : null;
   } catch { return null; }
 }
@@ -392,11 +397,11 @@ export function parseServerMsg(text: string): ServerMsg | null {
     if (m.t === "trefused") return { t: "trefused", id: m.id, busy: m.busy === true };
     if (m.t === "say") { const text = cleanSay(m.text); return text ? { t: "say", id: m.id, name: cleanName(m.name), text } : null; }
     if (m.t === "seat") return typeof m.on === "number" ? { t: "seat", id: m.id, on: m.on } : null;
-    if (m.t === "hello") return { t: "hello", id: m.id, ...(m.social === true ? { social: true as const } : {}) };
+    if (m.t === "hello") return { t: "hello", id: m.id, ...(m.social === true ? { social: true as const } : {}), ...(m.ping === true ? { ping: true as const } : {}) };
     if (m.t === "leave") return { t: "leave", id: m.id };
     if (m.t === "join") {
       const disguise = cleanDisguise(m.disguise);
-      return { t: "join", id: m.id, name: cleanName(m.name), look: cleanLook(m.look), ...(disguise ? { disguise } : {}), ...(m.mobile === true ? { mobile: true as const } : {}) };
+      return { t: "join", id: m.id, name: cleanName(m.name), look: cleanLook(m.look), ...(disguise ? { disguise } : {}), ...(m.mobile === true ? { mobile: true as const } : {}), ...(m.bot === true ? { bot: true as const } : {}) };
     }
   } catch { /* not ours */ }
   return null;

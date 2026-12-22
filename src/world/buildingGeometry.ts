@@ -37,6 +37,22 @@ export function signedArea(ring: readonly Pt[]): number {
   return a / 2;
 }
 
+/** The ring pushed out by `out` meters with mitred corners, so trim laid along two sides meets at the corner instead of leaving a notch. */
+export function offsetRing(ring: readonly Pt[], out: number): Pt[] {
+  const sgn = signedArea(ring) > 0 ? 1 : -1, n = ring.length;
+  const normal = (i: number, step: 1 | -1): Pt => { // of the side after (1) or before (-1) corner i, past repeated points
+    for (let k = i; Math.abs(k - i) < n; k += step) {
+      const [x0, z0] = ring[(k + n) % n]!, [x1, z1] = ring[(k + step + n) % n]!, len = Math.hypot(x1 - x0, z1 - z0);
+      if (len > 1e-6) return [(sgn * step * (z1 - z0)) / len, (-sgn * step * (x1 - x0)) / len];
+    }
+    return [0, 0];
+  };
+  return ring.map(([x, z], i) => {
+    const a = normal(i, -1), b = normal(i, 1), reach = out / Math.max(0.25, 1 + a[0] * b[0] + a[1] * b[1]); // the limit keeps a needle corner short
+    return [x + (a[0] + b[0]) * reach, z + (a[1] + b[1]) * reach];
+  });
+}
+
 export type V = [number, number, number];
 export interface RoofSlope { normal: V; offset(x: number, z: number): number }
 interface WallSurface {
@@ -178,12 +194,19 @@ export function addWallFace(finish: WallFinish, points: V[], n: V, eave = 0): vo
   for (let i = 2; i < indices.length; i++) tri(data, indices[0]!, indices[i - 1]!, indices[i]!, n);
 }
 
-/** Gable roof over a planned box: two slopes and two end triangles. eaveY is the wall top. */
+/** Closes a pitched roof from below. Back faces are not drawn, so an open eave shows the sky through the roof. Points go round a convex outline. */
+export function addUnderside(m: MeshData, points: readonly V[], rgba: readonly number[] = CONFIG.massing.tones.stone): void {
+  const n: V = [0, -1, 0], ids = points.map((p) => vert(m, p, n, [0, 0], rgba));
+  for (let i = 2; i < ids.length; i++) tri(m, ids[0]!, ids[i - 1]!, ids[i]!, n);
+}
+
+/** Gable roof over a planned box: two slopes, two end triangles and an underside. eaveY is the wall top. */
 export function addGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], overhang = 0.3, finish?: WallFinish): void {
   const px = -p.az, pz = p.ax; // across the ridge
   const L = p.half + overhang, W = p.halfAcross + overhang;
   const corner = (s: number, t: number, y: number): V => [p.cx + p.ax * L * s + px * W * t, y, p.cz + p.az * L * s + pz * W * t];
   const ridgeY = eaveY + ridgeH;
+  addUnderside(m, [corner(-1, -1, eaveY), corner(1, -1, eaveY), corner(1, 1, eaveY), corner(-1, 1, eaveY)]);
   const slopeN = (t: number): V => {
     const l = Math.hypot(ridgeH, W);
     return [(px * ridgeH * t) / l, W / l, (pz * ridgeH * t) / l];

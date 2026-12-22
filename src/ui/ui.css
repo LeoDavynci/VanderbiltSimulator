@@ -32,6 +32,8 @@ body.is-title .u-hud { display: none; }
 .u-clock { font-size: 20px; letter-spacing: .04em; font-weight: 500; }
 .u-clock-sub { font-size: 11px; letter-spacing: .04em; color: var(--fg-2); }
 .u-online-count { font-size: 10px; margin-top: 2px; }
+.u-online-count.warn { font-weight: 700; color: var(--warn); white-space: nowrap; }
+.u-online-count.warn::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: currentColor; }
 .u-pill-note { position: absolute; top: calc(76px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 6px 16px; border-radius: 999px; background: var(--panel); border: 1px solid var(--border-soft); backdrop-filter: blur(12px); font-size: 12px; letter-spacing: .04em; }
 .u-topright { position: absolute; top: 18px; right: 18px; display: flex; align-items: center; gap: 12px; }
 .u-fps { font-size: 12px; color: var(--fg-2); text-shadow: 0 1px 6px rgba(0, 0, 0, .7); }
@@ -146,12 +148,20 @@ body.is-touch .u-tag-btn kbd { display: none; }
 .u-race-text { font-size: 13px; }
 .u-race-row { display: flex; justify-content: center; gap: 8px; margin-top: 6px; }
 .u-race-row .u-btn { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 13px; }
-.u-map-race { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); width: 260px; padding: 14px 16px; border: 1px solid rgba(61, 220, 132, .35); z-index: 2; }
+.u-map-race { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); width: 260px; box-sizing: border-box; padding: 14px 16px; border: 1px solid rgba(61, 220, 132, .35); z-index: 2; overflow-y: auto; pointer-events: auto; }
+.u-panel.u-map-race { border-radius: 16px; }
+.u-map-race.shut { width: auto; }
+.u-race-head { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; font-family: inherit; cursor: pointer; }
+.u-race-head::after { content: "\25B4"; font-size: 14px; } .u-map-race.shut .u-race-head::after { content: "\25BE"; }
 .u-map-race[hidden] { display: none; }
+.u-race-run { margin-top: 10px; }
 .u-race-from { font-size: 13px; }
+.u-race-me { color: #3ddc84; }
+.u-race-rank span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .u-race-rank span:last-child { white-space: nowrap; }
+@media (max-width: 680px) { .u-map-race { left: max(12px, env(safe-area-inset-left)); } }
 .u-race-rank { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-variant-numeric: tabular-nums; }
 body.is-touch .u-race { top: calc(56px + env(safe-area-inset-top)); padding: 4px 12px 6px; } body.is-touch .u-race-time { font-size: 22px; } body.is-touch .u-race-row kbd { display: none; }
-body.is-touch .u-map-race { width: 180px; padding: 8px 10px; font-size: 12px; }
+body.is-touch .u-map-race { width: 180px; padding: 8px 10px; font-size: 12px; } body.is-touch .u-map-race.shut { width: auto; } body.is-touch .u-race-head { min-height: 32px; }
 .u-map-key { padding: 14px 16px; pointer-events: auto; }
 .u-map-close, .u-mapfull .u-online { pointer-events: auto; }
 .u-map-title { margin: 0 0 8px; font-size: 18px; color: var(--fg); }
@@ -829,7 +839,8 @@ body.is-touch .u-meteor-notice { top: calc(56px + env(safe-area-inset-top)); bot
 .u-talk-face { flex: none; width: 88px; height: 88px; border-radius: var(--r-face); border: 1px solid var(--border); background: var(--surface); object-fit: cover; }
 .u-talk-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .u-talk-words { font-size: 16px; min-height: 2.9em; }
-.u-talk-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.u-talk-rest { visibility: hidden; }
+.u-talk-answers { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 4px; }
 .u-talk-reply { pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 8px; margin: 0; padding: 2px 0; border: 0; background: none; font: inherit; font-size: 14px; color: var(--fg-2); text-align: left; }
 .u-talk-reply kbd { flex: none; display: grid; place-items: center; width: 22px; height: 22px; font: inherit; font-size: 12px; font-weight: 700; color: var(--fg); background: var(--surface); border: 1px solid var(--border); border-radius: 4px; }
 body.is-touch .u-panel.u-talk { --gap: 12px; width: min(460px, 62vw); bottom: 72px; gap: 12px; }

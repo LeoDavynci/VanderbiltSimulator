@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-22",
+  "places": [
+    {
+      "name": "Homewood Suites by Hilton Nashville Vanderbilt",
+      "buildings": ["way/662260823"],
+      "score": 47,
+      "done": false,
+      "pushes": [
+        "Dec 22: feat/expand-play-area-and-fits (round 1 44.5/95.0, 46.8/100 normalized rubric-only; round 2 brick body to 5 floors, removed overlapping NE gable for flat 26.1 m cap, shrunk tucked courtyard tower with penthouse, repositioned taupe porte-cochere canopy with 4 columns, rebuilt oval planter island, raised NE patio terrace with balustrade, SW shear wall and apron, NW chamfer, offset 7.5x2.4 m signs; fixes applied, not re-scored)"
+      ]
+    }
+  ]
+}

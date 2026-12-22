@@ -1,7 +1,10 @@
 // Hand-drawn with playzone.html (open it in the dev server). Local meters, +x east, +z north, origin Kirkland Hall.
 // Props outside this polygon are not built, so nothing renders where players cannot go.
+// Expanded to cover the full generated terrain and OSM/tree extent (Midtown, Elliston Place, West End, Belmont, Centennial Park).
 export const PLAY_ZONE: ReadonlyArray<readonly [number, number]> = [
-  [-1370, 680], [-510, 680], [-450, 320], [134, 255], [702, -130], [539, -1176], [-725, -1049], [-1380, 190],
+  [-1370, 680], [-410, 680], [-410, 360], [770, 360], [770, -1660],
+  [-870, -1660], [-870, -760], [-1000, -740], [-1000, -500],
+  [-1130, -490], [-1130, -250], [-1260, -240], [-1260, 0], [-1380, 20], [-1380, 190],
 ];
 
 export function inPlayZone(x: number, z: number, zone: ReadonlyArray<readonly [number, number]> = PLAY_ZONE): boolean {

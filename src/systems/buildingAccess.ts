@@ -7,6 +7,7 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import type { Walker } from "../player/walker";
+import type { plantGateController } from "./plantGates";
 import { courtDoors } from "./courtDoors";
 import { ELLISTON_ENTRY } from "../../shared/warrenCourtFit";
 import { gridPoint } from "../../shared/grid";
@@ -115,6 +116,7 @@ function buildMesh(
 
 /** One generated interior is loaded on demand. Matching exits return to the exterior approach. */
 export class BuildingAccess implements System {
+  plantGates?: ReturnType<typeof plantGateController>;
   private gallery?: ReturnType<typeof courtDoors>;
   private loaded = new Map<string, BuildingEntrance[]>();
   private entrances: BuildingEntrance[] = [];
@@ -223,6 +225,11 @@ export class BuildingAccess implements System {
     if (!this.walker.sitting && this.room?.elevators.length && this.elevator(this.room, pose, dt)) return;
     if (this.room && this.roomDoors(this.room, pose, dt)) return;
     const walking = this.walker.enabled && !this.walker.riding && !this.walker.sitting && !this.walker.flying && !this.walker.squirrel;
+    const gate = this.plantGates?.update(pose, dt, walking && !this.room && this.walker.motion.grounded, () => this.input.pressed(E.interaction.key));
+    if (gate) {
+      this.setPrompt(gate);
+      return;
+    }
     const shutter = this.room?.shutter;
     if (walking && shutter && walkingDoor([shutter.target], pose)) {
       if (this.input.pressed(E.interaction.key)) shutter.open = !shutter.open;
@@ -534,6 +541,7 @@ export class BuildingAccess implements System {
   dispose(): void {
     if (this.room) this.leave();
     this.gallery?.dispose();
+    this.plantGates?.dispose();
     this.material.dispose();
     this.glassMaterial.dispose();
     this.glowMaterial.dispose();

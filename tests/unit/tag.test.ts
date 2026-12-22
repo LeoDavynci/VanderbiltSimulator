@@ -26,6 +26,8 @@ describe("tag rules", () => {
   });
   it("drops bad messages", () => {
     expect(parseTagOut('{"t":"tinvite","to":2,"x":null,"z":0}')).toBeNull();
+    expect(parseTagOut('{"t":"tgot","from":40}')).toEqual({ t: "tgot", from: 40 });
+    expect(parseTagOut('{"t":"tgot"}')).toBeNull();
     expect(parseServerMsg('{"t":"tag","game":{"players":"x"}}')).toBeNull();
     expect(parseServerMsg('{"t":"tag","game":null}')).toEqual({ t: "tag", game: null });
   });

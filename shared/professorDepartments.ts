@@ -7,8 +7,8 @@ export interface DepartmentHome {
   readonly buildingName: string;
   /** Secondary buildings this department occasionally visits. */
   readonly altBuildingIds?: readonly string[];
-  /** Target max professors to pick from RateMyProfessors for this department. */
-  readonly cap: number;
+  /** How many professors this department has in the game. */
+  readonly count: number;
 }
 
 const B = {
@@ -52,17 +52,17 @@ const B = {
 const home = (
   department: string,
   primary: readonly [string, string],
-  cap: number,
+  count: number,
   alts: readonly (readonly [string, string])[] = [],
 ): DepartmentHome => ({
   department,
   buildingId: primary[0],
   buildingName: primary[1],
   altBuildingIds: alts.length ? alts.map(([id]) => id) : undefined,
-  cap,
+  count,
 });
 
-/** Canonical department homes keyed by normalized lowercase department name. */
+/** Every department and the buildings it uses. */
 export const DEPARTMENT_HOMES: readonly DepartmentHome[] = [
   home("Computer Science", B.featheringill, 12, [B.sciEng, B.stevensonMath]),
   home("Engineering", B.featheringill, 10, [B.olin, B.sciEng]),
@@ -110,44 +110,6 @@ export const DEPARTMENT_HOMES: readonly DepartmentHome[] = [
   home("Medicine", B.light, 5, [B.mcn, B.eskind]),
   home("Health Science", B.eskind, 4, [B.light, B.biosci]),
 ];
-
-/** Aliases from RateMyProfessors department tags to canonical department names. */
-const ALIASES: Readonly<Record<string, string>> = {
-  "electrical engineering & computer science": "Computer Science",
-  "electrical engineering amp computer science": "Computer Science",
-  "physics & astronomy": "Physics",
-  "geomorphology & geochronology": "Geology",
-  "geomorphology  geochronology": "Geology",
-  "science": "Chemistry",
-  "spanish": "Languages",
-  "french": "Languages",
-  "writing": "English",
-  "literature": "English",
-  "humanities": "Philosophy",
-  "art": "Fine Arts",
-  "music performance": "Music",
-  "music technology": "Music",
-  "music education": "Music",
-  "religious studies": "Religion",
-  "theology": "Religion",
-  "divinity": "Religion",
-  "clinical sciences": "Medicine",
-  "ethnic studies": "African-American Studies",
-  "international studies": "Political Science",
-  "social science": "Sociology",
-};
-
-const BY_NAME = new Map(DEPARTMENT_HOMES.map((d) => [d.department.toLowerCase(), d]));
-
-/** Map a raw RateMyProfessors department string to a campus DepartmentHome, or null if skipped. */
-export function resolveDepartment(raw: string): DepartmentHome | null {
-  const key = raw.trim().toLowerCase();
-  if (!key || key === "not specified" || key === "select department" || key === "ta") return null;
-  const direct = BY_NAME.get(key);
-  if (direct) return direct;
-  const alias = ALIASES[key];
-  return alias ? (BY_NAME.get(alias.toLowerCase()) ?? null) : null;
-}
 
 /** Unique academic building IDs referenced by any department home. */
 export function allAcademicBuildingIds(): readonly string[] {

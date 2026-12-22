@@ -140,6 +140,11 @@ const near2 = (map: Map<number, number[]>, x: number, z: number, y: number | nul
   }
   return false;
 };
+// --at=x,z;x,z: is this spot reached, and on which floors?
+for (const q of process.argv.find((a) => a.startsWith("--at="))?.slice(5).split(";") ?? []) {
+  const [x, z] = q.split(",").map(Number) as [number, number], c = Math.floor((z - z0) / CELL) * nx + Math.floor((x - x0) / CELL);
+  console.log(`at ${q}: ground ${heightAt(x, z).toFixed(1)}, reached ${reached.get(c)?.map((f) => f.toFixed(1)).join(" and ") ?? "never"}`);
+}
 const inside = (x: number, z: number): boolean => x > x0 + 2 && x < x1 - 2 && z > z0 + 2 && z < z1 - 2;
 console.log(`${(reached.size * CELL * CELL).toFixed(0)} m2 reachable from ${sx}, ${sz}`);
 
@@ -177,6 +182,19 @@ const lines: Line[] = near.flatMap((b) => {
   const mass = specs.get(b.id)?.massing;
   return mass ? (mass.fences ?? []).flatMap((f) => f.points.slice(1).map((q, i): Line => ({ id: b.id, a: gridPoint(mass.grid, ...f.points[i]!), b: gridPoint(mass.grid, ...q) }))) : [];
 });
+// Solid screens, boards and walls count as fences too: thin upright slabs that start near the ground.
+const barriers: (Line & { foot: number; top: number })[] = near.flatMap((b) => {
+  const mass = specs.get(b.id)?.massing;
+  if (!mass) return [];
+  const base = Math.min(...b.footprint.map(([x, z]) => heightAt(x, z)));
+  return (mass.slabs ?? []).flatMap((s) => {
+    const du = s.u[1] - s.u[0], dw = s.w[1] - s.w[0], long = Math.max(du, dw), c = gridPoint(mass.grid, (s.u[0] + s.u[1]) / 2, (s.w[0] + s.w[1]) / 2);
+    const foot = s.onGround ? heightAt(...c) + (s.rise ?? 0) : base + (s.y0 ?? 0);
+    if (Math.min(du, dw) > 0.4 || long < 1.5 || s.h < 0.7 || foot > heightAt(...c) + 1.2 || foot + s.h < heightAt(...c) + 0.6) return [];
+    const [x, z] = gridPoint(mass.grid + (s.turn ?? 0), du >= dw ? long / 2 : 0, du >= dw ? 0 : long / 2);
+    return [{ id: b.id, a: [c[0] - x, c[1] - z] as const, b: [c[0] + x, c[1] + z] as const, foot, top: foot + s.h }];
+  });
+});
 const cross = (p: Line["a"], q: Line["a"], r: Line["a"]): number => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
 /** Do two segments cross well inside both, rather than meet at an end? */
 function meets(s: Pick<Line, "a" | "b">, t: Pick<Line, "a" | "b">): [number, number] | null {
@@ -190,6 +208,12 @@ const at = (p: [number, number]): string => `${p[0].toFixed(1)}, ${p[1].toFixed(
 lines.forEach((s, i) => {
   for (const t of lines.slice(i + 1)) { const p = meets(s, t); if (p) say(`FENCES CROSS ${nameOf.get(s.id)} and ${nameOf.get(t.id)} at ${at(p)}`); }
   for (const r of paths) if (r.kind === "road" && !r.area) for (let k = 1; k < r.points.length; k++) { const p = meets(s, { a: r.points[k - 1]!, b: r.points[k]! }); if (p) say(`FENCE ON ROAD ${nameOf.get(s.id)} across ${r.id} at ${at(p)}`); }
+});
+
+barriers.forEach((s, i) => {
+  for (const t of barriers.slice(i + 1)) { const p = s.top > t.foot + 0.3 && t.top > s.foot + 0.3 ? meets(s, t) : null; if (p) say(`WALLS CROSS ${nameOf.get(s.id)} and ${nameOf.get(t.id)} at ${at(p)}`); }
+  for (const f of lines) { const p = meets(s, f); if (p) say(`FENCE THROUGH WALL ${nameOf.get(f.id)} through ${nameOf.get(s.id)} at ${at(p)}`); }
+  for (const r of paths) if ((r.kind === "road" || r.kind === "sidewalk") && !r.area) for (let k = 1; k < r.points.length; k++) { const p = meets(s, { a: r.points[k - 1]!, b: r.points[k]! }); if (p) say(`WALL ON ${r.kind.toUpperCase()} ${nameOf.get(s.id)} across ${r.id} at ${at(p)}`); }
 });
 
 if (decks) { // raised floors with headroom that the walk never reached

@@ -1,7 +1,7 @@
 // Ground-level entrance parts: doors, P32 canopy, P33 loading dock, P36 steeple (guide sections 3 and 5).
 // Pure functions writing into one vertex-colored MeshData, so they cost no draw calls.
 import { CONFIG } from "../core/config";
-import { tri, vert, type GablePlan, type MeshData, type V } from "./buildingGeometry";
+import { addUnderside, tri, vert, type GablePlan, type MeshData, type V } from "./buildingGeometry";
 import { addBox, frontOf, seeded } from "./buildingParts";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { gothicArch } from "./buildingMasonry";
@@ -141,7 +141,7 @@ function addButtrickDoor(mesh: MeshData, door: BuildingEntrance): void {
   if (door.buttrick === "metal") { // one flush leaf in a plain steel frame with a lever
     const m = B.flush;
     box(mesh, -0.02, p, 0, dw + B.frame, y, dh + B.frame / 2, B.bronze);
-    box(mesh, -0.02, d1, 0, dw - B.bar, y, dh - B.bar / 2, m.color);
+    box(mesh, -0.02, d1, 0, dw - B.bar, y, dh - B.bar / 2, door.paint ? K[door.paint] : m.color);
     box(mesh, d1, d2 + B.bar, dw / 2 - 0.12, 0.14, y + m.lever, B.bar * 0.5, B.metal);
     return;
   }
@@ -298,7 +298,7 @@ export function addSteeple(m: MeshData, plan: GablePlan, roofY: number): number 
   const at = (a: number, rr: number, y: number): V => [plan.cx + Math.sin(a) * rr, y, plan.cz + Math.cos(a) * rr];
   const wall = K.slab, cap = K.cap;
   for (let i = 0; i < k.seg; i++) {
-    const a0 = ring[i]!, a1 = ring[(i + 1) % k.seg]!, am = (a0 + a1) / 2;
+    const a0 = ring[i]!, a1 = a0 + (Math.PI * 2) / k.seg, am = (a0 + a1) / 2;
     const n: V = [Math.sin(am), 0, Math.cos(am)];
     const q = [at(a0, r, roofY), at(a1, r, roofY), at(a1, r, roofY + drum), at(a0, r, roofY + drum)].map((p) => vert(m, p, n, [0, 0], wall));
     tri(m, q[0]!, q[1]!, q[2]!, n);
@@ -309,5 +309,6 @@ export function addSteeple(m: MeshData, plan: GablePlan, roofY: number): number 
     const t = [at(a0, r * 1.15, roofY + drum), at(a1, r * 1.15, roofY + drum), at(0, 0, roofY + h)].map((p) => vert(m, p, nn, [0, 0], cap));
     tri(m, t[0]!, t[1]!, t[2]!, nn);
   }
+  addUnderside(m, ring.map((a) => at(a, r * 1.15, roofY + drum)), cap);
   return h;
 }

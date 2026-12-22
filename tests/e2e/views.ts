@@ -21,6 +21,8 @@ import { B_2304G_VANDERBILT_PLACE_VIEWS } from "./viewsB2304GVanderbiltPlace";
 import { CUMBERLAND_HOUSE_VIEWS } from "./viewsCumberlandHouse";
 import { B_2304I_VANDERBILT_PLACE_VIEWS } from "./viewsB2304IVanderbiltPlace";
 import { MEDICAL_CENTER_NORTH_VIEWS } from "./viewsMedicalCenterNorth";
+import { POWER_PLANT_VIEWS } from "./viewsPowerPlant";
+import { BISHOP_JOHNSON_VIEWS } from "./viewsBishopJohnson";
 import { ZERFOSS_HEALTH_CENTER_VIEWS } from "./viewsZerfossHealthCenter";
 import { SOUTH_GARAGE_VIEWS } from "./viewsSouthGarage";
 import { CENTRAL_PARKING_GARAGE_VIEWS } from "./viewsCentralParkingGarage";
@@ -31,6 +33,15 @@ import { RAISED_DECK_682961621_VIEWS } from "./viewsRaisedDeck682961621";
 import { BRICK_GARAGE_823263997_VIEWS } from "./viewsBrickGarage823263997";
 import { BUTTRICK_VIEWS } from "./viewsButtrick";
 import { PARTHENON_VIEWS } from "./viewsParthenon";
+import { BAKER_BUILDING_VIEWS } from "./viewsBakerBuilding";
+import { CATERPILLAR_VIEWS } from "./viewsCaterpillar";
+import { WESLEY_PLACE_VIEWS } from "./viewsWesleyPlace";
+import { AERTSON_MIDTOWN_VIEWS } from "./viewsAertsonMidtown";
+import { KIMPTON_AERTSON_VIEWS } from "./viewsKimptonAertson";
+import { WEST_END_2525_VIEWS } from "./views2525WestEnd";
+import { HOMEWOOD_SUITES_VIEWS } from "./viewsHomewoodSuites";
+import { ADELICIA_VIEWS } from "./viewsAdelicia";
+import { CENTENNIAL_SPORTSPLEX_VIEWS } from "./viewsCentennialSportsplex";
 
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
 export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number; hfov?: number; eye?: number }
@@ -720,7 +731,7 @@ function landmarkViews(slug: string, grid: number, u: number, w: number, span: n
 }
 
 const siteViews = Object.values(CAMPUS_SITES).flatMap(({ recipe, massing }) => {
-  if (!massing?.doors?.length) return [];
+  if (!massing?.doors?.length || recipe === "power-house" || recipe === "plant-west" || recipe === "bishop-johnson") return []; // dedicated fit views
   const { grid, volumes, doors } = massing;
   const u = volumes.flatMap(v => v.u), w = volumes.flatMap(v => v.w);
   const height = Math.max(...volumes.map(v => v.eave + (v.ridge ?? 0)));
@@ -750,6 +761,8 @@ export const VIEWS: View[] = [
   ...K_C_POTTER_CENTER_VIEWS,
   ...MARGARET_CUNINGGIM_WOMENS_CENTER_VIEWS,
   ...ZERFOSS_HEALTH_CENTER_VIEWS,
+  ...POWER_PLANT_VIEWS,
+  ...BISHOP_JOHNSON_VIEWS,
   ...MEDICAL_CENTER_NORTH_VIEWS,
   ...BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE_VIEWS,
   ...STUDENT_LIFE_CENTER_VIEWS,
@@ -803,6 +816,15 @@ export const VIEWS: View[] = [
   ...commonsViews(),
   ...BUTTRICK_VIEWS,
   ...PARTHENON_VIEWS,
+  ...BAKER_BUILDING_VIEWS,
+  ...CATERPILLAR_VIEWS,
+  ...WESLEY_PLACE_VIEWS,
+  ...AERTSON_MIDTOWN_VIEWS,
+  ...KIMPTON_AERTSON_VIEWS,
+  ...WEST_END_2525_VIEWS,
+  ...HOMEWOOD_SUITES_VIEWS,
+  ...ADELICIA_VIEWS,
+  ...CENTENNIAL_SPORTSPLEX_VIEWS,
   ...garlandViews(),
   ...divinityViews(),
   ...bensonViews(),
