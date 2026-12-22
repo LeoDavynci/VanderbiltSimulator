@@ -706,6 +706,35 @@ export const CONFIG = {
   buttrickStatue: { grid: 5.7, u: -252.0, w: 98.3, pedestal: 2.3, scale: 1.08, color: [0.3, 0.22, 0.15] as const, specular: [0.35, 0.3, 0.24] as const, power: 18 },
   // Bronze "Condition of Man" (1998) and its wedge of lawn between Calhoun, Garland and Benson (src/world/conditionOfManStatue.ts).
   // Sculpture frame: meters from the disc top, +y up, +z toward the east viewer (grid bearing `faces`), +x to that viewer's left (south).
+  // Centennial Park landmarks (src/world/centennialPark.ts, positions in shared/centennialPark.ts). Colors read by eye from the photos.
+  centennialPark: {
+    drawDistance: 260, fineDistance: 150, plateDistance: 45, specular: [0.16, 0.17, 0.15] as const, power: 24,
+    bedLift: 0.05, curb: { width: 0.14, height: 0.12 }, bedShrub: 0.95, annualSpacing: 0.62, massTint: 0.14, coverSpacing: 0.8, hedgeStep: 0.55,
+    jet: { height: 5.2, spread: 1.5, pulse: 0.09, rate: 2.1, alpha: 0.42, drawDistance: 420 },
+    plate: { size: 1024, cell: [512, 256] as const },
+    colors: {
+      verdigris: [0.42, 0.62, 0.53], verdigrisDeep: [0.15, 0.28, 0.24], bronze: [0.42, 0.32, 0.23], bronzeDeep: [0.15, 0.11, 0.08],
+      granite: [0.78, 0.77, 0.74], graniteDeep: [0.58, 0.57, 0.55], rough: [0.7, 0.67, 0.61], roughDeep: [0.45, 0.43, 0.39],
+      concrete: [0.72, 0.69, 0.62], concreteDeep: [0.42, 0.39, 0.34], limestone: [0.83, 0.78, 0.68], tan: [0.86, 0.74, 0.55], whiteStone: [0.92, 0.91, 0.87],
+      pinkGranite: [0.75, 0.57, 0.5], pinkGraniteDeep: [0.5, 0.35, 0.31], terrazzo: [0.83, 0.82, 0.78], aggregate: [0.62, 0.45, 0.33], fieldstone: [0.63, 0.56, 0.45],
+      teak: [0.78, 0.45, 0.17], teakDeep: [0.58, 0.29, 0.09], slab: [0.6, 0.6, 0.58], iron: [0.09, 0.09, 0.1], globe: [0.95, 0.93, 0.86], globeStone: [0.34, 0.33, 0.32], glow: [1, 0.8, 0.42],
+      plaqueBack: [0.2, 0.2, 0.18], bark: [0.6, 0.55, 0.47], barkDeep: [0.33, 0.29, 0.24], ivy: [0.2, 0.36, 0.16], leaf: [0.27, 0.48, 0.2], petalPink: [0.9, 0.5, 0.62],
+      umbrellas: [[0.42, 0.66, 0.78], [0.84, 0.2, 0.14], [0.55, 0.72, 0.28], [0.95, 0.74, 0.2]] as ReadonlyArray<readonly [number, number, number]>,
+      soil: [0.36, 0.26, 0.19], edging: [0.74, 0.7, 0.62], playBlue: [0.16, 0.36, 0.66], playGreen: [0.2, 0.46, 0.3], playYellow: [0.93, 0.72, 0.18], playTan: [0.72, 0.62, 0.45], water: [0.9, 0.95, 0.98],
+    } as const,
+    buildings: {
+      // Parthenon colonnade, from the 2024 and 2026 photos and the 1:1 plan of the original: floor over the base, corner column axes, column height
+      // and foot radius, then the entablature courses and the pediment rise.
+      doric: { floor: 2.64, endU: 33.4, endW: 14.2, height: 10.35, radius: 0.94, architrave: 1.3, frieze: 1.32, cornice: 0.62, rise: 3.5 },
+      parthenon: [0.98, 0.84, 0.6], parthenonDeep: [0.72, 0.58, 0.39], roofTile: [0.62, 0.57, 0.48],
+      pavilion: { half: [18.5, 8] as const, floor: 1.2 },
+      bandshell: { back: [6, -4.9], shoulder: [8.9, -0.4], prow: 4.9, low: 4.1, high: 7.4 },
+      brick: [0.58, 0.29, 0.21], white: [0.93, 0.92, 0.88], membrane: [0.84, 0.83, 0.8], fascia: [0.3, 0.38, 0.31], louver: [0.55, 0.57, 0.55], cedar: [1, 0.79, 0.52],
+      sandstone: [0.84, 0.69, 0.46], sandstoneRose: [0.72, 0.54, 0.46], steel: [0.2, 0.21, 0.23], metalRoof: [0.22, 0.24, 0.25], glass: [0.24, 0.33, 0.36], shingle: [0.33, 0.29, 0.26], picnic: [0.45, 0.36, 0.27],
+      stripes: [[0.8, 0.24, 0.16], [0.92, 0.55, 0.15], [0.96, 0.82, 0.35], [0.3, 0.52, 0.55]] as ReadonlyArray<readonly [number, number, number]>,
+    } as const,
+    annuals: [[0.86, 0.12, 0.16], [0.93, 0.36, 0.5], [0.95, 0.75, 0.16], [0.52, 0.28, 0.68], [0.95, 0.94, 0.9], [0.93, 0.45, 0.14]] as ReadonlyArray<readonly [number, number, number]>,
+  },
   conditionOfMan: {
     grid: 6.6, u: -127.4, w: 105.5, faces: 82, collisionR: 0.62,
     specular: [0.42, 0.42, 0.38] as const, power: 26, drawDistance: 140,
