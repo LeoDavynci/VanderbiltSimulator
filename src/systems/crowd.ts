@@ -10,6 +10,7 @@ import type { Level } from "../player/bodyLod";
 import { heightScale, randomLook, type Look } from "../player/character";
 import { knockAt, launch, ragdollPose, restFor } from "../player/knock";
 import { CONFIG } from "../core/config";
+import { speechBeats } from "./voiceMath";
 import type { System } from "../core/game";
 import { advancePhase, avatarPose, gaitStyle,  smoothYaw, strideLen, type AvatarPose, type GaitStyle, type RideKind, type HandsKind } from "../player/avatarAnim";
 import { sidestepTarget } from "../props/crowdMath";
@@ -240,8 +241,9 @@ export class Crowd implements System {
   }
 
   /** The nearest student someone at (x, y, z) could talk to, or -1. */
-  talkTarget(x: number, y: number, z: number, range: number): number {
-    return this.nearest(x, z, (dx, dz, _d, i) => this.st[i]!.chase <= 0 && Math.abs(this.floorAt(x + dx, z + dz) - y) < CONFIG.colliders.personH, range);
+  talkTarget(x: number, y: number, z: number, range: number, view?: { yaw: number; cos: number }, skip = -1): number {
+    return this.nearest(x, z, (dx, dz, d, i) => i !== skip && this.st[i]!.chase <= 0 && Math.abs(this.floorAt(x + dx, z + dz) - y) < CONFIG.colliders.personH
+      && (!view || dx * Math.sin(view.yaw) + dz * Math.cos(view.yaw) >= view.cos * d), range);
   }
 
   /** Student i turns to face (x, z) over the next sec while a scene holds them. One who is sitting or riding only turns their head. */
@@ -257,7 +259,7 @@ export class Crowd implements System {
     const body = this.promote(i);
     if (!body || body.acting) return;
     body.face.express("annoyed", K.lod.moodWeight, K.lod.holdSec);
-    body.face.talk(text);
+    body.face.talk(speechBeats(text, i + 100));
   }
 
   private release(i: number): void {

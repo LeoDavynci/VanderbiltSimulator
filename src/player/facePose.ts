@@ -1,6 +1,9 @@
 // Pure face state: moods, irregular blinks and text-driven mouth shapes. No Babylon; avatarFace.ts draws the result.
 import { CONFIG } from "../core/config";
 import { mulberry32 } from "../props/ambientMath";
+import { speechBeats, type Speech, type VoiceNote } from "../systems/voiceMath";
+
+export { speechBeats };
 
 const F = CONFIG.avatar.face;
 
@@ -26,47 +29,26 @@ export function blinkAt(t: number, seed: number): number {
   return k <= 0 || k >= 1 ? 0 : Math.min(1, 3 * Math.min(k, 1 - k)); // close, hold, open
 }
 
-/** One syllable: when it starts and the mouth shape at its peak. */
-export interface Beat { at: number; open: number; wide: number }
-
-/** One beat per vowel group, with pauses at punctuation. Lines longer than maxSec are cut off. */
-export function speechBeats(text: string): { beats: Beat[]; sec: number } {
-  const beats: Beat[] = [];
-  let t = 0;
-  for (const part of text.toLowerCase().match(/[aeiouy]+|\d|[.,!?;:]|\s+/g) ?? []) {
-    if (t >= F.maxSec) break;
-    if (/^\s/.test(part)) t += F.wordGap;
-    else if (/^[.,!?;:]/.test(part)) t += F.pause;
-    else {
-      const [open, wide] = /^[ou]/.test(part) ? F.shapes.round : /^[ei]/.test(part) ? F.shapes.wide : F.shapes.mid;
-      beats.push({ at: t, open, wide });
-      t += F.syllableSec;
-    }
-  }
-  return { beats, sec: t };
-}
-
 /** The mouth at time t: each beat opens and closes again. */
-export function mouthAt(beats: readonly Beat[], t: number): { open: number; wide: number } {
-  const b = beats.find((x) => t >= x.at && t < x.at + F.syllableSec);
+export function mouthAt(beats: readonly VoiceNote[], t: number): { open: number; wide: number } {
+  const b = beats.find((x) => t >= x.at && t < x.at + x.sec);
   if (!b) return { open: 0, wide: 0 };
-  const k = Math.sin((Math.PI * (t - b.at)) / F.syllableSec);
+  const k = Math.sin((Math.PI * (t - b.at)) / b.sec);
   return { open: b.open * k, wide: b.wide * k };
 }
 
 /** What one face is doing on top of its body pose. Idle faces stay still; blinking starts once there is something to act. */
 export class FaceState {
   private t = 0;
-  private speech: { beats: Beat[]; from: number; to: number } | null = null;
+  private speech: { line: Speech; from: number } | null = null;
   private mood: { mood: Mood; weight: number; to: number } | null = null;
 
   constructor(private readonly seed = 0) {}
 
   /** Mouths the line, from `into` seconds in, and returns how long the whole line takes. */
-  talk(text: string, into = 0): number {
-    const { beats, sec } = speechBeats(text);
-    this.speech = { beats, from: this.t - into, to: this.t - into + sec };
-    return sec;
+  talk(line: string | Speech, into = 0): number {
+    this.speech = { line: typeof line === "string" ? speechBeats(line) : line, from: this.t - into };
+    return this.speech.line.sec;
   }
 
   express(mood: Mood, weight = 1, sec = Infinity): void { this.mood = { mood, weight, to: this.t + sec }; }
@@ -75,12 +57,13 @@ export class FaceState {
 
   step(dt: number, base: FacePose): FacePose {
     this.t += dt;
-    if (this.speech && this.t >= this.speech.to) this.speech = null;
+    const elapsed = this.speech ? this.speech.line.elapsed?.() ?? this.t - this.speech.from : 0;
+    if (this.speech && elapsed >= this.speech.line.sec) this.speech = null;
     if (this.mood && this.t >= this.mood.to) this.mood = null;
     let out: FacePose = { ...base };
     if (this.mood) out = addMood(out, this.mood.mood, this.mood.weight);
     if (this.speech) {
-      const m = mouthAt(this.speech.beats, this.t - this.speech.from);
+      const m = mouthAt(this.speech.line.beats, elapsed);
       out.mouthOpen = m.open; // speech owns the opening and rounding, the mood keeps brows and corners
       out.mouthWide = m.wide;
     }

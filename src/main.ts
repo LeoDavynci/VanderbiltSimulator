@@ -401,6 +401,7 @@ const race = game.add(new DailyRace(game.events, input, {
   onFoot: () => walker.enabled && !walker.riding && !walker.squirrel && !walker.flying && !walker.seated && !walker.netState.glide && !walker.netState.web && (helicopter?.seat ?? "none") === "none",
   online: () => net.online,
   tagging: () => walker.onFootOnly,
+  talking: () => walker.talkingTo !== null,
   guide: (goal) => raceBus.emit("waypointChanged", { waypoint: goal }),
   warp: (to) => { buildingAccess?.leave(); walker.placeAt(to.x, groundAt(to.x, to.z) + 0.3, to.z, walker.pose.yaw); },
   ask: (route) => net.askRace(route),
@@ -712,7 +713,7 @@ async function prepareWorld(): Promise<void> {
   ));
   if (import.meta.env.DEV) Object.assign(window, { roomPeople, professors }); // screenshot scripts count the sitters and professors
   game.add(new Talk({ // before Furniture and Rides, which read E too: talking wins over a free seat and yields to rides
-    input, events: game.events, people: crowd, caption: new Caption(document.getElementById("ui")!), weather: () => weather.kind, hour: () => time.hour, digest: () => fetchDigest(netUrl),
+    input, events: game.events, people: crowd, instant: mobile, caption: new Caption(document.getElementById("ui")!), weather: () => weather.kind, hour: () => time.hour, digest: () => fetchDigest(netUrl),
     face: (at) => { walker.talkingTo = at; }, portrait,
     player: () => (walker.indoors || !walker.enabled || document.querySelector<HTMLElement>(".u-screen")?.hidden === false ? null : {
       ...walker.pose, dancing: walker.netState.emote === "dance", flying: walker.flying, riding: walker.riding, swimming: walker.swimming, disguised: walker.disguised, squirrel: !!walker.squirrel, seated: !!walker.sitting,

@@ -2,11 +2,11 @@
 // and every few talks something from the day's digest.
 import type { CampusEvent, Digest } from "../net/news";
 import type { WeatherKind } from "../world/weatherKinds";
-import { ACTIVITY_LINES, HOUR_LINES, WEATHER_LINES, type Activity } from "./dialogLines";
+import { ACTIVITY_LINES, EVENT_REPLIES, HEADLINE_REPLIES, HOUR_LINES, TOPIC_LINES, WEATHER_LINES, type Activity, type Exchange } from "./dialogLines";
 
 export interface Talk { hour: number; weather: WeatherKind; activity: Activity | null; now: number; turn: number; digest: Digest }
-/** credit goes on the caption under a line that came from somewhere. */
-export interface Line { text: string; credit?: string; link?: string }
+/** credit goes on the caption under a line that came from somewhere. more: your reply, their answer, and so on. */
+export interface Line { text: string; more: Exchange; credit?: string; link?: string }
 
 const ZONE = "America/Chicago";
 const day = (t: number): string => new Date(t).toLocaleDateString("en-US", { timeZone: ZONE });
@@ -21,21 +21,26 @@ function fromDigest({ digest, now }: Talk, rng: () => number): Line | null {
   const today = eventsToday(digest.events, now);
   if (today.length) sources.push(() => {
     const e = pick(today, rng);
-    return { text: `There's "${e.title}" today at ${clock(e.start)}${e.place ? `, ${e.place}` : ""}. You going?`, credit: "Anchor Link", link: e.link };
+    return { text: `There's "${e.title}" today at ${clock(e.start)}${e.place ? `, ${e.place}` : ""}. You going?`, more: pick(EVENT_REPLIES, rng), credit: "Anchor Link", link: e.link };
   });
   for (const [list, lead, credit] of [[digest.hustler, "Did you see the Hustler?", "The Vanderbilt Hustler"], [digest.vunews, "Vanderbilt News says:", "Vanderbilt News"]] as const) {
-    if (list.length) sources.push(() => { const h = pick(list, rng); return { text: `${lead} "${h.title}"`, credit, link: h.link }; });
+    if (list.length) sources.push(() => { const h = pick(list, rng); return { text: `${lead} "${h.title}"`, more: pick(HEADLINE_REPLIES, rng), credit, link: h.link }; });
   }
   return sources.length ? pick(sources, rng)() : null;
 }
 
-/** turn counts your talks: every `every`th one is news (CONFIG.npc.dialog.newsEvery). */
-export function lineFor(talk: Talk, every: number, rng: () => number): Line {
+/** turn counts your talks: every `every`th one is news (CONFIG.npc.dialog.newsEvery). said holds openers already heard, so they do not repeat until a pool runs out. */
+export function lineFor(talk: Talk, every: number, rng: () => number, said: Set<string> = new Set()): Line {
   if (talk.turn % every === every - 1) {
     const news = fromDigest(talk, rng);
     if (news) return news;
   }
-  if (talk.activity) return { text: pick(ACTIVITY_LINES[talk.activity], rng) };
   const hour = HOUR_LINES.find((h) => talk.hour >= h.from && talk.hour < h.to);
-  return { text: pick([...WEATHER_LINES[talk.weather], ...(hour?.lines ?? [])], rng) };
+  // What you are doing comes first. Otherwise the moment or anything at all.
+  const pool = talk.activity ? ACTIVITY_LINES[talk.activity] : [...WEATHER_LINES[talk.weather], ...(hour?.lines ?? []), ...TOPIC_LINES];
+  let fresh = pool.filter((e) => !said.has(e[0]!));
+  if (!fresh.length) { for (const e of pool) said.delete(e[0]!); fresh = [...pool]; }
+  const [text, ...more] = pick(fresh, rng);
+  said.add(text!);
+  return { text: text!, more };
 }

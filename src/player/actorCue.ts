@@ -8,6 +8,7 @@ import type { AvatarPose } from "./avatarAnim";
 import { emotePose } from "./emotePose";
 import type { Emote } from "./emotes";
 import type { Mood } from "./facePose";
+import type { Speech } from "../systems/voiceMath";
 
 const C = CONFIG.avatar.cue;
 
@@ -19,7 +20,7 @@ export type ActorCue = { at: number; duration: number } & (
   | { op: "pose"; clip: Emote }
   | { op: "pose"; joints: Partial<AvatarPose> }
   | { op: "express"; mood: Mood; weight?: number }
-  | { op: "talk"; text: string });
+  | { op: "talk"; text: string; speech?: Speech });
 type Op = ActorCue["op"];
 export type CueSample = { [K in Op]?: Extract<ActorCue, { op: K }> };
 
@@ -96,7 +97,7 @@ export class ScenePlay {
       face.clear();
       if (now.express) face.express(now.express.mood, now.express.weight, now.express.at + now.express.duration - t);
       if (now.talk) {
-        face.talk(now.talk.text, t - now.talk.at);
+        face.talk(now.talk.speech ?? now.talk.text, t - now.talk.at);
         if (!this.said.has(now.talk)) { this.said.add(now.talk); this.opts.onTalk?.(now.talk.text); }
       }
     }

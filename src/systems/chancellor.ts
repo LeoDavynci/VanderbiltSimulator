@@ -2,6 +2,7 @@
 // shows a brief toast hint when spawned nearby, strolls the sidewalk graph, and pops a comedic line when approached.
 import type { Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
+import { speechBeats } from "./voiceMath";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import { CHANCELLOR_HINT_BODY, CHANCELLOR_HINT_TITLE, CHANCELLOR_LINES, pickChancellorLine, pickChancellorSpawnNode, rollChancellorSpawn } from "../npc/chancellorMath";
@@ -64,7 +65,7 @@ export class Chancellor implements System {
   private act(text: string): void {
     const listener = () => { const p = this.player(); return { x: p.x, y: this.heightAt(p.x, p.z) + CONFIG.avatar.cue.eyeY, z: p.z }; };
     this.talking = play(this.actor, talkScene("chancellor", text, listener, this.lines++));
-    if (!this.talking) this.avatar?.face.talk(text);
+    if (!this.talking) this.avatar?.face.talk(speechBeats(text, 1));
   }
 
   private showLine(text: string): void {

@@ -6,7 +6,7 @@ import { defaultLook } from "../../src/player/character";
 import { DISGUISE_IDS } from "../../src/player/disguise";
 import { blinkAt, FACE_REST, FaceState, mouthAt, speechBeats } from "../../src/player/facePose";
 
-const F = CONFIG.avatar.face;
+const V = CONFIG.audio.voice;
 
 describe("face state", () => {
   it("blinks once per period, at a different moment for each seed", () => {
@@ -19,16 +19,16 @@ describe("face state", () => {
   it("turns text into one beat per syllable, with the mouth closed between and after", () => {
     const { beats, sec } = speechBeats("Go see it. Now!");
     expect(beats).toHaveLength(4);
-    expect(mouthAt(beats, F.syllableSec / 2).open).toBeGreaterThan(0.5);
+    expect(mouthAt(beats, beats[0]!.sec / 2).open).toBeGreaterThan(0.5);
     expect(mouthAt(beats, sec).open).toBe(0);
-    expect(speechBeats("a ".repeat(500)).sec).toBeLessThan(F.maxSec + 1);
+    expect(speechBeats("a ".repeat(500)).sec).toBeLessThanOrEqual(V.maxSec);
   });
   it("stays still when idle, acts while talking and returns to rest", () => {
     const f = new FaceState(3);
     for (let t = 0; t < 10; t += 0.05) expect(f.step(0.05, FACE_REST)).toEqual(FACE_REST);
     const sec = f.talk("hello there");
     f.express("annoyed", 1, sec);
-    const mid = f.step(F.syllableSec / 2, FACE_REST);
+    const mid = f.step(speechBeats("hello there").beats[0]!.sec / 2, FACE_REST);
     expect(mid.mouthOpen).toBeGreaterThan(0);
     expect(mid.browInner).toBeLessThan(0);
     expect(f.step(sec + 1, FACE_REST)).toEqual(FACE_REST);

@@ -12,6 +12,8 @@ docs/PRD.md.
 
 ## Conventions
 - TypeScript strict, no any. One system per file.
+- UI corners are concentric: a box's radius is the radius of what sits in its corner plus the gap (padding)
+  between them, in CSS as calc(var(--r-in) + var(--gap)). Applies to every new or changed panel, card and button row.
 - Math and generation code is pure functions so it can be unit tested.
 - Units are meters and seconds. Axes: +x east, +y up, +z north.
   Yaw 0 faces north, positive turns clockwise toward east.
