@@ -25,7 +25,7 @@ export function talkPeople(crowd: Pick<Crowd, "talkTarget" | "headAt" | "faceTo"
     who(i) {
       if (i < PROFESSOR_FROM) return studentSpeaker(i);
       const p = PROFESSOR_ROSTER.find((e) => e.id === i - PROFESSOR_FROM)!;
-      return { label: `Prof. ${p.name}, ${p.department}`, department: p.department };
+      return { label: `${p.displayName}, ${p.department}`, department: p.dialogueDepartment };
     },
   };
 }

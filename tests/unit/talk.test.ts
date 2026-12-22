@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { EventBus, type GameEvents } from "../../src/core/events";
 import { DEPARTMENT_HOMES } from "../../shared/professorDepartments";
+import { RATED_PROFILES } from "../../shared/professorProfiles";
 import { ACTIVITY_LINES, DEPARTMENT_LINES, HOUR_LINES, LIFE_TOPICS, PERSONAS, SALTY_LINES, SCHOOL_TOPICS, WEATHER_LINES } from "../../src/npc/dialogue";
 import type { Turn } from "../../src/npc/dialogue/types";
 import { toLine, type Speaker } from "../../src/npc/dialogMath";
 import { Avatar } from "../../src/player/avatar";
 import { Talk, type TalkPlayer } from "../../src/systems/talk";
+import { PROFESSOR_FROM, talkPeople } from "../../src/systems/talkPeople";
 import { EMPTY_DIGEST } from "../../src/net/news";
 
 const D = CONFIG.npc.dialog;
@@ -17,7 +19,7 @@ function setup(instant = false, speaker: Speaker = { label: "Student", persona: 
   const events = new EventBus(), shown: string[] = [], heard: string[] = [], prompts: string[] = [];
   const me: TalkPlayer = { x: 0, y: 0, z: 0, yaw: 0, dancing: true, flying: false, riding: false, swimming: false, disguised: false, squirrel: false, seated: false };
   const pictures: string[] = [], revealed: number[] = [], lines: GameEvents["speech"][] = [];
-  const replies: string[][] = [], names: string[] = [], view = { other: -1 };
+  const replies: string[][] = [], names: string[] = [], credits: (string | undefined)[] = [], view = { other: -1 };
   let pressed = "", open = false, taken = 0, taken2 = 0, facing = false;
   events.on("speech", line => { heard.push(line.text); lines.push(line); });
   events.on("talkPrompt", ({ text }) => prompts.push(text));
@@ -25,11 +27,11 @@ function setup(instant = false, speaker: Speaker = { label: "Student", persona: 
     input: { pressed: (code) => { if (code !== pressed) return false; pressed = ""; taken++; return true; } },
     events, instant, player: () => me, weather: () => "clear", hour: () => 12, digest: async () => EMPTY_DIGEST, rng: () => 0, now: () => 0,
     people: { talkTarget: (_x, _y, _z, _r, cone, skip) => (cone && skip !== undefined ? view.other : 0), headAt: (_i, out) => { Object.assign(out, { x: 0, y: 1.6, z: 1 }); return true; }, faceTo: () => {}, actor: () => ({ avatar: () => body }), who: () => speaker },
-    caption: { show: (t, name) => { shown.push(t); names.push(name); open = true; }, choices: (options) => replies.push(options.map(({ text }) => text)), portrait: (u) => pictures.push(u), reveal: count => revealed.push(count), hide: () => { open = false; } },
+    caption: { show: (t, name, credit) => { shown.push(t); names.push(name); credits.push(credit); open = true; }, choices: (options) => replies.push(options.map(({ text }) => text)), portrait: (u) => pictures.push(u), reveal: count => revealed.push(count), hide: () => { open = false; } },
     face: (at) => { facing = at !== null; }, portrait: async () => { taken2++; return "data:face"; },
   });
   const step = (press: string | boolean = false): void => { pressed = press === true ? "KeyE" : press || ""; talk.update(0.1); };
-  return { revealed, lines, replies, names, view, events, me, shown, heard, prompts, body, step, open: () => open, taken: () => taken, pictures, shots: () => taken2, facing: () => facing };
+  return { revealed, lines, replies, names, credits, view, events, me, shown, heard, prompts, body, step, open: () => open, taken: () => taken, pictures, shots: () => taken2, facing: () => facing };
 }
 
 describe("talking", () => {
@@ -62,11 +64,23 @@ describe("talking", () => {
     expect(other.replies.at(-1)).toEqual([]);
     expect(other.open()).toBe(true);
   });
-  it("uses a professor's department even when the player is dancing", () => {
-    const t = setup(false, { label: "Prof. Chalkdust, Mathematics", department: "Mathematics" });
-    t.step(true);
-    expect(t.shown).toEqual([DEPARTMENT_LINES.Mathematics![0]![0]]);
-    expect(t.names).toEqual(["Prof. Chalkdust, Mathematics"]);
+  it("uses the imported subject's dialogue while showing the profile name and subject", () => {
+    const actors = { talkTarget: () => -1, headAt: () => false, faceTo: () => {}, actor: () => ({ avatar: () => null }) };
+    const people = talkPeople(actors, actors, () => false);
+    const [spanishId, spanishName] = RATED_PROFILES.Spanish![0]!;
+    const [engineeringId, engineeringName] = RATED_PROFILES["Electrical Engineering & Computer Science"]![0]!;
+    const [unspecifiedId, unspecifiedName] = RATED_PROFILES["Not Specified"]![0]!;
+    for (const [id, label, topic] of [
+      [spanishId, `Prof. ${spanishName}, Spanish`, "Spanish"],
+      [engineeringId, `Prof. ${engineeringName}, Electrical Engineering & Computer Science`, "Electrical and Computer Engineering"],
+      [unspecifiedId, `${unspecifiedName}, Vanderbilt University`, "Faculty"],
+    ] as const) {
+      const t = setup(false, people.who(PROFESSOR_FROM + id));
+      t.step(true);
+      expect(t.shown).toEqual([DEPARTMENT_LINES[topic]![0]![0]]);
+      expect(t.names).toEqual([label]);
+      expect(t.credits).toEqual(["Fictional dialogue"]);
+    }
   });
   it("leaves number keys to the elevator while its floor menu is open", () => {
     const t = setup();

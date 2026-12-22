@@ -74,7 +74,7 @@ The GTA-style hook is stealing scooters and getting away with it, played for sla
 - **More vehicles later.** A flyable drone (decided), plus skateboards, bikes, golf carts, the campus shuttle.
 - **Cameras.** Third person chase camera by default, first person handlebar view as an option.
 
-**Tone and limits.** Comedy and chaos only. NPCs are generic characters, never real people, and there is no violence beyond a harmless shove.
+**Tone and limits.** Comedy and chaos only, with no violence beyond a harmless shove. NPCs are generic characters, with the documented exceptions in [decisions.md](decisions.md) and Accounts.
 
 **Technical impact.** NPCs need reactive states (flee, chase, witness, report), scooters need simple vehicle physics, and first person needs a handlebar and arms model plus tighter detail near the camera.
 
@@ -379,7 +379,7 @@ docs/PRD.md.
   perf check on the real laptop and report the numbers.
 - Small commits, one per task, with clear messages.
 - If data is missing or a decision is not in the PRD, stop and ask.
-- Tone is comedic. NPCs are generic. No weapons, no injuries, no real people.
+- Tone is comedic. No weapons or injuries. See [decisions.md](decisions.md) for the professor roster exception to the generic NPC rule.
 - Do not use em dashes in code comments, docs, or commit messages.
 
 ## Budgets
