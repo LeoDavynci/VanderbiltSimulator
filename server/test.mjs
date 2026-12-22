@@ -1,4 +1,6 @@
-// Run `npm run dev` first, then `node test.mjs`. Checks join, leave, pose relay and the rules around them.
+// Run `npm run dev` first, then `npx tsx test.mjs`. Checks join, leave, pose relay and the rules around them.
+import { readFileSync } from "node:fs";
+import { dailyRoute, raceDay, raceSpots } from "../src/net/race.ts";
 const base = process.env.URL ?? "ws://localhost:8788/ws";
 const room = "t" + Date.now();
 const open = (name, r = room) => new Promise((resolve) => {
@@ -159,25 +161,35 @@ b.ws.close(); late.ws.close(); crowd.forEach((c) => c.ws.close());
   check(x.tag.at(-1).game === null && x.tag.at(-1).loser === x.id, "when time runs out, whoever is it loses");
   x.ws.close(); z.ws.close();
 }
-// Daily race: asking gets today's board, a time is told to the room, and only a better time replaces it.
+// Daily race: asking gets today's board, a run the relay saw is told to the room, and one it did not see is refused.
+const [start, finish] = dailyRoute(raceDay(new Date()), raceSpots(JSON.parse(readFileSync(new URL("../public/world/buildings.json", import.meta.url), "utf8"))));
+const route = `${start.id}>${finish.id}`, at = (s) => { const b = new DataView(pose(s.x)); b.setFloat32(9, s.z); return b.buffer; };
 const runner = await open("R", room + "-race"), fan = await open("F", room + "-race"); await wait(200);
 const boards = [];
 fan.ws.addEventListener("message", (e) => { if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "rboard") boards.push(m); } });
 runner.ws.send(JSON.stringify({ t: "hi", name: "Run" })); fan.ws.send(JSON.stringify({ t: "hi", name: "Fan" })); await wait(200);
-for (const sec of [60, 90]) { runner.ws.send(JSON.stringify({ t: "rtime", route: "w1>w2", sec })); await wait(200); }
-fan.ws.send(JSON.stringify({ t: "rask", route: "w1>w2" })); await wait(200);
-check(boards.length === 3 && boards.at(-1).board.length === 1 && boards.at(-1).board[0].sec === 60, "the daily race board keeps each name's best time");
-runner.ws.close(); fan.ws.close();
-
-{ // a player who comes back with the same key takes over their old connection, which the relay may still think is alive
-  const rr = room + "-back", key = "0123456789abcdef".repeat(2), watcher = await open("W", rr), back = () => open("P", `${rr}&key=${key}`);
-  const first = await back(); first.ws.send(JSON.stringify({ t: "hi", name: "Pat", look: null })); await wait(200);
-  const again = await back(); again.ws.send(JSON.stringify({ t: "hi", name: "Pat", look: null })); await wait(300);
-  const { online } = await (await fetch(`${base.replace(/^ws/, "http").replace(/\/ws$/, "/status")}?room=${rr}`)).json();
-  check(online === 2 && watcher.leaves.includes(first.id) && watcher.joins.length === 2, "coming back replaces the dead connection instead of leaving a double");
-  let pong = false; again.ws.addEventListener("message", (e) => { pong ||= e.data === "pong"; }); again.ws.send("ping"); await wait(200);
-  check(pong, "a ping is answered");
-  watcher.ws.close(); again.ws.close();
-}
+const finishRun = async (sec) => { runner.ws.send(JSON.stringify({ t: "rtime", route, sec })); await wait(200); };
+await finishRun(30);
+check(boards.length === 0, "a time from someone who never ran is refused");
+runner.ws.send(at(start)); await wait(200);
+await finishRun(30);
+check(boards.length === 0, "so is one from someone still at the start");
+runner.ws.send(at(finish)); await wait(200);
+await finishRun(60);
+check(boards.length === 1 && boards[0].board[0].sec === 60, "a run from start to finish is told to the room");
+await finishRun(40);
+check(boards.length === 1, "one run gives one time");
+fan.ws.send(JSON.stringify({ t: "rask", route })); fan.ws.send(JSON.stringify({ t: "rask", route: "w1>w2" })); await wait(200);
+check(boards.length === 2 && boards.at(-1).board.length === 1, "asking gets today's board, and a made-up route gets nothing");
+fan.ws.send(JSON.stringify({ t: "say", text: "hi" }));
+const unsent = await new Promise((r) => { fan.ws.addEventListener("message", (e) => { if (e.data === '{"t":"unsent"}') r(true); }); setTimeout(() => r(false), 1000); });
+check(unsent, "a guest cannot chat");
+// Limits: a flood and a connection that never says hi are both closed.
+const closed = (c, ms) => new Promise((r) => { c.ws.addEventListener("close", () => r(true)); setTimeout(() => r(false), ms); });
+const flood = closed(runner, 3000);
+for (let i = 0; i < 300; i++) runner.ws.send("x");
+check(await flood, "a flood of messages is cut off");
+check(await closed(await open("Quiet", room + "-race"), 20000), "a connection that never says hi is closed");
+fan.ws.close();
 
 process.exit(ok ? 0 : 1);

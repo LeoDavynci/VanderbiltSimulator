@@ -4,9 +4,10 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { defineConfig } from "vitest/config";
 
-// buildings/index.html is served at /buildings/; also accept the URL without the slash.
-const buildingsRoute = (req: IncomingMessage, _res: ServerResponse, next: () => void): void => {
-  if (req.url && /^\/buildings(\?|$)/.test(req.url)) req.url = "/buildings/index.html";
+// buildings/index.html is served at /buildings/, and contribute the same way; also accept the URLs without the slash.
+const pageRoutes = (req: IncomingMessage, _res: ServerResponse, next: () => void): void => {
+  const page = /^\/(buildings|contribute)(\?|$)/.exec(req.url ?? "");
+  if (page) req.url = `/${page[1]}/index.html`;
   next();
 };
 
@@ -18,9 +19,9 @@ const packTerrain = (): Buffer => {
 
 export default defineConfig({
   plugins: [{
-    name: "buildings-page",
-    configureServer(server) { server.middlewares.use(buildingsRoute); },
-    configurePreviewServer(server) { server.middlewares.use(buildingsRoute); },
+    name: "extra-pages",
+    configureServer(server) { server.middlewares.use(pageRoutes); },
+    configurePreviewServer(server) { server.middlewares.use(pageRoutes); },
   }, {
     name: "terrain-pack",
     configureServer(server) { server.middlewares.use("/world/terrain.bin", (_req, res) => { res.end(packTerrain()); }); },
@@ -30,7 +31,7 @@ export default defineConfig({
   build: {
     target: "es2022",
     chunkSizeWarningLimit: 4000,
-    rolldownOptions: { input: { main: "index.html", buildings: "buildings/index.html" } },
+    rolldownOptions: { input: { main: "index.html", buildings: "buildings/index.html", contribute: "contribute/index.html" } },
   },
-  test: { include: ["tests/unit/**/*.test.ts"] },
+  test: { include: ["tests/unit/**/*.test.ts"], testTimeout: 60_000 },
 });

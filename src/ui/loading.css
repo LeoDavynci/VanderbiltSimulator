@@ -33,6 +33,11 @@
   padding-top: calc(38vh + clamp(1rem, 3.1vh, 2rem));
 }
 
+/* Laptops: a signed in player has six buttons, which run off the bottom if the title starts 38% down. */
+@media (orientation: landscape) and (max-height: 800px) {
+  .s-title:where(.loading-menu-title-fit) .u-title-mid { padding-top: 20vh; }
+}
+
 /* Phones on their side, and small upright ones, are too short to start 38% down, so the title and buttons are centered instead. */
 @media (orientation: landscape) and (max-height: 520px), (orientation: portrait) and (max-height: 700px) {
   .s-title:where(.loading-menu-title-fit) .u-title-mid { place-content: safe center; padding-top: 0; overflow-y: auto; }
