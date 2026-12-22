@@ -9,6 +9,12 @@ Chat needs a signed in account: the client sends its login token with each line,
 
 A room also remembers two shared things: the helicopters, and where the one FSAE car was left.
 
+The lobby also has fake players (`CONFIG.bot`, `src/npc/botLobby.ts`). With nobody real online there are up to `count` of them, and each real
+player takes the place of one. Who is online comes from the clock, so an empty lobby does no work. While somebody is in, the relay works out a
+second of movement at a time and sends it as one message a second (`src/net/botWire.ts`), to games that join with `&bots=1`. Set `count` to 0 to
+turn them off. They find their way with `src/campus.bin`, a map of what is solid at body height: run `npm run build:botmap` in the repo root and
+commit it after moving buildings, trees or paths.
+
 ```bash
 cd server && npm install
 npm run dev          # local server on http://localhost:8788

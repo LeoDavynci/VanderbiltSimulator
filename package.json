@@ -22,6 +22,7 @@
     "build:ground": "tsx tools/build/ground.ts",
     "data:roofs": "tools/python/.venv/bin/python tools/python/roofs.py",
     "data:terrain": "tools/python/.venv/bin/python tools/python/terrain.py",
+    "build:botmap": "tsx tests/e2e/botMap.ts",
     "perf:stream": "tsx tests/e2e/streaming-perf.ts"
   },
   "dependencies": {

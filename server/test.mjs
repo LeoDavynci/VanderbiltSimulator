@@ -168,4 +168,37 @@ fan.ws.send(JSON.stringify({ t: "rask", route: "w1>w2" })); await wait(200);
 check(boards.length === 3 && boards.at(-1).board.length === 1 && boards.at(-1).board[0].sec === 60, "the daily race board keeps each name's best time");
 runner.ws.close(); fan.ws.close();
 
+// Fake players: only in the lobby, only for games that ask, one message a second. Not against a deployed relay: real people are in that lobby.
+if (!process.env.URL) {
+  const BOTS = 2, idle = (await status("lobby")).online;
+  check(idle >= 4 && idle <= 8 && (await status("t" + Date.now())).online === 0, "an empty lobby reports its fake players, other rooms none");
+  const meet = async (q) => {
+    const c = { joins: [], leaves: [], news: [], refused: [] };
+    c.ws = new WebSocket(`${base}?room=lobby${q}`); c.ws.binaryType = "arraybuffer";
+    c.ws.onmessage = (e) => { if (typeof e.data !== "string") { if (new Uint8Array(e.data)[0] === BOTS) c.news.push(new DataView(e.data)); return; } const m = JSON.parse(e.data); if (m.t === "hello") c.id = m.id; if (m.t === "join" && m.bot) c.joins.push(m); if (m.t === "leave") c.leaves.push(m); if (m.t === "trefused") c.refused.push(m); };
+    await new Promise((r) => { c.ws.onopen = r; });
+    c.ws.send(JSON.stringify({ t: "hi", name: "Me", look: null })); await wait(200);
+    return c;
+  };
+  const me = await meet("&bots=1"), old = await meet("");
+  check(me.joins.length === idle && old.joins.length === 0, "a joiner that asks is told about them, an older game is not");
+  check((await status("lobby")).online === idle + 2, "real players count on top until fake ones make room");
+  const stand = () => { const b = new DataView(new ArrayBuffer(20)); b.setUint8(0, 1); b.setFloat32(1, 40); b.setFloat32(9, 60); b.setUint8(19, 1); return b.buffer; };
+  await wait(1200);
+  check(me.news.length === 0, "they stand by until somebody real is in the world");
+  const feet = setInterval(() => me.ws.send(stand()), 200); await wait(5300);
+  check(me.news.length >= 4 && me.news.length <= 6 && old.news.length === 0, `about one message a second (${me.news.length} in 5 s, ${me.news.at(-1)?.byteLength} bytes)`);
+  const gaps = me.news.slice(1).map((n, i) => n.getFloat64(1) - me.news[i].getFloat64(1));
+  check(gaps.every((g) => g % 100 === 0 && g >= 900 && g <= 1100), "each picks up where the last one ended: " + gaps.join(" "));
+  const id = me.news.at(-1).getUint8(10), before = me.news.length;
+  me.ws.send(JSON.stringify({ t: "hit", to: id, yaw: 0, move: 0 })); await wait(80);
+  const fall = me.news.slice(before).find((n) => n.getUint8(9) === 1);
+  check(fall && fall.getUint8(10) === id && (fall.getUint8(12 + 14) & 16) !== 0, "one that is hit goes down at once, not at the next second");
+  me.ws.send(JSON.stringify({ t: "tinvite", to: id, x: 0, z: 0 })); await wait(2300);
+  check(me.refused.some((m) => m.id === id), "one that is invited to tag says no");
+  clearInterval(feet); me.ws.close(); old.ws.close(); await wait(300);
+  const after = (await status("lobby")).online;
+  check(after >= 4 && after <= 8, "back to the fake players alone when everyone has gone");
+}
+
 process.exit(ok ? 0 : 1);
