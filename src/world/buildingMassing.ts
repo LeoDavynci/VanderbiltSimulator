@@ -9,6 +9,7 @@ import { addCantedWindow } from "./buildingCantedWindows";
 import { addBoulder, type BoulderKind } from "./boulderGeometry";
 import { addGardenStone, isGardenStone } from "./gardenStones";
 import { addGrassTuft } from "./grassTufts";
+import { addGardenKit } from "./gardenFurniture";
 import { addMedicalDrive } from "./medicalDrive";
 import { addEskind } from "./eskindExterior";
 import { addLangford } from "./langfordExterior";
@@ -994,6 +995,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
       addBox(roofs, cx + dx, top + M.capH, cz + dz, dw, M.checkerH, du, yaw, M.tones[ck.tone]);
     }
   }
+  if (mass.gardenKit) addGardenKit(roofs, mass, baseY, groundAt); // opt-in rails, benches, signs and tables (Garland rock garden)
   const table = M.patioTable;
   for (const seat of mass.patioTables ?? []) {
     if (seat.cafe || seat.square || seat.shade) {

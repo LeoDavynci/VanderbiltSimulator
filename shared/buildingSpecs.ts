@@ -1,3 +1,4 @@
+import type { GardenItem } from "./gardenKit";
 import { CHILDRENS_FRONT, CLINIC, EAST_GARAGE, EAST_NORTH, EAST_SOUTH, HOSPITAL } from "./fitMedicalDrive";
 import { OFFCAMPUS } from "./offcampus";
 import { CAMPUS_SITES } from "./fitCampusSites";
@@ -254,6 +255,7 @@ export interface WaveRoof {
 export interface Massing {
   // Rectangular wall cuts for fitted frames in building coordinates.
   windowCuts?: { u: number; w: number; y: number; width: number; height: number }[];
+  gardenKit?: GardenItem[]; // rails, benches, signs, tables and small metalwork (opt-in, Garland rock garden)
   medicalDrive?: "hospital" | "clinic" | "eastNorth" | "eastSouth" | "ayers" | "plaza" | "pierce";
   eskind?: boolean;
   langford?: boolean;
