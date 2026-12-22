@@ -1,5 +1,6 @@
 // Planting areas from the campus GIS (ground.json), meshed into the per-chunk path meshes.
 import earcut from "earcut";
+import { GARDEN_BEDS, PARK_BEDS } from "../../shared/centennialPark";
 import { toGrid } from "../../shared/grid";
 import { bufferPolyline, type MeshData, type Pt } from "./pathsGeometry";
 import { pointInPolygon, rand01, type PropPoint } from "../props/streetProps";
@@ -16,6 +17,9 @@ export function isRemovedGroundArea(ring: readonly Pt[], boxes: readonly Removed
     return pu >= u[0] && pu <= u[1] && pw >= w[0] && pw <= w[1];
   }));
 }
+
+/** Soil of the Centennial Park beds. Their plants are placed by props/parkPlanting.ts. */
+export const parkGround = (): GroundArea[] => [...GARDEN_BEDS, ...PARK_BEDS].map(({ ring }) => ({ kind: "mulch", rings: [ring as Pt[]] }));
 
 export const inArea = (x: number, z: number, { rings }: GroundArea): boolean => {
   if (!pointInPolygon(x, z, rings[0]!)) return false;
