@@ -141,7 +141,7 @@ function addButtrickDoor(mesh: MeshData, door: BuildingEntrance): void {
   if (door.buttrick === "metal") { // one flush leaf in a plain steel frame with a lever
     const m = B.flush;
     box(mesh, -0.02, p, 0, dw + B.frame, y, dh + B.frame / 2, B.bronze);
-    box(mesh, -0.02, d1, 0, dw - B.bar, y, dh - B.bar / 2, m.color);
+    box(mesh, -0.02, d1, 0, dw - B.bar, y, dh - B.bar / 2, door.paint ? K[door.paint] : m.color);
     box(mesh, d1, d2 + B.bar, dw / 2 - 0.12, 0.14, y + m.lever, B.bar * 0.5, B.metal);
     return;
   }

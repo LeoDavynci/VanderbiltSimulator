@@ -4,7 +4,7 @@ import { gridPoint, toGrid } from "../../shared/grid";
 import { addBeam } from "./interiorParts";
 import { addWaveRoof } from "./waveRoof";
 import { addSail } from "./buildingSails";
-import { addSculpture } from "./buildingSculpture";
+import { addSculpture, addTube } from "./buildingSculpture";
 import { addCantedWindow } from "./buildingCantedWindows";
 import { addBoulder, type BoulderKind } from "./boulderGeometry";
 import { addGardenStone, isGardenStone } from "./gardenStones";
@@ -977,6 +977,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     addBeam(detailOf(roofs), mass.grid, [from[0], from[1], baseY + from[2]],
       [to[0], to[1], baseY + to[2]], width, depth, M.tones[tone]);
   }
+  for (const tube of mass.tubes ?? []) addTube(roofs, mass.grid, tube, baseY); // opt-in stacks, tanks and pipes (Power House)
   for (const sculpture of mass.sculptures ?? []) addSculpture(roofs, mass.grid, sculpture, groundAt); // opt-in lawn sculptures
   for (const wall of mass.gardenWalls ?? []) { // opt-in low masonry walls along a line (Garland rock garden)
     yield;

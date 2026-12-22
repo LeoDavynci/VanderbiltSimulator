@@ -1,9 +1,10 @@
 import type { Override } from "./buildingSpecs";
+import { PLANT_WEST } from "./fitPlantWest";
+import { POWER_HOUSE } from "./fitPowerHouse";
 import { exterior, site } from "./siteFit";
 import { villageMain } from "./villageMain";
 
 const garage = site(59.1, 351, -52);
-const power = site(60.5, -208, 198);
 const maintenance = site(7, -547, 608);
 const marriott = site(59.4, -660, -18);
 const loews = site(58.8, 190, -199);
@@ -20,19 +21,9 @@ export const COMMERCIAL_SITES: Record<string, Override> = {
       garage.plant(-6, 6, 15, 18, 22.7, 32.7),
     ],
   }),
-  "way/544662573": exterior("power-house", "F3", "brick_wilson_windows", 3, {
-    ...power.entry("north", [26, -11], 0.83, [[32.7, -12]], 1.65, 2.7, 1.3),
-    volumes: [
-      power.flat(-25, -9, -24, 8, 19.6),
-      power.flat(-9, 17, -24, -2, 22.1),
-      power.flat(17, 26, -18, -4, 16),
-      power.flat(-17, -6, 8, 23, 19),
-      power.flat(-6, 24, 5, 23, 12.1),
-      power.flat(-5, 24, 23, 27, 10.3),
-      power.plant(-24, -19, -20, -17, 19.6, 23.2),
-      power.plant(-23, -19, -14, -3, 19.6, 23.2),
-    ],
-  }),
+  "way/544662573": { ...exterior("power-house", "F3", "brick_law_plain", 3, POWER_HOUSE), confidence: "medium", needsPhoto: false },
+  // No OSM name: the plant on 24th Ave beside the Power House, with the switchyard that shares its outline.
+  "way/544662576": { ...exterior("plant-west", "F3", "brick_mcn_plain", 2, PLANT_WEST), confidence: "medium", needsPhoto: false },
   "way/544597167": exterior("peabody-maintenance", "F3", "brick_benson_plain", 1, {
     ...maintenance.entry("north", [-16, 1], 1.08, [[-9, 1]], 1.25, 2.4, 1.1),
     volumes: [

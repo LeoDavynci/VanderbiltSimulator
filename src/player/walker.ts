@@ -1220,6 +1220,9 @@ export class Walker implements System {
   }
 
 
+  /** A moving barrier may have cleared a previously blocked push. */
+  clearWallStop(): void { this.wall.clear(); }
+
   /** Something upright just ahead of the body, across its width, the way d pushes. */
   private wallAhead(d: Vector3): boolean {
     const c = this.body.position.add(this.body.ellipsoidOffset), r = this.body.ellipsoid.x, dir = new Vector3(d.x, 0, d.z).normalize();
