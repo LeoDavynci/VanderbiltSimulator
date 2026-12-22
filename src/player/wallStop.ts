@@ -5,6 +5,8 @@
 export class WallStop {
   private at: { x: number; y: number; z: number; dx: number; dz: number } | null = null;
 
+  clear(): void { this.at = null; }
+
   /** True when this flat push (dx, dz) from p is the one already blocked. */
   holds(p: { x: number; y: number; z: number }, dx: number, dz: number): boolean {
     const a = this.at, len = Math.hypot(dx, dz);

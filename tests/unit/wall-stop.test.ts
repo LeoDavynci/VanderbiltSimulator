@@ -13,6 +13,12 @@ describe("WallStop", () => {
     expect(wall.holds({ ...p, x: 0.2 }, 0, 0.14)).toBe(false);
     expect(wall.holds({ ...p, y: 1.3 }, 0, 0.14)).toBe(false);
   });
+  it("allows the same push once a sliding gate moves clear", () => {
+    const wall = new WallStop(), p = { ...from };
+    wall.check(p, from, 0, 0.14, true, () => true);
+    wall.clear();
+    expect(wall.holds(p, 0, 0.14)).toBe(false);
+  });
   it("leaves alone a slide along a wall, a ride up a lip and open ground", () => {
     for (const [end, hit] of [[{ x: 0.1, y: 1, z: 0 }, true], [{ x: 0, y: 1.05, z: 0.02 }, true], [{ x: 0, y: 1, z: 0.02 }, false]] as const) {
       const wall = new WallStop(), p = { ...end };
