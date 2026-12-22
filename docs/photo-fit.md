@@ -204,3 +204,9 @@ Round 1 scored 76 (rubric only). Round 2 applied the fixes and was not re-scored
 ## Medical Center Drive, Garland and Stevenson Center Lane
 
 See [Medical Center Drive and the Garland walk](fit-reports/medical-drive.md) for the hospital corridor, plaza sculptures, Eskind, Langford, McTyeire and the Center for Student Wellbeing. The report lists the comparison views, source dates and remaining estimates.
+
+## Power House, 24th Avenue Plant and Bryan Building (2026-12-22)
+
+The three exteriors share a 60 degree grid in `shared/plantKit.ts`. LiDAR sets the roof heights. October 2025 Google Earth views locate the cooling tower, pipe bridge and open switchyard. Street View supplied the alley and 24th Avenue facades. The Bryan garden view dates to 2013, so the model omits the old smokestack.
+
+Round one scored [Power House](fit-reports/power-house.md) 82/100, [24th Avenue Plant](fit-reports/plant-west.md) 81/100 and [Bryan Building](fit-reports/bryan-building.md) 80/100. The second round was not re-scored.
