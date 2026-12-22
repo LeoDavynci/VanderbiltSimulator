@@ -518,6 +518,89 @@ export const CONFIG = {
       granite: [0.66, 0.66, 0.64] as const, karst: [0.78, 0.69, 0.54] as const, dark: [0.3, 0.29, 0.27] as const,
       sandstone: [0.7, 0.58, 0.44] as const, limestone: [0.85, 0.82, 0.75] as const, slab: [0.74, 0.72, 0.66] as const,
     },
+    // Hand shaped garden stones (kinds with their own mineral, src/world/carvedRock.ts and gardenStones.ts). Shape amounts are in
+    // rock space (half the size box), sink and foot heights in meters, colours meant for noon sun.
+    garden: {
+      level: 3 as const, lump: [1.25, 1.15, 1.25] as const, rough: 0.05, snap: 0.075, lean: 0.62, sink: 0.12,
+      upFace: [0.25, 0.7] as const, hollowDark: 0.42,
+      foot: 0.5, footLow: 0.0, footHigh: 0.13, footWave: 0.1, footTone: [0.33, 0.24, 0.17] as const,
+      // flute and notch sides are angles from +z toward +x; taper narrows the foot; around and rings are mesh counts
+      pillar: { plinth: [0.88, 0.12, 0.8] as const, around: 36, rings: 10, taper: 0.17, bulge: 0.03, flute: 0.12, fluteSide: 0.95, notch: 0.09, notchSide: 0.4, crown: 0.07 },
+      log: { around: 36, rings: 14, ridge: 0.09, groove: 0.3, hollow: 0.45, waist: 0.3, ragged: 0.12 },
+      pedestal: { base: [0.76, 0.32, 0.72] as const, around: 28, rings: 14, rib: 0.075, course: 0.05 },
+    },
+    // Per mineral: base colour, face to face jitter, noise layers (freq in cycles per meter on x, y, z; up 1 for upward faces,
+    // -1 for steep ones) and vein families (one about every gap meters along n).
+    minerals: {
+      serpentine: { base: [0.8, 0.83, 0.8], jitter: 0.07, stain: [0.4, 0.5, 0.43], layers: [
+        { color: [0.55, 0.6, 0.57], freq: [4, 9, 4], lo: 0.45, hi: 0.8, amount: 0.75, up: -1 },
+        { color: [0.42, 0.52, 0.45], freq: [3, 6, 7], lo: 0.2, hi: 0.62, amount: 0.9, up: 1 },
+        { color: [0.2, 0.27, 0.23], freq: [9, 14, 5], lo: 0.62, hi: 0.8, amount: 0.6 }],
+        specks: [{ color: [0.24, 0.3, 0.27], share: 0.1, amount: 0.28 }, { color: [0.94, 0.96, 0.94], share: 0.16, amount: 0.35 }],
+        veins: [{ n: [0.35, 0.9, 0.25], gap: 0.24, width: 0.014, warp: 0.12, color: [0.24, 0.33, 0.28], missing: 0.3 }] },
+      banded: { base: [0.76, 0.78, 0.77], jitter: 0.08, layers: [
+        { color: [0.42, 0.46, 0.47], freq: [11, 2.2, 3], lo: 0.4, hi: 0.72, amount: 0.85 },
+        { color: [0.93, 0.93, 0.9], freq: [2.5, 2, 6], lo: 0.55, hi: 0.75, amount: 0.8 }],
+        specks: [{ color: [0.3, 0.33, 0.35], share: 0.12, amount: 0.22 }, { color: [0.95, 0.95, 0.93], share: 0.14, amount: 0.35 }],
+        veins: [{ n: [0.92, 0.2, 0.33], gap: 0.26, width: 0.016, warp: 0.07, color: [0.95, 0.95, 0.92], missing: 0.3 }] },
+      slateDark: { base: [0.34, 0.36, 0.37], jitter: 0.14, layers: [
+        { color: [0.45, 0.48, 0.47], freq: [3, 10, 3], lo: 0.5, hi: 0.75, amount: 0.8 },
+        { color: [0.52, 0.49, 0.42], freq: [2, 2, 2], lo: 0.55, hi: 0.8, amount: 0.7, up: 1 }],
+        veins: [{ n: [0.3, 0.92, 0.25], gap: 0.24, width: 0.015, warp: 0.08, color: [0.88, 0.89, 0.87], missing: 0.4 }, { n: [0.85, 0.15, -0.5], gap: 0.7, width: 0.014, warp: 0.08, color: [0.8, 0.82, 0.8], missing: 0.35 }] },
+      quartz: { base: [0.95, 0.96, 0.94], jitter: 0.05, stain: [0.62, 0.43, 0.28], layers: [
+        { color: [0.74, 0.79, 0.81], freq: [2, 3, 2], lo: 0.5, hi: 0.8, amount: 0.8 },
+        { color: [0.9, 0.84, 0.7], freq: [5, 5, 5], lo: 0.6, hi: 0.8, amount: 0.6 }],
+        veins: [{ n: [0.4, 0.7, 0.6], gap: 0.4, width: 0.012, warp: 0.09, color: [0.66, 0.68, 0.68], missing: 0.3 }] },
+      rustGranite: { base: [0.64, 0.68, 0.64], jitter: 0.045, stain: [0.84, 0.63, 0.36], layers: [
+        { color: [0.5, 0.55, 0.53], freq: [2, 5, 2], lo: 0.5, hi: 0.8, amount: 0.6 },
+        { color: [0.78, 0.79, 0.73], freq: [6, 4, 6], lo: 0.6, hi: 0.8, amount: 0.6 }],
+        veins: [{ n: [0.25, 0.9, 0.35], gap: 0.3, width: 0.02, warp: 0.16, color: [0.95, 0.95, 0.89], missing: 0.15 }, { n: [0.85, -0.4, 0.3], gap: 0.45, width: 0.016, warp: 0.16, color: [0.95, 0.95, 0.89], missing: 0.2 }] },
+      pinkGranite: { base: [0.84, 0.77, 0.71], jitter: 0.06, layers: [
+        { color: [0.72, 0.5, 0.41], freq: [2.5, 4, 2.5], lo: 0.5, hi: 0.75, amount: 0.8 },
+        { color: [0.92, 0.89, 0.85], freq: [4, 5, 4], lo: 0.55, hi: 0.8, amount: 0.75 }],
+        veins: [{ n: [0.2, 0.85, 0.5], gap: 0.3, width: 0.015, warp: 0.08, color: [0.55, 0.38, 0.32], missing: 0.4 }] },
+      lichenSlab: { base: [0.78, 0.77, 0.65], jitter: 0.1, layers: [
+        { color: [0.63, 0.62, 0.49], freq: [7, 7, 7], lo: 0.5, hi: 0.72, amount: 0.8, up: 1 },
+        { color: [0.85, 0.85, 0.75], freq: [3, 12, 3], lo: 0.35, hi: 0.65, amount: 0.8, up: -1 },
+        { color: [0.67, 0.72, 0.59], freq: [2, 2, 2], lo: 0.5, hi: 0.75, amount: 0.7 }],
+        specks: [{ color: [0.42, 0.42, 0.34], share: 0.08, amount: 0.45 }, { color: [0.85, 0.85, 0.76], share: 0.1, amount: 0.45 }], veins: [] },
+      ochre: { base: [0.84, 0.64, 0.45], jitter: 0.05, layers: [
+        { color: [0.72, 0.46, 0.27], freq: [1.5, 9, 1.5], lo: 0.5, hi: 0.75, amount: 0.8 },
+        { color: [0.92, 0.79, 0.62], freq: [2, 4, 2], lo: 0.55, hi: 0.8, amount: 0.7 }],
+        veins: [{ n: [0.25, 0.9, -0.3], gap: 0.16, width: 0.014, warp: 0.05, color: [0.6, 0.36, 0.2], missing: 0.35 }] },
+      ochreRough: { base: [0.67, 0.49, 0.31], jitter: 0.13, specks: [{ color: [0.36, 0.26, 0.17], share: 0.12, amount: 0.5 }, { color: [0.9, 0.72, 0.46], share: 0.1, amount: 0.5 }], layers: [
+        { color: [0.45, 0.31, 0.18], freq: [9, 9, 9], lo: 0.55, hi: 0.75, amount: 0.8 },
+        { color: [0.82, 0.58, 0.33], freq: [3, 3, 3], lo: 0.5, hi: 0.75, amount: 0.7 },
+        { color: [0.74, 0.67, 0.5], freq: [5, 5, 5], lo: 0.6, hi: 0.8, amount: 0.6, up: 1 }], veins: [] },
+      gneiss: { base: [0.84, 0.86, 0.85], jitter: 0.08, specks: [{ color: [0.25, 0.28, 0.3], share: 0.14, amount: 0.28 }, { color: [0.97, 0.98, 0.97], share: 0.25, amount: 0.5 }, { color: [0.5, 0.54, 0.57], share: 0.16, amount: 0.35 }], layers: [
+        { color: [0.45, 0.48, 0.5], freq: [23, 23, 11], lo: 0.58, hi: 0.74, amount: 0.6 },
+        { color: [0.68, 0.71, 0.73], freq: [3, 5, 1.5], lo: 0.5, hi: 0.8, amount: 0.5 }], veins: [{ n: [0.75, 0.6, 0.2], gap: 0.12, width: 0.014, warp: 0.05, color: [0.3, 0.33, 0.35], missing: 0.6 }] },
+      hollowLimestone: { base: [0.93, 0.91, 0.85], jitter: 0.045, stain: [0.86, 0.74, 0.55], layers: [
+        { color: [0.76, 0.76, 0.72], freq: [8, 8, 8], lo: 0.6, hi: 0.8, amount: 0.6 },
+        { color: [0.88, 0.8, 0.66], freq: [2, 3, 2], lo: 0.6, hi: 0.85, amount: 0.5 }],
+        veins: [{ n: [0.5, 0.6, 0.62], gap: 0.42, width: 0.012, warp: 0.1, color: [0.7, 0.68, 0.62], missing: 0.35 }] },
+      columnRust: { base: [0.7, 0.44, 0.24], jitter: 0.05, layers: [
+        { color: [0.52, 0.32, 0.18], freq: [4, 2, 4], lo: 0.5, hi: 0.75, amount: 0.7 },
+        { color: [0.82, 0.58, 0.35], freq: [5, 3, 5], lo: 0.55, hi: 0.8, amount: 0.8 }], veins: [] },
+      columnGrey: { base: [0.66, 0.57, 0.45], jitter: 0.08, layers: [
+        { color: [0.46, 0.38, 0.29], freq: [14, 1, 14], lo: 0.5, hi: 0.7, amount: 0.8 },
+        { color: [0.76, 0.7, 0.6], freq: [10, 1.5, 10], lo: 0.6, hi: 0.8, amount: 0.7 }], veins: [] },
+      columnTop: { base: [0.82, 0.76, 0.66], jitter: 0.08, layers: [{ color: [0.62, 0.45, 0.29], freq: [5, 5, 5], lo: 0.55, hi: 0.75, amount: 0.8 }], veins: [] },
+      plinthStone: { base: [0.88, 0.86, 0.79], jitter: 0.03, layers: [{ color: [0.76, 0.72, 0.62], freq: [4, 8, 4], lo: 0.5, hi: 0.8, amount: 0.6 }], veins: [] },
+      petrified: { base: [0.44, 0.42, 0.34], jitter: 0.22, layers: [
+        { color: [0.72, 0.7, 0.6], freq: [22, 22, 1.8], lo: 0.55, hi: 0.7, amount: 0.9 },
+        { color: [0.22, 0.2, 0.17], freq: [16, 16, 1.2], lo: 0.55, hi: 0.7, amount: 0.8 },
+        { color: [0.66, 0.47, 0.26], freq: [10, 10, 1], lo: 0.66, hi: 0.8, amount: 0.8 },
+        { color: [0.38, 0.42, 0.26], freq: [3, 3, 2], lo: 0.55, hi: 0.8, amount: 0.5, up: 1 }], veins: [] },
+      petrifiedEnd: { base: [0.8, 0.56, 0.28], jitter: 0.16, layers: [{ color: [0.92, 0.8, 0.58], freq: [9, 9, 9], lo: 0.5, hi: 0.7, amount: 0.9 }, { color: [0.45, 0.28, 0.14], freq: [7, 7, 7], lo: 0.6, hi: 0.75, amount: 0.8 }], veins: [] },
+      petrifiedHeart: { base: [0.78, 0.68, 0.48], jitter: 0.15, layers: [{ color: [0.36, 0.28, 0.19], freq: [12, 12, 3], lo: 0.5, hi: 0.7, amount: 0.8 }], veins: [] },
+      pedestalShaft: { base: [0.78, 0.68, 0.51], jitter: 0.08, layers: [
+        { color: [0.52, 0.43, 0.3], freq: [9, 3, 9], lo: 0.5, hi: 0.7, amount: 0.95 },
+        { color: [0.88, 0.82, 0.68], freq: [4, 7, 4], lo: 0.55, hi: 0.8, amount: 0.7 }], veins: [] },
+      pedestalBase: { base: [0.87, 0.83, 0.71], jitter: 0.06, layers: [
+        { color: [0.66, 0.62, 0.49], freq: [5, 6, 5], lo: 0.52, hi: 0.78, amount: 0.7 },
+        { color: [0.8, 0.66, 0.42], freq: [3, 3, 3], lo: 0.6, hi: 0.8, amount: 0.5 }], veins: [] },
+    },
   },
   // Grass tufts (opt-in Massing.tufts, src/world/grassTufts.ts): blades per clump, shortest blade as a fraction of the
   // tuft height, outward lean per meter of blade, blade foot half width, colour jitter, and green and straw colours.

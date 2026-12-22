@@ -164,7 +164,18 @@ export interface ArchOpening { width: number; spring: number; height: number; or
 export interface ParapetGable { u: number; w: number; axis?: "u" | "w"; flip?: boolean; width: number; eave: number; rise: number; above: number; apex: number; kneeler: [number, number]; foot?: number; tone?: SlabTone }
 // Landscape boulder (opt-in, Garland rock garden): base centre in the grid frame, full size [width across, height, depth along u] in meters,
 // turn in degrees off the grid like Slab.turn, kind picks the stone, seed makes each rock unique and stable.
-export interface Boulder { u: number; w: number; size: [number, number, number]; turn?: number; kind: "granite" | "karst" | "dark" | "sandstone" | "limestone" | "slab"; seed: number; y?: number }
+/** Stones with a mineral of their own (src/world/gardenStones.ts); pillar, log and pedestal are whole built shapes. */
+export type GardenStoneKind = "serpentine" | "banded" | "slateDark" | "quartz" | "rustGranite" | "pinkGranite" | "lichenSlab" | "ochre" | "ochreRough" | "gneiss" | "hollowLimestone" | "pillar" | "log" | "pedestal";
+/**
+ * Hand shape of a garden rock. Rock space: x (east) and z (north) run -1..1 across the size box, y is 0 at the ground and 1 at the top.
+ * planes are broken faces [nx, ny, nz, d] keeping the side where n.p <= d; dents and stains are balls [x, y, z, radius(, depth)].
+ */
+export interface RockShape {
+  planes?: [number, number, number, number][]; lump?: [number, number, number]; level?: 2 | 3; rough?: number;
+  dents?: [number, number, number, number, number][]; stains?: [number, number, number, number][];
+  ledge?: [number, number]; // bedding courses over the height, and how far each sets back
+}
+export interface Boulder { u: number; w: number; size: [number, number, number]; turn?: number; kind: "granite" | "karst" | "dark" | "sandstone" | "limestone" | "slab" | GardenStoneKind; seed: number; y?: number; shape?: RockShape }
 // Grass tuft (opt-in, Garland rock garden): base centre in the grid frame, tip height and spread in meters, dry for straw colour.
 export interface Tuft { u: number; w: number; h: number; r: number; seed: number; dry?: boolean }
 // Opt-in square pyramid (Benton Chapel tower cap and spire): base centre (u, w) at height y above the building base, half the base

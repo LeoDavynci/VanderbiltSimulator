@@ -6,7 +6,8 @@ import { addWaveRoof } from "./waveRoof";
 import { addSail } from "./buildingSails";
 import { addSculpture } from "./buildingSculpture";
 import { addCantedWindow } from "./buildingCantedWindows";
-import { addBoulder } from "./boulderGeometry";
+import { addBoulder, type BoulderKind } from "./boulderGeometry";
+import { addGardenStone, isGardenStone } from "./gardenStones";
 import { addGrassTuft } from "./grassTufts";
 import { addMedicalDrive } from "./medicalDrive";
 import { addEskind } from "./eskindExterior";
@@ -938,8 +939,12 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   }
   for (const sculpture of mass.sculptures ?? []) addSculpture(roofs, mass.grid, sculpture, groundAt); // opt-in lawn sculptures
   for (const b of mass.boulders ?? []) { // opt-in landscape boulders (Garland rock garden); y lifts the base, e.g. onto a plinth
-    const [x, z] = gridPoint(mass.grid, b.u, b.w);
-    addBoulder(roofs, { x, y: groundAt(x, z) + (b.y ?? 0), z, size: b.size, yaw: (mass.grid + (b.turn ?? 0)) * RAD, kind: b.kind, seed: b.seed });
+    const [x, z] = gridPoint(mass.grid, b.u, b.w), y = groundAt(x, z), yaw = (mass.grid + (b.turn ?? 0)) * RAD;
+    if (isGardenStone(b)) { // sunk by as much as the ground falls away under its foot
+      const r = Math.max(b.size[0], b.size[2]) / 2;
+      const low = Math.min(...[[r, 0], [-r, 0], [0, r], [0, -r]].map(([dx, dz]) => groundAt(x + dx!, z + dz!)));
+      addGardenStone(roofs, { x, y: y + (b.y ?? 0), z, size: b.size, yaw, kind: b.kind, seed: b.seed, shape: b.shape, drop: Math.max(0, y - low) });
+    } else addBoulder(roofs, { x, y: y + (b.y ?? 0), z, size: b.size, yaw, kind: b.kind as BoulderKind, seed: b.seed });
   }
   for (const t of mass.tufts ?? []) { // opt-in grass tufts (Garland rock garden)
     const [x, z] = gridPoint(mass.grid, t.u, t.w);
