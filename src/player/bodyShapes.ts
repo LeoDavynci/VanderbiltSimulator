@@ -88,7 +88,7 @@ const pair = (g: Geo): Geo => join(g, mirrorX(g));
 
 // Joint space: the torso joint is the hip center, the head joint the neck base 0.58 above it, the arm joints hang from the shoulder
 // and elbow, leg joints from hip, knee and ankle. Bones run down -y; the face looks +z. Lengths match CONFIG.riderBody.
-const HEAD: readonly Ring[] = [
+export const HEAD: readonly Ring[] = [
   { y: 0.072, rx: 0.03, rz: 0.022, z: 0.056 }, { y: 0.09, rx: 0.058, rz: 0.056, z: 0.04 }, { y: 0.12, rx: 0.066, rz: 0.08, z: 0.022 },
   { y: 0.16, rx: 0.074, rz: 0.094, z: 0.01 }, { y: 0.2, rx: 0.077, rz: 0.1, z: 0.004 }, { y: 0.245, rx: 0.075, rz: 0.098 },
   { y: 0.28, rx: 0.061, rz: 0.082, z: -0.005 }, { y: 0.305, rx: 0.032, rz: 0.044, z: -0.01 },
@@ -114,7 +114,7 @@ const PELVIS: readonly Ring[] = [
 const scaleRings = (rings: readonly Ring[], s: number, dz = 0): Ring[] => rings.map((r) => ({ ...r, rx: r.rx * s, rz: r.rz * s, z: (r.z ?? 0) * s + dz }));
 /** Hair shell: the top of the head grown by s, its rim raised in front so the hairline sits on the forehead and the nape drops.
  * Grown upward too, and never rotated, or the skull shows through in patches. */
-const shell = (s: number, fromY: number, tilt: number, seg = 10): Geo => {
+export const shell = (s: number, fromY: number, tilt: number, seg = 10): Geo => {
   const rings = scaleRings(HEAD.filter((r) => r.y >= fromY), s).map((r) => ({ ...r, y: r.y + (s - 1) * 0.15 }));
   const g = loft(rings, seg, false, true);
   for (let k = 0; k < seg; k++) g.positions[k * 3 + 1] = Math.min(rings[1]!.y - 0.003, rings[0]!.y + Math.cos((2 * Math.PI * k) / seg) * tilt * 0.11);

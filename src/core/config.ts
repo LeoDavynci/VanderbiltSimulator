@@ -1079,6 +1079,9 @@ export const CONFIG = {
     cascadeBias: 0.0045, cascadeNormalBias: 0.03, cacheSec: 5, minRefreshSec: 1 / 30, cacheMotionEpsilon: 0.001, cacheLightAngleDeg: 3,
   },
   crowd: {
+    // Distance levels (player/bodyLod.ts): the nearer shapes up to near meters from the camera, band meters of slack either way.
+    // fullBodies: how many students can wear the full body at once, for holdSec after their last reason to.
+    lod: { near: 40, band: 2, fullBodies: 6, holdSec: 4, moodWeight: 0.7 },
     count: 280, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, // pool size (shared by every graphics tier's crowdMul), then meters from the player: people appear 25 to 80 m away and are recycled past 92 m
     speedMin: 1, speedMax: 2.6, heightVar: 0.02, roamMinSec: 5, roamMaxSec: 15, spawnAttempts: 8,
     sepRadius: 1.4, sepStrength: 1.6, offsetMax: 1.8, offsetRate: 4, // separation push (personal space) and its smoothing, meters and 1/s

@@ -167,6 +167,7 @@ The order puts what you asked for (faces, talking, emotes, cutscenes) ahead of t
    - Verify inactive slots submit zero and a camera whip shows no ghosts, missing riders or origin mesh.
    - Test host caps, per-level triangles, stable selection, phase continuity and abrupt camera moves.
    - Walk across both thresholds in rain with 50+ actors. Check hats, skin, bags, phones and shadow transitions. Repeat the laptop check.
+   - Built: `peopleRenderer.ts` packs only live people; `bodyLod.ts` has the two levels (measured in `body-shapes.test.ts`: at most 1,050 and 350 triangles, about 24 hosts across both); up to six students wear a full body for a scene cue (`Crowd.actor`) or while reacting to the player with a spoken line. The renderer stays inside `Crowd`, not wired through `main.ts`. Faces and features on the near level are blocks. Running game at noon: 74 students, 35.6k triangles, 21 draws. Not done: the rain walk across the threshold and the laptop check.
 
 10. **Share NPC batches (only if step 9 draw counts call for it).** Switch `roomPeople.ts` and `professors.ts` to the renderer via `src/main.ts`. Preserve ownership, staggered uploads, seat occupancy, tags and indoor filtering.
    - Extend `room-people`, `professor-spawn` and `professors`.

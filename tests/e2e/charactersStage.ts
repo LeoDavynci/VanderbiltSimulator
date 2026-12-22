@@ -1,10 +1,11 @@
 // Runs in the page (served by Vite), so these are the classes and config the game itself runs. Posed rows at fixed animation
 // times on a plain floor high above campus, so trees, weather props and terrain never get between two captures.
-import { Color3, MeshBuilder, StandardMaterial, type Scene } from "@babylonjs/core";
+import { Color3, MeshBuilder, StandardMaterial, type Scene, type TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../../src/core/config";
 import { mulberry32 } from "../../src/props/ambientMath";
 import { play, type ActorCue } from "../../src/player/actorCue";
 import { Avatar } from "../../src/player/avatar";
+import { PeopleRenderer } from "../../src/systems/peopleRenderer";
 import { avatarPose, type AvatarPose, type AvatarState } from "../../src/player/avatarAnim";
 import { defaultLook, randomLook, type Look } from "../../src/player/character";
 import { addMood, type Mood } from "../../src/player/facePose";
@@ -15,7 +16,7 @@ import { EMOTES } from "../../src/player/emotes";
 const Y = 150, TAU = Math.PI * 2;
 const stand: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0 };
 const bend = (state: AvatarState, x: number): Spot => ({ state, x, yaw: Math.PI / 2 });
-interface Spot { cues?: ActorCue[]; at?: number; look?: Partial<Look>; pose?: Partial<AvatarPose>; hand?: HandShape; scale?: number; mood?: Mood; speaking?: boolean; state: AvatarState; x: number; z?: number; yaw?: number; seed?: number; disguise?: ActiveDisguise; glider?: boolean }
+interface Spot { level?: 1 | 2; cues?: ActorCue[]; at?: number; look?: Partial<Look>; pose?: Partial<AvatarPose>; hand?: HandShape; scale?: number; mood?: Mood; speaking?: boolean; state: AvatarState; x: number; z?: number; yaw?: number; seed?: number; disguise?: ActiveDisguise; glider?: boolean }
 const eight = [...Array(8).keys()];
 /** Side -1 asks and waves; side 1 listens, raises a brow, points and laughs. */
 const exchange = (side: -1 | 1): ActorCue[] => {
@@ -55,6 +56,11 @@ const ROWS: Record<string, { dist: number; spots: Spot[] }> = {
   // The two-shot from docs/plans/character-overhaul.md, played by scene cues and stopped at four moments (left to right).
   ...Object.fromEntries([0.8, 2.2, 3.8, 5.2].map((at, n) => [`exchange-${n + 1}`, { dist: 3.6, spots: ([-1, 1] as const).map((side) => ({
     state: stand, x: side * 0.6, yaw: -side * (Math.PI / 2 - 0.7), at, seed: side < 0 ? undefined : 7, cues: exchange(side) })) }])),
+  // The same six students as the full body (front), the near crowd level and the far one, front and side.
+  ...Object.fromEntries([["levels", 0], ["levels-side", Math.PI / 2]].map(([name, yaw]) => [name, { dist: 7, spots: ([undefined, 1, 2] as const).flatMap((level, row) =>
+    [3, 8, 19, 21, 33, 40].map((seed, i) => ({ state: stand, seed, level, yaw: yaw as number, x: (i - 2.5) * 0.75 + (row - 1) * 4.7 }))) }])),
+  // Close up: full body and near level of two students, side by side.
+  "levels-near": { dist: 3.2, spots: [3, 21].flatMap((seed, i) => ([undefined, 1] as const).map((level, k) => ({ state: stand, seed, level, yaw: 0.4, x: (i * 2 + k - 1.5) * 0.7 }))) },
   "mouths": { dist: 0.9, spots: (["a", "e", "o"] as const).map((v, i) => ({ state: stand, x: (i - 1) * 0.34, pose: { mouthOpen: v === "a" ? 0.6 : v === "e" ? 0.45 : 0.75, mouthWide: v === "a" ? 0 : v === "e" ? 0.8 : -0.8 } })) },
   "special-faces": { dist: 1.3, spots: DISGUISE_IDS.flatMap((disguise, n) => [0, 1].map((i) => ({ state: stand, disguise, x: (n * 2 + i) * 0.45 - 0.68, pose: i ? { mouthOpen: 0.9, smile: -0.5, browInner: -1 } : {} }))) },
 };
@@ -63,7 +69,7 @@ export const SHOTS = Object.keys(ROWS);
 export interface StageGame { scene: Scene; systems: object[] }
 export interface StageWalker { rescue(x: number, y: number, z: number): void; setFixedView(v: { pos: number[]; target: number[] }): void }
 
-let live: Avatar[] = [];
+let live: Avatar[] = [], crowds: PeopleRenderer[] = [];
 /** Poses one row and aims the camera at it. Returns the frame number it was set up on. */
 export function shoot(name: string, game: StageGame, walker: StageWalker): number {
   const { scene } = game, row = ROWS[name]!;
@@ -77,8 +83,11 @@ export function shoot(name: string, game: StageGame, walker: StageWalker): numbe
     walker.rescue(0, 0, -60); // the player stays out of frame
   }
   for (const a of live) a.dispose();
+  for (const c of crowds) c.dispose();
+  crowds = [];
   live = row.spots.map((s) => {
-    const a = new Avatar(scene, { ...(s.seed === undefined ? defaultLook() : randomLook(mulberry32(s.seed))), ...s.look }, true, s.disguise ?? null);
+    const look = { ...(s.seed === undefined ? defaultLook() : randomLook(mulberry32(s.seed))), ...s.look };
+    const a = new Avatar(scene, look, !s.level, s.disguise ?? null);
     a.setGlider(s.glider === true);
     a.place(s.x, Y, s.z ?? 0, s.yaw ?? 0);
     let pose = { ...avatarPose(s.state), ...s.pose };
@@ -92,6 +101,14 @@ export function shoot(name: string, game: StageGame, walker: StageWalker): numbe
     a.apply(pose);
     a.updateFace(0);
     if (s.scale) a.root.scaling.setAll(s.scale);
+    if (s.level) {
+      const people = new PeopleRenderer(scene, [look], () => false);
+      a.root.computeWorldMatrix(true);
+      for (const n of a.root.getDescendants(false) as TransformNode[]) n.computeWorldMatrix(true);
+      people.write(0, s.level, a, { phone: false, umbrella: false });
+      people.flush();
+      crowds.push(people);
+    }
     return a;
   });
   const face = /faces|mouths/.test(name), eye = face ? (name === "special-faces" ? 1.75 : 1.6) : name === "hands" ? 0.8 : 0.9;

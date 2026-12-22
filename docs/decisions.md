@@ -67,4 +67,6 @@
 - Close-up character detail shows only in cutscenes and direct interactions.
 - Dialogue is text with synthesized Animal Crossing style peeps, no recorded voices.
 - Friends see each other's facial acting only when nearby. Body build stays hidden in the menu.
+- Crowd students are drawn at two levels, near (through 40 m) and far, and wear the full body only for a scene or while
+  reacting to the player. Full skeletal animation baking is deferred.
 - Cutscene camera moves and subtitles are deferred until the first quest.
