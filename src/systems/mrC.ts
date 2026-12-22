@@ -1,6 +1,6 @@
 // Rare roaming Mr. C mascot NPC: rolls a 10% spawn chance once per play session/load once gameplay starts,
 // shows a brief toast hint when spawned nearby, strolls the sidewalk graph, and pops a comedic line when approached.
-import { Color3, DynamicTexture, Mesh, MeshBuilder, StandardMaterial, type Scene } from "@babylonjs/core";
+import type { Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
@@ -14,17 +14,16 @@ import { Avatar, geoMesh, paint, personMaterial } from "../player/avatar";
 import { advancePhase, avatarPose, smoothYaw, strideLen } from "../player/avatarAnim";
 import { MR_C_COLORS, mrCParts } from "../player/mrCShape";
 import type { Graph } from "../props/sidewalkGraph";
-import { disposeTag, makeNameTag, placeTag } from "./nameTag";
+import { SpeakerLabel } from "../ui/speakerLabel";
 
 const K = CONFIG.mrC;
-
-interface Bubble { mesh: Mesh; tex: DynamicTexture; mat: StandardMaterial; born: number; active: boolean }
 
 export class MrC implements System {
   private rolled = false;
   private avatar: Avatar | null = null;
-  private tag: Mesh | null = null;
-  private bubble: Bubble | null = null;
+  private label: SpeakerLabel | null = null;
+  private line = "";
+  private saidAt = -Infinity;
   private wanderer: Wanderer | null = null;
   private time = 0;
   private phase = 0;
@@ -62,24 +61,6 @@ export class MrC implements System {
     return av;
   }
 
-  private makeBubble(): Bubble {
-    const tex = new DynamicTexture("mrCBarkTex", { width: 768, height: 128 }, this.scene, true);
-    tex.hasAlpha = true;
-    const mat = new StandardMaterial("mrCBarkMat", this.scene);
-    mat.diffuseTexture = tex;
-    mat.emissiveColor = Color3.White();
-    mat.disableLighting = true;
-    mat.useAlphaFromDiffuseTexture = true;
-    mat.backFaceCulling = false;
-    const mesh = MeshBuilder.CreatePlane("mrCBark", { width: K.barkWidth, height: K.barkWidth / 6 }, this.scene);
-    mesh.material = mat;
-    mesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
-    mesh.isPickable = false;
-    mesh.layerMask = CONFIG.render.sharedLayerMask;
-    mesh.setEnabled(false);
-    return { mesh, tex, mat, born: 0, active: false };
-  }
-
   /** Says the line with the whole body, to the player. In a scene already, only the mouth moves. */
   private act(text: string): void {
     const listener = () => { const p = this.player(); return { x: p.x, y: this.heightAt(p.x, p.z) + CONFIG.avatar.cue.eyeY, z: p.z }; };
@@ -90,36 +71,14 @@ export class MrC implements System {
   private showLine(text: string): void {
     this.act(text);
     if (this.wanderer && isSpoken(text)) this.events.emit("speech", { text, x: this.wanderer.x, z: this.wanderer.z, seed: 2 });
-    if (!this.bubble) this.bubble = this.makeBubble();
-    const { tex, mesh } = this.bubble;
-    const ctx = tex.getContext() as CanvasRenderingContext2D;
-    ctx.clearRect(0, 0, 768, 128);
-    let size = 40;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    for (ctx.font = `bold ${size}px Barlow, sans-serif`; ctx.measureText(text).width > 690 && size > 20; ctx.font = `bold ${size}px Barlow, sans-serif`) size -= 2;
-    const w = ctx.measureText(text).width + 44, h = size + 24;
-    ctx.shadowColor = "transparent";
-    ctx.fillStyle = "rgba(18, 18, 22, 0.82)";
-    ctx.beginPath();
-    ctx.roundRect(384 - w / 2, 64 - h / 2, w, h, h / 2);
-    ctx.fill();
-    ctx.shadowColor = "rgba(0,0,0,0.85)";
-    ctx.shadowBlur = 6;
-    ctx.shadowOffsetX = 2;
-    ctx.shadowOffsetY = 2;
-    ctx.fillStyle = "#f2c64d";
-    ctx.fillText(text, 384, 66);
-    tex.update();
-    this.bubble.born = this.time;
-    this.bubble.active = true;
-    mesh.setEnabled(true);
+    this.line = text;
+    this.saidAt = this.time;
   }
 
   spawnAt(x: number, z: number, yaw = 0, emitHint = true): void {
     this.clear();
     this.avatar = this.buildAvatar();
-    this.tag = makeNameTag(this.scene, "mrC", "Mr. C");
+    this.label = new SpeakerLabel("Mr. C", "gold");
     this.wanderer = new Wanderer(x, z, yaw, this.graph, K.wander);
     this.rolled = true;
     if (emitHint) this.events.emit("toast", { title: MR_C_HINT_TITLE, body: MR_C_HINT_BODY });
@@ -147,14 +106,9 @@ export class MrC implements System {
   clear(): void {
     this.avatar?.dispose();
     this.avatar = null;
-    if (this.tag) disposeTag(this.tag);
-    this.tag = null;
-    if (this.bubble) {
-      this.bubble.mesh.dispose();
-      this.bubble.mat.dispose();
-      this.bubble.tex.dispose();
-      this.bubble = null;
-    }
+    this.label?.dispose();
+    this.label = null;
+    this.saidAt = -Infinity;
     this.wanderer = null;
   }
 
@@ -178,20 +132,12 @@ export class MrC implements System {
     av.place(w.x, y, w.z, w.yaw);
     av.setVisible(true);
     const headTopY = y + CONFIG.student.height * K.heightScale;
-    if (this.tag) placeTag(this.scene, this.tag, w.x, headTopY + K.tagLift, w.z);
     if (d < K.greetM && !av.acting && this.isPlaying() && this.time - this.lastGreet >= K.greetCooldownSec) {
       this.greetNow();
     }
-    if (this.bubble?.active) {
-      const age = this.time - this.bubble.born;
-      if (age >= K.barkLifeSec) {
-        this.bubble.active = false;
-        this.bubble.mesh.setEnabled(false);
-      } else {
-        this.bubble.mesh.position.set(w.x, headTopY + K.barkLift + K.barkRise * age, w.z);
-        this.bubble.mesh.visibility = barkAlpha(age, K.barkLifeSec, CONFIG.crowd.barks.fadeIn, CONFIG.crowd.barks.fadeOut);
-        this.bubble.mesh.setEnabled(true);
-      }
-    }
+    const age = this.time - this.saidAt;
+    if (age < K.barkLifeSec) this.label?.say(this.line, barkAlpha(age, K.barkLifeSec, CONFIG.crowd.barks.fadeIn, CONFIG.crowd.barks.fadeOut));
+    else this.label?.hush();
+    this.label?.place(this.scene, w.x, headTopY + K.tagLift, w.z, dt);
   }
 }

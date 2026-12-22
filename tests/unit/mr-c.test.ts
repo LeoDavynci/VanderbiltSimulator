@@ -9,7 +9,7 @@ describe("mrCMath", () => {
     expect(CONFIG.mrC.spawnChance).toBe(0.1);
     expect("showRange" in CONFIG.mrC).toBe(false);
     expect(CONFIG.mrC.tagLift).toBeGreaterThan(CONFIG.chancellor.tagLift);
-    expect(CONFIG.mrC.barkLift).toBeGreaterThan(CONFIG.chancellor.barkLift);
+    expect(CONFIG.mrC.tagLift).toBeGreaterThan(CONFIG.chancellor.tagLift);
   });
 
   it("picks greeting lines without repeating the last one", () => {

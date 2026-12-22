@@ -10,6 +10,18 @@ export const CHANCELLOR_LINES: readonly string[] = [
   "Bold choice of route. Very ambitious.",
   "If you see a golden squirrel, tell no one.",
   "Keep up the great work, Commodore.",
+  // History facts. Sources in docs/npc-facts.md.
+  "The Commodore's $1 million gift started all this in 1873.",
+  "Our first chancellor, Landon Garland, served 1875 to 1893.",
+  "Bishop McTyeire planted many of these trees himself.",
+  "This campus is an accredited arboretum. Mind the trees.",
+  "Women have attended classes here every year since 1875.",
+  "Our first gymnasium, Old Gym, was finished in 1880.",
+  "Kirkland Hall burned in 1905. Classes met the next morning.",
+  "Campus children raised $553 for a new clock and bell.",
+  "Vanderbilt and the Methodist Church parted ways in 1914.",
+  "Chancellor Kirkland served 44 years. Imagine the emails.",
+  "Peabody College joined Vanderbilt in 1979.",
 ];
 
 export const CHANCELLOR_HINT_TITLE = "Spotted nearby";
