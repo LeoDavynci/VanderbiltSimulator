@@ -15,7 +15,7 @@ export interface CalendarHost {
   create(range: { start: number; end: number }): void;
 }
 
-export function buildCalendar(host: CalendarHost): { root: HTMLElement; refresh(): void } {
+export function buildCalendar(host: CalendarHost): { root: HTMLElement; refresh(toFirst?: boolean): void } {
   const root = el("div", "u-cal");
   const body = el("div", "u-cal-body", "", root);
   const blocks = new Map<number, HTMLElement>();
@@ -54,6 +54,7 @@ export function buildCalendar(host: CalendarHost): { root: HTMLElement; refresh(
     div.onpointerdown = (e) => {
       const c = host.classes().find((x) => x.id === id);
       if (!c || e.button !== 0) return;
+      if (e.pointerType !== "mouse" && host.selected() !== id) { e.stopPropagation(); return; } // a finger scrolls the day here; a tap selects (onclick), and the selected block drags
       e.stopPropagation(); e.preventDefault();
       host.select(id);
       const mode = (e.target as HTMLElement).classList.contains("top") ? "start" : (e.target as HTMLElement).classList.contains("bottom") ? "end" : "move";
@@ -69,6 +70,7 @@ export function buildCalendar(host: CalendarHost): { root: HTMLElement; refresh(
       };
       div.onpointerup = div.onpointercancel = () => { div.onpointermove = div.onpointerup = div.onpointercancel = null; const now = host.classes().find((x) => x.id === id); if (moved && now) host.change(id, { start: now.start, end: now.end }, true); };
     };
+    div.onclick = () => { if (host.selected() !== id) host.select(id); };
     blocks.set(id, div);
     return div;
   };
@@ -77,6 +79,11 @@ export function buildCalendar(host: CalendarHost): { root: HTMLElement; refresh(
   body.onpointerdown = (e) => {
     if (e.button !== 0 || e.target !== body && !(e.target as HTMLElement).classList.contains("u-cal-hour")) return;
     const a = pxToMin(yIn(e));
+    if (e.pointerType !== "mouse") { // a finger scrolls (the browser then cancels the pointer), so only a tap adds a class
+      body.onpointerup = () => { body.onpointerup = body.onpointercancel = null; host.create(newBlock(a, a, lo * 60, hi * 60)); };
+      body.onpointercancel = () => { body.onpointerup = body.onpointercancel = null; };
+      return;
+    }
     host.select(null);
     ghost = el("div", "u-cal-ghost", "", body);
     body.setPointerCapture(e.pointerId);
@@ -92,13 +99,15 @@ export function buildCalendar(host: CalendarHost): { root: HTMLElement; refresh(
     body.onpointercancel = () => { body.onpointermove = body.onpointerup = body.onpointercancel = null; ghost?.remove(); ghost = null; };
   };
 
-  const refresh = (): void => {
+  /** `toFirst` scrolls to the first class again, for a new day. */
+  const refresh = (toFirst = false): void => {
+    if (toFirst) scrolled = false;
     const cs = host.classes(), [l, h] = gridHours(cs);
     if (l !== lo || h !== hi) { lo = l; hi = h; drawGrid(); }
     const cols = columns(cs), keep = new Set(cs.map((c) => c.id));
     for (const [id, div] of blocks) if (!keep.has(id)) { div.remove(); blocks.delete(id); }
     for (const c of cs) place(blocks.get(c.id) ?? makeBlock(c.id), c, cols.get(c.id) ?? { col: 0, cols: 1 });
-    if (!scrolled && cs.length) { scrolled = true; root.scrollTop = Math.max(0, minToPx(Math.min(...cs.map((c) => c.start))) - 12); }
+    if (!scrolled && cs.length) { scrolled = true; requestAnimationFrame(() => { root.scrollTop = Math.max(0, minToPx(Math.min(...cs.map((c) => c.start))) - 12); }); } // next frame: the first call comes before the planner is on the page
   };
   drawGrid();
   return { root, refresh };

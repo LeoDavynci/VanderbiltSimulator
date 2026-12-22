@@ -345,6 +345,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
     leave: () => net.leave(),
   },
   orbit: (turn, tip, zoom, panX, panY) => walker.orbitFront(turn, tip, zoom, panX, panY),
+  frame: (x, y, h) => walker.frameFront(x, y, h),
   squirrel: (build) => {
     walker.setSquirrel(build);
     game.events.emit("modeChanged", { mode: build === null ? "student" : "squirrel" });

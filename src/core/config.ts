@@ -1283,6 +1283,7 @@ export const CONFIG = {
     eyeY: 1.6, mood: 0.5,
   } },
   avatar: {
+    front: { dist: 3.5, turn: 0.26, panX: 0.55, fitM: 2.1, clearM: 5, clearSide: 0.8 }, // character screen camera (m): distance, radians off their nose, sideways offset on a desktop, height kept in view on phones, open space wanted in front of them and to each side of that line
     strideM: 1.5, armRestOut: 0.09, walkSwing: 0.35, walkSwingBack: 0.15, runSwing: 1.0, // walkSwingBack: radians the walking arm swing is moved behind the body, fading out into a run
     armScale: 0.8, leanRun: 0.2, breathHz: 0.3, breathAmp: 0, // no vertical breathing: it reads as bobbing
     yawRate: 14, turnMinSpeed: 0.3, vyRef: 6, airArm: 1.0, airArmRise: 1.2, airArmOut: 0.5, airLeg: 0.5,
