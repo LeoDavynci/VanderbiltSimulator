@@ -1218,7 +1218,8 @@ export const CONFIG = {
   contactAo: { width: 0.9, alpha: 0.34, lift: 0.04 }, // baked contact shadow on the ground around each building: strip width m, darkest alpha at the wall, lift over the ground m
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
   // Tag (src/systems/tag.ts). outSec: seconds you may be outside the ring before you are out of the game. color marks the other players in the world and on the maps; markers grow past markerScaleM meters away. The wall follows the ground in `segments` steps.
-  tag: { inviteKey: "KeyJ", yesKey: "KeyY", noKey: "KeyN", quitKey: "KeyL", inviteRange: 3, radiusM: 40, outSec: 5, segments: 96, wallM: 1.2, wallAlpha: 0.35, markerLiftM: 2.5, markerScaleM: 15, highlightAlpha: 0.35, color: "#ff3326" },
+  tag: { inviteKey: "KeyO", yesKey: "KeyY", noKey: "KeyN", quitKey: "KeyL", inviteRange: 3, radiusM: 40, outSec: 5, segments: 96, wallM: 1.2, wallAlpha: 0.35, markerLiftM: 2.5, markerScaleM: 15, highlightAlpha: 0.35, color: "#ff3326" },
+  race: { maxSpeed: 12 }, // m/s: faster than this is not running
   snow: { throwKey: "KeyF", pickupPitchDeg: 80, lookDownPitchDeg: -89, pickupReach: 2, pickupFloorTolerance: 0.3, pickupSnowMin: 0.15, projectileGravity: 9.81, projectileStepSec: 1 / 60, playerHitRadius: 0.37, seatedHitScale: 0.65, playerHitCenters: [0.37, 0.86, 1.35] as const, projectileSegments: 6, durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },
   scooter: { maxSpeed: 8, reverse: 2, accel: 3.5, stallMin: 1.5, brake: 10, curbBump: 0.15, turnRate: 1.9, hopHeight: 0.5, drag: 1.5 },
   bike: { maxSpeed: 10, reverse: 2, accel: 3.5, stallMin: 1.5, brake: 8, turnRate: 1.5, hopHeight: 0.3, drag: 1 },
@@ -1468,7 +1469,7 @@ export const CONFIG = {
     minElevDeg: -6, // helicopters and planes fly while the sun is above this, birds from ambient.minElevDeg
   },
   stats: { saveSec: 30, syncSec: 60, maxSpeedMps: 80, crashGapSec: 1 }, // how often progress is saved here and to the account, and the fastest movement that still counts as travel
-  features: { soloModes: false, flight: !!import.meta.env?.DEV || (typeof location !== "undefined" && ["localhost", "127.0.0.1"].includes(location.hostname)) }, // flight (double tap Space) is for dev and localhost only; the drone and helicopter stay // speedrun (T), squirrel hunt (G) and snowballs (H): code kept, switched off for players for now
+  features: { soloModes: false, flight: !!(import.meta as { env?: { DEV?: boolean } }).env?.DEV || (typeof location !== "undefined" && ["localhost", "127.0.0.1"].includes(location.hostname)) }, // flight (double tap Space) is for dev and localhost only; the drone and helicopter stay // speedrun (T), squirrel hunt (G) and snowballs (H): code kept, switched off for players for now
   audio: {
     meteor: {
       approachGain: 0.75, approachLowHz: 210, approachHighHz: 1050, smoothingSec: 0.08,

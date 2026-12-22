@@ -1,5 +1,6 @@
 import { cleanTagGame, type TagGame } from "./tag";
 import type { V3 } from "../modes/snow";
+import { RACE_MAX_SEC, RACE_MIN_SEC, type RaceTime } from "./race";
 import { MOUNTED_KICK, MOUNTED_STRIKES, type MountedStrike } from "../player/mountedStrike";
 import { EMOTES, type Emote } from "../player/emotes";
 import { WEATHER_KINDS, type WeatherKind } from "../world/weatherKinds";
@@ -212,7 +213,19 @@ export function parseTagOut(text: string): TagOut | null {
     return m.t === "tinvite" && Number.isInteger(m.to) && finite(m.x) && finite(m.z) ? { t: "tinvite", to: m.to as number, x: m.x, z: m.z } : null;
   } catch { return null; }
 }
-export type ServerMsg = Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState;
+export type RaceOut = { t: "rask"; route: string } | { t: "rtime"; route: string; sec: number };
+export interface RaceBoard { t: "rboard"; route: string; board: RaceTime[] }
+const ROUTE = /^[\w/-]{1,40}>[\w/-]{1,40}$/;
+export function parseRaceOut(text: string): RaceOut | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; route?: unknown; sec?: unknown };
+    if (typeof m.route !== "string" || !ROUTE.test(m.route)) return null;
+    if (m.t === "rask") return { t: "rask", route: m.route };
+    return m.t === "rtime" && typeof m.sec === "number" && m.sec >= RACE_MIN_SEC && m.sec <= RACE_MAX_SEC ? { t: "rtime", route: m.route, sec: m.sec } : null;
+  } catch { return null; }
+}
+
+export type ServerMsg = RaceBoard | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState;
 export type SeatOut = { t: "board"; to: number } | { t: "unboard" };
 
 export function parseSeatOut(text: string): SeatOut | null {
@@ -355,6 +368,11 @@ export function parseServerMsg(text: string): ServerMsg | null {
     if (m.t === "heli") {
       const state = cleanHeliState(m.state), h = heliIndex(m.h);
       return state && h !== null && Number.isInteger(m.take) ? { t: "heli", ...(m.h === undefined ? {} : { h }), state, take: m.take as number } : null;
+    }
+    if (m.t === "rboard") {
+      const rows = m.board as Partial<RaceTime>[];
+      return typeof m.route === "string" && Array.isArray(rows) && rows.every((e) => typeof e?.name === "string" && finite(e.sec))
+        ? { t: "rboard", route: m.route, board: rows.map((e) => ({ name: cleanName(e.name), sec: e.sec! })) } : null;
     }
     if (m.t === "fsae") {
       const at = m.at as Partial<FsaeRest> | null;

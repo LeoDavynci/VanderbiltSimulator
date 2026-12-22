@@ -4,11 +4,15 @@ import { isMountedHit, isSlapHit } from "../../src/player/mountedStrike";
 import { hasRoom } from "../../src/net/seat";
 import { acceptInvite, canInvite, leaveTag, passIt, TAG_IMMUNE_SEC, TAG_INVITE_SEC, TAG_ROUND_SEC, type TagGame } from "../../src/net/tag";
 import { isAdmin, logChat } from "./chatLog";
+import { addTime, raceDay, type RaceTime } from "../../src/net/race";
 import { censor, strike, type Record as Offences } from "./moderation";
+import { Feeds } from "./feeds";
 import { aboard, aboardAny, board, HELI_COUNT, HELI_RESPAWN_SEC, leave as heliLeave, padHeli, respawn, type HeliState } from "../../src/net/heli";
-import { BITE_HIT, cleanLook, cleanName, MAX_PLAYERS, parseDisguiseOut, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSkyOut, parseSeatOut, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type Disguise, type Fsae, type FsaeRest, type Heli, type Say, type Sky, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent, parseTagOut, type TagOut, type TagState, type TagInvited, type TagRefused } from "../../src/net/protocol";
+import { BITE_HIT, cleanLook, cleanName, MAX_PLAYERS, parseDisguiseOut, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSkyOut, parseSeatOut, parseRaceOut, parseTagOut, type TagOut, type TagState, type TagInvited, type TagRefused, type RaceOut, type RaceBoard, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type Disguise, type Fsae, type FsaeRest, type Heli, type Say, type Sky, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
 
-export interface Env { ROOM: DurableObjectNamespace }
+export interface Env { ROOM: DurableObjectNamespace; FEEDS: DurableObjectNamespace }
+export { Feeds };
+const feeds = (env: Env, path: string) => env.FEEDS.get(env.FEEDS.idFromName("daily")).fetch(`https://feeds${path}`);
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
 interface Player { id: number; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; offences: Offences } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0
 
@@ -29,11 +33,16 @@ export default {
         return Response.json({ error: quota ? "quota" : "unavailable" }, { status: quota ? 429 : 503, headers });
       }
     }
+    if (url.pathname === "/news") {
+      const r = await feeds(env, "/read");
+      return new Response(r.body, { status: r.status, headers: { ...CORS, "content-type": "application/json", "cache-control": "public, max-age=3600" } });
+    }
     if (url.pathname !== "/ws") return new Response("Vanderbilt Simulator multiplayer relay", { status: 200 });
     if (req.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });
     if (!room) return new Response("missing room", { status: 400 });
     return env.ROOM.get(env.ROOM.idFromName(room)).fetch(req);
   },
+  async scheduled(_event: ScheduledController, env: Env): Promise<void> { await feeds(env, "/refresh"); },
 };
 
 export class Room implements DurableObject {
@@ -51,6 +60,7 @@ export class Room implements DurableObject {
   private tagEndsAt = 0;
   private tagTimer: ReturnType<typeof setTimeout> | null = null;
   private invites = new Map<string, { x: number; z: number; until: number }>(); // "from:to"
+  constructor(private state: DurableObjectState) {}
 
   async fetch(req: Request): Promise<Response> {
     if (new URL(req.url).pathname === "/status") return Response.json({ online: this.players.size, max: MAX_PLAYERS } satisfies Status);
@@ -98,6 +108,8 @@ export class Room implements DurableObject {
       }
       const tag = parseTagOut(data);
       if (tag) { if (me.hi) this.onTag(from, me, tag); return; }
+      const race = parseRaceOut(data);
+      if (race) { if (me.hi) void this.race(from, me, race); return; }
       const snow = parseSnowThrow(data);
       if (snow) {
         const now = Date.now();
@@ -191,6 +203,16 @@ export class Room implements DurableObject {
     } else if (!game && this.tagTimer) { clearTimeout(this.tagTimer); this.tagTimer = null; }
     this.tag = game;
     this.tell(this.tagState(loser));
+  }
+
+  /** Today's fastest times, kept in the room's storage. A new time is told to everyone.
+   *  shortcut: times are as reported by the player's game; time them on the relay if friends start faking them. */
+  private async race(from: WebSocket, me: Player, m: RaceOut): Promise<void> {
+    const key = `race:${raceDay(new Date())}:${m.route}`;
+    let board = (await this.state.storage.get<RaceTime[]>(key)) ?? [];
+    if (m.t === "rtime") await this.state.storage.put(key, (board = addTime(board, me.name, m.sec)));
+    const text = JSON.stringify({ t: "rboard", route: m.route, board } satisfies RaceBoard);
+    for (const s of m.t === "rtime" ? this.players.keys() : [from]) { try { s.send(text); } catch { /* closing */ } }
   }
 
   /** Show a line to the room: signed in players are recorded under their account name, guests use their own name. */

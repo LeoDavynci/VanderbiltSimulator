@@ -158,5 +158,14 @@ b.ws.close(); late.ws.close(); crowd.forEach((c) => c.ws.close());
   check(x.tag.at(-1).game === null && x.tag.at(-1).loser === x.id, "when time runs out, whoever is it loses");
   x.ws.close(); z.ws.close();
 }
+// Daily race: asking gets today's board, a time is told to the room, and only a better time replaces it.
+const runner = await open("R", room + "-race"), fan = await open("F", room + "-race"); await wait(200);
+const boards = [];
+fan.ws.addEventListener("message", (e) => { if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "rboard") boards.push(m); } });
+runner.ws.send(JSON.stringify({ t: "hi", name: "Run" })); fan.ws.send(JSON.stringify({ t: "hi", name: "Fan" })); await wait(200);
+for (const sec of [60, 90]) { runner.ws.send(JSON.stringify({ t: "rtime", route: "w1>w2", sec })); await wait(200); }
+fan.ws.send(JSON.stringify({ t: "rask", route: "w1>w2" })); await wait(200);
+check(boards.length === 3 && boards.at(-1).board.length === 1 && boards.at(-1).board[0].sec === 60, "the daily race board keeps each name's best time");
+runner.ws.close(); fan.ws.close();
 
 process.exit(ok ? 0 : 1);
