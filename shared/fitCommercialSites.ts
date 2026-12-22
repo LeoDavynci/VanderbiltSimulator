@@ -1,4 +1,5 @@
 import type { Override } from "./buildingSpecs";
+import { PLANT_WEST } from "./fitPlantWest";
 import { POWER_HOUSE } from "./fitPowerHouse";
 import { exterior, site } from "./siteFit";
 import { villageMain } from "./villageMain";
@@ -21,6 +22,8 @@ export const COMMERCIAL_SITES: Record<string, Override> = {
     ],
   }),
   "way/544662573": { ...exterior("power-house", "F3", "brick_law_plain", 3, POWER_HOUSE), confidence: "medium", needsPhoto: false },
+  // No OSM name: the plant on 24th Ave beside the Power House, with the switchyard that shares its outline.
+  "way/544662576": { ...exterior("plant-west", "F3", "brick_mcn_plain", 2, PLANT_WEST), confidence: "medium", needsPhoto: false },
   "way/544597167": exterior("peabody-maintenance", "F3", "brick_benson_plain", 1, {
     ...maintenance.entry("north", [-16, 1], 1.08, [[-9, 1]], 1.25, 2.4, 1.1),
     volumes: [

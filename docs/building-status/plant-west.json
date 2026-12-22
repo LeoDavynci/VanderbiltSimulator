@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-22",
+  "places": [
+    {
+      "name": "24th Avenue Plant",
+      "buildings": [
+        "way/544662576"
+      ],
+      "score": 81,
+      "pushes": [
+        "Dec 22: fit/power-house-cluster, fixes applied, not re-scored"
+      ]
+    }
+  ]
+}
