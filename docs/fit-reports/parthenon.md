@@ -31,12 +31,8 @@ Independent visual validation against Google Earth 3D obliques (`ge-ne`, `ge-se`
 
 ## Still open
 
-- **2026-12-18 (Round 3 & 4, not re-scored):** Added warm yellowish limestone tones (`parthenonStone`, `parthenonDeep`, `parthenonRoof`, `parthenonPlaza`) across the stylobate, columns, entablature, pediments, acroteria, and ribbed roof; switched the east plaza and west apron to terrain-draped `pavements`; smoothed the Doric column shafts and removed the non-existent west stair; removed dry retention basins from `paths.json`, deepened Lake Watauga's water color, and added map-aligned mini pathway trees and Lake Watauga shoreline/perimeter groves in `trees.json`.
-- Tapered cylindrical Doric column meshes (currently square limestone prisms) and fine roof tile ribbing.
-- Park benches and light poles along the east plaza edges.
-
-- Add the paved east plaza/terrace, full-width east and west grand staircases with cheek walls, west paved apron, perimeter walkways, plaza benches, and light poles.
-- Recolor building stone to warm buff/tan (`#c4b08e`) and pediment tympanums from dark maroon to warm buff stone (`#b8a27e`).
-- Replace square column prisms with tapered cylindrical Doric columns and add the triglyph/metope frieze and cornice step.
-- Lighten roof to warm grey-tan (`#8a857d`), add 0.4 m tile ribbing, and add apex/corner acroteria.
-- Ground the east step skirt into the terrain slope and remove the southeast stray artifact.
+- **2026-12-22 (Round 5, not re-scored):** Raised the platform so all three steps show above the knoll, brought the east stairs down to the plaza (their foot hung 1.5 m in the air), grounded the plaza benches. Replaced the square prisms with fluted, tapered Doric columns and capitals, added triglyphs, metopes, guttae, raking cornices, pediment figures, acroteria, antefixes and tile joints (`src/world/centennialBuildings.ts`), brightened the stone, and tied the east plaza to the walk. References: Google Maps photos of September 2024 and August 2025, Google Earth of October 2025.
+- **2026-12-18 (Round 3 & 4, not re-scored):** Added the limestone tones, switched the east plaza and west apron to terrain-draped pavements, removed the west stair, removed the dry retention basins and deepened Lake Watauga's color.
+- The pediment figures and metopes are generic shapes, not the real compositions.
+- Light poles along the east plaza come from the campus lamp spacing, not from photos.
+- The interior and the Athena statue are not modelled.

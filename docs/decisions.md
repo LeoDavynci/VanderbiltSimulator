@@ -73,3 +73,10 @@
 
 ## 2026-12-22 NPCs pass on campus news and events
 Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, Vanderbilt News headline or public Anchor Link event title exactly as written, credited on the caption, even when it names a real person. This is an exception to "no real people" for those titles only. Hustler: sports, arts and campus life. Vanderbilt News: no health or politics. Events: public, confirmed, light categories. Grim words drop any of them (server/src/news.ts). Refreshed once a day by the relay.
+
+## 2026-12-22 Centennial Park rebuild
+- Asked for directly by the owner: real walkways, buildings, monuments and gardens, up to date, including the Taylor Swift Bench. Sources and positions: docs/centennial-park.md.
+- Real people's names appear only on the plaques and map labels of landmarks that carry them in real life. Figures are stylized with no faces or likenesses, and there are still no real people as NPCs.
+- The Civil War Memorial keeps Google Maps' plain name and is drawn without the rifle (no weapons).
+- The Event Pavilion opened after our OSM snapshot, so it is added by tools/build/additions.ts under a made up way id. Delete that entry when the real way is in the data.
+- The park keeps its five stunt ramps.

@@ -14,6 +14,7 @@ import { WYATT_CENTER } from "../../shared/wyattCenterFit";
 import { COMMONS_CENTER } from "../../shared/commonsCenterFit";
 import { varietyFor } from "../../shared/facadeVariety";
 import { toLocal } from "../../shared/coords";
+import { withAdditions } from "./additions";
 import { DEMOLISHED } from "./demolished";
 import { trusted, type LidarEntry } from "./lidarMassing";
 import { coverage, specFor, type BuildingInput, type BuildingSpec, type Massing } from "../../shared/buildingSpecs";
@@ -100,7 +101,7 @@ function report(specs: BuildingSpec[], cov: ReturnType<typeof coverage>, fits: F
 }
 
 if (process.argv[1]?.endsWith("specs.ts")) {
-  const els = JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements as OsmWay[];
+  const els = withAdditions(JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements as OsmWay[]);
   const inputs = osmToInputs(els);
   const specs = inputs.map(specFor);
   const fits: FitCounts = { existing: specs.filter((spec) => spec.massing).length, reviewed: 0, automatic: 0, fallback: 0 };

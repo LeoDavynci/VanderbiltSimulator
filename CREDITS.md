@@ -119,3 +119,7 @@ Original procedural geometry and glass shader for the project. Campus map and he
 ## NEW THIS WEEK popup photos
 
 public/news/*.jpg are screenshots of this game, taken in the project's own build. The scenes use the project's original geometry. Meteor, Roth dining hall, Alumni Cafe and web swing, December 2026. No outside imagery.
+
+## Centennial Park
+
+Original procedural geometry, figures and materials under the project license. Google Maps photos and satellite view, Google Earth and OpenStreetMap served as visual and position reference and are not shipped. OpenStreetMap data is used under the license listed above. Sources by landmark: docs/centennial-park.md.

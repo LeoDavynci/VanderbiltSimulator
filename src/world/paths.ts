@@ -9,7 +9,7 @@ import { indexSurfaces, surfaceClearance } from "./surfaceLayout";
 import { roadTest } from "../props/roadSurface";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
 import { brickWalkTexture, speckleTexture } from "./groundTextures";
-import { isRemovedGroundArea, type GroundArea } from "./groundCover";
+import { isRemovedGroundArea, parkGround, type GroundArea } from "./groundCover";
 import { applyPacked } from "./packedMesh";
 import { Color3, Mesh, type Scene, StandardMaterial } from "@babylonjs/core";
 import { CARMICHAEL_PROMENADE_END, CARMICHAEL_PROMENADE_SIDEWALK } from "../../shared/carmichaelFit";
@@ -215,13 +215,14 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
       if (!a.rings[0] || isRemovedGroundArea(a.rings[0], CONFIG.ground.cover.removed)) continue;
       beds.push(a);
     }
+    beds.push(...parkGround());
   } catch (e) {
     console.warn("ground.json missing, run npm run build:ground", e);
   }
   const grassReach = CONFIG.grass.pavingSearchRadius;
   // Keep routing and crosswalk detection on the original centerlines.
   const surfaces = fitted.map(p => p.kind === "sidewalk" && !p.pavers && !p.brick &&
-    (p.id in COURT_WALKS || p.id.startsWith("court/pad") || p.id === "way/764482822" || p.points.some(([x,z]) => inGreekRow(x,z)))
+    (p.id in COURT_WALKS || p.id.startsWith("park/promenade") || p.id.startsWith("court/pad") || p.id === "way/764482822" || p.points.some(([x,z]) => inGreekRow(x,z)))
     ? { ...p, kind: "concrete" } : p);
   if (sharedSpecs) surfaces.push(...rowApproaches((await sharedSpecs).values()));
   const ground = indexSurfaces(surfaces, beds, grassReach);

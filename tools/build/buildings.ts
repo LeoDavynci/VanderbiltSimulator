@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { toLocal } from "../../shared/coords";
 import { FOOTPRINT_SHIFT } from "../../shared/footprintShift";
 import { courtyard, needsShell, SHELL } from "../../shared/shell";
+import { withAdditions } from "./additions";
 import { DEMOLISHED } from "./demolished";
 
 export interface BuildingOut { id: string; name?: string; footprint: [number, number][]; holes?: [number, number][][]; height: number }
@@ -25,19 +26,24 @@ const inside = ([x, z]: [number, number], poly: Ring): boolean => {
   return c;
 };
 
-const CENTENNIAL_HEIGHTS: Record<string, number> = {
+// Park buildings the lidar flight read as the trees above them, or that carry no height in OSM. Roof heights from the photos.
+const PARK_HEIGHTS: Record<string, number> = {
   "way/130913355": 18.5, // Parthenon
-  "way/544658964": 4.8,  // Centennial Arts Center
-  "way/544658963": 5.2,  // Centennial Performing Art Studios
-  "way/490448785": 4.2,  // Centennial Event Shelter
-  "way/633664647": 4.2,  // Centennial Pavilion
-  "way/490448839": 4.2,  // Park Police Station
+  "way/544658964": 4.8, "way/544658965": 3, // Centennial Art Center and its garden store
+  "way/544658963": 6.4, // Centennial Performing Arts Studios
+  "way/633664647": 4.6, // Centennial Park Pavilion
+  "way/490448839": 5.4, // Park Police Station
+  "way/490448840": 4.6, // Croquet Cafe
+  "way/469868216": 7.4, // Bandshell
+  "way/633663546": 4.2, "way/780393147": 2.8, "way/633809107": 3, // lake gazebo, pump house, bandshell store
 };
 
 function heightOf(e: OsmEl, id: string, lidar: Record<string, number>): number {
   const tagH = parseFloat(e.tags?.height ?? "");
   const levels = parseFloat(e.tags?.["building:levels"] ?? "");
-  const h = Number.isFinite(tagH) ? tagH : Number.isFinite(levels) ? levels * 3.5 : (lidar[id] ?? CENTENNIAL_HEIGHTS[id] ?? 10.5);
+  const park = PARK_HEIGHTS[id];
+  if (park !== undefined) return park;
+  const h = Number.isFinite(tagH) ? tagH : Number.isFinite(levels) ? levels * 3.5 : (lidar[id] ?? 10.5);
   return +h.toFixed(1);
 }
 
@@ -72,7 +78,7 @@ export function osmToBuildings(els: OsmEl[], lidar: Record<string, number> = {})
 }
 
 if (process.argv[1]?.endsWith("buildings.ts")) {
-  const els = JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements as OsmEl[];
+  const els = withAdditions(JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements as OsmEl[]);
   const hp = "data/lidar/out/building-heights.json";
   const lidar = existsSync(hp) ? (JSON.parse(readFileSync(hp, "utf8")).heights as Record<string, number>) : {};
   const b = osmToBuildings(els, lidar);

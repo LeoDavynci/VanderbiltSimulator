@@ -67,6 +67,8 @@ import { ESKIND } from "../../shared/fitEskindBiomedicalLibrary";
 import { LEAF, shrubLevels } from "./trees";
 import { inTreeClearing } from "../props/treeClearings";
 import { roadTest } from "../props/roadSurface";
+import { inParkClearing } from "../../shared/centennialPark";
+import { parkPlanting } from "../props/parkPlanting";
 
 const S = CONFIG.streetProps;
 // Fits whose shrubs are planted here, so they use the same leaf bundles as every other bush.
@@ -184,7 +186,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const onRoad = roadTest(paths.filter((q) => q.kind === "road" && !q.area));
   const holes = configuredHoles(); // nothing grows in a sunken areaway or on its wall
   const keep = <T extends { x: number; z: number }>(list: readonly T[]) => list.filter((p) => {
-    if (!inPlayZone(p.x, p.z) || nearHole(holes, p.x, p.z) || onRoad(p.x, p.z) || distanceToPeabodyBridge(p.x, p.z) <= CONFIG.peabodyBridge.vegetationClearance || !zepposGround.free(p.x, p.z)) return false;
+    if (!inPlayZone(p.x, p.z) || inParkClearing(p.x, p.z) || nearHole(holes, p.x, p.z) || onRoad(p.x, p.z) || distanceToPeabodyBridge(p.x, p.z) <= CONFIG.peabodyBridge.vegetationClearance || !zepposGround.free(p.x, p.z)) return false;
     const lewis = S.lewisApproach;
     if (Math.hypot(p.x - lewis.x, p.z - lewis.z) < lewis.clearRadius) return false;
     if (commonsPaving.some((ring) => pointInRing(p.x, p.z, ring))) return false;
@@ -287,6 +289,13 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
       planting.push(item);
       if (flowers && i%3 !== 1) blooms.push({ ...item, color: pick(FLOWER,(u*0.94)%1) });
     }
+  }
+  for (const { p, size, bloom, mass } of parkPlanting()) {
+    const leaf = pick(LEAF, p.t), k = mass && bloom ? CONFIG.centennialPark.massTint : 0;
+    const item: Item = { p, size, color: k ? [leaf[0] + (bloom![0] - leaf[0]) * k, leaf[1] + (bloom![1] - leaf[1]) * k, leaf[2] + (bloom![2] - leaf[2]) * k] : leaf };
+    planting.push(item);
+    if (bloom) blooms.push({ ...item, color: bloom });
+    if (bloom && mass) blooms.push({ ...item, p: { ...p, yaw: p.yaw + 1.3 }, size: [size[0] * 1.04, size[1] * 1.08, size[2] * 1.04], color: bloom }); // twice the flowers
   }
   // Preserve the fitted beds within the townhouse and Rothschild clearings.
   const court = CONFIG.rothschildInterior.buildingId;

@@ -1,3 +1,4 @@
+import { parkPlaces } from "../../shared/centennialPark";
 import { worldJson } from "../core/worldJson";
 import { CONFIG } from "../core/config";
 import type { RaceView } from "../systems/dailyRace";
@@ -69,6 +70,7 @@ export class MapData {
       this.footprints.push(b.footprint);
       if (b.name) this.names.push({ name: b.name, ...centroid(b.footprint) });
     }
+    for (const p of parkPlaces()) this.names.push({ name: p.name, ...centroid(p.footprint) });
     for (const b of buildings) this.snaps.push({ id: b.id, name: b.name ?? null, ...centroid(b.footprint), landmark: !!b.name && WELL_KNOWN.has(b.name), footprint: b.footprint });
   }
 
