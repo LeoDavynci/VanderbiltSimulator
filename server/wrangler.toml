@@ -9,3 +9,15 @@ class_name = "Room"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
+
+[[durable_objects.bindings]]
+name = "FEEDS"
+class_name = "Feeds"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Feeds"]
+
+# Once a day, 11:00 UTC (early morning in Nashville): gather what NPCs talk about (src/news.ts).
+[triggers]
+crons = ["0 11 * * *"]
