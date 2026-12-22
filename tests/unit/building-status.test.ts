@@ -5,6 +5,7 @@ import { mergeStatus, parseStatusFile, scoreText, type StatusFile } from "../../
 import { specFor } from "../../shared/buildingSpecs";
 import { INTERIOR_PLANS } from "../../shared/interiors";
 import { CONFIG } from "../../src/core/config";
+import { withAdditions } from "../../tools/build/additions";
 import { osmToInputs } from "../../tools/build/specs";
 
 const slugs = (dir: string, ext: string): string[] =>
@@ -13,7 +14,7 @@ const slugs = (dir: string, ext: string): string[] =>
 const files: StatusFile[] = slugs("docs/building-status", ".json").map((slug) =>
   parseStatusFile(slug, JSON.parse(readFileSync(`docs/building-status/${slug}.json`, "utf8"))));
 const recorded = new Set(files.flatMap((f) => f.places.flatMap((p) => p.buildings)));
-const inputs = osmToInputs(JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements);
+const inputs = osmToInputs(withAdditions(JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements));
 
 const HOW = "Add it to docs/building-status (see the README there) so the /buildings page turns it green.";
 

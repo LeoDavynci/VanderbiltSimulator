@@ -1,3 +1,4 @@
+import { COMMONS_FITTED } from "../../shared/commonsWalks";
 import { COURT_WALKS, COURT_BENCHES } from "../../shared/warrenCourtFit";
 import { dropCpuCopy, isLite } from "../core/gpuMemory";
 import { watchdog } from "../core/watchdog";
@@ -10,7 +11,7 @@ import { indexSurfaces, surfaceClearance } from "./surfaceLayout";
 import { roadTest } from "../props/roadSurface";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
 import { aggregateTexture, brickWalkTexture, speckleTexture } from "./groundTextures";
-import { isRemovedGroundArea, type GroundArea } from "./groundCover";
+import { isRemovedGroundArea, parkGround, type GroundArea } from "./groundCover";
 import { applyPacked } from "./packedMesh";
 import { Color3, Mesh, type Scene, StandardMaterial } from "@babylonjs/core";
 import { CARMICHAEL_PROMENADE_END, CARMICHAEL_PROMENADE_SIDEWALK } from "../../shared/carmichaelFit";
@@ -33,6 +34,7 @@ const S = CONFIG.pathStyle;
 
 export function fittedTerracePaths(path: PathJson): PathJson[] {
   if (path.points.length < 2) return [path];
+  if (COMMONS_FITTED.has(path.id)) return []; // stairs and the ramp have their own surfaces
   const at = (u: number, w: number): Pt => gridPoint(59, u, w);
   if (path.id === "way/766471510" && path.kind === "sidewalk" && path.points.length === 4) {
     // On Alumni Lawn this footway connects through the raised terrace's two side stairs.
@@ -247,13 +249,14 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
       if (!a.rings[0] || isRemovedGroundArea(a.rings[0], CONFIG.ground.cover.removed)) continue;
       beds.push(a);
     }
+    beds.push(...parkGround());
   } catch (e) {
     console.warn("ground.json missing, run npm run build:ground", e);
   }
   const grassReach = CONFIG.grass.pavingSearchRadius;
   // Keep routing and crosswalk detection on the original centerlines.
   const surfaces = fitted.map(p => p.kind === "sidewalk" && !p.pavers && !p.brick && !p.aggregate &&
-    (p.id in COURT_WALKS || p.id.startsWith("court/pad") || p.id === "way/764482822" || p.points.some(([x,z]) => inGreekRow(x,z)))
+    (p.id in COURT_WALKS || p.id.startsWith("park/promenade") || p.id.startsWith("court/pad") || p.id === "way/764482822" || p.points.some(([x,z]) => inGreekRow(x,z)))
     ? { ...p, kind: "concrete" } : p);
   if (sharedSpecs) surfaces.push(...rowApproaches((await sharedSpecs).values()));
   const ground = indexSurfaces(surfaces, beds, grassReach);
