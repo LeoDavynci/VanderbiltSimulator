@@ -175,7 +175,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     if (host.plan) {
       const pk = host.plan.pick();
       if (!pk) return;
-      if (!lock?.name) { say("Click a building first"); return; }
+      if (!lock?.name) { say("Pick a building first"); return; }
       pk.use(lock.name);
       return;
     }

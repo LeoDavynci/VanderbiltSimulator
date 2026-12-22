@@ -87,7 +87,8 @@ body.is-touch .u-tag-btn kbd { display: none; }
 .u-title { margin: 0 0 40px; font-weight: 300; font-size: clamp(34px, 6vw, 72px); letter-spacing: .04em; text-shadow: 0 2px 24px rgba(0, 0, 0, .5); }
 .u-menu { width: 300px; }
 .u-title { text-align: center; }
-.u-mobile-notice { margin: 0 0 12px; text-align: center; color: #fff; font-size: 13px; }
+#ui .u-title:has(+ .u-mobile-notice) { margin-bottom: 8px; }
+.u-mobile-notice { margin: 0 0 28px; text-align: center; color: #fff; font-size: 20px; font-weight: 700; text-shadow: 0 2px 12px rgba(0, 0, 0, .6); }
 .u-btn.primary.u-loading-button:disabled { opacity: 1; background: linear-gradient(#fff, #fff) left / var(--load-progress) 100% no-repeat, rgba(255, 255, 255, .45); transition: background-size 300ms ease; }
 .u-corner-l { position: absolute; left: 22px; bottom: 18px; font-size: 11px; letter-spacing: .04em; color: var(--fg-2); }
 
@@ -215,6 +216,7 @@ body.is-touch .u-map-race { width: 180px; padding: 8px 10px; font-size: 12px; }
 /* Title screen video and building name. */
 .u-tour { position: absolute; inset: 0; pointer-events: none; background: #000 url("/title/tour.jpg") center / cover; } /* the first frame of the video, which draws over it */
 .u-tour-video { width: 100%; height: 100%; object-fit: cover; }
+.u-tour-video::-webkit-media-controls-start-playback-button { display: none; } /* iPhones draw a play button when battery saver refuses to start it */
 .u-tour-cap { position: absolute; left: 22px; bottom: 18px; font-size: 11px; letter-spacing: .04em; color: var(--fg-2); text-shadow: 0 1px 8px rgba(0, 0, 0, .7); pointer-events: none; }
 
 /* Drone FPV overlay: white telemetry, corner brackets, scanlines and static over the feed. */
@@ -515,7 +517,7 @@ body.is-title .u-swingtip { display: none; }
   .u-panel, .u-pill-note, .u-gear, .u-keyrow kbd, .u-tbtn, .u-chat-box, .u-slot, .u-hotbar-warn, .u-swingtip {
     backdrop-filter: none; -webkit-backdrop-filter: none;
   }
-  .u-screen.s-map { background: rgba(8, 10, 14, .82); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .u-screen.s-map, .u-screen.s-npc { background: rgba(8, 10, 14, .82); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 @keyframes auth-caret { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .auth-code .auth-digit::after { animation: none !important; } }
@@ -845,3 +847,73 @@ body.is-title .u-speaker { display: none; }
 .u-speaker-name { font-size: 16px; font-weight: 700; line-height: 1.15; white-space: pre-line; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .9), 0 0 2px rgba(0, 0, 0, .9); }
 .u-speaker-bubble { max-width: 280px; padding: 7px 14px; border-radius: 16px; background: rgba(18, 18, 22, .85); font-size: 15px; font-weight: 600; line-height: 1.3; text-wrap: balance; color: #f7f3e8; }
 .u-speaker-bubble.gold { color: #f2c64d; }
+
+/* Phones on their side: the title menu is two buttons wide so all of it fits. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .u-mobile-notice { margin-bottom: 14px; }
+  .s-title .u-menu { width: min(560px, calc(100vw - 36px - env(safe-area-inset-left) - env(safe-area-inset-right))); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .s-title .u-menu .u-btn { margin: 0; }
+  .s-title .u-menu .u-btn.primary, .s-title .u-menu .u-btn:last-child:nth-child(even) { grid-column: 1 / -1; }
+}
+
+/* My NPC on phones and tablets. A finger scrolls the day, and only the selected class drags. */
+@media (pointer: coarse) {
+  .u-cal-body, .u-cal-block:not(.sel) { touch-action: pan-y; }
+  .u-cal-handle { height: 14px; }
+}
+/* Upright: tabs on top, then the map, then the schedule. On its side: the map and the schedule sit next to each other. */
+@media (max-width: 900px), (max-height: 520px) {
+  .u-plan.planning {
+    display: grid; place-items: stretch; gap: 8px; grid-template: "top" auto "map" minmax(0, 1fr) "side" minmax(0, auto) / minmax(0, 1fr);
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  .u-plan .u-mapfull, .u-plan-top, .u-plan-side { position: relative; inset: auto; }
+  .u-plan .u-mapfull { grid-area: map; border-radius: 16px; }
+  .u-plan .u-panel.u-map-foot { right: 8px; bottom: 8px; width: min(230px, calc(100% - 16px)); }
+  .u-panel.u-plan-top { grid-area: top; flex-wrap: wrap; gap: 8px; }
+  #ui .u-plan-top .u-btn, #ui .u-plan-where .u-btn { padding: 0 14px; }
+  .u-plan-tabs { order: 1; flex: 1 0 100%; gap: 2px; }
+  .u-plan-tab { flex: 1; justify-content: center; padding: 0; letter-spacing: 0; }
+  .u-plan-tabs .u-plan-tab .u-plan-count { position: absolute; top: -3px; right: 0; margin: 0; padding: 0 5px; color: #fff; background: #5a5350; }
+  .u-plan-status { flex: 1; min-width: 0; text-align: center; }
+  .u-plan-side { grid-area: side; width: auto; max-height: 56dvh; }
+  .u-plan-links { gap: 8px; } .u-plan-links .u-link { min-height: 36px; padding: 0 6px; font-size: 12px; }
+  .u-plan-head .u-head { font-size: 20px; }
+  .u-cal { flex: 1 1 170px; min-height: 96px; }
+  .u-plan-list { flex: 1 1 200px; min-height: 90px; }
+  .u-plan-hint { grid-area: map; position: relative; inset: auto; transform: none; place-self: start center; margin: 8px; text-align: center; }
+  /* While a building is being picked only the row that asked for it stays, so the map gets the room. */
+  .u-plan:not([data-pick=""]) :is(.u-plan-head, .u-plan-side > .u-sub, .u-cal, .u-plan-card.small, .u-plan-days, .u-plan-row) { display: none; }
+  .u-plan[data-pick=class] .u-plan-home, .u-plan[data-pick=home] .u-plan-card { display: none; }
+  .u-plan:not([data-pick=""]) .u-plan-list { min-height: 0; flex: none; }
+  .u-plan-upload { max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .u-plan.planning { grid-template: "top top" auto "map side" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+  .u-panel.u-plan-top { flex-wrap: nowrap; }
+  .u-plan-tabs { order: 0; flex: 1 1 auto; }
+  .u-plan-status { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .u-plan-side { max-height: none; }
+  .u-plan.planning:not([data-pick=""]) { grid-template-columns: minmax(0, 1fr) 270px; }
+  .u-plan:not([data-pick=""]) .u-plan-side { align-self: start; }
+  .u-cal { min-height: 64px; } .u-plan-list { min-height: 80px; }
+  .u-plan-side > .u-sub { display: none; }
+}
+
+/* Character screen on phones and tablets: a sheet over the lower half upright, a column clear of the notch sideways (Menus.frameCharacter aims the camera at the rest). */
+@media (max-width: 900px), (max-height: 520px) {
+  .u-screen.s-character { padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .u-panel.u-char { --gap: 14px; padding: var(--gap); border-radius: calc(var(--r-btn) + var(--gap)); }
+  .u-char .u-head { margin-bottom: 4px; font-size: 20px; }
+  .u-char .u-body { min-height: 0; }
+  .u-char .u-foot { grid-template-columns: repeat(3, 1fr); } .u-char .u-foot .wide { grid-column: auto; }
+}
+@media (max-width: 900px) and (min-height: 521px) {
+  .u-screen.s-character { place-items: end center; }
+  .u-panel.u-char { width: 100%; max-height: 50dvh; }
+}
+@media (max-height: 520px) {
+  .u-panel.u-char { width: min(360px, 46vw); max-height: calc(100dvh - 24px - env(safe-area-inset-bottom)); }
+  #ui .u-char .u-foot .u-btn { padding: 10px 4px; }
+}
+body.is-touch #ui:has(> .s-character:not([hidden])) :is(.u-touch, .u-hud) { display: none; } /* opened from the game, its buttons would sit around the character */
