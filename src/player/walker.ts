@@ -70,6 +70,7 @@ export class Walker implements System {
   rideHeightAt: (x: number, z: number) => number = () => 0; // ground surface height under vehicles, ramps included, for hill pitch
   terrainAt: (x: number, z: number) => number = () => 0; // the same without the ramps, for standing on them
   private orbit = { yaw: 0, tip: 0, dist: 1, panX: 0, panY: 0 };
+  private frontFrame: { x: number; y: number; h: number } | null = null; // see frameFront
   private trunk: { x: number; z: number; ground: number; perch: number } | null = null; // being climbed
   private regrabT = 0;
   steer = 0; // eased steering, -1 left to 1 right
@@ -288,32 +289,60 @@ export class Walker implements System {
     this.updateAvatar(0);
   }
 
-  /** Character screen: aim the camera at the avatar's face, shifted so it sits right of the left panel. Null hands the camera back. */
+  /** Character screen: aim the camera at the avatar, shifted clear of the panel. Null hands the camera back. */
   showFront(on: boolean): void {
-    if (!on) { this.fixedView = null; this.placeCamera(); return; }
+    if (!on) {
+      this.fixedView = this.frontFrame = null;
+      this.camera.unfreezeProjectionMatrix();
+      this.camera.getProjectionMatrix(true); // unfreezing alone keeps the shifted lens until the field of view next changes
+      this.placeCamera();
+      return;
+    }
+    const F = CONFIG.avatar.front;
     if (!this.ride) { // the game is paused here, so stand them up now: a fresh spawn is still in its falling pose
       const q = this.body.position, ground = this.topBelow(q.x, q.z, this.feetY() + 0.2, 60);
       if (ground !== null) q.y += ground - this.feetY();
       this.vx = this.vy = this.vz = 0;
       this.grounded = true;
       this.mode = "walk";
+      const clear = [0, 1, -1, 2, -2, 3, -3, 4].find((k) => this.frontClear(this.avatarYaw + F.turn + k * Math.PI / 4)); // a tree or wall would hide them, so face the nearest open way
+      this.avatarYaw += (clear ?? 0) * Math.PI / 4;
       this.updateAvatar(0);
     }
-    this.orbit = { yaw: this.avatarYaw + Math.atan2(0.9, 3.4), tip: 0.1, dist: 3.5, panX: 0.55, panY: 1.0 };
+    this.orbit = { yaw: this.avatarYaw + F.turn, tip: 0.1, dist: F.dist, panX: 0, panY: 1.0 };
     this.orbitFront(0, 0, 1, 0, 0);
   }
 
-  /** Character screen camera: turn and tip around the avatar (radians), zoom (distance multiplier) and pan (meters). */
+  /** Whether nothing stands between the avatar and a character screen camera in this direction. */
+  private frontClear(yaw: number): boolean {
+    const F = CONFIG.avatar.front, p = this.body.position, from = new Vector3(p.x, this.feetY() + 1, p.z), d = new Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    return !this.colliders?.rayHit(from, d, F.clearM, F.clearSide, 1) && !this.solids.pick(new Ray(from, d, F.clearM), this.solid)?.hit;
+  }
+
+  /** Phones: put the avatar in the part of the screen the panel leaves free. x and y are its middle, as fractions of the screen right of and above the center; h is its height. */
+  frameFront(x: number, y: number, h: number): void {
+    this.frontFrame = { x, y, h };
+    this.orbitFront(0, 0, 1, 0, 0);
+  }
+
+  /** Character screen camera: turn and tip around the avatar (radians), zoom (distance multiplier) and pan (screen heights). */
   orbitFront(turn: number, tip: number, zoom: number, panX: number, panY: number): void {
     const o = this.orbit;
     o.yaw += turn;
     o.tip = Math.max(-0.2, Math.min(o.tip + tip, 1.2));
     o.dist = Math.max(0.8, Math.min(o.dist * zoom, 8));
-    o.panX = Math.max(-2, Math.min(o.panX + panX, 2));
-    o.panY = Math.max(0.1, Math.min(o.panY + panY, 2));
-    const p = this.body.position, x = Math.sin(o.yaw), z = Math.cos(o.yaw), flat = Math.cos(o.tip) * o.dist;
-    const target = new Vector3(p.x - z * o.panX, this.feetY() + o.panY, p.z + x * o.panX); // panX keeps the avatar right of the panel
-    this.fixedView = { pos: target.add(new Vector3(x * flat, Math.sin(o.tip) * o.dist, z * flat)), target };
+    const F = CONFIG.avatar.front, f = this.frontFrame, seen = 2 * Math.tan(this.camera.fov / 2);
+    const dist = o.dist * (f ? Math.max(1, F.fitM / (f.h * seen * F.dist)) : 1), tall = seen * dist; // step back until a person fits the free part; tall: meters the screen's height shows at the avatar
+    o.panX = Math.max(-2.55, Math.min(o.panX + panX * tall, 1.45));
+    o.panY = Math.max(0.1, Math.min(o.panY + panY * tall, 2));
+    const side = o.panX + (f ? 0 : F.panX);
+    const p = this.body.position, x = Math.sin(o.yaw), z = Math.cos(o.yaw), flat = Math.cos(o.tip) * dist;
+    const target = new Vector3(p.x - z * side, this.feetY() + o.panY, p.z + x * side);
+    this.fixedView = { pos: target.add(new Vector3(x * flat, Math.sin(o.tip) * dist, z * flat)), target };
+    if (f) { // shift the lens, not the camera: moved off center by the camera, a person is seen from the side and leans when it tips
+      this.camera.unfreezeProjectionMatrix();
+      this.camera.freezeProjectionMatrix(this.camera.getProjectionMatrix(true).clone().addAtIndex(8, 2 * f.x).addAtIndex(9, 2 * f.y));
+    }
     this.placeCamera();
   }
 

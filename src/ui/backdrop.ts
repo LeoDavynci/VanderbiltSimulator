@@ -9,7 +9,8 @@ export class Backdrop {
   private readonly root = uiBox("u-tour");
   private readonly video = el("video", "u-tour-video", "", this.root);
   private readonly caption = el("div", "u-tour-cap", "", this.root);
-  private readonly still = isTouchDevice() || window.matchMedia("(prefers-reduced-motion: reduce)").matches; // the first frame only
+  private readonly still = window.matchMedia("(prefers-reduced-motion: reduce)").matches; // the first frame only
+  private ready = false;
 
   constructor() {
     const v = this.video;
@@ -19,8 +20,7 @@ export class Backdrop {
 
   /** Fetch the video and set it going. Called once the world is downloaded, so 12 MB of video does not slow that down. */
   startVideo(): void {
-    if (this.still) return;
-    this.video.src = V.src;
+    this.ready = !this.still;
     if (this.active) this.show();
   }
 
@@ -28,11 +28,14 @@ export class Backdrop {
 
   show(): void {
     this.root.hidden = false;
-    if (this.video.src) void this.video.play().catch(() => {}); // refused (battery saver): the first frame stays up
+    if (!this.ready) return;
+    if (!this.video.src) this.video.src = V.src;
+    void this.video.play().catch(() => {}); // refused (battery saver): the first frame stays up
   }
 
   hide(): void {
     this.root.hidden = true;
     this.video.pause();
+    if (isTouchDevice()) { this.video.removeAttribute("src"); this.video.load(); } // phones are short of memory, so the game gets the video's back
   }
 }
