@@ -57,6 +57,7 @@ export interface MenuHost {
   sky?: { hour(): number; weather(): WeatherKind | null; setHour(h: number): void; setWeather(k: WeatherKind | null): void };
   /** Admins only: pose as the Chancellor or Mr. C (null: your own look). */
   disguise?: { current(): Disguise; set(d: Disguise): void };
+  race: NonNullable<Parameters<typeof buildWorldMap>[0]["race"]>;
   waypoint: WaypointAccess; // the one waypoint the map places and removes
   /** Where My NPC stands for a building and how it walks between two, for the planner's map. Null until the world has loaded. */
   npcRoutes(): { stand(building: string): { x: number; z: number } | null; route(a: string, b: string): readonly (readonly [number, number])[] | null } | null;
@@ -606,7 +607,7 @@ export class Menus implements System {
       this.btn(card, "CLOSE", () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)));
       return card;
     }
-    const view = buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
+    const view = buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, race: this.host.race, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
     const you = this.host.me();
     if (you) { // who is online sits beside the map (below the legend on desktop, left of it on mobile), kept current while it is open
       const roster = buildRoster(you, this.host.others(), this.host.meId());

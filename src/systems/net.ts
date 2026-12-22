@@ -11,7 +11,8 @@ import { fetchStatus, isFull } from "../net/lobby";
 import { hasRoom, seatSpot } from "../net/seat";
 import { aboardAny, HELI_COUNT, padHeli, type HeliPose, type HeliState } from "../net/heli";
 import type { WeatherKind } from "../world/weatherMath";
-import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, type Disguise, type FsaeRest, type NetDrone, type NetPose, type RideCode, type SnowThrow, type SnowThrown } from "../net/protocol";
+import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, type Disguise, type FsaeRest, type NetDrone, type NetPose, type RideCode, type SnowThrow, type SnowThrown, type TagInvited, type TagOut, type TagRefused } from "../net/protocol";
+import type { TagGame } from "../net/tag";
 import { leftBehindDone } from "../net/leftBehind";
 import type { RaceTime } from "../net/race";
 import { Wanderer } from "../npc/wanderMath";
@@ -45,6 +46,11 @@ export class Net implements System {
   onJoin: (name: string) => void = () => {};
   onSky: (offset: number, weather: WeatherKind | null) => void = () => {};
   onUnsent: () => void = () => {};
+  /** Tag: the room's game (null when none), and invites to us or answers to ours. */
+  onTag: (game: TagGame | null, left: number, loser: number | undefined) => void = () => {};
+  /** The other players in our tag game, marked on the maps. */
+  tagged: ReadonlySet<number> = new Set();
+  onTagNote: (note: TagInvited | TagRefused) => void = () => {};
   onRaceBoard: (route: string, board: RaceTime[]) => void = () => {};
   onSnowThrow: (shot: SnowThrown) => void = () => {};
   /** Shared helicopter h changed. `take` is the rider who now flies, 0 otherwise. Also called with the pad state when we leave the room. */
@@ -104,8 +110,8 @@ export class Net implements System {
   get lobbyState(): LobbyState { return this.connection; }
   get online(): boolean { return this.ws?.readyState === WebSocket.OPEN; }
   /** Where each other player is drawn now, for the maps. */
-  get positions(): { id: number; name: string; x: number; z: number; mobile: boolean }[] {
-    return [...this.remotes].flatMap(([id, r]) => (r.shown ? [{ id, name: r.name, x: r.shown.x, z: r.shown.z, mobile: r.mobile }] : []));
+  get positions(): { id: number; name: string; x: number; z: number; mobile: boolean; tag: boolean }[] {
+    return [...this.remotes].flatMap(([id, r]) => (r.shown ? [{ id, name: r.name, x: r.shown.x, z: r.shown.z, mobile: r.mobile, tag: this.tagged.has(id) }] : []));
   }
   furnitureOccupied(x: number, y: number, z: number): boolean {
     for (const player of this.remotes.values()) {
@@ -186,7 +192,7 @@ export class Net implements System {
 
   /** The ride of a player close enough to climb onto that has room, if any. */
   private rideTarget(): number {
-    if (!this.online || this.seats.has(this.selfId) || this.walker.riding || this.walker.squirrel || this.walker.indoors) return 0;
+    if (!this.online || this.walker.onFootOnly || this.seats.has(this.selfId) || this.walker.riding || this.walker.squirrel || this.walker.indoors) return 0;
     const p = this.walker.pose;
     let best = 0, near: number = CONFIG.rides.mountRange;
     for (const [id, r] of this.remotes) {
@@ -252,6 +258,10 @@ export class Net implements System {
     return true;
   }
 
+  sendTag(msg: TagOut): void {
+    if (this.online) this.ws!.send(JSON.stringify(msg));
+  }
+
   throwSnowball(shot: SnowThrow): void {
     if (this.online) this.ws!.send(JSON.stringify(shot));
   }
@@ -287,7 +297,9 @@ export class Net implements System {
   }
 
   askRace(route: string): void { if (this.online) this.ws!.send(JSON.stringify({ t: "rask", route })); }
-  postRace(route: string, sec: number): void { if (this.online) this.ws!.send(JSON.stringify({ t: "rtime", route, sec })); }
+  postRace(route: string, sec: number, token: string | null): void {
+    if (this.online) this.ws!.send(JSON.stringify({ t: "rtime", route, sec, ...(token && mayReceiveToken(this.opts.url, import.meta.env.DEV) ? { token } : {}) }));
+  }
 
   private sendHit(id: number, yaw: number, move: number): void {
     this.ws!.send(JSON.stringify({ t: "hit", to: id, yaw, move }));
@@ -387,6 +399,8 @@ export class Net implements System {
     if (m.t === "snow") { if (m.id !== this.selfId) this.onSnowThrow(m); return; }
     if (m.t === "rboard") { this.onRaceBoard(m.route, m.board); return; }
     if (m.t === "unsent") { this.onUnsent(); return; }
+    if (m.t === "tag") { this.onTag(m.game, m.left ?? 0, m.loser); return; }
+    if (m.t === "tinvited" || m.t === "trefused") { this.onTagNote(m); return; }
     if (m.t === "sky") { this.onSky(m.offset, m.weather); return; }
     if (m.t === "say") {
       if (m.id === this.selfId) return;
@@ -436,6 +450,7 @@ export class Net implements System {
 
   private clear(): void {
     this.social = false;
+    this.onTag(null, 0, undefined);
     this.selfId = 0;
     this.fsaeRest = undefined;
     this.fsaeHooks?.follow(null, 0);

@@ -72,11 +72,11 @@ export class Hud implements System {
     const promptKey = el("kbd", "", "E", this.prompt);
     this.prompt.appendChild(promptText);
     this.root.appendChild(this.prompt);
-    let door = "", ride = "", seat = "", talk = "", talking = false, info = false;
+    let door = "", ride = "", seat = "", talk = "", race = "", talking = false, info = false;
     const showPrompt = (): void => {
       const sit = talking ? "" : talk || seat; // someone to talk to wins E over a free seat
-      const text = info ? sit || ride || door : door || sit || ride; // a door in reach wins E, unless it has nothing to press
-      promptKey.hidden = info && !sit && !ride;
+      const text = race || (info ? sit || ride || door : door || sit || ride); // standing in the race ring wins E // a door in reach wins E, unless it has nothing to press
+      promptKey.hidden = info && !sit && !ride && !race;
       if (text) promptText.textContent = text;
       this.prompt.classList.toggle("out", !text);
       this.prompt.classList.toggle("tappable", !!text && !promptKey.hidden);
@@ -116,6 +116,7 @@ export class Hud implements System {
       events.on("aboardTip", ({ text }) => { this.tip.replaceChildren(); this.tip.hidden = !text; if (text) { el("kbd", "", "E", this.tip); el("span", "", text, this.tip); } }),
       events.on("furniturePrompt", ({ text }) => { seat = text; showPrompt(); }),
       events.on("talkPrompt", ({ text, talking: on }) => { talk = text; talking = !!on; showPrompt(); }),
+      events.on("racePrompt", ({ text }) => { race = text; showPrompt(); }),
       events.on("ridePrompt", ({ text }) => { ride = text; showPrompt(); }),
       events.on("elevatorMenu", ({ floors }) => {
         if (floors.length) {

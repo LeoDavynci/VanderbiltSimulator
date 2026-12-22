@@ -40,6 +40,11 @@ body.is-title .u-hud { display: none; }
 .u-prompt { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; white-space: nowrap; font-size: 15px; color: var(--fg); text-shadow: 0 1px 8px rgba(0, 0, 0, .9); transition: opacity .25s ease, visibility .25s; }
 .u-prompt.tappable { pointer-events: auto; cursor: pointer; }
 .u-prompt.out { opacity: 0; visibility: hidden; pointer-events: none; }
+.u-tag-prompt { top: 72%; z-index: 3; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 92vw; } /* above the touch look layer */
+.u-tag-btn { display: flex; align-items: center; gap: 8px; font: inherit; color: inherit; text-shadow: inherit; background: none; border: 0; padding: 0; cursor: pointer; pointer-events: auto; }
+body.is-touch .u-tag-btn { padding: 11px 18px; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; }
+body.is-touch .u-tag-btn kbd { display: none; }
+@media (orientation: portrait) { body.is-touch .u-tag-prompt { top: 58%; } } /* clears the stick and button arc */
 .u-prompt kbd, .u-prompt .u-elev-btn { font: inherit; font-weight: 700; min-width: 34px; padding: 5px 8px; text-align: center; color: var(--fg); background: var(--panel); border: 1px solid var(--border); border-radius: 8px; corner-shape: squircle; }
 .u-prompt .u-elev-btn { pointer-events: auto; cursor: pointer; }
 .u-credit { position: absolute; bottom: 8px; right: 12px; font-size: 11px; color: rgba(255, 255, 255, .6); text-shadow: 0 1px 4px rgba(0, 0, 0, .8); }
@@ -134,6 +139,18 @@ body.is-title .u-hud { display: none; }
 .u-mapcv:active { cursor: grabbing; }
 .u-map-side { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); width: 232px; display: flex; flex-direction: column; gap: 10px; align-items: stretch; pointer-events: none; z-index: 2; }
 .u-map-panels { display: flex; flex-direction: column; gap: 10px; align-items: stretch; pointer-events: none; }
+.u-race { position: fixed; top: calc(92px + env(safe-area-inset-top)); z-index: 5; left: 50%; transform: translateX(-50%); padding: 8px 18px 10px; text-align: center; white-space: nowrap; }
+.u-race[hidden] { display: none; }
+.u-race-time { font-size: 30px; font-weight: 900; font-variant-numeric: tabular-nums; color: #3ddc84; }
+.u-race-text { font-size: 13px; }
+.u-race-row { display: flex; justify-content: center; gap: 8px; margin-top: 6px; }
+.u-race-row .u-btn { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 13px; }
+.u-map-race { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); width: 232px; padding: 14px 16px; border-left: 4px solid #3ddc84; z-index: 2; }
+.u-map-race[hidden] { display: none; }
+.u-race-from { font-size: 13px; }
+.u-race-rank { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+body.is-touch .u-race { top: calc(56px + env(safe-area-inset-top)); padding: 4px 12px 6px; } body.is-touch .u-race-time { font-size: 22px; } body.is-touch .u-race-row kbd { display: none; }
+body.is-touch .u-map-race { width: 180px; padding: 8px 10px; font-size: 12px; }
 .u-map-key { padding: 14px 16px; pointer-events: auto; }
 .u-map-close, .u-mapfull .u-online { pointer-events: auto; }
 .u-map-title { margin: 0 0 8px; font-size: 18px; color: var(--fg); }

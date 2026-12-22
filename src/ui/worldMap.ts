@@ -8,6 +8,8 @@ import { NIGHT, type MapData, type MapPose } from "./mapView";
 import type { Bounds } from "./mapMath";
 import type { RouteView } from "../systems/route";
 import { strokeRoute } from "./routeDraw";
+import type { RaceView } from "../systems/dailyRace";
+import { formatTime } from "../modes/run";
 import { entranceStand, formatDistance } from "./waypointMath";
 
 const M = CONFIG.ui.map, U = CONFIG.ui;
@@ -45,6 +47,8 @@ export interface WorldMapHost {
   others: () => readonly OtherPlayer[];
   teleport?: (x: number, z: number) => void;
   waypoint: WaypointAccess;
+  /** Today's race: marked in green, with its leaderboard down the left side. */
+  race?: { view(): RaceView | null; route(): RouteView | null; refresh(): void };
   close: () => void;
 }
 
@@ -89,6 +93,24 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const warp = host.teleport ? el("button", "u-btn u-map-act", "TELEPORT", foot) : null;
   const act = el("button", "u-btn primary u-map-act", "", foot);
   const actText = el("span", "", "SET WAYPOINT", act);
+
+  if (host.race && !host.plan) {
+    const panel = el("div", "u-map-race u-panel", "", wrap);
+    let shown = "";
+    const fill = (): void => {
+      const r = host.race!.view(), text = JSON.stringify(r);
+      panel.hidden = !r;
+      if (!r || text === shown) return;
+      shown = text;
+      panel.replaceChildren(el("div", "u-lbl", "Today's race"), el("div", "u-race-from", `Start: ${r.from.name}`), el("div", "u-race-from", `Finish: ${r.to.name}`));
+      r.board.forEach((e, i) => { const row = el("div", "u-race-rank", "", panel); el("span", "", `${i + 1}. ${e.name}`, row); el("span", "", formatTime(e.sec), row); });
+      if (!r.board.length) el("div", "u-sub", "No times yet", panel);
+    };
+    host.race.refresh();
+    fill();
+    let seen = false; // the map is built before it is attached
+    const live = setInterval(() => { if (wrap.isConnected) { seen = true; fill(); } else if (seen) clearInterval(live); }, 500);
+  }
 
   // ---- view state
   const view: MapView = { cx: 0, cz: 0, scale: 1, w: 0, h: 0 };
@@ -337,13 +359,23 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     const rt = wp.route();
     if (host.plan) host.plan.draw(g, at, s);
     if (rt) strokeRoute(g, rt.pts, at, Math.min(U.route.fullMaxPx, Math.max(U.route.fullMinPx, U.route.fullWidthM * s)), U.route.outlinePx, U.route.color, U.route.outline);
+    const race = host.plan ? null : host.race, rv = race?.view();
+    const way = race?.route();
+    if (way) strokeRoute(g, way.pts, at, Math.min(U.route.fullMaxPx, Math.max(U.route.fullMinPx, U.route.fullWidthM * s)), U.route.outlinePx, CONFIG.race.color, U.route.outline);
     labels();
+    if (rv) for (const [label, spot] of [["START", rv.from], ["FINISH", rv.to]] as const) {
+      const [x, y] = at(spot.x, spot.z);
+      g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.lineWidth = 7; g.strokeStyle = "#111"; g.stroke(); g.lineWidth = 4; g.strokeStyle = CONFIG.race.color; g.stroke();
+      g.font = "bold 12px Barlow, system-ui, sans-serif"; g.textBaseline = "alphabetic";
+      text(label, x, y - 16);
+    }
     const w = wp.get();
     if (w) { const [x, y] = at(w.x, w.z); pin(x, y); }
     g.font = "bold 12px Barlow, system-ui, sans-serif"; g.textBaseline = "alphabetic";
     for (const o of host.others()) {
       const [x, y] = at(o.x, o.z);
-      g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fillStyle = playerColor(o.id); g.fill(); g.lineWidth = 2; g.strokeStyle = "#fff"; g.stroke();
+      g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fillStyle = o.tag ? CONFIG.tag.color : playerColor(o.id); g.fill(); g.lineWidth = 2; g.strokeStyle = "#fff"; g.stroke();
+      if (o.tag) { g.beginPath(); g.arc(x, y, 11, 0, Math.PI * 2); g.strokeStyle = CONFIG.tag.color; g.stroke(); }
       text(o.name, x, y - 13); // the name floats over the dot
     }
     const [qx, qy] = at(p.x, p.z);
