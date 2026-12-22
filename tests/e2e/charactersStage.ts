@@ -4,14 +4,16 @@ import { Color3, MeshBuilder, StandardMaterial, type Scene } from "@babylonjs/co
 import { CONFIG } from "../../src/core/config";
 import { mulberry32 } from "../../src/props/ambientMath";
 import { Avatar } from "../../src/player/avatar";
-import { avatarPose, type AvatarState } from "../../src/player/avatarAnim";
+import { avatarPose, type AvatarPose, type AvatarState } from "../../src/player/avatarAnim";
 import { defaultLook, randomLook } from "../../src/player/character";
+import { setHand, type HandShape } from "../../src/player/hand";
 import { DISGUISE_IDS, type ActiveDisguise } from "../../src/player/disguise";
 import { EMOTES } from "../../src/player/emotes";
 
 const Y = 150, TAU = Math.PI * 2;
 const stand: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0 };
-interface Spot { state: AvatarState; x: number; z?: number; yaw?: number; seed?: number; disguise?: ActiveDisguise; glider?: boolean }
+const bend = (state: AvatarState, x: number): Spot => ({ state, x, yaw: Math.PI / 2 });
+interface Spot { pose?: Partial<AvatarPose>; hand?: HandShape; scale?: number; state: AvatarState; x: number; z?: number; yaw?: number; seed?: number; disguise?: ActiveDisguise; glider?: boolean }
 const eight = [...Array(8).keys()];
 const stride = (speed: number, yaw: number, gap: number): Spot[] =>
   eight.map((i) => ({ state: { ...stand, speed, phase: (i / 8) * TAU }, x: (i - 3.5) * gap, yaw }));
@@ -26,6 +28,12 @@ const ROWS: Record<string, { dist: number; spots: Spot[] }> = {
   "pair": { dist: 2.4, spots: [{ state: stand, x: -0.6, yaw: Math.PI / 2 }, { state: { ...stand, emote: { kind: "wave", elapsed: 0.8 } }, x: 0.6, yaw: -Math.PI / 2, seed: 7 }] },
   "looks": { dist: 6, spots: [...Array(16).keys()].map((i) => ({ state: stand, x: ((i % 8) - 3.5) * 0.9, z: i < 8 ? 0 : -1.5, seed: 4242 + i })) },
   "specials": { dist: 5.5, spots: [...DISGUISE_IDS.map((disguise, i) => ({ state: stand, x: i * 1.3 - 2, disguise })), { state: { ...stand, grounded: false }, x: 2, glider: true }] },
+  // Hand shapes close up, the chest, neck and shoulder joints, and deep bends at both height extremes.
+  "hands": { dist: 2, spots: (["open", "relaxed", "grip", "fist", "point"] as const).map((hand, i) => ({ state: stand, x: (i - 2) * 0.62, hand, pose: { armOut: 0.45, outR: 0 } })) },
+  "joints": { dist: 4.5, spots: [{ chestX: 0.6 }, { chestY: 0.7 }, { neckY: 1 }, { shrugL: 0.45, shrugR: 0.45 }, { armR: 1.4, twistR: 1.4, wristR: 0.9 }].map((pose, i) => ({ state: stand, x: (i - 2) * 1.1, pose })) },
+  "bends": { dist: 6, spots: [0.93, 1.07].flatMap((scale, n) => [
+    bend({ ...stand, seat: "chair" }, n * 4 - 3), bend({ ...stand, emote: { kind: "crawl", elapsed: 2 } }, n * 4 - 2),
+    bend({ ...stand, web: "swing" }, n * 4 - 1), bend({ ...stand, pilot: true }, n * 4)].map((s) => ({ ...s, x: s.x * 0.95, scale }))) },
 };
 export const SHOTS = Object.keys(ROWS);
 
@@ -50,9 +58,13 @@ export function shoot(name: string, game: StageGame, walker: StageWalker): numbe
     const a = new Avatar(scene, s.seed === undefined ? defaultLook() : randomLook(mulberry32(s.seed)), true, s.disguise ?? null);
     a.setGlider(s.glider === true);
     a.place(s.x, Y, s.z ?? 0, s.yaw ?? 0);
-    a.apply(avatarPose(s.state));
+    let pose = { ...avatarPose(s.state), ...s.pose };
+    if (s.hand) pose = setHand(pose, 1, s.hand);
+    a.apply(pose);
+    if (s.scale) a.root.scaling.setAll(s.scale);
     return a;
   });
-  walker.setFixedView({ pos: [0, Y + 1.4, row.dist], target: [0, Y + 0.9, 0] });
+  const eye = name === "hands" ? 0.8 : 0.9;
+  walker.setFixedView({ pos: [0, Y + eye + 0.4, row.dist], target: [0, Y + eye, 0] });
   return scene.getFrameId();
 }

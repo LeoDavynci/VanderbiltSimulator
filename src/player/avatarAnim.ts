@@ -2,6 +2,7 @@ import { strikeIsKick, strikeSide, type MountedAction } from "./mountedStrike";
 import type { PlayingEmote } from "./emotes";
 import { reach, ridePose } from "./rideFit";
 import { CONFIG } from "../core/config";
+import { setHand, type HandShape } from "./hand";
 
 const A = CONFIG.avatar;
 const S = CONFIG.student, B = CONFIG.riderBody, G = A.gait;
@@ -91,7 +92,15 @@ export function strideLen(speed: number, mul = 1): number {
 
 /** Swing angles are positive forward (arms and legs), lean is positive forward, drop, shiftZ and hipX are meters.
  * Knee and elbow are flex angles (>= 0). Twist turns the shoulders, roll tips the trunk sideways. */
-export interface AvatarPose {
+/** The fine joints, all neutral unless something sets them: chest and neck bend (X, positive forward) and turn (Y), shoulder shrug,
+ * forearm twist, wrist bend toward the palm, finger curls (0..1, curl is the three finger mitten) and toe bend. L and R are the sides. */
+export const JOINT_REST = {
+  chestX: 0, chestY: 0, neckX: 0, neckY: 0, shrugL: 0, shrugR: 0, twistL: 0, twistR: 0, wristL: 0, wristR: 0,
+  thumbL: 0, thumbR: 0, indexL: 0, indexR: 0, curlL: 0, curlR: 0, toeL: 0, toeR: 0,
+};
+export type JointPose = typeof JOINT_REST;
+
+export interface AvatarPose extends JointPose {
   legIn: number; flat: number; // thighs angled inward, and feet held level
   legL: number; legR: number; armL: number; armR: number; armOut: number; outR: number; lean: number; drop: number; shiftZ: number;
   kneeL: number; kneeR: number; elbowL: number; elbowR: number; twist: number; roll: number; hipX: number;
@@ -303,8 +312,23 @@ function mountedStrikePose(p: AvatarPose, action: MountedAction): AvatarPose {
     : { ...p, armL: lerp(p.armL, arm, k), elbowL: lerp(p.elbowL, elbow, k), armOut: p.armOut + out * k, outR: p.outR - out * k, twist: p.twist - twist * k };
 }
 
+/** Pure: the hand shapes that suit what the body is doing. */
+function handShapes(p: AvatarPose, s: AvatarState): AvatarPose {
+  const both = (shape: HandShape) => setHand(setHand(p, 0, shape), 1, shape);
+  p = both(s.ride || s.web || s.glide || s.pilot || s.mode !== "walk" ? "grip" : "relaxed");
+  const kind = s.emote?.kind;
+  if (kind === "clap" || kind === "crawl" || kind === "sixSeven") p = both("open");
+  if (kind === "cheer") p = both("fist");
+  if (kind === "wave" || s.hands === "wave") p = setHand(p, 1, "open");
+  if (kind === "point") p = setHand(p, 1, "point");
+  if (s.hands === "look" || s.hands === "call" || s.hands === "umbrella") p = setHand(p, 1, "grip");
+  if (s.cup && !s.ride) p = setHand(p, 0, "grip");
+  if (s.punchP != null) p = setHand(p, 1, "fist");
+  return p;
+}
+
 export function avatarPose(s: AvatarState): AvatarPose {
-  let p = basePose(s);
+  let p = handShapes(basePose(s), s);
   if (s.swim) return p;
   if (s.hands) p = handsPose(p, s);
   if (s.emote) p = emotePose(p, s.emote);
@@ -351,7 +375,7 @@ export function zipFlingPose(t: number, sec: number, hand: 0 | 1, flip: boolean)
 
 function basePose(s: AvatarState): AvatarPose {
   const p: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, outR: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: A.elbowRest, elbowR: A.elbowRest, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, spin: 0, pitch: 0, legIn: 0, flat: 0,
-    footL: 0, footR: 0, sway: 0, look: 0, nod: 0, bank: 0 };
+    footL: 0, footR: 0, sway: 0, look: 0, nod: 0, bank: 0, ...JOINT_REST };
   if (s.swim) {
     const depth = s.swim, effort = clamp01(s.speed / CONFIG.swim.sprint);
     const phase = s.time * TAU * CONFIG.swim.strokeHz;

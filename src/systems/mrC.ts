@@ -10,7 +10,7 @@ import { MR_C_HINT_BODY, MR_C_HINT_TITLE, MR_C_LINES, pickMrCLine } from "../npc
 import { Wanderer } from "../npc/wanderMath";
 import { Avatar, geoMesh, paint, vertexColorMaterial } from "../player/avatar";
 import { advancePhase, avatarPose, strideLen } from "../player/avatarAnim";
-import { mrCParts } from "../player/mrCShape";
+import { MR_C_COLORS, mrCParts } from "../player/mrCShape";
 import type { Graph } from "../props/sidewalkGraph";
 import { disposeTag, makeNameTag, placeTag } from "./nameTag";
 
@@ -50,8 +50,9 @@ export class MrC implements System {
     const mat = vertexColorMaterial(this.scene, "mrCMat");
     const parts = mrCParts();
     av.addBody((bone, side) => parts
-      .filter((p) => p.bone === bone && (p.side === undefined || p.side === side))
-      .map((p) => paint(geoMesh(this.scene, `mrc.${p.key}`, p.geo), p.color, 0, 0, 0, true)), mat);
+      .filter((p) => p.key !== "glove" && p.bone === bone && (p.side === undefined || p.side === side))
+      .map((p) => paint(geoMesh(this.scene, `mrc.${p.key}`, p.geo), p.color, 0, 0, 0, true)), mat, MR_C_COLORS.gloveWhite);
+    av.fitGloves();
     return av;
   }
 

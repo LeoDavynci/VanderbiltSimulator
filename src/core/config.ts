@@ -951,6 +951,14 @@ export const CONFIG = {
     // Getting even: run after the player for sec seconds, swing within reach, otherwise give up.
     chase: { sec: 5, speedMin: 3.5, speedMax: 6.5, reach: 1.2, carReach: 2.8, carGraceSec: 10, carShakeSpeed: 2, returnSpeed: 3, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run, all slower than the player's sprint of 8.25 and the slowest slower than a 5.5 run
     // At the player's car (center within carReach) they need carGraceSec with it slower than carShakeSpeed to pull the driver out, then pause grabSec, and keep at least afterPullSec of chase to land the hit.
+    // Hand shapes: how far the thumb, index and three finger mitten are curled, 0 straight to 1 closed (bend radians per segment).
+    hands: { open: { thumb: 0, index: 0, mitten: 0 }, relaxed: { thumb: 0.2, index: 0.15, mitten: 0.3 }, fist: { thumb: 0.8, index: 1, mitten: 1 },
+      grip: { thumb: 0.6, index: 0.7, mitten: 0.75 }, point: { thumb: 0.8, index: 0, mitten: 1 } },
+    fingerBend: 1.35, thumbBend: 0.6, thumbOppose: 0.4,
+    // How far the fine joints may turn (radians), so a cutscene pose cannot break a body.
+    limits: { chest: [-0.5, 0.8], chestTurn: [-0.8, 0.8], neck: [-0.5, 0.6], neckTurn: [-1, 1], shrug: [-0.15, 0.45], twist: [-1.6, 1.6], wrist: [-1.2, 1.2], curl: [0, 1], toe: [-0.3, 0.9] } as const,
+    // Soft bends: meters each side of the joint that share both bones.
+    skinBand: { chest: 0.12, elbow: 0.05, knee: 0.05, toe: 0.03 },
     skinReach: { side: 1.6, low: -0.6, high: 2.8 }, // culling box around the feet, meters at scale 1
     gait: {
       walkRef: 2.0, // m/s: the pace strideWalk belongs to, where the walk starts turning into a run (independent of student.walk)

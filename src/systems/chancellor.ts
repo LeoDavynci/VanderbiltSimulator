@@ -9,7 +9,7 @@ import { barkAlpha } from "../npc/barkMath";
 import { Wanderer } from "../npc/wanderMath";
 import { Avatar, geoMesh, paint, vertexColorMaterial } from "../player/avatar";
 import { advancePhase, avatarPose, strideLen } from "../player/avatarAnim";
-import { chancellorParts } from "../player/chancellorShape";
+import { CHANCELLOR_COLORS, chancellorParts } from "../player/chancellorShape";
 import type { Graph } from "../props/sidewalkGraph";
 import { disposeTag, makeNameTag, placeTag } from "./nameTag";
 
@@ -50,8 +50,8 @@ export class Chancellor implements System {
     const mat = vertexColorMaterial(this.scene, "chancellorMat");
     const parts = chancellorParts();
     av.addBody((bone, side) => parts
-      .filter((p) => p.bone === bone && (p.side === undefined || p.side === side))
-      .map((p) => paint(geoMesh(this.scene, `ch.${p.key}`, p.geo), p.color, 0, 0, 0, true)), mat);
+      .filter((p) => p.key !== "hand" && p.bone === bone && (p.side === undefined || p.side === side))
+      .map((p) => paint(geoMesh(this.scene, `ch.${p.key}`, p.geo), p.color, 0, 0, 0, true)), mat, CHANCELLOR_COLORS.skin);
     return av;
   }
 

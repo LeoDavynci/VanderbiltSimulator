@@ -95,11 +95,11 @@ const HEAD: readonly Ring[] = [
 ];
 const TORSO_M: readonly Ring[] = [
   { y: -0.01, rx: 0.19, rz: 0.112 }, { y: 0.16, rx: 0.185, rz: 0.106 }, { y: 0.28, rx: 0.188, rz: 0.108, z: 0.006 }, { y: 0.39, rx: 0.194, rz: 0.11, z: 0.008 },
-  { y: 0.47, rx: 0.255, rz: 0.1 }, { y: 0.535, rx: 0.245, rz: 0.082, z: -0.008 }, { y: 0.58, rx: 0.13, rz: 0.066, z: -0.01 }, { y: 0.6, rx: 0.055, rz: 0.05, z: -0.005 },
+  { y: 0.47, rx: 0.252, rz: 0.1 }, { y: 0.535, rx: 0.218, rz: 0.082, z: -0.008 }, { y: 0.58, rx: 0.13, rz: 0.066, z: -0.01 }, { y: 0.6, rx: 0.055, rz: 0.05, z: -0.005 },
 ];
 const TORSO_F: readonly Ring[] = [
   { y: -0.01, rx: 0.188, rz: 0.11 }, { y: 0.16, rx: 0.17, rz: 0.1 }, { y: 0.27, rx: 0.172, rz: 0.102, z: 0.008 }, { y: 0.35, rx: 0.178, rz: 0.114, z: 0.018 },
-  { y: 0.46, rx: 0.24, rz: 0.097, z: 0.006 }, { y: 0.53, rx: 0.23, rz: 0.08, z: -0.008 }, { y: 0.575, rx: 0.12, rz: 0.064, z: -0.01 }, { y: 0.595, rx: 0.05, rz: 0.047, z: -0.005 },
+  { y: 0.46, rx: 0.238, rz: 0.097, z: 0.006 }, { y: 0.53, rx: 0.206, rz: 0.08, z: -0.008 }, { y: 0.575, rx: 0.12, rz: 0.064, z: -0.01 }, { y: 0.595, rx: 0.05, rz: 0.047, z: -0.005 },
 ];
 const PELVIS: readonly Ring[] = [
   { y: -0.1, rx: 0.14, rz: 0.08 }, { y: -0.03, rx: 0.164, rz: 0.097 }, { y: 0.05, rx: 0.136, rz: 0.088 },
@@ -225,7 +225,7 @@ const alongZ = (rings: readonly { z: number; w: number; h: number; cy: number }[
   move(loft(rings.map((r) => ({ y: r.z, rx: r.w, rz: r.h, z: -r.cy })), seg), rotX(Math.PI / 2));
 const SHOE_LOW = (): Geo => alongZ([
   { z: FOOT_BACK, w: 0.03, h: 0.02, cy: -0.045 }, { z: -0.05, w: 0.044, h: 0.028, cy: -0.04 }, { z: 0.06, w: 0.048, h: 0.023, cy: -0.045 },
-  { z: 0.16, w: 0.05, h: 0.017, cy: -0.052 }, { z: FOOT_FRONT, w: 0.03, h: 0.01, cy: -0.058 },
+  { z: 0.16, w: 0.055, h: 0.019, cy: -0.052 }, { z: FOOT_FRONT, w: 0.038, h: 0.012, cy: -0.058 },
 ], 7);
 
 const EYE_X = 0.032, EYE_Y = 0.197, LENS_Z = 0.11;
@@ -247,6 +247,7 @@ const hex = (rings: readonly Ring[], capBottom = true, capTop = true): Geo => mo
   return [p[0] * c + p[2] * s, p[1], p[2] * c - p[0] * s];
 });
 
+const FOREARM: readonly Ring[] = [{ y: -0.255, rx: 0.022, rz: 0.028 }, { y: -0.16, rx: 0.032, rz: 0.036 }, { y: -0.05, rx: 0.04, rz: 0.042 }, { y: 0.035, rx: 0.036, rz: 0.036 }];
 const GEO: Record<string, () => Geo> = {
   "head.glasses.round": () => join(frames(), pair(rim(6, 0.021))),
   "head.glasses.square": () => join(frames(), pair(rim(4, 0.019))),
@@ -347,8 +348,10 @@ const GEO: Record<string, () => Geo> = {
     ...[-1, 1].map((s) => strap([[0.32, 0.2, s * 0.09], [0.3, 0.47, s * 0.065], [0.225, 0.595, s * 0.04], [0.16, 0.605, 0]], 0.032))),
   "upperArm.skin": () => hex([{ y: -0.33, rx: 0.038, rz: 0.04 }, { y: -0.2, rx: 0.044, rz: 0.046 }, { y: -0.08, rx: 0.052, rz: 0.05 }, { y: -0.02, rx: 0.044, rz: 0.044 }]),
   "upperArm.sleeve": () => hex([{ y: -0.32, rx: 0.047, rz: 0.049 }, { y: -0.2, rx: 0.05, rz: 0.052 }, { y: -0.06, rx: 0.058, rz: 0.058 }, { y: 0.03, rx: 0.046, rz: 0.05 }]),
+  // forearm.arm is the bare forearm alone: a full avatar puts an articulated hand on it (hand.ts), the crowd wears forearm.skin's fixed one.
+  "forearm.arm": () => hex(FOREARM, false, true),
   "forearm.skin": () => join(
-    hex([{ y: -0.255, rx: 0.022, rz: 0.028 }, { y: -0.16, rx: 0.032, rz: 0.036 }, { y: -0.05, rx: 0.04, rz: 0.042 }, { y: 0.035, rx: 0.036, rz: 0.036 }], false, true),
+    hex(FOREARM, false, true),
     box(0.028, 0.085, 0.074, 0, -0.3, 0.004), // palm, thin across so it faces the thigh
     box(0.022, 0.065, 0.068, 0, -0.372, 0.004), // fingers
     move(box(0.02, 0.06, 0.02, 0, -0.29, 0.052), rotX(0.35, -0.27, 0.045)), // thumb, forward and down
@@ -360,7 +363,7 @@ const GEO: Record<string, () => Geo> = {
   "forearm.phone": () => box(0.075, 0.14, 0.012, 0, -0.33, 0.045),
   // An umbrella held in the right hand with the arm raised: the forearm points up then, so the shaft runs along -y and the canopy sits above the fist. Drawn only in rain (see crowd.write).
   "forearm.umbrella": () => join(loft([{ y: -0.22, rx: 0.012, rz: 0.012 }, { y: -0.52, rx: 0.012, rz: 0.012 }], 4, false, false), loft([{ y: -0.5, rx: 0.55, rz: 0.55 }, { y: -0.58, rx: 0.46, rz: 0.46 }, { y: -0.66, rx: 0.28, rz: 0.28 }, { y: -0.7, rx: 0.03, rz: 0.03 }], 6)),
-  "forearm.sleeve": () => hex([{ y: -0.245, rx: 0.036, rz: 0.04 }, { y: -0.1, rx: 0.044, rz: 0.048 }, { y: 0.035, rx: 0.047, rz: 0.049 }], true, false),
+  "forearm.sleeve": () => hex([{ y: -0.248, rx: 0.037, rz: 0.041 }, { y: -0.222, rx: 0.037, rz: 0.041 }, { y: -0.215, rx: 0.033, rz: 0.037 }, { y: -0.1, rx: 0.044, rz: 0.048 }, { y: 0.035, rx: 0.047, rz: 0.049 }], true, false),
   "thigh.skin": () => hex([{ y: -0.47, rx: 0.042, rz: 0.044 }, { y: -0.3, rx: 0.06, rz: 0.062 }, { y: -0.1, rx: 0.077, rz: 0.08 }, { y: 0.07, rx: 0.075, rz: 0.075 }], true, false),
   "thigh.cloth": () => hex([{ y: -0.46, rx: 0.072, rz: 0.074 }, { y: -0.3, rx: 0.078, rz: 0.08 }, { y: -0.1, rx: 0.089, rz: 0.092 }, { y: 0.04, rx: 0.076, rz: 0.08 }], true, false),
   "thigh.shorts": () => hex([{ y: -0.31, rx: 0.082, rz: 0.086 }, { y: -0.1, rx: 0.093, rz: 0.096 }, { y: 0.04, rx: 0.077, rz: 0.081 }], true, false),

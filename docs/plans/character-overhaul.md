@@ -134,6 +134,7 @@ The order puts what you asked for (faces, talking, emotes, cutscenes) ahead of t
 3. **Articulation and shape pass.** Extend `avatar.ts`, `avatarSkin.ts`, `bodyShapes.ts`, `avatarAnim.ts`, `src/core/config.ts`. Add the hierarchy, hand presets, soft joint rings and refined shape budget.
    - Verify joint limits, normalized weights, finite geometry, worst outfits and socket transforms in `avatar`, `body-shapes`, `ride-fit`, `remote-drone`, `remote-web-pose`.
    - Inspect deep bends, gripping, pointing, sitting, web and drone poses at both height extremes.
+   - Built: default 1,966 triangles, random outfits up to 2,698, Mr. C 2,956, Chancellor 3,186, 33 bones. No blend at the shoulder (a raised arm would pinch). The jaw and neck reshape moves to step 4 with the face, where the Chancellor's 14 spare triangles need settling.
 
 4. **Face and speech.** Add pure `facePose.ts` and feature geometry in `avatar.ts` / `bodyShapes.ts`. Wire `walker.ts`, `remotePlayer.ts`, `myNpc.ts`, `professors.ts`, the chat path, `src/npc/barks.ts` and `src/main.ts`. Build the face mesh as updatable (`geoMesh` does not). Preserve existing special face geometry via keyed feature ranges where applicable.
    - Test blink seeds, gaze limits, cue boundaries, mouth closure, rejected barks and slot reuse.
