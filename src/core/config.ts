@@ -280,7 +280,8 @@ export const CONFIG = {
     },
   },
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.
-  massing: { collisionTris: 300, // triangles per block in the collision copy of buildings and ground (src/world/collisionTwin.ts)
+  massing: { slabOver: 0.02, // hand-fit slabs grow this much (m) on every side and on top, so a slab flush with a wall or roof never z fights it
+    collisionTris: 300, // triangles per block in the collision copy of buildings and ground (src/world/collisionTwin.ts)
     // opt-in curved ramps (Massing.pathRamps, src/world/pathRamp.ts; Buttrick Hall north door): sides reach skirt under the
     // lowest point, curb height over the walk and width, railing height over the curb, post and top rail sizes, post spacing.
     pathRamp: { skirt: 0.6, curb: 0.15, curbWidth: 0.2, railHeight: 0.85, post: 0.05, rail: 0.05, postSpacing: 1.5 },

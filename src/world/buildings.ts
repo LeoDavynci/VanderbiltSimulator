@@ -104,7 +104,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   onData?.(data);
   const groups = groupByChunk(data);
   const specs = await (sharedSpecs ?? fetchSpecs());
-  const ver = `${fnv1a(rawBuildings)}-${fnv1a(JSON.stringify([...specs.values()]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}-s11`;
+  const ver = `${fnv1a(rawBuildings)}-${fnv1a(JSON.stringify([...specs.values()]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}-s12`;
   const chunkCache = new BuildingChunkCache(ver, CONFIG.streaming.buildingCacheChunks);
   const worker = grids && createBuildingWorker(scene, { version: ver, data, specs, grids });
   const destroyed = new Set<string>();
