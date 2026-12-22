@@ -200,7 +200,7 @@ export class Minimap implements System {
     if (this.touch && now - this.lastDrawAt < U.minimapMobileSec * 1000) return;
     const p = this.pose();
     const wp = this.waypoint(), rt = this.route(), others = this.others(), race = this.race();
-    const goals = race.view ? (race.view.active ? [race.view.active.to] : race.view.races.map((r) => r.from)) : [];
+    const goals = race.view ? (race.view.active ? [race.view.active.to] : race.view.races.filter((r) => !r.done).map((r) => r.from)) : [];
     let otherKey = "";
     for (const o of others) otherKey += `${o.id}:${Math.round(o.x)},${Math.round(o.z)}${o.tag ? "!" : ""};`;
     const key = `${Math.round(p.x * 2)},${Math.round(p.z * 2)},${Math.round(p.yaw * 50)},${Math.round(p.camYaw * 50)},${this.zoomLevel},${wp ? `${Math.round(wp.x)},${Math.round(wp.z)}` : ""},${rt ? rt.pts.length : 0},${goals.map((m) => Math.round(m.x)).join()},${race.route ? race.route.pts.length : 0},${otherKey}`;

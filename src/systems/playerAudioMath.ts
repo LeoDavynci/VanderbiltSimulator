@@ -12,6 +12,11 @@ export const airGain = (speed: number, airborne: boolean, min: number, full: num
 /** 0..1 loudness of rustling leaves for a distance to the nearest trunk (Infinity when none). */
 export const rustleGain = (dist: number, range: number): number => (Number.isFinite(dist) ? 1 - smooth(range * 0.25, range, dist) : 0);
 
+/** 0..1 loudness of a voice or horn `range` meters from full to silent. Height counts only past `slack`, so level ground sounds as it does flat. */
+export function earGain(dx: number, dy: number, dz: number, range: number, slack: number): number {
+  return Math.max(0, 1 - Math.hypot(dx, Math.max(0, Math.abs(dy) - slack), dz) / range);
+}
+
 /** Tire squeal gain (0..1) and center frequency (Hz) from axle skid (0..1) and car speed (m/s). */
 export function tireSqueal(skid: number, speed: number, minSkid: number, fullSkid: number, minSpeed: number, fullSpeed: number, baseHz: number, spanHz: number): { gain: number; hz: number } {
   const g = smooth(minSkid, fullSkid, skid) * smooth(minSpeed, fullSpeed, speed);

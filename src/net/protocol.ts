@@ -219,7 +219,7 @@ export function parseTagOut(text: string): TagOut | null {
   } catch { return null; }
 }
 export type RaceOut = { t: "rask"; route: string } | { t: "rtime"; route: string; sec: number; token?: string };
-export interface RaceBoard { t: "rboard"; route: string; board: RaceTime[] }
+export interface RaceBoard { t: "rboard"; route: string; board: RaceTime[]; record?: true } // record: board[0] was set just now and is today's new fastest
 const ROUTE = /^[\w/-]{1,40}>[\w/-]{1,40}$/;
 export function parseRaceOut(text: string): RaceOut | null {
   try {
@@ -377,7 +377,7 @@ export function parseServerMsg(text: string): ServerMsg | null {
     if (m.t === "rboard") {
       const rows = m.board as Partial<RaceTime>[];
       return typeof m.route === "string" && Array.isArray(rows) && rows.every((e) => typeof e?.name === "string" && finite(e.sec))
-        ? { t: "rboard", route: m.route, board: rows.map((e) => ({ name: cleanName(e.name), sec: e.sec! })) } : null;
+        ? { t: "rboard", route: m.route, board: rows.map((e) => ({ name: cleanName(e.name), sec: e.sec! })), ...(m.record === true ? { record: true as const } : {}) } : null;
     }
     if (m.t === "fsae") {
       const at = m.at as Partial<FsaeRest> | null;
