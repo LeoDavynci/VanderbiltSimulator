@@ -1015,6 +1015,26 @@ export const CONFIG = {
       // Warren's two terraces and glazed gallery. Replace returns on roofs and paving.
       { grid: 58.7, u: [161.2,205.5], w: [-92,-43.8] },
       { grid: 6.6, u: [-135, -123.6], w: [101.6, 111.6] }, // "Condition of Man" and its bed: a lidar tree on the walk, and a survey redbud drawn as a shade tree (replanted below)
+      // Keep the residential approaches clear of procedural trunks and lamps.
+      { grid: 6, u: [-794.7, -775], w: [524.1, 534] },
+      { grid: 7.2, u: [-759, -742], w: [508, 518] },
+      { grid: 7.2, u: [-740, -732], w: [472, 484] },
+      { grid: 7.2, u: [-738.6, -732.6], w: [541, 551] },
+      { grid: 6.2, u: [-814, -805], w: [580, 591] },
+      { grid: 6.2, u: [-844, -828], w: [580.5, 590.5] },
+      { grid: 6.9, u: [-757, -748], w: [376.7, 394.1] },
+      { grid: 6.1, u: [-816.5, -805], w: [366.2, 384.8] },
+      { grid: 6.1, u: [-861, -846], w: [551, 565] },
+      { grid: 7.3, u: [-761, -749], w: [622, 639] },
+      { grid: 7.3, u: [-722, -712], w: [644, 648.4] },
+      { grid: 7.9, u: [-839, -827.7], w: [634, 645] },
+      { grid: 6.6, u: [-872, -863], w: [586.2, 597.8] },
+      { grid: 5.3, u: [-704, -689], w: [558, 591] },
+      { grid: 6.1, u: [-708, -700], w: [611, 620] },
+      // Keep automatic lamp posts and trunks off both East House approaches.
+      { grid: 6.1, u: [-817, -804], w: [489.4, 508] },
+      { grid: 6.1, u: [-804, -789], w: [495.8, 502] },
+      { grid: 6.1, u: [-826, -821], w: [526.8, 541] },
       { grid: 60.4, u: [-460, -447], w: [-46, -29] }, // KKG stair and garden
       { grid: 60.2, u: [-316, -300], w: [122, 133] }, // Kappa Sigma veranda
       // NPHC chapter markers and western stair landing.
@@ -1122,6 +1142,7 @@ export const CONFIG = {
       { grid: 5.9, u: [-367.3, -365.3], w: [4, 19] },
       { grid: 5.9, u: [-367.3, -359], w: [12, 36.4] },
       { grid: 5.9, u: [-359, -320], w: [33.8, 36.4] },
+      { grid: 5.5, u: [-357, -350], w: [112, 117] }, // Stevenson memorial approach
       { grid: 5.5, u: [-392, -300], w: [153, 190] }, { grid: 5.5, u: [-446, -392], w: [108, 156] }, { grid: 6.2, u: [-334, -295], w: [262, 299] }, { grid: 6.2, u: [-367.5, -326], w: [212, 246] }, { grid: 6.2, u: [-368, -357], w: [246, 296] }, { grid: 5.5, u: [-314, -291], w: [105, 200] }, { grid: 5.5, u: [-360, -336], w: [206, 215] }, { grid: 5.5, u: [-366, -338], w: [83, 112] }, { grid: 96.5, u: [238, 266.5], w: [66, 94] }, { grid: 96.5, u: [270, 292], w: [131, 156] }, { grid: 6.6, u: [-208, -134], w: [142, 167] }, { grid: 6.6, u: [-150, -137], w: [141, 142] }, { grid: 6.6, u: [-206, -196], w: [137, 142] }, { grid: 9.2, u: [-492, -415], w: [-536, -424] }, { grid: 9.2, u: [-665, -478], w: [-552, -402] }, { grid: 9.2, u: [-575, -528], w: [-385, -358] }, { grid: 60.7, u: [-575, -534], w: [200, 224] }, { grid: 60.7, u: [-506, -497], w: [135, 166] }, { grid: 5.6, u: [-281, -270], w: [215, 224] }, { grid: 59, u: [-88.5, -81.5], w: [54.0, 77.5] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[],
     // Hand placed trees and bushes, all on green: grid, u, w, height m, crown radius m.
     planted: [
@@ -1228,6 +1249,16 @@ export const CONFIG = {
       // Smaller trees on Rothschild's triangular lawn, clear of the east path.
       [58.9, -320.65, -65.9, 3.6, 1.05, "Amelanchier"],
       [58.9, -333.64, -65.1, 3.4, 1.12, "Amelanchier"],
+      // Commons lawn edges. Keep the central axes and stair landings clear.
+      [6, -797, 524.1, 11, 3.1], [6, -774, 523.5, 10.8, 3.15],
+      [7.2, -749.45, 505, 10.4, 3.1], [7.2, -749.45, 520.05, 10, 3.1],
+      [6.2, -804.45, 573.85, 12, 4.1], [6.2, -804.45, 597.63, 12, 3.75],
+      [6.1, -862.8, 555.28, 9.6, 3.2], [6.1, -843.95, 555.28, 8.9, 2.78],
+      [7.9, -840.8, 640.3, 9.8, 3.2], [7.9, -826.1, 640.3, 9.4, 3],
+      [6.6, -865.45, 584, 9.4, 3.15], [6.6, -865.45, 600.42, 10.4, 3.4],
+      // East House front and side lawns.
+      [6.1, -805.15, 491.1, 12, 4.1], [6.1, -805.45, 506.45, 13.2, 4.4],
+      [6.1, -828.1, 531.1, 7.8, 2.1], [6.1, -818.88, 531.15, 8.8, 2.35],
       // Warren garden. Preserve the low canopy by the arch and frame the views of each lounge.
       [58.7,165.53,-45.51,6.3,2.5,"Cercis"], [58.7,170.22,-45.46,6.4,2.45,"Cornus"],
       [58.7,174.56,-45.49,6.2,2.5,"Cornus"], [58.7,168.1,-53.8,5.4,2.1,"Cercis"],
@@ -1242,6 +1273,7 @@ export const CONFIG = {
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).
     benches: [
       ...COURT_BENCHES,
+      [6.1, -805.78, 501.84, 6.1],
       [59, 46.45, -16, 239], [59, 46.45, -13.1, 239], [96.5, 279.5, 126.3, 186.5], [96.5, 283, 126.3, 186.5], [96.5, 286.5, 126.3, 186.5], [59, -87.2, 59.5, 239], [59, -87.2, 70.8, 239], [59, -87.2, 74.2, 239],
       [60, -198.7, 274.6, 240]] as readonly (readonly [number, number, number, number])[],
     flat: true, billboard: true,
@@ -1312,7 +1344,7 @@ export const CONFIG = {
       casement: { w: 1.08, h: 1.77, sill: 0.86 },
       wilson: { w: 1.42, h: 1.88, sill: 0.92 },
       house: { w: 0.95, h: 1.6, sill: 0.9 }, ribbon: { w: 3.0, h: 1.4, sill: 1.1 }, rect: { w: 2.04, h: 2.2, sill: 0.9 }, tall: { w: 1.2, h: 2.6, sill: 0.8 }, tri: { w: 3.0, h: 2.2, sill: 0.9 }, trilight: { w: 1.5, h: 2.0, sill: 0.9 }, sash: { w: 1.48, h: 2.24, sill: 0.82 },
-      triple: { w: 3.0, h: 1.7, sill: 1.0 }, slot: { w: 1.8, h: 1.5, sill: 1.2 }, bigArch: { w: 2.2, h: 3.2, sill: 0.5 }, frame: { w: 2.9, h: 1.8, sill: 0.9 }, frameTall: { w: 2.9, h: 1.2, sill: 0.6 }, frameTop: { w: 2.64, h: 2.95, sill: 0.45 }, pair: { w: 3.0, h: 2.0, sill: 0.9 }, tiny: { w: 0.6, h: 1.2, sill: 1.3 }, panel: { w: 2.5, h: 2.6, sill: 0.4 }, quad: { w: 2.4, h: 2.2, sill: 0.9 }, rect3: { w: 2.04, h: 2.2, sill: 0.9 }, kirkPair: { w: 2.1, h: 2.25, sill: 0.9 }, kirkTop: { w: 1.9, h: 1.45, sill: 0.8 }, none: { w: 0, h: 0, sill: 0 }, pierced: { w: 0.67, h: 1.4, sill: 0 }, divinitySmall: { w: 1.05, h: 1.5, sill: 1.0 }, bensonArch: { w: 1.25, h: 2.35, sill: 0.8 }, bensonLow: { w: 1.25, h: 1.6, sill: 0.95 }, wide: { w: 2.5, h: 1.2, sill: 1.1 }, grid: { w: 2.4, h: 3.0, sill: 0.5 }, owenTall: { w: 2.1, h: 3.8, sill: 0.1 }, curtain: { w: 3.5, h: 3.5, sill: 0.3 }, owenLow: { w: 1.98, h: 0.89, sill: 2.22 }, owenSlit: { w: 1.08, h: 1.06, sill: 1.41 }, owenRibbon: { w: 3.3, h: 2.63, sill: 0.46 }, owenGrid: { w: 3.05, h: 3.7, sill: 0.14 }, band: { w: 1.92, h: 1.5, sill: 1.6 },
+      triple: { w: 3.0, h: 1.7, sill: 1.0 }, slot: { w: 1.8, h: 1.5, sill: 1.2 }, bigArch: { w: 2.2, h: 3.2, sill: 0.5 }, frame: { w: 2.87, h: 1.06, sill: 1.52 }, frameTall: { w: 2.84, h: 0.97, sill: 0.56 }, frameTop: { w: 2.64, h: 2.95, sill: 0.45 }, pair: { w: 3.0, h: 2.0, sill: 0.9 }, tiny: { w: 0.6, h: 1.2, sill: 1.3 }, panel: { w: 2.5, h: 2.6, sill: 0.4 }, quad: { w: 2.4, h: 2.2, sill: 0.9 }, rect3: { w: 2.04, h: 2.2, sill: 0.9 }, kirkPair: { w: 2.1, h: 2.25, sill: 0.9 }, kirkTop: { w: 1.9, h: 1.45, sill: 0.8 }, none: { w: 0, h: 0, sill: 0 }, pierced: { w: 0.67, h: 1.4, sill: 0 }, divinitySmall: { w: 1.05, h: 1.5, sill: 1.0 }, bensonArch: { w: 1.25, h: 2.35, sill: 0.8 }, bensonLow: { w: 1.25, h: 1.6, sill: 0.95 }, wide: { w: 2.5, h: 1.2, sill: 1.1 }, grid: { w: 2.4, h: 3.0, sill: 0.5 }, owenTall: { w: 2.1, h: 3.8, sill: 0.1 }, curtain: { w: 3.5, h: 3.5, sill: 0.3 }, owenLow: { w: 1.98, h: 0.89, sill: 2.22 }, owenSlit: { w: 1.08, h: 1.06, sill: 1.41 }, owenRibbon: { w: 3.3, h: 2.63, sill: 0.46 }, owenGrid: { w: 3.05, h: 3.7, sill: 0.14 }, band: { w: 1.92, h: 1.5, sill: 1.6 },
       // opt-in Studio Art Center, sizes in the nominal 3.6 x 4 m cell. sacPair: a 2.4 x 2.4 m pair at bayWidth 4.3 and 4.8 m floors; sacLow: 2.4 x 1.0 m
       // set 1.2 m up; sacBand: a 2.4 x 2 m pair 0.6 m up a 4.4 m storey (the fitted fascia covers its top 1.6 m); sacTall: a 2 x 2.6 m pair at
       // bayWidth 2.9 and 4.3 m floors; sacOpen: a 2 x 3.3 m loggia opening
@@ -1352,7 +1384,8 @@ export const CONFIG = {
     },
     schulmanSeams: 6, // opt-in Ben Schulman Center standing seams per bay cell (0.6 m apart in the 3.6 m cell), Street View W and S
     olinJoint: 0.012, // opt-in Olin Hall precast panel joints, width as a fraction of a bay cell
-    frame: { column: 0.11, band: 0.13, mullion: 0.012, lights: 2, shade: 0.78, pairMullion: 0.08 }, // Stevenson concrete frame: column width and floor band height as fractions of a bay cell, mullion width as a fraction, lights per band, frame tone multiplier, paired-window mullion fraction
+    chemistryWindow: { w: 1.92, h: 2.27, sill: 0.82 }, // SC7, punched windows separated by broad brick piers
+    frame: { column: 0.082, band: 0.092, mullion: 0.012, lights: 2, shade: 0.78, pairMullion: 0.08 }, // Stevenson concrete frame: column width and floor band height as fractions of a bay cell, mullion width as a fraction, lights per band, frame tone multiplier, paired-window mullion fraction
     // opt-in Benton Chapel pierced brick screen: per nominal 3.6 x 4 m cell, cols x rows small openings of w x h meters (scaled with
     // the cell like the window sizes above). At bayWidth 3.76 and 2.08 m floors this gives about 0.5 x 0.6 m holes at 1.9 x 1.04 m pitch.
     pierced: { cols: 2, rows: 2, w: 0.67, h: 1.4, dark: [0.11, 0.1, 0.1] as const, sill: 0.12, sillTone: 1.25, shadow: 0.18, shadeTone: 0.72 }, // w, h in the nominal 3.6 x 4 m cell: about 0.7 m wide by 0.73 m tall on the nave (3.75 m bays, 2.08 m floors); chapel-tower.png shows the holes a little taller than wide, so narrower than the 0.8 m the validator asked. sill: lighter brick lip under each hole (fraction of h, brightness); shadow: darker brick down one side (fraction of w, brightness)
@@ -1611,6 +1644,11 @@ export const CONFIG = {
     "way/199423341", // old Owen service drive along 21st Ave, built over by the 21st Ave wing (lidar 2022, Earth 2025)
   ] as readonly string[],
   // Spiral stair part for photo-fit massing (src/world/spiralStair.ts).
+  stevenson: {
+    rail: { radiusOffset: 0.11, height: 0.87, width: 0.055, bracket: 0.04, interval: 3 },
+    ascension: { radius: 0.88, height: 0.62, thickness: 0.035, highlight: [0.65, 0.54, 0.38, 1] },
+    bronze: [0.46, 0.39, 0.29, 1], patina: [0.27, 0.25, 0.21, 1], rim: [0.39, 0.31, 0.2, 1],
+  },
   spiralStair: { riser: 0.18, tread: 0.2, overlap: 1.15, parapet: 1.0, wall: 0.15, drumCap: 1.0, openTop: 3 },
   plantGate: { seconds: 0.75, closeDistance: 3, trackOffset: 0.11, overlap: 0.08 },
   entrances: {
@@ -2216,6 +2254,40 @@ export const CONFIG = {
       { grid: 6.6, u: [-178, -150], w: [157.5, 165], y: 1.6, y1: 0.32, ease: 1.5 },
       // The bed keeps its height up to the Divinity School's areaway wall, where the lidar already drops into the areaway.
       { grid: 6.6, u: [-165, -150], w: [163.5, 166.4], y: 1.0, y1: 0.32, ease: 0.8 },
+      // Peabody entries. Seat the brick paving below the final riser. Heights
+      // here are world elevations, unlike the doorway offsets in campusFitsCommons.
+      { grid: 6, u: [-794.7, -775], w: [524.7, 529.25], y: 12.47, ease: 3.2 }, // Memorial
+      { grid: 7.2, u: [-752.1, -748.6], w: [509.7, 516], y: 10.15, ease: 2.3 }, // Gillette
+      { grid: 7.2, u: [-738.7, -733.6], w: [480.1, 482.9], y: 10.41, ease: 1.2 },
+      { grid: 7.2, u: [-738, -733.2], w: [543, 547.5], y: 7.03, ease: 2.4 },
+      { grid: 6.2, u: [-810.1, -806.75], w: [582, 589], y: 11.55, ease: 2.5 }, // Lower Quad
+      { grid: 6.2, u: [-835.1, -829.6], w: [579, 591.8], y: 15.11, ease: 2.6 }, // Upper Quad
+      // Clear the hillside beneath the two Stambaugh switchbacks. On the
+      // rotated grid the first coordinate runs east and the second runs south.
+      { grid: 96.2, u: [613.6, 619], w: [806.8, 810.25], y: 11.68, y1: 12.41, ease: 1.7, lowerOnly: true },
+      { grid: 96.2, u: [614, 619], w: [810.25, 813.1], y: 13.83, y1: 12.44, ease: 1.6, lowerOnly: true },
+      { grid: 6.2, u: [-815.1, -812.5], w: [611.9, 615], y: 14.55, y1: 13.9, ease: 1.2, lowerOnly: true },
+      { grid: 6.2, u: [-813, -807], w: [618.5, 621.5], y: 12.5, ease: 1.5, lowerOnly: true },
+      { grid: 96.2, u: [554.8, 559.4], w: [830.5, 833.1], y: 13.22, y1: 12.12, ease: 1.7, lowerOnly: true },
+      { grid: 96.2, u: [554.8, 559.4], w: [833.1, 835.8], y: 13.18, y1: 14.62, ease: 1.7, lowerOnly: true },
+      { grid: 6.2, u: [-835.9, -830.7], w: [552.8, 555.5], y: 13.3, ease: 1.6, lowerOnly: true },
+      // Match the adjoining sidewalk grades at the five open ends.
+      { grid: 6.2, u: [-810.1, -806.2], w: [611.9, 614.7], y: 11.91, ease: 1.7 },
+      { grid: 6.2, u: [-810.6, -807.4], w: [622.5, 624.8], y: 13.1, ease: 1.7 },
+      { grid: 6.2, u: [-817, -815], w: [611.9, 615], y: 14.81, ease: 1.3 },
+      { grid: 6.2, u: [-833, -830.5], w: [558.7, 560.8], y: 12.4, ease: 1.1 },
+      { grid: 6.2, u: [-836, -834], w: [558.5, 561.5], y: 14.98, ease: 1.3 },
+      { grid: 6.9, u: [-756, -752.5], w: [376.6, 394.2], y: 12.62, ease: 2.1 }, // North
+      { grid: 6.1, u: [-810.7, -806.5], w: [366.2, 384.8], y: 12.63, ease: 2.4 }, // West
+      { grid: 6.1, u: [-859.8, -846.6], w: [553.8, 558.2], y: 15.2, ease: 2.4 }, // Crawford
+      { grid: 7.3, u: [-761, -749], w: [630, 635.2], y: 10.45, ease: 2.4 }, // Hank Ingram
+      { grid: 7.3, u: [-720.1, -716.7], w: [644.4, 648], y: 8.48, ease: 2.4 },
+      { grid: 7.9, u: [-839.7, -827], w: [636, 642.1], y: 15.22, ease: 2.6 }, // Murray
+      { grid: 6.6, u: [-869.3, -865.55], w: [586.4, 597.6], y: 15.32, ease: 2.6 }, // Sutherland
+      { grid: 5.3, u: [-703, -698.1], w: [562, 588], y: 7.78, ease: 3 }, // dining terrace
+      // East House. Grade the apron under the full flight, easing into the Esplanade lawn.
+      { grid: 6.1, u: [-811, -807.6], w: [489.5, 508], y: 12.86, ease: 3.2 },
+      { grid: 6.1, u: [-825.7, -821.5], w: [528, 532.5], y: 11.93, ease: 2.1 },
       // Tri Delta lower and upper landings and the opposite Phi Psi patio.
       // Leave room for the thickness of the terrain-following concrete.
       { grid: 59, u: [-295, -292.9], w: [-23.4, -18.6], y: -2, ease: 2 },

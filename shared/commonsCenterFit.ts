@@ -125,11 +125,12 @@ export const COMMONS_CENTER: Readonly<Partial<Record<string, Massing>>> = {
     bayWidth: 3.35,
     featureWindows: [...diningWindows, ...westWindows, ...lanternGlazing],
     doors: [
-      ...[573.34, 576.53].map((w) => ({ u: -689.56, w, y: TERRACE, width: 1.78, height: 2.64, flip: true, glazed: true })),
+      ...[573.34, 576.53].map((w) => ({ u: -689.56, w, y: TERRACE, width: 1.78, height: 2.64, flip: true, glazed: true, storefront: "double" as const })),
       WEST_DOOR,
     ],
     slabs: [
       ...westPatio,
+      { u: [-691.84, -689.48], w: [564.3, 585], y0: 12.41, h: 0.45, tone: "stone" },
       { u: [-695.4, -689.51], w: [558.5, 590.7], y0: TERRACE - 0.3, h: 0.3, tone: "patio", facadeGrade: true, foundation: true },
       ...DINING_FACE.map(([u, w], i): Slab => {
         const angle = i === 0 || i === DINING_FACE.length - 1 ? 0 : (diningWindows[i - 1]!.turn ?? 0);
@@ -143,15 +144,17 @@ export const COMMONS_CENTER: Readonly<Partial<Record<string, Massing>>> = {
       ]),
     ],
     stairs: [
-      { u: WEST_STAIRS, w: WEST_EDGE, axis: "w", y0: 2.67, rise: TERRACE - 2.67, flip: true, width: 4.18,
+      { u: WEST_STAIRS, w: WEST_EDGE, axis: "w", y0: 2.86, rise: TERRACE - 2.86, flip: true, width: 4.18,
         light: true, rails: true, brickCheeks: true, slopedCheeks: true, tread: 0.28, cheekWidth: 0.26, cheekHeight: 0.22 },
-      { u: -695.38, w: 564.4, y0: 4.44, rise: 0.91, flip: true, width: 4.25, light: true, rails: true, brickCheeks: true },
-      { u: -695.38, w: 585.12, y0: 4.25, rise: 1.10, flip: true, width: 3.75, light: true, rails: true, brickCheeks: true },
+      { u: -695.38, w: 564.4, y0: 4.56, rise: 0.79, flip: true, width: 4.25, light: true, rails: true, brickCheeks: true },
+      { u: -695.38, w: 585.12, y0: 4.56, rise: 0.79, flip: true, width: 3.75, light: true, rails: true, brickCheeks: true },
     ],
     ramps: [
-      { u: [-701.25, -695.36], w: [572.25, 577.75], y: [4.47, TERRACE], tone: "patio", foundation: true },
+      { u: [-701.25, -695.36], w: [572.25, 577.75], y: [4.56, TERRACE], tone: "patio", foundation: true },
     ],
+    // 25-27: pale lintel above the glazing and cafe tables at the curved plaza.
     patioTables: [
+      ...[567.4, 571, 579, 582.6].map(w => ({ u: -701.14, w, y: 4.56, tone: "iron" as const, cafe: true })),
       ...WEST_TABLES.map((table) => ({ ...table, y: TERRACE, tone: "iron" as const })),
       { u: -693.55, w: 569.0, y: TERRACE, tone: "iron" },
       { u: -693.55, w: 581.0, y: TERRACE, tone: "iron" },

@@ -60,3 +60,31 @@ The first connector probe found 1.25 to 1.96 m of underside clearance against ba
 - The generated data changed exactly eleven building specs. The PDFs and study imagery are ignored by Git and excluded from the shipped game.
 
 The project FPS check remains a laptop measurement.
+
+### East House review, December 19
+
+[Housing photo 01](https://www.vanderbilt.edu/student-affairs/housing/first-year-housing/) shows a broad stair, glazed double doors, a central upper sash and a low brick edge. The fitted porch now continues into six walkable full-width treads. The terrain under the brick apron eases back to the measured lawn. The existing north path stays open through the low walls.
+
+[Peabody tour photo 02](https://storymaps.arcgis.com/stories/9a401ddc585d475596885035282e5c26) shows an East Hall inscription under an upper balcony, white pediment and ground-level railings. Placement on the lower east end facing the curved path is inferred from grade and the satellite layout in 34. Rail lengths, planting, exact riser count and window positions are estimates. The rear and the Wyatt connector have game-only views. The older score above predates this revision.
+
+### Remaining Commons review, December 19
+
+The gallery uses the [Housing collection](https://www.vanderbilt.edu/student-affairs/housing/first-year-housing/), [Peabody tour](https://storymaps.arcgis.com/stories/9a401ddc585d475596885035282e5c26) and the selected site photos. The archive includes the individual source URLs. Excluded 06 (uncertain), 31 and 32. Prior scores predate these edits.
+
+| References | Local changes |
+| --- | --- |
+| 03, 04 Memorial | Open stair, glazed entrance, terrace seating and lawn edges |
+| 05, 21, 22 Gillette | Two main flights, rounded balcony and short drive stair. End assignments inferred from grade. |
+| 07, 08 Stambaugh | Separate doors to the lower and upper quads, raised colonnade and upper pediment |
+| 09, 10 North | Broad entrance flight and graded approach |
+| 11, 12 West | Recessed entry, full-width flight, terrace walls and seating |
+| 13, 14 Crawford | Regraded landing, stone base, new window bays |
+| 15, 16 Hank Ingram | Curved path connection, street end entrance and window details. Door placement estimated. |
+| 17, 18 Murray | Divided central glazing and landing at the lawn crossing |
+| 19, 20 Sutherland | Entrance centered on the lawn walk and low terrace walls |
+| 23, 24 | Esplanade context only. Wyatt unchanged. |
+| 25 to 27 Commons Center | Glazed entries, dining terrace and side stair |
+| 28 Dean's Residence | Porch, steps and approach |
+| 29, 30, 33 to 36 | Site alignment and relative placement. Local entrance grades estimated from the terrain. |
+
+The extra game views document the sides and backs without matched photos. Treat those elevations, terrace depths, planting, rail spacing, stair counts and absolute heights as estimates. Samples at 5 cm intervals along the first 10 m outward from 19 doors showed no height jump above 18 cm on the centerlines. The threshold tests cover the center and both sides of each residential doorway. Building validation still flags the unrelated Branscomb Quad Market entrance.

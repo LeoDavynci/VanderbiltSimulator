@@ -20,7 +20,7 @@ function rng(seed: number): () => number {
 
 /** Window rect inside one bay cell (cell = size of one bay by one floor in pixels). */
 function windowRect(k: FacadeKey, cell: number): { modern: boolean; ww: number; wh: number; wx: number; wy: number } {
-  const d = FS.window[k.style];
+  const d = k.wall === "brick_stevenson_chem" ? FS.chemistryWindow : FS.window[k.style];
   const ww = (cell * d.w) / F.bayWidth, wh = (cell * d.h) / F.floorHeight;
   // Canvas y grows downward; the cell's floor line is at the bottom. Window bottom sits d.sill above it.
   return { modern: k.style === "ribbon", ww, wh, wx: (cell - ww) / 2, wy: cell - (cell * d.sill) / F.floorHeight - wh };

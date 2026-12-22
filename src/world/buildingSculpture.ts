@@ -102,3 +102,132 @@ export function addTube(mesh: MeshData, grid: number, t: Tube, baseY: number): v
   addBar(mesh, from, to, t.radius, M.tones[t.tone], end);
   if (t.mouth) addBar(mesh, to, add(to, unit(add(to, from, -1)), M.tube.lip), end * M.tube.mouth, M.tones[t.mouth]);
 }
+
+// Local coordinates are right, up and forward in the artwork's own frame.
+// Overlapping ellipsoids give the small bronzes a continuous, faceted silhouette.
+export function addStevensonBronze(mesh: MeshData, origin: V, bearing: number, kind: "ascension" | "bust"): void {
+  const { bronze, patina: shade } = CONFIG.stevenson;
+  const { points, faces } = icosphere(1);
+  const rotate = ([x, y, z]: V): V => {
+    const [dx, dz] = gridPoint(bearing, z, x);
+    return [dx, y, dz];
+  };
+  const world = (v: V) => add(origin, rotate(v), 1);
+  function form(center: V, [x, y, z]: V, color: readonly number[] = bronze) {
+    const ids = points.map(([a, b, c]) => vert(mesh, world(add(center, [a*x, b*y, c*z], 1)),
+      rotate(unit([a/x, b/y, c/z])), [0, 0], color));
+    for (const [a, b, c] of faces) tri(mesh, ids[a]!, ids[b]!, ids[c]!, rotate(points[a]!));
+  }
+  if (kind === "bust") {
+    form([0, 0.09, 0], [0.38, 0.16, 0.17], shade);
+    form([0, 0.23, 0], [0.13, 0.17, 0.12]);
+    form([0, 0.43, 0.02], [0.167, 0.215, 0.165]);
+    form([0, 0.54, -0.02], [0.18, 0.13, 0.18], shade);
+    form([0, 0.347, 0.116], [0.07, 0.013, 0.042], shade);
+    form([0, 0.41, 0.18], [0.032, 0.06, 0.035]);
+    for (const side of [-1, 1]) {
+      form([0.16*side, 0.41, 0], [0.031, 0.06, 0.035]);
+      form([0.064*side, 0.46, 0.17], [0.039, 0.013, 0.011], shade);
+    }
+    return;
+  }
+  // Ascension, reference 02. The arch openings face the stair landing.
+  const { radius, height, thickness, highlight } = CONFIG.stevenson.ascension;
+  const sectors = 72;
+  const shell = (i: number, f: number, inset: number): V => {
+    const a = i * 2 * Math.PI / sectors;
+    const span = Math.max(0, 1 - Math.abs(i % 12 - 6) / 5);
+    const t = f * (Math.PI / 2 - 0.81 * Math.sqrt(span));
+    const r = (radius - inset) * Math.sin(t);
+    return [r*Math.cos(a), (height - inset)*Math.cos(t), r*Math.sin(a)];
+  };
+  function facet(p: V[], outward: V, color: readonly number[]) {
+    let n = unit(cross(add(p[1]!, p[0]!, -1), add(p[2]!, p[0]!, -1)));
+    if (dot(n, outward) < 0) n = [-n[0], -n[1], -n[2]];
+    const normal = rotate(n);
+    const ids = p.map(v => vert(mesh, world(v), normal, [0, 0], color));
+    for (let k = 2; k < ids.length; k++) tri(mesh, ids[0]!, ids[k-1]!, ids[k]!, normal);
+  }
+  for (let i = 0; i < sectors; i++) {
+    for (const inset of [0, thickness]) for (let j = 0; j < 7; j++) {
+      const a = shell(i, j/7, inset), b = shell(i+1, (j+1)/7, inset), c = shell(i, (j+1)/7, inset);
+      facet(j ? [a, shell(i+1, j/7, inset), b, c] : [a, b, c],
+        inset ? [-b[0], -b[1], -b[2]] : b, inset ? shade : bronze);
+    }
+    facet([shell(i, 1, 0), shell(i+1, 1, 0), shell(i+1, 1, thickness), shell(i, 1, thickness)],
+      [0,-1,0], highlight);
+  }
+
+  // Sweep elliptical sections along each anatomical axis. Neighbouring
+  // sections define the surface slope, including at the wrists and ankles.
+  type Section = [x: number, y: number, z: number, width: number, depth: number];
+  function sweep(rows: Section[], across: V = [1,0,0]) {
+    const center = ([x,y,z]: Section): V => [x,y,z];
+    const sides = 10;
+    const rings = rows.map((row, i) => {
+      const axis = unit(add(center(rows[i+1] ?? row), center(rows[i-1] ?? row), -1));
+      const v = unit(cross(axis, across)), u = cross(v, axis);
+      return Array.from({length: sides}, (_, k) => {
+        const a = k * 2 * Math.PI / sides;
+        return add(add(center(row), u, row[3]*Math.cos(a)), v, row[4]*Math.sin(a));
+      });
+    });
+    const ids = rings.map((ring, i) => ring.map((p,k) => {
+      const tangent = add(ring[(k+1)%sides]!, ring[(k+sides-1)%sides]!, -1);
+      const along = add(rings[i+1]?.[k] ?? p, rings[i-1]?.[k] ?? p, -1);
+      const n = unit(cross(tangent, along));
+      return vert(mesh, world(p), rotate(n), [0,0], bronze);
+    }));
+    for (let i = 1; i < rings.length; i++) {
+      const a = ids[i-1]!, b = ids[i]!;
+      for (let k = 0; k < sides; k++) {
+        const l = (k+1)%sides;
+        const n = rotate(add(rings[i]![k]!, center(rows[i]!), -1));
+        tri(mesh, a[k]!, a[l]!, b[k]!, n);
+        tri(mesh, b[k]!, a[l]!, b[l]!, n);
+      }
+    }
+    for (const i of [0, rows.length-1]) {
+      facet(rings[i]!, add(center(rows[i]!), center(rows[i ? i-1 : 1]!), -1), bronze);
+    }
+  }
+
+  // Pelvis forward, spine arched back, chin lifted towards the sky.
+  sweep([[0,.78,0,.065,.06],[0,.84,.015,.121,.097],[0,.92,.01,.109,.092],
+    [.01,.99,-.018,.097,.079],[.016,1.03,-.03,.119,.092],[.021,1.07,-.045,.13,.097],
+    [.033,1.16,-.09,.163,.113],[.04,1.22,-.13,.145,.09],
+    [.045,1.25,-.16,.072,.068],[.05,1.28,-.215,.058,.059]]);
+  sweep([[.05,1.28,-.16,.046,.044],[.05,1.301,-.204,.07,.081],
+    [.05,1.31,-.266,.082,.097],[.05,1.307,-.32,.073,.081],[.05,1.3,-.36,.036,.04]]);
+  form([.05,1.394,-.223],[.018,.023,.035], highlight);
+  for (const s of [-1,1]) {
+    form([.05+s*.078,1.30,-.237],[.015,.026,.019]);
+    form([.2*s,.65,.165],[.061,.063,.063]);
+    form([.151*s,.07,.062],[.059,.065,.061]);
+    sweep([[.067*s,.9,.006,.06,.069],[.1*s,.82,.045,.088,.086],
+      [.156*s,.73,.104,.079,.074],[.195*s,.657,.157,.061,.062],
+      [.2*s,.634,.168,.043,.043]]);
+    sweep([[.2*s,.65,.2,.039,.04],[.196*s,.651,.151,.06,.056],
+      [.17*s,.664,.025,.053,.052],[.135*s,.65,-.155,.034,.033],
+      [.13*s,.652,-.205,.039,.043],[.14*s,.598,-.296,.045,.026]]);
+    sweep([[.16*s+.04,1.228,-.122,.026,.026],[.173*s+.04,1.18,-.122,.064,.068],
+      [.204*s+.04,1.101,-.15,.051,.05],[.239*s+.04,.995,-.194,.036,.039],
+      [.263*s+.04,.926,-.216,.045,.044],[.305*s+.04,.796,-.25,.026,.026],
+      [.326*s+.04,.747,-.26,.046,.022],[.331*s+.04,.688,-.25,.035,.016],[.33*s+.04,.679,-.246,.021,.009]]);
+    form([.304*s+.04,.74,-.234],[.015,.035,.015]);
+  }
+
+  // Bowed figure braced under the vault.
+  sweep([[0,.215,-.22,.087,.072],[0,.29,-.12,.148,.114],[0,.365,.075,.126,.112],
+    [0,.388,.214,.18,.114],[0,.345,.31,.107,.079],[0,.311,.36,.057,.052]]);
+  form([0,.261,.397],[.078,.107,.084]);
+  for (const s of [-1,1]) {
+    sweep([[.115*s,.41,.224,.055,.06],[.182*s,.354,.252,.069,.062],
+      [.25*s,.237,.278,.047,.047],[.243*s,.166,.321,.052,.046],[.218*s,.034,.414,.031,.031]]);
+    form([.218*s,.028,.433],[.049,.032,.07]);
+    sweep([[.081*s,.278,-.175,.075,.071],[.141*s,.171,-.067,.08,.078],
+      [.155*s,.064,.065,.057,.06]]);
+    sweep([[.155*s,.065,.082,.05,.05],[.144*s,.065,-.079,.061,.057],
+      [.118*s,.041,-.28,.042,.042],[.12*s,.03,-.355,.041,.03]]);
+  }
+}

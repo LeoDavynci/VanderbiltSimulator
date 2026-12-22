@@ -31,6 +31,8 @@ const S = CONFIG.pathStyle;
 
 
 export function fittedTerracePaths(path: PathJson): PathJson[] {
+  // Stambaugh's fitted quad stairs own both switchbacks and the east branch.
+  if (path.kind === "steps" && ["way/1069300298", "way/1069300300", "way/1070398062"].includes(path.id)) return [];
   if (path.points.length < 2) return [path];
   const at = (u: number, w: number): Pt => gridPoint(59, u, w);
   if (path.id === "way/766471510" && path.kind === "sidewalk" && path.points.length === 4) {

@@ -1,3 +1,9 @@
+# Stevenson exterior review · 19 December 2026
+
+Selected references 01–08, 10–15 from the [Facilities tour](https://storymaps.arcgis.com/stories/0b7251732d8b4d5ba8bbc6b852c0a0f0), [sculpture map](https://www.vanderbilt.edu/incunabula/sculptures/), [library diagram](https://cdn.library.vanderbilt.edu/wp-content/uploads/2023/08/science_tn_2018.pdf) and [SC5 exit descriptions](https://cdn.vanderbilt.edu/vu-sub/wp-content/uploads/sites/282/2023/05/20235839/SC5_general_evacplan.pdf). Keep the pre-demolition SC6 tower per reference 15. NMR and the proposed tower were excluded.
+
+The location of Ascension on the spiral drum follows the user's observation. Its mounting, the adjacent bust, the art panel in the library passage and the exact positions of the rear exits are estimates. The score below predates this work.
+
 # Stevenson Center fit validation, round 3 (final) (complex way/544597163, Mathematics way/544413713)
 
 Method: rubric-only (tools/fit/score.ts does not exist, so no silhouette or edge score). Same scale and weights as rounds 1 and 2.

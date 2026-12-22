@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-05",
+  "date": "2026-12-19",
   "places": [
     {
       "name": "Wyatt Center",
@@ -78,7 +78,8 @@
       ],
       "score": null,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 19: Dean's Residence exterior and approach review (local)"
       ]
     },
     {

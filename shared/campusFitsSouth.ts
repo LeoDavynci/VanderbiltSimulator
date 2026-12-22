@@ -61,7 +61,7 @@ const HOBBS_DOOR: FittedDoor = { u: HOBBS_ENTRY, w: 521.47, y: 0.42, width: 1.65
 const LIBRARY = mallPortico(-603.1, 386.37, 4.53, 14.1, 2.45, 13.9, 6, 2.4, 0.26, 3.06, 393.2);
 const JESUP = mallPortico(-710.93, 462.55, 2.25, 14.2, 2.88, 11.39, 6, 0, 0.3, 1.76, 452.6, true);
 const COHEN = mallPortico(-703.1, 391.33, 3.91, 13.25, 3.42, 12.59, 4, 0, 0.27, 2.99, 403.5);
-const DEAN = mallPortico(-704.3, 619.27, 1.02, 5.85, 2.9, 4.58, 4, 0, 0.26, -0.81, 611.4, true);
+const DEAN = mallPortico(-704.3, 619.27, 0.52, 5.85, 2.9, 4.58, 4, 0, 0.29, -0.65, 611.4, true);
 const ADMINISTRATION = mallPortico(-651.43, 395.49, 4.26, 24.1, 3.33, 12.26, 8, 0, 0.26, 2.62, 404.1);
 
 function roofPlant(u: [number, number], w: [number, number], y0: number, eave: number): Volume {
@@ -170,13 +170,21 @@ export const CAMPUS_FITS_SOUTH: Readonly<Partial<Record<string, Massing>>> = {
       { u: [-710.45, -709.33], w: [626.4, 627.84], y0: 7.68, eave: 11.42, roof: "flat", roofColor: "membrane", solidWall: "brick" },
     ],
     ...DEAN,
+    doors: DEAN.doors.map(door => ({ ...door, glazed: false, height: 3.24 })),
+    porticos: DEAN.porticos.map(portico => ({ ...portico, columnScale: 0.61 })),
+    stairs: DEAN.stairs.map(stair => ({ ...stair, landing: 0.6, width: 3.85, brickCheeks: true,
+      slopedCheeks: true, cheekTone: "stone", cheekHeight: 0.16, rails: false })),
+    fences: [-707.24, -701.38].map(u => ({ points: [[u, 616.45], [u, 619.26]], height: 0.76, pitch: 0.29, y: 4.76, tone: "white" })),
     featureWindows: [
-      ...mallWindows([-708.36, -700.2], 619.27, 1.28, 2.42, 2.88, true),
-      ...mallWindows([-708.36, -700.2], 619.27, 5.26, 2.42, 2.78, true),
+      ...mallWindows([-708.54, -700.06], 619.1, 1.28, 2.42, 2.88, true),
+      ...mallWindows([-708.54, -700.06], 619.1, 5.26, 2.42, 2.78, true),
       { u: -704.3, w: 619.27, y: 5.62, width: 1.52, height: 1.64, axis: "w", flip: true, round: true },
     ],
     slabs: [
       ...DEAN.slabs,
+      ...[-708.54, -700.06].map((u): Slab => ({
+        u: [u - 1.46, u + 1.46], w: [619.12, 619.29], y0: 0.5, h: 7.78, tone: "stone",
+      })),
       { u: [-707.39, -701.23], w: [616.3, 619.25], y0: 4.57, h: 0.19, tone: "stone" },
       { u: [-707.39, -701.23], w: [616.39, 616.56], y0: 5.38, h: 0.14, tone: "stone" },
       ...bays(-707.18, 0.337, 18).map((u): Slab => ({

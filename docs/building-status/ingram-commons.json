@@ -1,14 +1,15 @@
 {
-  "date": "2026-12-05",
+  "date": "2026-12-19",
   "places": [
     {
       "name": "Crawford House",
       "buildings": [
         "way/544597175"
       ],
-      "score": 84.8,
+      "score": null,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 19: Crawford House exterior and approach review (local)"
       ]
     },
     {
@@ -16,9 +17,10 @@
       "buildings": [
         "way/370613542"
       ],
-      "score": 89.3,
+      "score": null,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 19: East House approaches and elevations (local)"
       ]
     },
     {
@@ -26,9 +28,10 @@
       "buildings": [
         "way/422234455"
       ],
-      "score": 91.6,
+      "score": null,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 19: Gillette House exterior and approach review (local)"
       ]
     },
     {
@@ -36,9 +39,10 @@
       "buildings": [
         "way/544597172"
       ],
-      "score": 89.5,
+      "score": null,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 19: Hank Ingram House exterior and approach review (local)"
       ]
     },
     {
@@ -46,9 +50,10 @@
       "buildings": [
         "way/422239142"
       ],
-      "score": 86.6,
+      "score": null,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 19: Memorial House exterior and approach review (local)"
       ]
     },
     {
@@ -56,9 +61,10 @@
       "buildings": [
         "way/544597174"
       ],
-      "score": 89.1,
+      "score": null,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 19: Murray House exterior and approach review (local)"
       ]
     },
     {
@@ -66,9 +72,10 @@
       "buildings": [
         "way/307017789"
       ],
-      "score": 89.7,
+      "score": null,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 19: North House exterior and approach review (local)"
       ]
     },
     {
@@ -76,9 +83,10 @@
       "buildings": [
         "way/544597173"
       ],
-      "score": 86.5,
+      "score": null,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 19: Stambaugh House exterior and approach review (local)"
       ]
     },
     {
@@ -86,9 +94,10 @@
       "buildings": [
         "way/544597176"
       ],
-      "score": 88.9,
+      "score": null,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 19: Sutherland House exterior and approach review (local)"
       ]
     },
     {
@@ -96,9 +105,10 @@
       "buildings": [
         "way/307017788"
       ],
-      "score": 90.8,
+      "score": null,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 19: West House exterior and approach review (local)"
       ]
     },
     {
@@ -106,9 +116,10 @@
       "buildings": [
         "way/370608816"
       ],
-      "score": 89.3,
+      "score": null,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 19: Commons Center exterior and approach review (local)"
       ]
     }
   ]

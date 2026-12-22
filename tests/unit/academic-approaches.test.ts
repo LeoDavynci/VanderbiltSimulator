@@ -34,8 +34,38 @@ describe("academic exterior approaches", () => {
     expect(surface(...point(-52.88))).toBeCloseTo(surface(...point(-52.92)));
   });
 
+  it("climbs from the Stevenson plaza to both MRB III west doors", () => {
+    const id = "way/544597154", massing = CAMPUS_FITS_ACADEMIC[id]!;
+    const base = -5.049, plaza = 4.772 + 1.5 + CONFIG.massing.checkerH;
+    const spec = { id, wall: "concrete_mrb", trim: "stone", roof: "flat", floorHeight: 4, massing };
+    const surface = buildingWalkSurfaces([{ id, footprint: [gridPoint(massing.grid, -377, 196)], height: 42 }],
+      new Map([[id, spec]]), () => base);
+    const doors = planBuildingEntrances({ id, massing }, base, [], () => base);
+    expect(doors).toHaveLength(2);
+    for (const u of [-379, -376.3]) {
+      let y = plaza;
+      for (let i = 0; i <= 34; i++) {
+        const [x,z] = gridPoint(massing.grid, u, 192.1 + i * 0.1);
+        const next = surface(x, z);
+        expect(next - y).toBeGreaterThanOrEqual(-0.001);
+        expect(next - y).toBeLessThan(0.18);
+        y = next;
+      }
+      const [x,z] = gridPoint(massing.grid, u, 195.5);
+      expect(walkingDoor(doors, { x, y, z })?.y).toBeCloseTo(y);
+    }
+  });
+
   // World elevations sampled at walking height after path grading, not the raw LiDAR heights.
   it.each([
+    ["way/544597163", 4.78, -373.05, 101.07, 6.41],
+    ["way/544597163", 4.78, -390.45, 86.3, 6.28],
+    ["way/544597163", 4.78, -390.45, 90.96, 6.25],
+    ["way/544597163", 4.78, -375, 155.55, 6.29],
+    ["way/544597263", 1.47, -355.9, 188.12, 1.55],
+    ["way/544597263", 1.47, -355.9, 192.88, 1.55],
+    ["way/544597263", 1.47, -342.1, 195.05, 1.55],
+    ["way/544413713", 6.24, -306.35, 126.92, 6.2],
     ["way/544597163", 4.77, -393.05, 92.77, 6.24],
     ["way/544413713", 5.98, -306.31, 132.1, 6.47],
     ["way/544413713", 5.98, -306.30, 137.3, 6.47],
