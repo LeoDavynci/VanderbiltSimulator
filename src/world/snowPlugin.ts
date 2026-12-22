@@ -1,5 +1,6 @@
 import { CONFIG } from "../core/config";
-import { MaterialPluginBase, type StandardMaterial, type UniformBuffer } from "@babylonjs/core";
+import { type StandardMaterial, type UniformBuffer } from "@babylonjs/core";
+import { LatePlugin, type PluginCode, type PluginUniforms } from "./latePlugin";
 
 /** What every snow-covered material shares: Weather writes these each frame. */
 export interface SnowState { cover: number; light: number } // cover 0..1 lying snow, light 0..1 how bright it reads (dark at night)
@@ -40,13 +41,13 @@ export function groundSnowAt(cover: number, x: number, z: number, up: number): n
 }
 
 /** Whitens upward-facing surfaces by the shared cover, lit by the shared brightness, before fog so it still fades into the haze. */
-export class SnowPlugin extends MaterialPluginBase {
+export class SnowPlugin extends LatePlugin {
   constructor(mat: StandardMaterial, private state: SnowState, private look: SnowLook) {
     super(mat, "Snow", 210, {});
     this._enable(true);
   }
   getClassName(): string { return "SnowPlugin"; }
-  getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string; vertex: string } {
+  protected uniforms(): PluginUniforms {
     return { ubo: [{ name: "snowCover", size: 1, type: "float" }, { name: "snowLight", size: 1, type: "float" }, { name: "snowLook", size: 4, type: "vec4" }, { name: "snowLift", size: 1, type: "float" }, { name: "snowBare", size: 1, type: "float" }],
       fragment: "uniform float snowCover; uniform float snowLight; uniform vec4 snowLook;", vertex: "uniform float snowCover; uniform float snowLift; uniform float snowBare;" };
   }
@@ -57,7 +58,7 @@ export class SnowPlugin extends MaterialPluginBase {
     ub.updateFloat("snowBare", this.look.bare ? 1 : 0);
     ub.updateFloat4("snowLook", this.look.flatFrom, this.look.flatTo, this.look.patch, this.look.strength);
   }
-  getCustomCode(shaderType: string): { [point: string]: string } | null {
+  protected code(shaderType: string): PluginCode {
     if (shaderType === "vertex") {
       // The layer has depth: up-facing surfaces rise with the cover, so it builds up and melts down slowly instead of just changing colour.
       return { CUSTOM_VERTEX_DEFINITIONS: "varying float vSnowTakes;",
