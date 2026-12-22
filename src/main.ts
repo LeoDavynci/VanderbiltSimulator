@@ -18,6 +18,8 @@ import { cameraYaw, chunkAvailable } from "./ui/mapMath";
 import { SafeGround } from "./systems/safeGround";
 import { BuildingAccess } from "./systems/buildingAccess";
 import { centroid } from "./world/buildingChunks";
+import { EventBus } from "./core/events";
+import { addRaceHud } from "./ui/raceHud";
 import { DailyRace } from "./systems/dailyRace";
 import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
@@ -367,6 +369,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   },
   pose: () => mapPose.pose,
   others: withSpecials,
+  race: { view: () => race.view, route: () => raceRoute.current, refresh: () => race.refresh() },
   me: () => (net.online ? net.name : null),
   meId: () => net.id,
   npcRoutes: () => (myNpc ? { stand: (b) => myNpc!.standAt(b), route: (a, b) => myNpc!.routeBetween(a, b) } : null),
@@ -382,9 +385,36 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
     },
   },
 }));
+// The daily race: its own green path along the walkways, separate from the player's waypoint, and a ring at the start then the finish.
+const raceBus = new EventBus();
+const raceRoute = game.add(new Route(raceBus, () => walker.body.position, () => !walker.indoors));
+addRaceHud(game.events);
+const race = game.add(new DailyRace(game.events, input, {
+  buildings: () => allBuildings.flatMap((b) => {
+    if (!b.id || !b.name) return [];
+    const footprint = b.footprint as [number, number][];
+    const { x, z } = centroid(footprint);
+    return [{ id: b.id, name: b.name, footprint, x, z }];
+  }),
+  spot: (x, z) => mapInfo?.data.landing(x, z, (px, pz) => chunkAvailable(mapInfo!.available, px, pz)) ?? null,
+  pos: () => walker.body.position,
+  onFoot: () => walker.enabled && !walker.riding && !walker.squirrel && !walker.flying && !walker.seated && !walker.netState.glide && !walker.netState.web && (helicopter?.seat ?? "none") === "none",
+  online: () => net.online,
+  tagging: () => walker.onFootOnly,
+  guide: (goal) => raceBus.emit("waypointChanged", { waypoint: goal }),
+  warp: (to) => { buildingAccess?.leave(); walker.placeAt(to.x, groundAt(to.x, to.z) + 0.3, to.z, walker.pose.yaw); },
+  ask: (route) => net.askRace(route),
+  post: (route, sec) => { void account.token().then((token) => net.postRace(route, sec, token)); },
+}));
+net.onRaceBoard = (route, board) => race.receive(route, board);
+hud.minimap.race = () => ({ view: race.view, route: raceRoute.current });
+const raceAt = (finish: boolean) => ({ get current() { const v = race.view; return v && v.running === finish ? (finish ? v.to : v.from) : null; } });
+game.add(new WaypointBeacon(scene, raceAt(false), (x, z) => groundAt(x, z), () => !walker.indoors, CONFIG.race.ring));
+game.add(new WaypointBeacon(scene, raceAt(true), (x, z) => groundAt(x, z), () => !walker.indoors, CONFIG.race.ring));
+game.add(new WaypointBeacon(scene, raceAt(true), (x, z) => groundAt(x, z), () => !walker.indoors, CONFIG.race.beam));
 game.add({ // K: reset when stuck, to the closest open ground, or the inside of the entrance when indoors
   update: () => {
-    if (!input.pressed("KeyK")) return;
+    if (!input.pressed("KeyK") || race.running) return; // during a race K goes back to its start
     if (walker.indoors && buildingAccess) { buildingAccess.respawnInside(); return; } // back to the inside of the door you came in by
     const p = walker.body.position, spot = mapInfo?.data.landing(p.x, p.z, (x, z) => chunkAvailable(mapInfo!.available, x, z)) ?? { x: p.x, z: p.z };
     walker.placeAt(spot.x, groundAt(spot.x, spot.z) + 0.3, spot.z, walker.pose.yaw);
@@ -419,23 +449,6 @@ account.onNpc = syncNpc;
 game.events.on("accountChanged", () => { void account.loadNpc(); void account.loadSpot(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) void Promise.all([stats.flush(), resume.flush()]); });
 window.addEventListener("pagehide", () => { resume.note(); writeSave(save); });
-if (!mobile) {
-  const race = game.add(new DailyRace(game.events, input, {
-    buildings: () => allBuildings.flatMap((b) => {
-      if (!b.id || !b.name) return [];
-      const footprint = b.footprint as [number, number][];
-      const { x, z } = centroid(footprint);
-      return [{ id: b.id, name: b.name, footprint, x, z }];
-    }),
-    pos: () => walker.body.position,
-    onFoot: () => !walker.riding && !walker.squirrel && !walker.flying && !walker.seated && !walker.netState.glide && !walker.netState.web && (helicopter?.seat ?? "none") === "none",
-    online: () => net.online,
-    tagging: () => walker.onFootOnly,
-    ask: (route) => net.askRace(route),
-    post: (route, sec) => net.postRace(route, sec),
-  }));
-  net.onRaceBoard = (route, board) => race.receive(route, board);
-}
 if (!mobile && CONFIG.features.soloModes) game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
 const time = game.add(new TimeOfDay(game.events));
 game.add(new AmbientAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "ambience"), () => time.hour));
@@ -586,6 +599,7 @@ async function prepareWorld(): Promise<void> {
   task("crowd", "start");
   await new Promise<void>((r) => requestAnimationFrame(() => r())); // let the checklist paint before the synchronous build
   route.setWays(ways);
+  raceRoute.setWays(ways);
   const roads = ways.filter((r) => r.kind === "road" && !r.area);
   const onStreet = roadTest(roads, CONFIG.traffic.minRoadWidth);
   const junctions = findJunctions(roads);
