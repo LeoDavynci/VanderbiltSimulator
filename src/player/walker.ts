@@ -37,6 +37,8 @@ import { dollyScale, SpeedFov, stateFovExtra, swingCamRollRad, swingPullBack, wi
 import { CameraFollow, ease, recenterYaw, shoulderAt } from "./cameraRig";
 import { FixedStep, lerpAngle } from "./fixedStep";
 import { type AnchorCand, fanRay, fanSize, pickAnchor, swingHeading } from "./swingAnchor";
+import { type Body, SolidTris } from "./freeSpot";
+import { trianglesIn } from "./solidTris";
 import { WallStop } from "./wallStop";
 
 const F = CONFIG.flight;
@@ -226,6 +228,8 @@ export class Walker implements System {
   private lastHeading = 0;
   private readonly solids: MeshList;
   private readonly pavement: MeshList;
+  private readonly from = new Vector3(); // where the collision step under way began
+  private nearby: { x: number; y: number; z: number; tris: SolidTris } | null = null; // what is solid around the body, for this physics step only: gates and doors move
   private shownHeading = 0; // ride heading blended like the position, for drawing
 
   constructor(private scene: Scene, private input: Input, spawn: { x: number; y: number; z: number }) {
@@ -470,6 +474,7 @@ export class Walker implements System {
   /** One fixed physics step for whatever the player is doing. */
   private step(h: number): void {
     this.simT += h;
+    this.nearby = null;
     if (this.ko >= 0) this.updateKnocked(h);
     else if (this.flying) this.updateFlight(h);
     else if (this.mode === "hang") this.updateHang(h);
@@ -1163,9 +1168,37 @@ export class Walker implements System {
     const step = n > 1 ? d.scale(1 / n) : d;
     for (let i = 0; i < n; i++) {
       this.body.computeWorldMatrix(true);
+      this.from.copyFrom(this.body.position);
       this.body.moveWithCollisions(step);
+      const p = this.body.position, lostH = Math.hypot(step.x - p.x + this.from.x, step.z - p.z + this.from.z), lostY = Math.abs(step.y - p.y + this.from.y);
+      if (lostH > CONFIG.unstick.lostM || (!this.grounded && lostY > CONFIG.unstick.lostM)) this.pushOut(); // resting on the ground also blocks, and needs none of this
     }
     this.body.surroundingMeshes = null;
+  }
+
+  /**
+   * Babylon lets a blocked push sink a centimeter or two into what stopped it. At speed, or against a railing, that adds up until the
+   * middle of the body is in the wall and every way out is blocked too, so take it back out as soon as it starts.
+   */
+  private pushOut(): void {
+    const p = this.body.position, b = this.bodyShape, y = p.y + this.body.ellipsoidOffset.y, pad = CONFIG.unstick.padM;
+    let n = this.nearby;
+    if (!n || Math.max(Math.abs(p.x - n.x), Math.abs(y - n.y), Math.abs(p.z - n.z)) > pad) { // one gathering serves every sub-step of a fast move
+      const reach = new Vector3(b.r + pad * 2, b.h + pad * 2, b.r + pad * 2), c = new Vector3(p.x, y, p.z);
+      n = this.nearby = { x: c.x, y: c.y, z: c.z, tris: new SolidTris(trianglesIn(this.solidMeshes, c.subtract(reach), c.add(reach))) };
+    }
+    const feet = { x: p.x, y: this.feetY(), z: p.z };
+    n.tris.pushOut(feet, b);
+    p.set(feet.x, feet.y + S.height / 2, feet.z);
+  }
+
+  /** Everything that can stop the player right now. */
+  get solidMeshes(): AbstractMesh[] { return this.solids.meshes.filter(this.solid); }
+
+  /** The collider the player has now: a car is wide, a squirrel is small. */
+  get bodyShape(): Body {
+    const e = this.body.ellipsoid;
+    return { r: e.x, h: e.y, mid: S.height / 2 + this.body.ellipsoidOffset.y };
   }
 
   /** Gravity, then move by d (default velocity times dt) with collisions, curb step-up, and ground detection. */
