@@ -5,6 +5,7 @@ const open = (name, r = room) => new Promise((resolve) => {
   const ws = new WebSocket(`${base}?room=${r}`); ws.binaryType = "arraybuffer";
   const c = { ws, name, id: 0, joins: [], leaves: [], poses: [], hits: [], seats: [], snow: [], helis: [] };
   ws.onmessage = (e) => {
+    if (e.data === "pong") return;
     if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "hello") c.id = m.id; else if (m.t === "hit") c.hits.push(m); else if (m.t === "seat") c.seats.push(m); else if (m.t === "snow") c.snow.push(m); else if (m.t === "join") c.joins.push(m); else if (m.t === "leave") c.leaves.push(m.id); else if (m.t === "heli") c.helis.push(m); }
     else c.poses.push(new Uint8Array(e.data));
   };
@@ -167,5 +168,16 @@ for (const sec of [60, 90]) { runner.ws.send(JSON.stringify({ t: "rtime", route:
 fan.ws.send(JSON.stringify({ t: "rask", route: "w1>w2" })); await wait(200);
 check(boards.length === 3 && boards.at(-1).board.length === 1 && boards.at(-1).board[0].sec === 60, "the daily race board keeps each name's best time");
 runner.ws.close(); fan.ws.close();
+
+{ // a player who comes back with the same key takes over their old connection, which the relay may still think is alive
+  const rr = room + "-back", key = "0123456789abcdef".repeat(2), watcher = await open("W", rr), back = () => open("P", `${rr}&key=${key}`);
+  const first = await back(); first.ws.send(JSON.stringify({ t: "hi", name: "Pat", look: null })); await wait(200);
+  const again = await back(); again.ws.send(JSON.stringify({ t: "hi", name: "Pat", look: null })); await wait(300);
+  const { online } = await (await fetch(`${base.replace(/^ws/, "http").replace(/\/ws$/, "/status")}?room=${rr}`)).json();
+  check(online === 2 && watcher.leaves.includes(first.id) && watcher.joins.length === 2, "coming back replaces the dead connection instead of leaving a double");
+  let pong = false; again.ws.addEventListener("message", (e) => { pong ||= e.data === "pong"; }); again.ws.send("ping"); await wait(200);
+  check(pong, "a ping is answered");
+  watcher.ws.close(); again.ws.close();
+}
 
 process.exit(ok ? 0 : 1);

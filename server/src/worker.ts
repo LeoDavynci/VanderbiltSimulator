@@ -8,13 +8,13 @@ import { addTime, raceDay, type RaceTime } from "../../src/net/race";
 import { censor, strike, type Record as Offences } from "./moderation";
 import { Feeds } from "./feeds";
 import { aboard, aboardAny, board, HELI_COUNT, HELI_RESPAWN_SEC, leave as heliLeave, padHeli, respawn, type HeliState } from "../../src/net/heli";
-import { BITE_HIT, cleanLook, cleanName, MAX_PLAYERS, parseDisguiseOut, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSkyOut, parseSeatOut, parseRaceOut, parseTagOut, type TagOut, type TagState, type TagInvited, type TagRefused, type RaceOut, type RaceBoard, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type Disguise, type Fsae, type FsaeRest, type Heli, type Say, type Sky, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
+import { BITE_HIT, cleanKey, cleanLook, cleanName, MAX_PLAYERS, PING, PONG, parseDisguiseOut, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSkyOut, parseSeatOut, parseRaceOut, parseTagOut, type TagOut, type TagState, type TagInvited, type TagRefused, type RaceOut, type RaceBoard, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type Disguise, type Fsae, type FsaeRest, type Heli, type Say, type Sky, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
 
 export interface Env { ROOM: DurableObjectNamespace; FEEDS: DurableObjectNamespace }
 export { Feeds };
 const feeds = (env: Env, path: string) => env.FEEDS.get(env.FEEDS.idFromName("daily")).fetch(`https://feeds${path}`);
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
-interface Player { id: number; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; offences: Offences } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0
+interface Player { id: number; key: string | null; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; offences: Offences } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -64,14 +64,16 @@ export class Room implements DurableObject {
 
   async fetch(req: Request): Promise<Response> {
     if (new URL(req.url).pathname === "/status") return Response.json({ online: this.players.size, max: MAX_PLAYERS } satisfies Status);
+    const key = cleanKey(new URL(req.url).searchParams.get("key"));
+    if (key) for (const [s, p] of this.players) if (p.key === key) { this.drop(s, p); try { s.close(); } catch { /* already gone */ } } // the same player again: their old connection is dead, whether or not we heard
     if (this.players.size >= MAX_PLAYERS) return new Response("room full", { status: 503 });
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     server.accept();
     server.binaryType = "arraybuffer"; // newer compatibility dates default to Blob
-    const player: Player = { id: this.freeId(), name: "Student", look: null, disguise: null, hi: false, social: false, mobile: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0, offences: { strikes: [], mutedUntil: 0 } };
+    const player: Player = { id: this.freeId(), key, name: "Student", look: null, disguise: null, hi: false, social: false, mobile: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0, offences: { strikes: [], mutedUntil: 0 } };
     this.players.set(server, player);
     this.ids.add(player.id);
-    server.send(JSON.stringify({ t: "hello", id: player.id, social: true } satisfies Hello));
+    server.send(JSON.stringify({ t: "hello", id: player.id, social: true, ping: true } satisfies Hello));
     for (const other of this.players.values()) if (other.hi) server.send(JSON.stringify({ t: "join", id: other.id, name: other.name, look: other.look, ...(other.disguise ? { disguise: other.disguise } : {}), ...(other.mobile ? { mobile: true as const } : {}) } satisfies Join));
     this.helis.forEach((state, h) => server.send(JSON.stringify({ t: "heli", h, state, take: 0 } satisfies Heli)));
     server.send(JSON.stringify({ t: "fsae", at: this.fsaeAt } satisfies Fsae));
@@ -91,6 +93,7 @@ export class Room implements DurableObject {
   }
 
   private onMessage(from: WebSocket, me: Player, data: string | ArrayBuffer): void {
+    if (data === PING) { try { from.send(PONG); } catch { /* closing */ } return; }
     if (typeof data === "string") {
       const hit = parseHitOut(data);
       if (hit) { // a punch lands on one player: only they hear about it

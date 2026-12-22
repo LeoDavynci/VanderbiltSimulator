@@ -11,7 +11,7 @@ import { fetchStatus, isFull } from "../net/lobby";
 import { hasRoom, seatSpot } from "../net/seat";
 import { aboardAny, HELI_COUNT, padHeli, type HeliPose, type HeliState } from "../net/heli";
 import type { WeatherKind } from "../world/weatherMath";
-import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, type Disguise, type FsaeRest, type NetDrone, type NetPose, type RideCode, type SnowThrow, type SnowThrown, type TagInvited, type TagOut, type TagRefused } from "../net/protocol";
+import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, PING, PONG, type Disguise, type FsaeRest, type NetDrone, type NetPose, type RideCode, type SnowThrow, type SnowThrown, type TagInvited, type TagOut, type TagRefused } from "../net/protocol";
 import type { TagGame } from "../net/tag";
 import { leftBehindDone } from "../net/leftBehind";
 import type { RaceTime } from "../net/race";
@@ -70,6 +70,12 @@ export class Net implements System {
   private ws: WebSocket | null = null;
   private connection: LobbyState = "connecting";
   private quotaUntil = 0;
+  private readonly key = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join(""); // tells the relay a new connection is us again
+  private openedAt = 0; // when the current connection opened, 0 before that
+  private downAt = 0; // when the connection was lost, 0 while it is fine
+  private quiet = 0; // seconds of play since the relay last said anything
+  private pingWait = 0;
+  private pings = false; // whether this relay answers PING
   private room: string | null = null;
   private remotes = new Map<number, RemotePlayer>();
   private left: { who: RemotePlayer; age: number; walk: Wanderer | null }[] = []; // players who went: they stay on as wandering NPCs for a while, so nobody blinks out of the world
@@ -104,10 +110,17 @@ export class Net implements System {
   }
   // The socket can open a frame or more before the new room sends our player id.
   get roomSettled(): boolean {
-    return this.room === null || (this.connection === "online" ? this.selfId !== 0 : this.connection !== "connecting");
+    return this.room === null || this.downAt > 0 || (this.connection === "online" ? this.selfId !== 0 : this.connection !== "connecting");
   }
 
   get lobbyState(): LobbyState { return this.connection; }
+  /** A short connection warning for the HUD, empty while all is well. */
+  get notice(): string {
+    if (this.connection === "quota") return "";
+    if (!this.downAt) return this.online && this.pings && this.quiet > N.weakSec ? "WEAK CONNECTION" : "";
+    if (this.connection === "full") return "LOBBY FULL, WAITING";
+    return performance.now() - this.downAt > N.warnSec * 1000 ? "RECONNECTING…" : "";
+  }
   get online(): boolean { return this.ws?.readyState === WebSocket.OPEN; }
   /** Where each other player is drawn now, for the maps. */
   get positions(): { id: number; name: string; x: number; z: number; mobile: boolean; tag: boolean }[] {
@@ -150,6 +163,7 @@ export class Net implements System {
   leave(): void {
     this.room = null;
     this.connection = "connecting";
+    this.downAt = 0;
     if (this.retry) clearTimeout(this.retry);
     this.retry = null;
     const ws = this.ws;
@@ -181,7 +195,7 @@ export class Net implements System {
       const r = this.rideOf(on);
       if (r) this.walker.board(r.ride === 3 ? CONFIG.car : r.ride === 2 ? CONFIG.bike : CONFIG.scooter, anchor(on));
       else this.seats.delete(id); // their ride is not on our screen yet: stay out and let them ask again
-      if (!r) this.ws?.send(JSON.stringify({ t: "unboard" }));
+      if (!r && this.online) this.ws!.send(JSON.stringify({ t: "unboard" }));
       return;
     }
     const r = this.remotes.get(id);
@@ -213,7 +227,7 @@ export class Net implements System {
 
   /** E: climb onto the nearest ride that has room, or get off. True when it did something. */
   seatAction(): boolean {
-    if (this.seats.has(this.selfId)) { this.ws?.send(JSON.stringify({ t: "unboard" })); this.seated(this.selfId, 0); return true; }
+    if (this.seats.has(this.selfId)) { if (this.online) this.ws!.send(JSON.stringify({ t: "unboard" })); this.seated(this.selfId, 0); return true; }
     const id = this.rideTarget();
     if (!id || this.boardWait > 0) return false;
     this.boardWait = 0.5;
@@ -345,41 +359,62 @@ export class Net implements System {
     if (room === null) return;
     this.retry = null;
     this.connection = "connecting";
-    const ws = (this.ws = new WebSocket(`${this.opts.url}?room=${encodeURIComponent(room)}`));
+    const ws = (this.ws = new WebSocket(`${this.opts.url}?room=${encodeURIComponent(room)}&key=${this.key}`));
     ws.binaryType = "arraybuffer";
+    this.openedAt = this.quiet = this.pingWait = 0;
+    this.pings = false;
     ws.onopen = () => {
       if (this.ws !== ws) return;
       this.connection = "online";
       this.quotaUntil = 0;
+      this.openedAt = performance.now();
       this.sendT = 0;
       this.lastFlags = "";
       this.hi();
       this.changed();
     };
     ws.onmessage = (e) => { if (this.ws === ws) this.onMessage(e.data as string | ArrayBuffer); };
-    ws.onclose = async () => {
-      if (this.ws !== ws) return; // we left on purpose
-      this.connection = "connecting";
-      this.clear();
-      this.changed();
-      const status = await fetchStatus(this.opts.url, room);
-      if (this.ws !== ws) return; // the player may have returned to the title during the request
-      this.ws = null;
-      if (status === "quota") {
-        const reset = new Date();
-        this.quotaUntil = reset.setUTCHours(24, 0, 0, 0);
-        this.connection = "quota";
-        this.retry = setTimeout(() => this.connect(), this.quotaUntil - Date.now());
-        this.onQuota();
-        return;
-      }
-      this.connection = status && isFull(status) ? "full" : "unavailable";
-      this.retry = setTimeout(() => this.connect(), (this.connection === "full" ? N.statusPollSec : N.retrySec) * 1000);
-    };
+    ws.onclose = () => void this.lost(ws, room);
+  }
+
+  /** The connection closed or went dead. Everyone stays where they were for a moment, since most drops are over in a second or two. */
+  private async lost(ws: WebSocket, room: string): Promise<void> {
+    if (this.ws !== ws) return; // we left on purpose
+    this.ws = null;
+    ws.close(); // a dead one can take a minute to notice by itself
+    this.connection = "connecting";
+    this.downAt ||= performance.now();
+    if (!this.selfId) { this.clear(); this.changed(); } // nothing to hold on to
+    if (this.openedAt && performance.now() - this.openedAt > N.steadySec * 1000) { this.connect(); return; }
+    const status = await fetchStatus(this.opts.url, room);
+    if (this.room !== room || this.ws || this.retry) return; // the player may have returned to the title during the request
+    if (status === "quota") {
+      const reset = new Date();
+      this.quotaUntil = reset.setUTCHours(24, 0, 0, 0);
+      this.connection = "quota";
+      this.retry = setTimeout(() => this.connect(), this.quotaUntil - Date.now());
+      this.onQuota();
+      return;
+    }
+    this.connection = status && isFull(status) ? "full" : "unavailable";
+    this.retry = setTimeout(() => this.connect(), (this.connection === "full" ? N.statusPollSec : N.retrySec) * 1000);
+  }
+
+  /** Notice a connection that died without closing, as when a phone changes network, and stop waiting for one that does not come back. */
+  private watch(dt: number): void {
+    if (this.downAt && this.selfId && performance.now() - this.downAt > N.holdSec * 1000) { this.clear(); this.changed(); }
+    const ws = this.ws;
+    if (!ws || this.room === null) return;
+    this.quiet += dt;
+    if (this.quiet > N.deadSec && (this.pings || !this.online)) { void this.lost(ws, this.room); return; }
+    this.pingWait -= dt;
+    if (this.pings && this.online && this.quiet > N.pingSec && this.pingWait <= 0) { this.pingWait = N.pingSec; ws.send(PING); }
   }
 
   private onMessage(data: string | ArrayBuffer): void {
     const now = performance.now();
+    this.quiet = 0;
+    if (data === PONG) return;
     if (typeof data !== "string") {
       const m = decodeRelayed(data);
       if (!m || m.id === this.selfId) return;
@@ -410,11 +445,19 @@ export class Net implements System {
       return;
     }
     if (m.t === "hit") { this.onHit(m.yaw, m.move, this.nameOf(m.from)); return; }
-    if (m.t === "hello") { this.selfId = m.id; this.social = m.social === true; return; }
+    if (m.t === "hello") {
+      if (this.selfId) { this.clear(); this.changed(); } // back after a drop: the relay now lists everyone afresh
+      this.downAt = 0;
+      this.pings = m.ping === true;
+      this.selfId = m.id;
+      this.social = m.social === true;
+      return;
+    }
     if (m.t === "leave") { this.retire(m.id); this.seats.delete(m.id); this.changed(); return; }
     if (m.id === this.selfId) return;
     // The relay lists who was already there before it sends the car, so a join after that is someone arriving.
-    if (!this.remotes.has(m.id) && this.fsaeRest !== undefined) this.onJoin(m.name);
+    const back = this.left.some((l) => l.who.name === m.name); // they only lost their connection for a moment
+    if (!back && !this.remotes.has(m.id) && this.fsaeRest !== undefined) this.onJoin(m.name);
     this.remove(m.id); // a join for someone we know is a new look
     for (const l of this.left) if (l.who.name === m.name) l.age = Infinity; // they are back: the real one replaces the NPC they left (it goes on the next update)
     this.kit ??= new RemoteKit(this.scene);
@@ -467,6 +510,7 @@ export class Net implements System {
   update(dt: number): void {
     const now = performance.now();
     this.boardWait = Math.max(0, this.boardWait - dt);
+    this.watch(dt);
     const sendHz = Math.max(N.minSendHz, N.sendHz - Math.floor(this.remotes.size / N.playersPerRateStep));
     const sendInterval = 1 / sendHz;
     const delayMs = N.delayMs + (sendInterval - 1 / N.sendHz) * 1000;

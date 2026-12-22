@@ -19,5 +19,6 @@ npm run deploy       # needs `npx wrangler login` once
 To point the game at a local server: `http://localhost:5173/?mp=ws://localhost:8788/ws`. `?name=Ann` sets the name used when joining the shared lobby.
 
 The [relay workflow](../.github/workflows/deploy-relay.yml) deploys the Worker
-on every push to `main`, including merges. It uses the repository's GitHub
+on every push to `main` that changes the relay or a file it imports. A deploy
+disconnects everyone who is playing, so the list of paths in that file is worth keeping. It uses the repository's GitHub
 Actions secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.

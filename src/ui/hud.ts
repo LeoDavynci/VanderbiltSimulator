@@ -10,7 +10,7 @@ import { keyLabel } from "../core/input";
 import { hintId, hintsFor, type Hint, type HintCtx } from "./hintMath";
 import { Minimap, type MapPose } from "./mapView";
 
-export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string; zoom?: () => number; hintCtx?: () => HintCtx; online?: () => number | null }
+export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string; zoom?: () => number; hintCtx?: () => HintCtx; online?: () => number | null; notice?: () => string }
 
 // Bottom right key hints follow the situation (on foot, indoors, riding, flying, fun mode): see hintMath.ts. Always shown in the world.
 
@@ -48,6 +48,7 @@ export class Hud implements System {
     this.minimap = new Minimap(this.root, opts.pose);
     const top = el("div", "u-top", "", this.root);
     this.online.hidden = true;
+    this.online.setAttribute("role", "status");
     top.append(this.clock, this.weather, this.online);
     this.status.hidden = true;
     this.root.appendChild(this.status);
@@ -176,8 +177,11 @@ export class Hud implements System {
       this.weatherT = 1;
       this.weather.textContent = `${this.opts.weather().toUpperCase()} · ${formatDate(campusTime(Date.now(), CONFIG.time.zone))}`;
       const count = this.opts.online?.() ?? null; // null when not in a room, so no count to show
-      this.online.hidden = count === null;
-      if (count !== null) this.online.textContent = `${count} ONLINE`;
+      const notice = this.opts.notice?.() ?? "";
+      this.online.hidden = count === null && !notice;
+      this.online.classList.toggle("warn", !!notice);
+      const text = notice || `${count} ONLINE`;
+      if (this.online.textContent !== text) this.online.textContent = text; // it is read out when it changes
     }
     if (this.toastLeft > 0 && (this.toastLeft -= dt) <= 0) this.toast.classList.add("out");
   }
