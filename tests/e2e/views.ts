@@ -36,6 +36,9 @@ import { WESLEY_PLACE_VIEWS } from "./viewsWesleyPlace";
 import { AERTSON_MIDTOWN_VIEWS } from "./viewsAertsonMidtown";
 import { KIMPTON_AERTSON_VIEWS } from "./viewsKimptonAertson";
 import { WEST_END_2525_VIEWS } from "./views2525WestEnd";
+import { HOMEWOOD_SUITES_VIEWS } from "./viewsHomewoodSuites";
+import { ADELICIA_VIEWS } from "./viewsAdelicia";
+import { CENTENNIAL_SPORTSPLEX_VIEWS } from "./viewsCentennialSportsplex";
 
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
 export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number; hfov?: number; eye?: number }
@@ -813,6 +816,9 @@ export const VIEWS: View[] = [
   ...AERTSON_MIDTOWN_VIEWS,
   ...KIMPTON_AERTSON_VIEWS,
   ...WEST_END_2525_VIEWS,
+  ...HOMEWOOD_SUITES_VIEWS,
+  ...ADELICIA_VIEWS,
+  ...CENTENNIAL_SPORTSPLEX_VIEWS,
   ...garlandViews(),
   ...divinityViews(),
   ...bensonViews(),

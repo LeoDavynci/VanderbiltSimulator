@@ -124,7 +124,16 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
     }
     return;
   }
-  if (k.wall.startsWith("brick_") || k.wall === "var_house_brick" || k.wall === "cat_podium" || k.wall === "cat_podium_plain" || k.wall === "wesley_brick" || k.wall === "wesley_retail" || k.wall === "aertson_brick" || k.wall === "we2525_brick") {
+  if (k.wall === "sportsplex_metal") {
+    // Corrugated vertical ribbing on Sportsplex upper metal walls and barrel ends.
+    const rib = Math.max(4, Math.round(size / 28));
+    for (let x = 0; x < size; x += rib) {
+      ctx.fillStyle = css(pal.line, 0.94);
+      ctx.fillRect(x, 0, Math.max(1, Math.round(rib * 0.25)), size);
+    }
+    return;
+  }
+  if (k.wall.startsWith("brick_") || k.wall === "var_house_brick" || k.wall === "cat_podium" || k.wall === "cat_podium_plain" || k.wall === "wesley_brick" || k.wall === "wesley_retail" || k.wall === "aertson_brick" || k.wall === "we2525_brick" || k.wall === "homewood_brick" || k.wall === "sportsplex_brick") {
     // Keep each building's clay palette. A whole number of courses and
     // stretchers per bay keeps the joints aligned beside a masked window.
     const { courses, bricksPerBay, mortarSize } = F.ebiMasonry;
@@ -465,16 +474,65 @@ function drawCustomCell(ctx: CanvasRenderingContext2D, k: FacadeKey, ox: number,
     for (let j = 0; j < 2; j++) ctx.fillRect(ox, oy + (cell * j) / 2 - fr * 0.6, cell, fr * 1.2);
     return;
   }
-  // we2525Win: 2525 West End tall reflective blue-grey curtain-glass ribbon bays framed by buff stone/brick.
-  ctx.fillStyle = "rgb(42,46,52)";
-  ctx.fillRect(x - fr, y - fr, r.ww + 2 * fr, r.wh + 2 * fr);
-  ctx.fillStyle = "rgb(78,108,132)";
-  ctx.fillRect(x, y, r.ww, r.wh);
-  ctx.fillStyle = "rgba(255,255,255,0.20)";
-  ctx.fillRect(x, y, r.ww, r.wh * 0.34);
-  ctx.fillStyle = "rgb(176,184,190)";
-  for (let i = 1; i < 3; i++) ctx.fillRect(x + (r.ww * i) / 3 - fr * 0.45, y, fr * 0.9, r.wh);
-  ctx.fillRect(x, y + r.wh * 0.48 - fr * 0.4, r.ww, fr * 0.8);
+  if (k.style === "we2525Win") {
+    // we2525Win: 2525 West End tall reflective blue-grey curtain-glass ribbon bays framed by buff stone/brick.
+    ctx.fillStyle = "rgb(42,46,52)";
+    ctx.fillRect(x - fr, y - fr, r.ww + 2 * fr, r.wh + 2 * fr);
+    ctx.fillStyle = "rgb(78,108,132)";
+    ctx.fillRect(x, y, r.ww, r.wh);
+    ctx.fillStyle = "rgba(255,255,255,0.20)";
+    ctx.fillRect(x, y, r.ww, r.wh * 0.34);
+    ctx.fillStyle = "rgb(176,184,190)";
+    for (let i = 1; i < 3; i++) ctx.fillRect(x + (r.ww * i) / 3 - fr * 0.45, y, fr * 0.9, r.wh);
+    ctx.fillRect(x, y + r.wh * 0.48 - fr * 0.4, r.ww, fr * 0.8);
+    return;
+  }
+  if (k.style === "homewoodWin") {
+    ctx.fillStyle = "rgb(232,226,214)";
+    ctx.fillRect(x - fr * 1.6, y - fr * 1.8, r.ww + fr * 3.2, fr * 1.8);
+    ctx.fillRect(x - fr * 1.6, y + r.wh, r.ww + fr * 3.2, fr * 1.9);
+    ctx.fillStyle = "rgb(66,86,106)";
+    ctx.fillRect(x, y, r.ww, r.wh);
+    ctx.fillStyle = "rgba(255,255,255,0.16)";
+    ctx.fillRect(x, y, r.ww, r.wh * 0.3);
+    ctx.fillStyle = "rgb(232,226,214)";
+    ctx.fillRect(x + r.ww / 2 - fr * 0.4, y, fr * 0.8, r.wh);
+    ctx.fillRect(x, y + r.wh * 0.5 - fr * 0.4, r.ww, fr * 0.8);
+    return;
+  }
+  if (k.style === "homewoodBay") {
+    ctx.fillStyle = "rgb(46,52,50)";
+    ctx.fillRect(x - fr, y - fr, r.ww + 2 * fr, r.wh + 2 * fr);
+    ctx.fillStyle = "rgb(68,94,88)";
+    ctx.fillRect(x, y, r.ww, r.wh);
+    ctx.fillStyle = "rgba(255,255,255,0.16)";
+    ctx.fillRect(x, y, r.ww, r.wh * 0.3);
+    ctx.fillStyle = "rgb(46,52,50)";
+    for (let i = 1; i < 3; i++) ctx.fillRect(x + (r.ww * i) / 3 - fr * 0.45, y, fr * 0.9, r.wh);
+    ctx.fillRect(x, y + r.wh * 0.36 - fr * 0.4, r.ww, fr * 0.8);
+    return;
+  }
+  if (k.style === "adeliciaWin") {
+    ctx.fillStyle = "rgb(46,48,50)";
+    ctx.fillRect(x - fr, y - fr, r.ww + 2 * fr, r.wh + 2 * fr);
+    ctx.fillStyle = "rgb(78,108,110)";
+    ctx.fillRect(x, y, r.ww, r.wh);
+    ctx.fillStyle = "rgb(206,198,184)";
+    ctx.fillRect(x - fr * 1.4, y + r.wh, r.ww + fr * 2.8, fr * 1.6);
+    ctx.fillStyle = "rgb(46,48,50)";
+    ctx.fillRect(x + r.ww / 2 - fr * 0.4, y, fr * 0.8, r.wh);
+    return;
+  }
+  // adeliciaGlass: seafoam blue-green reflective floor-to-ceiling curtain glass framed by dark bronze piers.
+  ctx.fillStyle = "rgb(104,152,154)";
+  ctx.fillRect(ox, oy, cell, cell);
+  ctx.fillStyle = "rgba(232,250,248,0.22)";
+  ctx.fillRect(ox, oy, cell, cell * 0.34);
+  ctx.fillStyle = "rgba(26,40,42,0.24)";
+  ctx.fillRect(ox, oy + cell * 0.74, cell, cell * 0.26);
+  ctx.fillStyle = "rgb(44,48,50)";
+  for (let i = 0; i < 3; i++) ctx.fillRect(ox + (cell * i) / 3 - fr * 0.6, oy, fr * 1.2, cell);
+  ctx.fillRect(ox, oy, cell, fr * 1.9);
 }
 
 /** Draw one tile: tileBays by tileBays cells, each one window bay on one floor (bayWidth by floorHeight meters). */
@@ -502,7 +560,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     const ox = (i % n) * cell, oy = Math.floor(i / n) * cell;
     if (k.style === "sacPair" || k.style === "sacLow" || k.style === "sacBand" || k.style === "sacTall" || k.style === "sacOpen") { drawSacBay(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
     if (k.style === "recGroup" || k.style === "recRibbon" || k.style === "recBay" || k.style === "recGrid") { drawRecCell(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
-    if (k.style === "bakerWin" || k.style === "bakerSlot" || k.style === "bakerTop" || k.style === "catRibbon" || k.style === "catGlass" || k.style === "catPodium" || k.style === "wesleyDeck" || k.style === "wesleyShop" || k.style === "wesleyApt" || k.style === "aertsonShop" || k.style === "aertsonWin" || k.style === "aertsonMansard" || k.style === "kimptonWin" || k.style === "kimptonGlass" || k.style === "we2525Win" || k.style === "we2525Shop") { drawCustomCell(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
+    if (k.style === "bakerWin" || k.style === "bakerSlot" || k.style === "bakerTop" || k.style === "catRibbon" || k.style === "catGlass" || k.style === "catPodium" || k.style === "wesleyDeck" || k.style === "wesleyShop" || k.style === "wesleyApt" || k.style === "aertsonShop" || k.style === "aertsonWin" || k.style === "aertsonMansard" || k.style === "kimptonWin" || k.style === "kimptonGlass" || k.style === "we2525Win" || k.style === "we2525Shop" || k.style === "homewoodWin" || k.style === "homewoodBay" || k.style === "adeliciaWin" || k.style === "adeliciaGlass") { drawCustomCell(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
     const arched = k.style === "gothic" || k.style === "arch" || k.style === "bigArch" || k.style === "kirkPair" || k.style === "kirkTop" || k.style === "bensonArch" || k.style === "bensonLow";
     if (k.style === "frame" || k.style === "frameTall" || k.style === "frameTop") { // exposed concrete frame: half columns on both cell edges and half floor bands top and bottom, so walls cut at whole bays keep the grid
       const c = cell * FS.frame.column / 2, b = cell * FS.frame.band / 2;
@@ -667,7 +725,7 @@ export class FacadeMaterials {
     const tex = new DynamicTexture(`facade_${id}`, size, this.scene, true);
     const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
     const styles = masonry || k.style === "none" ? [] : bayStyles(baySeed(id));
-    if (k.wall === "stadium_glass" || k.wall === "stadium_charcoal" || k.wall === "cat_glass" || k.wall === "cat_tower" || k.wall === "wesley_garage" || k.wall === "kimpton_glass" || k.wall === "we2525_stone") for (const s of styles) { s.blind = 0; s.curtain = false; s.dark = false; }
+    if (k.wall === "stadium_glass" || k.wall === "stadium_charcoal" || k.wall === "cat_glass" || k.wall === "cat_tower" || k.wall === "wesley_garage" || k.wall === "kimpton_glass" || k.wall === "we2525_stone" || k.wall === "adelicia_glass") for (const s of styles) { s.blind = 0; s.curtain = false; s.dark = false; }
     if (k.wall === "brick_warren") paintCourtBrick(ctx, false);
     else if (masonry && k.wall !== "greek_west_stone") drawMasonry(ctx, k.wall);
     else draw(ctx, k, size, styles);

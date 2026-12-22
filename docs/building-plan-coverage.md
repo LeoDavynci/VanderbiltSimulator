@@ -8,10 +8,10 @@ Excluded after demolition: Community Partnership House. See [sources and scope](
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 159 |
+| Existing landmark massing | 162 |
 | Individually reviewed LiDAR drafts | 47 |
 | Automatic LiDAR fit | 674 |
-| OSM footprint fallback | 400 |
+| OSM footprint fallback | 397 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -25,18 +25,18 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | F4 | 5 |
 | F5 | 3 |
 | F6 | 38 |
-| F7 | 789 |
+| F7 | 788 |
 | F8 | 18 |
-| F9 | 171 |
+| F9 | 172 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 202 |
-| name | 183 |
+| landmark | 205 |
+| name | 180 |
 | type | 80 |
 | zone | 815 |
 
-Landmark recipes: 202. Buildings flagged needsPhoto: 304.
+Landmark recipes: 205. Buildings flagged needsPhoto: 303.
 
 ## Largest named footprint fallbacks
 
@@ -45,11 +45,8 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Name | OSM id | Footprint area (m²) |
 |---|---|---|
 | TriStar Centennial Medical Center | way/633809100 | 18268 |
-| Centennial Sportsplex | way/544658961 | 13176 |
 | Beaman Student Life Center/Curb Event Center | way/543960033 | 11413 |
-| The Adelicia | relation/9110352 | 3928 |
 | The Morris Apartments | way/575904277 | 3819 |
-| Homewood Suites by Hilton Nashville Vanderbilt | way/662260823 | 3057 |
 | Jack C. Massey College of Business | way/543948936 | 2821 |
 | The Moore Building | way/1115328363 | 2669 |
 | Embassy Suites by Hilton Nashville at Vanderbilt | way/592153795 | 2279 |
@@ -64,6 +61,9 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Heron Hall | way/543948939 | 876 |
 | Potter Hall | way/543960019 | 798 |
 | Freeman Hall | way/543948937 | 761 |
+| Park Police Station | way/490448839 | 711 |
+| Fidelity Hall | way/543948935 | 705 |
+| Americana Apartments | way/450607577 | 625 |
 
 ## Named buildings that still need a reference photo before detailed modeling
 
@@ -107,7 +107,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Hitch Building | way/543948929 | F9 | family default |
 | Hobbs Laboratory | way/544597182 | F4 | hobbs |
 | Holiday Inn Nashville-Vanderbilt (Downtown) | way/765336722 | F9 | holiday-inn |
-| Homewood Suites by Hilton Nashville Vanderbilt | way/662260823 | F9 | family default |
 | Jack C. Massey College of Business | way/543948936 | F9 | family default |
 | Kennedy Center | way/544597179 | F2 | kennedy-center |
 | Leu Center for the Visual Arts | way/723292108 | F9 | family default |

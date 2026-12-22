@@ -39,9 +39,12 @@ export type WallKind = "brick_warren" | keyof typeof VARIETY | "brick_alumni_law
   | "wesley_brick" | "wesley_retail" | "wesley_garage" | "wesley_cream_plain" | "wesley_apt"
   | "aertson_base" | "aertson_brick" | "aertson_cream" | "aertson_plain" | "aertson_slate"
   | "kimpton_greige" | "kimpton_glass" | "kimpton_white"
-  | "we2525_stone" | "we2525_brick" | "we2525_retail" | "we2525_plain";
+  | "we2525_stone" | "we2525_brick" | "we2525_retail" | "we2525_plain"
+  | "homewood_brick" | "homewood_cream" | "homewood_base"
+  | "adelicia_podium" | "adelicia_glass" | "adelicia_plain"
+  | "sportsplex_brick" | "sportsplex_metal" | "sportsplex_sage";
 export type TrimKind = "white" | "stone" | "glass" | "cream"; // cream: opt-in (Benson)
-export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen" | "recGroup" | "recRibbon" | "recBay" | "recGrid" | "branscomb" | "breeze" | "louver" | "bakerWin" | "bakerSlot" | "bakerTop" | "catRibbon" | "catGlass" | "catPodium" | "wesleyDeck" | "wesleyShop" | "wesleyApt" | "aertsonShop" | "aertsonWin" | "aertsonMansard" | "kimptonWin" | "kimptonGlass" | "we2525Win" | "we2525Shop";
+export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen" | "recGroup" | "recRibbon" | "recBay" | "recGrid" | "branscomb" | "breeze" | "louver" | "bakerWin" | "bakerSlot" | "bakerTop" | "catRibbon" | "catGlass" | "catPodium" | "wesleyDeck" | "wesleyShop" | "wesleyApt" | "aertsonShop" | "aertsonWin" | "aertsonMansard" | "kimptonWin" | "kimptonGlass" | "we2525Win" | "we2525Shop" | "homewoodWin" | "homewoodBay" | "adeliciaWin" | "adeliciaGlass";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 export function masonryTexture(wall: WallKind) {
@@ -176,6 +179,15 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (wall === "we2525_stone" || wall === "we2525_brick") return { wall, trim: "glass", style: "we2525Win" };
   if (wall === "we2525_retail") return { wall, trim: "glass", style: "we2525Shop" };
   if (wall === "we2525_plain") return { wall, trim: "stone", style: "none" };
+  // opt-in Homewood Suites
+  if (wall === "homewood_brick") return { wall, trim: "stone", style: "homewoodWin" };
+  if (wall === "homewood_cream" || wall === "homewood_base") return { wall, trim: "glass", style: "homewoodBay" };
+  // opt-in The Adelicia
+  if (wall === "adelicia_podium") return { wall, trim: "glass", style: "adeliciaWin" };
+  if (wall === "adelicia_glass") return { wall, trim: "glass", style: "adeliciaGlass" };
+  if (wall === "adelicia_plain") return { wall, trim: "stone", style: "none" };
+  // opt-in Centennial Sportsplex
+  if (wall === "sportsplex_brick" || wall === "sportsplex_metal" || wall === "sportsplex_sage") return { wall, trim: "stone", style: "none" };
   if (wall === "brick_zerfoss") return { wall, trim: "stone", style: "none" }; // opt-in: Zerfoss Health Center red brick, fitted openings only
   if (wall === "glass_mcgugin") return { wall, trim: "glass", style: "curtain" }; // entrance curtain wall, dark mullions on blue grey glass
   if (wall === "brick_garland_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Garland Hall addition brick pavilion, plain coursed brick, fitted slot windows only

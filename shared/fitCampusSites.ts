@@ -8,6 +8,9 @@ import { WESLEY_PLACE } from "./fitWesleyPlace";
 import { AERTSON_MIDTOWN } from "./fitAertsonMidtown";
 import { KIMPTON_AERTSON } from "./fitKimptonAertson";
 import { WEST_END_2525 } from "./fit2525WestEnd";
+import { HOMEWOOD_SUITES } from "./fitHomewoodSuites";
+import { ADELICIA } from "./fitAdelicia";
+import { CENTENNIAL_SPORTSPLEX } from "./fitCentennialSportsplex";
 import { VILLAGE_SITES } from "./fitVillageSites";
 import { exterior, site } from "./siteFit";
 
@@ -100,6 +103,9 @@ export const CAMPUS_SITES: Record<string, Override> = {
   "way/558056308": { recipe: "aertson-midtown", family: "F7", wall: "aertson_cream", levels: 12, floorHeight: 3.6, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: AERTSON_MIDTOWN },
   "way/558056309": { recipe: "kimpton-aertson", family: "F9", wall: "kimpton_greige", levels: 15, floorHeight: 3.7, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: KIMPTON_AERTSON },
   "way/1053160441": { recipe: "2525-west-end", family: "F3", wall: "we2525_stone", levels: 12, floorHeight: 4.4, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: WEST_END_2525 },
+  "way/662260823": { recipe: "homewood-suites", family: "F9", wall: "homewood_brick", levels: 7, floorHeight: 3.6, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: HOMEWOOD_SUITES },
+  "relation/9110352": { recipe: "adelicia", family: "F9", wall: "adelicia_glass", levels: 16, floorHeight: 4.0, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: ADELICIA },
+  "way/544658961": { recipe: "centennial-sportsplex", family: "F8", wall: "sportsplex_brick", levels: 2, floorHeight: 6.5, roof: "gable", parapet: false, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: CENTENNIAL_SPORTSPLEX },
   "way/544658964": { recipe: "centennial-arts-center", family: "F8", wall: "brick_red", levels: 1, floorHeight: 4.8, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false },
   "way/544658963": { recipe: "centennial-performing-arts", family: "F7", wall: "brick_red", levels: 1, floorHeight: 4.2, roof: "hip", parapet: false, parts: ["P03", "P31", "P34"], confidence: "medium", needsPhoto: false },
   "way/490448785": { recipe: "centennial-event-shelter", family: "F7", wall: "stone", levels: 1, floorHeight: 4.2, roof: "gable", parapet: false, parts: ["P03", "P31"], confidence: "medium", needsPhoto: false },
