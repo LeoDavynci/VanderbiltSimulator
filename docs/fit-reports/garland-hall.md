@@ -87,7 +87,7 @@ Source: two walking videos by the user (December 2026) for looks and spacing, Go
 - Planting: December state, with bare and turning trees, hydrangeas, asters, grasses, ferns and groundcover (shared/garlandGarden/plants.ts). The rest of campus stays green.
 - Leaves, revised at the user's request the same day: every garden leaf has a rounded outline, and the mounds and hydrangeas are instances of the campus shrub, so they wear the same drawn leaf bundles as the trees (src/world/gardenBushes.ts).
 - Furniture: curved rails, slatted benches, rock labels, the ROCK GARDEN sign, cafe tables and lanterns (shared/garlandGarden/furniture.ts).
-- Statue: the bronze ring and its four figures on a stone disc, between Calhoun, Garland and Benson (src/world/conditionOfManStatue.ts).
+- Statue: the bronze ring and its four figures on a stone disc, between Calhoun, Garland and Benson (src/world/conditionOfManStatue.ts). Revised at the user's request the same day: its bed and the two islands beside it are the campus lawn now, not soil, leaf litter and liriope, so the ground matches the grass around it. The cobbles and plaque stay.
 - Cost: about 231,000 triangles for the whole site, of which 83,000 to 160,000 are drawn when standing in the garden, 111,000 from 40 to 100 m and 51,000 past that. The garden is cut into ten tiles (src/world/levelTiles.ts, CONFIG.siteLod). A tile shows its full version within 20 m and a light one with the same colours and bulk past that. Players bump into the light rocks.
 
 ### Still open

@@ -298,6 +298,12 @@ function addBollard(m: MeshData, grid: number, item: Item<"bollard">, y: number)
   poly(detail, [f.at(-0.05, top, z), f.at(0.05, top, z), f.at(0.05, top + 0.018, z), f.at(-0.05, top + 0.018, z)], f.dir(0, 0, 1), C.iron);
 }
 
+function addBandedPost(m: MeshData, grid: number, item: Item<"bandedPost">, y: number): void {
+  const B = G.bandedPost, [x, z] = gridPoint(grid, item.u, item.w), o: V = [x, y, z], r = B.radius, h = B.height;
+  addLathe(m, o, [[r, -0.1], [r, h - r * 0.5], [r * 0.7, h], [0, h]], B.sides, C.iron);
+  for (const at of B.bands) addLathe(detailOf(m), o, [[r + G.detailLift, at], [r + G.detailLift, at + B.band]], B.sides, C.gold);
+}
+
 function addGrate(m: MeshData, grid: number, item: Item<"grate">, ground: Ground): void {
   const K = G.grate, detail = detailOf(m), f = frameOf(grid, item, ground(item.u, item.w)), [w, d] = item.size;
   const [plate, hole] = item.rust ? [C.rust, C.rustHole] : [C.drain, C.drainHole];
@@ -358,6 +364,36 @@ function addChair(m: MeshData, grid: number, item: Item<"chair">, y: number): vo
   }
 }
 
+function addBistroTable(m: MeshData, grid: number, item: Item<"bistroTable">, y: number): void {
+  const T = G.bistroTable, detail = detailOf(m), f = frameOf(grid, item, y), color = C[item.tone], [x, z] = gridPoint(grid, item.u, item.w), under = T.height - T.top;
+  addLathe(m, [x, y, z], [[0, under], [T.radius, under], [T.radius, T.height], [0, T.height]], T.sides, color);
+  for (const side of [-1, 1]) { // two leg frames that cross under the top
+    const h = side * T.half, foot = side * T.foot;
+    for (const lean of [-1, 1]) f.bar(detail, [h * 0.8, 0, lean * foot], [h * 0.8, under, -lean * foot * 0.72], T.tube, T.tube, color);
+    f.bar(detail, [-T.half * 0.8, 0.02, foot], [T.half * 0.8, 0.02, foot], T.tube, T.tube, color);
+  }
+}
+
+function addFoldingChair(m: MeshData, grid: number, item: Item<"foldingChair">, y: number): void {
+  const K = G.foldingChair, detail = detailOf(m), f = frameOf(grid, item, y), color = C[item.tone], hx = K.width / 2, hz = K.depth / 2, t = K.tube;
+  f.box(m, [-hx + t, hx - t], [K.seat - 0.03, K.seat - 0.012], [-hz + t, hz - t], shade(color, 0.6)); // shade under the slats, also what one bumps into
+  for (const side of [-1, 1]) {
+    const x = side * hx;
+    f.bar(detail, [x, 0, hz + K.splay], [x, K.seat, -hz], t, t, color); // front foot up to the back of the seat
+    f.bar(detail, [x, K.seat, -hz], [x, K.back, -hz - K.lean], t, t, color);
+    f.bar(detail, [x * 0.86, 0, -hz - K.splay], [x * 0.86, K.seat, hz * 0.8], t, t, color);
+  }
+  for (const z of [hz + K.splay * 0.7, -hz - K.splay * 0.7]) f.bar(detail, [-hx, 0.06, z], [hx, 0.06, z], t * 0.8, t * 0.8, color);
+  for (let i = 0; i < K.slats; i++) {
+    const z = -hz + ((i + 0.5) / K.slats) * K.depth;
+    f.bar(detail, [-hx, K.seat, z], [hx, K.seat, z], K.slat, 0.012, color);
+  }
+  for (const h of K.rests) {
+    const z = -hz - (K.lean * (h - K.seat)) / (K.back - K.seat);
+    f.bar(detail, [-hx, h, z], [hx, h, z], 0.012, K.rest, color);
+  }
+}
+
 function addTub(m: MeshData, grid: number, item: Item<"tub">, y: number): void {
   const K = G.tub, detail = detailOf(m), f = frameOf(grid, item, y);
   const [x, z] = gridPoint(grid, item.u, item.w);
@@ -404,9 +440,12 @@ export function addGardenKit(m: MeshData, mass: Massing, baseY: number, groundAt
       case "lectern": addLectern(m, grid, item, y); break;
       case "bench": addBench(m, grid, item, y); break;
       case "bollard": addBollard(m, grid, item, y); break;
+      case "bandedPost": addBandedPost(m, grid, item, y); break;
       case "grate": addGrate(m, grid, item, ground); break;
       case "table": addTable(m, grid, item, y); break;
+      case "bistroTable": addBistroTable(m, grid, item, y); break;
       case "chair": addChair(m, grid, item, y); break;
+      case "foldingChair": addFoldingChair(m, grid, item, y); break;
       case "tub": addTub(m, grid, item, y); break;
       case "bin": addBin(m, grid, item, y); break;
       case "wallLight": addWallLight(m, grid, item, y); break;
@@ -419,9 +458,9 @@ export function gardenSeats(mass: Massing, baseY: number, groundAt: (x: number, 
   if (!mass.gardenKit) return [];
   const ground = gardenGround(mass, baseY, groundAt);
   return mass.gardenKit.flatMap((item) => {
-    if (item.kind !== "bench" && item.kind !== "chair" && item.kind !== "tub") return [];
+    if (item.kind !== "bench" && item.kind !== "chair" && item.kind !== "foldingChair" && item.kind !== "tub") return [];
     const y = ground(item.u, item.w), du = Math.cos(item.facing * RAD), dw = Math.sin(item.facing * RAD);
-    if (item.kind !== "bench") return [gridSeat(mass.grid, item.u, item.w, y, du, dw, item.kind === "chair" ? G.chair.seat : G.tub.seat)];
+    if (item.kind !== "bench") return [gridSeat(mass.grid, item.u, item.w, y, du, dw, G[item.kind].seat)];
     return [-1, 1].map((side) => gridSeat(mass.grid, item.u - (dw * side * item.length) / 4, item.w + (du * side * item.length) / 4, y, du, dw, G.bench.height, "bench"));
   });
 }

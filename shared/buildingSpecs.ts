@@ -1,4 +1,7 @@
 import type { GardenItem } from "./gardenKit";
+import type { GabledWall } from "./gabledWall";
+import type { ChapelFront } from "./chapelFront";
+import type { BronzeTree } from "./bronzeTree";
 import { CHILDRENS_FRONT, CLINIC, EAST_GARAGE, EAST_NORTH, EAST_SOUTH, HOSPITAL } from "./fitMedicalDrive";
 import { OFFCAMPUS } from "./offcampus";
 import { CAMPUS_SITES } from "./fitCampusSites";
@@ -111,12 +114,12 @@ export type Pavement = { points: [number, number][] } & (
 // Paving blocks laid over a pavement (opt-in, Garland rock garden, src/world/gardenPaving.ts). points is the outline of a field of
 // blocks, or with width a line the blocks follow in one row (bands, edge rows). bond keys CONFIG.massing.garden.bonds. y lays them on a
 // level deck above the building base instead of the terrain.
-export type PavingBond = "herringbone" | "running" | "plank" | "edge" | "band" | "slab" | "grate";
+export type PavingBond = "herringbone" | "running" | "plank" | "edge" | "band" | "slab" | "grate" | "flag" | "plazaBrick";
 export interface PavingCourse { points: [number, number][]; bond: PavingBond; width?: number; y?: number }
 // Low masonry wall along a line (opt-in, Garland rock garden, src/world/gardenWall.ts). points run along one face as [u, w, cap top] and
 // the body lies on side: 1 is +w of a wall running +u, -1 is -w. Cap tops are meters above the terrain at that point, or with
 // level above the building base, straight between points. kind keys CONFIG.massing.garden.walls.
-export type GardenWallKind = "ashlar" | "sill" | "ledge" | "brick";
+export type GardenWallKind = "ashlar" | "sill" | "ledge" | "brick" | "pebble";
 export interface GardenWall { points: [number, number, number][]; side: 1 | -1; width: number; kind: GardenWallKind; level?: true }
 export interface ArchDoor { u: number; w: number; y: number; width: number; height: number; rise: number }
 // A fitted entrance lies on a wall and faces +u unless an axis or flip is supplied. Its y is the threshold above the building base.
@@ -290,6 +293,9 @@ export interface WaveRoof {
 export interface Massing {
   // Rectangular wall cuts for fitted frames in building coordinates.
   windowCuts?: { u: number; w: number; y: number; width: number; height: number }[];
+  gabledWalls?: GabledWall[]; // masonry walls with angular pointed openings (opt-in, Benton Chapel and the Divinity cloister)
+  chapelFront?: ChapelFront; // leaded window, amber screen and doors in the chapel portal (opt-in, Benton Chapel)
+  bronzeTrees?: BronzeTree[]; // bare cast trees on a lawn (opt-in, Central Library)
   gardenKit?: GardenItem[]; // rails, benches, signs, tables and small metalwork (opt-in, Garland rock garden)
   medicalDrive?: "hospital" | "clinic" | "eastNorth" | "eastSouth" | "ayers" | "plaza" | "pierce";
   eskind?: boolean;
