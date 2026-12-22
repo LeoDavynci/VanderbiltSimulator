@@ -93,6 +93,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Embassy Suites by Hilton Nashville at Vanderbilt | way/592153795 | F9 | family default |
 | Fidelity Hall | way/543948935 | F9 | family default |
 | Fifth Third Bank | way/544658933 | F9 | family default |
+| First Bank Stadium | way/187083441 | F8 | firstbank-stadium |
 | FISI Building | way/592153794 | F9 | family default |
 | Freeman Hall | way/543948937 | F9 | family default |
 | Gabhart Student Center | way/543948945 | F9 | family default |
