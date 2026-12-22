@@ -7,7 +7,7 @@ import type { System } from "../core/game";
 import { CHANCELLOR_HINT_BODY, CHANCELLOR_HINT_TITLE, CHANCELLOR_LINES, pickChancellorLine, pickChancellorSpawnNode, rollChancellorSpawn } from "../npc/chancellorMath";
 import { barkAlpha } from "../npc/barkMath";
 import { Wanderer } from "../npc/wanderMath";
-import { Avatar, geoMesh, paint, vertexColorMaterial } from "../player/avatar";
+import { Avatar, geoMesh, paint, personMaterial } from "../player/avatar";
 import { advancePhase, avatarPose, strideLen } from "../player/avatarAnim";
 import { CHANCELLOR_COLORS, chancellorParts } from "../player/chancellorShape";
 import type { Graph } from "../props/sidewalkGraph";
@@ -47,7 +47,7 @@ export class Chancellor implements System {
     const av = new Avatar(this.scene, undefined, false);
     av.root.name = "chancellorAvatar";
     av.root.scaling.setAll(K.heightScale);
-    const mat = vertexColorMaterial(this.scene, "chancellorMat");
+    const mat = personMaterial(this.scene, "chancellorMat");
     const parts = chancellorParts();
     av.addBody((bone, side) => parts
       .filter((p) => p.key !== "hand" && p.bone === bone && (p.side === undefined || p.side === side))

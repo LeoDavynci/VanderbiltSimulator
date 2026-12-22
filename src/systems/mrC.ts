@@ -8,7 +8,7 @@ import { barkAlpha } from "../npc/barkMath";
 import { pickChancellorSpawnNode, rollChancellorSpawn } from "../npc/chancellorMath";
 import { MR_C_HINT_BODY, MR_C_HINT_TITLE, MR_C_LINES, pickMrCLine } from "../npc/mrCMath";
 import { Wanderer } from "../npc/wanderMath";
-import { Avatar, geoMesh, paint, vertexColorMaterial } from "../player/avatar";
+import { Avatar, geoMesh, paint, personMaterial } from "../player/avatar";
 import { advancePhase, avatarPose, strideLen } from "../player/avatarAnim";
 import { MR_C_COLORS, mrCParts } from "../player/mrCShape";
 import type { Graph } from "../props/sidewalkGraph";
@@ -47,7 +47,7 @@ export class MrC implements System {
     const av = new Avatar(this.scene, undefined, false);
     av.root.name = "mrCAvatar";
     av.root.scaling.setAll(K.heightScale);
-    const mat = vertexColorMaterial(this.scene, "mrCMat");
+    const mat = personMaterial(this.scene, "mrCMat");
     const parts = mrCParts();
     av.addBody((bone, side) => parts
       .filter((p) => p.key !== "glove" && p.bone === bone && (p.side === undefined || p.side === side))

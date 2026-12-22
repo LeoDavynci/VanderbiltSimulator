@@ -1,4 +1,4 @@
-import { Color3, Mesh, Scene, StandardMaterial, TransformNode, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
+import { Color3, MaterialPluginBase, Mesh, Scene, StandardMaterial, TransformNode, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 const A = CONFIG.avatar;
 import { blendPose, JOINT_REST, type AvatarPose } from "./avatarAnim";
@@ -67,6 +67,23 @@ export function vertexColorMaterial(scene: Scene, name: string): StandardMateria
   const mat = new StandardMaterial(name, scene);
   mat.specularColor = Color3.Black(); // diffuse stays white so vertex colors show as is
   mat.maxSimultaneousLights = 2 + CONFIG.lamps.local.count + CONFIG.night.windows.count;
+  return mat;
+}
+
+/** paint(shade) bakes front and side shading into the colors and points every normal up, so the scene lights all parts alike.
+ * Bones and instances turn that normal with the limb (a raised arm went black), so it is pointed up again after them. */
+class UpLitPlugin extends MaterialPluginBase {
+  constructor(mat: StandardMaterial) { super(mat, "UpLit", 200); this._enable(true); }
+  getClassName(): string { return "UpLitPlugin"; }
+  getCustomCode(shaderType: string): { [point: string]: string } | null {
+    return shaderType === "vertex" ? { CUSTOM_VERTEX_MAIN_END: "#ifdef NORMAL\nvNormalW = vec3(0.0, 1.0, 0.0);\n#endif" } : null;
+  }
+}
+
+/** The material for people, whose parts are all painted with shade. */
+export function personMaterial(scene: Scene, name: string): StandardMaterial {
+  const mat = vertexColorMaterial(scene, name);
+  new UpLitPlugin(mat);
   return mat;
 }
 
@@ -141,7 +158,7 @@ export class Avatar {
     this.meshes = [];
     if (!withMeshes) return;
 
-    const mat = vertexColorMaterial(scene, "avatar");
+    const mat = personMaterial(scene, "avatar");
     // A full avatar wears the bare forearm and an articulated hand instead of the crowd's fixed hand.
     const custom = disguise ? disguiseParts(disguise).filter((p) => !/^(hand|glove)$/.test(p.key)) : null;
     const pieces = custom ? [] : lookPieces(look).filter((p) => !(p.key === "forearm.skin" && TOPS[look.top]!.longSleeve))

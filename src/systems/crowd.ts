@@ -3,7 +3,7 @@ import { onKsigSteps } from "../../shared/offcampus/kappa-sigma";
 import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
 import type { Circle, Colliders } from "../props/colliders";
 import { Matrix, type Mesh, type Scene, type TransformNode } from "@babylonjs/core";
-import { Avatar, geoMesh, paint, vertexColorMaterial } from "../player/avatar";
+import { Avatar, geoMesh, paint, personMaterial } from "../player/avatar";
 import { lookPieces, pieceGeo, SIDED, slotColor } from "../player/bodyShapes";
 import { heightScale, randomLook, type Look } from "../player/character";
 import { knockAt, launch, ragdollPose, restFor } from "../player/knock";
@@ -49,7 +49,7 @@ interface Entry { part: Part; at: number; local: Matrix; node: TransformNode; ph
 const hasUmbrella = (i: number): boolean => rand01(K.seed + 3, i) < K.rain.cover && rand01(K.seed + 9, i) < K.rain.umbrella;
 
 export function buildCrowdParts(scene: Scene, looks: readonly Look[], rig: Avatar): { parts: Part[]; entries: Entry[][] } {
-  const mat = vertexColorMaterial(scene, "crowd");
+  const mat = personMaterial(scene, "crowd");
   const groups = new Map<string, { student: number; color: readonly number[]; local: Matrix; node: TransformNode }[]>();
   looks.forEach((look, student) => {
     for (const p of lookPieces(look, true)) {
