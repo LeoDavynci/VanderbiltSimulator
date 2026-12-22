@@ -18,6 +18,17 @@ class_name = "Feeds"
 tag = "v2"
 new_sqlite_classes = ["Feeds"]
 
+# Per address, per minute (src/worker.ts). The ids only have to differ from each other.
+[[ratelimits]]
+name = "JOINS"
+namespace_id = "1001"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "READS"
+namespace_id = "1002"
+simple = { limit = 600, period = 60 }
+
 # Once a day, 11:00 UTC (early morning in Nashville): gather what NPCs talk about (src/news.ts).
 [triggers]
 crons = ["0 11 * * *"]

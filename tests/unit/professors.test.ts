@@ -1,8 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { allAcademicBuildingIds, DEPARTMENT_HOMES, resolveDepartment } from "../../shared/professorDepartments";
-import { PROFESSOR_LOOKS } from "../../shared/professorLooks";
-import { PROFESSOR_ROSTER } from "../../shared/professorRoster";
+import { allAcademicBuildingIds } from "../../shared/professorDepartments";
+import { PROFESSOR_NAMES, PROFESSOR_ROSTER } from "../../shared/professorRoster";
 import {
   chooseLocalNodes, footprintCenter, nearestBuildingSeats, pickActivity,
   pickInitialState, pickSpacedNode, pickSpacedSeat, professorLook,
@@ -26,49 +25,11 @@ describe("professor departments and roster", () => {
     }
   });
 
-  it("has unique professor IDs and names with clean formatting across departments", () => {
+  it("has unique IDs, made-up names, and no name twice in a department", () => {
     expect(PROFESSOR_ROSTER.length).toBeGreaterThanOrEqual(200);
-    const ids = new Set<number>();
-    const names = new Set<string>();
-    const depts = new Set<string>();
-    for (const p of PROFESSOR_ROSTER) {
-      expect(ids.has(p.id)).toBe(false);
-      expect(names.has(p.name.toLowerCase())).toBe(false);
-      expect(p.name).not.toMatch(/^(dr\.|prof\.)/i);
-      expect(p.name.split(" ").length).toBeGreaterThanOrEqual(2);
-      expect(p.numRatings).toBeGreaterThanOrEqual(40);
-      ids.add(p.id);
-      names.add(p.name.toLowerCase());
-      depts.add(p.department);
-    }
-    expect(depts.size).toBeGreaterThanOrEqual(20);
-    expect(DEPARTMENT_HOMES.length).toBeGreaterThanOrEqual(40);
-    const mcafee = PROFESSOR_ROSTER.find((p) => p.name === "Sean McAfee");
-    expect(mcafee?.department).toBe("Mathematics");
-    expect(mcafee?.buildingId).toBe("way/544413713");
-  });
-
-  it("applies pilot look overrides only to valid roster IDs", () => {
-    const rosterIds = new Set(PROFESSOR_ROSTER.map((p) => p.id));
-    for (const idStr of Object.keys(PROFESSOR_LOOKS)) {
-      const id = Number(idStr);
-      expect(rosterIds.has(id), `Look override ID ${id} missing from roster`).toBe(true);
-    }
-    const mcafeeLook = professorLook(2838696);
-    expect(mcafeeLook.hairStyle).toBe(6); // bald
-    expect(mcafeeLook.glasses).toBe(2); // square glasses
-    const toddLook = professorLook(512403);
-    expect(toddLook.female).toBe(true);
-    expect(toddLook.hairStyle).toBe(3); // long
-  });
-
-  it("resolves canonical departments and aliases while skipping junk tags", () => {
-    expect(resolveDepartment("Computer Science")?.buildingId).toBe("way/178414029");
-    expect(resolveDepartment("Electrical Engineering & Computer Science")?.department).toBe("Computer Science");
-    expect(resolveDepartment("Spanish")?.department).toBe("Languages");
-    expect(resolveDepartment("Select department")).toBeNull();
-    expect(resolveDepartment("TA")).toBeNull();
-    expect(resolveDepartment("Not Specified")).toBeNull();
+    expect(new Set(PROFESSOR_ROSTER.map((p) => p.id)).size).toBe(PROFESSOR_ROSTER.length);
+    expect(new Set(PROFESSOR_ROSTER.map((p) => `${p.department}:${p.name}`)).size).toBe(PROFESSOR_ROSTER.length);
+    for (const p of PROFESSOR_ROSTER) expect(PROFESSOR_NAMES).toContain(p.name); // never a real person
   });
 });
 

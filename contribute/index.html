@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Contribute to Vanderbilt Simulator</title>
+<style>
+  :root { --bg: #fff; --fg: #1b1b1a; --dim: #6b6a66; --line: #e4e2dc; --code: #f5f4f0; --gold: #8a6a1f; --green: #1d7a36; --r-in: 6px; --gap: 14px; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #17181a; --fg: #ececea; --dim: #a3a29d; --line: #32343a; --code: #202226; --gold: #d8b45a; --green: #3fbf66; } }
+  body { margin: 0 auto; max-width: 720px; padding: 24px 16px 64px; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 26px; } h2 { margin: 0; font-size: 17px; } p, ul { margin: 8px 0; } ul { padding-left: 20px; }
+  a { color: var(--gold); } .dim { color: var(--dim); }
+  .step { margin-top: 16px; padding: var(--gap); border: 1px solid var(--line); border-radius: calc(var(--r-in) + var(--gap)); }
+  .step.done { border-color: var(--green); }
+  .step > label:first-child { display: flex; gap: 10px; align-items: center; cursor: pointer; }
+  .step input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--green); }
+  .code { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; padding: 8px; background: var(--code); border-radius: calc(var(--r-in) + 8px); }
+  .code pre { flex: 1; margin: 0; padding: 4px; font: 13px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+  button, select, textarea { font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: var(--r-in); padding: 5px 10px; }
+  select option { background: var(--bg); }
+  button { cursor: pointer; } button[aria-pressed=true] { border-color: var(--gold); color: var(--gold); font-weight: 600; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  .field { display: block; margin: 8px 0; } .field select, .field textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
+  summary { cursor: pointer; color: var(--dim); }
+</style>
+</head>
+<body>
+<h1>Add something to the game</h1>
+<p>Build a building, a room or a feature with Claude Code or Codex. <b>You only need one of them</b>, whichever you already have. You do not need to know how to code or use Git: your AI tool does that part. You need a laptop.</p>
+<p class="dim">Your work is a copy until one of the maintainers checks it and adds it, so you cannot break anything. <a href="/">Back to the game</a></p>
+
+<div class="pick" role="group" aria-label="Your computer"><span>I have a</span><button data-os="mac">Mac</button><button data-os="windows">Windows PC</button></div>
+<div class="pick" role="group" aria-label="Your AI tool, pick one"><span>I use (pick one)</span><button data-tool="claude">Claude Code</button><button data-tool="codex">Codex</button></div>
+
+<section class="step"><label><input type="checkbox" /><h2>1. Get your accounts</h2></label>
+  <ul>
+    <li>A free <a href="https://github.com/signup" target="_blank" rel="noopener">GitHub account</a>. That is where the game's code lives.</li>
+    <li data-for="claude">A paid <a href="https://claude.com/pricing" target="_blank" rel="noopener">Claude plan</a>. Claude Code comes with it. You do not need Codex.</li>
+    <li data-for="codex">A <a href="https://learn.chatgpt.com/docs/codex/cli" target="_blank" rel="noopener">ChatGPT plan that includes Codex</a>. You do not need Claude.</li>
+  </ul>
+  <p class="dim">It uses your own plan. Never give anyone your password or an API key, and never put one in the project. Nobody here will ask for it.</p>
+</section>
+
+<section class="step"><label><input type="checkbox" /><h2>2. Install your AI tool</h2></label>
+  <p data-for="mac">Open the Terminal app (press Cmd and Space, type Terminal). Paste this and press Enter:</p>
+  <p data-for="windows">Open PowerShell from the Start menu. Paste this and press Enter:</p>
+  <div class="code" data-code="install"></div>
+  <p>Close that window, open a new one, and start it. The first time, it asks you to sign in.</p>
+  <div class="code" data-code="start"></div>
+</section>
+
+<section class="step"><label><input type="checkbox" /><h2>3. Let it set up your computer</h2></label>
+  <p>Paste this into your AI tool. It installs what is missing and makes your own copy of the game. It asks before each step: read what it says, then allow it.</p>
+  <div class="code" data-code="setup"></div>
+  <details><summary>I would rather type the commands myself</summary><div class="code" data-code="manual"></div></details>
+</section>
+
+<section class="step"><label><input type="checkbox" /><h2>4. Say what you want to make</h2></label>
+  <p>Not sure? The <a href="/buildings/" target="_blank">building map</a> shows in red what nobody has worked on.</p>
+  <label class="field">I want to<select id="kind"></select></label>
+  <label class="field"><span id="what-label"></span><textarea id="what" rows="2" maxlength="600"></textarea></label>
+  <p>Close your AI tool (type <code>/exit</code>) and start it again inside the game's folder:</p>
+  <div class="code" data-code="open"></div>
+  <p>Then paste this. It tells everyone you are working on it, then starts building.</p>
+  <div class="code" data-code="make"></div>
+  <p class="dim">For a new feature, a maintainer has to say yes on your request first, so you do not spend your plan on something we cannot add. Buildings and fixes can start right away.</p>
+</section>
+
+<section class="step"><label><input type="checkbox" /><h2>5. Try it in the game</h2></label>
+  <p>Your AI tool starts the game on your own computer at <a href="http://localhost:5173" target="_blank" rel="noopener">localhost:5173</a>. Go and look:</p>
+  <ul>
+    <li>Does it look like the real thing, from every side and up close?</li>
+    <li>Can you walk around it and up its steps without getting stuck?</li>
+    <li>Does anything flicker, float or slow the game down?</li>
+  </ul>
+  <p>Say what is wrong in your own words ("the roof is too flat", "the door faces the wrong way") and let it try again. Repeat until you like it.</p>
+</section>
+
+<section class="step"><label><input type="checkbox" /><h2>6. Send it to us</h2></label>
+  <div class="code" data-code="send"></div>
+  <p>It checks everything, shows you what will be sent, and opens a pull request: your request to add your work to the game. Drag your before and after screenshots into that page.</p>
+</section>
+
+<section class="step"><label><input type="checkbox" /><h2>7. Answer the review</h2></label>
+  <p>A maintainer looks at every request by hand and often asks for a change or two. GitHub emails you. Open your AI tool in the game's folder and paste:</p>
+  <div class="code" data-code="review"></div>
+  <p>Once it is approved and merged, it is in the game for everyone a few minutes later.</p>
+</section>
+
+<section class="step"><h2>Rules, briefly</h2>
+  <ul>
+    <li>One building or one feature at a time.</li>
+    <li>No real people, no weapons, nothing mean.</li>
+    <li>Do not copy other people's models, pictures or sounds.</li>
+    <li>By sending your work you agree to the <a href="https://github.com/LeoDavynci/VanderbiltSimulator/blob/main/CONTRIBUTING.md#terms" target="_blank" rel="noopener">contribution terms</a>.</li>
+  </ul>
+  <p class="dim">Stuck? Tell your AI tool "I am stuck" and paste what you see, or <a href="https://github.com/LeoDavynci/VanderbiltSimulator/issues" target="_blank" rel="noopener">ask on GitHub</a>.</p>
+</section>
+<script type="module" src="/src/ui/contributePage.ts"></script>
+</body>
+</html>

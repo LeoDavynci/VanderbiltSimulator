@@ -3,25 +3,35 @@ import { isMountedHit, isSlapHit } from "../../src/player/mountedStrike";
 // Poses are relayed as they arrive (about 5 a second per player), so a room with nobody in it does no work.
 import { hasRoom } from "../../src/net/seat";
 import { acceptInvite, canInvite, leaveTag, passIt, TAG_IMMUNE_SEC, TAG_INVITE_SEC, TAG_ROUND_SEC, type TagGame } from "../../src/net/tag";
-import { isAdmin, logChat, logRace } from "./chatLog";
-import { addTime, raceDay, type RaceTime } from "../../src/net/race";
+import buildings from "../../public/world/buildings.json";
+import { ROOMS } from "../../src/net/lobby";
+import { accountOf, isAdmin, logChat, logRace } from "./chatLog";
+import { ADMIN_TRIES, expired, newBudget, REFUSED_MS, spend, SWEEP_MS, type Budget } from "./limits";
+import { addTime, atSpot, believable, dailyRoute, raceDay, raceSpots, type RaceGround, type RaceTime } from "../../src/net/race";
 import { censor, strike, type Record as Offences } from "./moderation";
 import { Feeds } from "./feeds";
 import { aboard, aboardAny, board, HELI_COUNT, HELI_RESPAWN_SEC, leave as heliLeave, padHeli, respawn, type HeliState } from "../../src/net/heli";
 import { BITE_HIT, cleanKey, cleanLook, cleanName, MAX_PLAYERS, PING, PONG, parseDisguiseOut, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSkyOut, parseSeatOut, parseRaceOut, parseTagOut, type TagOut, type TagState, type TagInvited, type TagRefused, type RaceOut, type RaceBoard, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type Disguise, type Fsae, type FsaeRest, type Heli, type Say, type Sky, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
 
-export interface Env { ROOM: DurableObjectNamespace; FEEDS: DurableObjectNamespace }
+// ANY_ROOM is set only by `npm run dev`, so the tests can each have a room of their own.
+export interface Env { ROOM: DurableObjectNamespace; FEEDS: DurableObjectNamespace; JOINS: RateLimit; READS: RateLimit; ANY_ROOM?: string }
 export { Feeds };
 const feeds = (env: Env, path: string) => env.FEEDS.get(env.FEEDS.idFromName("daily")).fetch(`https://feeds${path}`);
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
-interface Player { id: number; key: string | null; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; offences: Offences } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0
+interface Player { id: number; key: string | null; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; budget: Budget; admin: { token: string; ok: Promise<boolean> } | null; adminTries: number; leftStart: number; atFinish: boolean } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0. leftStart: when they were last at the start of the daily race on foot (ms), or 0
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     const room = (url.searchParams.get("room") ?? "").replace(/[^\w-]/g, "").slice(0, 32);
+    const known = ROOMS.includes(room) || !!env.ANY_ROOM;
+    const ip = req.headers.get("cf-connecting-ip") ?? "local";
+    // Campus wifi puts many players behind one address, so these are generous. They stop scripts, not friends.
+    const { success } = await (url.pathname === "/ws" ? env.JOINS : env.READS).limit({ key: ip });
+    if (!success) return new Response("slow down", { status: 429, headers: CORS });
     if (url.pathname === "/status") { // the title screen asks how full a room is before anyone joins
       if (!room) return new Response("missing room", { status: 400, headers: CORS });
+      if (!known) return new Response("no such room", { status: 404, headers: CORS });
       const headers = { ...CORS, "content-type": "application/json", "cache-control": "no-store" };
       try {
         const r = await env.ROOM.get(env.ROOM.idFromName(room)).fetch(req);
@@ -40,6 +50,7 @@ export default {
     if (url.pathname !== "/ws") return new Response("Vanderbilt Simulator multiplayer relay", { status: 200 });
     if (req.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });
     if (!room) return new Response("missing room", { status: 400 });
+    if (!known) return new Response("no such room", { status: 404 });
     return env.ROOM.get(env.ROOM.idFromName(room)).fetch(req);
   },
   async scheduled(_event: ScheduledController, env: Env): Promise<void> { await feeds(env, "/refresh"); },
@@ -60,18 +71,23 @@ export class Room implements DurableObject {
   private tagEndsAt = 0;
   private tagTimer: ReturnType<typeof setTimeout> | null = null;
   private invites = new Map<string, { x: number; z: number; until: number }>(); // "from:to"
+  private offences = new Map<string, Offences>(); // by account, so reconnecting does not lift a mute
+  private sweeper: ReturnType<typeof setInterval> | null = null; // runs only while someone is here
+  private route: { day: string; key: string; from: RaceGround; to: RaceGround } | null = null;
   constructor(private state: DurableObjectState) {}
 
   async fetch(req: Request): Promise<Response> {
     if (new URL(req.url).pathname === "/status") return Response.json({ online: this.players.size, max: MAX_PLAYERS } satisfies Status);
     const key = cleanKey(new URL(req.url).searchParams.get("key"));
-    if (key) for (const [s, p] of this.players) if (p.key === key) { this.drop(s, p); try { s.close(); } catch { /* already gone */ } } // the same player again: their old connection is dead, whether or not we heard
+    let leftStart = 0;
+    if (key) for (const [s, p] of this.players) if (p.key === key) { leftStart = p.leftStart; this.drop(s, p); try { s.close(); } catch { /* already gone */ } } // the same player again: their old connection is dead, whether or not we heard
     if (this.players.size >= MAX_PLAYERS) return new Response("room full", { status: 503 });
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     server.accept();
     server.binaryType = "arraybuffer"; // newer compatibility dates default to Blob
-    const player: Player = { id: this.freeId(), key, name: "Student", look: null, disguise: null, hi: false, social: false, mobile: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0, offences: { strikes: [], mutedUntil: 0 } };
+    const player: Player = { id: this.freeId(), key, name: "Student", look: null, disguise: null, hi: false, social: false, mobile: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0, budget: newBudget(Date.now()), admin: null, adminTries: 0, leftStart, atFinish: false };
     this.players.set(server, player);
+    this.sweeper ??= setInterval(() => this.sweep(), SWEEP_MS);
     this.ids.add(player.id);
     server.send(JSON.stringify({ t: "hello", id: player.id, social: true, ping: true } satisfies Hello));
     for (const other of this.players.values()) if (other.hi) server.send(JSON.stringify({ t: "join", id: other.id, name: other.name, look: other.look, ...(other.disguise ? { disguise: other.disguise } : {}), ...(other.mobile ? { mobile: true as const } : {}) } satisfies Join));
@@ -93,6 +109,7 @@ export class Room implements DurableObject {
   }
 
   private onMessage(from: WebSocket, me: Player, data: string | ArrayBuffer): void {
+    if (!spend(me.budget, Date.now(), typeof data === "string" ? data.length : data.byteLength)) { this.expel(from, me, "too many messages"); return; }
     if (data === PING) { try { from.send(PONG); } catch { /* closing */ } return; }
     if (typeof data === "string") {
       const hit = parseHitOut(data);
@@ -129,7 +146,7 @@ export class Room implements DurableObject {
         return;
       }
       const sky = parseSkyOut(data);
-      if (sky) { if (me.hi) void isAdmin(sky.token).then((ok) => { if (ok) { this.skyBy = me.id; this.tell(this.sky = { t: "sky", offset: sky.offset, weather: sky.weather }); } }); return; }
+      if (sky) { if (me.hi) void this.isAdmin(me, sky.token).then((ok) => { if (ok) { this.skyBy = me.id; this.tell(this.sky = { t: "sky", offset: sky.offset, weather: sky.weather }); } }); return; }
       const dis = parseDisguiseOut(data);
       if (dis) {
         if (!me.hi) return;
@@ -138,7 +155,7 @@ export class Room implements DurableObject {
           this.broadcast(JSON.stringify({ t: "join", id: me.id, name: me.name, look: me.look, ...(d ? { disguise: d } : {}), ...(me.mobile ? { mobile: true as const } : {}) } satisfies Join), from);
         };
         if (dis.disguise === null) apply(null);
-        else void isAdmin(dis.token).then((ok) => { if (ok) apply(dis.disguise); });
+        else void this.isAdmin(me, dis.token).then((ok) => { if (ok) apply(dis.disguise); });
         return;
       }
       const into = parseHeliBoard(data);
@@ -162,8 +179,32 @@ export class Room implements DurableObject {
     if (data.byteLength >= 20) me.squirrel = !!(flags & 8); // only a squirrel may bite
     if (data.byteLength >= 20 && ride !== me.ride) { me.ride = ride as Player["ride"]; if (!ride) this.clearSeats(me.id); } // a driver who gets off takes the seats with them
     const out = relayPose(data, me.id);
+    if (out) this.trackRun(me, decodePose(data));
     if (out) this.broadcast(out, from, legacyRelayedPose(out));
     if (out && (ride === 3 || this.fsaeDriver === me.id)) this.trackFsae(me, decodePose(data));
+  }
+
+  /** Close connections that never introduced themselves or went silent: each one holds a place in the room. */
+  private sweep(): void {
+    const now = Date.now();
+    for (const [s, p] of this.players) if (expired(p.budget, p.hi, now)) this.expel(s, p, "idle");
+  }
+
+  private expel(ws: WebSocket, p: Player, why: string): void {
+    this.drop(ws, p);
+    try { ws.close(1008, why); } catch { /* already gone */ }
+  }
+
+  /** Ask Supabase once per token, and about only a few tokens per connection. */
+  private async isAdmin(me: Player, token: string): Promise<boolean> {
+    if (me.admin?.token !== token) {
+      if (me.adminTries >= ADMIN_TRIES) return false;
+      me.adminTries++;
+      me.admin = { token, ok: isAdmin(token) };
+    }
+    const ok = await me.admin.ok;
+    if (ok) me.adminTries = 0;
+    return ok;
   }
 
   private onTag(from: WebSocket, me: Player, m: TagOut): void {
@@ -208,26 +249,58 @@ export class Room implements DurableObject {
     this.tell(this.tagState(loser));
   }
 
-  /** Today's fastest times, kept in the room's storage. A new time is told to everyone.
-   *  shortcut: times are as reported by the player's game; time them on the relay if friends start faking them. */
-  private async race(from: WebSocket, me: Player, m: RaceOut): Promise<void> {
-    const key = `race:${raceDay(new Date())}:${m.route}`;
-    let board = (await this.state.storage.get<RaceTime[]>(key)) ?? [];
-    if (m.t === "rtime" && m.token) void logRace(m.token, m.route, m.sec);
-    if (m.t === "rtime") await this.state.storage.put(key, (board = addTime(board, me.name, m.sec)));
-    const text = JSON.stringify({ t: "rboard", route: m.route, board } satisfies RaceBoard);
-    for (const s of m.t === "rtime" ? this.players.keys() : [from]) { try { s.send(text); } catch { /* closing */ } }
+  /** The day's race: worked out from the same buildings as the game, so a route nobody was given is refused. */
+  private today(): NonNullable<Room["route"]> | null {
+    const day = raceDay(new Date());
+    if (this.route?.day !== day) {
+      const pair = dailyRoute(day, raceSpots(buildings as unknown as Parameters<typeof raceSpots>[0]));
+      this.route = pair && { day, key: `${pair[0].id}>${pair[1].id}`, from: pair[0], to: pair[1] };
+      void this.forgetOldRaces(day);
+    }
+    return this.route;
   }
 
-  /** Show a line to the room: signed in players are recorded under their account name, guests use their own name. */
+  private async forgetOldRaces(day: string): Promise<void> {
+    const old = [...(await this.state.storage.list({ prefix: "race:", limit: 1000 })).keys()].filter((k) => !k.startsWith(`race:${day}:`));
+    for (let i = 0; i < old.length; i += 128) await this.state.storage.delete(old.slice(i, i + 128)); // 128 keys at most per call
+  }
+
+  /** Note when someone was last on foot at the start of the day's race. Riding voids the run. */
+  private trackRun(me: Player, pose: ReturnType<typeof decodePose>): void {
+    const race = this.today();
+    if (!race || !pose) return;
+    if (me.ride) me.leftStart = 0;
+    else if (atSpot(race.from, pose.x, pose.z)) me.leftStart = Date.now();
+    me.atFinish = atSpot(race.to, pose.x, pose.z);
+  }
+
+  /** Today's fastest times, kept in the room's storage. A new time is told to everyone.
+   *  shortcut: the relay checks the runner was at both ends and the clock fits, not the path between; sample the poses if friends still fake times. */
+  private async race(from: WebSocket, me: Player, m: RaceOut): Promise<void> {
+    const race = this.today();
+    if (!race || m.route !== race.key) return;
+    const key = `race:${race.day}:${m.route}`;
+    let board = (await this.state.storage.get<RaceTime[]>(key)) ?? [];
+    const counts = m.t === "rtime" && me.atFinish && believable(m.sec, me.leftStart, Date.now());
+    if (counts) {
+      me.leftStart = 0; // one time per run
+      if (m.token) void logRace(m.token, m.route, m.sec);
+      await this.state.storage.put(key, (board = addTime(board, me.name, m.sec)));
+    }
+    const text = JSON.stringify({ t: "rboard", route: m.route, board } satisfies RaceBoard);
+    for (const s of counts ? this.players.keys() : [from]) { try { s.send(text); } catch { /* closing */ } }
+  }
+
+  /** Show a line to the room, recorded under the sender's account and shown with its name. Guests can read but not write. */
   private async chat(from: WebSocket, me: Player, say: SayOut): Promise<void> {
-    const now = Date.now();
-    if (now < me.offences.mutedUntil) { try { from.send(JSON.stringify({ t: "unsent" } satisfies Unsent)); } catch { /* closing */ } return; }
+    const refuse = (): void => { try { from.send(JSON.stringify({ t: "unsent" } satisfies Unsent)); } catch { /* closing */ } };
+    const account = accountOf(say.token), record = this.offences.get(account) ?? { strikes: [], mutedUntil: 0 };
+    if (!account || Date.now() < record.mutedUntil) return refuse();
     const { text, flagged } = censor(say.text);
-    if (flagged) strike(me.offences, now); // masked, and repeat offenders are muted
-    const name = say.token ? await logChat(say.token, text) : me.name; // guests chat under their random name, unrecorded
-    if (name !== null) { this.broadcast(JSON.stringify({ t: "say", id: me.id, name, text } satisfies Say), from); return; }
-    try { from.send(JSON.stringify({ t: "unsent" } satisfies Unsent)); } catch { /* closing */ }
+    const name = await logChat(say.token, text);
+    if (name === null) { me.sayAt = Date.now() + REFUSED_MS; return refuse(); }
+    if (flagged) { strike(record, Date.now()); this.offences.set(account, record); } // masked, and repeat offenders are muted. Only now is the account known to be theirs
+    this.broadcast(JSON.stringify({ t: "say", id: me.id, name: censor(name).text, text } satisfies Say), from);
   }
 
   /** Follow the FSAE car from its driver's poses, and tell the room where it was left when they get out. */
@@ -286,6 +359,7 @@ export class Room implements DurableObject {
 
   private drop(ws: WebSocket, p: Player): void {
     if (!this.players.delete(ws)) return;
+    if (!this.players.size && this.sweeper) { clearInterval(this.sweeper); this.sweeper = null; }
     this.ids.delete(p.id);
     this.clearSeats(p.id);
     for (const key of this.invites.keys()) if (key.split(":").includes(String(p.id))) this.invites.delete(key); // the id gets reused
