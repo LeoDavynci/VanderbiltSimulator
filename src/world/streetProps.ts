@@ -223,7 +223,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const mat = new StandardMaterial("streetProps", scene);
   mat.specularColor = Color3.Black();
   const campusShrubs: Item[] = [];
-  for (const [id, fit] of [["way/544597224", MCS.massing!], ["way/856050857", ZETA_TAU_ALPHA.massing!]] as const) {
+  for (const [id, fit] of [["way/544597224", MCS.massing!], ["way/856050857", ZETA_TAU_ALPHA.massing!], ["way/544597172", CAMPUS_FITS_COMMONS["way/544597172"]!]] as const) {
     const house = buildings.find((building) => building.id === id);
     if (!house) continue;
     const { baseY } = buildingBase(house.footprint, heightAt);

@@ -1,3 +1,4 @@
+import { COMMONS_FITTED } from "../../shared/commonsWalks";
 import { COURT_WALKS, COURT_BENCHES } from "../../shared/warrenCourtFit";
 import { dropCpuCopy, isLite } from "../core/gpuMemory";
 import { watchdog } from "../core/watchdog";
@@ -33,6 +34,7 @@ const S = CONFIG.pathStyle;
 
 export function fittedTerracePaths(path: PathJson): PathJson[] {
   if (path.points.length < 2) return [path];
+  if (COMMONS_FITTED.has(path.id)) return []; // stairs and the ramp have their own surfaces
   const at = (u: number, w: number): Pt => gridPoint(59, u, w);
   if (path.id === "way/766471510" && path.kind === "sidewalk" && path.points.length === 4) {
     // On Alumni Lawn this footway connects through the raised terrace's two side stairs.

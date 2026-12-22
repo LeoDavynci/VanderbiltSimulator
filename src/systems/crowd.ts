@@ -28,6 +28,7 @@ import { advance, lanePose, type RoadNet, type Spot } from "../props/roadMath";
 import { mulberry32 } from "../props/ambientMath";
 import { dayPhase, goalWeights, pickWeighted, type Phase } from "../props/campusSchedule";
 import { placeKinds, placeWeight, type PlaceKind } from "../props/campusPlaces";
+import { onCommonsPaving } from "../props/commonsClear";
 import { distToLine, flight, huddleSlots, inPoly, lawnScene, polyArea, polyCenter, seatsAlong, type LawnScene, type Pt as Pt2, type Seat, type SpotKind } from "../props/crowdScenes";
 import { buildCrowdProps, RidePool, type Prop } from "./crowdProps";
 import { rand01 } from "../props/streetProps";
@@ -183,7 +184,7 @@ export class Crowd implements System {
           .filter(({ x, z }) => {
             // Keep generated benches clear of the ZTA stair rails and front walk.
             const [u, w] = toGrid(59.5, x, z);
-            return !inWarrenCourt(x, z) && !blocksBench(x, z) && !onKsigSteps(x, z) && !(Math.abs(u + 389.2) < 2.2 && w > 10 && w < 21);
+            return !inWarrenCourt(x, z) && !blocksBench(x, z) && !onCommonsPaving(x, z) && !onKsigSteps(x, z) && !(Math.abs(u + 389.2) < 2.2 && w > 10 && w < 21);
           })
       : [];
     this.seatOk = new Array<boolean | undefined>(this.seats.length).fill(undefined);

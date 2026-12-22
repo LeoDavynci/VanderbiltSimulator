@@ -1,3 +1,5 @@
+import { COMMONS_LAMPS } from "../../shared/commonsGrounds";
+import { COMMONS_WALK_KINDS, commonsWayGap, inCommons, onCommonsPaving } from "../props/commonsClear";
 import { worldJson } from "../core/worldJson";
 import { greekWalkTest } from "../props/greekRow";
 import { roadTest } from "../props/roadSurface";
@@ -97,8 +99,10 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
   }
   const onRoad = roadTest(paths.filter((q) => q.kind === "road" && !q.area));
   const onWalk = greekWalkTest(paths);
+  const commonsGap = commonsWayGap(paths, COMMONS_WALK_KINDS); // where walks meet, one walk's lamps can land on another
   const globes = [
-    ...allLamps(paths).filter((l) => !onRoad(l.x, l.z, CONFIG.colliders.lampR + 0.2) && !inKissamFront(l.x, l.z) && !inTreeClearing(l.x, l.z)).map((l) => ({ ...l, height: L.height })),
+    ...allLamps(paths).filter((l) => !onRoad(l.x, l.z, CONFIG.colliders.lampR + 0.2) && !inKissamFront(l.x, l.z) && !inTreeClearing(l.x, l.z) && !onCommonsPaving(l.x, l.z) && !(inCommons(l.x, l.z) && commonsGap(l.x, l.z) < CONFIG.colliders.lampR)).map((l) => ({ ...l, height: L.height })),
+    ...COMMONS_LAMPS.map(([x, z]) => ({ x, z, height: L.height })),
     ...KISSAM_FRONT_LAMPS.map((l) => ({ ...l, height: L.height })),
     ...ROTHSCHILD_COURT_LAMPS.map((l) => ({ ...l, height: L.rothschildHeight })),
     ...L.planted.map(([grid, u, w]) => { const [x, z] = gridPoint(grid, u, w); return { x, z, height: L.height }; }),

@@ -24,6 +24,11 @@ try {
     const g = (window as unknown as { game: { scene: { meshes: { name: string; setEnabled(b: boolean): void }[] } } }).game;
     for (const m of g.scene.meshes) if (new RegExp(re).test(m.name)) m.setEnabled(false);
   }, hideArg);
+  if (args.includes("--no-hud")) await page.evaluate(() => { // keep trees and props, hide the interface, fix the weather (before and after sheets)
+    const ui = document.getElementById("ui");
+    if (ui) ui.style.display = "none";
+    (window as unknown as { snapWeather?: (k: "clear") => void }).snapWeather?.("clear");
+  });
   if (clean) {
     await page.evaluate(() => {
       const hide = /^(treeL|coniferL|benchL|lamp|crowd|ambient|rain|player|avatar|scooter|bike|wheel)/;

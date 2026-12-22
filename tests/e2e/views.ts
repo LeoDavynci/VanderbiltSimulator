@@ -1,3 +1,4 @@
+import { COMMONS_SITE_VIEWS } from "./viewsCommonsSite";
 import { MEDICAL_DRIVE_VIEWS } from "./viewsMedicalDrive";
 import { LANGFORD_VIEWS } from "./viewsLangford";
 import { ESKIND_VIEWS } from "./viewsEskindBiomedicalLibrary";
@@ -815,7 +816,7 @@ export const VIEWS: View[] = [
   ...furmanViews(),
   ...owenViews(),
   ...lawSchoolViews(),
-  ...commonsViews(),
+  ...commonsViews(), ...COMMONS_SITE_VIEWS,
   ...BUTTRICK_VIEWS,
   ...PARTHENON_VIEWS,
   ...BAKER_BUILDING_VIEWS,
