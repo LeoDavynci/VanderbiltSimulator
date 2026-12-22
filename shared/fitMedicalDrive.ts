@@ -174,7 +174,9 @@ export const EAST_NORTH: Massing = {
       solidWall: "towerConcrete" as const,
       roofColor: "membrane" as const,
     })),
-    flat([-598, -580.8], [251, 260], 36.2, undefined, "brick_mcn_plain"),
+    // Stand 5 cm proud of the w=260 face so its brick wall does not share a plane with the
+    // glass arc and tower walls above, which flickered (z-fight) from the north.
+    flat([-598, -580.8], [251, 260.05], 36.2, undefined, "brick_mcn_plain"),
   ],
   doors: [{ u: -646, w: 233, y: 0.8, width: 2.8, height: 2.8, axis: "w", flip: true, glazed: true }],
   signs: [-624, -630, -636].map((u) => ({ ...sign(u, 227.38, 4.03, 3.85, 0.85, "EXIT ONLY", true), flip: true })),
