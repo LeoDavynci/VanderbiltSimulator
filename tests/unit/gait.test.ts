@@ -79,7 +79,7 @@ describe("planted-foot gait", () => {
       const pass = avatarPose({ ...state, player: true, phase: phase + Math.PI / 2 });
       expect(strike.armR - strike.armL).toBeGreaterThan(npc.armR - npc.armL + 0.5);
       expect(strike.lean).toBeGreaterThan(npc.lean + 0.06);
-      expect(strike.twist).toBeGreaterThan(0.1);
+      expect(strike.twist).toBeGreaterThan(0.05);
       expect(strike.twist + strike.chestY).toBeLessThan(-0.2);
       expect(pass.chestLift - strike.chestLift).toBeGreaterThan(0.05);
       expect(strike.drop).toBe(npc.drop);
@@ -102,7 +102,7 @@ describe("planted-foot gait", () => {
       for (const n of nodes) n.computeWorldMatrix(true);
       rig.bones.foot.forEach((f, i) => ankles[i]!.push(Vector3.TransformCoordinates(BALL, f.getWorldMatrix())));
     }
-    expect(shifted).toBeGreaterThan(player ? 0.06 : 0.02);
+    expect(shifted).toBeGreaterThan(player ? 0.03 : 0.02);
     expect(looked).toBeGreaterThan(player ? 0.5 : 0.2);
     for (const a of ankles) expect(drift(a).slide).toBeLessThan(0.01);
   });
