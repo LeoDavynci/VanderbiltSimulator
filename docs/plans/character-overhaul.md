@@ -150,6 +150,7 @@ The order puts what you asked for (faces, talking, emotes, cutscenes) ahead of t
    - Extend `gait` and `walker-movement` at 30/60/120 Hz. Retain <1.5 cm × scale stance drift, <1.2 cm sink and <8 mm hip range in the existing tests.
    - Watch side and rear loops, stops, turns, stairs and jump landings. Compare simulated remote movement.
    - Owner sign-off on before and after strips. Tests cannot judge better weight.
+   - Built: chest fold and late shoulders and forearms on each step, toes down at push off, upper body carried through starts, stops and turns, remote players given the same inputs plus landing squash. No extra knee bend (the hips stay level) and no pivot steps (the walker only turns while moving). Awaiting the owner's sign-off in game. Separately, limbs no longer go dark when raised.
 
 7. **Customization.** Update `character.ts`, `bodyShapes.ts`, `src/ui/menus.ts`, `walker.ts` and `src/main.ts`.
    - Exercise `character`, `save`, `net-protocol`, `professors` and `my-npc-math`. Load legacy and invalid looks, edit, reset, reload and rejoin a mocked room.

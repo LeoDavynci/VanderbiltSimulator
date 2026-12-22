@@ -114,6 +114,30 @@ describe("planted-foot gait", () => {
     expect(avatarPose({ ...walk, accel: -10 }).lean).toBeLessThan(avatarPose(walk).lean);
     expect(avatarPose({ ...base, speed: S.sprint, yawRate: 2 }).bank).toBeLessThan(-0.1); // turning right tips the head right
   });
+  it("weight: the chest folds after each strike, the shoulders oppose late, toes stay down at push off", () => {
+    const walk = { ...base, speed: S.walk, stride: strideLen(S.walk) }, at = (phase: number) => avatarPose({ ...walk, phase });
+    const strike = Math.PI / 2 + G.lag;
+    expect(at(strike).chestX).toBeCloseTo(G.chestWalk, 6);
+    expect(at(strike + Math.PI).chestX).toBeCloseTo(G.chestWalk, 6);
+    expect(at(strike + Math.PI / 2).chestX).toBeCloseTo(-G.chestWalk, 6);
+    for (let i = 0; i < 32; i++) {
+      const p = at((i / 32) * 2 * Math.PI);
+      expect(p.neckX).toBeCloseTo(-p.chestX, 9);
+      if (p.footL > -0.01) expect(p.toeL).toBeLessThan(0.02);
+    }
+    const pushOff = at(Math.PI / 2 + 2 * Math.PI * (G.dutyWalk - 0.01));
+    expect(pushOff.toeL).toBeCloseTo(-pushOff.footL, 6);
+    const rest = avatarPose(base);
+    for (const v of [rest.chestX, rest.chestY, rest.neckY, rest.toeL, rest.toeR]) expect(Math.abs(v)).toBe(0);
+  });
+  it("starts, stops and turns carry the upper body", () => {
+    const walk = { ...base, speed: S.walk }, steady = avatarPose(walk), go = avatarPose({ ...walk, accel: 8 }), stop = avatarPose({ ...walk, accel: -8 });
+    expect(go.armL).toBeLessThan(steady.armL);
+    expect(stop.armL).toBeGreaterThan(steady.armL);
+    expect(go.chestX).toBeLessThan(steady.chestX);
+    expect(avatarPose({ ...walk, yawRate: 2 }).neckY).toBeGreaterThan(0.1);
+    expect(avatarPose({ ...walk, yawRate: 100 }).neckY).toBeCloseTo(G.yawRateMax * G.turnHead, 6);
+  });
   it("students differ, deterministically", () => {
     expect(gaitStyle(3)).toEqual(gaitStyle(3));
     expect(gaitStyle(3).arms).not.toBeCloseTo(gaitStyle(4).arms, 3);

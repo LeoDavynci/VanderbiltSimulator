@@ -24,6 +24,8 @@ const ROWS: Record<string, { dist: number; spots: Spot[] }> = {
   "gait-front": { dist: 6, spots: stride(CONFIG.avatar.gait.walkRef, 0, 0.9) },
   "gait-side": { dist: 6, spots: stride(CONFIG.avatar.gait.walkRef, Math.PI / 2, 0.9) },
   "run-side": { dist: 7.5, spots: stride(CONFIG.student.sprint, Math.PI / 2, 1.15) },
+  // Setting off, braking, and turning right then left, each seen from the side and three quarters on.
+  "weight": { dist: 7, spots: ([{ accel: 10 }, { accel: -10 }, { yawRate: 3 }, { yawRate: -3 }] as const).flatMap((input, i) => [Math.PI / 2, 0.5].map((yaw, n) => ({ state: { ...stand, ...input, speed: CONFIG.avatar.gait.walkRef, phase: Math.PI * 0.75 }, x: (i * 2 + n - 3.5) * 0.95, yaw }))) },
   "clap": { dist: 6, spots: eight.map((i) => ({ state: { ...stand, emote: { kind: "clap", elapsed: 0.6 + (i * TAU) / (8 * CONFIG.emotes.clap.rate) } }, x: (i - 3.5) * 0.9 })) },
   // Each emote over its length, one row per shot, three quarters on.
   ...Object.fromEntries(EMOTES.map((kind) => [`emote-${kind}`, { dist: 6.5, spots: [0.08, 0.2, 0.32, 0.45, 0.58, 0.7, 0.93].map((u, i) => ({ state: { ...stand, emote: { kind, elapsed: CONFIG.emotes.duration[kind] * u } }, x: (i - 3) * 1.1, yaw: kind === "crawl" ? 1.1 : 0.5 })) }])),

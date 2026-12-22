@@ -53,6 +53,7 @@ export class RemotePlayer {
   private koT = -1; private punchT = -1; // seconds into a knockdown / a swing, -1 when not
   private phase = 0; private crank = 0; private time = 0; private spin = 0;
   private kind = ""; private blendT = 0;
+  private gait = { speed: 0, yaw: NaN, accel: 0, yawRate: 0, grounded: true, airVy: 0, landT: Infinity, landVy: 0 }; // weight inputs, as the walker tracks its own
   private ride: { code: RideCode; root: TransformNode; wheels: TransformNode[] } | null = null;
   private tag: Mesh;
   private readonly pilot: RemotePilot; // their drone, and the goggles and radio they fly it with, while they fly
@@ -144,7 +145,16 @@ export class RemotePlayer {
     if (!mounted) this.mountedAction = undefined;
     else if (this.mountedAction?.kind !== mounted) this.mountedAction = { kind: mounted, elapsed: 0 };
     else this.mountedAction.elapsed += dt;
+    const g = this.gait, ease = 1 - Math.exp(-A.inputRate * dt);
+    if (dt > 0 && !Number.isNaN(g.yaw)) {
+      g.accel += ((s.speed - g.speed) / dt - g.accel) * ease;
+      g.yawRate += (Math.atan2(Math.sin(s.yaw - g.yaw), Math.cos(s.yaw - g.yaw)) / dt - g.yawRate) * ease;
+    }
+    if (s.grounded && !g.grounded) { g.landT = 0; g.landVy = g.airVy; } else g.landT += dt;
+    if (!s.grounded) g.airVy = s.vy;
+    g.speed = s.speed; g.yaw = s.yaw; g.grounded = s.grounded;
     const state: AvatarState = {
+      accel: g.accel, yawRate: g.yawRate, landT: g.landT, landVy: g.landVy,
       mountedStrike: this.mountedAction,
       emote: this.emoteRelease.track(this.emote, dt),
       seat: fsae ? "racecar" : s.seatHeight ? "chair" : undefined, seatHeight: fsae ? CONFIG.fsae.rider.hipY : s.seatHeight,

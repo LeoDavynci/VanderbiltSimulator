@@ -439,8 +439,14 @@ function groundPose(s: AvatarState, p: AvatarPose): AvatarPose {
   const amp = lerp(A.walkSwing, A.runSwing, runT) * move * st.arms, sw = Math.sin(s.phase) * amp;
   const elbow = (arm: number): number => A.elbowRest + st.elbow + move * lerp(A.elbowWalk, A.elbowRun, runT) + A.elbowSwing * Math.max(0, arm) * move;
   const armMid = (G.armFwd - A.walkSwingBack * (1 - runT)) * move; // a walk swings further back than forward
-  let armL = -sw * A.armScale + armMid, armR = sw * A.armScale + armMid;
-  let elbowL = elbow(armL), elbowR = elbow(armR), armOut = A.armRestOut + st.out + I.breathOut * still * breathe;
+  // Weight: the chest folds just after each heel strike, shoulders and forearms arrive late, and both trail a change of speed.
+  const late = s.phase - G.lag, load = lerp(G.chestWalk, G.chestRun, runT) * Math.cos(2 * (late - Math.PI / 2)) * move;
+  const accel = Math.min(Math.max(s.accel ?? 0, -G.accelMax), G.accelMax), turn = Math.min(Math.max(s.yawRate ?? 0, -G.yawRateMax), G.yawRateMax);
+  const chestX = load - accel * G.accelChest, drag = G.dragElbow * Math.sin(late) * move;
+  // Toes stay on the ground while the heel lifts, then straighten in the air. Standing, both feet count as down.
+  const toe = (u: number, pitch: number) => Math.max(0, -pitch) * lerp(1, 1 - clamp01((u - duty) / G.toeRelease), move);
+  let armL = -sw * A.armScale + armMid - accel * G.accelArm, armR = sw * A.armScale + armMid - accel * G.accelArm;
+  let elbowL = elbow(armL) + Math.max(0, -drag), elbowR = elbow(armR) + Math.max(0, drag), armOut = A.armRestOut + st.out + I.breathOut * still * breathe;
   const hipX = -A.hipShift * st.sway * move * Math.cos(s.phase - midL) + I.shiftHip * shift;
   const accelLean = Math.min(Math.max((s.accel ?? 0) * G.accelLean, -G.accelLeanMax), G.accelLeanMax);
   let lean = A.leanRun * clamp01(v / S.sprint) + st.slouch + accelLean + L.lean * squash;
@@ -470,8 +476,7 @@ function groundPose(s: AvatarState, p: AvatarPose): AvatarPose {
   }
   if (squash > 0) { armOut += L.out * squash; armL += L.arm * squash; armR += L.arm * squash; nod += L.nod * squash; }
   // Runners bank into turns like a cyclist (centripetal over gravity); the turn rate is capped so a sudden about-face does not lurch.
-  const yawRate = Math.min(Math.max(s.yawRate ?? 0, -G.yawRateMax), G.yawRateMax);
-  const bank = -Math.min(Math.max(v * yawRate / S.gravity * G.bank * gaitT, -G.bankMax), G.bankMax);
+  const bank = -Math.min(Math.max(v * turn / S.gravity * G.bank * gaitT, -G.bankMax), G.bankMax);
 
   return {
     ...p,
@@ -481,5 +486,8 @@ function groundPose(s: AvatarState, p: AvatarPose): AvatarPose {
     roll: Math.cos(s.phase) * A.roll * move + Math.sin(t * TAU * A.idleHz) * A.idleRoll * still - I.counterRoll * I.shiftHip * shift,
     hipX, sway: -Math.asin(Math.min(Math.max(hipX / (hip - B.ankle), -0.5), 0.5)), // legs roll under the shifted hips so the feet stay put
     lean, drop, look, nod, bank,
+    chestX, neckX: -chestX, // the head stays level over a folding chest
+    chestY: -G.shoulderTurn * Math.sin(late) * move + turn * G.turnChest, neckY: turn * G.turnHead,
+    toeL: toe(uL, aL.pitch), toeR: toe(uR, aR.pitch),
   };
 }

@@ -986,6 +986,12 @@ export const CONFIG = {
       heelBack: 0.075, ballFront: 0.15, // ankle to heel and to the ball of the foot (meters, bodyShapes FOOT_BACK and the shoe's widest point)
       armFwd: 0.08, accelLean: 0.012, accelLeanMax: 0.22, bank: 0.4, bankMax: 0.3, yawRateMax: 4, // lean per m/s2 of forward acceleration, and into turns (runners only)
       kickDelay: 0.8, kickEarly: 0.4, // run swing shape: how long the foot stays back, and how early the heel peaks
+      // Weight. lag: radians of the step cycle the chest, shoulders and forearms trail the legs by. chestWalk, chestRun: how far the chest
+      // folds as a foot takes the weight (the neck gives it back). shoulderTurn: shoulders against the hips. dragElbow: the forearm arriving late.
+      lag: 0.5, chestWalk: 0.03, chestRun: 0.06, shoulderTurn: 0.09, dragElbow: 0.18,
+      toeRelease: 0.12, // share of the cycle the toes take to straighten after push off
+      // Starts, stops and turns: per m/s2 (up to accelMax) the chest and arms trail; per rad/s the head leads the turn and the chest follows.
+      accelMax: 10, accelChest: 0.008, accelArm: 0.02, turnHead: 0.1, turnChest: 0.04,
     },
     // Standing still: weight shifts from leg to leg, the head wanders, and after stretchAfter seconds a big comedic stretch every stretchEvery.
     // stillSpeed: idle motion fades in below this (m/s). seedSec: per-person time offset. counterRoll: shoulders tip against the hip shift. breathOut: arm splay per breath.
