@@ -1,5 +1,6 @@
 import { COURT_WALKS, COURT_BENCHES } from "../../shared/warrenCourtFit";
 import { dropCpuCopy, isLite } from "../core/gpuMemory";
+import { watchdog } from "../core/watchdog";
 import { worldJson } from "../core/worldJson";
 import { pathGeometry, type Item, type PathGeometry } from "./pathGeometry";
 import type { SpecJson } from "./buildings";
@@ -251,22 +252,27 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   let worker: Worker | undefined, broken = !terrain || typeof Worker === "undefined", idle: ReturnType<typeof setTimeout> | undefined;
   const completed = new Map<string, PathGeometry>(), waiting = new Map<string, () => void>();
   const stop = () => {
+    dog.stop();
     worker?.terminate();
     worker = undefined;
     for (const finish of waiting.values()) finish();
     waiting.clear();
   };
+  const giveUp = () => {
+    console.warn("Path worker unavailable, building paths locally");
+    broken = true;
+    stop();
+  };
+  const dog = watchdog(CONFIG.streaming.workerSilentMs, giveUp); // phones can kill a worker without a word
   const start = () => {
     if (worker || broken) return;
     try {
       worker = new Worker(new URL("./pathWorker.ts", import.meta.url), { type: "module" });
-      worker.onerror = worker.onmessageerror = () => {
-        console.warn("Path worker unavailable, building paths locally");
-        broken = true;
-        stop();
-      };
+      worker.onerror = worker.onmessageerror = giveUp;
       worker.onmessage = ({ data }: MessageEvent<{ cx: number; cz: number; geometry: PathGeometry }>) => {
         const k = chunkKey(data.cx, data.cz), finish = waiting.get(k);
+        if (waiting.size > (finish ? 1 : 0)) dog.feed();
+        else dog.stop();
         if (!finish) return;
         completed.set(k, data.geometry);
         waiting.delete(k);
@@ -275,7 +281,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
         if (!waiting.size) idle = setTimeout(stop, isLite(scene) ? CONFIG.lite.workerIdleMs : CONFIG.streaming.workerIdleMs); // it holds 80 MB, and starts again in no time
       };
       worker.postMessage({ grids: terrain!.grids, roads });
-    } catch { broken = true; stop(); }
+    } catch { giveUp(); }
   };
   scene.onDisposeObservable.addOnce(() => { broken = true; clearTimeout(idle); stop(); });
   start();
@@ -313,7 +319,8 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
       clearTimeout(idle);
       return new Promise<void>(resolve => {
         waiting.set(k, resolve);
-        active.postMessage(job(cx, cz));
+        dog.feed();
+        try { active.postMessage(job(cx, cz)); } catch { giveUp(); }
       });
     },
     load: (cx, cz) => { for (const _ of steps(cx, cz)); },
