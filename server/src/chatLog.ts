@@ -12,6 +12,15 @@ export async function isAdmin(token: string, send: typeof fetch = fetch): Promis
   }
 }
 
+/** Keep a signed in runner's race time in Supabase, which checks the token. Best effort: the room's board does not wait for it. */
+export async function logRace(token: string, route: string, sec: number, send: typeof fetch = fetch): Promise<void> {
+  try {
+    await send(`${SUPABASE.url}/rest/v1/rpc/log_race`, {
+      method: "POST", headers: { apikey: SUPABASE.key, authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ route, sec }),
+    });
+  } catch { /* history only */ }
+}
+
 /** Record a chat line under the sender's account; Supabase checks the login token. Returns the account's name, or null when the line must not be shown. */
 export async function logChat(token: string, message: string, send: typeof fetch = fetch): Promise<string | null> {
   try {

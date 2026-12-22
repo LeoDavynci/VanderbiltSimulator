@@ -3,7 +3,7 @@ import { isMountedHit, isSlapHit } from "../../src/player/mountedStrike";
 // Poses are relayed as they arrive (about 5 a second per player), so a room with nobody in it does no work.
 import { hasRoom } from "../../src/net/seat";
 import { acceptInvite, canInvite, leaveTag, passIt, TAG_IMMUNE_SEC, TAG_INVITE_SEC, TAG_ROUND_SEC, type TagGame } from "../../src/net/tag";
-import { isAdmin, logChat } from "./chatLog";
+import { isAdmin, logChat, logRace } from "./chatLog";
 import { addTime, raceDay, type RaceTime } from "../../src/net/race";
 import { censor, strike, type Record as Offences } from "./moderation";
 import { Feeds } from "./feeds";
@@ -210,6 +210,7 @@ export class Room implements DurableObject {
   private async race(from: WebSocket, me: Player, m: RaceOut): Promise<void> {
     const key = `race:${raceDay(new Date())}:${m.route}`;
     let board = (await this.state.storage.get<RaceTime[]>(key)) ?? [];
+    if (m.t === "rtime" && m.token) void logRace(m.token, m.route, m.sec);
     if (m.t === "rtime") await this.state.storage.put(key, (board = addTime(board, me.name, m.sec)));
     const text = JSON.stringify({ t: "rboard", route: m.route, board } satisfies RaceBoard);
     for (const s of m.t === "rtime" ? this.players.keys() : [from]) { try { s.send(text); } catch { /* closing */ } }

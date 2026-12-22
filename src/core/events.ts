@@ -14,6 +14,8 @@ export interface GameEvents {
   squirrelFound: { found: number; total: number }; // a golden squirrel was collected
   loadProgress: { done: number; total: number };
   loadTask: { id: LoadTaskId; state: LoadTaskState }; // one startup job began or finished, for the loading screen checklist
+  racePrompt: { text: string }; // the start ring of the daily race, empty hides it
+  raceTimer: { time: string; text: string }; // empty time hides the clock
   modeStatus: { text: string }; // solo mode line for the HUD, empty hides it
   furniturePrompt: { text: string };
   doorPrompt: { text: string; info?: boolean }; // info: nothing to press

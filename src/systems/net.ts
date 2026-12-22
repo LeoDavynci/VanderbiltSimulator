@@ -297,7 +297,9 @@ export class Net implements System {
   }
 
   askRace(route: string): void { if (this.online) this.ws!.send(JSON.stringify({ t: "rask", route })); }
-  postRace(route: string, sec: number): void { if (this.online) this.ws!.send(JSON.stringify({ t: "rtime", route, sec })); }
+  postRace(route: string, sec: number, token: string | null): void {
+    if (this.online) this.ws!.send(JSON.stringify({ t: "rtime", route, sec, ...(token && mayReceiveToken(this.opts.url, import.meta.env.DEV) ? { token } : {}) }));
+  }
 
   private sendHit(id: number, yaw: number, move: number): void {
     this.ws!.send(JSON.stringify({ t: "hit", to: id, yaw, move }));

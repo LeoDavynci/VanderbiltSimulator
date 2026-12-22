@@ -213,15 +213,15 @@ export function parseTagOut(text: string): TagOut | null {
     return m.t === "tinvite" && Number.isInteger(m.to) && finite(m.x) && finite(m.z) ? { t: "tinvite", to: m.to as number, x: m.x, z: m.z } : null;
   } catch { return null; }
 }
-export type RaceOut = { t: "rask"; route: string } | { t: "rtime"; route: string; sec: number };
+export type RaceOut = { t: "rask"; route: string } | { t: "rtime"; route: string; sec: number; token?: string };
 export interface RaceBoard { t: "rboard"; route: string; board: RaceTime[] }
 const ROUTE = /^[\w/-]{1,40}>[\w/-]{1,40}$/;
 export function parseRaceOut(text: string): RaceOut | null {
   try {
-    const m = JSON.parse(text) as { t?: unknown; route?: unknown; sec?: unknown };
+    const m = JSON.parse(text) as { t?: unknown; route?: unknown; sec?: unknown; token?: unknown };
     if (typeof m.route !== "string" || !ROUTE.test(m.route)) return null;
     if (m.t === "rask") return { t: "rask", route: m.route };
-    return m.t === "rtime" && typeof m.sec === "number" && m.sec >= RACE_MIN_SEC && m.sec <= RACE_MAX_SEC ? { t: "rtime", route: m.route, sec: m.sec } : null;
+    return m.t === "rtime" && typeof m.sec === "number" && m.sec >= RACE_MIN_SEC && m.sec <= RACE_MAX_SEC ? { t: "rtime", route: m.route, sec: m.sec, ...(typeof m.token === "string" && m.token.length <= TOKEN_MAX ? { token: m.token } : {}) } : null;
   } catch { return null; }
 }
 
