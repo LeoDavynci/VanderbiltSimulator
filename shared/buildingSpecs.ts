@@ -1,5 +1,8 @@
 import { CHILDRENS_HOSPITAL } from "./fitChildrensHospital";
 import type { GardenItem } from "./gardenKit";
+import type { GabledWall } from "./gabledWall";
+import type { ChapelFront } from "./chapelFront";
+import type { BronzeTree } from "./bronzeTree";
 import { CLINIC, EAST_GARAGE, EAST_NORTH, EAST_SOUTH, HOSPITAL } from "./fitMedicalDrive";
 import { OFFCAMPUS } from "./offcampus";
 import { CAMPUS_SITES } from "./fitCampusSites";
@@ -112,12 +115,12 @@ export type Pavement = { points: [number, number][] } & (
 // Paving blocks laid over a pavement (opt-in, Garland rock garden, src/world/gardenPaving.ts). points is the outline of a field of
 // blocks, or with width a line the blocks follow in one row (bands, edge rows). bond keys CONFIG.massing.garden.bonds. y lays them on a
 // level deck above the building base instead of the terrain.
-export type PavingBond = "herringbone" | "running" | "plank" | "edge" | "band" | "slab" | "grate";
+export type PavingBond = "herringbone" | "running" | "plank" | "edge" | "band" | "slab" | "grate" | "flag" | "plazaBrick";
 export interface PavingCourse { points: [number, number][]; bond: PavingBond; width?: number; y?: number }
 // Low masonry wall along a line (opt-in, Garland rock garden, src/world/gardenWall.ts). points run along one face as [u, w, cap top] and
 // the body lies on side: 1 is +w of a wall running +u, -1 is -w. Cap tops are meters above the terrain at that point, or with
 // level above the building base, straight between points. kind keys CONFIG.massing.garden.walls.
-export type GardenWallKind = "ashlar" | "sill" | "ledge" | "brick";
+export type GardenWallKind = "ashlar" | "sill" | "ledge" | "brick" | "pebble";
 export interface GardenWall { points: [number, number, number][]; side: 1 | -1; width: number; kind: GardenWallKind; level?: true }
 export interface ArchDoor { u: number; w: number; y: number; width: number; height: number; rise: number }
 // A fitted entrance lies on a wall and faces +u unless an axis or flip is supplied. Its y is the threshold above the building base.
@@ -129,8 +132,11 @@ export interface FittedDoor { name?: string; turn?: number; paint?: "green" | "b
 export type ButtrickDoor = "entrance" | "court" | "side" | "service" | "metal" | "pair";
 // Width and height include the masonry surround. Depth projects a bay from the wall. trimTone and glassTone recolour the surround and glass (opt-in).
 export type RothschildWindowProfile = "sash" | "oriel" | "tracery";
+export type WindowGlazing = "sash" | "colonial" | "grid" | "pane" | "slim";
+// roundHead: the arch is round, not pointed (modeled windows only). glazing: its panes, a row of CONFIG.windowModels.atlas.glazing, instead of the
+// ones picked by its size (modeled windows only).
 // mullions (opt-in, Zerfoss): upright bars at these fractions of the glass width instead of evenly spaced columns. trim (opt-in, Buttrick Hall): frame width in metres instead of the collegiate default.
-export interface FeatureWindow { mullions?: number[]; transomFraction?: number; u: number; w: number; turn?: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; depth?: number; columns?: number; profile?: RothschildWindowProfile; lancets?: boolean; diamondLights?: true; clearGlass?: boolean; round?: boolean; trimTone?: SlabTone; glassTone?: SlabTone; trim?: number; wheel?: true; doubleRing?: true }
+export interface FeatureWindow { mullions?: number[]; transomFraction?: number; u: number; w: number; turn?: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; roundHead?: true; glazing?: WindowGlazing; depth?: number; columns?: number; profile?: RothschildWindowProfile; lancets?: boolean; diamondLights?: true; clearGlass?: boolean; round?: boolean; trimTone?: SlabTone; glassTone?: SlabTone; trim?: number; wheel?: true; doubleRing?: true }
 export interface VaultSection { width: number; spring: number; height: number; round?: true }
 export interface PassageRecess { separateDoor?: true; u: number; side: -1 | 1; depth: number; width: number; height: number; rise: number }
 export interface CoveredPassage {
@@ -296,9 +302,14 @@ export interface Massing {
   // Rectangular wall cuts for fitted frames in building coordinates.
   windowCuts?: { u: number; w: number; y: number; width: number; height: number }[];
   wallBands?: WallBand[];
+  gabledWalls?: GabledWall[]; // masonry walls with angular pointed openings (opt-in, Benton Chapel and the Divinity cloister)
+  chapelFront?: ChapelFront; // leaded window, amber screen and doors in the chapel portal (opt-in, Benton Chapel)
+  bronzeTrees?: BronzeTree[]; // bare cast trees on a lawn (opt-in, Central Library)
   gardenKit?: GardenItem[]; // rails, benches, signs, tables and small metalwork (opt-in, Garland rock garden)
   medicalDrive?: "hospital" | "clinic" | "eastNorth" | "eastSouth" | "ayers" | "plaza" | "pierce";
   eskind?: boolean;
+  windowShades?: true; // with modeledWindows: roller shades, only where people live (residential colleges and halls)
+  modeledWindows?: true; // every window is geometry with its own night light, no painted wall tile
   warrenCourt?: "warren" | "moore" | "kissam";
   langford?: boolean;
   waveRoof?: WaveRoof; plants?: (GardenPlant | GardenPatch)[]; pavingCourses?: PavingCourse[]; gardenWalls?: GardenWall[]; beams?: FittedBeam[]; tubes?: Tube[]; sculptures?: Sculpture[]; canted?: CantedWindow[]; sails?: Sail[]; shrubs?: { u: number; w: number; y?: number; size: [number, number, number] }[]; fences?: Fence[]; groundPaint?: GroundPaint[]; curtainGables?: CurtainGable[]; roofStrips?: RoofStrip[]; stadiumBowl?: true; dormers?: MansardDormer[]; spires?: Spire[]; tufts?: Tuft[]; boulders?: Boulder[]; parapetGables?: ParapetGable[]; hoods?: ArchHood[]; dome?: Dome; porticos?: Portico[]; loggias?: Loggia[]; grid: number; volumes: Volume[]; westEndTower?: true; shellHeight?: number; walks?: { points: [number, number][]; width: number; tone?: "sidewalk" }[]; pavements?: Pavement[]; gate?: { u: [number, number]; w: [number, number]; top: number; floor?: number }; arcade?: Arcade | Arcade[]; passages?: CoveredPassage[]; tower?: { u: number; w: number; top: number }; stair?: Stair; stairs?: Stair[]; ramps?: Ramp[]; pathRamps?: PathRamp[]; groundRails?: [number, number][][]; slabs?: Slab[]; signs?: FittedSign[]; spirals?: SpiralStair[]; finials?: { u: number; w: number; y: number; r: number }[]; archDoors?: ArchDoor[]; doors?: FittedDoor[]; featureWindows?: FeatureWindow[]; umbrellas?: { u: number; w: number }[]; umbrellaY?: number; umbrellaTone?: "teal" | "umbrellaGreen" | "stadiumCharcoal"; patioTables?: { u: number; w: number; y: number; tone: SlabTone; cafe?: true; arms?: true; square?: true; shade?: "umbrellaGreen" | "teal" }[]; baseH?: number; baseTone?: "stone"; baseWarm?: true; /** Close only the overhang of gable roofs, not the whole underside, for halls open to the roof. */ closedEaves?: boolean; portal?: boolean; arc?: { u: number; w: number; radius: number; depth?: number; flip?: boolean; brick?: boolean; capped?: boolean; fill?: boolean }; bayWidth?: number; plaza?: { u: number; w: number; radius: number; border?: number } } // stair and portal face +u (stair.flip faces -u; light tints the steps light stone, brickCheeks makes brick cheek walls with a stone cap); arc bulges toward +u

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { emptyMesh, type MeshData, type Pt, type V } from "../../src/world/buildingGeometry";
-import { addBed, addPedestal, bandStation, bronzeMesh, edgeDistance, inRing, packCobbles } from "../../src/world/conditionOfManGeometry";
+import { addApron, addPedestal, bandStation, bronzeMesh, edgeDistance, inRing, packCobbles } from "../../src/world/conditionOfManGeometry";
 import { inTreeClearing } from "../../src/props/treeClearings";
 import { gridPoint } from "../../shared/grid";
 
@@ -51,7 +51,7 @@ describe("Condition of Man bronze", () => {
   });
 });
 
-describe("Condition of Man pedestal and bed", () => {
+describe("Condition of Man pedestal and cobbles", () => {
   const ring = K.bed.ring.map(grid), tip = grid(K.bed.tip), slab = gridPoint(K.grid, K.plaque.u, K.plaque.w), statue = gridPoint(K.grid, K.u, K.w);
 
   it("puts the disc top at zero with facets facing outward", () => {
@@ -67,7 +67,7 @@ describe("Condition of Man pedestal and bed", () => {
     }
   });
 
-  it("stands inside its bed, clear of the walks", () => {
+  it("stands inside its wedge of lawn, clear of the walks", () => {
     expect(inRing(statue[0], statue[1], ring)).toBe(true);
     expect(edgeDistance(statue[0], statue[1], ring)).toBeGreaterThan(K.disc.size[1] / 2);
     expect(inRing(slab[0], slab[1], ring)).toBe(true);
@@ -83,7 +83,7 @@ describe("Condition of Man pedestal and bed", () => {
   });
 
   it("follows the ground", () => {
-    const at = (h: number): MeshData => { const stone = emptyMesh(), plants = emptyMesh(); addBed(stone, plants, ring, tip, slab, statue, () => h); sound(stone); sound(plants); return stone; };
+    const at = (h: number): MeshData => { const stone = emptyMesh(); addApron(stone, ring, tip, slab, () => h); sound(stone); return stone; };
     expect(bounds(at(5), 1)[0] - bounds(at(0), 1)[0]).toBeCloseTo(5, 5);
   });
 

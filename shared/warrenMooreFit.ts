@@ -72,7 +72,7 @@ function chimney(u: number, w: number, y: number, top: number): Slab[] {
 }
 
 export const MOORE: Massing = {
-  grid, warrenCourt: "moore", baseH: 1.35, closedEaves: true, bayWidth: 3.15,
+  grid, warrenCourt: "moore", modeledWindows: true, windowShades: true, baseH: 1.35, closedEaves: true, bayWidth: 3.15,
   volumes: [
     // Rice Hall, with the Kirkland Circle bays and the roof returns at both ends.
     gable([75.9, 88.1], [-106.6, -31.9], 21.3, 4.5, "w", riceBands),
@@ -101,7 +101,8 @@ export const MOORE: Massing = {
     ...row(100, -37.65, "u", false, [6.4, 10.2, 14], 4.45, 3.38, 2),
     ...row(82, -28.8, "w", false, [8, 11.9, 15.8], 5, 3.58, 3),
     ...tripleLights(118.45, -109.3, "w", true, [7, 10.9, 14.8, 18.7, 22.6], 1.74, 3.32),
-    ...tripleLights(118.45, -90.2, "w", false, [9.02, 12.87, 16.72, 20.57, 24.42], 1.76, 3.22),
+    ...tripleLights(118.45, -90.2, "w", false, [9.02, 12.87, 16.72, 20.57], 1.76, 3.22),
+    ...tripleLights(118.45, -90.2, "w", false, [24.42], 1.76, 3.22).map((light) => ({ ...light, depth: 0.22 })), // these cross the eave, clear of the gable brick
     ...row(154.85, -109.2, "w", true, [5, 8.95, 12.9, 16.85, 20.8], 4.6, 3.55, 2),
     ...row(90.95, -105.9, "w", true, [29.1], 3.65, 2.55, 3),
     ...row(147.25, -105.9, "w", true, [29.1], 5.1, 2.55, 3),
@@ -145,7 +146,7 @@ export const MOORE: Massing = {
 };
 
 export const WARREN: Massing = {
-  grid, warrenCourt: "warren", patioTables: COURT_TABLES, baseH: 1.45, closedEaves: true, bayWidth: 3.2,
+  grid, warrenCourt: "warren", modeledWindows: true, windowShades: true, patioTables: COURT_TABLES, baseH: 1.45, closedEaves: true, bayWidth: 3.2,
   volumes: [
     // Delbruck wraps the campus edge; the court's covered walk passes beneath its west return.
     gable([139.7, 222.4], [-43.7, -31.7], 26.1, 5.1, "u", warrenBands),
@@ -154,7 +155,9 @@ export const WARREN: Massing = {
     flat(passageU, [-46.6, -43.7], passageTop),
     gable([180.2, 190.8], [-46.5, -40.8], 26.1, 5.1, "w", warrenBands),
     { ...flat([169.8, 177.2], [-32.7, -30], 24.9), bands: warrenBands },
-    { ...flat([205.1, 216.9], [-43.8, -28.9], 35.8, 26.1), parapet: true, bands: [33.95] },
+    // The corner tower stands on the crossing of the wings, behind a gabled bay on each outer face (Google Earth, December 2026).
+    { ...flat([205.1, 216.9], [-43.8, -31.7], 35.8, 26.1), parapet: true, solidWall: "brick" },
+    gable([205.8, 216.1], [-39, -28.9], 26.1, 5.1, "w", warrenBands),
     gable([213.2, 222.4], [-42.9, -32.4], 26.1, 5, "u", warrenBands),
 
     // Elliston rises from the lower 21st Avenue grade.
@@ -174,9 +177,14 @@ export const WARREN: Massing = {
     ...row(154.9, -52.22, "w", true, [27.24], 2.1, 1.38, 3),
     ...tripleLights(219.7, -58.95, "u", false, [5.5, 9.55, 13.6, 17.65, 21.7], 1.94, 3.44),
     ...tripleLights(210.95, -109.2, "w", true, [4.7, 8.75, 12.8, 16.85, 20.9], 1.73, 3.52),
-    ...row(211, -28.9, "w", false, [31.2], 6.4, 2.94, 3),
-    ...row(216.9, -37, "u", false, [31.2], 5.1, 2.94, 3),
-    ...row(205.1, -37, "u", true, [31.2], 5.1, 2.94, 3),
+    // Two tall openings on each face of the corner tower, above the gable peaks in front of them.
+    ...[-2.3, 2.3].flatMap((x) => [
+      ...row(211 + x, -31.7, "w", false, [32.4], 3.2, 3.8, 3), ...row(211 + x, -43.8, "w", true, [32.4], 3.2, 3.8, 3),
+      ...row(216.9, -37.75 + x, "u", false, [32.4], 3.2, 3.8, 3), ...row(205.1, -37.75 + x, "u", true, [32.4], 3.2, 3.8, 3),
+    ]),
+    // The bay below it: a stone stack of paired lights, and two windows across the eave, clear of the gable brick.
+    ...[9, 13, 17, 21].map((y): FeatureWindow => ({ u: 210.95, w: -28.9, axis: "w", flip: false, y, width: 2.5, height: 2.75, columns: 2 })),
+    ...[-0.8, 0.8].map((x): FeatureWindow => ({ u: 210.95 + x, w: -28.9, axis: "w", flip: false, y: 25.1, width: 1.2, height: 2.3, columns: 1, depth: 0.22 })),
   ],
   // Drainage cobbles in the narrow strip along the projecting bay.
   boulders: Array.from({ length: 24 }, (_, i) => ({
@@ -214,6 +222,7 @@ export const WARREN: Massing = {
     landing([203.84,205.06], [-74.01,-72.09], ELLISTON_ENTRY.y),
     landing([177.88,179.92],[-45,-43.67],DELBRUCK_ENTRY.y),
     ...[12.35, 16.35, 20.35].map((y) => stone([152.14, 157.66], [-28.81, -28.71], y, 0.64)),
+    ...[11.75, 15.75, 19.75].map((y) => stone([209.7, 212.2], [-28.91, -28.81], y, 1.22)),
     ...[15.5, 19.4].map((y) => stone([152.2, 157.6], [-52.2, -52.09], y, 0.55)),
     ...[8.94, 12.99, 17.04, 21.09].map((y) => stone([219.69, 219.79], [-61.84, -56.06], y, 0.61)),
     ...[12.45, 16.5, 20.55].map((y) => stone([202.11, 202.21], [-82.32, -76.98], y, 0.55)),
@@ -227,12 +236,12 @@ export const WARREN: Massing = {
     ...chimney(188.6, -37.8, 30.4, 34.9),
     ...chimney(211, -87.5, 30.3, 34.5),
     ...chimney(211, -55.5, 30.6, 34.3),
-    { u: [208.1, 214.6], w: [-40.4, -32.9], y0: 35.75, h: 0.8, tone: "deck" },
+    { u: [208.1, 214.6], w: [-41.5, -34], y0: 35.75, h: 0.8, tone: "deck" },
   ],
 };
 
 export const KISSAM: Massing = {
-  grid, warrenCourt: "kissam", baseH: 0.45, closedEaves: true, bayWidth: 3.7,
+  grid, warrenCourt: "kissam", modeledWindows: true, windowShades: true, baseH: 0.45, closedEaves: true, bayWidth: 3.7,
   volumes: [
     // Daylight halls with shallow standing-seam roofs and full-height glazed ends.
     { ...gable([120.9, 142.5], [-82.2, -69.1], 14.1, 3.2, "u", [6.9]), smoothRoof: false, gableGlazing: 6, roofColor: "bronze" },

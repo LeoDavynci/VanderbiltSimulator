@@ -287,6 +287,10 @@ function divinityViews(): View[] {
     // Custom textures and doors, 7 m out at 1.8 m (the pierced screen and tower are high, so those look up from farther out).
     { name: "fit-divinity-door-north", pos: at(-138, 190.75, 1.8), target: at(-145, 190.75, 4), hour: 11 },
     { name: "fit-divinity-door-chapel", pos: at(-207, 216.25, 1.8), target: at(-199.9, 216.25, 6), hour: 14 },
+    // Matches for the 2026-12 photos taken on the walk to Central Library.
+    { name: "fit-divinity-chapel-front", pos: at(-244.6, 214.2, 1.65), target: at(-201.6, 216, 9.2), hour: 14 },
+    { name: "fit-divinity-library-walk", pos: at(-243, 212.4, 1.65), target: at(-203, 218.5, 4.6), hour: 14 },
+    { name: "fit-divinity-cloister", pos: at(-222, 190, 2), target: at(-198, 193, 4), hour: 14 },
     { name: "fit-divinity-door-east", pos: at(-162.35, 251.4, 1.8), target: at(-162.35, 244.4, 2), hour: 9 },
     { name: "fit-divinity-pierced", pos: at(-183, 242, 8), target: at(-180, 223, 15), hour: 9 },
     { name: "fit-divinity-tower", pos: at(-185, 190, 18), target: at(-171.6, 208.5, 28), hour: 11 },
@@ -1213,6 +1217,8 @@ function centralLibraryViews(): View[] {
     { name: "fit-central-library-bird-se", pos: at(-305, 345, 78), target: at(-252, 258, 10), hour: 14 },
     { name: "fit-central-library-bird-sw", pos: at(-305, 175, 78), target: at(-252, 258, 10), hour: 15 },
     { name: "fit-central-library-bird-nw", pos: at(-195, 175, 78), target: at(-252, 258, 10), hour: 10 },
+    { name: "fit-central-library-plaza", pos: at(-251, 212.1, 1.6), target: at(-251.5, 197, -0.6), hour: 14 }, // 2026-12 photo of the bistro plaza
+    { name: "fit-central-library-nw-arm", pos: at(-245.2, 208.9, 3), target: at(-227.2, 222.9, 5), hour: 16 },
     { name: "fit-central-library-west-lawn", pos: at(-251.5, 198, 2.2), target: at(-251.5, 232, 12), hour: 14 },
     { name: "fit-central-library-nw-lawn", pos: at(-214, 204, 2.2), target: at(-240, 232, 11), hour: 10 },
     { name: "fit-central-library-sw-lawn", pos: at(-288, 204, 2.2), target: at(-264, 232, 11), hour: 15 },

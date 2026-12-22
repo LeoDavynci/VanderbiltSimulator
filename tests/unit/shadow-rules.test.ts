@@ -7,7 +7,7 @@ describe("shadow rules", () => {
     expect(isShadowCaster("avatarBodyMesh")).toBe(false);
   });
   it("skips far LODs and ground", () => {
-    for (const n of ["treeL0_12", "treeL1_13", "treeL2_4", "coniferL1_3", "coniferL2_1", "street_rack_1", "lamp_sidewalk_1", "0_0_terrain", "paths_0_0", "playerBlob", "conditionOfManPlants"]) expect(isShadowCaster(n), n).toBe(false);
+    for (const n of ["treeL0_12", "treeL1_13", "treeL2_4", "coniferL1_3", "coniferL2_1", "street_rack_1", "lamp_sidewalk_1", "0_0_terrain", "paths_0_0", "playerBlob"]) expect(isShadowCaster(n), n).toBe(false);
   });
   it("receives on ground and buildings but not the avatar", () => {
     expect(isShadowReceiver("3_-1_terrain")).toBe(true);

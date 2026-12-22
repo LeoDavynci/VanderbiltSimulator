@@ -55,6 +55,7 @@ export function facadeGround(mass: Massing | undefined, baseY: number, heightAt:
   };
 }
 
+export interface PaintedWindow { w: number; h: number; sill: number; style?: string }
 // A fitted wall may replace a whole elevation, or supply its own glazing
 // while still using the normal grade, door and corner exclusion tests.
 export type FittedWall = boolean | ((opening: FacadeOpening) => void);
@@ -67,7 +68,8 @@ interface SitedFacade {
   groundAt: HeightAt;
   foundation: readonly number[];
   entrances: readonly BuildingEntrance[];
-  window: { w: number; h: number; sill: number };
+  window: PaintedWindow;
+  groundWindow?: PaintedWindow; // window of the lowest storey, when it differs and is recorded for modeling
   groundWindows?: MeshData; // wall mesh for the lowest storey only, with its own tile (per-floor override)
   blank?: { upper: MeshData; ground: MeshData }; // windowless tiles for blocked bays and below grade, instead of the flat foundation colour
   panels?: readonly FacadeOpening[];
@@ -169,14 +171,15 @@ export function addSitedWalls(windows: MeshData, foundation: MeshData, ring: rea
           const y0 = row === floor ? bottom : f.start + row * height;
           const y1 = f.start + (row + 1) * height;
           const center = (bay + 0.5) * length / bays;
-          const w = (f.window.w / F.bayWidth + 2 * F.windowTrimFraction) * length / bays;
+          const win = row === 0 && f.groundWindow ? f.groundWindow : f.window;
+          const w = (win.w / F.bayWidth + 2 * F.windowTrimFraction) * length / bays;
           const trim = F.windowTrimFraction * (y1 - y0);
-          const lo = y0 + (y1 - y0) * f.window.sill / F.floorHeight - trim;
-          const hi = lo + (y1 - y0) * f.window.h / F.floorHeight + 2 * trim;
+          const lo = y0 + (y1 - y0) * win.sill / F.floorHeight - trim;
+          const hi = lo + (y1 - y0) * win.h / F.floorHeight + 2 * trim;
           const [x, z] = at(bay + 0.5);
           const slope = f.slope?.offset(x, z) ?? 0;
           const sit = (y: number) => y + slope * Math.max(0, (y - f.start) / (f.top - f.start));
-          const window = { x, z, nx, nz, y: sit(lo), width: w, height: sit(hi) - sit(lo) };
+          const window = { x, z, nx, nz, y: sit(lo), width: w, height: sit(hi) - sit(lo), style: win.style };
           const hidden = candidates.some(({ along, opening }) => Math.abs(center - along) < (w + opening.width) / 2 &&
             overlapsHeight(opening, window.y, window.y + window.height));
           const blocked = hidden || f.blocked?.(window) === true;

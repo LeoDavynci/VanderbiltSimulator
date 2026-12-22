@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-12",
+  "date": "2026-12-22",
   "places": [
     {
       "name": "E. Bronson Ingram College",
@@ -11,7 +11,8 @@
         "Dec 4: direct commit",
         "Dec 5: PR #5 codex/ebi",
         "Dec 5: interior, direct commit",
-        "Dec 12: PR #68 codex/campus-wildlife"
+        "Dec 12: PR #68 codex/campus-wildlife",
+        "Dec 22: feat/modeled-windows, every window modeled and lit on its own, not re-scored"
       ]
     }
   ]

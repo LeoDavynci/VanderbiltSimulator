@@ -57,7 +57,7 @@ self.onmessage = async ({ data }: MessageEvent<BuildingWorkerData | { key: strin
   try {
     const chunk = await build(key);
     const meshes = [...chunk.walls.map(wall => wall.mesh), chunk.roofs, chunk.lamps,
-      chunk.glass, chunk.roofDetail, chunk.solid, ...(chunk.tiles ?? []).flatMap(tile => [tile.near, tile.far]), chunk.roofAccent, chunk.casters];
+      chunk.glass, chunk.windows, chunk.roofDetail, chunk.solid, ...(chunk.tiles ?? []).flatMap(tile => [tile.near, tile.far]), chunk.roofAccent, chunk.casters];
     reply({ id, chunk }, meshes.flatMap(mesh => mesh ? Object.values(mesh).map(buffer => buffer.buffer as ArrayBuffer) : []));
   } catch (error) { // the page never hears of an error in here by itself, and would wait for the chunk
     console.warn(`Building worker could not make chunk ${key}`, error);
