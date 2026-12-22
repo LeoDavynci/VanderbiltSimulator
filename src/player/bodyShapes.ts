@@ -257,6 +257,7 @@ const hex = (rings: readonly Ring[], capBottom = true, capTop = true): Geo => mo
 
 const FOREARM: readonly Ring[] = [{ y: -0.255, rx: 0.022, rz: 0.028 }, { y: -0.16, rx: 0.032, rz: 0.036 }, { y: -0.05, rx: 0.04, rz: 0.042 }, { y: 0.035, rx: 0.036, rz: 0.036 }];
 const SOFT = [1.45, 1.22, 1.16, 1.05], ANGULAR = [1.6, 1.26, 0.98, 0.91];
+const FACIAL_HAIR = CONFIG.avatar.facialHair;
 const GEO: Record<string, () => Geo> = {
   "head.glasses.round": () => join(frames(), pair(rim(6, 0.021))),
   "head.glasses.square": () => join(frames(), pair(rim(4, 0.019))),
@@ -276,6 +277,9 @@ const GEO: Record<string, () => Geo> = {
     { y: 0.148, rx: 0.012, rz: 0.007, z: 0.103 }], 6),
   "head.eyes": () => pair(ellipsoid(0.032, 0.197, 0.092, 0.012, 0.01, 0.006, 5)),
   "head.lips": () => ellipsoid(0, 0.128, 0.096, 0.019, 0.006, 0.009, 6),
+  "head.mustache": () => pair(ellipsoid(...FACIAL_HAIR.mustache)),
+  "head.goatee": () => join(pair(ellipsoid(...FACIAL_HAIR.mustache)), ellipsoid(...FACIAL_HAIR.goatee)),
+  "head.beard": () => join(pair(ellipsoid(...FACIAL_HAIR.mustache)), ellipsoid(...FACIAL_HAIR.chin), pair(ellipsoid(...FACIAL_HAIR.jaw))),
   "head.brows": () => pair(browPiece(0.028, 0.032, 0.224, -0.12)),
   "head.straight.brows": () => pair(browPiece(0.03, 0.032, 0.223, 0)),
   "head.arched.brows": () => pair(join(browPiece(0.016, 0.025, 0.2245, 0.26), browPiece(0.016, 0.039, 0.2245, -0.42))),
@@ -601,6 +605,7 @@ export function lookPieces(l: Look, phone = false, player = false): Piece[] {
   add("head", "nose", "nose", [face.noseW, 1, face.noseP], [0, 0.17, 0.1]);
   add("head", "eyes", "eye", [face.headW, face.eyeH, 1], [0, 0.197, 0.092]);
   add("head", "lips", "lip", [1 + (face.lips - 1) * 0.3, face.lips, face.lips], [0, 0.128, 0.092]);
+  if (l.facialHair) add("head", l.facialHair, "hair", head);
   add("head", brows === "original" ? "brows" : `${brows}.brows`, "brow", head);
   const hat = HATS[l.hat]!.id, style = HAIR_STYLES[l.hairStyle]!.id;
   const hair = hat !== "none" && TALL_HAIR.has(style) ? "short" : style; // tall hair would poke through a hat

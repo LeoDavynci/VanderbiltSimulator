@@ -1380,6 +1380,13 @@ export const CONFIG = {
     eyeY: 1.6, mood: 0.5,
   } },
   avatar: {
+    facialHair: {
+      // Ellipsoids in head joint space, mirrored for the two halves of the mustache and jaw.
+      mustache: [0.012, 0.143, 0.102, 0.016, 0.006, 0.008, 6],
+      chin: [0, 0.084, 0.091, 0.042, 0.024, 0.025, 8],
+      jaw: [0.035, 0.108, 0.090, 0.021, 0.027, 0.020, 8],
+      goatee: [0, 0.088, 0.095, 0.023, 0.019, 0.021, 8],
+    },
     front: { dist: 3.5, turn: 0.26, panX: 0.55, fitM: 2.1, clearM: 5, clearSide: 0.8 }, // character screen camera (m): distance, radians off their nose, sideways offset on a desktop, height kept in view on phones, open space wanted in front of them and to each side of that line
     strideM: 1.5, armRestOut: 0.09, walkSwing: 0.35, walkSwingBack: 0.15, runSwing: 1.0, // walkSwingBack: radians the walking arm swing is moved behind the body, fading out into a run
     armScale: 0.8, leanRun: 0.2, breathHz: 0.3, breathAmp: 0, // no vertical breathing: it reads as bobbing

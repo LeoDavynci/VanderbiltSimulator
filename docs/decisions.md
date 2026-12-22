@@ -60,7 +60,9 @@
 
 ## 2026-12-20 Professor NPCs
 - Render-distance spawned NPCs (`src/systems/professors.ts` + pure state math in `src/npc/professorMath.ts`). Each professor stays mostly near their home building, occasionally walks to secondary department buildings or nearby campus spots, sits on nearby outdoor patio tables and benches, goes inside their building (visible inside buildings with walkable interiors such as Featheringill, Alumni Hall, Kirkland Hall, and Eskind), and shows a floating name and department tag overhead.
-- Changed 2026-12-22: they are made up. The first version used real faculty names, ratings and looks, which had to go before the repo was opened to contributors. Do not add real professors back.
+- On opening the repo to contributors, the original roster of real faculty names, ratings and likenesses was replaced with fictional professors.
+- Owner override, 2026-12-22: use names and subject labels from Vanderbilt's Rate My Professors listings with at least three ratings. Treat the listings as a historical snapshot. Use Vanderbilt's program and department directories to map source subjects to in-game buildings and dialogue. Entries without a usable subject get general campus dialogue. Captions identify dialogue as fictional, and character appearances are procedural.
+- For listings with at least 40 ratings and a matched public portrait, use the avatar's available options to approximate visible features. Store presets and source links in `src/npc/professorPortraits.ts`. Profiles without a matched portrait use their ID-seeded appearance.
 
 ## 2026-12-22 Character overhaul (docs/plans/character-overhaul.md)
 - Close-up character detail shows only in cutscenes and direct interactions.
