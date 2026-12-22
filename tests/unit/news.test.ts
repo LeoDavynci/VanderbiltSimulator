@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { gather, parseEvents, parseHustler, parseVuNews } from "../../server/src/news";
+import { eventsToday, lineFor, type Talk } from "../../src/npc/dialogMath";
+import { ACTIVITY_LINES, HOUR_LINES, WEATHER_LINES } from "../../src/npc/dialogLines";
 import { EMPTY_DIGEST, fetchDigest, newsUrl } from "../../src/net/news";
 
 const HUSTLER = "https://vanderbilthustler.com/a/";
@@ -46,3 +48,17 @@ describe("feeds", () => {
   });
 });
 
+describe("dialog", () => {
+  const talk: Talk = { hour: 12, weather: "rain", activity: null, now: NOW, turn: 0, digest: { ...EMPTY_DIGEST, events: parseEvents(event("Concert", SOON), NOW) } };
+  it("speaks to what you are doing, else the weather or hour", () => {
+    expect(ACTIVITY_LINES.dancing).toContain(lineFor({ ...talk, activity: "dancing" }, 3, () => 0).text);
+    expect(WEATHER_LINES.rain).toContain(lineFor(talk, 3, () => 0).text);
+    for (let h = 0; h < 24; h++) expect(HOUR_LINES.some((l) => h >= l.from && h < l.to)).toBe(true);
+  });
+  it("gives news every third talk, with its credit, and only today's events", () => {
+    const line = lineFor({ ...talk, turn: 2 }, 3, () => 0);
+    expect(line).toMatchObject({ credit: "Anchor Link", text: "There's \"Concert\" today at 12:00 PM, Sarratt. You going?" });
+    expect(eventsToday(talk.digest.events, NOW + 86_400_000)).toEqual([]);
+    expect(lineFor({ ...talk, turn: 2, digest: EMPTY_DIGEST }, 3, () => 0).credit).toBeUndefined();
+  });
+});

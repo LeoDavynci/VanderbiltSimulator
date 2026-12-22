@@ -10,7 +10,7 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import { keyLabel } from "../core/input";
 import { defaultFun, funSettings, writeSave, type FunSettings, type FunToy, type SaveData } from "../core/save";
-import { defaultLook, LOOK_FIELDS, LOOK_TOGGLES, normalizeLook, type Look, type RGB } from "../player/character";
+import { defaultLook, FACE_FIELDS, LOOK_FIELDS, LOOK_TOGGLES, normalizeLook, type Look, type RGB } from "../player/character";
 import { resolveTier, tierSettings } from "../systems/quality";
 import { defaultRenderDistance, renderScale, TIERS, type Tier } from "../systems/qualityMath";
 import { DISGUISE_IDS, disguiseName, type Disguise } from "../player/disguise";
@@ -45,6 +45,7 @@ export interface MenuHost {
   front(on: boolean): void; // character screen camera
   orbit(turn: number, tip: number, zoom: number, panX: number, panY: number): void;
   look(l: Look): void;
+  preview(face: "smile" | "talk"): void; // the character screen's avatar acts, only here
   multiplayer: { state(): LobbyState; count(): Promise<number | null>; join(): void; leave(): void };
   squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
   progress(): { found: number; total: number }; // places discovered, out of the named buildings
@@ -641,9 +642,11 @@ export class Menus implements System {
       const r = el("div", "u-seg", "", body);
       opts.forEach((t, i) => this.btn(r, t.toUpperCase(), () => onPick(i)).setAttribute("aria-pressed", String(i === cur)));
     };
-    // a new body type also swaps to its usual hair length; the hair style row below still overrides it
-    for (const t of LOOK_TOGGLES) seg(t.label, t.options, Number(this.look[t.key]), (i) => apply({ female: i === 1, hairStyle: i === 1 ? 3 : 1 }));
-    for (const f of LOOK_FIELDS) {
+    for (const t of LOOK_TOGGLES) seg(t.label, t.options, Number(this.look[t.key]), (i) => apply({ female: i === 1 }));
+    el("div", "u-lbl u-sect", "TRY THE FACE", body);
+    const tries = el("div", "u-seg", "", body);
+    for (const face of ["smile", "talk"] as const) this.btn(tries, face.toUpperCase(), () => this.host.preview(face));
+    for (const f of [...FACE_FIELDS, ...LOOK_FIELDS]) {
       if (f.key === "heritage" || f.key === "build") continue; // not player choices; they only vary the other students
       if (f.key === "height" || f.key === "skin") {
         const head = el("div", "u-lbl u-sect", "", body), input = el("input", f.colors ? "u-range u-tone" : "u-range", "", body);

@@ -4,6 +4,8 @@ import type { EventBus } from "../core/events";
 import { mixLevel, type Mix } from "../core/mixer";
 import type { System } from "../core/game";
 import type { Colliders } from "../props/colliders";
+import { speechBeats } from "../player/facePose";
+import { mulberry32 } from "../props/ambientMath";
 import { airGain, engineTone, rustleGain, smooth, stepInterval, SurfaceMap, tireSqueal, type SurfacePath } from "./playerAudioMath";
 import type { CarState } from "../vehicles/carPhysics";
 
@@ -19,8 +21,8 @@ const FILES = {
   air: ["air.ogg"],
 } as const;
 type Bank = keyof typeof FILES;
-type Bus = "steps" | "web" | "impacts" | "horns";
-const BUSES: readonly Bus[] = ["steps", "web", "impacts", "horns"];
+type Bus = "steps" | "web" | "impacts" | "horns" | "voices";
+const BUSES: readonly Bus[] = ["steps", "web", "impacts", "horns", "voices"];
 const BANK_BUS: Record<Bank, Bus> = { stoneL: "steps", stoneR: "steps", stepL: "steps", stepR: "steps", rustle: "steps", thwip: "web", air: "web" };
 interface Motion { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; shots: number }
 const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)]!;
@@ -54,6 +56,7 @@ export class PlayerAudio implements System {
     events.on("settingsChanged", (s) => { this.volume = s.volume; this.mix = s.mix; this.setMaster(); });
     events.on("pauseChanged", ({ paused }) => { this.paused = paused; this.setMaster(); });
     this.unwatch = watchTabAudio((on) => { this.focused = on; this.setMaster(); });
+    events.on("speech", (line) => this.babble(line));
     events.on("meteorApproach", ({ strength }) => this.meteorApproach(strength));
     events.on("meteorImpact", ({ strength }) => {
       if (strength > 0) this.bop(false, K.meteor.impact, strength);
@@ -120,6 +123,24 @@ export class PlayerAudio implements System {
     const src = ctx.createBufferSource(), g = ctx.createGain();
     src.buffer = buf; src.playbackRate.value = rate; g.gain.value = gain;
     src.connect(g).connect(this.bus[BANK_BUS[bank]]!); src.start();
+  }
+
+  private babble({ text, x, z, seed }: { text: string; x: number; z: number; seed: number }): void {
+    const ctx = this.ctx, out = this.bus.voices, V = K.voice, here = this.pos();
+    const gain = V.gain * (1 - Math.hypot(x - here.x, z - here.z) / V.hearM);
+    if (!ctx || !out || this.paused || !this.focused || gain <= 0) return;
+    const voice = V.baseHz * 2 ** ((mulberry32(seed + 1)() - 0.5) * 2 * V.spread);
+    for (const beat of speechBeats(text).beats) {
+      const osc = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + beat.at;
+      osc.type = "triangle";
+      osc.frequency.value = voice * (1 + (Math.random() - 0.5) * 2 * V.jitter);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(gain, t + 0.01);
+      g.gain.linearRampToValueAtTime(0, t + V.peepSec);
+      osc.connect(g).connect(out);
+      osc.start(t);
+      osc.stop(t + V.peepSec);
+    }
   }
 
   private meteorApproach(strength: number): void {

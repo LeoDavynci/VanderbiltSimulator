@@ -1,5 +1,5 @@
 import { MOUNTED_KICK, MOUNTED_SLAP, mountedStrike, strikeIsKick, strikeSide, type MountedAction, type MountedStrike } from "./mountedStrike";
-import type { Emote, PlayingEmote } from "./emotes";
+import { EmoteRelease, type Emote, type PlayingEmote } from "./emotes";
 import type { FurnitureSeat } from "../props/furnitureSeats";
 import type { Colliders } from "../props/colliders";
 import { knockAt, launch, ragdollPose, restFor } from "./knock";
@@ -7,6 +7,7 @@ import { type AbstractMesh, Color3, type LinesMesh, Matrix, Mesh, MeshBuilder, R
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
+import type { ActorRef } from "./actorCue";
 import { Avatar } from "./avatar";
 import type { Look } from "./character";
 import type { Disguise } from "./disguise";
@@ -107,6 +108,7 @@ export class Walker implements System {
   private slideCool = 0;
   private ride: RideSpec | null = null;
   private emote: PlayingEmote | undefined;
+  private readonly emoteRelease = new EmoteRelease(CONFIG.emotes.releaseSec);
   private furniture: { seat: FurnitureSeat; returnTo: Walker["pose"] } | null = null;
   private seatFollow: (() => { x: number; y: number; z: number; yaw: number; speed: number } | null) | null = null; // riding along: where the driver's seat spot is
   private rideV = 0;
@@ -619,13 +621,14 @@ export class Walker implements System {
     else if (this.mode !== "walk") this.avatarYaw = smoothYaw(this.avatarYaw, this.yaw, dt);
     else if (this.zipCatch > 0) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.swingHit.x - this.body.position.x, this.swingHit.z - this.body.position.z), dt * 2); // turn to the zip before the fling
     else if (!this.punching && hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
+    else if (this.talkingTo) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.talkingTo.x - this.body.position.x, this.talkingTo.z - this.body.position.z), dt);
     if (dt > 0) g.yawRate += (Math.atan2(Math.sin(this.avatarYaw - yaw0), Math.cos(this.avatarYaw - yaw0)) / dt - g.yawRate) * k;
     if (this.swinging) { // the arm is fixed when the web fires; only the lean follows which side of us the anchor is on, with a dead zone so it does not flicker
       const side = (this.swingHit.x - this.body.position.x) * Math.cos(this.yaw) - (this.swingHit.z - this.body.position.z) * Math.sin(this.yaw);
       if (Math.abs(side) > 1) this.webTilt = side > 0 ? -1 : 1;
     }
     const state: AvatarState = {
-      mountedStrike: this.mountedAction, emote: this.emote, seat: this.furniture ? (this.furniture.seat.kind === "bench" ? "bench" : "chair") : this.carRider && this.ride ? "racecar" : undefined, seatHeight: this.furniture?.seat.height ?? (this.carRider && this.ride ? this.carRider.hipY : undefined),
+      mountedStrike: this.mountedAction, emote: this.emoteRelease.track(this.emote, dt), seat: this.furniture ? (this.furniture.seat.kind === "bench" ? "bench" : "chair") : this.carRider && this.ride ? "racecar" : undefined, seatHeight: this.furniture?.seat.height ?? (this.carRider && this.ride ? this.carRider.hipY : undefined),
       swim: this.swimDepth, mode: this.mode, speed: hs, grounded: this.grounded, vy: this.vy, slide: this.slideT > 0, slideP: this.slideT > 0 ? 1 - this.slideT / M.slideSec : undefined,
       ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
       phase: this.ride ? this.crank : this.phase, time: this.time, climbT: this.climbT,
@@ -1347,8 +1350,19 @@ export class Walker implements System {
     return this.ride !== null;
   }
 
+  /** Who we are talking to: stand facing them until we move. null lets go. */
+  talkingTo: { x: number; z: number } | null = null;
+
+  get swimming(): boolean { return this.swimDepth > 0; }
+  get disguised(): boolean { return this.disguise !== null; }
+
   /** The student's rig, for the mode switch animations to squash, hop and read the hands of. */
   get avatarView(): Avatar { return this.avatar; }
+  /** For scene cues. Moving, riding, emoting and the like take the player back at once; a scene never walks them. */
+  get actor(): ActorRef {
+    return { avatar: () => this.avatar, seated: () => !!this.furniture,
+      busy: () => !this.canSit || this.punching || !!this.emote || Math.hypot(this.vx, this.vz) > CONFIG.avatar.turnMinSpeed };
+  }
 
   mount(spec: RideSpec): void {
     this.stand();

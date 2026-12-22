@@ -330,7 +330,7 @@ export function parseSayOut(text: string): SayOut | null {
 }
 
 export const NAME_MAX = 16, LOOK_MAX_CHARS = 1500;
-/** Players per room. Each remote player is about 15 draw calls against the 500 budget, so 16 is the ceiling. */
+/** Players per room. Each remote player is a few draw calls (body, name plate, gear) against the 500 budget, so 16 is the ceiling. */
 export const MAX_PLAYERS = 16;
 
 /** What the server says about a room without joining it. */

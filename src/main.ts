@@ -81,6 +81,10 @@ import { loadAmbientLife } from "./systems/ambientLife";
 import { Furniture } from "./systems/furniture";
 import { sameSeat, type FurnitureSeat } from "./props/furnitureSeats";
 import { Crowd } from "./systems/crowd";
+import { Talk } from "./systems/talk";
+import { Caption } from "./ui/caption";
+import { portrait } from "./player/portrait";
+import { fetchDigest } from "./net/news";
 import { MyNpc } from "./systems/myNpc";
 import { Chancellor } from "./systems/chancellor";
 import { MrC } from "./systems/mrC";
@@ -210,10 +214,18 @@ const hintCtx = (): HintCtx => ({
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), zoom: () => walker.spy, hintCtx }));
 hud.minimap.others = withSpecials;
 let fading = false;
-const chat = mobile ? null : new Chat({ send: (t) => { if (!net.online) return false; void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, canSend: () => true, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
+/** Our own line: our avatar mouths it and peeps it. */
+const speakSelf = (text: string): void => {
+  walker.avatarView.face.talk(text);
+  game.events.emit("speech", { text, x: walker.body.position.x, z: walker.body.position.z, seed: 0 });
+};
+const chat = mobile ? null : new Chat({ send: (t) => { if (!net.online) return false; speakSelf(t); void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, canSend: () => true, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
   pointer: { release: () => { if (document.pointerLockElement) document.exitPointerLock(); }, capture: () => { if (!document.pointerLockElement) safeRequestPointerLock(canvas); } } }); // a refused lock just waits for the next click
 if (chat) {
-  net.onChat = (name, text) => chat.push(name, text);
+  net.onChat = (name, text, from) => {
+    chat.push(name, text);
+    if (from) game.events.emit("speech", { text, x: from.x, z: from.z, seed: from.id });
+  };
   net.onJoin = (name) => chat.joined(name);
   net.onUnsent = () => chat.notSent();
 }
@@ -305,6 +317,14 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
     walker.showFront(on);
   },
   look: (l) => { walker.setLook(l); net.setLook(l); syncNpc(); },
+  preview: (kind) => {
+    const face = walker.avatarView.face;
+    if (kind === "smile") face.express("happy", 1, CONFIG.avatar.face.previewSec);
+    else {
+      face.talk(CONFIG.avatar.face.previewLine);
+      game.events.emit("speech", { text: CONFIG.avatar.face.previewLine, x: walker.body.position.x, z: walker.body.position.z, seed: 0 }); // the peeps, here only
+    }
+  },
   account,
   guestName,
   multiplayer: {
@@ -596,6 +616,7 @@ async function prepareWorld(): Promise<void> {
   if (import.meta.env.DEV) Object.assign(window, { chancellor, mrC });
   syncNpc();
   const barks = game.add(new Barks(scene, crowd.headAt));
+  barks.onShown = (text, head, npc) => { crowd.spoke(npc, text); game.events.emit("speech", { text, x: head.x, z: head.z, seed: npc + 100 }); };
   crowd.onSpeak = (i, kind) => barks.say(i, kind);
   crowd.playerOdd = () => walker.squirrel !== null || walker.flying;
   crowd.playerOnWheels = () => walker.ridingTwoWheeler;
@@ -676,6 +697,13 @@ async function prepareWorld(): Promise<void> {
     (x, y, z) => net.furnitureOccupied(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
   ));
   if (import.meta.env.DEV) Object.assign(window, { roomPeople, professors }); // screenshot scripts count the sitters and professors
+  game.add(new Talk({ // before Furniture and Rides, which read E too: talking wins over a free seat and yields to rides
+    input, events: game.events, people: crowd, caption: new Caption(document.getElementById("ui")!), weather: () => weather.kind, hour: () => time.hour, digest: () => fetchDigest(netUrl),
+    face: (at) => { walker.talkingTo = at; }, portrait,
+    player: () => (walker.indoors || !walker.enabled || document.querySelector<HTMLElement>(".u-screen")?.hidden === false ? null : {
+      ...walker.pose, dancing: walker.netState.emote === "dance", flying: walker.flying, riding: walker.riding, swimming: walker.swimming, disguised: walker.disguised, squirrel: !!walker.squirrel, seated: !!walker.sitting,
+    }),
+  }));
   game.add(new Furniture(scene, input, game.events, walker,
     () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...crowd.furnitureSeats, ...buildingSeats],
     (x, y, z) => net.furnitureOccupied(x, y, z) || roomPeople.occupies(x, y, z) || professors.occupies(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
