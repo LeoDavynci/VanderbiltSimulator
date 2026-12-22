@@ -704,7 +704,7 @@ export const CONFIG = {
       ...[127, 130, 133, 136].map((w): [number, number, number, number, number] => [6.6, -140, w, 0.9, 0.6]),
       ...([[-143.8, 142.4], [-139.4, 138.8], [-136.4, 141.4], [-135, 145], [-138.6, 144.1]] as const).map(([u, w]): [number, number, number, number, number] => [6.6, u, w, 0.9, 0.6]),
       ...([[-143.6, 151.2], [-141, 151.4], [-139.4, 153.2], [-143.8, 154.2], [-141.6, 154.8]] as const).map(([u, w], i): [number, number, number, number, number] => [6.6, u, w, 0.5 + (i % 2) * 0.15, 0.45]),
-      // East rain garden grasses are Massing tufts (shared/fitGarlandGarden.ts); planted entries are at least 1.3 m.
+      // East rain garden grasses are Massing tufts (shared/garlandGarden); planted entries are at least 1.3 m.
       // North approach: more low shrubs and ferns in the pine-straw beds (round 4 validator, IMG_0901).
       ...([[-140, 128.5], [-140, 131.5], [-139.8, 134.4], [-137, 138.2], [-136, 143.2], [-135, 141]] as const).map(([u, w], i): [number, number, number, number, number] => [6.6, u, w, 0.7 + (i % 3) * 0.12, 0.5]),
       // Owen court (u5, u6): small multi stem trees in the grass ring and low liriope clumps, inside the clearing above.
@@ -1658,6 +1658,9 @@ export const CONFIG = {
     // Sunken courts leveled to world height y, in a building grid frame, later entries win. Stevenson library courtyard
     // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
     cuts: [
+      // Garland rock garden walk: the lidar predates the 2025 garden and tilts a metre across it. Two even grades along the walk.
+      { grid: 6.6, u: [-200, -178], w: [157.5, 165], y: 3.2, y1: 1.6, ease: 1.5 },
+      { grid: 6.6, u: [-178, -150], w: [157.5, 165], y: 1.6, y1: 0.32, ease: 1.5 },
       // Tri Delta lower and upper landings and the opposite Phi Psi patio.
       // Leave room for the thickness of the terrain-following concrete.
       { grid: 59, u: [-295, -292.9], w: [-23.4, -18.6], y: -2, ease: 2 },

@@ -1,5 +1,5 @@
 import type { ArchHood, FeatureWindow, Massing, ParapetGable, Slab, Volume } from "./buildingSpecs";
-import { GARLAND_GARDEN_BOULDERS, GARLAND_GARDEN_PAVEMENTS, GARLAND_GARDEN_SLABS, GARLAND_GARDEN_TUFTS } from "./fitGarlandGarden";
+import { GARLAND_SITE } from "./garlandGarden";
 
 // Garland Hall, grid 6.6 deg. u runs north-ish, w runs east-ish. Plan from the OSM ring.
 // Historic brick wings use USGS lidar eaves and rises. The east addition (opened 2025) postdates the lidar, so its
@@ -307,19 +307,6 @@ for (const y of [11.2, 15.1]) additionDetails.push({ u: [-141, -140.65], w: [140
 // Three tall separate windows over the portal with stone mullions between them (web img0872-west-entrance), estimates.
 for (const d of [-1.4, 0, 1.4]) windows.push({ u: -171.5 + d, w: 123.2, axis: "w", flip: true, y: 10.25, width: 1.05, height: 3.05, columns: 1 });
 
-// Paved band of the given width along a (u, w) polyline, as one closed ring.
-function ribbon(points: [number, number][], width: number): [number, number][] {
-  const side = (sign: number): [number, number][] => points.map(([u, w], i): [number, number] => {
-    const [u0, w0] = points[Math.max(0, i - 1)]!, [u1, w1] = points[Math.min(points.length - 1, i + 1)]!;
-    const len = Math.hypot(u1 - u0, w1 - w0);
-    return [u - sign * (w1 - w0) / len * width / 2, w + sign * (u1 - u0) / len * width / 2];
-  });
-  return [...side(1), ...side(-1).reverse()];
-}
-// North walk, 5 m wide from the apron at the door, bending 6 m east over its last 10 m (validator round 3, IMG_0901).
-const NORTH_WALK: [number, number][] = [[-145, 143.5], [-143, 143.5], [-140.5, 144.2], [-138, 145.6], [-135.5, 147.5], [-133, 149.5],
-  [-133, 154.5], [-135.5, 152.5], [-138, 150.6], [-140.5, 149.2], [-143, 148.5], [-145, 148.5]];
-
 // Small triangular vents on the east slope of the slate hip (earth-topdown, h180, h315), stepped boxes in a pale grey
 // to read as about 1.6 m triangles. The slope surface height at w comes from the lidar eave 17.1 and rise 3.1.
 const hipVents: Slab[] = [-181, -160.2].flatMap((u): Slab[] => {
@@ -406,15 +393,16 @@ export const GARLAND: Massing = {
     axis: "w", flip: true, arch: 0.75, pointed: true }],
   stairs: [
     { u: -171.5, w: 120.2, y0: 3.14, width: 5, axis: "w", flip: true, rise: 1.71, trim: true, light: true, rails: true },
+    ...GARLAND_SITE.stairs,
   ],
   ramps: [
+    ...GARLAND_SITE.ramps,
     { u: [-168, -153], w: [120.2, 122], y: [4.85, 2.10], axis: "u", rails: true, tone: "stone" },
   ],
   slabs: [
     ...additionDetails,
     ...hipVents,
-    // East rain garden curbs, check dams and seat blocks (shared/fitGarlandGarden.ts).
-    ...GARLAND_GARDEN_SLABS,
+    ...GARLAND_SITE.slabs, // planter walls, benches and other site pieces (shared/garlandGarden)
     { u: [-175.08, -167.92], w: [123.1, 124.9], y0: 18.2, h: 0.18, tone: "limestone" },
     { u: [-174.8, -168], w: [120.2, 122], y0: 4.55, h: 0.3, tone: "limestone", foundation: true, facadeGrade: true },
     // Forecourt planter and retaining wall west of the entrance, 1.5 m, straight approximation of the curve.
@@ -424,29 +412,15 @@ export const GARLAND: Massing = {
     { u: [-174.85, -168.15], w: [122.88, 123.2], y0: 9.65, h: 0.26, tone: "limestone" },
     { u: [-174.85, -168.15], w: [122.98, 123.2], y0: 13.55, h: 0.24, tone: "limestone" },
   ],
-  pavements: [
-    // East rain garden along the red wing, then the paver walk beside the Divinity School (shared/fitGarlandGarden.ts).
-    ...GARLAND_GARDEN_PAVEMENTS,
-    // Paver plaza in front of the south pavilion (earth-oblique-h0), extent estimated.
-    { points: [[-204, 141], [-196, 141], [-196, 166], [-204, 166]], tone: "cobble2" },
-    // Two planted beds, about 6 x 2 m, on the plaza's south edge (earth-oblique-h0).
-    { points: [[-204, 143], [-202, 143], [-202, 149], [-204, 149]], tone: "mulch" },
-    { points: [[-204, 153], [-202, 153], [-202, 159], [-204, 159]], tone: "mulch" },
-    // North approach (web IMG_0901, img0897; positions estimated). A paver apron runs along the curtain wall, its outer
-    // 2 m a railed ramp from the red wing corner to the door by the pavilion. The walk leaves the apron at the door and bends
-    // about 6 m east over its last 10 m; a curved paver walk sweeps in from the east path past the corner.
-    { points: [[-150, 141.2], [-145, 141.2], [-145, 160], [-150, 160]], tone: "whiteBrick" },
-    { points: NORTH_WALK, tone: "whiteBrick" },
-    { points: ribbon([[-150, 164.65], [-146.5, 164.1], [-142.5, 161.8], [-139.3, 158.6], [-136.6, 155]], 3.7), tone: "whiteBrick" },
-    // Dense pine-straw beds: one wrapping the pavilion's north-east corner, a strip along its north face, and a broad bed
-    // between the walk and the red wing corner. The east part of that bed is left clear for the boulder garden.
-    { points: [[-144.8, 141.3], [-140.8, 141.3], [-140.8, 137], [-138, 135.5], [-134.5, 138], [-133.2, 148.6], [-138, 145.9], [-143, 143.2], [-144.8, 143.2]], tone: "mulch" },
-    { points: [[-140.8, 125.5], [-139.2, 125.5], [-139.2, 136.2], [-140.8, 137]], tone: "mulch" },
-    { points: [[-144.8, 150.5], [-144.8, 159.4], [-142.4, 160.4], [-139.9, 158.4], [-137.8, 154.9], [-138, 152.2], [-143, 149.6]], tone: "mulch" },
-  ],
-  boulders: GARLAND_GARDEN_BOULDERS,
-  tufts: GARLAND_GARDEN_TUFTS,
-  // Black steel handrails: the east walk, both sides of the ramp along the curtain wall, and the walk's first 5 m by the door.
-  groundRails: [[[-194, 165.85], [-152, 165.85]], [[-147.2, 147], [-147.2, 158.2]], [[-145.2, 148.6], [-145.2, 158.6]],
-    [[-145, 143.75], [-140, 143.75]], [[-145, 148.25], [-140, 148.25]]],
+  // Grounds: the rock garden walk, terraces and north plaza live in shared/garlandGarden.
+  pavements: GARLAND_SITE.pavements,
+  pathRamps: GARLAND_SITE.pathRamps,
+  fences: GARLAND_SITE.fences,
+  beams: GARLAND_SITE.beams,
+  boulders: GARLAND_SITE.boulders,
+  tufts: GARLAND_SITE.tufts,
+  patioTables: GARLAND_SITE.patioTables,
+  signs: GARLAND_SITE.signs,
+  groundPaint: GARLAND_SITE.groundPaint,
+  groundRails: GARLAND_SITE.groundRails,
 };

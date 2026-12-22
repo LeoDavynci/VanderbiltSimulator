@@ -221,7 +221,7 @@ function garlandViews(): View[] {
     { name: "fit-garland-photo-0901", pos: at(-129, 164.6, 1.7), target: at(-155, 150, 11), hour: 10 },
     // Matches web img0897: north of the north end looking south at the glass behind the pavilion.
     { name: "fit-garland-photo-0897", pos: at(-118, 136, 1.7), target: at(-150, 146, 9), hour: 10 },
-    // Rock garden close-ups (shared/fitGarlandGarden.ts): the east walk looking south along the rain garden, the check
+    // Rock garden close-ups (shared/garlandGarden): the east walk looking south along the rain garden, the check
     // dams near the south pavilion, the north boulders, the limestone pillar and seat blocks, and straight down on the bed.
     { name: "fit-garland-garden-walk", pos: at(-147, 164.8, 1.7), target: at(-176, 161.8, 0), hour: 11 },
     { name: "fit-garland-garden-dams", pos: at(-171, 165.3, 2.2), target: at(-186, 161.8, 0), hour: 11 },

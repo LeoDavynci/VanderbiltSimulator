@@ -76,7 +76,7 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
       return [];
     case "way/1050096514":
       return [{ ...path, points: [...path.points.slice(0, 7), kissam(108.26, -44.64)] }];
-    // Garland Hall's fitted rain garden walk (shared/fitGarlandGarden.ts) and north apron replace the mapped stroke along the
+    // Garland Hall's fitted rain garden walk (shared/garlandGarden) and north apron replace the mapped stroke along the
     // east face and its diagonal across the north-east bed.
     case "way/259997583":
       return path.points.length === 7
