@@ -1,5 +1,7 @@
 // Pure building mesh generation: textured walls, flat roofs, and gable roofs from a footprint. No Babylon imports.
 // Axes: +x east, +y up, +z north. Front faces are those where (b-a)x(c-a) points against the normal (Babylon, left handed, front is clockwise).
+import { CONFIG } from "../core/config";
+
 export type Pt = readonly [number, number];
 export type Earcut = (data: number[], holes?: number[]) => number[];
 
@@ -12,6 +14,9 @@ export interface MeshData {
   glass?: MeshData; // translucent curtain walls with their own collision layer
   lamps?: MeshData; // Exterior bulbs share one night-only material per scene.
   accent?: MeshData; // draw-only stonework with a warm lighting accent at night
+  near?: MeshData; // draw-only close-up version of a planted site, cut into tiles that show it only nearby (levelTiles.ts)
+  far?: MeshData; // its light stand-in, drawn by the tiles that are not close
+  solid?: MeshData; // collided with but never drawn, for shapes whose visible version is in near and far
   detail?: MeshData; // draw-only surface detail (roof tiles) sitting just above the plain surface in this mesh, which is what the player collides with
 }
 
@@ -19,6 +24,10 @@ export const emptyMesh = (): MeshData => ({ positions: [], normals: [], uvs: [],
 
 /** The draw-only layer of a mesh: decoration that is rendered but never collided with or aimed at, which keeps ray tests and collisions cheap. */
 export const detailOf = (m: MeshData): MeshData => (m.detail ??= emptyMesh());
+
+/** The close-up version of something and the light one that stands in for it at a distance. Only one of them is drawn at a time. */
+export interface Levels { near: MeshData; far: MeshData }
+export const levelsOf = (m: MeshData): Levels => ({ near: (m.near ??= emptyMesh()), far: (m.far ??= emptyMesh()) });
 
 /** Signed area in the x,z plane. Positive when the ring runs counter-clockwise seen from +y looking down with +x right, +z up. */
 export function signedArea(ring: readonly Pt[]): number {
@@ -40,6 +49,18 @@ export function vert(m: MeshData, p: V, n: V, uv: [number, number], rgba?: reado
   m.uvs.push(...uv);
   if (rgba) m.colors.push(...rgba);
   return m.positions.length / 3 - 1;
+}
+
+/** Adds a copy of one mesh to another. */
+export function appendMesh(to: MeshData, from: MeshData): void {
+  const base = to.positions.length / 3;
+  for (const key of ["positions", "normals", "uvs", "colors"] as const) for (const v of from[key]) to[key].push(v);
+  for (const i of from.indices) to.indices.push(base + i);
+}
+
+/** Marks every vertex from the given one on for the snow shader (see CONFIG.weather.snowMark). */
+export function markForSnow(m: MeshData, from: number, mark: keyof typeof CONFIG.weather.snowMark): void {
+  for (let i = from * 4 + 3; i < m.colors.length; i += 4) m.colors[i] = CONFIG.weather.snowMark[mark];
 }
 
 /** Push a triangle, swapping two indices if needed so its front face looks along n. */

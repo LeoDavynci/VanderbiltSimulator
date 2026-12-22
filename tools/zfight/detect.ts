@@ -40,7 +40,7 @@ for (const list of groupByChunk(buildings).values()) {
     return mesh;
   };
   const layers = (): Layer[] => [...[...walls].map(([material, mesh]) => ({ mesh, material })),
-    ...([["roof", roofs], ["detail", roofs.detail], ["accent", roofs.accent], ["glass", roofs.glass]] as const)
+    ...([["roof", roofs], ["detail", roofs.detail], ["accent", roofs.accent], ["glass", roofs.glass], ["detail", roofs.near]] as const)
       .flatMap(([material, mesh]) => (mesh ? [{ mesh, material }] : []))];
   const ends: { id: string; counts: Map<MeshData, number> }[] = []; // index count of every mesh after each building
   for (const b of list) {
