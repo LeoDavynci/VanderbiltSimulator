@@ -75,6 +75,10 @@ This score is rubric-only and was not re-run after fixes.
 
 Aligned the entry stair to the measured grade and door threshold. Filled the southern gantries with nine breaker cabinets and insulators. Added gate bollards, signs and contrasting concrete pads. The street wall has five slit windows. Fixes were not re-scored.
 
+## 2026-12-22 route refinement
+
+Opened 4.4 m of the service drive and 1.18 m between the pedestrian gateposts. Moved the bollards and signs to the sides and removed the estimated fence returns across the trailer routes. The southern switchyard fence stays closed. Added the wall light and door placard from sv-nw, the parking lines from sv-w and separate surfaces for the drive and entry walk. Fixes were not re-scored.
+
 ## Still open
 
-Kept the four brown stacks and one pale stack visible in the aerials. The pale panels have horizontal joints in the street photo. Extra stacks and vertical ribs lack support. Yard equipment spacing and gravel color are approximate. The hall corner is partly obscured.
+The game leaves the service gate partly open for access. Street View shows it closed. Parking bay spacing, yard equipment positions and gravel color are approximate. The hall corner is partly obscured. The aerial and street views support the existing five stacks and horizontal panel joints.

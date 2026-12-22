@@ -47,6 +47,9 @@ const walls: Slab[] = [
   ...rim([STREET + 0.4, -272.8], [212.6, 218.5], 10.5, "recWhite", 0.3, 0.25),
   // North corner by the yard gate: louvre and downpipes on the brick wing.
   skin([-277.7, -275.5], [182.12, 182.2], 0.8, 3.3, SHUTTER),
+  box([INNER - 0.2, INNER], [179.25, 179.65], 4.35, 4.6, "recIron"),
+  box([INNER - 0.21, INNER - 0.2], [179.3, 179.6], 4.4, 4.54, "recWhite"),
+  box([INNER - 0.12, INNER], [180.75, 181.05], 2.34, 2.54, "recWhite"), // door placard
   ...[-278, -282.1].map((u) => box([u - 0.07, u + 0.07], [182.04, 182.2], 0.2, 12.9, "recIron")),
   // Brick strips between the pale panels, and louvres in the base under them.
   skin([INNER - 0.05, INNER], [178.9, 180], BASE, 12, BRICK),
@@ -126,7 +129,7 @@ const tubes: Tube[] = [
   ...duct.slice(1).map((to, i): Tube => ({ from: duct[i]!, to, radius: 1, tone: "stadiumWhite" })),
   // Two duct elbows beside the penthouse.
   ...[201.4, 204.6].map((w): Tube => ({ from: [-274.4, w, TOP + 0.3], to: [-271.6, w, TOP + 1.5], radius: 1.1, tone: "recUnit", mouth: "recSlot" })),
-  ...[167.3, 168.7].map((w): Tube => ({ from: [-274.4, w, -0.4], to: [-274.4, w, 0.95], radius: 0.12, tone: "recYellow" })), // bollards inside the yard gate
+  ...[166.55, 170.95].map((w): Tube => ({ from: [-274.4, w, -0.4], to: [-274.4, w, 1.15], radius: 0.12, tone: "recYellow" })), // bollards flanking the opening
   { from: [-286, 262.6, GROUND], to: [-286, 262.6, GROUND + 10], radius: 0.25, endRadius: 0.18, tone: rust }, // tall rust line pole
 ];
 
@@ -144,8 +147,8 @@ const yard: Slab[] = [
   box([-243.4, -240.6], [226.3, 228.8], GROUND - 1.2, GROUND + 1.7, "recSlot"), // small shed against the Bryan side fence
   // Signs on the board fence by its vehicle gate, and on the yard gate; the pedestrian gate has a tall black frame.
   box([-290.16, -290.1], [258.8, 259.2], 4.4, 4.95, "cupRed"), box([-290.16, -290.1], [260.4, 261], 4.25, 4.65, "cupRed"), box([-290.16, -290.1], [263.4, 264.2], 4.5, 4.9, "stadiumWhite"),
-  box([-275.24, -275.18], [170.9, 171.6], 1.25, 1.65, "garlandMaroonDeep"), box([-275.24, -275.18], [170.95, 171.55], 0.55, 1.2, "cupRed"), box([-275.24, -275.18], [173.3, 173.75], 1.5, 2.05, "recYellow"),
-  ...[175.1, 175.9].map((w) => box([-275.18, -275.04], [w - 0.06, w + 0.06], -0.4, 2.7, "recIron")), box([-275.18, -275.04], [175.1, 175.9], 2.6, 2.72, "recIron"),
+  box([-275.19, -275.1], [172.5, 173.2], 1.25, 1.65, "garlandMaroonDeep"), box([-275.19, -275.1], [172.55, 173.15], 0.55, 1.2, "cupRed"), box([-275.19, -275.1], [174, 174.45], 1.1, 1.65, "recYellow"),
+  ...[174.8, NORTH].map((w) => box([-275.18, -275.04], [w - 0.06, w + 0.06], -0.4, 2.7, "recIron")), box([-275.18, -275.04], [174.8, NORTH], 2.6, 2.72, "recIron"),
   ...transformers, box([-287.6, -285.8], [222.6, 224.4], GROUND - 0.4, GROUND + 1.4, "sportsplexSage"), box([-283.8, -281.8], [225.4, 227.2], GROUND - 0.4, GROUND + 1.4, "sportsplexSage"),
 ];
 
@@ -163,11 +166,12 @@ export const PLANT_WEST: Massing = {
   ],
   tubes,
   fences: [
-    { points: [[-275.1, 175.9], [-275.1, 164.8], [-265.4, 164.8], [-265.4, 166.2]], height: 2.1, pitch: 0.14 }, // yard gate, returned to the trailers where the real one ends in trees
-    { points: [[-262.6, 166.2], [-258.2, 166.2]], height: 2.1, pitch: 0.14 },
+    // Leave the service gate partly open for play. The separate pedestrian frame opens beside it.
+    { points: [[-275.1, 174.8], [-275.1, 170.95]], height: 2.1, pitch: 0.14 },
+    { points: [[-275.1, 166.55], [-275.1, 164.8]], height: 2.1, pitch: 0.14 },
     { points: [[-254.3, 212.2], [-240.2, 212.2], [-240.2, 229.2], [-253, 229.6], [-253, 231.5]], height: 2.4, pitch: 0.2 }, // north end of the switchyard
   ],
-  signs: [{ u: -275.2, w: 171, y0: 1.75, width: 4.4, height: 0.32, flip: true, text: "VANDERBILT UNIVERSITY", bg: "#16161a", fg: "#d8c690" }],
+  signs: [{ u: -275.16, w: 172.85, y0: 1.75, width: 3.6, height: 0.32, flip: true, text: "VANDERBILT UNIVERSITY", bg: "#16161a", fg: "#d8c690" }],
   groundPaint: [
     { points: [[-289.9, 218.6], [-272.8, 218.6], [-272.8, 212.1], [-240.3, 212.1], [-240.3, 231.5], [-253.3, 231.5], [-253.3, 260.8], [-261.2, 260.8], [-261.2, 265.8], [-289.9, 265.8]], tone: "plantRust", layer: 0, paved: true },
     { points: [[-289.8, 230.4], [-253.4, 230.4], [-253.4, 234.2], [-289.8, 234.2]], tone: "olinShade", layer: 1, paved: true },
@@ -175,7 +179,11 @@ export const PLANT_WEST: Massing = {
     ...([[-279, -274, 247.2, 248.6], [-270.4, -265.6, 251, 252.6], [-257.4, -254.2, 246, 256], [-268, -262, 222.8, 224], [-250, -243, 222.6, 224]] as const).map(([u0, u1, w0, w1]) =>
       ({ points: [[u0, w0], [u1, w0], [u1, w1], [u0, w1]] as [number, number][], tone: "cobble2" as const, layer: 1, paved: true })),
     // Kerbside bays on 24th Ave, and the drive with its walk in from the avenue to the yard gate.
-    { points: [[-292.6, 165.4], [-275, 165.4], [-275, 182.4], [-290.2, 182.4], [-290.2, 218.4], [-292.6, 218.4]], tone: "cobble2", layer: 0, paved: true },
-    { points: [[-275, 165.4], [-257, 165.4], [-257, 176.3], [-275, 176.3]], tone: "paving", layer: 0, paved: true },
+    { points: [[-293.6, 174.8], [-275, 174.8], [-275, 182.4], [-290.2, 182.4], [-290.2, 218.4], [-293.6, 218.4]], tone: "cobble2", layer: 0, paved: true },
+    { points: [[-275, 164.8], [-257.2, 164.8], [-257.2, 176.1], [-275, 176.1]], tone: "paving", layer: 0, paved: true },
+    { points: [[-293.6, 165.4], [-275, 165.4], [-275, 174.8], [-293.6, 174.8]], tone: "paving", layer: 0, paved: true },
+    // Estimated stall spacing along the brick wall, ending before the shutter.
+    ...[184, 186.7, 189.4, 192.1, 194.8, 197.5, 200.2, 202.9, 205.6, 208.3, 211].map((w) =>
+      ({ points: [[-293.6, w], [-290.8, w], [-290.8, w + 0.1], [-293.6, w + 0.1]] as [number, number][], tone: "recLine" as const, layer: 1, paved: true })),
   ],
 };
