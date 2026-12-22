@@ -456,6 +456,14 @@ export const CONFIG = {
   lamps: { planted: [[96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -113, 81.6], [58.8, -96, 107.3]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
     spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [150, 380], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
     globeHeight: 0.93, local: { count: LAMP_LIGHT_COUNT, range: 30, selectionRange: 260, viewBias: 0.75, rearKeepM: 15, intensity: 1.5, fadeSec: 0.45, swapFadeSec: 0.22, edgeFadeFrac: 0.2, angleFadeStart: -0.3, angleFadeFull: 0.0, color: [1, 0.72, 0.40] as const },
+    // Garland rock garden: dark bronze fluted posts with an eight-sided lantern, in place of the globe posts inside `clear`
+    // (building grid). Meters, read off the user's walking video. The last one, by the Divinity School corner, is estimated.
+    lantern: {
+      grid: 6.6, // at: u, w, height of the planter soil over the terrain
+      at: [[-170.5, 158.9, 0], [-154.2, 159, 0], [-199, 157.5, 0.65], [-190, 160.6, 0.43], [-207.5, 152, 0.05], [-139.2, 165.2, 0]] as readonly (readonly [number, number, number])[],
+      clear: { u: [-209, -134] as const, w: [140, 166] as const }, height: 4.6, lodFar: [60, 380] as readonly number[],
+      bronze: [0.27, 0.225, 0.19, 1] as const, roof: [0.2, 0.17, 0.15, 1] as const, lens: [0.8, 0.82, 0.72, 1] as const,
+    },
   },
   clouds: {
     scale: 1.45, wind: [0.003, 0.0012] as const, coverage: 0.48, overcastCoverage: 0.69, softness: 0.016,
@@ -523,6 +531,35 @@ export const CONFIG = {
   // tuft height, outward lean per meter of blade, blade foot half width, colour jitter, and green and straw colours.
   grassTufts: { blades: 22, minHeight: 0.45, lean: 0.4, bladeWidth: 0.04, jitter: 0.25,
     green: [0.36, 0.47, 0.22] as const, dry: [0.66, 0.58, 0.36] as const },
+  // Garland rock garden metalwork, benches and signs (opt-in Massing.gardenKit, src/world/gardenFurniture.ts). Meters, read off
+  // the user's walking video. Rails: round top pipe on square posts, curb is the thin bottom rail; smooth is how far (m) each
+  // way the foot line is averaged so a rail does not copy every bump in the ground.
+  gardenFurniture: {
+    detailLift: 0.004,
+    rail: { height: 0.9, radius: 0.027, sides: 6, post: 0.045, spacing: 1.4, step: 0.45, smooth: 1.2, sink: 0.12,
+      curbHeight: 0.07, curb: 0.022, plate: 0.11, plateH: 0.014 },
+    label: { stake: 0.018, height: 0.36, plate: [0.2, 0.13] as const, thick: 0.012, tilt: 38, line: 0.012 },
+    lectern: { post: 0.15, height: 0.98, panel: [0.92, 0.64] as const, frame: 0.028, thick: 0.05, tilt: 38, letter: 0.055, stroke: 0.012,
+      layers: [0.007, 0.01, 0.0145, 0.018] as const }, // sheet, picture, hexagon, text: large faces keep more than coplanar.gap apart,
+    bench: { depth: 0.6, height: 0.46, slatGap: 0.013, topSlats: 7, sideSlats: 7, slatThick: 0.022, frame: 0.03, recess: 0.09, tint: 0.16 },
+    bollard: { size: 0.17, cap: 0.13, slot: 0.03 },
+    grate: { frame: 0.06, height: 0.035, pitch: 0.13, hole: 0.066 },
+    table: { height: 0.74, radius: 0.4, top: 0.022, sides: 20, stem: [0.05, 0.034] as const, foot: 0.36 },
+    chair: { width: 0.54, depth: 0.5, seat: 0.44, back: 0.82, lean: 0.11, tube: 0.026, arm: 0.65, seatSlats: 8, backSlats: 9, slat: 0.03, splay: 0.05 },
+    tub: { radius: 0.34, seat: 0.4, back: 0.74, rods: 11, rod: 0.014 },
+    bin: { radius: 0.27, height: 0.9, slats: 16 },
+    wallLight: { white: [0.3, 0.26, 0.24] as const, dark: [0.16, 0.18, 0.12] as const }, // width, height, reach
+    colors: {
+      iron: [0.09, 0.09, 0.1, 1] as const, plate: [0.13, 0.135, 0.145, 1] as const, line: [0.62, 0.62, 0.6, 1] as const,
+      frame: [0.2, 0.21, 0.22, 1] as const, sheet: [0.9, 0.9, 0.88, 1] as const, hexagon: [0.15, 0.15, 0.155, 1] as const,
+      title: [0.93, 0.72, 0.5, 1] as const, ink: [0.3, 0.3, 0.32, 1] as const,
+      rockLight: [0.72, 0.74, 0.77, 1] as const, rockDark: [0.36, 0.37, 0.41, 1] as const,
+      wood: [0.62, 0.58, 0.53, 1] as const, gap: [0.2, 0.18, 0.165, 1] as const, bollard: [0.21, 0.19, 0.165, 1] as const,
+      rust: [0.52, 0.27, 0.14, 1] as const, rustHole: [0.2, 0.1, 0.06, 1] as const, drain: [0.3, 0.31, 0.32, 1] as const, drainHole: [0.08, 0.08, 0.08, 1] as const,
+      cafe: [0.2, 0.31, 0.24, 1] as const, cafeChair: [0.33, 0.42, 0.37, 1] as const, dark: [0.14, 0.15, 0.15, 1] as const,
+      silver: [0.62, 0.64, 0.64, 1] as const, bin: [0.075, 0.075, 0.085, 1] as const, white: [0.86, 0.87, 0.87, 1] as const,
+    },
+  },
   trees: {
     // Surveyed and lidar trees are dropped inside these boxes (building grid frame) and replaced by the planted list.
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.

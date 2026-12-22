@@ -6,5 +6,5 @@ import type { Massing } from "../buildingSpecs";
 export const GARDEN_GRID = 6.6;
 
 /** The Massing lists a garden part may add to. */
-export type GardenPart = Partial<Pick<Massing, "pavements" | "slabs" | "stairs" | "ramps" | "pathRamps" | "fences" | "groundRails" | "beams"
+export type GardenPart = Partial<Pick<Massing, "gardenKit" | "pavements" | "slabs" | "stairs" | "ramps" | "pathRamps" | "fences" | "groundRails" | "beams"
   | "boulders" | "tufts" | "patioTables" | "signs" | "groundPaint">>;

@@ -2,7 +2,7 @@ import { greekWalkTest } from "../props/greekRow";
 import { roadTest } from "../props/roadSurface";
 import { inTreeClearing } from "../props/treeClearings";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
-import { Color3, Mesh, MeshBuilder, PointLight, Scene, StandardMaterial, Vector3, VertexBuffer } from "@babylonjs/core";
+import { Color3, Mesh, MeshBuilder, PointLight, Scene, StandardMaterial, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { writeMatrix } from "../props/instanceLod";
@@ -14,7 +14,8 @@ import { angleFade, clearLightSlots, createLightSlots, edgeFade, stepLightSlots 
 import { bakeLampPoolMap, createLampPoolTexture, isCharacterLampMaterial, isLampPoolMaterial, LampPoolPlugin, type LampPoolState } from "./lampPoolMap";
 import type { Colliders } from "../props/colliders";
 import { inPlayZone } from "../../shared/playZone";
-import { gridPoint } from "../../shared/grid";
+import { gridPoint, toGrid } from "../../shared/grid";
+import { lanternMesh } from "./lanternGeometry";
 import { ROTHSCHILD_COURT_LAMPS } from "../../shared/rothschildFit";
 import { KISSAM_FRONT_LAMPS, inKissamFront } from "../../shared/kissamFrontFit";
 
@@ -58,6 +59,25 @@ function levels(scene: Scene, kind: "pole" | "head"): Mesh[] {
   return [a, b];
 }
 
+/** Rock garden lantern posts as near and far meshes, one unit tall like the globe lamps. */
+function lanternLevels(scene: Scene, part: "post" | "lens"): Mesh[] {
+  return [false, true].map((coarse, i) => {
+    const mesh = new Mesh(`lamp_lantern_${part}_${i}`, scene), data = lanternMesh(part, coarse), verts = new VertexData();
+    verts.positions = data.positions;
+    verts.normals = data.normals;
+    verts.colors = data.colors;
+    verts.indices = data.indices;
+    verts.applyToMesh(mesh);
+    return mesh;
+  });
+}
+
+/** Inside the rock garden, where only its own lantern posts stand. */
+export function inLanternGarden(x: number, z: number): boolean {
+  const { grid, clear } = L.lantern, [u, w] = toGrid(grid, x, z);
+  return u > clear.u[0] && u < clear.u[1] && w > clear.w[0] && w < clear.w[1];
+}
+
 /** Lamp positions for every qualifying path (pure given the data). */
 export function allLamps(paths: readonly PathJson[]): LampPoint[] {
   const out: LampPoint[] = [];
@@ -94,16 +114,18 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
   }
   const onRoad = roadTest(paths.filter((q) => q.kind === "road" && !q.area));
   const onWalk = greekWalkTest(paths);
-  const lamps = [
+  const globes = [
     ...allLamps(paths).filter((l) => !onRoad(l.x, l.z, CONFIG.colliders.lampR + 0.2) && !inKissamFront(l.x, l.z) && !inTreeClearing(l.x, l.z)).map((l) => ({ ...l, height: L.height })),
     ...KISSAM_FRONT_LAMPS.map((l) => ({ ...l, height: L.height })),
     ...ROTHSCHILD_COURT_LAMPS.map((l) => ({ ...l, height: L.rothschildHeight })),
     ...L.planted.map(([grid, u, w]) => { const [x, z] = gridPoint(grid, u, w); return { x, z, height: L.height }; }),
-  ].filter((l) => inPlayZone(l.x, l.z) && !onWalk(l.x, l.z, CONFIG.colliders.lampR));
+  ].filter((l) => inPlayZone(l.x, l.z) && !onWalk(l.x, l.z, CONFIG.colliders.lampR) && !inLanternGarden(l.x, l.z));
+  const lanterns = L.lantern.at.map(([u, w, raise]) => { const [x, z] = gridPoint(L.lantern.grid, u, w); return { x, z, height: L.lantern.height, raise }; });
+  const lamps = [...globes.map((l) => ({ ...l, raise: 0 })), ...lanterns]; // the ground pools and the shared night lights treat both alike
   if (!lamps.length) return null;
-  for (const l of lamps) colliders?.add({ x: l.x, z: l.z, r: CONFIG.colliders.lampR, y0: heightAt(l.x, l.z), h: l.height });
+  for (const l of lamps) colliders?.add({ x: l.x, z: l.z, r: CONFIG.colliders.lampR, y0: heightAt(l.x, l.z), h: l.height + l.raise });
   const m = new Float32Array(lamps.length * 16);
-  lamps.forEach((l, i) => writeMatrix(m, i, l.x, heightAt(l.x, l.z), l.z, 0, l.height, l.height, l.height));
+  lamps.forEach((l, i) => writeMatrix(m, i, l.x, heightAt(l.x, l.z) + l.raise, l.z, 0, l.height, l.height, l.height));
   const colors = new Float32Array(lamps.length * 4).fill(1);
   const opts = { farDist: L.lodFar, nearRadius: CONFIG.props.nearRadius, cosHalf: CONFIG.props.cosHalf, refillSec: CONFIG.props.refillSec };
 
@@ -137,7 +159,19 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
     poolObserver = scene.onNewMaterialAddedObservable.add(attach);
   }
 
-  const sets = [new InstanceSet(scene, poles, m, colors, { ...opts, breakup: { level: 1, span: CONFIG.meteor.poleBreakSpan } }), new InstanceSet(scene, heads, m.slice(), colors, { ...opts, breakup: { level: 1, span: Infinity } })];
+  // Views of the shared matrices, so a post knocked out by a meteor also drops its light.
+  const split = globes.length * 16, tint = globes.length * 4;
+  const makeSets = (posts: Mesh[], tops: Mesh[], matrices: Float32Array, tints: Float32Array, farDist: readonly number[]): InstanceSet[] => [
+    new InstanceSet(scene, posts, matrices, tints, { ...opts, farDist, breakup: { level: 1, span: CONFIG.meteor.poleBreakSpan } }),
+    new InstanceSet(scene, tops, matrices.slice(), tints, { ...opts, farDist, breakup: { level: 1, span: Infinity } }),
+  ];
+  const posts = lanternLevels(scene, "post"), lenses = lanternLevels(scene, "lens");
+  posts.forEach((p) => (p.material = poleMat));
+  lenses.forEach((p) => (p.material = glow));
+  const sets = [
+    ...makeSets(poles, heads, m.subarray(0, split), colors.subarray(0, tint), L.lodFar),
+    ...makeSets(posts, lenses, m.subarray(split), colors.subarray(tint), L.lantern.lodFar),
+  ];
   // Reuse a few shadowless lights so the cost does not grow with the number of paths.
   const lights = Array.from({ length: Math.max(0, maxLights) }, (_, i) => {
     const light = new PointLight(`streetlight_${i}`, Vector3.Zero(), scene);
