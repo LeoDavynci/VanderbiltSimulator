@@ -20,6 +20,11 @@ const zones: Zone[] = [
 ];
 
 const SOUTH = 267.3, EAST = -208.1, SILL = 2.85;
+// The 2013 garden view shows low planting either side of the door. Keep the landing clear.
+const beds: [number, number][][] = [
+  [[-240, 267.6], [-225.9, 267.6], [-225.9, 268.5], [-231, 269], [-237, 269.8], [-240, 269.6]],
+  [[-223.9, 267.6], [-208.3, 267.6], [-208.3, 268.5], [-215, 268.3], [-223.9, 268.7]],
+];
 const sash = (at: Pick<FeatureWindow, "u" | "w" | "axis" | "flip">, y = SILL): FeatureWindow => plainWindow(at, y, 1.25, 2);
 const southWindows = [-250.6, -247, -243.4, -238.8, -235, -231.3, -226.9, -222.1, -220.1, -217.2, -215.2, -211.4]; // the seven east ones are measured, the rest estimated
 const eastWindows = [253, 255, 259, 261, 265.2], annexSouth = [-204.8, -201, -196.6], annexEast = [241.8, 245, 248.2];
@@ -41,6 +46,12 @@ export const BRYAN_BUILDING: Massing = {
   volumes: zones.map(({ u, w, eave, color }): Volume => ({ u, w, eave, roof: "flat", facade: BRICK, bands: [], roofColor: color })),
   doors: [{ name: "Bryan Building", u: -224.9, w: SOUTH, axis: "w", width: 1.15, height: 2.5, y: 1.25, buttrick: "metal", paint: "black" }],
   featureWindows: windows,
+  pavements: [
+    ...beds.map((points) => ({ points, tone: "groundcover" as const })),
+    // Curved brick walk in the 2025 overhead. Ends under the canopy are estimates.
+    { tone: "redBrick", points: [[-225.6, 268.5], [-224.2, 268.5], [-224.2, 270.5], [-222.5, 272], [-216.6, 272], [-214.2, 272.7], [-211.7, 274.2], [-199.8, 274.2], [-199.8, 275.6], [-212.1, 275.6], [-214.8, 274], [-216.8, 273.4], [-223, 273.4], [-225.6, 271.1]] },
+  ],
+  plants: beds.map((points, i) => ({ kind: "liriope", points, seed: 741 + i })),
   // Small round roof vents.
   tubes: ([[-230.8, 234.7, 5.5], [-244.4, 238.1, 5], [-225, 252.4, 5.3], [-242.7, 254.6, 5.2], [-246.4, 259.6, 5.2]] as const).map(([u, w, y]): Tube => ({ from: [u, w, y], to: [u, w, y + 0.7], radius: 0.28, endRadius: 0.36, tone: "recUnit", mouth: "recSlot" })),
   slabs: [
@@ -53,7 +64,12 @@ export const BRYAN_BUILDING: Massing = {
     ...zones.filter((_, i) => i !== 3).flatMap(({ u, w, eave }) => rim(u, w, eave, "recUnit", 0.22, 0.22)),
     // The last bay stands a little taller.
     skin([-213.3, EAST + 0.2], [SOUTH, SOUTH + 0.21], 5.3, 6.1, BRICK), box([-213.4, EAST + 0.3], [SOUTH - 0.05, SOUTH + 0.26], 6.1, 6.25, "blairDark"),
-    box([-225.5, -224.3], [SOUTH, SOUTH + 0.06], 3.84, 4.45, "blairGlass"), // transom light over the south door
+    // South entrance with a concrete threshold, glazed upper panel, transom and wall light.
+    box([-225.7, -224.1], [SOUTH, 268.5], 0.9, 1.25, "rowConcrete"),
+    box([-225.31, -224.49], [SOUTH + 0.1, SOUTH + 0.12], 2.39, 3.58, "blairGlass"),
+    box([-225.54, -224.26], [SOUTH, SOUTH + 0.06], 3.78, 4.55, "recIron"),
+    box([-225.45, -224.35], [SOUTH + 0.06, SOUTH + 0.08], 3.86, 4.47, "blairGlass"),
+    box([-225.02, -224.78], [SOUTH, SOUTH + 0.19], 4.76, 4.92, "stadiumWhite"),
     // Shutter and door on the yard side, and a pale panel above them (Google Earth from the north west, size estimated).
     box([-233.8, -225], [231.55, 231.6], 3.3, 4.9, "recUnit"),
     skin([-233.4, -230.2], [231.54, 231.6], 0, 3.1, "shutter_plant"), box([-228.4, -227.3], [231.54, 231.6], 0, 2.4, "blairDark"),

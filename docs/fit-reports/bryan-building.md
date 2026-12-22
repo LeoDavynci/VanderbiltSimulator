@@ -72,6 +72,12 @@ This score is rubric-only and was not re-run after fixes.
 
 Added five round vents, a thinner dark fascia, a dark door with a transom and a garden bench. The roof uses a muted pink membrane beside gray patches. Fixes were not re-scored.
 
+## 2026-12-22 garden refinement
+
+The October 2025 overhead shows a brick walk curving across the south lawn. Added that walk and a level threshold at the garden door. The September 2013 panorama supplied the low planting on both sides, glazing, dark transom frame and small light above the door. The landing has a 1.6 m clear width. The earlier score still applies to the original model only.
+
+A collision-enabled walk followed the curve from the bench to the landing and triggered the exterior door prompt.
+
 ## Still open
 
-Kept the footprint and the visible south entrance and window spacing. A longer wing, extra annex and continuous west sill are unconfirmed. The north and east walls are obscured by trees. The bench position is estimated from the 2013 panorama. The neighboring plant owns the switchyard equipment.
+The canopy hides both ends of the walk, so the route to the door and bench is estimated. The bench and planting may have changed since 2013. Trees obscure the north and east walls. A longer wing, extra annex and continuous west sill are unconfirmed.
