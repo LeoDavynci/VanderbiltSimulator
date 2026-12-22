@@ -63,7 +63,7 @@ export class RemotePlayer {
   private squirrel: { rig: SquirrelRig; build: number; y: number } | null = null; // their squirrel, while they play as one
   private webTrack = newWebTrack(); private ropeMode = 0; private ropeT = 0; // web poses and flips; rope mode and seconds in it
 
-  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null, private heightAt: (x: number, z: number) => number = () => 0, private disguise: Disguise = null, readonly mobile = false) {
+  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null, private heightAt: (x: number, z: number) => number = () => 0, private disguise: Disguise = null, readonly mobile = false, readonly bot = false) {
     this.avatar = new Avatar(scene, (look ?? undefined) as Look | undefined, true, disguise);
     this.avatar.setVisible(false); // until the first snapshot says where
     this.tag = this.makeTag();
@@ -71,6 +71,9 @@ export class RemotePlayer {
   }
 
   push(pose: NetPose, now: number): void { push(this.buf, { t: now, pose }); }
+
+  /** Forget what they were going to do from t on: they are doing something else. */
+  cancelFrom(t: number): void { while (this.buf.length && this.buf[this.buf.length - 1]!.t >= t) this.buf.pop(); }
 
   private makeTag(npc = false): Mesh {
     const shown = this.disguise ? disguiseName(this.disguise) : this.name;

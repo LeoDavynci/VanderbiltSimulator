@@ -593,6 +593,8 @@ async function prepareWorld(): Promise<void> {
   walker.terrainAt = groundSurface;
   buildRamps(scene, groundSurface);
   net.heightAt = driveSurface;
+  const builtFloor = (x: number, z: number): number => Math.max(bridgeFloor(x, z), fittedFloorAt(x, z), paved(x, z));
+  net.floorAt = (x, z) => Math.max(groundSurface(x, z), builtFloor(x, z));
   game.add(new Tag(scene, game.events, input, walker, net, driveSurface));
   if (!mobile && CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
   snowballs = game.add(new Snowballs(scene, input, game.events, walker, groundAt, {
@@ -621,7 +623,7 @@ async function prepareWorld(): Promise<void> {
     if (!terrain) return true;
     const { cx, cz } = chunkOf({ x, z });
     return terrain.available.has(chunkKey(cx, cz));
-  }, blocked, (x, z) => Math.max(bridgeFloor(x, z), fittedFloorAt(x, z), paved(x, z)),
+  }, blocked, builtFloor,
   buildRoadNet(ways.filter((r) => r.kind === "sidewalk" && !r.area && r.points.length > 1)), (from, to) => {
     if (!onStreet(to.x, to.z) || onStreet(from.x, from.z)) return true; // only stepping off the curb waits
     const j = junctions.find((q) => q.signal && Math.hypot(q.x - to.x, q.z - to.z) < q.radius + 6);
@@ -678,6 +680,10 @@ async function prepareWorld(): Promise<void> {
     const hit = net.strike(x, walker.pose.y, z, yaw, P.ram.launch, P.ram.reach, 0) ? 1 : 0;
     if (hit + crowd.ram(x, z, yaw, speed) + (professors?.ram(x, z, yaw, speed) ?? 0) > 0) game.events.emit("bop", { slap: false });
   };
+  game.add({ update: () => { // a car floors people through walker.onRam
+    const { x, y, z, yaw } = walker.pose;
+    if (walker.ridingTwoWheeler && walker.motion.hs > CONFIG.crowd.hit.minSpeed && net.rideInto(x, y, z, yaw)) game.events.emit("bop", { slap: false, mine: true });
+  } });
   crowd.rain = () => weather.rainAmount;
   crowd.snow = () => weather.snowAmount;
   setCrowdScale = (scale) => { crowd.scale = scale; };

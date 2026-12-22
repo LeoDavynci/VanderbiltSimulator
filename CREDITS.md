@@ -5,6 +5,7 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 | Item | Source | License |
 | --- | --- | --- |
 | Campus Overpass snapshot and OpenStreetMap-derived database layers (building footprints and specs, paths, benches, and footprint-matched LiDAR data) | [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
+| First names of the fake players in the lobby (src/npc/botNames.ts): the 100 most common for girls and for boys born 2000 to 2008 | US Social Security Administration [baby names](https://www.ssa.gov/oact/babynames/), by way of [hadley/data-baby-names](https://github.com/hadley/data-baby-names) | Public domain (US government data) |
 | pdf.js (pdfjs-dist), loaded only when a player imports a schedule PDF, to read its text on their device | [Mozilla pdf.js](https://github.com/mozilla/pdf.js) | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 | How-to screenshots of the YES menu and Schedule tab (src/ui/assets/yes-step-1.png, yes-step-2.png), shown in the My NPC import steps | Screenshots of the Vanderbilt YES portal taken by the project owner, interface only, no personal data | Used as instructional illustration, no license granted by Vanderbilt |
 | LiDAR-derived terrain elevations, vegetation, and roof and building heights | [USGS 3DEP, TN_DavidsonCounty_D22](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services) | Public domain |

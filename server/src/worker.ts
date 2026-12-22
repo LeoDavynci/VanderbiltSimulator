@@ -10,6 +10,10 @@ import { ADMIN_TRIES, expired, newBudget, REFUSED_MS, spend, SWEEP_MS, type Budg
 import { addTime, atSpot, believable, dailyRoute, raceDay, raceSpots, type RaceGround, type RaceTime } from "../../src/net/race";
 import { censor, strike, type Record as Offences } from "./moderation";
 import { Feeds } from "./feeds";
+import { CONFIG } from "../../src/core/config";
+import { BotLobby, idleCount } from "../../src/npc/botLobby";
+import { readFlatMap, type FlatMap } from "../../src/npc/flatMap";
+import campusBin from "./campus.bin";
 import { aboard, aboardAny, board, HELI_COUNT, HELI_RESPAWN_SEC, leave as heliLeave, padHeli, respawn, type HeliState } from "../../src/net/heli";
 import { BITE_HIT, cleanKey, cleanLook, cleanName, MAX_PLAYERS, PING, PONG, parseDisguiseOut, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSkyOut, parseSeatOut, parseRaceOut, parseTagOut, type TagOut, type TagState, type TagInvited, type TagRefused, type RaceOut, type RaceBoard, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type Disguise, type Fsae, type FsaeRest, type Heli, type Say, type Sky, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
 
@@ -18,7 +22,8 @@ export interface Env { ROOM: DurableObjectNamespace; FEEDS: DurableObjectNamespa
 export { Feeds };
 const feeds = (env: Env, path: string) => env.FEEDS.get(env.FEEDS.idFromName("daily")).fetch(`https://feeds${path}`);
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
-interface Player { id: number; key: string | null; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; budget: Budget; admin: { token: string; ok: Promise<boolean> } | null; adminTries: number; leftStart: number; atFinish: boolean } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0. leftStart: when they were last at the start of the daily race on foot (ms), or 0
+let campus: FlatMap | null = null; // read once, when the first fake player is needed
+interface Player { bots: boolean; id: number; key: string | null; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; budget: Budget; admin: { token: string; ok: Promise<boolean> } | null; adminTries: number; leftStart: number; atFinish: boolean } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0. leftStart: when they were last at the start of the daily race on foot (ms), or 0
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -70,6 +75,8 @@ export class Room implements DurableObject {
   private tagImmuneUntil = 0;
   private tagEndsAt = 0;
   private tagTimer: ReturnType<typeof setTimeout> | null = null;
+  private bots: BotLobby | null = null; // the lobby's fake players, while anyone real is in
+  private botTimer: ReturnType<typeof setInterval> | null = null;
   private invites = new Map<string, { x: number; z: number; until: number }>(); // "from:to"
   private offences = new Map<string, Offences>(); // by account, so reconnecting does not lift a mute
   private sweeper: ReturnType<typeof setInterval> | null = null; // runs only while someone is here
@@ -77,20 +84,26 @@ export class Room implements DurableObject {
   constructor(private state: DurableObjectState) {}
 
   async fetch(req: Request): Promise<Response> {
-    if (new URL(req.url).pathname === "/status") return Response.json({ online: this.players.size, max: MAX_PLAYERS } satisfies Status);
-    const key = cleanKey(new URL(req.url).searchParams.get("key"));
+    const url = new URL(req.url), lobby = url.searchParams.get("room") === CONFIG.net.lobby;
+    if (url.pathname === "/status") {
+      const bots = !lobby ? 0 : this.players.size ? this.bots?.count ?? 0 : idleCount(Date.now());
+      return Response.json({ online: this.players.size + bots, max: MAX_PLAYERS } satisfies Status);
+    }
+    const key = cleanKey(url.searchParams.get("key"));
     let leftStart = 0;
     if (key) for (const [s, p] of this.players) if (p.key === key) { leftStart = p.leftStart; this.drop(s, p); try { s.close(); } catch { /* already gone */ } } // the same player again: their old connection is dead, whether or not we heard
     if (this.players.size >= MAX_PLAYERS) return new Response("room full", { status: 503 });
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     server.accept();
     server.binaryType = "arraybuffer"; // newer compatibility dates default to Blob
-    const player: Player = { id: this.freeId(), key, name: "Student", look: null, disguise: null, hi: false, social: false, mobile: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0, budget: newBudget(Date.now()), admin: null, adminTries: 0, leftStart, atFinish: false };
+    const player: Player = { bots: url.searchParams.get("bots") === "1", id: this.freeId(), key, name: "Student", look: null, disguise: null, hi: false, social: false, mobile: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0, budget: newBudget(Date.now()), admin: null, adminTries: 0, leftStart, atFinish: false };
     this.players.set(server, player);
     this.sweeper ??= setInterval(() => this.sweep(), SWEEP_MS);
     this.ids.add(player.id);
     server.send(JSON.stringify({ t: "hello", id: player.id, social: true, ping: true } satisfies Hello));
     for (const other of this.players.values()) if (other.hi) server.send(JSON.stringify({ t: "join", id: other.id, name: other.name, look: other.look, ...(other.disguise ? { disguise: other.disguise } : {}), ...(other.mobile ? { mobile: true as const } : {}) } satisfies Join));
+    if (lobby) this.startBots();
+    if (player.bots) for (const join of this.bots?.joins ?? []) server.send(JSON.stringify(join));
     this.helis.forEach((state, h) => server.send(JSON.stringify({ t: "heli", h, state, take: 0 } satisfies Heli)));
     server.send(JSON.stringify({ t: "fsae", at: this.fsaeAt } satisfies Fsae));
     server.send(JSON.stringify(this.sky));
@@ -116,6 +129,7 @@ export class Room implements DurableObject {
       if (hit) { // a punch lands on one player: only they hear about it
         const mounted = isMountedHit(hit.move);
         if (!me.hi || hit.to === me.id || (mounted && me.ride !== 1 && me.ride !== 2) || (hit.move === BITE_HIT && !me.squirrel)) return;
+        if (this.bots?.has(hit.to)) { this.toBotClients(this.bots.hit(hit.to, hit.yaw, mounted ? (isSlapHit(hit.move) ? 2 : 0) : hit.move, hit.move === BITE_HIT, Date.now())); return; }
         for (const [s, p] of this.players) {
           if (p.id !== hit.to || !p.hi) continue;
           const move = mounted && !p.social ? (isSlapHit(hit.move) ? 2 : 0) : hit.move;
@@ -181,6 +195,8 @@ export class Room implements DurableObject {
     const out = relayPose(data, me.id);
     if (out) this.trackRun(me, decodePose(data));
     if (out) this.broadcast(out, from, legacyRelayedPose(out));
+    const pose = out && this.bots ? decodePose(data) : null;
+    if (pose) this.bots!.seen(me.id, pose, Date.now());
     if (out && (ride === 3 || this.fsaeDriver === me.id)) this.trackFsae(me, decodePose(data));
   }
 
@@ -211,7 +227,7 @@ export class Room implements DurableObject {
     if (m.t === "tquit") { this.leaveGame(me.id); return; }
     const other = m.t === "tinvite" ? m.to : m.from;
     const found = [...this.players].find(([, p]) => p.id === other && p.hi);
-    if (!found) return;
+    if (!found) { if (m.t === "tinvite" && this.bots?.has(other)) setTimeout(() => { try { from.send(JSON.stringify({ t: "trefused", id: other, busy: false } satisfies TagRefused)); } catch { /* closing */ } }, 2000); return; } // a fake player takes a moment, then says no
     const [socket] = found, now = Date.now();
     const send = (to: WebSocket, msg: TagInvited | TagRefused): void => { try { to.send(JSON.stringify(msg)); } catch { /* closing */ } };
     if (m.t === "tinvite") {
@@ -357,8 +373,34 @@ export class Room implements DurableObject {
     for (const [s, p] of this.players) if (s !== except) { try { s.send(p.social ? msg : legacy); } catch { /* closing */ } }
   }
 
+  private startBots(): void {
+    if (this.bots || !CONFIG.bot.count) return;
+    try { this.bots = new BotLobby((campus ??= readFlatMap(campusBin)), Date.now()); } catch (error) { console.error("bots", error); return; }
+    this.botTimer = setInterval(() => {
+      try {
+        const { joins, leaves, news } = this.bots!.tick(Date.now(), this.players.size);
+        for (const id of leaves) this.toBotClients(JSON.stringify({ t: "leave", id } satisfies Leave));
+        for (const join of joins) this.toBotClients(JSON.stringify(join));
+        this.toBotClients(news);
+      } catch (error) { console.error("bots", error); this.stopBots(); } // the lobby carries on without them
+    }, CONFIG.bot.aheadMs);
+  }
+
+  private stopBots(): void {
+    if (this.botTimer) clearInterval(this.botTimer);
+    for (const { id } of this.bots?.joins ?? []) this.toBotClients(JSON.stringify({ t: "leave", id } satisfies Leave));
+    this.bots = this.botTimer = null;
+  }
+
+  /** Games from before there were fake players do not ask for them, and would not know what to do with one. */
+  private toBotClients(msg: string | ArrayBuffer | null): void {
+    if (msg !== null) for (const [s, p] of this.players) if (p.bots) { try { s.send(msg); } catch { /* closing */ } }
+  }
+
   private drop(ws: WebSocket, p: Player): void {
     if (!this.players.delete(ws)) return;
+    this.bots?.gone(p.id);
+    if (!this.players.size) this.stopBots(); // an empty room does no work
     if (!this.players.size && this.sweeper) { clearInterval(this.sweeper); this.sweeper = null; }
     this.ids.delete(p.id);
     this.clearSeats(p.id);

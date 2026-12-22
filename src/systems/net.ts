@@ -11,6 +11,7 @@ import { fetchStatus, isFull } from "../net/lobby";
 import { hasRoom, seatSpot } from "../net/seat";
 import { aboardAny, HELI_COUNT, padHeli, type HeliPose, type HeliState } from "../net/heli";
 import type { WeatherKind } from "../world/weatherMath";
+import { clockGap, decodeBots, type BotNews, type BotSwing } from "../net/botWire";
 import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, PING, PONG, type Disguise, type FsaeRest, type NetDrone, type NetPose, type RideCode, type SnowThrow, type SnowThrown, type TagInvited, type TagOut, type TagRefused } from "../net/protocol";
 import type { TagGame } from "../net/tag";
 import { leftBehindDone } from "../net/leftBehind";
@@ -88,6 +89,11 @@ export class Net implements System {
   private boardWait = 0; // seconds until another board request may go out
   private retry: ReturnType<typeof setTimeout> | null = null;
   heightAt: (x: number, z: number) => number = () => 0;
+  /** Where feet go, patios and bridges included: the relay does not know how high the ground is under a fake player. */
+  floorAt: (x: number, z: number) => number = () => 0;
+  private struck = new Map<number, number>(); // when we last hit whom, ms
+  private botGap = Infinity; // our clock minus the relay's, ms
+  private swings: (BotSwing & { due: number })[] = []; // punches fake players throw at us, waiting for the moment we see them
   /** The sidewalks, for players who left to stroll along. Null until the map is loaded: they stand until then. */
   walkGraph: Graph | null = null;
 
@@ -211,7 +217,7 @@ export class Net implements System {
     let best = 0, near: number = CONFIG.rides.mountRange;
     for (const [id, r] of this.remotes) {
       const s = r.shown;
-      if (!s || !s.ride || s.fsae || this.seats.has(id) || !hasRoom(s.ride, this.seatedWith(id))) continue;
+      if (!s || !s.ride || s.fsae || r.bot || this.seats.has(id) || !hasRoom(s.ride, this.seatedWith(id))) continue;
       const d = Math.hypot(s.x - p.x, s.z - p.z);
       if (d < near && Math.abs(s.y - p.y) < 2) { best = id; near = d; }
     }
@@ -261,6 +267,14 @@ export class Net implements System {
     if (!t) return false;
     const wireMove = mounted && !this.social ? (isSlapHit(move) ? 2 : 0) : move;
     this.sendHit(t.id, yaw, wireMove);
+    return true;
+  }
+
+  /** A bike or scooter floors fake players on contact, as it does the crowd. True when it got one. */
+  rideInto(x: number, y: number, z: number, yaw: number): boolean {
+    const H = CONFIG.crowd.hit, t = this.online ? this.target(x, y, z, H.reach, yaw, H.closing) : null;
+    if (!t || !this.remotes.get(t.id)!.bot) return false;
+    this.sendHit(t.id, yaw, H.launch);
     return true;
   }
 
@@ -316,6 +330,9 @@ export class Net implements System {
   }
 
   private sendHit(id: number, yaw: number, move: number): void {
+    const now = performance.now();
+    if (now - (this.struck.get(id) ?? -Infinity) < N.hitGapMs) return; // a bumper strikes every frame until they are seen to fall, and the relay cuts off a flood
+    this.struck.set(id, now);
     this.ws!.send(JSON.stringify({ t: "hit", to: id, yaw, move }));
   }
 
@@ -359,7 +376,7 @@ export class Net implements System {
     if (room === null) return;
     this.retry = null;
     this.connection = "connecting";
-    const ws = (this.ws = new WebSocket(`${this.opts.url}?room=${encodeURIComponent(room)}&key=${this.key}`));
+    const ws = (this.ws = new WebSocket(`${this.opts.url}?room=${encodeURIComponent(room)}&key=${this.key}&bots=1`));
     ws.binaryType = "arraybuffer";
     this.openedAt = this.quiet = this.pingWait = 0;
     this.pings = false;
@@ -416,6 +433,8 @@ export class Net implements System {
     this.quiet = 0;
     if (data === PONG) return;
     if (typeof data !== "string") {
+      const news = decodeBots(data);
+      if (news) { this.botNews(news, now); return; }
       const m = decodeRelayed(data);
       if (!m || m.id === this.selfId) return;
       const remote = this.remotes.get(m.id);
@@ -461,7 +480,7 @@ export class Net implements System {
     this.remove(m.id); // a join for someone we know is a new look
     for (const l of this.left) if (l.who.name === m.name) l.age = Infinity; // they are back: the real one replaces the NPC they left (it goes on the next update)
     this.kit ??= new RemoteKit(this.scene);
-    const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look, (x, z) => this.heightAt(x, z), m.disguise ?? null, m.mobile === true);
+    const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look, (x, z) => this.heightAt(x, z), m.disguise ?? null, m.mobile === true, m.bot === true);
     rp.hidden = aboardAny(this.helis, m.id) >= 0;
     const d = this.seats.get(m.id);
     if (d) rp.anchor = () => this.rideOf(d); // they were already riding along when we arrived
@@ -469,9 +488,37 @@ export class Net implements System {
     this.changed();
   }
 
+  /** What the fake players do over the next second. It replaces whatever they were going to do from then on. */
+  private botNews({ t, tracks, swings }: BotNews, now: number): void {
+    this.botGap = clockGap(this.botGap, t, now);
+    const from = t + this.botGap;
+    for (const { id, poses } of tracks) {
+      const r = this.remotes.get(id);
+      if (!r) continue;
+      r.cancelFrom(from);
+      this.swings = this.swings.filter((s) => s.from !== id || s.due < from);
+      poses.forEach(({ h, ...p }, i) => r.push({ ...p, y: this.floorAt(p.x, p.z) + h, glide: false, squirrel: false }, from + i * CONFIG.bot.sampleMs));
+    }
+    for (const s of swings) if (s.to === this.selfId) this.swings.push({ ...s, due: from + s.at });
+  }
+
+  /** A fake player's punch lands if we still stand where it swings, on our screen. */
+  private takeSwings(now: number): void {
+    if (!this.swings.length) return;
+    const due = this.swings.filter((s) => s.due <= now), me = this.walker.pose;
+    this.swings = this.swings.filter((s) => s.due > now);
+    for (const s of due) {
+      const p = this.remotes.get(s.from)?.shown;
+      if (p && !this.walker.indoors && Math.hypot(p.x - me.x, p.z - me.z) < CONFIG.avatar.punch.reach && Math.abs(p.y - me.y) < CONFIG.colliders.personH) this.onHit(s.yaw, s.move, this.nameOf(s.from));
+    }
+  }
+
+  /** Real players only: fake ones do not make anybody send less or see a smaller crowd. */
+  private get people(): RemotePlayer[] { return [...this.remotes.values()].filter((r) => !r.bot); }
+
   /** Someone came or went, or our connection changed. */
   private changed(): void {
-    this.onChange(this.others, this.online);
+    this.onChange(this.people.map((r) => r.name), this.online);
   }
 
   private remove(id: number): void {
@@ -493,6 +540,9 @@ export class Net implements System {
 
   private clear(): void {
     this.social = false;
+    this.struck.clear();
+    this.botGap = Infinity;
+    this.swings = [];
     this.onTag(null, 0, undefined);
     this.selfId = 0;
     this.fsaeRest = undefined;
@@ -511,10 +561,11 @@ export class Net implements System {
     const now = performance.now();
     this.boardWait = Math.max(0, this.boardWait - dt);
     this.watch(dt);
-    const sendHz = Math.max(N.minSendHz, N.sendHz - Math.floor(this.remotes.size / N.playersPerRateStep));
+    const sendHz = Math.max(N.minSendHz, N.sendHz - Math.floor(this.people.length / N.playersPerRateStep));
     const sendInterval = 1 / sendHz;
     const delayMs = N.delayMs + (sendInterval - 1 / N.sendHz) * 1000;
     for (const r of this.remotes.values()) r.update(dt, now, delayMs);
+    this.takeSwings(now - delayMs);
     const me = this.walker.body.position;
     this.left = this.left.filter((l) => {
       l.age += dt;

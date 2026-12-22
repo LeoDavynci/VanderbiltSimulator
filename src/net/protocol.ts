@@ -174,7 +174,7 @@ export const PING = "ping", PONG = "pong";
 export const cleanKey = (raw: string | null): string | null => (raw && /^[0-9a-f]{32}$/.test(raw) ? raw : null);
 export type Disguise = "chancellor" | "mrC" | null;
 export const cleanDisguise = (raw: unknown): Disguise => (raw === "chancellor" || raw === "mrC" ? raw : null);
-export interface Join { t: "join"; id: number; name: string; look: object | null; disguise?: Disguise; mobile?: true } // mobile: they play on a phone or tablet
+export interface Join { t: "join"; id: number; name: string; look: object | null; disguise?: Disguise; mobile?: true; bot?: true } // mobile: they play on a phone or tablet. bot: a fake player the relay runs
 export interface DisguiseOut { t: "disguise"; disguise: Disguise; token: string }
 export interface Leave { t: "leave"; id: number }
 /** A landed punch or ram. Client to server it names the victim (`to`); the server passes it to that player alone, naming the attacker (`from`). */
@@ -400,7 +400,7 @@ export function parseServerMsg(text: string): ServerMsg | null {
     if (m.t === "leave") return { t: "leave", id: m.id };
     if (m.t === "join") {
       const disguise = cleanDisguise(m.disguise);
-      return { t: "join", id: m.id, name: cleanName(m.name), look: cleanLook(m.look), ...(disguise ? { disguise } : {}), ...(m.mobile === true ? { mobile: true as const } : {}) };
+      return { t: "join", id: m.id, name: cleanName(m.name), look: cleanLook(m.look), ...(disguise ? { disguise } : {}), ...(m.mobile === true ? { mobile: true as const } : {}), ...(m.bot === true ? { bot: true as const } : {}) };
     }
   } catch { /* not ours */ }
   return null;

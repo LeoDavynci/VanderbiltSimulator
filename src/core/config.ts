@@ -22,6 +22,31 @@ export const CONFIG = {
   jump: { cutMul: 0.5, cutMinSec: 0.06, apexSpeed: 1.5, apexMul: 0.55, fallMul: 1.6, terminal: 30, airBleed: 2, hardLandSpeed: 14,
     dip: { minSpeed: 5, perSpeed: 0.02, max: 0.3, sec: 0.1 },
     dust: { minSpeed: 7, fullSpeed: 20, puffs: 26, lifeSec: 0.7, size: [0.25, 1.1] as const, spread: 2.2, alpha: 0.35, color: [0.78, 0.72, 0.62] as const } },
+  // The fake players in the lobby (src/npc/botLobby.ts), run by the relay: scripts pressing a player's keys. turnStiff and turnDamp are a
+  // spring on the view, under damped so a fast flick overshoots and corrects. reactSec: how late it notices you. pickFightSec:
+  // how often it decides out of nowhere to go and hit you (within huntM). Odds are 0..1, ranges are picked from evenly.
+  // count: how many are online while nobody real is; each real player takes the place of one. 0 turns them off.
+  // airMs: a player off the ground longer than this is flying or swinging, out of reach.
+  // Once a second (aheadMs) the relay works out where they will be for the next second, in physics steps of 1/hz, and sends a pose every sampleMs.
+  bot: { count: 8, airMs: 800, aheadMs: 1000, sampleMs: 100, hz: 30, trappedSec: 4, spawnRingM: [15, 90] as const, maxVisitors: 2, goalM: [8, 55] as const, arriveM: 1.5, leashM: 80, turnStiff: 100, turnDamp: 18, turnMax: 9, cruiseTurn: 3.5, leadSec: 0.6, leadM: 3, goalTries: 4, feelSecs: 0.2, feelM: 8, aimDeg: 110, walkOdds: 0.05,
+    lookOdds: 0.3, lookSec: [0.6, 3] as const, flickSec: [0.25, 0.9] as const, shuffleOdds: 0.35, jumpEvery: [2, 8] as const, jumpHoldSec: [0.04, 0.4] as const, hopOdds: 0.3,
+    sideOdds: 0.35, sideSec: [0.3, 1.1] as const, slideEvery: [3, 10] as const, rideMinM: 22, rideOdds: 0.55, dismountM: 4,
+    noticeM: 18, reactSec: [0.25, 0.8] as const, visitOdds: 0.6, ignoreSec: [8, 25] as const, greetM: 2.5, greetSec: [1.5, 4] as const, emoteOdds: 0.5,
+    pickFightSec: [15, 40] as const, huntM: 45, chaseSec: 12, hostileOdds: 0.5, strikeM: 1.6, fightSec: [3, 9] as const, swingSec: [0.45, 1.3] as const,
+    revengeOdds: 0.7, fleeSec: [2, 5] as const, stuckSec: 0.35, giveUpSec: 1.3,
+    waypointM: 2.5, crumbM: 3, hopSpeed: 5, stuckSpeed: 0.8, unstickSec: 0.7, mateM: 14, mateOdds: 0.5, stareOdds: 0.45,
+    // They come and go. Every blockSec a place in the lobby is held by one player until somewhere in cutSec and then by another, each turning up
+    // awaySec after the one before left, so nobody stays past blockSec; lingerSec: how much longer a fight may keep them. hueChange: least degrees
+    // between a newcomer's map color and that of the one it replaces. ids: theirs in the room, clear of the real players' low ones.
+    blockSec: 600, cutSec: [180, 420] as const, awaySec: [10, 60] as const, lingerSec: 60, hueChange: 80, ids: [17, 254] as const,
+    // Not everyone plays the same way: each bot takes one of these over the numbers above.
+    personas: [
+      {}, // ordinary
+      { walkOdds: 0, slideEvery: [1.5, 5], jumpEvery: [0.8, 3], hopOdds: 0.55, lookOdds: 0.1, hostileOdds: 0.85, pickFightSec: [10, 25] }, // sweat
+      { walkOdds: 0.45, lookOdds: 0.6, lookSec: [1.5, 6], jumpEvery: [8, 20], rideOdds: 0.25, hostileOdds: 0.1, pickFightSec: [60, 120], emoteOdds: 0.7 }, // chill
+      { jumpEvery: [0.6, 2.5], hopOdds: 0.6, sideOdds: 0.7, emoteOdds: 0.9, greetSec: [2.5, 6], shuffleOdds: 0.8 }, // goof
+    ],
+  },
   // Parkour and air feel, values borrowed from the reference game's tuning (meters, seconds).
   moves: { groundGraceSec: 0.08, coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.5, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7,
     mantleMin: 0.45, mantleMax: 2.1, mantleSec: 0.35, vaultMax: 1.25, vaultMaxThickness: 1.5, vaultMinSpeed: 4.0, vaultSec: 0.28, vaultClear: 0.25,
@@ -1967,7 +1992,7 @@ export const CONFIG = {
   },
   mySchedule: { autosaveMs: 1200, minLoadMs: 600, maxClasses: 30, maxFileBytes: 5_000_000, maxPages: 6, lineTolerance: 2, maxPasteChars: 20_000 }, // limits for the class schedule import; lineTolerance is PDF units within which text counts as one line
   account: { ...SUPABASE, emailDomain: "vanderbilt.edu", codeLength: 6, passwordMin: 8, resendSec: 60 },
-  net: { url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 5, minSendHz: 3, playersPerRateStep: 10, delayMs: 250, lobby: "lobby", dayMinutes: 96, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2,
+  net: { botClockCreepMs: 1, hitGapMs: 300, url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 5, minSendHz: 3, playersPerRateStep: 10, delayMs: 250, lobby: "lobby", dayMinutes: 96, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2,
     // A dropped connection: retry at once if it had lasted steadySec, keep the others on screen for holdSec, and say so after warnSec. Silent for pingSec: ask the relay for a sign of life, warn at weakSec, give up at deadSec.
     steadySec: 5, holdSec: 10, warnSec: 1, pingSec: 2, weakSec: 4, deadSec: 10, stallMs: 1000,
     tagHeight: 0.35, squirrelTagLift: 1.6, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, teleportM: 30 },

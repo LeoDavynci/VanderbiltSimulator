@@ -13,6 +13,9 @@ on:
       - 'shared/centroid.ts'
       - 'public/world/buildings.json' # the daily race route is worked out from it
       - 'shared/supabase.ts'
+      - 'src/npc/bot*.ts' # the fake players and how they move
+      - 'src/npc/flatMap.ts'
+      # They also read src/core/config.ts, which changes too often to list: after changing CONFIG.bot, run this workflow by hand.
       - '.github/workflows/deploy-relay.yml'
   workflow_dispatch:
 
