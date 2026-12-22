@@ -400,7 +400,7 @@ const race = game.add(new DailyRace(game.events, input, {
   buildings: () => raceSpots(allBuildings),
   spot: (x, z) => mapInfo?.data.landing(x, z, (px, pz) => chunkAvailable(mapInfo!.available, px, pz)) ?? null,
   pos: () => walker.body.position,
-  onFoot: () => walker.enabled && !walker.riding && !walker.squirrel && !walker.flying && !walker.seated && !walker.netState.glide && !walker.netState.web && (helicopter?.seat ?? "none") === "none",
+  allowed: () => walker.enabled && (!walker.riding || walker.ridingTwoWheeler) && !walker.squirrel && !walker.flying && !walker.seated && !walker.netState.glide && !walker.netState.web && (helicopter?.seat ?? "none") === "none",
   online: () => net.online,
   me: () => net.name,
   tagging: () => walker.onFootOnly,

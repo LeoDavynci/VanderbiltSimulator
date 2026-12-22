@@ -41,8 +41,12 @@ export class ModeSwitch implements System {
   /** A switch is playing, or the drone is lifting off or setting down beside the player. Presses wait for it to finish. */
   get busy(): boolean { return this.transition.busy || (this.drone()?.busy ?? false); }
 
-  /** Why every slot but walking is off right now, or "". */
-  private get lock(): string { return this.walker.onFootOnly ? "Not during tag" : this.racing() ? "Not during a speed run" : ""; }
+  /** Why this slot is off because of a game, or "". */
+  private lock(id: ModeId | "meteor"): string {
+    if (id === "walk") return "";
+    if (this.walker.onFootOnly) return "Not during tag";
+    return this.racing() && id !== "bike" && id !== "scooter" ? "Not during a speed run" : "";
+  }
 
   private current(): ModeId {
     return activeMode({ squirrel: !!this.walker.squirrel, ride: this.rides.rideKind, drone: this.droneUp, swing: this.walker.swingMode });
@@ -55,18 +59,18 @@ export class ModeSwitch implements System {
     this.transition.update(dt);
     const now = this.current();
     if (this.walker.swingMode && now !== "swing" && now !== "walk" && !this.transition.busy) this.walker.swingMode = false; // got on a ride by hand: swing is off
-    const locked = !!this.lock;
-    if (locked) { this.walker.swingMode = false; if (now !== "walk" && !this.busy) this.select("walk"); } // tag or a speed run: back on foot, whatever we were in
-    if (this.meteor?.selected && (locked || now !== "walk")) this.meteor.selected = false;
+    if (this.lock("swing")) this.walker.swingMode = false;
+    if (this.lock(now) && !this.busy) this.select("walk"); // tag or a speed run: out of whatever it does not allow
+    if (this.meteor?.selected && (this.lock("meteor") || now !== "walk")) this.meteor.selected = false;
     this.view.setMeteorVisible(this.meteor?.active ?? false);
     this.view.set(this.meteor?.selected ? "meteor" : this.transition.target ?? now);
     if ((this.poll -= dt) <= 0) {
       this.poll = H.pollSec;
       for (const slot of SLOTS) {
-        const dim = slot.id !== "walk" && (locked || slot.id !== now) && (locked || this.blocked || (slot.id === "car" && !this.rides.roadNear(H.carRoadM)));
+        const locked = !!this.lock(slot.id), dim = slot.id !== "walk" && (locked || slot.id !== now) && (locked || this.blocked || (slot.id === "car" && !this.rides.roadNear(H.carRoadM)));
         this.view.setDim(slot.id, dim);
       }
-      this.view.setDim("meteor", locked || this.blocked || !this.walker.enabled || !!this.walker.squirrel || this.walker.riding);
+      this.view.setDim("meteor", !!this.lock("meteor") || this.blocked || !this.walker.enabled || !!this.walker.squirrel || this.walker.riding);
     }
     if (!this.walker.enabled && !this.droneUp) return; // a menu, the helicopter or a door scene has the keys
     for (const slot of SLOTS) if (this.input.pressed(slot.code)) { this.select(slot.id); break; }
@@ -83,7 +87,8 @@ export class ModeSwitch implements System {
 
   private toggleMeteor(): void {
     if (!this.meteor?.active || this.busy) return;
-    if (this.lock) { this.view.nope("meteor"); this.view.warn(this.lock); return; }
+    const why = this.lock("meteor");
+    if (why) { this.view.nope("meteor"); this.view.warn(why); return; }
     if (this.blocked) {
       this.view.nope("meteor");
       this.view.warn(this.walker.indoors ? "Step outside first" : "Not right now");
@@ -103,7 +108,8 @@ export class ModeSwitch implements System {
     if (this.busy) return; // one switch at a time: no stacked vehicles, no half finished states
     const cur = this.current(), target = targetMode(cur, pressed);
     if (target === cur) return;
-    if (target !== "walk" && this.lock) return this.refuse(pressed, this.lock);
+    const why = this.lock(target);
+    if (why) return this.refuse(pressed, why);
     if (target !== "walk" && this.blocked) return this.refuse(pressed, this.walker.indoors ? "Step outside first" : "Not right now");
     if (target === "car" && !this.rides.roadNear(H.carRoadM)) return this.refuse(pressed, "Stand near a road to get a car");
     if (isVehicle(cur) && this.walker.airborne) return this.refuse(pressed, "Land first");

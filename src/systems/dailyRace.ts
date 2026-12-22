@@ -17,7 +17,7 @@ export interface RaceHost {
   buildings(): readonly RaceBuilding[]; // named buildings, empty until the map data arrives
   spot(x: number, z: number): Pt | null; // the closest open ground, null until the map has loaded
   pos(): Pt;
-  onFoot(): boolean;
+  allowed(): boolean; // walking, running, or on a bike or scooter
   talking?(): boolean; // a conversation has E
   online(): boolean;
   me(): string | null; // your name on the board
@@ -29,7 +29,7 @@ export interface RaceHost {
 }
 
 // Walk into the ring at one of the day's starts and press E: the clock runs until you reach the finish ring.
-// K sends you back to the start, L cancels. On foot only. The clock is wall time, so pausing does not stop it.
+// K sends you back to the start, L cancels. Running, biking or scooting only. The clock is wall time, so pausing does not stop it.
 export class DailyRace implements System {
   private today: { day: string; races: RaceRun[] } | null = null;
   private active: RaceRun | null = null;
@@ -110,12 +110,12 @@ export class DailyRace implements System {
     const today = this.today;
     if (!today) return;
     const p = this.host.pos(), now = performance.now();
-    // A jump in position (a teleport, a ride) or anything but walking and running voids the run.
+    // A jump in position (a teleport, a ride) or anything but running, a bike or a scooter voids the run.
     const moved = this.last ? Math.hypot(p.x - this.last.x, p.z - this.last.z) / Math.max((now - this.last.t) / 1000, 0.05) : 0;
     this.last = { x: p.x, z: p.z, t: now };
     const run = this.active;
     if (!run) {
-      const free = this.host.onFoot() && !this.host.tagging?.() && !this.host.talking?.();
+      const free = this.host.allowed() && !this.host.tagging?.() && !this.host.talking?.();
       const i = free ? today.races.findIndex((r) => Math.hypot(p.x - r.from.x, p.z - r.from.z) <= R.ringM) : -1, at = today.races[i];
       this.prompt(at ? `${raceName(i)}: race to ${at.to.name}` : "");
       if (!at || !this.input.pressed("KeyE")) return;
@@ -134,8 +134,8 @@ export class DailyRace implements System {
       this.last = null;
       return this.host.warp(run.from);
     }
-    if (!this.host.onFoot() || this.host.tagging?.() || moved > R.maxSpeed) {
-      this.toast("Race void", "On foot only. Head back to the start.");
+    if (!this.host.allowed() || this.host.tagging?.() || moved > R.maxSpeed) {
+      this.toast("Race void", "Feet, bikes and scooters only. Head back to the start.");
       return this.cancel();
     }
     const sec = (now - this.startedAt) / 1000, left = Math.hypot(run.to.x - p.x, run.to.z - p.z);
