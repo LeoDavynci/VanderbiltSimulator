@@ -40,6 +40,12 @@ export class Sculpt {
     return [this.at[0] + (x * this.cos + z * this.sin) * k, this.at[1] + y * k, this.at[2] + (z * this.cos - x * this.sin) * k];
   }
 
+  /** Local position of a world point. */
+  local([x, y, z]: V): V {
+    const dx = (x - this.at[0]) / this.size, dz = (z - this.at[2]) / this.size;
+    return [dx * this.cos - dz * this.sin, (y - this.at[1]) / this.size, dx * this.sin + dz * this.cos];
+  }
+
   private turn([x, y, z]: V): V { return [x * this.cos + z * this.sin, y, z * this.cos - x * this.sin]; }
 
   /** A piece with its own origin, heading and scale inside this one, optionally in another mesh. */

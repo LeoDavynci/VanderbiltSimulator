@@ -137,7 +137,6 @@ function bandshell({ s, f }: Ctx): void {
   // Dressing rooms behind.
   s.box(0, -0.8, back[1] - 2.6, 2 * back[0] - 0.8, 3.9, 5.1, brick);
   s.box(0, 3.1, back[1] - 2.6, 2 * back[0] - 0.4, 0.26, 5.5, B.membrane);
-  f.box(2.4, 0, back[1] - 5.18, 1, 2.1, 0.06, C.iron);
 }
 
 /** Open hall: a low hipped metal roof lined in cedar on paired steel posts, over a sandstone-edged floor. */
@@ -242,8 +241,9 @@ function croquetCafe({ s, f }: Ctx): void {
     B.stripes.forEach((tone, i) => trim.box(0, base + 0.42 + i * 0.07, out * 0.035, len - 0.2, 0.06, 0.012, tone));
     for (let i = 0; i <= 5; i++) trim.box(-len / 2 + (i * len) / 5, base - 0.08, 0, 0.09, head - base + 0.05, 0.12, white);
     for (const y of [base + 0.35, base + 1.05]) trim.box(0, y, 0, len, 0.05, 0.09, white);
-    f.box(e * (x1 + 0.02), 1.15, -3.4, 0.05, 1.1, 2.4, glass); f.box(e * (x1 + 0.03), 1.1, -3.4, 0.06, 0.06, 2.5, white);
-    s.box(e * 6.35, -0.3, 1.9, 0.12, 3.12, 0.12, white); // porch posts at the wide eaves
+    const wz = e > 0 ? -5.2 : -3.4, wide = e > 0 ? 1.6 : 2.4; // side windows, clear of the doors in shared/fitCentennialBuildings.ts
+    f.box(e * (x1 + 0.02), 1.15, wz, 0.05, 1.1, wide, glass); f.box(e * (x1 + 0.03), 1.1, wz, 0.06, 0.06, wide + 0.1, white);
+    s.box(e * 6.35, -0.3, 3.2, 0.12, 3.12, 0.12, white); // porch posts at the wide eaves
     s.box(e * 6.35, -0.3, -5.6, 0.12, 3.12, 0.12, white);
   }
   // Gable: ridge over the prow, eaves wider than the walls, a deep white fascia.
@@ -255,7 +255,6 @@ function croquetCafe({ s, f }: Ctx): void {
     s.prism([[e * x1, head, shoulder], [0, head, prow], [0, head, prow - 0.2], [e * x1, head, shoulder - 0.2]], [[e * x1, 3.18, shoulder], [0, 4.7, prow], [0, 4.7, prow - 0.2], [e * x1, 3.18, shoulder - 0.2]], white);
   }
   f.box(0, 3.25, prow + 0.06, 0.26, 0.85, 0.12, white); // emblem on the point of the gable
-  s.box(-x1 - 0.02, 0.08, 1.4, 0.1, 2.15, 1.05, C.iron); // service door
 }
 
 /** Six-post gazebo by the east shore. */

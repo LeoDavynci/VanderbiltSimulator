@@ -56,6 +56,13 @@ about a meter) and against live OpenStreetMap.
 - Retired: the pre-2021 center lines and fountain circle on the Great Lawn, and the car parks under the pavilion and the cafe lawn.
 - Widths of the lake loop, the lawn drive and the Parthenon walks now match the satellite view.
 
+## Walked as a visitor, checked as an architect
+
+`tests/unit/centennial-walk.test.ts` floods the real collision geometry with the avatar's size and step height (`tools/validate/walkAudit.ts`)
+and fails when a door or landmark cannot be reached, a way through is too narrow for two abreast, a door is buried, blocked or missing, rails
+cross, patio furniture leaves its paving, or a park walk ends in the grass. Open shelters carry an `openAir` doorstep, so they never prompt.
+The cafe rail has straight cables: the real one is X-braced, the owner asked for no crossed fences.
+
 ## Not certain
 
 - The north side was rebuilt in 2026 and the satellite view predates the finish. The pavilion's length and the exact line of the walks round it and

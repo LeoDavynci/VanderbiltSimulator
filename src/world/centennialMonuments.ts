@@ -1,6 +1,6 @@
 // Monuments, benches and park pieces of Centennial Park, modelled by eye from the photos listed in docs/centennial-park.md.
 // Pure, no Babylon imports. Each piece fills a solid mesh (the player bumps into it) and a fine mesh (drawn only).
-import type { Monument, MonumentKind } from "../../shared/centennialPark";
+import { PATIO_PLANTERS, PATIO_RAIL, PATIO_TABLES, type Monument, type MonumentKind } from "../../shared/centennialPark";
 import { CONFIG } from "../core/config";
 import type { FurnitureSeat } from "../props/furnitureSeats";
 import { emptyMesh, type MeshData, type V } from "./buildingGeometry";
@@ -331,9 +331,9 @@ const BUILD: Record<MonumentKind, (site: Site) => void> = {
 
   // Striped umbrellas over slatted tables, planters, and the crossed cable rail along the drive.
   cafePatio(site) {
-    const { solid: s, fine: f } = site, spots = [[-1.6, 5.4], [3, 6.6], [7.4, 4.6], [1, 1.2], [5.4, 0.6], [9.6, 0], [2.6, -4], [7.2, -4.6]] as const;
-    spots.forEach(([x, z], i) => {
-      const y = site.ground(x, z), tone = C.umbrellas[i % C.umbrellas.length]!, t = s.part([x, y, z], i * 0.7), g = f.part([x, y, z], i * 0.7);
+    const { solid: s, fine: f } = site, spots = PATIO_TABLES;
+    spots.forEach(([wx, wz], i) => {
+      const [x, , z] = s.local([wx, 0, wz]), y = site.ground(x, z), tone = C.umbrellas[i % C.umbrellas.length]!, t = s.part([x, y, z], i * 0.7), g = f.part([x, y, z], i * 0.7);
       t.lathe(0, 0, 0, [[0.24, 0], [0.24, 0.06], [0.03, 0.08], [0.03, 2.62], [0, 2.66]], 8, C.whiteStone);
       t.lathe(0, 0.7, 0, [[0, 0], [0.44, 0], [0.44, 0.035], [0, 0.035]], 12, C.whiteStone);
       for (let k = 0; k < 8; k++) { // canopy gores, alternating with white, and their valance
@@ -350,18 +350,21 @@ const BUILD: Record<MonumentKind, (site: Site) => void> = {
         site.out.seats.push({ ...sitAt(chair, [0, 0.46, 0], 0, 0.46), kind: "chair" });
       }
     });
-    for (const [x, z] of [[-3, 8.6], [5.2, 9.2], [11.4, 3]] as const) {
-      const y = site.ground(x, z);
+    for (const [wx, wz] of PATIO_PLANTERS) {
+      const [x, , z] = s.local([wx, 0, wz]), y = site.ground(x, z);
       s.lathe(x, y, z, [[0.36, 0], [0.42, 0.62], [0.36, 0.62], [0.34, 0.54], [0, 0.54]], 14, C.iron);
       for (let i = 0; i < 7; i++) f.ball(x + Math.sin(i * 2.4) * 0.22, y + 0.7 + (i % 3) * 0.05, z + Math.cos(i * 2.4) * 0.22, 0.17, 0.15, 0.17, i % 2 ? C.leaf : C.petalPink, 6);
     }
-    const rail = [[13.4, -8], [13.4, 1], [12.4, 9.8], [4.2, 11.6], [-4.4, 11.8]] as const;
+    // Straight cable rail just inside the paving, from the back corner to the front. The side toward the cafe and the walk stays open.
+    const rail = PATIO_RAIL.map(([x, z]) => s.local([x, 0, z]));
     for (let i = 1; i < rail.length; i++) {
-      const [ax, az] = rail[i - 1]!, [bx, bz] = rail[i]!, n = Math.round(Math.hypot(bx - ax, bz - az) / 2.1);
-      for (let k = 0; k < n; k++) {
-        const at = (t: number, up: number, r: number): [number, number, number, number] => { const q = (k + t) / n, x = ax + (bx - ax) * q, z = az + (bz - az) * q; return [x, site.ground(x, z) + up, z, r]; };
-        s.limb([at(0, -0.1, 0.022), at(0, 0.95, 0.022)], 6, C.iron);
-        for (const [a, b] of [[0.95, 0.95], [0.1, 0.92], [0.92, 0.1]] as const) f.limb([at(0, a, 0.012), at(1, b, 0.012)], 4, C.iron);
+      const [ax, , az] = rail[i - 1]!, [bx, , bz] = rail[i]!, n = Math.round(Math.hypot(bx - ax, bz - az) / 1.9);
+      for (let k = 0; k <= n; k++) {
+        const at = (t: number, up: number, r: number): [number, number, number, number] => { const q = Math.min(1, (k + t) / n), x = ax + (bx - ax) * q, z = az + (bz - az) * q; return [x, site.ground(x, z) + up, z, r]; };
+        s.limb([at(0, -0.1, 0.03), at(0, 1.02, 0.03)], 6, C.iron);
+        if (k === n) continue;
+        s.limb([at(0, 1, 0.026), at(1, 1, 0.026)], 6, C.iron);
+        for (const up of [0.2, 0.4, 0.6, 0.8]) f.limb([at(0, up, 0.008), at(1, up, 0.008)], 4, C.iron);
       }
     }
   },

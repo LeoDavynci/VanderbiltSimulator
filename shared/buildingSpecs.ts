@@ -120,7 +120,7 @@ export interface GardenWall { points: [number, number, number][]; side: 1 | -1; 
 export interface ArchDoor { u: number; w: number; y: number; width: number; height: number; rise: number }
 // A fitted entrance lies on a wall and faces +u unless an axis or flip is supplied. Its y is the threshold above the building base.
 export interface DoorTravel { u: number; w: number; y: number; turn: number; prompt: string }
-export interface FittedDoor { name?: string; turn?: number; paint?: "green" | "black" | "cream"; u: number; w: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; pointed?: boolean; glazed?: boolean; storefront?: true | "ivory" | "green" | "double"; painted?: true; fanlight?: true; iron?: boolean; hood?: boolean; visual?: false; travel?: DoorTravel; buttrick?: ButtrickDoor }
+export interface FittedDoor { name?: string; turn?: number; paint?: "green" | "black" | "cream"; u: number; w: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; pointed?: boolean; glazed?: boolean; storefront?: true | "ivory" | "green" | "double"; painted?: true; fanlight?: true; iron?: boolean; hood?: boolean; visual?: false; openAir?: true /* no walls to enter: a doorstep for the map, never a prompt */; travel?: DoorTravel; buttrick?: ButtrickDoor }
 // buttrick (opt-in, Buttrick Hall): custom door looks. entrance: arched dark wood double doors with small panes; court: pointed arch
 // dark bronze glazing; side: bronze framed glass door with sidelight and transom; service: rust brown panel leaves with a transom;
 // metal: one flush brown metal leaf, no glass; pair: glazed double doors in dark frames.

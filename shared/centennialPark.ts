@@ -178,6 +178,12 @@ export const PARK_BEDS: readonly Bed[] = [
   { plant: "border", ring: [[-1186, 341], [-1183.6, 343.4], [-1170.8, 349.5], [-1171.6, 347.2]] },
 ];
 
+/** Croquet Cafe patio, in world meters: paving, its rail on the two lawn sides, umbrella tables and planters. */
+export const CAFE_PATIO: readonly P[] = [[-1184.4, 337.6], [-1172, 314.6], [-1147.4, 317.6], [-1143.8, 338.4], [-1158.6, 350.8], [-1172.4, 346]];
+export const PATIO_RAIL: readonly P[] = [[-1173.2, 344.9], [-1183.6, 337.4], [-1171.7, 315.2], [-1163.2, 316.2]];
+export const PATIO_TABLES: readonly P[] = [[-1180, 336.2], [-1177.5, 331.4], [-1175, 326.6], [-1172.4, 321.8], [-1175.2, 339.2], [-1172.7, 334.4], [-1170.4, 328.6], [-1167.4, 320.2]];
+export const PATIO_PLANTERS: readonly P[] = [[-1163.9, 317.3], [-1172.4, 343.6], [-1180.6, 333]];
+
 /** The promenade walks, drives and links OSM does not have yet (2026 north side, Memory Garden, pavilion, cafe). */
 export interface ParkPath { id: string; kind: "road" | "sidewalk" | "plaza"; width: number; points: readonly P[]; area?: true; pavers?: true }
 export const PARK_PATHS: readonly ParkPath[] = [
@@ -194,20 +200,23 @@ export const PARK_PATHS: readonly ParkPath[] = [
   // The new park drive past the cafe and round the Sunken Garden (OSM way 1487906354, tagged construction until it opened in autumn 2026).
   { id: "park/north-drive", kind: "road", width: 5.5, points: [[-993.8, 474.4], [-997.2, 459.8], [-1002.3, 449.9], [-1015.1, 438.1], [-1033.8, 421.5], [-1045, 412.3], [-1073.5, 391.3], [-1081.1, 386.3], [-1095.7, 379], [-1112, 372], [-1119.5, 367.6], [-1126.6, 360.9], [-1130.8, 353.5], [-1132.6, 345.2], [-1130.9, 334.6], [-1127.2, 322.7], [-1118, 294.9], [-1115.7, 284], [-1114.9, 272.2], [-1116, 253.7], [-1118, 236.9], [-1116, 226.6], [-1111.2, 206.2]] },
   { id: "park/cafe-drive", kind: "road", width: 5.5, points: [[-1124.4, 362.9], [-1134, 375.5], [-1150.6, 394.3]] }, // out to Park Plaza
-  { id: "park/cafe-walk", kind: "sidewalk", width: 2.4, points: [[-1124, 300], [-1131.6, 322.7], [-1136.6, 336], [-1137, 346.8], [-1132.8, 357.6], [-1130.8, 362.4]] },
+  { id: "park/cafe-walk", kind: "sidewalk", width: 2.4, points: [[-1124, 300], [-1131.6, 322.7], [-1136.6, 336], [-1137, 346.8], [-1131.6, 357.2], [-1127.4, 360.3]] },
   { id: "park/cafe-link", kind: "sidewalk", width: 2.4, points: [[-1136.4, 335.4], [-1146, 332.5]] },
-  { id: "park/cafe-patio", kind: "plaza", width: 0, area: true, pavers: true, points: [[-1184.4, 337.6], [-1172, 314.6], [-1147.4, 317.6], [-1143.8, 338.4], [-1158.6, 350.8], [-1172.4, 346]] },
+  { id: "park/cafe-patio", kind: "plaza", width: 0, area: true, pavers: true, points: CAFE_PATIO },
+  { id: "park/museum-walk", kind: "sidewalk", width: 3, points: [[-909.66, 196.6], [-910.4, 194.4]] },
+  { id: "park/picnic-walk", kind: "sidewalk", width: 2.4, points: [[-908.22, -169.51], [-914.2, -162.6], [-920.6, -159.3]] },
+  { id: "park/police-walk", kind: "sidewalk", width: 1.9, points: [[-1241.7, 232.9], [-1246, 223.6]] },
   // Event Pavilion: links to the lake loop at both ends and a walk up to the drive.
   { id: "park/pavilion-west", kind: "sidewalk", width: 3, points: [[-1053.9, 345.5], [-1057.6, 354.4], [-1056.6, 361.2]] },
   { id: "park/pavilion-east", kind: "sidewalk", width: 3, points: [[-1020.4, 391.4], [-1009.6, 390.6], [-1000.8, 387]] },
-  { id: "park/pavilion-drive", kind: "sidewalk", width: 3, points: [[-1044.2, 386.6], [-1049.8, 394.4], [-1057.8, 402.9]] },
+  { id: "park/pavilion-drive", kind: "sidewalk", width: 3, points: [[-1047.2, 380.1], [-1052.3, 386.2], [-1057.8, 402.9]] },
   { id: "park/pavilion-terrace", kind: "plaza", width: 0, area: true, pavers: true, points: [[-1066.2, 362.4], [-1057.4, 351.9], [-1011.6, 390.4], [-1020.4, 400.9]] },
-  { id: "park/dolly-walk", kind: "sidewalk", width: 1.8, points: [[-1093.3, 350.1], [-1088.6, 347.6], [-1083.4, 344.6]] },
+  { id: "park/dolly-walk", kind: "sidewalk", width: 1.8, points: [[-1093.1, 349.8], [-1087.5, 349.6], [-1081.9, 351.9]] },
   // West side of 27th: the asphalt path past the Woman's Department monument.
-  { id: "park/27th-path", kind: "sidewalk", width: 2.4, points: [[-1010, 88.6], [-991, 57], [-969, 20], [-947.5, -13], [-937.5, -30.5], [-928, -47]] },
+  { id: "park/27th-path", kind: "sidewalk", width: 2.4, points: [[-1010, 88.6], [-991, 57], [-969, 20], [-947.5, -13], [-939.6, -29], [-934.2, -47.8]] },
   { id: "park/womans-department", kind: "sidewalk", width: 1.6, points: [[-947.5, -13], [-950.9, -15]] },
   // Children's Memory Garden: down from the white walk, round the oval and out to the trail.
-  { id: "park/memory-in", kind: "sidewalk", width: 2.2, points: [[-1036.5, 21.4], [-1041.5, 18.8], [-1044.8, 14.2], [-1044.9, 12.9]] },
+  { id: "park/memory-in", kind: "sidewalk", width: 2.2, points: [[-1036.5, 21.4], [-1041.5, 18.8], [-1044.8, 14.2], [-1044.8, 12.3]] },
   { id: "park/memory-oval", kind: "plaza", width: 0, area: true, pavers: true, points: [[-1052.6, 9.8], [-1048.5, 13.2], [-1041.2, 12.4], [-1034.2, 11], [-1030.4, 6.4], [-1031, 0.6], [-1035.6, -3], [-1041.8, -2.2], [-1046, 1.2], [-1051.4, 3.6]] },
   { id: "park/memory-out", kind: "sidewalk", width: 1.8, points: [[-1038.4, -4.6], [-1040, -8.8], [-1043.6, -13.2]] },
   { id: "park/robertson-plaza", kind: "plaza", width: 0, area: true, pavers: true, points: [[-783, 183.6], [-778.6, 178], [-771.2, 184], [-775.4, 189.8]] },
@@ -216,6 +225,7 @@ export const PARK_PATHS: readonly ParkPath[] = [
 /** OSM ways that are gone or redrawn above. */
 export const RETIRED_PATHS: ReadonlySet<string> = new Set([
   "way/490448841", "way/490448842", "way/490448784", "way/261716693", // 2026 north side: car parks under the Event Pavilion and the lawn by the cafe
+  "way/490448859", "way/628221726", "way/628221729", // Parthenon: redrawn to the museum entrance; the stair is modelled
   "way/957722223", "way/544397725", "way/628234998", "way/628235003", "way/1451745608", // Great Lawn before the 2021 promenades: old centre lines and the fountain circle
 ]);
 

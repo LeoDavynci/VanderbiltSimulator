@@ -31,7 +31,7 @@ Independent visual validation against Google Earth 3D obliques (`ge-ne`, `ge-se`
 
 ## Still open
 
-- **2026-12-22 (Round 5, not re-scored):** Raised the platform so all three steps show above the knoll, brought the east stairs down to the plaza (their foot hung 1.5 m in the air), grounded the plaza benches. Replaced the square prisms with fluted, tapered Doric columns and capitals, added triglyphs, metopes, guttae, raking cornices, pediment figures, acroteria, antefixes and tile joints (`src/world/centennialBuildings.ts`), brightened the stone, and tied the east plaza to the walk. References: Google Maps photos of September 2024 and August 2025, Google Earth of October 2025.
+- **2026-12-22 (Round 5, not re-scored):** Raised the platform so all three steps show above the knoll, brought the east stairs down to the plaza (their foot hung 1.5 m in the air), grounded the plaza benches, and added the ground-level museum entrance between the stairs with a railed lookout over it. Replaced the square prisms with fluted, tapered Doric columns and capitals, added triglyphs, metopes, guttae, raking cornices, pediment figures, acroteria, antefixes and tile joints (`src/world/centennialBuildings.ts`), brightened the stone, and tied the east plaza to the walk. References: Google Maps photos of September 2024 and August 2025, Google Earth of October 2025.
 - **2026-12-18 (Round 3 & 4, not re-scored):** Added the limestone tones, switched the east plaza and west apron to terrain-draped pavements, removed the west stair, removed the dry retention basins and deepened Lake Watauga's color.
 - The pediment figures and metopes are generic shapes, not the real compositions.
 - Light poles along the east plaza come from the campus lamp spacing, not from photos.
