@@ -54,7 +54,7 @@ export async function gather(last: Digest = EMPTY_DIGEST, get: typeof fetch = fe
   let fresh = false;
   const from = async <T>(url: string, parse: (xml: string) => T[], old: T[]): Promise<T[]> => {
     try {
-      const r = await get(url);
+      const r = await get(url, { headers: { "user-agent": "CampusGameNewsReader/1.0" } }); // a Worker sends none, which some sites refuse
       if (!r.ok) throw new Error(`${url} ${r.status}`);
       const xml = await r.text();
       if (!xml.includes("<item>")) throw new Error(`${url} has no items`);
