@@ -687,7 +687,7 @@ export class Walker implements System {
       this.diving = this.jumped = this.jumpCuttable = this.sprinting = false;
       this.slideT = this.rollT = this.buffer = this.coyote = this.zipPoseT = 0;
       const swim = CONFIG.swim;
-      const speed = i.held("ShiftLeft") || i.held("ShiftRight") ? swim.sprint : swim.pace;
+      const speed = i.held("ShiftLeft") ? swim.sprint : swim.pace;
       const v = capSpeed(this.vx, this.vz, swim.sprint);
       ({ x: this.vx, z: this.vz } = approachVel({x:v.vx,z:v.vz}, dir.x*speed, dir.z*speed, swim.drag*dt));
       this.move(dt,true);
@@ -699,7 +699,7 @@ export class Walker implements System {
     this.diving = false; // set again below unless a swing takes this step
     if (this.updateSwing(dt, fun, dir)) return;
     this.diving = fun && !this.grounded && !this.gliding && this.funKey("dive", true) && this.mode === "walk";
-    const sprint = i.held("ShiftLeft") || i.held("ShiftRight");
+    const sprint = i.held("ShiftLeft");
     this.sprinting = sprint && this.grounded && !this.ride;
     const speed = paceSpeed(sprint);
     const hs = Math.hypot(this.vx, this.vz);

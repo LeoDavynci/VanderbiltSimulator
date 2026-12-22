@@ -1,4 +1,5 @@
 import { safeRequestPointerLock } from "../ui/touch";
+import { installShiftClick } from "./shiftClick";
 
 const LABELS: Record<string, string> = {
   ShiftLeft: "L Shift", ShiftRight: "R Shift", ControlLeft: "L Ctrl", ControlRight: "R Ctrl", AltLeft: "L Alt", AltRight: "R Alt",
@@ -24,6 +25,7 @@ export class Input {
   private dy = 0;
 
   constructor(canvas: HTMLCanvasElement) {
+    installShiftClick();
     window.addEventListener("keydown", (e) => {
       if (!this.enabled || e.repeat || this.down.has(e.code)) return;
       if (e.code === "Backspace" && e.target instanceof HTMLInputElement) return; // erasing a typed name must not queue a flight toggle
