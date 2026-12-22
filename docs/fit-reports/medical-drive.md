@@ -47,7 +47,7 @@ Fixes applied, not scored. The buildings below were compared with the game from 
 | Medical Center East, South Tower | 2004, Bill Wilkerson Center | Stacked boxes. Rounded corners, planted terrace and cream podium were missing | `shared/fitEastSouthTower.ts` |
 | Medical Center East, North Tower | Opening year not found | Stair tower about 10 m off, southeast corner square | `shared/fitMedicalDrive.ts` |
 | Medical Arts | 1955 | Tan. It is red brick with eleven cream piers | `shared/fitMedicalSites.ts` |
-| Children's Hospital | Sources differ on 2003 or 2004 | Rooftop helipad was missing. The rest of its roof is still simple | `shared/fitMedicalDrive.ts` |
+| Children's Hospital | Sources differ on 2003 or 2004 | Rooftop helipad was missing. Rebuilt later the same day, see below | `shared/fitChildrensHospital.ts` |
 
 | Source | Date | Used for |
 |---|---|---|
@@ -62,6 +62,31 @@ Street View did not load during this pass, so ground floors that were not in the
 Light Hall and Wilkerson Center doors, and the drop-off canopy on 21st Avenue. The west side of Medical Arts is assumed to match the east.
 
 Rows of glazing on these buildings come from `Massing.wallBands`, drawn by `src/world/wallBands.ts`.
+
+## VA hospital, Children's Hospital and the door positions, 22 December 2026
+
+Fixes applied, not scored. No construction is drawn.
+
+| Place | Before | Now | Parts |
+|---|---|---|---|
+| VA Medical Center | Grey boxes | Cream wards in their H plan, the front of rising rings on 24th Avenue, brick research wing with its dark glass wall, both bridges, blue awning, front door at the forecourt steps | `shared/fitVaMedicalCenter.ts` |
+| Children's Hospital | Stepped boxes with a plain roof | Three curved wings, round lobby under a blue canopy, roof plant, ducts and helipad | `shared/fitChildrensHospital.ts` |
+| Children's outpatient tower | Plain box | Blue strips on the street, dark glass on the garage side, cooling yard on the roof | `shared/fitChildrensHospital.ts` |
+| Bridge over Pierce Avenue | About 30 m too far east and a storey too high | On the line OpenStreetMap maps and at the height the laser survey measured | `shared/fitChildrensHospital.ts` |
+| Brick office, way/838040112 | A 20 m block with no reachable door | Two storeys, 7.8 m, street door. The old height came from the trees around it | `shared/fitMedicalSites.ts` |
+
+How sure each door is, now that Google refuses Street View pictures to this session (403 for a panorama that is known to exist):
+
+| Door | Evidence |
+|---|---|
+| Preston, east | OpenStreetMap: the covered walk from the clinic ends here |
+| Preston, Pierce Avenue | VUMC Reporter photo, 2001: building name over the entrance in the bow |
+| VA, 24th Avenue | OpenStreetMap: both forecourt steps lead to it |
+| Children's lobby | Google Earth, October 2025: canopy and forecourt |
+| Medical Arts, Medical Center East drop-off | Google Earth, October 2025: hood and canopy |
+| Light Hall, Robinson garden side, Molecular Biology underpass, Medical Center East podium, VA research wing, both garage stair towers, the brick office | Estimates beside a mapped walk or drive |
+
+OpenStreetMap also has all five hospital bridges within two metres of the places measured from the roof heights.
 
 ## Walking it as a student, checking it as an architect, 22 December 2026
 

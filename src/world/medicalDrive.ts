@@ -1,5 +1,6 @@
 import type { Massing } from "../../shared/buildingSpecs";
-import { clinicLinks, eastArc, hospitalLinks, hospitalPiers, pierceArc } from "../../shared/fitMedicalDrive";
+import { clinicLinks, eastArc, hospitalLinks, hospitalPiers } from "../../shared/fitMedicalDrive";
+import { PIERCE_BRIDGE } from "../../shared/fitChildrensHospital";
 import { AYERS, AYERS_GLASS } from "../../shared/fitAyersTower";
 import { gridPoint } from "../../shared/grid";
 import { detailOf, emptyMesh, type MeshData, type Pt, type V } from "./buildingGeometry";
@@ -67,11 +68,15 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
     };
     if (back) pane(detail, depth - 0.034, blackGlass);
     pane(glass, depth, tint);
-    for (let i = 0; i < n; i++) {
-      const [u, w] = pt(i / n, depth + 0.02);
-      box(u, w, y, 0.066, 0.066, h, frame);
-    }
-    for (const top of [y, y + h]) beam([...pt(0, depth), top], [...pt(1, depth), top], 0.105, 0.075, frame);
+    // Bars are flat strips in front of the glass, on both sides where the glass is seen from inside a bridge.
+    const strip = (s0: number, s1: number, low: number, high: number, d: number) => {
+      const p = pt(s0, d), q = pt(s1, d), corners = [at(...p, low), at(...q, low), at(...q, high), at(...p, high)];
+      face(detail, corners, [nx, 0, nz], frame);
+      if (!back) face(detail, corners, [-nx, 0, -nz], frame);
+    };
+    const half = 0.036 / len;
+    for (let i = 0; i <= n; i++) strip(i / n - half, i / n + half, y, y + h, depth + 0.04);
+    for (const top of [y, y + h]) strip(0, 1, top - 0.052, top + 0.052, depth + 0.045);
   }
   function crossing([u, bottom, width, w0, w1, kind, top]: Link) {
     const span = w1 - w0,
@@ -299,53 +304,13 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
     canopy(-822, -788, 201.6, 3.29, 4.73);
   }
   function pierce() {
-    const accents = [blue, red, yellow, [0.43, 0.66, 0.48, 1]];
-    // Glazed connection north to the clinic. Leave the Pierce carriageway open.
-    for (const y of [9.13, 15.7]) box(-920, 171, y, 30, 5.2, 0.35, silver, roofs);
+    // Enclosed bridge over Pierce Avenue. The carriageway below stays open.
+    const { w, half, from, to, low, top } = PIERCE_BRIDGE, mid = (from + to) / 2, long = to - from;
+    for (const y of [low, top - 0.55]) box(mid, w, y, long, half * 2, 0.55, silver, roofs);
     for (const side of [-1, 1]) {
-      const w = 171 + side * 2.6;
-      ribbon([-920 + side * 15, w], [-920 - side * 15, w], 9.48, 6.22, blue, 1.43, silver, 0.016, false);
-      for (const y of [11.7, 13.55]) box(-920, w, y, 30, 0.11, 0.1, silver);
+      const at = w + side * half;
+      ribbon(side > 0 ? [to, at] : [from, at], side > 0 ? [from, at] : [to, at], low + 0.55, top - low - 1.1, blue, 1.5, silver, 0.016, false);
     }
-    // Recessed banks of windows around the street-level limestone plinth.
-    for (const y of [3.1, 7.62, 12.14, 16.66]) {
-      for (let u = -933; u > -993; u -= 7.45) ribbon([u, 193.76], [u - 5.9, 193.76], y, 2.08, blue, 1.53, silver);
-      for (let w = 132; w < 190; w += 7.45) ribbon([-932.1, w], [-932.1, w + 5.9], y, 2.08, blue, 1.53, silver);
-    }
-    // Pairs of narrow white sashes above a recessed dark mechanical course.
-    for (let j = 0; j < 9; j++) {
-      const y = 21.85 + j * 4.48;
-      for (const u of [-944, -948, -950.3, -954.3, -973.8, -977, -979.3, -982.9, -986.6, -990, -992.3, -996.1]) {
-        const w = u > -956 ? 192.45 : 191.1;
-        ribbon([u + 0.79, w], [u - 0.79, w], y, 1.99, blue, 0.84, cream);
-        box(u, w + 0.13, y + 1.53, 1.66, 0.12, 0.09, cream);
-        if (j >= 6) box(u, w + 0.14, y - 0.38, 1.7, 0.14, 0.31, accents[j % 4]!);
-      }
-      for (const w of [134, 138, 140.2, 144, 178.4, 182.6, 185, 189.2]) {
-        const u = w > 176 ? -934.3 : -934.7;
-        ribbon([u, w - 0.84], [u, w + 0.84], y, 2.02, blue, 0.86, cream);
-        box(u + 0.12, w, y + 1.54, 0.12, 1.71, 0.09, cream);
-        if (j >= 6) box(u + 0.13, w, y - 0.38, 0.14, 1.72, 0.31, accents[j % 4]!);
-      }
-    }
-    for (const [u, w] of [
-      [-949, 192.51],
-      [-983, 191.17],
-    ] as const)
-      box(u, w, 45.91, u === -949 ? 13 : 21, 0.21, 1.49, iron);
-    for (let i = 1; i < pierceArc.length; i++) {
-      const a = pierceArc[i - 1]!,
-        b = pierceArc[i]!;
-      for (let j = 0; j < 6; j++) {
-        const y = 36.82 + j * 4.11;
-        ribbon(a, b, y, 4.04, blue, 1.38, silver, 0.12);
-        const tone = j > 1 && i > 3 && i < 10 ? accents[j % 4]! : iron;
-        beam([a[0] + 0.17, a[1], y + 0.22], [b[0] + 0.17, b[1], y + 0.22], 0.36, 0.35, tone);
-      }
-    }
-    ribbon([-960.4, 191.15], [-964, 191.15], 19.9, 40.8, blue, 1.28, silver);
-    box(-962.2, 187.78, 19.9, 3.6, 6.72, 40.8, concrete, roofs);
-    for (let j = 0; j < 9; j++) box(-962.2, 191.32, 20.1 + j * 4.49, 3.72, 0.21, 0.28, silver);
   }
 
   function plaza() {

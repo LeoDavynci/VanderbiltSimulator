@@ -1,3 +1,4 @@
+import { CHILDRENS_HOSPITAL } from "../../shared/fitChildrensHospital";
 import { AYERS_DOORS, AYERS_VOLUMES } from "../../shared/fitAyersTower";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -5,7 +6,6 @@ import { specFor } from "../../shared/buildingSpecs";
 import { MCTYEIRE } from "../../shared/fitMcTyeire";
 import { STUDENT_WELLBEING } from "../../shared/fitStudentWellbeing";
 import {
-  CHILDRENS_FRONT,
   CLINIC,
   EAST_GARAGE,
   EAST_NORTH,
@@ -60,7 +60,7 @@ describe("Medical Center Drive", () => {
   });
 
   it("keeps glazing separate from opaque shells and checks every generated index", () => {
-    for (const mass of [HOSPITAL, CLINIC, EAST_GARAGE, EAST_NORTH, EAST_SOUTH, CHILDRENS_FRONT]) {
+    for (const mass of [HOSPITAL, CLINIC, EAST_GARAGE, EAST_NORTH, EAST_SOUTH, CHILDRENS_HOSPITAL]) {
       const mesh = emptyMesh();
       addMedicalDrive(mesh, mass, -0.44, () => 0.28);
       const panes = mesh.glass!;

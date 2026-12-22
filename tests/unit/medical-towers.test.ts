@@ -4,9 +4,12 @@ import { HOSPITAL_UPPER, NORTH_TOWER, SOUTH_TOWER, TERRACES } from "../../shared
 import { CLINIC, EAST_NORTH, EAST_SOUTH, HOSPITAL, hospitalLinks } from "../../shared/fitMedicalDrive";
 import { clockwise, inset, type Plan } from "../../shared/wallBands";
 import { emptyMesh } from "../../src/world/buildingGeometry";
+import { addPaverField } from "../../src/world/buildingPaving";
 import { addWallBands } from "../../src/world/wallBands";
 
 const spec = (id: string, name: string): Massing => specFor({ id, name, area: 900, lat: 36.142, lon: -86.802 }).massing!;
+const newer: [string, Massing][] = [["VA", spec("way/544597165", "VA Medical Center")], ["Children's", spec("way/370044426", "Children's Hospital at Vanderbilt")],
+  ["Outpatient", spec("way/370044425", "Children's Hospital Outpatient Clinics")], ["Office", spec("way/838040112", "")]];
 const inPlan = (plan: Plan, u: number, w: number): boolean => plan.reduce((inside, [a, b], i) => {
   const [c, d] = plan[(i + plan.length - 1) % plan.length]!;
   return (a > u) !== (c > u) && w < (d - b) * (u - a) / (c - a) + b ? !inside : inside;
@@ -60,7 +63,7 @@ describe("Medical center rebuild", () => {
 
   it("draws finite glazing on the outside of every fitted wall", () => {
     const all = [HOSPITAL, CLINIC, EAST_NORTH, EAST_SOUTH, spec("way/544597164", "Light Hall"), spec("way/370611113", "Robinson Research Building"),
-      spec("way/370611114", "Preston Cancer Research Building"), spec("way/370611108", "Medical Arts")];
+      spec("way/370611114", "Preston Cancer Research Building"), spec("way/370611108", "Medical Arts"), ...newer.map(([, m]) => m)];
     const loose: string[] = [];
     for (const mass of all) {
       expect(mass.wallBands!.length).toBeGreaterThan(0);
@@ -90,7 +93,7 @@ describe("Medical center for someone on foot", () => {
     !s.turn && s.u[0] < u && u < s.u[1] && s.w[0] < w && w < s.w[1] && (s.y0 ?? 0) < y && y < (s.y0 ?? 0) + s.h);
   const all: [string, Massing][] = [["Hospital", HOSPITAL], ["Clinic", CLINIC], ["East North", EAST_NORTH], ["East South", EAST_SOUTH],
     ["Light Hall", spec("way/544597164", "Light Hall")], ["Robinson", spec("way/370611113", "Robinson Research Building")],
-    ["Preston", spec("way/370611114", "Preston Cancer Research Building")], ["Medical Arts", spec("way/370611108", "Medical Arts")]];
+    ["Preston", spec("way/370611114", "Preston Cancer Research Building")], ["Medical Arts", spec("way/370611108", "Medical Arts")], ...newer];
 
   it("gives every building a front door on an outside wall, with room for a person in front", () => {
     const wrong: string[] = [];
@@ -118,4 +121,12 @@ describe("Medical center for someone on foot", () => {
       }
     }
   });
+});
+
+it("keeps single paving stones out of the mesh that is always drawn", () => {
+  const mesh = emptyMesh();
+  addPaverField(mesh, [[0, 0], [20, 0], [20, 20], [0, 20]], 0.17, [0.6, 0.3, 0.2, 1], () => 0, { length: 0.8, width: 0.4, variation: [0.9, 1.1] });
+  expect(mesh.detail!.indices.length).toBeGreaterThan(mesh.indices.length * 5);
+  const top = (m: { positions: number[] }) => Math.max(...m.positions.filter((_, i) => i % 3 === 1));
+  expect(top(mesh.detail!)).toBeGreaterThan(top(mesh));
 });

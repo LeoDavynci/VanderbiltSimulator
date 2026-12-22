@@ -1,4 +1,6 @@
 import type { Override, Slab, WallBand } from "./buildingSpecs";
+import { CHILDRENS_OUTPATIENT } from "./fitChildrensHospital";
+import { VA_MEDICAL_CENTER } from "./fitVaMedicalCenter";
 import { LIGHT_HALL } from "./fitLightHall";
 import { PRESTON, ROBINSON } from "./fitMedicalResearch";
 import { exterior, site } from "./siteFit";
@@ -6,9 +8,27 @@ import { exterior, site } from "./siteFit";
 const rehab = site(3.2, -1089, 106);
 const psych = site(6.8, -1083, 18);
 const arts = site(6.6, -613, 286);
+const office = site(58.2, -1034, 81.5);
 const white = { roofColor: "membrane", parapet: true } as const;
 
 export const MEDICAL_SITES: Record<string, Override> = {
+  "way/544597165": { ...exterior("va-medical", "F6", "medCream", 6, VA_MEDICAL_CENTER), confidence: "medium", needsPhoto: false },
+  "way/370044425": { ...exterior("childrens-outpatient", "F6", "medCream", 12, CHILDRENS_OUTPATIENT), confidence: "medium", needsPhoto: false },
+  // Two storey brick office at the crossing on the west edge. Its map height of 20 m belonged to the trees around it, the roof is at 8 m.
+  "way/838040112": exterior("brick-office", "F6", "brick_mcn_plain", 2, {
+    grid: 58.2, baseH: 0,
+    doors: [{ u: -1032, w: 72.2, y: 0.02, axis: "w", flip: true, width: 2.2, height: 2.4, glazed: true, storefront: true }],
+    volumes: [office.polygon([[-12.9, -9.3], [13.4, -9.3], [13.4, 10.1], [-4, 10.1], [-4, 8.4], [-12.9, 8.4]], 7.8, { bands: [], roofColor: "slate" })],
+    slabs: [
+      { ...office.bounds(-1.5, 5.5, -11.4, -9.3), y0: 3.6, h: 0.3, tone: "slate" },
+      ...Array.from({ length: 6 }, (_, i): Slab => ({ ...office.bounds(-6 + i * 1.6, -5 + i * 1.6, -1, 0), y0: 7.8, h: 0.9, tone: "ingramMetal" })),
+    ],
+    wallBands: ([[[13.4, -9.3], [-12.9, -9.3]], [[-12.9, 8.4], [-4, 8.4]], [[-4, 10.1], [13.4, 10.1]], [[13.4, 10.1], [13.4, -9.3]], [[-12.9, -9.3], [-12.9, 8.4]]] as [number, number][][])
+      .map((path, i): WallBand => ({ path: [...path].reverse().map(office.point), y: i === 0 ? [5] : [1.7, 5], h: 1.5, glass: "dark", frame: "iron", pitch: 9, bays: { width: 3.4, every: 4.3 }, plain: true }))
+      // Ground floor windows either side of the street door.
+      .concat(([[[-12.9, -9.3], [-0.3, -9.3]], [[4.3, -9.3], [13.4, -9.3]]] as [number, number][][]).map((path): WallBand => ({ path: path.map(office.point), y: [1.3], h: 1.5, glass: "dark", frame: "iron", pitch: 9, bays: { width: 3.4, every: 4.3 }, plain: true }))),
+    walks: [{ points: [[-1032, 72], [-1032, 64]], width: 2, tone: "sidewalk" }],
+  }),
   "way/544597164": { ...exterior("light-hall", "F3", "brick_mcn_plain", 11, LIGHT_HALL), confidence: "medium", needsPhoto: false },
   "way/370611113": { ...exterior("robinson-research", "F6", "brick_mcn_plain", 8, ROBINSON), confidence: "medium", needsPhoto: false },
   "way/370611114": { ...exterior("preston-research", "F6", "brick_mcn_plain", 8, PRESTON), confidence: "medium", needsPhoto: false },

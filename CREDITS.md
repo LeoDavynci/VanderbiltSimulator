@@ -125,7 +125,7 @@ public/news/*.jpg are screenshots of this game, taken in the project's own build
 
 Original procedural geometry and colors for this project, based on two owner-supplied walkthrough videos (December 2026) used with permission for this game. The source media remain private. The court includes a simplified study of Kasra Paydavousi's *Ascension*, a cast bronze from 2000 on the stair drum, with plain figures and no likeness.
 
-Medical center buildings (Vanderbilt University Hospital, The Vanderbilt Clinic, Light Hall, Robinson and Preston Research Buildings, Medical Center East, Medical Arts and the Children's Hospital helipad) use original procedural geometry and existing game materials under the project license. Google Earth views of October 2025, VUMC Reporter photographs and USGS roof heights served as visual and dimensional references only. No reference imagery is embedded in the game. The labelled map in docs/images/medical-center-map.png is drawn from OpenStreetMap footprints (ODbL, OpenStreetMap contributors).
+Medical center buildings (Vanderbilt University Hospital, The Vanderbilt Clinic, Light Hall, Robinson and Preston Research Buildings, Medical Center East, Medical Arts, the VA Medical Center, Children's Hospital and a brick office on the west edge) use original procedural geometry and existing game materials under the project license. Google Earth views of October 2025, VUMC Reporter photographs and USGS roof heights served as visual and dimensional references only. No reference imagery is embedded in the game. The labelled map in docs/images/medical-center-map.png is drawn from OpenStreetMap footprints (ODbL, OpenStreetMap contributors).
 
 ## Campus conversations
 

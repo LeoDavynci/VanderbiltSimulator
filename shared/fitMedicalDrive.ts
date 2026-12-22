@@ -205,40 +205,6 @@ export const EAST_SOUTH: Massing = {
   walks: EAST_SOUTH_WALKS,
 };
 
-// The last intersection on the drive, looking toward the northeast
-// shoulder of Children's Hospital. The bowed upper lounge is cantilevered.
-export const pierceArc: [number, number][] = Array.from({ length: 13 }, (_, i) => {
-  const x = (i - 6) / 6;
-  return [-933.9 + 4.2 * (1 - x * x), 162 + 15 * x];
-});
-const childrens = survey["way/370044426"]!;
-// Rooftop helipad: a white-edged red square set at 45 degrees to the building, two metres above the roof.
-const pad = { u: -949.9, w: 173, y: 64.3 } as const;
-const onPad = (du: number, dw: number, lift: number, h: number, tone: Slab["tone"]): Slab =>
-  ({ u: [pad.u - du, pad.u + du], w: [pad.w - dw, pad.w + dw], turn: 45, y0: pad.y + lift, h, tone });
-const CHILDRENS_HELIPAD: Slab[] = [
-  onPad(10.2, 10.2, 0, 0.5, "medSilver"), onPad(9.6, 9.6, 0.5, 0.05, "white"), onPad(8.9, 8.9, 0.56, 0.05, "helipad"),
-  onPad(5.6, 1.9, 0.62, 0.05, "white"), onPad(1.9, 5.6, 0.63, 0.05, "white"), onPad(0.45, 1.3, 0.7, 0.05, "helipad"),
-];
-export const CHILDRENS_FRONT: Massing = {
-  ...childrens,
-  slabs: [...(childrens.slabs ?? []), ...CHILDRENS_HELIPAD],
-  medicalDrive: "pierce",
-  baseH: 0,
-  volumes: [
-    ...childrens.volumes.map((v) => ({ ...v, solidWall: "towerConcrete" as const, bands: [] })),
-    { ...flat([-958.1, -932.1], [176.8, 193.76], 20.1), solidWall: "mcnCream" },
-    { ...flat([-942.5, -934.3], [176.8, 191.1], 62.7, 19.9), solidWall: "mcnCream" },
-    {
-      ...flat([-935, -929.7], [147, 177], 61.8, 36.7),
-      solidWall: "libraryDarkGlass",
-      outline: [[-935, 147], ...pierceArc, [-935, 177]],
-    },
-    { ...flat([-955.5, -942.5], [191.1, 192.45], 62.8, 19.9), solidWall: "mcnCream" },
-  ],
-  pavements: [walk(-998, -928, 193.7, 201.8), walk(-934, -927.5, 131, 193.7)],
-};
-
 // Low service rooms in the alley behind Medical Arts, plain brick from wall to wall. The survey's tallest box there is the drop-off canopy, which
 // fitEastSouthTower.ts draws as an open roof, and the loop road runs under it.
 const alley = (v: Volume): Volume => ({

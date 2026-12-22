@@ -25,7 +25,7 @@ import { addCloisterBay, addCoveredVault } from "./buildingVault";
 import { addSlabSide } from "./slabSide";
 import { addAshlarPlinth, addFeatureWindow, addGableDormers, addOpenLantern, addQuoins, featureWindowFace, towerWindows } from "./buildingCollegiate";
 import { addBelfryCrown, addBelfryShaft } from "./buildingBelfry";
-import { addGroundPavement, addPavingBase, pavementLift, raisedGround } from "./buildingPaving";
+import { addGroundPavement, addPaverField, addPavingBase, pavementLift, raisedGround } from "./buildingPaving";
 import { addBedLitter, addPavingCourse, bedPatch, isBedTone, plantingGround } from "./gardenPaving";
 import { addGardenWall } from "./gardenWall";
 import { addCafeTable, addCourtFinish } from "./buildingCafe";
@@ -872,10 +872,10 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     }
     if (pavement.tone === "promenade" || pavement.tone === "promenadeBorder" || pavement.tone === "terraceBrick" || pavement.tone === "yardBrick" || pavement.tone === "redBrick" || pavement.tone === "whiteBrick") {
       const pavers = M.collegiate[pavement.tone];
-      addGroundPavement(roofs, ring, lift, pavers.color, surface, pavers, mass.grid);
+      addPaverField(roofs, ring, lift, pavers.color, surface, pavers, mass.grid);
     } else if (pavement.tone === "flagstone") {
       const pavers = M.collegiate.pavers;
-      addGroundPavement(roofs, ring, lift, pavers.color, surface, pavers);
+      addPaverField(roofs, ring, lift, pavers.color, surface, pavers);
     }
     else if (pavement.tone in M.garden.lift) { // opt-in Garland rock garden ground
       const ground = raisedGround(mass.grid, pavement, baseY, groundAt);

@@ -4,7 +4,7 @@ import type { Pavement } from "../../shared/buildingSpecs";
 import type { HeightAt } from "./buildingBase";
 import { TERRAIN_SPACING } from "../../shared/world";
 import { CONFIG } from "../core/config";
-import { signedArea, tri, vert, type MeshData, type V } from "./buildingGeometry";
+import { detailOf, signedArea, tri, vert, type MeshData, type V } from "./buildingGeometry";
 import { clipPolygonToChunk, polygonMesh, type Pt } from "./pathsGeometry";
 
 interface Pavers { length: number; width: number; variation: readonly number[] }
@@ -97,6 +97,13 @@ export function addGroundPavement(mesh: MeshData, ring: Pt[], lift: number, rgba
       }
     }
   }
+}
+
+/** Paving in single stones. The stones are close-up detail over one plain sheet, which is what is walked on and seen from afar. */
+export function addPaverField(mesh: MeshData, ring: Pt[], lift: number, rgba: readonly number[], groundAt: HeightAt, style: Pavers, bearing?: number): void {
+  const mean = style.variation.reduce((sum, v) => sum + v, 0) / style.variation.length;
+  addGroundPavement(mesh, ring, lift - Math.min(CONFIG.massing.paverBed, lift / 2), rgba.map((v, i) => i < 3 ? v * mean : v), groundAt);
+  addGroundPavement(detailOf(mesh), ring, lift, rgba, groundAt, style, bearing);
 }
 
 /** Close the exposed edge under raised tiles. The base follows the same
