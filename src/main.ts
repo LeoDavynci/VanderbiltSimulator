@@ -54,6 +54,7 @@ import { loadAlumniBronze } from "./world/alumniBronze";
 import { loadButtrickStatue } from "./world/buttrickStatue";
 import { loadCentennialPark } from "./world/centennialPark";
 import { loadConditionOfMan } from "./world/conditionOfManStatue";
+import { loadIngramStatue } from "./world/ingramStatue";
 import { Rides } from "./systems/rides";
 import { ModeSwitch } from "./systems/modeSwitch";
 import { Traffic } from "./systems/traffic";
@@ -580,6 +581,7 @@ async function prepareWorld(): Promise<void> {
   if (terrain) loadAlumniBronze(scene, groundAt, colliders);
   if (terrain) loadButtrickStatue(scene, groundAt);
   if (terrain) loadConditionOfMan(scene, groundAt, colliders);
+  if (terrain) loadIngramStatue(scene, colliders);
   const park = terrain ? game.add(loadCentennialPark(scene, groundAt, colliders)) : null;
   if (terrain) {
     if (buildings) meteor = game.add(new MeteorSandbox(scene, game.events, walker, buildings, () => { if (streamer) streamer.revision++; }, groundAt, () => game.paused, colliders, [...(trees?.sets ?? []), ...(props?.sets ?? []), ...(lamps?.sets ?? [])], (x, z) => chunkAvailable(terrain.available, x, z), input));

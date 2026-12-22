@@ -27,7 +27,7 @@ export function hash2(a: number, b: number): number {
 // Lower corner and size of every whole block that can touch the box, in the frame of the bond.
 function* lattice(bond: PavingBond, s: Bond, x0: number, z0: number, x1: number, z1: number): Iterable<[number, number, number, number, number]> {
   const { length: L, width: W } = s;
-  if (bond === "herringbone" || bond === "plank") {
+  if (bond === "commons" || bond === "herringbone" || bond === "plank") {
     // Unit cells of one block width: along each diagonal n cells of a flat block alternate with n cells of an upright one.
     const n = Math.round(L / W), mod = (v: number) => ((v % (2 * n)) + 2 * n) % (2 * n);
     for (let i = Math.floor(x0 / W) - n; i <= Math.ceil(x1 / W); i++) for (let j = Math.floor(z0 / W) - n; j <= Math.ceil(z1 / W); j++) {
