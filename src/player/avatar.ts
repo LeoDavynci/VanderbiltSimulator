@@ -116,6 +116,8 @@ export class Avatar {
   readonly face = new FaceState(++faces);
   private faceRig: FaceRig | null = null;
   private faceMoved = false;
+  /** Set while a scene performance (actorCue.ts) has this character: lays its pose over the owner's, who should not walk them off. */
+  acting: ((pose: AvatarPose) => AvatarPose) | null = null;
   private shown: AvatarPose = REST;
   private readonly glider: TransformNode;
   private readonly hands: TransformNode[] = []; // left then right, at the fingertips
@@ -283,6 +285,7 @@ export class Avatar {
   /** Babylon x rotation is positive backward for a hanging limb, so forward swing is negated; knees bend the shin backward, elbows the forearm forward.
    * With dt the shown pose eases toward the target so state changes do not snap; without it the pose is set at once. */
   apply(target: AvatarPose, dt = 0): void {
+    if (this.acting) target = this.acting(target);
     const p = this.shown = dt > 0 ? blendPose(this.shown, target, 1 - Math.exp(-A.blendRate * dt)) : target;
     this.body.position.set(p.hipX, HIP_Y + p.drop, p.shiftZ);
     this.body.rotation.z = p.tilt + target.spin; // spin and tumble come straight from the target so a finished flip does not unwind

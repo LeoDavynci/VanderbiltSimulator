@@ -8,6 +8,7 @@ import { barkAlpha } from "../npc/barkMath";
 import { pickChancellorSpawnNode, rollChancellorSpawn } from "../npc/chancellorMath";
 import { MR_C_HINT_BODY, MR_C_HINT_TITLE, MR_C_LINES, pickMrCLine } from "../npc/mrCMath";
 import { Wanderer } from "../npc/wanderMath";
+import type { ActorRef } from "../player/actorCue";
 import { Avatar, geoMesh, paint, personMaterial } from "../player/avatar";
 import { advancePhase, avatarPose, strideLen } from "../player/avatarAnim";
 import { MR_C_COLORS, mrCParts } from "../player/mrCShape";
@@ -38,6 +39,8 @@ export class MrC implements System {
     private graph: Graph,
   ) {}
 
+  /** For scene cues. He stands still while performing. */
+  get actor(): ActorRef { return { avatar: () => this.avatar }; }
   get spawned(): boolean { return this.avatar !== null; }
   get position(): { x: number; z: number; yaw: number } | null {
     return this.wanderer ? { x: this.wanderer.x, z: this.wanderer.z, yaw: this.wanderer.yaw } : null;
@@ -150,21 +153,22 @@ export class MrC implements System {
     if (!this.rolled && this.isPlaying()) this.trySpawn();
     const av = this.avatar, w = this.wanderer;
     if (!av || !w) return;
-    w.step(dt);
+    if (!av.acting) w.step(dt);
+    const speed = av.acting ? 0 : w.speed;
     const p = this.player();
     const d = Math.hypot(w.x - p.x, w.z - p.z);
     // Never despawn or hide by distance: once spawned, he stays visible and roaming for the whole session.
     const y = this.heightAt(w.x, w.z);
-    this.phase = advancePhase(this.phase, w.speed, dt, strideLen(w.speed));
+    this.phase = advancePhase(this.phase, speed, dt, strideLen(speed));
     av.apply(avatarPose({
-      mode: "walk", speed: w.speed, grounded: true, vy: 0, slide: false, ride: null,
-      phase: this.phase, time: this.time, climbT: 0, stride: strideLen(w.speed), scale: K.heightScale,
-    }), w.speed > 0.1 ? 0 : dt);
+      mode: "walk", speed: speed, grounded: true, vy: 0, slide: false, ride: null,
+      phase: this.phase, time: this.time, climbT: 0, stride: strideLen(speed), scale: K.heightScale,
+    }), speed > 0.1 ? 0 : dt);
     av.place(w.x, y, w.z, w.yaw);
     av.setVisible(true);
     const headTopY = y + CONFIG.student.height * K.heightScale;
     if (this.tag) placeTag(this.scene, this.tag, w.x, headTopY + K.tagLift, w.z);
-    if (d < K.greetM && this.isPlaying() && this.time - this.lastGreet >= K.greetCooldownSec) {
+    if (d < K.greetM && !av.acting && this.isPlaying() && this.time - this.lastGreet >= K.greetCooldownSec) {
       this.greetNow();
     }
     if (this.bubble?.active) {

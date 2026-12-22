@@ -6,6 +6,7 @@ import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { alongPath, whereAt } from "../npc/myNpcMath";
 import { advancePhase, avatarPose, strideLen } from "../player/avatarAnim";
+import type { ActorRef } from "../player/actorCue";
 import { Avatar } from "../player/avatar";
 import type { Look } from "../player/character";
 import { shortestPath, type Graph, type Pt } from "../props/sidewalkGraph";
@@ -24,7 +25,7 @@ export class MyNpc implements System {
   private spots = new Map<string, Spot | null>();
   private routes = new Map<string, readonly Pt[]>();
   private minutes = new Map<string, number>();
-  private last: { x: number; z: number } | null = null;
+  private last: { x: number; z: number; yaw: number } | null = null;
   private phase = 0; private time = 0; private speed = 0;
 
   /** buildings: every named building in the loaded map (called each time so it picks up data that arrives later). */
@@ -106,14 +107,17 @@ export class MyNpc implements System {
   /** The walk between two buildings' stand points, as the NPC takes it. */
   routeBetween(a: string, b: string): readonly Pt[] | null { const from = this.spot(a), to = this.spot(b); return from && to ? this.route(from, to) : null; }
 
+  /** For scene cues. It keeps its spot while performing, whatever the clock says. */
+  get actor(): ActorRef { return { avatar: () => this.avatar, busy: () => !this.avatar?.root.isEnabled() }; }
+
   update(dt: number): void {
     const av = this.avatar;
     if (!av || !this.setup) return;
-    const at = this.place(), p = this.player();
+    const at = av.acting && this.last ? this.last : this.place(), p = this.player();
     if (!at || Math.hypot(at.x - p.x, at.z - p.z) > K.showRange) { av.setVisible(false); if (this.tag) this.tag.setEnabled(false); this.last = null; return; }
     const moved = this.last ? Math.hypot(at.x - this.last.x, at.z - this.last.z) : 0;
     this.speed = this.last && moved < K.snapM && dt > 0 ? Math.min(K.runCap, moved / dt) : 0; // a jump of the clock is not a sprint
-    this.last = { x: at.x, z: at.z };
+    this.last = at;
     this.time += dt;
     this.phase = advancePhase(this.phase, this.speed, dt, strideLen(this.speed));
     const y = this.heightAt(at.x, at.z);

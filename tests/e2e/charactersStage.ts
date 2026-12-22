@@ -3,6 +3,7 @@
 import { Color3, MeshBuilder, StandardMaterial, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../../src/core/config";
 import { mulberry32 } from "../../src/props/ambientMath";
+import { play, type ActorCue } from "../../src/player/actorCue";
 import { Avatar } from "../../src/player/avatar";
 import { avatarPose, type AvatarPose, type AvatarState } from "../../src/player/avatarAnim";
 import { defaultLook, randomLook, type Look } from "../../src/player/character";
@@ -14,8 +15,16 @@ import { EMOTES } from "../../src/player/emotes";
 const Y = 150, TAU = Math.PI * 2;
 const stand: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0 };
 const bend = (state: AvatarState, x: number): Spot => ({ state, x, yaw: Math.PI / 2 });
-interface Spot { look?: Partial<Look>; pose?: Partial<AvatarPose>; hand?: HandShape; scale?: number; mood?: Mood; speaking?: boolean; state: AvatarState; x: number; z?: number; yaw?: number; seed?: number; disguise?: ActiveDisguise; glider?: boolean }
+interface Spot { cues?: ActorCue[]; at?: number; look?: Partial<Look>; pose?: Partial<AvatarPose>; hand?: HandShape; scale?: number; mood?: Mood; speaking?: boolean; state: AvatarState; x: number; z?: number; yaw?: number; seed?: number; disguise?: ActiveDisguise; glider?: boolean }
 const eight = [...Array(8).keys()];
+/** Side -1 asks and waves; side 1 listens, raises a brow, points and laughs. */
+const exchange = (side: -1 | 1): ActorCue[] => {
+  const other = () => ({ x: -side * 0.6, y: Y + 1.6, z: 0 }), look: ActorCue = { at: 0, duration: 6, op: "lookAt", target: other };
+  return side < 0 ? [look, { at: 0.3, duration: 2, op: "pose", clip: "wave" }, { at: 0.3, duration: 2, op: "express", mood: "happy" },
+    { at: 0.6, duration: 2.2, op: "talk", text: "Is this the line for the other line?" }, { at: 4.6, duration: 1.4, op: "express", mood: "happy" }]
+    : [look, { at: 1.6, duration: 1.4, op: "express", mood: "skeptical" }, { at: 3, duration: 1.8, op: "pose", clip: "point" },
+      { at: 4.4, duration: 1.6, op: "pose", clip: "laugh" }, { at: 4.4, duration: 1.6, op: "express", mood: "happy" }];
+};
 const stride = (speed: number, yaw: number, gap: number): Spot[] =>
   eight.map((i) => ({ state: { ...stand, speed, phase: (i / 8) * TAU }, x: (i - 3.5) * gap, yaw }));
 
@@ -43,6 +52,9 @@ const ROWS: Record<string, { dist: number; spots: Spot[] }> = {
   // The three face shapes on a shaved head, then the three brows, each with its own eye color.
   "faces-shapes": { dist: 0.9, spots: [0, 1, 2].map((i) => ({ state: stand, x: (i - 1) * 0.3, scale: 1, look: { faceShape: i, eyeColor: i, hairStyle: 6 } })) },
   "faces-brows": { dist: 0.9, spots: [0, 1, 2].map((i) => ({ state: stand, x: (i - 1) * 0.3, scale: 1, look: { brows: i, eyeColor: i + 3 } })) },
+  // The two-shot from docs/plans/character-overhaul.md, played by scene cues and stopped at four moments (left to right).
+  ...Object.fromEntries([0.8, 2.2, 3.8, 5.2].map((at, n) => [`exchange-${n + 1}`, { dist: 3.6, spots: ([-1, 1] as const).map((side) => ({
+    state: stand, x: side * 0.6, yaw: -side * (Math.PI / 2 - 0.7), at, seed: side < 0 ? undefined : 7, cues: exchange(side) })) }])),
   "mouths": { dist: 0.9, spots: (["a", "e", "o"] as const).map((v, i) => ({ state: stand, x: (i - 1) * 0.34, pose: { mouthOpen: v === "a" ? 0.6 : v === "e" ? 0.45 : 0.75, mouthWide: v === "a" ? 0 : v === "e" ? 0.8 : -0.8 } })) },
   "special-faces": { dist: 1.3, spots: DISGUISE_IDS.flatMap((disguise, n) => [0, 1].map((i) => ({ state: stand, disguise, x: (n * 2 + i) * 0.45 - 0.68, pose: i ? { mouthOpen: 0.9, smile: -0.5, browInner: -1 } : {} }))) },
 };
@@ -72,6 +84,11 @@ export function shoot(name: string, game: StageGame, walker: StageWalker): numbe
     let pose = { ...avatarPose(s.state), ...s.pose };
     if (s.hand) pose = setHand(pose, 1, s.hand);
     if (s.mood) pose = addMood(pose, s.mood);
+    if (s.cues) {
+      const p = play({ avatar: () => a }, s.cues)!;
+      p.paused = true;
+      p.seek(s.at!);
+    }
     a.apply(pose);
     a.updateFace(0);
     if (s.scale) a.root.scaling.setAll(s.scale);

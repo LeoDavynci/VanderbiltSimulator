@@ -7,6 +7,7 @@ import { type AbstractMesh, Color3, type LinesMesh, Matrix, Mesh, MeshBuilder, R
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
+import type { ActorRef } from "./actorCue";
 import { Avatar } from "./avatar";
 import type { Look } from "./character";
 import type { Disguise } from "./disguise";
@@ -1349,6 +1350,11 @@ export class Walker implements System {
 
   /** The student's rig, for the mode switch animations to squash, hop and read the hands of. */
   get avatarView(): Avatar { return this.avatar; }
+  /** For scene cues. Moving, riding, emoting and the like take the player back at once; a scene never walks them. */
+  get actor(): ActorRef {
+    return { avatar: () => this.avatar, seated: () => !!this.furniture,
+      busy: () => !this.canSit || this.punching || !!this.emote || Math.hypot(this.vx, this.vz) > CONFIG.avatar.turnMinSpeed };
+  }
 
   mount(spec: RideSpec): void {
     this.stand();

@@ -62,10 +62,10 @@ export class FaceState {
 
   constructor(private readonly seed = 0) {}
 
-  /** Mouths the line and returns how long it takes. */
-  talk(text: string): number {
+  /** Mouths the line, from `into` seconds in, and returns how long the whole line takes. */
+  talk(text: string, into = 0): number {
     const { beats, sec } = speechBeats(text);
-    this.speech = { beats, from: this.t, to: this.t + sec };
+    this.speech = { beats, from: this.t - into, to: this.t - into + sec };
     return sec;
   }
 

@@ -160,6 +160,7 @@ The order puts what you asked for (faces, talking, emotes, cutscenes) ahead of t
 8. **Scene cues.** Add `actorCue.ts`, one adapter for `Avatar` owners, a stationary scene actor, and the two-shot fixture in `tests/e2e/characters.ts`.
    - Test overlap, seek, blocked movement, skip, despawn, recycled IDs and restored control.
    - Play and interrupt the exchange above. Repeat the laptop and download gates. Document accepted PRD changes and measured results.
+   - Built: `actorCue.ts` plays move, lookAt, pose, express and talk cues on any full avatar, with actor handles for the player, My NPC, professors, Mr. C and the Chancellor, and `sceneActor.ts` for a placed quest giver (the only one that walks). NPCs wait in place while performing; the player takes control back by moving. Nothing in the game calls it yet. Not done: the 50-student background check, and the laptop and download gates.
 
 9. **Compact the crowd and add distance levels.** Extract the buffer writer from `crowd.ts` to `peopleRenderer.ts`, wired through `src/main.ts`, keep current geometry first, then add the levels, promotion, crowd faces and the crowd cue adapter (`bodyShapes.ts`, `crowd.ts`, config).
    - Update stats and `body-shapes` tests for zero, one, 50 and 280 live slots, recycling, color alignment and hidden props.
