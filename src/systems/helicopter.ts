@@ -71,7 +71,7 @@ export class Helicopter implements System {
   private camPitch = -15 * DEG;
   private mouseIdle = 0;
   private prompted = "";
-  private sound = new Audio("/assets/audio/sfx/helicopter.mp3");
+  private sound = Object.assign(new Audio("/assets/audio/sfx/helicopter.mp3"), { preload: "none" }); // fetched when first heard, not on the loading screen
   private volume: number;
   private paused = false;
   private focused = isTabAudioActive();

@@ -1,3 +1,4 @@
+import { dropCpuCopy, uploadOnce } from "../core/gpuMemory";
 import { Color3, DynamicTexture, Mesh, Scene, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { emptyMesh, tri, vert, type MeshData, type V } from "./buildingGeometry";
@@ -38,11 +39,12 @@ function member(m: MeshData, a: Vector3, b: Vector3, across: Vector3, width: num
 function materialize(scene: Scene, name: string, d: MeshData, mat: StandardMaterial, solid: boolean): Mesh {
   const mesh = new Mesh(name, scene);
   const v = new VertexData();
-  v.positions = d.positions; v.indices = d.indices; v.normals = d.normals; v.uvs = d.uvs;
-  if (d.colors.length) v.colors = d.colors;
+  v.positions = new Float32Array(d.positions); v.indices = new Uint32Array(d.indices); v.normals = new Float32Array(d.normals); v.uvs = new Float32Array(d.uvs);
+  if (d.colors.length) v.colors = new Float32Array(d.colors);
   v.applyToMesh(mesh);
   mesh.material = mat;
   mesh.checkCollisions = mesh.isPickable = solid;
+  if (!solid) dropCpuCopy(mesh);
   mesh.receiveShadows = true;
   mesh.freezeWorldMatrix();
   return mesh;
@@ -228,7 +230,7 @@ function addBridgeSigns(scene: Scene, a: Vector3, b: Vector3): void {
   ctx.beginPath(); ctx.arc(1920, 128, 119, 0, 2 * Math.PI); ctx.stroke();
   ctx.font = '170px Georgia, serif';
   ctx.fillText("V", 1920, 139);
-  texture.update();
+  uploadOnce(texture);
   for (const direction of [-1, 1]) {
     const normal = side.scale(direction), forward = axis.scale(-direction);
     const halfLength = span * sign.widthFraction / 2;

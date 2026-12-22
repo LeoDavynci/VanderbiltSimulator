@@ -2,8 +2,6 @@
 import { COURT_BENCHES } from "../../shared/warrenCourtFit";
 import { courtCut } from "../../shared/offcampus/mcsCourt";
 import { SUPABASE } from "../../shared/supabase";
-const LAMP_LIGHT_COUNT = 6;
-const WINDOW_LIGHT_COUNT = 3;
 export const CONFIG = {
   swim: { pace: 1.15, sprint: 2.15, drag: 7, strokeHz: 1.18, eye: .29 },
   flight: { doubleTapMs: 275, speed: 65, verticalSpeed: 20 }, // double tap Space to toggle, m/s
@@ -61,7 +59,7 @@ export const CONFIG = {
     distanceSize: { near: 22, far: 145, maxScale: 2.8 },
     canopy: { density: 7, reach: [0.72, 0.98] as const, height: [-0.85, 0.65] as const },
   },
-  lighting: { shadowMapSize: 2048, shadowHalfExtent: 80, sunDistance: 300, shadowBias: 0.0006, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1, applyIntervalSec: 0.25, applyTurnDot: 0.995 }, // fog start and end are fractions of the stream radius
+  lighting: { shadowMapSize: 2048, shadowHalfExtent: 100, sunDistance: 300, shadowBias: 0.002, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1, applyIntervalSec: 0.25, applyTurnDot: 0.995 }, // fog start and end are fractions of the stream radius
   peabodyBridge: {
     sign: { widthFraction: 0.62, bandHeight: 0.56, radius: 0.73 },
     vegetationClearance: 2.8, stairRise: 0.16, deckThickness: 0.18, girderDepth: 0.38, railHeight: 1.15, picketPitch: 0.17,
@@ -326,7 +324,7 @@ export const CONFIG = {
   },
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.
   massing: { slabOver: 0.02, // hand-fit slabs grow this much (m) on every side and on top, so a slab flush with a wall or roof never z fights it
-    collisionTris: 300, // triangles per block in the collision copy of buildings and ground (src/world/collisionTwin.ts)
+    collisionTris: 100, // triangles per block in the collision copy of buildings and ground (src/world/collisionTwin.ts)
     // opt-in curved ramps (Massing.pathRamps, src/world/pathRamp.ts; Buttrick Hall north door): sides reach skirt under the
     // lowest point, curb height over the walk and width, railing height over the curb, post and top rail sizes, post spacing.
     pathRamp: { skirt: 0.6, curb: 0.15, curbWidth: 0.2, railHeight: 0.85, post: 0.05, rail: 0.05, postSpacing: 1.5 },
@@ -549,7 +547,7 @@ export const CONFIG = {
     [58.7,202.12,-70.04],[58.7,201.75,-86.67],[58.7,175.86,-80.15],[58.7,196.4,-55.46],
     [96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -113, 81.6], [58.8, -96, 107.3]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
     spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [150, 380], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
-    globeHeight: 0.93, local: { count: LAMP_LIGHT_COUNT, range: 30, selectionRange: 260, viewBias: 0.75, rearKeepM: 15, intensity: 1.5, fadeSec: 0.45, swapFadeSec: 0.22, edgeFadeFrac: 0.2, angleFadeStart: -0.3, angleFadeFull: 0.0, color: [1, 0.72, 0.40] as const },
+    globeHeight: 0.93, local: { range: 30, intensity: 1.5, mapSize: 1024, color: [1, 0.72, 0.40] as const },
     // Garland rock garden: dark bronze fluted posts with an eight-sided lantern, in place of the globe posts inside `clear`
     // (building grid). Meters, read off the user's walking video. The last one, by the Divinity School corner, is estimated.
     lantern: {
@@ -1511,15 +1509,19 @@ export const CONFIG = {
   },
   // Terrain look: normalY above grassNy is pure grass, below rockNy full rock. Dirt noise above dirtThreshold ramps in worn bare patches. Tints are target colors.
   terrainLook: { grassNy: 0.94, rockNy: 0.78, rockColor: [0.6, 0.52, 0.38] as const, patchVariation: 0.22, dirtScale: 0.11, dirtOffset: [37.5, -91.25] as const, dirtThreshold: 0.68, dirtMax: 0.5, dirtColor: [0.72, 0.58, 0.38] as const },
-  // Shadows: cascades false falls back to the single follow-player map.
+  // Shadows are drawn once into a map fixed in the world, then reused. It is redrawn when the camera is recenterM from its middle, the sun has
+  // turned lightStepDeg, or cacheSec have passed (settleSec after a redraw that may have caught the world mid load), never sooner than minRefreshSec.
+  // From the air the map widens by the camera height, up to maxWidenM. The player is not in the map: feet is a soft shadow drawn by the ground shader.
   shadowFx: {
-    cascades: true, cascadeCount: 2, cascadeMapSize: 1024, cascadeDistance: 200, cascadeLambda: 0.6,
-    cascadeBias: 0.0045, cascadeNormalBias: 0.03, cacheSec: 5, minRefreshSec: 1 / 30, cacheMotionEpsilon: 0.001, cacheLightAngleDeg: 3,
+    recenterM: 10, lightStepDeg: 0.5, cacheSec: 5, settleSec: 0.75, minRefreshSec: 0.25, maxWidenM: 120,
+    feet: { radius: 0.55, strength: 0.45, fadeHeight: 3 },
   },
   crowd: {
     // Distance levels (player/bodyLod.ts): the nearer shapes up to near meters from the camera, band meters of slack either way.
     // fullBodies: how many students can wear the full body at once, for holdSec after their last reason to.
-    lod: { near: 40, band: 2, fullBodies: 6, holdSec: 4, moodWeight: 0.7 },
+    // phoneNear is near on phones. People the camera cannot see (outside its view by more than viewMarginDeg, and over viewNear meters away) are not posed or drawn, professors too.
+    // Who walks every frame: those within fullRate meters or shown at the near level. The rest catch up every second frame (seen, up to near) or every third, maxStep seconds at most.
+    lod: { near: 40, phoneNear: 20, band: 2, viewMarginDeg: 10, viewNear: 4, fullRate: 12, maxStep: 0.3, fullBodies: 6, holdSec: 4, moodWeight: 0.7 },
     count: 280, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, // pool size (shared by every graphics tier's crowdMul), then meters from the player: people appear 25 to 80 m away and are recycled past 92 m
     speedMin: 1, speedMax: 2.6, heightVar: 0.02, roamMinSec: 5, roamMaxSec: 15, spawnAttempts: 8,
     sepRadius: 1.4, sepStrength: 1.6, offsetMax: 1.8, offsetRate: 4, // separation push (personal space) and its smoothing, meters and 1/s
@@ -1622,13 +1624,14 @@ export const CONFIG = {
   // step in seconds. smoothRate: share of the way the step moves toward each frame's measured time. jumpFrac: a change bigger than
   // this share of the step is taken at once. paceSlackMs: a frame this early still counts as on time.
   screenshot: { key: "KeyI" }, // copies the view without the HUD to the clipboard
+  contextLoss: { retryAfterMs: 60000 }, // a second lost graphics context this soon after a reload is not reloaded again
   frame: { capFps: 0, mobileCapFps: 30, mobileIdleFps: 15, mobileIdleAfterSec: 4, capChoices: [30, 60, 0] as const, idleFps: 5, maxDt: 0.1, smoothRate: 0.1, jumpFrac: 0.35, paceSlackMs: 1.5 },
   quality: {
     tiers: {
-      mobile: { brightness: 1.2, shadowMapMul: 0.5, cascades: 1, shadows: false, lodMul: 0.5, post: false, simpleGlass: true, crowdMul: 0.4, trafficMul: 0.5, weatherMul: 0.4, lampLights: 0, windowLights: 0, simpleClouds: true, simpleFoliage: true, anisotropy: 2, lampPoolSize: 512, propRefillMul: 2, scaling: 1.5, renderDistance: 1 }, // phones: no shadow pass, no post-process, no dynamic night lights, flat clouds, 1-chunk radius
-      low: { brightness: 1, shadowMapMul: 0.5, cascades: 1, shadows: true, lodMul: 0.6, post: false, simpleGlass: true, crowdMul: 0.5, trafficMul: 0.75, weatherMul: 0.65, lampLights: LAMP_LIGHT_COUNT, windowLights: WINDOW_LIGHT_COUNT, simpleClouds: false, simpleFoliage: false, anisotropy: 4, lampPoolSize: 1024, propRefillMul: 1.5, scaling: 1.5, renderDistance: 3 },
-      medium: { brightness: 1, shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 0.85, post: true, simpleGlass: false, crowdMul: 0.8, trafficMul: 1, weatherMul: 1, lampLights: LAMP_LIGHT_COUNT, windowLights: WINDOW_LIGHT_COUNT, simpleClouds: false, simpleFoliage: false, anisotropy: 8, lampPoolSize: 2048, propRefillMul: 1, scaling: 1.15, renderDistance: 3 },
-      high: { brightness: 1, shadowMapMul: 1, cascades: 2, shadows: true, lodMul: 1, post: true, simpleGlass: false, crowdMul: 1, trafficMul: 1, weatherMul: 1, lampLights: LAMP_LIGHT_COUNT, windowLights: WINDOW_LIGHT_COUNT, simpleClouds: false, simpleFoliage: false, anisotropy: 8, lampPoolSize: 2048, propRefillMul: 1, scaling: 1, renderDistance: 3 },
+      mobile: { brightness: 1.2, shadowMapMul: 0.5, shadows: false, lodMul: 0.5, post: false, simpleGlass: true, crowdMul: 0.4, trafficMul: 0.3, weatherMul: 0.4, lampLights: false, simpleClouds: true, simpleFoliage: true, anisotropy: 2, lampPoolSize: 512, propRefillMul: 1, scaling: 1.5, renderDistance: 1, textureScale: 0.5, gpuOnly: true, buildingCache: 2, chunksPerWorker: 2, lite: true }, // phones: no shadow pass, no post-process, no dynamic night lights, flat clouds, 1-chunk radius, half size drawn textures, no spare copies of meshes in memory, and the shortcuts in `lite` below
+      low: { brightness: 1, shadowMapMul: 0.5, shadows: true, lodMul: 0.6, post: false, simpleGlass: true, crowdMul: 0.5, trafficMul: 0.75, weatherMul: 0.65, lampLights: true, simpleClouds: false, simpleFoliage: false, anisotropy: 4, lampPoolSize: 1024, propRefillMul: 1.5, scaling: 1.5, renderDistance: 3, textureScale: 0.5, gpuOnly: false, buildingCache: 8, chunksPerWorker: 8, lite: false },
+      medium: { brightness: 1, shadowMapMul: 1, shadows: true, lodMul: 0.85, post: true, simpleGlass: false, crowdMul: 0.8, trafficMul: 1, weatherMul: 1, lampLights: true, simpleClouds: false, simpleFoliage: false, anisotropy: 8, lampPoolSize: 2048, propRefillMul: 1, scaling: 1.15, renderDistance: 3, textureScale: 1, gpuOnly: false, buildingCache: 8, chunksPerWorker: Infinity, lite: false },
+      high: { brightness: 1, shadowMapMul: 1, shadows: true, lodMul: 1, post: true, simpleGlass: false, crowdMul: 1, trafficMul: 1, weatherMul: 1, lampLights: true, simpleClouds: false, simpleFoliage: false, anisotropy: 8, lampPoolSize: 2048, propRefillMul: 1, scaling: 1, renderDistance: 3, textureScale: 1, gpuOnly: false, buildingCache: 8, chunksPerWorker: Infinity, lite: false },
     },
     lowCores: 4, lowMemGb: 4, highCores: 8, highMemGb: 8, // below the low pair is low, at or above both high values is high
   },
@@ -1643,7 +1646,7 @@ export const CONFIG = {
     poolRadius: 13, poolLift: 0.06, poolAlpha: 0.83, poolColor: [1, 0.78, 0.4] as const,
     poolFalloff: [[0, 1], [0.35, 0.66], [0.7, 0.18], [1, 0]] as const,
     characters: { shadowBrightness: 0.34, litBrightness: 0.94, litStart: 0.06, litFull: 0.7, shadowTint: [0.88, 0.92, 1] as const, litTint: [1.04, 0.95, 0.82] as const },
-    windows: { count: WINDOW_LIGHT_COUNT, range: 16, intensity: 0.575, fittedGlow: 0.43, color: [1, 0.7, 0.38] as const, angle: 2.35, tilt: 0.42, faceOffset: 0.18, selectionRange: 160, rearKeepM: 15, fadeSec: 0.45, swapFadeSec: 0.22, edgeFadeFrac: 0.2, angleFadeStart: -0.3, angleFadeFull: 0.0 },
+    windows: { fittedGlow: 0.43 },
   },
   twilight: {
     elevations: [-15, -6, 7, 24] as const,
@@ -1688,6 +1691,10 @@ export const CONFIG = {
   buildingLod: { detailM: 100, shellM: 220, hysteresisM: 12 },
   // Planted sites (Garland rock garden) are cut into tiles; a tile swaps its full version for a light one past nearM. At the game's
   // pixel size a pine needle or a paving joint is then well under one pixel. Past buildingLod.detailM only the light rocks stay.
+  // What phones leave out (quality tier `lite`). Trees start at their middle version (treeFar: middle, solid crown, blob, meters) and
+  // nothing small is drawn past the fog or outside a cone around the view (cosHalf, all around within nearRadius). propFar scales how far
+  // lamps and street props reach. One rack in rackEvery (odd, so both kinds stay) has a ride. One fairy bulb in fairyEvery is hung, fairySize times as big.
+  lite: { treeFar: [45, 140, 300], nearRadius: 30, cosHalf: 0.3, propFar: 0.45, buildingLod: 0.5, rackEvery: 5, fairyEvery: 8, fairySize: 2, workerIdleMs: 1000 },
   siteLod: { tileM: 18, nearM: 20, hysteresisM: 3,
     paveScale: 2.5, // how much bigger the blocks of its paved fields are, so the bond still reads
     matScale: 2.2, // how much bigger the facets of its straw and mulch mats are
@@ -1881,7 +1888,7 @@ export const CONFIG = {
   chancellor: { spawnChance: 0.1, spawnMinM: 25, spawnMaxM: 90, greetM: 7, greetCooldownSec: 12, barkLifeSec: 6, heightScale: 1.06, tagLift: 0.18, wander: { speed: 1.35, idleMin: 3, idleMax: 8, rangeM: 95, nodeM: 45, turnRate: 3.6 } }, // rare roaming Chancellor NPC: rolls spawnChance once per session when playing starts, spawns on a sidewalk node between spawnMinM and spawnMaxM from the player, never despawns or hides by distance, greets within greetM with a comedic floating line
   mrC: { spawnChance: 0.1, spawnMinM: 25, spawnMaxM: 90, greetM: 7, greetCooldownSec: 12, barkLifeSec: 6, heightScale: 1.08, tagLift: 0.5, wander: { speed: 1.65, idleMin: 2, idleMax: 6, rangeM: 105, nodeM: 45, turnRate: 4.2 } }, // rare roaming Mr. C mascot NPC: same 10% once-per-session spawn roll and toast hint, never despawns or hides by distance, higher tagLift to clear his tall hat
   professors: {
-    spawnRange: 95, despawnRange: 110, maxVisible: 18, simRangeMul: 1.6, maxSimPerBuilding: 12,
+    spawnRange: 95, despawnRange: 110, maxVisible: 18, phoneMaxVisible: 6, simRangeMul: 1.6, maxSimPerBuilding: 12,
     walkSpeed: 1.25, nodeMax: 75, homeWanderRadius: 55, seatRadius: 45, minSpacingM: 3.5,
     altTripChance: 0.2, sitChance: 0.34, insideChance: 0.22,
     standSec: [8, 22] as const, sitSec: [24, 52] as const, insideSec: [25, 55] as const,
@@ -1950,7 +1957,7 @@ export const CONFIG = {
     flameCount: 7, flameSpacing: 2.7, skyHeight: 310, skyOffset: 120, descentSec: 3.6, smokeSize: 24, smokeRise: 29,
     wizard: { brim: 0.27, brimThickness: 0.012, crown: 0.22, hatY: 0.294, staff: 1.68, staffTilt: 0.48, view: [0.23, -0.18, 0.55] as const, hand: 0.09, orb: 0.13 },
     radius: 18, range: 500, size: 4, fragmentSpan: 7, fragmentSpeed: 7, fragmentLift: 8, fragmentSinkSec: 0.9, fragmentSpin: 2, fireSec: 0.55, smokeSec: 5, puffCount: 6, blastSize: 13, scorchGrid: 12, scorchOffset: 0.09, debrisCount: 48, debrisSec: 2.2, debrisSpeed: 18, debrisLift: 18, debrisGravity: 24, debrisSize: 1.2 },
-  streaming: { buildingCacheChunks: 8, loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2, opBudgetMs: 4, startupRenderTimeoutMs: 30000, terrainFetchConcurrency: 16 },
+  streaming: { loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2, opBudgetMs: 4, loadingBudgetMs: 40, loadingWorkers: 2, workerIdleMs: 8000, startupRenderTimeoutMs: 30000 },
   // Things crossing the sky now and then. Times are random seconds between passes, altitudes meters above the player, radius is how far out a pass starts.
   skyTraffic: {
     birds: { everySec: [30, 70], firstSec: [8, 20], count: [5, 9], alt: [150, 240], speed: 9, radius: 450, size: 3.5, flapHz: 2.4, spread: 14 },
@@ -2006,9 +2013,10 @@ export const CONFIG = {
     map: { maxDpr: 1.5, startZoom: 2.2, snapPx: 34, snapMaxM: 70, landmarkSnapMul: 1.6, panPxPerSec: 650, easePerSec: 9, zoomKeyStep: 1.35, wheelSens: 0.002, pinchMul: 8, lockIdleSec: 0.35, scaleBarPx: 130, fitMargin: 0.92 },
     // Waypoint: arrival radius, beacon size (it widens with distance by beaconFarWidth meters per meter, so it stays a visible bar from far away) and color, height of the distance label above the ground, edge arrow inset from the screen edge (more at the bottom, to clear the hotbar), how far outside an entrance the target sits
     waypoint: { reachM: 6, beaconHeightM: 700, beaconRadiusM: 1.4, beaconFarWidth: 0.012, beaconColor: [1, 0.78, 0.2] as const, labelHeightM: 7, edgeMarginPx: 56, edgeBottomPx: 130, entranceOffsetM: 3 },
+    loadingAreaTasks: 20, // how many ordinary startup tasks streaming the starting area counts for on the loading bar, about its share of the time
     // Title screen background: a tour rendered offline at full detail by tools/title-video/record.mjs, so re-record after changing shots.
     // Each shot orbits a building at radius r and camera height h (meters above its ground), sweeping sweepDeg over shotSec.
-    titleVideo: { src: "/title/tour.mp4", poster: "/title/tour.jpg", shotSec: 8, fadeSec: 1.2, fps: 30, sweepDeg: 38, fovDeg: 62, lookHeightM: 8, minClearanceM: 8, nearM: 2, shots: [
+    titleVideo: { src: "/title/tour.mp4", shotSec: 8, fadeSec: 1.2, fps: 30, sweepDeg: 38, fovDeg: 62, lookHeightM: 8, minClearanceM: 8, nearM: 2, shots: [
       { name: "Kirkland Hall", x: -1, z: 1, r: 120, h: 70 },
       { name: "Wyatt Center", x: 344, z: -904, r: 130, h: 70 },
       { name: "E. Bronson Ingram College", x: -72, z: 50, r: 140, h: 80 },
@@ -2282,8 +2290,6 @@ export const CONFIG = {
     outdoorLayerMask: 0x0fffffff,
     interiorLayerMask: 0x10000000,
     sharedLayerMask: 0x1fffffff,
-    streetlightReceiverMask: 0x20000000,
-    windowSpillGroundMask: 0x40000000,
   },
   ebiInterior: {
     buildingId: "relation/10625821",

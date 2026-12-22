@@ -1,6 +1,7 @@
 import { passageGrade } from "../../shared/buildingPassage";
 import { chunkOf } from "../../shared/coords";
 import { gridPoint } from "../../shared/grid";
+import { CHUNK_SIZE } from "../../shared/world";
 import { CONFIG } from "../core/config";
 import { buildingBase, type HeightAt } from "./buildingBase";
 import { terrainSurfaceAt } from "./buildingFacadeGrade";
@@ -11,22 +12,24 @@ import { stairProfile } from "./buildingParts2";
 import { pavementLift, raisedGround } from "./buildingPaving";
 import { pathRampHeight } from "./pathRamp";
 import type { BuildingJson, SpecJson } from "./buildings";
-import { chunkKey } from "./chunkStreamer";
 
 const S = CONFIG.landmarkParts2.stair;
+const EDGE = 1e-6; // slack on the bounding boxes, more than EPS
 const EPS = 1e-8; // shared edges can land just outside a fitted rectangle after rotation
 
 /** Finished exterior floors indexed independently of which building meshes are streamed in. */
 export function buildingWalkSurfaces(data: readonly BuildingJson[], specs: ReadonlyMap<string, SpecJson>, heightAt: HeightAt): HeightAt {
-  const chunks = new Map<string, HeightAt[]>();
+  const key = (cx: number, cz: number): number => cx * 4096 + cz;
+  const chunks = new Map<number, { x0: number; x1: number; z0: number; z1: number; height: HeightAt }[]>();
   function add(ring: readonly Pt[], height: HeightAt): void {
     const xs = ring.map(([x]) => x), zs = ring.map(([, z]) => z);
-    const lo = chunkOf({ x: Math.min(...xs), z: Math.min(...zs) });
-    const hi = chunkOf({ x: Math.max(...xs), z: Math.max(...zs) });
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    const surface = { x0: x0 - EDGE, x1: x1 + EDGE, z0: z0 - EDGE, z1: z1 + EDGE, height };
+    const lo = chunkOf({ x: x0, z: z0 }), hi = chunkOf({ x: x1, z: z1 });
     for (let cx = lo.cx; cx <= hi.cx; cx++) for (let cz = lo.cz; cz <= hi.cz; cz++) {
-      const key = chunkKey(cx, cz);
-      if (!chunks.has(key)) chunks.set(key, []);
-      chunks.get(key)!.push(height);
+      const k = key(cx, cz);
+      if (!chunks.has(k)) chunks.set(k, []);
+      chunks.get(k)!.push(surface);
     }
   }
 
@@ -108,10 +111,12 @@ export function buildingWalkSurfaces(data: readonly BuildingJson[], specs: Reado
   }
 
   return (x, z) => {
-    const { cx, cz } = chunkOf({ x, z });
-    const surfaces = chunks.get(chunkKey(cx, cz));
+    const near = chunks.get(key(Math.floor(x / CHUNK_SIZE), Math.floor(z / CHUNK_SIZE)));
     let highest = -Infinity;
-    if (surfaces) for (const height of surfaces) highest = Math.max(highest, height(x, z));
+    if (near) for (let i = 0; i < near.length; i++) {
+      const s = near[i]!;
+      if (x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1) highest = Math.max(highest, s.height(x, z));
+    }
     return highest;
   };
 }

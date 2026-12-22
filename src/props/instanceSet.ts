@@ -1,11 +1,15 @@
-import { Matrix, Vector3, type Material, type Mesh, type Scene } from "@babylonjs/core";
+import { Matrix, Scene, Vector3, type Material, type Mesh } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
+import { isLite } from "../core/gpuMemory";
 import type { Colliders } from "./colliders";
 import type { System } from "../core/game";
 import { fragmentTemplates, spawnInstanceFragments } from "./instanceFragments";
 import { allocBuckets, bucketInstances, faceCamera, indexInstances, type Buckets } from "./instanceLod";
 
 export interface InstanceSetOptions { farDist: readonly number[]; nearRadius: number; cosHalf: number; refillSec: number; billboardLast?: boolean; breakup?: { level: number; span: number; material?: Material } }
+
+/** How far a small prop is drawn: nearer on phones. */
+export const propFar = (scene: Scene, farDist: readonly number[]): readonly number[] => isLite(scene) ? farDist.map((d) => d * CONFIG.lite.propFar) : farDist;
 
 /** Owns one mesh per LOD level (levels[0] is the most detailed) and re-buckets all instances a few times a second. */
 export class InstanceSet implements System {
@@ -21,6 +25,7 @@ export class InstanceSet implements System {
   /** Level meshes become thin-instance hosts and must not be reused elsewhere. */
   constructor(private scene: Scene, readonly levels: Mesh[], private matrices: Float32Array, private colors: Float32Array, private opts: InstanceSetOptions, private shadowLevels: readonly Mesh[] = []) {
     if (levels.length !== opts.farDist.length) throw new Error("InstanceSet: need one far distance per level");
+    if (isLite(scene)) this.opts = opts = { ...opts, nearRadius: CONFIG.lite.nearRadius, cosHalf: CONFIG.lite.cosHalf };
     this.nearby = indexInstances(matrices);
     this.buckets = allocBuckets(matrices.length / 16, levels.length);
     levels.forEach((m, k) => {
@@ -84,8 +89,9 @@ export class InstanceSet implements System {
     if (!force && Vector3.DistanceSquared(p, this.lastCamPos) < CONFIG.props.refillMoveEps ** 2 && Vector3.Dot(f, this.lastCamFwd) >= CONFIG.props.refillTurnDot) return;
     this.lastCamPos.copyFrom(p);
     this.lastCamFwd.copyFrom(f);
-    const o = this.opts, b = this.buckets;
-    bucketInstances(this.matrices, this.colors, p, f, o.farDist, o.nearRadius, o.cosHalf, b, this.nearby(p, o.farDist[o.farDist.length - 1] ?? 0));
+    const o = this.opts, b = this.buckets, fog = isLite(this.scene) && this.scene.fogMode === Scene.FOGMODE_LINEAR ? this.scene.fogEnd : Infinity;
+    const farDist = o.farDist.map((d) => Math.min(d, fog));
+    bucketInstances(this.matrices, this.colors, p, f, farDist, o.nearRadius, o.cosHalf, b, this.nearby(p, farDist[farDist.length - 1] ?? 0));
     const last = this.levels.length - 1;
     if (o.billboardLast) faceCamera(b.matrices[last]!, b.counts[last]!, p);
     this.levels.forEach((m, k) => {

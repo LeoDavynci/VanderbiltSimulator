@@ -3,6 +3,7 @@
 import type { Levels, MeshData } from "./buildingGeometry";
 import { emptyMesh } from "./buildingGeometry";
 import type { PackedMesh } from "./chunkCache";
+import { packNormals } from "./packedVertices";
 
 interface Face { from: MeshData; first: number; x: number; z: number } // first: offset in from.indices, x and z: middle of the triangle
 
@@ -56,8 +57,8 @@ export function levelTiles({ near, far }: Partial<Levels>, size: number): Partia
   });
 }
 
-/** Flat coloured mesh at little more than half the usual size: no texture coordinates, one byte per colour channel. */
+/** Flat coloured mesh at half the usual size: no texture coordinates, one byte per colour channel. */
 export const packPlain = (m: MeshData): PackedMesh => ({
-  positions: new Float32Array(m.positions), normals: new Float32Array(m.normals), uvs: new Float32Array(0),
+  positions: new Float32Array(m.positions), normals: packNormals(m.normals), uvs: new Float32Array(0),
   colors: Uint8Array.from(m.colors, (v) => Math.round(Math.min(1, Math.max(0, v)) * 255)), indices: new Uint32Array(m.indices),
 });

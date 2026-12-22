@@ -1,3 +1,4 @@
+import { isLite, uploadOnce } from "../core/gpuMemory";
 import { DynamicTexture, Scene, StandardMaterial, Texture, Color3 } from "@babylonjs/core";
 import { paintCourtBrick } from "./warrenBrick";
 import { CONFIG } from "../core/config";
@@ -69,14 +70,6 @@ export function bayStyles(seed: number, count = F.tileBays * F.tileBays): BaySty
 }
 
 const baySeed = (id: string) => id.length * 7919 + id.charCodeAt(0) * 31 + id.charCodeAt(id.length - 1);
-
-export function glowingBayCenters(k: FacadeKey): [number, number][] {
-  if (masonryTexture(k.wall) || k.style === "none" || k.style === "breeze" || k.style === "louver" || k.style === "pierced") return [];
-  const { wy, wh } = windowRect(k, 1);
-  const n = F.tileBays;
-  return bayStyles(baySeed(facadeId(k))).flatMap((s, i) =>
-    s.lit ? [[i % n + 0.5, n - Math.floor(i / n) - wy - wh / 2] as [number, number]] : []);
-}
 
 /** Night glow: black except the lit window panes, each with its own warm tint. */
 function drawGlow(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles: BayStyle[]): void {
@@ -489,19 +482,18 @@ export class FacadeMaterials {
     if (k.wall === "brick_warren") paintCourtBrick(ctx, false);
     else if (masonry && k.wall !== "greek_west_stone") drawMasonry(ctx, k.wall);
     else draw(ctx, k, size, styles);
-    tex.update(true);
+    uploadOnce(tex);
     tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
     tex.uScale = tex.vScale = masonry ? 1 : 1 / F.tileBays;
     tex.anisotropicFilteringLevel = (this.scene.metadata as { maxAnisotropy?: number } | null)?.maxAnisotropy ?? 8;
     m = new StandardMaterial(`facadeMat_${id}`, this.scene);
-    m.maxSimultaneousLights = 2 + CONFIG.lamps.local.count + CONFIG.night.windows.count;
     m.diffuseTexture = tex;
     m.specularColor = new Color3(0.05, 0.05, 0.05);
     this.cache.set(id, m);
-    if (k.wall === "brick_warren" && this.scene.getEngine().getCaps().standardDerivatives) {
+    if (k.wall === "brick_warren" && !isLite(this.scene) && this.scene.getEngine().getCaps().standardDerivatives) {
       const bump = new DynamicTexture("courtBrickNormal", size, this.scene, true);
       paintCourtBrick(bump.getContext() as unknown as CanvasRenderingContext2D, true);
-      bump.update(true);
+      uploadOnce(bump);
       bump.wrapU = bump.wrapV = Texture.WRAP_ADDRESSMODE;
       bump.anisotropicFilteringLevel = tex.anisotropicFilteringLevel;
       bump.level = CONFIG.warrenCourtyard.brick.relief;
@@ -510,7 +502,7 @@ export class FacadeMaterials {
     if (masonry || k.style === "none") return m;
     const glow = new DynamicTexture(`glow_${id}`, size, this.scene, true);
     drawGlow(glow.getContext() as unknown as CanvasRenderingContext2D, k, size, styles);
-    glow.update(true);
+    uploadOnce(glow);
     glow.wrapU = glow.wrapV = Texture.WRAP_ADDRESSMODE;
     glow.uScale = glow.vScale = 1 / F.tileBays;
     m.emissiveTexture = glow;

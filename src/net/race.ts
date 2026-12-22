@@ -10,8 +10,9 @@ export const RACE_BOARD_SIZE = 5;
 export const RACE_MIN_SEC = 20;
 export const RACE_MAX_SEC = 3600;
 
+const nashvilleDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }); // slow to make, and asked for every frame
 /** The campus date, so everyone gets a new race at midnight in Nashville. */
-export const raceDay = (now: Date): string => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(now);
+export const raceDay = (now: Date): string => nashvilleDay.format(now);
 
 /** Today's start and finish: the same for everyone with the same buildings. Null if none are far enough apart. */
 export function dailyRoute<T extends RaceSpot>(day: string, spots: readonly T[]): [T, T] | null {

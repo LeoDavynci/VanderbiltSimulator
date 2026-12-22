@@ -8,6 +8,13 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return e;
 }
 
+/** A top level overlay box: the one index.html already shows, moved on top, or a new one. */
+export function uiBox(cls: string): HTMLElement {
+  const box = uiRoot().querySelector<HTMLElement>(`:scope > .${cls}`) ?? el("div", cls);
+  uiRoot().appendChild(box);
+  return box;
+}
+
 // One overlay root shared by every UI system.
 export function uiRoot(): HTMLElement {
   let root = document.getElementById("ui");
