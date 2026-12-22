@@ -1,6 +1,6 @@
 // Pure low-poly body geometry and the list of pieces a look wears. Each piece hangs off one joint of the avatar rig and is
 // painted one color slot, so the player can merge its pieces per joint and the crowd can thin-instance each piece shape once.
-import { BAG_COLORS, BAGS, BOTTOM_COLORS, BOTTOMS, BUILDS, CLOTH_COLORS, GLASSES, HAIR_COLORS, HAIR_STYLES, HATS, HERITAGES, SHOE_COLORS, SHOES, SKIN_TONES, TOPS, type Look, type RGB } from "./character";
+import { BAG_COLORS, BAGS, BOTTOM_COLORS, BOTTOMS, BUILDS, CLOTH_COLORS, GLASSES, HAIR_COLORS, HAIR_STYLES, HATS, HERITAGES, SHOE_COLORS, SHOES, SKIN_TONES, TOPS, type Look, type RGB, BROWS, EYE_COLORS, FACE_SHAPES } from "./character";
 
 export interface Geo { positions: number[]; indices: number[] }
 export type Bone = "torso" | "head" | "upperArm" | "forearm" | "thigh" | "shin" | "foot";
@@ -93,6 +93,13 @@ const HEAD: readonly Ring[] = [
   { y: 0.16, rx: 0.074, rz: 0.094, z: 0.01 }, { y: 0.2, rx: 0.077, rz: 0.1, z: 0.004 }, { y: 0.245, rx: 0.075, rz: 0.098 },
   { y: 0.28, rx: 0.061, rz: 0.082, z: -0.005 }, { y: 0.305, rx: 0.032, rz: 0.044, z: -0.01 },
 ];
+/** The skull with its lower rings (chin, jaw, cheek, cheekbone) widened or narrowed. The front never moves, so the features stay put. */
+const skull = (widths: readonly number[] = []): Geo => join(
+  loft(HEAD.map((r, i) => ({ ...r, rx: r.rx * (widths[i] ?? 1) })), 10, true, true),
+  loft([{ y: -0.04, rx: 0.054, rz: 0.052 }, { y: 0.05, rx: 0.047, rz: 0.045, z: 0.004 }, { y: 0.11, rx: 0.045, rz: 0.046, z: -0.01 }], 8, false, false), // neck
+  pair(ellipsoid(0.074, 0.19, -0.008, 0.012, 0.028, 0.018, 5)), // ears
+);
+const browPiece = (w: number, x: number, y: number, tilt: number): Geo => move(box(w, 0.005, 0.008, x, y, 0.095), rotZ(tilt, x, y));
 const TORSO_M: readonly Ring[] = [
   { y: -0.01, rx: 0.19, rz: 0.112 }, { y: 0.16, rx: 0.185, rz: 0.106 }, { y: 0.28, rx: 0.188, rz: 0.108, z: 0.006 }, { y: 0.39, rx: 0.194, rz: 0.11, z: 0.008 },
   { y: 0.47, rx: 0.252, rz: 0.1 }, { y: 0.535, rx: 0.218, rz: 0.082, z: -0.008 }, { y: 0.58, rx: 0.13, rz: 0.066, z: -0.01 }, { y: 0.6, rx: 0.055, rz: 0.05, z: -0.005 },
@@ -260,16 +267,16 @@ const GEO: Record<string, () => Geo> = {
       return move(box(0.052, 0.012, 0.022, x, y, -0.005), rotZ(Math.atan2(0.117 * Math.cos(a), -0.092 * Math.sin(a)), x, y)); })),
   "torso.scarf": () => join(loft([{ y: 0.535, rx: 0.1, rz: 0.088 }, { y: 0.58, rx: 0.086, rz: 0.078 }, { y: 0.635, rx: 0.062, rz: 0.06 }], 10, false, false),
     box(0.065, 0.24, 0.022, 0.045, 0.43, 0.128)),
-  "head.skin": () => join(
-    loft(HEAD, 10, true, true),
-    loft([{ y: -0.04, rx: 0.054, rz: 0.052 }, { y: 0.05, rx: 0.047, rz: 0.045, z: 0.004 }, { y: 0.11, rx: 0.045, rz: 0.046, z: -0.01 }], 8, false, false), // neck
-    pair(ellipsoid(0.074, 0.19, -0.008, 0.012, 0.028, 0.018, 5)), // ears
-  ),
+  "head.skin": () => skull(),
+  "head.soft.skin": () => skull([1.45, 1.22, 1.16, 1.05]),
+  "head.angular.skin": () => skull([1.6, 1.26, 0.98, 0.91]),
   "head.nose": () => loft([{ y: 0.2, rx: 0.008, rz: 0.005, z: 0.1 }, { y: 0.175, rx: 0.011, rz: 0.011, z: 0.108 }, { y: 0.157, rx: 0.017, rz: 0.013, z: 0.109 },
     { y: 0.148, rx: 0.012, rz: 0.007, z: 0.103 }], 6),
   "head.eyes": () => pair(ellipsoid(0.032, 0.197, 0.092, 0.012, 0.01, 0.006, 5)),
   "head.lips": () => ellipsoid(0, 0.128, 0.096, 0.019, 0.006, 0.009, 6),
-  "head.brows": () => pair(move(box(0.028, 0.005, 0.008, 0.032, 0.224, 0.095), rotZ(-0.12, 0.032, 0.224))),
+  "head.brows": () => pair(browPiece(0.028, 0.032, 0.224, -0.12)),
+  "head.straight.brows": () => pair(browPiece(0.03, 0.032, 0.223, 0)),
+  "head.arched.brows": () => pair(join(browPiece(0.016, 0.025, 0.2245, 0.26), browPiece(0.016, 0.039, 0.2245, -0.42))),
   // Clipper length all over, worn in the stubble color so the scalp reads through. Also the faded sides under the fade.
   "head.hair.buzz": () => sleek(0.004, 0),
   // Textured crop: fuller on top, tighter sides, a choppy fringe falling on the forehead.
@@ -402,11 +409,12 @@ export function lookPieces(l: Look, phone = false): Piece[] {
   const out: Piece[] = [];
   const add = (bone: Bone, key: string, slot: Slot, scale: V3 = ONE, pivot: V3 = ORIGIN, side?: 0 | 1) => out.push({ bone, key: `${bone}.${key}`, slot, scale, pivot, side });
   const head: V3 = [face.headW, 1, 1];
-  add("head", "skin", "skin", head);
+  const shape = FACE_SHAPES[l.faceShape]!.id, brows = BROWS[l.brows]!.id;
+  add("head", shape === "original" ? "skin" : `${shape}.skin`, "skin", head);
   add("head", "nose", "nose", [face.noseW, 1, face.noseP], [0, 0.17, 0.1]);
   add("head", "eyes", "eye", [face.headW, face.eyeH, 1], [0, 0.197, 0.092]);
   add("head", "lips", "lip", [1 + (face.lips - 1) * 0.3, face.lips, face.lips], [0, 0.128, 0.092]);
-  add("head", "brows", "brow", head);
+  add("head", brows === "original" ? "brows" : `${brows}.brows`, "brow", head);
   const hat = HATS[l.hat]!.id, style = HAIR_STYLES[l.hairStyle]!.id;
   const hair = hat !== "none" && TALL_HAIR.has(style) ? "short" : style; // tall hair would poke through a hat
   if (hair === "buzz" || hair === "fade") add("head", "hair.buzz", "stubble", head);
@@ -441,7 +449,7 @@ export function lookPieces(l: Look, phone = false): Piece[] {
 export const SIDED: ReadonlySet<Bone> = new Set(["upperArm", "forearm", "thigh", "shin", "foot"]);
 
 const UMBRELLAS: readonly RGB[] = [[0.12, 0.12, 0.14], [0.75, 0.15, 0.15], [0.14, 0.3, 0.6], [0.14, 0.4, 0.26], [0.9, 0.7, 0.15], [0.45, 0.2, 0.55]];
-const CUP: RGB = [0.93, 0.9, 0.85], FRAME = [0.09, 0.09, 0.1] as const, EYE: readonly [number, number, number] = [0.07, 0.055, 0.05], LIGHT_SOLE = [0.93, 0.92, 0.9] as const, DARK_SOLE = [0.16, 0.14, 0.13] as const;
+const CUP: RGB = [0.93, 0.9, 0.85], FRAME = [0.09, 0.09, 0.1] as const, LIGHT_SOLE = [0.93, 0.92, 0.9] as const, DARK_SOLE = [0.16, 0.14, 0.13] as const;
 /** Color of a slot for a look. Face details are tints of the skin and hair so they suit every tone. */
 export function slotColor(l: Look, slot: Slot): RGB {
   const skin = SKIN_TONES[l.skin]!, hair = HAIR_COLORS[l.hair]!, tint = (c: RGB, k: V3): RGB => [c[0] * k[0], c[1] * k[1], c[2] * k[2]];
@@ -449,7 +457,7 @@ export function slotColor(l: Look, slot: Slot): RGB {
     case "skin": return skin;
     case "nose": return tint(skin, [0.96, 0.95, 0.95]);
     case "lip": return tint(skin, [0.84, 0.66, 0.64]);
-    case "eye": return EYE;
+    case "eye": return EYE_COLORS[l.eyeColor]!;
     case "brow": return tint(hair, [0.75, 0.75, 0.75]);
     case "hair": return hair;
     case "stubble": return mix(skin, hair, 0.7); // clipped hair over the scalp

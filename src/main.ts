@@ -310,6 +310,11 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
     walker.showFront(on);
   },
   look: (l) => { walker.setLook(l); net.setLook(l); syncNpc(); },
+  preview: (kind) => {
+    const face = walker.avatarView.face;
+    if (kind === "smile") face.express("happy", 1, CONFIG.avatar.face.previewSec);
+    else face.talk(CONFIG.avatar.face.previewLine);
+  },
   account,
   guestName,
   multiplayer: {

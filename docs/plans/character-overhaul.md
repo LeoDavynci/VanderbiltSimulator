@@ -155,6 +155,7 @@ The order puts what you asked for (faces, talking, emotes, cutscenes) ahead of t
 7. **Customization.** Update `character.ts`, `bodyShapes.ts`, `src/ui/menus.ts`, `walker.ts` and `src/main.ts`.
    - Exercise `character`, `save`, `net-protocol`, `professors` and `my-npc-math`. Load legacy and invalid looks, edit, reset, reload and rejoin a mocked room.
    - Compare preview, local, remote and owner-only NPC. Verify preview animation never changes game time or broadcasts an action.
+   - Built: face shape, eyebrows and eye color on the character screen with smile and talk buttons; changing body keeps your hair; professors and seated students get their own mix from their stable ID. Eye color tints the whole eye (player faces have no separate iris). The crowd keeps the original face until step 9. My NPC wears the owner's look.
 
 8. **Scene cues.** Add `actorCue.ts`, one adapter for `Avatar` owners, a stationary scene actor, and the two-shot fixture in `tests/e2e/characters.ts`.
    - Test overlap, seek, blocked movement, skip, despawn, recycled IDs and restored control.

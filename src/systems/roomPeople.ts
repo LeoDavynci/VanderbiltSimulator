@@ -8,7 +8,7 @@ import { hash01, seatKey, seatsToShow } from "../props/roomPeopleMath";
 import { sameSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import { Avatar } from "../player/avatar";
 import { avatarPose, strideLen, type AvatarState } from "../player/avatarAnim";
-import { randomLook } from "../player/character";
+import { faceVariety, randomLook } from "../player/character";
 
 const R = CONFIG.roomPeople;
 interface Sitter { avatar: Avatar; seat: FurnitureSeat; offset: number }
@@ -56,7 +56,7 @@ export class RoomPeople implements System {
     for (const [key, s] of this.sitters) if (!want.has(key)) { s.avatar.dispose(); this.sitters.delete(key); }
     for (const [key, seat] of want) {
       if (this.sitters.has(key)) continue;
-      const rng = mulberry32(Math.floor(hash01(key) * 4294967295)), avatar = new Avatar(this.scene, randomLook(rng));
+      const seed = Math.floor(hash01(key) * 4294967295), rng = mulberry32(seed), avatar = new Avatar(this.scene, { ...randomLook(rng), ...faceVariety(seed) });
       avatar.place(seat.x, seat.y, seat.z, seat.yaw);
       avatar.setVisible(true);
       this.sitters.set(key, { avatar, seat, offset: rng() * 20 });

@@ -962,6 +962,7 @@ export const CONFIG = {
     // Faces. Lengths in meters on the head, angles in radians. Mood values are FACE_REST channels (player/facePose.ts).
     // nearbyM: farther from the camera than this, a face stays neutral.
     face: {
+      previewSec: 2.5, previewLine: "Hey, good to see you! How was class?", // the character screen's smile and talk buttons
       nearbyM: 8, blinkEvery: 3.4, blinkSec: 0.16, browLift: 0.012, browTilt: 0.55, gaze: 0.004, widen: 0.45, upperLift: 0.003, jawDrop: 0.013, smileAngle: 0.75,
       syllableSec: 0.14, wordGap: 0.05, pause: 0.22, maxSec: 8,
       shapes: { mid: [0.6, 0], wide: [0.45, 0.8], round: [0.75, -0.8] } as const, // [open, wide]
