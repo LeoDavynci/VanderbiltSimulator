@@ -217,7 +217,7 @@ export class Net implements System {
     let best = 0, near: number = CONFIG.rides.mountRange;
     for (const [id, r] of this.remotes) {
       const s = r.shown;
-      if (!s || !s.ride || s.fsae || r.bot || this.seats.has(id) || !hasRoom(s.ride, this.seatedWith(id))) continue;
+      if (!s || !s.ride || s.fsae || this.seats.has(id) || !hasRoom(s.ride, this.seatedWith(id))) continue;
       const d = Math.hypot(s.x - p.x, s.z - p.z);
       if (d < near && Math.abs(s.y - p.y) < 2) { best = id; near = d; }
     }
@@ -507,9 +507,13 @@ export class Net implements System {
     if (!this.swings.length) return;
     const due = this.swings.filter((s) => s.due <= now), me = this.walker.pose;
     this.swings = this.swings.filter((s) => s.due > now);
+    if (this.seats.has(this.selfId)) return; // nobody gets punched off the back of a ride
     for (const s of due) {
       const p = this.remotes.get(s.from)?.shown;
-      if (p && !this.walker.indoors && Math.hypot(p.x - me.x, p.z - me.z) < CONFIG.avatar.punch.reach && Math.abs(p.y - me.y) < CONFIG.colliders.personH) this.onHit(s.yaw, s.move, this.nameOf(s.from));
+      if (p && !this.walker.indoors && Math.hypot(p.x - me.x, p.z - me.z) < CONFIG.avatar.punch.reach && Math.abs(p.y - me.y) < CONFIG.colliders.personH) {
+        this.onHit(s.yaw, s.move, this.nameOf(s.from));
+        if (this.tagged.has(s.from)) this.sendTag({ t: "tgot", from: s.from });
+      }
     }
   }
 

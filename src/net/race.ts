@@ -12,8 +12,8 @@ export const RACE_COUNT = 3;
 export const RACE_PODIUM = 3; // places everyone sees
 export const RACE_BOARD_SIZE = 100; // times kept, so someone off the podium can still see their own
 export const raceName = (i: number): string => `Speed run ${i + 1}`;
-/** Faster than anyone can run RACE_MIN_M, and longer than any honest run. */
-export const RACE_MIN_SEC = 20;
+/** A sanity floor only: the rings are far closer than the building centers, so a bike run can take seconds. The relay times runs itself. */
+export const RACE_MIN_SEC = 3;
 export const RACE_MAX_SEC = 3600;
 
 const nashvilleDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }); // slow to make, and asked for every frame

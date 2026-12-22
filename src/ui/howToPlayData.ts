@@ -73,6 +73,11 @@ export function guideSteps(k: GuideKeys): readonly GuideStep[] {
       figures: [{ kind: "keys", keys: [k.map], caption: "Open map" }, { kind: "map", caption: "Map" }],
     },
     {
+      id: "talk", title: "Talk to people",
+      body: ["Walk up to a student or professor and press [E] to talk.", "Press [1] or [2] to choose a reply. Walk away to end the conversation."],
+      figures: [{ kind: "keys", keys: ["E"], caption: "Talk" }, { kind: "keys", keys: ["1", "2"], caption: "Choose a reply" }],
+    },
+    {
       id: "pause", title: "Take a break",
       body: ["Press [Esc] to pause and get the mouse back.", "Settings, your key bindings and the character screen are there."],
       figures: [{ kind: "keys", keys: ["Esc"], caption: "Pause" }],

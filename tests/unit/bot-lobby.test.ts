@@ -4,6 +4,7 @@ import { CONFIG } from "../../src/core/config";
 import { BOTS, clockGap, decodeBots, encodeBots, type BotNews } from "../../src/net/botWire";
 import { MAX_PLAYERS, parseServerMsg, type NetPose } from "../../src/net/protocol";
 import { BotLobby, idleCount, session } from "../../src/npc/botLobby";
+import type { TagGame } from "../../src/net/tag";
 import { FlatMap, packChunks, readFlatMap, writeFlatMap } from "../../src/npc/flatMap";
 import { mulberry32 } from "../../src/props/ambientMath";
 import { buildGraph } from "../../src/props/sidewalkGraph";
@@ -17,7 +18,7 @@ function play(sec: number, each: (news: BotNews, now: number, lobby: BotLobby) =
   const lobby = new BotLobby(campus, T0, mulberry32(seed));
   for (let s = 0; s < sec; s++) {
     lobby.seen(1, me, T0 + s * 1000);
-    const { news } = lobby.tick(T0 + s * 1000, 1);
+    const { news } = lobby.tick(T0 + s * 1000);
     if (news) each(decodeBots(news)!, T0 + s * 1000, lobby);
   }
   return lobby;
@@ -85,13 +86,11 @@ describe("who is online", () => {
     expect(counts.reduce((a, b) => a + b) / counts.length).toBeGreaterThan(B.count - 2);
     expect(new BotLobby(campus, T0).count).toBe(idleCount(T0));
   });
-  it("makes room for real players and fills up again", () => {
-    const lobby = new BotLobby(campus, T0, mulberry32(1));
-    let now = T0;
-    const run = (real: number): number => { let most = 0; for (let s = 0; s < 1200; s++) { lobby.tick((now += 1000), real); if (s > 700) most = Math.max(most, lobby.count); } return most; };
-    expect(run(6)).toBe(B.count - 6);
-    expect(run(MAX_PLAYERS)).toBe(0);
-    expect(run(1)).toBe(B.count - 1);
+  it("is half guests and half on phones", () => {
+    let all = 0, guests = 0, phones = 0;
+    for (let i = 0; i < 100; i++) for (const j of new BotLobby(campus, T0 + i * 60e3, mulberry32(i)).joins) { all++; guests += +j.name.startsWith("Commodore"); phones += +!!j.mobile; }
+    expect(Math.abs(guests / all - 0.5)).toBeLessThan(0.05);
+    expect(Math.abs(phones / all - 0.5)).toBeLessThan(0.05);
   });
   it("tells the game who joined, by different names and ids clear of the real players'", () => {
     const joins = new BotLobby(campus, T0, mulberry32(1)).joins;
@@ -101,8 +100,15 @@ describe("who is online", () => {
 });
 
 describe("BotLobby", () => {
+  it("spreads them over campus, not round the player", () => {
+    const at = new Map<number, { x: number; z: number }>();
+    play(1, (n) => { for (const { id, poses } of n.tracks) at.set(id, poses[0]!); });
+    const spots = [...at.values()], nearest = spots.map((p) => Math.min(...spots.filter((q) => q !== p).map((q) => Math.hypot(p.x - q.x, p.z - q.z))));
+    expect(Math.min(...nearest)).toBeGreaterThan(60);
+    expect(Math.max(...spots.map((p) => Math.hypot(p.x, p.z)))).toBeLessThanOrEqual(B.campusM);
+  });
   it("sends nothing until it knows where somebody real is", () => {
-    expect(new BotLobby(campus, T0).tick(T0, 1).news).toBeNull();
+    expect(new BotLobby(campus, T0).tick(T0).news).toBeNull();
   });
   it("carries on from second to second, never through a wall", () => {
     const last = new Map<number, { x: number; z: number }>();
@@ -126,6 +132,37 @@ describe("BotLobby", () => {
     play(300, (n) => { indoors += n.swings.length; }, 3, pose(0, 20));
     expect(open).toBeGreaterThan(0);
     expect(indoors).toBe(0);
+  });
+  it("gives lifts until it gets off, and says so", () => {
+    let on = 0, sec = 0, off = false;
+    const lobby = new BotLobby(campus, T0, mulberry32(1), { tag: () => null, carries: (id) => id === on, punched: () => {} });
+    for (let s = 0; s < 1500 && !off; s++) {
+      const now = T0 + s * 1000;
+      lobby.seen(1, pose(40, 60), now, on > 0);
+      const { news, dropped, leaves } = lobby.tick(now), tracks = decodeBots(news!)!.tracks;
+      if (!on) { on = tracks.find((t) => lobby.rideOf(t.id, now))?.id ?? 0; continue; }
+      off = dropped.includes(on) || leaves.includes(on);
+      if (!off) { sec++; expect(tracks.find((t) => t.id === on)!.poses[0]!.ride).toBeGreaterThan(0); }
+    }
+    expect(off).toBe(true); // nobody stays online for ever
+    expect(sec).toBeGreaterThan(30);
+  });
+  it("goes for whoever it is playing tag with, a player or another bot", () => {
+    let game: TagGame | null = null;
+    const caught: number[] = [], lobby = new BotLobby(campus, T0, mulberry32(2), { tag: () => game, carries: () => false, punched: (_, to) => { caught.push(to); } });
+    lobby.seen(1, pose(40, 60), T0);
+    const [a, b] = decodeBots(lobby.tick(T0).news!)!.tracks.map((t) => t.id), at = (lobby as unknown as { members: { body: { x: number; z: number } }[] }).members;
+    const near = (body: { x: number; z: number }, x: number): void => { body.x = x; body.z = 60; };
+    let swings = 0;
+    near(at[0]!.body, 43);
+    game = { players: [1, a!], it: a!, x: 40, z: 60 };
+    for (let s = 1; s < 20; s++) { lobby.seen(1, pose(40, 60), T0 + s * 1000); swings += decodeBots(lobby.tick(T0 + s * 1000).news!)!.swings.filter((w) => w.from === a && w.to === 1).length; }
+    expect(swings).toBeGreaterThan(0);
+    expect(caught).toEqual([]);
+    near(at[0]!.body, 43); near(at[1]!.body, 46);
+    game = { players: [a!, b!], it: a!, x: 40, z: 60 };
+    for (let s = 20; s < 60; s++) { lobby.seen(1, pose(40, 60), T0 + s * 1000); lobby.tick(T0 + s * 1000); }
+    expect(caught).toContain(b);
   });
   it("goes down where it is when hit, and gets up again", () => {
     let id = 0, down = 0, up = false;

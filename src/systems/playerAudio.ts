@@ -175,7 +175,7 @@ export class PlayerAudio implements System {
 
   private babble({ text, x, z, seed, dialogue }: GameEvents["speech"]): void {
     const ctx = this.ctx, out = this.bus.voices, V = K.voice, here = this.pos();
-    const gain = V.gain * (1 - Math.hypot(x - here.x, z - here.z) / V.hearM);
+    const gain = (dialogue ? V.talkGain : V.gain) * (1 - Math.hypot(x - here.x, z - here.z) / V.hearM);
     if (!ctx || !out || this.paused || !this.focused || gain <= 0) return;
     const start = scheduleVoice(out, dialogue ?? speechBeats(text, seed), gain, dialogue?.signal);
     if (dialogue && ctx.state === "running") dialogue.elapsed = () => ctx.currentTime - start;

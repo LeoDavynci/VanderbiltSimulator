@@ -200,8 +200,8 @@ export interface SkyOut { offset: number; weather: WeatherKind | null; token: st
 export interface SnowThrow { t: "snow"; origin: V3; direction: V3 }
 export interface SnowThrown extends SnowThrow { id: number }
 export const SNOW_RELAY_MIN_MS = 250;
-/** Tag. Client to server: invite a player (with where we stand, the center of a new ring), answer an invite, or quit. */
-export type TagOut = { t: "tinvite"; to: number; x: number; z: number } | { t: "tanswer"; from: number; yes: boolean } | { t: "tquit" };
+/** Tag. Client to server: invite a player (with where we stand, the center of a new ring), answer an invite, quit, or say that fake player `from` landed a punch on us, which only we can tell. */
+export type TagOut = { t: "tinvite"; to: number; x: number; z: number } | { t: "tanswer"; from: number; yes: boolean } | { t: "tquit" } | { t: "tgot"; from: number };
 /** To the invited player alone. */
 export interface TagInvited { t: "tinvited"; from: number }
 /** To the inviter alone: they said no, or (busy) a game they are not in is running. */
@@ -214,6 +214,7 @@ export function parseTagOut(text: string): TagOut | null {
     const m = JSON.parse(text) as { t?: unknown; to?: unknown; from?: unknown; yes?: unknown; x?: unknown; z?: unknown };
     if (m.t === "tquit") return { t: "tquit" };
     if (m.t === "tanswer") return Number.isInteger(m.from) ? { t: "tanswer", from: m.from as number, yes: m.yes === true } : null;
+    if (m.t === "tgot") return Number.isInteger(m.from) ? { t: "tgot", from: m.from as number } : null;
     return m.t === "tinvite" && Number.isInteger(m.to) && finite(m.x) && finite(m.z) ? { t: "tinvite", to: m.to as number, x: m.x, z: m.z } : null;
   } catch { return null; }
 }

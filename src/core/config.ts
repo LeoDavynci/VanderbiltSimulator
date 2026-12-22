@@ -28,23 +28,25 @@ export const CONFIG = {
   // count: how many are online while nobody real is; each real player takes the place of one. 0 turns them off.
   // airMs: a player off the ground longer than this is flying or swinging, out of reach.
   // Once a second (aheadMs) the relay works out where they will be for the next second, in physics steps of 1/hz, and sends a pose every sampleMs.
-  bot: { count: 8, airMs: 800, aheadMs: 1000, sampleMs: 100, hz: 30, trappedSec: 4, spawnRingM: [15, 90] as const, maxVisitors: 2, goalM: [8, 55] as const, arriveM: 1.5, leashM: 80, turnStiff: 100, turnDamp: 18, turnMax: 9, cruiseTurn: 3.5, leadSec: 0.6, leadM: 3, goalTries: 4, feelSecs: 0.2, feelM: 8, aimDeg: 110, walkOdds: 0.05,
-    lookOdds: 0.3, lookSec: [0.6, 3] as const, flickSec: [0.25, 0.9] as const, shuffleOdds: 0.35, jumpEvery: [2, 8] as const, jumpHoldSec: [0.04, 0.4] as const, hopOdds: 0.3,
-    sideOdds: 0.35, sideSec: [0.3, 1.1] as const, slideEvery: [3, 10] as const, rideMinM: 22, rideOdds: 0.55, dismountM: 4,
+  bot: { count: 10, airMs: 800, aheadMs: 1000, sampleMs: 100, hz: 30, trappedSec: 4, campusM: 600, spawnTries: 6, wedgedM: 40, maxVisitors: 2, goalM: [8, 55] as const, arriveM: 1.5, leashM: 120, seekOdds: 0.33, seekM: 60, legM: 130, pathNodes: 500, turnStiff: 100, turnDamp: 18, turnMax: 9, cruiseTurn: 3.5, leadSec: 0.6, leadM: 3, goalTries: 4, feelSecs: 0.2, feelM: 8, aimDeg: 110, walkOdds: 0.05,
+    standOdds: 0.7, pressOnOdds: 0.6, standSec: [5, 45] as const, lookOdds: 0.3, lookSec: [0.6, 3] as const, flickSec: [0.25, 0.9] as const, shuffleOdds: 0.35, jumpEvery: [2, 8] as const, jumpHoldSec: [0.04, 0.4] as const, hopOdds: 0.3,
+    sideOdds: 0.35, sideSec: [0.3, 1.1] as const, slideEvery: [3, 10] as const, rideMinM: 22, rideOdds: 0.55, dismountM: 4, parkOdds: 0.4, offerM: 12, offerOdds: 0.5, offerSec: [5, 12] as const,
+    tagOdds: 0.65, tagAnswerSec: 2, tagFearM: 16, tagEdgeM: 10, tagRestEvery: [1.5, 5] as const, tagRestSec: 0.6,
     noticeM: 18, reactSec: [0.25, 0.8] as const, visitOdds: 0.6, ignoreSec: [8, 25] as const, greetM: 2.5, greetSec: [1.5, 4] as const, emoteOdds: 0.5,
     pickFightSec: [15, 40] as const, huntM: 45, chaseSec: 12, hostileOdds: 0.5, strikeM: 1.6, fightSec: [3, 9] as const, swingSec: [0.45, 1.3] as const,
     revengeOdds: 0.7, fleeSec: [2, 5] as const, stuckSec: 0.35, giveUpSec: 1.3,
     waypointM: 2.5, crumbM: 3, hopSpeed: 5, stuckSpeed: 0.8, unstickSec: 0.7, mateM: 14, mateOdds: 0.5, stareOdds: 0.45,
     // They come and go. Every blockSec a place in the lobby is held by one player until somewhere in cutSec and then by another, each turning up
-    // awaySec after the one before left, so nobody stays past blockSec; lingerSec: how much longer a fight may keep them. hueChange: least degrees
+    // awaySec after the one before left, so nobody stays past blockSec; lingerSec: how much longer a fight, a game of tag or a passenger may keep them. hueChange: least degrees
     // between a newcomer's map color and that of the one it replaces. ids: theirs in the room, clear of the real players' low ones.
     blockSec: 600, cutSec: [180, 420] as const, awaySec: [10, 60] as const, lingerSec: 60, hueChange: 80, ids: [17, 254] as const,
     // Not everyone plays the same way: each bot takes one of these over the numbers above.
     personas: [
       {}, // ordinary
-      { walkOdds: 0, slideEvery: [1.5, 5], jumpEvery: [0.8, 3], hopOdds: 0.55, lookOdds: 0.1, hostileOdds: 0.85, pickFightSec: [10, 25] }, // sweat
+      { walkOdds: 0, standOdds: 0.3, standSec: [2, 12], slideEvery: [1.5, 5], jumpEvery: [0.8, 3], hopOdds: 0.55, lookOdds: 0.1, hostileOdds: 0.85, pickFightSec: [10, 25] }, // sweat
       { walkOdds: 0.45, lookOdds: 0.6, lookSec: [1.5, 6], jumpEvery: [8, 20], rideOdds: 0.25, hostileOdds: 0.1, pickFightSec: [60, 120], emoteOdds: 0.7 }, // chill
       { jumpEvery: [0.6, 2.5], hopOdds: 0.6, sideOdds: 0.7, emoteOdds: 0.9, greetSec: [2.5, 6], shuffleOdds: 0.8 }, // goof
+      { walkOdds: 0.3, standOdds: 0.85, standSec: [30, 120], pickFightSec: [60, 120] }, // off doing something else
     ],
   },
   // Parkour and air feel, values borrowed from the reference game's tuning (meters, seconds).
@@ -1392,10 +1394,12 @@ export const CONFIG = {
   },
   // Procedural student avatar and ride models. Angles in radians, swing is positive forward.
   npc: { dialog: {
-    newsEvery: 3, // every third line is news or an event
+    newsEvery: 3, // every third topic from a student is news or an event
+    personaShare: 0.5, momentShare: 0.2, // how often a student talks about their own kind of life, and the weather or the hour; the rest is campus life
+    swearShare: 0.35, saltyShare: 0.35, // share of students who swear, and how often a topic of theirs is one of the salty ones
     rangeM: 1.9, breakM: 2, // how close E offers a talk, and how far walks away from one
     lookRad: 0.6, // half angle of the view in which turning to someone else offers them instead
-    lingerSec: 12, // the caption waits this long for your reply after the line is mouthed
+    lingerSec: 25, goodbyeSec: 1.5, // the caption waits this long for your reply after the line is mouthed, and after a goodbye
     recentSec: 10, // still comment on a ride or a flight this long after it
     eyeY: 1.6, mood: 0.5,
   } },
@@ -1828,7 +1832,7 @@ export const CONFIG = {
   // Tag (src/systems/tag.ts). outSec: seconds you may be outside the ring before you are out of the game. color marks the other players in the world and on the maps; markers grow past markerScaleM meters away. The wall follows the ground in `segments` steps.
   tag: { inviteKey: "KeyO", yesKey: "KeyY", noKey: "KeyN", quitKey: "KeyL", inviteRange: 3, radiusM: 40, outSec: 5, segments: 96, wallM: 1.2, wallAlpha: 0.35, markerLiftM: 2.5, markerScaleM: 15, highlightAlpha: 0.35, color: "#ff3326" },
   race: {
-    maxSpeed: 12, // m/s: faster than this is not running
+    maxSpeed: 25, // m/s: faster than this is not running or pedalling, even downhill
     ringM: 4, // radius of the start and finish rings
     color: "#3ddc84",
     ring: { color: [0.24, 0.86, 0.52], height: 1.1, radius: 4, farWidth: 0, sink: 0.2 },
@@ -2007,6 +2011,7 @@ export const CONFIG = {
   chancellor: { spawnChance: 0.1, spawnMinM: 25, spawnMaxM: 90, greetM: 7, greetCooldownSec: 12, barkLifeSec: 6, heightScale: 1.06, tagLift: 0.18, wander: { speed: 1.35, idleMin: 3, idleMax: 8, rangeM: 95, nodeM: 45, turnRate: 3.6 } }, // rare roaming Chancellor NPC: rolls spawnChance once per session when playing starts, spawns on a sidewalk node between spawnMinM and spawnMaxM from the player, never despawns or hides by distance, greets within greetM with a comedic floating line
   mrC: { spawnChance: 0.1, spawnMinM: 25, spawnMaxM: 90, greetM: 7, greetCooldownSec: 12, barkLifeSec: 6, heightScale: 1.08, tagLift: 0.5, wander: { speed: 1.65, idleMin: 2, idleMax: 6, rangeM: 105, nodeM: 45, turnRate: 4.2 } }, // rare roaming Mr. C mascot NPC: same 10% once-per-session spawn roll and toast hint, never despawns or hides by distance, higher tagLift to clear his tall hat
   professors: {
+    seatedHead: 0.78, // share of their standing height when they sit
     spawnRange: 95, despawnRange: 110, maxVisible: 18, phoneMaxVisible: 6, simRangeMul: 1.6, maxSimPerBuilding: 12,
     walkSpeed: 1.25, nodeMax: 75, homeWanderRadius: 55, seatRadius: 45, minSpacingM: 3.5,
     altTripChance: 0.2, sitChance: 0.34, insideChance: 0.22,
@@ -2092,7 +2097,7 @@ export const CONFIG = {
   audio: {
     // Animal Crossing style babble. Voice, jaw and caption share each word and the silence after it.
     voice: {
-      gain: 0.15, hearM: 18, maxSec: 5.5, maxSyllables: 4,
+      gain: 0.15, talkGain: 0.45, hearM: 18, maxSec: 5.5, maxSyllables: 4, // talkGain: someone you are talking with, over the passing chatter
       gapSec: 0.036, commaSec: 0.105, sentenceSec: 0.21, gapVariation: 0.31,
       rhythm: 0.29, stressLetters: 4, baseLength: 0.6, perLetter: 0.105, maxLength: 1.5, stressLength: 1.24, lastStretch: 1.27,
       unstressed: 0.68, levelVariation: 0.19, colorVariation: 0.12, phraseLift: 0.11,
