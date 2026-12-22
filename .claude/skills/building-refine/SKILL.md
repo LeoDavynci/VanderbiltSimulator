@@ -15,6 +15,8 @@ Helpers are described by job in [helpers.md](../helpers.md).
 
 This skill shares its tools with building-fit: [details.md](../building-fit/details.md), [parts.md](../building-fit/parts.md), [rubric.md](../building-fit/rubric.md) and the scripts in `tests/e2e/`.
 
+Only the windows, or a switch to the new modeled windows: use new-windows.
+
 ## 1. Find where it stands
 - The `LANDMARKS` entry in `shared/buildingSpecs.ts` names the massing. No hand fit anywhere (the `scaffold.ts` command would accept it): stop and use building-fit.
 - `docs/building-status/*.json` lists it by OSM id, with the last score. `docs/fit-reports/<slug>.md` has the history and `## Still open`.

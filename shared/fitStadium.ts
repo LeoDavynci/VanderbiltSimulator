@@ -37,15 +37,25 @@ const huberSlab = (a0: number, a1: number, d0: number, d1: number, y0: number, h
   return { u: [cu - hd, cu + hd], w: [cw - ha, cw + ha], turn: HUBER_TURN, y0, h, tone, ...extra };
 };
 
-const SE_BOARD_TURN = -30;
-const SE_BOARD_U = -622.0;
-const SE_BOARD_W = -421.5;
-const SE_SCREEN_DX = 1.65 * Math.cos(SE_BOARD_TURN * RAD);
-const SE_SCREEN_DZ = 1.65 * Math.sin(SE_BOARD_TURN * RAD);
+const SE_BOARD_TURN = -40;
+const SE_BOARD_U = -608.4;
+const SE_BOARD_W = -427.6;
+const SE_SCREEN_DX = 1.4 * Math.cos(SE_BOARD_TURN * RAD);
+const SE_SCREEN_DZ = 1.4 * Math.sin(SE_BOARD_TURN * RAD);
 
-const SW_PAVILION: [number, number][] = [
-  [-646.5, -524.5], [-647.5, -540.0], [-625.0, -547.0], [-607.0, -534.0], [-611.0, -524.5],
+// South End Zone outlines read from the October 2025 top view.
+const SEZ_RING: [number, number][] = [
+  [-618.5, -550.4], [-638.0, -548.0], [-647.8, -513.5], [-651.5, -496.7], [-653.6, -437.5], [-645.0, -424.0], [-631.4, -411.6], [-615.2, -398.5], [-601.0, -421.3],
+  [-626.0, -443.0], [-626.0, -503.0], [-612.0, -526.0],
 ];
+const SEZ_RING_TOP = 14.2;
+const SEZ_GOLD: [number, number][] = [[-617.5, -530.1], [-595.7, -514.0], [-608.4, -492.0], [-630.5, -504.8]];
+/** Boxes along the outer face of the ring, from outline corner i0 to i1, proud of it by out meters. */
+const alongRing = (i0: number, i1: number, y0: number, h: number, out: number, tone: SlabTone): Slab[] => SEZ_RING.slice(i0, i1).map((p, k) => {
+  const q = SEZ_RING[i0 + k + 1]!, du = q[0] - p[0], dw = q[1] - p[1], half = Math.hypot(du, dw) / 2;
+  const cu = (p[0] + q[0]) / 2 - (dw / half / 2) * out / 2, cw = (p[1] + q[1]) / 2 + (du / half / 2) * out / 2;
+  return { u: [cu - half, cu + half], w: [cw - out / 2 - 0.1, cw + out / 2 + 0.1], turn: Math.atan2(dw, du) / RAD, y0, h, tone };
+});
 
 // Open iron picket fence spans diagonally between the West Grandstand north brick pier and Huber SW corner.
 const GATE1_A: readonly [number, number] = [-485.0, -525.5];
@@ -106,27 +116,22 @@ const volumes: Volume[] = [
   { u: [-485.0, -465.0], w: [-533.0, -500.0], outline: [[-482.5, -527.0], [-476.0, -531.5], [-465.0, -505.5], [-472.5, -501.0]], y0: 7.4, eave: 8.6, roof: "flat", solidWall: "stadiumCharcoal", roofColor: "stadiumCharcoal" },
 
   // South End Zone (2025 Vandy United): recessed glazed concourse (0..5.6), 3-tier glazed club (5.6..19.3), flush neck (19.3..19.8), tapered overhanging white canopy (19.8..21.8).
-  { u: [-643.5, -626.0], w: [-525.0, -418.0], outline: [[-643.5, -525.0], [-626.0, -525.0], [-626.0, -418.0], [-640.5, -418.0]], y0: -0.5, eave: 5.6, roof: "flat", facade: "stadium_glass", floors: 1, bayWidth: 4.5, roofColor: "stadiumCharcoal" },
-  { u: [-646.5, -626.0], w: [-525.0, -418.0], outline: [[-646.5, -525.0], [-626.0, -525.0], [-626.0, -418.0], [-641.5, -418.0]], y0: 5.6, eave: 19.3, roof: "flat", facade: "stadium_glass", floors: 3, bayWidth: 4.5, roofColor: "stadiumCharcoal" },
-  { u: [-646.5, -625.5], w: [-525.0, -418.0], outline: [[-646.5, -525.0], [-625.5, -525.0], [-625.5, -418.0], [-641.5, -418.0]], y0: 19.3, eave: 19.8, roof: "flat", solidWall: "stadiumCharcoal", roofColor: "stadiumCharcoal" },
-  // Tapered white cantilevered fascia canopy across South End Zone & SE curved corner without rectangular overhang ears.
-  { u: [-648.5, -607.0], w: [-525.5, -396.5], outline: [[-648.2, -525.2], [-625.5, -525.2], [-625.5, -418.0], [-607.0, -396.5], [-622.0, -397.5], [-635.5, -405.5], [-643.5, -418.0]], y0: 19.8, eave: 21.8, roof: "flat", solidWall: "stadiumWhite", roofColor: "stadiumWhite" },
-  // SW outer Natchez/Jess Neely corner low glazed cream pavilion (~9.0 m) stepping up to inboard gold-trimmed 21.8 m suite wing.
-  { u: [-648.0, -607.0], w: [-547.0, -524.5], outline: SW_PAVILION, y0: -0.5, eave: 1.4, roof: "flat", solidWall: "stadiumTan", roofColor: "stadiumWhite" },
-  { u: [-648.0, -607.0], w: [-547.0, -524.5], outline: SW_PAVILION, y0: 1.4, eave: 7.6, roof: "flat", facade: "stadium_glass", floors: 2, bayWidth: 4.5, roofColor: "stadiumWhite" },
-  { u: [-648.0, -607.0], w: [-547.0, -524.5], outline: SW_PAVILION, y0: 7.6, eave: 8.4, roof: "flat", solidWall: "stadiumTan", roofColor: "stadiumWhite" },
-  { u: [-648.0, -607.0], w: [-547.0, -524.5], outline: SW_PAVILION, y0: 8.4, eave: 9.0, roof: "flat", solidWall: "stadiumWhite", roofColor: "stadiumWhite" },
-  // Inboard SW 21.8 m upper wing & gold architectural courtyard wall.
-  { u: [-645.0, -609.0], w: [-526.0, -502.0], outline: [[-642.5, -503.0], [-643.5, -525.0], [-626.0, -526.0], [-610.0, -522.0], [-614.0, -503.0]], y0: -0.5, eave: 19.3, roof: "flat", facade: "stadium_glass", floors: 3, bayWidth: 4.5, roofColor: "stadiumCharcoal" },
-  { u: [-645.0, -609.0], w: [-526.0, -502.0], outline: [[-642.5, -503.0], [-643.5, -525.0], [-626.0, -526.0], [-610.0, -522.0], [-614.0, -503.0]], y0: 19.3, eave: 19.8, roof: "flat", solidWall: "stadiumCharcoal", roofColor: "stadiumCharcoal" },
-  { u: [-645.0, -609.0], w: [-526.0, -502.0], outline: [[-642.5, -503.0], [-643.5, -525.0], [-626.0, -526.0], [-610.0, -522.0], [-614.0, -503.0]], y0: 19.8, eave: 21.8, roof: "flat", solidWall: "stadiumWhite", roofColor: "stadiumWhite" },
-  { u: [-642.5, -614.0], w: [-504.5, -501.5], y0: 9.8, eave: 21.6, roof: "flat", solidWall: "stadiumGold", roofColor: "stadiumWhite" },
+  { u: [-643.5, -626.0], w: [-525.0, -418.0], outline: [[-643.5, -525.0], [-626.0, -525.0], [-626.0, -418.0], [-640.5, -418.0]], y0: -0.5, eave: 8.0, roof: "flat", facade: "stadium_glass", floors: 2, bayWidth: 4.5, roofColor: "stadiumCharcoal" },
+  // Charcoal ring over the glazed concourse, from Natchez Trace round to the East Grandstand, under one level white roof (Earth, October 2025).
+  { u: [-653.6, -601.0], w: [-550.4, -398.5], outline: SEZ_RING, y0: 8.0, eave: SEZ_RING_TOP, roof: "flat", solidWall: "stadiumCharcoal", roofColor: "stadiumWhite" },
+  // Center club box set back on the ring, glazed to the field.
+  { u: [-648.0, -630.5], w: [-497.5, -441.0], outline: [[-630.5, -497.5], [-631.0, -446.0], [-648.0, -441.0], [-646.5, -497.5]], y0: SEZ_RING_TOP, eave: 20.2, roof: "flat", solidWall: "stadiumCharcoal", roofColor: "stadiumWhite" },
+  // Gold suite wing on the Natchez Trace side, higher than the club box.
+  { u: [-630.5, -595.7], w: [-530.1, -492.0], outline: SEZ_GOLD, y0: SEZ_RING_TOP, eave: 22.0, roof: "flat", solidWall: "stadiumGold", roofColor: "stadiumWhite" },
   { u: [-616.0, -605.0], w: [-525.0, -503.0], y0: -0.5, eave: 8.5, roof: "flat", solidWall: "stadiumCharcoal", roofColor: "stadiumCharcoal" },
-  // SE curved corner wing linking South End Zone to the East Grandstand beneath the continuous white canopy.
-  { u: [-641.5, -605.0], w: [-420.0, -396.5], outline: [[-640.5, -418.0], [-620.0, -418.0], [-607.0, -396.5], [-622.0, -397.5], [-635.5, -405.5]], y0: -0.5, eave: 19.3, roof: "flat", facade: "stadium_glass", floors: 3, bayWidth: 4.5, roofColor: "stadiumCharcoal" },
-  { u: [-641.5, -605.0], w: [-420.0, -396.5], outline: [[-640.5, -418.0], [-620.0, -418.0], [-607.0, -396.5], [-622.0, -397.5], [-635.5, -405.5]], y0: 19.3, eave: 19.8, roof: "flat", solidWall: "stadiumCharcoal", roofColor: "stadiumCharcoal" },
-  // SE corner videoboard cabinet aligned cleanly with its front LED screen at -30 deg toward midfield.
-  { u: [-636.0, -615.0], w: [-435.0, -410.0], outline: rotQuad(SE_BOARD_U, SE_BOARD_W, 1.5, 9.5, SE_BOARD_TURN), y0: 21.6, eave: 31.2, roof: "flat", solidWall: "stadiumCharcoal", roofColor: "stadiumCharcoal" },
+  // Ground storey under the ring's two ends: tan masonry at the Natchez Trace corner, glass at the East Grandstand.
+  { u: [-640.0, -618.0], w: [-548.0, -525.0], outline: [[-619.5, -547.5], [-636.5, -545.5], [-643.0, -525.0], [-618.0, -525.0]], y0: -0.5, eave: 8.0, roof: "flat", solidWall: "stadiumTan", roofColor: "stadiumWhite" },
+  { u: [-641.5, -605.0], w: [-420.0, -400.5], outline: [[-640.5, -418.0], [-620.0, -418.0], [-608.0, -403.0], [-616.0, -400.5], [-630.0, -412.5]], y0: -0.5, eave: 8.0, roof: "flat", facade: "stadium_glass", floors: 2, bayWidth: 4.5, roofColor: "stadiumCharcoal" },
+  // Low cream service pavilion on the corner and the glazed team entrance standing out in front of the ring.
+  { u: [-647.5, -636.5], w: [-547.5, -525.0], outline: [[-637.0, -547.4], [-640.0, -534.8], [-643.5, -525.0], [-648.5, -527.0], [-647.0, -546.0]], y0: -0.5, eave: 7.9, roof: "flat", solidWall: "stadiumTan", roofColor: "stadiumWhite" },
+  { u: [-657.0, -643.0], w: [-522.0, -489.0], outline: [[-643.0, -522.0], [-643.0, -489.0], [-650.5, -489.0], [-656.5, -519.0]], y0: 1.4, eave: 6.8, roof: "flat", facade: "stadium_glass", floors: 1, bayWidth: 3.0, roofColor: "stadiumWhite" },
+  // Videoboard cabinet on the ring's inner edge, turned to midfield with its screen in front.
+  { u: [-620.0, -595.0], w: [-440.0, -417.0], outline: rotQuad(SE_BOARD_U, SE_BOARD_W, 1.3, 10.4, SE_BOARD_TURN), y0: 16.6, eave: 27.4, roof: "flat", solidWall: "stadiumCharcoal", roofColor: "stadiumCharcoal" },
 ];
 
 const slabs: Slab[] = [
@@ -185,11 +190,23 @@ const slabs: Slab[] = [
   slab([-470.8, -470.4], [-526.0, -500.5], 8.6, 1.1, "iron", { turn: -24.5 }),
 
   // South End Zone limestone colonnade piers, horizontal glass spandrels, field balcony ledges, and mulch planters.
-  ...[-516, -496, -476, -460, -440, -424].map((w) => slab([-646.3, -645.5], [w - 0.35, w + 0.35], 0.0, 5.7, "limestone")),
-  slab([-647.1, -646.3], [-524.8, -418.0], 10.0, 0.45, "patio"),
-  slab([-647.1, -646.3], [-524.8, -418.0], 14.6, 0.45, "patio"),
-  slab([-626.5, -624.5], [-522.0, -424.0], 15.0, 0.45, "patio"),
-  slab([-626.5, -624.5], [-522.0, -424.0], 18.6, 0.45, "patio"),
+  ...[-516, -496, -476, -460, -440, -424].map((w) => slab([-646.3, -645.5], [w - 0.35, w + 0.35], 0.0, 8.0, "limestone")),
+  // Ring trim: gold line under the band, dark parapet, the ribbed window over the plaza and the slanted lights by Natchez Trace.
+  ...alongRing(0, 7, 7.75, 0.35, 0.3, "stadiumGold"), ...alongRing(0, 7, SEZ_RING_TOP - 0.3, 0.75, 0.3, "stadiumCharcoal"),
+  slab([-652.6, -651.9], [-492.0, -458.0], 9.0, 3.8, "stadiumGlass"),
+  ...Array.from({ length: 18 }, (_, i) => slab([-653.1, -652.3], [-491.4 + i * 1.92, -491.2 + i * 1.92], 8.9, 4.0, "stadiumWhite")),
+  ...Array.from({ length: 6 }, (_, i): Slab => { const t = 0.35 + i * 0.09, u = -638.0 - 9.8 * t - 0.35, w = -548.0 + 34.5 * t; return { u: [u - 0.1, u + 0.1], w: [w - 0.12, w + 0.12], y0: 8.8, h: 4.4, tone: "stadiumWhite" }; }),
+  // Club box: glass to the field and to the plaza, and the blue sloped strip on the ring roof in front of it.
+  slab([-630.8, -630.2], [-496.5, -446.8], 14.7, 4.8, "stadiumGlass"),
+  slab([-647.6, -646.9], [-493.0, -446.0], 14.8, 3.4, "stadiumGlass"),
+  // Gold wing: dark suite fronts toward the field.
+  { u: [-614.4, -589.6], w: [-503.5, -502.9], turn: 120, y0: 15.2, h: 6.0, tone: "stadiumGlass" },
+  ...[17.0, 19.2].map((y): Slab => ({ u: [-614.6, -589.4], w: [-503.6, -502.6], turn: 120, y0: y, h: 0.25, tone: "stadiumCharcoal" })),
+  // Roof court between the two: turf, planters and tables.
+  slab([-644.5, -634.0], [-509.0, -500.0], SEZ_RING_TOP, 0.12, "patio"), slab([-643.0, -636.5], [-507.0, -503.0], SEZ_RING_TOP + 0.12, 0.05, "stadiumTurf"),
+  slab([-645.6, -645.2], [-510.0, -498.5], SEZ_RING_TOP, 1.1, "stadiumGlass"),
+  // Videoboard legs.
+  ...[-6.5, 0, 6.5].map((d): Slab => ({ u: [SE_BOARD_U - d * Math.sin(SE_BOARD_TURN * RAD) - 0.35, SE_BOARD_U - d * Math.sin(SE_BOARD_TURN * RAD) + 0.35], w: [SE_BOARD_W + d * Math.cos(SE_BOARD_TURN * RAD) - 0.35, SE_BOARD_W + d * Math.cos(SE_BOARD_TURN * RAD) + 0.35], y0: SEZ_RING_TOP, h: 2.6, tone: "stadiumCharcoal" })),
   // South Jess Neely plaza architectural retaining planter beds with mulch caps & SE concourse landing.
   slab([-654.0, -650.5], [-510.0, -478.0], 1.6, 1.25, "limestone"),
   slab([-653.8, -650.7], [-509.8, -478.2], 2.85, 0.10, "mulch"),
@@ -198,9 +215,9 @@ const slabs: Slab[] = [
   slab([-641.8, -639.0], [-436.0, -417.0], 2.0, 0.8, "patio"),
   slab(
     [SE_BOARD_U + SE_SCREEN_DX - 0.25, SE_BOARD_U + SE_SCREEN_DX + 0.25],
-    [SE_BOARD_W + SE_SCREEN_DZ - 8.6, SE_BOARD_W + SE_SCREEN_DZ + 8.6],
-    22.6,
-    7.8,
+    [SE_BOARD_W + SE_SCREEN_DZ - 9.8, SE_BOARD_W + SE_SCREEN_DZ + 9.8],
+    17.1,
+    9.8,
     "stadiumScreen",
     { turn: SE_BOARD_TURN },
   ),
@@ -261,7 +278,7 @@ const pavements: Pavement[] = [
     tone: "patio",
   },
   {
-    points: [[-574.0, -372.5], [-574.0, -361.0], [-528.0, -361.0], [-528.0, -372.5]],
+    points: [[-560.0, -372.5], [-528.0, -365.0], [-528.0, -372.5]], // stops short of the Hawkins Field bullpen
     tone: "patio",
   },
 ];
@@ -308,4 +325,6 @@ export const STADIUM_MASSING: Massing = {
   stairs,
   pavements,
   doors,
+  // Under the turf deck, so unseen up close: it keeps the field green in the distant shells (src/world/farFields.ts).
+  groundPaint: [{ tone: "stadiumTurf", layer: 0, points: [[-601.1, -491.7], [-491.5, -491.7], [-491.5, -442.8], [-601.1, -442.8]] }],
 };

@@ -296,6 +296,8 @@ function addGrandstand(roofs: MeshData, grid: number, baseY: number, groundAt: (
       const r0 = seatAt(s0, f0, y0), r1 = seatAt(s1, f0, y0);
       const r2 = seatAt(s1, f0, y1), r3 = seatAt(s0, f0, y1);
       quad(roofs, r0, r1, r2, r3, fieldSide, B.soffit);
+      const fn = f0 - 0.001; // pale nosing, so the rows read from field level
+      quad(detail, seatAt(s0, fn, y1 - 0.26), seatAt(s1, fn, y1 - 0.26), seatAt(s1, fn, y1), seatAt(s0, fn, y1), fieldSide, B.stair);
       const t2 = seatAt(s1, f1, y1), t3 = seatAt(s0, f1, y1);
       quad(roofs, r3, r2, t2, t3, up, B.concrete);
       const fa = f0 + 0.22 * (f1 - f0), fb = f0 + 0.72 * (f1 - f0);
@@ -364,6 +366,8 @@ function addGrandstand(roofs: MeshData, grid: number, baseY: number, groundAt: (
   }
 
   // Radial stair aisles and mid-bowl vomitory portals.
+  addAisleSteps(roofs, seatAt, Array.from({ length: B.aisleCount }, (_, i) => -0.68 + (1.36 * i) / (B.aisleCount - 1)), B.aisleWidth / 110,
+    Array.from({ length: B.tiers }, (_, k) => tierY((k + 1) / B.tiers)), F.y0 + F.h, isEast ? 48 : 46);
   for (let i = 0; i < B.aisleCount; i++) {
     const sCenter = -0.68 + (1.36 * i) / (B.aisleCount - 1);
     const ds = B.aisleWidth / 120;
@@ -431,6 +435,27 @@ function addGrandstand(roofs: MeshData, grid: number, baseY: number, groundAt: (
   }
 }
 
+/**
+ * Steps in the aisles of a bank of seats, from the field apron to the top row. Each tier is a riser of over a meter, far above a player's
+ * step, so without these the stands could be seen but not climbed. seatAt places a point s along the bank, f of the way up it (below 0
+ * is in front of the wall) at a height; tops[k] is the height of tier k's floor.
+ */
+function addAisleSteps(roofs: MeshData, seatAt: (s: number, f: number, y: number) => V, aisles: readonly number[], half: number, tops: readonly number[], apron: number, depth: number): void {
+  const { rise, run } = B.aisleStep, tiers = tops.length, up: V = [0, 1, 0];
+  for (const s of aisles) for (let k = 0; k < tiers; k++) {
+    const low = k === 0 ? apron : tops[k - 1]!, n = Math.ceil((tops[k]! - low) / rise), head = k / tiers; // the riser of tier k
+    const going = Math.min(run, k === 0 ? run : (depth / tiers) * 0.8 / (n - 1)) / depth;
+    const toField = sub(seatAt(s, head - 0.1, 0), seatAt(s, head, 0)), toSide = sub(seatAt(s + half, head, 0), seatAt(s, head, 0));
+    for (let j = 1; j < n; j++) {
+      const y = low + (tops[k]! - low) * j / n, f0 = head - going * (n - j), f1 = head;
+      const a = (side: number, f: number, h: number): V => seatAt(s + side * half, f, h);
+      quad(roofs, a(-1, f0, low - 0.05), a(1, f0, low - 0.05), a(1, f0, y), a(-1, f0, y), toField, B.stair);
+      quad(roofs, a(-1, f0, y), a(1, f0, y), a(1, f0 + going, y), a(-1, f0 + going, y), up, B.stair);
+      for (const side of [-1, 1]) quad(roofs, a(side, f0, low - 0.05), a(side, f1, low - 0.05), a(side, f1, y), a(side, f0, y), [toSide[0] * side, 0, toSide[2] * side], B.soffit);
+    }
+  }
+}
+
 /** Build the 2025 South End Zone curved concrete and dark-bleacher horseshoe seating bowl (sweeping into SE corner). */
 function addSouthBowl(roofs: MeshData, grid: number, baseY: number): void {
   const detail = roofs.detail ?? (roofs.detail = { positions: [], normals: [], uvs: [], colors: [], indices: [] });
@@ -465,6 +490,9 @@ function addSouthBowl(roofs: MeshData, grid: number, baseY: number): void {
       const r0 = seatAt(t0, f0, y0), r1 = seatAt(t1, f0, y0);
       const r2 = seatAt(t1, f0, y1), r3 = seatAt(t0, f0, y1);
       quad(roofs, r0, r1, r2, r3, nIn, southDark);
+      // Pale concrete nosing on each riser, so the rows read from field level, where only the risers show.
+      const fn = f0 - 0.0025;
+      quad(detail, seatAt(t0, fn, y1 - 0.24), seatAt(t1, fn, y1 - 0.24), seatAt(t1, fn, y1), seatAt(t0, fn, y1), nIn, B.concrete);
       const p2 = seatAt(t1, f1, y1), p3 = seatAt(t0, f1, y1);
       quad(roofs, r3, r2, p2, p3, up, B.concrete);
       const fa = f0 + 0.2 * (f1 - f0), fb = f0 + 0.72 * (f1 - f0);
@@ -482,8 +510,11 @@ function addSouthBowl(roofs: MeshData, grid: number, baseY: number): void {
       const f0 = k / B.southTiers, f1 = (k + 1) / B.southTiers;
       const y1 = tierY(f1) + 0.045;
       quad(detail, seatAt(tAisle - dt, f0, y1), seatAt(tAisle + dt, f0, y1), seatAt(tAisle + dt, f1, y1), seatAt(tAisle - dt, f1, y1), up, B.stair);
+      const fr = f0 - 0.005, yr = k === 0 ? 2.2 : tierY(f0); // the aisle carries on down the riser
+      quad(detail, seatAt(tAisle - dt, fr, yr), seatAt(tAisle + dt, fr, yr), seatAt(tAisle + dt, fr, y1), seatAt(tAisle - dt, fr, y1), [ux, 0, uz], B.stair);
     }
   }
+  addAisleSteps(roofs, seatAt, [0.22, 0.45, 0.68, 0.88], 0.012, Array.from({ length: B.southTiers }, (_, k) => tierY((k + 1) / B.southTiers)), F.y0 + F.h, 18.8);
   for (const tEnd of [0, 1]) {
     const [wx, wz] = gridPoint(grid, 0, tEnd === 0 ? -1 : 1);
     for (let k = 0; k < B.southTiers; k++) {

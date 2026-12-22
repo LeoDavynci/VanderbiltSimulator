@@ -32,6 +32,7 @@ export interface BuildingEntrance {
   iron?: boolean;
   hood?: boolean;
   visual?: false;
+  openAir?: true; // you are already inside: no prompt
   buttrick?: ButtrickDoor;
   travel?: { x: number; y: number; z: number; yaw: number; prompt: string };
 }
@@ -59,7 +60,7 @@ function fittedEntrance(b: EntranceBuilding, grid: number, baseY: number, door: 
   const t = door.travel;
   const destination = t ? gridPoint(grid, t.u, t.w) : undefined;
   return { building: b.id, name: door.name ?? b.name, x, z, y: baseY + door.y, nx, nz, width: door.width, height: door.height,
-    paint: door.paint, arch: door.arch, pointed: door.pointed, glazed: door.glazed, storefront: door.storefront, painted: door.painted, fanlight: door.fanlight, iron: door.iron, hood: door.hood, visual: door.visual, buttrick: door.buttrick,
+    paint: door.paint, arch: door.arch, pointed: door.pointed, glazed: door.glazed, storefront: door.storefront, painted: door.painted, fanlight: door.fanlight, iron: door.iron, hood: door.hood, visual: door.visual, openAir: door.openAir, buttrick: door.buttrick,
     travel: t && destination ? { x: destination[0], y: baseY + t.y, z: destination[1], yaw: (grid + t.turn) * Math.PI / 180, prompt: t.prompt } : undefined };
 }
 
@@ -160,6 +161,7 @@ export function walkingDoor(doors: readonly BuildingEntrance[], p: { x: number; 
   const options = E.interaction;
   let best: BuildingEntrance | undefined, distance = Infinity;
   for (const door of doors) {
+    if (door.openAir) continue;
     if (Math.abs(p.y - door.y) > options.heightReach) continue;
     const x = p.x - door.x, z = p.z - door.z;
     const front = x * door.nx + z * door.nz;

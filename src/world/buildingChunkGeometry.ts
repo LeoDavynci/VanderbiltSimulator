@@ -19,6 +19,7 @@ import { addBronzeTree } from "./bronzeTree";
 import { facadeId, facadeKey, masonryTexture, wallPalette, type FacadeKey } from "./facadeKeys";
 import { separateCoplanar } from "./coplanarFix";
 import { levelTiles, packPlain } from "./levelTiles";
+import { addFarFields } from "./farFields";
 import { blankColumn } from "../../shared/facadeVariety";
 
 export interface BuildingJson { id: string; name?: string; footprint: [number, number][]; holes?: [number, number][][]; height: number }
@@ -145,11 +146,11 @@ function* buildingSteps(walls: MeshData, roofs: MeshData, b: BuildingJson, spec:
     const source = wall ? facadeKey(wall, spec?.trim ?? "limestone", spec?.family) : key;
     return wallsFor({ ...source, style: "none" });
   });
-  const facade = { blankFor, brickWall: key.wall.startsWith("brick_") || key.wall === "var_house_brick", solidColumn, blocked: solidColumn, groundAt, foundation: [...wallPalette(key.wall).base, 1], window: CONFIG.facadeStyles.window[key.style], entrances,
+  const facade = { blankFor, brickWall: key.wall.startsWith("brick_") || key.wall === "var_house_brick", solidColumn, blocked: solidColumn, groundAt, foundation: [...wallPalette(key.wall).base, 1], window: { ...CONFIG.facadeStyles.window[key.style], style: key.style }, entrances,
     textureMeters: masonryTexture(key.wall),
     wallsFor: (wall: string) => {
       const alt = facadeKey(wall, spec?.trim ?? "limestone", spec?.family);
-      return { data: wallsFor?.(alt) ?? walls, textureMeters: masonryTexture(alt.wall), window: CONFIG.facadeStyles.window[alt.style] };
+      return { data: wallsFor?.(alt) ?? walls, textureMeters: masonryTexture(alt.wall), window: { ...CONFIG.facadeStyles.window[alt.style], style: alt.style } };
     } };
   if (mass && spec) {
     // Greek Row sidewalk approaches are unioned with the public paths at terrain height.
@@ -229,7 +230,7 @@ export function* generateBuildingChunk(list: readonly BuildingJson[], specs: Rea
   heightAt: HeightAt, neighborAt: NeighborAt, lite = false): Generator<void, CachedBuildingChunk> {
   const walls = new Map<string, { key: FacadeKey; data: MeshData }>();
   const roofs: MeshData = { ...emptyMesh(), farOnly: lite };
-  const shadowHull = emptyMesh();
+  const shadowHull = emptyMesh(), fields = emptyMesh();
   const entrances: BuildingEntrance[] = [];
   const signs: PlacedSign[] = [];
   for (const b of list) {
@@ -250,6 +251,7 @@ export function* generateBuildingChunk(list: readonly BuildingJson[], specs: Rea
     };
     entrances.push(...(yield* buildingSteps(w.data, roofs, b, spec, heightAt, neighborAt, altWalls)));
     appendBuildingShadow(shadowHull, b, spec, heightAt);
+    if (spec?.massing) addFarFields(fields, spec.massing, heightAt);
     yield;
   }
   const layers = [...[...walls].map(([id, w]) => ({ mesh: w.data, material: id })),
@@ -281,6 +283,7 @@ export function* generateBuildingChunk(list: readonly BuildingJson[], specs: Rea
     roofAccent: roofs.accent?.indices.length ? packMesh(roofs.accent) : null,
     signs,
     casters: casters.indices.length ? { positions: new Float32Array(casters.positions), normals: new Float32Array(casters.normals), colors: new Float32Array(casters.colors), indices: new Uint32Array(casters.indices) } : null,
+    fields: fields.indices.length ? { positions: new Float32Array(fields.positions), normals: new Float32Array(fields.normals), colors: new Float32Array(fields.colors), indices: new Uint32Array(fields.indices) } : undefined,
     entrances,
   } satisfies CachedBuildingChunk;
 }

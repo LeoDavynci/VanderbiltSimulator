@@ -45,20 +45,20 @@ function surround(mesh: MeshData, f: WallFrame, outer: readonly P2[], inner: rea
   }
 }
 
-/** What is behind a window: the room's light, how far its shade is down (an index of A.shades) and a tint. */
-export interface Look { room: number; shade: number; lit: boolean; tint: Rgba }
+/** What is behind a window: the room's light, whether it has a shade, how far that is down (an index of A.shades) and a tint. */
+export interface Look { room: number; shaded: boolean; shade: number; lit: boolean; tint: Rgba }
 const SHADES = A.shades.length, COLUMNS = A.rooms.length * SHADES;
 const pick = ([x, y, z]: V, salt: number, count: number): number =>
   Math.floor(rand01(Math.imul(Math.round(x * 20), 73856093) ^ Math.imul(Math.round(y * 20), 19349663) ^ Math.imul(Math.round(z * 20), 83492791), salt) * count);
 
 /** Pure: the same window looks the same on every load, and its neighbors are drawn independently. */
-export function windowLook(pos: V, share: number = W.litFraction): Look {
+export function windowLook(pos: V, share: number = W.litFraction, shaded = true): Look {
   const lit = pick(pos, 1, 1000) < 1000 * share;
-  return { lit, room: lit ? 1 + pick(pos, 2, A.rooms.length - 1) : 0, shade: pick(pos, 4, SHADES), tint: W.tints[pick(pos, 3, W.tints.length)]! };
+  return { lit, room: lit ? 1 + pick(pos, 2, A.rooms.length - 1) : 0, shaded, shade: shaded ? pick(pos, 4, SHADES) : 0, tint: W.tints[pick(pos, 3, W.tints.length)]! };
 }
 
 /** A lounge or hall with its furniture modeled in front: neutral by day, always lit at night, and no shade in the way. */
-export const INTERIOR: Look = { room: 1, shade: 0, lit: true, tint: W.tints[0] };
+export const INTERIOR: Look = { room: 1, shaded: false, shade: 0, lit: true, tint: W.tints[0] };
 
 /** One light of glass, any convex outline. Its bounding box is fitted to the atlas cell. */
 export function addLight(mesh: MeshData, f: WallFrame, outline: readonly P2[], out: number, glazing: Glazing, look: Look): void {
@@ -82,7 +82,7 @@ export const rect = (x0: number, x1: number, y0: number, y1: number): P2[] => [[
 /** A tall light in stacked tiers, with a shade of its own that comes down from the top over all of them.
  *  It reflects pane by pane, so that the dark bars are not washed out by a sheet in front of them. */
 export function addTallLight(mesh: MeshData, f: WallFrame, l: number, r: number, low: number, high: number, tiers: number, out: number, glazing: Glazing, look: Look): void {
-  const steps = SHADES - 1, drop = pick(f.pt((l + r) / 2, low, 0), 4, steps * tiers + 1);
+  const steps = SHADES - 1, drop = look.shaded ? pick(f.pt((l + r) / 2, low, 0), 4, steps * tiers + 1) : 0;
   const g = A.glazing[glazing], w = r - l, h = (high - low) / tiers, [fx, fy] = [g.frame[0] * w, g.frame[1] * h];
   const bx = g.bar * w / 2, by = (g.rail || g.bar * A.cell[0] / A.cell[1]) * h / 2;
   for (let k = 0; k < tiers; k++) {
@@ -104,9 +104,10 @@ export function addModeledWindow(mesh: MeshData, w: WindowFace, root: MeshData =
   const arch = Math.min(w.arch ?? 0, height / 2), half = width / 2, open = half - trim, top = height - trim;
   const depth = w.depth ?? 0, box = depth > W.projects ? depth : 0, base = box || Math.max(0, depth - W.rim), light = base + W.light; // a deeper flat window clears the brick skin around it
   const iron = w.stone === S.iron && !w.profile;
-  const crown = (t: number): number => top - arch + arch * gothicArch(t / open); // height of the opening at a distance from its middle
+  const head = w.roundHead ? (t: number): number => Math.sqrt(Math.max(0, 1 - t * t)) : gothicArch;
+  const crown = (t: number): number => top - arch + arch * head(t / open); // height of the opening at a distance from its middle
   const segments = arch ? W.archSegments : 1, stations = Array.from({ length: segments + 1 }, (_, i) => 2 * i / segments - 1);
-  const over = (h: number, y: number): P2[] => stations.map((t) => [t * h, arch ? y - arch + arch * gothicArch(t) : y]);
+  const over = (h: number, y: number): P2[] => stations.map((t) => [t * h, arch ? y - arch + arch * head(t) : y]);
   surround(mesh, f, [[-half, 0], ...over(half, height), [half, 0]], [[-open, 0], ...over(open, top), [open, 0]], box, base + W.rim, light, stone);
   if (iron) ledge(mesh, f, 0, 0, width, trim, box, base + W.rim, stone, "ft"); // these stand on a sill of their own
   else ledge(mesh, f, 0, -W.sill.drop, width + trim * W.sill.wide, trim + W.sill.drop, box, base + W.rim + W.sill.over, stone);
@@ -114,9 +115,9 @@ export function addModeledWindow(mesh: MeshData, w: WindowFace, root: MeshData =
   const count = Math.max(1, w.columns ?? 2);
   const cuts = [-open, ...(w.mullions?.map((t) => 2 * open * (t - 0.5)) ?? Array.from({ length: count - 1 }, (_, i) => 2 * open * (i + 1) / count - open)), open];
   const narrow = 2 * open / (cuts.length - 1) - bar, sash = iron || !w.profile || (w.profile !== "oriel" && narrow <= W.sashWidth);
-  const tiers = arch || iron ? 1 : Math.max(1, Math.round((top - trim) / (sash ? W.sashTier : narrow * W.tier)));
-  const glazing: Glazing = iron || (sash && !arch) ? "sash" : narrow < W.slimBelow ? "slim" : "grid";
-  const look = windowLook(f.pt(0, 0, 0), width * height > W.large ? W.litLarge : W.litFraction);
+  const tiers = arch || iron ? 1 : Math.max(1, Math.round((top - trim) / (sash || w.glazing ? W.sashTier : narrow * W.tier)));
+  const glazing: Glazing = w.glazing ? w.glazing : iron || (sash && !arch) ? "sash" : narrow < W.slimBelow ? "slim" : "grid";
+  const look = windowLook(f.pt(0, 0, 0), w.allLit ? 1 : width * height > W.large ? W.litLarge : W.litFraction, w.shades);
   for (let i = 1; i < cuts.length; i++) {
     const l = cuts[i - 1]! + (i > 1 ? bar / 2 : 0), r = cuts[i]! - (i < cuts.length - 1 ? bar / 2 : 0), mid = (l + r) / 2;
     if (w.lancets) addLancet(root, f, w, l, r, trim, crown(mid), arch, light, look);
@@ -134,7 +135,7 @@ export function addModeledWindow(mesh: MeshData, w: WindowFace, root: MeshData =
       addLight(root, f, [[x, at(0)], [x + reach, at(0.6)], [x, at(1)], [x - reach, at(0.6)]], light, "slim", { ...look, shade: 0 });
     }
   } else if (arch) addReflection(root, f, [[-open, trim], [open, trim], ...over(open, top).reverse()], base + W.reflection, look);
-  if (w.transomFraction !== undefined) ledge(mesh, f, 0, height * w.transomFraction, 2 * open, bar, light, base + W.mullionOut, stone, "ftb");
+  for (const t of [w.transomFraction ?? []].flat()) ledge(mesh, f, 0, height * t, 2 * open, bar, light, base + W.mullionOut, stone, "ftb");
   if (!box) return;
   ledge(mesh, f, 0, 0, width, height, 0, box, stone, "lrtb");
   for (const side of [-1, 1]) {
@@ -151,6 +152,6 @@ function addLancet(root: MeshData, f: WallFrame, w: WindowFace, l: number, r: nu
     const t = 1 - 2 * i / steps;
     return [mid + half * t, top - rise + rise * gothicArch(t)];
   })];
-  addLight(root, f, outline, out, half * 2 < W.slimBelow ? "slim" : "grid", { ...look, shade: pick(f.pt(mid, low, 0), 4, SHADES) });
+  addLight(root, f, outline, out, half * 2 < W.slimBelow ? "slim" : "grid", { ...look, shade: look.shaded ? pick(f.pt(mid, low, 0), 4, SHADES) : 0 });
   addReflection(root, f, outline, out + W.reflection - W.light, look);
 }

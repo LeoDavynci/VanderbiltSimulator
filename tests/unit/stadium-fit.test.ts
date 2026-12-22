@@ -64,7 +64,8 @@ describe("FirstBank Stadium fit", () => {
       gridPoint(9.2, -600, -445),
     ];
     expect(isRemovedGroundArea(fieldRing, CONFIG.ground.cover.removed)).toBe(true);
-    const awayRing = [gridPoint(9.2, -550, -350), gridPoint(9.2, -530, -350), gridPoint(9.2, -530, -330)];
+    // West of Natchez Trace. (Hawkins Field, east of the stadium, now clears its own ground areas.)
+    const awayRing = [gridPoint(9.2, -550, -650), gridPoint(9.2, -530, -650), gridPoint(9.2, -530, -630)] as [number, number][];
     expect(isRemovedGroundArea(awayRing, CONFIG.ground.cover.removed)).toBe(false);
   });
 });

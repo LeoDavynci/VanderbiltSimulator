@@ -1,3 +1,4 @@
+import { COMMONS_SITE_VIEWS } from "./viewsCommonsSite";
 import { MEDICAL_DRIVE_VIEWS } from "./viewsMedicalDrive";
 import { LANGFORD_VIEWS } from "./viewsLangford";
 import { ESKIND_VIEWS } from "./viewsEskindBiomedicalLibrary";
@@ -12,6 +13,7 @@ import { RAND_PATIO_VIEWS } from "./viewsRandPatio";
 import { STUDIO_ART_DOORS } from "../../shared/fitStudioArt";
 import { REC_CENTER_DOORS, REC_CENTER_GRID } from "../../shared/fitRecCenter";
 import { MCGUGIN_CENTER_VIEWS } from "./viewsMcGuginCenter";
+import { SPORTS_VIEWS } from "./viewsSports";
 import { STUDENT_LIFE_CENTER_VIEWS } from "./viewsStudentLifeCenter";
 import { BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE_VIEWS } from "./viewsBenSchulmanCenterForJewishLife";
 import { MARGARET_CUNINGGIM_WOMENS_CENTER_VIEWS } from "./viewsMargaretCuninggimWomensCenter";
@@ -770,6 +772,7 @@ export const VIEWS: View[] = [
   ...BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE_VIEWS,
   ...STUDENT_LIFE_CENTER_VIEWS,
   ...MCGUGIN_CENTER_VIEWS,
+  ...SPORTS_VIEWS,
   { name: "heli-pad-va", pos: padAt(6, -782.6, -27.3, -40, -30, 55), target: padAt(6, -782.6, -27.3, 0, 0, 28), hour: 13 },
   { name: "heli-pad-mcn", pos: padAt(6.3, -526.5, 258, -45, -40, 85), target: padAt(6.3, -526.5, 258, 0, 0, 58), hour: 13 },
   { name: "vehicle-fsae", pos: fsaeAt(-4, 4, 2.2), target: fsaeAt(0, 0, 0.4), hour: 13 },
@@ -815,7 +818,7 @@ export const VIEWS: View[] = [
   ...furmanViews(),
   ...owenViews(),
   ...lawSchoolViews(),
-  ...commonsViews(),
+  ...commonsViews(), ...COMMONS_SITE_VIEWS,
   ...BUTTRICK_VIEWS,
   ...PARTHENON_VIEWS,
   ...BAKER_BUILDING_VIEWS,
