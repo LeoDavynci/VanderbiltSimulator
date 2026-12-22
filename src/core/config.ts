@@ -895,8 +895,9 @@ export const CONFIG = {
   // Procedural student avatar and ride models. Angles in radians, swing is positive forward.
   npc: { dialog: {
     newsEvery: 3, // every third line is news or an event
-    rangeM: 2.6, breakM: 5, // how close E offers a talk, and how far walks away from one
-    lingerSec: 3, // the caption stays this long after the line is mouthed
+    rangeM: 1.9, breakM: 2, // how close E offers a talk, and how far walks away from one
+    lookRad: 0.6, // half angle of the view in which turning to someone else offers them instead
+    lingerSec: 12, // the caption waits this long for your reply after the line is mouthed
     recentSec: 10, // still comment on a ride or a flight this long after it
     eyeY: 1.6, mood: 0.5,
   } },
@@ -1006,7 +1007,6 @@ export const CONFIG = {
       previewSec: 2.5, previewLine: "Hey, good to see you! How was class?", // the character screen's smile and talk buttons
       nearbyM: 8, blinkEvery: 3.4, blinkSec: 0.16, browLift: 0.012, browTilt: 0.55, gaze: 0.004, widen: 0.45, upperLift: 0.003, jawDrop: 0.013, smileAngle: 0.75, expressBold: 0.7,
       jawFront: 0.06, jawBand: 0.035, // a big character's chin: skin in front of jawFront follows the jaw, fully from jawBand below the mouth
-      syllableSec: 0.14, wordGap: 0.05, pause: 0.22, maxSec: 8,
       shapes: { mid: [0.6, 0], wide: [0.45, 0.8], round: [0.75, -0.8] } as const, // [open, wide]
       moods: {
         neutral: {},
@@ -1544,8 +1544,21 @@ export const CONFIG = {
   stats: { saveSec: 30, syncSec: 60, maxSpeedMps: 80, crashGapSec: 1 }, // how often progress is saved here and to the account, and the fastest movement that still counts as travel
   features: { soloModes: false, flight: !!(import.meta as { env?: { DEV?: boolean } }).env?.DEV || (typeof location !== "undefined" && ["localhost", "127.0.0.1"].includes(location.hostname)) }, // flight (double tap Space) is for dev and localhost only; the drone and helicopter stay // speedrun (T), squirrel hunt (G) and snowballs (H): code kept, switched off for players for now
   audio: {
-    // Animal Crossing style babble: one short synthesized peep per syllable, silent beyond hearM. Speakers differ by up to spread octaves.
-    voice: { gain: 0.12, hearM: 18, baseHz: 520, spread: 0.6, jitter: 0.12, peepSec: 0.07 },
+    // Animal Crossing style babble. Voice, jaw and caption share each word and the silence after it.
+    voice: {
+      gain: 0.15, hearM: 18, maxSec: 5.5, maxSyllables: 4,
+      gapSec: 0.036, commaSec: 0.105, sentenceSec: 0.21, gapVariation: 0.31,
+      rhythm: 0.29, stressLetters: 4, baseLength: 0.6, perLetter: 0.105, maxLength: 1.5, stressLength: 1.24, lastStretch: 1.27,
+      unstressed: 0.68, levelVariation: 0.19, colorVariation: 0.12, phraseLift: 0.11,
+      player: { hz: 255, stepSec: 0.074, tract: 1.14, bounce: 0.14, body: 0.32 },
+      chancellor: { hz: 148, stepSec: 0.112, tract: 0.92, bounce: 0.05, body: 0.43 },
+      mascot: { hz: 105, stepSec: 0.098, tract: 0.8, bounce: 0.17, body: 0.82 },
+      student: { hz: [170, 355], stepSec: [0.058, 0.083], tract: [0.91, 1.36], bounce: 0.16, body: 0.32 },
+      // First and second vowel resonances in Hz. Larger tract factors sound brighter.
+      vowels: { a: [800, 1250], e: [530, 1900], i: [350, 2350], o: [500, 890], u: [370, 770] },
+      q: [3.5, 5], upperGain: 1.45, bodyHz: 450, attackSec: 0.009, release: 0.36, glide: 0.32, settle: 0.86,
+      bend: 0.18, fall: 0.77, rise: 1.38, jump: 1.49, punch: 1.12,
+    },
     meteor: {
       approachGain: 0.75, approachLowHz: 210, approachHighHz: 1050, smoothingSec: 0.08,
       impact: { sec: 1.25, cutoff: 600, gain: 0.64, from: 110, to: 39, crackHz: 1700, crackSec: 0.11, crackGain: 0.85 },

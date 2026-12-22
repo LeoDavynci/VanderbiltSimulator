@@ -51,8 +51,8 @@ describe("feeds", () => {
 describe("dialog", () => {
   const talk: Talk = { hour: 12, weather: "rain", activity: null, now: NOW, turn: 0, digest: { ...EMPTY_DIGEST, events: parseEvents(event("Concert", SOON), NOW) } };
   it("speaks to what you are doing, else the weather or hour", () => {
-    expect(ACTIVITY_LINES.dancing).toContain(lineFor({ ...talk, activity: "dancing" }, 3, () => 0).text);
-    expect(WEATHER_LINES.rain).toContain(lineFor(talk, 3, () => 0).text);
+    expect(ACTIVITY_LINES.dancing.map((e) => e[0])).toContain(lineFor({ ...talk, activity: "dancing" }, 3, () => 0).text);
+    expect(WEATHER_LINES.rain.map((e) => e[0])).toContain(lineFor(talk, 3, () => 0).text);
     for (let h = 0; h < 24; h++) expect(HOUR_LINES.some((l) => h >= l.from && h < l.to)).toBe(true);
   });
   it("gives news every third talk, with its credit, and only today's events", () => {

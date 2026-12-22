@@ -3,6 +3,7 @@ import type { MountedAction } from "../player/mountedStrike";
 import { EmoteRelease, type PlayingEmote } from "../player/emotes";
 import { Color3, LinesMesh, Mesh, MeshBuilder, Vector3, type InstancedMesh, type Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
+import { speechBeats } from "./voiceMath";
 import { BODY_BACK } from "../vehicles/carPhysics";
 import { Avatar, vertexColorMaterial } from "../player/avatar";
 import { ragdollPose, restFor } from "../player/knock";
@@ -77,7 +78,7 @@ export class RemotePlayer {
   }
 
   /** Mouths a chat line. */
-  say(text: string): void { this.avatar.face.talk(text); }
+  say(text: string): void { this.avatar.face.talk(speechBeats(text, this.id)); }
 
   /** They left. Stand where they were, on foot, as an NPC with its own name plate. Null when they were never drawn: nothing to leave behind. */
   retire(now: number): NetPose | null {

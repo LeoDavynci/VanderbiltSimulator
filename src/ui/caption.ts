@@ -6,6 +6,7 @@ export class Caption {
   private face: HTMLImageElement;
   private words: HTMLElement;
   private credit: HTMLElement;
+  private answer: HTMLElement;
   private text = "";
 
   constructor(root: HTMLElement) {
@@ -17,9 +18,11 @@ export class Caption {
     el("div", "u-lbl", "Student", body);
     this.words = el("div", "u-talk-words", "", body);
     const foot = el("div", "u-talk-foot", "", body);
-    const more = el("div", "u-sub", "", foot);
-    el("kbd", "", "E", more);
-    more.append("More");
+    const answer = el("button", "u-talk-reply", "", foot);
+    el("kbd", "", "E", answer);
+    this.answer = el("span", "", "", answer);
+    answer.onpointerdown = (e) => e.stopPropagation(); // not a look-around drag
+    answer.onclick = () => { for (const type of ["keydown", "keyup"]) window.dispatchEvent(new KeyboardEvent(type, { code: "KeyE" })); };
     this.credit = el("div", "u-sub", "", foot);
     this.box.hidden = true;
   }
@@ -32,14 +35,18 @@ export class Caption {
     this.box.hidden = false;
   }
 
+  /** What E will say. */
+  reply(text: string): void { if (this.answer.textContent !== text) this.answer.textContent = text; }
+
   /** Empty leaves the frame blank until the picture is taken. */
   portrait(url: string): void {
     if (url) this.face.src = url;
     else this.face.removeAttribute("src");
   }
 
-  /** share of the line typed so far, 0 to 1. */
-  reveal(share: number): void { this.words.textContent = this.text.slice(0, Math.ceil(this.text.length * Math.min(1, Math.max(0, share)))); }
+  reveal(count: number): void {
+    if (this.words.textContent?.length !== count) this.words.textContent = this.text.slice(0, count);
+  }
 
   hide(): void { this.box.hidden = true; }
 }
