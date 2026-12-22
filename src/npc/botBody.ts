@@ -42,9 +42,9 @@ export class BotBody {
   private feelIn = 0; // seconds until it next looks for a wall ahead
   private wall: Wall | null = null;
 
-  constructor(private map: FlatMap, public x: number, public z: number, private face: number, private rnd: () => number, persona: Persona, plan: Plan) {
+  constructor(private map: FlatMap, public x: number, public z: number, private face: number, private rnd: () => number, persona: Persona, plan: Plan, seeks = true) {
     this.anchor = { x, z };
-    this.brain = new BotBrain(face, rnd, persona, plan);
+    this.brain = new BotBrain(face, rnd, persona, plan, seeks);
   }
 
   get down(): boolean { return this.ko >= 0; }
@@ -81,7 +81,7 @@ export class BotBody {
   }
 
   /** One physics step. Returns a punch at the moment it would land. */
-  step(dt: number, sense: Pick<BotSense, "player" | "mate" | "busy">): Swing | null {
+  step(dt: number, sense: Pick<BotSense, "player" | "mate" | "busy" | "carrying" | "tag">): Swing | null {
     const x0 = this.x, z0 = this.z;
     this.slideCool -= dt;
     if ((this.feelIn -= dt) <= 0) { this.feelIn = B.feelSecs; this.wall = Math.hypot(this.v.x, this.v.z) < 1 ? null : this.map.wall(this.x, this.z, Math.atan2(this.v.x, this.v.z), B.feelM); }

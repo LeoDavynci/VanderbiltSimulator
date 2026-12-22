@@ -195,18 +195,18 @@ fan.ws.close();
 // Fake players: only in the lobby, only for games that ask, one message a second. Not against a deployed relay: real people are in that lobby.
 if (!process.env.URL) {
   const BOTS = 2, idle = (await status("lobby")).online;
-  check(idle >= 4 && idle <= 8 && (await status("t" + Date.now())).online === 0, "an empty lobby reports its fake players, other rooms none");
+  check(idle >= 5 && idle <= 10 && (await status("t" + Date.now())).online === 0, "an empty lobby reports its fake players, other rooms none");
   const meet = async (q) => {
-    const c = { joins: [], leaves: [], news: [], refused: [] };
+    const c = { joins: [], leaves: [], news: [], refused: [], tags: [], seats: [] };
     c.ws = new WebSocket(`${base}?room=lobby${q}`); c.ws.binaryType = "arraybuffer";
-    c.ws.onmessage = (e) => { if (typeof e.data !== "string") { if (new Uint8Array(e.data)[0] === BOTS) c.news.push(new DataView(e.data)); return; } const m = JSON.parse(e.data); if (m.t === "hello") c.id = m.id; if (m.t === "join" && m.bot) c.joins.push(m); if (m.t === "leave") c.leaves.push(m); if (m.t === "trefused") c.refused.push(m); };
+    c.ws.onmessage = (e) => { if (typeof e.data !== "string") { if (new Uint8Array(e.data)[0] === BOTS) c.news.push(new DataView(e.data)); return; } const m = JSON.parse(e.data); if (m.t === "hello") c.id = m.id; if (m.t === "join" && m.bot) c.joins.push(m); if (m.t === "leave") c.leaves.push(m); if (m.t === "trefused") c.refused.push(m); if (m.t === "tag") c.tags.push(m.game); if (m.t === "seat") c.seats.push(m); };
     await new Promise((r) => { c.ws.onopen = r; });
     c.ws.send(JSON.stringify({ t: "hi", name: "Me", look: null })); await wait(200);
     return c;
   };
   const me = await meet("&bots=1"), old = await meet("");
   check(me.joins.length === idle && old.joins.length === 0, "a joiner that asks is told about them, an older game is not");
-  check((await status("lobby")).online === idle + 2, "real players count on top until fake ones make room");
+  check((await status("lobby")).online === idle + 2, "real players count on top of the fake ones");
   const stand = () => { const b = new DataView(new ArrayBuffer(20)); b.setUint8(0, 1); b.setFloat32(1, 40); b.setFloat32(9, 60); b.setUint8(19, 1); return b.buffer; };
   await wait(1200);
   check(me.news.length === 0, "they stand by until somebody real is in the world");
@@ -218,11 +218,30 @@ if (!process.env.URL) {
   me.ws.send(JSON.stringify({ t: "hit", to: id, yaw: 0, move: 0 })); await wait(80);
   const fall = me.news.slice(before).find((n) => n.getUint8(9) === 1);
   check(fall && fall.getUint8(10) === id && (fall.getUint8(12 + 14) & 16) !== 0, "one that is hit goes down at once, not at the next second");
-  me.ws.send(JSON.stringify({ t: "tinvite", to: id, x: 0, z: 0 })); await wait(2300);
-  check(me.refused.some((m) => m.id === id), "one that is invited to tag says no");
+  const say = (m) => me.ws.send(JSON.stringify(m)), playing = () => me.tags.at(-1);
+  let asked = 0;
+  while (!playing() && asked < 20) { asked++; say({ t: "tinvite", to: id, x: 40, z: 60 }); await wait(2200); }
+  check(playing()?.players.join() === `${me.id},${id}` && me.refused.length === asked - 1, `one that is invited to tag joins in or says no (joined at invite ${asked})`);
+  await wait(3100); // nobody can be tagged right at the start
+  for (let i = 0; i < 20 && playing()?.it !== id; i++) { say({ t: "hit", to: id, yaw: 0, move: 0 }); await wait(200); }
+  check(playing()?.it === id, "punching it makes it \"it\"");
+  say({ t: "tgot", from: id }); await wait(100);
+  check(playing()?.it === id, "no tag backs");
+  await wait(3000); say({ t: "tgot", from: id }); await wait(100);
+  check(playing()?.it === me.id, "a punch it landed on us makes us \"it\"");
+  say({ t: "tquit" }); await wait(100);
+  check(playing() === null, "quitting ends the game");
+  const riding = (n) => { for (let o = 10, k = n.getUint8(9); k > 0; k--, o += 2 + n.getUint8(o + 1) * 16) if (((n.getUint8(o + 2 + 14) >> 2) & 3) && ((n.getUint8(o + 2 + (n.getUint8(o + 1) - 1) * 16 + 14) >> 2) & 3)) return n.getUint8(o); return 0; };
+  let ride = 0;
+  for (let i = 0; i < 900 && !me.seats.length; i++) { ride = riding(me.news.at(-1)); if (ride) say({ t: "board", to: ride }); await wait(100); }
+  check(me.seats[0]?.id === me.id && me.seats[0].on === ride, "one on a bike or scooter gives us a lift");
+  await wait(4000);
+  check(me.seats.length === 1, "and does not throw us off");
+  say({ t: "unboard" }); await wait(100);
+  check(me.seats.at(-1).on === 0, "until we get off");
   clearInterval(feet); me.ws.close(); old.ws.close(); await wait(300);
   const after = (await status("lobby")).online;
-  check(after >= 4 && after <= 8, "back to the fake players alone when everyone has gone");
+  check(after >= 5 && after <= 10, "back to the fake players alone when everyone has gone");
 }
 
 process.exit(ok ? 0 : 1);

@@ -28,23 +28,25 @@ export const CONFIG = {
   // count: how many are online while nobody real is; each real player takes the place of one. 0 turns them off.
   // airMs: a player off the ground longer than this is flying or swinging, out of reach.
   // Once a second (aheadMs) the relay works out where they will be for the next second, in physics steps of 1/hz, and sends a pose every sampleMs.
-  bot: { count: 8, airMs: 800, aheadMs: 1000, sampleMs: 100, hz: 30, trappedSec: 4, spawnRingM: [15, 90] as const, maxVisitors: 2, goalM: [8, 55] as const, arriveM: 1.5, leashM: 80, turnStiff: 100, turnDamp: 18, turnMax: 9, cruiseTurn: 3.5, leadSec: 0.6, leadM: 3, goalTries: 4, feelSecs: 0.2, feelM: 8, aimDeg: 110, walkOdds: 0.05,
-    lookOdds: 0.3, lookSec: [0.6, 3] as const, flickSec: [0.25, 0.9] as const, shuffleOdds: 0.35, jumpEvery: [2, 8] as const, jumpHoldSec: [0.04, 0.4] as const, hopOdds: 0.3,
-    sideOdds: 0.35, sideSec: [0.3, 1.1] as const, slideEvery: [3, 10] as const, rideMinM: 22, rideOdds: 0.55, dismountM: 4,
+  bot: { count: 10, airMs: 800, aheadMs: 1000, sampleMs: 100, hz: 30, trappedSec: 4, campusM: 600, spawnTries: 6, wedgedM: 40, maxVisitors: 2, goalM: [8, 55] as const, arriveM: 1.5, leashM: 120, seekOdds: 0.33, seekM: 60, legM: 130, pathNodes: 500, turnStiff: 100, turnDamp: 18, turnMax: 9, cruiseTurn: 3.5, leadSec: 0.6, leadM: 3, goalTries: 4, feelSecs: 0.2, feelM: 8, aimDeg: 110, walkOdds: 0.05,
+    standOdds: 0.7, pressOnOdds: 0.6, standSec: [5, 45] as const, lookOdds: 0.3, lookSec: [0.6, 3] as const, flickSec: [0.25, 0.9] as const, shuffleOdds: 0.35, jumpEvery: [2, 8] as const, jumpHoldSec: [0.04, 0.4] as const, hopOdds: 0.3,
+    sideOdds: 0.35, sideSec: [0.3, 1.1] as const, slideEvery: [3, 10] as const, rideMinM: 22, rideOdds: 0.55, dismountM: 4, parkOdds: 0.4, offerM: 12, offerOdds: 0.5, offerSec: [5, 12] as const,
+    tagOdds: 0.65, tagAnswerSec: 2, tagFearM: 16, tagEdgeM: 10, tagRestEvery: [1.5, 5] as const, tagRestSec: 0.6,
     noticeM: 18, reactSec: [0.25, 0.8] as const, visitOdds: 0.6, ignoreSec: [8, 25] as const, greetM: 2.5, greetSec: [1.5, 4] as const, emoteOdds: 0.5,
     pickFightSec: [15, 40] as const, huntM: 45, chaseSec: 12, hostileOdds: 0.5, strikeM: 1.6, fightSec: [3, 9] as const, swingSec: [0.45, 1.3] as const,
     revengeOdds: 0.7, fleeSec: [2, 5] as const, stuckSec: 0.35, giveUpSec: 1.3,
     waypointM: 2.5, crumbM: 3, hopSpeed: 5, stuckSpeed: 0.8, unstickSec: 0.7, mateM: 14, mateOdds: 0.5, stareOdds: 0.45,
     // They come and go. Every blockSec a place in the lobby is held by one player until somewhere in cutSec and then by another, each turning up
-    // awaySec after the one before left, so nobody stays past blockSec; lingerSec: how much longer a fight may keep them. hueChange: least degrees
+    // awaySec after the one before left, so nobody stays past blockSec; lingerSec: how much longer a fight, a game of tag or a passenger may keep them. hueChange: least degrees
     // between a newcomer's map color and that of the one it replaces. ids: theirs in the room, clear of the real players' low ones.
     blockSec: 600, cutSec: [180, 420] as const, awaySec: [10, 60] as const, lingerSec: 60, hueChange: 80, ids: [17, 254] as const,
     // Not everyone plays the same way: each bot takes one of these over the numbers above.
     personas: [
       {}, // ordinary
-      { walkOdds: 0, slideEvery: [1.5, 5], jumpEvery: [0.8, 3], hopOdds: 0.55, lookOdds: 0.1, hostileOdds: 0.85, pickFightSec: [10, 25] }, // sweat
+      { walkOdds: 0, standOdds: 0.3, standSec: [2, 12], slideEvery: [1.5, 5], jumpEvery: [0.8, 3], hopOdds: 0.55, lookOdds: 0.1, hostileOdds: 0.85, pickFightSec: [10, 25] }, // sweat
       { walkOdds: 0.45, lookOdds: 0.6, lookSec: [1.5, 6], jumpEvery: [8, 20], rideOdds: 0.25, hostileOdds: 0.1, pickFightSec: [60, 120], emoteOdds: 0.7 }, // chill
       { jumpEvery: [0.6, 2.5], hopOdds: 0.6, sideOdds: 0.7, emoteOdds: 0.9, greetSec: [2.5, 6], shuffleOdds: 0.8 }, // goof
+      { walkOdds: 0.3, standOdds: 0.85, standSec: [30, 120], pickFightSec: [60, 120] }, // off doing something else
     ],
   },
   // Parkour and air feel, values borrowed from the reference game's tuning (meters, seconds).
