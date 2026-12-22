@@ -175,6 +175,26 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
     case "way/544658953":
     case "way/544597214":
       return [];
+    // The walk to the McGugin Center ran on through its glass front. It stops at the paving by the door.
+    case "way/724179524":
+      return [{ ...path, points: [[-522.0, -612.6], ...path.points.slice(1)] }];
+    // Hawkins Field's painted turf, clay and track (shared/fitHawkinsField.ts) replace the diamond's plaza fill.
+    case "way/133565762":
+    case "way/1291882248":
+    // The service lane behind the old right field bleachers is under the new building and walk.
+    case "way/1119505700":
+    // The rebuilt outdoor tennis courts (shared/fitTennis.ts) replace the ten old courts.
+    case "way/1011040836":
+    case "way/1011040837":
+    case "way/1011040838":
+    case "way/1011040839":
+    case "way/1011040840":
+    case "way/1011040841":
+    case "way/1011040842":
+    case "way/1011040843":
+    case "way/1011040844":
+    case "way/1011040845":
+      return [];
     // FirstBank Stadium's fitted turf deck replaces the overlapping Dudley Field plaza and lawn layers.
     case "way/185562957":
     case "way/1119505699":

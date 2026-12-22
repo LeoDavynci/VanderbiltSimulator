@@ -1,4 +1,4 @@
-import type { FittedSign, Massing, Ramp, Slab, Volume } from "./buildingSpecs";
+import type { FittedDoor, FittedSign, Massing, Ramp, Slab, Volume } from "./buildingSpecs";
 import {
   arcDeckFacade, arcPanels, brickPortal, deckFacade, deckPlates, faceBox, garageBox, grade, roofLights, roofStripesAcross,
   stairTower, type ArcFace, type DeckStack, type GarageRun, type Span,
@@ -171,6 +171,26 @@ function gate(): Slab[] {
   return out;
 }
 
+// Pedestrian doors at the foot of the two stair towers, on their outer faces and clear of the slit windows. Without fitted doors
+// the game sited one inside the deck, behind the knee wall, where nobody could reach it. No photo shows either face at ground
+// level, so position, size and the small canopies are estimates. The south one looks to Memorial Gymnasium, the west one to the stadium.
+const SOUTH_DOOR = { u: -551.4, y: 2.12 }, WEST_DOOR = { w: 6.0, y: 0.35 };
+const doors: FittedDoor[] = [
+  { u: SOUTH_DOOR.u, w: S + 0.6, axis: "w", y: SOUTH_DOOR.y, width: 1.5, height: 2.3, glazed: true },
+  { u: Wf, w: WEST_DOOR.w, axis: "u", flip: true, y: WEST_DOOR.y, width: 1.5, height: 2.3, glazed: true },
+];
+const canopies: Slab[] = [
+  garageBox([SOUTH_DOOR.u - 1.1, SOUTH_DOOR.u + 1.1], [S + 0.6, S + 1.9], SOUTH_DOOR.y + 2.6, SOUTH_DOOR.y + 2.75, "towerConcrete"),
+  garageBox([Wf - 1.3, Wf], [WEST_DOOR.w - 1.1, WEST_DOOR.w + 1.1], WEST_DOOR.y + 2.6, WEST_DOOR.y + 2.75, "towerConcrete"),
+];
+
+// Walks to the doors: along the south face, between the wall and the surveyed row of hornbeams, from the lane by the stadium to the
+// 25th Avenue sidewalk, and a short one from the west door to the same lane. Widths are estimates.
+const walks: NonNullable<Massing["walks"]> = [
+  { points: [[-614, 63.9], [-560, 63.9], [-503.6, 63.6]], width: 2.2, tone: "sidewalk" },
+  { points: [[Wf - 0.1, WEST_DOOR.w], [-607.5, WEST_DOOR.w + 0.6], [-613.5, 14.5]], width: 2.0, tone: "sidewalk" },
+];
+
 const volumes: Volume[] = [
   ...towers.map((t) => t.volume),
   { u: [-575, -543], w: [24, S], outline: blockOutline, y0: roof, eave: blockTop, roof: "flat", roofColor: "mcguginRust", solidWall: "white" },
@@ -180,6 +200,8 @@ const volumes: Volume[] = [
 export const KENSINGTON_GARAGE: Massing = {
   grid: 58.7,
   volumes,
+  doors,
+  walks,
   signs,
   ramps: [gFloor],
   slabs: [
@@ -194,5 +216,6 @@ export const KENSINGTON_GARAGE: Massing = {
     ...upperBlock(),
     ...roofDressing(),
     ...gate(),
+    ...canopies,
   ],
 };

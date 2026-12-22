@@ -15,6 +15,7 @@ import { chunkContactAo } from "./contactAoMesh";
 import { buildChunkSignsMesh, buildChunkSignsSteps } from "./buildingSigns";
 import { centroid, footprintNear, groupByChunk } from "./buildingChunks";
 import { emptyMesh, type MeshData } from "./buildingGeometry";
+import { joinPlain } from "./farFields";
 import type { FurnitureSeat } from "../props/furnitureSeats";
 import { massingSeats } from "./outdoorSeats";
 import type { BuildingEntrance } from "./buildingEntrances";
@@ -408,6 +409,10 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
           proxy.isPickable = false;
           made.push(proxy);
           shell = proxy.clone(`buildings_${cx}_${cz}_shell`, null, true);
+          if (built.fields) { // painted fields join the shell, so a ballpark does not turn into lawn past the shell distance
+            shell.makeGeometryUnique();
+            Object.assign(new VertexData(), joinPlain(built.casters, built.fields)).applyToMesh(shell);
+          }
           shell.layerMask = r.layerMask;
           shell.material = roofMat;
           shell.isVisible = false;

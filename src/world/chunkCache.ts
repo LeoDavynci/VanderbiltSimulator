@@ -27,6 +27,7 @@ export interface CachedBuildingChunk {
   roofAccent: PackedMesh | null;
   signs: PlacedSign[];
   casters: { positions: Float32Array; normals: Float32Array; colors: Float32Array; indices: Uint32Array } | null;
+  fields?: CachedBuildingChunk["casters"]; // large painted grounds (turf, courts), drawn with the distant shells
   entrances: BuildingEntrance[];
 }
 

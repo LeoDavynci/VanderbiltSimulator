@@ -392,7 +392,7 @@ export const CONFIG = {
     },
     bowl: {
       segments: 18, tiers: 16, innerWallH: 2.2, innerWallThick: 0.6, topParapetH: 1.35, topParapetThick: 0.6,
-      aisleCount: 5, aisleWidth: 1.35, portalCount: 5, portalWidth: 3.2, portalHeight: 2.5, portalTier: 0.42,
+      aisleCount: 5, aisleWidth: 1.35, aisleStep: { rise: 0.21, run: 0.29 }, portalCount: 5, portalWidth: 3.2, portalHeight: 2.5, portalTier: 0.42,
       concourseFrac: 0.58, concourseTop: 10.5, strutRadius: 0.2, braceRadius: 0.1,
       pierSpacing: 7.5, pierSize: 0.9, pierH: 3.2, wallH: 1.1, fenceH: 2.0, picketSpacing: 0.55,
       gateGap: [-561, -549] as const, towerZones: [[-579.5, -568.5], [-523.5, -512.5]] as const,
@@ -484,6 +484,12 @@ export const CONFIG = {
       commonsTrim: [0.93, 0.89, 0.8, 1] as const, commonsBrick: [0.7, 0.34, 0.25, 1] as const, commonsPane: [0.36, 0.44, 0.5, 1] as const,
       cupRed: [0.94, 0.075, 0.095, 1] as const, festoon: [0.67, 0.68, 0.67, 1] as const,
       recScreen: [0.12, 0.19, 0.16, 1] as const, recYellow: [0.93, 0.78, 0.22, 1] as const, recBench: [0.76, 0.77, 0.78, 1] as const,
+      // opt-in Hawkins Field, tennis and practice fields (shared/fitHawkinsField.ts, Earth October 2025): bright turf, maroon clay and track,
+      // dark padded wall, teal high wall, chairs and risers, gold V, hard court blue and green
+      hawkTurf: [0.29, 0.55, 0.30, 1] as const, hawkClay: [0.39, 0.23, 0.20, 1] as const, hawkTrack: [0.43, 0.27, 0.24, 1] as const,
+      hawkWall: [0.07, 0.15, 0.18, 1] as const, hawkTeal: [0.23, 0.40, 0.41, 1] as const, hawkSeat: [0.15, 0.18, 0.22, 1] as const,
+      hawkRiser: [0.50, 0.52, 0.55, 1] as const, hawkGold: [0.82, 0.72, 0.46, 1] as const,
+      courtBlue: [0.20, 0.33, 0.55, 1] as const, courtGreen: [0.25, 0.42, 0.33, 1] as const,
       // opt-in Baker Building, Caterpillar Financial Center, Wesley Place Retail
       bakerWhite: [0.91, 0.90, 0.87, 1] as const, bakerDark: [0.18, 0.19, 0.21, 1] as const, bakerGlass: [0.18, 0.24, 0.30, 1] as const, bakerRoof: [0.46, 0.31, 0.22, 1] as const, bakerMetal: [0.72, 0.74, 0.76, 1] as const,
       catWhite: [0.86, 0.86, 0.84, 1] as const, catBlueGlass: [0.20, 0.34, 0.52, 1] as const, catBrick: [0.58, 0.30, 0.22, 1] as const, catDark: [0.18, 0.19, 0.21, 1] as const, catRoof: [0.18, 0.19, 0.21, 1] as const, catWingRoof: [0.78, 0.71, 0.58, 1] as const, catPodiumRoof: [0.34, 0.35, 0.37, 1] as const,
@@ -500,6 +506,7 @@ export const CONFIG = {
     // opt-in ground paint (Recreation Center fields): lift of layer 0 above the terrain and the step per layer, meters. Above the
     // far terrain LOD error, under the plaza lift.
     groundPaint: { lift: 0.08, step: 0.03 },
+    farFields: { minArea: 90, lift: 0.3 }, // painted grounds kept in the distant shells (src/world/farFields.ts): smallest area in square meters, lift in meters
     // opt-in Garland rock garden (Massing.pavingCourses in src/world/gardenPaving.ts, Massing.gardenWalls in src/world/gardenWall.ts).
     // Meters and vertex colours, read by eye from the walking video.
     garden: {
@@ -671,6 +678,8 @@ export const CONFIG = {
         { grid: 9.2, u: [-614, -482], w: [-508, -428] },
         { grid: 9.2, u: [-655, -600], w: [-552, -400] },
         { grid: 6.1, u: [-817, -699], w: [-577, -459] },
+        { grid: 7, u: [-637, -516], w: [-414, -290] }, // Hawkins Field turf and construction dirt (painted by shared/fitHawkinsField.ts)
+        { grid: 7, u: [-730, -653], w: [-364, -266] }, // tennis court site gravel (shared/fitTennis.ts)
         { grid: 59, u: [-436, -301], w: [137, 356] }, // Branscomb Quad demolition gravel: the quad is modelled as it stood, so its lawns stay green
       ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[], // under the Stevenson retaining wall; Owen court and south forecourt beds; FirstBank Stadium Huber plaza, Dudley Field, and South End Zone plaza; the two turf practice fields by the Recreation Center (painted by shared/fitRecFields.ts)
       round: { step: 0.5, reach: 4 }, // outline smoothing for mulch and dirt, applied by build:ground
@@ -1080,6 +1089,10 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall (the three 6.6 boxes): the 2025 rock garden, plaza and terrace replaced everything the older survey has there.
     clearings: [
+      // Hawkins Field, the Jess Neely greenway and the tennis courts as rebuilt: 2022 lidar and survey trees that stood on the old stands,
+      // the outfield lot, the drive and the old courts (Earth, October 2025). The greenway beds are planted in shared/fitHawkinsField.ts.
+      { grid: 7, u: [-632, -508], w: [-412, -267] }, { grid: 7, u: [-515, -500], w: [-396, -310] }, { grid: 7, u: [-622, -590], w: [-442, -412] },
+      { grid: 7, u: [-652, -632], w: [-428, -266] }, { grid: 7, u: [-733, -656], w: [-366, -268] },
       // Benton Chapel steps and forecourt, the walk to Central Library, its round plaza and the bronze tree the lidar read as a maple.
       { grid: 5.4, u: [-214.4, -201.6], w: [208.2, 223.2] }, { grid: 5.4, u: [-246, -213.5], w: [210, 217.4] },
       { grid: 5.4, u: [-259, -243.6], w: [203.4, 229] }, { grid: 5.4, u: [-257, -248], w: [187.6, 199] },

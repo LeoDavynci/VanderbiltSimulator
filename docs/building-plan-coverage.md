@@ -8,10 +8,10 @@ Excluded after demolition: Community Partnership House, Centennial Event Shelter
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 173 |
-| Individually reviewed LiDAR drafts | 47 |
-| Automatic LiDAR fit | 674 |
-| OSM footprint fallback | 385 |
+| Existing landmark massing | 174 |
+| Individually reviewed LiDAR drafts | 50 |
+| Automatic LiDAR fit | 672 |
+| OSM footprint fallback | 383 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -20,8 +20,8 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | F1 | 25 |
 | F10 | 78 |
 | F11 | 11 |
-| F2 | 39 |
-| F3 | 99 |
+| F2 | 40 |
+| F3 | 98 |
 | F4 | 5 |
 | F5 | 3 |
 | F6 | 38 |
@@ -31,12 +31,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 211 |
-| name | 180 |
+| landmark | 212 |
+| name | 179 |
 | type | 76 |
 | zone | 812 |
 
-Landmark recipes: 211. Buildings flagged needsPhoto: 296.
+Landmark recipes: 212. Buildings flagged needsPhoto: 295.
 
 ## Largest named footprint fallbacks
 

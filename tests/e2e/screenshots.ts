@@ -41,6 +41,14 @@ try {
       (window as unknown as { snapWeather?: (k: "clear") => void }).snapWeather?.("clear");
     });
   }
+  // --showcase: clear sky, no distance fog and no HUD, but trees, people and props stay (before and after sheets, high aerials).
+  if (args.includes("--showcase")) await page.evaluate(() => {
+    const w = window as unknown as { snapWeather?: (k: "clear") => void; game: { scene: { fogEnabled: boolean } } };
+    w.snapWeather?.("clear");
+    w.game.scene.fogEnabled = false;
+    const ui = document.getElementById("ui");
+    if (ui) ui.style.display = "none";
+  });
   for (const v of VIEWS.filter((x) => !only || x.name.startsWith(only))) {
     const frame = await page.evaluate(
       (view) => {
@@ -71,6 +79,8 @@ try {
       const scene = w.game.scene, camera = scene.activeCamera;
       return camera && Math.hypot(camera.position.x - x, camera.position.z - z) < 0.01 && scene.getFrameId() >= frame + 8;
     }, { x: v.pos[0], z: v.pos[2], frame }, { timeout: 60000 });
+    // SETTLE_MS (optional): extra time for terrain and pavement chunks to stream in on slow software rendering.
+    if (process.env.SETTLE_MS) await page.waitForTimeout(Number(process.env.SETTLE_MS));
     if (v.eye !== undefined) {
       // Stand v.eye meters above the top surface under the camera (a patio or deck, not just the terrain) and look level.
       const frame2 = await page.evaluate(({ x, z, tx, tz, eye }) => {

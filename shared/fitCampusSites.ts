@@ -1,4 +1,5 @@
 import type { Override } from "./buildingSpecs";
+import { BOOKSTORE, WEST_END_2525 } from "./fitBookstore";
 import { CENTENNIAL_BUILDINGS } from "./fitCentennialBuildings";
 import { COMMERCIAL_SITES } from "./fitCommercialSites";
 import { MEDICAL_SITES } from "./fitMedicalSites";
@@ -9,7 +10,6 @@ import { CATERPILLAR } from "./fitCaterpillar";
 import { WESLEY_PLACE } from "./fitWesleyPlace";
 import { AERTSON_MIDTOWN } from "./fitAertsonMidtown";
 import { KIMPTON_AERTSON } from "./fitKimptonAertson";
-import { WEST_END_2525 } from "./fit2525WestEnd";
 import { HOMEWOOD_SUITES } from "./fitHomewoodSuites";
 import { ADELICIA } from "./fitAdelicia";
 import { CENTENNIAL_SPORTSPLEX } from "./fitCentennialSportsplex";
@@ -25,6 +25,7 @@ export const CAMPUS_SITES: Record<string, Override> = {
   ...COMMERCIAL_SITES,
   ...MEDICAL_SITES,
   ...VILLAGE_SITES,
+  "way/1053160442": BOOKSTORE,
   ...CENTENNIAL_BUILDINGS,
   "way/544597161": { ...exterior("bishop-johnson", "F3", "brick_law_plain", 1, BISHOP_JOHNSON), confidence: "medium", needsPhoto: false },
   "way/544597169": exterior("curb-center", "F2", "brick_peabody", 3, {
@@ -83,7 +84,9 @@ export const CAMPUS_SITES: Record<string, Override> = {
   "way/544597194": { recipe: "wesley-place", family: "F9", wall: "wesley_garage", levels: 6, floorHeight: 3.4, roof: "gable", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: WESLEY_PLACE },
   "way/558056308": { recipe: "aertson-midtown", family: "F7", wall: "aertson_cream", levels: 12, floorHeight: 3.6, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: AERTSON_MIDTOWN },
   "way/558056309": { recipe: "kimpton-aertson", family: "F9", wall: "kimpton_greige", levels: 15, floorHeight: 3.7, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: KIMPTON_AERTSON },
-  "way/1053160441": { recipe: "2525-west-end", family: "F3", wall: "we2525_stone", levels: 12, floorHeight: 4.4, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: WEST_END_2525 },
+  // The tower and the bookstore wing share one arcade, so both come from shared/fitBookstore.ts. shared/fit2525WestEnd.ts holds the earlier
+  // stand-alone fit (recipe 2525-west-end, wall we2525_stone): import WEST_END_2525 from there to go back to it.
+  "way/1053160441": { recipe: "west-end-2525", family: "F2", wall: "concrete", levels: 13, massing: WEST_END_2525, confidence: "medium", needsPhoto: false, parts: [] },
   "way/662260823": { recipe: "homewood-suites", family: "F9", wall: "homewood_brick", levels: 7, floorHeight: 3.6, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: HOMEWOOD_SUITES },
   "relation/9110352": { recipe: "adelicia", family: "F9", wall: "adelicia_glass", levels: 16, floorHeight: 4.0, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: ADELICIA },
   "way/544658961": { recipe: "centennial-sportsplex", family: "F8", wall: "sportsplex_brick", levels: 2, floorHeight: 6.5, roof: "gable", parapet: false, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: CENTENNIAL_SPORTSPLEX },
