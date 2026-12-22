@@ -17,6 +17,8 @@ import { speedLinesStrength } from "./player/speedFov";
 import { cameraYaw, chunkAvailable } from "./ui/mapMath";
 import { SafeGround } from "./systems/safeGround";
 import { BuildingAccess } from "./systems/buildingAccess";
+import { centroid } from "./world/buildingChunks";
+import { DailyRace } from "./systems/dailyRace";
 import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
 import { Screenshot } from "./systems/screenshot";
@@ -395,6 +397,22 @@ account.onNpc = syncNpc;
 game.events.on("accountChanged", () => { void account.loadNpc(); void account.loadSpot(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) void Promise.all([stats.flush(), resume.flush()]); });
 window.addEventListener("pagehide", () => { resume.note(); writeSave(save); });
+if (!mobile) {
+  const race = game.add(new DailyRace(game.events, input, {
+    buildings: () => allBuildings.flatMap((b) => {
+      if (!b.id || !b.name) return [];
+      const footprint = b.footprint as [number, number][];
+      const { x, z } = centroid(footprint);
+      return [{ id: b.id, name: b.name, footprint, x, z }];
+    }),
+    pos: () => walker.body.position,
+    onFoot: () => !walker.riding && !walker.squirrel && !walker.flying && !walker.seated && !walker.netState.glide && !walker.netState.web && (helicopter?.seat ?? "none") === "none",
+    online: () => net.online,
+    ask: (route) => net.askRace(route),
+    post: (route, sec) => net.postRace(route, sec),
+  }));
+  net.onRaceBoard = (route, board) => race.receive(route, board);
+}
 if (!mobile && CONFIG.features.soloModes) game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
 const time = game.add(new TimeOfDay(game.events));
 game.add(new AmbientAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "ambience"), () => time.hour));
