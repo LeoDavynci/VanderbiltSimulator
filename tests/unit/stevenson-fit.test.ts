@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CAMPUS_FITS_ACADEMIC } from "../../shared/campusFitsAcademic";
 import { STV_CHEM_VOLUMES, STV_PAVEMENTS, STV_SPIRAL } from "../../shared/fitStevenson";
+import { toGrid } from "../../shared/grid";
 import { CONFIG } from "../../src/core/config";
 import { domeReach } from "../../src/world/ascensionStatue";
 import { pointInRing } from "../../src/world/buildingParts";
@@ -50,10 +52,12 @@ describe("Stevenson Center fit from the walkthrough videos", () => {
     expect(names).toContain("Chemistry Building");
   });
 
-  it("leaves only foundation work where the demolished south tower stood", () => {
-    const site = complex.volumes.filter((v) => v.u[1] < -396.5 && v.w[1] < 106.5);
-    expect(site.length).toBeGreaterThan(0);
-    for (const v of site) expect(v.eave).toBeLessThan(3);
+  it("leaves open lawn where the demolished south tower stood", () => {
+    expect(complex.volumes.filter((v) => v.u[1] < -396.5 && v.w[1] < 106.5)).toEqual([]);
+    expect((complex.slabs ?? []).filter((s) => s.u[1] < -396.5 && s.w[1] < 106.5)).toEqual([]);
     expect(complex.dome).toBeUndefined();
+    const buildings = JSON.parse(readFileSync("public/world/buildings.json", "utf8")) as { id: string; footprint: [number, number][] }[];
+    const corners = buildings.find((b) => b.id === "way/544597163")!.footprint.map(([x, z]) => toGrid(5.5, x, z));
+    expect(corners.filter(([u, w]) => u < -397 && w < 107)).toEqual([]); // the map outline goes with it
   });
 });

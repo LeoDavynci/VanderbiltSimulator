@@ -1,6 +1,5 @@
 import type { Pavement, Massing, Ramp, Slab, Volume } from "./buildingSpecs";
 import { STV_BEAMS, STV_BOULDERS, STV_CHEM_DOORS, STV_CHEM_SLABS, STV_CHEM_VOLUMES, STV_FENCES, STV_LIGHT_WIRES, STV_MATH_DECK, STV_MATH_DOOR, STV_MATH_SLABS, STV_MATH_VOLUMES, STV_PAVEMENTS, STV_SIGNS, STV_SLAB_PIER, STV_SPIRAL, STV_TABLES } from "./fitStevenson";
-import { STV_SITE_BEAMS, STV_SITE_PAVEMENTS, STV_SITE_SLABS, STV_SITE_VOLUMES } from "./fitStevensonSite";
 
 const flat = (u: Volume["u"], w: Volume["w"], eave: number, y0?: number): Volume =>
   ({ u, w, eave, roof: "flat", ...(y0 === undefined ? {} : { y0 }) });
@@ -519,8 +518,7 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
       ...STV_BOULDERS,
     ],
     volumes: [
-      // The south tower (Stevenson Center 6) was demolished in 2026, its foundation site is in shared/fitStevensonSite.ts.
-      ...STV_SITE_VOLUMES,
+      // The south tower (Stevenson Center 6) was demolished in 2026. Its spot is open lawn, no construction is drawn (user request).
       // Glass stair link at the south face of the slab (sv-west-glass-link). Kept: no source says it went with the tower.
       { ...flat([-395.1, -391], [93.7, 101.1], 30.3), solidWall: "garlandGlass" },
       { ...flat([-396.1, -392.2], [101.1, 108.1], 6), facade: "concrete" },
@@ -567,7 +565,8 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
       { u: -302.68, w: 176.4, y: -1.58, width: 1.4, height: 2.4, arch: 0.7, glazed: true }, // arched door in the retaining wall
     ],
     slabs: [
-      ...STV_SITE_SLABS,
+      // Plain concrete on the side of the glass stair that stood against the south tower. The finish is not seen in any source.
+      { u: [-395.25, -395.1], w: [93.7, 101.1], y0: 1, h: 29.3, tone: "towerConcrete" },
       ...stvPiers([-391, -372.5], [78.9, 141.9], ["w"], { h: STV_SLAB_PIER }),
       ...STV_CHEM_SLABS,
       ...stvPiers([-391, -391], [78.9, 93.7], ["s"], { h: STV_SLAB_PIER }),
@@ -704,7 +703,7 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
       { u: -307.35, w: 185.2, width: 2.6, y0: -0.1, rise: 1.6, rails: true, light: true },
     ],
     spirals: [STV_SPIRAL],
-    beams: [...STV_BEAMS, ...STV_LIGHT_WIRES, ...STV_SITE_BEAMS],
+    beams: [...STV_BEAMS, ...STV_LIGHT_WIRES],
     fences: STV_FENCES,
     signs: STV_SIGNS,
     patioTables: STV_TABLES,
@@ -718,7 +717,6 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
       // Gravel beds either side of the west walk, between and beyond the towers (sv-west-glass-link).
       { points: [[-397, 68], [-393.95, 68], [-393.95, 93.7], [-395.1, 93.7], [-395.1, 86.2], [-397, 86.2]], tone: "cobble2" },
       { points: [[-392.15, 68], [-389.2, 68], [-389.2, 78.9], [-391, 78.9], [-391, 93.7], [-392.15, 93.7]], tone: "cobble2" },
-      ...STV_SITE_PAVEMENTS,
       // Service yard and parking inside the L, estimate: ge-oblique-from-south and ge-top.
       { points: [[-438, 118], [-407, 118], [-407, 143], [-438, 143]], tone: "patio" },
       // Red brick patio above the courtyard, running south to the Medical Research Building (user-patio-ground, user-patio-top2).

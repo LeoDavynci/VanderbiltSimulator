@@ -3,3 +3,9 @@
 export const DEMOLISHED: ReadonlyMap<string, string> = new Map([
   ["way/544597260", "Community Partnership House"],
 ]);
+
+// Wings taken down from a building that otherwise stands: OSM corner numbers to drop, and the corners (building grid, degrees) put in their place.
+export const TRIMMED: ReadonlyMap<string, { grid: number; drop: readonly [number, number]; add: readonly (readonly [number, number])[] }> = new Map([
+  // Stevenson Center 6, the south tower of the complex, 2026. The low connectors east of it stay. docs/fit-reports/stevenson.md.
+  ["way/544597163", { grid: 5.5, drop: [6, 10], add: [[-427.6, 108.1], [-396.1, 108.1], [-396.1, 101.1], [-395.1, 101.1], [-395.1, 93.7]] }],
+]);

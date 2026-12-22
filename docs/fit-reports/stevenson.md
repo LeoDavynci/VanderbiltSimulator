@@ -89,8 +89,9 @@ The build above follows the videos alone (commit 452a52b). This one adds what da
   [construction notices](https://www.vanderbilt.edu/refd/news/)). The search summaries were read, the pages themselves were blocked.
 - Which tower it was is an inference: no source gives a footprint. It housed physics and astronomy, its work affects Garland Avenue
   and Stevenson Center Lane, and every other Stevenson building is standing in the 18 December video.
-- The site shows a foundation mat, grade beams, perimeter walls and the excavator from IMG_5732. The layout is an estimate.
-- The replacement building opens in 2028 or 2029 and is not drawn. A tower crane was announced for July 2026 but no source shows it.
+- The spot is open lawn. The user asked for no construction on campus, so the foundations, fence and machines are left out.
+  The mapped gravel round the tower and its outline on the map are gone too (`TRIMMED` in tools/build/demolished.ts).
+- The replacement building opens in 2028 or 2029 and is not drawn.
 - Kept because no source covers them: the glass stair at the slab, the low connectors and the gas tank.
 
 ## Still open
