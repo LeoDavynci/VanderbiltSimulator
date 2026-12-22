@@ -104,7 +104,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   const groups = groupByChunk(data);
   const specs = await (sharedSpecs ?? fetchSpecs());
   const lite = isLite(scene);
-  const ver = `${fnv1a(JSON.stringify(data))}-${fnv1a(JSON.stringify([...specs.values()]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}${lite ? "-lite" : ""}-s18`;
+  const ver = `${fnv1a(JSON.stringify(data))}-${fnv1a(JSON.stringify([...specs.values()]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}${lite ? "-lite" : ""}-s20`;
   const chunkCache = new BuildingChunkCache(ver, Infinity); // the whole starting area is prepared at once, settle() sets the limit for play
   const worker = grids && createBuildingWorkers(scene, { version: ver, grids, lite }, loadingWorkers, chunksPerWorker);
   const destroyed = new Set<string>();
