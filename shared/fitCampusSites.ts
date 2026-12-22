@@ -1,4 +1,5 @@
 import type { Override } from "./buildingSpecs";
+import { BOOKSTORE, WEST_END_2525 } from "./fitBookstore";
 import { COMMERCIAL_SITES } from "./fitCommercialSites";
 import { MEDICAL_SITES } from "./fitMedicalSites";
 import { PARTHENON_FIT } from "./fitParthenon";
@@ -16,6 +17,8 @@ export const CAMPUS_SITES: Record<string, Override> = {
   ...COMMERCIAL_SITES,
   ...MEDICAL_SITES,
   ...VILLAGE_SITES,
+  "way/1053160442": BOOKSTORE,
+  "way/1053160441": { ...exterior("west-end-2525", "F2", "concrete", 13, WEST_END_2525), needsPhoto: false },
   "way/544597161": exterior("bishop-johnson", "F3", "brick_wilson_windows", 2, {
     ...bishop.entry("north", [1.5, 0], 1.43, [[25.2, 4.9], [8, 0]], 1.8, 2.55, 1.6),
     volumes: [

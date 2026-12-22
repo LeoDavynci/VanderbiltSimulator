@@ -8,10 +8,10 @@ Excluded after demolition: Community Partnership House. See [sources and scope](
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 153 |
-| Individually reviewed LiDAR drafts | 47 |
-| Automatic LiDAR fit | 677 |
-| OSM footprint fallback | 403 |
+| Existing landmark massing | 155 |
+| Individually reviewed LiDAR drafts | 50 |
+| Automatic LiDAR fit | 674 |
+| OSM footprint fallback | 401 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -20,8 +20,8 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | F1 | 25 |
 | F10 | 82 |
 | F11 | 11 |
-| F2 | 39 |
-| F3 | 99 |
+| F2 | 40 |
+| F3 | 98 |
 | F4 | 5 |
 | F5 | 3 |
 | F6 | 38 |
@@ -31,12 +31,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 196 |
-| name | 186 |
+| landmark | 198 |
+| name | 185 |
 | type | 80 |
-| zone | 818 |
+| zone | 817 |
 
-Landmark recipes: 196. Buildings flagged needsPhoto: 306.
+Landmark recipes: 198. Buildings flagged needsPhoto: 305.
 
 ## Largest named footprint fallbacks
 

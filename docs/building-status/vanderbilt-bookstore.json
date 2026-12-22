@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-22",
+  "places": [
+    { "name": "Vanderbilt Bookstore and 2525 West End", "buildings": ["way/1053160442", "way/1053160441"], "score": null, "pushes": ["Dec 22: claude/ecstatic-hawking-9gg891, one pass, not validated"] }
+  ]
+}
