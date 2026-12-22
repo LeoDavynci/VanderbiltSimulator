@@ -753,6 +753,6 @@ export class Menus implements System {
       const state = this.host.multiplayer.state();
       if (this.canPlay) this.enterWorld();
       else if (state !== "connecting" && (this.screen !== "connecting" || this.displayedConnection !== state)) this.show("connecting");
-    } else if (!this.inTitle && !this.canPlay) this.show("connecting");
+    } // a connection lost during play only shows a note on the HUD (Net.notice)
   }
 }

@@ -3,6 +3,15 @@ name: Deploy Cloudflare relay
 on:
   push:
     branches: [main]
+    # Every deploy disconnects everyone who is playing, so only deploy when the relay changed. Outside server/ and src/net/, list each file it imports.
+    paths:
+      - 'server/**'
+      - 'src/net/**'
+      - 'src/player/emotes.ts'
+      - 'src/player/mountedStrike.ts'
+      - 'src/world/weatherKinds.ts'
+      - 'shared/supabase.ts'
+      - '.github/workflows/deploy-relay.yml'
   workflow_dispatch:
 
 permissions:
