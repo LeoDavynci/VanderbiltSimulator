@@ -80,3 +80,10 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 - Contributors work from forks with their own AI tools, starting at /contribute. The three maintainers approve everything (`.github/CODEOWNERS`).
 - No open source license. Contributors grant the maintainers rights to their work (CONTRIBUTING.md, Terms).
 - Only signed in players can chat, as decided on 2026-12-17. The relay had let guests through.
+
+## 2026-12-22 Modeled windows
+- Windows on fitted buildings move from the painted wall tile to geometry (`src/world/windowModels.ts`), one building at a time with `modeledWindows: true` on its massing. EBI, Warren, Moore and Kissam have it.
+- One look for all of them: dark bronze frames, neutral glass with a reflecting sheet in every pane, and white roller shades that only come down from the top. Large windows are lit more often than small ones (`litLarge`).
+- Rooms you can see into (Warren lounges, Kissam hall) use the same glass: neutral by day, always lit at night, and without a shade (`INTERIOR`).
+- Two volumes that share a wall plane do not both put a window in the same place.
+- Glass, panes, shades and night light are one atlas (`windowAtlas.ts`): a new kind of window is a row in `CONFIG.windowModels.atlas.glazing`. Each window picks its room by position, so what is lit stays the same every night.

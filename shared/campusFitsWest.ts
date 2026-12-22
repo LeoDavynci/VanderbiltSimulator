@@ -26,6 +26,7 @@ export const CAMPUS_FITS_WEST: Readonly<Partial<Record<string, Massing>>> = {
   // E. Bronson Ingram College. Grid 58.9 follows the OSM outer and four inner rings.
   // 2022 USGS class 6 CHM datum 162.23 m, baked footprint low vertex 162.28 m.
   "relation/10625821": {
+    modeledWindows: true,
     grid: EBI_GRID,
     baseTone: "stone",
     baseWarm: true,
