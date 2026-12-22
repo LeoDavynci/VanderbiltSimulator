@@ -325,4 +325,6 @@ export const STADIUM_MASSING: Massing = {
   stairs,
   pavements,
   doors,
+  // Under the turf deck, so unseen up close: it keeps the field green in the distant shells (src/world/farFields.ts).
+  groundPaint: [{ tone: "stadiumTurf", layer: 0, points: [[-601.1, -491.7], [-491.5, -491.7], [-491.5, -442.8], [-601.1, -442.8]] }],
 };

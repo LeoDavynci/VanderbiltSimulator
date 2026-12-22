@@ -465,6 +465,9 @@ function addSouthBowl(roofs: MeshData, grid: number, baseY: number): void {
       const r0 = seatAt(t0, f0, y0), r1 = seatAt(t1, f0, y0);
       const r2 = seatAt(t1, f0, y1), r3 = seatAt(t0, f0, y1);
       quad(roofs, r0, r1, r2, r3, nIn, southDark);
+      // Pale concrete nosing on each riser, so the rows read from field level, where only the risers show.
+      const fn = f0 - 0.0025;
+      quad(detail, seatAt(t0, fn, y1 - 0.24), seatAt(t1, fn, y1 - 0.24), seatAt(t1, fn, y1), seatAt(t0, fn, y1), nIn, B.concrete);
       const p2 = seatAt(t1, f1, y1), p3 = seatAt(t0, f1, y1);
       quad(roofs, r3, r2, p2, p3, up, B.concrete);
       const fa = f0 + 0.2 * (f1 - f0), fb = f0 + 0.72 * (f1 - f0);
@@ -482,6 +485,8 @@ function addSouthBowl(roofs: MeshData, grid: number, baseY: number): void {
       const f0 = k / B.southTiers, f1 = (k + 1) / B.southTiers;
       const y1 = tierY(f1) + 0.045;
       quad(detail, seatAt(tAisle - dt, f0, y1), seatAt(tAisle + dt, f0, y1), seatAt(tAisle + dt, f1, y1), seatAt(tAisle - dt, f1, y1), up, B.stair);
+      const fr = f0 - 0.005, yr = k === 0 ? 2.2 : tierY(f0); // the aisle carries on down the riser
+      quad(detail, seatAt(tAisle - dt, fr, yr), seatAt(tAisle + dt, fr, yr), seatAt(tAisle + dt, fr, y1), seatAt(tAisle - dt, fr, y1), [ux, 0, uz], B.stair);
     }
   }
   for (const tEnd of [0, 1]) {
