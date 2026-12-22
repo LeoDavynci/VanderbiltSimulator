@@ -40,7 +40,8 @@ const TABS: readonly (readonly [Tab, string])[] = [["controls", "CONTROLS"], ["g
 // What the menus need from the rest of the game. main.ts supplies it so the menus never import the walker.
 export interface MenuHost {
   account: Account;
-  guestName: string;
+  readonly guestName: string;
+  setGuestName(name: string): void;
   backdrop(on: boolean): void; // title screen camera
   front(on: boolean): void; // character screen camera
   orbit(turn: number, tip: number, zoom: number, panX: number, panY: number): void;
@@ -124,6 +125,7 @@ export class Menus implements System {
     host.account.onChange = () => {
       const name = tidyName(host.account.name);
       events.emit("accountChanged", { name: name || null });
+      if (this.ready && this.screen === "title") this.show("title");
     };
     // The title is up at once; Play and the character screen wait for the world, with the progress on the Play button.
     events.on("loadTask", ({ state }) => {
@@ -318,8 +320,13 @@ export class Menus implements System {
     el("h1", "u-title", "Vanderbilt Simulator", mid);
     if (isTouchDevice()) el("p", "u-mobile-notice", "Works best on a laptop", mid);
     const menu = el("div", "u-menu", "", mid);
+    const guest = this.ready && !this.host.account.email ? this.guestInput(menu, true) : null;
     const play = this.btn(menu, this.ready ? "PLAY" : this.loadingLabel(), () => { this.host.squirrel(null); this.play(); }, "primary");
     play.disabled = !this.ready;
+    if (guest) {
+      guest.addEventListener("input", () => { play.disabled = !guest.validity.valid; });
+      guest.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) play.click(); });
+    }
     if (!this.ready) {
       play.classList.add("u-loading-button");
       play.style.setProperty("--load-progress", `${this.loadingPercent()}%`);
@@ -477,6 +484,7 @@ export class Menus implements System {
     el("div", "u-lbl u-sect", "NAME", body);
     const who = el("div", "u-sub", email ? `Signed in as ${email}` : `Playing as ${this.host.guestName}`);
     if (email) this.nameInput(body, who);
+    else this.guestInput(body, false, who);
     body.appendChild(who);
     const actions = el("div", "u-foot", "", body);
     this.btn(actions, "EDIT CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); });
@@ -522,12 +530,47 @@ export class Menus implements System {
   /** In the world, not on the title screen: what counts as time played. */
   get playing(): boolean { return !this.inTitle; }
 
+  private guestInput(parent: HTMLElement, title: boolean, status?: HTMLElement): HTMLInputElement {
+    const label = el("label", title ? "u-guest-title" : "u-guest", "", parent);
+    if (title) el("span", "", "Guest name", label);
+    const input = el("input", "u-name", "", label);
+    input.setAttribute("aria-label", "Guest name");
+    input.setAttribute("autocomplete", "nickname");
+    input.spellcheck = false;
+    input.maxLength = NAME_MAX;
+    input.placeholder = this.host.guestName;
+    input.value = tidyName(this.save.guestName);
+    const hint = status ?? el("div", "u-guest-hint", "", parent);
+    hint.setAttribute("aria-live", "polite");
+    const update = () => {
+      const name = tidyName(input.value);
+      const invalid = !!input.value.trim() && !name;
+      input.setCustomValidity(invalid ? "Choose another name." : "");
+      input.setAttribute("aria-invalid", String(invalid));
+      hint.textContent = invalid ? "Choose another name." : title ? "No account required" : "Saved on this device";
+      hint.classList.toggle("u-name-error", invalid);
+    };
+    input.oninput = update;
+    input.onchange = () => {
+      if (!input.validity.valid) return;
+      this.host.setGuestName(input.value);
+      input.value = tidyName(this.save.guestName);
+      input.placeholder = this.host.guestName;
+    };
+    input.onkeydown = input.onkeyup = e => {
+      e.stopPropagation();
+      if (e.type === "keydown" && e.key === "Enter" && !e.isComposing) input.blur();
+    };
+    update();
+    return input;
+  }
+
   private nameInput(parent: HTMLElement, status: HTMLElement): void {
     const account = this.host.account;
     const name = el("input", "u-name", "", parent);
     name.maxLength = NAME_MAX; name.placeholder = "Your name"; name.value = account.name ?? ""; name.setAttribute("aria-label", "Name");
     name.onchange = () => {
-      if (!tidyName(name.value)) { name.value = account.name ?? ""; return; }
+      if (!tidyName(name.value)) { name.value = account.name ?? ""; status.textContent = "Choose another name."; return; }
       void account.rename(name.value).then((result) => {
         status.textContent = result.ok ? "Name saved to your account." : result.message;
       });
@@ -654,7 +697,7 @@ export class Menus implements System {
     el("div", "u-lbl u-sect", "NAME", body);
     const saved = el("div", "u-sub");
     if (this.host.account.email) this.nameInput(body, saved);
-    else saved.textContent = this.host.guestName;
+    else this.guestInput(body, false, saved);
     body.appendChild(saved);
     const wear = (patch: Partial<Look>) => {
       this.look = { ...this.look, ...patch };

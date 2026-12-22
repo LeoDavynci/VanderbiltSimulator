@@ -168,7 +168,8 @@ for (const face of ["400 1em Barlow", "700 1em Barlow", "900 1em Barlow"]) void 
 if (import.meta.env.PROD) void import("@vercel/analytics").then(({ inject }) => inject()); // page views on Vercel; nothing in dev, and loaded after the game starts
 const save = loadSave();
 const graphicsReset = mobile && crashedLastTime() && resetGraphics(save.settings); // a phone that crashed on heavier settings would crash on every visit
-const guestName = randomGuestName();
+const fallbackName = randomGuestName();
+let guestName = tidyName(save.guestName) || fallbackName;
 const account = new Account();
 void account.start(); // guests carry on; a saved session is restored in the background
 // All players join the shared lobby. ?mp can point the game to a local relay.
@@ -334,7 +335,14 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
     }
   },
   account,
-  guestName,
+  get guestName() { return guestName; },
+  setGuestName(value) {
+    if (account.email) return;
+    save.guestName = tidyName(value) || undefined;
+    guestName = save.guestName || fallbackName;
+    writeSave(save);
+    net.setName(guestName);
+  },
   multiplayer: {
     state: () => net.lobbyState,
     count: async () => {

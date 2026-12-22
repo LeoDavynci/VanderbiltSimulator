@@ -928,3 +928,13 @@ body.is-title .u-speaker { display: none; }
   #ui .u-char .u-foot .u-btn { padding: 10px 4px; }
 }
 body.is-touch #ui:has(> .s-character:not([hidden])) :is(.u-touch, .u-hud) { display: none; } /* opened from the game, its buttons would sit around the character */
+
+.u-guest { display: block; }
+.u-guest-title { display: flex; align-items: center; gap: 12px; background: #121419b8; border: 1px solid #ffffff59; border-radius: 22px; padding: 0 16px; }
+.u-guest-title:focus-within { border-color: white; }
+.u-guest-title span { white-space: nowrap; font-size: 13px; font-weight: 600; }
+.u-guest-title .u-name { min-width: 0; border: 0; outline: 0; padding: 10px 0; font-size: 16px; text-align: right; }
+.u-guest-title .u-name::placeholder { color: #ffffffbc; }
+.u-guest-hint { text-align: center; font-size: 12px; margin: 4px 0 10px; text-shadow: 0 1px 4px #000; }
+.u-name-error { color: #ffb7a8; }
+.s-title .u-title-mid:has(.u-guest-title) { padding-top: max(18px, min(38vh, calc(100dvh - 440px))); overflow-y: auto; padding-bottom: 42px; }

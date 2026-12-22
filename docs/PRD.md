@@ -248,7 +248,7 @@ Interiors are out of scope until the outdoor game is fun, stable, and shared. Th
 
 **Later.** Quests and other account features.
 
-**Undecided.** Whether guests get automatic names in place of typed ones.
+**Guest names.** Players can type a nickname before playing or keep the suggested Commodore name. Explicit guest choices stay in this browser separately from the account profile. The relay filters display names and chat.
 
 ## Risks, open questions, and decisions
 

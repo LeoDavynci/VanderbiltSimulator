@@ -33,6 +33,7 @@ export function funSettings(save: Pick<SaveData, "settings">): FunSettings {
 }
 
 export interface SaveData {
+  guestName?: string; // Only a nickname explicitly chosen while signed out.
   version: 1;
   position?: { x: number; y: number; z: number }; // where the player last stood on foot (a doorstep when indoors); older saves hold 0,0,0 for none
   mode: string;
