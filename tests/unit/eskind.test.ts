@@ -31,6 +31,7 @@ describe("Eskind Biomedical Library", () => {
       expect(layer.positions.every(Number.isFinite)).toBe(true);
       expect(layer.indices.every(i => i >= 0 && i < layer.positions.length / 3)).toBe(true);
     }
+    expect(glass.uvs.every((v, i) => i % 2 === 1 || v === 1)).toBe(true); // clear glass throughout
     expect(glass.colors.every((c, i) => i % 4 !== 3 || (c > 0 && c < 1))).toBe(true);
     const door = ESKIND.doors![0]!;
     expect(door).toMatchObject({ ...eskindDoor, visual: false });

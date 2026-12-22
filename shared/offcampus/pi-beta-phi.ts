@@ -371,15 +371,6 @@ function arc(x: number, y: number, r: number, start: number, end: number) {
 }
 for (const y of [0.39, 1.14]) arc(-387.43, y, 0.375, -Math.PI / 2, Math.PI / 2);
 arc(-386.14, 0.775, 0.612, 0, Math.PI * 2);
-pavements.push({
-  points: [
-    [-372.88, -34.3],
-    [-368.28, -34.3],
-    [-368.28, -23.4],
-    [-372.88, -23.4],
-  ],
-  tone: "promenade",
-});
 const shrubs: NonNullable<Massing["shrubs"]> = [];
 for (let i = 0; i < 9; i++)
   shrubs.push({ u: -377.61, w: -21.5 - i * 1.2, size: [1.45, 0.93, 1.48] });
@@ -395,6 +386,7 @@ for (const w of [-47.18, -45.42])
 box(-396.75, -46.3, 3.11, 0.23, 2.42, 0.19, "white");
 for (let i = 0; i < 8; i++) {
   const w = -33.1 + i * 1.22,
+    // Follow the graded promenade. Keep both legs embedded on the cross slope.
     y = 2.56 + i * 0.05;
   for (const side of [-1, 1])
     box(-371.6 + side * 0.36, w, y - 0.85, 0.052, 0.052, 0.85, "towerConcrete");
@@ -572,6 +564,7 @@ export const PI_BETA_PHI: Override = {
       },
     ],
     walks: [
+      { points: [[-397.2, -46.3], [-403.7, -46.3]], width: 1.56, tone: "sidewalk" },
       {
         points: [
           [-384.36, -12.68],

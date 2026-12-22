@@ -171,7 +171,7 @@ for (const u of [-341.95, -340.78]) {
 // The festoon cable spans two posts above the bar in 5903.
 for (const u of [-345.17, -341.43]) box(u, 34.6, court, 0.09, 0.09, 3.85, "stripDeck");
 box(-343.3, 34.6, 3.94, 3.76, 0.035, 0.035, "iron");
-for (let i = 0; i < 9; i++) box(-344.92 + i * 0.4, 34.6, 3.83, 0.075, 0.075, 0.12, "limestone");
+for (let i = 0; i < 9; i++) box(-344.92 + i * 0.4, 34.6, 3.83, 0.075, 0.075, 0.12, "festoon");
 box(-343.3, 34.6, court, 3.5, 0.84, 1.01, "stripDeck");
 for (let i = 0; i < 20; i++) box(-344.95 + i * 0.174, 35.035, court, 0.156, 0.055, 1, "woodOrange");
 box(-343.3, 34.6, 1.18, 3.72, 1.04, 0.09, "stripGreen");
@@ -414,7 +414,8 @@ export const KA = {
     walks: [
       {
         points: [
-          [-309.35, 19.15],
+          [-309.25, 19.15],
+          [-308.2, 19.15],
           [-305.2, 18.6],
           [-300.05, 16.86],
         ],

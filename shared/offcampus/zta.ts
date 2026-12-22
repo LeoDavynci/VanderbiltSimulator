@@ -350,13 +350,6 @@ for (let i = 1; i < edge.length; i++) {
     });
   }
 }
-// Guard the high path at the west end of the bed (IMG_6085).
-for (let i = 0; i <= 5; i++) {
-  const w = 55 + i * 1.57;
-  const y = 1.62 + i * 0.17;
-  box(-398.15, w, y - 1.21, 0.045, 0.045, 1.23, "iron");
-  if (i) beam([-398.15, w - 1.57, y - 0.17], [-398.15, w, y], 0.045);
-}
 const stairU = -382.9;
 for (const side of [-1, 1]) {
   const u = stairU + side * 1.37;
@@ -466,6 +459,9 @@ export const ZETA_TAU_ALPHA: Override = {
         tone: "patio",
         foundation: true,
       },
+    ],
+    walks: [
+      { points: [[-389.2, 11.72], [-389.2, 8.5]], width: 2.42, tone: "sidewalk" },
     ],
     stairs: [
       {

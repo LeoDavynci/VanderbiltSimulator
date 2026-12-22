@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allocBuckets, bucketInstances, writeMatrix } from "../../src/props/instanceLod";
+import { allocBuckets, bucketInstances, indexInstances, writeMatrix } from "../../src/props/instanceLod";
 
 const cam = { x: 0, y: 0, z: 0 }, fwd = { x: 0, y: 0, z: 1 };
 const FAR = [100, 300, 700], NEAR = 70, COS = 0.5;
@@ -36,4 +36,23 @@ describe("bucketInstances", () => {
     expect(out.counts.reduce((a, b) => a + b, 0)).toBe(500);
     expect(Math.max(...out.counts)).toBeLessThanOrEqual(500);
   });
+});
+
+it("keeps the same instances with the spatial index, including across cell boundaries", () => {
+  const eye = { x: -127, y: 24, z: 129 };
+  const points = [[-128, 24, 128], [-130, 40, 127], [15, 30, 240], [12, 14, 520], [900, 24, 130]];
+  const matrices = new Float32Array(points.length * 16), colors = new Float32Array(points.length * 4);
+  points.forEach(([x, y, z], i) => {
+    writeMatrix(matrices, i, x!, y!, z!, 0, 1, 1, 1);
+    colors[i * 4] = i + 1;
+  });
+  const nearby = indexInstances(matrices);
+  matrices[16 + 13] = Infinity; // A meteor hides an instance without changing its cell.
+  const reference = allocBuckets(points.length, FAR.length), indexed = allocBuckets(points.length, FAR.length);
+  bucketInstances(matrices, colors, eye, fwd, FAR, NEAR, COS, reference);
+  bucketInstances(matrices, colors, eye, fwd, FAR, NEAR, COS, indexed, nearby(eye, FAR[2]!));
+  const visible = (buckets: typeof indexed) => buckets.colors.map((packed, level) =>
+    Array.from({ length: buckets.counts[level]! }, (_, i) => packed[i * 4]!).sort());
+  expect(visible(indexed)).toEqual(visible(reference));
+  expect([...nearby(eye, FAR[2]!)].flat()).not.toContain(4);
 });

@@ -10,14 +10,19 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import { keyLabel } from "../core/input";
 import { defaultFun, funSettings, writeSave, type FunSettings, type FunToy, type SaveData } from "../core/save";
-import { defaultLook, LOOK_FIELDS, LOOK_TOGGLES, normalizeLook, type Look, type RGB } from "../player/character";
-import { resolveTier } from "../systems/quality";
-import { TIERS, type Tier } from "../systems/qualityMath";
+import { defaultLook, FACE_FIELDS, LOOK_FIELDS, LOOK_TOGGLES, normalizeLook, type Look, type RGB } from "../player/character";
+import { resolveTier, tierSettings } from "../systems/quality";
+import { defaultRenderDistance, renderScale, TIERS, type Tier } from "../systems/qualityMath";
+import { DISGUISE_IDS, disguiseName, type Disguise } from "../player/disguise";
+import { isTouchDevice, safeRequestPointerLock } from "./touch";
 import { el, uiRoot } from "./dom";
 import { formatDistance } from "./waypointMath";
 import type { SyncState } from "../systems/stats";
 import type { Account } from "../core/account";
 import { buildSignIn } from "./signIn";
+import { buildPlanner } from "./npcPlanner";
+import { campusTime } from "../net/campusTime";
+import { allLandmarks } from "./landmarks";
 import { buildCredits } from "./credits";
 import type { LobbyState } from "../systems/net";
 import { NAME_MAX, tidyName } from "../net/protocol";
@@ -25,8 +30,9 @@ import type { OtherPlayer } from "./mapMath";
 import type { MapData, MapPose } from "./mapView";
 import { buildWorldMap, type WaypointAccess } from "./worldMap";
 import { buildRoster, fillRoster } from "./online";
+import { sendSuggestion } from "../core/suggestions";
 import { buildGuide, type GuideView } from "./howToPlay";
-import { guideSteps } from "./howToPlayData";
+import { guideSteps, newsSteps, NEWS_ID } from "./howToPlayData";
 
 type Tab = "controls" | "graphics" | "sound" | "profile";
 const TABS: readonly (readonly [Tab, string])[] = [["controls", "CONTROLS"], ["graphics", "GRAPHICS"], ["sound", "SOUND"], ["profile", "PROFILE"]];
@@ -34,12 +40,13 @@ const TABS: readonly (readonly [Tab, string])[] = [["controls", "CONTROLS"], ["g
 // What the menus need from the rest of the game. main.ts supplies it so the menus never import the walker.
 export interface MenuHost {
   account: Account;
+  guestName: string;
   backdrop(on: boolean): void; // title screen camera
   front(on: boolean): void; // character screen camera
   orbit(turn: number, tip: number, zoom: number, panX: number, panY: number): void;
   look(l: Look): void;
-  meteorSandbox?: { available(): boolean; active(): boolean; start(): void };
-  multiplayer: { state(): LobbyState; count(): Promise<number | null>; join(name: string): void; leave(): void };
+  preview(face: "smile" | "talk"): void; // the character screen's avatar acts, only here
+  multiplayer: { state(): LobbyState; count(): Promise<number | null>; join(): void; leave(): void };
   squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
   progress(): { found: number; total: number }; // places discovered, out of the named buildings
   syncState(): SyncState; // whether progress is reaching the account
@@ -48,7 +55,12 @@ export interface MenuHost {
   teleport?: (x: number, z: number) => void;
   /** Admins only: the hour and held weather (null: the schedule), for the whole room when online. */
   sky?: { hour(): number; weather(): WeatherKind | null; setHour(h: number): void; setWeather(k: WeatherKind | null): void };
+  /** Admins only: pose as the Chancellor or Mr. C (null: your own look). */
+  disguise?: { current(): Disguise; set(d: Disguise): void };
+  race: NonNullable<Parameters<typeof buildWorldMap>[0]["race"]>;
   waypoint: WaypointAccess; // the one waypoint the map places and removes
+  /** Where My NPC stands for a building and how it walks between two, for the planner's map. Null until the world has loaded. */
+  npcRoutes(): { stand(building: string): { x: number; z: number } | null; route(a: string, b: string): readonly (readonly [number, number])[] | null } | null;
   others(): readonly OtherPlayer[]; // other players in the room, for the map
   me(): string | null; // your name while online, null when playing alone
   meId(): number; // your id in the room (it picks your map colour), 0 when not in one
@@ -56,10 +68,10 @@ export interface MenuHost {
 
 // Fixed bindings shown on the Controls tab. The web swing keys above them can be rebound.
 const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])[] = [
-  ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Run", "L Shift"], ["Jump", "Space"], ...(CONFIG.features.flight ? [["Fly (C goes down)", "Backspace or Space twice"] as const] : []), ["Slide", "X"], ["Zoom (hold, wheel adjusts)", "C"], ["Punch (near someone)", "Left click"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
+  ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Run", "L Shift"], ["Click (same as left click)", "R Shift"], ["Jump", "Space"], ...(CONFIG.features.flight ? [["Fly (C goes down)", "Backspace or Space twice"] as const] : []), ["Slide", "X"], ["Zoom (hold, wheel adjusts)", "C"], ["Punch (near someone)", "Left click"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
   ["Bike and scooter", [["Slap toward the camera side", "Left click"], ["Kick toward the camera side", "Right click"]]],
   ["Social", [["Sit or stand near a seat", "E"], ["Emote wheel", `Hold ${keyLabel(CONFIG.emotes.key)}`], ["Look down to pick up snow, then aim and throw", keyLabel(CONFIG.snow.throwKey)]]],
-  ["Get around", [["Switch mode: on foot, bike, squirrel, car (near a road), scooter, drone, web swing", "1 to 7"], ["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["First person", "V"], ["Swap shoulder", keyLabel(CONFIG.camera.rig.shoulderKey)]]],
+  ["Get around", [["Switch mode: on foot, bike, squirrel, car (near a road), scooter, drone, web swing, meteor", "1 to 8"], ["Restore buildings (in meteor mode)", "N"], ["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["First person", "V"], ["Swap shoulder", keyLabel(CONFIG.camera.rig.shoulderKey)]]],
   ["World", [["Open map (Enter sets or removes a waypoint)", "M"], ["Zoom the minimap", "= and -"], ["Copy a screenshot (without the HUD)", keyLabel(CONFIG.screenshot.key)]]],
 ];
 
@@ -107,9 +119,8 @@ export class Menus implements System {
     document.body.classList.add("is-title"); // keep the HUD off until the title is dismissed, loading screen included
     host.backdrop(true);
     host.look(this.look);
-    host.account.onChange = () => { // the account's name is the player's name, on this device too
+    host.account.onChange = () => {
       const name = tidyName(host.account.name);
-      if (name) { save.name = name; writeSave(save); }
       events.emit("accountChanged", { name: name || null });
     };
     // The title is up at once; Play and the character screen wait for the world, with the progress on the Play button.
@@ -117,7 +128,10 @@ export class Menus implements System {
       if (state !== "done") return;
       this.tasksDone++;
       const play = this.screen === "title" ? this.root.querySelector(".u-btn.primary") : null;
-      if (play) play.textContent = this.loadingLabel();
+      if (play instanceof HTMLElement) {
+        play.textContent = this.loadingLabel();
+        play.style.setProperty("--load-progress", `${this.loadingPercent()}%`);
+      }
     });
     events.on("loadProgress", ({ done, total }) => {
       if (this.ready || !(total > 0) || done < total) return;
@@ -126,17 +140,28 @@ export class Menus implements System {
       else this.events.emit("screenChanged", { screen: this.screen }); // systems built during loading missed the screen that is up
     });
     this.show("title");
-    events.on("openScreen", ({ screen }) => { if (this.screen === "none") this.show(screen); else if (screen === "settings" && this.screen === "settings") this.resume(); });
+    events.on("openScreen", ({ screen }) => { if (this.screen === "none") this.show(screen); else if (screen === this.screen) this.resume(); });
     // A click anywhere outside the settings panel (the game view, the gear) resumes.
     this.root.addEventListener("click", (e) => { if (this.screen === "settings" && e.target === this.root) this.resume(); });
     // Character screen camera: drags and scrolls on the world beside the panel move around the avatar.
+    // Track pointer positions directly because touch PointerEvents leave movementX/Y at 0 or undefined.
     const world = (e: Event) => this.screen === "character" && e.target === this.root;
-    this.root.addEventListener("pointerdown", (e) => { if (world(e)) this.root.setPointerCapture(e.pointerId); });
-    this.root.addEventListener("pointermove", (e) => {
-      if (!world(e) || !this.root.hasPointerCapture(e.pointerId)) return;
-      if (e.buttons & 2 || e.shiftKey) this.host.orbit(0, 0, 1, -e.movementX * 0.004, e.movementY * 0.004);
-      else this.host.orbit(e.movementX * 0.008, e.movementY * 0.006, 1, 0, 0);
+    let orbitId = -1, orbitX = 0, orbitY = 0;
+    this.root.addEventListener("pointerdown", (e) => {
+      if (!world(e)) return;
+      this.root.setPointerCapture(e.pointerId);
+      orbitId = e.pointerId; orbitX = e.clientX; orbitY = e.clientY;
     });
+    this.root.addEventListener("pointermove", (e) => {
+      if (!world(e) || e.pointerId !== orbitId || !this.root.hasPointerCapture(e.pointerId)) return;
+      const dx = e.clientX - orbitX, dy = e.clientY - orbitY;
+      orbitX = e.clientX; orbitY = e.clientY;
+      if (e.buttons & 2 || e.shiftKey) this.host.orbit(0, 0, 1, -dx * 0.004, dy * 0.004);
+      else this.host.orbit(dx * 0.008, dy * 0.006, 1, 0, 0);
+    });
+    const endOrbit = (e: PointerEvent): void => { if (e.pointerId === orbitId) orbitId = -1; };
+    this.root.addEventListener("pointerup", endOrbit);
+    this.root.addEventListener("pointercancel", endOrbit);
     this.root.addEventListener("wheel", (e) => { if (world(e)) { e.preventDefault(); this.host.orbit(0, 0, Math.exp(e.deltaY * 0.001), 0, 0); } }, { passive: false });
     this.root.addEventListener("contextmenu", (e) => { if (world(e)) e.preventDefault(); });
     events.on("landmarkFound", ({ id }) => {
@@ -155,7 +180,7 @@ export class Menus implements System {
     window.addEventListener("keydown", (e) => {
       if (e.repeat || this.screen === "title" || this.screen === "connecting" || (this.inTitle && this.screen === "none")) return;
       if (e.code === "Escape" && performance.now() - this.lockOpenedAt < 100) return; // same Esc press already handled
-      if (this.screen === "howto" && (e.code === "ArrowRight" || e.code === "ArrowLeft")) { this.guide?.go(e.code === "ArrowRight" ? 1 : -1); return; }
+      if ((this.screen === "howto" || this.screen === "news") && (e.code === "ArrowRight" || e.code === "ArrowLeft")) { this.guide?.go(e.code === "ArrowRight" ? 1 : -1); return; }
       if (e.code === "Escape" && this.screen === "none" && this.escapeHook?.()) { this.escapeAt = performance.now(); return; }
       let next: Screen | null = null;
       if (e.code === "Escape") next = escapeTarget(this.screen, this.back);
@@ -210,14 +235,12 @@ export class Menus implements System {
 
   private resume(): void {
     this.show("none");
-    void this.canvas.requestPointerLock();
+    safeRequestPointerLock(this.canvas);
   }
 
   private play(): void {
     if (this.inTitle) {
-      const name = tidyName(this.save.name);
-      if (!name) { this.show("name"); return; }
-      this.host.multiplayer.join(name);
+      this.host.multiplayer.join();
       if (this.host.multiplayer.state() === "connecting") {
         this.joiningFromTitle = true;
         return;
@@ -225,18 +248,22 @@ export class Menus implements System {
     }
     if (!this.canPlay) { this.show("connecting"); return; }
     this.enterWorld();
-    void this.canvas.requestPointerLock();
+    if (this.screen === "none") safeRequestPointerLock(this.canvas);
   }
 
   private enterWorld(): void {
     this.joiningFromTitle = false;
     this.inTitle = false;
     this.host.backdrop(false);
-    this.show("none");
+    if (this.save.newsSeen !== NEWS_ID) { // once per week's popup; Esc or DONE hands the mouse back
+      this.save.newsSeen = NEWS_ID;
+      writeSave(this.save);
+      this.back = "none";
+      this.show("news");
+    } else this.show("none");
   }
 
   private get canPlay(): boolean {
-    if (this.host.meteorSandbox?.active()) return true;
     const state = this.host.multiplayer.state();
     return state === "online" || state === "quota";
   }
@@ -250,12 +277,14 @@ export class Menus implements System {
   private build(s: Exclude<Screen, "none">): HTMLElement {
     if (s === "title") return this.titleScreen();
     if (s === "connecting") return this.connectionScreen();
-    if (s === "name") return this.nameScreen();
     if (s === "account") return this.accountPanel();
     if (s === "settings") return this.settingsPanel();
     if (s === "map") return this.mapScreen();
     if (s === "character") return this.characterScreen();
     if (s === "howto") return this.howToPlayScreen();
+    if (s === "suggest") return this.suggestionScreen();
+    if (s === "npc") return this.npcScreen();
+    if (s === "news") return this.newsScreen();
     const card = el("div", "u-panel u-card u-logcard u-creditcard");
     el("div", "u-lbl u-head", "Credits", card);
     card.appendChild(buildCredits(credits));
@@ -263,15 +292,21 @@ export class Menus implements System {
     return card;
   }
 
-  private loadingLabel(): string { return `LOADING ${Math.min(99, loadPercent(this.tasksDone, Object.keys(LOAD_TASKS).length))}%`; }
+  private loadingPercent(): number { return Math.min(99, loadPercent(this.tasksDone, Object.keys(LOAD_TASKS).length)); }
+  private loadingLabel(): string { return `LOADING ${this.loadingPercent()}%`; }
 
   private titleScreen(): HTMLElement {
     const box = el("div", "u-title-box");
     const mid = el("div", "u-title-mid", "", box);
     el("h1", "u-title", "Vanderbilt Simulator", mid);
     const menu = el("div", "u-menu", "", mid);
+    if (isTouchDevice()) el("p", "u-mobile-notice", "Works best on a laptop", menu);
     const play = this.btn(menu, this.ready ? "PLAY" : this.loadingLabel(), () => { this.host.squirrel(null); this.play(); }, "primary");
     play.disabled = !this.ready;
+    if (!this.ready) {
+      play.classList.add("u-loading-button");
+      play.style.setProperty("--load-progress", `${this.loadingPercent()}%`);
+    }
     const refreshCount = async (): Promise<void> => {
       const count = await this.host.multiplayer.count();
       if (!play.isConnected || !this.ready) return;
@@ -279,15 +314,12 @@ export class Menus implements System {
       setTimeout(() => { if (play.isConnected) void refreshCount(); }, CONFIG.net.statusPollSec * 1000);
     };
     void refreshCount();
-    const sandbox = this.host.meteorSandbox;
-    if (this.ready && sandbox?.available()) this.btn(menu, "METEOR SANDBOX", () => {
-      this.host.squirrel(null);
-      sandbox.start();
-      this.enterWorld();
-      void this.canvas.requestPointerLock();
-    });
-    this.btn(menu, "HOW TO PLAY", () => this.show("howto"));
-    this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); }).disabled = !this.ready;
+    if (!isTouchDevice()) this.btn(menu, "HOW TO PLAY", () => this.show("howto"));
+    if (this.ready) { // while loading, only the progress button and How to play show
+      this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); });
+      if (this.host.account.email) this.btn(menu, this.host.account.npc?.on ? "MY NPC" : "ADD NPC", () => this.show("npc")); // signed in players only: an NPC needs an account, and the planner needs the map
+      this.btn(menu, "ADD SUGGESTION", () => this.show("suggest"));
+    }
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", box);
     return box;
   }
@@ -298,27 +330,52 @@ export class Menus implements System {
     return this.guide.root;
   }
 
-  private nameScreen(): HTMLElement {
+  private newsScreen(): HTMLElement {
+    const k = funSettings(this.save).keys, d = CONFIG.funMode.keys;
+    const steps = newsSteps({ swing: k.swing ? keyLabel(k.swing) : `${keyLabel(d.swing)}?`, glider: "", dive: "", map: "" });
+    for (const s of steps) for (const f of s.figures) if (f.kind === "photo") new Image().src = f.src; // so a page flip does not wait on the picture
+    this.guide = buildGuide(steps, { onClose: () => this.resume() }, "NEW THIS WEEK");
+    return this.guide.root;
+  }
+
+  private suggestionScreen(): HTMLElement {
     const card = el("div", "u-panel u-card");
     const form = el("form", "", "", card);
-    el("label", "u-lbl u-head", "CHOOSE A NAME", form).htmlFor = "player-name";
-    const name = el("input", "u-name", "", form);
-    name.id = "player-name";
-    name.maxLength = NAME_MAX;
-    name.setAttribute("autocomplete", "nickname");
-    const play = el("button", "u-btn primary", "PLAY", form);
-    play.disabled = true;
-    name.oninput = () => { play.disabled = !tidyName(name.value); };
-    form.onsubmit = (event) => {
+    el("div", "u-lbl u-head", "ADD SUGGESTION", form);
+    el("p", "auth-sub", "Got an idea, or a building that needs fixing? Tell us.", form);
+    const L = CONFIG.suggestion;
+    const field = (label: string, input: HTMLInputElement | HTMLTextAreaElement, id: string): void => {
+      const box = el("div", "auth-field", "", form);
+      el("label", "auth-label", label, el("div", "auth-labelrow", "", box)).htmlFor = id;
+      input.id = id; input.classList.add("auth-input");
+      box.appendChild(input);
+    };
+    const email = el("input", "", "", form), building = el("input", "", "", form), message = el("textarea", "u-suggest-text", "", form);
+    email.type = "email"; email.placeholder = "you@example.com"; email.setAttribute("autocomplete", "email"); email.maxLength = L.emailMax;
+    building.type = "text"; building.placeholder = "Optional, like Rand or Kirkland Hall"; building.maxLength = L.buildingMax;
+    message.placeholder = "Your idea or request"; message.maxLength = L.messageMax; message.rows = 5;
+    field("Your email", email, "suggest-email"); field("Building", building, "suggest-building"); field("Idea or request", message, "suggest-message");
+    const note = el("div", "auth-msg", "", form);
+    note.setAttribute("role", "status");
+    const send = el("button", "auth-primary", "SEND", form);
+    form.noValidate = true;
+    form.oninput = () => { note.textContent = ""; note.classList.remove("ok"); };
+    form.onsubmit = async (event) => {
       event.preventDefault();
-      const value = tidyName(name.value);
-      if (!value) return;
-      this.save.name = value;
-      writeSave(this.save);
-      this.play();
+      if (send.disabled) return;
+      send.disabled = true;
+      send.textContent = "SENDING...";
+      const result = await sendSuggestion({ email: email.value, building: building.value, message: message.value });
+      send.disabled = false;
+      send.textContent = "SEND";
+      if (!form.isConnected) return;
+      if (result.ok) { message.value = ""; building.value = ""; }
+      note.textContent = result.ok ? "Thanks! We got it." : result.message;
+      note.classList.toggle("ok", result.ok);
     };
     this.btn(card, "BACK", () => this.show("title"));
-    queueMicrotask(() => { if (name.isConnected) name.focus(); });
+    card.onkeydown = card.onkeyup = (e) => { if (e.code !== "Escape") e.stopPropagation(); }; // typing M must not open the map
+    queueMicrotask(() => { if (email.isConnected) email.focus(); });
     return card;
   }
 
@@ -383,11 +440,25 @@ export class Menus implements System {
     return card;
   }
 
+  private npcScreen(): HTMLElement {
+    const names = [...new Set(allLandmarks().map((l) => l.osmName))].sort();
+    const leave = (): void => this.show("title");
+    return buildPlanner({
+      account: this.host.account, names, back: leave, today: () => campusTime(Date.now(), CONFIG.time.zone).weekday,
+      stand: (b) => this.host.npcRoutes()?.stand(b) ?? null,
+      route: (a, b) => this.host.npcRoutes()?.route(a, b) ?? null,
+      makeMap: (plan) => {
+        const info = this.host.map();
+        return info ? buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => [], waypoint: this.host.waypoint, plan, close: leave }) : null;
+      },
+    });
+  }
+
   private profileTab(body: HTMLElement): void {
     const { email } = this.host.account, places = this.host.progress();
     el("div", "u-lbl u-sect", "NAME", body);
-    const who = el("div", "u-sub", email ? `Signed in as ${email}` : "Playing as a guest");
-    this.nameInput(body, who);
+    const who = el("div", "u-sub", email ? `Signed in as ${email}` : `Playing as ${this.host.guestName}`);
+    if (email) this.nameInput(body, who);
     body.appendChild(who);
     const actions = el("div", "u-foot", "", body);
     this.btn(actions, "EDIT CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); });
@@ -433,16 +504,15 @@ export class Menus implements System {
   /** In the world, not on the title screen: what counts as time played. */
   get playing(): boolean { return !this.inTitle; }
 
-  /** Typing saves on this device; leaving the box also saves to the account, and says how that went in `status`. */
   private nameInput(parent: HTMLElement, status: HTMLElement): void {
+    const account = this.host.account;
     const name = el("input", "u-name", "", parent);
-    name.maxLength = NAME_MAX; name.placeholder = "Your name"; name.value = this.save.name ?? ""; name.setAttribute("aria-label", "Name");
-    name.oninput = () => { this.save.name = name.value; writeSave(this.save); };
+    name.maxLength = NAME_MAX; name.placeholder = "Your name"; name.value = account.name ?? ""; name.setAttribute("aria-label", "Name");
     name.onchange = () => {
-      const account = this.host.account;
-      if (!account.email) return;
-      if (!tidyName(name.value)) { name.value = this.save.name = account.name ?? ""; writeSave(this.save); return; } // an account keeps its name
-      void account.rename(name.value).then((result) => { status.textContent = result.ok ? "Name saved to your account." : result.message; });
+      if (!tidyName(name.value)) { name.value = account.name ?? ""; return; }
+      void account.rename(name.value).then((result) => {
+        status.textContent = result.ok ? "Name saved to your account." : result.message;
+      });
     };
     name.onkeydown = name.onkeyup = (e) => e.stopPropagation(); // typing M must not open the map
   }
@@ -454,6 +524,7 @@ export class Menus implements System {
     this.pill(sf, "Widen view with speed", this.save.settings.speedFov !== false, (v) => { this.save.settings.speedFov = v; this.commit(); });
     const rm = el("div", "u-krow", "", body); el("span", "", "Reduce camera motion", rm);
     this.pill(rm, "Reduce camera motion", this.save.settings.reduceMotion === true, (v) => { this.save.settings.reduceMotion = v; this.commit(); });
+    if (isTouchDevice()) return;
     for (const [title, rows] of KEYS) {
       el("div", "u-lbl u-sect", title, body);
       for (const [name, key] of rows) { const r = el("div", "u-krow", "", body); el("span", "", name, r); el("span", "u-kbd", key, r); }
@@ -489,11 +560,25 @@ export class Menus implements System {
     const s = this.save.settings;
     this.choice(body, "View", [["third", "Third person"], ["first", "First person"]], s.firstPerson ? "first" : "third", (v) => { s.firstPerson = v === "first"; });
     this.choice(body, "Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(s.quality), (v) => { s.quality = v as Tier; });
-    this.choice(body, "Render distance", [["1", "Short"], ["2", "Medium"], ["3", "Full"]], String(s.renderDistance ?? CONFIG.streaming.loadRadiusChunks), (v) => { s.renderDistance = Number(v); });
+    this.choice(body, "Render distance", [["1", "Short"], ["2", "Medium"], ["3", "Full"]], String(s.renderDistance ?? defaultRenderDistance(resolveTier(s.quality))), (v) => { s.renderDistance = Number(v); });
+    const tier = resolveTier(s.quality);
+    const defaultRes = 1 / renderScale(tierSettings(tier).scaling, CONFIG.pixel);
+    const defaultCap = isTouchDevice() ? CONFIG.frame.mobileCapFps : CONFIG.frame.capFps;
     // the canvas holds exactly the pixels being drawn, and a change is applied before the readout is updated
-    this.slider(body, "Resolution", s.resolution ?? CONFIG.ui.resolutionDefault, CONFIG.ui.resolutionRange, 0.05, (v) => { s.resolution = v; }, () => `${this.canvas.width} × ${this.canvas.height}`);
-    this.choice(body, "Frame cap", CONFIG.frame.capChoices.map((f) => [String(f), f ? `${f} fps` : "Uncapped"] as const), String(s.fpsCap ?? CONFIG.frame.capFps), (v) => { s.fpsCap = Number(v); });
+    this.slider(body, "Resolution", s.resolution ?? defaultRes, CONFIG.ui.resolutionRange, 0.05, (v) => { s.resolution = v; }, () => `${this.canvas.width} × ${this.canvas.height}`);
+    this.choice(body, "Frame cap", CONFIG.frame.capChoices.map((f) => [String(f), f ? `${f} fps` : "Uncapped"] as const), String(s.fpsCap ?? defaultCap), (v) => { s.fpsCap = Number(v); });
     el("div", "u-sub", "Quality: shadows and crowd apply on reload.", body);
+    const disguise = this.host.disguise;
+    if (disguise) {
+      el("div", "u-lbl u-sect", "DISGUISE (ADMIN)", body);
+      this.choice(
+        body,
+        "Pose as",
+        [["none", "Me"], ...DISGUISE_IDS.map((d) => [d, disguiseName(d)] as const)],
+        disguise.current() ?? "none",
+        (v) => disguise.set(v === "none" ? null : (v as Disguise)),
+      );
+    }
     const sky = this.host.sky;
     if (!sky) return;
     el("div", "u-lbl u-sect", "SKY (ADMIN)", body);
@@ -522,11 +607,11 @@ export class Menus implements System {
       this.btn(card, "CLOSE", () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)));
       return card;
     }
-    const view = buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
+    const view = buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, race: this.host.race, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
     const you = this.host.me();
-    if (you) { // who is online sits at the side of the map, kept current while it is open
+    if (you) { // who is online sits beside the map (below the legend on desktop, left of it on mobile), kept current while it is open
       const roster = buildRoster(you, this.host.others(), this.host.meId());
-      (view.querySelector(".u-map-side") ?? view).append(roster);
+      (view.querySelector(".u-map-panels") ?? view.querySelector(".u-map-side") ?? view).append(roster);
       const live = setInterval(() => { const me = this.host.me(); if (roster.isConnected && me) fillRoster(roster, me, this.host.others(), this.host.meId()); else clearInterval(live); }, 1000);
     }
     return view;
@@ -539,7 +624,8 @@ export class Menus implements System {
     const body = el("div", "u-body", "", card);
     el("div", "u-lbl u-sect", "NAME", body);
     const saved = el("div", "u-sub");
-    this.nameInput(body, saved);
+    if (this.host.account.email) this.nameInput(body, saved);
+    else saved.textContent = this.host.guestName;
     body.appendChild(saved);
     const wear = (patch: Partial<Look>) => {
       this.look = { ...this.look, ...patch };
@@ -557,9 +643,11 @@ export class Menus implements System {
       const r = el("div", "u-seg", "", body);
       opts.forEach((t, i) => this.btn(r, t.toUpperCase(), () => onPick(i)).setAttribute("aria-pressed", String(i === cur)));
     };
-    // a new body type also swaps to its usual hair length; the hair style row below still overrides it
-    for (const t of LOOK_TOGGLES) seg(t.label, t.options, Number(this.look[t.key]), (i) => apply({ female: i === 1, hairStyle: i === 1 ? 3 : 1 }));
-    for (const f of LOOK_FIELDS) {
+    for (const t of LOOK_TOGGLES) seg(t.label, t.options, Number(this.look[t.key]), (i) => apply({ female: i === 1 }));
+    el("div", "u-lbl u-sect", "TRY THE FACE", body);
+    const tries = el("div", "u-seg", "", body);
+    for (const face of ["smile", "talk"] as const) this.btn(tries, face.toUpperCase(), () => this.host.preview(face));
+    for (const f of [...FACE_FIELDS, ...LOOK_FIELDS]) {
       if (f.key === "heritage" || f.key === "build") continue; // not player choices; they only vary the other students
       if (f.key === "height" || f.key === "skin") {
         const head = el("div", "u-lbl u-sect", "", body), input = el("input", f.colors ? "u-range u-tone" : "u-range", "", body);

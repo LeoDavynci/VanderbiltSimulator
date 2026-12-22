@@ -142,14 +142,13 @@ export const COMMUNITY_EVENT_SPACE = {
     ramps: [
       { u: [-237.6, -234.65], w: [62.96, 64.46], y: [deck, 2.7], foundation: true, tone: "patio" },
     ],
+    // Join Beta's gate walk, the service door and the stair foot in the
+    // shared layout so the brick promenade clips the eastern end.
+    walks: [
+      { points: [[-240.98,88.3],[-240.98,91.76],[-240.75,92.6],[-234.64,92.6]], width: 1.7, tone: "sidewalk" },
+      { points: [[-237.1,87.57],[-237.1,92.6]], width: 2.32, tone: "sidewalk" },
+    ],
     groundPaint: [
-      // One continuous apron clipped to the terrain triangles. The west end meets
-      // Beta's gate walk at (-241, 90.92) in Beta's 58.6-degree grid.
-      { tone: "patio", layer: 2, paved: true, points: [
-        [-241.83,88.3],[-240.13,88.3],[-240.13,91.72],[-238.26,91.76],
-        [-238.26,87.57],[-235.94,87.57],[-235.94,91.76],[-234.64,91.76],
-        [-234.64,93.44],[-240.75,93.44],[-240.75,91.91],[-241.83,91.91],
-      ] },
       { points: [[-237.55,64.5],[-234.85,64.5],[-234.85,67.96],[-237.55,67.96]], tone: "mulch", layer: 1 },
     ],
     stairs: [

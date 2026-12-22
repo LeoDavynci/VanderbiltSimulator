@@ -2,7 +2,7 @@ import { LANGFORD_DOORS } from "../../shared/fitLangford";
 import { gridPoint } from "../../shared/grid";
 import type { HeightAt } from "./buildingBase";
 import { detailOf, emptyMesh, type Earcut, type MeshData, type V } from "./buildingGeometry";
-import { face } from "./buildingMasonry";
+import { clearGlassUV, face } from "./buildingMasonry";
 import { addBox, addCylinder, addDome } from "./buildingParts";
 import { addGuardianSpirit } from "./langfordBronze";
 
@@ -38,10 +38,10 @@ export function addLangford(roofs: MeshData, grid: number, baseY: number, ground
     function panel(a: number, b: number, y: number, top: number, d: number, tint: Color, rows = 0) {
       const mesh = tint[3]! < 1 ? glass : detail;
       const corners = [at(a, y, d), at(b, y, d), at(b, top, d), at(a, top, d)];
-      // Give the subpixel rails a continuous UV grid. Other panels use (0,0).
+      // Give the subpixel rails a continuous UV grid starting at U = 2.
       const [x0,,z0] = corners[0]!;
       face(mesh, corners, [nx, 0, nz], tint, rows ? ([x,h,z]) =>
-        [1 + Math.hypot(x-x0,z-z0)/(b-a), rows*(h-y-baseY)/(top-y)] : undefined);
+        [2 + Math.hypot(x-x0,z-z0)/(b-a), rows*(h-y-baseY)/(top-y)] : mesh === glass ? clearGlassUV : undefined);
     }
     function rib(a: number, b: number, y: number, top: number, start: number, end: number, tint: Color, solid = false) {
       const mesh = solid ? roofs : detail;
@@ -189,7 +189,7 @@ export function addLangford(roofs: MeshData, grid: number, baseY: number, ground
   const start = -612, end = -575.43;
   box(detail, start, end, 128.88, 129.04, 4.06, 4.39, metal);
   box(detail, end - 0.12, end, 126.49, 129.04, 4.06, 4.39, metal);
-  face(glass, [point(start, 126.5, 4.32), point(end, 126.5, 4.32), point(end, 129, 4.32), point(start, 129, 4.32)], [0, 1, 0], mint);
+  face(glass, [point(start, 126.5, 4.32), point(end, 126.5, 4.32), point(end, 129, 4.32), point(start, 129, 4.32)], [0, 1, 0], mint, clearGlassUV);
   wall("east", 128.99).panel(start, end, 4.39, 4.56, 0, mint);
   for (let i = 0; i <= 24; i++) {
     const u = start + i * (end - start) / 24;

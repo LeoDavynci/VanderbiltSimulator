@@ -79,10 +79,19 @@ function flight(w: number, bottom: number, top: number, risers: number) {
 }
 const landing = flight(-14.55, 1.95, deck, 5);
 flight(landing, 0.81, 1.95, 6);
-for (const [left, right] of [[-336, -330.65], [-327.35, -317]] as const) {
-  for (const [w, height] of [[-11.45, 2.02], [-9.3, 1.53], [-7.8, 1.17]] as const) {
+// Step the uphill caps above the rising lawn and return the ends around the beds.
+for (const [left, right, lift] of [[-336, -330.65, 0], [-327.35, -323, 0], [-323, -320, 0.3], [-320, -317, 0.6]] as const) {
+  for (const [w, base] of [[-11.45, 2.02], [-9.3, 1.53], [-7.8, 1.17]] as const) {
+    const height = base + lift;
     slabs.push({ u: [left, right], w: [w, w + 0.32], y0: 0, h: height, facade: "stone_kirkland_plain" });
     box(left, right, w - 0.04, w + 0.36, height, height + 0.08, "olinShade");
+    if (w === -11.45) continue;
+    const back = w === -7.8 ? -9.3 : -11.45;
+    for (const u of [-336, -330.97, -327.35, -317.32]) {
+      if (u < left || u >= right) continue;
+      slabs.push({ u: [u, u + 0.32], w: [back + 0.32, w], y0: 0, h: height, facade: "stone_kirkland_plain" });
+      box(u, u + 0.32, back + 0.36, w - 0.04, height, height + 0.08, "olinShade");
+    }
   }
 }
 
@@ -227,10 +236,15 @@ export const PHI_PSI = {
     stairs,
     ramps: [
       // The lower walk follows the outside of the court and climbs under the canopy.
-      { u: [-362, -342], w: [-16.42, -15.23], y: [-0.82, 0.46], tone: "libraryConcrete", rails: true, foundation: true },
-      { u: [-342, -332.8], w: [-16.42, -15.23], y: [0.46, deck], tone: "libraryConcrete", rails: true, foundation: true },
-      { u: [-362, -355.5], w: [-27.3, -25.3], y: [-0.81, court], tone: "libraryConcrete", foundation: true },
-      { u: [-307, -299], w: [-21.94, -19.66], y: [patio, 2.48], tone: "libraryConcrete", foundation: true },
+      { u: [-362, -342], w: [-16.42, -15.23], y: [-0.82, 0.46], tone: "paving", rails: true, foundation: true },
+      { u: [-342, -332.8], w: [-16.42, -15.23], y: [0.46, deck], tone: "paving", rails: true, foundation: true },
+      { u: [-362, -355.5], w: [-27.3, -25.3], y: [-0.88, court], tone: "paving", foundation: true },
+    ],
+    walks: [
+      { points: [[-307, -20.8], [-298.2, -20.8]], width: 2.28, tone: "sidewalk" },
+      // IMG_5893–95. The court walk turns into the ramp approach before the rails.
+      { points: [[-367.3, -15.825], [-362, -15.825]], width: 1.7, tone: "sidewalk" },
+      { points: [[-362, -26.3], [-363, -26.3], [-363, -15.825]], width: 2, tone: "sidewalk" },
     ],
     sails: [
       { foot: patio, tone: "pergolaYellow", points: [[-317, -31, 6.4], [-309, -30, 5.8], [-313, -23, 6.2]] },
@@ -246,12 +260,17 @@ export const PHI_PSI = {
         ({ u, w: -16.25, size: [1.8, 1.87, 1.45] as [number, number, number] })),
       ...[-326.3, -325.2, -324.1, -323, -321.9, -320.8, -319.7, -318.6].map((u) =>
         ({ u, w: -12.15, size: [1.45, 0.73, 1.38] as [number, number, number] })),
+      ...Array.from({ length: 8 }, (_, i) =>
+        ({ u: -326.4 + i * 1.19, w: -10.24, size: [1.36, 0.71, 1.28] as [number, number, number] })),
       ...[-335, -333.8, -332.6, -331.4].map((u) =>
         ({ u, w: -10.6, size: [1.45, 0.85, 1.25] as [number, number, number] })),
       ...[-342.4, -341, -339.6, -338.2].map((u) =>
         ({ u, w: -33.95, size: [1.7, 1.28, 1.35] as [number, number, number] })),
       ...[-1, 0, 1].map((offset) =>
         ({ u: -303.9 + offset * 0.69, w: -18.35, size: [1.27, 0.44, 1.55] as [number, number, number] })),
+      // Flank the exposed court ramp without encroaching on the gate.
+      ...[-357.5, -358.65, -359.8].flatMap(u => [-28.08, -24.52].map(w =>
+        ({ u, w, size: [1.35, 0.85, 1.24] as [number, number, number] }))),
       ...[-31, -29.3, -27.6, -25.9, -24.2, -22.7, -18.2].map((w) =>
         ({ u: -306.35, w, size: [1.5, 1.85, 1.85] as [number, number, number] })),
       ...[-326, -324.7, -323.4, -322, -320.6, -319.3].map((u) =>
@@ -270,10 +289,6 @@ export const PHI_PSI = {
       { points: [[-342, -33], [-342, -33.5], [-355.5, -33.5], [-355.5, -27.3]], y: court, height: 2, pitch: 0.15 },
       { points: [[-355.5, -25.3], [-355.5, -16.5], [-342, -16.5], [-342, -18]], y: court, height: 2, pitch: 0.15 },
       { points: [[-355.5, -27.3], [-353.72, -27.3]], y: court, height: 1.96, pitch: 0.14 },
-    ],
-    groundPaint: [
-      { points: [[-363.65, -28], [-361.95, -28], [-361.95, -14.7], [-363.65, -14.7]], tone: "libraryConcrete", layer: 1, paved: true },
-      { points: [[-336, -7.6], [-317, -7.6], [-317, -4], [-336, -4]], tone: "paving", layer: 1, paved: true },
     ],
     signs: [{ u: -318.94, w: -29.97, y0: 4.36, width: 1.88, height: 0.71,
       text: "ΦΚΨ", bg: "#e6dac2", fg: "#292524" }, { u: -342.14, w: -20.8, flip: true, y0: 4.18, width: 1.91, height: 0.76,

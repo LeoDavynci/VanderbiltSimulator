@@ -64,6 +64,7 @@ describe("Medical Center Drive", () => {
       addMedicalDrive(mesh, mass, -0.44, () => 0.28);
       const panes = mesh.glass!;
       expect(panes.indices.length).toBeGreaterThan(0);
+      expect(panes.uvs.every((v, i) => i % 2 === 1 || v === 1)).toBe(true); // clear glass throughout
       expect(panes.colors.every((x, i) => i % 4 !== 3 || (x > 0 && x < 1))).toBe(true);
       for (const layer of [mesh, mesh.detail!, panes]) {
         expect(layer.positions.every(Number.isFinite)).toBe(true);

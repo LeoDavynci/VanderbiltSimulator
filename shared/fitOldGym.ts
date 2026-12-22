@@ -45,7 +45,18 @@ const eastDoorOffset = eastHalf - eastChamfer / 2;
 const eastDoorU = eastU + eastDoorOffset;
 const eastDoorW = eastW + eastDoorOffset;
 // The lawn stair is on the adjacent facet, not under the gable's tall sash.
-const lawnDoor = { u: -139.70 + towerHalf / Math.SQRT2, w: -96.83 + towerHalf / Math.SQRT2, turn: 45 };
+// Slide along the exposed diagonal so the jamb and both rails clear the long wall.
+const lawnTower = squareTowers[2]!;
+const lawnOffset = 0.96;
+const lawnDoor = {
+  u: lawnTower.u + (towerHalf - lawnOffset) / Math.SQRT2,
+  w: lawnTower.w + (towerHalf + lawnOffset) / Math.SQRT2,
+  turn: 45,
+};
+const lawnStair = { ...lawnDoor, width: 1.68, minW: 1.68, y0: 1.14, rise: THRESHOLD - 1.14,
+  landing: 2, risers: 4, tread: 0.30, tone: "limestone", bare: true, rails: true } as const;
+const lawnRun = (lawnStair.landing + (lawnStair.risers - 1) * lawnStair.tread) / Math.SQRT2;
+const lawnFoot: [number, number] = [lawnDoor.u + lawnRun, lawnDoor.w + lawnRun];
 
 const squareVolume = ({ u, w }: typeof squareTowers[number]): Volume => ({
   u: [u - towerHalf, u + towerHalf], w: [w - towerHalf, w + towerHalf], turn: 45,
@@ -133,8 +144,7 @@ export const OLD_GYM_FIT: Massing = {
     { ...lawnDoor, y: THRESHOLD, width: 1.02, height: 2.45, arch: 0.12, paint: "green" },
   ],
   stairs: [
-    { ...lawnDoor, width: 1.68, minW: 1.68, y0: 1.14, rise: THRESHOLD - 1.14, risers: 4, tread: 0.30,
-      tone: "limestone", bare: true, rails: true },
+    lawnStair,
     { u: ENTRY_U, w: ENTRY_W, width: 2.36, minW: 2.36, y0: 0.80, rise: THRESHOLD - 0.80, tread: 0.30, risers: 6, light: true, bare: true, rails: true },
     { u: -143.63, w: -105.82, axis: "w", flip: true, width: 3.3, y0: 0.27, rise: THRESHOLD - 0.27, tread: 0.28, risers: 9,
       tone: "limestone", bare: true, rails: true },
@@ -180,7 +190,7 @@ export const OLD_GYM_FIT: Massing = {
     })),
   ],
   walks: [
-    { points: [[-136.68, -93.81], [-135.55, -92.68], [-135.55, -86.87]], width: 1.68, tone: "sidewalk" },
+    { points: [lawnFoot, [-135.55, -91.32], [-135.55, -86.87]], width: lawnStair.width, tone: "sidewalk" },
     { points: [[-109.56, ENTRY_W], [-107.72, ENTRY_W], [-105.6, -95.7], [-104.3, -87.2]], width: 1.9 },
     { points: [[-109.56, ENTRY_W], [-106.15, -106.6], [-100.1, -108.3]], width: 1.8 },
     { points: [[-111.65, -88.36], [-111.65, -87.18]], width: 1.48 },

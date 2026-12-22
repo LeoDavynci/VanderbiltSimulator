@@ -1,186 +1,13 @@
 import { DynamicTexture, Scene, StandardMaterial, Texture, Color3 } from "@babylonjs/core";
+import { paintCourtBrick } from "./warrenBrick";
 import { CONFIG } from "../core/config";
+
+import { drawGarlandMasonry } from "./garlandMasonry";
+import { facadeId, masonryTexture, wallPalette, type FacadeKey, type WallKind, type WindowStyle } from "./facadeKeys";
+export { facadeId, facadeKey, masonryTexture, wallPalette, type FacadeKey, type TrimKind, type WallKind, type WindowStyle } from "./facadeKeys";
 
 const F = CONFIG.facade;
 const FS = CONFIG.facadeStyles;
-// wall: [trim, window style], colours are in CONFIG.facade.palette
-const VARIETY = {
-  var_house_white: ["white", "house"],
-  var_house_blue: ["white", "house"],
-  var_house_sage: ["white", "pair"],
-  var_house_brick: ["white", "punched"],
-  var_shop_cream: ["stone", "tri"],
-  var_shop_charcoal: ["glass", "wide"],
-  var_office_grey: ["glass", "ribbon"],
-  var_mid_buff: ["stone", "tall"],
-  var_mid_red: ["white", "sash"],
-  var_garage: ["glass", "band"],
-  var_storefront: ["stone", "shopfront"],
-} as const;
-export type WallKind = keyof typeof VARIETY | "brick_alumni_lawn_plain" | "brick_alumni_lawn" | "brick_student_center" | "brick_wilson" | "brick_wilson_windows" | "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_alumni_wing" | "brick_alumni_core" | "brick_calhoun" | "brick_calhoun_plain" | "limestone_calhoun" | "brick_fgh" | "brick_fgh_tower" | "brick_fgh_ground" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "brick_buttrick" | "concrete" | "limestone" | "brick_stevenson" | "brick_stevenson_math" | "brick_stevenson_chem" | "concrete_stevenson_chem" | "brick_stevenson_top" | "concrete_stevenson_ground" | "concrete_mrb" | "stone_stevenson_stair" | "brick_paint_pink" | "brick_garage_paint" | "brick_garage_tan" | "siding_grey" | "siding_tan" | "siding_tan_black" | "siding_tan_grid" | "siding_tan_band" | "siding_red" | "stucco_salmon" | "greek_west_stone" | "greek_west_buff"
-  | "greek_vandy_paint" | "brick_owen" | "brick_owen_slit" | "brick_owen_top" | "brick_owen_ribbon" | "brick_owen_hall" | "stone_owen" | "glass_owen" | "glass_owen_white" | "brick_owen_plain" | "stone_owen_plain" | "glass_owen_plain" | "brick_kirkland" | "brick_kirkland_top" | "stone_kirkland" | "brick_kirkland_plain" | "stone_kirkland_plain" | "brick_garland_plain"
-  | "stone_law" | "stone_law_north" | "brick_law" | "brick_law_plain" | "brick_law_tower" | "stone_law_base"
-  | "brick_divinity" | "brick_divinity_plain" | "brick_buttrick_plain" | "brick_divinity_aisle" | "brick_divinity_small" | "brick_benton_pierced"
-  | "brick_benson" | "brick_benson_base" | "brick_benson_plain" | "brick_oldcentral"
-  | "concrete_olin" | "concrete_olin_ribbon"
-  | "brick_esb" | "brick_esb_north" | "stone_esb_podium" | "concrete_esb_top" | "glass_esb" | "glass_esb_pavilion"
-  | "stadium_charcoal" | "stadium_charcoal_plain" | "stadium_glass" | "stadium_frosted" | "stadium_tan" | "stadium_white"
-  | "brick_library_plain" | "concrete_library_plain"
-  | "brick_sac" | "brick_sac_ground" | "brick_sac_top" | "brick_sac_rotunda" | "brick_sac_loggia" | "brick_sac_plain" | "brick_sac_dark"
-  | "brick_blair_plain" | "brick_ingram_buff" | "glass_ingram" | "glass_ingram_plain"
-  | "brick_rec" | "brick_rec_group" | "brick_rec_ribbon" | "rec_fieldhouse" | "rec_glass"
-  | "brick_branscomb" | "brick_branscomb_plain" | "breeze_branscomb" | "louver_branscomb"
-  | "brick_mcgugin" | "brick_mcgugin_hall" | "brick_mcgugin_plain" | "glass_mcgugin"
-  | "brick_nphc_buff" | "brick_nphc_brown"
-  | "brick_schulman_plain" | "metal_schulman"
-  | "brick_zerfoss"
-  | "brick_mcn" | "brick_mcn_pair" | "brick_mcn_plain" | "glass_mcn";
-export type TrimKind = "white" | "stone" | "glass" | "cream"; // cream: opt-in (Benson)
-export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen" | "recGroup" | "recRibbon" | "recBay" | "recGrid" | "branscomb" | "breeze" | "louver";
-export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
-
-export function masonryTexture(wall: WallKind) {
-  if (wall === "greek_west_stone") return { size: F.texSize, width: 6, height: 5.5 };
-  return wall === "brick_nphc_buff" || wall === "brick_nphc_brown" || wall === "brick_alumni_lawn_plain" || wall === "brick_student_center" || wall === "brick_wilson" || wall === "brick_rothschild" || wall === "brick_mayfield" || wall === "brick_peabody_plain" || wall === "brick_paint_pink" || wall === "brick_garage_paint" ? F.rothschildMasonry : undefined;
-}
-
-export function wallPalette(wall: WallKind) {
-  return F.palette[wall === "brick_alumni_lawn_plain" ? "brick_alumni_lawn" : wall === "brick_student_center" ? "brick_warm" : wall === "brick_peabody_plain" ? "brick_peabody" : wall === "brick_wilson_windows" ? "brick_wilson" : wall];
-}
-
-
-/** Collapse the spec vocabulary into the few facade textures we draw. Family picks the window style; trim is normalised per style to keep the material count small. */
-export function facadeKey(wall: string, trim: string, family?: string): FacadeKey {
-  if (wall in VARIETY) { const w = wall as keyof typeof VARIETY; return { wall: w, trim: VARIETY[w][0], style: VARIETY[w][1] }; }
-  if (wall === "brick_alumni_lawn") return { wall, trim: "white", style: "casement" };
-  if (wall === "brick_wilson_windows") return { wall, trim: "stone", style: "wilson" };
-  if (wall === "brick_alumni_lawn_plain" || wall === "brick_student_center" || wall === "brick_wilson" || wall === "brick_rothschild" || wall === "brick_mayfield" || wall === "brick_peabody_plain") return { wall, trim: "stone", style: "punched" };
-  if (wall === "brick_paint_pink") return { wall, trim: "stone", style: "punched" }; // opt-in: Hillsboro Village painted pink brick, plain masonry, no windows
-  if (wall === "brick_nphc_buff" || wall === "brick_nphc_brown") return { wall, trim: "stone", style: "none" };
-  if (wall === "brick_garage_tan") return { wall, trim: "stone", style: "none" }; // opt-in: brick garage way/823263997 tan brick, no windows (openings are slabs)
-  if (wall === "brick_garage_paint") return { wall, trim: "stone", style: "none" }; // opt-in: VA Medical Center Garage white painted brick north wall, no windows (openings are slabs)
-  if (wall === "brick_peabody") return { wall, trim: "white", style: "sash" };
-  const w: WallKind = wall === "brick_red_dark" || wall === "brick_buttrick" || wall === "brick_warm" || wall === "brick_rect" || wall === "brick_alumni_wing" || wall === "brick_alumni_core" || wall === "brick_calhoun" || wall === "brick_fgh" || wall === "brick_fgh_tower" || wall === "brick_fgh_ground" || wall === "brick_college" || wall === "brick_ebi" || wall === "brick_stevenson" || wall === "brick_stevenson_math" || wall === "brick_stevenson_chem" || wall === "concrete_stevenson_chem" || wall === "brick_stevenson_top" || wall === "concrete_stevenson_ground" || wall === "stone_stevenson_stair" || wall === "concrete" || wall === "limestone" ? wall : "brick_red";
-  if (wall === "siding_grey") return { wall, trim: "white", style: "rect" }; // opt-in: West End strip dark grey lap siding with big black-framed windows
-  if (wall === "siding_tan") return { wall, trim: "white", style: "punched" }; // opt-in: West End strip pale tan clapboard
-  if (wall === "siding_tan_black") return { wall, trim: "glass", style: "rect" }; // opt-in: West End strip tan clapboard with big black-framed windows
-  if (wall === "siding_tan_grid") return { wall, trim: "glass", style: "grid" }; // opt-in: West End strip tan siding, big black windows with a 3 x 4 pane grid
-  if (wall === "siding_tan_band") return { wall, trim: "glass", style: "band" }; // opt-in: West End strip tan siding, one row of short black-framed windows above a high base
-  if (wall === "siding_red") return { wall, trim: "white", style: "pair" }; // opt-in: West End strip red board siding with white-framed grouped windows
-  if (wall === "greek_west_stone") return { wall, trim: "stone", style: "none" };
-  if (wall === "greek_west_buff") return { wall, trim: "stone", style: "tall" }; // opt-in: Greek row west, buff brick with tall narrow dark windows
-  if (wall === "stucco_salmon") return { wall, trim: "glass", style: "wide" }; // opt-in: West End strip salmon stucco, wide dark windows
-  if (wall === "greek_vandy_paint") return { wall, trim: "white", style: "punched" }; // opt-in: greek-vandy light painted walls (KA, KD)
-  // opt-in: Owen Management Hall, one-storey-tall tiles stacked in three volumes: larger dark windows low, narrow slits, a top ribbon
-  if (wall === "brick_owen") return { wall, trim: "glass", style: "owenLow" };
-  if (wall === "brick_owen_slit") return { wall, trim: "glass", style: "owenSlit" };
-  if (wall === "brick_owen_top") return { wall, trim: "glass", style: "owenRibbon" };
-  if (wall === "brick_owen_ribbon") return { wall, trim: "glass", style: "wide" }; // opt-in: Owen court arc, near-continuous ribbon windows
-  if (wall === "brick_owen_hall") return { wall, trim: "stone", style: "arch" }; // opt-in: Owen Victorian hall, round-arched windows
-  if (wall === "stone_owen") return { wall, trim: "glass", style: "owenTall" }; // opt-in: Owen 21st Ave wing, tall glazed bays between buff stone piers
-  if (wall === "glass_owen") return { wall, trim: "glass", style: "curtain" }; // opt-in: Owen curtain walls, wall-to-wall glass on a mullion grid
-  if (wall === "glass_owen_white") return { wall, trim: "white", style: "owenGrid" }; // opt-in: Owen court glass, turret, stair bay and links: one pane per bay, white mullions, three rows a storey
-  if (wall === "brick_owen_plain" || wall === "stone_owen_plain" || wall === "glass_owen_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Owen blank bays
-  // opt-in: Law School zones (data/reference/law-school)
-  if (wall === "stone_law") return { wall, trim: "white", style: "lawBay" }; // pale stone, two-storey glazed bays with grey spandrel panels (Owen side, east wall)
-  if (wall === "stone_law_north") return { wall, trim: "glass", style: "lawGrid" }; // pale stone north strip, tall grid windows
-  if (wall === "brick_law") return { wall, trim: "white", style: "lawTall" }; // red brick, tall triple windows with grey lower panels
-  if (wall === "brick_law_tower") return { wall, trim: "stone", style: "lawTower" }; // north tower, single windows with stone sill and head
-  if (wall === "brick_law_plain" || wall === "stone_law_base") return { wall, trim: "stone", style: "none" }; // blank brick bands, rough stone tower base
-  if (wall === "concrete_mrb") return { wall, trim: "stone", style: "pair" }; // opt-in: MRB III, pale panels with rows of small paired windows
-  // opt-in: Olin Hall raw concrete (blank, west face glass bands, low glazed base)
-  if (wall === "concrete_olin") return { wall, trim: "stone", style: "none" };
-  if (wall === "concrete_olin_ribbon") return { wall, trim: "glass", style: "quad" };
-  // opt-in: Science and Engineering Building zones (south brick, north brick, precast podium, cream top storey, curtain glass, Wond'ry band)
-  if (wall === "brick_esb") return { wall, trim: "white", style: "rect" };
-  if (wall === "brick_esb_north") return { wall, trim: "white", style: "tall" };
-  if (wall === "stone_esb_podium") return { wall, trim: "stone", style: "slot" };
-  if (wall === "concrete_esb_top") return { wall, trim: "stone", style: "none" };
-  if (wall === "glass_esb") return { wall, trim: "glass", style: "curtain" };
-  if (wall === "glass_esb_pavilion") return { wall, trim: "white", style: "owenGrid" };
-  if (wall === "stadium_charcoal") return { wall, trim: "glass", style: "ribbon" };
-  if (wall === "stadium_charcoal_plain" || wall === "stadium_frosted" || wall === "stadium_tan") return { wall, trim: "stone", style: "none" };
-  if (wall === "stadium_glass") return { wall, trim: "glass", style: "curtain" };
-  if (wall === "stadium_white") return { wall, trim: "glass", style: "ribbon" };
-  if (wall === "brick_kirkland_plain" || wall === "stone_kirkland_plain") return { wall, trim: "white", style: "none" }; // opt-in: Kirkland piers, tower and blank bays, no windows
-  if (wall === "brick_calhoun_plain" || wall === "limestone_calhoun") return { wall, trim: "stone", style: "none" }; // opt-in: Calhoun Hall plain brick and warm limestone, fitted windows only
-  if (wall === "brick_library_plain" || wall === "concrete_library_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Central Library plain brick and concrete, fitted windows only
-  // opt-in: E. Bronson Ingram Studio Art Center (data/reference/e-bronson-ingram-studio-art-center), dark-framed windows on orange-red brick
-  if (wall === "brick_sac") return { wall, trim: "glass", style: "sacPair" }; // wings: two tall lights per bay split by a brick pier, cast-stone sill
-  if (wall === "brick_sac_ground") return { wall, trim: "glass", style: "sacLow" }; // ground storey and gallery: short paired lights set high
-  if (wall === "brick_sac_top") return { wall, trim: "glass", style: "sacBand" }; // long wing top storey: wide paired lights low in the storey, under the fitted fascia band
-  if (wall === "brick_sac_rotunda") return { wall, trim: "glass", style: "sacTall" }; // rotunda: tall paired lights, one group per face
-  if (wall === "brick_sac_loggia") return { wall, trim: "glass", style: "sacOpen" }; // rotunda loggia: deep dark openings between brick piers
-  if (wall === "brick_sac_plain" || wall === "brick_sac_dark") return { wall, trim: "stone", style: "none" }; // blank brick: gable ends, parapet blocks, the darker link beside the rotunda
-  if (wall === "brick_blair_plain" || wall === "brick_ingram_buff" || wall === "glass_ingram_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Blair School and Ingram Center plain brick, fitted windows only
-  // opt-in: Recreation and Wellness Center (data/reference/recreation-wellness-center)
-  if (wall === "brick_rec") return { wall, trim: "stone", style: "none" }; // plain red brick: core, gym, parapets
-  if (wall === "brick_rec_group") return { wall, trim: "white", style: "recGroup" }; // west wing: grouped four-light windows, pale frames, stone sill
-  if (wall === "brick_rec_ribbon") return { wall, trim: "white", style: "recRibbon" }; // south block: one continuous ribbon high in the storey
-  if (wall === "rec_fieldhouse") return { wall, trim: "glass", style: "recBay" }; // field house bay: brick base, pale panels, dark ribbon, fins at the bay edges
-  if (wall === "rec_glass") return { wall, trim: "white", style: "recGrid" }; // blue-grey curtain glass on a pale mullion grid
-  if (wall === "glass_ingram") return { wall, trim: "glass", style: "curtain" }; // opt-in: Ingram Center lobby curtain wall
-  // opt-in: Branscomb Quad (shared/branscombKit.ts)
-  if (wall === "brick_branscomb") return { wall, trim: "white", style: "branscomb" }; // dorm rooms: one white-framed window with a meeting rail and centre mullion per room, soldier brick head
-  if (wall === "brick_branscomb_plain") return { wall, trim: "stone", style: "none" }; // stair towers, ends and blank brick, fitted windows only
-  if (wall === "breeze_branscomb") return { wall, trim: "white", style: "breeze" }; // white pierced concrete block screen walls and lattice posts
-  if (wall === "louver_branscomb") return { wall, trim: "stone", style: "louver" }; // rooftop plant enclosure, tan louvre panels
-  // opt-in: McGugin Center (shared/fitMcGuginCenter.ts), orange-red brick with dark-framed windows
-  if (wall === "brick_mcgugin") return { wall, trim: "glass", style: "divinitySmall" }; // south and east brick: small dark-framed punched windows
-  if (wall === "brick_mcgugin_hall") return { wall, trim: "glass", style: "quad" }; // north hall upper storey: one wide four-light window per pilaster bay
-  if (wall === "brick_mcgugin_plain") return { wall, trim: "stone", style: "none" }; // blank brick, fitted openings only
-  // opt-in: Ben Schulman Center (shared/fitBenSchulmanCenterForJewishLife.ts), fitted openings only
-  if (wall === "brick_schulman_plain") return { wall, trim: "stone", style: "none" }; // medium tan-brown brick
-  if (wall === "metal_schulman") return { wall, trim: "stone", style: "none" }; // warm taupe standing-seam metal cladding
-  // opt-in: Medical Center North (shared/fitMedicalCenterNorth.ts)
-  if (wall === "brick_mcn") return { wall, trim: "white", style: "sash" }; // 1920s red brick, one white framed sash per bay with stone sill and head
-  if (wall === "brick_mcn_pair") return { wall, trim: "white", style: "pair" }; // the same brick with paired white framed windows
-  if (wall === "brick_mcn_plain") return { wall, trim: "stone", style: "none" }; // blank brick and fitted openings
-  if (wall === "glass_mcn") return { wall, trim: "white", style: "owenGrid" }; // pale green curtain wall of the tower
-  if (wall === "brick_zerfoss") return { wall, trim: "stone", style: "none" }; // opt-in: Zerfoss Health Center red brick, fitted openings only
-  if (wall === "glass_mcgugin") return { wall, trim: "glass", style: "curtain" }; // entrance curtain wall, dark mullions on blue grey glass
-  if (wall === "brick_garland_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Garland Hall addition brick pavilion, plain coursed brick, fitted slot windows only
-  if (wall === "brick_divinity") return { wall, trim: "stone", style: "punched" }; // opt-in: Divinity School, dark brick with small pale-framed windows
-  if (wall === "brick_buttrick_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Buttrick Hall plain brick, warmer and lighter than Divinity (sunlit Street View)
-  if (wall === "brick_divinity_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Divinity School plain brick (tower, gable ends, blank bays)
-  if (wall === "brick_divinity_small") return { wall, trim: "stone", style: "divinitySmall" }; // opt-in: Divinity School north range, smaller punched windows
-  if (wall === "brick_divinity_aisle") return { wall, trim: "stone", style: "tall" }; // opt-in: Benton Chapel side aisles, tall narrow windows
-  if (wall === "brick_benton_pierced") return { wall, trim: "stone", style: "pierced" }; // opt-in: Benton Chapel nave, pierced brick screen
-  if (wall === "brick_benson") return { wall, trim: "cream", style: "bensonArch" }; // opt-in: Benson Science Hall, tall narrow round-headed windows in pale surrounds
-  if (wall === "brick_benson_base") return { wall, trim: "cream", style: "bensonLow" }; // opt-in: Benson raised basement, short segmental windows
-  if (wall === "brick_benson_plain") return { wall, trim: "cream", style: "none" }; // opt-in: Benson plain brick (west end wall, tower bay sides)
-  if (wall === "brick_oldcentral") return { wall, trim: "white", style: "sash" }; // opt-in: Old Central, tall white-trimmed sash windows
-  if (wall === "stone_kirkland") return { wall, trim: "white", style: "arch" }; // opt-in: Kirkland Hall rough grey stone ground storey
-  if (wall === "brick_kirkland") return { wall, trim: "white", style: "kirkPair" }; // opt-in: Kirkland Hall, paired round-headed lights under white hoods
-  if (wall === "brick_kirkland_top") return { wall, trim: "white", style: "kirkTop" }; // opt-in: Kirkland Hall top storey, small paired lights in a white frieze
-  if (wall === "limestone_rect") return { wall: "limestone", trim: "stone", style: "trilight" }; // opt-in: Furman Hall rectangular mullioned windows on limestone
-  let t: TrimKind = trim === "white_column" ? "white" : trim === "glass" ? "glass" : "stone";
-  const fam = family ? FS.byFamily[family] : undefined;
-  const style: WindowStyle = fam === "gothic" || fam === "arch" || fam === "house" || fam === "ribbon" ? fam : t === "glass" ? "ribbon" : "punched";
-  if (w === "brick_fgh") return { wall: w, trim: "stone", style: "none" }; // Fitted windows on plain brick.
-  if (w === "brick_fgh_ground") return { wall: w, trim: "white", style: "bigArch" }; // opt-in: Featheringill ground storey, one big round-headed window with white frame per bay
-  if (w === "brick_fgh_tower") return { wall: w, trim: "stone", style: "slot" }; // opt-in: Featheringill tower, small windows three wide
-  if (w === "brick_stevenson") return { wall: w, trim: "stone", style: "frame" }; // opt-in: Stevenson towers, exposed concrete frame, brick infill, ribbon windows
-  if (w === "brick_stevenson_math") return { wall: w, trim: "stone", style: "frameTall" }; // opt-in: Stevenson Mathematics, concrete columns over brick with tall window bands
-  if (w === "brick_stevenson_chem") return { wall: w, trim: "white", style: "pair" }; // opt-in: Stevenson chemistry block, brick with paired white-framed windows
-  if (w === "concrete_stevenson_chem") return { wall: w, trim: "white", style: "ribbon" }; // opt-in: Stevenson chemistry north face, pale concrete with near-continuous window rows
-  if (w === "brick_stevenson_top") return { wall: w, trim: "stone", style: "frameTop" }; // opt-in: Stevenson top storey, tall dark recessed openings in the frame
-  if (w === "concrete_stevenson_ground") return { wall: w, trim: "white", style: "panel" }; // opt-in: Stevenson recessed ground storey, cream panels with dark glazing
-  if (w === "stone_stevenson_stair") return { wall: w, trim: "stone", style: "tiny" }; // opt-in: Stevenson tan stair towers, one small window per floor
-  if (w === "brick_college" || w === "brick_ebi") return { wall: w, trim: "stone", style: "punched" };
-  if (w === "brick_buttrick") return { wall: w, trim: "stone", style: "tall" }; // opt-in: Buttrick Hall tall 1.2 x 2.6 m windows with stone sills
-  if (w === "brick_calhoun") return { wall: w, trim: "stone", style: "tri" }; // opt-in: Calhoun Hall grouped tall windows, buff trim, no floor bands
-  if (w === "brick_alumni_core") return { wall: w, trim: "white", style: "rect3" }; // opt-in: Alumni Hall cores and spine, rect windows with two mullions and a transom
-  if (w === "brick_alumni_wing") return { wall: w, trim: "white", style: "quad" }; // opt-in: Alumni Hall wings, grouped four-light windows 2.4 m wide
-  if (w === "brick_rect") return { wall: w, trim: "white", style: "rect" }; // opt-in: Alumni Hall rectangular 3 x 4 pane windows, cream stone surround
-  if (style === "gothic" || style === "arch") t = "stone";
-  else if (style === "house") t = "white";
-  else if (style === "ribbon" && t === "white") t = "stone";
-  return { wall: w, trim: t, style };
-}
-/** Punched keeps the original id so older ids stay stable. */
-export const facadeId = (k: FacadeKey): string => `${k.wall}/${k.trim}${k.style === "punched" ? "" : "/" + k.style}`;
-
 type C3 = readonly [number, number, number];
 const css = (c: C3, k = 1): string => `rgb(${Math.round(Math.min(1, c[0] * k) * 255)},${Math.round(Math.min(1, c[1] * k) * 255)},${Math.round(Math.min(1, c[2] * k) * 255)})`;
 
@@ -241,6 +68,16 @@ export function bayStyles(seed: number, count = F.tileBays * F.tileBays): BaySty
   });
 }
 
+const baySeed = (id: string) => id.length * 7919 + id.charCodeAt(0) * 31 + id.charCodeAt(id.length - 1);
+
+export function glowingBayCenters(k: FacadeKey): [number, number][] {
+  if (masonryTexture(k.wall) || k.style === "none" || k.style === "breeze" || k.style === "louver" || k.style === "pierced") return [];
+  const { wy, wh } = windowRect(k, 1);
+  const n = F.tileBays;
+  return bayStyles(baySeed(facadeId(k))).flatMap((s, i) =>
+    s.lit ? [[i % n + 0.5, n - Math.floor(i / n) - wy - wh / 2] as [number, number]] : []);
+}
+
 /** Night glow: black except the lit window panes, each with its own warm tint. */
 function drawGlow(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles: BayStyle[]): void {
   const n = F.tileBays, cell = size / n;
@@ -269,7 +106,7 @@ function drawGlow(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, sty
 
 function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: () => number): void {
   const pal = wallPalette(k.wall), cell = size / F.tileBays;
-  // Simple flat wall: one color, faint horizontal courses, no per-brick noise. The window cell tiles cleanly.
+  // Shared substrate for glazed bays and their window-free counterparts.
   ctx.fillStyle = css(pal.base);
   ctx.fillRect(0, 0, size, size);
   if (k.wall === "greek_west_stone" || k.wall === "stone_kirkland" || k.wall === "stone_kirkland_plain" || k.wall === "stone_owen" || k.wall === "stone_owen_plain" || k.wall === "stone_law_base") { // rough stone: big blocks of uneven shade between pale mortar
@@ -291,6 +128,25 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
       const y = row * course;
       ctx.fillRect(0, y, size, joint);
       for (let x = row % 2 * brick / 2; x < size; x += brick) ctx.fillRect(x, y, joint, course);
+    }
+    return;
+  }
+  if (k.wall.startsWith("brick_") || k.wall === "var_house_brick") {
+    // Keep each building's clay palette. A whole number of courses and
+    // stretchers per bay keeps the joints aligned beside a masked window.
+    const { courses, bricksPerBay, mortarSize } = F.ebiMasonry;
+    const h = cell / courses, w = cell / bricksPerBay, joint = Math.max(1, h * mortarSize);
+    const shades = Array.from({length: 9}, (_, i) => css(pal.base, 0.91 + 0.019 * i));
+    ctx.fillStyle = css(pal.line);
+    ctx.fillRect(0, 0, size, size);
+    for (let row = 0; row < courses * F.tileBays; row++) {
+      const start = -(row % 2) * w / 2;
+      for (let col = 0; col < bricksPerBay * F.tileBays; col++) {
+        const x = start + w * col;
+        ctx.fillStyle = shades[Math.floor(r() * shades.length)]!;
+        ctx.fillRect(x, row*h, w-joint, h-joint);
+        if (x < 0) ctx.fillRect(x+size, row*h, w-joint, h-joint);
+      }
     }
     return;
   }
@@ -328,6 +184,7 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
 
 function drawMasonry(ctx: CanvasRenderingContext2D, wall: WallKind): void {
   const m = F.rothschildMasonry, pal = wallPalette(wall);
+  if (wall === "brick_garland_pavilion" || wall === "brick_garland_hall" || wall === "stone_garland") { drawGarlandMasonry(ctx, wall, pal, rng(F.garlandMasonry.seed)); return; }
   const random = rng(m.seed);
   const clinker = wall === "brick_mayfield" ? F.palette.brick_rect.base : wall === "brick_paint_pink" || wall === "brick_garage_paint" || wall === "brick_nphc_buff" ? pal.base : m.clinker; // painted brick has no dark clinkers
   const width = m.size / m.columns, height = m.size / m.courses;
@@ -443,7 +300,7 @@ function drawRecCell(ctx: CanvasRenderingContext2D, k: FacadeKey, ox: number, oy
 function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles: BayStyle[]): void {
   const trim = F.palette.trim[k.trim];
   const n = F.tileBays, cell = size / n;
-  drawWall(ctx, k, size, rng(k.wall.length * 977 + k.trim.length * 131 + k.style.length * 17));
+  drawWall(ctx, k, size, rng(k.wall.length * 977 + k.trim.length * 131));
   if (k.style === "none") return;
   if (k.style === "pierced") { // opt-in: dark square holes in the brick, a lighter brick lip under each and a shadow down one side
     const pal = wallPalette(k.wall);
@@ -627,27 +484,39 @@ export class FacadeMaterials {
     const size = masonry?.size ?? F.texSize;
     const tex = new DynamicTexture(`facade_${id}`, size, this.scene, true);
     const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
-    const styles = masonry ? [] : bayStyles(id.length * 7919 + id.charCodeAt(0) * 31 + id.charCodeAt(id.length - 1));
+    const styles = masonry || k.style === "none" ? [] : bayStyles(baySeed(id));
     if (k.wall === "stadium_glass" || k.wall === "stadium_charcoal") for (const s of styles) { s.blind = 0; s.curtain = false; s.dark = false; }
-    if (masonry && k.wall !== "greek_west_stone") drawMasonry(ctx, k.wall);
+    if (k.wall === "brick_warren") paintCourtBrick(ctx, false);
+    else if (masonry && k.wall !== "greek_west_stone") drawMasonry(ctx, k.wall);
     else draw(ctx, k, size, styles);
     tex.update(true);
     tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
     tex.uScale = tex.vScale = masonry ? 1 : 1 / F.tileBays;
-    tex.anisotropicFilteringLevel = 8;
+    tex.anisotropicFilteringLevel = (this.scene.metadata as { maxAnisotropy?: number } | null)?.maxAnisotropy ?? 8;
     m = new StandardMaterial(`facadeMat_${id}`, this.scene);
+    m.maxSimultaneousLights = 2 + CONFIG.lamps.local.count + CONFIG.night.windows.count;
     m.diffuseTexture = tex;
     m.specularColor = new Color3(0.05, 0.05, 0.05);
     this.cache.set(id, m);
-    if (masonry) return m;
+    if (k.wall === "brick_warren" && this.scene.getEngine().getCaps().standardDerivatives) {
+      const bump = new DynamicTexture("courtBrickNormal", size, this.scene, true);
+      paintCourtBrick(bump.getContext() as unknown as CanvasRenderingContext2D, true);
+      bump.update(true);
+      bump.wrapU = bump.wrapV = Texture.WRAP_ADDRESSMODE;
+      bump.anisotropicFilteringLevel = tex.anisotropicFilteringLevel;
+      bump.level = CONFIG.warrenCourtyard.brick.relief;
+      m.bumpTexture = bump;
+    }
+    if (masonry || k.style === "none") return m;
     const glow = new DynamicTexture(`glow_${id}`, size, this.scene, true);
     drawGlow(glow.getContext() as unknown as CanvasRenderingContext2D, k, size, styles);
     glow.update(true);
     glow.wrapU = glow.wrapV = Texture.WRAP_ADDRESSMODE;
     glow.uScale = glow.vScale = 1 / F.tileBays;
     m.emissiveTexture = glow;
+    m.useEmissiveAsIllumination = true;
     m.emissiveColor = new Color3(0, 0, 0); // Lighting raises this after dark
-    m.metadata = { glow: [1, 1, 1] };
+    m.metadata = { glow: [1, 1, 1], glowTextureLevel: F.windowGlow };
     return m;
   }
 }

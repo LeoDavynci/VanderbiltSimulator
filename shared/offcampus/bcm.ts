@@ -223,22 +223,7 @@ for (const x of [-4.58, 0.1, 4.58]) {
   box(x, -13.87, floor, 2.68, 0.45, 0.54, "stone");
   box(x, -14.11, floor + 0.24, 0.26, 0.03, 0.11, "festoon");
 }
-// IMG_6081: carry the lawn up to the patio between the low illuminated walls.
-// Separate strips share a slope so the path is flush with the grass.
-const approach: NonNullable<Massing["ramps"]> = [];
-for (const [a, b, tone] of [
-  [-6.72, -3.2, "lawnSlope"],
-  [-3.2, -1.28, "paving"],
-  [-1.28, 6.72, "lawnSlope"],
-] as const) {
-  approach.push({
-    u: [U + a, U + b],
-    w: [64, W - 14.17],
-    axis: "w",
-    y: [-0.55, floor],
-    tone,
-  });
-}
+// IMG_6081: the graded lawn follows the central ramp between the low walls.
 for (const side of [-1, 1])
   for (let i = 0; i < 9; i++)
     hedge(side * 7.28, -15.1 - i * 1.15, 1.39 - i * 0.047);
@@ -316,7 +301,8 @@ export const BCM: Override = {
       },
     ],
     ramps: [
-      ...approach,
+      { u: [U - 3.2, U - 1.28], w: [64, W - 14.17], axis: "w",
+        y: [-0.55, floor], tone: "paving" },
       {
         u: [U - 5.5, U - 2.75],
         w: [W + 15.26, W + 19],
@@ -339,7 +325,7 @@ export const BCM: Override = {
         points: [
           [U - 4.1, W + 19],
           [U - 3.8, 113.45],
-          [U, 118.2],
+          [U - 0.28, 117.85],
         ],
         width: 2.75,
       },
@@ -353,11 +339,11 @@ export const BCM: Override = {
       },
       {
         points: [
-          [U - 2.24, 64.04],
-          [U - 2.24, 62.7],
+          [U - 2.24, 64.3],
+          [U - 2.24, 62.45],
           [-355.6, 62.5],
         ],
-        width: 2.2,
+        width: 1.92,
       },
     ],
   },

@@ -182,23 +182,11 @@ export const SIGMA_CHI: Override = {
         bare: true,
       },
     ],
+    walks: [
+      { points: [[-476.4, 120.4], [-476.4, 125]], width: 2.3 },
+      { points: [[-460, 119.44], [-460, 125]], width: 2.7 },
+    ],
     ramps: [
-      {
-        axis: "w",
-        u: [-477.55, -475.25],
-        w: [120.4, 125],
-        y: [2.02, 1.8],
-        tone: "paving",
-        foundation: true,
-      },
-      {
-        axis: "w",
-        u: [-461.35, -458.65],
-        w: [119.44, 125],
-        y: [terrace, 2.24],
-        tone: "paving",
-        foundation: true,
-      },
       {
         axis: "u",
         u: [-486, -482],

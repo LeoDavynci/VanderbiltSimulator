@@ -1,3 +1,4 @@
+import { inWarrenCourt } from "../../shared/warrenCourtFit";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 
@@ -16,9 +17,12 @@ export function plantedTrees(): { x: number; z: number; height: number; crownRad
 }
 
 /** Hand placed benches: grid, u, w, facing in degrees (0 = north, clockwise). */
-export function plantedBenches(): { x: number; z: number; yaw: number }[] {
+export function plantedBenches(): { x: number; z: number; yaw: number; court?: boolean; lift?: number }[] {
   return CONFIG.trees.benches.map(([grid, u, w, facing]) => {
     const [x, z] = gridPoint(grid, u, w);
-    return { x, z, yaw: facing * Math.PI / 180 };
+    const yaw = facing * Math.PI / 180;
+    return inWarrenCourt(x, z)
+      ? { x, z, yaw, court: true, lift: CONFIG.paths.heights.sidewalk }
+      : { x, z, yaw };
   });
 }

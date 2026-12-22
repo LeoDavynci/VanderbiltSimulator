@@ -1,6 +1,6 @@
 import type { FittedSign, GroundPaint, Massing, Ramp, Slab, Volume } from "./buildingSpecs";
 import {
-  barrierArm, curtainWall, faceBox, garageBox, gateBooth, grade, groupedOpenings, punchedFacade, roofStripes, roofStripesAcross,
+  GARAGE_LOOK, barrierArm, curtainWall, faceBox, garageBox, gateBooth, grade, groupedOpenings, punchedFacade, roofStripes, roofStripesAcross,
   type GarageMouth, type GarageRun, type PunchedRow, type Span,
 } from "./garageKit";
 
@@ -89,10 +89,12 @@ const coreTop = rampLow - 0.8;
 
 function decks(): Slab[] {
   const out: Slab[] = [];
-  for (let k = 1; k < LEVELS; k++) out.push(garageBox([S0, N0], [W0, E0], level(k) - 0.35, level(k), "deck"));
+  // Plate edges sit just inside the facades to avoid z-fighting; the textured north wall does not grow like a slab, so it needs twice that.
+  const i = GARAGE_LOOK.bandProud, s = S0 + i, n = N0 - 2 * i, w = W0 + i, e = E0 - i;
+  for (let k = 1; k < LEVELS; k++) out.push(garageBox([s, n], [w, e], level(k) - 0.35, level(k), "deck"));
   const roofPlate = (u: Span, w: Span) => garageBox(u, w, roof - 0.35, roof, "patio");
-  out.push(roofPlate([S0, wellSouth[0]], [W0, E0]), roofPlate([wellNorth[1], N0], [W0, E0]));
-  out.push(roofPlate([wellSouth[0], wellNorth[1]], [W0, wellW[0]]), roofPlate([wellSouth[0], wellNorth[1]], [wellW[1], E0]));
+  out.push(roofPlate([s, wellSouth[0]], [w, e]), roofPlate([wellNorth[1], n], [w, e]));
+  out.push(roofPlate([wellSouth[0], wellNorth[1]], [w, wellW[0]]), roofPlate([wellSouth[0], wellNorth[1]], [wellW[1], e]));
   out.push(garageBox([S0 + 3, N0 - 3], [W0 + 3, E0 - 3], 0, coreTop, "iron"));
   // Light well walls: a 1 m parapet on the deck side, stepped walls on the ramp side that follow its slope.
   for (const u of [[wellSouth[0] - 0.25, wellSouth[0]], [wellNorth[1], wellNorth[1] + 0.25]] as Span[]) out.push(garageBox(u, wellW, coreTop, roof + 1.0, "towerConcrete"));

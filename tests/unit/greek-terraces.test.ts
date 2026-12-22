@@ -79,12 +79,20 @@ for (const [id, fit, entrances] of [
         const entry = massing.doors!.find((d) => d.axis === "u" && d.flip)!;
         const bay = massing.volumes.find((v) => v.outline && v.u[0] < entry.u)!;
         expect(entry.u - bay.u[0]).toBeGreaterThan(1);
-        const [u] = massing.pathRamps![0]!.points[0]!;
+        const ramp = massing.ramps!.find(r => r.axis === "w" && r.rails && r.y[0] === entry.y)!;
+        const u = (ramp.u[0] + ramp.u[1]) / 2;
+        expect(ramp.u[1] - ramp.u[0]).toBeCloseTo(1.8);
+        expect(ramp.u[1]).toBeLessThan(bay.u[0]);
         expect(u).toBeLessThan(bay.u[0] - 0.4);
         for (let w = entry.w; w < 32.9; w += 0.1)
           expect(walk(...at(u, w))).toBeCloseTo(entry.y);
       }
       if (id === "way/544597224") {
+        // Both curved paths and the approach meet a single, level landing.
+        for (const u of [-406.35, -406, -405.5, -405, -404.65])
+          expect(walk(...at(u, 55.16))).toBeCloseTo(1.64);
+        for (const w of [54.5, 55.95, 55.97])
+          expect(walk(...at(-405.5, w))).toBeCloseTo(1.64);
         // Follow the low court past the tables and along the side of ZTA.
         const holes = configuredHoles();
         for (let w = 32.07; w < 53.9; w += 0.2) {

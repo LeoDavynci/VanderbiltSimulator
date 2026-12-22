@@ -2,7 +2,7 @@ import { eskindDoor, readingRoom } from "../../shared/fitEskindBiomedicalLibrary
 import { gridPoint } from "../../shared/grid";
 import type { HeightAt } from "./buildingBase";
 import { detailOf, emptyMesh, type Earcut, type MeshData, type Pt, type V } from "./buildingGeometry";
-import { face } from "./buildingMasonry";
+import { clearGlassUV, face } from "./buildingMasonry";
 import { addBox, addCylinder, addDome } from "./buildingParts";
 import { addBeam } from "./interiorParts";
 import { addEskindSculpture } from "./eskindSculpture";
@@ -51,7 +51,7 @@ export function addEskind(roofs: MeshData, grid: number, y: number, groundAt: He
       addBox(detail, x, y + bottom, z, thickness, top - bottom, 0.09, direction, frame);
       if (i === bays) break;
       const right = u + du / bays, far = w + dw / bays;
-      face(glass, [point(u, w, bottom), point(right, far, bottom), point(right, far, top), point(u, w, top)], normal, tint);
+      face(glass, [point(u, w, bottom), point(right, far, bottom), point(right, far, top), point(u, w, top)], normal, tint, clearGlassUV);
     }
     const [x, z] = gridPoint(grid, a[0] + du / 2, a[1] + dw / 2);
     for (let j = 0; j <= rows; j++) {
@@ -203,7 +203,7 @@ export function addEskind(roofs: MeshData, grid: number, y: number, groundAt: He
   for (const u of [-543.5, -542, -540.46]) box(u, 118.4, 4.4, 0.065, 16.8, 0.057, aluminum);
   const canopy = [point(-543.6, 110, 4.46), point(-543.6, 126.8, 4.46),
     point(-540.4, 126.8, 4.46), point(-540.4, 110, 4.46)];
-  face(glass, canopy, [0, 1, 0], [0.6, 0.77, 0.79, 0.35]);
+  face(glass, canopy, [0, 1, 0], [0.6, 0.77, 0.79, 0.35], clearGlassUV);
   for (const w of [112.55, 116.3, 120.05]) {
     post(-542.73, w, 0.94, 0.036, 1.5, aluminum);
     const [x, z] = gridPoint(grid, -542.73, w);

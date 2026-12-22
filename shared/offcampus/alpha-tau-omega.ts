@@ -1,5 +1,6 @@
 import type { Massing, Override } from "../buildingSpecs";
 import { houseDetails } from "./houseDetails";
+import { pongTable } from "./yardTable";
 
 const { wall, box, beam, slabs, beams, windowCuts, doors } = houseDetails();
 const front = wall("w", -25.3),
@@ -375,10 +376,59 @@ for (let i = 0; i < 16; i++) {
   if (i % 2 === 0)
     beam(rim(i, 0.24, 3.26), rim(i + 1, 0.15, 2.87), 0.015, "white");
 }
-for (const u of [-481.53, -478.58])
-  box(u, -56.43, yard, 0.12, 0.12, 3.22, "limestone");
-for (let i = 0; i < 15; i++)
-  box(-480.05, -56.43, yard + i * 0.215, 3.1, 0.1, 0.14, "limestone");
+// Party setup at the west end. Leave the stairs, gate and basketball lane open.
+const booth = -53.24;
+box(-481.1, booth, yard, 2.12, 5.35, 0.12, "stripDeck");
+const stage = yard + 0.12;
+box(-480.58, booth, stage, 0.76, 2.55, 1, "deck");
+box(-480.58, booth, stage + 1, 0.87, 2.71, 0.09, "iron");
+box(-480.14, booth, stage + 1, 0.02, 2.7, 0.036, "festoon");
+box(-480.58, booth, stage + 1.09, 0.46, 0.56, 0.05, "garlandMetal");
+box(-480.36, booth, stage + 1.14, 0.04, 0.56, 0.34, "slate");
+for (const side of [-1, 1]) {
+  const w = booth + side * 2;
+  for (const angle of [0, 45])
+    box(-480.58, booth + side * 0.78, stage + 1.09, 0.39, 0.39, 0.045, "slate", angle);
+  box(-480.89, w, stage, 0.7, 0.78, 1.83, "iron");
+  for (const [h, r] of [[0.47, 0.31], [1.18, 0.24], [1.59, 0.09]] as const) {
+    const point = (i: number): [number, number, number] => [
+      -480.525,
+      w + r * Math.cos(i * Math.PI / 6),
+      stage + h + r * Math.sin(i * Math.PI / 6),
+    ];
+    for (let i = 0; i < 12; i++) beam(point(i), point(i + 1), 0.029, "stadiumGold");
+    box(-480.52, w, stage + h - r * 0.3, 0.05, r * 0.6, r * 0.6, "slate");
+  }
+}
+pongTable({ box, beam }, -478.7, -53.15, yard);
+
+// Strings of warm bulbs between the rear wall and the fence posts.
+for (const u of [-481.7, -477.5, -473.25, -469.05]) {
+  box(u, -56.56, yard, 0.075, 0.075, 3.87, "iron");
+  const cable = (i: number): [number, number, number] => [
+    u, -49.7 - 0.686 * i, 4.06 - 0.54 * Math.sin(Math.PI * i / 10),
+  ];
+  for (let i = 1; i <= 10; i++) {
+    beam(cable(i - 1), cable(i), 0.023);
+    if (i === 10) continue;
+    const [x, w, y] = cable(i);
+    box(x, w, y - 0.09, 0.046, 0.046, 0.095, "iron");
+    box(x, w, y - 0.2, 0.106, 0.106, 0.12, "festoon");
+  }
+}
+
+// Low seating faces the court, with a cooler at each end.
+for (const u of [-476.45, -474.3, -472.15]) {
+  box(u, -56.02, yard, 2.12, 0.86, 0.31, "stripDeck");
+  box(u, -56.37, yard + 0.31, 2.12, 0.18, 0.59, "signBlue");
+  for (const s of [-1, 1])
+    box(u + s * 0.525, -55.93, yard + 0.31, 1.03, 0.66, 0.16, "recSlot");
+}
+for (const u of [-478.13, -470.49]) {
+  box(u, -56.04, yard, 0.82, 0.53, 0.46, "cupRed");
+  box(u, -56.04, yard + 0.46, 0.86, 0.57, 0.08, "white");
+  box(u, -55.77, yard + 0.32, 0.25, 0.043, 0.05, "white");
+}
 
 export const ATO: Override = {
   family: "F7",
@@ -421,6 +471,18 @@ export const ATO: Override = {
     shrubs,
     fences,
     signs: [
+      {
+        u: -480.18,
+        w: booth,
+        axis: "u",
+        y0: stage + 0.1,
+        width: 2.36,
+        height: 0.8,
+        text: "ΑΤΩ",
+        fg: "#ffda79",
+        bg: "#163f76",
+        border: "#e7b84a",
+      },
       {
         u: -480.17,
         w: -25.22,
@@ -501,7 +563,7 @@ export const ATO: Override = {
         u: [-471.53, -468.91],
         w: [-20.52, -18.85],
         y: [court, 1.01],
-        tone: "paving",
+        tone: "limestone",
         foundation: true,
       },
       {
@@ -521,16 +583,7 @@ export const ATO: Override = {
         foundation: true,
       },
     ],
-    walks: [
-      {
-        points: [
-          [-470.22, -18.85],
-          [-470.22, -11],
-        ],
-        width: 2.62,
-        tone: "sidewalk",
-      },
-    ],
+    // The shared concrete walk (way/1053160445) meets the ramp directly.
     patioTables: [
       { u: -476.74, w: -23.09, y: court, tone: "deck", cafe: true },
     ],

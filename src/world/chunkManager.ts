@@ -7,25 +7,18 @@ import { chunkKey, parseChunkKey, planStreaming, } from "./chunkStreamer";
 /** Enable collisions only on terrain/building chunks within `radius` chunks of `(cx, cz)`, saving ~5x collision checks. */
 export function updateChunkCollisions(scene: Scene, cx: number, cz: number, radius: number): void {
   for (const m of scene.meshes) {
-    const c = (m.metadata as { collidableChunk?: { cx: number; cz: number } } | null)?.collidableChunk;
-    if (c) m.checkCollisions = Math.max(Math.abs(c.cx - cx), Math.abs(c.cz - cz)) <= radius;
-  }
-}
-
-/** Draw fine building trim/tile detail only within `radius` chunks of `(cx, cz)` so distant chunks stay cheap. */
-export function updateChunkDetails(scene: Scene, cx: number, cz: number, radius: number): void {
-  for (const m of scene.meshes) {
-    const d = (m.metadata as { detailChunk?: { cx: number; cz: number } } | null)?.detailChunk;
-    if (d) {
-      const want = Math.max(Math.abs(d.cx - cx), Math.abs(d.cz - cz)) <= radius;
-      if (m.isEnabled() !== want) m.setEnabled(want);
-    }
+    const c = (m.metadata as { collidableChunk?: { cx: number; cz: number; prepare?: () => void } } | null)?.collidableChunk;
+    if (!c) continue;
+    m.checkCollisions = Math.max(Math.abs(c.cx - cx), Math.abs(c.cz - cz)) <= radius;
+    if (m.checkCollisions && c.prepare) { c.prepare(); delete c.prepare; }
   }
 }
 
 /** One kind of per-chunk content (terrain meshes, buildings, paths). Load builds it, unload frees it. */
 export interface ChunkLayer {
   readonly name: string;
+  /** Begin async work while earlier layers build. loadSteps must also work without preparation. */
+  prepare?(cx: number, cz: number): Promise<void> | void;
   load(cx: number, cz: number): void;
   /** Optional incremental version of load: each yield is a safe place to stop for the frame. */
   loadSteps?(cx: number, cz: number): Generator<void>;
@@ -35,14 +28,19 @@ export interface ChunkLayer {
 /** Streams every layer by distance from the player. Layers must tolerate chunks that have no content. */
 export class ChunkManager implements System {
   private loaded = new Set<string>();
-  private job: { key: string; steps: Generator<void>; ms: number } | null = null; // chunk load in progress
+  private job: { key: string; steps: Generator<void | "wait">; ms: number } | null = null; // chunk load in progress
   revision = 0; // bumped whenever a chunk finishes loading or unloads
   /** Longest single chunk load or unload so far, in ms. The perf check reads this. */
   maxOpMs = 0;
   /** Longest time one update() spent streaming, the number that shows up as a hitch. */
   maxFrameMs = 0;
   /** Per-layer load time totals and worst case, ms, to find which layer is heavy. */
-  layerMs: Record<string, { total: number; max: number; n: number }> = {};
+  layerMs: Record<string, { total: number; max: number; n: number; maxStepMs: number; worstChunk: string }> = {};
+
+  resetStats(): void {
+    this.maxFrameMs = this.maxOpMs = 0;
+    this.layerMs = {};
+  }
 
   constructor(
     private position: () => { x: number; z: number },
@@ -88,6 +86,7 @@ export class ChunkManager implements System {
       const t = performance.now();
       const r = this.job.steps.next();
       this.job.ms += performance.now() - t;
+      if (r.value === "wait") return;
       if (r.done) { this.maxOpMs = Math.max(this.maxOpMs, this.job.ms); this.job = null; this.revision++; }
     }
   }
@@ -97,15 +96,32 @@ export class ChunkManager implements System {
   }
 
   /** Every layer's load for one chunk as steps. A layer without loadSteps runs whole in one step. */
-  private *loadSteps(cx: number, cz: number): Generator<void> {
+  private *loadSteps(cx: number, cz: number): Generator<void | "wait"> {
+    const pending = new Set<ChunkLayer>();
     for (const l of this.layers) {
-      const m = (this.layerMs[l.name] ??= { total: 0, max: 0, n: 0 });
+      if (!l.prepare) continue;
+      const work = l.prepare(cx, cz);
+      if (work) {
+        pending.add(l);
+        void work.catch(e => console.warn(l.name, "preparation failed", e)).finally(() => pending.delete(l));
+      }
+    }
+    for (const l of this.layers) {
+      while (pending.has(l)) yield "wait";
+      const m = this.layerMs[l.name] ??= { total: 0, max: 0, n: 0, maxStepMs: 0, worstChunk: "" };
       let layerTotal = 0;
       try {
-        const t0 = performance.now();
+        let start = performance.now();
         const steps = l.loadSteps ? l.loadSteps(cx, cz) : (l.load(cx, cz), null);
-        layerTotal += performance.now() - t0;
-        if (steps) for (;;) { const t = performance.now(); const r = steps.next(); const d = performance.now() - t; layerTotal += d; if (r.done) break; yield; }
+        for (;;) {
+          const done = !steps || steps.next().done;
+          const ms = performance.now() - start;
+          layerTotal += ms;
+          if (ms > m.maxStepMs) { m.maxStepMs = ms; m.worstChunk = chunkKey(cx, cz); }
+          if (done) break;
+          yield;
+          start = performance.now();
+        }
       } catch (e) { console.warn(`${l.name} chunk ${cx},${cz} failed to load`, e); } // one bad chunk must not stop the rest
       m.total += layerTotal; m.n++; m.max = Math.max(m.max, layerTotal);
       yield;

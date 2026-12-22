@@ -1,23 +1,32 @@
 // Photo-fit massing: turns a spec's volumes into walls, roofs and a tower. Pure math plus mesh writes, no Babylon.
 import { CONFIG } from "../core/config";
-import { gridPoint } from "../../shared/grid";
+import { gridPoint, toGrid } from "../../shared/grid";
 import { addBeam } from "./interiorParts";
 import { addWaveRoof } from "./waveRoof";
 import { addSail } from "./buildingSails";
 import { addSculpture } from "./buildingSculpture";
 import { addCantedWindow } from "./buildingCantedWindows";
-import { addBoulder } from "./boulderGeometry";
+import { addBoulder, type BoulderKind } from "./boulderGeometry";
+import { addGardenStone, isGardenStone } from "./gardenStones";
 import { addGrassTuft } from "./grassTufts";
+import { addGardenKit } from "./gardenFurniture";
+import { addGardenPatch, addGardenPlant } from "./gardenPlants";
 import { addMedicalDrive } from "./medicalDrive";
+import { addCourtWall } from "./warrenFacade";
+import { addWarrenGarden } from "./warrenGarden";
+import { addWarrenCourt } from "./warrenCourt";
 import { addEskind } from "./eskindExterior";
 import { addLangford } from "./langfordExterior";
 import type { ArchDoor, ArchHood, Loggia, Massing, Portico, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
-import { addFlatRoof, addWalls, detailOf, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
+import { addWallFace, type WallFinish, addFlatRoof, addWalls, detailOf, appendMesh, emptyMesh, levelsOf, markForSnow, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
 import { addPassage, addRoofCoping, addStoneCrown, addStoneRibs, face, gothicArch } from "./buildingMasonry";
 import { addCloisterBay, addCoveredVault } from "./buildingVault";
+import { addSlabSide } from "./slabSide";
 import { addAshlarPlinth, addFeatureWindow, addGableDormers, addOpenLantern, addQuoins, featureWindowFace, towerWindows } from "./buildingCollegiate";
 import { addBelfryCrown, addBelfryShaft } from "./buildingBelfry";
-import { addGroundPavement, pavementLift } from "./buildingPaving";
+import { addGroundPavement, addPavingBase, pavementLift, raisedGround } from "./buildingPaving";
+import { addBedLitter, addPavingCourse, bedPatch, isBedTone, plantingGround } from "./gardenPaving";
+import { addGardenWall } from "./gardenWall";
 import { addCafeTable, addCourtFinish } from "./buildingCafe";
 import { addSitedWalls, terrainSurfaceAt } from "./buildingFacadeGrade";
 import { doorOpening, openingsOverlap, windowAgainstCorner, windowBeyondWall, type FacadeOpening } from "./buildingFacadeOpenings";
@@ -150,7 +159,7 @@ export function seamPanels(len: number, spacing: number, rib: number): [number, 
 }
 
 /** Gable roof with slate or seams, brick ends, and an optional flat ridge. */
-export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], seams = true, closedEaves = false, slateTiles = false, ridgeFlat = 0, crestColor: readonly number[] = M.tones.patio, gableGlazing?: number, gableColor: readonly number[] = M.gableBrick, rakeColor: readonly number[] = M.tones.stone, fine = false, rakeWidth: number = M.gable.coping, roofSoffit = false, sideOver?: number): void {
+export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], seams = true, closedEaves = false, slateTiles = false, ridgeFlat = 0, crestColor: readonly number[] = M.tones.patio, gableGlazing?: number, gableColor: readonly number[] = M.gableBrick, rakeColor: readonly number[] = M.tones.stone, fine = false, rakeWidth: number = M.gable.coping, roofSoffit = false, sideOver?: number, finish?: WallFinish): void {
   const G = fine ? { ...M.gable, seam: M.gable.fineSeam, rib: M.gable.fineRib } : M.gable, px = -p.az, pz = p.ax, L = p.half + G.endOver, W = p.halfAcross + (sideOver ?? G.sideOver), ry = eaveY + ridgeH;
   const pt = (s: number, t: number, y: number, w = W): V => [p.cx + p.ax * s + px * w * t, y, p.cz + p.az * s + pz * w * t];
   const dark = [rgba[0]! * G.ribDark, rgba[1]! * G.ribDark, rgba[2]! * G.ribDark, 1];
@@ -220,7 +229,12 @@ export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridge
       }
     } else {
       end(L - 0.02, W + rakeWidth, ridgeH + rakeWidth * 2, rakeColor);
-      end(L, W, ridgeH, gableColor);
+      if (finish) {
+        const points = [pt(s * L, -1, eaveY), pt(s * L, 1, eaveY)];
+        if (crest) points.push(pt(s * L, 1, ry, crest));
+        points.push(pt(s * L, -1, ry, crest));
+        addWallFace(finish, points, n, eaveY);
+      } else end(L, W, ridgeH, gableColor);
     }
   }
   if (roofSoffit) {
@@ -302,7 +316,7 @@ export function volumeWallSlope(grid: number, v: Volume): RoofSlope | undefined 
   return undefined;
 }
 
-function addHandrail(mesh: MeshData, a: Pt, b: Pt, y0: number, y1: number, earcut: Earcut, postSpacing: number = M.ramp.postSpacing, firstPost = true): void {
+function addHandrail(mesh: MeshData, a: Pt, b: Pt, y0: number, y1: number, earcut: Earcut, postSpacing: number = M.ramp.postSpacing, firstPost = true, ground?: (p: Pt) => number): void {
   const r = M.ramp;
   const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
   const [ux, uz] = [dx / length, dz / length];
@@ -317,7 +331,9 @@ function addHandrail(mesh: MeshData, a: Pt, b: Pt, y0: number, y1: number, earcu
   for (let i = firstPost ? 0 : 1; i <= posts; i++) {
     const t = (h + i * (length - 2 * h) / posts) / length;
     const x = a[0] + dx * t, z = a[1] + dz * t;
-    addBox(mesh, x, y0 + slope.offset(x, z), z, r.railSize, r.railHeight, r.railSize, Math.atan2(ux, uz), M.tones.iron);
+    const rail = y0 + slope.offset(x, z) + r.railHeight;
+    const foot = ground ? ground([x,z]) - h : rail - r.railHeight;
+    addBox(mesh, x, foot, z, r.railSize, rail - foot, r.railSize, Math.atan2(ux, uz), M.tones.iron);
   }
 }
 
@@ -343,7 +359,21 @@ function addRamp(mesh: MeshData, grid: number, ramp: Ramp, baseY: number, earcut
     : top - thickness;
   addWalls(mesh, surface, foot, top, F.bayWidth, F.floorHeight, false,
     { slope, slopeBase: thickness !== undefined, color: ramp.foundation ? M.baseStone : color });
-  addFlatRoof(mesh, surface, [], top, color, earcut, slope);
+  if (ramp.tone === "rowConcrete") {
+    const { panelLength, jointWidth } = CONFIG.ground.rowConcrete;
+    const panels = Math.max(1, Math.round((end - start) / panelLength));
+    const joint = [...CONFIG.paths.colors.joint!, 1];
+    const band = (a: number, b: number, tint: readonly number[]) =>
+      addFlatRoof(mesh, [at(a, lo), at(b, lo), at(b, hi), at(a, hi)], [], top, tint, earcut, slope);
+    let cursor = start;
+    for (let i = 1; i < panels; i++) {
+      const seam = start + (end - start) * i / panels - jointWidth / 2;
+      band(cursor, seam, color);
+      cursor = seam + jointWidth;
+      band(seam, cursor, joint);
+    }
+    band(cursor, end, color);
+  } else addFlatRoof(mesh, surface, [], top, color, earcut, slope);
   if (thickness !== undefined) addFlatRoof(mesh, surface, [], foot, color, earcut, slope, true);
   if (ramp.boards) {
     const [u0, u1] = ramp.u, [w0, w1] = ramp.w;
@@ -598,8 +628,12 @@ function addLoggia(mesh: MeshData, grid: number, loggia: Loggia, baseY: number, 
   }
 }
 
-export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, baseY: number, floorHeight: number, earcut: Earcut,
-  groundAt: (x: number, z: number) => number, facade: { groundAt: (x: number, z: number) => number; foundation: readonly number[]; entrances: readonly BuildingEntrance[]; window: { w: number; h: number; sill: number }; wallsFor?: (wall: string) => { data: MeshData; textureMeters?: { width: number; height: number }; window: { w: number; h: number; sill: number } }; textureMeters?: { width: number; height: number }; solidColumn?: (o: FacadeOpening) => boolean }): void {
+export function addMassing(...args: Parameters<typeof massingSteps>): void {
+  for (const _ of massingSteps(...args));
+}
+
+export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, baseY: number, floorHeight: number, earcut: Earcut,
+  groundAt: (x: number, z: number) => number, facade: { brickWall?: boolean; blankFor?: (wall?: string) => MeshData; groundAt: (x: number, z: number) => number; foundation: readonly number[]; entrances: readonly BuildingEntrance[]; window: { w: number; h: number; sill: number }; wallsFor?: (wall: string) => { data: MeshData; textureMeters?: { width: number; height: number }; window: { w: number; h: number; sill: number } }; textureMeters?: { width: number; height: number }; solidColumn?: (o: FacadeOpening) => boolean }): Generator<void> {
   const volumes = mass.volumes.map((volume) => ({
     volume, ring: volumeRing(mass.grid, volume), foot: baseY + (volume.y0 ?? -CONFIG.terrain.buildingSkirt),
     top: baseY + volume.eave, slope: volumeWallSlope(mass.grid, volume),
@@ -652,7 +686,13 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     center: gridPoint(mass.grid, u, w), width, low: baseY + y, high: baseY + y + height,
   }));
   const windowObstructions = [...panels, ...slabFrames, ...passageFrames];
+  const court = mass.warrenCourt;
+  const courtBrick = court ? facade.wallsFor?.("brick_warren").data ?? walls : undefined;
+  const collegeFinish = courtBrick && { data: courtBrick, ...CONFIG.warrenCourtyard.brick, originY: 0 };
+  const brick = facade.brickWall && facade.blankFor?.();
+  const brickFinish = collegeFinish ?? (brick ? { data: brick, ...(facade.textureMeters ?? { width: mass.bayWidth ?? F.bayWidth, height: floorHeight }), originY: baseY } : undefined);
   for (const { volume: v, ring, top: eaveY, foot: bottom, slope } of volumes) {
+    yield;
     const start = baseY + (v.y0 ?? 0);
     const occupiedHeight = eaveY - start;
     const floors = v.floors ?? Math.max(1, Math.round(occupiedHeight / floorHeight)); // v.floors overrides the spec floor height
@@ -666,14 +706,20 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     else if (v.openCrown) addOpenLantern(roofs, ring, bottom, eaveY, earcut);
     else if (v.crown) addStoneCrown(roofs, ring, bottom, eaveY, earcut);
     else if (v.towerLights) addBelfryShaft(roofs, ring, belfryRing ?? ring, bottom, start, eaveY, earcut);
+    else if (v.solidWall === "brick" && brickFinish) addWalls(brickFinish.data, ring, bottom, eaveY, F.bayWidth, floorH, false, { slope, textureMeters: brickFinish, cuts, earcut });
     else if (solid) addWalls(roofs, ring, bottom, eaveY, mass.bayWidth ?? F.bayWidth, floorH, false, { slope, color: solid, cuts, earcut });
     else if (textureMeters) addWalls(alt?.data ?? walls, ring, bottom, eaveY, F.bayWidth, floorH, false, { slope, textureMeters, cuts, earcut });
     const windows: FacadeOpening[] = [];
     const ground = v.groundFacade ? facade.wallsFor?.(v.groundFacade) : undefined; // per-floor: the lowest storey uses its own wall kind
     const fittedFront = v.fittedGableFront ? gridPoint(mass.grid, +(v.ridgeAlong === "u"), +(v.ridgeAlong === "w")) : undefined;
-    const upperBlank = v.blankFacade ? facade.wallsFor?.(v.blankFacade).data : undefined;
-    const blank = upperBlank && { upper: upperBlank, ground: (v.blankGroundFacade ? facade.wallsFor?.(v.blankGroundFacade).data : undefined) ?? upperBlank };
+    const upperBlank = v.blankFacade ? facade.wallsFor?.(v.blankFacade).data
+      : !court && !solid && !crown && !textureMeters ? facade.blankFor?.(v.facade) : undefined;
+    const lowerBlank = v.blankGroundFacade ? facade.wallsFor?.(v.blankGroundFacade).data
+      : v.groundFacade && !v.blankFacade ? facade.blankFor?.(v.groundFacade) : undefined;
+    const blank = upperBlank && { upper: upperBlank, ground: lowerBlank ?? upperBlank };
     if (!crown && !solid && !textureMeters) addSitedWalls(alt?.data ?? walls, roofs, ring, {
+      fittedWall: court && courtBrick ? (a, b, normal) =>
+        addCourtWall(courtBrick, roofs, mass.grid, baseY, court, a, b, normal, bottom, eaveY) : undefined,
       ...facade, window: alt?.window ?? facade.window, groundWindows: ground?.data, blank, panels: windowObstructions, start, bottom, top: eaveY, floors, bayWidth: v.bayWidth ?? mass.bayWidth ?? F.bayWidth, slope,
       blocked: volumes.length > 1 || fittedFront || facade.solidColumn ? (opening) =>
         (fittedFront !== undefined && opening.nx * fittedFront[0] + opening.nz * fittedFront[1] > 0.99)
@@ -696,9 +742,12 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const rc = M.tones[v.roofColor ?? "slate"];
     if (v.roof === "gable") {
       const plan = volumePlan(mass.grid, v), ridge = v.ridge ?? 4;
+      const finish = v.gableTone || v.gableGlazing ? undefined : (v.solidWall === "brick" ? brickFinish : collegeFinish) ??
+        (textureMeters ? {data:alt?.data ?? walls,...textureMeters,originY:0} :
+          upperBlank ? {data:upperBlank,width:v.bayWidth ?? mass.bayWidth ?? F.bayWidth,height:floorH} : undefined);
       addSeamGableRoof(roofs, plan, eaveY, ridge, rc, !v.smoothRoof && !v.plainRoof, mass.closedEaves, !!facade.textureMeters && !v.plainRoof, // plainRoof: opt-in, no slate tiles on very large roofs
 
-        v.ridgeFlat, v.ridgeColor && M.tones[v.ridgeColor], v.gableGlazing, v.gableTone && M.tones[v.gableTone], v.rakeTone ? M.tones[v.rakeTone] : v.gableRake && M.tones.door, v.fineSeams, v.gableTrim, v.roofSoffit, v.eaveOver);
+        v.ridgeFlat, v.ridgeColor && M.tones[v.ridgeColor], v.gableGlazing, v.gableTone && M.tones[v.gableTone], v.rakeTone ? M.tones[v.rakeTone] : v.gableRake && M.tones.door, v.fineSeams, v.gableTrim, v.roofSoffit, v.eaveOver, finish);
       if (v.dormers) addGableDormers(detailOf(roofs), plan, eaveY, ridge, v.dormers, rc, v.dormerRun, facade.textureMeters ? "sash" : undefined, v.ridgeFlat);
     }
     else if (v.turretRoof) addTurretRoof(roofs, ring, eaveY, v.turretRoof);
@@ -741,11 +790,13 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   for (const loggia of mass.loggias ?? []) addLoggia(roofs, mass.grid, loggia, baseY, groundAt, earcut);
   for (const portico of mass.porticos ?? []) addFittedPortico(roofs, mass.grid, portico, baseY);
   if (mass.medicalDrive) addMedicalDrive(roofs, mass, baseY, groundAt);
+  if (mass.warrenCourt === "warren") addWarrenGarden(detailOf(roofs), mass.grid, groundAt);
+  if (mass.warrenCourt) addWarrenCourt(roofs, mass.grid, baseY, mass.warrenCourt);
   if (mass.eskind) addEskind(roofs, mass.grid, baseY, groundAt, earcut);
   if (mass.langford) addLangford(roofs, mass.grid, baseY, groundAt, earcut);
   if (mass.westEndTower) addWestEndTower(roofs, mass.grid, baseY, earcut);
   if (mass.stadiumBowl) addStadiumBowl(roofs, mass.grid, baseY, groundAt);
-  for (const p of mass.passages ?? []) addCoveredVault(walls, roofs, mass.grid + (p.bearingOffset ?? 0), p, baseY, facade.textureMeters, facade.foundation);
+  for (const p of mass.passages ?? []) addCoveredVault(brickFinish?.data ?? walls, roofs, mass.grid + (p.bearingOffset ?? 0), p, baseY, brickFinish ?? facade.textureMeters, facade.foundation, court === "warren");
   for (const { u, w, y, top, bays, axis, cover, bearingOffset, trim, stone, segmental } of [mass.arcade ?? []].flat()) {
     const grid = mass.grid + (axis === "w" ? 90 : bearingOffset ?? 0);
     const along = axis === "w" ? w : u;
@@ -773,6 +824,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   }
   const sidewalkRgb = CONFIG.paths.colors["sidewalk"];
   for (const walk of mass.walks ?? []) {
+    yield;
     const points = walk.points.map(([u, w]) => gridPoint(mass.grid, u, w));
     const walkTone = walk.tone === "sidewalk" && sidewalkRgb ? [...sidewalkRgb, 1] : M.tones.paving; // opt-in: campus sidewalk colour
     // Sample the terrain within long paving runs so they follow dips and crests.
@@ -801,6 +853,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     }
   }
   for (const pavement of mass.pavements ?? []) {
+    yield;
     const ring = pavement.points.map(([u, w]) => gridPoint(mass.grid, u, w));
     if (pavement.foundation) {
       const top = baseY + pavement.y;
@@ -818,6 +871,9 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     const elevation = pavement.y;
     const lift = pavementLift(pavement);
     const surface = elevation === undefined ? groundAt : () => baseY + elevation;
+    if (elevation === undefined && (pavement.tone === "promenade" || pavement.tone === "promenadeBorder" || pavement.tone === "flagstone")) {
+      addPavingBase(roofs, ring, lift, groundAt);
+    }
     if (pavement.tone === "promenade" || pavement.tone === "promenadeBorder" || pavement.tone === "terraceBrick" || pavement.tone === "yardBrick" || pavement.tone === "redBrick" || pavement.tone === "whiteBrick") {
       const pavers = M.collegiate[pavement.tone];
       addGroundPavement(roofs, ring, lift, pavers.color, surface, pavers, mass.grid);
@@ -825,20 +881,36 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
       const pavers = M.collegiate.pavers;
       addGroundPavement(roofs, ring, lift, pavers.color, surface, pavers);
     }
+    else if (pavement.tone in M.garden.lift) { // opt-in Garland rock garden ground
+      const ground = raisedGround(mass.grid, pavement, baseY, groundAt);
+      const [dark, light] = M.garden.patch.range;
+      const shade = isBedTone(pavement.tone) ? (x: number, z: number) => dark! + (light! - dark!) * bedPatch(...toGrid(mass.grid, x, z)) : undefined;
+      if (pavement.tone === "gardenPaving" && elevation === undefined) addPavingBase(roofs, ring, lift, ground);
+      addGroundPavement(roofs, ring, lift, M.tones[pavement.tone], ground, undefined, undefined, shade);
+      addBedLitter(levelsOf(roofs).near, mass.grid, pavement, baseY, groundAt);
+    }
     else addGroundPavement(roofs, ring, lift, M.tones[pavement.tone], surface);
   }
+  for (const course of mass.pavingCourses ?? []) { // opt-in paving blocks (Garland rock garden)
+    yield;
+    const levels = levelsOf(roofs), nearFrom = levels.near.positions.length / 3, farFrom = levels.far.positions.length / 3;
+    addPavingCourse(levels, mass.grid, course, baseY, groundAt);
+    markForSnow(levels.near, nearFrom, "rise"); // the blocks rise with their slab under lying snow
+    markForSnow(levels.far, farFrom, "rise");
+  }
   for (const paint of mass.groundPaint ?? []) { // opt-in field paint (Recreation Center), draped on the terrain in layers
+    yield;
     const ring = paint.points.map(([u, w]) => gridPoint(mass.grid, u, w));
     addGroundPavement(roofs, ring, M.groundPaint.lift + paint.layer * M.groundPaint.step, M.tones[paint.tone], groundAt);
   }
   for (const ramp of mass.ramps ?? []) addRamp(roofs, mass.grid, ramp, baseY, earcut);
   for (const ramp of mass.pathRamps ?? []) addPathRamp(roofs, mass.grid, ramp, baseY, M.tones[ramp.tone ?? "patio"], M.tones[ramp.curbTone ?? ramp.tone ?? "patio"], M.tones.iron); // opt-in curved ramps
-  const railGround = (p: Pt) => terrainSurfaceAt(groundAt, ...p) + M.plazaLift - M.checkerH;
+  const railGround = (p: Pt) => terrainSurfaceAt(groundAt, ...p);
   for (const line of mass.groundRails ?? []) {
     const points = line.map(([u, w]) => gridPoint(mass.grid, u, w));
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1]!, b = points[i]!;
-      addHandrail(roofs, a, b, railGround(a), railGround(b), earcut, M.ramp.groundPostSpacing, i === 1);
+      addHandrail(roofs, a, b, railGround(a), railGround(b), earcut, M.ramp.groundPostSpacing, i === 1, railGround);
     }
   }
   for (const fence of mass.fences ?? []) { // opt-in picket fences and roof railings (Branscomb Quad)
@@ -868,8 +940,14 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
       const reach = landing + (profile.n - 1) * (st.tread ?? S.tread);
       const width = Math.min(S.maxWidth, Math.max(st.minW ?? S.minWidth, st.width));
       const at = (d: number, o: number): Pt => [cx + d * nx + o * ax, cz + d * nz + o * az];
+      // A sloping rail crosses the level treads at varying heights.
+      const treadTop = ([x, z]: Pt) => {
+        const d = (x - cx) * nx + (z - cz) * nz;
+        const step = d < landing ? 0 : 1 + Math.floor((d - landing) / (st.tread ?? S.tread));
+        return foot + profile.top - Math.min(step, profile.n - 1) * profile.rise;
+      };
       for (const side of [-width / 2, width / 2]) {
-        addHandrail(roofs, at(landing / 2, side), at(reach, side), foot + profile.top, foot + profile.rise, earcut, st.railSpacing);
+        addHandrail(roofs, at(landing / 2, side), at(reach, side), foot + profile.top, foot + profile.rise, earcut, st.railSpacing, true, treadTop);
       }
     }
     if (st === mass.stair && mass.portal) addPortal(roofs, plan, baseY, stairProfile(rise, exactRise, st.risers).top, K.stone);
@@ -895,7 +973,7 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
   if (mass.roofStrips) addRoofStrips(roofs, mass.grid, mass.roofStrips, baseY); // opt-in roof slots (Recreation Center)
   for (const g of mass.parapetGables ?? []) { // opt-in masonry parapet gables (Garland Hall)
     const p = featureWindowFace(mass.grid, { u: g.u, w: g.w, axis: g.axis, flip: g.flip, y: g.eave, width: g.width, height: 0 }, baseY);
-    addParapetGable(roofs, p.x, p.z, p.nx, p.nz, p.y, g, M.tones[g.tone ?? "garlandGableBrick"], M.tones.limestone);
+    addParapetGable(roofs, p.x, p.z, p.nx, p.nz, p.y, g, M.tones[g.tone ?? "garlandGableBrick"], M.tones.limestone, g.facade ? facade.wallsFor?.(g.facade) : undefined);
   }
   for (const win of mass.canted ?? []) addCantedWindow(roofs, mass.grid, win, baseY); // opt-in leaning ribbon windows (Round Wing)
   for (const sail of mass.sails ?? []) addSail(roofs, mass.grid, sail, baseY); // opt-in tensile shade sails (Zerfoss courtyard)
@@ -904,20 +982,49 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
       [to[0], to[1], baseY + to[2]], width, depth, M.tones[tone]);
   }
   for (const sculpture of mass.sculptures ?? []) addSculpture(roofs, mass.grid, sculpture, groundAt); // opt-in lawn sculptures
+  for (const wall of mass.gardenWalls ?? []) { // opt-in low masonry walls along a line (Garland rock garden)
+    yield;
+    addGardenWall(roofs, levelsOf(roofs), mass.grid, wall, baseY, groundAt);
+  }
+  const plantingAt = plantingGround(mass, baseY, groundAt); // soil in raised garden beds carries the rocks and tufts
   for (const b of mass.boulders ?? []) { // opt-in landscape boulders (Garland rock garden); y lifts the base, e.g. onto a plinth
-    const [x, z] = gridPoint(mass.grid, b.u, b.w);
-    addBoulder(roofs, { x, y: groundAt(x, z) + (b.y ?? 0), z, size: b.size, yaw: (mass.grid + (b.turn ?? 0)) * RAD, kind: b.kind, seed: b.seed });
+    const [x, z] = gridPoint(mass.grid, b.u, b.w), y = plantingAt(x, z), yaw = (mass.grid + (b.turn ?? 0)) * RAD;
+    if (isGardenStone(b)) { // sunk by as much as the ground falls away under its foot
+      const r = Math.max(b.size[0], b.size[2]) / 2;
+      const low = Math.min(...[[r, 0], [-r, 0], [0, r], [0, -r]].map(([dx, dz]) => plantingAt(x + dx!, z + dz!)));
+      const stone = { x, y: y + (b.y ?? 0), z, size: b.size, yaw, kind: b.kind, seed: b.seed, shape: b.shape, drop: Math.max(0, y - low) };
+      const { near, far } = levelsOf(roofs);
+      const first = near.positions.length / 3, light = emptyMesh();
+      addGardenStone(near, stone);
+      addGardenStone(light, { ...stone, far: true });
+      markForSnow(near, first, "still"); // a rock must not come apart when snow lifts flat faces
+      markForSnow(light, 0, "still");
+      appendMesh(far, light);
+      appendMesh(roofs.solid ??= emptyMesh(), light); // players bump into the light one
+    } else addBoulder(roofs, { x, y: y + (b.y ?? 0), z, size: b.size, yaw, kind: b.kind as BoulderKind, seed: b.seed });
   }
   for (const t of mass.tufts ?? []) { // opt-in grass tufts (Garland rock garden)
     const [x, z] = gridPoint(mass.grid, t.u, t.w);
-    addGrassTuft(roofs, { x, y: groundAt(x, z), z, height: t.h, radius: t.r, seed: t.seed, dry: t.dry });
+    addGrassTuft(roofs, { x, y: plantingAt(x, z), z, height: t.h, radius: t.r, seed: t.seed, dry: t.dry });
+  }
+  for (const p of mass.plants ?? []) { // opt-in planted beds: trees, shrubs, grasses and litter (Garland rock garden)
+    yield;
+    if ("points" in p) addGardenPatch(roofs, mass.grid, p, plantingAt);
+    else addGardenPlant(roofs, mass.grid, p, plantingAt);
   }
   for (const panel of panels) addFeatureWindow(roofs, panel);
   for (const sl of slabs) {
+    yield;
     const [cx, cz] = gridPoint(mass.grid, (sl.u[0] + sl.u[1]) / 2, (sl.w[0] + sl.w[1]) / 2);
     const color = sl.tone ? M.tones[sl.tone] : sl.brick ? M.tones.brick : K.stone;
     const sx = sl.w[1] - sl.w[0], sz = sl.u[1] - sl.u[0];
     const bearing = mass.grid + (sl.turn ?? 0), yaw = bearing * RAD;
+    if (sl.only && sl.y0 !== undefined) { // opt-in single side: joint lines, reveals, panes, and reflective glass (Garland Hall)
+      const target = sl.mirror ? (roofs.glass ??= emptyMesh()) : roofs;
+      addSlabSide(target, cx, baseY + sl.y0, cz, sx, sl.h, sz, bearing, sl.only, sl.mirror ? [color[0]!, color[1]!, color[2]!, sl.mirror.clear] : color, sl.mirror?.calm);
+      continue;
+    }
+    const finish = (sl.tone === "brick" || (!sl.tone && sl.brick)) && !sl.ashlar ? brickFinish : undefined;
     const skin = sl.facade ? facade.wallsFor?.(sl.facade) : undefined;
     if (skin && sl.y0 !== undefined) { // textured pier: the four sides only, at the same texture scale as the walls
       const ring = ([[-sz, -sx], [sz, -sx], [sz, sx], [-sz, sx]] as const).map(([u, w]): Pt => {
@@ -931,11 +1038,13 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
     }
     if (sl.y0 !== undefined) {
       const bottom = sl.foundation ? Math.min(sl.y0, -CONFIG.terrain.buildingSkirt) : sl.y0;
-      addBox(roofs, cx, baseY + bottom, cz, sx, sl.y0 + sl.h - bottom, sz, yaw, color, sl.faceW);
+      const target = sl.tone === "festoon" ? (roofs.lamps ??= emptyMesh()) : roofs;
+      const over = sl.tone === "festoon" || sl.tone === "glass" || sl.tone === "door" ? 0 : M.slabOver;
+      addBox(target, cx, baseY + bottom, cz, sx + 2 * over, sl.y0 + sl.h - bottom + over, sz + 2 * over, yaw, color, sl.faceW, finish);
       continue;
     }
     const { bottom, top } = sl.onGround ? (sl.rise === undefined ? { bottom: groundAt(cx, cz) - 0.3, top: groundAt(cx, cz) + sl.h } : { bottom: groundAt(cx, cz) + sl.rise, top: groundAt(cx, cz) + sl.rise + sl.h }) : slabSpan(baseY, groundAt(cx, cz), sl.h);
-    addBox(roofs, cx, bottom, cz, sx, top - bottom, sz, yaw, color);
+    addBox(roofs, cx, bottom, cz, sx, top - bottom, sz, yaw, color, undefined, finish);
     if (sl.ashlar) {
       const u = sz / 2, w = sx / 2;
       const ring = ([[-u, -w], [u, -w], [u, w], [-u, w]] as const).map(([a, b]): Pt => {
@@ -952,6 +1061,11 @@ export function addMassing(walls: MeshData, roofs: MeshData, mass: Massing, base
       const [dx, dz] = gridPoint(bearing, (i + 0.5) * du - sz / 2, (j + 0.5) * dw - sx / 2);
       addBox(roofs, cx + dx, top + M.capH, cz + dz, dw, M.checkerH, du, yaw, M.tones[ck.tone]);
     }
+  }
+  if (mass.gardenKit) { // opt-in rails, benches, signs and tables (Garland rock garden)
+    const first = roofs.positions.length / 3;
+    addGardenKit(roofs, mass, baseY, groundAt);
+    markForSnow(roofs, first, "still");
   }
   const table = M.patioTable;
   for (const seat of mass.patioTables ?? []) {

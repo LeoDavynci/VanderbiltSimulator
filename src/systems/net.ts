@@ -11,7 +11,12 @@ import { fetchStatus, isFull } from "../net/lobby";
 import { hasRoom, seatSpot } from "../net/seat";
 import { aboardAny, HELI_COUNT, padHeli, type HeliPose, type HeliState } from "../net/heli";
 import type { WeatherKind } from "../world/weatherMath";
-import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, type FsaeRest, type NetDrone, type NetPose, type RideCode, type SnowThrow, type SnowThrown } from "../net/protocol";
+import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, type Disguise, type FsaeRest, type NetDrone, type NetPose, type RideCode, type SnowThrow, type SnowThrown, type TagInvited, type TagOut, type TagRefused } from "../net/protocol";
+import type { TagGame } from "../net/tag";
+import { leftBehindDone } from "../net/leftBehind";
+import type { RaceTime } from "../net/race";
+import { Wanderer } from "../npc/wanderMath";
+import type { Graph } from "../props/sidewalkGraph";
 import { RemoteKit, RemotePlayer } from "./remotePlayer";
 
 const N = CONFIG.net;
@@ -23,7 +28,7 @@ export interface FsaeHooks {
   follow(p: { x: number; y: number; z: number; yaw: number; speed: number; vy: number; grounded: boolean } | null, dt: number): void;
   rest(at: FsaeRest | null): void;
 }
-export interface NetOptions { url: string; name: string; look?: Look }
+export interface NetOptions { url: string; name: string; look?: Look; mobile?: boolean }
 
 // Multiplayer client: sends our pose at a rate based on room occupancy, draws everyone else in the room. Idle until join() is called.
 // Pose only for now: NPCs, cars and hits are still each player's own.
@@ -36,11 +41,17 @@ export class Net implements System {
   /** Someone landed a punch or a ram on us: where they were facing, and which move. */
   onHit: (yaw: number, move: number, from: string) => void = () => {};
   /** Someone in the room said something. */
-  onChat: (name: string, text: string) => void = () => {};
+  onChat: (name: string, text: string, from?: { id: number; x: number; z: number }) => void = () => {};
   /** Someone new came in after we did. */
   onJoin: (name: string) => void = () => {};
   onSky: (offset: number, weather: WeatherKind | null) => void = () => {};
   onUnsent: () => void = () => {};
+  /** Tag: the room's game (null when none), and invites to us or answers to ours. */
+  onTag: (game: TagGame | null, left: number, loser: number | undefined) => void = () => {};
+  /** The other players in our tag game, marked on the maps. */
+  tagged: ReadonlySet<number> = new Set();
+  onTagNote: (note: TagInvited | TagRefused) => void = () => {};
+  onRaceBoard: (route: string, board: RaceTime[]) => void = () => {};
   onSnowThrow: (shot: SnowThrown) => void = () => {};
   /** Shared helicopter h changed. `take` is the rider who now flies, 0 otherwise. Also called with the pad state when we leave the room. */
   onHeli: (h: number, state: HeliState, take: number) => void = () => {};
@@ -61,6 +72,7 @@ export class Net implements System {
   private quotaUntil = 0;
   private room: string | null = null;
   private remotes = new Map<number, RemotePlayer>();
+  private left: { who: RemotePlayer; age: number; walk: Wanderer | null }[] = []; // players who went: they stay on as wandering NPCs for a while, so nobody blinks out of the world
   private kit: RemoteKit | null = null; // built when the first player appears
   private selfId = 0;
   private social = false;
@@ -70,6 +82,8 @@ export class Net implements System {
   private boardWait = 0; // seconds until another board request may go out
   private retry: ReturnType<typeof setTimeout> | null = null;
   heightAt: (x: number, z: number) => number = () => 0;
+  /** The sidewalks, for players who left to stroll along. Null until the map is loaded: they stand until then. */
+  walkGraph: Graph | null = null;
 
   constructor(private scene: Scene, private walker: Walker, private opts: NetOptions) {}
 
@@ -96,8 +110,8 @@ export class Net implements System {
   get lobbyState(): LobbyState { return this.connection; }
   get online(): boolean { return this.ws?.readyState === WebSocket.OPEN; }
   /** Where each other player is drawn now, for the maps. */
-  get positions(): { id: number; name: string; x: number; z: number }[] {
-    return [...this.remotes].flatMap(([id, r]) => (r.shown ? [{ id, name: r.name, x: r.shown.x, z: r.shown.z }] : []));
+  get positions(): { id: number; name: string; x: number; z: number; mobile: boolean; tag: boolean }[] {
+    return [...this.remotes].flatMap(([id, r]) => (r.shown ? [{ id, name: r.name, x: r.shown.x, z: r.shown.z, mobile: r.mobile, tag: this.tagged.has(id) }] : []));
   }
   furnitureOccupied(x: number, y: number, z: number): boolean {
     for (const player of this.remotes.values()) {
@@ -117,11 +131,10 @@ export class Net implements System {
 
   get others(): string[] { return [...this.remotes.values()].map((r) => r.name); }
 
-  /** Enter a room, under `name` if given. Reconnects by itself if the connection drops, until leave(). */
-  join(room: string, name?: string): void {
-    if (this.room === room && (!name || name === this.opts.name)) return;
+  /** Enter a room and reconnect if the connection drops, until leave(). */
+  join(room: string): void {
+    if (this.room === room) return;
     this.leave();
-    if (name) this.opts = { ...this.opts, name };
     this.room = room;
     if (Date.now() < this.quotaUntil) {
       this.connection = "quota";
@@ -179,7 +192,7 @@ export class Net implements System {
 
   /** The ride of a player close enough to climb onto that has room, if any. */
   private rideTarget(): number {
-    if (!this.online || this.seats.has(this.selfId) || this.walker.riding || this.walker.squirrel || this.walker.indoors) return 0;
+    if (!this.online || this.walker.onFootOnly || this.seats.has(this.selfId) || this.walker.riding || this.walker.squirrel || this.walker.indoors) return 0;
     const p = this.walker.pose;
     let best = 0, near: number = CONFIG.rides.mountRange;
     for (const [id, r] of this.remotes) {
@@ -245,6 +258,10 @@ export class Net implements System {
     return true;
   }
 
+  sendTag(msg: TagOut): void {
+    if (this.online) this.ws!.send(JSON.stringify(msg));
+  }
+
   throwSnowball(shot: SnowThrow): void {
     if (this.online) this.ws!.send(JSON.stringify(shot));
   }
@@ -279,6 +296,11 @@ export class Net implements System {
     if (this.online) this.sendHit(id, yaw, 0);
   }
 
+  askRace(route: string): void { if (this.online) this.ws!.send(JSON.stringify({ t: "rask", route })); }
+  postRace(route: string, sec: number, token: string | null): void {
+    if (this.online) this.ws!.send(JSON.stringify({ t: "rtime", route, sec, ...(token && mayReceiveToken(this.opts.url, import.meta.env.DEV) ? { token } : {}) }));
+  }
+
   private sendHit(id: number, yaw: number, move: number): void {
     this.ws!.send(JSON.stringify({ t: "hit", to: id, yaw, move }));
   }
@@ -295,7 +317,14 @@ export class Net implements System {
     if (this.online && token && mayReceiveToken(this.opts.url, import.meta.env.DEV)) this.ws!.send(JSON.stringify({ t: "sky", offset, weather, token }));
   }
 
-  /** Signed in or renamed while in the room: tell the room. */
+  /** Admin only (the relay checks the token): pose as the Chancellor or Mr. C, or null to restore your own look. */
+  setDisguise(disguise: Disguise, token: string | null): void {
+    if (!this.online) return;
+    if (disguise === null) { this.ws!.send(JSON.stringify({ t: "disguise", disguise: null })); return; }
+    if (token && mayReceiveToken(this.opts.url, import.meta.env.DEV)) this.ws!.send(JSON.stringify({ t: "disguise", disguise, token }));
+  }
+
+  /** Account identity changed: tell the room. */
   setName(name: string): void {
     this.opts = { ...this.opts, name };
     this.hi();
@@ -308,7 +337,7 @@ export class Net implements System {
   }
 
   private hi(): void {
-    if (this.online) this.ws!.send(JSON.stringify({ t: "hi", name: this.opts.name, look: this.opts.look ?? null, social: true }));
+    if (this.online) this.ws!.send(JSON.stringify({ t: "hi", name: this.opts.name, look: this.opts.look ?? null, social: true, ...(this.opts.mobile ? { mobile: true } : {}) }));
   }
 
   private connect(): void {
@@ -368,18 +397,28 @@ export class Net implements System {
     if (m.t === "fsae") { this.fsaeHooks?.rest((this.fsaeRest = m.at)); return; }
     if (m.t === "heli") { if (m.h !== undefined) this.sharedHelis = HELI_COUNT; this.setHeli(m.h ?? 0, m.state, m.take); return; }
     if (m.t === "snow") { if (m.id !== this.selfId) this.onSnowThrow(m); return; }
+    if (m.t === "rboard") { this.onRaceBoard(m.route, m.board); return; }
     if (m.t === "unsent") { this.onUnsent(); return; }
+    if (m.t === "tag") { this.onTag(m.game, m.left ?? 0, m.loser); return; }
+    if (m.t === "tinvited" || m.t === "trefused") { this.onTagNote(m); return; }
     if (m.t === "sky") { this.onSky(m.offset, m.weather); return; }
-    if (m.t === "say") { if (m.id !== this.selfId) this.onChat(m.name, m.text); return; }
+    if (m.t === "say") {
+      if (m.id === this.selfId) return;
+      const who = this.remotes.get(m.id), at = who?.shown;
+      who?.say(m.text);
+      this.onChat(m.name, m.text, at ? { id: m.id, x: at.x, z: at.z } : undefined);
+      return;
+    }
     if (m.t === "hit") { this.onHit(m.yaw, m.move, this.nameOf(m.from)); return; }
     if (m.t === "hello") { this.selfId = m.id; this.social = m.social === true; return; }
-    if (m.t === "leave") { this.remove(m.id); this.seats.delete(m.id); this.changed(); return; }
+    if (m.t === "leave") { this.retire(m.id); this.seats.delete(m.id); this.changed(); return; }
     if (m.id === this.selfId) return;
     // The relay lists who was already there before it sends the car, so a join after that is someone arriving.
     if (!this.remotes.has(m.id) && this.fsaeRest !== undefined) this.onJoin(m.name);
     this.remove(m.id); // a join for someone we know is a new look
+    for (const l of this.left) if (l.who.name === m.name) l.age = Infinity; // they are back: the real one replaces the NPC they left (it goes on the next update)
     this.kit ??= new RemoteKit(this.scene);
-    const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look, (x, z) => this.heightAt(x, z));
+    const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look, (x, z) => this.heightAt(x, z), m.disguise ?? null, m.mobile === true);
     rp.hidden = aboardAny(this.helis, m.id) >= 0;
     const d = this.seats.get(m.id);
     if (d) rp.anchor = () => this.rideOf(d); // they were already riding along when we arrived
@@ -397,8 +436,21 @@ export class Net implements System {
     this.remotes.delete(id);
   }
 
+  /** Someone left: their avatar turns into an NPC where they stood. */
+  private retire(id: number): void {
+    const r = this.remotes.get(id);
+    this.remotes.delete(id);
+    if (!r) return;
+    const pose = r.retire(performance.now());
+    if (!pose) { r.dispose(); return; }
+    const ground = this.heightAt(pose.x, pose.z), L = CONFIG.leftBehind;
+    const walks = pose.seatHeight === undefined && Math.abs(pose.y - ground) < 0.6; // not in a chair, not on a roof or bridge
+    this.left.push({ who: r, age: 0, walk: walks ? new Wanderer(pose.x, pose.z, pose.yaw, this.walkGraph, L) : null });
+  }
+
   private clear(): void {
     this.social = false;
+    this.onTag(null, 0, undefined);
     this.selfId = 0;
     this.fsaeRest = undefined;
     this.fsaeHooks?.follow(null, 0);
@@ -408,6 +460,8 @@ export class Net implements System {
     this.walker.leaveSeat();
     for (const r of this.remotes.values()) r.dispose();
     this.remotes.clear();
+    for (const l of this.left) l.who.dispose();
+    this.left = [];
   }
 
   update(dt: number): void {
@@ -417,6 +471,19 @@ export class Net implements System {
     const sendInterval = 1 / sendHz;
     const delayMs = N.delayMs + (sendInterval - 1 / N.sendHz) * 1000;
     for (const r of this.remotes.values()) r.update(dt, now, delayMs);
+    const me = this.walker.body.position;
+    this.left = this.left.filter((l) => {
+      l.age += dt;
+      if (l.walk) {
+        const w = l.walk;
+        w.step(dt);
+        l.who.push({ x: w.x, y: this.heightAt(w.x, w.z), z: w.z, yaw: w.yaw, speed: w.speed, vy: 0, grounded: true, slide: false, glide: false, squirrel: false, ride: 0, down: false, punch: false }, now);
+      }
+      l.who.update(dt, now, delayMs);
+      const at = l.who.shown, gone = leftBehindDone(l.age, at ? Math.hypot(at.x - me.x, at.z - me.z) : Infinity);
+      if (gone) l.who.dispose();
+      return !gone;
+    });
     this.shareFsae(dt);
     if (!this.online) return;
     this.sendT += dt;

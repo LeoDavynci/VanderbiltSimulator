@@ -1,3 +1,4 @@
+import earcut from "earcut";
 import { describe, expect, it } from "vitest";
 import { LANGFORD } from "../../shared/fitLangford";
 import { gridPoint } from "../../shared/grid";
@@ -5,6 +6,7 @@ import { specFor } from "../../shared/buildingSpecs";
 import { planBuildingEntrances, walkingDoor } from "../../src/world/buildingEntrances";
 import { emptyMesh } from "../../src/world/buildingGeometry";
 import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
+import { addLangford } from "../../src/world/langfordExterior";
 import { addGuardianSpirit } from "../../src/world/langfordBronze";
 
 const id = "way/370611111", name = "Langford Auditorium", base = 4.63;
@@ -14,6 +16,15 @@ const floor = buildingWalkSurfaces([{ id, name, footprint: [at(-576.4, 126.5)], 
   new Map([[id, spec]]), () => base);
 
 describe("Langford Auditorium and Medical Research Building IV", () => {
+  it("keeps both the plain glass and the MRB IV rail grid reflection-free", () => {
+    const mesh = emptyMesh();
+    addLangford(mesh, LANGFORD.grid, base, () => base, earcut);
+    const u = mesh.glass!.uvs.filter((_, i) => i % 2 === 0);
+    expect(u).toContain(1);
+    expect(u).toContain(2);
+    expect(u.every(x => x === 1 || x >= 2)).toBe(true);
+  });
+
   it("aligns the recessed east doors and north steps with their landings and prompts", () => {
     expect(spec.massing).toBe(LANGFORD);
     const doors = planBuildingEntrances({ id, name, massing: spec.massing }, base, [], () => base);

@@ -3,7 +3,7 @@ import { clinicLinks, eastArc, hospitalLinks, hospitalPiers, pierceArc } from ".
 import { gridPoint } from "../../shared/grid";
 import { detailOf, emptyMesh, type MeshData, type Pt, type V } from "./buildingGeometry";
 import type { HeightAt } from "./buildingBase";
-import { face } from "./buildingMasonry";
+import { clearGlassUV, face } from "./buildingMasonry";
 import { addBox, addCylinder } from "./buildingParts";
 import { addBeam, type GridPoint3 } from "./interiorParts";
 import { addGroundPavement } from "./buildingPaving";
@@ -62,7 +62,7 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
     const pane = (m: MeshData, d: number, c: Color) => {
       const left = pt(0, d),
         right = pt(1, d);
-      face(m, [at(...left, y), at(...right, y), at(...right, y + h), at(...left, y + h)], [nx, 0, nz], c);
+      face(m, [at(...left, y), at(...right, y), at(...right, y + h), at(...left, y + h)], [nx, 0, nz], c, m === glass ? clearGlassUV : undefined);
     };
     if (back) pane(detail, depth - 0.034, blackGlass);
     pane(glass, depth, tint);
@@ -124,7 +124,7 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
   function canopy(a: number, b: number, w: number, d: number, y: number) {
     const center = (a + b) / 2;
     for (const atW of [w, w + d]) box(center, atW, y - 0.14, b - a, 0.17, 0.3, silver);
-    face(glass, [at(a, w, y), at(b, w, y), at(b, w + d, y), at(a, w + d, y)], [0, 1, 0], [0.59, 0.81, 0.84, 0.55]);
+    face(glass, [at(a, w, y), at(b, w, y), at(b, w + d, y), at(a, w + d, y)], [0, 1, 0], [0.59, 0.81, 0.84, 0.55], clearGlassUV);
     const count = Math.ceil((b - a) / 1.52);
     for (let i = 0; i <= count; i++) {
       const u = a + ((b - a) * i) / count;

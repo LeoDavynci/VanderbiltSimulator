@@ -22,7 +22,7 @@ function make(scene: Scene, name: string, fill: (ctx: CanvasRenderingContext2D, 
   fill(tex.getContext() as unknown as CanvasRenderingContext2D, size, rng(seed));
   tex.update(true);
   tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
-  tex.anisotropicFilteringLevel = 8;
+  tex.anisotropicFilteringLevel = (scene.metadata as { maxAnisotropy?: number } | null)?.maxAnisotropy ?? 8;
   return tex;
 }
 
@@ -71,9 +71,9 @@ export function speckleTexture(scene: Scene): DynamicTexture {
   }, 23);
 }
 
-export function brickWalkTexture(scene: Scene): DynamicTexture {
-  const p = G.brickWalk;
-  return make(scene, "brickWalk", (ctx, size, random) => {
+export function brickWalkTexture(scene: Scene, promenade = false): DynamicTexture {
+  const p = promenade ? { ...G.brickWalk, ...G.promenade } : G.brickWalk;
+  return make(scene, promenade ? "promenade" : "brickWalk", (ctx, size, random) => {
     const unit = size / p.cells;
     ctx.fillStyle = p.mortar;
     ctx.fillRect(0, 0, size, size);

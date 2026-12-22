@@ -1,4 +1,3 @@
-import { inGreekRow } from "../props/greekRow";
 import type { Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
@@ -189,7 +188,7 @@ export async function loadAmbientLife(
   // Same trees the renderer draws: broadleaf, in the play zone, clear of buildings, at the same enlarged size. Otherwise squirrels run up trees that are not there.
   const T = CONFIG.trees, footprints = buildings.map((b) => b.footprint);
   const drawn = trees
-    .filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !inGreekRow(t.x, t.z) && !inTreeClearing(t.x, t.z) && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : T.buildingClearFrac))
+    .filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !inTreeClearing(t.x, t.z) && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : T.buildingClearFrac))
     .concat(plantedTrees().filter((t) => t.height >= 3));
   trees = fitCrowns(drawn, keepOutWalls(buildings), treeShape, (t) => cappedTreeHeight(t.height) / T.sizeMul)
     .map((t) => ({ ...t, color: leafColor(t), height: t.height * T.sizeMul, crownRadius: t.crownRadius * T.sizeMul }));

@@ -1,3 +1,5 @@
+import { pathGeometry } from "../../src/world/pathGeometry";
+import { CONFIG } from "../../src/core/config";
 import { expect, it } from "vitest";
 import { inArea } from "../../src/world/groundCover";
 import { indexSurfaces, surfaceClearance, surfaceLayout } from "../../src/world/surfaceLayout";
@@ -40,4 +42,38 @@ it("checks grass reach against actual road and sidewalk footprints across chunks
   expect(clearance(129.5, 15)).toBeGreaterThan(0.3);
   expect(clearance(128.01, 6.5)).toBeLessThan(0.3);
   expect(clearance(128.01, 8)).toBeGreaterThan(0.3);
+});
+
+it("keeps the promenade border continuous and panel cuts out of intersections", () => {
+  const chunks = indexSurfaces([
+    { ...horizontal, pavers: true },
+    { ...walk([[5,1],[5,19]]), kind: "concrete" },
+    { ...walk([[1,10],[19,10]]), kind: "concrete" },
+  ], []);
+  for (const cx of [0,1]) {
+    const { result } = surfaceLayout(chunks.get(cx + ",0")!, cx, 0);
+    const at = (x: number, z: number) => result.filter(a => inArea(x,z,a)).map(a => a.kind);
+    const x = cx ? 128.01 : 127.99;
+    expect(at(x,5)).toEqual(["pavers"]);
+    expect(at(x,5.91)).toEqual(["edging"]);
+    if (!cx) {
+      expect(at(5,5.91)).toEqual(["edging"]);
+      expect(at(5,6.05)).toEqual(["concrete"]);
+      expect(at(5,10)).toEqual(["concrete"]);
+      expect(at(5,15.4)).toEqual(["joint"]);
+    }
+  }
+});
+
+it("packs transferable path buffers with terrain heights and matching attributes", () => {
+  const ground = indexSurfaces([horizontal], []).get("0,0")!;
+  const { t } = pathGeometry({ ground, items: [], cx: 0, cz: 0 }, () => false,
+    { heightAt: () => 5, meshHeightAt: () => 5 });
+  const vertices = t.positions.length / 3;
+  expect(vertices).toBeGreaterThan(0);
+  expect(t.positions[1]).toBeCloseTo(5 + CONFIG.paths.heights.road);
+  expect(t.normals).toHaveLength(vertices * 3);
+  expect(t.colors).toHaveLength(vertices * 4);
+  expect(t.uvs).toHaveLength(vertices * 2);
+  expect(t.indices.every(i => i < vertices)).toBe(true);
 });

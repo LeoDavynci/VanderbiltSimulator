@@ -21,7 +21,10 @@ function photo(
     hfov,
   };
 }
+const rearLights = photo(9, -457.2, 55.7, -447.4, 49.4, 2.85, 76, 3.35);
 export const ZBT_VIEWS = [
+  { ...rearLights, hour: 18 + 19 / 60 },
+  { ...rearLights, name: "fit-zbt-10", hour: 21 },
   photo(6088, -418, 57, -427, 40, 2, 75),
   photo(6089, -432, 56, -422, 41, 2, 75),
   photo(6092, -445.5, 64, -445.5, 49, 2.18, 82),

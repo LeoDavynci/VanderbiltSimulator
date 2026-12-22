@@ -11,6 +11,8 @@ export interface InteriorLight { x: number; y: number; z: number; range: number;
 
 /** One lighting group of an interior: its meshes are lit only by its own lights when there are several groups. */
 export interface InteriorLayer {
+  /** Floors sharing an open stair or atrium can opt into a common visibility group. */
+  renderGroup?: string;
   solid: MeshData;
   detail: MeshData;
   glass: MeshData;
@@ -47,7 +49,7 @@ export interface InteriorBuild extends InteriorLayer {
   tintedWindows?: MeshData;
   clear?: MeshData; // see-through glass
   elevators?: InteriorElevator[];
-  decals?: { mesh: MeshData; size: number; paint: (ctx: CanvasRenderingContext2D) => void };
+  decals?: { surfaceFinish?:boolean; mesh: MeshData; size: number; paint: (ctx: CanvasRenderingContext2D) => void };
   shutter?: { initiallyOpen?: boolean; target: BuildingEntrance; mesh: MeshData; lift: number; seconds: number };
 }
 
@@ -117,7 +119,10 @@ export function addPrism(m: MeshData, grid: number, poly: readonly (readonly [nu
 
 /** Square-section beam between two grid points (rafters, sloped handrails, truss webs). */
 export function addBeam(m: MeshData, grid: number, a: GridPoint3, b: GridPoint3, width: number, depth: number, color: readonly number[]): void {
-  const p0 = toWorld(grid, a), p1 = toWorld(grid, b);
+  addWorldBeam(m, toWorld(grid, a), toWorld(grid, b), width, depth, color);
+}
+
+export function addWorldBeam(m: MeshData, p0: V, p1: V, width: number, depth: number, color: readonly number[]): void {
   const d = sub(p1, p0);
   if (Math.hypot(d[0], d[1], d[2]) < 1e-4) return;
   const dir = unit(d);

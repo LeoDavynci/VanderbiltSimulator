@@ -5,7 +5,9 @@ import type { InstanceSet } from "../props/instanceSet";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
+import type { Input } from "../core/input";
 import { el, uiRoot } from "../ui/dom";
+import { isTouchDevice } from "../ui/touch";
 import { MeteorWizard } from "./meteorWizard";
 import { debrisHeight, approachShake, scatter } from "./meteorEffects";
 import type { Walker } from "../player/walker";
@@ -13,19 +15,12 @@ import type { DestructibleBuildings, RisingBuildings } from "../world/buildings"
 
 export class MeteorSandbox implements System {
   readonly runWhenPaused = true;
+  readonly active = true;
   selected = false;
-  private session = false;
-
-  get active(): boolean { return this.session && !this.online(); }
-
-  setSession(active: boolean): void {
-    if (this.session === active) return;
-    this.session = active;
-    this.selected = false;
-    this.readyAt = this.missUntil = this.rumble = this.walker.meteorRumble = 0;
-    if (!active) this.restore(true, false);
-  }
   private notice = el("div", "u-meteor-notice u-hud", "", uiRoot());
+  private noticeText = el("span", "u-meteor-msg", "", this.notice);
+  private restoreBtn = el("button", "u-meteor-restore", "RESTORE", this.notice);
+  private readonly touch = isTouchDevice();
   private readyAt = 0;
   private missUntil = 0;
   private rebuildAt = 0;
@@ -46,8 +41,8 @@ export class MeteorSandbox implements System {
   private debris: { mesh: Mesh; buffer: Float32Array; origin: Vector3; age: number; speeds: ReturnType<typeof scatter>[] }[] = [];
 
   constructor(private scene: Scene, private events: EventBus, private walker: Walker, private buildings: DestructibleBuildings,
-    private onChunksChanged: () => void, private online: () => boolean, private heightAt: (x: number, z: number) => number, private paused: () => boolean,
-    private colliders: Colliders, private scenerySets: readonly InstanceSet[], private hasGround: (x: number, z: number) => boolean) {
+    private onChunksChanged: () => void, private heightAt: (x: number, z: number) => number, private paused: () => boolean,
+    private colliders: Colliders, private scenerySets: readonly InstanceSet[], private hasGround: (x: number, z: number) => boolean, private input?: Input) {
     this.material = new StandardMaterial("meteor", scene);
     this.debrisMaterial = new StandardMaterial("meteorDebris", scene);
     this.debrisMaterial.diffuseColor = new Color3(0.45, 0.32, 0.25);
@@ -64,18 +59,22 @@ export class MeteorSandbox implements System {
     this.rock.emissiveColor = new Color3(0.28, 0.05, 0.01);
     this.wizard = new MeteorWizard(scene, walker, this.material);
     this.notice.hidden = true;
-    this.notice.setAttribute("role", "status");
+    this.noticeText.setAttribute("role", "status");
+    this.restoreBtn.type = "button";
+    this.restoreBtn.hidden = true;
+    this.restoreBtn.onpointerdown = (e) => e.stopPropagation();
+    this.restoreBtn.onclick = () => { this.restore(); this.restoreBtn.blur(); };
     window.addEventListener("keydown", this.onKey, true);
     window.addEventListener("mousedown", this.onMouse, true);
   }
 
   get aiming(): boolean {
-    return this.active && this.selected && !this.paused() && this.walker.enabled && !this.walker.indoors
-      && !this.walker.squirrel && !this.walker.riding && !this.walker.seated && !this.online();
+    return this.active && this.selected && (!this.input || this.input.active) && !this.paused() && this.walker.enabled && !this.walker.indoors
+      && !this.walker.squirrel && !this.walker.riding && !this.walker.seated;
   }
 
   private onKey = (event: KeyboardEvent): void => {
-    if (!document.pointerLockElement || this.paused() || event.repeat) return;
+    if ((!document.pointerLockElement && !this.touch) || this.paused() || event.repeat) return;
     if (event.code === "KeyN" && this.aiming) { event.stopImmediatePropagation(); this.restore(); }
     if (event.code === "KeyB" && this.aiming) { event.stopImmediatePropagation(); this.drop(); }
   };
@@ -167,16 +166,17 @@ export class MeteorSandbox implements System {
   update(dt: number): void {
     const now = performance.now(), c = CONFIG.meteor;
     if (this.rebuildAt && now >= this.rebuildAt) this.restore(false);
-    if (this.online() && (this.rebuildAt || this.meteor || this.rising)) this.restore(true, false);
     this.wizard.update(this.aiming);
+    if (this.aiming && this.input?.pressed("Mouse0")) this.drop();
     this.notice.hidden = !this.aiming;
+    this.restoreBtn.hidden = !this.touch || (!this.scars.length && !this.rebuildAt);
     const cooldown = Math.ceil((this.readyAt - now) / 1000);
     const ready = cooldown > 0 ? `Meteor ready in ${cooldown}s` : "Meteor ready";
-    let message = `${ready} · Aim and click`;
+    let message = `${ready} · ${this.touch ? "Aim and tap ACT" : "Aim and click"}`;
     if (this.meteor) message = "Meteor incoming";
     else if (cooldown > 0) message = ready;
     else if (now < this.missUntil) message = "Aim at the ground or a building to cast";
-    if (this.notice.textContent !== message) this.notice.textContent = message;
+    if (this.noticeText.textContent !== message) this.noticeText.textContent = message;
     if (this.paused()) { this.walker.meteorRumble = 0; return; }
     this.rumble = Math.max(0, this.rumble - dt);
     this.walker.meteorRumble = c.shakeRad * this.strength * (this.rumble / c.shakeSec) ** 2 * Math.sin(this.rumble * c.shakeHz * 2 * Math.PI);

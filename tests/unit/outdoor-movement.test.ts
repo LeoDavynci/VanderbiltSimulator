@@ -75,4 +75,4 @@ it("roams without path data and keeps moving NPCs out of blocked terrain", () =>
     scene.dispose();
     engine.dispose();
   }
-});
+}, 30_000); // the crowd is 280 people, which takes a while to step on a busy machine

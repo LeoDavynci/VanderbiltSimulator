@@ -1,5 +1,7 @@
+import { terrainStations, terrainSurfaceAt } from "./buildingFacadeGrade";
 import { gridPoint, toGrid } from "../../shared/grid";
 import type { Pavement } from "../../shared/buildingSpecs";
+import type { HeightAt } from "./buildingBase";
 import { TERRAIN_SPACING } from "../../shared/world";
 import { CONFIG } from "../core/config";
 import { signedArea, tri, vert, type MeshData, type V } from "./buildingGeometry";
@@ -9,8 +11,18 @@ interface Pavers { length: number; width: number; variation: readonly number[] }
 
 export function pavementLift({ y, tone, foundation }: Pavement): number {
   if (foundation) return 0;
-  const { plazaLift, checkerH } = CONFIG.massing;
+  const { plazaLift, checkerH, garden } = CONFIG.massing;
+  if (y === undefined && tone in garden.lift) return garden.lift[tone as keyof typeof garden.lift];
   return y === undefined ? plazaLift - (tone === "plaza" ? 0 : checkerH) : checkerH;
+}
+
+/** Height a pavement is draped on: the terrain plus its opt-in raise along u, or its level deck. */
+export function raisedGround(grid: number, { points, y, foundation, ...rest }: Pavement, baseY: number, groundAt: HeightAt): HeightAt {
+  if (y !== undefined) return () => baseY + y;
+  const raise = !foundation && "raise" in rest ? rest.raise : undefined;
+  if (!raise) return groundAt;
+  const us = points.map(([u]) => u), low = Math.min(...us), span = Math.max(...us) - low;
+  return (x, z) => groundAt(x, z) + raise[0] + (raise[1] - raise[0]) * Math.min(1, Math.max(0, (toGrid(grid, x, z)[0] - low) / span));
 }
 
 function* paverFaces(patch: Pt[], rgba: readonly number[], style?: Pavers): Iterable<{ outline: Pt[]; color: readonly number[] }> {
@@ -44,7 +56,7 @@ function clipTerrainHalf(ring: readonly Pt[], diagonal: number, side: number): P
 }
 
 /** Align paving to the terrain's triangle planes so colored inlays cannot cut through one another or the ground. */
-export function addGroundPavement(mesh: MeshData, ring: Pt[], lift: number, rgba: readonly number[], groundAt: (x: number, z: number) => number, style?: Pavers, bearing?: number): void {
+export function addGroundPavement(mesh: MeshData, ring: Pt[], lift: number, rgba: readonly number[], groundAt: (x: number, z: number) => number, style?: Pavers, bearing?: number, shade?: (x: number, z: number) => number): void {
   const { positions, indices } = polygonMesh(ring, 0);
   const point = (i: number): Pt => [positions[i * 3]!, positions[i * 3 + 2]!];
   const step = TERRAIN_SPACING;
@@ -73,7 +85,8 @@ export function addGroundPavement(mesh: MeshData, ring: Pt[], lift: number, rgba
             const h = side > 0
               ? h00 + (h10 - h00) * u + (h01 - h00) * v
               : h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v);
-            return vert(mesh, [x, h + lift, z], normal, [0, 0], color);
+            const k = shade?.(x, z);
+            return vert(mesh, [x, h + lift, z], normal, [0, 0], k === undefined ? color : color.map((c, i) => i < 3 ? c * k : c));
           });
           for (let j = 1; j < vertices.length - 1; j++) {
             if (Math.abs(signedArea([outline[0]!, outline[j]!, outline[j + 1]!])) > 1e-8) {
@@ -82,6 +95,33 @@ export function addGroundPavement(mesh: MeshData, ring: Pt[], lift: number, rgba
           }
         }
       }
+    }
+  }
+}
+
+/** Close the exposed edge under raised tiles. The base follows the same
+ * triangle breaks as the paving, including the diagonal on sloping lawns. */
+export function addPavingBase(mesh: MeshData, ring: Pt[], lift: number, groundAt: (x: number, z: number) => number): void {
+  const side = Math.sign(signedArea(ring));
+  const color = CONFIG.massing.tones.rowConcrete;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
+    const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
+    if (!length) continue;
+    const normal: V = [side * dz / length, 0, -side * dx / length];
+    let bottom = -1, top = -1, last = -1;
+    for (const t of [...terrainStations(a, b)].sort((l, r) => l - r)) {
+      if ((t - last) * length < 1e-5) continue;
+      const x = a[0] + dx * t, z = a[1] + dz * t, y = terrainSurfaceAt(groundAt, x, z);
+      const low = vert(mesh, [x, y, z], normal, [0, 0], color);
+      const high = vert(mesh, [x, y + lift, z], normal, [0, 0], color);
+      if (bottom >= 0) {
+        tri(mesh, bottom, top, high, normal);
+        tri(mesh, bottom, high, low, normal);
+      }
+      bottom = low;
+      top = high;
+      last = t;
     }
   }
 }

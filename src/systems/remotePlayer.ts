@@ -1,13 +1,15 @@
 import { immersion } from "../../shared/villagePool";
 import type { MountedAction } from "../player/mountedStrike";
-import type { PlayingEmote } from "../player/emotes";
+import { EmoteRelease, type PlayingEmote } from "../player/emotes";
 import { Color3, LinesMesh, Mesh, MeshBuilder, Vector3, type InstancedMesh, type Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
+import { speechBeats } from "./voiceMath";
 import { BODY_BACK } from "../vehicles/carPhysics";
 import { Avatar, vertexColorMaterial } from "../player/avatar";
 import { ragdollPose, restFor } from "../player/knock";
 import { advancePhase, avatarPose, poseKind, strideLen, wheelSpin, type AvatarState } from "../player/avatarAnim";
 import type { Look } from "../player/character";
+import { disguiseName, disguiseTagLift, type Disguise } from "../player/disguise";
 import { push, sample, type Snap } from "../net/interp";
 import { newWebTrack, remoteWebState } from "../player/remoteWebPose";
 import { hillPitch } from "../player/rideFit";
@@ -16,6 +18,7 @@ import type { NetPose, NetSkid, RideCode } from "../net/protocol";
 import { seatSpot } from "../net/seat";
 import { buildCarMesh, buildRideMeshes } from "../world/vehicleMeshes";
 import { SquirrelRig } from "../world/squirrelMesh";
+import { npcName, standingPose } from "../net/leftBehind";
 import { disposeTag, makeNameTag, placeTag } from "./nameTag";
 import { DroneKit, RemotePilot } from "./remoteDrone";
 import { pilotFacing, pilotGaze, turnPilot } from "./remoteDroneMath";
@@ -44,22 +47,24 @@ export class RemoteKit {
 // Another player: their avatar, the bike or car under them, and a name above. Drawn from snapshots about delayMs in the past.
 export class RemotePlayer {
   private emote: PlayingEmote | undefined;
+  private readonly emoteRelease = new EmoteRelease(CONFIG.emotes.releaseSec);
   private mountedAction: MountedAction | undefined;
   private avatar: Avatar;
   private buf: Snap[] = [];
   private koT = -1; private punchT = -1; // seconds into a knockdown / a swing, -1 when not
   private phase = 0; private crank = 0; private time = 0; private spin = 0;
   private kind = ""; private blendT = 0;
+  private gait = { speed: 0, yaw: NaN, accel: 0, yawRate: 0, grounded: true, airVy: 0, landT: Infinity, landVy: 0 }; // weight inputs, as the walker tracks its own
   private ride: { code: RideCode; root: TransformNode; wheels: TransformNode[] } | null = null;
-  private readonly tag: Mesh;
+  private tag: Mesh;
   private readonly pilot: RemotePilot; // their drone, and the goggles and radio they fly it with, while they fly
   private faceYaw = 0; private facing = false; // how a pilot is turned toward their drone; facing: faceYaw is in use
   private rope: LinesMesh | null = null; // the web line, made the first time they web
   private squirrel: { rig: SquirrelRig; build: number; y: number } | null = null; // their squirrel, while they play as one
   private webTrack = newWebTrack(); private ropeMode = 0; private ropeT = 0; // web poses and flips; rope mode and seconds in it
 
-  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null, private heightAt: (x: number, z: number) => number = () => 0) {
-    this.avatar = new Avatar(scene, (look ?? undefined) as Look | undefined);
+  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null, private heightAt: (x: number, z: number) => number = () => 0, private disguise: Disguise = null, readonly mobile = false) {
+    this.avatar = new Avatar(scene, (look ?? undefined) as Look | undefined, true, disguise);
     this.avatar.setVisible(false); // until the first snapshot says where
     this.tag = this.makeTag();
     this.pilot = new RemotePilot(scene, () => kit.drone, this.avatar, id, name);
@@ -67,7 +72,26 @@ export class RemotePlayer {
 
   push(pose: NetPose, now: number): void { push(this.buf, { t: now, pose }); }
 
-  private makeTag(): Mesh { return makeNameTag(this.scene, String(this.id), this.name); }
+  private makeTag(npc = false): Mesh {
+    const shown = this.disguise ? disguiseName(this.disguise) : this.name;
+    return makeNameTag(this.scene, npc ? `${this.id}npc` : `${this.id}${this.disguise ?? ""}`, npc ? npcName(shown) : shown, npc || this.disguise ? undefined : this.mobile ? "phone" : "laptop"); // a disguise or an NPC shows no device
+  }
+
+  /** Mouths a chat line. */
+  say(text: string): void { this.avatar.face.talk(speechBeats(text, this.id)); }
+
+  /** They left. Stand where they were, on foot, as an NPC with its own name plate. Null when they were never drawn: nothing to leave behind. */
+  retire(now: number): NetPose | null {
+    const s = this.shown;
+    if (!s) return null;
+    const pose = standingPose(s, this.heightAt);
+    this.anchor = null;
+    this.hidden = false;
+    this.buf = [{ t: now, pose }];
+    disposeTag(this.tag);
+    this.tag = this.makeTag(true);
+    return pose;
+  }
 
   private setRide(code: RideCode): void {
     if (this.ride?.code === code) return;
@@ -89,7 +113,7 @@ export class RemotePlayer {
         wheels.push(n);
       }
     }
-    for (const m of root.getChildMeshes()) m.layerMask = CONFIG.render.sharedLayerMask;
+    for (const m of root.getChildMeshes()) m.layerMask = CONFIG.render.sharedLayerMask | CONFIG.render.streetlightReceiverMask;
     this.ride = { code, root, wheels };
   }
 
@@ -122,9 +146,18 @@ export class RemotePlayer {
     if (!mounted) this.mountedAction = undefined;
     else if (this.mountedAction?.kind !== mounted) this.mountedAction = { kind: mounted, elapsed: 0 };
     else this.mountedAction.elapsed += dt;
+    const g = this.gait, ease = 1 - Math.exp(-A.inputRate * dt);
+    if (dt > 0 && !Number.isNaN(g.yaw)) {
+      g.accel += ((s.speed - g.speed) / dt - g.accel) * ease;
+      g.yawRate += (Math.atan2(Math.sin(s.yaw - g.yaw), Math.cos(s.yaw - g.yaw)) / dt - g.yawRate) * ease;
+    }
+    if (s.grounded && !g.grounded) { g.landT = 0; g.landVy = g.airVy; } else g.landT += dt;
+    if (!s.grounded) g.airVy = s.vy;
+    g.speed = s.speed; g.yaw = s.yaw; g.grounded = s.grounded;
     const state: AvatarState = {
+      accel: g.accel, yawRate: g.yawRate, landT: g.landT, landVy: g.landVy,
       mountedStrike: this.mountedAction,
-      emote: this.emote,
+      emote: this.emoteRelease.track(this.emote, dt),
       seat: fsae ? "racecar" : s.seatHeight ? "chair" : undefined, seatHeight: fsae ? CONFIG.fsae.rider.hipY : s.seatHeight,
       swim: s.grounded && !s.ride && !s.squirrel ? immersion(s.x, s.y, s.z) : 0,
       mode: "walk", speed: s.speed, grounded: s.grounded, vy: s.vy, slide: s.slide, ride: kind,
@@ -173,7 +206,8 @@ export class RemotePlayer {
     }
     const head = s.squirrel && !a ? CONFIG.squirrel.eyeHeight * N.squirrelTagLift // a squirrel's tag floats just over it
       : (s.seatHeight ?? CONFIG.student.height) * this.avatar.root.scaling.y + (s.seatHeight ? CONFIG.furniture.seatedTagLift : 0);
-    placeTag(this.scene, this.tag, s.x, s.y + head + N.tagHeight, s.z, this.hidden);
+    const tagLift = this.disguise && !s.squirrel && !s.seatHeight ? disguiseTagLift(this.disguise) : N.tagHeight;
+    placeTag(this.scene, this.tag, s.x, s.y + head + tagLift, s.z, this.hidden);
   }
 
   /** Their squirrel, built for their build on first sight and rebuilt if it changes. Climbing speed comes from how fast they rise. */

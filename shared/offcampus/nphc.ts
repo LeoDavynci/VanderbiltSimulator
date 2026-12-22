@@ -354,7 +354,7 @@ for (const u of [-376.57, -375.38, -374.19, -373, -371.81, -370.62]) {
   box(u, 6.19, 0.4, 1.18, 0.97, 0.095, "limestone");
 }
 box(-379, 9.88, -0.68, 3.56, 4.27, 0.99, "patio");
-box(-379, 4.98, -0.73, 2.64, 1.96, 0.29, "patio");
+// The terrain-following approach meets the bottom tread directly.
 for (let i = 0; i < 9; i++) {
   shrubs.push({
     u: -371 + i * 0.78,

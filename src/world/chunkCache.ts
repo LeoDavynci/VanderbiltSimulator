@@ -8,7 +8,7 @@ export interface PackedMesh {
   positions: Float32Array;
   normals: Float32Array;
   uvs: Float32Array;
-  colors: Float32Array;
+  colors: Float32Array | Uint8Array; // bytes hold 0..1 as 0..255
   indices: Uint32Array;
 }
 
@@ -16,10 +16,13 @@ export interface CachedBuildingChunk {
   walls: Array<{ id: string; key: FacadeKey; mesh: PackedMesh }>;
   roofs: PackedMesh;
   roofDetail: PackedMesh | null;
+  solid?: PackedMesh; // collided with, never drawn
+  tiles?: { near?: PackedMesh; far?: PackedMesh }[]; // planted sites, each tile in a close-up and a light version
+  lamps?: PackedMesh;
   glass?: PackedMesh;
   roofAccent: PackedMesh | null;
   signs: PlacedSign[];
-  casters: { positions: Float32Array; normals: Float32Array; indices: Uint32Array } | null;
+  casters: { positions: Float32Array; normals: Float32Array; colors: Float32Array; indices: Uint32Array } | null;
   entrances: BuildingEntrance[];
 }
 
@@ -68,51 +71,53 @@ function openDb(): Promise<IDBDatabase | null> {
 
 /** In-browser persistent chunk cache backed by IndexedDB. Gracefully no-ops when unavailable. */
 export class BuildingChunkCache {
-  private db: Promise<IDBDatabase | null>;
+  private readonly db = openDb();
+  private readonly recent = new Map<string, CachedBuildingChunk>();
 
-  constructor() {
-    this.db = openDb();
+  constructor(private version: string, private limit: number) {}
+
+  get(key: string): CachedBuildingChunk | undefined {
+    const chunk = this.recent.get(key);
+    if (chunk) this.remember(key, chunk);
+    return chunk;
   }
 
-  /** Load all cached chunks matching `version`; drops any entries from older builds. */
-  async loadAll(version: string): Promise<Map<string, CachedBuildingChunk>> {
-    const out = new Map<string, CachedBuildingChunk>();
-    const db = await this.db;
-    if (!db) return out;
-    return new Promise((resolve) => {
-      try {
-        const tx = db.transaction(STORE, "readwrite");
-        const store = tx.objectStore(STORE);
-        const req = store.openCursor();
-        req.onsuccess = () => {
-          const cur = req.result;
-          if (!cur) return;
-          const v = cur.value as StoredEntry;
-          if (v.version === version) out.set(v.key, v.chunk);
-          else cur.delete();
-          cur.continue();
-        };
-        tx.oncomplete = () => resolve(out);
-        tx.onerror = tx.onabort = () => resolve(out);
-      } catch {
-        resolve(out);
-      }
-    });
+  remember(key: string, chunk: CachedBuildingChunk): void {
+    this.recent.delete(key);
+    this.recent.set(key, chunk);
+    if (this.recent.size > this.limit) this.recent.delete(this.recent.keys().next().value!);
   }
 
-  /** Persist a built chunk in the background; errors (e.g. quota) are ignored. */
-  async put(version: string, key: string, chunk: CachedBuildingChunk): Promise<void> {
+  async prepare(key: string): Promise<void> {
+    if (this.recent.has(key)) return;
     const db = await this.db;
     if (!db) return;
-    await new Promise<void>((resolve) => {
+    await new Promise<void>(resolve => {
       try {
-        const tx = db.transaction(STORE, "readwrite");
-        tx.objectStore(STORE).put({ key, version, chunk } satisfies StoredEntry);
-        tx.oncomplete = () => resolve();
-        tx.onerror = tx.onabort = () => resolve();
-      } catch {
-        resolve();
-      }
+        const req = db.transaction(STORE).objectStore(STORE).get(key);
+        req.onsuccess = () => {
+          const entry: StoredEntry | undefined = req.result;
+          if (entry?.version === this.version && !this.recent.has(key)) this.remember(key, entry.chunk);
+          resolve();
+        };
+        req.onerror = () => resolve();
+      } catch { resolve(); }
     });
+  }
+
+  async put(key: string, chunk: CachedBuildingChunk): Promise<void> {
+    this.remember(key, chunk);
+    await this.persist(key, chunk);
+  }
+
+  /** Queue the write and clone its data before the worker transfers the mesh buffers. */
+  async persist(key: string, chunk: CachedBuildingChunk): Promise<void> {
+    const db = await this.db;
+    if (!db) return;
+    try {
+      const tx = db.transaction(STORE, "readwrite");
+      tx.onerror = event => event.preventDefault(); // Disk quota and other cache errors are recoverable.
+      tx.objectStore(STORE).put({ key, version: this.version, chunk } satisfies StoredEntry);
+    } catch { /* Cache writes are optional. */ }
   }
 }

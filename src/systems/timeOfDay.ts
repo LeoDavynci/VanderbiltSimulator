@@ -1,34 +1,47 @@
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
-import { sharedHour } from "../net/clock";
+import { campusTime, type CampusTime } from "../net/campusTime";
 
-/** Advance an hour-of-day (0..24) by dt real seconds, wrapping at 24. */
-export const advanceHour = (hour: number, dt: number, dayMinutes: number): number =>
-  (hour + (dt * 24) / (dayMinutes * 60)) % 24;
+const wrap24 = (h: number): number => ((h % 24) + 24) % 24;
 
-// Owns the game clock and tells the UI about it. Lighting (P2-1) will read the same hour later.
+// Owns the game clock and tells the UI about it. The world's time is the real time in Nashville, plus an offset only an admin can set (solo or for a room).
+// The offset is never saved: it clears when the admin goes back to the title or leaves the room, and the clock is real time again.
 export class TimeOfDay implements System {
   private lastMinute = -1;
-  /** In a multiplayer room the clock follows the wall clock, the same for everyone; the settings slider and freeze do nothing. */
-  synced = false;
-  /** Hours an admin added to the shared clock. */
+  /** Hours an admin added to the real time, 0..24. */
   offset = 0;
-  frozen = false; // set from the settings panel to hold the sun where it is
+  /** The time shown, 0..24. Assigning it from outside (a screenshot script) sets the offset to match. */
+  hour: number;
+  private shown: number;
+  private real: CampusTime;
+  private sec = -1;
 
-  constructor(private events: EventBus, public hour: number = CONFIG.time.startHour) {}
-
-  /** Jump the clock to an hour (0..24). Works while frozen. */
-  set(hour: number): void {
-    if (this.synced) return;
-    this.hour = ((hour % 24) + 24) % 24;
-    this.lastMinute = Math.floor(this.hour * 60);
-    this.events.emit("timeChanged", { hour: this.hour });
+  constructor(private events: EventBus, private now: () => number = Date.now) {
+    this.real = campusTime(now(), CONFIG.time.zone);
+    this.hour = this.shown = this.real.hour;
   }
 
-  update(dt: number): void {
-    if (this.synced) this.hour = (sharedHour(Date.now(), CONFIG.net.dayMinutes, CONFIG.time.startHour) + this.offset) % 24;
-    else if (!this.frozen) this.hour = advanceHour(this.hour, dt, CONFIG.time.dayLengthMinutes);
+  /** The real Nashville hour, without the offset. */
+  get realHour(): number { return this.real.hour; }
+  /** The real date in Nashville (today's weekday is the one My NPC follows). */
+  get date(): CampusTime { return this.real; }
+
+  /** Jump the clock to an hour (0..24), as an admin does. */
+  set(hour: number): void {
+    this.offset = wrap24(hour - this.real.hour);
+    this.refresh();
+  }
+
+  update(_dt: number): void {
+    const sec = Math.floor(this.now() / 1000);
+    if (sec !== this.sec) { this.sec = sec; this.real = campusTime(this.now(), CONFIG.time.zone); }
+    if (this.hour !== this.shown) this.offset = wrap24(this.hour - this.real.hour);
+    this.refresh();
+  }
+
+  private refresh(): void {
+    this.hour = this.shown = wrap24(this.real.hour + this.offset);
     const minute = Math.floor(this.hour * 60);
     if (minute !== this.lastMinute) { this.lastMinute = minute; this.events.emit("timeChanged", { hour: this.hour }); }
   }

@@ -17,8 +17,11 @@ export function isRemovedGroundArea(ring: readonly Pt[], boxes: readonly Removed
   }));
 }
 
-export const inArea = (x: number, z: number, { rings }: GroundArea): boolean =>
-  pointInPolygon(x, z, rings[0]!) && !rings.slice(1).some((hole) => pointInPolygon(x, z, hole));
+export const inArea = (x: number, z: number, { rings }: GroundArea): boolean => {
+  if (!pointInPolygon(x, z, rings[0]!)) return false;
+  for (let i = 1; i < rings.length; i++) if (pointInPolygon(x, z, rings[i]!)) return false;
+  return true;
+};
 
 /** Triangulate with holes, then split long edges so the surface follows the terrain. */
 export function areaMesh(rings: readonly Pt[][], y: number, maxEdge: number, heightAt: (x: number, z: number) => number = () => 0): MeshData {

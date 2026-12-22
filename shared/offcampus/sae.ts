@@ -603,6 +603,7 @@ export const SAE: Override = {
       },
     ],
     walks: [
+      { points: [[-511.68, -24.2], [-504.4, -24.2]], width: 2.48, tone: "sidewalk" },
       {
         points: [
           [-539.84, -8.46],

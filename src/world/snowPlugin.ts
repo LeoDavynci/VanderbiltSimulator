@@ -5,10 +5,11 @@ import { MaterialPluginBase, type StandardMaterial, type UniformBuffer } from "@
 export interface SnowState { cover: number; light: number } // cover 0..1 lying snow, light 0..1 how bright it reads (dark at night)
 
 /** How one kind of surface takes snow: it whitens where the normal points up between flatFrom and flatTo (0 = sideways wall, 1 = flat), and patch 0..1 breaks the edge into patches. */
-export interface SnowLook { flatFrom: number; flatTo: number; patch: number; strength: number; lift: number }
+export interface SnowLook { flatFrom: number; flatTo: number; patch: number; strength: number; lift: number; bare?: boolean } // bare: only vertices marked in CONFIG.weather.snowMark take snow
 
 export const GROUND_SNOW: SnowLook = { flatFrom: 0.3, flatTo: 0.6, patch: 0.3, strength: 1, lift: CONFIG.weather.depthGround };
 export const ROOF_SNOW: SnowLook = { flatFrom: 0.5, flatTo: 0.85, patch: 0.1, strength: 1, lift: CONFIG.weather.depthRoof };
+export const DETAIL_SNOW: SnowLook = { ...ROOF_SNOW, bare: true };
 export const LEAF_SNOW: SnowLook = { flatFrom: 0.45, flatTo: 0.95, patch: 0.7, strength: 0.85, lift: 0 }; // only the tops of crowns frost over
 
 /** Pure: how much of a surface is snow, 0..1. Mirrors the GLSL below. up is the normal's y, noise a 0..1 hash of where it is. */
@@ -19,7 +20,7 @@ export function snowAmount(cover: number, up: number, noise: number, look: SnowL
   return Math.min(1, flat * edge * look.strength * Math.min(1, cover * 1.5));
 }
 
-export const isGroundSnowMaterial = (name: string): boolean => /^(terrainMat|paths\d+|brickPaths|grass\w*Mat)$/.test(name);
+export const isGroundSnowMaterial = (name: string): boolean => /^(terrainMat|paths\d*|brickPaths|grass\w*Mat)$/.test(name);
 
 /** Sample the shader's ground patch noise at a pick point. */
 export function groundSnowAt(cover: number, x: number, z: number, up: number): number {
@@ -46,23 +47,35 @@ export class SnowPlugin extends MaterialPluginBase {
   }
   getClassName(): string { return "SnowPlugin"; }
   getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string; vertex: string } {
-    return { ubo: [{ name: "snowCover", size: 1, type: "float" }, { name: "snowLight", size: 1, type: "float" }, { name: "snowLook", size: 4, type: "vec4" }, { name: "snowLift", size: 1, type: "float" }],
-      fragment: "uniform float snowCover; uniform float snowLight; uniform vec4 snowLook;", vertex: "uniform float snowCover; uniform float snowLift;" };
+    return { ubo: [{ name: "snowCover", size: 1, type: "float" }, { name: "snowLight", size: 1, type: "float" }, { name: "snowLook", size: 4, type: "vec4" }, { name: "snowLift", size: 1, type: "float" }, { name: "snowBare", size: 1, type: "float" }],
+      fragment: "uniform float snowCover; uniform float snowLight; uniform vec4 snowLook;", vertex: "uniform float snowCover; uniform float snowLift; uniform float snowBare;" };
   }
   bindForSubMesh(ub: UniformBuffer): void {
     ub.updateFloat("snowCover", this.state.cover);
     ub.updateFloat("snowLight", this.state.light);
     ub.updateFloat("snowLift", this.look.lift);
+    ub.updateFloat("snowBare", this.look.bare ? 1 : 0);
     ub.updateFloat4("snowLook", this.look.flatFrom, this.look.flatTo, this.look.patch, this.look.strength);
   }
   getCustomCode(shaderType: string): { [point: string]: string } | null {
     if (shaderType === "vertex") {
       // The layer has depth: up-facing surfaces rise with the cover, so it builds up and melts down slowly instead of just changing colour.
-      return { CUSTOM_VERTEX_UPDATE_POSITION: "#ifdef NORMAL\n positionUpdated.y += snowLift * snowCover * smoothstep(0.3, 0.9, normalUpdated.y);\n #endif" };
+      return { CUSTOM_VERTEX_DEFINITIONS: "varying float vSnowTakes;",
+        CUSTOM_VERTEX_UPDATE_POSITION: `
+        float sStill = 0.0, sRise = 0.0;
+        #ifdef VERTEXCOLOR
+        sStill = 1.0 - step(0.005, abs(color.a - ${CONFIG.weather.snowMark.still.toFixed(3)}));
+        sRise = 1.0 - step(0.005, abs(color.a - ${CONFIG.weather.snowMark.rise.toFixed(3)}));
+        #endif
+        vSnowTakes = max(1.0 - snowBare, max(sStill, sRise));
+        #ifdef NORMAL
+        positionUpdated.y += snowLift * snowCover * smoothstep(0.3, 0.9, normalUpdated.y) * vSnowTakes * (1.0 - sStill);
+        #endif` };
     }
     if (shaderType !== "fragment") return null;
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: `
+        varying float vSnowTakes;
         float snowHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         float snowVal(vec2 p) {
           vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -70,7 +83,7 @@ export class SnowPlugin extends MaterialPluginBase {
         }
         float snowFbm(vec2 p) { return 0.6 * snowVal(p) + 0.3 * snowVal(p * 2.3 + 7.1) + 0.1 * snowVal(p * 5.1 + 3.7); }`,
       CUSTOM_FRAGMENT_BEFORE_FOG: `
-        if (snowCover > 0.001) {
+        if (snowCover > 0.001 && vSnowTakes > 0.5) {
           float sUp = clamp((normalW.y - snowLook.x) / (snowLook.y - snowLook.x), 0.0, 1.0);
           sUp = sUp * sUp * (3.0 - 2.0 * sUp);
           float sNoise = snowFbm(vPositionW.xz * 0.35);

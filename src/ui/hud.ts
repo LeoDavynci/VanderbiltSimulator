@@ -4,7 +4,8 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import type { SaveData } from "../core/save";
 import { el, uiRoot } from "./dom";
-import { formatClock } from "./format";
+import { formatClock, formatDate } from "./format";
+import { campusTime } from "../net/campusTime";
 import { keyLabel } from "../core/input";
 import { hintId, hintsFor, type Hint, type HintCtx } from "./hintMath";
 import { Minimap, type MapPose } from "./mapView";
@@ -63,17 +64,25 @@ export class Hud implements System {
     svg.append(hub, rim); gear.appendChild(svg);
     gear.onclick = () => events.emit("openScreen", { screen: "settings" });
 
+    const tapKey = (code: string): void => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { code }));
+      window.dispatchEvent(new KeyboardEvent("keyup", { code }));
+    };
     const promptText = el("span", "");
     const promptKey = el("kbd", "", "E", this.prompt);
     this.prompt.appendChild(promptText);
     this.root.appendChild(this.prompt);
-    let door = "", ride = "", seat = "", info = false;
+    let door = "", ride = "", seat = "", talk = "", race = "", talking = false, info = false;
     const showPrompt = (): void => {
-      const text = info ? seat || ride || door : door || seat || ride; // a door in reach wins E, unless it has nothing to press
-      promptKey.hidden = info && !seat && !ride;
+      const sit = talking ? "" : talk || seat; // someone to talk to wins E over a free seat
+      const text = race || (info ? sit || ride || door : door || sit || ride); // standing in the race ring wins E // a door in reach wins E, unless it has nothing to press
+      promptKey.hidden = info && !sit && !ride && !race;
       if (text) promptText.textContent = text;
       this.prompt.classList.toggle("out", !text);
+      this.prompt.classList.toggle("tappable", !!text && !promptKey.hidden);
     };
+    this.prompt.onpointerdown = (e) => { if (this.prompt.classList.contains("tappable")) e.stopPropagation(); };
+    this.prompt.onclick = () => { if (this.prompt.classList.contains("tappable")) tapKey("KeyE"); };
     const menu = el("div", "u-prompt out", "", this.root);
     const fade = el("div", "u-fade out", "", this.root);
     this.showHints = (list) => {
@@ -106,11 +115,18 @@ export class Hud implements System {
       events.on("doorPrompt", ({ text, info: only }) => { door = text; info = only === true; showPrompt(); }),
       events.on("aboardTip", ({ text }) => { this.tip.replaceChildren(); this.tip.hidden = !text; if (text) { el("kbd", "", "E", this.tip); el("span", "", text, this.tip); } }),
       events.on("furniturePrompt", ({ text }) => { seat = text; showPrompt(); }),
+      events.on("talkPrompt", ({ text, talking: on }) => { talk = text; talking = !!on; showPrompt(); }),
+      events.on("racePrompt", ({ text }) => { race = text; showPrompt(); }),
       events.on("ridePrompt", ({ text }) => { ride = text; showPrompt(); }),
       events.on("elevatorMenu", ({ floors }) => {
         if (floors.length) {
           menu.replaceChildren(el("span", "", "Floor"));
-          for (const f of floors) el("kbd", "", f, menu);
+          for (const f of floors) {
+            const b = el("button", "u-elev-btn", f, menu);
+            b.type = "button";
+            b.onpointerdown = (e) => e.stopPropagation();
+            b.onclick = () => { tapKey(f === "B" ? "KeyB" : `Digit${f}`); b.blur(); };
+          }
         }
         menu.classList.toggle("out", !floors.length);
       }),
@@ -158,7 +174,7 @@ export class Hud implements System {
     if ((this.hintT -= dt) <= 0) { this.hintT = 0.25; this.refreshHints(); }
     if ((this.weatherT -= dt) <= 0) {
       this.weatherT = 1;
-      this.weather.textContent = this.opts.weather().toUpperCase();
+      this.weather.textContent = `${this.opts.weather().toUpperCase()} · ${formatDate(campusTime(Date.now(), CONFIG.time.zone))}`;
       const count = this.opts.online?.() ?? null; // null when not in a room, so no count to show
       this.online.hidden = count === null;
       if (count !== null) this.online.textContent = `${count} ONLINE`;

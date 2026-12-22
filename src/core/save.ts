@@ -34,7 +34,7 @@ export function funSettings(save: Pick<SaveData, "settings">): FunSettings {
 
 export interface SaveData {
   version: 1;
-  position: { x: number; y: number; z: number };
+  position?: { x: number; y: number; z: number }; // where the player last stood on foot (a doorstep when indoors); older saves hold 0,0,0 for none
   mode: string;
   timeOfDay: number;
   discovered: string[];
@@ -49,28 +49,32 @@ export interface SaveData {
   statsOwner?: string; // the account id these counters and finds were last combined with
   bestRunSec?: number;
   bestSnowScore?: number;
+  newsSeen?: string; // id of the last NEW THIS WEEK popup shown
   swingTipSeen?: boolean; // the first-time web swing tip has been shown
-  name?: string;
   look?: Look; // character screen choice, normalized on load
   settings: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; quality?: Tier; resolution?: number; fpsCap?: number; renderDistance?: number; fun?: FunSettings }; // quality unset means pick from hardware
 }
 
 export const defaultSave = (): SaveData => ({
   version: 1,
-  position: { x: 0, y: 0, z: 0 },
   mode: "student",
   timeOfDay: CONFIG.time.startHour,
   discovered: [],
-  settings: { sensitivity: 1, volume: 0.7, firstPerson: false, resolution: CONFIG.ui.resolutionDefault },
+  settings: { sensitivity: 1, volume: 0.7, firstPerson: false }, // resolution and fpsCap unset so quality tier defaults apply
 });
 
 // A missing, corrupt, or wrong-version save starts fresh and never throws.
-export function loadSave(store: Pick<Storage, "getItem"> = localStorage): SaveData {
+export function loadSave(store: Pick<Storage, "getItem"> & Partial<Pick<Storage, "setItem">> = localStorage): SaveData {
   try {
     const raw = store.getItem(CONFIG.save.key);
-    const data = raw ? (JSON.parse(raw) as SaveData) : null;
+    const data = raw ? (JSON.parse(raw) as SaveData & { name?: unknown }) : null;
     const d = defaultSave();
-    return data?.version === 1 ? { ...d, ...data, settings: { ...d.settings, ...data.settings } } : d;
+    if (data?.version !== 1) return d;
+    const hadName = "name" in data;
+    delete data.name;
+    const save: SaveData = { ...d, ...data, settings: { ...d.settings, ...data.settings } };
+    if (hadName && store.setItem) writeSave(save, store as Pick<Storage, "setItem">);
+    return save;
   } catch {
     return defaultSave();
   }

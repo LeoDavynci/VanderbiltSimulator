@@ -117,7 +117,7 @@ const promenadeEdges = [
   [430, 141, 221], [568, 138, 222], [647, 130, 235], [710, 135, 233],
   [830, 144, 231], [925, 150, 221], [985, 153, 209], [promenadeEnd, 156, 194],
 ] as const;
-export const CARMICHAEL_PROMENADE_END = gridPoint(grid, u(175), w(promenadeEnd));
+export const CARMICHAEL_PROMENADE_END = gridPoint(grid, u(175), w(promenadeEnd - 3));
 export const CARMICHAEL_PROMENADE_SIDEWALK = gridPoint(grid, u(132), w(-62));
 const promenadeBorder = 10;
 const promenadeWest: Span[] = promenadeEdges.map(([y, x]) => [x, y]);

@@ -19,13 +19,13 @@ const stillsDir = process.argv[2] === "--stills" ? resolve(process.argv[3] ?? "s
 // Appended to the game's config module as it is served, so the world loads at settings far past what a laptop could play.
 const MAX_DETAIL = `
 Object.assign(CONFIG.streaming, { loadRadiusChunks: 24, unloadRadiusChunks: 25, maxLoadsPerFrame: 64, opBudgetMs: 1000 });
-Object.assign(CONFIG.fog, { start: 900, end: 3600 });
+Object.assign(CONFIG.fog, { start: 2200, end: 5200 }); // the whole map is loaded, so the haze only softens the far edge
 Object.assign(CONFIG.props, { treeLodFar: [700, 1700, 2300], treeBlobFar: 5000, benchLodFar: [300, 900], nearRadius: 250, refillSec: 0 });
 Object.assign(CONFIG.lighting, { shadowMapSize: 8192, shadowHalfExtent: 600 });
 Object.assign(CONFIG.quality.tiers.high, { cascades: 1 }); // one huge shadow map: no visible seam between cascades
-Object.assign(CONFIG.crowd, { count: 650, range: 220, recycleRange: 240, spawnMin: 0, spawnAttempts: 40 });
+Object.assign(CONFIG.crowd, { count: 1200, range: 380, recycleRange: 400, spawnMin: 0, spawnAttempts: 40 });
 Object.assign(CONFIG.schedule, { spawnEvery: 0, rushEvery: 0 });
-Object.assign(CONFIG.traffic, { count: 40, range: 500, recycleRange: 560 });
+Object.assign(CONFIG.traffic, { count: 120, range: 800, recycleRange: 860 });
 Object.assign(CONFIG.grass, { radiusCells: 10, max: 160000 });
 `;
 

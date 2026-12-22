@@ -1,5 +1,5 @@
 import { MOUNTED_KICK, MOUNTED_SLAP, mountedStrike, strikeIsKick, strikeSide, type MountedAction, type MountedStrike } from "./mountedStrike";
-import type { Emote, PlayingEmote } from "./emotes";
+import { EmoteRelease, type Emote, type PlayingEmote } from "./emotes";
 import type { FurnitureSeat } from "../props/furnitureSeats";
 import type { Colliders } from "../props/colliders";
 import { knockAt, launch, ragdollPose, restFor } from "./knock";
@@ -7,8 +7,10 @@ import { type AbstractMesh, Color3, type LinesMesh, Matrix, Mesh, MeshBuilder, R
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
+import type { ActorRef } from "./actorCue";
 import { Avatar } from "./avatar";
 import type { Look } from "./character";
+import type { Disguise } from "./disguise";
 import { advancePhase, avatarPose, type FlipKind, poseKind, smoothYaw, strideLen, type AvatarState } from "./avatarAnim";
 import { defaultFun, type FunSettings, type FunToy } from "../core/save";
 import { capSpeed, diveVy, glideVelocity, releaseVelocity, swingPivot, swingRopeLen, swingStep, type V3, webKind, zipCatchDamp, zipLaunch } from "./funMoves";
@@ -106,6 +108,7 @@ export class Walker implements System {
   private slideCool = 0;
   private ride: RideSpec | null = null;
   private emote: PlayingEmote | undefined;
+  private readonly emoteRelease = new EmoteRelease(CONFIG.emotes.releaseSec);
   private furniture: { seat: FurnitureSeat; returnTo: Walker["pose"] } | null = null;
   private seatFollow: (() => { x: number; y: number; z: number; yaw: number; speed: number } | null) | null = null; // riding along: where the driver's seat spot is
   private rideV = 0;
@@ -127,9 +130,10 @@ export class Walker implements System {
   private airT = 0; // seconds since last grounded
   flying = false;
   noFly = false; // multiplayer: no flight (the drone is still allowed)
+  onFootOnly = false; // in a game of tag: walking and running only, no rides, flight, web swing or teleport
   admin = false; // flies anywhere, the lobby included
   /** Flight is for admins, and for everyone on dev and localhost while alone. */
-  get canFly(): boolean { return this.admin || (CONFIG.features.flight && !this.noFly); }
+  get canFly(): boolean { if (this.onFootOnly) return false; return this.admin || (CONFIG.features.flight && !this.noFly); }
   private gliding = false;
   private swinging = false;
   private swingPivot: V3 = { x: 0, y: 0, z: 0 };
@@ -172,6 +176,7 @@ export class Walker implements System {
   /** Diving: falling fast on purpose (charge key held in the air). */
   diving = false;
   mouseSwingBlocked = false; // set by the snowball fight, which owns left click while a round runs
+  meteorAiming: () => boolean = () => false; // set by meteor sandbox while aiming, so clicks/ACT drop meteors instead of punching
   private rope: LinesMesh;
   sensitivityScale = 1; // from the settings menu
   fovDeg: number = C.fovThirdDeg; // third person vertical field of view from the settings menu, first person keeps its offset
@@ -196,6 +201,8 @@ export class Walker implements System {
   private blend = 0; // 0 third person, 1 first person
   private fixedView: { pos: Vector3; target: Vector3 } | null = null;
   private avatar: Avatar;
+  private lastLook?: Look;
+  private disguise: Disguise = null;
   private avatarYaw = 0;
   /** Set while aboard the helicopter: the facing the others see, since the body itself does not turn. */
   heliYaw: number | null = null;
@@ -220,7 +227,7 @@ export class Walker implements System {
     // The capsule is an invisible collider (ellipsoid), center is half the height above the feet. The avatar is the visual.
     this.body = MeshBuilder.CreateCapsule("player", { height: S.height, radius: S.radius }, scene);
     this.body.isVisible = false;
-    this.avatar = new Avatar(scene);
+    this.avatar = new Avatar(scene, undefined, "player");
     this.body.ellipsoid = new Vector3(S.radius, S.height / 2, S.radius);
     this.body.checkCollisions = false; // never collide with ourselves in ray picks
     this.body.isPickable = false;
@@ -258,10 +265,20 @@ export class Walker implements System {
     if (snap) this.blend = on ? 1 : 0;
   }
 
-  /** Rebuild the avatar meshes with a new look. */
+  /** Rebuild the avatar meshes with a new look. Keeps any active admin disguise. */
   setLook(look: Look): void {
+    this.lastLook = look;
     this.avatar.dispose();
-    this.avatar = new Avatar(this.scene, look);
+    this.avatar = new Avatar(this.scene, look, "player", this.disguise);
+    this.updateAvatar(0);
+  }
+
+  /** Admin disguise: pose as the Chancellor or Mr. C, or pass null to restore your own look. */
+  setDisguise(disguise: Disguise, look?: Look): void {
+    if (look) this.lastLook = look;
+    this.disguise = disguise;
+    this.avatar.dispose();
+    this.avatar = new Avatar(this.scene, this.lastLook, "player", disguise);
     this.updateAvatar(0);
   }
 
@@ -551,7 +568,7 @@ export class Walker implements System {
     const P = A.punch, before = this.punchT;
     this.punchT = tick(this.punchT, dt);
     // Left click throws snowballs during a round (mouseSwingBlocked), so leave it to that.
-    if (!this.mouseSwingBlocked && this.input.pressed("Mouse0") && this.near && this.ko < 0 && this.punchT === 0 && this.mode === "walk" && !this.ride && !this.flying) {
+    if (!this.mouseSwingBlocked && !this.meteorAiming() && this.input.pressed("Mouse0") && this.near && this.ko < 0 && this.punchT === 0 && this.mode === "walk" && !this.ride && !this.flying) {
       this.punchT = P.sec;
       this.avatarYaw = Math.atan2(this.near.x - this.body.position.x, this.near.z - this.body.position.z);
       this.punchMove = Math.floor(Math.random() * P.moves.length);
@@ -604,13 +621,15 @@ export class Walker implements System {
     else if (this.mode !== "walk") this.avatarYaw = smoothYaw(this.avatarYaw, this.yaw, dt);
     else if (this.zipCatch > 0) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.swingHit.x - this.body.position.x, this.swingHit.z - this.body.position.z), dt * 2); // turn to the zip before the fling
     else if (!this.punching && hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
+    else if (this.talkingTo) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.talkingTo.x - this.body.position.x, this.talkingTo.z - this.body.position.z), dt);
     if (dt > 0) g.yawRate += (Math.atan2(Math.sin(this.avatarYaw - yaw0), Math.cos(this.avatarYaw - yaw0)) / dt - g.yawRate) * k;
     if (this.swinging) { // the arm is fixed when the web fires; only the lean follows which side of us the anchor is on, with a dead zone so it does not flicker
       const side = (this.swingHit.x - this.body.position.x) * Math.cos(this.yaw) - (this.swingHit.z - this.body.position.z) * Math.sin(this.yaw);
       if (Math.abs(side) > 1) this.webTilt = side > 0 ? -1 : 1;
     }
     const state: AvatarState = {
-      mountedStrike: this.mountedAction, emote: this.emote, seat: this.furniture ? (this.furniture.seat.kind === "bench" ? "bench" : "chair") : this.carRider && this.ride ? "racecar" : undefined, seatHeight: this.furniture?.seat.height ?? (this.carRider && this.ride ? this.carRider.hipY : undefined),
+      player: this.avatar.player && !this.avatar.acting,
+      mountedStrike: this.mountedAction, emote: this.emoteRelease.track(this.emote, dt), seat: this.furniture ? (this.furniture.seat.kind === "bench" ? "bench" : "chair") : this.carRider && this.ride ? "racecar" : undefined, seatHeight: this.furniture?.seat.height ?? (this.carRider && this.ride ? this.carRider.hipY : undefined),
       swim: this.swimDepth, mode: this.mode, speed: hs, grounded: this.grounded, vy: this.vy, slide: this.slideT > 0, slideP: this.slideT > 0 ? 1 - this.slideT / M.slideSec : undefined,
       ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
       phase: this.ride ? this.crank : this.phase, time: this.time, climbT: this.climbT,
@@ -623,10 +642,11 @@ export class Walker implements System {
     this.wake.update(this.scene, this.body.position.x, this.body.position.z, this.avatarYaw,
       state.swim ?? 0, this.time * 2 * Math.PI * CONFIG.swim.strokeHz, hs);
     const kind = poseKind(state);
+    state.cup = !!(this.lastLook?.cup && state.player && kind === "ground" && !state.emote && !this.droneAct && !this.punching && this.ko < 0);
     if (kind !== g.kind) { g.kind = kind; g.blendT = A.blendSec; }
     g.blendT = Math.max(0, g.blendT - dt);
     // Ease only across a change of state; no easing on a ride (the feet would trail the pedals) or while walking (they would skate).
-    this.avatar.apply(this.ko >= 0 ? ragdollPose(this.koMove, this.ko, this.koRest) : avatarPose(state), this.ride || g.blendT <= 0 || this.ko >= 0 ? 0 : dt);
+    this.avatar.apply(this.ko >= 0 ? ragdollPose(this.koMove, this.ko, this.koRest) : avatarPose(state), this.ride || g.blendT <= 0 || this.ko >= 0 ? 0 : dt, state.cup);
     this.avatar.setGlider(this.gliding && !this.swinging);
     this.avatar.setRiding(!!this.ride);
     this.avatar.place(this.body.position.x, this.shownFeetY(), this.body.position.z, this.avatarYaw);
@@ -667,7 +687,7 @@ export class Walker implements System {
       this.diving = this.jumped = this.jumpCuttable = this.sprinting = false;
       this.slideT = this.rollT = this.buffer = this.coyote = this.zipPoseT = 0;
       const swim = CONFIG.swim;
-      const speed = i.held("ShiftLeft") || i.held("ShiftRight") ? swim.sprint : swim.pace;
+      const speed = i.held("ShiftLeft") ? swim.sprint : swim.pace;
       const v = capSpeed(this.vx, this.vz, swim.sprint);
       ({ x: this.vx, z: this.vz } = approachVel({x:v.vx,z:v.vz}, dir.x*speed, dir.z*speed, swim.drag*dt));
       this.move(dt,true);
@@ -679,7 +699,7 @@ export class Walker implements System {
     this.diving = false; // set again below unless a swing takes this step
     if (this.updateSwing(dt, fun, dir)) return;
     this.diving = fun && !this.grounded && !this.gliding && this.funKey("dive", true) && this.mode === "walk";
-    const sprint = i.held("ShiftLeft") || i.held("ShiftRight");
+    const sprint = i.held("ShiftLeft");
     this.sprinting = sprint && this.grounded && !this.ride;
     const speed = paceSpeed(sprint);
     const hs = Math.hypot(this.vx, this.vz);
@@ -773,7 +793,7 @@ export class Walker implements System {
    */
   private updateSwing(dt: number, fun: boolean, dir: { x: number; z: number }): boolean {
     const r = this.funKey("swing", true), click = this.input.held(FM.keys.swingMouse);
-    const m = click && !this.mouseSwingBlocked && !this.near && this.punchT === 0; // next to someone the click punches instead
+    const m = click && !this.mouseSwingBlocked && !this.meteorAiming() && !this.near && this.punchT === 0; // next to someone the click punches instead
     const freshR = r && !this.rPrev, freshM = m && !this.mousePrev;
     this.rPrev = r; this.mousePrev = click; // the raw button, so a held punch click cannot turn into a web later
     if (freshR) this.webAuto = true;
@@ -956,7 +976,7 @@ export class Walker implements System {
   /** Points the web can reach inside the window, as screen fractions: circles boost, diamonds swing. `best` is where a click would go. */
   get webMarkers(): { x: number; y: number; kind: "zip" | "swing" | "hit"; best: boolean }[] {
     const n = this.near;
-    if (n && this.enabled && !this.mouseSwingBlocked && !this.squirrel && !this.ride && !this.flying && this.mode === "walk" && this.ko < 0) {
+    if (n && this.enabled && !this.mouseSwingBlocked && !this.meteorAiming() && !this.squirrel && !this.ride && !this.flying && this.mode === "walk" && this.ko < 0) {
       const sp = this.project(new Vector3(n.x, n.y + CONFIG.avatar.punch.markY, n.z));
       return sp ? [{ x: sp.x, y: sp.y, kind: "hit", best: true }] : [];
     }
@@ -1332,8 +1352,19 @@ export class Walker implements System {
     return this.ride !== null;
   }
 
+  /** Who we are talking to: stand facing them until we move. null lets go. */
+  talkingTo: { x: number; z: number } | null = null;
+
+  get swimming(): boolean { return this.swimDepth > 0; }
+  get disguised(): boolean { return this.disguise !== null; }
+
   /** The student's rig, for the mode switch animations to squash, hop and read the hands of. */
   get avatarView(): Avatar { return this.avatar; }
+  /** For scene cues. Moving, riding, emoting and the like take the player back at once; a scene never walks them. */
+  get actor(): ActorRef {
+    return { avatar: () => this.avatar, seated: () => !!this.furniture,
+      busy: () => !this.canSit || this.punching || !!this.emote || Math.hypot(this.vx, this.vz) > CONFIG.avatar.turnMinSpeed };
+  }
 
   mount(spec: RideSpec): void {
     this.stand();

@@ -1,4 +1,5 @@
 import { CONFIG } from "../core/config";
+import { mulberry32 } from "../props/ambientMath";
 
 export type RGB = readonly [number, number, number];
 
@@ -8,6 +9,7 @@ export interface Look {
   heritage: number; skin: number; height: number; build: number; hairStyle: number;
   top: number; bottom: number; bottomColor: number; shoes: number; shoeColor: number; bag: number; bagColor: number;
   glasses: number; hat: number; hatColor: number; scarf: number; scarfColor: number; headphones: number; cup: number;
+  faceShape: number; brows: number; eyeColor: number;
 }
 
 const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
@@ -27,6 +29,12 @@ const SHOE = palette([["#ebebe6", "White"], ["#1d1d1f", "Black"], ["#8b8f95", "G
 const BAG = palette([["#b83826", "Brick"], ["#1f2125", "Black"], ["#26407a", "Navy"], ["#2f7d5a", "Green"], ["#6b7580", "Grey"], ["#d9a21f", "Mustard"],
   ["#8a5a3a", "Leather"], ["#e49abb", "Pink"], ["#d8cbb0", "Canvas"]]);
 
+// The first is the near black every face had, so an old save keeps it.
+const EYES = palette([["#120e0d", "Dark"], ["#4a2c17", "Brown"], ["#6b5321", "Hazel"], ["#2f6a40", "Green"], ["#2f62a0", "Blue"], ["#69737d", "Grey"]]);
+
+export const EYE_COLORS: readonly RGB[] = EYES.colors;
+export const FACE_SHAPES: readonly { id: string; label: string }[] = [{ id: "original", label: "Original" }, { id: "soft", label: "Soft" }, { id: "angular", label: "Angular" }];
+export const BROWS: readonly { id: string; label: string }[] = [{ id: "original", label: "Original" }, { id: "straight", label: "Straight" }, { id: "arched", label: "Arched" }];
 export const HAIR_COLORS: readonly RGB[] = HAIR.colors;
 export const CLOTH_COLORS: readonly RGB[] = CLOTH.colors;
 export const SKIN_TONES: readonly RGB[] = SKIN.colors;
@@ -111,6 +119,19 @@ export const LOOK_FIELDS: readonly { key: LookIndexKey; label: string; options: 
   { key: "cup", label: "Coffee", options: CUPS },
 ];
 
+/** Face detail, shaped like LOOK_FIELDS but apart from it: the crowd has no faces, and randomLook's decks must not shift. Option 0 is the original face. */
+export const FACE_FIELDS: typeof LOOK_FIELDS = [
+  { key: "faceShape", label: "Face shape", options: FACE_SHAPES.map((o) => o.label) },
+  { key: "brows", label: "Eyebrows", options: BROWS.map((o) => o.label) },
+  { key: "eyeColor", label: "Eye color", options: EYES.labels, colors: EYE_COLORS },
+];
+
+/** Face detail for a named or seated person, from its own stream of their stable seed so nothing else about them changes. */
+export function faceVariety(seed: number): Pick<Look, "faceShape" | "brows" | "eyeColor"> {
+  const rng = mulberry32((seed ^ 0x5eedface) >>> 0), pick = (n: number) => Math.floor(rng() * n);
+  return { faceShape: pick(FACE_SHAPES.length), brows: pick(BROWS.length), eyeColor: pick(EYE_COLORS.length) };
+}
+
 /** The two on/off fields, labeled like LOOK_FIELDS: option 0 is false, option 1 true. */
 export const LOOK_TOGGLES: readonly { key: "female"; label: string; options: readonly [string, string] }[] = [
   { key: "female", label: "Body", options: ["Male", "Female"] },
@@ -122,6 +143,7 @@ export const defaultLook = (): Look => ({
   female: false, hair: 0, cloth: 4, heritage: 0, skin: 2, height: 2, build: 1, hairStyle: 1,
   top: HOODIE, bottom: 0, bottomColor: 0, shoes: 0, shoeColor: 0, bag: 1, bagColor: 0,
   glasses: 0, hat: 0, hatColor: 0, scarf: 0, scarfColor: 0, headphones: 0, cup: 0,
+  faceShape: 0, brows: 0, eyeColor: 0,
 });
 const LONG_HAIR = 3, SHORT_HAIR = 1;
 
@@ -130,7 +152,7 @@ export function normalizeLook(raw?: Partial<Look> | null): Look {
   const d = defaultLook(), female = typeof raw?.female === "boolean" ? raw.female : d.female;
   const idx = (v: unknown, n: number, fallback: number) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < n ? (v as number) : fallback);
   const out: Look = { ...d, female, hairStyle: female ? LONG_HAIR : SHORT_HAIR };
-  for (const f of LOOK_FIELDS) out[f.key] = idx(raw?.[f.key], f.options.length, out[f.key]);
+  for (const f of [...LOOK_FIELDS, ...FACE_FIELDS]) out[f.key] = idx(raw?.[f.key], f.options.length, out[f.key]);
   // saves from when the hoodie was a separate switch
   const hoodie = (raw as { hoodie?: boolean } | null | undefined)?.hoodie;
   if (hoodie === true) out.top = HOODIE;

@@ -1,8 +1,8 @@
 // Pure exterior parts for landmark-style buildings (see docs/building-reconstruction-guide.md section 3).
-// All parts are written into one vertex-colored MeshData, so they ride along with the roof mesh at no extra draw call.
+// Exterior parts share the roof mesh except for sides batched into a fitted masonry material.
 import { CONFIG } from "../core/config";
 import { openingStation, overlapsHeight, type FacadeOpening } from "./buildingFacadeOpenings";
-import { planGable, signedArea, tri, vert, type GablePlan, type MeshData, type Pt, type V } from "./buildingGeometry";
+import { addWallFace, type WallFinish, planGable, signedArea, tri, vert, type GablePlan, type MeshData, type Pt, type V } from "./buildingGeometry";
 
 const P = CONFIG.landmarkParts;
 type Rgba = readonly number[];
@@ -17,14 +17,14 @@ export function seeded(seed: string): () => number {
 export function pointInRing(x: number, z: number, ring: readonly Pt[]): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [ax, az] = ring[j]!, [bx, bz] = ring[i]!;
+    const a = ring[j]!, b = ring[i]!, ax = a[0], az = a[1], bx = b[0], bz = b[1]; // indexed reads: array destructuring allocated an iterator per call
     if ((az > z) !== (bz > z) && x < ((bx - ax) * (z - az)) / (bz - az) + ax) inside = !inside;
   }
   return inside;
 }
 
 /** Box rotated by yaw. An optional side emits only the requested local X face. */
-export function addBox(m: MeshData, cx: number, y0: number, cz: number, sx: number, sy: number, sz: number, yaw: number, c: Rgba, sideX?: -1 | 1): void {
+export function addBox(m: MeshData, cx: number, y0: number, cz: number, sx: number, sy: number, sz: number, yaw: number, c: Rgba, sideX?: -1 | 1, finish?: WallFinish): void {
   const s = Math.sin(yaw), co = Math.cos(yaw);
   const rx = (lx: number, lz: number) => cx + lx * co + lz * s;
   const rz = (lx: number, lz: number) => cz - lx * s + lz * co;
@@ -42,6 +42,10 @@ export function addBox(m: MeshData, cx: number, y0: number, cz: number, sx: numb
   ] : [sideFaces[sideX === 1 ? 0 : 1]!];
   for (const f of faces) {
     const n: V = [f.n[0] * co + f.n[2] * s, f.n[1], -f.n[0] * s + f.n[2] * co];
+    if (finish && !n[1]) {
+      addWallFace(finish, f.q.map(([lx, y, lz]) => [rx(lx, lz), y, rz(lx, lz)]), n);
+      continue;
+    }
     const ids = f.q.map(([lx, y, lz]) => vert(m, [rx(lx, lz), y, rz(lx, lz)], n, [0, 0], c));
     tri(m, ids[0]!, ids[1]!, ids[2]!, n);
     tri(m, ids[0]!, ids[2]!, ids[3]!, n);

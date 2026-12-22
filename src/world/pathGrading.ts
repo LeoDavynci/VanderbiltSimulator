@@ -1,9 +1,13 @@
 // Terraforming: levels the terrain across each path so grass never rises above a sidewalk or road, and people on the path never sink into a bank.
+import { toGrid } from "../../shared/grid";
 import type { TerrainHeights } from "./terrainMath";
 import { TERRAIN_SPACING } from "../../shared/world";
 
 export interface GradePath { id: string; kind: string; width: number; points: [number, number][] }
-export interface GradeOptions { sampleStep: number; shoulder: number; edgeMargin: number; smoothWindow: number; straightLen: number; maxDev: number; kinds: readonly string[]; skip: (id: string) => boolean }
+export interface GradeOptions {
+  row?: { grid: number; u: readonly [number, number]; w: readonly [number, number]; feather: number; rawWeight: number };
+  sampleStep: number; shoulder: number; edgeMargin: number; smoothWindow: number; straightLen: number; maxDev: number; kinds: readonly string[]; skip: (id: string) => boolean;
+}
 
 const smoothstep = (t: number): number => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
 
@@ -60,9 +64,30 @@ export function gradeToPaths(heights: TerrainHeights, paths: readonly GradePath[
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const p of paths) for (const [x, z] of p.points) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
   const margin = 20;
+  const target = (i: number, j: number, h: number) => {
+    const b = best.get(keyOf(i, j));
+    return b ? b.h + (h - b.h) * smoothstep((b.d - b.core) / o.shoulder) : h;
+  };
+  // Parallel garden walks and service drives have different grades. Averaging
+  // their targets across the junction avoids a step at the nearest-way seam.
+  // The baked ground keeps the longer hill profile and the terrace banks.
+  const kernel = [1, 4, 6, 4, 1];
   heights.adjust(x0 - margin, z0 - margin, x1 + margin, z1 + margin, (x, z, h) => {
-    const b = best.get(keyOf(Math.round(x / TERRAIN_SPACING), Math.round(z / TERRAIN_SPACING)));
-    if (!b) return h;
-    return b.h + (h - b.h) * smoothstep((b.d - b.core) / o.shoulder); // path height inside its core, blending to the old ground across the shoulder
+    const i = Math.round(x / TERRAIN_SPACING), j = Math.round(z / TERRAIN_SPACING);
+    const grade = target(i, j, h);
+    const row = o.row;
+    if (!row || !best.has(keyOf(i, j))) return grade;
+    const [u, w] = toGrid(row.grid, x, z);
+    const edge = Math.min(u - row.u[0], row.u[1] - u, w - row.w[0], row.w[1] - w);
+    if (edge <= 0) return grade;
+    let sum = 0, weight = 0;
+    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) {
+      const raw = heights.heightAt(x + a * TERRAIN_SPACING, z + b * TERRAIN_SPACING);
+      if (!Number.isFinite(raw)) continue;
+      const k = kernel[a + 2]! * kernel[b + 2]!;
+      sum += k * (row.rawWeight * raw + (1 - row.rawWeight) * target(i + a, j + b, raw));
+      weight += k;
+    }
+    return weight ? grade + (sum / weight - grade) * smoothstep(edge / row.feather) : grade;
   });
 }

@@ -93,6 +93,8 @@ export function planBuildingEntrances(
   if (mass) {
     for (const door of mass.doors ?? []) doors.push(fittedEntrance(b, mass.grid, baseY, door));
     for (const passage of mass.passages ?? []) for (const recess of passage.recesses) {
+      // A shared vault may have doors in two different buildings, each with its own datum.
+      if (recess.separateDoor) continue;
       doors.push(fittedEntrance(b, mass.grid + (passage.bearingOffset ?? 0), baseY, passageDoor(passage, recess)));
     }
     for (const door of mass.archDoors ?? []) doors.push(fittedEntrance(b, mass.grid, baseY, { ...door, visual: false }));

@@ -15,6 +15,7 @@ import { CELLS, decodeChunk, lawnDirtNoise, lawnTint, TerrainHeights, VERTS } fr
 interface Manifest { chunks: { cx: number; cz: number; terrain: string }[] }
 
 export interface Terrain {
+  grids: Map<string, Float32Array>;
   /** Meters above origin ground. 0 outside the baked area. Height grids are all in memory (about 4 MB), only meshes stream. */
   heightAt(x: number, z: number): number;
   meshHeightAt(x: number, z: number): number;
@@ -31,12 +32,16 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
   const heights = new TerrainHeights();
   try {
     manifest = (await (await fetch(CONFIG.terrain.manifest)).json()) as Manifest;
-    await Promise.all(manifest.chunks.map(async (c) => {
-      const res = await fetch(`/world/${c.terrain}`);
-      if (!res.ok) throw new Error(`${c.terrain}: ${res.status}`);
-      const grid = decodeChunk(await res.arrayBuffer());
-      heights.set(c.cx, c.cz, repairPeabodyTerrainChunk(c.cx, c.cz, grid));
-    }));
+    // Limit in-flight chunk fetches so mobile browsers do not stall opening hundreds of connections at once.
+    const limit = CONFIG.streaming.terrainFetchConcurrency;
+    for (let i = 0; i < manifest.chunks.length; i += limit) {
+      await Promise.all(manifest.chunks.slice(i, i + limit).map(async (c) => {
+        const res = await fetch(`/world/${c.terrain}`);
+        if (!res.ok) throw new Error(`${c.terrain}: ${res.status}`);
+        const grid = decodeChunk(await res.arrayBuffer());
+        heights.set(c.cx, c.cz, repairPeabodyTerrainChunk(c.cx, c.cz, grid));
+      }));
+    }
   } catch (e) {
     console.warn("terrain missing, run npm run data:terrain", e); // missing data must never blank the screen
     return null;
@@ -52,19 +57,22 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
   }
   applyTerrainCuts(heights); // after the path grading, so sunken courts and ramps win
   const mat = new StandardMaterial("terrainMat", scene);
+  mat.maxSimultaneousLights = 2 + CONFIG.night.windows.count;
   mat.diffuseTexture = grassTexture(scene, CONFIG.terrain.color);
   mat.diffuseColor = Color3.White();
   mat.specularColor = Color3.Black();
   const meshes = new Map<string, Mesh>();
   const fullDetail = new Set<string>();
   const holes = configuredHoles();
+  function* steps(cx: number, cz: number): Generator<void> {
+    const k = chunkKey(cx, cz);
+    if (meshes.has(k) || !available.has(k)) return;
+    meshes.set(k, yield* buildChunk(scene, heights, cx, cz, mat, holes, fullDetail.has(k)));
+  }
   const layer: ChunkLayer = {
     name: "terrain",
-    load: (cx, cz) => {
-      const k = chunkKey(cx, cz);
-      if (meshes.has(k) || !available.has(k)) return;
-      meshes.set(k, buildChunk(scene, heights, cx, cz, mat, holes, fullDetail.has(k)));
-    },
+    load: (cx, cz) => { for (const _ of steps(cx, cz)); },
+    loadSteps: steps,
     unload: (cx, cz) => {
       const k = chunkKey(cx, cz);
       meshes.get(k)?.dispose(); // frees the vertex buffers too
@@ -72,17 +80,18 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
     },
   };
   const available = new Set(manifest.chunks.map((c) => chunkKey(c.cx, c.cz)));
-  return { heightAt: (x, z) => { const h = heights.heightAt(x, z); return Number.isNaN(h) ? 0 : h; }, meshHeightAt: (x, z) => heights.meshHeightAt(x, z),
+  return { grids: heights.chunks, heightAt: (x, z) => { const h = heights.heightAt(x, z); return Number.isNaN(h) ? 0 : h; }, meshHeightAt: (x, z) => heights.meshHeightAt(x, z),
     keepFullDetail: (key) => { fullDetail.add(key); }, available, layer };
 }
 
-function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: number, mat: StandardMaterial, holes: readonly TerrainHole[], fullDetail: boolean): Mesh {
+function* buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: number, mat: StandardMaterial, holes: readonly TerrainHole[], fullDetail: boolean): Generator<void, Mesh> {
   const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE, d = TERRAIN_SPACING;
   const positions = new Float32Array(VERTS * VERTS * 3);
   const normals = new Float32Array(VERTS * VERTS * 3);
   const uvs = new Float32Array(VERTS * VERTS * 2);
   const colors = new Float32Array(VERTS * VERTS * 4);
   for (let iz = 0; iz < VERTS; iz++) for (let ix = 0; ix < VERTS; ix++) {
+    if (ix === 0 && iz > 0) yield;
     const x = x0 + ix * d, z = z0 + iz * d, o = (iz * VERTS + ix) * 3, h0 = heights.meshHeightAt(x, z);
     positions.set([x, h0, z], o);
     const vi = iz * VERTS + ix;
@@ -118,6 +127,7 @@ function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numbe
   vd.positions = cut.mesh.positions; vd.normals = cut.mesh.normals; vd.indices = cut.lists[0]!; vd.uvs = cut.mesh.uvs; vd.colors = cut.mesh.colors;
   vd.applyToMesh(mesh);
   mesh.material = mat;
+  mesh.layerMask |= CONFIG.render.windowSpillGroundMask;
   const twin = collisionTwin(mesh, cx, cz, chunkName({ cx, cz }) + "_pick_terrain"); // the name keeps the "_terrain" ending that marks ground
   twin.freezeWorldMatrix();
   mesh.freezeWorldMatrix();
@@ -127,6 +137,7 @@ function buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numbe
   fv.positions = cut.mesh.positions; fv.normals = cut.mesh.normals; fv.indices = cut.lists[1]!; fv.uvs = cut.mesh.uvs; fv.colors = cut.mesh.colors;
   fv.applyToMesh(far);
   far.material = mat;
+  far.layerMask |= CONFIG.render.windowSpillGroundMask;
   far.isPickable = false;
   far.freezeWorldMatrix();
   mesh.addLODLevel(CONFIG.terrain.lodFarM, far);

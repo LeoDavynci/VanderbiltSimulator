@@ -338,26 +338,7 @@ ramps.push({
   tone: "paving",
   foundation: true,
 });
-// Bring the turf flush to the edges of the walk above the lower stair.
-for (const u of [
-  [center - 4.6, center - 1.01],
-  [center + 1.01, center + 5.1],
-] as [number, number][]) {
-  ramps.push({
-    u,
-    w: [115.62, 124.45],
-    axis: "w",
-    y: [2.42, 2.17],
-    tone: "lawnSlope",
-  });
-  ramps.push({
-    u,
-    w: [124.45, 126.05],
-    axis: "w",
-    y: [2.17, 1.54],
-    tone: "lawnSlope",
-  });
-}
+// The surrounding slope is graded directly in the terrain grid.
 export const CHI_OMEGA: Override = {
   family: "F7",
   recipe: "greek-north",

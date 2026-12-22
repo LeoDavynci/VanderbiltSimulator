@@ -9,7 +9,8 @@ export type GuideFigure =
   | { kind: "mouse"; caption: string; button?: "left" } // button: which mouse button to light up
   | { kind: "slot"; mode: ModeId; number: string; caption: string } // a hotbar slot
   | { kind: "marker"; shape: "swing" | "zip"; caption: string } // what the web crosshair draws in the world
-  | { kind: "map"; caption: string };
+  | { kind: "map"; caption: string }
+  | { kind: "photo"; src: string; caption: string }; // a screenshot from the game, in public/news
 
 export interface GuideStep { id: string; title: string; body: readonly string[]; figures: readonly GuideFigure[] }
 
@@ -68,13 +69,45 @@ export function guideSteps(k: GuideKeys): readonly GuideStep[] {
     },
     {
       id: "map", title: "Find your way",
-      body: [`Press [${k.map}] to open the map and see where you are on campus.`],
+      body: [`Press [${k.map}] to open the map and see where you are on campus.`, "For today's race, walk into the green ring marked on the map and press [E].", "Online, walk up to a player and press [O] to play tag."],
       figures: [{ kind: "keys", keys: [k.map], caption: "Open map" }, { kind: "map", caption: "Map" }],
     },
     {
       id: "pause", title: "Take a break",
       body: ["Press [Esc] to pause and get the mouse back.", "Settings, your key bindings and the character screen are there."],
       figures: [{ kind: "keys", keys: ["Esc"], caption: "Pause" }],
+    },
+  ];
+}
+
+/** Bump this each week; the popup shows once per player per id. */
+export const NEWS_ID = "2026-12-w3";
+
+/** The NEW THIS WEEK pages shown when a player joins. */
+export function newsSteps(k: GuideKeys): readonly GuideStep[] {
+  return [
+    {
+      id: "meteor", title: "Meteors",
+      body: ["Press [8] for meteor mode, aim at the ground or a building and [Click] to call one down. It has a 10 second cooldown.", "Press [N] to rebuild everything you flattened."],
+      figures: [{ kind: "photo", src: "/news/meteor.jpg", caption: "A meteor hits campus" }],
+    },
+    {
+      id: "roth", title: "Inside Roth dining hall",
+      body: ["Rothschild College is open inside now: the dining hall and the Great Room.", "Walk up to a door and press [E] to go in. Press [E] at the door again to leave."],
+      figures: [{ kind: "photo", src: "/news/roth.jpg", caption: "The Roth dining hall" }],
+    },
+    {
+      id: "alumni", title: "Alumni Cafe",
+      body: ["Alumni Hall has its cafe, west hall, stairs and rooms to explore.", "Press [E] at the front door to go in, and grab a seat in the cafe."],
+      figures: [{ kind: "photo", src: "/news/alumni.jpg", caption: "The Alumni Cafe counter" }],
+    },
+    {
+      id: "swing", title: "Web swinging",
+      body: [
+        "Press [7] for web swing. A diamond marker means swing: hold [Click] to attach, release to coast, and tap [Space] to hop off.",
+        `No mouse? Hold [${k.swing}] instead. A circle marker means zip: you shoot toward that point.`,
+      ],
+      figures: [{ kind: "photo", src: "/news/swing.jpg", caption: "Swinging past Alumni Hall" }],
     },
   ];
 }

@@ -1,24 +1,40 @@
 import { CONFIG } from "../core/config";
 import type { Input } from "../core/input";
 import { el, uiRoot } from "./dom";
+import { layoutId, touchLayout, type Slot, type TouchCtx } from "./touchMath";
 
 const T = CONFIG.ui.touch;
 
-/** Phone and tablet controls: left stick walks, dragging anywhere else looks, buttons on the right.
- *  Everything is sent to the game as ordinary key events, so walker, drone, rides and menus need no changes. */
+/** Phone and tablet controls: left stick walks, dragging anywhere else looks, jump button on the right.
+ *  Everything is sent to the game as ordinary key events, so walker and camera need no changes. */
 export function isTouchDevice(): boolean {
-  return matchMedia("(pointer: coarse)").matches || new URLSearchParams(location.search).has("touch"); // ?touch for testing on a desktop
+  if (typeof window === "undefined") return false;
+  const mobileUa = typeof navigator !== "undefined" && navigator.maxTouchPoints > 0 && /iPad|iPhone|iPod|Android|Mobile/i.test(navigator.userAgent);
+  return matchMedia("(pointer: coarse)").matches || mobileUa || new URLSearchParams(location.search).has("touch"); // ?touch for testing on a desktop
 }
 
-// [label, key, hold]. Hold buttons stay down while touched (jump, slide); the rest are a tap.
-const BUTTONS: readonly (readonly [string, string, string])[] = [
-  ["JUMP", "Space", "big"], ["USE", "KeyE", ""], ["BIKE", "KeyB", ""], ["SLIDE", "KeyX", ""], ["DRONE", "KeyP", ""], ["MAP", "KeyM", "top"],
+/** Request pointer lock without throwing on browsers where the API is missing (iOS Safari) or returns void. */
+export function safeRequestPointerLock(canvas: HTMLCanvasElement): void {
+  if (isTouchDevice() || typeof canvas.requestPointerLock !== "function") return;
+  try {
+    void Promise.resolve(canvas.requestPointerLock()).catch(() => {});
+  } catch {
+    // Refused or unsupported in this browser context.
+  }
+}
+
+// [slot, class, angle]. What each button says and sends follows the situation (touchMath.ts). Hold buttons stay down while touched; Mouse0 and Mouse2 go through Input. The angle is degrees from straight up toward the left, on the arc around JUMP (see .u-tpad).
+const BUTTONS: readonly (readonly [Slot, string, number])[] = [
+  ["use", "", 8], ["act", "", 40], ["slide", "", 72], ["down", "", 104], ["jump", "big", 0],
 ];
 
 export class TouchControls {
   private held = new Set<string>();
+  private shown = "";
+  private readonly btns = new Map<Slot, { el: HTMLButtonElement; code: string }>();
 
-  constructor(input: Input) {
+  /** `ctx` says what the player is doing; the buttons relabel themselves to match. */
+  constructor(private readonly input: Input, private readonly ctx: () => TouchCtx) {
     if (!isTouchDevice()) return;
     document.body.classList.add("is-touch");
     HTMLCanvasElement.prototype.requestPointerLock = () => Promise.resolve(); // no pointer lock on phones, and the menus ask for it after every close
@@ -26,22 +42,45 @@ export class TouchControls {
     this.bindLook(root, input);
     this.bindStick(root);
     const pad = el("div", "u-tpad", "", root);
-    for (const [label, code, cls] of BUTTONS) {
-      const b = el("button", `u-tbtn ${cls}`.trim(), label, cls === "top" ? root : pad);
-      b.onpointerdown = (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); this.key(code, true); b.classList.add("on"); };
-      const up = (): void => { this.key(code, false); b.classList.remove("on"); };
+    for (const [slot, cls, angle] of BUTTONS) {
+      const b = el("button", `u-tbtn ${cls}`.trim(), "", pad), state = { el: b, code: "" };
+      this.btns.set(slot, state);
+      b.style.setProperty("--a", `${angle}deg`);
+      b.onpointerdown = (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); this.key(state.code, true); b.classList.add("on"); };
+      const up = (): void => { this.key(state.code, false); b.classList.remove("on"); };
       b.onpointerup = up; b.onpointercancel = up;
     }
-    // Fullscreen needs a user gesture, so ask on the first touch (and again if the player leaves it). iPhone Safari has no fullscreen API: use Add to Home Screen.
+    this.refresh();
+    // Fullscreen needs an in-world user gesture; attach to the touch overlay so menu taps and text inputs are untouched.
     const goFull = (): void => { if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => undefined); };
-    window.addEventListener("pointerdown", goFull, { capture: true });
+    root.addEventListener("pointerdown", goFull, { once: true });
     for (const t of ["gesturestart", "dblclick"]) document.addEventListener(t, (e) => e.preventDefault(), { passive: false }); // iOS pinch zoom and double-tap zoom
     window.addEventListener("blur", () => { for (const c of [...this.held]) this.key(c, false); });
   }
 
+  /** Relabel the buttons when the situation changed. A held button lets go of its old key first. Call every frame. */
+  refresh(): void {
+    if (!this.btns.size) return;
+    const layout = touchLayout(this.ctx()), id = layoutId(layout);
+    if (id === this.shown) return;
+    this.shown = id;
+    for (const [slot, s] of this.btns) {
+      const want = layout[slot];
+      if (want?.code !== s.code) { if (s.code) this.key(s.code, false); s.el.classList.remove("on"); }
+      s.code = want?.code ?? "";
+      s.el.textContent = want?.label ?? "";
+      s.el.hidden = !want;
+    }
+  }
+
   private key(code: string, down: boolean): void {
+    if (!code) return;
     if (down === this.held.has(code)) return;
     if (down) this.held.add(code); else this.held.delete(code);
+    if (code === "Mouse0" || code === "Mouse2") {
+      this.input.setButton(code, down);
+      return;
+    }
     window.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { code }));
   }
 

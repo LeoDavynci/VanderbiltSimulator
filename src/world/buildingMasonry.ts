@@ -9,6 +9,10 @@ const S = CONFIG.massing.tones;
 const K = CONFIG.massing.masonry;
 const RAD = Math.PI / 180;
 
+// architecturalGlass.ts uses U to batch reflective (0), subdued (<0),
+// clear (1) and clear panes with a continuous rail grid (2..3) together.
+export const clearGlassUV = (): [number, number] => [1, 0];
+
 export function face(mesh: MeshData, points: readonly V[], normal: V, color?: readonly number[], uv?: (p: V) => [number, number]): void {
   const ids = points.map((p) => vert(mesh, p, normal, uv?.(p) ?? [0, 0], color));
   for (let i = 1; i + 1 < ids.length; i++) tri(mesh, ids[0]!, ids[i]!, ids[i + 1]!, normal);

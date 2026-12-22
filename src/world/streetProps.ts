@@ -1,3 +1,4 @@
+import { COURT_BEDS } from "../../shared/warrenCourtFit";
 import { ZETA_TAU_ALPHA } from "../../shared/offcampus/zta";
 import { ATO } from "../../shared/offcampus/alpha-tau-omega";
 import { SIGMA_NU } from "../../shared/offcampus/sigma-nu";
@@ -41,7 +42,7 @@ import { BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE } from "../../shared/fitBenSchulman
 import { MEDICAL_CENTER_NORTH } from "../../shared/fitMedicalCenterNorth";
 import { ZERFOSS_HEALTH_CENTER } from "../../shared/fitZerfossHealthCenter";
 import { BUTTRICK } from "../../shared/fitButtrick";
-import { KISSAM_BIKE_RACKS, inKissamFront } from "../../shared/kissamFrontFit";
+import { KISSAM_GRID, KISSAM_BIKE_RACKS, inKissamFront } from "../../shared/kissamFrontFit";
 import { inPlayZone } from "../../shared/playZone";
 import { ZEPPOS } from "../../shared/zepposFit";
 import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, Vector3, VertexBuffer } from "@babylonjs/core";
@@ -161,7 +162,7 @@ const pick = <T>(a: readonly T[], t: number): T => a[Math.min(a.length - 1, Math
 
 /** Where a parked bike or scooter can stand. */
 export interface Rack { x: number; z: number; yaw: number; y?: number } // y: only where paving is raised above the terrain
-export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders): Promise<(System & { racks: Rack[]; sets: InstanceSet[]; bins: { x: number; y: number; z: number }[] }) | null> {
+export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders, simpleFoliage = false): Promise<(System & { racks: Rack[]; sets: InstanceSet[]; bins: { x: number; y: number; z: number }[] }) | null> {
   let paths: PathJson[], buildings: { id: string; footprint: [number, number][] }[];
   try {
     const [pr, br] = await Promise.all([fetch("/world/paths.json"), fetch("/world/buildings.json")]);
@@ -215,7 +216,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     const q = (p.t * 7.31) % 1; // second draw, so size and color vary independently of the kind
     return { p, size: vary(p.t > 1 - B.leafyFrac ? B.leafy : B.size, q), color: pick(LEAF, q) }; // the same greens as the trees
   });
-  const foliage = createFoliageMaterial(scene, "shrubFoliage", false); // the camera is never inside a bush
+  const foliage = createFoliageMaterial(scene, "shrubFoliage", false, simpleFoliage); // the camera is never inside a bush
   let clock = 0;
   const mat = new StandardMaterial("streetProps", scene);
   mat.specularColor = Color3.Black();
@@ -275,6 +276,19 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     return { p, y, size: [1, 1, 1], color: [1, 1, 1] };
   });
   const planting = [...hedges, ...shrubs].filter(({ p }) => !inTreeClearing(p.x, p.z) && Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR);
+  // Warren court planting hugs the terraces. Distribute the shrubs in each
+  // bed on a golden-angle spiral so a group reads as one uneven canopy.
+  for (const [u,w,ru,rw,count,height,flowers] of COURT_BEDS) {
+    for (let i=0; i<count; i++) {
+      const t = rand01(Math.round(u*100),i), yaw = i*2.39996;
+      const radius = Math.sqrt((i+0.5)/count);
+      const [x,z] = gridPoint(KISSAM_GRID,u+ru*radius*Math.cos(yaw),w+rw*radius*Math.sin(yaw));
+      const span = 1.13 + t*0.46;
+      const item: Item = { p: { x,z,t,yaw }, size: [span,height*(1.05+t*0.5),span*0.87], color: pick(LEAF,t) };
+      planting.push(item);
+      if (flowers && i%3 !== 1) blooms.push({ ...item, color: pick(FLOWER,(u*0.94)%1) });
+    }
+  }
   // Preserve the fitted beds within the townhouse and Rothschild clearings.
   const court = CONFIG.rothschildInterior.buildingId;
   const beds = { ...townhouses, "way/544597244": CHI_OMEGA, [court]: { massing: ROTHSCHILD_FITS[court] } };

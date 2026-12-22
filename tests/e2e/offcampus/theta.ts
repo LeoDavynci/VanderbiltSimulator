@@ -8,8 +8,8 @@ function shot(id: number, u: number, w: number, tu: number, tw: number, aim: num
 }
 
 export const ROW_VIEWS = [
-  shot(5847, -236, 50, -256, 37, 2),
-  shot(5848, -244, 55, -259, 46, 2.6),
+  shot(5847, -237, 55.8, -245, 36, 1.65),
+  shot(5848, -239, 54.5, -260, 43, 1.65),
   shot(5849, -264, 57, -264, 50, 3.1),
   shot(5850, -272, 57, -271, 50, 3.1),
   shot(5851, -285, 56, -273, 50, 2.5),

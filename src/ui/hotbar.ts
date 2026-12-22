@@ -18,22 +18,26 @@ export class Hotbar {
   private readonly warning: HTMLElement;
   private active: HotbarId | null = null;
 
-  constructor(meteor?: () => void) {
+  constructor(meteor?: () => void, onSelect?: (id: ModeId) => void, onMap?: () => void) {
     this.root.style.setProperty("--split-sec", `${H.splitSec}s`);
     const dock = el("div", "u-hotbar", "", this.root);
     this.warning = el("div", "u-hotbar-warn", "", dock);
     this.warning.setAttribute("role", "status");
     this.caption = el("div", "u-hotbar-cap", "", dock); // the mode name floats above the bar and fades out after each pick
     const bar = el("div", "u-hotbar-bar", "", dock);
+    bar.onpointerdown = (e) => e.stopPropagation(); // taps on hotbar buttons must not drag the touch look zone
     const left = el("div", "u-hotbar-side left", "", bar);
     el("div", "u-hotbar-gap", "", bar); // empty gap that widens to the speedometer's width while it is up
     const right = el("div", "u-hotbar-side right", "", bar);
     SLOTS.forEach((slot, i) => {
-      const b = el("div", "u-slot", "", i < LEFT_SLOTS ? left : right);
+      const b = el("button", "u-slot", "", i < LEFT_SLOTS ? left : right);
+      b.type = "button";
       b.dataset.mode = slot.id;
       b.title = `${slot.name} (${slotNumber(slot)})`;
+      b.setAttribute("aria-label", b.title);
       el("span", "u-slot-n", slotNumber(slot), b);
       b.appendChild(icon(slot.id));
+      b.onclick = () => { onSelect?.(slot.id); b.blur(); };
       this.slots.set(slot.id, b);
     });
     if (meteor) {
@@ -44,13 +48,16 @@ export class Hotbar {
       button.setAttribute("aria-label", button.title);
       el("span", "u-slot-n", "8", button);
       button.appendChild(icon("meteor"));
-      button.onclick = meteor;
+      button.onclick = () => { meteor(); button.blur(); };
       this.slots.set("meteor", button);
     }
-    const map = el("div", "u-slot u-map", "", right); // not a mode: a reminder that M opens the map
+    const map = el("button", "u-slot u-map", "", right);
+    map.type = "button";
     map.title = "Map (M)";
+    map.setAttribute("aria-label", map.title);
     el("span", "u-slot-n", keyLabel("KeyM"), map);
     map.appendChild(icon("map"));
+    map.onclick = () => { onMap?.(); map.blur(); };
     this.set("walk");
   }
 
@@ -70,10 +77,10 @@ export class Hotbar {
   }
 
   /** Dim a slot that cannot be used right now (no road for the car, indoors). */
-  setDim(mode: ModeId, dim: boolean): void { this.slots.get(mode)?.classList.toggle("dim", dim); }
+  setDim(mode: HotbarId, dim: boolean): void { this.slots.get(mode)?.classList.toggle("dim", dim); }
 
   /** A press that was refused: shake the slot. */
-  nope(mode: ModeId): void {
+  nope(mode: HotbarId): void {
     const node = this.slots.get(mode);
     if (!node) return;
     node.classList.remove("nope");

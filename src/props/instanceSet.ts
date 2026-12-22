@@ -1,29 +1,36 @@
-import { Matrix, type Material, type Mesh, type Scene } from "@babylonjs/core";
+import { Matrix, Vector3, type Material, type Mesh, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { Colliders } from "./colliders";
 import type { System } from "../core/game";
 import { fragmentTemplates, spawnInstanceFragments } from "./instanceFragments";
-import { allocBuckets, bucketInstances, faceCamera, type Buckets } from "./instanceLod";
+import { allocBuckets, bucketInstances, faceCamera, indexInstances, type Buckets } from "./instanceLod";
 
 export interface InstanceSetOptions { farDist: readonly number[]; nearRadius: number; cosHalf: number; refillSec: number; billboardLast?: boolean; breakup?: { level: number; span: number; material?: Material } }
 
 /** Owns one mesh per LOD level (levels[0] is the most detailed) and re-buckets all instances a few times a second. */
 export class InstanceSet implements System {
   private buckets: Buckets;
+  private readonly nearby: ReturnType<typeof indexInstances>;
   private timer: number;
+  private readonly refillInterval: number;
+  private readonly lastCamPos = new Vector3(Infinity, Infinity, Infinity);
+  private readonly lastCamFwd = new Vector3(0, 0, 1);
   private blasted = new Set<number>();
   private templates?: ReturnType<typeof fragmentTemplates>;
 
   /** Level meshes become thin-instance hosts and must not be reused elsewhere. */
   constructor(private scene: Scene, readonly levels: Mesh[], private matrices: Float32Array, private colors: Float32Array, private opts: InstanceSetOptions, private shadowLevels: readonly Mesh[] = []) {
     if (levels.length !== opts.farDist.length) throw new Error("InstanceSet: need one far distance per level");
+    this.nearby = indexInstances(matrices);
     this.buckets = allocBuckets(matrices.length / 16, levels.length);
     levels.forEach((m, k) => {
       this.initLevel(m, k);
       m.thinInstanceSetBuffer("color", this.buckets.colors[k]!, 4, false);
     });
     shadowLevels.forEach((m, k) => this.initLevel(m, k));
-    this.timer = opts.refillSec; // refill on the first update
+    const refillMul = (scene.metadata as { propRefillMul?: number } | null)?.propRefillMul ?? 1;
+    this.refillInterval = opts.refillSec * refillMul;
+    this.timer = this.refillInterval; // refill on the first update
   }
 
   private initLevel(m: Mesh, k: number): void {
@@ -37,7 +44,7 @@ export class InstanceSet implements System {
 
   update(dt: number): void {
     this.timer += dt;
-    if (this.timer >= this.opts.refillSec) { this.timer = 0; this.refill(); }
+    if (this.timer >= this.refillInterval) { this.timer = 0; this.refill(); }
   }
 
   /** Hide hit instances immediately, then return a callback that raises them back to their original position. */
@@ -60,22 +67,25 @@ export class InstanceSet implements System {
       hits.push({ offset, y, depth, restoreCollision: colliders.hideAt(px, pz) });
     }
     if (!hits.length) return null;
-    this.refill();
+    this.refill(true);
     return (progress) => {
       for (const hit of hits) {
         this.matrices[hit.offset] = hit.y - hit.depth * (1 - progress);
         if (progress === 1) { this.blasted.delete(hit.offset); hit.restoreCollision(); }
       }
-      if (progress === 1) this.refill();
+      if (progress === 1) this.refill(true);
     };
   }
 
-  refill(): void {
+  refill(force = false): void {
     const cam = this.scene.activeCamera;
     if (!cam) return;
     const p = cam.globalPosition, f = cam.getForwardRay(1).direction;
+    if (!force && Vector3.DistanceSquared(p, this.lastCamPos) < CONFIG.props.refillMoveEps ** 2 && Vector3.Dot(f, this.lastCamFwd) >= CONFIG.props.refillTurnDot) return;
+    this.lastCamPos.copyFrom(p);
+    this.lastCamFwd.copyFrom(f);
     const o = this.opts, b = this.buckets;
-    bucketInstances(this.matrices, this.colors, p, f, o.farDist, o.nearRadius, o.cosHalf, b);
+    bucketInstances(this.matrices, this.colors, p, f, o.farDist, o.nearRadius, o.cosHalf, b, this.nearby(p, o.farDist[o.farDist.length - 1] ?? 0));
     const last = this.levels.length - 1;
     if (o.billboardLast) faceCamera(b.matrices[last]!, b.counts[last]!, p);
     this.levels.forEach((m, k) => {

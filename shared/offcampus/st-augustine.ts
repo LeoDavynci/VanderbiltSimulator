@@ -125,13 +125,19 @@ for (const u of [-262.47, -259.51]) block(u, 4.14, 3.1, 0.1, 0.1, 0.58, "white")
 // Level parking apron above the lower door. Leave the stair opening out of the deck.
 const parking = 2.32;
 function deck(a: number, b: number, c: number, d: number) {
-  slabs.push({ u: [a, b], w: [c, d], y0: 0.75, h: parking - 0.75, tone: "recPaving", facadeGrade: true });
+  slabs.push({ u: [a, b], w: [c, d], y0: 0.75, h: parking - 0.75, tone: "paving", facadeGrade: true });
 }
-deck(-241.8, -234, 12, 25);
-deck(-239, -234, 9.36, 12);
-ramps.push({ u: [-234, -230], w: [9.36, 25], y: [parking, 2.05], tone: "recPaving" });
-for (const w of [12.4, 15.2, 18, 20.8, 24.4]) block(-238.5, w, parking, 5.7, 0.094, 0.014, "white");
-for (const u of [-241.6, -238, -234.35]) block(u, 18.5, parking, 0.029, 13, 0.012, "recTrack");
+deck(-241.8, -236.85, 12, 25);
+deck(-239, -236.85, 9.36, 12);
+// A level threshold below the eight risers (IMG_5867).
+slabs.push({ u: [-243, -241.5], w: [9.59, 11.79], y0: 0.55, h: 0.4, tone: "paving", facadeGrade: true });
+// The treads face away from the parking lot. Mark their leading edges
+// so the descending flight stays visible from above in diffuse light.
+for (let i = 0; i < 8; i++) {
+  block(-239.58 - i * 0.27, 10.69, parking - i * (parking - 0.95) / 8, 0.047, 2.15, 0.006, "recTrack");
+}
+for (const w of [12.4, 15.2, 18, 20.8, 24.4]) block(-239.15, w, parking, 4.5, 0.094, 0.014, "white");
+for (const u of [-241.6, -238, -237.04]) block(u, 18.5, parking, 0.029, 13, 0.012, "recTrack");
 block(-238.9, 22.6, parking + 0.02, 1.75, 1.75, 0.01, "signBlue");
 block(-241.51, 22.6, parking, 0.07, 0.07, 1.58, "iron");
 for (const w of [9.65, 11.73]) block(-242.89, w, 1, 0.19, 0.14, 2.36, "white");
@@ -140,36 +146,41 @@ for (const w of [14, 19, 23]) {
   block(-242.88, w, 3.97, 0.26, 0.44, 0.21, "iron");
   block(-241.54, w, parking, 0.17, 0.17, 0.94, "recIron");
 }
-for (const w of [9.5, 11.89]) block(-241, w, 0.81, 3.99, 0.19, 1.52, "recPaving");
+for (const w of [9.5, 11.89]) {
+  block(-241, w, 0.6, 4, 0.19, parking - 0.6, "paving");
+  // Guard the open sides at deck height, above the sloped handrails.
+  block(-241, w, parking + 0.9, 4, 0.055, 0.055, "iron");
+  for (const u of [-242.95, -241.65, -240.35, -239.05]) block(u, w, parking, 0.055, 0.055, 0.9, "iron");
+}
 // The concrete return and sloping run share a landing at the fence.
 // The lower run continues into the planted side passage.
-deck(-235.1, -233.35, 25, 28.38);
+deck(-238.1, -236.85, 25, 28.38);
 ramps.push(
-  { u: [-240.3, -235.1], w: [25.1, 26.67], y: [2.66, parking], tone: "recApron", rails: true },
-  { u: [-240.3, -235.1], w: [26.67, 28.27], y: [2.66, parking], tone: "recTrack" },
-  { u: [-251.4, -242], w: [26.67, 28.27], y: [1.55, 2.66], tone: "recApron", rails: true },
+  { u: [-240.3, -238.1], w: [25.1, 26.67], y: [2.66, parking], tone: "paving", rails: true },
+  { u: [-240.3, -238.1], w: [26.67, 28.27], y: [2.66, parking], tone: "paving" },
+  { u: [-251.4, -242], w: [26.67, 28.27], y: [1.55, 2.66], tone: "paving", rails: true },
 );
-slabs.push({ u: [-242, -240.3], w: [25.1, 28.27], y0: 1.36, h: 1.3, tone: "recApron", facadeGrade: true });
+slabs.push({ u: [-242, -240.3], w: [25.1, 28.27], y0: 1.36, h: 1.3, tone: "paving", facadeGrade: true });
 // Raised curb and lower rail distinguish the two runs at eye level.
 ramps.push(
-  { u: [-240.3, -235.1], w: [26.59, 26.75], y: [2.81, 2.47], tone: "recTrack" },
-  { u: [-240.3, -235.1], w: [26.64, 26.7], y: [3.15, 2.81], tone: "iron", canopyThickness: 0.045 },
-  { u: [-240.3, -235.1], w: [24.93, 25.09], y: [2.97, 2.63], tone: "recTrack" },
+  { u: [-240.3, -238.1], w: [26.59, 26.75], y: [2.81, 2.47], tone: "recTrack" },
+  { u: [-240.3, -238.1], w: [26.64, 26.7], y: [3.15, 2.81], tone: "iron", canopyThickness: 0.045 },
+  { u: [-240.3, -238.1], w: [24.93, 25.09], y: [2.97, 2.63], tone: "recTrack" },
 );
 for (const w of [25.02, 28.35]) {
-  if (w > 28) ramps.push({ u: [-240.3, -235.1], w: [w - 0.08, w + 0.08], y: [2.88, 2.54], tone: "recApron" });
+  if (w > 28) ramps.push({ u: [-240.3, -238.1], w: [w - 0.08, w + 0.08], y: [2.88, 2.54], tone: "paving" });
   block(-241.15, w, 1.48, 1.7, 0.16, 1.32, "recApron");
-  block(-234.86, w, 2.31, 0.16, 0.16, 1.15, "recIron");
+  block(-237.86, w, 2.31, 0.16, 0.16, 1.15, "recIron");
 }
 for (const w of [25.14, 26.63]) {
-  for (const u of [-240.58, -234.82]) {
+  for (const u of [-240.58, -237.82]) {
     const y = u < -239 ? 2.66 : parking;
     for (const h of [0.46, 0.91]) block(u, w, y + h, 0.65, 0.05, 0.05, "iron");
     block(u + (u < -239 ? -0.3 : 0.3), w, y + 0.46, 0.05, 0.05, 0.46, "iron");
   }
 }
 block(-241.89, 25.84, 1.6, 0.22, 1.58, 1.2, "recApron");
-for (let u = -241; u < -235; u += 0.72) {
+for (let u = -241; u < -237; u += 0.72) {
   slabs.push({ u: [u - 0.046, u + 0.046], w: [23.72, 25.02], turn: 32, y0: parking + 0.016, h: 0.01, tone: "white" });
 }
 for (const w of [13.8, 16.6, 19.4, 22.25]) block(-240.95, w, parking, 0.19, 1.82, 0.13, "recTrack");
@@ -197,18 +208,22 @@ export const ST_AUGUSTINE = {
         text: "♿", subtitle: "RESERVED", bg: "#184984", fg: "#ffffff", border: "#ffffff" }],
     stairs: [
       { u: -239, w: 10.69, flip: true, width: 2.18, minW: 2.18, y0: 0.95, rise: parking - 0.95,
-        tread: 0.27, risers: 8, rails: true, bare: true, tone: "paving" },
+        landing: 0.61, tread: 0.27, risers: 8, rails: true, bare: true, tone: "paving" },
       { u: -287.9, w: 7.25, flip: true, width: 2.3, minW: 2.3, y0: -1.47, rise: 1.32, tread: 0.31,
       risers: 8, rails: true, bare: true, tone: "paving" }],
     walks: [
+      // Let the shared pavement layout trim the apron against the curved paver edge.
+      { points: [[-236.85, 18.87], [-233.6, 18.87]], width: 19.02, tone: "sidewalk" },
       { points: [[-258, 27.47], [-251.4, 27.47]], width: 1.8, tone: "sidewalk" },
-      { points: [[-295, 7.25], [-292.07, 7.25]], width: 2.3, tone: "sidewalk" },
-      { points: [[-287.9, 7.25], [-285.6, 7.25], [-283.45, 13.5]], width: 2, tone: "sidewalk" },
-      { points: [[-294, 1.82], [-268, 1.82], [-260, 1.42], [-254, 0.56], [-249, 0.38], [-243, 0.69], [-239, 1.3], [-236, 4], [-236, 9.4]], width: 2.65, tone: "sidewalk" },
+      { points: [[-298.4, 7.25], [-292.07, 7.25]], width: 2.3, tone: "sidewalk" },
+      { points: [[-287.9, 7.25], [-285.6, 7.25], [-285.6, 13.5], [-283.45, 13.5]], width: 2.3, tone: "sidewalk" },
+      { points: [[-298.4, 1.82], [-268, 1.82], [-260, 1.42], [-254, 0.56], [-249, 0.38], [-243, 0.69], [-239, 1.3], [-236, 4], [-236, 9.4]], width: 2.65, tone: "sidewalk" },
+    ],
+    groundRails: [
+      [[-289, 3.21], [-280, 3.21], [-268, 3.21], [-260, 2.81], [-254, 1.95], [-252, 1.88]],
+      [[-267, 0.38], [-260, 0.03], [-254, -0.83], [-249, -1.01]],
     ],
     fences: [
-      { points: [[-289, 3], [-280, 3], [-265, 3], [-252, 1.85]], height: 0.83, pitch: 1.7, y: [-0.55, 0.12, 0.74, 1.38] },
-      { points: [[-267, 0.42], [-260, 0], [-254, -0.85], [-249, -1.02]], height: 0.88, pitch: 1.7, y: [0.3, 0.63, 1, 1.3] },
       { points: [[-241.8, 12], [-241.8, 25.09], [-243, 25.09]], height: 1.29, pitch: 0.13, y: parking },
     ],
     groundPaint,

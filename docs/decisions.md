@@ -42,7 +42,34 @@
 - The emote wheel is a ring of eight with a see-through middle. New emotes go on the end of `EMOTES`; network codes of older ones never move.
 
 ## 2026-12-15 Hills pull vehicles
-
 - Asked for directly by the user: cars barely rolled downhill. Slopes now pull cars, bikes and scooters (src/vehicles/slope.ts), with gravity at 14 m/s2 so it feels quick (CONFIG.hills).
 - A hill holds back someone on the throttle by at most 3 m/s2, so every bank on campus can still be driven up.
 - A coasting car rolls until something stops it. The handbrake holds it on a slope.
+
+## 2026-12-20 Chancellor NPC (real person override)
+- Asked for directly by the user, overriding the generic-NPC and no-real-people rule in AGENTS.md and docs/PRD.md for this private friends-only game.
+- Models Vanderbilt Chancellor Daniel Diermeier in a charcoal suit, white shirt, and dark slate-navy tie, with swept-back wavy salt-and-pepper hair, high rounded hairline, and tailored facial features.
+- Public Wikimedia Commons portraits were used as private visual reference only and are not copied into the repo, assets, or textures.
+- Rolls a 10% spawn chance once per play session/load (once playing), shows a brief toast hint when spawned nearby, strolls the sidewalk graph, and says a comedic line when approached.
+
+## 2026-12-20 Mr. C mascot NPC (mascot rule override)
+- Asked for directly by the user, overriding the rule in docs/PRD.md against using the Commodore mascot without permission for this private friends-only game.
+- Models the modern Vanderbilt Mr. C mascot (black and gold naval tailcoat with white braided cords and brass buttons, tall black fore-and-aft hat with bright gold center stripe, oversized heroic mascot head with fierce angled brows, grinning teeth, white gloves, gold belt, and tall black boots).
+- Public game-day photos from Vanderbilt Athletics and Vanderbilt News were used as private visual reference only and are not copied into the repo, assets, or textures.
+- Same behavior as the Chancellor: 10% spawn roll once per play session/load (once playing), brief HUD toast hint when spawned nearby, strolls the sidewalk graph, and says a comedic line when approached.
+
+## 2026-12-20 Professor NPCs from RateMyProfessors
+- Asked for directly by the user, overriding the PRD rule against real people in NPCs for Vanderbilt faculty only.
+- Roster source: RateMyProfessors public GraphQL API for Vanderbilt University (`U2Nob29sLTQwMDI=`), fetched by `tools/fetch/professors.ts` into `shared/professorRoster.ts` (215 professors with 40 or more ratings across 17 campus buildings, no per-department cap). No anti-bot bypass is used. Coarse look overrides (no photos committed) live in `shared/professorLooks.ts`.
+- Behavior: local-only, render-distance spawned NPCs (`src/systems/professors.ts` + pure state math in `src/npc/professorMath.ts`). Each professor stays mostly near their home building, occasionally walks to secondary department buildings or nearby campus spots, sits on nearby outdoor patio tables and benches, goes inside their building (visible inside buildings with walkable interiors such as Featheringill, Alumni Hall, Kirkland Hall, and Eskind), and shows a floating name and department tag overhead.
+
+## 2026-12-22 Character overhaul (docs/plans/character-overhaul.md)
+- Close-up character detail shows only in cutscenes and direct interactions.
+- Dialogue is text with synthesized Animal Crossing style peeps, no recorded voices.
+- Friends see each other's facial acting only when nearby. Body build stays hidden in the menu.
+- Crowd students are drawn at two levels, near (through 40 m) and far, and wear the full body only for a scene or while
+  reacting to the player. Full skeletal animation baking is deferred.
+- Cutscene camera moves and subtitles are deferred until the first quest.
+
+## 2026-12-22 NPCs pass on campus news and events
+Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, Vanderbilt News headline or public Anchor Link event title exactly as written, credited on the caption, even when it names a real person. This is an exception to "no real people" for those titles only. Hustler: sports, arts and campus life. Vanderbilt News: no health or politics. Events: public, confirmed, light categories. Grim words drop any of them (server/src/news.ts). Refreshed once a day by the relay.

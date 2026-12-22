@@ -1,3 +1,5 @@
+import { CONFIG } from "../../src/core/config";
+import { emptyMesh, markForSnow, vert } from "../../src/world/buildingGeometry";
 import { describe, expect, it } from "vitest";
 import { groundSnowAt, isGroundSnowMaterial, GROUND_SNOW, LEAF_SNOW, ROOF_SNOW, snowAmount } from "../../src/world/snowPlugin";
 
@@ -8,6 +10,13 @@ describe("snowAmount", () => {
     expect(groundSnowAt(1, 42, 5, 0)).toBe(0);
     expect(isGroundSnowMaterial("terrainMat")).toBe(true);
     expect(isGroundSnowMaterial("roofs")).toBe(false);
+  });
+
+  it("lifts the shared pavement material with the terrain as snow builds up", () => {
+    expect(isGroundSnowMaterial("paths")).toBe(true);
+    expect(isGroundSnowMaterial("brickPaths")).toBe(true);
+    expect(isGroundSnowMaterial("paths2")).toBe(true);
+    expect(isGroundSnowMaterial("paths_extra")).toBe(false);
   });
 
   it("is zero with no cover and full on flat ground under heavy cover", () => {
@@ -23,5 +32,15 @@ describe("snowAmount", () => {
   it("covers in patches that grow with cover", () => {
     const thin = snowAmount(0.4, 1, 0.9, LEAF_SNOW), thick = snowAmount(1, 1, 0.9, LEAF_SNOW);
     expect(thin).toBeLessThan(thick);
+  });
+});
+
+describe("markForSnow", () => {
+  it("marks only the vertices added since, and leaves their colour alone", () => {
+    const m = emptyMesh();
+    vert(m, [0, 0, 0], [0, 1, 0], [0, 0], [0.2, 0.3, 0.4, 1]);
+    vert(m, [1, 0, 0], [0, 1, 0], [0, 0], [0.5, 0.6, 0.7, 1]);
+    markForSnow(m, 1, "still");
+    expect(m.colors).toEqual([0.2, 0.3, 0.4, 1, 0.5, 0.6, 0.7, CONFIG.weather.snowMark.still]);
   });
 });

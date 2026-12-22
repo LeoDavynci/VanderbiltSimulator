@@ -1,7 +1,7 @@
 import { Mesh, NullEngine, Scene } from "@babylonjs/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { chunkKey, planStreaming } from "../../src/world/chunkStreamer";
-import { updateChunkCollisions, updateChunkDetails } from "../../src/world/chunkManager";
+import { ChunkManager, updateChunkCollisions } from "../../src/world/chunkManager";
 
 const opts = { loadRadius: 3, unloadRadius: 4, maxLoads: 2 };
 const set = (...ids: [number, number][]) => new Set(ids.map(([x, z]) => chunkKey(x, z)));
@@ -51,15 +51,69 @@ describe("planStreaming", () => {
       expect(far.checkCollisions).toBe(false);
     } finally { scene.dispose(); engine.dispose(); }
   });
-  it("enables building detail meshes only within radius of the player", () => {
-    const engine = new NullEngine(), scene = new Scene(engine);
-    try {
-      const near = new Mesh("nearDetail", scene), far = new Mesh("farDetail", scene);
-      near.metadata = { detailChunk: { cx: 1, cz: 0 } };
-      far.metadata = { detailChunk: { cx: 2, cz: -2 } };
-      updateChunkDetails(scene, 0, 0, 1);
-      expect(near.isEnabled()).toBe(true);
-      expect(far.isEnabled()).toBe(false);
-    } finally { scene.dispose(); engine.dispose(); }
-  });
+});
+
+it("separates uninterrupted streaming work from total chunk time and resets peaks", () => {
+  let now = 0;
+  const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const manager = new ChunkManager(() => ({ x: 0, z: 0 }), set([0, 0]), [{
+      name: "buildings", load() {}, unload() {},
+      *loadSteps() { now += 6; yield; now += 9; },
+    }]);
+    manager.update();
+    expect(manager.areaReady).toBe(false);
+    now += 50;
+    manager.update();
+    manager.update();
+    expect(manager.areaReady).toBe(true);
+    expect(manager.layerMs.buildings).toEqual({ total: 15, max: 15, n: 1, maxStepMs: 9, worstChunk: "0,0" });
+    expect(manager.maxFrameMs).toBe(9);
+    expect(manager.maxOpMs).toBe(15);
+    manager.resetStats();
+    expect(manager.layerMs).toEqual({});
+    expect(manager.maxFrameMs).toBe(0);
+    expect(manager.maxOpMs).toBe(0);
+  } finally { clock.mockRestore(); }
+});
+
+it("waits for prepared data without spinning and abandons an unloaded job", async () => {
+  const load = vi.fn();
+  const position = { x: 0, z: 0 };
+  let finish!: () => void;
+  const manager = new ChunkManager(() => position, set([0, 0]), [{
+    name: "paths", load, unload() {},
+    prepare: () => new Promise<void>(resolve => { finish = resolve; }),
+  }]);
+  manager.update();
+  expect(manager.areaReady).toBe(false);
+  expect(load).not.toHaveBeenCalled();
+  position.x = 2000;
+  manager.update();
+  finish();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  manager.update();
+  expect(load).not.toHaveBeenCalled();
+  position.x = 0;
+  manager.update();
+  finish();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  manager.update();
+  expect(load).toHaveBeenCalledOnce();
+  expect(manager.areaReady).toBe(true);
+});
+
+it("prepares collision indices only once, on first approach", () => {
+  const engine = new NullEngine(), scene = new Scene(engine);
+  try {
+    const mesh = new Mesh("twin", scene), prepare = vi.fn();
+    mesh.metadata = { collidableChunk: { cx: 3, cz: 0, prepare } };
+    updateChunkCollisions(scene, 0, 0, 1);
+    expect(prepare).not.toHaveBeenCalled();
+    updateChunkCollisions(scene, 2, 0, 1);
+    updateChunkCollisions(scene, 0, 0, 1);
+    updateChunkCollisions(scene, 3, 0, 1);
+    expect(prepare).toHaveBeenCalledOnce();
+    expect(mesh.checkCollisions).toBe(true);
+  } finally { engine.dispose(); }
 });

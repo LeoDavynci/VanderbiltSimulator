@@ -1,4 +1,4 @@
-import { inGreekRow } from "../props/greekRow";
+import { greekWalkTest } from "../props/greekRow";
 import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
 import type { Road } from "../props/roadMath";
 import { roadTest } from "../props/roadSurface";
@@ -16,10 +16,12 @@ import { inPlayZone } from "../../shared/playZone";
 import { createFoliageMaterial } from "./foliageMaterial";
 import { terrainSurfaceAt } from "./buildingFacadeGrade";
 import { along, type P3, treeWood, type TreeWood } from "./treeWood";
+import { createAlumniFairyLights } from "./alumniFairyLights";
+import { pointInPolygon } from "../props/streetProps";
 
 export interface TreesJson {
   trees: { x: number; z: number; height: number; crownRadius: number; genus?: string }[];
-  benches: { x: number; z: number; yaw: number; lift?: number }[];
+  benches: { x: number; z: number; yaw: number; court?: boolean; lift?: number }[];
 }
 type HeightAt = (x: number, z: number) => number;
 
@@ -349,7 +351,13 @@ function blobMesh(scene: Scene, name: string, mat: StandardMaterial, volume: Cro
   return mesh;
 }
 
+const DETAIL_WOOD_POINTS = [8, 5, 3, 2] as const;
+
 export function treeLevels(scene: Scene, mat: StandardMaterial, variant: Variant = "green", tag = "", shapeIdx = 0): Mesh[] {
+  return buildTreeLevels(scene, mat, variant, tag, shapeIdx).levels;
+}
+
+function buildTreeLevels(scene: Scene, mat: StandardMaterial, variant: Variant, tag: string, shapeIdx: number) {
   const T = CONFIG.trees, K = T.clumps;
   const raw = T.shapes[shapeIdx]!, W = T.crownWide, H = T.crownTall;
   // Wider and taller crowns only: lobes spread out in x and z, grow in half height, and keep their bottom edge so the trunk and its first branches stay as they were.
@@ -369,12 +377,13 @@ export function treeLevels(scene: Scene, mat: StandardMaterial, variant: Variant
   const near = crown(true), mid = crown(false);
   const far = solidCrown(scene, shape, volume, T.proxy.farSubdivisions, seed, leaf, true);
   const trunkHeight = Math.max(shape.trunkH, volume.center[1]);
-  return [
-    merged([...woodMeshes(scene, wood, [7, 5, 4, 3], [8, 5, 3, 2]), near], "treeL0_" + tag, mat, near),
+  const levels = [
+    merged([...woodMeshes(scene, wood, [7, 5, 4, 3], DETAIL_WOOD_POINTS), near], "treeL0_" + tag, mat, near),
     merged([...woodMeshes(scene, wood, [T.proxy.midTrunkSides, 4], [5, 3]), mid], "treeL1_" + tag, mat, mid),
     merged([limb(scene, new Vector3(0, wood.boughs[0]!.path[0]![1], 0), new Vector3(wood.top[0], trunkHeight, wood.top[2]), T.trunk.bottom * (1 + T.wood.flare * 0.5), T.trunk.top, T.proxy.farTrunkSides), far], "treeL2_" + tag, mat, far),
     blobMesh(scene, "treeL3_" + tag, mat, volume, Math.max(...shape.lobes.map(([x, , z, r]) => Math.hypot(x, z) + r)), leaf, seed),
   ];
+  return { levels, wood };
 }
 
 /** Pure: how much of its crown a tree wears, minLeaf to 1 full, picked by position. A half normal: most trees are full, fewer and fewer are thinner, none bare. Evergreens stay full. */
@@ -399,6 +408,53 @@ export function shrubLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
   const near = [core(), billboardCrown(scene, S.seed, white, shape, volume, false, S.clumps)];
   const far = solidCrown(scene, shape, volume, CONFIG.trees.proxy.farSubdivisions, S.seed, white, true);
   return [merged(near, "street_shrub_0_", mat, near[1]), merged([far], "street_shrub_1_", mat, far)];
+}
+
+// Warren court, 0:33 to 0:40. The bolted cast ends wrap around both the
+// curved back and the seat. One pair of LOD meshes serves all four benches.
+function courtBenchLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
+  const iron: Rgb = [0.115,0.127,0.14];
+  const parts: Mesh[] = [];
+  const block = (x:number,y:number,z:number,w:number,h:number,d:number,color:Rgb,tilt=0) => {
+    const b=MeshBuilder.CreateBox("rail",{width:w,height:h,depth:d},scene);
+    b.rotation.x=tilt;
+    b.position.set(x,y,z);
+    b.bakeCurrentTransformIntoVertices();
+    parts.push(paint(b,color));
+  };
+  const seat=CONFIG.furniture.streetBenchHeight;
+  const metal=(x:number, from:[number,number], to:[number,number], width:number) => {
+    const [y,z]=from, dy=to[0]-y, dz=to[1]-z;
+    block(x,y+dy/2,z+dz/2,width,Math.hypot(dy,dz)+0.012,width,iron,Math.atan2(dz,dy));
+  };
+  for(let i=0;i<6;i++){
+    const d=(i-2.5)*0.079;
+    const t=0.43+0.07*hash(11*i);
+    const wood: Rgb=[t,t*0.715,t*0.474];
+    block(0,seat-0.019+d*d*0.5,d,1.86,0.037,0.071,wood,-d);
+    block(0,seat+0.267+d*0.84,-0.235-d*0.18,1.86,0.059,0.037,wood,-0.21);
+  }
+  for(const x of [-0.88,0.88]){
+    for(const dir of [-1,1]){
+      metal(x,[-0.09,dir*0.29],[seat-0.04,dir*0.16],0.057);
+      block(x,-0.022,dir*0.27,0.093,0.105,0.136,iron);
+    }
+    metal(x,[seat,-0.19],[seat+0.2,-0.17],0.04);
+    metal(x,[seat+0.2,-0.17],[seat+0.245,0.09],0.048);
+    metal(x,[seat+0.245,0.09],[seat+0.21,0.23],0.048);
+    metal(x,[seat+0.21,0.23],[seat,0.145],0.04);
+  }
+  for(const x of [-0.87,-0.31,0.31,0.87]){
+    metal(x,[seat-0.045,0.23],[seat-0.06,-0.201],0.047);
+    metal(x,[seat-0.06,-0.201],[seat+0.464,-0.314],0.045);
+  }
+  block(0,seat-0.116,0,1.79,0.06,0.067,iron);
+  const near=merged(parts,"benchL0_court",mat);
+  parts.length=0;
+  block(0,seat,0,1.86,0.06,0.46,WOOD);
+  block(0,seat+0.25,-0.24,1.86,0.39,0.06,WOOD,-0.2);
+  for(const x of [-0.86,0.86]) block(x,seat/2,0,0.074,seat+0.09,0.33,iron);
+  return [near,merged(parts,"benchL1_court",mat)];
 }
 
 function benchLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
@@ -480,7 +536,7 @@ export function treeLodDistances(lodMul: number): [number, number, number] {
   return [detail * lodMul, singleCrown * lodMul, limit * lodMul];
 }
 
-export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, colliders?: Colliders, shadowsOn = true): Promise<(System & { seats: FurnitureSeat[]; sets: InstanceSet[] }) | null> {
+export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, colliders?: Colliders, shadowsOn = true, simpleFoliage = false): Promise<(System & { seats: FurnitureSeat[]; sets: InstanceSet[] }) | null> {
   let data: TreesJson;
   try {
     const res = await fetch("/world/trees.json");
@@ -495,13 +551,14 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   const footprints = buildings.map((b) => b.footprint);
   let roads: (Road & { kind: string; area?: boolean })[] = [];
   try { roads = await (await fetch("/world/paths.json")).json(); } catch { /* optional, trees then ignore roads */ }
+  const onWalk = greekWalkTest(roads);
   const onRoad = roadTest(roads.filter((q) => q.kind === "road" && !q.area));
   // Conifers are omitted. Surveyed trees can overhang walls if their trunks are outside the footprint.
   data = {
-    trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !inGreekRow(t.x, t.z) && !inTreeClearing(t.x, t.z) && !onRoad(t.x, t.z, CONFIG.colliders.trunkMax)
+    trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !onWalk(t.x, t.z, CONFIG.colliders.trunkMax) && !inTreeClearing(t.x, t.z) && !onRoad(t.x, t.z, CONFIG.colliders.trunkMax)
       && distanceToPeabodyBridge(t.x, t.z) > CONFIG.peabodyBridge.vegetationClearance
       && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac)).concat(plantedTrees()),
-    benches: data.benches.filter((b) => inPlayZone(b.x, b.z) && !onRoad(b.x, b.z, CONFIG.colliders.benchR)).concat(plantedBenches()),
+    benches: data.benches.filter((b) => inPlayZone(b.x, b.z) && !onRoad(b.x, b.z, CONFIG.colliders.benchR)).concat(plantedBenches()).filter(b => !onWalk(b.x, b.z, CONFIG.colliders.benchR)),
   };
   data.trees = fitCrowns(data.trees, keepOutWalls(buildings), treeShape, (t) => cappedTreeHeight(t.height) / CONFIG.trees.sizeMul);
   const CC = CONFIG.colliders;
@@ -512,9 +569,11 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
     colliders?.add({ x: t.x, z: t.z, r: Math.min(CC.trunkMax, Math.max(CC.trunkMin, t.crownRadius * CONFIG.trees.sizeMul * CC.trunkFrac)), y0, h: Math.max(cappedTreeHeight(t.height), 2), tree: true });
   }
   for (const b of data.benches) colliders?.add({ x: b.x, z: b.z, r: CC.benchR, y0: benchGround(b), h: CC.benchH });
-  const p = CONFIG.props, { mat, setTime } = createFoliageMaterial(scene, "foliage"), benchMat = levelMaterial(scene);
+  const p = CONFIG.props, { mat, setTime } = createFoliageMaterial(scene, "foliage", true, simpleFoliage), benchMat = levelMaterial(scene);
+  mat.maxSimultaneousLights = 2 + CONFIG.lamps.local.count + CONFIG.night.windows.count;
   let clock = 0;
   const sets: InstanceSet[] = [];
+  const litTrees: Parameters<typeof createAlumniFairyLights>[1][number][] = [];
   const opts = { farDist: treeLodDistances(lodMul), nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec };
   const broad = data.trees.filter((t) => treeSpecies(t) === "broad");
   const groups: [typeof broad, Species, Variant, number][] = [];
@@ -522,7 +581,16 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   for (const [list, species, variant, si] of groups) {
     if (!list.length) continue;
     const { matrices, colors } = treeInstances(list, heightAt, species, variant);
-    const levels = species === "conifer" ? coniferLevels(scene, mat) : treeLevels(scene, mat, variant, variant === "green" ? "g" + si : variant + "_" + si, si);
+    const tag = variant === "green" ? "g" + si : variant + "_" + si;
+    const tree = species === "broad" ? buildTreeLevels(scene, mat, variant, tag, si) : null;
+    const levels = tree?.levels ?? coniferLevels(scene, mat);
+    for (const level of levels) level.layerMask |= CONFIG.render.streetlightReceiverMask;
+    if (tree) {
+      const boughs = woodPaths(tree.wood, DETAIL_WOOD_POINTS.slice(0, 3));
+      list.forEach(({ x, z }, index) => {
+        if (pointInPolygon(x, z, CONFIG.alumniFairyLights.perimeter)) litTrees.push({ matrices, index, boughs, lobes: tree.wood.lobes });
+      });
+    }
     const shadowLevels = shadowsOn ? levels.slice(0, 1).map((level) => {
       const proxy = levels[2]!.clone(`treeShadow_${level.name}`);
       proxy.makeGeometryUnique(); // Thin-instance buffers belong to the geometry and each LOD has its own instances.
@@ -533,11 +601,18 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
     sets.push(new InstanceSet(scene, levels, matrices, colors,
       { ...opts, farDist: [...opts.farDist, p.treeBlobFar * lodMul].slice(0, levels.length), billboardLast: species === "broad", breakup: { level: 2, span: CONFIG.meteor.treeBreakSpan, material: benchMat } }, shadowLevels));
   }
-  if (data.benches.length) {
-    const m = new Float32Array(data.benches.length * 16), c = new Float32Array(data.benches.length * 4).fill(1);
-    data.benches.forEach((b, i) => writeMatrix(m, i, b.x, benchGround(b), b.z, b.yaw, 1, 1, 1));
-    sets.push(new InstanceSet(scene, benchLevels(scene, benchMat), m, c, { farDist: p.benchLodFar.map((d) => d * lodMul), nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec }));
+  for (const court of [false,true]) {
+    const benches = data.benches.filter(b => !!b.court === court);
+    if (!benches.length) continue;
+    const m = new Float32Array(benches.length * 16), c = new Float32Array(benches.length * 4).fill(1);
+    benches.forEach((b, i) => writeMatrix(m, i, b.x, benchGround(b), b.z, b.yaw, 1, 1, 1));
+    sets.push(new InstanceSet(scene, court ? courtBenchLevels(scene, benchMat) : benchLevels(scene, benchMat), m, c, { farDist: p.benchLodFar.map((d) => d * lodMul), nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec }));
   }
   const seats = data.benches.flatMap((b) => benchSeats({ ...b, y: benchGround(b) }, CONFIG.furniture.streetBenchHeight));
-  return { seats, sets, update: (dt) => { clock += dt; setTime(clock); sets.forEach((s) => s.update(dt)); }, dispose: () => sets.forEach((s) => s.dispose()) };
+  const lights = createAlumniFairyLights(scene, litTrees);
+  return {
+    seats, sets,
+    update: (dt) => { clock += dt; setTime(clock); sets.forEach((s) => s.update(dt)); lights?.update(); },
+    dispose: () => { sets.forEach((s) => s.dispose()); lights?.dispose(); },
+  };
 }

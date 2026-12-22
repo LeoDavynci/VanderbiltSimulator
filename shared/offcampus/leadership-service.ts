@@ -425,8 +425,8 @@ export const LEADERSHIP_SERVICE: Override = {
         landing: 0.33,
         tread: 0.36,
         risers: 6,
-        y0: 0.13,
-        rise: courtY - 0.13,
+        y0: 0.02,
+        rise: courtY - 0.02,
         rails: true,
         bare: true,
         tone: "patio",
@@ -500,6 +500,7 @@ export const LEADERSHIP_SERVICE: Override = {
       },
     ],
     walks: [
+      { points: [[-347.24, 102.44], [-350.6, 102.44]], width: 1.48, tone: "sidewalk" },
       {
         points: [
           [-334.05, 129.4],

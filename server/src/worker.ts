@@ -2,13 +2,19 @@ import { isMountedHit, isSlapHit } from "../../src/player/mountedStrike";
 // Multiplayer relay: one Durable Object per room. It tells players who is here and passes poses between them.
 // Poses are relayed as they arrive (about 5 a second per player), so a room with nobody in it does no work.
 import { hasRoom } from "../../src/net/seat";
-import { isAdmin, logChat } from "./chatLog";
+import { acceptInvite, canInvite, leaveTag, passIt, TAG_IMMUNE_SEC, TAG_INVITE_SEC, TAG_ROUND_SEC, type TagGame } from "../../src/net/tag";
+import { isAdmin, logChat, logRace } from "./chatLog";
+import { addTime, raceDay, type RaceTime } from "../../src/net/race";
+import { censor, strike, type Record as Offences } from "./moderation";
+import { Feeds } from "./feeds";
 import { aboard, aboardAny, board, HELI_COUNT, HELI_RESPAWN_SEC, leave as heliLeave, padHeli, respawn, type HeliState } from "../../src/net/heli";
-import { BITE_HIT, cleanLook, cleanName, MAX_PLAYERS, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSkyOut, parseSeatOut, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type Fsae, type FsaeRest, type Heli, type Say, type Sky, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
+import { BITE_HIT, cleanLook, cleanName, MAX_PLAYERS, parseDisguiseOut, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSkyOut, parseSeatOut, parseRaceOut, parseTagOut, type TagOut, type TagState, type TagInvited, type TagRefused, type RaceOut, type RaceBoard, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type Disguise, type Fsae, type FsaeRest, type Heli, type Say, type Sky, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
 
-export interface Env { ROOM: DurableObjectNamespace }
+export interface Env { ROOM: DurableObjectNamespace; FEEDS: DurableObjectNamespace }
+export { Feeds };
+const feeds = (env: Env, path: string) => env.FEEDS.get(env.FEEDS.idFromName("daily")).fetch(`https://feeds${path}`);
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
-interface Player { id: number; name: string; look: object | null; hi: boolean; social: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0
+interface Player { id: number; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; offences: Offences } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -27,11 +33,16 @@ export default {
         return Response.json({ error: quota ? "quota" : "unavailable" }, { status: quota ? 429 : 503, headers });
       }
     }
+    if (url.pathname === "/news") {
+      const r = await feeds(env, "/read");
+      return new Response(r.body, { status: r.status, headers: { ...CORS, "content-type": "application/json", "cache-control": "public, max-age=3600" } });
+    }
     if (url.pathname !== "/ws") return new Response("Vanderbilt Simulator multiplayer relay", { status: 200 });
     if (req.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });
     if (!room) return new Response("missing room", { status: 400 });
     return env.ROOM.get(env.ROOM.idFromName(room)).fetch(req);
   },
+  async scheduled(_event: ScheduledController, env: Env): Promise<void> { await feeds(env, "/refresh"); },
 };
 
 export class Room implements DurableObject {
@@ -39,9 +50,17 @@ export class Room implements DurableObject {
   private ids = new Set<number>();
   private helis: HeliState[] = Array.from({ length: HELI_COUNT }, padHeli);
   private fsaeAt: FsaeRest | null = null; // the one FSAE car: where it is, or was left
-  private sky: Sky = { t: "sky", offset: 0, weather: null }; // what an admin set: the room keeps it until they change it or everyone leaves
+  private sky: Sky = { t: "sky", offset: 0, weather: null }; // what an admin set: a held weather stays until they change it or everyone leaves, the time offset until that admin leaves
+  private skyBy = 0; // id of the admin who last moved the clock, or 0
   private fsaeDriver = 0; // id of who is in it, or 0
   private wreckTimers: (ReturnType<typeof setTimeout> | null)[] = Array.from({ length: HELI_COUNT }, () => null);
+
+  private tag: TagGame | null = null;
+  private tagImmuneUntil = 0;
+  private tagEndsAt = 0;
+  private tagTimer: ReturnType<typeof setTimeout> | null = null;
+  private invites = new Map<string, { x: number; z: number; until: number }>(); // "from:to"
+  constructor(private state: DurableObjectState) {}
 
   async fetch(req: Request): Promise<Response> {
     if (new URL(req.url).pathname === "/status") return Response.json({ online: this.players.size, max: MAX_PLAYERS } satisfies Status);
@@ -49,14 +68,15 @@ export class Room implements DurableObject {
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     server.accept();
     server.binaryType = "arraybuffer"; // newer compatibility dates default to Blob
-    const player: Player = { id: this.freeId(), name: "Student", look: null, hi: false, social: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0 };
+    const player: Player = { id: this.freeId(), name: "Student", look: null, disguise: null, hi: false, social: false, mobile: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0, offences: { strikes: [], mutedUntil: 0 } };
     this.players.set(server, player);
     this.ids.add(player.id);
     server.send(JSON.stringify({ t: "hello", id: player.id, social: true } satisfies Hello));
-    for (const other of this.players.values()) if (other.hi) server.send(JSON.stringify({ t: "join", id: other.id, name: other.name, look: other.look } satisfies Join));
+    for (const other of this.players.values()) if (other.hi) server.send(JSON.stringify({ t: "join", id: other.id, name: other.name, look: other.look, ...(other.disguise ? { disguise: other.disguise } : {}), ...(other.mobile ? { mobile: true as const } : {}) } satisfies Join));
     this.helis.forEach((state, h) => server.send(JSON.stringify({ t: "heli", h, state, take: 0 } satisfies Heli)));
     server.send(JSON.stringify({ t: "fsae", at: this.fsaeAt } satisfies Fsae));
     server.send(JSON.stringify(this.sky));
+    if (this.tag) server.send(JSON.stringify(this.tagState()));
     for (const other of this.players.values()) if (other.hi && other.seat) server.send(JSON.stringify({ t: "seat", id: other.id, on: other.seat } satisfies Seat));
     server.addEventListener("message", (e) => this.onMessage(server, player, e.data));
     const drop = (): void => this.drop(server, player);
@@ -80,10 +100,16 @@ export class Room implements DurableObject {
           if (p.id !== hit.to || !p.hi) continue;
           const move = mounted && !p.social ? (isSlapHit(hit.move) ? 2 : 0) : hit.move;
           try { s.send(JSON.stringify({ t: "hit", from: me.id, yaw: hit.yaw, move } satisfies Hit)); } catch { /* closing */ }
+          const passed = !me.ride && Date.now() >= this.tagImmuneUntil ? passIt(this.tag, me.id, p.id) : null;
+          if (passed) this.setTag(passed);
           break;
         }
         return;
       }
+      const tag = parseTagOut(data);
+      if (tag) { if (me.hi) this.onTag(from, me, tag); return; }
+      const race = parseRaceOut(data);
+      if (race) { if (me.hi) void this.race(from, me, race); return; }
       const snow = parseSnowThrow(data);
       if (snow) {
         const now = Date.now();
@@ -96,11 +122,22 @@ export class Room implements DurableObject {
       const say = parseSayOut(data);
       if (say) { // at most one line every 400 ms per player
         const now = Date.now();
-        if (me.hi && now - me.sayAt >= 400) { me.sayAt = now; void this.chat(from, me.id, say); }
+        if (me.hi && now - me.sayAt >= 400) { me.sayAt = now; void this.chat(from, me, say); }
         return;
       }
       const sky = parseSkyOut(data);
-      if (sky) { if (me.hi) void isAdmin(sky.token).then((ok) => { if (ok) this.tell(this.sky = { t: "sky", offset: sky.offset, weather: sky.weather }); }); return; }
+      if (sky) { if (me.hi) void isAdmin(sky.token).then((ok) => { if (ok) { this.skyBy = me.id; this.tell(this.sky = { t: "sky", offset: sky.offset, weather: sky.weather }); } }); return; }
+      const dis = parseDisguiseOut(data);
+      if (dis) {
+        if (!me.hi) return;
+        const apply = (d: Disguise): void => {
+          me.disguise = d;
+          this.broadcast(JSON.stringify({ t: "join", id: me.id, name: me.name, look: me.look, ...(d ? { disguise: d } : {}), ...(me.mobile ? { mobile: true as const } : {}) } satisfies Join), from);
+        };
+        if (dis.disguise === null) apply(null);
+        else void isAdmin(dis.token).then((ok) => { if (ok) apply(dis.disguise); });
+        return;
+      }
       const into = parseHeliBoard(data);
       if (into) { const next = me.hi && aboardAny(this.helis, me.id) < 0 ? board(this.helis[into.h]!, me.id) : null; if (next) this.setHeli(into.h, next, 0); return; }
       const out = parseHeliLeave(data);
@@ -109,10 +146,12 @@ export class Room implements DurableObject {
       if (seat) { this.seat(me, seat); return; }
       const hi = parseHi(data);
       if (!hi) return;
-      me.name = cleanName(hi.name); me.look = cleanLook(hi.look);
+      me.name = censor(cleanName(hi.name)).text; // a filtered name shows as #####
+       me.look = cleanLook(hi.look);
       me.hi = true;
       me.social = hi.social === true;
-      this.broadcast(JSON.stringify({ t: "join", id: me.id, name: me.name, look: me.look } satisfies Join), from); // a changed look is a join again
+      me.mobile = hi.mobile === true;
+      this.broadcast(JSON.stringify({ t: "join", id: me.id, name: me.name, look: me.look, ...(me.disguise ? { disguise: me.disguise } : {}), ...(me.mobile ? { mobile: true as const } : {}) } satisfies Join), from); // a changed look is a join again
       return;
     }
     if (!me.hi) return; // poses count only from players who have introduced themselves
@@ -124,10 +163,67 @@ export class Room implements DurableObject {
     if (out && (ride === 3 || this.fsaeDriver === me.id)) this.trackFsae(me, decodePose(data));
   }
 
-  /** Show a line to the room only once it is recorded under a signed in account, with that account's name. */
-  private async chat(from: WebSocket, id: number, say: SayOut): Promise<void> {
-    const name = say.token ? await logChat(say.token, say.text) : null;
-    if (name !== null) { this.broadcast(JSON.stringify({ t: "say", id, name, text: say.text } satisfies Say), from); return; }
+  private onTag(from: WebSocket, me: Player, m: TagOut): void {
+    if (m.t === "tquit") { this.leaveGame(me.id); return; }
+    const other = m.t === "tinvite" ? m.to : m.from;
+    const found = [...this.players].find(([, p]) => p.id === other && p.hi);
+    if (!found) return;
+    const [socket] = found, now = Date.now();
+    const send = (to: WebSocket, msg: TagInvited | TagRefused): void => { try { to.send(JSON.stringify(msg)); } catch { /* closing */ } };
+    if (m.t === "tinvite") {
+      if (!canInvite(this.tag, me.id, m.to)) { if (this.tag && !this.tag.players.includes(me.id)) send(from, { t: "trefused", id: m.to, busy: true }); return; }
+      const key = `${me.id}:${m.to}`;
+      if ((this.invites.get(key)?.until ?? 0) > now) return; // already asked
+      this.invites.set(key, { x: m.x, z: m.z, until: now + TAG_INVITE_SEC * 1000 });
+      send(socket, { t: "tinvited", from: me.id });
+      return;
+    }
+    const key = `${m.from}:${me.id}`, invite = this.invites.get(key);
+    if (!invite || invite.until < now) return;
+    this.invites.delete(key);
+    if (!m.yes) { send(socket, { t: "trefused", id: me.id, busy: false }); return; }
+    const next = acceptInvite(this.tag, m.from, me.id, invite.x, invite.z);
+    if (next) this.setTag(next);
+  }
+
+  private leaveGame(id: number): void {
+    if (this.tag && !leaveTag(this.tag, id)) this.setTag(null);
+  }
+
+  private tagState(loser?: number): TagState {
+    return { t: "tag", game: this.tag, ...(this.tag ? { left: Math.max(0, (this.tagEndsAt - Date.now()) / 1000) } : {}), ...(loser === undefined ? {} : { loser }) };
+  }
+
+  /** Change the game. The round clock starts with a new game; `loser` is set when it ran out. */
+  private setTag(game: TagGame | null, loser?: number): void {
+    if (game && game.it !== this.tag?.it) this.tagImmuneUntil = Date.now() + TAG_IMMUNE_SEC * 1000;
+    if (game && !this.tag) {
+      this.tagEndsAt = Date.now() + TAG_ROUND_SEC * 1000;
+      this.tagTimer = setTimeout(() => this.setTag(null, this.tag!.it), TAG_ROUND_SEC * 1000);
+    } else if (!game && this.tagTimer) { clearTimeout(this.tagTimer); this.tagTimer = null; }
+    this.tag = game;
+    this.tell(this.tagState(loser));
+  }
+
+  /** Today's fastest times, kept in the room's storage. A new time is told to everyone.
+   *  shortcut: times are as reported by the player's game; time them on the relay if friends start faking them. */
+  private async race(from: WebSocket, me: Player, m: RaceOut): Promise<void> {
+    const key = `race:${raceDay(new Date())}:${m.route}`;
+    let board = (await this.state.storage.get<RaceTime[]>(key)) ?? [];
+    if (m.t === "rtime" && m.token) void logRace(m.token, m.route, m.sec);
+    if (m.t === "rtime") await this.state.storage.put(key, (board = addTime(board, me.name, m.sec)));
+    const text = JSON.stringify({ t: "rboard", route: m.route, board } satisfies RaceBoard);
+    for (const s of m.t === "rtime" ? this.players.keys() : [from]) { try { s.send(text); } catch { /* closing */ } }
+  }
+
+  /** Show a line to the room: signed in players are recorded under their account name, guests use their own name. */
+  private async chat(from: WebSocket, me: Player, say: SayOut): Promise<void> {
+    const now = Date.now();
+    if (now < me.offences.mutedUntil) { try { from.send(JSON.stringify({ t: "unsent" } satisfies Unsent)); } catch { /* closing */ } return; }
+    const { text, flagged } = censor(say.text);
+    if (flagged) strike(me.offences, now); // masked, and repeat offenders are muted
+    const name = say.token ? await logChat(say.token, text) : me.name; // guests chat under their random name, unrecorded
+    if (name !== null) { this.broadcast(JSON.stringify({ t: "say", id: me.id, name, text } satisfies Say), from); return; }
     try { from.send(JSON.stringify({ t: "unsent" } satisfies Unsent)); } catch { /* closing */ }
   }
 
@@ -176,7 +272,7 @@ export class Room implements DurableObject {
     this.wreckTimers[h] = state.phase === "wreck" ? setTimeout(() => { this.wreckTimers[h] = null; this.setHeli(h, respawn(this.helis[h]!), 0); }, HELI_RESPAWN_SEC * 1000) : null;
   }
 
-  private tell(msg: Seat | Heli | Fsae | Sky): void {
+  private tell(msg: Seat | Heli | Fsae | Sky | TagState): void {
     const text = JSON.stringify(msg);
     for (const s of this.players.keys()) { try { s.send(text); } catch { /* closing */ } }
   }
@@ -189,9 +285,12 @@ export class Room implements DurableObject {
     if (!this.players.delete(ws)) return;
     this.ids.delete(p.id);
     this.clearSeats(p.id);
+    for (const key of this.invites.keys()) if (key.split(":").includes(String(p.id))) this.invites.delete(key); // the id gets reused
+    this.leaveGame(p.id);
     const h = aboardAny(this.helis, p.id);
     if (h >= 0) this.heliOut(h, p, false, null); // dropped off the network: no pose, so it carries on from where it was last known
     if (p.hi) this.broadcast(JSON.stringify({ t: "leave", id: p.id } satisfies Leave), ws);
+    if (this.skyBy === p.id) { this.skyBy = 0; if (this.sky.offset) this.tell(this.sky = { ...this.sky, offset: 0 }); } // the admin's time goes with them: the room is back on real time
     if (this.fsaeDriver === p.id) this.parkFsae(); // dropped off the network: it stays where it was last seen
   }
 }

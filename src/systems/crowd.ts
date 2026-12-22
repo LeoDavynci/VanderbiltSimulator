@@ -1,13 +1,17 @@
+import { inWarrenCourt } from "../../shared/warrenCourtFit";
 import { toGrid } from "../../shared/grid";
 import { onKsigSteps } from "../../shared/offcampus/kappa-sigma";
 import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
 import type { Circle, Colliders } from "../props/colliders";
-import { Matrix, type Mesh, type Scene, type TransformNode } from "@babylonjs/core";
-import { Avatar, geoMesh, paint, vertexColorMaterial } from "../player/avatar";
-import { lookPieces, pieceGeo, SIDED, slotColor } from "../player/bodyShapes";
+import type { Scene, TransformNode } from "@babylonjs/core";
+import type { ActorRef } from "../player/actorCue";
+import { Avatar } from "../player/avatar";
+import { levelAt, PeopleRenderer } from "./peopleRenderer";
+import type { Level } from "../player/bodyLod";
 import { heightScale, randomLook, type Look } from "../player/character";
 import { knockAt, launch, ragdollPose, restFor } from "../player/knock";
 import { CONFIG } from "../core/config";
+import { speechBeats } from "./voiceMath";
 import type { System } from "../core/game";
 import { advancePhase, avatarPose, gaitStyle,  smoothYaw, strideLen, type AvatarPose, type GaitStyle, type RideKind, type HandsKind } from "../player/avatarAnim";
 import { sidestepTarget } from "../props/crowdMath";
@@ -36,55 +40,18 @@ const K = CONFIG.crowd;
 const ATT = K.attention;
 const MAX_GRADE = Math.tan(CONFIG.student.slopeLimitDeg * Math.PI / 180);
 type HeightAt = (x: number, z: number) => number;
-const FAR = -1000; // dead slots park below the world at zero scale
-
-/** One white-shaded mesh per body piece shape that any student wears, thin-instanced with a color per wearer.
- * Draw calls follow the number of shapes, not of outfits, so every student can wear a different combination. */
-interface Part { mesh: Mesh; buf: Float32Array }
-/** Where one worn piece of a student goes: its instance in a part, the piece's own scale, and the rig joint it follows. */
-interface Entry { part: Part; at: number; local: Matrix; node: TransformNode; phone?: boolean; umbrella?: boolean } // phone, umbrella: drawn only while its owner holds it up
+const FAR = -1000;
+const RESIDENT = -2; // an Act key: someone already sitting in a seat, there before the player came, not counted in the crowd share // dead slots park below the world at zero scale
 
 /** Whether student i would shelter from rain under an umbrella (the rest cover their heads with a hand or get wet). Only these students are built with one. */
 const hasUmbrella = (i: number): boolean => rand01(K.seed + 3, i) < K.rain.cover && rand01(K.seed + 9, i) < K.rain.umbrella;
-
-export function buildCrowdParts(scene: Scene, looks: readonly Look[], rig: Avatar): { parts: Part[]; entries: Entry[][] } {
-  const mat = vertexColorMaterial(scene, "crowd");
-  const groups = new Map<string, { student: number; color: readonly number[]; local: Matrix; node: TransformNode }[]>();
-  looks.forEach((look, student) => {
-    for (const p of lookPieces(look, true)) {
-      if (p.slot === "umbrella" && !hasUmbrella(student)) continue;
-      const [sx, sy, sz] = p.scale, [px, py, pz] = p.pivot;
-      const local = Matrix.Translation(-px, -py, -pz).multiply(Matrix.Scaling(sx, sy, sz)).multiply(Matrix.Translation(px, py, pz));
-      const nodes = p.side !== undefined ? [rig.bones[p.bone][p.side]!] : SIDED.has(p.bone) ? rig.bones[p.bone] : rig.bones[p.bone].slice(0, 1);
-      const list = groups.get(p.key) ?? [];
-      for (const node of nodes) list.push({ student, color: slotColor(look, p.slot), local, node });
-      groups.set(p.key, list);
-    }
-  });
-  const parts: Part[] = [], entries: Entry[][] = looks.map(() => []);
-  for (const [key, list] of groups) {
-    const mesh = paint(geoMesh(scene, `crowd_${key}`, pieceGeo(key)), [1, 1, 1], 0, 0, 0, true);
-    mesh.material = mat;
-    mesh.isPickable = false;
-    mesh.layerMask = CONFIG.render.sharedLayerMask;
-    const buf = new Float32Array(list.length * 16), colors = new Float32Array(list.length * 4);
-    list.forEach((e, i) => colors.set([e.color[0]!, e.color[1]!, e.color[2]!, 1], i * 4));
-    mesh.thinInstanceSetBuffer("matrix", buf, 16, false);
-    mesh.thinInstanceSetBuffer("color", colors, 4, true); // multiplies the baked shading
-    mesh.alwaysSelectAsActiveMesh = true; // matrices rewritten each frame
-    const part = { mesh, buf };
-    parts.push(part);
-    list.forEach((e, at) => entries[e.student]!.push({ part, at, local: e.local, node: e.node, phone: key === "forearm.phone", umbrella: key === "forearm.umbrella" }));
-  }
-  return { parts, entries };
-}
 
 /** A driver's car: where the door is (null once it is taken or gone), and getting back in. */
 export interface Home { door: () => { x: number; z: number } | null; enter: () => void }
 
 /** Where a walker is headed: the point outside a door, and the building it belongs to. */
 interface Dest { x: number; z: number; building: string; seat: number; act: Act | null; back?: boolean } // seat: bench index to sit on at the end, -1 to go inside
-type ActKind = SpotKind | "talk" | "bench";
+type ActKind = SpotKind | "talk" | "bench" | "protest";
 /** Picnics and lawn chairs are set up on arrival and packed away before leaving; everything else is just "on". */
 type Stage = "setup" | "on" | "pack";
 /** People doing something together: a talk circle, or a game on a lawn (with the ball or disc in the air between slots from and to). */
@@ -96,7 +63,7 @@ interface Act { kind: ActKind; until: number; yaw: number; slot: number; g: Grou
 interface LawnRT { poly: readonly Pt2[]; cx: number; cz: number; games: readonly ("volley" | "throw")[]; sc: LawnScene | null; groups: Group[]; owner: number[] }
 
 /** A door students come out of and go into, with the spot just outside it. */
-interface Door { x: number; z: number; building: string; name: string; kinds: { kind: PlaceKind; weight: number }[] }
+interface Door { x: number; z: number; nx: number; nz: number; building: string; name: string; kinds: { kind: PlaceKind; weight: number }[] }
 
 /** A reaction waiting out its delay: what happened, where, and what the person will do about it. */
 interface Pending extends Planned { x: number; z: number; kind: StimulusKind }
@@ -106,6 +73,7 @@ interface Student {
   react: Pending | null; lookT: number; lookX: number; lookZ: number; // a reaction waiting out its delay, and where the head is turned for lookT seconds
   flee: number; diving: boolean; dodge: number; dodgeYaw: number; scare: number; lane: number; gazeNod: number; grudge: number; grudgeSaid: boolean; lookWho: number; gazeIn: number; again: number; againT: number; // who the head follows (-1 the spot above, -2 the player, 0 and up a person), seconds to the next idle glance, a double-take still owed (its length) and the wait before it // phone (1 looking, 2 on a call, 3 stopped to check), seconds left, watching a fight, waving hello, head turn
   post: { act: Act; x: number; z: number } | null; jumpY: number; jumpVy: number; // where they were sitting or playing when knocked down, to go back to; a catcher's leap
+  chant: number; // seconds until a protester chants again
   act: Act | null; ride: RideKind | null; rideIdx: number; rolled: number; // what they are doing in place, the bike or scooter under them and how far it has rolled
   path: number[]; pi: number; dest: Dest | null; origin: string; fade: number; fadeDir: number; stuck: number; // sidewalk nodes to walk, next one, the goal, building left, 0..1 size while appearing or going in, +1 or -1, seconds blocked
   home: Home | null; homing: boolean; // a carjacked driver, and whether they are on the way back
@@ -116,28 +84,30 @@ interface Student {
    style: GaitStyle; // eased pace and its change, turn rate, seconds stopped, held at a curb, seconds chatting
 }
 
-// About 60 students roaming outdoor terrain near the player, drawn with the player's body: each a random look, one draw call per piece shape worn.
+// Up to K.count students roaming outdoor terrain near the player, drawn with the player's body: each a random look, one draw call per piece shape worn.
 // Beyond recycleRange they respawn near the player.
 // shortcut: one sidestep per student per frame from a single mover, upgrade to a spatial grid if the count passes a few hundred.
 export class Crowd implements System {
   private rng = mulberry32(K.seed);
   private st: Student[];
-  private xs = new Float32Array(K.count);
-  private zs = new Float32Array(K.count);
-  private yaws = new Float32Array(K.count);
-  private speeds = new Float32Array(K.count);
-  private grid = new SpatialGrid(K.grid.cell, K.count);
+  private xs: Float32Array;
+  private zs: Float32Array;
+  private yaws: Float32Array;
+  private speeds: Float32Array;
+  private grid: SpatialGrid;
   private near: number[] = [];
   private push = { x: 0, z: 0 };
   private keep = { x: 0, z: 0 };
   private wary = { x: 0, z: 0 };
-  private liveFlags: boolean[] = new Array<boolean>(K.count).fill(false);
-  private freeFlags: boolean[] = new Array<boolean>(K.count).fill(false);
+  private liveFlags: boolean[];
+  private freeFlags: boolean[];
   private looks: Look[];
   private rig: Avatar;
   private rigNodes: TransformNode[];
-  private parts: Part[];
-  private entries: Entry[][];
+  private people: PeopleRenderer;
+  /** Students wearing a full body for a scene or a moment with the player, and until when it is kept if nothing is acting it. */
+  private promoted = new Map<number, { body: Avatar; until: number }>();
+  private scene: Scene;
   private time = 0;
   private starts: Spot[] = [];
   private prev: { x: number; z: number } | null = null;
@@ -149,7 +119,7 @@ export class Crowd implements System {
   private phase: Phase = dayPhase(12);
   private props: ReturnType<typeof buildCrowdProps>;
   private rides: RidePool;
-  private seats: Seat[];
+  private seats: (Seat & { own?: boolean })[]; // own: the building draws this seat (a patio chair), so no bench is drawn for it
   furnitureSeats: FurnitureSeat[] = [];
   playerUsesChair: (x: number, y: number, z: number) => boolean = () => false;
 
@@ -166,7 +136,7 @@ export class Crowd implements System {
   private lawns: LawnRT[];
   private propTimer = 0;
   private writeTick = 0;
-  private cleared = new Uint8Array(K.count);
+  private cleared: Uint8Array;
   /** How hard it rains, 0..1: the crowd thins, walkers hurry and many cover their heads. */
   rain: () => number = () => 0;
   /** How hard it snows, 0..1: lawn groups pelt each other with snowballs and build snowmen instead of playing volleyball or picnicking. */
@@ -185,7 +155,18 @@ export class Crowd implements System {
     private doors: () => readonly BuildingEntrance[] = () => [],
     lawnPolys: readonly (readonly Pt2[])[] = [],
     private rideBan: { steps: readonly (readonly Pt2[])[]; plazas: readonly (readonly Pt2[])[] } = { steps: [], plazas: [] }, // where bikes and scooters may not go
+    blocksBench: (x: number, z: number) => boolean = () => false,
+    poolCount: number = K.count,
   ) {
+    const cap = Math.max(1, Math.min(K.count, Math.round(poolCount)));
+    this.xs = new Float32Array(cap);
+    this.zs = new Float32Array(cap);
+    this.yaws = new Float32Array(cap);
+    this.speeds = new Float32Array(cap);
+    this.grid = new SpatialGrid(K.grid.cell, cap);
+    this.liveFlags = new Array<boolean>(cap).fill(false);
+    this.freeFlags = new Array<boolean>(cap).fill(false);
+    this.cleared = new Uint8Array(cap);
     if (walks) this.graph = buildGraph(walks.lines, CONFIG.schedule.bridge);
     this.props = buildCrowdProps(scene);
     this.rides = new RidePool(scene, K.ride.pool);
@@ -194,7 +175,7 @@ export class Crowd implements System {
           .filter(({ x, z }) => {
             // Keep generated benches clear of the ZTA stair rails and front walk.
             const [u, w] = toGrid(59.5, x, z);
-            return !onKsigSteps(x, z) && !(Math.abs(u + 389.2) < 2.2 && w > 10 && w < 21);
+            return !inWarrenCourt(x, z) && !blocksBench(x, z) && !onKsigSteps(x, z) && !(Math.abs(u + 389.2) < 2.2 && w > 10 && w < 21);
           })
       : [];
     this.seatOk = new Array<boolean | undefined>(this.seats.length).fill(undefined);
@@ -204,17 +185,18 @@ export class Crowd implements System {
       return { poly, cx: c.x, cz: c.z, games: sport?.games ?? [], sc: null, groups: [], owner: [] };
     });
     walks?.lines.forEach((l, road) => { for (let s = 3; s < l.length; s += 6) this.starts.push({ road, s, dir: 1 }); });
-    this.st = Array.from({ length: K.count }, () => ({
+    this.st = Array.from({ length: cap }, () => ({
       phone: 0, phoneT: 0, watch: 0, watchX: 0, watchZ: 0, wave: 0, glance: 0, react: null, lookT: 0, lookX: 0, lookZ: 0, flee: 0, diving: false, dodge: 0, dodgeYaw: 0, scare: 0, lane: 0, gazeNod: 0, grudge: 0, grudgeSaid: false, lookWho: -1, gazeIn: 0, again: 0, againT: 0, post: null, jumpY: 0, jumpVy: 0, act: null, ride: null, rideIdx: -1, rolled: 0, path: [], pi: 0, dest: null, origin: "", fade: 1, fadeDir: 0, stuck: 0,
       home: null, homing: false, live: false, heading: 0, roam: 0, speed: 0, run: 0, pace: 0, yaw: 0, phase: 0, x: 0, z: 0, offX: 0, offZ: 0, scale: 1, chat: 0, partner: -1, cool: 0, moving: 0, spot: null,
-      cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, ko: -1, move: 0, vx: 0, vz: 0, chase: 0, swing: 0, grab: 0, door: 0, rest: 0, style: gaitStyle(0),
+      chant: 0, cur: 0, acc: 0, yawRate: 0, idle: 0, wait: false, chatT: 0, ko: -1, move: 0, vx: 0, vz: 0, chase: 0, swing: 0, grab: 0, door: 0, rest: 0, style: gaitStyle(0),
     }));
     this.st.forEach((s, i) => { s.style = gaitStyle(i + 1); });
     const deck = new Map<string, number[]>();
-    this.looks = Array.from({ length: K.count }, () => randomLook(this.rng, deck));
+    this.looks = Array.from({ length: cap }, () => randomLook(this.rng, deck));
     this.rig = new Avatar(scene, undefined, false); // one bare rig, posed for each student in turn
     this.rigNodes = this.rig.root.getDescendants(false) as TransformNode[]; // parents come first
-    ({ parts: this.parts, entries: this.entries } = buildCrowdParts(scene, this.looks, this.rig));
+    this.scene = scene;
+    this.people = new PeopleRenderer(scene, this.looks, hasUmbrella);
   }
 
   /** Feeds the live students to the player collision as moving circles. */
@@ -229,8 +211,66 @@ export class Crowd implements System {
 
   /** Counts for the report and the debug overlay. */
   get stats(): { live: number; triangles: number; drawCalls: number; reacting: number } {
-    const parts = this.parts;
-    return { live: this.liveFlags.filter(Boolean).length, reacting: this.st.filter((q) => q.live && (q.lookT > 0 || q.watch > 0 || q.react)).length, triangles: parts.reduce((n, { mesh }) => n + (mesh.getTotalIndices() / 3) * mesh.thinInstanceCount, 0), drawCalls: parts.length };
+    let triangles = this.people.triangles, drawCalls = this.people.drawCalls;
+    for (const { body } of this.promoted.values()) { triangles += body.meshes[0]!.getTotalIndices() / 3; drawCalls++; }
+    return { live: this.liveFlags.filter(Boolean).length, reacting: this.st.filter((q) => q.live && (q.lookT > 0 || q.watch > 0 || q.react)).length, triangles, drawCalls };
+  }
+
+  /** Gives student i the full articulated body for at least sec seconds (longer while a scene is playing on it), or null when they
+   * are not there or every spare body is taken. It is dropped again on its own. */
+  promote(i: number, sec: number = K.lod.holdSec): Avatar | null {
+    if (!this.st[i]?.live) return null;
+    let p = this.promoted.get(i);
+    if (!p) {
+      if (this.promoted.size >= K.lod.fullBodies) return null;
+      this.promoted.set(i, p = { body: new Avatar(this.scene, this.looks[i]!), until: 0 });
+      p.until = this.time + sec;
+      this.write(this.st[i]!, i); // posed where the student stands now, or it would show at the origin if drawn before the next update
+      this.people.flush();
+    }
+    p.until = Math.max(p.until, this.time + sec);
+    return p.body;
+  }
+
+  /** Student i for scene cues. They stand still while performing. */
+  actor(i: number): ActorRef | null {
+    const body = this.promote(i);
+    if (!body) return null;
+    const q = this.st[i]!;
+    return { avatar: () => (this.promoted.get(i)?.body === body ? body : null), busy: () => !q.live || q.ko >= 0 || q.chase > 0,
+      seated: () => q.act?.kind === "bench" || q.act?.kind === "chair" || q.act?.kind === "ground" };
+  }
+
+  /** The nearest student someone at (x, y, z) could talk to, or -1. */
+  talkTarget(x: number, y: number, z: number, range: number, view?: { yaw: number; cos: number }, skip = -1): number {
+    return this.nearest(x, z, (dx, dz, d, i) => i !== skip && this.st[i]!.chase <= 0 && Math.abs(this.floorAt(x + dx, z + dz) - y) < CONFIG.colliders.personH
+      && (!view || dx * Math.sin(view.yaw) + dz * Math.cos(view.yaw) >= view.cos * d), range);
+  }
+
+  /** Student i turns to face (x, z) over the next sec while a scene holds them. One who is sitting or riding only turns their head. */
+  faceTo(i: number, x: number, z: number, sec: number): void {
+    const s = this.st[i];
+    if (s?.live && !s.ride && s.act?.kind !== "bench" && s.act?.kind !== "chair" && s.act?.kind !== "ground") { s.watch = sec; s.watchX = x; s.watchZ = z; }
+  }
+
+  /** Student i has just said a line. One who is reacting to the player gets a face to say it with. */
+  spoke(i: number, text: string): void {
+    const s = this.st[i];
+    if (!s || s.lookWho !== -2 || s.lookT <= 0) return;
+    const body = this.promote(i);
+    if (!body || body.acting) return;
+    body.face.express("annoyed", K.lod.moodWeight, K.lod.holdSec);
+    body.face.talk(speechBeats(text, i + 100));
+  }
+
+  private release(i: number): void {
+    const p = this.promoted.get(i);
+    if (!p) return;
+    p.body.dispose();
+    this.promoted.delete(i);
+    this.cleared[i] = 0; // back into the shared batches at once
+    if (this.st[i]!.live) this.write(this.st[i]!, i);
+    else this.people.hide(i);
   }
 
   private nearest(x: number, z: number, allow: (dx: number, dz: number, d: number, i: number) => boolean, reach: number = CONFIG.avatar.punch.reach): number {
@@ -276,6 +316,8 @@ export class Crowd implements System {
 
   /** Person i says something fitting kind. The barks system draws it. */
   onSpeak: (i: number, kind: BarkKind) => void = () => {};
+  /** Someone was run over by the player's bike or scooter. */
+  onRideHit: (i: number) => void = () => {};
 
   /** The pose with the head tipped nod radians (positive down). */
   private nodded(p: AvatarPose, nod: number): AvatarPose { if (nod) p.nod += nod; return p; }
@@ -435,7 +477,7 @@ export class Crowd implements System {
     if (!kind || !g) return false;
     let dest: Dest | null = null;
     if (kind === "hang") {
-      const free = this.seats.map((_q, k) => k).filter((k) => this.seatOk[k] && this.seatFree(k) && Math.hypot(this.seats[k]!.x - s.x, this.seats[k]!.z - s.z) < K.seats.hangRange);
+      const free = this.seats.map((_q, k) => k).filter((k) => this.seatOk[k] && this.seatFree(k) && !this.playerSits(this.seats[k]!) && Math.hypot(this.seats[k]!.x - s.x, this.seats[k]!.z - s.z) < K.seats.hangRange);
       const k = free[Math.floor(this.rng() * free.length)];
       if (k !== undefined) dest = { x: this.seats[k]!.x, z: this.seats[k]!.z, building: "", seat: k, act: null };
     } else {
@@ -512,10 +554,42 @@ export class Crowd implements System {
       if (!kinds.length) continue;
       for (const sign of [1, -1]) {
         const x = d.x + d.nx * 1.3 * sign, z = d.z + d.nz * 1.3 * sign;
-        if (this.walkable(x, z, this.floorAt(x, z))) { out.push({ x, z, building: d.building, name: d.name ?? "", kinds }); break; }
+        if (this.walkable(x, z, this.floorAt(x, z))) { out.push({ x, z, nx: d.nx * sign, nz: d.nz * sign, building: d.building, name: d.name ?? "", kinds }); break; }
       }
     }
     this.doorList = out;
+  }
+
+  /** Seats near the player already have someone in them: each has a fixed chance of it (K.seats.fill), so a bench is always taken or always free. They appear 25 to 80 m away, never in front of the player. */
+  private seatResidents(p: { x: number; z: number }): void {
+    let made = 0, sitting = this.st.reduce((n, q) => n + (q.live && q.act?.key === RESIDENT ? 1 : 0), 0);
+    for (let k = 0; k < this.seats.length && made < K.seats.perTick && sitting < K.seats.residentMax; k++) {
+      const q = this.seats[k]!, d = Math.hypot(q.x - p.x, q.z - p.z);
+      if (!this.seatOk[k] || d < K.spawnMin || d > K.range || rand01(K.seed + 9, k) >= K.seats.fill || !this.seatFree(k) || this.playerSits(q)) continue;
+      const i = this.st.findIndex((m) => !m.live);
+      if (i < 0) return;
+      this.place(i, q.x, q.z, null, null, null);
+      const m = this.st[i]!;
+      Object.assign(m, { path: [], pi: 0, dest: null, spot: null, yaw: q.yaw });
+      m.act = { kind: "bench", until: Infinity, yaw: q.yaw, slot: 0, g: null, key: RESIDENT, seat: k, stage: "on" };
+      this.seatOwner[k] = i;
+      made++; sitting++;
+    }
+  }
+
+  /** Where the player is sitting, if they are, so a student does not take the same seat. Set from main. */
+  playerSeat: () => { x: number; z: number } | null = () => null;
+  private playerSits(q: { x: number; z: number }): boolean { const p = this.playerSeat(); return !!p && Math.hypot(p.x - q.x, p.z - q.z) < CONFIG.furniture.occupiedRadius * 2; }
+
+  /** Whether a student holds the patio seat at (x, z), for the player's sit prompt. */
+  seatTaken(x: number, z: number): boolean {
+    return this.seats.some((q, k) => q.own && Math.hypot(q.x - x, q.z - z) < CONFIG.furniture.occupiedRadius && !this.seatFree(k));
+  }
+
+  /** Patio chairs and benches the buildings draw, at ground level: students sit in them too (the building draws the furniture, so no bench prop is added). */
+  addSeats(seats: readonly FurnitureSeat[]): void {
+    const F = CONFIG.furniture, ok = seats.filter((q) => (q.kind === "chair" || q.kind === "bench") && Math.abs(q.height - F.chairHeight) <= 0.12 && Math.abs(q.y - this.floorAt(q.x, q.z)) <= K.seats.groundTol);
+    for (const q of ok) { this.seats.push({ x: q.x, z: q.z, yaw: q.yaw, own: true }); this.seatOk.push(undefined); this.seatOwner.push(-1); }
   }
 
   /** A circle of 2 to 5 friends talking, by a door or beside a walk. Slot i and free slots are used. False when there is no room. */
@@ -543,6 +617,35 @@ export class Crowd implements System {
       this.place(k, q.x, q.z, null, null, null);
       m.yaw = Math.atan2(c!.x - q.x, c!.z - q.z); m.chatT = this.rng() * 3;
       m.act = { kind: "talk", until, yaw: m.yaw, slot, g, key: -1, seat: -1, stage: "on" };
+    });
+    return true;
+  }
+
+  /** A protest: 5 to 9 students with signs in two rows across from a door of one of the protest buildings, facing it and chanting. False when none of those doors is near or there is no room. */
+  private spawnProtest(i: number, p: { x: number; z: number }): boolean {
+    const P = K.protest;
+    if (this.st.filter((q) => q.live && q.act?.g?.kind === "protest" && q.act.slot === 0).length >= P.maxGroups) return false;
+    const doors = this.doorList.filter((d) => P.at.includes(d.name) && Math.hypot(d.x - p.x, d.z - p.z) >= K.spawnMin && !this.crowded(d.x, d.z, 8, i));
+    const door = doors[Math.floor(this.rng() * doors.length)];
+    const dead = this.st.map((_q, k) => k).filter((k) => k !== i && !this.st[k]!.live);
+    const n = Math.min(P.min + Math.floor(this.rng() * (P.max - P.min + 1)), dead.length + 1);
+    if (!door || n < P.min) return false;
+    const face = Math.atan2(-door.nx, -door.nz), tx = door.nz, tz = -door.nx; // facing the door; t runs along the line of people
+    const front = Math.ceil(n / 2), slots: { x: number; z: number }[] = [];
+    for (let k = 0; k < n; k++) {
+      const row = k < front ? 0 : 1, count = row ? n - front : front, col = (row ? k - front : k) - (count - 1) / 2, back = P.back + row * P.rowGap;
+      slots.push({ x: door.x + door.nx * back + tx * (col + row * 0.5) * P.spacing, z: door.z + door.nz * back + tz * (col + row * 0.5) * P.spacing });
+    }
+    const ok = slots.filter((q) => this.walkable(q.x, q.z, this.floorAt(q.x, q.z)));
+    if (ok.length < P.min) return false;
+    const g: Group = { kind: "protest", n: ok.length, cx: door.x, cz: door.z, ev: { from: 0, to: 0, t0: 0, dur: 1, rx: 0, rz: 0, cx: 0, cz: 0, jump: false }, members: [], spread: 0 };
+    const until = this.time + P.minSec + this.rng() * (P.maxSec - P.minSec);
+    ok.forEach((q, slot) => {
+      const k = slot === 0 ? i : dead[slot - 1]!, m = this.st[k]!;
+      this.place(k, q.x, q.z, null, null, null);
+      m.yaw = face; m.chatT = this.rng() * 3; m.chant = P.chantEvery[0] + this.rng() * (P.chantEvery[1] - P.chantEvery[0]);
+      m.act = { kind: "protest", until: until + this.rng() * 20, yaw: face, slot, g, key: -1, seat: -1, stage: "on" };
+      g.members.push(k);
     });
     return true;
   }
@@ -617,6 +720,7 @@ export class Crowd implements System {
       const h = this.hour();
       if (h > K.tour.from && h < K.tour.to && this.rng() < K.tour.chance && !this.st.some((q) => q.live && q.act?.g?.tour) && this.spawnHuddle(i, p, true)) return;
       if (this.rng() < K.huddle.chance && this.spawnHuddle(i, p)) return;
+      if (h > K.protest.from && h < K.protest.to && this.rng() < K.protest.chance && this.spawnProtest(i, p)) return;
     }
     if (ph && this.doorList.length && this.rng() < CONFIG.schedule.doorShare.base + CONFIG.schedule.doorShare.rush * ph.rush + CONFIG.schedule.doorShare.meal * ph.meal) {
       const w = goalWeights(this.hour());
@@ -691,13 +795,14 @@ export class Crowd implements System {
     if (this.propTimer <= 0) { this.propTimer = 0.5; this.refreshScenes(p); }
     const nearDining = this.doorList.some((d) => d.kinds.some((k) => k.kind === "dine") && Math.hypot(d.x - p.x, d.z - p.z) < SC.mealBoostRange);
     const target = Math.round((this.graph ? K.count * Math.min(1, ph.target + (nearDining ? 0.25 * ph.meal : 0)) : K.count) * this.scale);
-    let alive = this.liveFlags.reduce((n, f) => n + (f ? 1 : 0), 0);
+    const walking = (q: Student): boolean => q.live && q.act?.key !== RESIDENT;
+    let alive = this.st.reduce((n, q) => n + (walking(q) ? 1 : 0), 0);
     this.st.forEach((s, i) => {
-      if (s.live && Math.hypot(s.x - p.x, s.z - p.z) > K.recycleRange) { if (s.partner >= 0) this.endChat(i); s.live = false; alive--; }
+      if (s.live && Math.hypot(s.x - p.x, s.z - p.z) > K.recycleRange) { if (s.partner >= 0) this.endChat(i); if (walking(s)) alive--; s.live = false; }
       if (!s.live && (!this.graph || (alive < target && this.spawnCool <= 0))) {
         this.spawn(i, p, this.graph ? ph : null);
-        if (s.live && this.graph) { alive = this.st.reduce((n, q) => n + (q.live ? 1 : 0), 0); this.spawnCool = SC.spawnEvery + (SC.rushEvery - SC.spawnEvery) * ph.rush; }
-      } else if (this.graph && s.live && alive > target + 2 && s.fadeDir === 0 && s.ko < 0 && s.chase <= 0 && Math.hypot(s.x - p.x, s.z - p.z) > K.spawnMin) { s.fadeDir = -1; alive--; } // too many: the farthest strollers drift off
+        if (s.live && this.graph) { alive = this.st.reduce((n, q) => n + (walking(q) ? 1 : 0), 0); this.spawnCool = SC.spawnEvery + (SC.rushEvery - SC.spawnEvery) * ph.rush; }
+      } else if (this.graph && walking(s) && alive > target + 2 && s.fadeDir === 0 && s.ko < 0 && s.chase <= 0 && Math.hypot(s.x - p.x, s.z - p.z) > K.spawnMin) { s.fadeDir = -1; alive--; } // too many: the farthest strollers drift off
       this.xs[i] = s.x + s.offX; this.zs[i] = s.z + s.offZ; this.liveFlags[i] = s.live; this.yaws[i] = s.yaw; this.speeds[i] = s.moving;
       this.freeFlags[i] = s.live && s.chat <= 0 && s.cool <= 0 && !s.act && !s.ride && !s.phone && s.watch <= 0 && s.wave <= 0 && !(s.dest && ph.rush > 0.3);
     });
@@ -715,20 +820,25 @@ export class Crowd implements System {
     for (const [i, end] of this.startledUntil) if (end <= this.time) this.startledUntil.delete(i);
     this.st.forEach((s, i) => {
       if (!s.live) {
-        if (!this.cleared[i]) { this.write(s, i); this.cleared[i] = 1; }
+        if (!this.cleared[i]) { this.write(s, i, this.people.level(i)); this.cleared[i] = 1; }
         return;
       }
-      this.step(s, i, dt, p);
-      // Full-rate poses near the player; beyond 40 m refresh matrices every third frame.
-      const d2 = (s.x + s.offX - p.x) ** 2 + (s.z + s.offZ - p.z) ** 2;
-      if (d2 <= 1600 || this.cleared[i] || (i + this.writeTick) % 3 === 0) {
-        this.write(s, i);
+      if (this.promoted.get(i)?.body.acting) { // held for the scene, still turning to whoever is talking to them
+        s.moving = s.cur = 0;
+        if (s.watch > 0) { s.watch -= dt; s.yaw = smoothYaw(s.yaw, Math.atan2(s.watchX - s.x - s.offX, s.watchZ - s.z - s.offZ), dt); }
+      } else this.step(s, i, dt, p);
+      // Full-rate poses near the camera; far ones refresh every third frame.
+      const x = s.x + s.offX, z = s.z + s.offZ, eye = this.scene.activeCamera?.globalPosition ?? p;
+      const was = this.people.level(i), level = levelAt(Math.hypot(x - eye.x, z - eye.z), was);
+      if (level === 1 || level !== was || this.cleared[i] || (i + this.writeTick) % 3 === 0 || this.promoted.has(i)) {
+        this.write(s, i, level);
         this.cleared[i] = 0;
       }
     });
     this.tickGames(dt);
     this.rides.owner.forEach((o, k) => { const q = this.st[o]; if (o >= 0 && !(q?.live && q.ride && q.rideIdx === k)) this.rides.hide(k); });
-    for (const part of this.parts) part.mesh.thinInstanceBufferUpdated("matrix");
+    for (const [i, q] of this.promoted) if (!this.st[i]!.live || (!q.body.acting && this.time > q.until)) this.release(i);
+    this.people.flush();
   }
 
   private step(s: Student, i: number, dt: number, p: { x: number; z: number }): void {
@@ -924,9 +1034,10 @@ export class Crowd implements System {
     this.seats.forEach((q, k) => {
       if (Math.hypot(q.x - p.x, q.z - p.z) > K.seats.range) return;
       if (this.seatOk[k] === undefined && this.terrainAt(q.x, q.z)) this.seatOk[k] = !nearHoleBox(HOLES, q.x, q.z, CONFIG.terrain.holeBenchClear) && this.walkable(q.x, q.z, this.floorAt(q.x, q.z));
-      if (this.seatOk[k]) benches.push({ x: q.x, y: this.floorAt(q.x, q.z), z: q.z, yaw: q.yaw });
+      if (this.seatOk[k] && !q.own) benches.push({ x: q.x, y: this.floorAt(q.x, q.z), z: q.z, yaw: q.yaw });
     });
     this.props.benches.set(benches);
+    this.seatResidents(p);
     const blankets: Prop[] = [], chairs: Prop[] = [], nets: Prop[] = [], snowmen: Prop[] = [], snowing = this.snow() > K.snow.from;
     this.lawns.forEach((lawn, index) => {
       const near = Math.hypot(lawn.cx - p.x, lawn.cz - p.z) < K.lawn.range;
@@ -947,6 +1058,9 @@ export class Crowd implements System {
     });
     this.furnitureSeats = benches.slice(0, this.props.benches.max).flatMap((b) => benchSeats(b, CONFIG.furniture.crowdBenchHeight));
     for (const chair of chairs.slice(0, this.props.chairs.max)) this.furnitureSeats.push({ ...chair, kind: "chair", height: CONFIG.furniture.lawnChairHeight });
+    const signs: Prop[] = [];
+    this.st.forEach((q) => { if (q.live && q.act?.kind === "protest" && q.act.stage === "on" && q.fade > 0 && q.ko < 0) signs.push({ x: q.x + Math.sin(q.yaw) * 0.45, y: this.floorAt(q.x, q.z), z: q.z + Math.cos(q.yaw) * 0.45, yaw: q.yaw, tint: q.act.slot % this.props.signs.length }); });
+    this.props.signs.forEach((set, k) => set.set(signs.filter((q) => q.tint === k)));
     this.props.blankets.forEach((set, k) => set.set(blankets.filter((q) => q.tint === k))); this.props.chairs.set(chairs); this.props.nets.set(nets); this.props.snowmen.set(snowmen);
   }
 
@@ -1007,6 +1121,7 @@ export class Crowd implements System {
     let face = g && (a.kind === "talk" || a.kind === "volley" || a.kind === "throw") ? Math.atan2(g.cx - s.x, g.cz - s.z) : a.yaw;
     if (g?.tour && a.slot === 0) face = a.yaw + Math.sin(this.time * 0.4 + i) * 1.3; // the guide looks around the crowd
     if (a.kind === "throw" && g && a.stage === "on") face = this.stepThrow(s, dt, a, g, face);
+    if (a.kind === "protest" && (s.chant -= dt) <= 0) { s.chant = K.protest.chantEvery[0] + this.rng() * (K.protest.chantEvery[1] - K.protest.chantEvery[0]); this.onSpeak(i, "chant"); }
     s.yaw = smoothYaw(s.yaw, face, dt);
     s.phase = advancePhase(s.phase, s.moving, dt, strideLen(s.moving, s.style.stride));
     s.cur = s.moving;
@@ -1146,11 +1261,21 @@ export class Crowd implements System {
    */
   private scare(s: Student, i: number, dt: number, p: { x: number; z: number }): boolean {
     s.scare = Math.max(0, s.scare - dt);
+    const D = K.dodge, B = K.bump, H = K.hit, x = s.x + s.offX, z = s.z + s.offZ, vx = this.vel.x, vz = this.vel.z;
+    if (this.playerOnWheels() && s.ko < 0 && !s.ride && !s.diving && isBump(p.x, p.z, vx, vz, x, z, H.reach, H.minSpeed, H.closing)) { // run over: the ones who did not dodge in time
+      this.knockDown(i, H.launch, Math.atan2(vx, vz), Math.min(1, Math.max(H.minPower, Math.hypot(vx, vz) / H.fullSpeed)));
+      this.onRideHit(i);
+      return true;
+    }
     if (s.scare > 0 || s.act || s.ride) return false;
-    const D = K.dodge, B = K.bump, x = s.x + s.offX, z = s.z + s.offZ, vx = this.vel.x, vz = this.vel.z;
     if (this.playerOnWheels() && s.dodge <= 0) {
       const a = approach(p.x, p.z, vx, vz, x, z, D.minSpeed, D.ahead, D.lat, i % 2 === 0 ? 1 : -1);
       if (a) {
+        if (rand01(K.seed + 11, i) >= D.nimble) { // too slow on the uptake: they gasp and look, and the bike gets them
+          s.scare = D.cooldown; s.lookWho = -2; s.lookT = 0.8;
+          this.onSpeak(i, "dodge");
+          return false;
+        }
         const dive = a.t < D.diveSec && a.lat < D.diveLat;
         const yaw = Math.atan2(a.dx, a.dz), ox = x + a.dx * 1.2, oz = z + a.dz * 1.2;
         const open = this.walkable(ox, oz, this.floorAt(ox, oz));
@@ -1186,8 +1311,8 @@ export class Crowd implements System {
     s.phase = advancePhase(s.phase, s.moving, dt, strideLen(s.moving, s.style.stride));
   }
 
-  private write(s: Student, i: number): void {
-    const rig = this.rig, x = s.x + s.offX, z = s.z + s.offZ;
+  private write(s: Student, i: number, level: Level = this.people.level(i)): void {
+    const full = s.live ? this.promoted.get(i)?.body : undefined, rig = full ?? this.rig, x = s.x + s.offX, z = s.z + s.offZ;
     let hands: HandsKind | null = null;
     if (s.live) {
       rig.root.scaling.setAll(s.scale * (s.fade > 0 ? 1 : 0.001)); // pop in and out, no growing or shrinking
@@ -1206,20 +1331,18 @@ export class Crowd implements System {
       rig.apply(s.ko >= 0 ? ragdollPose(s.move, s.ko, s.rest) : this.nodded(avatarPose({ mode: "walk", speed: s.moving, grounded: s.jumpY <= 0.01, vy: s.jumpVy, slide: false, ride: s.ride, seat, hands, glance: s.glance, cup: this.looks[i]!.cup > 0 && !covered, sip: this.looks[i]!.cup && !covered && s.moving < 2.5 ? Math.max(0, Math.sin(Math.PI * (((this.time + i * 3.1) % (9 + (i % 5))) / 1.6))) * (((this.time + i * 3.1) % (9 + (i % 5))) < 1.6 ? 1 : 0) : 0, play: sport ? { kind: sport, k } : null, phase: s.phase, time: this.time + i, climbT: 0,
         stride: strideLen(s.moving, s.style.stride), scale: s.scale, style: s.style, accel: s.acc, yawRate: s.yawRate, idleT: s.idle, wait: s.wait, seed: i,
         punchP: s.swing > 0 ? 1 - s.swing / CONFIG.avatar.punch.sec : null, punchMove: s.move,
-        chat: a?.kind === "talk" && g ? { talk: g.tour ? a.slot === 0 : turn % g.n === a.slot, t: s.chatT - turn * CONFIG.avatar.chat.turnSec } : s.chat > 0 ? { talk: (turn + (i < s.partner ? 0 : 1)) % 2 === 0, t: s.chatT - turn * CONFIG.avatar.chat.turnSec } : null }), s.gazeNod));
+        chat: a?.kind === "protest" ? { talk: (a.slot + Math.floor(this.time * 0.9)) % 3 !== 0, t: s.chatT % CONFIG.avatar.chat.turnSec } : a?.kind === "talk" && g ? { talk: g.tour ? a.slot === 0 : turn % g.n === a.slot, t: s.chatT - turn * CONFIG.avatar.chat.turnSec } : s.chat > 0 ? { talk: (turn + (i < s.partner ? 0 : 1)) % 2 === 0, t: s.chatT - turn * CONFIG.avatar.chat.turnSec } : null }), s.gazeNod));
     } else {
       rig.root.scaling.setAll(0);
       rig.root.position.y = FAR;
     }
     if (s.live && s.ride && s.rideIdx >= 0) this.rides.place(s.rideIdx, x, this.floorAt(x, z), z, s.yaw, s.rolled, s.phase);
+    if (!s.live) { this.people.hide(i); return; }
     rig.root.computeWorldMatrix(true);
-    for (const node of this.rigNodes) node.computeWorldMatrix(true);
+    for (const node of full ? (full.root.getDescendants(false) as TransformNode[]) : this.rigNodes) node.computeWorldMatrix(true);
     const holding = hands === "look" || hands === "call";
-    for (const e of this.entries[i]!) {
-      if ((e.phone && !holding) || (e.umbrella && hands !== "umbrella")) e.part.buf.fill(0, e.at * 16, e.at * 16 + 16); // a zero matrix draws nothing
-      else e.local.multiplyToArray(e.node.getWorldMatrix(), e.part.buf, e.at * 16);
-    }
+    this.people.write(i, level, rig, { phone: holding, umbrella: hands === "umbrella" }, !!full);
   }
 
-  dispose(): void { this.rides.dispose(); Object.values(this.props).flat().forEach((q) => q.dispose()); this.rig.dispose(); this.parts.forEach(({ mesh }) => mesh.dispose()); }
+  dispose(): void { this.rides.dispose(); Object.values(this.props).flat().forEach((q) => q.dispose()); this.rig.dispose(); this.people.dispose(); this.promoted.forEach(({ body }) => body.dispose()); }
 }

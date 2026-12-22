@@ -33,6 +33,7 @@ export function applyTerrainCuts(heights: TerrainHeights): void {
       const u = x * s + z * c, w = x * c - z * s;
       const frac = Math.max(0, Math.min(1, (u - cut.u[0]) / (cut.u[1] - cut.u[0])));
       const y = cut.y1 === undefined ? cut.y : cut.y + (cut.y1 - cut.y) * frac; // y1: a ramp along u under a stair flight
+      if (cut.lowerOnly && h <= y) return h;
       const d = cut.polygon
         ? distToPolygon(u, w, cut.polygon)
         : Math.hypot(Math.max(cut.u[0] - u, 0, u - cut.u[1]), Math.max(cut.w[0] - w, 0, w - cut.w[1]));

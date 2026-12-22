@@ -3,6 +3,7 @@ import { CAMPUS_FITS_ACADEMIC } from "../../shared/campusFitsAcademic";
 import { SCARRITT } from "../../shared/fitScarritt";
 import { OLD_GYM_FIT } from "../../shared/fitOldGym";
 import { VAUGHN } from "../../shared/fitVaughn";
+import { CONFIG } from "../../src/core/config";
 import { gridPoint } from "../../shared/grid";
 import { planBuildingEntrances, walkingDoor } from "../../src/world/buildingEntrances";
 import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
@@ -47,8 +48,17 @@ describe("academic exterior approaches", () => {
     expect(Math.abs(door!.y - y)).toBeLessThan(0.2);
   });
 
+  it("keeps the Old Gym lawn door frame and stair rails clear of the long wall", () => {
+    const stair = OLD_GYM_FIT.stairs![0]!;
+    const door = OLD_GYM_FIT.doors!.find(d => d.u === stair.u && d.w === stair.w)!;
+    const half = Math.max(door.width / 2 + CONFIG.massing.archDoor.frame, stair.width / 2);
+    expect(door.w - half / Math.SQRT2).toBeGreaterThan(OLD_GYM_FIT.volumes[0]!.w[1]);
+    const run = (stair.landing! + (stair.risers! - 1) * stair.tread!) / Math.SQRT2;
+    expect(OLD_GYM_FIT.walks![0]!.points[0]).toEqual([door.u + run, door.w + run]);
+  });
+
   it.each([
-    ["way/544597264", OLD_GYM_FIT, -137.32, -94.45],
+    ["way/544597264", OLD_GYM_FIT, -138, -93.77],
     ["relation/7779786", CAMPUS_FITS_ACADEMIC["relation/7779786"]!, 202.25, 115.9],
   ] as const)("joins the new stair to the door on %s", (id, massing, u, w) => {
     const at = (a: number, b: number) => gridPoint(massing.grid, a, b);

@@ -8,7 +8,7 @@ import type { Pt } from "./buildingGeometry";
 import { stairBase } from "./buildingMassing";
 import { pointInRing } from "./buildingParts";
 import { stairProfile } from "./buildingParts2";
-import { pavementLift } from "./buildingPaving";
+import { pavementLift, raisedGround } from "./buildingPaving";
 import { pathRampHeight } from "./pathRamp";
 import type { BuildingJson, SpecJson } from "./buildings";
 import { chunkKey } from "./chunkStreamer";
@@ -59,11 +59,11 @@ export function buildingWalkSurfaces(data: readonly BuildingJson[], specs: Reado
       }
     }
     for (const floor of mass.pavements ?? []) {
-      const elevation = floor.y, lift = pavementLift(floor);
+      const elevation = floor.y, lift = pavementLift(floor), ground = raisedGround(grid, floor, baseY, heightAt);
       const ring = floor.points.map(([u, w]) => gridPoint(grid, u, w));
       add(ring, (x, z) => {
         if (!pointInRing(x, z, ring)) return -Infinity;
-        return lift + (elevation === undefined ? terrainSurfaceAt(heightAt, x, z) : baseY + elevation);
+        return lift + (elevation === undefined ? terrainSurfaceAt(ground, x, z) : baseY + elevation);
       });
     }
     for (const ramp of mass.ramps ?? []) {

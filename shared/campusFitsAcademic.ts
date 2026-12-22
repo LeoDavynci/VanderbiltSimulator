@@ -539,7 +539,9 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
       // East brick block with white-framed punched windows along the whole east side. Lidar 28.
       ...([[-392.2, -389, "stone_stevenson_stair"], [-389, -372, "brick_stevenson_chem"], [-372, -362, "concrete_stevenson_chem"], [-362, -334, "brick_stevenson_chem"]] as const)
         .map(([a, b, facade]): Volume => ({ ...flat([a, b], [148, 154.6], 28), facade, groundFacade: "concrete", floors: 6, bayWidth: 3.6 })),
-      { ...flat([-386, -366.7], [143, 148], 32.5, 28), solidWall: "white", roofColor: "slate" }, // set back plant room
+      // Set back plant room. Its north face sits 5 cm behind w=148 so it does not share a plane
+      // with the stair tower and east block walls beside it (z-fight on the shared face).
+      { ...flat([-386, -366.7], [143, 147.95], 32.5, 28), solidWall: "white", roofColor: "slate" },
       { ...flat([-372.5, -360.3], [137, 148], 30), facade: "brick_stevenson_chem", floors: 8 },
       { ...flat([-366.7, -360.3], [143.9, 148], 35.2, 30), facade: "stone_stevenson_stair", bayWidth: 6, floors: 1 },
       // Chemistry block: brick body, pale gridded north face, white fume hood crown and hoods (ge-low-from-northeast, ge-oblique-from-north).

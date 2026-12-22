@@ -1,3 +1,4 @@
+import { gridPoint, toGrid } from "../grid";
 import { courtEdge } from "./mcsCourt";
 import type { Override, Massing, Volume } from "../buildingSpecs";
 import { houseDetails } from "./houseDetails";
@@ -278,23 +279,17 @@ function pad(
     y: floor,
   };
 }
-// Beds follow the outer arc of the ramp and stop at its two landings.
-for (let i = 0; i < 10; i++) {
-  const t = i / 9;
-  shrubs.push({
-    u: -412.16 + 4.02 * t * t,
-    w: 45.1 + 10.32 * t,
-    size: [1.29, 0.65 + 0.29 * Math.sin(t * Math.PI), 1.31],
-  });
-}
-for (let i = 0; i < 7; i++) {
-  const w = 43.3 + i * 1.55;
-  shrubs.push({
-    u: -400.42 + 0.081 * (w - 43),
-    w,
-    size: [1.32, 0.52 + 0.14 * (i % 3), 1.6],
-  });
-}
+// Keep the low planting outside the loop, clear of both rails.
+for (const [u, w] of [
+  [-412.31, 45.1], [-412.31, 46.2], [-411.85, 50.2],
+  [-411.32, 51.45], [-410.64, 52.52], [-409.85, 53.54],
+  [-409.26, 54.66], [-408.39, 55.52],
+] as const)
+  shrubs.push({ u, w, size: [1.1, 0.63, 1.13] });
+for (const [u, w] of [
+  [-399.45, 51.9], [-399.99, 52.59], [-400.53, 53.27], [-401.12, 53.85],
+] as const)
+  shrubs.push({ u, w, size: [0.79, 0.42, 0.78] });
 for (const u of [-414.61, -412.39]) {
   beam([u, 18.68, 1.61], [u, 16.4, 0.23], 0.05);
   for (const [w, y] of [
@@ -302,6 +297,25 @@ for (const u of [-414.61, -412.39]) {
     [16.4, -0.67],
   ] as const)
     box(u, w, y, 0.051, 0.051, 0.92, "iron");
+}
+// IMG_6082 and IMG_6090 show two courses of seating along the oval bank.
+// Place short stones against the grade, leaving the center passage clear.
+function ovalPoint(u: number, w: number) {
+  return toGrid(59.5, ...gridPoint(58.6, u, w));
+}
+for (const offset of [0, 3.5]) {
+  const point = (u: number) => ovalPoint(u, 57.4 + offset + 0.008 * (u + 416) ** 2);
+  for (const [start, end] of [[-449, -422.2], [-418.6, -386]] as const) {
+    const count = Math.ceil((end - start) / 1.4);
+    for (let i = 0; i < count; i++) {
+      const [a, b] = point(start + (end - start) * i / count);
+      const [c, d] = point(start + (end - start) * (i + 1) / count);
+      const u = (a + c) / 2, w = (b + d) / 2, half = Math.hypot(c - a, d - b) / 2;
+      slabs.push({ u: [u - half - 0.01, u + half + 0.01], w: [w - 0.21, w + 0.21],
+        turn: Math.atan2(d - b, c - a) * 180 / Math.PI, onGround: true, h: 0.29,
+        tone: "stone", cap: true, capTone: "limestone", ashlar: true });
+    }
+  }
 }
 export const MCS: Override = {
   family: "F7",
@@ -351,25 +365,33 @@ export const MCS: Override = {
       {
         points: [
           [-413.23, 44.16],
-          [-411.87, 44.16],
-          [-411.54, 49],
-          [-410.2, 52],
-          [-407.36, 55.51],
-          [-409.52, 55.51],
-          [-413.23, 51],
+          [-411.83, 44.16],
+          [-411.84, 46.3],
+          [-411.64, 48.4],
+          [-411.19, 50.24],
+          [-410.52, 51.8],
+          [-409.58, 53.1],
+          [-408.42, 54.21],
+          [-407.07, 55.02],
+          [-408.23, 55.71],
+          [-410.13, 54.17],
+          [-411.72, 52.25],
+          [-413.23, 50.95],
         ],
         tone: "mulch",
       },
       {
         points: [
-          [-401.39, 42.85],
-          [-399.3, 43.33],
-          [-398.9, 51.68],
-          [-400.47, 53.8],
+          [-399.16, 48.37],
+          [-398.94, 50.81],
+          [-398.52, 52.7],
+          [-398.12, 53.82],
+          [-402.85, 54.86],
+          [-401.14, 53.09],
+          [-400.04, 51.28],
         ],
         tone: "mulch",
       },
-
       pad(-414.68, -412.31, 18.82, 21.15),
       {
         ...pad(-425.63, -414.68, 18.82, 21.15),
@@ -444,7 +466,7 @@ export const MCS: Override = {
       {
         axis: "w",
         flip: true,
-        u: -414.42,
+        u: -413.94,
         w: 13.83,
         width: 2.32,
         minW: 2.32,
@@ -458,12 +480,21 @@ export const MCS: Override = {
       },
     ],
     ramps: [
+      // Both branches meet opposite sides of the same flush landing.
+      {
+        u: [-406.34, -404.66],
+        w: [54.36, 55.96],
+        axis: "w",
+        y: [1.64, 1.64],
+        tone: "patio",
+        foundation: true,
+      },
       {
         u: [-406.34, -404.66],
         w: [55.96, 58.22],
         axis: "w",
         y: [1.64, 1.58],
-        tone: "paving",
+        tone: "patio",
         foundation: true,
       },
       {
@@ -495,7 +526,6 @@ export const MCS: Override = {
       },
       {
         points: [
-          [-405.5, 56.55],
           [-405.5, 58.1],
           [-404.5, 61.95],
         ],
@@ -506,32 +536,41 @@ export const MCS: Override = {
     pathRamps: [
       {
         points: [
-          [-410.8, 44.04, floor],
-          [-410.84, 46.1, 0.88],
+          [-410.8, 44.05, floor],
+          [-410.8, 46.1, 0.88],
           [-410.6, 48.25, 1.03],
-          [-410.09, 50.2, 1.17],
-          [-409.28, 51.93, 1.31],
-          [-408.17, 53.46, 1.44],
-          [-406.85, 54.81, 1.59],
-          [-405.5, 56, 1.64],
+          [-410.16, 50.1, 1.17],
+          [-409.52, 51.76, 1.31],
+          [-408.76, 53.11, 1.43],
+          [-407.94, 54.17, 1.52],
+          [-407.19, 54.87, 1.59],
+          [-406.68, 55.16, 1.63],
+          [-406.34, 55.16, 1.64],
         ],
-        width: 1.58,
-        tone: "paving",
+        width: 1.6,
+        flush: true,
+        tone: "patio",
       },
       {
         points: [
-          [-405.5, 56, 1.64],
-          [-403.82, 54.6, 1.4],
-          [-402.22, 52.65, 1.07],
-          [-401.1, 50.32, 0.69],
-          [-400.49, 47.98, 0.43],
-          [-400.27, 45.44, 0.41],
-          [-400.36, 43.2, 0.46],
+          [-404.66, 55.16, 1.64],
+          [-404.15, 55.16, 1.6],
+          [-403.39, 54.79, 1.49],
+          [-402.58, 54.04, 1.32],
+          [-401.75, 52.96, 1.12],
+          [-401.07, 51.62, 0.91],
+          [-400.59, 50.05, 0.69],
+          [-400.28, 48.24, 0.49],
+          [-400.19, 46.35, 0.41],
+          [-400.29, 44.66, 0.43],
+          [-400.52, 42.94, 0.47],
+          [-400.65, 41.95, 0.49],
           [-400.65, 41.29, 0.505],
         ],
-        width: 1.52,
+        width: 1.5,
+        flush: true,
         rails: true,
-        tone: "paving",
+        tone: "patio",
       },
     ],
   },

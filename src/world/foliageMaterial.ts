@@ -1,3 +1,5 @@
+import { smooth, tileNoise } from "./tileNoise";
+export { tileNoise } from "./tileNoise";
 import { MaterialPluginBase, RawTexture, Scene, StandardMaterial, Texture } from "@babylonjs/core";
 import type { BaseTexture, UniformBuffer } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
@@ -10,18 +12,6 @@ const P = CONFIG.trees.proxy;
 const T = CONFIG.trees;
 const bundleVaryings = "varying vec3 vBundleUv; varying vec2 vProxyUv;";
 const glslVec3 = (components: readonly [number, number, number]) => `vec3(${components.map(x => x.toFixed(2)).join(", ")})`;
-
-const frac = (x: number) => x - Math.floor(x);
-const hash2 = (x: number, y: number, seed: number) => frac(Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453);
-const smooth = (t: number) => t * t * (3 - 2 * t);
-
-/** Pure: tileable value noise in 0..1, lattice of `cells` wrapped at the edges. u, v in 0..1. */
-export function tileNoise(u: number, v: number, cells: number, seed: number): number {
-  const x = u * cells, y = v * cells, x0 = Math.floor(x), y0 = Math.floor(y), fx = smooth(x - x0), fy = smooth(y - y0);
-  const h = (i: number, j: number) => hash2(((i % cells) + cells) % cells, ((j % cells) + cells) % cells, seed);
-  const a = h(x0, y0) + (h(x0 + 1, y0) - h(x0, y0)) * fx, b = h(x0, y0 + 1) + (h(x0 + 1, y0 + 1) - h(x0, y0 + 1)) * fx;
-  return a + (b - a) * fy;
-}
 
 /** Pure: RGBA bytes of a leaf speckle, grey between texMin and texMax so vertex and instance colors keep the hue. */
 export function leafTextureData(size: number, seed: number, lo = F.texMin, hi = F.texMax): Uint8Array {
@@ -54,11 +44,12 @@ export const windPhase = (x: number, z: number) => x * 0.37 + z * 0.53;
 
 class WindPlugin extends MaterialPluginBase {
   time = 0;
-  constructor(mat: StandardMaterial, private bundleMap: RawTexture, private nearShrink: boolean) {
-    super(mat, "TreeWind", 200, {});
+  constructor(mat: StandardMaterial, private bundleMap: RawTexture, private nearShrink: boolean, private simpleFoliage: boolean) {
+    super(mat, "TreeWind", 200, { SIMPLE_FOLIAGE: simpleFoliage });
     this._enable(true);
   }
   getClassName() { return "WindPlugin"; }
+  prepareDefines(defines: Record<string, boolean>) { defines["SIMPLE_FOLIAGE"] = this.simpleFoliage; }
   getUniforms() { return { ubo: [{ name: "windTime", size: 1, type: "float" }, { name: "nearShrink", size: 1, type: "float" }], vertex: "uniform float windTime; uniform float nearShrink;" }; }
   getSamplers(samplers: string[]) { samplers.push("bundleMap"); }
   getActiveTextures(textures: BaseTexture[]) { textures.push(this.bundleMap); }
@@ -86,15 +77,18 @@ class WindPlugin extends MaterialPluginBase {
             bundleTone = bundle.r;
           }
           if (vColor.a >= 0.99) {
+            #ifndef SIMPLE_FOLIAGE
             float camDist = length(vPositionW - vEyePosition.xyz);
             float keep = clamp((camDist - ${F.fadeNear.toFixed(2)}) / ${(F.fadeFar - F.fadeNear).toFixed(2)}, 0.0, 1.0);
             ivec2 fc = ivec2(gl_FragCoord.xy) & 3;
             if (keep < (bayer4[fc.y * 4 + fc.x] + 0.5) / 16.0) discard;
+            #endif
           }`,
         CUSTOM_FRAGMENT_UPDATE_DIFFUSE: `
           if (vBundleUv.z > 0.5) {
             baseColor.rgb *= bundleTone;
           } else if (vColor.a < 0.99) {
+            #ifndef SIMPLE_FOLIAGE
             if (vColor.a > ${((F.staticLeafAlpha + F.proxyLeafAlpha) / 2).toFixed(4)}) {
               if (!gl_FrontFacing) discard;
               float facing = dot(normalW, viewDirectionW);
@@ -108,6 +102,7 @@ class WindPlugin extends MaterialPluginBase {
                 if (mix(1.0, leafMask, fringe) < ${P.fringeCut.toFixed(2)}) discard;
               }
             }
+            #endif
             // Fine material variation along the solid canopy, independent of the scene light.
             vec3 cell = floor(vPositionW * ${P.grainCellsPerMeter.toFixed(2)});
             vec3 grain = fract(cell * 0.1031);
@@ -193,7 +188,7 @@ class WindPlugin extends MaterialPluginBase {
 }
 
 /** Tree material: leaf speckle texture plus wind sway. Advance with setTime. Shadow casters do not sway (the shadow pass uses its own shader). */
-export function createFoliageMaterial(scene: Scene, name: string, nearShrink = true): { mat: StandardMaterial; setTime: (t: number) => void } {
+export function createFoliageMaterial(scene: Scene, name: string, nearShrink = true, simpleFoliage = false): { mat: StandardMaterial; setTime: (t: number) => void } {
   const mat = new StandardMaterial(name, scene);
   mat.specularColor.set(0, 0, 0);
   mat.backFaceCulling = false; // leaf cards are flat and seen from both sides
@@ -204,6 +199,6 @@ export function createFoliageMaterial(scene: Scene, name: string, nearShrink = t
   bundleMap.name = "foliageBundles";
   bundleMap.wrapU = bundleMap.wrapV = Texture.WRAP_ADDRESSMODE;
   bundleMap.gammaSpace = false;
-  const plugin = new WindPlugin(mat, bundleMap, nearShrink);
+  const plugin = new WindPlugin(mat, bundleMap, nearShrink, simpleFoliage);
   return { mat, setTime: (t) => { plugin.time = t * F.windSpeed; } };
 }

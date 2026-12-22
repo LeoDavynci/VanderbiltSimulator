@@ -7,7 +7,6 @@ import { chunkOf } from "../shared/coords";
 import { chunkKey } from "./world/chunkStreamer";
 import { PLAYER_SPAWN, SPAWN } from "../shared/world";
 import { CONFIG } from "./core/config";
-import { sharedHour } from "./net/clock";
 import type { WeatherKind } from "./world/weatherMath";
 import { nearPlane } from "./player/cameraRig";
 import { LOAD_TASKS, type LoadTaskId, type LoadTaskState } from "./core/loadTasks";
@@ -18,8 +17,13 @@ import { speedLinesStrength } from "./player/speedFov";
 import { cameraYaw, chunkAvailable } from "./ui/mapMath";
 import { SafeGround } from "./systems/safeGround";
 import { BuildingAccess } from "./systems/buildingAccess";
+import { centroid } from "./world/buildingChunks";
+import { EventBus } from "./core/events";
+import { addRaceHud } from "./ui/raceHud";
+import { DailyRace } from "./systems/dailyRace";
 import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
+import { Tag } from "./systems/tag";
 import { Screenshot } from "./systems/screenshot";
 import { Snowballs } from "./systems/snowballs";
 import { MeteorSandbox } from "./systems/meteorSandbox";
@@ -29,6 +33,7 @@ import { PostProcess } from "./systems/postProcess";
 import { nightAmount } from "./world/nightMath";
 import { skyState } from "./world/sky";
 import { Quality, resolveTier, tierSettings } from "./systems/quality";
+import { defaultRenderDistance } from "./systems/qualityMath";
 import { AmbientAudio } from "./systems/ambientAudio";
 import { PlayerAudio } from "./systems/playerAudio";
 import { SkidMarks, skidCarOf, type SkidCar } from "./vehicles/skidMarks";
@@ -43,6 +48,7 @@ import { loadStreetProps } from "./world/streetProps";
 import { loadCylinderInPrism } from "./world/cylinderInPrism";
 import { loadAlumniBronze } from "./world/alumniBronze";
 import { loadButtrickStatue } from "./world/buttrickStatue";
+import { loadConditionOfMan } from "./world/conditionOfManStatue";
 import { Rides } from "./systems/rides";
 import { ModeSwitch } from "./systems/modeSwitch";
 import { Traffic } from "./systems/traffic";
@@ -50,11 +56,12 @@ import { Net } from "./systems/net";
 import { Chat } from "./ui/chat";
 import { fetchStatus, npcScale } from "./net/lobby";
 import { buildRoadNet, type Road } from "./props/roadMath";
+import { greekWalkTest } from "./props/greekRow";
 import { roadTest, pavedTop } from "./props/roadSurface";
 import { findJunctions, lightFor } from "./props/junctions";
 import { Signals } from "./world/signals";
 import { Drone } from "./systems/drone";
-import { BITE_HIT } from "./net/protocol";
+import { BITE_HIT, randomGuestName, tidyName } from "./net/protocol";
 import { SquirrelActions } from "./player/squirrelActions";
 import { loadGoldenSquirrels } from "./systems/goldenSquirrels";
 import { Helicopter } from "./systems/helicopter";
@@ -63,28 +70,40 @@ import { fsaeParkSpot } from "./props/fsaePark";
 import { rampedHeight } from "./vehicles/ramps";
 import { buildRamps } from "./world/rampMesh";
 import { DebugOverlay } from "./ui/debugOverlay";
-import { loadBuildingChunks } from "./world/buildings";
+import { fetchSpecs, loadBuildingChunks } from "./world/buildings";
 import { terrainSurfaceAt } from "./world/buildingFacadeGrade";
 import { peabodyPedestrianFloor } from "./world/peabodyBridgeLayout";
 import { buildPeabodyBridge } from "./world/peabodyBridge";
 import { loadPathChunks } from "./world/paths";
 import { loadTerrain } from "./world/terrain";
 import { configuredHoles, holeAwareHeight } from "./world/terrainHoles";
-import { ChunkManager, updateChunkCollisions, updateChunkDetails } from "./world/chunkManager";
+import { ChunkManager, updateChunkCollisions } from "./world/chunkManager";
 import { loadTrees } from "./world/trees";
 import { loadGrass } from "./world/grass";
 import { loadAmbientLife } from "./systems/ambientLife";
 import { Furniture } from "./systems/furniture";
 import { sameSeat, type FurnitureSeat } from "./props/furnitureSeats";
 import { Crowd } from "./systems/crowd";
+import { Talk } from "./systems/talk";
+import { Caption } from "./ui/caption";
+import { portrait } from "./player/portrait";
+import { fetchDigest } from "./net/news";
+import { MyNpc } from "./systems/myNpc";
+import { Chancellor } from "./systems/chancellor";
+import { MrC } from "./systems/mrC";
+import { disguiseLabel, type Disguise } from "./player/disguise";
+import { Professors } from "./systems/professors";
+import { buildGraph } from "./props/sidewalkGraph";
 import { Barks } from "./npc/barks";
+import { chooseSpot, usableSpot } from "./core/resume";
 import { funSettings, loadSave, writeSave } from "./core/save";
 import { Account } from "./core/account";
 import { Hud } from "./ui/hud";
+import type { HintCtx } from "./ui/hintMath";
 import { mixLevel } from "./core/mixer";
 import { Crosshair } from "./ui/crosshair";
 import { SwingTip } from "./systems/swingTip";
-import { TouchControls } from "./ui/touch";
+import { isTouchDevice, safeRequestPointerLock, TouchControls } from "./ui/touch";
 import { Menus, type MenuHost } from "./ui/menus";
 import { Backdrop } from "./ui/backdrop";
 import { Waypoints } from "./systems/waypoint";
@@ -96,10 +115,13 @@ import { WaypointHud } from "./ui/waypointHud";
 import { MapData } from "./ui/mapView";
 import { LandmarkDiscovery } from "./systems/landmarks";
 import { StatsTracker } from "./systems/stats";
+import { ResumePoint } from "./systems/resumePoint";
+import { RoomPeople } from "./systems/roomPeople";
 import { TimeOfDay } from "./systems/timeOfDay";
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
-const game = new Game(canvas);
+const mobile = isTouchDevice();
+const game = new Game(canvas, mobile);
 const { scene } = game;
 
 // Placeholder world until terrain chunks land (P1-2): flat ground, sky color, light.
@@ -117,37 +139,53 @@ const input = new Input(canvas);
 input.setEnabled(false);
 // The local review link starts in the court facing the Great Room passage.
 const query = new URLSearchParams(location.search);
+function lawnStart(): { x: number; z: number; yaw: number } {
+  const { anchors, jitter } = CONFIG.startSpots, [ax, az] = anchors[Math.floor(Math.random() * anchors.length)]!;
+  return { x: ax + (Math.random() * 2 - 1) * jitter, z: az + (Math.random() * 2 - 1) * jitter, yaw: PLAYER_SPAWN.yaw };
+}
 const arrival = import.meta.env.DEV && query.get("start") === "rothschild"
-  ? CONFIG.rothschildInterior.courtStart : PLAYER_SPAWN;
+  ? CONFIG.rothschildInterior.courtStart : lawnStart();
+const resumeOn = !(import.meta.env.DEV && query.get("start")); // a review link starts where it says
 const walker = game.add(new Walker(scene, input, { x: arrival.x, y: 0, z: arrival.z }));
 walker.enabled = false;
 game.add(new DebugOverlay(game, input, {
   chunks: () => streamer?.loadedCount ?? 0,
+  streaming: () => streamer,
   physics: () => ({ ms: walker.physicsMs, steps: walker.physicsSteps }),
   position: () => ({ x: walker.body.position.x, y: walker.body.position.y - CONFIG.student.height / 2, z: walker.body.position.z }),
 }));
-if (import.meta.env.DEV) Object.assign(window, { game, walker, groundAt: (x: number, z: number) => groundAt(x, z), streamerStats: (reset = false) => streamer && (reset && (streamer.maxFrameMs = streamer.maxOpMs = 0), { loaded: streamer.loadedCount, maxOpMs: streamer.maxOpMs, maxFrameMs: streamer.maxFrameMs, layerMs: streamer.layerMs }) }); // console debugging only
+if (import.meta.env.DEV) Object.assign(window, {
+  game, walker, groundAt: (x: number, z: number) => groundAt(x, z),
+  streamerStats: (reset = false) => {
+    if (!streamer) return null;
+    if (reset) streamer.resetStats();
+    return { ready: streamer.areaReady, loaded: streamer.loadedCount, maxOpMs: streamer.maxOpMs, maxFrameMs: streamer.maxFrameMs, layerMs: streamer.layerMs };
+  },
+});
 for (const face of ["400 1em Barlow", "700 1em Barlow", "900 1em Barlow"]) void document.fonts.load(face); // canvas text (name tags, speech) cannot wait for CSS to ask
+if (import.meta.env.PROD) void import("@vercel/analytics").then(({ inject }) => inject()); // page views on Vercel; nothing in dev, and loaded after the game starts
 const save = loadSave();
+const guestName = randomGuestName();
 const account = new Account();
 void account.start(); // guests carry on; a saved session is restored in the background
 // All players join the shared lobby. ?mp can point the game to a local relay.
 const netUrl = query.get("mp") ?? CONFIG.net.url;
 let multiplayerRoom: string = CONFIG.net.lobby;
-const net = game.add(new Net(scene, walker, { url: netUrl, name: (query.get("name") ?? save.name ?? "").trim() || `Student${Math.floor(Math.random() * 900 + 100)}`, look: save.look }));
+const net = game.add(new Net(scene, walker, { url: netUrl, name: guestName, look: save.look, mobile }));
 let snowballs: Snowballs | undefined;
 const snowOnGround = (): boolean => weather.groundSnowCover >= CONFIG.snow.pickupSnowMin;
 walker.snowPickupLook = () => net.online && snowOnGround() && !walker.indoors && !walker.riding && !walker.squirrel;
+walker.meteorAiming = () => meteor?.aiming ?? false;
+const baseCrowdScale = (): number => tierSettings(resolveTier(save.settings.quality)).crowdMul;
 let crowdScale = 1, setCrowdScale: ((scale: number) => void) | null = null;
 net.onChange = (others, on) => { // each player who joins takes some of your crowd away
   crowdScale = on ? npcScale(others.length, CONFIG.net.npcBase, CONFIG.net.npcStep, CONFIG.net.npcMin) : 1;
-  setCrowdScale?.(crowdScale);
+  setCrowdScale?.(crowdScale * baseCrowdScale());
   walker.noFly = on;
   if (!walker.canFly) walker.flying = false;
-  time.synced = on; // everyone in a room sees the same time of day
   weather.synced = on; // and the same weather
   if (on) applySky();
-  else { weather.setWeather(null); snowballs?.clear(); }
+  else { time.offset = 0; weather.setWeather(null); snowballs?.clear(); } // an admin's time goes with them: back to real time
 };
 let sky: { offset: number; weather: WeatherKind | null } = { offset: 0, weather: null }; // what the room's admins set
 const applySky = (): void => { time.offset = sky.offset; weather.setWeather(sky.weather); };
@@ -166,41 +204,68 @@ net.onHit = (yaw, move, from) => {
 net.onQuota = () => game.events.emit("toast", { title: "Multiplayer quota reached", body: "Solo play is available until the quota resets at midnight UTC." });
 // AmbientAudio is registered after `time` below so it can swap daytime birds for night owls.
 let drone: Drone | null = null; // built later during loading
+let myNpc: MyNpc | null = null; // the signed in player's own NPC, built with the crowd
+const specials: Array<{ name: string; npc: { position: { x: number; z: number } | null } }> = []; // spawned Chancellor and Mr. C, shown as map dots
+const withSpecials = () => [...net.positions, ...specials.flatMap((s, i) => s.npc.position ? [{ id: -(i + 1), name: s.name, x: s.npc.position.x, z: s.npc.position.z }] : [])];
+let allBuildings: readonly { id?: string; name?: string; footprint: readonly (readonly [number, number])[] }[] = [];
 const mapPose = game.add(new MapPoser(() => ({ x: walker.body.position.x, z: walker.body.position.z, heliYaw: walker.heliYaw, rideYaw: walker.motion.riding ? walker.pose.yaw : null, avatarYaw: walker.netState.yaw, camYaw: (() => { const f = walker.camera.getForwardRay(1).direction; return cameraYaw(f.x, f.z); })() }))); // where we are and which way we FACE (not the camera yaw), for the maps
-const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), zoom: () => walker.spy, hintCtx: () => ({
-  snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter.seat, drone: drone?.active ?? false, flying: walker.flying, fun: funSettings(save), swingMode: walker.swingMode,
-}) }));
-hud.minimap.others = () => net.positions;
+const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
+helicopter.attach(net);
+const hintCtx = (): HintCtx => ({
+  snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, fun: funSettings(save), swingMode: walker.swingMode,
+});
+const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), zoom: () => walker.spy, hintCtx }));
+hud.minimap.others = withSpecials;
 let fading = false;
-const chat = new Chat({ send: (t) => { if (!net.online) return false; void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, canSend: () => account.email !== null, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
-  pointer: { release: () => { if (document.pointerLockElement) document.exitPointerLock(); }, capture: () => { if (!document.pointerLockElement) canvas.requestPointerLock().catch(() => {}); } } }); // a refused lock just waits for the next click
-net.onChat = (name, text) => chat.push(name, text);
-net.onJoin = (name) => chat.joined(name);
-net.onUnsent = () => chat.notSent();
+/** Our own line: our avatar mouths it and peeps it. */
+const speakSelf = (text: string): void => {
+  walker.avatarView.face.talk(text);
+  game.events.emit("speech", { text, x: walker.body.position.x, z: walker.body.position.z, seed: 0 });
+};
+const chat = mobile ? null : new Chat({ send: (t) => { if (!net.online) return false; speakSelf(t); void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, canSend: () => true, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
+  pointer: { release: () => { if (document.pointerLockElement) document.exitPointerLock(); }, capture: () => { if (!document.pointerLockElement) safeRequestPointerLock(canvas); } } }); // a refused lock just waits for the next click
+if (chat) {
+  net.onChat = (name, text, from) => {
+    chat.push(name, text);
+    if (from) game.events.emit("speech", { text, x: from.x, z: from.z, seed: from.id });
+  };
+  net.onJoin = (name) => chat.joined(name);
+  net.onUnsent = () => chat.notSent();
+}
+let adminDisguise: Disguise = null;
+const setAdminDisguise = (d: Disguise): void => {
+  adminDisguise = d;
+  walker.setDisguise(d, save.look);
+  if (net.online) void account.token().then((token) => net.setDisguise(d, token));
+  game.events.emit("toast", { title: "Disguise", body: d ? `Posing as ${disguiseLabel(d)}` : "Back to your own look" });
+};
+if (import.meta.env.DEV) Object.assign(window, { setDisguise: setAdminDisguise });
 game.events.on("accountChanged", ({ name }) => {
-  chat.refresh();
-  if (name) net.setName(name);
+  chat?.refresh();
+  net.setName(name ?? guestName);
   walker.admin = account.admin;
   if (!walker.canFly) walker.flying = false;
+  if (!account.admin && adminDisguise) setAdminDisguise(null);
 });
 game.events.on("fade", ({ on }) => {
   fading = on;
-  if (on) chat.close();
+  if (on) chat?.close();
   if (played) input.setEnabled(!on && document.querySelector<HTMLElement>(".u-screen")?.hidden === true);
 });
 game.events.on("screenChanged", ({ screen }) => {
-  if (screen !== "none") chat.close(); // a menu and the chat box are never open together
+  if (screen !== "none") chat?.close(); // a menu and the chat box are never open together
   if (played) input.setEnabled(!fading && screen === "none"); // no walking around behind a menu; the world itself keeps running for the panels that do not pause
 });
-game.add(new EmoteWheel(
-  () => input.active && walker.canSit && document.querySelector<HTMLElement>(".u-screen")?.hidden === true,
-  (emote) => walker.playEmote(emote),
-));
-new TouchControls(input);
+if (!mobile) {
+  game.add(new EmoteWheel(
+    () => input.active && walker.canSit && document.querySelector<HTMLElement>(".u-screen")?.hidden === true,
+    (emote) => walker.playEmote(emote),
+  ));
+}
+const touch = new TouchControls(input, () => ({ ...hintCtx(), aiming: meteor?.aiming ?? false }));
+if (mobile) game.add({ update: () => touch.refresh() });
 game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers, () => meteor?.aiming ?? false));
-game.add(new SwingTip(save, () => walker.swingMode)); // first-time note about the swing and zip markers
-const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
-helicopter.attach(net);
+if (!mobile) game.add(new SwingTip(save, () => walker.swingMode)); // first-time note about the swing and zip markers
 game.add({ update: () => { // shortcut: not on foot up on a roof, where walls are close; depth precision there needs a different fix
   const c = walker.camera, inAir = !walker.indoors && (!!drone?.active || helicopter.seat !== "none" || (walker.flying && !walker.inFirstPerson));
   c.minZ = nearPlane(inAir, c.position.y - groundAt(c.position.x, c.position.z));
@@ -216,12 +281,15 @@ hud.minimap.waypoint = () => waypoints.current;
 const route = game.add(new Route(game.events, () => walker.body.position, () => !walker.indoors)); // the golden GPS line to the waypoint
 hud.minimap.route = () => route.current;
 if (import.meta.env.DEV) Object.assign(window, { waypoints, route }); // screenshot scripts read the waypoint
-game.add(new MinimapZoom(input, hud.minimap)); // = and - zoom the minimap
+if (!mobile) game.add(new MinimapZoom(input, hud.minimap)); // = and - zoom the minimap
 game.add(new WaypointBeacon(scene, waypoints, (x, z) => groundAt(x, z), () => !walker.indoors));
 game.add(new WaypointHud(scene, waypoints, (x, z) => groundAt(x, z), () => walker.body.position, () => !walker.indoors, game.events));
 const backdrop = new Backdrop();
 let startupComplete = false;
-game.covered = () => startupComplete && backdrop.active; // the title video hides the world, so do not draw it (startup still does, to build its shaders)
+let warmReady: (() => boolean) | null = null;
+// Do not waste frames rendering behind the opaque title video until startup chunks and grass finish streaming;
+// once ready, warmUp renders briefly to compile shaders, then stops again while on the title screen.
+game.covered = () => backdrop.active && (startupComplete || !(warmReady?.() ?? false));
 const parkPlayer = (): void => { // behind the title menu the player stands still
   input.setEnabled(false);
   walker.enabled = false;
@@ -231,9 +299,13 @@ let played = false;
 const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   backdrop: (on) => {
     if (on) {
+      if (played) void resume.flush();
+      if (played && !net.online) time.offset = 0; // a solo admin's time ends when they go back to the title (the menus first call this before the clock exists)
+      if (played && adminDisguise) setAdminDisguise(null); // disguise clears when returning to title
       backdrop.show();
       if (startupComplete) parkPlayer();
     } else {
+      if (!played) resumeVisit();
       played = true;
       backdrop.hide();
       walker.enabled = true; // the first live frame puts the camera and avatar back
@@ -247,21 +319,25 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
     }
     walker.showFront(on);
   },
-  look: (l) => { walker.setLook(l); net.setLook(l); },
-  account,
-  meteorSandbox: {
-    available: () => !!meteor,
-    active: () => meteor?.active ?? false,
-    start: () => { net.leave(); meteor?.setSession(true); },
+  look: (l) => { walker.setLook(l); net.setLook(l); syncNpc(); },
+  preview: (kind) => {
+    const face = walker.avatarView.face;
+    if (kind === "smile") face.express("happy", 1, CONFIG.avatar.face.previewSec);
+    else {
+      face.talk(CONFIG.avatar.face.previewLine);
+      game.events.emit("speech", { text: CONFIG.avatar.face.previewLine, x: walker.body.position.x, z: walker.body.position.z, seed: 0 }); // the peeps, here only
+    }
   },
+  account,
+  guestName,
   multiplayer: {
     state: () => net.lobbyState,
     count: async () => {
       const status = await fetchStatus(netUrl, multiplayerRoom);
       return status && status !== "quota" ? status.online : null;
     },
-    join: (name) => net.join(multiplayerRoom, query.get("name")?.trim() || name),
-    leave: () => { meteor?.setSession(false); net.leave(); },
+    join: () => net.join(multiplayerRoom),
+    leave: () => net.leave(),
   },
   orbit: (turn, tip, zoom, panX, panY) => walker.orbitFront(turn, tip, zoom, panX, panY),
   squirrel: (build) => {
@@ -271,64 +347,120 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   map: () => mapInfo,
   progress: () => discovery.progress(),
   syncState: () => stats.state,
+  get disguise() { // admins can pose as the Chancellor or Mr. C (the relay verifies the token online)
+    if (!account.admin) return undefined;
+    return { current: () => adminDisguise, set: (d: Disguise) => setAdminDisguise(d) };
+  },
   get sky() { // admins set the room's sky from the settings; offline it just sets yours
     if (!account.admin) return undefined;
     const push = (offset: number, kind: WeatherKind | null): void => { void account.token().then((token) => net.setSky(offset, kind, token)); };
     return {
       hour: () => time.hour,
       weather: () => weather.forcedKind,
-      setHour: (h: number) => { if (net.online) push((h - sharedHour(Date.now(), CONFIG.net.dayMinutes, CONFIG.time.startHour) + 24) % 24, sky.weather); else time.set(h); },
+      setHour: (h: number) => { if (net.online) push((h - time.realHour + 24) % 24, sky.weather); else time.set(h); },
       setWeather: (k: WeatherKind | null) => { if (net.online) push(sky.offset, k); else weather.setWeather(k); },
     };
   },
   get teleport() {
+    if (walker.onFootOnly) return undefined; // no jumping around mid tag
     return import.meta.env.DEV || account.admin ? (x: number, z: number) => {
-      buildingAccess.leave();
+      buildingAccess?.leave();
       walker.placeAt(x, groundAt(x, z) + 0.3, z, walker.pose.yaw);
     } : undefined;
   },
   pose: () => mapPose.pose,
-  others: () => net.positions,
+  others: withSpecials,
+  race: { view: () => race.view, route: () => raceRoute.current, refresh: () => race.refresh() },
   me: () => (net.online ? net.name : null),
   meId: () => net.id,
+  npcRoutes: () => (myNpc ? { stand: (b) => myNpc!.standAt(b), route: (a, b) => myNpc!.routeBetween(a, b) } : null),
   waypoint: {
-    get: () => waypoints.current,
-    set: (w) => waypoints.set(w),
-    clear: () => waypoints.clear(),
-    route: () => route.current,
+    get: () => waypoints?.current ?? null,
+    set: (w) => waypoints?.set(w),
+    clear: () => waypoints?.clear(),
+    route: () => route?.current ?? null,
     entrance: (id, from) => { // the outside door of this building nearest to the player, if its chunk is loaded
       let best: { x: number; z: number; nx: number; nz: number } | null = null, bd = Infinity;
-      for (const d of buildingAccess.doors) { const dist = Math.hypot(d.x - from.x, d.z - from.z); if (d.building === id && dist < bd) { bd = dist; best = d; } }
+      for (const d of buildingAccess?.doors ?? []) { const dist = Math.hypot(d.x - from.x, d.z - from.z); if (d.building === id && dist < bd) { bd = dist; best = d; } }
       return best;
     },
   },
 }));
-document.getElementById("loading-screen")?.remove(); // the menu is up, and shows the rest of the loading on its Play button
+// The daily race: its own green path along the walkways, separate from the player's waypoint, and a ring at the start then the finish.
+const raceBus = new EventBus();
+const raceRoute = game.add(new Route(raceBus, () => walker.body.position, () => !walker.indoors));
+addRaceHud(game.events);
+const race = game.add(new DailyRace(game.events, input, {
+  buildings: () => allBuildings.flatMap((b) => {
+    if (!b.id || !b.name) return [];
+    const footprint = b.footprint as [number, number][];
+    const { x, z } = centroid(footprint);
+    return [{ id: b.id, name: b.name, footprint, x, z }];
+  }),
+  spot: (x, z) => mapInfo?.data.landing(x, z, (px, pz) => chunkAvailable(mapInfo!.available, px, pz)) ?? null,
+  pos: () => walker.body.position,
+  onFoot: () => walker.enabled && !walker.riding && !walker.squirrel && !walker.flying && !walker.seated && !walker.netState.glide && !walker.netState.web && (helicopter?.seat ?? "none") === "none",
+  online: () => net.online,
+  tagging: () => walker.onFootOnly,
+  talking: () => walker.talkingTo !== null,
+  guide: (goal) => raceBus.emit("waypointChanged", { waypoint: goal }),
+  warp: (to) => { buildingAccess?.leave(); walker.placeAt(to.x, groundAt(to.x, to.z) + 0.3, to.z, walker.pose.yaw); },
+  ask: (route) => net.askRace(route),
+  post: (route, sec) => { void account.token().then((token) => net.postRace(route, sec, token)); },
+}));
+net.onRaceBoard = (route, board) => race.receive(route, board);
+hud.minimap.race = () => ({ view: race.view, route: raceRoute.current });
+const raceAt = (finish: boolean) => ({ get current() { const v = race.view; return v && v.running === finish ? (finish ? v.to : v.from) : null; } });
+game.add(new WaypointBeacon(scene, raceAt(false), (x, z) => groundAt(x, z), () => !walker.indoors, CONFIG.race.ring));
+game.add(new WaypointBeacon(scene, raceAt(true), (x, z) => groundAt(x, z), () => !walker.indoors, CONFIG.race.ring));
+game.add(new WaypointBeacon(scene, raceAt(true), (x, z) => groundAt(x, z), () => !walker.indoors, CONFIG.race.beam));
 game.add({ // K: reset when stuck, to the closest open ground, or the inside of the entrance when indoors
   update: () => {
-    if (!input.pressed("KeyK")) return;
-    if (walker.indoors) { buildingAccess.respawnInside(); return; } // back to the inside of the door you came in by
+    if (!input.pressed("KeyK") || race.running) return; // during a race K goes back to its start
+    if (walker.indoors && buildingAccess) { buildingAccess.respawnInside(); return; } // back to the inside of the door you came in by
     const p = walker.body.position, spot = mapInfo?.data.landing(p.x, p.z, (x, z) => chunkAvailable(mapInfo!.available, x, z)) ?? { x: p.x, z: p.z };
     walker.placeAt(spot.x, groundAt(spot.x, spot.z) + 0.3, spot.z, walker.pose.yaw);
   },
 });
-new Screenshot(scene, input, game.events);
+if (!mobile) new Screenshot(scene, input, game.events);
 const discovery = game.add(new LandmarkDiscovery(game.events, save.discovered, () => walker.body.position));
 const stats: StatsTracker = game.add(new StatsTracker(save, account, () => writeSave(save), () => menus.playing, () => walker.body.position, () => ({
   swinging: walker.funState === "swing", driving: walker.carState !== null, own: walker.enabled && !walker.flying && walker.heliYaw === null,
   speed: walker.motion.speed, height: walker.body.position.y - CONFIG.student.height / 2 - groundAt(walker.body.position.x, walker.body.position.z),
 }), (ids) => discovery.restore(ids), game.events));
+/** Where to start again: the account's saved spot, else this browser's. A car or helicopter becomes the ground below; indoors becomes the doorstep. */
+const resume = game.add(new ResumePoint(save, account, () => writeSave(save), () => menus.playing, () => {
+  if (walker.indoors) { const d = buildingAccess?.doorstep; return d ? { x: d.x, y: d.y, z: d.z } : null; }
+  const p = walker.pose;
+  return { x: p.x, y: p.y, z: p.z };
+}));
+/** First time in the world this visit: stand on the closest open ground to the saved spot (a fresh player keeps the arrival lawn). */
+function resumeVisit(): void {
+  const s = resumeOn ? chooseSpot(account.spot, save.position) : null;
+  const spot = s && mapInfo?.data.landing(s.x, s.z, (x, z) => chunkAvailable(mapInfo!.available, x, z));
+  if (spot) walker.placeAt(spot.x, groundAt(spot.x, spot.z) + 0.3, spot.z, arrival.yaw);
+}
 walker.onViewChange = (first) => { save.settings.firstPerson = first; writeSave(save); }; // the V key and the View setting are one choice
-account.beforeSignOut = () => stats.flush();
-document.addEventListener("visibilitychange", () => { if (document.hidden) void stats.flush(); });
-window.addEventListener("pagehide", () => writeSave(save));
-if (CONFIG.features.soloModes) game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
-const time = game.add(new TimeOfDay(game.events, save.timeOfDay));
+account.beforeSignOut = () => Promise.all([stats.flush(), resume.flush()]).then(() => {});
+/** Show the signed in player's NPC, in the look their character has now, while they have added it. */
+function syncNpc(): void {
+  const n = account.npc;
+  myNpc?.set(n?.on ? { slots: n.slots, home: n.home, look: save.look, name: tidyName(account.name) || guestName } : null);
+}
+account.onNpc = syncNpc;
+game.events.on("accountChanged", () => { void account.loadNpc(); void account.loadSpot(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) void Promise.all([stats.flush(), resume.flush()]); });
+window.addEventListener("pagehide", () => { resume.note(); writeSave(save); });
+if (!mobile && CONFIG.features.soloModes) game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
+const time = game.add(new TimeOfDay(game.events));
 game.add(new AmbientAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "ambience"), () => time.hour));
-if (import.meta.env.DEV) Object.assign(window, { net, time });
+if (import.meta.env.DEV) Object.assign(window, { net, time, account, syncNpc, npcDebug: () => myNpc }); // screenshot scripts stand in for a signed in player
 const tier = resolveTier(save.settings.quality);
-const lighting = game.add(new Lighting(scene, time, () => walker.body.position, tierSettings(tier).shadowMapMul, tierSettings(tier).cascades, tierSettings(tier).shadows));
-const weather = game.add(new Weather(scene, lighting));
+const tierCfg = tierSettings(tier);
+scene.metadata = { ...(scene.metadata as Record<string, unknown> | null), maxAnisotropy: tierCfg.anisotropy, propRefillMul: tierCfg.propRefillMul };
+const defaultRenderDist = defaultRenderDistance(tier);
+const lighting = game.add(new Lighting(scene, time, () => walker.body.position, tierCfg.shadowMapMul, tierCfg.cascades, tierCfg.shadows, tierCfg.simpleClouds, tierCfg.brightness));
+const weather = game.add(new Weather(scene, lighting, tierCfg.weatherMul));
 walker.snowCover = () => weather.groundSnowCover; // snow on the ground makes the car slide more
 if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow" | null) => weather.setWeather(k), snapWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow") => weather.snapWeather(k) });
 // Pipeline needs the camera, so it comes after the walker. Other cameras (drone) attach themselves.
@@ -341,10 +473,10 @@ game.add({ update: (dt) => {
 game.events.on("indoorsChanged", ({ indoors, room }) => {
   lighting.setIndoors(indoors);
   multiplayerRoom = room ?? CONFIG.net.lobby;
-  if (!meteor?.active) net.transfer(multiplayerRoom);
+  net.transfer(multiplayerRoom);
 });
 const colliders = new Colliders();
-game.add(new SkyTraffic(scene, game.events, save.settings.volume * mixLevel(save.settings.mix, "helicopters"), () => ({ x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z }), () => time.hour));
+if (!mobile) game.add(new SkyTraffic(scene, game.events, save.settings.volume * mixLevel(save.settings.mix, "helicopters"), () => ({ x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z }), () => time.hour));
 walker.colliders = colliders;
 // The body is parked while the drone or a menu has the controls: report it as standing still so no footsteps play.
 game.add(new PlayerAudio(game.events, save.settings.volume, save.settings.mix, () => (walker.enabled ? walker.motion : { ...walker.motion, hs: 0, speed: 0, swinging: false, riding: false }), () => walker.body.position, colliders, () => walker.indoors, () => walker.carState));
@@ -356,7 +488,7 @@ game.add(new Speedometer(() => walker.carState));
 if (import.meta.env.DEV) void import("./dev/tuningPanel").then(({ TuningPanel }) => game.add(new TuningPanel(input))); // F2, never in the production build
 const quality = new Quality(game.engine, post);
 const applyFrame = (): void => {
-  const cap = save.settings.fpsCap ?? CONFIG.frame.capFps;
+  const cap = save.settings.fpsCap ?? (mobile ? CONFIG.frame.mobileCapFps : CONFIG.frame.capFps);
   game.fpsCap = cap;
   quality.apply(resolveTier(save.settings.quality), save.settings.resolution);
 };
@@ -372,8 +504,8 @@ const setRenderDistance = (chunks: number): void => { // fog ends inside the str
   if (streamer) streamer.loadRadius = chunks;
   lighting.fogMul = chunks / CONFIG.streaming.loadRadiusChunks;
 };
-setRenderDistance(save.settings.renderDistance ?? CONFIG.streaming.loadRadiusChunks);
-game.events.on("settingsChanged", (s) => { setRenderDistance(s.renderDistance ?? CONFIG.streaming.loadRadiusChunks); walker.setFun(s.fun ?? funSettings(save)); walker.sensitivityScale = s.sensitivity; walker.fovDeg = s.fov ?? CONFIG.camera.fovThirdDeg; walker.setFirstPerson(s.firstPerson); walker.speedFovOn = s.speedFov !== false; walker.reduceMotion = s.reduceMotion === true; applyFrame(); });
+setRenderDistance(save.settings.renderDistance ?? defaultRenderDist);
+game.events.on("settingsChanged", (s) => { setRenderDistance(s.renderDistance ?? defaultRenderDist); walker.setFun(s.fun ?? funSettings(save)); walker.sensitivityScale = s.sensitivity; walker.fovDeg = s.fov ?? CONFIG.camera.fovThirdDeg; walker.setFirstPerson(s.firstPerson); walker.speedFovOn = s.speedFov !== false; walker.reduceMotion = s.reduceMotion === true; applyFrame(); setCrowdScale?.(crowdScale * baseCrowdScale()); });
 game.events.emit("modeChanged", { mode: "student" });
 const progress = (done: number): void => game.events.emit("loadProgress", { done, total: 3 });
 progress(0);
@@ -402,46 +534,61 @@ async function prepareWorld(): Promise<void> {
     buildPeabodyBridge(scene, heightAt);
   }
   if (import.meta.env.DEV) Object.assign(window, { heightAt: groundAt }); // screenshot cameras sit relative to ground
-  walker.placeAt(arrival.x, groundAt(arrival.x, arrival.z), arrival.z, arrival.yaw);
+  const warm = resumeOn ? usableSpot(save.position) : null; // load the area around where this browser last stood; the exact spot is found on PLAY
+  const start = warm ?? arrival;
+  walker.placeAt(start.x, groundAt(start.x, start.z), start.z, arrival.yaw);
   progress(1);
 
   let blocked = (_x: number, _z: number, _y: number) => false;
   let fittedFloorAt = (_x: number, _z: number) => -Infinity;
   let buildingSeats: FurnitureSeat[] = [];
-  const pathTask = startupAsset("paths", () => loadPathChunks(scene, terrain ?? undefined));
+  const skipTask = (id: LoadTaskId): Promise<null> => { task(id, "done"); return Promise.resolve(null); };
+  const specs = fetchSpecs();
+  const pathTask = startupAsset("paths", () => loadPathChunks(scene, terrain ?? undefined, specs));
   const [buildings, paths, lamps, props, trees, grass, ambient, map, squirrels] = await Promise.all([
-    startupAsset("buildings", () => loadBuildingChunks(scene, groundAt, (b) => { discovery.setBuildings(b); CONFIG.helicopter.pads.forEach((p, i) => { const f = b.find((x) => x.name === p.building); if (f) helicopter.setPad(i, "grid" in p ? roofHeliPad(f.footprint, groundAt, p) : zepposHeliPad(f.footprint, groundAt)); }); }, (key, doors) => buildingAccess.setChunk(key, doors),
-      (obstacles, surfaces, seats) => { blocked = obstacles; fittedFloorAt = surfaces; buildingSeats = seats; })),
+    startupAsset("buildings", () => loadBuildingChunks(scene, groundAt, (b) => { discovery.setBuildings(b); allBuildings = b; CONFIG.helicopter.pads.forEach((p, i) => { const f = b.find((x) => x.name === p.building); if (f) helicopter.setPad(i, "grid" in p ? roofHeliPad(f.footprint, groundAt, p) : zepposHeliPad(f.footprint, groundAt)); }); }, (key, doors) => buildingAccess.setChunk(key, doors),
+      (obstacles, surfaces, seats) => { blocked = obstacles; fittedFloorAt = surfaces; buildingSeats = seats; }, specs, tierCfg.windowLights, tierCfg.simpleGlass, terrain?.grids)),
     pathTask,
-    startupAsset("lamps", () => loadLamps(scene, heightAt, colliders)),
-    startupAsset("props", () => loadStreetProps(scene, heightAt, colliders)),
-    startupAsset("trees", () => loadTrees(scene, heightAt, tierSettings(tier).lodMul, colliders, tierSettings(tier).shadows)),
-    startupAsset("grass", async () => loadGrass(scene, terrain?.meshHeightAt, (await pathTask)?.grassClearance)),
-    startupAsset("ambient", () => loadAmbientLife(scene, groundAt, () => walker.body.position, () => time.hour)),
-    terrain ? startupAsset("map", () => MapData.load(terrain.available)) : null,
-    loadGoldenSquirrels(scene, game.events, save, groundAt, () => walker.body.position),
+    startupAsset("lamps", () => loadLamps(scene, heightAt, colliders, () => !walker.indoors, tierCfg.lampLights, tierCfg.lampPoolSize)),
+    startupAsset("props", () => loadStreetProps(scene, heightAt, colliders, tierCfg.simpleFoliage)),
+    startupAsset("trees", () => loadTrees(scene, heightAt, tierCfg.lodMul, colliders, tierCfg.shadows, tierCfg.simpleFoliage)),
+    mobile ? skipTask("grass") : startupAsset("grass", async () => loadGrass(scene, terrain?.meshHeightAt, (await pathTask)?.grassClearance)),
+    mobile ? skipTask("ambient") : startupAsset("ambient", () => loadAmbientLife(scene, groundAt, () => walker.body.position, () => time.hour)),
+    !terrain ? skipTask("map") : startupAsset("map", () => MapData.load(terrain.available)),
+    mobile ? Promise.resolve(null) : loadGoldenSquirrels(scene, game.events, save, groundAt, () => walker.body.position),
   ]);
 
   if (terrain) loadCylinderInPrism(scene, groundAt, colliders);
   if (terrain) loadAlumniBronze(scene, groundAt, colliders);
   if (terrain) loadButtrickStatue(scene, groundAt);
+  if (terrain) loadConditionOfMan(scene, groundAt, colliders);
   if (terrain) {
     const layers = [terrain.layer, buildings, paths].filter((layer) => layer !== null);
     streamer = game.add(new ChunkManager(() => walker.body.position, terrain.available, layers));
-    if (buildings) meteor = game.add(new MeteorSandbox(scene, game.events, walker, buildings, () => { if (streamer) streamer.revision++; }, () => net.online, groundAt, () => game.paused, colliders, [...(trees?.sets ?? []), ...(props?.sets ?? []), ...(lamps?.sets ?? [])], (x, z) => chunkAvailable(terrain.available, x, z)));
-    streamer.loadRadius = save.settings.renderDistance ?? CONFIG.streaming.loadRadiusChunks;
+    if (buildings) meteor = game.add(new MeteorSandbox(scene, game.events, walker, buildings, () => { if (streamer) streamer.revision++; }, groundAt, () => game.paused, colliders, [...(trees?.sets ?? []), ...(props?.sets ?? []), ...(lamps?.sets ?? [])], (x, z) => chunkAvailable(terrain.available, x, z), input));
+    streamer.loadRadius = save.settings.renderDistance ?? defaultRenderDist;
     let colScope = "";
     game.add({ update: () => {
       const c = chunkOf(walker.body.position), r = drone?.active ? 2 : 1, k = `${c.cx},${c.cz},${r},${streamer!.revision}`;
-      if (k !== colScope) { colScope = k; updateChunkCollisions(scene, c.cx, c.cz, r); updateChunkDetails(scene, c.cx, c.cz, r); }
+      if (k !== colScope) { colScope = k; updateChunkCollisions(scene, c.cx, c.cz, r); }
     } });
     game.add(new SafeGround(walker, terrain.available, holeAwareHeight(configuredHoles(), terrain.heightAt))); // a sunken areaway is not a fall
     if (map) { map.discovered = (name) => discovery.knows(name); mapInfo = { data: map, available: terrain.available }; hud.minimap.setData(map); }
   }
-  if (CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
+  const bridgeFloor = terrain ? peabodyPedestrianFloor(groundAt) : () => -Infinity;
+  const ways = await fetch("/world/paths.json").then((r) => r.json() as Promise<(Road & { kind: string; area?: boolean })[]>).catch(() => []);
+  const paved = pavedTop(ways, groundAt);
+  const groundSurface = (x: number, z: number): number => terrainSurfaceAt(groundAt, x, z), driveSurface = rampedHeight(groundSurface);
+  walker.paved = paved;
+  walker.rideHeightAt = driveSurface;
+  walker.terrainAt = groundSurface;
+  buildRamps(scene, groundSurface);
+  net.heightAt = driveSurface;
+  game.add(new Tag(scene, game.events, input, walker, net, driveSurface));
+  if (!mobile && CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
   snowballs = game.add(new Snowballs(scene, input, game.events, walker, groundAt, {
     connected: () => net.online,
-    canThrow: () => input.active && walker.enabled && !walker.down && !walker.indoors && !walker.riding
+    canThrow: () => input.active && walker.enabled && !walker.onFootOnly && !walker.down && !walker.indoors && !walker.riding
       && !walker.flying && !walker.squirrel
       && document.querySelector<HTMLElement>(".u-screen")?.hidden === true,
     snowAt: (material, x, z, up) => isGroundSnowMaterial(material) ? groundSnowAt(weather.groundSnowCover, x, z, up) : 0,
@@ -454,20 +601,13 @@ async function prepareWorld(): Promise<void> {
   net.droneSource = () => drone?.netState ?? null; // other players see it fly
   task("crowd", "start");
   await new Promise<void>((r) => requestAnimationFrame(() => r())); // let the checklist paint before the synchronous build
-  const bridgeFloor = terrain ? peabodyPedestrianFloor(groundAt) : () => -Infinity;
-  const ways = await fetch("/world/paths.json").then((r) => r.json() as Promise<(Road & { kind: string; area?: boolean })[]>).catch(() => []);
   route.setWays(ways);
+  raceRoute.setWays(ways);
   const roads = ways.filter((r) => r.kind === "road" && !r.area);
   const onStreet = roadTest(roads, CONFIG.traffic.minRoadWidth);
   const junctions = findJunctions(roads);
-  const paved = pavedTop(ways, groundAt);
-  const groundSurface = (x: number, z: number): number => terrainSurfaceAt(groundAt, x, z), driveSurface = rampedHeight(groundSurface);
-  walker.paved = paved;
-  walker.rideHeightAt = driveSurface;
-  walker.terrainAt = groundSurface;
-  buildRamps(scene, groundSurface);
-  net.heightAt = driveSurface;
   const signals = game.add(new Signals(scene, junctions, (x, z) => terrainSurfaceAt(groundAt, x, z), roadTest(roads), colliders));
+  const onPromenade = greekWalkTest(ways);
   const crowd = game.add(new Crowd(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, colliders, (x, z) => {
     if (!terrain) return true;
     const { cx, cz } = chunkOf({ x, z });
@@ -477,51 +617,70 @@ async function prepareWorld(): Promise<void> {
     if (!onStreet(to.x, to.z) || onStreet(from.x, from.z)) return true; // only stepping off the curb waits
     const j = junctions.find((q) => q.signal && Math.hypot(q.x - to.x, q.z - to.z) < q.radius + 6);
     return !j || lightFor(j, Math.atan2(to.x - from.x, to.z - from.z), signals.time) === "green"; // walk with the parallel traffic
-  }, () => time.hour, () => buildingAccess.doors, ways.filter((r) => r.kind === "lawn" && r.area).map((r) => r.points as [number, number][]), { steps: ways.filter((r) => r.kind === "steps").map((r) => r.points as [number, number][]), plazas: ways.filter((r) => r.kind === "plaza" && r.area).map((r) => r.points as [number, number][]) }));
+  }, () => time.hour, () => buildingAccess.doors, ways.filter((r) => r.kind === "lawn" && r.area).map((r) => r.points as [number, number][]), { steps: ways.filter((r) => r.kind === "steps").map((r) => r.points as [number, number][]), plazas: ways.filter((r) => r.kind === "plaza" && r.area).map((r) => r.points as [number, number][]) },
+  (x, z) => onPromenade(x, z, CONFIG.colliders.benchR) || onStreet(x, z, CONFIG.colliders.benchR),
+  Math.round(CONFIG.crowd.count * tierCfg.crowdMul)));
   colliders.addDynamic(crowd.colliderSource);
+  crowd.addSeats(buildingSeats); // students sit in the patio chairs too
+  crowd.playerSeat = () => walker.sitting;
+  const sidewalks = buildGraph(ways.filter((r) => r.kind === "sidewalk" && !r.area && r.points.length > 1), CONFIG.schedule.bridge);
+  net.walkGraph = sidewalks; // players who leave stroll along them
+  myNpc = game.add(new MyNpc(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, () => time.hour, () => time.date.weekday,
+    sidewalks, () => allBuildings));
+  const chancellor = game.add(new Chancellor(scene, game.events, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, () => menus.playing, sidewalks));
+  const mrC = game.add(new MrC(scene, game.events, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, () => menus.playing, sidewalks));
+  specials.push({ name: "Chancellor", npc: chancellor }, { name: "Mr. C", npc: mrC });
+  if (import.meta.env.DEV) Object.assign(window, { chancellor, mrC });
+  syncNpc();
   const barks = game.add(new Barks(scene, crowd.headAt));
+  barks.onShown = (text, head, npc) => { crowd.spoke(npc, text); game.events.emit("speech", { text, x: head.x, z: head.z, seed: npc + 100 }); };
   crowd.onSpeak = (i, kind) => barks.say(i, kind);
   crowd.playerOdd = () => walker.squirrel !== null || walker.flying;
   crowd.playerOnWheels = () => walker.ridingTwoWheeler;
+  crowd.onRideHit = () => game.events.emit("bop", { slap: false, mine: true });
   crowd.playerEye = () => walker.pose.y + (walker.squirrel ? 0.2 : 1.4);
   if (import.meta.env.DEV) Object.assign(window, { barks }); // screenshot scripts trigger a bark
   game.events.on("honk", ({ x, z }) => crowd.stimulate({ kind: "honk", x, z, strength: 0.6 }));
   game.events.on("crash", ({ x, z, force }) => crowd.stimulate({ kind: "crash", x, z, strength: force }));
   game.events.on("scrape", ({ x, z, force }) => crowd.stimulate({ kind: "scrape", x, z, strength: force }));
   const P = CONFIG.avatar;
+  let professors: Professors | null = null;
   const actions = new SquirrelActions();
   game.add({ update(dt) {
     actions.tick(dt);
     walker.squirrelBoost = actions.boosted;
     if (!walker.squirrel || !walker.enabled || walker.indoors || drone?.active) return;
     const body = input.pressed("Mouse0") || input.pressed("KeyF")
-      ? actions.bite(() => { const { x, y, z, yaw } = walker.pose; return net.bite(x, y, z, yaw) || crowd.bite(x, y, z); })
+      ? actions.bite(() => { const { x, y, z, yaw } = walker.pose; return net.bite(x, y, z, yaw) || crowd.bite(x, y, z) || (professors?.bite(x, y, z) ?? false); })
       : input.pressed("KeyX") ? actions.search(walker.pose, props?.bins ?? [])
       : input.pressed("KeyB") ? actions.eat() : null;
     if (body) game.events.emit("toast", { title: "Squirrel business", body });
   } });
-  walker.punchTarget = (x, y, z) => net.inReach(x, y, z) ?? crowd.inReach(x, y, z); // other players are fair game too
-  walker.onPunch = (x, z, yaw, move) => { if (net.strike(x, walker.pose.y, z, yaw, move, P.punch.reach, P.punch.coneCos) || crowd.punch(x, walker.pose.y, z, yaw, move)) game.events.emit("bop", { slap: move === 2, mine: true }); };
+  walker.punchTarget = (x, y, z) => net.inReach(x, y, z) ?? crowd.inReach(x, y, z) ?? professors?.inReach(x, y, z) ?? null; // other players and professors are fair game too
+  walker.onPunch = (x, z, yaw, move) => { if (net.strike(x, walker.pose.y, z, yaw, move, P.punch.reach, P.punch.coneCos) || crowd.punch(x, walker.pose.y, z, yaw, move) || (professors?.punch(x, walker.pose.y, z, yaw, move) ?? false)) game.events.emit("bop", { slap: move === 2, mine: true }); };
   walker.onMountedHit = (x, y, z, yaw, move) => {
     const M = P.mountedStrike;
-    if (net.strike(x, y, z, yaw, move, M.reach, M.coneCos) || crowd.mountedHit(x, y, z, yaw, move)) {
+    if (net.strike(x, y, z, yaw, move, M.reach, M.coneCos) || crowd.mountedHit(x, y, z, yaw, move) || (professors?.mountedHit(x, y, z, yaw, move) ?? false)) {
       game.events.emit("bop", { slap: isSlapHit(move), mine: true });
     }
   };
-  walker.onRam = (x, z, yaw, speed) => { if (net.strike(x, walker.pose.y, z, yaw, P.ram.launch, P.ram.reach, 0) || crowd.ram(x, z, yaw, speed)) game.events.emit("bop", { slap: false }); };
+  walker.onRam = (x, z, yaw, speed) => {
+    const hit = net.strike(x, walker.pose.y, z, yaw, P.ram.launch, P.ram.reach, 0) ? 1 : 0;
+    if (hit + crowd.ram(x, z, yaw, speed) + (professors?.ram(x, z, yaw, speed) ?? 0) > 0) game.events.emit("bop", { slap: false });
+  };
   crowd.rain = () => weather.rainAmount;
   crowd.snow = () => weather.snowAmount;
   setCrowdScale = (scale) => { crowd.scale = scale; };
-  setCrowdScale(crowdScale);
+  setCrowdScale(crowdScale * baseCrowdScale());
   if (import.meta.env.DEV) Object.assign(window, { crowd });
-  game.events.on("meteorImpact", ({ x, y, z, radius }) => crowd.meteorBlast(x, y, z, radius));
+  game.events.on("meteorImpact", ({ x, y, z, radius }) => { crowd.meteorBlast(x, y, z, radius); professors?.meteorBlast(x, y, z, radius); });
   crowd.playerPunching = () => walker.punching;
   crowd.playerDown = () => walker.down;
   crowd.onHitBack = (yaw, move) => { if (walker.hit(yaw, move)) game.events.emit("bop", { slap: move === 2 }); };
   const traffic = game.add(new Traffic(scene, roads, driveSurface, () => walker.body.position, crowd.colliderSource, (x, z) => {
     const { cx, cz } = chunkOf({ x, z });
     return !terrain || terrain.available.has(chunkKey(cx, cz));
-  }, junctions, () => signals.time));
+  }, junctions, () => signals.time, Math.round(CONFIG.traffic.count * tierCfg.trafficMul)));
   colliders.addDynamic(traffic.colliderSource);
   const fsae = fsaeParkSpot();
   traffic.parkFsae(fsae.x, fsae.z, fsae.yaw);
@@ -531,9 +690,40 @@ async function prepareWorld(): Promise<void> {
     const seat = walker.sitting;
     return (seat?.kind === "chair" && sameSeat(seat, { x, y, z })) || net.furnitureOccupied(x, y, z);
   };
+  const roomPeople = game.add(new RoomPeople(scene, () => buildingAccess.furnitureSeats, () => walker.indoors, () => walker.body.position));
+  let lastBuildingSeats: readonly FurnitureSeat[] | undefined;
+  let lastCrowdSeats: readonly FurnitureSeat[] | undefined;
+  let professorSeats: FurnitureSeat[] = [];
+  professors = game.add(new Professors(
+    scene,
+    (x, z) => terrainSurfaceAt(groundAt, x, z),
+    () => walker.body.position,
+    sidewalks,
+    () => allBuildings,
+    () => {
+      if (lastBuildingSeats !== buildingSeats || lastCrowdSeats !== crowd.furnitureSeats) {
+        lastBuildingSeats = buildingSeats;
+        lastCrowdSeats = crowd.furnitureSeats;
+        professorSeats = [...buildingSeats, ...crowd.furnitureSeats];
+      }
+      return professorSeats;
+    },
+    () => buildingAccess.currentBuilding,
+    () => buildingAccess.furnitureSeats,
+    (x, y, z) => roomPeople.occupies(x, y, z),
+    (x, y, z) => net.furnitureOccupied(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
+  ));
+  if (import.meta.env.DEV) Object.assign(window, { roomPeople, professors }); // screenshot scripts count the sitters and professors
+  game.add(new Talk({ // before Furniture and Rides, which read E too: talking wins over a free seat and yields to rides
+    input, events: game.events, people: crowd, instant: mobile, caption: new Caption(document.getElementById("ui")!), weather: () => weather.kind, hour: () => time.hour, digest: () => fetchDigest(netUrl),
+    face: (at) => { walker.talkingTo = at; }, portrait,
+    player: () => (walker.indoors || !walker.enabled || document.querySelector<HTMLElement>(".u-screen")?.hidden === false ? null : {
+      ...walker.pose, dancing: walker.netState.emote === "dance", flying: walker.flying, riding: walker.riding, swimming: walker.swimming, disguised: walker.disguised, squirrel: !!walker.squirrel, seated: !!walker.sitting,
+    }),
+  }));
   game.add(new Furniture(scene, input, game.events, walker,
     () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...crowd.furnitureSeats, ...buildingSeats],
-    (x, y, z) => net.furnitureOccupied(x, y, z) || (!walker.indoors && crowd.chairReserved(x, y, z)),
+    (x, y, z) => net.furnitureOccupied(x, y, z) || roomPeople.occupies(x, y, z) || professors.occupies(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
   ));
   const rides = game.add(new Rides(scene, input, walker, SPAWN, driveSurface, props?.racks, traffic, (x, z, y) => {
     const q = colliders.resolve(x, z, CONFIG.rides.clearR, y, false);
@@ -553,14 +743,15 @@ async function prepareWorld(): Promise<void> {
   crowd.carSpeed = () => walker.motion.hs;
   crowd.pullOut = (x, z) => rides.pullOut(x, z);
   game.add(new WheelTrails(scene, walker, { snowCover: () => weather.groundSnowCover, rain: () => weather.rainAmount, rideKind: () => rides.rideKind, fsae: () => rides.drivingFsae, heightAt: driveSurface })); // snow tracks and rain spray behind the wheels
-  const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene, meteor)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing
+  const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene, meteor, () => race.running)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing
   menus.escapeHook = () => modeSwitch.escape(); // Esc lands the drone instead of pausing
   task("crowd", "done");
-  for (const system of [lamps?.system, props, trees, grass, ambient, squirrels]) if (system) game.add(system);
+  for (const system of [lamps?.system, buildings?.visibility, buildings?.windowLighting, props, trees, grass, ambient, squirrels]) if (system) game.add(system);
   progress(2);
 
   task("area", "start");
-  await game.warmUp(() => (streamer?.areaReady ?? true) && (grass?.ready ?? true));
+  warmReady = () => (streamer?.areaReady ?? true) && (grass?.ready ?? true);
+  await game.warmUp(warmReady);
   task("area", "done");
   if (terrain) ground.dispose();
   startupComplete = true;

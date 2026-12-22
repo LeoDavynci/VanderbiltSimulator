@@ -4,6 +4,7 @@ import type { PathRamp } from "../../shared/buildingSpecs";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import { tri, vert, type MeshData, type Pt, type V } from "./buildingGeometry";
+import { addWorldBeam } from "./interiorParts";
 import { addBox } from "./buildingParts";
 import { bufferPolyline } from "./pathsGeometry";
 
@@ -33,6 +34,7 @@ export function addPathRamp(mesh: MeshData, grid: number, ramp: PathRamp, baseY:
   const { xz, y } = pathRampLine(grid, ramp);
   const ribbon = bufferPolyline(xz.map((p) => [p[0], p[1]] as [number, number]), ramp.width);
   if (!ribbon || ribbon.left.length !== xz.length) return;
+  const curb = ramp.flush ? 0 : K.curb;
   const up: V = [0, 1, 0], foot = baseY + Math.min(...y) - K.skirt;
   const top = (i: number): number => baseY + y[i]!;
   // Walking surface, one quad per centre segment.
@@ -52,7 +54,7 @@ export function addPathRamp(mesh: MeshData, grid: number, ramp: PathRamp, baseY:
     });
     for (let i = 0; i + 1 < edge.length; i++) {
       const a = edge[i]!, b = edge[i + 1]!, ia = inner[i]!, ib = inner[i + 1]!;
-      const ya = top(i) + K.curb, yb = top(i + 1) + K.curb;
+      const ya = top(i) + curb, yb = top(i + 1) + curb;
       const out: V = [a[0] - ia[0], 0, a[1] - ia[1]];
       const side = (p: Pt, q: Pt, n: V, y0a: number, y0b: number): void => {
         const ids = [vert(mesh, [p[0], y0a, p[1]], n, [0, 0], curbColor), vert(mesh, [q[0], y0b, q[1]], n, [0, 0], curbColor),
@@ -61,13 +63,14 @@ export function addPathRamp(mesh: MeshData, grid: number, ramp: PathRamp, baseY:
         tri(mesh, ids[0]!, ids[2]!, ids[3]!, n);
       };
       side(a, b, out, foot, foot); // outer face, from below the ground to the curb top
+      if (ramp.flush) continue;
       side(ia, ib, [-out[0], 0, -out[2]], top(i), top(i + 1)); // inner face over the walk
       const ids = [a, b, ib, ia].map((p, k) => vert(mesh, [p[0], k === 0 || k === 3 ? ya : yb, p[1]], up, [0, 0], curbColor));
       tri(mesh, ids[0]!, ids[1]!, ids[2]!, up);
       tri(mesh, ids[0]!, ids[2]!, ids[3]!, up);
     }
     if (!ramp.rails) continue;
-    // Rail centre line over the curb, posts every postSpacing metres of run, a flat top rail joining them.
+    // Rail centre line over the curb, posts every postSpacing metres of run, a continuous sloping handrail.
     const line = edge.map((p, i): Pt => [(p[0] + inner[i]![0]) / 2, (p[1] + inner[i]![1]) / 2]);
     const lengths = line.slice(1).map((p, i) => Math.hypot(p[0] - line[i]![0], p[1] - line[i]![1]));
     const total = lengths.reduce((s, l) => s + l, 0), posts = Math.max(1, Math.round(total / K.postSpacing));
@@ -75,7 +78,7 @@ export function addPathRamp(mesh: MeshData, grid: number, ramp: PathRamp, baseY:
       let i = 0;
       while (i < lengths.length - 1 && s > lengths[i]!) s -= lengths[i++]!;
       const t = lengths[i]! > 0 ? Math.min(1, s / lengths[i]!) : 0, a = line[i]!, b = line[i + 1]!;
-      return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, y: top(i) + (top(i + 1) - top(i)) * t + K.curb };
+      return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, y: top(i) + (top(i + 1) - top(i)) * t + curb };
     };
     for (let k = 0; k <= posts; k++) {
       const p = at(total * k / posts);
@@ -84,9 +87,12 @@ export function addPathRamp(mesh: MeshData, grid: number, ramp: PathRamp, baseY:
     for (let i = 0; i + 1 < line.length; i++) {
       const a = line[i]!, b = line[i + 1]!, len = lengths[i]!;
       if (len < 1e-4) continue;
-      const ya = top(i) + K.curb + K.railHeight, yb = top(i + 1) + K.curb + K.railHeight;
-      const mid = (ya + yb) / 2 - K.rail / 2;
-      addBox(mesh, (a[0] + b[0]) / 2, mid, (a[1] + b[1]) / 2, K.rail * 2, K.rail, len + K.rail, Math.atan2(b[0] - a[0], b[1] - a[1]), iron);
+      // Extend half a rail width past each joint so bends have no open seams.
+      const dx = (b[0] - a[0]) * K.rail / (2 * len);
+      const dz = (b[1] - a[1]) * K.rail / (2 * len);
+      const h = curb + K.railHeight - K.rail / 2;
+      addWorldBeam(mesh, [a[0] - dx, top(i) + h, a[1] - dz],
+        [b[0] + dx, top(i + 1) + h, b[1] + dz], K.rail, K.rail, iron);
     }
   }
 }

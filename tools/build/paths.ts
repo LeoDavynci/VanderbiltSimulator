@@ -2,10 +2,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { toLocal } from "../../shared/coords";
 import { CONFIG } from "../../src/core/config";
+import { fitGreekRow } from "./greekRowPaths";
 import { correctPath } from "./pathCorrections";
 
 export type PathKind = "road" | "sidewalk" | "steps" | "lawn" | "plaza" | "water";
-export interface PathOut { id: string; kind: PathKind; width: number; points: [number, number][]; holes?: [number, number][][]; area?: true }
+export interface PathOut { id: string; kind: PathKind; width: number; points: [number, number][]; holes?: [number, number][][]; area?: true; pavers?: true }
 interface OsmWay { type: string; id: number; tags?: Record<string, string>; geometry?: { lat: number; lon: number }[]; members?: { role?: string; geometry?: { lat: number; lon: number }[] }[] }
 
 const ROADS = new Set(["motorway", "trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "living_street", "service"]);
@@ -76,6 +77,7 @@ export function osmToPaths(els: OsmWay[]): PathOut[] {
     const width = PATH_WIDTHS[e.id] ?? +widthFor(e.tags).toFixed(2);
     out.push({ id: `way/${e.id}`, kind: c.kind, width: c.area ? 0 : width, points, ...(c.area ? { area: true as const } : {}) });
   }
+  fitGreekRow(out);
   return out;
 }
 

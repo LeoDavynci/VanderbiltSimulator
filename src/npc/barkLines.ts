@@ -1,7 +1,7 @@
 // Pure: what people say, by what just happened. Generic campus voices, never real people. No Babylon imports so Vitest can run it.
 import type { StimulusKind } from "./attentionMath";
 
-export type BarkKind = StimulusKind | "grudge" | "bump" | "dodge" | "flee";
+export type BarkKind = StimulusKind | "grudge" | "bump" | "dodge" | "flee" | "chant";
 
 export const BARK_LINES: Record<BarkKind, readonly string[]> = {
   bop: ["Oh no.", "Did that just happen?", "Violence! On a Tuesday!", "I'm telling someone.", "Bro.", "Rude.", "That was unnecessary.", "I came here for a quiet walk."],
@@ -12,13 +12,14 @@ export const BARK_LINES: Record<BarkKind, readonly string[]> = {
   bump: ["Hey, watch it!", "Excuse you!", "Walk much?", "Personal space!", "Oof. Rude.", "Eyes up, buddy!", "I was walking there."],
   dodge: ["Whoaaa!", "Bike!", "Look out!", "Not today!", "Coming through, apparently.", "Yikes!", "Is that a scooter?!"],
   flee: ["Help!", "Nope nope nope!", "Run!", "I'm too young for this!", "Not the face!", "Why me?!", "Leave me alone!"],
+  chant: ["No more 8 AMs!", "More dining dollars!", "Free the squirrels!", "Hey hey, ho ho, pop quizzes gotta go!", "What do we want? Naps! When? Now!", "Fix the Wi-Fi!", "Bring back the good fries!", "Longer lunch! Longer lunch!", "Fewer stairs, more elevators!", "Who needs a syllabus? Not us!"],
   grudge: ["You again?", "Oh, it's you.", "Keep your distance.", "I remember you.", "Don't even think about it.", "Nope. Nope nope nope."],
 };
 
 /** Every line once, in a fixed order: the atlas draws them in this order and a bark names its line by index. */
 export const LINES: readonly { kind: BarkKind; text: string }[] = (Object.keys(BARK_LINES) as BarkKind[]).flatMap((kind) => BARK_LINES[kind].map((text) => ({ kind, text })));
 
-const BY_KIND: Record<BarkKind, number[]> = { bop: [], crash: [], scrape: [], honk: [], bite: [], grudge: [], bump: [], dodge: [], flee: [] };
+const BY_KIND: Record<BarkKind, number[]> = { bop: [], crash: [], scrape: [], honk: [], bite: [], grudge: [], bump: [], dodge: [], flee: [], chant: [] };
 LINES.forEach((l, i) => BY_KIND[l.kind].push(i));
 
 /** Index into LINES for something that just happened. avoid is the line said last, kept out of the draw when there is any other choice. */

@@ -2,6 +2,17 @@
   "name": "vandy-multiplayer-server",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "wrangler dev --port 8788", "deploy": "wrangler deploy", "typecheck": "tsc -p ." },
-  "devDependencies": { "wrangler": "^4", "@cloudflare/workers-types": "^4", "typescript": "^5" }
+  "scripts": {
+    "dev": "wrangler dev --port 8788",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4",
+    "typescript": "^5",
+    "wrangler": "^4"
+  },
+  "dependencies": {
+    "obscenity": "^0.4.6"
+  }
 }

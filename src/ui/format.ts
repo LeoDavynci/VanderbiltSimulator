@@ -9,6 +9,10 @@ export function formatClock(hour: number): string {
   return `${h12}:${String(min).padStart(2, "0")} ${whole < 12 ? "AM" : "PM"}`;
 }
 
+/** "Sat Dec 19": the real date in Nashville, the same weekday My NPC follows. Fixed names so it reads the same in every browser language. */
+export const formatDate = (d: { weekday: number; month: number; day: number }): string =>
+  `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.weekday]} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.month]} ${d.day}`;
+
 export function loadPercent(done: number, total: number): number {
   if (!(total > 0)) return 0;
   return Math.round(Math.min(1, Math.max(0, done / total)) * 100);

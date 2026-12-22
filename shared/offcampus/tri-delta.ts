@@ -84,6 +84,14 @@ for (const w of [-25.45, -24.35, -23.25]) {
 }
 
 // Hold the bank at the existing sidewalk. The offset stair turns onto the porch walk.
+const bankStair = { u: -289.18, w: -21, flip: true, width: 2.62, minW: 2.62, y0: -0.24,
+  rise: 1.18, risers: 7, tread: 0.33, landing: 2, bare: true, tone: "paving" } as const;
+// Mark the front of each tread so the descent reads from the porch too.
+for (let i = 0; i < bankStair.risers; i++) {
+  const edge = bankStair.u - bankStair.landing - i * bankStair.tread;
+  const y = bankStair.y0 + bankStair.rise * (1 - i / bankStair.risers);
+  block(edge + 0.021, bankStair.w, y, 0.04, bankStair.width, 0.005, "recTrack");
+}
 for (const [a, b] of [[-30, -22.35], [-19.65, -1.8]] as const) {
   block(-291.08, (a + b) / 2, 0.98, 0.61, b - a, 0.1, "limestone");
   slabs.push({ u: [-291.35, -290.82], w: [a, b], y0: -0.5, h: 1.48, facade: "stone_kirkland_plain" });
@@ -124,16 +132,13 @@ export const TRI_DELTA = {
       { points: [[-258.6, -20.85], [-258.6, -20.25], [-259.3, -20.25]], y: patio, height: 1.04, pitch: 0.14 },
     ],
     stairs: [
-      { u: -289.18, w: -21, flip: true, width: 2.62, minW: 2.62, y0: -0.24, rise: 1.18, risers: 7, tread: 0.33, bare: true, tone: "paving" },
+      bankStair,
       { u: front, w: -15.7, flip: true, width: 2.45, y0: 1.34, rise: floor - 1.34, risers: 3, bare: true, tone: "paving" },
     ],
     walks: [
-      { points: [[-296.5, -21], [-293.1, -21]], width: 2.6, tone: "sidewalk" },
-      { points: [[-289.2, -21], [-287.4, -21], [-283.8, -15.7], [-282.3, -15.7]], width: 1.78, tone: "sidewalk" },
+      { points: [[-296.5, -21], [-293, -21]], width: 2.62, tone: "sidewalk" },
+      { points: [[-289.4, -21], [-287.4, -21], [-283.8, -15.7], [-282.3, -15.7]], width: 1.78, tone: "sidewalk" },
       { points: [[-258.55, -21.7], [-255.7, -21.7], [-253.6, -23.2]], width: 1.7, tone: "sidewalk" },
-    ],
-    groundPaint: [
-      { points: [[-257, -27], [-252, -27], [-252, -12], [-257, -12]], tone: "paving", layer: 1, paved: true },
     ],
     signs: [-0.25, 0, 0.25].map((offset, i) => ({ u: front - 0.04, w: -7.2 + offset, flip: true,
       y0: 5.57 - i * 0.34, width: 0.46, height: 0.45, text: "Δ", bg: "#934e40", fg: "#fff4da" })),

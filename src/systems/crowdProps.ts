@@ -41,18 +41,20 @@ function box(scene: Scene, w: number, h: number, d: number, x: number, y: number
 const merged = (name: string, parts: Mesh[], mat: StandardMaterial): Mesh => { const m = Mesh.MergeMeshes(parts, true, true)!; m.name = name; m.material = mat; return m; };
 
 /** Benches, lawn chairs, blankets (one set per color), volleyball nets, balls, discs and snowmen. Each set is one draw call. Local +z is the way the seat faces. */
-export function buildCrowdProps(scene: Scene): { benches: PropSet; chairs: PropSet; blankets: PropSet[]; nets: PropSet; balls: PropSet; discs: PropSet; snowmen: PropSet } {
+export function buildCrowdProps(scene: Scene): { benches: PropSet; chairs: PropSet; blankets: PropSet[]; signs: PropSet[]; nets: PropSet; balls: PropSet; discs: PropSet; snowmen: PropSet } {
   const paint = (name: string, c: readonly [number, number, number]): StandardMaterial => { const m = new StandardMaterial(name, scene); m.diffuseColor = new Color3(...c); m.specularColor = Color3.Black(); return m; };
   const wood = paint("propWood", WOOD), white = paint("propWhite", [0.92, 0.92, 0.9]);
   const bench = merged("bench", [box(scene, 1.6, 0.06, 0.45, 0, 0.42, 0), box(scene, 1.6, 0.4, 0.05, 0, 0.5, -0.22, -0.15), box(scene, 0.08, 0.42, 0.4, -0.7, 0, 0), box(scene, 0.08, 0.42, 0.4, 0.7, 0, 0)], wood);
   const chair = merged("lawnChair", [box(scene, 0.55, 0.04, 0.5, 0, 0.28, 0), box(scene, 0.55, 0.5, 0.04, 0, 0.3, -0.27, -0.35), box(scene, 0.04, 0.28, 0.04, -0.25, 0, 0.2), box(scene, 0.04, 0.28, 0.04, 0.25, 0, 0.2), box(scene, 0.04, 0.28, 0.04, -0.25, 0, -0.2), box(scene, 0.04, 0.28, 0.04, 0.25, 0, -0.2)], paint("propChair", [0.25, 0.5, 0.75]));
   const blankets = BLANKETS.map((c, k) => new PropSet(merged(`blanket${k}`, [box(scene, 2.1, 0.02, 1.7, 0, 0, 0)], paint(`blanket${k}`, c)), 8));
+  // A protest sign: a pole with a board on top, one set per board color. Local +z is the way the board faces, held a step in front of its holder.
+  const signs = BLANKETS.map((c, k) => new PropSet(merged(`sign${k}`, [box(scene, 0.04, 1.9, 0.04, 0, 0, 0), box(scene, 0.8, 0.55, 0.03, 0, 1.4, 0.03)], paint(`sign${k}`, c)), 12));
   const net = merged("net", [box(scene, 0.07, 2.3, 0.07, -4.5, 0, 0), box(scene, 0.07, 2.3, 0.07, 4.5, 0, 0), box(scene, 9, 0.9, 0.02, 0, 1.4, 0)], white);
   const ball = MeshBuilder.CreateSphere("ball", { diameter: 0.22, segments: 8 }, scene); ball.material = white;
   const disc = MeshBuilder.CreateCylinder("disc", { diameter: 0.27, height: 0.025, tessellation: 12 }, scene); disc.material = paint("propDisc", [0.95, 0.45, 0.15]);
   const ball2 = (d: number, y: number): Mesh => { const m = MeshBuilder.CreateSphere("snowball", { diameter: d, segments: 8 }, scene); m.position.y = y; return m; };
   const snowman = merged("snowman", [ball2(0.9, 0.4), ball2(0.65, 1.05), ball2(0.45, 1.6)], white);
-  return { snowmen: new PropSet(snowman, 8), benches: new PropSet(bench, 80), chairs: new PropSet(chair, 12), blankets, nets: new PropSet(net, 4), balls: new PropSet(ball, 4), discs: new PropSet(disc, 4) };
+  return { signs, snowmen: new PropSet(snowman, 8), benches: new PropSet(bench, 80), chairs: new PropSet(chair, 12), blankets, nets: new PropSet(net, 4), balls: new PropSet(ball, 4), discs: new PropSet(disc, 4) };
 }
 
 interface PoolRide { kind: RideKind; root: TransformNode; wheels: TransformNode[]; pedals: TransformNode[]; spin: number }
