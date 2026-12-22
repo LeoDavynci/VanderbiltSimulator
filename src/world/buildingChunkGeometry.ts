@@ -15,6 +15,7 @@ import { entranceApproach, entranceWallContains, planBuildingEntrances, type Bui
 import { addSitedWalls, facadeGround } from "./buildingFacadeGrade";
 import { doorOpening, type FacadeOpening } from "./buildingFacadeOpenings";
 import { packMesh, type CachedBuildingChunk } from "./chunkCache";
+import { addBronzeTree } from "./bronzeTree";
 import { facadeId, facadeKey, masonryTexture, wallPalette, type FacadeKey } from "./facadeKeys";
 import { separateCoplanar } from "./coplanarFix";
 import { levelTiles, packPlain } from "./levelTiles";
@@ -206,6 +207,7 @@ export function appendBuildingShadow(shadow: MeshData, b: BuildingJson, spec: Sp
     // Without a cast shadow a lawn sculpture looks like it floats.
     for (const sculpture of mass.sculptures ?? []) addSculpture(shadow, mass.grid, sculpture, heightAt);
     for (const tube of mass.tubes ?? []) addTube(shadow, mass.grid, tube, baseY);
+    for (const tree of mass.bronzeTrees ?? []) addBronzeTree(shadow, mass.grid, tree, heightAt, shadow);
     if (mass.shellHeight === undefined) return;
   }
   const shellHeight = mass?.shellHeight;
