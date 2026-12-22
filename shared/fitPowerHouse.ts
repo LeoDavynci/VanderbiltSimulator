@@ -46,11 +46,15 @@ const alley: Slab[] = [
   box([-201, -194.2], [ALLEY - 0.5, ALLEY], 5.6, 6.5, "deck"),
   box([-201.1, -200.8], [ALLEY - 0.25, ALLEY], -0.3, 5.6, "recSlot"),
   box([-194.4, -194.1], [ALLEY - 0.25, ALLEY], -0.3, 5.6, "recSlot"),
-  box([-207.5, -201.9], [ALLEY - 0.06, ALLEY], 4.6, 15.6, "olinShade"), // concrete block infill
+  skin([-207.5, -201.9], [ALLEY - 0.06, ALLEY], 4.6, 15.6, "stone_law_base"), // concrete block infill
   box([-207.8, -207.5], [ALLEY - 0.2, ALLEY], 4.4, 15.8, "calhounRust"),
   box([-201.9, -201.6], [ALLEY - 0.2, ALLEY], 4.4, 15.8, "calhounRust"),
   box([-207.5, -201.9], [ALLEY - 0.14, ALLEY], 7.6, 7.85, "calhounRust"),
   box([-205.5, -202.9], [ALLEY - 1.3, ALLEY], -0.3, 0.62, "rowConcrete"), // door stoop
+  box([-204.9, -203.5], [ALLEY - 0.16, ALLEY], 3.1, 3.55, "blairGlass"), // transom and hooded door light
+  box([-204.5, -203.9], [ALLEY - 0.42, ALLEY], 3.62, 3.78, "recIron"),
+  box([-204.43, -203.97], [ALLEY - 0.39, ALLEY - 0.1], 3.54, 3.62, "recWhite"),
+  ...[-207.9, -201.55].map((u) => box([u - 0.08, u + 0.08], [ALLEY - 0.23, ALLEY], 4.3, 15.84, "recIron")),
   skin([-209.5, -207.7], [ALLEY - 0.08, ALLEY], 0.5, 6.3, SHUTTER),
   skin([-214.2, -209.7], [ALLEY - 0.08, ALLEY], 0, 5.6, SHUTTER),
   box([-214.4, -207.6], [ALLEY - 0.2, ALLEY], 5.6, 6.4, "deck"),
@@ -76,15 +80,18 @@ const roofs: Slab[] = [
   ...rim([-198.3, -192.4], [203.8, 211], 10.8, "recWhite", 0.3, 0.3),
   ...rim([-215.4, -193.1], [ALLEY, 184.3], 16, "recUnit", 0.25, 0.25),
   ...rim([-193.1, -183.9], [178.8, 192.4], 16.2, "recUnit", 0.25, 0.25),
+  ...[-213.4, -206.8].map((u) => box([u - 1, u + 1], [176.8, 179.5], 16, 16.6, "recUnit")),
   box([-233.6, -231.6], [drums[0]!, drums[2]!], 20.5, 22.4, "olinConcrete"), // duct joining the three drums
   ...unit(-217.5, 175.8, BOILER.top, 1.9, 4.2, 1.6),
   box([-211.5, -196.5], [198.4, 198.46], SOUTH.top + 0.5, SOUTH.top + 1.4, "libraryDarkGlass"), // monitor glazing
   box([-214.4, -212], [195.3, 197.4], SOUTH.top, SOUTH.top + 0.35, "garlandCurtain"),
 ];
 
+// Set the supports inboard of the deck edge so the diagonal drive clears the southwest corner.
+const westPosts = -228.1;
 const coolingTower: Slab[] = [
   box(APRON.u, APRON.w, 10.1, 10.5, STEEL),
-  ...[-229.3, -222.8, -216.3].flatMap((u) => [203.9, 213.8, 223.7].filter((w) => u !== -222.8 || w !== 213.8)
+  ...[westPosts, -222.8, -216.3].flatMap((u) => [203.9, 213.8, 223.7].filter((w) => u !== -222.8 || w !== 213.8)
     .map((w) => box([u - 0.22, u + 0.22], [w - 0.22, w + 0.22], 0, 10.1, STEEL))),
   ...[TOWER.low, 13.1, 15.8, TOWER.top - 0.2].flatMap((y) =>
     rim([TOWER.u[0] - 0.12, TOWER.u[1] + 0.12], [TOWER.w[0] - 0.12, TOWER.w[1] + 0.12], y, "sportsplexBlue", 0.22, 0.14)),
@@ -131,9 +138,9 @@ const beams: FittedBeam[] = [
   ...lines.u.flatMap((u) => [lines.w[0]!, lines.w[2]!, lines.w[5]!].map((w) => bar([u, w, DECK.roof], [u, w, DECK.top], steel, 0.24))),
   ...lines.u.slice(1).map((u, i) => bar([lines.u[i]!, lines.w[i % 2 ? 4 : 0]!, DECK.top], [u, lines.w[i % 2 ? 5 : 1]!, DECK.top], steel, 0.18)),
   // Cooling tower bracing under the raised deck, and its access stair.
-  ...[-229.3, -216.3].flatMap((u) => truss([u, 203.9], [u, 223.7], 7.2, 10, 8, STEEL, 0.26)),
-  ...[203.9, 223.7].flatMap((w) => truss([-229.3, w], [-216.3, w], 7.2, 10, 4, STEEL, 0.26)),
-  bar([-229.3, 203.9, 0.8], [-222.8, 203.9, 7.4], STEEL, 0.16), bar([-216.3, 203.9, 0.8], [-222.8, 203.9, 7.4], STEEL, 0.16),
+  ...[westPosts, -216.3].flatMap((u) => truss([u, 203.9], [u, 223.7], 7.2, 10, 8, STEEL, 0.26)),
+  ...[203.9, 223.7].flatMap((w) => truss([westPosts, w], [-216.3, w], 7.2, 10, 4, STEEL, 0.26)),
+  bar([westPosts, 203.9, 0.8], [-222.8, 203.9, 7.4], STEEL, 0.16), bar([-216.3, 203.9, 0.8], [-222.8, 203.9, 7.4], STEEL, 0.16),
   ...steelStair([-223, 202.9, 0.8], [-229.6, 202.9, 5.4], 0.9, STEEL), ...steelStair([-229.6, 202, 5.4], [-223, 202, 10.3], 0.9, STEEL),
   ...bents.flatMap((u) => [bar([u, bridge.w[0], 1], [u, bridge.w[1], 4.8], RUST, 0.14), bar([u, bridge.w[1], 4.8], [u, bridge.w[0], 8.6], RUST, 0.14)]),
   bar([GREY.u[1] - 0.2, GREY.w[0], 4.2], [GREY.u[1] - 0.2, GREY.w[0] + 1.8, 6], "recIron", 0.22), bar([GREY.u[1] - 0.2, GREY.w[1], 4.2], [GREY.u[1] - 0.2, GREY.w[1] - 1.8, 6], "recIron", 0.22),
@@ -173,10 +180,17 @@ export const POWER_HOUSE: Massing = {
   slabs: [...alley, ...westFace, ...roofs, ...coolingTower, ...bridgeParts, ...yard],
   beams,
   tubes,
+  signs: [-206.5, -202.55].map((u) => ({ u, w: ALLEY - 0.04, axis: "w", flip: true,
+    y0: 1.55, width: 0.53, height: 0.48, text: "NO", subtitle: "PARKING", fg: "#a43123", bg: "#f5f2e8" })),
   fences: [{ points: [[-233.3, 171.8], [-233.3, 164.8]], height: 1.9, pitch: 0.14 }], // yard gate; the yard stays open round its north end
   groundPaint: [
     { points: [[-257.2, 165], [-233, 165], [-233, 195], [-215, 195], [-215, 203.8], [-198, 203.8], [-198, 231.5], [-240.1, 231.5], [-240.1, 211.6], [-254.4, 211.6], [-254.4, 195.4], [-257.2, 195.4]], tone: "paving", layer: 0, paved: true },
     { points: [[-198, 223.6], [-186, 223.6], [-186, 206], [-180.5, 206], [-180.5, 226], [-184, 229.6], [-198, 231.5]], tone: "paving", layer: 0, paved: true },
-    { points: [[-232.9, 164.6], [-178.8, 164.6], [-178.8, 192.4], [-184.2, 192.4], [-184.2, 179], [-193.4, 179], [-193.4, 173], [-232.9, 173]], tone: "recTrack", layer: 1, paved: true },
+    { points: [[-232.9, 159.6], [-176.7, 159.6], [-176.7, 184.1], [-178.8, 184.1], [-178.8, 192.4], [-184.2, 192.4], [-184.2, 179], [-193.4, 179], [-193.4, 173], [-232.9, 173]], tone: "recTrack", layer: 1, paved: true },
+    // Painted parking bays along the boiler wall and beside the cooling deck, clear of the drive.
+    ...[174, 176.7, 179.4, 182.1, 184.8, 187.5, 190.2, 192.9, 205, 207.7, 210.4, 213.1].map((w) => {
+      const edge = w < 200 ? -235 : -230;
+      return { points: [[edge - 4.8, w], [edge, w], [edge, w + 0.1], [edge - 4.8, w + 0.1]] as Span[], tone: "recLine" as const, layer: 2 };
+    }),
   ],
 };

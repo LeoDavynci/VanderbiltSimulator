@@ -76,6 +76,10 @@ This score is rubric-only and was not re-run after fixes.
 
 Adjusted the alley door finish and modeled the infill, paired shutters, roof drums and connecting duct. The pipe bridge crosses the yard to the 24th Avenue plant. Fixes were not re-scored.
 
+## 2026-12-22 service routes
+
+Moved the west supports and bracing 1.2 m inboard under the cooling deck to clear the diagonal from the east lane. The wider alley apron now wraps around the board fence. Added parking stripes, stack bases, masonry courses in the infilled opening, a door light, transom, downpipes and parking signs. The photo shows the signs but the small print is estimated. The original score has not been updated.
+
 ## Still open
 
-The four tall stacks and the switchyard belong to the adjacent plant. The west face shows cladding and a downpipe, so the suggested four windows were omitted. Retained the photographed block infill and door position. The hidden roof equipment, bridge section and gate clearance are estimates. Corner seams need a closer view.
+The four tall stacks and the switchyard belong to the adjacent plant. The west face shows cladding and a downpipe, so the suggested four windows were omitted. Retained the photographed block infill and door position. Hidden roof equipment, the bridge section and spacing of the parking bays are estimates. The far corners of the cladding remain hard to see.
