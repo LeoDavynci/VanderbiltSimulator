@@ -85,7 +85,6 @@ import { loadAmbientLife } from "./systems/ambientLife";
 import { Furniture } from "./systems/furniture";
 import { sameSeat, type FurnitureSeat } from "./props/furnitureSeats";
 import { Crowd } from "./systems/crowd";
-import { Talk } from "./systems/talk";
 import { Caption } from "./ui/caption";
 import { portrait } from "./player/portrait";
 import { fetchDigest } from "./net/news";
@@ -733,10 +732,12 @@ async function prepareWorld(): Promise<void> {
   ));
   if (tier === "mobile") professors.maxVisible = CONFIG.professors.phoneMaxVisible;
   if (import.meta.env.DEV) Object.assign(window, { roomPeople, professors }); // screenshot scripts count the sitters and professors
-  game.add(new Talk({ // before Furniture and Rides, which read E too: talking wins over a free seat and yields to rides
-    input, events: game.events, people: crowd, instant: mobile, caption: new Caption(document.getElementById("ui")!), weather: () => weather.kind, hour: () => time.hour, digest: () => fetchDigest(netUrl),
+  // Loaded on its own, being mostly written lines. If it will not come, the game goes on without talking.
+  const talking = await Promise.all([import("./systems/talk"), import("./systems/talkPeople")]).catch((error: unknown) => { console.warn("No talking today", error); return null; });
+  if (talking) game.add(new talking[0].Talk({ // before Furniture, Rides and ModeSwitch, which read E and the numbers too: talking wins over a free seat and yields to rides
+    input, events: game.events, people: talking[1].talkPeople(crowd, professors, () => walker.indoors), instant: mobile, caption: new Caption(document.getElementById("ui")!), weather: () => weather.kind, hour: () => time.hour, digest: () => fetchDigest(netUrl),
     face: (at) => { walker.talkingTo = at; }, portrait,
-    player: () => (walker.indoors || !walker.enabled || document.querySelector<HTMLElement>(".u-screen")?.hidden === false ? null : {
+    player: () => (!walker.enabled || document.querySelector<HTMLElement>(".u-screen")?.hidden === false ? null : {
       ...walker.pose, dancing: walker.netState.emote === "dance", flying: walker.flying, riding: walker.riding, swimming: walker.swimming, disguised: walker.disguised, squirrel: !!walker.squirrel, seated: !!walker.sitting,
     }),
   }));

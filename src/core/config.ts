@@ -1370,10 +1370,12 @@ export const CONFIG = {
   },
   // Procedural student avatar and ride models. Angles in radians, swing is positive forward.
   npc: { dialog: {
-    newsEvery: 3, // every third line is news or an event
+    newsEvery: 3, // every third topic from a student is news or an event
+    personaShare: 0.5, momentShare: 0.2, // how often a student talks about their own kind of life, and the weather or the hour; the rest is campus life
+    swearShare: 0.35, saltyShare: 0.35, // share of students who swear, and how often a topic of theirs is one of the salty ones
     rangeM: 1.9, breakM: 2, // how close E offers a talk, and how far walks away from one
     lookRad: 0.6, // half angle of the view in which turning to someone else offers them instead
-    lingerSec: 12, // the caption waits this long for your reply after the line is mouthed
+    lingerSec: 25, goodbyeSec: 1.5, // the caption waits this long for your reply after the line is mouthed, and after a goodbye
     recentSec: 10, // still comment on a ride or a flight this long after it
     eyeY: 1.6, mood: 0.5,
   } },
@@ -1984,6 +1986,7 @@ export const CONFIG = {
   chancellor: { spawnChance: 0.1, spawnMinM: 25, spawnMaxM: 90, greetM: 7, greetCooldownSec: 12, barkLifeSec: 6, heightScale: 1.06, tagLift: 0.18, wander: { speed: 1.35, idleMin: 3, idleMax: 8, rangeM: 95, nodeM: 45, turnRate: 3.6 } }, // rare roaming Chancellor NPC: rolls spawnChance once per session when playing starts, spawns on a sidewalk node between spawnMinM and spawnMaxM from the player, never despawns or hides by distance, greets within greetM with a comedic floating line
   mrC: { spawnChance: 0.1, spawnMinM: 25, spawnMaxM: 90, greetM: 7, greetCooldownSec: 12, barkLifeSec: 6, heightScale: 1.08, tagLift: 0.5, wander: { speed: 1.65, idleMin: 2, idleMax: 6, rangeM: 105, nodeM: 45, turnRate: 4.2 } }, // rare roaming Mr. C mascot NPC: same 10% once-per-session spawn roll and toast hint, never despawns or hides by distance, higher tagLift to clear his tall hat
   professors: {
+    seatedHead: 0.78, // share of their standing height when they sit
     spawnRange: 95, despawnRange: 110, maxVisible: 18, phoneMaxVisible: 6, simRangeMul: 1.6, maxSimPerBuilding: 12,
     walkSpeed: 1.25, nodeMax: 75, homeWanderRadius: 55, seatRadius: 45, minSpacingM: 3.5,
     altTripChance: 0.2, sitChance: 0.34, insideChance: 0.22,
@@ -2069,7 +2072,7 @@ export const CONFIG = {
   audio: {
     // Animal Crossing style babble. Voice, jaw and caption share each word and the silence after it.
     voice: {
-      gain: 0.15, hearM: 18, maxSec: 5.5, maxSyllables: 4,
+      gain: 0.15, talkGain: 0.45, hearM: 18, maxSec: 5.5, maxSyllables: 4, // talkGain: someone you are talking with, over the passing chatter
       gapSec: 0.036, commaSec: 0.105, sentenceSec: 0.21, gapVariation: 0.31,
       rhythm: 0.29, stressLetters: 4, baseLength: 0.6, perLetter: 0.105, maxLength: 1.5, stressLength: 1.24, lastStretch: 1.27,
       unstressed: 0.68, levelVariation: 0.19, colorVariation: 0.12, phraseLift: 0.11,

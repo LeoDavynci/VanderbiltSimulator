@@ -6,8 +6,8 @@ const keys: GuideKeys = { swing: "R", glider: "Z", dive: "Q", map: "M" };
 
 describe("how to play guide", () => {
   const steps = guideSteps(keys);
-  it("covers walking, modes, swinging, the map and pausing in order", () => {
-    expect(steps.map((s) => s.id)).toEqual(["walk", "modes", "swing", "map", "pause"]);
+  it("covers walking, modes, swinging, the map, talking and pausing in order", () => {
+    expect(steps.map((s) => s.id)).toEqual(["walk", "modes", "swing", "map", "talk", "pause"]);
     for (const s of steps) {
       expect(s.title.length).toBeGreaterThan(0);
       expect(s.body.length).toBeGreaterThan(0);
@@ -35,7 +35,7 @@ describe("how to play guide", () => {
     expect(steps[3]!.body.join(" ")).toContain("[M]");
   });
   it("mentions Esc on the last step", () => {
-    expect(steps[4]!.body.join(" ")).toContain("[Esc]");
+    expect(steps.at(-1)!.body.join(" ")).toContain("[Esc]");
   });
 });
 
