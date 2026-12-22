@@ -671,7 +671,7 @@ export const CONFIG = {
   // Harold Stirling Vanderbilt statue east of Buttrick Hall (src/world/buttrickStatue.ts; user-statue-front.png). grid, u, w match
   // the pedestal in shared/fitButtrick.ts. An original stylized robed figure, no likeness: meters, figure scale over its 2.1 m profile.
   buttrickStatue: { grid: 5.7, u: -252.0, w: 98.3, pedestal: 2.3, scale: 1.08, color: [0.3, 0.22, 0.15] as const, specular: [0.35, 0.3, 0.24] as const, power: 18 },
-  // Bronze "Condition of Man" (1998) and its wedge bed between Calhoun, Garland and Benson (src/world/conditionOfManStatue.ts).
+  // Bronze "Condition of Man" (1998) and its wedge of lawn between Calhoun, Garland and Benson (src/world/conditionOfManStatue.ts).
   // Sculpture frame: meters from the disc top, +y up, +z toward the east viewer (grid bearing `faces`), +x to that viewer's left (south).
   conditionOfMan: {
     grid: 6.6, u: -127.4, w: 105.5, faces: 82, collisionR: 0.62,
@@ -733,27 +733,17 @@ export const CONFIG = {
         tone: [0.43, 0.35, 0.27],
       },
     ],
-    // Bed outline between the mapped walks and the fitted walk behind the statue (src/world/paths.ts), as grid u, w.
+    // Drawn outline of the wedge of lawn between the mapped walks and the fitted walk behind the statue (src/world/paths.ts), as grid u, w.
     bed: {
-      lift: 0.03, soil: [0.42, 0.29, 0.19] as const,
-      ring: [[-130.35, 102.55], [-129.3, 105.6], [-128.2, 108.4], [-121.3, 108.4], [-123.05, 107.22], [-126.62, 104.54], [-129.32, 102.86], [-130.12, 102.38]] as readonly (readonly [number, number])[],
+      ring: [[-130, 103.12], [-130, 103.64], [-129.7, 104.44], [-129, 106.32], [-128, 107.68], [-127, 108.2], [-126, 108.32], [-124, 108.32], [-123, 108.14], [-122.7, 107.88],
+        [-124, 106.8], [-126, 105.28], [-128, 103.92], [-129, 103.28], [-129.5, 102.98], [-129.75, 102.97]] as readonly (readonly [number, number])[],
       tip: [-130.3, 102.55] as const,
     },
     walk: { points: [[-116.5, 109.35], [-119.5, 108.4], [-122.6, 106.6], [-126.2, 103.85], [-129, 102.1], [-132.2, 100.5]] as readonly (readonly [number, number])[], width: 2 },
     cobbles: { seed: 71, size: [0.09, 0.2] as const, tries: 12000, max: 190, reach: 2.6, solid: 1.95, pack: 0.8,
       colors: [[0.86, 0.66, 0.4], [0.78, 0.54, 0.29], [0.68, 0.42, 0.24], [0.92, 0.76, 0.52], [0.74, 0.56, 0.35], [0.82, 0.69, 0.48], [0.62, 0.39, 0.25]] as const },
-    leaves: { seed: 5, step: 0.09, size: [0.045, 0.1] as const, colors: [[0.72, 0.56, 0.41], [0.62, 0.44, 0.31], [0.82, 0.68, 0.52], [0.54, 0.38, 0.27], [0.7, 0.46, 0.29], [0.5, 0.39, 0.31]] as const },
-    clumps: { seed: 12, step: 0.42, keep: 0.86, height: [0.17, 0.27] as const, blades: 60, width: 0.0105, colors: [[0.38, 0.59, 0.18], [0.46, 0.67, 0.23], [0.31, 0.5, 0.15], [0.54, 0.64, 0.27]] as const },
     plaque: { u: -129.5, w: 103.55, yaw: 128, stone: [0.4, 0.13, 0.36] as const, granite: [0.76, 0.73, 0.66] as const, plate: [0.27, 0.16] as const, rim: [0.68, 0.52, 0.26] as const,
       face: "#4a3f33", ink: "#cdbb93", texture: [512, 304] as const, lines: ["\u201cCondition of Man\u201d", "1998"] as const, readDistance: 30 },
-    // Liriope islands across the walk junction: under the lamp to the east and under the redbuds to the south-east.
-    liriope: {
-      step: 0.34, height: [0.26, 0.38] as const, blades: 15, width: 0.024, colors: [[0.29, 0.45, 0.19], [0.37, 0.54, 0.24], [0.23, 0.38, 0.15], [0.45, 0.58, 0.3]] as const, soil: [0.27, 0.29, 0.16] as const,
-      rings: [
-        [[-127.6, 110.75], [-127.2, 114.2], [-125.6, 115.6], [-123.4, 114.6], [-122.6, 112.2], [-123.8, 110.75]],
-        [[-130.1, 110.75], [-129.8, 114], [-129.55, 117.2], [-130.9, 117.4], [-132.6, 115.2], [-134.6, 112.6], [-135.4, 110.75]],
-      ] as readonly (readonly (readonly [number, number])[])[],
-    },
   },
   streetProps: {
     seed: 4417, hedgeSpacing: 4.5, hedgeGap: 0.9, hedgeKeep: 0.4, hedgeReach: 7, flowerKeep: 0.05, flowerReach: 3.5,
@@ -1236,7 +1226,7 @@ export const CONFIG = {
       [58.7,192.04,-77.68,5.86,2.52,"Ulmus"], [58.7,189.11,-83.48,4.3,1.46,"Cornus"],
       [58.7,202.48,-66.96,4.9,1.44,"Lagerstroemia"], [58.7,201.5,-60.05,5.36,1.81,"Cornus"],
       [58.7,192.46,-56.36,5.05,1.85,"Lagerstroemia"], [58.7,201.83,-51.68,4.86,1.73,"Cercis"],
-      [6.6, -132, 111.9, 6.2, 2.1, "Cercis"], [6.6, -132.45, 112.25, 5.6, 1.9, "Cercis"], // forked redbud in the liriope south-east of "Condition of Man"
+      [6.6, -132, 111.9, 6.2, 2.1, "Cercis"], [6.6, -132.45, 112.25, 5.6, 1.9, "Cercis"], // forked redbud south-east of "Condition of Man"
     ] as readonly (readonly [number, number, number, number, number, string?])[],
     // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).
