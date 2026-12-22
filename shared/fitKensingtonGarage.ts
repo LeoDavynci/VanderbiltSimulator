@@ -178,6 +178,8 @@ const volumes: Volume[] = [
 ];
 
 export const KENSINGTON_GARAGE: Massing = {
+  // Way in for people on foot: the south stair tower, at the street.
+  doors: [{ u: -551.7, w: 62.5, y: 2.2, width: 1.5, height: 2.4, axis: "w", glazed: true }],
   grid: 58.7,
   volumes,
   signs,

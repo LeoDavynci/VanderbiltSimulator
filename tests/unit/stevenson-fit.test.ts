@@ -61,3 +61,17 @@ describe("Stevenson Center fit from the walkthrough videos", () => {
     expect(corners.filter(([u, w]) => u < -397 && w < 107)).toEqual([]); // the map outline goes with it
   });
 });
+
+describe("Stevenson covered walk", () => {
+  it("is wide enough for the student from the mouth to the door at its end", () => {
+    const mass = complex;
+    const blocked = (u: number, w: number, y: number): boolean => mass.volumes.some((v) => !v.outline && v.u[0] < u && u < v.u[1] && v.w[0] < w && w < v.w[1] && (v.y0 ?? -9) < y && y < v.eave)
+      || (mass.slabs ?? []).some((s) => !s.turn && s.u[0] < u && u < s.u[1] && s.w[0] < w && w < s.w[1] && (s.y0 ?? 0) < y && y < (s.y0 ?? 0) + s.h);
+    for (let w = 88; w <= 136; w += 0.25) {
+      let free = 0, widest = 0;
+      for (let u = -392.2; u <= -389.4; u += 0.05) { free = blocked(u, w, 2.4) ? 0 : free + 0.05; widest = Math.max(widest, free); }
+      expect(widest, `w ${w}`).toBeGreaterThan(2 * CONFIG.student.radius + 0.4);
+    }
+    expect(mass.doors!.some((d) => d.u === -389.5 && d.w === 136)).toBe(true);
+  });
+});

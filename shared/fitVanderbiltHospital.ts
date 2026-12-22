@@ -83,10 +83,12 @@ export const HOSPITAL_BANDS: WallBand[] = [
   ...towers.map((t) => t.band),
   { path: clockwise([[-642.5, 157], [-642.5, 165], [-649.5, 173], [-664, 173], [-672, 166], [-672, 157], [-664.5, 149.5], [-649.5, 149.5]]), closed: true, y: SILLS, h: 1.5, glass: "bronze", frame: "iron", pitch: 3, bays: { width: 3.4, every: 6 } },
   // Street and south sides: a pale strip of windows and panels on every floor.
-  { path: [[-703, 204.1], [-767, 204.1], [-767, 157.4]], y: careSills, h: 2.35, glass: "blue", frame: "cream", pitch: 1.75, panels: 3 },
+  { path: [[-703, 204.1], [-767, 204.1]], y: careSills, h: 2.35, glass: "blue", frame: "cream", pitch: 1.75, panels: 3 },
+  // The clinic and its stair shaft stand against the lower and western parts of the south wall.
+  { path: [[-767, 204.1], [-767, 173]], y: careSills.slice(3), h: 2.35, glass: "blue", frame: "cream", pitch: 1.75, panels: 3 },
   // West side: tall blue bays in the metal skin.
   { path: [[-766.8, 156.6], [-745, 156.6]], y: careSills.slice(2), h: 2.7, glass: "blue", frame: "silver", pitch: 1.6, bays: { width: 5, every: 7 } },
   { path: [[-734, 156.6], [-717, 156.6]], y: careSills.slice(2), h: 2.7, glass: "blue", frame: "silver", pitch: 1.6, bays: { width: 5, every: 7 } },
-  { path: [[-767, 150.2], [-703, 150.2]], y: SILLS.slice(0, 2), h: WINDOW, glass: "bronze", frame: "iron", pitch: 2.4 },
-  { path: [[-612, 162.5], [-605, 162.5], [-598.5, 169.5], [-598.5, 190]], y: [2.2, 5.9], h: 1.7, glass: "bronze", frame: "iron", pitch: 2.4 },
+  { path: [[-734, 150.2], [-703, 150.2]], y: SILLS.slice(0, 2), h: WINDOW, glass: "bronze", frame: "iron", pitch: 2.4 },
+  { path: [[-612, 162.5], [-605, 162.5], [-598.5, 169.5], [-598.5, 190]], y: [5.9], h: 2, glass: "bronze", frame: "iron", pitch: 2.4 }, // the plaza is five metres above the drive here
 ];

@@ -1,7 +1,7 @@
 // Medical Center East, South Tower (2004): a tower with two rounded corners, a lower wing and a cream podium stepping out to 21st Avenue,
 // where the ground is about six metres higher than on the drive. Plan and levels: 0.5 m USGS roof heights. Skins: Google Earth 3D dated
 // 10/12/2025 and the VUMC Reporter photo of the Bill Wilkerson Center entrance (2004).
-import type { FittedDoor, FittedSign, Slab, Volume, WallBand } from "./buildingSpecs";
+import type { FittedDoor, FittedSign, Massing, Pavement, Slab, Volume, WallBand } from "./buildingSpecs";
 import { arc, box, clockwise, planVolume, type Plan } from "./wallBands";
 
 const brick: Partial<Volume> = { facade: "brick_mcn_plain" };
@@ -22,6 +22,8 @@ export const EAST_SOUTH_VOLUMES: Volume[] = [
   planVolume([[-691, 255], ...wingBow, [-744.5, 279], [-744.5, 255]], 35, { ...brick, roofColor: "slate" }),
   box([-725, -704], [262.3, 266.5], 35.3, { y0: 35, solidWall: "medCream", roofColor: "sage" }),
   planVolume([[-680, 255], ...podiumBow, [-741, 282], [-741, 255]], 25.1, { solidWall: "medCream", roofColor: "slate" }),
+  // Lobby between the two towers, at the level of the 21st Avenue drop-off.
+  box([-673.8, -665.8], [250, 262], 9.9, { solidWall: "medCream" }),
   // Vaulted glass link to the North Tower, cream on the avenue side.
   box([-675, -665], [224, 253], 45.8, { y0: 4.4, solidWall: "medCream" }),
   box([-674, -666], [227, 252], 48.6, { y0: 45.8, solidWall: "blairGlass" }),
@@ -30,14 +32,21 @@ export const EAST_SOUTH_SLABS: Slab[] = [
   // Cream corner blocks at the top of the brick.
   ...[-740, -724, -708].map((u): Slab => ({ u: [u, u + 1.4], w: [262, 262.12], y0: 42.2, h: 1.6, tone: "medCream" })),
   ...[-744.4, -702.6].map((u): Slab => ({ u: [u, u + 1.4], w: [279, 279.12], y0: 33.2, h: 1.6, tone: "medCream" })),
-  // Barrel-roofed drop-off canopy on the 21st Avenue forecourt.
-  { u: [-676, -664], w: [272, 281], y0: 9.6, h: 0.5, tone: "medSilver" },
-  ...[-675, -665].flatMap((u) => [273, 280].map((w): Slab => ({ u: [u - 0.4, u + 0.4], w: [w - 0.4, w + 0.4], y0: 3, h: 6.6, tone: "medCream" }))),
+  // Drop-off canopy over the loop road, 12.7 m in the laser survey. Two columns stand on the island and two by the lobby, clear of the road.
+  { u: [-675.4, -660.5], w: [262, 273.2], y0: 12.1, h: 0.6, tone: "medSilver" },
+  ...[-671.2, -663.4].flatMap((u) => [262.9, 270.4].map((w): Slab => ({ u: [u - 0.35, u + 0.35], w: [w - 0.35, w + 0.35], y0: 3, h: 9.1, tone: "medCream" }))),
 ];
 export const EAST_SOUTH_DOORS: FittedDoor[] = [
   { u: -687, w: 224.9, y: 0.65, width: 2.5, height: 2.8, axis: "w", flip: true, glazed: true },
+  { u: -668.2, w: 262, y: 3.58, width: 3.2, height: 2.9, axis: "w", glazed: true, storefront: true },
   { u: -699, w: 282, y: 6, width: 3.6, height: 2.9, axis: "w", glazed: true, storefront: true },
 ];
+// Paved kerb in front of the lobby, the island inside the loop road, and the walk from 21st Avenue to the podium door.
+export const EAST_SOUTH_PAVEMENTS: Pavement[] = [
+  { points: [[-678, 262], [-657, 262], [-657, 263.4], [-678, 262.9]], tone: "paving" },
+  { points: [[-673.4, 268.4], [-660.8, 268.8], [-660.8, 284], [-673.4, 284.4]], tone: "paving" },
+];
+export const EAST_SOUTH_WALKS: Massing["walks"] = [{ points: [[-699, 305], [-699, 282.2]], width: 3, tone: "sidewalk" }];
 export const EAST_SOUTH_SIGNS: FittedSign[] = [
   { axis: "w", u: -699, w: 282.06, y0: 21.9, width: 19, height: 1.7, text: "Vanderbilt Bill Wilkerson Center", bg: "transparent", fg: "#3a332c" },
   { axis: "w", u: -670, w: 253.06, y0: 43.2, width: 9.4, height: 1, text: "Medical Center East", bg: "transparent", fg: "#40362f" },

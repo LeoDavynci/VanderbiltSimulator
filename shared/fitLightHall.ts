@@ -6,8 +6,9 @@ import { box } from "./wallBands";
 const U: [number, number] = [-690.5, -623.9], W: [number, number] = [92.8, 130.4];
 const SPLIT = 30.2, ROOF = 47.1;
 const FLOORS = [2.6, 6.8, 11, 15.2, 19.4, 23.6];
-const ring: [number, number][] = [[U[1], W[1]], [U[0], W[1]], [U[0], W[0]], [U[1], W[0]]];
-const east: [number, number][] = [[U[1], W[1]], [U[0], W[1]]], west: [number, number][] = [[U[0], W[0]], [U[1], W[0]]];
+// Starts and ends either side of the glazed link on the north wall.
+const ring: [number, number][] = [[U[1], 118.5], [U[1], W[1]], [U[0], W[1]], [U[0], W[0]], [U[1], W[0]], [U[1], 99.5]];
+const east: [number, number][] = [[U[1], W[1]], [U[0], W[1]]], west: [number, number][] = [[U[0], W[0]], [-634.5, W[0]]]; // Langford's plaza wing stands against the rest
 const row = 4.05;
 
 export const LIGHT_HALL: Massing = {
@@ -32,11 +33,12 @@ export const LIGHT_HALL: Massing = {
     { u: [-634, -625], w: [130.4, 133.6], y0: 3.5, h: 0.25, tone: "medTeal" },
     ...[-633.6, -625.4].map((u): Slab => ({ u: [u - 0.15, u + 0.15], w: [133, 133.3], y0: -0.3, h: 3.8, tone: "medSilver" })),
   ],
+  walks: [{ points: [[-629.5, 130.6], [-629.6, 142.5]], width: 2.6, tone: "sidewalk" }],
   doors: [{ u: -629.5, w: W[1], y: 0.12, width: 3.4, height: 2.9, axis: "w", glazed: true, storefront: true }],
   wallBands: [
     { path: east, y: FLOORS.slice(1), h: 1.5, glass: "bronze", frame: "iron", pitch: 1.7, bays: { width: 6.9, every: 8.3 } },
     { path: west, y: FLOORS.slice(1), h: 1.5, glass: "bronze", frame: "iron", pitch: 1.7, bays: { width: 6.9, every: 8.3 } },
     // Each added floor reads as a dark window strip over three pale sunshade lines.
-    { path: ring, closed: true, y: Array.from({ length: 4 }, (_, i) => SPLIT + 1.25 + i * row), h: 1.6, glass: "dark", frame: "silver", pitch: 9.5, rails: [2.25, 3.05] },
+    { path: ring, y: Array.from({ length: 4 }, (_, i) => SPLIT + 1.25 + i * row), h: 1.6, glass: "dark", frame: "silver", pitch: 9.5, rails: [2.25, 3.05] },
   ],
 };

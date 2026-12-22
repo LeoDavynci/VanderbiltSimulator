@@ -83,3 +83,39 @@ describe("Medical center rebuild", () => {
     expect(loose).toEqual([]); // every row of glass has a wall behind it
   });
 });
+
+describe("Medical center for someone on foot", () => {
+  const doorsOf = (mass: Massing) => mass.doors ?? [];
+  const inWay = (mass: Massing, u: number, w: number, y: number): boolean => solid(mass, u, w, y) || (mass.slabs ?? []).some((s) =>
+    !s.turn && s.u[0] < u && u < s.u[1] && s.w[0] < w && w < s.w[1] && (s.y0 ?? 0) < y && y < (s.y0 ?? 0) + s.h);
+  const all: [string, Massing][] = [["Hospital", HOSPITAL], ["Clinic", CLINIC], ["East North", EAST_NORTH], ["East South", EAST_SOUTH],
+    ["Light Hall", spec("way/544597164", "Light Hall")], ["Robinson", spec("way/370611113", "Robinson Research Building")],
+    ["Preston", spec("way/370611114", "Preston Cancer Research Building")], ["Medical Arts", spec("way/370611108", "Medical Arts")]];
+
+  it("gives every building a front door on an outside wall, with room for a person in front", () => {
+    const wrong: string[] = [];
+    for (const [name, mass] of all) {
+      expect(doorsOf(mass).length, name).toBeGreaterThan(0);
+      for (const d of doorsOf(mass)) {
+        const a = ((d.axis === "w" ? 90 : 0) + (d.flip ? 180 : 0) + (d.turn ?? 0)) * Math.PI / 180;
+        const at = (out: number, side: number): [number, number] => [d.u + Math.cos(a) * out - Math.sin(a) * side, d.w + Math.sin(a) * out + Math.cos(a) * side];
+        for (const y of [0.6, 1.6]) for (const out of [0.4, 0.8, 1.4]) for (const side of [-0.35, 0, 0.35])
+          if (inWay(mass, ...at(out, side), d.y + y)) wrong.push(`${name}: something stands ${out} m in front of the door at ${d.u}, ${d.w}`);
+        if (!solid(mass, ...at(-0.4, 0), d.y + 1.5)) wrong.push(`${name}: no wall behind the door at ${d.u}, ${d.w}`);
+      }
+    }
+    expect([...new Set(wrong)]).toEqual([]);
+  });
+
+  it("never draws a row of windows across a door", () => {
+    for (const [name, mass] of all) for (const d of doorsOf(mass)) for (const band of mass.wallBands ?? []) {
+      if (!band.y.some((y) => y < d.y + d.height && y + band.h > d.y)) continue;
+      const last = band.closed ? band.path.length : band.path.length - 1;
+      for (let i = 0; i < last; i++) {
+        const [a, b] = band.path[i]!, [c, e] = band.path[(i + 1) % band.path.length]!, len = Math.hypot(c - a, e - b);
+        const s = ((d.u - a) * (c - a) + (d.w - b) * (e - b)) / len, off = Math.abs((d.u - a) * (e - b) - (d.w - b) * (c - a)) / len;
+        expect(off < 0.4 && s > 0 && s < len, `${name}: row at ${band.y[0]} crosses the door at ${d.u}, ${d.w}`).toBe(false);
+      }
+    }
+  });
+});

@@ -53,11 +53,18 @@ const band = (y0: number, h: number, out: number): Slab[] => [
   white([A.notch, A.notch + out], [A.inner, A.east + out], y0, h),
   white([-779.8, A.notch], [A.east, A.east + out], y0, h),
 ];
+const MOUTH: Span = [-801.6, -794.4];
+const garageMouth: Slab[] = [
+  ...MOUTH.map((u): Slab => ({ u: [u - 0.3, u + 0.3], w: [276.6, 277.35], y0: 5, h: 5.4, tone: "towerConcrete" })),
+  { u: [MOUTH[0] + 0.5, MOUTH[1] - 0.5], w: [277.2, 277.4], y0: 9.5, h: 0.22, tone: "recYellow" }, // clearance bar
+];
 const garageDecks: Slab[] = Array.from({ length: 9 }, (_, i): Slab[] => {
   const y = 0.75 + i * 3.2;
   return [
     { u: [-807, A.south - 0.5], w: [221.3, 222], y0: y, h: 1.5, tone: "towerConcrete" },
-    { u: [-807, A.south - 0.5], w: [276.6, 277.3], y0: y, h: 1.5, tone: "towerConcrete" },
+    // The deck at eye level opens for the drive that comes in from 21st Avenue.
+    ...(i === 2 ? [[-807, MOUTH[0]], [MOUTH[1], A.south - 0.5]] as Span[] : [[-807, A.south - 0.5] as Span])
+      .map((u): Slab => ({ u, w: [276.6, 277.3], y0: y, h: 1.5, tone: "towerConcrete" })),
     { u: [A.south - 0.5, A.south + 0.1], w: [269.5, 277.3], y0: y, h: 1.5, tone: "towerConcrete" },
   ];
 }).flat();
@@ -98,6 +105,7 @@ export const AYERS_SLABS: Slab[] = [
   // Steel bollards along the name wall and the door.
   ...steps(254, 268, 7).map((o): Slab => ({ u: [-758.2, -758], w: [o + 3.4, o + 3.6], y0: 6.2, h: 1.25, tone: "slate" })),
   ...garageDecks,
+  ...garageMouth,
 ];
 export const AYERS_FENCES: Fence[] = [
   { points: [[-746.2, 259], [-746.2, 282]], height: 1.05, pitch: 1.2, tone: "slate" }, // steel rail along the walk
@@ -110,6 +118,7 @@ export const AYERS_SIGNS: FittedSign[] = [
   { u: A.notch + 0.34, w: 255.9, y0: 56.4, width: 22, height: 3.4, axis: "u", text: "Vanderbilt Health", bg: "#26323b", fg: "#f6f6f2", fontScale: 1.3 },
   { u: A.notch + 0.18, w: 263, y0: 7.3, width: 8.6, height: 1.7, axis: "u", text: "Jim Ayers Tower", subtitle: "Vanderbilt University Hospital", bg: "#2b2530", fg: "#e8e2d6", fontScale: 1.3 },
 ];
+AYERS_SIGNS.push({ u: -798, w: 277.38, y0: 10.55, width: 6.4, height: 1.05, axis: "w", text: "Central Garage", bg: "#26323b", fg: "#f6f6f2" });
 export const AYERS_PAVEMENTS: Pavement[] = [
   // Drop-off court from the lobby to the drive on the 21st Avenue side, with a planted island.
   { points: [[-764.8, 256.1], [-745.6, 256.1], [-745.6, 289], [-757.5, 291], [-764.8, 282]], tone: "patio" },

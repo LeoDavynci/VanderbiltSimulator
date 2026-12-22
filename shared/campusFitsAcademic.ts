@@ -559,6 +559,7 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
       { ...flat([-333.45, -329.15], [146, 152], 43, 38), solidWall: "white", roofColor: "membrane" },
     ],
     doors: [
+      { u: -389.5, w: 136, y: 1.48, flip: true, width: 1.8, height: 2.5, glazed: true }, // at the end of the covered walk, so it leads somewhere
       // Glass entry at the foot of the stair link under a maroon canopy (sv-west-glass-link).
       { u: -393.05, w: 93.7, y: 1.37, width: 2, height: 2.55, axis: "w", flip: true, glazed: true, storefront: true },
       ...STV_CHEM_DOORS,
@@ -569,7 +570,8 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
       { u: [-395.25, -395.1], w: [93.7, 101.1], y0: 1, h: 29.3, tone: "towerConcrete" },
       ...stvPiers([-391, -372.5], [78.9, 141.9], ["w"], { h: STV_SLAB_PIER }),
       ...STV_CHEM_SLABS,
-      ...stvPiers([-391, -391], [78.9, 93.7], ["s"], { h: STV_SLAB_PIER }),
+      // No pier at w 93: the link stands there, and a pier would close the 1.5 m mouth of the covered walk behind it.
+      ...stvPiers([-391, -391], [78.9, 86.7], ["s"], { h: STV_SLAB_PIER }),
       ...stvPiers([-392.2, -392.2], [101.1, 141.9], ["s"], { h: STV_SLAB_PIER }),
       // Panel joints up each hood, then a narrower neck with two red capped flues (user GE shots of Chemistry).
       ...STV_HOODS.flatMap((c, i): Slab[] => [
@@ -716,6 +718,7 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
       ...STV_PAVEMENTS,
       // Gravel beds either side of the west walk, between and beyond the towers (sv-west-glass-link).
       { points: [[-397, 68], [-393.95, 68], [-393.95, 93.7], [-395.1, 93.7], [-395.1, 86.2], [-397, 86.2]], tone: "cobble2" },
+      { points: [[-391, 78.9], [-389.5, 78.9], [-389.5, 141.8], [-392.2, 141.8], [-392.2, 101.2], [-391, 101.2]], tone: "paving" }, // floor of the covered walk
       { points: [[-392.15, 68], [-389.2, 68], [-389.2, 78.9], [-391, 78.9], [-391, 93.7], [-392.15, 93.7]], tone: "cobble2" },
       // Service yard and parking inside the L, estimate: ge-oblique-from-south and ge-top.
       { points: [[-438, 118], [-407, 118], [-407, 143], [-438, 143]], tone: "patio" },
@@ -745,6 +748,8 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
 
   "way/544597263": { // Molecular Biology: the wing over the underpass into the library courtyard (user-underpass-sv-a..c)
     grid: 5.5, bayWidth: STV_BAY, baseH: 0,
+    // The door is inside the underpass, where people walk by, estimated.
+    doors: [{ u: -341, w: 189, y: 0.1, flip: true, width: 2.6, height: 2.7, glazed: true, storefront: true }],
     volumes: [
       // Rough concrete ground walls either side of the 16 m underpass, u -357 to -341.
       { ...flat([-370.7, -357], [180.7, 197.3], 4), facade: "concrete", floors: 1 },

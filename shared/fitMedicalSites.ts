@@ -45,7 +45,8 @@ export const MEDICAL_SITES: Record<string, Override> = {
   // Medical Arts, 1955: six window storeys of red brick between eleven cream piers on both long sides, blank ends, brick plant room.
   // Google Earth 3D dated 10/12/2025, roof heights from the lidar.
   "way/370611108": exterior("medical-arts", "F6", "brick_mcn_plain", 6, {
-    ...arts.entry("east", [0, 9], 0.17, [[0, 11.9]], 2.25, 2.9, 0),
+    // The door stands in the middle of a bay, never behind a pier.
+    ...arts.entry("east", [2.74, 9], 0.17, [[2.74, 11.9]], 2.25, 2.9, 0),
     volumes: [
       arts.flat(-30.5, 30, -9.5, 9, 23.5, { bands: [], roofColor: "recBrown" }),
       arts.flat(-4, 9, -8, 7, 28.7, { y0: 23.5, bands: [], roofColor: "recBrown" }),
@@ -59,12 +60,12 @@ export const MEDICAL_SITES: Record<string, Override> = {
       })).flat(),
       ...[9, -9.9].map((w): Slab => ({ ...arts.bounds(-30.5, 30, w, w + 0.4), y0: 22.9, h: 0.75, tone: "medCream" })),
       // Bronze hood over the 21st Avenue door.
-      { ...arts.bounds(-2.1, 2.1, 9, 12.2), y0: 3.3, h: 0.9, tone: "stripDeck" },
-      ...[-1.9, 1.9].map((u): Slab => ({ ...arts.bounds(u - 0.12, u + 0.12, 11.9, 12.1), y0: 0, h: 3.3, tone: "iron" })),
+      { ...arts.bounds(0.4, 5.08, 9, 12.2), y0: 3.3, h: 0.9, tone: "stripDeck" },
+      ...[0.6, 4.88].map((u): Slab => ({ ...arts.bounds(u - 0.12, u + 0.12, 11.9, 12.1), y0: 0, h: 3.3, tone: "iron" })),
     ],
     wallBands: ([[[30, 9], [-30, 9]], [[-30, -9.5], [30, -9.5]]] as [number, number][][]).flatMap((side, i): WallBand[] => [
       { path: side.map(arts.point), y: [5.1, 8.3, 11.5, 14.7, 17.9, 20.9], h: 1.55, glass: "blue", frame: "cream", pitch: 0.62, bays: { width: 5.1, every: 5.97 } },
-      ...(i === 0 ? [{ path: side.map(arts.point), y: [1], h: 2.4, glass: "dark", frame: "cream", pitch: 1.3, bays: { width: 3.6, every: 5.97 } } as WallBand] : []),
+      ...(i === 0 ? [[[30, 9], [5.72, 9]], [[-0.25, 9], [-30, 9]]].map((run) => ({ path: (run as [number, number][]).map(arts.point), y: [1], h: 2.4, glass: "dark", frame: "cream", pitch: 1.3, bays: { width: 3.6, every: 5.97 } }) as WallBand) : []),
     ]),
   }),
 };

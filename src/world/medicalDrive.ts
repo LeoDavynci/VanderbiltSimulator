@@ -267,7 +267,10 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
         w = 202.4 - i * 5.38;
       box(u, w, -0.5, 0.85, 0.85, 17.9, brick, roofs);
     }
-    ribbon([-825.5, 202.4], [-852, 175.5], 0.8, 3.34, clear, 1.53, iron);
+    // Shopfront either side of the entrance, and the strip of glass over the door.
+    ribbon([-825.5, 202.4], [-837.45, 190.27], 0.8, 3.34, clear, 1.53, iron);
+    ribbon([-840.05, 187.63], [-852, 175.5], 0.8, 3.34, clear, 1.53, iron);
+    ribbon([-837.45, 190.27], [-840.05, 187.63], 3.1, 1.04, clear, 1.53, iron);
     // Recessed, paved drop-off. The existing mapped service road sits below
     // the original high sidewalk mesh, so trace its lane over the forecourt.
     const curb: Pt[] = [

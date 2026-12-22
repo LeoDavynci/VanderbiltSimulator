@@ -5,7 +5,8 @@ import { box, planVolume, type Plan } from "./wallBands";
 
 const brick: Partial<Volume> = { facade: "brick_mcn_plain", roofColor: "mcguginRust" };
 // Both levels are cut at u = -813 so that the light court stays open.
-const lowerNorth: Plan = [[-767, 149], [-767, 196], [-772.5, 201.5], [-813, 201.5], [-813, 168], [-808, 168], [-808, 159], [-813, 159], [-813, 129.5], [-792, 129.5], [-785.5, 136], [-785.5, 149]];
+// The north edge runs 1.2 m into the hospital, whose grid is turned a tenth of a degree, so that no slit of daylight is left between them.
+const lowerNorth: Plan = [[-765.8, 149], [-765.8, 196], [-767, 196], [-772.5, 201.5], [-813, 201.5], [-813, 168], [-808, 168], [-808, 159], [-813, 159], [-813, 129.5], [-792, 129.5], [-785.5, 136], [-785.5, 149]];
 const lowerSouth: Plan = [[-813, 129.5], [-813, 159], [-818, 159], [-818, 168], [-813, 168], [-813, 201.5], [-825.5, 201.5], [-852, 175.5], [-857.5, 169], [-870, 169], [-870, 149], [-828, 149], [-828, 136.5], [-821, 129.5]];
 const upperNorth: Plan = [[-782, 155], [-782, 190], [-789, 196.6], [-813, 196.6], [-813, 168], [-808, 168], [-808, 159], [-813, 159], [-813, 155]];
 const upperSouth: Plan = [[-813, 155], [-813, 159], [-818, 159], [-818, 168], [-813, 168], [-813, 196.6], [-820, 196.6], [-846, 170], [-871, 169], [-871, 151], [-859, 151], [-855, 155]];

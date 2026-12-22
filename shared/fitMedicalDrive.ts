@@ -5,7 +5,7 @@
 import type { FittedSign, Massing, Pavement, Slab, Volume } from "./buildingSpecs";
 import { AYERS_DOORS, AYERS_FENCES, AYERS_PAVEMENTS, AYERS_SIGNS, AYERS_SLABS, AYERS_VOLUMES } from "./fitAyersTower";
 import { CAMPUS_FITS_MEDICAL as survey } from "./campusFitsMedical";
-import { EAST_SOUTH_BANDS, EAST_SOUTH_DOORS, EAST_SOUTH_SIGNS, EAST_SOUTH_SLABS, EAST_SOUTH_VOLUMES } from "./fitEastSouthTower";
+import { EAST_SOUTH_BANDS, EAST_SOUTH_DOORS, EAST_SOUTH_PAVEMENTS, EAST_SOUTH_SIGNS, EAST_SOUTH_SLABS, EAST_SOUTH_VOLUMES, EAST_SOUTH_WALKS } from "./fitEastSouthTower";
 import { arc } from "./wallBands";
 import { CLINIC_BANDS, CLINIC_VOLUMES } from "./fitVanderbiltClinic";
 import { HOSPITAL_BANDS, HOSPITAL_ROOF, HOSPITAL_UPPER } from "./fitVanderbiltHospital";
@@ -147,6 +147,8 @@ export const EAST_NORTH: Massing = {
   volumes: [
     flat([-665.6, -603], [233, 250], 3.8, undefined, "brick_mcn_plain"),
     { ...flat([-665.6, -603], [250, 262], 3.8, undefined, "brick_mcn_plain"), outline: [[-603, 250], [-603, 262], ...southeast, [-665.6, 250]] },
+    // The hillside comes up to the first floor at the back of the north end.
+    flat([-603, -587.5], [246, 262], 3.8, undefined, "brick_mcn_plain"),
     arcVolume(19.5, 18.85, 3.8, "brick_mcn_plain", -587.5),
     { ...arcVolume(18.35, 34.9, 18.85, "glass_owen", -587.5), solidWall: "libraryDarkGlass" },
     ...survey["way/370608822"]!.volumes.filter((v) => v.eave > 34.9).map((v) => ({
@@ -199,7 +201,8 @@ export const EAST_SOUTH: Massing = {
   doors: EAST_SOUTH_DOORS,
   signs: EAST_SOUTH_SIGNS,
   wallBands: EAST_SOUTH_BANDS,
-  pavements: [walk(-739, -666, 218.2, 224.9)],
+  pavements: [walk(-739, -666, 218.2, 224.9), ...EAST_SOUTH_PAVEMENTS],
+  walks: EAST_SOUTH_WALKS,
 };
 
 // The last intersection on the drive, looking toward the northeast
@@ -236,12 +239,21 @@ export const CHILDRENS_FRONT: Massing = {
   pavements: [walk(-998, -928, 193.7, 201.8), walk(-934, -927.5, 131, 193.7)],
 };
 
+// Low service rooms in the alley behind Medical Arts, plain brick from wall to wall. The survey's tallest box there is the drop-off canopy, which
+// fitEastSouthTower.ts draws as an open roof, and the loop road runs under it.
+const alley = (v: Volume): Volume => ({
+  ...v,
+  w: v.w[1] < 276 ? [262.05, 275.4] : v.w,
+  facade: "brick_mcn_plain",
+  bands: [],
+  roofColor: "membrane",
+});
 // The Jim Ayers Tower was built over the southern part of the East Garage footprint after the laser survey, see fitAyersTower.ts.
 export const EAST_GARAGE: Massing = {
   ...survey["way/370611106"]!,
   medicalDrive: "ayers",
   baseH: 0,
-  volumes: [...survey["way/370611106"]!.volumes, ...AYERS_VOLUMES],
+  volumes: [...survey["way/370611106"]!.volumes.filter((v) => !(v.u[1] <= -657 && v.u[0] >= -675)).map((v) => v.u[0] > -650 ? alley(v) : v), ...AYERS_VOLUMES],
   slabs: AYERS_SLABS,
   fences: AYERS_FENCES,
   signs: AYERS_SIGNS,
@@ -259,7 +271,7 @@ export const CLINIC: Massing = {
     flat([-870, -857.5], [169, 176.4], 5.25, undefined, "glass_owen"),
   ],
   wallBands: CLINIC_BANDS,
-  signs: [{ ...sign(-839, 189.12, 4.2, 10, 1, "The Vanderbilt Clinic"), turn: 45 }],
-  doors: [{ u: -839, w: 188.72, y: 0.58, width: 3.3, height: 3, axis: "w", turn: 45, glazed: true }],
+  signs: [{ ...sign(-838.7, 189.02, 4.2, 6.2, 0.95, "The Vanderbilt Clinic"), turn: 45 }],
+  doors: [{ u: -838.75, w: 188.72, y: 0, width: 3.3, height: 3, axis: "w", turn: 45, glazed: true }],
   pavements: [walk(-909, -766, 195, 209.7), walk(-869, -824, 175.5, 195), walk(-911, -807, 220.35, 225.8)],
 };

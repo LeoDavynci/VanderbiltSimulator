@@ -63,6 +63,28 @@ Light Hall and Wilkerson Center doors, and the drop-off canopy on 21st Avenue. T
 
 Rows of glazing on these buildings come from `Massing.wallBands`, drawn by `src/world/wallBands.ts`.
 
+## Walking it as a student, checking it as an architect, 22 December 2026
+
+Every door, passage and fence in the medical center and Stevenson was tested with the real collision shapes and the size of the avatar
+(0.7 m wide, 1.75 m tall, 0.35 m steps), then looked at from eye height. The door test also ran over the rest of the campus.
+
+| Found | Fixed |
+|---|---|
+| Medical Arts: a cream pier stood in the middle of the front door | Door and hood moved to the middle of a bay |
+| Drop-off road behind Medical Center East ran into a small brick building, the canopy stood on grass beside it | The survey's tall box there is the canopy. It is now an open roof over the road, in front of a lobby door |
+| Preston and Robinson only had an automatic door in the back alley | Front door under Preston's name on Pierce Avenue, garden door at Robinson with a walk |
+| The clinic's glass strip crossed its own door, its sign ran behind two piers | Strip parted round the door, sign fitted between the piers |
+| Stevenson: a pier left 0.4 m at the mouth of the covered walk by Chemistry, which led nowhere and had grass for a floor | Pier removed, floor paved, door at the end |
+| Molecular Biology's door was behind brick | Door in the underpass, position estimated |
+| The Central Garage road from 21st Avenue ended at a wall | Marked opening with a clearance bar |
+| Windows below ground at the hospital's plaza block, windows facing another wall at Preston, Robinson and the hospital | Removed |
+| Slits of daylight and a closed pocket between buildings | Closed |
+| Automatic doors could be placed in a closed court. 22 buildings on the map had one, such as Baker and the VA hospital | `planBuildingEntrances` prefers walls that look out past their own building |
+| Kensington Garage and the VA garage had no reachable door | Doors in their stair towers, positions estimated |
+
+No two fences cross in an X among the 1,088 pieces on campus, and `tests/unit/fence-crossings.test.ts` keeps it that way. Other new tests
+keep doors clear of piers and window rows, and the Stevenson walk wide enough.
+
 ## Jim Ayers Tower rebuilt, 22 December 2026
 
 Fixes applied, not re-scored. Parts live in `shared/fitAyersTower.ts`.
