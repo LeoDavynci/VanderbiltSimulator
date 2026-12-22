@@ -22,6 +22,9 @@ export class Barks implements System {
   private uvs = new Float32Array(8);
   private tmp: Head = { x: 0, y: 0, z: 0 };
 
+  /** A plate just went up: the line, the speaker's head and who they are. */
+  onShown: (text: string, head: Head, npc: number) => void = () => {};
+
   /** anchor puts person i's head in out and says whether they are still there. */
   constructor(private scene: Scene, private anchor: (i: number, out: Head) => boolean) {
     const cols = B.cols, rows = atlasRows(LINES.length, cols);
@@ -73,6 +76,7 @@ export class Barks implements System {
     Object.assign(slot, { npc, born: this.t, busy: true, dist: d });
     slot.mesh.setEnabled(true);
     this.last = this.t; this.lastLine = line;
+    this.onShown(LINES[line]!.text, head, npc);
   }
 
   /** Plates showing now, for the debug overlay. */

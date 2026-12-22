@@ -1,7 +1,12 @@
-import { NullEngine, Scene, TransformNode } from "@babylonjs/core";
+import { NullEngine, Scene, TransformNode, Vector3, VertexBuffer } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { Avatar } from "../../src/player/avatar";
+import { pieceGeo } from "../../src/player/bodyShapes";
+import { defaultLook, FACE_FIELDS, LOOK_FIELDS, randomLook } from "../../src/player/character";
+import { DISGUISE_IDS } from "../../src/player/disguise";
+import { setHand } from "../../src/player/hand";
+import { mulberry32 } from "../../src/props/ambientMath";
 import { advancePhase, avatarPose, blendPose, smoothYaw, wheelSpin, type AvatarState } from "../../src/player/avatarAnim";
 
 const base: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0 };
@@ -82,15 +87,141 @@ describe("avatar animation", () => {
   });
 });
 
+describe("character baseline (docs/plans/character-overhaul.md)", () => {
+  // Today's cost and defect, so each overhaul step shows what it changed. Update these numbers on purpose.
+  it("costs 2050 triangles in one draw, plus a 648 triangle glider", () => {
+    const a = new Avatar(new Scene(new NullEngine()));
+    const glider = a.meshes.find((m) => m.name === "avatarGliderMesh")!;
+    expect(glider.getTotalIndices() / 3).toBe(648);
+    expect(a.triangles - 648).toBe(2050); // 1874 before the articulated hands and the mouth
+    expect(a.meshes.map((m) => m.name)).toEqual(["avatarBodyMesh", "avatarGliderMesh"]);
+  });
+});
+
 describe("avatar mesh", () => {
-  it("stays in the triangle budget with 13 jointed meshes and one material", () => {
+  it("stays in the triangle budget with a skinned body, a glider and one material", () => {
     const scene = new Scene(new NullEngine());
     const a = new Avatar(scene);
     expect(a.triangles).toBeGreaterThanOrEqual(600);
-    expect(a.triangles).toBeLessThanOrEqual(2600); // body under 2000, the rest is the hidden glider
-    expect(a.meshes).toHaveLength(13);
+    expect(a.triangles).toBeLessThanOrEqual(2848); // a default body under 2200, the rest is the hidden glider
+    expect(a.meshes).toHaveLength(2);
     expect(new Set(a.meshes.map((m) => m.material)).size).toBe(1);
     a.apply(avatarPose({ ...base, speed: S.sprint, phase: 1 }));
     expect(a.root).toBeInstanceOf(TransformNode);
+  });
+  it("skins every vertex to its joints with weights that add to one, at rest and posed", () => {
+    const scene = new Scene(new NullEngine()), a = new Avatar(scene);
+    const body = a.meshes[0]!, skeleton = body.skeleton!;
+    const bind = body.getVerticesData(VertexBuffer.PositionKind)!.slice();
+    const joints = body.getVerticesData(VertexBuffer.MatricesIndicesKind)!, weights = body.getVerticesData(VertexBuffer.MatricesWeightsKind)!;
+    const linked = skeleton.bones.map((b) => b.getTransformNode()!);
+    linked.find((n) => n.name === "avatar_mouth")!.scaling.setAll(1); // bound at full size, then shut
+    const restWorld = linked.map((n) => n.computeWorldMatrix(true).clone());
+    const skinned = (): ArrayLike<number> => {
+      for (const n of a.root.getChildTransformNodes()) n.computeWorldMatrix(true);
+      skeleton.prepare(true);
+      return body.getPositionData(true)!;
+    };
+    const bent = { ...avatarPose(base), mouthOpen: 1, smile: 1, browInner: 1, eyeClose: 0.5, chestX: 0.5, chestY: 0.4, neckY: 0.6, shrugR: 0.3, twistL: 1, wristR: 0.8, curlL: 1, indexR: 1, thumbL: 1, toeR: 0.5 };
+    for (const pose of [null, avatarPose({ ...base, speed: S.sprint, phase: 1 }), avatarPose({ ...base, emote: { kind: "crawl", elapsed: 2 } }), bent]) {
+      if (pose) a.apply(pose);
+      const got = skinned(), now = linked.map((n, j) => restWorld[j]!.clone().invert().multiply(n.getWorldMatrix()));
+      let worst = 0, sum = 0;
+      for (let v = 0; v < bind.length / 3; v++) {
+        const at = Vector3.FromArray(bind, v * 3), want = Vector3.Zero();
+        for (const k of [0, 1, 2, 3]) want.addInPlace(Vector3.TransformCoordinates(at, now[joints[v * 4 + k]!]!).scale(weights[v * 4 + k]!));
+        sum = Math.max(sum, Math.abs(1 - weights[v * 4]! - weights[v * 4 + 1]! - weights[v * 4 + 2]! - weights[v * 4 + 3]!));
+        worst = Math.max(worst, Vector3.Distance(want, Vector3.FromArray(got, v * 3)));
+      }
+      expect(sum).toBeLessThan(1e-6);
+      expect(worst).toBeLessThan(1e-4);
+    }
+  });
+  it("curls the fingers toward the palm and clamps joints past their limits", () => {
+    const a = new Avatar(new Scene(new NullEngine()));
+    const tip = (side: "L" | "R") => {
+      for (const n of a.root.getChildTransformNodes()) n.computeWorldMatrix(true);
+      const tips = a.root.getChildTransformNodes().filter((n) => n.name === "avatar_indexTip");
+      return tips[side === "L" ? 0 : 1]!.getAbsolutePosition().x;
+    };
+    a.apply(setHand(setHand(avatarPose(base), 0, "open"), 1, "open"));
+    const open = [tip("L"), tip("R")];
+    a.apply(setHand(setHand(avatarPose(base), 0, "fist"), 1, "fist"));
+    expect(tip("L")).toBeGreaterThan(open[0]! + 0.02); // the left palm faces +x, toward the body
+    expect(tip("R")).toBeLessThan(open[1]! - 0.02);
+    a.apply({ ...avatarPose(base), neckY: 9, curlR: 9 });
+    const neck = a.root.getChildTransformNodes().find((n) => n.name === "avatarNeck")!;
+    expect(neck.rotation.y).toBe(CONFIG.avatar.limits.neckTurn[1]);
+  });
+  it("keeps the fingertip sockets where they were", () => {
+    const a = new Avatar(new Scene(new NullEngine()));
+    a.apply(avatarPose(base));
+    const hand = a.handPos(1)!;
+    expect(a.rightHand.parent!.name).toBe("avatarWrist");
+    expect(hand.y).toBeGreaterThan(0.6);
+    expect(Math.abs(hand.x - 0.21)).toBeLessThan(0.06);
+  });
+  it("shapes the two player silhouettes independently at the hip, waist and shoulder", () => {
+    const width = (female: boolean, y: number) => {
+      const { positions } = pieceGeo(female ? "torso.female" : "torso.male", true);
+      return Math.max(...positions.filter((_, i) => i % 3 === 0 && Math.abs(positions[i + 1]! - y) < 0.035));
+    };
+    expect(width(true, 0)).toBeGreaterThan(width(false, 0));
+    expect(width(true, 0.17)).toBeLessThan(width(false, 0.17));
+    expect(width(true, 0.49)).toBeLessThan(width(false, 0.49));
+  });
+  it("keeps the cup upright through the stride and stows it for emotes", () => {
+    const a = new Avatar(new Scene(new NullEngine()), { ...defaultLook(), cup: 1 }, "player");
+    const cup = a.root.getChildTransformNodes().find((n) => n.name === "avatarCup")!;
+    for (const speed of [0, S.walk, S.sprint]) for (const phase of [0, Math.PI / 2, Math.PI]) {
+      const state = { ...base, player: true, speed, phase };
+      const p = avatarPose({ ...state, cup: true });
+      expect(p.armR).toBe(avatarPose(state).armR);
+      expect(p.curlL).toBe(CONFIG.avatar.hands.grip.mitten);
+      a.apply(p, 0, true);
+      expect(Vector3.TransformNormal(Vector3.Forward(), cup.computeWorldMatrix(true)).y).toBeGreaterThan(0.9);
+    }
+    a.apply(avatarPose({ ...base, player: true, emote: { kind: "clap", elapsed: 0.6 } }));
+    expect(cup.scaling.length()).toBe(0);
+    a.dispose();
+  });
+  it.each([false, true])("keeps every wardrobe option under 3500 triangles in one skinned draw (female %s)", (female) => {
+    const scene = new Scene(new NullEngine());
+    // Start with the heaviest outfit and swap one option at a time, keeping all other accessories on.
+    const full = { ...defaultLook(), bottom: 2, shoes: 1, glasses: 1, hairStyle: 12, hat: 1, brows: 2, headphones: 1, scarf: 1, cup: 1 };
+    for (const { key, options } of [...LOOK_FIELDS, ...FACE_FIELDS]) for (const i of options.keys()) {
+      const a = new Avatar(scene, { ...full, female, [key]: i }, "player");
+      const body = a.meshes[0]!;
+      expect(a.meshes.filter((m) => m.isEnabled())).toEqual([body]);
+      expect(body.subMeshes).toHaveLength(1);
+      expect(body.skeleton).toBeTruthy();
+      expect(body.getTotalIndices() / 3, options[i]).toBeLessThan(3500);
+      expect(body.getVerticesData(VertexBuffer.PositionKind)!.every(Number.isFinite)).toBe(true);
+      a.dispose();
+    }
+  });
+  it("keeps both disguises on their original meshes", () => {
+    const scene = new Scene(new NullEngine());
+    for (const disguise of DISGUISE_IDS) {
+      const a = new Avatar(scene, defaultLook(), "player", disguise);
+      expect(a.player).toBe(false);
+      expect(a.triangles).toBe(new Avatar(scene, defaultLook(), true, disguise).triangles);
+    }
+  });
+  it("keeps the worst outfit and both special characters within budget", () => {
+    const scene = new Scene(new NullEngine()), rng = mulberry32(9);
+    for (let i = 0; i < 80; i++) {
+      const a = new Avatar(scene, randomLook(rng));
+      expect(a.triangles - 648).toBeLessThanOrEqual(3000);
+      expect(a.meshes[0]!.getVerticesData(VertexBuffer.PositionKind)!.every(Number.isFinite)).toBe(true);
+      a.dispose();
+    }
+    for (const disguise of DISGUISE_IDS) expect(new Avatar(scene, defaultLook(), true, disguise).triangles - 648, disguise).toBeLessThanOrEqual(3500);
+  });
+  it("frees its skeleton when disposed", () => {
+    const scene = new Scene(new NullEngine()), a = new Avatar(scene);
+    expect(scene.skeletons).toHaveLength(1);
+    a.dispose();
+    expect(scene.skeletons).toHaveLength(0);
   });
 });

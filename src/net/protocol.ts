@@ -1,4 +1,6 @@
+import { cleanTagGame, type TagGame } from "./tag";
 import type { V3 } from "../modes/snow";
+import { RACE_MAX_SEC, RACE_MIN_SEC, type RaceTime } from "./race";
 import { MOUNTED_KICK, MOUNTED_STRIKES, type MountedStrike } from "../player/mountedStrike";
 import { EMOTES, type Emote } from "../player/emotes";
 import { WEATHER_KINDS, type WeatherKind } from "../world/weatherKinds";
@@ -194,7 +196,36 @@ export interface SkyOut { offset: number; weather: WeatherKind | null; token: st
 export interface SnowThrow { t: "snow"; origin: V3; direction: V3 }
 export interface SnowThrown extends SnowThrow { id: number }
 export const SNOW_RELAY_MIN_MS = 250;
-export type ServerMsg = Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky;
+/** Tag. Client to server: invite a player (with where we stand, the center of a new ring), answer an invite, or quit. */
+export type TagOut = { t: "tinvite"; to: number; x: number; z: number } | { t: "tanswer"; from: number; yes: boolean } | { t: "tquit" };
+/** To the invited player alone. */
+export interface TagInvited { t: "tinvited"; from: number }
+/** To the inviter alone: they said no, or (busy) a game they are not in is running. */
+export interface TagRefused { t: "trefused"; id: number; busy: boolean }
+/** The room's game after any change, and to everyone who joins while one runs. */
+/** `left`: seconds left in the round. `loser`: who was "it" when time ran out (only with a null game). */
+export interface TagState { t: "tag"; game: TagGame | null; left?: number; loser?: number }
+export function parseTagOut(text: string): TagOut | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; to?: unknown; from?: unknown; yes?: unknown; x?: unknown; z?: unknown };
+    if (m.t === "tquit") return { t: "tquit" };
+    if (m.t === "tanswer") return Number.isInteger(m.from) ? { t: "tanswer", from: m.from as number, yes: m.yes === true } : null;
+    return m.t === "tinvite" && Number.isInteger(m.to) && finite(m.x) && finite(m.z) ? { t: "tinvite", to: m.to as number, x: m.x, z: m.z } : null;
+  } catch { return null; }
+}
+export type RaceOut = { t: "rask"; route: string } | { t: "rtime"; route: string; sec: number; token?: string };
+export interface RaceBoard { t: "rboard"; route: string; board: RaceTime[] }
+const ROUTE = /^[\w/-]{1,40}>[\w/-]{1,40}$/;
+export function parseRaceOut(text: string): RaceOut | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; route?: unknown; sec?: unknown; token?: unknown };
+    if (typeof m.route !== "string" || !ROUTE.test(m.route)) return null;
+    if (m.t === "rask") return { t: "rask", route: m.route };
+    return m.t === "rtime" && typeof m.sec === "number" && m.sec >= RACE_MIN_SEC && m.sec <= RACE_MAX_SEC ? { t: "rtime", route: m.route, sec: m.sec, ...(typeof m.token === "string" && m.token.length <= TOKEN_MAX ? { token: m.token } : {}) } : null;
+  } catch { return null; }
+}
+
+export type ServerMsg = RaceBoard | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState;
 export type SeatOut = { t: "board"; to: number } | { t: "unboard" };
 
 export function parseSeatOut(text: string): SeatOut | null {
@@ -299,7 +330,7 @@ export function parseSayOut(text: string): SayOut | null {
 }
 
 export const NAME_MAX = 16, LOOK_MAX_CHARS = 1500;
-/** Players per room. Each remote player is about 15 draw calls against the 500 budget, so 16 is the ceiling. */
+/** Players per room. Each remote player is a few draw calls (body, name plate, gear) against the 500 budget, so 16 is the ceiling. */
 export const MAX_PLAYERS = 16;
 
 /** What the server says about a room without joining it. */
@@ -338,15 +369,27 @@ export function parseServerMsg(text: string): ServerMsg | null {
       const state = cleanHeliState(m.state), h = heliIndex(m.h);
       return state && h !== null && Number.isInteger(m.take) ? { t: "heli", ...(m.h === undefined ? {} : { h }), state, take: m.take as number } : null;
     }
+    if (m.t === "rboard") {
+      const rows = m.board as Partial<RaceTime>[];
+      return typeof m.route === "string" && Array.isArray(rows) && rows.every((e) => typeof e?.name === "string" && finite(e.sec))
+        ? { t: "rboard", route: m.route, board: rows.map((e) => ({ name: cleanName(e.name), sec: e.sec! })) } : null;
+    }
     if (m.t === "fsae") {
       const at = m.at as Partial<FsaeRest> | null;
       if (at === null) return { t: "fsae", at };
       return at && finite(at.x) && finite(at.z) && finite(at.yaw) ? { t: "fsae", at: { x: at.x, z: at.z, yaw: at.yaw } } : null;
     }
     if (m.t === "unsent") return { t: "unsent" };
+    if (m.t === "tag") {
+      if (m.game === null) return { t: "tag", game: null, ...(Number.isInteger(m.loser) ? { loser: m.loser as number } : {}) };
+      const game = cleanTagGame(m.game);
+      return game && { t: "tag", game, ...(finite(m.left) ? { left: m.left } : {}) };
+    }
+    if (m.t === "tinvited") return Number.isInteger(m.from) ? { t: "tinvited", from: m.from as number } : null;
     if (m.t === "sky") { const sky = cleanSky(m); return sky && { t: "sky", ...sky }; }
     if (typeof m.id !== "number") return null;
     if (m.t === "snow") { const shot = snowThrow(m); return shot && { ...shot, id: m.id }; }
+    if (m.t === "trefused") return { t: "trefused", id: m.id, busy: m.busy === true };
     if (m.t === "say") { const text = cleanSay(m.text); return text ? { t: "say", id: m.id, name: cleanName(m.name), text } : null; }
     if (m.t === "seat") return typeof m.on === "number" ? { t: "seat", id: m.id, on: m.on } : null;
     if (m.t === "hello") return { t: "hello", id: m.id, ...(m.social === true ? { social: true as const } : {}) };

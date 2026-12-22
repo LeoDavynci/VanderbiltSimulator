@@ -17,8 +17,13 @@ import { speedLinesStrength } from "./player/speedFov";
 import { cameraYaw, chunkAvailable } from "./ui/mapMath";
 import { SafeGround } from "./systems/safeGround";
 import { BuildingAccess } from "./systems/buildingAccess";
+import { centroid } from "./world/buildingChunks";
+import { EventBus } from "./core/events";
+import { addRaceHud } from "./ui/raceHud";
+import { DailyRace } from "./systems/dailyRace";
 import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
+import { Tag } from "./systems/tag";
 import { Screenshot } from "./systems/screenshot";
 import { Snowballs } from "./systems/snowballs";
 import { MeteorSandbox } from "./systems/meteorSandbox";
@@ -43,6 +48,7 @@ import { loadStreetProps } from "./world/streetProps";
 import { loadCylinderInPrism } from "./world/cylinderInPrism";
 import { loadAlumniBronze } from "./world/alumniBronze";
 import { loadButtrickStatue } from "./world/buttrickStatue";
+import { loadConditionOfMan } from "./world/conditionOfManStatue";
 import { Rides } from "./systems/rides";
 import { ModeSwitch } from "./systems/modeSwitch";
 import { Traffic } from "./systems/traffic";
@@ -78,6 +84,10 @@ import { loadAmbientLife } from "./systems/ambientLife";
 import { Furniture } from "./systems/furniture";
 import { sameSeat, type FurnitureSeat } from "./props/furnitureSeats";
 import { Crowd } from "./systems/crowd";
+import { Talk } from "./systems/talk";
+import { Caption } from "./ui/caption";
+import { portrait } from "./player/portrait";
+import { fetchDigest } from "./net/news";
 import { MyNpc } from "./systems/myNpc";
 import { Chancellor } from "./systems/chancellor";
 import { MrC } from "./systems/mrC";
@@ -199,16 +209,26 @@ const specials: Array<{ name: string; npc: { position: { x: number; z: number } 
 const withSpecials = () => [...net.positions, ...specials.flatMap((s, i) => s.npc.position ? [{ id: -(i + 1), name: s.name, x: s.npc.position.x, z: s.npc.position.z }] : [])];
 let allBuildings: readonly { id?: string; name?: string; footprint: readonly (readonly [number, number])[] }[] = [];
 const mapPose = game.add(new MapPoser(() => ({ x: walker.body.position.x, z: walker.body.position.z, heliYaw: walker.heliYaw, rideYaw: walker.motion.riding ? walker.pose.yaw : null, avatarYaw: walker.netState.yaw, camYaw: (() => { const f = walker.camera.getForwardRay(1).direction; return cameraYaw(f.x, f.z); })() }))); // where we are and which way we FACE (not the camera yaw), for the maps
+const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
+helicopter.attach(net);
 const hintCtx = (): HintCtx => ({
   snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, fun: funSettings(save), swingMode: walker.swingMode,
 });
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), zoom: () => walker.spy, hintCtx }));
 hud.minimap.others = withSpecials;
 let fading = false;
-const chat = mobile ? null : new Chat({ send: (t) => { if (!net.online) return false; void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, canSend: () => true, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
+/** Our own line: our avatar mouths it and peeps it. */
+const speakSelf = (text: string): void => {
+  walker.avatarView.face.talk(text);
+  game.events.emit("speech", { text, x: walker.body.position.x, z: walker.body.position.z, seed: 0 });
+};
+const chat = mobile ? null : new Chat({ send: (t) => { if (!net.online) return false; speakSelf(t); void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, canSend: () => true, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
   pointer: { release: () => { if (document.pointerLockElement) document.exitPointerLock(); }, capture: () => { if (!document.pointerLockElement) safeRequestPointerLock(canvas); } } }); // a refused lock just waits for the next click
 if (chat) {
-  net.onChat = (name, text) => chat.push(name, text);
+  net.onChat = (name, text, from) => {
+    chat.push(name, text);
+    if (from) game.events.emit("speech", { text, x: from.x, z: from.z, seed: from.id });
+  };
   net.onJoin = (name) => chat.joined(name);
   net.onUnsent = () => chat.notSent();
 }
@@ -246,8 +266,6 @@ const touch = new TouchControls(input, () => ({ ...hintCtx(), aiming: meteor?.ai
 if (mobile) game.add({ update: () => touch.refresh() });
 game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers, () => meteor?.aiming ?? false));
 if (!mobile) game.add(new SwingTip(save, () => walker.swingMode)); // first-time note about the swing and zip markers
-const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
-helicopter.attach(net);
 game.add({ update: () => { // shortcut: not on foot up on a roof, where walls are close; depth precision there needs a different fix
   const c = walker.camera, inAir = !walker.indoors && (!!drone?.active || helicopter.seat !== "none" || (walker.flying && !walker.inFirstPerson));
   c.minZ = nearPlane(inAir, c.position.y - groundAt(c.position.x, c.position.z));
@@ -302,6 +320,14 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
     walker.showFront(on);
   },
   look: (l) => { walker.setLook(l); net.setLook(l); syncNpc(); },
+  preview: (kind) => {
+    const face = walker.avatarView.face;
+    if (kind === "smile") face.express("happy", 1, CONFIG.avatar.face.previewSec);
+    else {
+      face.talk(CONFIG.avatar.face.previewLine);
+      game.events.emit("speech", { text: CONFIG.avatar.face.previewLine, x: walker.body.position.x, z: walker.body.position.z, seed: 0 }); // the peeps, here only
+    }
+  },
   account,
   guestName,
   multiplayer: {
@@ -336,6 +362,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
     };
   },
   get teleport() {
+    if (walker.onFootOnly) return undefined; // no jumping around mid tag
     return import.meta.env.DEV || account.admin ? (x: number, z: number) => {
       buildingAccess?.leave();
       walker.placeAt(x, groundAt(x, z) + 0.3, z, walker.pose.yaw);
@@ -343,6 +370,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   },
   pose: () => mapPose.pose,
   others: withSpecials,
+  race: { view: () => race.view, route: () => raceRoute.current, refresh: () => race.refresh() },
   me: () => (net.online ? net.name : null),
   meId: () => net.id,
   npcRoutes: () => (myNpc ? { stand: (b) => myNpc!.standAt(b), route: (a, b) => myNpc!.routeBetween(a, b) } : null),
@@ -358,9 +386,37 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
     },
   },
 }));
+// The daily race: its own green path along the walkways, separate from the player's waypoint, and a ring at the start then the finish.
+const raceBus = new EventBus();
+const raceRoute = game.add(new Route(raceBus, () => walker.body.position, () => !walker.indoors));
+addRaceHud(game.events);
+const race = game.add(new DailyRace(game.events, input, {
+  buildings: () => allBuildings.flatMap((b) => {
+    if (!b.id || !b.name) return [];
+    const footprint = b.footprint as [number, number][];
+    const { x, z } = centroid(footprint);
+    return [{ id: b.id, name: b.name, footprint, x, z }];
+  }),
+  spot: (x, z) => mapInfo?.data.landing(x, z, (px, pz) => chunkAvailable(mapInfo!.available, px, pz)) ?? null,
+  pos: () => walker.body.position,
+  onFoot: () => walker.enabled && !walker.riding && !walker.squirrel && !walker.flying && !walker.seated && !walker.netState.glide && !walker.netState.web && (helicopter?.seat ?? "none") === "none",
+  online: () => net.online,
+  tagging: () => walker.onFootOnly,
+  talking: () => walker.talkingTo !== null,
+  guide: (goal) => raceBus.emit("waypointChanged", { waypoint: goal }),
+  warp: (to) => { buildingAccess?.leave(); walker.placeAt(to.x, groundAt(to.x, to.z) + 0.3, to.z, walker.pose.yaw); },
+  ask: (route) => net.askRace(route),
+  post: (route, sec) => { void account.token().then((token) => net.postRace(route, sec, token)); },
+}));
+net.onRaceBoard = (route, board) => race.receive(route, board);
+hud.minimap.race = () => ({ view: race.view, route: raceRoute.current });
+const raceAt = (finish: boolean) => ({ get current() { const v = race.view; return v && v.running === finish ? (finish ? v.to : v.from) : null; } });
+game.add(new WaypointBeacon(scene, raceAt(false), (x, z) => groundAt(x, z), () => !walker.indoors, CONFIG.race.ring));
+game.add(new WaypointBeacon(scene, raceAt(true), (x, z) => groundAt(x, z), () => !walker.indoors, CONFIG.race.ring));
+game.add(new WaypointBeacon(scene, raceAt(true), (x, z) => groundAt(x, z), () => !walker.indoors, CONFIG.race.beam));
 game.add({ // K: reset when stuck, to the closest open ground, or the inside of the entrance when indoors
   update: () => {
-    if (!input.pressed("KeyK")) return;
+    if (!input.pressed("KeyK") || race.running) return; // during a race K goes back to its start
     if (walker.indoors && buildingAccess) { buildingAccess.respawnInside(); return; } // back to the inside of the door you came in by
     const p = walker.body.position, spot = mapInfo?.data.landing(p.x, p.z, (x, z) => chunkAvailable(mapInfo!.available, x, z)) ?? { x: p.x, z: p.z };
     walker.placeAt(spot.x, groundAt(spot.x, spot.z) + 0.3, spot.z, walker.pose.yaw);
@@ -505,6 +561,7 @@ async function prepareWorld(): Promise<void> {
   if (terrain) loadCylinderInPrism(scene, groundAt, colliders);
   if (terrain) loadAlumniBronze(scene, groundAt, colliders);
   if (terrain) loadButtrickStatue(scene, groundAt);
+  if (terrain) loadConditionOfMan(scene, groundAt, colliders);
   if (terrain) {
     const layers = [terrain.layer, buildings, paths].filter((layer) => layer !== null);
     streamer = game.add(new ChunkManager(() => walker.body.position, terrain.available, layers));
@@ -527,10 +584,11 @@ async function prepareWorld(): Promise<void> {
   walker.terrainAt = groundSurface;
   buildRamps(scene, groundSurface);
   net.heightAt = driveSurface;
+  game.add(new Tag(scene, game.events, input, walker, net, driveSurface));
   if (!mobile && CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
   snowballs = game.add(new Snowballs(scene, input, game.events, walker, groundAt, {
     connected: () => net.online,
-    canThrow: () => input.active && walker.enabled && !walker.down && !walker.indoors && !walker.riding
+    canThrow: () => input.active && walker.enabled && !walker.onFootOnly && !walker.down && !walker.indoors && !walker.riding
       && !walker.flying && !walker.squirrel
       && document.querySelector<HTMLElement>(".u-screen")?.hidden === true,
     snowAt: (material, x, z, up) => isGroundSnowMaterial(material) ? groundSnowAt(weather.groundSnowCover, x, z, up) : 0,
@@ -544,6 +602,7 @@ async function prepareWorld(): Promise<void> {
   task("crowd", "start");
   await new Promise<void>((r) => requestAnimationFrame(() => r())); // let the checklist paint before the synchronous build
   route.setWays(ways);
+  raceRoute.setWays(ways);
   const roads = ways.filter((r) => r.kind === "road" && !r.area);
   const onStreet = roadTest(roads, CONFIG.traffic.minRoadWidth);
   const junctions = findJunctions(roads);
@@ -574,6 +633,7 @@ async function prepareWorld(): Promise<void> {
   if (import.meta.env.DEV) Object.assign(window, { chancellor, mrC });
   syncNpc();
   const barks = game.add(new Barks(scene, crowd.headAt));
+  barks.onShown = (text, head, npc) => { crowd.spoke(npc, text); game.events.emit("speech", { text, x: head.x, z: head.z, seed: npc + 100 }); };
   crowd.onSpeak = (i, kind) => barks.say(i, kind);
   crowd.playerOdd = () => walker.squirrel !== null || walker.flying;
   crowd.playerOnWheels = () => walker.ridingTwoWheeler;
@@ -654,6 +714,13 @@ async function prepareWorld(): Promise<void> {
     (x, y, z) => net.furnitureOccupied(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
   ));
   if (import.meta.env.DEV) Object.assign(window, { roomPeople, professors }); // screenshot scripts count the sitters and professors
+  game.add(new Talk({ // before Furniture and Rides, which read E too: talking wins over a free seat and yields to rides
+    input, events: game.events, people: crowd, instant: mobile, caption: new Caption(document.getElementById("ui")!), weather: () => weather.kind, hour: () => time.hour, digest: () => fetchDigest(netUrl),
+    face: (at) => { walker.talkingTo = at; }, portrait,
+    player: () => (walker.indoors || !walker.enabled || document.querySelector<HTMLElement>(".u-screen")?.hidden === false ? null : {
+      ...walker.pose, dancing: walker.netState.emote === "dance", flying: walker.flying, riding: walker.riding, swimming: walker.swimming, disguised: walker.disguised, squirrel: !!walker.squirrel, seated: !!walker.sitting,
+    }),
+  }));
   game.add(new Furniture(scene, input, game.events, walker,
     () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...crowd.furnitureSeats, ...buildingSeats],
     (x, y, z) => net.furnitureOccupied(x, y, z) || roomPeople.occupies(x, y, z) || professors.occupies(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
@@ -676,7 +743,7 @@ async function prepareWorld(): Promise<void> {
   crowd.carSpeed = () => walker.motion.hs;
   crowd.pullOut = (x, z) => rides.pullOut(x, z);
   game.add(new WheelTrails(scene, walker, { snowCover: () => weather.groundSnowCover, rain: () => weather.rainAmount, rideKind: () => rides.rideKind, fsae: () => rides.drivingFsae, heightAt: driveSurface })); // snow tracks and rain spray behind the wheels
-  const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene, meteor)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing
+  const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene, meteor, () => race.running)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing
   menus.escapeHook = () => modeSwitch.escape(); // Esc lands the drone instead of pausing
   task("crowd", "done");
   for (const system of [lamps?.system, buildings?.visibility, buildings?.windowLighting, props, trees, grass, ambient, squirrels]) if (system) game.add(system);

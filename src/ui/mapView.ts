@@ -1,4 +1,5 @@
 import { CONFIG } from "../core/config";
+import type { RaceView } from "../systems/dailyRace";
 import type { System } from "../core/game";
 import { distToFootprint } from "../systems/landmarks";
 import type { BuildingJson } from "../world/buildings";
@@ -152,6 +153,8 @@ export class Minimap implements System {
   private zoomLevel = loadZoom();
   private readonly dpr = Math.min(2, window.devicePixelRatio || 1);
   private readonly touch = isTouchDevice();
+  /** Today's race, in green: its path while running, and the ring to head for. */
+  race: () => { view: RaceView | null; route: RouteView | null } = () => ({ view: null, route: null });
   private lastDrawAt = -Infinity;
   private lastKey = "";
   /** Other players in the room, drawn as coloured dots; past the rim they sit on it, pointing the way. */
@@ -194,10 +197,10 @@ export class Minimap implements System {
     const now = performance.now();
     if (this.touch && now - this.lastDrawAt < U.minimapMobileSec * 1000) return;
     const p = this.pose();
-    const wp = this.waypoint(), rt = this.route(), others = this.others();
+    const wp = this.waypoint(), rt = this.route(), others = this.others(), race = this.race(), goal = race.view && (race.view.running ? race.view.to : race.view.from);
     let otherKey = "";
-    for (const o of others) otherKey += `${o.id}:${Math.round(o.x)},${Math.round(o.z)};`;
-    const key = `${Math.round(p.x * 2)},${Math.round(p.z * 2)},${Math.round(p.yaw * 50)},${Math.round(p.camYaw * 50)},${this.zoomLevel},${wp ? `${Math.round(wp.x)},${Math.round(wp.z)}` : ""},${rt ? rt.pts.length : 0},${otherKey}`;
+    for (const o of others) otherKey += `${o.id}:${Math.round(o.x)},${Math.round(o.z)}${o.tag ? "!" : ""};`;
+    const key = `${Math.round(p.x * 2)},${Math.round(p.z * 2)},${Math.round(p.yaw * 50)},${Math.round(p.camYaw * 50)},${this.zoomLevel},${wp ? `${Math.round(wp.x)},${Math.round(wp.z)}` : ""},${rt ? rt.pts.length : 0},${goal ? Math.round(goal.x) : ""},${race.route ? race.route.pts.length : 0},${otherKey}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
     this.lastDrawAt = now;
@@ -212,13 +215,16 @@ export class Minimap implements System {
     g.translate(R, R); g.rotate(rot); g.scale(k, k);
     g.drawImage(d.canvas, -mx, -my);
     if (rt) strokeRoute(g, rt.pts, (x, zz) => { const [a, b] = worldToMap(d.bounds, d.pxPerM, x, zz); return [a - mx, b - my]; }, (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, U.route.color, U.route.outline);
+    if (race.route) strokeRoute(g, race.route.pts, (x, zz) => { const [a, b] = worldToMap(d.bounds, d.pxPerM, x, zz); return [a - mx, b - my]; }, (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, CONFIG.race.color, U.route.outline);
     g.restore();
     const mark = (dx: number, dz: number, draw: (r: number) => void, size: number) => {
       const m = minimapOffset(dx, dz, rot, radiusM, corner), r = W * (m.far ? size * 0.75 : size), at = Rs - r - W * 0.01;
       g.save(); g.translate(R + m.x * at, R + m.y * at); draw(r); g.restore();
     };
     for (const o of others) {
-      mark(o.x - p.x, o.z - p.z, (r) => { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fillStyle = playerColor(o.id); g.fill(); g.lineWidth = W * 0.012; g.strokeStyle = "#fff"; g.stroke(); }, 0.04);
+      mark(o.x - p.x, o.z - p.z, (r) => { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fillStyle = o.tag ? CONFIG.tag.color : playerColor(o.id); g.fill(); g.lineWidth = W * 0.012; g.strokeStyle = "#fff"; g.stroke();
+        if (o.tag) { g.beginPath(); g.arc(0, 0, r * 1.6, 0, Math.PI * 2); g.strokeStyle = CONFIG.tag.color; g.stroke(); }
+      }, o.tag ? 0.05 : 0.04);
     }
     if (wp) {
       mark(wp.x - p.x, wp.z - p.z, (r) => {
@@ -226,6 +232,7 @@ export class Minimap implements System {
         g.fillStyle = WAYPOINT_COLOR; g.fill(); g.lineWidth = W * 0.014; g.strokeStyle = "#3b3a36"; g.stroke();
       }, 0.05);
     }
+    if (goal) mark(goal.x - p.x, goal.z - p.z, (r) => { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.lineWidth = W * 0.022; g.strokeStyle = CONFIG.race.color; g.stroke(); }, 0.05);
     // Player arrow: always at the center, pointing up in heading-up mode.
     g.save(); g.translate(R, R); g.rotate(p.yaw - p.camYaw); // the map turns with the camera, so the arrow shows how far you face from it
     g.fillStyle = "#fff"; g.strokeStyle = "#3b3a36"; g.lineWidth = W * 0.012;

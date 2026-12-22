@@ -1,6 +1,7 @@
 import type { LoadTaskId, LoadTaskState } from "./loadTasks";
 import type { Mix } from "./mixer";
 import type { FunSettings } from "./save";
+import type { DialogueSpeech } from "../systems/voiceMath";
 
 // Typed event bus so systems never import each other. Add events to GameEvents as systems appear.
 export interface GameEvents {
@@ -14,6 +15,8 @@ export interface GameEvents {
   squirrelFound: { found: number; total: number }; // a golden squirrel was collected
   loadProgress: { done: number; total: number };
   loadTask: { id: LoadTaskId; state: LoadTaskState }; // one startup job began or finished, for the loading screen checklist
+  racePrompt: { text: string }; // the start ring of the daily race, empty hides it
+  raceTimer: { time: string; text: string }; // empty time hides the clock
   modeStatus: { text: string }; // solo mode line for the HUD, empty hides it
   furniturePrompt: { text: string };
   doorPrompt: { text: string; info?: boolean }; // info: nothing to press
@@ -26,6 +29,8 @@ export interface GameEvents {
   meteorApproach: { strength: number };
   meteorImpact: { strength: number; x: number; z: number; y: number; radius: number };
   bop: { slap: boolean; mine?: boolean }; // a punch or slap connected; mine: the player landed it on someone
+  talkPrompt: { text: string; talking?: boolean }; // E talks to someone in reach, empty hides it; talking: a conversation has E
+  speech: { text: string; x: number; z: number; seed: number; dialogue?: DialogueSpeech }; // someone says a line at a place; seed picks their voice
   honk: { x: number; z: number }; // a car horn at a place; the player's own, or a traffic car
   crash: { x: number; z: number; force: number }; // the player's car hit something hard; force is 0..1
   scrape: { x: number; z: number; force: number }; // the player's car scraped a wall; force is 0..1

@@ -1,13 +1,16 @@
 // Photo-fit massing: turns a spec's volumes into walls, roofs and a tower. Pure math plus mesh writes, no Babylon.
 import { CONFIG } from "../core/config";
-import { gridPoint } from "../../shared/grid";
+import { gridPoint, toGrid } from "../../shared/grid";
 import { addBeam } from "./interiorParts";
 import { addWaveRoof } from "./waveRoof";
 import { addSail } from "./buildingSails";
 import { addSculpture } from "./buildingSculpture";
 import { addCantedWindow } from "./buildingCantedWindows";
-import { addBoulder } from "./boulderGeometry";
+import { addBoulder, type BoulderKind } from "./boulderGeometry";
+import { addGardenStone, isGardenStone } from "./gardenStones";
 import { addGrassTuft } from "./grassTufts";
+import { addGardenKit } from "./gardenFurniture";
+import { addGardenPatch, addGardenPlant } from "./gardenPlants";
 import { addMedicalDrive } from "./medicalDrive";
 import { addCourtWall } from "./warrenFacade";
 import { addWarrenGarden } from "./warrenGarden";
@@ -15,12 +18,15 @@ import { addWarrenCourt } from "./warrenCourt";
 import { addEskind } from "./eskindExterior";
 import { addLangford } from "./langfordExterior";
 import type { ArchDoor, ArchHood, Loggia, Massing, Portico, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
-import { addWallFace, type WallFinish, addFlatRoof, addWalls, detailOf, emptyMesh, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
+import { addWallFace, type WallFinish, addFlatRoof, addWalls, detailOf, appendMesh, emptyMesh, levelsOf, markForSnow, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
 import { addPassage, addRoofCoping, addStoneCrown, addStoneRibs, face, gothicArch } from "./buildingMasonry";
 import { addCloisterBay, addCoveredVault } from "./buildingVault";
+import { addSlabSide } from "./slabSide";
 import { addAshlarPlinth, addFeatureWindow, addGableDormers, addOpenLantern, addQuoins, featureWindowFace, towerWindows } from "./buildingCollegiate";
 import { addBelfryCrown, addBelfryShaft } from "./buildingBelfry";
-import { addGroundPavement, addPavingBase, pavementLift } from "./buildingPaving";
+import { addGroundPavement, addPavingBase, pavementLift, raisedGround } from "./buildingPaving";
+import { addBedLitter, addPavingCourse, bedPatch, isBedTone, plantingGround } from "./gardenPaving";
+import { addGardenWall } from "./gardenWall";
 import { addCafeTable, addCourtFinish } from "./buildingCafe";
 import { addSitedWalls, terrainSurfaceAt } from "./buildingFacadeGrade";
 import { doorOpening, openingsOverlap, windowAgainstCorner, windowBeyondWall, type FacadeOpening } from "./buildingFacadeOpenings";
@@ -875,7 +881,22 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
       const pavers = M.collegiate.pavers;
       addGroundPavement(roofs, ring, lift, pavers.color, surface, pavers);
     }
+    else if (pavement.tone in M.garden.lift) { // opt-in Garland rock garden ground
+      const ground = raisedGround(mass.grid, pavement, baseY, groundAt);
+      const [dark, light] = M.garden.patch.range;
+      const shade = isBedTone(pavement.tone) ? (x: number, z: number) => dark! + (light! - dark!) * bedPatch(...toGrid(mass.grid, x, z)) : undefined;
+      if (pavement.tone === "gardenPaving" && elevation === undefined) addPavingBase(roofs, ring, lift, ground);
+      addGroundPavement(roofs, ring, lift, M.tones[pavement.tone], ground, undefined, undefined, shade);
+      addBedLitter(levelsOf(roofs).near, mass.grid, pavement, baseY, groundAt);
+    }
     else addGroundPavement(roofs, ring, lift, M.tones[pavement.tone], surface);
+  }
+  for (const course of mass.pavingCourses ?? []) { // opt-in paving blocks (Garland rock garden)
+    yield;
+    const levels = levelsOf(roofs), nearFrom = levels.near.positions.length / 3, farFrom = levels.far.positions.length / 3;
+    addPavingCourse(levels, mass.grid, course, baseY, groundAt);
+    markForSnow(levels.near, nearFrom, "rise"); // the blocks rise with their slab under lying snow
+    markForSnow(levels.far, farFrom, "rise");
   }
   for (const paint of mass.groundPaint ?? []) { // opt-in field paint (Recreation Center), draped on the terrain in layers
     yield;
@@ -952,7 +973,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   if (mass.roofStrips) addRoofStrips(roofs, mass.grid, mass.roofStrips, baseY); // opt-in roof slots (Recreation Center)
   for (const g of mass.parapetGables ?? []) { // opt-in masonry parapet gables (Garland Hall)
     const p = featureWindowFace(mass.grid, { u: g.u, w: g.w, axis: g.axis, flip: g.flip, y: g.eave, width: g.width, height: 0 }, baseY);
-    addParapetGable(roofs, p.x, p.z, p.nx, p.nz, p.y, g, M.tones[g.tone ?? "garlandGableBrick"], M.tones.limestone);
+    addParapetGable(roofs, p.x, p.z, p.nx, p.nz, p.y, g, M.tones[g.tone ?? "garlandGableBrick"], M.tones.limestone, g.facade ? facade.wallsFor?.(g.facade) : undefined);
   }
   for (const win of mass.canted ?? []) addCantedWindow(roofs, mass.grid, win, baseY); // opt-in leaning ribbon windows (Round Wing)
   for (const sail of mass.sails ?? []) addSail(roofs, mass.grid, sail, baseY); // opt-in tensile shade sails (Zerfoss courtyard)
@@ -961,13 +982,35 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
       [to[0], to[1], baseY + to[2]], width, depth, M.tones[tone]);
   }
   for (const sculpture of mass.sculptures ?? []) addSculpture(roofs, mass.grid, sculpture, groundAt); // opt-in lawn sculptures
+  for (const wall of mass.gardenWalls ?? []) { // opt-in low masonry walls along a line (Garland rock garden)
+    yield;
+    addGardenWall(roofs, levelsOf(roofs), mass.grid, wall, baseY, groundAt);
+  }
+  const plantingAt = plantingGround(mass, baseY, groundAt); // soil in raised garden beds carries the rocks and tufts
   for (const b of mass.boulders ?? []) { // opt-in landscape boulders (Garland rock garden); y lifts the base, e.g. onto a plinth
-    const [x, z] = gridPoint(mass.grid, b.u, b.w);
-    addBoulder(roofs, { x, y: groundAt(x, z) + (b.y ?? 0), z, size: b.size, yaw: (mass.grid + (b.turn ?? 0)) * RAD, kind: b.kind, seed: b.seed });
+    const [x, z] = gridPoint(mass.grid, b.u, b.w), y = plantingAt(x, z), yaw = (mass.grid + (b.turn ?? 0)) * RAD;
+    if (isGardenStone(b)) { // sunk by as much as the ground falls away under its foot
+      const r = Math.max(b.size[0], b.size[2]) / 2;
+      const low = Math.min(...[[r, 0], [-r, 0], [0, r], [0, -r]].map(([dx, dz]) => plantingAt(x + dx!, z + dz!)));
+      const stone = { x, y: y + (b.y ?? 0), z, size: b.size, yaw, kind: b.kind, seed: b.seed, shape: b.shape, drop: Math.max(0, y - low) };
+      const { near, far } = levelsOf(roofs);
+      const first = near.positions.length / 3, light = emptyMesh();
+      addGardenStone(near, stone);
+      addGardenStone(light, { ...stone, far: true });
+      markForSnow(near, first, "still"); // a rock must not come apart when snow lifts flat faces
+      markForSnow(light, 0, "still");
+      appendMesh(far, light);
+      appendMesh(roofs.solid ??= emptyMesh(), light); // players bump into the light one
+    } else addBoulder(roofs, { x, y: y + (b.y ?? 0), z, size: b.size, yaw, kind: b.kind as BoulderKind, seed: b.seed });
   }
   for (const t of mass.tufts ?? []) { // opt-in grass tufts (Garland rock garden)
     const [x, z] = gridPoint(mass.grid, t.u, t.w);
-    addGrassTuft(roofs, { x, y: groundAt(x, z), z, height: t.h, radius: t.r, seed: t.seed, dry: t.dry });
+    addGrassTuft(roofs, { x, y: plantingAt(x, z), z, height: t.h, radius: t.r, seed: t.seed, dry: t.dry });
+  }
+  for (const p of mass.plants ?? []) { // opt-in planted beds: trees, shrubs, grasses and litter (Garland rock garden)
+    yield;
+    if ("points" in p) addGardenPatch(roofs, mass.grid, p, plantingAt);
+    else addGardenPlant(roofs, mass.grid, p, plantingAt);
   }
   for (const panel of panels) addFeatureWindow(roofs, panel);
   for (const sl of slabs) {
@@ -976,6 +1019,11 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     const color = sl.tone ? M.tones[sl.tone] : sl.brick ? M.tones.brick : K.stone;
     const sx = sl.w[1] - sl.w[0], sz = sl.u[1] - sl.u[0];
     const bearing = mass.grid + (sl.turn ?? 0), yaw = bearing * RAD;
+    if (sl.only && sl.y0 !== undefined) { // opt-in single side: joint lines, reveals, panes, and reflective glass (Garland Hall)
+      const target = sl.mirror ? (roofs.glass ??= emptyMesh()) : roofs;
+      addSlabSide(target, cx, baseY + sl.y0, cz, sx, sl.h, sz, bearing, sl.only, sl.mirror ? [color[0]!, color[1]!, color[2]!, sl.mirror.clear] : color, sl.mirror?.calm);
+      continue;
+    }
     const finish = (sl.tone === "brick" || (!sl.tone && sl.brick)) && !sl.ashlar ? brickFinish : undefined;
     const skin = sl.facade ? facade.wallsFor?.(sl.facade) : undefined;
     if (skin && sl.y0 !== undefined) { // textured pier: the four sides only, at the same texture scale as the walls
@@ -991,7 +1039,8 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     if (sl.y0 !== undefined) {
       const bottom = sl.foundation ? Math.min(sl.y0, -CONFIG.terrain.buildingSkirt) : sl.y0;
       const target = sl.tone === "festoon" ? (roofs.lamps ??= emptyMesh()) : roofs;
-      addBox(target, cx, baseY + bottom, cz, sx, sl.y0 + sl.h - bottom, sz, yaw, color, sl.faceW, finish);
+      const over = sl.tone === "festoon" || sl.tone === "glass" || sl.tone === "door" ? 0 : M.slabOver;
+      addBox(target, cx, baseY + bottom, cz, sx + 2 * over, sl.y0 + sl.h - bottom + over, sz + 2 * over, yaw, color, sl.faceW, finish);
       continue;
     }
     const { bottom, top } = sl.onGround ? (sl.rise === undefined ? { bottom: groundAt(cx, cz) - 0.3, top: groundAt(cx, cz) + sl.h } : { bottom: groundAt(cx, cz) + sl.rise, top: groundAt(cx, cz) + sl.rise + sl.h }) : slabSpan(baseY, groundAt(cx, cz), sl.h);
@@ -1012,6 +1061,11 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
       const [dx, dz] = gridPoint(bearing, (i + 0.5) * du - sz / 2, (j + 0.5) * dw - sx / 2);
       addBox(roofs, cx + dx, top + M.capH, cz + dz, dw, M.checkerH, du, yaw, M.tones[ck.tone]);
     }
+  }
+  if (mass.gardenKit) { // opt-in rails, benches, signs and tables (Garland rock garden)
+    const first = roofs.positions.length / 3;
+    addGardenKit(roofs, mass, baseY, groundAt);
+    markForSnow(roofs, first, "still");
   }
   const table = M.patioTable;
   for (const seat of mass.patioTables ?? []) {

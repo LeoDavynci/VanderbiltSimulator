@@ -2,6 +2,9 @@ import { strikeIsKick, strikeSide, type MountedAction } from "./mountedStrike";
 import type { PlayingEmote } from "./emotes";
 import { reach, ridePose } from "./rideFit";
 import { CONFIG } from "../core/config";
+import { setHand, type HandShape } from "./hand";
+import { FACE_REST } from "./facePose";
+import { emotePose, waveArm } from "./emotePose";
 
 const A = CONFIG.avatar;
 const S = CONFIG.student, B = CONFIG.riderBody, G = A.gait;
@@ -42,6 +45,7 @@ export interface AvatarState {
   idleT?: number; // seconds standing still, drives fidgets, looks and the stretch
   noStretch?: boolean; // skip the big arms-up stretch (the player: it read as random hands in the air)
   landT?: number; landVy?: number; // seconds since touching down and the vertical speed at impact (negative)
+  player?: boolean; // local, undisguised walker
   style?: GaitStyle;
   wait?: boolean; // waiting at a crosswalk
   chat?: { talk: boolean; t: number } | null; // talking or listening, t seconds into this turn
@@ -91,7 +95,16 @@ export function strideLen(speed: number, mul = 1): number {
 
 /** Swing angles are positive forward (arms and legs), lean is positive forward, drop, shiftZ and hipX are meters.
  * Knee and elbow are flex angles (>= 0). Twist turns the shoulders, roll tips the trunk sideways. */
-export interface AvatarPose {
+/** The fine joints, all neutral unless something sets them: chest and neck bend (X, positive forward) and turn (Y), shoulder shrug,
+ * forearm twist, wrist bend toward the palm, finger curls (0..1, curl is the three finger mitten) and toe bend. L and R are the sides. */
+export const JOINT_REST = {
+  chestLift: 0, chestX: 0, chestY: 0, neckX: 0, neckY: 0, shrugL: 0, shrugR: 0, turnL: 0, turnR: 0, twistL: 0, twistR: 0, wristL: 0, wristR: 0,
+  thumbL: 0, thumbR: 0, indexL: 0, indexR: 0, curlL: 0, curlR: 0, toeL: 0, toeR: 0,
+  ...FACE_REST,
+};
+export type JointPose = typeof JOINT_REST;
+
+export interface AvatarPose extends JointPose {
   legIn: number; flat: number; // thighs angled inward, and feet held level
   legL: number; legR: number; armL: number; armR: number; armOut: number; outR: number; lean: number; drop: number; shiftZ: number;
   kneeL: number; kneeR: number; elbowL: number; elbowR: number; twist: number; roll: number; hipX: number;
@@ -229,55 +242,10 @@ function handsPose(p: AvatarPose, s: AvatarState): AvatarPose {
   switch (s.hands) {
     case "look": return { ...p, armR: 0.5, elbowR: 1.5, outR: 0, nod: p.nod + 0.8, lean: p.lean + 0.1 }; // slouched over a phone held low at the belly
     case "call": return { ...p, armR: 0.25, elbowR: 2.5, outR: 0.2, nod: p.nod + 0.05, tilt: p.tilt + 0.07 }; // elbow at the side, forearm up to the ear
-    case "wave": return { ...p, armR: 2.5, elbowR: 0.6 + Math.sin(s.time * 14) * 0.35, outR: 0.25 };
+    case "wave": return waveArm(p, s.time);
     case "umbrella": return { ...p, armR: 2.2, elbowR: 0.9, outR: 0.12 }; // right fist up holding an umbrella over the head
     case "cover": return { ...p, armL: 2.6, armR: 2.6, elbowL: 1.9, elbowR: 1.9, armOut: 0.15, nod: p.nod + 0.2 };
     default: return p;
-  }
-}
-
-function emotePose(p: AvatarPose, action: PlayingEmote): AvatarPose {
-  const E = CONFIG.emotes;
-  const k = envelope(action.elapsed, E.duration[action.kind], action.kind === "crawl" ? E.crawl.ease : E.easeSec);
-  if (!k) return p;
-  switch (action.kind) {
-    case "wave": {
-      const w = E.wave;
-      return { ...p, armR: lerp(p.armR, w.arm, k), elbowR: lerp(p.elbowR, w.elbow + Math.sin(action.elapsed * w.rate) * w.swing, k), outR: lerp(p.outR, w.out, k) };
-    }
-    case "clap": {
-      const c = E.clap, hands = lerp(c.close, c.open, (1 + Math.cos(action.elapsed * c.rate)) / 2);
-      return { ...p, armL: lerp(p.armL, c.arm, k), armR: lerp(p.armR, c.arm, k), elbowL: lerp(p.elbowL, c.elbow, k), elbowR: lerp(p.elbowR, c.elbow, k), armOut: lerp(p.armOut, hands, k) };
-    }
-    case "cheer": {
-      const c = E.cheer, pump = Math.sin(action.elapsed * c.rate) * c.swing;
-      return { ...p, armL: lerp(p.armL, c.arm + pump, k), armR: lerp(p.armR, c.arm - pump, k), elbowL: lerp(p.elbowL, c.elbow, k), elbowR: lerp(p.elbowR, c.elbow, k), armOut: lerp(p.armOut, c.out, k) };
-    }
-    case "dance": {
-      const d = E.dance, sway = Math.sin(action.elapsed * d.rate);
-      return { ...p, armL: lerp(p.armL, d.arm + sway * d.swing, k), armR: lerp(p.armR, d.arm - sway * d.swing, k), elbowL: lerp(p.elbowL, d.elbow, k), elbowR: lerp(p.elbowR, d.elbow, k), armOut: lerp(p.armOut, d.out, k), twist: p.twist + d.twist * sway * k, hipX: p.hipX + d.hip * sway * k, drop: p.drop - d.drop * Math.abs(sway) * k, kneeL: p.kneeL + d.knee * Math.max(sway, 0) * k, kneeR: p.kneeR + d.knee * Math.max(-sway, 0) * k };
-    }
-    case "point": {
-      const q = E.point;
-      return { ...p, armR: lerp(p.armR, q.arm + Math.max(0, Math.sin(action.elapsed * q.rate)) * q.jab, k), elbowR: lerp(p.elbowR, q.elbow, k), outR: lerp(p.outR, -p.armOut, k), lean: lerp(p.lean, q.lean, k) };
-    }
-    case "laugh": {
-      const l = E.laugh, shake = Math.abs(Math.sin(action.elapsed * l.rate)), rock = Math.sin(action.elapsed * l.rockRate);
-      return { ...p, armL: lerp(p.armL, l.arm, k), armR: lerp(p.armR, l.arm, k), elbowL: lerp(p.elbowL, l.elbow, k), elbowR: lerp(p.elbowR, l.elbow, k), armOut: lerp(p.armOut, l.in, k),
-        lean: lerp(p.lean, l.lean + l.rock * rock, k), nod: p.nod + (l.nod - l.rock * rock) * k, drop: p.drop - l.bounce * shake * k, kneeL: p.kneeL + l.knee * shake * k, kneeR: p.kneeR + l.knee * shake * k };
-    }
-    case "crawl": {
-      const c = E.crawl, step = Math.sin(action.elapsed * c.rate) * c.step;
-      return { ...p, pitch: lerp(p.pitch, c.pitch, k), drop: lerp(p.drop, c.drop, k), shiftZ: lerp(p.shiftZ, c.shiftZ, k), lean: lerp(p.lean, 0, k), flat: lerp(p.flat, 0, k),
-        legL: lerp(p.legL, c.pitch - step, k), legR: lerp(p.legR, c.pitch + step, k), kneeL: lerp(p.kneeL, c.knee, k), kneeR: lerp(p.kneeR, c.knee, k),
-        armL: lerp(p.armL, c.pitch + step, k), armR: lerp(p.armR, c.pitch - step, k), elbowL: lerp(p.elbowL, c.elbow, k), elbowR: lerp(p.elbowR, c.elbow, k),
-        armOut: lerp(p.armOut, 0, k), nod: lerp(p.nod, c.nod, k) };
-    }
-    case "sixSeven": {
-      const q = E.sixSeven, s = Math.sin(action.elapsed * q.rate);
-      return { ...p, armL: lerp(p.armL, q.arm + s * q.swing, k), armR: lerp(p.armR, q.arm - s * q.swing, k), elbowL: lerp(p.elbowL, q.elbow + s * q.bend, k), elbowR: lerp(p.elbowR, q.elbow - s * q.bend, k),
-        armOut: lerp(p.armOut, q.out, k), outR: lerp(p.outR, 0, k) };
-    }
   }
 }
 
@@ -303,15 +271,31 @@ function mountedStrikePose(p: AvatarPose, action: MountedAction): AvatarPose {
     : { ...p, armL: lerp(p.armL, arm, k), elbowL: lerp(p.elbowL, elbow, k), armOut: p.armOut + out * k, outR: p.outR - out * k, twist: p.twist - twist * k };
 }
 
+/** Emotes that need the cup arm too. */
+const TWO_HANDED: ReadonlySet<string> = new Set(["clap", "cheer", "dance", "laugh", "crawl", "sixSeven"]);
+
+/** Pure: the hand shapes that suit what the body is doing. */
+function handShapes(p: AvatarPose, s: AvatarState): AvatarPose {
+  const both = (shape: HandShape) => setHand(setHand(p, 0, shape), 1, shape);
+  p = both(s.ride || s.web || s.glide || s.pilot || s.mode !== "walk" ? "grip" : "relaxed");
+  if (s.hands === "wave") p = setHand(p, 1, "open");
+  if (s.hands === "look" || s.hands === "call" || s.hands === "umbrella") p = setHand(p, 1, "grip");
+  if (s.cup && !s.ride) p = setHand(p, 0, "grip");
+  if (s.punchP != null) p = setHand(p, 1, "fist");
+  return p;
+}
+
 export function avatarPose(s: AvatarState): AvatarPose {
-  let p = basePose(s);
+  let p = handShapes(basePose(s), s);
   if (s.swim) return p;
   if (s.hands) p = handsPose(p, s);
-  if (s.emote) p = emotePose(p, s.emote);
+  if (s.emote) p = emotePose(p, s.seat ? { ...s.emote, upperOnly: true } : s.emote);
   if (s.mountedStrike && s.ride) p = mountedStrikePose(p, s.mountedStrike);
   if (s.play) p = playPose(p, s);
   if (s.throwP != null) p = throwPose(p, s.throwP);
-  if (s.cup && !s.ride) p = { ...p, armL: 0.15, elbowL: Math.PI / 2, armOut: 0.03 };
+  if (s.cup && !s.ride && !(s.emote && TWO_HANDED.has(s.emote.kind))) p = s.player
+    ? { ...p, armL: p.lean + p.chestX, turnL: 0, elbowL: Math.PI / 2, armOut: A.player.cupOut, outR: p.outR + p.armOut - A.player.cupOut }
+    : { ...p, armL: 0.15, elbowL: Math.PI / 2, armOut: 0.03 };
   if (s.sip) p = { ...p, armL: lerp(p.armL, 1.9, s.sip), elbowL: lerp(p.elbowL, 2.3, s.sip), nod: p.nod - 0.1 * s.sip };
   if (s.glance) p = { ...p, look: p.look + s.glance };
   const q = s.punchP;
@@ -351,7 +335,7 @@ export function zipFlingPose(t: number, sec: number, hand: 0 | 1, flip: boolean)
 
 function basePose(s: AvatarState): AvatarPose {
   const p: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, outR: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: A.elbowRest, elbowR: A.elbowRest, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, spin: 0, pitch: 0, legIn: 0, flat: 0,
-    footL: 0, footR: 0, sway: 0, look: 0, nod: 0, bank: 0 };
+    footL: 0, footR: 0, sway: 0, look: 0, nod: 0, bank: 0, ...JOINT_REST };
   if (s.swim) {
     const depth = s.swim, effort = clamp01(s.speed / CONFIG.swim.sprint);
     const phase = s.time * TAU * CONFIG.swim.strokeHz;
@@ -432,7 +416,9 @@ function groundPose(s: AvatarState, p: AvatarPose): AvatarPose {
   const idleT = s.idleT ?? 0, I = A.idle, W = A.wait, C = A.chat, ST = I.stretch;
 
   // Idle weight shift: positive puts the weight on the right leg; the free leg relaxes with its heel up.
-  const shift = still * holdWave(TAU * (idleT + seed * I.seedSec) / I.shiftSec);
+  const player = s.player && !s.emote && !s.pilot && s.throwP == null && s.punchP == null;
+  const P = A.player;
+  const shift = still * holdWave(TAU * (idleT + seed * I.seedSec) / (player ? P.idleSec : I.shiftSec));
   let pitchL = -I.relaxHeel * Math.max(0, shift), pitchR = -I.relaxHeel * Math.max(0, -shift);
   if (s.wait) pitchR = W.tap * still * Math.max(0, Math.sin(TAU * W.tapHz * t)); // toe tap, heel down
   // Stretch: a long idle ends in a big reach overhead, up on the toes.
@@ -455,18 +441,59 @@ function groundPose(s: AvatarState, p: AvatarPose): AvatarPose {
   if (uR < duty || e < 0.02) hip = Math.min(hip, hipLimit(aR));
   const ikL = reach(aL.z, hip - aL.y, B.thigh, B.shin, false), ikR = reach(aR.z, hip - aR.y, B.thigh, B.shin, false);
 
-  const amp = lerp(A.walkSwing, A.runSwing, runT) * move * st.arms, sw = Math.sin(s.phase) * amp;
-  const elbow = (arm: number): number => A.elbowRest + st.elbow + move * lerp(A.elbowWalk, A.elbowRun, runT) + A.elbowSwing * Math.max(0, arm) * move;
-  const armMid = (G.armFwd - A.walkSwingBack * (1 - runT)) * move; // a walk swings further back than forward
-  let armL = -sw * A.armScale + armMid, armR = sw * A.armScale + armMid;
-  let elbowL = elbow(armL), elbowR = elbow(armR), armOut = A.armRestOut + st.out + I.breathOut * still * breathe;
-  const hipX = -A.hipShift * st.sway * move * Math.cos(s.phase - midL) + I.shiftHip * shift;
+  // Weight: the chest folds just after each heel strike, shoulders and forearms arrive late, and both trail a change of speed.
+  const late = s.phase - G.lag, load = lerp(G.chestWalk, G.chestRun, runT) * Math.cos(2 * (late - Math.PI / 2)) * move;
+  const accel = Math.min(Math.max(s.accel ?? 0, -G.accelMax), G.accelMax), turn = Math.min(Math.max(s.yawRate ?? 0, -G.yawRateMax), G.yawRateMax);
+  const chestX = load - accel * G.accelChest, drag = G.dragElbow * Math.sin(late) * move;
+  // Toes stay on the ground while the heel lifts, then straighten in the air. Standing, both feet count as down.
+  const toe = (u: number, pitch: number) => Math.max(0, -pitch) * lerp(1, 1 - clamp01((u - duty) / G.toeRelease), move);
+  const hipX = -A.hipShift * st.sway * move * Math.cos(s.phase - midL) + (player ? P.idleShift : I.shiftHip) * shift;
   const accelLean = Math.min(Math.max((s.accel ?? 0) * G.accelLean, -G.accelLeanMax), G.accelLeanMax);
-  let lean = A.leanRun * clamp01(v / S.sprint) + st.slouch + accelLean + L.lean * squash;
+  let armL, armR, elbowL, elbowR, armOut, lean, twist, chestY, shoulderRoll;
   const drop = hip - B.hipY;
   let look = 0, nod = 0;
 
-  if (idleT > I.lookAfter && !s.chat) look = I.look * still * smoothstep01((idleT - I.lookAfter) / I.lookIn) * glance(idleT, I.lookSec, I.lookEase, seed + 11);
+  let turnL = 0, turnR = 0, chestLift = 0, neckY = turn * G.turnHead;
+  if (player) {
+    const strideValue = ([walk, run]: readonly [number, number]) => lerp(walk, run, runT) * move;
+    const drive = Math.sin(s.phase - P.armLag), forearm = Math.sin(late);
+    const swing = strideValue(P.swing) * drive + P.relaxArm * shift;
+    const back = P.armBack * move + accel * G.accelArm;
+    armL = -swing - back;
+    armR = swing - back;
+    armOut = P.armOut + P.driveOut * Math.abs(drive) * move + I.breathOut * still * breathe;
+    // Clear the pack on the backswing, especially when the chest is turned into a sprint.
+    turnL = -strideValue(P.elbowOut) * Math.max(0, drive);
+    turnR = -strideValue(P.elbowOut) * Math.max(0, -drive);
+    const bend = A.elbowRest + strideValue(P.elbow);
+    elbowL = bend + strideValue(P.pump) * Math.max(0, -forearm) + P.relaxArm * Math.max(0, -shift);
+    elbowR = bend + strideValue(P.pump) * Math.max(0, forearm) + P.relaxArm * Math.max(0, shift);
+    lean = strideValue(P.lean);
+    // The lower shirt and pelvis follow the leading leg. Turn the chest back past center and steady the gaze.
+    twist = strideValue(P.pelvis) * Math.sin(s.phase);
+    chestY = -twist - strideValue(P.shoulders) * forearm + turn * G.turnChest + P.idleTurn * shift;
+    neckY -= P.follow * (chestY + twist * (1 - A.headTwist));
+    shoulderRoll = strideValue(P.roll) * Math.cos(late) - P.idleRoll * shift;
+    chestLift = strideValue(P.bounce) * Math.cos(2 * late) + P.breathe * still * breathe;
+    const glanceIn = still * smoothstep01((idleT - P.glanceAfter) / I.lookIn);
+    look = P.glanceYaw * glanceIn * glance(idleT, P.glanceSec, I.lookEase, seed + 11);
+    nod = P.glancePitch * glanceIn * glance(idleT, P.glanceSec, I.lookEase, seed + 12);
+  } else {
+    const amp = lerp(A.walkSwing, A.runSwing, runT) * move * st.arms, sw = Math.sin(s.phase) * amp;
+    const elbow = (arm: number): number => A.elbowRest + st.elbow + move * lerp(A.elbowWalk, A.elbowRun, runT) + A.elbowSwing * Math.max(0, arm) * move;
+    const armMid = (G.armFwd - A.walkSwingBack * (1 - runT)) * move; // a walk swings further back than forward
+    armL = -sw * A.armScale + armMid - accel * G.accelArm;
+    armR = sw * A.armScale + armMid - accel * G.accelArm;
+    elbowL = elbow(armL) + Math.max(0, -drag);
+    elbowR = elbow(armR) + Math.max(0, drag);
+    armOut = A.armRestOut + st.out + I.breathOut * still * breathe;
+    twist = -sw * A.twist;
+    chestY = -G.shoulderTurn * Math.sin(late) * move + turn * G.turnChest;
+    shoulderRoll = Math.cos(s.phase) * A.roll * move + Math.sin(t * TAU * A.idleHz) * A.idleRoll * still - I.counterRoll * I.shiftHip * shift;
+    lean = A.leanRun * clamp01(v / S.sprint) + st.slouch;
+    if (idleT > I.lookAfter && !s.chat) look = I.look * still * smoothstep01((idleT - I.lookAfter) / I.lookIn) * glance(idleT, I.lookSec, I.lookEase, seed + 11);
+  }
+  lean += accelLean + L.lean * squash;
   if (s.wait) { // look both ways for cars, now and then a glance at the watch
     look = W.look * still * holdWave(TAU * (t + seed) / (2 * W.lookSec));
     const H = W.watch, watch = still * envelope(((t + seed * W.seedSec) % W.watchEvery) - (W.watchEvery - W.watchSec), W.watchSec, H.edge);
@@ -489,16 +516,17 @@ function groundPose(s: AvatarState, p: AvatarPose): AvatarPose {
   }
   if (squash > 0) { armOut += L.out * squash; armL += L.arm * squash; armR += L.arm * squash; nod += L.nod * squash; }
   // Runners bank into turns like a cyclist (centripetal over gravity); the turn rate is capped so a sudden about-face does not lurch.
-  const yawRate = Math.min(Math.max(s.yawRate ?? 0, -G.yawRateMax), G.yawRateMax);
-  const bank = -Math.min(Math.max(v * yawRate / S.gravity * G.bank * gaitT, -G.bankMax), G.bankMax);
+  const bank = -Math.min(Math.max(v * turn / S.gravity * G.bank * gaitT, -G.bankMax), G.bankMax);
 
   return {
     ...p,
     legL: ikL.angle, legR: ikR.angle, kneeL: ikL.bend, kneeR: ikR.bend, footL: aL.pitch, footR: aR.pitch, flat: 1,
     armL, armR, armOut, elbowL, elbowR,
-    twist: -sw * A.twist, // shoulders counter-rotate against the hips
-    roll: Math.cos(s.phase) * A.roll * move + Math.sin(t * TAU * A.idleHz) * A.idleRoll * still - I.counterRoll * I.shiftHip * shift,
+    twist, roll: shoulderRoll,
     hipX, sway: -Math.asin(Math.min(Math.max(hipX / (hip - B.ankle), -0.5), 0.5)), // legs roll under the shifted hips so the feet stay put
     lean, drop, look, nod, bank,
+    chestX, neckX: -chestX, // the head stays level over a folding chest
+    chestLift, chestY, neckY, turnL, turnR,
+    toeL: toe(uL, aL.pitch), toeR: toe(uR, aR.pitch),
   };
 }

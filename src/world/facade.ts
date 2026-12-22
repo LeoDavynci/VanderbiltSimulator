@@ -2,6 +2,7 @@ import { DynamicTexture, Scene, StandardMaterial, Texture, Color3 } from "@babyl
 import { paintCourtBrick } from "./warrenBrick";
 import { CONFIG } from "../core/config";
 
+import { drawGarlandMasonry } from "./garlandMasonry";
 import { facadeId, masonryTexture, wallPalette, type FacadeKey, type WallKind, type WindowStyle } from "./facadeKeys";
 export { facadeId, facadeKey, masonryTexture, wallPalette, type FacadeKey, type TrimKind, type WallKind, type WindowStyle } from "./facadeKeys";
 
@@ -183,6 +184,7 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
 
 function drawMasonry(ctx: CanvasRenderingContext2D, wall: WallKind): void {
   const m = F.rothschildMasonry, pal = wallPalette(wall);
+  if (wall === "brick_garland_pavilion" || wall === "brick_garland_hall" || wall === "stone_garland") { drawGarlandMasonry(ctx, wall, pal, rng(F.garlandMasonry.seed)); return; }
   const random = rng(m.seed);
   const clinker = wall === "brick_mayfield" ? F.palette.brick_rect.base : wall === "brick_paint_pink" || wall === "brick_garage_paint" || wall === "brick_nphc_buff" ? pal.base : m.clinker; // painted brick has no dark clinkers
   const width = m.size / m.columns, height = m.size / m.courses;

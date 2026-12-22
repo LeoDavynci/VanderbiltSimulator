@@ -58,6 +58,7 @@ The core loop is free exploration: pick a mode, move through the campus, find pl
 - Place discovery: the map shows "?" on a building until you have walked up to it, then its name. No separate log. The settings Profile tab counts places found alongside your other statistics.
 - Photo mode: free camera, depth of field, hide the HUD.
 - Optional goals later: acorn hunt as the squirrel, delivery route on the scooter.
+- Multiplayer tag: invite a nearby player, punch to pass "it", stay inside the ring, on foot only. A round is one minute and whoever is "it" at the end loses; anyone leaving ends it.
 
 **Camera.** Switch between first and third person at any time, third person by default, including while riding. Squirrel gets a lower, closer camera.
 
@@ -142,7 +143,7 @@ People make the campus feel alive, so crowds are part of the MVP, not a late pol
 - **Density.** 30 to 50 active NPCs near the player for MVP, scaling to a few hundred distributed across the map, with far NPCs simulated cheaply or hidden.
 - **Schedule.** Busy at class change times (for example on the hour), quiet in between, sparse at night. Simple state machine: walk, sit, stand and talk, enter or exit a building.
 - **Look.** 10 to 15 realistic human base models (3 LOD levels each) with color and clothing variants, mixing skin tones, backpacks, and seasonal clothes. Animations: walk, idle, sit, wave.
-- **Rendering.** Skeletal animation with thin instances and animation baking so hundreds of people cost a handful of draw calls.
+- **Rendering.** Thin instances so hundreds of people cost a handful of draw calls: jointed low-poly students at two distance levels (near through 40 m, far beyond), with a full skinned body only for scenes and direct moments with the player. Animation baking is deferred until profiling calls for it.
 - **Reactions.** Squirrel mode: NPCs occasionally stop and point. Scooter mode: they step aside.
 
 ## Technical architecture
