@@ -19,6 +19,7 @@ import { clipPolylineToChunks, densify, type Pt } from "./pathsGeometry";
 
 export interface PathJson { id: string; kind: string; width: number; points: Pt[]; holes?: Pt[][]; area?: true; brick?: true; pavers?: true }
 type HeightAt = (x: number, z: number) => number;
+const garland = (u: number, w: number): Pt => gridPoint(6.6, u, w);
 
 const C = CONFIG.paths;
 const S = CONFIG.pathStyle;
@@ -76,13 +77,22 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
       return [];
     case "way/1050096514":
       return [{ ...path, points: [...path.points.slice(0, 7), kissam(108.26, -44.64)] }];
-    // Garland Hall's fitted rain garden walk (shared/garlandGarden) and north apron replace the mapped stroke along the
-    // east face and its diagonal across the north-east bed.
+    // Garland Hall's rock garden walk (shared/garlandGarden/hardscape.ts) replaces the mapped stroke from the south sidewalk to the
+    // junction north of the plaza. What is left joins the walk's north end, with a spur to the plaza.
     case "way/259997583":
       return path.points.length === 7
-        ? [{ ...path, id: path.id + "#north", points: path.points.slice(0, 3) }, { ...path, id: path.id + "#south", points: path.points.slice(4) }]
+        ? [{ ...path, points: [...path.points.slice(0, 2), garland(-129.8, 143.2), garland(-134.2, 152.4)] },
+          { ...path, id: path.id + "#plaza", points: [garland(-129.8, 143.2), garland(-137.4, 143.6)] }]
         : [path];
-    // The fitted curved walk past Garland's north-east corner replaces these two short strokes through the rock garden.
+    // The path north of the Divinity School meets the walk south of its mapped line, along the triangle bed.
+    case "way/259997586":
+      return path.points.length > 4
+        ? [{ ...path, id: path.id + "#garland", width: 2.8, points: [[-135.4, 154], [-136.9, 158], [-138, 163.7], [-138.1, 170], [-136.8, 177], [-133.4, 186]].map(([u, w]) => garland(u!, w!)) },
+          { ...path, points: [garland(-133.4, 186), ...path.points.slice(3)] }]
+        : [path];
+    case "way/285022972":
+      return [{ ...path, points: [garland(-137, 164.4), ...path.points] }];
+    // The walk's curve past Garland's north-east corner replaces these two short strokes through the triangle bed.
     case "way/259997619":
     case "way/285022968":
       return [];

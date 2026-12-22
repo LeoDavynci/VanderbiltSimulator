@@ -194,10 +194,7 @@ const pavements: Pavement[] = [
   { points: [[-145, 182], [-135, 182], [-135, 199.5], [-145, 199.5]], tone: "divinityLanding" }, // dark stone landing (north-face.png)
   { points: [[CH_LAND, CH_FORE[0]], [CH_S, CH_FORE[0]], [CH_S, CH_FORE[1]], [CH_LAND, CH_FORE[1]]], y: CH_DOOR_Y, tone: "paving", foundation: true },
   { points: [[-207.5, CH_FORE[0]], [CH_LAND, CH_FORE[0]], [CH_LAND, CH_FORE[1]], [-207.5, CH_FORE[1]]], tone: "divinityLanding" },
-  // Dark ground at the foot of the west wing between Garland's walk and the wall (walk-top.png shows it dark; round 3
-  // validator read). Garland's walk east edge, converted from its 6.6 grid, runs from w 161.9 (south) to 162.85 (north),
-  // so the strip starts just east of it and never covers the walk.
-  { points: [[WW_S, 161.95], [-153.4, 162.9], [-153.4, WW[0]], [WW_S, WW[0]]], tone: "deck" },
+  // The ground between Garland's walk and the west wing is the rock garden's east bed (shared/garlandGarden/hardscape.ts).
 ];
 
 export const DIVINITY: Massing = {
