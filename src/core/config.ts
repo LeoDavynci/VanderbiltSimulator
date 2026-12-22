@@ -475,6 +475,90 @@ export const CONFIG = {
   // Harold Stirling Vanderbilt statue east of Buttrick Hall (src/world/buttrickStatue.ts; user-statue-front.png). grid, u, w match
   // the pedestal in shared/fitButtrick.ts. An original stylized robed figure, no likeness: meters, figure scale over its 2.1 m profile.
   buttrickStatue: { grid: 5.7, u: -252.0, w: 98.3, pedestal: 2.3, scale: 1.08, color: [0.3, 0.22, 0.15] as const, specular: [0.35, 0.3, 0.24] as const, power: 18 },
+  // Bronze "Condition of Man" (1998) and its wedge bed between Calhoun, Garland and Benson (src/world/conditionOfManStatue.ts).
+  // Sculpture frame: meters from the disc top, +y up, +z toward the east viewer (grid bearing `faces`), +x to that viewer's left (south).
+  conditionOfMan: {
+    grid: 6.6, u: -127.4, w: 105.5, faces: 82, collisionR: 0.62,
+    specular: [0.42, 0.42, 0.38] as const, power: 26, drawDistance: 140,
+    band: {
+      segments: 190, around: 28, middle: 0.55,
+      // Once round from the bottom, south side first: centre x, y, z, half width, roll in degrees, half thickness, outside belly.
+      // The roll gains half a turn per lap, so the strip has one side.
+      stations: [
+        [0.02, 0.09, -0.04, 0.225, -5, 0.044, 0.046], [0.26, 0.15, -0.03, 0.2, -12, 0.038, 0.038], [0.43, 0.33, -0.015, 0.17, -20, 0.03, 0.03],
+        [0.475, 0.56, 0, 0.155, -26, 0.024, 0.024], [0.43, 0.8, 0.005, 0.15, -33, 0.023, 0.02], [0.27, 1.0, 0.04, 0.142, -44, 0.022, 0.016],
+        [0.07, 1.075, 0.105, 0.132, -62, 0.021, 0.012], [-0.12, 1.01, 0.145, 0.118, -86, 0.02, 0.01], [-0.3, 0.83, 0.05, 0.132, -106, 0.021, 0.012],
+        [-0.42, 0.62, -0.07, 0.155, -124, 0.022, 0.02], [-0.445, 0.4, -0.13, 0.19, -140, 0.024, 0.03], [-0.34, 0.205, -0.09, 0.225, -159, 0.036, 0.038],
+        [-0.16, 0.112, -0.055, 0.235, -174, 0.043, 0.046],
+      ] as readonly (readonly number[])[],
+      tear: { at: 6.35, slant: 0.3, rise: 0.3, drop: 0.012, height: 0.03, nose: 1.6, rings: 18, reach: 0.3 },
+      dripAt: 5.35,
+      colors: {
+        grey: [0.66, 0.68, 0.61], brown: [0.6, 0.51, 0.39], gold: [0.62, 0.42, 0.2], lowNorth: [0.4, 0.3, 0.21], keel: [0.31, 0.32, 0.28],
+        floor: [0.46, 0.53, 0.47], hollow: [0.4, 0.32, 0.23], scuff: [0.76, 0.68, 0.57], drip: [0.92, 0.95, 0.86],
+      } as const,
+    },
+    post: { radius: 0.105, height: 0.12, color: [0.22, 0.185, 0.155] as const },
+    disc: {
+      size: [0.98, 1.18] as const, thick: 0.17, sides: 72, seed: 1998, wobble: 0.028, // x (north-south), z (east-west)
+      rim: [[0.985, 0, 0], [1.002, -0.08, 0.008], [1.01, -0.32, 0.016], [1.008, -0.56, 0.018], [0.996, -0.8, 0.018], [0.955, -1, 0.012], [0.4, -1, 0]] as readonly (readonly number[])[], // growth, depth, chipping
+      top: [0.48, 0.48, 0.43] as const, fleck: [0.62, 0.61, 0.55] as const, edge: [0.62, 0.59, 0.5] as const,
+    },
+    drum: { radius: 0.25, height: 0.74, color: [0.8, 0.75, 0.63] as const, stain: [0.6, 0.52, 0.4] as const },
+    figure: { sides: 9, torsoSides: 14, shine: [0.72, 0.64, 0.53] as const, radii: { head: 0.036, neck: 0.02, chest: 0.063, waist: 0.045, hip: 0.05, arm: 0.0215, thigh: 0.035, foot: 0.038 } },
+    // Four faceless figures in the ring. First side then second for arms and legs; a leg is knee, ankle and toe direction.
+    figures: [
+      { // Striding outside the south-west edge: one arm up on the band, one hand down pulling the next, back leg trailing.
+        pelvis: [0.42, 0.33, -0.31], waist: [0.415, 0.395, -0.3], chest: [0.41, 0.465, -0.275], neck: [0.4, 0.525, -0.25], head: [0.392, 0.58, -0.238],
+        hipSide: [1, 0, -0.25], chestSide: [1, 0.12, 0.2], look: [-0.2, 0.75, -0.65],
+        arms: [[[0.32, 0.385, -0.29], [0.272, 0.305, -0.215]], [[0.512, 0.59, -0.235], [0.532, 0.695, -0.172]]],
+        legs: [[[0.375, 0.2, -0.315], [0.315, 0.09, -0.262], [-0.75, -0.6, 0.1]], [[0.5, 0.26, -0.43], [0.43, 0.215, -0.33], [-0.55, 0.1, 0.75]]],
+        tone: [0.36, 0.29, 0.225],
+      },
+      { // Reclining on one hip, arm stretched up to the hand of the first, the other propped on the west lip.
+        pelvis: [0.085, 0.155, -0.02], waist: [0.115, 0.21, -0.025], chest: [0.14, 0.275, -0.05], neck: [0.155, 0.33, -0.068], head: [0.168, 0.383, -0.085],
+        hipSide: [0.55, 0.2, 0.75], chestSide: [0.98, 0.05, 0.12], look: [0.55, 0.15, -0.8],
+        arms: [[[0.073, 0.21, -0.15], [0.085, 0.137, -0.215]], [[0.225, 0.312, -0.125], [0.268, 0.29, -0.2]]],
+        legs: [[[-0.03, 0.2, -0.08], [-0.13, 0.15, -0.05], [-0.95, 0, 0.2]], [[-0.02, 0.185, 0.075], [-0.095, 0.133, 0.165], [-0.6, -0.1, 0.8]]],
+        tone: [0.27, 0.22, 0.18],
+      },
+      { // Crouched on the north floor, head bowed on the knees.
+        pelvis: [-0.225, 0.235, -0.01], waist: [-0.215, 0.3, -0.01], chest: [-0.165, 0.35, -0.01], neck: [-0.115, 0.355, -0.01], head: [-0.075, 0.33, -0.01],
+        hipSide: [0, 0, 1], chestSide: [0, 0, 1], look: [-0.1, -1, 0],
+        arms: [[[-0.085, 0.262, -0.09], [-0.075, 0.19, -0.03]], [[-0.085, 0.262, 0.07], [-0.07, 0.2, 0.01]]],
+        legs: [[[-0.085, 0.29, -0.052], [-0.145, 0.165, -0.05], [1, -0.15, -0.1]], [[-0.085, 0.29, 0.034], [-0.145, 0.165, 0.04], [1, -0.15, 0.1]]],
+        tone: [0.26, 0.21, 0.17],
+      },
+      { // Hanging upside down off the north-east edge, arms down toward the crouched one.
+        pelvis: [-0.362, 0.485, 0.2], waist: [-0.352, 0.41, 0.245], chest: [-0.34, 0.325, 0.255], neck: [-0.325, 0.25, 0.235], head: [-0.312, 0.19, 0.212],
+        hipSide: [1, 0.05, 0.1], chestSide: [1, -0.1, 0.05], look: [0.1, -0.4, 0.9],
+        arms: [[[-0.45, 0.285, 0.225], [-0.478, 0.385, 0.165]], [[-0.25, 0.185, 0.24], [-0.212, 0.098, 0.195]]],
+        legs: [[[-0.405, 0.575, 0.12], [-0.475, 0.592, 0.015], [-0.3, 0.75, -0.55]], [[-0.318, 0.58, 0.3], [-0.415, 0.6, 0.235], [-0.8, 0.35, -0.4]]],
+        tone: [0.43, 0.35, 0.27],
+      },
+    ],
+    // Bed outline between the mapped walks and the fitted walk behind the statue (src/world/paths.ts), as grid u, w.
+    bed: {
+      lift: 0.03, soil: [0.42, 0.29, 0.19] as const,
+      ring: [[-130.35, 102.55], [-129.3, 105.6], [-128.2, 108.4], [-121.3, 108.4], [-123.05, 107.22], [-126.62, 104.54], [-129.32, 102.86], [-130.12, 102.38]] as readonly (readonly [number, number])[],
+      tip: [-130.3, 102.55] as const,
+    },
+    walk: { points: [[-116.5, 109.35], [-119.5, 108.4], [-122.6, 106.6], [-126.2, 103.85], [-129, 102.1], [-132.2, 100.5]] as readonly (readonly [number, number])[], width: 2 },
+    cobbles: { seed: 71, size: [0.09, 0.2] as const, tries: 12000, max: 190, reach: 2.6, solid: 1.95, pack: 0.8,
+      colors: [[0.86, 0.66, 0.4], [0.78, 0.54, 0.29], [0.68, 0.42, 0.24], [0.92, 0.76, 0.52], [0.74, 0.56, 0.35], [0.82, 0.69, 0.48], [0.62, 0.39, 0.25]] as const },
+    leaves: { seed: 5, step: 0.09, size: [0.045, 0.1] as const, colors: [[0.72, 0.56, 0.41], [0.62, 0.44, 0.31], [0.82, 0.68, 0.52], [0.54, 0.38, 0.27], [0.7, 0.46, 0.29], [0.5, 0.39, 0.31]] as const },
+    clumps: { seed: 12, step: 0.42, keep: 0.86, height: [0.17, 0.27] as const, blades: 60, width: 0.0105, colors: [[0.38, 0.59, 0.18], [0.46, 0.67, 0.23], [0.31, 0.5, 0.15], [0.54, 0.64, 0.27]] as const },
+    plaque: { u: -129.5, w: 103.55, yaw: 128, stone: [0.4, 0.13, 0.36] as const, granite: [0.76, 0.73, 0.66] as const, plate: [0.27, 0.16] as const, rim: [0.68, 0.52, 0.26] as const,
+      face: "#4a3f33", ink: "#cdbb93", texture: [512, 304] as const, lines: ["\u201cCondition of Man\u201d", "1998"] as const, readDistance: 30 },
+    // Liriope islands across the walk junction: under the lamp to the east and under the redbuds to the south-east.
+    liriope: {
+      step: 0.34, height: [0.26, 0.38] as const, blades: 15, width: 0.024, colors: [[0.29, 0.45, 0.19], [0.37, 0.54, 0.24], [0.23, 0.38, 0.15], [0.45, 0.58, 0.3]] as const, soil: [0.27, 0.29, 0.16] as const,
+      rings: [
+        [[-127.6, 110.75], [-127.2, 114.2], [-125.6, 115.6], [-123.4, 114.6], [-122.6, 112.2], [-123.8, 110.75]],
+        [[-130.1, 110.75], [-129.8, 114], [-129.55, 117.2], [-130.9, 117.4], [-132.6, 115.2], [-134.6, 112.6], [-135.4, 110.75]],
+      ] as readonly (readonly (readonly [number, number])[])[],
+    },
+  },
   streetProps: {
     seed: 4417, hedgeSpacing: 4.5, hedgeGap: 0.9, hedgeKeep: 0.4, hedgeReach: 7, flowerKeep: 0.05, flowerReach: 3.5,
     lewisApproach: { x: -277.6, z: -856.4, clearRadius: 3 },
@@ -611,6 +695,7 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
     clearings: [
+      { grid: 6.6, u: [-135, -123.6], w: [101.6, 111.6] }, // "Condition of Man" and its bed: a lidar tree on the walk, and a survey redbud drawn as a shade tree (replanted below)
       { grid: 60.4, u: [-460, -447], w: [-46, -29] }, // KKG stair and garden
       { grid: 60.2, u: [-316, -300], w: [122, 133] }, // Kappa Sigma veranda
       // NPHC chapter markers and western stair landing.
@@ -834,6 +919,7 @@ export const CONFIG = {
       // Smaller trees on Rothschild's triangular lawn, clear of the east path.
       [58.9, -320.65, -65.9, 3.6, 1.05, "Amelanchier"],
       [58.9, -333.64, -65.1, 3.4, 1.12, "Amelanchier"],
+      [6.6, -132, 111.9, 6.2, 2.1, "Cercis"], [6.6, -132.45, 112.25, 5.6, 1.9, "Cercis"], // forked redbud in the liriope south-east of "Condition of Man"
     ] as readonly (readonly [number, number, number, number, number, string?])[],
     // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).

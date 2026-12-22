@@ -48,6 +48,7 @@ import { loadStreetProps } from "./world/streetProps";
 import { loadCylinderInPrism } from "./world/cylinderInPrism";
 import { loadAlumniBronze } from "./world/alumniBronze";
 import { loadButtrickStatue } from "./world/buttrickStatue";
+import { loadConditionOfMan } from "./world/conditionOfManStatue";
 import { Rides } from "./systems/rides";
 import { ModeSwitch } from "./systems/modeSwitch";
 import { Traffic } from "./systems/traffic";
@@ -560,6 +561,7 @@ async function prepareWorld(): Promise<void> {
   if (terrain) loadCylinderInPrism(scene, groundAt, colliders);
   if (terrain) loadAlumniBronze(scene, groundAt, colliders);
   if (terrain) loadButtrickStatue(scene, groundAt);
+  if (terrain) loadConditionOfMan(scene, groundAt, colliders);
   if (terrain) {
     const layers = [terrain.layer, buildings, paths].filter((layer) => layer !== null);
     streamer = game.add(new ChunkManager(() => walker.body.position, terrain.available, layers));

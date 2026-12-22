@@ -82,6 +82,9 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
       return path.points.length === 7
         ? [{ ...path, id: path.id + "#north", points: path.points.slice(0, 3) }, { ...path, id: path.id + "#south", points: path.points.slice(4) }]
         : [path];
+    // The walk between the "Condition of Man" bed and Benson's lawn, which the map leaves out.
+    case "way/259811256":
+      return [path, { ...path, id: path.id + "#statue", width: CONFIG.conditionOfMan.walk.width, points: CONFIG.conditionOfMan.walk.points.map(([u, w]) => gridPoint(CONFIG.conditionOfMan.grid, u, w)) }];
     // The fitted curved walk past Garland's north-east corner replaces these two short strokes through the rock garden.
     case "way/259997619":
     case "way/285022968":
