@@ -227,7 +227,7 @@ export class Walker implements System {
     // The capsule is an invisible collider (ellipsoid), center is half the height above the feet. The avatar is the visual.
     this.body = MeshBuilder.CreateCapsule("player", { height: S.height, radius: S.radius }, scene);
     this.body.isVisible = false;
-    this.avatar = new Avatar(scene);
+    this.avatar = new Avatar(scene, undefined, "player");
     this.body.ellipsoid = new Vector3(S.radius, S.height / 2, S.radius);
     this.body.checkCollisions = false; // never collide with ourselves in ray picks
     this.body.isPickable = false;
@@ -269,7 +269,7 @@ export class Walker implements System {
   setLook(look: Look): void {
     this.lastLook = look;
     this.avatar.dispose();
-    this.avatar = new Avatar(this.scene, look, true, this.disguise);
+    this.avatar = new Avatar(this.scene, look, "player", this.disguise);
     this.updateAvatar(0);
   }
 
@@ -278,7 +278,7 @@ export class Walker implements System {
     if (look) this.lastLook = look;
     this.disguise = disguise;
     this.avatar.dispose();
-    this.avatar = new Avatar(this.scene, this.lastLook, true, disguise);
+    this.avatar = new Avatar(this.scene, this.lastLook, "player", disguise);
     this.updateAvatar(0);
   }
 
@@ -628,6 +628,7 @@ export class Walker implements System {
       if (Math.abs(side) > 1) this.webTilt = side > 0 ? -1 : 1;
     }
     const state: AvatarState = {
+      player: this.avatar.player && !this.avatar.acting,
       mountedStrike: this.mountedAction, emote: this.emoteRelease.track(this.emote, dt), seat: this.furniture ? (this.furniture.seat.kind === "bench" ? "bench" : "chair") : this.carRider && this.ride ? "racecar" : undefined, seatHeight: this.furniture?.seat.height ?? (this.carRider && this.ride ? this.carRider.hipY : undefined),
       swim: this.swimDepth, mode: this.mode, speed: hs, grounded: this.grounded, vy: this.vy, slide: this.slideT > 0, slideP: this.slideT > 0 ? 1 - this.slideT / M.slideSec : undefined,
       ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
@@ -641,10 +642,11 @@ export class Walker implements System {
     this.wake.update(this.scene, this.body.position.x, this.body.position.z, this.avatarYaw,
       state.swim ?? 0, this.time * 2 * Math.PI * CONFIG.swim.strokeHz, hs);
     const kind = poseKind(state);
+    state.cup = !!(this.lastLook?.cup && state.player && kind === "ground" && !state.emote && !this.droneAct && !this.punching && this.ko < 0);
     if (kind !== g.kind) { g.kind = kind; g.blendT = A.blendSec; }
     g.blendT = Math.max(0, g.blendT - dt);
     // Ease only across a change of state; no easing on a ride (the feet would trail the pedals) or while walking (they would skate).
-    this.avatar.apply(this.ko >= 0 ? ragdollPose(this.koMove, this.ko, this.koRest) : avatarPose(state), this.ride || g.blendT <= 0 || this.ko >= 0 ? 0 : dt);
+    this.avatar.apply(this.ko >= 0 ? ragdollPose(this.koMove, this.ko, this.koRest) : avatarPose(state), this.ride || g.blendT <= 0 || this.ko >= 0 ? 0 : dt, state.cup);
     this.avatar.setGlider(this.gliding && !this.swinging);
     this.avatar.setRiding(!!this.ride);
     this.avatar.place(this.body.position.x, this.shownFeetY(), this.body.position.z, this.avatarYaw);

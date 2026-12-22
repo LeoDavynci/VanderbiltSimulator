@@ -1,5 +1,6 @@
 // Pure low-poly body geometry and the list of pieces a look wears. Each piece hangs off one joint of the avatar rig and is
 // painted one color slot, so the player can merge its pieces per joint and the crowd can thin-instance each piece shape once.
+import { CONFIG } from "../core/config";
 import { BAG_COLORS, BAGS, BOTTOM_COLORS, BOTTOMS, BUILDS, CLOTH_COLORS, GLASSES, HAIR_COLORS, HAIR_STYLES, HATS, HERITAGES, SHOE_COLORS, SHOES, SKIN_TONES, TOPS, type Look, type RGB, BROWS, EYE_COLORS, FACE_SHAPES } from "./character";
 
 export interface Geo { positions: number[]; indices: number[] }
@@ -94,9 +95,9 @@ export const HEAD: readonly Ring[] = [
   { y: 0.28, rx: 0.061, rz: 0.082, z: -0.005 }, { y: 0.305, rx: 0.032, rz: 0.044, z: -0.01 },
 ];
 /** The skull with its lower rings (chin, jaw, cheek, cheekbone) widened or narrowed. The front never moves, so the features stay put. */
-const skull = (widths: readonly number[] = []): Geo => join(
+const skull = (widths: readonly number[] = [], neck = true): Geo => join(
   loft(HEAD.map((r, i) => ({ ...r, rx: r.rx * (widths[i] ?? 1) })), 10, true, true),
-  loft([{ y: -0.04, rx: 0.054, rz: 0.052 }, { y: 0.05, rx: 0.047, rz: 0.045, z: 0.004 }, { y: 0.11, rx: 0.045, rz: 0.046, z: -0.01 }], 8, false, false), // neck
+  neck ? loft([{ y: -0.04, rx: 0.054, rz: 0.052 }, { y: 0.05, rx: 0.047, rz: 0.045, z: 0.004 }, { y: 0.11, rx: 0.045, rz: 0.046, z: -0.01 }], 8, false, false) : join(), // neck
   pair(ellipsoid(0.074, 0.19, -0.008, 0.012, 0.028, 0.018, 5)), // ears
 );
 const browPiece = (w: number, x: number, y: number, tilt: number): Geo => move(box(w, 0.005, 0.008, x, y, 0.095), rotZ(tilt, x, y));
@@ -255,6 +256,7 @@ const hex = (rings: readonly Ring[], capBottom = true, capTop = true): Geo => mo
 });
 
 const FOREARM: readonly Ring[] = [{ y: -0.255, rx: 0.022, rz: 0.028 }, { y: -0.16, rx: 0.032, rz: 0.036 }, { y: -0.05, rx: 0.04, rz: 0.042 }, { y: 0.035, rx: 0.036, rz: 0.036 }];
+const SOFT = [1.45, 1.22, 1.16, 1.05], ANGULAR = [1.6, 1.26, 0.98, 0.91];
 const GEO: Record<string, () => Geo> = {
   "head.glasses.round": () => join(frames(), pair(rim(6, 0.021))),
   "head.glasses.square": () => join(frames(), pair(rim(4, 0.019))),
@@ -268,8 +270,8 @@ const GEO: Record<string, () => Geo> = {
   "torso.scarf": () => join(loft([{ y: 0.535, rx: 0.1, rz: 0.088 }, { y: 0.58, rx: 0.086, rz: 0.078 }, { y: 0.635, rx: 0.062, rz: 0.06 }], 10, false, false),
     box(0.065, 0.24, 0.022, 0.045, 0.43, 0.128)),
   "head.skin": () => skull(),
-  "head.soft.skin": () => skull([1.45, 1.22, 1.16, 1.05]),
-  "head.angular.skin": () => skull([1.6, 1.26, 0.98, 0.91]),
+  "head.soft.skin": () => skull(SOFT),
+  "head.angular.skin": () => skull(ANGULAR),
   "head.nose": () => loft([{ y: 0.2, rx: 0.008, rz: 0.005, z: 0.1 }, { y: 0.175, rx: 0.011, rz: 0.011, z: 0.108 }, { y: 0.157, rx: 0.017, rz: 0.013, z: 0.109 },
     { y: 0.148, rx: 0.012, rz: 0.007, z: 0.103 }], 6),
   "head.eyes": () => pair(ellipsoid(0.032, 0.197, 0.092, 0.012, 0.01, 0.006, 5)),
@@ -382,15 +384,199 @@ const GEO: Record<string, () => Geo> = {
     { z: 0.16, w: 0.054, h: 0.009, cy: GROUND + 0.008 }, { z: FOOT_FRONT + 0.006, w: 0.03, h: 0.008, cy: GROUND + 0.008 }], 6),
 };
 
+// Player patterns in joint space. The hem follows the pelvis and the upper rings slope from the sleeve to the neck.
+const shirt = (female: boolean) => loft(female ? [
+  { y: 0.005, rx: 0.208, rz: 0.128, z: -0.008 }, { y: 0.048, rx: 0.194, rz: 0.12, z: -0.006 },
+  { y: 0.185, rx: 0.144, rz: 0.092 }, { y: 0.27, rx: 0.153, rz: 0.101, z: 0.006 },
+  { y: 0.37, rx: 0.18, rz: 0.123, z: 0.016 }, { y: 0.445, rx: 0.198, rz: 0.107, z: 0.01 },
+  { y: 0.496, rx: 0.214, rz: 0.093 }, { y: 0.554, rx: 0.136, rz: 0.075 }, { y: 0.58, rx: 0.059, rz: 0.06 },
+] : [
+  { y: 0, rx: 0.195, rz: 0.118 }, { y: 0.04, rx: 0.192, rz: 0.118 },
+  { y: 0.16, rx: 0.158, rz: 0.098 }, { y: 0.265, rx: 0.184, rz: 0.114 },
+  { y: 0.37, rx: 0.214, rz: 0.128, z: 0.005 }, { y: 0.465, rx: 0.25, rz: 0.115 },
+  { y: 0.528, rx: 0.235, rz: 0.098 }, { y: 0.564, rx: 0.168, rz: 0.084 }, { y: 0.585, rx: 0.07, rz: 0.066 },
+], 12);
+
+const trainer = (high: boolean) => loft([
+  { y: -0.06, rx: 0.074, rz: 0.155, z: 0.075 }, { y: -0.032, rx: 0.076, rz: 0.154, z: 0.075 },
+  { y: -0.008, rx: 0.071, rz: 0.131, z: 0.062 }, { y: 0.032, rx: 0.064, rz: 0.08, z: 0.014 },
+  ...high ? [{ y: 0.085, rx: 0.069, rz: 0.078 }, { y: 0.118, rx: 0.074, rz: 0.082 }] : [{ y: 0.046, rx: 0.056, rz: 0.062 }],
+], 10, false);
+
+// One continuous band with a rectangular cross section, including where it bends over a shoulder.
+function band(points: readonly V3[], w: number, d: number): Geo {
+  const positions: number[] = [], indices: number[] = [];
+  for (const [i, point] of points.entries()) {
+    const tangent = unit(sub(points[i + 1] ?? point, points[i - 1] ?? point));
+    const normal = unit(cross([1, 0, 0], tangent)), across = cross(tangent, normal);
+    for (const [a, b] of [[1, 1], [1, -1], [-1, -1], [-1, 1]] as const)
+      positions.push(...point.map((v, k) => v + across[k]! * w * a + normal[k]! * d * b));
+    if (!i) continue;
+    for (let k = 0; k < 4; k++) {
+      const a = (i - 1) * 4 + k, b = (i - 1) * 4 + (k + 1) % 4;
+      indices.push(a, a + 4, b, b, a + 4, b + 4);
+    }
+  }
+  return { positions, indices };
+}
+
+const glasses = (round: boolean, solid = false): Geo => {
+  const segments = round ? 8 : 4, r = round ? 0.026 : 0.04, inner = r * 0.76;
+  const lens = loft([{ y: 0.108, rx: r, rz: r }, { y: 0.117, rx: r, rz: r },
+    ...solid ? [] : [{ y: 0.117, rx: inner, rz: inner }, { y: 0.108, rx: inner, rz: inner }]], segments, solid, solid);
+  const turn = rotZ(round ? 0 : Math.PI / 4), forward = rotX(Math.PI / 2);
+  return join(pair(move(lens, (v) => {
+    const [x, y, z] = turn(forward(v));
+    return [x + 0.034, EYE_Y + y * (round ? 1 : 0.74), z];
+  })), box(0.023, 0.006, 0.009, 0, EYE_Y, 0.112),
+  pair(move(box(0.007, 0.009, 0.135, 0.071, EYE_Y + 0.005, 0.049), ([x, y, z]) => [x - (z - 0.049) * 0.18, y, z])));
+};
+
+export const PLAYER_NECK = loft([
+  { y: 0, rx: 0.084, rz: 0.074 }, { y: 0.062, rx: 0.061, rz: 0.057 },
+  { y: 0.13, rx: 0.054, rz: 0.054, z: 0.005 }, { y: 0.195, rx: 0.06, rz: 0.06 },
+], 8, false, false);
+export const PLAYER_PALM = loft([
+  { y: -0.09, rx: 0.015, rz: 0.042, z: 0.004 }, { y: -0.045, rx: 0.0145, rz: 0.046, z: 0.004 }, { y: 0.008, rx: 0.023, rz: 0.029 },
+], 8);
+const PLAYER_GEO: Record<string, () => Geo> = {
+  "head.skin": () => skull([], false),
+  "head.soft.skin": () => skull(SOFT, false),
+  "head.angular.skin": () => skull(ANGULAR, false),
+  "head.hair.ponytail": () => move(GEO["head.hair.ponytail"]!(), ([x, y, z]) =>
+    z < -0.115 && y < 0.17 ? [x * 1.18, y, z - (0.17 - y) * 0.29] : [x, y, z]),
+  "head.glasses.round": () => glasses(true),
+  "head.glasses.square": () => glasses(false),
+  "head.glasses.shades": () => glasses(false, true),
+  "head.hat.cap": () => join(loft([
+    { y: 0.234, rx: 0.102, rz: 0.122 }, { y: 0.287, rx: 0.1, rz: 0.117 },
+    { y: 0.331, rx: 0.078, rz: 0.085 }, { y: 0.348, rx: 0.042, rz: 0.05 },
+  ], 10), move(loft([{ y: 0.24, rx: 0.093, rz: 0.073, z: 0.123 }, { y: 0.252, rx: 0.092, rz: 0.072, z: 0.123 }], 8), rotX(-0.1, 0.245, 0.11))),
+  "head.hat.beanie": () => loft([
+    { y: 0.223, rx: 0.105, rz: 0.123 }, { y: 0.273, rx: 0.111, rz: 0.13 },
+    { y: 0.277, rx: 0.103, rz: 0.12 }, { y: 0.339, rx: 0.089, rz: 0.106, z: -0.014 },
+    { y: 0.376, rx: 0.047, rz: 0.065, z: -0.038 },
+  ], 10),
+  "head.hat.bucket": () => loft([
+    { y: 0.216, rx: 0.157, rz: 0.167 }, { y: 0.231, rx: 0.156, rz: 0.166 },
+    { y: 0.266, rx: 0.11, rz: 0.126 }, { y: 0.345, rx: 0.093, rz: 0.107 },
+  ], 10),
+  "head.phones": () => join(pair(ellipsoid(0.104, 0.187, -0.006, 0.027, 0.053, 0.045, 6)),
+    move(band([[0, 0.11, -0.19], [0, 0.105, -0.29], [0, 0.07, -0.335], [0, 0, -0.35],
+      [0, -0.07, -0.335], [0, -0.105, -0.29], [0, -0.11, -0.19]], 0.015, 0.008), ([x, y, z]) => [y, -z, -x])),
+  "torso.scarf": () => join(loft([
+    { y: 0.505, rx: 0.143, rz: 0.141 }, { y: 0.554, rx: 0.153, rz: 0.144 },
+    { y: 0.616, rx: 0.118, rz: 0.11 }, { y: 0.62, rx: 0.061, rz: 0.058 },
+  ], 9, false, false), band([[0, 0.551, 0.135], [0.038, 0.384, 0.152], [0.05, 0.251, 0.128]], 0.036, 0.016)),
+  "torso.collar": () => join(loft([
+    { y: 0.512, rx: 0.147, rz: 0.121 }, { y: 0.617, rx: 0.101, rz: 0.094 }, { y: 0.621, rx: 0.06, rz: 0.06 },
+  ], 8, false, false), pair(move(box(0.075, 0.099, 0.021, 0.057, 0.519, 0.116), rotZ(0.58, 0.057, 0.519)))),
+  "torso.hood": () => join(loft([
+    { y: 0.323, rx: 0.047, rz: 0.038, z: -0.108 }, { y: 0.471, rx: 0.15, rz: 0.088, z: -0.106 },
+    { y: 0.562, rx: 0.17, rz: 0.134, z: -0.05 }, { y: 0.63, rx: 0.133, rz: 0.137, z: -0.022 },
+    { y: 0.573, rx: 0.069, rz: 0.07 },
+  ], 9, false, false), loft([{ y: 0.062, rx: 0.145, rz: 0.06, z: 0.075 }, { y: 0.178, rx: 0.089, rz: 0.038, z: 0.083 }], 8)),
+  "torso.bag.backpack": () => join(loft([
+    { y: 0.081, rx: 0.136, rz: 0.077, z: -0.166 }, { y: 0.13, rx: 0.161, rz: 0.089, z: -0.169 },
+    { y: 0.38, rx: 0.159, rz: 0.084, z: -0.166 }, { y: 0.459, rx: 0.126, rz: 0.072, z: -0.166 },
+    { y: 0.483, rx: 0.084, rz: 0.059, z: -0.162 },
+  ], 8), loft([{ y: 0.106, rx: 0.105, rz: 0.047, z: -0.243 }, { y: 0.229, rx: 0.117, rz: 0.062, z: -0.241 },
+    { y: 0.252, rx: 0.104, rz: 0.053, z: -0.239 }], 8),
+  pair(band([[0.111, 0.149, -0.163], [0.163, 0.173, 0], [0.109, 0.338, 0.118], [0.116, 0.48, 0.1],
+    [0.13, 0.558, 0.048], [0.13, 0.559, -0.047], [0.105, 0.414, -0.161]], 0.024, 0.014))),
+  "torso.bag.messenger": () => join(move(loft([
+    { y: 0.04, rx: 0.173, rz: 0.061 }, { y: 0.08, rx: 0.188, rz: 0.077 },
+    { y: 0.185, rx: 0.188, rz: 0.077 }, { y: 0.186, rx: 0.197, rz: 0.093 },
+    { y: 0.3, rx: 0.184, rz: 0.081 },
+  ], 8), ([x, y, z]) => [x - 0.074, y + 0.22 * x, z - 0.193]),
+  band([[-0.194, 0.182, -0.193], [-0.177, 0.155, 0], [-0.096, 0.24, 0.103], [0.018, 0.361, 0.149],
+    [0.129, 0.492, 0.091], [0.136, 0.567, 0], [0.119, 0.491, -0.107], [0.049, 0.267, -0.188]], 0.023, 0.012)),
+  "torso.bag.tote": () => join(loft([
+    { y: -0.035, rx: 0.103, rz: 0.047, x: 0.16, z: -0.189 }, { y: 0.015, rx: 0.133, rz: 0.064, x: 0.158, z: -0.183 },
+    { y: 0.265, rx: 0.147, rz: 0.056, x: 0.15, z: -0.175 }, { y: 0.285, rx: 0.152, rz: 0.063, x: 0.15, z: -0.175 },
+  ], 8), band([[0.051, 0.263, -0.179], [0.119, 0.501, -0.102], [0.144, 0.562, 0.024],
+    [0.146, 0.462, 0.094], [0.18, 0.306, 0.069], [0.219, 0.232, -0.187]], 0.016, 0.012)),
+  "torso.pelvis": () => loft([
+    { y: -0.129, rx: 0.158, rz: 0.088, z: -0.012 }, { y: -0.047, rx: 0.191, rz: 0.12, z: -0.012 },
+    { y: 0.014, rx: 0.183, rz: 0.111, z: -0.007 }, { y: 0.079, rx: 0.148, rz: 0.098 },
+  ], 10, true, false),
+  "torso.skirt": () => loft([
+    { y: -0.338, rx: 0.25, rz: 0.204 }, { y: -0.31, rx: 0.251, rz: 0.205 },
+    { y: -0.121, rx: 0.22, rz: 0.164, z: -0.009 }, { y: 0.021, rx: 0.191, rz: 0.123 },
+    { y: 0.061, rx: 0.172, rz: 0.11 },
+  ], 16, false, false),
+  "upperArm.short": () => loft([
+    { y: -0.161, rx: 0.076, rz: 0.082 }, { y: -0.142, rx: 0.079, rz: 0.085 },
+    { y: -0.036, rx: 0.088, rz: 0.087 }, { y: 0.022, rx: 0.073, rz: 0.074 },
+    { y: 0.043, rx: 0.035, rz: 0.041 },
+  ], 8),
+  "forearm.cup": () => move(loft([
+    { y: -0.076, rx: 0.032, rz: 0.032 }, { y: 0.057, rx: 0.043, rz: 0.043 },
+    { y: 0.058, rx: 0.05, rz: 0.05 }, { y: 0.076, rx: 0.048, rz: 0.048 },
+  ], 8), ([x, y, z]) => [x + 0.044, -z - 0.338, y]),
+  "thigh.skin": () => loft([
+    { y: -0.459, rx: 0.05, rz: 0.052 }, { y: -0.352, rx: 0.058, rz: 0.062 },
+    { y: -0.191, rx: 0.079, rz: 0.085 }, { y: -0.083, rx: 0.087, rz: 0.093 },
+  ], 8, true, false),
+  // Fitted lining under the free hem keeps a raised knee covered at full sprint.
+  "thigh.lining": () => loft([
+    { y: -0.313, rx: 0.077, rz: 0.081 }, { y: -0.16, rx: 0.091, rz: 0.097 }, { y: 0.018, rx: 0.09, rz: 0.098 },
+  ], 8, true, false),
+  "thigh.shorts": () => loft([
+    { y: -0.273, rx: 0.098, rz: 0.103 }, { y: -0.245, rx: 0.099, rz: 0.106 },
+    { y: -0.12, rx: 0.106, rz: 0.119, z: -0.01 }, { y: 0.043, rx: 0.085, rz: 0.095 },
+  ], 8, true, false),
+  "shin.skin": () => loft([
+    { y: -0.322, rx: 0.032, rz: 0.038 }, { y: -0.235, rx: 0.039, rz: 0.046 },
+    { y: -0.122, rx: 0.062, rz: 0.067, z: -0.016 }, { y: 0.036, rx: 0.051, rz: 0.052 },
+  ], 8, false),
+  "foot.boot": () => loft([
+    { y: -0.058, rx: 0.079, rz: 0.154, z: 0.075 }, { y: -0.011, rx: 0.079, rz: 0.156, z: 0.075 },
+    { y: 0.041, rx: 0.069, rz: 0.079, z: 0.008 }, { y: 0.14, rx: 0.082, rz: 0.092 },
+    { y: 0.168, rx: 0.085, rz: 0.097 },
+  ], 8, false),
+  "torso.male": () => shirt(false),
+  "torso.female": () => shirt(true),
+  "upperArm.sleeve": () => loft([
+    { y: -0.326, rx: 0.055, rz: 0.057 }, { y: -0.22, rx: 0.062, rz: 0.069 },
+    { y: -0.102, rx: 0.079, rz: 0.081 }, { y: -0.025, rx: 0.092, rz: 0.093 },
+    { y: 0.035, rx: 0.079, rz: 0.075 }, { y: 0.052, rx: 0.042, rz: 0.038 },
+  ], 8),
+  "forearm.sleeve": () => loft([
+    { y: -0.255, rx: 0.039, rz: 0.043 }, { y: -0.21, rx: 0.041, rz: 0.046 },
+    { y: -0.2, rx: 0.052, rz: 0.055 }, { y: -0.096, rx: 0.067, rz: 0.067 }, { y: 0.035, rx: 0.055, rz: 0.057 },
+  ], 8, true, false),
+  "upperArm.skin": () => loft([
+    { y: -0.33, rx: 0.042, rz: 0.042 }, { y: -0.19, rx: 0.057, rz: 0.06 }, { y: -0.09, rx: 0.054, rz: 0.055 },
+  ], 8, true, false),
+  "forearm.arm": () => loft([
+    { y: -0.255, rx: 0.028, rz: 0.033 }, { y: -0.175, rx: 0.034, rz: 0.041 },
+    { y: -0.075, rx: 0.05, rz: 0.052 }, { y: 0.035, rx: 0.042, rz: 0.042 },
+  ], 8, false),
+  "thigh.cloth": () => loft([
+    { y: -0.459, rx: 0.062, rz: 0.065 }, { y: -0.36, rx: 0.07, rz: 0.076 },
+    { y: -0.19, rx: 0.093, rz: 0.104 }, { y: -0.065, rx: 0.101, rz: 0.112, z: -0.01 }, { y: 0.045, rx: 0.084, rz: 0.092 },
+  ], 8, true, false),
+  "shin.cloth": () => loft([
+    { y: -0.317, rx: 0.048, rz: 0.052 }, { y: -0.266, rx: 0.05, rz: 0.054 },
+    { y: -0.25, rx: 0.059, rz: 0.066 }, { y: -0.122, rx: 0.081, rz: 0.087, z: -0.016 }, { y: 0.04, rx: 0.062, rz: 0.065 },
+  ], 8),
+  "foot.low": () => trainer(false),
+  "foot.high": () => trainer(true),
+  "foot.sole": () => loft([{ y: GROUND, rx: 0.073, rz: 0.15, z: 0.075 }, { y: -0.048, rx: 0.08, rz: 0.16, z: 0.075 }], 10),
+};
+
 const cache = new Map<string, Geo>();
 /** Shape of a piece key, built once. */
-export function pieceGeo(key: string): Geo {
-  let g = cache.get(key);
+export function pieceGeo(key: string, player = false): Geo {
+  const pattern = player && PLAYER_GEO[key];
+  const id = pattern ? `player.${key}` : key;
+  let g = cache.get(id);
   if (!g) {
-    const make = GEO[key];
+    const make = pattern || GEO[key];
     if (!make) throw new Error(`unknown body piece ${key}`);
     g = make();
-    cache.set(key, g);
+    cache.set(id, g);
   }
   return g;
 }
@@ -402,12 +588,13 @@ const TALL_HAIR: ReadonlySet<string> = new Set(["curly", "bun", "afro", "sidepar
 const HAT_OVER_HAIR = 1.06, HAT_PIVOT: V3 = [0, 0.19, -0.01];
 
 /** The pieces a look wears, each once (limbs and feet are worn on both sides). `phone` is for the crowd, whose people also carry a phone and an umbrella they show only when needed. */
-export function lookPieces(l: Look, phone = false): Piece[] {
+export function lookPieces(l: Look, phone = false, player = false): Piece[] {
   const face = HERITAGES[l.heritage]!.face, build = BUILDS[l.build]!, top = TOPS[l.top]!, bottom = BOTTOMS[l.bottom]!.id, shoes = SHOES[l.shoes]!;
   const longSleeve = top.longSleeve, limb = build.limb * (l.female ? 0.93 : 1);
   const tx = build.torso[0], tz = build.torso[1], hips: V3 = [tx * (l.female ? 1.1 : 1), 1, tz * (l.female ? 1.03 : 1)];
   const out: Piece[] = [];
   const add = (bone: Bone, key: string, slot: Slot, scale: V3 = ONE, pivot: V3 = ORIGIN, side?: 0 | 1) => out.push({ bone, key: `${bone}.${key}`, slot, scale, pivot, side });
+  const fit = CONFIG.avatar.player, female = player && l.female;
   const head: V3 = [face.headW, 1, 1];
   const shape = FACE_SHAPES[l.faceShape]!.id, brows = BROWS[l.brows]!.id;
   add("head", shape === "original" ? "skin" : `${shape}.skin`, "skin", head);
@@ -422,9 +609,13 @@ export function lookPieces(l: Look, phone = false): Piece[] {
   if (hat !== "none") add("head", `hat.${hat}`, "hat", hair === "bald" || hair === "buzz" ? head : [face.headW * HAT_OVER_HAIR, HAT_OVER_HAIR, HAT_OVER_HAIR], HAT_PIVOT);
   const glasses = GLASSES[l.glasses]!.id;
   if (glasses !== "none") add("head", `glasses.${glasses}`, "frame", head);
-  if (l.headphones) add("head", "phones", "frame", head);
+  if (l.headphones) {
+    const rise = hat !== "none" ? fit.hatBand : hair === "buzz" || hair === "bald" ? fit.bareHeadBand : TALL_HAIR.has(hair) ? 1 : fit.shortHeadBand;
+    add("head", "phones", "frame", player ? [face.headW, rise, 1] : head, player ? HAT_PIVOT : ORIGIN);
+  }
   if (l.scarf) add("torso", "scarf", "scarf", [tx, 1, tz]);
-  add("torso", l.female ? "female" : "male", "top", [tx, 1, tz]);
+  const loose = player && top.id === "hoodie" ? fit.hoodieWidth : 1;
+  add("torso", l.female ? "female" : "male", "top", [tx * loose, 1, tz]);
   add("torso", "pelvis", "bottom", hips);
   if (top.id === "hoodie") add("torso", "hood", "top", [tx, 1, tz]);
   else if (top.collar) add("torso", "collar", "top", [tx, 1, tz]);
@@ -432,17 +623,23 @@ export function lookPieces(l: Look, phone = false): Piece[] {
   const bag = BAGS[l.bag]!.id;
   if (bag !== "none") add("torso", `bag.${bag}`, "bag", [tx, 1, tz]);
   const thick: V3 = [limb, 1, limb];
+  const width = limb * (player && top.id === "longsleeve" ? fit.fittedSleeve : 1);
+  const sleeve: V3 = [width, 1, width];
+  const [sx, sz] = female ? fit.female.sleeveScale : ONE;
   if (!longSleeve) add("upperArm", "skin", "skin", thick);
-  add("upperArm", "sleeve", "top", longSleeve ? thick : [limb, 0.42, limb]);
+  if (player && !longSleeve) add("upperArm", "short", "top", [width * sx, top.collar ? fit.poloLength : fit.teeLength, width * sz]);
+  else add("upperArm", "sleeve", "top", longSleeve ? [width * sx, 1, width * sz] : [limb, 0.42, limb]);
   add("forearm", "skin", "skin", thick);
-  if (longSleeve) add("forearm", "sleeve", "top", thick);
+  if (longSleeve) add("forearm", "sleeve", "top", sleeve);
   if (l.cup) add("forearm", "cup", "cup", ONE, ORIGIN, 0);
   if (phone) { add("forearm", "phone", "phone", ONE, ORIGIN, 1); add("forearm", "umbrella", "umbrella", ONE, ORIGIN, 1); }
   if (bottom !== "pants") add("thigh", "skin", "skin", thick);
-  if (bottom !== "skirt") add("thigh", bottom === "shorts" ? "shorts" : "cloth", "bottom", thick);
+  if (player && bottom === "skirt") add("thigh", "lining", "bottom", thick);
+  else if (bottom !== "skirt") add("thigh", bottom === "shorts" ? "shorts" : "cloth", "bottom", thick);
   add("shin", bottom === "pants" ? "cloth" : "skin", bottom === "pants" ? "bottom" : "skin", thick);
-  add("foot", shoes.high ? "high" : "low", "shoe");
-  add("foot", "sole", "sole");
+  const foot = female ? fit.female.shoeScale : ONE;
+  add("foot", player && shoes.id === "boots" ? "boot" : shoes.high ? "high" : "low", "shoe", foot);
+  add("foot", "sole", "sole", foot);
   return out;
 }
 
