@@ -7,7 +7,7 @@ import buildings from "../../public/world/buildings.json";
 import { ROOMS } from "../../src/net/lobby";
 import { accountOf, isAdmin, logChat, logRace } from "./chatLog";
 import { ADMIN_TRIES, expired, newBudget, REFUSED_MS, spend, SWEEP_MS, type Budget } from "./limits";
-import { addTime, atSpot, believable, dailyRoute, raceDay, raceSpots, type RaceGround, type RaceTime } from "../../src/net/race";
+import { addTime, atSpot, believable, dailyRoutes, raceDay, raceSpots, type RaceGround, type RaceTime } from "../../src/net/race";
 import { censor, strike, type Record as Offences } from "./moderation";
 import { Feeds } from "./feeds";
 import { CONFIG } from "../../src/core/config";
@@ -23,7 +23,7 @@ export { Feeds };
 const feeds = (env: Env, path: string) => env.FEEDS.get(env.FEEDS.idFromName("daily")).fetch(`https://feeds${path}`);
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
 let campus: FlatMap | null = null; // read once, when the first fake player is needed
-interface Player { bots: boolean; id: number; key: string | null; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; budget: Budget; admin: { token: string; ok: Promise<boolean> } | null; adminTries: number; leftStart: number; atFinish: boolean } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0. leftStart: when they were last at the start of the daily race on foot (ms), or 0
+interface Player { bots: boolean; id: number; key: string | null; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; budget: Budget; admin: { token: string; ok: Promise<boolean> } | null; adminTries: number; leftStart: number[]; atFinish: boolean[] } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0. leftStart: when they were last at the start of the daily race on foot (ms), or 0
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -80,7 +80,7 @@ export class Room implements DurableObject {
   private invites = new Map<string, { x: number; z: number; until: number }>(); // "from:to"
   private offences = new Map<string, Offences>(); // by account, so reconnecting does not lift a mute
   private sweeper: ReturnType<typeof setInterval> | null = null; // runs only while someone is here
-  private route: { day: string; key: string; from: RaceGround; to: RaceGround } | null = null;
+  private routes: { day: string; list: { key: string; from: RaceGround; to: RaceGround }[] } | null = null;
   constructor(private state: DurableObjectState) {}
 
   async fetch(req: Request): Promise<Response> {
@@ -90,13 +90,13 @@ export class Room implements DurableObject {
       return Response.json({ online: this.players.size + bots, max: MAX_PLAYERS + bots } satisfies Status); // fake players take nobody's place
     }
     const key = cleanKey(url.searchParams.get("key"));
-    let leftStart = 0;
+    let leftStart: number[] = [];
     if (key) for (const [s, p] of this.players) if (p.key === key) { leftStart = p.leftStart; this.drop(s, p); try { s.close(); } catch { /* already gone */ } } // the same player again: their old connection is dead, whether or not we heard
     if (this.players.size >= MAX_PLAYERS) return new Response("room full", { status: 503 });
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     server.accept();
     server.binaryType = "arraybuffer"; // newer compatibility dates default to Blob
-    const player: Player = { bots: url.searchParams.get("bots") === "1", id: this.freeId(), key, name: "Student", look: null, disguise: null, hi: false, social: false, mobile: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0, budget: newBudget(Date.now()), admin: null, adminTries: 0, leftStart, atFinish: false };
+    const player: Player = { bots: url.searchParams.get("bots") === "1", id: this.freeId(), key, name: "Student", look: null, disguise: null, hi: false, social: false, mobile: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0, budget: newBudget(Date.now()), admin: null, adminTries: 0, leftStart, atFinish: [] };
     this.players.set(server, player);
     this.sweeper ??= setInterval(() => this.sweep(), SWEEP_MS);
     this.ids.add(player.id);
@@ -293,15 +293,15 @@ export class Room implements DurableObject {
     this.tell(this.tagState(loser));
   }
 
-  /** The day's race: worked out from the same buildings as the game, so a route nobody was given is refused. */
-  private today(): NonNullable<Room["route"]> | null {
+  /** The day's races: worked out from the same buildings as the game, so a route nobody was given is refused. */
+  private today(): NonNullable<Room["routes"]> {
     const day = raceDay(new Date());
-    if (this.route?.day !== day) {
-      const pair = dailyRoute(day, raceSpots(buildings as unknown as Parameters<typeof raceSpots>[0]));
-      this.route = pair && { day, key: `${pair[0].id}>${pair[1].id}`, from: pair[0], to: pair[1] };
+    if (this.routes?.day !== day) {
+      const pairs = dailyRoutes(day, raceSpots(buildings as unknown as Parameters<typeof raceSpots>[0]));
+      this.routes = { day, list: pairs.map(([from, to]) => ({ key: `${from.id}>${to.id}`, from, to })) };
       void this.forgetOldRaces(day);
     }
-    return this.route;
+    return this.routes;
   }
 
   private async forgetOldRaces(day: string): Promise<void> {
@@ -309,25 +309,26 @@ export class Room implements DurableObject {
     for (let i = 0; i < old.length; i += 128) await this.state.storage.delete(old.slice(i, i + 128)); // 128 keys at most per call
   }
 
-  /** Note when someone was last on foot at the start of the day's race. Riding voids the run. */
+  /** Note when someone was last on foot at the start of each of the day's races. Riding voids the run. */
   private trackRun(me: Player, pose: ReturnType<typeof decodePose>): void {
-    const race = this.today();
-    if (!race || !pose) return;
-    if (me.ride) me.leftStart = 0;
-    else if (atSpot(race.from, pose.x, pose.z)) me.leftStart = Date.now();
-    me.atFinish = atSpot(race.to, pose.x, pose.z);
+    if (!pose) return;
+    this.today().list.forEach((race, i) => {
+      if (me.ride) me.leftStart[i] = 0;
+      else if (atSpot(race.from, pose.x, pose.z)) me.leftStart[i] = Date.now();
+      me.atFinish[i] = atSpot(race.to, pose.x, pose.z);
+    });
   }
 
   /** Today's fastest times, kept in the room's storage. A new time is told to everyone.
    *  shortcut: the relay checks the runner was at both ends and the clock fits, not the path between; sample the poses if friends still fake times. */
   private async race(from: WebSocket, me: Player, m: RaceOut): Promise<void> {
-    const race = this.today();
-    if (!race || m.route !== race.key) return;
-    const key = `race:${race.day}:${m.route}`;
+    const { day, list } = this.today(), i = list.findIndex((r) => r.key === m.route);
+    if (i < 0) return;
+    const key = `race:${day}:${m.route}`;
     let board = (await this.state.storage.get<RaceTime[]>(key)) ?? [];
-    const counts = m.t === "rtime" && me.atFinish && believable(m.sec, me.leftStart, Date.now());
+    const counts = m.t === "rtime" && !!me.atFinish[i] && believable(m.sec, me.leftStart[i] ?? 0, Date.now());
     if (counts) {
-      me.leftStart = 0; // one time per run
+      me.leftStart[i] = 0; // one time per run
       if (m.token) void logRace(m.token, m.route, m.sec);
       await this.state.storage.put(key, (board = addTime(board, me.name, m.sec)));
     }
