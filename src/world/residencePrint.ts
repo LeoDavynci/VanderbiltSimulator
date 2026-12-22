@@ -1,6 +1,6 @@
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
-import { emptyMesh, tri, vert, type V } from "./buildingGeometry";
+import { emptyMesh, tri, vert, type V, type MeshData } from "./buildingGeometry";
 
 // One atlas per visit. The bottom half holds the woven tile, noticeboards and maple.
 // Assign plaques lazily so we only draw the room numbers of the current college.
@@ -9,6 +9,8 @@ const cloth: Region = [0, 1024, 768, 768],
   oak: Region = [768, 1536, 512, 512];
 const board: Region = [1280, 1024, 768, 448],
   notes: Region = [1280, 1472, 768, 448];
+const veneer: Region = [260, 1800, 218, 240],
+  painted: Region = [488, 1800, 270, 240];
 const size = CONFIG.residence.atlasSize;
 export function residencePrint() {
   const mesh = emptyMesh();
@@ -24,13 +26,48 @@ export function residencePrint() {
     tri(mesh, a, b, c, n);
     tri(mesh, a, c, d, n);
   }
-  function sign(grid: number, u: number, w: number, y: number, nu: number, nw: number, width: number, height: number, text: string) {
+  function regionFor(text: string): Region {
     let region = text === "board" ? board : text === "notes" ? notes : labels.get(text);
     if (!region) {
       const i = labels.size;
       region = [(i % 22) * 92, Math.floor(i / 22) * 44, 92, 44];
       labels.set(text, region);
     }
+    return region;
+  }
+  function wallUV(u: number, v: number): [number, number] {
+    return [(painted[0] + 4 + u * (painted[2] - 8)) / size, 1 - (painted[1] + 4 + (1 - v) * (painted[3] - 8)) / size];
+  }
+  // Number plates and maple rotate with the leaf, including when opening
+  // from the room side. The material remains lit by the hallway lights.
+  function leaf(data: MeshData, mid: number, width: number, h: number, name: string, normal: number) {
+    for (let i = 0; i < data.positions.length / 3; i++) {
+      if (Math.abs(data.normals[3 * i + 2]!) < 0.95) continue;
+      const u = 0.5 + (data.positions[3 * i]! - mid) / width,
+        v = data.positions[3 * i + 1]! / h;
+      data.uvs[2 * i] = (veneer[0] + 4 + u * (veneer[2] - 8)) / size;
+      data.uvs[2 * i + 1] = 1 - (veneer[1] + 4 + (1 - v) * (veneer[3] - 8)) / size;
+    }
+    if (!/^[AB]\d/.test(name)) return;
+    const [x, y, w, t] = regionFor(name),
+      n: V = [0, 0, normal];
+    const pt = (a: number, b: number) =>
+      vert(
+        data,
+        [mid - (a - 0.5) * normal * 0.195, 1.48 + b * 0.092, normal * 0.045],
+        n,
+        [(x + 2 + a * (w - 4)) / size, 1 - (y + 2 + (1 - b) * (t - 4)) / size],
+        [1, 1, 1, 1],
+      );
+    const a = pt(0, 0),
+      b = pt(1, 0),
+      c = pt(1, 1),
+      d = pt(0, 1);
+    tri(data, a, b, c, n);
+    tri(data, a, c, d, n);
+  }
+  function sign(grid: number, u: number, w: number, y: number, nu: number, nw: number, width: number, height: number, text: string) {
+    const region = regionFor(text);
     const [nx, nz] = gridPoint(grid, nu, nw);
     quad(region, [nx, 0, nz], (a, b) => {
       const [x, z] = gridPoint(grid, u + (a - 0.5) * nw * width, w - (a - 0.5) * nu * width);
@@ -95,6 +132,22 @@ export function residencePrint() {
         for (let k = 0; k < 6; k++) rect(Math.floor(rnd() * 22) * 4 - 48, -46, 2, 92, rnd() < 0.5 ? "#b48b5340" : "#17191d3b");
         g.restore();
       }
+    // Neutral margin at UV zero, fine roller stipple and quarter-cut grain.
+    rect(0, 1792, 768, 256, "#ffffff");
+    rect(...painted, "#f8f7f5");
+    for (let i = 0; i < 17500; i++) {
+      rect(488 + 269 * rnd(), 1800 + 239 * rnd(), 1, 1, i % 2 ? "#362f2412" : "#ffffffbc");
+    }
+    rect(...veneer, "#fff3dc");
+    for (let i = 0; i < 255; i++) {
+      const x = 264 + rnd() * 208;
+      g.beginPath();
+      g.moveTo(x, 1800);
+      g.bezierCurveTo(x + 0.8, 1850, x + (rnd() - 0.5) * 8, 1984, x, 2040);
+      g.strokeStyle = i % 4 ? "#722c080d" : "#ffffff50";
+      g.lineWidth = 0.3 + 1.4 * rnd();
+      g.stroke();
+    }
     rect(...oak, "#ab7953");
     for (let x = 768; x < 1280; x += 16) {
       for (let y = 1536 - Math.floor(rnd() * 180); y < 2048; y += 180) {
@@ -181,5 +234,5 @@ export function residencePrint() {
       }
     }
   }
-  return { sign, floor, view, decals: { mesh, size, paint } };
+  return { sign, floor, view, wallUV, leaf, decals: { surfaceFinish: true, mesh, size, paint } };
 }

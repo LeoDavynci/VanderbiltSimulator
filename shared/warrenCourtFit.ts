@@ -13,8 +13,14 @@ export const ELLISTON_ENTRY: FittedDoor = {
   visual: false,
 };
 
+// The court doors are next to the projecting lounge bays. At the fourth
+// lounge (Smith) the approach is through the existing stone portal.
+export const DELBRUCK_ENTRY: FittedDoor = { ...ELLISTON_ENTRY, axis: "w", u: 178.9, w: -43.7, y: 4.16 };
+export const RICE_ENTRY: FittedDoor = { ...ELLISTON_ENTRY, flip: false, u: 88.1, w: -83.05, y: 4.82 };
+export const EAST_HALL_ENTRY: FittedDoor = { u: 173.1, w: -61.2, y: 1.02, width: 1.65, height: 2.55, glazed: true, storefront: "ivory" };
+
 // The glass link rises with the site toward the Kissam end of the court.
-export const COURT_LINK = { u: [168.8, 205.05], w: [-91.54, -87.35], y: [3.68, 1.63], bays: 13, portals: [3, 6] } as const;
+export const COURT_LINK = { u: [168.8, 205.05], w: [-91.54, -87.35], y: [3.68, 1.63], bays: 13, portals: [3, 6], smithBay: 1 } as const;
 export const linkGrade = (u: number) => {
   const {
     u: [a, b],
@@ -23,6 +29,25 @@ export const linkGrade = (u: number) => {
   return lo + ((u - a) * (hi - lo)) / (b - a);
 };
 
+export function linkCenter(bay: number) {
+  const {
+    u: [a, b],
+    bays,
+  } = COURT_LINK;
+  return a + ((bay + 0.5) * (b - a)) / bays;
+}
+// The end of Smith faces the back of the glazed link, at a different
+// building datum. Give the doors the gallery floor elevation at their bay.
+export const SMITH_LINK: FittedDoor = {
+  u: linkCenter(COURT_LINK.smithBay),
+  w: -91.9,
+  axis: "w",
+  y: linkGrade(linkCenter(COURT_LINK.smithBay)) - 1.98,
+  width: 2.08,
+  height: 2.46,
+  glazed: true,
+  storefront: "ivory",
+};
 const terrace = (points: Pavement["points"], y: number): Pavement => ({ points, y, foundation: true, tone: "paving", finish: "runningBond" });
 
 export const COURT_PAVING: Pavement[] = [
@@ -150,7 +175,7 @@ export const COURT_BEDS = [
   [194.5, -58.5, 2.73, 1.55, 13, 0.66, true],
   [191.2, -56.34, 1.2, 1.59, 7, 0.49, false],
   [181.0, -53.4, 1.48, 0.58, 6, 0.43, true],
-  [174.64, -46.19, 4.84, 0.89, 13, 0.77, false],
+  [174.23, -46.19, 2.55, 0.89, 13, 0.77, false],
   [168.7, -53.74, 1.79, 0.65, 6, 0.64, true],
   [174.88, -57.14, 2.08, 1.53, 10, 0.61, false],
   [179.34, -66.27, 1.11, 2.42, 12, 0.57, true],

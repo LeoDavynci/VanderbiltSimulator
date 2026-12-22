@@ -6,6 +6,10 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import type { Walker } from "../player/walker";
+import { courtDoors } from "./courtDoors";
+import { ELLISTON_ENTRY } from "../../shared/warrenCourtFit";
+import { gridPoint } from "../../shared/grid";
+import { KISSAM_GRID } from "../../shared/kissamFrontFit";
 import { DoorTransition } from "./doorTransition";
 import { walkingDoor, type BuildingEntrance } from "../world/buildingEntrances";
 import type { MeshData } from "../world/buildingGeometry";
@@ -110,6 +114,7 @@ function buildMesh(
 
 /** One generated interior is loaded on demand. Matching exits return to the exterior approach. */
 export class BuildingAccess implements System {
+  private gallery?: ReturnType<typeof courtDoors>;
   private loaded = new Map<string, BuildingEntrance[]>();
   private entrances: BuildingEntrance[] = [];
   private room: Lobby | undefined;
@@ -191,10 +196,15 @@ export class BuildingAccess implements System {
     if (entrances.length) this.loaded.set(key, entrances);
     else this.loaded.delete(key);
     this.entrances = [...this.loaded.values()].flat();
+    const [x,z]=gridPoint(KISSAM_GRID,ELLISTON_ENTRY.u,ELLISTON_ENTRY.w);
+    const entry=this.entrances.find(e=>e.building===CONFIG.residence.warren&&Math.abs(e.x-x)<0.01&&Math.abs(e.z-z)<0.01);
+    if(entry)this.gallery??=courtDoors(this.scene,entry.y);
+    else if(this.gallery){this.gallery.dispose();this.gallery=undefined;}
   }
 
   update(dt: number): void {
     const pose = this.walker.pose;
+    this.gallery?.update(pose,dt);
     if (this.room) {
       this.lightFloor(this.room, pose.y);
       this.slideDoors(this.room, dt);
@@ -369,6 +379,7 @@ export class BuildingAccess implements System {
     const clear = built.clear ? buildMesh(`${source.name}Clear`, built.clear, this.clearMaterial, this.scene, y, true) : null;
     const meshes = partMeshes.flat().concat(clear ? [clear] : []);
     // One static sheet for small printed details. Its lifetime matches the fitted room.
+    let doorMaterial=this.material;
     if (built.decals) {
       const { mesh, size, paint } = built.decals;
       const texture = new DynamicTexture(source.name + "Print", size, this.scene, true);
@@ -381,6 +392,16 @@ export class BuildingAccess implements System {
       print.emissiveColor = Color3.White();
       print.fogEnabled = false;
       const labels = buildMesh(source.name + "Labels", mesh, print, this.scene, y, false)!;
+      if(built.decals.surfaceFinish) {
+        // Reuse the residence sheet for lit plaster and maple. Unprinted
+        // solid faces have UV (0,0), in the white margin of the sheet.
+        texture.wrapU=texture.wrapV=0;
+        const finish=this.material.clone(source.name+"Finish");
+        finish.diffuseTexture=texture;
+        doorMaterial=finish;
+        for(const group of partMeshes)for(const m of group)if(m.name.endsWith("Solid"))m.material=finish;
+        labels.onDisposeObservable.addOnce(()=>finish.dispose());
+      }
       labels.onDisposeObservable.addOnce(() => print.dispose(false, true));
       meshes.push(labels);
     }
@@ -406,7 +427,7 @@ export class BuildingAccess implements System {
     const hinged = (built.roomDoors ?? []).map((door) => ({
       door, angle: 0, target: 0,
       panels: door.leaves.map(({ data, side }) => {
-        const mesh = buildMesh(source.name + door.name, data, this.material, this.scene, 0, true)!;
+        const mesh = buildMesh(source.name + door.name, data, doorMaterial, this.scene, 0, true)!;
         mesh.unfreezeWorldMatrix();
         mesh.position.set(door.x - side * door.tx * door.width / 2, door.y, door.z - side * door.tz * door.width / 2);
         mesh.rotation.y = Math.atan2(-door.tz, door.tx);
@@ -511,6 +532,7 @@ export class BuildingAccess implements System {
 
   dispose(): void {
     if (this.room) this.leave();
+    this.gallery?.dispose();
     this.material.dispose();
     this.glassMaterial.dispose();
     this.glowMaterial.dispose();

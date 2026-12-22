@@ -32,6 +32,15 @@ describe("Warren and Moore", () => {
       expect(layers).toHaveLength(6);
       expect(b.roomDoors!.filter((d) => d.name === "Kitchen")).toHaveLength(2);
       expect(b.roomDoors!.filter((d) => d.name === "B208")).toHaveLength(id === R.warren ? 1 : 0);
+      expect(b.clear!.indices.length).toBeGreaterThan(0);
+      expect(b.roomDoors!.filter((d) => d.name === "lounge doors" && d.leaves.length === 2)).toHaveLength(2);
+      if (id === R.warren) {
+        const close = b.roomDoors!.find((d) => d.name === "B208")!.leaves[0]!.data;
+        const plate = close.uvs.flatMap((v, i) => (i % 2 && v >= 0.5 ? [(i - 1) / 2] : []));
+        expect(plate).toHaveLength(4);
+        expect(plate.every((i) => close.positions[i * 3 + 2]! < 0)).toBe(true);
+        expect(b.roomDoors!.find((d) => d.name === "B234")?.y).toBeCloseTo(R.elevation + R.rise);
+      }
       const rooms = b.roomDoors!.map((d) => d.name).filter((n) => /^[AB]\d/.test(n));
       expect(rooms.every((n) => /^[AB]\d{3}[A-E]?$/.test(n))).toBe(true);
       expect(new Set(rooms).size).toBe(rooms.length);

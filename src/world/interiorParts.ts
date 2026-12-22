@@ -49,7 +49,7 @@ export interface InteriorBuild extends InteriorLayer {
   tintedWindows?: MeshData;
   clear?: MeshData; // see-through glass
   elevators?: InteriorElevator[];
-  decals?: { mesh: MeshData; size: number; paint: (ctx: CanvasRenderingContext2D) => void };
+  decals?: { surfaceFinish?:boolean; mesh: MeshData; size: number; paint: (ctx: CanvasRenderingContext2D) => void };
   shutter?: { initiallyOpen?: boolean; target: BuildingEntrance; mesh: MeshData; lift: number; seconds: number };
 }
 

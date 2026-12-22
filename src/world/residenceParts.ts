@@ -18,6 +18,7 @@ export interface Residence {
   building: string;
   print: ReturnType<typeof residencePrint>;
   walk: MeshData;
+  clear: MeshData;
   doors: RoomDoor[];
   elevators: InteriorElevator[];
 }
@@ -39,8 +40,23 @@ export function wingParts(build: Residence, layer: InteriorStorey, grid: number,
   const sign = (a: number, b: number, h: number, nu: number, nw: number, width: number, height: number, label: string) =>
     build.print.sign(grid, u + a, w + b, y + h, nu, nw, width, height, label);
   function wall(a: number, b: number, c: number, d: number, finish: RGB = R.paper, height: number = R.ceiling) {
+    const start = solid.positions.length / 3;
     box(solid, a, b, c, d, 0, height, finish);
+    // Tile the vertical paint faces only. Keep jamb edges and caps clean.
+    for (let i = start; i < solid.positions.length / 3; i++) {
+      if (Math.abs(solid.normals[i * 3 + 1]!) > 0.9) continue;
+      const [x, z] = toGrid(grid, solid.positions[i * 3]!, solid.positions[i * 3 + 2]!);
+      const t = Math.abs(b - a) > Math.abs(d - c) ? (x - u - a) / (b - a) : (z - w - c) / (d - c);
+      const h = (solid.positions[i * 3 + 1]! - y) / height;
+      const uv = build.print.wallUV(Math.max(0, Math.min(1, t)), h);
+      solid.uvs[2 * i] = uv[0];
+      solid.uvs[2 * i + 1] = uv[1];
+      const shade = h < 0.5 ? 0.84 : 1.045;
+      for (let k = 0; k < 3; k++) solid.colors[i * 4 + k] = solid.colors[i * 4 + k]! * shade;
+    }
+    if (Math.abs(a - b) < 0.001 || Math.abs(c - d) < 0.001) return;
     box(detail, a - 0.014, b + 0.014, c - 0.014, d + 0.014, 0, 0.105, R.trim);
+    box(detail, a - 0.009, b + 0.009, c - 0.009, d + 0.009, 0.105, 0.014, [0.53, 0.34, 0.18, 1]);
   }
   function light(a: number, b: number, h: number, range: number = R.lampRange, intensity: number = R.lampPower) {
     const [x, z] = world(a, b);
@@ -51,6 +67,19 @@ export function wingParts(build: Residence, layer: InteriorStorey, grid: number,
       dz = (Math.abs(nu) * width) / 2 + 0.03;
     box(detail, a - dx, a + dx, b - dz, b + dz, 0.94, 1.25, sticky ? R.trim : steel);
     sign(a + nu * 0.034, b + nw * 0.034, 0.967, nu, nw, width, 1.195, sticky ? "notes" : "board");
+  }
+  function screen(a: number, b: number, at: number, alongU: boolean, top: number) {
+    const panel = (mesh: MeshData, l: number, r: number, h: number, rise: number, depth: number, color: RGB) => {
+      if (alongU) box(mesh, l, r, at - depth, at + depth, h, rise, color);
+      else box(mesh, at - depth, at + depth, l, r, h, rise, color);
+    };
+    panel(build.clear, a, b, 0, top, 0.012, [0.72, 0.83, 0.9, 1]);
+    for (const h of [0, 0.62, top - 0.09]) panel(detail, a, b, h, 0.08, 0.048, ivory);
+    const count = Math.max(1, Math.round((b - a) / 1.1));
+    for (let j = 0; j <= count; j++) {
+      const x = a + ((b - a) * j) / count;
+      panel(detail, x - 0.033, x + 0.033, 0, top, 0.051, ivory);
+    }
   }
   function finishFloor(a: number, b: number, c: number, d: number, wood = false) {
     build.print.floor(grid, u + a, u + b, w + c, w + d, y, wood);
@@ -74,7 +103,7 @@ export function wingParts(build: Residence, layer: InteriorStorey, grid: number,
     };
     for (const s of [-1, 1]) trim((s * width) / 2, s * (width / 2 + 0.083), 0, height, 0.096, ivory);
     trim(-width / 2 - 0.083, width / 2 + 0.083, height, 0.085, 0.096, ivory);
-    if (!glazed) {
+    if (!glazed && !/^[AB]\d/.test(name)) {
       const offset = (width / 2 + 0.23) * (alongU ? normal : -normal);
       sign(
         a + (alongU ? offset : 0.081 * normal),
@@ -100,8 +129,23 @@ export function wingParts(build: Residence, layer: InteriorStorey, grid: number,
         for (const h of [0, 1, height - 0.09]) slab(mid, h, 0, span, 0.09, P.leafDepth, ivory);
         // Narrow mullions and a push bar. A clear opening between rails lets the common room show through.
         slab(mid, 0.9, 0, span, 0.048, 0.14, steel);
+        slab(mid, 0.084, 0, span, 0.145, P.leafDepth, ivory);
+        slab(span - 0.107, 0.87, 0, 0.036, 0.34, 0.18, steel);
+        slab(mid, 1.24, 0, 0.159, 0.13, 0.016, [0.06, 0.18, 0.4, 1]);
+        slab(mid, 1.36, 0, 0.16, 0.102, 0.017, [0.94, 0.75, 0.08, 1]);
+        slab(mid, 1.39, 0, 0.14, 0.028, 0.021, iron);
+        slab(mid, 0.985, 0, span - 0.12, 0.037, 0.075, steel);
       } else {
         slab(mid, 0, 0, span, height, P.leafDepth, white ? ivory : R.maple);
+        // The leaf's local Z axis points opposite grid W along a U wall.
+        if (!white) build.print.leaf(data, mid * side, span, height, name, alongU ? -normal : normal);
+        if (/^[AB]\d/.test(name)) {
+          slab(mid, 1.47, (alongU ? -normal : normal) * 0.034, 0.214, 0.112, 0.019, steel);
+          if (mirror) {
+            slab(mid, 1.67, -0.032, 0.184, 0.108, 0.012, [0.45, 0.69, 0.72, 1]);
+            slab(mid, 1.67, -0.04, 0.184, 0.031, 0.009, [0.24, 0.41, 0.23, 1]);
+          }
+        }
         slab(mid, 0, 0, span, 0.064, 0.06, steel);
         for (const s of [-1, 1]) {
           slab(span - 0.11, 0.9, s * 0.035, 0.073, 0.23, 0.035, iron);
@@ -205,6 +249,28 @@ export function wingParts(build: Residence, layer: InteriorStorey, grid: number,
     layer.seats!.push(gridSeat(grid, u + b - 0.52, w - 3.74, y, -1, 0, 0.44, "toilet"));
     box(glow, x - 0.6, x + 0.6, -3.5, -3.34, R.ceiling - 0.04, 0.04, lamp);
   }
-  return { build, layer, grid, u, w, level, y, accent, world, box, disk, sign, wall, light, board, finishFloor, door, lift, fountain, bath };
+  return {
+    build,
+    layer,
+    grid,
+    u,
+    w,
+    level,
+    y,
+    accent,
+    world,
+    box,
+    disk,
+    sign,
+    wall,
+    light,
+    board,
+    screen,
+    finishFloor,
+    door,
+    lift,
+    fountain,
+    bath,
+  };
 }
 export type Wing = ReturnType<typeof wingParts>;

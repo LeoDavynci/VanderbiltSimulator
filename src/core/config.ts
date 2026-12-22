@@ -28,6 +28,7 @@ export const CONFIG = {
     mantleMin: 0.45, mantleMax: 2.1, mantleSec: 0.35, vaultMax: 1.25, vaultMaxThickness: 1.5, vaultMinSpeed: 4.0, vaultSec: 0.28, vaultClear: 0.25,
     slideSec: 0.9, slideBoost: 4.5, slideMinSpeed: 4, slideFlatDecel: 7.5, slideSlopeAccel: 28, slideMaxSpeed: 18, slideStopSpeed: 2.2, slideSteerRate: 2.0, slideCooldownSec: 0.9, slideDownhillMinSin: 0.06 },
   warrenCourtyard: {
+    frameFill: [0.63,0.59,0.52] as const, openDistance: 3.65, doorHeightReach: 2.7, swingSeconds: 0.46,
     linkEave: 6.87, sash: [0.31,0.15,0.12,1], reflective: [0.32,0.45,0.49,0.28],
     backing: [[0.92,0.64,0.31,1],[0.95,0.72,0.41,1],[0.77,0.61,0.34,1]],
   } as const,
@@ -2133,7 +2134,7 @@ export const CONFIG = {
   },
   residence: {
     warren: "way/782304968", moore: "way/1050096509",
-    elevation: 800, rise: 3.95, ceiling: 2.85, commonCeiling: 3.38, halfHall: 1.12, doorWidth: 1.06,
+    elevation: 800, rise: 3.95, ceiling: 2.85, commonCeiling: 3.38, recess: 0.62, halfHall: 1.12, doorWidth: 1.06,
     lightColor: [1, 0.94, 0.84] as const, lampRange: 15, lampPower: 0.65,
     paper: [0.93,0.89,0.82,1], trim: [0.77,0.49,0.26,1], maple: [0.86,0.57,0.29,1],
     accent: [[0.59,0.65,0.31,1], [0.32,0.55,0.59,1], [0.53,0.42,0.36,1]],

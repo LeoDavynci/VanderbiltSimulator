@@ -1,4 +1,4 @@
-import { COURT_PAVING, COURT_RAMPS, COURT_TABLES, COURT_WALLS, ELLISTON_ENTRY } from "./warrenCourtFit";
+import { COURT_PAVING, COURT_RAMPS, COURT_TABLES, COURT_WALLS, ELLISTON_ENTRY, RICE_ENTRY, DELBRUCK_ENTRY, EAST_HALL_ENTRY, SMITH_LINK } from "./warrenCourtFit";
 import type { FeatureWindow, Massing, Pavement, PavementTone, Slab, Volume } from "./buildingSpecs";
 import { KISSAM_FRONT_PAVING, KISSAM_FRONT_RAILS, KISSAM_FRONT_STAIR, KISSAM_GRID } from "./kissamFrontFit";
 
@@ -94,13 +94,21 @@ export const MOORE: Massing = {
     ...row(118.45, -90.08, "w", false, [28.15], 2.2, 1.45, 3),
     ...row(118.45, -109.42, "w", true, [28.15], 2.2, 1.45, 3),
   ],
-  doors: [{ u: 118.45, w: -90.2, y: 4.21, width: 3.1, height: 3.5, axis: "w", arch: 0.98, pointed: true, glazed: true }],
-  ramps: [{ u: [116.2, 120.6], w: [-89.1, -85.4], y: [4.21, 4.12], axis: "w", tone: "paving" }],
+  doors: [
+    { u: 118.45, w: -90.2, y: 4.21, width: 3.1, height: 3.5, axis: "w", arch: 0.98, pointed: true, glazed: true },
+    RICE_ENTRY, SMITH_LINK,
+  ],
+  ramps: [
+    { u: [89.4, 95.5], w: [-84.16, -81.94], y: [4.82, 4.53], tone: "paving" },
+    { u: [116.2, 120.6], w: [-89.1, -85.4], y: [4.21, 4.12], axis: "w", tone: "paving" },
+  ],
   pavements: [
     paving([[112.9, -88.5], [116.2, -88.5], [120.6, -86.3], [121.3, -84], [117.1, -83.8], [114.3, -85.4]]),
     paving([[88.1, -43.8], [89.8, -45.7], [101.6, -45.6], [104.1, -44.6], [103.1, -42.6], [89.7, -42.7]]),
   ],
   slabs: [
+    landing([88.08,89.43],[-84.16,-81.94],RICE_ENTRY.y),
+    landing([SMITH_LINK.u-1.15,SMITH_LINK.u+1.15],[-91.93,-91.51],SMITH_LINK.y),
     landing([116.2, 120.6], [-90.24, -89.08], 4.21),
     // The carved portal has two raised side piers and a continuous hood above the arch.
     stone([115.92, 116.7], [-90.22, -89.9], 4.21, 5.05),
@@ -149,7 +157,8 @@ export const WARREN: Massing = {
     ...tripleLights(154.9, -28.8, "w", false, [9, 13, 17, 21], 1.85, 3.35),
     ...tripleLights(154.9, -52.1, "w", true, [12.15, 16.05, 19.95], 1.8, 3.35),
     ...row(154.9, -52.22, "w", true, [27.24], 2.1, 1.38, 3),
-    ...row(185.5, -46.5, "w", true, [8.6, 12.7, 16.8, 20.9], 5.2, 3.62, 2),
+    { u:185.5,w:-46.5,axis:"w",flip:true,width:7.8,height:7.46,columns:4,y:4.19,trim:0.25,glassTone:"bcmAmber" },
+    ...tripleLights(185.5,-46.5,"w",true,[12.7,16.8,20.9],1.8,3.5),
     ...tripleLights(219.7, -58.95, "u", false, [5.5, 9.55, 13.6, 17.65, 21.7], 1.94, 3.44),
     { u: 202.2, w: -79.65, axis: "u", flip: true, width: 7.8, height: 8.05, columns: 4, y: 2.96, trim: 0.25, glassTone: "bcmAmber" },
     ...tripleLights(202.2, -79.65, "u", true, [13, 17.05, 21.1], 1.8, 3.5),
@@ -171,14 +180,14 @@ export const WARREN: Massing = {
     foundation: true, bands: [10.95], lanterns: [0.34, 0.66], recesses: [],
   }],
   doors: [
-    { u: 185.5, w: -46.5, y: 3.63, width: 2.65, height: 3.55, axis: "w", flip: true, arch: 0.95, pointed: true, glazed: true },
+    DELBRUCK_ENTRY,
     ELLISTON_ENTRY,
     { u: 205.05, w: -89.62, y: 1.63, width: 2.18, height: 2.57, flip: true, glazed: true, storefront: "ivory" },
     { u: 216.9, w: -70, y: 1.02, width: 2.55, height: 3.25, arch: 0.8, pointed: true, glazed: true },
   ],
   ramps: [
     ...COURT_RAMPS,
-    { u: [183.5, 187.5], w: [-51.9, -47.65], y: [3.53, 3.63], axis: "w", tone: "paving" },
+    { u: [177.88,179.92], w: [-49.37,-44.98], y: [4.12,4.16], axis: "w", tone: "paving" },
     { u: [216.9, 230.5], w: [-71.8, -68.2], y: [1.02, 0.57], tone: "paving" },
     { u: [144.2, 148.9], w: [-51.14, -47.56], y: [6.12, 6.39], tone: "patio" },
     { u: [161.1, 165.8], w: [-51.14, -47.56], y: [5.78, 5.1], tone: "patio" },
@@ -193,7 +202,7 @@ export const WARREN: Massing = {
     { u: [169.03,169.67], w: [-90.78,-88.35], y0: 3.63, h: 0.47, tone: "deck", sit: { face: "+u" } },
     { u: [168.88,169.08], w: [-90.78,-88.35], y0: 4.1, h: 0.4, tone: "deck" },
     landing([203.84,205.06], [-74.01,-72.09], ELLISTON_ENTRY.y),
-    landing([183.5, 187.5], [-47.67, -46.48], 3.63),
+    landing([177.88,179.92],[-45,-43.67],DELBRUCK_ENTRY.y),
     ...[12.35, 16.35, 20.35].map((y) => stone([152.14, 157.66], [-28.81, -28.71], y, 0.64)),
     ...[15.5, 19.4].map((y) => stone([152.2, 157.6], [-52.2, -52.09], y, 0.55)),
     ...[8.94, 12.99, 17.04, 21.09].map((y) => stone([219.69, 219.79], [-61.84, -56.06], y, 0.61)),
@@ -249,6 +258,7 @@ export const KISSAM: Massing = {
   doors: [
     { u: 123.85, w: -56.6, y: 2.84, width: 3.2, height: 3.15, glazed: true, flip: true },
     { u: 164.5, w: -55.6, y: 1.93, width: 3.4, height: 3.06, axis: "w", glazed: true },
+    EAST_HALL_ENTRY,
   ],
   ramps: [
     { u: [121.1, 122.95], w: [-58.3, -54.9], y: [2.75, 2.84], tone: "paving" },
@@ -262,6 +272,7 @@ export const KISSAM: Massing = {
     paving([[113.6, -71.9], [114.2, -75.15], [117.45, -76.6], [119.45, -75.6], [119.75, -71.6], [118.35, -69.2], [115.5, -67.92]], "flagstone"),
   ],
   slabs: [
+    landing([173.08,174.52],[-62.13,-60.27],EAST_HALL_ENTRY.y-0.008),
     { ...landing([122.94, 123.88], [-58.3, -54.9], 2.84), tone: "paving" },
     landing([162.55, 166.45], [-55.64, -54.49], 1.93),
     // Five columns along each leg of the porch plus their shared corner column.

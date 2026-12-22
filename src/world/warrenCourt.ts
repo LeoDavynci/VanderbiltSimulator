@@ -1,7 +1,7 @@
 // The residence court is on the far side of the Delbruck arch. Windows, the
 // enclosed walk and the Elliston door all use the same daylight and night layers.
 import { gridPoint } from "../../shared/grid";
-import { COURT_LINK, ELLISTON_ENTRY, linkGrade } from "../../shared/warrenCourtFit";
+import { COURT_LINK, ELLISTON_ENTRY, DELBRUCK_ENTRY, RICE_ENTRY, linkGrade } from "../../shared/warrenCourtFit";
 import type { Massing } from "../../shared/buildingSpecs";
 import { CONFIG } from "../core/config";
 import { detailOf, emptyMesh, type MeshData, type V } from "./buildingGeometry";
@@ -73,47 +73,100 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
     bay(168.9, -74.8, 5.99, 7.32, 5.12, 4, 1);
     return;
   }
+  // The towers have deep dressed-stone reveals and a continuous window
+  // stack above the common room, with a short projecting drip at every sill.
+  function surround(u: number, w: number, dir: number, alongW: boolean, levels: number[]) {
+    const block = (across: number, out: number, y: number, width: number, depth: number, h: number, c: Color) =>
+      alongW ? box(detail, u + across, w + dir * out, y, width, depth, h, c) : box(detail, u + dir * out, w + across, y, depth, width, h, c);
+    for (const y of levels) {
+      for (const q of [-1, 1]) {
+        block(q * 2.74, 0.14, y - 0.45, 0.27, 0.33, 4.14, S.limestone);
+        block(q * 0.9, 0.17, y - 0.39, 0.17, 0.24, 4.08, S.stone);
+      }
+      block(0, 0.14, y - 0.59, 5.67, 0.29, 0.48, S.limestone);
+      block(0, 0.24, y - 0.17, 5.91, 0.28, 0.16, S.stone);
+      block(0, 0.29, y - 0.23, 5.86, 0.18, 0.053, S.deck);
+    }
+    for (const q of [-1, 1]) {
+      block(3.95 * q, 0.19, levels[0]! - 8.71, 0.32, 0.42, 8.25, S.limestone);
+      block(4.15 * q, 0.13, levels[0]! - 8.71, 0.09, 0.22, 8.25, S.stone);
+    }
+  }
   if (building === "moore") {
-    bay(90.7, -76.45, 3.23, 7.36, 7.43, 4, 1);
+    bay(90.7, -76.45, 4.99, 7.36, 5.58, 4, 1);
+    surround(90.7, -76.45, 1, false, [11.05, 15]);
     bay(118.45, -90.2, 9.2, 5.03, 3.05, 4, 1, true);
+    courtEntry(RICE_ENTRY);
     return;
   }
   bay(202.2, -79.65, 3.14, 7.42, 7.68, 4, -1);
-  bay(185.5, -46.5, 8.75, 5, 3.38, 4, -1, true);
-
+  bay(185.5, -46.5, 4.28, 7.42, 7.22, 4, -1, true);
+  surround(202.2, -79.65, -1, false, [13, 17.05, 21.1]);
+  surround(185.5, -46.5, -1, true, [12.7, 16.8, 20.9]);
+  courtEntry(ELLISTON_ENTRY);
+  courtEntry(DELBRUCK_ENTRY);
   // Single mahogany leaf with a silver pull and push bar. A second line of
   // pale glazing behind the door suggests the small vestibule in the walk.
-  const door = ELLISTON_ENTRY;
-  const entry = (m: MeshData, out: number, across: number, up: number, depth: number, width: number, h: number, color: Color) =>
-    box(m, door.u - out, door.w + across, door.y + up, depth, width, h, color);
-  entry(mesh, 0.045, 0, 0, 0.1, door.width, door.height, C.sash);
-  for (const side of [-1, 1]) {
-    entry(mesh, 0.077, side * 0.685, 0, 0.16, 0.23, 2.63, S.limestone);
-    for (const y of [0.22, 1.13, 2.05]) entry(detail, 0.087, side * 0.845, y, 0.18, 0.11, 0.35, S.stone);
-    entry(detail, 0.121, side * 0.52, 0.01, 0.08, 0.085, 2.41, C.sash);
+  function courtEntry(door: typeof ELLISTON_ENTRY) {
+    const alongW = door.axis === "w";
+    const dir = door.flip ? -1 : 1;
+    const at = (out: number, across: number): [number, number] =>
+      alongW ? [door.u + dir * across, door.w + dir * out] : [door.u + dir * out, door.w - dir * across];
+    const entry = (m: MeshData, out: number, across: number, up: number, depth: number, width: number, h: number, color: Color) =>
+      box(m, ...at(out, across), door.y + up, alongW ? width : depth, alongW ? depth : width, h, color);
+    entry(mesh, 0.045, 0, 0, 0.1, door.width, door.height, C.sash);
+    for (const side of [-1, 1]) {
+      entry(mesh, 0.077, side * 0.685, 0, 0.16, 0.23, 2.63, S.limestone);
+      for (const y of [0.22, 1.13, 2.05]) entry(detail, 0.087, side * 0.845, y, 0.18, 0.11, 0.35, S.stone);
+      entry(detail, 0.121, side * 0.52, 0.01, 0.08, 0.085, 2.41, C.sash);
+    }
+    entry(mesh, 0.08, 0, 2.43, 0.18, 1.61, 0.32, S.limestone);
+    entry(detail, 0.11, 0, 2.75, 0.25, 1.87, 0.11, S.stone);
+    entry(lamps, 0.104, 0, 0.27, 0.02, 0.76, 1.99, C.backing[0]);
+    entry(detail, 0.124, 0, 0.94, 0.035, 0.83, 0.046, S.towerConcrete);
+    entry(detail, 0.128, 0, 1.31, 0.026, 0.16, 0.19, S.garlandGlass);
+    entry(detail, 0.195, 0.426, 0.9, 0.035, 0.03, 0.38, S.white);
+    for (const y of [0.9, 1.25]) entry(detail, 0.17, 0.426, y, 0.09, 0.035, 0.03, S.towerConcrete);
+    entry(detail, 0.135, 0.91, 1.05, 0.093, 0.11, 0.2, S.iron);
+    entry(lamps, 0.186, 0.91, 1.23, 0.02, 0.082, 0.02, S.cupRed);
+    entry(detail, 0.092, 0.91, 1.45, 0.04, 0.24, 0.32, S.white);
+    entry(lamps, 0.236, 0, 2.47, 0.12, 0.15, 0.27, S.white);
+    for (const y of [2.435, 2.74]) entry(detail, 0.232, 0, y, 0.16, 0.2, 0.037, S.iron);
+    const pipeH = door === RICE_ENTRY ? 16.5 : 21.9;
+    entry(detail, 0.132, -1.194, -0.24, 0.137, 0.115, pipeH, S.deck);
+    entry(detail, 0.201, -1.201, -0.24, 0.012, 0.032, pipeH, C.sash);
+    for (let y = 0.23; y < pipeH - 0.45; y += 2.14) entry(detail, 0.14, -1.194, y, 0.167, 0.151, 0.055, S.iron);
+    // Deep limestone hood framing the red leaf and a row of soldier bricks.
+    entry(detail, 0.056, 0, 2.862, 0.182, 1.94, 0.201, [0.376, 0.197, 0.144, 1]);
+    for (let i = -11; i <= 11; i++) entry(detail, 0.15, i * 0.082, 2.871, 0.01, 0.009, 0.184, [0.59, 0.462, 0.353, 1]);
+    const doorPane = (offset: number, height: number) => pt(...at(0.139, offset), door.y + height);
+    face(
+      glass,
+      [doorPane(-0.38, 0.27), doorPane(0.38, 0.27), doorPane(0.38, 2.26), doorPane(-0.38, 2.26)],
+      alongW ? normal(0, dir) : normal(dir, 0),
+      C.reflective,
+    );
+    // Inner vestibule sidelights and the warning sticker on the outside of the glass.
+    for (const side of [-1, 1]) entry(detail, 0.115, side * 0.257, 0.49, 0.02, 0.022, 1.47, S.limestone);
+    entry(detail, 0.158, 0, 1.406, 0.02, 0.155, 0.085, S.groundcover);
+    entry(detail, 0.156, 0, 1.349, 0.02, 0.155, 0.063, S.signBlue);
+    for (let i = 0; i < 3; i++) entry(detail, 0.146, 0.91, 1.49 + i * 0.04, 0.02, 0.17, 0.012, S.deck);
+    entry(detail, 0.145, 0.91, 1.645, 0.02, 0.081, 0.071, S.cupRed);
+    entry(detail, 0.167, 1.11, 1.104, 0.083, 0.085, 0.084, S.towerConcrete);
+
+    // Layered jambs, a recessed lever plate, the round camera and the interior
+    // ceiling lights visible through the outside glass in the last frames.
+    for (const side of [-1, 1]) {
+      entry(detail, 0.168, side * 0.485, 0.04, 0.033, 0.028, 2.33, S.deck);
+      for (let i = 0; i < 5; i++) entry(detail, 0.164, side * 0.685, 0.39 + i * 0.47, 0.009, 0.23, 0.014, S.stone);
+    }
+    entry(detail, 0.126, 0, 0.01, 0.24, 1.1, 0.042, S.stone);
+    entry(detail, 0.125, 0.56, 1, 0.033, 0.113, 0.31, S.towerConcrete);
+    entry(detail, 0.107, 0.92, 1.94, 0.14, 0.147, 0.13, S.stone);
+    entry(detail, 0.191, 0.92, 1.956, 0.043, 0.085, 0.077, S.iron);
+    for (const y of [1.94, 2.14]) entry(lamps, 0.131, 0, y, 0.016, 0.23, 0.058, S.white);
+    entry(detail, 0.13, 0, 0.34, 0.034, 0.69, 0.22, S.deck);
   }
-  entry(mesh, 0.08, 0, 2.43, 0.18, 1.61, 0.32, S.limestone);
-  entry(detail, 0.11, 0, 2.75, 0.25, 1.87, 0.11, S.stone);
-  entry(lamps, 0.104, 0, 0.27, 0.02, 0.76, 1.99, C.backing[0]);
-  entry(detail, 0.124, 0, 0.94, 0.035, 0.83, 0.046, S.towerConcrete);
-  entry(detail, 0.128, 0, 1.31, 0.026, 0.16, 0.19, S.garlandGlass);
-  entry(detail, 0.195, 0.426, 0.9, 0.035, 0.03, 0.38, S.white);
-  for (const y of [0.9, 1.25]) entry(detail, 0.17, 0.426, y, 0.09, 0.035, 0.03, S.towerConcrete);
-  entry(detail, 0.135, 0.91, 1.05, 0.093, 0.11, 0.2, S.iron);
-  entry(lamps, 0.186, 0.91, 1.23, 0.02, 0.082, 0.02, S.cupRed);
-  entry(detail, 0.092, 0.91, 1.45, 0.04, 0.24, 0.32, S.white);
-  entry(lamps, 0.236, 0, 2.47, 0.12, 0.15, 0.27, S.white);
-  for (const y of [2.435, 2.74]) entry(detail, 0.232, 0, y, 0.16, 0.2, 0.037, S.iron);
-  entry(detail, 0.13, -1.245, -0.24, 0.13, 0.115, 5.24, S.deck);
-  const doorPane = (offset: number, height: number) => pt(door.u - 0.139, door.w + offset, door.y + height);
-  face(glass, [doorPane(-0.38, 0.27), doorPane(0.38, 0.27), doorPane(0.38, 2.26), doorPane(-0.38, 2.26)], normal(-1, 0), C.reflective);
-  // Inner vestibule sidelights and the warning sticker on the outside of the glass.
-  for (const side of [-1, 1]) entry(detail, 0.115, side * 0.257, 0.49, 0.02, 0.022, 1.47, S.limestone);
-  entry(detail, 0.158, 0, 1.406, 0.02, 0.155, 0.085, S.groundcover);
-  entry(detail, 0.156, 0, 1.349, 0.02, 0.155, 0.063, S.signBlue);
-  for (let i = 0; i < 3; i++) entry(detail, 0.146, 0.91, 1.49 + i * 0.04, 0.02, 0.17, 0.012, S.deck);
-  entry(detail, 0.145, 0.91, 1.645, 0.02, 0.081, 0.071, S.cupRed);
-  entry(detail, 0.167, 1.11, 1.104, 0.083, 0.085, 0.084, S.towerConcrete);
 
   // A real walkable, glazed gallery. Two open double-leaf portals meet
   // the curved paths. All sill heights track the ramp, including the glass.
@@ -142,17 +195,14 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
       box(mesh, a, w, foot - 0.13, 0.26, 0.27, roof - foot + 0.13, S.limestone);
       box(detail, a, w, roof - 0.27, 0.4, 0.42, 0.27, S.stone);
       if (i === bays) continue;
-      const open = w === front && COURT_LINK.portals.some((bay) => bay === i);
+      const open = w === front ? COURT_LINK.portals.some((bay) => bay === i) : i === COURT_LINK.smithBay;
       const y = linkGrade(mid);
       if (open) {
-        // The inner jambs are set back from the stone posts.
+        // The two garden pairs are moving leaves managed by BuildingAccess.
+        // The third opening is flush against Smith's exterior doors.
         for (const side of [-1, 1]) {
-          const leaf = (depth: number, height: number) => pt(mid + side * 1.21, w - depth, y + height);
-          face(glass, [leaf(0, 0.1), leaf(1.04, 0.1), leaf(1.04, 2.42), leaf(0, 2.42)], normal(side, 0), C.reflective);
-          box(detail, mid + side * 1.21, w - 0.52, y, 0.07, 1.04, 0.1, S.white);
-          box(detail, mid + side * 1.21, w - 0.52, y + 2.42, 0.07, 1.04, 0.09, S.white);
-          box(detail, mid + side * 1.21, w - 1.04, y, 0.07, 0.08, 2.43, S.white);
-          box(detail, mid + side * 1.21, w - 0.52, y + 0.95, 0.09, 1.04, 0.055, S.stone);
+          box(detail, mid + side * 1.166, w, y, 0.11, 0.19, 2.53, S.white);
+          box(detail, mid + side * 1.166, w, y + 2.4, 0.21, 0.22, 0.11, S.stone);
         }
         box(mesh, mid, w, y + 2.5, pitch, 0.135, 0.09, S.white);
         box(lamps, mid, w + 0.09, y + 2.67, 0.39, 0.06, 0.15, S.cupRed);

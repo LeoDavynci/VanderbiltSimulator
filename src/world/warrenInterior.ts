@@ -1,9 +1,11 @@
 import { gridPoint, toGrid } from "../../shared/grid";
+import { SMITH_LINK } from "../../shared/warrenCourtFit";
 import { KISSAM_GRID } from "../../shared/kissamFrontFit";
 import { emptyMesh, vert, tri, type V } from "./buildingGeometry";
 import type { InteriorBuild, InteriorStorey } from "./interiorParts";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { furnishBedroom } from "./warrenBedroom";
+import { gridSeat } from "../props/furnitureSeats";
 import { suite } from "./residenceSuite";
 import { commons } from "./residenceCommons";
 import { R, P, wingParts, iron, ivory, lamp, steel, type Wing, type Residence } from "./residenceParts";
@@ -88,6 +90,46 @@ function partition(s: Wing, a: number, b: number, side: number, at: number, labe
   door(at, z, true, -side, label, R.doorWidth, false, white);
 }
 
+// The glass-fronted group study in the level-two tour. The desk and
+// whiteboard are inset far enough to leave a clear path in by the hinge.
+function groupStudy(s: Wing, name: string) {
+  const {
+    box,
+    layer: { solid, detail, glow },
+    wall,
+    finishFloor,
+    screen,
+    door,
+  } = s;
+  const h = -R.halfHall;
+  wall(-10, -9.72, h - 0.07, h + 0.07);
+  screen(-9.72, -7.06, h, true, P.doorHeight);
+  wall(-6, -5.3, h - 0.07, h + 0.07);
+  box(solid, -9.72, -6, h - 0.07, h + 0.07, P.doorHeight, R.ceiling - P.doorHeight, R.paper);
+  door(-6.53, h, true, 1, name);
+  finishFloor(-10, -5.3, -6, h);
+  s.sign(-7.62, h + 0.064, 1.43, 0, 1, 0.265, 0.154, name);
+  box(detail, -9.92, -9.81, -5.34, -2.18, 0.95, 1.17, steel);
+  box(detail, -9.808, -9.79, -5.28, -2.24, 0.99, 1.09, ivory);
+  box(detail, -9.81, -9.69, -5.23, -2.3, 0.95, 0.028, steel);
+  for (const x of [-9.1, -7.91, -6.72]) {
+    for (const z of [-4.12, -3.48]) {
+      box(solid, x - 0.59, x + 0.59, z - 0.315, z + 0.315, 0.72, 0.052, R.maple);
+      for (const k of [-1, 1]) box(detail, x + k * 0.47 - 0.03, x + k * 0.47 + 0.03, z - 0.024, z + 0.024, 0, 0.72, iron);
+    }
+    for (const j of [-1, 1]) {
+      const z = -3.8 + j * 0.989;
+      box(solid, x - 0.24, x + 0.24, z - 0.24, z + 0.24, 0.395, 0.065, steel);
+      box(solid, x - 0.24, x + 0.24, z + j * 0.21, z + j * 0.27, 0.46, 0.415, ivory);
+      for (const k of [-1, 1]) box(detail, x + k * 0.18 - 0.025, x + k * 0.18 + 0.025, z - 0.026, z + 0.026, 0, 0.396, iron);
+      s.layer.seats!.push(gridSeat(s.grid, s.u + x, s.w + z, s.y, 0, -j, 0.46));
+    }
+  }
+  for (const x of [-8.7, -6.5]) box(glow, x - 0.08, x + 0.08, -5, -2.58, R.ceiling - 0.06, 0.058, lamp);
+  box(detail, -8.33, -7, -5.927, -5.881, 0.85, 1.49, steel);
+  for (let i = 0; i < 22; i++) box(detail, -8.37, -6.96, -5.88, -5.795, 0.889 + i * 0.063, 0.041, ivory);
+}
+
 function core(s: Wing, hall: Hall, exits: BuildingEntrance[]) {
   const {
     level,
@@ -98,8 +140,8 @@ function core(s: Wing, hall: Hall, exits: BuildingEntrance[]) {
     lift,
     finishFloor,
   } = s;
-  const vestibule = level === 1 && hall === elliston;
-  const gallery = vestibule;
+  const vestibule = level === 1 && hall !== smith;
+  const gallery = vestibule && hall === elliston;
   const h = R.halfHall;
   const paired = hall === smith || hall === delbruck;
   const liftSide = hall === smith || hall === elliston ? -1 : 1;
@@ -131,8 +173,10 @@ function core(s: Wing, hall: Hall, exits: BuildingEntrance[]) {
     wall(-10, -5.3, -h - 0.07, -h + 0.07);
     box(detail, -10, -5.3, -6, -h, 0, 0.018, steel);
     box(glow, -8.5, -6.6, -3.8, -3.64, R.ceiling - 0.04, 0.04, lamp);
+  } else if (level === 2 && hall === delbruck) {
+    groupStudy(s, "B234");
   } else {
-    partition(s, -10, -5.3, -1, -7.6, "Bath", true);
+    partition(s, -10, -5.3, -1, -7.6, "Bath");
     s.bath(-10, -5.3);
   }
   if (gallery) {
@@ -153,24 +197,37 @@ function core(s: Wing, hall: Hall, exits: BuildingEntrance[]) {
   if (level === 1 && liftSide === 1) board(-7.42, -h + 0.09, 0, 1, true, 3.22);
   // The white double doors swing into the lounge from a tiled vestibule.
   if (vestibule) {
-    wall(5.3, 10, h - 0.07, h + 0.07);
+    wall(8.64, 10, h - 0.07, h + 0.07);
     wall(5.3, 5.98, 5.93, 6.07);
     wall(7.22, 10, 5.93, 6.07);
-    outside(s, exits, 6.6, 1, "Warren court");
-    box(detail, 5.3, 10, h, 6, 0, 0.015, steel);
-    box(detail, 5.34, 7.5, 2.12, 4.26, 0.017, 0.02, iron);
-    box(detail, 5.89, 7.32, 4.7, 5.95, 0.017, 0.02, iron);
+    outside(s, exits, 6.6, 1, hall === elliston ? "Warren court" : hall === rice ? "Rice court" : "Delbruck court");
+    // Facing in from the red door, the hall is visible straight through
+    // three full-height sidelights. The only opening is on the left.
+    s.screen(5.3, 8.64, h, true, R.ceiling);
+    box(detail, 5.3, 8.64, h, 6, 0, 0.015, [0.34, 0.335, 0.32, 1]);
+    for (let i = 0; i < 6; i++) box(detail, 5.32 + i * 0.61, 5.33 + i * 0.61, h, 6, 0.015, 0.002, iron);
+    for (let i = 1; i < 8; i++) box(detail, 5.31, 8.64, h + i * 0.61, h + 0.01 + i * 0.61, 0.015, 0.002, iron);
+    box(detail, 5.34, 7.4, 2.12, 4.26, 0.017, 0.016, iron);
+    box(detail, 5.91, 7.29, 4.38, 5.98, 0.017, 0.016, iron);
     wall(8.63, 8.78, h, 6);
-    board(8.58, 3.4, -1, 0, false, 2.76);
-    for (const z of [1.67, 4.97]) {
-      box(detail, 5.19, 5.211, z - 0.43, z + 0.43, 0.18, 2.09, steel);
-      box(detail, 5.39, 5.41, z - 0.43, z + 0.43, 0.18, 2.09, steel);
+    board(8.58, 3.55, -1, 0, false, 3.31);
+    for (const z of [2.27, 4.83]) {
+      s.disk(detail, 6.88, z, R.ceiling - 0.085, 0.288, 0.085, steel);
+      s.disk(glow, 6.88, z, R.ceiling - 0.16, 0.251, 0.082, lamp);
     }
-    s.disk(glow, 6.8, 3.74, R.ceiling - 0.11, 0.26, 0.11, lamp);
+    // Folding yellow sign under the end window.
+    for (const d of [-1, 1])
+      for (let i = 0; i < 6; i++) {
+        const z = 1.67 + d * (0.139 - i * 0.021);
+        box(detail, 8.04, 8.31, z - 0.019, z + 0.019, 0.096 * i, 0.099, [1, 0.76, 0.03, 1]);
+      }
+    box(detail, 8.06, 8.29, 1.695, 1.715, 0.546, 0.035, iron);
+    s.sign(8.175, 1.804, 0.31, 0, 1, 0.225, 0.094, "CAUTION");
   } else {
     wall(5.3, 10, 5.93, 6.07);
     wall(5.3, 10, h - 0.07, h + 0.07);
     s.fountain(8.86, h - 0.075, -1);
+    if (level > 1) board(6.82, h - 0.111, 0, -1, false, 2.39);
   }
   if (level === 0) {
     outside(s, exits, 8.8, -1, "21st Avenue", 1.92);
@@ -180,9 +237,19 @@ function core(s: Wing, hall: Hall, exits: BuildingEntrance[]) {
     box(glow, 6.7, 8.7, -3.63, -3.5, R.ceiling - 0.06, 0.05, lamp);
   } else {
     wall(5.3, 10, -6.07, -5.93);
-    partition(s, 5.3, 10, -1, 8.94, "Restroom", true);
+    if (vestibule) {
+      wall(5.3, 6.32, -h - 0.07, -h + 0.07);
+      wall(6.32, 6.45, -h - 0.46, -h, s.accent);
+      wall(7.98, 8.12, -h - 0.46, -h, s.accent);
+      wall(8.12, 10, -h - 0.07, -h + 0.07);
+      wall(6.38, 6.69, -h - 0.53, -h - 0.39, s.accent);
+      wall(7.75, 8.07, -h - 0.53, -h - 0.39, s.accent);
+      box(solid, 6.69, 7.75, -h - 0.53, -h - 0.39, P.doorHeight, R.ceiling - P.doorHeight, s.accent);
+      s.door(7.22, -h - 0.46, true, 1, "Restroom");
+      finishFloor(6.38, 8.07, -h - 0.46, -h);
+    } else partition(s, 5.3, 10, -1, 8.94, "Restroom");
     s.bath(5.3, 10);
-    board(6.67, -h + 0.091, 0, 1);
+    if (!vestibule) board(6.67, -h + 0.091, 0, 1);
   }
   if (level === 0) {
     slab(s, -5.3, 5.3);
@@ -198,13 +265,12 @@ function core(s: Wing, hall: Hall, exits: BuildingEntrance[]) {
       box(detail, i - 0.38, i + 0.38, -4.98, -4.95, 0.97, 0.11, iron);
     }
   } else {
-    const portal = level === 1 && (hall === smith || hall === delbruck);
+    const portal = level === 1 && hall === smith;
     commons(s, vestibule, liftSide === -1, portal);
     if (portal) {
-      // The Smith and Delbruck portals align with their towers. Their glazed
-      // lobbies have an inner door beside the tables, unlike the Elliston side entry.
-      const side = hall === smith ? -1 : 1;
-      const edge = side < 0 ? 6 : 8.6;
+      // The stone entrance at Smith opens into a lobby beside the study bay.
+      const side = -1;
+      const edge = 6;
       const depth = edge + 3.1;
       box(solid, -5.3, 5.3, side * edge, side * depth, -P.slab, P.slab, steel);
       box(detail, -5.3, 5.3, side * edge, side * depth, R.ceiling, 0.13, ivory);
@@ -215,7 +281,7 @@ function core(s: Wing, hall: Hall, exits: BuildingEntrance[]) {
       }
       board(5.19, side * (edge + 1.5), -1, 0, false, 2.25);
       box(detail, -1.26, 1.26, side * (depth - 1.65), side * (depth - 0.09), 0, 0.026, iron);
-      outside(s, exits, 0, side, hall === smith ? "Moore court" : "Delbruck court", 2.56, depth);
+      outside(s, exits, 0, side, "Moore court", 2.56, depth);
     }
   }
 }
@@ -225,16 +291,18 @@ function wallWash(s: Wing, a: number, b: number, side: number) {
   const m = s.layer.detail;
   const [nx, nz] = gridPoint(s.grid, 0, -side),
     n: V = [nx, 0, nz];
-  const xCount = 8,
-    yCount = 6;
+  const xCount = 12,
+    yCount = 9;
 
   for (let j = 0; j <= yCount; j++)
     for (let i = 0; i <= xCount; i++) {
       const k = i / xCount,
         h = j / yCount;
       const [x, z] = s.world(a + (b - a) * k, side * (R.halfHall - 0.074));
-      const beam = Math.exp(-((k - 0.5) ** 2) * (8 + 32 * h) - (h - 0.68) ** 2 * 5);
-      const factor = 0.94 + beam * 0.33;
+      const dist = (k - 0.5) * (b - a);
+      const beam = Math.exp(-dist * dist * (1.1 + 5.6 * h * h) - (h - 0.63) ** 2 * 8.8);
+      const shadow = 0.16 * Math.exp(-17 * Math.min(k, 1 - k)) + 0.16 * Math.exp(-12 * h) + 0.14 * Math.pow(h, 9);
+      const factor = 0.855 + beam * 0.59 - shadow;
       const index = vert(
         m,
         [x, s.y + 0.11 + h * (R.ceiling - 0.12), z],
@@ -249,29 +317,30 @@ function wallWash(s: Wing, a: number, b: number, side: number) {
     }
 }
 
-function bedroom(s: Wing, a: number, b: number, side: number, name: string, special: boolean) {
+function bedroom(s: Wing, a: number, b: number, side: number, name: string, special: boolean, shared?: "left" | "right") {
   const { layer, grid, world, y, box, wall, finishFloor, door, accent } = s;
   const mid = (a + b) / 2,
     x = mid - side * 0.65;
-  const recess = special ? 1 : 0.36;
+  const recess = special ? 1 : R.recess;
   const z = (R.halfHall + recess) * side,
     face = R.halfHall * side;
   const left = x - R.doorWidth / 2,
     right = x + R.doorWidth / 2;
-  const l = special ? mid - 0.04 : Math.max(a, left - 0.34),
-    r = Math.min(b, right + 0.34);
+  const l = special ? mid - 0.04 : shared === "left" ? a : Math.max(a, left - 0.34),
+    r = shared === "right" ? b : Math.min(b, right + 0.34);
   if (special) {
     // B208 has an open closet inset behind the line of the door.
     wall(a, mid - 0.04, z + 0.63, z + 0.77);
-    wall(mid - 0.11, mid + 0.03, z, z + 0.7);
+    wall(mid - 0.11, mid + 0.03, z, z + 0.7,accent);
     finishFloor(a, mid - 0.04, z, z + 0.7, true);
   } else wall(a, l, face - 0.07, face + 0.07);
   wall(r, b, face - 0.07, face + 0.07);
   if (!special && l - a > 0.8) wallWash(s, a, l, side);
   if (b - r > 0.8) wallWash(s, r, b, side);
-  for (const p of special ? [r] : [l, r]) {
+  for (const p of special || shared === "left" ? [r] : shared === "right" ? [l] : [l, r]) {
     wall(p - 0.07, p + 0.07, Math.min(z, face), Math.max(z, face), accent);
-    box(layer.detail, p - 0.076, p + 0.076, face - side * 0.075, face, 0, R.ceiling, R.trim);
+    box(layer.detail, p - 0.079, p + 0.079, face - side * 0.084, face + side * 0.04, 0, R.ceiling, R.trim);
+    box(layer.detail, p - 0.061, p + 0.061, face - side * 0.087, face - side * 0.084, 0, R.ceiling, [0.93, 0.63, 0.35, 1]);
   }
   wall(l, left, z - 0.07, z + 0.07, accent);
   wall(right, r, z - 0.07, z + 0.07, accent);
@@ -305,12 +374,17 @@ function bedrooms(s: Wing, a: number, b: number, side: number, labels: string[])
   const pitch = (b - a) / labels.length;
   labels.forEach((label, i) => {
     const start = a + i * pitch;
-    if (i) divide(s, start, side);
-    bedroom(s, start, start + pitch, side, label, false);
+    // Some adjacent doors share a painted recess under the strip light.
+    // End the common partition at the back wall of that recess.
+    const share = s.level > 0 && pitch < 3.9 && labels.length >= 3;
+    const joint = share && i % 3 === 1 ? "left" : share && i % 3 === 0 && i + 1 < labels.length ? "right" : undefined;
+    if (i) divide(s, start, side, joint === "left" ? R.recess : 0);
+    bedroom(s, start, start + pitch, side, label, false, joint);
   });
 }
-function divide(s: Wing, x: number, side: number) {
-  s.wall(x - 0.067, x + 0.067, side < 0 ? -6 : R.halfHall, side < 0 ? -R.halfHall : 6);
+function divide(s: Wing, x: number, side: number, inset = 0) {
+  const h = R.halfHall + inset;
+  s.wall(x - 0.067, x + 0.067, side < 0 ? -6 : h, side < 0 ? -h : 6);
 }
 function endWall(s: Wing, a: number, b: number, side: number) {
   s.wall(a, b, side * 6 - 0.07, side * 6 + 0.07);
@@ -475,7 +549,7 @@ function elbow(s: Wing, end: number, other: Hall) {
 export function buildResidence(building: string): InteriorBuild {
   const warren = building === R.warren;
   const [first, second] = warren ? ([elliston, delbruck] as const) : ([rice, smith] as const);
-  const build: Residence = { building, print: residencePrint(), walk: emptyMesh(), doors: [], elevators: [] };
+  const build: Residence = { building, print: residencePrint(), clear: emptyMesh(), walk: emptyMesh(), doors: [], elevators: [] };
   const exits: BuildingEntrance[] = [],
     floors: InteriorStorey[] = [];
   for (const level of warren ? [1, 0, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6]) {
@@ -497,11 +571,44 @@ export function buildResidence(building: string): InteriorBuild {
       const a = hall.start,
         b = level === 0 ? 10 : hall === smith && level === 6 ? 50 : hall.end;
       core(hall === smith ? wingParts(build, layer, s.grid + 180, -s.u, -s.w, level) : s, hall, exits);
-      rooms(s, hall, 10, b);
+      if (hall === smith && level === 1) {
+        // The first bay of the glazed link meets the end of Smith.
+        const end = b - 3.5,
+          x = SMITH_LINK.u - hall.center[0],
+          r = SMITH_LINK.width / 2;
+        rooms(s, hall, 10, end);
+        for (const side of [-1, 1]) divide(s, end, side);
+        slab(s, end, b);
+        s.wall(end, b, -R.halfHall - 0.12, -R.halfHall);
+        // Continue the lobby through the last bay to the outer threshold.
+        s.box(layer.solid, end, b, 6, 7.3, -P.slab, P.slab, steel);
+        s.box(layer.detail, end, b, 6, 7.3, R.ceiling, 0.13, ivory);
+        s.wall(end - 0.07, end + 0.07, 6, 7.3);
+        s.wall(b - 0.07, b + 0.07, 6, 7.3);
+        s.wall(end, x - r, 7.23, 7.37);
+        s.wall(x + r, b, 7.23, 7.37);
+        s.finishFloor(end, b, R.halfHall, 7.3);
+        s.board(b - 0.116, 3.7, -1, 0, false, 2.52);
+        s.box(layer.glow, x - 0.09, x + 0.09, 2, 5.4, R.ceiling - 0.045, 0.04, lamp);
+        outside(s, exits, x, 1, "covered walk", SMITH_LINK.width, 7.3);
+      } else rooms(s, hall, 10, b);
       rooms(s, hall, a, -10);
       if (hall === first || !paired) s.wall(a - 0.07, a + 0.07, -6, 6);
       if (hall === second || !paired) s.wall(b - 0.07, b + 0.07, -6, 6);
       if (paired) for (const side of [-1, 1]) divide(s, hall === first ? b : a, side);
+      // The camera turns left to B208 just before the blind at the end
+      // of the level-two corridor. Keep the sill out of the doorway.
+      if (hall === delbruck && level === 2) {
+        const panel = (l: number, r: number, y: number, height: number, d: number, color: readonly number[]) =>
+          s.box(layer.detail, b - 0.075 - d, b - 0.075, l, r, y, height, color);
+        panel(-0.59, 0.59, 0.76, 1.77, 0.024, [0.19, 0.24, 0.33, 1]);
+        for (const x of [-0.6, 0.6]) panel(x - 0.05, x + 0.05, 0.74, 1.85, 0.116, ivory);
+        panel(-0.69, 0.69, 0.716, 0.075, 0.192, ivory);
+        panel(-0.65, 0.65, 2.488, 0.107, 0.128, ivory);
+        for (let i = 0; i < 24; i++) panel(-0.555, 0.555, 1.282 + 0.05 * i, 0.037, 0.079, steel);
+        panel(-0.556, 0.556, 1.231, 0.045, 0.093, ivory);
+        for (const x of [-0.42, 0.42]) panel(x, x + 0.01, 1.254, 1.243, 0.088, ivory);
+      }
       if (hall === first && paired) elbow(s, b, second);
     }
   }
@@ -513,6 +620,7 @@ export function buildResidence(building: string): InteriorBuild {
     ...floors[0]!,
     storeys: floors.slice(1),
     walk: build.walk,
+    clear: build.clear,
     roomDoors: build.doors,
     elevators: build.elevators,
     exits,

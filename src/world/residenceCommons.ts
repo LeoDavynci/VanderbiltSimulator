@@ -51,8 +51,19 @@ function overlook(s: Wing) {
   rail(-5.28, 8.42, mid, -2.2, 8.42, mid);
   rail(-3.74, balcony, R.rise, edge, balcony, R.rise);
   box(detail, -3.74, edge, balcony - 0.15, balcony - 0.03, R.commonCeiling - 0.06, R.rise - R.commonCeiling, R.trim);
-  for (let i = 0; i < 10; i++)
-    box(detail, -3.74, edge, balcony - 0.03, balcony, R.commonCeiling - 0.05 + 0.05 * i, 0.018, [0.46, 0.28, 0.17, 1]);
+  // Framed maple slats and a plaster pier carry the overlook, as seen
+  // from the door. The pier is clear of the first flight and through route.
+  for (let i = 0; i < 12; i++)
+    box(detail, -3.74, edge, balcony - 0.03, balcony + 0.016, R.commonCeiling - 0.032 + 0.046 * i, 0.016, [0.42, 0.24, 0.13, 1]);
+  for (let i = 0; i <= 8; i++) {
+    const x = -3.74 + ((edge + 3.74) * i) / 8;
+    box(detail, x - 0.028, x + 0.028, balcony - 0.02, balcony + 0.026, R.commonCeiling - 0.06, 0.55, R.trim);
+  }
+  box(detail, -3.74, edge, balcony - 0.19, balcony + 0.04, R.commonCeiling - 0.14, 0.095, ivory);
+  box(detail, -3.74, edge, balcony - 0.04, balcony + 0.042, R.rise - 0.15, 0.13, [0.86, 0.54, 0.29, 1]);
+  box(solid, -2.19, -1.86, balcony - 0.42, balcony + 0.02, 0, R.rise + R.commonCeiling, ivory);
+  box(detail, -2.206, -1.846, balcony - 0.436, balcony + 0.036, 0, 0.13, R.trim);
+  box(detail, -2.136, -1.92, balcony + 0.02, balcony + 0.043, 1.47, 0.14, iron);
   // No walkable pocket behind the first stringer.
   box(walk, -5.26, -3.79, balcony, turn, 0, mid, iron);
   box(walk, -5.26, -2.25, turn, 8.4, 0, mid, iron);
@@ -86,6 +97,17 @@ function windows(s: Wing, front: boolean, h: number, entry: boolean) {
     for (const sign of [-1, 1]) panel(sign * radius, sign * (radius + 0.064), sill, h - 0.28, 0.08, 0.18, ivory);
     for (const z of [sill, h - 0.34, ...(tall ? [1.45, 3.92, 5.87] : [])])
       if (z >= sill) panel(-radius, radius, z, z + 0.096, 0.086, 0.18, ivory);
+    if (tall) {
+      for (const side of [-1, 1]) {
+        panel(side * radius, side * (radius + 0.167), 0, h, 0.06, 0.325, ivory);
+        panel(side * (radius - 0.038), side * radius, sill, h - 0.32, 0.138, 0.049, steel);
+      }
+      for (const z of [1.43, 5.84]) {
+        panel(-radius, radius, z, z + 0.264, 0.086, 0.266, ivory);
+        panel(-radius, radius, z - 0.034, z, 0.161, 0.182, [0.66, 0.62, 0.54, 1]);
+      }
+      panel(-radius, radius, 0, sill, 0.075, 0.273, ivory);
+    }
     panel(-0.014, 0.014, sill, h - 0.32, 0.152, 0.022, iron);
     for (let z = sill + 0.72; z < h - 0.35; z += 1.06) panel(-radius, radius, z, z + 0.025, 0.152, 0.025, iron);
     panel(-radius - 0.08, radius + 0.08, sill - 0.04, sill + 0.03, 0.08, 0.31, ivory);
@@ -109,16 +131,23 @@ export function commons(s: Wing, vestibule: boolean, compact: boolean, portal: b
     if (side === -1 && level === 1) {
       const at = compact ? -4.03 : -3.2;
       cross(-6, at - 0.53, R.commonCeiling, accent);
-      cross(at + 0.53, -R.halfHall, R.commonCeiling, accent);
+      const end = compact ? -3.18 : -1.36;
+      if (end > at + 0.6) {
+        s.screen(at + 0.53, end, a, false, P.doorHeight);
+        box(solid, a - 0.072, a + 0.072, at + 0.53, end, P.doorHeight, R.commonCeiling - P.doorHeight, accent);
+        cross(end, -R.halfHall, R.commonCeiling, accent);
+      } else cross(at + 0.53, -R.halfHall, R.commonCeiling, accent);
       box(solid, a - 0.072, a + 0.072, at - 0.53, at + 0.53, P.doorHeight, R.commonCeiling - P.doorHeight, accent);
       door(a, at, false, 1, "Kitchen");
       furnishKitchen(layer, grid, u, w, y, compact);
     } else cross(-6, -R.halfHall, R.commonCeiling, side < 0 ? accent : R.paper);
     const height = level === 1 ? high : R.commonCeiling;
     if (side === 1 && vestibule) {
-      cross(R.halfHall, 2.25, height, R.paper);
-      cross(4.15, 8.6, height, R.paper);
-      box(solid, a - 0.072, a + 0.072, 2.25, 4.15, P.doorHeight, height - P.doorHeight, R.paper);
+      s.screen(R.halfHall, 2.25, a, false, P.doorHeight);
+      s.screen(4.15, 5.92, a, false, P.doorHeight);
+      cross(5.92, 8.6, height, R.paper);
+      box(solid, a - 0.072, a + 0.072, R.halfHall, 5.92, P.doorHeight, height - P.doorHeight, R.paper);
+      box(detail, a - 0.108, a + 0.108, 2.22, 4.18, P.doorHeight, 0.122, steel);
       door(a, 3.2, false, 1, "lounge doors", 1.9, false, false, true);
     } else if (level !== 2) cross(R.halfHall, 8.6, height, side < 0 ? accent : R.paper);
     box(detail, a - 0.09, a + 0.09, -R.halfHall, R.halfHall, R.ceiling, R.commonCeiling - R.ceiling, R.paper);

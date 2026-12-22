@@ -1,7 +1,19 @@
+import { NullEngine, Scene } from "@babylonjs/core";
+import { courtDoors } from "../../src/systems/courtDoors";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { gridPoint } from "../../shared/grid";
-import { COURT_LINK, COURT_TABLES, ELLISTON_ENTRY, linkGrade } from "../../shared/warrenCourtFit";
+import {
+  COURT_LINK,
+  COURT_TABLES,
+  ELLISTON_ENTRY,
+  DELBRUCK_ENTRY,
+  RICE_ENTRY,
+  SMITH_LINK,
+  EAST_HALL_ENTRY,
+  linkCenter,
+  linkGrade,
+} from "../../shared/warrenCourtFit";
 import { KISSAM, MOORE, WARREN } from "../../shared/warrenMooreFit";
 import { planBuildingEntrances, walkingDoor } from "../../src/world/buildingEntrances";
 import { emptyMesh } from "../../src/world/buildingGeometry";
@@ -38,6 +50,57 @@ describe("Warren courtyard", () => {
       expect(door?.building).toBe(id);
       expect(Math.abs(y - door!.y)).toBeLessThan(0.1);
       expect([door!.x, door!.z]).toEqual(position(ELLISTON_ENTRY.u, w));
+    }
+  });
+
+  it("reaches the courtyard and covered-walk entrances at the height of their landings", () => {
+    for (const [building, massing, entries, base] of [
+      [id, WARREN, [DELBRUCK_ENTRY, ELLISTON_ENTRY], -12.11],
+      ["way/1050096509", MOORE, [RICE_ENTRY, SMITH_LINK], -10.13],
+      ["way/1050096510", KISSAM, [EAST_HALL_ENTRY], -8.74],
+    ] as const) {
+      const doors = planBuildingEntrances({ id: building, massing }, base, [], ground);
+      for (const entry of entries) {
+        const sign = entry.flip ? -1 : 1;
+        const [x, z] = position(entry.u + (entry.axis === "w" ? 0 : sign), entry.w + (entry.axis === "w" ? sign : 0));
+        const walk = buildingWalkSurfaces(
+          buildings.filter((b) => b.id === building),
+          byId,
+          ground,
+        );
+        const y = entry === SMITH_LINK ? top(x, z) - 12.11 : walk(x, z) + base;
+        const target = walkingDoor(doors, { x, y, z });
+        expect(target?.building).toBe(building);
+        expect([target!.x, target!.z]).toEqual(position(entry.u, entry.w));
+        expect(Math.abs(y - target!.y)).toBeLessThan(0.08);
+      }
+    }
+  });
+  it("opens just the approached glass-walk doors from both sides, then closes them", () => {
+    const engine = new NullEngine(),
+      scene = new Scene(engine);
+    try {
+      const gallery = courtDoors(scene, ELLISTON_ENTRY.y);
+      const leaves = scene.meshes.filter((m) => m.name === "courtGlazedDoor");
+      expect(leaves).toHaveLength(4);
+      const closed = leaves.map((m) => m.rotation.y);
+      for (const [i, bay] of COURT_LINK.portals.entries()) {
+        for (const side of [-1, 1]) {
+          const u = linkCenter(bay);
+          const [x, z] = position(u, COURT_LINK.w[1] + side * 1.8);
+          gallery.update({ x, y: linkGrade(u), z }, 1);
+          for (const [j, leaf] of leaves.entries()) {
+            expect(Math.abs(leaf.rotation.y - closed[j]!)).toBeCloseTo(Math.floor(j / 2) === i ? Math.PI / 2 : 0, 5);
+          }
+          gallery.update({ x, y: 800, z }, 1);
+          expect(leaves.map((m) => m.rotation.y)).toEqual(closed);
+        }
+      }
+      gallery.dispose();
+      expect(scene.meshes).toHaveLength(0);
+    } finally {
+      scene.dispose();
+      engine.dispose();
     }
   });
 
