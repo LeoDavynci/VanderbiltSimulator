@@ -1,3 +1,7 @@
+# Furman Hall exterior update · 19 December 2026
+
+[Front, 2022](https://commons.wikimedia.org/wiki/File:Furman_Hall.png) guided the arched double doors, stepped parapet, tower lights and landing. [Google Maps](https://www.google.com/maps/@36.14795,-86.80139,108m/data=!3m1!1e3) guided the flat wings. The [historical aerial](https://commons.wikimedia.org/wiki/File:Furman_Hall_at_Vanderbilt_University.jpg) informed the rear arch and paired window groups. The rear wing ends use the front sash dimensions, limestone sills and metal fascia. The side walls of the court and lower addition repeat this rhythm by estimate. The older aerial predates the low roof, so it does not establish the current rear openings. Rear details, mirrored side openings and grading remain estimates. Ten game views reviewed. The score below is historical.
+
 # Furman Hall fit, validation round 1
 
 Scale (100 pts): plan 20, heights 15, roof 10, facade 15, site parts 25, colors 10, no regressions 5. Pass bar 90.
