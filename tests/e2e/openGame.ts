@@ -25,7 +25,7 @@ export async function openGame(relay?: (socket: WebSocketRoute) => void, options
     await page.addInitScript(() => { HTMLCanvasElement.prototype.requestPointerLock = async () => {}; });
     // Exercise the quota fallback to capture a deterministic local world without contacting the live lobby.
     if (relay) await page.routeWebSocket("**/ws?room=*", relay);
-    else await page.routeWebSocket("**/ws?room=lobby", (ws) => ws.close());
+    else await page.routeWebSocket("**/ws?room=lobby*", (ws) => ws.close());
     await page.route("**/status?room=lobby", (route) => route.fulfill({
       status: 429, json: { error: "quota" }, headers: { "access-control-allow-origin": "*" },
     }));

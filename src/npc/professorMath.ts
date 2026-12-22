@@ -1,6 +1,5 @@
 // Pure math for professor NPCs: deterministic appearance, activity selection, route walking, seat filtering, and render-distance selection.
-import { PROFESSOR_LOOKS } from "../../shared/professorLooks";
-import { defaultLook, faceVariety, HERITAGES, normalizeLook, type Look } from "../player/character";
+import { defaultLook, faceVariety, HERITAGES, type Look } from "../player/character";
 import { mulberry32 } from "../props/ambientMath";
 import type { FurnitureSeat } from "../props/furnitureSeats";
 import type { Graph, Pt } from "../props/sidewalkGraph";
@@ -54,9 +53,7 @@ export function professorLook(id: number): Look {
   l.scarfColor = pick(FACULTY_COLORS, rng);
   l.headphones = 0;
   l.cup = rng() < 0.32 ? 1 : 0; // coffee cup
-  Object.assign(l, faceVariety(id));
-  const override = PROFESSOR_LOOKS[id];
-  return override ? normalizeLook({ ...l, ...override }) : l;
+  return Object.assign(l, faceVariety(id));
 }
 
 /** Choose what a professor does next based on configured weights and available targets. */

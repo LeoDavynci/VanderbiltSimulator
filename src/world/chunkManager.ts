@@ -23,11 +23,16 @@ export interface ChunkLayer {
   /** Optional incremental version of load: each yield is a safe place to stop for the frame. */
   loadSteps?(cx: number, cz: number): Generator<void>;
   unload(cx: number, cz: number): void;
+  /** The loading screen is over: release anything only that rush needed. */
+  settle?(): void;
 }
 
 /** Streams every layer by distance from the player. Layers must tolerate chunks that have no content. */
 export class ChunkManager implements System {
+  readonly runWhilePreparing = true;
   private loaded = new Set<string>();
+  private preparing = new Map<string, Set<ChunkLayer>>(); // layers still working on a chunk that is not built yet
+  private settled = false;
   private job: { key: string; steps: Generator<void | "wait">; ms: number } | null = null; // chunk load in progress
   revision = 0; // bumped whenever a chunk finishes loading or unloads
   /** Longest single chunk load or unload so far, in ms. The perf check reads this. */
@@ -46,6 +51,7 @@ export class ChunkManager implements System {
     private position: () => { x: number; z: number },
     private available: ReadonlySet<string> | null,
     private layers: readonly ChunkLayer[],
+    private loading: () => boolean = () => false, // the loading screen is up: no frame rate to protect, so spend far more of each frame
   ) {}
 
   get loadedCount(): number { return this.loaded.size; }
@@ -53,10 +59,14 @@ export class ChunkManager implements System {
   /** Chunks loaded around the player in each direction. Lower is faster on weak laptops; chunks past the new radius unload with the usual margin. */
   loadRadius: number = CONFIG.streaming.loadRadiusChunks;
 
-  get areaReady(): boolean {
-    return !this.job && planStreaming(chunkOf(this.position()), this.loaded, this.available, {
-      loadRadius: this.loadRadius, unloadRadius: Infinity, maxLoads: 1,
-    }).load.length === 0;
+  get areaReady(): boolean { return !this.job && this.areaPart === 1; }
+
+  /** Share of the chunks around the player that are built or being built, 0 to 1. */
+  get areaPart(): number {
+    const missing = planStreaming(chunkOf(this.position()), this.loaded, this.available, {
+      loadRadius: this.loadRadius, unloadRadius: Infinity, maxLoads: Infinity,
+    }).load.length;
+    return missing ? this.loaded.size / (this.loaded.size + missing) : 1;
   }
 
   update(): void {
@@ -66,20 +76,24 @@ export class ChunkManager implements System {
   }
 
   private stream(): void {
-    const s = CONFIG.streaming;
+    const s = CONFIG.streaming, loading = this.loading();
+    if (!loading && !this.settled) { this.settled = true; for (const l of this.layers) l.settle?.(); }
     const plan = planStreaming(chunkOf(this.position()), this.loaded, this.available, {
-      loadRadius: this.loadRadius, unloadRadius: this.loadRadius + s.unloadRadiusChunks - s.loadRadiusChunks, maxLoads: s.maxLoadsPerFrame,
+      loadRadius: this.loadRadius, unloadRadius: this.loadRadius + s.unloadRadiusChunks - s.loadRadiusChunks, maxLoads: loading ? Infinity : s.maxLoadsPerFrame,
     });
+    if (loading) for (const c of plan.load) this.prepare(c.cx, c.cz); // hand the workers everything now, they run beside the rest of the setup
     // Time-sliced: the first step always runs, more only while this frame's budget lasts, so a border crossing spreads over frames.
-    const start = performance.now();
+    const start = performance.now(), budget = loading ? s.loadingBudgetMs : s.opBudgetMs;
     let ops = 0;
-    const ok = (): boolean => ops++ === 0 || performance.now() - start < s.opBudgetMs;
+    const ok = (): boolean => ops++ === 0 || performance.now() - start < budget;
     for (const c of plan.unload.slice(0, s.maxLoadsPerFrame)) { if (!ok()) return; this.unloadChunk(c.cx, c.cz); }
     const queue = [...plan.load];
     while (ok()) {
       if (!this.job) {
-        const c = queue.shift();
+        const next = loading ? queue.findIndex((c) => !this.prepare(c.cx, c.cz).size) : 0; // nobody is watching yet: take whichever chunk is ready
+        const c = queue[next];
         if (!c) return;
+        queue.splice(next, 1);
         this.loaded.add(chunkKey(c.cx, c.cz));
         this.job = { key: chunkKey(c.cx, c.cz), steps: this.loadSteps(c.cx, c.cz), ms: 0 };
       }
@@ -95,9 +109,12 @@ export class ChunkManager implements System {
     for (const k of [...this.loaded]) { const c = parseChunkKey(k); this.unloadChunk(c.cx, c.cz); }
   }
 
-  /** Every layer's load for one chunk as steps. A layer without loadSteps runs whole in one step. */
-  private *loadSteps(cx: number, cz: number): Generator<void | "wait"> {
+  /** Start every layer's async work for a chunk, once. Returns the layers still at it. */
+  private prepare(cx: number, cz: number): ReadonlySet<ChunkLayer> {
+    const key = chunkKey(cx, cz), started = this.preparing.get(key);
+    if (started) return started;
     const pending = new Set<ChunkLayer>();
+    this.preparing.set(key, pending);
     for (const l of this.layers) {
       if (!l.prepare) continue;
       const work = l.prepare(cx, cz);
@@ -106,6 +123,13 @@ export class ChunkManager implements System {
         void work.catch(e => console.warn(l.name, "preparation failed", e)).finally(() => pending.delete(l));
       }
     }
+    return pending;
+  }
+
+  /** Every layer's load for one chunk as steps. A layer without loadSteps runs whole in one step. */
+  private *loadSteps(cx: number, cz: number): Generator<void | "wait"> {
+    const pending = this.prepare(cx, cz);
+    this.preparing.delete(chunkKey(cx, cz)); // this job holds it from here
     for (const l of this.layers) {
       while (pending.has(l)) yield "wait";
       const m = this.layerMs[l.name] ??= { total: 0, max: 0, n: 0, maxStepMs: 0, worstChunk: "" };

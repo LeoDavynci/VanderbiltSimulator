@@ -55,7 +55,7 @@ it("roams without path data and keeps moving NPCs out of blocked terrain", () =>
       (x, z) => Math.hypot(x, z) < 85, (x) => x >= 0);
     const positions = () => {
       const result: Circle[] = [];
-      crowd.colliderSource((c) => result.push(c));
+      crowd.colliderSource((c) => result.push({ ...c })); // the crowd moves its circles
       return result;
     };
     for (let i = 0; i < 3; i++) crowd.update(0.1); // a slot that misses every spawn attempt retries next frame

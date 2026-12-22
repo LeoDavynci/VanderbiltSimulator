@@ -40,7 +40,7 @@ describe("building parts 2", () => {
     const m = emptyMesh();
     const d = addMansard(m, plan, 10, c, c);
     expect(d).toBe(2 * Math.floor(38 / 3.5));
-    expect(tris(m)).toBe(2 * (4 * 2 + 2) + d * 16);
+    expect(tris(m)).toBe(2 * (4 * 2 + 2) + d * 18);
     expect(Math.max(...m.positions.filter((_, k) => k % 3 === 1))).toBeGreaterThan(12.3);
     expect(colored(m) && valid(m)).toBe(true);
   });
@@ -52,13 +52,13 @@ describe("building parts 2", () => {
   it("bell tower has a 4x4 vent grid on four faces", () => {
     const m = emptyMesh();
     addBellTower(m, plan, 5, c, c, c, c);
-    expect(tris(m)).toBe(12 + 64 * 12 + 12 + 4);
+    expect(tris(m)).toBe(12 + 64 * 12 + 12 + 6);
     expect(colored(m) && valid(m)).toBe(true);
   });
   it("gothic tower is tall with a pyramid cap", () => {
     const m = emptyMesh();
     addGothicTower(m, plan, 5, c, c, c, c);
-    expect(tris(m)).toBe(12 + 12 + 4 * 12 + 12 + 4);
+    expect(tris(m)).toBe(12 + 12 + 4 * 12 + 12 + 6);
     expect(Math.max(...m.positions.filter((_, k) => k % 3 === 1))).toBeCloseTo(5 + 20 + 0.4 + 7, 5);
     expect(colored(m) && valid(m)).toBe(true);
   });

@@ -2,7 +2,7 @@
 import type { FeatureWindow, RothschildWindowProfile } from "../../shared/buildingSpecs";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
-import { addFlatRoof, detailOf, signedArea, type Earcut, type GablePlan, type MeshData, type Pt, type V } from "./buildingGeometry";
+import { offsetRing, addFlatRoof, detailOf, signedArea, type Earcut, type GablePlan, type MeshData, type Pt, type V } from "./buildingGeometry";
 import { face, gothicArch } from "./buildingMasonry";
 import { addBand, addBox, addPyramid } from "./buildingParts";
 
@@ -149,18 +149,25 @@ export function towerWindows(ring: Pt[], base: number): WindowFace[] {
   return windows;
 }
 
+/** A point on trim standing off side i of a ring. Both ends of the side take the mitred corner, so the trim of two sides meets. */
+const stripPoint = (corners: readonly Pt[], i: number, d: number, length: number, y: number, [x, z]: Pt): V => {
+  const corner = d === 0 ? corners[i] : d === length ? corners[(i + 1) % corners.length] : undefined;
+  return corner ? [corner[0], y, corner[1]] : [x, y, z];
+};
+
 /** Limestone courses sit over the foundation strip. Upper wall tiles retain their independent window geometry. */
 export function addAshlarPlinth(mesh: MeshData, ring: Pt[], bottom: number, top: number, warm = false): void {
   const k = C.ashlar, sign = Math.sign(signedArea(ring)), courses = Math.max(1, Math.round((top - bottom) / k.course));
   const step = (top - bottom) / courses;
   const w = warm ? k.warm : [1, 1, 1] as const;
   const tint = (n: number) => [S.stone[0] * n * w[0], S.stone[1] * n * w[1], S.stone[2] * n * w[2], 1];
-  addBand(mesh, ring, bottom, top, k.face - k.joint / 2, tint(k.mortar));
+  addBand(mesh, ring, bottom, top, k.face - k.joint, tint(k.mortar)); // deeper than coplanar.push, so the flicker fix cannot move it up to the stones
+  const corners = offsetRing(ring, k.face);
   for (let i = 0; i < ring.length; i++) {
     const [x, z] = ring[i]!, [a, b] = ring[(i + 1) % ring.length]!;
     const dx = a - x, dz = b - z, length = Math.hypot(dx, dz);
     const n: V = [sign * dz / length, 0, -sign * dx / length];
-    const at = (d: number, y: number): V => [x + dx * d / length + n[0] * k.face, y, z + dz * d / length + n[2] * k.face];
+    const at = (d: number, y: number): V => stripPoint(corners, i, d, length, y, [x + dx * d / length + n[0] * k.face, z + dz * d / length + n[2] * k.face]);
     for (let row = 0; row < courses; row++) for (let d = -(row % 2) * k.block / 2, col = 0; d < length; d += k.block, col++) {
       const lo = Math.max(0, d + k.joint / 2), hi = Math.min(length, d + k.block - k.joint / 2);
       if (hi <= lo) continue;
@@ -171,13 +178,13 @@ export function addAshlarPlinth(mesh: MeshData, ring: Pt[], bottom: number, top:
 }
 
 export function addQuoins(mesh: MeshData, ring: Pt[], bottom: number, top: number): void {
-  const k = C.quoins, sign = Math.sign(signedArea(ring));
+  const k = C.quoins, sign = Math.sign(signedArea(ring)), corners = offsetRing(ring, k.depth);
   for (let i = 0; i < ring.length; i++) {
     const [x, z] = ring[i]!, [a, b] = ring[(i + 1) % ring.length]!;
     const dx = a - x, dz = b - z, length = Math.hypot(dx, dz);
     if (length < k.long * 2) continue;
     const n: V = [sign * dz / length, 0, -sign * dx / length];
-    const at = (d: number, y: number): V => [x + dx * d / length + n[0] * k.depth, y, z + dz * d / length + n[2] * k.depth];
+    const at = (d: number, y: number): V => stripPoint(corners, i, d, length, y, [x + dx * d / length + n[0] * k.depth, z + dz * d / length + n[2] * k.depth]);
     for (let row = 0, y = bottom; y < top; row++, y += k.rise) {
       const span = row % 2 ? k.long : k.short, y1 = Math.min(top, y + k.rise);
       for (const [lo, hi] of [[0, span], [length - span, length]] as const) {

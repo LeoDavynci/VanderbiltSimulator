@@ -1,3 +1,4 @@
+import { uploadOnce } from "../core/gpuMemory";
 import { Color3, DynamicTexture, Mesh, MeshBuilder, StandardMaterial, VertexBuffer, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
@@ -57,7 +58,7 @@ export class Barks implements System {
       ctx.shadowColor = "rgba(0,0,0,0.8)"; ctx.shadowBlur = 6; ctx.shadowOffsetX = 2; ctx.shadowOffsetY = 2;
       ctx.fillStyle = "#fff"; ctx.fillText(line.text, cx, cy + 2);
     });
-    this.tex.update();
+    uploadOnce(this.tex);
   }
 
   /** Person npc says something fitting kind. Dropped when it is too soon after the last, too far to read, or every plate is showing someone nearer. */

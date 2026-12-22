@@ -1,14 +1,14 @@
-// Talking to a student: E starts it, they turn, peep and are captioned, E again says your reply, walking away ends it.
-// Looking at another student nearby offers them instead.
+// Talking to someone: E starts it, they turn, peep and are captioned, 1 or 2 says one of your two replies (E is the first), walking
+// away ends it. Looking at someone else nearby offers them instead.
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import type { Digest } from "../net/news";
 import { EMPTY_DIGEST } from "../net/news";
-import type { Activity } from "../npc/dialogLines";
-import { MOVE_ON } from "../npc/dialogLines";
-import { lineFor, type Line } from "../npc/dialogMath";
+import { PROFESSOR_SMALL, STUDENT_SMALL } from "../npc/dialogue/small";
+import type { Activity } from "../npc/dialogue/types";
+import { lineFor, pick, toLine, type Line, type Speaker } from "../npc/dialogMath";
 import { play, type ActorRef, type ScenePlay } from "../player/actorCue";
 import { revealedLetters, speechBeats, type DialogueSpeech } from "./voiceMath";
 import type { Avatar } from "../player/avatar";
@@ -16,6 +16,9 @@ import type { WeatherKind } from "../world/weatherKinds";
 
 const D = CONFIG.npc.dialog;
 type Point = { x: number; y: number; z: number };
+const KEYS = ["Digit1", "Digit2"] as const;
+/** Something you can say or do, and the key for it. */
+export interface Choice { key: string; text: string }
 
 export interface TalkPeople {
   /** view: only someone within the cone around that heading (cos of its half angle). skip: not this one. */
@@ -23,8 +26,9 @@ export interface TalkPeople {
   headAt(i: number, out: Point): boolean;
   faceTo(i: number, x: number, z: number, sec: number): void;
   actor(i: number): ActorRef | null;
+  who(i: number): Speaker;
 }
-/** What the player is up to. null when they cannot talk at all (indoors, a menu, the camera elsewhere). */
+/** What the player is up to. null when they cannot talk at all (a menu, the camera elsewhere). */
 export interface TalkPlayer { x: number; y: number; z: number; yaw: number; dancing: boolean; flying: boolean; riding: boolean; swimming: boolean; disguised: boolean; squirrel: boolean; seated: boolean }
 
 export interface TalkDeps {
@@ -37,7 +41,7 @@ export interface TalkDeps {
   digest(): Promise<Digest>;
   /** Touch screens get the whole line at once. */
   instant?: boolean;
-  caption: { show(text: string, credit?: string): void; reply(text: string): void; portrait(url: string): void; reveal(count: number): void; hide(): void };
+  caption: { show(text: string, who: string, credit?: string): void; choices(list: readonly Choice[]): void; portrait(url: string): void; reveal(count: number): void; hide(): void };
   /** Turns the player toward (x, z), or lets go. */
   face(at: { x: number; z: number } | null): void;
   /** A picture of their head and shoulders. */
@@ -47,11 +51,11 @@ export interface TalkDeps {
 }
 
 export class Talk implements System {
-  private current: { who: number; play: ScenePlay; speech: DialogueSpeech; more: readonly string[]; moveOn: string; yaw: number } | null = null;
-  private said = new Set<string>();
+  private current: { who: number; play: ScenePlay; speech: DialogueSpeech; line: Line; choices: readonly Choice[]; other: number; yaw: number } | null = null;
+  private said = new Map<number, Set<string>>();
   private prompted = "";
   private turn = 0;
-  private busy = { door: false, ride: false };
+  private busy = { door: false, elevator: false, ride: false };
   private digest = EMPTY_DIGEST;
   private asked = false;
   private time = 0;
@@ -63,6 +67,7 @@ export class Talk implements System {
   constructor(private deps: TalkDeps) {
     // E belongs to a door or a ride first. It comes to us before a free seat, but someone sitting uses it to stand up.
     deps.events.on("doorPrompt", ({ text, info }) => { this.busy.door = !!text && !info; });
+    deps.events.on("elevatorMenu", ({ floors }) => { this.busy.elevator = floors.length > 0; if (this.busy.elevator && this.current) this.close(); });
     deps.events.on("ridePrompt", ({ text }) => { this.busy.ride = !!text; });
     deps.events.on("screenChanged", ({ screen }) => { if (screen !== "none") this.close(); });
   }
@@ -72,23 +77,41 @@ export class Talk implements System {
     const me = this.deps.player(), c = this.current;
     if (me?.riding) this.rodeAt = this.time;
     if (me?.flying) this.flewAt = this.time;
-    if (c && (!me || !this.deps.people.headAt(c.who, this.head) || Math.hypot(this.head.x - me.x, this.head.z - me.z) > D.breakM)) this.close();
+    if (c && (!me || !this.deps.people.headAt(c.who, this.head) || Math.hypot(this.head.x - me.x, this.head.z - me.z) > D.breakM
+      || Math.abs(this.head.y - me.y - D.eyeY) >= CONFIG.colliders.personH)) this.close();
     const now = this.current;
     if (now && !this.deps.instant && now.speech.words.length) this.deps.caption.reveal(revealedLetters(now.speech, now.speech.elapsed()));
     this.deps.face(this.current ? this.head : null);
-    const free = me && !me.seated && !this.busy.door && !this.busy.ride;
-    let who = this.current ? this.current.who : free ? this.pickTarget(me) : -1;
-    const other = this.current && free ? this.otherInView(me, this.current) : -1;
-    if (other >= 0) who = other;
-    if (this.current) this.deps.caption.reply(other >= 0 ? "Talk to them instead" : this.current.more[0] ?? this.current.moveOn);
-    this.prompt(!this.current && who >= 0 ? "Talk" : "", !!this.current);
+    const free = me && !me.seated && !this.busy.door && !this.busy.elevator && !this.busy.ride;
+    const other = now && free ? this.otherInView(me, now) : -1;
+    if (now && other !== now.other) {
+      now.other = other;
+      this.deps.caption.choices(other >= 0 ? [...now.choices, { key: "KeyE", text: "Talk to them instead" }] : now.choices);
+    }
+    const who = other >= 0 ? other : now?.who ?? (free ? this.pickTarget(me) : -1);
+    this.prompt(!now && who >= 0 ? "Talk" : "", !!now);
+    // The number keys are ours for the whole conversation, or the hotbar would put you on a bike in the middle of it.
+    if (now && me) {
+      const one = this.deps.input.pressed(KEYS[0]), two = this.deps.input.pressed(KEYS[1]);
+      if (one || two) return this.answer(one ? 0 : 1, now, me);
+    }
     // Only take the E tap when it is ours: it may be meant for something registered after us.
     if (!free || who < 0 || !this.deps.input.pressed("KeyE")) return;
-    const open = this.current;
-    // Pressing E says your line, so they answer it; a finished topic or a new face starts over.
-    if (open && who === open.who && open.more.length > 1) this.say(who, me, { text: open.more[1]!, more: open.more.slice(2) });
+    if (now && other < 0) this.answer(0, now, me);
     else this.say(who, me);
   }
+
+  /** You say choice i, so they answer it. Once a topic is over the choices are a new one or goodbye. */
+  private answer(i: number, { who, line, choices }: NonNullable<Talk["current"]>, me: TalkPlayer): void {
+    if (i >= choices.length) return;
+    const reply = line.replies[i];
+    if (reply) this.say(who, me, toLine(reply[1]));
+    else if (i === 0) this.say(who, me);
+    else this.say(who, me, toLine(pick(this.small(who).farewell, this.rng)), true);
+  }
+
+  private rng = (): number => (this.deps.rng ?? Math.random)();
+  private small(who: number): typeof STUDENT_SMALL | typeof PROFESSOR_SMALL { return "department" in this.deps.people.who(who) ? PROFESSOR_SMALL : STUDENT_SMALL; }
 
   /** Whoever you are looking at in reach, else the nearest. */
   private pickTarget(me: TalkPlayer): number {
@@ -105,18 +128,22 @@ export class Talk implements System {
     return this.deps.people.talkTarget(me.x, me.y, me.z, D.rangeM, view, who);
   }
 
-  private say(who: number, me: TalkPlayer, next?: Line): void {
+  private say(who: number, me: TalkPlayer, next?: Line, goodbye = false): void {
     const { people, events, caption } = this.deps, ref = people.actor(who);
     if (!ref || !people.headAt(who, this.head)) return;
     if (!this.asked) { this.asked = true; void this.deps.digest().then((d) => { this.digest = d; }); }
     const before = this.current;
     this.current = null;
     before?.play.cancel();
-    const line = next ?? lineFor({ hour: this.deps.hour(), weather: this.deps.weather(), activity: this.activity(me), now: (this.deps.now ?? Date.now)(), turn: this.turn++, digest: this.digest },
-      D.newsEvery, this.deps.rng ?? Math.random, this.said);
+    const speaker = people.who(who), small = "department" in speaker ? PROFESSOR_SMALL : STUDENT_SMALL;
+    let said = this.said.get(who);
+    if (!said) this.said.set(who, said = new Set());
+    const line = next ?? lineFor(speaker, { hour: this.deps.hour(), weather: this.deps.weather(), activity: this.activity(me), now: (this.deps.now ?? Date.now)(), turn: this.turn, digest: this.digest },
+      D.newsEvery, this.rng, said);
+    if (!next && !("department" in speaker)) this.turn++;
     const seed = who + 100, start = this.time, audio = new AbortController();
     const speech = { ...speechBeats(line.text, seed), elapsed: () => this.time - start, signal: audio.signal };
-    const duration = speech.sec + D.lingerSec;
+    const duration = speech.sec + (goodbye ? D.goodbyeSec : D.lingerSec);
     const eyes = { x: me.x, y: me.y + D.eyeY, z: me.z };
     let started: ScenePlay | null = null;
     started = play(ref, [
@@ -131,11 +158,12 @@ export class Talk implements System {
       },
     });
     if (!started) { caption.hide(); return; } // already in a scene, or gone
-    const moveOn = MOVE_ON[this.turn % MOVE_ON.length]!;
-    this.current = { who, play: started, speech, more: line.more, moveOn, yaw: me.yaw };
+    const answers = goodbye ? [] : line.replies.length ? line.replies.map(([you]) => you) : [pick(small.moveOn, this.rng), pick(small.bye, this.rng)];
+    const choices = answers.map((text, i) => ({ key: KEYS[i]!, text }));
+    this.current = { who, play: started, speech, line, choices, other: -1, yaw: me.yaw };
     people.faceTo(who, me.x, me.z, duration);
-    caption.show(line.text, line.credit);
-    caption.reply(line.more[0] ?? moveOn);
+    caption.show(line.text, speaker.label, line.credit);
+    caption.choices(choices);
     if (this.deps.instant || !speech.words.length) caption.reveal(line.text.length);
     this.picture(ref.avatar()!);
   }

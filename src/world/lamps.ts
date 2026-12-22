@@ -1,17 +1,17 @@
+import { worldJson } from "../core/worldJson";
 import { greekWalkTest } from "../props/greekRow";
 import { roadTest } from "../props/roadSurface";
 import { inTreeClearing } from "../props/treeClearings";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
-import { Color3, Mesh, MeshBuilder, PointLight, Scene, StandardMaterial, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
+import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, type Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { writeMatrix } from "../props/instanceLod";
-import { InstanceSet } from "../props/instanceSet";
+import { InstanceSet, propFar } from "../props/instanceSet";
 import { lampPoints, type LampPoint } from "../props/lampPoints";
 import type { PathJson } from "./paths";
 import { poolAlpha } from "./nightMath";
-import { angleFade, clearLightSlots, createLightSlots, edgeFade, stepLightSlots } from "./lightFade";
-import { bakeLampPoolMap, createLampPoolTexture, isCharacterLampMaterial, isLampPoolMaterial, LampPoolPlugin, type LampPoolState } from "./lampPoolMap";
+import { bakeLampLightMap, bakeLampPoolMap, createLampLightTexture, createLampPoolTexture, isCharacterLampMaterial, isLampPoolMaterial, isLampSurfaceMaterial, LampLightPlugin, LampPoolPlugin, type LampPoolState } from "./lampPoolMap";
 import type { Colliders } from "../props/colliders";
 import { inPlayZone } from "../../shared/playZone";
 import { gridPoint, toGrid } from "../../shared/grid";
@@ -88,27 +88,10 @@ export function allLamps(paths: readonly PathJson[]): LampPoint[] {
   return out;
 }
 
-export function nearestStreetlights(matrices: Float32Array, x: number, z: number, forward?: Pick<Vector3, "x" | "z">): number[] {
-  const nearby: { offset: number; score: number }[] = [];
-  for (let i = 0; i < matrices.length; i += 16) {
-    if (!Number.isFinite(matrices[i + 13]!)) continue;
-    const dx = matrices[i + 12]! - x, dz = matrices[i + 14]! - z;
-    const distance = Math.hypot(dx, dz);
-    if (distance > L.local.selectionRange) continue;
-    const facing = forward && distance > 0 ? (dx * forward.x + dz * forward.z) / distance : 0;
-    // Do not penalize lamps just behind the camera: their range reaches past the player onto walls ahead.
-    const bias = !forward ? 0 : distance <= L.local.rearKeepM ? L.local.viewBias : L.local.viewBias * facing;
-    nearby.push({ offset: i, score: distance * (1 - bias) });
-  }
-  return nearby.sort((a, b) => a.score - b.score).slice(0, L.local.count).map(({ offset }) => offset);
-}
-
-export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders, outdoors = () => true, maxLights: number = L.local.count, poolMapSize = 2048): Promise<{ system: System; sets: InstanceSet[]; glow: StandardMaterial } | null> {
+export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders, outdoors = () => true, player?: () => Vector3, surfaceLights = true, poolMapSize = 2048): Promise<{ system: System; sets: InstanceSet[]; glow: StandardMaterial } | null> {
   let paths: PathJson[];
   try {
-    const res = await fetch("/world/paths.json");
-    if (!res.ok) throw new Error(String(res.status));
-    paths = await res.json();
+    paths = await worldJson("paths.json");
   } catch {
     return null; // paths.json is optional, no lamps without it
   }
@@ -127,7 +110,7 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
   const m = new Float32Array(lamps.length * 16);
   lamps.forEach((l, i) => writeMatrix(m, i, l.x, heightAt(l.x, l.z) + l.raise, l.z, 0, l.height, l.height, l.height));
   const colors = new Float32Array(lamps.length * 4).fill(1);
-  const opts = { farDist: L.lodFar, nearRadius: CONFIG.props.nearRadius, cosHalf: CONFIG.props.cosHalf, refillSec: CONFIG.props.refillSec };
+  const opts = { farDist: propFar(scene, L.lodFar), nearRadius: CONFIG.props.nearRadius, cosHalf: CONFIG.props.cosHalf, refillSec: CONFIG.props.refillSec };
 
   const poleMat = new StandardMaterial("lampPole", scene);
   poleMat.specularColor = Color3.Black();
@@ -139,14 +122,21 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
   poles.forEach((p) => (p.material = poleMat));
   heads.forEach((h) => (h.material = glow));
   // World-space ground lightmap projected onto terrain and paths so pools follow slopes smoothly with no flat-disc clipping.
-  const poolState: LampPoolState = { alpha: 0 };
+  const poolState: LampPoolState = { alpha: 0, light: 0, feet: [0, 0, 0, 0] };
   const poolMap = bakeLampPoolMap(lamps, N.poolRadius, N.poolFalloff, poolMapSize);
   const poolTex = poolMap ? createLampPoolTexture(scene, poolMap) : null;
+  // Walls, roofs and trees take their lamp light from a second map of every lamp, so it never depends on where the camera looks.
+  const lightMap = surfaceLights ? bakeLampLightMap(lamps.map((l) => ({ x: l.x, y: heightAt(l.x, l.z) + l.height * L.globeHeight, z: l.z })), L.local.range, L.local.mapSize) : null;
+  const lightTex = lightMap ? createLampLightTexture(scene, lightMap) : null;
   let poolObserver: ReturnType<typeof scene.onNewMaterialAddedObservable.add> = null;
   if (poolMap && poolTex) {
     const attached = new Set<StandardMaterial>();
     const attach = (mat: unknown): void => {
       if (!(mat instanceof StandardMaterial) || attached.has(mat)) return;
+      if (lightMap && lightTex && isLampSurfaceMaterial(mat.name)) {
+        attached.add(mat);
+        new LampLightPlugin(mat, lightTex, lightMap, poolState);
+      }
       if (isLampPoolMaterial(mat.name)) {
         attached.add(mat);
         new LampPoolPlugin(mat, poolTex, poolMap, N.poolColor, poolState, "ground");
@@ -169,55 +159,16 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
   posts.forEach((p) => (p.material = poleMat));
   lenses.forEach((p) => (p.material = glow));
   const sets = [
-    ...makeSets(poles, heads, m.subarray(0, split), colors.subarray(0, tint), L.lodFar),
-    ...makeSets(posts, lenses, m.subarray(split), colors.subarray(tint), L.lantern.lodFar),
+    ...makeSets(poles, heads, m.subarray(0, split), colors.subarray(0, tint), propFar(scene, L.lodFar)),
+    ...makeSets(posts, lenses, m.subarray(split), colors.subarray(tint), propFar(scene, L.lantern.lodFar)),
   ];
-  // Reuse a few shadowless lights so the cost does not grow with the number of paths.
-  const lights = Array.from({ length: Math.max(0, maxLights) }, (_, i) => {
-    const light = new PointLight(`streetlight_${i}`, Vector3.Zero(), scene);
-    light.includeOnlyWithLayerMask = CONFIG.render.streetlightReceiverMask;
-    light.diffuse = new Color3(...L.local.color);
-    light.specular = Color3.Black();
-    light.range = L.local.range;
-    light.setEnabled(false);
-    return light;
-  });
-  let wanted: number[] = [], refillIn = 0;
-  const lightSlots = createLightSlots<number>(lights.length);
   const update = (dt: number): void => {
     sets.forEach((s) => s.update(dt));
-    const a = outdoors() ? poolAlpha(glow.emissiveColor.r, L.glow[0]) : 0;
-    poolState.alpha = a;
-    const camera = scene.activeCamera;
-    const position = camera?.globalPosition;
-    const brightness = lights.length && outdoors() && position ? glow.emissiveColor.r / L.glow[0] : 0;
-    refillIn -= dt;
-    if (!brightness) {
-      wanted = [];
-      refillIn = 0;
-      clearLightSlots(lightSlots);
-    } else if (camera && position && refillIn <= 0) {
-      wanted = nearestStreetlights(m, position.x, position.z, camera.getForwardRay(1).direction);
-      refillIn = opts.refillSec;
-    }
-    const fwd = brightness && camera ? camera.getForwardRay(1).direction : null;
-    if (brightness) stepLightSlots(lightSlots, wanted, dt, L.local);
-    lights.forEach((light, i) => {
-      const s = lightSlots[i]!;
-      const slot = s.key;
-      const valid = slot !== null && Number.isFinite(m[slot + 13]!);
-      // Keep every pooled light enabled all night: changing the enabled count recompiles every lit material (a visible freeze). Idle ones sit at intensity 0.
-      const on = brightness > 0;
-      if (light.isEnabled() !== on) light.setEnabled(on);
-      if (!on || !valid || slot === null || !position) { light.intensity = 0; return; }
-      const lx = m[slot + 12]!, ly = m[slot + 13]! + m[slot + 5]! * L.globeHeight, lz = m[slot + 14]!;
-      light.position.set(lx, ly, lz);
-      const dx = lx - position.x, dz = lz - position.z;
-      const dist = Math.hypot(dx, dz);
-      const df = edgeFade(dist, L.local.selectionRange, L.local.edgeFadeFrac);
-      const af = fwd ? angleFade(dx, dz, fwd.x, fwd.z, L.local.rearKeepM, L.local.angleFadeStart, L.local.angleFadeFull) : 1;
-      light.intensity = brightness * L.local.intensity * s.fade * df * af;
-    });
+    const out = outdoors();
+    poolState.alpha = out ? poolAlpha(glow.emissiveColor.r, L.glow[0]) : 0;
+    const p = player?.();
+    if (p) poolState.feet = [p.x, p.y - CONFIG.student.height / 2, p.z, out ? CONFIG.shadowFx.feet.strength : 0];
+    poolState.light = out ? glow.emissiveColor.r / L.glow[0] : 0;
   };
-  return { sets, system: { update, dispose: () => { sets.forEach((s) => s.dispose()); lights.forEach((light) => light.dispose()); if (poolObserver) scene.onNewMaterialAddedObservable.remove(poolObserver); poolTex?.dispose(); } }, glow };
+  return { sets, system: { update, dispose: () => { sets.forEach((s) => s.dispose()); if (poolObserver) scene.onNewMaterialAddedObservable.remove(poolObserver); poolTex?.dispose(); lightTex?.dispose(); } }, glow };
 }

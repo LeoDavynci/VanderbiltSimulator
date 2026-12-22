@@ -52,7 +52,7 @@ for (const list of groupByChunk(buildings).values()) {
   if (!process.argv.includes("--raw")) separateCoplanar(layers());
   slowest = Math.max(slowest, performance.now() - start);
   for (const layer of layers()) for (const face of layerFaces(layer)) {
-    face.owner = ends.find((e) => face.first < (e.counts.get(layer.mesh) ?? 0))!.id;
+    face.owner = ends.find((e) => face.first < (e.counts.get(layer.mesh) ?? 0))?.id ?? "seal";
     tris.push(face);
   }
 }
@@ -71,7 +71,7 @@ for (const h of hits) {
   const pair = [...new Set([h.a.owner, h.b.owner])].sort();
   const key = pair.join("|");
   let row = byPair.get(key);
-  if (!row) byPair.set(key, (row = { buildings: pair.map((id) => names.get(id)!), area: 0, count: 0, looks: new Map(), at: h.at, facing: h.a.n, largest: 0 }));
+  if (!row) byPair.set(key, (row = { buildings: pair.map((id) => names.get(id) ?? id), area: 0, count: 0, looks: new Map(), at: h.at, facing: h.a.n, largest: 0 }));
   row.area += h.area;
   row.count++;
   const look = [h.a.look, h.b.look].sort().join(" / ");

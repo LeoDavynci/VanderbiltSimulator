@@ -1,3 +1,4 @@
+import { worldJson } from "../core/worldJson";
 import { greekWalkTest } from "../props/greekRow";
 import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
 import type { Road } from "../props/roadMath";
@@ -6,6 +7,7 @@ import { distanceToPeabodyBridge } from "./peabodyBridgeLayout";
 import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
 import type { System } from "../core/game";
 import { CONFIG } from "../core/config";
+import { isLite } from "../core/gpuMemory";
 import { InstanceSet } from "../props/instanceSet";
 import { writeMatrix } from "../props/instanceLod";
 import { inTreeClearing, plantedBenches, plantedTrees } from "../props/treeClearings";
@@ -357,7 +359,7 @@ export function treeLevels(scene: Scene, mat: StandardMaterial, variant: Variant
   return buildTreeLevels(scene, mat, variant, tag, shapeIdx).levels;
 }
 
-function buildTreeLevels(scene: Scene, mat: StandardMaterial, variant: Variant, tag: string, shapeIdx: number) {
+function buildTreeLevels(scene: Scene, mat: StandardMaterial, variant: Variant, tag: string, shapeIdx: number, close = true) {
   const T = CONFIG.trees, K = T.clumps;
   const raw = T.shapes[shapeIdx]!, W = T.crownWide, H = T.crownTall;
   // Wider and taller crowns only: lobes spread out in x and z, grow in half height, and keep their bottom edge so the trunk and its first branches stay as they were.
@@ -374,11 +376,11 @@ function buildTreeLevels(scene: Scene, mat: StandardMaterial, variant: Variant, 
     if (T.billboard) return billboardCrown(scene, seed, leaf, shape, volume, detailed);
     return leafCrown(scene, detailed ? K.near : K.mid, T.leaves.perNear, seed, leaf, volume);
   };
-  const near = crown(true), mid = crown(false);
+  const near = close ? crown(true) : null, mid = crown(false);
   const far = solidCrown(scene, shape, volume, T.proxy.farSubdivisions, seed, leaf, true);
   const trunkHeight = Math.max(shape.trunkH, volume.center[1]);
   const levels = [
-    merged([...woodMeshes(scene, wood, [7, 5, 4, 3], DETAIL_WOOD_POINTS), near], "treeL0_" + tag, mat, near),
+    ...(near ? [merged([...woodMeshes(scene, wood, [7, 5, 4, 3], DETAIL_WOOD_POINTS), near], "treeL0_" + tag, mat, near)] : []), // phones go without
     merged([...woodMeshes(scene, wood, [T.proxy.midTrunkSides, 4], [5, 3]), mid], "treeL1_" + tag, mat, mid),
     merged([limb(scene, new Vector3(0, wood.boughs[0]!.path[0]![1], 0), new Vector3(wood.top[0], trunkHeight, wood.top[2]), T.trunk.bottom * (1 + T.wood.flare * 0.5), T.trunk.top, T.proxy.farTrunkSides), far], "treeL2_" + tag, mat, far),
     blobMesh(scene, "treeL3_" + tag, mat, volume, Math.max(...shape.lobes.map(([x, , z, r]) => Math.hypot(x, z) + r)), leaf, seed),
@@ -539,18 +541,16 @@ export function treeLodDistances(lodMul: number): [number, number, number] {
 export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, colliders?: Colliders, shadowsOn = true, simpleFoliage = false): Promise<(System & { seats: FurnitureSeat[]; sets: InstanceSet[] }) | null> {
   let data: TreesJson;
   try {
-    const res = await fetch("/world/trees.json");
-    if (!res.ok) throw new Error(String(res.status));
-    data = await res.json();
+    data = await worldJson("trees.json");
   } catch (e) {
     console.warn("trees.json missing, run npm run build:trees", e); // missing data must never blank the screen
     return null;
   }
   let buildings: { id: string; footprint: [number, number][] }[] = [];
-  try { buildings = await (await fetch("/world/buildings.json")).json(); } catch { /* optional, trees then ignore buildings */ }
+  try { buildings = await worldJson("buildings.json"); } catch { /* optional, trees then ignore buildings */ }
   const footprints = buildings.map((b) => b.footprint);
   let roads: (Road & { kind: string; area?: boolean })[] = [];
-  try { roads = await (await fetch("/world/paths.json")).json(); } catch { /* optional, trees then ignore roads */ }
+  try { roads = await worldJson("paths.json"); } catch { /* optional, trees then ignore roads */ }
   const onWalk = greekWalkTest(roads);
   const onRoad = roadTest(roads.filter((q) => q.kind === "road" && !q.area));
   // Conifers are omitted. Surveyed trees can overhang walls if their trunks are outside the footprint.
@@ -570,11 +570,11 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   }
   for (const b of data.benches) colliders?.add({ x: b.x, z: b.z, r: CC.benchR, y0: benchGround(b), h: CC.benchH });
   const p = CONFIG.props, { mat, setTime } = createFoliageMaterial(scene, "foliage", true, simpleFoliage), benchMat = levelMaterial(scene);
-  mat.maxSimultaneousLights = 2 + CONFIG.lamps.local.count + CONFIG.night.windows.count;
   let clock = 0;
   const sets: InstanceSet[] = [];
   const litTrees: Parameters<typeof createAlumniFairyLights>[1][number][] = [];
-  const opts = { farDist: treeLodDistances(lodMul), nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec };
+  const lite = isLite(scene), treeFar = lite ? CONFIG.lite.treeFar : [...treeLodDistances(lodMul), p.treeBlobFar * lodMul];
+  const opts = { nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec };
   const broad = data.trees.filter((t) => treeSpecies(t) === "broad");
   const groups: [typeof broad, Species, Variant, number][] = [];
   for (const v of ["green", "yellow", "gold", "orange", "red"] as const) CONFIG.trees.shapes.forEach((_, si) => groups.push([broad.filter((t) => treeVariant(t) === v && treeShape(t) === si), "broad", v, si]));
@@ -582,9 +582,8 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
     if (!list.length) continue;
     const { matrices, colors } = treeInstances(list, heightAt, species, variant);
     const tag = variant === "green" ? "g" + si : variant + "_" + si;
-    const tree = species === "broad" ? buildTreeLevels(scene, mat, variant, tag, si) : null;
+    const tree = species === "broad" ? buildTreeLevels(scene, mat, variant, tag, si, !lite) : null;
     const levels = tree?.levels ?? coniferLevels(scene, mat);
-    for (const level of levels) level.layerMask |= CONFIG.render.streetlightReceiverMask;
     if (tree) {
       const boughs = woodPaths(tree.wood, DETAIL_WOOD_POINTS.slice(0, 3));
       list.forEach(({ x, z }, index) => {
@@ -599,7 +598,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
       return proxy;
     }) : [];
     sets.push(new InstanceSet(scene, levels, matrices, colors,
-      { ...opts, farDist: [...opts.farDist, p.treeBlobFar * lodMul].slice(0, levels.length), billboardLast: species === "broad", breakup: { level: 2, span: CONFIG.meteor.treeBreakSpan, material: benchMat } }, shadowLevels));
+      { ...opts, farDist: treeFar.slice(0, levels.length), billboardLast: species === "broad", breakup: { level: lite ? 1 : 2, span: CONFIG.meteor.treeBreakSpan, material: benchMat } }, shadowLevels));
   }
   for (const court of [false,true]) {
     const benches = data.benches.filter(b => !!b.court === court);

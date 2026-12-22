@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-22",
+  "places": [
+    {
+      "name": "Kimpton Aertson Hotel",
+      "buildings": ["way/558056309"],
+      "score": 28,
+      "done": false,
+      "pushes": [
+        "Dec 22: feat/expand-play-area-and-fits (round 1 28/100 rubric-only; round 2 bright light-gray TPO roofs, proud vertical curtain-glass corner bay, open white NW rooftop pergola crown, NE podium terrace railing, HVAC units, supported porte-cochere, flush sidewalk apron; fixes applied, not re-scored)"
+      ]
+    }
+  ]
+}

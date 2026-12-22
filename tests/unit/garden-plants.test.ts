@@ -9,8 +9,8 @@ const plants = items.filter((p): p is GardenPlant => !("points" in p)), patches 
 const isLitter = (p: GardenPatch): boolean => p.kind === "straw" || p.kind === "mulch" || p.kind === "leaves" || p.kind === "paleLeaves";
 const walk = [...GARDEN_WALK.map(([u, w]): [number, number] => [u, w]), ...[...GARDEN_WALK].reverse().map(([u, , w]): [number, number] => [u, w])];
 const flat = (): number => 2;
-const build = (): MeshData => {
-  const m = emptyMesh();
+const build = (farOnly = false): MeshData => {
+  const m: MeshData = { ...emptyMesh(), farOnly };
   for (const p of items) if ("points" in p) addGardenPatch(m, 6.6, p, flat); else addGardenPlant(m, 6.6, p, flat);
   return m;
 };
@@ -44,6 +44,13 @@ describe("Garland garden plants", () => {
     expect(far.indices.length).toBeLessThan(near.indices.length * 0.45);
     expect(Math.abs(top(far) - top(near))).toBeLessThan(0.4);
     expect(far.positions.every(Number.isFinite)).toBe(true);
+  });
+  it("on phones drop only the close-up version", () => {
+    const full = build(), phone = build(true);
+    expect(phone.near).toBeUndefined();
+    expect(phone.far).toEqual(full.far);
+    expect(phone.positions).toEqual(full.positions); // the trunks walkers bump into
+    expect(phone.indices).toEqual(full.indices);
   });
   it("keep each plant within its size and its trunk by the ground", () => {
     for (const p of plants) {

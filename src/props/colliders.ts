@@ -42,7 +42,7 @@ export class Colliders {
     return best <= maxDist ? best : Infinity;
   }
 
-  /** A source of moving circles, called on every resolve. Keep it cheap. */
+  /** A source of moving circles, called on every resolve. Keep it cheap, and give each visit in a call its own circle. */
   addDynamic(source: (visit: (c: Circle) => void) => void): void {
     this.dynamic.push(source);
   }
@@ -72,6 +72,19 @@ export class Colliders {
     return best;
   }
 
+  /** Whether resolve would leave a circle of radius pr alone, static things only. The crowd asks this many times a frame, so it makes no garbage. */
+  clear(x: number, z: number, pr: number, feetY: number): boolean {
+    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
+    for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iz = cz - 1; iz <= cz + 1; iz++) {
+      const list = this.cells.get(key(ix, iz));
+      if (list) for (let i = 0; i < list.length; i++) {
+        const c = list[i]!, dx = x - c.x, dz = z - c.z, min = pr + c.r;
+        if (dx * dx + dz * dz < min * min && feetY <= c.y0 + c.h - 0.05 && !this.missing.has(c)) return false;
+      }
+    }
+    return true;
+  }
+
   /** Pushes a moving circle of radius pr out of everything it overlaps. Things whose top is below feetY are stepped over. */
   resolve(x: number, z: number, pr: number, feetY: number, includeDynamic = true): { x: number; z: number } {
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
@@ -85,9 +98,11 @@ export class Colliders {
       const k = (min - d) / d;
       px += dx * k; pz += dz * k;
     };
+    const moving: Circle[] = [];
+    if (includeDynamic) for (const d of this.dynamic) d((c) => { if (Math.abs(c.x - x) < pr + c.r + 2 && Math.abs(c.z - z) < pr + c.r + 2) moving.push(c); }); // 2 m: as far as a push could move us
     for (let pass = 0; pass < 2; pass++) { // a second pass settles a push that shoved us into a neighbor
       for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iz = cz - 1; iz <= cz + 1; iz++) this.cells.get(key(ix, iz))?.forEach(push);
-      if (includeDynamic) for (const d of this.dynamic) d(push);
+      moving.forEach(push);
     }
     return { x: px, z: pz };
   }

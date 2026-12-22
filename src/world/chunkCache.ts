@@ -3,12 +3,13 @@ import type { BuildingEntrance } from "./buildingEntrances";
 import type { MeshData } from "./buildingGeometry";
 import type { PlacedSign } from "./buildingSigns";
 import type { FacadeKey } from "./facade";
+import { packColors, packNormals } from "./packedVertices";
 
 export interface PackedMesh {
   positions: Float32Array;
-  normals: Float32Array;
+  normals: Int8Array;
   uvs: Float32Array;
-  colors: Float32Array | Uint8Array; // bytes hold 0..1 as 0..255
+  colors: Uint8Array | Float32Array;
   indices: Uint32Array;
 }
 
@@ -39,9 +40,9 @@ export function fnv1a(s: string, seed = 0x811c9dc5): number {
 export function packMesh(d: Pick<MeshData, "positions" | "normals" | "uvs" | "colors" | "indices">): PackedMesh {
   return {
     positions: new Float32Array(d.positions),
-    normals: new Float32Array(d.normals),
+    normals: packNormals(d.normals),
     uvs: new Float32Array(d.uvs),
-    colors: new Float32Array(d.colors),
+    colors: packColors(d.colors),
     indices: new Uint32Array(d.indices),
   };
 }
@@ -51,6 +52,11 @@ const STORE = "chunks";
 const SCHEMA = 1;
 
 interface StoredEntry { key: string; version: string; chunk: CachedBuildingChunk }
+
+// Only chunks with glass need rebuilding for the new clear-pane and rail UVs.
+function storedVersion(version: string, chunk: CachedBuildingChunk): string {
+  return chunk.glass ? `${version}-glass2` : version;
+}
 
 function openDb(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === "undefined") return Promise.resolve(null);
@@ -71,10 +77,19 @@ function openDb(): Promise<IDBDatabase | null> {
 
 /** In-browser persistent chunk cache backed by IndexedDB. Gracefully no-ops when unavailable. */
 export class BuildingChunkCache {
-  private readonly db = openDb();
+  private opened: Promise<IDBDatabase | null> | undefined;
   private readonly recent = new Map<string, CachedBuildingChunk>();
 
   constructor(private version: string, private limit: number) {}
+
+  /** Opened on first use: a busy main thread that opens it first would hold up the workers that need it. */
+  private db(): Promise<IDBDatabase | null> { return (this.opened ??= openDb()); }
+
+  /** Keep at most this many chunks, dropping the oldest now. */
+  resize(limit: number): void {
+    this.limit = limit;
+    while (this.recent.size > limit) this.recent.delete(this.recent.keys().next().value!);
+  }
 
   get(key: string): CachedBuildingChunk | undefined {
     const chunk = this.recent.get(key);
@@ -90,18 +105,23 @@ export class BuildingChunkCache {
 
   async prepare(key: string): Promise<void> {
     if (this.recent.has(key)) return;
-    const db = await this.db;
-    if (!db) return;
-    await new Promise<void>(resolve => {
+    const chunk = await this.read(key);
+    if (chunk && !this.recent.has(key)) this.remember(key, chunk);
+  }
+
+  /** The stored chunk, if it was built from this same data. */
+  async read(key: string): Promise<CachedBuildingChunk | undefined> {
+    const db = await this.db();
+    if (!db) return undefined;
+    return new Promise(resolve => {
       try {
         const req = db.transaction(STORE).objectStore(STORE).get(key);
         req.onsuccess = () => {
           const entry: StoredEntry | undefined = req.result;
-          if (entry?.version === this.version && !this.recent.has(key)) this.remember(key, entry.chunk);
-          resolve();
+          resolve(entry && entry.version === storedVersion(this.version, entry.chunk) ? entry.chunk : undefined);
         };
-        req.onerror = () => resolve();
-      } catch { resolve(); }
+        req.onerror = () => resolve(undefined);
+      } catch { resolve(undefined); }
     });
   }
 
@@ -112,12 +132,12 @@ export class BuildingChunkCache {
 
   /** Queue the write and clone its data before the worker transfers the mesh buffers. */
   async persist(key: string, chunk: CachedBuildingChunk): Promise<void> {
-    const db = await this.db;
+    const db = await this.db();
     if (!db) return;
     try {
       const tx = db.transaction(STORE, "readwrite");
       tx.onerror = event => event.preventDefault(); // Disk quota and other cache errors are recoverable.
-      tx.objectStore(STORE).put({ key, version: this.version, chunk } satisfies StoredEntry);
+      tx.objectStore(STORE).put({ key, version: storedVersion(this.version, chunk), chunk } satisfies StoredEntry);
     } catch { /* Cache writes are optional. */ }
   }
 }

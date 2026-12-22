@@ -1,5 +1,6 @@
-import { MaterialPluginBase, Matrix, MeshBuilder, StandardMaterial, Vector3, type Scene } from "@babylonjs/core";
+import { MaterialPluginBase, Matrix, MeshBuilder, Scene, StandardMaterial, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
+import { isLite } from "../core/gpuMemory";
 import { writeMatrix } from "../props/instanceLod";
 import { rand01 } from "../props/streetProps";
 import type { Lobe, P3 } from "./treeWood";
@@ -81,10 +82,11 @@ export function fairyBulbs({ matrices, index, boughs, lobes }: LightTree): Vecto
 }
 
 export function createAlumniFairyLights(scene: Scene, trees: readonly LightTree[]) {
+  const lite = isLite(scene), every = lite ? CONFIG.lite.fairyEvery : 1;
   const strands = trees.map((tree) => {
     const yIndex = tree.index * 16 + 13;
     const y = tree.matrices[yIndex]!;
-    return { tree, yIndex, y, shownY: y, bulbs: fairyBulbs(tree) };
+    return { tree, yIndex, y, shownY: y, bulbs: fairyBulbs(tree).filter((_, k) => k % every === 0) };
   });
   const count = strands.reduce((n, tree) => n + tree.bulbs.length, 0);
   if (!count) return null;
@@ -93,7 +95,7 @@ export function createAlumniFairyLights(scene: Scene, trees: readonly LightTree[
   new FairyBulbDistance(mat);
   mat.disableLighting = true;
   mat.metadata = { glow: F.glow, nightOnly: true };
-  const mesh = MeshBuilder.CreatePolyhedron("alumniFairyBulbs", { type: 1, size: F.diameter / 2 }, scene);
+  const mesh = MeshBuilder.CreatePolyhedron("alumniFairyBulbs", { type: lite ? 0 : 1, size: F.diameter / 2 * (lite ? CONFIG.lite.fairySize : 1) }, scene);
   mesh.material = mat;
   mesh.isPickable = false;
   const buffer = new Float32Array(count * 16);
@@ -102,11 +104,15 @@ export function createAlumniFairyLights(scene: Scene, trees: readonly LightTree[
     for (const p of bulbs) writeMatrix(buffer, i++, p.x, p.y, p.z, 0, 1, 1, 1);
   }
   mesh.thinInstanceSetBuffer("matrix", buffer, 16, false);
+  mesh.thinInstanceRefreshBoundingInfo(); // so the tens of thousands of bulbs are skipped when the lawn is out of view
+  mesh.freezeWorldMatrix();
   mesh.setEnabled(false);
+  const { centerWorld, radiusWorld } = mesh.getBoundingInfo().boundingSphere;
 
   return {
     update() {
-      const on = mat.emissiveColor.r > 0;
+      const eye = scene.activeCamera?.globalPosition, fog = scene.fogMode === Scene.FOGMODE_LINEAR ? scene.fogEnd : Infinity;
+      const on = mat.emissiveColor.r > 0 && !!eye && Vector3.Distance(eye, centerWorld) - radiusWorld < fog;
       mesh.setEnabled(on);
       if (!on) return;
       // The meteor mode moves the tree instance matrices as the trunks disappear and grow back.

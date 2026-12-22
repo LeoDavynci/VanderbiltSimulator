@@ -1,5 +1,6 @@
 import { Mesh, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
+import { isLite } from "../core/gpuMemory";
 import { BODY_BACK, bodyMiddle, carBodyAngles } from "../vehicles/carPhysics";
 import type { System } from "../core/game";
 import type { EventBus } from "../core/events";
@@ -53,7 +54,9 @@ export class Rides implements System {
       this.rides.push({ ...this.build(scene, r.kind, mat), kind: r.kind, spin: 0, x, z, y: heightAt(x, z), spawned: true });
     }
     for (const r of this.rides) this.place(r, 0);
+    const every = isLite(scene) ? CONFIG.lite.rackEvery : 1;
     racks.forEach((rack, i) => { // one ride beside each rack, alternating kinds
+      if (i % every) return;
       const kind: Kind = i % 2 ? "scooter" : "bike";
       const spot = [R.rackOffset, -R.rackOffset]
         .map((d) => ({ x: rack.x + Math.cos(rack.yaw) * d, z: rack.z - Math.sin(rack.yaw) * d }))

@@ -1,3 +1,4 @@
+import { uploadOnce } from "../core/gpuMemory";
 import { DynamicTexture, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { FSAE_POD, FSAE_TUB, tubSide } from "./fsaeMesh";
@@ -43,7 +44,7 @@ function paintAtlas(scene: Scene): DynamicTexture {
     (x, y, w, h) => { c.fillStyle = "#f2f2ee"; c.fillRect(x, y, w, h); c.fillStyle = "#2a2a2a"; c.beginPath(); c.moveTo(x + 14, y + h - 12); c.quadraticCurveTo(x + w / 2, y - 6, x + w - 14, y + h - 12); c.lineWidth = 9; c.strokeStyle = "#2a2a2a"; c.stroke(); },
   ];
   STICKERS.forEach((r, i) => art[i]!(r[0] + 4, r[1] + 4, r[2] - 8, r[3] - 8));
-  tex.update(true);
+  uploadOnce(tex);
   tex.hasAlpha = true;
   return tex;
 }
