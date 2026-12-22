@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { Avatar } from "../../src/player/avatar";
 import { box, loft, lookPieces, PIECE_KEYS, pieceGeo, SIDED, type Geo } from "../../src/player/bodyShapes";
-import { defaultLook, LOOK_FIELDS, randomLook, type Look } from "../../src/player/character";
+import { defaultLook, LOOK_FIELDS, randomLook, SKIN_TONES, type Look } from "../../src/player/character";
 import { mulberry32 } from "../../src/props/ambientMath";
-import { buildCrowdParts } from "../../src/systems/crowd";
+import { lodGeo, lodPieces } from "../../src/player/bodyLod";
+import { levelAt, PeopleRenderer } from "../../src/systems/peopleRenderer";
 
 /** Babylon is left handed: with e1 = b - a and e2 = c - a, the plain cross product e1 x e2 points into a front face. */
 function inwardShare(g: Geo, center: (p: number[]) => number[]): number {
@@ -57,16 +58,49 @@ describe("crowd looks and draw calls", () => {
     expect(new Set(looks.map((l) => l.female)).size).toBe(2);
     expect(new Set(looks.map((l) => l.skin)).size).toBeGreaterThan(6);
   });
-  it("draws all 60 students in at most 50 thin-instanced meshes", () => {
-    const scene = new Scene(new NullEngine());
-    const rig = new Avatar(scene, defaultLook(), false);
-    expect(rig.meshes).toHaveLength(0);
-    const { parts, entries } = buildCrowdParts(scene, looks, rig);
-    expect(parts.length).toBeLessThanOrEqual(50); // each hair style worn is its own mesh, plus cup and phone
-    expect(new Set(parts.map((p) => p.mesh.material)).size).toBe(1);
-    const triangles = parts.reduce((n, p) => n + (p.mesh.getTotalIndices() / 3) * p.mesh.thinInstanceCount, 0);
-    expect(triangles / looks.length).toBeLessThan(2000);
-    expect(entries.every((e) => e.length > 10)).toBe(true);
-    console.log(`crowd: ${parts.length} draw calls, ${triangles} triangles, ${Math.round(triangles / looks.length)} per student`);
+});
+
+describe("crowd levels", () => {
+  const rng = mulberry32(CONFIG.crowd.seed), deck = new Map<string, number[]>();
+  const looks = Array.from({ length: CONFIG.crowd.count }, () => randomLook(rng, deck));
+  const size = (l: Look, level: 1 | 2) => lodPieces(l, level).filter((p) => p.slot !== "umbrella" && p.slot !== "phone")
+    .reduce((n, p) => n + tris(lodGeo(p.key)) * (SIDED.has(p.bone) && p.side === undefined ? 2 : 1), 0);
+  it("stay inside their triangle and draw call ceilings", () => {
+    const all = [...looks, ...Array.from({ length: 2000 }, () => randomLook(rng))];
+    for (const [level, cap, hosts] of [[1, 1050, 32], [2, 350, 10]] as const) {
+      expect(Math.max(...all.map((l) => size(l, level))), `level ${level}`).toBeLessThanOrEqual(cap);
+      const keys = new Set(all.flatMap((l) => lodPieces(l, level).map((p) => p.key)));
+      expect(keys.size, `level ${level} hosts`).toBeLessThanOrEqual(hosts);
+    }
+  });
+  for (const count of [0, 1, 50, 280]) {
+    it(`packs exactly the ${count} people who are live, each shape in its own color`, () => {
+      const scene = new Scene(new NullEngine()), rig = new Avatar(scene, defaultLook(), false), people = new PeopleRenderer(scene, looks, () => true);
+      const nothing = { phone: false, umbrella: false };
+      for (let i = 0; i < count; i++) people.write(i, 1, rig, nothing);
+      people.flush();
+      const drawn = () => people.parts.reduce((n, p) => n + p.mesh.thinInstanceCount, 0);
+      const worn = (i: number) => lodPieces(looks[i]!, 1).filter((p) => p.slot !== "umbrella" && p.slot !== "phone")
+        .reduce((n, p) => n + (SIDED.has(p.bone) && p.side === undefined ? 2 : 1), 0);
+      expect(drawn()).toBe(Array.from({ length: count }, (_, i) => worn(i)).reduce((a, b) => a + b, 0));
+      for (const p of people.parts) expect(p.mesh.isVisible).toBe(p.count > 0);
+      if (count === 0) return;
+      const head = people.parts.find((p) => p.mesh.name === "crowd_lod.head")!; // one head each, packed in slot order
+      for (let i = 0; i < count; i++) expect(head.colors[i * 4]).toBeCloseTo(SKIN_TONES[looks[i]!.skin]![0], 6);
+      people.write(0, 1, rig, { phone: false, umbrella: true });
+      people.flush();
+      expect(drawn()).toBe(Array.from({ length: count }, (_, i) => worn(i)).reduce((a, b) => a + b, 0) + 1); // the umbrella came out
+      for (let i = 0; i < count; i++) people.hide(i); // recycled: nothing left behind, not even at the origin
+      people.flush();
+      expect(drawn()).toBe(0);
+      expect(people.parts.every((p) => !p.mesh.isVisible)).toBe(true);
+    });
+  }
+  it("switches level with slack on both sides", () => {
+    const { near, band } = CONFIG.crowd.lod;
+    expect(levelAt(near + 1, 1)).toBe(1);
+    expect(levelAt(near + band + 1, 1)).toBe(2);
+    expect(levelAt(near - 1, 2)).toBe(2);
+    expect(levelAt(near - band - 1, 2)).toBe(1);
   });
 });

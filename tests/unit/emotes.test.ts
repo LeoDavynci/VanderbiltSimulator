@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { decodePose, encodePose, type NetPose } from "../../src/net/protocol";
 import { avatarPose, type AvatarState } from "../../src/player/avatarAnim";
 import { CONFIG } from "../../src/core/config";
-import { EMOTES } from "../../src/player/emotes";
+import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
+import { Avatar } from "../../src/player/avatar";
+import { EmoteRelease, EMOTES } from "../../src/player/emotes";
 import { slicePath, wheelSlice } from "../../src/ui/emoteWheelMath";
 
 const pose: NetPose = { x: 1, y: 2, z: 3, yaw: 0, speed: 0, vy: 0, grounded: true, slide: false, glide: false, squirrel: false, ride: 0, down: false, punch: false };
@@ -17,22 +19,86 @@ describe("emotes", () => {
   it("sends every one over the network, keeping the codes older clients know", () => {
     const code = (emote: typeof EMOTES[number]) => new Uint8Array(encodePose({ ...pose, emote })).at(-1);
     for (const emote of EMOTES) expect(decodePose(encodePose({ ...pose, emote }))!.emote).toBe(emote);
-    expect(EMOTES.slice(0, 4).map(code)).toEqual([1, 2, 3, 4]);
-    expect(new Set(EMOTES.map(code)).size).toBe(EMOTES.length);
+    expect(EMOTES.map(code)).toEqual([1, 2, 3, 4, 74, 75, 76, 77]); // wire bytes older clients know, never renumber
     expect(decodePose(encodePose({ ...pose, ride: 3, fsae: true }))!.emote).toBeUndefined();
   });
 
+  const at = (kind: typeof EMOTES[number], elapsed: number, extra: Partial<AvatarState> = {}) => avatarPose({ ...standing, ...extra, emote: { kind, elapsed } });
+
   it("moves the arms in opposite directions for 6-7", () => {
-    const at = avatarPose({ ...standing, emote: { kind: "sixSeven", elapsed: Math.PI / 2 / CONFIG.emotes.sixSeven.rate + Math.PI * 2 / CONFIG.emotes.sixSeven.rate } });
-    expect(at.elbowL).toBeGreaterThan(CONFIG.emotes.sixSeven.elbow);
-    expect(at.elbowR).toBeLessThan(CONFIG.emotes.sixSeven.elbow);
+    const p = at("sixSeven", Math.PI / 2 / CONFIG.emotes.sixSeven.rate + Math.PI * 2 / CONFIG.emotes.sixSeven.rate);
+    expect(p.elbowL).toBeGreaterThan(CONFIG.emotes.sixSeven.elbow);
+    expect(p.elbowR).toBeLessThan(CONFIG.emotes.sixSeven.elbow);
   });
 
-  it("gets down on all fours with the hands and knees under the body", () => {
-    const p = avatarPose({ ...standing, emote: { kind: "crawl", elapsed: 2 } });
-    expect(p.pitch).toBeGreaterThan(1.1);
-    expect(p.drop).toBeLessThan(-0.3);
-    expect(p.kneeL).toBeGreaterThan(1.4);
+  it("starts and ends each one in the standing pose, without jumps in between", () => {
+    const rest = avatarPose(standing);
+    for (const kind of EMOTES) {
+      const sec = CONFIG.emotes.duration[kind];
+      let last = at(kind, 0);
+      expect(last.armR, kind).toBeCloseTo(rest.armR, 5);
+      expect(at(kind, sec).armR, kind).toBeCloseTo(rest.armR, 5);
+      for (let t = 1 / 60; t <= sec; t += 1 / 60) {
+        const now = at(kind, t);
+        for (const key of ["armL", "armR", "elbowL", "elbowR", "drop", "pitch"] as const) expect(Math.abs(now[key] - last[key]), `${kind} ${key} at ${t}`).toBeLessThan(0.35);
+        last = now;
+      }
+    }
+  });
+
+  it("leaves the legs alone when seated", () => {
+    const sitting = avatarPose({ ...standing, seat: "chair" });
+    for (const kind of ["wave", "clap", "cheer", "point", "laugh", "sixSeven"] as const) {
+      const p = at(kind, 1, { seat: "chair" });
+      for (const key of ["legL", "legR", "kneeL", "kneeR", "drop"] as const) expect(p[key], `${kind} ${key}`).toBe(sitting[key]);
+    }
+  });
+
+  it("settles the arms over a moment when let go, with the legs free at once", () => {
+    const release = new EmoteRelease(0.2), playing = { kind: "crawl" as const, elapsed: 2 };
+    release.track(playing, 1 / 60);
+    const fading = release.track(undefined, 0.1)!;
+    expect(fading.upperOnly).toBe(true);
+    expect(fading.weight).toBeCloseTo(0.5, 5);
+    expect(avatarPose({ ...standing, emote: fading }).drop).toBe(avatarPose(standing).drop);
+    expect(release.track(undefined, 0.2)).toBeUndefined();
+  });
+});
+
+describe("emotes on the body", () => {
+  const a = new Avatar(new Scene(new NullEngine()));
+  const body = (kind: typeof EMOTES[number], elapsed: number) => {
+    a.apply(avatarPose({ ...standing, emote: { kind, elapsed } }));
+    const nodes = a.root.getChildTransformNodes();
+    for (const n of nodes) n.computeWorldMatrix(true);
+    const wrists = nodes.filter((n) => n.name === "avatarWrist");
+    // the middle of each palm, and the way it faces (toward the body at rest)
+    return { palm: (i: 0 | 1) => Vector3.TransformCoordinates(new Vector3(0, -0.045, 0.004), wrists[i]!.getWorldMatrix()),
+      facing: (i: 0 | 1) => Vector3.TransformNormal(new Vector3(i ? -1 : 1, 0, 0), wrists[i]!.getWorldMatrix()).normalize() };
+  };
+
+  it("claps palm on palm in front of the chest", () => {
+    let gap = Infinity, facing = 0;
+    for (let t = 0.3; t < 2.1; t += 0.005) {
+      const b = body("clap", t), d = Vector3.Distance(b.palm(0), b.palm(1)) - 0.028; // the palms are 2.8 cm thick
+      if (d < gap) { gap = d; facing = Vector3.Dot(b.facing(0), b.facing(1)); expect(b.palm(0).z).toBeGreaterThan(0.25); }
+    }
+    expect(gap).toBeGreaterThan(-0.005);
+    expect(gap).toBeLessThan(0.01);
+    expect(facing).toBeLessThan(-0.6);
+  });
+
+  it("waves a forward palm and shows palms up for 6-7", () => {
+    expect(body("wave", 1).facing(1).z).toBeGreaterThan(0.7);
+    expect(body("sixSeven", 1).facing(1).y).toBeGreaterThan(0.7);
+  });
+
+  it("plants a flat palm on the ground on all fours", () => {
+    const b = body("crawl", 2.5);
+    const lowest = Math.min(b.palm(0).y, b.palm(1).y);
+    expect(lowest).toBeGreaterThan(-0.01);
+    expect(lowest).toBeLessThan(0.06);
+    expect(Math.min(b.facing(0).y, b.facing(1).y)).toBeLessThan(-0.7);
   });
 });
 

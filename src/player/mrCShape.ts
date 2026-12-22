@@ -243,8 +243,8 @@ export function mrCParts(): PaintedPart[] {
     hexTube([{ y: -0.155, rx: 0.057, rz: 0.061 }, { y: -0.135, rx: 0.057, rz: 0.061 }], false, false),
   ));
   // Bulky crisp white mascot gloves
+  add("forearm", "gloveCuff", C.gloveWhite, hexTube([{ y: -0.285, rx: 0.048, rz: 0.052 }, { y: -0.24, rx: 0.05, rz: 0.054 }], true, true));
   add("forearm", "glove", C.gloveWhite, join(
-    hexTube([{ y: -0.285, rx: 0.048, rz: 0.052 }, { y: -0.24, rx: 0.05, rz: 0.054 }], true, true),
     box(0.054, 0.095, 0.09, 0, -0.32, 0.004),
     box(0.044, 0.072, 0.082, 0, -0.39, 0.004),
     move(box(0.032, 0.066, 0.03, 0, -0.305, 0.056), rotX(0.35, -0.28, 0.048)),

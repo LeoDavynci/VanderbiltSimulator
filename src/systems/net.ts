@@ -40,7 +40,7 @@ export class Net implements System {
   /** Someone landed a punch or a ram on us: where they were facing, and which move. */
   onHit: (yaw: number, move: number, from: string) => void = () => {};
   /** Someone in the room said something. */
-  onChat: (name: string, text: string) => void = () => {};
+  onChat: (name: string, text: string, from?: { id: number; x: number; z: number }) => void = () => {};
   /** Someone new came in after we did. */
   onJoin: (name: string) => void = () => {};
   onSky: (offset: number, weather: WeatherKind | null) => void = () => {};
@@ -388,7 +388,13 @@ export class Net implements System {
     if (m.t === "rboard") { this.onRaceBoard(m.route, m.board); return; }
     if (m.t === "unsent") { this.onUnsent(); return; }
     if (m.t === "sky") { this.onSky(m.offset, m.weather); return; }
-    if (m.t === "say") { if (m.id !== this.selfId) this.onChat(m.name, m.text); return; }
+    if (m.t === "say") {
+      if (m.id === this.selfId) return;
+      const who = this.remotes.get(m.id), at = who?.shown;
+      who?.say(m.text);
+      this.onChat(m.name, m.text, at ? { id: m.id, x: at.x, z: at.z } : undefined);
+      return;
+    }
     if (m.t === "hit") { this.onHit(m.yaw, m.move, this.nameOf(m.from)); return; }
     if (m.t === "hello") { this.selfId = m.id; this.social = m.social === true; return; }
     if (m.t === "leave") { this.retire(m.id); this.seats.delete(m.id); this.changed(); return; }

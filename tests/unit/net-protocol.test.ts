@@ -172,6 +172,12 @@ describe("net protocol", () => {
     expect(decodePose(encodePose({ ...pose, x: NaN }))).toBeNull();
   });
 
+  it("relays a look with extra keys, so newer clients can add appearance choices", () => {
+    const look = { hair: 2, faceShape: 1 };
+    expect(cleanLook(look)).toBe(look);
+    expect(cleanLook({ pad: "x".repeat(LOOK_MAX_CHARS) })).toBeNull();
+  });
+
   it("cleans names and looks before they are relayed", () => {
     expect(cleanName("  <b>Vince</b>  ")).toBe("bVinceb");
     expect(cleanName("x".repeat(100))).toHaveLength(NAME_MAX);

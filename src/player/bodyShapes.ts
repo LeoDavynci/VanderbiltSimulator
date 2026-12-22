@@ -1,6 +1,6 @@
 // Pure low-poly body geometry and the list of pieces a look wears. Each piece hangs off one joint of the avatar rig and is
 // painted one color slot, so the player can merge its pieces per joint and the crowd can thin-instance each piece shape once.
-import { BAG_COLORS, BAGS, BOTTOM_COLORS, BOTTOMS, BUILDS, CLOTH_COLORS, GLASSES, HAIR_COLORS, HAIR_STYLES, HATS, HERITAGES, SHOE_COLORS, SHOES, SKIN_TONES, TOPS, type Look, type RGB } from "./character";
+import { BAG_COLORS, BAGS, BOTTOM_COLORS, BOTTOMS, BUILDS, CLOTH_COLORS, GLASSES, HAIR_COLORS, HAIR_STYLES, HATS, HERITAGES, SHOE_COLORS, SHOES, SKIN_TONES, TOPS, type Look, type RGB, BROWS, EYE_COLORS, FACE_SHAPES } from "./character";
 
 export interface Geo { positions: number[]; indices: number[] }
 export type Bone = "torso" | "head" | "upperArm" | "forearm" | "thigh" | "shin" | "foot";
@@ -88,18 +88,25 @@ const pair = (g: Geo): Geo => join(g, mirrorX(g));
 
 // Joint space: the torso joint is the hip center, the head joint the neck base 0.58 above it, the arm joints hang from the shoulder
 // and elbow, leg joints from hip, knee and ankle. Bones run down -y; the face looks +z. Lengths match CONFIG.riderBody.
-const HEAD: readonly Ring[] = [
-  { y: 0.072, rx: 0.03, rz: 0.022, z: 0.056 }, { y: 0.09, rx: 0.052, rz: 0.055, z: 0.04 }, { y: 0.12, rx: 0.066, rz: 0.08, z: 0.022 },
+export const HEAD: readonly Ring[] = [
+  { y: 0.072, rx: 0.03, rz: 0.022, z: 0.056 }, { y: 0.09, rx: 0.058, rz: 0.056, z: 0.04 }, { y: 0.12, rx: 0.066, rz: 0.08, z: 0.022 },
   { y: 0.16, rx: 0.074, rz: 0.094, z: 0.01 }, { y: 0.2, rx: 0.077, rz: 0.1, z: 0.004 }, { y: 0.245, rx: 0.075, rz: 0.098 },
   { y: 0.28, rx: 0.061, rz: 0.082, z: -0.005 }, { y: 0.305, rx: 0.032, rz: 0.044, z: -0.01 },
 ];
+/** The skull with its lower rings (chin, jaw, cheek, cheekbone) widened or narrowed. The front never moves, so the features stay put. */
+const skull = (widths: readonly number[] = []): Geo => join(
+  loft(HEAD.map((r, i) => ({ ...r, rx: r.rx * (widths[i] ?? 1) })), 10, true, true),
+  loft([{ y: -0.04, rx: 0.054, rz: 0.052 }, { y: 0.05, rx: 0.047, rz: 0.045, z: 0.004 }, { y: 0.11, rx: 0.045, rz: 0.046, z: -0.01 }], 8, false, false), // neck
+  pair(ellipsoid(0.074, 0.19, -0.008, 0.012, 0.028, 0.018, 5)), // ears
+);
+const browPiece = (w: number, x: number, y: number, tilt: number): Geo => move(box(w, 0.005, 0.008, x, y, 0.095), rotZ(tilt, x, y));
 const TORSO_M: readonly Ring[] = [
   { y: -0.01, rx: 0.19, rz: 0.112 }, { y: 0.16, rx: 0.185, rz: 0.106 }, { y: 0.28, rx: 0.188, rz: 0.108, z: 0.006 }, { y: 0.39, rx: 0.194, rz: 0.11, z: 0.008 },
-  { y: 0.47, rx: 0.255, rz: 0.1 }, { y: 0.535, rx: 0.245, rz: 0.082, z: -0.008 }, { y: 0.58, rx: 0.13, rz: 0.066, z: -0.01 }, { y: 0.6, rx: 0.055, rz: 0.05, z: -0.005 },
+  { y: 0.47, rx: 0.252, rz: 0.1 }, { y: 0.535, rx: 0.218, rz: 0.082, z: -0.008 }, { y: 0.58, rx: 0.13, rz: 0.066, z: -0.01 }, { y: 0.6, rx: 0.055, rz: 0.05, z: -0.005 },
 ];
 const TORSO_F: readonly Ring[] = [
   { y: -0.01, rx: 0.188, rz: 0.11 }, { y: 0.16, rx: 0.17, rz: 0.1 }, { y: 0.27, rx: 0.172, rz: 0.102, z: 0.008 }, { y: 0.35, rx: 0.178, rz: 0.114, z: 0.018 },
-  { y: 0.46, rx: 0.24, rz: 0.097, z: 0.006 }, { y: 0.53, rx: 0.23, rz: 0.08, z: -0.008 }, { y: 0.575, rx: 0.12, rz: 0.064, z: -0.01 }, { y: 0.595, rx: 0.05, rz: 0.047, z: -0.005 },
+  { y: 0.46, rx: 0.238, rz: 0.097, z: 0.006 }, { y: 0.53, rx: 0.206, rz: 0.08, z: -0.008 }, { y: 0.575, rx: 0.12, rz: 0.064, z: -0.01 }, { y: 0.595, rx: 0.05, rz: 0.047, z: -0.005 },
 ];
 const PELVIS: readonly Ring[] = [
   { y: -0.1, rx: 0.14, rz: 0.08 }, { y: -0.03, rx: 0.164, rz: 0.097 }, { y: 0.05, rx: 0.136, rz: 0.088 },
@@ -107,7 +114,7 @@ const PELVIS: readonly Ring[] = [
 const scaleRings = (rings: readonly Ring[], s: number, dz = 0): Ring[] => rings.map((r) => ({ ...r, rx: r.rx * s, rz: r.rz * s, z: (r.z ?? 0) * s + dz }));
 /** Hair shell: the top of the head grown by s, its rim raised in front so the hairline sits on the forehead and the nape drops.
  * Grown upward too, and never rotated, or the skull shows through in patches. */
-const shell = (s: number, fromY: number, tilt: number, seg = 10): Geo => {
+export const shell = (s: number, fromY: number, tilt: number, seg = 10): Geo => {
   const rings = scaleRings(HEAD.filter((r) => r.y >= fromY), s).map((r) => ({ ...r, y: r.y + (s - 1) * 0.15 }));
   const g = loft(rings, seg, false, true);
   for (let k = 0; k < seg; k++) g.positions[k * 3 + 1] = Math.min(rings[1]!.y - 0.003, rings[0]!.y + Math.cos((2 * Math.PI * k) / seg) * tilt * 0.11);
@@ -225,7 +232,7 @@ const alongZ = (rings: readonly { z: number; w: number; h: number; cy: number }[
   move(loft(rings.map((r) => ({ y: r.z, rx: r.w, rz: r.h, z: -r.cy })), seg), rotX(Math.PI / 2));
 const SHOE_LOW = (): Geo => alongZ([
   { z: FOOT_BACK, w: 0.03, h: 0.02, cy: -0.045 }, { z: -0.05, w: 0.044, h: 0.028, cy: -0.04 }, { z: 0.06, w: 0.048, h: 0.023, cy: -0.045 },
-  { z: 0.16, w: 0.05, h: 0.017, cy: -0.052 }, { z: FOOT_FRONT, w: 0.03, h: 0.01, cy: -0.058 },
+  { z: 0.16, w: 0.055, h: 0.019, cy: -0.052 }, { z: FOOT_FRONT, w: 0.038, h: 0.012, cy: -0.058 },
 ], 7);
 
 const EYE_X = 0.032, EYE_Y = 0.197, LENS_Z = 0.11;
@@ -247,6 +254,7 @@ const hex = (rings: readonly Ring[], capBottom = true, capTop = true): Geo => mo
   return [p[0] * c + p[2] * s, p[1], p[2] * c - p[0] * s];
 });
 
+const FOREARM: readonly Ring[] = [{ y: -0.255, rx: 0.022, rz: 0.028 }, { y: -0.16, rx: 0.032, rz: 0.036 }, { y: -0.05, rx: 0.04, rz: 0.042 }, { y: 0.035, rx: 0.036, rz: 0.036 }];
 const GEO: Record<string, () => Geo> = {
   "head.glasses.round": () => join(frames(), pair(rim(6, 0.021))),
   "head.glasses.square": () => join(frames(), pair(rim(4, 0.019))),
@@ -259,16 +267,16 @@ const GEO: Record<string, () => Geo> = {
       return move(box(0.052, 0.012, 0.022, x, y, -0.005), rotZ(Math.atan2(0.117 * Math.cos(a), -0.092 * Math.sin(a)), x, y)); })),
   "torso.scarf": () => join(loft([{ y: 0.535, rx: 0.1, rz: 0.088 }, { y: 0.58, rx: 0.086, rz: 0.078 }, { y: 0.635, rx: 0.062, rz: 0.06 }], 10, false, false),
     box(0.065, 0.24, 0.022, 0.045, 0.43, 0.128)),
-  "head.skin": () => join(
-    loft(HEAD, 10, true, true),
-    loft([{ y: -0.04, rx: 0.058, rz: 0.056 }, { y: 0.05, rx: 0.054, rz: 0.05, z: 0.004 }, { y: 0.11, rx: 0.048, rz: 0.048, z: -0.01 }], 8, false, false), // neck
-    pair(ellipsoid(0.074, 0.19, -0.008, 0.012, 0.028, 0.018, 5)), // ears
-  ),
+  "head.skin": () => skull(),
+  "head.soft.skin": () => skull([1.45, 1.22, 1.16, 1.05]),
+  "head.angular.skin": () => skull([1.6, 1.26, 0.98, 0.91]),
   "head.nose": () => loft([{ y: 0.2, rx: 0.008, rz: 0.005, z: 0.1 }, { y: 0.175, rx: 0.011, rz: 0.011, z: 0.108 }, { y: 0.157, rx: 0.017, rz: 0.013, z: 0.109 },
     { y: 0.148, rx: 0.012, rz: 0.007, z: 0.103 }], 6),
   "head.eyes": () => pair(ellipsoid(0.032, 0.197, 0.092, 0.012, 0.01, 0.006, 5)),
   "head.lips": () => ellipsoid(0, 0.128, 0.096, 0.019, 0.006, 0.009, 6),
-  "head.brows": () => pair(move(box(0.028, 0.005, 0.008, 0.032, 0.224, 0.095), rotZ(-0.12, 0.032, 0.224))),
+  "head.brows": () => pair(browPiece(0.028, 0.032, 0.224, -0.12)),
+  "head.straight.brows": () => pair(browPiece(0.03, 0.032, 0.223, 0)),
+  "head.arched.brows": () => pair(join(browPiece(0.016, 0.025, 0.2245, 0.26), browPiece(0.016, 0.039, 0.2245, -0.42))),
   // Clipper length all over, worn in the stubble color so the scalp reads through. Also the faded sides under the fade.
   "head.hair.buzz": () => sleek(0.004, 0),
   // Textured crop: fuller on top, tighter sides, a choppy fringe falling on the forehead.
@@ -347,8 +355,10 @@ const GEO: Record<string, () => Geo> = {
     ...[-1, 1].map((s) => strap([[0.32, 0.2, s * 0.09], [0.3, 0.47, s * 0.065], [0.225, 0.595, s * 0.04], [0.16, 0.605, 0]], 0.032))),
   "upperArm.skin": () => hex([{ y: -0.33, rx: 0.038, rz: 0.04 }, { y: -0.2, rx: 0.044, rz: 0.046 }, { y: -0.08, rx: 0.052, rz: 0.05 }, { y: -0.02, rx: 0.044, rz: 0.044 }]),
   "upperArm.sleeve": () => hex([{ y: -0.32, rx: 0.047, rz: 0.049 }, { y: -0.2, rx: 0.05, rz: 0.052 }, { y: -0.06, rx: 0.058, rz: 0.058 }, { y: 0.03, rx: 0.046, rz: 0.05 }]),
+  // forearm.arm is the bare forearm alone: a full avatar puts an articulated hand on it (hand.ts), the crowd wears forearm.skin's fixed one.
+  "forearm.arm": () => hex(FOREARM, false, true),
   "forearm.skin": () => join(
-    hex([{ y: -0.255, rx: 0.022, rz: 0.028 }, { y: -0.16, rx: 0.032, rz: 0.036 }, { y: -0.05, rx: 0.04, rz: 0.042 }, { y: 0.035, rx: 0.036, rz: 0.036 }], false, true),
+    hex(FOREARM, false, true),
     box(0.028, 0.085, 0.074, 0, -0.3, 0.004), // palm, thin across so it faces the thigh
     box(0.022, 0.065, 0.068, 0, -0.372, 0.004), // fingers
     move(box(0.02, 0.06, 0.02, 0, -0.29, 0.052), rotX(0.35, -0.27, 0.045)), // thumb, forward and down
@@ -360,7 +370,7 @@ const GEO: Record<string, () => Geo> = {
   "forearm.phone": () => box(0.075, 0.14, 0.012, 0, -0.33, 0.045),
   // An umbrella held in the right hand with the arm raised: the forearm points up then, so the shaft runs along -y and the canopy sits above the fist. Drawn only in rain (see crowd.write).
   "forearm.umbrella": () => join(loft([{ y: -0.22, rx: 0.012, rz: 0.012 }, { y: -0.52, rx: 0.012, rz: 0.012 }], 4, false, false), loft([{ y: -0.5, rx: 0.55, rz: 0.55 }, { y: -0.58, rx: 0.46, rz: 0.46 }, { y: -0.66, rx: 0.28, rz: 0.28 }, { y: -0.7, rx: 0.03, rz: 0.03 }], 6)),
-  "forearm.sleeve": () => hex([{ y: -0.245, rx: 0.036, rz: 0.04 }, { y: -0.1, rx: 0.044, rz: 0.048 }, { y: 0.035, rx: 0.047, rz: 0.049 }], true, false),
+  "forearm.sleeve": () => hex([{ y: -0.248, rx: 0.037, rz: 0.041 }, { y: -0.222, rx: 0.037, rz: 0.041 }, { y: -0.215, rx: 0.033, rz: 0.037 }, { y: -0.1, rx: 0.044, rz: 0.048 }, { y: 0.035, rx: 0.047, rz: 0.049 }], true, false),
   "thigh.skin": () => hex([{ y: -0.47, rx: 0.042, rz: 0.044 }, { y: -0.3, rx: 0.06, rz: 0.062 }, { y: -0.1, rx: 0.077, rz: 0.08 }, { y: 0.07, rx: 0.075, rz: 0.075 }], true, false),
   "thigh.cloth": () => hex([{ y: -0.46, rx: 0.072, rz: 0.074 }, { y: -0.3, rx: 0.078, rz: 0.08 }, { y: -0.1, rx: 0.089, rz: 0.092 }, { y: 0.04, rx: 0.076, rz: 0.08 }], true, false),
   "thigh.shorts": () => hex([{ y: -0.31, rx: 0.082, rz: 0.086 }, { y: -0.1, rx: 0.093, rz: 0.096 }, { y: 0.04, rx: 0.077, rz: 0.081 }], true, false),
@@ -399,11 +409,12 @@ export function lookPieces(l: Look, phone = false): Piece[] {
   const out: Piece[] = [];
   const add = (bone: Bone, key: string, slot: Slot, scale: V3 = ONE, pivot: V3 = ORIGIN, side?: 0 | 1) => out.push({ bone, key: `${bone}.${key}`, slot, scale, pivot, side });
   const head: V3 = [face.headW, 1, 1];
-  add("head", "skin", "skin", head);
+  const shape = FACE_SHAPES[l.faceShape]!.id, brows = BROWS[l.brows]!.id;
+  add("head", shape === "original" ? "skin" : `${shape}.skin`, "skin", head);
   add("head", "nose", "nose", [face.noseW, 1, face.noseP], [0, 0.17, 0.1]);
   add("head", "eyes", "eye", [face.headW, face.eyeH, 1], [0, 0.197, 0.092]);
   add("head", "lips", "lip", [1 + (face.lips - 1) * 0.3, face.lips, face.lips], [0, 0.128, 0.092]);
-  add("head", "brows", "brow", head);
+  add("head", brows === "original" ? "brows" : `${brows}.brows`, "brow", head);
   const hat = HATS[l.hat]!.id, style = HAIR_STYLES[l.hairStyle]!.id;
   const hair = hat !== "none" && TALL_HAIR.has(style) ? "short" : style; // tall hair would poke through a hat
   if (hair === "buzz" || hair === "fade") add("head", "hair.buzz", "stubble", head);
@@ -438,7 +449,7 @@ export function lookPieces(l: Look, phone = false): Piece[] {
 export const SIDED: ReadonlySet<Bone> = new Set(["upperArm", "forearm", "thigh", "shin", "foot"]);
 
 const UMBRELLAS: readonly RGB[] = [[0.12, 0.12, 0.14], [0.75, 0.15, 0.15], [0.14, 0.3, 0.6], [0.14, 0.4, 0.26], [0.9, 0.7, 0.15], [0.45, 0.2, 0.55]];
-const CUP: RGB = [0.93, 0.9, 0.85], FRAME = [0.09, 0.09, 0.1] as const, EYE: readonly [number, number, number] = [0.07, 0.055, 0.05], LIGHT_SOLE = [0.93, 0.92, 0.9] as const, DARK_SOLE = [0.16, 0.14, 0.13] as const;
+const CUP: RGB = [0.93, 0.9, 0.85], FRAME = [0.09, 0.09, 0.1] as const, LIGHT_SOLE = [0.93, 0.92, 0.9] as const, DARK_SOLE = [0.16, 0.14, 0.13] as const;
 /** Color of a slot for a look. Face details are tints of the skin and hair so they suit every tone. */
 export function slotColor(l: Look, slot: Slot): RGB {
   const skin = SKIN_TONES[l.skin]!, hair = HAIR_COLORS[l.hair]!, tint = (c: RGB, k: V3): RGB => [c[0] * k[0], c[1] * k[1], c[2] * k[2]];
@@ -446,7 +457,7 @@ export function slotColor(l: Look, slot: Slot): RGB {
     case "skin": return skin;
     case "nose": return tint(skin, [0.96, 0.95, 0.95]);
     case "lip": return tint(skin, [0.84, 0.66, 0.64]);
-    case "eye": return EYE;
+    case "eye": return EYE_COLORS[l.eyeColor]!;
     case "brow": return tint(hair, [0.75, 0.75, 0.75]);
     case "hair": return hair;
     case "stubble": return mix(skin, hair, 0.7); // clipped hair over the scalp

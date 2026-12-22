@@ -893,6 +893,13 @@ export const CONFIG = {
     leapReach: 1.1, leapTrail: 1.2, climbPerM: 2.2, climbMinHz: 1.5, climbSwing: 0.75, climbRoll: 0.12, // climb: scramble cycles per meter, floored to climbMinHz
   },
   // Procedural student avatar and ride models. Angles in radians, swing is positive forward.
+  npc: { dialog: {
+    newsEvery: 3, // every third line is news or an event
+    rangeM: 2.6, breakM: 5, // how close E offers a talk, and how far walks away from one
+    lingerSec: 3, // the caption stays this long after the line is mouthed
+    recentSec: 10, // still comment on a ride or a flight this long after it
+    eyeY: 1.6, mood: 0.5,
+  } },
   avatar: {
     strideM: 1.5, armRestOut: 0.09, walkSwing: 0.35, walkSwingBack: 0.15, runSwing: 1.0, // walkSwingBack: radians the walking arm swing is moved behind the body, fading out into a run
     armScale: 0.8, leanRun: 0.2, breathHz: 0.3, breathAmp: 0, // no vertical breathing: it reads as bobbing
@@ -955,6 +962,63 @@ export const CONFIG = {
     // Getting even: run after the player for sec seconds, swing within reach, otherwise give up.
     chase: { sec: 5, speedMin: 3.5, speedMax: 6.5, reach: 1.2, carReach: 2.8, carGraceSec: 10, carShakeSpeed: 2, returnSpeed: 3, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run, all slower than the player's sprint of 8.25 and the slowest slower than a 5.5 run
     // At the player's car (center within carReach) they need carGraceSec with it slower than carShakeSpeed to pull the driver out, then pause grabSec, and keep at least afterPullSec of chase to land the hit.
+    // Hand shapes: how far the thumb, index and three finger mitten are curled, 0 straight to 1 closed (bend radians per segment).
+    hands: { open: { thumb: 0, index: 0, mitten: 0 }, relaxed: { thumb: 0.2, index: 0.15, mitten: 0.3 }, fist: { thumb: 0.8, index: 1, mitten: 1 },
+      grip: { thumb: 0.6, index: 0.7, mitten: 0.75 }, point: { thumb: 0.8, index: 0, mitten: 1 } },
+    fingerBend: 1.35, thumbBend: 0.6, thumbOppose: 0.4,
+    // How far the fine joints may turn (radians), so a cutscene pose cannot break a body.
+    limits: { chest: [-0.5, 0.8], chestTurn: [-0.8, 0.8], neck: [-0.5, 0.6], neckTurn: [-1, 1], shrug: [-0.15, 0.45], turn: [-1.2, 1.2], twist: [-1.6, 1.6], wrist: [-1.2, 1.2], curl: [0, 1], toe: [-0.3, 0.9] } as const,
+    // Soft bends: meters each side of the joint that share both bones.
+    skinBand: { chest: 0.12, elbow: 0.05, knee: 0.05, toe: 0.03 },
+    // Faces. Lengths in meters on the head, angles in radians. Mood values are FACE_REST channels (player/facePose.ts).
+    // nearbyM: farther from the camera than this, a face stays neutral.
+    // Acting out a spoken line (player/talkScene.ts): a new gesture about every gestureSec, holding on tailSec after the last word;
+    // actionSec: how long a line in *asterisks* is performed.
+    // turnScale: how fast the speaker turns to the listener, as a share of the player's own turn rate. Gestures are sparse poses (radians): arm swings forward and up,
+    // elbow bends, armOut splays both arms and outR the right one more, twist turns the palm, curl and indexR close fingers.
+    talk: { gestureSec: 1.1, tailSec: 0.6, actionSec: 2.2, turnScale: 0.35,
+      styles: {
+        // Unhurried: one open hand offered, then both, then a small chopping point.
+        chancellor: {
+          gestures: [
+            { armR: 0.55, elbowR: 1.35, outR: 0.12, twistR: 1.1, curlR: 0, nod: 0.12 },
+            { armL: 0.45, armR: 0.45, elbowL: 1.3, elbowR: 1.3, armOut: 0.22, twistL: 1.2, twistR: 1.2, shrugL: 0.12, shrugR: 0.12, nod: -0.05 },
+            { armR: 0.8, elbowR: 1.1, outR: -0.05, indexR: 0, curlR: 1, thumbR: 1, nod: 0.15 },
+          ],
+          action: { armL: 0.3, armR: 0.3, elbowL: 1.6, elbowR: 1.6, nod: 0.15 },
+        },
+        // A mascot: everything bigger, and a flex when the line says so.
+        mrC: {
+          gestures: [
+            { armR: 2.6, elbowR: 0.9, outR: 0.3, curlR: 1, thumbR: 1, chestX: -0.15, nod: -0.15 },
+            { armL: 1.0, armR: 1.0, elbowL: 0.7, elbowR: 0.7, armOut: 0.85, twistL: 1.2, twistR: 1.2, chestX: -0.1, nod: 0.18 },
+            { armR: 1.5, elbowR: 0.15, indexR: 0, curlR: 1, thumbR: 1, chestY: -0.2, nod: 0.1 },
+            { armL: 0.2, armR: 0.2, elbowL: 1.9, elbowR: 1.9, armOut: 0.6, curlL: 1, curlR: 1, chestX: 0.18, nod: 0.1 },
+          ],
+          action: { armL: 0.2, armR: 0.2, elbowL: 2.3, elbowR: 2.3, armOut: 1.35, curlL: 1, curlR: 1, thumbL: 1, thumbR: 1, chestX: -0.2, nod: -0.1 },
+        },
+      },
+    },
+    // Scene cues (player/actorCue.ts). easeSec: a gesture or look blends in and out. The head takes headShare of a turn and the neck
+    // the rest; gazeFull: the angle at which the eyes are fully across. eyeY: eye height of an average person.
+    cue: { easeSec: 0.25, headShare: 0.6, maxYaw: 1.4, maxPitch: 0.5, gazeFull: 0.7, eyeY: 1.6 },
+    face: {
+      previewSec: 2.5, previewLine: "Hey, good to see you! How was class?", // the character screen's smile and talk buttons
+      nearbyM: 8, blinkEvery: 3.4, blinkSec: 0.16, browLift: 0.012, browTilt: 0.55, gaze: 0.004, widen: 0.45, upperLift: 0.003, jawDrop: 0.013, smileAngle: 0.75, expressBold: 0.7,
+      jawFront: 0.06, jawBand: 0.035, // a big character's chin: skin in front of jawFront follows the jaw, fully from jawBand below the mouth
+      syllableSec: 0.14, wordGap: 0.05, pause: 0.22, maxSec: 8,
+      shapes: { mid: [0.6, 0], wide: [0.45, 0.8], round: [0.75, -0.8] } as const, // [open, wide]
+      moods: {
+        neutral: {},
+        happy: { smile: 1, eyeClose: 0.3, browL: 0.2, browR: 0.2 },
+        sad: { smile: -0.8, browInner: 0.9, eyeClose: 0.25, gazeY: -0.6 },
+        annoyed: { smile: -0.4, browInner: -1, browL: -0.4, browR: -0.4, eyeClose: 0.3, mouthWide: -0.3 },
+        surprised: { eyeClose: -0.35, browL: 1, browR: 1, mouthOpen: 0.8, mouthWide: -0.5 },
+        worried: { browInner: 0.7, browL: 0.35, browR: 0.35, smile: -0.4, mouthOpen: 0.15 },
+        skeptical: { browL: -0.3, browR: 1, smile: -0.25, gazeX: 0.5, eyeClose: 0.2 },
+      },
+    },
+    skinReach: { side: 1.6, low: -0.6, high: 2.8 }, // culling box around the feet, meters at scale 1
     gait: {
       walkRef: 2.0, // m/s: the pace strideWalk belongs to, where the walk starts turning into a run (independent of student.walk)
       fullWalkAt: 0.9, // m/s: arm swing, foot lift and hip sway reach full walking size by this pace, so a slow stroll still reads as a walk
@@ -965,6 +1029,12 @@ export const CONFIG = {
       heelBack: 0.075, ballFront: 0.15, // ankle to heel and to the ball of the foot (meters, bodyShapes FOOT_BACK and the shoe's widest point)
       armFwd: 0.08, accelLean: 0.012, accelLeanMax: 0.22, bank: 0.4, bankMax: 0.3, yawRateMax: 4, // lean per m/s2 of forward acceleration, and into turns (runners only)
       kickDelay: 0.8, kickEarly: 0.4, // run swing shape: how long the foot stays back, and how early the heel peaks
+      // Weight. lag: radians of the step cycle the chest, shoulders and forearms trail the legs by. chestWalk, chestRun: how far the chest
+      // folds as a foot takes the weight (the neck gives it back). shoulderTurn: shoulders against the hips. dragElbow: the forearm arriving late.
+      lag: 0.5, chestWalk: 0.03, chestRun: 0.06, shoulderTurn: 0.09, dragElbow: 0.18,
+      toeRelease: 0.12, // share of the cycle the toes take to straighten after push off
+      // Starts, stops and turns: per m/s2 (up to accelMax) the chest and arms trail; per rad/s the head leads the turn and the chest follows.
+      accelMax: 10, accelChest: 0.008, accelArm: 0.02, turnHead: 0.1, turnChest: 0.04,
     },
     // Standing still: weight shifts from leg to leg, the head wanders, and after stretchAfter seconds a big comedic stretch every stretchEvery.
     // stillSpeed: idle motion fades in below this (m/s). seedSec: per-person time offset. counterRoll: shoulders tip against the hip shift. breathOut: arm splay per breath.
@@ -1048,6 +1118,9 @@ export const CONFIG = {
     cascadeBias: 0.0045, cascadeNormalBias: 0.03, cacheSec: 5, minRefreshSec: 1 / 30, cacheMotionEpsilon: 0.001, cacheLightAngleDeg: 3,
   },
   crowd: {
+    // Distance levels (player/bodyLod.ts): the nearer shapes up to near meters from the camera, band meters of slack either way.
+    // fullBodies: how many students can wear the full body at once, for holdSec after their last reason to.
+    lod: { near: 40, band: 2, fullBodies: 6, holdSec: 4, moodWeight: 0.7 },
     count: 280, seed: 4242, range: 80, recycleRange: 92, spawnMin: 25, // pool size (shared by every graphics tier's crowdMul), then meters from the player: people appear 25 to 80 m away and are recycled past 92 m
     speedMin: 1, speedMax: 2.6, heightVar: 0.02, roamMinSec: 5, roamMaxSec: 15, spawnAttempts: 8,
     sepRadius: 1.4, sepStrength: 1.6, offsetMax: 1.8, offsetRate: 4, // separation push (personal space) and its smoothing, meters and 1/s
@@ -1365,19 +1438,21 @@ export const CONFIG = {
   // Junctions of roads at least minWidth wide. Both crossing roads at signalWidth or more get lights, others stop signs.
   // Multiplayer: the game joins the shared lobby. npcBase: share of the normal crowd kept in a room, and npcStep: each other player takes this much more off, down to npcMin. dayMinutes: a game day in a room lasts this many real minutes (solo it is time.dayLengthMinutes). url is the relay server; ?mp=ws://localhost:8788/ws points the game at a local one.
   emotes: {
-    key: "KeyG", deadZonePx: 18, cursorLimitPx: 110, easeSec: 0.18,
+    key: "KeyG", deadZonePx: 18, cursorLimitPx: 110, easeSec: 0.22, releaseSec: 0.22,
     wheel: { inner: 78, outer: 160, margin: 6, gap: 0.035 }, // ring radii in the drawing's own units; the middle stays see-through
     duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5 },
-    wave: { arm: 2.5, elbow: 0.6, swing: 0.35, out: 0.25, rate: 14 },
-    clap: { arm: 1.25, elbow: 1.15, open: 0.45, close: -0.18, rate: 16 },
-    cheer: { arm: 2.7, swing: 0.35, elbow: 0.45, out: 0.3, rate: 10 },
-    dance: { arm: 1.25, swing: 0.85, elbow: 1.15, out: 0.35, twist: 0.35, hip: 0.12, drop: 0.07, knee: 0.28, rate: 9 },
-    point: { arm: 1.57, jab: 0.08, elbow: 0.05, lean: 0.08, rate: 7 },
-    laugh: { arm: 0.4, elbow: 1.55, in: -0.12, lean: -0.12, rock: 0.2, nod: -0.3, bounce: 0.04, knee: 0.18, rate: 15, rockRate: 3.2 },
-    // All fours: thighs upright on the knees, the back tipped pitch radians forward, hands planted under the shoulders.
-    crawl: { pitch: 1.3, drop: -0.36, shiftZ: -0.22, knee: 1.57, elbow: 0.08, nod: -1.05, step: 0.16, rate: 4, ease: 0.5 },
-    // 6-7: forearms out, one hand going up as the other comes down.
-    sixSeven: { arm: 0.35, swing: 0.28, elbow: 1.5, bend: 0.5, out: 0.14, rate: 10 },
+    // Radians, meters and seconds; rates are radians per second. palm: forearm turn that sets which way the palm faces.
+    wave: { arm: 2.5, elbow: 0.6, out: 0.3, swing: 0.22, rate: 11, shrug: 0.3, palm: -1.5, flick: 0.45, lag: 1, lookIn: 0.15 },
+    // arm, elbow, out, turn bring the palms together in front of the chest; open turns the arms back out between claps.
+    clap: { arm: 0.8, elbow: 0.9, out: 0.2, turn: -0.55, open: 0.4, rate: 15, uneven: 0.6, unevenRate: 3.1 },
+    cheer: { loadSec: 0.22, riseSec: 0.28, drop: 0.09, knee: 0.35, lean: 0.14, arm: 2.75, swing: 0.3, elbow: 0.35, out: 0.3, rate: 9, stagger: 1.8, shrug: 0.3, chest: -0.15, mouth: 0.8 },
+    dance: { rate: 7, lag: 0.7, arm: 1.1, swing: 0.8, elbow: 1.2, out: 0.35, twist: 0.3, flick: 0.5, hip: 0.08, drop: 0.05, tap: 0.25, knee: 0.35, toe: 0.5, look: 0.3 },
+    point: { lookSec: 0.3, rigSec: 0.3, arm: 1.55, elbow: 0.05, neck: 0.25, chest: -0.25, lean: 0.06, shrug: 0.15, rate: 7, jab: 0.12 },
+    // first and later: when each burst of laughter starts and ends; second is how big the later one is.
+    laugh: { intakeSec: 0.3, breath: 0.15, first: [0.45, 1.4] as const, later: [1.6, 2.7] as const, second: 0.75, edge: 0.18, rate: 11, fold: 0.3, shake: 0.12, shrug: 0.14,
+      belly: { arm: 0.35, elbow: 1.55, turn: -0.75, out: 0.14 }, arm: 0.2, elbow: 0.5, headBack: -0.25, bounce: 0.03, knee: 0.12, eyes: 0.85, mouth: 0.6 },
+    crawl: { rate: 5, step: 0.18, lift: 0.35, pitch: 1.35, drop: -0.42, shiftZ: -0.15, knee: 1.65, elbow: 0.42, palm: -1.55, wrist: -1.2, nod: -0.35, lookAt: 6.2, lookSec: 0.6, lookUp: -0.45 },
+    sixSeven: { rate: 9, lag: 0.9, arm: 0.35, swing: 0.2, elbow: 1.45, bend: 0.4, out: 0.2, palm: 1.45, flick: 0.35, shrug: 0.18, head: 0.2 },
   },
   furniture: { reach: 1.15, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
   // Accounts (Supabase).
@@ -1386,8 +1461,8 @@ export const CONFIG = {
   suggestion: { emailMax: 254, buildingMax: 80, messageMax: 1000 },
   myNpc: { calendar: { hourPx: 42 }, homeLeadMin: 2, homeStayMin: 5, walkMpm: 80, leadMin: 3, lingerMin: 3, walkMin: 15, showRange: 250, nodeMax: 60, runCap: 6, snapM: 8, tagLift: 0.35 }, // a player's own NPC (game minutes unless noted): shows up leadMin before a class and leaves lingerMin after the last, walks between buildings at walkMpm meters a minute (walkMin when a building has no walk), and from home at the start and back at the end (shows homeLeadMin before leaving, stays homeStayMin after arriving), is drawn within showRange meters, stands at the sidewalk node within nodeMax of the building, gaits no faster than runCap m/s, and jumps rather than glides when moved more than snapM in a frame
   startSpots: { jitter: 4, anchors: [[-75.5, -43.6], [-90, -58], [-103, -73], [-85, -72]] as readonly (readonly [number, number])[] }, // fresh players appear near a random anchor on Alumni Lawn (meters), then jitter by +/- this many m. Anchors are estimates, check them in game.
-  chancellor: { spawnChance: 0.1, spawnMinM: 25, spawnMaxM: 90, greetM: 7, greetCooldownSec: 12, barkLifeSec: 4.5, barkLift: 0.62, barkRise: 0.08, barkWidth: 1.9, heightScale: 1.06, tagLift: 0.36, wander: { speed: 1.35, idleMin: 3, idleMax: 8, rangeM: 95, nodeM: 45, turnRate: 3.6 } }, // rare roaming Chancellor NPC: rolls spawnChance once per session when playing starts, spawns on a sidewalk node between spawnMinM and spawnMaxM from the player, never despawns or hides by distance, greets within greetM with a comedic floating line
-  mrC: { spawnChance: 0.1, spawnMinM: 25, spawnMaxM: 90, greetM: 7, greetCooldownSec: 12, barkLifeSec: 4.5, barkLift: 0.92, barkRise: 0.08, barkWidth: 1.9, heightScale: 1.08, tagLift: 0.68, wander: { speed: 1.65, idleMin: 2, idleMax: 6, rangeM: 105, nodeM: 45, turnRate: 4.2 } }, // rare roaming Mr. C mascot NPC: same 10% once-per-session spawn roll and toast hint, never despawns or hides by distance, higher tagLift and barkLift to clear his tall hat
+  chancellor: { spawnChance: 0.1, spawnMinM: 25, spawnMaxM: 90, greetM: 7, greetCooldownSec: 12, barkLifeSec: 6, heightScale: 1.06, tagLift: 0.18, wander: { speed: 1.35, idleMin: 3, idleMax: 8, rangeM: 95, nodeM: 45, turnRate: 3.6 } }, // rare roaming Chancellor NPC: rolls spawnChance once per session when playing starts, spawns on a sidewalk node between spawnMinM and spawnMaxM from the player, never despawns or hides by distance, greets within greetM with a comedic floating line
+  mrC: { spawnChance: 0.1, spawnMinM: 25, spawnMaxM: 90, greetM: 7, greetCooldownSec: 12, barkLifeSec: 6, heightScale: 1.08, tagLift: 0.5, wander: { speed: 1.65, idleMin: 2, idleMax: 6, rangeM: 105, nodeM: 45, turnRate: 4.2 } }, // rare roaming Mr. C mascot NPC: same 10% once-per-session spawn roll and toast hint, never despawns or hides by distance, higher tagLift to clear his tall hat
   professors: {
     spawnRange: 95, despawnRange: 110, maxVisible: 18, simRangeMul: 1.6, maxSimPerBuilding: 12,
     walkSpeed: 1.25, nodeMax: 75, homeWanderRadius: 55, seatRadius: 45, minSpacingM: 3.5,
@@ -1469,6 +1544,8 @@ export const CONFIG = {
   stats: { saveSec: 30, syncSec: 60, maxSpeedMps: 80, crashGapSec: 1 }, // how often progress is saved here and to the account, and the fastest movement that still counts as travel
   features: { soloModes: false, flight: !!(import.meta as { env?: { DEV?: boolean } }).env?.DEV || (typeof location !== "undefined" && ["localhost", "127.0.0.1"].includes(location.hostname)) }, // flight (double tap Space) is for dev and localhost only; the drone and helicopter stay // speedrun (T), squirrel hunt (G) and snowballs (H): code kept, switched off for players for now
   audio: {
+    // Animal Crossing style babble: one short synthesized peep per syllable, silent beyond hearM. Speakers differ by up to spread octaves.
+    voice: { gain: 0.12, hearM: 18, baseHz: 520, spread: 0.6, jitter: 0.12, peepSec: 0.07 },
     meteor: {
       approachGain: 0.75, approachLowHz: 210, approachHighHz: 1050, smoothingSec: 0.08,
       impact: { sec: 1.25, cutoff: 600, gain: 0.64, from: 110, to: 39, crackHz: 1700, crackSec: 0.11, crackGain: 0.85 },
@@ -1488,7 +1565,7 @@ export const CONFIG = {
     engine: { gain: 0.09, baseHz: 28, spanHz: 75, cutoff: 320 },
     scrape: { sec: 0.16, gain: 0.55, hz: 1900, q: 2.5, cooldownSec: 0.14 },
   }, // per-layer gain, multiplied by the Volume setting
-  ui: { discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4,
+  ui: { speakerSightSec: 0.2, discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4,
     discoverBanner: { inSec: 0.8, holdSec: 2.6, outSec: 1.2 }, // a newly found place's name fades in at the top center, holds, then fades out
     sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
     minimapPx: 160, minimapRadiusM: 90, minimapMobileSec: 0.1, mapZoomMax: 14, mapLabelZoom: 3.6, mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, mobile redraw interval, full map resolution, how close counts as "at" a place

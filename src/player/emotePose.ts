@@ -1,0 +1,92 @@
+// The eight emotes, sampled from elapsed time: a lead in, the accent, a hold and a way back. Pure.
+import { CONFIG } from "../core/config";
+import type { AvatarPose } from "./avatarAnim";
+import type { Emote, PlayingEmote } from "./emotes";
+import { addMood, type Mood } from "./facePose";
+import { setHand } from "./hand";
+
+const E = CONFIG.emotes;
+const smooth = (x: number): number => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
+const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
+/** 0 before from, eased up over rise seconds, held, eased down over fall seconds ending at to. */
+const span = (t: number, from: number, to: number, rise: number, fall = rise): number => smooth((t - from) / rise) * smooth((to - t) / fall);
+/** The lower body: a released or seated emote leaves these to whatever the body is doing. */
+const LEGS: readonly (keyof AvatarPose)[] = ["legL", "legR", "kneeL", "kneeR", "footL", "footR", "toeL", "toeR", "drop", "hipX", "sway", "pitch", "shiftZ", "legIn", "flat", "tilt"];
+
+/** Both arms at once, the same on each side. */
+const arms = (p: AvatarPose, arm: number, elbow: number, out: number): AvatarPose => ({ ...p, armL: arm, armR: arm, elbowL: elbow, elbowR: elbow, armOut: out, outR: 0 });
+const face = (p: AvatarPose, mood: Mood): AvatarPose => addMood(p, mood);
+
+/** The wave on its own, shared with the crowd's greetings. */
+export function waveArm(p: AvatarPose, t: number): AvatarPose {
+  const w = E.wave, s = Math.sin(t * w.rate);
+  return setHand({ ...p, armR: w.arm, elbowR: w.elbow, outR: w.out + s * w.swing - p.armOut, shrugR: w.shrug, twistR: w.palm, wristR: Math.sin(t * w.rate - w.lag) * w.flick }, 1, "open");
+}
+
+const POSES: Readonly<Record<Emote, (p: AvatarPose, t: number) => AvatarPose>> = {
+  wave: (p, t) => face({ ...waveArm(p, t), neckY: E.wave.lookIn }, "happy"),
+  // Palms face each other in front of the chest and meet; the gaps between claps are a little uneven.
+  clap: (p, t) => {
+    const c = E.clap, open = (1 + Math.cos(t * c.rate + c.uneven * Math.sin(t * c.unevenRate))) / 2, turn = c.turn + c.open * open;
+    const both = setHand(setHand(arms(p, c.arm, c.elbow, c.out), 0, "open"), 1, "open");
+    return face({ ...both, turnL: turn, turnR: turn, twistL: 0, twistR: 0, wristL: 0, wristR: 0 }, "happy");
+  },
+  // A crouch to load, then fists punch the sky on staggered beats.
+  cheer: (p, t) => {
+    const c = E.cheer, load = span(t, 0, c.loadSec * 2, c.loadSec), up = smooth((t - c.loadSec) / c.riseSec);
+    const low = setHand(setHand({ ...p, drop: p.drop - c.drop * load, kneeL: p.kneeL + c.knee * load, kneeR: p.kneeR + c.knee * load, lean: p.lean + c.lean * load }, 0, "fist"), 1, "fist");
+    return face({ ...low, armL: lerp(p.armL, c.arm + Math.sin(t * c.rate) * c.swing, up), armR: lerp(p.armR, c.arm + Math.sin(t * c.rate - c.stagger) * c.swing, up),
+      elbowL: c.elbow, elbowR: c.elbow, armOut: c.out, outR: 0, shrugL: c.shrug * up, shrugR: c.shrug * up, chestX: c.chest * up, mouthOpen: c.mouth * up }, "happy");
+  },
+  // Weight on one foot while the other taps out, shoulders a beat behind, wrists a beat behind those.
+  dance: (p, t) => {
+    const d = E.dance, s = Math.sin(t * d.rate), lag = Math.sin(t * d.rate - d.lag);
+    const hipX = p.hipX + d.hip * s, legs = CONFIG.riderBody.hipY - CONFIG.riderBody.ankle;
+    return face({ ...p, armL: d.arm + lag * d.swing, armR: d.arm - lag * d.swing, elbowL: d.elbow, elbowR: d.elbow, armOut: d.out, outR: 0, chestY: d.twist * lag,
+      wristL: d.flick * Math.sin(t * d.rate - 2 * d.lag), wristR: -d.flick * Math.sin(t * d.rate - 2 * d.lag),
+      hipX, sway: p.sway - Math.asin(d.hip * s / legs), drop: p.drop - d.drop * Math.abs(s),
+      legL: p.legL + d.tap * Math.max(-s, 0), legR: p.legR + d.tap * Math.max(s, 0), kneeL: p.kneeL + d.knee * Math.max(-s, 0), kneeR: p.kneeR + d.knee * Math.max(s, 0),
+      toeL: d.toe * Math.max(-s, 0), toeR: d.toe * Math.max(s, 0), neckY: d.look * lag }, "happy");
+  },
+  // Look, turn the chest, then the arm goes out with one finger and a raised brow.
+  point: (p, t) => {
+    const q = E.point, look = smooth(t / q.lookSec), out = smooth((t - q.lookSec) / q.rigSec), jab = Math.max(0, Math.sin((t - q.lookSec - q.rigSec) * q.rate)) * q.jab;
+    const posed = { ...p, neckY: q.neck * look, chestY: q.chest * out, lean: lerp(p.lean, q.lean, out), armR: lerp(p.armR, q.arm + jab, out), elbowR: lerp(p.elbowR, q.elbow, out), outR: lerp(p.outR, -p.armOut, out), shrugR: q.shrug * out };
+    return face(setHand(posed, 1, "point"), "skeptical");
+  },
+  // A breath in, two uneven bursts folding at the chest with a hand on the belly, then a long breath out.
+  laugh: (p, t) => {
+    const l = E.laugh, intake = span(t, 0, l.intakeSec * 2, l.intakeSec);
+    const burst = span(t, l.first[0], l.first[1], l.edge) + l.second * span(t, l.later[0], l.later[1], l.edge);
+    const shake = Math.abs(Math.sin(t * l.rate)) * burst;
+    return face({ ...p, chestX: -l.breath * intake + l.fold * burst + l.shake * shake, shrugL: l.shrug * (intake + shake), shrugR: l.shrug * (intake + shake),
+      armL: l.belly.arm, elbowL: l.belly.elbow, turnL: l.belly.turn, armR: l.arm, elbowR: l.elbow, armOut: l.belly.out, outR: 0,
+      neckX: l.headBack * burst, drop: p.drop - l.bounce * shake, kneeL: p.kneeL + l.knee * shake, kneeR: p.kneeR + l.knee * shake,
+      eyeClose: l.eyes * Math.min(1, burst), mouthOpen: l.mouth * Math.min(1, burst) + l.shake * shake }, "happy");
+  },
+  // On all fours, palms flat, one diagonal pair lifting at a time, then a look up.
+  crawl: (p, t) => {
+    const c = E.crawl, step = Math.sin(t * c.rate), liftL = Math.max(0, Math.cos(t * c.rate)), liftR = Math.max(0, -Math.cos(t * c.rate));
+    const hands = setHand(setHand(p, 0, "open"), 1, "open"), up = smooth((t - c.lookAt) / c.lookSec);
+    return face({ ...hands, pitch: c.pitch, drop: c.drop, shiftZ: c.shiftZ, lean: 0, flat: 0, legL: c.pitch - step * c.step, legR: c.pitch + step * c.step,
+      kneeL: c.knee + liftR * c.lift, kneeR: c.knee + liftL * c.lift, armL: c.pitch + step * c.step, armR: c.pitch - step * c.step,
+      elbowL: c.elbow + liftL * c.lift, elbowR: c.elbow + liftR * c.lift, armOut: 0, outR: 0, twistL: c.palm, twistR: c.palm, wristL: c.wrist, wristR: c.wrist,
+      nod: c.nod * (1 - up), neckX: c.lookUp * up }, "worried");
+  },
+  // Shrug, palms up, the forearms weighing one side against the other.
+  sixSeven: (p, t) => {
+    const q = E.sixSeven, s = Math.sin(t * q.rate), lag = Math.sin(t * q.rate - q.lag);
+    const hands = setHand(setHand(p, 0, "open"), 1, "open");
+    return face({ ...hands, armL: q.arm + s * q.swing, armR: q.arm - s * q.swing, elbowL: q.elbow + s * q.bend, elbowR: q.elbow - s * q.bend, armOut: q.out, outR: 0,
+      twistL: q.palm, twistR: q.palm, wristL: lag * q.flick, wristR: -lag * q.flick, shrugL: q.shrug + s * q.shrug, shrugR: q.shrug - s * q.shrug, neckY: q.head * s }, "skeptical");
+  },
+};
+
+const eased = (e: PlayingEmote): number => (e.weight ?? 1) * span(e.elapsed, 0, E.duration[e.kind], E.easeSec);
+
+/** The pose with the emote laid over it, fading in and out. */
+export function emotePose(p: AvatarPose, emote: PlayingEmote): AvatarPose {
+  const to = POSES[emote.kind](p, emote.elapsed), k = eased(emote), out = { ...p };
+  for (const key of Object.keys(out) as (keyof AvatarPose)[]) if (!(emote.upperOnly && LEGS.includes(key))) out[key] = lerp(p[key], to[key], k);
+  return out;
+}

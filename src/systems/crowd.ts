@@ -2,9 +2,11 @@ import { toGrid } from "../../shared/grid";
 import { onKsigSteps } from "../../shared/offcampus/kappa-sigma";
 import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
 import type { Circle, Colliders } from "../props/colliders";
-import { Matrix, type Mesh, type Scene, type TransformNode } from "@babylonjs/core";
-import { Avatar, geoMesh, paint, vertexColorMaterial } from "../player/avatar";
-import { lookPieces, pieceGeo, SIDED, slotColor } from "../player/bodyShapes";
+import type { Scene, TransformNode } from "@babylonjs/core";
+import type { ActorRef } from "../player/actorCue";
+import { Avatar } from "../player/avatar";
+import { levelAt, PeopleRenderer } from "./peopleRenderer";
+import type { Level } from "../player/bodyLod";
 import { heightScale, randomLook, type Look } from "../player/character";
 import { knockAt, launch, ragdollPose, restFor } from "../player/knock";
 import { CONFIG } from "../core/config";
@@ -39,46 +41,8 @@ type HeightAt = (x: number, z: number) => number;
 const FAR = -1000;
 const RESIDENT = -2; // an Act key: someone already sitting in a seat, there before the player came, not counted in the crowd share // dead slots park below the world at zero scale
 
-/** One white-shaded mesh per body piece shape that any student wears, thin-instanced with a color per wearer.
- * Draw calls follow the number of shapes, not of outfits, so every student can wear a different combination. */
-interface Part { mesh: Mesh; buf: Float32Array; dirty: boolean }
-/** Where one worn piece of a student goes: its instance in a part, the piece's own scale, and the rig joint it follows. */
-interface Entry { part: Part; at: number; local: Matrix; node: TransformNode; phone?: boolean; umbrella?: boolean } // phone, umbrella: drawn only while its owner holds it up
-
 /** Whether student i would shelter from rain under an umbrella (the rest cover their heads with a hand or get wet). Only these students are built with one. */
 const hasUmbrella = (i: number): boolean => rand01(K.seed + 3, i) < K.rain.cover && rand01(K.seed + 9, i) < K.rain.umbrella;
-
-export function buildCrowdParts(scene: Scene, looks: readonly Look[], rig: Avatar): { parts: Part[]; entries: Entry[][] } {
-  const mat = vertexColorMaterial(scene, "crowd");
-  const groups = new Map<string, { student: number; color: readonly number[]; local: Matrix; node: TransformNode }[]>();
-  looks.forEach((look, student) => {
-    for (const p of lookPieces(look, true)) {
-      if (p.slot === "umbrella" && !hasUmbrella(student)) continue;
-      const [sx, sy, sz] = p.scale, [px, py, pz] = p.pivot;
-      const local = Matrix.Translation(-px, -py, -pz).multiply(Matrix.Scaling(sx, sy, sz)).multiply(Matrix.Translation(px, py, pz));
-      const nodes = p.side !== undefined ? [rig.bones[p.bone][p.side]!] : SIDED.has(p.bone) ? rig.bones[p.bone] : rig.bones[p.bone].slice(0, 1);
-      const list = groups.get(p.key) ?? [];
-      for (const node of nodes) list.push({ student, color: slotColor(look, p.slot), local, node });
-      groups.set(p.key, list);
-    }
-  });
-  const parts: Part[] = [], entries: Entry[][] = looks.map(() => []);
-  for (const [key, list] of groups) {
-    const mesh = paint(geoMesh(scene, `crowd_${key}`, pieceGeo(key)), [1, 1, 1], 0, 0, 0, true);
-    mesh.material = mat;
-    mesh.isPickable = false;
-    mesh.layerMask = CONFIG.render.sharedLayerMask | CONFIG.render.streetlightReceiverMask;
-    const buf = new Float32Array(list.length * 16), colors = new Float32Array(list.length * 4);
-    list.forEach((e, i) => colors.set([e.color[0]!, e.color[1]!, e.color[2]!, 1], i * 4));
-    mesh.thinInstanceSetBuffer("matrix", buf, 16, false);
-    mesh.thinInstanceSetBuffer("color", colors, 4, true); // multiplies the baked shading
-    mesh.alwaysSelectAsActiveMesh = true; // matrices rewritten each frame
-    const part = { mesh, buf, dirty: true };
-    parts.push(part);
-    list.forEach((e, at) => entries[e.student]!.push({ part, at, local: e.local, node: e.node, phone: key === "forearm.phone", umbrella: key === "forearm.umbrella" }));
-  }
-  return { parts, entries };
-}
 
 /** A driver's car: where the door is (null once it is taken or gone), and getting back in. */
 export interface Home { door: () => { x: number; z: number } | null; enter: () => void }
@@ -138,8 +102,10 @@ export class Crowd implements System {
   private looks: Look[];
   private rig: Avatar;
   private rigNodes: TransformNode[];
-  private parts: Part[];
-  private entries: Entry[][];
+  private people: PeopleRenderer;
+  /** Students wearing a full body for a scene or a moment with the player, and until when it is kept if nothing is acting it. */
+  private promoted = new Map<number, { body: Avatar; until: number }>();
+  private scene: Scene;
   private time = 0;
   private starts: Spot[] = [];
   private prev: { x: number; z: number } | null = null;
@@ -227,7 +193,8 @@ export class Crowd implements System {
     this.looks = Array.from({ length: cap }, () => randomLook(this.rng, deck));
     this.rig = new Avatar(scene, undefined, false); // one bare rig, posed for each student in turn
     this.rigNodes = this.rig.root.getDescendants(false) as TransformNode[]; // parents come first
-    ({ parts: this.parts, entries: this.entries } = buildCrowdParts(scene, this.looks, this.rig));
+    this.scene = scene;
+    this.people = new PeopleRenderer(scene, this.looks, hasUmbrella);
   }
 
   /** Feeds the live students to the player collision as moving circles. */
@@ -242,8 +209,65 @@ export class Crowd implements System {
 
   /** Counts for the report and the debug overlay. */
   get stats(): { live: number; triangles: number; drawCalls: number; reacting: number } {
-    const parts = this.parts;
-    return { live: this.liveFlags.filter(Boolean).length, reacting: this.st.filter((q) => q.live && (q.lookT > 0 || q.watch > 0 || q.react)).length, triangles: parts.reduce((n, { mesh }) => n + (mesh.getTotalIndices() / 3) * mesh.thinInstanceCount, 0), drawCalls: parts.length };
+    let triangles = this.people.triangles, drawCalls = this.people.drawCalls;
+    for (const { body } of this.promoted.values()) { triangles += body.meshes[0]!.getTotalIndices() / 3; drawCalls++; }
+    return { live: this.liveFlags.filter(Boolean).length, reacting: this.st.filter((q) => q.live && (q.lookT > 0 || q.watch > 0 || q.react)).length, triangles, drawCalls };
+  }
+
+  /** Gives student i the full articulated body for at least sec seconds (longer while a scene is playing on it), or null when they
+   * are not there or every spare body is taken. It is dropped again on its own. */
+  promote(i: number, sec: number = K.lod.holdSec): Avatar | null {
+    if (!this.st[i]?.live) return null;
+    let p = this.promoted.get(i);
+    if (!p) {
+      if (this.promoted.size >= K.lod.fullBodies) return null;
+      this.promoted.set(i, p = { body: new Avatar(this.scene, this.looks[i]!), until: 0 });
+      p.until = this.time + sec;
+      this.write(this.st[i]!, i); // posed where the student stands now, or it would show at the origin if drawn before the next update
+      this.people.flush();
+    }
+    p.until = Math.max(p.until, this.time + sec);
+    return p.body;
+  }
+
+  /** Student i for scene cues. They stand still while performing. */
+  actor(i: number): ActorRef | null {
+    const body = this.promote(i);
+    if (!body) return null;
+    const q = this.st[i]!;
+    return { avatar: () => (this.promoted.get(i)?.body === body ? body : null), busy: () => !q.live || q.ko >= 0 || q.chase > 0,
+      seated: () => q.act?.kind === "bench" || q.act?.kind === "chair" || q.act?.kind === "ground" };
+  }
+
+  /** The nearest student someone at (x, y, z) could talk to, or -1. */
+  talkTarget(x: number, y: number, z: number, range: number): number {
+    return this.nearest(x, z, (dx, dz, _d, i) => this.st[i]!.chase <= 0 && Math.abs(this.floorAt(x + dx, z + dz) - y) < CONFIG.colliders.personH, range);
+  }
+
+  /** Student i turns to face (x, z) over the next sec while a scene holds them. One who is sitting or riding only turns their head. */
+  faceTo(i: number, x: number, z: number, sec: number): void {
+    const s = this.st[i];
+    if (s?.live && !s.ride && s.act?.kind !== "bench" && s.act?.kind !== "chair" && s.act?.kind !== "ground") { s.watch = sec; s.watchX = x; s.watchZ = z; }
+  }
+
+  /** Student i has just said a line. One who is reacting to the player gets a face to say it with. */
+  spoke(i: number, text: string): void {
+    const s = this.st[i];
+    if (!s || s.lookWho !== -2 || s.lookT <= 0) return;
+    const body = this.promote(i);
+    if (!body || body.acting) return;
+    body.face.express("annoyed", K.lod.moodWeight, K.lod.holdSec);
+    body.face.talk(text);
+  }
+
+  private release(i: number): void {
+    const p = this.promoted.get(i);
+    if (!p) return;
+    p.body.dispose();
+    this.promoted.delete(i);
+    this.cleared[i] = 0; // back into the shared batches at once
+    if (this.st[i]!.live) this.write(this.st[i]!, i);
+    else this.people.hide(i);
   }
 
   private nearest(x: number, z: number, allow: (dx: number, dz: number, d: number, i: number) => boolean, reach: number = CONFIG.avatar.punch.reach): number {
@@ -793,20 +817,25 @@ export class Crowd implements System {
     for (const [i, end] of this.startledUntil) if (end <= this.time) this.startledUntil.delete(i);
     this.st.forEach((s, i) => {
       if (!s.live) {
-        if (!this.cleared[i]) { this.write(s, i); this.cleared[i] = 1; }
+        if (!this.cleared[i]) { this.write(s, i, this.people.level(i)); this.cleared[i] = 1; }
         return;
       }
-      this.step(s, i, dt, p);
-      // Full-rate poses near the player; beyond 40 m refresh matrices every third frame.
-      const d2 = (s.x + s.offX - p.x) ** 2 + (s.z + s.offZ - p.z) ** 2;
-      if (d2 <= 1600 || this.cleared[i] || (i + this.writeTick) % 3 === 0) {
-        this.write(s, i);
+      if (this.promoted.get(i)?.body.acting) { // held for the scene, still turning to whoever is talking to them
+        s.moving = s.cur = 0;
+        if (s.watch > 0) { s.watch -= dt; s.yaw = smoothYaw(s.yaw, Math.atan2(s.watchX - s.x - s.offX, s.watchZ - s.z - s.offZ), dt); }
+      } else this.step(s, i, dt, p);
+      // Full-rate poses near the camera; far ones refresh every third frame.
+      const x = s.x + s.offX, z = s.z + s.offZ, eye = this.scene.activeCamera?.globalPosition ?? p;
+      const was = this.people.level(i), level = levelAt(Math.hypot(x - eye.x, z - eye.z), was);
+      if (level === 1 || level !== was || this.cleared[i] || (i + this.writeTick) % 3 === 0 || this.promoted.has(i)) {
+        this.write(s, i, level);
         this.cleared[i] = 0;
       }
     });
     this.tickGames(dt);
     this.rides.owner.forEach((o, k) => { const q = this.st[o]; if (o >= 0 && !(q?.live && q.ride && q.rideIdx === k)) this.rides.hide(k); });
-    for (const part of this.parts) if (part.dirty) { part.mesh.thinInstanceBufferUpdated("matrix"); part.dirty = false; }
+    for (const [i, q] of this.promoted) if (!this.st[i]!.live || (!q.body.acting && this.time > q.until)) this.release(i);
+    this.people.flush();
   }
 
   private step(s: Student, i: number, dt: number, p: { x: number; z: number }): void {
@@ -1279,8 +1308,8 @@ export class Crowd implements System {
     s.phase = advancePhase(s.phase, s.moving, dt, strideLen(s.moving, s.style.stride));
   }
 
-  private write(s: Student, i: number): void {
-    const rig = this.rig, x = s.x + s.offX, z = s.z + s.offZ;
+  private write(s: Student, i: number, level: Level = this.people.level(i)): void {
+    const full = s.live ? this.promoted.get(i)?.body : undefined, rig = full ?? this.rig, x = s.x + s.offX, z = s.z + s.offZ;
     let hands: HandsKind | null = null;
     if (s.live) {
       rig.root.scaling.setAll(s.scale * (s.fade > 0 ? 1 : 0.001)); // pop in and out, no growing or shrinking
@@ -1305,15 +1334,12 @@ export class Crowd implements System {
       rig.root.position.y = FAR;
     }
     if (s.live && s.ride && s.rideIdx >= 0) this.rides.place(s.rideIdx, x, this.floorAt(x, z), z, s.yaw, s.rolled, s.phase);
+    if (!s.live) { this.people.hide(i); return; }
     rig.root.computeWorldMatrix(true);
-    for (const node of this.rigNodes) node.computeWorldMatrix(true);
+    for (const node of full ? (full.root.getDescendants(false) as TransformNode[]) : this.rigNodes) node.computeWorldMatrix(true);
     const holding = hands === "look" || hands === "call";
-    for (const e of this.entries[i]!) {
-      if ((e.phone && !holding) || (e.umbrella && hands !== "umbrella")) e.part.buf.fill(0, e.at * 16, e.at * 16 + 16); // a zero matrix draws nothing
-      else e.local.multiplyToArray(e.node.getWorldMatrix(), e.part.buf, e.at * 16);
-      e.part.dirty = true;
-    }
+    this.people.write(i, level, rig, { phone: holding, umbrella: hands === "umbrella" }, !!full);
   }
 
-  dispose(): void { this.rides.dispose(); Object.values(this.props).flat().forEach((q) => q.dispose()); this.rig.dispose(); this.parts.forEach(({ mesh }) => mesh.dispose()); }
+  dispose(): void { this.rides.dispose(); Object.values(this.props).flat().forEach((q) => q.dispose()); this.rig.dispose(); this.people.dispose(); this.promoted.forEach(({ body }) => body.dispose()); }
 }

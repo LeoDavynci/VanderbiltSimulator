@@ -12,6 +12,7 @@ import {
   pickInitialState, pickSpacedNode, pickSpacedSeat, professorLook, randRange,
   selectVisible, shuffleIndices, stepAlongRoute, type ProfState,
 } from "../npc/professorMath";
+import type { ActorRef } from "../player/actorCue";
 import { Avatar } from "../player/avatar";
 import { advancePhase, avatarPose, strideLen, type AvatarState } from "../player/avatarAnim";
 import { knockAt, launch, ragdollPose, restFor } from "../player/knock";
@@ -522,6 +523,12 @@ export class Professors implements System {
     }
   }
 
+  /** For scene cues, by roster id. The professor waits where they are while performing. */
+  actor(id: number): ActorRef {
+    const idx = this.sims.findIndex((s) => s.entry.id === id), sim = this.sims[idx];
+    return { avatar: () => this.visuals.get(idx)?.avatar ?? null, busy: () => (sim?.ko ?? -1) >= 0, seated: () => sim?.state === "sit" || (sim?.state === "inside" && !!sim.indoorSeat) };
+  }
+
   private createVisual(sim: ProfSim): ProfVisual {
     const avatar = new Avatar(this.scene, professorLook(sim.entry.id));
     avatar.setVisible(true);
@@ -632,7 +639,7 @@ export class Professors implements System {
       this.refreshLeft = K.refreshSec;
       this.refreshActiveSims(p, insideBuilding);
     }
-    for (const idx of this.activeSims) this.advanceSim(this.sims[idx]!, dt);
+    for (const idx of this.activeSims) if (!this.visuals.get(idx)?.avatar.acting) this.advanceSim(this.sims[idx]!, dt);
     if (this.refreshLeft === K.refreshSec) {
       if (insideBuilding) this.refreshIndoor(insideBuilding, p);
       else this.refreshOutdoor(p);
@@ -679,7 +686,7 @@ export class Professors implements System {
         const y = this.heightAt(sim.x, sim.z);
         v.avatar.apply(
           avatarPose({
-            mode: "walk", speed: sim.speed, grounded: true, vy: 0, slide: false, ride: null,
+            mode: "walk", speed: v.avatar.acting ? 0 : sim.speed, grounded: true, vy: 0, slide: false, ride: null,
             phase: sim.phase, time: this.time + sim.offset, climbT: 0,
             stride: strideLen(sim.speed), scale: v.avatar.restScale, idleT: this.time + sim.offset,
           }),
