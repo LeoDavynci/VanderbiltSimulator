@@ -641,10 +641,11 @@ export class Walker implements System {
     this.wake.update(this.scene, this.body.position.x, this.body.position.z, this.avatarYaw,
       state.swim ?? 0, this.time * 2 * Math.PI * CONFIG.swim.strokeHz, hs);
     const kind = poseKind(state);
+    state.cup = !!(this.lastLook?.cup && state.player && kind === "ground" && !state.emote && !this.droneAct && !this.punching && this.ko < 0);
     if (kind !== g.kind) { g.kind = kind; g.blendT = A.blendSec; }
     g.blendT = Math.max(0, g.blendT - dt);
     // Ease only across a change of state; no easing on a ride (the feet would trail the pedals) or while walking (they would skate).
-    this.avatar.apply(this.ko >= 0 ? ragdollPose(this.koMove, this.ko, this.koRest) : avatarPose(state), this.ride || g.blendT <= 0 || this.ko >= 0 ? 0 : dt);
+    this.avatar.apply(this.ko >= 0 ? ragdollPose(this.koMove, this.ko, this.koRest) : avatarPose(state), this.ride || g.blendT <= 0 || this.ko >= 0 ? 0 : dt, state.cup);
     this.avatar.setGlider(this.gliding && !this.swinging);
     this.avatar.setRiding(!!this.ride);
     this.avatar.place(this.body.position.x, this.shownFeetY(), this.body.position.z, this.avatarYaw);

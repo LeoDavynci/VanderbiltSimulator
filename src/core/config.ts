@@ -1021,7 +1021,12 @@ export const CONFIG = {
     // Local player only. Keep the wearable sockets and planted legs at the original rig dimensions.
     player: {
       headScale: [1.27, 1.13, 1.18] as const, handScale: [1.12, 1.08, 1.22] as const,
-      trim: [0.97, 0.84, 0.55] as const, piping: [0.14, 0.13, 0.16] as const,
+      female: {
+        headScale: [1.22, 1.1, 1.14], handScale: [1.08, 1.04, 1.16], neckScale: [0.85, 1, 0.9],
+        shoeScale: [0.91, 1, 0.94], sleeveScale: [0.87, 0.93],
+      },
+      fittedSleeve: 0.85, teeLength: 0.82, poloLength: 1.35, hoodieWidth: 1.06, skirtBlend: 0.14, cupOut: 0.17,
+      bareHeadBand: 0.82, shortHeadBand: 0.93, hatBand: 1.26,
       // Each pair runs from a stroll to a sprint. Bounce is chest travel either side of rest in meters.
       swing: [0.62, 1.06], lean: [0.105, 0.39], elbow: [0.31, 1.15], pump: [0.4, 0.63],
       pelvis: [0.15, 0.2], shoulders: [0.26, 0.4], roll: [0.075, 0.115], bounce: [0.028, 0.049],

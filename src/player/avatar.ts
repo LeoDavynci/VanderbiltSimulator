@@ -4,7 +4,7 @@ const A = CONFIG.avatar;
 import { blendPose, JOINT_REST, type AvatarPose } from "./avatarAnim";
 import { roundedBoxData } from "./roundedBox";
 import { defaultLook, heightScale, normalizeLook, SKIN_TONES, TOPS, type Look } from "./character";
-import { lookPieces, PACK_ZIP, pieceGeo, PLAYER_NECK, PLAYER_PALM, PLAYER_TRIM, scaleGeo, slotColor, type Bone, type Geo } from "./bodyShapes";
+import { lookPieces, pieceGeo, PLAYER_NECK, PLAYER_PALM, scaleGeo, slotColor, type Bone, type Geo } from "./bodyShapes";
 import { disguiseParts, disguiseScale, type Disguise } from "./disguise";
 import { MR_C_COLORS } from "./mrCShape";
 import { skinBody, type SkinGroup, type SkinRamp } from "./avatarSkin";
@@ -107,6 +107,7 @@ export class Avatar {
   private feet: [TransformNode, TransformNode];
   private chest: TransformNode;
   private neck: TransformNode;
+  private cup?: TransformNode;
   private clavicles: [TransformNode, TransformNode];
   private wrists: [TransformNode, TransformNode];
   /** Only a skinned body has these (the crowd's posing rig has no fingers or toes). */
@@ -166,25 +167,19 @@ export class Avatar {
     const mat = personMaterial(scene, "avatar");
     // A full avatar wears the bare forearm and an articulated hand instead of the crowd's fixed hand.
     const custom = disguise ? disguiseParts(disguise).filter((p) => !/^(hand|glove)$/.test(p.key)) : null;
-    const pieces = custom ? [] : lookPieces(look).filter((p) => !(p.key === "forearm.skin" && TOPS[look.top]!.longSleeve))
+    const pieces = custom ? [] : lookPieces(look, false, this.player).filter((p) => !(p.key === "forearm.skin" && TOPS[look.top]!.longSleeve))
       .map((p) => (p.key === "forearm.skin" ? { ...p, key: "forearm.arm" } : p));
     const mine = (p: { bone: Bone; side?: number }, bone: Bone, side: number) => p.bone === bone && (p.side === undefined || p.side === side);
     this.addBody((bone, side) => (custom
       ? custom.filter((p) => mine(p, bone, side)).map((p) => paint(geoMesh(scene, `${disguise}.${p.key}`, p.geo), p.color, 0, 0, 0, true))
       : pieces.filter((p) => mine(p, bone, side))
-        .flatMap((p) => {
-          const part = (g: Geo, color: RGB) => paint(geoMesh(scene, p.key, scaleGeo(g, p.scale, p.pivot)), color, 0, 0, 0, true);
-          const parts = [part(pieceGeo(p.key, this.player), slotColor(look, p.slot))];
-          const trim = this.player && (p.bone === "torso" || TOPS[look.top]!.id === "hoodie") && PLAYER_TRIM[p.key];
-          if (trim) parts.push(part(trim, A.player.trim));
-          if (this.player && p.key === "torso.bag.backpack") parts.push(part(PACK_ZIP, A.player.piping));
-          return parts;
-        })), mat,
-      disguise === "mrC" ? MR_C_COLORS.gloveWhite : this.skinTone);
+        .map((p) => paint(geoMesh(scene, p.key, scaleGeo(pieceGeo(p.key, this.player), p.scale, p.pivot)), slotColor(look, p.slot), 0, 0, 0, true))), mat,
+      disguise === "mrC" ? MR_C_COLORS.gloveWhite : this.skinTone, look.female);
     if (this.player) {
       // Scale after binding so the face and finger joints follow with their features.
-      this.head.scaling.set(...A.player.headScale);
-      for (const wrist of this.wrists) wrist.scaling.set(...A.player.handScale);
+      const fit = look.female ? A.player.female : A.player;
+      this.head.scaling.fromArray(fit.headScale);
+      for (const wrist of this.wrists) wrist.scaling.fromArray(fit.handScale);
     }
     if (disguise === "mrC") this.fitGloves();
     const RB = (w: number, h: number, d: number, r = 0.025): Mesh => { // rounded box: soft edges and corners
@@ -209,7 +204,7 @@ export class Avatar {
   fitGloves(): void { for (const w of this.wrists) w.scaling.set(1.6, 1.15, 1.2); }
 
   /** Skins the painted parts of each joint, plus hands of the given color, into the one body mesh. Call once, on a rig still at rest. */
-  addBody(partsFor: (bone: Bone, side: number) => Mesh[], mat: StandardMaterial, handColor: RGB): void {
+  addBody(partsFor: (bone: Bone, side: number) => Mesh[], mat: StandardMaterial, handColor: RGB, female = false): void {
     const order: Bone[] = ["torso", "head", "upperArm", "forearm", "thigh", "shin", "foot"]; // parents first
     const scene = this.torso.getScene(), groups: SkinGroup[] = order.flatMap((bone) => this.bones[bone].map((joint, side) => ({ joint, parts: partsFor(bone, side) })));
     const node = (name: string, parent: TransformNode, [x, y, z]: readonly [number, number, number]): TransformNode => {
@@ -220,10 +215,21 @@ export class Avatar {
     };
     const skin = (joint: TransformNode, g: Geo) => ({ joint, parts: [paint(geoMesh(scene, "hand", g), handColor, 0, 0, 0, true)] });
     if (this.player) {
-      groups.push(skin(this.neck, PLAYER_NECK));
-      // A backpack rides on the shoulders instead of stretching across the waist bend.
-      groups.find((g) => g.joint === this.torso)!.bind = (part) =>
-        part.name === "torso.bag.backpack" ? () => [[this.chest, 1]] : undefined;
+      groups.push(skin(this.neck, female ? scaleGeo(PLAYER_NECK, A.player.female.neckScale, [0, 0, 0]) : PLAYER_NECK));
+      groups.find((g) => g.joint === this.torso)!.bind = (part) => {
+        if (part.name.startsWith("torso.bag.")) return () => [[this.chest, 1]];
+        // The waistband stays with the pelvis. Each side of the hem follows its own thigh.
+        if (part.name === "torso.skirt") return (v) => {
+          const w = clamp((HIP_Y - v.y) / A.player.skirtBlend, [0, 1]);
+          const right = clamp(0.5 + v.x / (2 * HIP_X), [0, 1]);
+          return [[this.torso, 1 - w], [this.legs[0], w * (1 - right)], [this.legs[1], w * right]];
+        };
+      };
+      const left = groups.find((g) => g.joint === this.elbows[0])!;
+      if (left.parts.some((p) => p.name === "forearm.cup")) {
+        this.cup = node("avatarCup", this.elbows[0], [0, 0, 0]);
+        left.bind = (part) => part.name === "forearm.cup" ? () => [[this.cup!, 1]] : undefined;
+      }
     }
     this.fingers = this.wrists.map((wrist) => {
       groups.push(skin(wrist, this.player ? PLAYER_PALM : PALM));
@@ -241,6 +247,7 @@ export class Avatar {
       { parent: this.feet[i], child: this.toes[i]!, axis: "z", dir: 1, band: B.toe });
     const joints = [this.body, this.torso, this.chest, this.neck, this.head, ...this.clavicles, ...this.arms, ...this.elbows, ...this.wrists,
       ...this.fingers.flatMap((h) => FINGERS.flatMap((f) => [...h[f]])), ...this.legs, ...this.knees, ...this.feet, ...this.toes];
+    if (this.cup) joints.push(this.cup);
     const headGroup = groups.find((g) => g.joint === this.head)!;
     const face = this.faceRig = faceRig(scene, this.head, headGroup.parts);
     headGroup.bind = face.bindFor;
@@ -305,7 +312,8 @@ export class Avatar {
 
   /** Babylon x rotation is positive backward for a hanging limb, so forward swing is negated; knees bend the shin backward, elbows the forearm forward.
    * With dt the shown pose eases toward the target so state changes do not snap; without it the pose is set at once. */
-  apply(target: AvatarPose, dt = 0): void {
+  apply(target: AvatarPose, dt = 0, carrying = false): void {
+    this.cup?.scaling.setAll(carrying && !this.acting ? 1 : 0);
     if (this.acting) target = this.acting(target);
     const p = this.shown = dt > 0 ? blendPose(this.shown, target, 1 - Math.exp(-A.blendRate * dt)) : target;
     this.body.position.set(p.hipX, HIP_Y + p.drop, p.shiftZ);

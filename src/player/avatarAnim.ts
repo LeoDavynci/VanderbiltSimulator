@@ -293,7 +293,9 @@ export function avatarPose(s: AvatarState): AvatarPose {
   if (s.mountedStrike && s.ride) p = mountedStrikePose(p, s.mountedStrike);
   if (s.play) p = playPose(p, s);
   if (s.throwP != null) p = throwPose(p, s.throwP);
-  if (s.cup && !s.ride && !(s.emote && TWO_HANDED.has(s.emote.kind))) p = { ...p, armL: 0.15, elbowL: Math.PI / 2, armOut: 0.03 };
+  if (s.cup && !s.ride && !(s.emote && TWO_HANDED.has(s.emote.kind))) p = s.player
+    ? { ...p, armL: p.lean + p.chestX, turnL: 0, elbowL: Math.PI / 2, armOut: A.player.cupOut, outR: p.outR + p.armOut - A.player.cupOut }
+    : { ...p, armL: 0.15, elbowL: Math.PI / 2, armOut: 0.03 };
   if (s.sip) p = { ...p, armL: lerp(p.armL, 1.9, s.sip), elbowL: lerp(p.elbowL, 2.3, s.sip), nod: p.nod - 0.1 * s.sip };
   if (s.glance) p = { ...p, look: p.look + s.glance };
   const q = s.punchP;
