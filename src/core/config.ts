@@ -10,6 +10,13 @@ export const CONFIG = {
   // the campus, so 60 keeps the cost of the old one move a frame; the car does its tire math in 4 substeps of its own.
   // A body moved from outside by more than snapDist meters (doors, rescue) is placed there at once instead of blended.
   physics: { hz: 60, maxSteps: 4, snapDist: 0.5 },
+  // Getting out of walls (src/player/freeSpot.ts). A blocked push that lost more than lostM is checked for sinking in: more than slop (a share
+  // of the body) is pushed back out to gap, in at most pushes tries,
+  // against the triangles gathered padM past the body. The K key and teleports look for a floor (floorUp: 1 is level) where the
+  // body fits at one of lifts above it, not under a terrace (overheadM, sheetM), and from which it can walk roamM away on a gridM grid,
+  // hopping down at most dropM. Rings of ringM out to nearM, then farRingM out to maxM. K always moves at least moveM. cellM: triangle grid.
+  unstick: { cellM: 1, slop: 0.002, gap: 0.004, pushes: 8, lostM: 0.002, padM: 0.5, floorUp: 0.75, lifts: [0.03, 0.12, 0.3] as const, overheadM: 0.5, sheetM: 0.05,
+    gridM: 0.5, roamM: 5, dropM: 0.6, ringM: 1, nearM: 10, farRingM: 4, maxM: 80, maxAngles: 24, moveM: 1.5, solidsM: 9 },
   student: { walk: 1.4, run: 5.5, sprint: 8.25, jumpHeight: 1.25, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20 },
   // On the ground (src/player/locomotion.ts), m/s^2: speeding up, stopping (or easing off a sprint) and turning around.
   // WASD walks at student.walk and holding Shift runs at student.sprint. student.run is a jog pace where the running view starts to widen.
