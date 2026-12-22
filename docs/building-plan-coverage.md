@@ -36,7 +36,7 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | type | 80 |
 | zone | 814 |
 
-Landmark recipes: 206. Buildings flagged needsPhoto: 302.
+Landmark recipes: 206. Buildings flagged needsPhoto: 301.
 
 ## Largest named footprint fallbacks
 
@@ -77,7 +77,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Belmont Mansion | way/543948934 | F9 | family default |
 | Belmont Store | way/543960022 | F9 | family default |
 | Biological Sciences Building/Medical Research Building III | way/544597154 | F6 | family default |
-| Bishop Joseph Johnson Center | way/544597161 | F3 | bishop-johnson |
 | Blakemore House | way/780388689 | F9 | family default |
 | Cathedral of the Incarnation | way/543962489 | F11 | family default |
 | Children's Hospital at Vanderbilt | way/370044426 | F6 | childrens |

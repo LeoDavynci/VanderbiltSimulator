@@ -210,3 +210,9 @@ See [Medical Center Drive and the Garland walk](fit-reports/medical-drive.md) fo
 The three exteriors share a 60 degree grid in `shared/plantKit.ts`. LiDAR sets the roof heights. October 2025 Google Earth views locate the cooling tower, pipe bridge and open switchyard. Street View supplied the alley and 24th Avenue facades. The Bryan garden view dates to 2013, so the model omits the old smokestack.
 
 Round one scored [Power House](fit-reports/power-house.md) 82/100, [24th Avenue Plant](fit-reports/plant-west.md) 81/100 and [Bryan Building](fit-reports/bryan-building.md) 80/100. The second round was not re-scored.
+
+## Bishop Joseph Johnson Center and utility approaches (2026-12-22)
+
+[The Johnson Center](fit-reports/bishop-johnson.md) retains the original wing heights. [Vanderbilt's porch photograph](https://cdn.vanderbilt.edu/vu-URL/wp-content/uploads/sites/108/2019/03/19202151/BCC-134.jpg) informed the porch, front gable and windows. The new model replaces a spurious tower with the flat roof visible in the overhead view. The original scored 42/100.
+
+At the utility buildings, the plant gate now stands partly open, the cooling tower supports clear the diagonal drive and a brick walk leads to the Bryan garden door. The gate opening is a gameplay choice. The four refinements were not re-scored.
