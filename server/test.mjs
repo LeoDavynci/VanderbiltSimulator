@@ -129,6 +129,35 @@ const e3 = await listen("G"); await wait(300);
 check(lastFsae(e3)?.at?.x === 50, "a late joiner is told where the FSAE car is");
 e1.ws.close(); e3.ws.close();
 b.ws.close(); late.ws.close(); crowd.forEach((c) => c.ws.close());
+{ // tag
+  const tr = "tag" + Date.now(), join = async (name) => {
+    const c = await open(name, tr); c.tag = [];
+    c.ws.addEventListener("message", (e) => { if (typeof e.data === "string") { const m = JSON.parse(e.data); if (/^(tag|tinvited|trefused)$/.test(m.t)) c.tag.push(m); } });
+    c.ws.send(JSON.stringify({ t: "hi", name, look: null })); await wait(150); return c;
+  };
+  const x = await join("X"), y = await join("Y"), z = await join("Z"), send = (c, m) => c.ws.send(JSON.stringify(m));
+  send(y, { t: "tanswer", from: x.id, yes: true }); await wait(150);
+  check(!y.tag.length, "nobody joins without an invite");
+  send(x, { t: "tinvite", to: y.id, x: 1, z: 2 }); await wait(150);
+  check(y.tag.at(-1)?.from === x.id && !z.tag.length, "an invite reaches only its target");
+  send(y, { t: "tanswer", from: x.id, yes: true }); await wait(150);
+  check(z.tag.at(-1)?.game.it === x.id && z.tag.at(-1).game.players.length === 2, "accepting starts a game the room hears about");
+  await wait(3100);
+  send(x, { t: "hit", to: y.id, yaw: 0, move: 0 }); await wait(150);
+  check(z.tag.at(-1).game.it === y.id, "a punch passes it");
+  send(y, { t: "hit", to: x.id, yaw: 0, move: 0 }); await wait(150);
+  check(z.tag.at(-1).game.it === y.id, "no instant tag back");
+  send(z, { t: "tinvite", to: x.id, x: 0, z: 0 }); await wait(150);
+  check(z.tag.at(-1).t === "trefused" && z.tag.at(-1).busy, "outsiders cannot invite into a running game");
+  y.ws.close(); await wait(300);
+  check(z.tag.at(-1).t === "tag" && z.tag.at(-1).game === null && !z.tag.at(-1).loser, "the game ends when a player leaves");
+  send(x, { t: "tinvite", to: z.id, x: 0, z: 0 }); await wait(150);
+  send(z, { t: "tanswer", from: x.id, yes: true }); await wait(150);
+  check(Math.round(x.tag.at(-1).left) === 60, "a round lasts a minute");
+  await wait(60500);
+  check(x.tag.at(-1).game === null && x.tag.at(-1).loser === x.id, "when time runs out, whoever is it loses");
+  x.ws.close(); z.ws.close();
+}
 // Daily race: asking gets today's board, a time is told to the room, and only a better time replaces it.
 const runner = await open("R", room + "-race"), fan = await open("F", room + "-race"); await wait(200);
 const boards = [];
