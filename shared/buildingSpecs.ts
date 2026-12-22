@@ -135,7 +135,7 @@ export type WindowGlazing = "sash" | "colonial" | "grid" | "pane" | "slim";
 // roundHead: the arch is round, not pointed (modeled windows only). glazing: its panes, a row of CONFIG.windowModels.atlas.glazing, instead of the
 // ones picked by its size (modeled windows only).
 // mullions (opt-in, Zerfoss): upright bars at these fractions of the glass width instead of evenly spaced columns. trim (opt-in, Buttrick Hall): frame width in metres instead of the collegiate default.
-export interface FeatureWindow { mullions?: number[]; transomFraction?: number; u: number; w: number; turn?: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; roundHead?: true; glazing?: WindowGlazing; depth?: number; columns?: number; profile?: RothschildWindowProfile; lancets?: boolean; diamondLights?: true; clearGlass?: boolean; round?: boolean; trimTone?: SlabTone; glassTone?: SlabTone; trim?: number; wheel?: true; doubleRing?: true }
+export interface FeatureWindow { mullions?: number[]; transomFraction?: number | readonly number[]; u: number; w: number; turn?: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; roundHead?: true; glazing?: WindowGlazing; depth?: number; columns?: number; profile?: RothschildWindowProfile; lancets?: boolean; diamondLights?: true; clearGlass?: boolean; round?: boolean; trimTone?: SlabTone; glassTone?: SlabTone; trim?: number; wheel?: true; doubleRing?: true }
 export interface VaultSection { width: number; spring: number; height: number; round?: true }
 export interface PassageRecess { separateDoor?: true; u: number; side: -1 | 1; depth: number; width: number; height: number; rise: number }
 export interface CoveredPassage {
@@ -306,6 +306,7 @@ export interface Massing {
   medicalDrive?: "hospital" | "clinic" | "eastNorth" | "eastSouth" | "ayers" | "plaza" | "pierce";
   eskind?: boolean;
   windowShades?: true; // with modeledWindows: roller shades, only where people live (residential colleges and halls)
+  windowsLit?: true; // with modeledWindows: every window is lit at night, instead of a random share
   modeledWindows?: true; // every window is geometry with its own night light, no painted wall tile
   warrenCourt?: "warren" | "moore" | "kissam";
   langford?: boolean;

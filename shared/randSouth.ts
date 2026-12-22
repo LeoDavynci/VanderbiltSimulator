@@ -1,4 +1,5 @@
 import type { FeatureWindow, Fence, FittedBeam, FittedDoor, FittedSign, Massing, Pavement, Slab, SlabTone, Stair, Volume } from "./buildingSpecs";
+import { WINDOW_TYPES } from "./windowTypes";
 import { bar, flight, handrail, wallLine, type Deck, type Point } from "./fittedSteps";
 
 // South wing of Rand at ground level: the post office entrance and the mail room entrance, on the surveyed position.
@@ -84,12 +85,12 @@ for (let i = 0; i < 64; i++) boulders.push({ u: -133 + (i * 0.618 % 1) * 1.8, w:
 
 // Basement wall: grey concrete below the rail, low windows with the yellow and black signs to the right.
 box([-143.9, -138.15], [RECESS, RECESS + 0.12], 1, 1.65, "towerConcrete");
-const glass = { axis: "w", clearGlass: true, trimTone: "garlandBronze", transomFraction: 0 } as const;
+const glass = { ...WINDOW_TYPES.bronzeGlass, axis: "w" } as const;
 const windows: FeatureWindow[] = [
   ...[-141.8, -136.6, -131, -125.4, -119.8, -114.2].flatMap((u) => [4.75, 8.85].map((y): FeatureWindow => ({
-    ...glass, u, w: FACE, y, width: 2.92, height: 2.35, columns: 2, transomFraction: 0.76 }))),
+    ...glass, u, w: FACE, y }))),
   { ...glass, u: -139, w: RECESS, y: 3, width: 1.4, height: 1.1, columns: 1 },
-  { ...glass, u: -136.7, w: RECESS, y: 3.5, width: 2.9, height: 0.68, columns: 2 },
+  { ...glass, u: -136.7, w: RECESS, y: 3.5, width: 2.9, height: 0.68 },
 ];
 for (let u = -133.8; u < -113; u += 4.3) {
   box([u, u + 3.9], [RECESS, RECESS + 0.08], 3.35, 0.8, "iron");

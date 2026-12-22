@@ -693,7 +693,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     center: gridPoint(mass.grid, u, w), width, low: baseY + y, high: baseY + y + height,
   }));
   const windowObstructions = [...panels, ...slabFrames, ...passageFrames];
-  const WM = CONFIG.windowModels, auto = WM.auto, shades = mass.windowShades === true;
+  const WM = CONFIG.windowModels, auto = WM.auto, rooms = { shades: mass.windowShades === true, allLit: mass.windowsLit };
   // Slabs as boxes in grid coordinates, turned about their center (modeled windows only).
   const boxes = mass.modeledWindows ? (mass.slabs ?? []).flatMap((s) => {
     if (s.y0 === undefined) return [];
@@ -776,7 +776,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
       const { w, h } = paintedSize(o), fx = F.windowTrimFraction * F.bayWidth, fy = F.windowTrimFraction * F.floorHeight; // the opening has the painted frame all around, half of it is plenty
       const width = type.width ? Math.min(type.width, o.width) : o.width * (w + fx) / (w + 2 * fx);
       const height = type.height ? Math.min(type.height, o.height) : o.height * (h + fy) / (h + 2 * fy);
-      addModeledWindow(detailOf(roofs), { ...type, shades, x: o.x, z: o.z, nx: o.nx, nz: o.nz, y: o.y + (o.height - height) / 2, width, height, stone: trimTone && M.tones[trimTone] }, roofs);
+      addModeledWindow(detailOf(roofs), { ...type, ...rooms, x: o.x, z: o.z, nx: o.nx, nz: o.nz, y: o.y + (o.height - height) / 2, width, height, stone: trimTone && M.tones[trimTone] }, roofs);
     }
     const bandOpenings = [...openings, ...windows];
     if (v.y0 !== undefined && !crown) {
@@ -800,7 +800,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
       addSeamGableRoof(roofs, plan, eaveY, ridge, rc, !v.smoothRoof && !v.plainRoof, mass.closedEaves, !!facade.textureMeters && !v.plainRoof, // plainRoof: opt-in, no slate tiles on very large roofs
 
         v.ridgeFlat, v.ridgeColor && M.tones[v.ridgeColor], v.gableGlazing, v.gableTone && M.tones[v.gableTone], v.rakeTone ? M.tones[v.rakeTone] : v.gableRake && M.tones.door, v.fineSeams, v.gableTrim, v.eaveOver, finish);
-      if (v.dormers) addGableDormers(detailOf(roofs), plan, eaveY, ridge, v.dormers, rc, v.dormerRun, facade.textureMeters ? "sash" : undefined, v.ridgeFlat, mass.modeledWindows ? roofs : undefined, shades);
+      if (v.dormers) addGableDormers(detailOf(roofs), plan, eaveY, ridge, v.dormers, rc, v.dormerRun, facade.textureMeters ? "sash" : undefined, v.ridgeFlat, mass.modeledWindows ? roofs : undefined, rooms);
     }
     else if (v.turretRoof) addTurretRoof(roofs, ring, eaveY, v.turretRoof);
     else if (v.roof === "hip" && v.mansard) { // opt-in mansard (Benson Science Hall)
@@ -1075,7 +1075,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   for (const panel of panels) {
     if (mass.modeledWindows && canModel(panel)) {
       const oriel = (panel.depth ?? 0) > WM.projects, clear = oriel ? 0 : facing(panel);
-      addModeledWindow(oriel ? roofs : detailOf(roofs), { ...panel, shades, ...(clear && { depth: Math.max(panel.depth ?? 0, clear + WM.rim) }) }, roofs); // players bump into an oriel
+      addModeledWindow(oriel ? roofs : detailOf(roofs), { ...panel, ...rooms, ...(clear && { depth: Math.max(panel.depth ?? 0, clear + WM.rim) }) }, roofs); // players bump into an oriel
     } else addFeatureWindow(roofs, panel);
   }
   for (const sl of slabs) {

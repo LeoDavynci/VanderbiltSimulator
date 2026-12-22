@@ -35,6 +35,8 @@ export const WINDOW_TYPES = {
   oriel: { width: 3.3, height: 2.85, columns: 3, depth: 0.68 }, // EBI, stands out from the wall
   stairGrid: { width: 3.48, height: 6.21, columns: 3, profile: "sash" }, // EBI, stairs and lounges over several floors
   gablePair: { width: 1.2, height: 2.3, columns: 1, depth: 0.22 }, // Warren, over the eave where gable brick would bury a flat one
+  bronzeGlass: { width: 2.92, height: 2.35, columns: 2, trimTone: "garlandBronze", trim: 0.07, glazing: "pane" }, // Rand, plain panes in a thin dark metal frame, transomFraction for a cross bar
+  lobbyGlass: { width: 3.45, height: 5, columns: 4, trimTone: "garlandMetal", trim: 0.08, transomFraction: [0.2, 0.4, 0.6, 0.82], glazing: "pane" }, // Sarratt lobby, a grey metal grid of big panes
   hallGlass: { width: 4.9, height: 4.36, columns: 3, depth: 0.09, clearGlass: true }, // Kissam, wide hall glazing
 } as const satisfies Record<string, WindowType>;
 

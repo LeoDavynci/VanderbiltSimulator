@@ -146,6 +146,22 @@ Each side was compared with the December photos, Street View and the 2026 county
 
 Tests walk the post office steps and ramp, the mail room stair and the Sarratt entrances. They also keep tree trunks off the decks.
 
+## Modeled windows, Dec 22, 2026
+
+Every Rand window now uses the shared modeled windows (`bronzeGlass` in `shared/windowTypes.ts`): plain panes in thin dark bronze frames, which reflect the sky. Every window is lit at night (`windowsLit`). There are no roller shades, since nobody lives in Rand.
+
+- Yard front: the upper glass is two rows with a concrete ledge between them, as in the photos, instead of one tall grid.
+- Pane counts and cross bars on the dining bays, corner, east side and dock follow the December photos (0636 and 0638 for the dock).
+- Doors keep their earlier glass.
+
+Sarratt uses the same bronze glass, and a new `lobbyGlass` type for the grey metal grid of its lobby. Every window is lit at night here too.
+
+- Lobby: two rows of glass with a metal band between them (0658).
+- Service tower: narrow, wide, wide, narrow windows on the upper floor with metal panels above, four office windows below and a tall stair window (0634, 0636, 0637). Sizes are measured from the photos, so they are estimates.
+- Lower court entrance: the glass has wide and narrow lights and stands on the door head (0646).
+- North wall: one wide and one narrow light between brick piers (0656).
+- The strip over the upper court doors and the one over the drive door were in the model but never drawn, because they were a little too wide for their recesses. They show now.
+
 ## Still open
 
 - The two sheets cover level 2 along the yard and the east side. Sarratt, the post office and the mail room are fitted from photos, Street View and the orthophoto, with no plan. Ramp grades and the size of the lower hood are partly estimated. The service court moved without being remeasured. The recess beside the dining doors is drawn as a window.
