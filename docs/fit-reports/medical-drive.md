@@ -30,6 +30,24 @@ The panoramas have different dates. The Jim Ayers Tower and two-level link follo
 
 The library has transparent panels, lighting strips, floor edges and furniture visible behind the glass. The shader blends the view through the pane with reflections from simplified nearby building envelopes, the sky and sunlight. It does not capture moving objects. Bridge decks and façades have collision geometry. This pass adds exterior views and preserves the game's entrance behavior. It does not add hospital interiors or accessible bridge routes.
 
+## Jim Ayers Tower rebuilt, 22 December 2026
+
+Fixes applied, not re-scored. Parts live in `shared/fitAyersTower.ts`.
+
+| Source | Date | Used for |
+|---|---|---|
+| Google Maps satellite view | read 22 Dec 2026, capture date not shown | L plan, garage up to the south side, the old block gone |
+| [VUMC on the tower's first floor](https://news.vumc.org/2025/09/07/first-floor-of-new-jim-ayers-tower-set-to-open-oct-1-at-vanderbilt-university-medical-center/) | 7 Sep 2025 | design view from 21st Avenue, photo from over the lobby roof, 15 storeys and a penthouse |
+| [VUMC on the lobby](https://news.vumc.org/2026/10/12/ayers-tower-lobby-open-to-patients-and-employees/) | 12 Oct 2026 | design view of the entrance, lobby open |
+
+- The tower was a solid block about 20 m too long. It is now the L in the satellite view, with white stone ends, a white grid over the
+  glass, the lobby and its roof garden in the corner, the canopy, name wall and planted drop-off on 21st Avenue.
+- The grey block in front of it (way/370608817) was an older building on that spot. It is removed (tools/build/demolished.ts).
+- Central Garage now reaches the tower, and Medical Center East has its dark glass corner over 21st Avenue.
+
+The two design views are drawings, not photos of the finished tower. No dated photo of its finished outside was found, so the stone
+piers, sign size, floor pitch and drop-off layout are estimates. Street View near it is old and was not used. No construction is drawn.
+
 First independent comparison before corrections, out of the 65 points that could be judged without floor plans or calibrated height checks.
 
 | Building | Roof | Façade | Site | Materials | Defects | Total |

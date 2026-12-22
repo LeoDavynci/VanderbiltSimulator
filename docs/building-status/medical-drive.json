@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-17",
+  "date": "2026-12-22",
   "places": [
     {
       "name": "Eskind Biomedical Library",
@@ -71,7 +71,8 @@
       ],
       "score": null,
       "pushes": [
-        "Dec 17: fit/medical-center-drive, Medical Center Drive frontage"
+        "Dec 17: fit/medical-center-drive, Medical Center Drive frontage",
+        "Dec 22: claude/adoring-ride-abdhnp, Jim Ayers Tower rebuilt from recent images, not re-scored"
       ]
     },
     {
@@ -81,7 +82,8 @@
       ],
       "score": null,
       "pushes": [
-        "Dec 17: fit/medical-center-drive, Medical Center Drive frontage"
+        "Dec 17: fit/medical-center-drive, Medical Center Drive frontage",
+        "Dec 22: claude/adoring-ride-abdhnp, Jim Ayers Tower rebuilt from recent images, not re-scored"
       ]
     },
     {

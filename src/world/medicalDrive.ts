@@ -1,5 +1,6 @@
 import type { Massing } from "../../shared/buildingSpecs";
 import { clinicLinks, eastArc, hospitalLinks, hospitalPiers, pierceArc } from "../../shared/fitMedicalDrive";
+import { AYERS, AYERS_GLASS } from "../../shared/fitAyersTower";
 import { gridPoint } from "../../shared/grid";
 import { detailOf, emptyMesh, type MeshData, type Pt, type V } from "./buildingGeometry";
 import type { HeightAt } from "./buildingBase";
@@ -256,19 +257,15 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
     for (let j = 0; j < 7; j++) box(-723.6, 224.68, 4.4 + j * 0.16, 8.6, 0.19, 0.07, iron);
   }
   function ayers() {
-    for (let j = 0; j < 10; j++) {
-      const y = 19.93 + j * 4.07;
-      ribbon([-804, 219.65], [-744, 219.65], y, 3.92, blue, 1.53, silver);
-      ribbon([-744, 219.65], [-744, 249.8], y, 3.92, blue, 1.53, silver);
-      ribbon([-804, 249.8], [-804, 219.65], y, 3.92, blue, 1.53, silver);
-      box(-774, 219.43, y, 60, 0.44, 0.26, silver);
-    }
+    for (const { a, b, y, floors } of AYERS_GLASS)
+      for (let j = 0; j < floors; j++) ribbon(a, b, y + j * AYERS.pitch, AYERS.pitch - 0.15, blue, 1.53, silver);
+    // Punched windows in the cream podium on the drive.
     for (let j = 0; j < 4; j++) {
-      const y = 2 + j * 4.65;
-      box(-774, 220.66, y - 0.48, 60, 0.12, 0.055, concrete);
-      for (let i = 0; i < 11; i++) {
-        const u = -801 + i * 5.42;
-        ribbon([u, 220.7], [u + 1.45, 220.7], y, 2.61, blue, 2, iron);
+      const y = 2 + j * 4.65, mid = (AYERS.south + AYERS.north) / 2, long = AYERS.north - AYERS.south;
+      box(mid, 220.66, y - 0.48, long, 0.12, 0.055, concrete);
+      for (let i = 0; i < 7; i++) {
+        const u = AYERS.south + 1.6 + i * 5.1;
+        if (j > 0 || Math.abs(u + 0.7 + 774.5) > 3) ribbon([u, 220.7], [u + 1.45, 220.7], y, 2.61, blue, 2, iron);
       }
     }
   }

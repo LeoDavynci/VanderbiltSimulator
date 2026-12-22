@@ -691,6 +691,8 @@ export const CONFIG = {
       [5.5, -327.2, 149, 1.7, 1.3], [5.5, -321, 144.4, 6, 1.5, "Betula"], [5.5, -327, 133, 7.5, 2.2], [5.5, -370.2, 124.2, 9, 2, "Ilex"], [5.5, -346, 111.4, 3.2, 1.1, "Cornus"],
       // Junipers behind the long plaza wall.
       ...Array.from({ length: 27 }, (_, i): [number, number, number, number, number, string] => { const b = ((339 + i * 3.4) * Math.PI) / 180, r = 11.6 + (i % 2) * 1.2; return [5.5, -352 + r * Math.cos(b), 98 + r * Math.sin(b), 0.65 + (i % 3) * 0.12, 1, "Ilex"]; }),
+      // Island trees in the Jim Ayers Tower drop-off (VUMC view).
+      [6.5, -753.4, 268, 5, 1.6], [6.5, -753, 271.5, 5.4, 1.7], [6.5, -753.2, 275, 5, 1.6],
       // Pine and magnolia on the west side of the round building (IMG_5732).
       [5.5, -315.5, 80.5, 12, 2.8, "Pinus"], [5.5, -320, 83.5, 5.5, 1.6, "Magnolia"],
       // Bushes: patio beds, lower lawn edges and the underpass planters.

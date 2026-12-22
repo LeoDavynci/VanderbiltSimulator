@@ -3,6 +3,7 @@
 // Each section uses its parent survey grid. Dimensions below the roof line
 // are estimates from the 2025 drive, 2026 plaza and December walking videos.
 import type { FittedSign, Massing, Pavement, Slab, Volume } from "./buildingSpecs";
+import { AYERS_DOORS, AYERS_FENCES, AYERS_PAVEMENTS, AYERS_SIGNS, AYERS_SLABS, AYERS_VOLUMES, EAST_CORNER_GLASS } from "./fitAyersTower";
 import { CAMPUS_FITS_MEDICAL as survey } from "./campusFitsMedical";
 
 const flat = (u: Volume["u"], w: Volume["w"], eave: number, y0?: number, facade = "brick_owen_ribbon"): Volume => ({
@@ -208,6 +209,7 @@ export const EAST_NORTH: Massing = {
 export const EAST_SOUTH: Massing = {
   ...survey["way/370608823"]!,
   medicalDrive: "eastSouth",
+  slabs: EAST_CORNER_GLASS,
   baseH: 0,
   volumes: survey["way/370608823"]!.volumes.map((v) => ({ ...v, facade: "brick_owen_ribbon", bands: [] })),
   doors: [{ u: -687, w: 224.9, y: 0.65, width: 2.5, height: 2.8, axis: "w", flip: true, glazed: true }],
@@ -239,23 +241,17 @@ export const CHILDRENS_FRONT: Massing = {
   pavements: [walk(-998, -928, 193.7, 201.8), walk(-934, -927.5, 131, 193.7)],
 };
 
-// The 15-level Jim Ayers Tower was built over the southern part of the
-// East Garage footprint after the laser survey. Its upper levels overhang
-// the cream podium. Estimate the floor pitch from the two-storey link.
+// The Jim Ayers Tower was built over the southern part of the East Garage footprint after the laser survey, see fitAyersTower.ts.
 export const EAST_GARAGE: Massing = {
   ...survey["way/370611106"]!,
   medicalDrive: "ayers",
-  volumes: [
-    ...survey["way/370611106"]!.volumes,
-    { ...flat([-804, -744], [220.7, 249.8], 19.8), solidWall: "mcnCream" },
-    { ...flat([-804, -744], [219.65, 249.8], 60.8, 19.8), solidWall: "libraryDarkGlass" },
-    flat([-800, -748], [249.8, 258.7], 61.1, 38, "glass_owen"),
-    flat([-803, -795], [239, 248], 65, 60.8, "stone_owen_plain"),
-    flat([-780, -751], [233, 246], 64, 60.8, "stone_owen_plain"),
-    flat([-756, -746], [222, 228], 63, 60.8, "stone_owen_plain"),
-  ],
-  pavements: [walk(-804, -739, 217.7, 221.3)],
-  doors: [{ u: -787, w: 220.7, y: 1.75, width: 3.8, height: 3, axis: "w", flip: true, glazed: true }],
+  baseH: 0,
+  volumes: [...survey["way/370611106"]!.volumes, ...AYERS_VOLUMES],
+  slabs: AYERS_SLABS,
+  fences: AYERS_FENCES,
+  signs: AYERS_SIGNS,
+  pavements: [walk(-804, -739, 217.7, 221.3), ...AYERS_PAVEMENTS],
+  doors: AYERS_DOORS,
 };
 export const CLINIC: Massing = {
   ...survey["relation/14747568"]!,

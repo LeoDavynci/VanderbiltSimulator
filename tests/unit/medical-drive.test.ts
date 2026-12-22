@@ -1,3 +1,4 @@
+import { AYERS_DOORS, AYERS_VOLUMES } from "../../shared/fitAyersTower";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { specFor } from "../../shared/buildingSpecs";
@@ -71,6 +72,24 @@ describe("Medical Center Drive", () => {
         expect(layer.indices.every((i) => i >= 0 && i < layer.positions.length / 3)).toBe(true);
       }
     }
+  });
+});
+
+describe("Jim Ayers Tower", () => {
+  const inside = (u: number, w: number, y: number) => AYERS_VOLUMES.some((v) => v.u[0] < u && u < v.u[1] && v.w[0] < w && w < v.w[1] && (v.y0 ?? 0) < y && y < v.eave);
+
+  it("is an L with the lobby corner open above its roof", () => {
+    expect(inside(-775, 230, 50)).toBe(true); // Medical Center Drive wing
+    expect(inside(-775, 260, 50)).toBe(true); // 21st Avenue wing
+    expect(inside(-757, 252, 50)).toBe(false);
+    expect(inside(-757, 252, 9)).toBe(true); // lobby
+  });
+
+  it("keeps the drop-off in front of the lobby door clear", () => {
+    const door = AYERS_DOORS.find((d) => !d.flip)!;
+    for (let w = door.w + 0.6; w < 285; w += 1) expect(inside(door.u + 5, w, 8), `w ${w}`).toBe(false);
+    const buildings = JSON.parse(readFileSync("public/world/buildings.json", "utf8")) as { id: string }[];
+    expect(buildings.some((b) => b.id === "way/370608817")).toBe(false); // the older block on the site
   });
 });
 
