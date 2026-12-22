@@ -34,7 +34,7 @@ function houseApproach(
       u: door.axis === "w" ? door.u : door.u + deckDepth * (door.flip ? -1 : 1),
       w: door.axis === "w" ? door.w + deckDepth * (door.flip ? -1 : 1) : door.w,
       axis: door.axis, flip: door.flip, width: Math.min(deckWidth - 0.3, rise > 1.5 ? 5 : 4.6),
-      rise, y0: foot, light: true, rails: rise > 0.9, brickCheeks: rise > 1.5, slopedCheeks: rise > 1.5, tread: 0.32,
+      rise, y0: foot, light: true, rails: rise > 0.9, brickCheeks: rise > 1.5, slopedCheeks: rise > 1.5, tread: 0.32, landing: 0.5,
     }],
   };
 }
@@ -81,6 +81,8 @@ const gillette = classicalDoor(-742.45, 512.8, 5.95, undefined, true);
 const memorial = classicalDoor(-784.86, 533.8, 3.15, "w", true);
 const hank = classicalDoor(-754.95, 638.35, 3.06, "w", true);
 const stambaugh = classicalDoor(-807.7, 585.42, 0.36);
+/** Stambaugh's second front, onto the brick patio on the upper quad. */
+const STAMBAUGH_GARDEN = classicalDoor(-828.03, 585.42, 3.86, undefined, true);
 const murray = classicalDoor(-833.39, 644.35, 0.32, "w", true);
 const crawford = classicalDoor(-853.2, 551.84, 3.65, "w");
 const sutherland = classicalDoor(-871.12, 592, 0.29);
@@ -88,12 +90,14 @@ const sutherland = classicalDoor(-871.12, 592, 0.29);
 const westApproach = houseApproach(west, 17.8, 5.05, 8.25, 1.93);
 const eastApproach = houseApproach(east, 17.8, 5.05, 8.15, 1.26);
 const northApproach = houseApproach(north, 16.9, 4.4, 7.5, 5.28);
-const memorialApproach = houseApproach(memorial, 18.55, 4.4, 8.2, 2.57);
+const memorialApproach = houseApproach(memorial, 18.55, 4.4, 8.2, 2.36);
 const murrayApproach = houseApproach(murray, 8.2, 2.4, 8.2, 0.15);
-const crawfordApproach = houseApproach(crawford, 7.5, 2.25, 5.55, 3.44);
+const crawfordApproach = houseApproach(crawford, 7.5, 2.25, 5.55, 2.93);
 const sutherlandApproach = houseApproach(sutherland, 7.4, 2.1, 6, 0.06);
 const stambaughApproach = houseApproach(stambaugh, 9, 1.6, 4.4, 0.2);
 
+/** Sill of Gillette's door at its east end, by the drive circle. */
+const GILLETTE_EAST = 0.24;
 // Gillette's front door is a storey above the garden in front of it. A stair bridge between brick piers climbs from the lawn, crosses the
 // lower walk and lands on the porch.
 const BRIDGE = { half: 2.05, porch: 3.55, near: 11.6, clear: 10.3, lawn: 4.22 };
@@ -142,6 +146,23 @@ function entablature(door: FittedDoor, width: number, top: number): Slab[] {
   return [course(0.26, 0.1, top - 1.35, 0.95), course(0.56, 0.7, top - 0.42, 0.24), ...blocks];
 }
 
+/** Arched doors in Hank Ingram's stone storey, one each side of the main entrance. */
+const HANK_ARCHES = [-9.3, 9.3].map((side): FittedDoor => ({ u: hank.u + side, w: 639.1, y: hank.y, axis: "w", flip: true, width: 1.7, height: 2.75, arch: 0.6, glazed: true, paint: "black" }));
+
+/** A plain second way out: a glazed door with a stone stoop, and a walk to the path outside it. walk is the length of that walk. */
+function sideDoor(door: FittedDoor, walk: number, ground: number): Partial<Massing> {
+  const path = entranceRect(door, 1.3, walk, 2), stoop = entranceRect(door, -0.08, 1.4, 2.8), rise = door.y - ground;
+  return {
+    doors: [door],
+    slabs: [{ ...stoop, y0: door.y - 0.2, h: 0.2, tone: "stone", foundation: true, facadeGrade: true },
+      { ...entranceRect(door, -0.04, 1.1, 2.7), y0: door.y + 2.62, h: 0.16, tone: "commonsTrim" }],
+    pavements: [{ tone: "commonsWalk", points: [[path.u[0], path.w[0]], [path.u[1], path.w[0]], [path.u[1], path.w[1]], [path.u[0], path.w[1]]] }],
+    stairs: rise < 0.3 ? [] : [{ ...fromStoop(door, 1.38), axis: door.axis, flip: door.flip, width: 2.2, minW: 2.2, rise, y0: ground, light: true, tread: 0.32, landing: 0.1, risers: Math.max(2, Math.ceil(rise / 0.17)) }],
+  };
+}
+const fromStoop = (door: FittedDoor, out: number): { u: number; w: number } => { const [u, w] = fromDoor(door, out, 0); return { u, w }; };
+const backDoor = (u: number, w: number, y: number, axis?: "w", flip?: boolean): FittedDoor => ({ u, w, y, axis, flip, width: 1.7, height: 2.4, glazed: true, storefront: "double" });
+
 const HOUSES: Readonly<Record<string, Massing>> = {
   // West House, mirrored in broad layout by East House.
   "way/307017788": {
@@ -154,7 +175,7 @@ const HOUSES: Readonly<Record<string, Massing>> = {
         [-812.86, 351.32], [-816.1, 351.32]], 13.45, [2.8, 12.8], "membrane"),
       mechanical([-826.4, -820.7], [372.5, 382.2], 13.45, 14.6),
     ],
-    ...join(westApproach, surround(west), patio({ door: west, start: 5.04, width: 11.4, straight: 0.6, depth: 5.6 })),
+    ...join(westApproach, surround(west), sideDoor(backDoor(-829.72, 380.4, 1.56, undefined, true), 8.4, 1.41), patio({ door: west, start: 5.04, width: 11.4, straight: 4.6, depth: 8.2 })),
     porticos: [columns(west, 17.5, 4.7, 13.55, 1.85, 6)],
     loggias: [{ points: [[-822.75, 403.4], [-822.75, 406.2], [-823.6, 409], [-825.1, 411.35],
       [-827.6, 413.5], [-830.55, 415.0], [-834, 415.7], [-837.5, 415.7], [-841.35, 415.7]], width: 3.5, roofY: 7.06, rails: true }],
@@ -170,7 +191,7 @@ const HOUSES: Readonly<Record<string, Massing>> = {
         16.65, [3.45, 15.95], "gravel"),
       { u: [-746.0, -735.7], w: [375.3, 395.9], y0: 16.65, eave: 18.1, roof: "hip", ridge: 1.5, ridgeAlong: "w", roofColor: "gravel" },
     ],
-    ...join(northApproach, surround(north)),
+    ...join(northApproach, surround(north), patio({ door: north, start: 4.39, width: 13, straight: 4.3, depth: 7 })),
     porticos: [columns(north, 16.25, 3.85, 17.95, 1.65, 6)],
   },
   "way/370613542": {
@@ -184,7 +205,7 @@ const HOUSES: Readonly<Record<string, Massing>> = {
       { u: [-830.0, -816.87], w: [482.74, 515.92], y0: 12.4, eave: 12.47, roof: "flat", solidWall: "brick", roofColor: "slate" },
       mechanical([-827.1, -822.2], [511, 517], 12.4, 13.1),
     ],
-    ...join(eastApproach, surround(east), patio({ door: east, start: 5.04, width: 11.2, straight: 0.6, depth: 5.6 })),
+    ...join(eastApproach, surround(east), sideDoor(backDoor(-830.26, 497.6, 1.98, undefined, true), 3.8, 1.84), patio({ door: east, start: 5.04, width: 11.2, straight: 4.7, depth: 8.3 })),
     porticos: [columns(east, 17.45, 4.65, 12.55, 1.85, 6)],
     loggias: [{ points: [[-822.95, 470.55], [-822.95, 467.6], [-823.75, 464.85], [-825.3, 462.5],
       [-827.6, 460.7], [-830.5, 459.35], [-833.75, 458.75], [-837.35, 458.65], [-841.28, 458.65]], width: 3.5, roofY: 6.38, rails: true }],
@@ -201,7 +222,7 @@ const HOUSES: Readonly<Record<string, Massing>> = {
       mechanical([-740.1, -735.8], [529.2, 535.7], 18.4, 20.5),
       mechanical([-738.5, -735.4], [493.6, 498.1], 18.4, 19.65),
     ],
-    ...join(gilletteBridge(), surround(gillette)),
+    ...join(gilletteBridge(), surround(gillette), sideDoor(backDoor(-735.6, 541.49, GILLETTE_EAST, "w"), 4.6, GILLETTE_EAST - 0.17)),
     porticos: [columns(gillette, 18.8, 3.4, 17.6, 1.65, 6)],
   },
   "way/422239142": {
@@ -210,7 +231,7 @@ const HOUSES: Readonly<Record<string, Massing>> = {
       { u: [-803.54, -765.95], w: [533.8, 549], eave: 14.15, roof: "flat", roofColor: "gravel", bands: [2.8, 13.6] },
       mechanical([-785.1, -776.6], [542.6, 546.2], 14.15, 15.25),
     ],
-    ...join(memorialApproach, surround(memorial), patio({ door: memorial, start: 4.39, width: 18.4, straight: 1.6, depth: 6.2 })),
+    ...join(memorialApproach, surround(memorial), sideDoor(backDoor(-784.86, 549, 1.05, "w"), 7.6, 0.88), patio({ door: memorial, start: 4.39, width: 18.4, straight: 5, depth: 9 })),
     porticos: [columns(memorial, 18.15, 3.65, 13.8, 1.8, 6)],
   },
   // Hank Ingram's setback upper storey runs between the two pedimented end bays.
@@ -226,12 +247,10 @@ const HOUSES: Readonly<Record<string, Massing>> = {
       { u: [-739.60, -725.49], w: [634.4, 640.0], y0: 19.8, eave: 20.75, roof: "gable", ridge: 1.65, roofColor: "slate", solidWall: "brick" },
       mechanical([-760.7, -751.0], [645.0, 648.6], 23.8, 24.65),
     ]),
-    ...join({ doors: [hank], slabs: [{ ...entranceRect(hank, -0.08, 0.5, 3), y0: HANK_PATIO - 0.2, h: 0.32, tone: "commonsTrim", facadeGrade: true }] }, surround(hank), LOWER_QUAD, {
+    ...join({ doors: [hank, ...HANK_ARCHES], slabs: [{ ...entranceRect(hank, -0.08, 0.5, 3), y0: HANK_PATIO - 0.2, h: 0.32, tone: "commonsTrim", facadeGrade: true }] }, surround(hank), sideDoor(backDoor(-754.95, 653.92, 3.6, "w"), 2.2, 3.45), LOWER_QUAD, {
       slabs: [
         ...pilasters({ ...hank, u: -778.27, w: 633.99 }, [-6.35, -2.2, 2.2, 6.35], 6.95, 19.0),
         ...pilasters({ ...hank, u: -732.55, w: 634.36 }, [-6.68, -2.25, 2.25, 6.68], 6.95, 19.0),
-        // Dark arched recesses in the stone storey, either side of the door.
-        ...[-9.3, 9.3].map((side): Slab => ({ u: [hank.u + side - 1.05, hank.u + side + 1.05], w: [638.98, 639.13], y0: HANK_PATIO, h: 2.5, tone: "slate" })),
       ],
     }),
     // Three-part windows stacked over the door.
@@ -250,7 +269,7 @@ const HOUSES: Readonly<Record<string, Massing>> = {
       { u: [-813.7, -807.7], w: [574.5, 596.34], eave: 5.54, roof: "flat", solidWall: "stone", roofColor: "membrane", bands: [] },
       mechanical([-825.7, -821.0], [588, 595], 17.65, 18.68),
     ],
-    ...join(stambaughApproach, surround(stambaugh), patio({ door: classicalDoor(-828.03, 585.42, 0, undefined, true), start: 0.12, width: 9, straight: 5, depth: 9.4 })),
+    ...join(stambaughApproach, surround(stambaugh), { doors: [STAMBAUGH_GARDEN], slabs: [{ ...entranceRect(STAMBAUGH_GARDEN, -0.08, 0.6, 3), y0: STAMBAUGH_GARDEN.y - 0.3, h: 0.3, tone: "commonsTrim", facadeGrade: true }] }, surround(STAMBAUGH_GARDEN), patio({ door: STAMBAUGH_GARDEN, start: 0.12, width: 9.4, straight: 7.5, depth: 10.6 })),
     featureWindows: [...baseWindows(stambaugh, [-8.4, -5.1, 5.1, 8.4], 1.3, 2.1)],
     porticos: [{ ...columns({ ...stambaugh, u: -813.58 }, 22.1, 5.85, 18.5, 2.55, 6, 6.1), roofColor: "slateBlue" }],
   },
@@ -262,7 +281,7 @@ const HOUSES: Readonly<Record<string, Massing>> = {
         [-847.0, 661.08], [-856.02, 661.08]], 17.45, [3.4, 16.85]),
       mechanical([-854.6, -848.7], [650.5, 656.3], 17.45, 19.4),
     ],
-    ...join(murrayApproach, surround(murray), patio({ door: murray, start: 2.39, width: 11, straight: 1.6, depth: 6.8 }), { slabs: [
+    ...join(murrayApproach, surround(murray), sideDoor(backDoor(-833.39, 662.25, 0.45, "w"), 8.2, 0.28), patio({ door: murray, start: 2.39, width: 11, straight: 7.1, depth: 10 }), { slabs: [
       stoneBase(murray, 26, 0.11, 3.87), ...pilasters(murray, [-12.55, -10.04, -4.30, 4.30, 10.04, 12.55], 3.8, 16.3), ...entablature(murray, 26, 17.45)] }),
     featureWindows: [...baseWindows(murray, [-5.89, -3.02, 3.02, 5.89], 0.8, 2.04), centerSash(murray, 4.2, 3.25, 12.03)],
   },
@@ -274,7 +293,7 @@ const HOUSES: Readonly<Record<string, Massing>> = {
         [-865.35, 550.15], [-876.1, 550.15]], 20.5, [5.8, 19.85], "slate"),
       mechanical([-875.9, -870.85], [541.15, 546.35], 20.5, 23.15),
     ],
-    ...join(crawfordApproach, surround(crawford), patio({ door: crawford, start: 2.24, width: 11, straight: 2, depth: 7 }), { slabs: [
+    ...join(crawfordApproach, surround(crawford), sideDoor(backDoor(-853.2, 534.55, 1.55, "w", true), 4.4, 1.38), patio({ door: crawford, start: 2.24, width: 11, straight: 4.6, depth: 7.8 }), { slabs: [
       stoneBase(crawford, 24.4, 2.7, 7.35), ...pilasters(crawford, [-11.85, -7.6, -3.00, 3.10, 7.7, 11.85], 7.25, 19.4), ...entablature(crawford, 24.4, 20.5)] }),
     featureWindows: [
       ...baseWindows(crawford, [-9.1, -6.13, 6.13, 9.1], 4.23, 1.98),
@@ -291,7 +310,7 @@ const HOUSES: Readonly<Record<string, Massing>> = {
       { u: [-877.0, -871.12], w: [583.8, 600.2], y0: 17.3, eave: 17.48, roof: "gable", ridge: 1.92, ridgeAlong: "u", roofColor: "slate", solidWall: "stone" },
       mechanical([-883.0, -878.0], [609.1, 614.85], 17.3, 19.7),
     ],
-    ...join(sutherlandApproach, surround(sutherland), patio({ door: sutherland, start: 2.09, width: 9, straight: 2.4, depth: 6.4 }), { slabs: [
+    ...join(sutherlandApproach, surround(sutherland), sideDoor(backDoor(-887.5, 592, 3.16, undefined, true), 1.8, 3.02), patio({ door: sutherland, start: 2.09, width: 9.6, straight: 2.8, depth: 6.9 }), { slabs: [
       stoneBase(sutherland, 16.3, 0.06, 3.69), ...pilasters(sutherland, [-7.8, -4.92, -1.64, 1.64, 4.92, 7.8], 3.65, 16.4), { ...entranceRect(sutherland, -0.08, 0.27, 16.4), y0: 16.3, h: 1, tone: "commonsTrim" }] }),
     featureWindows: [...baseWindows(sutherland, [-6.1, -3.27, 3.27, 6.1], 0.75, 2.08), centerSash(sutherland, 3.96, 2.3, 2.27), centerSash(sutherland, 7.52, 2.3, 2.15),
       centerSash(sutherland, 10.98, 2.3, 2.15), centerSash(sutherland, 14.4, 2.3, 2.15)],

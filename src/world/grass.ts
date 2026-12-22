@@ -7,6 +7,7 @@ import { inArea, isRemovedGroundArea, type GroundArea } from "./groundCover";
 import { massingKeepOuts } from "../props/massingKeepOut";
 import { grassCell } from "../props/grassField";
 import { writeMatrix } from "../props/instanceLod";
+import { onCommonsPaving } from "../props/commonsClear";
 import { clearance, makeGroundTest, pointInPolygon, type PropPoint } from "../props/streetProps";
 import type { Massing } from "../../shared/buildingSpecs";
 import { inPlayZone } from "../../shared/playZone";
@@ -91,7 +92,7 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pave
     const x0 = cx * G.cell, x1 = x0 + G.cell, z0 = cz * G.cell, z1 = z0 + G.cell;
     const near = <T extends { x0: number; x1: number; z0: number; z1: number }>(l: readonly T[]): T[] => l.filter((b) => b.x1 >= x0 && b.x0 <= x1 && b.z1 >= z0 && b.z0 <= z1);
     const bs = near(boxes), ps = near(plazaBoxes), as = near(areaBoxes);
-    return (x, z) => inPlayZone(x, z) && !inGreekRow(x, z) && !bs.some((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && pointInPolygon(x, z, b.f))
+    return (x, z) => inPlayZone(x, z) && !inGreekRow(x, z) && !onCommonsPaving(x, z) && !bs.some((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && pointInPolygon(x, z, b.f))
       && clearance(all, x, z) >= G.dryEdge.inset && !ps.some((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && pointInPolygon(x, z, b.p.points))
       && !as.some((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && inArea(x, z, b.a));
   };

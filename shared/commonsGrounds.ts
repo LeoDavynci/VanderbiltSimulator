@@ -50,10 +50,10 @@ const memorialStair: Stair = { u: memorialHead[0], w: memorialHead[1], width: 2.
 
 /** Centre line of the switchback ramp in world x, z with its walking height above the base. */
 export const RAMP: readonly (readonly [number, number, number])[] = [
-  [518.9, -808.5, 1.4], [518.9, -810.1, 1.46], [526.2, -812.3, 1.86], [526.2, -814.0, 1.9], [516.9, -815.2, 2.32], [516.9, -817.4, 2.36], [526.4, -818.7, UPPER_WALK],
+  [518.9, -808.3, 1.4], [518.9, -809.9, 1.46], [526.4, -811.6, 1.86], [526.4, -814.0, 1.9], [516.9, -815.0, 2.32], [516.9, -817.5, 2.36], [526.4, -818.8, UPPER_WALK],
 ];
 /** Legs of one straight run cut into short pieces, so the slope stays even along them. */
-const ramp: PathRamp = { points: RAMP.map(([x, z, y]) => [...at(x, z), y] as [number, number, number]), width: 1.7, rails: true, tone: "commonsWalk", curbTone: "limestone" };
+const ramp: PathRamp = { points: RAMP.map(([x, z, y]) => [...at(x, z), y] as [number, number, number]), width: 1.8, rails: true, tone: "commonsWalk", curbTone: "limestone" };
 
 // Outline of the upper walk where the stairs, the ramp and the two lawn arcs meet, world x, z.
 const JUNCTION: readonly Point[] = [
@@ -129,6 +129,9 @@ function bench(x: number, z: number, facing: number): Slab[] {
 }
 
 const [plaqueU, plaqueW] = at(STATUE.x - 0.1, STATUE.z - 1.3 - 0.26);
+
+/** Lampposts seen in the aerials, at the points of the beds where the walks part, and one behind the statue terrace. World x, z. */
+export const COMMONS_LAMPS: readonly Point[] = [[486.6, -818.9], [511.3, -821.7], [496.4, -812.8]];
 
 export const LOWER_QUAD: Grounds & Required<Pick<Massing, "signs">> = {
   signs: [{ u: plaqueU, w: plaqueW, y0: UPPER_WALK + 0.03, width: 0.54, height: 0.2, flip: true, turn: -HANK_GRID, text: "MARTHA RIVERS INGRAM", bg: "#1d1a17", fg: "#c9a86a", border: "#c9a86a" }],

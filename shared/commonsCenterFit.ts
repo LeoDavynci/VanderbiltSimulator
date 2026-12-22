@@ -50,8 +50,8 @@ const southFront: Slab[] = [
 ];
 // Terrace edge in this grid, measured from the aerial. The seat wall is broken on each side where the lawn walks come up.
 const SEAT_ARC: [number, number][] = [[-701.5, 562.3], [-704.1, 565.6], [-706, 570.2], [-706.7, 575.2], [-705.9, 580.8], [-704.1, 585], [-702, 587.8]];
-const WEST_BED: [number, number][] = [[-700.6, 561], [-696.4, 558.8], [-697.9, 552.4], [-709.2, 549.9]];
-const EAST_BED: [number, number][] = [[-700.8, 588.9], [-696.9, 590.4], [-696.7, 594.4], [-706.6, 598.1]];
+const WEST_BED: [number, number][] = [[-699.3, 560.2], [-696.4, 558.8], [-697.9, 552.4], [-709.2, 549.9]];
+const EAST_BED: [number, number][] = [[-699.4, 589.8], [-696.9, 590.4], [-696.7, 594.4], [-706.6, 598.1]];
 const seat = (line: readonly [number, number][], h: number, level: boolean): GardenWall =>
   ({ points: line.map(([u, w]) => [u, w, level ? SOUTH + h : h] as [number, number, number]), side: 1, width: 0.42, kind: "commons", ...(level ? { level: true as const } : {}) });
 const TERRACE_DECK: [number, number][] = [[-685.6, 558], [-685.6, 591.6], [-695.4, 594.6], [-696.9, 590.4], [-700.8, 588.9], ...[...SEAT_ARC].reverse(), [-700.6, 561], [-696.4, 558.8], [-695.6, 556.2], [-687, 556.2]];
@@ -59,10 +59,10 @@ export const COMMONS_TERRACE: readonly (readonly [number, number])[] = TERRACE_D
 const terracePaving: Pavement[] = [
   { points: TERRACE_DECK, y: SOUTH, tone: "commonsWalk", foundation: true },
   // The lower walk past the south west tower, a few steps down, and the walk between the south east tower and Hill Center.
-  { points: [[-686.2, 547.2], [-686.2, 552.9], [-697.6, 552.6], [-697.9, 547.2]], tone: "commonsWalk" },
+  { points: [[-686.2, 547.2], [-686.2, 554.4], [-697, 554.4], [-697.9, 551.8], [-697.9, 547.2]], tone: "commonsWalk" },
   { points: [[-685.9, 593], [-685.9, 604.5], [-696.5, 603], [-697, 594.4]], tone: "commonsWalk" },
 ];
-const terraceSteps: Stair = { u: -691.9, w: 556.2, axis: "w", flip: true, width: 4.4, minW: 4.4, y0: 3.78, rise: SOUTH - 3.78, risers: 6, tread: 0.36, landing: 0.5, tone: "commonsWalk", rails: true };
+const terraceSteps: Stair = { u: -691.9, w: 556.2, axis: "w", flip: true, width: 4.4, minW: 4.4, y0: 3.78, rise: SOUTH - 3.78, risers: 6, tread: 0.36, landing: 0.5, tone: "commonsWalk", rails: true, brickCheeks: true, slopedCheeks: true, cheekWidth: 0.3, cheekHeight: 0.3 };
 const terraceSeats: GardenItem[] = [[-701.8, 567.4], [-703.3, 571.6], [-703.7, 576.2], [-702.9, 580.8], [-701.2, 584.6]].flatMap(([u, w], i): GardenItem[] => [
   { kind: "table", tone: "cafe", u: u!, w: w! },
   ...[20, 110, 200, 290].map((a): GardenItem => {
@@ -178,7 +178,7 @@ export const COMMONS_CENTER: Readonly<Partial<Record<string, Massing>>> = {
     ],
     stairs: [
       { u: WEST_STAIRS, w: WEST_EDGE, axis: "w", y0: 2.67, rise: TERRACE - 2.67, flip: true, width: 4.18,
-        light: true, rails: true, brickCheeks: true, slopedCheeks: true, tread: 0.28, cheekWidth: 0.26, cheekHeight: 0.22 },
+        light: true, rails: true, brickCheeks: true, slopedCheeks: true, tread: 0.28, landing: 1, cheekWidth: 0.26, cheekHeight: 0.22 },
       terraceSteps,
     ],
     gardenWalls: [seat(SEAT_ARC, 0.5, true), seat(WEST_BED, 0.5, false), seat(EAST_BED, 0.5, false)],

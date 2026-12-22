@@ -78,10 +78,22 @@ Worked from fresh references: one front photo per house from the university's ho
 
 This pass was not scored. The scores above are for the earlier model.
 
+### Walkthrough check, same day
+
+Checked the district as an architect (geometry) and as a student (walking it), then fixed what failed:
+
+- Patio walls crossed the walk along every house. The patios now reach out as far as the aerials show (9 to 13 m), with open sides for the walk and the wall only round the lawn end.
+- Porch steps at East and West stood in that walk. Crawford's landing, and two new back doors, had hidden ledges of 0.6 to 0.8 m.
+- The ramp's inner rails met at its turns. The landings are longer and the ramp is 1.8 m wide.
+- Hank Ingram's two blank recesses are arched doors. Stambaugh's garden patio has a door. West, East, Memorial, Gillette, Murray, Crawford, Sutherland and Hank Ingram have a second way out. Memorial's and Gillette's follow the aerials, the others are assumed.
+- `public/world/paths.json` carries the retraced walks, so students, routes, lamps and the map follow them. 149 lidar trees moved up to 4 m, off walks, roads and patios (`tools/build/commonsTrees.ts`).
+
+`tests/unit/commons-logic.test.ts` keeps these rules: a way in for every building, no crossing rails or walls, no walk through a wall, clear widths for the avatar, no ledges at doors, no tree in a walk. `tests/e2e/commonsWalk.ts` walks to every door and along every house.
+
 ## Still open
 
+- No Commons building has an interior. Their doors say "Interior coming soon".
 - Stair riser counts, wall heights and planting are estimates from the aerials.
-- Hank Ingram's projecting bay window and arched recesses are simplified. The recesses are flat dark panels.
+- Hank Ingram's projecting bay window is left out.
 - North House's side stairs and the stairs between the upper and lower quads keep their mapped shape.
-- Walkers other than the player still follow the mapped lines, a metre or so off the retraced walks.
 

@@ -1,4 +1,4 @@
-// Pure: true where the Ingram Commons fits lay their own paving, stairs or ramp, so street benches and trees keep off them.
+// Pure: keeps street benches, trees and lamps off the paving, stairs, ramp and walks of The Ingram Commons.
 import { CAMPUS_FITS_COMMONS } from "../../shared/campusFitsCommons";
 import { COMMONS_CENTER } from "../../shared/commonsCenterFit";
 import { RAMP } from "../../shared/commonsGrounds";
@@ -32,8 +32,28 @@ function zones(): Zone[] {
   });
 }
 
-let cached: Zone[] | undefined;
+let cached: Zone[] | undefined, reach: Zone["box"] | undefined;
 export function onCommonsPaving(x: number, z: number): boolean {
   cached ??= zones();
+  reach ??= [0, 1, 2, 3].map((k) => (k < 2 ? Math.min : Math.max)(...cached!.map((c) => c.box[k]!))) as Zone["box"]; // most of campus is outside all of them
+  if (x < reach[0] || x > reach[2] || z < reach[1] || z > reach[3]) return false;
   return cached.some(({ ring, box }) => x >= box[0] && x <= box[2] && z >= box[1] && z <= box[3] && pointInRing(x, z, ring));
 }
+
+interface Way { kind: string; width: number; area?: boolean; points: readonly (readonly [number, number])[] }
+const AREA = { x: [250, 610], z: [-965, -650] } as const;
+export const inCommons = (x: number, z: number): boolean => x > AREA.x[0] && x < AREA.x[1] && z > AREA.z[0] && z < AREA.z[1];
+
+/** How far a point stands outside the edge of the nearest Commons walk or road (negative inside one). */
+export function commonsWayGap(paths: readonly Way[], kinds: readonly string[]): (x: number, z: number) => number {
+  const ways = paths.filter((p) => !p.area && kinds.includes(p.kind) && p.points.some(([x, z]) => inCommons(x, z)));
+  return (x, z) => {
+    let best = Infinity;
+    for (const p of ways) for (let i = 1; i < p.points.length; i++) {
+      const a = p.points[i - 1]!, b = p.points[i]!, dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+      best = Math.min(best, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) - p.width / 2);
+    }
+    return best;
+  };
+}
+export const COMMONS_WALK_KINDS = ["sidewalk", "steps"] as const;

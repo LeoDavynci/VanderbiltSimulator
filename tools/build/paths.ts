@@ -1,4 +1,5 @@
 // OSM ways -> public/world/paths.json (local meters). Run: npm run build:paths
+import { COMMONS_WALKS, COMMONS_WALK_WIDTH } from "../../shared/commonsWalks";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { toLocal } from "../../shared/coords";
 import { CONFIG } from "../../src/core/config";
@@ -55,6 +56,14 @@ const PATH_WIDTHS: Record<number, number> = {
   957722221: 5.5,
 };
 
+/** Puts the retraced Ingram Commons walks in place of the mapped ones, and adds the ones the map leaves out. */
+function retraceCommons(paths: PathOut[]): PathOut[] {
+  const lines = (id: string): PathOut[] => COMMONS_WALKS[id]!.lines.map((points, i) => ({ id: i ? `${id}#${i}` : id, kind: COMMONS_WALKS[id]!.kind, width: COMMONS_WALK_WIDTH, points: points.map(([x, z]) => [x, z]) }));
+  if (!paths.some((p) => p.id in COMMONS_WALKS)) return paths; // another map area, or a test's own ways
+  const added = Object.keys(COMMONS_WALKS).filter((id) => !id.startsWith("way/")).flatMap(lines);
+  return [...paths.flatMap((p) => p.id in COMMONS_WALKS ? lines(p.id) : [p]), ...added];
+}
+
 export function osmToPaths(els: OsmWay[]): PathOut[] {
   const out: PathOut[] = [];
   const toPts = (g: { lat: number; lon: number }[]) =>
@@ -78,7 +87,7 @@ export function osmToPaths(els: OsmWay[]): PathOut[] {
     out.push({ id: `way/${e.id}`, kind: c.kind, width: c.area ? 0 : width, points, ...(c.area ? { area: true as const } : {}) });
   }
   fitGreekRow(out);
-  return out;
+  return retraceCommons(out);
 }
 
 if (process.argv[1]?.endsWith("paths.ts")) {

@@ -45,7 +45,8 @@ export function pedimentedDoor(door: FittedDoor): { slabs: Slab[]; beams: Fitted
 
 export interface PatioFit { door: FittedDoor; start: number; width: number; straight: number; depth: number; gap: number; y?: number }
 
-/** Brick patio in front of a door: straight sides, then a half ellipse, edged by a low brick wall with a gap for the walk. */
+/** Brick patio in front of a door: straight sides, left open for the walk that passes along the house, then a half ellipse edged by a
+ *  low brick wall with a gap for the walk from the lawn. straight must reach past the far edge of the walk along the house. */
 export function brickPatio({ door, start, width, straight, depth, gap, y }: PatioFit): { pavements: Pavement[]; gardenWalls: GardenWall[]; gardenKit: GardenItem[] } {
   const half = width / 2, n = 16;
   const arc = Array.from({ length: n + 1 }, (_, i): Point => {
