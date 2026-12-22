@@ -145,7 +145,7 @@ body.is-touch .u-tag-btn kbd { display: none; }
 .u-race-text { font-size: 13px; }
 .u-race-row { display: flex; justify-content: center; gap: 8px; margin-top: 6px; }
 .u-race-row .u-btn { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 13px; }
-.u-map-race { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); width: 232px; padding: 14px 16px; border-left: 4px solid #3ddc84; z-index: 2; }
+.u-map-race { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); width: 260px; padding: 14px 16px; border: 1px solid rgba(61, 220, 132, .35); z-index: 2; }
 .u-map-race[hidden] { display: none; }
 .u-race-from { font-size: 13px; }
 .u-race-rank { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-variant-numeric: tabular-nums; }
