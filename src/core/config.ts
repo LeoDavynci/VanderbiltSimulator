@@ -96,6 +96,10 @@ export const CONFIG = {
       brick_kirkland_plain: { base: [0.7, 0.4, 0.3], line: [0.72, 0.68, 0.6] },
       brick_kirkland_top: { base: [0.7, 0.4, 0.3], line: [0.72, 0.68, 0.6] }, // Kirkland Hall top storey: same brick, small paired lights between white bands
       brick_garland_plain: { base: [0.63, 0.34, 0.25], line: [0.74, 0.7, 0.62] }, // opt-in: Garland Hall 2025 addition, pale orange brick of the south pavilion, no windows (openings are fitted)
+      // opt-in: Garland Hall from the user's walking video (December 2026): joint colour, and the mean brick colour. Brick shades are in garlandMasonry.
+      brick_garland_pavilion: { base: [0.66, 0.42, 0.29], line: [0.92, 0.82, 0.67] }, // 2025 pavilion, warm orange brown
+      brick_garland_hall: { base: [0.52, 0.28, 0.21], line: [0.63, 0.51, 0.43] }, // historic wings, red brown
+      stone_garland: { base: [0.9, 0.85, 0.72], line: [0.74, 0.68, 0.56] }, // cream ashlar base course of the pavilion
       // opt-in: Divinity School and Benton Chapel (1959), dark red-brown brick with a purple cast, read by eye from the Google Earth
       // frames in the private reference folder (sunlit gable ends read warmer, shaded faces purple-grey; this sits between)
       brick_divinity: { base: [0.6, 0.3, 0.245], line: [0.66, 0.6, 0.55] }, // punched windows
@@ -221,6 +225,19 @@ export const CONFIG = {
     kirklandStone: { courses: 11, blocks: 5, joint: 3, variation: 0.26 },
     calhounAshlar: { courses: 6, blocks: 3, joint: 2, variation: 0.07 }, // opt-in limestone_calhoun: smooth coursed ashlar per window bay, joint in texture pixels
     lawStone: { courses: 16, blocks: 7, joint: 2, variation: 0.42 }, // Law School tower base: smaller, rougher bush hammered blocks (13-sv-north) // Kirkland ground storey stone, per window bay; joint in texture pixels
+    // Garland Hall masonry tile (src/world/garlandMasonry.ts): size in pixels, width and height in meters. Brick: courses and Flemish
+    // bond periods per tile, stretcher share of a period, joint in meters, shades with their share of the bricks. Ashlar: course
+    // heights in order (repeated), block length range and joint in meters.
+    garlandMasonry: { size: 1024, width: 9.6, height: 7.68, seed: 2025, courses: 96, periods: 30, stretcher: 0.64, joint: 0.021, variation: 0.14,
+      ashlarCourses: [0.3, 0.15, 0.22, 0.38, 0.15, 0.3, 0.2], ashlarRepeats: 4, ashlarLength: [0.35, 0.95] as const, ashlarJoint: 0.016, ashlarVariation: 0.1,
+      shades: {
+        brick_garland_pavilion: [
+          { tone: [0.72, 0.41, 0.26] as const, share: 5 }, { tone: [0.78, 0.52, 0.35] as const, share: 3 }, { tone: [0.61, 0.3, 0.21] as const, share: 3 },
+          { tone: [0.4, 0.24, 0.21] as const, share: 1.2 }, { tone: [0.66, 0.57, 0.46] as const, share: 1 }],
+        brick_garland_hall: [
+          { tone: [0.53, 0.26, 0.19] as const, share: 5 }, { tone: [0.6, 0.33, 0.24] as const, share: 3 }, { tone: [0.46, 0.21, 0.17] as const, share: 3 },
+          { tone: [0.36, 0.2, 0.19] as const, share: 1.2 }],
+      } },
     rothschildMasonry: {
       size: 1024, width: 25.6, height: 8.32, columns: 112, courses: 104, clinker: [0.43, 0.30, 0.28] as const,
       seed: 305, variation: 0.21, clinkerFraction: 0.09, joint: 0.9,
@@ -301,6 +318,13 @@ export const CONFIG = {
       garlandCoral: [0.88, 0.44, 0.4, 1] as const, garlandCoralDeep: [0.56, 0.25, 0.23, 1] as const, garlandSlate: [0.36, 0.38, 0.42, 1] as const, // garlandSlate: opt-in darker slate for the Garland hip
       garlandCurtain: [0.56, 0.74, 0.88, 1] as const, garlandCurtainSky: [0.72, 0.86, 0.97, 1] as const, garlandCurtainDark: [0.3, 0.4, 0.46, 1] as const,
       garlandBronze: [0.23, 0.25, 0.26, 1] as const, garlandPane: [0.2, 0.27, 0.32, 1] as const, garlandMetal: [0.8, 0.82, 0.83, 1] as const, garlandGableBrick: [0.57, 0.33, 0.26, 1] as const,
+      // opt-in Garland Hall refit against the user's walking video (December 2026): deep red panels and their joints, black frames, dark
+      // rooms behind the ground floor glass, the lobby wall, green tinted round columns, warm light lines, window shades and the
+      // unlit glass under them, carved stone blocks and the oak south doors
+      garlandRedBrick: [0.49, 0.26, 0.2, 1] as const, garlandDarkGlass: [0.11, 0.15, 0.15, 1] as const, garlandMaroon: [0.7, 0.25, 0.27, 1] as const, garlandMaroonDeep: [0.27, 0.09, 0.1, 1] as const, garlandBlack: [0.085, 0.085, 0.09, 1] as const,
+      garlandInside: [0.1, 0.095, 0.09, 1] as const, garlandLobby: [0.3, 0.32, 0.31, 1] as const, garlandGreen: [0.5, 0.72, 0.6, 1] as const,
+      garlandGlow: [1, 0.86, 0.6, 1] as const, garlandShade: [0.74, 0.8, 0.74, 1] as const, garlandDim: [0.2, 0.25, 0.28, 1] as const,
+      garlandCarved: [0.93, 0.87, 0.73, 1] as const, garlandOak: [0.66, 0.4, 0.19, 1] as const,
       // opt-in Divinity School: pale green weathered copper (verdigris) roofs and spire, the gable-end brick, the dark of the pierced and
       // louvered openings, and its pale slat tone (read by eye from the Google Earth frames, data/reference/divinity)
       verdigris: [0.5, 0.72, 0.64, 1] as const, divinityBrick: [0.57, 0.29, 0.235, 1] as const, buttrickBrick: [0.72, 0.4, 0.315, 1] as const, buttrickStone: [0.95, 0.89, 0.76, 1] as const, buttrickBronze: [0.22, 0.19, 0.165, 1] as const, buttrickGlass: [0.27, 0.37, 0.51, 1] as const, buttrickGranite: [0.62, 0.56, 0.52, 1] as const, buttrickBronzeCast: [0.3, 0.22, 0.15, 1] as const, /* buttrick*: opt-in Buttrick Hall cream limestone, bronze sash frames, blue grey glass, statue pedestal granite and cast bronze */ divinityLanding: [0.44, 0.43, 0.41, 1] as const, divinityDark: [0.12, 0.11, 0.11, 1] as const, divinitySlat: [0.6, 0.5, 0.45, 1] as const,
@@ -401,7 +425,7 @@ export const CONFIG = {
     loggia: { inset: 0.33, radius: 0.23, fascia: 0.62 },
     portico: { cornice: { capOver: 0.27, capHeight: 0.28, lipOver: 0.14, lipHeight: 0.16 }, corinthian: { radius: 0.55, base: 0.71, capital: 0.72, entablature: 0.93, leafCount: 8 }, inset: 0.65, shaftRadius: 0.36, baseRadius: 0.49, plinth: 0.28, capital: 0.32, entablature: 0.64, segments: 12, oculus: { center: 0.43, radius: 0.47, fanWidth: 0.98, trim: 0.13 } },
     ramp: { skirt: 0.3, railHeight: 0.95, railSize: 0.055, postSpacing: 1.3, groundPostSpacing: 1 },
-    parapetGable: { thick: 0.55, out: 0.14, foot: 0.6, coping: 0.2, copingOver: 0.06 }, // opt-in masonry parapet gable (Massing.parapetGables): wall depth, proud of the face, overlap below the shoulder, stone coping height and overhang, meters
+    parapetGable: { thick: 0.55, out: 0.14, foot: 0.6, coping: 0.2, copingOver: 0.06, skin: 0.008 }, // opt-in masonry parapet gable (Massing.parapetGables): wall depth, proud of the face, overlap below the shoulder, stone coping height and overhang, meters
     hood: { samples: 12, frame: 0.28, projection: 0.12, panelOver: 0.03, panelFoot: 0.3 }, // stone arch hood over a recessed panel, meters
     archDoor: { fanlight: { margin: 0.095, spokes: 8, rows: 3, columns: 4 }, samples: 10, frame: 0.23, projection: 0.08, leafOffset: 0.025, glazing: { span: 0.6, sill: 0.38, paneH: 0.13, gap: 0.035, rows: 3, columns: 2, depth: 0.01 } },
     plazaLift: 0.18, plazaSegs: 14, // brick plaza half disc: lift over terrain (above the 0.16 curb so roads never cover it), arc segments

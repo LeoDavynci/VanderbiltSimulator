@@ -208,7 +208,7 @@ function garlandViews(): View[] {
     return { name: `fit-garland-${angle}`, pos: at(cu - Math.cos(a) * 55, cw + Math.sin(a) * 55, 2.5), target: at(cu, cw, 14) };
   });
   return [...eye,
-    { name: "fit-garland-addition", pos: at(-200, 182, 10), target: at(-173, 159, 11), hour: 9 },
+    { name: "fit-garland-addition", pos: at(-200, 182, 10), target: at(-173, 156, 11), hour: 9 },
     { name: "fit-garland-portal", pos: at(-175.3, 102, 3.4), target: at(-171.5, 123.2, 8), hour: 15 },
     { name: "fit-garland-bird-west", pos: at(cu + 30, cw - 70, 75), target: at(cu, cw, 4) },
     // Straight down with north at the top of the frame, like earth-topdown: the eye sits a hair south of the target.
@@ -221,6 +221,15 @@ function garlandViews(): View[] {
     { name: "fit-garland-photo-0901", pos: at(-129, 164.6, 1.7), target: at(-155, 150, 11), hour: 10 },
     // Matches web img0897: north of the north end looking south at the glass behind the pavilion.
     { name: "fit-garland-photo-0897", pos: at(-118, 136, 1.7), target: at(-150, 146, 9), hour: 10 },
+    // Eye positions of the user's walking video (December 2026): south face, east return and red wing, ground floor glass,
+    // glass end with the historic gable, and the lobby doors.
+    { name: "fit-garland-video-013", pos: at(-221, 160, 1.6), target: at(-198, 144, 9.5), hour: 12 },
+    { name: "fit-garland-video-021", pos: at(-213.8, 161.5, 1.6), target: at(-196, 152, 10.5), hour: 12 },
+    { name: "fit-garland-video-064", pos: at(-183, 161.2, 1.6), target: at(-172, 156, 5.5), hour: 11 },
+    { name: "fit-garland-video-075", pos: at(-172, 167, 1.6), target: at(-164, 156, 4), hour: 11 },
+    { name: "fit-garland-video-103", pos: at(-150.5, 161.4, 1.6), target: at(-152, 156, 3.6), hour: 11 },
+    { name: "fit-garland-video-109", pos: at(-146.5, 161, 1.6), target: at(-148, 143, 4.5), hour: 10 },
+    { name: "fit-garland-video-116", pos: at(-141.5, 152, 1.7), target: at(-147, 142.5, 3.2), hour: 13 },
     // Rock garden close-ups (shared/garlandGarden): the east walk looking south along the rain garden, the check
     // dams near the south pavilion, the north boulders, the limestone pillar and seat blocks, and straight down on the bed.
     { name: "fit-garland-garden-walk", pos: at(-147, 164.8, 1.7), target: at(-176, 161.8, 0), hour: 11 },
