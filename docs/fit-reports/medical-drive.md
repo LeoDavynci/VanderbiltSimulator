@@ -30,6 +30,39 @@ The panoramas have different dates. The Jim Ayers Tower and two-level link follo
 
 The library has transparent panels, lighting strips, floor edges and furniture visible behind the glass. The shader blends the view through the pane with reflections from simplified nearby building envelopes, the sky and sunlight. It does not capture moving objects. Bridge decks and façades have collision geometry. This pass adds exterior views and preserves the game's entrance behavior. It does not add hospital interiors or accessible bridge routes.
 
+## Medical center rebuilt, 22 December 2026
+
+Fixes applied, not scored. The buildings below were compared with the game from the same camera positions. No construction is drawn.
+
+![Labelled map of the medical center](../images/medical-center-map.png)
+
+| Building | What the sources say | What was wrong in the game | Parts |
+|---|---|---|---|
+| Vanderbilt University Hospital | Opened 1980. Two brick towers with cut, projecting corners, stepping back at 22 and 31 m, roofs at 47 m. Critical Care Tower, 11 storeys, opened Nov 2009 | One long slab reaching too far north. Four bridges up to 19 m out of place, the fifth (three glazed floors) missing | `shared/fitVanderbiltHospital.ts` |
+| The Vanderbilt Clinic | Opened Feb 1988. Cut corners, light court, two roof levels, brown gravel roofs | Square corners, grey roofs, blank ground floor | `shared/fitVanderbiltClinic.ts` |
+| Light Hall | 1977 brick block. Three research floors of Medical Research Building IV on top, 2008 | No glass floors, no metal stair shaft | `shared/fitLightHall.ts` |
+| Langford Auditorium and MRB IV | Five research and two animal-care floors over the auditorium, 2008 | The pale precast lift slab was dark glass | `src/world/langfordExterior.ts` |
+| Robinson Research Building | 1989, eight storeys, first Medical Research Building | Plain tan block | `shared/fitMedicalResearch.ts` |
+| Preston Research Building | Dedicated 1993, eight storeys | Plain tan block without the bowed glass end, cream base, plant floor and six stacks | `shared/fitMedicalResearch.ts` |
+| Medical Center East, South Tower | 2004, Bill Wilkerson Center | Stacked boxes. Rounded corners, planted terrace and cream podium were missing | `shared/fitEastSouthTower.ts` |
+| Medical Center East, North Tower | Opening year not found | Stair tower about 10 m off, southeast corner square | `shared/fitMedicalDrive.ts` |
+| Medical Arts | 1955 | Tan. It is red brick with eleven cream piers | `shared/fitMedicalSites.ts` |
+| Children's Hospital | Sources differ on 2003 or 2004 | Rooftop helipad was missing. The rest of its roof is still simple | `shared/fitMedicalDrive.ts` |
+
+| Source | Date | Used for |
+|---|---|---|
+| Google Earth 3D view | stamped 12 Oct 2025 in most frames | shapes, colours, window rhythm |
+| USGS laser roof heights, 0.5 m | as in the repo | plans, roof levels, bridge positions |
+| [Chronology of major buildings at VUMC](https://houseorgan.newsarchive.vumc.org/archive/HO1208/buildings.htm) and [growth photos](https://news.vumc.org/reporter-archive/photos-growth-track-at-vanderbilt-medical-center/) | 2009 and earlier | years, photos of the Wilkerson Center, care tower, Preston and MRB IV |
+| [Opening of MRB IV and Langford](https://news.vumc.org/2008/06/12/celebrations-mark-opening-of-vanderbilt-research-building-langford-auditorium-56757/) | 12 Jun 2008 | floors added over Light Hall and Langford |
+| [Critical Care Tower update](https://news.vumc.org/reporter-archive/critical-care-tower-on-track-for-november-debut/) | 2009 | storeys, opening |
+| [Preston building renaming](https://news.vumc.org/reporter-archive/research-building-renamed-to-honor-frances-prestons-efforts-in-cancer-fight/) | archive | history of the two research buildings |
+
+Street View did not load during this pass, so ground floors that were not in the earlier walking videos are estimates: window sizes, the
+Light Hall and Wilkerson Center doors, and the drop-off canopy on 21st Avenue. The west side of Medical Arts is assumed to match the east.
+
+Rows of glazing on these buildings come from `Massing.wallBands`, drawn by `src/world/wallBands.ts`.
+
 ## Jim Ayers Tower rebuilt, 22 December 2026
 
 Fixes applied, not re-scored. Parts live in `shared/fitAyersTower.ts`.

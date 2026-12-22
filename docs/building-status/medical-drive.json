@@ -41,7 +41,8 @@
       ],
       "score": null,
       "pushes": [
-        "Dec 17: fit/medical-center-drive, Medical Center Drive frontage"
+        "Dec 17: fit/medical-center-drive, Medical Center Drive frontage",
+        "Dec 22: stevenson-medical-center-update, rebuilt from the laser roof survey and Google Earth of Oct 2025, not scored"
       ]
     },
     {
@@ -51,7 +52,8 @@
       ],
       "score": null,
       "pushes": [
-        "Dec 17: fit/medical-center-drive, Medical Center Drive frontage"
+        "Dec 17: fit/medical-center-drive, Medical Center Drive frontage",
+        "Dec 22: stevenson-medical-center-update, rebuilt from the laser roof survey and Google Earth of Oct 2025, not scored"
       ]
     },
     {
@@ -61,7 +63,8 @@
       ],
       "score": null,
       "pushes": [
-        "Dec 17: fit/medical-center-drive, Medical Center Drive frontage"
+        "Dec 17: fit/medical-center-drive, Medical Center Drive frontage",
+        "Dec 22: stevenson-medical-center-update, rebuilt from the laser roof survey and Google Earth of Oct 2025, not scored"
       ]
     },
     {
@@ -72,7 +75,8 @@
       "score": null,
       "pushes": [
         "Dec 17: fit/medical-center-drive, Medical Center Drive frontage",
-        "Dec 22: stevenson-medical-center-update, Jim Ayers Tower rebuilt from recent images, not re-scored"
+        "Dec 22: stevenson-medical-center-update, Jim Ayers Tower rebuilt from recent images, not re-scored",
+        "Dec 22: stevenson-medical-center-update, rebuilt from the laser roof survey and Google Earth of Oct 2025, not scored"
       ]
     },
     {
@@ -94,7 +98,38 @@
       "score": null,
       "done": false,
       "pushes": [
-        "Dec 17: fit/medical-center-drive, Pierce Avenue frontage only"
+        "Dec 17: fit/medical-center-drive, Pierce Avenue frontage only",
+        "Dec 22: stevenson-medical-center-update, rooftop helipad"
+      ]
+    },
+    {
+      "name": "Light Hall",
+      "buildings": [
+        "way/544597164"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 22: stevenson-medical-center-update, rebuilt from the laser roof survey and Google Earth of Oct 2025, not scored"
+      ]
+    },
+    {
+      "name": "Robinson Research Building",
+      "buildings": [
+        "way/370611113"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 22: stevenson-medical-center-update, rebuilt from the laser roof survey and Google Earth of Oct 2025, not scored"
+      ]
+    },
+    {
+      "name": "Preston Research Building",
+      "buildings": [
+        "way/370611114"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 22: stevenson-medical-center-update, rebuilt from the laser roof survey and Google Earth of Oct 2025, not scored"
       ]
     }
   ]

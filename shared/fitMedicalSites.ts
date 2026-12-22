@@ -1,4 +1,6 @@
-import type { Override } from "./buildingSpecs";
+import type { Override, Slab, WallBand } from "./buildingSpecs";
+import { LIGHT_HALL } from "./fitLightHall";
+import { PRESTON, ROBINSON } from "./fitMedicalResearch";
 import { exterior, site } from "./siteFit";
 
 const rehab = site(3.2, -1089, 106);
@@ -7,6 +9,9 @@ const arts = site(6.6, -613, 286);
 const white = { roofColor: "membrane", parapet: true } as const;
 
 export const MEDICAL_SITES: Record<string, Override> = {
+  "way/544597164": { ...exterior("light-hall", "F3", "brick_mcn_plain", 11, LIGHT_HALL), confidence: "medium", needsPhoto: false },
+  "way/370611113": { ...exterior("robinson-research", "F6", "brick_mcn_plain", 8, ROBINSON), confidence: "medium", needsPhoto: false },
+  "way/370611114": { ...exterior("preston-research", "F6", "brick_mcn_plain", 8, PRESTON), confidence: "medium", needsPhoto: false },
   // Leave the garden between the rounded west wing and the diagonal east wing open.
   "way/544658950": exterior("stallworth", "F6", "concrete_mrb", 3, {
     ...rehab.entry("west", [2, -37], 0.95, [[3.3, -57.5], [2, -42]], 2.6, 2.85, 2.4),
@@ -37,13 +42,29 @@ export const MEDICAL_SITES: Record<string, Override> = {
       psych.plant(5, 23, -30, -27, 15.3, 17.6),
     ],
   }),
-  "way/370611108": exterior("medical-arts", "F6", "var_mid_buff", 6, {
-    ...arts.entry("east", [0, 9], 0.17, [[0, 11.9]], 2.25, 2.9, 1.8),
-    bayWidth: 3.05,
+  // Medical Arts, 1955: six window storeys of red brick between eleven cream piers on both long sides, blank ends, brick plant room.
+  // Google Earth 3D dated 10/12/2025, roof heights from the lidar.
+  "way/370611108": exterior("medical-arts", "F6", "brick_mcn_plain", 6, {
+    ...arts.entry("east", [0, 9], 0.17, [[0, 11.9]], 2.25, 2.9, 0),
     volumes: [
-      arts.flat(-30.5, 30, -9.5, 9, 23.5, { floors: 6, parapet: true, groundFacade: "stone_owen" }),
-      arts.plant(-4, 9, -8, 7, 23.5, 28.7), arts.plant(-11, -5, 0, 7, 23.5, 29.8),
-      arts.plant(-9, -4, -8, -1, 23.5, 28.7),
+      arts.flat(-30.5, 30, -9.5, 9, 23.5, { bands: [], roofColor: "recBrown" }),
+      arts.flat(-4, 9, -8, 7, 28.7, { y0: 23.5, bands: [], roofColor: "recBrown" }),
+      arts.plant(-11, -4, -1, 7, 23.5, 29.6),
+      arts.flat(10, 24, -2, 1, 25, { y0: 23.5, bands: [], roofColor: "recBrown" }),
     ],
+    slabs: [
+      ...Array.from({ length: 11 }, (_, i): Slab[] => [9, -9.95].map((w): Slab => {
+        const u = -30.1 + i * 5.97;
+        return { ...arts.bounds(u - 0.35, u + 0.35, w, w + 0.45), y0: -0.6, h: 24.3, tone: "medCream" };
+      })).flat(),
+      ...[9, -9.9].map((w): Slab => ({ ...arts.bounds(-30.5, 30, w, w + 0.4), y0: 22.9, h: 0.75, tone: "medCream" })),
+      // Bronze hood over the 21st Avenue door.
+      { ...arts.bounds(-2.1, 2.1, 9, 12.2), y0: 3.3, h: 0.9, tone: "stripDeck" },
+      ...[-1.9, 1.9].map((u): Slab => ({ ...arts.bounds(u - 0.12, u + 0.12, 11.9, 12.1), y0: 0, h: 3.3, tone: "iron" })),
+    ],
+    wallBands: ([[[30, 9], [-30, 9]], [[-30, -9.5], [30, -9.5]]] as [number, number][][]).flatMap((side, i): WallBand[] => [
+      { path: side.map(arts.point), y: [5.1, 8.3, 11.5, 14.7, 17.9, 20.9], h: 1.55, glass: "blue", frame: "cream", pitch: 0.62, bays: { width: 5.1, every: 5.97 } },
+      ...(i === 0 ? [{ path: side.map(arts.point), y: [1], h: 2.4, glass: "dark", frame: "cream", pitch: 1.3, bays: { width: 3.6, every: 5.97 } } as WallBand] : []),
+    ]),
   }),
 };

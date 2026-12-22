@@ -81,17 +81,29 @@ export function addLangford(roofs: MeshData, grid: number, baseY: number, ground
     }
   }
 
+  // The lift and stair slab of the research tower is pale precast: joints on every floor and narrow window columns near its corners.
+  function precast({ panel }: Wall, a: number, b: number, y: number, top: number, columns: readonly number[]) {
+    panel(a, b, y, top, 0.05, stone);
+    for (let h = top - 4.05; h > y; h -= 4.05) {
+      panel(a, b, h, h + 0.05, 0.065, seam);
+      for (const c of columns) {
+        panel(c - 0.72, c + 0.72, h + 1.05, h + 3.05, 0.07, dark);
+        panel(c - 0.72, c + 0.72, h + 1.05, h + 3.05, 0.1, window);
+      }
+    }
+  }
+
   const towerEast = wall("east", 124.3), towerNorth = wall("north", -579.5);
   grille(towerEast, -604.5, -579.5, 14.87, 18.46);
   grille(towerNorth, 69, 124.3, 14.87, 18.46);
   labs(towerEast, -604.5, -579.5, 18.46, 54.1);
   labs(towerEast, -617, -604.5, 16.1, 65.1);
   labs(towerNorth, 61.6, 124.3, 18.46, 54.1);
-  labs(wall("north", -604.5), 67.9, 124.3, 54.1, 65.1);
+  precast(wall("north", -604.5), 67.9, 124.3, 54.1, 65.1, []);
   labs(wall("west", 61.6), -604.5, -579.5, 3.8, 54.1);
-  labs(wall("west", 67.9), -617, -604.5, 9.5, 65.1);
-  labs(wall("south", -617), 67.9, 94, 9.5, 65.1);
-  labs(wall("south", -617), 115, 124.3, 9.5, 65.1);
+  precast(wall("west", 67.9), -617, -604.5, 9.5, 65.1, [-615.2]);
+  precast(wall("south", -617), 67.9, 94, 9.5, 65.1, [70, 73.4]);
+  precast(wall("south", -617), 94, 124.3, 9.5, 65.1, [118.8, 122.2]);
   labs(towerNorth, 61.6, 69, 0.3, 18.46);
   towerNorth.rib(124.27, 124.376, 18.46, 54.13, -0.04, 0.078, metal);
   towerNorth.rib(61.52, 61.644, 0.3, 54.13, -0.04, 0.078, metal);

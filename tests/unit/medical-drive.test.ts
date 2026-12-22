@@ -22,11 +22,11 @@ import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
 import { addMedicalDrive } from "../../src/world/medicalDrive";
 
 describe("Medical Center Drive", () => {
-  it("puts all six spans across both edges of the mapped drive with room for vehicles", () => {
+  it("puts all seven spans across both edges of the mapped drive with room for vehicles", () => {
     const paths: { id: string; width: number; points: Pt[] }[] = JSON.parse(readFileSync("public/world/paths.json", "utf8"));
     const drive = paths.find((p) => p.id === "way/750333729")!;
     expect(drive.width).toBeCloseTo(10.8);
-    expect([...hospitalLinks, ...clinicLinks]).toHaveLength(6);
+    expect([...hospitalLinks, ...clinicLinks]).toHaveLength(7);
     for (const [owner, links] of [
       [HOSPITAL, hospitalLinks],
       [CLINIC, clinicLinks],

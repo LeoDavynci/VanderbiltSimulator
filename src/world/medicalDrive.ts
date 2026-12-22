@@ -73,15 +73,14 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
     }
     for (const top of [y, y + h]) beam([...pt(0, depth), top], [...pt(1, depth), top], 0.105, 0.075, frame);
   }
-  function crossing([u, bottom, width, w0, w1, kind]: Link) {
+  function crossing([u, bottom, width, w0, w1, kind, top]: Link) {
     const span = w1 - w0,
       w = (w0 + w1) / 2,
       truss = kind === "truss",
       garage = kind === "garage";
-    const layers = truss || garage ? 2 : 1,
-      pitch = truss ? 4.1 : garage ? 3.55 : 5.1;
-    const top = bottom + pitch * layers,
-      cover = truss ? 0.54 : garage ? 1.04 : 1.64;
+    const layers = truss || garage ? Math.max(2, Math.round((top - bottom) / 4.1)) : 1,
+      pitch = (top - bottom) / layers;
+    const cover = truss ? 0.54 : garage ? 1.04 : pitch * 0.32;
     const cladding = garage ? iron : kind === "ribbon" ? concrete : silver;
     for (const y of [bottom, top - cover]) box(u, w, y, width, span, cover, cladding, roofs);
     for (let j = 0; j < layers; j++) {
@@ -155,7 +154,7 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
     for (const link of hospitalLinks) crossing(link);
 
     crossingPaint(-593, 213.2);
-    box(-607.1, 199.3, -0.5, 1.1, 1.2, 8.6, brick, roofs);
+    box(-607.1, 199.3, -0.5, 1.1, 1.2, 5.1, brick, roofs);
     // Wrap the retaining wall over the drop at the edge of the planter.
     box(-603.93, 197.52, -0.6, 0.45, 1.62, 4.32, brick, roofs);
     box(-603.93, 197.52, 3.72, 0.52, 1.73, 0.15, cream);
@@ -165,21 +164,10 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
     box(-598.9, 196.68, 5.49, 10.55, 0.09, 0.09, iron);
     for (let i = 0; i < 49; i++) box(-604.12 + 0.217 * i, 196.68, 4.64, 0.048, 0.05, 0.88, iron);
     ribbon([-598, 192.5], [-604.9, 199.4], 5.44, 1.97, bronze, 1.38);
-    // The main block changes from bronze ribbon windows above the valet
-    // court to pale panels above the emergency wing.
-    for (const y of [9.1, 13.35, 17.6, 22.25, 26.48, 30.71, 34.94, 39.17, 43.4]) {
-      const high = y > 20;
-      ribbon([-609.6, 204.1], [-700.7, 204.1], y, 1.79, bronze, 1.38);
-      ribbon([-598, 192.5], [-609.6, 204.1], y, 1.79, bronze, 1.38);
-      ribbon([-598, 172.9], [-598, 192.5], y, 1.79, bronze, 1.38);
-      ribbon([-700.7, 204.1], [-764.4, 204.1], y, 1.82, high ? blue : clear, 1.48, silver);
-      if (!high) for (let j = 0; j < 10; j++) box(-648, 204.235, y + j * 0.17, 65, 0.093, 0.068, iron);
-      if (high) {
-        // Return the ribbon onto the exposed west shoulder of the 1211 block.
-        ribbon([-612, 172.9], [-598, 172.9], y, 1.79, bronze, 1.38);
-        box(-598.02, 183.05, y - 0.3, 0.12, 21.4, 0.12, trim);
-      }
-      if (high) for (let u = -760; u < -701; u += 5.1) box(u, 204.22, y - 0.18, 0.43, 0.24, 2.2, cream);
+    // The emergency wing has fine louvres across its lower window strips.
+    for (const y of [9.1, 13.35, 17.6]) {
+      box(-735, 204.33, y + 0.2, 62, 0.1, 0.07, iron);
+      box(-735, 204.33, y + 2, 62, 0.1, 0.07, iron);
     }
     for (let i = 1; i < hospitalPiers.length; i++) {
       const u = hospitalPiers[i]! - 4;
@@ -199,7 +187,7 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
     canopy(-756, -717, 204.12, 3.71, 5.53);
     box(-733, 207.85, 5.59, 14.05, 0.2, 1.01, cream);
     box(-748, 204.06, 4.55, 14.1, 0.31, 1.02, red);
-    for (const u of [-616, -680]) box(u, 204, 5.04, 7.1, 0.32, 1.23, cream);
+    for (const u of [-680]) box(u, 204, 5.04, 7.1, 0.32, 1.23, cream);
     for (const u of [-621, -629, -637, -661]) {
       box(u, 201.25, -0.32, 5.5, 2.4, 1.48, concrete, roofs);
       box(u, 202.41, 2.12, 5.6, 0.085, 0.08, iron);
@@ -249,12 +237,9 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
     box(-594, 247.5, -1, 17, 7, 4.8, blackGlass, roofs);
   }
   function eastSouth() {
-    for (const y of [4.6, 8.8, 13, 17.2, 21.4, 25.6, 29.8, 34, 38.2, 42.4]) {
-      const w = y < 42 ? 224.9 : 228.8;
-      ribbon([-718.9, w], [-682.5, w], y, 2.05, bronze, 1.5);
-      ribbon([-731.9, 224.9], [-718.9, 224.9], y, 2.05, bronze, 1.5);
-    }
-    for (let j = 0; j < 7; j++) box(-723.6, 224.68, 4.4 + j * 0.16, 8.6, 0.19, 0.07, iron);
+    // Louvred panel on the stair tower, clear glazing over the drive entrance.
+    for (let j = 0; j < 7; j++) box(-725, 219.8, 4.6 + j * 0.16, 8.6, 0.12, 0.07, iron);
+    ribbon([-691, 224.9], [-683, 224.9], 3.55, 0.75, clear, 1.4, silver);
   }
   function ayers() {
     for (const { a, b, y, floors } of AYERS_GLASS)
@@ -272,11 +257,11 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
   function clinic() {
     for (const link of clinicLinks) crossing(link);
     for (const y of [5.86, 10.14, 14.42]) {
-      ribbon([-767, 201.5], [-825.5, 201.5], y, 1.97, bronze, 1.49);
+      ribbon([-772.5, 201.5], [-825.5, 201.5], y, 1.97, bronze, 1.49);
       ribbon([-825.5, 202.4], [-852, 175.5], y, 1.97, clear, 1.55, silver);
-      ribbon([-870, 195.6], [-898.3, 195.6], y, 1.97, bronze, 1.41);
+      if (y < 12) ribbon([-870, 195.6], [-898.3, 195.6], y, 1.97, bronze, 1.41);
     }
-    for (let u = -820; u < -767; u += 7.4) box(u, 202, -0.3, 0.89, 1.3, 18.9, brick, roofs);
+    for (let u = -820; u < -772; u += 7.4) box(u, 202, -0.3, 0.89, 1.3, 18.1, brick, roofs);
     for (let i = 0; i <= 5; i++) {
       const u = -825.5 - i * 5.3,
         w = 202.4 - i * 5.38;
@@ -304,9 +289,9 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
       addGroundPavement(detail, [edge(a, 2.62), edge(b, 2.62), edge(b, -2.62), edge(a, -2.62)], 0.19, [0.3, 0.3, 0.29, 1], grade);
     }
     // Return the glazing over the covered unloading lane.
-    for (const y of [6.1, 10.36, 14.62]) ribbon([-857.5, 175.6], [-857.5, 195.6], y, 1.86, bronze, 1.53);
+    for (const y of [6.1, 10.36]) ribbon([-857.5, 176.5], [-857.5, 195.6], y, 1.86, bronze, 1.53);
     for (let u = -868; u < -856; u += 4.6) box(u, 195, -0.4, 0.9, 0.94, 5.68, brick, roofs);
-    for (let u = -897; u < -870; u += 6) box(u, 195.85, -0.4, 0.88, 0.88, 18.25, brick, roofs);
+    for (let u = -897; u < -870; u += 6) box(u, 195.85, -0.4, 0.88, 0.88, 13.7, brick, roofs);
     crossingPaint(-855, 214.6);
     canopy(-822, -788, 201.6, 3.29, 4.73);
   }

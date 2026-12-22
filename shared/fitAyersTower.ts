@@ -115,16 +115,3 @@ export const AYERS_PAVEMENTS: Pavement[] = [
   { points: [[-764.8, 256.1], [-745.6, 256.1], [-745.6, 289], [-757.5, 291], [-764.8, 282]], tone: "patio" },
   { points: [[-784.4, 268.7], [-764.8, 268.7], [-764.8, 272.6], [-784.4, 272.6]], tone: "patio" },
 ];
-
-// Medical Center East, South Tower: the tall dark glass corner over 21st Avenue beside the lobby (VUMC views above). Same grid.
-const CORNER = { u: [-738.4, -730.2] as Span, w: [272.4, 279.5] as Span, y: 8.6, h: 19.6 };
-export const EAST_CORNER_GLASS: Slab[] = [
-  { u: [-738.48, -738.4], w: CORNER.w, y0: CORNER.y, h: CORNER.h, tone: "stvGlass" },
-  { u: CORNER.u, w: [279.5, 279.58], y0: CORNER.y, h: CORNER.h, tone: "stvGlass" },
-  ...steps(CORNER.w[0], CORNER.w[1], 5).map((w): Slab => ({ u: [-738.56, -738.46], w: [w - 0.05, w + 0.05], y0: CORNER.y, h: CORNER.h, tone: "slate" })),
-  ...steps(CORNER.u[0], CORNER.u[1], 6).map((u): Slab => ({ u: [u - 0.05, u + 0.05], w: [279.56, 279.66], y0: CORNER.y, h: CORNER.h, tone: "slate" })),
-  ...steps(CORNER.y, CORNER.y + CORNER.h, 10).flatMap((y): Slab[] => [
-    { u: [-738.56, -738.46], w: CORNER.w, y0: y - 0.05, h: 0.1, tone: "slate" },
-    { u: CORNER.u, w: [279.56, 279.66], y0: y - 0.05, h: 0.1, tone: "slate" },
-  ]),
-];

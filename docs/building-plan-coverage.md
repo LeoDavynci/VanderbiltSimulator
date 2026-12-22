@@ -8,9 +8,9 @@ Excluded after demolition: Community Partnership House, Hospital block on the Ji
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 153 |
-| Individually reviewed LiDAR drafts | 47 |
-| Automatic LiDAR fit | 676 |
+| Existing landmark massing | 156 |
+| Individually reviewed LiDAR drafts | 45 |
+| Automatic LiDAR fit | 675 |
 | OSM footprint fallback | 403 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
@@ -31,12 +31,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 196 |
-| name | 185 |
+| landmark | 198 |
+| name | 183 |
 | type | 80 |
 | zone | 818 |
 
-Landmark recipes: 196. Buildings flagged needsPhoto: 305.
+Landmark recipes: 198. Buildings flagged needsPhoto: 302.
 
 ## Largest named footprint fallbacks
 
@@ -113,7 +113,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Kimpton Aertson Hotel | way/558056309 | F9 | family default |
 | Leu Center for the Visual Arts | way/723292108 | F9 | family default |
 | Lewis House | way/544413646 | F6 | lewis-house |
-| Light Hall | way/544597164 | F3 | light-hall |
 | Lila D. Bunch Library | way/543960020 | F9 | family default |
 | Loews Vanderbilt Plaza Hotel | way/544658976 | F9 | loews-plaza |
 | Marriott | way/544397720 | F9 | marriott |
@@ -138,12 +137,10 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Police Building | way/773568511 | F9 | family default |
 | Potter Hall | way/543960019 | F9 | family default |
 | Power House | way/544662573 | F3 | power-house |
-| Preston Cancer Research Building | way/370611114 | F6 | family default |
 | Private Residence/Staff Apartment | way/1389195623 | F10 | staff-apartment |
 | Rand Hall | way/1465205768 | F4 | rand |
 | RCA Label Group | way/544662596 | F9 | family default |
 | Rev. William J. Fleming Center | way/544053312 | F11 | family default |
-| Robinson Research Building | way/370611113 | F6 | family default |
 | Rothschild College | relation/14057334#0 | F1 | rothschild |
 | Rothschild College | relation/14057334#1 | F1 | rothschild |
 | Sarratt Student Center | way/1465205624 | F4 | sarratt |

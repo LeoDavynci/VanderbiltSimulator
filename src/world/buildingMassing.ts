@@ -9,6 +9,7 @@ import { addCantedWindow } from "./buildingCantedWindows";
 import { addBoulder } from "./boulderGeometry";
 import { addGrassTuft } from "./grassTufts";
 import { addMedicalDrive } from "./medicalDrive";
+import { addWallBands } from "./wallBands";
 import { addEskind } from "./eskindExterior";
 import { addLangford } from "./langfordExterior";
 import type { ArchDoor, ArchHood, Loggia, Massing, Portico, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
@@ -761,6 +762,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   for (const spiral of mass.spirals ?? []) addSpiralStair(roofs, mass.grid, spiral, baseY, groundAt, M.tones[spiral.tone ?? "towerConcrete"], M.tones[spiral.treadTone ?? "limestone"]);
   for (const loggia of mass.loggias ?? []) addLoggia(roofs, mass.grid, loggia, baseY, groundAt, earcut);
   for (const portico of mass.porticos ?? []) addFittedPortico(roofs, mass.grid, portico, baseY);
+  if (mass.wallBands) addWallBands(roofs, mass.grid, mass.wallBands, baseY);
   if (mass.medicalDrive) addMedicalDrive(roofs, mass, baseY, groundAt);
   if (mass.eskind) addEskind(roofs, mass.grid, baseY, groundAt, earcut);
   if (mass.langford) addLangford(roofs, mass.grid, baseY, groundAt, earcut);

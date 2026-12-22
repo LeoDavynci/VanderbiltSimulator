@@ -3,8 +3,12 @@
 // Each section uses its parent survey grid. Dimensions below the roof line
 // are estimates from the 2025 drive, 2026 plaza and December walking videos.
 import type { FittedSign, Massing, Pavement, Slab, Volume } from "./buildingSpecs";
-import { AYERS_DOORS, AYERS_FENCES, AYERS_PAVEMENTS, AYERS_SIGNS, AYERS_SLABS, AYERS_VOLUMES, EAST_CORNER_GLASS } from "./fitAyersTower";
+import { AYERS_DOORS, AYERS_FENCES, AYERS_PAVEMENTS, AYERS_SIGNS, AYERS_SLABS, AYERS_VOLUMES } from "./fitAyersTower";
 import { CAMPUS_FITS_MEDICAL as survey } from "./campusFitsMedical";
+import { EAST_SOUTH_BANDS, EAST_SOUTH_DOORS, EAST_SOUTH_SIGNS, EAST_SOUTH_SLABS, EAST_SOUTH_VOLUMES } from "./fitEastSouthTower";
+import { arc } from "./wallBands";
+import { CLINIC_BANDS, CLINIC_VOLUMES } from "./fitVanderbiltClinic";
+import { HOSPITAL_BANDS, HOSPITAL_ROOF, HOSPITAL_UPPER } from "./fitVanderbiltHospital";
 
 const flat = (u: Volume["u"], w: Volume["w"], eave: number, y0?: number, facade = "brick_owen_ribbon"): Volume => ({
   u,
@@ -37,75 +41,49 @@ const sign = (u: number, w: number, y0: number, width: number, height: number, t
   fg: alert ? "#fff" : "#302524",
 });
 
-// The first three enclosed links step down along the drive. The Ayers
-// connection has two glazed levels, the garage link two rows of dark windows.
-// [centre u, underside, width along street, west and east abutments, kind].
+// The enclosed links over the drive, placed from the 0.5 m roof heights. The one between the hospital towers has three glazed floors with
+// crossed braces.
+// [centre u, underside, width along street, west and east abutments, kind, top].
 export const hospitalLinks = [
-  [-614, 14.3, 6.4, 198, 232, "ribbon"],
-  [-635, 10.3, 5.8, 198, 232, "ribbon"],
-  [-654, 5.45, 5.7, 198, 232, "ribbon"],
-  [-706, 12.4, 5.4, 201, 230, "silver"],
+  [-623.8, 17.8, 6.1, 200, 232, "ribbon", 22.9],
+  [-636.4, 13.2, 5.4, 200, 232, "ribbon", 18.3],
+  [-647.5, 22.6, 5.8, 199, 232, "truss", 35],
+  [-656.7, 5.4, 5.9, 200, 232, "ribbon", 9],
+  [-724.7, 17.9, 5.8, 201, 222, "silver", 23],
 ] as const;
 export const clinicLinks = [
-  [-770.9, 8.65, 8.2, 200, 225, "truss"],
-  [-864, 5.25, 6.1, 188, 226, "garage"],
+  [-770.9, 8.65, 8.2, 200, 225, "truss", 16.85],
+  [-864, 5.25, 6.1, 188, 226, "garage", 12.35],
 ] as const;
 
 // Projecting brick piers on the valet and emergency forecourts. The jambs
 // and suspended floor are collidable. The road and the bays stay open.
 export const hospitalPiers = [
-  -764, -756, -748, -740, -732, -724, -716, -708, -700, -692, -684, -676, -668, -660, -652, -644, -636, -628, -620, -612,
+  -764, -756, -748, -740, -732, -724, -716, -708, -700, -692, -684, -676, -668, -660, -652, -644, -636, -628, -620,
 ];
-const hospital = survey["relation/14747569"]!;
-function podium(v: Volume): Volume[] {
-  if (v.y0 !== undefined) return [v];
-  const core = { ...v, facade: "brick_owen_ribbon", bands: [] };
-  const line = 190;
-  if (v.w[1] <= line) return [core];
-  const roof = flat(v.u, [Math.max(line, v.w[0]), v.w[1]], v.eave, 8.1, "brick_mcn_plain");
-  const back = v.w[0] < line ? [flat(v.u, [v.w[0], line], v.eave)] : [];
-  return [...back, roof];
-}
-
 export const HOSPITAL: Massing = {
-  ...hospital,
+  grid: 6.8,
   medicalDrive: "hospital",
   baseH: 0,
+  wallBands: HOSPITAL_BANDS,
   volumes: [
-    ...hospital.volumes.flatMap(podium),
+    ...HOSPITAL_UPPER,
     // Inset glass wall at the back of the covered court.
     flat([-764.4, -612], [190, 191.4], 8.1, undefined, "glass_owen"),
-    flat([-612, -602], [187.2, 191.4], 8.1, undefined, "brick_mcn_plain"),
-    // The recessed brick facade ties the separate roof blocks together.
-    flat([-764.4, -612], [202.8, 204.1], 21.9, 8.1, "brick_mcn_plain"),
-    flat([-612, -602], [191.4, 197.6], 8.1, undefined, "brick_mcn_plain"),
-    // Retain the sloping lawn under the chamfer, up to the entrance pier.
+    // The planted corner by the crossing stays low, the tower corner is cut back above it.
     {
-      ...flat([-607.4, -598], [187.2, 199.4], 8.1, undefined, "brick_mcn_plain"),
+      ...flat([-612, -598], [190, 199.4], 4.4, undefined, "brick_mcn_plain"),
       outline: [
-        [-607.4, 187.2],
-        [-598, 187.2],
+        [-612, 190],
+        [-598, 190],
         [-598, 192.5],
         [-604.9, 199.4],
-        [-607.4, 199.4],
+        [-612, 197.6],
       ],
     },
-    flat([-612, -598], [172.9, 190.1], 47, 9.1, "brick_mcn_plain"),
-    {
-      ...flat([-614, -598], [190.1, 204.1], 47, 8.1, "brick_mcn_plain"),
-      outline: [
-        [-614, 190.1],
-        [-598, 190.1],
-        [-598, 192.5],
-        [-609.6, 204.1],
-        [-614, 204.1],
-      ],
-    },
-    flat([-700.7, -614], [202.8, 204.1], 46.8, 21.9, "brick_mcn_plain"),
-    flat([-764.4, -700.7], [202.8, 204.1], 50.3, 21.9, "stone_owen_plain"),
   ],
   slabs: [
-    ...hospital.slabs!,
+    ...HOSPITAL_ROOF,
     ...hospitalPiers.map((u): Slab => ({
       u: [u - 0.78, u + 0.78],
       w: [200.5, 204.1],
@@ -115,13 +93,13 @@ export const HOSPITAL: Massing = {
     })),
   ],
   signs: [
-    sign(-616, 204.2, 5.12, 7, 1.16, "Vanderbilt University Hospital"),
+    { ...sign(-613.95, 200.45, 6.2, 9, 1.16, "Vanderbilt University Hospital"), turn: -43 },
     sign(-648, 191.58, 4.6, 12, 1.2, "Vanderbilt University Hospital"),
     sign(-680, 204.2, 5.03, 6.5, 0.88, "Exit Only   /   Do Not Enter"),
     sign(-720, 204.22, 4.58, 7, 0.94, "Adult Emergency", true),
     sign(-733, 207.97, 5.6, 14, 0.97, "Vanderbilt Adult Emergency"),
     sign(-748, 204.25, 4.58, 14, 0.94, "Ambulance Entrance", true),
-    { ...sign(-598, 182.1, 32.1, 7, 1.65, "1211"), axis: "u", u: -597.91, bg: "transparent", fg: "#fff" },
+    { ...sign(-613.9, 200.5, 15.5, 5, 1.6, "1211"), turn: -43, bg: "transparent", fg: "#fff" },
   ],
   doors: [-648, -720].map((u) => ({ u, w: 191.4, y: 1.6, width: 3.7, height: 3.2, axis: "w", glazed: true, storefront: true })),
   pavements: [
@@ -157,27 +135,33 @@ export function eastArc(radius: number): [number, number][] {
     return [-600.6 + radius * Math.sin(a), 247 - radius * Math.cos(a)];
   });
 }
-const arcVolume = (radius: number, eave: number, y0: number, facade: string): Volume => ({
-  ...flat([-665.6, -600.6 + radius], [247 - radius, 260], eave, y0, facade),
-  outline: [[-665.6, 247 - radius], ...eastArc(radius), [-600.6 + radius, 260], [-665.6, 260]],
+const southeast = arc(-655.6, 252, 10, 90, 180, 4);
+const arcVolume = (radius: number, eave: number, y0: number, facade: string, north = -600.6 + radius): Volume => ({
+  ...flat([-665.6, north], [247 - radius, 262], eave, y0, facade),
+  outline: [[-665.6, 247 - radius], ...eastArc(radius), ...(north < -600.6 + radius ? [[-600.6 + radius, 254], [north, 254]] as [number, number][] : []), [north, 262], ...southeast],
 });
 export const EAST_NORTH: Massing = {
   grid: 6.5,
   medicalDrive: "eastNorth",
   baseH: 0,
   volumes: [
-    flat([-665.6, -603], [233, 260], 3.8, undefined, "brick_mcn_plain"),
-    arcVolume(19.5, 18.85, 3.8, "brick_mcn_plain"),
-    { ...arcVolume(18.35, 34.9, 18.85, "glass_owen"), solidWall: "libraryDarkGlass" },
+    flat([-665.6, -603], [233, 250], 3.8, undefined, "brick_mcn_plain"),
+    { ...flat([-665.6, -603], [250, 262], 3.8, undefined, "brick_mcn_plain"), outline: [[-603, 250], [-603, 262], ...southeast, [-665.6, 250]] },
+    arcVolume(19.5, 18.85, 3.8, "brick_mcn_plain", -587.5),
+    { ...arcVolume(18.35, 34.9, 18.85, "glass_owen", -587.5), solidWall: "libraryDarkGlass" },
     ...survey["way/370608822"]!.volumes.filter((v) => v.eave > 34.9).map((v) => ({
       ...v,
       y0: 34.9,
       solidWall: "towerConcrete" as const,
       roofColor: "membrane" as const,
     })),
-    // Stand 5 cm proud of the w=260 face so its brick wall does not share a plane with the
-    // glass arc and tower walls above, which flickered (z-fight) from the north.
-    flat([-598, -580.8], [251, 260.05], 36.2, undefined, "brick_mcn_plain"),
+    // Brick stair tower in the middle of the north end, with a low block east of it.
+    flat([-595, -580.6], [238, 254], 41.1, undefined, "brick_mcn_plain"),
+    flat([-588, -581.2], [254, 261.9], 14.1, undefined, "brick_mcn_plain"),
+  ],
+  wallBands: [
+    { path: [[-587.5, 254], [-587.5, 262], ...southeast], y: [19, 23, 27, 31], h: 3.9, glass: "blue", frame: "silver", pitch: 1.4, rails: [1.3, 2.6] },
+    { path: [[-587.5, 262], ...southeast], y: [6, 10.35, 14.6], h: 1.9, glass: "bronze", frame: "iron", pitch: 1.5, bays: { width: 5.4, every: 7 } },
   ],
   doors: [{ u: -646, w: 233, y: 0.8, width: 2.8, height: 2.8, axis: "w", flip: true, glazed: true }],
   signs: [-624, -630, -636].map((u) => ({ ...sign(u, 227.38, 4.03, 3.85, 0.85, "EXIT ONLY", true), flip: true })),
@@ -207,13 +191,15 @@ export const EAST_NORTH: Massing = {
   ],
 };
 export const EAST_SOUTH: Massing = {
-  ...survey["way/370608823"]!,
+  grid: 6.5,
   medicalDrive: "eastSouth",
-  slabs: EAST_CORNER_GLASS,
+  slabs: EAST_SOUTH_SLABS,
   baseH: 0,
-  volumes: survey["way/370608823"]!.volumes.map((v) => ({ ...v, facade: "brick_owen_ribbon", bands: [] })),
-  doors: [{ u: -687, w: 224.9, y: 0.65, width: 2.5, height: 2.8, axis: "w", flip: true, glazed: true }],
-  pavements: [walk(-739, -666, 218.2, 228.8)],
+  volumes: EAST_SOUTH_VOLUMES,
+  doors: EAST_SOUTH_DOORS,
+  signs: EAST_SOUTH_SIGNS,
+  wallBands: EAST_SOUTH_BANDS,
+  pavements: [walk(-739, -666, 218.2, 224.9)],
 };
 
 // The last intersection on the drive, looking toward the northeast
@@ -223,8 +209,17 @@ export const pierceArc: [number, number][] = Array.from({ length: 13 }, (_, i) =
   return [-933.9 + 4.2 * (1 - x * x), 162 + 15 * x];
 });
 const childrens = survey["way/370044426"]!;
+// Rooftop helipad: a white-edged red square set at 45 degrees to the building, two metres above the roof.
+const pad = { u: -949.9, w: 173, y: 64.3 } as const;
+const onPad = (du: number, dw: number, lift: number, h: number, tone: Slab["tone"]): Slab =>
+  ({ u: [pad.u - du, pad.u + du], w: [pad.w - dw, pad.w + dw], turn: 45, y0: pad.y + lift, h, tone });
+const CHILDRENS_HELIPAD: Slab[] = [
+  onPad(10.2, 10.2, 0, 0.5, "medSilver"), onPad(9.6, 9.6, 0.5, 0.05, "white"), onPad(8.9, 8.9, 0.56, 0.05, "helipad"),
+  onPad(5.6, 1.9, 0.62, 0.05, "white"), onPad(1.9, 5.6, 0.63, 0.05, "white"), onPad(0.45, 1.3, 0.7, 0.05, "helipad"),
+];
 export const CHILDRENS_FRONT: Massing = {
   ...childrens,
+  slabs: [...(childrens.slabs ?? []), ...CHILDRENS_HELIPAD],
   medicalDrive: "pierce",
   baseH: 0,
   volumes: [
@@ -254,25 +249,16 @@ export const EAST_GARAGE: Massing = {
   doors: AYERS_DOORS,
 };
 export const CLINIC: Massing = {
-  ...survey["relation/14747568"]!,
+  grid: 6.7,
   medicalDrive: "clinic",
   baseH: 0,
   volumes: [
-    ...survey["relation/14747568"]!.volumes.map((v) => ({ ...v, facade: "brick_owen_ribbon", bands: [] })),
-    // The entry runs diagonally between the street wall and the light court.
-    {
-      ...flat([-852, -825.5], [169, 202.4], 17.32, undefined, "stone_owen_plain"),
-      outline: [
-        [-852, 175.5],
-        [-825.5, 202.4],
-        [-825.5, 169],
-        [-852, 169],
-      ],
-    },
-    flat([-898.3, -870], [193.7, 195.6], 17.9, undefined, "brick_mcn_plain"),
-    flat([-870, -857.5], [168.9, 195.6], 17.9, 5.25, "brick_mcn_plain"),
+    ...CLINIC_VOLUMES,
+    // The covered unloading lane runs under the south pavilion.
+    flat([-870, -857.5], [168.9, 195.6], 13.4, 5.25, "brick_mcn_plain"),
     flat([-870, -857.5], [169, 176.4], 5.25, undefined, "glass_owen"),
   ],
+  wallBands: CLINIC_BANDS,
   signs: [{ ...sign(-839, 189.12, 4.2, 10, 1, "The Vanderbilt Clinic"), turn: 45 }],
   doors: [{ u: -839, w: 188.72, y: 0.58, width: 3.3, height: 3, axis: "w", turn: 45, glazed: true }],
   pavements: [walk(-909, -766, 195, 209.7), walk(-869, -824, 175.5, 195), walk(-911, -807, 220.35, 225.8)],
