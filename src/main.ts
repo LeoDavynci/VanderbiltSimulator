@@ -21,6 +21,7 @@ import { centroid } from "./world/buildingChunks";
 import { DailyRace } from "./systems/dailyRace";
 import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
+import { Tag } from "./systems/tag";
 import { Screenshot } from "./systems/screenshot";
 import { Snowballs } from "./systems/snowballs";
 import { MeteorSandbox } from "./systems/meteorSandbox";
@@ -205,6 +206,8 @@ const specials: Array<{ name: string; npc: { position: { x: number; z: number } 
 const withSpecials = () => [...net.positions, ...specials.flatMap((s, i) => s.npc.position ? [{ id: -(i + 1), name: s.name, x: s.npc.position.x, z: s.npc.position.z }] : [])];
 let allBuildings: readonly { id?: string; name?: string; footprint: readonly (readonly [number, number])[] }[] = [];
 const mapPose = game.add(new MapPoser(() => ({ x: walker.body.position.x, z: walker.body.position.z, heliYaw: walker.heliYaw, rideYaw: walker.motion.riding ? walker.pose.yaw : null, avatarYaw: walker.netState.yaw, camYaw: (() => { const f = walker.camera.getForwardRay(1).direction; return cameraYaw(f.x, f.z); })() }))); // where we are and which way we FACE (not the camera yaw), for the maps
+const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
+helicopter.attach(net);
 const hintCtx = (): HintCtx => ({
   snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, fun: funSettings(save), swingMode: walker.swingMode,
 });
@@ -260,8 +263,6 @@ const touch = new TouchControls(input, () => ({ ...hintCtx(), aiming: meteor?.ai
 if (mobile) game.add({ update: () => touch.refresh() });
 game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers, () => meteor?.aiming ?? false));
 if (!mobile) game.add(new SwingTip(save, () => walker.swingMode)); // first-time note about the swing and zip markers
-const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
-helicopter.attach(net);
 game.add({ update: () => { // shortcut: not on foot up on a roof, where walls are close; depth precision there needs a different fix
   const c = walker.camera, inAir = !walker.indoors && (!!drone?.active || helicopter.seat !== "none" || (walker.flying && !walker.inFirstPerson));
   c.minZ = nearPlane(inAir, c.position.y - groundAt(c.position.x, c.position.z));
@@ -358,6 +359,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
     };
   },
   get teleport() {
+    if (walker.onFootOnly) return undefined; // no jumping around mid tag
     return import.meta.env.DEV || account.admin ? (x: number, z: number) => {
       buildingAccess?.leave();
       walker.placeAt(x, groundAt(x, z) + 0.3, z, walker.pose.yaw);
@@ -428,6 +430,7 @@ if (!mobile) {
     pos: () => walker.body.position,
     onFoot: () => !walker.riding && !walker.squirrel && !walker.flying && !walker.seated && !walker.netState.glide && !walker.netState.web && (helicopter?.seat ?? "none") === "none",
     online: () => net.online,
+    tagging: () => walker.onFootOnly,
     ask: (route) => net.askRace(route),
     post: (route, sec) => net.postRace(route, sec),
   }));
@@ -565,10 +568,11 @@ async function prepareWorld(): Promise<void> {
   walker.terrainAt = groundSurface;
   buildRamps(scene, groundSurface);
   net.heightAt = driveSurface;
+  game.add(new Tag(scene, game.events, input, walker, net, driveSurface));
   if (!mobile && CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
   snowballs = game.add(new Snowballs(scene, input, game.events, walker, groundAt, {
     connected: () => net.online,
-    canThrow: () => input.active && walker.enabled && !walker.down && !walker.indoors && !walker.riding
+    canThrow: () => input.active && walker.enabled && !walker.onFootOnly && !walker.down && !walker.indoors && !walker.riding
       && !walker.flying && !walker.squirrel
       && document.querySelector<HTMLElement>(".u-screen")?.hidden === true,
     snowAt: (material, x, z, up) => isGroundSnowMaterial(material) ? groundSnowAt(weather.groundSnowCover, x, z, up) : 0,

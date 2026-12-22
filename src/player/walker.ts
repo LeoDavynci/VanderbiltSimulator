@@ -130,9 +130,10 @@ export class Walker implements System {
   private airT = 0; // seconds since last grounded
   flying = false;
   noFly = false; // multiplayer: no flight (the drone is still allowed)
+  onFootOnly = false; // in a game of tag: walking and running only, no rides, flight, web swing or teleport
   admin = false; // flies anywhere, the lobby included
   /** Flight is for admins, and for everyone on dev and localhost while alone. */
-  get canFly(): boolean { return this.admin || (CONFIG.features.flight && !this.noFly); }
+  get canFly(): boolean { if (this.onFootOnly) return false; return this.admin || (CONFIG.features.flight && !this.noFly); }
   private gliding = false;
   private swinging = false;
   private swingPivot: V3 = { x: 0, y: 0, z: 0 };

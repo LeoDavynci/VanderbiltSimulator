@@ -14,6 +14,7 @@ export interface RaceHost {
   pos(): Pt;
   onFoot(): boolean;
   online(): boolean;
+  tagging?(): boolean; // a round of tag is on: J would end it for everyone
   ask(route: string): void;
   post(route: string, sec: number): void;
 }
@@ -61,7 +62,7 @@ export class DailyRace implements System {
   }
 
   update(): void {
-    if (this.input.pressed("KeyJ")) this.run ? this.stop() : this.start();
+    if (this.input.pressed("KeyJ") && !this.host.tagging?.()) this.run ? this.stop() : this.start();
     const r = this.run;
     if (!r) return;
     const p = this.host.pos(), now = performance.now();
