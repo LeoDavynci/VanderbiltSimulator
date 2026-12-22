@@ -1,5 +1,5 @@
 import { MOUNTED_KICK, MOUNTED_SLAP, mountedStrike, strikeIsKick, strikeSide, type MountedAction, type MountedStrike } from "./mountedStrike";
-import type { Emote, PlayingEmote } from "./emotes";
+import { EmoteRelease, type Emote, type PlayingEmote } from "./emotes";
 import type { FurnitureSeat } from "../props/furnitureSeats";
 import type { Colliders } from "../props/colliders";
 import { knockAt, launch, ragdollPose, restFor } from "./knock";
@@ -107,6 +107,7 @@ export class Walker implements System {
   private slideCool = 0;
   private ride: RideSpec | null = null;
   private emote: PlayingEmote | undefined;
+  private readonly emoteRelease = new EmoteRelease(CONFIG.emotes.releaseSec);
   private furniture: { seat: FurnitureSeat; returnTo: Walker["pose"] } | null = null;
   private seatFollow: (() => { x: number; y: number; z: number; yaw: number; speed: number } | null) | null = null; // riding along: where the driver's seat spot is
   private rideV = 0;
@@ -624,7 +625,7 @@ export class Walker implements System {
       if (Math.abs(side) > 1) this.webTilt = side > 0 ? -1 : 1;
     }
     const state: AvatarState = {
-      mountedStrike: this.mountedAction, emote: this.emote, seat: this.furniture ? (this.furniture.seat.kind === "bench" ? "bench" : "chair") : this.carRider && this.ride ? "racecar" : undefined, seatHeight: this.furniture?.seat.height ?? (this.carRider && this.ride ? this.carRider.hipY : undefined),
+      mountedStrike: this.mountedAction, emote: this.emoteRelease.track(this.emote, dt), seat: this.furniture ? (this.furniture.seat.kind === "bench" ? "bench" : "chair") : this.carRider && this.ride ? "racecar" : undefined, seatHeight: this.furniture?.seat.height ?? (this.carRider && this.ride ? this.carRider.hipY : undefined),
       swim: this.swimDepth, mode: this.mode, speed: hs, grounded: this.grounded, vy: this.vy, slide: this.slideT > 0, slideP: this.slideT > 0 ? 1 - this.slideT / M.slideSec : undefined,
       ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
       phase: this.ride ? this.crank : this.phase, time: this.time, climbT: this.climbT,

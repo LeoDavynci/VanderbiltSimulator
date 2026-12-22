@@ -1,6 +1,6 @@
 import { immersion } from "../../shared/villagePool";
 import type { MountedAction } from "../player/mountedStrike";
-import type { PlayingEmote } from "../player/emotes";
+import { EmoteRelease, type PlayingEmote } from "../player/emotes";
 import { Color3, LinesMesh, Mesh, MeshBuilder, Vector3, type InstancedMesh, type Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { BODY_BACK } from "../vehicles/carPhysics";
@@ -46,6 +46,7 @@ export class RemoteKit {
 // Another player: their avatar, the bike or car under them, and a name above. Drawn from snapshots about delayMs in the past.
 export class RemotePlayer {
   private emote: PlayingEmote | undefined;
+  private readonly emoteRelease = new EmoteRelease(CONFIG.emotes.releaseSec);
   private mountedAction: MountedAction | undefined;
   private avatar: Avatar;
   private buf: Snap[] = [];
@@ -145,7 +146,7 @@ export class RemotePlayer {
     else this.mountedAction.elapsed += dt;
     const state: AvatarState = {
       mountedStrike: this.mountedAction,
-      emote: this.emote,
+      emote: this.emoteRelease.track(this.emote, dt),
       seat: fsae ? "racecar" : s.seatHeight ? "chair" : undefined, seatHeight: fsae ? CONFIG.fsae.rider.hipY : s.seatHeight,
       swim: s.grounded && !s.ride && !s.squirrel ? immersion(s.x, s.y, s.z) : 0,
       mode: "walk", speed: s.speed, grounded: s.grounded, vy: s.vy, slide: s.slide, ride: kind,

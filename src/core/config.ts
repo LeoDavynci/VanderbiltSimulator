@@ -956,7 +956,7 @@ export const CONFIG = {
       grip: { thumb: 0.6, index: 0.7, mitten: 0.75 }, point: { thumb: 0.8, index: 0, mitten: 1 } },
     fingerBend: 1.35, thumbBend: 0.6, thumbOppose: 0.4,
     // How far the fine joints may turn (radians), so a cutscene pose cannot break a body.
-    limits: { chest: [-0.5, 0.8], chestTurn: [-0.8, 0.8], neck: [-0.5, 0.6], neckTurn: [-1, 1], shrug: [-0.15, 0.45], twist: [-1.6, 1.6], wrist: [-1.2, 1.2], curl: [0, 1], toe: [-0.3, 0.9] } as const,
+    limits: { chest: [-0.5, 0.8], chestTurn: [-0.8, 0.8], neck: [-0.5, 0.6], neckTurn: [-1, 1], shrug: [-0.15, 0.45], turn: [-1.2, 1.2], twist: [-1.6, 1.6], wrist: [-1.2, 1.2], curl: [0, 1], toe: [-0.3, 0.9] } as const,
     // Soft bends: meters each side of the joint that share both bones.
     skinBand: { chest: 0.12, elbow: 0.05, knee: 0.05, toe: 0.03 },
     // Faces. Lengths in meters on the head, angles in radians. Mood values are FACE_REST channels (player/facePose.ts).
@@ -1385,19 +1385,21 @@ export const CONFIG = {
   // Junctions of roads at least minWidth wide. Both crossing roads at signalWidth or more get lights, others stop signs.
   // Multiplayer: the game joins the shared lobby. npcBase: share of the normal crowd kept in a room, and npcStep: each other player takes this much more off, down to npcMin. dayMinutes: a game day in a room lasts this many real minutes (solo it is time.dayLengthMinutes). url is the relay server; ?mp=ws://localhost:8788/ws points the game at a local one.
   emotes: {
-    key: "KeyG", deadZonePx: 18, cursorLimitPx: 110, easeSec: 0.18,
+    key: "KeyG", deadZonePx: 18, cursorLimitPx: 110, easeSec: 0.22, releaseSec: 0.22,
     wheel: { inner: 78, outer: 160, margin: 6, gap: 0.035 }, // ring radii in the drawing's own units; the middle stays see-through
     duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5 },
-    wave: { arm: 2.5, elbow: 0.6, swing: 0.35, out: 0.25, rate: 14 },
-    clap: { arm: 1.25, elbow: 1.15, open: 0.45, close: -0.18, rate: 16 },
-    cheer: { arm: 2.7, swing: 0.35, elbow: 0.45, out: 0.3, rate: 10 },
-    dance: { arm: 1.25, swing: 0.85, elbow: 1.15, out: 0.35, twist: 0.35, hip: 0.12, drop: 0.07, knee: 0.28, rate: 9 },
-    point: { arm: 1.57, jab: 0.08, elbow: 0.05, lean: 0.08, rate: 7 },
-    laugh: { arm: 0.4, elbow: 1.55, in: -0.12, lean: -0.12, rock: 0.2, nod: -0.3, bounce: 0.04, knee: 0.18, rate: 15, rockRate: 3.2 },
-    // All fours: thighs upright on the knees, the back tipped pitch radians forward, hands planted under the shoulders.
-    crawl: { pitch: 1.3, drop: -0.36, shiftZ: -0.22, knee: 1.57, elbow: 0.08, nod: -1.05, step: 0.16, rate: 4, ease: 0.5 },
-    // 6-7: forearms out, one hand going up as the other comes down.
-    sixSeven: { arm: 0.35, swing: 0.28, elbow: 1.5, bend: 0.5, out: 0.14, rate: 10 },
+    // Radians, meters and seconds; rates are radians per second. palm: forearm turn that sets which way the palm faces.
+    wave: { arm: 2.5, elbow: 0.6, out: 0.3, swing: 0.22, rate: 11, shrug: 0.3, palm: -1.5, flick: 0.45, lag: 1, lookIn: 0.15 },
+    // arm, elbow, out, turn bring the palms together in front of the chest; open turns the arms back out between claps.
+    clap: { arm: 0.8, elbow: 0.9, out: 0.2, turn: -0.55, open: 0.4, rate: 15, uneven: 0.6, unevenRate: 3.1 },
+    cheer: { loadSec: 0.22, riseSec: 0.28, drop: 0.09, knee: 0.35, lean: 0.14, arm: 2.75, swing: 0.3, elbow: 0.35, out: 0.3, rate: 9, stagger: 1.8, shrug: 0.3, chest: -0.15, mouth: 0.8 },
+    dance: { rate: 7, lag: 0.7, arm: 1.1, swing: 0.8, elbow: 1.2, out: 0.35, twist: 0.3, flick: 0.5, hip: 0.08, drop: 0.05, tap: 0.25, knee: 0.35, toe: 0.5, look: 0.3 },
+    point: { lookSec: 0.3, rigSec: 0.3, arm: 1.55, elbow: 0.05, neck: 0.25, chest: -0.25, lean: 0.06, shrug: 0.15, rate: 7, jab: 0.12 },
+    // first and later: when each burst of laughter starts and ends; second is how big the later one is.
+    laugh: { intakeSec: 0.3, breath: 0.15, first: [0.45, 1.4] as const, later: [1.6, 2.7] as const, second: 0.75, edge: 0.18, rate: 11, fold: 0.3, shake: 0.12, shrug: 0.14,
+      belly: { arm: 0.35, elbow: 1.55, turn: -0.75, out: 0.14 }, arm: 0.2, elbow: 0.5, headBack: -0.25, bounce: 0.03, knee: 0.12, eyes: 0.85, mouth: 0.6 },
+    crawl: { rate: 5, step: 0.18, lift: 0.35, pitch: 1.35, drop: -0.42, shiftZ: -0.15, knee: 1.65, elbow: 0.42, palm: -1.55, wrist: -1.2, nod: -0.35, lookAt: 6.2, lookSec: 0.6, lookUp: -0.45 },
+    sixSeven: { rate: 9, lag: 0.9, arm: 0.35, swing: 0.2, elbow: 1.45, bend: 0.4, out: 0.2, palm: 1.45, flick: 0.35, shrug: 0.18, head: 0.2 },
   },
   furniture: { reach: 1.15, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
   // Accounts (Supabase).

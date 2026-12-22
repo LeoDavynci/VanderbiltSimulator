@@ -144,6 +144,7 @@ The order puts what you asked for (faces, talking, emotes, cutscenes) ahead of t
 5. **Gesture pass.** Key the eight actions in config, sample in `avatarAnim.ts`, handle release in `walker.ts` and `remotePlayer.ts`, share wave timing with `crowd.ts`.
    - Extend `emotes` and `net-protocol`. Require opposing palm surfaces within 1 cm on clap, planted crawl supports, seated masks, exact bytes and smooth interruption.
    - Capture all eight through the wheel and mocked relay, including cup conflicts.
+   - Built: gestures in `emotePose.ts`. Two-handed emotes take the cup arm with them (the cup stays in the hand, it is not stowed). No listener to look at yet, so wave and point lead with a fixed head turn. Captured on the stage, not through the wheel or a mocked relay.
 
 6. **Weight and timing.** Tune `avatarAnim.ts`, `walker.ts`, `remotePlayer.ts` and config.
    - Extend `gait` and `walker-movement` at 30/60/120 Hz. Retain <1.5 cm × scale stance drift, <1.2 cm sink and <8 mm hip range in the existing tests.

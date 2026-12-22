@@ -3,7 +3,8 @@ import type { PlayingEmote } from "./emotes";
 import { reach, ridePose } from "./rideFit";
 import { CONFIG } from "../core/config";
 import { setHand, type HandShape } from "./hand";
-import { addMood, FACE_REST, type Mood } from "./facePose";
+import { FACE_REST } from "./facePose";
+import { emotePose, waveArm } from "./emotePose";
 
 const A = CONFIG.avatar;
 const S = CONFIG.student, B = CONFIG.riderBody, G = A.gait;
@@ -96,7 +97,7 @@ export function strideLen(speed: number, mul = 1): number {
 /** The fine joints, all neutral unless something sets them: chest and neck bend (X, positive forward) and turn (Y), shoulder shrug,
  * forearm twist, wrist bend toward the palm, finger curls (0..1, curl is the three finger mitten) and toe bend. L and R are the sides. */
 export const JOINT_REST = {
-  chestX: 0, chestY: 0, neckX: 0, neckY: 0, shrugL: 0, shrugR: 0, twistL: 0, twistR: 0, wristL: 0, wristR: 0,
+  chestX: 0, chestY: 0, neckX: 0, neckY: 0, shrugL: 0, shrugR: 0, turnL: 0, turnR: 0, twistL: 0, twistR: 0, wristL: 0, wristR: 0,
   thumbL: 0, thumbR: 0, indexL: 0, indexR: 0, curlL: 0, curlR: 0, toeL: 0, toeR: 0,
   ...FACE_REST,
 };
@@ -240,55 +241,10 @@ function handsPose(p: AvatarPose, s: AvatarState): AvatarPose {
   switch (s.hands) {
     case "look": return { ...p, armR: 0.5, elbowR: 1.5, outR: 0, nod: p.nod + 0.8, lean: p.lean + 0.1 }; // slouched over a phone held low at the belly
     case "call": return { ...p, armR: 0.25, elbowR: 2.5, outR: 0.2, nod: p.nod + 0.05, tilt: p.tilt + 0.07 }; // elbow at the side, forearm up to the ear
-    case "wave": return { ...p, armR: 2.5, elbowR: 0.6 + Math.sin(s.time * 14) * 0.35, outR: 0.25 };
+    case "wave": return waveArm(p, s.time);
     case "umbrella": return { ...p, armR: 2.2, elbowR: 0.9, outR: 0.12 }; // right fist up holding an umbrella over the head
     case "cover": return { ...p, armL: 2.6, armR: 2.6, elbowL: 1.9, elbowR: 1.9, armOut: 0.15, nod: p.nod + 0.2 };
     default: return p;
-  }
-}
-
-function emotePose(p: AvatarPose, action: PlayingEmote): AvatarPose {
-  const E = CONFIG.emotes;
-  const k = envelope(action.elapsed, E.duration[action.kind], action.kind === "crawl" ? E.crawl.ease : E.easeSec);
-  if (!k) return p;
-  switch (action.kind) {
-    case "wave": {
-      const w = E.wave;
-      return { ...p, armR: lerp(p.armR, w.arm, k), elbowR: lerp(p.elbowR, w.elbow + Math.sin(action.elapsed * w.rate) * w.swing, k), outR: lerp(p.outR, w.out, k) };
-    }
-    case "clap": {
-      const c = E.clap, hands = lerp(c.close, c.open, (1 + Math.cos(action.elapsed * c.rate)) / 2);
-      return { ...p, armL: lerp(p.armL, c.arm, k), armR: lerp(p.armR, c.arm, k), elbowL: lerp(p.elbowL, c.elbow, k), elbowR: lerp(p.elbowR, c.elbow, k), armOut: lerp(p.armOut, hands, k) };
-    }
-    case "cheer": {
-      const c = E.cheer, pump = Math.sin(action.elapsed * c.rate) * c.swing;
-      return { ...p, armL: lerp(p.armL, c.arm + pump, k), armR: lerp(p.armR, c.arm - pump, k), elbowL: lerp(p.elbowL, c.elbow, k), elbowR: lerp(p.elbowR, c.elbow, k), armOut: lerp(p.armOut, c.out, k) };
-    }
-    case "dance": {
-      const d = E.dance, sway = Math.sin(action.elapsed * d.rate);
-      return { ...p, armL: lerp(p.armL, d.arm + sway * d.swing, k), armR: lerp(p.armR, d.arm - sway * d.swing, k), elbowL: lerp(p.elbowL, d.elbow, k), elbowR: lerp(p.elbowR, d.elbow, k), armOut: lerp(p.armOut, d.out, k), twist: p.twist + d.twist * sway * k, hipX: p.hipX + d.hip * sway * k, drop: p.drop - d.drop * Math.abs(sway) * k, kneeL: p.kneeL + d.knee * Math.max(sway, 0) * k, kneeR: p.kneeR + d.knee * Math.max(-sway, 0) * k };
-    }
-    case "point": {
-      const q = E.point;
-      return { ...p, armR: lerp(p.armR, q.arm + Math.max(0, Math.sin(action.elapsed * q.rate)) * q.jab, k), elbowR: lerp(p.elbowR, q.elbow, k), outR: lerp(p.outR, -p.armOut, k), lean: lerp(p.lean, q.lean, k) };
-    }
-    case "laugh": {
-      const l = E.laugh, shake = Math.abs(Math.sin(action.elapsed * l.rate)), rock = Math.sin(action.elapsed * l.rockRate);
-      return { ...p, armL: lerp(p.armL, l.arm, k), armR: lerp(p.armR, l.arm, k), elbowL: lerp(p.elbowL, l.elbow, k), elbowR: lerp(p.elbowR, l.elbow, k), armOut: lerp(p.armOut, l.in, k),
-        lean: lerp(p.lean, l.lean + l.rock * rock, k), nod: p.nod + (l.nod - l.rock * rock) * k, drop: p.drop - l.bounce * shake * k, kneeL: p.kneeL + l.knee * shake * k, kneeR: p.kneeR + l.knee * shake * k };
-    }
-    case "crawl": {
-      const c = E.crawl, step = Math.sin(action.elapsed * c.rate) * c.step;
-      return { ...p, pitch: lerp(p.pitch, c.pitch, k), drop: lerp(p.drop, c.drop, k), shiftZ: lerp(p.shiftZ, c.shiftZ, k), lean: lerp(p.lean, 0, k), flat: lerp(p.flat, 0, k),
-        legL: lerp(p.legL, c.pitch - step, k), legR: lerp(p.legR, c.pitch + step, k), kneeL: lerp(p.kneeL, c.knee, k), kneeR: lerp(p.kneeR, c.knee, k),
-        armL: lerp(p.armL, c.pitch + step, k), armR: lerp(p.armR, c.pitch - step, k), elbowL: lerp(p.elbowL, c.elbow, k), elbowR: lerp(p.elbowR, c.elbow, k),
-        armOut: lerp(p.armOut, 0, k), nod: lerp(p.nod, c.nod, k) };
-    }
-    case "sixSeven": {
-      const q = E.sixSeven, s = Math.sin(action.elapsed * q.rate);
-      return { ...p, armL: lerp(p.armL, q.arm + s * q.swing, k), armR: lerp(p.armR, q.arm - s * q.swing, k), elbowL: lerp(p.elbowL, q.elbow + s * q.bend, k), elbowR: lerp(p.elbowR, q.elbow - s * q.bend, k),
-        armOut: lerp(p.armOut, q.out, k), outR: lerp(p.outR, 0, k) };
-    }
   }
 }
 
@@ -314,27 +270,14 @@ function mountedStrikePose(p: AvatarPose, action: MountedAction): AvatarPose {
     : { ...p, armL: lerp(p.armL, arm, k), elbowL: lerp(p.elbowL, elbow, k), armOut: p.armOut + out * k, outR: p.outR - out * k, twist: p.twist - twist * k };
 }
 
-const EMOTE_MOODS: Readonly<Record<PlayingEmote["kind"], Mood>> = {
-  wave: "happy", clap: "happy", cheer: "happy", dance: "happy", point: "skeptical", laugh: "happy", crawl: "worried", sixSeven: "skeptical",
-};
-
-/** Pure: the face that goes with an emote. Cheering and laughing open the mouth. */
-function emoteFace(p: AvatarPose, emote: PlayingEmote): AvatarPose {
-  const f = addMood(p, EMOTE_MOODS[emote.kind]);
-  if (emote.kind === "cheer") return { ...f, mouthOpen: 0.8 };
-  if (emote.kind === "laugh") return { ...f, eyeClose: 0.85, mouthOpen: 0.45 + 0.4 * Math.abs(Math.sin(emote.elapsed * CONFIG.emotes.laugh.rate)) };
-  return f;
-}
+/** Emotes that need the cup arm too. */
+const TWO_HANDED: ReadonlySet<string> = new Set(["clap", "cheer", "dance", "laugh", "crawl", "sixSeven"]);
 
 /** Pure: the hand shapes that suit what the body is doing. */
 function handShapes(p: AvatarPose, s: AvatarState): AvatarPose {
   const both = (shape: HandShape) => setHand(setHand(p, 0, shape), 1, shape);
   p = both(s.ride || s.web || s.glide || s.pilot || s.mode !== "walk" ? "grip" : "relaxed");
-  const kind = s.emote?.kind;
-  if (kind === "clap" || kind === "crawl" || kind === "sixSeven") p = both("open");
-  if (kind === "cheer") p = both("fist");
-  if (kind === "wave" || s.hands === "wave") p = setHand(p, 1, "open");
-  if (kind === "point") p = setHand(p, 1, "point");
+  if (s.hands === "wave") p = setHand(p, 1, "open");
   if (s.hands === "look" || s.hands === "call" || s.hands === "umbrella") p = setHand(p, 1, "grip");
   if (s.cup && !s.ride) p = setHand(p, 0, "grip");
   if (s.punchP != null) p = setHand(p, 1, "fist");
@@ -345,11 +288,11 @@ export function avatarPose(s: AvatarState): AvatarPose {
   let p = handShapes(basePose(s), s);
   if (s.swim) return p;
   if (s.hands) p = handsPose(p, s);
-  if (s.emote) p = emoteFace(emotePose(p, s.emote), s.emote);
+  if (s.emote) p = emotePose(p, s.seat ? { ...s.emote, upperOnly: true } : s.emote);
   if (s.mountedStrike && s.ride) p = mountedStrikePose(p, s.mountedStrike);
   if (s.play) p = playPose(p, s);
   if (s.throwP != null) p = throwPose(p, s.throwP);
-  if (s.cup && !s.ride) p = { ...p, armL: 0.15, elbowL: Math.PI / 2, armOut: 0.03 };
+  if (s.cup && !s.ride && !(s.emote && TWO_HANDED.has(s.emote.kind))) p = { ...p, armL: 0.15, elbowL: Math.PI / 2, armOut: 0.03 };
   if (s.sip) p = { ...p, armL: lerp(p.armL, 1.9, s.sip), elbowL: lerp(p.elbowL, 2.3, s.sip), nod: p.nod - 0.1 * s.sip };
   if (s.glance) p = { ...p, look: p.look + s.glance };
   const q = s.punchP;

@@ -291,10 +291,11 @@ export class Avatar {
     const L = A.limits;
     this.chest.rotation.set(clamp(p.chestX, L.chest), clamp(p.chestY, L.chestTurn), 0);
     this.neck.rotation.set(clamp(p.neckX, L.neck), clamp(p.neckY, L.neckTurn), 0);
-    const sides = [[-1, p.shrugL, p.twistL, p.wristL, p.thumbL, p.indexL, p.curlL, p.toeL], [1, p.shrugR, p.twistR, p.wristR, p.thumbR, p.indexR, p.curlR, p.toeR]] as const;
-    sides.forEach(([side, shrug, twist, wrist, thumb, index, mitten, toe], i) => {
+    const sides = [[-1, p.shrugL, p.turnL, p.twistL, p.wristL, p.thumbL, p.indexL, p.curlL, p.toeL], [1, p.shrugR, p.turnR, p.twistR, p.wristR, p.thumbR, p.indexR, p.curlR, p.toeR]] as const;
+    sides.forEach(([side, shrug, turn, twist, wrist, thumb, index, mitten, toe], i) => {
       this.clavicles[i]!.rotation.z = side * clamp(shrug, L.shrug);
-      this.elbows[i]!.rotation.y = side * clamp(twist, L.twist);
+      this.arms[i]!.rotation.y = side * clamp(turn, L.turn); // the raised arm swinging in or out across the chest
+      this.wrists[i]!.rotation.y = side * clamp(twist, L.twist); // about the forearm: turns the palm
       this.wrists[i]!.rotation.z = -side * clamp(wrist, L.wrist); // the palm faces the body, so bending toward it turns inward
       const t = this.toes[i], h = this.fingers[i];
       if (t) t.rotation.x = -clamp(toe, L.toe);

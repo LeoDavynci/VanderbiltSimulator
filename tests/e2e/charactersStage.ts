@@ -25,7 +25,8 @@ const ROWS: Record<string, { dist: number; spots: Spot[] }> = {
   "gait-side": { dist: 6, spots: stride(CONFIG.avatar.gait.walkRef, Math.PI / 2, 0.9) },
   "run-side": { dist: 7.5, spots: stride(CONFIG.student.sprint, Math.PI / 2, 1.15) },
   "clap": { dist: 6, spots: eight.map((i) => ({ state: { ...stand, emote: { kind: "clap", elapsed: 0.6 + (i * TAU) / (8 * CONFIG.emotes.clap.rate) } }, x: (i - 3.5) * 0.9 })) },
-  "emotes": { dist: 7.5, spots: EMOTES.map((kind, i) => ({ state: { ...stand, emote: { kind, elapsed: CONFIG.emotes.duration[kind] * 0.45 } }, x: (i - 3.5) * 1.3 })) },
+  // Each emote over its length, one row per shot, three quarters on.
+  ...Object.fromEntries(EMOTES.map((kind) => [`emote-${kind}`, { dist: 6.5, spots: [0.08, 0.2, 0.32, 0.45, 0.58, 0.7, 0.93].map((u, i) => ({ state: { ...stand, emote: { kind, elapsed: CONFIG.emotes.duration[kind] * u } }, x: (i - 3) * 1.1, yaw: kind === "crawl" ? 1.1 : 0.5 })) }])),
   "pair": { dist: 2.4, spots: [{ state: stand, x: -0.6, yaw: Math.PI / 2 }, { state: { ...stand, emote: { kind: "wave", elapsed: 0.8 } }, x: 0.6, yaw: -Math.PI / 2, seed: 7 }] },
   "looks": { dist: 6, spots: [...Array(16).keys()].map((i) => ({ state: stand, x: ((i % 8) - 3.5) * 0.9, z: i < 8 ? 0 : -1.5, seed: 4242 + i })) },
   "specials": { dist: 5.5, spots: [...DISGUISE_IDS.map((disguise, i) => ({ state: stand, x: i * 1.3 - 2, disguise })), { state: { ...stand, grounded: false }, x: 2, glider: true }] },
