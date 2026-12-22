@@ -1,4 +1,4 @@
-// Named Vanderbilt professor NPCs spawned within render distance of the player.
+// Made-up professor NPCs spawned within render distance of the player.
 // Each professor anchors to their department's home building, strolls nearby sidewalks (and occasionally
 // visits secondary department buildings), sits on nearby outdoor patio tables and benches, goes inside
 // their building (and appears inside when the building has a walkable interior), and displays a floating
