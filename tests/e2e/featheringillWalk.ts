@@ -25,7 +25,7 @@ type Hooks = {
 const { page, close, errors } = await openGame();
 try {
   page.setDefaultTimeout(8000);
-  await page.routeWebSocket("**/ws?room=featheringill-hall", (socket) => socket.onMessage(() => {}));
+  await page.routeWebSocket("**/ws?room=featheringill-hall*", (socket) => socket.onMessage(() => {}));
   const measured = await page.evaluate(({ id, lobby }) => {
     const { walker, net, buildingAccess } = window as unknown as Hooks;
     net.join(lobby);
