@@ -147,8 +147,17 @@ export function planGable(ring: readonly Pt[]): GablePlan | null {
   return plan;
 }
 
+export interface WallFinish { data: MeshData; width: number; height: number; originY?: number }
+
+/** Project plain wall material over a vertical face, including sloped ends. */
+export function addWallFace(finish: WallFinish, points: V[], n: V, eave = 0): void {
+  const { data, width, height, originY = eave } = finish;
+  const indices = points.map((p) => vert(data, p, n, [(p[0] * n[2] - p[2] * n[0]) / width, (p[1] - originY) / height]));
+  for (let i = 2; i < indices.length; i++) tri(data, indices[0]!, indices[i - 1]!, indices[i]!, n);
+}
+
 /** Gable roof over a planned box: two slopes and two end triangles. eaveY is the wall top. */
-export function addGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], overhang = 0.3): void {
+export function addGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], overhang = 0.3, finish?: WallFinish): void {
   const px = -p.az, pz = p.ax; // across the ridge
   const L = p.half + overhang, W = p.halfAcross + overhang;
   const corner = (s: number, t: number, y: number): V => [p.cx + p.ax * L * s + px * W * t, y, p.cz + p.az * L * s + pz * W * t];
@@ -166,6 +175,10 @@ export function addGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: n
   }
   for (const s of [-1, 1]) {
     const n: V = [p.ax * s, 0, p.az * s];
+    if (finish) {
+      addWallFace(finish, [corner(s, -1, eaveY), corner(s, 1, eaveY), corner(s, 0, ridgeY)], n, eaveY);
+      continue;
+    }
     const a = vert(m, corner(s, -1, eaveY), n, [0, 0], rgba), b = vert(m, corner(s, 1, eaveY), n, [0, 0], rgba), c = vert(m, corner(s, 0, ridgeY), n, [0, 0], rgba);
     tri(m, a, b, c, n);
   }

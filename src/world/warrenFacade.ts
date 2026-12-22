@@ -3,6 +3,7 @@ import { gridPoint, toGrid } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import { rand01 } from "../props/streetProps";
 import { detailOf, emptyMesh, tri, vert, type MeshData, type Pt, type V } from "./buildingGeometry";
+import type { FittedWall } from "./buildingFacadeGrade";
 import { face } from "./buildingMasonry";
 import { addBeam, uwBox } from "./interiorParts";
 
@@ -13,7 +14,8 @@ type College = NonNullable<Massing["warrenCourt"]>;
 
 // The building grid runs along the two wings. Work in horizontal distance along
 // the face, elevation above the building datum, and depth out from the brick.
-// Only the faces visible from the garden replace the standard campus bays.
+// The garden has surveyed bays. The other elevations use the same brick
+// and frames at the automatically sited window stations.
 export function addCourtWall(
   brick: MeshData,
   roof: MeshData,
@@ -25,7 +27,7 @@ export function addCourtWall(
   normal: V,
   bottom: number,
   top: number,
-): boolean {
+): FittedWall {
   const [du, dw] = toGrid(grid, normal[0], normal[2]);
   const alongW = Math.abs(du) > 0.99;
   const [u, w] = toGrid(grid, ...a),
@@ -50,7 +52,7 @@ export function addCourtWall(
     ((alongW && lo > -46.6 && lo < -46.4 && (atPlane(180.2) || atPlane(190.8))) ||
       (!alongW && lo > 202.1 && lo < 202.3 && (atPlane(-74.4) || atPlane(-84.9))));
   const wing = building === "kissam" && ((!alongW && dir > 0 && atPlane(-55.6) && lo > 151) || (alongW && dir > 0 && atPlane(162.1)));
-  if (!(elliston || delbruck || north || east || gallery || smith || hall || jamb || wing)) return false;
+  const automatic = !(elliston || delbruck || north || east || gallery || smith || hall || jamb || wing);
   const detail = detailOf(roof),
     lights = (roof.lamps ??= emptyMesh()),
     glass = (roof.glass ??= emptyMesh());
@@ -88,6 +90,14 @@ export function addCourtWall(
     addBeam(detail, grid, [...coords(x, d), base + y], [...coords(x2, d), base + y2], depth, size, color);
   const mid = (lo + hi) / 2;
   if (jamb || hall || wing) return true;
+  if (automatic)
+    return (opening) => {
+      const [cu, cw] = toGrid(grid, opening.x, opening.z);
+      const x = alongW ? cw : cu;
+      const width = Math.min(1.28, opening.width - 0.22, 2 * Math.min(x - lo, hi - x) - 0.35);
+      const height = Math.min(2.36, opening.height - 0.23);
+      if (width > 0.46 && height > 0.65) sash(x, opening.y - base + 0.12, width, height);
+    };
 
   function sash(x: number, y: number, width: number, height: number, carved = false) {
     const id = Math.round((x + 200) * 101 + y * 170 + plane * 17);
@@ -124,11 +134,19 @@ export function addCourtWall(
     if (warm) sheet(lights, x - 0.05, y + 0.79 * height, width * 0.53, 0.063, 0.048, [1.5, 1.46, 1.2, 1]);
     sheet(glass, x, y, width, height, 0.058, [0.35, 0.455, 0.52, warm ? 0.11 : 0.28]);
     for (const side of [-1, 1]) {
-      block(x + side * width * 0.5, y, bar, height, 0.07, 0.095, T.bronze);
+      if (automatic) sheet(detail, x + side * width * 0.5, y, bar, height, 0.085, T.bronze);
+      else block(x + side * width * 0.5, y, bar, height, 0.07, 0.095, T.bronze);
       if (carved) {
         block(x + side * (width / 2 + 0.118), y - 0.1, 0.162, height + 0.24, 0.083, 0.152, T.face);
         for (let i = 0; i < 4; i++) block(x + side * (width / 2 + 0.228), y + 0.16 + 0.58 * i, 0.09, 0.262, 0.061, 0.112, T.face);
       }
+    }
+    // Batch the flat rails as quads on long runs. Keep depth on the sill and hood.
+    if (automatic) {
+      for (const f of [0, 0.49, 1]) sheet(detail, x, y + height * f - 0.036, width + bar, 0.079, 0.094, T.dark);
+      block(x, y + height + 0.024, width + 0.26, 0.125, 0.108, 0.225, T.light);
+      block(x, y - 0.115, width + 0.29, 0.115, 0.123, 0.249, T.face);
+      return;
     }
     for (const f of [0, 0.49, 1]) block(x, y + height * f - 0.036, width + bar, 0.079, 0.081, 0.082, T.dark);
     block(x, y + height - 0.028, width + 0.188, 0.097, 0.086, 0.155, T.shade);

@@ -1,5 +1,6 @@
 import { COURT_PAVING, COURT_RAMPS, COURT_TABLES, COURT_WALLS, ELLISTON_ENTRY, RICE_ENTRY, DELBRUCK_ENTRY, EAST_HALL_ENTRY, SMITH_LINK } from "./warrenCourtFit";
-import type { FeatureWindow, Massing, Pavement, PavementTone, Slab, Volume } from "./buildingSpecs";
+import { passageDoor } from "./buildingPassage";
+import type { CoveredPassage, FeatureWindow, Massing, Pavement, PavementTone, Slab, Volume } from "./buildingSpecs";
 import { KISSAM_FRONT_PAVING, KISSAM_FRONT_RAILS, KISSAM_FRONT_STAIR, KISSAM_GRID } from "./kissamFrontFit";
 
 // The plan's West End edge runs along u. Positive w points into campus.
@@ -12,6 +13,19 @@ const warrenBands = [7.67, 20.25];
 const passageTop = 11.7;
 const passageU: Volume["u"] = [148.9, 161.1];
 const passageW: Volume["w"] = [-52.1, -46.6];
+
+// Door positions and stone reveals follow the same sloping passage.
+export const WARREN_ARCH: CoveredPassage = {
+    u: passageU, w: passageW, top: passageTop, floor: [6.39, 5.78],
+    mouth: { width: 3.65, spring: 2.4, height: 4.15 },
+    vault: { width: 4.35, spring: 2.65, height: 4.38 },
+    foundation: true, bands: [10.95], lanterns: [0.34, 0.66], recesses: ([-1, 1] as const).map(side => ({
+      u: 155, side, depth: 0.32, width: 1.86, height: 2.49, rise: 0.32, separateDoor: true,
+    })),
+  };
+const archCenter = (passageW[0]+passageW[1])/2;
+const lobbyDoor = passageDoor(WARREN_ARCH,WARREN_ARCH.recesses[0]!);
+export const WARREN_ARCH_DOOR = passageDoor(WARREN_ARCH,WARREN_ARCH.recesses[1]!);
 
 function gable(u: Volume["u"], w: Volume["w"], eave: number, ridge: number, ridgeAlong: "u" | "w", bands: number[]): Volume {
   return { u, w, eave, roof: "gable", ridge, ridgeAlong, smoothRoof: true, bands };
@@ -170,13 +184,15 @@ export const WARREN: Massing = {
     size: [0.12+0.05*Math.abs(Math.sin(i)),0.12+0.04*(i%3),0.175], turn: i*17,
     kind: i%4===0 ? "granite" : "limestone", seed: i+17,
   })),
-  passages: [{
-    u: passageU, w: passageW, top: passageTop, floor: [6.39, 5.78],
-    mouth: { width: 3.65, spring: 2.4, height: 4.15 },
-    vault: { width: 4.35, spring: 2.65, height: 4.38 },
-    foundation: true, bands: [10.95], lanterns: [0.34, 0.66], recesses: [],
-  }],
+  passages: [WARREN_ARCH],
+  signs: WARREN_ARCH.recesses.map(r => ({
+    u: r.u + r.side * 1.73, w: archCenter + r.side * (WARREN_ARCH.vault.width / 2 - 0.05),
+    axis: "w", flip: r.side > 0, width: 0.75, height: 0.245, y0: WARREN_ARCH_DOOR.y + 1.48,
+    text: r.side > 0 ? "WARREN COLLEGE" : "KISSAM CENTER", subtitle: r.side > 0 ? "DELBRUCK" : "LOBBY",
+    bg: "#302922", fg: "#fff4d9", border: "#c2a36c",
+  })),
   doors: [
+    { ...WARREN_ARCH_DOOR, name: "Warren College · Delbruck", visual: false },
     DELBRUCK_ENTRY,
     ELLISTON_ENTRY,
     { u: 205.05, w: -89.62, y: 1.63, width: 2.18, height: 2.57, flip: true, glazed: true, storefront: "ivory" },
@@ -250,6 +266,8 @@ export const KISSAM: Massing = {
     { u: 123.85, w: -56.6, y: 2.84, width: 3.2, height: 3.15, glazed: true, flip: true },
     { u: 164.5, w: -55.6, y: 1.93, width: 3.4, height: 3.06, axis: "w", glazed: true },
     EAST_HALL_ENTRY,
+    // The vault is on the Warren datum. This side belongs to the lobby.
+    { ...lobbyDoor, y: lobbyDoor.y - 3.37, name: "Kissam Center · Lobby", visual: false },
   ],
   ramps: [
     { u: [121.1, 122.95], w: [-58.3, -54.9], y: [2.75, 2.84], tone: "paving" },

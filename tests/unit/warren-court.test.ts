@@ -19,7 +19,7 @@ import {
   linkCenter,
   linkGrade,
 } from "../../shared/warrenCourtFit";
-import { KISSAM, MOORE, WARREN } from "../../shared/warrenMooreFit";
+import { KISSAM, MOORE, WARREN, WARREN_ARCH_DOOR } from "../../shared/warrenMooreFit";
 import { planBuildingEntrances, walkingDoor } from "../../src/world/buildingEntrances";
 import { emptyMesh } from "../../src/world/buildingGeometry";
 import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
@@ -45,15 +45,13 @@ const top = buildingWalkSurfaces(
 const position = (u: number, w: number) => gridPoint(WARREN.grid, u, w);
 
 describe("Warren courtyard", () => {
-  it("keeps running bond at a fixed scale around a corner and leaves the street facade alone", () => {
+  it("keeps running bond at a fixed scale around a corner and on the street facade", () => {
     const wall = emptyMesh(),
       roof = emptyMesh();
     const side = (u: number, w: number, endU: number, endW: number, du: number, dw: number) => {
       const [nx, nz] = position(du, dw);
       return addCourtWall(wall, roof, WARREN.grid, -10, "warren", position(u, w), position(endU, endW), [nx, 0, nz], -9, 16.1);
     };
-    expect(side(139.7, -31.7, 222.4, -31.7, 0, 1)).toBe(false);
-    expect(wall.positions).toHaveLength(0);
     expect(side(180.2, -46.5, 190.8, -46.5, 0, -1)).toBe(true);
     const { width, height } = CONFIG.warrenCourtyard.brick;
     expect(wall.uvs[2]! - wall.uvs[0]!).toBeCloseTo(10.6 / width);
@@ -64,7 +62,32 @@ describe("Warren courtyard", () => {
     expect(wall.uvs[offset + 2]! - wall.uvs[offset]!).toBeCloseTo(5.7 / width);
     // Three rows of two central and two flanking sashes.
     expect(roof.glass!.indices).toHaveLength(3 * 4 * 6);
+    const street = wall.uvs.length;
+    expect(typeof side(139.7, -31.7, 222.4, -31.7, 0, 1)).toBe("function");
+    expect(wall.uvs[street + 2]! - wall.uvs[street]!).toBeCloseTo(82.7 / width);
+    expect(wall.uvs[street + 1]).toBeCloseTo(wall.uvs[1]!);
     expect(roof.detail!.positions.every(Number.isFinite)).toBe(true);
+  });
+
+  it("offers the two different entrances across the sloped Warren arch", () => {
+    const lobby = "way/1050096510";
+    const doors = [
+      ...planBuildingEntrances({ id, massing: WARREN }, -12.11, [], ground),
+      ...planBuildingEntrances({ id: lobby, massing: KISSAM }, -8.74, [], ground),
+    ];
+    const pair = doors.filter((d) => Math.abs(toGrid(WARREN.grid, d.x, d.z)[0] - WARREN_ARCH_DOOR.u) < 0.01);
+    expect(pair).toHaveLength(2);
+    const [a, b] = pair;
+    expect(a!.nx * b!.nx + a!.nz * b!.nz).toBeCloseTo(-1);
+    expect(a!.y).toBeCloseTo(b!.y);
+    for (const d of pair) {
+      const x = d.x + 1.1 * d.nx,
+        z = d.z + 1.1 * d.nz;
+      const y = top(x, z) - 12.11;
+      expect(y).toBeCloseTo(d.y);
+      expect(walkingDoor(doors, { x, y, z })).toBe(d);
+      expect(d.building).toBe(toGrid(WARREN.grid, x, z)[1] > -49.35 ? id : lobby);
+    }
   });
 
   it("glazes the peaked hall to the ridge but keeps the patio opening free", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addSitedWalls, facadeGround, terrainStations, terrainSurfaceAt, windowBand } from "../../src/world/buildingFacadeGrade";
-import { emptyMesh } from "../../src/world/buildingGeometry";
+import { emptyMesh, type MeshData } from "../../src/world/buildingGeometry";
 import { planBuildingEntrances, walkingDoor, type EntranceWall } from "../../src/world/buildingEntrances";
 import { addBand } from "../../src/world/buildingParts";
 import { appendBuildingGeometry } from "../../src/world/buildings";
@@ -9,6 +9,31 @@ const rectangle: [number, number][] = [[0, 0], [12, 0], [12, 8], [0, 8]];
 const wall: EntranceWall = { ring: rectangle, foot: 0, top: 12 };
 
 describe("terrain and terrace facades", () => {
+  it("continues each storey's material across blank bays without repeating the blocked windows", () => {
+    const parts=new Map<string,MeshData>();
+    appendBuildingGeometry(emptyMesh(),emptyMesh(),{id:"test",footprint:rectangle,height:12},{
+      id:"test",wall:"brick_red",trim:"stone",roof:"flat",floorHeight:4,
+      massing:{grid:90,bayWidth:4,baseH:0,
+        volumes:[{u:[0,12],w:[-8,0],eave:12,roof:"gable",ridge:3,ridgeAlong:"u",facade:"brick_ebi",groundFacade:"limestone_calhoun"}],
+        doors:[{u:6,w:0,axis:"w",y:0,width:1.8,height:3.6}],
+        slabs:[{u:[5.2,6.8],w:[0.04,0.07],y0:5,h:1.5,tone:"glass"}]},
+    },()=>0,undefined,k=>{
+      const key=k.wall+"/"+k.style;
+      if(!parts.has(key))parts.set(key,emptyMesh());
+      return parts.get(key)!;
+    });
+    const upper=parts.get("brick_ebi/none")!;
+    const lower=parts.get("limestone_calhoun/none")!;
+    const heights=(m:MeshData)=>m.positions.filter((_,i)=>i%3===1);
+    expect(Math.max(...heights(lower))).toBeCloseTo(4);
+    expect(heights(upper)).toContain(8);
+    expect(Math.max(...heights(upper))).toBeCloseTo(15);
+    for(const skin of [lower,upper]){
+      expect(skin.uvs.every(Number.isFinite)).toBe(true);
+      expect(new Set(skin.uvs).size).toBeGreaterThan(2);
+    }
+  });
+
   it("checks the terrain diagonal where bilinear height can miss the rendered ridge", () => {
     const heightAt = (x: number, z: number) => (x === 2 && z === 0) || (x === 0 && z === 2) ? 2 : 0;
     expect(terrainSurfaceAt(heightAt, 1, 1)).toBe(2);

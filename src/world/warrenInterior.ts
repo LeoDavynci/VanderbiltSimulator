@@ -1,4 +1,5 @@
 import { gridPoint, toGrid } from "../../shared/grid";
+import { WARREN_ARCH_DOOR } from "../../shared/warrenMooreFit";
 import { SMITH_LINK } from "../../shared/warrenCourtFit";
 import { KISSAM_GRID } from "../../shared/kissamFrontFit";
 import { emptyMesh, vert, tri, type V } from "./buildingGeometry";
@@ -331,7 +332,7 @@ function bedroom(s: Wing, a: number, b: number, side: number, name: string, spec
   if (special) {
     // B208 has an open closet inset behind the line of the door.
     wall(a, mid - 0.04, z + 0.63, z + 0.77);
-    wall(mid - 0.11, mid + 0.03, z, z + 0.7,accent);
+    wall(mid - 0.11, mid + 0.03, z, z + 0.7, accent);
     finishFloor(a, mid - 0.04, z, z + 0.7, true);
   } else wall(a, l, face - 0.07, face + 0.07);
   wall(r, b, face - 0.07, face + 0.07);
@@ -426,7 +427,7 @@ function sideCorridor(s: Wing, mid: number, depth: number, letter: string, first
   t.board(5.91 + depth, 0, -1, 0, false, 1.52);
 }
 
-function rooms(s: Wing, hall: Hall, a: number, b: number) {
+function rooms(s: Wing, hall: Hall, a: number, b: number, exits: BuildingEntrance[]) {
   if (b - a < 0.01) return;
   const {
     box,
@@ -469,7 +470,29 @@ function rooms(s: Wing, hall: Hall, a: number, b: number) {
     bedrooms(s, a, b, -1, labels(count, -1));
     endWall(s, a, b, -1);
   }
-  if (branch) {
+  if (hall === delbruck && positive && level === 1) {
+    // Leave the arch bay open all the way from the vestibule to the main hall.
+    const x = hall.center[0] - WARREN_ARCH_DOOR.u,
+      l = x - 1.69,
+      r = x + 1.69;
+    const depth = hall.center[1] - WARREN_ARCH_DOOR.w,
+      half = WARREN_ARCH_DOOR.width / 2;
+    bedrooms(s, a, l, 1, [23, 21, 19, 17, 15, 13].map(code));
+    bedrooms(s, r, b, 1, [9, 7, 5, 3].map(code));
+    endWall(s, a, l, 1);
+    endWall(s, r, b, 1);
+    for (const edge of [l, r]) s.wall(edge - 0.07, edge + 0.07, R.halfHall, depth);
+    s.wall(l, x - half, depth - 0.07, depth + 0.07);
+    s.wall(x + half, r, depth - 0.07, depth + 0.07);
+    s.box(s.layer.solid, l, r, 6, depth, -P.slab, P.slab, steel);
+    s.box(detail, l, r, 6, depth, R.ceiling, 0.13, ivory);
+    s.finishFloor(l, r, R.halfHall, depth);
+    s.board(l + 0.113, 4.08, 1, 0, false, 2.32);
+    s.sign(r - 0.089, depth - 1.32, 1.54, -1, 0, 0.85, 0.22, "Delbruck");
+    for (const z of [2.55, 5.28, 7.71]) s.box(glow, x - 0.52, x + 0.52, z - 0.09, z + 0.09, R.ceiling - 0.057, 0.053, lamp);
+    s.light(x, 5.25, 2.41, 9, 0.52);
+    outside(s, exits, x, 1, "Warren arch", WARREN_ARCH_DOOR.width, depth);
+  } else if (branch) {
     const lo = tower - R.halfHall,
       hi = tower + R.halfHall;
     const west = hall === delbruck;
@@ -576,7 +599,7 @@ export function buildResidence(building: string): InteriorBuild {
         const end = b - 3.5,
           x = SMITH_LINK.u - hall.center[0],
           r = SMITH_LINK.width / 2;
-        rooms(s, hall, 10, end);
+        rooms(s, hall, 10, end, exits);
         for (const side of [-1, 1]) divide(s, end, side);
         slab(s, end, b);
         s.wall(end, b, -R.halfHall - 0.12, -R.halfHall);
@@ -591,8 +614,8 @@ export function buildResidence(building: string): InteriorBuild {
         s.board(b - 0.116, 3.7, -1, 0, false, 2.52);
         s.box(layer.glow, x - 0.09, x + 0.09, 2, 5.4, R.ceiling - 0.045, 0.04, lamp);
         outside(s, exits, x, 1, "covered walk", SMITH_LINK.width, 7.3);
-      } else rooms(s, hall, 10, b);
-      rooms(s, hall, a, -10);
+      } else rooms(s, hall, 10, b, exits);
+      rooms(s, hall, a, -10, exits);
       if (hall === first || !paired) s.wall(a - 0.07, a + 0.07, -6, 6);
       if (hall === second || !paired) s.wall(b - 0.07, b + 0.07, -6, 6);
       if (paired) for (const side of [-1, 1]) divide(s, hall === first ? b : a, side);

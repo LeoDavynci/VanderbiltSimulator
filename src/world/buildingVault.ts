@@ -3,7 +3,7 @@ import { passageDoor, passageGrade, passageShellGrade } from "../../shared/build
 import type { CoveredPassage, VaultSection } from "../../shared/buildingSpecs";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
-import { addGableRoof, type MeshData, type Pt, type V } from "./buildingGeometry";
+import { emptyMesh, addGableRoof, type MeshData, type Pt, type V } from "./buildingGeometry";
 import { face, gothicArch } from "./buildingMasonry";
 import { addBox } from "./buildingParts";
 
@@ -25,10 +25,10 @@ function outline(section: VaultSection, grow = 0): Pt[] {
   return [[-width / 2, 0], ...arch({ ...section, width, height: section.height + grow }), [width / 2, 0]];
 }
 
-function addVaultLantern(mesh: MeshData, x: number, ceiling: number, z: number): void {
+function addVaultLantern(mesh: MeshData, x: number, ceiling: number, z: number, bulb: MeshData = mesh): void {
   const lamp = detail.lantern;
   const y = ceiling - lamp.drop;
-  addBox(mesh, x, y, z, lamp.width, lamp.height, lamp.width, 0, lamp.tone);
+  addBox(bulb, x, y, z, lamp.width, lamp.height, lamp.width, 0, lamp.tone);
   addBox(mesh, x, y - lamp.cap, z, lamp.width, lamp.cap, lamp.width, 0, M.tones.iron);
   addBox(mesh, x, y + lamp.height, z, lamp.width, lamp.cap, lamp.width, 0, M.tones.iron);
   addBox(mesh, x, y + lamp.height + lamp.cap, z, lamp.rod, lamp.drop - lamp.height - lamp.cap, lamp.rod, 0, M.tones.iron);
@@ -60,7 +60,7 @@ export function addCloisterBay(mesh: MeshData, grid: number, u: Pt, w: Pt, floor
 }
 
 export function addCoveredVault(walls: MeshData, mesh: MeshData, grid: number, p: CoveredPassage,
-  baseY: number, texture?: { width: number; height: number }, brickColor: readonly number[] = M.tones.brick): void {
+  baseY: number, texture?: { width: number; height: number }, brickColor: readonly number[] = M.tones.brick, lit = false): void {
   const [start, end] = p.u;
   const center = (p.w[0] + p.w[1]) / 2;
   const [ux, uz] = gridPoint(grid, 1, 0), [wx, wz] = gridPoint(grid, 0, 1);
@@ -192,7 +192,7 @@ export function addCoveredVault(walls: MeshData, mesh: MeshData, grid: number, p
   for (const t of p.lanterns ?? []) {
     const u = innerStart + (innerEnd - innerStart) * t;
     const [x, y, z] = at(u, 0, p.vault.height);
-    addVaultLantern(mesh, x, y, z);
+    addVaultLantern(mesh, x, y, z, lit ? (mesh.lamps ??= emptyMesh()) : mesh);
   }
 
   for (const side of [-1, 1] as const) {

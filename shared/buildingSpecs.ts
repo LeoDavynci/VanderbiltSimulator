@@ -114,7 +114,7 @@ export type RothschildWindowProfile = "sash" | "oriel" | "tracery";
 // mullions (opt-in, Zerfoss): upright bars at these fractions of the glass width instead of evenly spaced columns. trim (opt-in, Buttrick Hall): frame width in metres instead of the collegiate default.
 export interface FeatureWindow { mullions?: number[]; transomFraction?: number; u: number; w: number; turn?: number; y: number; width: number; height: number; axis?: "u" | "w"; flip?: boolean; arch?: number; depth?: number; columns?: number; profile?: RothschildWindowProfile; lancets?: boolean; diamondLights?: true; clearGlass?: boolean; round?: boolean; trimTone?: SlabTone; glassTone?: SlabTone; trim?: number; wheel?: true; doubleRing?: true }
 export interface VaultSection { width: number; spring: number; height: number; round?: true }
-export interface PassageRecess { u: number; side: -1 | 1; depth: number; width: number; height: number; rise: number }
+export interface PassageRecess { separateDoor?: true; u: number; side: -1 | 1; depth: number; width: number; height: number; rise: number }
 export interface CoveredPassage {
   bearingOffset?: 90; // The spans are expressed in the passage grid after this rotation.
   u: [number, number];

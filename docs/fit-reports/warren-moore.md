@@ -86,3 +86,9 @@ IMG_5722 shows Delbruck at 0:06 to 0:11 and the opposite Elliston lounge at 0:32
 At 0:21 to 0:26 the camera sweeps from the peaked east glass wall past the dining windows to Smith. The roof projects over the glass, with a dark fascia and exposed rafter ends. A small glazed gable rises over the paired windows on the opposite wing. The sweep at 0:39 shows the dark edge of the covered walk, a line of warm ceiling lights and red exit signs.
 
 The brick and mortar dimensions, depth of the carved trim and locations of individual lights and blinds are estimates. The exterior glass combines reflections with shaded panels, fixtures and silhouettes. Room lights follow the time of day and do not track occupancy. The existing lobby, entrances and grade remain in place.
+
+### Warren arch and the other elevations
+
+The Warren passage runs between the front walk and the courtyard. Facing the courtyard, the Delbruck door is on the right and the Kissam Center lobby door is opposite. Both recessed entrances use the grade at the center of the vault. The lobby approach accounts for the 3.37 m difference between the two exterior building datums. Each side has its own entrance prompt and exit. The residence door leads to a short vestibule branching from the first-floor corridor. The lobby side uses the existing south portal.
+
+The user identified these entrances and their destinations. The precise bay, dimensions, glazing, hardware, plaques and paving are inferred from adjacent details. The game uses the courtyard running bond across all three buildings, including street elevations, gable ends, brick piers, chimney sides and retaining walls. Outside the recorded views, the standard window layout still checks grade, doors and custom glazing before placing a dressed sash. Close and medium distance views use the fitted surfaces. Distant simplified shells retain their existing appearance.

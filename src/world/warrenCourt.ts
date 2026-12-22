@@ -7,6 +7,7 @@ import { CONFIG } from "../core/config";
 import { detailOf, emptyMesh, tri, vert, type MeshData, type V } from "./buildingGeometry";
 import { face } from "./buildingMasonry";
 import { addEastHallGlazing } from "./warrenHall";
+import { addArchDoors } from "./warrenArch";
 import { addBeam, uwBox } from "./interiorParts";
 
 const S = CONFIG.massing.tones;
@@ -177,6 +178,7 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
     courtEntry(RICE_ENTRY);
     return;
   }
+  addArchDoors(detail, lamps, glass, grid, base);
   lounge(202.2, -79.65, 3.1, 8.22, false);
   lounge(185.5, -46.5, 4.19, 7.38, true);
   courtEntry(ELLISTON_ENTRY);

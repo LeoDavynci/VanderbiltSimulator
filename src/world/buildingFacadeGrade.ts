@@ -55,6 +55,9 @@ export function facadeGround(mass: Massing | undefined, baseY: number, heightAt:
   };
 }
 
+// A fitted wall may replace a whole elevation, or supply its own glazing
+// while still using the normal grade, door and corner exclusion tests.
+export type FittedWall = boolean | ((opening: FacadeOpening) => void);
 interface SitedFacade {
   start: number;
   bottom: number;
@@ -70,7 +73,7 @@ interface SitedFacade {
   panels?: readonly FacadeOpening[];
   blocked?: (opening: FacadeOpening) => boolean;
   recordWindow?: (opening: FacadeOpening) => void;
-  fittedWall?: (a: Pt, b: Pt, normal: V) => boolean;
+  fittedWall?: (a: Pt, b: Pt, normal: V) => FittedWall;
   hole?: boolean;
   slope?: RoofSlope;
 }
@@ -99,7 +102,8 @@ export function addSitedWalls(windows: MeshData, foundation: MeshData, ring: rea
     if (length < 1e-6) continue;
     const nx = winding * dz / length, nz = -winding * dx / length;
     const normal: V = [nx, 0, nz];
-    if (f.fittedWall?.(a, b, normal)) continue;
+    const fitted = f.fittedWall?.(a, b, normal);
+    if (fitted === true) continue;
     const bays = Math.max(1, Math.round(length / f.bayWidth));
     const at = (t: number): Pt => [a[0] + t * dx / bays, a[1] + t * dz / bays];
     const project = (opening: FacadeOpening, clearance?: number) =>
@@ -114,7 +118,7 @@ export function addSitedWalls(windows: MeshData, foundation: MeshData, ring: rea
     });
     const quad = (mesh: MeshData, left: number, right: number, y0: number, y1: number,
       v0: number, v1: number, color?: readonly number[]): void => {
-      if (y0 >= y1) return;
+      if (fitted || y0 >= y1) return;
       const p = at(left), q = at(right);
       const vertAt = (point: Pt, y: number, ux: number, v: number) => {
         const [x, z] = point;
@@ -159,7 +163,7 @@ export function addSitedWalls(windows: MeshData, foundation: MeshData, ring: rea
       const begin = left * length / bays, end = right * length / bays;
       const candidates = [...doors, ...panels].filter(({ along, opening }) =>
         along + opening.width / 2 > begin && along - opening.width / 2 < end);
-      if (candidates.length || f.blocked || f.recordWindow) {
+      if (fitted || candidates.length || f.blocked || f.recordWindow) {
         const cells: { bay: number; row: number; y0: number; y1: number; hidden: boolean }[] = [];
         for (let bay = left; bay < right; bay++) for (let row = floor; row < f.floors; row++) {
           const y0 = row === floor ? bottom : f.start + row * height;
@@ -176,9 +180,13 @@ export function addSitedWalls(windows: MeshData, foundation: MeshData, ring: rea
           const hidden = candidates.some(({ along, opening }) => Math.abs(center - along) < (w + opening.width) / 2 &&
             overlapsHeight(opening, window.y, window.y + window.height));
           const blocked = hidden || f.blocked?.(window) === true;
-          if (!blocked) f.recordWindow?.(window);
-          if (candidates.length || f.blocked) cells.push({ bay, row, y0, y1, hidden: blocked });
+          if (!blocked) {
+            f.recordWindow?.(window);
+            if (fitted) fitted(window);
+          }
+          if (!fitted && (candidates.length || f.blocked)) cells.push({ bay, row, y0, y1, hidden: blocked });
         }
+        if (fitted) return;
         if (cells.some((cell) => cell.hidden)) {
           for (const { bay, row, y0, y1, hidden } of cells) {
             if (hidden && f.blank) quad(row === 0 ? f.blank.ground : f.blank.upper, bay, bay + 1, y0, y1, row, row + 1);
