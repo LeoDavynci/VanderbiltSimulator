@@ -10,6 +10,7 @@ export interface Look {
   top: number; bottom: number; bottomColor: number; shoes: number; shoeColor: number; bag: number; bagColor: number;
   glasses: number; hat: number; hatColor: number; scarf: number; scarfColor: number; headphones: number; cup: number;
   faceShape: number; brows: number; eyeColor: number;
+  facialHair?: "mustache" | "goatee" | "beard";
 }
 
 const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
@@ -93,7 +94,7 @@ const SCARVES = ["None", "Scarf"], HEADPHONES = ["None", "Headphones"], CUPS = [
 /** Optional extras: random students mostly go without. */
 const ACCESSORIES: ReadonlySet<string> = new Set(["glasses", "hat", "scarf", "headphones", "cup"]);
 
-export type LookIndexKey = Exclude<keyof Look, "female">;
+export type LookIndexKey = Exclude<keyof Look, "female" | "facialHair">;
 /** Every index field with its menu label and option labels (and swatch colors for palettes), in menu order. */
 export const LOOK_FIELDS: readonly { key: LookIndexKey; label: string; options: readonly string[]; colors?: readonly RGB[] }[] = [
   { key: "heritage", label: "Heritage", options: HERITAGES.map((o) => o.label) },
@@ -153,6 +154,8 @@ export function normalizeLook(raw?: Partial<Look> | null): Look {
   const idx = (v: unknown, n: number, fallback: number) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < n ? (v as number) : fallback);
   const out: Look = { ...d, female, hairStyle: female ? LONG_HAIR : SHORT_HAIR };
   for (const f of [...LOOK_FIELDS, ...FACE_FIELDS]) out[f.key] = idx(raw?.[f.key], f.options.length, out[f.key]);
+  const facialHair = raw?.facialHair;
+  if (facialHair === "mustache" || facialHair === "goatee" || facialHair === "beard") out.facialHair = facialHair;
   // saves from when the hoodie was a separate switch
   const hoodie = (raw as { hoodie?: boolean } | null | undefined)?.hoodie;
   if (hoodie === true) out.top = HOODIE;

@@ -3,6 +3,7 @@ import { defaultLook, faceVariety, HERITAGES, type Look } from "../player/charac
 import { mulberry32 } from "../props/ambientMath";
 import type { FurnitureSeat } from "../props/furnitureSeats";
 import type { Graph, Pt } from "../props/sidewalkGraph";
+import { PROFESSOR_PORTRAITS } from "./professorPortraits";
 
 export type ProfState = "idle" | "walk" | "sit" | "inside";
 export type ProfActivity = "sit" | "inside" | "walkHome" | "walkAlt";
@@ -26,13 +27,15 @@ const FACULTY_BAGS = [0, 2, 3, 0] as const; // none or messenger/tote
 
 const pick = <T,>(arr: readonly T[], rng: () => number): T => arr[Math.min(arr.length - 1, Math.floor(rng() * arr.length))]!;
 
-/** Deterministic, sober faculty appearance derived from the professor's stable roster ID. */
+/** Use a portrait when available, with an ID-seeded appearance for the rest of the roster. */
 export function professorLook(id: number): Look {
   const rng = mulberry32((id * 2654435761) >>> 0);
   const l = defaultLook();
+  const portrait = PROFESSOR_PORTRAITS[id];
   const heritage = Math.floor(rng() * HERITAGES.length);
   const h = HERITAGES[heritage]!;
-  l.female = rng() < 0.45;
+  const female = rng() < 0.45;
+  l.female = portrait?.female ?? female;
   l.heritage = heritage;
   l.skin = pick(h.tones, rng);
   l.hairStyle = pick(l.female ? FACULTY_HAIR_STYLES_F : FACULTY_HAIR_STYLES_M, rng);
@@ -53,7 +56,7 @@ export function professorLook(id: number): Look {
   l.scarfColor = pick(FACULTY_COLORS, rng);
   l.headphones = 0;
   l.cup = rng() < 0.32 ? 1 : 0; // coffee cup
-  return Object.assign(l, faceVariety(id));
+  return Object.assign(l, faceVariety(id), portrait);
 }
 
 /** Choose what a professor does next based on configured weights and available targets. */

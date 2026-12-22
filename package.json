@@ -14,6 +14,7 @@
     "build:specs": "tsx tools/build/specs.ts",
     "build:lidar-massing": "tsx tools/build/lidarMassing.ts",
     "validate:buildings": "node --import tsx tools/validate/buildingMeshes.ts",
+    "windows": "tsx tools/validate/windowReport.ts",
     "e2e": "tsx tests/e2e/screenshots.ts",
     "data:validate": "tsx tools/validate/index.ts",
     "build:paths": "tsx tools/build/paths.ts",

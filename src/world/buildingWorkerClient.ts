@@ -1,31 +1,33 @@
 import type { Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { isLite } from "../core/gpuMemory";
+import { watchdog } from "../core/watchdog";
 import type { CachedBuildingChunk } from "./chunkCache";
-import type { BuildingWorkerData } from "./buildingWorker";
+import type { BuildingWorkerData, BuildingWorkerReply } from "./buildingWorker";
 
 interface Job { key: string; worker?: Worker; finish(chunk?: CachedBuildingChunk): void }
+interface Load { given: number; open: number } // chunks it was given so far, and how many of those it is still building or saving
 
 /**
  * Builds building chunks off the main thread. `count` workers share the loading rush, one serves play. Building leaves a worker with
  * hundreds of MB of garbage that browsers are slow to free, so a worker is replaced after `perWorker` chunks and stopped once idle.
+ * Phones can kill or freeze a worker without a word: after one restart the main thread builds the chunks itself.
  */
 export function createBuildingWorkers(scene: Scene, world: BuildingWorkerData, count: number, perWorker = Infinity) {
-  const workers = new Map<Worker, number>(); // chunks each was given so far
+  const workers = new Map<Worker, Load>();
   const waiting = new Map<number, Job>();
   const idleMs = isLite(scene) ? CONFIG.lite.workerIdleMs : CONFIG.streaming.workerIdleMs;
-  let lastId = 0, settled = false, broken = typeof Worker === "undefined";
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let lastId = 0, settled = false, restarted = false, broken = typeof Worker === "undefined";
+  let idle: ReturnType<typeof setTimeout> | undefined;
+  const dog = watchdog(CONFIG.streaming.workerSilentMs, restart);
 
-  /** While chunks are due, the limit is on time without any arriving (the whole starting area is queued at once). After that it is how long to keep an idle worker. */
+  /** While chunks are due, a worker must be heard from. After that an idle one is kept for a while. */
   function watch(): void {
-    clearTimeout(timer);
-    if (broken) return;
-    if (waiting.size) timer = setTimeout(fallback, CONFIG.streaming.startupRenderTimeoutMs);
-    else if (settled) timer = setTimeout(() => { for (const worker of workers.keys()) stop(worker); }, idleMs);
+    clearTimeout(idle);
+    if (waiting.size && !broken) { dog.feed(); return; }
+    dog.stop();
+    if (settled && !broken) idle = setTimeout(() => { for (const worker of workers.keys()) stop(worker); }, idleMs);
   }
-
-  const load = (worker: Worker): number => [...waiting.values()].filter((job) => job.worker === worker).length;
 
   /** Its unfinished chunks go back in the line. */
   function stop(worker: Worker): void {
@@ -36,7 +38,8 @@ export function createBuildingWorkers(scene: Scene, world: BuildingWorkerData, c
 
   function close(): void {
     broken = true;
-    clearTimeout(timer);
+    clearTimeout(idle);
+    dog.stop();
     for (const worker of workers.keys()) stop(worker);
     for (const job of [...waiting.values()]) job.finish();
   }
@@ -46,13 +49,28 @@ export function createBuildingWorkers(scene: Scene, world: BuildingWorkerData, c
     close();
   }
 
+  function restart(): void {
+    if (restarted) { fallback(); return; }
+    restarted = true;
+    console.warn("Building worker failed, starting a new one");
+    world = { ...world, stored: false }; // the store is the likeliest thing to have held it up
+    for (const worker of workers.keys()) stop(worker);
+    watch();
+    assign();
+  }
+
   function start(): void {
-    const worker = new Worker(new URL("./buildingWorker.ts", import.meta.url), { type: "module" });
-    workers.set(worker, 0);
-    worker.onerror = worker.onmessageerror = fallback;
-    worker.onmessage = ({ data }: MessageEvent<{ id: number; chunk?: CachedBuildingChunk }>) => {
-      waiting.get(data.id)?.finish(data.chunk);
-      if (workers.get(worker)! >= perWorker && !load(worker)) stop(worker);
+    const worker = new Worker(new URL("./buildingWorker.ts", import.meta.url), { type: "module" }), load: Load = { given: 0, open: 0 };
+    workers.set(worker, load);
+    worker.onerror = worker.onmessageerror = () => { if (workers.has(worker)) restart(); };
+    worker.onmessage = ({ data }: MessageEvent<BuildingWorkerReply>) => {
+      if (!workers.has(worker)) return;
+      if ("id" in data) waiting.get(data.id)?.finish(data.chunk);
+      else watch();
+      if (!("saved" in data)) return;
+      load.open--;
+      if (data.storeStuck) world = { ...world, stored: false }; // spare the next worker the wait
+      if (load.given >= perWorker && !load.open) stop(worker);
       assign();
     };
     worker.postMessage(world);
@@ -64,11 +82,12 @@ export function createBuildingWorkers(scene: Scene, world: BuildingWorkerData, c
       for (const [id, job] of waiting) {
         if (job.worker) continue;
         if (workers.size < (settled ? 1 : count)) start();
-        const free = [...workers.keys()].filter((worker) => workers.get(worker)! < perWorker);
+        const free = [...workers].filter(([, load]) => load.given < perWorker);
         if (!free.length) return;
-        const worker = free.reduce((best, w) => (load(w) < load(best) ? w : best));
+        const [worker, load] = free.reduce((best, w) => (w[1].open < best[1].open ? w : best));
         job.worker = worker;
-        workers.set(worker, workers.get(worker)! + 1);
+        load.given++;
+        load.open++;
         worker.postMessage({ key: job.key, id });
       }
     } catch { fallback(); }

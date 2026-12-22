@@ -65,6 +65,8 @@ import { MCTYEIRE } from "../../shared/fitMcTyeire";
 import { STUDENT_WELLBEING } from "../../shared/fitStudentWellbeing";
 import { ESKIND } from "../../shared/fitEskindBiomedicalLibrary";
 import { LEAF, shrubLevels } from "./trees";
+import { GARLAND } from "../../shared/fitGarland";
+import { gardenBushes } from "./gardenBushes";
 import { inTreeClearing } from "../props/treeClearings";
 import { roadTest } from "../props/roadSurface";
 import { inParkClearing } from "../../shared/centennialPark";
@@ -91,9 +93,8 @@ function merged(name: string, parts: Mesh[]): Mesh {
 
 // Unit meshes sit on y=0.
 // Flower heads scattered from the crown to near the ground of a unit shrub (centre y 0.4, half width 0.5, half height 0.38), tinted per instance.
-export function flowerLevels(scene: Scene): Mesh[] {
-  const F = CONFIG.ground.cover.shrubs.flowers;
-  return [F.count, Math.ceil(F.count / 3)].map((count, level) => merged(`street_flower_${level}`, Array.from({ length: count }, (_, i) => {
+export function flowerLevels(scene: Scene, name = "flower", F: { count: number; size: number; lift: number } = CONFIG.ground.cover.shrubs.flowers): Mesh[] {
+  return [F.count, Math.ceil(F.count / 3)].map((count, level) => merged(`street_${name}_${level}`, Array.from({ length: count }, (_, i) => {
     // Even steps in height with a golden-angle turn, jittered so no ring or spiral shows.
     const up = 0.95 - (i + rand01(1, i) * 0.8) / count * 1.45, ring = Math.sqrt(1 - up * up), turn = i * 2.39996 + rand01(2, i);
     const head = MeshBuilder.CreateIcoSphere("f", { radius: F.size * (0.4 + 0.2 * rand01(3, i)) * (level ? 1.5 : 1), subdivisions: 1, flat: false }, scene); // 20 triangles: a garden shows over a thousand of these shrubs
@@ -311,6 +312,14 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
       planting.push({ p: { x, z, t, yaw: i * 2.4 }, y: y === undefined ? heightAt(x, z) : baseY + y, size, color: pick(LEAF, t) });
     });
   }
+  // The bushes of the Garland rock garden stand in its clearing too, on the soil of its beds.
+  const asters: Item[] = []; // many small heads, where a campus bloom has a few big ones
+  const garland = buildings.find((building) => building.id === "way/261715432");
+  if (garland) for (const { x, y, z, yaw, size, color, flower } of gardenBushes(GARLAND, buildingBase(garland.footprint, heightAt).baseY, heightAt)) {
+    const item: Item = { p: { x, z, t: 0, yaw }, y, size, color };
+    planting.push(item);
+    if (flower) asters.push({ ...item, color: flower });
+  }
   // These shrubs sit on constructed beds inside the clearing for the Village drive.
   const village = buildings.find((building) => building.id === "way/234871502");
   if (village) {
@@ -324,6 +333,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const sets = [
     makeSet(scene, shrubLevels(scene, foliage.mat), planting, heightAt, foliage.mat),
     makeSet(scene, flowerLevels(scene), blooms.filter(({ p }) => Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR), heightAt, mat),
+    makeSet(scene, flowerLevels(scene, "aster", CONFIG.gardenPlants.bushFlowers), asters, heightAt, mat),
     makeSet(scene, postLevels(scene), posts, heightAt, mat),
     makeSet(scene, rackLevels(scene), racks, heightAt, mat),
     makeSet(scene, kissamRackLevels(scene), kissamRacks, heightAt, mat),

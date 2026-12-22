@@ -60,7 +60,9 @@
 
 ## 2026-12-20 Professor NPCs
 - Render-distance spawned NPCs (`src/systems/professors.ts` + pure state math in `src/npc/professorMath.ts`). Each professor stays mostly near their home building, occasionally walks to secondary department buildings or nearby campus spots, sits on nearby outdoor patio tables and benches, goes inside their building (visible inside buildings with walkable interiors such as Featheringill, Alumni Hall, Kirkland Hall, and Eskind), and shows a floating name and department tag overhead.
-- Changed 2026-12-22: they are made up. The first version used real faculty names, ratings and looks, which had to go before the repo was opened to contributors. Do not add real professors back.
+- On opening the repo to contributors, the original roster of real faculty names, ratings and likenesses was replaced with fictional professors.
+- Owner override, 2026-12-22: use names and subject labels from Vanderbilt's Rate My Professors listings with at least three ratings. Treat the listings as a historical snapshot. Use Vanderbilt's program and department directories to map source subjects to in-game buildings and dialogue. Entries without a usable subject get general campus dialogue. Captions identify dialogue as fictional, and character appearances are procedural.
+- For listings with at least 40 ratings and a matched public portrait, use the avatar's available options to approximate visible features. Store presets and source links in `src/npc/professorPortraits.ts`. Profiles without a matched portrait use their ID-seeded appearance.
 
 ## 2026-12-22 Character overhaul (docs/plans/character-overhaul.md)
 - Close-up character detail shows only in cutscenes and direct interactions.
@@ -85,3 +87,13 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 - Contributors work from forks with their own AI tools, starting at /contribute. The three maintainers approve everything (`.github/CODEOWNERS`).
 - No open source license. Contributors grant the maintainers rights to their work (CONTRIBUTING.md, Terms).
 - Only signed in players can chat, as decided on 2026-12-17. The relay had let guests through.
+
+## 2026-12-22 Modeled windows
+- Windows on fitted buildings move from the painted wall tile to geometry (`src/world/windowModels.ts`), one building at a time with `modeledWindows: true` on its massing. EBI, Warren, Moore and Kissam have it.
+- One look for all of them: dark bronze frames, neutral glass with a reflecting sheet in every pane, and white roller shades that only come down from the top. Large windows are lit more often than small ones (`litLarge`).
+- Rooms you can see into (Warren lounges, Kissam hall) use the same glass: neutral by day, always lit at night, and without a shade (`INTERIOR`).
+- Two volumes that share a wall plane do not both put a window in the same place.
+- Premade window types live in `shared/windowTypes.ts`. One named after a painted style replaces it, so a building keeps its own window sizes. The `new-windows` skill converts a building and adds the types it lacks.
+- Owner's call: roller shades only where people live (`windowShades`: residential colleges and halls). Everywhere else the glass has none.
+- Converting a building that only had painted windows makes it heavier, up close about five times its triangles. One with fitted windows stays about the same up close and gets lighter far away.
+- Glass, panes, shades and night light are one atlas (`windowAtlas.ts`): a new kind of window is a row in `CONFIG.windowModels.atlas.glazing`. Each window picks its room by position, so what is lit stays the same every night.
