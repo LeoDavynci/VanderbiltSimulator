@@ -126,8 +126,8 @@ describe("painted windows of a box", () => {
 
 describe("a building with modeledWindows", () => {
   const specs = JSON.parse(readFileSync("public/world/building-specs.json", "utf8")) as (SpecJson & { name?: string })[];
-  const converted = specs.filter((s) => s.massing?.modeledWindows).map((s) => [s.name ?? s.id, s.id, s.massing!.windowShades === true] as const);
-  it.each(converted)("%s has lit and dark windows, shades only if people live there, and none touching another", (_, id, shades) => {
+  const converted = specs.filter((s) => s.massing?.modeledWindows).map((s) => [s.name ?? s.id, s.id, s.massing!.windowShades === true, s.massing!.windowsLit === true] as const);
+  it.each(converted)("%s has lit and dark windows (only lit ones if asked), shades only if people live there, and none touching another", (_, id, shades, allLit) => {
     const buildings = JSON.parse(readFileSync("public/world/buildings.json", "utf8")) as BuildingJson[];
     const map = new Map(specs.map((s) => [s.id, s]));
     const ground = (): number => 0, gen = generateBuildingChunk(buildings.filter((b) => b.id === id), map, ground, entranceObstacles(buildings, map, ground));
@@ -138,7 +138,8 @@ describe("a building with modeledWindows", () => {
     const uvs = built.windows!.uvs, columns = new Set<number>();
     for (let i = 0; i < uvs.length; i += 2) columns.add(Math.floor(uvs[i]! * COLUMNS));
     expect(new Set([...columns].map((c) => c % SHADES)).size).toBe(shades ? SHADES : 1);
-    expect([...columns].some((c) => c < SHADES) && [...columns].some((c) => c >= SHADES)).toBe(true);
+    expect([...columns].some((c) => c >= SHADES)).toBe(true);
+    expect([...columns].some((c) => c < SHADES)).toBe(!allLit);
 
     const { positions: P, indices } = built.windows!, panes: { x: number; z: number; tx: number; tz: number; half: number; low: number; high: number }[] = [];
     for (let t = 0; t + 3 < indices.length; t += 3) {

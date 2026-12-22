@@ -35,7 +35,7 @@ It changes nothing. It lists the painted window styles, the windows placed by ha
 ## 3. Make a new type
 Read the painted style: its size in `CONFIG.facadeStyles.window` and how it is drawn in `src/world/facade.ts` (`grep -n '"<style>"' src/world/facade.ts`). Add an entry to `WINDOW_TYPES`:
 - **Key:** the painted style's name, then every building with that texture can reuse it. A window placed by hand gets a short name of its own and needs `width` and `height`.
-- `columns`: lights side by side. `mullions`: uneven bars. `transomFraction`: a cross bar, as a share of the height from the bottom.
+- `columns`: lights side by side. `mullions`: uneven bars. `transomFraction`: a cross bar, as a share of the height from the bottom, or a list for several bars.
 - `glazing`: panes in each light. `sash` 1 x 2, `colonial` 2 x 4, `grid` 3 x 6, `slim` 2 x 6, `pane` plain glass.
 - `arch`: height of the curved head. Pointed, or round with `roundHead: true`.
 - `trimTone`, `trim`: color and width of the surround. `depth`: how far out it stands, over 0.3 m makes a bay window.
@@ -50,7 +50,7 @@ Leave out `width` and `height` for a painted style, it then keeps the painted si
 ## 5. Switch it on and compare
 1. Take "before" pictures: the building's views from `tests/e2e/views.ts`, or a `--views=file.json` list of one straight view per side, at `hour: 13` and `hour: 21.5`:
    `npx tsx tests/e2e/screenshots.ts <view name> --clean`. They land in `tests/e2e/out/`, copy them aside. A picture with the ground missing was taken too early, take it again by itself.
-2. Set `modeledWindows: true` in the building's massing, with `windowShades: true` if people live there. Then `npm run build:specs`.
+2. Set `modeledWindows: true` in the building's massing, with `windowShades: true` if people live there, and `windowsLit: true` only if the user wants every window on at night. Then `npm run build:specs`.
 3. Take the same pictures again and compare every side with the "before" and the photos:
    - **A row or a window is gone:** a cornice or trim slab covers part of it, or a door or fitted window is beside it. Place it by hand with `featureWindows`.
    - **The glass is behind stone or brick:** raise `depth` to the thickness of what covers it plus 0.12.

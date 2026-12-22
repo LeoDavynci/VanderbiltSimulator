@@ -1,6 +1,7 @@
 import type { FeatureWindow, FittedBeam, FittedDoor, FittedSign, Massing, Pavement, Slab, SlabTone, Volume } from "./buildingSpecs";
 import { bar, flight, handrail, masonry, wallLine, type Deck, type Point } from "./fittedSteps";
 import { onSurvey } from "./footprintShift";
+import { WINDOW_TYPES } from "./windowTypes";
 
 // Sarratt Student Center on the surveyed position: the plan is read from the 2026 county aerial, the heights from photos
 // 0638 to 0661 and Street View (docs/fit-reports/rand-hall.md). Heights are above Sarratt's base, 0.81 m.
@@ -134,13 +135,14 @@ for (const w of [109.4, 111.4, 113.4, 115.4]) box([-177, -176.74], [w, w + 0.26]
 box([-185.8, -183.95], [124.9, 132.45], 7.6, 1.9, aggregate);
 for (const w of [126.5, 128.6, 130.7]) box([-185.2, -184.94], [w, w + 0.26], 7.55, 0.05, "white");
 pier([-184.6, -183.95], [130.4, 132.5], 1.6, 6);
+box([-184.1, -183.95], [126.38, 130.12], 4.42, 0.46, "garlandBronze"); // head of the doors, under the tall glass
 
 // North bay with its long balcony and roof hood (0652, 0653).
 box([-178.6, -175.35], [87.3, 98.8], 6.65, 1.65, aggregate);
 box([-177.9, -175.35], [87.3, 98.8], 10.5, 1.9, aggregate);
 
 // North overhang and yard wall (0654 to 0658). Brick piers stand in front of the tall bronze glass.
-for (const u of [-156.2, -158.9, -161.2]) pier([u - 0.5, u + 0.5], [88.5, 89.55], 2.6, 7.3);
+for (const u of [[-161.75, -161.15], [-159, -157.75], [-156.9, -155.7]] as Span[]) pier(u, [88.5, 89.55], 2.6, 7.3);
 pier([-155.05, -154.2], [89.5, 90.7], 2.6, 7.3);
 pier([-155.05, -154.2], [98.3, 99.2], 2.6, 7.3);
 box([-165, -161.75], [87.2, 89.55], 6.1, 1.7, aggregate);
@@ -152,6 +154,7 @@ for (const [w, y] of [[100.6, 6.9], [102.1, 7.2], [100.9, 5.6], [102.4, 5.8]] as
 for (const u of [-140.9, -145.1, -149.3, -153.6]) pier([u - 0.38, u + 0.38], [106.75, 107.25], 2.8, 7.4);
 for (const u of [-140.9, -145.1, -149.3, -153.6]) box([u - 0.25, u + 0.25], [106.85, 107.25], 10.2, 2.6, "garlandMetal");
 box([-154, -140.4], [106.8, 107.25], 12.8, 1.2, "garlandMetal");
+box([-154, -140.4], [106.95, 107.25], 10, 0.35, "garlandMetal");
 for (let i = 0; i < 5; i++) box([-154, -140.2], [105.5 + i * 0.27, 105.58 + i * 0.27], 13.7, 0.12, "garlandMetal");
 for (const u of [-153.9, -150.5, -147.1, -143.7, -140.4]) box([u, u + 0.1], [105.4, 106.9], 13.58, 0.14, "garlandMetal");
 // Canopy with the building name over the doors to the dining terrace (0661).
@@ -207,34 +210,42 @@ for (const u of [-159.8, -150.22]) {
 service([-162.36, -162.27], [152.34, 157.08], 14.74, 2.87, "iron");
 service([-162.55, -144.1], [161.8, 162.17], 9.5, 0.46, aggregate);
 service([-162.55, -162.2], [154.3, 161.8], 9.5, 0.46, aggregate);
-for (const u of [-161.9, -157.5, -153.1, -148.7, -144.3]) service([u, u + 0.2], [161.8, 162.16], 9.96, 3.62, "towerConcrete");
+// Posts between the upper windows, and the metal panels over them (0634, 0636).
+for (const u of [-161.88, -159.3, -153.15, -147, -144.42]) service([u - 0.32, u + 0.32], [161.8, 162.16], 9.96, 3.62, "towerConcrete");
+service([-162.2, -144.1], [161.8, 161.95], 12.7, 0.88, "towerConcrete");
+service([-162.35, -162.2], [154.3, 161.8], 12.7, 0.88, "towerConcrete");
 
-const glass = { clearGlass: true, trimTone: "garlandBronze", transomFraction: 0.76 } as const;
-const bronze = { ...glass, transomFraction: 0 } as const;
-const silver = { clearGlass: true, trimTone: "garlandMetal", transomFraction: 0.5 } as const;
+const { bronzeGlass: bronze, lobbyGlass: silver } = WINDOW_TYPES;
 const toYard = { axis: "w", flip: true } as const;
+const office = { ...bronze, y: 6.01, width: 1.95, height: 1.95, transomFraction: 0.72 } as const; // 0634, 0636
+const studio = { ...bronze, y: 10.09, width: 5.4, height: 2.6, columns: 5, transomFraction: [0.2, 0.76] } as const;
 const windows: FeatureWindow[] = [
   ...onSurvey({ featureWindows: [
-    ...[-159.63, -155.23, -150.83, -146.43].flatMap((u) => [6.01, 10.09].map((y): FeatureWindow => ({
-      ...glass, axis: "w", u, w: 161.8, y, width: y > 10 ? 4.04 : 2.61, height: y > 10 ? 3.21 : 1.73, columns: 3 }))),
-    ...[6.01, 10.09].map((y): FeatureWindow => ({ ...glass, u: -162.2, flip: true, w: 158.09, y, width: 6.66, height: y > 10 ? 3.21 : 1.73, columns: 5 })),
+    ...[-160, -157.2, -153.95, -151.4].map((u): FeatureWindow => ({ ...office, axis: "w", u, w: 161.8 })),
+    ...[-156.2, -150.1].map((u): FeatureWindow => ({ ...studio, axis: "w", u, w: 161.8 })),
+    ...[-160.6, -145.7].map((u): FeatureWindow => ({ ...studio, axis: "w", u, w: 161.8, width: 1.9, columns: 2 })),
+    { ...bronze, axis: "w", u: -146.1, w: 161.8, y: 1.9, width: 1.4, height: 7.4, columns: 1, transomFraction: [0.25, 0.5, 0.75] }, // stair
+    ...[158.4, 155.9].map((w): FeatureWindow => ({ ...office, u: -162.2, flip: true, w })),
+    { ...studio, u: -162.2, flip: true, w: 158.4 },
   ] }).featureWindows,
-  // Lower and upper court entrances.
-  { ...bronze, u: -184, flip: true, w: 128.55, y: 5.05, width: 3.3, height: 2.5, columns: 5 },
-  { ...bronze, u: -175.4, flip: true, w: 112.4, y: 9.45, width: 8.2, height: 1.15, columns: 8 },
+  // Lower and upper court entrances. The lower glass stands on the doors, in wide and narrow lights (0646).
+  { ...bronze, u: -184, flip: true, w: 128.25, y: 4.84, width: 3.75, height: 2.72, mullions: [0.25, 0.37, 0.6, 0.7, 0.9] },
+  { ...bronze, u: -175.4, flip: true, w: 112.4, y: 9.45, width: 7.9, height: 1.15, columns: 8 },
   // North bay.
   { ...bronze, u: -175.4, flip: true, w: 93.05, y: 8.35, width: 11.2, height: 2.1, columns: 12 },
-  { ...bronze, u: -175.4, flip: true, w: 91, y: MIDDLE + 0.1, width: 5, height: 2.7, columns: 5 },
-  // North and yard walls under the overhang.
-  ...[-157.55, -160.05].map((u): FeatureWindow => ({ ...bronze, ...toYard, u, w: 89.5, y: 3.9, width: 1.6, height: 5.9, columns: 2 })),
-  { ...glass, transomFraction: 0.62, u: -155, w: 94.5, y: 4.1, width: 7.5, height: 5.7, columns: 8 },
-  // Lobby glass, with more of it over the canopy.
-  ...[-143, -147.2].map((u): FeatureWindow => ({ ...silver, ...toYard, u, w: 107.2, y: 5, width: 3.45, height: 7.8, columns: 3 })),
-  { ...silver, ...toYard, u: -151.4, w: 107.2, y: 6.5, width: 3.45, height: 6.3, columns: 3 },
-  { ...silver, ...toYard, u: -150.6, w: 107.2, y: 5, width: 1.7, height: 1.2, columns: 1, transomFraction: 0 },
-  { ...silver, u: -140.5, w: 110.5, y: 8.75, width: 5.9, height: 4, columns: 4 },
+  { ...bronze, u: -175.4, flip: true, w: 91, y: MIDDLE + 0.1, width: 5, height: 2.7, columns: 5, transomFraction: 0.4 },
+  // North and yard walls under the overhang: a wide and a narrow light (0656), then the long wall (0657).
+  { ...bronze, ...toYard, u: -160.08, w: 89.5, y: 3.9, width: 2.14, height: 5.9, columns: 4, transomFraction: 0.33 },
+  { ...bronze, ...toYard, u: -157.32, w: 89.5, y: 3.9, width: 0.84, height: 5.9, columns: 1, transomFraction: 0.33 },
+  { ...bronze, u: -155, w: 94.5, y: 4.1, width: 7.5, height: 5.7, columns: 8, transomFraction: 0.3 },
+  // Lobby glass (0658): a tall grid below the metal band and a lower one above it, then more of it over the canopy.
+  ...[-143, -147.2, -151.4].map((u): FeatureWindow => ({ ...silver, ...toYard, u, w: 107.2, y: 10.35, height: 2.45, transomFraction: 0.5 })),
+  ...[-143, -147.2].map((u): FeatureWindow => ({ ...silver, ...toYard, u, w: 107.2, y: 5 })),
+  { ...silver, ...toYard, u: -151.4, w: 107.2, y: 6.5, height: 3.5, transomFraction: [0.29, 0.57, 0.8] },
+  { ...silver, ...toYard, u: -150.6, w: 107.2, y: 5, width: 1.7, height: 1.2, columns: 2, transomFraction: undefined },
+  { ...silver, u: -140.5, w: 110.5, y: 8.75, width: 5.9, height: 4, columns: 5, transomFraction: [0.33, 0.67] },
   // Strip high in the drive-side recess.
-  { ...bronze, axis: "w", u: -179.8, w: 149.8, y: 9.3, width: 2.8, height: 1.5, columns: 3 },
+  { ...bronze, axis: "w", u: -179.8, w: 149.8, y: 9.3, width: 2.5, height: 1.5, columns: 4 },
 ];
 const doors: FittedDoor[] = [
   { name: "Sarratt Plaza", u: -184, w: 128.2, y: PLAZA, width: 4, height: 2.45, flip: true, glazed: true, storefront: true },

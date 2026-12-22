@@ -373,6 +373,7 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
     ...randBuilding,
     grid: 58.8,
     baseH: 0,
+    modeledWindows: true, windowsLit: true,
     volumes: [...randBuilding.volumes, ...randEast.volumes, ...randSouth.volumes],
     slabs: [
       ...randPatio.slabs,
@@ -407,7 +408,7 @@ export const CAMPUS_FITS_CORE: Readonly<Partial<Record<string, Massing>>> = {
     boulders: randSouth.boulders,
   },
 
-  "way/1465205624": { grid: 58.8, baseH: 0, ...sarrattExterior }, // Sarratt Student Center
+  "way/1465205624": { grid: 58.8, baseH: 0, modeledWindows: true, windowsLit: true, ...sarrattExterior }, // Sarratt Student Center
 
   // "way/544413710" (Jean & Alexander Heard Library) is fitted in shared/fitCentralLibrary.ts.
 
