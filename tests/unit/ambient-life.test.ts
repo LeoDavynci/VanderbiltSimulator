@@ -29,3 +29,20 @@ it("keeps rabbits scarce and alternates daytime falcons and nighttime owls", () 
     engine.dispose();
   }
 });
+
+it("draws every ambient squirrel in one mesh per build and moves their limbs and bodies", () => {
+  const engine = new NullEngine(), scene = new Scene(engine), a = CONFIG.ambient;
+  const life = new AmbientLife(scene, [], () => 2, () => ({ x: 0, z: 0 }), () => 12);
+  try {
+    for (let i = 0; i < 200; i++) life.update(0.05);
+    const hosts = scene.meshes.filter((m) => m.name.startsWith("ambientSquirrel")) as Mesh[];
+    expect(hosts.length).toBe(a.squirrelBuilds.length);
+    expect(hosts.reduce((n, m) => n + m.thinInstanceCount, 0)).toBe(a.squirrelCount);
+    const spots = hosts.flatMap((m) => m.thinInstanceGetWorldMatrices().map((w) => w.getTranslation())).filter((p) => p.y > -100);
+    expect(spots.length).toBeGreaterThan(0);
+    for (const p of spots) expect(p.y).toBeCloseTo(2); // hops are in the pose, the body stands on the ground
+  } finally {
+    life.dispose();
+    engine.dispose();
+  }
+});
