@@ -17,6 +17,8 @@ export interface GameEvents {
   areaLoaded: { part: number }; // share of the starting area's chunks built so far, 0 to 1
   loadTask: { id: LoadTaskId; state: LoadTaskState }; // one startup job began or finished, for the loading screen checklist
   racePrompt: { text: string }; // the start ring of the daily race, empty hides it
+  gamePrompt: { text: string }; // E joins the lawn game in reach, empty hides it
+  ballHit: { x: number; z: number; hard: number }; // a ball was hit at a place; hard is 0..1
   raceTimer: { time: string; text: string }; // empty time hides the clock
   modeStatus: { text: string }; // solo mode line for the HUD, empty hides it
   furniturePrompt: { text: string };

@@ -32,6 +32,10 @@ docs/PRD.md.
 - shared/: coordinates and world constants used by game and tools.
 
 ## Working agreement
+- First step of every major change, before reading or editing anything: pull from
+  `main` (`git fetch origin main`, then start the branch from `origin/main`, or
+  merge `origin/main` into the branch you are on). Commit or stash work in
+  progress first, never throw it away.
 - Work one task at a time from the PRD task list. Do not start the next task
   or phase until the acceptance test passes.
 - Before saying a task is done: run npm test and npm run build.

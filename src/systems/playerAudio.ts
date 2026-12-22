@@ -110,6 +110,10 @@ export class PlayerAudio implements System {
       if (strength > 0) this.bop(false, K.meteor.impact, strength);
     });
     events.on("bop", ({ slap }) => this.bop(slap));
+    events.on("ballHit", ({ x, z, hard }) => {
+      const me = this.pos(), near = 1 - Math.hypot(x - me.x, z - me.z) / CONFIG.lawnGames.soundM;
+      if (near > 0) this.bop(false, K.ball, near * (0.4 + 0.6 * hard));
+    });
     events.on("honk", ({ x, z }) => this.honk(x, z));
     events.on("crash", ({ force }) => this.crash(force));
     events.on("scrape", ({ force }) => this.scrape(force));

@@ -13,7 +13,7 @@ import type { ActorRef } from "./actorCue";
 import { Avatar } from "./avatar";
 import type { Look } from "./character";
 import type { Disguise } from "./disguise";
-import { advancePhase, avatarPose, type FlipKind, poseKind, smoothYaw, strideLen, type AvatarState } from "./avatarAnim";
+import { advancePhase, avatarPose, type FlipKind, type PlayKind, poseKind, smoothYaw, strideLen, type AvatarState } from "./avatarAnim";
 import { defaultFun, type FunSettings, type FunToy } from "../core/save";
 import { capSpeed, diveVy, glideVelocity, releaseVelocity, swingPivot, swingRopeLen, swingStep, type V3, webKind, zipCatchDamp, zipLaunch } from "./funMoves";
 import { jumpSpeed, moveDir } from "./math";
@@ -135,7 +135,7 @@ export class Walker implements System {
   private airT = 0; // seconds since last grounded
   flying = false;
   noFly = false; // multiplayer: no flight (the drone is still allowed)
-  onFootOnly = false; // in a game of tag: walking and running only, no rides, flight, web swing or teleport
+  onFootOnly = false; // in a game of tag or volleyball: walking and running only, no rides, flight, web swing or teleport
   admin = false; // flies anywhere, the lobby included
   /** Flight is for admins, and for everyone on dev and localhost while alone. */
   get canFly(): boolean { if (this.onFootOnly) return false; return this.admin || (CONFIG.features.flight && !this.noFly); }
@@ -180,7 +180,9 @@ export class Walker implements System {
   private releaseAt = -Infinity; // simT of the last web release
   /** Diving: falling fast on purpose (charge key held in the air). */
   diving = false;
-  mouseSwingBlocked = false; // set by the snowball fight, which owns left click while a round runs
+  mouseSwingBlocked = false; // set by the snowball fight and the lawn games, which own left click while they run
+  /** Set while playing a lawn game: the hit being made (k is 0..1) and the way to face for it. */
+  sport: { kind: PlayKind; k: number; yaw: number } | null = null;
   meteorAiming: () => boolean = () => false; // set by meteor sandbox while aiming, so clicks/ACT drop meteors instead of punching
   private rope: LinesMesh;
   sensitivityScale = 1; // from the settings menu
@@ -659,6 +661,7 @@ export class Walker implements System {
     if (this.droneAct && !this.ride) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.droneAct.at.x - this.body.position.x, this.droneAct.at.z - this.body.position.z), dt * 2); // turn to the drone being thrown
     else if (this.ride) this.avatarYaw = this.drawnHeading; // locked to the frame so hands stay on the grips
     else if (this.mode !== "walk") this.avatarYaw = smoothYaw(this.avatarYaw, this.yaw, dt);
+    else if (this.sport && this.sport.k > 0) this.avatarYaw = smoothYaw(this.avatarYaw, this.sport.yaw, dt * 2);
     else if (this.zipCatch > 0) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.swingHit.x - this.body.position.x, this.swingHit.z - this.body.position.z), dt * 2); // turn to the zip before the fling
     else if (!this.punching && hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
     else if (this.talkingTo) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.talkingTo.x - this.body.position.x, this.talkingTo.z - this.body.position.z), dt);
@@ -677,12 +680,13 @@ export class Walker implements System {
       web: this.swinging ? "swing" : this.zipCatch > 0 ? "zip" : this.zipPoseT > 0 ? "squirrel" : null, zipSec: this.zipSec, zipFlip: this.zipFlip, zipAim: this.zipAim(), flip: this.flipKind, webHand: this.webHand, webTilt: this.webTilt, webSpeed: Math.min(1, Math.hypot(this.vx, this.vy, this.vz) / FM.swing.poseFullSpeed), zipT: this.zipFlyT, tumbleP: this.rollT > 0 ? 1 - this.rollT / this.rollDur : null,
       stride, scale, accel: g.accel, yawRate: g.yawRate, idleT: g.idleT, noStretch: true, landT: g.landT, landVy: g.landVy,
       punchP: this.punchT > 0 ? 1 - this.punchT / A.punch.sec : null, punchMove: this.punchMove,
+      play: this.sport && this.sport.k > 0 && this.ko < 0 ? this.sport : null,
       ...(this.droneAct ? { throwP: this.droneAct.throwP, pilot: this.droneAct.pilot, pilotUp: this.droneAct.gaze } : {}),
     };
     this.wake.update(this.scene, this.body.position.x, this.body.position.z, this.avatarYaw,
       state.swim ?? 0, this.time * 2 * Math.PI * CONFIG.swim.strokeHz, hs);
     const kind = poseKind(state);
-    state.cup = !!(this.lastLook?.cup && state.player && kind === "ground" && !state.emote && !this.droneAct && !this.punching && this.ko < 0);
+    state.cup = !!(this.lastLook?.cup && state.player && kind === "ground" && !state.emote && !this.droneAct && !this.sport && !this.punching && this.ko < 0);
     if (kind !== g.kind) { g.kind = kind; g.blendT = A.blendSec; }
     g.blendT = Math.max(0, g.blendT - dt);
     // Ease only across a change of state; no easing on a ride (the feet would trail the pedals) or while walking (they would skate).

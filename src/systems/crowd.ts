@@ -28,6 +28,7 @@ import { advance, lanePose, type RoadNet, type Spot } from "../props/roadMath";
 import { mulberry32 } from "../props/ambientMath";
 import { dayPhase, goalWeights, pickWeighted, type Phase } from "../props/campusSchedule";
 import { placeKinds, placeWeight, type PlaceKind } from "../props/campusPlaces";
+import { onGameLawn } from "../props/lawnVenues";
 import { distToLine, flight, huddleSlots, inPoly, lawnScene, polyArea, polyCenter, seatsAlong, type LawnScene, type Pt as Pt2, type Seat, type SpotKind } from "../props/crowdScenes";
 import { buildCrowdProps, RidePool, type Prop } from "./crowdProps";
 import { rand01 } from "../props/streetProps";
@@ -664,7 +665,7 @@ export class Crowd implements System {
     const g = this.graph;
     if (!g) return false;
     const picks: { l: number; k: number; w: number }[] = [], snowing = this.snow() > K.snow.from;
-    this.lawns.forEach((lawn, l) => lawn.sc?.spots.forEach((sp, k) => { if (this.spotFree(l, k) && (sp.kind !== "chair" || !this.playerUsesChair(sp.x, this.floorAt(sp.x, sp.z), sp.z))) picks.push({ l, k, w: snowing ? (sp.kind === "throw" ? K.snow.fightWeight : sp.kind === "volley" ? 0 : K.snow.buildWeight) : sp.kind === "volley" || sp.kind === "throw" ? 3 : 1 }); }));
+    this.lawns.forEach((lawn, l) => lawn.sc?.spots.forEach((sp, k) => { if (this.spotFree(l, k) && (sp.kind !== "chair" || !this.playerUsesChair(sp.x, this.floorAt(sp.x, sp.z), sp.z))) picks.push({ l, k, w: snowing ? (sp.kind === "throw" ? K.snow.fightWeight : sp.kind === "volley" ? 0 : K.snow.buildWeight) : sp.kind === "volley" ? 3 : sp.kind === "throw" ? 0 : 1 }); }));
     const at = picks[pickWeighted(picks.map((q) => q.w), this.rng())];
     if (!at) return false;
     const lawn = this.lawns[at.l]!, sp = lawn.sc!.spots[at.k]!;
@@ -1019,7 +1020,8 @@ export class Crowd implements System {
   private buildLawn(lawn: LawnRT, index: number): void {
     let sample = 0;
     const random = (): number => rand01(K.seed + index, sample++);
-    const sc = (lawn.sc = lawnScene(lawn.poly, lawn.games, K.lawn.court, K.lawn.blanketArea, K.lawn.chairArea, (x, z) => !this.graph || nearestNode(this.graph, x, z, 4) < 0, random));
+    const offWalks = (x: number, z: number): boolean => !this.graph || nearestNode(this.graph, x, z, 4) < 0;
+    const sc = (lawn.sc = lawnScene(lawn.poly, lawn.games, K.lawn.court, K.lawn.blanketArea, K.lawn.chairArea, (x, z) => offWalks(x, z) && !onGameLawn(x, z), random, offWalks)); // a snowball fight never meets the fair weather games
     lawn.groups = sc.groups.map((g) => ({ ...g, ev: { from: 0, to: 1, t0: 0, dur: 0.01, rx: 0, rz: 0, cx: 0, cz: 0, jump: false }, members: new Array<number>(g.n).fill(-1), spread: 0 }));
     lawn.owner = new Array<number>(sc.spots.length).fill(-1);
   }

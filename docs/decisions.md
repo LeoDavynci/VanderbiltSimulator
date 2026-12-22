@@ -87,3 +87,11 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 - Rooms you can see into (Warren lounges, Kissam hall) use the same glass: neutral by day, always lit at night, and without a shade (`INTERIOR`).
 - Two volumes that share a wall plane do not both put a window in the same place.
 - Glass, panes, shades and night light are one atlas (`windowAtlas.ts`): a new kind of window is a row in `CONFIG.windowModels.atlas.glazing`. Each window picks its room by position, so what is lit stays the same every night.
+
+## 2026-12-22 Lawn games
+- Asked for directly by the user: 3 on 3 grass volleyball the player can join, with spikeball, a football and a frisbee around it (`src/systems/lawnGames.ts`, rules in `src/sim/volleySim.ts`, spots in `CONFIG.lawnGames.venues`).
+- One set of games at a time, 15 people in all. Only Alumni Lawn holds more than one other game beside the court. The rest go to the closest other lawns, one each, and picnics keep off the marked grass.
+- J starts them on the closest lawn or clears them away. They also start by themselves 1 to 3 minutes into a visit, then 4 to 9 minutes after the last ones ended, between 8:30 and 19:00.
+- Good weather means clear or cloudy with no rain, fog or snow on the ground. The games end when it turns.
+- They replace the crowd's own decorative volleyball and frisbee on Alumni Lawn and Curry Field. Snowball fights there stay.
+- Local to each player, like the crowd: friends online do not see your match. Sharing one match needs the relay.

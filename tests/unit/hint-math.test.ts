@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultFun } from "../../src/core/save";
+import { touchLayout } from "../../src/ui/touchMath";
 import { hintId, hintsFor, type HintCtx } from "../../src/ui/hintMath";
 
 const base: HintCtx = { squirrel: false, indoors: false, ride: 0, seated: false, heli: "none", drone: false, flying: false, swingMode: false, fun: defaultFun() };
@@ -32,5 +33,16 @@ describe("key hints", () => {
   it("puts the more specific mode first", () => {
     expect(text({ drone: true, ride: 3 })).toContain("Land the drone");
     expect(text({ indoors: true, ride: 2 })).toContain("Hop");
+  });
+  it("says how to start, clear and play the lawn games", () => {
+    expect(text({})).not.toContain("lawn games");
+    expect(text({ lawn: "off" })).toContain("J Start lawn games");
+    expect(text({ lawn: "on" })).toContain("J Clear the lawn games");
+    expect(text({ lawn: "playing" })).toContain("L Leave the match");
+    expect(text({ lawn: "off", ride: 3 })).not.toContain("lawn games");
+  });
+  it("gives a phone hit, over, jump and leave buttons in a match", () => {
+    const pad = touchLayout({ ...base, aiming: false, lawn: "playing" });
+    expect([pad.act?.label, pad.slide?.label, pad.jump?.label, pad.use?.label]).toEqual(["HIT", "OVER", "JUMP", "LEAVE"]);
   });
 });

@@ -44,7 +44,7 @@ export class ModeSwitch implements System {
   /** Why this slot is off because of a game, or "". */
   private lock(id: ModeId | "meteor"): string {
     if (id === "walk") return "";
-    if (this.walker.onFootOnly) return "Not during tag";
+    if (this.walker.onFootOnly) return "Not during a game";
     return this.racing() && id !== "bike" && id !== "scooter" ? "Not during a speed run" : "";
   }
 
