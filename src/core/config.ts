@@ -1805,7 +1805,7 @@ export const CONFIG = {
   // Tag (src/systems/tag.ts). outSec: seconds you may be outside the ring before you are out of the game. color marks the other players in the world and on the maps; markers grow past markerScaleM meters away. The wall follows the ground in `segments` steps.
   tag: { inviteKey: "KeyO", yesKey: "KeyY", noKey: "KeyN", quitKey: "KeyL", inviteRange: 3, radiusM: 40, outSec: 5, segments: 96, wallM: 1.2, wallAlpha: 0.35, markerLiftM: 2.5, markerScaleM: 15, highlightAlpha: 0.35, color: "#ff3326" },
   race: {
-    maxSpeed: 12, // m/s: faster than this is not running
+    maxSpeed: 25, // m/s: faster than this is not running or pedalling, even downhill
     ringM: 4, // radius of the start and finish rings
     color: "#3ddc84",
     ring: { color: [0.24, 0.86, 0.52], height: 1.1, radius: 4, farWidth: 0, sink: 0.2 },

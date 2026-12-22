@@ -23,7 +23,7 @@ export { Feeds };
 const feeds = (env: Env, path: string) => env.FEEDS.get(env.FEEDS.idFromName("daily")).fetch(`https://feeds${path}`);
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
 let campus: FlatMap | null = null; // read once, when the first fake player is needed
-interface Player { bots: boolean; id: number; key: string | null; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; budget: Budget; admin: { token: string; ok: Promise<boolean> } | null; adminTries: number; leftStart: number[]; atFinish: boolean[] } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0. leftStart: when they were last at the start of the daily race on foot (ms), or 0
+interface Player { bots: boolean; id: number; key: string | null; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; budget: Budget; admin: { token: string; ok: Promise<boolean> } | null; adminTries: number; leftStart: number[]; atFinish: boolean[] } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0. leftStart: when they were last at the start of each daily race, not in a car (ms), or 0
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -309,11 +309,11 @@ export class Room implements DurableObject {
     for (let i = 0; i < old.length; i += 128) await this.state.storage.delete(old.slice(i, i + 128)); // 128 keys at most per call
   }
 
-  /** Note when someone was last on foot at the start of each of the day's races. Riding voids the run. */
+  /** Note when someone was last on foot at the start of each of the day's races. Bikes and scooters count, a car voids the run. */
   private trackRun(me: Player, pose: ReturnType<typeof decodePose>): void {
     if (!pose) return;
     this.today().list.forEach((race, i) => {
-      if (me.ride) me.leftStart[i] = 0;
+      if (me.ride === 3) me.leftStart[i] = 0; // no cars
       else if (atSpot(race.from, pose.x, pose.z)) me.leftStart[i] = Date.now();
       me.atFinish[i] = atSpot(race.to, pose.x, pose.z);
     });

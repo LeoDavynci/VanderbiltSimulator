@@ -15,7 +15,7 @@ function setup() {
   events.on("raceTimer", ({ time }) => { state.time = time; });
   const race = new DailyRace(events, { pressed: (k: string) => k === key } as unknown as Input, {
     buildings: () => [house("a", 0), house("b", 300)], spot: (x, z) => ({ x, z }), pos: () => state.pos,
-    onFoot: () => state.onFoot, online: () => true, me: () => "Me", guide: (g) => { state.guide = g; }, warp: (to) => { state.pos = { x: to.x, z: to.z }; },
+    allowed: () => state.onFoot, online: () => true, me: () => "Me", guide: (g) => { state.guide = g; }, warp: (to) => { state.pos = { x: to.x, z: to.z }; },
     ask: () => {}, post: (_, sec) => state.posted.push(sec),
   });
   const step = (x: number, sec = 10, press = ""): void => { now += sec * 1000; key = press; state.pos = { x, z: 0 }; race.update(); };
