@@ -88,6 +88,7 @@ import { ChunkManager, updateChunkCollisions } from "./world/chunkManager";
 import { loadTrees } from "./world/trees";
 import { loadGrass } from "./world/grass";
 import { loadAmbientLife } from "./systems/ambientLife";
+import { FeedSquirrel } from "./systems/feedSquirrel";
 import { Furniture } from "./systems/furniture";
 import { sameSeat, type FurnitureSeat } from "./props/furnitureSeats";
 import { Crowd } from "./systems/crowd";
@@ -228,14 +229,14 @@ let fading = false;
 /** Our own line: our avatar mouths it and peeps it. */
 const speakSelf = (text: string): void => {
   walker.avatarView.face.talk(text);
-  game.events.emit("speech", { text, x: walker.body.position.x, z: walker.body.position.z, seed: 0 });
+  game.events.emit("speech", { text, x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z, seed: 0 });
 };
 const chat = mobile ? null : new Chat({ send: (t) => { if (!net.online) return false; speakSelf(t); void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, canSend: () => account.email !== null, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
   pointer: { release: () => { if (document.pointerLockElement) document.exitPointerLock(); }, capture: () => { if (!document.pointerLockElement) safeRequestPointerLock(canvas); } } }); // a refused lock just waits for the next click
 if (chat) {
   net.onChat = (name, text, from) => {
     chat.push(name, text);
-    if (from) game.events.emit("speech", { text, x: from.x, z: from.z, seed: from.id });
+    if (from) game.events.emit("speech", { text, x: from.x, y: from.y, z: from.z, seed: from.id });
   };
   net.onJoin = (name) => chat.joined(name);
   net.onUnsent = () => chat.notSent();
@@ -336,7 +337,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
     if (kind === "smile") face.express("happy", 1, CONFIG.avatar.face.previewSec);
     else {
       face.talk(CONFIG.avatar.face.previewLine);
-      game.events.emit("speech", { text: CONFIG.avatar.face.previewLine, x: walker.body.position.x, z: walker.body.position.z, seed: 0 }); // the peeps, here only
+      game.events.emit("speech", { text: CONFIG.avatar.face.previewLine, x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z, seed: 0 }); // the peeps, here only
     }
   },
   account,
@@ -415,8 +416,9 @@ const race = game.add(new DailyRace(game.events, input, {
   warp: (to) => { buildingAccess?.leave(); unstick?.land(to.x, to.z, walker.pose.yaw); },
   ask: (route) => net.askRace(route),
   post: (route, sec) => { void account.token().then((token) => net.postRace(route, sec, token)); },
-}));
-net.onRaceBoard = (route, board) => race.receive(route, board);
+  record: (text) => chat?.system(text),
+}, save));
+net.onRaceBoard = (route, board, record) => race.receive(route, board, record);
 hud.minimap.race = () => ({ view: race.view, route: raceRoute.current });
 const raceRing = (get: () => RacePlace | null | undefined, style: typeof CONFIG.race.ring | typeof CONFIG.race.beam) =>
   game.add(new WaypointBeacon(scene, { get current() { return get() ?? null; } }, (x, z) => groundAt(x, z), () => !walker.indoors, style));
@@ -657,7 +659,7 @@ async function prepareWorld(): Promise<void> {
   if (import.meta.env.DEV) Object.assign(window, { chancellor, mrC });
   syncNpc();
   const barks = game.add(new Barks(scene, crowd.headAt));
-  barks.onShown = (text, head, npc) => { crowd.spoke(npc, text); game.events.emit("speech", { text, x: head.x, z: head.z, seed: npc + 100 }); };
+  barks.onShown = (text, head, npc) => { crowd.spoke(npc, text); game.events.emit("speech", { text, x: head.x, y: head.y, z: head.z, seed: npc + 100 }); };
   crowd.onSpeak = (i, kind) => barks.say(i, kind);
   crowd.playerOdd = () => walker.squirrel !== null || walker.flying;
   crowd.playerOnWheels = () => walker.ridingTwoWheeler;
@@ -713,7 +715,7 @@ async function prepareWorld(): Promise<void> {
   const fsae = fsaeParkSpot();
   traffic.parkFsae(fsae.x, fsae.z, fsae.yaw);
   game.add({ update: () => { traffic.speedMul = 1 - CONFIG.weather.snow.carSlow * weather.snowAmount; } });
-  traffic.onHonk = (x, z) => game.events.emit("honk", { x, z });
+  traffic.onHonk = (x, y, z) => game.events.emit("honk", { x, y, z });
   crowd.playerUsesChair = (x, y, z) => {
     const seat = walker.sitting;
     return (seat?.kind === "chair" && sameSeat(seat, { x, y, z })) || net.furnitureOccupied(x, y, z);
@@ -756,6 +758,7 @@ async function prepareWorld(): Promise<void> {
     () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...(park?.seats ?? []), ...crowd.furnitureSeats, ...buildingSeats],
     (x, y, z) => net.furnitureOccupied(x, y, z) || roomPeople.occupies(x, y, z) || professors.occupies(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
   ));
+  if (ambient) game.add(new FeedSquirrel(scene, game.events, input, walker, ambient, groundAt)); // before Rides, which takes every E tap
   const rides = game.add(new Rides(scene, input, walker, SPAWN, driveSurface, props?.racks, traffic, (x, z, y) => {
     const q = colliders.resolve(x, z, CONFIG.rides.clearR, y, false);
     return q.x === x && q.z === z;

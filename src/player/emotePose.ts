@@ -1,4 +1,4 @@
-// The eight emotes, sampled from elapsed time: a lead in, the accent, a hold and a way back. Pure.
+// The emotes, sampled from elapsed time: a lead in, the accent, a hold and a way back. Pure.
 import { CONFIG } from "../core/config";
 import type { AvatarPose } from "./avatarAnim";
 import type { Emote, PlayingEmote } from "./emotes";
@@ -12,6 +12,12 @@ const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 const span = (t: number, from: number, to: number, rise: number, fall = rise): number => smooth((t - from) / rise) * smooth((to - t) / fall);
 /** The lower body: a released or seated emote leaves these to whatever the body is doing. */
 const LEGS: readonly (keyof AvatarPose)[] = ["legL", "legR", "kneeL", "kneeR", "footL", "footR", "toeL", "toeR", "drop", "hipX", "sway", "pitch", "shiftZ", "legIn", "flat", "tilt"];
+
+const blend = (a: AvatarPose, b: AvatarPose, k: number): AvatarPose => {
+  const out = { ...b };
+  for (const key of Object.keys(b) as (keyof AvatarPose)[]) out[key] = lerp(a[key], b[key], k);
+  return out;
+};
 
 /** Both arms at once, the same on each side. */
 const arms = (p: AvatarPose, arm: number, elbow: number, out: number): AvatarPose => ({ ...p, armL: arm, armR: arm, elbowL: elbow, elbowR: elbow, armOut: out, outR: 0 });
@@ -79,6 +85,18 @@ const POSES: Readonly<Record<Emote, (p: AvatarPose, t: number) => AvatarPose>> =
     const hands = setHand(setHand(p, 0, "open"), 1, "open");
     return face({ ...hands, armL: q.arm + s * q.swing, armR: q.arm - s * q.swing, elbowL: q.elbow + s * q.bend, elbowR: q.elbow - s * q.bend, armOut: q.out, outR: 0,
       twistL: q.palm, twistR: q.palm, wristL: lag * q.flick, wristR: -lag * q.flick, shrugL: q.shrug + s * q.shrug, shrugR: q.shrug - s * q.shrug, neckY: q.head * s }, "skeptical");
+  },
+  // Underhand: the arm swings back, comes through and lets go.
+  feedToss: (p, t) => {
+    const q = E.feedToss, back = smooth(t / q.backSec), swing = smooth((t - q.swingAt) / q.swingSec);
+    return face({ ...setHand(p, 1, swing > 0.6 ? "open" : "grip"), armR: lerp(lerp(p.armR, q.back, back), q.through, swing), elbowR: q.elbow, lean: p.lean + q.lean * back, nod: q.nod }, "happy");
+  },
+  // Down on one knee, the open hand held out low and the other arm resting on the raised knee.
+  feedHand: (p, t) => {
+    const q = E.feedHand, k = smooth(t / q.downSec) * smooth((E.duration.feedHand - t) / q.downSec), s = Math.sin(t * q.swayRate) * q.sway;
+    const down = { ...setHand(p, 1, "open"), drop: q.drop, legL: q.legL, kneeL: q.kneeL, legR: q.legR, kneeR: q.kneeR, flat: 1, lean: q.lean, armR: q.arm + s, elbowR: q.elbow, armOut: 0, outR: 0, twistR: q.palm,
+      armL: q.rest.arm, elbowL: q.rest.elbow, nod: q.nod };
+    return face(blend(p, down, k), "happy");
   },
 };
 

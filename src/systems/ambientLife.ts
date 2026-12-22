@@ -1,19 +1,18 @@
 import { worldJson } from "../core/worldJson";
-import type { Scene } from "@babylonjs/core";
+import type { Mesh, Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import {
-  birdPose, birdsAbroad, mulberry32, nearbyTrees, nearestTree, newSquirrel, spawnLeaf, stepLeaf, stepSquirrel,
+  birdPose, birdsAbroad, mulberry32, nearbyTrees, nearestTree, newSquirrel, spawnLeaf, stepLeaf, stepSquirrel, writeClimber,
   type Leaf, type Squirrel, type TreeLite,
 } from "../props/ambientMath";
 import { planHunt, swoop, type Hunt } from "../props/hunt";
 import { writeMatrix } from "../props/instanceLod";
+import { animateSquirrel, newSquirrelAnim, SQUIRREL_PARTS, writeSquirrelParts } from "../props/squirrelAnim";
+import { startFeed, stepFeed, type Feed } from "../props/squirrelFeed";
 import { makeGroundTest } from "../props/streetProps";
-import { inTreeClearing, plantedTrees } from "../props/treeClearings";
-import { treeHitsBuilding } from "../props/treeClearance";
-import { inPlayZone } from "../../shared/playZone";
-import { cappedTreeHeight, leafColor, treeShape, treeSpecies } from "../world/trees";
-import { fitCrowns, keepOutWalls } from "../props/treeWalls";
+import { drawnTrees, leafColor, treeTrunks } from "../world/trees";
+import { SQUIRREL_BUILDS, squirrelInstanceMesh, squirrelParts } from "../world/squirrelMesh";
 import { skyState } from "../world/sky";
 import { buildAmbientMeshes } from "../world/ambientMeshes";
 
@@ -21,7 +20,7 @@ const A = CONFIG.ambient;
 type HeightAt = (x: number, z: number) => number;
 const FAR = -1000; // parked leaves sit far below the world with zero scale
 
-// Squirrels, birds and falling leaves around the player. Thin-instance meshes: one per squirrel build, plus birds and leaves.
+// Squirrels, birds and falling leaves around the player. Thin-instance meshes: one per squirrel build (posed in the vertex shader), plus birds and leaves.
 export class AmbientLife implements System {
   private rng = mulberry32(A.seed);
   private squirrels: Squirrel[] = Array.from({ length: A.squirrelCount }, () => newSquirrel(this.rng));
@@ -35,7 +34,12 @@ export class AmbientLife implements System {
   private hunt: Hunt | null = null;
   private nextHunt: number = A.huntFirst;
   // Squirrel i uses build i % n at slot floor(i / n) of that build's buffer.
-  private sBufs = A.squirrelBuilds.map((_, b) => new Float32Array(16 * Math.ceil((A.squirrelCount - b) / A.squirrelBuilds.length)));
+  private builds = A.squirrelBuilds.map((b) => {
+    const slots = Math.ceil(A.squirrelCount / A.squirrelBuilds.length);
+    return { matrices: new Float32Array(16 * slots), parts: new Float32Array(12 * SQUIRREL_PARTS * slots), joints: squirrelParts(SQUIRREL_BUILDS[b]!), scale: SQUIRREL_BUILDS[b]!.scale * A.squirrelScale };
+  });
+  private anims = this.squirrels.map((_, i) => newSquirrelAnim(i));
+  private squirrelMeshes: Mesh[];
   private bBuf = new Float32Array(16 * A.birdCount);
   private lBuf = new Float32Array(16 * A.leafCount);
   private cBuf = new Float32Array(4 * A.leafCount).fill(1);
@@ -44,6 +48,42 @@ export class AmbientLife implements System {
   /** True inside a building. Defaults to open ground until footprints load. */
   private blocked: (x: number, z: number) => boolean = () => false;
   setBuildings(inBuilding: (x: number, z: number) => boolean): void { this.blocked = inBuilding; }
+  /** The squirrel being fed, and how that is going (systems/feedSquirrel.ts). */
+  feed: Feed | null = null;
+  attending = false; // the player still holds the pose
+  private fed = -1;
+
+  private feedCtx() {
+    const p = this.player();
+    return { px: p.x, pz: p.z, rng: this.rng, attending: this.attending, clear: (a: { x: number; z: number }, b: { x: number; z: number }) =>
+      this.pathClear(a.x, a.z, b.x, b.z) && !this.near.some((t) => Math.hypot(t.x - b.x, t.z - b.z) < (t.trunk?.reach ?? 0) + 0.4) };
+  }
+  /** The nearest squirrel that is close enough to feed but not so close it runs, or -1. */
+  feedable(p: { x: number; y: number; z: number }): number {
+    const F = A.feed;
+    let best = -1, reach: number = F.maxM;
+    this.squirrels.forEach((s, i) => {
+      const d = Math.hypot(s.x - p.x, s.z - p.z);
+      if ((s.state !== "idle" && s.state !== "forage") || d < F.minM || d > reach || Math.abs(this.heightAt(s.x, s.z) - p.y) > F.floorM || !this.pathClear(p.x, p.z, s.x, s.z)) return;
+      best = i; reach = d;
+    });
+    return best;
+  }
+  startFeeding(i: number): Feed { this.fed = i; return (this.feed = startFeed(this.squirrels[i]!, this.feedCtx())); }
+  squirrelAt(i: number): { x: number; z: number } { return this.squirrels[i]!; }
+  /** World position of what the fed squirrel holds in its mouth or between its front paws. */
+  heldAt(where: "mouth" | "paws", out: { x: number; y: number; z: number }): void {
+    const { matrices: m, parts, joints } = this.builds[this.fed % this.builds.length]!, slot = Math.floor(this.fed / this.builds.length), o = slot * 16;
+    out.x = out.y = out.z = 0;
+    const holds = where === "mouth" ? [1] : [2, 3], [y, z] = where === "mouth" ? [-0.012, 0.09] : [0.01 - joints.hipH, 0.02];
+    for (const part of holds) {
+      const q = (slot * SQUIRREL_PARTS + part) * 12, at = (r: number): number => parts[q + r * 4 + 1]! * y! + parts[q + r * 4 + 2]! * z! + parts[q + r * 4 + 3]!;
+      const lx = at(0), ly = at(1), lz = at(2);
+      out.x += (lx * m[o]! + ly * m[o + 4]! + lz * m[o + 8]! + m[o + 12]!) / holds.length;
+      out.y += (lx * m[o + 1]! + ly * m[o + 5]! + lz * m[o + 9]! + m[o + 13]!) / holds.length;
+      out.z += (lx * m[o + 2]! + ly * m[o + 6]! + lz * m[o + 10]! + m[o + 14]!) / holds.length;
+    }
+  }
   /** Straight line from a to b crosses no building (sampled every ~1 m). */
   private pathClear(ax: number, az: number, bx: number, bz: number): boolean {
     const n = Math.max(2, Math.ceil(Math.hypot(bx - ax, bz - az)));
@@ -56,7 +96,8 @@ export class AmbientLife implements System {
     private player: () => { x: number; z: number }, private hour: () => number,
   ) {
     this.meshes = buildAmbientMeshes(scene);
-    ([...this.meshes.squirrels.map((m, i) => [m, this.sBufs[i]!] as const), [this.meshes.bird, this.bBuf], [this.meshes.leaf, this.lBuf]] as const)
+    this.squirrelMeshes = this.builds.map((b, i) => squirrelInstanceMesh(scene, A.squirrelBuilds[i]!, `ambientSquirrel${i}`, b.parts));
+    ([...this.squirrelMeshes.map((m, i) => [m, this.builds[i]!.matrices] as const), [this.meshes.bird, this.bBuf], [this.meshes.leaf, this.lBuf]] as const)
       .forEach(([m, b]) => m.thinInstanceSetBuffer("matrix", b, 16, false));
     this.meshes.rabbit.thinInstanceSetBuffer("matrix", this.rabbitBuffer, 16, false);
     this.meshes.leaf.thinInstanceSetBuffer("color", this.cBuf, 4, false);
@@ -109,27 +150,34 @@ export class AmbientLife implements System {
 
   private updateSquirrels(dt: number, p: { x: number; z: number }): void {
     const ctx = {
-      px: p.x, pz: p.z, rng: this.rng, blocked: this.blocked,
+      px: p.x, pz: p.z, rng: this.rng, blocked: this.blocked, groundAt: this.heightAt,
       // only trees the squirrel can reach without crossing a building
-      findTree: (x: number, z: number) => nearestTree(this.near.filter((t) => this.pathClear(x, z, t.x, t.z)), x, z, A.treeSearch),
+      findTree: (x: number, z: number) => nearestTree(this.near.filter((t) => t.trunk && Math.hypot(t.x - x, t.z - z) <= A.treeSearch && this.pathClear(x, z, t.x, t.z)), x, z, A.treeSearch),
     };
-    const n = this.sBufs.length;
+    const n = this.builds.length;
     const bird = this.hunt && swoop(this.hunt, this.t);
     this.squirrels.forEach((s0, i) => {
       const alarm = bird && Math.hypot(s0.x - bird.x, s0.z - bird.z, bird.height) < A.huntAlarm;
       const danger = alarm ? { ...ctx, px: bird.x, pz: bird.z } : ctx;
-      const s = (this.squirrels[i] = stepSquirrel(s0, dt, danger, alarm ? { ...A, boltDist: A.huntAlarm } : A)), buf = this.sBufs[i % n]!, slot = Math.floor(i / n);
-      if (s.state === "gone") { writeMatrix(buf, slot, 0, FAR, 0, 0, 0, 0, 0); return; }
-      let hop = s.state === "forage" ? Math.abs(Math.sin(this.t * A.hopHz * Math.PI + i)) * A.hopHeight : 0, pitch = 0;
-      if (s.state === "flee") {
-        // Scamper with a bigger leap now and then: a parabola over part of each cycle, nose up on the way up and down on the way down.
-        const u = ((this.t + i * 0.37) % A.fleeLeapSec) / A.fleeLeapSec;
-        if (u < A.fleeLeapFrac) { const q = u / A.fleeLeapFrac; hop = A.fleeLeapHeight * 4 * q * (1 - q); pitch = (0.5 - q) * 0.9; }
-        else hop = Math.abs(Math.sin(this.t * A.hopHz * Math.PI + i)) * A.hopHeight;
-      } else if (s.state === "climb") pitch = A.climbPitch * Math.min(1, s.climbY / (A.climbSpeed * A.climbPitchSec)); // turns to face up the trunk
-      writeMatrix(buf, slot, s.x, this.heightAt(s.x, s.z) + hop + s.climbY, s.z, s.heading, A.squirrelScale, A.squirrelScale, A.squirrelScale, pitch);
+      if (i === this.fed && alarm) this.feed = null;
+      let s: Squirrel, watching = false;
+      if (i === this.fed && this.feed) {
+        ({ feed: this.feed, squirrel: s } = stepFeed(this.feed, s0, dt, this.feedCtx()));
+        watching = s.state === "idle" && s.act === "look";
+      } else s = stepSquirrel(s0, dt, danger, alarm ? { ...A, boltDist: A.huntAlarm } : A);
+      this.squirrels[i] = s;
+      const { matrices, parts, joints, scale } = this.builds[i % n]!, slot = Math.floor(i / n), anim = this.anims[i]!;
+      if (s.state === "gone") { writeMatrix(matrices, slot, 0, FAR, 0, 0, 0, 0, 0); return; }
+      const moved = Math.hypot(s.x - s0.x, s.z - s0.z), jumped = moved > 1; // respawned
+      if (jumped) anim.yaw = s.heading;
+      const speed = dt > 0 && !jumped ? (s0.state === "climb" ? Math.hypot(s.climbY - s0.climbY, moved) : moved) / dt : 0;
+      animateSquirrel(anim, s, speed, watching || s === s0, dt);
+      writeSquirrelParts(anim.pose, joints, parts, slot * SQUIRREL_PARTS * 12);
+      if (s.state === "climb") { writeClimber(matrices, slot, s, A.mountR, scale); return; }
+      const ax = Math.sin(anim.yaw) * 0.12, az = Math.cos(anim.yaw) * 0.12, slope = Math.atan2(this.heightAt(s.x + ax, s.z + az) - this.heightAt(s.x - ax, s.z - az), 0.24);
+      writeMatrix(matrices, slot, s.x, this.heightAt(s.x, s.z), s.z, anim.yaw, scale, scale, scale, slope);
     });
-    for (const m of this.meshes.squirrels) { m.thinInstanceBufferUpdated("matrix"); m.isVisible = true; }
+    for (const m of this.squirrelMeshes) m.thinInstanceBufferUpdated("matrix");
   }
 
   private updateBirds(dt: number, p: { x: number; z: number }): void {
@@ -171,27 +219,24 @@ export class AmbientLife implements System {
     this.meshes.leaf.thinInstanceBufferUpdated("color");
   }
 
-  dispose(): void { [...this.meshes.squirrels, this.meshes.rabbit, this.meshes.owl, this.meshes.falcon, this.meshes.bird, this.meshes.leaf].forEach((m) => m.dispose()); }
+  dispose(): void { [...this.squirrelMeshes, this.meshes.rabbit, this.meshes.owl, this.meshes.falcon, this.meshes.bird, this.meshes.leaf].forEach((m) => m.dispose()); }
 }
 
 export async function loadAmbientLife(
   scene: Scene, heightAt: HeightAt, player: () => { x: number; z: number }, hour: () => number,
 ): Promise<AmbientLife> {
-  let trees: TreeLite[] = [], buildings: { id: string; footprint: [number, number][] }[] = [];
+  let trees: Parameters<typeof drawnTrees>[0] = [], buildings: { id: string; footprint: [number, number][] }[] = [], roads: Parameters<typeof drawnTrees>[2] = [];
   try {
-    trees = (await worldJson<{ trees: TreeLite[] }>("trees.json")).trees;
+    trees = (await worldJson<{ trees: typeof trees }>("trees.json")).trees;
   } catch { /* no trees: squirrels just run off, no leaves */ }
   try {
     buildings = await worldJson("buildings.json");
   } catch { /* no buildings: nothing to keep squirrels out of */ }
-  // Same trees the renderer draws: broadleaf, in the play zone, clear of buildings, at the same enlarged size. Otherwise squirrels run up trees that are not there.
-  const T = CONFIG.trees, footprints = buildings.map((b) => b.footprint);
-  const drawn = trees
-    .filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !inTreeClearing(t.x, t.z) && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : T.buildingClearFrac))
-    .concat(plantedTrees().filter((t) => t.height >= 3));
-  trees = fitCrowns(drawn, keepOutWalls(buildings), treeShape, (t) => cappedTreeHeight(t.height) / T.sizeMul)
-    .map((t) => ({ ...t, color: leafColor(t), height: t.height * T.sizeMul, crownRadius: t.crownRadius * T.sizeMul }));
-  const life = new AmbientLife(scene, trees, heightAt, player, hour);
-  life.setBuildings(makeGroundTest(footprints, [], 0).inBuilding);
+  try { roads = await worldJson("paths.json"); } catch { /* the trees ignore them too */ }
+  // The same list the renderer draws, or squirrels run up trees that are not there. Shrubs are planted as short trees.
+  const drawn = trees.length ? drawnTrees(trees, buildings, roads) : [], trunks = treeTrunks(drawn, heightAt), size = CONFIG.trees.sizeMul;
+  const life = new AmbientLife(scene, drawn.filter((t) => t.height >= 3)
+    .map((t) => ({ ...t, color: leafColor(t), height: t.height * size, crownRadius: t.crownRadius * size, trunk: trunks.get(t) })), heightAt, player, hour);
+  life.setBuildings(makeGroundTest(buildings.map((b) => b.footprint), [], 0).inBuilding);
   return life;
 }

@@ -1,6 +1,7 @@
-import { Color3, Mesh, type Scene, StandardMaterial, TransformNode, VertexData } from "@babylonjs/core";
+import { Color3, MaterialPluginBase, Mesh, type Scene, StandardMaterial, TransformNode, type UniformBuffer, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { mulberry32 } from "../props/ambientMath";
+import { SQUIRREL_PARTS } from "../props/squirrelAnim";
 
 // Low poly squirrel: flat shaded vertex colored ellipsoids, one mesh per jointed part.
 // Root sits on the ground under the body, +z forward. Positive leg swing is forward, positive pitch is nose up.
@@ -130,14 +131,14 @@ export function squirrelParts(b: SquirrelBuild) {
   });
 
   return {
-    hipH, torso, head, legF, legH, tail, tailLen,
+    hipH, torso, head, legF, legH, tail, tailLen, tailRest: TAIL_REST,
     hips: [0, hipH, -0.04 * b.len] as V, // root frame
     headAt: [0, 0.055 * b.h, 0.165 * b.len] as V, tailAt: [0, 0.05 * b.h, -0.035 * b.len] as V, // hips frame
     shoulder: [0.026 * b.w, -0.005, 0.12 * b.len] as V, hip: [0.036 * b.w, 0, -0.005 * b.len] as V, // hips frame, x mirrored per side
   };
 }
 
-function toMesh(g: Geo, name: string, scene: Scene, mat: StandardMaterial, parent: TransformNode): Mesh {
+function toMesh(g: Geo, name: string, scene: Scene, mat: StandardMaterial, parent: TransformNode | null): Mesh {
   const m = new Mesh(name, scene), vd = new VertexData();
   vd.positions = g.pos; vd.normals = g.nrm; vd.colors = g.col;
   vd.indices = Array.from({ length: g.pos.length / 3 }, (_, i) => i);
@@ -315,15 +316,35 @@ export class SquirrelRig {
   }
 }
 
-/** One rigid mesh of a build in its rest pose, vertex colored, no material. For thin instances. */
-export function squirrelRestMesh(scene: Scene, buildIndex: number, name: string): Mesh {
-  const rig = new SquirrelRig(scene, buildIndex);
-  rig.place(0, 0, 0, 0, 0);
-  rig.root.computeWorldMatrix(true);
-  for (const n of rig.root.getChildTransformNodes(false)) n.computeWorldMatrix(true); // parents come first, so world matrices chain correctly
-  const m = Mesh.MergeMeshes(rig.meshes, false, true, undefined, false, false) as Mesh;
-  rig.dispose();
-  m.name = name;
-  m.material = null;
+/** Moves each vertex by the matrix of its body part, whose number is in the vertex color alpha. parts holds 3 rows of 4 per part and instance (squirrelAnim.ts). */
+class SquirrelParts extends MaterialPluginBase {
+  constructor(mat: StandardMaterial, private parts: Float32Array) { super(mat, "SquirrelParts", 200); this._enable(true); }
+  getClassName(): string { return "SquirrelParts"; }
+  getUniforms() { return { ubo: [{ name: "squirrelParts", size: 4, type: "vec4", arraySize: this.parts.length / 4 }], vertex: `uniform vec4 squirrelParts[${this.parts.length / 4}];` }; }
+  bindForSubMesh(ub: UniformBuffer): void { ub.updateFloatArray("squirrelParts", this.parts); }
+  getCustomCode(shaderType: string): { [point: string]: string } | null {
+    return shaderType !== "vertex" ? null : {
+      CUSTOM_VERTEX_UPDATE_POSITION: `
+        int part = (gl_InstanceID * ${SQUIRREL_PARTS} + int(color.a + 0.5)) * 3;
+        vec4 partX = squirrelParts[part], partY = squirrelParts[part + 1], partZ = squirrelParts[part + 2], onPart = vec4(positionUpdated, 1.0);
+        positionUpdated = vec3(dot(partX, onPart), dot(partY, onPart), dot(partZ, onPart));`,
+      CUSTOM_VERTEX_UPDATE_NORMAL: "normalUpdated = normalize(vec3(dot(partX.xyz, normalUpdated), dot(partY.xyz, normalUpdated), dot(partZ.xyz, normalUpdated)));",
+    };
+  }
+}
+
+/** One mesh of a build for thin instances, one draw call however many squirrels, each posed by its own rows in parts. */
+export function squirrelInstanceMesh(scene: Scene, buildIndex: number, name: string, parts: Float32Array): Mesh {
+  const p = squirrelParts(SQUIRREL_BUILDS[buildIndex]!), all = new Geo();
+  [p.torso, p.head, p.legF, p.legF, p.legH, p.legH, ...p.tail].forEach((g, part) => { // the order of squirrelAnim.ts
+    all.pos.push(...g.pos); all.nrm.push(...g.nrm); all.col.push(...g.col.map((c, i) => (i % 4 === 3 ? part : c)));
+  });
+  const mat = new StandardMaterial(name, scene);
+  mat.specularColor = Color3.Black();
+  mat.backFaceCulling = false; // whiskers are single slivers
+  mat.twoSidedLighting = true;
+  new SquirrelParts(mat, parts);
+  const m = toMesh(all, name, scene, mat, null);
+  m.alwaysSelectAsActiveMesh = true; // matrices are rewritten each frame, skip bounds
   return m;
 }

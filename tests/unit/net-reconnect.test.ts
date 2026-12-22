@@ -86,3 +86,19 @@ it("a player whose updates stop stands still instead of running on the spot", ()
   expect(sample([{ t: 0, pose }], 500, 30, 1000)?.speed).toBe(5);
   expect(sample([{ t: 0, pose }], 1500, 30, 1000)?.speed).toBe(0);
 });
+
+it("announces a real player who joins, and stays silent for relay bots", () => {
+  const joined: string[] = [], boards: boolean[] = [];
+  net.onJoin = (name) => joined.push(name);
+  net.onRaceBoard = (_route, _board, record) => boards.push(record);
+  net.fsae = { mine: () => false, yield() {}, follow() {}, rest() {} };
+  const say = (m: object): void => last().onmessage({ data: JSON.stringify(m) });
+  say({ t: "fsae", at: null }); // the relay has listed who was already there
+  const attempt = (m: object): void => { try { say(m); } catch { /* the fake scene cannot build a body */ } };
+  attempt({ t: "join", id: 2, name: "Bob", look: null });
+  attempt({ t: "join", id: 3, name: "Botty", look: null, bot: true });
+  expect(joined).toEqual(["Bob"]);
+  say({ t: "rboard", route: "a>b", board: [{ name: "Ann", sec: 41.3 }], record: true });
+  say({ t: "rboard", route: "a>b", board: [{ name: "Ann", sec: 41.3 }] });
+  expect(boards).toEqual([true, false]);
+});

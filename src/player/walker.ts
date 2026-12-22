@@ -661,7 +661,10 @@ export class Walker implements System {
     else if (this.mode !== "walk") this.avatarYaw = smoothYaw(this.avatarYaw, this.yaw, dt);
     else if (this.zipCatch > 0) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.swingHit.x - this.body.position.x, this.swingHit.z - this.body.position.z), dt * 2); // turn to the zip before the fling
     else if (!this.punching && hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
-    else if (this.talkingTo) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.talkingTo.x - this.body.position.x, this.talkingTo.z - this.body.position.z), dt);
+    else if (this.talkingTo ?? this.feedingAt) {
+      const at = (this.talkingTo ?? this.feedingAt)!;
+      this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(at.x - this.body.position.x, at.z - this.body.position.z), dt);
+    }
     if (dt > 0) g.yawRate += (Math.atan2(Math.sin(this.avatarYaw - yaw0), Math.cos(this.avatarYaw - yaw0)) / dt - g.yawRate) * k;
     if (this.swinging) { // the arm is fixed when the web fires; only the lean follows which side of us the anchor is on, with a dead zone so it does not flicker
       const side = (this.swingHit.x - this.body.position.x) * Math.cos(this.yaw) - (this.swingHit.z - this.body.position.z) * Math.sin(this.yaw);
@@ -1370,6 +1373,12 @@ export class Walker implements System {
     this.emote = { kind, elapsed: 0 };
   }
 
+  get emoteKind(): Emote | undefined { return this.emote?.kind; }
+  /** Skip to the last sec seconds of the emote playing, its way back to standing. */
+  finishEmote(sec: number): void {
+    if (this.emote) this.emote.elapsed = Math.max(this.emote.elapsed, CONFIG.emotes.duration[this.emote.kind] - sec);
+  }
+
   sit(seat: FurnitureSeat): void {
     if (!this.canSit || this.furniture) return;
     const returnTo = this.pose;
@@ -1427,6 +1436,8 @@ export class Walker implements System {
 
   /** Who we are talking to: stand facing them until we move. null lets go. */
   talkingTo: { x: number; z: number } | null = null;
+  /** Where food is held out or thrown to, faced the same way. */
+  feedingAt: { x: number; z: number } | null = null;
 
   get swimming(): boolean { return this.swimDepth > 0; }
   get disguised(): boolean { return this.disguise !== null; }

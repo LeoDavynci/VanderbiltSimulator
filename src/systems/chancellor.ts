@@ -70,7 +70,7 @@ export class Chancellor implements System {
 
   private showLine(text: string): void {
     this.act(text);
-    if (this.wanderer && isSpoken(text)) this.events.emit("speech", { text, x: this.wanderer.x, z: this.wanderer.z, seed: 1 });
+    if (this.wanderer && isSpoken(text)) this.events.emit("speech", { text, x: this.wanderer.x, y: this.heightAt(this.wanderer.x, this.wanderer.z), z: this.wanderer.z, seed: 1 });
     this.line = text;
     this.saidAt = this.time;
   }

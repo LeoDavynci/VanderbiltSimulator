@@ -327,12 +327,13 @@ export class Room implements DurableObject {
     const key = `race:${day}:${m.route}`;
     let board = (await this.state.storage.get<RaceTime[]>(key)) ?? [];
     const counts = m.t === "rtime" && !!me.atFinish[i] && believable(m.sec, me.leftStart[i] ?? 0, Date.now());
+    const record = counts && m.sec < (board[0]?.sec ?? Infinity); // two finishes at once are safe: no message is delivered while storage is awaited
     if (counts) {
       me.leftStart[i] = 0; // one time per run
       if (m.token) void logRace(m.token, m.route, m.sec);
       await this.state.storage.put(key, (board = addTime(board, me.name, m.sec)));
     }
-    const text = JSON.stringify({ t: "rboard", route: m.route, board } satisfies RaceBoard);
+    const text = JSON.stringify({ t: "rboard", route: m.route, board, ...(record ? { record } : {}) } satisfies RaceBoard);
     for (const s of counts ? this.players.keys() : [from]) { try { s.send(text); } catch { /* closing */ } }
   }
 
