@@ -160,6 +160,25 @@ describe("avatar mesh", () => {
     expect(hand.y).toBeGreaterThan(0.6);
     expect(Math.abs(hand.x - 0.21)).toBeLessThan(0.06);
   });
+  it("keeps the local player in one skinned draw with either body and a fully accessorized outfit", () => {
+    const scene = new Scene(new NullEngine());
+    const full = { ...defaultLook(), glasses: 1, hairStyle: 12, hat: 2, brows: 2, headphones: 1, scarf: 1, cup: 1 };
+    for (const female of [false, true]) for (const top of [0, 1, 2, 3]) for (const bottom of [0, 1, 2]) {
+      const a = new Avatar(scene, { ...full, female, top, bottom }, "player");
+      const body = a.meshes[0]!;
+      expect(a.meshes.filter((m) => m.isEnabled())).toEqual([body]);
+      expect(body.subMeshes).toHaveLength(1);
+      expect(body.skeleton).toBeTruthy();
+      expect(body.getTotalIndices() / 3).toBeLessThan(3500);
+      expect(body.getVerticesData(VertexBuffer.PositionKind)!.every(Number.isFinite)).toBe(true);
+      a.dispose();
+    }
+    for (const disguise of DISGUISE_IDS) {
+      const a = new Avatar(scene, defaultLook(), "player", disguise);
+      expect(a.player).toBe(false);
+      expect(a.triangles).toBe(new Avatar(scene, defaultLook(), true, disguise).triangles);
+    }
+  });
   it("keeps the worst outfit and both special characters within budget", () => {
     const scene = new Scene(new NullEngine()), rng = mulberry32(9);
     for (let i = 0; i < 80; i++) {

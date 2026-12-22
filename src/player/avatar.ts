@@ -4,10 +4,10 @@ const A = CONFIG.avatar;
 import { blendPose, JOINT_REST, type AvatarPose } from "./avatarAnim";
 import { roundedBoxData } from "./roundedBox";
 import { defaultLook, heightScale, normalizeLook, SKIN_TONES, TOPS, type Look } from "./character";
-import { lookPieces, pieceGeo, scaleGeo, slotColor, type Bone, type Geo } from "./bodyShapes";
+import { lookPieces, PACK_ZIP, pieceGeo, PLAYER_NECK, PLAYER_PALM, PLAYER_TRIM, scaleGeo, slotColor, type Bone, type Geo } from "./bodyShapes";
 import { disguiseParts, disguiseScale, type Disguise } from "./disguise";
 import { MR_C_COLORS } from "./mrCShape";
-import { skinBody, type SkinRamp } from "./avatarSkin";
+import { skinBody, type SkinGroup, type SkinRamp } from "./avatarSkin";
 import { FINGER_JOINTS, FINGERS, PALM, type Finger } from "./hand";
 import { faceRig, MOUTH_COLOR, MOUTH_GEO, TONGUE_COLOR, TONGUE_GEO, type FaceRig } from "./avatarFace";
 import { FACE_REST, FaceState, type FacePose } from "./facePose";
@@ -123,8 +123,11 @@ export class Avatar {
   private readonly hands: TransformNode[] = []; // left then right, at the fingertips
   private readonly height: number;
 
+  readonly player: boolean;
+
   /** withMeshes false builds only the jointed rig, for posing (the crowd draws its own meshes). disguise replaces the meshes with a special NPC look. */
-  constructor(scene: Scene, look: Look = defaultLook(), withMeshes = true, disguise: Disguise = null) {
+  constructor(scene: Scene, look: Look = defaultLook(), withMeshes: boolean | "player" = true, disguise: Disguise = null) {
+    this.player = withMeshes === "player" && !disguise;
     look = normalizeLook(look); // the character screen passes merged looks that were never normalized
     const node = (name: string, parent: TransformNode, x = 0, y = 0): TransformNode => {
       const n = new TransformNode(name, scene);
@@ -169,8 +172,20 @@ export class Avatar {
     this.addBody((bone, side) => (custom
       ? custom.filter((p) => mine(p, bone, side)).map((p) => paint(geoMesh(scene, `${disguise}.${p.key}`, p.geo), p.color, 0, 0, 0, true))
       : pieces.filter((p) => mine(p, bone, side))
-        .map((p) => paint(geoMesh(scene, p.key, scaleGeo(pieceGeo(p.key), p.scale, p.pivot)), slotColor(look, p.slot), 0, 0, 0, true))), mat,
+        .flatMap((p) => {
+          const part = (g: Geo, color: RGB) => paint(geoMesh(scene, p.key, scaleGeo(g, p.scale, p.pivot)), color, 0, 0, 0, true);
+          const parts = [part(pieceGeo(p.key, this.player), slotColor(look, p.slot))];
+          const trim = this.player && (p.bone === "torso" || TOPS[look.top]!.id === "hoodie") && PLAYER_TRIM[p.key];
+          if (trim) parts.push(part(trim, A.player.trim));
+          if (this.player && p.key === "torso.bag.backpack") parts.push(part(PACK_ZIP, A.player.piping));
+          return parts;
+        })), mat,
       disguise === "mrC" ? MR_C_COLORS.gloveWhite : this.skinTone);
+    if (this.player) {
+      // Scale after binding so the face and finger joints follow with their features.
+      this.head.scaling.set(...A.player.headScale);
+      for (const wrist of this.wrists) wrist.scaling.set(...A.player.handScale);
+    }
     if (disguise === "mrC") this.fitGloves();
     const RB = (w: number, h: number, d: number, r = 0.025): Mesh => { // rounded box: soft edges and corners
       const v = roundedBoxData(w, h, d, r);
@@ -196,7 +211,7 @@ export class Avatar {
   /** Skins the painted parts of each joint, plus hands of the given color, into the one body mesh. Call once, on a rig still at rest. */
   addBody(partsFor: (bone: Bone, side: number) => Mesh[], mat: StandardMaterial, handColor: RGB): void {
     const order: Bone[] = ["torso", "head", "upperArm", "forearm", "thigh", "shin", "foot"]; // parents first
-    const scene = this.torso.getScene(), groups = order.flatMap((bone) => this.bones[bone].map((joint, side) => ({ joint, parts: partsFor(bone, side) })));
+    const scene = this.torso.getScene(), groups: SkinGroup[] = order.flatMap((bone) => this.bones[bone].map((joint, side) => ({ joint, parts: partsFor(bone, side) })));
     const node = (name: string, parent: TransformNode, [x, y, z]: readonly [number, number, number]): TransformNode => {
       const n = new TransformNode(name, scene);
       n.parent = parent;
@@ -204,8 +219,14 @@ export class Avatar {
       return n;
     };
     const skin = (joint: TransformNode, g: Geo) => ({ joint, parts: [paint(geoMesh(scene, "hand", g), handColor, 0, 0, 0, true)] });
+    if (this.player) {
+      groups.push(skin(this.neck, PLAYER_NECK));
+      // A backpack rides on the shoulders instead of stretching across the waist bend.
+      groups.find((g) => g.joint === this.torso)!.bind = (part) =>
+        part.name === "torso.bag.backpack" ? () => [[this.chest, 1]] : undefined;
+    }
     this.fingers = this.wrists.map((wrist) => {
-      groups.push(skin(wrist, PALM));
+      groups.push(skin(wrist, this.player ? PLAYER_PALM : PALM));
       return Object.fromEntries(FINGERS.map((f) => {
         const j = FINGER_JOINTS[f], base = node(`avatar_${f}`, wrist, j.base), tip = node(`avatar_${f}Tip`, base, j.tip);
         groups.push(skin(base, j.geo), skin(tip, j.tipGeo));
@@ -222,7 +243,7 @@ export class Avatar {
       ...this.fingers.flatMap((h) => FINGERS.flatMap((f) => [...h[f]])), ...this.legs, ...this.knees, ...this.feet, ...this.toes];
     const headGroup = groups.find((g) => g.joint === this.head)!;
     const face = this.faceRig = faceRig(scene, this.head, headGroup.parts);
-    Object.assign(headGroup, { bind: face.bindFor });
+    headGroup.bind = face.bindFor;
     joints.push(...face.joints);
     if (face.mouth) groups.push({ joint: face.mouth, parts: [paint(geoMesh(scene, "mouth", MOUTH_GEO), MOUTH_COLOR), paint(geoMesh(scene, "tongue", TONGUE_GEO), TONGUE_COLOR)] });
     const m = skinBody(scene, "avatarBodyMesh", this.root, joints, groups, ramps, mat);
@@ -309,6 +330,7 @@ export class Avatar {
 
   private applyJoints(p: AvatarPose): void {
     const L = A.limits;
+    this.chest.position.y = CHEST_Y + p.chestLift;
     this.chest.rotation.set(clamp(p.chestX, L.chest), clamp(p.chestY, L.chestTurn), 0);
     this.neck.rotation.set(clamp(p.neckX, L.neck), clamp(p.neckY, L.neckTurn), 0);
     const sides = [[-1, p.shrugL, p.turnL, p.twistL, p.wristL, p.thumbL, p.indexL, p.curlL, p.toeL], [1, p.shrugR, p.turnR, p.twistR, p.wristR, p.thumbR, p.indexR, p.curlR, p.toeR]] as const;

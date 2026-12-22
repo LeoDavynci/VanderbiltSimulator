@@ -45,6 +45,7 @@ export interface AvatarState {
   idleT?: number; // seconds standing still, drives fidgets, looks and the stretch
   noStretch?: boolean; // skip the big arms-up stretch (the player: it read as random hands in the air)
   landT?: number; landVy?: number; // seconds since touching down and the vertical speed at impact (negative)
+  player?: boolean; // local, undisguised walker
   style?: GaitStyle;
   wait?: boolean; // waiting at a crosswalk
   chat?: { talk: boolean; t: number } | null; // talking or listening, t seconds into this turn
@@ -97,7 +98,7 @@ export function strideLen(speed: number, mul = 1): number {
 /** The fine joints, all neutral unless something sets them: chest and neck bend (X, positive forward) and turn (Y), shoulder shrug,
  * forearm twist, wrist bend toward the palm, finger curls (0..1, curl is the three finger mitten) and toe bend. L and R are the sides. */
 export const JOINT_REST = {
-  chestX: 0, chestY: 0, neckX: 0, neckY: 0, shrugL: 0, shrugR: 0, turnL: 0, turnR: 0, twistL: 0, twistR: 0, wristL: 0, wristR: 0,
+  chestLift: 0, chestX: 0, chestY: 0, neckX: 0, neckY: 0, shrugL: 0, shrugR: 0, turnL: 0, turnR: 0, twistL: 0, twistR: 0, wristL: 0, wristR: 0,
   thumbL: 0, thumbR: 0, indexL: 0, indexR: 0, curlL: 0, curlR: 0, toeL: 0, toeR: 0,
   ...FACE_REST,
 };
@@ -413,7 +414,9 @@ function groundPose(s: AvatarState, p: AvatarPose): AvatarPose {
   const idleT = s.idleT ?? 0, I = A.idle, W = A.wait, C = A.chat, ST = I.stretch;
 
   // Idle weight shift: positive puts the weight on the right leg; the free leg relaxes with its heel up.
-  const shift = still * holdWave(TAU * (idleT + seed * I.seedSec) / I.shiftSec);
+  const player = s.player && !s.emote && !s.pilot && s.throwP == null && s.punchP == null;
+  const P = A.player;
+  const shift = still * holdWave(TAU * (idleT + seed * I.seedSec) / (player ? P.idleSec : I.shiftSec));
   let pitchL = -I.relaxHeel * Math.max(0, shift), pitchR = -I.relaxHeel * Math.max(0, -shift);
   if (s.wait) pitchR = W.tap * still * Math.max(0, Math.sin(TAU * W.tapHz * t)); // toe tap, heel down
   // Stretch: a long idle ends in a big reach overhead, up on the toes.
@@ -436,24 +439,59 @@ function groundPose(s: AvatarState, p: AvatarPose): AvatarPose {
   if (uR < duty || e < 0.02) hip = Math.min(hip, hipLimit(aR));
   const ikL = reach(aL.z, hip - aL.y, B.thigh, B.shin, false), ikR = reach(aR.z, hip - aR.y, B.thigh, B.shin, false);
 
-  const amp = lerp(A.walkSwing, A.runSwing, runT) * move * st.arms, sw = Math.sin(s.phase) * amp;
-  const elbow = (arm: number): number => A.elbowRest + st.elbow + move * lerp(A.elbowWalk, A.elbowRun, runT) + A.elbowSwing * Math.max(0, arm) * move;
-  const armMid = (G.armFwd - A.walkSwingBack * (1 - runT)) * move; // a walk swings further back than forward
   // Weight: the chest folds just after each heel strike, shoulders and forearms arrive late, and both trail a change of speed.
   const late = s.phase - G.lag, load = lerp(G.chestWalk, G.chestRun, runT) * Math.cos(2 * (late - Math.PI / 2)) * move;
   const accel = Math.min(Math.max(s.accel ?? 0, -G.accelMax), G.accelMax), turn = Math.min(Math.max(s.yawRate ?? 0, -G.yawRateMax), G.yawRateMax);
   const chestX = load - accel * G.accelChest, drag = G.dragElbow * Math.sin(late) * move;
   // Toes stay on the ground while the heel lifts, then straighten in the air. Standing, both feet count as down.
   const toe = (u: number, pitch: number) => Math.max(0, -pitch) * lerp(1, 1 - clamp01((u - duty) / G.toeRelease), move);
-  let armL = -sw * A.armScale + armMid - accel * G.accelArm, armR = sw * A.armScale + armMid - accel * G.accelArm;
-  let elbowL = elbow(armL) + Math.max(0, -drag), elbowR = elbow(armR) + Math.max(0, drag), armOut = A.armRestOut + st.out + I.breathOut * still * breathe;
-  const hipX = -A.hipShift * st.sway * move * Math.cos(s.phase - midL) + I.shiftHip * shift;
+  const hipX = -A.hipShift * st.sway * move * Math.cos(s.phase - midL) + (player ? P.idleShift : I.shiftHip) * shift;
   const accelLean = Math.min(Math.max((s.accel ?? 0) * G.accelLean, -G.accelLeanMax), G.accelLeanMax);
-  let lean = A.leanRun * clamp01(v / S.sprint) + st.slouch + accelLean + L.lean * squash;
+  let armL, armR, elbowL, elbowR, armOut, lean, twist, chestY, shoulderRoll;
   const drop = hip - B.hipY;
   let look = 0, nod = 0;
 
-  if (idleT > I.lookAfter && !s.chat) look = I.look * still * smoothstep01((idleT - I.lookAfter) / I.lookIn) * glance(idleT, I.lookSec, I.lookEase, seed + 11);
+  let turnL = 0, turnR = 0, chestLift = 0, neckY = turn * G.turnHead;
+  if (player) {
+    const strideValue = ([walk, run]: readonly [number, number]) => lerp(walk, run, runT) * move;
+    const drive = Math.sin(s.phase - P.armLag), forearm = Math.sin(late);
+    const swing = strideValue(P.swing) * drive + P.relaxArm * shift;
+    const back = P.armBack * move + accel * G.accelArm;
+    armL = -swing - back;
+    armR = swing - back;
+    armOut = P.armOut + P.driveOut * Math.abs(drive) * move + I.breathOut * still * breathe;
+    // Clear the pack on the backswing, especially when the chest is turned into a sprint.
+    turnL = -strideValue(P.elbowOut) * Math.max(0, drive);
+    turnR = -strideValue(P.elbowOut) * Math.max(0, -drive);
+    const bend = A.elbowRest + strideValue(P.elbow);
+    elbowL = bend + strideValue(P.pump) * Math.max(0, -forearm) + P.relaxArm * Math.max(0, -shift);
+    elbowR = bend + strideValue(P.pump) * Math.max(0, forearm) + P.relaxArm * Math.max(0, shift);
+    lean = strideValue(P.lean);
+    // The lower shirt and pelvis follow the leading leg. Turn the chest back past center and steady the gaze.
+    twist = strideValue(P.pelvis) * Math.sin(s.phase);
+    chestY = -twist - strideValue(P.shoulders) * forearm + turn * G.turnChest + P.idleTurn * shift;
+    neckY -= P.follow * (chestY + twist * (1 - A.headTwist));
+    shoulderRoll = strideValue(P.roll) * Math.cos(late) - P.idleRoll * shift;
+    chestLift = strideValue(P.bounce) * Math.cos(2 * late) + P.breathe * still * breathe;
+    const glanceIn = still * smoothstep01((idleT - P.glanceAfter) / I.lookIn);
+    look = P.glanceYaw * glanceIn * glance(idleT, P.glanceSec, I.lookEase, seed + 11);
+    nod = P.glancePitch * glanceIn * glance(idleT, P.glanceSec, I.lookEase, seed + 12);
+  } else {
+    const amp = lerp(A.walkSwing, A.runSwing, runT) * move * st.arms, sw = Math.sin(s.phase) * amp;
+    const elbow = (arm: number): number => A.elbowRest + st.elbow + move * lerp(A.elbowWalk, A.elbowRun, runT) + A.elbowSwing * Math.max(0, arm) * move;
+    const armMid = (G.armFwd - A.walkSwingBack * (1 - runT)) * move; // a walk swings further back than forward
+    armL = -sw * A.armScale + armMid - accel * G.accelArm;
+    armR = sw * A.armScale + armMid - accel * G.accelArm;
+    elbowL = elbow(armL) + Math.max(0, -drag);
+    elbowR = elbow(armR) + Math.max(0, drag);
+    armOut = A.armRestOut + st.out + I.breathOut * still * breathe;
+    twist = -sw * A.twist;
+    chestY = -G.shoulderTurn * Math.sin(late) * move + turn * G.turnChest;
+    shoulderRoll = Math.cos(s.phase) * A.roll * move + Math.sin(t * TAU * A.idleHz) * A.idleRoll * still - I.counterRoll * I.shiftHip * shift;
+    lean = A.leanRun * clamp01(v / S.sprint) + st.slouch;
+    if (idleT > I.lookAfter && !s.chat) look = I.look * still * smoothstep01((idleT - I.lookAfter) / I.lookIn) * glance(idleT, I.lookSec, I.lookEase, seed + 11);
+  }
+  lean += accelLean + L.lean * squash;
   if (s.wait) { // look both ways for cars, now and then a glance at the watch
     look = W.look * still * holdWave(TAU * (t + seed) / (2 * W.lookSec));
     const H = W.watch, watch = still * envelope(((t + seed * W.seedSec) % W.watchEvery) - (W.watchEvery - W.watchSec), W.watchSec, H.edge);
@@ -482,12 +520,11 @@ function groundPose(s: AvatarState, p: AvatarPose): AvatarPose {
     ...p,
     legL: ikL.angle, legR: ikR.angle, kneeL: ikL.bend, kneeR: ikR.bend, footL: aL.pitch, footR: aR.pitch, flat: 1,
     armL, armR, armOut, elbowL, elbowR,
-    twist: -sw * A.twist, // shoulders counter-rotate against the hips
-    roll: Math.cos(s.phase) * A.roll * move + Math.sin(t * TAU * A.idleHz) * A.idleRoll * still - I.counterRoll * I.shiftHip * shift,
+    twist, roll: shoulderRoll,
     hipX, sway: -Math.asin(Math.min(Math.max(hipX / (hip - B.ankle), -0.5), 0.5)), // legs roll under the shifted hips so the feet stay put
     lean, drop, look, nod, bank,
     chestX, neckX: -chestX, // the head stays level over a folding chest
-    chestY: -G.shoulderTurn * Math.sin(late) * move + turn * G.turnChest, neckY: turn * G.turnHead,
+    chestLift, chestY, neckY, turnL, turnR,
     toeL: toe(uL, aL.pitch), toeR: toe(uR, aR.pitch),
   };
 }

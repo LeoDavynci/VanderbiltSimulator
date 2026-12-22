@@ -1018,6 +1018,17 @@ export const CONFIG = {
         skeptical: { browL: -0.3, browR: 1, smile: -0.25, gazeX: 0.5, eyeClose: 0.2 },
       },
     },
+    // Local player only. Keep the wearable sockets and planted legs at the original rig dimensions.
+    player: {
+      headScale: [1.27, 1.13, 1.18] as const, handScale: [1.12, 1.08, 1.22] as const,
+      trim: [0.97, 0.84, 0.55] as const, piping: [0.14, 0.13, 0.16] as const,
+      // Each pair runs from a stroll to a sprint. Bounce is chest travel either side of rest in meters.
+      swing: [0.62, 1.06], lean: [0.105, 0.39], elbow: [0.31, 1.15], pump: [0.4, 0.63],
+      pelvis: [0.15, 0.2], shoulders: [0.26, 0.4], roll: [0.075, 0.115], bounce: [0.028, 0.049],
+      armBack: 0.13, armOut: 0.16, driveOut: 0.12, elbowOut: [0.2, 0.53], armLag: 0.18, follow: 0.8,
+      idleShift: 0.068, idleSec: 5.6, idleRoll: 0.085, idleTurn: 0.13, breathe: 0.012,
+      glanceAfter: 0.8, glanceSec: 2.1, glanceYaw: 0.9, glancePitch: 0.14, relaxArm: 0.16,
+    } as const,
     skinReach: { side: 1.6, low: -0.6, high: 2.8 }, // culling box around the feet, meters at scale 1
     gait: {
       walkRef: 2.0, // m/s: the pace strideWalk belongs to, where the walk starts turning into a run (independent of student.walk)

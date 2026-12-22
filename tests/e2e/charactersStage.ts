@@ -89,10 +89,11 @@ export function shoot(name: string, game: StageGame, walker: StageWalker): numbe
   crowds = [];
   live = row.spots.map((s) => {
     const look = { ...(s.seed === undefined ? defaultLook() : randomLook(mulberry32(s.seed))), ...s.look };
-    const a = new Avatar(scene, look, !s.level, s.disguise ?? null);
+    const player = s.seed === undefined || name === "looks";
+    const a = new Avatar(scene, look, player ? "player" : !s.level, s.disguise ?? null);
     a.setGlider(s.glider === true);
     a.place(s.x, Y, s.z ?? 0, s.yaw ?? 0);
-    let pose = { ...avatarPose(s.state), ...s.pose };
+    let pose = { ...avatarPose({ ...s.state, player: a.player && !s.cues }), ...s.pose };
     if (s.hand) pose = setHand(pose, 1, s.hand);
     if (s.mood) pose = addMood(pose, s.mood);
     if (s.cues) {

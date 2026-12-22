@@ -94,9 +94,9 @@ export const HEAD: readonly Ring[] = [
   { y: 0.28, rx: 0.061, rz: 0.082, z: -0.005 }, { y: 0.305, rx: 0.032, rz: 0.044, z: -0.01 },
 ];
 /** The skull with its lower rings (chin, jaw, cheek, cheekbone) widened or narrowed. The front never moves, so the features stay put. */
-const skull = (widths: readonly number[] = []): Geo => join(
+const skull = (widths: readonly number[] = [], neck = true): Geo => join(
   loft(HEAD.map((r, i) => ({ ...r, rx: r.rx * (widths[i] ?? 1) })), 10, true, true),
-  loft([{ y: -0.04, rx: 0.054, rz: 0.052 }, { y: 0.05, rx: 0.047, rz: 0.045, z: 0.004 }, { y: 0.11, rx: 0.045, rz: 0.046, z: -0.01 }], 8, false, false), // neck
+  neck ? loft([{ y: -0.04, rx: 0.054, rz: 0.052 }, { y: 0.05, rx: 0.047, rz: 0.045, z: 0.004 }, { y: 0.11, rx: 0.045, rz: 0.046, z: -0.01 }], 8, false, false) : join(), // neck
   pair(ellipsoid(0.074, 0.19, -0.008, 0.012, 0.028, 0.018, 5)), // ears
 );
 const browPiece = (w: number, x: number, y: number, tilt: number): Geo => move(box(w, 0.005, 0.008, x, y, 0.095), rotZ(tilt, x, y));
@@ -255,6 +255,7 @@ const hex = (rings: readonly Ring[], capBottom = true, capTop = true): Geo => mo
 });
 
 const FOREARM: readonly Ring[] = [{ y: -0.255, rx: 0.022, rz: 0.028 }, { y: -0.16, rx: 0.032, rz: 0.036 }, { y: -0.05, rx: 0.04, rz: 0.042 }, { y: 0.035, rx: 0.036, rz: 0.036 }];
+const SOFT = [1.45, 1.22, 1.16, 1.05], ANGULAR = [1.6, 1.26, 0.98, 0.91];
 const GEO: Record<string, () => Geo> = {
   "head.glasses.round": () => join(frames(), pair(rim(6, 0.021))),
   "head.glasses.square": () => join(frames(), pair(rim(4, 0.019))),
@@ -268,8 +269,8 @@ const GEO: Record<string, () => Geo> = {
   "torso.scarf": () => join(loft([{ y: 0.535, rx: 0.1, rz: 0.088 }, { y: 0.58, rx: 0.086, rz: 0.078 }, { y: 0.635, rx: 0.062, rz: 0.06 }], 10, false, false),
     box(0.065, 0.24, 0.022, 0.045, 0.43, 0.128)),
   "head.skin": () => skull(),
-  "head.soft.skin": () => skull([1.45, 1.22, 1.16, 1.05]),
-  "head.angular.skin": () => skull([1.6, 1.26, 0.98, 0.91]),
+  "head.soft.skin": () => skull(SOFT),
+  "head.angular.skin": () => skull(ANGULAR),
   "head.nose": () => loft([{ y: 0.2, rx: 0.008, rz: 0.005, z: 0.1 }, { y: 0.175, rx: 0.011, rz: 0.011, z: 0.108 }, { y: 0.157, rx: 0.017, rz: 0.013, z: 0.109 },
     { y: 0.148, rx: 0.012, rz: 0.007, z: 0.103 }], 6),
   "head.eyes": () => pair(ellipsoid(0.032, 0.197, 0.092, 0.012, 0.01, 0.006, 5)),
@@ -382,15 +383,81 @@ const GEO: Record<string, () => Geo> = {
     { z: 0.16, w: 0.054, h: 0.009, cy: GROUND + 0.008 }, { z: FOOT_FRONT + 0.006, w: 0.03, h: 0.008, cy: GROUND + 0.008 }], 6),
 };
 
+// Player patterns in the same joint space as the shared wardrobe. Rings run from hem to shoulder or cuff to joint.
+const shirt = (female: boolean) => loft([
+  { y: -0.025, rx: 0.19, rz: 0.115 }, { y: 0.025, rx: 0.195, rz: 0.118 },
+  { y: 0.16, rx: female ? 0.142 : 0.158, rz: 0.098 }, { y: 0.265, rx: female ? 0.161 : 0.184, rz: 0.114 },
+  { y: 0.37, rx: female ? 0.193 : 0.214, rz: 0.128, z: female ? 0.016 : 0.005 },
+  { y: 0.465, rx: female ? 0.225 : 0.25, rz: 0.115 }, { y: 0.528, rx: female ? 0.213 : 0.235, rz: 0.098 },
+  { y: 0.564, rx: 0.168, rz: 0.084 }, { y: 0.585, rx: 0.07, rz: 0.066 },
+], 12);
+const trainer = (high: boolean) => loft([
+  { y: -0.06, rx: 0.074, rz: 0.155, z: 0.075 }, { y: -0.032, rx: 0.076, rz: 0.154, z: 0.075 },
+  { y: -0.008, rx: 0.071, rz: 0.131, z: 0.062 }, { y: 0.032, rx: 0.064, rz: 0.08, z: 0.014 },
+  { y: high ? 0.095 : 0.046, rx: 0.056, rz: 0.062 },
+], 10, false);
+export const PLAYER_NECK = loft([
+  { y: 0, rx: 0.084, rz: 0.074 }, { y: 0.062, rx: 0.061, rz: 0.057 },
+  { y: 0.13, rx: 0.054, rz: 0.054, z: 0.005 }, { y: 0.195, rx: 0.06, rz: 0.06 },
+], 8, false, false);
+export const PLAYER_PALM = loft([
+  { y: -0.09, rx: 0.015, rz: 0.042, z: 0.004 }, { y: -0.045, rx: 0.0145, rz: 0.046, z: 0.004 }, { y: 0.008, rx: 0.023, rz: 0.029 },
+], 8);
+const PLAYER_GEO: Record<string, () => Geo> = {
+  "head.skin": () => skull([], false),
+  "head.soft.skin": () => skull(SOFT, false),
+  "head.angular.skin": () => skull(ANGULAR, false),
+  "torso.male": () => shirt(false),
+  "torso.female": () => shirt(true),
+  "upperArm.sleeve": () => loft([
+    { y: -0.326, rx: 0.055, rz: 0.057 }, { y: -0.22, rx: 0.062, rz: 0.069 },
+    { y: -0.102, rx: 0.079, rz: 0.081 }, { y: -0.025, rx: 0.092, rz: 0.093 },
+    { y: 0.035, rx: 0.079, rz: 0.075 }, { y: 0.052, rx: 0.042, rz: 0.038 },
+  ], 8),
+  "forearm.sleeve": () => loft([
+    { y: -0.255, rx: 0.039, rz: 0.043 }, { y: -0.21, rx: 0.041, rz: 0.046 },
+    { y: -0.2, rx: 0.052, rz: 0.055 }, { y: -0.096, rx: 0.067, rz: 0.067 }, { y: 0.035, rx: 0.055, rz: 0.057 },
+  ], 8, true, false),
+  "upperArm.skin": () => loft([
+    { y: -0.33, rx: 0.042, rz: 0.042 }, { y: -0.19, rx: 0.057, rz: 0.06 }, { y: -0.09, rx: 0.054, rz: 0.055 },
+  ], 8, true, false),
+  "forearm.arm": () => loft([
+    { y: -0.255, rx: 0.028, rz: 0.033 }, { y: -0.175, rx: 0.034, rz: 0.041 },
+    { y: -0.075, rx: 0.05, rz: 0.052 }, { y: 0.035, rx: 0.042, rz: 0.042 },
+  ], 8, false),
+  "thigh.cloth": () => loft([
+    { y: -0.459, rx: 0.062, rz: 0.065 }, { y: -0.36, rx: 0.07, rz: 0.076 },
+    { y: -0.19, rx: 0.093, rz: 0.104 }, { y: -0.065, rx: 0.101, rz: 0.112, z: -0.01 }, { y: 0.045, rx: 0.084, rz: 0.092 },
+  ], 8, true, false),
+  "shin.cloth": () => loft([
+    { y: -0.317, rx: 0.048, rz: 0.052 }, { y: -0.266, rx: 0.05, rz: 0.054 },
+    { y: -0.25, rx: 0.059, rz: 0.066 }, { y: -0.122, rx: 0.081, rz: 0.087, z: -0.016 }, { y: 0.04, rx: 0.062, rz: 0.065 },
+  ], 8),
+  "foot.low": () => trainer(false),
+  "foot.high": () => trainer(true),
+  "foot.sole": () => loft([{ y: GROUND, rx: 0.073, rz: 0.15, z: 0.075 }, { y: -0.048, rx: 0.08, rz: 0.16, z: 0.075 }], 10),
+};
+
+/** Contrasting details large enough to see from the follow camera. */
+export const PLAYER_TRIM: Record<string, Geo> = {
+  "upperArm.sleeve": loft([{ y: -0.154, rx: 0.075, rz: 0.08 }, { y: -0.112, rx: 0.082, rz: 0.085 }], 8, false, false),
+  "torso.bag.backpack": move(box(0.074, 0.074, 0.016, 0, 0.363, -0.24), rotZ(Math.PI / 4, 0, 0.363)),
+  "torso.hood": pair(move(box(0.014, 0.138, 0.014, 0.046, 0.482, 0.118), rotX(-0.35, 0.482, 0.118))),
+  "forearm.sleeve": loft([{ y: -0.244, rx: 0.042, rz: 0.046 }, { y: -0.22, rx: 0.044, rz: 0.049 }], 8, false, false),
+};
+export const PACK_ZIP = box(0.156, 0.021, 0.022, 0, 0.245, -0.261);
+
 const cache = new Map<string, Geo>();
 /** Shape of a piece key, built once. */
-export function pieceGeo(key: string): Geo {
-  let g = cache.get(key);
+export function pieceGeo(key: string, player = false): Geo {
+  const pattern = player && PLAYER_GEO[key];
+  const id = pattern ? `player.${key}` : key;
+  let g = cache.get(id);
   if (!g) {
-    const make = GEO[key];
+    const make = pattern || GEO[key];
     if (!make) throw new Error(`unknown body piece ${key}`);
     g = make();
-    cache.set(key, g);
+    cache.set(id, g);
   }
   return g;
 }
