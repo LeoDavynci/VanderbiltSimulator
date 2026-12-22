@@ -7,7 +7,7 @@ import { play, type ActorCue } from "../../src/player/actorCue";
 import { Avatar } from "../../src/player/avatar";
 import { PeopleRenderer } from "../../src/systems/peopleRenderer";
 import { avatarPose, type AvatarPose, type AvatarState } from "../../src/player/avatarAnim";
-import { defaultLook, randomLook, type Look } from "../../src/player/character";
+import { BAG_COLORS, CLOTH_COLORS, defaultLook, HAIR_STYLES, randomLook, type Look } from "../../src/player/character";
 import { addMood, type Mood } from "../../src/player/facePose";
 import { setHand, type HandShape } from "../../src/player/hand";
 import { DISGUISE_IDS, type ActiveDisguise } from "../../src/player/disguise";
@@ -31,6 +31,12 @@ const stride = (speed: number, yaw: number, gap: number): Spot[] =>
 
 /** Yaw 0 faces +z, where the camera is. dist is the camera's distance in meters. */
 const ROWS: Record<string, { dist: number; spots: Spot[] }> = {
+  // Front and rear, with the same gear and hair through the whole stride.
+  ...Object.fromEntries(([["standing", 0], ["walking", CONFIG.student.walk], ["running", CONFIG.student.sprint]] as const).map(([name, speed]) =>
+    [`female-${name}`, { dist: 4.6, spots: [0, Math.PI].flatMap((yaw, side) => [0, 1, 2].map((i) => ({
+      state: { ...stand, speed, phase: i * Math.PI / 2, time: i * 2, idleT: speed ? 0 : i * 2 },
+      x: (side * 3 + i - 2.5) * 0.97, yaw, look: { female: true, hairStyle: 4 },
+    }))) }])),
   "gait-front": { dist: 6, spots: stride(CONFIG.avatar.gait.walkRef, 0, 0.9) },
   "gait-side": { dist: 6, spots: stride(CONFIG.avatar.gait.walkRef, Math.PI / 2, 0.9) },
   "run-side": { dist: 7.5, spots: stride(CONFIG.student.sprint, Math.PI / 2, 1.15) },
@@ -66,6 +72,37 @@ const ROWS: Record<string, { dist: number; spots: Spot[] }> = {
   "mouths": { dist: 0.9, spots: (["a", "e", "o"] as const).map((v, i) => ({ state: stand, x: (i - 1) * 0.34, pose: { mouthOpen: v === "a" ? 0.6 : v === "e" ? 0.45 : 0.75, mouthWide: v === "a" ? 0 : v === "e" ? 0.8 : -0.8 } })) },
   "special-faces": { dist: 1.3, spots: DISGUISE_IDS.flatMap((disguise, n) => [0, 1].map((i) => ({ state: stand, disguise, x: (n * 2 + i) * 0.45 - 0.68, pose: i ? { mouthOpen: 0.9, smile: -0.5, browInner: -1 } : {} }))) },
 };
+// Uncovered hair, the optional accessories, then every hat, bag and scarf swatch.
+for (const female of [false, true]) for (const rear of [false, true]) for (const row of [0, 1, 2, 3, 4]) {
+  const name = `wardrobe-${female ? "female" : "male"}-${rear ? "rear" : "front"}-${row + 1}`;
+  const spots = HAIR_STYLES.slice((row % 2) * 7, (row % 2) * 7 + 7).map((_, col) => {
+    const i = (row % 2) * 7 + col, extras = row === 2;
+    const look = { female, hairStyle: i, top: i % 4, bottom: i % 3, shoes: (i + row) % 3, bag: extras ? (col + 1) % 4 : 0,
+      cloth: i % 12, bottomColor: i % 9, shoeColor: i % 8, bagColor: i % 9, hair: i % 10,
+      hat: extras ? col % 4 : 0, hatColor: (i + 3) % 12, glasses: extras ? col % 4 : 0,
+      headphones: +(extras && col % 2 === 0), scarf: +(extras && col % 3 === 1), scarfColor: (i + 2) % 12, cup: +(extras && col === 3) };
+    if (row >= 3) {
+      const swatch = (row - 3) * 7 + col;
+      look.bag = 1 + swatch % 3;
+      look.bagColor = swatch % BAG_COLORS.length;
+      look.hat = 1 + swatch % 3;
+      look.hatColor = swatch % CLOTH_COLORS.length;
+      look.scarf = 1;
+      look.scarfColor = (swatch + 4) % CLOTH_COLORS.length;
+    }
+    return { state: stand, x: (col - 3) * 0.85, yaw: rear ? Math.PI : 0, look };
+  });
+  ROWS[name] = { dist: 4.3, spots };
+}
+for (const female of [false, true]) {
+  const looks = (i: number) => ({ female, hairStyle: 12, top: i % 4, bottom: 2, shoes: i % 3, bag: (i + 1) % 4,
+    hat: i % 4, glasses: i % 4, headphones: 1, scarf: 1, cup: 1, scarfColor: 6 });
+  const body = female ? "female" : "male";
+  ROWS[`fit-${body}-run`] = { dist: 6.5, spots: stride(CONFIG.student.sprint, 0.85, 1).map((s, i) => ({ ...s, look: looks(i) })) };
+  ROWS[`fit-${body}-emotes`] = { dist: 6.5, spots: EMOTES.map((kind, i) => ({
+    state: { ...stand, emote: { kind, elapsed: CONFIG.emotes.duration[kind] / 2 } }, x: (i - 3.5) * 1.05, yaw: -0.65, look: looks(i),
+  })) };
+}
 export const SHOTS = Object.keys(ROWS);
 
 export interface StageGame { scene: Scene; systems: object[] }
@@ -89,10 +126,12 @@ export function shoot(name: string, game: StageGame, walker: StageWalker): numbe
   crowds = [];
   live = row.spots.map((s) => {
     const look = { ...(s.seed === undefined ? defaultLook() : randomLook(mulberry32(s.seed))), ...s.look };
-    const a = new Avatar(scene, look, !s.level, s.disguise ?? null);
+    const player = s.seed === undefined || name === "looks";
+    const a = new Avatar(scene, look, player ? "player" : !s.level, s.disguise ?? null);
     a.setGlider(s.glider === true);
     a.place(s.x, Y, s.z ?? 0, s.yaw ?? 0);
-    let pose = { ...avatarPose(s.state), ...s.pose };
+    const cup = !!(look.cup && a.player && !s.cues && !s.state.emote);
+    let pose = { ...avatarPose({ ...s.state, cup, player: a.player && !s.cues }), ...s.pose };
     if (s.hand) pose = setHand(pose, 1, s.hand);
     if (s.mood) pose = addMood(pose, s.mood);
     if (s.cues) {
@@ -100,7 +139,7 @@ export function shoot(name: string, game: StageGame, walker: StageWalker): numbe
       p.paused = true;
       p.seek(s.at!);
     }
-    a.apply(pose);
+    a.apply(pose, 0, cup);
     a.updateFace(0);
     if (s.scale) a.root.scaling.setAll(s.scale);
     if (s.level) {
