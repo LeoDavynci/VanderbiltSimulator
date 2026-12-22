@@ -1,4 +1,3 @@
-import { worldJson } from "../core/worldJson";
 import { entranceObstacles, generateBuildingChunk, type BuildingJson, type SpecJson } from "./buildingChunkGeometry";
 import { groupByChunk } from "./buildingChunks";
 import { BuildingChunkCache } from "./chunkCache";
@@ -8,13 +7,16 @@ export interface BuildingWorkerData {
   version: string;
   grids: Map<string, Float32Array>;
   lite: boolean;
+  /** JSON text. Blobs are handed over without copying, and a worker that downloads the files itself can hang on a phone connection. */
+  buildings: Blob;
+  specs: Blob;
 }
 
 let world: ReturnType<typeof openWorld>;
 
-/** Reads the building files here: sending them over would clone 8 MB on the main thread for every worker. */
-async function openWorld({ version, grids, lite }: BuildingWorkerData) {
-  const [data, specList] = await Promise.all([worldJson<BuildingJson[]>("buildings.json"), worldJson<SpecJson[]>("building-specs.json")]);
+/** Parses the building files here: sending them as objects would clone 8 MB on the main thread for every worker. */
+async function openWorld({ version, grids, lite, buildings, specs: specsFile }: BuildingWorkerData) {
+  const data = JSON.parse(await buildings.text()) as BuildingJson[], specList = JSON.parse(await specsFile.text()) as SpecJson[];
   const specs = new Map(specList.map((spec) => [spec.id, spec]));
   const heights = new TerrainHeights(grids);
   const heightAt = (x: number, z: number): number => {

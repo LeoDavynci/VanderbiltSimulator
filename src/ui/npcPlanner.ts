@@ -6,6 +6,7 @@ import { pdfText } from "../core/pdfText";
 import { parseSchedule } from "../../shared/scheduleImport";
 import { strokeRoute } from "./routeDraw";
 import { el } from "./dom";
+import { isTouchDevice } from "./touch";
 import stepMenu from "./assets/yes-step-1.png";
 import stepTab from "./assets/yes-step-2.png";
 import type { MapPlan } from "./worldMap";
@@ -30,7 +31,7 @@ export interface PlannerHost {
 }
 
 export function buildPlanner(host: PlannerHost): HTMLElement {
-  const account = host.account, root = el("div", "u-plan");
+  const account = host.account, root = el("div", "u-plan"), touchscreen = isTouchDevice(), click = touchscreen ? "Tap" : "Click";
   let drafts: DraftClass[] = fromSlots(account.npc?.slots ?? [], 1), nextId = drafts.length + 1;
   let day = "M", selected: number | null = null, picking = false, pickHome = false, rev = 0;
   let home: string | null = account.npc?.home ?? null;
@@ -74,7 +75,7 @@ export function buildPlanner(host: PlannerHost): HTMLElement {
     root.replaceChildren(); root.classList.remove("planning"); map = null; // a map that has left the page stops drawing, so each visit builds a new one
     const card = el("div", "u-panel u-plan-upload", "", root);
     el("div", "u-lbl u-head", "MY NPC", card);
-    el("p", "u-sub", "Get your schedule from YES as a PDF, then drop it here. Your NPC will walk to each class on your real schedule, dressed like your character.", card);
+    el("p", "u-sub", "Get your schedule from YES as a PDF, then add it here. Your NPC will walk to each class on your real schedule, dressed like your character.", card);
     const cols = el("div", "u-plan-cols", "", card), steps = el("ol", "u-plan-steps", "", cols), right = el("div", "u-plan-right", "", cols);
     const step = (words: (string | HTMLElement)[], pic?: { src: string; alt: string }): void => {
       const body = el("div", "", "", el("li", "", "", steps)), p = el("p", "", "", body);
@@ -84,10 +85,11 @@ export function buildPlanner(host: PlannerHost): HTMLElement {
     const key = (text: string): HTMLElement => el("kbd", "", text);
     step(["Sign in to YES, open Courses and Enrollment, then Student Registration."], { src: stepMenu, alt: "The YES Courses and Enrollment menu with Student Registration highlighted" });
     step(["Open the Schedule tab."], { src: stepTab, alt: "The YES top bar with the Schedule tab in gold" });
-    step(["Print the page with ", key("Ctrl P"), " (", key("\u2318 P"), " on a Mac), then choose Save as PDF."]);
+    if (touchscreen) step(["Share the page, tap Print, then save it as a PDF."]);
+    else step(["Print the page with ", key("Ctrl P"), " (", key("\u2318 P"), " on a Mac), then choose Save as PDF."]);
     const zone = el("label", "u-drop", "", right), input = el("input", "", "", zone);
     input.type = "file"; input.accept = ".pdf,.txt,application/pdf,text/plain"; input.hidden = true;
-    el("div", "u-drop-big", "Drop your schedule PDF here", zone); el("div", "u-sub", "or click to choose a file", zone);
+    el("div", "u-drop-big", touchscreen ? "Choose your schedule PDF" : "Drop your schedule PDF here", zone); el("div", "u-sub", touchscreen ? "Tap to open your files" : "or click to choose a file", zone);
     const take = (file: File | undefined): void => { if (file) void read(file); };
     input.onchange = () => take(input.files?.[0]);
     zone.ondragenter = zone.ondragover = (e) => { e.preventDefault(); zone.classList.add("over"); };
@@ -201,7 +203,7 @@ export function buildPlanner(host: PlannerHost): HTMLElement {
       t.type = "button"; t.setAttribute("role", "tab"); t.setAttribute("aria-selected", String(letter === day));
       if (n) el("span", "u-plan-count", String(n), t);
       if (letter === todayLetter) t.classList.add("today");
-      t.onclick = () => { day = letter; selected = null; picking = false; rev++; for (const o of tabs.children) o.setAttribute("aria-selected", String(o === t)); calendar?.refresh(); list(); };
+      t.onclick = () => { day = letter; selected = null; picking = false; rev++; for (const o of tabs.children) o.setAttribute("aria-selected", String(o === t)); calendar?.refresh(true); list(); };
     });
     statusEl = el("div", "u-plan-status", "", top);
     const toggle = el("button", "u-btn", "", top); toggle.type = "button";
@@ -226,7 +228,7 @@ export function buildPlanner(host: PlannerHost): HTMLElement {
     const addTop = el("button", "u-link", "+ ADD CLASS", links); addTop.type = "button";
     const imp = el("button", "u-link", "IMPORT PDF", links); imp.type = "button";
     imp.onclick = () => { void flush().then(() => upload()); };
-    el("div", "u-sub", "Drag to move, pull an edge to resize, drag empty time to add.", side);
+    el("div", "u-sub", touchscreen ? "Tap a class to select it, then drag it. Tap empty time to add." : "Drag to move, pull an edge to resize, drag empty time to add.", side);
     calendar = buildCalendar({
       classes: () => onDay(drafts, day), selected: () => selected, select,
       change: (id, range, done) => { Object.assign(drafts.find((d) => d.id === id) ?? {}, range); rev++; calendar?.refresh(); if (done) { touch(); list(); } },
@@ -235,14 +237,14 @@ export function buildPlanner(host: PlannerHost): HTMLElement {
     side.appendChild(calendar.root);
     addTop.onclick = () => { const last = onDay(drafts, day).at(-1), start = last ? Math.min(last.end + 15, 1440 - 60) : 9 * 60; const c: DraftClass = { id: nextId++, course: "New class", days: day, start, end: start + 50, building: null, place: "" }; drafts.push(c); selected = c.id; picking = true; pickHome = false; touch(); calendar?.refresh(); list(); };
     listEl = el("div", "u-plan-list", "", side);
-    const hint = el("div", "u-plan-hint", "Click a building on the map, then press USE THIS BUILDING.", root);
+    const hint = el("div", "u-plan-hint", "", root);
     hint.hidden = true;
     root.append(hint);
     calendar.refresh(); list();
     const watch = setInterval(() => {
       if (!root.isConnected) { clearInterval(watch); return; }
       hint.hidden = !picking && !pickHome;
-      hint.textContent = pickHome ? "Click your residence on the map, then press USE AS MY HOME." : "Click a building on the map, then press USE THIS BUILDING.";
+      hint.textContent = pickHome ? `${click} your residence on the map, then press USE AS MY HOME.` : `${click} a building on the map, then press USE THIS BUILDING.`;
     }, 150);
   };
 
@@ -269,10 +271,11 @@ export function buildPlanner(host: PlannerHost): HTMLElement {
 
   const list = (): void => {
     if (!listEl) return;
+    root.dataset.pick = pickHome ? "home" : picking ? "class" : ""; // phones fold the panel away so the map has room
     listEl.replaceChildren();
     homeRow();
     const classes = onDay(drafts, day);
-    if (!classes.length) el("div", "u-sub", `No classes on ${TABS.find(([l]) => l === day)![1]}. Drag on the calendar to add one.`, listEl);
+    if (!classes.length) el("div", "u-sub", `No classes on ${TABS.find(([l]) => l === day)![1]}. ${touchscreen ? "Tap" : "Drag on"} the calendar to add one.`, listEl);
     for (const c of classes) {
       const card = el("div", "u-plan-card", "", listEl);
       card.dataset.id = String(c.id);
@@ -310,7 +313,7 @@ export function buildPlanner(host: PlannerHost): HTMLElement {
           if (v === null || s === null || e === null || e - s < MIN_LEN) { input.value = toInput(c[which]); return; }
           c.start = s; c.end = e; touch(); calendar?.refresh();
         };
-        if (which === "start") el("span", "u-sub", "to", times);
+        if (which === "start") t0.after(el("span", "u-sub", "to"));
       }
       const where = el("div", "u-plan-where", "", card);
       el("div", c.building ? "u-plan-bldg" : "u-plan-bldg bad", c.building ?? "No building yet", where);

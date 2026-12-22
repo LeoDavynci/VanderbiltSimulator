@@ -58,10 +58,9 @@
 - Public game-day photos from Vanderbilt Athletics and Vanderbilt News were used as private visual reference only and are not copied into the repo, assets, or textures.
 - Same behavior as the Chancellor: 10% spawn roll once per play session/load (once playing), brief HUD toast hint when spawned nearby, strolls the sidewalk graph, and says a comedic line when approached.
 
-## 2026-12-20 Professor NPCs from RateMyProfessors
-- Asked for directly by the user, overriding the PRD rule against real people in NPCs for Vanderbilt faculty only.
-- Roster source: RateMyProfessors public GraphQL API for Vanderbilt University (`U2Nob29sLTQwMDI=`), fetched by `tools/fetch/professors.ts` into `shared/professorRoster.ts` (215 professors with 40 or more ratings across 17 campus buildings, no per-department cap). No anti-bot bypass is used. Coarse look overrides (no photos committed) live in `shared/professorLooks.ts`.
-- Behavior: local-only, render-distance spawned NPCs (`src/systems/professors.ts` + pure state math in `src/npc/professorMath.ts`). Each professor stays mostly near their home building, occasionally walks to secondary department buildings or nearby campus spots, sits on nearby outdoor patio tables and benches, goes inside their building (visible inside buildings with walkable interiors such as Featheringill, Alumni Hall, Kirkland Hall, and Eskind), and shows a floating name and department tag overhead.
+## 2026-12-20 Professor NPCs
+- Render-distance spawned NPCs (`src/systems/professors.ts` + pure state math in `src/npc/professorMath.ts`). Each professor stays mostly near their home building, occasionally walks to secondary department buildings or nearby campus spots, sits on nearby outdoor patio tables and benches, goes inside their building (visible inside buildings with walkable interiors such as Featheringill, Alumni Hall, Kirkland Hall, and Eskind), and shows a floating name and department tag overhead.
+- Changed 2026-12-22: they are made up. The first version used real faculty names, ratings and looks, which had to go before the repo was opened to contributors. Do not add real professors back.
 
 ## 2026-12-22 Character overhaul (docs/plans/character-overhaul.md)
 - Close-up character detail shows only in cutscenes and direct interactions.
@@ -80,3 +79,9 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 - The Civil War Memorial keeps Google Maps' plain name and is drawn without the rifle (no weapons).
 - The Event Pavilion opened after our OSM snapshot, so it is added by tools/build/additions.ts under a made up way id. Delete that entry when the real way is in the data.
 - The park keeps its five stunt ramps.
+
+## 2026-12-22 Open to contributors
+- The repo stays public. Private would give every contributor write access and, on a free account, no protection for `main`.
+- Contributors work from forks with their own AI tools, starting at /contribute. The three maintainers approve everything (`.github/CODEOWNERS`).
+- No open source license. Contributors grant the maintainers rights to their work (CONTRIBUTING.md, Terms).
+- Only signed in players can chat, as decided on 2026-12-17. The relay had let guests through.

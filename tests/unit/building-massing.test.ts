@@ -234,11 +234,11 @@ describe("building massing grid", () => {
 });
 
 describe("hip roofs", () => {
-  it("uses four triangles when a square roof converges to one apex", () => {
+  it("uses four triangles and an underside when a square roof converges to one apex", () => {
     const roof = emptyMesh();
     const plan = volumePlan(90, { u: [0, 6], w: [0, 6], eave: 12, roof: "hip" });
     addHipRoof(roof, plan, 12, 3, [1, 1, 1, 1]);
-    expect(roof.indices).toHaveLength(12);
+    expect(roof.indices).toHaveLength(18);
   });
 });
 

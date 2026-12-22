@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-22",
+  "places": [
+    {
+      "name": "2525 West End",
+      "buildings": ["way/1053160441"],
+      "score": 37,
+      "done": false,
+      "pushes": [
+        "Dec 22: feat/expand-play-area-and-fits (round 1 37/100 rubric-only; round 2 beige/cream tower roof with terracotta coping, dark charcoal NE low wing, terracotta vertical front piers, rooftop chillers, SW entry canopy, patio umbrellas, teardrop drive island, P.F. Chang's sign; fixes applied, not re-scored)"
+      ]
+    }
+  ]
+}

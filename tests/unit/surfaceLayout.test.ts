@@ -2,7 +2,7 @@ import { pathGeometry } from "../../src/world/pathGeometry";
 import { CONFIG } from "../../src/core/config";
 import { expect, it } from "vitest";
 import { inArea } from "../../src/world/groundCover";
-import { indexSurfaces, surfaceClearance, surfaceLayout } from "../../src/world/surfaceLayout";
+import { indexSurfaces, sidewalkFilletRadius, surfaceClearance, surfaceLayout } from "../../src/world/surfaceLayout";
 import type { Pt } from "../../src/world/pathsGeometry";
 
 const walk = (points: Pt[]) => ({ points, kind: "sidewalk", width: 2 });
@@ -19,8 +19,9 @@ it("merges crossings and duplicates, preserving grass only along the exterior", 
       expect(at(5,5)).toEqual(["sidewalk"]);
       expect(at(5,6.1)).toEqual(["sidewalk"]);
       expect(at(3.98,6.02)).toEqual(["sidewalk"]);
-      expect(at(3,6.005)).toEqual(["edge"]);
-      expect(at(3,7)).toEqual([]);
+      expect(at(3,6.005)).toEqual(["sidewalk"]); // inside the 2.94m right-angle corner flare
+      expect(at(3.3,6.7)).toEqual(["sidewalk"]); // dist to (1.06, 8.94) = 3.17 > 2.94, inside the ~3m flare
+      expect(at(3,7)).toEqual([]); // dist to (1.06, 8.94) = 2.74 < 2.94, outside the arc in lawn
     }
   }
 });
@@ -76,4 +77,26 @@ it("packs transferable path buffers with terrain heights and matching attributes
   expect(t.colors).toHaveLength(vertices * 4);
   expect(t.uvs).toHaveLength(vertices * 2);
   expect(t.indices.every(i => i < vertices)).toBe(true);
+});
+
+it("ramps sidewalk fillet radius from 1.5m (acute) to 3m (right and obtuse) across chunk edges", () => {
+  expect(sidewalkFilletRadius(30)).toBeCloseTo(1.5);
+  expect(sidewalkFilletRadius(45)).toBeCloseTo(1.5);
+  expect(sidewalkFilletRadius(67.5)).toBeCloseTo(2.25);
+  expect(sidewalkFilletRadius(90)).toBeCloseTo(3.0);
+  expect(sidewalkFilletRadius(120)).toBeCloseTo(3.0);
+  const cross = walk([[128.5, 1], [128.5, 12]]); // edge x = 127.5 in chunk 0, crossing into chunk 1
+  const chunks = indexSurfaces([horizontal, cross], [], 3);
+  const c0 = surfaceLayout(chunks.get("0,0")!, 0, 0).result;
+  const c1 = surfaceLayout(chunks.get("1,0")!, 1, 0).result;
+  const has = (list: typeof c0, x: number, z: number) => list.some(a => a.kind === "sidewalk" && inArea(x, z, a));
+  // Inside corner is (127.5, 6); 90-deg fillet arc centered at (124.5, 9) with radius 3.0.
+  expect(has(c0, 126.9, 6.2)).toBe(true); // curved flare in chunk 0
+  expect(has(c0, 127.1, 6.9)).toBe(true); // dist to (124.5, 9) = 3.34 > 3.0, inside the 3m flare (would be lawn at 1.5m)
+  expect(has(c0, 127.99, 6.5)).toBe(true); // straight walk side inside chunk 0
+  expect(has(c1, 128.01, 6.5)).toBe(true); // matches across boundary in chunk 1
+  expect(has(c0, 125.5, 8.0)).toBe(false); // outside the 3m arc in lawn
+  const clearance = surfaceClearance(chunks, 3);
+  expect(clearance(126.9, 6.2)).toBe(0); // inside rounded corner flare
+  expect(clearance(50, 7.0)).toBeGreaterThan(0.5); // straight edge still allows grass nearby
 });

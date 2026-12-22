@@ -19,7 +19,7 @@ import { addWarrenCourt } from "./warrenCourt";
 import { addEskind } from "./eskindExterior";
 import { addLangford } from "./langfordExterior";
 import type { ArchDoor, ArchHood, Loggia, Massing, Portico, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
-import { addWallFace, type WallFinish, addFlatRoof, addWalls, detailOf, appendMesh, emptyMesh, levelsOf, markForSnow, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
+import { addUnderside, addWallFace, type WallFinish, addFlatRoof, addWalls, detailOf, appendMesh, emptyMesh, levelsOf, markForSnow, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
 import { addPassage, addRoofCoping, addStoneCrown, addStoneRibs, face, gothicArch } from "./buildingMasonry";
 import { addCloisterBay, addCoveredVault } from "./buildingVault";
 import { addSlabSide } from "./slabSide";
@@ -72,12 +72,12 @@ export function volumePlan(grid: number, v: Volume): GablePlan {
 
 /** Hipped roof over a gable plan: four slopes, ridge shortened by the half width at both ends (45 degree hips). */
 export function addHipRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], overhang = 0.3, glazed = false,
-  seams?: { seam: number; rib: number; ribDark: number; hipLift: number }, roofSoffit = false): void {
+  seams?: { seam: number; rib: number; ribDark: number; hipLift: number }): void {
   const px = -p.az, pz = p.ax;
   const L = p.half + overhang, W = p.halfAcross + overhang, R = Math.max(0, L - W);
   if (seams && !glazed) addHipSeams(m, p, eaveY, ridgeH, rgba, L, W, R, seams);
   const pt = (s: number, t: number, y: number, len = L): V => [p.cx + p.ax * len * s + px * W * t, y, p.cz + p.az * len * s + pz * W * t];
-  if (roofSoffit) face(m, [pt(-1, -1, eaveY), pt(1, -1, eaveY), pt(1, 1, eaveY), pt(-1, 1, eaveY)], [0, -1, 0], M.tones.stone);
+  addUnderside(m, [pt(-1, -1, eaveY), pt(1, -1, eaveY), pt(1, 1, eaveY), pt(-1, 1, eaveY)]);
   const ry = eaveY + ridgeH;
   const roofFace = (pts: V[]): void => {
     const [a, b, c] = pts as [V, V, V];
@@ -160,7 +160,7 @@ export function seamPanels(len: number, spacing: number, rib: number): [number, 
 }
 
 /** Gable roof with slate or seams, brick ends, and an optional flat ridge. */
-export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], seams = true, closedEaves = false, slateTiles = false, ridgeFlat = 0, crestColor: readonly number[] = M.tones.patio, gableGlazing?: number, gableColor: readonly number[] = M.gableBrick, rakeColor: readonly number[] = M.tones.stone, fine = false, rakeWidth: number = M.gable.coping, roofSoffit = false, sideOver?: number, finish?: WallFinish): void {
+export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], seams = true, closedEaves = false, slateTiles = false, ridgeFlat = 0, crestColor: readonly number[] = M.tones.patio, gableGlazing?: number, gableColor: readonly number[] = M.gableBrick, rakeColor: readonly number[] = M.tones.stone, fine = false, rakeWidth: number = M.gable.coping, sideOver?: number, finish?: WallFinish): void {
   const G = fine ? { ...M.gable, seam: M.gable.fineSeam, rib: M.gable.fineRib } : M.gable, px = -p.az, pz = p.ax, L = p.half + G.endOver, W = p.halfAcross + (sideOver ?? G.sideOver), ry = eaveY + ridgeH;
   const pt = (s: number, t: number, y: number, w = W): V => [p.cx + p.ax * s + px * w * t, y, p.cz + p.az * s + pz * w * t];
   const dark = [rgba[0]! * G.ribDark, rgba[1]! * G.ribDark, rgba[2]! * G.ribDark, 1];
@@ -238,20 +238,14 @@ export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridge
       } else end(L, W, ridgeH, gableColor);
     }
   }
-  if (roofSoffit) {
-    face(m, [pt(-L, -1, eaveY), pt(L, -1, eaveY), pt(L, 1, eaveY), pt(-L, 1, eaveY)], [0, -1, 0], M.tones.stone);
-  } else if (closedEaves) {
-    // Close the underside between the overhang and the wall top so the sky cannot shine through the eave.
-    const normal: V = [0, -1, 0];
-    const soffit = (points: V[]): void => {
-      const v = points.map((point) => vert(m, point, normal, [0, 0], M.tones.stone));
-      tri(m, v[0]!, v[1]!, v[2]!, normal);
-      tri(m, v[0]!, v[2]!, v[3]!, normal);
-    };
-    for (const sign of [-1, 1]) {
-      soffit([pt(-L, sign, eaveY), pt(L, sign, eaveY), pt(p.half, sign, eaveY, p.halfAcross), pt(-p.half, sign, eaveY, p.halfAcross)]);
-      soffit([pt(sign * L, -1, eaveY), pt(sign * L, 1, eaveY), pt(sign * p.half, 1, eaveY, p.halfAcross), pt(sign * p.half, -1, eaveY, p.halfAcross)]);
-    }
+  if (!closedEaves) {
+    addUnderside(m, [pt(-L, -1, eaveY), pt(L, -1, eaveY), pt(L, 1, eaveY), pt(-L, 1, eaveY)]);
+    return;
+  }
+  // Only the overhang, so a hall can stay open to its roof.
+  for (const sign of [-1, 1]) {
+    addUnderside(m, [pt(-L, sign, eaveY), pt(L, sign, eaveY), pt(p.half, sign, eaveY, p.halfAcross), pt(-p.half, sign, eaveY, p.halfAcross)]);
+    addUnderside(m, [pt(sign * L, -1, eaveY), pt(sign * L, 1, eaveY), pt(sign * p.half, 1, eaveY, p.halfAcross), pt(sign * p.half, -1, eaveY, p.halfAcross)]);
   }
 }
 
@@ -748,7 +742,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
           upperBlank ? {data:upperBlank,width:v.bayWidth ?? mass.bayWidth ?? F.bayWidth,height:floorH} : undefined);
       addSeamGableRoof(roofs, plan, eaveY, ridge, rc, !v.smoothRoof && !v.plainRoof, mass.closedEaves, !!facade.textureMeters && !v.plainRoof, // plainRoof: opt-in, no slate tiles on very large roofs
 
-        v.ridgeFlat, v.ridgeColor && M.tones[v.ridgeColor], v.gableGlazing, v.gableTone && M.tones[v.gableTone], v.rakeTone ? M.tones[v.rakeTone] : v.gableRake && M.tones.door, v.fineSeams, v.gableTrim, v.roofSoffit, v.eaveOver, finish);
+        v.ridgeFlat, v.ridgeColor && M.tones[v.ridgeColor], v.gableGlazing, v.gableTone && M.tones[v.gableTone], v.rakeTone ? M.tones[v.rakeTone] : v.gableRake && M.tones.door, v.fineSeams, v.gableTrim, v.eaveOver, finish);
       if (v.dormers) addGableDormers(detailOf(roofs), plan, eaveY, ridge, v.dormers, rc, v.dormerRun, facade.textureMeters ? "sash" : undefined, v.ridgeFlat);
     }
     else if (v.turretRoof) addTurretRoof(roofs, ring, eaveY, v.turretRoof);
@@ -758,7 +752,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
         ends: mr.ends !== false, end: M.tones[mr.endTone ?? "bensonBrick"], trim: M.tones[mr.trim ?? "bensonTrim"] });
     }
     else if (v.roof === "hip") addHipRoof(roofs, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, rc, v.glazedHip ? 0 : undefined, v.glazedHip,
-      v.seamedHip ? (v.fineSeams ? { ...M.gable, seam: M.gable.fineSeam, rib: M.gable.fineRib } : M.gable) : undefined, v.roofSoffit);
+      v.seamedHip ? (v.fineSeams ? { ...M.gable, seam: M.gable.fineSeam, rib: M.gable.fineRib } : M.gable) : undefined);
     else if (!crown && !v.towerLights) {
       addFlatRoof(roofs, ring, [], eaveY, v.roofColor ? rc : M.flatRoof, earcut, slope);
       if (slope && v.smoothRoof === false) {

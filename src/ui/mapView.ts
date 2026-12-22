@@ -23,6 +23,7 @@ const WELL_KNOWN = new Map<string, string>([
   ["Memorial Gymnasium", "Memorial Gym"], ["Blair School of Music", "Blair School of Music"], ["Buttrick Hall", "Buttrick Hall"],
   ["Featheringill / Jacobs Hall", "Featheringill Hall"], ["Rothschild College", "Rothschild College"], ["Nicolas S. Zeppos College", "Zeppos College"],
   ["Oliver C. Carmichael College", "Carmichael College"], ["Vanderbilt Recreation and Wellness Center", "Rec Center"],
+  ["First Bank Stadium", "First Bank Stadium"],
 ]);
 
 /** Colors of the vector map. The HUD minimap uses WARM; the full map uses NIGHT, a dark GTA style where the game shows through around the land. */
@@ -156,7 +157,7 @@ export class Minimap implements System {
   private zoomLevel = loadZoom();
   private readonly dpr = Math.min(2, window.devicePixelRatio || 1);
   private readonly touch = isTouchDevice();
-  /** Today's race, in green: its path while running, and the ring to head for. */
+  /** Today's race, in green: its path while running, and the rings to head for. */
   race: () => { view: RaceView | null; route: RouteView | null } = () => ({ view: null, route: null });
   private lastDrawAt = -Infinity;
   private lastKey = "";
@@ -200,10 +201,11 @@ export class Minimap implements System {
     const now = performance.now();
     if (this.touch && now - this.lastDrawAt < U.minimapMobileSec * 1000) return;
     const p = this.pose();
-    const wp = this.waypoint(), rt = this.route(), others = this.others(), race = this.race(), goal = race.view && (race.view.running ? race.view.to : race.view.from);
+    const wp = this.waypoint(), rt = this.route(), others = this.others(), race = this.race();
+    const goals = race.view ? (race.view.active ? [race.view.active.to] : race.view.races.map((r) => r.from)) : [];
     let otherKey = "";
     for (const o of others) otherKey += `${o.id}:${Math.round(o.x)},${Math.round(o.z)}${o.tag ? "!" : ""};`;
-    const key = `${Math.round(p.x * 2)},${Math.round(p.z * 2)},${Math.round(p.yaw * 50)},${Math.round(p.camYaw * 50)},${this.zoomLevel},${wp ? `${Math.round(wp.x)},${Math.round(wp.z)}` : ""},${rt ? rt.pts.length : 0},${goal ? Math.round(goal.x) : ""},${race.route ? race.route.pts.length : 0},${otherKey}`;
+    const key = `${Math.round(p.x * 2)},${Math.round(p.z * 2)},${Math.round(p.yaw * 50)},${Math.round(p.camYaw * 50)},${this.zoomLevel},${wp ? `${Math.round(wp.x)},${Math.round(wp.z)}` : ""},${rt ? rt.pts.length : 0},${goals.map((m) => Math.round(m.x)).join()},${race.route ? race.route.pts.length : 0},${otherKey}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
     this.lastDrawAt = now;
@@ -235,7 +237,7 @@ export class Minimap implements System {
         g.fillStyle = WAYPOINT_COLOR; g.fill(); g.lineWidth = W * 0.014; g.strokeStyle = "#3b3a36"; g.stroke();
       }, 0.05);
     }
-    if (goal) mark(goal.x - p.x, goal.z - p.z, (r) => { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.lineWidth = W * 0.022; g.strokeStyle = CONFIG.race.color; g.stroke(); }, 0.05);
+    for (const goal of goals) mark(goal.x - p.x, goal.z - p.z, (r) => { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.lineWidth = W * 0.022; g.strokeStyle = CONFIG.race.color; g.stroke(); }, 0.05);
     // Player arrow: always at the center, pointing up in heading-up mode.
     g.save(); g.translate(R, R); g.rotate(p.yaw - p.camYaw); // the map turns with the camera, so the arrow shows how far you face from it
     g.fillStyle = "#fff"; g.strokeStyle = "#3b3a36"; g.lineWidth = W * 0.012;

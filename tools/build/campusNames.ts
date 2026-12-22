@@ -10,5 +10,6 @@ export function campusName(id: string, name?: string): string | undefined {
   if (PARK_NAMES[id]) return PARK_NAMES[id];
   // IMG_6104 shows the current tenant on the 200A pediment.
   if (id === "way/544597220") return "Phi Delta Theta House";
+  if (id === "way/187083441") return "First Bank Stadium";
   return id === "way/544597159" ? "Center for Student Wellbeing" : name;
 }

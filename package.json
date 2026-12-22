@@ -9,7 +9,6 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "data:osm": "tsx tools/fetch/osm.ts",
-    "data:professors": "tsx tools/fetch/professors.ts",
     "data:lidar": "tools/python/.venv/bin/python tools/python/lidar.py",
     "build:world": "tsx tools/build/buildings.ts",
     "build:specs": "tsx tools/build/specs.ts",
@@ -22,6 +21,7 @@
     "build:ground": "tsx tools/build/ground.ts",
     "data:roofs": "tools/python/.venv/bin/python tools/python/roofs.py",
     "data:terrain": "tools/python/.venv/bin/python tools/python/terrain.py",
+    "build:botmap": "tsx tests/e2e/botMap.ts",
     "perf:stream": "tsx tests/e2e/streaming-perf.ts"
   },
   "dependencies": {
