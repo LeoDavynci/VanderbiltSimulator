@@ -51,6 +51,7 @@ import { loadLamps } from "./world/lamps";
 import { loadStreetProps } from "./world/streetProps";
 import { loadCylinderInPrism } from "./world/cylinderInPrism";
 import { loadAlumniBronze } from "./world/alumniBronze";
+import { loadAscensionStatue } from "./world/ascensionStatue";
 import { loadButtrickStatue } from "./world/buttrickStatue";
 import { loadCentennialPark } from "./world/centennialPark";
 import { loadConditionOfMan } from "./world/conditionOfManStatue";
@@ -580,6 +581,7 @@ async function prepareWorld(): Promise<void> {
   if (terrain) loadCylinderInPrism(scene, groundAt, colliders);
   if (terrain) loadAlumniBronze(scene, groundAt, colliders);
   if (terrain) loadButtrickStatue(scene, groundAt);
+  if (terrain) loadAscensionStatue(scene);
   if (terrain) loadConditionOfMan(scene, groundAt, colliders);
   if (terrain) loadIngramStatue(scene, colliders);
   const park = terrain ? game.add(loadCentennialPark(scene, groundAt, colliders)) : null;

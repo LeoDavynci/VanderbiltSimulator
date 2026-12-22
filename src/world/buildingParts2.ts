@@ -273,8 +273,9 @@ export function addParapetGable(m: MeshData, x: number, z: number, nx: number, n
 }
 
 /** Picket fence or railing along a polyline of world points: top and bottom rails, thin pickets every pitch meters, thicker posts and,
- * if ornament is set, small solid panels between the rails. footAt gives the foot height at each point (terrain or a level deck). */
-export function addPicketFence(m: MeshData, points: readonly Pt[], footAt: (p: Pt, i: number) => number, height: number, pitch: number, color: Rgba, ornament?: number, scroll = false): void {
+ * if ornament is set, small solid panels between the rails. footAt gives the foot height at each point (terrain or a level deck).
+ * thin takes the pickets, for a caller that draws them only close up. */
+export function addPicketFence(m: MeshData, points: readonly Pt[], footAt: (p: Pt, i: number) => number, height: number, pitch: number, color: Rgba, ornament?: number, scroll = false, thin = m): void {
   const k = K.fence;
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1]!, b = points[i]!;
@@ -292,7 +293,7 @@ export function addPicketFence(m: MeshData, points: readonly Pt[], footAt: (p: P
     }
     for (let j = i === 1 ? 0 : 1; j <= n; j++) {
       const [x, y, z] = at(j / n);
-      addBox(m, x, y, z, k.picket, height, k.picket, yaw, color);
+      addBox(thin, x, y, z, k.picket, height, k.picket, yaw, color);
     }
     const posts = Math.max(1, Math.round(length / k.postEvery));
     for (let j = 0; j <= posts; j++) {

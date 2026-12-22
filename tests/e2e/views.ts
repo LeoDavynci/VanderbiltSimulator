@@ -521,6 +521,11 @@ function stevensonViews(): View[] {
     { name: "fit-stevenson-roofs-north", pos: at(-230, 230, 130), target: at(-375, 235, 25) },
     { name: "fit-stevenson-roofs-west", pos: at(-350, 90, 120), target: at(-370, 220, 25) },
     { name: "fit-stevenson-spiral", pos: at(-348, 179, 1.7), target: at(-351, 169, 2.5) },
+    // Stand where the user's walkthrough videos were filmed (IMG_5732, IMG_5734).
+    { name: "fit-stevenson-vid-statue", pos: at(-351, 164.6, 2.2), target: at(-350.8, 172, 6), hour: 12 },
+    { name: "fit-stevenson-vid-hall", pos: at(-348, 106, 1.65), target: at(-349, 117, 2.5), hour: 12, hfov: 95 },
+    { name: "fit-stevenson-vid-pocket", pos: at(-366, 117, 1.65), target: at(-366.5, 137, 6), hour: 12, hfov: 98 },
+    { name: "fit-stevenson-vid-walk", pos: at(-323.8, 149, 1.65), target: at(-324, 125, 2.5), hour: 12, hfov: 98 },
     { name: "fit-stevenson-spiral-top", pos: at(-345, 177, 11), target: at(-350.8, 169, 0.5) },
   ];
 }

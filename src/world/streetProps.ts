@@ -149,7 +149,7 @@ const BIN: Rgb = [0.12, 0.25, 0.18], BOLLARD: Rgb = [0.35, 0.36, 0.38];
 
 interface Item { p: PropPoint; y?: number; size: readonly number[]; color: Rgb }
 
-function makeSet(scene: Scene, levels: Mesh[], items: Item[], heightAt: HeightAt, mat: StandardMaterial): InstanceSet | null {
+function makeSet(scene: Scene, levels: Mesh[], items: Item[], heightAt: HeightAt, mat: StandardMaterial, far = S.lodFar): InstanceSet | null {
   if (!items.length) { levels.forEach((l) => l.dispose()); return null; }
   const m = new Float32Array(items.length * 16), col = new Float32Array(items.length * 4);
   items.forEach(({ p, y, size, color }, i) => {
@@ -157,7 +157,7 @@ function makeSet(scene: Scene, levels: Mesh[], items: Item[], heightAt: HeightAt
     col.set([color[0], color[1], color[2], 1], i * 4);
   });
   levels.forEach((l) => (l.material = mat));
-  return new InstanceSet(scene, levels, m, col, { farDist: propFar(scene, S.lodFar), nearRadius: CONFIG.props.nearRadius, cosHalf: CONFIG.props.cosHalf, refillSec: CONFIG.props.refillSec });
+  return new InstanceSet(scene, levels, m, col, { farDist: propFar(scene, far), nearRadius: CONFIG.props.nearRadius, cosHalf: CONFIG.props.cosHalf, refillSec: CONFIG.props.refillSec });
 }
 
 const vary = (size: readonly number[], t: number): readonly number[] => size.map((v) => v * (0.8 + 0.4 * t));
@@ -331,9 +331,9 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     });
   }
   const sets = [
-    makeSet(scene, shrubLevels(scene, foliage.mat), planting, heightAt, foliage.mat),
-    makeSet(scene, flowerLevels(scene), blooms.filter(({ p }) => Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR), heightAt, mat),
-    makeSet(scene, flowerLevels(scene, "aster", CONFIG.gardenPlants.bushFlowers), asters, heightAt, mat),
+    makeSet(scene, shrubLevels(scene, foliage.mat), planting, heightAt, foliage.mat, S.bushFar),
+    makeSet(scene, flowerLevels(scene), blooms.filter(({ p }) => Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR), heightAt, mat, S.bushFar),
+    makeSet(scene, flowerLevels(scene, "aster", CONFIG.gardenPlants.bushFlowers), asters, heightAt, mat, S.bushFar),
     makeSet(scene, postLevels(scene), posts, heightAt, mat),
     makeSet(scene, rackLevels(scene), racks, heightAt, mat),
     makeSet(scene, kissamRackLevels(scene), kissamRacks, heightAt, mat),

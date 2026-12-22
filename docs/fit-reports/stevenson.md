@@ -60,3 +60,44 @@ The margin is 1 point, which is within the judgment noise of an eyeball rubric.
 - West and north Street View is from 2013, older than the 10/2025 Google Earth imagery.
 - Frame rate, draw calls and walkability: not measured.
 - To unblock: leaf-off ground photos of the west and north faces, a close oblique of the chemistry crown from the west, and grey structure shots.
+
+## Refinement, 22 December 2026 (user walkthrough videos)
+
+References: two user videos of 18 December 2026, IMG_5732 (NMR, brick plaza, Chemistry west front and pocket court) and IMG_5734
+(walk along Chemistry, library court, spiral stair, Mathematics), filmed on a 0.5x lens. Roof heights come from the lidar grid.
+Fixes applied, not re-scored. The construction fence in IMG_5732 is left out at the user's request. Parts live in `shared/fitStevenson.ts`.
+
+Changed:
+- Library court: "Ascension" bronze on the stair drum, one turn spiral (it wound one and a half), walled bridge, lawn, hedge,
+  iron railings, dark library glass with yellow chairs, library sign.
+- Chemistry: west overhang on eight sided brick columns with the Lecture Hall doors, four window storeys (there were eight),
+  louvre strip and cornice at 33 m, bowed glass bay over the Chemistry Building doors, rock bed, glazed ground storey along the
+  east walk, and the north face set back over its 7 m tan base.
+- Slab and Molecular Biology: low window strips between thin concrete lines, dark glazing between the ground piers.
+- Mathematics: south arcade with its recessed entry, panels and top loggia.
+- One aggregate walk from Chemistry round to the west end of Mathematics and on past the NMR building.
+- NMR: brick with slit windows on the south and west, service door with landing. Plaza: tables, string lights, longer seat wall.
+
+Checked by walking with collision on: the spiral both ways, the through walk, and up to the Lecture Hall, Chemistry, Mathematics,
+slab and NMR doors.
+
+## Second build, 22 December 2026 (video plus online search)
+
+The build above follows the videos alone (commit 452a52b). This one adds what dated online sources confirm:
+- The south tower, Stevenson Center 6 (physics and astronomy, with the observatory dome), is gone. Vanderbilt reports above grade
+  demolition complete and foundation work under way ([27 August 2026](https://news.vanderbilt.edu/2026/08/27/what-you-may-have-missed-summer-construction-updates/),
+  [construction notices](https://www.vanderbilt.edu/refd/news/)). The search summaries were read, the pages themselves were blocked.
+- Which tower it was is an inference: no source gives a footprint. It housed physics and astronomy, its work affects Garland Avenue
+  and Stevenson Center Lane, and every other Stevenson building is standing in the 18 December video.
+- The spot is open lawn. The user asked for no construction on campus, so the foundations, fence and machines are left out.
+  The mapped gravel round the tower and its outline on the map are gone too (`TRIMMED` in tools/build/demolished.ts).
+- The replacement building opens in 2028 or 2029 and is not drawn.
+- Kept because no source covers them: the glass stair at the slab, the low connectors and the gas tank.
+
+## Still open
+- Chemistry storey heights are estimates from door heights in the video and the lidar roof.
+- Not seen in either video, so kept or inferred: Chemistry upper north face, the east block south of the library court, the south
+  faces of the slab and the east face of Molecular Biology (its strips are copied from the court side).
+- Rosette stone at the south west corner of Chemistry, wall lamps, parked carts and bikes are not modelled.
+- Trees keep autumn leaves, the videos show them bare.
+- Frame rate on the laptop is not measured. The change adds about 53k triangles.

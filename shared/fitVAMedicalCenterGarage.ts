@@ -181,6 +181,8 @@ const signs: FittedSign[] = [
 ];
 
 export const VA_MEDICAL_CENTER_GARAGE: Massing = {
+  // Way in for people on foot: the west stair tower.
+  doors: [{ u: -831, w: -64.1, y: 2.6, width: 1.5, height: 2.4, axis: "w", flip: true, glazed: true }],
   grid: 6.3,
   volumes,
   ramps,

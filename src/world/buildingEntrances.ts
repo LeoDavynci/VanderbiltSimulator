@@ -78,6 +78,14 @@ export function entranceWallContains(wall: EntranceWall, x: number, z: number, y
     inside(x, z, wall.ring) && !wall.holes?.some((hole) => inside(x, z, hole));
 }
 
+/** No other wall of the same building stands across the way for the length of a court. */
+function outward(walls: readonly EntranceWall[], own: EntranceWall, x: number, z: number, nx: number, nz: number, y: number): boolean {
+  for (let d = C.approachFar; d <= C.courtReach; d += 1) {
+    if (walls.some((other) => (other !== own || d > C.approachFar + 1) && entranceWallContains(other, x + nx * d, z + nz * d, y))) return false;
+  }
+  return true;
+}
+
 export interface EntranceApproach { x: number; z: number; nx: number; nz: number; y: number }
 
 /** Author-specified doors come first. Else select an exposed, walkable wall at the actual local grade. */
@@ -111,7 +119,7 @@ export function planBuildingEntrances(
 
   const house = doorStyle(b.family) === "house";
   const wanted = house ? E.door.houseW : E.door.w;
-  let best: { door: BuildingEntrance; score: number; clear: boolean } | undefined;
+  let best: { door: BuildingEntrance; score: number; rank: number } | undefined;
   for (const wall of walls) {
     const sign = signedArea(wall.ring) > 0 ? 1 : -1;
     for (let i = 0; i < wall.ring.length; i++) {
@@ -141,10 +149,12 @@ export function planBuildingEntrances(
           const px = x + nx * distance - nz * side, pz = z + nz * distance + nx * side, y = sill + height / 2;
           return !neighborAt?.(px, pz, y) && !walls.some((other) => other !== wall && entranceWallContains(other, px, pz, y));
         }));
+        // A wall that looks out past the rest of its own building beats one inside a closed court, where nobody could walk up to the door.
+        const rank = !clear ? 0 : outward(walls, wall, x, z, nx, nz, sill + height / 2) ? 2 : 1;
         const slope = Math.max(Math.abs(near - far), useStair ? 0 : Math.abs(near - sill));
         const score = width + height + Math.log1p(length) - C.slopeCost * slope + (useStair ? 10 : 0);
-        if (!best || (clear !== best.clear ? clear : score > best.score)) {
-          best = { score, clear, door: { building: b.id, name: b.name, x, z, y: sill, nx, nz, width, height } };
+        if (!best || (rank !== best.rank ? rank > best.rank : score > best.score)) {
+          best = { score, rank, door: { building: b.id, name: b.name, x, z, y: sill, nx, nz, width, height } };
         }
       }
     }

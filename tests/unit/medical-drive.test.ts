@@ -1,10 +1,11 @@
+import { CHILDRENS_HOSPITAL } from "../../shared/fitChildrensHospital";
+import { AYERS_DOORS, AYERS_VOLUMES } from "../../shared/fitAyersTower";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { specFor } from "../../shared/buildingSpecs";
 import { MCTYEIRE } from "../../shared/fitMcTyeire";
 import { STUDENT_WELLBEING } from "../../shared/fitStudentWellbeing";
 import {
-  CHILDRENS_FRONT,
   CLINIC,
   EAST_GARAGE,
   EAST_NORTH,
@@ -21,11 +22,11 @@ import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
 import { addMedicalDrive } from "../../src/world/medicalDrive";
 
 describe("Medical Center Drive", () => {
-  it("puts all six spans across both edges of the mapped drive with room for vehicles", () => {
+  it("puts all seven spans across both edges of the mapped drive with room for vehicles", () => {
     const paths: { id: string; width: number; points: Pt[] }[] = JSON.parse(readFileSync("public/world/paths.json", "utf8"));
     const drive = paths.find((p) => p.id === "way/750333729")!;
     expect(drive.width).toBeCloseTo(10.8);
-    expect([...hospitalLinks, ...clinicLinks]).toHaveLength(6);
+    expect([...hospitalLinks, ...clinicLinks]).toHaveLength(7);
     for (const [owner, links] of [
       [HOSPITAL, hospitalLinks],
       [CLINIC, clinicLinks],
@@ -59,7 +60,7 @@ describe("Medical Center Drive", () => {
   });
 
   it("keeps glazing separate from opaque shells and checks every generated index", () => {
-    for (const mass of [HOSPITAL, CLINIC, EAST_GARAGE, EAST_NORTH, EAST_SOUTH, CHILDRENS_FRONT]) {
+    for (const mass of [HOSPITAL, CLINIC, EAST_GARAGE, EAST_NORTH, EAST_SOUTH, CHILDRENS_HOSPITAL]) {
       const mesh = emptyMesh();
       addMedicalDrive(mesh, mass, -0.44, () => 0.28);
       const panes = mesh.glass!;
@@ -71,6 +72,24 @@ describe("Medical Center Drive", () => {
         expect(layer.indices.every((i) => i >= 0 && i < layer.positions.length / 3)).toBe(true);
       }
     }
+  });
+});
+
+describe("Jim Ayers Tower", () => {
+  const inside = (u: number, w: number, y: number) => AYERS_VOLUMES.some((v) => v.u[0] < u && u < v.u[1] && v.w[0] < w && w < v.w[1] && (v.y0 ?? 0) < y && y < v.eave);
+
+  it("is an L with the lobby corner open above its roof", () => {
+    expect(inside(-775, 230, 50)).toBe(true); // Medical Center Drive wing
+    expect(inside(-775, 260, 50)).toBe(true); // 21st Avenue wing
+    expect(inside(-757, 252, 50)).toBe(false);
+    expect(inside(-757, 252, 9)).toBe(true); // lobby
+  });
+
+  it("keeps the drop-off in front of the lobby door clear", () => {
+    const door = AYERS_DOORS.find((d) => !d.flip)!;
+    for (let w = door.w + 0.6; w < 285; w += 1) expect(inside(door.u + 5, w, 8), `w ${w}`).toBe(false);
+    const buildings = JSON.parse(readFileSync("public/world/buildings.json", "utf8")) as { id: string }[];
+    expect(buildings.some((b) => b.id === "way/370608817")).toBe(false); // the older block on the site
   });
 });
 

@@ -5,8 +5,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { toLocal } from "../../shared/coords";
 import { FOOTPRINT_SHIFT } from "../../shared/footprintShift";
 import { courtyard, needsShell, SHELL } from "../../shared/shell";
+import { gridPoint } from "../../shared/grid";
 import { withAdditions } from "./additions";
-import { DEMOLISHED } from "./demolished";
+import { DEMOLISHED, TRIMMED } from "./demolished";
 
 export interface BuildingOut { id: string; name?: string; footprint: [number, number][]; holes?: [number, number][][]; height: number }
 type Pt = { lat: number; lon: number };
@@ -15,6 +16,13 @@ interface OsmEl { type: string; id: number; tags?: Record<string, string>; geome
 type Ring = [number, number][];
 const area2 = (p: Ring) => p.reduce((s, [x, z], i) => { const [x2, z2] = p[(i + 1) % p.length]!; return s + (x * z2 - x2 * z); }, 0);
 const toRing = (g: Pt[]): Ring => g.slice(0, -1).map((q) => { const p = toLocal(q); return [+p.x.toFixed(2), +p.z.toFixed(2)] as [number, number]; });
+/** The mapped ring without a wing that has been taken down. */
+const trimmed = (id: string, ring: Ring): Ring => {
+  const t = TRIMMED.get(id);
+  if (!t) return ring;
+  const add = t.add.map(([u, w]) => gridPoint(t.grid, u, w).map((v) => +v.toFixed(2)) as [number, number]);
+  return [...ring.slice(0, t.drop[0]), ...add, ...ring.slice(t.drop[1] + 1)];
+};
 const ccw = (r: Ring): Ring => (area2(r) < 0 ? [...r].reverse() : r);
 const cw = (r: Ring): Ring => (area2(r) > 0 ? [...r].reverse() : r);
 const inside = ([x, z]: [number, number], poly: Ring): boolean => {
@@ -56,7 +64,7 @@ export function osmToBuildings(els: OsmEl[], lidar: Record<string, number> = {})
     if (e.type === "way" && e.geometry && e.geometry.length >= 4) {
       const id = `way/${e.id}`;
       const [dx, dz] = FOOTPRINT_SHIFT[id] ?? [0, 0];
-      const footprint = ccw(toRing(e.geometry)).map(([x, z]): [number, number] => [+(x + dx).toFixed(2), +(z + dz).toFixed(2)]);
+      const footprint = ccw(trimmed(id, toRing(e.geometry))).map(([x, z]): [number, number] => [+(x + dx).toFixed(2), +(z + dz).toFixed(2)]);
       out.push({ id, name: campusName(id, e.tags.name), footprint, height: heightOf(e, id, lidar) });
     } else if (e.type === "relation" && e.members) {
       const outers = e.members.filter((m) => m.role === "outer" && (m.geometry?.length ?? 0) >= 4).map((m) => ccw(toRing(m.geometry!)));

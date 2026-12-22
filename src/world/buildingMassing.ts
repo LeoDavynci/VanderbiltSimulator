@@ -17,6 +17,7 @@ import { addGardenKit } from "./gardenFurniture";
 import { addGardenPatch, addGardenPlant } from "./gardenPlants";
 import { addCentennialBuilding } from "./centennialBuildings";
 import { addMedicalDrive } from "./medicalDrive";
+import { addWallBands } from "./wallBands";
 import { addCourtWall } from "./warrenFacade";
 import { addWarrenGarden } from "./warrenGarden";
 import { addWarrenCourt } from "./warrenCourt";
@@ -30,7 +31,7 @@ import { addSlabSide } from "./slabSide";
 import { addLight, addModeledWindow, addReflection, canModel, windowLook, type WallFrame } from "./windowModels";
 import { addAshlarPlinth, addFeatureWindow, addGableDormers, addOpenLantern, addQuoins, featureWindowFace, towerWindows } from "./buildingCollegiate";
 import { addBelfryCrown, addBelfryShaft } from "./buildingBelfry";
-import { addGroundPavement, addPavingBase, pavementLift, raisedGround } from "./buildingPaving";
+import { addGroundPavement, addPaverField, addPavingBase, pavementLift, raisedGround } from "./buildingPaving";
 import { addBedLitter, addPavingCourse, bedPatch, isBedTone, plantingGround } from "./gardenPaving";
 import { addGardenWall } from "./gardenWall";
 import { addCafeTable, addCourtFinish } from "./buildingCafe";
@@ -838,9 +839,10 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     const edge = y + drum + rise - sphere + Math.sqrt(sphere * sphere - r * r);
     addCylinder(roofs, x, edge - d.rim, z, r, d.crownLip, d.segments, M.tones.slate);
   }
-  for (const spiral of mass.spirals ?? []) addSpiralStair(roofs, mass.grid, spiral, baseY, groundAt, M.tones.towerConcrete, M.tones.limestone);
+  for (const spiral of mass.spirals ?? []) addSpiralStair(roofs, mass.grid, spiral, baseY, groundAt, M.tones[spiral.tone ?? "towerConcrete"], M.tones[spiral.treadTone ?? "limestone"]);
   for (const loggia of mass.loggias ?? []) addLoggia(roofs, mass.grid, loggia, baseY, groundAt, earcut);
   for (const portico of mass.porticos ?? []) addFittedPortico(roofs, mass.grid, portico, baseY);
+  if (mass.wallBands) addWallBands(roofs, mass.grid, mass.wallBands, baseY);
   if (mass.medicalDrive) addMedicalDrive(roofs, mass, baseY, groundAt);
   if (mass.warrenCourt === "warren") addWarrenGarden(detailOf(roofs), mass.grid, groundAt);
   if (mass.warrenCourt) addWarrenCourt(roofs, mass.grid, baseY, mass.warrenCourt);
@@ -929,10 +931,10 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     }
     if (pavement.tone === "promenade" || pavement.tone === "promenadeBorder" || pavement.tone === "terraceBrick" || pavement.tone === "yardBrick" || pavement.tone === "redBrick" || pavement.tone === "whiteBrick") {
       const pavers = M.collegiate[pavement.tone];
-      addGroundPavement(roofs, ring, lift, pavers.color, surface, pavers, mass.grid);
+      addPaverField(roofs, ring, lift, pavers.color, surface, pavers, mass.grid);
     } else if (pavement.tone === "flagstone") {
       const pavers = M.collegiate.pavers;
-      addGroundPavement(roofs, ring, lift, pavers.color, surface, pavers);
+      addPaverField(roofs, ring, lift, pavers.color, surface, pavers);
     }
     else if (pavement.tone in M.garden.lift) { // opt-in Garland rock garden ground
       const ground = raisedGround(mass.grid, pavement, baseY, groundAt);
@@ -971,7 +973,10 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     const level = fence.y;
     const foot = level === undefined ? (p: Pt) => terrainSurfaceAt(groundAt, ...p)
       : (_: Pt, i: number) => baseY + (typeof level === "number" ? level : level[Math.min(i, level.length - 1)] ?? 0);
-    addPicketFence(roofs, points, foot, fence.height, fence.pitch, M.tones[fence.tone ?? "iron"], fence.ornament, fence.scroll);
+    const pickets = emptyMesh(); // close-up detail to look at, still solid to walk into at any distance
+    addPicketFence(roofs, points, foot, fence.height, fence.pitch, M.tones[fence.tone ?? "iron"], fence.ornament, fence.scroll, pickets);
+    appendMesh(detailOf(roofs), pickets);
+    appendMesh(roofs.solid ??= emptyMesh(), pickets);
   }
   const stairs = [...(mass.stair ? [mass.stair] : []), ...(mass.stairs ?? [])];
   const slabs = [...(mass.slabs ?? [])];
@@ -1061,7 +1066,14 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
       markForSnow(light, 0, "still");
       appendMesh(far, light);
       appendMesh(roofs.solid ??= emptyMesh(), light); // players bump into the light one
-    } else addBoulder(roofs, { x, y: y + (b.y ?? 0), z, size: b.size, yaw, kind: b.kind as BoulderKind, seed: b.seed });
+    } else {
+      const stone = { x, y: y + (b.y ?? 0), z, size: b.size, yaw, kind: b.kind as BoulderKind, seed: b.seed };
+      const full = emptyMesh(), core = CONFIG.boulders.core; // a light rock hides in the full one, which is close-up detail
+      addBoulder(full, stone);
+      appendMesh(detailOf(roofs), full);
+      appendMesh(roofs.solid ??= emptyMesh(), full);
+      addBoulder(roofs, { ...stone, size: [b.size[0] * core, b.size[1] * core, b.size[2] * core], coarse: true });
+    }
   }
   for (const t of mass.tufts ?? []) { // opt-in grass tufts (Garland rock garden)
     const [x, z] = gridPoint(mass.grid, t.u, t.w);

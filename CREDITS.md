@@ -124,6 +124,12 @@ Original procedural geometry and glass shader for the project. Campus map and he
 
 public/news/*.jpg are screenshots of this game, taken in the project's own build. The scenes use the project's original geometry. Meteor, Roth dining hall, Alumni Cafe and web swing, December 2026. No outside imagery.
 
+## Stevenson Center library court and Chemistry fronts
+
+Original procedural geometry and colors for this project, based on two owner-supplied walkthrough videos (December 2026) used with permission for this game. The source media remain private. The court includes a simplified study of Kasra Paydavousi's *Ascension*, a cast bronze from 2000 on the stair drum, with plain figures and no likeness.
+
+Medical center buildings (Vanderbilt University Hospital, The Vanderbilt Clinic, Light Hall, Robinson and Preston Research Buildings, Medical Center East, Medical Arts, the VA Medical Center, Children's Hospital and a brick office on the west edge) use original procedural geometry and existing game materials under the project license. Google Earth views of October 2025, VUMC Reporter photographs and USGS roof heights served as visual and dimensional references only. No reference imagery is embedded in the game. The labelled map in docs/images/medical-center-map.png is drawn from OpenStreetMap footprints (ODbL, OpenStreetMap contributors).
+
 ## Campus conversations
 
 The branching dialogue is original project writing. Campus vocabulary and everyday topics draw on [Vanderbilt's student blog](https://admissions.vanderbilt.edu/insidedores/2017/08/vandy-lingo-101/), [The Vanderbilt Hustler's campus dining coverage](https://vanderbilthustler.com/2024/10/09/sak-what-went-wrong-with-campus-dining/), and public student discussions about [housing and residential colleges](https://www.reddit.com/r/Vanderbilt/comments/1orvo6n/) and [dining halls](https://www.reddit.com/r/Vanderbilt/comments/1tm4drg/how_are_our_dining_halls/).
