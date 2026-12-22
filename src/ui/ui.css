@@ -45,7 +45,7 @@ body.is-title .u-hud { display: none; }
 .u-credit { position: absolute; bottom: 8px; right: 12px; font-size: 11px; color: rgba(255, 255, 255, .6); text-shadow: 0 1px 4px rgba(0, 0, 0, .8); }
 .u-ring { --t: 0; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--accent) calc(var(--t) * 360deg), var(--border) 0); }
 .u-ring b { width: 68px; height: 68px; border-radius: 50%; background: var(--bg); display: grid; place-items: center; font-size: 20px; }
-.u-toast { padding: 12px 16px; transition: opacity .25s, transform .25s; } .u-toast.out { opacity: 0; transform: translateY(8px); }
+.u-toast { padding: 12px 16px; transition: opacity .25s, transform .25s; } .u-toast .u-val { white-space: pre-line; } .u-toast.out { opacity: 0; transform: translateY(8px); }
 
 /* Screens */
 .u-screen { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; pointer-events: auto; background: color-mix(in oklab, var(--bg), transparent 35%); }

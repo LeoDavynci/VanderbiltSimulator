@@ -966,7 +966,8 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     if (sl.y0 !== undefined) {
       const bottom = sl.foundation ? Math.min(sl.y0, -CONFIG.terrain.buildingSkirt) : sl.y0;
       const target = sl.tone === "festoon" ? (roofs.lamps ??= emptyMesh()) : roofs;
-      addBox(target, cx, baseY + bottom, cz, sx, sl.y0 + sl.h - bottom, sz, yaw, color, sl.faceW);
+      const over = sl.tone === "festoon" || sl.tone === "glass" || sl.tone === "door" ? 0 : M.slabOver;
+      addBox(target, cx, baseY + bottom, cz, sx + 2 * over, sl.y0 + sl.h - bottom + over, sz + 2 * over, yaw, color, sl.faceW);
       continue;
     }
     const { bottom, top } = sl.onGround ? (sl.rise === undefined ? { bottom: groundAt(cx, cz) - 0.3, top: groundAt(cx, cz) + sl.h } : { bottom: groundAt(cx, cz) + sl.rise, top: groundAt(cx, cz) + sl.rise + sl.h }) : slabSpan(baseY, groundAt(cx, cz), sl.h);

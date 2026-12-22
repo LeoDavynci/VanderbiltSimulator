@@ -13,6 +13,7 @@ import { aboardAny, HELI_COUNT, padHeli, type HeliPose, type HeliState } from ".
 import type { WeatherKind } from "../world/weatherMath";
 import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, type Disguise, type FsaeRest, type NetDrone, type NetPose, type RideCode, type SnowThrow, type SnowThrown } from "../net/protocol";
 import { leftBehindDone } from "../net/leftBehind";
+import type { RaceTime } from "../net/race";
 import { Wanderer } from "../npc/wanderMath";
 import type { Graph } from "../props/sidewalkGraph";
 import { RemoteKit, RemotePlayer } from "./remotePlayer";
@@ -44,6 +45,7 @@ export class Net implements System {
   onJoin: (name: string) => void = () => {};
   onSky: (offset: number, weather: WeatherKind | null) => void = () => {};
   onUnsent: () => void = () => {};
+  onRaceBoard: (route: string, board: RaceTime[]) => void = () => {};
   onSnowThrow: (shot: SnowThrown) => void = () => {};
   /** Shared helicopter h changed. `take` is the rider who now flies, 0 otherwise. Also called with the pad state when we leave the room. */
   onHeli: (h: number, state: HeliState, take: number) => void = () => {};
@@ -284,6 +286,9 @@ export class Net implements System {
     if (this.online) this.sendHit(id, yaw, 0);
   }
 
+  askRace(route: string): void { if (this.online) this.ws!.send(JSON.stringify({ t: "rask", route })); }
+  postRace(route: string, sec: number): void { if (this.online) this.ws!.send(JSON.stringify({ t: "rtime", route, sec })); }
+
   private sendHit(id: number, yaw: number, move: number): void {
     this.ws!.send(JSON.stringify({ t: "hit", to: id, yaw, move }));
   }
@@ -380,6 +385,7 @@ export class Net implements System {
     if (m.t === "fsae") { this.fsaeHooks?.rest((this.fsaeRest = m.at)); return; }
     if (m.t === "heli") { if (m.h !== undefined) this.sharedHelis = HELI_COUNT; this.setHeli(m.h ?? 0, m.state, m.take); return; }
     if (m.t === "snow") { if (m.id !== this.selfId) this.onSnowThrow(m); return; }
+    if (m.t === "rboard") { this.onRaceBoard(m.route, m.board); return; }
     if (m.t === "unsent") { this.onUnsent(); return; }
     if (m.t === "sky") { this.onSky(m.offset, m.weather); return; }
     if (m.t === "say") {

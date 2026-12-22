@@ -16,6 +16,7 @@ import { doorOpening, type FacadeOpening } from "./buildingFacadeOpenings";
 import { chunkKey } from "./chunkStreamer";
 import { packMesh, type CachedBuildingChunk } from "./chunkCache";
 import { facadeId, facadeKey, masonryTexture, wallPalette, type FacadeKey } from "./facadeKeys";
+import { separateCoplanar } from "./coplanarFix";
 import { blankColumn } from "../../shared/facadeVariety";
 
 export interface BuildingJson { id: string; name?: string; footprint: [number, number][]; holes?: [number, number][][]; height: number }
@@ -230,6 +231,11 @@ export function* generateBuildingChunk(list: readonly BuildingJson[], specs: Rea
     appendBuildingShadow(shadowHull, b, spec, heightAt);
     yield;
   }
+  const layers = [...[...walls].map(([id, w]) => ({ mesh: w.data, material: id })),
+    ...([["roof", roofs], ["detail", roofs.detail], ["accent", roofs.accent], ["glass", roofs.glass]] as const)
+      .flatMap(([material, mesh]) => (mesh ? [{ mesh, material }] : []))];
+  separateCoplanar(layers);
+  yield;
   const casters = shadowHull;
   const packedWalls: CachedBuildingChunk["walls"] = [];
   for (const [id, w] of walls) {
