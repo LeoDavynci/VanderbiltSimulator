@@ -385,7 +385,7 @@ export const CONFIG = {
     },
     bowl: {
       segments: 18, tiers: 16, innerWallH: 2.2, innerWallThick: 0.6, topParapetH: 1.35, topParapetThick: 0.6,
-      aisleCount: 5, aisleWidth: 1.35, portalCount: 5, portalWidth: 3.2, portalHeight: 2.5, portalTier: 0.42,
+      aisleCount: 5, aisleWidth: 1.35, aisleStep: { rise: 0.21, run: 0.29 }, portalCount: 5, portalWidth: 3.2, portalHeight: 2.5, portalTier: 0.42,
       concourseFrac: 0.58, concourseTop: 10.5, strutRadius: 0.2, braceRadius: 0.1,
       pierSpacing: 7.5, pierSize: 0.9, pierH: 3.2, wallH: 1.1, fenceH: 2.0, picketSpacing: 0.55,
       gateGap: [-561, -549] as const, towerZones: [[-579.5, -568.5], [-523.5, -512.5]] as const,

@@ -13,12 +13,20 @@ One pass by one builder. No independent validator scored it, so there is no scor
 - Vanderbilt Athletics tennis pages: twelve outdoor courts, blue surface, courtyard, fan seating, videoboard, due before spring 2026.
 - 2022 USGS lidar for terrain and heights, OSM for outlines.
 
+## Walkthrough
+Checked with `tools/validate/walkability.ts`, which floods every spot the avatar fits over the real collision geometry, and by eye from
+street level. Fixed from it: Hawkins Field had no way in (now two field gates, a stair from the Jess Neely walk and one at the left field
+end), the right field upper deck and the football stands had no stairs, the soccer stand's front rail had no openings, the left center
+bleachers stood over a pit, the tennis door was half buried, and a light pole stood in the middle of the greenway.
+Every door, seating bank and sidewalk in the area is now reached, with no crossing fences.
+
 ## Construction is shown finished
 - Hawkins Field: the right field building on 25th Avenue, the grand stair and Gate 1 stand as in the renderings. The real one opens in the 2027 season.
 - Tennis: twelve outdoor courts with seating and a videoboard, where the aerials show a cleared site.
 - South End Zone plaza and Jess Neely Drive: paved, with planted beds.
 
 ## Still open
+- McGugin Center: the north-west door has a 1.3 m gap to the ramp fence. Passable, but tight (it was so before).
 - Outdoor tennis: the count (twelve) is from Vanderbilt's announcement. Court layout, shade roofs and board position are estimates; no finished photo was found.
 - Right field building: storey heights and depth are fitted to the lot, not read from drawings.
 - Jess Neely beds and trees: count and positions are estimates. The rendering's water feature is not modelled.

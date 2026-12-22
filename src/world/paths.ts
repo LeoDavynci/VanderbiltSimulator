@@ -161,6 +161,9 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
     case "way/544658953":
     case "way/544597214":
       return [];
+    // The walk to the McGugin Center ran on through its glass front. It stops at the paving by the door.
+    case "way/724179524":
+      return [{ ...path, points: [[-522.0, -612.6], ...path.points.slice(1)] }];
     // Hawkins Field's painted turf, clay and track (shared/fitHawkinsField.ts) replace the diamond's plaza fill.
     case "way/133565762":
     case "way/1291882248":

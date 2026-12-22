@@ -200,6 +200,8 @@ const cross = (p: Line["a"], q: Line["a"], r: Line["a"]): number => (q[0] - p[0]
 function meets(s: Pick<Line, "a" | "b">, t: Pick<Line, "a" | "b">): [number, number] | null {
   const d1 = cross(t.a, t.b, s.a), d2 = cross(t.a, t.b, s.b), d3 = cross(s.a, s.b, t.a), d4 = cross(s.a, s.b, t.b);
   if (d1 * d2 >= 0 || d3 * d4 >= 0) return null;
+  const turn = Math.atan2(s.b[1] - s.a[1], s.b[0] - s.a[0]) - Math.atan2(t.b[1] - t.a[1], t.b[0] - t.a[0]);
+  if (Math.abs(Math.sin(turn)) < 0.1) return null; // the same line drawn twice, such as a screen on its fence
   const k = d1 / (d1 - d2), at: [number, number] = [s.a[0] + (s.b[0] - s.a[0]) * k, s.a[1] + (s.b[1] - s.a[1]) * k];
   const end = Math.min(...[s.a, s.b, t.a, t.b].map((e) => Math.hypot(e[0] - at[0], e[1] - at[1])));
   return end > 0.4 && inside(...at) ? at : null;

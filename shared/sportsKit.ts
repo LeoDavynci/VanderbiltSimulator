@@ -99,10 +99,11 @@ export function stand(grid: number, line: readonly Pt[], s: StandSpec): Slab[] {
     mid.forEach(({ f, length }, k) => {
       const lap = line.length > 2 ? s.tread * 0.25 : 0;
       out.push(box(f, [-length / 2 - lap, length / 2 + lap], [-s.tread / 2, s.tread / 2], s.foot ?? 0, top, s.step));
-      const blocks = Math.max(1, Math.ceil(inner[k]!.length / s.section)), pitch = length / blocks;
+      // A straight stand gets a full aisle at each end, wide enough to walk; round a bowl the end aisles are halves shared with the next run.
+      const ends = line.length === 2 ? s.aisle / 2 : 0, blocks = Math.max(1, Math.ceil(inner[k]!.length / s.section)), pitch = (length - 2 * ends) / blocks;
       const back = s.tread / 2;
       for (let i = 0; i < blocks; i++) {
-        const a0 = -length / 2 + i * pitch + s.aisle / 2, a1 = a0 + pitch - s.aisle;
+        const a0 = -length / 2 + ends + i * pitch + s.aisle / 2, a1 = a0 + pitch - s.aisle;
         if (a1 - a0 > 0.5) out.push(box(f, [a0, a1], [back - s.seatDepth, back], top, top + s.seatHeight, s.seat, { sit: { face: "-w", height: s.seatHeight } }));
         if (r < s.rows - 1) for (const a of i === 0 ? [a0 - s.aisle / 2, a1 + s.aisle / 2] : [a1 + s.aisle / 2]) {
           const lo = Math.max(-length / 2, a - s.aisle / 2), hi = Math.min(length / 2, a + s.aisle / 2);

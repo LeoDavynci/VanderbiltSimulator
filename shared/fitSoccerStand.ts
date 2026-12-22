@@ -8,9 +8,8 @@ import { veeSign } from "./veeMark";
 const G = 6.1;
 const F = frame(G, 0, 0, G); // a = u (north), b = w (east, the pitch side)
 const S = -835.2, N = -744.4, FRONT = -445.2, BACK = -457.4;
-const ROWS = 13, TREAD = 0.86, RISE = 0.42, FIRST = 1.35, TOP = FIRST + (ROWS - 1) * RISE;
+const ROWS = 13, TREAD = 0.86, RISE = 0.42, FIRST = 1.25, TOP = FIRST + (ROWS - 1) * RISE;
 const at = (u: number, w: number) => gridPoint(G, u, w);
-const bays = [S + 11.4, S + 34.1, S + 56.8, S + 79.5]; // openings under the rows
 
 export const SOCCER_STAND: Massing = {
   grid: G, baseH: 0,
@@ -19,11 +18,12 @@ export const SOCCER_STAND: Massing = {
     ...stand(G, [at(N, FRONT), at(S, FRONT)], { rows: ROWS, tread: TREAD, rise: RISE, front: FIRST, step: "recUnit", seat: "recBench", seatHeight: 0.42, seatDepth: 0.32, aisle: 1.4, section: 11.4 }),
     // raised walk along the front with its rail, and ramps of steps at both ends and the middle
     box(F, [S, N], [FRONT, -443.2], 0, 0.95, "recUnit"),
-    box(F, [S, N], [-443.3, -443.2], 1.9, 1.98, "recPole"), box(F, [S, N], [-443.3, -443.2], 1.4, 1.46, "recPole"),
-    ...Array.from({ length: 31 }, (_, i) => S + i * (N - S) / 30).map((u) => box(F, [u - 0.04, u + 0.04], [-443.3, -443.2], 0.95, 1.98, "recPole")),
+    // rails with posts, open at the three flights of steps
+    ...[[S, S + 0.2], [S + 3.0, (S + N) / 2 - 1.4], [(S + N) / 2 + 1.4, N - 3.0], [N - 0.2, N]].flatMap(([a, b]) => [
+      box(F, [a!, b!], [-443.3, -443.2], 1.9, 1.98, "recPole"), box(F, [a!, b!], [-443.3, -443.2], 1.4, 1.46, "recPole"),
+      ...Array.from({ length: Math.max(2, Math.round((b! - a!) / 3) + 1) }, (_, i, all = Math.max(2, Math.round((b! - a!) / 3) + 1)) => a! + i * (b! - a!) / (all - 1)).map((u) => box(F, [u - 0.04, u + 0.04], [-443.3, -443.2], 0.95, 1.98, "recPole")),
+    ]),
     ...[S + 1.6, (S + N) / 2, N - 1.6].flatMap((u) => [0, 1, 2, 3].map((i) => box(F, [u - 1.4, u + 1.4], [-443.2 + i * 0.32, -443.2 + (i + 1) * 0.32], 0, 0.76 - i * 0.19, "recUnit"))),
-    // dark entry openings half way up
-    ...bays.flatMap((u) => [box(F, [u - 1.2, u + 1.2], [FRONT - 5.6, FRONT - 3.2], FIRST + 1.6, FIRST + 3.4, "recIron"), box(F, [u - 1.35, u + 1.35], [FRONT - 5.7, FRONT - 3.1], FIRST + 3.4, FIRST + 3.5, "recBench")]),
     // back: screen, posts and top rail
     box(F, [S, N], [BACK - 0.12, BACK], 0.4, TOP + 0.2, "stadiumCharcoal"),
     ...Array.from({ length: 16 }, (_, i) => S + i * (N - S) / 15).map((u) => box(F, [u - 0.1, u + 0.1], [BACK - 0.3, BACK - 0.1], 0, TOP + 1.3, "recPole")),
