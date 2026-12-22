@@ -1,15 +1,10 @@
+import { centroid } from "../../shared/centroid";
 import { chunkOf } from "../../shared/coords";
 import { chunkKey } from "./chunkStreamer";
 
-export interface Footprinted { footprint: [number, number][] }
+export { centroid };
 
-/** Mean of the footprint vertices, meters. Good enough to pick an owning chunk. */
-export function centroid(footprint: [number, number][]): { x: number; z: number } {
-  let x = 0, z = 0;
-  for (const p of footprint) { x += p[0]; z += p[1]; }
-  const n = footprint.length || 1;
-  return { x: x / n, z: z / n };
-}
+export interface Footprinted { footprint: [number, number][] }
 
 /** Groups buildings by the chunk holding their footprint centroid. Key is "cx,cz" (chunkKey). Empty chunks have no entry. */
 export function groupByChunk<T extends Footprinted>(buildings: readonly T[]): Map<string, T[]> {

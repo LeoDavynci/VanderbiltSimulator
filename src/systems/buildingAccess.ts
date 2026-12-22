@@ -1,3 +1,4 @@
+import { uploadOnce } from "../core/gpuMemory";
 import type { FurnitureSeat } from "../props/furnitureSeats";
 import { Color3, DynamicTexture, Mesh, PointLight, type Scene, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
 import { skyState } from "../world/sky";
@@ -6,6 +7,10 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import type { Walker } from "../player/walker";
+import { courtDoors } from "./courtDoors";
+import { ELLISTON_ENTRY } from "../../shared/warrenCourtFit";
+import { gridPoint } from "../../shared/grid";
+import { KISSAM_GRID } from "../../shared/kissamFrontFit";
 import { DoorTransition } from "./doorTransition";
 import { walkingDoor, type BuildingEntrance } from "../world/buildingEntrances";
 import type { MeshData } from "../world/buildingGeometry";
@@ -14,6 +19,7 @@ import { buildEbiInterior } from "../world/ebiInterior";
 import { buildKirklandInterior } from "../world/kirklandInterior";
 import type { InteriorBuild, InteriorElevator, InteriorStorey, RoomDoor } from "../world/interiorParts";
 import { buildRothschildInterior } from "../world/rothschildInterior";
+import { buildResidence } from "../world/warrenInterior";
 import { buildKissamInterior } from "../world/kissamInterior";
 import { buildMayfieldInterior } from "../world/mayfieldInterior";
 import { buildPlanInterior } from "../world/planInterior";
@@ -39,6 +45,12 @@ const INTERIORS: Record<string, InteriorSource> = {
     name: "kissamInterior", elevation: CONFIG.kissamInterior.elevation, build: () => buildKissamInterior(), lightColor: CONFIG.kissamInterior.pointLightColor,
   },
 };
+for (const id of [CONFIG.residence.warren, CONFIG.residence.moore]) {
+  INTERIORS[id] = {
+    name: id === CONFIG.residence.warren ? "warrenInterior" : "mooreInterior",
+    elevation: CONFIG.residence.elevation, build: () => buildResidence(id), lightColor: CONFIG.residence.lightColor,
+  };
+}
 INTERIORS[CONFIG.kirklandInterior.buildingId] = { name: "kirklandInterior", elevation: CONFIG.kirklandInterior.elevation, build: buildKirklandInterior, lightColor: [1.0, 0.93, 0.8] };
 for (const id of CONFIG.mayfieldInterior.blocks) {
   INTERIORS[id] = { name: "mayfieldInterior", elevation: CONFIG.mayfieldInterior.elevation, build: buildMayfieldInterior, lightColor: CONFIG.mayfieldInterior.lightColor };
@@ -61,7 +73,7 @@ interface Lobby {
   arrival: { x: number; y: number; z: number; yaw: number };
   exits: BuildingEntrance[];
   elevators: InteriorElevator[];
-  floorLights: Array<{ y: number; lights: PointLight[] }>;
+  floorLights: Array<{ y: number; lights: PointLight[]; group?: string; meshes?: Mesh[] }>;
   lit?: number;
   /** The building's outside doors, noted while its chunk was loaded. */
   outsideDoors?: BuildingEntrance[];
@@ -103,6 +115,7 @@ function buildMesh(
 
 /** One generated interior is loaded on demand. Matching exits return to the exterior approach. */
 export class BuildingAccess implements System {
+  private gallery?: ReturnType<typeof courtDoors>;
   private loaded = new Map<string, BuildingEntrance[]>();
   private entrances: BuildingEntrance[] = [];
   private room: Lobby | undefined;
@@ -184,10 +197,15 @@ export class BuildingAccess implements System {
     if (entrances.length) this.loaded.set(key, entrances);
     else this.loaded.delete(key);
     this.entrances = [...this.loaded.values()].flat();
+    const [x,z]=gridPoint(KISSAM_GRID,ELLISTON_ENTRY.u,ELLISTON_ENTRY.w);
+    const entry=this.entrances.find(e=>e.building===CONFIG.residence.warren&&Math.abs(e.x-x)<0.01&&Math.abs(e.z-z)<0.01);
+    if(entry)this.gallery??=courtDoors(this.scene,entry.y);
+    else if(this.gallery){this.gallery.dispose();this.gallery=undefined;}
   }
 
   update(dt: number): void {
     const pose = this.walker.pose;
+    this.gallery?.update(pose,dt);
     if (this.room) {
       this.lightFloor(this.room, pose.y);
       this.slideDoors(this.room, dt);
@@ -237,7 +255,12 @@ export class BuildingAccess implements System {
     const current = room.floorLights.reduce((best, f) => (f.y <= y + 1 && f.y > best ? f.y : best), -Infinity);
     if (current === room.lit) return; // setEnabled resyncs every mesh in the scene
     room.lit = current;
-    for (const f of room.floorLights) for (const l of f.lights) l.setEnabled(f.y === current || current === -Infinity);
+    const group = room.floorLights.find((f) => f.y === current)?.group;
+    for (const f of room.floorLights) {
+      for (const l of f.lights) l.setEnabled(f.y === current || current === -Infinity);
+      // Keep collision and the open stair intact while skipping hundreds of hidden bedroom doors.
+      if (f.group && f.meshes) for (const m of f.meshes) m.isVisible = !group || group === f.group;
+    }
   }
 
   /** The leaves slide apart while the floor menu or the ride holds that stop, and close again after. */
@@ -357,18 +380,29 @@ export class BuildingAccess implements System {
     const clear = built.clear ? buildMesh(`${source.name}Clear`, built.clear, this.clearMaterial, this.scene, y, true) : null;
     const meshes = partMeshes.flat().concat(clear ? [clear] : []);
     // One static sheet for small printed details. Its lifetime matches the fitted room.
+    let doorMaterial=this.material;
     if (built.decals) {
       const { mesh, size, paint } = built.decals;
       const texture = new DynamicTexture(source.name + "Print", size, this.scene, true);
       paint(texture.getContext() as unknown as CanvasRenderingContext2D);
       texture.hasAlpha = true;
-      texture.update();
+      uploadOnce(texture);
       const print = new StandardMaterial(source.name + "Print", this.scene);
       print.diffuseTexture = texture;
       print.disableLighting = true;
       print.emissiveColor = Color3.White();
       print.fogEnabled = false;
       const labels = buildMesh(source.name + "Labels", mesh, print, this.scene, y, false)!;
+      if(built.decals.surfaceFinish) {
+        // Reuse the residence sheet for lit plaster and maple. Unprinted
+        // solid faces have UV (0,0), in the white margin of the sheet.
+        texture.wrapU=texture.wrapV=0;
+        const finish=this.material.clone(source.name+"Finish");
+        finish.diffuseTexture=texture;
+        doorMaterial=finish;
+        for(const group of partMeshes)for(const m of group)if(m.name.endsWith("Solid"))m.material=finish;
+        labels.onDisposeObservable.addOnce(()=>finish.dispose());
+      }
       labels.onDisposeObservable.addOnce(() => print.dispose(false, true));
       meshes.push(labels);
     }
@@ -394,7 +428,7 @@ export class BuildingAccess implements System {
     const hinged = (built.roomDoors ?? []).map((door) => ({
       door, angle: 0, target: 0,
       panels: door.leaves.map(({ data, side }) => {
-        const mesh = buildMesh(source.name + door.name, data, this.material, this.scene, 0, true)!;
+        const mesh = buildMesh(source.name + door.name, data, doorMaterial, this.scene, 0, true)!;
         mesh.unfreezeWorldMatrix();
         mesh.position.set(door.x - side * door.tx * door.width / 2, door.y, door.z - side * door.tz * door.width / 2);
         mesh.rotation.y = Math.atan2(-door.tz, door.tx);
@@ -407,6 +441,7 @@ export class BuildingAccess implements System {
     }));
     const isolate = built.isolateLights === true;
     const perPart = parts.map((part, floor) => ({
+      group: part.renderGroup, meshes: partMeshes[floor],
       // Level 1 is the base part; storeys sit at their own level. Isolated storeys all stay lit, so they share one level.
       y: y + ((part as Partial<InteriorStorey>).y ?? (floor && !isolate ? CONFIG.alumniInterior.levels[part.id as keyof typeof CONFIG.alumniInterior.levels] : 0)),
       lights: part.lights.map((l, idx) => {
@@ -431,6 +466,7 @@ export class BuildingAccess implements System {
         mesh.unfreezeWorldMatrix();
         mesh.position.set(leaf.x, stop.y, leaf.z);
         mesh.rotation.y = stop.yaw;
+        perPart.find((f) => f.group && Math.abs(f.y - stop.y) < 0.01)?.meshes?.push(mesh);
         meshes.push(mesh);
         return mesh;
       }),
@@ -497,6 +533,7 @@ export class BuildingAccess implements System {
 
   dispose(): void {
     if (this.room) this.leave();
+    this.gallery?.dispose();
     this.material.dispose();
     this.glassMaterial.dispose();
     this.glowMaterial.dispose();

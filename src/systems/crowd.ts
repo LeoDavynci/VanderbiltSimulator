@@ -1,3 +1,4 @@
+import { inWarrenCourt } from "../../shared/warrenCourtFit";
 import { toGrid } from "../../shared/grid";
 import { onKsigSteps } from "../../shared/offcampus/kappa-sigma";
 import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
@@ -19,6 +20,7 @@ import type { BarkKind } from "../npc/barkLines";
 import { gazePitch, pickGaze } from "../npc/gazeMath";
 import { facingScale, hurryMul, paceDrift } from "../npc/motionMath";
 import { SpatialGrid } from "../npc/grid";
+import { ViewCone } from "../npc/viewCone";
 import { approach, fleeYaw, isBump } from "../npc/dodgeMath";
 import { berthPush, grudgeRadius } from "../npc/memoryMath";
 import { findChatPairsGrid, keepRightPush, separationPushGrid } from "../npc/flowMath";
@@ -135,6 +137,11 @@ export class Crowd implements System {
   private lawns: LawnRT[];
   private propTimer = 0;
   private writeTick = 0;
+  private owed: Float32Array; // seconds each student has not walked yet
+  private circles: Circle[]; // each student as the player's collision sees them
+  /** Up to this many meters from the camera people wear the nearer shapes. */
+  lodNear: number = K.lod.near;
+  private view = new ViewCone();
   private cleared: Uint8Array;
   /** How hard it rains, 0..1: the crowd thins, walkers hurry and many cover their heads. */
   rain: () => number = () => 0;
@@ -166,6 +173,8 @@ export class Crowd implements System {
     this.liveFlags = new Array<boolean>(cap).fill(false);
     this.freeFlags = new Array<boolean>(cap).fill(false);
     this.cleared = new Uint8Array(cap);
+    this.owed = new Float32Array(cap);
+    this.circles = Array.from({ length: cap }, () => ({ x: 0, z: 0, r: CONFIG.colliders.personR, y0: 0, h: CONFIG.colliders.personH }));
     if (walks) this.graph = buildGraph(walks.lines, CONFIG.schedule.bridge);
     this.props = buildCrowdProps(scene);
     this.rides = new RidePool(scene, K.ride.pool);
@@ -174,7 +183,7 @@ export class Crowd implements System {
           .filter(({ x, z }) => {
             // Keep generated benches clear of the ZTA stair rails and front walk.
             const [u, w] = toGrid(59.5, x, z);
-            return !blocksBench(x, z) && !onKsigSteps(x, z) && !(Math.abs(u + 389.2) < 2.2 && w > 10 && w < 21);
+            return !inWarrenCourt(x, z) && !blocksBench(x, z) && !onKsigSteps(x, z) && !(Math.abs(u + 389.2) < 2.2 && w > 10 && w < 21);
           })
       : [];
     this.seatOk = new Array<boolean | undefined>(this.seats.length).fill(undefined);
@@ -203,8 +212,9 @@ export class Crowd implements System {
     for (let i = 0; i < this.st.length; i++) {
       const q = this.st[i]!;
       if (!q.live || q.ko >= 0) continue;
-      const x = q.x + q.offX, z = q.z + q.offZ;
-      visit({ x, z, r: CONFIG.colliders.personR, y0: this.floorAt(x, z), h: CONFIG.colliders.personH });
+      const c = this.circles[i]!;
+      c.x = q.x + q.offX; c.z = q.z + q.offZ; // y0 is kept up by update
+      visit(c);
     }
   };
 
@@ -765,8 +775,7 @@ export class Crowd implements System {
     const r = CONFIG.colliders.personR;
     if (this.blocked(x, z, y) || this.blocked(x + r, z, y) || this.blocked(x - r, z, y)
       || this.blocked(x, z + r, y) || this.blocked(x, z - r, y)) return false;
-    const resolved = this.colliders.resolve(x, z, r, y, false);
-    return resolved.x === x && resolved.z === z;
+    return this.colliders.clear(x, z, r, y);
   }
 
   private endChat(i: number): void {
@@ -817,22 +826,30 @@ export class Crowd implements System {
     this.time += dt;
     this.writeTick++;
     for (const [i, end] of this.startledUntil) if (end <= this.time) this.startledUntil.delete(i);
+    this.view.aim(this.scene);
+    const eye = this.view.eye ?? p;
     this.st.forEach((s, i) => {
       if (!s.live) {
         if (!this.cleared[i]) { this.write(s, i, this.people.level(i)); this.cleared[i] = 1; }
+        this.owed[i] = 0;
         return;
       }
+      const x = s.x + s.offX, z = s.z + s.offZ, d = Math.hypot(x - eye.x, z - eye.z), held = this.promoted.has(i), seen = held || this.view.sees(x, this.circles[i]!.y0, z);
+      const was = this.people.level(i), level = levelAt(d, was, this.lodNear);
+      const every = held || d < K.lod.fullRate || (seen && level === 1) ? 1 : seen && d < K.lod.near ? 2 : 3;
+      this.owed[i]! += dt;
+      if (!seen && !this.cleared[i]) { this.people.hide(i); if (s.rideIdx >= 0) this.rides.unseen(s.rideIdx); this.cleared[i] = 1; }
+      if ((i + this.writeTick) % every !== 0 && !(seen && this.cleared[i])) return; // not their turn, unless they just came into view
+      const step = Math.min(this.owed[i]!, K.lod.maxStep);
+      this.owed[i] = 0;
       if (this.promoted.get(i)?.body.acting) { // held for the scene, still turning to whoever is talking to them
         s.moving = s.cur = 0;
-        if (s.watch > 0) { s.watch -= dt; s.yaw = smoothYaw(s.yaw, Math.atan2(s.watchX - s.x - s.offX, s.watchZ - s.z - s.offZ), dt); }
-      } else this.step(s, i, dt, p);
-      // Full-rate poses near the camera; far ones refresh every third frame.
-      const x = s.x + s.offX, z = s.z + s.offZ, eye = this.scene.activeCamera?.globalPosition ?? p;
-      const was = this.people.level(i), level = levelAt(Math.hypot(x - eye.x, z - eye.z), was);
-      if (level === 1 || level !== was || this.cleared[i] || (i + this.writeTick) % 3 === 0 || this.promoted.has(i)) {
-        this.write(s, i, level);
-        this.cleared[i] = 0;
-      }
+        if (s.watch > 0) { s.watch -= step; s.yaw = smoothYaw(s.yaw, Math.atan2(s.watchX - s.x - s.offX, s.watchZ - s.z - s.offZ), step); }
+      } else this.step(s, i, step, p);
+      this.circles[i]!.y0 = this.floorAt(s.x + s.offX, s.z + s.offZ);
+      if (!seen) return;
+      this.write(s, i, level);
+      this.cleared[i] = 0;
     });
     this.tickGames(dt);
     this.rides.owner.forEach((o, k) => { const q = this.st[o]; if (o >= 0 && !(q?.live && q.ride && q.rideIdx === k)) this.rides.hide(k); });

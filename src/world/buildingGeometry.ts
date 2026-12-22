@@ -1,5 +1,7 @@
 // Pure building mesh generation: textured walls, flat roofs, and gable roofs from a footprint. No Babylon imports.
 // Axes: +x east, +y up, +z north. Front faces are those where (b-a)x(c-a) points against the normal (Babylon, left handed, front is clockwise).
+import { CONFIG } from "../core/config";
+
 export type Pt = readonly [number, number];
 export type Earcut = (data: number[], holes?: number[]) => number[];
 
@@ -12,6 +14,10 @@ export interface MeshData {
   glass?: MeshData; // translucent curtain walls with their own collision layer
   lamps?: MeshData; // Exterior bulbs share one night-only material per scene.
   accent?: MeshData; // draw-only stonework with a warm lighting accent at night
+  near?: MeshData; // draw-only close-up version of a planted site, cut into tiles that show it only nearby (levelTiles.ts)
+  far?: MeshData; // its light stand-in, drawn by the tiles that are not close
+  farOnly?: boolean; // phones: near is built one plant at a time and thrown away
+  solid?: MeshData; // collided with but never drawn, for shapes whose visible version is in near and far
   detail?: MeshData; // draw-only surface detail (roof tiles) sitting just above the plain surface in this mesh, which is what the player collides with
 }
 
@@ -20,11 +26,31 @@ export const emptyMesh = (): MeshData => ({ positions: [], normals: [], uvs: [],
 /** The draw-only layer of a mesh: decoration that is rendered but never collided with or aimed at, which keeps ray tests and collisions cheap. */
 export const detailOf = (m: MeshData): MeshData => (m.detail ??= emptyMesh());
 
+/** The close-up version of something and the light one that stands in for it at a distance. Only one of them is drawn at a time. */
+export interface Levels { near: MeshData; far: MeshData }
+export const levelsOf = (m: MeshData): Levels => ({ near: m.farOnly ? emptyMesh() : (m.near ??= emptyMesh()), far: (m.far ??= emptyMesh()) });
+
 /** Signed area in the x,z plane. Positive when the ring runs counter-clockwise seen from +y looking down with +x right, +z up. */
 export function signedArea(ring: readonly Pt[]): number {
   let a = 0;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) a += (ring[j]![0] * ring[i]![1]) - (ring[i]![0] * ring[j]![1]);
   return a / 2;
+}
+
+/** The ring pushed out by `out` meters with mitred corners, so trim laid along two sides meets at the corner instead of leaving a notch. */
+export function offsetRing(ring: readonly Pt[], out: number): Pt[] {
+  const sgn = signedArea(ring) > 0 ? 1 : -1, n = ring.length;
+  const normal = (i: number, step: 1 | -1): Pt => { // of the side after (1) or before (-1) corner i, past repeated points
+    for (let k = i; Math.abs(k - i) < n; k += step) {
+      const [x0, z0] = ring[(k + n) % n]!, [x1, z1] = ring[(k + step + n) % n]!, len = Math.hypot(x1 - x0, z1 - z0);
+      if (len > 1e-6) return [(sgn * step * (z1 - z0)) / len, (-sgn * step * (x1 - x0)) / len];
+    }
+    return [0, 0];
+  };
+  return ring.map(([x, z], i) => {
+    const a = normal(i, -1), b = normal(i, 1), reach = out / Math.max(0.25, 1 + a[0] * b[0] + a[1] * b[1]); // the limit keeps a needle corner short
+    return [x + (a[0] + b[0]) * reach, z + (a[1] + b[1]) * reach];
+  });
 }
 
 export type V = [number, number, number];
@@ -40,6 +66,18 @@ export function vert(m: MeshData, p: V, n: V, uv: [number, number], rgba?: reado
   m.uvs.push(...uv);
   if (rgba) m.colors.push(...rgba);
   return m.positions.length / 3 - 1;
+}
+
+/** Adds a copy of one mesh to another. */
+export function appendMesh(to: MeshData, from: MeshData): void {
+  const base = to.positions.length / 3;
+  for (const key of ["positions", "normals", "uvs", "colors"] as const) for (const v of from[key]) to[key].push(v);
+  for (const i of from.indices) to.indices.push(base + i);
+}
+
+/** Marks every vertex from the given one on for the snow shader (see CONFIG.weather.snowMark). */
+export function markForSnow(m: MeshData, from: number, mark: keyof typeof CONFIG.weather.snowMark): void {
+  for (let i = from * 4 + 3; i < m.colors.length; i += 4) m.colors[i] = CONFIG.weather.snowMark[mark];
 }
 
 /** Push a triangle, swapping two indices if needed so its front face looks along n. */
@@ -147,12 +185,28 @@ export function planGable(ring: readonly Pt[]): GablePlan | null {
   return plan;
 }
 
-/** Gable roof over a planned box: two slopes and two end triangles. eaveY is the wall top. */
-export function addGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], overhang = 0.3): void {
+export interface WallFinish { data: MeshData; width: number; height: number; originY?: number }
+
+/** Project plain wall material over a vertical face, including sloped ends. */
+export function addWallFace(finish: WallFinish, points: V[], n: V, eave = 0): void {
+  const { data, width, height, originY = eave } = finish;
+  const indices = points.map((p) => vert(data, p, n, [(p[0] * n[2] - p[2] * n[0]) / width, (p[1] - originY) / height]));
+  for (let i = 2; i < indices.length; i++) tri(data, indices[0]!, indices[i - 1]!, indices[i]!, n);
+}
+
+/** Closes a pitched roof from below. Back faces are not drawn, so an open eave shows the sky through the roof. Points go round a convex outline. */
+export function addUnderside(m: MeshData, points: readonly V[], rgba: readonly number[] = CONFIG.massing.tones.stone): void {
+  const n: V = [0, -1, 0], ids = points.map((p) => vert(m, p, n, [0, 0], rgba));
+  for (let i = 2; i < ids.length; i++) tri(m, ids[0]!, ids[i - 1]!, ids[i]!, n);
+}
+
+/** Gable roof over a planned box: two slopes, two end triangles and an underside. eaveY is the wall top. */
+export function addGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], overhang = 0.3, finish?: WallFinish): void {
   const px = -p.az, pz = p.ax; // across the ridge
   const L = p.half + overhang, W = p.halfAcross + overhang;
   const corner = (s: number, t: number, y: number): V => [p.cx + p.ax * L * s + px * W * t, y, p.cz + p.az * L * s + pz * W * t];
   const ridgeY = eaveY + ridgeH;
+  addUnderside(m, [corner(-1, -1, eaveY), corner(1, -1, eaveY), corner(1, 1, eaveY), corner(-1, 1, eaveY)]);
   const slopeN = (t: number): V => {
     const l = Math.hypot(ridgeH, W);
     return [(px * ridgeH * t) / l, W / l, (pz * ridgeH * t) / l];
@@ -166,6 +220,10 @@ export function addGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: n
   }
   for (const s of [-1, 1]) {
     const n: V = [p.ax * s, 0, p.az * s];
+    if (finish) {
+      addWallFace(finish, [corner(s, -1, eaveY), corner(s, 1, eaveY), corner(s, 0, ridgeY)], n, eaveY);
+      continue;
+    }
     const a = vert(m, corner(s, -1, eaveY), n, [0, 0], rgba), b = vert(m, corner(s, 1, eaveY), n, [0, 0], rgba), c = vert(m, corner(s, 0, ridgeY), n, [0, 0], rgba);
     tri(m, a, b, c, n);
   }

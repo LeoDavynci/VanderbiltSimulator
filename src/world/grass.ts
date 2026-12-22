@@ -1,3 +1,4 @@
+import { worldJson } from "../core/worldJson";
 import { inGreekRow } from "../props/greekRow";
 import { Color3, Mesh, Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
@@ -73,17 +74,15 @@ function flowerMesh(scene: Scene): Mesh {
 }
 
 /** Instanced grass tufts on free ground near the camera, rebuilt a few cells at a time as the camera moves. */
-export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pavementClearance?: HeightAt): Promise<(System & { readonly ready: boolean }) | null> {
+export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pavementClearance?: HeightAt, loading: () => boolean = () => false): Promise<(System & { readonly ready: boolean }) | null> {
   let paths: PathJson[], buildings: { footprint: [number, number][] }[];
   try {
-    const [pr, br] = await Promise.all([fetch("/world/paths.json"), fetch("/world/buildings.json")]);
-    if (!pr.ok || !br.ok) throw new Error("missing world data");
-    paths = await pr.json(); buildings = await br.json();
+    [paths, buildings] = await Promise.all([worldJson<PathJson[]>("paths.json"), worldJson<typeof buildings>("buildings.json")]);
   } catch { return null; } // optional data, no grass tufts without it
   let specs: { id: string; massing?: Massing }[] = [];
-  try { const sr = await fetch("/world/building-specs.json"); if (sr.ok) specs = await sr.json(); } catch { /* grass still avoids OSM paths and plazas */ }
+  try { specs = await worldJson("building-specs.json"); } catch { /* grass still avoids OSM paths and plazas */ }
   let ground: GroundArea[] = [];
-  try { const gr = await fetch("/world/ground.json"); if (gr.ok) ground = ((await gr.json()) as GroundArea[]).filter((a) => !a.rings[0] || !isRemovedGroundArea(a.rings[0], CONFIG.ground.cover.removed)); } catch { /* optional, tufts then grow over the beds */ }
+  try { ground = (await worldJson<GroundArea[]>("ground.json")).filter((a) => !a.rings[0] || !isRemovedGroundArea(a.rings[0], CONFIG.ground.cover.removed)); } catch { /* optional, tufts then grow over the beds */ }
   const areaBoxes = ground.map((a) => { const xs = a.rings[0]!.map((q) => q[0]), zs = a.rings[0]!.map((q) => q[1]); return { a, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; });
   const { all, boxes, plazas } = makeGroundTest(buildings.map((b) => b.footprint), [...paths.flatMap(fittedTerracePaths), ...specs.flatMap((sp) => massingKeepOuts(sp.massing))], G.dryEdge.inset);
   // The whole-campus test scans every building and plaza per point, so a cell first narrows both lists to the ones near it.
@@ -180,6 +179,7 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pave
     }
     return { vi, m, c, sm, flower };
   };
+  const budgetMs = (): number => (loading() ? CONFIG.streaming.loadingBudgetMs : G.frameBudgetMs);
   let bakeDeadline = Infinity, pending = false; // tufts not yet baked when the frame budget ran out show up on the next rebuild
   const place = (p: GrassPoint, near: boolean): Baked | null => {
     let B = baked.get(p);
@@ -204,7 +204,7 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pave
   const rebuild = (cx: number, cz: number, camX: number, camZ: number): void => {
     total = 0;
     pending = false;
-    bakeDeadline = performance.now() + G.frameBudgetMs;
+    bakeDeadline = performance.now() + budgetMs();
     for (const L of layers) L.n = 0;
     for (let i = -G.radiusCells; i <= G.radiusCells && total < G.max; i++) for (let j = -G.radiusCells; j <= G.radiusCells && total < G.max; j++) {
       if (i * i + j * j > G.radiusCells * G.radiusCells + 1) continue; // round, not square
@@ -235,6 +235,7 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pave
   };
 
   return {
+    runWhilePreparing: true,
     get ready() { return ready; },
     update() {
       const cam = scene.activeCamera;
@@ -244,16 +245,16 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pave
       for (let i = -G.radiusCells; i <= G.radiusCells; i++) for (let j = -G.radiusCells; j <= G.radiusCells; j++)
         if (i * i + j * j <= G.radiusCells * G.radiusCells + 1 && !cache.has(`${cx + i},${cz + j}`)) need.push([cx + i, cz + j, i * i + j * j]);
       need.sort((a, b) => a[2] - b[2]);
-      const t0 = performance.now();
-      for (const [x, z] of need.slice(0, G.cellsPerFrame)) {
-        if (performance.now() - t0 > G.frameBudgetMs) break; // at least one cell per frame, more only while the budget lasts
+      const t0 = performance.now(), hurry = loading();
+      for (const [x, z] of hurry ? need : need.slice(0, G.cellsPerFrame)) {
+        if (performance.now() - t0 > budgetMs()) break; // at least one cell per frame, more only while the budget lasts
         const points = grassCell(x, z, cfg, cellFreeAt(x, z));
         cache.set(`${x},${z}`, points.map((p) => ({ ...p, edgeDry: edgeDryAt(p.x, p.z) })));
       }
       ready = need.length <= G.cellsPerFrame && !pending;
       const gx = cam.globalPosition.x, gz = cam.globalPosition.z, key = `${Math.floor(gx / G.refreshStep)},${Math.floor(gz / G.refreshStep)},${ready ? "d" : "p"}`; // the taper follows the camera, so refresh every few meters
       const now = performance.now();
-      if (key !== lastKey || ((need.length > 0 || pending) && now - lastRebuild >= G.fillRebuildMs)) { rebuild(cx, cz, gx, gz); lastKey = key; lastRebuild = now; } // while filling, rebuild a few times a second, not every frame
+      if (key !== lastKey || ((need.length > 0 || pending) && (hurry || now - lastRebuild >= G.fillRebuildMs))) { rebuild(cx, cz, gx, gz); lastKey = key; lastRebuild = now; } // while filling, rebuild a few times a second, not every frame
       if (cache.size > 400) for (const k of cache.keys()) { const [x, z] = k.split(",").map(Number) as [number, number]; if (Math.abs(x - cx) > G.radiusCells + 3 || Math.abs(z - cz) > G.radiusCells + 3) { cache.delete(k); cellFrees.delete(k); } }
     },
     dispose() { layers.forEach((L) => L.mesh.dispose()); mat.dispose(); spotMat.dispose(); flowerMat.dispose(); },

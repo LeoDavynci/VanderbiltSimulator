@@ -1,3 +1,4 @@
+import { worldJson } from "../core/worldJson";
 import { CONFIG } from "../core/config";
 import type { RaceView } from "../systems/dailyRace";
 import type { System } from "../core/game";
@@ -118,9 +119,9 @@ export class MapData {
 
   static async load(available: ReadonlySet<string>): Promise<MapData | null> {
     try {
-      const [b, p] = await Promise.all([fetch("/world/buildings.json"), fetch("/world/paths.json")]);
-      if (!b.ok || !p.ok || available.size === 0) return null;
-      return new MapData(boundsOfChunks(available), (await b.json()) as BuildingJson[], (await p.json()) as PathJson[]);
+      if (available.size === 0) return null;
+      const [b, p] = await Promise.all([worldJson<BuildingJson[]>("buildings.json"), worldJson<PathJson[]>("paths.json")]);
+      return new MapData(boundsOfChunks(available), b, p);
     } catch { return null; }
   }
 }

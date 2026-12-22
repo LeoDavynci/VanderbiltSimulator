@@ -1,3 +1,5 @@
+import { dropCpuCopy, isLite, uploadOnce } from "../core/gpuMemory";
+import { worldJson } from "../core/worldJson";
 import { appendBuildingGeometry, entranceObstacles, generateBuildingChunk, type BuildingJson, type NeighborAt, type SpecJson } from "./buildingChunkGeometry";
 export { appendBuildingGeometry, appendBuildingShadow, entranceObstacles, type BuildingJson, type SpecJson } from "./buildingChunkGeometry";
 import { buildingFragments } from "./buildingFragments";
@@ -17,18 +19,16 @@ import type { BuildingEntrance } from "./buildingEntrances";
 import { buildingWalkSurfaces } from "./buildingWalkSurfaces";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey, parseChunkKey } from "./chunkStreamer";
+import { applyPacked } from "./packedMesh";
 import { BuildingChunkCache, fnv1a, type PackedMesh } from "./chunkCache";
 import { FacadeMaterials, facadeId, facadeKey, type FacadeKey } from "./facade";
-import { buildingVisibility, type BuildingVisibility } from "./buildingVisibility";
-import { createBuildingWorker } from "./buildingWorkerClient";
-import { windowSource, windowLights } from "./windowLights";
+import { buildingVisibility, type BuildingVisibility, type SiteTile } from "./buildingVisibility";
+import { createBuildingWorkers } from "./buildingWorkerClient";
 import type { System } from "../core/game";
 
 export async function fetchSpecs(): Promise<Map<string, SpecJson>> {
   try {
-    const res = await fetch("/world/building-specs.json");
-    if (!res.ok) throw new Error(String(res.status));
-    return new Map((await res.json() as SpecJson[]).map((x) => [x.id, x]));
+    return new Map((await worldJson<SpecJson[]>("building-specs.json")).map((x) => [x.id, x]));
   } catch {
     return new Map(); // no specs yet: every building falls back to red brick with a flat roof
   }
@@ -42,18 +42,22 @@ function paneTexture(scene: Scene, glow = false): DynamicTexture {
   const tone = Math.round(255 * CONFIG.massing.collegiate.rothschildWindow.paneTone);
   g.fillStyle = glow ? "rgb(225,169,103)" : `rgb(${tone},${tone},${tone})`;
   g.fillRect(EDGE, EDGE, N - 2 * EDGE, N - 2 * EDGE);
-  tex.update();
+  uploadOnce(tex);
   tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
   return tex;
 }
 
-function toMesh(name: string, d: Pick<MeshData | PackedMesh, "positions" | "normals" | "uvs" | "colors" | "indices">, scene: Scene): Mesh {
+const isPacked = (d: MeshData | PackedMesh): d is PackedMesh => d.normals instanceof Int8Array;
+
+function toMesh(name: string, d: MeshData | PackedMesh, scene: Scene): Mesh {
   const m = new Mesh(name, scene);
-  const v = new VertexData();
-  v.positions = d.positions; v.normals = d.normals; v.uvs = d.uvs; v.indices = d.indices;
-  if (d.colors.length) v.colors = d.colors;
-  v.applyToMesh(m);
-  m.layerMask |= CONFIG.render.streetlightReceiverMask;
+  if (isPacked(d)) applyPacked(m, d);
+  else {
+    const v = new VertexData();
+    v.positions = d.positions; v.normals = d.normals; v.uvs = d.uvs; v.indices = d.indices;
+    if (d.colors.length) v.colors = d.colors;
+    v.applyToMesh(m);
+  }
   m.checkCollisions = true;
   return m;
 }
@@ -80,7 +84,6 @@ export interface RisingBuildings {
   finish(): boolean;
 }
 export interface DestructibleBuildings extends ChunkLayer {
-  windowLighting: System;
   visibility: System;
   destroy(x: number, z: number, radius: number): BlastedBuilding[];
   beginRestore(animate: boolean): RisingBuildings | null;
@@ -89,14 +92,10 @@ export interface DestructibleBuildings extends ChunkLayer {
 
 export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onData?: (b: BuildingJson[]) => void,
   onEntrances?: (chunk: string, entrances: BuildingEntrance[]) => void,
-  onWalkability?: (blocked: NeighborAt, surfaces: HeightAt, seats: FurnitureSeat[]) => void, sharedSpecs?: Promise<Map<string, SpecJson>>, maxWindowLights: number = CONFIG.night.windows.count, simpleGlass = false, grids?: Map<string, Float32Array>): Promise<DestructibleBuildings | null> {
+  onWalkability?: (blocked: NeighborAt, surfaces: HeightAt, seats: FurnitureSeat[]) => void, sharedSpecs?: Promise<Map<string, SpecJson>>, simpleGlass = false, grids?: Map<string, Float32Array>, loadingWorkers = 1, cacheChunks = 8, chunksPerWorker = Infinity): Promise<DestructibleBuildings | null> {
   let data: BuildingJson[];
-  let rawBuildings = "";
   try {
-    const res = await fetch("/world/buildings.json");
-    if (!res.ok) throw new Error(String(res.status));
-    if (typeof res.text === "function") { rawBuildings = await res.text(); data = JSON.parse(rawBuildings) as BuildingJson[]; }
-    else { data = await res.json(); rawBuildings = String(data.length); }
+    data = await worldJson("buildings.json");
   } catch (e) {
     console.warn("buildings.json missing, run npm run build:world", e); // missing data must never blank the screen
     return null;
@@ -104,9 +103,11 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   onData?.(data);
   const groups = groupByChunk(data);
   const specs = await (sharedSpecs ?? fetchSpecs());
-  const ver = `${fnv1a(rawBuildings)}-${fnv1a(JSON.stringify([...specs.values()]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}-s14`;
-  const chunkCache = new BuildingChunkCache(ver, CONFIG.streaming.buildingCacheChunks);
-  const worker = grids && createBuildingWorker(scene, { version: ver, data, specs, grids });
+  const lite = isLite(scene);
+  const dataText = JSON.stringify(data), specsText = JSON.stringify([...specs.values()]);
+  const ver = `${fnv1a(dataText)}-${fnv1a(specsText)}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}${lite ? "-lite" : ""}-s20`;
+  const chunkCache = new BuildingChunkCache(ver, Infinity); // the whole starting area is prepared at once, settle() sets the limit for play
+  const worker = grids && createBuildingWorkers(scene, { version: ver, grids, lite, buildings: new Blob([dataText]), specs: new Blob([specsText]) }, loadingWorkers, chunksPerWorker);
   const destroyed = new Set<string>();
   const allShells = entranceObstacles(data, specs, heightAt);
   let neighborAt = allShells;
@@ -125,7 +126,8 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   const roofMat = new StandardMaterial("roofs", scene);
   roofMat.specularColor = new Color3(0, 0, 0);
   const detailMat = new StandardMaterial("roofDetail", scene); // window glass, tiles and trim: the pane texture repeats over the glass, everything else samples its white corner
-  roofMat.maxSimultaneousLights = detailMat.maxSimultaneousLights = 2 + CONFIG.lamps.local.count + CONFIG.night.windows.count;
+  const siteMat = new StandardMaterial("siteDetail", scene); // planted sites: plain vertex colours, so no texture to read
+  siteMat.specularColor = new Color3(0, 0, 0);
   detailMat.specularColor = new Color3(0, 0, 0);
   detailMat.diffuseTexture = paneTexture(scene);
   detailMat.emissiveTexture = paneTexture(scene, true);
@@ -140,7 +142,6 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   towerAccentMat.metadata = { glow: CONFIG.westEndTower.glow };
   const meshes = new Map<string, Mesh[]>();
   const visibility = new Map<string, BuildingVisibility>();
-  const windowChunks = new Map<string, ReturnType<typeof windowSource>[]>();
   let revision = 0;
   function replaceAffected(hit: BuildingJson[]): void {
     revision++;
@@ -166,6 +167,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
     const parts: { geometry: MeshData; material: Material }[] = [{ geometry: roofs, material: roofMat }];
     for (const wall of walls.values()) parts.push({ geometry: wall.data, material: facades.get(wall.key) });
     if (roofs.detail) parts.push({ geometry: roofs.detail, material: detailMat });
+    if (roofs.near) parts.push({ geometry: roofs.near, material: detailMat });
     if (roofs.accent) parts.push({ geometry: roofs.accent, material: towerAccentMat });
     if (roofs.glass) parts.push({ geometry: roofs.glass, material: glassMat });
     return parts.filter(({ geometry }) => geometry.indices.length > 0);
@@ -185,7 +187,6 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       const fogEnd = scene.fogEnabled && scene.fogMode === Scene.FOGMODE_LINEAR ? scene.fogEnd : Infinity;
       for (const chunk of visibility.values()) chunk.update(camera.globalPosition, fogEnd);
     } },
-    windowLighting: windowLights(scene, windowChunks, () => detailMat.emissiveTexture!.level / CONFIG.night.windows.fittedGlow, maxWindowLights),
     openGround: (x, z) => !allShells(x, z, heightAt(x, z) + CONFIG.student.height / 2),
     destroy: (x, z, radius) => {
       const hit = data.filter((b) => !destroyed.has(b.id) && footprintNear(b.footprint, x, z, radius));
@@ -259,14 +260,15 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         },
       };
     },
+    settle: () => { worker?.settle(); chunkCache.resize(cacheChunks); },
     async prepare(cx, cz) {
       const key = chunkKey(cx, cz);
       if (!groups.has(key) || destroyed.size) return;
       const started = revision;
-      await chunkCache.prepare(key);
-      if (!worker || chunkCache.get(key) || started !== revision) return;
-      const chunk = await worker.generate(key);
-      if (chunk && started === revision) chunkCache.remember(key, chunk);
+      if (chunkCache.get(key)) return;
+      const chunk = await worker?.generate(key);
+      if (!chunk) await chunkCache.prepare(key);
+      else if (started === revision) chunkCache.remember(key, chunk);
     },
     load: (cx, cz) => { for (const _ of steps(cx, cz)); },
     loadSteps: (cx, cz) => steps(cx, cz),
@@ -274,7 +276,6 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       const k = chunkKey(cx, cz);
       meshes.get(k)?.forEach((m) => m.dispose()); // geometry only, shared materials stay
       meshes.delete(k);
-      windowChunks.delete(k);
       visibility.delete(k);
       onEntrances?.(k, []);
     },
@@ -290,7 +291,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       let built = altered ? undefined : chunkCache.get(k);
       if (!built) {
         const source = altered ? list.filter(b => !destroyed.has(b.id)) : list;
-        const generation = generateBuildingChunk(source, specs, heightAt, neighborAt);
+        const generation = generateBuildingChunk(source, specs, heightAt, neighborAt, lite);
         for (;;) {
           const next = generation.next();
           if (next.done) { built = next.value; break; }
@@ -301,16 +302,14 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         if (!replace) yield;
       }
       const made: Mesh[] = [];
-      const windows: ReturnType<typeof windowSource>[] = [];
-      const main: Mesh[] = [], detail: Mesh[] = [];
-      let glass: Mesh | undefined, shell: Mesh | undefined;
+      const main: Mesh[] = [], detail: Mesh[] = [], tiles: SiteTile[] = [];
+      let glass: Mesh | undefined, shell: Mesh | undefined, solid: Mesh | undefined;
       let complete = false;
       try {
         for (const w of built.walls) {
           const m = toMesh(`buildings_${cx}_${cz}_${w.id}`, w.mesh, scene);
           m.material = facades.get(w.key);
           main.push(m);
-          if (maxWindowLights) windows.push(windowSource(m, w.mesh, w.key));
           made.push(m, collisionTwin(m, cx, cz));
           if (!replace) yield;
         }
@@ -323,11 +322,35 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         if (built.roofDetail) { // roof tiles are drawn only: ray tests and collisions use the plain roof planes under them
           const t = toMesh(`buildings_${cx}_${cz}_roofdetail`, built.roofDetail, scene);
           t.material = detailMat;
-          if (maxWindowLights) windows.push(windowSource(t, built.roofDetail));
           t.checkCollisions = false;
           t.isPickable = false;
+          dropCpuCopy(t);
           detail.push(t);
           made.push(t);
+          if (!replace) yield;
+        }
+        if (built.solid) {
+          solid = toMesh(`buildings_${cx}_${cz}_solid`, built.solid, scene);
+          solid.material = roofMat;
+          solid.isVisible = false;
+          made.push(solid, collisionTwin(solid, cx, cz));
+          if (!replace) yield;
+        }
+        for (const [i, tile] of (built.tiles ?? []).entries()) {
+          const site: SiteTile = {};
+          for (const level of lite ? (["far"] as const) : (["near", "far"] as const)) {
+            const data = tile[level];
+            if (!data) continue;
+            const mesh = toMesh(`buildings_${cx}_${cz}_site${i}_${level}`, data, scene);
+            mesh.material = siteMat;
+            mesh.checkCollisions = false;
+            mesh.isPickable = false;
+            dropCpuCopy(mesh);
+            if (lite) detail.push(mesh); // the light version is all a phone gets
+            else site[level] = mesh;
+            made.push(mesh);
+          }
+          if (!lite) tiles.push(site);
           if (!replace) yield;
         }
         if (built.glass) {
@@ -387,8 +410,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       for (const m of made) m.freezeWorldMatrix(); // static: skip the per-frame transform update
       meshes.get(k)?.forEach((m) => m.dispose());
       meshes.set(k, made);
-      visibility.set(k, buildingVisibility(main, detail, shell, glass, glassMat, midGlass));
-      if (maxWindowLights) windowChunks.set(k, windows);
+      visibility.set(k, buildingVisibility(main, detail, shell, glass, glassMat, midGlass, tiles, solid, lite ? CONFIG.lite.buildingLod : 1));
       onEntrances?.(k, built.entrances);
   }
 }

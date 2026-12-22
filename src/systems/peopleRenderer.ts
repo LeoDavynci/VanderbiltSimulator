@@ -16,8 +16,8 @@ interface Person { levels: readonly [Entry[], Entry[]]; level: Level; matrices: 
 export interface Holding { phone: boolean; umbrella: boolean }
 
 /** Pure: the level for someone d meters from the camera. The band stops a person on the line from flickering between the two. */
-export function levelAt(d: number, was: Level): Level {
-  const { near, band } = CONFIG.crowd.lod;
+export function levelAt(d: number, was: Level, near: number = CONFIG.crowd.lod.near): Level {
+  const { band } = CONFIG.crowd.lod;
   return was === 1 ? (d > near + band ? 2 : 1) : d < near - band ? 1 : 2;
 }
 
@@ -44,7 +44,7 @@ export class PeopleRenderer {
       const mesh = paint(geoMesh(scene, `crowd_${key}`, lodGeo(key)), [1, 1, 1], 0, 0, 0, true);
       mesh.material = material;
       mesh.isPickable = false;
-      mesh.layerMask = CONFIG.render.sharedLayerMask | CONFIG.render.streetlightReceiverMask;
+      mesh.layerMask = CONFIG.render.sharedLayerMask;
       const part: Part = { mesh, buf: new Float32Array(n * 16), colors: new Float32Array(n * 4), count: 0 };
       mesh.thinInstanceSetBuffer("matrix", part.buf, 16, false);
       mesh.thinInstanceSetBuffer("color", part.colors, 4, false); // multiplies the baked shading

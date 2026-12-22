@@ -1,4 +1,4 @@
-// Named Vanderbilt professor NPCs spawned within render distance of the player.
+// Made-up professor NPCs spawned within render distance of the player.
 // Each professor anchors to their department's home building, strolls nearby sidewalks (and occasionally
 // visits secondary department buildings), sits on nearby outdoor patio tables and benches, goes inside
 // their building (and appears inside when the building has a walkable interior), and displays a floating
@@ -12,6 +12,7 @@ import {
   pickInitialState, pickSpacedNode, pickSpacedSeat, professorLook, randRange,
   selectVisible, shuffleIndices, stepAlongRoute, type ProfState,
 } from "../npc/professorMath";
+import { ViewCone } from "../npc/viewCone";
 import type { ActorRef } from "../player/actorCue";
 import { Avatar } from "../player/avatar";
 import { advancePhase, avatarPose, strideLen, type AvatarState } from "../player/avatarAnim";
@@ -529,6 +530,10 @@ export class Professors implements System {
     return { avatar: () => this.visuals.get(idx)?.avatar ?? null, busy: () => (sim?.ko ?? -1) >= 0, seated: () => sim?.state === "sit" || (sim?.state === "inside" && !!sim.indoorSeat) };
   }
 
+  private view = new ViewCone();
+  /** The most professors drawn at once. */
+  maxVisible: number = K.maxVisible;
+
   private createVisual(sim: ProfSim): ProfVisual {
     const avatar = new Avatar(this.scene, professorLook(sim.entry.id));
     avatar.setVisible(true);
@@ -559,7 +564,7 @@ export class Professors implements System {
       const limit = this.visuals.has(sim.idx) ? K.despawnRange : K.spawnRange;
       if (dist <= limit) candidates.push({ idx: sim.idx, dist });
     }
-    const want = new Set(selectVisible(candidates, K.maxVisible));
+    const want = new Set(selectVisible(candidates, this.maxVisible));
     this.wantedVisuals = want;
     for (const idx of this.visuals.keys()) if (!want.has(idx)) this.dropVisual(idx);
   }
@@ -661,8 +666,11 @@ export class Professors implements System {
       break;
     }
 
+    this.view.aim(this.scene);
     for (const [idx, v] of this.visuals) {
-      const sim = this.sims[idx]!;
+      const sim = this.sims[idx]!, seen = !!v.avatar.acting || !!insideBuilding || this.view.sees(sim.x, this.heightAt(sim.x, sim.z), sim.z);
+      v.avatar.setVisible(seen);
+      if (!seen) { v.tag?.setEnabled(false); continue; }
       const seat = insideBuilding ? sim.indoorSeat : (sim.state === "sit" ? sim.seat : null);
       const remaining = sim.startledUntil - this.time;
       const hop = remaining > 0 ? CONFIG.squirrelActions.startleHeight * Math.sin(Math.PI * remaining / CONFIG.squirrelActions.startleSec) : 0;

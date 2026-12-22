@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { ShaderStore } from "@babylonjs/core";
+import "@babylonjs/core/Shaders/default.fragment";
 import { CONFIG } from "../../src/core/config";
-import { bakeLampPoolMap, isCharacterLampMaterial, isLampPoolMaterial, poolFalloffAt } from "../../src/world/lampPoolMap";
+import { AFTER_LIGHTS, bakeLampLightMap, bakeLampPoolMap, isCharacterLampMaterial, isLampPoolMaterial, isLampSurfaceMaterial, poolFalloffAt } from "../../src/world/lampPoolMap";
 
 describe("lampPoolMap", () => {
   it("interpolates falloff stops and reaches zero at the radius edge", () => {
@@ -43,5 +45,27 @@ describe("lampPoolMap", () => {
     expect(isCharacterLampMaterial("crowd")).toBe(true);
     expect(isCharacterLampMaterial("terrainMat")).toBe(false);
     expect(isCharacterLampMaterial("roofs")).toBe(false);
+  });
+
+  it("bakes direction, strength and height toward the nearest lamp", () => {
+    expect(bakeLampLightMap([], 30, 256)).toBeNull();
+    const map = bakeLampLightMap([{ x: 0, y: 4, z: 0 }, { x: 200, y: 14, z: 0 }], 30, 1024)!;
+    const at = (x: number, z: number): number[] => {
+      const i = (Math.floor((z - map.minZ) * map.invSpanZ * map.height) * map.width + Math.floor((x - map.minX) * map.invSpanX * map.width)) * 4;
+      return [map.data[i]! / 127.5 - 1, map.data[i + 1]! / 127.5 - 1, map.data[i + 2]! / 255, map.minY + (map.data[i + 3]! / 255) * map.spanY];
+    };
+    const west = at(-15, 0), north = at(200, 15);
+    expect(west[0]).toBeCloseTo(1, 1); // the lamp is to the east
+    expect(west[2]).toBeCloseTo(0.5, 1);
+    expect(west[3]).toBeCloseTo(4, 1);
+    expect(north[1]).toBeCloseTo(-1, 1); // the lamp is to the south
+    expect(north[3]).toBeCloseTo(14, 1);
+    expect(at(100, 0)[2]).toBe(0);
+  });
+
+  it("lights buildings and trees, and Babylon still has the shader line it hooks", () => {
+    for (const name of ["roofs", "roofDetail", "foliage", "facadeMat_brick_red"]) expect(isLampSurfaceMaterial(name)).toBe(true);
+    expect(isLampSurfaceMaterial("terrainMat")).toBe(false);
+    expect(ShaderStore.ShadersStore["defaultPixelShader"]).toContain(AFTER_LIGHTS);
   });
 });

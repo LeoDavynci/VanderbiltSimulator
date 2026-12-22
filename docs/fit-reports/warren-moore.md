@@ -1,6 +1,6 @@
 # Warren, Moore and Kissam exterior fit
 
-The supplied 12-sheet Vanderbilt floor-plan set locates Smith and Rice halls at Moore and Elliston and Delbruck halls at Warren. Moore levels 1–6 and Warren levels 0–5 establish the wing outlines, jogs, upper setbacks and public court approaches. The game uses its existing generic indoor lobbies.
+The supplied 12-sheet Vanderbilt floor-plan set locates Smith and Rice halls at Moore and Elliston and Delbruck halls at Warren. Moore levels 1–6 and Warren levels 0–5 establish the wing outlines, jogs, upper setbacks and public court approaches. Warren and Moore now have fitted interiors. The separate Kissam Center interior is unchanged.
 
 The registration uses OSM ways `1050096509` (Moore), `782304968` (Warren), and `1050096510` (Kissam) in a common 58.7° grid. The first axis follows West End. The overall footprint spans roughly 152 m along the street and 80 m toward campus. The baked base elevations relative to the game origin are −10.13 m for Moore, −12.11 m for Warren, and −8.74 m for Kissam. These distinct bases matter at the connected roofs and covered walk. [OpenStreetMap](https://www.openstreetmap.org/way/1050096509) · [Vanderbilt visitor map](https://cpc-fis.vanderbilt.edu/pdf/VisitorCampusMap.pdf)
 
@@ -53,3 +53,42 @@ The close lawn view and the campus approach show 11 columns beneath the L-shaped
 The supplied front-court photos and MoveVU parking photos show square black rack posts with locking loops on both sides of the Delbruck walk and two smaller rows by Moore. The fit adds the paved Delbruck connection and the Moore parking pads, with 27 rack posts across the four rows. Row lengths, spacing and counts are estimates from the visible racks and the game terrain. The existing ramp handrails extend toward both landings and use tighter post spacing. The `fit-kissam-racks` views show the result at ground level and from above. [Vanderbilt MoveVU bike rack map](https://www.vanderbilt.edu/movevu/bike-racks/)
 
 The nine collision-enabled routes passed. The player reached the Kissam front entrance through the bike walk, ramp and stair, reached Moore's entrance past the racks, and crossed the Delbruck passage in both directions.
+
+## Warren and Moore residences and court, December 2026
+
+The residence layouts use [Vanderbilt READY](https://ready.app.vanderbilt.edu/ready) plans and five private narrated walkthroughs. The earlier 90.3 score covers the exterior fit only.
+
+- From the arch, follow the fork toward the four tall windows. The red-framed side door beside them opens into Elliston's bulletin-board vestibule. The glass walk reaches the other Elliston door. All three terraces have tables, seating walls and graded approaches.
+- Warren has playable levels 0 through 5. The 21st Avenue door leads to the partial lower level with laundry. Elliston and Delbruck meet at a right angle above it. Moore has levels 1 through 6, with Rice ending at 4 and Smith continuing above. Elliston and Rice each have one lift. Delbruck and Smith have paired cars.
+- The four lounges share an open stair to level 2, a gallery, lounge seating, bookcase, pendant lights, opposite study bay and a kitchen. Use the elevators for the other floors. Shared studies use different finishes by floor, including teal on 2 and olive on 4.
+- To visit B208, take a Delbruck lift to 2 and follow the low-numbered corridor past the B200–07 turn. The corner room beyond B210 has a recessed wardrobe, windows on two walls, a bed, a desk, a pink tree, a shoe rack and the rugs from the walkthrough. The plan lists 135.42 square feet. Wall thicknesses and the furniture fit are approximate.
+
+The model uses the principal corridors, turns, entrance locations, lift banks, room relationships and upper setbacks as anchors. Repeated room spacings, numbering outside the filmed route, suite partitions, kitchens, fixtures and unseen furnishings are estimates. The window views are drawn. Mechanical levels, most service rooms and secondary stairwells are omitted. The code generates all artwork locally and ships no plan scans or video frames.
+
+The geometry tests cover both buildings' entrance mappings, lift stops, room labels, stairs and the courtyard grade. A browser check used the real interaction key at the side entrance and exit, opened and crossed the lounge doors, took the Delbruck elevator to 2, and opened and walked through B208. It repositioned the player between checks.
+
+### Entrance and wall details
+
+In IMG_5722 at 7 to 11 seconds, the Delbruck projection has four tall lights with the entry to one side. The model moves the door into the return beside the projection and extends the path to it. The two white pairs under the gallery roof at 18 and 39 seconds swing clear when approached from either side. The glazed walk connects the Elliston door with the inferred end entrance at Smith. The east terrace door beneath the gable reaches the existing east hall. The matching Rice side entrance is inferred from the twin layout.
+
+The final seconds of IMG_5722 and opening of IMG_5723 establish the narrow red-brown leaf, limestone surround, glass vestibule, board on the right and double doors on the left. The glazing ahead looks into the corridor. The four tall lounge windows have deep returns, and slatted maple panels run under the overlook. The other three recordings inform the paired recesses, maple leaves with room plates, wood corner guards, light on painted plaster, the glass-fronted B234 study and the blind at the end of the B208 hallway. Exact materials and dimensions are estimated.
+
+### Inner courtyard landscaping
+
+The first five seconds of IMG_5722 establish the fork and globe light by the gabled terrace. The view at 0:09 to 0:11 shows Delbruck’s smaller paved seating area, pale branching trunks and a strip of groundcover by the lawn. The sweep from 0:16 to 0:25 establishes the two larger terraces and lights set into the retaining walls. At 0:33 to 0:42, two pairs of benches face across the walks, with the nearer pair angled around the lawn. The planted inner curve encloses a spreading tree and the L-shaped Elliston seating area.
+
+The path fit uses the mapped centerlines with curves fitted through their junctions. The entrances anchor the two covered-walk approaches. Exact bench bearings, the concealed patio edges, table spacing, and the planting beyond the camera are estimates. The simulator keeps its leafy season, with the winter recording used for trunk positions, canopy shapes and sightlines. The additional low flowering plants are an interpretation of those beds.
+
+### Courtyard façades
+
+IMG_5722 shows Delbruck at 0:06 to 0:11 and the opposite Elliston lounge at 0:32 to 0:35. Four tall lights share a projecting limestone sill and two stone transoms below the paired upper sashes. Bronze meeting rails cross the tall panes. The closer view at 0:44 shows the running bond, pipe straps, soldier course and lantern over the side door. The game uses one seeded color and relief tile for the court, with horizontal joints at a fixed world elevation through each return.
+
+At 0:21 to 0:26 the camera sweeps from the peaked east glass wall past the dining windows to Smith. The roof projects over the glass, with a dark fascia and exposed rafter ends. A small glazed gable rises over the paired windows on the opposite wing. The sweep at 0:39 shows the dark edge of the covered walk, a line of warm ceiling lights and red exit signs.
+
+The brick and mortar dimensions, depth of the carved trim and locations of individual lights and blinds are estimates. The exterior glass combines reflections with shaded panels, fixtures and silhouettes. Room lights follow the time of day and do not track occupancy. The existing lobby, entrances and grade remain in place.
+
+### Warren arch and the other elevations
+
+The Warren passage runs between the front walk and the courtyard. Facing the courtyard, the Delbruck door is on the right and the Kissam Center lobby door is opposite. Both recessed entrances use the grade at the center of the vault. The lobby approach accounts for the 3.37 m difference between the two exterior building datums. Each side has its own entrance prompt and exit. The residence door leads to a short vestibule branching from the first-floor corridor. The lobby side uses the existing south portal.
+
+The user identified these entrances and their destinations. The precise bay, dimensions, glazing, hardware, plaques and paving are inferred from adjacent details. The game uses the courtyard running bond across all three buildings, including street elevations, gable ends, brick piers, chimney sides and retaining walls. Outside the recorded views, the standard window layout still checks grade, doors and custom glazing before placing a dressed sash. Close and medium distance views use the fitted surfaces. Distant simplified shells retain their existing appearance.

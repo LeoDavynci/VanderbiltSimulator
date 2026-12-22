@@ -94,6 +94,8 @@ export class RidePool {
       for (const [n, side] of [[right, 1], [left, -1]] as const) { const q = pedalAt(crank, side); n.position.set(q.x, q.y, q.z); }
     }
   }
+  /** Not drawn until placed again, but still the student's. */
+  unseen(i: number): void { this.rides[i]!.root.setEnabled(false); }
   hide(i: number): void { this.rides[i]!.root.setEnabled(false); this.owner[i] = -1; }
   dispose(): void { this.rides.forEach((r) => r.root.dispose()); }
 }

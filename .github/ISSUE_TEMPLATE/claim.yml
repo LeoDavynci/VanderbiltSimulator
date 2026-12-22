@@ -1,0 +1,23 @@
+name: Claim a building or suggest a feature
+description: Say what you want to work on, so two people do not make the same thing.
+title: "Building or feature: "
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it?
+      options:
+        - A building that has not been worked on
+        - Improve a building
+        - The inside of a building
+        - A feature
+        - A bug fix
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Describe it
+      description: The building's name, or what a player would see and do. For a feature, wait for a maintainer to add the "approved" label before you build it.
+    validations:
+      required: true

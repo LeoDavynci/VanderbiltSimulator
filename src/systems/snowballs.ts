@@ -1,3 +1,4 @@
+import { hitNormal } from "../world/packedMesh";
 import { Color3, MeshBuilder, Ray, StandardMaterial, Vector3, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
@@ -92,7 +93,7 @@ export class Snowballs implements System {
     const ray = new Ray(origin, dir, C.pickupReach);
     const hit = this.scene.pickWithRay(ray, (mesh) => mesh !== this.walker.body && mesh.isEnabled() && mesh.isVisible
       && (mesh.checkCollisions || mesh.name.startsWith("paths_")));
-    const point = hit?.pickedPoint, material = hit?.pickedMesh?.material, normal = hit?.getNormal(true);
+    const point = hit?.pickedPoint, material = hit?.pickedMesh?.material, normal = hit && hitNormal(hit);
     if (!point || !material || !normal || Math.abs(point.y - this.walker.pose.y) > C.pickupFloorTolerance) return false;
     return this.host.snowAt(material.name, point.x, point.z, normal.y) >= C.pickupSnowMin;
   }

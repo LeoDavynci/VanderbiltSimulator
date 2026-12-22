@@ -167,7 +167,11 @@ export function decodeRelayed(buf: ArrayBuffer): { id: number; pose: NetPose } |
 
 // JSON messages
 export interface Hi { t: "hi"; name: string; look: unknown; social?: true; mobile?: true }
-export interface Hello { t: "hello"; id: number; social?: true }
+export interface Hello { t: "hello"; id: number; social?: true; ping?: true } // ping: this relay answers PING with PONG
+/** Whole messages: a client that has heard nothing for a while checks that the connection still works. */
+export const PING = "ping", PONG = "pong";
+/** The random key a client reconnects with, or null. It takes over that client's old connection, which the relay may not know is dead. */
+export const cleanKey = (raw: string | null): string | null => (raw && /^[0-9a-f]{32}$/.test(raw) ? raw : null);
 export type Disguise = "chancellor" | "mrC" | null;
 export const cleanDisguise = (raw: unknown): Disguise => (raw === "chancellor" || raw === "mrC" ? raw : null);
 export interface Join { t: "join"; id: number; name: string; look: object | null; disguise?: Disguise; mobile?: true; bot?: true } // mobile: they play on a phone or tablet. bot: a fake player the relay runs
@@ -392,7 +396,7 @@ export function parseServerMsg(text: string): ServerMsg | null {
     if (m.t === "trefused") return { t: "trefused", id: m.id, busy: m.busy === true };
     if (m.t === "say") { const text = cleanSay(m.text); return text ? { t: "say", id: m.id, name: cleanName(m.name), text } : null; }
     if (m.t === "seat") return typeof m.on === "number" ? { t: "seat", id: m.id, on: m.on } : null;
-    if (m.t === "hello") return { t: "hello", id: m.id, ...(m.social === true ? { social: true as const } : {}) };
+    if (m.t === "hello") return { t: "hello", id: m.id, ...(m.social === true ? { social: true as const } : {}), ...(m.ping === true ? { ping: true as const } : {}) };
     if (m.t === "leave") return { t: "leave", id: m.id };
     if (m.t === "join") {
       const disguise = cleanDisguise(m.disguise);

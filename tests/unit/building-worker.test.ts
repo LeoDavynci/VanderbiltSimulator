@@ -14,12 +14,16 @@ it("returns the same packed chunk as local generation and transfers its buffers"
   while (!expected.done) expected = generation.next();
   const scope = { onmessage: (_event: { data: unknown }) => {}, postMessage: vi.fn() };
   vi.stubGlobal("self", scope);
+  const fetched = vi.fn();
+  vi.stubGlobal("fetch", fetched);
   try {
     await import("../../src/world/buildingWorker");
-    await scope.onmessage({ data: { version: "fixture", data: buildings, specs, grids: new Map([["0,0", new Float32Array(VERTS * VERTS).fill(3)]]) } });
+    await scope.onmessage({ data: { version: "fixture", grids: new Map([["0,0", new Float32Array(VERTS * VERTS).fill(3)]]),
+      buildings: new Blob([JSON.stringify(buildings)]), specs: new Blob(["[]"]) } });
     await scope.onmessage({ data: { id: 1, key: "0,0" } });
     expect(scope.postMessage).toHaveBeenCalledExactlyOnceWith({ id: 1, chunk: expected.value },
       { transfer: expect.arrayContaining([expect.any(ArrayBuffer)]) });
+    expect(fetched).not.toHaveBeenCalled(); // a stalled download here froze the loading bar on phones
     const [{ chunk }, { transfer }] = scope.postMessage.mock.calls[0]!;
     expect(chunk.walls[0].mesh.positions.length).toBeGreaterThan(0);
     expect(transfer).toContain(chunk.walls[0].mesh.positions.buffer);

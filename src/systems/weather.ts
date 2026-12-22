@@ -3,13 +3,13 @@ import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { sharedTotalHours } from "../net/clock";
 import { hash01, scheduleKind, stepSnowCover, stepWeights, stepWet, targetWeights, type WeatherKind, weatherEffects, type Weights } from "../world/weatherMath";
-import { isGroundSnowMaterial, GROUND_SNOW, LEAF_SNOW, ROOF_SNOW, SnowPlugin, type SnowLook, type SnowState } from "../world/snowPlugin";
+import { DETAIL_SNOW, isGroundSnowMaterial, GROUND_SNOW, LEAF_SNOW, ROOF_SNOW, SnowPlugin, type SnowLook, type SnowState } from "../world/snowPlugin";
 import type { Lighting } from "./lighting";
 
 const W = CONFIG.weather, R = W.rain, N = W.snow;
 /** Which surfaces take snow, and how: the ground and paths, roofs, and leaves. Everything else stays bare. */
 const snowLook = (name: string): SnowLook | null =>
-  isGroundSnowMaterial(name) ? GROUND_SNOW : name === "roofs" ? ROOF_SNOW : /oliage$/.test(name) ? LEAF_SNOW : null;
+  isGroundSnowMaterial(name) ? GROUND_SNOW : name === "roofs" ? ROOF_SNOW : name === "siteDetail" ? DETAIL_SNOW : /oliage$/.test(name) ? LEAF_SNOW : null;
 const wrap = (v: number, size: number): number => ((v % size) + size) % size;
 
 /** A cloud of falling streaks or flakes around the camera: one thin-instanced mesh, `count` of them wrapped inside a box that follows the view. */

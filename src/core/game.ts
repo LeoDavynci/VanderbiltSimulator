@@ -1,4 +1,4 @@
-import { Engine, Scene } from "@babylonjs/core";
+import { type AbstractMesh, Engine, Scene } from "@babylonjs/core";
 import { CONFIG } from "./config";
 import { EventBus } from "./events";
 import { effectiveCap, paceFrame, smoothDt } from "./frameTime";
@@ -7,7 +7,21 @@ import { effectiveCap, paceFrame, smoothDt } from "./frameTime";
 export interface System {
   update(dt: number): void;
   runWhenPaused?: boolean; // UI systems keep updating while the game is paused
+  runWhilePreparing?: boolean; // the few systems that build the starting area; the rest wait until it is there
   dispose?(): void;
+}
+
+const CONTEXT_LOST_KEY = "vandy-context-lost";
+
+/** Babylon checks every mesh it is given in every frame. Leave out the ones that cannot be drawn: disabled (spare bikes, scooters, cars) and the static ones on no camera layer (collision twins, shadow proxies). */
+function drawCandidates(scene: Scene): () => { data: AbstractMesh[]; length: number } {
+  const list = { data: [] as AbstractMesh[], length: 0 };
+  return () => {
+    list.length = 0;
+    for (const m of scene.meshes) if (m.isEnabled() && (m.layerMask !== 0 || !m.isWorldMatrixFrozen)) list.data[list.length++] = m;
+    list.data.length = list.length; // let go of disposed meshes
+    return list;
+  };
 }
 
 export class Game {
@@ -30,8 +44,10 @@ export class Game {
     // shortcut: WebGL2 only, swap to WebGPUEngine with fallback in Phase 2 after the perf baseline.
     // Opaque canvas: foliage writes its leaf marker into alpha, which made copied frames (title cross fade) flash bright.
     // Phones skip MSAA and stencil and ask for the low-power GPU to save tile memory and battery.
-    this.engine = new Engine(canvas, !mobile, { stencil: !mobile, alpha: false, powerPreference: mobile ? "low-power" : "default" });
+    this.engine = new Engine(canvas, !mobile, { stencil: !mobile, alpha: false, powerPreference: mobile ? "low-power" : "default", doNotHandleContextLost: true });
+    canvas.addEventListener("webglcontextlost", () => this.recover());
     this.scene = new Scene(this.engine);
+    this.scene.getActiveMeshCandidates = drawCandidates(this.scene);
     if (import.meta.env.DEV) (window as unknown as { scene: Scene }).scene = this.scene; // console debugging on localhost only
     this.scene.skipPointerMovePicking = true; // nothing reacts to hover, and looking around would raycast on every mouse move
     this.scene.skipPointerDownPicking = true;
@@ -49,8 +65,19 @@ export class Game {
     this.events.on("pauseChanged", ({ paused }) => { this.paused = paused; });
   }
 
+  /** The browser dropped the graphics context, as phones do to a tab in the background. Drawn textures and phone meshes exist only there, so start again; the save brings the player back to the same spot. */
+  private recover(): void {
+    const last = Number(sessionStorage.getItem(CONTEXT_LOST_KEY)), now = Date.now();
+    sessionStorage.setItem(CONTEXT_LOST_KEY, String(now));
+    if (now - last < CONFIG.contextLoss.retryAfterMs) { this.events.emit("toast", { title: "Graphics stopped", body: "Reload the page to carry on." }); return; }
+    if (!document.hidden) location.reload();
+    else document.addEventListener("visibilitychange", () => location.reload(), { once: true });
+  }
+
   /** True while something opaque hides the canvas: systems keep updating, but nothing is drawn. */
   covered: () => boolean = () => false;
+  /** True while the starting area is still being built behind the loading screen. */
+  preparing: () => boolean = () => false;
 
   add<T extends System>(system: T): T {
     this.systems.push(system);
@@ -90,7 +117,9 @@ export class Game {
       slot = next;
       this.frameMs = now - drawn; drawn = now;
       dt = smoothDt(dt, this.frameMs / 1000);
+      const preparing = this.preparing();
       for (const s of this.systems) {
+        if (preparing && !s.runWhilePreparing) continue;
         if (this.paused && !s.runWhenPaused) continue;
         const profile = this.profile; // F3 may close or reset the overlay during update.
         if (!profile) { s.update(dt); continue; }

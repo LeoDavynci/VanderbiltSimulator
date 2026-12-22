@@ -7,6 +7,8 @@ export interface FurnitureSeat {
   z: number;
   yaw: number;
   height: number;
+  /** Keep private seats available to the player without spawning ambient students. */
+  playerOnly?: boolean;
   kind: "bench" | "chair" | "toilet";
 }
 

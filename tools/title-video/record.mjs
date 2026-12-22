@@ -21,8 +21,7 @@ const MAX_DETAIL = `
 Object.assign(CONFIG.streaming, { loadRadiusChunks: 24, unloadRadiusChunks: 25, maxLoadsPerFrame: 64, opBudgetMs: 1000 });
 Object.assign(CONFIG.fog, { start: 2200, end: 5200 }); // the whole map is loaded, so the haze only softens the far edge
 Object.assign(CONFIG.props, { treeLodFar: [700, 1700, 2300], treeBlobFar: 5000, benchLodFar: [300, 900], nearRadius: 250, refillSec: 0 });
-Object.assign(CONFIG.lighting, { shadowMapSize: 8192, shadowHalfExtent: 600 });
-Object.assign(CONFIG.quality.tiers.high, { cascades: 1 }); // one huge shadow map: no visible seam between cascades
+Object.assign(CONFIG.lighting, { shadowMapSize: 8192, shadowHalfExtent: 600, sunDistance: 900 });
 Object.assign(CONFIG.crowd, { count: 1200, range: 380, recycleRange: 400, spawnMin: 0, spawnAttempts: 40 });
 Object.assign(CONFIG.schedule, { spawnEvery: 0, rushEvery: 0 });
 Object.assign(CONFIG.traffic, { count: 120, range: 800, recycleRange: 860 });

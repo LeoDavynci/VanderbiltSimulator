@@ -71,7 +71,7 @@ describe("entrance parts", () => {
       expect(h).toBeGreaterThanOrEqual(3);
       expect(h).toBeLessThanOrEqual(8);
       expect(maxY(m)).toBeCloseTo(5 + h, 5);
-      expect(tris(m)).toBe(24);
+      expect(tris(m)).toBe(30);
       expect(colored(m) && valid(m)).toBe(true);
     }
   });

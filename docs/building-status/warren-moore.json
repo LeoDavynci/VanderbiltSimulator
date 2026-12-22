@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-07",
+  "date": "2026-12-21",
   "places": [
     {
       "name": "Warren, Moore, Kissam Center",
@@ -11,7 +11,8 @@
       "score": 90.3,
       "pushes": [
         "Dec 5: PR #4 codex/warren-moore",
-        "Dec 7: Kissam interior, PR #20"
+        "Dec 7: Kissam interior, PR #20",
+        "Dec 21: feat/warren-moore-residences, residence interiors, entrances, courtyard paths, planting, seating, fitted windows, exterior brickwork and lighting, and the two Warren arch entrances"
       ]
     }
   ]

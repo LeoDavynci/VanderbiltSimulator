@@ -222,8 +222,8 @@ describe("Kissam Center interior", () => {
     const massing = LANDMARKS["Kissam Center"]!.massing!;
     const built = buildKissamInterior();
     const outside = massing.doors ?? [];
-    expect(outside.length).toBe(2);
-    const expected = ["westPorch", "eastHall"];
+    const expected = ["westPorch", "eastHall", "eastHall", "southLawn"];
+    expect(outside).toHaveLength(expected.length);
     outside.forEach((d, i) => {
       const [x, z] = gridPoint(PLAN.grid, d.u, d.w);
       const door: BuildingEntrance = { building: K.buildingId, x, z, y: 2.2, nx: 0, nz: 1, width: 1.5, height: 2.7 };

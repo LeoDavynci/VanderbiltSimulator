@@ -1,5 +1,6 @@
 import earcut from "earcut";
 import { chunkOf } from "../../shared/coords";
+import { CHUNK_SIZE } from "../../shared/world";
 import { CONFIG } from "../core/config";
 import { buildingBase, type HeightAt } from "./buildingBase";
 import { type PlacedSign } from "./buildingSigns";
@@ -13,10 +14,10 @@ import { addHipRoof, massingSteps, volumePlan, volumeRing, volumeWallSlope } fro
 import { entranceApproach, entranceWallContains, planBuildingEntrances, type BuildingEntrance, type EntranceWall } from "./buildingEntrances";
 import { addSitedWalls, facadeGround } from "./buildingFacadeGrade";
 import { doorOpening, type FacadeOpening } from "./buildingFacadeOpenings";
-import { chunkKey } from "./chunkStreamer";
 import { packMesh, type CachedBuildingChunk } from "./chunkCache";
 import { facadeId, facadeKey, masonryTexture, wallPalette, type FacadeKey } from "./facadeKeys";
 import { separateCoplanar } from "./coplanarFix";
+import { levelTiles, packPlain } from "./levelTiles";
 import { blankColumn } from "../../shared/facadeVariety";
 
 export interface BuildingJson { id: string; name?: string; footprint: [number, number][]; holes?: [number, number][][]; height: number }
@@ -47,7 +48,8 @@ function massEntranceWalls(mass: Massing | undefined, baseY: number): EntranceWa
 
 /** Index neighboring shells by occupied chunks so doors avoid party walls and overlapping wings. */
 export function entranceObstacles(data: readonly BuildingJson[], specs: ReadonlyMap<string, SpecJson>, heightAt: HeightAt): NeighborAt {
-  const chunks = new Map<string, { id: string; wall: EntranceWall }[]>();
+  const chunks = new Map<number, { id: string; wall: EntranceWall; x0: number; x1: number; z0: number; z1: number }[]>();
+  const key = (cx: number, cz: number): number => cx * 4096 + cz;
   for (const b of data) {
     const baseY = buildingBase(b.footprint, heightAt).baseY;
     const mass = specs.get(b.id)?.massing;
@@ -56,17 +58,23 @@ export function entranceObstacles(data: readonly BuildingJson[], specs: Readonly
       foot: baseY - CONFIG.terrain.buildingSkirt, top: baseY + (mass?.shellHeight ?? Math.max(b.height, CONFIG.entrances.siting.minimumShellHeight)) });
     for (const wall of shells) {
       const xs = wall.ring.map(([x]) => x), zs = wall.ring.map(([, z]) => z);
-      const lo = chunkOf({ x: Math.min(...xs), z: Math.min(...zs) }), hi = chunkOf({ x: Math.max(...xs), z: Math.max(...zs) });
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), entry = { id: b.id, wall, x0, x1, z0, z1 };
+      const lo = chunkOf({ x: x0, z: z0 }), hi = chunkOf({ x: x1, z: z1 });
       for (let cx = lo.cx; cx <= hi.cx; cx++) for (let cz = lo.cz; cz <= hi.cz; cz++) {
-        const k = chunkKey(cx, cz);
+        const k = key(cx, cz);
         if (!chunks.has(k)) chunks.set(k, []);
-        chunks.get(k)!.push({ id: b.id, wall });
+        chunks.get(k)!.push(entry);
       }
     }
   }
+  // Everyone who walks asks this every frame, so it makes no garbage.
   return (x, z, y, except) => {
-    const { cx, cz } = chunkOf({ x, z });
-    return chunks.get(chunkKey(cx, cz))?.some(({ id, wall }) => id !== except && entranceWallContains(wall, x, z, y)) ?? false;
+    const near = chunks.get(key(Math.floor(x / CHUNK_SIZE), Math.floor(z / CHUNK_SIZE)));
+    if (near) for (let i = 0; i < near.length; i++) {
+      const e = near[i]!;
+      if (x >= e.x0 && x <= e.x1 && z >= e.z0 && z <= e.z1 && e.id !== except && entranceWallContains(e.wall, x, z, y)) return true;
+    }
+    return false;
   };
 }
 
@@ -130,7 +138,13 @@ function* buildingSteps(walls: MeshData, roofs: MeshData, b: BuildingJson, spec:
   for (const door of entrances) addSitedEntranceDoor(roofs, door, spec?.family);
   const key = facadeKey(spec?.wall ?? "brick_red", spec?.trim ?? "limestone", spec?.family);
   const solidColumn = spec?.wall.startsWith("var_") ? (o: FacadeOpening) => blankColumn(o.x, o.z) : undefined;
-  const facade = { solidColumn, blocked: solidColumn, groundAt, foundation: [...wallPalette(key.wall).base, 1], window: CONFIG.facadeStyles.window[key.style], entrances,
+  // Blank panels need the same wall tile without a window. Share it by
+  // material across the chunk, including per-volume and ground-floor overrides.
+  const blankFor = wallsFor && ((wall?: string) => {
+    const source = wall ? facadeKey(wall, spec?.trim ?? "limestone", spec?.family) : key;
+    return wallsFor({ ...source, style: "none" });
+  });
+  const facade = { blankFor, brickWall: key.wall.startsWith("brick_") || key.wall === "var_house_brick", solidColumn, blocked: solidColumn, groundAt, foundation: [...wallPalette(key.wall).base, 1], window: CONFIG.facadeStyles.window[key.style], entrances,
     textureMeters: masonryTexture(key.wall),
     wallsFor: (wall: string) => {
       const alt = facadeKey(wall, spec?.trim ?? "limestone", spec?.family);
@@ -152,14 +166,18 @@ function* buildingSteps(walls: MeshData, roofs: MeshData, b: BuildingJson, spec:
   const floorH = clamp((eaveY - baseY) / floors, F.minFloor, F.maxFloor);
   const openings = entrances.map(doorOpening);
   const banded = !mass && (spec?.parts?.includes("P05") || spec?.parts?.includes("P06"));
-  const surface = { ...facade, start: baseY, bottom, top: eaveY, floors, bayWidth: spec?.bayWidth ?? F.bayWidth,
+  const upper = blankFor?.();
+  const blank = upper && { upper, ground: spec?.groundWall && blankFor ? blankFor(spec.groundWall) : upper };
+  const surface = { ...facade, blank, start: baseY, bottom, top: eaveY, floors, bayWidth: spec?.bayWidth ?? F.bayWidth,
     groundWindows: spec?.groundWall ? facade.wallsFor(spec.groundWall).data : undefined,
     recordWindow: banded ? (opening: FacadeOpening) => openings.push(opening) : undefined };
   if (!mass && spec?.parts?.includes("P05")) surface.groundAt = (x, z) => Math.max(groundAt(x, z), baseY + K.plinthH);
   addSitedWalls(walls, roofs, b.footprint, surface);
   b.holes?.forEach((h) => addSitedWalls(walls, roofs, h, { ...surface, hole: true }));
   if (gable && plan && spec?.roof === "hip") addHipRoof(roofs, plan, eaveY, ridge, F.roofSlate);
-  else if (gable && plan) addGableRoof(roofs, plan, eaveY, ridge, F.roofSlate);
+  else if (gable && plan) addGableRoof(roofs, plan, eaveY, ridge, F.roofSlate, undefined, upper && {
+    data: upper, width: surface.bayWidth, height: (eaveY-baseY)/floors,
+  });
   else addFlatRoof(roofs, b.footprint, b.holes ?? [], eaveY, F.roofFlat, earcut);
   if (shellHeight === undefined) addParts(roofs, b, spec?.parts ?? [], { baseY, topY, eaveY, floorH, gable }, entrances[0], openings);
   return entrances;
@@ -205,9 +223,9 @@ export function appendBuildingShadow(shadow: MeshData, b: BuildingJson, spec: Sp
 }
 
 export function* generateBuildingChunk(list: readonly BuildingJson[], specs: ReadonlyMap<string, SpecJson>,
-  heightAt: HeightAt, neighborAt: NeighborAt): Generator<void, CachedBuildingChunk> {
+  heightAt: HeightAt, neighborAt: NeighborAt, lite = false): Generator<void, CachedBuildingChunk> {
   const walls = new Map<string, { key: FacadeKey; data: MeshData }>();
-  const roofs = emptyMesh();
+  const roofs: MeshData = { ...emptyMesh(), farOnly: lite };
   const shadowHull = emptyMesh();
   const entrances: BuildingEntrance[] = [];
   const signs: PlacedSign[] = [];
@@ -232,11 +250,16 @@ export function* generateBuildingChunk(list: readonly BuildingJson[], specs: Rea
     yield;
   }
   const layers = [...[...walls].map(([id, w]) => ({ mesh: w.data, material: id })),
-    ...([["roof", roofs], ["detail", roofs.detail], ["accent", roofs.accent], ["glass", roofs.glass]] as const)
+    ...([["roof", roofs], ["detail", roofs.detail], ["accent", roofs.accent], ["glass", roofs.glass], ["detail", roofs.near]] as const)
       .flatMap(([material, mesh]) => (mesh ? [{ mesh, material }] : []))];
   separateCoplanar(layers);
   yield;
   const casters = shadowHull;
+  const tiles: NonNullable<CachedBuildingChunk["tiles"]> = [];
+  if (roofs.near || roofs.far) for (const { near, far } of levelTiles(roofs, CONFIG.siteLod.tileM)) {
+    tiles.push({ near: near && packPlain(near), far: far && packPlain(far) });
+    yield;
+  }
   const packedWalls: CachedBuildingChunk["walls"] = [];
   for (const [id, w] of walls) {
     if (!w.data.indices.length) continue;
@@ -248,6 +271,8 @@ export function* generateBuildingChunk(list: readonly BuildingJson[], specs: Rea
     roofs: packMesh(roofs),
     lamps: roofs.lamps?.indices.length ? packMesh(roofs.lamps) : undefined,
     glass: roofs.glass?.indices.length ? packMesh(roofs.glass) : undefined,
+    solid: roofs.solid?.indices.length ? packMesh(roofs.solid) : undefined,
+    tiles: tiles.length ? tiles : undefined,
     roofDetail: roofs.detail?.indices.length ? packMesh(roofs.detail) : null,
     roofAccent: roofs.accent?.indices.length ? packMesh(roofs.accent) : null,
     signs,

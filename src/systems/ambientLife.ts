@@ -1,3 +1,4 @@
+import { worldJson } from "../core/worldJson";
 import type { Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
@@ -178,12 +179,10 @@ export async function loadAmbientLife(
 ): Promise<AmbientLife> {
   let trees: TreeLite[] = [], buildings: { id: string; footprint: [number, number][] }[] = [];
   try {
-    const res = await fetch("/world/trees.json");
-    if (res.ok) trees = ((await res.json()) as { trees: TreeLite[] }).trees;
+    trees = (await worldJson<{ trees: TreeLite[] }>("trees.json")).trees;
   } catch { /* no trees: squirrels just run off, no leaves */ }
   try {
-    const res = await fetch("/world/buildings.json");
-    if (res.ok) buildings = await res.json();
+    buildings = await worldJson("buildings.json");
   } catch { /* no buildings: nothing to keep squirrels out of */ }
   // Same trees the renderer draws: broadleaf, in the play zone, clear of buildings, at the same enlarged size. Otherwise squirrels run up trees that are not there.
   const T = CONFIG.trees, footprints = buildings.map((b) => b.footprint);

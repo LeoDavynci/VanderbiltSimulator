@@ -4,6 +4,7 @@ import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import { gridSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import { slabSpan } from "./buildingMassing";
+import { gardenSeats } from "./gardenFurniture";
 
 const M = CONFIG.massing, F = CONFIG.furniture;
 
@@ -42,5 +43,5 @@ function slabSeats(mass: Massing, slab: Slab, baseY: number, groundAt: (x: numbe
 
 /** Every outdoor seat one building's massing draws. baseY and groundAt are the ones its mesh is built with. */
 export function massingSeats(mass: Massing, baseY: number, groundAt: (x: number, z: number) => number): FurnitureSeat[] {
-  return [...tableSeats(mass, baseY), ...(mass.slabs ?? []).flatMap((slab) => (slab.sit ? slabSeats(mass, slab, baseY, groundAt) : []))];
+  return [...tableSeats(mass, baseY), ...gardenSeats(mass, baseY, groundAt), ...(mass.slabs ?? []).flatMap((slab) => (slab.sit ? slabSeats(mass, slab, baseY, groundAt) : []))];
 }

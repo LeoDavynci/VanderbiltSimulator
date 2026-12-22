@@ -15,14 +15,27 @@ export function signedDistToFootprint(x: number, z: number, f: readonly Pt[]): n
   return pointInPolygon(x, z, f) ? -d : d;
 }
 
+const boundsOf = new WeakMap<readonly (readonly Pt[])[], Float64Array>(); // minX, maxX, minZ, maxZ per footprint: every tree asks about every building
+function footprintBounds(footprints: readonly (readonly Pt[])[]): Float64Array {
+  let b = boundsOf.get(footprints);
+  if (!b) {
+    b = new Float64Array(footprints.length * 4);
+    for (let i = 0; i < footprints.length; i++) {
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const [px, pz] of footprints[i]!) { x0 = Math.min(x0, px); x1 = Math.max(x1, px); z0 = Math.min(z0, pz); z1 = Math.max(z1, pz); }
+      b.set([x0, x1, z0, z1], i * 4);
+    }
+    boundsOf.set(footprints, b);
+  }
+  return b;
+}
+
 /** Pure: true when a tree's crown (radius scaled by crownFrac) would overlap any footprint. Boxes speed up the common miss. */
 export function treeHitsBuilding(x: number, z: number, crownRadius: number, footprints: readonly (readonly Pt[])[], crownFrac: number): boolean {
-  const r = crownRadius * crownFrac;
-  for (const f of footprints) {
-    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-    for (const [px, pz] of f) { x0 = Math.min(x0, px); x1 = Math.max(x1, px); z0 = Math.min(z0, pz); z1 = Math.max(z1, pz); }
-    if (x < x0 - r || x > x1 + r || z < z0 - r || z > z1 + r) continue;
-    if (signedDistToFootprint(x, z, f) < r) return true;
+  const r = crownRadius * crownFrac, b = footprintBounds(footprints);
+  for (let i = 0; i < footprints.length; i++) {
+    if (x < b[i * 4]! - r || x > b[i * 4 + 1]! + r || z < b[i * 4 + 2]! - r || z > b[i * 4 + 3]! + r) continue;
+    if (signedDistToFootprint(x, z, footprints[i]!) < r) return true;
   }
   return false;
 }
