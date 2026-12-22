@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { NullEngine, Scene } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { EVENT_PAVILION, MONUMENTS, PARK_PATHS, RETIRED_PATHS, inParkClearing, parkBenches, parkPlaces, parkTrees, promenadePlanters } from "../../shared/centennialPark";
 import { buildSegIndex, clearance, type PathLike } from "../../src/props/streetProps";
@@ -6,6 +7,7 @@ import { parkPlanting } from "../../src/props/parkPlanting";
 import { addCentennialBuilding } from "../../src/world/centennialBuildings";
 import { emptyMesh, type MeshData } from "../../src/world/buildingGeometry";
 import { monumentParts } from "../../src/world/centennialMonuments";
+import { flowerLevels } from "../../src/world/streetProps";
 import { Sculpt } from "../../src/world/sculptKit";
 
 const paths = JSON.parse(readFileSync("public/world/paths.json", "utf8")) as (PathLike & { id: string })[];
@@ -46,6 +48,12 @@ describe("Centennial Park landmarks", () => {
     for (const { x, z } of [EVENT_PAVILION, ...MONUMENTS.filter((m) => m.kind === "swiftBench" || m.kind === "suffrage")]) expect(inParkClearing(x, z)).toBe(true);
     expect(inParkClearing(-866, 29)).toBe(false); // Great Lawn
     expect(inParkClearing(0, 0)).toBe(false); // campus
+  });
+
+  it("keeps the flowers cheap enough for a whole garden in view", () => {
+    const engine = new NullEngine(), [near] = flowerLevels(new Scene(engine)), blooming = parkPlanting().filter((p) => p.bloom).reduce((n, p) => n + (p.mass ? 2 : 1), 0);
+    expect((near!.getTotalIndices() / 3) * blooming).toBeLessThan(750_000);
+    engine.dispose();
   });
 
   it("plants the beds the same way every time", () => {

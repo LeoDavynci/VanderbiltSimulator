@@ -91,12 +91,12 @@ function merged(name: string, parts: Mesh[]): Mesh {
 
 // Unit meshes sit on y=0.
 // Flower heads scattered from the crown to near the ground of a unit shrub (centre y 0.4, half width 0.5, half height 0.38), tinted per instance.
-function flowerLevels(scene: Scene): Mesh[] {
+export function flowerLevels(scene: Scene): Mesh[] {
   const F = CONFIG.ground.cover.shrubs.flowers;
   return [F.count, Math.ceil(F.count / 3)].map((count, level) => merged(`street_flower_${level}`, Array.from({ length: count }, (_, i) => {
     // Even steps in height with a golden-angle turn, jittered so no ring or spiral shows.
     const up = 0.95 - (i + rand01(1, i) * 0.8) / count * 1.45, ring = Math.sqrt(1 - up * up), turn = i * 2.39996 + rand01(2, i);
-    const head = MeshBuilder.CreateSphere("f", { diameter: F.size * (0.8 + 0.4 * rand01(3, i)) * (level ? 1.5 : 1), segments: level ? 2 : 4 }, scene);
+    const head = MeshBuilder.CreateIcoSphere("f", { radius: F.size * (0.4 + 0.2 * rand01(3, i)) * (level ? 1.5 : 1), subdivisions: 1, flat: false }, scene); // 20 triangles: a garden shows over a thousand of these shrubs
     head.position.set(Math.cos(turn) * ring * (0.5 + F.lift), 0.4 + up * (0.38 + F.lift), Math.sin(turn) * ring * (0.5 + F.lift));
     head.bakeCurrentTransformIntoVertices();
     return paint(head, [1, 1, 1]);
