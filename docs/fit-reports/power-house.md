@@ -80,6 +80,10 @@ Adjusted the alley door finish and modeled the infill, paired shutters, roof dru
 
 Moved the west supports and bracing 1.2 m inboard under the cooling deck to clear the diagonal from the east lane. The wider alley apron now wraps around the board fence. Added parking stripes, stack bases, masonry courses in the infilled opening, a door light, transom, downpipes and parking signs. The photo shows the signs but the small print is estimated. The original score has not been updated.
 
+## 2026-12-22 gated access
+
+Extended the board fence to the alley wall and closed the south lane to the switchyard fence. A sliding gate gives access from the east lane. The gate and fence returns are gameplay additions. No new score.
+
 ## Still open
 
 The four tall stacks and the switchyard belong to the adjacent plant. The west face shows cladding and a downpipe, so the suggested four windows were omitted. Retained the photographed block infill and door position. Hidden roof equipment, the bridge section and spacing of the parking bays are estimates. The far corners of the cladding remain hard to see.

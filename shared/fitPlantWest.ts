@@ -1,5 +1,5 @@
 import type { FeatureWindow, FittedBeam, Massing, Slab, SlabTone, Tube, Volume } from "./buildingSpecs";
-import { PLANT_GRID, bar, box, boards, plainWindow, rim, skin, steelStair, unit } from "./plantKit";
+import { PLANT_GRID, plantFence, plantGates, bar, box, boards, plainWindow, rim, skin, steelStair, unit } from "./plantKit";
 
 // Chilled water and generator plant on 24th Ave (way/544662576, no OSM name) and the walled switchyard that fills the south half of its
 // OSM outline. Photos: data/reference/plant-west (Google Earth October 2025, Street View January 2025). The roof is 13.3 m by lidar.
@@ -129,10 +129,11 @@ const tubes: Tube[] = [
   ...duct.slice(1).map((to, i): Tube => ({ from: duct[i]!, to, radius: 1, tone: "stadiumWhite" })),
   // Two duct elbows beside the penthouse.
   ...[201.4, 204.6].map((w): Tube => ({ from: [-274.4, w, TOP + 0.3], to: [-271.6, w, TOP + 1.5], radius: 1.1, tone: "recUnit", mouth: "recSlot" })),
-  ...[166.55, 170.95].map((w): Tube => ({ from: [-274.4, w, -0.4], to: [-274.4, w, 1.15], radius: 0.12, tone: "recYellow" })), // bollards flanking the opening
+  ...[plantGates.drive.start, plantGates.drive.end].map((w): Tube => ({ from: [-274.4, w, -0.4], to: [-274.4, w, 1.15], radius: 0.12, tone: "recYellow" })), // bollards flanking the opening
   { from: [-286, 262.6, GROUND], to: [-286, 262.6, GROUND + 10], radius: 0.25, endRadius: 0.18, tone: rust }, // tall rust line pole
 ];
 
+const { drive, walk } = plantGates;
 const fence = "blairDark" as const;
 const yard: Slab[] = [
   // Brown board fence, stepped with the slope of 24th Ave: about 3 m above the pavement.
@@ -148,7 +149,7 @@ const yard: Slab[] = [
   // Signs on the board fence by its vehicle gate, and on the yard gate; the pedestrian gate has a tall black frame.
   box([-290.16, -290.1], [258.8, 259.2], 4.4, 4.95, "cupRed"), box([-290.16, -290.1], [260.4, 261], 4.25, 4.65, "cupRed"), box([-290.16, -290.1], [263.4, 264.2], 4.5, 4.9, "stadiumWhite"),
   box([-275.19, -275.1], [172.5, 173.2], 1.25, 1.65, "garlandMaroonDeep"), box([-275.19, -275.1], [172.55, 173.15], 0.55, 1.2, "cupRed"), box([-275.19, -275.1], [174, 174.45], 1.1, 1.65, "recYellow"),
-  ...[174.8, NORTH].map((w) => box([-275.18, -275.04], [w - 0.06, w + 0.06], -0.4, 2.7, "recIron")), box([-275.18, -275.04], [174.8, NORTH], 2.6, 2.72, "recIron"),
+  ...[walk.start, walk.end].map((w) => box([-275.18, -275.04], [w - 0.06, w + 0.06], -0.4, 3.1, "recIron")), box([-275.18, -275.04], [walk.start, walk.end], 3.1, 3.22, "recIron"),
   ...transformers, box([-287.6, -285.8], [222.6, 224.4], GROUND - 0.4, GROUND + 1.4, "sportsplexSage"), box([-283.8, -281.8], [225.4, 227.2], GROUND - 0.4, GROUND + 1.4, "sportsplexSage"),
 ];
 
@@ -166,10 +167,11 @@ export const PLANT_WEST: Massing = {
   ],
   tubes,
   fences: [
-    // Leave the service gate partly open for play. The separate pedestrian frame opens beside it.
-    { points: [[-275.1, 174.8], [-275.1, 170.95]], height: 2.1, pitch: 0.14 },
-    { points: [[-275.1, 166.55], [-275.1, 164.8]], height: 2.1, pitch: 0.14 },
-    { points: [[-254.3, 212.2], [-240.2, 212.2], [-240.2, 229.2], [-253, 229.6], [-253, 231.5]], height: 2.4, pitch: 0.2 }, // north end of the switchyard
+    { ...plantFence, points: [[drive.u, drive.end], [walk.u, walk.start]] },
+    { ...plantFence, points: [[walk.u, walk.end], [INNER, NORTH]] },
+    // Close the trailer side all the way to the boiler wall.
+    { ...plantFence, points: [[drive.u, drive.start], [drive.u, 164.8], [-233.3, 164.8], [-233.3, 172.1]] },
+    { ...plantFence, points: [[-254.6, 211.85], [-240.2, 212.2], [-240.2, 229.2], [-253.3, 229.6], [-253.3, 261.1]] },
   ],
   signs: [{ u: -275.16, w: 172.85, y0: 1.75, width: 3.6, height: 0.32, flip: true, text: "VANDERBILT UNIVERSITY", bg: "#16161a", fg: "#d8c690" }],
   groundPaint: [

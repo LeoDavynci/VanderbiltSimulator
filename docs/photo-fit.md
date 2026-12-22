@@ -215,4 +215,4 @@ Round one scored [Power House](fit-reports/power-house.md) 82/100, [24th Avenue 
 
 [The Johnson Center](fit-reports/bishop-johnson.md) retains the original wing heights. [Vanderbilt's porch photograph](https://cdn.vanderbilt.edu/vu-URL/wp-content/uploads/sites/108/2019/03/19202151/BCC-134.jpg) informed the porch, front gable and windows. The new model replaces a spurious tower with the flat roof visible in the overhead view. The original scored 42/100.
 
-At the utility buildings, the plant gate now stands partly open, the cooling tower supports clear the diagonal drive and a brick walk leads to the Bryan garden door. The gate opening is a gameplay choice. The four refinements were not re-scored.
+At the utility buildings, the plant gates now start closed, the cooling tower supports clear the diagonal drive and a brick walk leads to the Bryan garden door. Press E on foot at the drive, pedestrian gate or east lane to enter or leave. Each gate closes after the player moves away. The four refinements were not re-scored.

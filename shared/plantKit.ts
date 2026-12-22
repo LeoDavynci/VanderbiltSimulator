@@ -5,6 +5,14 @@ import type { FeatureWindow, FittedBeam, Slab, SlabTone } from "./buildingSpecs"
 // Plan positions were traced from the October 2025 top views (data/reference/power-house, plant-west, bryan-building), good to about 0.5 m.
 export const PLANT_GRID = 60;
 
+// Fixed fence runs and sliding leaves share their jambs in the plant grid.
+export const plantGates = {
+  drive: { u: -275.1, start: 167.1, end: 170.95, slide: 1 },
+  walk: { u: -275.1, start: 174.8, end: 176.1, slide: -1 },
+  east: { u: -180.5, start: 222, end: 226, slide: -1 },
+} as const;
+export const plantFence = { height: 2.85, pitch: 0.16 };
+
 type Span = [number, number];
 type Spot = [u: number, w: number, y: number];
 

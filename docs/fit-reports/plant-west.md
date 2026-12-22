@@ -79,6 +79,10 @@ Aligned the entry stair to the measured grade and door threshold. Filled the sou
 
 Opened 4.4 m of the service drive and 1.18 m between the pedestrian gateposts. Moved the bollards and signs to the sides and removed the estimated fence returns across the trailer routes. The southern switchyard fence stays closed. Added the wall light and door placard from sv-nw, the parking lines from sv-w and separate surfaces for the drive and entry walk. Fixes were not re-scored.
 
+## 2026-12-22 gated access
+
+The two 24th Avenue gates now start closed and slide open on E from either side. Extended the north fence behind the trailers and closed the east edge of the switchyard. The switchyard itself stays fenced off. No new score.
+
 ## Still open
 
-The game leaves the service gate partly open for access. Street View shows it closed. Parking bay spacing, yard equipment positions and gravel color are approximate. The hall corner is partly obscured. The aerial and street views support the existing five stacks and horizontal panel joints.
+Parking bay spacing, yard equipment positions and gravel color are approximate. The hall corner is partly obscured. The aerial and street views support the existing five stacks and horizontal panel joints.

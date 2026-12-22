@@ -1,5 +1,5 @@
 import type { FittedBeam, Massing, Slab, SlabTone, Tube, Volume } from "./buildingSpecs";
-import { PLANT_GRID, bar, box, boards, plainWindow, rim, skin, steelStair, truss, unit } from "./plantKit";
+import { PLANT_GRID, plantFence, plantGates, bar, box, boards, plainWindow, rim, skin, steelStair, truss, unit } from "./plantKit";
 
 // Power House (way/544662573), the university's boiler plant on the alley south of Sarratt. Photos: data/reference/power-house
 // (Google Earth October 2025, Street View January 2025 and March 2026). Eave heights are lidar, openings are measured from Street View.
@@ -7,6 +7,7 @@ import { PLANT_GRID, bar, box, boards, plainWindow, rim, skin, steelStair, truss
 const BRICK = "brick_law_plain", TAN = "metal_plant_tan", DARK = "metal_plant_dark", SHUTTER = "shutter_plant";
 const STEEL: SlabTone = "sportsplexBlue"; // blue grey painted steel of the cooling tower
 const RUST: SlabTone = "zerfossRust";
+const { east } = plantGates;
 const ALLEY = 172.9; // north wall line of the brick block
 
 type Span = [number, number];
@@ -117,9 +118,9 @@ const yard: Slab[] = [
   ...GREY.u.flatMap((u, i) => GREY.w.map((w, j) => box([u - (i ? 0.4 : 0), u + (i ? 0 : 0.4)], [w - (j ? 0.4 : 0), w + (j ? 0 : 0.4)], 0.4, GREY.low, "recIron"))),
   ...rim(GREY.u, GREY.w, GREY.low - 0.35, "recIron", 0.35, 0.3),
   // Black board fence on the alley and round the stilts.
-  ...boards([-196.4, -187.5], [165.55, 165.67], -0.3, 3, DARK, "recIron"), ...boards([-187.5, -178.6], [165.55, 165.67], -0.3, 3.6, DARK, "recIron"),
-  ...boards([-178.7, -178.58], [165.6, 186], -0.3, 3.7, DARK, "recIron"), ...boards([-178.7, -176.8], [186, 186.12], -0.3, 4.1, DARK, "recIron"),
-  ...boards([-176.92, -176.8], [186.1, 203], -0.3, 4.3, DARK, "recIron"),
+  ...boards([-196.4, -187.5], [165.55, 165.67], -0.3, 4.7, DARK, "recIron"), ...boards([-187.5, -178.6], [165.55, 165.67], -0.3, 5.1, DARK, "recIron"),
+  ...boards([-178.7, -178.58], [165.6, 186], -0.3, 5.1, DARK, "recIron"), ...boards([-178.7, -176.8], [186, 186.12], -0.3, 5.1, DARK, "recIron"),
+  ...boards([-176.92, -176.8], [186.1, 203], -0.3, 5.1, DARK, "recIron"),
   // Dumpster enclosure at the yard gate.
   ...[[[-245.5, -245.2], [153.5, 161]], [[-238.3, -238], [153.5, 161]], [[-245.5, -238], [153.2, 153.5]]].map(([u, w]): Slab =>
     ({ u: u as Span, w: w as Span, h: 2.3, onGround: true, tone: "brick", cap: true, capTone: "rowConcrete" })),
@@ -182,7 +183,11 @@ export const POWER_HOUSE: Massing = {
   tubes,
   signs: [-206.5, -202.55].map((u) => ({ u, w: ALLEY - 0.04, axis: "w", flip: true,
     y0: 1.55, width: 0.53, height: 0.48, text: "NO", subtitle: "PARKING", fg: "#a43123", bg: "#f5f2e8" })),
-  fences: [{ points: [[-233.3, 171.8], [-233.3, 164.8]], height: 1.9, pitch: 0.14 }], // yard gate; the yard stays open round its north end
+  fences: [
+    { ...plantFence, points: [[-193.3, ALLEY], [-193.3, 165.6]] },
+    { ...plantFence, points: [[-176.86, 202.9], [east.u, 206], [east.u, east.start]] },
+    { ...plantFence, points: [[east.u, east.end], [east.u, 230], [-198, 230], [-218, 230], [-240.2, 229.2]] },
+  ],
   groundPaint: [
     { points: [[-257.2, 165], [-233, 165], [-233, 195], [-215, 195], [-215, 203.8], [-198, 203.8], [-198, 231.5], [-240.1, 231.5], [-240.1, 211.6], [-254.4, 211.6], [-254.4, 195.4], [-257.2, 195.4]], tone: "paving", layer: 0, paved: true },
     { points: [[-198, 223.6], [-186, 223.6], [-186, 206], [-180.5, 206], [-180.5, 226], [-184, 229.6], [-198, 231.5]], tone: "paving", layer: 0, paved: true },
