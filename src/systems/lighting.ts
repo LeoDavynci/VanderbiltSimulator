@@ -1,4 +1,4 @@
-import { CascadedShadowGenerator, Color3, DirectionalLight, HemisphericLight, Matrix, Mesh, RenderTargetTexture, type AbstractMesh, type Camera, Scene, ShadowGenerator, StandardMaterial, Vector3 } from "@babylonjs/core";
+import { Color3, DirectionalLight, HemisphericLight, Mesh, RenderTargetTexture, type AbstractMesh, Scene, ShadowGenerator, StandardMaterial, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { isShadowCaster, isShadowReceiver } from "./shadowRules";
@@ -10,18 +10,14 @@ import type { TimeOfDay } from "./timeOfDay";
 
 const L = CONFIG.lighting;
 const F = CONFIG.shadowFx;
-const CACHE_LIGHT_DOT = Math.cos(F.cacheLightAngleDeg * Math.PI / 180);
+const LIGHT_STEP_DOT = Math.cos(F.lightStepDeg * Math.PI / 180);
 
-// Sun and moon by time of day, ambient fill, sky and fog color, and a shadow map that follows the player.
+// Sun and moon by time of day, ambient fill, sky and fog color, and a shadow map that is drawn rarely and reused.
 export class Lighting implements System {
   readonly sun: DirectionalLight;
   private ambient: HemisphericLight;
   private shadows: ShadowGenerator | null = null;
-  private cascaded = false;
-  private shadowCache = {
-    camera: null as Camera | null, view: Matrix.Zero(), projection: Matrix.Zero(), focus: Vector3.Zero(), light: Vector3.Zero(),
-    dirty: true, refreshAt: 0, moveRefreshAt: 0, settleAt: 0, gameTime: -1,
-  };
+  private shadowCache = { center: new Vector3(), dirty: true, settled: false, at: -Infinity };
   private dome: SkyDome;
   private elapsed = 0;
   private wx: WeatherEffects = NEUTRAL_EFFECTS;
@@ -33,44 +29,28 @@ export class Lighting implements System {
   private lastFogMul = 1;
   private lastCamH = -9999;
   private readonly lastFwd = new Vector3(0, 0, 1);
-  private readonly sunDirScratch = new Vector3();
+  private readonly lightDir = new Vector3(0, -1, 0); // where the light should point now; the sun follows in steps, with the shadow map
   private readonly sunColorScratch = new Color3();
   private readonly ambientColorScratch = new Color3();
-  private readonly snapCenterScratch = new Vector3();
 
-  /** shadowScale, cascades, shadowsOn, simpleClouds and brightness (a light multiplier, above 1 on phones) come from the quality tier and only apply at construction. */
-  constructor(private scene: Scene, private time: TimeOfDay, private focus: () => Vector3, shadowScale = 1, cascades: number = F.cascadeCount, shadowsOn = true, simpleClouds = false, private brightness = 1) {
+  /** shadowScale, shadowsOn, simpleClouds and brightness (a light multiplier, above 1 on phones) come from the quality tier and only apply at construction. */
+  constructor(private scene: Scene, private time: TimeOfDay, private focus: () => Vector3, private groundAt: (x: number, z: number) => number, shadowScale = 1, shadowsOn = true, simpleClouds = false, private brightness = 1) {
     this.ambient = new HemisphericLight("ambient", new Vector3(0, 1, 0), scene);
     this.ambient.groundColor = new Color3(...L.groundColor);
     this.sun = new DirectionalLight("sun", new Vector3(0, -1, 0), scene);
     this.sun.autoUpdateExtends = false;
-    const e = L.shadowHalfExtent;
-    this.sun.orthoLeft = -e; this.sun.orthoRight = e; this.sun.orthoTop = e; this.sun.orthoBottom = -e;
     this.sun.shadowMinZ = 1;
     this.sun.shadowMaxZ = L.sunDistance * 2;
 
     // Skip allocating the shadow map and registering chunk meshes when shadows are disabled (mobile).
     if (shadowsOn) {
-      // Cascades follow the active camera; with no camera yet (or cascades off) use the single follow-player map.
-      let sg: ShadowGenerator;
-      if (F.cascades && scene.activeCamera) {
-        const c = new CascadedShadowGenerator(Math.round(F.cascadeMapSize * shadowScale), this.sun);
-        c.numCascades = Math.max(2, cascades); // Babylon needs at least 2 cascades
-        c.lambda = F.cascadeLambda;
-        c.shadowMaxZ = F.cascadeDistance;
-        c.stabilizeCascades = true; // stops shimmer when the camera turns
-        c.bias = F.cascadeBias / shadowScale; // Coarser shadow maps need more depth bias to prevent self-shadowing stripes.
-        c.normalBias = F.cascadeNormalBias;
-        sg = c;
-        this.cascaded = true;
-      } else {
-        sg = new ShadowGenerator(Math.round(L.shadowMapSize * shadowScale), this.sun);
-        sg.bias = L.shadowBias;
-        sg.normalBias = L.normalBias;
-      }
+      const sg = new ShadowGenerator(Math.round(L.shadowMapSize * shadowScale), this.sun);
+      sg.bias = L.shadowBias / shadowScale; // coarser shadow maps need more depth bias to prevent self-shadowing stripes
+      sg.normalBias = L.normalBias / shadowScale;
       sg.usePercentageCloserFiltering = true;
       sg.filteringQuality = ShadowGenerator.QUALITY_LOW; // The 1x1 PCF kernel keeps cast shadow edges crisp.
       sg.transparencyShadow = false;
+      sg.getShadowMap()!.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
       this.shadows = sg;
     }
     this.sun.shadowEnabled = shadowsOn; // off skips the whole shadow pass
@@ -83,7 +63,6 @@ export class Lighting implements System {
       scene.meshes.forEach((m) => this.register(m));
       // Merged meshes are renamed after creation, so read the name on the next frame.
       scene.onNewMeshAddedObservable.add((m) => scene.onBeforeRenderObservable.addOnce(() => { if (!m.isDisposed()) this.register(m); }));
-      if (this.cascaded) scene.onBeforeCameraRenderObservable.add((camera) => this.refreshCascades(camera));
     }
     this.apply();
   }
@@ -103,37 +82,23 @@ export class Lighting implements System {
     if (isShadowReceiver(m.name)) m.receiveShadows = true;
   }
 
-  private refreshCascades(camera: Camera): void {
-    if (this.indoors || !this.sun.shadowEnabled || !this.scene.shadowsEnabled || !this.shadows) return;
-    const map = this.shadows.getShadowMap();
+  /** Redraws the shadow map only when it no longer fits. The light may not move in between, or it would slide off its own map. */
+  private refreshShadows(): void {
+    const map = this.shadows?.getShadowMap();
     if (!map) return;
-    const cache = this.shadowCache;
-    if (map.refreshRate !== RenderTargetTexture.REFRESHRATE_RENDER_ONCE) {
-      map.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
-      cache.dirty = true;
-    }
-    const now = performance.now() / 1000;
-    const view = camera.getViewMatrix(), projection = camera.getProjectionMatrix(), focus = this.focus();
-    const moved = camera !== cache.camera || !view.equalsWithEpsilon(cache.view, F.cacheMotionEpsilon)
-      || !projection.equals(cache.projection) || !focus.equalsWithEpsilon(cache.focus, F.cacheMotionEpsilon);
-    // Tree and prop instances may refill on the next tick after the camera stops.
-    if (moved) cache.settleAt = this.elapsed + CONFIG.props.refillSec;
-    const settling = this.elapsed < cache.settleAt && this.elapsed !== cache.gameTime;
-    const lightMoved = Vector3.Dot(this.sun.direction, cache.light) < CACHE_LIGHT_DOT;
-    if (!cache.dirty && !lightMoved) {
-      if ((moved || settling) && now < cache.moveRefreshAt) return;
-      if (!moved && !settling && now < cache.refreshAt) return;
-    }
-
-    cache.camera = camera;
-    cache.view.copyFrom(view);
-    cache.projection.copyFrom(projection);
-    cache.focus.copyFrom(focus);
-    cache.light.copyFrom(this.sun.direction);
-    cache.gameTime = this.elapsed;
-    cache.refreshAt = now + F.cacheSec;
-    cache.moveRefreshAt = now + F.minRefreshSec;
-    cache.dirty = false;
+    const c = this.shadowCache, now = performance.now() / 1000, eye = this.scene.activeCamera?.globalPosition ?? this.focus();
+    const ground = this.groundAt(eye.x, eye.z);
+    const stale = c.dirty || Math.hypot(eye.x - c.center.x, eye.z - c.center.z) > F.recenterM || Vector3.Dot(this.lightDir, this.sun.direction) < LIGHT_STEP_DOT;
+    if (now - c.at < (stale ? F.minRefreshSec : c.settled ? F.cacheSec : F.settleSec)) return;
+    c.center.set(eye.x, ground, eye.z);
+    c.at = now;
+    c.settled = !stale;
+    c.dirty = false;
+    const e = L.shadowHalfExtent + Math.min(F.maxWidenM, Math.max(0, eye.y - ground - F.recenterM));
+    this.sun.orthoLeft = this.sun.orthoBottom = -e;
+    this.sun.orthoRight = this.sun.orthoTop = e;
+    if (stale) this.sun.direction.copyFrom(this.lightDir);
+    this.sun.position.copyFrom(c.center).subtractInPlace(this.sun.direction.scale(L.sunDistance));
     map.resetRefreshCounter();
   }
 
@@ -178,8 +143,8 @@ export class Lighting implements System {
 
   private apply(): void {
     const s = skyState(this.time.hour);
-    this.sunDirScratch.set(-s.toLight[0], -s.toLight[1], -s.toLight[2]);
-    this.sun.direction.copyFrom(this.sunDirScratch);
+    this.lightDir.set(-s.toLight[0], -s.toLight[1], -s.toLight[2]);
+    if (!this.shadows) this.sun.direction.copyFrom(this.lightDir);
     const wx = this.wx;
     this.sun.intensity = s.sunIntensity * wx.sunMul * this.brightness;
     this.sunColorScratch.set(s.sunColor[0], s.sunColor[1], s.sunColor[2]);
@@ -228,16 +193,10 @@ export class Lighting implements System {
   }
 
   update(dt: number): void {
-    // The shadow volume rides along with the player, snapped to a coarse grid so shadows do not crawl.
     const f = this.focus();
     if (this.indoors) { if (this.time.hour !== this.lastHour) this.applyInterior(); return; }
     this.dome.setTime((this.elapsed += dt) % 100000); // wrapped so float precision holds in long sessions
-    if (!this.cascaded) {
-      const snap = (L.shadowHalfExtent * 2) / L.shadowMapSize * 8;
-      this.snapCenterScratch.set(Math.round(f.x / snap) * snap, f.y, Math.round(f.z / snap) * snap);
-      this.sun.direction.scaleToRef(L.sunDistance, this.sunDirScratch);
-      this.sun.position.copyFrom(this.snapCenterScratch).subtractInPlace(this.sunDirScratch);
-    }
+    this.refreshShadows();
     this.applyIn -= dt;
     const cam = this.scene.activeCamera;
     const fwd = cam?.getForwardRay(1).direction;

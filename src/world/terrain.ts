@@ -1,3 +1,4 @@
+import { worldJson } from "../core/worldJson";
 import { isPeabodyBridgeWay, repairPeabodyTerrainChunk } from "./peabodyBridgeLayout";
 import { grassTexture } from "./groundTextures";
 import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
@@ -12,7 +13,7 @@ import { applyTerrainCuts, cutPaved } from "./terrainCuts";
 import { configuredHoles, cutHoles, type TerrainHole } from "./terrainHoles";
 import { CELLS, decodeChunk, lawnDirtNoise, lawnTint, TerrainHeights, VERTS } from "./terrainMath";
 
-interface Manifest { chunks: { cx: number; cz: number; terrain: string }[] }
+interface Manifest { chunks: { cx: number; cz: number }[] }
 
 export interface Terrain {
   grids: Map<string, Float32Array>;
@@ -31,33 +32,23 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
   let manifest: Manifest;
   const heights = new TerrainHeights();
   try {
-    manifest = (await (await fetch(CONFIG.terrain.manifest)).json()) as Manifest;
-    // Limit in-flight chunk fetches so mobile browsers do not stall opening hundreds of connections at once.
-    const limit = CONFIG.streaming.terrainFetchConcurrency;
-    for (let i = 0; i < manifest.chunks.length; i += limit) {
-      await Promise.all(manifest.chunks.slice(i, i + limit).map(async (c) => {
-        const res = await fetch(`/world/${c.terrain}`);
-        if (!res.ok) throw new Error(`${c.terrain}: ${res.status}`);
-        const grid = decodeChunk(await res.arrayBuffer());
-        heights.set(c.cx, c.cz, repairPeabodyTerrainChunk(c.cx, c.cz, grid));
-      }));
-    }
+    const [m, pack] = await Promise.all([worldJson<Manifest>("terrain.json"), fetch("/world/terrain.bin")]); // the pack is made in vite.config.ts
+    manifest = m;
+    if (!pack.ok || !pack.body) throw new Error(`terrain.bin: ${pack.status}`);
+    const grids = await new Response(pack.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+    const bytes = grids.byteLength / manifest.chunks.length;
+    manifest.chunks.forEach((c, i) => heights.set(c.cx, c.cz, repairPeabodyTerrainChunk(c.cx, c.cz, decodeChunk(grids.slice(i * bytes, (i + 1) * bytes)))));
   } catch (e) {
     console.warn("terrain missing, run npm run data:terrain", e); // missing data must never blank the screen
     return null;
   }
   try {
-    const res = await fetch("/world/paths.json");
-    if (res.ok) {
-      const g = CONFIG.terrain.pathGrade;
-      gradeToPaths(heights, (await res.json()) as GradePath[], { ...g, skip: isPeabodyBridgeWay });
-    }
+    gradeToPaths(heights, await worldJson<GradePath[]>("paths.json"), { ...CONFIG.terrain.pathGrade, skip: isPeabodyBridgeWay });
   } catch (e) {
     console.warn("paths.json missing, terrain keeps its raw slopes", e);
   }
   applyTerrainCuts(heights); // after the path grading, so sunken courts and ramps win
   const mat = new StandardMaterial("terrainMat", scene);
-  mat.maxSimultaneousLights = 2 + CONFIG.night.windows.count;
   mat.diffuseTexture = grassTexture(scene, CONFIG.terrain.color);
   mat.diffuseColor = Color3.White();
   mat.specularColor = Color3.Black();
@@ -127,7 +118,6 @@ function* buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numb
   vd.positions = cut.mesh.positions; vd.normals = cut.mesh.normals; vd.indices = cut.lists[0]!; vd.uvs = cut.mesh.uvs; vd.colors = cut.mesh.colors;
   vd.applyToMesh(mesh);
   mesh.material = mat;
-  mesh.layerMask |= CONFIG.render.windowSpillGroundMask;
   const twin = collisionTwin(mesh, cx, cz, chunkName({ cx, cz }) + "_pick_terrain"); // the name keeps the "_terrain" ending that marks ground
   twin.freezeWorldMatrix();
   mesh.freezeWorldMatrix();
@@ -137,7 +127,6 @@ function* buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numb
   fv.positions = cut.mesh.positions; fv.normals = cut.mesh.normals; fv.indices = cut.lists[1]!; fv.uvs = cut.mesh.uvs; fv.colors = cut.mesh.colors;
   fv.applyToMesh(far);
   far.material = mat;
-  far.layerMask |= CONFIG.render.windowSpillGroundMask;
   far.isPickable = false;
   far.freezeWorldMatrix();
   mesh.addLODLevel(CONFIG.terrain.lodFarM, far);

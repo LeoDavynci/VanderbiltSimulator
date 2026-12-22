@@ -1,3 +1,4 @@
+import { worldJson } from "../core/worldJson";
 import { isTabAudioActive, watchTabAudio } from "../core/audioFocus";
 import { CONFIG } from "../core/config";
 import type { EventBus, GameEvents } from "../core/events";
@@ -158,7 +159,7 @@ export class PlayerAudio implements System {
     eOsc.type = "sawtooth"; eOsc.frequency.value = K.engine.baseHz; eFilt.type = "lowpass"; eFilt.frequency.value = K.engine.cutoff; eGain.gain.value = 0;
     eOsc.connect(eFilt).connect(eGain).connect(this.bus.horns!); eOsc.start();
     this.engine = { gain: eGain, osc: eOsc };
-    try { this.surface = new SurfaceMap((await (await fetch("/world/paths.json")).json()) as SurfacePath[], K.step.hardEdge); } catch { /* no paths: everything is grass */ }
+    try { this.surface = new SurfaceMap(await worldJson<SurfacePath[]>("paths.json"), K.step.hardEdge); } catch { /* no paths: everything is grass */ }
     this.ctx = ctx; // update() starts once everything is decoded
     this.setMaster();
     if (!this.paused && this.focused) void ctx.resume();

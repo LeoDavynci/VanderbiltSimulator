@@ -53,6 +53,18 @@ export function clipPolygon(subject: readonly P2[], clip: readonly P2[]): P2[] {
   return out;
 }
 
+/** Does an edge of convex polygon b have all of a on its outer side? Then they share no area. Most neighbors in a plane only touch, and this finds out without making any garbage. */
+function edgeSeparates(a: readonly P2[], b: readonly P2[]): boolean {
+  const turn = (b[1]![0] - b[0]![0]) * (b[2]![1] - b[0]![1]) - (b[1]![1] - b[0]![1]) * (b[2]![0] - b[0]![0]) > 0 ? 1 : -1;
+  for (let i = 0; i < b.length; i++) {
+    const from = b[i]!, to = b[(i + 1) % b.length]!, dx = (to[0] - from[0]) * turn, dy = (to[1] - from[1]) * turn;
+    let out = true;
+    for (let j = 0; j < a.length && out; j++) out = dx * (a[j]![1] - from[1]) - dy * (a[j]![0] - from[0]) <= 0;
+    if (out) return true;
+  }
+  return false;
+}
+
 const uvAt = (t: Tri, flat: readonly P2[], [x, y]: P2): P2 => {
   const [a, b, c] = flat as [P2, P2, P2];
   const det = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
@@ -68,8 +80,8 @@ export interface Options { gap: number; minArea: number; uvTolerance: number }
 
 /** Every overlapping pair closer than `gap` meters along the shared normal. */
 export function findOverlaps(tris: readonly Tri[], { gap, minArea, uvTolerance }: Options): Overlap[] {
-  const groups = new Map<string, number[]>();
-  const keyOf = (n: V3, bin: number) => `${Math.round(n[0] * 200)},${Math.round(n[1] * 200)},${Math.round(n[2] * 200)},${bin}`;
+  const groups = new Map<number, number[]>(); // number keys: this runs for every triangle of a chunk, and text keys cost more than the math
+  const keyOf = (n: V3, bin: number) => ((Math.round(n[0] * 200) + 200) * 401 + Math.round(n[1] * 200) + 200) * 401 + Math.round(n[2] * 200) + 200 + bin * 401 ** 3;
   const binSize = gap * 2; // a pair within gap is in the same bin or the next one
   const bins = tris.map((t) => Math.floor(dot(t.n, t.p[0]) / binSize));
   tris.forEach((t, i) => {
@@ -84,26 +96,30 @@ export function findOverlaps(tris: readonly Tri[], { gap, minArea, uvTolerance }
     const bin = bins[group[0]!]!;
     const n = tris[group[0]!]!.n;
     const above = groups.get(keyOf(n, bin + 1)) ?? [];
+    if (group.length + above.length < 2) continue;
     // In-plane axes shared by the whole group.
     const seed: V3 = Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
     const tRaw = cross(seed, n), len = Math.hypot(...tRaw);
     const t: V3 = [tRaw[0] / len, tRaw[1] / len, tRaw[2] / len];
     const s = cross(n, t);
     // Grid in the plane, so a face is only compared with its neighbors.
-    const cells = new Map<string, Item[]>();
+    const cells = new Map<number, Item[]>();
+    const cellOf = (x: number, y: number) => Math.floor(x / CELL) * 1e6 + Math.floor(y / CELL);
     for (const [list, own] of [[group, true], [above, false]] as const) for (const i of list) {
       const flat = tris[i]!.p.map((p): P2 => [dot(p, t), dot(p, s)]);
-      const xs = flat.map((q) => q[0]), ys = flat.map((q) => q[1]);
-      const item = { i, own, flat, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+      const [p, q, r] = flat as [P2, P2, P2];
+      const item = { i, own, flat, x0: Math.min(p[0], q[0], r[0]), x1: Math.max(p[0], q[0], r[0]), y0: Math.min(p[1], q[1], r[1]), y1: Math.max(p[1], q[1], r[1]) };
       for (let cx = Math.floor(item.x0 / CELL); cx <= Math.floor(item.x1 / CELL); cx++) {
         for (let cy = Math.floor(item.y0 / CELL); cy <= Math.floor(item.y1 / CELL); cy++) {
-          let cell = cells.get(`${cx},${cy}`);
-          if (!cell) cells.set(`${cx},${cy}`, (cell = []));
+          const key = cx * 1e6 + cy;
+          let cell = cells.get(key);
+          if (!cell) cells.set(key, (cell = []));
           cell.push(item);
         }
       }
     }
     for (const [where, items] of cells) {
+      if (items.length < 2) continue;
       items.sort((a, b) => a.x0 - b.x0);
       for (let i = 0; i < items.length; i++) {
         const A = items[i]!;
@@ -111,7 +127,8 @@ export function findOverlaps(tris: readonly Tri[], { gap, minArea, uvTolerance }
           const B = items[j]!;
           if ((!A.own && !B.own) || B.y0 >= A.y1 || B.y1 <= A.y0) continue;
           // A pair can share several cells: count it in the one holding the low corner of their common box.
-          if (`${Math.floor(Math.max(A.x0, B.x0) / CELL)},${Math.floor(Math.max(A.y0, B.y0) / CELL)}` !== where) continue;
+          if (cellOf(Math.max(A.x0, B.x0), Math.max(A.y0, B.y0)) !== where) continue;
+        if (edgeSeparates(A.flat, B.flat) || edgeSeparates(B.flat, A.flat)) continue;
         const a = tris[A.i]!, b = tris[B.i]!;
         if (dot(a.n, b.n) < 0.9999) continue;
         const d = dot(a.n, a.p[0]);

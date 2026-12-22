@@ -1,4 +1,6 @@
 import { COURT_WALKS, COURT_BENCHES } from "../../shared/warrenCourtFit";
+import { dropCpuCopy, isLite } from "../core/gpuMemory";
+import { worldJson } from "../core/worldJson";
 import { pathGeometry, type Item, type PathGeometry } from "./pathGeometry";
 import type { SpecJson } from "./buildings";
 import { inGreekRow } from "../props/greekRow";
@@ -8,7 +10,8 @@ import { roadTest } from "../props/roadSurface";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
 import { brickWalkTexture, speckleTexture } from "./groundTextures";
 import { isRemovedGroundArea, type GroundArea } from "./groundCover";
-import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
+import { applyPacked } from "./packedMesh";
+import { Color3, Mesh, type Scene, StandardMaterial } from "@babylonjs/core";
 import { CARMICHAEL_PROMENADE_END, CARMICHAEL_PROMENADE_SIDEWALK } from "../../shared/carmichaelFit";
 import { KISSAM_GRID } from "../../shared/kissamFrontFit";
 import { CHUNK_SIZE } from "../../shared/world";
@@ -212,9 +215,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   let byChunk: Map<string, Item[]>;
   let roads: PathJson[];
   try {
-    const res = await fetch("/world/paths.json");
-    if (!res.ok) throw new Error(String(res.status));
-    const paths = (await res.json()) as PathJson[];
+    const paths = await worldJson<PathJson[]>("paths.json");
     // The bridge supplies its own elevated deck and does not create a street-level crosswalk.
     const visible = terrain ? paths.filter(path => !isPeabodyBridgeWay(path.id)) : paths;
     fitted = visible.flatMap(fittedTerracePaths);
@@ -227,9 +228,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   }
   const beds: GroundArea[] = [];
   try {
-    const res = await fetch("/world/ground.json");
-    if (!res.ok) throw new Error(String(res.status));
-    for (const a of (await res.json()) as GroundArea[]) {
+    for (const a of await worldJson<GroundArea[]>("ground.json")) {
       if (!a.rings[0] || isRemovedGroundArea(a.rings[0], CONFIG.ground.cover.removed)) continue;
       beds.push(a);
     }
@@ -248,7 +247,6 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   const grassClearance = surfaceClearance(ground, grassReach);
   const pathMaterial = (name: string, texture: StandardMaterial["diffuseTexture"]): StandardMaterial => {
     const material = new StandardMaterial(name, scene);
-    material.maxSimultaneousLights = 2 + CONFIG.night.windows.count;
     material.diffuseTexture = texture;
     material.diffuseColor = Color3.White();
     material.specularColor = Color3.Black();
@@ -267,29 +265,41 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
     return { items: byChunk.get(k) ?? [], ground: ground.get(k) ?? [], cx, cz };
   };
   let onRoad: ReturnType<typeof roadTest> | undefined;
-  let worker: Worker | undefined;
-  let completed: { cx: number; cz: number; geometry: PathGeometry } | undefined;
-  let finish: (() => void) | undefined;
+  let worker: Worker | undefined, broken = !terrain || typeof Worker === "undefined", idle: ReturnType<typeof setTimeout> | undefined;
+  const completed = new Map<string, PathGeometry>(), waiting = new Map<string, () => void>();
   const stop = () => {
     worker?.terminate();
     worker = undefined;
-    finish?.();
+    for (const finish of waiting.values()) finish();
+    waiting.clear();
   };
-  if (terrain && typeof Worker !== "undefined") {
+  const start = () => {
+    if (worker || broken) return;
     try {
       worker = new Worker(new URL("./pathWorker.ts", import.meta.url), { type: "module" });
       worker.onerror = worker.onmessageerror = () => {
         console.warn("Path worker unavailable, building paths locally");
+        broken = true;
         stop();
       };
-      worker.postMessage({ grids: terrain.grids, roads });
-      scene.onDisposeObservable.addOnce(stop);
-    } catch { stop(); }
-  }
+      worker.onmessage = ({ data }: MessageEvent<{ cx: number; cz: number; geometry: PathGeometry }>) => {
+        const k = chunkKey(data.cx, data.cz), finish = waiting.get(k);
+        if (!finish) return;
+        completed.set(k, data.geometry);
+        waiting.delete(k);
+        finish();
+        clearTimeout(idle);
+        if (!waiting.size) idle = setTimeout(stop, isLite(scene) ? CONFIG.lite.workerIdleMs : CONFIG.streaming.workerIdleMs); // it holds 80 MB, and starts again in no time
+      };
+      worker.postMessage({ grids: terrain!.grids, roads });
+    } catch { broken = true; stop(); }
+  };
+  scene.onDisposeObservable.addOnce(() => { broken = true; clearTimeout(idle); stop(); });
+  start();
   function* steps(cx: number, cz: number): Generator<void> {
     const k = chunkKey(cx, cz);
-    const data = completed?.cx === cx && completed.cz === cz ? completed.geometry : undefined;
-    completed = undefined;
+    const data = completed.get(k);
+    completed.delete(k);
     if (meshes.has(k) || (!byChunk.has(k) && !ground.has(k))) return;
     const geometry = data ?? pathGeometry(job(cx, cz), onRoad ??= roadTest(roads, S.cross.minRoad), terrain);
     const made: Mesh[] = [];
@@ -299,9 +309,9 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
       if (!buffers.indices.length) continue;
       const mesh = new Mesh(`paths_${cx}_${cz}_${kind}`, scene);
       made.push(mesh);
-      Object.assign(new VertexData(), buffers).applyToMesh(mesh);
+      applyPacked(mesh, buffers);
+      dropCpuCopy(mesh);
       mesh.material = mat;
-      mesh.layerMask |= CONFIG.render.windowSpillGroundMask;
       mesh.checkCollisions = false;
       mesh.freezeWorldMatrix();
       mesh.isPickable = false;
@@ -313,15 +323,13 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
     grassClearance,
     prepare(cx, cz) {
       const k = chunkKey(cx, cz);
+      if (!byChunk.has(k) && !ground.has(k)) return;
+      start();
       const active = worker;
-      if (!active || (!byChunk.has(k) && !ground.has(k))) return;
+      if (!active) return;
+      clearTimeout(idle);
       return new Promise<void>(resolve => {
-        finish = resolve;
-        active.onmessage = ({ data }) => {
-          if (data.cx !== cx || data.cz !== cz) return;
-          completed = data;
-          resolve();
-        };
+        waiting.set(k, resolve);
         active.postMessage(job(cx, cz));
       });
     },
@@ -329,6 +337,9 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
     loadSteps: steps,
     unload: (cx, cz) => {
       const k = chunkKey(cx, cz);
+      waiting.get(k)?.();
+      waiting.delete(k); // left before it was built: drop the geometry when it arrives
+      completed.delete(k);
       meshes.get(k)?.forEach((m) => m.dispose());
       meshes.delete(k);
     },

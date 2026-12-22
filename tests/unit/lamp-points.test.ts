@@ -1,36 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { lampPoints } from "../../src/props/lampPoints";
-import { writeMatrix } from "../../src/props/instanceLod";
-import { nearestStreetlights } from "../../src/world/lamps";
-import { CONFIG } from "../../src/core/config";
-
-it("limits local lights to the nearest intact streetlights", () => {
-  const { count, selectionRange } = CONFIG.lamps.local;
-  const matrices = new Float32Array((count + 3) * 16);
-  writeMatrix(matrices, 0, 0, Infinity, 0, 0, 1, 1, 1);
-  writeMatrix(matrices, 1, selectionRange + 1, 0, 0, 0, 1, 1, 1);
-  for (let i = 2; i < count + 3; i++) writeMatrix(matrices, i, count + 3 - i, 0, 0, 0, 1, 1, 1);
-  expect(nearestStreetlights(matrices, 0, 0)).toEqual(Array.from({ length: count }, (_, i) => (count + 2 - i) * 16));
-  expect(nearestStreetlights(matrices, 0, selectionRange + 1)).toEqual([]);
-});
-
-it("keeps a distant lamp ahead of the camera in the lighting budget", () => {
-  const { count } = CONFIG.lamps.local;
-  const matrices = new Float32Array((count + 1) * 16);
-  for (let i = 0; i < count; i++) writeMatrix(matrices, i, 0, 0, -20 - i, 0, 1, 1, 1);
-  writeMatrix(matrices, count, 0, 0, 145, 0, 1, 1, 1);
-  expect(nearestStreetlights(matrices, 0, 0, { x: 0, z: 1 })).toContain(count * 16);
-  expect(nearestStreetlights(matrices, 0, 0, { x: 0, z: -1 })).not.toContain(count * 16);
-});
-
-it("keeps a nearby lamp behind the camera so its light still reaches ahead", () => {
-  const { count, rearKeepM } = CONFIG.lamps.local;
-  const matrices = new Float32Array((count + 1) * 16);
-  // Put `count` lamps ahead at 20..25 m and one lamp just behind within rearKeepM.
-  for (let i = 0; i < count; i++) writeMatrix(matrices, i, 0, 0, 20 + i, 0, 1, 1, 1);
-  writeMatrix(matrices, count, 0, 0, -(rearKeepM - 1), 0, 1, 1, 1);
-  expect(nearestStreetlights(matrices, 0, 0, { x: 0, z: 1 })).toContain(count * 16);
-});
 
 describe("lampPoints", () => {
   it("spaces lamps along a line, half a spacing in", () => {

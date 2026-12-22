@@ -1,3 +1,4 @@
+import { worldJson } from "./core/worldJson";
 import { betaGateController } from "./world/betaGates";
 import { groundSnowAt, isGroundSnowMaterial } from "./world/snowPlugin";
 import { isMountedHit, isSlapHit } from "./player/mountedStrike";
@@ -97,6 +98,7 @@ import { buildGraph } from "./props/sidewalkGraph";
 import { Barks } from "./npc/barks";
 import { chooseSpot, usableSpot } from "./core/resume";
 import { funSettings, loadSave, writeSave } from "./core/save";
+import { crashedLastTime, resetGraphics } from "./core/crashGuard";
 import { Account } from "./core/account";
 import { Hud } from "./ui/hud";
 import type { HintCtx } from "./ui/hintMath";
@@ -165,6 +167,7 @@ if (import.meta.env.DEV) Object.assign(window, {
 for (const face of ["400 1em Barlow", "700 1em Barlow", "900 1em Barlow"]) void document.fonts.load(face); // canvas text (name tags, speech) cannot wait for CSS to ask
 if (import.meta.env.PROD) void import("@vercel/analytics").then(({ inject }) => inject()); // page views on Vercel; nothing in dev, and loaded after the game starts
 const save = loadSave();
+const graphicsReset = mobile && crashedLastTime() && resetGraphics(save.settings); // a phone that crashed on heavier settings would crash on every visit
 const guestName = randomGuestName();
 const account = new Account();
 void account.start(); // guests carry on; a saved session is restored in the background
@@ -289,7 +292,8 @@ let startupComplete = false;
 let warmReady: (() => boolean) | null = null;
 // Do not waste frames rendering behind the opaque title video until startup chunks and grass finish streaming;
 // once ready, warmUp renders briefly to compile shaders, then stops again while on the title screen.
-game.covered = () => backdrop.active && (startupComplete || !(warmReady?.() ?? false));
+game.preparing = () => !startupComplete && !(warmReady?.() ?? false);
+game.covered = () => backdrop.active && (startupComplete || game.preparing());
 const parkPlayer = (): void => { // behind the title menu the player stands still
   input.setEnabled(false);
   walker.enabled = false;
@@ -306,6 +310,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
       if (startupComplete) parkPlayer();
     } else {
       if (!played) resumeVisit();
+      if (!played && graphicsReset) game.events.emit("toast", { title: "Graphics turned down", body: "The game crashed last time. You can change this in settings." });
       played = true;
       backdrop.hide();
       walker.enabled = true; // the first live frame puts the camera and avatar back
@@ -340,6 +345,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
     leave: () => net.leave(),
   },
   orbit: (turn, tip, zoom, panX, panY) => walker.orbitFront(turn, tip, zoom, panX, panY),
+  frame: (x, y, h) => walker.frameFront(x, y, h),
   squirrel: (build) => {
     walker.setSquirrel(build);
     game.events.emit("modeChanged", { mode: build === null ? "student" : "squirrel" });
@@ -457,9 +463,9 @@ game.add(new AmbientAudio(game.events, save.settings.volume * mixLevel(save.sett
 if (import.meta.env.DEV) Object.assign(window, { net, time, account, syncNpc, npcDebug: () => myNpc }); // screenshot scripts stand in for a signed in player
 const tier = resolveTier(save.settings.quality);
 const tierCfg = tierSettings(tier);
-scene.metadata = { ...(scene.metadata as Record<string, unknown> | null), maxAnisotropy: tierCfg.anisotropy, propRefillMul: tierCfg.propRefillMul };
+scene.metadata = { ...(scene.metadata as Record<string, unknown> | null), maxAnisotropy: tierCfg.anisotropy, propRefillMul: tierCfg.propRefillMul, textureScale: tierCfg.textureScale, gpuOnly: tierCfg.gpuOnly, lite: tierCfg.lite };
 const defaultRenderDist = defaultRenderDistance(tier);
-const lighting = game.add(new Lighting(scene, time, () => walker.body.position, tierCfg.shadowMapMul, tierCfg.cascades, tierCfg.shadows, tierCfg.simpleClouds, tierCfg.brightness));
+const lighting = game.add(new Lighting(scene, time, () => walker.body.position, (x, z) => groundAt(x, z), tierCfg.shadowMapMul, tierCfg.shadows, tierCfg.simpleClouds, tierCfg.brightness));
 const weather = game.add(new Weather(scene, lighting, tierCfg.weatherMul));
 walker.snowCover = () => weather.groundSnowCover; // snow on the ground makes the car slide more
 if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow" | null) => weather.setWeather(k), snapWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow") => weather.snapWeather(k) });
@@ -545,14 +551,25 @@ async function prepareWorld(): Promise<void> {
   const skipTask = (id: LoadTaskId): Promise<null> => { task(id, "done"); return Promise.resolve(null); };
   const specs = fetchSpecs();
   const pathTask = startupAsset("paths", () => loadPathChunks(scene, terrain ?? undefined, specs));
-  const [buildings, paths, lamps, props, trees, grass, ambient, map, squirrels] = await Promise.all([
+  const [buildings, paths] = await Promise.all([
     startupAsset("buildings", () => loadBuildingChunks(scene, groundAt, (b) => { discovery.setBuildings(b); allBuildings = b; CONFIG.helicopter.pads.forEach((p, i) => { const f = b.find((x) => x.name === p.building); if (f) helicopter.setPad(i, "grid" in p ? roofHeliPad(f.footprint, groundAt, p) : zepposHeliPad(f.footprint, groundAt)); }); }, (key, doors) => buildingAccess.setChunk(key, doors),
-      (obstacles, surfaces, seats) => { blocked = obstacles; fittedFloorAt = surfaces; buildingSeats = seats; }, specs, tierCfg.windowLights, tierCfg.simpleGlass, terrain?.grids)),
+      (obstacles, surfaces, seats) => { blocked = obstacles; fittedFloorAt = surfaces; buildingSeats = seats; }, specs, tierCfg.simpleGlass, terrain?.grids,
+      mobile ? 1 : Math.max(1, Math.min(CONFIG.streaming.loadingWorkers, navigator.hardwareConcurrency - 2)), tierCfg.buildingCache, tierCfg.chunksPerWorker)),
     pathTask,
-    startupAsset("lamps", () => loadLamps(scene, heightAt, colliders, () => !walker.indoors, tierCfg.lampLights, tierCfg.lampPoolSize)),
+  ]);
+  backdrop.startVideo(); // the big downloads are in
+  if (terrain) { // before the rest, so the workers build the starting chunks while the main thread plants trees and props
+    streamer = game.add(new ChunkManager(() => walker.body.position, terrain.available, [terrain.layer, buildings, paths].filter((layer) => layer !== null), () => !startupComplete));
+    streamer.loadRadius = save.settings.renderDistance ?? defaultRenderDist;
+    streamer.update();
+    const area = streamer;
+    game.add({ runWhilePreparing: true, update: () => { if (!startupComplete) game.events.emit("areaLoaded", { part: area.areaPart }); } });
+  }
+  const [lamps, props, trees, grass, ambient, map, squirrels] = await Promise.all([
+    startupAsset("lamps", () => loadLamps(scene, heightAt, colliders, () => !walker.indoors, () => walker.body.position, tierCfg.lampLights, tierCfg.lampPoolSize)),
     startupAsset("props", () => loadStreetProps(scene, heightAt, colliders, tierCfg.simpleFoliage)),
     startupAsset("trees", () => loadTrees(scene, heightAt, tierCfg.lodMul, colliders, tierCfg.shadows, tierCfg.simpleFoliage)),
-    mobile ? skipTask("grass") : startupAsset("grass", async () => loadGrass(scene, terrain?.meshHeightAt, (await pathTask)?.grassClearance)),
+    mobile ? skipTask("grass") : startupAsset("grass", async () => loadGrass(scene, terrain?.meshHeightAt, paths?.grassClearance, () => !startupComplete)),
     mobile ? skipTask("ambient") : startupAsset("ambient", () => loadAmbientLife(scene, groundAt, () => walker.body.position, () => time.hour)),
     !terrain ? skipTask("map") : startupAsset("map", () => MapData.load(terrain.available)),
     mobile ? Promise.resolve(null) : loadGoldenSquirrels(scene, game.events, save, groundAt, () => walker.body.position),
@@ -563,10 +580,7 @@ async function prepareWorld(): Promise<void> {
   if (terrain) loadButtrickStatue(scene, groundAt);
   if (terrain) loadConditionOfMan(scene, groundAt, colliders);
   if (terrain) {
-    const layers = [terrain.layer, buildings, paths].filter((layer) => layer !== null);
-    streamer = game.add(new ChunkManager(() => walker.body.position, terrain.available, layers));
     if (buildings) meteor = game.add(new MeteorSandbox(scene, game.events, walker, buildings, () => { if (streamer) streamer.revision++; }, groundAt, () => game.paused, colliders, [...(trees?.sets ?? []), ...(props?.sets ?? []), ...(lamps?.sets ?? [])], (x, z) => chunkAvailable(terrain.available, x, z), input));
-    streamer.loadRadius = save.settings.renderDistance ?? defaultRenderDist;
     let colScope = "";
     game.add({ update: () => {
       const c = chunkOf(walker.body.position), r = drone?.active ? 2 : 1, k = `${c.cx},${c.cz},${r},${streamer!.revision}`;
@@ -576,7 +590,7 @@ async function prepareWorld(): Promise<void> {
     if (map) { map.discovered = (name) => discovery.knows(name); mapInfo = { data: map, available: terrain.available }; hud.minimap.setData(map); }
   }
   const bridgeFloor = terrain ? peabodyPedestrianFloor(groundAt) : () => -Infinity;
-  const ways = await fetch("/world/paths.json").then((r) => r.json() as Promise<(Road & { kind: string; area?: boolean })[]>).catch(() => []);
+  const ways = await worldJson<(Road & { kind: string; area?: boolean })[]>("paths.json").catch(() => []);
   const paved = pavedTop(ways, groundAt);
   const groundSurface = (x: number, z: number): number => terrainSurfaceAt(groundAt, x, z), driveSurface = rampedHeight(groundSurface);
   walker.paved = paved;
@@ -620,6 +634,7 @@ async function prepareWorld(): Promise<void> {
   }, () => time.hour, () => buildingAccess.doors, ways.filter((r) => r.kind === "lawn" && r.area).map((r) => r.points as [number, number][]), { steps: ways.filter((r) => r.kind === "steps").map((r) => r.points as [number, number][]), plazas: ways.filter((r) => r.kind === "plaza" && r.area).map((r) => r.points as [number, number][]) },
   (x, z) => onPromenade(x, z, CONFIG.colliders.benchR) || onStreet(x, z, CONFIG.colliders.benchR),
   Math.round(CONFIG.crowd.count * tierCfg.crowdMul)));
+  if (tier === "mobile") crowd.lodNear = CONFIG.crowd.lod.phoneNear;
   colliders.addDynamic(crowd.colliderSource);
   crowd.addSeats(buildingSeats); // students sit in the patio chairs too
   crowd.playerSeat = () => walker.sitting;
@@ -713,6 +728,7 @@ async function prepareWorld(): Promise<void> {
     (x, y, z) => roomPeople.occupies(x, y, z),
     (x, y, z) => net.furnitureOccupied(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
   ));
+  if (tier === "mobile") professors.maxVisible = CONFIG.professors.phoneMaxVisible;
   if (import.meta.env.DEV) Object.assign(window, { roomPeople, professors }); // screenshot scripts count the sitters and professors
   game.add(new Talk({ // before Furniture and Rides, which read E too: talking wins over a free seat and yields to rides
     input, events: game.events, people: crowd, instant: mobile, caption: new Caption(document.getElementById("ui")!), weather: () => weather.kind, hour: () => time.hour, digest: () => fetchDigest(netUrl),
@@ -746,7 +762,7 @@ async function prepareWorld(): Promise<void> {
   const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene, meteor, () => race.running)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing
   menus.escapeHook = () => modeSwitch.escape(); // Esc lands the drone instead of pausing
   task("crowd", "done");
-  for (const system of [lamps?.system, buildings?.visibility, buildings?.windowLighting, props, trees, grass, ambient, squirrels]) if (system) game.add(system);
+  for (const system of [lamps?.system, buildings?.visibility, props, trees, grass, ambient, squirrels]) if (system) game.add(system);
   progress(2);
 
   task("area", "start");

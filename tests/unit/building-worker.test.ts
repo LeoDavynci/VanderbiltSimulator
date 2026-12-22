@@ -14,9 +14,10 @@ it("returns the same packed chunk as local generation and transfers its buffers"
   while (!expected.done) expected = generation.next();
   const scope = { onmessage: (_event: { data: unknown }) => {}, postMessage: vi.fn() };
   vi.stubGlobal("self", scope);
+  vi.stubGlobal("fetch", async (url: string) => Response.json(url.includes("building-specs") ? [] : buildings));
   try {
     await import("../../src/world/buildingWorker");
-    await scope.onmessage({ data: { version: "fixture", data: buildings, specs, grids: new Map([["0,0", new Float32Array(VERTS * VERTS).fill(3)]]) } });
+    await scope.onmessage({ data: { version: "fixture", grids: new Map([["0,0", new Float32Array(VERTS * VERTS).fill(3)]]) } });
     await scope.onmessage({ data: { id: 1, key: "0,0" } });
     expect(scope.postMessage).toHaveBeenCalledExactlyOnceWith({ id: 1, chunk: expected.value },
       { transfer: expect.arrayContaining([expect.any(ArrayBuffer)]) });

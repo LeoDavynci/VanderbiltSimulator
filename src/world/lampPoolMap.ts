@@ -11,10 +11,14 @@ export interface LampPoolMap {
   invSpanZ: number;
 }
 
-export interface LampPoolState { alpha: number }
+/** alpha is the ground pool opacity, light the strength of lamp light on walls, roofs and trees (0 by day), feet the player's x, y, z and shadow strength. */
+export interface LampPoolState { alpha: number; light: number; feet: [number, number, number, number] }
+
+export interface LampLightMap extends LampPoolMap { minY: number; spanY: number }
 
 export const isLampPoolMaterial = (name: string): boolean => /^(terrainMat|paths\d*|promenadePaths|brickPaths)$/.test(name);
 export const isCharacterLampMaterial = (name: string): boolean => /^(avatar|crowd)$/.test(name);
+export const isLampSurfaceMaterial = (name: string): boolean => /^(roofs|roofDetail|siteDetail|westEndTowerStone|foliage|facadeMat_.+)$/.test(name);
 
 /** Linear interpolation across normalized [distance, strength] falloff stops. */
 export function poolFalloffAt(t: number, stops: readonly (readonly [number, number])[]): number {
@@ -103,8 +107,9 @@ export class LampPoolPlugin extends MaterialPluginBase {
       ubo: [
         { name: "lampPoolBounds", size: 4, type: "vec4" },
         { name: "lampPoolColor", size: 4, type: "vec4" },
+        { name: "lampPoolFeet", size: 4, type: "vec4" },
       ],
-      fragment: "uniform vec4 lampPoolBounds; uniform vec4 lampPoolColor;",
+      fragment: "uniform vec4 lampPoolBounds; uniform vec4 lampPoolColor; uniform vec4 lampPoolFeet;",
     };
   }
   getSamplers(samplers: string[]): void { samplers.push("lampPoolTex"); }
@@ -113,6 +118,7 @@ export class LampPoolPlugin extends MaterialPluginBase {
   bindForSubMesh(ub: UniformBuffer): void {
     ub.updateFloat4("lampPoolBounds", this.map.minX, this.map.minZ, this.map.invSpanX, this.map.invSpanZ);
     ub.updateFloat4("lampPoolColor", this.color[0], this.color[1], this.color[2], this.state.alpha);
+    ub.updateFloat4("lampPoolFeet", ...this.state.feet);
     ub.setTexture("lampPoolTex", this.tex);
   }
   getCustomCode(shaderType: string): { [point: string]: string } | null {
@@ -136,15 +142,109 @@ export class LampPoolPlugin extends MaterialPluginBase {
           #endif`,
       };
     }
+    const F = CONFIG.shadowFx.feet;
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: "uniform sampler2D lampPoolTex;",
       CUSTOM_FRAGMENT_BEFORE_FOG: `
+        float lpFeet = 1.0 - smoothstep(0.0, ${F.radius.toFixed(3)}, distance(vPositionW.xz, lampPoolFeet.xz));
+        color.rgb *= 1.0 - lampPoolFeet.w * lpFeet * clamp(1.0 - abs(lampPoolFeet.y - vPositionW.y) / ${F.fadeHeight.toFixed(3)}, 0.0, 1.0);
         if (lampPoolColor.a > 0.001) {
           vec2 lpUv = (vPositionW.xz - lampPoolBounds.xy) * lampPoolBounds.zw;
           if (lpUv.x >= 0.0 && lpUv.x <= 1.0 && lpUv.y >= 0.0 && lpUv.y <= 1.0) {
             float lp = texture2D(lampPoolTex, lpUv).r;
             float lpUp = smoothstep(0.0, 0.35, max(normalW.y, 0.0));
             color.rgb += lampPoolColor.rgb * (lp * lpUp * lampPoolColor.a);
+          }
+        }`,
+    };
+  }
+}
+
+/**
+ * Bake the light of every lamp into one RGBA map: direction to the lamps (x, z), combined strength, and globe height.
+ * The direction is a weighted mean, so it is shorter than 1 where lamps face each other. The shader spreads that part over every side.
+ */
+export function bakeLampLightMap(lamps: readonly { x: number; y: number; z: number }[], range: number, maxSize: number): LampLightMap | null {
+  const base = bakeLampPoolMap(lamps, range, [[0, 1], [1, 0]], maxSize);
+  if (!base) return null;
+  const { width, height, minX, minZ } = base;
+  const cellX = 1 / (base.invSpanX * width), cellZ = 1 / (base.invSpanZ * height);
+  let minY = Infinity, maxY = -Infinity;
+  for (const l of lamps) { minY = Math.min(minY, l.y); maxY = Math.max(maxY, l.y); }
+  const spanY = Math.max(1, maxY - minY);
+  const sum = new Float32Array(width * height * 4); // weighted direction x, z, globe height, weight
+  for (const l of lamps) {
+    const x0 = Math.max(0, Math.floor((l.x - range - minX) / cellX)), x1 = Math.min(width - 1, Math.floor((l.x + range - minX) / cellX));
+    const z0 = Math.max(0, Math.floor((l.z - range - minZ) / cellZ)), z1 = Math.min(height - 1, Math.floor((l.z + range - minZ) / cellZ));
+    for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) {
+      const dx = l.x - (minX + (ix + 0.5) * cellX), dz = l.z - (minZ + (iz + 0.5) * cellZ), d = Math.hypot(dx, dz);
+      if (d >= range) continue;
+      const w = 1 - d / range, i = (iz * width + ix) * 4, inv = d > 1e-4 ? w / d : 0;
+      sum[i]! += dx * inv; sum[i + 1]! += dz * inv; sum[i + 2]! += ((l.y - minY) / spanY) * w; sum[i + 3]! += w;
+    }
+  }
+  const data = new Uint8Array(sum.length);
+  for (let i = 0; i < sum.length; i += 4) {
+    const w = sum[i + 3]! || 1;
+    data[i] = Math.round((sum[i]! / w * 0.5 + 0.5) * 255);
+    data[i + 1] = Math.round((sum[i + 1]! / w * 0.5 + 0.5) * 255);
+    data[i + 2] = base.data[i / 4]!;
+    data[i + 3] = Math.round((sum[i + 2]! / w) * 255);
+  }
+  return { ...base, data, minY, spanY };
+}
+
+export function createLampLightTexture(scene: Scene, map: LampLightMap): RawTexture {
+  const tex = RawTexture.CreateRGBATexture(map.data, map.width, map.height, scene, false, false, Texture.BILINEAR_SAMPLINGMODE);
+  tex.name = "lampLightMap";
+  tex.wrapU = tex.wrapV = Texture.CLAMP_ADDRESSMODE;
+  return tex;
+}
+
+/** The Babylon shader line right after its light loop. Lamp light joins diffuseBase there, so it shades like any other light. */
+export const AFTER_LIGHTS = "aggShadow=aggShadow/numLights;";
+
+/** Lights walls, roofs and trees from the baked map of all streetlights. */
+export class LampLightPlugin extends MaterialPluginBase {
+  constructor(mat: StandardMaterial, private tex: RawTexture, private map: LampLightMap, private state: LampPoolState) {
+    super(mat, "LampLight", 215, {});
+    this._enable(true);
+  }
+  getClassName(): string { return "LampLightPlugin"; }
+  getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string } {
+    return {
+      ubo: [{ name: "lampLightBounds", size: 4, type: "vec4" }, { name: "lampLightLevel", size: 4, type: "vec4" }],
+      fragment: "uniform vec4 lampLightBounds; uniform vec4 lampLightLevel;",
+    };
+  }
+  getSamplers(samplers: string[]): void { samplers.push("lampLightTex"); }
+  getActiveTextures(textures: BaseTexture[]): void { textures.push(this.tex); }
+  hasTexture(texture: BaseTexture): boolean { return texture === this.tex; }
+  bindForSubMesh(ub: UniformBuffer): void {
+    ub.updateFloat4("lampLightBounds", this.map.minX, this.map.minZ, this.map.invSpanX, this.map.invSpanZ);
+    ub.updateFloat4("lampLightLevel", this.map.minY, this.map.spanY, this.state.light, 0);
+    ub.setTexture("lampLightTex", this.tex);
+  }
+  getCustomCode(shaderType: string): { [point: string]: string } | null {
+    if (shaderType !== "fragment") return null;
+    const { range, intensity, color } = CONFIG.lamps.local;
+    const R = range.toFixed(2);
+    return {
+      CUSTOM_FRAGMENT_DEFINITIONS: "uniform sampler2D lampLightTex;",
+      // Same falloff as a Babylon point light: linear to zero at the range, times the surface angle.
+      [`!${AFTER_LIGHTS}`]: `${AFTER_LIGHTS}
+        if (lampLightLevel.z > 0.001) {
+          vec2 llUv = (vPositionW.xz - lampLightBounds.xy) * lampLightBounds.zw;
+          if (llUv.x >= 0.0 && llUv.x <= 1.0 && llUv.y >= 0.0 && llUv.y <= 1.0) {
+            vec4 ll = texture2D(lampLightTex, llUv);
+            float llAcross = (1.0 - ll.b) * ${R};
+            float llUp = lampLightLevel.x + ll.a * lampLightLevel.y - vPositionW.y;
+            vec2 llDir = ll.rg * 2.0 - 1.0;
+            float llDist = max(0.01, length(vec2(llAcross, llUp)));
+            float llFall = max(0.0, 1.0 - llDist / ${R});
+            float llSpread = 0.5 * max(0.0, 1.0 - length(llDir)); // lamps on opposite sides light both faces
+            float llFacing = (max(0.0, dot(normalW, vec3(llDir.x * llAcross, llUp, llDir.y * llAcross))) + llSpread * llAcross) / llDist;
+            diffuseBase += vec3(${color.map((c) => c.toFixed(3)).join(", ")}) * (${intensity.toFixed(3)} * lampLightLevel.z * llFall * llFacing);
           }
         }`,
     };

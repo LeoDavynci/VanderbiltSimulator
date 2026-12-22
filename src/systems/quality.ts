@@ -14,7 +14,7 @@ export function resolveTier(saved?: Tier): Tier {
 
 export const tierSettings = (t: Tier): (typeof CONFIG.quality.tiers)[Tier] => CONFIG.quality.tiers[t];
 
-// Live: render resolution and post-process. Needs a reload: shadow map size and cascades (Lighting constructor), and LOD and crowd multipliers, which loaders read via tierSettings.
+// Live: render resolution and post-process. Needs a reload: shadow map size (Lighting constructor), and LOD and crowd multipliers, which loaders read via tierSettings.
 export class Quality {
   constructor(private engine: Engine, private post: PostProcess) {}
 

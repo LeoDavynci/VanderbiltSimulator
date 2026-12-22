@@ -16,6 +16,7 @@ export interface MeshData {
   accent?: MeshData; // draw-only stonework with a warm lighting accent at night
   near?: MeshData; // draw-only close-up version of a planted site, cut into tiles that show it only nearby (levelTiles.ts)
   far?: MeshData; // its light stand-in, drawn by the tiles that are not close
+  farOnly?: boolean; // phones: near is built one plant at a time and thrown away
   solid?: MeshData; // collided with but never drawn, for shapes whose visible version is in near and far
   detail?: MeshData; // draw-only surface detail (roof tiles) sitting just above the plain surface in this mesh, which is what the player collides with
 }
@@ -27,7 +28,7 @@ export const detailOf = (m: MeshData): MeshData => (m.detail ??= emptyMesh());
 
 /** The close-up version of something and the light one that stands in for it at a distance. Only one of them is drawn at a time. */
 export interface Levels { near: MeshData; far: MeshData }
-export const levelsOf = (m: MeshData): Levels => ({ near: (m.near ??= emptyMesh()), far: (m.far ??= emptyMesh()) });
+export const levelsOf = (m: MeshData): Levels => ({ near: m.farOnly ? emptyMesh() : (m.near ??= emptyMesh()), far: (m.far ??= emptyMesh()) });
 
 /** Signed area in the x,z plane. Positive when the ring runs counter-clockwise seen from +y looking down with +x right, +z up. */
 export function signedArea(ring: readonly Pt[]): number {

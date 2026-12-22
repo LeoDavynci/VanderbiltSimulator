@@ -12,8 +12,8 @@ export function distanceToBuildingBounds(eye: Vec3, min: Vec3, max: Vec3): numbe
     Math.max(0, min.y - eye.y, eye.y - max.y), Math.max(0, min.z - eye.z, eye.z - max.z));
 }
 
-export function buildingLod(distance: number, fogEnd: number, previous: BuildingLod): BuildingLod {
-  const { detailM, shellM, hysteresisM } = CONFIG.buildingLod;
+export function buildingLod(distance: number, fogEnd: number, previous: BuildingLod, lodMul = 1): BuildingLod {
+  const { hysteresisM } = CONFIG.buildingLod, detailM = CONFIG.buildingLod.detailM * lodMul, shellM = CONFIG.buildingLod.shellM * lodMul;
   if (distance > fogEnd + (previous === "hidden" ? 0 : hysteresisM)) return "hidden";
   if (distance <= detailM + (previous === "full" ? hysteresisM : 0)) return "full";
   if (distance <= shellM + (previous === "medium" || previous === "full" ? hysteresisM : 0)) return "medium";
@@ -34,7 +34,7 @@ function boundsOf(meshes: readonly Mesh[]): { min: Vec3; max: Vec3 } {
 }
 
 export function buildingVisibility(main: Mesh[], detail: Mesh[], shell: Mesh | undefined, glass: Mesh | undefined,
-  fullGlass: Material, midGlass: Material, tiles: readonly SiteTile[] = [], solid?: Mesh): BuildingVisibility { // solid: what is left of the tiles past detailM
+  fullGlass: Material, midGlass: Material, tiles: readonly SiteTile[] = [], solid?: Mesh, lodMul = 1): BuildingVisibility { // solid: what is left of the tiles past detailM
   const meshesOf = ({ near, far }: SiteTile): Mesh[] => [near, far].filter((mesh) => mesh !== undefined);
   const { min, max } = boundsOf([...main, ...detail, ...(shell ? [shell] : []), ...tiles.flatMap(meshesOf)]);
   const sites = tiles.map((tile) => ({ ...tile, ...boundsOf(meshesOf(tile)), close: true }));
@@ -42,7 +42,7 @@ export function buildingVisibility(main: Mesh[], detail: Mesh[], shell: Mesh | u
   let previous: BuildingLod = "full";
   return {
     update(eye, fogEnd) {
-      const next = buildingLod(distanceToBuildingBounds(eye, min, max), fogEnd, previous);
+      const next = buildingLod(distanceToBuildingBounds(eye, min, max), fogEnd, previous, lodMul);
       if (sites.length) {
         const drawn = next === "full", { nearM, hysteresisM } = CONFIG.siteLod;
         for (const site of sites) {

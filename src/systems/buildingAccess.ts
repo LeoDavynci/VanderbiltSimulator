@@ -1,3 +1,4 @@
+import { uploadOnce } from "../core/gpuMemory";
 import type { FurnitureSeat } from "../props/furnitureSeats";
 import { Color3, DynamicTexture, Mesh, PointLight, type Scene, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
 import { skyState } from "../world/sky";
@@ -385,7 +386,7 @@ export class BuildingAccess implements System {
       const texture = new DynamicTexture(source.name + "Print", size, this.scene, true);
       paint(texture.getContext() as unknown as CanvasRenderingContext2D);
       texture.hasAlpha = true;
-      texture.update();
+      uploadOnce(texture);
       const print = new StandardMaterial(source.name + "Print", this.scene);
       print.diffuseTexture = texture;
       print.disableLighting = true;

@@ -11,6 +11,7 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "types": ["node"],
+    "paths": { "@babylonjs/core": ["./src/core/babylon.ts"] },
     "noEmit": true
   },
   "include": ["src", "shared", "tools", "tests", "vite.config.ts"]

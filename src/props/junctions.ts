@@ -23,12 +23,12 @@ export function findJunctions(roads: readonly Road[]): Junction[] {
   const hits: { x: number; z: number; a: (typeof segs)[number]; b: (typeof segs)[number] }[] = [];
   for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
     const a = segs[i]!, b = segs[j]!;
-    if (a.road === b.road || lineAngle(a.yaw, b.yaw) < J.minAngle) continue;
+    if (a.road === b.road) continue;
     const rx = a.bx - a.ax, rz = a.bz - a.az, sx = b.bx - b.ax, sz = b.bz - b.az, d = rx * sz - rz * sx;
     if (!d) continue;
     const t = ((b.ax - a.ax) * sz - (b.az - a.az) * sx) / d, u = ((b.ax - a.ax) * rz - (b.az - a.az) * rx) / d;
     const et = 0.5 / (a.len || 1), eu = 0.5 / (b.len || 1);
-    if (t >= -et && t <= 1 + et && u >= -eu && u <= 1 + eu) hits.push({ x: a.ax + rx * t, z: a.az + rz * t, a, b });
+    if (t >= -et && t <= 1 + et && u >= -eu && u <= 1 + eu && lineAngle(a.yaw, b.yaw) >= J.minAngle) hits.push({ x: a.ax + rx * t, z: a.az + rz * t, a, b });
   }
   hits.sort((p, q) => Math.max(q.a.width, q.b.width) - Math.max(p.a.width, p.b.width));
   const groups: (typeof hits)[] = [];

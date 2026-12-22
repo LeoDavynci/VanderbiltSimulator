@@ -1,6 +1,7 @@
 import { Color3, DynamicTexture, Mesh, StandardMaterial, VertexData, type Scene } from "@babylonjs/core";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
+import { dropCpuCopy, isLite, uploadOnce } from "../core/gpuMemory";
 import type { Colliders } from "../props/colliders";
 import { terrainSurfaceAt } from "./buildingFacadeGrade";
 import { emptyMesh, tri, vert, type MeshData, type V } from "./buildingGeometry";
@@ -19,7 +20,8 @@ function toMesh(name: string, data: MeshData, mat: StandardMaterial, scene: Scen
   mesh.material = mat;
   mesh.isPickable = false;
   mesh.receiveShadows = true;
-  mesh.addLODLevel(far, null);
+  mesh.addLODLevel(isLite(scene) ? Math.min(far, CONFIG.fog.end / CONFIG.streaming.loadRadiusChunks) : far, null);
+  dropCpuCopy(mesh);
   return mesh;
 }
 
@@ -32,7 +34,7 @@ function plaqueMaterial(scene: Scene): StandardMaterial {
   ctx.font = `600 ${h * 0.155}px Arial, sans-serif`;
   P.lines.forEach((line, i) => ctx.fillText(line, w / 2, h * (0.38 + 0.26 * i), w * 0.86));
   for (const x of [0.06, 0.94]) { ctx.beginPath(); ctx.arc(w * x, h / 2, h * 0.03, 0, Math.PI * 2); ctx.fill(); }
-  tex.update();
+  uploadOnce(tex);
   mat.diffuseTexture = tex;
   mat.specularColor = new Color3(0.2, 0.18, 0.12);
   return mat;

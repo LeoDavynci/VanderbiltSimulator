@@ -40,7 +40,7 @@ export class SkyTraffic implements System {
   private planeNode: TransformNode;
   private trail: Mesh;
   private planeMat: StandardMaterial;
-  private sound = new Audio("/assets/audio/sfx/helicopter.mp3");
+  private sound = Object.assign(new Audio("/assets/audio/sfx/helicopter.mp3"), { preload: "none" }); // fetched when first heard, not on the loading screen
   private volume: number;
   private paused = false;
   private focused = isTabAudioActive();

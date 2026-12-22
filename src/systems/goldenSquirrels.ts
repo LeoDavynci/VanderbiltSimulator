@@ -1,3 +1,4 @@
+import { worldJson } from "../core/worldJson";
 import { Color3, Matrix, Mesh, MeshBuilder, type Scene, StandardMaterial } from "@babylonjs/core";
 import { inPlayZone } from "../../shared/playZone";
 import { CONFIG } from "../core/config";
@@ -83,11 +84,13 @@ class GoldenSquirrels implements System {
 /** Reads the tree data, picks the hiding places, and returns the system. Null when the data is missing: the hunt is optional. */
 export async function loadGoldenSquirrels(scene: Scene, events: EventBus, save: SaveData, heightAt: (x: number, z: number) => number, pos: () => { x: number; z: number }): Promise<System | null> {
   try {
-    const [tr, br, pr] = await Promise.all([fetch("/world/trees.json"), fetch("/world/buildings.json"), fetch("/world/paths.json")]);
-    if (!tr.ok || !br.ok || !pr.ok) return null;
-    const { trees } = (await tr.json()) as { trees: { x: number; z: number; crownRadius: number; genus?: string }[] };
-    const footprints = ((await br.json()) as { footprint: [number, number][] }[]).map((b) => b.footprint);
-    const onRoad = roadTest(((await pr.json()) as (Road & { kind: string; area?: boolean })[]).filter((q) => q.kind === "road" && !q.area));
+    const [{ trees }, buildings, paths] = await Promise.all([
+      worldJson<{ trees: { x: number; z: number; crownRadius: number; genus?: string }[] }>("trees.json"),
+      worldJson<{ footprint: [number, number][] }[]>("buildings.json"),
+      worldJson<(Road & { kind: string; area?: boolean })[]>("paths.json"),
+    ]);
+    const footprints = buildings.map((b) => b.footprint);
+    const onRoad = roadTest(paths.filter((q) => q.kind === "road" && !q.area));
     // Same trees the game plants: inside the play zone, off the roads, clear of walls.
     const near = trees.filter((t) => inPlayZone(t.x, t.z) && Math.hypot(t.x, t.z) < G.maxFromOriginM && !onRoad(t.x, t.z, 2)
       && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac));

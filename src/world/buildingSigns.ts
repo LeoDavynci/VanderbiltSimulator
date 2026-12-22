@@ -1,3 +1,4 @@
+import { uploadOnce } from "../core/gpuMemory";
 import { Color3, DynamicTexture, Mesh, StandardMaterial, VertexData, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { FittedSign } from "../../shared/buildingSpecs";
@@ -297,7 +298,7 @@ export function buildChunkSignsMesh(scene: Scene, name: string, placed: readonly
     paintSignSlot(ctx, placed[i]!.sign, rect);
     appendSignQuad(data, placed[i]!, rect);
   }
-  tex.update();
+  uploadOnce(tex);
 
   const mat = new StandardMaterial(`${name}_mat`, scene);
   mat.diffuseTexture = tex;
