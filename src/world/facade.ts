@@ -579,6 +579,13 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       ctx.fillRect(ox, oy, c, cell); ctx.fillRect(ox + cell - c, oy, c, cell);
       ctx.fillRect(ox, oy, cell, b); ctx.fillRect(ox, oy + cell - b, cell, b);
     }
+    if (k.style === "frameStrip") { // Stevenson slab: slim columns on the cell edges, a thin line at each floor and one under the window strip
+      const st = FS.frameStrip, c = cell * st.column / 2, b = cell * st.line;
+      ctx.fillStyle = css(trim, st.shade);
+      ctx.fillRect(ox, oy, c, cell); ctx.fillRect(ox + cell - c, oy, c, cell);
+      ctx.fillRect(ox, oy, cell, b / 2); ctx.fillRect(ox, oy + cell - b / 2, cell, b / 2);
+      ctx.fillRect(ox, oy + wy + wh, cell, b);
+    }
     if (k.style === "ribbon" && k.wall !== "stadium_charcoal") { // spandrel panel under the glass band
       ctx.fillStyle = css(FS.spandrel);
       ctx.fillRect(ox, oy + wy + wh, cell, cell - wy - wh);
@@ -694,6 +701,9 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     } else if (k.style === "frame" || k.style === "frameTall") { // Stevenson: the band reads as a row of windows, drawn even in flat mode
       const mw = Math.max(2, cell * FS.frame.mullion);
       for (let m = 1; m < FS.frame.lights; m++) ctx.fillRect(ox + wx + (ww * m) / FS.frame.lights - mw / 2, oy + wy, mw, wh);
+    } else if (k.style === "frameStrip") {
+      const mw = Math.max(2, cell * FS.frame.mullion);
+      for (let m = 1; m < FS.frameStrip.lights; m++) ctx.fillRect(ox + wx + (ww * m) / FS.frameStrip.lights - mw / 2, oy + wy, mw, wh);
     } else if (k.style === "pair") { // Stevenson chemistry: two windows per bay split by a wide white mullion
       const mw = cell * FS.frame.pairMullion;
       ctx.fillRect(ox + wx + ww / 2 - mw / 2, oy + wy, mw, wh);
@@ -706,6 +716,20 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       ctx.fillRect(ox + wx - fr * 1.5, oy + wy - fr - cell * B.head, ww + fr * 3, cell * B.head);
       ctx.fillStyle = css(base, B.sillTone);
       ctx.fillRect(ox + wx - fr * 1.5, oy + wy + wh + fr, ww + fr * 3, cell * B.sill);
+    } else if (k.style === "commons") { // opt-in Ingram Commons: six over six sash, splayed brick lintel with a stone keystone, stone sill
+      const B = FS.commons, bar = Math.max(1.4, fr * B.bar), rail = Math.max(2, fr * B.rail), mid = ox + wx + ww / 2;
+      for (let c = 1; c < B.columns; c++) ctx.fillRect(ox + wx + ww * c / B.columns - bar / 2, oy + wy, bar, wh);
+      for (let r = 1; r < B.rows; r++) { const t = r * 2 === B.rows ? rail : bar; ctx.fillRect(ox + wx, oy + wy + wh * r / B.rows - t / 2, ww, t); }
+      ctx.restore(); ctx.save();
+      const top = oy + wy - fr, h = cell * B.lintel, half = ww / 2 + fr, splay = cell * B.splay, key = cell * B.key / 2;
+      const wedge = (a: number, b: number, up: number, tone: string): void => {
+        ctx.fillStyle = tone; ctx.beginPath();
+        ctx.moveTo(mid - a, top); ctx.lineTo(mid + a, top); ctx.lineTo(mid + b, top - up); ctx.lineTo(mid - b, top - up); ctx.closePath(); ctx.fill();
+      };
+      wedge(half, half + splay, h, css(wallPalette(k.wall).base, B.lintelTone));
+      wedge(key * 0.7, key, h * 1.15, css(B.stone));
+      ctx.fillStyle = css(B.stone);
+      ctx.fillRect(ox + wx - fr * 1.8, oy + wy + wh + fr, ww + fr * 3.6, cell * B.sill);
     } else if (F.flat) { /* plain pane, no mullions */ } else if (k.style === "ribbon") for (let m = 1; m < 4; m++) ctx.fillRect(ox + wx + (ww * m) / 4 - 1.5, oy + wy, 3, wh);
     else if (k.style === "rect") { // 3 columns by 4 rows of panes
       for (let m = 1; m < 3; m++) ctx.fillRect(ox + wx + (ww * m) / 3 - 1, oy + wy, 2, wh);

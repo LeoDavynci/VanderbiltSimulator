@@ -1,4 +1,6 @@
 import type { Override } from "./buildingSpecs";
+import { BOOKSTORE, WEST_END_2525 } from "./fitBookstore";
+import { CENTENNIAL_BUILDINGS } from "./fitCentennialBuildings";
 import { COMMERCIAL_SITES } from "./fitCommercialSites";
 import { MEDICAL_SITES } from "./fitMedicalSites";
 import { PARTHENON_FIT } from "./fitParthenon";
@@ -8,7 +10,6 @@ import { CATERPILLAR } from "./fitCaterpillar";
 import { WESLEY_PLACE } from "./fitWesleyPlace";
 import { AERTSON_MIDTOWN } from "./fitAertsonMidtown";
 import { KIMPTON_AERTSON } from "./fitKimptonAertson";
-import { WEST_END_2525 } from "./fit2525WestEnd";
 import { HOMEWOOD_SUITES } from "./fitHomewoodSuites";
 import { ADELICIA } from "./fitAdelicia";
 import { CENTENNIAL_SPORTSPLEX } from "./fitCentennialSportsplex";
@@ -19,12 +20,13 @@ const curb = site(8, -472, 664);
 const kennedy = site(6.3, -520, 359);
 const werthan = site(6.5, -473, 284);
 const school = site(6.4, -359, 428);
-const stage = site(15.8, -100, -709);
 
 export const CAMPUS_SITES: Record<string, Override> = {
   ...COMMERCIAL_SITES,
   ...MEDICAL_SITES,
   ...VILLAGE_SITES,
+  "way/1053160442": BOOKSTORE,
+  ...CENTENNIAL_BUILDINGS,
   "way/544597161": { ...exterior("bishop-johnson", "F3", "brick_law_plain", 1, BISHOP_JOHNSON), confidence: "medium", needsPhoto: false },
   "way/544597169": exterior("curb-center", "F2", "brick_peabody", 3, {
     ...curb.entry("east", [4, 21], 0.65, [[3.8, 33.9]], 2.3, 2.8, 2.4),
@@ -76,30 +78,16 @@ export const CAMPUS_SITES: Record<string, Override> = {
       school.flat(-54, -32, 48, 51, 17), school.plant(-27, -24, 15, 21, 20.5, 23.1),
     ],
   }),
-  "way/469868216": exterior("amphitheatre", "F8", "concrete_olin", 1, {
-    ...stage.entry("east", [2, 1], 0.35, [[10.8, 17.5], [2, 7]], 1.35, 2.34, 0),
-    volumes: [
-      stage.flat(-4, 4, -4, 1, 5.2),
-      stage.polygon([[-6, -7], [5, -4], [7, 5], [3, 7], [-6, -1]], 7.1,
-        { y0: 5.2, slopeU: -0.55, solidWall: "white", roofColor: "membrane" }),
-    ],
-    slabs: [stage.point([3, 5]), stage.point([5, 3])].map(([u, w]) => ({
-      u: [u - 0.14, u + 0.14], w: [w - 0.14, w + 0.14], tone: "towerConcrete", y0: 0, h: 5.2,
-    })),
-  }),
   "way/130913355": PARTHENON_FIT,
   "way/544413699": { recipe: "baker-building", family: "F3", wall: "baker_tower", levels: 12, floorHeight: 3.6, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: BAKER_BUILDING },
   "way/592153817": { recipe: "caterpillar", family: "F3", wall: "cat_tower", levels: 13, floorHeight: 3.9, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: CATERPILLAR },
   "way/544597194": { recipe: "wesley-place", family: "F9", wall: "wesley_garage", levels: 6, floorHeight: 3.4, roof: "gable", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: WESLEY_PLACE },
   "way/558056308": { recipe: "aertson-midtown", family: "F7", wall: "aertson_cream", levels: 12, floorHeight: 3.6, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: AERTSON_MIDTOWN },
   "way/558056309": { recipe: "kimpton-aertson", family: "F9", wall: "kimpton_greige", levels: 15, floorHeight: 3.7, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: KIMPTON_AERTSON },
-  "way/1053160441": { recipe: "2525-west-end", family: "F3", wall: "we2525_stone", levels: 12, floorHeight: 4.4, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: WEST_END_2525 },
+  // The tower and the bookstore wing share one arcade, so both come from shared/fitBookstore.ts. shared/fit2525WestEnd.ts holds the earlier
+  // stand-alone fit (recipe 2525-west-end, wall we2525_stone): import WEST_END_2525 from there to go back to it.
+  "way/1053160441": { recipe: "west-end-2525", family: "F2", wall: "concrete", levels: 13, massing: WEST_END_2525, confidence: "medium", needsPhoto: false, parts: [] },
   "way/662260823": { recipe: "homewood-suites", family: "F9", wall: "homewood_brick", levels: 7, floorHeight: 3.6, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: HOMEWOOD_SUITES },
   "relation/9110352": { recipe: "adelicia", family: "F9", wall: "adelicia_glass", levels: 16, floorHeight: 4.0, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: ADELICIA },
   "way/544658961": { recipe: "centennial-sportsplex", family: "F8", wall: "sportsplex_brick", levels: 2, floorHeight: 6.5, roof: "gable", parapet: false, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: CENTENNIAL_SPORTSPLEX },
-  "way/544658964": { recipe: "centennial-arts-center", family: "F8", wall: "brick_red", levels: 1, floorHeight: 4.8, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false },
-  "way/544658963": { recipe: "centennial-performing-arts", family: "F7", wall: "brick_red", levels: 1, floorHeight: 4.2, roof: "hip", parapet: false, parts: ["P03", "P31", "P34"], confidence: "medium", needsPhoto: false },
-  "way/490448785": { recipe: "centennial-event-shelter", family: "F7", wall: "stone", levels: 1, floorHeight: 4.2, roof: "gable", parapet: false, parts: ["P03", "P31"], confidence: "medium", needsPhoto: false },
-  "way/633664647": { recipe: "centennial-pavilion", family: "F7", wall: "stone", levels: 1, floorHeight: 4.2, roof: "gable", parapet: false, parts: ["P03", "P31"], confidence: "medium", needsPhoto: false },
-  "way/490448839": { recipe: "park-police-station", family: "F7", wall: "brick_red", levels: 1, floorHeight: 4.2, roof: "gable", parapet: false, parts: ["P03", "P31"], confidence: "medium", needsPhoto: false },
 };

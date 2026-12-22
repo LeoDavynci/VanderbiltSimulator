@@ -60,7 +60,7 @@ body.is-touch .u-tag-btn kbd { display: none; }
 .u-screen.s-title { background: linear-gradient(180deg, rgba(0, 0, 0, .35), rgba(0, 0, 0, .55)); }
 .u-screen.s-settings, .u-screen.s-account { background: transparent; place-items: start end; padding: 76px 18px 18px; }
 .u-screen.s-character { background: transparent; place-items: center start; padding: 18px; }
-.u-screen.s-map { display: block; background: rgba(8, 10, 14, .3); backdrop-filter: blur(5px) saturate(.85) brightness(.7); -webkit-backdrop-filter: blur(5px) saturate(.85) brightness(.7); } /* the live game stays behind it, blurred */
+.u-screen.s-map { display: block; background: rgba(8, 10, 14, .2); backdrop-filter: blur(18px) saturate(.85) brightness(.8); -webkit-backdrop-filter: blur(18px) saturate(.85) brightness(.8); } /* the live game stays behind it, blurred */
 .u-screen.s-map { animation: u-map-in .24s ease both; }
 .u-screen.u-fadeout { animation: u-map-out .22s ease forwards; pointer-events: none; }
 @keyframes u-map-in { from { opacity: 0; } to { opacity: 1; } }
@@ -151,8 +151,9 @@ body.is-touch .u-tag-btn kbd { display: none; }
 .u-map-race { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); width: 260px; box-sizing: border-box; padding: 14px 16px; border: 1px solid rgba(61, 220, 132, .35); z-index: 2; overflow-y: auto; pointer-events: auto; }
 .u-panel.u-map-race { border-radius: 16px; }
 .u-map-race.shut { width: auto; }
+.u-map-race .u-race-head { margin: 0; }
 .u-race-head { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; font-family: inherit; cursor: pointer; }
-.u-race-head::after { content: "\25B4"; font-size: 14px; } .u-map-race.shut .u-race-head::after { content: "\25BE"; }
+.u-race-head::after { content: "\25B4"; font-size: 14px; flex: none; } .u-map-race.shut .u-race-head::after { content: "\25BE"; }
 .u-map-race[hidden] { display: none; }
 .u-race-run { margin-top: 10px; }
 .u-race-from { font-size: 13px; }
@@ -332,8 +333,9 @@ body.is-touch .u-discover { top: calc(70px + env(safe-area-inset-top)); }
 /* Who is online (multiplayer), shown beside the full map */
 .u-mapbody { display: flex; gap: 12px; align-items: flex-start; }
 .u-online { min-width: 130px; max-width: 200px; padding: 10px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--border-soft); font-size: 12px; text-align: left; }
-.u-online-head { font-size: 11px; letter-spacing: .04em; color: var(--fg-2); margin-bottom: 4px; }
-.u-online-row { color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-online-row { display: block; box-sizing: border-box; padding: 2px 6px; margin: 0 -6px; width: calc(100% + 12px); border: 0; border-radius: 6px; background: none; font: inherit; text-align: left; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.u-online-row:hover { background: rgba(255, 255, 255, .1); }
+.u-online-row:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .u-online-row i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; }
 .u-online-row.you { color: var(--fg-2); }
 
@@ -744,7 +746,6 @@ body.is-touch .u-meteor-notice { top: calc(56px + env(safe-area-inset-top)); bot
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
   }
-  .u-online-head { font-size: 9.5px; margin-bottom: 3px; }
   .u-online-row i { width: 7px; height: 7px; margin-right: 5px; }
   .u-panel.u-map-foot {
     right: max(12px, env(safe-area-inset-right));

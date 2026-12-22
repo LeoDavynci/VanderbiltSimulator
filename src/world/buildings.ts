@@ -4,15 +4,18 @@ import { appendBuildingGeometry, entranceObstacles, generateBuildingChunk, type 
 export { appendBuildingGeometry, appendBuildingShadow, entranceObstacles, type BuildingJson, type SpecJson } from "./buildingChunkGeometry";
 import { buildingFragments } from "./buildingFragments";
 import { architecturalGlass } from "./architecturalGlass";
+import { windowMaterial } from "./windowAtlas";
 import { collisionTwin } from "./collisionTwin";
 import { Color3, DynamicTexture, Material, Mesh, Scene, StandardMaterial, Texture, VertexData } from "@babylonjs/core";
 import { chunkOf } from "../../shared/coords";
+import { WINDOW_TYPES } from "../../shared/windowTypes";
 import { CONFIG } from "../core/config";
 import { buildingBase, type HeightAt } from "./buildingBase";
 import { chunkContactAo } from "./contactAoMesh";
 import { buildChunkSignsMesh, buildChunkSignsSteps } from "./buildingSigns";
 import { centroid, footprintNear, groupByChunk } from "./buildingChunks";
 import { emptyMesh, type MeshData } from "./buildingGeometry";
+import { joinPlain } from "./farFields";
 import type { FurnitureSeat } from "../props/furnitureSeats";
 import { massingSeats } from "./outdoorSeats";
 import type { BuildingEntrance } from "./buildingEntrances";
@@ -105,7 +108,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   const specs = await (sharedSpecs ?? fetchSpecs());
   const lite = isLite(scene);
   const dataText = JSON.stringify(data), specsText = JSON.stringify([...specs.values()]);
-  const ver = `${fnv1a(dataText)}-${fnv1a(specsText)}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}${lite ? "-lite" : ""}-s20`;
+  const ver = `${fnv1a(dataText)}-${fnv1a(specsText + JSON.stringify([WINDOW_TYPES, CONFIG.windowModels]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}${lite ? "-lite" : ""}-s27`;
   const chunkCache = new BuildingChunkCache(ver, Infinity); // the whole starting area is prepared at once, settle() sets the limit for play
   const worker = grids && createBuildingWorkers(scene, { version: ver, grids, lite, stored: true, buildings: new Blob([dataText]), specs: new Blob([specsText]) }, loadingWorkers, chunksPerWorker);
   const destroyed = new Set<string>();
@@ -122,6 +125,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   refreshWalkability();
   const facades = new FacadeMaterials(scene);
   const glassMat = architecturalGlass(scene, simpleGlass);
+  const windowMat = windowMaterial(scene);
   const midGlass = simpleGlass ? glassMat : architecturalGlass(scene, true);
   const roofMat = new StandardMaterial("roofs", scene);
   roofMat.specularColor = new Color3(0, 0, 0);
@@ -170,6 +174,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
     if (roofs.near) parts.push({ geometry: roofs.near, material: detailMat });
     if (roofs.accent) parts.push({ geometry: roofs.accent, material: towerAccentMat });
     if (roofs.glass) parts.push({ geometry: roofs.glass, material: glassMat });
+    if (roofs.windows) parts.push({ geometry: roofs.windows, material: windowMat });
     return parts.filter(({ geometry }) => geometry.indices.length > 0);
   }
 
@@ -362,6 +367,15 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
           made.push(panes, collisionTwin(panes, cx, cz));
           if (!replace) yield;
         }
+        if (built.windows) {
+          const panes = toMesh(`buildings_${cx}_${cz}_windows`, built.windows, scene);
+          panes.material = windowMat;
+          panes.checkCollisions = false;
+          panes.isPickable = false;
+          dropCpuCopy(panes);
+          made.push(panes);
+          main.push(panes);
+        }
         if (built.lamps) {
           const lamps = toMesh(`buildings_${cx}_${cz}_lamps`, built.lamps, scene);
           lamps.material = lampMat;
@@ -395,6 +409,10 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
           proxy.isPickable = false;
           made.push(proxy);
           shell = proxy.clone(`buildings_${cx}_${cz}_shell`, null, true);
+          if (built.fields) { // painted fields join the shell, so a ballpark does not turn into lawn past the shell distance
+            shell.makeGeometryUnique();
+            Object.assign(new VertexData(), joinPlain(built.casters, built.fields)).applyToMesh(shell);
+          }
           shell.layerMask = r.layerMask;
           shell.material = roofMat;
           shell.isVisible = false;

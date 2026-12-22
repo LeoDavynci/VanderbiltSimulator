@@ -1,6 +1,6 @@
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
-import { EMOTE_LABELS, EMOTES, type Emote } from "../player/emotes";
+import { EMOTE_LABELS, WHEEL_EMOTES, type Emote } from "../player/emotes";
 import { el, uiRoot } from "./dom";
 import { slicePath, wheelPoint, wheelSlice } from "./emoteWheelMath";
 
@@ -31,10 +31,10 @@ export class EmoteWheel implements System {
     this.root.setAttribute("aria-label", "Emote wheel");
     const R = W.outer + W.margin;
     const picture = svg("svg", this.root, { viewBox: `${-R} ${-R} ${R * 2} ${R * 2}` });
-    this.choices = EMOTES.map((emote, i) => {
+    this.choices = WHEEL_EMOTES.map((emote, i) => {
       const group = svg("g", picture, { class: "u-emote-choice" });
-      svg("path", group, { d: slicePath(i, EMOTES.length, W.inner, W.outer, W.gap) });
-      const [x, y] = wheelPoint((W.inner + W.outer) / 2, (i * Math.PI * 2) / EMOTES.length);
+      svg("path", group, { d: slicePath(i, WHEEL_EMOTES.length, W.inner, W.outer, W.gap) });
+      const [x, y] = wheelPoint((W.inner + W.outer) / 2, (i * Math.PI * 2) / WHEEL_EMOTES.length);
       svg("text", group, { x: String(x), y: String(y - 3), class: "u-emote-name" }).textContent = EMOTE_LABELS[emote];
       svg("text", group, { x: String(x), y: String(y + 11), class: "u-emote-digit" }).textContent = String(i + 1);
       return group;
@@ -55,8 +55,8 @@ export class EmoteWheel implements System {
         return;
       }
       const arrow = DIRECTIONS.indexOf(event.code);
-      const digit = EMOTES.findIndex((_, i) => event.code === `Digit${i + 1}`);
-      const choice = arrow >= 0 ? (arrow * EMOTES.length) / DIRECTIONS.length : digit;
+      const digit = WHEEL_EMOTES.findIndex((_, i) => event.code === `Digit${i + 1}`);
+      const choice = arrow >= 0 ? (arrow * WHEEL_EMOTES.length) / DIRECTIONS.length : digit;
       if (choice < 0) return;
       event.stopImmediatePropagation();
       event.preventDefault();
@@ -65,7 +65,7 @@ export class EmoteWheel implements System {
     window.addEventListener("keyup", (event) => {
       if (event.code !== E.key || this.root.hidden) return;
       event.stopImmediatePropagation();
-      const emote = EMOTES[this.selected];
+      const emote = WHEEL_EMOTES[this.selected];
       this.close();
       if (emote && this.available()) this.play(emote);
     }, options);
@@ -85,7 +85,7 @@ export class EmoteWheel implements System {
         this.x = event.clientX - (bounds.left + bounds.width / 2);
         this.y = event.clientY - (bounds.top + bounds.height / 2);
       }
-      this.select(wheelSlice(this.x, this.y, EMOTES.length, E.deadZonePx));
+      this.select(wheelSlice(this.x, this.y, WHEEL_EMOTES.length, E.deadZonePx));
     }, options);
     window.addEventListener("mousedown", (event) => {
       if (!this.root.hidden) event.stopImmediatePropagation();
@@ -107,7 +107,7 @@ export class EmoteWheel implements System {
     this.choices[this.selected]?.classList.remove("selected");
     this.selected = index;
     this.choices[index]?.classList.add("selected");
-    const emote = EMOTES[index];
+    const emote = WHEEL_EMOTES[index];
     this.name.textContent = emote ? EMOTE_LABELS[emote] : "";
   }
 

@@ -68,5 +68,9 @@ describe("daily race", () => {
     expect(parseRaceOut('{"t":"rask","route":""}')).toBeNull();
     expect(parseServerMsg('{"t":"rboard","route":"w1>w2","board":[{"name":"Ann","sec":42}]}')).toMatchObject({ t: "rboard" });
     expect(parseServerMsg('{"t":"rboard","route":"w1>w2","board":[{"name":"Ann"}]}')).toBeNull();
+    const rec = (flag: string): unknown => parseServerMsg(`{"t":"rboard","route":"w1>w2","board":[{"name":"Ann","sec":42}]${flag}}`);
+    expect(rec(',"record":true')).toMatchObject({ record: true });
+    expect(rec('')).not.toHaveProperty("record");
+    expect(rec(',"record":"yes"')).not.toHaveProperty("record");
   });
 });

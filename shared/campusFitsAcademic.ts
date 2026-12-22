@@ -1,4 +1,5 @@
 import type { Pavement, Massing, Ramp, Slab, Volume } from "./buildingSpecs";
+import { STV_BEAMS, STV_BOULDERS, STV_CHEM_DOORS, STV_CHEM_SLABS, STV_CHEM_VOLUMES, STV_FENCES, STV_LIGHT_WIRES, STV_MATH_DECK, STV_MATH_DOOR, STV_MATH_SLABS, STV_MATH_VOLUMES, STV_PAVEMENTS, STV_SIGNS, STV_SLAB_PIER, STV_SPIRAL, STV_TABLES } from "./fitStevenson";
 import { BRYAN_BUILDING } from "./fitBryanBuilding";
 
 const flat = (u: Volume["u"], w: Volume["w"], eave: number, y0?: number): Volume =>
@@ -13,11 +14,11 @@ const STV_TOP = 26.5; // estimate: the top storey of tall dark openings starts o
 const STV_MATH_ARCADE = 3.8; // estimate: sv-north-math-entry
 const STV_MATH_BAY = 5.2; // estimate: Mathematics column spacing (sv-north-math-entry)
 // Tower box on piers: six framed storeys of ribbon windows under a top storey of tall dark openings.
-const stvTower = (u: Volume["u"], w: Volume["w"]): Volume[] => [
-  { ...flat(u, w, STV_TOP, STV_PIER), floors: 6, facade: "brick_stevenson" },
+const stvTower = (u: Volume["u"], w: Volume["w"], pier = STV_PIER, facade = "brick_stevenson"): Volume[] => [
+  { ...flat(u, w, STV_TOP, pier), floors: 6, facade },
   { ...flat(u, w, 30.3, STV_TOP), floors: 1, facade: "brick_stevenson_top", roofColor: "gravel" },
 ];
-const stvGround = (u: Volume["u"], w: Volume["w"]): Volume => ({ ...flat(u, w, STV_PIER - 0.05), facade: "concrete_stevenson_ground", floors: 1 });
+const stvGround = (u: Volume["u"], w: Volume["w"], pier = STV_PIER): Volume => ({ ...flat(u, w, pier - 0.05), facade: "concrete_stevenson_ground", floors: 1 });
 const stvPlant = (u: Volume["u"], w: Volume["w"], top: number, y0: number): Volume => ({ ...flat(u, w, top, y0), solidWall: "towerConcrete" });
 // Hoop bike rack across the u axis: two thin posts and a top bar.
 const stvRack = (u: number, w: number, grade = 0): Slab[] => [
@@ -100,8 +101,8 @@ function stvGlass(line: "u" | "w", at: number, [a, b]: [number, number], into: 1
   const posts = (gap: number): number[] => { const n = Math.max(1, Math.round((b - a) / gap)); return Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n); };
   const post = (p: number, half: number): [number, number] => [Math.max(a, p - half), Math.min(b, p + half)];
   return [
-    box([a, b], -0.1, 0.04, -3.5, 4.3, "towerGlass"),
-    box([a, b], -0.1, 0.06, 0.8, 0.7, "towerConcrete"),
+    box([a, b], -0.1, 0.04, -3.5, 4.3, "stvGlass"),
+    box([a, b], -0.1, 0.06, 0.35, 1.1, "towerConcrete"),
     ...posts(1.5).map((p) => box(post(p, 0.04), 0.04, 0.09, -3.5, 4.3, "iron")),
     ...posts(4.5).map((p) => box(post(p, 0.2), 0.04, 0.4, -3.5, 4.4, "towerConcrete")),
   ];
@@ -142,15 +143,8 @@ function stvKerb(ring: [number, number][]): Pavement[] {
   });
 }
 
-// Chemistry's bowed north face, read from the floor plan: flat at the west, swelling about 3 m toward the NE stair tower.
-const STV_BOW: [number, number][] = [[-331.4, 123.2], [-331.1, 126.5], [-330.4, 130], [-329.4, 133.5], [-328.6, 137], [-328.4, 140.5], [-328.7, 143.5], [-329.3, 146]];
 // Chemistry fume hood centres along u (user GE east view); the last one stands on the NE stair tower.
 const STV_HOODS = [-358.1, -352, -345, -338, -331.3];
-const stvBowed = (back: number, out: number): Pick<Volume, "u" | "w" | "outline"> => ({
-  u: [back, -328.4 + out], w: [123.2, 146],
-  outline: [[back, 123.2], ...STV_BOW.map(([u, w]): [number, number] => [u + out, w]), [back, 146]],
-});
-
 // Roof fan: a pale casing with a dark round (two crossed squares) intake and hub.
 const stvFan = (u: number, w: number, y: number, r = 1.2): Slab[] => [
   { u: [u - r - 0.25, u + r + 0.25], w: [w - r - 0.25, w + r + 0.25], y0: y, h: 0.8, tone: "limestone" },
@@ -261,6 +255,26 @@ const nmrDot = (at: [number, number], size: number, y0: number | undefined, h: n
 // Black garden fence round the north and west sides, open at the north east for the side path.
 const NMR_FENCE = [nmrArc(15.5, -75, 25, 10), nmrArc(15.5, 45, 65, 10), nmrArc(15.5, 220, 275, 11)];
 const nmrUpper = nmrAt(2.6, 150);
+const NMR_BRICK = 307.5; // bearing where the west brick gives way to the north glass (IMG_5732)
+const NMR_SIDE = 200; // bearing of the service door and its landing
+const nmrTurned = (bearing: number, from: number, to: number, half: number, y0: number, h: number, tone: Slab["tone"]): Slab => {
+  const [u, w] = nmrAt((from + to) / 2, bearing), deep = (to - from) / 2;
+  return { u: [u - deep, u + deep], w: [w - half, w + half], y0, h, turn: bearing, tone };
+};
+const nmrSide: Slab[] = [
+  // Slit windows between the brick panels, each in a thin white frame.
+  ...[127.5, 150, 172.5, 217.5, 240, 262.5, 285].flatMap((b): Slab[] => [
+    nmrTurned(b, 10.3, 10.56, 0.2, NMR.floor, NMR.head - 0.7 - NMR.floor, "stvGlass"),
+    ...[-1.35, 1.35].map((d) => nmrTurned(b + d, 10.3, 10.6, 0.03, NMR.floor, NMR.head - 0.7 - NMR.floor, "white")),
+  ]),
+  ...Array.from({ length: 14 }, (_, i) => nmrTurned(112.5 + i * 15, 10.3, 10.52, 0.05, NMR.head - 0.7, 0.7, "white")), // bars of the high window strip
+  // White service door on a concrete landing with a black railing.
+  nmrTurned(NMR_SIDE, 10.3, 10.6, 0.6, NMR.floor, 2.35, "white"),
+  nmrTurned(NMR_SIDE, 10.3, 12.4, 1.25, -0.6, NMR.floor + 0.6, "stvPrecast"),
+  ...[-1.2, -0.72, -0.24, 0.24, 0.72, 1.2].map((o): Slab => { const [u, w] = nmrAt(12.32, NMR_SIDE), t = (NMR_SIDE * Math.PI) / 180; return nmrDot([u - o * Math.sin(t), w + o * Math.cos(t)], 0.04, NMR.floor, 1, "iron"); }),
+  nmrTurned(NMR_SIDE, 12.29, 12.35, 1.22, NMR.floor + 1, 0.05, "iron"),
+];
+const NMR_STEPS = ((): [number, number] => { const [u, w] = nmrAt(11.5, NMR_SIDE), t = ((NMR_SIDE - 90) * Math.PI) / 180; return [u + 1.2 * Math.cos(t), w + 1.2 * Math.sin(t)]; })();
 
 // Round brick plaza between Chemistry and the south slab (user street view): curved brick seat walls with stone caps,
 // shade trees on the brick, benches, bins and a lamp. Bearings are degrees clockwise from +u.
@@ -502,25 +516,18 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
       { u: -391.1, w: 65.95, size: [1, 0.94, 0.93], turn: 35, kind: "limestone", seed: 43 },
       { u: -392.1, w: 67.55, size: [0.63, 0.48, 0.7], turn: 75, kind: "limestone", seed: 44 },
       { u: -396.9, w: 69.3, size: [0.62, 0.51, 0.64], turn: 30, kind: "limestone", seed: 45 },
+      ...STV_BOULDERS,
     ],
     volumes: [
-      // South tower on a recessed ground storey (photos sv-south-h315, ge-low-from-southwest). Lidar 30.3 m.
-      ...stvTower([-440.7, -395.1], [86.2, 106.4]),
-      ...stvTower([-427.6, -396.1], [106.4, 108.1]),
-      stvGround([-439.2, -396.6], [87.7, 104.9]),
-      stvGround([-427.6, -396.6], [104.9, 108.1]),
-      // The south face is nearly blank brick (sv-south-h315): a thin solid skin over the frame tile, bands and slits are slabs.
-      { ...flat([-441, -440.7], [86.2, 106.4], 30.3, STV_PIER), solidWall: "brick" },
-      // Glass stair link between the two south towers, recessed 7.5 m from the west faces (sv-west-glass-link).
+      // The south tower (Stevenson Center 6) was demolished in 2026. Its spot is open lawn, no construction is drawn (user request).
+      // Glass stair link at the south face of the slab (sv-west-glass-link). Kept: no source says it went with the tower.
       { ...flat([-395.1, -391], [93.7, 101.1], 30.3), solidWall: "garlandGlass" },
       { ...flat([-396.1, -392.2], [101.1, 108.1], 6), facade: "concrete" },
-      // East-west slab, same frame and piers as the south tower.
-      ...stvTower([-391, -372.5], [78.9, 141.9]),
-      ...stvTower([-392.2, -391], [101.1, 141.9]),
-      stvGround([-389.5, -374], [80.4, 141.9]),
+      // East-west slab, same frame as the south tower with low strip windows (IMG_5732).
+      ...stvTower([-391, -372.5], [78.9, 141.9], STV_SLAB_PIER, "brick_stevenson_strip"),
+      ...stvTower([-392.2, -391], [101.1, 141.9], STV_SLAB_PIER, "brick_stevenson_strip"),
+      stvGround([-389.5, -374], [80.4, 141.9], STV_SLAB_PIER),
       // Rooftop plant, penthouses and the low service connectors (lidar returns, ge-oblique-from-south).
-      stvPlant([-433.3, -425.7], [100.5, 106.4], 32.5, 30.3),
-      stvPlant([-410.7, -399.3], [100.6, 108.1], 32, 30.3),
       stvPlant([-390.7, -383.8], [118.3, 124], 32, 30.3),
       stvPlant([-382, -375.4], [122.8, 128.7], 36.5, 30.3),
       stvPlant([-387.7, -374.2], [133.1, 138.9], 31.5, 30.3),
@@ -537,63 +544,42 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
       { ...flat([-392.2, -391], [141.9, 148], 7), facade: "concrete", roofColor: "slate" },
       // Tan concrete stair tower at the east end of the slab (ge-oblique-from-south, ge-low-from-southeast). Lidar 33.
       { ...flat([-391, -372.5], [141.9, 148], 32.6), facade: "stone_stevenson_stair", bayWidth: 6, floors: 8 },
-      // East brick block with white-framed punched windows along the whole east side. Lidar 28.
-      ...([[-392.2, -389, "stone_stevenson_stair"], [-389, -372, "brick_stevenson_chem"], [-372, -362, "concrete_stevenson_chem"], [-362, -334, "brick_stevenson_chem"]] as const)
-        .map(([a, b, facade]): Volume => ({ ...flat([a, b], [148, 154.6], 28), facade, groundFacade: "concrete", floors: 6, bayWidth: 3.6 })),
-      // Set back plant room. Its north face sits 5 cm behind w=148 so it does not share a plane
-      // with the stair tower and east block walls beside it (z-fight on the shared face).
-      { ...flat([-386, -366.7], [143, 147.95], 32.5, 28), solidWall: "white", roofColor: "slate" },
-      { ...flat([-372.5, -360.3], [137, 148], 30), facade: "brick_stevenson_chem", floors: 8 },
-      { ...flat([-366.7, -360.3], [143.9, 148], 35.2, 30), facade: "stone_stevenson_stair", bayWidth: 6, floors: 1 },
-      // Chemistry block: brick body, pale gridded north face, white fume hood crown and hoods (ge-low-from-northeast, ge-oblique-from-north).
-      { ...flat([-360.3, -334], [116.8, 148], 30), facade: "brick_stevenson_chem", floors: 8 },
-      { ...stvBowed(-334, 0), eave: 30, roof: "flat", facade: "concrete_stevenson_chem", floors: 8 },
-      { ...stvBowed(-334, 0.6), y0: 29.7, eave: 30.5, roof: "flat", solidWall: "white", roofColor: "membrane" }, // curved ledge under the crown
-      { ...flat([-334, -328.4], [146, 154.6], 38), facade: "stone_stevenson_stair", bayWidth: 6, floors: 9 }, // NE stair tower, height estimate: context clue
-      { ...flat([-360.3, -334], [117.5, 148], 38, 30), solidWall: "white", roofColor: "membrane" }, // lidar plateau 38
-      { ...stvBowed(-334, -1), y0: 30.5, eave: 38, roof: "flat", solidWall: "white", roofColor: "membrane" },
+      // South end of the east block. The rest of Chemistry is in shared/fitStevenson.ts.
+      { ...flat([-392.2, -389], [148, 154.6], 28), facade: "stone_stevenson_stair", groundFacade: "concrete", floors: 6, bayWidth: 3.6 },
+      // Plant rooms set back on the east block, lidar 32.5 and 35. The first sits 5 cm behind w=148 at the stair tower.
+      { ...flat([-388, -372.5], [148.05, 153], 32.5, 28), solidWall: "white", roofColor: "slate" },
+      { ...flat([-372.5, -366.7], [143, 153], 32.5, 27), solidWall: "white", roofColor: "slate" },
+      { ...flat([-366.7, -362.1], [143.9, 153], 35.2, 27), facade: "stone_stevenson_stair", bayWidth: 6, floors: 1 },
+      ...STV_CHEM_VOLUMES,
+      { ...flat([-334, -328.4], [146, 153.2], 38), facade: "stone_stevenson_stair", bayWidth: 6, floors: 9 }, // NE stair tower, height estimate: context clue
       // Fume hoods: each shaft stands on the east block roof and widens into a head over the crown. The last head sits on the stair tower.
       ...STV_HOODS.slice(0, 4).flatMap((c): Volume[] => [
         { ...flat([c - 1.9, c + 1.9], [148, 150.8], 38, 28), solidWall: "white", roofColor: "membrane" },
         { ...flat([c - 2.15, c + 2.15], [143, 150.8], 43, 38), solidWall: "white", roofColor: "membrane" },
       ]),
       { ...flat([-333.45, -329.15], [146, 152], 43, 38), solidWall: "white", roofColor: "membrane" },
-      // Canted white units on the west side of the crown, estimate: ge-oblique-from-west.
-      ...[-358, -349.5, -341].map((a): Volume =>
-        ({ u: [a, a + 6.5], w: [118.5, 124.5], y0: 38, eave: 39.3, roof: "hip", ridge: 1.5, ridgeAlong: "u", solidWall: "white", roofColor: "membrane" })),
     ],
-    // Observatory dome on the south tower roof (ge-top, ge-oblique-from-west). Lidar bump to about 33 m.
-    dome: { u: -428, w: 96.5, base: 30.3, radius: 3, drum: 0.8, rise: 2.4 },
     doors: [
+      { u: -389.5, w: 136, y: 1.48, flip: true, width: 1.8, height: 2.5, glazed: true }, // at the end of the covered walk, so it leads somewhere
       // Glass entry at the foot of the stair link under a maroon canopy (sv-west-glass-link).
       { u: -393.05, w: 93.7, y: 1.37, width: 2, height: 2.55, axis: "w", flip: true, glazed: true, storefront: true },
+      ...STV_CHEM_DOORS,
       { u: -302.68, w: 176.4, y: -1.58, width: 1.4, height: 2.4, arch: 0.7, glazed: true }, // arched door in the retaining wall
     ],
     slabs: [
-      ...stvPiers([-440.7, -395.1], [86.2, 106.4], ["s", "w", "n"]),
-      ...stvPiers([-440.7, -427.6], [86.2, 106.4], ["e"]),
-      ...stvPiers([-391, -372.5], [78.9, 141.9], ["w", "n"]),
-      ...stvPiers([-391, -391], [78.9, 93.7], ["s"]),
-      ...stvPiers([-392.2, -392.2], [101.1, 141.9], ["s"]),
-      // South face of the south tower: paired concrete bands per floor, one slit window per floor, two louvre panels at the top.
-      ...Array.from({ length: 7 }, (_, i): Slab[] => {
-        const y = STV_PIER + i * (30.3 - STV_PIER) / 7;
-        return [
-          { u: [-441.2, -441], w: [86.2, 106.4], y0: y, h: 0.3, tone: "towerConcrete" },
-          { u: [-441.2, -441], w: [86.2, 106.4], y0: y + 0.45, h: 0.2, tone: "towerConcrete" },
-          ...(i < 6 ? [{ u: [-441.1, -441] as [number, number], w: (i % 2 ? [98.55, 100.05] : [92.55, 94.05]) as [number, number], y0: y + 1.6, h: 0.4, tone: "iron" as const }] : []),
-        ];
-      }).flat(),
-      { u: [-441.1, -441], w: [88, 95.5], y0: 27.3, h: 2.5, tone: "slate" },
-      { u: [-441.1, -441], w: [97, 104.6], y0: 27.3, h: 2.5, tone: "slate" },
+      // Plain concrete on the side of the glass stair that stood against the south tower. The finish is not seen in any source.
+      { u: [-395.25, -395.1], w: [93.7, 101.1], y0: 1, h: 29.3, tone: "towerConcrete" },
+      ...stvPiers([-391, -372.5], [78.9, 141.9], ["w"], { h: STV_SLAB_PIER }),
+      ...STV_CHEM_SLABS,
+      // No pier at w 93: the link stands there, and a pier would close the 1.5 m mouth of the covered walk behind it.
+      ...stvPiers([-391, -391], [78.9, 86.7], ["s"], { h: STV_SLAB_PIER }),
+      ...stvPiers([-392.2, -392.2], [101.1, 141.9], ["s"], { h: STV_SLAB_PIER }),
       // Panel joints up each hood, then a narrower neck with two red capped flues (user GE shots of Chemistry).
       ...STV_HOODS.flatMap((c, i): Slab[] => [
         ...(i < 4 ? [31, 34, 37, 40.5] : [40.5]).map((y): Slab => ({ u: [c - 2.2, c + 2.2], w: i < 4 ? [150.75, 150.9] : [151.95, 152.1], y0: y, h: 0.15, tone: "limestone" })),
         { u: [c - 1.4, c + 1.4], w: [144, 149.5], y0: 43, h: 2.8, tone: "white" },
         ...[145, 147.4].map((w): Slab => ({ u: [c - 0.5, c + 0.5], w: [w, w + 1], y0: 45.8, h: 0.4, tone: "terracotta" })),
       ]),
-      // Louvred cornice along the west face of the crown.
-      ...Array.from({ length: 24 }, (_, i): Slab => ({ u: [-359.8 + i * 1.1, -359.2 + i * 1.1], w: [115.8, 117.5], y0: 30.2, h: 0.35, tone: "limestone" })),
       // East-west slab roof (user GE roof shot). East end: a bank of fans on a steel deck.
       { u: [-389.5, -374], w: [129.5, 141], y0: 31.5, h: 0.3, tone: "slate" },
       ...[132, 135.5, 139].flatMap((w) => [-385.5, -378].flatMap((u) => stvFan(u, w, 31.8))),
@@ -614,23 +600,14 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
       { u: [-385, -377], w: [81, 87], y0: 30.3, h: 2.2, tone: "slate" },
       ...[-383, -379].flatMap((u) => stvFan(u, 84, 32.5, 1.5)),
       { u: [-389, -387], w: [83, 90], y0: 30.3, h: 0.8, tone: "white" },
-      // South tower roof: ducts beside the dome, two rows of small vents and a curbed penthouse at the north end.
-      { u: [-427, -425.8], w: [99.5, 104], y0: 30.3, h: 1.2, tone: "limestone" },
-      { u: [-425.8, -420], w: [102.8, 104], y0: 30.6, h: 0.9, tone: "limestone" },
-      ...[0, 45].map((turn): Slab => ({ u: [-425.5, -423.5], w: [99.5, 101.5], y0: 30.3, h: 1.4, turn, tone: "slate" })),
-      ...[-419, -416, -413, -410].flatMap((u) => [92, 96].map((w): Slab => ({ u: [u, u + 0.9], w: [w, w + 0.9], y0: 30.3, h: 0.6, tone: u % 2 ? "slate" : "limestone" }))),
-      { u: [-402, -397], w: [89, 96], y0: 30.3, h: 1.8, tone: "limestone" },
-      { u: [-401.6, -397.4], w: [89.4, 95.6], y0: 32.1, h: 0.15, tone: "terracotta" },
       { u: [-395.6, -390.4], w: [91.8, 93.7], y0: 4.2, h: 0.4, tone: "terracotta" }, // maroon entry canopy
       { u: [-395.1, -391], w: [93.62, 93.7], y0: STV_PIER, h: 30.3 - STV_PIER, tone: "sky" }, // lighter blue glass over the link face
-      // White upstand over the east block roof, and the parapet lip on its street edge.
-      { u: [-372.5, -334], w: [148, 148.15], y0: 28, h: 2.05, tone: "white" },
+      // Parapet lip on the street edge of the east block.
       { u: [-392.2, -334], w: [154.4, 154.75], y0: 28, h: 0.5, tone: "limestone" },
       // Curtain wall mullions on the link west face, about 1.2 m across and 1.9 m up (sv-west-glass-link).
       ...[-395.1, -393.9, -392.7, -391.5].map((u): Slab => ({ u: [u, u + 0.12], w: [93.55, 93.7], y0: STV_PIER, h: 30.3 - STV_PIER, tone: "iron" })),
       ...Array.from({ length: 14 }, (_, i): Slab => ({ u: [-395.1, -391], w: [93.55, 93.7], y0: STV_PIER + i * 1.9, h: 0.12, tone: "iron" })),
-      // Steel flue up the south tower east face and the fenced gas tank south of the connector (sv-south-h000, sv-south-h315).
-      { u: [-428.6, -427.6], w: [106.4, 107.4], y0: -1, h: 34, tone: "slate" },
+      // Fenced gas tank south of the connector (sv-south-h000).
       { u: [-436.8, -430.8], w: [108.6, 113.6], h: 0.35, tone: "patio" },
       { u: [-434.6, -432.8], w: [110.2, 112], y0: 0.3, h: 5.2, tone: "white" },
       ...stvFence([-436.6, -431], [108.8, 113.4], 2.4),
@@ -675,27 +652,18 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
       ...stvGlass("u", -338, [161, 178.7], -1),
       ...stvGlass("u", -362, [159.5, 181], 1),
       // Solid fill behind the glass, the deck over it, and the covered notches at the north end.
-      { u: [-362, -338], w: [157.5, 159.4], y0: -3.5, h: 5, tone: "towerConcrete" },
+      { u: [-362, -338], w: [157.5, 159.4], y0: -3.5, h: 4.95, tone: "towerConcrete" },
       { u: [-362.6, -362.1], w: [159.4, 181], y0: -3.5, h: 5, tone: "towerConcrete" },
       { u: [-337.9, -337.4], w: [159.4, 181], y0: -3.5, h: 5, tone: "towerConcrete" },
       { u: [-344.2, -338], w: [159.4, 160.9], y0: -3.5, h: 5, tone: "towerConcrete" },
       { u: [-344.3, -338], w: [178.7, 181], y0: 1.15, h: 0.35, tone: "towerConcrete" }, // deck only, open underneath toward the underpass
-      // Bridge from the gallery to the spiral stair head.
-      { u: [-352.1, -349.5], w: [159.5, 167.4], y0: 1.15, h: 0.35, tone: "towerConcrete" },
-      // Parapets around the opening and both sides of the stair bridge.
+      // Low concrete curb round the opening. The railings on it are STV_FENCES (IMG_5734), the stair bridge is in STV_CHEM_VOLUMES.
       ...([
-        [[-362, -352.1], [159.2, 159.5]], [[-349.5, -344.3], [159.2, 159.5]], [[-344.6, -344.3], [159.5, 161]],
+        [[-362, -352.65], [159.2, 159.5]], [[-349, -344.3], [159.2, 159.5]], [[-344.6, -344.3], [159.5, 161]],
         [[-344.3, -338], [160.7, 161]], [[-338, -337.7], [161, 178.7]], [[-344.3, -338], [178.7, 179]],
         [[-344.6, -344.3], [178.7, 181]], [[-362.3, -362], [159.5, 181]],
-        [[-352.1, -351.9], [159.5, 167]], [[-349.7, -349.5], [159.5, 167]],
-      ] as [Slab["u"], Slab["w"]][]).map(([u, w]): Slab => ({ u, w, y0: 1.5, h: 1, tone: "limestone" })),
-      // Seen from the underpass (user drawing): a path to the spiral foot between two kerbed beds, two benches along the larger one.
-      ...([
-        [[-349.5, -338.5], [180.6, 181]], [[-349.5, -349.1], [171.8, 180.6]],
-        [[-353.4, -353], [172, 181]], [[-357, -353.4], [180.6, 181]],
-      ] as [Slab["u"], Slab["w"]][]).map(([u, w]): Slab => ({ u, w, y0: -3.1, h: 0.4, tone: "patio" })),
-      { u: [-349.1, -338.5], w: [171.8, 180.6], y0: -3.1, h: 0.14, tone: "mulch" },
-      { u: [-357, -353.4], w: [172, 180.6], y0: -3.1, h: 0.14, tone: "mulch" },
+      ] as [Slab["u"], Slab["w"]][]).map(([u, w]): Slab => ({ u, w, y0: 1.5, h: 0.12, tone: "towerConcrete" })),
+      // Two benches at the edge of the underpass (user drawing). The court between them and the stair is lawn with a hedge (IMG_5734).
       ...[-348.8, -344.8].flatMap((u): Slab[] => [
         { u: [u, u + 3], w: [181.4, 182], y0: -2.65, h: 0.15, tone: "limestone", sit: { face: "-w", height: 0.55 } }, // seat, 0.45 above the court floor
         { u: [u + 0.35, u + 0.65], w: [181.5, 181.9], y0: -3.1, h: 0.45, tone: "stone" },
@@ -706,14 +674,14 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
         ? [{ u: [u! - 0.3, u! + 0.2], w: [w! - 1, w! + 1], y0: 1.7, h: 0.12, tone: "stone", sit: { face: "-u", height: 0.55 } }, { u: [u! + 0.2, u! + 0.3], w: [w! - 1, w! + 1], y0: 1.9, h: 0.5, tone: "stone" }, { u: [u! - 0.2, u! + 0.2], w: [w! - 0.9, w! + 0.9], y0: 1.2, h: 0.5, tone: "iron" }]
         : [{ u: [u! - 1, u! + 1], w: [w! - 0.3, w! + 0.2], y0: 1.7, h: 0.12, tone: "stone", sit: { face: "-w", height: 0.55 } }, { u: [u! - 1, u! + 1], w: [w! + 0.2, w! + 0.3], y0: 1.9, h: 0.5, tone: "stone" }, { u: [u! - 0.9, u! + 0.9], w: [w! - 0.2, w! + 0.2], y0: 1.2, h: 0.5, tone: "iron" }]),
       // Lamp posts (estimates from user-courtyard-photo).
-      ...[[-368, 158.5], [-335, 157], [-364.5, 176]].flatMap(([u, w]): Slab[] => [
+      ...[[-364.5, 176]].flatMap(([u, w]): Slab[] => [
         { u: [u! - 0.08, u! + 0.08], w: [w! - 0.08, w! + 0.08], y0: 1.3, h: 3.6, tone: "iron" },
         { u: [u! - 0.2, u! + 0.2], w: [w! - 0.2, w! + 0.2], y0: 4.9, h: 0.4, tone: "white" },
       ]),
       // Round plaza: a long wall round the west and south, a short one at the north, open between them.
       ...plazaWall(170, 310),
-      ...plazaWall(334, 390),
-      ...[100, 130, 60].flatMap(plazaBench),
+      ...plazaWall(334, 430), // long wall on the Chemistry side, a juniper bed behind it (IMG_5732)
+      ...[100, 130].flatMap(plazaBench),
       ...plazaBin(plazaAt(10.7, 318)),
       ...plazaBin(plazaAt(10.5, 112)),
       { u: [plazaAt(11.6, 308)[0] - 0.09, plazaAt(11.6, 308)[0] + 0.09], w: [plazaAt(11.6, 308)[1] - 0.09, plazaAt(11.6, 308)[1] + 0.09], h: 4.6, tone: "iron" },
@@ -737,30 +705,28 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
       { u: -301.35, w: 186.5, axis: "w", flip: true, width: 2.6, y0: -1.6, rise: 1.5, bare: true, light: true },
       { u: -307.35, w: 185.2, width: 2.6, y0: -0.1, rise: 1.6, rails: true, light: true },
     ],
-    spirals: [{ u: -350.8, w: 169, inner: 0.7, outer: 2.5, top: 1.5, from: 270, sweep: -540 }], // OSM 764482809 and 764482810, ends east into the sunken lawn
-    walks: [{ points: [[-393.05, 64], [-393.05, 93.7]], width: 2.2 }, { points: [[-324, 113], [-324, 154.6]], width: 2 }], // second walk keeps the rest of OSM 722827997
+    spirals: [STV_SPIRAL],
+    beams: [...STV_BEAMS, ...STV_LIGHT_WIRES],
+    fences: STV_FENCES,
+    signs: STV_SIGNS,
+    patioTables: STV_TABLES,
+    walks: [{ points: [[-393.05, 64], [-393.05, 93.7]], width: 2.2 }],
     groundRails: [[[-391.6, 69], [-391.6, 86]]], // black bike rail along the walk
     pavements: [
       // Brick plaza with its walks east to the Chemistry walk and north to the NMR garden.
-      { points: Array.from({ length: 40 }, (_, i) => plazaAt(PLAZA.r, i * 9)), tone: "redBrick" },
-      { points: [[-355, 109], [-348, 109], [-348, 113.5], [-355, 113.5]], tone: "redBrick" },
-      { points: [[-342, 102], [-327, 108], [-327, 113.5], [-343, 108]], tone: "redBrick" },
+      { points: Array.from({ length: 40 }, (_, i) => plazaAt(i * 9 >= 334 || i * 9 <= 70 ? 10.65 : PLAZA.r, i * 9)), tone: "redBrick" },
+      { points: [...Array.from({ length: 13 }, (_, i) => plazaAt(13.6, 334 + i * 8)), ...Array.from({ length: 13 }, (_, i) => plazaAt(10.75, 430 - i * 8))], tone: "mulch" },
+      ...STV_PAVEMENTS,
       // Gravel beds either side of the west walk, between and beyond the towers (sv-west-glass-link).
       { points: [[-397, 68], [-393.95, 68], [-393.95, 93.7], [-395.1, 93.7], [-395.1, 86.2], [-397, 86.2]], tone: "cobble2" },
+      { points: [[-391, 78.9], [-389.5, 78.9], [-389.5, 141.8], [-392.2, 141.8], [-392.2, 101.2], [-391, 101.2]], tone: "paving" }, // floor of the covered walk
       { points: [[-392.15, 68], [-389.2, 68], [-389.2, 78.9], [-391, 78.9], [-391, 93.7], [-392.15, 93.7]], tone: "cobble2" },
-      // Concrete apron to the piers on the south and east of the south tower (sv-south-h315).
-      { points: [[-443.7, 83.2], [-440.7, 83.2], [-440.7, 106.4], [-443.7, 106.4]], tone: "patio" },
-      { points: [[-443.7, 106.4], [-427.6, 106.4], [-427.6, 108.6], [-443.7, 108.6]], tone: "patio" },
       // Service yard and parking inside the L, estimate: ge-oblique-from-south and ge-top.
       { points: [[-438, 118], [-407, 118], [-407, 143], [-438, 143]], tone: "patio" },
       // Red brick patio above the courtyard, running south to the Medical Research Building (user-patio-ground, user-patio-top2).
       // The two open beds and their cut corners follow the user's drawing (user-square-drawing).
       // Flat brick over the library roof: gallery, north terrace out to the Mathematics wall, and the two covered notches.
-      { points: [[-362, 154.6], [-338, 154.6], [-338, 159.5], [-362, 159.5]], y: 1.5, tone: "redBrick" },
-      { points: [[-344.3, 159.5], [-338, 159.5], [-338, 161], [-344.3, 161]], y: 1.5, tone: "redBrick" },
       { points: [[-344.3, 178.7], [-338, 178.7], [-338, 181], [-344.3, 181]], y: 1.5, tone: "redBrick" },
-      { points: [[-338, 154.6], [-319.5, 154.6], [-319.5, 170.6], [-305, 170.6], [-305, 180.6], [-338, 180.6]], y: 1.5, tone: "redBrick" },
-      { points: [[-388, 155], [-362, 155], [-362, 159], [-388, 159]], y: 1.5, tone: "redBrick" },
       { points: [[-388, 159], [-382, 159], [-382, 173], [-388, 173]], y: 1.5, tone: "redBrick" },
       { points: [[-371, 159], [-362, 159], [-362, 173], [-374, 173]], y: 1.5, tone: "redBrick" },
       { points: [[-388, 173], [-362, 173], [-362, 174], [-388, 174]], y: 1.5, tone: "redBrick" },
@@ -783,12 +749,14 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
 
   "way/544597263": { // Molecular Biology: the wing over the underpass into the library courtyard (user-underpass-sv-a..c)
     grid: 5.5, bayWidth: STV_BAY, baseH: 0,
+    // The door is inside the underpass, where people walk by, estimated.
+    doors: [{ u: -341, w: 189, y: 0.1, flip: true, width: 2.6, height: 2.7, glazed: true, storefront: true }],
     volumes: [
       // Rough concrete ground walls either side of the 16 m underpass, u -357 to -341.
       { ...flat([-370.7, -357], [180.7, 197.3], 4), facade: "concrete", floors: 1 },
       { ...flat([-341, -312.9], [180.7, 197.3], 4), facade: "concrete", floors: 1 },
       // Framed brick floors bridging over it, lidar eave 27 m.
-      { ...flat([-370.7, -312.9], [180.6, 197.4], 23.5, 4), facade: "brick_stevenson", floors: 6 },
+      { ...flat([-370.7, -312.9], [180.6, 197.4], 23.5, 4), facade: "brick_stevenson_strip", floors: 6 },
       { ...flat([-370.7, -312.9], [180.6, 197.4], 27, 23.5), facade: "brick_stevenson_top", floors: 1, roofColor: "slate" },
       // Four big rounded vent units against the glazed ridge wall, on the street side flat roof.
       ...[-358, -345, -330, -323].map((u): Volume => ({ ...flat([u - 2, u + 2], [190, 193], 33.6, 27), chamfer: 1, solidWall: "white", roofColor: "membrane" })),
@@ -812,6 +780,8 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
       // White top storey on the street face with a few small windows.
       { u: [-370.7, -312.9], w: [197.4, 197.55], y0: 23.5, h: 3.7, tone: "white" },
       ...mbSteps(-368, -316, 4).map((u): Slab => ({ u: [u, u + 1.4], w: [197.55, 197.62], y0: 24.6, h: 1.4, tone: "towerGlass" })),
+      // Brick carried down to the girder over the terraces, where the high ground would hide the first storey (IMG_5734).
+      ...[[-370.7, -354.4], [-343, -312.9]].map(([a, b]): Slab => ({ u: [a!, b!], w: [180.42, 180.6], y0: 5.6, h: 2.2, facade: "brick_stevenson_plain" })),
       // Deep concrete girder along both long faces.
       ...[180.35, 197.4].map((w): Slab => ({ u: [-370.7, -312.9], w: [w, w + 0.25], y0: 3.5, h: 2.2, tone: "towerConcrete" })),
       // Pale ceiling and the concrete beams running through the underpass.
@@ -857,7 +827,6 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
     pavements: [
       // Two walks pass either side of the rock bed and sculpture, mulch beds with trees out front.
       { points: [[-353, 181], [-338.5, 181], [-338.5, 188], [-353, 188]], tone: "patio" },
-      { points: [[-353, 171.6], [-349.5, 171.6], [-349.5, 181], [-353, 181]], tone: "patio" }, // path to the spiral
       { points: [[-357, 180.7], [-352.4, 180.7], [-352.4, 206.5], [-357, 206.5]], tone: "patio" },
       { points: [[-346, 180.7], [-341, 180.7], [-341, 206.5], [-346, 206.5]], tone: "patio" },
       { points: [[-352.4, 188], [-346, 188], [-346, 204], [-352.4, 204]], tone: "cobble2" },
@@ -1002,21 +971,25 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
     volumes: [
       nmrShape(nmrRing(10.7), 0, NMR.floor, { solidWall: "towerConcrete" }),
       nmrShape(nmrRing(10.35), NMR.floor, NMR.head, { solidWall: "garlandGlass" }),
-      // Brick wall from beside the entry round the south side (the service rooms on the plan).
-      nmrShape([...nmrArc(10.5, 105, 210), ...nmrArc(10.3, 105, 210).reverse()], NMR.floor, NMR.head - 0.7, { solidWall: "brick" }),
+      // Brick wall from beside the entry round the south and west sides, split by slit windows (IMG_5732).
+      nmrShape([...nmrArc(10.5, 105, NMR_BRICK), ...nmrArc(10.3, 105, NMR_BRICK).reverse()], NMR.floor, NMR.head - 0.7, { solidWall: "brick" }),
       nmrShape(nmrRing(10.46), NMR.head - 0.75, NMR.head - 0.65, { solidWall: "white" }), // transom rail
       nmrShape(nmrRing(NMR.r), NMR.head, NMR.eave, { solidWall: "stone", roofColor: "slate" }),
       nmrShape(nmrRing(3.3, ...nmrUpper), NMR.eave, 8.5, { solidWall: "brick", roofColor: "gravel" }),
       nmrShape(nmrRing(3.5, ...nmrUpper), 8.5, 8.75, { solidWall: "white", roofColor: "gravel" }),
     ],
     doors: [{ u: NMR.u, w: NMR.w + 10.5, y: NMR.floor, width: 1.7, height: 2.9, axis: "w", glazed: true, storefront: true }],
-    stairs: [{ u: NMR.u, w: NMR.w + 10.45, axis: "w", width: 2.8, y0: 0.2, rise: NMR.floor - 0.2, rails: true }],
+    stairs: [
+      { u: NMR.u, w: NMR.w + 10.45, axis: "w", width: 2.8, y0: 0.2, rise: NMR.floor - 0.2, rails: true },
+      { u: NMR_STEPS[0], w: NMR_STEPS[1], turn: NMR_SIDE - 90, width: 1.6, minW: 1.6, y0: 0.1, rise: NMR.floor - 0.1, landing: 0.2, rails: true, light: true },
+    ],
     slabs: [
       // Mullions round the glass, and the notches in the fascia.
-      ...Array.from({ length: 36 }, (_, i) => i * 10).filter((b) => (b < 105 || b > 210) && Math.abs(b - 90) > 8)
+      ...Array.from({ length: 36 }, (_, i) => i * 10).filter((b) => (b < 105 || b > NMR_BRICK) && Math.abs(b - 90) > 8)
         .map((b) => nmrDot(nmrAt(10.42, b), 0.12, NMR.floor, NMR.head - NMR.floor, "white")),
       ...Array.from({ length: 24 }, (_, i) => nmrDot(nmrAt(NMR.r, i * 15 + 7.5), 0.22, NMR.head, 1, "limestone")),
       ...Array.from({ length: 48 }, (_, i) => nmrDot(nmrAt(NMR.r - 0.35, i * 7.5), 0.16, NMR.eave, 0.1, "white")),
+      ...nmrSide,
       // Plant on the small drum and the roof hatch.
       nmrDot(nmrAt(1.1, 330, ...nmrUpper), 1.4, 8.75, 0.6, "terracotta"),
       nmrDot(nmrAt(1.2, 130, ...nmrUpper), 0.9, 8.75, 0.35, "white"),
@@ -1039,34 +1012,35 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
     volumes: [
       // Three storeys, flat roof, lidar 11 m (sv-north-math-entry): brick ground behind a north arcade, a brick middle floor with a
       // low window band, and a top floor recessed 1.2 m behind concrete columns under a concrete fascia.
-      { ...flat([-319.5, -307.3], [119.4, 170.5], STV_MATH_ARCADE - 0.05), facade: "brick_stevenson_chem", floors: 1 },
+      ...STV_MATH_VOLUMES,
       { ...flat([-320, -303.8], [118.9, 171], 7.4, STV_MATH_ARCADE), facade: "brick_stevenson_math", floors: 1 },
-      { ...flat([-320, -305], [118.9, 171], 10.4, 7.4), facade: "brick_stevenson_top", floors: 1 },
-      { ...flat([-320, -303.8], [118.9, 171], 11, 10.4), solidWall: "towerConcrete", roofColor: "gravel" },
+      { ...flat([-320, -303.8], [118.9, 171], 11, 10.4), solidWall: "stvPrecast", roofColor: "gravel" },
       stvPlant([-317, -311], [120, 124.5], 13, 11),
       stvPlant([-317, -311], [133, 137], 13, 11),
     ],
-    // Two glass entry doors west of where the retaining wall meets the face (user drawing).
+    // Recessed south entry on the walk (IMG_5734), and two glass entry doors west of where the retaining wall meets the face (user drawing).
     doors: [
       { u: -307.3, w: 132.1, y: 0.36, width: 3.2, height: 2.9, glazed: true, storefront: true },
       { u: -307.3, w: 137.3, y: 0.36, width: 3.2, height: 2.9, glazed: true, storefront: true },
+      STV_MATH_DOOR,
     ],
     slabs: [
+      ...STV_MATH_SLABS,
       ...stvPiers([-304.4, -304.4], [118.9, 171], ["n"], { h: STV_MATH_ARCADE, size: 0.6, bay: STV_MATH_BAY }),
       ...stvPiers([-304.4, -304.4], [118.9, 171], ["n"], { y0: 7.4, h: 3, size: 0.6, bay: STV_MATH_BAY }), // loggia columns over the piers
       // The columns carry up across the brick floors, with a haunch under each concrete band.
       ...Array.from({ length: 11 }, (_, n): Slab[] => {
         const w = 119.2 + n * 5.15;
         return [
-          { u: [-303.85, -303.65], w: [w - 0.2, w + 0.2], y0: STV_MATH_ARCADE, h: 3.6, tone: "towerConcrete" },
+          { u: [-303.85, -303.65], w: [w - 0.2, w + 0.2], y0: STV_MATH_ARCADE, h: 3.6, tone: "stvPrecast" },
           // Flare the column heads out to the edge beam, keeping the walk clear below.
           ...[STV_MATH_ARCADE, 10.4].flatMap(top => [0.43, 0.56, 0.69].map((half, step): Slab => ({
             u: [-304.7 - half, -304.7 + half], w: [w - half, w + half],
-            y0: top - (3 - step) * 0.18, h: 0.18, tone: "towerConcrete",
+            y0: top - (3 - step) * 0.18, h: 0.18, tone: "stvPrecast",
           }))),
         ];
       }).flat(),
-      { u: [-304, -303.7], w: [118.9, 171], y0: 3.1, h: 0.7, tone: "towerConcrete" }, // plain pale band over the arcade, no lettering
+      { u: [-304, -303.7], w: [118.9, 171], y0: 3.1, h: 0.7, tone: "stvPrecast" }, // plain pale band over the arcade, no lettering
       // Bike racks in a row down the east edge of the entry walk.
       ...[-301.6, -300.2, -298.8, -297.4].flatMap((u): Slab[] => [
         { u: [u, u + 0.05], w: [150.6, 150.65], h: 0.85, tone: "iron" },
@@ -1084,6 +1058,7 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
     groundRails: STV_MATH_FENCES,
     // Wide brown aggregate walks: the entry apron, the front walk and the fork west of it.
     pavements: [
+      STV_MATH_DECK,
       { points: [[-307.3, 129.6], [-307.3, 140], [-302.8, 140], [-302.8, 151.5], [-298, 151.5], [-293.5, 157], [-293.5, 121.5], [-296.2, 124.2], [-297.4, 126.8], [-299.2, 128.4], [-303.6, 129.8]], tone: "plaza" },
       // Short pieces so the paving hugs the slope.
       ...Array.from({ length: 12 }, (_, n) => stvWalk([-292.4, 119 + n * 4], [-292.4, 123 + n * 4], 5.6)),

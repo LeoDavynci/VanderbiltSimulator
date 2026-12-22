@@ -20,6 +20,7 @@ export interface GameEvents {
   raceTimer: { time: string; text: string }; // empty time hides the clock
   modeStatus: { text: string }; // solo mode line for the HUD, empty hides it
   furniturePrompt: { text: string };
+  feedPrompt: { text: string }; // a squirrel near enough to feed, empty hides it
   doorPrompt: { text: string; info?: boolean }; // info: nothing to press
   ridePrompt: { text: string }; // what E does to a nearby ride or car, empty hides it
   aboardTip: { text: string }; // a corner tip such as "Jump out" while aboard the helicopter, "" hides it
@@ -31,8 +32,8 @@ export interface GameEvents {
   meteorImpact: { strength: number; x: number; z: number; y: number; radius: number };
   bop: { slap: boolean; mine?: boolean }; // a punch or slap connected; mine: the player landed it on someone
   talkPrompt: { text: string; talking?: boolean }; // E talks to someone in reach, empty hides it; talking: a conversation has E
-  speech: { text: string; x: number; z: number; seed: number; dialogue?: DialogueSpeech }; // someone says a line at a place; seed picks their voice
-  honk: { x: number; z: number }; // a car horn at a place; the player's own, or a traffic car
+  speech: { text: string; x: number; y: number; z: number; seed: number; dialogue?: DialogueSpeech }; // someone says a line at a place; seed picks their voice
+  honk: { x: number; y: number; z: number }; // a car horn at a place; the player's own, or a traffic car
   crash: { x: number; z: number; force: number }; // the player's car hit something hard; force is 0..1
   scrape: { x: number; z: number; force: number }; // the player's car scraped a wall; force is 0..1
   toast: { title: string; body: string };

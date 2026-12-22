@@ -59,6 +59,9 @@ export class ChunkManager implements System {
   /** Chunks loaded around the player in each direction. Lower is faster on weak laptops; chunks past the new radius unload with the usual margin. */
   loadRadius: number = CONFIG.streaming.loadRadiusChunks;
 
+  /** Is the chunk holding (x, z) completely built? */
+  built(x: number, z: number): boolean { const c = chunkOf({ x, z }), k = chunkKey(c.cx, c.cz); return this.loaded.has(k) && this.job?.key !== k; }
+
   get areaReady(): boolean { return !this.job && this.areaPart === 1; }
 
   /** Share of the chunks around the player that are built or being built, 0 to 1. */

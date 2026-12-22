@@ -37,9 +37,9 @@ function panelJoints(walk: RoadRef, walks: RoadRef[]) {
   return joints;
 }
 
-const priority = ["road", "steps", "pavers", "brick", "concrete", "sidewalk", "plaza", "water", "rock", "gravel", "sand", "mulch", "dirt", "turf"];
+const priority = ["road", "steps", "pavers", "brick", "aggregate", "concrete", "sidewalk", "plaza", "water", "rock", "gravel", "sand", "mulch", "dirt", "turf"];
 
-export function indexSurfaces(paths: readonly { kind: string; points: Pt[]; holes?: Pt[][]; width: number; area?: boolean; brick?: boolean; pavers?: boolean }[], ground: GroundArea[], padding = layoutPad) {
+export function indexSurfaces(paths: readonly { kind: string; points: Pt[]; holes?: Pt[][]; width: number; area?: boolean; brick?: boolean; pavers?: boolean; aggregate?: boolean }[], ground: GroundArea[], padding = layoutPad) {
   const pad = Math.max(padding, layoutPad);
   const chunks = new Map<string, Surface[]>();
   const walks = paths.filter(p => p.kind === "concrete" && !p.area);
@@ -56,7 +56,7 @@ export function indexSurfaces(paths: readonly { kind: string; points: Pt[]; hole
   }
   for (const p of paths) {
     if (p.kind === "lawn") continue; // The terrain already supplies the lawn.
-    const kind = p.pavers ? "pavers" : p.brick ? "brick" : p.kind;
+    const kind = p.pavers ? "pavers" : p.brick ? "brick" : p.aggregate ? "aggregate" : p.kind;
     if (p.area) put({ kind, rings: p.holes ? [p.points, ...p.holes] : [p.points] });
     else {
       const r = bufferPolyline(p.points, p.width, CONFIG.paths.maxMitre);
@@ -245,7 +245,7 @@ export function surfaceLayout(areas: Surface[], cx: number, cz: number) {
     } else if (kind === "sidewalk") {
       // Round converging sidewalk corners smoothly (1.5 m acute to 3 m right/obtuse) before clipping against roads.
       merged = filletSidewalks(merged);
-    } else if (kind === "brick" || kind === "pavers") {
+    } else if (kind === "brick" || kind === "pavers" || kind === "aggregate") {
       // Close sharp inside corners before clipping against the road.
       merged = offset(offset(merged, bevel), -bevel);
     }

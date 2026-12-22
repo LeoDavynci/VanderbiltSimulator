@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-06",
+  "date": "2026-12-22",
   "places": [
     {
       "name": "Stevenson Center and Math",
@@ -9,7 +9,9 @@
       ],
       "score": 89,
       "pushes": [
-        "Dec 6: PR #15 fit-stevenson"
+        "Dec 6: PR #15 fit-stevenson",
+        "Dec 22: stevenson-medical-center-update, video refinement, fixes applied, not re-scored",
+        "Dec 22: stevenson-medical-center-update, online update, south tower demolished, not re-scored"
       ]
     }
   ]

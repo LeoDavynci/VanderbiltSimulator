@@ -74,7 +74,7 @@ export function guideSteps(k: GuideKeys): readonly GuideStep[] {
     },
     {
       id: "talk", title: "Talk to people",
-      body: ["Walk up to a student or professor and press [E] to talk.", "Press [1] or [2] to choose a reply. Walk away to end the conversation."],
+      body: ["Walk up to a student or professor and press [E] to talk.", "Press [1] or [2] to choose a reply. Walk away to end the conversation.", "Near a wild squirrel, but not too near, press [E] to feed it."],
       figures: [{ kind: "keys", keys: ["E"], caption: "Talk" }, { kind: "keys", keys: ["1", "2"], caption: "Choose a reply" }],
     },
     {

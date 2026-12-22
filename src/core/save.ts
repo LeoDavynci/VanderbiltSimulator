@@ -50,6 +50,7 @@ export interface SaveData {
   statsOwner?: string; // the account id these counters and finds were last combined with
   bestRunSec?: number;
   bestSnowScore?: number;
+  racesDone?: { day: string; routes: string[] }; // the speed runs finished on that race day
   newsSeen?: string; // id of the last NEW THIS WEEK popup shown
   swingTipSeen?: boolean; // the first-time web swing tip has been shown
   look?: Look; // character screen choice, normalized on load

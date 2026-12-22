@@ -42,8 +42,8 @@ export class Net implements System {
   /** Someone landed a punch or a ram on us: where they were facing, and which move. */
   onHit: (yaw: number, move: number, from: string) => void = () => {};
   /** Someone in the room said something. */
-  onChat: (name: string, text: string, from?: { id: number; x: number; z: number }) => void = () => {};
-  /** Someone new came in after we did. */
+  onChat: (name: string, text: string, from?: { id: number; x: number; y: number; z: number }) => void = () => {};
+  /** Someone new, and real, came in after we did. */
   onJoin: (name: string) => void = () => {};
   onSky: (offset: number, weather: WeatherKind | null) => void = () => {};
   onUnsent: () => void = () => {};
@@ -52,7 +52,7 @@ export class Net implements System {
   /** The other players in our tag game, marked on the maps. */
   tagged: ReadonlySet<number> = new Set();
   onTagNote: (note: TagInvited | TagRefused) => void = () => {};
-  onRaceBoard: (route: string, board: RaceTime[]) => void = () => {};
+  onRaceBoard: (route: string, board: RaceTime[], record: boolean) => void = () => {};
   onSnowThrow: (shot: SnowThrown) => void = () => {};
   /** Shared helicopter h changed. `take` is the rider who now flies, 0 otherwise. Also called with the pad state when we leave the room. */
   onHeli: (h: number, state: HeliState, take: number) => void = () => {};
@@ -451,7 +451,7 @@ export class Net implements System {
     if (m.t === "fsae") { this.fsaeHooks?.rest((this.fsaeRest = m.at)); return; }
     if (m.t === "heli") { if (m.h !== undefined) this.sharedHelis = HELI_COUNT; this.setHeli(m.h ?? 0, m.state, m.take); return; }
     if (m.t === "snow") { if (m.id !== this.selfId) this.onSnowThrow(m); return; }
-    if (m.t === "rboard") { this.onRaceBoard(m.route, m.board); return; }
+    if (m.t === "rboard") { this.onRaceBoard(m.route, m.board, m.record === true); return; }
     if (m.t === "unsent") { this.onUnsent(); return; }
     if (m.t === "tag") { this.onTag(m.game, m.left ?? 0, m.loser); return; }
     if (m.t === "tinvited" || m.t === "trefused") { this.onTagNote(m); return; }
@@ -460,7 +460,7 @@ export class Net implements System {
       if (m.id === this.selfId) return;
       const who = this.remotes.get(m.id), at = who?.shown;
       who?.say(m.text);
-      this.onChat(m.name, m.text, at ? { id: m.id, x: at.x, z: at.z } : undefined);
+      this.onChat(m.name, m.text, at ? { id: m.id, x: at.x, y: at.y, z: at.z } : undefined);
       return;
     }
     if (m.t === "hit") { this.onHit(m.yaw, m.move, this.nameOf(m.from)); return; }
@@ -476,7 +476,7 @@ export class Net implements System {
     if (m.id === this.selfId) return;
     // The relay lists who was already there before it sends the car, so a join after that is someone arriving.
     const back = this.left.some((l) => l.who.name === m.name); // they only lost their connection for a moment
-    if (!back && !this.remotes.has(m.id) && this.fsaeRest !== undefined) this.onJoin(m.name);
+    if (!m.bot && !back && !this.remotes.has(m.id) && this.fsaeRest !== undefined) this.onJoin(m.name);
     this.remove(m.id); // a join for someone we know is a new look
     for (const l of this.left) if (l.who.name === m.name) l.age = Infinity; // they are back: the real one replaces the NPC they left (it goes on the next update)
     this.kit ??= new RemoteKit(this.scene);

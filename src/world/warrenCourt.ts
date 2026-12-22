@@ -4,11 +4,12 @@ import { gridPoint } from "../../shared/grid";
 import { COURT_LINK, ELLISTON_ENTRY, DELBRUCK_ENTRY, RICE_ENTRY, linkGrade } from "../../shared/warrenCourtFit";
 import type { Massing } from "../../shared/buildingSpecs";
 import { CONFIG } from "../core/config";
-import { detailOf, emptyMesh, tri, vert, type MeshData, type V } from "./buildingGeometry";
+import { detailOf, emptyMesh, type MeshData, type V } from "./buildingGeometry";
 import { face } from "./buildingMasonry";
 import { addEastHallGlazing } from "./warrenHall";
 import { addArchDoors } from "./warrenArch";
 import { addBeam, uwBox } from "./interiorParts";
+import { addLight, addReflection, addTallLight, INTERIOR, rect, windowLook, type WallFrame } from "./windowModels";
 
 const S = CONFIG.massing.tones;
 const C = CONFIG.warrenCourtyard;
@@ -29,36 +30,19 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
     return [x, 0, z];
   };
 
-  // An illuminated backing and a thin reflective layer give the full-height
-  // windows a cooler reflection at grazing angles, warmer at twilight.
+  // Stone-framed lounge windows, glazed like every other window here.
   function bay(u: number, w: number, y: number, width: number, h: number, count: number, dir: number, axisW = false) {
     const run = width / count;
     const forward = axisW ? normal(0, dir) : normal(dir, 0);
-    const at = (a: number, d: number, up: number): V => (axisW ? pt(u + a, w + d * dir, y + up) : pt(u + d * dir, w + a, y + up));
+    const at = (a: number, up: number, d: number): V => (axisW ? pt(u + a, w + d * dir, y + up) : pt(u + d * dir, w + a, y + up));
     const strip = (a: number, up: number, span: number, rise: number, depth: number, tone: Color) => {
       if (axisW) box(detail, u + a, w + dir * 0.28, y + up, span, depth, rise, tone);
       else box(detail, u + dir * 0.28, w + a, y + up, depth, span, rise, tone);
     };
+    const f: WallFrame = { pt: at, normal: forward }, look = windowLook(at(0, 0, 0), 1);
     for (let i = 0; i < count; i++) {
-      const lo = -width / 2 + i * run,
-        hi = lo + run;
-      const pane = (layer: MeshData, d: number, color: Color) =>
-        face(layer, [at(lo, d, 0), at(hi, d, 0), at(hi, d, h), at(lo, d, h)], forward, color);
-      pane(lamps, 0.215, C.backing[i % 3]!);
-      // A glimpse of pendant fixtures and a low shadow behind each sill.
-      if (h > 6) {
-        const projection = (layer: MeshData, a: number, b: number, lo: number, hi: number, color: Color) =>
-          face(layer, [at(a, 0.226, lo), at(b, 0.226, lo), at(b, 0.226, hi), at(a, 0.226, hi)], forward, color);
-        const p = lo + run * 0.73,
-          drop = h * (i % 2 ? 0.53 : 0.63);
-        projection(detail, p - 0.012, p + 0.012, drop + 1, h, S.deck);
-        projection(lamps, p - 0.062, p + 0.062, drop, drop + 1, S.white);
-        projection(detail, lo, hi, 0, 0.13, S.deck);
-        projection(detail, lo + run * 0.14, lo + run * 0.67, 0.13, 0.37 + (i % 2) * 0.17, S.door);
-      }
-      pane(glass, 0.247, C.reflective);
-      strip(lo + run / 2, 0.08, 0.028, h - 0.16, 0.035, S.iron);
-      for (const f of [0.31, 0.51, 0.71]) strip(lo + run / 2, f * h, run, 0.046, 0.052, C.sash);
+      const lo = -width / 2 + i * run;
+      addTallLight(mesh, f, lo + 0.11, lo + run - 0.11, 0, h, 1, 0.215, "grid", look);
     }
     for (let i = 0; i <= count; i++) {
       const a = -width / 2 + i * run;
@@ -78,6 +62,7 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
       run = width / 4;
     const at = (x: number, h: number, d: number): V => (axisW ? pt(u + x, w - d, y + h) : pt(u - d, w + x, y + h));
     const forward = axisW ? normal(0, -1) : normal(-1, 0);
+    const f: WallFrame = { pt: at, normal: forward };
     const block = (x: number, h: number, span: number, rise: number, d: number, depth: number, tone: Color, layer = detail) =>
       axisW ? box(layer, u + x, w - d, y + h, span, depth, rise, tone) : box(layer, u - d, w + x, y + h, depth, span, rise, tone);
     const panel = (m: MeshData, x: number, h: number, span: number, rise: number, d: number, tone: Color) =>
@@ -86,20 +71,8 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
       high = height - 1.27;
     for (let i = 0; i < 4; i++) {
       const x = run * (i - 1.5);
-      const amber = C.lounge[i]!;
-      // A glimpse through the window of the rear wall, gallery and furniture.
-      const wash = (start: number, end: number, dark: number, light: number) => {
-        const tint = (k: number) => [amber[0] * k, amber[1] * k, amber[2] * k, 1];
-        const k = vert(lamps, at(x - run / 2, start, 0.112), forward, [0, 0], tint(dark));
-        vert(lamps, at(x + run / 2, start, 0.112), forward, [0, 0], tint(dark * 0.94));
-        vert(lamps, at(x + run / 2, end, 0.112), forward, [0, 0], tint(light));
-        vert(lamps, at(x - run / 2, end, 0.112), forward, [0, 0], tint(light * 1.08));
-        tri(lamps, k, k + 1, k + 2, forward);
-        tri(lamps, k, k + 2, k + 3, forward);
-      };
-      wash(0, low, 0.61, 1.01);
-      wash(low, high, 0.92, 1.14);
-      wash(high, height, 1.13, 0.91);
+      // A glimpse through the window of the gallery and furniture.
+      addLight(mesh, f, rect(x - run / 2 + 0.1, x + run / 2 - 0.1, 0, height), 0.112, "pane", INTERIOR); // its edges are behind the stone posts
       panel(lamps, x + 0.42, low, 0.057, high - low, 0.123, [0.67, 0.36, 0.1, 1]);
       panel(lamps, x, 0.13, run - 0.13, 0.31 + (i % 2) * 0.14, 0.127, [0.26, 0.126, 0.071, 1]);
       panel(lamps, x - 0.13, 0.28, 0.51, 0.36, 0.133, [0.42, 0.225, 0.097, 1]);
@@ -111,11 +84,11 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
         const drop = height * (i === 1 ? 0.516 : 0.568),
           p = x + (i === 1 ? 0.23 : -0.2);
         block(p, drop, 0.017, height - drop, 0.146, 0.02, T.dark);
-        block(p, drop, 0.173, 1.23, 0.166, 0.085, [1.57, 1.45, 0.92, 1], lamps);
+        block(p, drop, 0.173, 1.23, 0.166, 0.085, C.bulb, lamps);
         block(p, drop - 0.031, 0.171, 0.041, 0.166, 0.088, T.bronze);
         block(p, drop + 1.23, 0.171, 0.073, 0.166, 0.088, T.bronze);
       }
-      panel(glass, x, 0, run, height, 0.222, [0.295, 0.412, 0.466, 0.113]);
+      addReflection(mesh, f, rect(x - run / 2, x + run / 2, 0, height), 0.222, INTERIOR);
       block(x, low + (high - low) * 0.5, run, 0.092, 0.247, 0.091, T.bronze);
       for (const h of [low, high]) block(x, h - 0.127, run, 0.25, 0.234, 0.125, T.dark);
       for (const side of [-1, 1]) block(x + side * (run / 2 - 0.125), 0, 0.075, height, 0.217, 0.099, T.bronze);
@@ -149,7 +122,7 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
   }
 
   if (building === "kissam") {
-    addEastHallGlazing(detail, lamps, glass, grid, base);
+    addEastHallGlazing(mesh, grid, base);
     return;
   }
   // The towers have deep dressed-stone reveals and a continuous window
@@ -178,7 +151,7 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
     courtEntry(RICE_ENTRY);
     return;
   }
-  addArchDoors(detail, lamps, glass, grid, base);
+  addArchDoors(mesh, grid, base);
   lounge(202.2, -79.65, 3.1, 8.22, false);
   lounge(185.5, -46.5, 4.19, 7.38, true);
   courtEntry(ELLISTON_ENTRY);
@@ -200,7 +173,6 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
     }
     entry(mesh, 0.08, 0, 2.43, 0.18, 1.61, 0.32, S.limestone);
     entry(detail, 0.11, 0, 2.75, 0.25, 1.87, 0.11, S.stone);
-    entry(lamps, 0.104, 0, 0.27, 0.02, 0.76, 1.99, [1.026, 0.736, 0.154, 1]);
     entry(detail, 0.124, 0, 0.94, 0.035, 0.83, 0.046, S.towerConcrete);
     entry(detail, 0.128, 0, 1.31, 0.026, 0.16, 0.19, S.garlandGlass);
     entry(detail, 0.195, 0.426, 0.9, 0.035, 0.03, 0.38, S.white);
@@ -218,13 +190,9 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
     // Deep limestone hood framing the red leaf and a row of soldier bricks.
     entry(detail, 0.056, 0, 2.862, 0.182, 1.94, 0.201, [0.376, 0.197, 0.144, 1]);
     for (let i = -11; i <= 11; i++) entry(detail, 0.15, i * 0.082, 2.871, 0.01, 0.009, 0.184, [0.59, 0.462, 0.353, 1]);
-    const doorPane = (offset: number, height: number) => pt(...at(0.139, offset), door.y + height);
-    face(
-      glass,
-      [doorPane(-0.38, 0.27), doorPane(0.38, 0.27), doorPane(0.38, 2.26), doorPane(-0.38, 2.26)],
-      alongW ? normal(0, dir) : normal(dir, 0),
-      C.reflective,
-    );
+    const f: WallFrame = { pt: (a, up, out) => pt(...at(out, a), door.y + up), normal: alongW ? normal(0, dir) : normal(dir, 0) };
+    addLight(mesh, f, rect(-0.38, 0.38, 0.27, 2.26), 0.114, "pane", INTERIOR);
+    addReflection(mesh, f, rect(-0.38, 0.38, 0.27, 2.26), 0.139, INTERIOR);
     // Inner vestibule sidelights and the warning sticker on the outside of the glass.
     for (const side of [-1, 1]) entry(detail, 0.115, side * 0.257, 0.49, 0.02, 0.022, 1.47, S.limestone);
     entry(detail, 0.158, 0, 1.406, 0.02, 0.155, 0.085, S.groundcover);
@@ -265,7 +233,7 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
   box(detail, (start + end) / 2, front + 0.635, roof + 0.216, end - start, 0.117, 0.074, C.trim.iron);
   // Low reveals on both ends of the gallery.
   box(detail, start + 0.115, middle, 4.54, 0.17, 2.49, 2.19, S.stone);
-  box(lamps, start + 0.219, middle, 4.62, 0.052, 2.33, 2.03, C.backing[1]);
+  addLight(mesh, { pt: (a, up, out) => pt(start + out, middle + a, up), normal: normal(1, 0) }, rect(-1.165, 1.165, 4.62, 6.65), 0.245, "pane", INTERIOR);
   for (const offset of [-0.61, 0, 0.61]) box(detail, start + 0.262, middle + offset, 4.62, 0.05, 0.055, 2.04, S.deck);
   box(detail, start + 0.262, middle, 5.95, 0.05, 2.35, 0.061, S.deck);
   box(lamps, end - 0.22, middle, 4.72, 0.12, 0.8, 0.12, S.white);

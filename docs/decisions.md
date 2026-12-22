@@ -75,8 +75,25 @@
 ## 2026-12-22 NPCs pass on campus news and events
 Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, Vanderbilt News headline or public Anchor Link event title exactly as written, credited on the caption, even when it names a real person. This is an exception to "no real people" for those titles only. Hustler: sports, arts and campus life. Vanderbilt News: no health or politics. Events: public, confirmed, light categories. Grim words drop any of them (server/src/news.ts). Refreshed once a day by the relay.
 
+## 2026-12-22 Centennial Park rebuild
+- Asked for directly by the owner: real walkways, buildings, monuments and gardens, up to date, including the Taylor Swift Bench. Sources and positions: docs/centennial-park.md.
+- Real people's names appear only on the plaques and map labels of landmarks that carry them in real life. Figures are stylized with no faces or likenesses, and there are still no real people as NPCs.
+- The Civil War Memorial keeps Google Maps' plain name and is drawn without the rifle (no weapons).
+- The Event Pavilion opened after our OSM snapshot, so it is added by tools/build/additions.ts under a made up way id. Delete that entry when the real way is in the data.
+- The park keeps its five stunt ramps.
+
 ## 2026-12-22 Open to contributors
 - The repo stays public. Private would give every contributor write access and, on a free account, no protection for `main`.
 - Contributors work from forks with their own AI tools, starting at /contribute. The three maintainers approve everything (`.github/CODEOWNERS`).
 - No open source license. Contributors grant the maintainers rights to their work (CONTRIBUTING.md, Terms).
 - Only signed in players can chat, as decided on 2026-12-17. The relay had let guests through.
+
+## 2026-12-22 Modeled windows
+- Windows on fitted buildings move from the painted wall tile to geometry (`src/world/windowModels.ts`), one building at a time with `modeledWindows: true` on its massing. EBI, Warren, Moore and Kissam have it.
+- One look for all of them: dark bronze frames, neutral glass with a reflecting sheet in every pane, and white roller shades that only come down from the top. Large windows are lit more often than small ones (`litLarge`).
+- Rooms you can see into (Warren lounges, Kissam hall) use the same glass: neutral by day, always lit at night, and without a shade (`INTERIOR`).
+- Two volumes that share a wall plane do not both put a window in the same place.
+- Premade window types live in `shared/windowTypes.ts`. One named after a painted style replaces it, so a building keeps its own window sizes. The `new-windows` skill converts a building and adds the types it lacks.
+- Owner's call: roller shades only where people live (`windowShades`: residential colleges and halls). Everywhere else the glass has none.
+- Converting a building that only had painted windows makes it heavier, up close about five times its triangles. One with fitted windows stays about the same up close and gets lighter far away.
+- Glass, panes, shades and night light are one atlas (`windowAtlas.ts`): a new kind of window is a row in `CONFIG.windowModels.atlas.glazing`. Each window picks its room by position, so what is lit stays the same every night.

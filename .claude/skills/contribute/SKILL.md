@@ -34,7 +34,7 @@ pull request open (6).
 
 ## 3. Build
 - `git fetch upstream && git switch -c <building|feature|fix>/<slug> upstream/main`
-- Building with no hand fit: the `building-fit` skill. Already fitted: `building-refine`. Inside: `interior-fit`.
+- Building with no hand fit: the `building-fit` skill. Already fitted: `building-refine`. Only its windows: `new-windows`. Inside: `interior-fit`.
   Those skills can start helpers and use a lot of tokens, so say that before you begin.
 - Feature or fix: tell them your plan in a few lines, then make the smallest version that works. Follow `CLAUDE.md`.
 - One building or one feature. Leave other files alone, and never touch `.github/`, `.claude/`, `.agents/`, `server/`,

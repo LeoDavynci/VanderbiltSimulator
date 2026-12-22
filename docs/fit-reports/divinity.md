@@ -67,3 +67,16 @@ Capture that unblocks: phone photos along the white brick walk facing east at tw
 2. North range: window width 1.2 m to 1.05 m near the entrance, shade tone 10 percent darker (about 1 pt).
 3. Wing roof detail: ridge cap 0.25 to 0.15 m, seam spacing 0.9 to 0.7 m (about 0.5 pt).
 4. Wing ridge +0.8 m only if a second lidar read allows (about 0.5 pt).
+
+## Refinement 2026-12-22 (fixes applied, not re-scored)
+Source: three private phone photos taken on the walk between Benton Chapel and Central Library (not committed), checked against lidar and the overhead view.
+- South front rebuilt (`shared/gabledWall.ts`, `shared/chapelFront.ts`): brick gable with stone coping, a splayed stone portal, leaded window, amber screen, paired doors with grilles.
+- Two brick and stone flights, a flagged terrace and forecourt, planter walls, gold banded posts, iron fence along the walk.
+- Open south cloister with pointed arches under a copper gable, in place of the two flat end blocks.
+- Slimmer tower and spire with a cross, warmer brick, three dawn redwoods on the lawn in autumn color.
+
+## Still open
+- Cloister arch pitch and height are by eye: the trees hide it from the lidar and only its far side shows in the photos.
+- Lamps use the campus globe. The photo shows an acorn lamp on a fluted post.
+- Leafy trees stand where the December photos show bare ones: the game has one season.
+- Ranked fixes 2 to 4 above.

@@ -1,10 +1,11 @@
-import type { GroundPaint, Pavement, Slab, SlabTone } from "./buildingSpecs";
+import type { FittedSign, GroundPaint, Pavement, Slab, SlabTone } from "./buildingSpecs";
+import { frame, paintText, paintVee, type Frame as SiteFrame } from "./sportsKit";
 
 // Playing fields round the Vanderbilt Recreation and Wellness Center, drawn in the rec center grid (6.1 degrees, u north, w east).
 // Field outlines from the OSM pitches (way/647890100 track infield, way/544658954 soccer, way/544658955 grass practice, way/544597211
 // turf practice, way/544658952 and way/544658953 south recreation fields), whose plaza fill is dropped in src/world/paths.ts.
 // Markings follow standard dimensions; tower, fence and bleacher positions are read from the aerial references (estimate).
-// No logos, letters or wordmarks are painted anywhere.
+// Yard numbers, the V and the end zone name follow the October 2025 aerials (drawn as strokes, shared/sportsKit.ts).
 
 export type Pt = [number, number];
 /** Maps a field's local frame (a along the long axis, c across it) to grid (u, w). */
@@ -161,7 +162,10 @@ const trackSite: Slab[] = [
 
 // North soccer field (natural grass), dark windscreen on the south side, chain-link fence east and north, four corner towers.
 const SOC: Frame = { u: -791.45, w: -405.1, axis: "u" };
-const socPaint = soccerLines(SOC, 105, 68);
+const socPaint = [
+  ...soccerLines(SOC, 105, 68),
+  ...[[-17, -22], [17, 21]].flatMap(([a, c]) => [paintVee(frame(6.1, 0, 0, 6.1), SOC.u + a!, SOC.w + c!, 3.4, "-b", "recLine", 1), paintVee(frame(6.1, 0, 0, 6.1), SOC.u + a!, SOC.w + c!, 2.3, "-b", "recTurf", 2)]),
+];
 const socSite: Slab[] = [
   ...soccerGoals(SOC, 105),
   ...[[-847.4, -441.1], [-847.4, -369.1], [-735.5, -441.1], [-735.5, -369.1]].flatMap(([u, w]) => lightTower(u!, w!, 25)),
@@ -169,13 +173,27 @@ const socSite: Slab[] = [
   ...postFence([[-850.5, -366.3], [-733.4, -366.3], [-733.4, -441.9]], 3, 2.4, "recPole", true),
 ];
 
+const GRID_FRAME: SiteFrame = frame(6.1, 0, 0, 6.1); // a = u, b = w
+/** Yard numbers down both sidelines, bottoms toward the sideline: fifty is the u of the 50 yard line, steps the numbered lines kept. */
+const yardNumbers = (fifty: number, w: number, steps: readonly number[]): GroundPaint[] => steps.flatMap((k) => {
+  const text = String(50 - 10 * Math.abs(k)), u = fifty + k * 9.144;
+  return [paintText(GRID_FRAME, u, w - 16.6, text, 2.3, "+b", "recLine", 2, 0.6, 0.3), paintText(GRID_FRAME, u, w + 16.6, text, 2.3, "-b", "recLine", 2, 0.6, 0.3)].flat();
+});
+/** Short hash marks every yard at the two college hash lines. */
+const hashes = (from: number, to: number, w: number): GroundPaint[] => {
+  const out: GroundPaint[] = [];
+  for (let u = from + 0.9144; u < to - 0.1; u += 0.9144) for (const d of [-6.1, 6.1]) out.push(paint(strip([u, w + d - 0.3], [u, w + d + 0.3], 0.1), "recLine", 1));
+  return out;
+};
+
 // Practice football field (turf): yard lines every 5 yards, sidelines, a yellow goalpost at the north end.
 const PRAC_U = -773.9, PRAC_W = -487.2, YARD5 = 4.572;
 const pracPaint: GroundPaint[] = [
-  paint(rectPts([-816, -731], [-512.5, -460.6]), "recTurf", 0), // turf in the ground cover data, repainted here so the lines show
+  { ...paint(rectPts([-816, -731], [-512.5, -460.6]), "hawkTurf", 0), paved: true }, // mown grass, lighter than the turf field beside it
   ...Array.from({ length: 19 }, (_, i) => PRAC_U + (i - 9) * YARD5).map((u) => paint(strip([u, PRAC_W - 24.38], [u, PRAC_W + 24.38], LINE), "recLine", 1)),
   paint(strip([PRAC_U - 9 * YARD5, PRAC_W - 24.38], [PRAC_U + 9 * YARD5, PRAC_W - 24.38], LINE), "recLine", 1),
   paint(strip([PRAC_U - 9 * YARD5, PRAC_W + 24.38], [PRAC_U + 9 * YARD5, PRAC_W + 24.38], LINE), "recLine", 1),
+  ...yardNumbers(PRAC_U + 3 * YARD5, PRAC_W, [-4, -3, -2, -1, 0, 1, 2]), ...hashes(PRAC_U - 9 * YARD5, PRAC_U + 9 * YARD5, PRAC_W),
 ];
 const POST_U = -729.6;
 const pracSite: Slab[] = [
@@ -189,7 +207,7 @@ const pracSite: Slab[] = [
 const TURF_U: [number, number] = [-807.3, -701.3], TURF_W: [number, number] = [-576, -521.7];
 const TF_U = -754.3, TF_W = -548.85;
 const turfPaint: GroundPaint[] = [
-  paint(rectPts(TURF_U, TURF_W), "recTurf", 0),
+  { ...paint(rectPts(TURF_U, TURF_W), "recTurf", 0), paved: true },
   ...[[TURF_U[0] + 1, TURF_W[0] + 1, TURF_U[1] - 1, TURF_W[0] + 1], [TURF_U[0] + 1, TURF_W[1] - 1, TURF_U[1] - 1, TURF_W[1] - 1],
     [TURF_U[0] + 1, TURF_W[0] + 1, TURF_U[0] + 1, TURF_W[1] - 1], [TURF_U[1] - 1, TURF_W[0] + 1, TURF_U[1] - 1, TURF_W[1] - 1]]
     .map(([u0, w0, u1, w1]) => paint(strip([u0!, w0!], [u1!, w1!], 0.3), "recLine", 1)),
@@ -197,6 +215,11 @@ const turfPaint: GroundPaint[] = [
   ...[-805.5, -703.1].map((u) => paint(strip([u, TF_W - 24.38], [u, TF_W + 24.38], LINE), "recLine", 1)),
   paint(strip([-805.5, TF_W - 24.38], [-703.1, TF_W - 24.38], LINE), "recLine", 1),
   paint(strip([-805.5, TF_W + 24.38], [-703.1, TF_W + 24.38], LINE), "recLine", 1),
+  // the white border is two meters wide in the aerial, with the dark apron outside it
+  ...[[-807.1, -575.1, -701.5, -575.1], [-807.1, -522.6, -701.5, -522.6], [-806.4, -576, -806.4, -521.7], [-702.2, -576, -702.2, -521.7]].map(([u0, w0, u1, w1]) => paint(strip([u0!, w0!], [u1!, w1!], 1.6), "recLine", 1)),
+  ...yardNumbers(TF_U, TF_W, [-4, -3, -2, -1, 0, 1, 2, 3, 4]), ...hashes(TF_U - 10 * YARD5, TF_U + 10 * YARD5, TF_W),
+  paintVee(GRID_FRAME, TF_U, TF_W, 9.6, "-b", "recLine", 1), paintVee(GRID_FRAME, TF_U, TF_W, 8.7, "-b", "hawkGold", 2),
+  ...paintText(GRID_FRAME, TF_U - 10 * YARD5 - 2.7, TF_W, "VANDERBILT", 3.9, "-a", "hawkGold", 2, 0.72, 0.3),
 ];
 
 // Recreation fields south across the street (natural grass): soccer markings with goals on the w ends, corner light poles, a black
@@ -221,7 +244,21 @@ export const REC_FIELD_PAVEMENTS: Pavement[] = [
 ];
 
 export const REC_FIELD_PAINT: GroundPaint[] = [...trackPaint, ...trackLines, ...soccerLines(infield, 100, 60), ...socPaint, ...pracPaint, ...turfPaint, ...southPaint];
-export const REC_FIELD_SLABS: Slab[] = [...trackSite, ...socSite, ...pracSite, ...southSite];
+// Name boards, so every field reads from the walk beside it. up is the ground there above the center's base (terrain, meters).
+const NAME_BOARDS: { text: string; u: number; w: number; axis: "u" | "w"; flip?: true; width: number; up: number }[] = [
+  { text: "JOHN RICH FOOTBALL\nPRACTICE COMPLEX", u: -699.4, w: -519, axis: "u", width: 7.5, up: -2.52 },
+  { text: "SOCCER AND LACROSSE", u: -732.6, w: -420, axis: "u", width: 8, up: -1.9 },
+  { text: "TRACK AND FIELD COMPLEX", u: -905, w: -590.6, axis: "w", flip: true, width: 8, up: 0.08 },
+  { text: "RECREATION FIELDS", u: -1045.4, w: -486, axis: "u", width: 6.5, up: 4.1 },
+];
+const boardSlabs: Slab[] = NAME_BOARDS.flatMap(({ u, w, axis, width }) => {
+  const f: Frame = { u, w, axis: axis === "u" ? "w" : "u" }; // a runs along the board
+  return [box(f, [-width / 2, width / 2], [-0.06, 0.06], 1.5, "hawkSeat", 0.9), ...[-1, 1].map((s) => box(f, [s * (width / 2 - 0.4) - 0.08, s * (width / 2 - 0.4) + 0.08], [-0.05, 0.05], 0.95, "recIron"))];
+});
+export const REC_FIELD_SIGNS: FittedSign[] = NAME_BOARDS.map(({ text, u, w, axis, flip, width, up }) => ({
+  text, axis, flip, u: axis === "u" ? u + 0.09 : u, w: axis === "w" ? w + (flip ? -0.09 : 0.09) : w, y0: up + 0.98, width: width - 0.3, height: 1.34, bg: "#14171c", fg: "#dccb93", twoSided: false,
+}));
+export const REC_FIELD_SLABS: Slab[] = [...trackSite, ...socSite, ...pracSite, ...southSite, ...boardSlabs];
 /** Field centres for camera views (grid u, w). */
 export const REC_FIELD_VIEWS: Record<string, Pt> = {
   track: [(TRACK_S + TRACK_N) / 2, TRACK_W], soccer: [SOC.u, SOC.w], practice: [PRAC_U, PRAC_W], turf: [TF_U, TF_W],

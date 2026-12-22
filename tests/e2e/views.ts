@@ -1,3 +1,4 @@
+import { COMMONS_SITE_VIEWS } from "./viewsCommonsSite";
 import { MEDICAL_DRIVE_VIEWS } from "./viewsMedicalDrive";
 import { LANGFORD_VIEWS } from "./viewsLangford";
 import { ESKIND_VIEWS } from "./viewsEskindBiomedicalLibrary";
@@ -12,6 +13,7 @@ import { RAND_PATIO_VIEWS } from "./viewsRandPatio";
 import { STUDIO_ART_DOORS } from "../../shared/fitStudioArt";
 import { REC_CENTER_DOORS, REC_CENTER_GRID } from "../../shared/fitRecCenter";
 import { MCGUGIN_CENTER_VIEWS } from "./viewsMcGuginCenter";
+import { SPORTS_VIEWS } from "./viewsSports";
 import { STUDENT_LIFE_CENTER_VIEWS } from "./viewsStudentLifeCenter";
 import { BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE_VIEWS } from "./viewsBenSchulmanCenterForJewishLife";
 import { MARGARET_CUNINGGIM_WOMENS_CENTER_VIEWS } from "./viewsMargaretCuninggimWomensCenter";
@@ -287,6 +289,10 @@ function divinityViews(): View[] {
     // Custom textures and doors, 7 m out at 1.8 m (the pierced screen and tower are high, so those look up from farther out).
     { name: "fit-divinity-door-north", pos: at(-138, 190.75, 1.8), target: at(-145, 190.75, 4), hour: 11 },
     { name: "fit-divinity-door-chapel", pos: at(-207, 216.25, 1.8), target: at(-199.9, 216.25, 6), hour: 14 },
+    // Matches for the 2026-12 photos taken on the walk to Central Library.
+    { name: "fit-divinity-chapel-front", pos: at(-244.6, 214.2, 1.65), target: at(-201.6, 216, 9.2), hour: 14 },
+    { name: "fit-divinity-library-walk", pos: at(-243, 212.4, 1.65), target: at(-203, 218.5, 4.6), hour: 14 },
+    { name: "fit-divinity-cloister", pos: at(-222, 190, 2), target: at(-198, 193, 4), hour: 14 },
     { name: "fit-divinity-door-east", pos: at(-162.35, 251.4, 1.8), target: at(-162.35, 244.4, 2), hour: 9 },
     { name: "fit-divinity-pierced", pos: at(-183, 242, 8), target: at(-180, 223, 15), hour: 9 },
     { name: "fit-divinity-tower", pos: at(-185, 190, 18), target: at(-171.6, 208.5, 28), hour: 11 },
@@ -515,6 +521,11 @@ function stevensonViews(): View[] {
     { name: "fit-stevenson-roofs-north", pos: at(-230, 230, 130), target: at(-375, 235, 25) },
     { name: "fit-stevenson-roofs-west", pos: at(-350, 90, 120), target: at(-370, 220, 25) },
     { name: "fit-stevenson-spiral", pos: at(-348, 179, 1.7), target: at(-351, 169, 2.5) },
+    // Stand where the user's walkthrough videos were filmed (IMG_5732, IMG_5734).
+    { name: "fit-stevenson-vid-statue", pos: at(-351, 164.6, 2.2), target: at(-350.8, 172, 6), hour: 12 },
+    { name: "fit-stevenson-vid-hall", pos: at(-348, 106, 1.65), target: at(-349, 117, 2.5), hour: 12, hfov: 95 },
+    { name: "fit-stevenson-vid-pocket", pos: at(-366, 117, 1.65), target: at(-366.5, 137, 6), hour: 12, hfov: 98 },
+    { name: "fit-stevenson-vid-walk", pos: at(-323.8, 149, 1.65), target: at(-324, 125, 2.5), hour: 12, hfov: 98 },
     { name: "fit-stevenson-spiral-top", pos: at(-345, 177, 11), target: at(-350.8, 169, 0.5) },
   ];
 }
@@ -766,6 +777,7 @@ export const VIEWS: View[] = [
   ...BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE_VIEWS,
   ...STUDENT_LIFE_CENTER_VIEWS,
   ...MCGUGIN_CENTER_VIEWS,
+  ...SPORTS_VIEWS,
   { name: "heli-pad-va", pos: padAt(6, -782.6, -27.3, -40, -30, 55), target: padAt(6, -782.6, -27.3, 0, 0, 28), hour: 13 },
   { name: "heli-pad-mcn", pos: padAt(6.3, -526.5, 258, -45, -40, 85), target: padAt(6.3, -526.5, 258, 0, 0, 58), hour: 13 },
   { name: "vehicle-fsae", pos: fsaeAt(-4, 4, 2.2), target: fsaeAt(0, 0, 0.4), hour: 13 },
@@ -811,7 +823,7 @@ export const VIEWS: View[] = [
   ...furmanViews(),
   ...owenViews(),
   ...lawSchoolViews(),
-  ...commonsViews(),
+  ...commonsViews(), ...COMMONS_SITE_VIEWS,
   ...BUTTRICK_VIEWS,
   ...PARTHENON_VIEWS,
   ...BAKER_BUILDING_VIEWS,
@@ -1208,6 +1220,8 @@ function centralLibraryViews(): View[] {
     { name: "fit-central-library-bird-se", pos: at(-305, 345, 78), target: at(-252, 258, 10), hour: 14 },
     { name: "fit-central-library-bird-sw", pos: at(-305, 175, 78), target: at(-252, 258, 10), hour: 15 },
     { name: "fit-central-library-bird-nw", pos: at(-195, 175, 78), target: at(-252, 258, 10), hour: 10 },
+    { name: "fit-central-library-plaza", pos: at(-251, 212.1, 1.6), target: at(-251.5, 197, -0.6), hour: 14 }, // 2026-12 photo of the bistro plaza
+    { name: "fit-central-library-nw-arm", pos: at(-245.2, 208.9, 3), target: at(-227.2, 222.9, 5), hour: 16 },
     { name: "fit-central-library-west-lawn", pos: at(-251.5, 198, 2.2), target: at(-251.5, 232, 12), hour: 14 },
     { name: "fit-central-library-nw-lawn", pos: at(-214, 204, 2.2), target: at(-240, 232, 11), hour: 10 },
     { name: "fit-central-library-sw-lawn", pos: at(-288, 204, 2.2), target: at(-264, 232, 11), hour: 15 },
