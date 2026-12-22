@@ -104,6 +104,7 @@ export const GARAGE_LOOK = {
   columnProud: 0.15,
   brickProud: 0.08, // the knee wall stands just proud of the bands
   cap: 0.1, // concrete cap on the knee wall
+  plateInset: 0.02, // deck plate edge and underside pulled inside the spandrel band
   cornerPad: 0.35, // bands run past each end to close the corners
 };
 
@@ -186,11 +187,13 @@ export function brickPiers(run: GarageRun, opening: Span, pier: number, top: num
 }
 
 /** Floor plate per deck (ground slab included) and the roof plate in its own tone. */
-export function deckPlates(rects: { u: Span; w: Span }[], stack: DeckStack, deckTone: SlabTone = "deck", roofTone: SlabTone = "patio"): Slab[] {
+export function deckPlates(rects: { u: Span; w: Span }[], stack: DeckStack, deckTone: SlabTone = "deck", roofTone: SlabTone = "patio", inset = 0): Slab[] {
   const out: Slab[] = [];
+  const shrink = ([a, b]: Span): Span => [a + inset, b - inset];
   for (let k = 0; k <= stack.decks; k++) {
     const y = (stack.ground ?? 0) + k * stack.pitch;
-    for (const { u, w } of rects) out.push(garageBox(u, w, y - 0.35, y, k === stack.decks ? roofTone : deckTone));
+    // inset: the plate edge sits just inside the spandrel band, whose face line and underside it would otherwise share (z-fight)
+    for (const { u, w } of rects) out.push(garageBox(shrink(u), shrink(w), y - 0.35 + inset, y, k === stack.decks ? roofTone : deckTone));
   }
   return out;
 }

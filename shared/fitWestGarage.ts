@@ -1,6 +1,6 @@
 import type { FittedSign, Massing, Slab, Volume } from "./buildingSpecs";
 import {
-  barrierArm, brickPortal, curtainWall, deckFacade, deckPlates, faceBox, garageBox, grade, louverPanel, roofLights, roofStripes,
+  GARAGE_LOOK, barrierArm, brickPortal, curtainWall, deckFacade, deckPlates, faceBox, garageBox, grade, louverPanel, roofLights, roofStripes,
   steelPortal, type DeckStack, type GarageRun, type Span,
 } from "./garageKit";
 
@@ -178,7 +178,7 @@ export const WEST_GARAGE: Massing = {
     ...barrierArm(S + 4, lane(southEnter) - 3.6, "w", 1, 3.2, G),
     ...[-153.6, -152.2, -150.8].map((w): Slab => garageBox([S + 1.4, S + 1.6], [w - 0.1, w + 0.1], G, G + 1.1, "recYellow")), // bollards (sv-s)
     ...[-993.4, -992.2, -991.0, -989.8].map((u): Slab => garageBox([u - 0.1, u + 0.1], [W + 1.3, W + 1.5], G, G + 1.1, "recYellow")), // bollards (sv-w)
-    ...deckPlates([{ u: [S, N], w: [W, E] }], stack),
+    ...deckPlates([{ u: [S, N], w: [W, E] }], stack, "deck", "patio", GARAGE_LOOK.plateInset),
     ...interior(),
     ...swTower(),
     ...curtainWall(swGlassWest, swGlass.u, G + 0.4, 18.8, 2, 5, "towerGlass", "white"),
