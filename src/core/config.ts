@@ -918,7 +918,13 @@ export const CONFIG = {
   // Garden plants (opt-in Massing.plants, src/world/gardenPlants.ts), December colors read by eye from the 2026-12-18 walking video.
   // Meters and shares. bedLift stands plants and litter on the bed surface; skyLean tips leaf normals up so thin leaves light evenly.
   gardenPlants: {
-    bedLift: 0.1, matDrop: 0.03, skyLean: 0.55, jitter: 0.3, fold: 0.18, moundBody: [7, 3], plainLeaf: 0.18, flowerSize: 0.034, plumeSize: 0.014,
+    bedLift: 0.1, matDrop: 0.03, skyLean: 0.55, jitter: 0.3, fold: 0.18, plainLeaf: 0.22, plumeSize: 0.014,
+    // Rounded leaf outlines: share of the length, and of the width out from the midrib. half is one side of a folded leaf.
+    leafShape: {
+      half: [[0, 0], [0.12, 0.33], [0.5, 0.5], [0.87, 0.34], [1, 0]],
+      small: [[0, 0.17], [0.46, 0.5], [0.92, 0.28], [0.98, -0.2], [0.54, -0.5], [0.03, -0.2]],
+      far: [[0.02, 0.2], [0.5, 0.5], [0.97, 0.22], [0.97, -0.22], [0.5, -0.5], [0.02, -0.2]],
+    } as const,
     tree: { segments: 2, wander: 0.16, twigFrom: 0.25, twigTurn: 0.75, twigLength: 0.42, twigR: 0.007, stemFoot: 0.09, stemSpread: 0.34, lean: 0.03, limbGirth: 0.5 },
     // stems, first fork, trunk radius per meter, limbs, twigs per limb, sprigs per twig, limb rise low and high, sweep, crown profile.
     trees: {
@@ -947,18 +953,22 @@ export const CONFIG = {
       yellowShrub: { stems: 6, fork: 0.12, girth: 0.0055, limbs: 24, twigs: 5, sprigs: 0, rise: [48, 72], sweep: 0.35, profile: [0.8, 1.1, 0.95],
         bark: [0.56, 0.47, 0.33], twig: [0.62, 0.51, 0.27], leaves: 250, leaf: [0.21, 0.13], hang: 0.2, colors: [[0.78, 0.68, 0.24], [0.7, 0.6, 0.2], [0.62, 0.62, 0.24], [0.82, 0.62, 0.22]] },
     },
-    // Leafy domes. lift points the leaves out of the dome, core is the shaded inside.
-    mounds: {
-      redMound: { leaves: 190, leaf: [0.17, 0.09], lift: 0.5, body: 0.62, core: [0.24, 0.09, 0.09], colors: [[0.56, 0.12, 0.16], [0.68, 0.18, 0.2], [0.42, 0.1, 0.13], [0.74, 0.26, 0.22], [0.36, 0.28, 0.14]] },
-      burgundyMound: { leaves: 170, leaf: [0.19, 0.13], lift: 0.45, body: 0.66, core: [0.22, 0.07, 0.1], colors: [[0.5, 0.11, 0.2], [0.62, 0.17, 0.27], [0.4, 0.09, 0.16], [0.7, 0.24, 0.32]] },
-      aster: { leaves: 130, leaf: [0.125, 0.075], lift: 0.4, body: 0.74, core: [0.12, 0.2, 0.09], colors: [[0.24, 0.4, 0.16], [0.31, 0.48, 0.2], [0.19, 0.33, 0.13]], flowers: 120, flower: [0.66, 0.57, 0.86] },
-      asterGreen: { leaves: 130, leaf: [0.125, 0.075], lift: 0.4, body: 0.74, core: [0.12, 0.2, 0.09], colors: [[0.24, 0.42, 0.16], [0.33, 0.51, 0.2], [0.19, 0.34, 0.13]], flowers: 9, flower: [0.66, 0.57, 0.86] },
-      evergreen: { leaves: 195, leaf: [0.16, 0.1], lift: 0.5, body: 0.6, core: [0.15, 0.25, 0.09], colors: [[0.29, 0.45, 0.17], [0.38, 0.55, 0.21], [0.47, 0.63, 0.27], [0.22, 0.36, 0.13]] },
-      juniper: { leaves: 60, leaf: [0.3, 0.1], lift: 0.4, core: [0.1, 0.17, 0.08], colors: [[0.2, 0.36, 0.14], [0.28, 0.46, 0.19], [0.36, 0.53, 0.24], [0.14, 0.27, 0.11]] },
-      brownMound: { leaves: 118, leaf: [0.17, 0.08], lift: 0.55, body: 0.56, core: [0.36, 0.26, 0.19], colors: [[0.45, 0.32, 0.23], [0.54, 0.39, 0.27], [0.37, 0.26, 0.2], [0.42, 0.4, 0.24]] },
-      russetMound: { leaves: 112, leaf: [0.17, 0.09], lift: 0.5, body: 0.56, core: [0.38, 0.26, 0.15], colors: [[0.52, 0.29, 0.18], [0.58, 0.37, 0.21], [0.43, 0.28, 0.17], [0.42, 0.44, 0.19], [0.36, 0.4, 0.17], [0.56, 0.2, 0.18]] },
-      abelia: { leaves: 100, leaf: [0.11, 0.07], lift: 0.35, core: [0.24, 0.25, 0.12], colors: [[0.46, 0.5, 0.24], [0.8, 0.76, 0.56], [0.72, 0.68, 0.42], [0.84, 0.5, 0.18], [0.36, 0.4, 0.2]], tips: [0.84, 0.72, 0.52] },
-      heather: { leaves: 52, leaf: [0.17, 0.07], lift: 0.6, body: 0.56, core: [0.36, 0.24, 0.22], colors: [[0.44, 0.27, 0.27], [0.52, 0.34, 0.32], [0.4, 0.36, 0.24]] },
+    // Leafy bushes, instances of the campus shrub in its drawn leaf bundles (src/world/gardenBushes.ts). One color is picked per bush.
+    bushSize: [1.72, 1.16], // unit shrub scale per meter of a plant's spread and height, its outermost leaves included
+    bushTint: [0.68, 0.86, 1], // the leaf bundles warm up in the sun, so the colors below start cooler to land on what was filmed
+    bushFlowers: { count: 70, size: 0.05, lift: 0.045 },
+    bushes: {
+      redMound: { colors: [[0.56, 0.12, 0.16], [0.68, 0.18, 0.2], [0.42, 0.1, 0.13], [0.74, 0.26, 0.22]] },
+      burgundyMound: { colors: [[0.5, 0.11, 0.2], [0.62, 0.17, 0.27], [0.4, 0.09, 0.16], [0.7, 0.24, 0.32]] },
+      aster: { colors: [[0.24, 0.4, 0.16], [0.31, 0.48, 0.2], [0.19, 0.33, 0.13]], flower: [0.66, 0.57, 0.86] },
+      asterGreen: { colors: [[0.24, 0.42, 0.16], [0.33, 0.51, 0.2], [0.19, 0.34, 0.13]] },
+      evergreen: { colors: [[0.29, 0.45, 0.17], [0.38, 0.55, 0.21], [0.47, 0.63, 0.27], [0.22, 0.36, 0.13]] },
+      juniper: { colors: [[0.2, 0.36, 0.14], [0.28, 0.46, 0.19], [0.36, 0.53, 0.24]] },
+      brownMound: { colors: [[0.45, 0.32, 0.23], [0.54, 0.39, 0.27], [0.37, 0.26, 0.2], [0.42, 0.4, 0.24]] },
+      russetMound: { colors: [[0.52, 0.29, 0.18], [0.58, 0.37, 0.21], [0.43, 0.28, 0.17], [0.42, 0.44, 0.19], [0.56, 0.2, 0.18]] },
+      abelia: { colors: [[0.46, 0.5, 0.24], [0.8, 0.76, 0.56], [0.72, 0.68, 0.42], [0.84, 0.5, 0.18]] },
+      heather: { colors: [[0.44, 0.27, 0.27], [0.52, 0.34, 0.32], [0.4, 0.36, 0.24]] },
+      hydrangea: { colors: [[0.44, 0.11, 0.17], [0.54, 0.13, 0.2], [0.7, 0.12, 0.22], [0.5, 0.2, 0.24]] },
     },
     grasses: {
       switchgrass: { blades: 19, width: 0.015, lean: 0.2, minHeight: 0.5, root: [0.44, 0.34, 0.18], colors: [[0.78, 0.6, 0.33], [0.7, 0.52, 0.28], [0.84, 0.69, 0.42]], plumes: 7, plume: [0.72, 0.56, 0.38] },
@@ -969,10 +979,8 @@ export const CONFIG = {
       tanTuft: { blades: 14, width: 0.019, lean: 0.8, minHeight: 0.5, root: [0.36, 0.25, 0.13], colors: [[0.68, 0.52, 0.31], [0.6, 0.44, 0.25], [0.75, 0.61, 0.38], [0.55, 0.52, 0.27]] },
       liriope: { blades: 11, width: 0.023, lean: 0.75, minHeight: 0.6, root: [0.14, 0.24, 0.09], colors: [[0.28, 0.46, 0.18], [0.36, 0.54, 0.23], [0.22, 0.38, 0.15]] },
     },
-    hydrangea: { stems: 9, leaves: 5, size: 0.25, stemR: 0.009, stem: [0.42, 0.31, 0.24], greenShare: 0.4,
-      lobes: [[-0.42, 0], [-0.14, 0.45], [0.08, 0.2], [0.34, 0.36], [0.68, 0], [0.34, -0.36], [0.08, -0.2], [-0.14, -0.45]],
-      red: [[0.44, 0.11, 0.17], [0.54, 0.13, 0.2], [0.35, 0.1, 0.15], [0.7, 0.12, 0.22], [0.5, 0.2, 0.24]], green: [[0.42, 0.52, 0.18], [0.6, 0.62, 0.24], [0.62, 0.38, 0.2]] },
-    fern: { fronds: 7, pairs: 6, width: 0.085, colors: [[0.36, 0.54, 0.19], [0.45, 0.62, 0.23], [0.28, 0.45, 0.15], [0.56, 0.62, 0.24]] },
+    fern: { fronds: 7, pairs: 6, width: 0.085, outline: [[0, 0], [0.12, 0.85], [0.8, 1], [1, 0]], // leaflet: along the frond, out from it
+      colors: [[0.36, 0.54, 0.19], [0.45, 0.62, 0.23], [0.28, 0.45, 0.15], [0.56, 0.62, 0.24]] },
     twigShrub: { stems: 16, forks: 3, r: 0.007, colors: [[0.5, 0.38, 0.32], [0.6, 0.5, 0.42], [0.44, 0.32, 0.28]] },
     sprout: { leaves: 8, size: 0.2, stem: [0.46, 0.36, 0.26], color: [0.72, 0.9, 0.16], dead: [0.86, 0.38, 0.18] },
     // Low leafy carpets, one cluster of leaves per spot.
