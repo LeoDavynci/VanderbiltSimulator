@@ -1456,6 +1456,12 @@ export const CONFIG = {
       blend: 13, yawRate: 11, runStride: [0.16, 0.1], hopStride: [0.2, 0.24], hopHeight: [0.045, 0.026], climbStride: [0.2, 0.08],
       hopAir: 0.62, runSwing: [0.6, 0.07], maxSwing: 0.95, digHz: 7, nibbleHz: 6, sitPitch: 1, alertPitch: 0.8, lookYaw: 0.8, splay: 0.6, minLeg: 0.45,
     },
+    // Feeding (props/squirrelFeed.ts), meters and seconds. minM keeps clear of boltDist. The open hand is handAhead, handRight and handUp from your feet. noseM: a squirrel's nose from its middle.
+    feed: {
+      minM: 2.7, maxM: 6, floorM: 1, giveUpM: 20, handAhead: 0.54, handRight: 0.2, handUp: 0.27, noseM: 0.25, tossM: [1.2, 2.2], leaveM: 4.5,
+      releaseSec: 0.58, flySec: 0.6, arcM: 0.5, trustSec: 1, takeSec: 0.6, eatSec: 4.5, afterSec: 1.5, standSec: 0.6, lingerSec: 0.5,
+      creepSpeed: 1.6, creepSec: 1.3, creepShare: 0.65, dashSpeed: 3, nutM: 0.045,
+    },
     hopHz: 6, hopHeight: 0.08, squirrelScale: 1, squirrelBuilds: [0, 1, 4, 5] as const, // SQUIRREL_BUILDS indices used for ambient squirrels, one draw call each. hopHz and hopHeight are the golden squirrels' bob
     birdCount: 20, radiusMin: 25, radiusMax: 70, speedMin: 0.1, speedMax: 0.25, altMin: 35, altMax: 65, flapHz: 3, minElevDeg: 3, birdSize: 1.2,
     leafCount: 60, leafRefill: 2.5, leafRadius: 10, fallSpeed: 0.7, sway: 0.6, leafSize: 0.13,
@@ -2070,7 +2076,7 @@ export const CONFIG = {
   emotes: {
     key: "KeyG", deadZonePx: 18, cursorLimitPx: 110, easeSec: 0.22, releaseSec: 0.22,
     wheel: { inner: 78, outer: 160, margin: 6, gap: 0.035 }, // ring radii in the drawing's own units; the middle stays see-through
-    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5 },
+    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5, feedToss: 1.3, feedHand: 18 }, // feedHand is cut short when the squirrel is done
     // Radians, meters and seconds; rates are radians per second. palm: forearm turn that sets which way the palm faces.
     wave: { arm: 2.5, elbow: 0.6, out: 0.3, swing: 0.22, rate: 11, shrug: 0.3, palm: -1.5, flick: 0.45, lag: 1, lookIn: 0.15 },
     // arm, elbow, out, turn bring the palms together in front of the chest; open turns the arms back out between claps.
@@ -2083,6 +2089,9 @@ export const CONFIG = {
       belly: { arm: 0.35, elbow: 1.55, turn: -0.75, out: 0.14 }, arm: 0.2, elbow: 0.5, headBack: -0.25, bounce: 0.03, knee: 0.12, eyes: 0.85, mouth: 0.6 },
     crawl: { rate: 5, step: 0.18, lift: 0.35, pitch: 1.35, drop: -0.42, shiftZ: -0.15, knee: 1.65, elbow: 0.42, palm: -1.55, wrist: -1.2, nod: -0.35, lookAt: 6.2, lookSec: 0.6, lookUp: -0.45 },
     sixSeven: { rate: 9, lag: 0.9, arm: 0.35, swing: 0.2, elbow: 1.45, bend: 0.4, out: 0.2, palm: 1.45, flick: 0.35, shrug: 0.18, head: 0.2 },
+    feedToss: { backSec: 0.35, swingAt: 0.4, swingSec: 0.25, back: -0.7, through: 1.6, elbow: 0.25, lean: 0.12, nod: 0.15 },
+    // On the right knee, left foot ahead: hips lowered by drop, then thigh and knee angles that put both feet on the ground.
+    feedHand: { downSec: 0.6, drop: -0.42, legL: 1.36, kneeL: 2.06, legR: 0.52, kneeR: 2.3, lean: 0.5, arm: 0.88, elbow: 0.12, palm: 1.45, rest: { arm: 0, elbow: 1.6 }, nod: 0.25, sway: 0.02, swayRate: 1.7 },
   },
   furniture: { reach: 1.15, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
   // Accounts (Supabase).
