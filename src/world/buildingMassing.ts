@@ -1,5 +1,8 @@
 // Photo-fit massing: turns a spec's volumes into walls, roofs and a tower. Pure math plus mesh writes, no Babylon.
 import { CONFIG } from "../core/config";
+import { addGabledWall } from "./gabledWall";
+import { addChapelFront } from "./chapelFront";
+import { addBronzeTree } from "./bronzeTree";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { addBeam } from "./interiorParts";
 import { addWaveRoof } from "./waveRoof";
@@ -969,6 +972,12 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     const p = featureWindowFace(mass.grid, { u: g.u, w: g.w, axis: g.axis, flip: g.flip, y: g.eave, width: g.width, height: 0 }, baseY);
     addParapetGable(roofs, p.x, p.z, p.nx, p.nz, p.y, g, M.tones[g.tone ?? "garlandGableBrick"], M.tones.limestone, g.facade ? facade.wallsFor?.(g.facade) : undefined);
   }
+  for (const g of mass.gabledWalls ?? []) { // opt-in brick walls with angular openings (Benton Chapel, Divinity cloister)
+    yield;
+    addGabledWall(roofs, facade.wallsFor?.(g.facade) ?? { data: walls }, mass.grid, g, baseY, earcut);
+  }
+  if (mass.chapelFront) addChapelFront(roofs, mass.grid, mass.chapelFront, baseY); // opt-in leaded window, amber screen and doors
+  for (const t of mass.bronzeTrees ?? []) addBronzeTree(roofs, mass.grid, t, groundAt); // opt-in cast tree (Central Library)
   for (const win of mass.canted ?? []) addCantedWindow(roofs, mass.grid, win, baseY); // opt-in leaning ribbon windows (Round Wing)
   for (const sail of mass.sails ?? []) addSail(roofs, mass.grid, sail, baseY); // opt-in tensile shade sails (Zerfoss courtyard)
   for (const { from, to, width, depth, tone } of mass.beams ?? []) {

@@ -152,12 +152,12 @@ export const CONFIG = {
       stone_garland: { base: [0.9, 0.85, 0.72], line: [0.74, 0.68, 0.56] }, // cream ashlar base course of the pavilion
       // opt-in: Divinity School and Benton Chapel (1959), dark red-brown brick with a purple cast, read by eye from the Google Earth
       // frames in the private reference folder (sunlit gable ends read warmer, shaded faces purple-grey; this sits between)
-      brick_divinity: { base: [0.6, 0.3, 0.245], line: [0.66, 0.6, 0.55] }, // punched windows
-      brick_divinity_plain: { base: [0.6, 0.3, 0.245], line: [0.66, 0.6, 0.55] }, // no windows (tower, gable ends, plain bays)
+      brick_divinity: { base: [0.61, 0.3, 0.205], line: [0.65, 0.57, 0.48] }, // punched windows
+      brick_divinity_plain: { base: [0.61, 0.3, 0.205], line: [0.65, 0.57, 0.48] }, // no windows (tower, gable ends, plain bays)
       // opt-in: Buttrick Hall, orange red brick read from the sunlit Street View and web photos (lighter and warmer than Divinity), no windows
       brick_buttrick_plain: { base: [0.75, 0.42, 0.33], line: [0.72, 0.66, 0.6] },
-      brick_divinity_aisle: { base: [0.6, 0.3, 0.245], line: [0.66, 0.6, 0.55] }, // chapel side aisles, tall narrow windows
-      brick_divinity_small: { base: [0.6, 0.3, 0.245], line: [0.66, 0.6, 0.55] }, // north range, smaller punched windows in tighter rows
+      brick_divinity_aisle: { base: [0.61, 0.3, 0.205], line: [0.65, 0.57, 0.48] }, // chapel side aisles, tall narrow windows
+      brick_divinity_small: { base: [0.61, 0.3, 0.205], line: [0.65, 0.57, 0.48] }, // north range, smaller punched windows in tighter rows
       brick_benton_pierced: { base: [0.62, 0.31, 0.255], line: [0.66, 0.6, 0.55] }, // chapel nave: pierced brick screen, a dense grid of small openings
       // opt-in: Benson Science Hall (1880 Second Empire) and Old Central (1859 house), read by eye from the Google Earth frames in
       // the private reference folder: Benson a bright orange-red brick, Old Central a slightly deeper red
@@ -505,6 +505,10 @@ export const CONFIG = {
         edge: { length: 0.3, width: 0.15, gap: 0.011, notch: 0, angle: 0, color: [0.81, 0.76, 0.69], joint: [0.3, 0.27, 0.23], variation: [0.97, 1.02, 0.985, 1.02, 0.96] },
         band: { length: 1.5, width: 0.3, gap: 0.012, notch: 0, angle: 0, color: [0.79, 0.74, 0.63], joint: [0.42, 0.37, 0.29], variation: [0.98, 1.02, 0.96, 1.01] },
         slab: { length: 0.6, width: 0.45, gap: 0.012, notch: 0, angle: 0, color: [0.86, 0.85, 0.83], joint: [0.36, 0.34, 0.32], variation: [0.97, 1.02, 0.99, 1.03] },
+        flag: { length: 0.95, width: 0.62, gap: 0.02, notch: 0, angle: 0, color: [0.67, 0.635, 0.57], joint: [0.38, 0.35, 0.3], variation: [0.9, 1.06, 0.97, 1.1, 0.84, 1.02] }, // Benton Chapel forecourt
+        // Central Library plaza: each brick takes one of the palette colors, the odd one burnt nearly black.
+        plazaBrick: { length: 0.215, width: 0.108, gap: 0.007, notch: 0, angle: 90, color: [0.63, 0.29, 0.19], joint: [0.25, 0.15, 0.12], variation: [0.96, 1.04, 1],
+          palette: [[0.66, 0.24, 0.17], [0.7, 0.3, 0.18], [0.62, 0.21, 0.16], [0.72, 0.38, 0.2], [0.68, 0.27, 0.19], [0.58, 0.22, 0.17], [0.71, 0.33, 0.21], [0.64, 0.25, 0.2], [0.7, 0.42, 0.24], [0.34, 0.29, 0.26], [0.67, 0.28, 0.17]] },
         grate: { length: 1.2, width: 0.07, gap: 0.03, notch: 0, angle: 0, color: [0.27, 0.26, 0.25], joint: [0.07, 0.07, 0.07], variation: [0.95, 1.05, 1] },
       },
       // loose cover scattered on the beds: pieces per square meter, length, width and lift range in meters, colours
@@ -520,6 +524,7 @@ export const CONFIG = {
       walls: {
         ashlar: { oneSided: false, proud: 0.012, courses: [[0.13, 0.09], [0.16, 0.11], [0.1, 0.13]], stone: [0.24, 0.58], tall: 5, joint: 0.009, color: [0.89, 0.81, 0.68], body: [0.97, 0.92, 0.83], variation: [0.97, 1.04, 0.92, 1.01, 1.07, 0.95, 1], cap: { h: 0.09, over: 0.05, length: 1.2, joint: 0.012, color: [0.79, 0.73, 0.6], body: [0.55, 0.48, 0.38], variation: [0.98, 1.03, 1, 0.95] } },
         sill: { oneSided: true, proud: 0.012, courses: [[0.17, 0.17]], stone: [0.55, 0.95], tall: 9, joint: 0.008, color: [0.9, 0.88, 0.83], body: [0.8, 0.77, 0.71], variation: [0.98, 1.02, 0.96, 1], cap: { h: 0.08, over: 0.04, length: 1.5, joint: 0.01, color: [0.93, 0.91, 0.86], body: [0.66, 0.63, 0.57], variation: [1, 1.02, 0.98] } },
+        pebble: { oneSided: false, proud: 0.008, courses: [[0.7, 0]], stone: [2.2, 2.6], tall: 1, joint: 0.012, color: [0.62, 0.46, 0.24], body: [0.6, 0.44, 0.23], variation: [1, 0.95, 1.05], cap: { h: 0.13, over: 0.03, length: 1.55, joint: 0.01, color: [0.74, 0.72, 0.67], body: [0.7, 0.68, 0.63], variation: [0.97, 1.03, 1, 0.94] } }, // Central Library plaza
         ledge: { oneSided: false, proud: 0.01, courses: [[0.6, 0]], stone: [1.2, 1.6], tall: 1, joint: 0.01, color: [0.77, 0.69, 0.55], body: [0.56, 0.49, 0.39], variation: [1, 0.97, 1.03], cap: { h: 0.07, over: 0.01, length: 1.5, joint: 0.012, color: [0.74, 0.67, 0.54], body: [0.55, 0.48, 0.38], variation: [0.97, 1.03, 1, 0.94] } },
         brick: { oneSided: true, proud: 0.01, courses: [[0.067, 0.067]], stone: [0.2, 0.21], tall: 0, joint: 0.011, color: [0.43, 0.25, 0.2], body: [0.5, 0.44, 0.39], variation: [0.9, 1.08, 0.78, 1.02, 1.16, 0.95, 0.85], cap: { h: 0.1, over: 0.02, length: 0.077, joint: 0.011, color: [0.56, 0.3, 0.22], body: [0.55, 0.48, 0.42], variation: [0.92, 1.1, 0.82, 1.04, 0.97, 1.14] } },
       },
@@ -531,6 +536,27 @@ export const CONFIG = {
     canted: { bar: 0.1, proud: 0.02 }, // frame bar width and how far the bars stand off the leaning glass, m
     // opt-in shade sails (Massing.sails): hem pull toward the middle as a share of the way there, hem segments per side, mast radius, sides and rise above the corner
     sail: { sag: 0.14, segments: 8, mast: 0.09, mastSegments: 8, mastOver: 0.2 },
+    // opt-in Benton Chapel south front and Divinity School cloister (Massing.gabledWalls in src/world/gabledWall.ts, Massing.chapelFront in
+    // src/world/chapelFront.ts): warm limestone trim, coping overhang, then depths and bar widths in meters and colors read off the photo.
+    gabledWall: { stone: [0.87, 0.79, 0.61, 1] as const, copingOver: 0.1 },
+    chapelFront: {
+      layer: 0.012, glassOut: 0.05, barOut: 0.05, bar: 0.055, frame: 0.09, lead: 0.016, ringSegments: 18, glassTint: [0.7, 1.5] as const,
+      screenFrame: 0.07, rib: 0.018, boss: 0.035, amberTint: [0.72, 1.18] as const,
+      doorOut: 0.08, bead: 0.045, paneBars: 5, pull: [0.13, 0.04, 0.34, 0.07] as const, pullAt: 1.0, // pull: off the middle, width, length, reach
+      colors: {
+        glass: [0.1, 0.115, 0.125, 1] as const, lead: [0.55, 0.57, 0.56, 1] as const, bronze: [0.15, 0.17, 0.155, 1] as const,
+        amber: [0.9, 0.6, 0.14, 1] as const, amberDeep: [0.46, 0.27, 0.06, 1] as const,
+        wood: [0.42, 0.22, 0.14, 1] as const, woodDark: [0.22, 0.12, 0.08, 1] as const, patina: [0.42, 0.6, 0.52, 1] as const,
+      },
+    },
+    // opt-in bronze tree (Massing.bronzeTrees in src/world/bronzeTree.ts, Central Library). fork: where the trunk opens, share of the height.
+    // strands twist round the trunk at the waist radius and flare at the foot. steps and forks go by branch level, turns are in radians.
+    bronzeTree: {
+      fork: 0.46, strands: 10, trunkSteps: 9, twist: 1.5, waist: 0.42, foot: 0.16, strand: 0.23, sink: 0.25,
+      limb: [0.7, 1.15] as const, rise: [0.5, 1.35] as const, shoot: [0.28, 0.5] as const, twig: 0.014, // lengths against the crown height, start angles in radians, thinnest twig in meters
+      steps: [9, 6, 4], forks: [6, 4], wander: 0.4, sway: 0.75, waves: 1.3, splay: 3, sides: [7, 5] as const,
+      color: [0.17, 0.19, 0.175, 1] as const, trunkColor: [0.2, 0.215, 0.2, 1] as const,
+    },
     tube: { mouth: 0.86, lip: 0.02 }, // opt-in Massing.tubes: size of the dark open end against the tube, and how far it stands proud
     // Lawn sculptures: bar facets, icosphere splits of the collar, how sharply its sleeves blend (higher is creasier), ground bite of a foot.
     sculpture: { segments: 18, collarLevel: 3, blend: 10, sink: 0.05 },
@@ -611,6 +637,9 @@ export const CONFIG = {
     grassBlades: 0, speckles: 0, patchContrast: 0.25, slabJoints: false, // flat bright lawn with soft patches, plain pavement
     promenade: { grid: 58.6, border: 0.18, mortar: "#867f77", colors: ["#c8c5bf", "#bbb9b4", "#ccc8c1", "#c4c0b9", "#bfbbb5"] },
     rowConcrete: { jointWidth: 0.03, panelLength: 1.8, corner: 0.48, curveTolerance: 0.012 },
+    // Library Lawn's pebble walks: meters per texture tile, walk width, stones per tile and their radius range in meters.
+    aggregateWalk: { tile: 1.5, width: 3.2, bed: "#7c5026", stones: 9000, stone: [0.006, 0.013] as const, seed: 512,
+      colors: ["#bf7c36", "#d18f45", "#a2662d", "#e1a75a", "#b07132", "#cd883b", "#f4c678", "#905a29", "#c3833d", "#d9984c"] },
     brickWalk: { tile: 1.6, cells: 16, mortar: "#987869", colors: ["#a66e50", "#b17c5e", "#b88365", "#9f6853", "#8c6960"], seed: 224, courtWidth: 2.75 },
     cover: { // GIS planting areas: height above terrain, longest triangle edge, color by kind
       removed: [
@@ -638,6 +667,7 @@ export const CONFIG = {
   },
   sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
   lamps: { planted: [
+    [5.4, -233, 212.1], // west side of the walk to Benton Chapel
     // Warren court, from the arch to the glass walk and the two patio approaches.
     [58.7,171.85,-51.37],[58.7,181.47,-63.44],[58.7,187.27,-72.22],[58.7,184.91,-81.93],
     [58.7,202.12,-70.04],[58.7,201.75,-86.67],[58.7,175.86,-80.15],[58.7,196.4,-55.46],
@@ -898,9 +928,13 @@ export const CONFIG = {
       layers: [0.007, 0.01, 0.0145, 0.018] as const }, // sheet, picture, hexagon, text: large faces keep more than coplanar.gap apart,
     bench: { depth: 0.6, height: 0.46, slatGap: 0.013, topSlats: 7, sideSlats: 7, slatThick: 0.022, frame: 0.03, recess: 0.09, tint: 0.16 },
     bollard: { size: 0.17, cap: 0.13, slot: 0.03 },
+    bandedPost: { radius: 0.065, height: 1.05, sides: 12, bands: [0.86, 0.96] as const, band: 0.03 },
     grate: { frame: 0.06, height: 0.035, pitch: 0.13, hole: 0.066 },
     table: { height: 0.74, radius: 0.4, top: 0.022, sides: 20, stem: [0.05, 0.034] as const, foot: 0.36 },
     chair: { width: 0.54, depth: 0.5, seat: 0.44, back: 0.82, lean: 0.11, tube: 0.026, arm: 0.65, seatSlats: 8, backSlats: 9, slat: 0.03, splay: 0.05 },
+    // Central Library plaza: folding steel tables and chairs in three paints. half and foot place the crossed legs, rests are the back slats.
+    bistroTable: { height: 0.72, radius: 0.34, top: 0.022, sides: 20, half: 0.24, foot: 0.26, tube: 0.024 },
+    foldingChair: { width: 0.42, depth: 0.36, seat: 0.45, back: 0.84, lean: 0.12, tube: 0.022, splay: 0.05, slats: 7, slat: 0.034, rests: [0.7, 0.8] as const, rest: 0.05 },
     tub: { radius: 0.34, seat: 0.4, back: 0.74, rods: 11, rod: 0.014 },
     bin: { radius: 0.27, height: 0.9, slats: 16 },
     wallLight: { white: [0.3, 0.26, 0.24] as const, dark: [0.16, 0.18, 0.12] as const }, // width, height, reach
@@ -912,6 +946,7 @@ export const CONFIG = {
       wood: [0.62, 0.58, 0.53, 1] as const, gap: [0.2, 0.18, 0.165, 1] as const, bollard: [0.21, 0.19, 0.165, 1] as const,
       rust: [0.52, 0.27, 0.14, 1] as const, rustHole: [0.2, 0.1, 0.06, 1] as const, drain: [0.3, 0.31, 0.32, 1] as const, drainHole: [0.08, 0.08, 0.08, 1] as const,
       cafe: [0.2, 0.31, 0.24, 1] as const, cafeChair: [0.33, 0.42, 0.37, 1] as const, dark: [0.14, 0.15, 0.15, 1] as const,
+      teal: [0.36, 0.72, 0.68, 1] as const, yellow: [0.95, 0.7, 0.1, 1] as const, red: [0.6, 0.1, 0.13, 1] as const, gold: [0.72, 0.52, 0.16, 1] as const, // painted steel of the library plaza
       silver: [0.62, 0.64, 0.64, 1] as const, bin: [0.075, 0.075, 0.085, 1] as const, white: [0.86, 0.87, 0.87, 1] as const,
     },
   },
@@ -1001,6 +1036,9 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall (the three 6.6 boxes): the 2025 rock garden, plaza and terrace replaced everything the older survey has there.
     clearings: [
+      // Benton Chapel steps and forecourt, the walk to Central Library, its round plaza and the bronze tree the lidar read as a maple.
+      { grid: 5.4, u: [-214.4, -201.6], w: [208.2, 223.2] }, { grid: 5.4, u: [-246, -213.5], w: [210, 217.4] },
+      { grid: 5.4, u: [-259, -243.6], w: [203.4, 229] }, { grid: 5.4, u: [-257, -248], w: [187.6, 199] },
       // Power House cluster: the lidar read stacks, pipes and switchgear as trees. The street trees outside the fence stay.
       { grid: 60, u: [-258, -179.4], w: [164, 231.2] }, { grid: 60, u: [-291, -253], w: [212, 266.4] },
       { grid: 60, u: [-287.6, -276], w: [178, 183] }, { grid: 60, u: [-277.4, -275], w: [170, 172] },
@@ -1119,6 +1157,8 @@ export const CONFIG = {
     planted: [
       // The tall stand in the middle patio bed.
       [5.5, -379.5, 162.5, 28, 3.6], [5.5, -379.5, 169.5, 30, 3.8], [5.5, -375, 162, 26, 3.4], [5.5, -376, 167.5, 32, 3.8],
+      // The dawn redwoods in the chapel lawn, rust colored in autumn (photo from the walk, 2026-12). Surveyed conifers are not drawn.
+      [5.4, -218, 194.4, 22, 3.6, "RustRedwood"], [5.4, -218.2, 199.6, 22.3, 3.7, "RustRedwood"], [5.4, -217, 204, 20.5, 3.5, "RustRedwood"],
       [59, -236.5, 65.5, 6, 1.35], // 2304B terrace approach
       // KA lawn, rear walk and two trees inside the iron fence (5901–03, 5917–20).
       [59.4, -306, 13.9, 14, 3.2], [59.4, -312.7, 10.45, 11.4, 3.64],
@@ -1242,8 +1282,9 @@ export const CONFIG = {
       height: { base: 3, perInch: 0.55, max: 20 }, crown: { base: 1, perInch: 0.2, max: 5.4 },
     },
     // Index into shapes below: 0 round, 1 column, 2 umbrella, 3 lumpy, 4 layered. Unlisted genera are picked by position.
-    genusShape: { Acer: 0, Celtis: 0, Tilia: 0, Liriodendron: 1, Ginkgo: 1, Betula: 1, Carpinus: 1, Lagerstroemia: 2, Cornus: 2, Cercis: 2, Amelanchier: 2, Quercus: 3, Ulmus: 3, Platanus: 3, Magnolia: 4, Ilex: 4 } as Readonly<Record<string, number>>,
+    genusShape: { Acer: 0, Celtis: 0, Tilia: 0, Liriodendron: 1, Ginkgo: 1, Betula: 1, Carpinus: 1, RustRedwood: 1, Lagerstroemia: 2, Cornus: 2, Cercis: 2, Amelanchier: 2, Quercus: 3, Ulmus: 3, Platanus: 3, Magnolia: 4, Ilex: 4 } as Readonly<Record<string, number>>,
     evergreenGenera: ["Magnolia", "Ilex"] as readonly string[],
+    genusAutumn: { Ginkgo: "yellow", RustRedwood: "orange" } as Readonly<Record<string, "yellow" | "gold" | "orange" | "red">>, // always in autumn color
     coniferGenera: ["Pinus", "Thuja", "Juniperus", "Picea", "Abies", "Cedrus", "Tsuga", "Cupressus", "Cryptomeria", "Metasequoia", "Taxodium", "Chamaecyparis"] as readonly string[],
     maxHeight: 29, // m, tallest point of any tree including crown and leaf clumps
     lawn: { margin: 0.6, maxMove: 12, step: 0.75 }, // build time: a trunk on paving moves up to maxMove to lawn, margin in from its edge
@@ -2195,6 +2236,11 @@ export const CONFIG = {
     // Sunken courts leveled to world height y, in a building grid frame, later entries win. Stevenson library courtyard
     // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
     cuts: [
+      // Benton Chapel: the lidar slope runs over the south steps. A level foot for the forecourt, both flights and the terrace.
+      { grid: 5.4, u: [-213.4, -199], w: [207, 223], y: 0.49, ease: 1.6 },
+      // Central Library's west plaza (turned 90 degrees, so u runs east): level under the round end, then the brick arm climbs to the portal.
+      { grid: 95.4, u: [202.5, 217.5], w: [245.8, 258.6], y: 0.96, ease: 2 },
+      { grid: 95.4, u: [217.5, 228.6], w: [249, 255.6], y: 0.96, y1: 1.36, ease: 1.2 },
       // Garland rock garden walk: the lidar predates the 2025 garden and tilts a metre across it. Two even grades along the walk.
       { grid: 6.6, u: [-200, -178], w: [157.5, 165], y: 3.2, y1: 1.6, ease: 1.5 },
       { grid: 6.6, u: [-178, -150], w: [157.5, 165], y: 1.6, y1: 0.32, ease: 1.5 },

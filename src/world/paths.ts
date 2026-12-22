@@ -8,7 +8,7 @@ import type { Terrain } from "./terrain";
 import { indexSurfaces, surfaceClearance } from "./surfaceLayout";
 import { roadTest } from "../props/roadSurface";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
-import { brickWalkTexture, speckleTexture } from "./groundTextures";
+import { aggregateTexture, brickWalkTexture, speckleTexture } from "./groundTextures";
 import { isRemovedGroundArea, type GroundArea } from "./groundCover";
 import { applyPacked } from "./packedMesh";
 import { Color3, Mesh, type Scene, StandardMaterial } from "@babylonjs/core";
@@ -16,12 +16,13 @@ import { CARMICHAEL_PROMENADE_END, CARMICHAEL_PROMENADE_SIDEWALK } from "../../s
 import { KISSAM_GRID } from "../../shared/kissamFrontFit";
 import { CHUNK_SIZE } from "../../shared/world";
 import { gridPoint } from "../../shared/grid";
+import { LIBRARY_WALK } from "../../shared/libraryPlaza";
 import { CONFIG } from "../core/config";
 import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
 import { clipPolylineToChunks, densify, type Pt } from "./pathsGeometry";
 
-export interface PathJson { id: string; kind: string; width: number; points: Pt[]; holes?: Pt[][]; area?: true; brick?: true; pavers?: true }
+export interface PathJson { id: string; kind: string; width: number; points: Pt[]; holes?: Pt[][]; area?: true; brick?: true; pavers?: true; aggregate?: true }
 type HeightAt = (x: number, z: number) => number;
 const garland = (u: number, w: number): Pt => gridPoint(6.6, u, w);
 
@@ -110,6 +111,16 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
         ? [{ ...path, id: path.id + "#garland", width: 2.8, points: [[-135.4, 154], [-136.9, 158], [-138, 163.7], [-138.1, 170], [-136.8, 177], [-133.4, 186]].map(([u, w]) => garland(u!, w!)) },
           { ...path, points: [garland(-133.4, 186), ...path.points.slice(3)] }]
         : [path];
+    // Library Lawn's walks are brown pebble aggregate (photos from the walk, 2026-12; widths and edges off the overhead). The straight
+    // one past the round plaza to Benton Chapel is an outline of its own: it narrows from the plaza to the chapel forecourt.
+    case "way/259811254":
+      return path.points.length > 4
+        ? [{ ...path, id: path.id + "#walk", width: 0, area: true, aggregate: true, points: LIBRARY_WALK.map(([u, w]) => gridPoint(5.4, u, w)) },
+          { ...path, points: path.points.slice(3) }]
+        : [path];
+    case "way/766472013":
+    case "way/722827980":
+      return path.kind === "sidewalk" ? [{ ...path, aggregate: true, width: CONFIG.ground.aggregateWalk.width }] : [path];
     case "way/285022972":
       return [{ ...path, points: [garland(-137, 164.4), ...path.points] }];
     // The walk's curve past Garland's north-east corner replaces these two short strokes through the triangle bed.
@@ -220,7 +231,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   }
   const grassReach = CONFIG.grass.pavingSearchRadius;
   // Keep routing and crosswalk detection on the original centerlines.
-  const surfaces = fitted.map(p => p.kind === "sidewalk" && !p.pavers && !p.brick &&
+  const surfaces = fitted.map(p => p.kind === "sidewalk" && !p.pavers && !p.brick && !p.aggregate &&
     (p.id in COURT_WALKS || p.id.startsWith("court/pad") || p.id === "way/764482822" || p.points.some(([x,z]) => inGreekRow(x,z)))
     ? { ...p, kind: "concrete" } : p);
   if (sharedSpecs) surfaces.push(...rowApproaches((await sharedSpecs).values()));
@@ -242,6 +253,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   const pathMat = pathMaterial("paths", speckleTexture(scene));
   const paverMat = pathMaterial("promenadePaths", brickWalkTexture(scene, true));
   const brickMat = pathMaterial("brickPaths", brickWalkTexture(scene));
+  const aggregateMat = pathMaterial("aggregatePaths", aggregateTexture(scene));
   const meshes = new Map<string, Mesh[]>();
   const job = (cx: number, cz: number) => {
     const k = chunkKey(cx, cz);
@@ -287,7 +299,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
     const geometry = data ?? pathGeometry(job(cx, cz), onRoad ??= roadTest(roads, S.cross.minRoad), terrain);
     const made: Mesh[] = [];
     meshes.set(k, made);
-    for (const [kind, mat] of [["t", pathMat], ["pavers", paverMat], ["brick", brickMat]] as const) {
+    for (const [kind, mat] of [["t", pathMat], ["pavers", paverMat], ["brick", brickMat], ["aggregate", aggregateMat]] as const) {
       const buffers = geometry[kind];
       if (!buffers.indices.length) continue;
       const mesh = new Mesh(`paths_${cx}_${cz}_${kind}`, scene);

@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-12",
+  "date": "2026-12-22",
   "places": [
     {
       "name": "Central Library",
@@ -8,7 +8,8 @@
       ],
       "score": 93,
       "pushes": [
-        "Dec 12: branch fit/central-library"
+        "Dec 12: branch fit/central-library",
+        "Dec 22: west plaza, bistro furniture, pebble walk and bronze tree from phone photos, fixes applied, not re-scored"
       ]
     }
   ]

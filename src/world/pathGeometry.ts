@@ -22,6 +22,7 @@ export function pathGeometry({ items, ground, cx, cz }: PathJob, onRoad: ReturnT
   const d: MeshData[] = TIERS.map(() => ({ positions: [], indices: [] }));
   const pavers: MeshData = { positions: [], indices: [] };
   const brick: MeshData = { positions: [], indices: [] };
+  const aggregate: MeshData = { positions: [], indices: [] };
   const colorsT: number[][] = TIERS.map(() => []);
   let tier = 0;
   const add = (kind: string, m: MeshData) => {
@@ -52,6 +53,7 @@ export function pathGeometry({ items, ground, cx, cz }: PathJob, onRoad: ReturnT
     const m = pavementMesh(a.rings, C.heights.road, terrain?.meshHeightAt ?? (() => 0));
     if (a.kind === "pavers") appendMesh(pavers, m);
     else if (a.kind === "brick") appendMesh(brick, m);
+    else if (a.kind === "aggregate") appendMesh(aggregate, m);
     else if (a.kind === "edge") {
       const colors: number[] = [];
       for (let i = 0; i < m.positions.length; i += 3) {
@@ -119,16 +121,16 @@ export function pathGeometry({ items, ground, cx, cz }: PathJob, onRoad: ReturnT
     appendMesh(merged, painted);
     for (const c of painted.colors) mergedColors.push(c);
   }
-  return { t: pack(merged, false, mergedColors), pavers: pack(pavers, true), brick: pack(brick, false) };
+  return { t: pack(merged, false, mergedColors), pavers: pack(pavers, true), brick: pack(brick, false), aggregate: pack(aggregate, false, undefined, CONFIG.ground.aggregateWalk.tile) };
 }
 
 const TIERS = [0, 1, 2, 3, 4] as const;
 // Draw layer of each kind, higher wins: ground cover and plazas, roads, footways, steps and curbs, markings.
 const TIER_OF: Record<string, number> = { lawn: 0, plaza: 0, road: 1, sidewalk: 2, steps: 3, curb: 3, marks: 4 };
 
-function pack(d: MeshData, promenade: boolean, colors?: number[]) {
+function pack(d: MeshData, promenade: boolean, colors?: number[], size?: number) {
   const uvs = new Float32Array(d.positions.length / 3 * 2);
-  const tile = colors ? CONFIG.ground.speckleTile : CONFIG.ground.brickWalk.tile;
+  const tile = size ?? (colors ? CONFIG.ground.speckleTile : CONFIG.ground.brickWalk.tile);
   for (let i = 0, j = 0; i < d.positions.length; i += 3, j += 2) {
     const x = d.positions[i]! / tile, z = d.positions[i + 2]! / tile;
     if (colors) { uvs[j] = x; uvs[j + 1] = z; }
