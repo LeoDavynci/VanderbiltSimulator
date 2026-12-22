@@ -28,7 +28,7 @@ export const CONFIG = {
   // count: how many are online while nobody real is; each real player takes the place of one. 0 turns them off.
   // airMs: a player off the ground longer than this is flying or swinging, out of reach.
   // Once a second (aheadMs) the relay works out where they will be for the next second, in physics steps of 1/hz, and sends a pose every sampleMs.
-  bot: { count: 10, airMs: 800, aheadMs: 1000, sampleMs: 100, hz: 30, trappedSec: 4, campusM: 600, spawnTries: 6, wedgedM: 40, maxVisitors: 2, goalM: [8, 55] as const, arriveM: 1.5, leashM: 120, seekOdds: 0.67, seekM: 60, legM: 130, pathNodes: 500, turnStiff: 100, turnDamp: 18, turnMax: 9, cruiseTurn: 3.5, leadSec: 0.6, leadM: 3, goalTries: 4, feelSecs: 0.2, feelM: 8, aimDeg: 110, walkOdds: 0.05,
+  bot: { count: 10, airMs: 800, aheadMs: 1000, sampleMs: 100, hz: 30, trappedSec: 4, campusM: 600, spawnTries: 6, wedgedM: 40, maxVisitors: 2, goalM: [8, 55] as const, arriveM: 1.5, leashM: 120, seekOdds: 0.33, seekM: 60, legM: 130, pathNodes: 500, turnStiff: 100, turnDamp: 18, turnMax: 9, cruiseTurn: 3.5, leadSec: 0.6, leadM: 3, goalTries: 4, feelSecs: 0.2, feelM: 8, aimDeg: 110, walkOdds: 0.05,
     standOdds: 0.7, pressOnOdds: 0.6, standSec: [5, 45] as const, lookOdds: 0.3, lookSec: [0.6, 3] as const, flickSec: [0.25, 0.9] as const, shuffleOdds: 0.35, jumpEvery: [2, 8] as const, jumpHoldSec: [0.04, 0.4] as const, hopOdds: 0.3,
     sideOdds: 0.35, sideSec: [0.3, 1.1] as const, slideEvery: [3, 10] as const, rideMinM: 22, rideOdds: 0.55, dismountM: 4, parkOdds: 0.4, offerM: 12, offerOdds: 0.5, offerSec: [5, 12] as const,
     tagOdds: 0.65, tagAnswerSec: 2, tagFearM: 16, tagEdgeM: 10, tagRestEvery: [1.5, 5] as const, tagRestSec: 0.6,
