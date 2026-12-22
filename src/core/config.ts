@@ -23,6 +23,33 @@ export const CONFIG = {
   jump: { cutMul: 0.5, cutMinSec: 0.06, apexSpeed: 1.5, apexMul: 0.55, fallMul: 1.6, terminal: 30, airBleed: 2, hardLandSpeed: 14,
     dip: { minSpeed: 5, perSpeed: 0.02, max: 0.3, sec: 0.1 },
     dust: { minSpeed: 7, fullSpeed: 20, puffs: 26, lifeSec: 0.7, size: [0.25, 1.1] as const, spread: 2.2, alpha: 0.35, color: [0.78, 0.72, 0.62] as const } },
+  // The fake players in the lobby (src/npc/botLobby.ts), run by the relay: scripts pressing a player's keys. turnStiff and turnDamp are a
+  // spring on the view, under damped so a fast flick overshoots and corrects. reactSec: how late it notices you. pickFightSec:
+  // how often it decides out of nowhere to go and hit you (within huntM). Odds are 0..1, ranges are picked from evenly.
+  // count: how many are online while nobody real is; each real player takes the place of one. 0 turns them off.
+  // airMs: a player off the ground longer than this is flying or swinging, out of reach.
+  // Once a second (aheadMs) the relay works out where they will be for the next second, in physics steps of 1/hz, and sends a pose every sampleMs.
+  bot: { count: 10, airMs: 800, aheadMs: 1000, sampleMs: 100, hz: 30, trappedSec: 4, campusM: 600, spawnTries: 6, wedgedM: 40, maxVisitors: 2, goalM: [8, 55] as const, arriveM: 1.5, leashM: 120, seekOdds: 0.33, seekM: 60, legM: 130, pathNodes: 500, turnStiff: 100, turnDamp: 18, turnMax: 9, cruiseTurn: 3.5, leadSec: 0.6, leadM: 3, goalTries: 4, feelSecs: 0.2, feelM: 8, aimDeg: 110, walkOdds: 0.05,
+    standOdds: 0.7, pressOnOdds: 0.6, standSec: [5, 45] as const, lookOdds: 0.3, lookSec: [0.6, 3] as const, flickSec: [0.25, 0.9] as const, shuffleOdds: 0.35, jumpEvery: [2, 8] as const, jumpHoldSec: [0.04, 0.4] as const, hopOdds: 0.3,
+    sideOdds: 0.35, sideSec: [0.3, 1.1] as const, slideEvery: [3, 10] as const, rideMinM: 22, rideOdds: 0.55, dismountM: 4, parkOdds: 0.4, offerM: 12, offerOdds: 0.5, offerSec: [5, 12] as const,
+    tagOdds: 0.65, tagAnswerSec: 2, tagFearM: 16, tagEdgeM: 10, tagRestEvery: [1.5, 5] as const, tagRestSec: 0.6,
+    noticeM: 18, reactSec: [0.25, 0.8] as const, visitOdds: 0.6, ignoreSec: [8, 25] as const, greetM: 2.5, greetSec: [1.5, 4] as const, emoteOdds: 0.5,
+    pickFightSec: [15, 40] as const, huntM: 45, chaseSec: 12, hostileOdds: 0.5, strikeM: 1.6, fightSec: [3, 9] as const, swingSec: [0.45, 1.3] as const,
+    revengeOdds: 0.7, fleeSec: [2, 5] as const, stuckSec: 0.35, giveUpSec: 1.3,
+    waypointM: 2.5, crumbM: 3, hopSpeed: 5, stuckSpeed: 0.8, unstickSec: 0.7, mateM: 14, mateOdds: 0.5, stareOdds: 0.45,
+    // They come and go. Every blockSec a place in the lobby is held by one player until somewhere in cutSec and then by another, each turning up
+    // awaySec after the one before left, so nobody stays past blockSec; lingerSec: how much longer a fight, a game of tag or a passenger may keep them. hueChange: least degrees
+    // between a newcomer's map color and that of the one it replaces. ids: theirs in the room, clear of the real players' low ones.
+    blockSec: 600, cutSec: [180, 420] as const, awaySec: [10, 60] as const, lingerSec: 60, hueChange: 80, ids: [17, 254] as const,
+    // Not everyone plays the same way: each bot takes one of these over the numbers above.
+    personas: [
+      {}, // ordinary
+      { walkOdds: 0, standOdds: 0.3, standSec: [2, 12], slideEvery: [1.5, 5], jumpEvery: [0.8, 3], hopOdds: 0.55, lookOdds: 0.1, hostileOdds: 0.85, pickFightSec: [10, 25] }, // sweat
+      { walkOdds: 0.45, lookOdds: 0.6, lookSec: [1.5, 6], jumpEvery: [8, 20], rideOdds: 0.25, hostileOdds: 0.1, pickFightSec: [60, 120], emoteOdds: 0.7 }, // chill
+      { jumpEvery: [0.6, 2.5], hopOdds: 0.6, sideOdds: 0.7, emoteOdds: 0.9, greetSec: [2.5, 6], shuffleOdds: 0.8 }, // goof
+      { walkOdds: 0.3, standOdds: 0.85, standSec: [30, 120], pickFightSec: [60, 120] }, // off doing something else
+    ],
+  },
   // Parkour and air feel, values borrowed from the reference game's tuning (meters, seconds).
   moves: { groundGraceSec: 0.08, coyoteSec: 0.1, jumpBufferSec: 0.13, airAccel: 18, ledgeReach: 2.5, ledgeMin: 0.7, hangDrop: 1.8, ledgeInset: 0.25, climbSec: 0.55, shimmySpeed: 1.2, regrabSec: 0.4, wallProbe: 0.7,
     mantleMin: 0.45, mantleMax: 2.1, mantleSec: 0.35, vaultMax: 1.25, vaultMaxThickness: 1.5, vaultMinSpeed: 4.0, vaultSec: 0.28, vaultClear: 0.25,
@@ -242,9 +269,54 @@ export const CONFIG = {
       brick_mcn_pair: { base: [0.68, 0.37, 0.29], line: [0.68, 0.55, 0.48] },
       brick_mcn_plain: { base: [0.68, 0.37, 0.29], line: [0.68, 0.55, 0.48] },
       glass_mcn: { base: [0.84, 0.95, 0.95], line: [0.66, 0.8, 0.81] },
+      // opt-in Baker Building (white precast finned tower, Jan 2023 Street View, Oct 2025 Earth 3D)
+      baker_tower: { base: [0.91, 0.90, 0.87], line: [0.79, 0.78, 0.75] },
+      baker_lower: { base: [0.90, 0.89, 0.85], line: [0.80, 0.79, 0.75] },
+      baker_top: { base: [0.91, 0.90, 0.87], line: [0.79, 0.78, 0.75] },
+      baker_plain: { base: [0.91, 0.90, 0.87], line: [0.81, 0.80, 0.77] },
+      baker_ground: { base: [0.22, 0.22, 0.24], line: [0.16, 0.16, 0.18] },
+      // opt-in Caterpillar Financial Center (red-brown brick podium + neutral off-white precast & deep blue curtain-glass tower)
+      cat_podium: { base: [0.58, 0.30, 0.22], line: [0.47, 0.24, 0.18] },
+      cat_podium_plain: { base: [0.58, 0.30, 0.22], line: [0.47, 0.24, 0.18] },
+      cat_tower: { base: [0.86, 0.86, 0.84], line: [0.76, 0.76, 0.74] },
+      cat_glass: { base: [0.18, 0.31, 0.47], line: [0.12, 0.22, 0.34] },
+      cat_plain: { base: [0.86, 0.86, 0.84], line: [0.76, 0.76, 0.74] },
+      // opt-in Wesley Place Retail (red brick retail podium + warm cream precast open parking decks + off-white apartment rooftop)
+      wesley_brick: { base: [0.62, 0.29, 0.20], line: [0.70, 0.62, 0.54] },
+      wesley_retail: { base: [0.62, 0.29, 0.20], line: [0.70, 0.62, 0.54] },
+      wesley_garage: { base: [0.86, 0.81, 0.72], line: [0.76, 0.71, 0.62] },
+      wesley_cream_plain: { base: [0.86, 0.81, 0.72], line: [0.76, 0.71, 0.62] },
+      wesley_apt: { base: [0.92, 0.90, 0.86], line: [0.82, 0.80, 0.76] },
+      // opt-in Aertson Midtown (limestone storefront podium, red-brown brick lower wings, warm cream upper towers, slate mansard)
+      aertson_base: { base: [0.86, 0.83, 0.76], line: [0.76, 0.73, 0.66] },
+      aertson_brick: { base: [0.58, 0.30, 0.22], line: [0.68, 0.60, 0.52] },
+      aertson_cream: { base: [0.87, 0.82, 0.72], line: [0.77, 0.72, 0.63] },
+      aertson_plain: { base: [0.87, 0.82, 0.72], line: [0.77, 0.72, 0.63] },
+      aertson_slate: { base: [0.30, 0.33, 0.37], line: [0.22, 0.24, 0.28] },
+      // opt-in Kimpton Aertson Hotel (warm greige precast panel grid, crisp white piers, dark-mullioned vertical glass)
+      kimpton_greige: { base: [0.70, 0.65, 0.59], line: [0.58, 0.54, 0.49] },
+      kimpton_glass: { base: [0.22, 0.29, 0.36], line: [0.14, 0.18, 0.22] },
+      kimpton_white: { base: [0.92, 0.91, 0.88], line: [0.82, 0.81, 0.78] },
+      // opt-in 2525 West End (warm buff stone grid + reflective blue-grey glass, red-brown brick side wings)
+      we2525_stone: { base: [0.74, 0.67, 0.56], line: [0.63, 0.57, 0.47] },
+      we2525_brick: { base: [0.56, 0.29, 0.22], line: [0.66, 0.58, 0.50] },
+      we2525_retail: { base: [0.80, 0.77, 0.71], line: [0.69, 0.66, 0.60] },
+      we2525_plain: { base: [0.74, 0.67, 0.56], line: [0.63, 0.57, 0.47] },
+      // opt-in Homewood Suites (cream limestone base, warm terracotta brick mid-floors, cream top frieze)
+      homewood_brick: { base: [0.72, 0.41, 0.31], line: [0.78, 0.70, 0.62] },
+      homewood_cream: { base: [0.90, 0.87, 0.81], line: [0.78, 0.74, 0.66] },
+      homewood_base: { base: [0.87, 0.84, 0.78], line: [0.74, 0.70, 0.63] },
+      // opt-in The Adelicia (warm tan/taupe limestone podium + seafoam blue-green curtain-glass tower)
+      adelicia_podium: { base: [0.76, 0.70, 0.60], line: [0.64, 0.58, 0.49] },
+      adelicia_glass: { base: [0.40, 0.58, 0.59], line: [0.22, 0.26, 0.28] },
+      adelicia_plain: { base: [0.76, 0.70, 0.60], line: [0.64, 0.58, 0.49] },
+      // opt-in Centennial Sportsplex (red-brown brick lower wall, slate-blue metal upper, pale sage barrel hall)
+      sportsplex_brick: { base: [0.60, 0.27, 0.21], line: [0.49, 0.22, 0.17] },
+      sportsplex_metal: { base: [0.44, 0.56, 0.64], line: [0.34, 0.45, 0.53] },
+      sportsplex_sage: { base: [0.72, 0.77, 0.75], line: [0.60, 0.65, 0.63] },
       brick_zerfoss: { base: [0.71, 0.35, 0.27], line: [0.76, 0.66, 0.57] }, // opt-in Zerfoss Health Center red brick with light mortar (Street View N, Jan 2021)
       trim: { white: [0.93, 0.92, 0.88], stone: [0.8, 0.74, 0.62], glass: [0.22, 0.24, 0.27], cream: [0.9, 0.85, 0.75] }, // cream: opt-in Benson window surrounds
-      glassDay: [0.35, 0.48, 0.6], glassIngram: [0.7, 0.8, 0.84], glassOwen: [0.36, 0.52, 0.52], glassCollege: [0.3, 0.37, 0.42], glassDivinity: [0.27, 0.333, 0.378], glassPale: [0.68, 0.66, 0.56], glassLaw: [0.52, 0.62, 0.68], glassStadium: [0.22, 0.31, 0.39], glassMcGugin: [0.56, 0.64, 0.72], glassBenson: [0.3, 0.12, 0.1], glassMcn: [0.55, 0.85, 0.87], // glassMcn = opt-in Medical Center North tower, pale green
+      glassDay: [0.35, 0.48, 0.6], glassIngram: [0.7, 0.8, 0.84], glassOwen: [0.36, 0.52, 0.52], glassCollege: [0.3, 0.37, 0.42], glassDivinity: [0.27, 0.333, 0.378], glassPale: [0.68, 0.66, 0.56], glassLaw: [0.52, 0.62, 0.68], glassStadium: [0.22, 0.31, 0.39], glassMcGugin: [0.56, 0.64, 0.72], glassBenson: [0.3, 0.12, 0.1], glassMcn: [0.55, 0.85, 0.87], glassCat: [0.25, 0.44, 0.66], glassDark: [0.14, 0.17, 0.22], // glassMcn = opt-in Medical Center North tower, pale green; glassCat = reflective sky-blue curtain glass; glassDark = dark architectural glazing
       // glassBenson = opt-in Benson Science Hall, dark maroon (blinds behind the glass in every Earth frame); pale = sky reflection, glassOwen = Owen curtain walls, greener (Street View 2025), glassDivinity = Divinity north range, about 10% darker than glassCollege (opt-in)
     },
     alumniMasonry: { courses: 37, bricksPerBay: 15, mortarScale: 1.14, mortarSize: 0.13 },
@@ -400,7 +472,19 @@ export const CONFIG = {
       commonsWalk: [0.86, 0.77, 0.6, 1] as const, commonsGranite: [0.7, 0.71, 0.71, 1] as const, commonsRed: [0.86, 0.27, 0.16, 1] as const,
       commonsTrim: [0.93, 0.89, 0.8, 1] as const, commonsBrick: [0.7, 0.34, 0.25, 1] as const, commonsPane: [0.36, 0.44, 0.5, 1] as const,
       cupRed: [0.94, 0.075, 0.095, 1] as const, festoon: [0.67, 0.68, 0.67, 1] as const,
-      recScreen: [0.12, 0.19, 0.16, 1] as const, recYellow: [0.93, 0.78, 0.22, 1] as const, recBench: [0.76, 0.77, 0.78, 1] as const },
+      recScreen: [0.12, 0.19, 0.16, 1] as const, recYellow: [0.93, 0.78, 0.22, 1] as const, recBench: [0.76, 0.77, 0.78, 1] as const,
+      // opt-in Baker Building, Caterpillar Financial Center, Wesley Place Retail
+      bakerWhite: [0.91, 0.90, 0.87, 1] as const, bakerDark: [0.18, 0.19, 0.21, 1] as const, bakerGlass: [0.18, 0.24, 0.30, 1] as const, bakerRoof: [0.46, 0.31, 0.22, 1] as const, bakerMetal: [0.72, 0.74, 0.76, 1] as const,
+      catWhite: [0.86, 0.86, 0.84, 1] as const, catBlueGlass: [0.20, 0.34, 0.52, 1] as const, catBrick: [0.58, 0.30, 0.22, 1] as const, catDark: [0.18, 0.19, 0.21, 1] as const, catRoof: [0.18, 0.19, 0.21, 1] as const, catWingRoof: [0.78, 0.71, 0.58, 1] as const, catPodiumRoof: [0.34, 0.35, 0.37, 1] as const,
+      wesleyBrick: [0.62, 0.29, 0.20, 1] as const, wesleyCream: [0.86, 0.81, 0.72, 1] as const, wesleyAwning: [0.19, 0.23, 0.28, 1] as const, wesleyApt: [0.92, 0.90, 0.86, 1] as const, wesleyRoof: [0.52, 0.47, 0.40, 1] as const,
+      // opt-in Aertson Midtown, Kimpton Aertson Hotel, 2525 West End
+      aertsonStone: [0.86, 0.83, 0.76, 1] as const, aertsonBrick: [0.64, 0.32, 0.23, 1] as const, aertsonCream: [0.88, 0.84, 0.76, 1] as const, aertsonSlate: [0.30, 0.33, 0.37, 1] as const, aertsonDark: [0.18, 0.19, 0.21, 1] as const, aertsonRoof: [0.88, 0.89, 0.90, 1] as const, aertsonPool: [0.24, 0.68, 0.84, 1] as const,
+      kimptonGreige: [0.62, 0.61, 0.59, 1] as const, kimptonWhite: [0.91, 0.91, 0.90, 1] as const, kimptonDark: [0.16, 0.17, 0.19, 1] as const, kimptonGlass: [0.24, 0.32, 0.40, 1] as const, kimptonRoof: [0.85, 0.86, 0.87, 1] as const,
+      we2525Stone: [0.76, 0.70, 0.60, 1] as const, we2525Brick: [0.68, 0.35, 0.26, 1] as const, we2525Glass: [0.36, 0.47, 0.58, 1] as const, we2525Roof: [0.81, 0.77, 0.71, 1] as const, we2525Dark: [0.17, 0.18, 0.20, 1] as const, we2525Charcoal: [0.24, 0.26, 0.29, 1] as const,
+      // opt-in Homewood Suites, The Adelicia, Centennial Sportsplex
+      homewoodBrick: [0.72, 0.41, 0.31, 1] as const, homewoodCream: [0.90, 0.87, 0.81, 1] as const, homewoodRoof: [0.91, 0.90, 0.88, 1] as const, homewoodCanopy: [0.66, 0.61, 0.54, 1] as const,
+      adeliciaStone: [0.78, 0.73, 0.65, 1] as const, adeliciaTan: [0.68, 0.59, 0.47, 1] as const, adeliciaDeck: [0.80, 0.77, 0.71, 1] as const, adeliciaBronze: [0.24, 0.24, 0.26, 1] as const, adeliciaGlass: [0.42, 0.62, 0.62, 1] as const, adeliciaRoof: [0.78, 0.79, 0.80, 1] as const, adeliciaRoofDark: [0.46, 0.48, 0.50, 1] as const,
+      sportsplexBrick: [0.60, 0.27, 0.21, 1] as const, sportsplexBlue: [0.44, 0.56, 0.64, 1] as const, sportsplexSage: [0.72, 0.77, 0.75, 1] as const, sportsplexRoof: [0.88, 0.89, 0.87, 1] as const, sportsplexSkylight: [0.68, 0.64, 0.56, 1] as const },
     // opt-in ground paint (Recreation Center fields): lift of layer 0 above the terrain and the step per layer, meters. Above the
     // far terrain LOD error, under the plaza lift.
     groundPaint: { lift: 0.08, step: 0.03 },
@@ -1228,6 +1312,17 @@ export const CONFIG = {
       // recGrid: wall-to-wall curtain glass.
       // opt-in Branscomb Quad dorm window, sizes in the nominal 3.6 x 4 m cell: about 1.2 x 1.7 m, 0.85 m up a 3.05 m storey at bayWidth 4
       branscomb: { w: 1.08, h: 2.23, sill: 1.12 }, breeze: { w: 0, h: 0, sill: 0 }, louver: { w: 0, h: 0, sill: 0 },
+      // opt-in Baker Building, Caterpillar Financial Center, Wesley Place Retail
+      bakerWin: { w: 1.85, h: 1.95, sill: 1.05 }, bakerSlot: { w: 1.85, h: 4.0, sill: 0 }, bakerTop: { w: 3.6, h: 2.35, sill: 0.75 },
+      catRibbon: { w: 3.6, h: 2.15, sill: 0.95 }, catGlass: { w: 3.6, h: 4.0, sill: 0 }, catPodium: { w: 2.9, h: 2.5, sill: 0.65 },
+      wesleyDeck: { w: 3.15, h: 2.35, sill: 1.2 }, wesleyShop: { w: 2.85, h: 3.0, sill: 0.1 }, wesleyApt: { w: 1.9, h: 2.1, sill: 0.8 },
+      // opt-in Aertson Midtown, Kimpton Aertson Hotel, 2525 West End
+      aertsonShop: { w: 3.1, h: 3.2, sill: 0.15 }, aertsonWin: { w: 2.25, h: 2.35, sill: 0.7 }, aertsonMansard: { w: 1.9, h: 1.95, sill: 0.85 },
+      kimptonWin: { w: 1.85, h: 1.95, sill: 0.95 }, kimptonGlass: { w: 3.6, h: 4.0, sill: 0 },
+      we2525Win: { w: 3.15, h: 2.75, sill: 0.65 }, we2525Shop: { w: 3.0, h: 3.1, sill: 0.15 },
+      // opt-in Homewood Suites, The Adelicia, Centennial Sportsplex
+      homewoodWin: { w: 1.55, h: 1.9, sill: 0.9 }, homewoodBay: { w: 2.7, h: 2.8, sill: 0.5 },
+      adeliciaWin: { w: 1.9, h: 2.1, sill: 0.8 }, adeliciaGlass: { w: 3.6, h: 4.0, sill: 0 },
       recGroup: { w: 2.62, h: 1.65, sill: 0.82 }, recRibbon: { w: 3.6, h: 0.7, sill: 3.22 }, recBay: { w: 3.6, h: 0.41, sill: 2.32 }, recGrid: { w: 3.6, h: 4.0, sill: 0 },
       sacPair: { w: 2.0, h: 2.0, sill: 0.83 }, sacLow: { w: 2.0, h: 0.83, sill: 1.0 }, sacBand: { w: 2.0, h: 1.82, sill: 0.55 }, sacTall: { w: 2.48, h: 2.42, sill: 0.65 }, sacOpen: { w: 2.48, h: 3.07, sill: 0.05 },
       // Law School, sizes scaled to the 3.6 x 4 m reference cell. lawBay: one tile per 8.3 m stone storey at bayWidth 5.3, a 4.1 x 5.8 m two-storey glazed bay
@@ -1292,14 +1387,17 @@ export const CONFIG = {
   },
   // Procedural student avatar and ride models. Angles in radians, swing is positive forward.
   npc: { dialog: {
-    newsEvery: 3, // every third line is news or an event
+    newsEvery: 3, // every third topic from a student is news or an event
+    personaShare: 0.5, momentShare: 0.2, // how often a student talks about their own kind of life, and the weather or the hour; the rest is campus life
+    swearShare: 0.35, saltyShare: 0.35, // share of students who swear, and how often a topic of theirs is one of the salty ones
     rangeM: 1.9, breakM: 2, // how close E offers a talk, and how far walks away from one
     lookRad: 0.6, // half angle of the view in which turning to someone else offers them instead
-    lingerSec: 12, // the caption waits this long for your reply after the line is mouthed
+    lingerSec: 25, goodbyeSec: 1.5, // the caption waits this long for your reply after the line is mouthed, and after a goodbye
     recentSec: 10, // still comment on a ride or a flight this long after it
     eyeY: 1.6, mood: 0.5,
   } },
   avatar: {
+    front: { dist: 3.5, turn: 0.26, panX: 0.55, fitM: 2.1, clearM: 5, clearSide: 0.8 }, // character screen camera (m): distance, radians off their nose, sideways offset on a desktop, height kept in view on phones, open space wanted in front of them and to each side of that line
     strideM: 1.5, armRestOut: 0.09, walkSwing: 0.35, walkSwingBack: 0.15, runSwing: 1.0, // walkSwingBack: radians the walking arm swing is moved behind the body, fading out into a run
     armScale: 0.8, leanRun: 0.2, breathHz: 0.3, breathAmp: 0, // no vertical breathing: it reads as bobbing
     yawRate: 14, turnMinSpeed: 0.3, vyRef: 6, airArm: 1.0, airArmRise: 1.2, airArmOut: 0.5, airLeg: 0.5,
@@ -1726,7 +1824,7 @@ export const CONFIG = {
   // Tag (src/systems/tag.ts). outSec: seconds you may be outside the ring before you are out of the game. color marks the other players in the world and on the maps; markers grow past markerScaleM meters away. The wall follows the ground in `segments` steps.
   tag: { inviteKey: "KeyO", yesKey: "KeyY", noKey: "KeyN", quitKey: "KeyL", inviteRange: 3, radiusM: 40, outSec: 5, segments: 96, wallM: 1.2, wallAlpha: 0.35, markerLiftM: 2.5, markerScaleM: 15, highlightAlpha: 0.35, color: "#ff3326" },
   race: {
-    maxSpeed: 12, // m/s: faster than this is not running
+    maxSpeed: 25, // m/s: faster than this is not running or pedalling, even downhill
     ringM: 4, // radius of the start and finish rings
     color: "#3ddc84",
     ring: { color: [0.24, 0.86, 0.52], height: 1.1, radius: 4, farWidth: 0, sink: 0.2 },
@@ -1905,6 +2003,7 @@ export const CONFIG = {
   chancellor: { spawnChance: 0.1, spawnMinM: 25, spawnMaxM: 90, greetM: 7, greetCooldownSec: 12, barkLifeSec: 6, heightScale: 1.06, tagLift: 0.18, wander: { speed: 1.35, idleMin: 3, idleMax: 8, rangeM: 95, nodeM: 45, turnRate: 3.6 } }, // rare roaming Chancellor NPC: rolls spawnChance once per session when playing starts, spawns on a sidewalk node between spawnMinM and spawnMaxM from the player, never despawns or hides by distance, greets within greetM with a comedic floating line
   mrC: { spawnChance: 0.1, spawnMinM: 25, spawnMaxM: 90, greetM: 7, greetCooldownSec: 12, barkLifeSec: 6, heightScale: 1.08, tagLift: 0.5, wander: { speed: 1.65, idleMin: 2, idleMax: 6, rangeM: 105, nodeM: 45, turnRate: 4.2 } }, // rare roaming Mr. C mascot NPC: same 10% once-per-session spawn roll and toast hint, never despawns or hides by distance, higher tagLift to clear his tall hat
   professors: {
+    seatedHead: 0.78, // share of their standing height when they sit
     spawnRange: 95, despawnRange: 110, maxVisible: 18, phoneMaxVisible: 6, simRangeMul: 1.6, maxSimPerBuilding: 12,
     walkSpeed: 1.25, nodeMax: 75, homeWanderRadius: 55, seatRadius: 45, minSpacingM: 3.5,
     altTripChance: 0.2, sitChance: 0.34, insideChance: 0.22,
@@ -1915,7 +2014,10 @@ export const CONFIG = {
   },
   mySchedule: { autosaveMs: 1200, minLoadMs: 600, maxClasses: 30, maxFileBytes: 5_000_000, maxPages: 6, lineTolerance: 2, maxPasteChars: 20_000 }, // limits for the class schedule import; lineTolerance is PDF units within which text counts as one line
   account: { ...SUPABASE, emailDomain: "vanderbilt.edu", codeLength: 6, passwordMin: 8, resendSec: 60 },
-  net: { url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 5, minSendHz: 3, playersPerRateStep: 10, delayMs: 250, lobby: "lobby", dayMinutes: 96, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2, tagHeight: 0.35, squirrelTagLift: 1.6, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, teleportM: 30 },
+  net: { botClockCreepMs: 1, hitGapMs: 300, url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 5, minSendHz: 3, playersPerRateStep: 10, delayMs: 250, lobby: "lobby", dayMinutes: 96, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2,
+    // A dropped connection: retry at once if it had lasted steadySec, keep the others on screen for holdSec, and say so after warnSec. Silent for pingSec: ask the relay for a sign of life, warn at weakSec, give up at deadSec.
+    steadySec: 5, holdSec: 10, warnSec: 1, pingSec: 2, weakSec: 4, deadSec: 10, stallMs: 1000,
+    tagHeight: 0.35, squirrelTagLift: 1.6, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, teleportM: 30 },
   junctions: { minWidth: 6, minAngle: 0.6, merge: 22, setback: 2, armMin: 6, signalWidth: 9, nose: 2.2, greenSec: 10, yellowSec: 3, clearSec: 2, stopSec: 1.5, brakeReach: 4 },
   squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25,
     dash: 1.35, accel: 60, airAccel: 12, leapSpeed: 6, radius: 0.15, grabReach: 0.35, perchFrac: 0.65, camLift: 0.3 },
@@ -1987,7 +2089,7 @@ export const CONFIG = {
   audio: {
     // Animal Crossing style babble. Voice, jaw and caption share each word and the silence after it.
     voice: {
-      gain: 0.15, hearM: 18, maxSec: 5.5, maxSyllables: 4,
+      gain: 0.15, talkGain: 0.45, hearM: 18, maxSec: 5.5, maxSyllables: 4, // talkGain: someone you are talking with, over the passing chatter
       gapSec: 0.036, commaSec: 0.105, sentenceSec: 0.21, gapVariation: 0.31,
       rhythm: 0.29, stressLetters: 4, baseLength: 0.6, perLetter: 0.105, maxLength: 1.5, stressLength: 1.24, lastStretch: 1.27,
       unstressed: 0.68, levelVariation: 0.19, colorVariation: 0.12, phraseLift: 0.11,
@@ -2057,6 +2159,15 @@ export const CONFIG = {
     zOffsetUnits: 12, // polygon offset that keeps the thin pavement layers over the terrain
     surfaceTile: 8,
     bevel: 0.18,
+    sidewalkCorner: {
+      acuteRadius: 1.5, // fillet radius (m) for acute converging sidewalk angles (<= rampStartDeg)
+      obtuseRadius: 3.0, // fillet radius (m) for right angles and above (>= 90 deg)
+      rampStartDeg: 45, // angle (deg) where radius begins ramping up to obtuseRadius at 90 deg
+      maxAngleDeg: 165, // ignore nearly-straight bends above this interior angle
+      maxSetback: 6.0, // cap tangent setback (m) on razor-sharp slivers
+      curveTolerance: 0.05, // max arc chord error (m)
+      overlap: 0.02, // tuck wedge base inside the sidewalk (m) to prevent rounding slits
+    },
     grassEdge: { width: 0.01, wave: 0.18, frequency: 4 },
     tierLift: 0.008, // vertical lift (m) per path tier so merged layers stack without z-fighting
     drapeMargin: 0.004, // paving triangles the ground would come within this (m) of poking through are cut to follow it (src/world/drape.ts)

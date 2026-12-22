@@ -47,6 +47,13 @@ docs/PRD.md.
   is finished, add or update its file in the same branch (format in
   docs/building-status/README.md). Do not add it while the work is unfinished.
 
+## Contributors
+- The repo is public. Someone without write access uses the `contribute` skill, which replaces the task board
+  steps. How it works is in CONTRIBUTING.md.
+- Maintainers review pull requests with the `review-pr` skill. Never check out, install, build or test someone
+  else's pull request on your own computer: that runs their code next to your logins.
+- `main` is protected: every change goes through a pull request.
+
 ## Budgets
 Draw calls under 500. Triangles on screen under 2M. Initial download under
 40 MB. Texture memory under 512 MB. 60 fps on the user's laptop, 30 fps floor.

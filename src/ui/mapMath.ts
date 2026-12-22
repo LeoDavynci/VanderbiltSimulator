@@ -54,7 +54,8 @@ export function minimapOffset(dx: number, dz: number, rot: number, radiusM: numb
 }
 
 /** A steady colour per player id, so a dot on the map is the same one every time. */
-export const playerColor = (id: number): string => `hsl(${(id * 137.5) % 360} 80% 55%)`;
+export const playerHue = (id: number): number => (id * 137.5) % 360;
+export const playerColor = (id: number): string => `hsl(${playerHue(id)} 80% 55%)`;
 
 // ---- Squircle (superellipse) shape of the HUD minimap: |x|^n + |y|^n = 1. n 2 is the old circle, larger n squares the corners. ----
 

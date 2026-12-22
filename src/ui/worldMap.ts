@@ -1,3 +1,4 @@
+import { isTouchDevice } from "./touch";
 import { CONFIG } from "../core/config";
 import type { Waypoint } from "../systems/waypoint";
 import { el } from "./dom";
@@ -9,12 +10,14 @@ import type { Bounds } from "./mapMath";
 import type { RouteView } from "../systems/route";
 import { strokeRoute } from "./routeDraw";
 import type { RaceView } from "../systems/dailyRace";
+import { raceName, standings } from "../net/race";
 import { formatTime } from "../modes/run";
 import { entranceStand, formatDistance } from "./waypointMath";
 
 const M = CONFIG.ui.map, U = CONFIG.ui;
 const GOLD = "#ffd75a", WAYPOINT = "#ffc933";
-const SPEED_RUN = "Speed run", RACE_TAP_PX = 22; // the start dot wins a click over the buildings around it
+let raceOpen: boolean | undefined; // the leaderboard as you last left it; a phone starts with it shut
+const RACE_TAP_PX = 22, isSpeedRun = (name: string | null): boolean => !!name && /^Speed run \d$/.test(name); // the start dot wins a click over the buildings around it
 const PAN: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, 1], KeyS: [0, -1] };
 
 /** What the map needs from the game to place and read the waypoint. */
@@ -49,7 +52,7 @@ export interface WorldMapHost {
   teleport?: (x: number, z: number) => void;
   waypoint: WaypointAccess;
   /** Today's race: marked in green, with its leaderboard down the left side. */
-  race?: { view(): RaceView | null; route(): RouteView | null; refresh(): void };
+  race?: { view(): RaceView | null; route(): RouteView | null; refresh(): void; me(): string | null };
   close: () => void;
 }
 
@@ -67,7 +70,7 @@ const hint = (parent: HTMLElement, keys: string, text: string): void => { const 
  */
 export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const data = host.data, b = data.bounds, wp = host.waypoint;
-  const nameOf = (osmName: string): string => (host.plan || osmName === SPEED_RUN ? osmName : data.label(osmName)); // the planner names every building, found or not
+  const nameOf = (osmName: string): string => (host.plan || isSpeedRun(osmName) ? osmName : data.label(osmName)); // the planner names every building, found or not
   const wrap = el("div", "u-mapfull");
   const cv = el("canvas", "u-mapcv", "", wrap);
   const g = cv.getContext("2d")!;
@@ -95,17 +98,38 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const act = el("button", "u-btn primary u-map-act", "", foot);
   const actText = el("span", "", "SET WAYPOINT", act);
 
+  let placeRace = (): void => {};
   if (host.race && !host.plan) {
     const panel = el("div", "u-map-race u-panel", "", wrap);
+    const head = el("button", "u-lbl u-race-head", "Today's speed runs", panel), list = el("div", "", "", panel);
+    const open = (on: boolean): void => { list.hidden = !on; panel.classList.toggle("shut", !on); head.setAttribute("aria-expanded", String(on)); };
+    open(raceOpen ?? !isTouchDevice());
+    head.onclick = (e) => { open((raceOpen = !!list.hidden)); if (e.detail) head.blur(); }; // so Enter stays the waypoint key
+    // Level with the panels on the right, or under them where they reach across a narrow screen.
+    placeRace = () => {
+      const left = side.offsetLeft + panels.offsetLeft, top = side.offsetTop + panels.offsetTop;
+      const y = left < panel.offsetLeft + panel.offsetWidth ? top + panels.offsetHeight + 8 : top;
+      panel.style.top = `${y}px`;
+      panel.style.maxHeight = `${wrap.clientHeight - y - 14}px`;
+    };
     let shown = "";
     const fill = (): void => {
-      const r = host.race!.view(), text = JSON.stringify(r);
+      const r = host.race!.view(), me = host.race!.me(), text = JSON.stringify([r, me]);
       panel.hidden = !r;
       if (!r || text === shown) return;
       shown = text;
-      panel.replaceChildren(el("div", "u-lbl", "Today's speed run"), el("div", "u-race-from", `Start: ${r.from.name}`), el("div", "u-race-from", `Finish: ${r.to.name}`));
-      r.board.forEach((e, i) => { const row = el("div", "u-race-rank", "", panel); el("span", "", `${i + 1}. ${e.name}`, row); el("span", "", formatTime(e.sec), row); });
-      if (!r.board.length) el("div", "u-sub", "No times yet", panel);
+      list.replaceChildren();
+      r.races.forEach((race, n) => {
+        const box = el("div", "u-race-run", "", list);
+        el("b", "", raceName(n), box);
+        el("div", "u-race-from", `${race.from.name} to ${race.to.name}`, box);
+        for (const e of standings(race.board, me)) {
+          const row = el("div", e.name === me ? "u-race-rank u-race-me" : "u-race-rank", "", box);
+          el("span", "", `${e.rank}. ${e.name}`, row);
+          el("span", "", e.behind === undefined ? formatTime(e.sec) : `${formatTime(e.sec)} (+${e.behind.toFixed(1)} s)`, row);
+        }
+        if (!race.board.length) el("div", "u-sub", "No times yet", box);
+      });
     };
     host.race.refresh();
     fill();
@@ -160,7 +184,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   /** Where the action would put the waypoint: the locked building's door (or center), else the view center. */
   const aim = (): { x: number; z: number; name: string | null; place: SnapPlace | null } => {
     if (!lock) return { x: view.cx, z: view.cz, name: null, place: null };
-    if (lock.name === SPEED_RUN) return { x: lock.x, z: lock.z, name: SPEED_RUN, place: lock };
+    if (isSpeedRun(lock.name)) return { x: lock.x, z: lock.z, name: lock.name, place: lock };
     const e = wp.entrance(lock.id, host.pose());
     const at = e ? entranceStand(e, U.waypoint.entranceOffsetM) : { x: lock.x, z: lock.z };
     return { ...at, name: lock.name && data.discovered(lock.name) ? data.label(lock.name) : null, place: lock };
@@ -175,7 +199,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     if (host.plan) {
       const pk = host.plan.pick();
       if (!pk) return;
-      if (!lock?.name) { say("Click a building first"); return; }
+      if (!lock?.name) { say("Pick a building first"); return; }
       pk.use(lock.name);
       return;
     }
@@ -257,8 +281,8 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     const r = cv.getBoundingClientRect(), [x, z] = viewToWorld(view, u.clientX - r.left, u.clientY - r.top); // a click: the reticle slides there and locks onto what is near it
     if (host.teleport && u.shiftKey) { travel(x, z); return; }
     const rv = host.plan ? null : host.race?.view();
-    const onStart = !!rv && !rv.running && Math.hypot(x - rv.from.x, z - rv.from.z) * view.scale <= RACE_TAP_PX;
-    const hit = onStart ? { id: "race", name: SPEED_RUN, x: rv.from.x, z: rv.from.z, landmark: true, footprint: [] } : data.snap(x, z, snapRadius());
+    const i = rv && !rv.active ? rv.races.findIndex((r) => Math.hypot(x - r.from.x, z - r.from.z) * view.scale <= RACE_TAP_PX) : -1, start = rv?.races[i]?.from;
+    const hit = start ? { id: `race${i}`, name: raceName(i), x: start.x, z: start.z, landmark: true, footprint: [] } : data.snap(x, z, snapRadius());
     slideTo(hit ? hit.x : x, hit ? hit.z : z, hit);
   };
   cv.onpointerup = (u) => endPointer(u, true);
@@ -367,11 +391,14 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     const way = race?.route();
     if (way) strokeRoute(g, way.pts, at, Math.min(U.route.fullMaxPx, Math.max(U.route.fullMinPx, U.route.fullWidthM * s)), U.route.outlinePx, CONFIG.race.color, U.route.outline);
     labels();
-    if (rv) { // only the start until the run is on
-      const spot = rv.running ? rv.to : rv.from, [x, y] = at(spot.x, spot.z);
-      g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.lineWidth = 7; g.strokeStyle = "#111"; g.stroke(); g.lineWidth = 4; g.strokeStyle = CONFIG.race.color; g.stroke();
-      g.font = "bold 12px Barlow, system-ui, sans-serif"; g.textBaseline = "alphabetic";
-      if (lock?.name !== SPEED_RUN) text(rv.running ? "FINISH" : SPEED_RUN.toUpperCase(), x, y - 16); // the reticle already names it
+    if (rv) { // only the starts until a run is on, then only its finish
+      const marks = rv.active ? [{ spot: rv.active.to, label: "Finish" }] : rv.races.map((r, i) => ({ spot: r.from, label: raceName(i) }));
+      for (const { spot, label } of marks) {
+        const [x, y] = at(spot.x, spot.z);
+        g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.lineWidth = 7; g.strokeStyle = "#111"; g.stroke(); g.lineWidth = 4; g.strokeStyle = CONFIG.race.color; g.stroke();
+        g.font = "bold 12px Barlow, system-ui, sans-serif"; g.textBaseline = "alphabetic";
+        if (lock?.name !== label) text(label.toUpperCase(), x, y - 16); // the reticle already names it
+      }
     }
     const w = wp.get();
     if (w) { const [x, y] = at(w.x, w.z); pin(x, y); }
@@ -393,6 +420,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   let last = performance.now(), prevText = "", prevAct = "", prevBar = "", prevFocus = "", prevStamp = "";
   const tick = (now: number): void => {
     if (!wrap.isConnected) { window.removeEventListener("keydown", onKey); window.removeEventListener("keyup", onKeyUp); window.removeEventListener("blur", onBlur); return; }
+    placeRace();
     requestAnimationFrame(tick);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;

@@ -36,9 +36,10 @@ export function osmToInputs(els: OsmWay[]): BuildingInput[] {
     rings.forEach((ring, i) => {
       const pts = ring.slice(0, -1);
       const levels = parseFloat(e.tags!["building:levels"] ?? "");
+      const name = campusName(base, e.tags!.name);
       out.push({
         id: rings.length > 1 ? `${base}#${i}` : base,
-        ...(e.tags!.name ? { name: campusName(base, e.tags!.name) } : {}),
+        ...(name ? { name } : {}),
         type: e.tags!.building,
         ...(Number.isFinite(levels) ? { levels } : {}),
         ...(e.tags!["roof:shape"] ? { roofShape: e.tags!["roof:shape"] } : {}),

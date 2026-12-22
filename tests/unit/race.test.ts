@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { addTime, dailyRoute, raceDay, RACE_BOARD_SIZE, RACE_MAX_M, RACE_MIN_M } from "../../src/net/race";
+import { RACE_STARTS } from "../../src/net/raceStarts";
+import { addTime, dailyRoute, dailyRoutes, raceDay, raceSpots, standings, RACE_COUNT, RACE_BOARD_SIZE, RACE_MAX_M, RACE_MIN_M } from "../../src/net/race";
 import { parseRaceOut, parseServerMsg } from "../../src/net/protocol";
 
 const spots = Array.from({ length: 30 }, (_, i) => ({ id: `b${i}`, x: i * 70, z: 0 }));
@@ -20,6 +22,32 @@ describe("daily race", () => {
     expect(dailyRoute("x", spots.slice(0, 2))).toBeNull();
   });
 
+  it("gives three speed runs that share no building, the first unchanged", () => {
+    const routes = dailyRoutes("2026-12-22", spots);
+    expect(routes).toHaveLength(RACE_COUNT);
+    expect(routes[0]).toEqual(dailyRoute("2026-12-22", spots));
+    expect(new Set(routes.flat().map((s) => s.id)).size).toBe(RACE_COUNT * 2);
+  });
+
+  it("shows the top three, and your own place when you are not on it", () => {
+    const board = [60, 61, 62, 70, 75].map((sec, i) => ({ name: `p${i}`, sec }));
+    expect(standings(board, "p1").map((e) => e.rank)).toEqual([1, 2, 3]);
+    expect(standings(board, "p4").at(-1)).toEqual({ name: "p4", sec: 75, rank: 5, behind: 13 });
+    expect(standings(board, null)).toHaveLength(3);
+    expect(standings([], "p0")).toEqual([]);
+  });
+
+  it("starts every run of the year at a campus hall or house", () => {
+    const real = raceSpots(JSON.parse(readFileSync("public/world/buildings.json", "utf8")));
+    const names = new Set(real.map((s) => s.name));
+    expect([...RACE_STARTS].filter((n) => !names.has(n))).toEqual([]);
+    for (let d = 0; d < 365; d++) {
+      const routes = dailyRoutes(new Date(Date.UTC(2027, 0, 1 + d)).toISOString().slice(0, 10), real);
+      expect(routes).toHaveLength(RACE_COUNT);
+      for (const [from] of routes) expect(RACE_STARTS.has(from.name), from.name).toBe(true);
+    }
+  });
+
   it("turns over at Nashville midnight", () => {
     expect(raceDay(new Date("2026-12-22T05:59:00Z"))).toBe("2026-12-21");
     expect(raceDay(new Date("2026-12-22T06:01:00Z"))).toBe("2026-12-22");
@@ -29,7 +57,7 @@ describe("daily race", () => {
     let board = addTime([], "Ann", 60);
     board = addTime(board, "Ann", 90);
     expect(board).toEqual([{ name: "Ann", sec: 60 }]);
-    for (let i = 0; i < 10; i++) board = addTime(board, `p${i}`, 70 + i);
+    for (let i = 0; i < RACE_BOARD_SIZE + 5; i++) board = addTime(board, `p${i}`, 70 + i);
     expect(board).toHaveLength(RACE_BOARD_SIZE);
     expect(board[0]).toEqual({ name: "Ann", sec: 60 });
   });

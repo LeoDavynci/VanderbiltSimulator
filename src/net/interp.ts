@@ -18,12 +18,12 @@ export function push(buf: Snap[], s: Snap, keep = 24): void {
   if (buf.length > keep) buf.shift();
 }
 
-/** The pose at time t. Before the first snapshot: the first. After the last: the last (no guessing ahead). A jump longer than snapDist is a teleport and does not blend. */
-export function sample(buf: readonly Snap[], t: number, snapDist = 30): NetPose | null {
+/** The pose at time t. Before the first snapshot: the first. After the last: the last (no guessing ahead), standing still once nothing has come for stallMs, or they would run on the spot. A jump longer than snapDist is a teleport and does not blend. */
+export function sample(buf: readonly Snap[], t: number, snapDist = 30, stallMs = Infinity): NetPose | null {
   if (!buf.length) return null;
   const first = buf[0]!, last = buf[buf.length - 1]!;
   if (t <= first.t) return first.pose;
-  if (t >= last.t) return last.pose;
+  if (t >= last.t) return t - last.t > stallMs ? { ...last.pose, speed: 0, vy: 0 } : last.pose;
   let i = 1;
   while (buf[i]!.t < t) i++;
   const a = buf[i - 1]!, b = buf[i]!, k = (t - a.t) / Math.max(1, b.t - a.t);

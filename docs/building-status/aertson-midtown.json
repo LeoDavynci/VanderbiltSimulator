@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-22",
+  "places": [
+    {
+      "name": "Aertson Midtown",
+      "buildings": ["way/558056308"],
+      "score": 36,
+      "done": false,
+      "pushes": [
+        "Dec 22: feat/expand-play-area-and-fits (round 1 36/100 rubric-only; round 2 grounded overhanging SW wing, bright TPO roofs, 5-story west podium pool deck & railing, dark retail awnings, HVAC units, penthouses, rear connector wing, storefront plaza; fixes applied, not re-scored)"
+      ]
+    }
+  ]
+}
