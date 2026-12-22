@@ -1,4 +1,4 @@
-// The shape of every written conversation. Generic and comedic: no real person is named as someone you could meet.
+// The shape of every fictional conversation.
 /** What you can say, and what they say to that. A plain string ends the topic. */
 export type Reply = readonly [you: string, they: string | Turn];
 /** What they say, then your two choices (keys 1 and 2). */
