@@ -1,5 +1,7 @@
 // Pure building mesh generation: textured walls, flat roofs, and gable roofs from a footprint. No Babylon imports.
 // Axes: +x east, +y up, +z north. Front faces are those where (b-a)x(c-a) points against the normal (Babylon, left handed, front is clockwise).
+import { CONFIG } from "../core/config";
+
 export type Pt = readonly [number, number];
 export type Earcut = (data: number[], holes?: number[]) => number[];
 
@@ -40,6 +42,11 @@ export function vert(m: MeshData, p: V, n: V, uv: [number, number], rgba?: reado
   m.uvs.push(...uv);
   if (rgba) m.colors.push(...rgba);
   return m.positions.length / 3 - 1;
+}
+
+/** Marks every vertex from the given one on for the snow shader (see SnowMark in snowPlugin.ts). */
+export function markForSnow(m: MeshData, from: number): void {
+  for (let i = from * 4 + 3; i < m.colors.length; i += 4) m.colors[i] = CONFIG.weather.snowMark;
 }
 
 /** Push a triangle, swapping two indices if needed so its front face looks along n. */

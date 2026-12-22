@@ -1569,7 +1569,7 @@ export const CONFIG = {
     fogGrey: [0.55, 0.58, 0.62] as const, fogGreyBlend: { cloudy: 0.2, rain: 0.6, fog: 0.75, snow: 0.5 }, fogDistMul: { cloudy: 0.9, rain: 0.55, fog: 0.3, snow: 0.3 },
     cloud: { cloudy: 0.75, rain: 1, fog: 0.8, snow: 0.9 }, wetRate: 0.05, dryRate: 0.01, wetDarken: 0.25, // wetness moves per second
     snowFog: { color: [0.86, 0.89, 0.94] as const, amount: 0.75 }, // a bright white-blue whiteout that thickens with the snow
-    snowRate: 0.004, meltRate: 0.003, depthGround: 0.2, depthRoof: 0.15, // snow cover per second while it falls and after, and how white the ground gets under full cover
+    snowRate: 0.004, meltRate: 0.003, depthGround: 0.2, depthRoof: 0.15, snowMark: 0.98 /* colour alpha that marks a building vertex for the snow shader, see SnowMark */, // snow cover per second while it falls and after, and how white the ground gets under full cover
     snow: { flakes: 3600, boxXZ: 24, boxY: 14, fall: 2.2, drift: 0.8, size: 0.07, alpha: 0.9, wander: 0.5, carSlow: 0.35, nearFade: [0.8, 3] as const },
     rain: { streaks: 1500, boxXZ: 24, boxY: 18, fall: 22, slant: 4, length: 0.9, width: 0.012, alpha: 0.35 },
   },

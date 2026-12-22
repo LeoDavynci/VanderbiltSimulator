@@ -15,7 +15,7 @@ import { addMedicalDrive } from "./medicalDrive";
 import { addEskind } from "./eskindExterior";
 import { addLangford } from "./langfordExterior";
 import type { ArchDoor, ArchHood, Loggia, Massing, Portico, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
-import { addFlatRoof, addWalls, detailOf, emptyMesh, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
+import { addFlatRoof, addWalls, detailOf, emptyMesh, markForSnow, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
 import { addPassage, addRoofCoping, addStoneCrown, addStoneRibs, face, gothicArch } from "./buildingMasonry";
 import { addCloisterBay, addCoveredVault } from "./buildingVault";
 import { addSlabSide } from "./slabSide";
@@ -869,7 +869,9 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   }
   for (const course of mass.pavingCourses ?? []) { // opt-in paving blocks (Garland rock garden)
     yield;
-    addPavingCourse(detailOf(roofs), mass.grid, course, baseY, groundAt);
+    const detail = detailOf(roofs), first = detail.positions.length / 3;
+    addPavingCourse(detail, mass.grid, course, baseY, groundAt);
+    markForSnow(detail, first); // the blocks rise with their slab under lying snow
   }
   for (const paint of mass.groundPaint ?? []) { // opt-in field paint (Recreation Center), draped on the terrain in layers
     yield;
@@ -965,7 +967,9 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     if (isGardenStone(b)) { // sunk by as much as the ground falls away under its foot
       const r = Math.max(b.size[0], b.size[2]) / 2;
       const low = Math.min(...[[r, 0], [-r, 0], [0, r], [0, -r]].map(([dx, dz]) => plantingAt(x + dx!, z + dz!)));
+      const first = roofs.positions.length / 3;
       addGardenStone(roofs, { x, y: y + (b.y ?? 0), z, size: b.size, yaw, kind: b.kind, seed: b.seed, shape: b.shape, drop: Math.max(0, y - low) });
+      markForSnow(roofs, first); // a rock must not come apart when snow lifts flat faces
     } else addBoulder(roofs, { x, y: y + (b.y ?? 0), z, size: b.size, yaw, kind: b.kind as BoulderKind, seed: b.seed });
   }
   for (const t of mass.tufts ?? []) { // opt-in grass tufts (Garland rock garden)
@@ -1026,7 +1030,11 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
       addBox(roofs, cx + dx, top + M.capH, cz + dz, dw, M.checkerH, du, yaw, M.tones[ck.tone]);
     }
   }
-  if (mass.gardenKit) addGardenKit(roofs, mass, baseY, groundAt); // opt-in rails, benches, signs and tables (Garland rock garden)
+  if (mass.gardenKit) { // opt-in rails, benches, signs and tables (Garland rock garden)
+    const first = roofs.positions.length / 3;
+    addGardenKit(roofs, mass, baseY, groundAt);
+    markForSnow(roofs, first);
+  }
   const table = M.patioTable;
   for (const seat of mass.patioTables ?? []) {
     if (seat.cafe || seat.square || seat.shade) {
