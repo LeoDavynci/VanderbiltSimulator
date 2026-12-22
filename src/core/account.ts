@@ -155,7 +155,7 @@ export class Account {
   /** Create the account. It cannot be used until the emailed code is confirmed. */
   async signUp(rawName: string, rawEmail: string, password: string, redirectTo?: string): Promise<Result> {
     const name = tidyName(rawName), email = accountEmail(rawEmail, A.emailDomain);
-    if (!name) return fail("Enter your name.");
+    if (!name) return fail("Choose another display name.");
     if (!email) return fail(BAD_EMAIL);
     if (password.length < A.passwordMin) return fail(SHORT_PASSWORD);
     return this.call((b) => b.signUp(email, password, name, redirectTo), "Could not create the account. Try again later.");
@@ -196,6 +196,7 @@ export class Account {
    */
   async confirm(rawEmail: string, rawCode: string, password: string, rawName = ""): Promise<Result> {
     const email = accountEmail(rawEmail, A.emailDomain), code = signInCode(rawCode, A.codeLength), name = tidyName(rawName) || undefined;
+    if (rawName.trim() && !name) return fail("Choose another display name.");
     if (!email) return fail(BAD_EMAIL);
     if (password.length < A.passwordMin) return fail(SHORT_PASSWORD);
     if (this.email !== email) { // already signed in: the code was accepted on an earlier try
@@ -212,7 +213,7 @@ export class Account {
 
   async rename(rawName: string): Promise<Result> {
     const name = tidyName(rawName);
-    if (!name) return fail("Enter your name.");
+    if (!name) return fail("Choose another display name.");
     return this.call((b) => b.update({ name }), "Could not save the name. Try again.");
   }
 

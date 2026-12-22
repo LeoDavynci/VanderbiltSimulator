@@ -1,3 +1,4 @@
+import { blockedName } from "../../server/src/moderation";
 import { cleanTagGame, type TagGame } from "./tag";
 import type { V3 } from "../modes/snow";
 import { RACE_MAX_SEC, RACE_MIN_SEC, type RaceTime } from "./race";
@@ -346,7 +347,12 @@ export function parseStatus(raw: unknown): Status | null {
 }
 
 /** A name the server will relay: printable characters only, trimmed, at most NAME_MAX. Empty when nothing usable is left. */
-export const tidyName = (raw: unknown): string => (typeof raw === "string" ? raw.replace(/[^\p{L}\p{N} _.-]/gu, "").trim().slice(0, NAME_MAX) : "");
+export function tidyName(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const input = raw.slice(0, 128).normalize("NFKC");
+  const name = input.replace(/[^\p{L}\p{N} _.-]/gu, "").trim().slice(0, NAME_MAX);
+  return !name || blockedName(name) || (input !== name && blockedName(input)) ? "" : name;
+}
 export function randomGuestName(random = Math.random): string {
   return `Commodore${Math.floor(random() * 10_000).toString().padStart(4, "0")}`;
 }

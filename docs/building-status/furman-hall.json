@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-12",
+  "date": "2026-12-19",
   "places": [
     {
       "name": "Furman Hall",
@@ -9,7 +9,8 @@
       "score": 59,
       "pushes": [
         "Dec 5: PR #12 fit/main-campus-academic",
-        "Dec 12: PR #68 codex/campus-wildlife"
+        "Dec 12: PR #68 codex/campus-wildlife",
+        "Dec 19: front and inferred rear elevations (local)"
       ]
     }
   ]

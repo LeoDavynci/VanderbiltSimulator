@@ -12,6 +12,16 @@ describe("net protocol", () => {
     expect(randomGuestName(() => 0.0423)).toBe("Commodore0423");
     expect(cleanName(randomGuestName(() => 0.99999))).toBe("Commodore9999");
   });
+  it("checks chosen guest names and rejects blocked names even on direct socket messages", () => {
+    for (const name of ["Alex Lee", "Vandy_21", "Scunthorpe", "Dickinson", "Cassandra"]) {
+      expect(parseHi(JSON.stringify({ t:"hi", name }))?.name).toBe(name);
+    }
+    for (const name of ["sh1t", "f.u.c.k", "fuuuuck", "ＦＵＣＫ", "shit123"]) {
+      expect(tidyName(name)).toBe("");
+      expect(parseHi(JSON.stringify({ t:"hi", name }))?.name).toBe("Student");
+      expect(parseServerMsg(JSON.stringify({ t:"say", name, id:1, text:"hi" }))).toMatchObject({name:"Student"});
+    }
+  });
   it("imports no engine, so the server can use it", () => {
     for (const f of ["src/net/protocol.ts", "src/net/interp.ts"]) expect(readFileSync(f, "utf8")).not.toMatch(/@babylonjs/);
   });
