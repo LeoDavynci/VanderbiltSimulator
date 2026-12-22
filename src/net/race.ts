@@ -1,6 +1,6 @@
 // Daily race: the day's two buildings and the fastest times. Pure rules, no engine imports, used by the relay and the game.
 
-import { centroid } from "../world/buildingChunks";
+import { centroid } from "../../shared/centroid";
 
 export interface RaceSpot { id: string; x: number; z: number }
 export interface RaceTime { name: string; sec: number }

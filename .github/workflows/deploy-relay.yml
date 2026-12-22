@@ -10,7 +10,7 @@ on:
       - 'src/player/emotes.ts'
       - 'src/player/mountedStrike.ts'
       - 'src/world/weatherKinds.ts'
-      - 'src/world/buildingChunks.ts'
+      - 'shared/centroid.ts'
       - 'public/world/buildings.json' # the daily race route is worked out from it
       - 'shared/supabase.ts'
       - '.github/workflows/deploy-relay.yml'
