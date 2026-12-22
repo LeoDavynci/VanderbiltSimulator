@@ -17,6 +17,7 @@ export interface RaceHost {
   spot(x: number, z: number): Pt | null; // the closest open ground, null until the map has loaded
   pos(): Pt;
   onFoot(): boolean;
+  talking?(): boolean; // a conversation has E
   online(): boolean;
   tagging?(): boolean; // a round of tag is on
   guide(goal: RacePlace | null): void; // the ordinary way there, along the paths
@@ -111,7 +112,7 @@ export class DailyRace implements System {
     const moved = this.last ? Math.hypot(p.x - this.last.x, p.z - this.last.z) / Math.max((now - this.last.t) / 1000, 0.05) : 0;
     this.last = { x: p.x, z: p.z, t: now };
     if (this.startedAt === null) {
-      const here = Math.hypot(p.x - t.from.x, p.z - t.from.z) <= R.ringM && this.host.onFoot() && !this.host.tagging?.();
+      const here = Math.hypot(p.x - t.from.x, p.z - t.from.z) <= R.ringM && this.host.onFoot() && !this.host.tagging?.() && !this.host.talking?.();
       this.prompt(here ? `Race to ${t.to.name}` : "");
       if (!here || !this.input.pressed("KeyE")) return;
       this.events.emit("modeStarted", { kind: "race" });

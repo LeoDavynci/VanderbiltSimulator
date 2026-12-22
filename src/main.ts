@@ -401,6 +401,7 @@ const race = game.add(new DailyRace(game.events, input, {
   onFoot: () => walker.enabled && !walker.riding && !walker.squirrel && !walker.flying && !walker.seated && !walker.netState.glide && !walker.netState.web && (helicopter?.seat ?? "none") === "none",
   online: () => net.online,
   tagging: () => walker.onFootOnly,
+  talking: () => walker.talkingTo !== null,
   guide: (goal) => raceBus.emit("waypointChanged", { waypoint: goal }),
   warp: (to) => { buildingAccess?.leave(); walker.placeAt(to.x, groundAt(to.x, to.z) + 0.3, to.z, walker.pose.yaw); },
   ask: (route) => net.askRace(route),
