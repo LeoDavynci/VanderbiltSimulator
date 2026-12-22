@@ -1,5 +1,6 @@
-// Pure: who a fake player is this time, a first name and a map color. No engine imports.
+// Pure: who a fake player is this time, a name and a map color. No engine imports.
 import { CONFIG } from "../core/config";
+import { randomGuestName } from "../net/protocol";
 import { playerHue } from "../ui/mapMath";
 
 // The hundred most common first names given to girls and to boys in the US from 2000 to 2008, about the age of a student now (see CREDITS.md).
@@ -20,8 +21,9 @@ const NAMES = [
   "Jaden", "Miguel", "Patrick", "Brayden", "Alejandro", "Jesse", "Carson", "Tristan",
 ];
 
-/** A first name nobody in `taken` has. */
-export function botName(rnd: () => number, taken: ReadonlySet<string>): string {
+/** A name nobody in `taken` has: a first name, or for a guest the one the game gives people who never picked any. */
+export function botName(rnd: () => number, taken: ReadonlySet<string>, guest: boolean): string {
+  if (guest) for (;;) { const name = randomGuestName(rnd); if (!taken.has(name)) return name; }
   const free = NAMES.filter((n) => !taken.has(n));
   return free[Math.floor(rnd() * free.length)]!;
 }

@@ -1,5 +1,6 @@
 // Pure: what a fake player presses. It moves, rides, fights and fools around the way someone on a keyboard does, imperfectly. No engine imports.
 import { CONFIG } from "../core/config";
+import { TAG_IMMUNE_SEC } from "../net/tag";
 import { EMOTES, type Emote } from "../player/emotes";
 import { nearestNode, shortestPath, type Graph, type Pt } from "../props/sidewalkGraph";
 import { pickChancellorSpawnNode } from "./chancellorMath";
@@ -15,12 +16,16 @@ export interface BotSense {
   wall?: { d: number; nx: number; nz: number };
   mate?: { x: number; z: number; down: boolean };
   busy?: boolean;
+  /** Somebody sits on the back. */
+  carrying?: boolean;
+  /** It is in a game of tag, in the ring round (x, z). Whoever matters there is `mate` if foeIsMate and otherwise `player`: the one to catch if it is "it", else the one to run from. */
+  tag?: { it: boolean; x: number; z: number; foeIsMate: boolean };
 }
 /** yaw: where the view points. forward and strafe: -1..1, as W/S and D/A. ride: 0 on foot, 1 scooter, 2 bike. atMate: the punch is meant for the other bot. */
 export interface BotKeys { yaw: number; forward: number; strafe: number; sprint: boolean; jump: boolean; slide: boolean; punch: boolean; ride: 0 | 1 | 2; atMate: boolean; emote?: Emote }
-export type BotMode = "travel" | "look" | "approach" | "greet" | "fight" | "flee";
+export type BotMode = "travel" | "look" | "stand" | "approach" | "greet" | "fight" | "flee" | "tag";
 
-type Tune = { [K in "walkOdds" | "lookOdds" | "rideOdds" | "hopOdds" | "sideOdds" | "shuffleOdds" | "hostileOdds" | "emoteOdds"]: number } & { [K in "lookSec" | "jumpEvery" | "slideEvery" | "greetSec" | "pickFightSec"]: Range };
+type Tune = { [K in "walkOdds" | "standOdds" | "lookOdds" | "rideOdds" | "hopOdds" | "sideOdds" | "shuffleOdds" | "hostileOdds" | "emoteOdds"]: number } & { [K in "lookSec" | "standSec" | "jumpEvery" | "slideEvery" | "greetSec" | "pickFightSec"]: Range };
 export type Persona = Partial<Tune>;
 /** A walk along the sidewalks from (x, z) to somewhere around (cx, cz), or null when there is no way. yaw: the way it is heading, to carry on rather than turn round. bad: a corner that could not be reached, never to be used again. */
 export type Plan = (x: number, z: number, cx: number, cz: number, yaw: number, bad?: Pt) => Pt[] | null;
@@ -40,7 +45,7 @@ export function sidewalkPlan(walks: Graph, rnd: () => number = Math.random): Pla
     const onward = (n: number): number => Math.cos(Math.atan2(graph.xs[n]! - x, graph.zs[n]! - z) - yaw);
     const goals = Array.from({ length: B.goalTries }, () => pickChancellorSpawnNode(graph, cx, cz, ...B.goalM, rnd)).filter((n): n is number => n !== null && n !== from).sort((a, b) => onward(b) - onward(a));
     for (const to of goals) {
-      const path = shortestPath(graph, from, to);
+      const path = shortestPath(graph, from, to, B.pathNodes);
       if (path) return path.map((n): Pt => [graph.xs[n]!, graph.zs[n]!]);
     }
     return null;
@@ -85,6 +90,7 @@ export class BotBrain {
   private seen = 0;
   private react = 0;
   private ignore = 0;
+  private home: Pt | null = null; // where it turned up
   private met = false; // the first time it sees you it always comes over
   private grudge: number;
   private stuck = 0;
@@ -99,10 +105,13 @@ export class BotBrain {
   private crumbs: Pt[] = []; // where it has just been, oldest first: the way back out
   private unstick = 0; // seconds left sidestepping round something
   private triedHop = false;
+  private far = false; // on its way to where it wants to hang about
+  private wasIt = false;
+  private rest = 0; // in tag: above 0 the seconds until it slacks off, below 0 how long it has been
   private onMate = false; // the one it is visiting is another bot
   private t: Tune;
 
-  constructor(public yaw: number, private rnd: () => number = Math.random, persona: Persona = {}, private plan: Plan = () => null) {
+  constructor(public yaw: number, private rnd: () => number = Math.random, persona: Persona = {}, private plan: Plan = () => null, private seeks = true) { // seeks: goes looking for real players, rather than minding its own business
     this.t = { ...B, ...persona };
     this.aim = yaw; this.react = this.range(B.reactSec); this.grudge = this.range(this.t.pickFightSec);
   }
@@ -112,9 +121,12 @@ export class BotBrain {
   /** Is it on the player's case right now: coming over, saying hello or swinging. */
   get visiting(): boolean { return !this.onMate && (this.mode === "approach" || this.mode === "greet" || this.mode === "fight"); }
 
-  /** Somewhere new to be: around itself, or around the player once it has drifted too far to be watched. */
+  /** Somewhere new to be: around itself, or once it is far off, back around the player it seeks, or around where it started. */
   private travel(s: BotSense, mayRide = true, bad?: Pt): void {
-    const c = Math.hypot(s.player.x - s.x, s.player.z - s.z) > B.leashM ? s.player : s;
+    const home = (this.home ??= [s.x, s.z]), hub = this.seeks ? s.player : { x: home[0], z: home[1] };
+    const off = Math.hypot(hub.x - s.x, hub.z - s.z), leg = Math.min(1, B.legM / off); // a long way goes in legs: one route across campus would hold up the relay
+    this.far = off > (this.seeks ? B.seekM : B.leashM);
+    const c = this.far ? { x: s.x + (hub.x - s.x) * leg, z: s.z + (hub.z - s.z) * leg } : s;
     const a = this.rnd() * Math.PI * 2, d = this.range(B.goalM);
     // Stuck: go back the way it came, then pick a route from there.
     const back = bad ? this.crumbs[0] : undefined, from: Pt = back ?? [s.x, s.z];
@@ -124,9 +136,9 @@ export class BotBrain {
     this.goal = { x: end[0], z: end[1] };
     this.onMate = false;
     this.mode = "travel";
-    this.walk = this.rnd() < this.t.walkOdds;
+    this.walk = !this.far && this.rnd() < this.t.walkOdds;
     const far = Math.hypot(this.goal.x - s.x, this.goal.z - s.z);
-    this.ride = mayRide && far > B.rideMinM && this.rnd() < this.t.rideOdds ? (this.rnd() < 0.5 ? 1 : 2) : 0;
+    if (!s.carrying) this.ride = mayRide && far > B.rideMinM && this.rnd() < this.t.rideOdds ? (this.rnd() < 0.5 ? 1 : 2) : 0;
     this.stuck = this.slow = this.side = 0;
     this.triedHop = false;
     this.best = Infinity;
@@ -144,6 +156,8 @@ export class BotBrain {
     this.emote = undefined;
   }
 
+  private stand(sec: Range): void { this.mode = "stand"; this.left = this.range(sec); this.aim = this.yaw; this.emote = undefined; }
+
   private greet(): void {
     this.mode = "greet";
     this.left = this.range(this.t.greetSec);
@@ -157,6 +171,7 @@ export class BotBrain {
     this.met = true;
     this.emote = undefined;
     this.ride = 0;
+    if (this.mode === "tag") return; // all in the game
     if (this.rnd() < B.revengeOdds) this.approach(true, mate);
     else { this.onMate = mate; this.mode = "flee"; this.left = this.range(B.fleeSec); }
   }
@@ -166,14 +181,22 @@ export class BotBrain {
     this.swing -= dt;
     this.slideWait -= dt;
     const pdx = s.player.x - s.x, pdz = s.player.z - s.z, pd = Math.hypot(pdx, pdz), toPlayer = Math.atan2(pdx, pdz);
-    const idle = this.mode === "travel" || this.mode === "look";
+    if (s.tag && this.mode !== "tag") { this.mode = "tag"; this.ride = 0; this.onMate = this.wasIt = false; this.emote = undefined; this.path = []; this.rest = this.range(B.tagRestEvery); }
+    else if (!s.tag && this.mode === "tag") this.travel(s);
+    if (s.carrying && this.ride && this.mode !== "travel") this.travel(s); // hop on, off we go
+    const idle = !s.carrying && (this.mode === "travel" || this.mode === "look"), seeking = this.seeks && idle;
+    // Out on a ride, it may pull over for somebody close by, long enough for them to hop on.
+    if (this.ride && idle && this.mode === "travel" && this.ignore <= 0 && pd < B.offerM && s.player.reachable) {
+      this.ignore = this.range(B.ignoreSec);
+      if (this.rnd() < B.offerOdds) this.stand(B.offerSec);
+    }
     // Now and then it simply decides to go and bother you.
     if ((this.grudge -= dt) <= 0) {
       this.grudge = this.range(this.t.pickFightSec);
-      if (idle && !s.busy && pd < B.huntM && s.player.reachable && !s.player.down) this.approach(true);
+      if (seeking && !s.busy && pd < B.huntM && s.player.reachable && !s.player.down) this.approach(true);
     }
     // Noticing the player takes a moment, and not every time is worth a visit.
-    if (pd < B.noticeM && !s.busy && this.ignore <= 0 && idle) {
+    if (pd < B.noticeM && !s.busy && this.ignore <= 0 && seeking) {
       if ((this.seen += dt) >= this.react) {
         this.seen = 0;
         this.react = this.range(B.reactSec);
@@ -214,7 +237,9 @@ export class BotBrain {
         }
         else if (chasing && ((this.left -= dt) <= 0 || d > B.huntM * 1.5)) this.travel(s);
         else if (!chasing && this.path.length <= 1 && d < (this.ride ? B.dismountM : B.arriveM)) {
-          if (this.rnd() < this.t.lookOdds) { this.mode = "look"; this.ride = 0; this.left = this.range(B.lookSec); this.flick = 0; }
+          if (s.carrying || (this.far && this.rnd() < B.pressOnOdds)) this.travel(s);
+          else if (this.rnd() < this.t.standOdds) { if (this.rnd() < B.parkOdds) this.ride = 0; this.stand(this.t.standSec); }
+          else if (this.rnd() < this.t.lookOdds) { this.mode = "look"; this.ride = 0; this.left = this.range(this.t.lookSec); this.flick = 0; }
           else this.travel(s);
         } else {
           forward = Math.abs(wrap(this.aim - this.yaw)) < (B.aimDeg * Math.PI) / 180 ? 1 : 0; // swing round first, then go
@@ -224,6 +249,9 @@ export class BotBrain {
         }
         break;
       }
+      case "stand": // hands off the keyboard: nobody gets a reaction, short of hitting it
+        if ((this.left -= dt) <= 0) this.travel(s);
+        break;
       case "look":
         if ((this.flick -= dt) <= 0) {
           // Mostly it looks at whoever is around, otherwise about.
@@ -249,6 +277,26 @@ export class BotBrain {
         if (them.down) { this.greet(); this.ignore = this.range(B.ignoreSec); } // knocked you over: stands there being pleased about it
         else if ((this.left -= dt) <= 0 || !them.reachable || td > B.noticeM) { this.ignore = this.range(B.ignoreSec); this.travel(s); }
         break;
+      case "tag": {
+        const { it, x, z, foeIsMate } = s.tag!, foe = foeIsMate && mate ? mate : s.player, dx = foe.x - s.x, dz = foe.z - s.z, d = Math.hypot(dx, dz) || 1;
+        if (it && !this.wasIt) this.swing = Math.max(this.swing, TAG_IMMUNE_SEC); // no tag backs
+        this.wasIt = it;
+        // Nobody holds W without a break, which is what lets either side get away or get caught.
+        if ((this.rest -= dt) < -B.tagRestSec) this.rest = this.range(B.tagRestEvery);
+        const out = Math.hypot(x - s.x, z - s.z) || 1, edge = Math.max(0, out - (CONFIG.tag.radiusM - B.tagEdgeM)) / B.tagEdgeM; // 0 well inside the ring, 1 on the line
+        if (it) {
+          this.aim = Math.atan2(dx, dz);
+          forward = foe.down ? 0 : d > 0.9 ? 1 : 0;
+          if (this.swing <= 0 && d < CONFIG.avatar.punch.reach && !foe.down) { punch = true; this.swing = this.range(B.swingSec); }
+        } else if (d < B.tagFearM || edge > 0) {
+          const fear = Math.max(0, 1 - d / B.tagFearM);
+          this.aim = Math.atan2((-dx / d) * fear + ((x - s.x) / out) * edge * 1.5, (-dz / d) * fear + ((z - s.z) / out) * edge * 1.5);
+          forward = 1;
+        } else this.aim = Math.atan2(dx, dz); // far enough: watches them come
+        if (this.rest < 0) forward = 0;
+        sprint = forward > 0;
+        break;
+      }
       case "flee":
         this.aim = toThem + Math.PI;
         forward = 1;
@@ -270,7 +318,7 @@ export class BotBrain {
     if (!pushing || s.speed >= B.stuckSpeed) this.stuck = 0; // well under walking pace
     else if (s.grounded) this.stuck += dt;
     if (this.stuck > B.stuckSec && this.unstick <= 0) {
-      this.ride = 0; // jammed: get off and go round on foot
+      if (!s.carrying) this.ride = 0; // jammed: get off and go round on foot
       this.unstick = B.unstickSec; this.side = this.rnd() < 0.5 ? -1 : 1; }
     if ((this.unstick -= dt) > 0 && pushing) { strafe = this.side; this.sideT = Math.max(this.sideT, this.unstick); }
     this.jumpHold -= dt;
@@ -301,6 +349,6 @@ export class BotBrain {
     this.turnV += (wrap(this.aim - this.yaw) * B.turnStiff - this.turnV * B.turnDamp) * dt;
     this.turnV = Math.max(-max, Math.min(max, this.turnV));
     this.yaw = wrap(this.yaw + this.turnV * dt);
-    return { yaw: this.yaw, forward, strafe, sprint, jump: this.jumpHold > 0, slide, punch, ride: this.ride, atMate: this.onMate, ...(this.emote ? { emote: this.emote } : {}) };
+    return { yaw: this.yaw, forward, strafe, sprint, jump: this.jumpHold > 0, slide, punch, ride: this.ride, atMate: s.tag ? s.tag.foeIsMate : this.onMate, ...(this.emote ? { emote: this.emote } : {}) };
   }
 }
