@@ -108,7 +108,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   const dataText = JSON.stringify(data), specsText = JSON.stringify([...specs.values()]);
   const ver = `${fnv1a(dataText)}-${fnv1a(specsText)}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}${lite ? "-lite" : ""}-s20`;
   const chunkCache = new BuildingChunkCache(ver, Infinity); // the whole starting area is prepared at once, settle() sets the limit for play
-  const worker = grids && createBuildingWorkers(scene, { version: ver, grids, lite, buildings: new Blob([dataText]), specs: new Blob([specsText]) }, loadingWorkers, chunksPerWorker);
+  const worker = grids && createBuildingWorkers(scene, { version: ver, grids, lite, stored: true, buildings: new Blob([dataText]), specs: new Blob([specsText]) }, loadingWorkers, chunksPerWorker);
   const destroyed = new Set<string>();
   const allShells = entranceObstacles(data, specs, heightAt);
   let neighborAt = allShells;
