@@ -3,9 +3,10 @@ import { WARREN_ARCH } from "../../shared/warrenMooreFit";
 import { passageDoor } from "../../shared/buildingPassage";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
-import type { MeshData, V } from "./buildingGeometry";
+import { detailOf, emptyMesh, type MeshData, type V } from "./buildingGeometry";
 import { face, gothicArch } from "./buildingMasonry";
 import { addBeam, uwBox } from "./interiorParts";
+import { addLight, addReflection, INTERIOR, rect, type WallFrame } from "./windowModels";
 
 const C = CONFIG.warrenCourtyard,
   T = C.trim;
@@ -13,7 +14,9 @@ type Color = readonly number[];
 
 // Both reveals are cut by addCoveredVault. The same door stations drive the
 // trigger, sill, transom and plaque, even though the approaches slope.
-export function addArchDoors(detail: MeshData, lamps: MeshData, glass: MeshData, grid: number, base: number) {
+export function addArchDoors(mesh: MeshData, grid: number, base: number) {
+  const detail = detailOf(mesh),
+    lamps = (mesh.lamps ??= emptyMesh());
   // Stone paving laid to the same fall as the collision surface.
   const arch = WARREN_ARCH,
     [a, b] = arch.u,
@@ -53,20 +56,15 @@ export function addArchDoors(detail: MeshData, lamps: MeshData, glass: MeshData,
     const box = (x: number, h: number, d: number, span: number, rise: number, depth: number, color: Color, m = detail) =>
       uwBox(m, grid, u(x) - span / 2, u(x) + span / 2, w(d) - depth / 2, w(d) + depth / 2, y + h, rise, color);
     const wood = r.side === 1 ? C.sash : T.bronze;
-    const lit = r.side === 1 ? [0.904, 0.556, 0.194, 1] : [1.05, 0.836, 0.441, 1];
+    const f: WallFrame = { pt: point, normal: n };
     box(0, -0.068, 0.18, r.width, 0.123, 0.41, T.face);
     box(0, 0, 0.016, r.width, spring, 0.032, wood);
     for (const s of [-1, 1]) {
       const x = (s * half) / 2;
-      box(x, 0.125, 0.042, half - 0.124, spring - 0.211, 0.029, lit, lamps);
+      addLight(mesh, f, rect(x - half / 2 + 0.062, x + half / 2 - 0.062, 0.125, spring - 0.086), 0.057, "pane", INTERIOR);
       box(x, 0.343, 0.062, half - 0.15, 0.19, 0.02, T.shade);
       box(x + 0.11, 1.89, 0.064, 0.283, 0.042, 0.026, C.bulb, lamps);
-      face(
-        glass,
-        [point(x - 0.39, 0.154, 0.092), point(x + 0.39, 0.154, 0.092), point(x + 0.39, 2.081, 0.092), point(x - 0.39, 2.081, 0.092)],
-        n,
-        C.reflective,
-      );
+      addReflection(mesh, f, rect(x - 0.39, x + 0.39, 0.154, 2.081), 0.092, INTERIOR);
       for (const h of [0.056, 0.942, 2.07]) box(x, h, 0.103, half, 0.084, 0.059, wood);
       box(x, 0.066, 0.144, half - 0.09, 0.16, 0.025, T.shade);
       for (const j of [-1, 1]) box(x + j * (half / 2 - 0.038), 0.038, 0.097, 0.08, spring, 0.079, wood);
@@ -77,14 +75,12 @@ export function addArchDoors(detail: MeshData, lamps: MeshData, glass: MeshData,
       }
     }
     // Fanlight behind a segmented stone hood, with a slightly deeper key.
+    const fan = Array.from({ length: 17 }, (_, i): [number, number] => [(1 - i / 8) * half, spring + r.rise * gothicArch(1 - i / 8)]);
+    addLight(mesh, f, fan, 0.045, "pane", INTERIOR);
     for (let i = 0; i < 16; i++) {
       const a = i / 8 - 1,
         b = (i + 1) / 8 - 1;
       const head = (t: number) => spring + r.rise * gothicArch(t);
-      const pane = [point(a * half, spring, 0.045), point(b * half, spring, 0.045)];
-      if (i < 15) pane.push(point(b * half, head(b), 0.045));
-      if (i > 0) pane.push(point(a * half, head(a), 0.045));
-      face(lamps, pane, n, lit);
       const d = 0.454;
       face(
         detail,

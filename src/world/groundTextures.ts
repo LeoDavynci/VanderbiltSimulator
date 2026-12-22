@@ -89,3 +89,17 @@ export function brickWalkTexture(scene: Scene, promenade = false): DynamicTextur
     }
   }, p.seed);
 }
+
+/** Exposed pebble concrete: rounded stones in brown, tan and cream packed over a darker bed. */
+export function aggregateTexture(scene: Scene): DynamicTexture {
+  const p = G.aggregateWalk;
+  return make(scene, "aggregateWalk", (ctx, size, random) => {
+    ctx.fillStyle = p.bed;
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < p.stones; i++) {
+      const x = random() * size, y = random() * size, r = (p.stone[0] + random() * (p.stone[1] - p.stone[0])) * size / p.tile, squash = 0.6 + random() * 0.4, turn = random() * Math.PI;
+      ctx.fillStyle = p.colors[Math.floor(random() * p.colors.length)]!;
+      wrapped(size, x, y, r, (px, py) => { ctx.beginPath(); ctx.ellipse(px, py, r, r * squash, turn, 0, Math.PI * 2); ctx.fill(); });
+    }
+  }, p.seed);
+}

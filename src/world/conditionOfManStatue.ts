@@ -5,9 +5,8 @@ import { dropCpuCopy, isLite, uploadOnce } from "../core/gpuMemory";
 import type { Colliders } from "../props/colliders";
 import { terrainSurfaceAt } from "./buildingFacadeGrade";
 import { emptyMesh, tri, vert, type MeshData, type V } from "./buildingGeometry";
-import { addGroundPavement } from "./buildingPaving";
 import type { Pt } from "./pathsGeometry";
-import { addBed, addGroundcover, addPedestal, bronzeMesh } from "./conditionOfManGeometry";
+import { addApron, addPedestal, bronzeMesh } from "./conditionOfManGeometry";
 
 type HeightAt = (x: number, z: number) => number;
 const K = CONFIG.conditionOfMan;
@@ -63,10 +62,11 @@ function plaqueStone(stone: MeshData, x: number, y: number, z: number): MeshData
   return text;
 }
 
-/** The bronze "Condition of Man" on its granite disc, the wedge bed under it and the two liriope islands beside the walk junction. */
+/** The bronze "Condition of Man" on its granite disc, with the plaque and cobbles at the tip of its wedge of lawn.
+ * The ground is the campus lawn (terrain.ts and grass.ts), so it matches the grass across the walks. */
 export function loadConditionOfMan(scene: Scene, heightAt: HeightAt, colliders?: Colliders): Mesh {
   const grid = ([u, w]: readonly [number, number]): Pt => gridPoint(K.grid, u, w), groundAt: HeightAt = (x, z) => terrainSurfaceAt(heightAt, x, z);
-  const [x, z] = gridPoint(K.grid, K.u, K.w), ground = groundAt(x, z), top = ground + K.bed.lift + K.drum.height + K.disc.thick, yaw = ((K.grid + K.faces) * Math.PI) / 180;
+  const [x, z] = gridPoint(K.grid, K.u, K.w), ground = groundAt(x, z), top = ground + K.drum.height + K.disc.thick, yaw = ((K.grid + K.faces) * Math.PI) / 180;
 
   const bronzeMat = new StandardMaterial("conditionOfManBronze", scene);
   bronzeMat.specularColor = new Color3(...K.specular);
@@ -76,8 +76,8 @@ export function loadConditionOfMan(scene: Scene, heightAt: HeightAt, colliders?:
   bronze.rotation.y = yaw;
   bronze.freezeWorldMatrix();
 
-  // Pedestal, soil, stones and leaves share one matte mesh in world coordinates.
-  const stone = emptyMesh(), plants = emptyMesh(), pedestal = emptyMesh(), s = Math.sin(yaw), c = Math.cos(yaw);
+  // Pedestal and stones share one matte mesh in world coordinates.
+  const stone = emptyMesh(), pedestal = emptyMesh(), s = Math.sin(yaw), c = Math.cos(yaw);
   addPedestal(pedestal);
   const p = pedestal.positions, n = pedestal.normals;
   for (let i = 0; i < p.length; i += 3) {
@@ -86,20 +86,12 @@ export function loadConditionOfMan(scene: Scene, heightAt: HeightAt, colliders?:
   }
   stone.uvs.push(...pedestal.uvs); stone.colors.push(...pedestal.colors); stone.indices.push(...pedestal.indices);
   const ring = K.bed.ring.map(grid), slab = gridPoint(K.grid, K.plaque.u, K.plaque.w);
-  addGroundPavement(stone, ring, K.bed.lift, [...K.bed.soil, 1], heightAt);
-  addBed(stone, plants, ring, grid(K.bed.tip), slab, [x, z], groundAt);
-  const letters = plaqueStone(stone, slab[0], groundAt(...slab) + K.bed.lift, slab[1]);
-  K.liriope.rings.forEach((outline, i) => {
-    const island = outline.map(grid);
-    addGroundPavement(stone, island, K.bed.lift, [...K.liriope.soil, 1], heightAt);
-    addGroundcover(plants, island, 300 + i, groundAt);
-  });
-  const matte = new StandardMaterial("conditionOfManStone", scene), leafy = new StandardMaterial("conditionOfManPlants", scene);
+  addApron(stone, ring, grid(K.bed.tip), slab, groundAt);
+  const letters = plaqueStone(stone, slab[0], groundAt(...slab), slab[1]);
+  const matte = new StandardMaterial("conditionOfManStone", scene);
   matte.specularColor = new Color3(0.06, 0.06, 0.06);
-  leafy.specularColor = Color3.Black();
-  leafy.backFaceCulling = false;
   const plaque = toMesh("conditionOfManPlaque", letters, plaqueMaterial(scene), scene, K.plaque.readDistance);
-  for (const m of [toMesh("conditionOfManStone", stone, matte, scene), toMesh("conditionOfManPlants", plants, leafy, scene), plaque]) m.freezeWorldMatrix();
+  for (const m of [toMesh("conditionOfManStone", stone, matte, scene), plaque]) m.freezeWorldMatrix();
   colliders?.add({ x, z, r: K.collisionR, y0: ground, h: top - ground + K.post.height + 1.1 });
   return bronze;
 }

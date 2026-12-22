@@ -17,6 +17,7 @@ import { Input } from "./core/input";
 import { Walker } from "./player/walker";
 import { speedLinesStrength } from "./player/speedFov";
 import { cameraYaw, chunkAvailable } from "./ui/mapMath";
+import { Unstick } from "./systems/unstick";
 import { SafeGround } from "./systems/safeGround";
 import { BuildingAccess } from "./systems/buildingAccess";
 import { RACE_COUNT, raceSpots } from "./net/race";
@@ -278,6 +279,7 @@ const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.ev
   net.roomSettled && (walker.indoors || (streamer?.areaReady ?? true)),
 ));
 if (import.meta.env.DEV) Object.assign(window, { buildingAccess }); // interior screenshots enter through it
+let unstick: Unstick | undefined; // needs the terrain and buildings
 let groundAt: (x: number, z: number) => number = () => 0; // swapped for the terrain once it loads
 let mapInfo: ReturnType<MenuHost["map"]> = null;
 const waypoints = game.add(new Waypoints(game.events, () => walker.body.position, () => !walker.indoors)); // one waypoint, placed from the map
@@ -372,7 +374,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
     if (walker.onFootOnly) return undefined; // no jumping around mid tag
     return import.meta.env.DEV || account.admin ? (x: number, z: number) => {
       buildingAccess?.leave();
-      walker.placeAt(x, groundAt(x, z) + 0.3, z, walker.pose.yaw);
+      unstick?.land(x, z, walker.pose.yaw);
     } : undefined;
   },
   pose: () => mapPose.pose,
@@ -407,7 +409,7 @@ const race = game.add(new DailyRace(game.events, input, {
   tagging: () => walker.onFootOnly,
   talking: () => walker.talkingTo !== null,
   guide: (goal) => raceBus.emit("waypointChanged", { waypoint: goal }),
-  warp: (to) => { buildingAccess?.leave(); walker.placeAt(to.x, groundAt(to.x, to.z) + 0.3, to.z, walker.pose.yaw); },
+  warp: (to) => { buildingAccess?.leave(); unstick?.land(to.x, to.z, walker.pose.yaw); },
   ask: (route) => net.askRace(route),
   post: (route, sec) => { void account.token().then((token) => net.postRace(route, sec, token)); },
 }));
@@ -418,12 +420,11 @@ const raceRing = (get: () => RacePlace | null | undefined, style: typeof CONFIG.
 for (let i = 0; i < RACE_COUNT; i++) raceRing(() => (race.running ? null : race.view?.races[i]?.from), CONFIG.race.ring); // the starts, until one is run
 raceRing(() => race.view?.active?.to, CONFIG.race.ring);
 raceRing(() => race.view?.active?.to, CONFIG.race.beam);
-game.add({ // K: reset when stuck, to the closest open ground, or the inside of the entrance when indoors
+game.add({ // K: reset when stuck, to the closest spot with room to move, or the inside of the entrance when indoors
   update: () => {
     if (!input.pressed("KeyK") || race.running) return; // during a race K goes back to its start
     if (walker.indoors && buildingAccess) { buildingAccess.respawnInside(); return; } // back to the inside of the door you came in by
-    const p = walker.body.position, spot = mapInfo?.data.landing(p.x, p.z, (x, z) => chunkAvailable(mapInfo!.available, x, z)) ?? { x: p.x, z: p.z };
-    walker.placeAt(spot.x, groundAt(spot.x, spot.z) + 0.3, spot.z, walker.pose.yaw);
+    unstick?.reset();
   },
 });
 if (!mobile) new Screenshot(scene, input, game.events);
@@ -442,7 +443,7 @@ const resume = game.add(new ResumePoint(save, account, () => writeSave(save), ()
 function resumeVisit(): void {
   const s = resumeOn ? chooseSpot(account.spot, save.position) : null;
   const spot = s && mapInfo?.data.landing(s.x, s.z, (x, z) => chunkAvailable(mapInfo!.available, x, z));
-  if (spot) walker.placeAt(spot.x, groundAt(spot.x, spot.z) + 0.3, spot.z, arrival.yaw);
+  if (spot) unstick?.land(spot.x, spot.z, arrival.yaw);
 }
 walker.onViewChange = (first) => { save.settings.firstPerson = first; writeSave(save); }; // the V key and the View setting are one choice
 account.beforeSignOut = () => Promise.all([stats.flush(), resume.flush()]).then(() => {});
@@ -587,6 +588,7 @@ async function prepareWorld(): Promise<void> {
       if (k !== colScope) { colScope = k; updateChunkCollisions(scene, c.cx, c.cz, r); }
     } });
     game.add(new SafeGround(walker, terrain.available, holeAwareHeight(configuredHoles(), terrain.heightAt))); // a sunken areaway is not a fall
+    unstick = game.add(new Unstick(walker, (x, z) => chunkAvailable(terrain.available, x, z) && !map?.insideBuilding(x, z), (x, z) => streamer!.built(x, z), groundAt)); // after the collision scope above
     if (map) { map.discovered = (name) => discovery.knows(name); mapInfo = { data: map, available: terrain.available }; hud.minimap.setData(map); }
   }
   const bridgeFloor = terrain ? peabodyPedestrianFloor(groundAt) : () => -Infinity;

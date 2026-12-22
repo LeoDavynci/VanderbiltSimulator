@@ -36,8 +36,9 @@ docs/PRD.md.
 - Frame rate cannot be judged in headless Chrome. Ask the user to run the
   perf check on the real laptop and report the numbers.
 - If data is missing or a decision is not in the PRD, stop and ask.
-- Tone is comedic. NPCs are generic. No weapons, no injuries, no real people
-  (except a player's own opt-in NPC, see Accounts in docs/PRD.md).
+- Tone is comedic. No weapons or injuries. The professor roster and player
+  opt-in NPCs are documented exceptions to the generic NPC rule
+  (see docs/decisions.md and Accounts in docs/PRD.md).
 - Do not use em dashes in code comments, docs, or commit messages.
 
 ## Building status

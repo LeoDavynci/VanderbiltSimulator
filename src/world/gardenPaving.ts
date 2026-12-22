@@ -13,7 +13,8 @@ import { bufferPolyline, polygonMesh, type Pt } from "./pathsGeometry";
 const G = CONFIG.massing.garden;
 const UP: V = [0, 1, 0];
 
-export interface Block { outline: Pt[]; tint: number }
+/** pick is a stable fraction 0..1 of its own for every block, for bonds with a palette. */
+export interface Block { outline: Pt[]; tint: number; pick?: number }
 interface Bond { length: number; width: number; gap: number; notch: number; angle: number; variation: readonly number[] }
 
 /** Stable fraction 0..1 for a pair of integers. */
@@ -81,18 +82,18 @@ export function fieldBlocks(ring: readonly Pt[], bond: PavingBond, s: Bond): Blo
   const g = s.gap / 2;
   for (const [x, z, dx, dz, h] of lattice(bond, s, Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs))) {
     const x0 = x + g, z0 = z + g, x1 = x + dx - g, z1 = z + dz - g;
-    const tint = s.variation[Math.floor(h * s.variation.length)]!;
+    const tint = s.variation[Math.floor(h * s.variation.length)]!, pick = (h * 97) % 1;
     if (!local.some((p, i) => crossesBox(p, local[(i + 1) % local.length]!, x0, z0, x1, z1))) {
       if (!pointInRing((x0 + x1) / 2, (z0 + z1) / 2, local)) continue;
       const outline: Pt[] = !s.notch ? [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
         : dx > dz ? [[(x0 + x1) / 2, z0 + s.notch], [x1, z0], [x1, z1], [x0, z1], [x0, z0]]
           : [[x0 + s.notch, (z0 + z1) / 2], [x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-      out.push({ outline: outline.map(back), tint });
+      out.push({ outline: outline.map(back), tint, pick });
       continue;
     }
     for (const f of faces) {
       const cut = clipToBox(f, x0, z0, x1, z1);
-      if (cut.length >= 3 && Math.abs(signedArea(cut)) > G.minArea) out.push({ outline: cut.map(back), tint });
+      if (cut.length >= 3 && Math.abs(signedArea(cut)) > G.minArea) out.push({ outline: cut.map(back), tint, pick });
     }
   }
   return out;
@@ -147,13 +148,14 @@ export function blendJoints(k: { color: readonly number[]; variation: readonly n
 export function addPavingCourse({ near, far }: Levels, grid: number, course: PavingCourse, baseY: number, groundAt: HeightAt): void {
   const s = G.bonds[course.bond], lift = pavementLift({ points: course.points, tone: "gardenPaving", y: course.y });
   const level = course.y, ground: HeightAt = level === undefined ? groundAt : () => baseY + level;
-  const width = course.width;
+  const width = course.width, palette: readonly (readonly number[])[] | undefined = "palette" in s ? s.palette : undefined;
   const ring = width === undefined ? course.points : rowRing(course.points, width);
   if (ring.length < 3) return;
   const lay = (mesh: MeshData, bed: readonly Pt[], blocks: readonly Block[]): void => {
     addGroundPavement(mesh, bed.map(([u, w]) => gridPoint(grid, u, w)), lift + G.jointLift, [...s.joint, 1], ground);
-    for (const { outline, tint } of blocks) {
-      const color = [...s.color.map((v) => v * tint), 1];
+    for (const { outline, tint, pick } of blocks) {
+      const base = palette && pick !== undefined ? palette[Math.floor(pick * palette.length)]! : s.color;
+      const color = [...base.map((v) => v * tint), 1];
       if (bends(outline.map(([u, w]) => gridPoint(grid, u, w)), ground)) {
         addGroundPavement(mesh, outline.map(([u, w]) => gridPoint(grid, u, w)), lift + G.blockLift, color, ground);
         continue;
