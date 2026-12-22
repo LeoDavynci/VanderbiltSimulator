@@ -145,11 +145,11 @@ function* buildingSteps(walls: MeshData, roofs: MeshData, b: BuildingJson, spec:
     const source = wall ? facadeKey(wall, spec?.trim ?? "limestone", spec?.family) : key;
     return wallsFor({ ...source, style: "none" });
   });
-  const facade = { blankFor, brickWall: key.wall.startsWith("brick_") || key.wall === "var_house_brick", solidColumn, blocked: solidColumn, groundAt, foundation: [...wallPalette(key.wall).base, 1], window: CONFIG.facadeStyles.window[key.style], entrances,
+  const facade = { blankFor, brickWall: key.wall.startsWith("brick_") || key.wall === "var_house_brick", solidColumn, blocked: solidColumn, groundAt, foundation: [...wallPalette(key.wall).base, 1], window: { ...CONFIG.facadeStyles.window[key.style], style: key.style }, entrances,
     textureMeters: masonryTexture(key.wall),
     wallsFor: (wall: string) => {
       const alt = facadeKey(wall, spec?.trim ?? "limestone", spec?.family);
-      return { data: wallsFor?.(alt) ?? walls, textureMeters: masonryTexture(alt.wall), window: CONFIG.facadeStyles.window[alt.style] };
+      return { data: wallsFor?.(alt) ?? walls, textureMeters: masonryTexture(alt.wall), window: { ...CONFIG.facadeStyles.window[alt.style], style: alt.style } };
     } };
   if (mass && spec) {
     // Greek Row sidewalk approaches are unioned with the public paths at terrain height.

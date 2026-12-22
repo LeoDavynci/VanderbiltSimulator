@@ -1348,7 +1348,7 @@ export const CONFIG = {
     litFraction: 0.42, large: 5, litLarge: 0.8, glow: 1.2, // share of windows lit at night, and the share for those over large (square meters): lounges and stairs
     sheet: [0.5, 0.5, 0.48] as const, sheetAlpha: { dark: 0.3, lit: 0.12 },
     tints: [[1, 1, 1, 1], [0.94, 0.94, 0.93, 1], [0.98, 0.96, 0.92, 1], [0.88, 0.88, 0.87, 1]] as const,
-    auto: { width: 1.3, height: 2.05, clear: 0.45, slabHeight: 0.9 }, // repeated windows: size, free wall kept beside another window, and the least height of trim that rules one out
+    auto: { clear: 0.45, slabHeight: 0.9, probe: 0.02 }, // probe: step in which a facing in front of a fitted window is measured. repeated windows (types in shared/windowTypes.ts): free wall kept beside another window, and the least height of trim that rules one out
     atlas: {
       cell: [128, 256] as const, inset: 1.5, // pixels, and the pixels kept clear of the neighboring cells
       glass: { low: [0.36, 0.365, 0.36], high: [0.54, 0.545, 0.53] }, lamp: [1, 0.97, 0.86],
@@ -1360,6 +1360,7 @@ export const CONFIG = {
       // Bars in shares of the cell: the frame around it, then columns and rows of panes. rail: the heavier meeting bar.
       glazing: {
         sash: { frame: [0.062, 0.032], cols: 1, rows: 2, bar: 0.03, rail: 0.042 },
+        colonial: { frame: [0.05, 0.03], cols: 2, rows: 4, bar: 0.03, rail: 0 }, // two panes wide, four high
         grid: { frame: [0.045, 0.022], cols: 3, rows: 6, bar: 0.024, rail: 0 },
         pane: { frame: [0.03, 0.02], cols: 1, rows: 1, bar: 0, rail: 0 },
         slim: { frame: [0.06, 0.02], cols: 2, rows: 6, bar: 0.036, rail: 0 },
