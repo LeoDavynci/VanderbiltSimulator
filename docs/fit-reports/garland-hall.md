@@ -56,3 +56,24 @@ The university's opening-day exterior photograph shows three rows of narrow wind
 The west entrance photograph shows wooden double doors behind a deep pointed arch, a vaulted ceiling and a three-part window above the entrance. The model moves the interactive door to the rear of the vestibule, gives its pointed mouth and inside walls depth, and joins the landing to the stair and side ramp. The foot of the front stair follows the baked terrain, about 3.1 m above the building's lowest sampled ground. The threshold rises 1.71 m from that approach. Vault depth and rise are estimated from the photograph. [West entrance close-up](https://news.vanderbilt.edu/files/IMG_0872-1-scaled.jpg) · [Skanska completion account](https://www.skanska.com/us/en/media/press-releases/2025/skanska-nashville-announces-completion-of-vanderbilt-universitys-garland-hall)
 
 The Library Lawn photograph in Vanderbilt Special Collections shows repeated groups of three tall sashes with a shared sill. It provides a better guide to the lawn-facing opening proportions than the stock window pattern. The west approach now has those groups and pale sills, with pale stone jambs and three upper lights in each wood door leaf. Spacing on the side returns is inferred. [Vanderbilt Special Collections lawn view](https://commons.wikimedia.org/wiki/File:Garland_Hall_Library_Lawn.jpg)
+
+## 2026-12-22 exterior against the walking video (fixes applied, not re-scored)
+
+Source: the user's own walking video, about 40 stills, compared from the same standing points (views fit-garland-video-013 to -116). Heights come from a camera fit on one still of the south face, checked against the lidar height of the historic wing, about 0.4 m either way.
+
+- East face moved from w 160 to w 157. The white storey, skylights, roof strips and glass end moved with it. The 2025 addition now lives in shared/garlandAddition.ts and the wall parts in shared/garlandKit.ts.
+- South pavilion: Flemish bond orange-brown brick with pale mortar, cream ashlar base, stepped parapet, buttress and pier, carved stone blocks, tall slot windows in real holes, piers on the east return.
+- Glazed joint: set back 1.2 m, dark glass with green bands, green round column, double door on the terrace.
+- Red wing: maroon panels in long courses with fine dark joints, ten window groups in three rows. The black strip beside each window in the video is the side of a reveal about 0.3 m deep, not a vented panel, so it is modelled as a deep black opening.
+- Ground floor: near black reflective glass with a shallow room, green columns and light lines behind it. Glass door and transom at the north end of the panels.
+- Glass north end: large panes, floor lines, columns behind the glass, no corner post, and a 0.9 m recess with the lobby doors beside the old wing.
+- Historic wings: red-brown brick, coursed gables, black frames with pale shades, and windows of one, three and one on the north gable at every floor. The south face now has its oak doors, limestone surround and bay from the video.
+
+### Still open
+
+- The south doors, joint door, north-east door and lobby doors are drawn shut. Only the west door opens, as before.
+- The roof and white top storey are not in the video. They follow the October 2025 Earth top-downs and are estimates.
+- Carved blocks are stepped boxes, not true curved scrolls.
+- The brick inside each large gable arch is a flat colour, not coursed.
+- Reflections in the glass show the sky and simple block buildings, not the garden or trees.
+- The west half of the south face is only seen at a distance in the video, so its window spacing mirrors the east half.

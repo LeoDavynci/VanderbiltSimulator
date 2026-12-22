@@ -15,6 +15,7 @@ import type { ArchDoor, ArchHood, Loggia, Massing, Portico, Ramp, Slab, Stair, V
 import { addFlatRoof, addWalls, detailOf, emptyMesh, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
 import { addPassage, addRoofCoping, addStoneCrown, addStoneRibs, face, gothicArch } from "./buildingMasonry";
 import { addCloisterBay, addCoveredVault } from "./buildingVault";
+import { addSlabSide } from "./slabSide";
 import { addAshlarPlinth, addFeatureWindow, addGableDormers, addOpenLantern, addQuoins, featureWindowFace, towerWindows } from "./buildingCollegiate";
 import { addBelfryCrown, addBelfryShaft } from "./buildingBelfry";
 import { addGroundPavement, addPavingBase, pavementLift } from "./buildingPaving";
@@ -928,7 +929,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   if (mass.roofStrips) addRoofStrips(roofs, mass.grid, mass.roofStrips, baseY); // opt-in roof slots (Recreation Center)
   for (const g of mass.parapetGables ?? []) { // opt-in masonry parapet gables (Garland Hall)
     const p = featureWindowFace(mass.grid, { u: g.u, w: g.w, axis: g.axis, flip: g.flip, y: g.eave, width: g.width, height: 0 }, baseY);
-    addParapetGable(roofs, p.x, p.z, p.nx, p.nz, p.y, g, M.tones[g.tone ?? "garlandGableBrick"], M.tones.limestone);
+    addParapetGable(roofs, p.x, p.z, p.nx, p.nz, p.y, g, M.tones[g.tone ?? "garlandGableBrick"], M.tones.limestone, g.facade ? facade.wallsFor?.(g.facade) : undefined);
   }
   for (const win of mass.canted ?? []) addCantedWindow(roofs, mass.grid, win, baseY); // opt-in leaning ribbon windows (Round Wing)
   for (const sail of mass.sails ?? []) addSail(roofs, mass.grid, sail, baseY); // opt-in tensile shade sails (Zerfoss courtyard)
@@ -952,6 +953,11 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     const color = sl.tone ? M.tones[sl.tone] : sl.brick ? M.tones.brick : K.stone;
     const sx = sl.w[1] - sl.w[0], sz = sl.u[1] - sl.u[0];
     const bearing = mass.grid + (sl.turn ?? 0), yaw = bearing * RAD;
+    if (sl.only && sl.y0 !== undefined) { // opt-in single side: joint lines, reveals, panes, and reflective glass (Garland Hall)
+      const target = sl.mirror ? (roofs.glass ??= emptyMesh()) : roofs;
+      addSlabSide(target, cx, baseY + sl.y0, cz, sx, sl.h, sz, bearing, sl.only, sl.mirror ? [color[0]!, color[1]!, color[2]!, sl.mirror.clear] : color, sl.mirror?.calm);
+      continue;
+    }
     const skin = sl.facade ? facade.wallsFor?.(sl.facade) : undefined;
     if (skin && sl.y0 !== undefined) { // textured pier: the four sides only, at the same texture scale as the walls
       const ring = ([[-sz, -sx], [sz, -sx], [sz, sx], [-sz, sx]] as const).map(([u, w]): Pt => {
