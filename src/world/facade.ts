@@ -306,6 +306,13 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       ctx.fillRect(ox, oy, c, cell); ctx.fillRect(ox + cell - c, oy, c, cell);
       ctx.fillRect(ox, oy, cell, b); ctx.fillRect(ox, oy + cell - b, cell, b);
     }
+    if (k.style === "frameStrip") { // Stevenson slab: slim columns on the cell edges, a thin line at each floor and one under the window strip
+      const st = FS.frameStrip, c = cell * st.column / 2, b = cell * st.line;
+      ctx.fillStyle = css(trim, st.shade);
+      ctx.fillRect(ox, oy, c, cell); ctx.fillRect(ox + cell - c, oy, c, cell);
+      ctx.fillRect(ox, oy, cell, b / 2); ctx.fillRect(ox, oy + cell - b / 2, cell, b / 2);
+      ctx.fillRect(ox, oy + wy + wh, cell, b);
+    }
     if (k.style === "ribbon" && k.wall !== "stadium_charcoal") { // spandrel panel under the glass band
       ctx.fillStyle = css(FS.spandrel);
       ctx.fillRect(ox, oy + wy + wh, cell, cell - wy - wh);
@@ -421,6 +428,9 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     } else if (k.style === "frame" || k.style === "frameTall") { // Stevenson: the band reads as a row of windows, drawn even in flat mode
       const mw = Math.max(2, cell * FS.frame.mullion);
       for (let m = 1; m < FS.frame.lights; m++) ctx.fillRect(ox + wx + (ww * m) / FS.frame.lights - mw / 2, oy + wy, mw, wh);
+    } else if (k.style === "frameStrip") {
+      const mw = Math.max(2, cell * FS.frame.mullion);
+      for (let m = 1; m < FS.frameStrip.lights; m++) ctx.fillRect(ox + wx + (ww * m) / FS.frameStrip.lights - mw / 2, oy + wy, mw, wh);
     } else if (k.style === "pair") { // Stevenson chemistry: two windows per bay split by a wide white mullion
       const mw = cell * FS.frame.pairMullion;
       ctx.fillRect(ox + wx + ww / 2 - mw / 2, oy + wy, mw, wh);

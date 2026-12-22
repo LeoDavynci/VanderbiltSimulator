@@ -116,3 +116,7 @@ Original procedural geometry and glass shader for the project. Campus map and he
 ## NEW THIS WEEK popup photos
 
 public/news/*.jpg are screenshots of this game, taken in the project's own build. The scenes use the project's original geometry. Meteor, Roth dining hall, Alumni Cafe and web swing, December 2026. No outside imagery.
+
+## Stevenson Center library court and Chemistry fronts
+
+Original procedural geometry and colors for this project, based on two owner-supplied walkthrough videos (December 2026) used with permission for this game. The source media remain private. The court includes a simplified study of Kasra Paydavousi's *Ascension*, a cast bronze from 2000 on the stair drum, with plain figures and no likeness.

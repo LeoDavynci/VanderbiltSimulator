@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { CAMPUS_FITS_ACADEMIC } from "../../shared/campusFitsAcademic";
+import { STV_CHEM_VOLUMES, STV_PAVEMENTS, STV_SPIRAL } from "../../shared/fitStevenson";
+import { CONFIG } from "../../src/core/config";
+import { domeReach } from "../../src/world/ascensionStatue";
+import { pointInRing } from "../../src/world/buildingParts";
+import { spiralSteps } from "../../src/world/spiralStair";
+
+const complex = CAMPUS_FITS_ACADEMIC["way/544597163"]!;
+const inside = (points: readonly [number, number][], u: number, w: number) => pointInRing(u, w, points.map(([a, b]) => [a, b]));
+
+describe("Stevenson Center fit from the walkthrough videos", () => {
+  it("winds the library stair less than one full turn, so no tread hangs over another", () => {
+    const steps = spiralSteps(STV_SPIRAL.top, -3.1, STV_SPIRAL.from, STV_SPIRAL.sweep);
+    expect(Math.abs(STV_SPIRAL.sweep)).toBeLessThan(360);
+    expect(steps[0]!.y).toBe(STV_SPIRAL.top);
+    const rise = steps[0]!.y - steps[1]!.y;
+    expect(rise).toBeLessThan(CONFIG.student.stepHeight);
+  });
+
+  it("stands the statue on the stair drum", () => {
+    const A = CONFIG.ascensionStatue;
+    expect([A.grid, A.u, A.w]).toEqual([complex.grid, STV_SPIRAL.u, STV_SPIRAL.w]);
+    const drum = Math.max(...STV_CHEM_VOLUMES.filter((v) => v.outline && Math.abs((v.u[0] + v.u[1]) / 2 - A.u) < 0.01 && Math.abs((v.w[0] + v.w[1]) / 2 - A.w) < 0.01).map((v) => v.eave));
+    expect(A.y).toBeCloseTo(4.78 + drum, 2); // 4.78 is the base of the complex
+  });
+
+  it("opens an arch of the dome toward the bridge and rests its legs on the ring", () => {
+    expect(domeReach(0.25)).toBeCloseTo(1 - CONFIG.ascensionStatue.dome.arch);
+    expect(domeReach(0.75)).toBeCloseTo(1 - CONFIG.ascensionStatue.dome.arch);
+    expect(domeReach(0)).toBe(1);
+  });
+
+  it("paves one walk from Chemistry round to the west end of Mathematics", () => {
+    const walk = STV_PAVEMENTS.filter((p) => p.tone === "paving");
+    const route: [number, number][] = [[-380, 156], [-351, 156], [-324, 156], [-324, 154], [-324, 152], [-324, 140], [-324, 120], [-323.5, 100], [-323.3, 80]];
+    for (const [u, w] of route) expect(walk.some((p) => inside(p.points, u, w)), `${u}, ${w}`).toBe(true);
+  });
+
+  it("keeps planted trees off that walk", () => {
+    for (const [grid, u, w] of CONFIG.trees.planted) {
+      if (grid !== 5.5) continue;
+      expect(u > -325.4 && u < -322.4 && w > 114 && w < 154, `${u}, ${w}`).toBe(false);
+    }
+  });
+
+  it("names the two Chemistry entrances", () => {
+    const names = complex.doors!.map((d) => d.name);
+    expect(names.filter((n) => n === "Stevenson Center Lecture Hall")).toHaveLength(2);
+    expect(names).toContain("Chemistry Building");
+  });
+});

@@ -60,3 +60,31 @@ The margin is 1 point, which is within the judgment noise of an eyeball rubric.
 - West and north Street View is from 2013, older than the 10/2025 Google Earth imagery.
 - Frame rate, draw calls and walkability: not measured.
 - To unblock: leaf-off ground photos of the west and north faces, a close oblique of the chemistry crown from the west, and grey structure shots.
+
+## Refinement, 22 December 2026 (user walkthrough videos)
+
+References: two user videos of 18 December 2026, IMG_5732 (NMR, brick plaza, Chemistry west front and pocket court) and IMG_5734
+(walk along Chemistry, library court, spiral stair, Mathematics), filmed on a 0.5x lens. Roof heights come from the lidar grid.
+Fixes applied, not re-scored. The construction fence in IMG_5732 is left out at the user's request. Parts live in `shared/fitStevenson.ts`.
+
+Changed:
+- Library court: "Ascension" bronze on the stair drum, one turn spiral (it wound one and a half), walled bridge, lawn, hedge,
+  iron railings, dark library glass with yellow chairs, library sign.
+- Chemistry: west overhang on eight sided brick columns with the Lecture Hall doors, four window storeys (there were eight),
+  louvre strip and cornice at 33 m, bowed glass bay over the Chemistry Building doors, rock bed, glazed ground storey along the
+  east walk, and the north face set back over its 7 m tan base.
+- Slab and Molecular Biology: low window strips between thin concrete lines, dark glazing between the ground piers.
+- Mathematics: south arcade with its recessed entry, panels and top loggia.
+- One aggregate walk from Chemistry round to the west end of Mathematics and on past the NMR building.
+- NMR: brick with slit windows on the south and west, service door with landing. Plaza: tables, string lights, longer seat wall.
+
+Checked by walking with collision on: the spiral both ways, the through walk, and up to the Lecture Hall, Chemistry, Mathematics,
+slab and NMR doors.
+
+## Still open
+- Chemistry storey heights are estimates from door heights in the video and the lidar roof.
+- Not seen in either video, so kept or inferred: Chemistry upper north face, the east block south of the library court, the south
+  faces of the slab and the east face of Molecular Biology (its strips are copied from the court side).
+- Rosette stone at the south west corner of Chemistry, wall lamps, parked carts and bikes are not modelled.
+- Trees keep autumn leaves, the videos show them bare.
+- Frame rate on the laptop is not measured. The change adds about 53k triangles.

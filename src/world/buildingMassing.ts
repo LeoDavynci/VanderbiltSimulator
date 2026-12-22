@@ -758,7 +758,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     const edge = y + drum + rise - sphere + Math.sqrt(sphere * sphere - r * r);
     addCylinder(roofs, x, edge - d.rim, z, r, d.crownLip, d.segments, M.tones.slate);
   }
-  for (const spiral of mass.spirals ?? []) addSpiralStair(roofs, mass.grid, spiral, baseY, groundAt, M.tones.towerConcrete, M.tones.limestone);
+  for (const spiral of mass.spirals ?? []) addSpiralStair(roofs, mass.grid, spiral, baseY, groundAt, M.tones[spiral.tone ?? "towerConcrete"], M.tones[spiral.treadTone ?? "limestone"]);
   for (const loggia of mass.loggias ?? []) addLoggia(roofs, mass.grid, loggia, baseY, groundAt, earcut);
   for (const portico of mass.porticos ?? []) addFittedPortico(roofs, mass.grid, portico, baseY);
   if (mass.medicalDrive) addMedicalDrive(roofs, mass, baseY, groundAt);
