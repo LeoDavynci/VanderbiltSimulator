@@ -392,6 +392,10 @@ body.is-title .u-speedo, body.is-drone .u-speedo { display: none; }
 .u-hotbar-gap { flex: none; width: 8px; transition: width var(--split-sec, .28s) ease; }
 /* While the speedometer is up (driving a car) the bar parts around it: slots 1 to 4 on its left, 5 to 7 and the map on its right, a gap as wide as the dial. */
 body.has-speedo:not(.is-title):not(.is-drone) .u-hotbar-gap { width: var(--speedo-w); }
+/* Equal side columns keep the gap under the dial even though the right side holds more (the meteor slot and the map chip). */
+body.has-speedo:not(.is-title):not(.is-drone):not(.is-touch) .u-hotbar { width: max-content; }
+body.has-speedo:not(.is-title):not(.is-drone):not(.is-touch) .u-hotbar-bar { display: grid; grid-template-columns: 1fr auto 1fr; }
+body.has-speedo:not(.is-title):not(.is-drone):not(.is-touch) .u-hotbar-side.left { justify-content: flex-end; }
 body.has-speedo:not(.is-title):not(.is-drone) .u-hotbar-cap { visibility: hidden; } /* the name would sit on the dial */
 .u-slot { position: relative; pointer-events: auto; cursor: pointer; font: inherit; width: 50px; height: 50px; padding: 0; display: grid; place-items: center; color: var(--fg-2); background: var(--panel); border: 1px solid var(--border-soft); border-radius: 14px; corner-shape: squircle; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 4px 16px rgba(0, 0, 0, .3); transition: transform .14s ease, border-color .14s ease, color .14s ease, opacity .14s ease; }
 .u-slot svg { width: 27px; height: 27px; margin-top: 3px; }
