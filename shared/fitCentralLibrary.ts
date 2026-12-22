@@ -1,4 +1,5 @@
 import type { ArchHood, FeatureWindow, FittedDoor, Massing, Pavement, Ramp, Slab, SlabTone, Stair, Volume } from "./buildingSpecs";
+import { bronzeTrees, lawnStone, plazaCourses, plazaKit, plazaPavements, plazaSeats, plazaStone, plazaWalls, walkBeds, walkPlants } from "./libraryPlaza";
 
 /**
  * Jean & Alexander Heard Library ("Central Library", way/544413710).
@@ -138,7 +139,7 @@ slabs.push(
   box([-270.2, -232.9], [229.02, 229.45], 7.32, 0.22, "limestone"),
   box([-233.1, -223.1], [223.02, 237.7], 7.32, 0.22, "limestone"),
   box([-279.6, -269.9], [222.62, 237.7], 7.32, 0.22, "limestone"),
-  box([-233.2, -223.1], [223.0, 237.65], 15.85, 0.3, "limestone"),
+  box([-233.2, -223.1], [223.0, 237.65], 14.7, 0.3, "limestone"), // about 1.7 m under the coping in the photo from the walk
   box([-279.7, -269.9], [222.6, 237.65], 15.85, 0.3, "limestone"),
   box([-233.2, -223.1], [237.55, 268.0], LIME_TOP - 0.3, 0.3, "limestone"),
   box([-279.7, -269.9], [237.55, 266.8], LIME_TOP - 0.3, 0.3, "limestone"),
@@ -232,14 +233,27 @@ featureWindows.push(
   { u: -270.1, w: 226.0, axis: "u", flip: false, y: 8.4, width: 2.35, height: 2.8, columns: 3, profile: "sash", trimTone: "limestone" },
   { u: -270.1, w: 226.0, axis: "u", flip: false, y: 12.1, width: 2.35, height: 2.8, columns: 3, profile: "sash", trimTone: "limestone" },
 );
-// Hanging dark-green Vanderbilt Library banners & black iron brackets on NW & SW west faces
-for (const u of [-231.2, -229.1, -227.0, -224.9]) {
-  slabs.push(box([u - 0.55, u + 0.55], [223.1, 223.22], 10.3, 4.1, "umbrellaGreen"));
-  slabs.push(box([u - 0.65, u + 0.65], [223.02, 223.24], 14.35, 0.14, "iron"));
-}
+// Hanging dark-green Vanderbilt Library banners & black iron brackets on the SW west face
 for (const u of [-277.6, -274.8, -272.0]) {
   slabs.push(box([u - 0.55, u + 0.55], [222.7, 222.82], 10.75, 3.9, "umbrellaGreen"));
   slabs.push(box([u - 0.72, u + 0.72], [222.6, 222.84], 14.65, 0.14, "iron"));
+}
+// NW arm west face as it stands in the 2026-12 photo from the walk: no banners, two rows of black bracket arms with a small lamp on the end,
+// a double stone course at eye level, a brick pier near the south corner and a green copper downpipe with a leader head at each end.
+const NW_FACE: Face = { axis: "w", at: 223.2, flip: true };
+for (const y of [10.7, 14.1]) for (let i = 0; i < 7; i++) {
+  const u = -230.6 + i * 1.02, long = i % 3 === 1 ? 0.95 : 0.5;
+  slabs.push(onFace(NW_FACE, [u - 0.025, u + 0.025], y, 0.05, long, "iron"));
+  slabs.push(onFace(NW_FACE, [u - 0.09, u + 0.09], y - 0.09, 0.2, 0.2, "iron", long - 0.2));
+}
+slabs.push(onFace(NW_FACE, [-232.9, -223.4], 8.12, 0.16, 0.14, "limestone"));
+slabs.push(onFace(NW_FACE, [-232.9, -223.4], 8.34, 0.12, 0.09, "limestone"));
+slabs.push({ u: [-232.0, -231.5], w: [223.02, 223.3], y0: 5, h: WEST_WING_EAVE - 5, facade: BRICK_FACADE });
+for (const y of [8.1, 12.4, 14.66]) slabs.push(onFace(NW_FACE, [-232.06, -231.44], y, 0.36, 0.22, "limestone"));
+for (const u of [-232.6, -223.75]) {
+  slabs.push(onFace(NW_FACE, [u - 0.06, u + 0.06], 6.6, 8.9, 0.13, "verdigris", 0.03));
+  slabs.push(onFace(NW_FACE, [u - 0.17, u + 0.17], 15.3, 0.42, 0.3, "verdigris"));
+  slabs.push(onFace(NW_FACE, [u - 0.11, u + 0.11], 15.05, 0.27, 0.2, "verdigris"));
 }
 // Stone-framed SW Patio Door centered beneath the SW banners (u -274.8, w 222.8, y 7.97) + double bins
 slabs.push(
@@ -454,21 +468,13 @@ const hoods: ArchHood[] = [
   },
 ];
 
-// Continuous semicircular stone-capped brick bench wall enclosing West plaza (r = 10.6 m around u -251.5, w 213.5)
-const WEST_ARC_R = 10.6;
-const westArcPt = (deg: number): [number, number] => {
-  const rad = (deg * Math.PI) / 180;
-  return [-251.5 + WEST_ARC_R * Math.sin(rad), 213.5 - WEST_ARC_R * Math.cos(rad)];
-};
-for (const deg of [-82, -68, -54, -36, -22, -8, 8, 22, 36, 54, 68, 82]) {
-  const [uc, wc] = westArcPt(deg);
-  slabs.push({ onGround: true, u: [uc - 1.45, uc + 1.45], w: [wc - 0.25, wc + 0.25], h: 0.56, turn: deg, tone: "libraryBrick", cap: true, capTone: "limestone", sit: { face: "+w" } });
-}
+// Round west plaza: bench wall seats and the stone set in the brick. Paving, wall and furniture come from shared/libraryPlaza.ts.
+slabs.push(...plazaSeats, plazaStone, lawnStone);
 
 // Dense manicured evergreen hedges along the West brick walk & front facade base (Image 1 & Image 2)
-for (const uSide of [-255.1, -247.9]) {
-  slabs.push({ onGround: true, u: [uSide - 0.68, uSide + 0.68], w: [216.2, 228.5], h: 0.96, tone: "ivy", foundation: true });
-  slabs.push({ onGround: true, u: [uSide - 0.45, uSide + 0.45], w: [216.5, 228.2], h: 1.15, tone: "ivy", foundation: true });
+for (const uSide of [-255.05, -247.95]) {
+  slabs.push({ onGround: true, u: [uSide - 0.68, uSide + 0.68], w: [219.6, 228.5], h: 0.96, tone: "ivy", foundation: true });
+  slabs.push({ onGround: true, u: [uSide - 0.45, uSide + 0.45], w: [219.9, 228.2], h: 1.15, tone: "ivy", foundation: true });
 }
 for (const [u0, u1] of [[-266.2, -254.6], [-248.4, -236.8]] as [number, number][]) {
   slabs.push({ onGround: true, u: [u0, u1], w: [227.3, 229.1], h: 0.96, tone: "ivy", foundation: true });
@@ -517,21 +523,11 @@ addCopingRail(-279.0, 215.98, -280.2, 215.98);
 addCopingRail(-280.2, 215.98, -280.2, 222.7);
 
 // ---- Pavements (ground-level approaches, forecourt center brick walk + NW/SW cross walks leaving lawns green) ----
-const westArcPoly = Array.from({ length: 13 }, (_, i) => westArcPt(-90 + i * 15));
+// The pebble walk along the west front (LIBRARY_WALK) is a path in src/world/paths.ts. The cross walks meet its east edge.
 const pavements: Pavement[] = [
-  {
-    points: [
-      [-255.0, 229.2], [-248.0, 229.2], [-248.0, 216.0], [-239.0, 216.0], [-239.0, 214.0],
-      ...[...westArcPoly].reverse(),
-      [-264.0, 214.0], [-264.0, 216.0], [-255.0, 216.0],
-    ],
-    tone: "plaza",
-  },
-  { points: [[-239.0, 213.2], [-233.0, 213.2], [-233.0, 216.4], [-239.0, 216.4]], tone: "paving" },
-  { points: [[-235.4, 216.4], [-233.2, 216.4], [-233.2, 229.2], [-235.4, 229.2]], tone: "paving" },
-  { points: [[-270.0, 213.2], [-264.0, 213.2], [-264.0, 216.4], [-270.0, 216.4]], tone: "paving" },
+  ...plazaPavements,
+  ...walkBeds,
   { points: [[-270.0, 216.4], [-267.8, 216.4], [-267.8, 229.2], [-270.0, 229.2]], tone: "paving" },
-  { points: [[-281.5, 212.6], [-269.6, 212.6], [-269.6, 216.0], [-281.5, 216.0]], tone: "paving" }, // SW patio perimeter concrete walk
   { points: [[-233.6, 272.0], [-225.6, 272.0], [-225.6, 303.2], [-233.6, 303.2]], tone: "cobble2" }, // North underpass drive
   { points: [[-221.5, 266.0], [-215.5, 266.0], [-215.5, 283.5], [-221.5, 283.5]], tone: "patio" }, // North Plaza walk join
   { points: [[-285.5, 248.0], [-282.3, 248.0], [-282.3, 291.0], [-285.5, 291.0]], tone: "paving" }, // Main South E-W walk (sv-south-walk.png)
@@ -542,7 +538,6 @@ const pavements: Pavement[] = [
 
 // ---- Ramps & Stairs ----
 const ramps: Ramp[] = [
-  { u: [-254.0, -249.0], w: [216.0, 229.2], y: [6.95, 7.45], axis: "w", rails: false, tone: "alumniBrick", foundation: true },
   // Upper North ramp from mid-terrace (y 1.4) up to 200PA (y 3.7)
   { u: [-225.5, -221.5], w: [268.2, 272.2], y: [3.7, 1.4], axis: "u", rails: true, tone: "patio", foundation: true },
   // Lower North ramp from north walk (y 0.0) up to mid-terrace (y 1.4)
@@ -561,9 +556,8 @@ const stairs: Stair[] = [
   { u: -270.6, w: 287.5, axis: "u", flip: true, width: 4.2, minW: 4.2, y0: 1.25, rise: 2.45, risers: 13, tread: 0.36, rails: true, light: true },
 ];
 
-// ---- Black Wrought-Iron Lawn Fences (continuous top rail + dense pickets) & NW Brick Retaining Wall ----
+// ---- Black Wrought-Iron Lawn Fences (continuous top rail + dense pickets) ----
 const groundRails: [number, number][][] = [
-  [[-233.4, 217.0], [-223.3, 217.0], [-223.3, 223.2]],
   [[-270.0, 217.0], [-279.5, 217.0], [-279.5, 222.8]],
   [[-284.0, 298.8], [-268.0, 298.8]],
 ];
@@ -591,11 +585,6 @@ for (const polyline of groundRails) {
     }
   }
 }
-// NW lawn low brick retaining wall along north edge of NW curved stone walk (sv-nw-lawn.png)
-for (const [w0, w1] of [[212.8, 216.4], [216.4, 220.0], [220.0, 223.6]] as [number, number][]) {
-  slabs.push({ onGround: true, u: [-220.6, -219.9], w: [w0, w1], h: 1.12, tone: "libraryBrick", cap: true, capTone: "limestone", foundation: true });
-}
-
 // ---- Interactive Exterior Doors & SW Patio Tables/Umbrellas ----
 const doors: FittedDoor[] = [
   { name: "Central Library", u: -251.5, w: 229.2, y: 7.45, axis: "w", flip: true, width: 2.3, height: 3.2, arch: 0.95, pointed: true, glazed: true },
@@ -630,6 +619,11 @@ export const CENTRAL_LIBRARY: Massing = {
   ramps,
   stairs,
   groundRails,
+  pavingCourses: plazaCourses,
+  gardenWalls: plazaWalls,
+  gardenKit: plazaKit,
+  plants: walkPlants,
+  bronzeTrees,
   doors,
   patioTables,
   umbrellas,

@@ -1,4 +1,4 @@
-// Made-up professor NPCs spawned within render distance of the player.
+// Professor NPCs spawned within render distance of the player.
 // Each professor anchors to their department's home building, strolls nearby sidewalks (and occasionally
 // visits secondary department buildings), sits on nearby outdoor patio tables and benches, goes inside
 // their building (and appears inside when the building has a walkable interior), and displays a floating
@@ -574,7 +574,7 @@ export class Professors implements System {
   /** Name plates keep their texture after a professor drops out of range, so walking back repaints and uploads nothing. */
   private tagTextures = new Map<string, DynamicTexture>();
   private makeTag(sim: ProfSim): Mesh {
-    return makeSubtitledNameTag(this.scene, `prof_${sim.entry.id}`, `Prof. ${sim.entry.name}`, sim.entry.department, K.tagWidth, K.tagFont, K.tagSubFont, this.tagTextures);
+    return makeSubtitledNameTag(this.scene, `prof_${sim.entry.id}`, sim.entry.displayName, sim.entry.department, K.tagWidth, K.tagFont, K.tagSubFont, this.tagTextures);
   }
 
   private dropVisual(idx: number): void {
@@ -602,7 +602,7 @@ export class Professors implements System {
 
   private refreshActiveSims(p: { x: number; z: number }, insideBuilding: string | null): void {
     this.activeSims.clear();
-    // Iterate each building's session-shuffled list so all 1,021 professors can spawn randomly.
+    // Iterate each building's session-shuffled list so every professor can spawn across sessions.
     for (const [buildingId, order] of this.buildingOrder) {
       const anchor = this.anchors.get(buildingId);
       if (!anchor) continue;

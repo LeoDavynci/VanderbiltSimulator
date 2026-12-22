@@ -4,6 +4,8 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 
 | Item | Source | License |
 | --- | --- | --- |
+| Professor profile names and subject labels | [Rate My Professors Vanderbilt listings](https://www.ratemyprofessors.com/search/professors/4002?q=%2A). Subject mapping references [Vanderbilt Arts and Science](https://as.vanderbilt.edu/about/departments/), [Engineering](https://engineering.vanderbilt.edu/departments/), [Peabody](https://peabody.vanderbilt.edu/about/contact/), and the [Graduate School](https://gradschool.vanderbilt.edu/academics/programs-departments/) | Public listing facts. Character designs and fictional dialogue are original to the game. |
+| Professor avatar portrait references | Individual public faculty portraits credited in `src/npc/professorPortraits.ts` | Visual reference for original procedural models. Portrait files remain with their publishers. |
 | Campus Overpass snapshot and OpenStreetMap-derived database layers (building footprints and specs, paths, benches, and footprint-matched LiDAR data) | [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | First names of the fake players in the lobby (src/npc/botNames.ts): the 100 most common for girls and for boys born 2000 to 2008 | US Social Security Administration [baby names](https://www.ssa.gov/oact/babynames/), by way of [hadley/data-baby-names](https://github.com/hadley/data-baby-names) | Public domain (US government data) |
 | pdf.js (pdfjs-dist), loaded only when a player imports a schedule PDF, to read its text on their device | [Mozilla pdf.js](https://github.com/mozilla/pdf.js) | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
