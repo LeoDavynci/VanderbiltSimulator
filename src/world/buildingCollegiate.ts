@@ -5,6 +5,7 @@ import { CONFIG } from "../core/config";
 import { offsetRing, addFlatRoof, detailOf, signedArea, type Earcut, type GablePlan, type MeshData, type Pt, type V } from "./buildingGeometry";
 import { face, gothicArch } from "./buildingMasonry";
 import { addBand, addBox, addPyramid } from "./buildingParts";
+import { addModeledWindow } from "./windowModels";
 
 const M = CONFIG.massing;
 const C = M.collegiate;
@@ -234,7 +235,7 @@ export function addOpenLantern(mesh: MeshData, ring: Pt[], base: number, top: nu
   }
 }
 
-export function addGableDormers(mesh: MeshData, p: GablePlan, eave: number, rise: number, count: number, color: readonly number[], run?: readonly [number, number], profile?: RothschildWindowProfile, ridgeFlat = 0): void {
+export function addGableDormers(mesh: MeshData, p: GablePlan, eave: number, rise: number, count: number, color: readonly number[], run?: readonly [number, number], profile?: RothschildWindowProfile, ridgeFlat = 0, root?: MeshData): void {
   const k = C.dormer, across = p.halfAcross * k.across;
   const lo = run ? (2 * run[0] - 1) * p.half : Math.min(0, k.margin - p.half);
   const hi = run ? (2 * run[1] - 1) * p.half : Math.max(0, p.half - k.margin);
@@ -247,7 +248,8 @@ export function addGableDormers(mesh: MeshData, p: GablePlan, eave: number, rise
     const x = p.cx + p.ax * along + nx * across, z = p.cz + p.az * along + nz * across;
     addBox(mesh, x, base, z, k.width, k.height, k.depth, Math.atan2(nx, nz), color);
     addPyramid(mesh, x, base + k.height, z, Math.max(k.width, k.depth) / 2 + k.capOver, profile ? C.rothschildDormerRise : k.rise, Math.atan2(nx, nz), color);
-    addFeatureWindow(mesh, { x: x + nx * k.depth / 2, z: z + nz * k.depth / 2, nx, nz, y: base + k.height / 9,
-      width: k.width * 0.59, height: k.height * 0.83, columns: 1, profile });
+    const window = { x: x + nx * k.depth / 2, z: z + nz * k.depth / 2, nx, nz, y: base + k.height / 9,
+      width: k.width * 0.59, height: k.height * 0.83, columns: 1, profile };
+    if (root) addModeledWindow(mesh, window, root); else addFeatureWindow(mesh, window);
   }
 }

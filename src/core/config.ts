@@ -55,14 +55,11 @@ export const CONFIG = {
     slideSec: 0.9, slideBoost: 4.5, slideMinSpeed: 4, slideFlatDecel: 7.5, slideSlopeAccel: 28, slideMaxSpeed: 18, slideStopSpeed: 2.2, slideSteerRate: 2.0, slideCooldownSec: 0.9, slideDownhillMinSin: 0.06 },
   warrenCourtyard: {
     brick: { size: 512, width: 4.8, height: 3.2, columns: 22, courses: 48, joint: 0.009, seed: 5722, relief: 0.29 },
-    lounge: [[1.05,0.745,0.095],[1.16,0.872,0.129],[1.13,0.834,0.12],[1.081,0.774,0.106]],
-    soffit: [0.685,0.361,0.103,1], bulb: [1.54,1.41,0.92,1], exit: [1.8,0.027,0.009,1],
+    soffit: [0.685,0.361,0.103,1], bulb: [1.3,1.28,1.2,1], exit: [1.8,0.027,0.009,1],
     galleryGlass: [0.225,0.257,0.249,0.207],
     trim: {
       light: [0.805,0.778,0.72,1], face: [0.698,0.675,0.641,1], shade: [0.513,0.477,0.426,1],
       dark: [0.116,0.085,0.079,1], bronze: [0.223,0.135,0.106,1], iron: [0.14,0.157,0.165,1],
-      glass: [[0.29,0.367,0.402,1],[0.243,0.277,0.285,1],[0.405,0.46,0.47,1],[0.37,0.422,0.463,1]],
-      lit: [[1,0.825,0.52,1],[0.88,0.735,0.58,1],[0.97,0.725,0.399,1]],
     },
     garden: {
       seed: 5722, lift: 0.013, tufts: 4.8, height: 0.164, leaves: 41,
@@ -73,8 +70,7 @@ export const CONFIG = {
       paleBark: [0.58,0.51,0.43,1], bark: [0.35,0.275,0.211,1],
     },
     frameFill: [0.63,0.59,0.52] as const, openDistance: 3.65, doorHeightReach: 2.7, swingSeconds: 0.46,
-    linkEave: 6.87, sash: [0.31,0.15,0.12,1], reflective: [0.32,0.45,0.49,0.28],
-    backing: [[0.92,0.64,0.31,1],[0.95,0.72,0.41,1],[0.77,0.61,0.34,1]],
+    linkEave: 6.87, sash: [0.31,0.15,0.12,1],
   } as const,
   exteriorLamps: { glow: [1.25, 0.83, 0.34] as const, fadeDegrees: 4 },
   alumniFairyLights: {
@@ -1303,6 +1299,35 @@ export const CONFIG = {
     // shrink below minScale of its size is left out.
     crownKeepOut: { ids: ["relation/10973063", "way/544597157"] as readonly string[], gap: 0.5, minScale: 0.4 },
     coniferAspect: 6, coniferMinHeight: 7, autumnFrac: 0.2, lightFrac: 0.1, darkFrac: 0.1, buildingClearFrac: 0.9 }, // conifer when height/crownRadius and height pass these; color variant fractions
+  // Modeled windows (src/world/windowModels.ts). The glass, frame, panes, blinds and night light of every window are painted once into an
+  // atlas: one row per glazing, one column per room light and shade position. Out distances are meters from the wall face (or from the front of an oriel).
+  windowModels: {
+    light: 0.035, reflection: 0.055, mullionOut: 0.085, rim: 0.115, // recessed glass, the sheet that reflects the street, stone bars, stone surround
+    sill: { drop: 0.03, over: 0.05, wide: 0.6 }, // lip under the surround, its reach past it, extra width as a share of the trim
+    projects: 0.3, // a window deeper than this is an oriel: a stone box with glass on its sides too
+    archSegments: 8, slimBelow: 0.62, tier: 2.6, // lights narrower than slimBelow (m) get slim panes; one taller than tier times its width is stacked
+    sashWidth: 1.3, sashTier: 4, // lights up to this wide are sashes, wider ones and oriels a grid of panes; meters of height per stacked sash
+    litFraction: 0.42, large: 5, litLarge: 0.8, glow: 1.2, // share of windows lit at night, and the share for those over large (square meters): lounges and stairs
+    sheet: [0.5, 0.5, 0.48] as const, sheetAlpha: { dark: 0.3, lit: 0.12 },
+    tints: [[1, 1, 1, 1], [0.94, 0.94, 0.93, 1], [0.98, 0.96, 0.92, 1], [0.88, 0.88, 0.87, 1]] as const,
+    auto: { width: 1.3, height: 2.05, clear: 0.45, slabHeight: 0.9 }, // repeated windows: size, free wall kept beside another window, and the least height of trim that rules one out
+    atlas: {
+      cell: [128, 256] as const, inset: 1.5, // pixels, and the pixels kept clear of the neighboring cells
+      glass: { low: [0.36, 0.365, 0.36], high: [0.54, 0.545, 0.53] }, lamp: [1, 0.97, 0.86],
+      // White roller shades: how far down each one hangs, evenly spaced so a tall window can share one shade between its stacked lights.
+      shades: [0, 0.25, 0.5, 0.75, 1], shade: [0.93, 0.925, 0.9], hem: [0.7, 0.69, 0.66], shadeNight: 0.62,
+      frame: [0.2, 0.125, 0.1], // dark bronze, on every window
+      nightFloor: 0.72, // night light at the bottom of the glass
+      rooms: [undefined, [1, 0.72, 0.34], [1, 0.66, 0.28], [1, 0.78, 0.44]] as readonly (readonly [number, number, number] | undefined)[], // night light, none in a dark room
+      // Bars in shares of the cell: the frame around it, then columns and rows of panes. rail: the heavier meeting bar.
+      glazing: {
+        sash: { frame: [0.062, 0.032], cols: 1, rows: 2, bar: 0.03, rail: 0.042 },
+        grid: { frame: [0.045, 0.022], cols: 3, rows: 6, bar: 0.024, rail: 0 },
+        pane: { frame: [0.03, 0.02], cols: 1, rows: 1, bar: 0, rail: 0 },
+        slim: { frame: [0.06, 0.02], cols: 2, rows: 6, bar: 0.036, rail: 0 },
+      },
+    },
+  },
   // Window architecture per building family (src/world/facade.ts). Sizes in meters inside one bay by one floor cell.
   facadeStyles: {
     byFamily: { F1: "gothic", F5: "gothic", F11: "gothic", F2: "arch", F7: "house", F3: "ribbon", F4: "ribbon", F6: "ribbon" } as Readonly<Record<string, string>>,

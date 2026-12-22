@@ -251,7 +251,7 @@ export function* generateBuildingChunk(list: readonly BuildingJson[], specs: Rea
     yield;
   }
   const layers = [...[...walls].map(([id, w]) => ({ mesh: w.data, material: id })),
-    ...([["roof", roofs], ["detail", roofs.detail], ["accent", roofs.accent], ["glass", roofs.glass], ["detail", roofs.near]] as const)
+    ...([["roof", roofs], ["detail", roofs.detail], ["accent", roofs.accent], ["glass", roofs.glass], ["windows", roofs.windows], ["detail", roofs.near]] as const)
       .flatMap(([material, mesh]) => (mesh ? [{ mesh, material }] : []))];
   separateCoplanar(layers);
   yield;
@@ -272,6 +272,7 @@ export function* generateBuildingChunk(list: readonly BuildingJson[], specs: Rea
     roofs: packMesh(roofs),
     lamps: roofs.lamps?.indices.length ? packMesh(roofs.lamps) : undefined,
     glass: roofs.glass?.indices.length ? packMesh(roofs.glass) : undefined,
+    windows: roofs.windows?.indices.length ? packMesh(roofs.windows) : undefined,
     solid: roofs.solid?.indices.length ? packMesh(roofs.solid) : undefined,
     tiles: tiles.length ? tiles : undefined,
     roofDetail: roofs.detail?.indices.length ? packMesh(roofs.detail) : null,
