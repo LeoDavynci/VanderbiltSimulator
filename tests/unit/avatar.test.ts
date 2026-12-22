@@ -2,7 +2,8 @@ import { NullEngine, Scene, TransformNode, Vector3, VertexBuffer } from "@babylo
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { Avatar } from "../../src/player/avatar";
-import { defaultLook, randomLook } from "../../src/player/character";
+import { pieceGeo } from "../../src/player/bodyShapes";
+import { defaultLook, FACE_FIELDS, LOOK_FIELDS, randomLook } from "../../src/player/character";
 import { DISGUISE_IDS } from "../../src/player/disguise";
 import { setHand } from "../../src/player/hand";
 import { mulberry32 } from "../../src/props/ambientMath";
@@ -159,6 +160,53 @@ describe("avatar mesh", () => {
     expect(a.rightHand.parent!.name).toBe("avatarWrist");
     expect(hand.y).toBeGreaterThan(0.6);
     expect(Math.abs(hand.x - 0.21)).toBeLessThan(0.06);
+  });
+  it("shapes the two player silhouettes independently at the hip, waist and shoulder", () => {
+    const width = (female: boolean, y: number) => {
+      const { positions } = pieceGeo(female ? "torso.female" : "torso.male", true);
+      return Math.max(...positions.filter((_, i) => i % 3 === 0 && Math.abs(positions[i + 1]! - y) < 0.035));
+    };
+    expect(width(true, 0)).toBeGreaterThan(width(false, 0));
+    expect(width(true, 0.17)).toBeLessThan(width(false, 0.17));
+    expect(width(true, 0.49)).toBeLessThan(width(false, 0.49));
+  });
+  it("keeps the cup upright through the stride and stows it for emotes", () => {
+    const a = new Avatar(new Scene(new NullEngine()), { ...defaultLook(), cup: 1 }, "player");
+    const cup = a.root.getChildTransformNodes().find((n) => n.name === "avatarCup")!;
+    for (const speed of [0, S.walk, S.sprint]) for (const phase of [0, Math.PI / 2, Math.PI]) {
+      const state = { ...base, player: true, speed, phase };
+      const p = avatarPose({ ...state, cup: true });
+      expect(p.armR).toBe(avatarPose(state).armR);
+      expect(p.curlL).toBe(CONFIG.avatar.hands.grip.mitten);
+      a.apply(p, 0, true);
+      expect(Vector3.TransformNormal(Vector3.Forward(), cup.computeWorldMatrix(true)).y).toBeGreaterThan(0.9);
+    }
+    a.apply(avatarPose({ ...base, player: true, emote: { kind: "clap", elapsed: 0.6 } }));
+    expect(cup.scaling.length()).toBe(0);
+    a.dispose();
+  });
+  it.each([false, true])("keeps every wardrobe option under 3500 triangles in one skinned draw (female %s)", (female) => {
+    const scene = new Scene(new NullEngine());
+    // Start with the heaviest outfit and swap one option at a time, keeping all other accessories on.
+    const full = { ...defaultLook(), bottom: 2, shoes: 1, glasses: 1, hairStyle: 12, hat: 1, brows: 2, headphones: 1, scarf: 1, cup: 1 };
+    for (const { key, options } of [...LOOK_FIELDS, ...FACE_FIELDS]) for (const i of options.keys()) {
+      const a = new Avatar(scene, { ...full, female, [key]: i }, "player");
+      const body = a.meshes[0]!;
+      expect(a.meshes.filter((m) => m.isEnabled())).toEqual([body]);
+      expect(body.subMeshes).toHaveLength(1);
+      expect(body.skeleton).toBeTruthy();
+      expect(body.getTotalIndices() / 3, options[i]).toBeLessThan(3500);
+      expect(body.getVerticesData(VertexBuffer.PositionKind)!.every(Number.isFinite)).toBe(true);
+      a.dispose();
+    }
+  });
+  it("keeps both disguises on their original meshes", () => {
+    const scene = new Scene(new NullEngine());
+    for (const disguise of DISGUISE_IDS) {
+      const a = new Avatar(scene, defaultLook(), "player", disguise);
+      expect(a.player).toBe(false);
+      expect(a.triangles).toBe(new Avatar(scene, defaultLook(), true, disguise).triangles);
+    }
   });
   it("keeps the worst outfit and both special characters within budget", () => {
     const scene = new Scene(new NullEngine()), rng = mulberry32(9);

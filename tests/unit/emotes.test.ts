@@ -65,10 +65,10 @@ describe("emotes", () => {
   });
 });
 
-describe("emotes on the body", () => {
-  const a = new Avatar(new Scene(new NullEngine()));
+describe.each([true, "player"] as const)("emotes on the body (%s)", (model) => {
+  const a = new Avatar(new Scene(new NullEngine()), undefined, model);
   const body = (kind: typeof EMOTES[number], elapsed: number) => {
-    a.apply(avatarPose({ ...standing, emote: { kind, elapsed } }));
+    a.apply(avatarPose({ ...standing, player: a.player, emote: { kind, elapsed } }));
     const nodes = a.root.getChildTransformNodes();
     for (const n of nodes) n.computeWorldMatrix(true);
     const wrists = nodes.filter((n) => n.name === "avatarWrist");
@@ -79,8 +79,9 @@ describe("emotes on the body", () => {
 
   it("claps palm on palm in front of the chest", () => {
     let gap = Infinity, facing = 0;
+    const thickness = a.player ? 0.029 * CONFIG.avatar.player.handScale[0] : 0.028;
     for (let t = 0.3; t < 2.1; t += 0.005) {
-      const b = body("clap", t), d = Vector3.Distance(b.palm(0), b.palm(1)) - 0.028; // the palms are 2.8 cm thick
+      const b = body("clap", t), d = Vector3.Distance(b.palm(0), b.palm(1)) - thickness;
       if (d < gap) { gap = d; facing = Vector3.Dot(b.facing(0), b.facing(1)); expect(b.palm(0).z).toBeGreaterThan(0.25); }
     }
     expect(gap).toBeGreaterThan(-0.005);
