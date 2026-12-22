@@ -1,4 +1,5 @@
-import { MaterialPluginBase, RawTexture, Texture, type BaseTexture, type Scene, type StandardMaterial, type UniformBuffer } from "@babylonjs/core";
+import { RawTexture, Texture, type BaseTexture, type Scene, type StandardMaterial, type UniformBuffer } from "@babylonjs/core";
+import { LatePlugin, type PluginCode, type PluginUniforms } from "./latePlugin";
 import { CONFIG } from "../core/config";
 
 export interface LampPoolMap {
@@ -89,7 +90,7 @@ export function createLampPoolTexture(scene: Scene, map: LampPoolMap): RawTextur
 }
 
 /** Projects smooth streetlight ground pools onto terrain and paths by world position, and lifts characters in lamp pools or shadows, before fog. */
-export class LampPoolPlugin extends MaterialPluginBase {
+export class LampPoolPlugin extends LatePlugin {
   constructor(
     mat: StandardMaterial,
     private tex: RawTexture,
@@ -102,7 +103,7 @@ export class LampPoolPlugin extends MaterialPluginBase {
     this._enable(true);
   }
   getClassName(): string { return "LampPoolPlugin"; }
-  getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string } {
+  protected uniforms(): PluginUniforms {
     return {
       ubo: [
         { name: "lampPoolBounds", size: 4, type: "vec4" },
@@ -121,7 +122,7 @@ export class LampPoolPlugin extends MaterialPluginBase {
     ub.updateFloat4("lampPoolFeet", ...this.state.feet);
     ub.setTexture("lampPoolTex", this.tex);
   }
-  getCustomCode(shaderType: string): { [point: string]: string } | null {
+  protected code(shaderType: string): PluginCode {
     if (shaderType !== "fragment") return null;
     if (this.mode === "character") {
       const C = CONFIG.night.characters;
@@ -205,13 +206,13 @@ export function createLampLightTexture(scene: Scene, map: LampLightMap): RawText
 export const AFTER_LIGHTS = "aggShadow=aggShadow/numLights;";
 
 /** Lights walls, roofs and trees from the baked map of all streetlights. */
-export class LampLightPlugin extends MaterialPluginBase {
+export class LampLightPlugin extends LatePlugin {
   constructor(mat: StandardMaterial, private tex: RawTexture, private map: LampLightMap, private state: LampPoolState) {
     super(mat, "LampLight", 215, {});
     this._enable(true);
   }
   getClassName(): string { return "LampLightPlugin"; }
-  getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string } {
+  protected uniforms(): PluginUniforms {
     return {
       ubo: [{ name: "lampLightBounds", size: 4, type: "vec4" }, { name: "lampLightLevel", size: 4, type: "vec4" }],
       fragment: "uniform vec4 lampLightBounds; uniform vec4 lampLightLevel;",
@@ -225,7 +226,7 @@ export class LampLightPlugin extends MaterialPluginBase {
     ub.updateFloat4("lampLightLevel", this.map.minY, this.map.spanY, this.state.light, 0);
     ub.setTexture("lampLightTex", this.tex);
   }
-  getCustomCode(shaderType: string): { [point: string]: string } | null {
+  protected code(shaderType: string): PluginCode {
     if (shaderType !== "fragment") return null;
     const { range, intensity, color } = CONFIG.lamps.local;
     const R = range.toFixed(2);

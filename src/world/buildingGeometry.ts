@@ -13,6 +13,7 @@ export interface MeshData {
   indices: number[];
   glass?: MeshData; // translucent curtain walls with their own collision layer
   lamps?: MeshData; // Exterior bulbs share one night-only material per scene.
+  windows?: MeshData; // window glass with painted frames, read from the atlas in windowAtlas.ts
   accent?: MeshData; // draw-only stonework with a warm lighting accent at night
   near?: MeshData; // draw-only close-up version of a planted site, cut into tiles that show it only nearby (levelTiles.ts)
   far?: MeshData; // its light stand-in, drawn by the tiles that are not close

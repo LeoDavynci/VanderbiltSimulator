@@ -13,6 +13,7 @@ export interface FacadeOpening {
   y: number;
   width: number;
   height: number;
+  style?: string; // the painted window it stands for, a key of CONFIG.facadeStyles.window
 }
 
 export function doorOpening(door: BuildingEntrance): FacadeOpening {

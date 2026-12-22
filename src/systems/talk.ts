@@ -162,7 +162,7 @@ export class Talk implements System {
     const choices = answers.map((text, i) => ({ key: KEYS[i]!, text }));
     this.current = { who, play: started, speech, line, choices, other: -1, yaw: me.yaw };
     people.faceTo(who, me.x, me.z, duration);
-    caption.show(line.text, speaker.label, line.credit);
+    caption.show(line.text, speaker.label, "department" in speaker ? "Fictional dialogue" : line.credit);
     caption.choices(choices);
     if (this.deps.instant || !speech.words.length) caption.reveal(line.text.length);
     this.picture(ref.avatar()!);

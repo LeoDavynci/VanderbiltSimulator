@@ -485,7 +485,8 @@ export type Species = "broad" | "conifer";
 export type Variant = "green" | "yellow" | "gold" | "orange" | "red";
 /** Pure: autumn trees are picked by position, so the choice does not depend on list order. */
 export function treeVariant(t: { x: number; z: number; genus?: string }): Variant {
-  if (t.genus === "Ginkgo") return "yellow";
+  const always = CONFIG.trees.genusAutumn[t.genus ?? ""];
+  if (always) return always;
   if (CONFIG.trees.evergreenGenera.includes(t.genus ?? "")) return "green";
   const q = hash(t.x * 0.731 + t.z * 1.377), A = CONFIG.trees.autumnFrac;
   return q >= A ? "green" : q < A / 4 ? "yellow" : q < A / 2 ? "gold" : q < (3 * A) / 4 ? "orange" : "red";

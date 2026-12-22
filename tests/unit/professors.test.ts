@@ -1,12 +1,17 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { allAcademicBuildingIds } from "../../shared/professorDepartments";
-import { PROFESSOR_NAMES, PROFESSOR_ROSTER } from "../../shared/professorRoster";
+import { RATED_PROFILES } from "../../shared/professorProfiles";
+import { PROFESSOR_ROSTER } from "../../shared/professorRoster";
+import { DEPARTMENT_LINES } from "../../src/npc/dialogue";
+import { PROFESSOR_PORTRAITS } from "../../src/npc/professorPortraits";
 import {
   chooseLocalNodes, footprintCenter, nearestBuildingSeats, pickActivity,
   pickInitialState, pickSpacedNode, pickSpacedSeat, professorLook,
   selectVisible, shuffleIndices, stepAlongRoute,
 } from "../../src/npc/professorMath";
+import { lookPieces } from "../../src/player/bodyShapes";
+import { normalizeLook } from "../../src/player/character";
 import type { Graph } from "../../src/props/sidewalkGraph";
 
 describe("professor departments and roster", () => {
@@ -25,22 +30,33 @@ describe("professor departments and roster", () => {
     }
   });
 
-  it("has unique IDs, made-up names, and no name twice in a department", () => {
-    expect(PROFESSOR_ROSTER.length).toBeGreaterThanOrEqual(200);
+  it("keeps each rated profile and assigns it a dialogue pool", () => {
+    const profiles = Object.values(RATED_PROFILES).flat();
+    expect(PROFESSOR_ROSTER.map(({ id, name }) => [id, name])).toEqual(profiles);
     expect(new Set(PROFESSOR_ROSTER.map((p) => p.id)).size).toBe(PROFESSOR_ROSTER.length);
-    expect(new Set(PROFESSOR_ROSTER.map((p) => `${p.department}:${p.name}`)).size).toBe(PROFESSOR_ROSTER.length);
-    for (const p of PROFESSOR_ROSTER) expect(PROFESSOR_NAMES).toContain(p.name); // never a real person
+    for (const p of PROFESSOR_ROSTER) expect(DEPARTMENT_LINES[p.dialogueDepartment]?.length, p.department).toBeGreaterThan(0);
   });
 });
 
 describe("professorMath pure helpers", () => {
   it("generates deterministic, faculty-appropriate looks", () => {
-    const a = professorLook(2021744);
-    const b = professorLook(2021744);
+    const { id } = PROFESSOR_ROSTER.find((profile) => !PROFESSOR_PORTRAITS[profile.id])!;
+    const a = professorLook(id);
+    const b = professorLook(id);
     expect(a).toEqual(b);
     expect([1, 2]).toContain(a.top); // polo or long sleeve, never hoodie
     expect(a.hat).toBe(0);
     expect(a.headphones).toBe(0);
+  });
+
+  it("applies portrait options through the avatar's normal rendering path", () => {
+    const rosterIds = new Set(PROFESSOR_ROSTER.map(({ id }) => id));
+    for (const [id, portrait] of Object.entries(PROFESSOR_PORTRAITS)) {
+      expect(rosterIds.has(Number(id))).toBe(true);
+      const look = normalizeLook(professorLook(Number(id)));
+      expect(look).toMatchObject(portrait);
+      if (portrait.facialHair) expect(lookPieces(look).some((p) => p.key === `head.${portrait.facialHair}`)).toBe(true);
+    }
   });
 
   it("picks valid activities respecting available seats and alternate buildings", () => {

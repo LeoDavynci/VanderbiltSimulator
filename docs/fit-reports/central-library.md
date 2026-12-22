@@ -55,3 +55,16 @@ All 9 routes across Library Lawn, elevated SW Patio, North Plaza `200PA`, 21st A
 - `npm run validate:buildings`: PASS (`1117/1117` valid meshes)
 - `npm test`: PASS (`111` test files, `690/690` tests passed).
 - `npm run build`: PASS (`tsc` + Vite built in `713ms`).
+
+## Refinement 2026-12-22 (fixes applied, not re-scored)
+Source: the same three private phone photos as the Divinity School refinement (not committed), checked against the overhead view.
+- Round west plaza (`shared/libraryPlaza.ts`): multi-tone brick, a pebble faced bench wall with a limestone cap, teal, yellow and red bistro furniture. The brick runs up a graded slope to the portal in place of the ramp.
+- Pebble walk from the plaza to Benton Chapel with a spur to the north-west door, clipped ivy, and the bronze tree with its bed on the lawn.
+- North-west arm: bracket lamps in place of banners, double stone base course, copper downpipes. The brick retaining wall that crossed the walk is gone.
+
+Walk check (real movement and collision): plaza to portal 400VB, and walk to the north-west door 400VE, both PASS.
+
+## Still open
+- Bench wall height (0.48 m over the brick) and the bronze tree's height (6 m) are read from one photo each.
+- The small bracket lamps are plain boxes: too far away in the photo to model.
+- Remaining minor items above.

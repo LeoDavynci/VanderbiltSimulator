@@ -24,6 +24,7 @@ import { LETTERS_LINES } from "./professors/letters";
 import { ARTS_LINES } from "./professors/arts";
 import { CULTURE_LINES } from "./professors/culture";
 import { OWEN_LINES } from "./professors/owen";
+import { PROGRAM_LINES } from "./professors/programs";
 
 /** What kind of student someone is. Each has their own things to talk about. */
 export const PERSONAS: readonly { readonly label: string; readonly lines: readonly Turn[] }[] = [
@@ -48,6 +49,7 @@ export const PERSONAS: readonly { readonly label: string; readonly lines: readon
 /** By department name, as in shared/professorDepartments.ts. */
 export const DEPARTMENT_LINES: Readonly<Record<string, readonly Turn[]>> = {
   ...STEM_LINES, ...ENGINEERING_LINES, ...LIFE_LINES, ...SOCIETY_LINES, ...LETTERS_LINES, ...ARTS_LINES, ...CULTURE_LINES, ...OWEN_LINES,
+  ...PROGRAM_LINES,
 };
 
 export { ACTIVITY_LINES, WEATHER_LINES } from "./moment";
