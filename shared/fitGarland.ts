@@ -211,6 +211,7 @@ export const GARLAND: Massing = {
   boulders: GARLAND_SITE.boulders,
   tufts: GARLAND_SITE.tufts,
   gardenKit: GARLAND_SITE.gardenKit,
+  plants: GARLAND_SITE.plants,
   patioTables: GARLAND_SITE.patioTables,
   signs: GARLAND_SITE.signs,
   groundPaint: GARLAND_SITE.groundPaint,

@@ -10,6 +10,7 @@ import { addBoulder, type BoulderKind } from "./boulderGeometry";
 import { addGardenStone, isGardenStone } from "./gardenStones";
 import { addGrassTuft } from "./grassTufts";
 import { addGardenKit } from "./gardenFurniture";
+import { addGardenPatch, addGardenPlant } from "./gardenPlants";
 import { addMedicalDrive } from "./medicalDrive";
 import { addEskind } from "./eskindExterior";
 import { addLangford } from "./langfordExterior";
@@ -970,6 +971,11 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   for (const t of mass.tufts ?? []) { // opt-in grass tufts (Garland rock garden)
     const [x, z] = gridPoint(mass.grid, t.u, t.w);
     addGrassTuft(roofs, { x, y: plantingAt(x, z), z, height: t.h, radius: t.r, seed: t.seed, dry: t.dry });
+  }
+  for (const p of mass.plants ?? []) { // opt-in planted beds: trees, shrubs, grasses and litter (Garland rock garden)
+    yield;
+    if ("points" in p) addGardenPatch(roofs, mass.grid, p, plantingAt);
+    else addGardenPlant(roofs, mass.grid, p, plantingAt);
   }
   for (const panel of panels) addFeatureWindow(roofs, panel);
   for (const sl of slabs) {

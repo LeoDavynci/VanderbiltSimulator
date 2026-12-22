@@ -393,10 +393,10 @@ export const CONFIG = {
       },
       // loose cover scattered on the beds: pieces per square meter, length, width and lift range in meters, colours
       litter: {
-        pineStraw: { perM2: 60, length: 0.26, width: 0.019, lift: 0.02, colors: [[0.55, 0.36, 0.25], [0.47, 0.29, 0.2], [0.29, 0.18, 0.13], [0.62, 0.45, 0.32]] },
-        leafLitter: { perM2: 20, length: 0.12, width: 0.05, lift: 0.02, colors: [[0.47, 0.33, 0.22], [0.29, 0.21, 0.15], [0.52, 0.4, 0.28], [0.42, 0.26, 0.17], [0.47, 0.39, 0.3]] },
-        sedgeLawn: { perM2: 12, length: 0.42, width: 0.09, lift: 0.035, colors: [[0.62, 0.62, 0.24], [0.4, 0.45, 0.17], [0.72, 0.68, 0.34], [0.34, 0.38, 0.15]] },
-        planterSoil: { perM2: 11, length: 0.14, width: 0.09, lift: 0.02, colors: [[0.5, 0.36, 0.26], [0.27, 0.18, 0.13], [0.58, 0.42, 0.3]] },
+        pineStraw: { perM2: 14, length: 0.26, width: 0.019, lift: 0.02, colors: [[0.55, 0.36, 0.25], [0.47, 0.29, 0.2], [0.29, 0.18, 0.13], [0.62, 0.45, 0.32]] },
+        leafLitter: { perM2: 6, length: 0.12, width: 0.05, lift: 0.02, colors: [[0.47, 0.33, 0.22], [0.29, 0.21, 0.15], [0.52, 0.4, 0.28], [0.42, 0.26, 0.17], [0.47, 0.39, 0.3]] },
+        sedgeLawn: { perM2: 4, length: 0.42, width: 0.09, lift: 0.035, colors: [[0.62, 0.62, 0.24], [0.4, 0.45, 0.17], [0.72, 0.68, 0.34], [0.34, 0.38, 0.15]] },
+        planterSoil: { perM2: 5, length: 0.14, width: 0.09, lift: 0.02, colors: [[0.5, 0.36, 0.26], [0.27, 0.18, 0.13], [0.58, 0.42, 0.3]] },
       },
       wallFoot: 0.35, // walls reach this far under the terrain
       // proud: how far the stone faces stand off the body. courses are pairs of heights: a tall stone fills a pair one time in `tall`.
@@ -791,10 +791,91 @@ export const CONFIG = {
       silver: [0.62, 0.64, 0.64, 1] as const, bin: [0.075, 0.075, 0.085, 1] as const, white: [0.86, 0.87, 0.87, 1] as const,
     },
   },
+  // Garden plants (opt-in Massing.plants, src/world/gardenPlants.ts), December colors read by eye from the 2026-12-18 walking video.
+  // Meters and shares. bedLift stands plants and litter on the bed surface; skyLean tips leaf normals up so thin leaves light evenly.
+  gardenPlants: {
+    bedLift: 0.1, matDrop: 0.03, skyLean: 0.55, jitter: 0.3, fold: 0.18, moundBody: [7, 3], plainLeaf: 0.18, flowerSize: 0.034, plumeSize: 0.014,
+    tree: { segments: 2, wander: 0.16, twigFrom: 0.25, twigTurn: 0.75, twigLength: 0.42, twigR: 0.007, stemFoot: 0.09, stemSpread: 0.34, lean: 0.03, limbGirth: 0.5 },
+    // stems, first fork, trunk radius per meter, limbs, twigs per limb, sprigs per twig, limb rise low and high, sweep, crown profile.
+    trees: {
+      bareTree: { stems: 1, fork: 0.26, girth: 0.0125, limbs: 17, twigs: 7, sprigs: 2, rise: [38, 66], sweep: 0.55, profile: [0.8, 1, 0.42],
+        bark: [0.6, 0.55, 0.47], twig: [0.5, 0.37, 0.32], leaves: 0, leaf: [0.08, 0.04], hang: 0.5, colors: [[0.6, 0.3, 0.2]] },
+      paleTree: { stems: 1, fork: 0.22, girth: 0.0135, limbs: 15, twigs: 6, sprigs: 2, rise: [30, 68], sweep: 0.7, profile: [1, 0.95, 0.4],
+        bark: [0.72, 0.68, 0.6], twig: [0.66, 0.59, 0.51], leaves: 0, leaf: [0.08, 0.04], hang: 0.5, colors: [[0.6, 0.3, 0.2]] },
+      redleafTree: { stems: 3, fork: 0.18, girth: 0.01, limbs: 15, twigs: 6, sprigs: 1, rise: [40, 66], sweep: 0.5, profile: [0.8, 1, 0.5],
+        bark: [0.66, 0.6, 0.52], twig: [0.58, 0.48, 0.41], leaves: 34, leaf: [0.15, 0.09], hang: 0.8, colors: [[0.72, 0.24, 0.26], [0.78, 0.36, 0.32], [0.62, 0.74, 0.16], [0.6, 0.2, 0.2]] },
+      yellowTree: { stems: 1, fork: 0.24, girth: 0.0115, limbs: 16, twigs: 6, sprigs: 1, rise: [22, 62], sweep: 0.35, profile: [1, 0.95, 0.4],
+        bark: [0.53, 0.46, 0.38], twig: [0.55, 0.44, 0.33], leaves: 90, leaf: [0.09, 0.05], hang: 0.5, colors: [[0.76, 0.58, 0.16], [0.68, 0.5, 0.18], [0.56, 0.36, 0.16], [0.7, 0.62, 0.24]] },
+      orangeTree: { stems: 1, fork: 0.33, girth: 0.0125, limbs: 16, twigs: 6, sprigs: 2, rise: [14, 60], sweep: 0.35, profile: [1, 0.85, 0.35],
+        bark: [0.7, 0.65, 0.56], twig: [0.58, 0.5, 0.43], leaves: 110, leaf: [0.16, 0.09], hang: 0.6, low: 0.42, colors: [[0.78, 0.42, 0.16], [0.7, 0.3, 0.16], [0.8, 0.54, 0.22], [0.62, 0.2, 0.18]] },
+      goldTree: { stems: 1, fork: 0.5, girth: 0.0095, limbs: 6, twigs: 3, sprigs: 0, rise: [35, 65], sweep: 0.4, profile: [0.8, 1, 0.6],
+        bark: [0.58, 0.5, 0.42], twig: [0.52, 0.42, 0.34], leaves: 42, leaf: [0.24, 0.13], hang: 0.7, colors: [[0.9, 0.56, 0.1], [0.84, 0.44, 0.1], [0.88, 0.7, 0.18]] },
+      magnolia: { stems: 4, fork: 0.24, girth: 0.0105, limbs: 24, twigs: 4, sprigs: 0, rise: [28, 60], sweep: 0.45, profile: [0.75, 1, 0.55],
+        bark: [0.86, 0.83, 0.76], twig: [0.52, 0.58, 0.38], leaves: 235, leaf: [0.24, 0.1], hang: 0.12, colors: [[0.3, 0.5, 0.16], [0.4, 0.6, 0.22], [0.5, 0.68, 0.3], [0.22, 0.4, 0.14]] },
+      greenTree: { stems: 3, fork: 0.12, girth: 0.0095, limbs: 24, twigs: 5, sprigs: 0, rise: [18, 58], sweep: 0.4, profile: [1, 0.95, 0.5],
+        bark: [0.6, 0.56, 0.48], twig: [0.42, 0.44, 0.28], leaves: 235, leaf: [0.29, 0.13], hang: 0.15, colors: [[0.28, 0.48, 0.16], [0.38, 0.58, 0.2], [0.5, 0.68, 0.26], [0.2, 0.36, 0.13]] },
+      dogwood: { stems: 1, fork: 0.24, girth: 0.014, limbs: 12, twigs: 5, sprigs: 1, rise: [30, 52], sweep: 0.2, profile: [0.85, 1.1, 0.9],
+        bark: [0.72, 0.68, 0.61], twig: [0.6, 0.52, 0.46], leaves: 330, leaf: [0.165, 0.11], hang: 0.75, colors: [[0.46, 0.58, 0.18], [0.58, 0.68, 0.26], [0.36, 0.48, 0.15], [0.66, 0.68, 0.3], [0.72, 0.36, 0.2]], tips: [0.74, 0.32, 0.22] },
+      tieredTree: { stems: 1, fork: 0.24, girth: 0.012, limbs: 12, twigs: 6, sprigs: 0, rise: [4, 34], sweep: -0.1, profile: [1, 0.8, 0.3],
+        bark: [0.42, 0.34, 0.26], twig: [0.32, 0.38, 0.2], leaves: 210, leaf: [0.18, 0.055], hang: 0.35, colors: [[0.2, 0.4, 0.17], [0.27, 0.48, 0.2], [0.35, 0.54, 0.23], [0.15, 0.31, 0.13]] },
+      purpleTree: { stems: 1, fork: 0.3, girth: 0.0135, limbs: 16, twigs: 5, sprigs: 0, rise: [24, 66], sweep: 0.4, profile: [1, 0.95, 0.42],
+        bark: [0.56, 0.47, 0.4], twig: [0.38, 0.27, 0.26], leaves: 300, leaf: [0.17, 0.11], hang: 0.7, colors: [[0.33, 0.2, 0.23], [0.27, 0.16, 0.19], [0.41, 0.26, 0.27], [0.46, 0.33, 0.31]] },
+      yellowShrub: { stems: 6, fork: 0.12, girth: 0.0055, limbs: 24, twigs: 5, sprigs: 0, rise: [48, 72], sweep: 0.35, profile: [0.8, 1.1, 0.95],
+        bark: [0.56, 0.47, 0.33], twig: [0.62, 0.51, 0.27], leaves: 250, leaf: [0.21, 0.13], hang: 0.2, colors: [[0.78, 0.68, 0.24], [0.7, 0.6, 0.2], [0.62, 0.62, 0.24], [0.82, 0.62, 0.22]] },
+    },
+    // Leafy domes. lift points the leaves out of the dome, core is the shaded inside.
+    mounds: {
+      redMound: { leaves: 190, leaf: [0.17, 0.09], lift: 0.5, body: 0.62, core: [0.24, 0.09, 0.09], colors: [[0.56, 0.12, 0.16], [0.68, 0.18, 0.2], [0.42, 0.1, 0.13], [0.74, 0.26, 0.22], [0.36, 0.28, 0.14]] },
+      burgundyMound: { leaves: 170, leaf: [0.19, 0.13], lift: 0.45, body: 0.66, core: [0.22, 0.07, 0.1], colors: [[0.5, 0.11, 0.2], [0.62, 0.17, 0.27], [0.4, 0.09, 0.16], [0.7, 0.24, 0.32]] },
+      aster: { leaves: 130, leaf: [0.125, 0.075], lift: 0.4, body: 0.74, core: [0.12, 0.2, 0.09], colors: [[0.24, 0.4, 0.16], [0.31, 0.48, 0.2], [0.19, 0.33, 0.13]], flowers: 120, flower: [0.66, 0.57, 0.86] },
+      asterGreen: { leaves: 130, leaf: [0.125, 0.075], lift: 0.4, body: 0.74, core: [0.12, 0.2, 0.09], colors: [[0.24, 0.42, 0.16], [0.33, 0.51, 0.2], [0.19, 0.34, 0.13]], flowers: 9, flower: [0.66, 0.57, 0.86] },
+      evergreen: { leaves: 195, leaf: [0.16, 0.1], lift: 0.5, body: 0.6, core: [0.15, 0.25, 0.09], colors: [[0.29, 0.45, 0.17], [0.38, 0.55, 0.21], [0.47, 0.63, 0.27], [0.22, 0.36, 0.13]] },
+      juniper: { leaves: 60, leaf: [0.3, 0.1], lift: 0.4, core: [0.1, 0.17, 0.08], colors: [[0.2, 0.36, 0.14], [0.28, 0.46, 0.19], [0.36, 0.53, 0.24], [0.14, 0.27, 0.11]] },
+      brownMound: { leaves: 140, leaf: [0.15, 0.065], lift: 0.55, body: 0.7, core: [0.25, 0.18, 0.13], colors: [[0.45, 0.32, 0.23], [0.54, 0.39, 0.27], [0.37, 0.26, 0.2], [0.42, 0.4, 0.24]] },
+      russetMound: { leaves: 130, leaf: [0.15, 0.075], lift: 0.5, body: 0.7, core: [0.27, 0.19, 0.11], colors: [[0.52, 0.29, 0.18], [0.58, 0.37, 0.21], [0.43, 0.28, 0.17], [0.42, 0.44, 0.19], [0.36, 0.4, 0.17], [0.56, 0.2, 0.18]] },
+      abelia: { leaves: 100, leaf: [0.11, 0.07], lift: 0.35, core: [0.24, 0.25, 0.12], colors: [[0.46, 0.5, 0.24], [0.8, 0.76, 0.56], [0.72, 0.68, 0.42], [0.84, 0.5, 0.18], [0.36, 0.4, 0.2]], tips: [0.84, 0.72, 0.52] },
+      heather: { leaves: 75, leaf: [0.11, 0.045], lift: 0.6, core: [0.24, 0.16, 0.16], colors: [[0.44, 0.27, 0.27], [0.52, 0.34, 0.32], [0.4, 0.36, 0.24]] },
+    },
+    grasses: {
+      switchgrass: { blades: 19, width: 0.015, lean: 0.2, minHeight: 0.5, root: [0.44, 0.34, 0.18], colors: [[0.78, 0.6, 0.33], [0.7, 0.52, 0.28], [0.84, 0.69, 0.42]], plumes: 7, plume: [0.72, 0.56, 0.38] },
+      aromatic: { blades: 18, width: 0.012, lean: 0.3, minHeight: 0.55, root: [0.34, 0.3, 0.2], colors: [[0.5, 0.46, 0.32], [0.42, 0.42, 0.28], [0.58, 0.5, 0.36]], plumes: 8, plume: [0.52, 0.46, 0.4] },
+      rosemary: { blades: 44, width: 0.014, lean: 0.34, minHeight: 0.55, root: [0.12, 0.2, 0.1], colors: [[0.24, 0.4, 0.2], [0.32, 0.48, 0.25], [0.19, 0.33, 0.16]] },
+      sedgeLawn: { blades: 9, width: 0.018, lean: 0.95, minHeight: 0.6, root: [0.28, 0.34, 0.1], colors: [[0.62, 0.64, 0.22], [0.54, 0.6, 0.2], [0.7, 0.68, 0.28], [0.44, 0.55, 0.18]] },
+      sedge: { blades: 13, width: 0.011, lean: 0.85, minHeight: 0.5, root: [0.36, 0.36, 0.15], colors: [[0.58, 0.6, 0.28], [0.68, 0.64, 0.34], [0.46, 0.54, 0.22]] },
+      tanTuft: { blades: 14, width: 0.019, lean: 0.8, minHeight: 0.5, root: [0.36, 0.25, 0.13], colors: [[0.68, 0.52, 0.31], [0.6, 0.44, 0.25], [0.75, 0.61, 0.38], [0.55, 0.52, 0.27]] },
+      liriope: { blades: 11, width: 0.023, lean: 0.75, minHeight: 0.6, root: [0.14, 0.24, 0.09], colors: [[0.28, 0.46, 0.18], [0.36, 0.54, 0.23], [0.22, 0.38, 0.15]] },
+    },
+    hydrangea: { stems: 9, leaves: 5, size: 0.25, stemR: 0.009, stem: [0.42, 0.31, 0.24], greenShare: 0.4,
+      lobes: [[-0.42, 0], [-0.14, 0.45], [0.08, 0.2], [0.34, 0.36], [0.68, 0], [0.34, -0.36], [0.08, -0.2], [-0.14, -0.45]],
+      red: [[0.44, 0.11, 0.17], [0.54, 0.13, 0.2], [0.35, 0.1, 0.15], [0.7, 0.12, 0.22], [0.5, 0.2, 0.24]], green: [[0.42, 0.52, 0.18], [0.6, 0.62, 0.24], [0.62, 0.38, 0.2]] },
+    fern: { fronds: 7, pairs: 6, width: 0.085, colors: [[0.36, 0.54, 0.19], [0.45, 0.62, 0.23], [0.28, 0.45, 0.15], [0.56, 0.62, 0.24]] },
+    twigShrub: { stems: 16, forks: 3, r: 0.007, colors: [[0.5, 0.38, 0.32], [0.6, 0.5, 0.42], [0.44, 0.32, 0.28]] },
+    sprout: { leaves: 8, size: 0.2, stem: [0.46, 0.36, 0.26], color: [0.72, 0.9, 0.16], dead: [0.86, 0.38, 0.18] },
+    // Low leafy carpets, one cluster of leaves per spot.
+    cover: {
+      groundcover: { leaves: 8, size: 0.165, wide: 0.7, spread: 0.2, height: 0.24, colors: [[0.16, 0.33, 0.14], [0.22, 0.42, 0.18], [0.3, 0.5, 0.23], [0.13, 0.27, 0.12]] },
+      cranesbill: { leaves: 7, size: 0.12, wide: 0.9, spread: 0.17, height: 0.13, colors: [[0.34, 0.5, 0.18], [0.44, 0.56, 0.22], [0.27, 0.4, 0.15], [0.52, 0.32, 0.18], [0.56, 0.2, 0.16]] },
+    },
+    // Spot spacing on a jittered grid (density on a patch divides it), and default clump size.
+    patches: {
+      switchgrass: { step: 0.46, scatter: 0.7, height: 1.05, radius: 0.36 }, aromatic: { step: 0.5, scatter: 0.7, height: 0.85, radius: 0.36 },
+      rosemary: { step: 0.4, scatter: 0.6, height: 0.7, radius: 0.3 }, sedgeLawn: { step: 0.25, scatter: 0.9, height: 0.24, radius: 0.26 },
+      sedge: { step: 0.7, scatter: 0.9, height: 0.27, radius: 0.16 }, tanTuft: { step: 0.47, scatter: 0.25, height: 0.27, radius: 0.18 },
+      liriope: { step: 0.4, scatter: 0.6, height: 0.36, radius: 0.24 }, groundcover: { step: 0.27, scatter: 0.9 }, cranesbill: { step: 0.27, scatter: 0.9 },
+      straw: { step: 0.11, scatter: 1 }, mulch: { step: 0.345, scatter: 1 }, leaves: { step: 0.335, scatter: 1 }, paleLeaves: { step: 0.25, scatter: 1 },
+    },
+    // Straw: pine needle bundles in combed swirls. Mulch: short brown straw and bark flecks. width is half the sliver.
+    litter: {
+      straw: { length: 0.27, width: 0.009, lift: 0, pile: 0.09, tilt: 0.5, cross: 1.7, mat: { cell: 0.3, rise: 0.06, colors: [[0.5, 0.28, 0.16], [0.58, 0.33, 0.19], [0.43, 0.23, 0.13]] }, colors: [[0.62, 0.35, 0.19], [0.72, 0.44, 0.25], [0.5, 0.26, 0.14], [0.8, 0.54, 0.33], [0.4, 0.2, 0.11]] },
+      mulch: { length: 0.15, width: 0.012, lift: 0, pile: 0.025, tilt: 0.3, cross: 3, mat: { cell: 0.5, rise: 0.035, colors: [[0.42, 0.3, 0.21], [0.45, 0.33, 0.24], [0.39, 0.27, 0.19]] }, colors: [[0.47, 0.33, 0.23], [0.58, 0.43, 0.31], [0.34, 0.22, 0.15], [0.68, 0.54, 0.4], [0.27, 0.18, 0.13]] },
+      leaf: 0.12, leaves: [[0.6, 0.4, 0.23], [0.5, 0.28, 0.15], [0.7, 0.51, 0.32], [0.4, 0.23, 0.15], [0.74, 0.42, 0.18], [0.56, 0.16, 0.14]],
+      paleLeaf: 0.22, paleLeaves: [[0.84, 0.76, 0.75], [0.74, 0.64, 0.64], [0.9, 0.85, 0.82], [0.6, 0.48, 0.44]],
+    },
+  },
   trees: {
     // Surveyed and lidar trees are dropped inside these boxes (building grid frame) and replaced by the planted list.
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
-    // Garland Hall north approach (last box): IMG_0901 shows only young planted trees between the curtain wall and the walk.
+    // Garland Hall (the three 6.6 boxes): the 2025 rock garden, plaza and terrace replaced everything the older survey has there.
     clearings: [
       { grid: 6.6, u: [-135, -123.6], w: [101.6, 111.6] }, // "Condition of Man" and its bed: a lidar tree on the walk, and a survey redbud drawn as a shade tree (replanted below)
       { grid: 60.4, u: [-460, -447], w: [-46, -29] }, // KKG stair and garden
@@ -904,7 +985,7 @@ export const CONFIG = {
       { grid: 5.9, u: [-367.3, -365.3], w: [4, 19] },
       { grid: 5.9, u: [-367.3, -359], w: [12, 36.4] },
       { grid: 5.9, u: [-359, -320], w: [33.8, 36.4] },
-      { grid: 5.5, u: [-392, -300], w: [153, 190] }, { grid: 5.5, u: [-446, -392], w: [108, 156] }, { grid: 6.2, u: [-334, -295], w: [262, 299] }, { grid: 6.2, u: [-367.5, -326], w: [212, 246] }, { grid: 6.2, u: [-368, -357], w: [246, 296] }, { grid: 5.5, u: [-314, -291], w: [105, 200] }, { grid: 5.5, u: [-360, -336], w: [206, 215] }, { grid: 5.5, u: [-366, -338], w: [83, 112] }, { grid: 96.5, u: [238, 266.5], w: [66, 94] }, { grid: 96.5, u: [270, 292], w: [131, 156] }, { grid: 6.6, u: [-150, -134], w: [141.5, 161] }, { grid: 9.2, u: [-492, -415], w: [-536, -424] }, { grid: 9.2, u: [-665, -478], w: [-552, -402] }, { grid: 9.2, u: [-575, -528], w: [-385, -358] }, { grid: 60.7, u: [-575, -534], w: [200, 224] }, { grid: 60.7, u: [-506, -497], w: [135, 166] }, { grid: 5.6, u: [-281, -270], w: [215, 224] }, { grid: 59, u: [-88.5, -81.5], w: [54.0, 77.5] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[],
+      { grid: 5.5, u: [-392, -300], w: [153, 190] }, { grid: 5.5, u: [-446, -392], w: [108, 156] }, { grid: 6.2, u: [-334, -295], w: [262, 299] }, { grid: 6.2, u: [-367.5, -326], w: [212, 246] }, { grid: 6.2, u: [-368, -357], w: [246, 296] }, { grid: 5.5, u: [-314, -291], w: [105, 200] }, { grid: 5.5, u: [-360, -336], w: [206, 215] }, { grid: 5.5, u: [-366, -338], w: [83, 112] }, { grid: 96.5, u: [238, 266.5], w: [66, 94] }, { grid: 96.5, u: [270, 292], w: [131, 156] }, { grid: 6.6, u: [-208, -134], w: [142, 167] }, { grid: 6.6, u: [-150, -137], w: [141, 142] }, { grid: 6.6, u: [-206, -196], w: [137, 142] }, { grid: 9.2, u: [-492, -415], w: [-536, -424] }, { grid: 9.2, u: [-665, -478], w: [-552, -402] }, { grid: 9.2, u: [-575, -528], w: [-385, -358] }, { grid: 60.7, u: [-575, -534], w: [200, 224] }, { grid: 60.7, u: [-506, -497], w: [135, 166] }, { grid: 5.6, u: [-281, -270], w: [215, 224] }, { grid: 59, u: [-88.5, -81.5], w: [54.0, 77.5] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[],
     // Hand placed trees and bushes, all on green: grid, u, w, height m, crown radius m.
     planted: [
       // The tall stand in the middle patio bed.
@@ -965,17 +1046,7 @@ export const CONFIG = {
       ...[-60, -40, -20, 0, 20, 45, 230, 250, 270, 290].map((b, i): [number, number, number, number, number] => [5.5, -309.8 + (13 + (i % 2)) * Math.cos((b * Math.PI) / 180), 95.6 + (13 + (i % 2)) * Math.sin((b * Math.PI) / 180), 0.8 + (i % 3) * 0.2, 1]),
       // Shrubs in the fenced garden west of the Mathematics entry.
       ...([[-302.5, 122], [-300, 125.5], [-302.5, 127], [-298, 122.5]] as const).map(([u, w], i): [number, number, number, number, number] => [5.5, u, w, 1.1 + (i % 3) * 0.4, 0.9]),
-      // Garland Hall north approach and east strip (web IMG_0901): young trees in the pine-straw beds, low shrubs along the
-      // pavilion, ornamental grasses and ferns in the west half of the corner bed (its east half is kept clear for boulders),
-      // and young trees and low shrubs in the strip along the red wing. Positions are estimates.
-      [6.6, -142.8, 152.3, 5.5, 1.5], [6.6, -142.4, 142.3, 5, 1.3], [6.6, -137.2, 140.6, 5.5, 1.5],
-      [6.6, -147.4, 162.1, 4.5, 1.2], // young tree over the limestone pillar at the corner by the curved walk (IMG_0901)
-      ...[127, 130, 133, 136].map((w): [number, number, number, number, number] => [6.6, -140, w, 0.9, 0.6]),
-      ...([[-143.8, 142.4], [-139.4, 138.8], [-136.4, 141.4], [-135, 145], [-138.6, 144.1]] as const).map(([u, w]): [number, number, number, number, number] => [6.6, u, w, 0.9, 0.6]),
-      ...([[-143.6, 151.2], [-141, 151.4], [-139.4, 153.2], [-143.8, 154.2], [-141.6, 154.8]] as const).map(([u, w], i): [number, number, number, number, number] => [6.6, u, w, 0.5 + (i % 2) * 0.15, 0.45]),
-      // East rain garden grasses are Massing tufts (shared/garlandGarden); planted entries are at least 1.3 m.
-      // North approach: more low shrubs and ferns in the pine-straw beds (round 4 validator, IMG_0901).
-      ...([[-140, 128.5], [-140, 131.5], [-139.8, 134.4], [-137, 138.2], [-136, 143.2], [-135, 141]] as const).map(([u, w], i): [number, number, number, number, number] => [6.6, u, w, 0.7 + (i % 3) * 0.12, 0.5]),
+      // Garland Hall: the rock garden, plaza and terrace planting is Massing.plants (shared/garlandGarden/plants.ts).
       // Owen court (u5, u6): small multi stem trees in the grass ring and low liriope clumps, inside the clearing above.
       [96.5, 261.2, 73.1, 7.5, 2.3], [96.5, 262.9, 79.7, 7, 2.2], [96.5, 260.6, 87.0, 7.8, 2.3], [96.5, 253.7, 90.5, 7.2, 2.2], [96.5, 243.8, 85.9, 7.6, 2.3], [96.5, 242.0, 79.0, 7, 2.1],
       [96.5, 261.2, 76.1, 1.2, 0.8], [96.5, 256.9, 87.5, 1.2, 0.8], [96.5, 250.4, 89.0, 1.2, 0.8], [96.5, 243.5, 81.7, 1.2, 0.8],

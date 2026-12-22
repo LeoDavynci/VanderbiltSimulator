@@ -15,6 +15,6 @@ export const GARLAND_SITE = {
   gardenKit: collect("gardenKit"),
   pavements: collect("pavements"), slabs: collect("slabs"), stairs: collect("stairs"), ramps: collect("ramps"),
   pathRamps: collect("pathRamps"), fences: collect("fences"), groundRails: collect("groundRails"), beams: collect("beams"),
-  boulders: collect("boulders"), tufts: collect("tufts"), patioTables: collect("patioTables"), signs: collect("signs"),
+  boulders: collect("boulders"), tufts: collect("tufts"), plants: collect("plants"), patioTables: collect("patioTables"), signs: collect("signs"),
   groundPaint: collect("groundPaint"), pavingCourses: collect("pavingCourses"), gardenWalls: collect("gardenWalls"),
 } satisfies Required<GardenPart>;
