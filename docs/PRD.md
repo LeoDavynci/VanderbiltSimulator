@@ -58,6 +58,7 @@ The core loop is free exploration: pick a mode, move through the campus, find pl
 - Place discovery: the map shows "?" on a building until you have walked up to it, then its name. No separate log. The settings Profile tab counts places found alongside your other statistics.
 - Photo mode: free camera, depth of field, hide the HUD.
 - Optional goals later: acorn hunt as the squirrel, delivery route on the scooter.
+- Multiplayer tag: invite a nearby player, punch to pass "it", stay inside the ring, on foot only. A round is one minute and whoever is "it" at the end loses; anyone leaving ends it.
 
 **Camera.** Switch between first and third person at any time, third person by default, including while riding. Squirrel gets a lower, closer camera.
 

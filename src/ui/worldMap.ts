@@ -343,7 +343,8 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     g.font = "bold 12px Barlow, system-ui, sans-serif"; g.textBaseline = "alphabetic";
     for (const o of host.others()) {
       const [x, y] = at(o.x, o.z);
-      g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fillStyle = playerColor(o.id); g.fill(); g.lineWidth = 2; g.strokeStyle = "#fff"; g.stroke();
+      g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fillStyle = o.tag ? CONFIG.tag.color : playerColor(o.id); g.fill(); g.lineWidth = 2; g.strokeStyle = "#fff"; g.stroke();
+      if (o.tag) { g.beginPath(); g.arc(x, y, 11, 0, Math.PI * 2); g.strokeStyle = CONFIG.tag.color; g.stroke(); }
       text(o.name, x, y - 13); // the name floats over the dot
     }
     const [qx, qy] = at(p.x, p.z);

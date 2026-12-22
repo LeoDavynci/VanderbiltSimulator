@@ -196,7 +196,7 @@ export class Minimap implements System {
     const p = this.pose();
     const wp = this.waypoint(), rt = this.route(), others = this.others();
     let otherKey = "";
-    for (const o of others) otherKey += `${o.id}:${Math.round(o.x)},${Math.round(o.z)};`;
+    for (const o of others) otherKey += `${o.id}:${Math.round(o.x)},${Math.round(o.z)}${o.tag ? "!" : ""};`;
     const key = `${Math.round(p.x * 2)},${Math.round(p.z * 2)},${Math.round(p.yaw * 50)},${Math.round(p.camYaw * 50)},${this.zoomLevel},${wp ? `${Math.round(wp.x)},${Math.round(wp.z)}` : ""},${rt ? rt.pts.length : 0},${otherKey}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
@@ -218,7 +218,9 @@ export class Minimap implements System {
       g.save(); g.translate(R + m.x * at, R + m.y * at); draw(r); g.restore();
     };
     for (const o of others) {
-      mark(o.x - p.x, o.z - p.z, (r) => { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fillStyle = playerColor(o.id); g.fill(); g.lineWidth = W * 0.012; g.strokeStyle = "#fff"; g.stroke(); }, 0.04);
+      mark(o.x - p.x, o.z - p.z, (r) => { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fillStyle = o.tag ? CONFIG.tag.color : playerColor(o.id); g.fill(); g.lineWidth = W * 0.012; g.strokeStyle = "#fff"; g.stroke();
+        if (o.tag) { g.beginPath(); g.arc(0, 0, r * 1.6, 0, Math.PI * 2); g.strokeStyle = CONFIG.tag.color; g.stroke(); }
+      }, o.tag ? 0.05 : 0.04);
     }
     if (wp) {
       mark(wp.x - p.x, wp.z - p.z, (r) => {
