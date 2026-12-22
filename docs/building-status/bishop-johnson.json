@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-22",
+  "places": [
+    {
+      "name": "Bishop Joseph Johnson Center",
+      "buildings": ["way/544597161"],
+      "score": 42,
+      "pushes": ["Dec 22: fit/power-house-cluster, fixes applied, not re-scored"]
+    }
+  ]
+}

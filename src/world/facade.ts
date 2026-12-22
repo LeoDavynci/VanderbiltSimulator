@@ -124,6 +124,17 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
     }
     return;
   }
+  if (k.wall in FS.plantWalls) { // opt-in: Power House cluster ribs, boards, panel joints, slats and open brick
+    const p: { count: number; width: number; across: boolean; dots?: number } = FS.plantWalls[k.wall as keyof typeof FS.plantWalls];
+    const pitch = cell / p.count, line = Math.max(1, pitch * p.width), dot = cell / (p.dots ?? 1);
+    ctx.fillStyle = css(pal.line);
+    for (let i = 0; i < p.count * F.tileBays; i++) {
+      if (p.dots) for (let j = 0; j < p.dots * F.tileBays; j++) ctx.fillRect((j + (i % 2) / 2) * dot, i * pitch, dot / 2, line);
+      else if (p.across) ctx.fillRect(0, i * pitch, size, line);
+      else ctx.fillRect(i * pitch, 0, line, size);
+    }
+    return;
+  }
   if (k.wall === "sportsplex_metal") {
     // Corrugated vertical ribbing on Sportsplex upper metal walls and barrel ends.
     const rib = Math.max(4, Math.round(size / 28));
