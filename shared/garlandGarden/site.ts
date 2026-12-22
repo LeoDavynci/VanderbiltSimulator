@@ -7,4 +7,4 @@ export const GARDEN_GRID = 6.6;
 
 /** The Massing lists a garden part may add to. */
 export type GardenPart = Partial<Pick<Massing, "pavements" | "slabs" | "stairs" | "ramps" | "pathRamps" | "fences" | "groundRails" | "beams"
-  | "boulders" | "tufts" | "patioTables" | "signs" | "groundPaint">>;
+  | "boulders" | "tufts" | "plants" | "patioTables" | "signs" | "groundPaint">>;

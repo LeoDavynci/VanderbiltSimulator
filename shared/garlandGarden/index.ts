@@ -14,6 +14,6 @@ function collect<K extends keyof GardenPart>(key: K): NonNullable<GardenPart[K]>
 export const GARLAND_SITE = {
   pavements: collect("pavements"), slabs: collect("slabs"), stairs: collect("stairs"), ramps: collect("ramps"),
   pathRamps: collect("pathRamps"), fences: collect("fences"), groundRails: collect("groundRails"), beams: collect("beams"),
-  boulders: collect("boulders"), tufts: collect("tufts"), patioTables: collect("patioTables"), signs: collect("signs"),
+  boulders: collect("boulders"), tufts: collect("tufts"), plants: collect("plants"), patioTables: collect("patioTables"), signs: collect("signs"),
   groundPaint: collect("groundPaint"),
 } satisfies Required<GardenPart>;
