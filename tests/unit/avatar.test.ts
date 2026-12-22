@@ -88,11 +88,11 @@ describe("avatar animation", () => {
 
 describe("character baseline (docs/plans/character-overhaul.md)", () => {
   // Today's cost and defect, so each overhaul step shows what it changed. Update these numbers on purpose.
-  it("costs 1966 triangles in one draw, plus a 648 triangle glider", () => {
+  it("costs 1982 triangles in one draw, plus a 648 triangle glider", () => {
     const a = new Avatar(new Scene(new NullEngine()));
     const glider = a.meshes.find((m) => m.name === "avatarGliderMesh")!;
     expect(glider.getTotalIndices() / 3).toBe(648);
-    expect(a.triangles - 648).toBe(1966); // 1874 before the articulated hands
+    expect(a.triangles - 648).toBe(1982); // 1874 before the articulated hands and the mouth
     expect(a.meshes.map((m) => m.name)).toEqual(["avatarBodyMesh", "avatarGliderMesh"]);
   });
   it("never brings the palms closer than 25 cm when clapping", () => {
@@ -128,21 +128,22 @@ describe("avatar mesh", () => {
     const bind = body.getVerticesData(VertexBuffer.PositionKind)!.slice();
     const joints = body.getVerticesData(VertexBuffer.MatricesIndicesKind)!, weights = body.getVerticesData(VertexBuffer.MatricesWeightsKind)!;
     const linked = skeleton.bones.map((b) => b.getTransformNode()!);
+    linked.find((n) => n.name === "avatar_mouth")!.scaling.setAll(1); // bound at full size, then shut
     const restWorld = linked.map((n) => n.computeWorldMatrix(true).clone());
     const skinned = (): ArrayLike<number> => {
       for (const n of a.root.getChildTransformNodes()) n.computeWorldMatrix(true);
       skeleton.prepare(true);
       return body.getPositionData(true)!;
     };
-    const bent = { ...avatarPose(base), chestX: 0.5, chestY: 0.4, neckY: 0.6, shrugR: 0.3, twistL: 1, wristR: 0.8, curlL: 1, indexR: 1, thumbL: 1, toeR: 0.5 };
+    const bent = { ...avatarPose(base), mouthOpen: 1, smile: 1, browInner: 1, eyeClose: 0.5, chestX: 0.5, chestY: 0.4, neckY: 0.6, shrugR: 0.3, twistL: 1, wristR: 0.8, curlL: 1, indexR: 1, thumbL: 1, toeR: 0.5 };
     for (const pose of [null, avatarPose({ ...base, speed: S.sprint, phase: 1 }), avatarPose({ ...base, emote: { kind: "crawl", elapsed: 2 } }), bent]) {
       if (pose) a.apply(pose);
       const got = skinned(), now = linked.map((n, j) => restWorld[j]!.clone().invert().multiply(n.getWorldMatrix()));
       let worst = 0, sum = 0;
       for (let v = 0; v < bind.length / 3; v++) {
         const at = Vector3.FromArray(bind, v * 3), want = Vector3.Zero();
-        for (const k of [0, 1]) want.addInPlace(Vector3.TransformCoordinates(at, now[joints[v * 4 + k]!]!).scale(weights[v * 4 + k]!));
-        sum = Math.max(sum, Math.abs(1 - weights[v * 4]! - weights[v * 4 + 1]!));
+        for (const k of [0, 1, 2, 3]) want.addInPlace(Vector3.TransformCoordinates(at, now[joints[v * 4 + k]!]!).scale(weights[v * 4 + k]!));
+        sum = Math.max(sum, Math.abs(1 - weights[v * 4]! - weights[v * 4 + 1]! - weights[v * 4 + 2]! - weights[v * 4 + 3]!));
         worst = Math.max(worst, Vector3.Distance(want, Vector3.FromArray(got, v * 3)));
       }
       expect(sum).toBeLessThan(1e-6);
@@ -181,7 +182,7 @@ describe("avatar mesh", () => {
       expect(a.meshes[0]!.getVerticesData(VertexBuffer.PositionKind)!.every(Number.isFinite)).toBe(true);
       a.dispose();
     }
-    for (const disguise of DISGUISE_IDS) expect(new Avatar(scene, defaultLook(), true, disguise).triangles - 648, disguise).toBeLessThanOrEqual(3200);
+    for (const disguise of DISGUISE_IDS) expect(new Avatar(scene, defaultLook(), true, disguise).triangles - 648, disguise).toBeLessThanOrEqual(3500);
   });
   it("frees its skeleton when disposed", () => {
     const scene = new Scene(new NullEngine()), a = new Avatar(scene);

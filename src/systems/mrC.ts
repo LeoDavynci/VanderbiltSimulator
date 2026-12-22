@@ -75,6 +75,8 @@ export class MrC implements System {
   }
 
   private showLine(text: string): void {
+    this.avatar?.face.talk(text);
+    if (this.wanderer) this.events.emit("speech", { text, x: this.wanderer.x, z: this.wanderer.z, seed: 2 });
     if (!this.bubble) this.bubble = this.makeBubble();
     const { tex, mesh } = this.bubble;
     const ctx = tex.getContext() as CanvasRenderingContext2D;

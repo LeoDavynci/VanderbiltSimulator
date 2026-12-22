@@ -89,7 +89,7 @@ const pair = (g: Geo): Geo => join(g, mirrorX(g));
 // Joint space: the torso joint is the hip center, the head joint the neck base 0.58 above it, the arm joints hang from the shoulder
 // and elbow, leg joints from hip, knee and ankle. Bones run down -y; the face looks +z. Lengths match CONFIG.riderBody.
 const HEAD: readonly Ring[] = [
-  { y: 0.072, rx: 0.03, rz: 0.022, z: 0.056 }, { y: 0.09, rx: 0.052, rz: 0.055, z: 0.04 }, { y: 0.12, rx: 0.066, rz: 0.08, z: 0.022 },
+  { y: 0.072, rx: 0.03, rz: 0.022, z: 0.056 }, { y: 0.09, rx: 0.058, rz: 0.056, z: 0.04 }, { y: 0.12, rx: 0.066, rz: 0.08, z: 0.022 },
   { y: 0.16, rx: 0.074, rz: 0.094, z: 0.01 }, { y: 0.2, rx: 0.077, rz: 0.1, z: 0.004 }, { y: 0.245, rx: 0.075, rz: 0.098 },
   { y: 0.28, rx: 0.061, rz: 0.082, z: -0.005 }, { y: 0.305, rx: 0.032, rz: 0.044, z: -0.01 },
 ];
@@ -262,7 +262,7 @@ const GEO: Record<string, () => Geo> = {
     box(0.065, 0.24, 0.022, 0.045, 0.43, 0.128)),
   "head.skin": () => join(
     loft(HEAD, 10, true, true),
-    loft([{ y: -0.04, rx: 0.058, rz: 0.056 }, { y: 0.05, rx: 0.054, rz: 0.05, z: 0.004 }, { y: 0.11, rx: 0.048, rz: 0.048, z: -0.01 }], 8, false, false), // neck
+    loft([{ y: -0.04, rx: 0.054, rz: 0.052 }, { y: 0.05, rx: 0.047, rz: 0.045, z: 0.004 }, { y: 0.11, rx: 0.045, rz: 0.046, z: -0.01 }], 8, false, false), // neck
     pair(ellipsoid(0.074, 0.19, -0.008, 0.012, 0.028, 0.018, 5)), // ears
   ),
   "head.nose": () => loft([{ y: 0.2, rx: 0.008, rz: 0.005, z: 0.1 }, { y: 0.175, rx: 0.011, rz: 0.011, z: 0.108 }, { y: 0.157, rx: 0.017, rz: 0.013, z: 0.109 },

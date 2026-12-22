@@ -205,10 +205,18 @@ const hintCtx = (): HintCtx => ({
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), zoom: () => walker.spy, hintCtx }));
 hud.minimap.others = withSpecials;
 let fading = false;
-const chat = mobile ? null : new Chat({ send: (t) => { if (!net.online) return false; void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, canSend: () => true, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
+/** Our own line: our avatar mouths it and peeps it. */
+const speakSelf = (text: string): void => {
+  walker.avatarView.face.talk(text);
+  game.events.emit("speech", { text, x: walker.body.position.x, z: walker.body.position.z, seed: 0 });
+};
+const chat = mobile ? null : new Chat({ send: (t) => { if (!net.online) return false; speakSelf(t); void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, canSend: () => true, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
   pointer: { release: () => { if (document.pointerLockElement) document.exitPointerLock(); }, capture: () => { if (!document.pointerLockElement) safeRequestPointerLock(canvas); } } }); // a refused lock just waits for the next click
 if (chat) {
-  net.onChat = (name, text) => chat.push(name, text);
+  net.onChat = (name, text, from) => {
+    chat.push(name, text);
+    if (from) game.events.emit("speech", { text, x: from.x, z: from.z, seed: from.id });
+  };
   net.onJoin = (name) => chat.joined(name);
   net.onUnsent = () => chat.notSent();
 }
@@ -574,6 +582,7 @@ async function prepareWorld(): Promise<void> {
   if (import.meta.env.DEV) Object.assign(window, { chancellor, mrC });
   syncNpc();
   const barks = game.add(new Barks(scene, crowd.headAt));
+  barks.onShown = (text, head, npc) => game.events.emit("speech", { text, x: head.x, z: head.z, seed: npc + 100 });
   crowd.onSpeak = (i, kind) => barks.say(i, kind);
   crowd.playerOdd = () => walker.squirrel !== null || walker.flying;
   crowd.playerOnWheels = () => walker.ridingTwoWheeler;

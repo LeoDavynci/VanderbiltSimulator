@@ -74,6 +74,9 @@ export class RemotePlayer {
     return makeNameTag(this.scene, npc ? `${this.id}npc` : `${this.id}${this.disguise ?? ""}`, npc ? npcName(shown) : shown, npc || this.disguise ? undefined : this.mobile ? "phone" : "laptop"); // a disguise or an NPC shows no device
   }
 
+  /** Mouths a chat line. */
+  say(text: string): void { this.avatar.face.talk(text); }
+
   /** They left. Stand where they were, on foot, as an NPC with its own name plate. Null when they were never drawn: nothing to leave behind. */
   retire(now: number): NetPose | null {
     const s = this.shown;

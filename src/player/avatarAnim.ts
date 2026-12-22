@@ -3,6 +3,7 @@ import type { PlayingEmote } from "./emotes";
 import { reach, ridePose } from "./rideFit";
 import { CONFIG } from "../core/config";
 import { setHand, type HandShape } from "./hand";
+import { addMood, FACE_REST, type Mood } from "./facePose";
 
 const A = CONFIG.avatar;
 const S = CONFIG.student, B = CONFIG.riderBody, G = A.gait;
@@ -97,6 +98,7 @@ export function strideLen(speed: number, mul = 1): number {
 export const JOINT_REST = {
   chestX: 0, chestY: 0, neckX: 0, neckY: 0, shrugL: 0, shrugR: 0, twistL: 0, twistR: 0, wristL: 0, wristR: 0,
   thumbL: 0, thumbR: 0, indexL: 0, indexR: 0, curlL: 0, curlR: 0, toeL: 0, toeR: 0,
+  ...FACE_REST,
 };
 export type JointPose = typeof JOINT_REST;
 
@@ -312,6 +314,18 @@ function mountedStrikePose(p: AvatarPose, action: MountedAction): AvatarPose {
     : { ...p, armL: lerp(p.armL, arm, k), elbowL: lerp(p.elbowL, elbow, k), armOut: p.armOut + out * k, outR: p.outR - out * k, twist: p.twist - twist * k };
 }
 
+const EMOTE_MOODS: Readonly<Record<PlayingEmote["kind"], Mood>> = {
+  wave: "happy", clap: "happy", cheer: "happy", dance: "happy", point: "skeptical", laugh: "happy", crawl: "worried", sixSeven: "skeptical",
+};
+
+/** Pure: the face that goes with an emote. Cheering and laughing open the mouth. */
+function emoteFace(p: AvatarPose, emote: PlayingEmote): AvatarPose {
+  const f = addMood(p, EMOTE_MOODS[emote.kind]);
+  if (emote.kind === "cheer") return { ...f, mouthOpen: 0.8 };
+  if (emote.kind === "laugh") return { ...f, eyeClose: 0.85, mouthOpen: 0.45 + 0.4 * Math.abs(Math.sin(emote.elapsed * CONFIG.emotes.laugh.rate)) };
+  return f;
+}
+
 /** Pure: the hand shapes that suit what the body is doing. */
 function handShapes(p: AvatarPose, s: AvatarState): AvatarPose {
   const both = (shape: HandShape) => setHand(setHand(p, 0, shape), 1, shape);
@@ -331,7 +345,7 @@ export function avatarPose(s: AvatarState): AvatarPose {
   let p = handShapes(basePose(s), s);
   if (s.swim) return p;
   if (s.hands) p = handsPose(p, s);
-  if (s.emote) p = emotePose(p, s.emote);
+  if (s.emote) p = emoteFace(emotePose(p, s.emote), s.emote);
   if (s.mountedStrike && s.ride) p = mountedStrikePose(p, s.mountedStrike);
   if (s.play) p = playPose(p, s);
   if (s.throwP != null) p = throwPose(p, s.throwP);

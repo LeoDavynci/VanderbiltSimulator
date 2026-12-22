@@ -9,6 +9,8 @@ import { disguiseParts, disguiseScale, type Disguise } from "./disguise";
 import { MR_C_COLORS } from "./mrCShape";
 import { skinBody, type SkinRamp } from "./avatarSkin";
 import { FINGER_JOINTS, FINGERS, PALM, type Finger } from "./hand";
+import { faceRig, MOUTH_COLOR, MOUTH_GEO, type FaceRig } from "./avatarFace";
+import { FACE_REST, FaceState, type FacePose } from "./facePose";
 
 type RGB = readonly [number, number, number];
 const PACK: RGB = [0.72, 0.22, 0.15], GLIDER_A: RGB = [0.15, 0.6, 0.65], GLIDER_B: RGB = [0.95, 0.85, 0.3];
@@ -68,6 +70,8 @@ export function vertexColorMaterial(scene: Scene, name: string): StandardMateria
   return mat;
 }
 
+let faces = 0; // each face gets its own blink timing
+
 /** Procedural low-poly student: one skinned mesh over jointed TransformNodes (torso, head, and per side an upper arm, forearm,
  * thigh, shin, foot), plus the glider. Pieces come from bodyShapes.lookPieces, so the crowd draws the same body. */
 export class Avatar {
@@ -91,6 +95,10 @@ export class Avatar {
   /** Only a skinned body has these (the crowd's posing rig has no fingers or toes). */
   private fingers: Record<Finger, readonly [TransformNode, TransformNode]>[] = [];
   private toes: TransformNode[] = [];
+  /** Talk and express through this; the body pose (emotes) sets the face underneath. */
+  readonly face = new FaceState(++faces);
+  private faceRig: FaceRig | null = null;
+  private faceMoved = false;
   private shown: AvatarPose = REST;
   private readonly glider: TransformNode;
   private readonly hands: TransformNode[] = []; // left then right, at the fingertips
@@ -193,9 +201,31 @@ export class Avatar {
       { parent: this.feet[i], child: this.toes[i]!, axis: "z", dir: 1, band: B.toe });
     const joints = [this.body, this.torso, this.chest, this.neck, this.head, ...this.clavicles, ...this.arms, ...this.elbows, ...this.wrists,
       ...this.fingers.flatMap((h) => FINGERS.flatMap((f) => [...h[f]])), ...this.legs, ...this.knees, ...this.feet, ...this.toes];
+    const headGroup = groups.find((g) => g.joint === this.head)!;
+    const face = this.faceRig = faceRig(scene, this.head, headGroup.parts);
+    Object.assign(headGroup, { bind: face.bindFor });
+    joints.push(...face.joints);
+    if (face.mouth) groups.push({ joint: face.mouth, parts: [paint(geoMesh(scene, "mouth", MOUTH_GEO), MOUTH_COLOR)] });
     const m = skinBody(scene, "avatarBodyMesh", this.root, joints, groups, ramps, mat);
     m.layerMask = CONFIG.render.sharedLayerMask | CONFIG.render.streetlightReceiverMask;
     this.meshes.push(m);
+    face.pose(FACE_REST); // closes the dark mouth, which is bound at full size
+    const tick = scene.onBeforeRenderObservable.add(() => this.updateFace(scene.getEngine().getDeltaTime() / 1000));
+    m.onDisposeObservable.add(() => scene.onBeforeRenderObservable.remove(tick));
+  }
+
+  /** Runs every rendered frame for a skinned body. A face far from the camera stays neutral. */
+  updateFace(dt: number): void {
+    if (!this.faceRig || !this.root.isEnabled()) return;
+    const keys = Object.keys(FACE_REST) as (keyof FacePose)[], base = { ...FACE_REST };
+    for (const k of keys) base[k] = this.shown[k];
+    const acting = this.face.step(dt, base);
+    const camera = this.root.getScene().activeCamera;
+    const near = !camera || Vector3.Distance(camera.globalPosition, this.root.getAbsolutePosition()) <= A.face.nearbyM;
+    const moving = near && keys.some((k) => acting[k] !== 0);
+    if (!moving && !this.faceMoved) return; // nothing to do for a still face
+    this.faceRig.pose(moving ? acting : FACE_REST);
+    this.faceMoved = moving;
   }
 
   /** Riding a bike or scooter needs scale 1, the scale CONFIG.riderBody is measured at. Call with true while seated, false after. */

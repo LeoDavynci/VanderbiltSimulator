@@ -64,7 +64,7 @@ Proposed ceilings include the worn outfit and face. They are provisional: the de
 
 | Level | Selection | Triangles per person | Color draws |
 | --- | --- | ---: | --- |
-| LOD0 | The player, the preview, and whoever is in a cutscene or a direct interaction | ≤2,200 default, ≤3,000 dressed, ≤3,200 existing specials | 1 skinned body + 1 face |
+| LOD0 | The player, the preview, and whoever is in a cutscene or a direct interaction | ≤2,200 default, ≤3,000 dressed, ≤3,500 existing specials (raised from 3,200 by the owner) | 1 skinned body + 1 face |
 | LOD1 | Every other visible person through 40 m | ≤1,050 | ≤32 shared hosts |
 | LOD2 | Beyond 40 m to existing simulation or visibility cutoff | ≤350 | ≤10 shared hosts |
 
@@ -139,6 +139,7 @@ The order puts what you asked for (faces, talking, emotes, cutscenes) ahead of t
 4. **Face and speech.** Add pure `facePose.ts` and feature geometry in `avatar.ts` / `bodyShapes.ts`. Wire `walker.ts`, `remotePlayer.ts`, `myNpc.ts`, `professors.ts`, the chat path, `src/npc/barks.ts` and `src/main.ts`. Build the face mesh as updatable (`geoMesh` does not). Preserve existing special face geometry via keyed feature ranges where applicable.
    - Test blink seeds, gaze limits, cue boundaries, mouth closure, rejected barks and slot reuse.
    - Inspect a silent emotion sheet and alternating speakers at conversational distance.
+   - Built differently from the text above: face features are joints of the skinned body (`avatarFace.ts`), so there is no updatable face mesh and no second draw call. Crowd barks peep but their faces wait for promotion (step 9). The gaze channels exist; nothing aims them yet, so eye and head targeting moves to the scene cues step.
 
 5. **Gesture pass.** Key the eight actions in config, sample in `avatarAnim.ts`, handle release in `walker.ts` and `remotePlayer.ts`, share wave timing with `crowd.ts`.
    - Extend `emotes` and `net-protocol`. Require opposing palm surfaces within 1 cm on clap, planted crawl supports, seated masks, exact bytes and smooth interruption.

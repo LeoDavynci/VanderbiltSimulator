@@ -6,6 +6,7 @@ import { mulberry32 } from "../../src/props/ambientMath";
 import { Avatar } from "../../src/player/avatar";
 import { avatarPose, type AvatarPose, type AvatarState } from "../../src/player/avatarAnim";
 import { defaultLook, randomLook } from "../../src/player/character";
+import { addMood, type Mood } from "../../src/player/facePose";
 import { setHand, type HandShape } from "../../src/player/hand";
 import { DISGUISE_IDS, type ActiveDisguise } from "../../src/player/disguise";
 import { EMOTES } from "../../src/player/emotes";
@@ -13,7 +14,7 @@ import { EMOTES } from "../../src/player/emotes";
 const Y = 150, TAU = Math.PI * 2;
 const stand: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0 };
 const bend = (state: AvatarState, x: number): Spot => ({ state, x, yaw: Math.PI / 2 });
-interface Spot { pose?: Partial<AvatarPose>; hand?: HandShape; scale?: number; state: AvatarState; x: number; z?: number; yaw?: number; seed?: number; disguise?: ActiveDisguise; glider?: boolean }
+interface Spot { pose?: Partial<AvatarPose>; hand?: HandShape; scale?: number; mood?: Mood; speaking?: boolean; state: AvatarState; x: number; z?: number; yaw?: number; seed?: number; disguise?: ActiveDisguise; glider?: boolean }
 const eight = [...Array(8).keys()];
 const stride = (speed: number, yaw: number, gap: number): Spot[] =>
   eight.map((i) => ({ state: { ...stand, speed, phase: (i / 8) * TAU }, x: (i - 3.5) * gap, yaw }));
@@ -34,6 +35,10 @@ const ROWS: Record<string, { dist: number; spots: Spot[] }> = {
   "bends": { dist: 6, spots: [0.93, 1.07].flatMap((scale, n) => [
     bend({ ...stand, seat: "chair" }, n * 4 - 3), bend({ ...stand, emote: { kind: "crawl", elapsed: 2 } }, n * 4 - 2),
     bend({ ...stand, web: "swing" }, n * 4 - 1), bend({ ...stand, pilot: true }, n * 4)].map((s) => ({ ...s, x: s.x * 0.95, scale }))) },
+  // Close up faces: each mood, then the three open mouth shapes, then the special characters talking.
+  "faces": { dist: 1.25, spots: (["neutral", "happy", "sad", "annoyed", "surprised", "worried", "skeptical"] as const).map((mood, i) => ({ state: stand, x: (i - 3) * 0.3, mood, scale: 1 })) },
+  "mouths": { dist: 0.9, spots: (["a", "e", "o"] as const).map((v, i) => ({ state: stand, x: (i - 1) * 0.34, pose: { mouthOpen: v === "a" ? 0.6 : v === "e" ? 0.45 : 0.75, mouthWide: v === "a" ? 0 : v === "e" ? 0.8 : -0.8 } })) },
+  "special-faces": { dist: 1.3, spots: DISGUISE_IDS.flatMap((disguise, n) => [0, 1].map((i) => ({ state: stand, disguise, x: (n * 2 + i) * 0.45 - 0.68, pose: i ? { mouthOpen: 0.9, smile: -0.5, browInner: -1 } : {} }))) },
 };
 export const SHOTS = Object.keys(ROWS);
 
@@ -60,11 +65,13 @@ export function shoot(name: string, game: StageGame, walker: StageWalker): numbe
     a.place(s.x, Y, s.z ?? 0, s.yaw ?? 0);
     let pose = { ...avatarPose(s.state), ...s.pose };
     if (s.hand) pose = setHand(pose, 1, s.hand);
+    if (s.mood) pose = addMood(pose, s.mood);
     a.apply(pose);
+    a.updateFace(0);
     if (s.scale) a.root.scaling.setAll(s.scale);
     return a;
   });
-  const eye = name === "hands" ? 0.8 : 0.9;
-  walker.setFixedView({ pos: [0, Y + eye + 0.4, row.dist], target: [0, Y + eye, 0] });
+  const face = /faces|mouths/.test(name), eye = face ? (name === "special-faces" ? 1.75 : 1.6) : name === "hands" ? 0.8 : 0.9;
+  walker.setFixedView({ pos: [0, Y + eye + (face ? 0 : 0.4), row.dist], target: [0, Y + eye, 0] });
   return scene.getFrameId();
 }

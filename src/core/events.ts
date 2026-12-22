@@ -26,6 +26,7 @@ export interface GameEvents {
   meteorApproach: { strength: number };
   meteorImpact: { strength: number; x: number; z: number; y: number; radius: number };
   bop: { slap: boolean; mine?: boolean }; // a punch or slap connected; mine: the player landed it on someone
+  speech: { text: string; x: number; z: number; seed: number }; // someone says a line at a place; seed picks their voice
   honk: { x: number; z: number }; // a car horn at a place; the player's own, or a traffic car
   crash: { x: number; z: number; force: number }; // the player's car hit something hard; force is 0..1
   scrape: { x: number; z: number; force: number }; // the player's car scraped a wall; force is 0..1

@@ -959,6 +959,22 @@ export const CONFIG = {
     limits: { chest: [-0.5, 0.8], chestTurn: [-0.8, 0.8], neck: [-0.5, 0.6], neckTurn: [-1, 1], shrug: [-0.15, 0.45], twist: [-1.6, 1.6], wrist: [-1.2, 1.2], curl: [0, 1], toe: [-0.3, 0.9] } as const,
     // Soft bends: meters each side of the joint that share both bones.
     skinBand: { chest: 0.12, elbow: 0.05, knee: 0.05, toe: 0.03 },
+    // Faces. Lengths in meters on the head, angles in radians. Mood values are FACE_REST channels (player/facePose.ts).
+    // nearbyM: farther from the camera than this, a face stays neutral.
+    face: {
+      nearbyM: 8, blinkEvery: 3.4, blinkSec: 0.16, browLift: 0.012, browTilt: 0.55, gaze: 0.004, widen: 0.45, upperLift: 0.003, jawDrop: 0.013, smileAngle: 0.75,
+      syllableSec: 0.14, wordGap: 0.05, pause: 0.22, maxSec: 8,
+      shapes: { mid: [0.6, 0], wide: [0.45, 0.8], round: [0.75, -0.8] } as const, // [open, wide]
+      moods: {
+        neutral: {},
+        happy: { smile: 1, eyeClose: 0.3, browL: 0.2, browR: 0.2 },
+        sad: { smile: -0.8, browInner: 0.9, eyeClose: 0.25, gazeY: -0.6 },
+        annoyed: { smile: -0.4, browInner: -1, browL: -0.4, browR: -0.4, eyeClose: 0.3, mouthWide: -0.3 },
+        surprised: { eyeClose: -0.35, browL: 1, browR: 1, mouthOpen: 0.8, mouthWide: -0.5 },
+        worried: { browInner: 0.7, browL: 0.35, browR: 0.35, smile: -0.4, mouthOpen: 0.15 },
+        skeptical: { browL: -0.3, browR: 1, smile: -0.25, gazeX: 0.5, eyeClose: 0.2 },
+      },
+    },
     skinReach: { side: 1.6, low: -0.6, high: 2.8 }, // culling box around the feet, meters at scale 1
     gait: {
       walkRef: 2.0, // m/s: the pace strideWalk belongs to, where the walk starts turning into a run (independent of student.walk)
@@ -1473,6 +1489,8 @@ export const CONFIG = {
   stats: { saveSec: 30, syncSec: 60, maxSpeedMps: 80, crashGapSec: 1 }, // how often progress is saved here and to the account, and the fastest movement that still counts as travel
   features: { soloModes: false, flight: !!import.meta.env?.DEV || (typeof location !== "undefined" && ["localhost", "127.0.0.1"].includes(location.hostname)) }, // flight (double tap Space) is for dev and localhost only; the drone and helicopter stay // speedrun (T), squirrel hunt (G) and snowballs (H): code kept, switched off for players for now
   audio: {
+    // Animal Crossing style babble: one short synthesized peep per syllable, silent beyond hearM. Speakers differ by up to spread octaves.
+    voice: { gain: 0.12, hearM: 18, baseHz: 520, spread: 0.6, jitter: 0.12, peepSec: 0.07 },
     meteor: {
       approachGain: 0.75, approachLowHz: 210, approachHighHz: 1050, smoothingSec: 0.08,
       impact: { sec: 1.25, cutoff: 600, gain: 0.64, from: 110, to: 39, crackHz: 1700, crackSec: 0.11, crackGain: 0.85 },
