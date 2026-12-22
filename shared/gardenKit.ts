@@ -15,7 +15,7 @@ export type GardenItem =
   | ({ kind: "bollard"; height: number } & GardenSpot)
   | ({ kind: "grate"; size: [number, number]; rust?: true } & GardenSpot) // size [across, along] facing
   | { kind: "table"; u: number; w: number; tone: "cafe" | "dark" }
-  | ({ kind: "chair"; tone: "cafe" | "silver" } & GardenSpot) // slatted armchair
+  | ({ kind: "chair"; tone: "cafe" | "silver" | "lawn" } & GardenSpot) // slatted armchair; lawn: opt-in low green lawn chair (Ingram Commons)
   | ({ kind: "tub" } & GardenSpot) // silver round-backed rod chair
   | { kind: "bin"; u: number; w: number }
   | ({ kind: "wallLight"; y: number; tone: "white" | "dark" } & GardenSpot); // (u, w) on the wall face, y over the ground

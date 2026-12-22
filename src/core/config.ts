@@ -1,4 +1,5 @@
 // All tunable numbers live here. Units: meters, seconds. Start values, tune by playtesting.
+import { commonsCuts } from "../../shared/commonsCuts";
 import { COURT_BENCHES } from "../../shared/warrenCourtFit";
 import { courtCut } from "../../shared/offcampus/mcsCourt";
 import { SUPABASE } from "../../shared/supabase";
@@ -87,6 +88,9 @@ export const CONFIG = {
       brick_ebi: { base: [0.61, 0.36, 0.29], line: [0.72, 0.63, 0.53] },
       brick_rothschild: { base: [0.58, 0.32, 0.24], line: [0.52, 0.37, 0.29] },
       brick_peabody: { base: [0.58, 0.33, 0.27], line: [0.62, 0.55, 0.48] },
+      // opt-in: Ingram Commons houses and their pale stone lower storeys, read from the university's 2025 housing photos
+      brick_commons: { base: [0.7, 0.37, 0.28], line: [0.74, 0.62, 0.52] },
+      stone_commons: { base: [0.87, 0.83, 0.74], line: [0.74, 0.69, 0.6] },
       brick_mayfield: { base: [0.67, 0.43, 0.3], line: [0.62, 0.52, 0.42] },
       brick_alumni_lawn: { base: [0.55, 0.34, 0.27], line: [0.70, 0.61, 0.51] },
       brick_wilson: { base: [0.59, 0.36, 0.29], line: [0.64, 0.53, 0.45] },
@@ -391,6 +395,10 @@ export const CONFIG = {
       recTurf: [0.22, 0.42, 0.24, 1] as const, recTrack: [0.6, 0.6, 0.59, 1] as const, recApron: [0.66, 0.66, 0.64, 1] as const, recLine: [0.95, 0.95, 0.93, 1] as const,
       recSand: [0.80, 0.70, 0.60, 1] as const, recRunway: [0.76, 0.63, 0.44, 1] as const, recPole: [0.56, 0.57, 0.58, 1] as const, recLamp: [0.9, 0.9, 0.86, 1] as const,
       rowConcrete: [0.74, 0.69, 0.62, 1] as const, bcmGlass: [0.42, 0.39, 0.32, 1] as const, bcmAmber: [0.91, 0.69, 0.38, 1] as const,
+      // opt-in Ingram Commons (shared/commonsGrounds.ts, campusFitsCommons.ts, commonsCenterFit.ts), read by eye from the 2025 and 2026 photos.
+      // commonsWalk matches paths.colors.sidewalk, so fitted decks run into the draped walks.
+      commonsWalk: [0.86, 0.77, 0.6, 1] as const, commonsGranite: [0.7, 0.71, 0.71, 1] as const, commonsRed: [0.86, 0.27, 0.16, 1] as const,
+      commonsTrim: [0.93, 0.89, 0.8, 1] as const, commonsBrick: [0.7, 0.34, 0.25, 1] as const, commonsPane: [0.36, 0.44, 0.5, 1] as const,
       cupRed: [0.94, 0.075, 0.095, 1] as const, festoon: [0.67, 0.68, 0.67, 1] as const,
       recScreen: [0.12, 0.19, 0.16, 1] as const, recYellow: [0.93, 0.78, 0.22, 1] as const, recBench: [0.76, 0.77, 0.78, 1] as const },
     // opt-in ground paint (Recreation Center fields): lift of layer 0 above the terrain and the step per layer, meters. Above the
@@ -406,6 +414,8 @@ export const CONFIG = {
       minArea: 0.0006, // cut blocks smaller than this are left out
       // length and width of a block, gap between blocks, nick in the middle of a long side, field angle off the grid in degrees
       bonds: {
+        // opt-in Ingram Commons statue terrace: red clay pavers with sandy joints
+        commons: { length: 0.22, width: 0.11, gap: 0.008, notch: 0.006, angle: 45, color: [0.62, 0.3, 0.24], joint: [0.5, 0.38, 0.32], variation: [0.92, 1.05, 0.98, 1.12, 0.86, 1, 1.08, 0.95] },
         herringbone: { length: 0.3, width: 0.15, gap: 0.009, notch: 0.008, angle: 0, color: [0.82, 0.77, 0.7], joint: [0.34, 0.3, 0.26], variation: [0.97, 1.01, 0.985, 1.025, 0.955, 1, 1.02, 0.99] },
         running: { length: 0.3, width: 0.15, gap: 0.009, notch: 0.008, angle: 0, color: [0.82, 0.77, 0.7], joint: [0.34, 0.3, 0.26], variation: [0.97, 1.02, 0.985, 1.025, 0.96, 1] },
         plank: { length: 0.42, width: 0.105, gap: 0.012, notch: 0, angle: 45, color: [0.8, 0.785, 0.76], joint: [0.24, 0.23, 0.22], variation: [0.965, 1.02, 0.98, 1.03, 0.95, 1] },
@@ -428,6 +438,8 @@ export const CONFIG = {
         ashlar: { oneSided: false, proud: 0.012, courses: [[0.13, 0.09], [0.16, 0.11], [0.1, 0.13]], stone: [0.24, 0.58], tall: 5, joint: 0.009, color: [0.89, 0.81, 0.68], body: [0.97, 0.92, 0.83], variation: [0.97, 1.04, 0.92, 1.01, 1.07, 0.95, 1], cap: { h: 0.09, over: 0.05, length: 1.2, joint: 0.012, color: [0.79, 0.73, 0.6], body: [0.55, 0.48, 0.38], variation: [0.98, 1.03, 1, 0.95] } },
         sill: { oneSided: true, proud: 0.012, courses: [[0.17, 0.17]], stone: [0.55, 0.95], tall: 9, joint: 0.008, color: [0.9, 0.88, 0.83], body: [0.8, 0.77, 0.71], variation: [0.98, 1.02, 0.96, 1], cap: { h: 0.08, over: 0.04, length: 1.5, joint: 0.01, color: [0.93, 0.91, 0.86], body: [0.66, 0.63, 0.57], variation: [1, 1.02, 0.98] } },
         ledge: { oneSided: false, proud: 0.01, courses: [[0.6, 0]], stone: [1.2, 1.6], tall: 1, joint: 0.01, color: [0.77, 0.69, 0.55], body: [0.56, 0.49, 0.39], variation: [1, 0.97, 1.03], cap: { h: 0.07, over: 0.01, length: 1.5, joint: 0.012, color: [0.74, 0.67, 0.54], body: [0.55, 0.48, 0.38], variation: [0.97, 1.03, 1, 0.94] } },
+        // opt-in Ingram Commons seat walls: red brick under a thick pale stone cap (move-in photo, August 2025)
+        commons: { oneSided: false, proud: 0.01, courses: [[0.067, 0.067]], stone: [0.2, 0.21], tall: 0, joint: 0.011, color: [0.62, 0.29, 0.21], body: [0.6, 0.4, 0.32], variation: [0.9, 1.08, 0.84, 1.02, 1.12, 0.95, 0.88], cap: { h: 0.12, over: 0.05, length: 1.2, joint: 0.01, color: [0.9, 0.86, 0.78], body: [0.84, 0.8, 0.72], variation: [1, 0.97, 1.03] } },
         brick: { oneSided: true, proud: 0.01, courses: [[0.067, 0.067]], stone: [0.2, 0.21], tall: 0, joint: 0.011, color: [0.43, 0.25, 0.2], body: [0.5, 0.44, 0.39], variation: [0.9, 1.08, 0.78, 1.02, 1.16, 0.95, 0.85], cap: { h: 0.1, over: 0.02, length: 0.077, joint: 0.011, color: [0.56, 0.3, 0.22], body: [0.55, 0.48, 0.42], variation: [0.92, 1.1, 0.82, 1.04, 0.97, 1.14] } },
       },
     },
@@ -574,6 +586,8 @@ export const CONFIG = {
   },
   // Harold Stirling Vanderbilt statue east of Buttrick Hall (src/world/buttrickStatue.ts; user-statue-front.png). grid, u, w match
   // the pedestal in shared/fitButtrick.ts. An original stylized robed figure, no likeness: meters, figure scale over its 2.1 m profile.
+  // Seated bronze on the Ingram Commons lower quad (src/world/ingramStatue.ts); its place is in shared/commonsGrounds.ts.
+  ingramStatue: { scale: 1.22, sides: 14, base: [0.95, 0.08, 1.25] as const, collisionR: 0.95, color: [0.27, 0.22, 0.17] as const, specular: [0.34, 0.3, 0.25] as const, power: 20 },
   buttrickStatue: { grid: 5.7, u: -252.0, w: 98.3, pedestal: 2.3, scale: 1.08, color: [0.3, 0.22, 0.15] as const, specular: [0.35, 0.3, 0.24] as const, power: 18 },
   // Bronze "Condition of Man" (1998) and its wedge bed between Calhoun, Garland and Benson (src/world/conditionOfManStatue.ts).
   // Sculpture frame: meters from the disc top, +y up, +z toward the east viewer (grid bearing `faces`), +x to that viewer's left (south).
@@ -815,7 +829,7 @@ export const CONFIG = {
       rockLight: [0.72, 0.74, 0.77, 1] as const, rockDark: [0.36, 0.37, 0.41, 1] as const,
       wood: [0.62, 0.58, 0.53, 1] as const, gap: [0.2, 0.18, 0.165, 1] as const, bollard: [0.21, 0.19, 0.165, 1] as const,
       rust: [0.52, 0.27, 0.14, 1] as const, rustHole: [0.2, 0.1, 0.06, 1] as const, drain: [0.3, 0.31, 0.32, 1] as const, drainHole: [0.08, 0.08, 0.08, 1] as const,
-      cafe: [0.2, 0.31, 0.24, 1] as const, cafeChair: [0.33, 0.42, 0.37, 1] as const, dark: [0.14, 0.15, 0.15, 1] as const,
+      cafe: [0.2, 0.31, 0.24, 1] as const, cafeChair: [0.33, 0.42, 0.37, 1] as const, lawnChair: [0.12, 0.3, 0.24, 1] as const, dark: [0.14, 0.15, 0.15, 1] as const,
       silver: [0.62, 0.64, 0.64, 1] as const, bin: [0.075, 0.075, 0.085, 1] as const, white: [0.86, 0.87, 0.87, 1] as const,
     },
   },
@@ -1202,6 +1216,7 @@ export const CONFIG = {
       shopfront: { w: 3.2, h: 2.9, sill: 0.35 },
       punched: { w: 1.3, h: 1.9, sill: 0.9 }, gothic: { w: 1.3, h: 2.5, sill: 0.8 }, arch: { w: 1.4, h: 2.5, sill: 0.7 },
       casement: { w: 1.08, h: 1.77, sill: 0.86 },
+      commons: { w: 1.36, h: 2.24, sill: 0.82 },
       wilson: { w: 1.42, h: 1.88, sill: 0.92 },
       house: { w: 0.95, h: 1.6, sill: 0.9 }, ribbon: { w: 3.0, h: 1.4, sill: 1.1 }, rect: { w: 2.04, h: 2.2, sill: 0.9 }, tall: { w: 1.2, h: 2.6, sill: 0.8 }, tri: { w: 3.0, h: 2.2, sill: 0.9 }, trilight: { w: 1.5, h: 2.0, sill: 0.9 }, sash: { w: 1.48, h: 2.24, sill: 0.82 },
       triple: { w: 3.0, h: 1.7, sill: 1.0 }, slot: { w: 1.8, h: 1.5, sill: 1.2 }, bigArch: { w: 2.2, h: 3.2, sill: 0.5 }, frame: { w: 2.9, h: 1.8, sill: 0.9 }, frameTall: { w: 2.9, h: 1.2, sill: 0.6 }, frameTop: { w: 2.64, h: 2.95, sill: 0.45 }, pair: { w: 3.0, h: 2.0, sill: 0.9 }, tiny: { w: 0.6, h: 1.2, sill: 1.3 }, panel: { w: 2.5, h: 2.6, sill: 0.4 }, quad: { w: 2.4, h: 2.2, sill: 0.9 }, rect3: { w: 2.04, h: 2.2, sill: 0.9 }, kirkPair: { w: 2.1, h: 2.25, sill: 0.9 }, kirkTop: { w: 1.9, h: 1.45, sill: 0.8 }, none: { w: 0, h: 0, sill: 0 }, pierced: { w: 0.67, h: 1.4, sill: 0 }, divinitySmall: { w: 1.05, h: 1.5, sill: 1.0 }, bensonArch: { w: 1.25, h: 2.35, sill: 0.8 }, bensonLow: { w: 1.25, h: 1.6, sill: 0.95 }, wide: { w: 2.5, h: 1.2, sill: 1.1 }, grid: { w: 2.4, h: 3.0, sill: 0.5 }, owenTall: { w: 2.1, h: 3.8, sill: 0.1 }, curtain: { w: 3.5, h: 3.5, sill: 0.3 }, owenLow: { w: 1.98, h: 0.89, sill: 2.22 }, owenSlit: { w: 1.08, h: 1.06, sill: 1.41 }, owenRibbon: { w: 3.3, h: 2.63, sill: 0.46 }, owenGrid: { w: 3.05, h: 3.7, sill: 0.14 }, band: { w: 1.92, h: 1.5, sill: 1.6 },
@@ -1223,6 +1238,8 @@ export const CONFIG = {
     // opt-in Branscomb Quad: dorm window meeting rail (fraction of pane height from the top; a centre mullion crosses it) and bar width (in frame widths), brick soldier head and
     // rowlock sill depth (fractions of a cell) and their tone multipliers; breeze block units per nominal cell and their hole tone; louvre slats per cell
     branscomb: { rail: 0.36, bar: 0.8, head: 0.055, sill: 0.03, headTone: 0.86, sillTone: 1.08, breezeCols: 7, breezeRows: 7, breezeHole: [0.64, 0.63, 0.6] as const, louvers: 14 },
+    // opt-in Ingram Commons sash: pane bars across and down, bar and rail width (frame widths), lintel height, splay and keystone (fractions of a cell)
+    commons: { columns: 3, rows: 4, bar: 0.32, rail: 0.75, lintel: 0.075, splay: 0.035, key: 0.05, sill: 0.03, stone: [0.9, 0.86, 0.77] as const, lintelTone: 0.88 },
     schulmanSeams: 6, // opt-in Ben Schulman Center standing seams per bay cell (0.6 m apart in the 3.6 m cell), Street View W and S
     olinJoint: 0.012, // opt-in Olin Hall precast panel joints, width as a fraction of a bay cell
     frame: { column: 0.11, band: 0.13, mullion: 0.012, lights: 2, shade: 0.78, pairMullion: 0.08 }, // Stevenson concrete frame: column width and floor band height as fractions of a bay cell, mullion width as a fraction, lights per band, frame tone multiplier, paired-window mullion fraction
@@ -2201,6 +2218,9 @@ export const CONFIG = {
       { grid: 58.8, u: [-429, -424.5], w: [-55, -50], y: -7.7, y1: -6.76, ease: 2, lowerOnly: true }, // Sigma Nu
       { grid: 58, u: [-378, -372.5], w: [105, 111], y: -0.87, ease: 2, lowerOnly: true }, // BCM
       { grid: 58.6, u: [-246, -243], w: [107.5, 112], y: -0.65, ease: 1.5, lowerOnly: true }, // Beta
+      // The Ingram Commons lower quad (shared/commonsGrounds.ts): the ground stays under the junction plaza, the curved stairs, the
+      // switchback ramp, the main stair by Hank Ingram and Memorial's stair, so their own surfaces carry the walker.
+      ...commonsCuts(),
     ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number; y1?: number; lowerOnly?: true; paved?: true; polygon?: readonly (readonly [number, number])[]; ease?: number }[], pavedColor: [0.74, 0.71, 0.66], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
      buildingSkirt: 4,
     // Holes cut out of the terrain mesh (src/world/terrainHoles.ts), in a building grid frame: convex parts in (u, w), and the

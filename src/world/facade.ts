@@ -448,6 +448,20 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       ctx.fillRect(ox + wx - fr * 1.5, oy + wy - fr - cell * B.head, ww + fr * 3, cell * B.head);
       ctx.fillStyle = css(base, B.sillTone);
       ctx.fillRect(ox + wx - fr * 1.5, oy + wy + wh + fr, ww + fr * 3, cell * B.sill);
+    } else if (k.style === "commons") { // opt-in Ingram Commons: six over six sash, splayed brick lintel with a stone keystone, stone sill
+      const B = FS.commons, bar = Math.max(1.4, fr * B.bar), rail = Math.max(2, fr * B.rail), mid = ox + wx + ww / 2;
+      for (let c = 1; c < B.columns; c++) ctx.fillRect(ox + wx + ww * c / B.columns - bar / 2, oy + wy, bar, wh);
+      for (let r = 1; r < B.rows; r++) { const t = r * 2 === B.rows ? rail : bar; ctx.fillRect(ox + wx, oy + wy + wh * r / B.rows - t / 2, ww, t); }
+      ctx.restore(); ctx.save();
+      const top = oy + wy - fr, h = cell * B.lintel, half = ww / 2 + fr, splay = cell * B.splay, key = cell * B.key / 2;
+      const wedge = (a: number, b: number, up: number, tone: string): void => {
+        ctx.fillStyle = tone; ctx.beginPath();
+        ctx.moveTo(mid - a, top); ctx.lineTo(mid + a, top); ctx.lineTo(mid + b, top - up); ctx.lineTo(mid - b, top - up); ctx.closePath(); ctx.fill();
+      };
+      wedge(half, half + splay, h, css(wallPalette(k.wall).base, B.lintelTone));
+      wedge(key * 0.7, key, h * 1.15, css(B.stone));
+      ctx.fillStyle = css(B.stone);
+      ctx.fillRect(ox + wx - fr * 1.8, oy + wy + wh + fr, ww + fr * 3.6, cell * B.sill);
     } else if (F.flat) { /* plain pane, no mullions */ } else if (k.style === "ribbon") for (let m = 1; m < 4; m++) ctx.fillRect(ox + wx + (ww * m) / 4 - 1.5, oy + wy, 3, wh);
     else if (k.style === "rect") { // 3 columns by 4 rows of panes
       for (let m = 1; m < 3; m++) ctx.fillRect(ox + wx + (ww * m) / 3 - 1, oy + wy, 2, wh);

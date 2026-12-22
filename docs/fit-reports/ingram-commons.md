@@ -60,3 +60,28 @@ The first connector probe found 1.25 to 1.96 m of underside clearance against ba
 - The generated data changed exactly eleven building specs. The PDFs and study imagery are ignored by Git and excluded from the shipped game.
 
 The project FPS check remains a laptop measurement.
+
+## 2026-12-22: grounds, stone trim and the Commons Center front
+
+Worked from fresh references: one front photo per house from the university's housing page (uploaded November 2025), Google Earth obliques dated 12 October 2025, 2026 Google Maps plans with and without leaves, move-in photos from August 2025, and an August 2026 photo of the bronze. The archive is `data/reference/commons-2026/`, one folder per house plus `commons-center` and `grounds`. The imagery predates the residence hall construction that started in December 2025, and none of it is modelled.
+
+- **Lower quad** (`shared/commonsGrounds.ts`): the bank between the drive and the oval lawn now has a curved stair on each side, a three leg switchback ramp with rails, the straight stair in two flights by Hank Ingram, and Memorial's stair. They meet on a level junction plaza. The ramp stays under 1 in 12.
+- **Statue terrace**: the seated bronze (`src/world/ingramStatue.ts`, stylized, no likeness) on a granite plinth, facing south with its back to the Commons Center, on a round herringbone brick terrace with granite edging and seat blocks.
+- **Hank Ingram**: brick patio behind a low capped wall with red umbrellas, two pale stone storeys under four of brick, pilasters on the end pavilions.
+- **Walks** (`shared/commonsWalks.ts`): the lower quad and Commons Center lawn walks are retraced. The mapped lines were about 1.5 m off the photographs.
+- **Gillette**: the front door is a storey above the garden. A stair bridge between brick piers crosses the lower walk to the porch.
+- **All ten houses**: warmer brick, white six over six sashes with stone sills and keystones, pale cornices, pedimented white doors, thicker porch columns, patinated porch roofs, and brick patios behind curved seat walls where the aerials show them.
+- **Stambaugh**: the stone ground storey stands forward under the columns, with the door in it.
+- **Commons Center**: concave stone dining front with five glass bays, hipped pavilion roofs, a flat west wing with skylights, and a level terrace behind a curved seat wall. The raised deck, its stairs and railings are gone.
+
+`npx tsx tests/e2e/commonsWalk.ts` walks the player along the routes with collisions on. `tests/unit/commons-grounds.test.ts` ties the fixed heights to the terrain. Views: `site-commons-*`.
+
+This pass was not scored. The scores above are for the earlier model.
+
+## Still open
+
+- Stair riser counts, wall heights and planting are estimates from the aerials.
+- Hank Ingram's projecting bay window and arched recesses are simplified. The recesses are flat dark panels.
+- North House's side stairs and the stairs between the upper and lower quads keep their mapped shape.
+- Walkers other than the player still follow the mapped lines, a metre or so off the retraced walks.
+

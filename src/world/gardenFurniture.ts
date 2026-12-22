@@ -336,7 +336,7 @@ function addTable(m: MeshData, grid: number, item: Item<"table">, y: number): vo
 }
 
 function addChair(m: MeshData, grid: number, item: Item<"chair">, y: number): void {
-  const K = G.chair, detail = detailOf(m), f = frameOf(grid, item, y), color = item.tone === "cafe" ? C.cafeChair : C.silver;
+  const K = G.chair, detail = detailOf(m), f = frameOf(grid, item, y), color = item.tone === "cafe" ? C.cafeChair : item.tone === "lawn" ? C.lawnChair : C.silver;
   const hx = K.width / 2 - K.tube / 2, front = K.depth / 2, back = -K.depth / 2, t = K.tube;
   const lean = (h: number): number => back - (K.lean * (h - K.seat)) / (K.back - K.seat);
   f.box(m, [-hx + t, hx - t], [K.seat - 0.03, K.seat - 0.012], [back + t, front - t], shade(color, 0.55)); // shadow under the slats, also what one bumps into
