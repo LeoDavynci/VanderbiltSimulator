@@ -203,6 +203,8 @@ export const GARLAND: Massing = {
   ],
   // Grounds: the rock garden walk, terraces and north plaza live in shared/garlandGarden.
   pavements: GARLAND_SITE.pavements,
+  pavingCourses: GARLAND_SITE.pavingCourses,
+  gardenWalls: GARLAND_SITE.gardenWalls,
   pathRamps: GARLAND_SITE.pathRamps,
   fences: GARLAND_SITE.fences,
   beams: GARLAND_SITE.beams,

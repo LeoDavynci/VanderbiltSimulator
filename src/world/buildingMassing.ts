@@ -1,6 +1,6 @@
 // Photo-fit massing: turns a spec's volumes into walls, roofs and a tower. Pure math plus mesh writes, no Babylon.
 import { CONFIG } from "../core/config";
-import { gridPoint } from "../../shared/grid";
+import { gridPoint, toGrid } from "../../shared/grid";
 import { addBeam } from "./interiorParts";
 import { addWaveRoof } from "./waveRoof";
 import { addSail } from "./buildingSails";
@@ -20,7 +20,9 @@ import { addCloisterBay, addCoveredVault } from "./buildingVault";
 import { addSlabSide } from "./slabSide";
 import { addAshlarPlinth, addFeatureWindow, addGableDormers, addOpenLantern, addQuoins, featureWindowFace, towerWindows } from "./buildingCollegiate";
 import { addBelfryCrown, addBelfryShaft } from "./buildingBelfry";
-import { addGroundPavement, addPavingBase, pavementLift } from "./buildingPaving";
+import { addGroundPavement, addPavingBase, pavementLift, raisedGround } from "./buildingPaving";
+import { addBedLitter, addPavingCourse, bedPatch, isBedTone, plantingGround } from "./gardenPaving";
+import { addGardenWall } from "./gardenWall";
 import { addCafeTable, addCourtFinish } from "./buildingCafe";
 import { addSitedWalls, terrainSurfaceAt } from "./buildingFacadeGrade";
 import { doorOpening, openingsOverlap, windowAgainstCorner, windowBeyondWall, type FacadeOpening } from "./buildingFacadeOpenings";
@@ -854,7 +856,19 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
       const pavers = M.collegiate.pavers;
       addGroundPavement(roofs, ring, lift, pavers.color, surface, pavers);
     }
+    else if (pavement.tone in M.garden.lift) { // opt-in Garland rock garden ground
+      const ground = raisedGround(mass.grid, pavement, baseY, groundAt);
+      const [dark, light] = M.garden.patch.range;
+      const shade = isBedTone(pavement.tone) ? (x: number, z: number) => dark! + (light! - dark!) * bedPatch(...toGrid(mass.grid, x, z)) : undefined;
+      if (pavement.tone === "gardenPaving" && elevation === undefined) addPavingBase(roofs, ring, lift, ground);
+      addGroundPavement(roofs, ring, lift, M.tones[pavement.tone], ground, undefined, undefined, shade);
+      addBedLitter(detailOf(roofs), mass.grid, pavement, baseY, groundAt);
+    }
     else addGroundPavement(roofs, ring, lift, M.tones[pavement.tone], surface);
+  }
+  for (const course of mass.pavingCourses ?? []) { // opt-in paving blocks (Garland rock garden)
+    yield;
+    addPavingCourse(detailOf(roofs), mass.grid, course, baseY, groundAt);
   }
   for (const paint of mass.groundPaint ?? []) { // opt-in field paint (Recreation Center), draped on the terrain in layers
     yield;
@@ -940,17 +954,22 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
       [to[0], to[1], baseY + to[2]], width, depth, M.tones[tone]);
   }
   for (const sculpture of mass.sculptures ?? []) addSculpture(roofs, mass.grid, sculpture, groundAt); // opt-in lawn sculptures
+  for (const wall of mass.gardenWalls ?? []) { // opt-in low masonry walls along a line (Garland rock garden)
+    yield;
+    addGardenWall(roofs, detailOf(roofs), mass.grid, wall, baseY, groundAt);
+  }
+  const plantingAt = plantingGround(mass, baseY, groundAt); // soil in raised garden beds carries the rocks and tufts
   for (const b of mass.boulders ?? []) { // opt-in landscape boulders (Garland rock garden); y lifts the base, e.g. onto a plinth
-    const [x, z] = gridPoint(mass.grid, b.u, b.w), y = groundAt(x, z), yaw = (mass.grid + (b.turn ?? 0)) * RAD;
+    const [x, z] = gridPoint(mass.grid, b.u, b.w), y = plantingAt(x, z), yaw = (mass.grid + (b.turn ?? 0)) * RAD;
     if (isGardenStone(b)) { // sunk by as much as the ground falls away under its foot
       const r = Math.max(b.size[0], b.size[2]) / 2;
-      const low = Math.min(...[[r, 0], [-r, 0], [0, r], [0, -r]].map(([dx, dz]) => groundAt(x + dx!, z + dz!)));
+      const low = Math.min(...[[r, 0], [-r, 0], [0, r], [0, -r]].map(([dx, dz]) => plantingAt(x + dx!, z + dz!)));
       addGardenStone(roofs, { x, y: y + (b.y ?? 0), z, size: b.size, yaw, kind: b.kind, seed: b.seed, shape: b.shape, drop: Math.max(0, y - low) });
     } else addBoulder(roofs, { x, y: y + (b.y ?? 0), z, size: b.size, yaw, kind: b.kind as BoulderKind, seed: b.seed });
   }
   for (const t of mass.tufts ?? []) { // opt-in grass tufts (Garland rock garden)
     const [x, z] = gridPoint(mass.grid, t.u, t.w);
-    addGrassTuft(roofs, { x, y: groundAt(x, z), z, height: t.h, radius: t.r, seed: t.seed, dry: t.dry });
+    addGrassTuft(roofs, { x, y: plantingAt(x, z), z, height: t.h, radius: t.r, seed: t.seed, dry: t.dry });
   }
   for (const panel of panels) addFeatureWindow(roofs, panel);
   for (const sl of slabs) {
