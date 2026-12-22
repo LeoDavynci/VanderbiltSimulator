@@ -117,14 +117,26 @@ describe("walker on foot", () => {
 });
 
 describe("punch tracking", () => {
-  it("faces a crossing target at contact and hits once per click", () => {
+  it("slaps once when O is held on a bike", () => {
+    const w = world();
+    try {
+      const hit = vi.fn();
+      w.walker.mount(CONFIG.bike);
+      w.walker.onMountedHit = hit;
+      w.key("keydown", "KeyO");
+      w.run(1.5);
+      expect(hit).toHaveBeenCalledTimes(1);
+    } finally { w.end(); }
+  });
+
+  it.each(["Mouse0", "KeyO"])("faces a crossing target at contact and hits once per %s press", (code) => {
     const w = world();
     try {
       let crossing = false;
       w.walker.punchTarget = (x, y, z) => crossing ? { x: x + 0.8, y, z } : { x, y, z: z + 0.8 };
       const hit = vi.fn();
       w.walker.onPunch = hit;
-      w.key("keydown", "Mouse0");
+      w.key("keydown", code);
       w.run(0.17);
       expect(hit).not.toHaveBeenCalled();
       crossing = true;

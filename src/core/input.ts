@@ -29,6 +29,10 @@ export class Input {
     window.addEventListener("keydown", (e) => {
       if (!this.enabled || e.repeat || this.down.has(e.code)) return;
       if (e.code === "Backspace" && e.target instanceof HTMLInputElement) return; // erasing a typed name must not queue a flight toggle
+      if (e.code === "KeyO") {
+        const target = e.target as HTMLElement | null;
+        if (e.ctrlKey || e.metaKey || e.altKey || target?.isContentEditable || target?.matches?.("input, textarea, select")) return;
+      }
       this.down.add(e.code);
       this.taps.add(e.code);
       if (e.code === "Space") {
@@ -83,6 +87,12 @@ export class Input {
 
   /** True once per key press (not while held). Call at most once per code per frame. */
   pressed(code: string): boolean { return this.taps.delete(code); }
+
+  /** One attack per tap, even if both bindings arrive together. Leave mouse holds independent for web swinging. */
+  attackPressed(): boolean {
+    const key = this.pressed("KeyO");
+    return this.pressed("Mouse0") || key;
+  }
 
   doubleSpace(maxMs: number): boolean {
     if (!this.taps.has("Space") || this.spaceInterval > maxMs) return false;

@@ -28,7 +28,7 @@ export function hintsFor(c: HintCtx, label: (code: string) => string): Hint[] {
   if (c.squirrel) return [...SQUIRREL];
   if (c.seated) return [["E", "Get off"], ["Mouse", "Look around"]];
   if (c.ride === 3) return [["W S", "Gas, brake"], ["A D", "Steer"], ["Space", "Drift"], ["N", "Honk"], ["E", "Get out"], ["K", "Reset if stuck"]];
-  if (c.ride) return [["W S", "Speed up, brake"], ["A D", "Steer"], ["Space", "Hop"], ["Left click", "Slap to the side"], ["Right click", "Kick to the side"], ["E", "Get off"], ["K", "Reset if stuck"]];
+  if (c.ride) return [["W S", "Speed up, brake"], ["A D", "Steer"], ["Space", "Hop"], ["Click or O", "Slap to the side"], ["Right click", "Kick to the side"], ["E", "Get off"], ["K", "Reset if stuck"]];
   if (c.flying) return [["Space", "Up"], ["C", "Down"], ["Space x2", "Stop flying"], ["K", "Reset if stuck"]];
   if (c.indoors) return [["E", "Doors and lifts"], ["Shift", "Run"], ["X", "Slide"], ["K", "Reset if stuck"]];
   const f = c.fun, on = (t: keyof FunSettings["toys"]): boolean => c.swingMode && f.toys[t];

@@ -437,7 +437,8 @@ export class Walker implements System {
       this.simPos.copyFrom(this.body.position); this.prevPos.copyFrom(this.body.position); this.shownPos.copyFrom(this.body.position);
       this.prevHeading = this.lastHeading = this.shownHeading = this.heading;
     }
-    if (this.furniture && this.ko < 0 && !this.flying && !this.ride && !this.squirrel && this.mode === "walk") this.input.pressed("Mouse0"); // seated clicks never queue up a punch
+    if (this.furniture && this.ko < 0 && !this.flying && !this.ride && !this.squirrel && this.mode === "walk") this.input.attackPressed(); // seated clicks never queue up a punch
+    if (this.squirrel || this.mouseSwingBlocked) this.input.pressed("KeyO"); // discard unused attacks before changing modes
     this.updateMountedStrike(dt);
     if (this.emote) {
       this.emote.elapsed += dt;
@@ -566,7 +567,7 @@ export class Walker implements System {
   }
 
   private updateKnocked(dt: number): void {
-    this.input.pressed("Space"); this.input.pressed("Mouse0"); // presses while down do not queue up
+    this.input.pressed("Space"); this.input.attackPressed(); // presses while down do not queue up
     const before = knockAt(this.koMove, this.ko, this.koRest);
     this.ko += dt;
     const now = knockAt(this.koMove, this.ko, this.koRest), fly = before.q < 1 ? 1 : 0;
@@ -582,7 +583,7 @@ export class Walker implements System {
   private updateMountedStrike(dt: number): void {
     const kick = this.input.pressed("Mouse2");
     if (!this.ridingTwoWheeler || this.mouseSwingBlocked) { this.mountedAction = undefined; return; }
-    const slap = this.input.pressed("Mouse0");
+    const slap = this.input.attackPressed();
     const config = A.mountedStrike;
     const action = this.mountedAction;
     if (!action) {
@@ -603,7 +604,7 @@ export class Walker implements System {
     const P = A.punch, before = this.punchT;
     this.punchT = tick(this.punchT, dt);
     // Left click throws snowballs during a round (mouseSwingBlocked), so leave it to that.
-    if (!this.mouseSwingBlocked && !this.meteorAiming() && this.input.pressed("Mouse0") && this.near && this.ko < 0 && this.punchT === 0 && this.mode === "walk" && !this.ride && !this.flying) {
+    if (!this.mouseSwingBlocked && !this.meteorAiming() && this.input.attackPressed() && this.near && this.ko < 0 && this.punchT === 0 && this.mode === "walk" && !this.ride && !this.flying) {
       this.punchT = P.sec;
       this.avatarYaw = Math.atan2(this.near.x - this.body.position.x, this.near.z - this.body.position.z);
       this.punchMove = Math.floor(Math.random() * P.moves.length);

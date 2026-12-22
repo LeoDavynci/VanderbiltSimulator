@@ -69,7 +69,7 @@ export function guideSteps(k: GuideKeys): readonly GuideStep[] {
     },
     {
       id: "map", title: "Find your way",
-      body: [`Press [${k.map}] to open the map and see where you are on campus.`, "For today's speed runs, walk into a green ring marked on the map and press [E].", "Online, walk up to a player and press [O] to play tag."],
+      body: [`Press [${k.map}] to open the map and see where you are on campus.`, "For today's speed runs, walk into a green ring marked on the map and press [E].", "Online, walk up to a player and press [J] to play tag."],
       figures: [{ kind: "keys", keys: [k.map], caption: "Open map" }, { kind: "map", caption: "Map" }],
     },
     {
@@ -93,7 +93,7 @@ export function newsSteps(k: GuideKeys): readonly GuideStep[] {
   return [
     {
       id: "meteor", title: "Meteors",
-      body: ["Press [8] for meteor mode, aim at the ground or a building and [Click] to call one down. It has a 10 second cooldown.", "Press [N] to rebuild everything you flattened."],
+      body: ["Press [8] for meteor mode, aim at the ground or a building and [Click] or press [O] to call one down. It has a 10 second cooldown.", "Press [N] to rebuild everything you flattened."],
       figures: [{ kind: "photo", src: "/news/meteor.jpg", caption: "A meteor hits campus" }],
     },
     {
