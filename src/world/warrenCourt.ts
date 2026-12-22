@@ -222,13 +222,48 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
     // Tile joints run straight across the sloped floor.
     box(detail, a, middle, linkGrade(a) + 0.004, 0.023, front - back, 0.004, S.slate);
   }
-  for (const [u, w, y] of [
-    [191.4, -79.93, 2.63],
-    [195.92, -79.93, 2.63],
-    [200.9, -74.43, 2.63],
-    [177.51, -69.53, 4.55],
-    [177.51, -64, 4.55],
+  // Limestone cheeks and recessed lights beside the sloping walk (0:22).
+  for (const side of [-1, 1]) {
+    const w = -75.39 + side * 1.51;
+    const line = (lift: number, width: number, depth: number, tone: Color) =>
+      addBeam(mesh, grid, [177.48, w, base + 4.39 + lift], [183.57, w, base + 3.19 + lift], width, depth, tone);
+    line(-0.39, 0.35, 1.35, S.brick);
+    line(0.35, 0.43, 0.145, S.limestone);
+    for (const f of [0.16, 0.49, 0.82]) {
+      const u = 177.48 + 6.09 * f,
+        h = 4.39 - 1.2 * f + 0.115;
+      box(detail, u, w - side * 0.18, h - 0.028, 0.34, 0.038, 0.142, S.deck);
+      box(lamps, u, w - side * 0.204, h, 0.25, 0.021, 0.082, S.white);
+    }
+  }
+  box(detail, 204.91, -74.18, 1.56, 0.16, 0.15, 9.9, S.deck);
+  addBeam(detail, grid, [204.91, -74.18, base + 1.92], [204.46, -74.18, base + 1.57], 0.15, 0.16, S.deck);
+  // Dark litter bin at the open corner of the Elliston tables (0:42).
+  box(mesh, 201.64, -75.17, 2.46, 0.55, 0.54, 0.75, S.deck);
+  box(detail, 201.64, -75.17, 3.21, 0.52, 0.52, 0.135, S.iron);
+  box(detail, 201.64, -75.17, 3.345, 0.61, 0.59, 0.058, S.deck);
+  for (const side of [-1, 1]) box(detail, 201.64 + side * 0.246, -75.17, 3.2, 0.054, 0.54, 0.165, S.deck);
+  // Wall lights face the tables and the paths on the other side of the caps.
+  for (const [u, w, y, across] of [
+    [191.4, -79.95, 2.63, false],
+    [195.92, -79.95, 2.63, false],
+    [200.9, -74.45, 2.63, false],
+    [177.5, -69.53, 4.55, true],
+    [177.5, -64, 4.55, true],
+    [190.4, -81.72, 2.63, true],
+    [190.4, -84.26, 2.63, true],
+    [196.75, -78.42, 2.63, true],
+    [196.75, -75.97, 2.63, true],
+    [187.23, -54.6, 3.7, false],
+    [190.48, -54.6, 3.7, false],
+    [193.83, -54.6, 3.7, false],
   ] as const) {
-    box(lamps, u, w, y, 0.22, 0.22, 0.073, S.white);
+    const d = (across ? u === 177.5 : w === -79.95 || w === -74.45) ? 1 : -1;
+    const lamp = (m: MeshData, t: number, length: number, height: number, tone: Color) =>
+      box(m, u + (across ? d * t : 0), w + (across ? 0 : d * t), y - height / 2, across ? 0.025 : length, across ? length : 0.025, height, tone);
+    for (const t of [0.023, -0.423]) {
+      lamp(detail, t, 0.32, 0.126, S.deck);
+      lamp(lamps, t + Math.sign(t) * 0.015, 0.238, 0.072, S.white);
+    }
   }
 }

@@ -192,10 +192,7 @@ export const WARREN: Massing = {
     { u: [144.2, 148.9], w: [-51.14, -47.56], y: [6.12, 6.39], tone: "patio" },
     { u: [161.1, 165.8], w: [-51.14, -47.56], y: [5.78, 5.1], tone: "patio" },
   ],
-  pavements: [
-    paving([[176.7, -50], [181.7, -51.6], [183.5, -53.1], [188.8, -52.55], [189.4, -49.55], [183.5, -49.45], [179.2, -48.35]]),
-    ...COURT_PAVING,
-  ],
+  pavements: COURT_PAVING,
   slabs: [
     ...COURT_WALLS,
     // The hallway widens into a window seat at the Kissam end.

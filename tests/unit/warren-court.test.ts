@@ -5,6 +5,9 @@ import { describe, expect, it } from "vitest";
 import { gridPoint } from "../../shared/grid";
 import {
   COURT_LINK,
+  COURT_BENCHES,
+  COURT_WALKS,
+  inWarrenCourt,
   COURT_TABLES,
   ELLISTON_ENTRY,
   DELBRUCK_ENTRY,
@@ -20,6 +23,11 @@ import { emptyMesh } from "../../src/world/buildingGeometry";
 import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
 import type { BuildingJson, SpecJson } from "../../src/world/buildings";
 import { massingSeats } from "../../src/world/outdoorSeats";
+import { plantedBenches, plantedTrees } from "../../src/props/treeClearings";
+import { nearestOnPolyline } from "../../src/world/pathsStyle";
+import { fittedTerracePaths, type PathJson } from "../../src/world/paths";
+import { pointInRing } from "../../src/world/buildingParts";
+import { addWarrenGarden } from "../../src/world/warrenGarden";
 import { addWarrenCourt } from "../../src/world/warrenCourt";
 
 const id = "way/782304968";
@@ -125,6 +133,50 @@ describe("Warren courtyard", () => {
         expect(Math.min(...points.map((p) => p.y)) - linkGrade(u)).toBeGreaterThan(2);
       }
     }
+  });
+
+  it("follows both glass doors and connects the two bench pairs to the walks", () => {
+    const mapped = JSON.parse(readFileSync("public/world/paths.json", "utf8")) as PathJson[];
+    const paths = mapped.flatMap(fittedTerracePaths);
+    const walks = paths.filter((p) => p.id in COURT_WALKS);
+    const pads = paths.filter((p) => p.id.startsWith("court/pad"));
+    expect(walks.length).toBe(Object.keys(COURT_WALKS).length);
+    for (const bay of COURT_LINK.portals) {
+      const door = position(linkCenter(bay), COURT_LINK.w[1]);
+      expect(walks.some((p) => nearestOnPolyline(door, p.points).dist < 0.03)).toBe(true);
+    }
+    const benches = plantedBenches().filter((b) => b.court);
+    expect(benches).toHaveLength(4);
+    expect(pads).toHaveLength(COURT_BENCHES.length);
+    const clearance = (x: number, z: number) => Math.min(...walks.map((w) => nearestOnPolyline([x, z], w.points).dist - w.width / 2));
+    for (const b of benches) {
+      expect(pads.some((p) => pointInRing(b.x, b.z, p.points))).toBe(true);
+      expect(clearance(b.x, b.z)).toBeGreaterThan(0.48);
+      expect(clearance(b.x + Math.sin(b.yaw), b.z + Math.cos(b.yaw))).toBeLessThan(0);
+    }
+    for (const t of plantedTrees().filter((t) => inWarrenCourt(t.x, t.z))) expect(clearance(t.x, t.z)).toBeGreaterThan(0.55);
+  });
+
+  it("drapes the planted beds over the slope and leaves the central lawn clear", () => {
+    const mesh = emptyMesh();
+    const slope = (x: number, z: number) => 0.06 * x - 0.035 * z;
+    addWarrenGarden(mesh, WARREN.grid, slope);
+    expect(mesh.indices.length).toBeGreaterThan(0);
+    expect(mesh.indices.length / 3).toBeLessThan(40000);
+    expect(mesh.colors.length).toBe((mesh.positions.length / 3) * 4);
+    expect(mesh.positions.every(Number.isFinite)).toBe(true);
+    const [cx, cz] = position(193, -63);
+    let low = Infinity,
+      lawn = Infinity;
+    for (let i = 0; i < mesh.positions.length; i += 3) {
+      const x = mesh.positions[i]!,
+        y = mesh.positions[i + 1]!,
+        z = mesh.positions[i + 2]!;
+      low = Math.min(low, y - slope(x, z));
+      lawn = Math.min(lawn, Math.hypot(x - cx, z - cz));
+    }
+    expect(low).toBeGreaterThan(-0.18);
+    expect(lawn).toBeGreaterThan(2.5);
   });
 
   it("keeps every café chair on the terrace that serves it", () => {

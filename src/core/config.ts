@@ -1,4 +1,5 @@
 // All tunable numbers live here. Units: meters, seconds. Start values, tune by playtesting.
+import { COURT_BENCHES } from "../../shared/warrenCourtFit";
 import { courtCut } from "../../shared/offcampus/mcsCourt";
 import { SUPABASE } from "../../shared/supabase";
 const LAMP_LIGHT_COUNT = 6;
@@ -28,6 +29,14 @@ export const CONFIG = {
     mantleMin: 0.45, mantleMax: 2.1, mantleSec: 0.35, vaultMax: 1.25, vaultMaxThickness: 1.5, vaultMinSpeed: 4.0, vaultSec: 0.28, vaultClear: 0.25,
     slideSec: 0.9, slideBoost: 4.5, slideMinSpeed: 4, slideFlatDecel: 7.5, slideSlopeAccel: 28, slideMaxSpeed: 18, slideStopSpeed: 2.2, slideSteerRate: 2.0, slideCooldownSec: 0.9, slideDownhillMinSin: 0.06 },
   warrenCourtyard: {
+    garden: {
+      seed: 5722, lift: 0.013, tufts: 4.8, height: 0.164, leaves: 41,
+      chipsPerMeter: 37, chips: [[0.64,0.57,0.47,1],[0.93,0.88,0.75,1],[0.55,0.48,0.41,1]],
+      understory: [0.196,0.361,0.19,1], heart: [0.09,0.19,0.11,1],
+      greens: [[0.27,0.46,0.22,1],[0.25,0.415,0.22,1],[0.32,0.49,0.24,1],[0.16,0.34,0.19,1]],
+      leafTones: [[0.69,0.49,0.24,1],[0.45,0.34,0.19,1],[0.68,0.56,0.32,1]],
+      paleBark: [0.58,0.51,0.43,1], bark: [0.35,0.275,0.211,1],
+    },
     frameFill: [0.63,0.59,0.52] as const, openDistance: 3.65, doorHeightReach: 2.7, swingSeconds: 0.46,
     linkEave: 6.87, sash: [0.31,0.15,0.12,1], reflective: [0.32,0.45,0.49,0.28],
     backing: [[0.92,0.64,0.31,1],[0.95,0.72,0.41,1],[0.77,0.61,0.34,1]],
@@ -412,6 +421,7 @@ export const CONFIG = {
      // stone cap on cheek walls and retaining walls: height and overhang per side
     patioTable: { legRadius: 0.045, height: 0.73, radius: 0.42, top: 0.05, chairOffset: 0.76, seatSize: 0.39, seatHeight: 0.45, backHeight: 0.36, backThickness: 0.045 },
     cafe: {
+      bronze: [0.205,0.173,0.155,1] as const, weave: [0.352,0.298,0.258,1] as const,
       radius: 0.56, top: 0.045, pedestal: 0.076, seatOffset: 0.92, seatWidth: 0.49, seatDepth: 0.43,
       tube: 0.036, foot: 0.065, backLean: 0.085, backGap: 0.055, slats: 7, openFraction: 0.23,
       pole: 0.026, edge: 2.16, rise: 0.42, shadeRadius: 1.46, panels: 8, vent: 0.24, ventRise: 0.095,
@@ -456,8 +466,8 @@ export const CONFIG = {
   sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
   lamps: { planted: [
     // Warren court, from the arch to the glass walk and the two patio approaches.
-    [58.7,171.85,-51.37],[58.7,181.83,-62.98],[58.7,183.1,-69.54],[58.7,184.25,-81.14],
-    [58.7,202.12,-70.04],[58.7,201.75,-86.67],[58.7,175.86,-80.15],
+    [58.7,171.85,-51.37],[58.7,181.47,-63.44],[58.7,187.27,-72.22],[58.7,184.91,-81.93],
+    [58.7,202.12,-70.04],[58.7,201.75,-86.67],[58.7,175.86,-80.15],[58.7,196.4,-55.46],
     [96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -113, 81.6], [58.8, -96, 107.3]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
     spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [150, 380], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
     globeHeight: 0.93, local: { count: LAMP_LIGHT_COUNT, range: 30, selectionRange: 260, viewBias: 0.75, rearKeepM: 15, intensity: 1.5, fadeSec: 0.45, swapFadeSec: 0.22, edgeFadeFrac: 0.2, angleFadeStart: -0.3, angleFadeFull: 0.0, color: [1, 0.72, 0.40] as const },
@@ -761,17 +771,16 @@ export const CONFIG = {
       // Warren garden. Preserve the low canopy by the arch and frame the views of each lounge.
       [58.7,165.53,-45.51,6.3,2.5,"Cercis"], [58.7,170.22,-45.46,6.4,2.45,"Cornus"],
       [58.7,174.56,-45.49,6.2,2.5,"Cornus"], [58.7,168.1,-53.8,5.4,2.1,"Cercis"],
-      [58.7,174.5,-57.73,6.1,2.36,"Cornus"], [58.7,179.97,-68.58,8.3,3.45,"Prunus"],
-      [58.7,172.4,-81.68,8.2,3,"Gleditsia"], [58.7,182.7,-83.85,7,2.54,"Prunus"],
-      [58.7,192.04,-77.68,7.3,2.26,"Prunus"], [58.7,202.59,-67.76,5,1.62,"Magnolia"],
-      [58.7,200.36,-61.84,6.45,2.17,"Magnolia"], [58.7,192.46,-58.22,5.3,2.12,"Magnolia"],
-      [58.7,197.8,-49.1,9,3.3,"Cercis"], [58.7,202.16,-53.36,6.5,2.3,"Cornus"],
+      [58.7,174.5,-57.73,5.2,2.1,"Cornus"], [58.7,179.59,-68.58,6.25,2.62,"Quercus"],
+      [58.7,172.4,-81.68,5.35,2.01,"Cercis"], [58.7,182.79,-83.23,4.42,1.45,"Cornus"],
+      [58.7,192.04,-77.68,5.86,2.52,"Ulmus"], [58.7,189.11,-83.48,4.3,1.46,"Cornus"],
+      [58.7,202.48,-66.96,4.9,1.44,"Lagerstroemia"], [58.7,201.5,-60.05,5.36,1.81,"Cornus"],
+      [58.7,192.46,-56.36,5.05,1.85,"Lagerstroemia"], [58.7,201.83,-51.68,4.86,1.73,"Cercis"],
     ] as readonly (readonly [number, number, number, number, number, string?])[],
     // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).
     benches: [
-      [58.7,188.86,-68.2,192],[58.7,191.67,-70.11,206],
-      [58.7,185.26,-79.6,62],[58.7,185.39,-82.78,62],
+      ...COURT_BENCHES,
       [59, 46.45, -16, 239], [59, 46.45, -13.1, 239], [96.5, 279.5, 126.3, 186.5], [96.5, 283, 126.3, 186.5], [96.5, 286.5, 126.3, 186.5], [59, -87.2, 59.5, 239], [59, -87.2, 70.8, 239], [59, -87.2, 74.2, 239]] as readonly (readonly [number, number, number, number])[],
     flat: true, billboard: true,
     inventory: { // GIS tree inventory merge (tools/build/inventory.ts), DBH in inches
