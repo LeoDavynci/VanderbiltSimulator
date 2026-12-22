@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-22",
+  "places": [
+    {
+      "name": "Caterpillar Financial Center",
+      "buildings": ["way/592153817"],
+      "score": 42,
+      "done": false,
+      "pushes": [
+        "Dec 22: feat/expand-play-area-and-fits (round 1 42/100 rubric-only; round 2 narrowed SE glass atrium, CATERPILLAR sign, charcoal tower roof & penthouse, tan SW wing roof, entry canopy, front plaza, NE fountain & flagpoles; fixes applied, not re-scored)"
+      ]
+    }
+  ]
+}

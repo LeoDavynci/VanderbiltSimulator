@@ -22,6 +22,7 @@ const WELL_KNOWN = new Map<string, string>([
   ["Memorial Gymnasium", "Memorial Gym"], ["Blair School of Music", "Blair School of Music"], ["Buttrick Hall", "Buttrick Hall"],
   ["Featheringill / Jacobs Hall", "Featheringill Hall"], ["Rothschild College", "Rothschild College"], ["Nicolas S. Zeppos College", "Zeppos College"],
   ["Oliver C. Carmichael College", "Carmichael College"], ["Vanderbilt Recreation and Wellness Center", "Rec Center"],
+  ["First Bank Stadium", "First Bank Stadium"],
 ]);
 
 /** Colors of the vector map. The HUD minimap uses WARM; the full map uses NIGHT, a dark GTA style where the game shows through around the land. */
