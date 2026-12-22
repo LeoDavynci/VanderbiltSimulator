@@ -86,4 +86,7 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 - One look for all of them: dark bronze frames, neutral glass with a reflecting sheet in every pane, and white roller shades that only come down from the top. Large windows are lit more often than small ones (`litLarge`).
 - Rooms you can see into (Warren lounges, Kissam hall) use the same glass: neutral by day, always lit at night, and without a shade (`INTERIOR`).
 - Two volumes that share a wall plane do not both put a window in the same place.
+- Premade window types live in `shared/windowTypes.ts`. One named after a painted style replaces it, so a building keeps its own window sizes. The `new-windows` skill converts a building and adds the types it lacks.
+- Owner's call: roller shades only where people live (`windowShades`: residential colleges and halls). Everywhere else the glass has none.
+- Converting a building that only had painted windows makes it heavier, up close about five times its triangles. One with fitted windows stays about the same up close and gets lighter far away.
 - Glass, panes, shades and night light are one atlas (`windowAtlas.ts`): a new kind of window is a row in `CONFIG.windowModels.atlas.glazing`. Each window picks its room by position, so what is lit stays the same every night.
