@@ -12,7 +12,7 @@ const C = M.collegiate;
 const S = M.tones;
 const K = M.masonry;
 
-export interface WindowFace { mullions?: number[]; transomFraction?: number; x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; roundHead?: true; glazing?: WindowGlazing; shades?: boolean; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean; diamondLights?: true; clearGlass?: boolean; round?: boolean; wheel?: true; doubleRing?: true; stone?: readonly number[]; glass?: readonly number[] }
+export interface WindowFace { mullions?: number[]; transomFraction?: number | readonly number[]; x: number; z: number; y: number; nx: number; nz: number; width: number; height: number; arch?: number; roundHead?: true; glazing?: WindowGlazing; shades?: boolean; allLit?: boolean; depth?: number; columns?: number; trim?: number; profile?: RothschildWindowProfile; lancets?: boolean; diamondLights?: true; clearGlass?: boolean; round?: boolean; wheel?: true; doubleRing?: true; stone?: readonly number[]; glass?: readonly number[] }
 
 export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
   const { x, z, y, nx, nz, width, height } = w;
@@ -112,7 +112,7 @@ export function addFeatureWindow(mesh: MeshData, w: WindowFace): void {
     }
     if (!arch) panel(0, y - k.reveal, width + trim * 0.6, k.mullion, depth + 3 * k.reveal, stone);
   } else if (w.transomFraction !== undefined) {
-    panel(0, y + height * w.transomFraction, span, k.mullion, depth + 3 * k.reveal, stone);
+    for (const t of [w.transomFraction].flat()) panel(0, y + height * t, span, k.mullion, depth + 3 * k.reveal, stone);
   } else {
     for (let row = 1; row < rows; row++) panel(0, y + (height - arch) * row / rows, span, k.mullion, depth + 3 * k.reveal, stone);
   }
@@ -235,7 +235,7 @@ export function addOpenLantern(mesh: MeshData, ring: Pt[], base: number, top: nu
   }
 }
 
-export function addGableDormers(mesh: MeshData, p: GablePlan, eave: number, rise: number, count: number, color: readonly number[], run?: readonly [number, number], profile?: RothschildWindowProfile, ridgeFlat = 0, root?: MeshData, shades?: boolean): void {
+export function addGableDormers(mesh: MeshData, p: GablePlan, eave: number, rise: number, count: number, color: readonly number[], run?: readonly [number, number], profile?: RothschildWindowProfile, ridgeFlat = 0, root?: MeshData, rooms?: Pick<WindowFace, "shades" | "allLit">): void {
   const k = C.dormer, across = p.halfAcross * k.across;
   const lo = run ? (2 * run[0] - 1) * p.half : Math.min(0, k.margin - p.half);
   const hi = run ? (2 * run[1] - 1) * p.half : Math.max(0, p.half - k.margin);
@@ -249,7 +249,7 @@ export function addGableDormers(mesh: MeshData, p: GablePlan, eave: number, rise
     addBox(mesh, x, base, z, k.width, k.height, k.depth, Math.atan2(nx, nz), color);
     addPyramid(mesh, x, base + k.height, z, Math.max(k.width, k.depth) / 2 + k.capOver, profile ? C.rothschildDormerRise : k.rise, Math.atan2(nx, nz), color);
     const window = { x: x + nx * k.depth / 2, z: z + nz * k.depth / 2, nx, nz, y: base + k.height / 9,
-      width: k.width * 0.59, height: k.height * 0.83, columns: 1, profile, shades };
+      width: k.width * 0.59, height: k.height * 0.83, columns: 1, profile, ...rooms };
     if (root) addModeledWindow(mesh, window, root); else addFeatureWindow(mesh, window);
   }
 }

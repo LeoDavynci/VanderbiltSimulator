@@ -38,7 +38,7 @@ can be hidden with a box in `CONFIG.ground.cover.removed`.
 | `groundRails` | rails that follow the terrain |
 | `doors` | `FittedDoor`: `arch`, `pointed`, `fanlight`, `glazed`, `iron`, `hood`, `storefront` |
 | `featureWindows` | windows the wall tile cannot do: `columns`, `mullions` (uneven bars), `arch`, `depth`, `round`, `wheel`. Reuse a type from `shared/windowTypes.ts` first |
-| `modeledWindows`, `windowShades` | real windows with their own night light instead of painted ones; shades only where people live. See the `new-windows` skill |
+| `modeledWindows`, `windowShades`, `windowsLit` | real windows with their own night light instead of painted ones; shades only where people live; `windowsLit` turns every window on at night. See the `new-windows` skill |
 | `sails` | tensile shade sails: corner `points` with heights, masts from `foot` |
 | `canted` | ribbon windows that lean out at the top: sill middle `u`, `w`, `facing` angle, `lean`, `panes` |
 | `sculptures` | lawn sculptures: round `bars` (`az`, `pitch`, `length`; no length runs to the ground) from a joint, wrapped by a moulded `collar` |
