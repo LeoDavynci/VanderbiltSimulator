@@ -2,7 +2,7 @@
 // them. Works on any head whose pieces are named brows, eyes and so on, so the special characters act too.
 import { Mesh, TransformNode, Vector3, VertexBuffer, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
-import { box, type Geo } from "./bodyShapes";
+import { ellipsoid, type Geo } from "./bodyShapes";
 import type { SkinBind } from "./avatarSkin";
 import type { FacePose } from "./facePose";
 
@@ -10,8 +10,10 @@ const F = CONFIG.avatar.face;
 type Kind = "brow" | "eye" | "mouth";
 const KIND: Readonly<Record<string, Kind>> = { brows: "brow", eyes: "eye", sclera: "eye", iris: "eye", pupil: "eye", upperLid: "eye", lips: "mouth", mouthOutline: "mouth", teeth: "mouth" };
 export const MOUTH_COLOR = [0.16, 0.05, 0.05] as const;
-/** The dark inside of the mouth, centered on its joint. */
-export const MOUTH_GEO: Geo = box(0.022, 0.016, 0.002);
+export const TONGUE_COLOR = [0.55, 0.19, 0.2] as const;
+/** The dark inside of the mouth and the tongue low in it, both rounded and centered on the mouth's joint. */
+export const MOUTH_GEO: Geo = ellipsoid(0, 0, 0, 0.012, 0.01, 0.001, 8);
+export const TONGUE_GEO: Geo = ellipsoid(0, -0.0045, 0.0009, 0.0075, 0.0032, 0.0008, 6);
 
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 const clamp1 = (x: number): number => Math.min(1, Math.max(-1, x));
@@ -56,21 +58,28 @@ export function faceRig(scene: Scene, head: TransformNode, parts: readonly Mesh[
   const lips = points.mouth.length ? [0, 1, 2, 3].map(() => node("avatar_lip", at)) : [];
   const bold = F.expressBold / (size * size); // a mascot's features are big already
   const mouth = lips.length ? node("avatar_mouth", new Vector3(0, at.y, front - 0.002)) : null;
-  const joints = [...brows, ...eyes, ...lips, ...(mouth ? [mouth] : [])];
+  // Big characters also drop the chin as they talk: the skin below the mouth follows, more the lower it is.
+  const jaw = mouth && size > 1 ? node("avatar_jaw", new Vector3(0, at.y, 0)) : null;
+  const joints = [...brows, ...eyes, ...lips, ...(mouth ? [mouth] : []), ...(jaw ? [jaw] : [])];
   const rest = joints.map((n) => n.position.clone());
 
   return {
     joints, mouth,
     bindFor(part) {
-      const kind = kindOf(part);
+      const kind = kindOf(part), name = part.name.split(".").pop();
+      // The binder passes body space positions, so anything measured from the head reads the part's own vertices.
+      const own = part.getVerticesData(VertexBuffer.PositionKind)!;
+      if (jaw && (name === "skin" || name === "chin")) return (_, i) => {
+        const w = own[3 * i + 2]! > F.jawFront ? clamp01((at.y - own[3 * i + 1]!) / F.jawBand) : 0;
+        return [[jaw, w], [head, 1 - w]];
+      };
       if (kind === "brow" && brows.length) return (v) => [[brows[v.x > 0 ? 1 : 0]!, 1]];
       if (kind === "eye" && eyes.length) return (v) => [[eyes[v.x > 0 ? 1 : 0]!, 1]];
       if (kind !== "mouth" || !lips.length) return undefined;
       // Whole triangles go to one lip (each has its own corners), so the two part cleanly and the dark inside shows between.
-      const p = part.getVerticesData(VertexBuffer.PositionKind)!;
       return (v, i) => {
         const tri = 9 * Math.floor(i / 3), right = clamp01(0.5 + v.x / 0.008);
-        const up = (p[tri + 1]! + p[tri + 4]! + p[tri + 7]!) / 3 > at.y ? 1 : 0;
+        const up = (own[tri + 1]! + own[tri + 4]! + own[tri + 7]!) / 3 > at.y ? 1 : 0;
         return [[lips[0]!, up * (1 - right)], [lips[1]!, up * right], [lips[2]!, (1 - up) * (1 - right)], [lips[3]!, (1 - up) * right]];
       };
     },
@@ -94,6 +103,7 @@ export function faceRig(scene: Scene, head: TransformNode, parts: readonly Mesh[
         n.rotation.z = side * smile * F.smileAngle;
         n.scaling.set(wide * (1 + Math.abs(smile) * bold * 0.5), 1 + Math.abs(smile) * bold, 1);
       });
+      if (jaw) jaw.position.y -= open * F.jawDrop * size;
       if (mouth) {
         mouth.position.y -= open * F.jawDrop * size * 0.4;
         mouth.scaling.set(wide * size, Math.max(0.001, open * size), 1);

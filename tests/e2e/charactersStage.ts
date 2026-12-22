@@ -61,6 +61,8 @@ const ROWS: Record<string, { dist: number; spots: Spot[] }> = {
     [3, 8, 19, 21, 33, 40].map((seed, i) => ({ state: stand, seed, level, yaw: yaw as number, x: (i - 2.5) * 0.75 + (row - 1) * 4.7 }))) }])),
   // Close up: full body and near level of two students, side by side.
   "levels-near": { dist: 3.2, spots: [3, 21].flatMap((seed, i) => ([undefined, 1] as const).map((level, k) => ({ state: stand, seed, level, yaw: 0.4, x: (i * 2 + k - 1.5) * 0.7 }))) },
+  // The two special characters mid-word: closed, part open, spread, round, wide open.
+  ...Object.fromEntries(DISGUISE_IDS.map((disguise) => [`talk-${disguise}`, { dist: 1.15, spots: [[0, 0], [0.3, 0], [0.5, 0.8], [0.75, -0.8], [1, 0]].map(([mouthOpen, mouthWide], i) => ({ state: stand, disguise, x: (i - 2) * 0.4, pose: { mouthOpen, mouthWide } })) }])),
   "mouths": { dist: 0.9, spots: (["a", "e", "o"] as const).map((v, i) => ({ state: stand, x: (i - 1) * 0.34, pose: { mouthOpen: v === "a" ? 0.6 : v === "e" ? 0.45 : 0.75, mouthWide: v === "a" ? 0 : v === "e" ? 0.8 : -0.8 } })) },
   "special-faces": { dist: 1.3, spots: DISGUISE_IDS.flatMap((disguise, n) => [0, 1].map((i) => ({ state: stand, disguise, x: (n * 2 + i) * 0.45 - 0.68, pose: i ? { mouthOpen: 0.9, smile: -0.5, browInner: -1 } : {} }))) },
 };
@@ -111,7 +113,7 @@ export function shoot(name: string, game: StageGame, walker: StageWalker): numbe
     }
     return a;
   });
-  const face = /faces|mouths/.test(name), eye = face ? (name === "special-faces" ? 1.75 : 1.6) : name === "hands" ? 0.8 : 0.9;
+  const face = /faces|mouths|talk-/.test(name), eye = face ? (name === "special-faces" || name.startsWith("talk-") ? 1.74 : 1.6) : name === "hands" ? 0.8 : 0.9;
   walker.setFixedView({ pos: [0, Y + eye + (face ? 0 : 0.4), row.dist], target: [0, Y + eye, 0] });
   return scene.getFrameId();
 }

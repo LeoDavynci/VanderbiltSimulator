@@ -8,9 +8,10 @@ import { barkAlpha } from "../npc/barkMath";
 import { pickChancellorSpawnNode, rollChancellorSpawn } from "../npc/chancellorMath";
 import { MR_C_HINT_BODY, MR_C_HINT_TITLE, MR_C_LINES, pickMrCLine } from "../npc/mrCMath";
 import { Wanderer } from "../npc/wanderMath";
-import type { ActorRef } from "../player/actorCue";
+import { play, type ActorRef, type ScenePlay } from "../player/actorCue";
+import { isSpoken, talkScene } from "../player/talkScene";
 import { Avatar, geoMesh, paint, personMaterial } from "../player/avatar";
-import { advancePhase, avatarPose, strideLen } from "../player/avatarAnim";
+import { advancePhase, avatarPose, smoothYaw, strideLen } from "../player/avatarAnim";
 import { MR_C_COLORS, mrCParts } from "../player/mrCShape";
 import type { Graph } from "../props/sidewalkGraph";
 import { disposeTag, makeNameTag, placeTag } from "./nameTag";
@@ -29,6 +30,8 @@ export class MrC implements System {
   private phase = 0;
   private lastGreet = -Infinity;
   private lastLine = -1;
+  private talking: ScenePlay | null = null;
+  private lines = 0;
 
   constructor(
     private scene: Scene,
@@ -77,9 +80,16 @@ export class MrC implements System {
     return { mesh, tex, mat, born: 0, active: false };
   }
 
+  /** Says the line with the whole body, to the player. In a scene already, only the mouth moves. */
+  private act(text: string): void {
+    const listener = () => { const p = this.player(); return { x: p.x, y: this.heightAt(p.x, p.z) + CONFIG.avatar.cue.eyeY, z: p.z }; };
+    this.talking = play(this.actor, talkScene("mrC", text, listener, this.lines++));
+    if (!this.talking) this.avatar?.face.talk(text);
+  }
+
   private showLine(text: string): void {
-    this.avatar?.face.talk(text);
-    if (this.wanderer) this.events.emit("speech", { text, x: this.wanderer.x, z: this.wanderer.z, seed: 2 });
+    this.act(text);
+    if (this.wanderer && isSpoken(text)) this.events.emit("speech", { text, x: this.wanderer.x, z: this.wanderer.z, seed: 2 });
     if (!this.bubble) this.bubble = this.makeBubble();
     const { tex, mesh } = this.bubble;
     const ctx = tex.getContext() as CanvasRenderingContext2D;
@@ -154,8 +164,9 @@ export class MrC implements System {
     const av = this.avatar, w = this.wanderer;
     if (!av || !w) return;
     if (!av.acting) w.step(dt);
-    const speed = av.acting ? 0 : w.speed;
     const p = this.player();
+    if (this.talking?.playing) w.yaw = smoothYaw(w.yaw, Math.atan2(p.x - w.x, p.z - w.z), dt * CONFIG.avatar.talk.turnScale); // turns to who it is talking to
+    const speed = av.acting ? 0 : w.speed;
     const d = Math.hypot(w.x - p.x, w.z - p.z);
     // Never despawn or hide by distance: once spawned, he stays visible and roaming for the whole session.
     const y = this.heightAt(w.x, w.z);

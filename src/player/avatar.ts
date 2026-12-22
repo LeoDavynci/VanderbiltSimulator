@@ -9,7 +9,7 @@ import { disguiseParts, disguiseScale, type Disguise } from "./disguise";
 import { MR_C_COLORS } from "./mrCShape";
 import { skinBody, type SkinRamp } from "./avatarSkin";
 import { FINGER_JOINTS, FINGERS, PALM, type Finger } from "./hand";
-import { faceRig, MOUTH_COLOR, MOUTH_GEO, type FaceRig } from "./avatarFace";
+import { faceRig, MOUTH_COLOR, MOUTH_GEO, TONGUE_COLOR, TONGUE_GEO, type FaceRig } from "./avatarFace";
 import { FACE_REST, FaceState, type FacePose } from "./facePose";
 
 type RGB = readonly [number, number, number];
@@ -224,7 +224,7 @@ export class Avatar {
     const face = this.faceRig = faceRig(scene, this.head, headGroup.parts);
     Object.assign(headGroup, { bind: face.bindFor });
     joints.push(...face.joints);
-    if (face.mouth) groups.push({ joint: face.mouth, parts: [paint(geoMesh(scene, "mouth", MOUTH_GEO), MOUTH_COLOR)] });
+    if (face.mouth) groups.push({ joint: face.mouth, parts: [paint(geoMesh(scene, "mouth", MOUTH_GEO), MOUTH_COLOR), paint(geoMesh(scene, "tongue", TONGUE_GEO), TONGUE_COLOR)] });
     const m = skinBody(scene, "avatarBodyMesh", this.root, joints, groups, ramps, mat);
     m.layerMask = CONFIG.render.sharedLayerMask | CONFIG.render.streetlightReceiverMask;
     this.meshes.push(m);

@@ -961,12 +961,40 @@ export const CONFIG = {
     skinBand: { chest: 0.12, elbow: 0.05, knee: 0.05, toe: 0.03 },
     // Faces. Lengths in meters on the head, angles in radians. Mood values are FACE_REST channels (player/facePose.ts).
     // nearbyM: farther from the camera than this, a face stays neutral.
+    // Acting out a spoken line (player/talkScene.ts): a new gesture about every gestureSec, holding on tailSec after the last word;
+    // actionSec: how long a line in *asterisks* is performed.
+    // turnScale: how fast the speaker turns to the listener, as a share of the player's own turn rate. Gestures are sparse poses (radians): arm swings forward and up,
+    // elbow bends, armOut splays both arms and outR the right one more, twist turns the palm, curl and indexR close fingers.
+    talk: { gestureSec: 1.1, tailSec: 0.6, actionSec: 2.2, turnScale: 0.35,
+      styles: {
+        // Unhurried: one open hand offered, then both, then a small chopping point.
+        chancellor: {
+          gestures: [
+            { armR: 0.55, elbowR: 1.35, outR: 0.12, twistR: 1.1, curlR: 0, nod: 0.12 },
+            { armL: 0.45, armR: 0.45, elbowL: 1.3, elbowR: 1.3, armOut: 0.22, twistL: 1.2, twistR: 1.2, shrugL: 0.12, shrugR: 0.12, nod: -0.05 },
+            { armR: 0.8, elbowR: 1.1, outR: -0.05, indexR: 0, curlR: 1, thumbR: 1, nod: 0.15 },
+          ],
+          action: { armL: 0.3, armR: 0.3, elbowL: 1.6, elbowR: 1.6, nod: 0.15 },
+        },
+        // A mascot: everything bigger, and a flex when the line says so.
+        mrC: {
+          gestures: [
+            { armR: 2.6, elbowR: 0.9, outR: 0.3, curlR: 1, thumbR: 1, chestX: -0.15, nod: -0.15 },
+            { armL: 1.0, armR: 1.0, elbowL: 0.7, elbowR: 0.7, armOut: 0.85, twistL: 1.2, twistR: 1.2, chestX: -0.1, nod: 0.18 },
+            { armR: 1.5, elbowR: 0.15, indexR: 0, curlR: 1, thumbR: 1, chestY: -0.2, nod: 0.1 },
+            { armL: 0.2, armR: 0.2, elbowL: 1.9, elbowR: 1.9, armOut: 0.6, curlL: 1, curlR: 1, chestX: 0.18, nod: 0.1 },
+          ],
+          action: { armL: 0.2, armR: 0.2, elbowL: 2.3, elbowR: 2.3, armOut: 1.35, curlL: 1, curlR: 1, thumbL: 1, thumbR: 1, chestX: -0.2, nod: -0.1 },
+        },
+      },
+    },
     // Scene cues (player/actorCue.ts). easeSec: a gesture or look blends in and out. The head takes headShare of a turn and the neck
     // the rest; gazeFull: the angle at which the eyes are fully across. eyeY: eye height of an average person.
     cue: { easeSec: 0.25, headShare: 0.6, maxYaw: 1.4, maxPitch: 0.5, gazeFull: 0.7, eyeY: 1.6 },
     face: {
       previewSec: 2.5, previewLine: "Hey, good to see you! How was class?", // the character screen's smile and talk buttons
       nearbyM: 8, blinkEvery: 3.4, blinkSec: 0.16, browLift: 0.012, browTilt: 0.55, gaze: 0.004, widen: 0.45, upperLift: 0.003, jawDrop: 0.013, smileAngle: 0.75, expressBold: 0.7,
+      jawFront: 0.06, jawBand: 0.035, // a big character's chin: skin in front of jawFront follows the jaw, fully from jawBand below the mouth
       syllableSec: 0.14, wordGap: 0.05, pause: 0.22, maxSec: 8,
       shapes: { mid: [0.6, 0], wide: [0.45, 0.8], round: [0.75, -0.8] } as const, // [open, wide]
       moods: {

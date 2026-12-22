@@ -88,11 +88,11 @@ describe("avatar animation", () => {
 
 describe("character baseline (docs/plans/character-overhaul.md)", () => {
   // Today's cost and defect, so each overhaul step shows what it changed. Update these numbers on purpose.
-  it("costs 1982 triangles in one draw, plus a 648 triangle glider", () => {
+  it("costs 2050 triangles in one draw, plus a 648 triangle glider", () => {
     const a = new Avatar(new Scene(new NullEngine()));
     const glider = a.meshes.find((m) => m.name === "avatarGliderMesh")!;
     expect(glider.getTotalIndices() / 3).toBe(648);
-    expect(a.triangles - 648).toBe(1982); // 1874 before the articulated hands and the mouth
+    expect(a.triangles - 648).toBe(2050); // 1874 before the articulated hands and the mouth
     expect(a.meshes.map((m) => m.name)).toEqual(["avatarBodyMesh", "avatarGliderMesh"]);
   });
 });
