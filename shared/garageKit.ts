@@ -104,6 +104,7 @@ export const GARAGE_LOOK = {
   columnProud: 0.15,
   brickProud: 0.08, // the knee wall stands just proud of the bands
   cap: 0.1, // concrete cap on the knee wall
+  bandProud: 0.02, // spandrel bands stand this far past the deck plates' edge and underside, so they never z fight
   cornerPad: 0.35, // bands run past each end to close the corners
 };
 
@@ -127,7 +128,7 @@ export function deckFacade(run: GarageRun, stack: DeckStack, opts: DeckFacadeOpt
     const y = g0 + k * stack.pitch, bottom = y - stack.below, top = y + stack.above;
     const cuts = mouths.filter((m) => bottom < m.head && top > m.floor).map((m) => m.span);
     for (const part of cutSpan([a - L.cornerPad, b + L.cornerPad], cuts)) {
-      out.push(faceBox(run, part, -L.bandDepth, 0, bottom, top, k <= (opts.brickBands ?? 0) ? L.brick : L.band));
+      out.push(faceBox(run, part, -L.bandDepth, L.bandProud, bottom - L.bandProud, top, k <= (opts.brickBands ?? 0) ? L.brick : L.band));
     }
   }
 
