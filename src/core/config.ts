@@ -2112,6 +2112,15 @@ export const CONFIG = {
     zOffsetUnits: 12, // polygon offset that keeps the thin pavement layers over the terrain
     surfaceTile: 8,
     bevel: 0.18,
+    sidewalkCorner: {
+      acuteRadius: 1.5, // fillet radius (m) for acute converging sidewalk angles (<= rampStartDeg)
+      obtuseRadius: 3.0, // fillet radius (m) for right angles and above (>= 90 deg)
+      rampStartDeg: 45, // angle (deg) where radius begins ramping up to obtuseRadius at 90 deg
+      maxAngleDeg: 165, // ignore nearly-straight bends above this interior angle
+      maxSetback: 6.0, // cap tangent setback (m) on razor-sharp slivers
+      curveTolerance: 0.05, // max arc chord error (m)
+      overlap: 0.02, // tuck wedge base inside the sidewalk (m) to prevent rounding slits
+    },
     grassEdge: { width: 0.01, wave: 0.18, frequency: 4 },
     tierLift: 0.008, // vertical lift (m) per path tier so merged layers stack without z-fighting
     drapeMargin: 0.004, // paving triangles the ground would come within this (m) of poking through are cut to follow it (src/world/drape.ts)
