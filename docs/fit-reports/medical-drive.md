@@ -88,6 +88,19 @@ How sure each door is, now that Google refuses Street View pictures to this sess
 
 OpenStreetMap also has all five hospital bridges within two metres of the places measured from the roof heights.
 
+Drawing cost, counted in headless Chrome once streaming had settled, at eye level. Budget: under 500 draw calls and 2M triangles.
+
+| View | Triangles before | Now | Draw calls before | Now |
+|---|---|---|---|---|
+| North end, looking south | 2.29M | 2.07M | 245 | 243 |
+| 21st Avenue, looking west | 2.38M | 2.18M | 253 | 259 |
+| Emergency, looking north | 1.73M | 1.54M | 278 | 287 |
+| Valet court | 1.92M | 1.70M | 271 | 267 |
+
+Window bars are flat strips. Railing pickets, single paving stones and full boulders are close-up detail and stay solid. Bushes
+drop their leaf cards at 45 m, and their flower heads have fewer facets. The two views still over budget are mostly trees and ground (1.1M and
+1.7M). Frame rate has not been measured: it needs the real laptop.
+
 ## Walking it as a student, checking it as an architect, 22 December 2026
 
 Every door, passage and fence in the medical center and Stevenson was tested with the real collision shapes and the size of the avatar

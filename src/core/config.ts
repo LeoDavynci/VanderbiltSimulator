@@ -643,7 +643,7 @@ export const CONFIG = {
       round: { step: 0.5, reach: 4 }, // outline smoothing for mulch and dirt, applied by build:ground
       y: 0.02, maxEdge: 3, feather: 0.9, soft: ["mulch", "dirt"] as readonly string[], // soft kinds fade into the lawn over feather m
       shrubs: { spacing: 1.4, seed: 6203, size: [1.0, 0.8, 1.0] as const, leafy: [1.3, 0.45, 1.3] as const, leafyFrac: 0.35, bloomFrac: 0.08, clumps: 40, coreScale: 0.7,
-        flowers: { count: 22, size: 0.1, lift: 0.03 } }, // round flower heads on a blooming shrub, lift is how far past the leaf ellipsoid they sit, enough to peek out without floating
+        flowers: { count: 22, size: 0.1, lift: 0.03, segments: [2, 1] as readonly number[] } }, // round flower heads on a blooming shrub, segments per level (a 10 cm ball needs few), lift is how far past the leaf ellipsoid they sit, enough to peek out without floating
       colors: { mulch: [0.42, 0.28, 0.2], rock: [0.6, 0.59, 0.56], gravel: [0.68, 0.64, 0.56], dirt: [0.58, 0.45, 0.31], sand: [0.86, 0.77, 0.55], turf: [0.28, 0.55, 0.25] } as Record<string, readonly [number, number, number]>,
     },
   },
@@ -774,7 +774,8 @@ export const CONFIG = {
     seed: 4417, hedgeSpacing: 4.5, hedgeGap: 0.9, hedgeKeep: 0.4, hedgeReach: 7, flowerKeep: 0.05, flowerReach: 3.5,
     lewisApproach: { x: -277.6, z: -856.4, clearRadius: 3 },
     binSpacing: 70, rackSpacing: 110, bollardSpacing: 5, sideGap: 0.7, pathMargin: 0.4, maxInstances: 3000,
-    lodFar: [70, 150] as readonly number[], hedgeSize: [1.8, 0.8, 0.9] as const, flowerSize: [1.1, 0.25, 0.7] as const,
+    lodFar: [70, 150] as readonly number[], bushFar: [45, 150] as readonly number[], // bushes drop their leaf cards sooner than racks and bins drop detail
+    hedgeSize: [1.8, 0.8, 0.9] as const, flowerSize: [1.1, 0.25, 0.7] as const,
     binSize: [0.5, 0.9, 0.5] as const, bollardSize: [0.16, 0.85, 0.16] as const, rackSize: [0.8, 0.8, 0.8] as const,
     kissamRack: {
       size: [0.085, 0.87, 0.085] as const, collarRadius: 0.018, collisionRadius: 0.25,
@@ -801,7 +802,8 @@ export const CONFIG = {
     battlement: { band: 0.5, over: 0.15, wall: 0.9, thick: 0.45, merlonW: 1.0, merlonH: 0.75, pitch: 2.0 },
   },
   // Landscape boulders (opt-in Massing.boulders, src/world/boulderGeometry.ts). Shape amounts are fractions of the rock radius.
-  boulders: {
+  boulders: { core: 0.92, // size of the light rock inside each full one, drawn alone from afar
+   
     bumps: 7, bumpAmp: 0.2, bumpWidth: 0.25, minRadius: 0.45,
     karstFlute: 0.08, karstFlutes: 7, karstPits: 40, karstPitDepth: 0.16, karstPitWidth: 0.018,
     ledge: 0.05, ledges: 3, flatTop: 0.55, settle: 0.25, sink: 0.08,

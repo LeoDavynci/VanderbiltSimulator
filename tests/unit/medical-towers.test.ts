@@ -5,6 +5,8 @@ import { CLINIC, EAST_NORTH, EAST_SOUTH, HOSPITAL, hospitalLinks } from "../../s
 import { clockwise, inset, type Plan } from "../../shared/wallBands";
 import { emptyMesh } from "../../src/world/buildingGeometry";
 import { addPaverField } from "../../src/world/buildingPaving";
+import { addPicketFence } from "../../src/world/buildingParts2";
+import { addBoulder } from "../../src/world/boulderGeometry";
 import { addWallBands } from "../../src/world/wallBands";
 
 const spec = (id: string, name: string): Massing => specFor({ id, name, area: 900, lat: 36.142, lon: -86.802 }).massing!;
@@ -129,4 +131,15 @@ it("keeps single paving stones out of the mesh that is always drawn", () => {
   expect(mesh.detail!.indices.length).toBeGreaterThan(mesh.indices.length * 5);
   const top = (m: { positions: number[] }) => Math.max(...m.positions.filter((_, i) => i % 3 === 1));
   expect(top(mesh.detail!)).toBeGreaterThan(top(mesh));
+});
+
+it("draws railing pickets and full boulders close up only, and keeps them solid", () => {
+  const mesh = emptyMesh(), thin = emptyMesh();
+  addPicketFence(mesh, [[0, 0], [10, 0]], () => 0, 1.1, 0.12, [0, 0, 0, 1], undefined, false, thin);
+  expect(thin.indices.length).toBeGreaterThan(mesh.indices.length * 5);
+  const rock = { x: 0, y: 0, z: 0, size: [1, 0.6, 0.8] as const, yaw: 0, kind: "granite" as const, seed: 3 };
+  const full = emptyMesh(), light = emptyMesh();
+  addBoulder(full, rock);
+  addBoulder(light, { ...rock, coarse: true });
+  expect(light.indices.length * 4).toBe(full.indices.length);
 });

@@ -914,7 +914,10 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     const level = fence.y;
     const foot = level === undefined ? (p: Pt) => terrainSurfaceAt(groundAt, ...p)
       : (_: Pt, i: number) => baseY + (typeof level === "number" ? level : level[Math.min(i, level.length - 1)] ?? 0);
-    addPicketFence(roofs, points, foot, fence.height, fence.pitch, M.tones[fence.tone ?? "iron"], fence.ornament, fence.scroll);
+    const pickets = emptyMesh(); // close-up detail to look at, still solid to walk into at any distance
+    addPicketFence(roofs, points, foot, fence.height, fence.pitch, M.tones[fence.tone ?? "iron"], fence.ornament, fence.scroll, pickets);
+    appendMesh(detailOf(roofs), pickets);
+    appendMesh(roofs.solid ??= emptyMesh(), pickets);
   }
   const stairs = [...(mass.stair ? [mass.stair] : []), ...(mass.stairs ?? [])];
   const slabs = [...(mass.slabs ?? [])];
@@ -998,7 +1001,14 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
       markForSnow(light, 0, "still");
       appendMesh(far, light);
       appendMesh(roofs.solid ??= emptyMesh(), light); // players bump into the light one
-    } else addBoulder(roofs, { x, y: y + (b.y ?? 0), z, size: b.size, yaw, kind: b.kind as BoulderKind, seed: b.seed });
+    } else {
+      const stone = { x, y: y + (b.y ?? 0), z, size: b.size, yaw, kind: b.kind as BoulderKind, seed: b.seed };
+      const full = emptyMesh(), core = CONFIG.boulders.core; // a light rock hides in the full one, which is close-up detail
+      addBoulder(full, stone);
+      appendMesh(detailOf(roofs), full);
+      appendMesh(roofs.solid ??= emptyMesh(), full);
+      addBoulder(roofs, { ...stone, size: [b.size[0] * core, b.size[1] * core, b.size[2] * core], coarse: true });
+    }
   }
   for (const t of mass.tufts ?? []) { // opt-in grass tufts (Garland rock garden)
     const [x, z] = gridPoint(mass.grid, t.u, t.w);
