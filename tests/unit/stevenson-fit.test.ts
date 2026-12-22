@@ -49,4 +49,11 @@ describe("Stevenson Center fit from the walkthrough videos", () => {
     expect(names.filter((n) => n === "Stevenson Center Lecture Hall")).toHaveLength(2);
     expect(names).toContain("Chemistry Building");
   });
+
+  it("leaves only foundation work where the demolished south tower stood", () => {
+    const site = complex.volumes.filter((v) => v.u[1] < -396.5 && v.w[1] < 106.5);
+    expect(site.length).toBeGreaterThan(0);
+    for (const v of site) expect(v.eave).toBeLessThan(3);
+    expect(complex.dome).toBeUndefined();
+  });
 });

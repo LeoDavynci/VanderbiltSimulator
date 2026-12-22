@@ -81,6 +81,18 @@ Changed:
 Checked by walking with collision on: the spiral both ways, the through walk, and up to the Lecture Hall, Chemistry, Mathematics,
 slab and NMR doors.
 
+## Second build, 22 December 2026 (video plus online search)
+
+The build above follows the videos alone (commit 452a52b). This one adds what dated online sources confirm:
+- The south tower, Stevenson Center 6 (physics and astronomy, with the observatory dome), is gone. Vanderbilt reports above grade
+  demolition complete and foundation work under way ([27 August 2026](https://news.vanderbilt.edu/2026/08/27/what-you-may-have-missed-summer-construction-updates/),
+  [construction notices](https://www.vanderbilt.edu/refd/news/)). The search summaries were read, the pages themselves were blocked.
+- Which tower it was is an inference: no source gives a footprint. It housed physics and astronomy, its work affects Garland Avenue
+  and Stevenson Center Lane, and every other Stevenson building is standing in the 18 December video.
+- The site shows a foundation mat, grade beams, perimeter walls and the excavator from IMG_5732. The layout is an estimate.
+- The replacement building opens in 2028 or 2029 and is not drawn. A tower crane was announced for July 2026 but no source shows it.
+- Kept because no source covers them: the glass stair at the slab, the low connectors and the gas tank.
+
 ## Still open
 - Chemistry storey heights are estimates from door heights in the video and the lidar roof.
 - Not seen in either video, so kept or inferred: Chemistry upper north face, the east block south of the library court, the south
