@@ -78,3 +78,11 @@ The final seconds of IMG_5722 and opening of IMG_5723 establish the narrow red-b
 The first five seconds of IMG_5722 establish the fork and globe light by the gabled terrace. The view at 0:09 to 0:11 shows Delbruck’s smaller paved seating area, pale branching trunks and a strip of groundcover by the lawn. The sweep from 0:16 to 0:25 establishes the two larger terraces and lights set into the retaining walls. At 0:33 to 0:42, two pairs of benches face across the walks, with the nearer pair angled around the lawn. The planted inner curve encloses a spreading tree and the L-shaped Elliston seating area.
 
 The path fit uses the mapped centerlines with curves fitted through their junctions. The entrances anchor the two covered-walk approaches. Exact bench bearings, the concealed patio edges, table spacing, and the planting beyond the camera are estimates. The simulator keeps its leafy season, with the winter recording used for trunk positions, canopy shapes and sightlines. The additional low flowering plants are an interpretation of those beds.
+
+### Courtyard façades
+
+IMG_5722 shows Delbruck at 0:06 to 0:11 and the opposite Elliston lounge at 0:32 to 0:35. Four tall lights share a projecting limestone sill and two stone transoms below the paired upper sashes. Bronze meeting rails cross the tall panes. The closer view at 0:44 shows the running bond, pipe straps, soldier course and lantern over the side door. The game uses one seeded color and relief tile for the court, with horizontal joints at a fixed world elevation through each return.
+
+At 0:21 to 0:26 the camera sweeps from the peaked east glass wall past the dining windows to Smith. The roof projects over the glass, with a dark fascia and exposed rafter ends. A small glazed gable rises over the paired windows on the opposite wing. The sweep at 0:39 shows the dark edge of the covered walk, a line of warm ceiling lights and red exit signs.
+
+The brick and mortar dimensions, depth of the carved trim and locations of individual lights and blinds are estimates. The exterior glass combines reflections with shaded panels, fixtures and silhouettes. Room lights follow the time of day and do not track occupancy. The existing lobby, entrances and grade remain in place.

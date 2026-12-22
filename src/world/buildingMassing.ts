@@ -9,6 +9,7 @@ import { addCantedWindow } from "./buildingCantedWindows";
 import { addBoulder } from "./boulderGeometry";
 import { addGrassTuft } from "./grassTufts";
 import { addMedicalDrive } from "./medicalDrive";
+import { addCourtWall } from "./warrenFacade";
 import { addWarrenGarden } from "./warrenGarden";
 import { addWarrenCourt } from "./warrenCourt";
 import { addEskind } from "./eskindExterior";
@@ -674,6 +675,8 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     center: gridPoint(mass.grid, u, w), width, low: baseY + y, high: baseY + y + height,
   }));
   const windowObstructions = [...panels, ...slabFrames, ...passageFrames];
+  const court = mass.warrenCourt;
+  const courtBrick = court ? facade.wallsFor?.("brick_warren").data ?? walls : undefined;
   for (const { volume: v, ring, top: eaveY, foot: bottom, slope } of volumes) {
     yield;
     const start = baseY + (v.y0 ?? 0);
@@ -697,6 +700,8 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     const upperBlank = v.blankFacade ? facade.wallsFor?.(v.blankFacade).data : undefined;
     const blank = upperBlank && { upper: upperBlank, ground: (v.blankGroundFacade ? facade.wallsFor?.(v.blankGroundFacade).data : undefined) ?? upperBlank };
     if (!crown && !solid && !textureMeters) addSitedWalls(alt?.data ?? walls, roofs, ring, {
+      fittedWall: court && courtBrick ? (a, b, normal) =>
+        addCourtWall(courtBrick, roofs, mass.grid, baseY, court, a, b, normal, bottom, eaveY) : undefined,
       ...facade, window: alt?.window ?? facade.window, groundWindows: ground?.data, blank, panels: windowObstructions, start, bottom, top: eaveY, floors, bayWidth: v.bayWidth ?? mass.bayWidth ?? F.bayWidth, slope,
       blocked: volumes.length > 1 || fittedFront || facade.solidColumn ? (opening) =>
         (fittedFront !== undefined && opening.nx * fittedFront[0] + opening.nz * fittedFront[1] > 0.99)

@@ -1,4 +1,5 @@
 import { DynamicTexture, Scene, StandardMaterial, Texture, Color3 } from "@babylonjs/core";
+import { paintCourtBrick } from "./warrenBrick";
 import { CONFIG } from "../core/config";
 
 import { facadeId, masonryTexture, wallPalette, type FacadeKey, type WallKind, type WindowStyle } from "./facadeKeys";
@@ -464,7 +465,8 @@ export class FacadeMaterials {
     const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
     const styles = masonry ? [] : bayStyles(baySeed(id));
     if (k.wall === "stadium_glass" || k.wall === "stadium_charcoal") for (const s of styles) { s.blind = 0; s.curtain = false; s.dark = false; }
-    if (masonry && k.wall !== "greek_west_stone") drawMasonry(ctx, k.wall);
+    if (k.wall === "brick_warren") paintCourtBrick(ctx, false);
+    else if (masonry && k.wall !== "greek_west_stone") drawMasonry(ctx, k.wall);
     else draw(ctx, k, size, styles);
     tex.update(true);
     tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
@@ -475,6 +477,15 @@ export class FacadeMaterials {
     m.diffuseTexture = tex;
     m.specularColor = new Color3(0.05, 0.05, 0.05);
     this.cache.set(id, m);
+    if (k.wall === "brick_warren" && this.scene.getEngine().getCaps().standardDerivatives) {
+      const bump = new DynamicTexture("courtBrickNormal", size, this.scene, true);
+      paintCourtBrick(bump.getContext() as unknown as CanvasRenderingContext2D, true);
+      bump.update(true);
+      bump.wrapU = bump.wrapV = Texture.WRAP_ADDRESSMODE;
+      bump.anisotropicFilteringLevel = tex.anisotropicFilteringLevel;
+      bump.level = CONFIG.warrenCourtyard.brick.relief;
+      m.bumpTexture = bump;
+    }
     if (masonry) return m;
     const glow = new DynamicTexture(`glow_${id}`, size, this.scene, true);
     drawGlow(glow.getContext() as unknown as CanvasRenderingContext2D, k, size, styles);

@@ -70,6 +70,7 @@ interface SitedFacade {
   panels?: readonly FacadeOpening[];
   blocked?: (opening: FacadeOpening) => boolean;
   recordWindow?: (opening: FacadeOpening) => void;
+  fittedWall?: (a: Pt, b: Pt, normal: V) => boolean;
   hole?: boolean;
   slope?: RoofSlope;
 }
@@ -98,6 +99,7 @@ export function addSitedWalls(windows: MeshData, foundation: MeshData, ring: rea
     if (length < 1e-6) continue;
     const nx = winding * dz / length, nz = -winding * dx / length;
     const normal: V = [nx, 0, nz];
+    if (f.fittedWall?.(a, b, normal)) continue;
     const bays = Math.max(1, Math.round(length / f.bayWidth));
     const at = (t: number): Pt => [a[0] + t * dx / bays, a[1] + t * dz / bays];
     const project = (opening: FacadeOpening, clearance?: number) =>

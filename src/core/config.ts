@@ -29,6 +29,16 @@ export const CONFIG = {
     mantleMin: 0.45, mantleMax: 2.1, mantleSec: 0.35, vaultMax: 1.25, vaultMaxThickness: 1.5, vaultMinSpeed: 4.0, vaultSec: 0.28, vaultClear: 0.25,
     slideSec: 0.9, slideBoost: 4.5, slideMinSpeed: 4, slideFlatDecel: 7.5, slideSlopeAccel: 28, slideMaxSpeed: 18, slideStopSpeed: 2.2, slideSteerRate: 2.0, slideCooldownSec: 0.9, slideDownhillMinSin: 0.06 },
   warrenCourtyard: {
+    brick: { size: 512, width: 4.8, height: 3.2, columns: 22, courses: 48, joint: 0.009, seed: 5722, relief: 0.29 },
+    lounge: [[1.05,0.745,0.095],[1.16,0.872,0.129],[1.13,0.834,0.12],[1.081,0.774,0.106]],
+    soffit: [0.685,0.361,0.103,1], bulb: [1.54,1.41,0.92,1], exit: [1.8,0.027,0.009,1],
+    galleryGlass: [0.225,0.257,0.249,0.207],
+    trim: {
+      light: [0.805,0.778,0.72,1], face: [0.698,0.675,0.641,1], shade: [0.513,0.477,0.426,1],
+      dark: [0.116,0.085,0.079,1], bronze: [0.223,0.135,0.106,1], iron: [0.14,0.157,0.165,1],
+      glass: [[0.29,0.367,0.402,1],[0.243,0.277,0.285,1],[0.405,0.46,0.47,1],[0.37,0.422,0.463,1]],
+      lit: [[1,0.825,0.52,1],[0.88,0.735,0.58,1],[0.97,0.725,0.399,1]],
+    },
     garden: {
       seed: 5722, lift: 0.013, tufts: 4.8, height: 0.164, leaves: 41,
       chipsPerMeter: 37, chips: [[0.64,0.57,0.47,1],[0.93,0.88,0.75,1],[0.55,0.48,0.41,1]],
@@ -72,6 +82,7 @@ export const CONFIG = {
       brick_red: { base: [0.66, 0.44, 0.27], line: [0.4, 0.26, 0.16] }, // flat tan-brown like the reference game
       brick_warm: { base: [0.66, 0.31, 0.22], line: [0.72, 0.68, 0.6] }, // brighter orange-red than brick_red, matches the Alumni Hall photos
       brick_college: { base: [0.69, 0.36, 0.28], line: [0.61, 0.55, 0.48] },
+      brick_warren: { base: [0.498,0.307,0.243], line: [0.599,0.508,0.438] },
       brick_ebi: { base: [0.61, 0.36, 0.29], line: [0.72, 0.63, 0.53] },
       brick_rothschild: { base: [0.58, 0.32, 0.24], line: [0.52, 0.37, 0.29] },
       brick_peabody: { base: [0.58, 0.33, 0.27], line: [0.62, 0.55, 0.48] },

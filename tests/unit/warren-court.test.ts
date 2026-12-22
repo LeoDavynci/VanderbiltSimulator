@@ -2,7 +2,9 @@ import { NullEngine, Scene } from "@babylonjs/core";
 import { courtDoors } from "../../src/systems/courtDoors";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { gridPoint } from "../../shared/grid";
+import { addCourtWall } from "../../src/world/warrenFacade";
+import { CONFIG } from "../../src/core/config";
+import { gridPoint, toGrid } from "../../shared/grid";
 import {
   COURT_LINK,
   COURT_BENCHES,
@@ -43,6 +45,46 @@ const top = buildingWalkSurfaces(
 const position = (u: number, w: number) => gridPoint(WARREN.grid, u, w);
 
 describe("Warren courtyard", () => {
+  it("keeps running bond at a fixed scale around a corner and leaves the street facade alone", () => {
+    const wall = emptyMesh(),
+      roof = emptyMesh();
+    const side = (u: number, w: number, endU: number, endW: number, du: number, dw: number) => {
+      const [nx, nz] = position(du, dw);
+      return addCourtWall(wall, roof, WARREN.grid, -10, "warren", position(u, w), position(endU, endW), [nx, 0, nz], -9, 16.1);
+    };
+    expect(side(139.7, -31.7, 222.4, -31.7, 0, 1)).toBe(false);
+    expect(wall.positions).toHaveLength(0);
+    expect(side(180.2, -46.5, 190.8, -46.5, 0, -1)).toBe(true);
+    const { width, height } = CONFIG.warrenCourtyard.brick;
+    expect(wall.uvs[2]! - wall.uvs[0]!).toBeCloseTo(10.6 / width);
+    expect(wall.uvs[5]! - wall.uvs[1]!).toBeCloseTo(25.1 / height);
+    const offset = wall.uvs.length;
+    expect(side(180.2, -46.5, 180.2, -40.8, -1, 0)).toBe(true);
+    expect(wall.uvs[offset + 1]).toBeCloseTo(wall.uvs[1]!);
+    expect(wall.uvs[offset + 2]! - wall.uvs[offset]!).toBeCloseTo(5.7 / width);
+    // Three rows of two central and two flanking sashes.
+    expect(roof.glass!.indices).toHaveLength(3 * 4 * 6);
+    expect(roof.detail!.positions.every(Number.isFinite)).toBe(true);
+  });
+
+  it("glazes the peaked hall to the ridge but keeps the patio opening free", () => {
+    const mesh = emptyMesh(),
+      d = EAST_HALL_ENTRY;
+    addWarrenCourt(mesh, KISSAM.grid, 0, "kissam");
+    for (const layer of [mesh.glass!, mesh.lamps!]) {
+      const ys = layer.positions.filter((_, i) => i % 3 === 1);
+      expect(Math.max(...ys)).toBeCloseTo(17.27);
+      for (let i = 0; i < layer.indices.length; i += 3) {
+        const pts = layer.indices.slice(i, i + 3).map((index) => {
+          const [u, w] = toGrid(KISSAM.grid, layer.positions[index * 3]!, layer.positions[index * 3 + 2]!);
+          return { u, w, y: layer.positions[index * 3 + 1]! };
+        });
+        if (pts.every((p) => p.u < d.u || p.y >= d.y + d.height)) continue;
+        expect(pts.every((p) => p.w < d.w - d.width / 2) || pts.every((p) => p.w > d.w + d.width / 2)).toBe(true);
+      }
+    }
+  });
+
   it("ships the fitted site data used by the mesh and entrance builders", () => {
     expect(byId.get(id)?.massing).toEqual(WARREN);
     expect(byId.get("way/1050096509")?.massing).toEqual(MOORE);

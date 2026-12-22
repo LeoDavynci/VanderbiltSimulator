@@ -4,8 +4,9 @@ import { gridPoint } from "../../shared/grid";
 import { COURT_LINK, ELLISTON_ENTRY, DELBRUCK_ENTRY, RICE_ENTRY, linkGrade } from "../../shared/warrenCourtFit";
 import type { Massing } from "../../shared/buildingSpecs";
 import { CONFIG } from "../core/config";
-import { detailOf, emptyMesh, type MeshData, type V } from "./buildingGeometry";
+import { detailOf, emptyMesh, tri, vert, type MeshData, type V } from "./buildingGeometry";
 import { face } from "./buildingMasonry";
+import { addEastHallGlazing } from "./warrenHall";
 import { addBeam, uwBox } from "./interiorParts";
 
 const S = CONFIG.massing.tones;
@@ -68,9 +69,86 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
     strip(0, h + 0.16, width + 0.44, 0.12, 0.35, S.stone);
   }
 
+  // Four mullioned lights at the double-height lounges. The upper clerestory
+  // and lower rail are limestone. Only the middle transom is dark metal.
+  function lounge(u: number, w: number, y: number, height: number, axisW: boolean) {
+    const T = C.trim,
+      width = 7.45,
+      run = width / 4;
+    const at = (x: number, h: number, d: number): V => (axisW ? pt(u + x, w - d, y + h) : pt(u - d, w + x, y + h));
+    const forward = axisW ? normal(0, -1) : normal(-1, 0);
+    const block = (x: number, h: number, span: number, rise: number, d: number, depth: number, tone: Color, layer = detail) =>
+      axisW ? box(layer, u + x, w - d, y + h, span, depth, rise, tone) : box(layer, u - d, w + x, y + h, depth, span, rise, tone);
+    const panel = (m: MeshData, x: number, h: number, span: number, rise: number, d: number, tone: Color) =>
+      face(m, [at(x - span / 2, h, d), at(x + span / 2, h, d), at(x + span / 2, h + rise, d), at(x - span / 2, h + rise, d)], forward, tone);
+    const low = 1.28,
+      high = height - 1.27;
+    for (let i = 0; i < 4; i++) {
+      const x = run * (i - 1.5);
+      const amber = C.lounge[i]!;
+      // A glimpse through the window of the rear wall, gallery and furniture.
+      const wash = (start: number, end: number, dark: number, light: number) => {
+        const tint = (k: number) => [amber[0] * k, amber[1] * k, amber[2] * k, 1];
+        const k = vert(lamps, at(x - run / 2, start, 0.112), forward, [0, 0], tint(dark));
+        vert(lamps, at(x + run / 2, start, 0.112), forward, [0, 0], tint(dark * 0.94));
+        vert(lamps, at(x + run / 2, end, 0.112), forward, [0, 0], tint(light));
+        vert(lamps, at(x - run / 2, end, 0.112), forward, [0, 0], tint(light * 1.08));
+        tri(lamps, k, k + 1, k + 2, forward);
+        tri(lamps, k, k + 2, k + 3, forward);
+      };
+      wash(0, low, 0.61, 1.01);
+      wash(low, high, 0.92, 1.14);
+      wash(high, height, 1.13, 0.91);
+      panel(lamps, x + 0.42, low, 0.057, high - low, 0.123, [0.67, 0.36, 0.1, 1]);
+      panel(lamps, x, 0.13, run - 0.13, 0.31 + (i % 2) * 0.14, 0.127, [0.26, 0.126, 0.071, 1]);
+      panel(lamps, x - 0.13, 0.28, 0.51, 0.36, 0.133, [0.42, 0.225, 0.097, 1]);
+      if (i === 0 || i === 3) {
+        panel(lamps, x, 1.59, run - 0.22, 0.72, 0.131, [0.657, 0.266, 0.064, 1]);
+        for (let j = 0; j < 7; j++) panel(lamps, x - 0.63 + j * 0.207, 1.59, 0.027, 0.72, 0.135, [0.4, 0.181, 0.06, 1]);
+      }
+      if (i === 1 || i === 2) {
+        const drop = height * (i === 1 ? 0.516 : 0.568),
+          p = x + (i === 1 ? 0.23 : -0.2);
+        block(p, drop, 0.017, height - drop, 0.146, 0.02, T.dark);
+        block(p, drop, 0.173, 1.23, 0.166, 0.085, [1.57, 1.45, 0.92, 1], lamps);
+        block(p, drop - 0.031, 0.171, 0.041, 0.166, 0.088, T.bronze);
+        block(p, drop + 1.23, 0.171, 0.073, 0.166, 0.088, T.bronze);
+      }
+      panel(glass, x, 0, run, height, 0.222, [0.295, 0.412, 0.466, 0.113]);
+      block(x, low + (high - low) * 0.5, run, 0.092, 0.247, 0.091, T.bronze);
+      for (const h of [low, high]) block(x, h - 0.127, run, 0.25, 0.234, 0.125, T.dark);
+      for (const side of [-1, 1]) block(x + side * (run / 2 - 0.125), 0, 0.075, height, 0.217, 0.099, T.bronze);
+      // Recessed limestone panels above the transom.
+      block(x, height + 0.12, run, 0.63, 0.109, 0.203, T.face);
+      block(x, height + 0.19, run - 0.34, 0.414, 0.219, 0.047, T.shade);
+      block(x, height + 0.237, run - 0.445, 0.316, 0.25, 0.047, T.face);
+    }
+    for (let i = 0; i <= 4; i++) {
+      const x = (i - 2) * run;
+      block(x, -0.09, 0.241, height + 0.964, 0.235, 0.39, T.face);
+      block(x, -0.05, 0.125, height + 0.86, 0.428, 0.056, T.light);
+      for (const h of [low, high, height + 0.073]) {
+        block(x, h - 0.156, 0.312, 0.255, 0.271, 0.425, T.light);
+        block(x, h + 0.092, 0.34, 0.058, 0.266, 0.461, T.shade);
+      }
+      block(x, height + 0.737, 0.33, 0.24, 0.266, 0.45, T.light);
+      if (i === 0 || i === 4) {
+        for (let j = 0; j < 9; j++) {
+          block(x + (i === 0 ? -1 : 1) * 0.193, 0.12 + j * 0.86, 0.146, 0.39, 0.12, 0.223, T.face);
+        }
+      }
+    }
+    for (const h of [0, low, high, height, height + 0.75]) {
+      block(0, h - 0.096, width + 0.28, 0.195, 0.219, 0.323, T.face);
+      block(0, h + 0.068, width + 0.31, 0.061, 0.283, 0.33, T.light);
+    }
+    block(0, height + 0.91, width + 0.73, 0.11, 0.198, 0.395, T.light);
+    block(0, -0.224, width + 0.55, 0.15, 0.15, 0.492, T.light);
+    block(0, -0.281, width + 0.45, 0.06, 0.119, 0.34, T.shade);
+  }
+
   if (building === "kissam") {
-    bay(173.1, -65.57, 2.15, 5.76, 9.89, 3, 1);
-    bay(168.9, -74.8, 5.99, 7.32, 5.12, 4, 1);
+    addEastHallGlazing(detail, lamps, glass, grid, base);
     return;
   }
   // The towers have deep dressed-stone reveals and a continuous window
@@ -99,10 +177,8 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
     courtEntry(RICE_ENTRY);
     return;
   }
-  bay(202.2, -79.65, 3.14, 7.42, 7.68, 4, -1);
-  bay(185.5, -46.5, 4.28, 7.42, 7.22, 4, -1, true);
-  surround(202.2, -79.65, -1, false, [13, 17.05, 21.1]);
-  surround(185.5, -46.5, -1, true, [12.7, 16.8, 20.9]);
+  lounge(202.2, -79.65, 3.1, 8.22, false);
+  lounge(185.5, -46.5, 4.19, 7.38, true);
   courtEntry(ELLISTON_ENTRY);
   courtEntry(DELBRUCK_ENTRY);
   // Single mahogany leaf with a silver pull and push bar. A second line of
@@ -122,7 +198,7 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
     }
     entry(mesh, 0.08, 0, 2.43, 0.18, 1.61, 0.32, S.limestone);
     entry(detail, 0.11, 0, 2.75, 0.25, 1.87, 0.11, S.stone);
-    entry(lamps, 0.104, 0, 0.27, 0.02, 0.76, 1.99, C.backing[0]);
+    entry(lamps, 0.104, 0, 0.27, 0.02, 0.76, 1.99, [1.026, 0.736, 0.154, 1]);
     entry(detail, 0.124, 0, 0.94, 0.035, 0.83, 0.046, S.towerConcrete);
     entry(detail, 0.128, 0, 1.31, 0.026, 0.16, 0.19, S.garlandGlass);
     entry(detail, 0.195, 0.426, 0.9, 0.035, 0.03, 0.38, S.white);
@@ -130,8 +206,9 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
     entry(detail, 0.135, 0.91, 1.05, 0.093, 0.11, 0.2, S.iron);
     entry(lamps, 0.186, 0.91, 1.23, 0.02, 0.082, 0.02, S.cupRed);
     entry(detail, 0.092, 0.91, 1.45, 0.04, 0.24, 0.32, S.white);
-    entry(lamps, 0.236, 0, 2.47, 0.12, 0.15, 0.27, S.white);
-    for (const y of [2.435, 2.74]) entry(detail, 0.232, 0, y, 0.16, 0.2, 0.037, S.iron);
+    entry(detail, 0.186, 0, 2.409, 0.107, 0.219, 0.356, C.trim.bronze);
+    entry(lamps, 0.259, 0, 2.47, 0.138, 0.153, 0.27, C.bulb);
+    for (const y of [2.435, 2.74]) entry(detail, 0.258, 0, y, 0.17, 0.2, 0.037, S.iron);
     const pipeH = door === RICE_ENTRY ? 16.5 : 21.9;
     entry(detail, 0.132, -1.194, -0.24, 0.137, 0.115, pipeH, S.deck);
     entry(detail, 0.201, -1.201, -0.24, 0.012, 0.032, pipeH, C.sash);
@@ -180,6 +257,10 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
   const middle = (front + back) / 2;
   box(mesh, (start + end) / 2, middle, roof, end - start, front - back + 1.15, 0.29, S.iron);
   box(detail, (start + end) / 2, middle, roof - 0.06, end - start, front - back + 0.83, 0.068, S.door);
+  // Bronze fascia, folded drip edge and the recessed warm soffit visible
+  // from the lawn. Each strip stops at the cross beams below.
+  box(detail, (start + end) / 2, front + 0.584, roof - 0.088, end - start, 0.101, 0.366, C.trim.dark);
+  box(detail, (start + end) / 2, front + 0.635, roof + 0.216, end - start, 0.117, 0.074, C.trim.iron);
   // Low reveals on both ends of the gallery.
   box(detail, start + 0.115, middle, 4.54, 0.17, 2.49, 2.19, S.stone);
   box(lamps, start + 0.219, middle, 4.62, 0.052, 2.33, 2.03, C.backing[1]);
@@ -205,19 +286,28 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
           box(detail, mid + side * 1.166, w, y + 2.4, 0.21, 0.22, 0.11, S.stone);
         }
         box(mesh, mid, w, y + 2.5, pitch, 0.135, 0.09, S.white);
-        box(lamps, mid, w + 0.09, y + 2.67, 0.39, 0.06, 0.15, S.cupRed);
+        box(detail, mid, w + 0.12, y + 2.588, 0.48, 0.089, 0.229, C.trim.dark);
+        box(lamps, mid, w + 0.174, y + 2.619, 0.39, 0.033, 0.15, C.exit);
       } else {
         box(mesh, mid, w, y - 0.1, 0.073, 0.09, roof - y + 0.08, S.white);
         for (const lift of [0.06, 0.82])
           addBeam(detail, grid, [a, w, base + linkGrade(a) + lift], [b, w, base + linkGrade(b) + lift], 0.083, 0.072, S.white);
       }
       const bottom = (u: number) => (open ? y + 2.57 : linkGrade(u));
-      face(glass, [pt(a, w, bottom(a)), pt(b, w, bottom(b)), pt(b, w, roof), pt(a, w, roof)], normal(0, w === front ? 1 : -1), C.reflective);
+      face(glass, [pt(a, w, bottom(a)), pt(b, w, bottom(b)), pt(b, w, roof), pt(a, w, roof)], normal(0, w === front ? 1 : -1), C.galleryGlass);
       box(detail, mid, w, roof - 0.19, pitch, 0.18, 0.17, S.deck);
     }
     if (i === bays) continue;
-    box(lamps, mid, middle, roof - 0.094, 1.1, 0.23, 0.053, S.white);
-    box(lamps, mid, front + 0.24, roof - 0.084, 0.18, 0.18, 0.035, S.white);
+    box(lamps, mid, middle, roof - 0.069, pitch - 0.15, front - back + 0.826, 0.012, C.soffit);
+    box(lamps, mid, middle, roof - 0.117, 1.1, 0.23, 0.053, C.bulb);
+    box(detail, mid, front + 0.278, roof - 0.096, 0.286, 0.271, 0.034, C.trim.bronze);
+    box(lamps, mid, front + 0.278, roof - 0.124, 0.214, 0.193, 0.035, C.bulb);
+    if (i !== COURT_LINK.smithBay) {
+      // Deep shade inside the far line of glass, broken by the Smith opening.
+      const floor = linkGrade(b);
+      box(detail, mid, back - 0.165, floor, pitch, 0.021, roof - floor - 0.12, [0.196, 0.143, 0.096, 1]);
+      box(lamps, mid, back - 0.143, roof - 0.392, pitch - 0.16, 0.035, 0.244, C.soffit);
+    }
     box(detail, a, middle, roof - 0.21, 0.14, front - back + 0.77, 0.15, S.door);
     // Tile joints run straight across the sloped floor.
     box(detail, a, middle, linkGrade(a) + 0.004, 0.023, front - back, 0.004, S.slate);
@@ -236,7 +326,6 @@ export function addWarrenCourt(mesh: MeshData, grid: number, base: number, build
       box(lamps, u, w - side * 0.204, h, 0.25, 0.021, 0.082, S.white);
     }
   }
-  box(detail, 204.91, -74.18, 1.56, 0.16, 0.15, 9.9, S.deck);
   addBeam(detail, grid, [204.91, -74.18, base + 1.92], [204.46, -74.18, base + 1.57], 0.15, 0.16, S.deck);
   // Dark litter bin at the open corner of the Elliston tables (0:42).
   box(mesh, 201.64, -75.17, 2.46, 0.55, 0.54, 0.75, S.deck);

@@ -7,7 +7,8 @@ import { KISSAM_FRONT_PAVING, KISSAM_FRONT_RAILS, KISSAM_FRONT_STAIR, KISSAM_GRI
 const grid = KISSAM_GRID;
 const riceBands = [8.38, 17, 21];
 const smithBands = [7.45, 11.24, 22.5];
-const warrenBands = [4.2, 8.6, 21.65, 25.9];
+const smithCourtBands = [5.85, 18.31, 22.5];
+const warrenBands = [7.67, 20.25];
 const passageTop = 11.7;
 const passageU: Volume["u"] = [148.9, 161.1];
 const passageW: Volume["w"] = [-52.1, -46.6];
@@ -75,9 +76,9 @@ export const MOORE: Massing = {
     gable([113.1, 123.8], [-109.3, -90.2], 26.4, 6.4, "w", smithBands),
     { ...flat([87.7, 94.3], [-105.9, -94.1], 33.7, 21.3), parapet: true, bands: [31.9] },
     { ...flat([142.6, 152], [-105.9, -93.6], 33.7, 26.4), parapet: true, bands: [31.9] },
-    gable([149, 160.7], [-109.2, -91.9], 24.9, 4.3, "w", smithBands),
-    gable([160.7, 172.1], [-105.6, -93], 24.5, 4.7, "u", smithBands),
-    { ...flat([172.1, 174.8], [-105.6, -91.9], 23.1), parapet: true, bands: smithBands },
+    gable([149, 160.7], [-109.2, -91.9], 24.9, 4.3, "w", smithCourtBands),
+    gable([160.7, 172.1], [-105.6, -93], 24.5, 4.7, "u", smithCourtBands),
+    { ...flat([172.1, 174.8], [-105.6, -91.9], 23.1), bands: [...smithCourtBands, 22.92] },
   ],
   featureWindows: [
     ...tripleLights(73.2, -61, "u", true, [7.64, 11.42, 15.2], 1.75, 3.32),
@@ -148,20 +149,16 @@ export const WARREN: Massing = {
     gable([213.2, 219.7], [-64, -53.9], 26.25, 5.0, "u", warrenBands),
     gable([192.8, 222.5], [-105.7, -92.7], 25.7, 5.5, "u", warrenBands),
     gable([205.6, 216.3], [-109.2, -98], 25.7, 5.5, "w", warrenBands),
-    { ...flat([174.8, 192.8], [-102.3, -91.9], 10.7), parapet: true, bands: [6.3] },
+    { ...flat([174.8, 192.8], [-102.3, -91.9], 10.7), bands: [6.3, 10.48] },
     { ...flat([174.8, 176.4], [-105.7, -92.9], 24.8), bands: warrenBands },
-    { ...flat([186.8, 192.8], [-105.7, -92.9], 24.8), parapet: true, bands: warrenBands },
+    { ...flat([186.8, 192.8], [-105.7, -92.9], 24.8), bands: [...warrenBands, 24.58] },
     flat([176.4, 181.7], [-105.7, -102.3], 4.1),
   ],
   featureWindows: [
     ...tripleLights(154.9, -28.8, "w", false, [9, 13, 17, 21], 1.85, 3.35),
     ...tripleLights(154.9, -52.1, "w", true, [12.15, 16.05, 19.95], 1.8, 3.35),
     ...row(154.9, -52.22, "w", true, [27.24], 2.1, 1.38, 3),
-    { u:185.5,w:-46.5,axis:"w",flip:true,width:7.8,height:7.46,columns:4,y:4.19,trim:0.25,glassTone:"bcmAmber" },
-    ...tripleLights(185.5,-46.5,"w",true,[12.7,16.8,20.9],1.8,3.5),
     ...tripleLights(219.7, -58.95, "u", false, [5.5, 9.55, 13.6, 17.65, 21.7], 1.94, 3.44),
-    { u: 202.2, w: -79.65, axis: "u", flip: true, width: 7.8, height: 8.05, columns: 4, y: 2.96, trim: 0.25, glassTone: "bcmAmber" },
-    ...tripleLights(202.2, -79.65, "u", true, [13, 17.05, 21.1], 1.8, 3.5),
     ...tripleLights(210.95, -109.2, "w", true, [4.7, 8.75, 12.8, 16.85, 20.9], 1.73, 3.52),
     ...row(211, -28.9, "w", false, [31.2], 6.4, 2.94, 3),
     ...row(216.9, -37, "u", false, [31.2], 5.1, 2.94, 3),
@@ -241,8 +238,6 @@ export const KISSAM: Massing = {
   featureWindows: ([
     { u: 120.9, w: -72.1, axis: "u", flip: true, y: 2.94, width: 5.8, height: 9.35, columns: 3, depth: 0.08 },
     { u: 120.9, w: -75.65, axis: "u", flip: true, y: 12.29, width: 12.4, height: 1.81, columns: 6, depth: 0.08 },
-    { u: 173.1, w: -65.57, axis: "u", y: 1.96, width: 6.15, height: 10.33, columns: 3, depth: 0.08 },
-    { u: 173.1, w: -62.3, axis: "u", y: 12.29, width: 12.6, height: 1.76, columns: 6, depth: 0.08 },
     { u: 123.85, w: -55.15, axis: "u", flip: true, y: 7.05, width: 4.9, height: 4.36, columns: 3, depth: 0.09 },
     { u: 123.85, w: -66.55, axis: "u", flip: true, y: 3, width: 3.4, height: 8.25, columns: 2, depth: 0.09 },
     { u: 131.7, w: -69.1, axis: "w", y: 12.29, width: 20.8, height: 1.79, columns: 11, depth: 0.08 },
@@ -250,7 +245,6 @@ export const KISSAM: Massing = {
     { u: 129.3, w: -52.45, axis: "w", y: 7.05, width: 9.3, height: 4.36, columns: 5, depth: 0.09 },
     { u: 141, w: -55.2, axis: "u", y: 7.05, width: 4.9, height: 4.36, columns: 3, depth: 0.09 },
     { u: 127.1, w: -52.45, axis: "w", y: 2.88, width: 5.75, height: 3.05, columns: 3, depth: 0.08 },
-    { u: 168.9, w: -74.8, axis: "u", y: 5.8, width: 7.7, height: 5.54, columns: 4, depth: 0.09 },
   ] satisfies FeatureWindow[]).map((window) => ({ ...window, clearGlass: true })),
   doors: [
     { u: 123.85, w: -56.6, y: 2.84, width: 3.2, height: 3.15, glazed: true, flip: true },
