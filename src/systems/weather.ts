@@ -9,7 +9,7 @@ import type { Lighting } from "./lighting";
 const W = CONFIG.weather, R = W.rain, N = W.snow;
 /** Which surfaces take snow, and how: the ground and paths, roofs, and leaves. Everything else stays bare. */
 const snowLook = (name: string): SnowLook | null =>
-  isGroundSnowMaterial(name) ? GROUND_SNOW : name === "roofs" ? ROOF_SNOW : name === "roofDetail" ? DETAIL_SNOW : /oliage$/.test(name) ? LEAF_SNOW : null;
+  isGroundSnowMaterial(name) ? GROUND_SNOW : name === "roofs" ? ROOF_SNOW : name === "siteDetail" ? DETAIL_SNOW : /oliage$/.test(name) ? LEAF_SNOW : null;
 const wrap = (v: number, size: number): number => ((v % size) + size) % size;
 
 /** A cloud of falling streaks or flakes around the camera: one thin-instanced mesh, `count` of them wrapped inside a box that follows the view. */

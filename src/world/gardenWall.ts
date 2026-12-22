@@ -1,12 +1,13 @@
 // Pure: low masonry walls that follow a line on falling ground (Garland rock garden): coursed ashlar or brick faces under a jointed cap.
-// The plain body and cap go into the solid mesh the player collides with, the single stones into the draw-only detail mesh.
+// The plain body and cap go into the solid mesh the player collides with, the single stones into a draw-only
+// mesh shown up close; from afar plain faces in their average colour stand in for them.
 import type { GardenWall } from "../../shared/buildingSpecs";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import type { HeightAt } from "./buildingBase";
 import { terrainSurfaceAt } from "./buildingFacadeGrade";
-import { tri, vert, type MeshData, type Pt, type V } from "./buildingGeometry";
-import { hash2 } from "./gardenPaving";
+import { tri, vert, type Levels, type MeshData, type Pt, type V } from "./buildingGeometry";
+import { blendJoints, hash2 } from "./gardenPaving";
 
 const G = CONFIG.massing.garden;
 type Color = readonly number[];
@@ -52,7 +53,7 @@ export function wallStones(length: number, depth: number, k: { courses: readonly
   return out;
 }
 
-export function addGardenWall(solid: MeshData, detail: MeshData, grid: number, wall: GardenWall, baseY: number, groundAt: HeightAt): void {
+export function addGardenWall(solid: MeshData, { near: detail, far }: Levels, grid: number, wall: GardenWall, baseY: number, groundAt: HeightAt): void {
   const k = G.walls[wall.kind], cap = k.cap, { side, width } = wall;
   const line = wall.points.map(([u, w]): Pt => [u, w]);
   const ground = ([u, w]: Pt): number => terrainSurfaceAt(groundAt, ...gridPoint(grid, u, w));
@@ -85,6 +86,10 @@ export function addGardenWall(solid: MeshData, detail: MeshData, grid: number, w
   const faces = [{ out: -1, d: 0 }, { out: 1, d: width }] as const;
   const rows = faces.map(({ d }) => offsetLine(line, side * d));
   const lips = faces.map(({ out, d }) => offsetLine(line, side * (d + out * cap.over)));
+  const mean = (v: readonly number[]): number => v.reduce((a, x) => a + x, 0) / v.length;
+  const plain = blendJoints(k, k.body, k.joint / mean(k.stone) + k.joint / mean(k.courses.flat().filter((h) => h > 0)));
+  const plainCap = blendJoints(cap, cap.body, cap.joint / cap.length);
+  const stoneLines = faces.map(({ out, d }) => offsetLine(line, side * (d + out * k.proud)));
   let depth = 0;
   for (let s = 0; s < length; s += 1) pieces(s, Math.min(length, s + 1), (i, t0, t1) => {
     const y0 = topAt(i, t0), y1 = topAt(i, t1);
@@ -93,6 +98,9 @@ export function addGardenWall(solid: MeshData, detail: MeshData, grid: number, w
       const g0 = ground(p), g1 = ground(q);
       depth = Math.max(depth, y0 - g0, y1 - g1);
       quad(solid, [world(p, g0 - G.wallFoot), world(q, g1 - G.wallFoot), world(q, y1 - cap.h), world(p, y0 - cap.h)], normalOf(i, out), k.body);
+      if (f && k.oneSided) return;
+      const [a, b] = [mix(stoneLines[f]![i - 1]!, stoneLines[f]![i]!, t0), mix(stoneLines[f]![i - 1]!, stoneLines[f]![i]!, t1)];
+      quad(far, [world(a, g0 - G.wallFoot), world(b, g1 - G.wallFoot), world(b, y1 - cap.h), world(a, y0 - cap.h)], normalOf(i, out), plain);
     });
   });
   for (let i = 1; i < line.length; i++) {
@@ -109,6 +117,8 @@ export function addGardenWall(solid: MeshData, detail: MeshData, grid: number, w
     const past = ([u, w]: Pt, d: number): Pt => [u + du / l * d, w + dw / l * d], top = tops[end]!;
     const [a, b] = [rows[0]![end]!, rows[1]![end]!], low = Math.min(ground(a), ground(b)) - G.wallFoot;
     quad(solid, [world(a, low), world(b, low), world(b, top - cap.h), world(a, top - cap.h)], n, k.body);
+    const [pa, pb] = [past(a, k.proud), past(b, k.proud)];
+    quad(far, [world(pa, low), world(pb, low), world(pb, top - cap.h), world(pa, top - cap.h)], n, plain);
     const across = Math.hypot(b[0] - a[0], b[1] - a[1]);
     for (const s of wallStones(across, top - low, k, 77 + end)) {
       const p = past(mix(a, b, s.from / across), k.proud), q = past(mix(a, b, s.to / across), k.proud);
@@ -118,7 +128,6 @@ export function addGardenWall(solid: MeshData, detail: MeshData, grid: number, w
     quad(solid, [world(e, top - cap.h), world(f, top - cap.h), world(f, top), world(e, top)], n, cap.color);
     quad(solid, [world(c, top), world(d, top), world(f, top), world(e, top)], [0, 1, 0], cap.color);
   }
-  const stoneLines = faces.map(({ out, d }) => offsetLine(line, side * (d + out * k.proud)));
   faces.forEach(({ out }, f) => {
     if (f && k.oneSided) return;
     for (const s of wallStones(length, depth - cap.h + 0.05, k, f * 53 + Math.round(length * 10))) pieces(s.from, s.to, (i, t0, t1) => {
@@ -130,6 +139,13 @@ export function addGardenWall(solid: MeshData, detail: MeshData, grid: number, w
   });
   const units = Math.max(1, Math.round(length / cap.length)), step = length / units, proud = 0.008;
   const capLines = faces.map(({ out, d }) => offsetLine(line, side * (d + out * (cap.over + proud))));
+  for (let i = 1; i < line.length; i++) {
+    const y0 = tops[i - 1]! + proud, y1 = tops[i]! + proud, [front, back] = capLines as [Pt[], Pt[]];
+    quad(far, [world(front[i - 1]!, y0), world(front[i]!, y1), world(back[i]!, y1), world(back[i - 1]!, y0)], [0, 1, 0], plainCap);
+    for (const [row, out] of [[front, -1], [back, 1]] as const) if (out < 0 || !k.oneSided) {
+      quad(far, [world(row[i - 1]!, y0 - cap.h), world(row[i]!, y1 - cap.h), world(row[i]!, y1), world(row[i - 1]!, y0)], normalOf(i, out), plainCap);
+    }
+  }
   for (let c = 0; c < units; c++) pieces(c * step + cap.joint / 2, (c + 1) * step - cap.joint / 2, (i, t0, t1) => {
     const color = shade(cap.color, cap.variation[Math.floor(hash2(c, units) * cap.variation.length)]!);
     const y0 = topAt(i, t0) + proud, y1 = topAt(i, t1) + proud;

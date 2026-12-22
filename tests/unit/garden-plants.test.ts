@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { GardenPatch, GardenPlant } from "../../shared/buildingSpecs";
 import { GARDEN_KEEP_CLEAR, GARDEN_PLANTS, GARDEN_WALK } from "../../shared/garlandGarden/plants";
-import { emptyMesh, type MeshData } from "../../src/world/buildingGeometry";
+import { emptyMesh, levelsOf, type MeshData } from "../../src/world/buildingGeometry";
 import { addGardenPatch, addGardenPlant, insideBed, patchSpots } from "../../src/world/gardenPlants";
 
 const items = GARDEN_PLANTS.plants!;
@@ -14,7 +14,7 @@ const build = (): MeshData => {
   for (const p of items) if ("points" in p) addGardenPatch(m, 6.6, p, flat); else addGardenPlant(m, 6.6, p, flat);
   return m;
 };
-const triangles = (m: MeshData): number => (m.indices.length + (m.detail?.indices.length ?? 0)) / 3;
+const triangles = (m: MeshData): number => (m.indices.length + (m.near?.indices.length ?? 0)) / 3;
 
 describe("Garland garden plants", () => {
   it("leave the walk, steps, terrace and door path free", () => {
@@ -31,18 +31,25 @@ describe("Garland garden plants", () => {
   });
   it("build the same mesh every time, inside the triangle budget", () => {
     const a = build(), b = build();
-    expect(a.detail!.positions).toEqual(b.detail!.positions);
-    expect(a.detail!.colors).toEqual(b.detail!.colors);
+    expect(a.near!.positions).toEqual(b.near!.positions);
+    expect(a.near!.colors).toEqual(b.near!.colors);
     expect(triangles(a)).toBeLessThan(80000);
     expect(a.indices.length / 3).toBeLessThan(1000); // only trunks are solid
-    expect([...a.positions, ...a.detail!.positions].every(Number.isFinite)).toBe(true);
-    expect(a.detail!.colors.every((c) => c >= 0 && c <= 1)).toBe(true);
+    expect([...a.positions, ...a.near!.positions].every(Number.isFinite)).toBe(true);
+    expect(a.near!.colors.every((c) => c >= 0 && c <= 1)).toBe(true);
+  });
+  it("have a light version of the same bulk with far fewer triangles", () => {
+    const { near, far } = levelsOf(build());
+    const top = (m: MeshData): number => m.positions.reduce((y, v, i) => (i % 3 === 1 ? Math.max(y, v) : y), 0);
+    expect(far.indices.length).toBeLessThan(near.indices.length * 0.45);
+    expect(Math.abs(top(far) - top(near))).toBeLessThan(0.4);
+    expect(far.positions.every(Number.isFinite)).toBe(true);
   });
   it("keep each plant within its size and its trunk by the ground", () => {
     for (const p of plants) {
       const m = emptyMesh();
       addGardenPlant(m, 6.6, { ...p, u: 0, w: 0, y: 0 }, flat);
-      const ys = m.detail!.positions.filter((_, i) => i % 3 === 1);
+      const ys = m.near!.positions.filter((_, i) => i % 3 === 1);
       expect(Math.max(...ys) - 2, p.kind).toBeLessThan(p.h * 1.25 + 0.35);
       expect(Math.min(...ys, ...m.positions.filter((_, i) => i % 3 === 1)), p.kind).toBeGreaterThan(1.8);
       expect(triangles(m), p.kind).toBeLessThan(1500);

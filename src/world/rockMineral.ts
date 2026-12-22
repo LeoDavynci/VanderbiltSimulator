@@ -54,12 +54,27 @@ const mix = (a: Rgb, b: Rgb, t: number): Rgb => [lerp(a[0], b[0], t), lerp(a[1],
 /** What a stone tells its colour function about a point besides where it is. */
 export interface StonePoint { hollow?: number; stain?: number }
 
+/** Remembers a value for a corner that neighbouring faces of one stone share. A corner belongs to a single stone, so `of` tells minerals apart. */
+const remember = <T extends object, R>(calc: (p: V, of: T, seed: number) => R): ((p: V, of: T, seed: number) => R) => {
+  const known = new WeakMap<V, { of: T; seed: number; value: R }>();
+  return (p, of, seed) => {
+    const old = known.get(p);
+    if (old && old.of === of && old.seed === seed) return old.value;
+    const value = calc(p, of, seed);
+    known.set(p, { of, seed, value });
+    return value;
+  };
+};
+const layerNoise = remember((p, layers: readonly MineralLayer[], seed) =>
+  layers.map((l, i) => fbm(p[0] * l.freq[0], p[1] * l.freq[1], p[2] * l.freq[2], seed + 101 * (i + 1))));
+
 /** Colour of one surface point before face jitter. */
 export function mineralColor(mineral: Mineral, p: V, n: V, seed: number, at: StonePoint = {}): Rgb {
   const R = CONFIG.boulders.garden;
   let c: Rgb = mineral.base;
+  const noise = layerNoise(p, mineral.layers, seed);
   mineral.layers.forEach((l, i) => {
-    const v = fbm(p[0] * l.freq[0], p[1] * l.freq[1], p[2] * l.freq[2], seed + 101 * (i + 1));
+    const v = noise[i]!;
     const face = l.up === undefined ? 1 : l.up > 0 ? smooth(R.upFace[0], R.upFace[1], n[1]) : 1 - smooth(R.upFace[0], R.upFace[1], n[1]);
     c = mix(c, l.color, smooth(l.lo, l.hi, v) * l.amount * face);
   });

@@ -1569,7 +1569,10 @@ export const CONFIG = {
     fogGrey: [0.55, 0.58, 0.62] as const, fogGreyBlend: { cloudy: 0.2, rain: 0.6, fog: 0.75, snow: 0.5 }, fogDistMul: { cloudy: 0.9, rain: 0.55, fog: 0.3, snow: 0.3 },
     cloud: { cloudy: 0.75, rain: 1, fog: 0.8, snow: 0.9 }, wetRate: 0.05, dryRate: 0.01, wetDarken: 0.25, // wetness moves per second
     snowFog: { color: [0.86, 0.89, 0.94] as const, amount: 0.75 }, // a bright white-blue whiteout that thickens with the snow
-    snowRate: 0.004, meltRate: 0.003, depthGround: 0.2, depthRoof: 0.15, snowMark: 0.98 /* colour alpha that marks a building vertex for the snow shader, see SnowMark */, // snow cover per second while it falls and after, and how white the ground gets under full cover
+    snowRate: 0.004, meltRate: 0.003, depthGround: 0.2, depthRoof: 0.15, 
+    // Colour alpha that tells the snow shader about a building vertex. still: whitens but does not rise, for solid shapes that would
+    // tear open (rocks, rails). rise: whitens and rises even in a detail layer, for fine parts on a slab that rises (paving blocks).
+    snowMark: { still: 0.98, rise: 0.96 }, // snow cover per second while it falls and after, and how white the ground gets under full cover
     snow: { flakes: 3600, boxXZ: 24, boxY: 14, fall: 2.2, drift: 0.8, size: 0.07, alpha: 0.9, wander: 0.5, carSlow: 0.35, nearFade: [0.8, 3] as const },
     rain: { streaks: 1500, boxXZ: 24, boxY: 18, fall: 22, slant: 4, length: 0.9, width: 0.012, alpha: 0.35 },
   },
@@ -1641,6 +1644,13 @@ export const CONFIG = {
     brownScale: 14, brownAt: 0.45, brownSoft: 0.25, // shared lawn wear patches
     dryColors: [[0.66, 0.62, 0.37], [0.61, 0.58, 0.35], [0.70, 0.65, 0.41]] as const },
   buildingLod: { detailM: 100, shellM: 220, hysteresisM: 12 },
+  // Planted sites (Garland rock garden) are cut into tiles; a tile swaps its full version for a light one past nearM. At the game's
+  // pixel size a pine needle or a paving joint is then well under one pixel. Past buildingLod.detailM only the light rocks stay.
+  siteLod: { tileM: 18, nearM: 20, hysteresisM: 3,
+    paveScale: 2.5, // how much bigger the blocks of its paved fields are, so the bond still reads
+    matScale: 2.2, // how much bigger the facets of its straw and mulch mats are
+    keep: 3, // the light version keeps one leaf, blade or flower in this many, grown to cover the same area
+    stoneLevel: 2 as const, stoneSkin: 3 }, // icosphere level of a far rock, and how many times fewer rings and sides a turned one gets
   fog: { start: 160, end: 420 }, // ends inside the streamed radius (3 chunks, 384 m) so the world edge never shows
   aerial: { lowSunMul: 0.78, fromDeg: 0, toDeg: 35 }, // aerial perspective: fog distances shrink to lowSunMul as the sun sinks (more air along the light path), full length above toDeg
   blueHour: { inDeg: [-12, -6] as const, outDeg: [-6, 1] as const, glowBoost: 0.3 }, // sun elevations where the blue hour rises and fades; lit windows and lamps glow this much brighter at its peak so they pop against the blue sky

@@ -41,15 +41,16 @@ export function carvePoint(dir: V, planes: readonly Plane[], lump: V, snap: numb
 }
 
 /** Add one shaped rock. size is the full width, height above ground and depth in meters; drop is how far the ground falls away under it. */
-export function addCarvedRock(m: MeshData, place: StonePlace, size: readonly [number, number, number], shape: RockShape, mineral: Mineral, seed: number, drop = 0): void {
-  const R = CONFIG.boulders.garden;
-  const { points, faces } = icosphere(shape.level ?? R.level);
+export function addCarvedRock(m: MeshData, place: StonePlace, size: readonly [number, number, number], shape: RockShape, stone: Mineral, seed: number, drop = 0, far = false): void {
+  const R = CONFIG.boulders.garden, level = far ? CONFIG.siteLod.stoneLevel : shape.level ?? R.level;
+  const mineral = far ? { ...stone, veins: [] } : stone; // seams are thinner than a pixel from afar
+  const { points, faces } = icosphere(level);
   const planes = (shape.planes ?? []).map(([x, y, z, d]): Plane => {
     const l = Math.hypot(x, y, z);
     return { n: [x / l, y / l, z / l], d: d / l };
   });
   const lump: V = shape.lump ?? [R.lump[0], R.lump[1], R.lump[2]], rough = shape.rough ?? R.rough;
-  const snap = R.snap * (shape.level === 2 ? 2 : 1);
+  const snap = R.snap * (level === 2 ? 2 : 1);
   const unit = points.map((ray): V => {
     // rays leaned outward, or the near, flat top would get all the small triangles
     const l = Math.hypot(ray[0], ray[1] * R.lean, ray[2]), dir: V = [ray[0] / l, ray[1] * R.lean / l, ray[2] / l];

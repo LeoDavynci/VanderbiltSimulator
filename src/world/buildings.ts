@@ -3,7 +3,7 @@ export { appendBuildingGeometry, appendBuildingShadow, entranceObstacles, type B
 import { buildingFragments } from "./buildingFragments";
 import { architecturalGlass } from "./architecturalGlass";
 import { collisionTwin } from "./collisionTwin";
-import { Color3, DynamicTexture, Material, Mesh, Scene, StandardMaterial, Texture, VertexData } from "@babylonjs/core";
+import { Color3, DynamicTexture, Material, Mesh, Scene, StandardMaterial, Texture, VertexBuffer, VertexData } from "@babylonjs/core";
 import { chunkOf } from "../../shared/coords";
 import { CONFIG } from "../core/config";
 import { buildingBase, type HeightAt } from "./buildingBase";
@@ -19,7 +19,7 @@ import type { ChunkLayer } from "./chunkManager";
 import { chunkKey, parseChunkKey } from "./chunkStreamer";
 import { BuildingChunkCache, fnv1a, type PackedMesh } from "./chunkCache";
 import { FacadeMaterials, facadeId, facadeKey, type FacadeKey } from "./facade";
-import { buildingVisibility, type BuildingVisibility } from "./buildingVisibility";
+import { buildingVisibility, type BuildingVisibility, type SiteTile } from "./buildingVisibility";
 import { createBuildingWorker } from "./buildingWorkerClient";
 import { windowSource, windowLights } from "./windowLights";
 import type { System } from "../core/game";
@@ -50,9 +50,14 @@ function paneTexture(scene: Scene, glow = false): DynamicTexture {
 function toMesh(name: string, d: Pick<MeshData | PackedMesh, "positions" | "normals" | "uvs" | "colors" | "indices">, scene: Scene): Mesh {
   const m = new Mesh(name, scene);
   const v = new VertexData();
-  v.positions = d.positions; v.normals = d.normals; v.uvs = d.uvs; v.indices = d.indices;
-  if (d.colors.length) v.colors = d.colors;
+  v.positions = d.positions; v.normals = d.normals; v.indices = d.indices;
+  if (d.uvs.length) v.uvs = d.uvs;
+  const { colors } = d;
+  if (colors.length && !(colors instanceof Uint8Array)) v.colors = colors;
   v.applyToMesh(m);
+  if (colors instanceof Uint8Array) {
+    m.setVerticesBuffer(new VertexBuffer(scene.getEngine(), colors, VertexBuffer.ColorKind, { updatable: false, size: 4, type: VertexBuffer.UNSIGNED_BYTE, normalized: true, useBytes: true, stride: 4 }));
+  }
   m.layerMask |= CONFIG.render.streetlightReceiverMask;
   m.checkCollisions = true;
   return m;
@@ -104,7 +109,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   onData?.(data);
   const groups = groupByChunk(data);
   const specs = await (sharedSpecs ?? fetchSpecs());
-  const ver = `${fnv1a(rawBuildings)}-${fnv1a(JSON.stringify([...specs.values()]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}-s15`;
+  const ver = `${fnv1a(rawBuildings)}-${fnv1a(JSON.stringify([...specs.values()]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}-s16`;
   const chunkCache = new BuildingChunkCache(ver, CONFIG.streaming.buildingCacheChunks);
   const worker = grids && createBuildingWorker(scene, { version: ver, data, specs, grids });
   const destroyed = new Set<string>();
@@ -125,7 +130,9 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   const roofMat = new StandardMaterial("roofs", scene);
   roofMat.specularColor = new Color3(0, 0, 0);
   const detailMat = new StandardMaterial("roofDetail", scene); // window glass, tiles and trim: the pane texture repeats over the glass, everything else samples its white corner
-  roofMat.maxSimultaneousLights = detailMat.maxSimultaneousLights = 2 + CONFIG.lamps.local.count + CONFIG.night.windows.count;
+  const siteMat = new StandardMaterial("siteDetail", scene); // planted sites: plain vertex colours, so no texture to read
+  siteMat.specularColor = new Color3(0, 0, 0);
+  roofMat.maxSimultaneousLights = detailMat.maxSimultaneousLights = siteMat.maxSimultaneousLights = 2 + CONFIG.lamps.local.count + CONFIG.night.windows.count;
   detailMat.specularColor = new Color3(0, 0, 0);
   detailMat.diffuseTexture = paneTexture(scene);
   detailMat.emissiveTexture = paneTexture(scene, true);
@@ -166,6 +173,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
     const parts: { geometry: MeshData; material: Material }[] = [{ geometry: roofs, material: roofMat }];
     for (const wall of walls.values()) parts.push({ geometry: wall.data, material: facades.get(wall.key) });
     if (roofs.detail) parts.push({ geometry: roofs.detail, material: detailMat });
+    if (roofs.near) parts.push({ geometry: roofs.near, material: detailMat });
     if (roofs.accent) parts.push({ geometry: roofs.accent, material: towerAccentMat });
     if (roofs.glass) parts.push({ geometry: roofs.glass, material: glassMat });
     return parts.filter(({ geometry }) => geometry.indices.length > 0);
@@ -302,8 +310,8 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       }
       const made: Mesh[] = [];
       const windows: ReturnType<typeof windowSource>[] = [];
-      const main: Mesh[] = [], detail: Mesh[] = [];
-      let glass: Mesh | undefined, shell: Mesh | undefined;
+      const main: Mesh[] = [], detail: Mesh[] = [], tiles: SiteTile[] = [];
+      let glass: Mesh | undefined, shell: Mesh | undefined, solid: Mesh | undefined;
       let complete = false;
       try {
         for (const w of built.walls) {
@@ -328,6 +336,28 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
           t.isPickable = false;
           detail.push(t);
           made.push(t);
+          if (!replace) yield;
+        }
+        if (built.solid) {
+          solid = toMesh(`buildings_${cx}_${cz}_solid`, built.solid, scene);
+          solid.material = roofMat;
+          solid.isVisible = false;
+          made.push(solid, collisionTwin(solid, cx, cz));
+          if (!replace) yield;
+        }
+        for (const [i, tile] of (built.tiles ?? []).entries()) {
+          const site: SiteTile = {};
+          for (const level of ["near", "far"] as const) {
+            const data = tile[level];
+            if (!data) continue;
+            const mesh = toMesh(`buildings_${cx}_${cz}_site${i}_${level}`, data, scene);
+            mesh.material = siteMat;
+            mesh.checkCollisions = false;
+            mesh.isPickable = false;
+            site[level] = mesh;
+            made.push(mesh);
+          }
+          tiles.push(site);
           if (!replace) yield;
         }
         if (built.glass) {
@@ -387,7 +417,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       for (const m of made) m.freezeWorldMatrix(); // static: skip the per-frame transform update
       meshes.get(k)?.forEach((m) => m.dispose());
       meshes.set(k, made);
-      visibility.set(k, buildingVisibility(main, detail, shell, glass, glassMat, midGlass));
+      visibility.set(k, buildingVisibility(main, detail, shell, glass, glassMat, midGlass, tiles, solid));
       if (maxWindowLights) windowChunks.set(k, windows);
       onEntrances?.(k, built.entrances);
   }

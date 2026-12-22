@@ -5,7 +5,7 @@ import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import type { HeightAt } from "./buildingBase";
 import { terrainSurfaceAt } from "./buildingFacadeGrade";
-import { signedArea, tri, vert, type MeshData, type V } from "./buildingGeometry";
+import { signedArea, tri, vert, type Levels, type MeshData, type V } from "./buildingGeometry";
 import { pointInRing } from "./buildingParts";
 import { addGroundPavement, pavementLift, raisedGround } from "./buildingPaving";
 import { bufferPolyline, polygonMesh, type Pt } from "./pathsGeometry";
@@ -136,28 +136,44 @@ function bends(outline: readonly Pt[], ground: HeightAt): boolean {
     terrainSurfaceAt(ground, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) - h[i]! - (h[j]! - h[i]!) * t > G.bend)));
 }
 
-/** Dark joint bed and blocks of one course. Block corners sit on the ground planes, so blocks follow the grade. */
-export function addPavingCourse(mesh: MeshData, grid: number, course: PavingCourse, baseY: number, groundAt: HeightAt): void {
+/** What a bond averages to once its joints are too fine to see. */
+export function blendJoints(k: { color: readonly number[]; variation: readonly number[] }, joint: readonly number[], share: number): number[] {
+  const tint = k.variation.reduce((a, v) => a + v, 0) / k.variation.length;
+  return k.color.map((v, i) => v * tint * (1 - share) + joint[i]! * share);
+}
+
+/** Dark joint bed and blocks of one course. Block corners sit on the ground planes, so blocks follow the grade. The far version lays
+ *  fields in the same bond with bigger blocks, and rows as one smooth strip in their average colour. */
+export function addPavingCourse({ near, far }: Levels, grid: number, course: PavingCourse, baseY: number, groundAt: HeightAt): void {
   const s = G.bonds[course.bond], lift = pavementLift({ points: course.points, tone: "gardenPaving", y: course.y });
   const level = course.y, ground: HeightAt = level === undefined ? groundAt : () => baseY + level;
   const width = course.width;
   const ring = width === undefined ? course.points : rowRing(course.points, width);
   if (ring.length < 3) return;
-  addGroundPavement(mesh, ring.map(([u, w]) => gridPoint(grid, u, w)), lift + G.jointLift, [...s.joint, 1], ground);
-  // Rows are narrower than their bed by one joint on each side, which leaves the dark line beside them.
-  const blocks = width === undefined ? fieldBlocks(course.points, course.bond, s) : rowBlocks(course.points, width - s.gap, s);
-  for (const { outline, tint } of blocks) {
-    const color = [...s.color.map((v) => v * tint), 1];
-    if (bends(outline.map(([u, w]) => gridPoint(grid, u, w)), ground)) {
-      addGroundPavement(mesh, outline.map(([u, w]) => gridPoint(grid, u, w)), lift + G.blockLift, color, ground);
-      continue;
+  const lay = (mesh: MeshData, bed: readonly Pt[], blocks: readonly Block[]): void => {
+    addGroundPavement(mesh, bed.map(([u, w]) => gridPoint(grid, u, w)), lift + G.jointLift, [...s.joint, 1], ground);
+    for (const { outline, tint } of blocks) {
+      const color = [...s.color.map((v) => v * tint), 1];
+      if (bends(outline.map(([u, w]) => gridPoint(grid, u, w)), ground)) {
+        addGroundPavement(mesh, outline.map(([u, w]) => gridPoint(grid, u, w)), lift + G.blockLift, color, ground);
+        continue;
+      }
+      const ids = outline.map(([u, w]) => {
+        const [x, z] = gridPoint(grid, u, w);
+        return vert(mesh, [x, terrainSurfaceAt(ground, x, z) + lift + G.blockLift, z], UP, [0, 0], color);
+      });
+      for (let i = 1; i + 1 < ids.length; i++) tri(mesh, ids[0]!, ids[i]!, ids[i + 1]!, UP);
     }
-    const ids = outline.map(([u, w]) => {
-      const [x, z] = gridPoint(grid, u, w);
-      return vert(mesh, [x, terrainSurfaceAt(ground, x, z) + lift + G.blockLift, z], UP, [0, 0], color);
-    });
-    for (let i = 1; i + 1 < ids.length; i++) tri(mesh, ids[0]!, ids[i]!, ids[i + 1]!, UP);
+  };
+  if (width === undefined) {
+    const k = CONFIG.siteLod.paveScale;
+    lay(far, ring, fieldBlocks(ring, course.bond, { ...s, length: s.length * k, width: s.width * k, gap: s.gap * k, notch: 0 }));
+  } else {
+    const open = 1 - (1 - s.gap / s.length) * (1 - s.gap / s.width);
+    addGroundPavement(far, ring.map(([u, w]) => gridPoint(grid, u, w)), lift + G.blockLift, [...blendJoints(s, s.joint, open), 1], ground);
   }
+  // Rows are narrower than their bed by one joint on each side, which leaves the dark line beside them.
+  lay(near, ring, width === undefined ? fieldBlocks(course.points, course.bond, s) : rowBlocks(course.points, width - s.gap, s));
 }
 
 type LitterTone = keyof typeof G.litter;

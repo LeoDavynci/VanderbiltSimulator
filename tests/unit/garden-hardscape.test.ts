@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GARDEN_HARDSCAPE, WALK_EAST, WALK_ENDS, WALK_WEST } from "../../shared/garlandGarden/hardscape";
 import { toGrid } from "../../shared/grid";
 import { CONFIG } from "../../src/core/config";
-import { emptyMesh, signedArea, type Pt } from "../../src/world/buildingGeometry";
+import { emptyMesh, levelsOf, signedArea, type Pt } from "../../src/world/buildingGeometry";
 import { pointInRing } from "../../src/world/buildingParts";
 import { raisedGround } from "../../src/world/buildingPaving";
 import { addPavingCourse, fieldBlocks, plantingGround, rowBlocks } from "../../src/world/gardenPaving";
@@ -74,12 +74,12 @@ describe("Garland rock garden hardscape", () => {
     const at = plantingGround({ grid: 0, volumes: [], pavements: [bed] }, 0, ground);
     expect(at(2, 5.9)).toBeGreaterThan(ground(2, 5.9) + 0.15);
     expect(at(2, 9)).toBeCloseTo(ground(2, 9));
-    const solid = emptyMesh(), detail = emptyMesh();
+    const solid = emptyMesh(), levels = levelsOf(solid), detail = levels.near;
     const slope = (x: number, z: number) => 3.2 - 0.05 * (toGrid(6.6, x, z)[0] + 200); // the graded fall of the walk
-    for (const course of pavingCourses) addPavingCourse(detail, 6.6, course, 0.34, slope);
+    for (const course of pavingCourses) addPavingCourse(levels, 6.6, course, 0.34, slope);
     expect(detail.indices.length / 3).toBeLessThan(45000);
     const paving = detail.indices.length;
-    for (const wall of gardenWalls) addGardenWall(solid, detail, 6.6, wall, 0.34, slope);
+    for (const wall of gardenWalls) addGardenWall(solid, levels, 6.6, wall, 0.34, slope);
     expect((detail.indices.length - paving + solid.indices.length) / 3).toBeLessThan(25000);
     expect([...solid.positions, ...detail.positions].every(Number.isFinite)).toBe(true);
   });

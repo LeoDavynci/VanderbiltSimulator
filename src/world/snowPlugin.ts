@@ -5,16 +5,11 @@ import { MaterialPluginBase, type StandardMaterial, type UniformBuffer } from "@
 export interface SnowState { cover: number; light: number } // cover 0..1 lying snow, light 0..1 how bright it reads (dark at night)
 
 /** How one kind of surface takes snow: it whitens where the normal points up between flatFrom and flatTo (0 = sideways wall, 1 = flat), and patch 0..1 breaks the edge into patches. */
-export interface SnowLook { flatFrom: number; flatTo: number; patch: number; strength: number; lift: number; marked?: SnowMark }
-
-/** What vertices marked with CONFIG.weather.snowMark in their colour alpha do. still: they whiten but do not rise, for solid shapes that
- *  would tear open (rocks, rails). only: they alone take snow, for fine parts lying on a slab that rises (paving blocks). */
-export type SnowMark = "still" | "only";
-const MARK_MODE: Record<SnowMark, number> = { still: 1, only: 2 };
+export interface SnowLook { flatFrom: number; flatTo: number; patch: number; strength: number; lift: number; bare?: boolean } // bare: only vertices marked in CONFIG.weather.snowMark take snow
 
 export const GROUND_SNOW: SnowLook = { flatFrom: 0.3, flatTo: 0.6, patch: 0.3, strength: 1, lift: CONFIG.weather.depthGround };
-export const ROOF_SNOW: SnowLook = { flatFrom: 0.5, flatTo: 0.85, patch: 0.1, strength: 1, lift: CONFIG.weather.depthRoof, marked: "still" };
-export const DETAIL_SNOW: SnowLook = { ...ROOF_SNOW, marked: "only" };
+export const ROOF_SNOW: SnowLook = { flatFrom: 0.5, flatTo: 0.85, patch: 0.1, strength: 1, lift: CONFIG.weather.depthRoof };
+export const DETAIL_SNOW: SnowLook = { ...ROOF_SNOW, bare: true };
 export const LEAF_SNOW: SnowLook = { flatFrom: 0.45, flatTo: 0.95, patch: 0.7, strength: 0.85, lift: 0 }; // only the tops of crowns frost over
 
 /** Pure: how much of a surface is snow, 0..1. Mirrors the GLSL below. up is the normal's y, noise a 0..1 hash of where it is. */
@@ -52,14 +47,14 @@ export class SnowPlugin extends MaterialPluginBase {
   }
   getClassName(): string { return "SnowPlugin"; }
   getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string; vertex: string } {
-    return { ubo: [{ name: "snowCover", size: 1, type: "float" }, { name: "snowLight", size: 1, type: "float" }, { name: "snowLook", size: 4, type: "vec4" }, { name: "snowLift", size: 1, type: "float" }, { name: "snowMark", size: 1, type: "float" }],
-      fragment: "uniform float snowCover; uniform float snowLight; uniform vec4 snowLook;", vertex: "uniform float snowCover; uniform float snowLift; uniform float snowMark;" };
+    return { ubo: [{ name: "snowCover", size: 1, type: "float" }, { name: "snowLight", size: 1, type: "float" }, { name: "snowLook", size: 4, type: "vec4" }, { name: "snowLift", size: 1, type: "float" }, { name: "snowBare", size: 1, type: "float" }],
+      fragment: "uniform float snowCover; uniform float snowLight; uniform vec4 snowLook;", vertex: "uniform float snowCover; uniform float snowLift; uniform float snowBare;" };
   }
   bindForSubMesh(ub: UniformBuffer): void {
     ub.updateFloat("snowCover", this.state.cover);
     ub.updateFloat("snowLight", this.state.light);
     ub.updateFloat("snowLift", this.look.lift);
-    ub.updateFloat("snowMark", this.look.marked ? MARK_MODE[this.look.marked] : 0);
+    ub.updateFloat("snowBare", this.look.bare ? 1 : 0);
     ub.updateFloat4("snowLook", this.look.flatFrom, this.look.flatTo, this.look.patch, this.look.strength);
   }
   getCustomCode(shaderType: string): { [point: string]: string } | null {
@@ -67,13 +62,14 @@ export class SnowPlugin extends MaterialPluginBase {
       // The layer has depth: up-facing surfaces rise with the cover, so it builds up and melts down slowly instead of just changing colour.
       return { CUSTOM_VERTEX_DEFINITIONS: "varying float vSnowTakes;",
         CUSTOM_VERTEX_UPDATE_POSITION: `
-        float sMarked = 0.0;
+        float sStill = 0.0, sRise = 0.0;
         #ifdef VERTEXCOLOR
-        sMarked = 1.0 - step(0.01, abs(color.a - ${CONFIG.weather.snowMark.toFixed(3)}));
+        sStill = 1.0 - step(0.005, abs(color.a - ${CONFIG.weather.snowMark.still.toFixed(3)}));
+        sRise = 1.0 - step(0.005, abs(color.a - ${CONFIG.weather.snowMark.rise.toFixed(3)}));
         #endif
-        vSnowTakes = snowMark > 1.5 ? sMarked : 1.0;
+        vSnowTakes = max(1.0 - snowBare, max(sStill, sRise));
         #ifdef NORMAL
-        positionUpdated.y += snowLift * snowCover * smoothstep(0.3, 0.9, normalUpdated.y) * vSnowTakes * (snowMark > 0.5 && snowMark < 1.5 ? 1.0 - sMarked : 1.0);
+        positionUpdated.y += snowLift * snowCover * smoothstep(0.3, 0.9, normalUpdated.y) * vSnowTakes * (1.0 - sStill);
         #endif` };
     }
     if (shaderType !== "fragment") return null;

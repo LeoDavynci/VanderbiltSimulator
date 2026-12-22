@@ -8,11 +8,14 @@ import { addStoneFace, faceNormal, fbm, hash3, type Mineral, mineralOf, noise3, 
 
 export interface GardenStone extends StonePlace {
   size: readonly [number, number, number]; kind: GardenStoneKind; seed: number; shape?: RockShape; drop?: number;
+  far?: boolean; // the light version: fewer faces, no veins
 }
 /** Kinds drawn here; the rest stay with addBoulder. */
 export const isGardenStone = (b: Boulder): b is Boulder & { kind: GardenStoneKind } => b.kind in CONFIG.boulders.minerals || b.kind === "pillar" || b.kind === "log" || b.kind === "pedestal";
 
 const TAU = Math.PI * 2;
+/** Rings or sides of a turned stone, far fewer in the light version. */
+const cuts = (s: GardenStone, n: number): number => s.far ? Math.max(4, Math.round(n / CONFIG.siteLod.stoneSkin)) : n;
 const BLOCK: RockShape["planes"] = [[1, 0, 0, 1], [-1, 0, 0, 1], [0, 0, 1, 1], [0, 0, -1, 1], [0, 1, 0, 1]];
 
 /** Skin a grid of rings (each a loop of points) into stone faces; the last ring closes on a single point. */
@@ -33,8 +36,8 @@ function skin(m: MeshData, place: StonePlace, rings: V[][], seed: number, minera
 
 /** Brown column section: smooth rusty face to the south-west, flutes round the east side, a pale broken top with a notch. */
 function addPillar(m: MeshData, s: GardenStone): void {
-  const P = CONFIG.boulders.garden.pillar, [w, h, d] = s.size;
-  addCarvedRock(m, s, [P.plinth[0], P.plinth[1], P.plinth[2]], { planes: BLOCK, lump: [3, 3, 3], level: 2, rough: 0.02 }, mineralOf("plinthStone"), s.seed + 1, s.drop);
+  const full = CONFIG.boulders.garden.pillar, P = { ...full, around: cuts(s, full.around), rings: cuts(s, full.rings) }, [w, h, d] = s.size;
+  addCarvedRock(m, s, [P.plinth[0], P.plinth[1], P.plinth[2]], { planes: BLOCK, lump: [3, 3, 3], level: 2, rough: 0.02 }, mineralOf("plinthStone"), s.seed + 1, s.drop, s.far);
   const fluted = (a: number): number => smooth(0, 0.3, Math.cos(a - P.fluteSide)); // 0 on the smooth face
   const ring = (t: number, close: number): V[] => Array.from({ length: P.around }, (_, j): V => {
     const a = (j / P.around) * TAU, taper = 1 - P.taper * (1 - t) + P.bulge * Math.sin(t * Math.PI);
@@ -54,7 +57,7 @@ function addPillar(m: MeshData, s: GardenStone): void {
 
 /** Petrified log along z: two lobes split by a groove, long grain ridges, a cream hollow and ragged ends (+z splintered, -z a cut orange face). */
 function addLog(m: MeshData, s: GardenStone): void {
-  const L = CONFIG.boulders.garden.log, [w, h, d] = s.size, rings: V[][] = [];
+  const full = CONFIG.boulders.garden.log, L = { ...full, around: cuts(s, full.around), rings: cuts(s, full.rings) }, [w, h, d] = s.size, rings: V[][] = [];
   const section = (t: number, close: number): V[] => Array.from({ length: L.around }, (_, j): V => {
     const a = (j / L.around) * TAU, sx = Math.sin(a), cy = Math.cos(a); // a runs from the top over the +x side
     const grain = (hash3(j, 0, 2, s.seed) - 0.5) * L.ridge * 2 + (fbm(j * 0.8, t * 3, 4, s.seed) - 0.5) * L.ridge * 2;
@@ -80,9 +83,9 @@ function addLog(m: MeshData, s: GardenStone): void {
 
 /** Weathered buff shaft on a rough pale block: upright ribs, wrinkled courses and a worn top. */
 function addPedestal(m: MeshData, s: GardenStone): void {
-  const P = CONFIG.boulders.garden.pedestal, [w, h, d] = s.size;
+  const full = CONFIG.boulders.garden.pedestal, P = { ...full, around: cuts(s, full.around), rings: cuts(s, full.rings) }, [w, h, d] = s.size;
   addCarvedRock(m, s, [P.base[0], P.base[1], P.base[2]],
-    { planes: [[1, 0.06, 0, 1], [-1, 0.1, 0, 1], [0, 0.05, 1, 1], [0, 0.12, -1, 1], [0, 1, 0.03, 1], [-1, 0.5, -1, 1.75], [1, 0.4, 0.8, 1.7]], lump: [3, 3, 3], rough: 0.05 }, mineralOf("pedestalBase"), s.seed + 1, s.drop);
+    { planes: [[1, 0.06, 0, 1], [-1, 0.1, 0, 1], [0, 0.05, 1, 1], [0, 0.12, -1, 1], [0, 1, 0.03, 1], [-1, 0.5, -1, 1.75], [1, 0.4, 0.8, 1.7]], lump: [3, 3, 3], rough: 0.05 }, mineralOf("pedestalBase"), s.seed + 1, s.drop, s.far);
   const top = P.base[1] - 0.02;
   const ring = (t: number, close: number): V[] => Array.from({ length: P.around }, (_, j): V => {
     const a = (j / P.around) * TAU, sx = Math.sin(a), cz = Math.cos(a);
@@ -104,5 +107,5 @@ export function addGardenStone(m: MeshData, s: GardenStone): void {
   if (s.kind === "pillar") addPillar(m, s);
   else if (s.kind === "log") addLog(m, s);
   else if (s.kind === "pedestal") addPedestal(m, s);
-  else addCarvedRock(m, s, s.size, s.shape ?? {}, mineralOf(s.kind), s.seed, s.drop);
+  else addCarvedRock(m, s, s.size, s.shape ?? {}, mineralOf(s.kind), s.seed, s.drop, s.far);
 }

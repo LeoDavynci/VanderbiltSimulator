@@ -40,7 +40,7 @@ describe("markForSnow", () => {
     const m = emptyMesh();
     vert(m, [0, 0, 0], [0, 1, 0], [0, 0], [0.2, 0.3, 0.4, 1]);
     vert(m, [1, 0, 0], [0, 1, 0], [0, 0], [0.5, 0.6, 0.7, 1]);
-    markForSnow(m, 1);
-    expect(m.colors).toEqual([0.2, 0.3, 0.4, 1, 0.5, 0.6, 0.7, CONFIG.weather.snowMark]);
+    markForSnow(m, 1, "still");
+    expect(m.colors).toEqual([0.2, 0.3, 0.4, 1, 0.5, 0.6, 0.7, CONFIG.weather.snowMark.still]);
   });
 });

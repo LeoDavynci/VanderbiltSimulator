@@ -8,7 +8,7 @@ export interface PackedMesh {
   positions: Float32Array;
   normals: Float32Array;
   uvs: Float32Array;
-  colors: Float32Array;
+  colors: Float32Array | Uint8Array; // bytes hold 0..1 as 0..255
   indices: Uint32Array;
 }
 
@@ -16,6 +16,8 @@ export interface CachedBuildingChunk {
   walls: Array<{ id: string; key: FacadeKey; mesh: PackedMesh }>;
   roofs: PackedMesh;
   roofDetail: PackedMesh | null;
+  solid?: PackedMesh; // collided with, never drawn
+  tiles?: { near?: PackedMesh; far?: PackedMesh }[]; // planted sites, each tile in a close-up and a light version
   lamps?: PackedMesh;
   glass?: PackedMesh;
   roofAccent: PackedMesh | null;
