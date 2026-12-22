@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-05",
+  "date": "2026-12-22",
   "places": [
     {
       "name": "Crawford House",
@@ -8,7 +8,8 @@
       ],
       "score": 84.8,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 22: claude/loving-davinci-ml4wkx, fixes applied, not re-scored"
       ]
     },
     {
@@ -18,7 +19,8 @@
       ],
       "score": 89.3,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 22: claude/loving-davinci-ml4wkx, fixes applied, not re-scored"
       ]
     },
     {
@@ -28,7 +30,8 @@
       ],
       "score": 91.6,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 22: claude/loving-davinci-ml4wkx, fixes applied, not re-scored"
       ]
     },
     {
@@ -38,7 +41,8 @@
       ],
       "score": 89.5,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 22: claude/loving-davinci-ml4wkx, fixes applied, not re-scored"
       ]
     },
     {
@@ -48,7 +52,8 @@
       ],
       "score": 86.6,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 22: claude/loving-davinci-ml4wkx, fixes applied, not re-scored"
       ]
     },
     {
@@ -58,7 +63,8 @@
       ],
       "score": 89.1,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 22: claude/loving-davinci-ml4wkx, fixes applied, not re-scored"
       ]
     },
     {
@@ -68,7 +74,8 @@
       ],
       "score": 89.7,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 22: claude/loving-davinci-ml4wkx, fixes applied, not re-scored"
       ]
     },
     {
@@ -78,7 +85,8 @@
       ],
       "score": 86.5,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 22: claude/loving-davinci-ml4wkx, fixes applied, not re-scored"
       ]
     },
     {
@@ -88,7 +96,8 @@
       ],
       "score": 88.9,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 22: claude/loving-davinci-ml4wkx, fixes applied, not re-scored"
       ]
     },
     {
@@ -98,7 +107,8 @@
       ],
       "score": 90.8,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 22: claude/loving-davinci-ml4wkx, fixes applied, not re-scored"
       ]
     },
     {
@@ -108,7 +118,8 @@
       ],
       "score": 89.3,
       "pushes": [
-        "Dec 5: PR #7 codex/commons"
+        "Dec 5: PR #7 codex/commons",
+        "Dec 22: claude/loving-davinci-ml4wkx, fixes applied, not re-scored"
       ]
     }
   ]

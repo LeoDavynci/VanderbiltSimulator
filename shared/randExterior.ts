@@ -1,9 +1,10 @@
 import type { FeatureWindow, Massing, Slab, SlabTone } from "./buildingSpecs";
+import { WINDOW_TYPES } from "./windowTypes";
 
 // Service side of Rand, against the OSM outline. The south entrances are in shared/randSouth.ts.
 type Exterior = Required<Pick<Massing, "slabs" | "featureWindows">>;
 const box = (u: Slab["u"], w: Slab["w"], y0: number, h: number, tone: SlabTone): Slab => ({ u, w, y0, h, tone });
-const glass = { clearGlass: true, trimTone: "garlandBronze", transomFraction: 0.76 } as const;
+const glass = WINDOW_TYPES.bronzeGlass;
 export const randExterior: Exterior = {
   slabs: [
     // Aggregate belt between the floors of the service side.
@@ -24,7 +25,7 @@ export const randExterior: Exterior = {
     ...[171.5, 175.8, 179.6].map((w): FeatureWindow => ({ ...glass, u: -135.9, w, flip: true, y: 9.2, width: 1.25, height: 1.6, columns: 1 })),
     ...[151, 157, 163.5, 173, 179].map((w): FeatureWindow => ({
       ...glass, u: w < 154 ? -139.7 : w < 162 ? -139.2 : w < 168 ? -138.7 : -135.9,
-      w, flip: true, y: 5.25, width: 3.86, height: 1.49, columns: 3,
+      w, flip: true, y: 5.25, width: 3.86, height: 1.49, columns: 2,
     })),
   ],
 };

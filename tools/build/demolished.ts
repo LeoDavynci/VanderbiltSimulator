@@ -6,6 +6,9 @@ export const DEMOLISHED: ReadonlyMap<string, string> = new Map([
   ["way/370608817", "Hospital block on the Jim Ayers Tower site"],
   // Not a building: the blue awning at the south end of the VA hospital, drawn as an open roof by shared/fitVaMedicalCenter.ts.
   ["way/724187556", "VA hospital awning"],
+  // Centennial Park, docs/centennial-park.md: gone from Google Earth's October 2025 flight and the 2026 plans.
+  ["way/490448785", "Centennial Event Shelter"],
+  ["way/628221725", "Gunboat Tennessee Monument (a concrete ship prow, drawn by src/world/centennialMonuments.ts)"],
 ]);
 
 // Wings taken down from a building that otherwise stands: OSM corner numbers to drop, and the corners (building grid, degrees) put in their place.

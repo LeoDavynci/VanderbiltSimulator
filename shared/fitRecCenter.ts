@@ -1,4 +1,4 @@
-import { REC_FIELD_PAINT, REC_FIELD_PAVEMENTS, REC_FIELD_SLABS } from "./fitRecFields";
+import { REC_FIELD_PAINT, REC_FIELD_PAVEMENTS, REC_FIELD_SIGNS, REC_FIELD_SLABS } from "./fitRecFields";
 import type { CurtainGable, FittedDoor, Massing, Pavement, RoofStrip, Slab, Stair, Volume } from "./buildingSpecs";
 
 // Vanderbilt Recreation and Wellness Center, OSM way/544597213. References: data/reference/recreation-wellness-center (Google Earth 3D
@@ -248,7 +248,7 @@ const stairs: Stair[] = [{ u: -1012.2, w: -338.0, width: 3.2, flip: true, rise: 
 
 export const REC_CENTER: Massing = {
   grid: GRID, baseH: 0, closedEaves: true, volumes, slabs: [...slabs, ...site, ...REC_FIELD_SLABS], doors, curtainGables, roofStrips, stairs,
-  pavements: [patio, ...REC_FIELD_PAVEMENTS], groundRails: [FENCE], groundPaint: REC_FIELD_PAINT,
+  pavements: [patio, ...REC_FIELD_PAVEMENTS], groundRails: [FENCE], groundPaint: REC_FIELD_PAINT, signs: REC_FIELD_SIGNS,
 };
 
 // Camera helpers for tests/e2e/views.ts.

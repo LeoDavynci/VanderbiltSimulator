@@ -18,7 +18,7 @@ function linuxChrome(): string | undefined {
 
 /** Headless Chromium with hardware WebGL (or SwiftShader when E2E_RENDER=software), plus any extra flags. */
 export async function launchBrowser(extraArgs: string[] = []): Promise<Browser> {
-  if (software) return chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", ...extraArgs] });
+  if (software) return chromium.launch({ ...(process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : {}), headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", ...extraArgs] });
   if (platform() === "darwin") return chromium.launch({ headless: true, args: ["--enable-gpu", "--use-angle=metal", "--ignore-gpu-blocklist", ...extraArgs] });
   const exe = linuxChrome();
   return chromium.launch({ ...(exe ? { executablePath: exe } : { channel: "chromium" }), headless: true, args: ["--enable-gpu", "--use-angle=vulkan", "--disable-accelerated-video-decode", ...extraArgs] });

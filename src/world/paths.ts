@@ -1,3 +1,4 @@
+import { COMMONS_FITTED } from "../../shared/commonsWalks";
 import { COURT_WALKS, COURT_BENCHES } from "../../shared/warrenCourtFit";
 import { dropCpuCopy, isLite } from "../core/gpuMemory";
 import { watchdog } from "../core/watchdog";
@@ -10,7 +11,7 @@ import { indexSurfaces, surfaceClearance } from "./surfaceLayout";
 import { roadTest } from "../props/roadSurface";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
 import { aggregateTexture, brickWalkTexture, speckleTexture } from "./groundTextures";
-import { isRemovedGroundArea, type GroundArea } from "./groundCover";
+import { isRemovedGroundArea, parkGround, type GroundArea } from "./groundCover";
 import { applyPacked } from "./packedMesh";
 import { Color3, Mesh, type Scene, StandardMaterial } from "@babylonjs/core";
 import { CARMICHAEL_PROMENADE_END, CARMICHAEL_PROMENADE_SIDEWALK } from "../../shared/carmichaelFit";
@@ -33,6 +34,7 @@ const S = CONFIG.pathStyle;
 
 export function fittedTerracePaths(path: PathJson): PathJson[] {
   if (path.points.length < 2) return [path];
+  if (COMMONS_FITTED.has(path.id)) return []; // stairs and the ramp have their own surfaces
   const at = (u: number, w: number): Pt => gridPoint(59, u, w);
   if (path.id === "way/766471510" && path.kind === "sidewalk" && path.points.length === 4) {
     // On Alumni Lawn this footway connects through the raised terrace's two side stairs.
@@ -173,6 +175,26 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
     case "way/544658953":
     case "way/544597214":
       return [];
+    // The walk to the McGugin Center ran on through its glass front. It stops at the paving by the door.
+    case "way/724179524":
+      return [{ ...path, points: [[-522.0, -612.6], ...path.points.slice(1)] }];
+    // Hawkins Field's painted turf, clay and track (shared/fitHawkinsField.ts) replace the diamond's plaza fill.
+    case "way/133565762":
+    case "way/1291882248":
+    // The service lane behind the old right field bleachers is under the new building and walk.
+    case "way/1119505700":
+    // The rebuilt outdoor tennis courts (shared/fitTennis.ts) replace the ten old courts.
+    case "way/1011040836":
+    case "way/1011040837":
+    case "way/1011040838":
+    case "way/1011040839":
+    case "way/1011040840":
+    case "way/1011040841":
+    case "way/1011040842":
+    case "way/1011040843":
+    case "way/1011040844":
+    case "way/1011040845":
+      return [];
     // FirstBank Stadium's fitted turf deck replaces the overlapping Dudley Field plaza and lawn layers.
     case "way/185562957":
     case "way/1119505699":
@@ -227,13 +249,14 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
       if (!a.rings[0] || isRemovedGroundArea(a.rings[0], CONFIG.ground.cover.removed)) continue;
       beds.push(a);
     }
+    beds.push(...parkGround());
   } catch (e) {
     console.warn("ground.json missing, run npm run build:ground", e);
   }
   const grassReach = CONFIG.grass.pavingSearchRadius;
   // Keep routing and crosswalk detection on the original centerlines.
   const surfaces = fitted.map(p => p.kind === "sidewalk" && !p.pavers && !p.brick && !p.aggregate &&
-    (p.id in COURT_WALKS || p.id.startsWith("court/pad") || p.id === "way/764482822" || p.points.some(([x,z]) => inGreekRow(x,z)))
+    (p.id in COURT_WALKS || p.id.startsWith("park/promenade") || p.id.startsWith("court/pad") || p.id === "way/764482822" || p.points.some(([x,z]) => inGreekRow(x,z)))
     ? { ...p, kind: "concrete" } : p);
   if (sharedSpecs) surfaces.push(...rowApproaches((await sharedSpecs).values()));
   const ground = indexSurfaces(surfaces, beds, grassReach);
