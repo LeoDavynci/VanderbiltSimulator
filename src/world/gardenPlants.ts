@@ -1,4 +1,5 @@
-// Pure low-poly garden plants for planted beds: small trees, shrubs, grasses, ferns, straw and fallen leaves (Garland rock garden).
+// Pure low-poly garden plants for planted beds: small trees, grasses, ferns, straw and fallen leaves (Garland rock garden).
+// The leafy bushes between them are instances of the campus shrub, see gardenBushes.ts.
 // Every plant is seeded, so it looks the same on each load. Looks live in CONFIG.gardenPlants. Axes: +x east, +y up, +z north.
 // No Babylon imports.
 import type { GardenPatch, GardenPlant, GardenPatchKind, GardenPlantKind } from "../../shared/buildingSpecs";
@@ -27,12 +28,6 @@ export interface TreeLook {
   colors: readonly Rgb[];
   tips?: Rgb; // leaf tips turn this color
   low?: number; // share of the crown, from the bottom, that still holds leaves
-}
-export interface MoundLook {
-  leaves: number; leaf: readonly [number, number]; colors: readonly Rgb[]; tips?: Rgb;
-  lift: number; // 0 leaves lie flat on the dome, 1 they point out and up
-  body?: number; // size of the solid middle, as a share of the dome
-  core: Rgb; flowers?: number; flower?: Rgb;
 }
 export interface GrassLook {
   blades: number; width: number; lean: number; minHeight: number; root: Rgb; colors: readonly Rgb[];
@@ -66,19 +61,35 @@ const KEEP = CONFIG.siteLod.keep, GROWN = Math.sqrt(KEEP);
 /** The far version keeps every nth leaf or blade, by its order in the plant, and grows it to cover for the others. */
 const kept = (i: number): boolean => i % KEEP === 0;
 
-/** The i-th leaf of its plant: a kite shaped leaf from its stalk along dir, folded a little on its midrib; one bigger triangle from afar. */
-function leaf({ near: m, far }: Levels, i: number, at: V, dir: V, up: V, size: readonly [number, number], base: Rgb, tip: Rgb, both: boolean): void {
-  if (kept(i)) {
-    const across = unit(cross(dir, up)), long = size[0] * GROWN, half = size[1] * GROWN / 2, foot = add(at, dir, (size[0] - long) / 2);
-    facet(far, [add(foot, across, half), add(foot, across, -half), add(foot, dir, long)], [base, base, tip], both ? undefined : up);
+/** Leaf outline: how far along the leaf, and how far out from the midrib as a share of the width. */
+type Outline = readonly (readonly [number, number])[];
+
+/** One flat rounded face fanned around its first corner. Same light and sides as `facet`, but the corners are shared. */
+function blade(m: MeshData, p: readonly V[], colors: readonly Rgb[], out?: V): void {
+  const g = unit(cross(sub(p[1]!, p[0]!), sub(p[p.length - 1]!, p[0]!)));
+  const sides = !out ? [1, -1] : [g[0] * out[0] + g[1] * out[1] + g[2] * out[2] < 0 ? -1 : 1];
+  for (const side of sides) {
+    const face: V = [g[0] * side, g[1] * side, g[2] * side], n = unit([face[0], face[1] + G.skyLean, face[2]]);
+    const ids = p.map((q, i) => vert(m, q, n, [0, 0], [...colors[i]!, 1]));
+    for (let k = 1; k + 1 < ids.length; k++) tri(m, ids[0]!, ids[k]!, ids[k + 1]!, face);
   }
-  const side = unit(cross(dir, up)), face = cross(side, dir), [len, width] = size;
-  const mid = add(add(at, dir, len * 0.42), face, width * G.fold);
-  const l = add(mid, side, width / 2), r = add(mid, side, -width / 2), end = add(at, dir, len);
-  const root = add(at, face, -width * G.fold * 0.5), out = both ? undefined : up;
-  if (len < G.plainLeaf) { facet(m, [l, r, end], [base, base, tip], out); return; } // too small for a fold to show
-  facet(m, [root, l, end], [base, base, tip], out);
-  facet(m, [root, r, end], [shade(base, 0.9), shade(base, 0.9), shade(tip, 0.9)], out);
+}
+
+/** The i-th leaf of its plant: rounded at both ends, from its stalk along dir. A big one is folded a little on its midrib; from afar a
+ * grown one stands in for its neighbors. */
+function leaf({ near: m, far }: Levels, i: number, at: V, dir: V, up: V, size: readonly [number, number], base: Rgb, tip: Rgb, both: boolean): void {
+  const side = unit(cross(dir, up)), [len, width] = size, out = both ? undefined : up, R = G.leafShape;
+  const flat = (level: MeshData, outline: Outline, long: number, wide: number): void => {
+    const foot = add(at, dir, (len - long) / 2);
+    blade(level, outline.map(([t, w]) => add(add(foot, dir, long * t), side, wide * w)), outline.map(([t]) => mixRgb(base, tip, t)), out);
+  };
+  if (kept(i)) flat(far, R.far, len * GROWN, width * GROWN);
+  if (len < G.plainLeaf) { flat(m, R.small, len, width); return; } // too small for a fold to show
+  const face = cross(side, dir), rib = (t: number): V => add(add(at, dir, len * t), face, -width * G.fold * 0.5);
+  for (const [s, tone] of [[1, 1], [-1, 0.9]] as const) {
+    const points = R.half.map(([t, w]) => add(add(rib(t), side, width * w * s), face, width * G.fold * 2 * w));
+    blade(m, points, R.half.map(([t]) => shade(mixRgb(base, tip, t), tone)), out);
+  }
 }
 
 /** Tapered limb between two points; r1 of 0 closes it to a point. */
@@ -165,64 +176,6 @@ export function addGardenTree(solid: MeshData, m: Levels, look: TreeLook, at: V,
   }
 }
 
-/** Leafy dome: a lumpy faceted body in darker leaf tones, shingled with outward facing leaves and optional flowers. */
-export function addMound(levels: Levels, look: MoundLook, at: V, height: number, radius: number, seed: number): void {
-  const { near: m, far } = levels, rand = rng(seed), spin = rand() * Math.PI * 2, [sides, bands] = G.moundBody;
-  // One surface for body, leaves and flowers: a is the bearing, y the height share, k the distance from the middle.
-  const shell = (a: number, y: number, k: number): V => {
-    const r = Math.sqrt(1 - y * y * 0.98), lump = k * (1 + 0.15 * Math.sin(a * 3 + spin) * Math.sin(y * 4 + spin * 2) + 0.07 * Math.sin(a * 7 + spin * 3));
-    return [at[0] + Math.sin(a) * r * radius * lump, at[1] + Math.max(-0.02, y * height * lump), at[2] + Math.cos(a) * r * radius * lump];
-  };
-  const tone = (y: number): Rgb => shade(rand() < 0.45 ? look.core : pick(look.colors, rand), (0.62 + 0.3 * y) * jitter(rand));
-  const rows = Array.from({ length: bands + 1 }, (_, j) => Array.from({ length: sides }, (_, i) =>
-    j === bands ? [at[0], at[1] + height * (look.body ?? 0.84), at[2]] as V : shell(spin + (i + (j % 2) / 2 + (rand() - 0.5) * 0.3) / sides * Math.PI * 2, Math.sin(j / bands * Math.PI / 2), look.body ?? 0.84)));
-  for (let j = 0; j < bands; j++) for (let i = 0; i < sides; i++) {
-    const n = (i + 1) % sides, lo = rows[j]!, hi = rows[j + 1]!, y = j / bands;
-    const faces: [V, V, V][] = j === bands - 1 ? [[lo[i]!, lo[n]!, hi[i]!]] : j % 2 ? [[lo[i]!, lo[n]!, hi[n]!], [lo[i]!, hi[n]!, hi[i]!]] : [[lo[i]!, lo[n]!, hi[i]!], [lo[n]!, hi[n]!, hi[i]!]];
-    for (const f of faces) {
-      const c = tone(y), mid = mix(mix(f[0], f[1], 0.5), f[2], 1 / 3);
-      for (const level of [m, far]) facet(level, f, [shade(c, 0.85), shade(c, 0.85), shade(c, 1.12)], [mid[0] - at[0], (mid[1] - at[1]) + radius * 0.2, mid[2] - at[2]]);
-    }
-  }
-  const spot = (i: number, n: number, k: number): { p: V; n: V; high: number } => {
-    const out = Math.sqrt((i + 0.5) / n) * 0.985, y = 1 - out * out, a = spin + i * GOLDEN + rand() * 0.8, r = Math.sqrt(1 - y * y * 0.96);
-    return { p: shell(a, y, k * (0.97 + 0.12 * rand())), n: unit([Math.sin(a) * r, y + 0.2, Math.cos(a) * r]), high: y };
-  };
-  for (let i = 0; i < look.leaves; i++) {
-    const { p, n, high } = spot(i, look.leaves, 0.85), a = rand() * Math.PI * 2;
-    const flat = unit(cross(n, heading(a, 0.3))), dir = unit(add(mix(flat, n, look.lift), [0, 1, 0], look.lift * 0.5));
-    const color = shade(pick(look.colors, rand), (0.68 + 0.42 * high) * jitter(rand)), size = 0.7 + 0.6 * rand();
-    leaf(levels, i, p, dir, unit(add(n, dir, -0.9 * (n[0] * dir[0] + n[1] * dir[1] + n[2] * dir[2]))), [look.leaf[0] * size, look.leaf[1] * size], color, look.tips ? shade(look.tips, 0.8 + 0.3 * rand()) : shade(color, 1.12), false);
-  }
-  for (let i = 0; i < (look.flowers ?? 0); i++) {
-    const { p, n } = spot(i, look.flowers! * 1.25, 0.95), s = G.flowerSize * (0.7 + 0.6 * rand()), a = rand() * Math.PI * 2;
-    const x = unit(cross(n, heading(a, 0.4))), z = cross(n, x), color = shade(look.flower!, jitter(rand));
-    const bloom = (level: MeshData, r: number): void =>
-      facet(level, [add(p, x, r), add(add(p, x, -r * 0.5), z, r * 0.87), add(add(p, x, -r * 0.5), z, -r * 0.87)], [color, color, shade(color, 1.15)], n);
-    bloom(m, s);
-    if (kept(i)) bloom(far, s * GROWN);
-  }
-}
-
-/** Oakleaf hydrangea: bare upright stems with big drooping five lobed leaves. */
-function addHydrangea({ near: m, far }: Levels, at: V, height: number, radius: number, seed: number): void {
-  const H = G.hydrangea, rand = rng(seed), spin = rand() * Math.PI * 2, hue = rand();
-  for (let s = 0; s < H.stems; s++) {
-    const a = spin + s * GOLDEN, r = radius * Math.sqrt((s + 0.5) / H.stems) * 0.8, tall = height * (0.62 + 0.38 * rand());
-    const foot: V = [at[0] + Math.sin(a) * r * 0.35, at[1] - 0.03, at[2] + Math.cos(a) * r * 0.35], top: V = [at[0] + Math.sin(a) * r, at[1] + tall, at[2] + Math.cos(a) * r];
-    for (const level of [m, far]) limb(level, foot, top, H.stemR, 0, 3, H.stem);
-    for (let i = 0; i < H.leaves; i++) {
-      const t = 0.25 + 0.75 * (i + rand()) / H.leaves, b = a + i * GOLDEN * 1.7 + rand(), p = mix(foot, top, t), size = H.size * (0.65 + 0.6 * rand());
-      const dir = heading(b, -0.2 - rand() * 0.8), side = unit(cross(dir, [0, 1, 0])), n = unit(cross(side, dir)), c = add(p, dir, size * 0.35);
-      const list = hue < H.greenShare && rand() < 0.5 ? H.green : H.red, color = shade(pick(list, rand), (0.7 + 0.4 * t) * jitter(rand)), edge = shade(color, 1.15);
-      const outline = H.lobes.map(([f, w]): V => add(add(c, dir, f * size), side, w * size));
-      const face: V = n[1] >= 0 ? n : [-n[0], -n[1], -n[2]], [heel, left, , , point, , , right] = outline;
-      for (const lobe of [left!, right!]) facet(far, [heel!, lobe, point!], [color, edge, edge], face); // the lobes blur into a plain leaf
-      for (let k = 0; k < outline.length; k++) facet(m, [add(c, n, size * 0.05), outline[k]!, outline[(k + 1) % outline.length]!], [color, edge, edge], face);
-    }
-  }
-}
-
 /** Fern: arching fronds from one crown, each a row of paired leaflets that taper to the tip. */
 function addFern({ near: m, far }: Levels, at: V, height: number, radius: number, seed: number): void {
   const F = G.fern, rand = rng(seed), spin = rand() * Math.PI * 2;
@@ -233,9 +186,13 @@ function addFern({ near: m, far }: Levels, at: V, height: number, radius: number
     for (let i = 0; i < F.pairs; i++) {
       const t = 0.14 + 0.86 * i / F.pairs, p = spine(t), q = spine(t + 0.8 / F.pairs), w = F.width * Math.sin(Math.PI * (0.28 + 0.68 * t)) * (0.85 + 0.3 * rand());
       for (const s of [1, -1]) {
-        const tip = add(add(mix(p, q, 1.05), side, s * w), [0, -1, 0], w * 0.25);
-        facet(m, [p, q, tip], [shade(tone, 0.8), tone, shade(tone, 1.18)], [0, 1, 0]);
-        if (i % 2 === 0) facet(far, [p, spine(t + 1.7 / F.pairs), tip], [shade(tone, 0.8), tone, shade(tone, 1.18)], [0, 1, 0]);
+        const leaflet = (level: MeshData, end: V): void => {
+          const long = sub(end, p), out = add([side[0] * s * w, -0.25 * w, side[2] * s * w], long, 0.25); // droops and leans to the frond's tip
+          const at2 = (along: number, reach: number): V => add(add(p, long, along), out, reach);
+          blade(level, F.outline.map(([along, reach]) => at2(along, reach)), F.outline.map(([, reach]) => shade(tone, 0.85 + 0.33 * reach)), [0, 1, 0]);
+        };
+        leaflet(m, q);
+        if (i % 2 === 0) leaflet(far, spine(t + 1.7 / F.pairs));
       }
     }
   }
@@ -284,18 +241,16 @@ function addSprout(m: Levels, at: V, height: number, seed: number): void {
 }
 
 const isTree = (kind: GardenPlantKind): kind is keyof typeof G.trees => kind in G.trees;
-const isMound = (kind: GardenPlantKind): kind is keyof typeof G.mounds => kind in G.mounds;
+const isGrass = (kind: GardenPlantKind): kind is keyof typeof G.grasses => kind in G.grasses;
 
-/** One hand placed plant. `solid` takes only trunks, everything else is draw-only, in a near and a far version. */
+/** One hand placed plant. Leafy bushes are not built here: they are instances of the campus shrub (gardenBushes.ts). `solid` takes only trunks, everything else is draw-only, in a near and a far version. */
 export function addGardenPlant(solid: MeshData, grid: number, plant: GardenPlant, groundAt: GroundAt): void {
   const [x, z] = gridPoint(grid, plant.u, plant.w), at: V = [x, groundAt(x, z) + G.bedLift + (plant.y ?? 0), z], { kind, h, r, seed } = plant, m = levelsOf(solid);
   if (isTree(kind)) addGardenTree(solid, m, G.trees[kind], at, h, r, seed);
-  else if (isMound(kind)) addMound(m, G.mounds[kind], at, h, r, seed);
-  else if (kind === "hydrangea") addHydrangea(m, at, h, r, seed);
   else if (kind === "fern") addFern(m, at, h, r, seed);
   else if (kind === "twigShrub") addTwigShrub(m, at, h, r, seed);
   else if (kind === "sprout") addSprout(m, at, h, seed);
-  else addGrassClump(m, G.grasses[kind], at, h, r, rng(seed));
+  else if (isGrass(kind)) addGrassClump(m, G.grasses[kind], at, h, r, rng(seed));
 }
 
 /** Pure: is the point in the polygon (u, w pairs). */

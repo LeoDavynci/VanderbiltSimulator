@@ -3,6 +3,7 @@ import { COMMERCIAL_SITES } from "./fitCommercialSites";
 import { MEDICAL_SITES } from "./fitMedicalSites";
 import { PARTHENON_FIT } from "./fitParthenon";
 import { BAKER_BUILDING } from "./fitBakerBuilding";
+import { BISHOP_JOHNSON } from "./fitBishopJohnson";
 import { CATERPILLAR } from "./fitCaterpillar";
 import { WESLEY_PLACE } from "./fitWesleyPlace";
 import { AERTSON_MIDTOWN } from "./fitAertsonMidtown";
@@ -14,7 +15,6 @@ import { CENTENNIAL_SPORTSPLEX } from "./fitCentennialSportsplex";
 import { VILLAGE_SITES } from "./fitVillageSites";
 import { exterior, site } from "./siteFit";
 
-const bishop = site(83.6, -60, 272);
 const curb = site(8, -472, 664);
 const kennedy = site(6.3, -520, 359);
 const werthan = site(6.5, -473, 284);
@@ -25,16 +25,7 @@ export const CAMPUS_SITES: Record<string, Override> = {
   ...COMMERCIAL_SITES,
   ...MEDICAL_SITES,
   ...VILLAGE_SITES,
-  "way/544597161": exterior("bishop-johnson", "F3", "brick_wilson_windows", 2, {
-    ...bishop.entry("north", [1.5, 0], 1.43, [[25.2, 4.9], [8, 0]], 1.8, 2.55, 1.6),
-    volumes: [
-      bishop.roof(-15, 1.5, -23, -9, 6.7, 2.7),
-      bishop.flat(-5, 1.5, -9, 11, 6.1),
-      bishop.flat(-5, 15, 11, 23, 6.7, { parapet: true }),
-      bishop.roof(-5, -2, 12, 18, 16.3, 1.3),
-      bishop.plant(12, 15, 11, 14, 6.7, 8.6),
-    ],
-  }),
+  "way/544597161": { ...exterior("bishop-johnson", "F3", "brick_law_plain", 1, BISHOP_JOHNSON), confidence: "medium", needsPhoto: false },
   "way/544597169": exterior("curb-center", "F2", "brick_peabody", 3, {
     ...curb.entry("east", [4, 21], 0.65, [[3.8, 33.9]], 2.3, 2.8, 2.4),
     volumes: [

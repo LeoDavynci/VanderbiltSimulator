@@ -306,6 +306,14 @@ export const CONFIG = {
       adelicia_podium: { base: [0.76, 0.70, 0.60], line: [0.64, 0.58, 0.49] },
       adelicia_glass: { base: [0.40, 0.58, 0.59], line: [0.22, 0.26, 0.28] },
       adelicia_plain: { base: [0.76, 0.70, 0.60], line: [0.64, 0.58, 0.49] },
+      // opt-in power plant cluster (Power House, the plant west of it, its switchyard fence), lined by facadeStyles.plantWalls
+      metal_plant_tan: { base: [0.86, 0.65, 0.42], line: [0.66, 0.48, 0.29] },
+      metal_plant_dark: { base: [0.29, 0.27, 0.28], line: [0.18, 0.165, 0.17] },
+      board_plant_fence: { base: [0.35, 0.28, 0.23], line: [0.21, 0.16, 0.13] },
+      panel_plant: { base: [0.82, 0.81, 0.79], line: [0.6, 0.59, 0.57] },
+      shutter_plant: { base: [0.31, 0.345, 0.31], line: [0.19, 0.215, 0.195] },
+      louvre_plant: { base: [0.52, 0.59, 0.66], line: [0.3, 0.37, 0.44] },
+      screen_plant_brick: { base: [0.66, 0.36, 0.28], line: [0.44, 0.22, 0.17] },
       // opt-in Centennial Sportsplex (red-brown brick lower wall, slate-blue metal upper, pale sage barrel hall)
       sportsplex_brick: { base: [0.60, 0.27, 0.21], line: [0.49, 0.22, 0.17] },
       sportsplex_metal: { base: [0.44, 0.56, 0.64], line: [0.34, 0.45, 0.53] },
@@ -476,6 +484,7 @@ export const CONFIG = {
       // opt-in Homewood Suites, The Adelicia, Centennial Sportsplex
       homewoodBrick: [0.72, 0.41, 0.31, 1] as const, homewoodCream: [0.90, 0.87, 0.81, 1] as const, homewoodRoof: [0.91, 0.90, 0.88, 1] as const, homewoodCanopy: [0.66, 0.61, 0.54, 1] as const,
       adeliciaStone: [0.78, 0.73, 0.65, 1] as const, adeliciaTan: [0.68, 0.59, 0.47, 1] as const, adeliciaDeck: [0.80, 0.77, 0.71, 1] as const, adeliciaBronze: [0.24, 0.24, 0.26, 1] as const, adeliciaGlass: [0.42, 0.62, 0.62, 1] as const, adeliciaRoof: [0.78, 0.79, 0.80, 1] as const, adeliciaRoofDark: [0.46, 0.48, 0.50, 1] as const,
+      plantMaroon: [0.47, 0.34, 0.35, 1] as const, plantPink: [0.84, 0.785, 0.77, 1] as const, plantRust: [0.72, 0.48, 0.335, 1] as const, // opt-in Power House, plant and Bryan Building roofs, switchyard gravel
       sportsplexBrick: [0.60, 0.27, 0.21, 1] as const, sportsplexBlue: [0.44, 0.56, 0.64, 1] as const, sportsplexSage: [0.72, 0.77, 0.75, 1] as const, sportsplexRoof: [0.88, 0.89, 0.87, 1] as const, sportsplexSkylight: [0.68, 0.64, 0.56, 1] as const },
     // opt-in ground paint (Recreation Center fields): lift of layer 0 above the terrain and the step per layer, meters. Above the
     // far terrain LOD error, under the plaza lift.
@@ -522,6 +531,7 @@ export const CONFIG = {
     canted: { bar: 0.1, proud: 0.02 }, // frame bar width and how far the bars stand off the leaning glass, m
     // opt-in shade sails (Massing.sails): hem pull toward the middle as a share of the way there, hem segments per side, mast radius, sides and rise above the corner
     sail: { sag: 0.14, segments: 8, mast: 0.09, mastSegments: 8, mastOver: 0.2 },
+    tube: { mouth: 0.86, lip: 0.02 }, // opt-in Massing.tubes: size of the dark open end against the tube, and how far it stands proud
     // Lawn sculptures: bar facets, icosphere splits of the collar, how sharply its sleeves blend (higher is creasier), ground bite of a foot.
     sculpture: { segments: 18, collarLevel: 3, blend: 10, sink: 0.05 },
     signs: { batchSigns: 8, /* signs per atlas texture, one uploaded per frame */ cellW: 512, cellH: 256, maxCols: 4, borderPx: 8, padX: 20, padY: 16, defaultTiltDeg: 0, fontFamily: "Georgia, serif" },
@@ -604,6 +614,8 @@ export const CONFIG = {
     brickWalk: { tile: 1.6, cells: 16, mortar: "#987869", colors: ["#a66e50", "#b17c5e", "#b88365", "#9f6853", "#8c6960"], seed: 224, courtWidth: 2.75 },
     cover: { // GIS planting areas: height above terrain, longest triangle edge, color by kind
       removed: [
+        // Power House cluster: gravel patches under the fitted yard paving and switchyard.
+        { grid: 60, u: [-292, -179.4], w: [155, 269] },
         // Rothschild: campus GIS beds cross the new walks and gateway.
         { grid: 58.9, u: [-342, -316.9], w: [-75, -55.9] },
         { grid: 58.6, u: [-490, -237], w: [-57, 122] },
@@ -906,7 +918,13 @@ export const CONFIG = {
   // Garden plants (opt-in Massing.plants, src/world/gardenPlants.ts), December colors read by eye from the 2026-12-18 walking video.
   // Meters and shares. bedLift stands plants and litter on the bed surface; skyLean tips leaf normals up so thin leaves light evenly.
   gardenPlants: {
-    bedLift: 0.1, matDrop: 0.03, skyLean: 0.55, jitter: 0.3, fold: 0.18, moundBody: [7, 3], plainLeaf: 0.18, flowerSize: 0.034, plumeSize: 0.014,
+    bedLift: 0.1, matDrop: 0.03, skyLean: 0.55, jitter: 0.3, fold: 0.18, plainLeaf: 0.22, plumeSize: 0.014,
+    // Rounded leaf outlines: share of the length, and of the width out from the midrib. half is one side of a folded leaf.
+    leafShape: {
+      half: [[0, 0], [0.12, 0.33], [0.5, 0.5], [0.87, 0.34], [1, 0]],
+      small: [[0, 0.17], [0.46, 0.5], [0.92, 0.28], [0.98, -0.2], [0.54, -0.5], [0.03, -0.2]],
+      far: [[0.02, 0.2], [0.5, 0.5], [0.97, 0.22], [0.97, -0.22], [0.5, -0.5], [0.02, -0.2]],
+    } as const,
     tree: { segments: 2, wander: 0.16, twigFrom: 0.25, twigTurn: 0.75, twigLength: 0.42, twigR: 0.007, stemFoot: 0.09, stemSpread: 0.34, lean: 0.03, limbGirth: 0.5 },
     // stems, first fork, trunk radius per meter, limbs, twigs per limb, sprigs per twig, limb rise low and high, sweep, crown profile.
     trees: {
@@ -935,18 +953,22 @@ export const CONFIG = {
       yellowShrub: { stems: 6, fork: 0.12, girth: 0.0055, limbs: 24, twigs: 5, sprigs: 0, rise: [48, 72], sweep: 0.35, profile: [0.8, 1.1, 0.95],
         bark: [0.56, 0.47, 0.33], twig: [0.62, 0.51, 0.27], leaves: 250, leaf: [0.21, 0.13], hang: 0.2, colors: [[0.78, 0.68, 0.24], [0.7, 0.6, 0.2], [0.62, 0.62, 0.24], [0.82, 0.62, 0.22]] },
     },
-    // Leafy domes. lift points the leaves out of the dome, core is the shaded inside.
-    mounds: {
-      redMound: { leaves: 190, leaf: [0.17, 0.09], lift: 0.5, body: 0.62, core: [0.24, 0.09, 0.09], colors: [[0.56, 0.12, 0.16], [0.68, 0.18, 0.2], [0.42, 0.1, 0.13], [0.74, 0.26, 0.22], [0.36, 0.28, 0.14]] },
-      burgundyMound: { leaves: 170, leaf: [0.19, 0.13], lift: 0.45, body: 0.66, core: [0.22, 0.07, 0.1], colors: [[0.5, 0.11, 0.2], [0.62, 0.17, 0.27], [0.4, 0.09, 0.16], [0.7, 0.24, 0.32]] },
-      aster: { leaves: 130, leaf: [0.125, 0.075], lift: 0.4, body: 0.74, core: [0.12, 0.2, 0.09], colors: [[0.24, 0.4, 0.16], [0.31, 0.48, 0.2], [0.19, 0.33, 0.13]], flowers: 120, flower: [0.66, 0.57, 0.86] },
-      asterGreen: { leaves: 130, leaf: [0.125, 0.075], lift: 0.4, body: 0.74, core: [0.12, 0.2, 0.09], colors: [[0.24, 0.42, 0.16], [0.33, 0.51, 0.2], [0.19, 0.34, 0.13]], flowers: 9, flower: [0.66, 0.57, 0.86] },
-      evergreen: { leaves: 195, leaf: [0.16, 0.1], lift: 0.5, body: 0.6, core: [0.15, 0.25, 0.09], colors: [[0.29, 0.45, 0.17], [0.38, 0.55, 0.21], [0.47, 0.63, 0.27], [0.22, 0.36, 0.13]] },
-      juniper: { leaves: 60, leaf: [0.3, 0.1], lift: 0.4, core: [0.1, 0.17, 0.08], colors: [[0.2, 0.36, 0.14], [0.28, 0.46, 0.19], [0.36, 0.53, 0.24], [0.14, 0.27, 0.11]] },
-      brownMound: { leaves: 118, leaf: [0.17, 0.08], lift: 0.55, body: 0.56, core: [0.36, 0.26, 0.19], colors: [[0.45, 0.32, 0.23], [0.54, 0.39, 0.27], [0.37, 0.26, 0.2], [0.42, 0.4, 0.24]] },
-      russetMound: { leaves: 112, leaf: [0.17, 0.09], lift: 0.5, body: 0.56, core: [0.38, 0.26, 0.15], colors: [[0.52, 0.29, 0.18], [0.58, 0.37, 0.21], [0.43, 0.28, 0.17], [0.42, 0.44, 0.19], [0.36, 0.4, 0.17], [0.56, 0.2, 0.18]] },
-      abelia: { leaves: 100, leaf: [0.11, 0.07], lift: 0.35, core: [0.24, 0.25, 0.12], colors: [[0.46, 0.5, 0.24], [0.8, 0.76, 0.56], [0.72, 0.68, 0.42], [0.84, 0.5, 0.18], [0.36, 0.4, 0.2]], tips: [0.84, 0.72, 0.52] },
-      heather: { leaves: 52, leaf: [0.17, 0.07], lift: 0.6, body: 0.56, core: [0.36, 0.24, 0.22], colors: [[0.44, 0.27, 0.27], [0.52, 0.34, 0.32], [0.4, 0.36, 0.24]] },
+    // Leafy bushes, instances of the campus shrub in its drawn leaf bundles (src/world/gardenBushes.ts). One color is picked per bush.
+    bushSize: [1.72, 1.16], // unit shrub scale per meter of a plant's spread and height, its outermost leaves included
+    bushTint: [0.68, 0.86, 1], // the leaf bundles warm up in the sun, so the colors below start cooler to land on what was filmed
+    bushFlowers: { count: 70, size: 0.05, lift: 0.045 },
+    bushes: {
+      redMound: { colors: [[0.56, 0.12, 0.16], [0.68, 0.18, 0.2], [0.42, 0.1, 0.13], [0.74, 0.26, 0.22]] },
+      burgundyMound: { colors: [[0.5, 0.11, 0.2], [0.62, 0.17, 0.27], [0.4, 0.09, 0.16], [0.7, 0.24, 0.32]] },
+      aster: { colors: [[0.24, 0.4, 0.16], [0.31, 0.48, 0.2], [0.19, 0.33, 0.13]], flower: [0.66, 0.57, 0.86] },
+      asterGreen: { colors: [[0.24, 0.42, 0.16], [0.33, 0.51, 0.2], [0.19, 0.34, 0.13]] },
+      evergreen: { colors: [[0.29, 0.45, 0.17], [0.38, 0.55, 0.21], [0.47, 0.63, 0.27], [0.22, 0.36, 0.13]] },
+      juniper: { colors: [[0.2, 0.36, 0.14], [0.28, 0.46, 0.19], [0.36, 0.53, 0.24]] },
+      brownMound: { colors: [[0.45, 0.32, 0.23], [0.54, 0.39, 0.27], [0.37, 0.26, 0.2], [0.42, 0.4, 0.24]] },
+      russetMound: { colors: [[0.52, 0.29, 0.18], [0.58, 0.37, 0.21], [0.43, 0.28, 0.17], [0.42, 0.44, 0.19], [0.56, 0.2, 0.18]] },
+      abelia: { colors: [[0.46, 0.5, 0.24], [0.8, 0.76, 0.56], [0.72, 0.68, 0.42], [0.84, 0.5, 0.18]] },
+      heather: { colors: [[0.44, 0.27, 0.27], [0.52, 0.34, 0.32], [0.4, 0.36, 0.24]] },
+      hydrangea: { colors: [[0.44, 0.11, 0.17], [0.54, 0.13, 0.2], [0.7, 0.12, 0.22], [0.5, 0.2, 0.24]] },
     },
     grasses: {
       switchgrass: { blades: 19, width: 0.015, lean: 0.2, minHeight: 0.5, root: [0.44, 0.34, 0.18], colors: [[0.78, 0.6, 0.33], [0.7, 0.52, 0.28], [0.84, 0.69, 0.42]], plumes: 7, plume: [0.72, 0.56, 0.38] },
@@ -957,10 +979,8 @@ export const CONFIG = {
       tanTuft: { blades: 14, width: 0.019, lean: 0.8, minHeight: 0.5, root: [0.36, 0.25, 0.13], colors: [[0.68, 0.52, 0.31], [0.6, 0.44, 0.25], [0.75, 0.61, 0.38], [0.55, 0.52, 0.27]] },
       liriope: { blades: 11, width: 0.023, lean: 0.75, minHeight: 0.6, root: [0.14, 0.24, 0.09], colors: [[0.28, 0.46, 0.18], [0.36, 0.54, 0.23], [0.22, 0.38, 0.15]] },
     },
-    hydrangea: { stems: 9, leaves: 5, size: 0.25, stemR: 0.009, stem: [0.42, 0.31, 0.24], greenShare: 0.4,
-      lobes: [[-0.42, 0], [-0.14, 0.45], [0.08, 0.2], [0.34, 0.36], [0.68, 0], [0.34, -0.36], [0.08, -0.2], [-0.14, -0.45]],
-      red: [[0.44, 0.11, 0.17], [0.54, 0.13, 0.2], [0.35, 0.1, 0.15], [0.7, 0.12, 0.22], [0.5, 0.2, 0.24]], green: [[0.42, 0.52, 0.18], [0.6, 0.62, 0.24], [0.62, 0.38, 0.2]] },
-    fern: { fronds: 7, pairs: 6, width: 0.085, colors: [[0.36, 0.54, 0.19], [0.45, 0.62, 0.23], [0.28, 0.45, 0.15], [0.56, 0.62, 0.24]] },
+    fern: { fronds: 7, pairs: 6, width: 0.085, outline: [[0, 0], [0.12, 0.85], [0.8, 1], [1, 0]], // leaflet: along the frond, out from it
+      colors: [[0.36, 0.54, 0.19], [0.45, 0.62, 0.23], [0.28, 0.45, 0.15], [0.56, 0.62, 0.24]] },
     twigShrub: { stems: 16, forks: 3, r: 0.007, colors: [[0.5, 0.38, 0.32], [0.6, 0.5, 0.42], [0.44, 0.32, 0.28]] },
     sprout: { leaves: 8, size: 0.2, stem: [0.46, 0.36, 0.26], color: [0.72, 0.9, 0.16], dead: [0.86, 0.38, 0.18] },
     // Low leafy carpets, one cluster of leaves per spot.
@@ -989,6 +1009,9 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall (the three 6.6 boxes): the 2025 rock garden, plaza and terrace replaced everything the older survey has there.
     clearings: [
+      // Power House cluster: the lidar read stacks, pipes and switchgear as trees. The street trees outside the fence stay.
+      { grid: 60, u: [-258, -179.4], w: [164, 231.2] }, { grid: 60, u: [-291, -253], w: [212, 266.4] },
+      { grid: 60, u: [-287.6, -276], w: [178, 183] }, { grid: 60, u: [-277.4, -275], w: [170, 172] },
       // Warren's two terraces and glazed gallery. Replace returns on roofs and paving.
       { grid: 58.7, u: [161.2,205.5], w: [-92,-43.8] },
       { grid: 6.6, u: [-135, -123.6], w: [101.6, 111.6] }, // "Condition of Man" and its bed: a lidar tree on the walk, and a survey redbud drawn as a shade tree (replanted below)
@@ -1219,7 +1242,8 @@ export const CONFIG = {
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).
     benches: [
       ...COURT_BENCHES,
-      [59, 46.45, -16, 239], [59, 46.45, -13.1, 239], [96.5, 279.5, 126.3, 186.5], [96.5, 283, 126.3, 186.5], [96.5, 286.5, 126.3, 186.5], [59, -87.2, 59.5, 239], [59, -87.2, 70.8, 239], [59, -87.2, 74.2, 239]] as readonly (readonly [number, number, number, number])[],
+      [59, 46.45, -16, 239], [59, 46.45, -13.1, 239], [96.5, 279.5, 126.3, 186.5], [96.5, 283, 126.3, 186.5], [96.5, 286.5, 126.3, 186.5], [59, -87.2, 59.5, 239], [59, -87.2, 70.8, 239], [59, -87.2, 74.2, 239],
+      [60, -198.7, 274.6, 240]] as readonly (readonly [number, number, number, number])[],
     flat: true, billboard: true,
     inventory: { // GIS tree inventory merge (tools/build/inventory.ts), DBH in inches
       matchRadius: 5, duplicateRadius: 1, maxHeightRatio: 2,
@@ -1318,6 +1342,14 @@ export const CONFIG = {
     // opt-in Branscomb Quad: dorm window meeting rail (fraction of pane height from the top; a centre mullion crosses it) and bar width (in frame widths), brick soldier head and
     // rowlock sill depth (fractions of a cell) and their tone multipliers; breeze block units per nominal cell and their hole tone; louvre slats per cell
     branscomb: { rail: 0.36, bar: 0.8, head: 0.055, sill: 0.03, headTone: 0.86, sillTone: 1.08, breezeCols: 7, breezeRows: 7, breezeHole: [0.64, 0.63, 0.6] as const, louvers: 14 },
+    // opt-in power plant walls (Street View): evenly spaced lines per 3.6 x 4 m cell, their width in line spacings, and whether they run
+    // across (panel joints, shutter and louvre slats) or up (ribs, boards). dots: rows of projecting brick headers instead.
+    plantWalls: {
+      metal_plant_tan: { count: 12, width: 0.28, across: false }, metal_plant_dark: { count: 12, width: 0.28, across: false },
+      board_plant_fence: { count: 24, width: 0.16, across: false }, panel_plant: { count: 3, width: 0.03, across: true },
+      shutter_plant: { count: 26, width: 0.35, across: true }, louvre_plant: { count: 8, width: 0.42, across: true },
+      screen_plant_brick: { count: 20, width: 0.45, across: true, dots: 14 },
+    },
     schulmanSeams: 6, // opt-in Ben Schulman Center standing seams per bay cell (0.6 m apart in the 3.6 m cell), Street View W and S
     olinJoint: 0.012, // opt-in Olin Hall precast panel joints, width as a fraction of a bay cell
     frame: { column: 0.11, band: 0.13, mullion: 0.012, lights: 2, shade: 0.78, pairMullion: 0.08 }, // Stevenson concrete frame: column width and floor band height as fractions of a bay cell, mullion width as a fraction, lights per band, frame tone multiplier, paired-window mullion fraction
@@ -1580,6 +1612,7 @@ export const CONFIG = {
   ] as readonly string[],
   // Spiral stair part for photo-fit massing (src/world/spiralStair.ts).
   spiralStair: { riser: 0.18, tread: 0.2, overlap: 1.15, parapet: 1.0, wall: 0.15, drumCap: 1.0, openTop: 3 },
+  plantGate: { seconds: 0.75, closeDistance: 3, trackOffset: 0.11, overlap: 0.08 },
   entrances: {
     // opt-in Buttrick Hall door looks (FittedDoor.buttrick; web/east-entrance.jpg, web/south-courtyard.jpg, sv-west.png), meters
     buttrick: {
@@ -2066,7 +2099,8 @@ export const CONFIG = {
     flameCount: 7, flameSpacing: 2.7, skyHeight: 310, skyOffset: 120, descentSec: 3.6, smokeSize: 24, smokeRise: 29,
     wizard: { brim: 0.27, brimThickness: 0.012, crown: 0.22, hatY: 0.294, staff: 1.68, staffTilt: 0.48, view: [0.23, -0.18, 0.55] as const, hand: 0.09, orb: 0.13 },
     radius: 18, range: 500, size: 4, fragmentSpan: 7, fragmentSpeed: 7, fragmentLift: 8, fragmentSinkSec: 0.9, fragmentSpin: 2, fireSec: 0.55, smokeSec: 5, puffCount: 6, blastSize: 13, scorchGrid: 12, scorchOffset: 0.09, debrisCount: 48, debrisSec: 2.2, debrisSpeed: 18, debrisLift: 18, debrisGravity: 24, debrisSize: 1.2 },
-  streaming: { loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2, opBudgetMs: 4, loadingBudgetMs: 40, loadingWorkers: 2, workerIdleMs: 8000, startupRenderTimeoutMs: 30000 },
+  streaming: { loadRadiusChunks: 3, unloadRadiusChunks: 4, maxLoadsPerFrame: 2, opBudgetMs: 4, loadingBudgetMs: 40, loadingWorkers: 2, workerIdleMs: 8000, startupRenderTimeoutMs: 30000,
+    workerSilentMs: 15000, workerBusyMs: 1000, cacheTimeoutMs: 4000, watchdogTicks: 5 }, // a worker that says nothing for this long is given up on, as is the browser's chunk store; checked in this many ticks. A working one speaks up every workerBusyMs
   // Things crossing the sky now and then. Times are random seconds between passes, altitudes meters above the player, radius is how far out a pass starts.
   skyTraffic: {
     birds: { everySec: [30, 70], firstSec: [8, 20], count: [5, 9], alt: [150, 240], speed: 9, radius: 450, size: 3.5, flapHz: 2.4, spread: 14 },

@@ -1,5 +1,6 @@
 // Lawn sculptures (opt-in Massing.sculptures): round bars leaving one joint, wrapped there by a moulded collar.
-import type { Sculpture } from "../../shared/buildingSpecs";
+// Tubes (opt-in Massing.tubes) reuse the same bar for stacks, tanks and pipes.
+import type { Sculpture, Tube } from "../../shared/buildingSpecs";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import { icosphere } from "./boulderGeometry";
@@ -52,7 +53,7 @@ export function collarRadius(dir: V, arms: readonly V[], collar: { radius: numbe
   return reach.reduce((sum, t) => sum + t ** S.blend, 0) ** (1 / S.blend);
 }
 
-function addBar(mesh: MeshData, from: V, to: V, radius: number, color: readonly number[]): void {
+function addBar(mesh: MeshData, from: V, to: V, radius: number, color: readonly number[], end = radius): void {
   const axis = unit([to[0] - from[0], to[1] - from[1], to[2] - from[2]]);
   const side = unit(cross(axis, Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
   const up = cross(side, axis);
@@ -61,11 +62,11 @@ function addBar(mesh: MeshData, from: V, to: V, radius: number, color: readonly 
     return add(add([0, 0, 0], side, Math.cos(a)), up, Math.sin(a));
   });
   const cap = vert(mesh, to, axis, [0, 0], color);
-  const rim = out.map((n) => vert(mesh, add(to, n, radius), axis, [0, 0], color));
+  const rim = out.map((n) => vert(mesh, add(to, n, end), axis, [0, 0], color));
   for (let i = 0; i < out.length; i++) {
     const j = (i + 1) % out.length, n = unit(add(out[i]!, out[j]!, 1));
     tri(mesh, cap, rim[i]!, rim[j]!, axis);
-    const [a, b, c, d] = [add(from, out[i]!, radius), add(from, out[j]!, radius), add(to, out[j]!, radius), add(to, out[i]!, radius)]
+    const [a, b, c, d] = [add(from, out[i]!, radius), add(from, out[j]!, radius), add(to, out[j]!, end), add(to, out[i]!, end)]
       .map((p, k) => vert(mesh, p, k === 0 || k === 3 ? out[i]! : out[j]!, [0, 0], color));
     tri(mesh, a!, b!, c!, n);
     tri(mesh, a!, c!, d!, n);
@@ -92,4 +93,12 @@ export function addSculpture(mesh: MeshData, grid: number, s: Sculpture, groundA
   const { joint, bars } = sculptureBars(grid, s, groundAt);
   for (const bar of bars) addBar(mesh, joint, bar.end, s.radius, M.tones[s.tone]);
   addCollar(mesh, joint, bars.map((b) => b.dir), s.collar);
+}
+
+/** Opt-in Massing.tubes: a round stack, fan, tank or pipe between two points, with an optional dark open end. */
+export function addTube(mesh: MeshData, grid: number, t: Tube, baseY: number): void {
+  const at = ([u, w, y]: Tube["from"]): V => { const [x, z] = gridPoint(grid, u, w); return [x, baseY + y, z]; };
+  const from = at(t.from), to = at(t.to), end = t.endRadius ?? t.radius;
+  addBar(mesh, from, to, t.radius, M.tones[t.tone], end);
+  if (t.mouth) addBar(mesh, to, add(to, unit(add(to, from, -1)), M.tube.lip), end * M.tube.mouth, M.tones[t.mouth]);
 }

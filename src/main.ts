@@ -1,4 +1,5 @@
 import { worldJson } from "./core/worldJson";
+import { plantGateController } from "./systems/plantGates";
 import { betaGateController } from "./world/betaGates";
 import { groundSnowAt, isGroundSnowMaterial } from "./world/snowPlugin";
 import { isMountedHit, isSlapHit } from "./player/mountedStrike";
@@ -532,6 +533,7 @@ async function prepareWorld(): Promise<void> {
   const heightAt = terrain?.heightAt;
   if (heightAt) {
     groundAt = heightAt;
+    buildingAccess.plantGates = plantGateController(scene, heightAt, () => walker.clearWallStop());
     game.add(betaGateController(scene, colliders, heightAt, () => walker.body.position));
     buildPeabodyBridge(scene, heightAt);
   }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Sculpture } from "../../shared/buildingSpecs";
 import { CONFIG } from "../../src/core/config";
 import { emptyMesh } from "../../src/world/buildingGeometry";
-import { addSculpture, collarRadius, sculptureBars } from "../../src/world/buildingSculpture";
+import { addSculpture, addTube, collarRadius, sculptureBars } from "../../src/world/buildingSculpture";
 
 const slope = (x: number, z: number): number => 0.05 * x - 0.03 * z;
 const sculpture: Sculpture = {
@@ -39,5 +39,22 @@ describe("lawn sculpture", () => {
     const heights = mesh.positions.filter((_, i) => i % 3 === 1);
     expect(Math.max(...heights)).toBeGreaterThan(4);
     expect(Math.min(...heights)).toBeGreaterThanOrEqual(-CONFIG.massing.sculpture.sink - 1e-9);
+  });
+});
+
+describe("massing tubes", () => {
+  it("tapers to the end radius and caps the end with a smaller dark mouth", () => {
+    const { mouth, lip } = CONFIG.massing.tube;
+    const mesh = emptyMesh();
+    addTube(mesh, 0, { from: [0, 0, 1], to: [0, 0, 4], radius: 2, endRadius: 1, tone: "recIron", mouth: "blairDark" }, 10);
+    const radiusAt = (y: number): number => {
+      let widest = 0;
+      for (let i = 0; i < mesh.positions.length; i += 3)
+        if (Math.abs(mesh.positions[i + 1]! - y) < 1e-6) widest = Math.max(widest, Math.hypot(mesh.positions[i]!, mesh.positions[i + 2]!));
+      return widest;
+    };
+    expect(radiusAt(11)).toBeCloseTo(2);
+    expect(radiusAt(14)).toBeCloseTo(1);
+    expect(radiusAt(14 + lip)).toBeCloseTo(mouth);
   });
 });
