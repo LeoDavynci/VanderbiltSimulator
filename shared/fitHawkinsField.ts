@@ -5,8 +5,8 @@ import {
 import { veeSign } from "./veeMark";
 
 // Hawkins Field, the baseball park, as it stands once the right field project opens (2027 season), with no construction site.
-// Plan: Google Earth 3D of October 2025. Right field building on 25th Avenue: the two architect renderings shown at the topping out
-// ceremony (Vanderbilt News, June 2026) for its look, with sizes fitted to the lot between the outfield wall and the sidewalk.
+// Plan: Google Earth 3D of October 2025. Right field building on 25th Avenue: the architect's renderings (Vanderbilt Athletics, October 2025,
+// and the two shown at the topping out ceremony, Vanderbilt News, June 2026) for its look, with sizes fitted to the lot between the outfield wall and the sidewalk.
 // Line work is in world meters (x east, z north); heights are above the building bases, which sit 0.1 to 0.2 m under the turf.
 
 // ------------------------------------------------------------------------------------------------ infield, grandstand, clubhouse
@@ -210,10 +210,11 @@ const rfVolumes: Volume[] = [
   block(N, [STAIR - 0.3, STAIR + 13.5], [-11.6, -0.5], 13.6, 17.4, { solidWall: "stadiumCharcoal", roofColor: "stadiumCharcoal" }),
 ];
 const cap = (a: Pt, b: Pt, y: number) => box(N, a, b, y, y + 0.16, "recStone");
+const UPPER = 9; // south end of the upper deck, which runs on over the open concourse
 const slits = [58, 62.4, 66.8, 71.2, 75.6];
 // Seats over the outfield wall: seven rows up to the patio level, then an upper deck over the hall.
 const seatFront: Pt[] = onWorld([[0.6, FIELD + 0.5], [NORTH, FIELD + 0.5]]);
-const upperFront: Pt[] = onWorld([[TOWER, -14.6], [NORTH, -14.6]]);
+const upperFront: Pt[] = onWorld([[UPPER, -14.6], [NORTH, -14.6]]);
 function onWorld(points: Pt[]): Pt[] { // frame N back to world meters
   const s = Math.sin(O * Math.PI / 180), c = Math.cos(O * Math.PI / 180);
   return points.map(([a, b]) => [-344.6 + a * s + b * c, -594.2 + a * c - b * s]);
@@ -223,31 +224,43 @@ const rfSlabs: Slab[] = [
   box(N, [0, S1], [-0.35, 0], DECK, DECK + 1.05, "recBrick"), cap([0, S1], [-0.4, 0.06], DECK + 1.05),
   ...[[FIELD, -3.5], [-1.3, 0]].flatMap((b) => [box(N, [0, 0.35], b as Pt, DECK, DECK + 1.05, "recBrick"), cap([-0.06, 0.4], b as Pt, DECK + 1.05)]), // gap at the outside stair
   box(N, [0, NORTH], [FIELD, FIELD + 0.5], -0.4, 6.1, "recBrick"), cap([0, NORTH], [FIELD - 0.06, FIELD + 0.56], 6.1),
-  box(N, [8, NORTH - 3], [FIELD - 0.03, FIELD + 0.02], 3.7, 5.0, "hawkSeat"),
+  box(N, [8, 64], [FIELD - 0.03, FIELD + 0.02], 4.0, 5.2, "stadiumGlass"),
   box(N, [0, 0.45], [FIELD, -15.2], -0.4, DECK, "recBrick"), box(N, [NORTH - 0.45, NORTH], [FIELD, -15.2], -0.4, DECK, "recBrick"),
   ...stand(O, seatFront, { rows: 7, tread: 0.82, rise: 0.4, front: 6.6, foot: 5.6, step: "rowConcrete", seat: "hawkSeat", seatHeight: 0.42, seatDepth: 0.4, aisle: 1.3, section: 9.5 }),
-  // upper deck over the hall
+  // upper deck over the concourse and the hall, on pale columns with a dark fascia
   ...stand(O, upperFront, { rows: 8, tread: 0.82, rise: 0.42, front: ROOF2 + 0.1, foot: ROOF2 - 0.4, step: "rowConcrete", seat: "hawkSeat", seatHeight: 0.42, seatDepth: 0.4, aisle: 1.3, section: 9 }),
-  box(N, [TOWER, NORTH], [-14.8, -14.6], ROOF2 - 0.4, ROOF2 + 1.0, "stadiumCharcoal"),
-  // thin dark roofs: over the patio, and over the upper deck
-  box(N, [5, STAIR + 0.5], [-14.6, -1.6], 13.7, 14.15, "stadiumCharcoal"),
+box(N, [UPPER, NORTH], [-14.85, -14.6], ROOF2 - 0.7, ROOF2 + 1.0, "stadiumCharcoal"),
+  ...[UPPER + 0.5, 16, 23, 30, 36].map((a) => box(N, [a - 0.25, a + 0.25], [-14.2, -13.7], DECK, ROOF2 - 0.3, "recUnit")),
+  ...[UPPER + 0.5, 16, 23, 30].map((a) => box(N, [a - 0.2, a + 0.2], [-8.7, -8.3], DECK, ROOF2 - 0.3, "recUnit")),
+  box(N, [UPPER, TOWER], [-14.6, -8.0], ROOF2 - 0.7, ROOF2 - 0.4, "stadiumCharcoal"),
+  // thin dark roof over the back of the upper deck, further down
+  // open steel pergola over the patio and the stair: edge beams with slats between them
+  ...[-7.6, -4.4, -1.4].map((b) => box(N, [3, STAIR + 0.5], [b - 0.17, b + 0.17], 13.6, 14.15, "stadiumCharcoal")),
+  ...Array.from({ length: 24 }, (_, i) => box(N, [3 + i * 1.45, 3.22 + i * 1.45], [-7.6, -1.4], 13.75, 14.1, "stadiumCharcoal")),
   box(N, [STAIR + 13.5, NORTH - 1], [-11.6, -0.4], 18.3, 18.7, "stadiumCharcoal"),
   ...[56, 62, 68, 74, 77.5].map((a) => box(N, [a - 0.14, a + 0.14], [-1.0, -0.72], ROOF2, 18.3, "recIron")),
   box(N, [STAIR + 13.5, NORTH], [-0.12, -0.04], ROOF2, ROOF2 + 1.1, "recIron"),
-  ...[7, 14, 21, 28].flatMap((a) => [-13.8, -2.4].map((b) => box(N, [a - 0.16, a + 0.16], [b - 0.16, b + 0.16], DECK, 13.7, "recIron"))),
-  box(N, [9.5, 18.5], [-10.8, -6.2], DECK, 12.4, "stadiumCharcoal"), // patio bar
-  box(N, [9.5, 18.5], [-6.0, -5.4], DECK, DECK + 1.1, "woodOrange"),
+  ...[7, 14, 21, 28].flatMap((a) => [-7.6, -1.4].map((b) => box(N, [a - 0.16, a + 0.16], [b - 0.16, b + 0.16], DECK, 13.7, "recIron"))),
+  box(N, [10.5, 19.5], [-12.6, -9.2], DECK, 11.9, "stadiumCharcoal"), // concourse bar
+  box(N, [10.5, 19.5], [-9.0, -8.5], DECK, DECK + 1.1, "woodOrange"),
   // the grand stair's side walls
   box(N, [S1 - 0.4, S1], [-13.2, 0], -0.4, DECK + 1.05, "recBrick"), box(N, [STAIR, STAIR + 0.4], [-13.2, 0], -0.4, 13.6, "recBrick"),
   box(N, [S1, STAIR], [-13.2, 0.2], -0.4, STREET + 0.03, "patio"), // floor of the stair mouth
   ...[[S1, S1 + 0.8], [STAIR - 0.8, STAIR]].flatMap((a) => Array.from({ length: 12 }, (_, i) => box(N, a as Pt, [-13.2 + i * 1.1, -12.1 + i * 1.1], -0.4, DECK + 0.1 - i * 0.62, "recBrick"))),
+  box(N, [TOWER - 1.4, TOWER - 0.1], [0.3, 0.58], 6.1, 13.5, "hawkGold"), // gold blade sign
+  // full height glass slot between the gate tower and the metal wall
+  box(N, [TOWER + 0.1, TOWER + 4.3], [0, 0.14], STREET + 0.4, ROOF2 - 0.2, "stadiumGlass"),
+  ...[0.1, 2.2, 4.3].map((d) => box(N, [TOWER + d - 0.07, TOWER + d + 0.07], [0, 0.22], STREET + 0.2, ROOF2 - 0.1, "recIron")),
+  ...[STREET + 0.4, 5.4, 9.0].map((y) => box(N, [TOWER + 0.1, TOWER + 4.3], [0, 0.22], y, y + 0.16, "recIron")),
+  // roll-up door from the pitching lab to the field
+  box(N, [66, 73], [FIELD - 0.06, FIELD + 0.02], 2.9, 5.6, "recIron"),
   // gates folded back at the foot of the stair
   ...[S1 + 0.2, S1 + 3.3, STAIR - 3.3, STAIR - 0.2].map((a) => box(N, [a - 0.12, a + 0.12], [-0.4, -0.1], 0, STREET + 3.2, "recIron")),
   box(N, [S1, STAIR], [-0.35, -0.15], STREET + 3.0, STREET + 3.2, "recIron"),
   // bronze jambs of the tall slots in the metal wall
   ...slits.flatMap((a) => [box(N, [a - 0.55, a + 0.55], [0, 0.06], 2.4, ROOF2 - 0.3, "recIron"), box(N, [a + 0.55, a + 0.75], [0, 0.28], 2.2, ROOF2, "stadiumGold")]),
   box(N, [TOWER, NORTH], [-0.05, 0.12], ROOF2 - 0.1, ROOF2 + 0.25, "stadiumCharcoal"),
-  ...Array.from({ length: 62 }, (_, i) => TOWER + 0.3 + i * 0.6).filter((a) => !slits.some((s) => Math.abs(s - a) < 0.8)).map((a) => box(N, [a - 0.07, a + 0.07], [0, 0.1], 2.9, ROOF2 - 0.1, "recUnit")),
+  ...Array.from({ length: 62 }, (_, i) => TOWER + 0.3 + i * 0.6).filter((a) => a > TOWER + 4.5 && !slits.some((s) => Math.abs(s - a) < 0.8)).map((a) => box(N, [a - 0.07, a + 0.07], [0, 0.1], 2.9, ROOF2 - 0.1, "recUnit")),
   box(N, [TOWER, NORTH], [0, 0.1], 0, 2.9, "rowConcrete"),
   // outside stair on the Jess Neely side: brick under and along the flight, a sloped coping, and the landing at the patio level
   ...Array.from({ length: 16 }, (_, i) => box(N, [-3.25, -2.9], [-17.4 + i * 0.86, -17.4 + (i + 1) * 0.86], -0.6, 1.0 + i * 0.53, "recBrick")),
@@ -259,9 +272,10 @@ const rfWindows: FeatureWindow[] = [
   pane(N, 0, -17.8, "-a", 0.4, 2.6, 3.4, { columns: 1, trim: 0.12, trimTone: "recIron", glassTone: "recIron" }),
 ];
 const rfSigns: FittedSign[] = [
+  ...[14, 26, 38, 50, 62, 74].map((a) => ({ ...veeSign({ u: N.at(a, -14.92)[0], w: N.at(a, -14.92)[1], y0: ROOF2 - 0.4, height: 1.0, axis: "w", flip: true }), turn: N.turn })),
   letters(N, STAIR - 0.06, -5.0, "-a", 9.6, 8.6, 3.0, "VandyBoys", { fg: "#f6f3ea" }),
-  letters(N, 31, -1.55, "+b", 12.6, 9.0, 1.05, "HAWKINS FIELD"),
-  letters(N, STAIR + 2.5, 0.42, "+b", 7.4, 1.3, 5.4, "GATE1", { layout: "stacked", fg: "#dccb93", bg: "#17191d" }),
+  letters(N, 26.5, -1.2, "+b", 14.2, 11.5, 1.35, "HAWKINS FIELD"),
+  letters(N, TOWER - 0.75, 0.62, "+b", 6.2, 1.2, 7.2, "GATE1", { layout: "stacked", fg: "#17191d", bg: "#cfae52", fontScale: 0.8 }),
   letters(N, 13.5, 0.06, "+b", DECK - 1.0, 9, 0.7, "HOME OF THE VANDYBOYS"),
 ];
 
@@ -331,7 +345,7 @@ export const HAWKINS_OUTFIELD: Massing = {
   signs: [...rfSigns, ...boardSigns, ...wallSigns],
   fences: [railing([N.at(NORTH - 0.2, -15), N.at(NORTH - 0.2, -0.2)], ROOF2)],
   pavements: outfieldPaving,
-  patioTables: [[4, -4.5], [4, -11.5], [22, -4.5], [22.5, -11.5], [8.2, -3.6]].map(([a, b]) => { const [u, w] = N.at(a!, b!); return { u, w, y: DECK, tone: "recIron" as const, square: true as const, shade: "teal" as const }; }),
+  patioTables: [[4, -4.0], [4, -10.5], [21.5, -4.2], [24, -6.4], [9.5, -3.6]].map(([a, b]) => { const [u, w] = N.at(a!, b!); return { u, w, y: DECK, tone: "recIron" as const, square: true as const, shade: "teal" as const }; }),
   shrubs: [
     ...[3, 6, 9, 12, 15, 18, 21, 24].map((a, i) => shrub(a, 1.9, i % 2 ? 0.8 : 1.1)),
     ...[[-2.5, -23.5], [1.5, -24.5], [5, -24]].map(([a, b]) => shrub(a!, b!, 1)),
