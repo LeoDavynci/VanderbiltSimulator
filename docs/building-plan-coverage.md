@@ -8,10 +8,10 @@ Excluded after demolition: Community Partnership House. See [sources and scope](
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 153 |
+| Existing landmark massing | 156 |
 | Individually reviewed LiDAR drafts | 47 |
-| Automatic LiDAR fit | 677 |
-| OSM footprint fallback | 403 |
+| Automatic LiDAR fit | 675 |
+| OSM footprint fallback | 402 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -31,12 +31,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 196 |
-| name | 186 |
+| landmark | 199 |
+| name | 185 |
 | type | 80 |
-| zone | 818 |
+| zone | 816 |
 
-Landmark recipes: 196. Buildings flagged needsPhoto: 306.
+Landmark recipes: 199. Buildings flagged needsPhoto: 305.
 
 ## Largest named footprint fallbacks
 
@@ -48,7 +48,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Centennial Sportsplex | way/544658961 | 13176 |
 | Beaman Student Life Center/Curb Event Center | way/543960033 | 11413 |
 | Aertson Midtown | way/558056308 | 4054 |
-| Caterpillar Financial Center | way/592153817 | 3974 |
 | The Adelicia | relation/9110352 | 3928 |
 | The Morris Apartments | way/575904277 | 3819 |
 | Homewood Suites by Hilton Nashville Vanderbilt | way/662260823 | 3057 |
@@ -64,6 +63,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | FISI Building | way/592153794 | 1503 |
 | Belmont Mansion | way/543948934 | 1235 |
 | Centennial Event Shelter | way/490448785 | 903 |
+| Heron Hall | way/543948939 | 876 |
 
 ## Named buildings that still need a reference photo before detailed modeling
 
@@ -176,7 +176,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Vaughn Home | way/544597162 | F1 | vaughn-house |
 | Veterans Administration | relation/10268615 | F11 | family default |
 | Werthan Building | way/544597155 | F2 | werthan |
-| Wesley Place Retail | way/544597194 | F9 | family default |
 | Whiteman Chapel | way/558056306 | F11 | family default |
 | Wilson Hall | way/544413702 | F1 | wilson-hall |
 | Wilson Music Building | way/543948933 | F3 | wilson-music |

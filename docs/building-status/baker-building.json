@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-22",
+  "places": [
+    {
+      "name": "Baker Building",
+      "buildings": ["way/544413699"],
+      "score": 42,
+      "done": false,
+      "pushes": [
+        "Dec 22: feat/expand-play-area-and-fits (round 1 42/100 rubric-only; round 2 full-width NE/SW fins, solid lower precast panels, rusty-brown roof, compact penthouse with HVAC, awnings, planters; fixes applied, not re-scored)"
+      ]
+    }
+  ]
+}

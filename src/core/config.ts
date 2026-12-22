@@ -238,9 +238,27 @@ export const CONFIG = {
       brick_mcn_pair: { base: [0.68, 0.37, 0.29], line: [0.68, 0.55, 0.48] },
       brick_mcn_plain: { base: [0.68, 0.37, 0.29], line: [0.68, 0.55, 0.48] },
       glass_mcn: { base: [0.84, 0.95, 0.95], line: [0.66, 0.8, 0.81] },
+      // opt-in Baker Building (white precast finned tower, Jan 2023 Street View, Oct 2025 Earth 3D)
+      baker_tower: { base: [0.91, 0.90, 0.87], line: [0.79, 0.78, 0.75] },
+      baker_lower: { base: [0.90, 0.89, 0.85], line: [0.80, 0.79, 0.75] },
+      baker_top: { base: [0.91, 0.90, 0.87], line: [0.79, 0.78, 0.75] },
+      baker_plain: { base: [0.91, 0.90, 0.87], line: [0.81, 0.80, 0.77] },
+      baker_ground: { base: [0.22, 0.22, 0.24], line: [0.16, 0.16, 0.18] },
+      // opt-in Caterpillar Financial Center (red-brown brick podium + neutral off-white precast & deep blue curtain-glass tower)
+      cat_podium: { base: [0.58, 0.30, 0.22], line: [0.47, 0.24, 0.18] },
+      cat_podium_plain: { base: [0.58, 0.30, 0.22], line: [0.47, 0.24, 0.18] },
+      cat_tower: { base: [0.86, 0.86, 0.84], line: [0.76, 0.76, 0.74] },
+      cat_glass: { base: [0.18, 0.31, 0.47], line: [0.12, 0.22, 0.34] },
+      cat_plain: { base: [0.86, 0.86, 0.84], line: [0.76, 0.76, 0.74] },
+      // opt-in Wesley Place Retail (red brick retail podium + warm cream precast open parking decks + off-white apartment rooftop)
+      wesley_brick: { base: [0.62, 0.29, 0.20], line: [0.70, 0.62, 0.54] },
+      wesley_retail: { base: [0.62, 0.29, 0.20], line: [0.70, 0.62, 0.54] },
+      wesley_garage: { base: [0.86, 0.81, 0.72], line: [0.76, 0.71, 0.62] },
+      wesley_cream_plain: { base: [0.86, 0.81, 0.72], line: [0.76, 0.71, 0.62] },
+      wesley_apt: { base: [0.92, 0.90, 0.86], line: [0.82, 0.80, 0.76] },
       brick_zerfoss: { base: [0.71, 0.35, 0.27], line: [0.76, 0.66, 0.57] }, // opt-in Zerfoss Health Center red brick with light mortar (Street View N, Jan 2021)
       trim: { white: [0.93, 0.92, 0.88], stone: [0.8, 0.74, 0.62], glass: [0.22, 0.24, 0.27], cream: [0.9, 0.85, 0.75] }, // cream: opt-in Benson window surrounds
-      glassDay: [0.35, 0.48, 0.6], glassIngram: [0.7, 0.8, 0.84], glassOwen: [0.36, 0.52, 0.52], glassCollege: [0.3, 0.37, 0.42], glassDivinity: [0.27, 0.333, 0.378], glassPale: [0.68, 0.66, 0.56], glassLaw: [0.52, 0.62, 0.68], glassStadium: [0.22, 0.31, 0.39], glassMcGugin: [0.56, 0.64, 0.72], glassBenson: [0.3, 0.12, 0.1], glassMcn: [0.55, 0.85, 0.87], // glassMcn = opt-in Medical Center North tower, pale green
+      glassDay: [0.35, 0.48, 0.6], glassIngram: [0.7, 0.8, 0.84], glassOwen: [0.36, 0.52, 0.52], glassCollege: [0.3, 0.37, 0.42], glassDivinity: [0.27, 0.333, 0.378], glassPale: [0.68, 0.66, 0.56], glassLaw: [0.52, 0.62, 0.68], glassStadium: [0.22, 0.31, 0.39], glassMcGugin: [0.56, 0.64, 0.72], glassBenson: [0.3, 0.12, 0.1], glassMcn: [0.55, 0.85, 0.87], glassCat: [0.25, 0.44, 0.66], glassDark: [0.14, 0.17, 0.22], // glassMcn = opt-in Medical Center North tower, pale green; glassCat = reflective sky-blue curtain glass; glassDark = dark architectural glazing
       // glassBenson = opt-in Benson Science Hall, dark maroon (blinds behind the glass in every Earth frame); pale = sky reflection, glassOwen = Owen curtain walls, greener (Street View 2025), glassDivinity = Divinity north range, about 10% darker than glassCollege (opt-in)
     },
     alumniMasonry: { courses: 37, bricksPerBay: 15, mortarScale: 1.14, mortarSize: 0.13 },
@@ -392,7 +410,11 @@ export const CONFIG = {
       recSand: [0.80, 0.70, 0.60, 1] as const, recRunway: [0.76, 0.63, 0.44, 1] as const, recPole: [0.56, 0.57, 0.58, 1] as const, recLamp: [0.9, 0.9, 0.86, 1] as const,
       rowConcrete: [0.74, 0.69, 0.62, 1] as const, bcmGlass: [0.42, 0.39, 0.32, 1] as const, bcmAmber: [0.91, 0.69, 0.38, 1] as const,
       cupRed: [0.94, 0.075, 0.095, 1] as const, festoon: [0.67, 0.68, 0.67, 1] as const,
-      recScreen: [0.12, 0.19, 0.16, 1] as const, recYellow: [0.93, 0.78, 0.22, 1] as const, recBench: [0.76, 0.77, 0.78, 1] as const },
+      recScreen: [0.12, 0.19, 0.16, 1] as const, recYellow: [0.93, 0.78, 0.22, 1] as const, recBench: [0.76, 0.77, 0.78, 1] as const,
+      // opt-in Baker Building, Caterpillar Financial Center, Wesley Place Retail
+      bakerWhite: [0.91, 0.90, 0.87, 1] as const, bakerDark: [0.18, 0.19, 0.21, 1] as const, bakerGlass: [0.18, 0.24, 0.30, 1] as const, bakerRoof: [0.46, 0.31, 0.22, 1] as const, bakerMetal: [0.72, 0.74, 0.76, 1] as const,
+      catWhite: [0.86, 0.86, 0.84, 1] as const, catBlueGlass: [0.20, 0.34, 0.52, 1] as const, catBrick: [0.58, 0.30, 0.22, 1] as const, catDark: [0.18, 0.19, 0.21, 1] as const, catRoof: [0.18, 0.19, 0.21, 1] as const, catWingRoof: [0.78, 0.71, 0.58, 1] as const, catPodiumRoof: [0.34, 0.35, 0.37, 1] as const,
+      wesleyBrick: [0.62, 0.29, 0.20, 1] as const, wesleyCream: [0.86, 0.81, 0.72, 1] as const, wesleyAwning: [0.19, 0.23, 0.28, 1] as const, wesleyApt: [0.92, 0.90, 0.86, 1] as const, wesleyRoof: [0.52, 0.47, 0.40, 1] as const },
     // opt-in ground paint (Recreation Center fields): lift of layer 0 above the terrain and the step per layer, meters. Above the
     // far terrain LOD error, under the plaza lift.
     groundPaint: { lift: 0.08, step: 0.03 },
@@ -1213,6 +1235,10 @@ export const CONFIG = {
       // recGrid: wall-to-wall curtain glass.
       // opt-in Branscomb Quad dorm window, sizes in the nominal 3.6 x 4 m cell: about 1.2 x 1.7 m, 0.85 m up a 3.05 m storey at bayWidth 4
       branscomb: { w: 1.08, h: 2.23, sill: 1.12 }, breeze: { w: 0, h: 0, sill: 0 }, louver: { w: 0, h: 0, sill: 0 },
+      // opt-in Baker Building, Caterpillar Financial Center, Wesley Place Retail
+      bakerWin: { w: 1.85, h: 1.95, sill: 1.05 }, bakerSlot: { w: 1.85, h: 4.0, sill: 0 }, bakerTop: { w: 3.6, h: 2.35, sill: 0.75 },
+      catRibbon: { w: 3.6, h: 2.15, sill: 0.95 }, catGlass: { w: 3.6, h: 4.0, sill: 0 }, catPodium: { w: 2.9, h: 2.5, sill: 0.65 },
+      wesleyDeck: { w: 3.15, h: 2.35, sill: 1.2 }, wesleyShop: { w: 2.85, h: 3.0, sill: 0.1 }, wesleyApt: { w: 1.9, h: 2.1, sill: 0.8 },
       recGroup: { w: 2.62, h: 1.65, sill: 0.82 }, recRibbon: { w: 3.6, h: 0.7, sill: 3.22 }, recBay: { w: 3.6, h: 0.41, sill: 2.32 }, recGrid: { w: 3.6, h: 4.0, sill: 0 },
       sacPair: { w: 2.0, h: 2.0, sill: 0.83 }, sacLow: { w: 2.0, h: 0.83, sill: 1.0 }, sacBand: { w: 2.0, h: 1.82, sill: 0.55 }, sacTall: { w: 2.48, h: 2.42, sill: 0.65 }, sacOpen: { w: 2.48, h: 3.07, sill: 0.05 },
       // Law School, sizes scaled to the 3.6 x 4 m reference cell. lawBay: one tile per 8.3 m stone storey at bayWidth 5.3, a 4.1 x 5.8 m two-storey glazed bay

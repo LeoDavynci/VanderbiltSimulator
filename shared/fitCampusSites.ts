@@ -2,6 +2,9 @@ import type { Override } from "./buildingSpecs";
 import { COMMERCIAL_SITES } from "./fitCommercialSites";
 import { MEDICAL_SITES } from "./fitMedicalSites";
 import { PARTHENON_FIT } from "./fitParthenon";
+import { BAKER_BUILDING } from "./fitBakerBuilding";
+import { CATERPILLAR } from "./fitCaterpillar";
+import { WESLEY_PLACE } from "./fitWesleyPlace";
 import { VILLAGE_SITES } from "./fitVillageSites";
 import { exterior, site } from "./siteFit";
 
@@ -88,6 +91,9 @@ export const CAMPUS_SITES: Record<string, Override> = {
     })),
   }),
   "way/130913355": PARTHENON_FIT,
+  "way/544413699": { recipe: "baker-building", family: "F3", wall: "baker_tower", levels: 12, floorHeight: 3.6, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: BAKER_BUILDING },
+  "way/592153817": { recipe: "caterpillar", family: "F3", wall: "cat_tower", levels: 13, floorHeight: 3.9, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: CATERPILLAR },
+  "way/544597194": { recipe: "wesley-place", family: "F9", wall: "wesley_garage", levels: 6, floorHeight: 3.4, roof: "gable", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: WESLEY_PLACE },
   "way/544658964": { recipe: "centennial-arts-center", family: "F8", wall: "brick_red", levels: 1, floorHeight: 4.8, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false },
   "way/544658963": { recipe: "centennial-performing-arts", family: "F7", wall: "brick_red", levels: 1, floorHeight: 4.2, roof: "hip", parapet: false, parts: ["P03", "P31", "P34"], confidence: "medium", needsPhoto: false },
   "way/490448785": { recipe: "centennial-event-shelter", family: "F7", wall: "stone", levels: 1, floorHeight: 4.2, roof: "gable", parapet: false, parts: ["P03", "P31"], confidence: "medium", needsPhoto: false },
