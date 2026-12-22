@@ -668,9 +668,37 @@ export const CONFIG = {
     cylR: 0.33, cylH: 6.72,
     bronze: [0.32, 0.225, 0.19] as const, bronzeBright: [0.54, 0.33, 0.17] as const, stone: [0.29, 0.205, 0.16] as const,
   },
-  // Harold Stirling Vanderbilt statue east of Buttrick Hall (src/world/buttrickStatue.ts; user-statue-front.png). grid, u, w match
-  // the pedestal in shared/fitButtrick.ts. An original stylized robed figure, no likeness: meters, figure scale over its 2.1 m profile.
-  buttrickStatue: { grid: 5.7, u: -252.0, w: 98.3, pedestal: 2.3, scale: 1.08, color: [0.3, 0.22, 0.15] as const, specular: [0.35, 0.3, 0.24] as const, power: 18 },
+  // Harold Stirling Vanderbilt statue east of Buttrick Hall (src/world/buttrickStatue.ts, buttrickStatueGeometry.ts). Laid out from
+  // an April 2024 front photo on Google Maps, scaled to the 9 ft bronze (Joseph Kiselewski, 1965). grid, u, w match shared/fitButtrick.ts.
+  // Statue frame: meters from the plinth top, +y up, +z toward the plaza, +x to the viewer's left (the figure's right hand). The face
+  // is generic, no likeness. Sides and back are estimates: no photo shows them.
+  buttrickStatue: {
+    grid: 5.7, u: -252.0, w: 98.3, drawDistance: 260, specular: [0.13, 0.125, 0.115] as const, power: 14,
+    pedestal: { height: 2.23, top: 0.88, bottom: 0.93, sink: 0.25 }, plinth: { size: 0.72, height: 0.1 },
+    colors: {
+      bronze: [0.56, 0.525, 0.51], dark: [0.13, 0.115, 0.108], shine: [0.72, 0.7, 0.67], brown: [0.45, 0.345, 0.295], pale: [0.76, 0.72, 0.68],
+      green: [0.62, 0.71, 0.65], plinth: [0.52, 0.5, 0.485],
+    } as const,
+    // Gown rows from the hem up: y, half width, half depth, how far the front edge on the viewer's right is drawn aside, pleat depth.
+    gown: {
+      around: 216, inner: 24, hem: [0.235, 0.05] as const,
+      rows: [
+        [0, 0.4, 0.285, 0.25, 0.03], [0.12, 0.402, 0.283, 0.25, 0.031], [0.35, 0.402, 0.278, 0.244, 0.031], [0.6, 0.4, 0.272, 0.232, 0.03], [0.8, 0.398, 0.268, 0.215, 0.029],
+        [0.95, 0.395, 0.264, 0.18, 0.028], [1.06, 0.392, 0.262, 0.135, 0.027], [1.15, 0.39, 0.26, 0.075, 0.026], [1.23, 0.388, 0.258, 0.03, 0.025], [1.31, 0.386, 0.256, 0.006, 0.024],
+        [1.5, 0.38, 0.252, 0.004, 0.022], [1.7, 0.372, 0.246, 0.004, 0.019], [1.88, 0.362, 0.234, 0.004, 0.015], [2.0, 0.345, 0.214, 0.004, 0.011], [2.09, 0.3, 0.18, 0.004, 0.007], [2.16, 0.17, 0.12, 0.004, 0.003],
+      ] as readonly (readonly number[])[],
+    },
+    // Sleeve stations from the shoulder to the open mouth: centre x, y, z, then the two half widths (across, then front to back turning upright).
+    sleeves: {
+      around: 44, steps: 6,
+      right: [[0.3, 2.13, -0.01, 0.09, 0.13], [0.4, 2.04, -0.01, 0.125, 0.155], [0.49, 1.9, 0, 0.15, 0.17], [0.555, 1.75, 0.03, 0.175, 0.185], [0.575, 1.6, 0.09, 0.185, 0.2], [0.545, 1.525, 0.17, 0.165, 0.21], [0.505, 1.56, 0.255, 0.11, 0.15], [0.485, 1.615, 0.3, 0.062, 0.085]],
+      left: [[-0.3, 2.13, -0.01, 0.09, 0.13], [-0.39, 2.03, -0.01, 0.12, 0.155], [-0.47, 1.87, 0.01, 0.14, 0.17], [-0.52, 1.69, 0.03, 0.16, 0.185], [-0.54, 1.53, 0.08, 0.17, 0.2], [-0.525, 1.42, 0.16, 0.16, 0.205], [-0.475, 1.405, 0.245, 0.11, 0.14], [-0.44, 1.425, 0.29, 0.062, 0.075]],
+    } as { around: number; steps: number; right: readonly (readonly number[])[]; left: readonly (readonly number[])[] },
+    head: { at: [0.012, 2.545, 0.035] as const, half: [0.123, 0.187, 0.15] as const, around: 80, rows: 64 },
+    // Name cut in the granite: cap height, first line below the pedestal top, line spacing, widest line, all in meters.
+    letters: { lines: ["HAROLD", "STIRLING", "VANDERBILT"] as const, cap: 0.059, first: 0.35, step: 0.088, width: 0.53, ink: "#ffdc78", shade: "#6d5d39" },
+    granite: { texture: [1024, 1024] as const, seed: 1965, flecks: 42000, base: "#c9c4c0", colors: ["#e2ddd8", "#d2cbc5", "#a39b96", "#867e7a", "#c7b3a7", "#5d5754", "#f4f0eb"] as const },
+  },
   // Bronze "Condition of Man" (1998) and its wedge bed between Calhoun, Garland and Benson (src/world/conditionOfManStatue.ts).
   // Sculpture frame: meters from the disc top, +y up, +z toward the east viewer (grid bearing `faces`), +x to that viewer's left (south).
   conditionOfMan: {

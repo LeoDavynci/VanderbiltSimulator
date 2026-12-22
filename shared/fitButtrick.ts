@@ -367,24 +367,26 @@ for (const side of [-1, 1]) for (const k of [0, 1, 2]) shrubs.push({ u: ENTRY + 
 // A brick walk runs east from the door to the Harold Stirling Vanderbilt statue (Google Maps place, u -252.0, w 98.3): grey
 // stone paving with brick bands along both sides and across its west end, a dark granite square under the pedestal, iron
 // fences flanking the plaza and the walk, hedges behind them. The plaza stops at the north south sidewalk at w 106; the walk
-// crosses the w 75 sidewalk. The bronze figure is drawn by src/world/buttrickStatue.ts on top of this pedestal.
-const STATUE = { u: -252.0, w: 98.3, pedestal: 2.3, half: 0.55 }, PC = -251.6, PLAZA_W: [number, number] = [92.5, 105.2];
+// crosses the w 75 sidewalk. src/world/buttrickStatue.ts draws the bronze and its tapered granite pedestal with the gilt name;
+// the core below only stops players and stays hidden inside that pedestal.
+const STATUE = { u: -252.0, w: 98.3, core: 2.1, half: 0.42, slab: 0.88 }, PC = -251.6, PLAZA_W: [number, number] = [92.5, 105.2];
 const band = (u0: number, u1: number, w0: number, w1: number, tone: PavementTone): void => {
   pavements.push({ tone, points: [[u0, w0], [u1, w0], [u1, w1], [u0, w1]] });
 };
 band(ENTRY - 1.4, ENTRY + 1.4, 62.5, 91.6, "redBrick");
 band(PC - 3.5, PC + 3.5, 91.6, PLAZA_W[0], "redBrick");
-band(PC - 2.6, PC + 2.6, PLAZA_W[0], PLAZA_W[1], "promenade");
+// The grey slabs leave a hole for the dark granite square under the pedestal, so the two never share a surface.
+const SQ_U: [number, number] = [STATUE.u - STATUE.slab, STATUE.u + STATUE.slab], SQ_W: [number, number] = [STATUE.w - STATUE.slab, STATUE.w + STATUE.slab];
+band(PC - 2.6, PC + 2.6, PLAZA_W[0], SQ_W[0], "promenade");
+band(PC - 2.6, SQ_U[0], ...SQ_W, "promenade");
+band(SQ_U[1], PC + 2.6, ...SQ_W, "promenade");
+band(PC - 2.6, PC + 2.6, SQ_W[1], PLAZA_W[1], "promenade");
+band(...SQ_U, ...SQ_W, "deck");
 for (const s of [-1, 1]) {
   band(Math.min(PC + s * 2.6, PC + s * 3.5), Math.max(PC + s * 2.6, PC + s * 3.5), PLAZA_W[0], PLAZA_W[1], "redBrick");
   band(Math.min(PC + s * 3.5, PC + s * 4.7), Math.max(PC + s * 3.5, PC + s * 4.7), 91.6, PLAZA_W[1], "promenade");
 }
-slabs.push({ u: [STATUE.u - 1.3, STATUE.u + 1.3], w: [STATUE.w - 1.3, STATUE.w + 1.3], h: 0.03, onGround: true, rise: 0.02, tone: "deck" },
-  { u: [STATUE.u - STATUE.half, STATUE.u + STATUE.half], w: [STATUE.w - STATUE.half, STATUE.w + STATUE.half], h: STATUE.pedestal, onGround: true, tone: "buttrickGranite" });
-// Gilt name on the pedestal's east face, three lines as in the photo (est: terrain 1.54 over the base at the statue).
-for (const [i, text] of ["HAROLD", "STIRLING", "VANDERBILT"].entries()) {
-  signs.push({ u: STATUE.u, w: STATUE.w + STATUE.half + 0.01, axis: "w", y0: 1.54 + 1.72 - i * 0.17, width: 0.85, height: 0.15, text, bg: "#5b4f49", fg: "#c9a55a", fontScale: 0.8 });
-}
+slabs.push({ u: [STATUE.u - STATUE.half, STATUE.u + STATUE.half], w: [STATUE.w - STATUE.half, STATUE.w + STATUE.half], h: STATUE.core, onGround: true, tone: "buttrickGranite" });
 for (const s of [-1, 1]) {
   fences.push({ points: [[PC + s * 4.95, 104.6], [PC + s * 4.95, 91.4], [PC + s * 1.75, 91.4], [PC + s * 1.75, 80]], height: 1.1, pitch: 0.14, tone: "iron" });
   for (let k = 0; k < 6; k++) shrubs.push({ u: PC + s * 6.1, w: 93 + 2.1 * k, size: [1.6, 1.5, 2.0] });
