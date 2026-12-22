@@ -73,6 +73,29 @@ function patches(faces: readonly Face[]): { of: (f: Face) => number; area: Map<n
   return { of, area };
 }
 
+/** Joins the rim of a patch about to move by d along n to where it was, or a wall that moves would split open at its corners. */
+function seal(mesh: MeshData, triangles: readonly number[], n: Tri["n"], d: number): void {
+  const { positions: P, normals: N, uvs: U, colors: C, indices } = mesh;
+  const edges = new Map<string, [number, number]>();
+  for (const first of triangles) for (let k = 0; k < 3; k++) {
+    const a = indices[first + k]!, b = indices[first + (k + 1) % 3]!;
+    if (!edges.delete(`${b},${a}`)) edges.set(`${a},${b}`, [a, b]); // an edge two triangles share is not on the rim
+  }
+  for (const [a, b] of edges.values()) {
+    const e = [0, 1, 2].map((k) => P[b * 3 + k]! - P[a * 3 + k]!) as [number, number, number];
+    const length = Math.hypot(...e);
+    if (length < 1e-6) continue;
+    const out = [n[1] * e[2] - n[2] * e[1], n[2] * e[0] - n[0] * e[2], n[0] * e[1] - n[1] * e[0]].map((v) => v / length);
+    const base = P.length / 3;
+    for (const [v, lift] of [[a, 0], [b, 0], [b, d], [a, d]] as const) {
+      for (let k = 0; k < 3; k++) { P.push(P[v * 3 + k]! + n[k]! * lift); N.push(out[k]!); }
+      U.push(U[v * 2]!, U[v * 2 + 1]!);
+      if (C.length) C.push(...C.slice(v * 4, v * 4 + 4));
+    }
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+}
+
 /** Moves the meshes in place, in one search: each patch steps out past every larger patch it overlaps. */
 export function separateCoplanar(layers: readonly Layer[]): void {
   const faces = layers.flatMap(layerFaces);
@@ -94,6 +117,14 @@ export function separateCoplanar(layers: readonly Layer[]): void {
     const row = under.get(of(f));
     if (row) for (let k = 0; k < 3; k++) row.ids.add(f.mesh.indices[f.first + k]!);
   }
+  const sides = new Map<number, number[]>(); // the triangles of each patch that moves
+  for (const f of faces) {
+    const key = of(f);
+    if (!under.has(key)) continue;
+    let list = sides.get(key);
+    if (!list) sides.set(key, (list = []));
+    list.push(f.first);
+  }
   const steps = new Map<number, number>();
   const stepOf = (key: number): number => { // terminates: every link goes to a patch that ranks higher
     let step = steps.get(key);
@@ -102,6 +133,8 @@ export function separateCoplanar(layers: readonly Layer[]): void {
   };
   for (const [key, { n, mesh, ids }] of under) {
     const d = stepOf(key) * F.push;
+    if (!d) continue;
+    seal(mesh, sides.get(key)!, n, d);
     for (const v of ids) for (let k = 0; k < 3; k++) mesh.positions[v * 3 + k] = mesh.positions[v * 3 + k]! + n[k]! * d;
   }
 }

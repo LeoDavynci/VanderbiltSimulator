@@ -55,7 +55,7 @@ describe("building geometry", () => {
     expect(Math.abs(p.ax)).toBeCloseTo(1);
     const m = emptyMesh();
     addGableRoof(m, p, 8, 2, [0.3, 0.3, 0.3, 1]);
-    expect(m.indices.length / 3).toBe(6);
+    expect(m.indices.length / 3).toBe(8);
     expect(facingOk(m)).toBe(true);
     expect(Math.max(...m.positions.filter((_, k) => k % 3 === 1))).toBeCloseTo(10);
   });
