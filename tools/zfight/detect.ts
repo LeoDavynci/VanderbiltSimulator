@@ -1,16 +1,19 @@
 // Lists every place on the map where building geometry can z fight, from the same generator the game streams, with no
 // rendering. Covers buildings and their own pavements and patios, not the terrain, public paths, roads or grass.
-//   NODE_OPTIONS=--max-old-space-size=8192 npx tsx tools/zfight/detect.ts [out.json]
+//   NODE_OPTIONS=--max-old-space-size=8192 npx tsx tools/zfight/detect.ts [out.json] [--raw]
+// --raw skips the automatic separation, to see what the generator alone produces.
 // A hit is two overlapping faces in one plane that look different and are not buried inside a building or the ground.
 import { readFileSync, writeFileSync } from "node:fs";
 import { CONFIG } from "../../src/core/config";
 import { emptyMesh, type MeshData } from "../../src/world/buildingGeometry";
 import { appendBuildingGeometry, entranceObstacles, type BuildingJson, type SpecJson } from "../../src/world/buildings";
+import { groupByChunk } from "../../src/world/buildingChunks";
+import { findOverlaps, type Tri, type V3 } from "../../src/world/coplanar";
+import { layerFaces, separateCoplanar, type Layer } from "../../src/world/coplanarFix";
 import { facadeId, facadeKey, type FacadeKey } from "../../src/world/facadeKeys";
 import { decodeChunk, TerrainHeights } from "../../src/world/terrainMath";
-import { findOverlaps, type Tri, type V3 } from "./overlap";
 
-const GAP = 0.006, MIN_AREA = 0.05, UV_TOLERANCE = 0.02, PROBE = 0.05; // m, m2, tiles, m
+const PROBE = 0.05; // m
 
 const buildings = JSON.parse(readFileSync("public/world/buildings.json", "utf8")) as BuildingJson[];
 const specs = new Map((JSON.parse(readFileSync("public/world/building-specs.json", "utf8")) as SpecJson[]).map((s) => [s.id, s]));
@@ -26,39 +29,34 @@ const groundAt = (x: number, z: number) => {
 };
 const neighborAt = entranceObstacles(buildings, specs, groundAt);
 
+// Built a chunk at a time, as the game streams it, so the automatic separation runs on the same faces it does there.
 const tris: Tri[] = [];
-function collect(mesh: MeshData | undefined, material: string, owner: string): void {
-  if (!mesh) return;
-  const { positions: P, normals: N, uvs: U, colors: C, indices } = mesh;
-  const textured = material !== "roof" && material !== "accent"; // those two materials have no texture, so only color shows
-  for (let f = 0; f < indices.length; f += 3) {
-    const ids = [indices[f]!, indices[f + 1]!, indices[f + 2]!] as const;
-    const i = ids[0];
-    const color = C.length ? [0, 1, 2].map((k) => C[i * 4 + k]!.toFixed(2)).join(",") : "";
-    tris.push({
-      p: ids.map((v) => [P[v * 3]!, P[v * 3 + 1]!, P[v * 3 + 2]!]) as unknown as Tri["p"],
-      uv: ids.map((v) => (textured ? [U[v * 2]!, U[v * 2 + 1]!] : [0, 0])) as unknown as Tri["uv"],
-      n: [N[i * 3]!, N[i * 3 + 1]!, N[i * 3 + 2]!],
-      look: `${material} ${color}`.trim(), owner,
-    });
-  }
-}
-
-for (const b of buildings) {
-  const spec = specs.get(b.id), roofs = emptyMesh();
-  const walls = new Map<string, MeshData>();
+let slowest = 0;
+for (const list of groupByChunk(buildings).values()) {
+  const walls = new Map<string, MeshData>(), roofs = emptyMesh();
   const wallFor = (key: FacadeKey): MeshData => {
     let mesh = walls.get(facadeId(key));
     if (!mesh) walls.set(facadeId(key), (mesh = emptyMesh()));
     return mesh;
   };
-  appendBuildingGeometry(wallFor(facadeKey(spec?.wall ?? "brick_red", spec?.trim ?? "limestone", spec?.family)), roofs, b, spec, groundAt, neighborAt, wallFor);
-  for (const [id, mesh] of walls) collect(mesh, id, b.id);
-  collect(roofs, "roof", b.id);
-  collect(roofs.detail, "detail", b.id);
-  collect(roofs.accent, "accent", b.id);
-  collect(roofs.glass, "glass", b.id);
+  const layers = (): Layer[] => [...[...walls].map(([material, mesh]) => ({ mesh, material })),
+    ...([["roof", roofs], ["detail", roofs.detail], ["accent", roofs.accent], ["glass", roofs.glass]] as const)
+      .flatMap(([material, mesh]) => (mesh ? [{ mesh, material }] : []))];
+  const ends: { id: string; counts: Map<MeshData, number> }[] = []; // index count of every mesh after each building
+  for (const b of list) {
+    const spec = specs.get(b.id);
+    appendBuildingGeometry(wallFor(facadeKey(spec?.wall ?? "brick_red", spec?.trim ?? "limestone", spec?.family)), roofs, b, spec, groundAt, neighborAt, wallFor);
+    ends.push({ id: b.id, counts: new Map(layers().map((l) => [l.mesh, l.mesh.indices.length])) });
+  }
+  const start = performance.now();
+  if (!process.argv.includes("--raw")) separateCoplanar(layers());
+  slowest = Math.max(slowest, performance.now() - start);
+  for (const layer of layers()) for (const face of layerFaces(layer)) {
+    face.owner = ends.find((e) => face.first < (e.counts.get(layer.mesh) ?? 0))!.id;
+    tris.push(face);
+  }
 }
+console.log(`separation took at most ${slowest.toFixed(0)} ms in a chunk`);
 
 /** Seen only if the space just in front of the face is open: not inside a building, not under the ground, not facing down. */
 const visible = (at: V3, n: V3): boolean => {
@@ -66,7 +64,7 @@ const visible = (at: V3, n: V3): boolean => {
   return n[1] > -0.5 && y > groundAt(x, z) && !neighborAt(x, z, y, "");
 };
 
-const hits = findOverlaps(tris, { gap: GAP, minArea: MIN_AREA, uvTolerance: UV_TOLERANCE }).filter((h) => visible(h.at, h.a.n));
+const hits = findOverlaps(tris, CONFIG.coplanar).filter((h) => visible(h.at, h.a.n));
 const names = new Map(buildings.map((b) => [b.id, b.name ?? b.id]));
 const byPair = new Map<string, { buildings: string[]; area: number; count: number; looks: Map<string, number>; at: V3; facing: V3; largest: number }>();
 for (const h of hits) {

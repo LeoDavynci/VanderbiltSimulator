@@ -47,6 +47,9 @@ export const CONFIG = {
     concrete: [0.72, 0.70, 0.64, 1], steel: [0.39, 0.43, 0.45, 1],
     iron: [0.18, 0.20, 0.20, 1], cap: [0.81, 0.78, 0.68, 1],
   },
+  // Coplanar faces closer than gap (m), sharing minArea (m2) and looking different are separated: the smaller moves out by push (m),
+  // one step more than any it lies on. push is under massing.slabOver so a pushed face does not land on a grown slab.
+  coplanar: { gap: 0.006, minArea: 0.05, uvTolerance: 0.02, push: 0.013, maxSteps: 4 },
   facade: {
     bayWidth: 3.6, floorHeight: 4, texSize: 512, tileBays: 2, courses: 10, litFraction: 0.64, windowGlow: 0.525, minFloor: 2.8, maxFloor: 6,
     gradeClearance: 0.25, gradeProbe: 0.06, minWindowBand: 1.25, windowTrimFraction: 0.065,
