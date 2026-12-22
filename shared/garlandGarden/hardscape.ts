@@ -227,6 +227,13 @@ stairs.push({ u: STEPS, w: 165, axis: "w", flip: true, width: 1.6, minW: 1.6, y0
 slabs.push({ u: LANDING, w: [164.02, 166.4], y0: LAND - 0.16, h: 0.14, tone: "stone", facadeGrade: true },
   { u: [LANDING[0] + 0.06, LANDING[1] - 0.06], w: [164.08, 166.4], y0: LAND - 1.7, h: 1.53, tone: "divinityBrick" });
 wall("brick", 0.2, -1, [[LANDING[1] - 0.02, 164.05, 0.99], [LANDING[1] - 0.02, 166.4, 0.99]], true);
+// Iron pickets: on the brick wall from the areaway to the landing, and round the landing with a gap for the steps.
+const PICKET = { height: 1.02, pitch: 0.13, tone: "iron" } as const;
+const fences: NonNullable<GardenPart["fences"]> = [
+  { ...PICKET, points: [[AREA_JOG, 166.6], [AREA_JOG, 165.15], [LANDING[0], 165.15]], y: [level(1.36), level(1.1), level(1.06)] },
+  { ...PICKET, points: [[LANDING[0] + 0.05, 165.15], [LANDING[0] + 0.05, 164.1], [STEPS - 0.75, 164.1]], y: LAND },
+  { ...PICKET, points: [[STEPS + 0.75, 164.1], [LANDING[1] - 0.05, 164.1], [LANDING[1] - 0.05, 166.35]], y: LAND },
+];
 bed("leafLitter", [...sample(WALK_EAST, LANDING[0], -138.6), [-139.6, 164.5], [LANDING[0], 164.5]]);
 // Low brick wall behind the triangle bed, two level runs.
 wall("brick", 0.36, 1, [[LANDING[1] + 0.1, 164.05, 0.78], [-144.6, 164.05, 0.78]], true);
@@ -235,4 +242,4 @@ wall("brick", 0.36, 1, [[-144.6, 164.05, 0.34], [-140, 164.05, 0.34]], true);
 // ---- Fenced bed between the plaza and the walk ----
 bed("leafLitter", [[PATH[1], PLAZA_E], ...sample(WALK_WEST, PATH[1], WALK_ENDS[1]), [-134.7, 149.2], [-137.2, 146.7], [-142.2, 152.7]]);
 
-export const GARDEN_HARDSCAPE: GardenPart = { pavements, pavingCourses: courses, gardenWalls: walls, slabs, stairs };
+export const GARDEN_HARDSCAPE: GardenPart = { pavements, pavingCourses: courses, gardenWalls: walls, slabs, stairs, fences };

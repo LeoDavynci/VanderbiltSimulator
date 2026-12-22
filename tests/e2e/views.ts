@@ -230,13 +230,19 @@ function garlandViews(): View[] {
     { name: "fit-garland-video-103", pos: at(-150.5, 161.4, 1.6), target: at(-152, 156, 3.6), hour: 11 },
     { name: "fit-garland-video-109", pos: at(-146.5, 161, 1.6), target: at(-148, 143, 4.5), hour: 10 },
     { name: "fit-garland-video-116", pos: at(-141.5, 152, 1.7), target: at(-147, 142.5, 3.2), hour: 13 },
-    // Rock garden close-ups (shared/garlandGarden): the east walk looking south along the rain garden, the check
-    // dams near the south pavilion, the north boulders, the limestone pillar and seat blocks, and straight down on the bed.
-    { name: "fit-garland-garden-walk", pos: at(-147, 164.8, 1.7), target: at(-176, 161.8, 0), hour: 11 },
-    { name: "fit-garland-garden-dams", pos: at(-171, 165.3, 2.2), target: at(-186, 161.8, 0), hour: 11 },
-    { name: "fit-garland-garden-north", pos: at(-135.5, 161.5, 2), target: at(-143, 157.5, 0.4), hour: 11 },
-    { name: "fit-garland-garden-pillar", pos: at(-146.5, 165.2, 1.7), target: at(-154, 161.8, 1), hour: 11 },
-    { name: "fit-garland-garden-top", pos: at(-166, 175, 24), target: at(-170, 161.8, 0), hour: 12 }];
+    // Rock garden (shared/garlandGarden), walking north from the pavilion terrace to the plaza. Numbers are the matching
+    // half seconds of the user's garden video; top looks straight down.
+    { name: "fit-garland-garden-028", pos: at(-208.0, 160.4, 1.7), target: at(-190.0, 161.8, 1), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-033", pos: at(-203.0, 160.6, 1.7), target: at(-188.0, 161.0, 0.6), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-043", pos: at(-196.5, 162.6, 1.7), target: at(-192.5, 165.0, 0.4), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-053", pos: at(-190.5, 163.0, 1.7), target: at(-172.0, 161.0, 1), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-067", pos: at(-179.0, 163.0, 1.7), target: at(-164.0, 161.5, 0.8), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-075", pos: at(-172.5, 161.8, 1.7), target: at(-162.0, 157.5, 1.6), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-083", pos: at(-166.0, 160.5, 1.7), target: at(-156.0, 164.0, 0.6), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-089", pos: at(-164.0, 160.3, 1.7), target: at(-152.0, 160.0, 0.6), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-105", pos: at(-147.5, 159.2, 1.7), target: at(-139.0, 161.0, 0.4), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-113", pos: at(-146.5, 156.5, 1.7), target: at(-144.0, 143.0, 1.4), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-top", pos: at(-172.0, 162.0, 75), target: at(-171.5, 162.0, 0), hour: 12.2, hfov: 70 }];
 }
 
 // Matches for the Google Earth obliques in the private reference folder (earth-oblique-h<heading>, range 110 m, tilt 68):

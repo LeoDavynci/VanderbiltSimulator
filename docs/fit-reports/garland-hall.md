@@ -77,3 +77,22 @@ Source: the user's own walking video, about 40 stills, compared from the same st
 - The brick inside each large gable arch is a flat colour, not coursed.
 - Reflections in the glass show the sky and simple block buildings, not the garden or trees.
 - The west half of the south face is only seen at a distance in the video, so its window spacing mirrors the east half.
+
+## 2026-12-22 rock garden, grounds and the "Condition of Man" (not scored)
+
+Source: two walking videos by the user (December 2026) for looks and spacing, Google Earth top-downs of 2025-10-12 for plan positions. Neither is in the repository. Views: fit-garland-garden-028 to -113 and fit-garland-garden-top. This replaces the older rock garden scored in garland.md.
+
+- Ground: a curved herringbone walk with buff edge bands and plain-bond bench bays, two terraces with stairs, a plank-pattern plaza, stone planters and seat walls, a stepped sill wall under the glass, and beds of pine straw, mulch and leaf litter (shared/garlandGarden/hardscape.ts).
+- Rocks: 21 stones, each shaped and coloured on its own, including the split pillar, the fossil log and the pedestal stone (shared/garlandGarden/rocks.ts).
+- Planting: December state, with bare and turning trees, hydrangeas, asters, grasses, ferns and groundcover (shared/garlandGarden/plants.ts). The rest of campus stays green.
+- Furniture: curved rails, slatted benches, rock labels, the ROCK GARDEN sign, cafe tables and lanterns (shared/garlandGarden/furniture.ts).
+- Statue: the bronze ring and its four figures on a stone disc, between Calhoun, Garland and Benson (src/world/conditionOfManStatue.ts).
+- Garland's whole site is about 228,000 triangles.
+
+### Still open
+
+- Positions are good to about half a metre in the garden and a metre at the statue. Wall heights and stair sizes are read by eye.
+- The Divinity School wall beside the walk keeps its older, plainer brick.
+- The path north of the triangle bed is plain tan. The video shows pavers.
+- Garden plants cast no shadows. Trees near the statue are fuller and greener than in the video, and the red hydrant is missing.
+- Posters, banners and temporary boards in the video are left out on purpose.
