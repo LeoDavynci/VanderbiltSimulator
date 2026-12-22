@@ -11,7 +11,7 @@ export class Feeds implements DurableObject {
 
   async fetch(req: Request): Promise<Response> {
     let digest = await this.state.storage.get<Digest>("digest");
-    const stale = !digest || !(Date.now() - Date.parse(digest.updated) < STALE_MS);
+    const stale = !digest || !(Date.now() - Date.parse(digest.updated) < STALE_MS) || !digest.hustler.length || !digest.vunews.length; // a source that has never answered is tried again
     // A player's request never hammers the sites: one try an hour while they are failing.
     if (new URL(req.url).pathname === "/refresh" || (stale && Date.now() - this.tried > RETRY_MS)) {
       this.tried = Date.now();
