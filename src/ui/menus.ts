@@ -15,7 +15,7 @@ import { resolveTier, tierSettings } from "../systems/quality";
 import { defaultRenderDistance, renderScale, TIERS, type Tier } from "../systems/qualityMath";
 import { DISGUISE_IDS, disguiseName, type Disguise } from "../player/disguise";
 import { isTouchDevice, safeRequestPointerLock } from "./touch";
-import { el, uiRoot } from "./dom";
+import { el, uiBox } from "./dom";
 import { formatDistance } from "./waypointMath";
 import type { SyncState } from "../systems/stats";
 import type { Account } from "../core/account";
@@ -98,7 +98,7 @@ export class Menus implements System {
   private escapeAt = -1e9;
   /** Asked first when Esc is pressed in the world. Returns true when it used the press (the drone lands), so the pause menu stays shut. */
   escapeHook: (() => boolean) | null = null;
-  private readonly root = el("div", "u-screen", "", uiRoot());
+  private readonly root = uiBox("u-screen");
   private screen: Screen = "none";
   private back: Screen = "settings"; // where sub screens return to
   private inTitle = true; // the title and its sub screens leave the world running behind them
@@ -108,6 +108,7 @@ export class Menus implements System {
   private fading = false;
   private ready = false; // the world is loaded
   private tasksDone = 0;
+  private areaPart = 0;
   private displayedConnection: LobbyState | null = null;
   private joiningFromTitle = false;
   private guide: GuideView | null = null;
@@ -127,12 +128,9 @@ export class Menus implements System {
     events.on("loadTask", ({ state }) => {
       if (state !== "done") return;
       this.tasksDone++;
-      const play = this.screen === "title" ? this.root.querySelector(".u-btn.primary") : null;
-      if (play instanceof HTMLElement) {
-        play.textContent = this.loadingLabel();
-        play.style.setProperty("--load-progress", `${this.loadingPercent()}%`);
-      }
+      this.updateLoading();
     });
+    events.on("areaLoaded", ({ part }) => { this.areaPart = part; this.updateLoading(); });
     events.on("loadProgress", ({ done, total }) => {
       if (this.ready || !(total > 0) || done < total) return;
       this.ready = true;
@@ -292,7 +290,16 @@ export class Menus implements System {
     return card;
   }
 
-  private loadingPercent(): number { return Math.min(99, loadPercent(this.tasksDone, Object.keys(LOAD_TASKS).length)); }
+  private loadingPercent(): number {
+    const area = CONFIG.ui.loadingAreaTasks;
+    return Math.min(99, loadPercent(this.tasksDone + this.areaPart * area, Object.keys(LOAD_TASKS).length + area));
+  }
+  private updateLoading(): void {
+    const play = this.screen === "title" ? this.root.querySelector(".u-btn.primary") : null;
+    if (!(play instanceof HTMLElement) || this.ready || play.textContent === this.loadingLabel()) return;
+    play.textContent = this.loadingLabel();
+    play.style.setProperty("--load-progress", `${this.loadingPercent()}%`);
+  }
   private loadingLabel(): string { return `LOADING ${this.loadingPercent()}%`; }
 
   private titleScreen(): HTMLElement {

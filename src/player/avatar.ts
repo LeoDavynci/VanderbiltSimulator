@@ -66,7 +66,6 @@ export function merge(parts: Mesh[], name: string, mat: StandardMaterial): Mesh 
 export function vertexColorMaterial(scene: Scene, name: string): StandardMaterial {
   const mat = new StandardMaterial(name, scene);
   mat.specularColor = Color3.Black(); // diffuse stays white so vertex colors show as is
-  mat.maxSimultaneousLights = 2 + CONFIG.lamps.local.count + CONFIG.night.windows.count;
   return mat;
 }
 
@@ -196,7 +195,7 @@ export class Avatar {
       P(RB(0.04, 0.9, 0.04, 0.015), PACK, 0.2, -0.35, 0.05),
     ], "avatarGliderMesh", mat);
     glider.parent = this.glider;
-    glider.layerMask = CONFIG.render.sharedLayerMask | CONFIG.render.streetlightReceiverMask;
+    glider.layerMask = CONFIG.render.sharedLayerMask;
     this.meshes.push(glider);
   }
 
@@ -254,7 +253,7 @@ export class Avatar {
     joints.push(...face.joints);
     if (face.mouth) groups.push({ joint: face.mouth, parts: [paint(geoMesh(scene, "mouth", MOUTH_GEO), MOUTH_COLOR), paint(geoMesh(scene, "tongue", TONGUE_GEO), TONGUE_COLOR)] });
     const m = skinBody(scene, "avatarBodyMesh", this.root, joints, groups, ramps, mat);
-    m.layerMask = CONFIG.render.sharedLayerMask | CONFIG.render.streetlightReceiverMask;
+    m.layerMask = CONFIG.render.sharedLayerMask;
     this.meshes.push(m);
     face.pose(FACE_REST); // closes the dark mouth, which is bound at full size
     const tick = scene.onBeforeRenderObservable.add(() => this.updateFace(scene.getEngine().getDeltaTime() / 1000));

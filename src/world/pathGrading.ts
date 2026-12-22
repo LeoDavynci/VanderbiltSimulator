@@ -39,8 +39,19 @@ export function fitLine(v: readonly number[]): number[] {
 }
 
 export function gradeToPaths(heights: TerrainHeights, paths: readonly GradePath[], o: GradeOptions): void {
-  const best = new Map<number, { d: number; h: number; core: number }>(); // vertex key to its nearest path
-  const keyOf = (i: number, j: number): number => i * 100003 + j;
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity, widest = 0;
+  for (const p of paths) {
+    widest = Math.max(widest, p.width);
+    for (const [x, z] of p.points) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+  }
+  if (x0 > x1) return;
+  // Every vertex's nearest path, as flat grids: there are hundreds of thousands, and this runs on the loading screen.
+  const margin = 20, pad = Math.max(margin, widest / 2 + o.edgeMargin + o.shoulder) + 3 * TERRAIN_SPACING; // 3 vertices: the smoothing kernel reads 2 past the box
+  const i0 = Math.floor((x0 - pad) / TERRAIN_SPACING), j0 = Math.floor((z0 - pad) / TERRAIN_SPACING);
+  const cols = Math.ceil((z1 + pad) / TERRAIN_SPACING) - j0 + 1, size = (Math.ceil((x1 + pad) / TERRAIN_SPACING) - i0 + 1) * cols;
+  const bestD = new Float64Array(size).fill(Infinity), bestH = new Float64Array(size), bestCore = new Float64Array(size);
+  const at = (i: number, j: number): number => (i - i0) * cols + j - j0;
+  let any = false;
   for (const p of paths) {
     if (!o.kinds.includes(p.kind) || o.skip(p.id)) continue;
     const line = sampleLine(p.points, o.sampleStep);
@@ -55,18 +66,15 @@ export function gradeToPaths(heights: TerrainHeights, paths: readonly GradePath[
         for (let j = Math.ceil((z - reach) / TERRAIN_SPACING); j <= Math.floor((z + reach) / TERRAIN_SPACING); j++) {
           const d = Math.hypot(i * TERRAIN_SPACING - x, j * TERRAIN_SPACING - z);
           if (d > reach) continue;
-          const k = keyOf(i, j), cur = best.get(k);
-          if (!cur || d < cur.d) best.set(k, { d, h: hs[s]!, core });
+          const k = at(i, j);
+          if (d < bestD[k]!) { bestD[k] = d; bestH[k] = hs[s]!; bestCore[k] = core; any = true; }
         }
     });
   }
-  if (!best.size) return;
-  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
-  for (const p of paths) for (const [x, z] of p.points) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
-  const margin = 20;
+  if (!any) return;
   const target = (i: number, j: number, h: number) => {
-    const b = best.get(keyOf(i, j));
-    return b ? b.h + (h - b.h) * smoothstep((b.d - b.core) / o.shoulder) : h;
+    const k = at(i, j), d = bestD[k]!;
+    return d < Infinity ? bestH[k]! + (h - bestH[k]!) * smoothstep((d - bestCore[k]!) / o.shoulder) : h;
   };
   // Parallel garden walks and service drives have different grades. Averaging
   // their targets across the junction avoids a step at the nearest-way seam.
@@ -76,7 +84,7 @@ export function gradeToPaths(heights: TerrainHeights, paths: readonly GradePath[
     const i = Math.round(x / TERRAIN_SPACING), j = Math.round(z / TERRAIN_SPACING);
     const grade = target(i, j, h);
     const row = o.row;
-    if (!row || !best.has(keyOf(i, j))) return grade;
+    if (!row || bestD[at(i, j)] === Infinity) return grade;
     const [u, w] = toGrid(row.grid, x, z);
     const edge = Math.min(u - row.u[0], row.u[1] - u, w - row.w[0], row.w[1] - w);
     if (edge <= 0) return grade;

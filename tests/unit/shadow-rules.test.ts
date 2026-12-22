@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { isShadowCaster, isShadowReceiver } from "../../src/systems/shadowRules";
 
 describe("shadow rules", () => {
-  it("casts from tree proxies, buildings, near props and the avatar", () => {
-    for (const n of ["buildingShadow_0_0", "treeShadow_treeL0_12", "treeShadow_treeL1_13", "benchL0_1", "street_post_0", "street_rack_0", "lamp_sidewalk_0", "avatarBodyMesh", "conditionOfMan", "conditionOfManStone"]) expect(isShadowCaster(n), n).toBe(true);
+  it("casts from tree proxies, buildings, and near props, but nothing that moves", () => {
+    for (const n of ["buildingShadow_0_0", "treeShadow_treeL0_12", "treeShadow_treeL1_13", "benchL0_1", "street_post_0", "street_rack_0", "lamp_sidewalk_0", "conditionOfMan", "conditionOfManStone"]) expect(isShadowCaster(n), n).toBe(true);
+    expect(isShadowCaster("avatarBodyMesh")).toBe(false);
   });
   it("skips far LODs and ground", () => {
     for (const n of ["treeL0_12", "treeL1_13", "treeL2_4", "coniferL1_3", "coniferL2_1", "street_rack_1", "lamp_sidewalk_1", "0_0_terrain", "paths_0_0", "playerBlob", "conditionOfManPlants"]) expect(isShadowCaster(n), n).toBe(false);

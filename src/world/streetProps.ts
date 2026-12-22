@@ -1,4 +1,5 @@
 import { COURT_BEDS } from "../../shared/warrenCourtFit";
+import { worldJson } from "../core/worldJson";
 import { ZETA_TAU_ALPHA } from "../../shared/offcampus/zta";
 import { ATO } from "../../shared/offcampus/alpha-tau-omega";
 import { SIGMA_NU } from "../../shared/offcampus/sigma-nu";
@@ -49,7 +50,7 @@ import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, Vector3, VertexBuff
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { writeMatrix } from "../props/instanceLod";
-import { InstanceSet } from "../props/instanceSet";
+import { InstanceSet, propFar } from "../props/instanceSet";
 import { configuredHoles, nearHole } from "./terrainHoles";
 import { massingKeepOuts } from "../props/massingKeepOut";
 import { makeGroundTest, placeStreetProps, rand01, type PropPoint } from "../props/streetProps";
@@ -153,7 +154,7 @@ function makeSet(scene: Scene, levels: Mesh[], items: Item[], heightAt: HeightAt
     col.set([color[0], color[1], color[2], 1], i * 4);
   });
   levels.forEach((l) => (l.material = mat));
-  return new InstanceSet(scene, levels, m, col, { farDist: S.lodFar, nearRadius: CONFIG.props.nearRadius, cosHalf: CONFIG.props.cosHalf, refillSec: CONFIG.props.refillSec });
+  return new InstanceSet(scene, levels, m, col, { farDist: propFar(scene, S.lodFar), nearRadius: CONFIG.props.nearRadius, cosHalf: CONFIG.props.cosHalf, refillSec: CONFIG.props.refillSec });
 }
 
 const vary = (size: readonly number[], t: number): readonly number[] => size.map((v) => v * (0.8 + 0.4 * t));
@@ -165,9 +166,7 @@ export interface Rack { x: number; z: number; yaw: number; y?: number } // y: on
 export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders, simpleFoliage = false): Promise<(System & { racks: Rack[]; sets: InstanceSet[]; bins: { x: number; y: number; z: number }[] }) | null> {
   let paths: PathJson[], buildings: { id: string; footprint: [number, number][] }[];
   try {
-    const [pr, br] = await Promise.all([fetch("/world/paths.json"), fetch("/world/buildings.json")]);
-    if (!pr.ok || !br.ok) throw new Error("missing world data");
-    paths = await pr.json(); buildings = await br.json();
+    [paths, buildings] = await Promise.all([worldJson<PathJson[]>("paths.json"), worldJson<typeof buildings>("buildings.json")]);
   } catch {
     return null; // optional data, no street props without it
   }
@@ -209,7 +208,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   for (const [list, rad, h] of [[r.bins, CC.binR, S.binSize[1]], [r.bollards, CC.bollardR, S.bollardSize[1]], [r.racks, CC.rackR, S.rackSize[1]]] as const)
     for (const q of list) colliders?.add({ x: q.x, z: q.z, r: rad, y0: heightAt(q.x, q.z), h });
   let ground: GroundArea[] = [];
-  try { const gr = await fetch("/world/ground.json"); if (gr.ok) ground = await gr.json(); } catch { /* optional, beds then stay bare */ }
+  try { ground = await worldJson("ground.json"); } catch { /* optional, beds then stay bare */ }
   const B = CONFIG.ground.cover.shrubs;
   const open = makeGroundTest(buildings.map((b) => b.footprint), paths.flatMap(fittedTerracePaths), S.pathMargin);
   const shrubs: Item[] = keep(bedPlants(ground, B.spacing, B.seed)).filter(ambient).filter((p) => open.free(p.x, p.z)).map((p) => {

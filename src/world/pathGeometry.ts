@@ -1,3 +1,4 @@
+import { packColors, packNormals } from "./packedVertices";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { pavementMesh } from "./pavementMesh";
 import { surfaceLayout } from "./surfaceLayout";
@@ -136,8 +137,8 @@ function pack(d: MeshData, promenade: boolean, colors?: number[]) {
   }
   const normals = new Float32Array(d.positions.length);
   VertexData.ComputeNormals(d.positions, d.indices, normals);
-  return { positions: new Float32Array(d.positions), indices: new Uint32Array(d.indices), normals, uvs,
-    colors: colors ? new Float32Array(colors) : undefined };
+  return { positions: new Float32Array(d.positions), indices: new Uint32Array(d.indices), normals: packNormals(normals), uvs,
+    colors: colors && packColors(colors) };
 }
 
 export type PathGeometry = ReturnType<typeof pathGeometry>;

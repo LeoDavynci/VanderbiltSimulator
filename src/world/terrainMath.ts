@@ -19,15 +19,18 @@ const key = (cx: number, cz: number): string => `${cx},${cz}`;
 export class TerrainHeights {
   constructor(readonly chunks = new Map<string, Float32Array>()) {}
 
-  set(cx: number, cz: number, grid: Float32Array): void { this.chunks.set(key(cx, cz), grid); this.memoSize = -1; }
+  set(cx: number, cz: number, grid: Float32Array): void { this.chunks.set(key(cx, cz), grid); this.indexed = -1; }
 
-  // Neighbor queries hit the same chunk over and over, and building its string key for each of the four corners allocated heavily.
-  private memoCx = NaN; private memoCz = NaN; private memoGrid: Float32Array | undefined; private memoSize = -1;
+  // Everything that touches the ground samples heights every frame, and building a string key for each one allocated heavily.
+  private readonly byNumber = new Map<number, Float32Array>();
+  private indexed = -1; // chunks.size when byNumber was filled
   private chunk(cx: number, cz: number): Float32Array | undefined {
-    if (cx !== this.memoCx || cz !== this.memoCz || this.chunks.size !== this.memoSize) {
-      this.memoGrid = this.chunks.get(key(cx, cz)); this.memoCx = cx; this.memoCz = cz; this.memoSize = this.chunks.size;
+    if (this.indexed !== this.chunks.size) {
+      this.byNumber.clear();
+      for (const [k, grid] of this.chunks) { const [x, z] = k.split(","); this.byNumber.set(Number(x) * 4096 + Number(z), grid); }
+      this.indexed = this.chunks.size;
     }
-    return this.memoGrid;
+    return this.byNumber.get(cx * 4096 + cz);
   }
 
   // Global vertex (i, j) = world (i*spacing, j*spacing). Edge vertices are stored in two chunks, either works.
@@ -37,11 +40,11 @@ export class TerrainHeights {
     const own = this.chunk(cx, cz);
     if (own) return own[iz * VERTS + ix] ?? NaN;
     // Fall back to the west/south neighbor, where this vertex is index CELLS.
-    const w = ix === 0 ? this.chunks.get(key(cx - 1, cz)) : undefined;
+    const w = ix === 0 ? this.chunk(cx - 1, cz) : undefined;
     if (w) return w[iz * VERTS + CELLS] ?? NaN;
-    const s = iz === 0 ? this.chunks.get(key(cx, cz - 1)) : undefined;
+    const s = iz === 0 ? this.chunk(cx, cz - 1) : undefined;
     if (s) return s[CELLS * VERTS + ix] ?? NaN;
-    const sw = ix === 0 && iz === 0 ? this.chunks.get(key(cx - 1, cz - 1)) : undefined;
+    const sw = ix === 0 && iz === 0 ? this.chunk(cx - 1, cz - 1) : undefined;
     return sw?.[CELLS * VERTS + CELLS] ?? NaN;
   }
 

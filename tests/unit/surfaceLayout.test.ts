@@ -72,7 +72,7 @@ it("packs transferable path buffers with terrain heights and matching attributes
   const vertices = t.positions.length / 3;
   expect(vertices).toBeGreaterThan(0);
   expect(t.positions[1]).toBeCloseTo(5 + CONFIG.paths.heights.road);
-  expect(t.normals).toHaveLength(vertices * 3);
+  expect(t.normals).toHaveLength(vertices * 4);
   expect(t.colors).toHaveLength(vertices * 4);
   expect(t.uvs).toHaveLength(vertices * 2);
   expect(t.indices.every(i => i < vertices)).toBe(true);
