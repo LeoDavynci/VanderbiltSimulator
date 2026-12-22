@@ -37,4 +37,13 @@ describe("separateCoplanar", () => {
     expect(depths(meshes[1]!)).toEqual(Array(4).fill(0.013));
     expect(depths(meshes[2]!)).toEqual(Array(4).fill(0.026));
   });
+
+  it("separates sloped paving that stores a straight up normal", () => {
+    const slope = (size: number, shade: number): MeshData => ({ ...quad(size, shade),
+      positions: [0, 0, 0, size, size / 10, 0, size, size / 10, size, 0, 0, size], normals: Array(4).fill([0, 1, 0]).flat() });
+    const meshes = [slope(4, 0.1), slope(2, 0.5)];
+    separateCoplanar(meshes.map((mesh) => ({ mesh, material: "roof" })));
+    expect(meshes[1]!.positions[1]).toBeGreaterThan(0.012);
+    expect(meshes[0]!.positions[1]).toBe(0);
+  });
 });

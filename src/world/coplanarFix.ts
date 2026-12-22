@@ -10,6 +10,14 @@ const F = CONFIG.coplanar;
 export interface Layer { mesh: MeshData; material: string }
 export interface Face extends Tri { mesh: MeshData; first: number } // first: offset of the triangle in mesh.indices
 
+// The plane the triangle really lies in: draped pavement stores a straight up normal on sloping ground. `side` picks the facing.
+function faceNormal([a, b, c]: Tri["p"], side: Tri["n"]): Tri["n"] {
+  const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  const n = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
+  const length = Math.hypot(...n), sign = n[0]! * side[0] + n[1]! * side[1] + n[2]! * side[2] < 0 ? -1 : 1;
+  return length < 1e-9 ? side : [sign * n[0]! / length, sign * n[1]! / length, sign * n[2]! / length];
+}
+
 export function layerFaces({ mesh, material }: Layer): Face[] {
   const { positions: P, normals: N, uvs: U, colors: C, indices } = mesh;
   const textured = material !== "roof" && material !== "accent"; // those two materials have no texture, so only color shows
@@ -17,11 +25,12 @@ export function layerFaces({ mesh, material }: Layer): Face[] {
   for (let first = 0; first < indices.length; first += 3) {
     const ids = [indices[first]!, indices[first + 1]!, indices[first + 2]!] as const;
     const i = ids[0];
+    const p = ids.map((v) => [P[v * 3]!, P[v * 3 + 1]!, P[v * 3 + 2]!]) as unknown as Tri["p"];
     const color = C.length ? [0, 1, 2].map((k) => C[i * 4 + k]!.toFixed(2)).join(",") : "";
     out.push({
-      p: ids.map((v) => [P[v * 3]!, P[v * 3 + 1]!, P[v * 3 + 2]!]) as unknown as Tri["p"],
+      p,
       uv: ids.map((v) => (textured ? [U[v * 2]!, U[v * 2 + 1]!] : [0, 0])) as unknown as Tri["uv"],
-      n: [N[i * 3]!, N[i * 3 + 1]!, N[i * 3 + 2]!],
+      n: faceNormal(p, [N[i * 3]!, N[i * 3 + 1]!, N[i * 3 + 2]!]),
       look: `${material} ${color}`.trim(), owner: "", mesh, first,
     });
   }
