@@ -36,7 +36,7 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | type | 80 |
 | zone | 815 |
 
-Landmark recipes: 205. Buildings flagged needsPhoto: 303.
+Landmark recipes: 205. Buildings flagged needsPhoto: 302.
 
 ## Largest named footprint fallbacks
 
@@ -136,7 +136,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Pembroke Hall | way/543948931 | F9 | family default |
 | Police Building | way/773568511 | F9 | family default |
 | Potter Hall | way/543960019 | F9 | family default |
-| Power House | way/544662573 | F3 | power-house |
 | Preston Cancer Research Building | way/370611114 | F6 | family default |
 | Private Residence/Staff Apartment | way/1389195623 | F10 | staff-apartment |
 | Rand Hall | way/1465205768 | F4 | rand |

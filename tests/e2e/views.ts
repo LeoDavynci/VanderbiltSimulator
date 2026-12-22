@@ -20,6 +20,7 @@ import { B_2304G_VANDERBILT_PLACE_VIEWS } from "./viewsB2304GVanderbiltPlace";
 import { CUMBERLAND_HOUSE_VIEWS } from "./viewsCumberlandHouse";
 import { B_2304I_VANDERBILT_PLACE_VIEWS } from "./viewsB2304IVanderbiltPlace";
 import { MEDICAL_CENTER_NORTH_VIEWS } from "./viewsMedicalCenterNorth";
+import { POWER_PLANT_VIEWS } from "./viewsPowerPlant";
 import { ZERFOSS_HEALTH_CENTER_VIEWS } from "./viewsZerfossHealthCenter";
 import { SOUTH_GARAGE_VIEWS } from "./viewsSouthGarage";
 import { CENTRAL_PARKING_GARAGE_VIEWS } from "./viewsCentralParkingGarage";
@@ -728,7 +729,7 @@ function landmarkViews(slug: string, grid: number, u: number, w: number, span: n
 }
 
 const siteViews = Object.values(CAMPUS_SITES).flatMap(({ recipe, massing }) => {
-  if (!massing?.doors?.length) return [];
+  if (!massing?.doors?.length || recipe === "power-house" || recipe === "plant-west") return []; // those two have their own in viewsPowerPlant.ts
   const { grid, volumes, doors } = massing;
   const u = volumes.flatMap(v => v.u), w = volumes.flatMap(v => v.w);
   const height = Math.max(...volumes.map(v => v.eave + (v.ridge ?? 0)));
@@ -758,6 +759,7 @@ export const VIEWS: View[] = [
   ...K_C_POTTER_CENTER_VIEWS,
   ...MARGARET_CUNINGGIM_WOMENS_CENTER_VIEWS,
   ...ZERFOSS_HEALTH_CENTER_VIEWS,
+  ...POWER_PLANT_VIEWS,
   ...MEDICAL_CENTER_NORTH_VIEWS,
   ...BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE_VIEWS,
   ...STUDENT_LIFE_CENTER_VIEWS,
