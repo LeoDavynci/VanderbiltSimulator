@@ -62,3 +62,9 @@
 - Asked for directly by the user, overriding the PRD rule against real people in NPCs for Vanderbilt faculty only.
 - Roster source: RateMyProfessors public GraphQL API for Vanderbilt University (`U2Nob29sLTQwMDI=`), fetched by `tools/fetch/professors.ts` into `shared/professorRoster.ts` (215 professors with 40 or more ratings across 17 campus buildings, no per-department cap). No anti-bot bypass is used. Coarse look overrides (no photos committed) live in `shared/professorLooks.ts`.
 - Behavior: local-only, render-distance spawned NPCs (`src/systems/professors.ts` + pure state math in `src/npc/professorMath.ts`). Each professor stays mostly near their home building, occasionally walks to secondary department buildings or nearby campus spots, sits on nearby outdoor patio tables and benches, goes inside their building (visible inside buildings with walkable interiors such as Featheringill, Alumni Hall, Kirkland Hall, and Eskind), and shows a floating name and department tag overhead.
+
+## 2026-12-22 Character overhaul (docs/plans/character-overhaul.md)
+- Close-up character detail shows only in cutscenes and direct interactions.
+- Dialogue is text with synthesized Animal Crossing style peeps, no recorded voices.
+- Friends see each other's facial acting only when nearby. Body build stays hidden in the menu.
+- Cutscene camera moves and subtitles are deferred until the first quest.

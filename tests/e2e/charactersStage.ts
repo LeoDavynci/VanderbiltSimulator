@@ -1,0 +1,55 @@
+// Runs in the page (served by Vite), so these are the classes and config the game itself runs. Posed rows at fixed animation
+// times on a plain floor high above campus, so trees, weather props and terrain never get between two captures.
+import { Color3, MeshBuilder, StandardMaterial, type Scene } from "@babylonjs/core";
+import { CONFIG } from "../../src/core/config";
+import { mulberry32 } from "../../src/props/ambientMath";
+import { Avatar } from "../../src/player/avatar";
+import { avatarPose, type AvatarState } from "../../src/player/avatarAnim";
+import { defaultLook, randomLook } from "../../src/player/character";
+import { EMOTES } from "../../src/player/emotes";
+
+const Y = 150, TAU = Math.PI * 2;
+const stand: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0 };
+interface Spot { state: AvatarState; x: number; z?: number; yaw?: number; seed?: number }
+const eight = [...Array(8).keys()];
+const stride = (speed: number, yaw: number, gap: number): Spot[] =>
+  eight.map((i) => ({ state: { ...stand, speed, phase: (i / 8) * TAU }, x: (i - 3.5) * gap, yaw }));
+
+/** Yaw 0 faces +z, where the camera is. dist is the camera's distance in meters. */
+const ROWS: Record<string, { dist: number; spots: Spot[] }> = {
+  "gait-front": { dist: 6, spots: stride(CONFIG.avatar.gait.walkRef, 0, 0.9) },
+  "gait-side": { dist: 6, spots: stride(CONFIG.avatar.gait.walkRef, Math.PI / 2, 0.9) },
+  "run-side": { dist: 7.5, spots: stride(CONFIG.student.sprint, Math.PI / 2, 1.15) },
+  "clap": { dist: 6, spots: eight.map((i) => ({ state: { ...stand, emote: { kind: "clap", elapsed: 0.6 + (i * TAU) / (8 * CONFIG.emotes.clap.rate) } }, x: (i - 3.5) * 0.9 })) },
+  "emotes": { dist: 7.5, spots: EMOTES.map((kind, i) => ({ state: { ...stand, emote: { kind, elapsed: CONFIG.emotes.duration[kind] * 0.45 } }, x: (i - 3.5) * 1.3 })) },
+  "pair": { dist: 2.4, spots: [{ state: stand, x: -0.6, yaw: Math.PI / 2 }, { state: { ...stand, emote: { kind: "wave", elapsed: 0.8 } }, x: 0.6, yaw: -Math.PI / 2, seed: 7 }] },
+  "looks": { dist: 6, spots: [...Array(16).keys()].map((i) => ({ state: stand, x: ((i % 8) - 3.5) * 0.9, z: i < 8 ? 0 : -1.5, seed: 4242 + i })) },
+};
+export const SHOTS = Object.keys(ROWS);
+
+export interface StageGame { scene: Scene; systems: object[] }
+export interface StageWalker { rescue(x: number, y: number, z: number): void; setFixedView(v: { pos: number[]; target: number[] }): void }
+
+let live: Avatar[] = [];
+/** Poses one row and aims the camera at it. Returns the frame number it was set up on. */
+export function shoot(name: string, game: StageGame, walker: StageWalker): number {
+  const { scene } = game, row = ROWS[name]!;
+  if (!scene.getMeshByName("stageFloor")) {
+    const floor = MeshBuilder.CreateGround("stageFloor", { width: 30, height: 12 }, scene);
+    const mat = new StandardMaterial("stageFloor", scene);
+    mat.diffuseColor = new Color3(0.45, 0.45, 0.42);
+    mat.specularColor = Color3.Black();
+    floor.material = mat;
+    floor.position.y = Y;
+    walker.rescue(0, 0, -60); // the player stays out of frame
+  }
+  for (const a of live) a.dispose();
+  live = row.spots.map((s) => {
+    const a = new Avatar(scene, s.seed === undefined ? defaultLook() : randomLook(mulberry32(s.seed)));
+    a.place(s.x, Y, s.z ?? 0, s.yaw ?? 0);
+    a.apply(avatarPose(s.state));
+    return a;
+  });
+  walker.setFixedView({ pos: [0, Y + 1.4, row.dist], target: [0, Y + 0.9, 0] });
+  return scene.getFrameId();
+}

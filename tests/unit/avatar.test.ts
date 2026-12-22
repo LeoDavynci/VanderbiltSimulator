@@ -1,4 +1,4 @@
-import { NullEngine, Scene, TransformNode } from "@babylonjs/core";
+import { NullEngine, Scene, TransformNode, Vector3 } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { Avatar } from "../../src/player/avatar";
@@ -79,6 +79,31 @@ describe("avatar animation", () => {
   it("wheel spin is distance over radius, wrapped", () => {
     expect(wheelSpin(0, 0.34, 0.34)).toBeCloseTo(1, 6);
     expect(wheelSpin(6, 1, 1)).toBeCloseTo(7 - 2 * Math.PI, 6);
+  });
+});
+
+describe("character baseline (docs/plans/character-overhaul.md)", () => {
+  // Today's cost and defect, so each overhaul step shows what it changed. Update these numbers on purpose.
+  it("costs 1874 triangles in 12 draws, plus a 648 triangle glider", () => {
+    const a = new Avatar(new Scene(new NullEngine()));
+    const glider = a.meshes.find((m) => m.name === "avatarGliderMesh")!;
+    expect(glider.getTotalIndices() / 3).toBe(648);
+    expect(a.triangles - 648).toBe(1874);
+    expect(a.meshes.length - 1).toBe(12);
+  });
+  it("never brings the palms closer than 25 cm when clapping", () => {
+    const a = new Avatar(new Scene(new NullEngine()));
+    const palm = (i: number): Vector3 => {
+      const forearm = a.bones.forearm[i]!;
+      return Vector3.TransformCoordinates(new Vector3(0, -0.3, 0.004), forearm.computeWorldMatrix(true));
+    };
+    let gap = Infinity;
+    for (let t = 0; t <= CONFIG.emotes.duration.clap; t += 0.01) {
+      a.apply(avatarPose({ ...base, emote: { kind: "clap", elapsed: t } }));
+      for (const n of a.root.getChildTransformNodes()) n.computeWorldMatrix(true);
+      gap = Math.min(gap, Vector3.Distance(palm(0), palm(1)));
+    }
+    expect(gap).toBeCloseTo(0.25, 2); // the gesture pass must get the palm surfaces within 1 cm
   });
 });
 
