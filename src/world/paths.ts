@@ -1,3 +1,4 @@
+import { COURT_WALKS, COURT_BENCHES } from "../../shared/warrenCourtFit";
 import { pathGeometry, type Item, type PathGeometry } from "./pathGeometry";
 import type { SpecJson } from "./buildings";
 import { inGreekRow } from "../props/greekRow";
@@ -42,6 +43,21 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
   // Rand’s fitted service court supplies the surface for its short loading spur.
   if (path.id === "way/1120485797" && path.kind === "road") return [];
   const kissam = (u: number, w: number): Pt => gridPoint(KISSAM_GRID, u, w);
+  const walk = COURT_WALKS[path.id];
+  if (walk && path.kind === "sidewalk") {
+    const fitted = (id: string): PathJson => ({ ...path, id, points: COURT_WALKS[id]!.map(([u,w])=>kissam(u,w)) });
+    if (path.id !== "way/1050096517") return [fitted(path.id)];
+    // The two short pulls off the walk in each pair are poured to match the path.
+    const pads = COURT_BENCHES.map(([grid,u,w,facing],i): PathJson => {
+      const [cx,cz] = gridPoint(grid,u,w);
+      const points = [[-1.11,-0.51],[1.11,-0.51],[1.11,0.95],[-1.11,0.95]].map(([right,front]): Pt => {
+        const [dx,dz]=gridPoint(facing,front!,right!);
+        return [cx+dx,cz+dz];
+      });
+      return {id:"court/pad"+i,kind:"sidewalk",width:0,area:true,points};
+    });
+    return [fitted(path.id),fitted("court/moore"),...pads];
+  }
   switch (path.id) {
     // Pi Beta Phi's raised terrace replaces the bend and front spur. End the east walk at its steps.
     case "way/1053160448":
@@ -71,8 +87,6 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
       ];
     case "way/351759893":
       return [{ ...path, points: path.points.slice(3) }];
-    case "way/1050096511":
-      return [{ ...path, points: [...path.points.slice(0, 11), kissam(146.1, -49.58)] }];
     case "way/1050096512":
       return [];
     case "way/1050096514":
@@ -208,7 +222,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   const grassReach = CONFIG.grass.pavingSearchRadius;
   // Keep routing and crosswalk detection on the original centerlines.
   const surfaces = fitted.map(p => p.kind === "sidewalk" && !p.pavers && !p.brick &&
-    (p.id === "way/764482822" || p.points.some(([x,z]) => inGreekRow(x,z)))
+    (p.id in COURT_WALKS || p.id.startsWith("court/pad") || p.id === "way/764482822" || p.points.some(([x,z]) => inGreekRow(x,z)))
     ? { ...p, kind: "concrete" } : p);
   if (sharedSpecs) surfaces.push(...rowApproaches((await sharedSpecs).values()));
   const ground = indexSurfaces(surfaces, beds, grassReach);

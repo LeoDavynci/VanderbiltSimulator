@@ -12,10 +12,13 @@ import { addGrassTuft } from "./grassTufts";
 import { addGardenKit } from "./gardenFurniture";
 import { addGardenPatch, addGardenPlant } from "./gardenPlants";
 import { addMedicalDrive } from "./medicalDrive";
+import { addCourtWall } from "./warrenFacade";
+import { addWarrenGarden } from "./warrenGarden";
+import { addWarrenCourt } from "./warrenCourt";
 import { addEskind } from "./eskindExterior";
 import { addLangford } from "./langfordExterior";
 import type { ArchDoor, ArchHood, Loggia, Massing, Portico, Ramp, Slab, Stair, Volume } from "../../shared/buildingSpecs";
-import { addFlatRoof, addWalls, detailOf, appendMesh, emptyMesh, levelsOf, markForSnow, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
+import { addWallFace, type WallFinish, addFlatRoof, addWalls, detailOf, appendMesh, emptyMesh, levelsOf, markForSnow, tri, vert, type Earcut, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
 import { addPassage, addRoofCoping, addStoneCrown, addStoneRibs, face, gothicArch } from "./buildingMasonry";
 import { addCloisterBay, addCoveredVault } from "./buildingVault";
 import { addSlabSide } from "./slabSide";
@@ -156,7 +159,7 @@ export function seamPanels(len: number, spacing: number, rib: number): [number, 
 }
 
 /** Gable roof with slate or seams, brick ends, and an optional flat ridge. */
-export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], seams = true, closedEaves = false, slateTiles = false, ridgeFlat = 0, crestColor: readonly number[] = M.tones.patio, gableGlazing?: number, gableColor: readonly number[] = M.gableBrick, rakeColor: readonly number[] = M.tones.stone, fine = false, rakeWidth: number = M.gable.coping, roofSoffit = false, sideOver?: number): void {
+export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridgeH: number, rgba: readonly number[], seams = true, closedEaves = false, slateTiles = false, ridgeFlat = 0, crestColor: readonly number[] = M.tones.patio, gableGlazing?: number, gableColor: readonly number[] = M.gableBrick, rakeColor: readonly number[] = M.tones.stone, fine = false, rakeWidth: number = M.gable.coping, roofSoffit = false, sideOver?: number, finish?: WallFinish): void {
   const G = fine ? { ...M.gable, seam: M.gable.fineSeam, rib: M.gable.fineRib } : M.gable, px = -p.az, pz = p.ax, L = p.half + G.endOver, W = p.halfAcross + (sideOver ?? G.sideOver), ry = eaveY + ridgeH;
   const pt = (s: number, t: number, y: number, w = W): V => [p.cx + p.ax * s + px * w * t, y, p.cz + p.az * s + pz * w * t];
   const dark = [rgba[0]! * G.ribDark, rgba[1]! * G.ribDark, rgba[2]! * G.ribDark, 1];
@@ -226,7 +229,12 @@ export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridge
       }
     } else {
       end(L - 0.02, W + rakeWidth, ridgeH + rakeWidth * 2, rakeColor);
-      end(L, W, ridgeH, gableColor);
+      if (finish) {
+        const points = [pt(s * L, -1, eaveY), pt(s * L, 1, eaveY)];
+        if (crest) points.push(pt(s * L, 1, ry, crest));
+        points.push(pt(s * L, -1, ry, crest));
+        addWallFace(finish, points, n, eaveY);
+      } else end(L, W, ridgeH, gableColor);
     }
   }
   if (roofSoffit) {
@@ -625,7 +633,7 @@ export function addMassing(...args: Parameters<typeof massingSteps>): void {
 }
 
 export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, baseY: number, floorHeight: number, earcut: Earcut,
-  groundAt: (x: number, z: number) => number, facade: { groundAt: (x: number, z: number) => number; foundation: readonly number[]; entrances: readonly BuildingEntrance[]; window: { w: number; h: number; sill: number }; wallsFor?: (wall: string) => { data: MeshData; textureMeters?: { width: number; height: number }; window: { w: number; h: number; sill: number } }; textureMeters?: { width: number; height: number }; solidColumn?: (o: FacadeOpening) => boolean }): Generator<void> {
+  groundAt: (x: number, z: number) => number, facade: { brickWall?: boolean; blankFor?: (wall?: string) => MeshData; groundAt: (x: number, z: number) => number; foundation: readonly number[]; entrances: readonly BuildingEntrance[]; window: { w: number; h: number; sill: number }; wallsFor?: (wall: string) => { data: MeshData; textureMeters?: { width: number; height: number }; window: { w: number; h: number; sill: number } }; textureMeters?: { width: number; height: number }; solidColumn?: (o: FacadeOpening) => boolean }): Generator<void> {
   const volumes = mass.volumes.map((volume) => ({
     volume, ring: volumeRing(mass.grid, volume), foot: baseY + (volume.y0 ?? -CONFIG.terrain.buildingSkirt),
     top: baseY + volume.eave, slope: volumeWallSlope(mass.grid, volume),
@@ -678,6 +686,11 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     center: gridPoint(mass.grid, u, w), width, low: baseY + y, high: baseY + y + height,
   }));
   const windowObstructions = [...panels, ...slabFrames, ...passageFrames];
+  const court = mass.warrenCourt;
+  const courtBrick = court ? facade.wallsFor?.("brick_warren").data ?? walls : undefined;
+  const collegeFinish = courtBrick && { data: courtBrick, ...CONFIG.warrenCourtyard.brick, originY: 0 };
+  const brick = facade.brickWall && facade.blankFor?.();
+  const brickFinish = collegeFinish ?? (brick ? { data: brick, ...(facade.textureMeters ?? { width: mass.bayWidth ?? F.bayWidth, height: floorHeight }), originY: baseY } : undefined);
   for (const { volume: v, ring, top: eaveY, foot: bottom, slope } of volumes) {
     yield;
     const start = baseY + (v.y0 ?? 0);
@@ -693,14 +706,20 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     else if (v.openCrown) addOpenLantern(roofs, ring, bottom, eaveY, earcut);
     else if (v.crown) addStoneCrown(roofs, ring, bottom, eaveY, earcut);
     else if (v.towerLights) addBelfryShaft(roofs, ring, belfryRing ?? ring, bottom, start, eaveY, earcut);
+    else if (v.solidWall === "brick" && brickFinish) addWalls(brickFinish.data, ring, bottom, eaveY, F.bayWidth, floorH, false, { slope, textureMeters: brickFinish, cuts, earcut });
     else if (solid) addWalls(roofs, ring, bottom, eaveY, mass.bayWidth ?? F.bayWidth, floorH, false, { slope, color: solid, cuts, earcut });
     else if (textureMeters) addWalls(alt?.data ?? walls, ring, bottom, eaveY, F.bayWidth, floorH, false, { slope, textureMeters, cuts, earcut });
     const windows: FacadeOpening[] = [];
     const ground = v.groundFacade ? facade.wallsFor?.(v.groundFacade) : undefined; // per-floor: the lowest storey uses its own wall kind
     const fittedFront = v.fittedGableFront ? gridPoint(mass.grid, +(v.ridgeAlong === "u"), +(v.ridgeAlong === "w")) : undefined;
-    const upperBlank = v.blankFacade ? facade.wallsFor?.(v.blankFacade).data : undefined;
-    const blank = upperBlank && { upper: upperBlank, ground: (v.blankGroundFacade ? facade.wallsFor?.(v.blankGroundFacade).data : undefined) ?? upperBlank };
+    const upperBlank = v.blankFacade ? facade.wallsFor?.(v.blankFacade).data
+      : !court && !solid && !crown && !textureMeters ? facade.blankFor?.(v.facade) : undefined;
+    const lowerBlank = v.blankGroundFacade ? facade.wallsFor?.(v.blankGroundFacade).data
+      : v.groundFacade && !v.blankFacade ? facade.blankFor?.(v.groundFacade) : undefined;
+    const blank = upperBlank && { upper: upperBlank, ground: lowerBlank ?? upperBlank };
     if (!crown && !solid && !textureMeters) addSitedWalls(alt?.data ?? walls, roofs, ring, {
+      fittedWall: court && courtBrick ? (a, b, normal) =>
+        addCourtWall(courtBrick, roofs, mass.grid, baseY, court, a, b, normal, bottom, eaveY) : undefined,
       ...facade, window: alt?.window ?? facade.window, groundWindows: ground?.data, blank, panels: windowObstructions, start, bottom, top: eaveY, floors, bayWidth: v.bayWidth ?? mass.bayWidth ?? F.bayWidth, slope,
       blocked: volumes.length > 1 || fittedFront || facade.solidColumn ? (opening) =>
         (fittedFront !== undefined && opening.nx * fittedFront[0] + opening.nz * fittedFront[1] > 0.99)
@@ -723,9 +742,12 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     const rc = M.tones[v.roofColor ?? "slate"];
     if (v.roof === "gable") {
       const plan = volumePlan(mass.grid, v), ridge = v.ridge ?? 4;
+      const finish = v.gableTone || v.gableGlazing ? undefined : (v.solidWall === "brick" ? brickFinish : collegeFinish) ??
+        (textureMeters ? {data:alt?.data ?? walls,...textureMeters,originY:0} :
+          upperBlank ? {data:upperBlank,width:v.bayWidth ?? mass.bayWidth ?? F.bayWidth,height:floorH} : undefined);
       addSeamGableRoof(roofs, plan, eaveY, ridge, rc, !v.smoothRoof && !v.plainRoof, mass.closedEaves, !!facade.textureMeters && !v.plainRoof, // plainRoof: opt-in, no slate tiles on very large roofs
 
-        v.ridgeFlat, v.ridgeColor && M.tones[v.ridgeColor], v.gableGlazing, v.gableTone && M.tones[v.gableTone], v.rakeTone ? M.tones[v.rakeTone] : v.gableRake && M.tones.door, v.fineSeams, v.gableTrim, v.roofSoffit, v.eaveOver);
+        v.ridgeFlat, v.ridgeColor && M.tones[v.ridgeColor], v.gableGlazing, v.gableTone && M.tones[v.gableTone], v.rakeTone ? M.tones[v.rakeTone] : v.gableRake && M.tones.door, v.fineSeams, v.gableTrim, v.roofSoffit, v.eaveOver, finish);
       if (v.dormers) addGableDormers(detailOf(roofs), plan, eaveY, ridge, v.dormers, rc, v.dormerRun, facade.textureMeters ? "sash" : undefined, v.ridgeFlat);
     }
     else if (v.turretRoof) addTurretRoof(roofs, ring, eaveY, v.turretRoof);
@@ -768,11 +790,13 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   for (const loggia of mass.loggias ?? []) addLoggia(roofs, mass.grid, loggia, baseY, groundAt, earcut);
   for (const portico of mass.porticos ?? []) addFittedPortico(roofs, mass.grid, portico, baseY);
   if (mass.medicalDrive) addMedicalDrive(roofs, mass, baseY, groundAt);
+  if (mass.warrenCourt === "warren") addWarrenGarden(detailOf(roofs), mass.grid, groundAt);
+  if (mass.warrenCourt) addWarrenCourt(roofs, mass.grid, baseY, mass.warrenCourt);
   if (mass.eskind) addEskind(roofs, mass.grid, baseY, groundAt, earcut);
   if (mass.langford) addLangford(roofs, mass.grid, baseY, groundAt, earcut);
   if (mass.westEndTower) addWestEndTower(roofs, mass.grid, baseY, earcut);
   if (mass.stadiumBowl) addStadiumBowl(roofs, mass.grid, baseY, groundAt);
-  for (const p of mass.passages ?? []) addCoveredVault(walls, roofs, mass.grid + (p.bearingOffset ?? 0), p, baseY, facade.textureMeters, facade.foundation);
+  for (const p of mass.passages ?? []) addCoveredVault(brickFinish?.data ?? walls, roofs, mass.grid + (p.bearingOffset ?? 0), p, baseY, brickFinish ?? facade.textureMeters, facade.foundation, court === "warren");
   for (const { u, w, y, top, bays, axis, cover, bearingOffset, trim, stone, segmental } of [mass.arcade ?? []].flat()) {
     const grid = mass.grid + (axis === "w" ? 90 : bearingOffset ?? 0);
     const along = axis === "w" ? w : u;
@@ -1000,6 +1024,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
       addSlabSide(target, cx, baseY + sl.y0, cz, sx, sl.h, sz, bearing, sl.only, sl.mirror ? [color[0]!, color[1]!, color[2]!, sl.mirror.clear] : color, sl.mirror?.calm);
       continue;
     }
+    const finish = (sl.tone === "brick" || (!sl.tone && sl.brick)) && !sl.ashlar ? brickFinish : undefined;
     const skin = sl.facade ? facade.wallsFor?.(sl.facade) : undefined;
     if (skin && sl.y0 !== undefined) { // textured pier: the four sides only, at the same texture scale as the walls
       const ring = ([[-sz, -sx], [sz, -sx], [sz, sx], [-sz, sx]] as const).map(([u, w]): Pt => {
@@ -1015,11 +1040,11 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
       const bottom = sl.foundation ? Math.min(sl.y0, -CONFIG.terrain.buildingSkirt) : sl.y0;
       const target = sl.tone === "festoon" ? (roofs.lamps ??= emptyMesh()) : roofs;
       const over = sl.tone === "festoon" || sl.tone === "glass" || sl.tone === "door" ? 0 : M.slabOver;
-      addBox(target, cx, baseY + bottom, cz, sx + 2 * over, sl.y0 + sl.h - bottom + over, sz + 2 * over, yaw, color, sl.faceW);
+      addBox(target, cx, baseY + bottom, cz, sx + 2 * over, sl.y0 + sl.h - bottom + over, sz + 2 * over, yaw, color, sl.faceW, finish);
       continue;
     }
     const { bottom, top } = sl.onGround ? (sl.rise === undefined ? { bottom: groundAt(cx, cz) - 0.3, top: groundAt(cx, cz) + sl.h } : { bottom: groundAt(cx, cz) + sl.rise, top: groundAt(cx, cz) + sl.rise + sl.h }) : slabSpan(baseY, groundAt(cx, cz), sl.h);
-    addBox(roofs, cx, bottom, cz, sx, top - bottom, sz, yaw, color);
+    addBox(roofs, cx, bottom, cz, sx, top - bottom, sz, yaw, color, undefined, finish);
     if (sl.ashlar) {
       const u = sz / 2, w = sx / 2;
       const ring = ([[-u, -w], [u, -w], [u, w], [-u, w]] as const).map(([a, b]): Pt => {

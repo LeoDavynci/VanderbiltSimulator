@@ -1,4 +1,5 @@
 import { DynamicTexture, Scene, StandardMaterial, Texture, Color3 } from "@babylonjs/core";
+import { paintCourtBrick } from "./warrenBrick";
 import { CONFIG } from "../core/config";
 
 import { drawGarlandMasonry } from "./garlandMasonry";
@@ -105,7 +106,7 @@ function drawGlow(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, sty
 
 function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: () => number): void {
   const pal = wallPalette(k.wall), cell = size / F.tileBays;
-  // Simple flat wall: one color, faint horizontal courses, no per-brick noise. The window cell tiles cleanly.
+  // Shared substrate for glazed bays and their window-free counterparts.
   ctx.fillStyle = css(pal.base);
   ctx.fillRect(0, 0, size, size);
   if (k.wall === "greek_west_stone" || k.wall === "stone_kirkland" || k.wall === "stone_kirkland_plain" || k.wall === "stone_owen" || k.wall === "stone_owen_plain" || k.wall === "stone_law_base") { // rough stone: big blocks of uneven shade between pale mortar
@@ -127,6 +128,25 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
       const y = row * course;
       ctx.fillRect(0, y, size, joint);
       for (let x = row % 2 * brick / 2; x < size; x += brick) ctx.fillRect(x, y, joint, course);
+    }
+    return;
+  }
+  if (k.wall.startsWith("brick_") || k.wall === "var_house_brick") {
+    // Keep each building's clay palette. A whole number of courses and
+    // stretchers per bay keeps the joints aligned beside a masked window.
+    const { courses, bricksPerBay, mortarSize } = F.ebiMasonry;
+    const h = cell / courses, w = cell / bricksPerBay, joint = Math.max(1, h * mortarSize);
+    const shades = Array.from({length: 9}, (_, i) => css(pal.base, 0.91 + 0.019 * i));
+    ctx.fillStyle = css(pal.line);
+    ctx.fillRect(0, 0, size, size);
+    for (let row = 0; row < courses * F.tileBays; row++) {
+      const start = -(row % 2) * w / 2;
+      for (let col = 0; col < bricksPerBay * F.tileBays; col++) {
+        const x = start + w * col;
+        ctx.fillStyle = shades[Math.floor(r() * shades.length)]!;
+        ctx.fillRect(x, row*h, w-joint, h-joint);
+        if (x < 0) ctx.fillRect(x+size, row*h, w-joint, h-joint);
+      }
     }
     return;
   }
@@ -280,7 +300,7 @@ function drawRecCell(ctx: CanvasRenderingContext2D, k: FacadeKey, ox: number, oy
 function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles: BayStyle[]): void {
   const trim = F.palette.trim[k.trim];
   const n = F.tileBays, cell = size / n;
-  drawWall(ctx, k, size, rng(k.wall.length * 977 + k.trim.length * 131 + k.style.length * 17));
+  drawWall(ctx, k, size, rng(k.wall.length * 977 + k.trim.length * 131));
   if (k.style === "none") return;
   if (k.style === "pierced") { // opt-in: dark square holes in the brick, a lighter brick lip under each and a shadow down one side
     const pal = wallPalette(k.wall);
@@ -464,9 +484,10 @@ export class FacadeMaterials {
     const size = masonry?.size ?? F.texSize;
     const tex = new DynamicTexture(`facade_${id}`, size, this.scene, true);
     const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
-    const styles = masonry ? [] : bayStyles(baySeed(id));
+    const styles = masonry || k.style === "none" ? [] : bayStyles(baySeed(id));
     if (k.wall === "stadium_glass" || k.wall === "stadium_charcoal") for (const s of styles) { s.blind = 0; s.curtain = false; s.dark = false; }
-    if (masonry && k.wall !== "greek_west_stone") drawMasonry(ctx, k.wall);
+    if (k.wall === "brick_warren") paintCourtBrick(ctx, false);
+    else if (masonry && k.wall !== "greek_west_stone") drawMasonry(ctx, k.wall);
     else draw(ctx, k, size, styles);
     tex.update(true);
     tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
@@ -477,7 +498,16 @@ export class FacadeMaterials {
     m.diffuseTexture = tex;
     m.specularColor = new Color3(0.05, 0.05, 0.05);
     this.cache.set(id, m);
-    if (masonry) return m;
+    if (k.wall === "brick_warren" && this.scene.getEngine().getCaps().standardDerivatives) {
+      const bump = new DynamicTexture("courtBrickNormal", size, this.scene, true);
+      paintCourtBrick(bump.getContext() as unknown as CanvasRenderingContext2D, true);
+      bump.update(true);
+      bump.wrapU = bump.wrapV = Texture.WRAP_ADDRESSMODE;
+      bump.anisotropicFilteringLevel = tex.anisotropicFilteringLevel;
+      bump.level = CONFIG.warrenCourtyard.brick.relief;
+      m.bumpTexture = bump;
+    }
+    if (masonry || k.style === "none") return m;
     const glow = new DynamicTexture(`glow_${id}`, size, this.scene, true);
     drawGlow(glow.getContext() as unknown as CanvasRenderingContext2D, k, size, styles);
     glow.update(true);

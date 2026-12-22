@@ -131,7 +131,13 @@ function* buildingSteps(walls: MeshData, roofs: MeshData, b: BuildingJson, spec:
   for (const door of entrances) addSitedEntranceDoor(roofs, door, spec?.family);
   const key = facadeKey(spec?.wall ?? "brick_red", spec?.trim ?? "limestone", spec?.family);
   const solidColumn = spec?.wall.startsWith("var_") ? (o: FacadeOpening) => blankColumn(o.x, o.z) : undefined;
-  const facade = { solidColumn, blocked: solidColumn, groundAt, foundation: [...wallPalette(key.wall).base, 1], window: CONFIG.facadeStyles.window[key.style], entrances,
+  // Blank panels need the same wall tile without a window. Share it by
+  // material across the chunk, including per-volume and ground-floor overrides.
+  const blankFor = wallsFor && ((wall?: string) => {
+    const source = wall ? facadeKey(wall, spec?.trim ?? "limestone", spec?.family) : key;
+    return wallsFor({ ...source, style: "none" });
+  });
+  const facade = { blankFor, brickWall: key.wall.startsWith("brick_") || key.wall === "var_house_brick", solidColumn, blocked: solidColumn, groundAt, foundation: [...wallPalette(key.wall).base, 1], window: CONFIG.facadeStyles.window[key.style], entrances,
     textureMeters: masonryTexture(key.wall),
     wallsFor: (wall: string) => {
       const alt = facadeKey(wall, spec?.trim ?? "limestone", spec?.family);
@@ -153,14 +159,18 @@ function* buildingSteps(walls: MeshData, roofs: MeshData, b: BuildingJson, spec:
   const floorH = clamp((eaveY - baseY) / floors, F.minFloor, F.maxFloor);
   const openings = entrances.map(doorOpening);
   const banded = !mass && (spec?.parts?.includes("P05") || spec?.parts?.includes("P06"));
-  const surface = { ...facade, start: baseY, bottom, top: eaveY, floors, bayWidth: spec?.bayWidth ?? F.bayWidth,
+  const upper = blankFor?.();
+  const blank = upper && { upper, ground: spec?.groundWall && blankFor ? blankFor(spec.groundWall) : upper };
+  const surface = { ...facade, blank, start: baseY, bottom, top: eaveY, floors, bayWidth: spec?.bayWidth ?? F.bayWidth,
     groundWindows: spec?.groundWall ? facade.wallsFor(spec.groundWall).data : undefined,
     recordWindow: banded ? (opening: FacadeOpening) => openings.push(opening) : undefined };
   if (!mass && spec?.parts?.includes("P05")) surface.groundAt = (x, z) => Math.max(groundAt(x, z), baseY + K.plinthH);
   addSitedWalls(walls, roofs, b.footprint, surface);
   b.holes?.forEach((h) => addSitedWalls(walls, roofs, h, { ...surface, hole: true }));
   if (gable && plan && spec?.roof === "hip") addHipRoof(roofs, plan, eaveY, ridge, F.roofSlate);
-  else if (gable && plan) addGableRoof(roofs, plan, eaveY, ridge, F.roofSlate);
+  else if (gable && plan) addGableRoof(roofs, plan, eaveY, ridge, F.roofSlate, undefined, upper && {
+    data: upper, width: surface.bayWidth, height: (eaveY-baseY)/floors,
+  });
   else addFlatRoof(roofs, b.footprint, b.holes ?? [], eaveY, F.roofFlat, earcut);
   if (shellHeight === undefined) addParts(roofs, b, spec?.parts ?? [], { baseY, topY, eaveY, floorH, gable }, entrances[0], openings);
   return entrances;
