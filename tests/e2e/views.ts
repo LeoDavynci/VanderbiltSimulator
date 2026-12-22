@@ -20,6 +20,8 @@ import { B_2304G_VANDERBILT_PLACE_VIEWS } from "./viewsB2304GVanderbiltPlace";
 import { CUMBERLAND_HOUSE_VIEWS } from "./viewsCumberlandHouse";
 import { B_2304I_VANDERBILT_PLACE_VIEWS } from "./viewsB2304IVanderbiltPlace";
 import { MEDICAL_CENTER_NORTH_VIEWS } from "./viewsMedicalCenterNorth";
+import { POWER_PLANT_VIEWS } from "./viewsPowerPlant";
+import { BISHOP_JOHNSON_VIEWS } from "./viewsBishopJohnson";
 import { ZERFOSS_HEALTH_CENTER_VIEWS } from "./viewsZerfossHealthCenter";
 import { SOUTH_GARAGE_VIEWS } from "./viewsSouthGarage";
 import { CENTRAL_PARKING_GARAGE_VIEWS } from "./viewsCentralParkingGarage";
@@ -30,6 +32,15 @@ import { RAISED_DECK_682961621_VIEWS } from "./viewsRaisedDeck682961621";
 import { BRICK_GARAGE_823263997_VIEWS } from "./viewsBrickGarage823263997";
 import { BUTTRICK_VIEWS } from "./viewsButtrick";
 import { PARTHENON_VIEWS } from "./viewsParthenon";
+import { BAKER_BUILDING_VIEWS } from "./viewsBakerBuilding";
+import { CATERPILLAR_VIEWS } from "./viewsCaterpillar";
+import { WESLEY_PLACE_VIEWS } from "./viewsWesleyPlace";
+import { AERTSON_MIDTOWN_VIEWS } from "./viewsAertsonMidtown";
+import { KIMPTON_AERTSON_VIEWS } from "./viewsKimptonAertson";
+import { WEST_END_2525_VIEWS } from "./views2525WestEnd";
+import { HOMEWOOD_SUITES_VIEWS } from "./viewsHomewoodSuites";
+import { ADELICIA_VIEWS } from "./viewsAdelicia";
+import { CENTENNIAL_SPORTSPLEX_VIEWS } from "./viewsCentennialSportsplex";
 
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
 export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number; hfov?: number; eye?: number }
@@ -208,7 +219,7 @@ function garlandViews(): View[] {
     return { name: `fit-garland-${angle}`, pos: at(cu - Math.cos(a) * 55, cw + Math.sin(a) * 55, 2.5), target: at(cu, cw, 14) };
   });
   return [...eye,
-    { name: "fit-garland-addition", pos: at(-200, 182, 10), target: at(-173, 159, 11), hour: 9 },
+    { name: "fit-garland-addition", pos: at(-200, 182, 10), target: at(-173, 156, 11), hour: 9 },
     { name: "fit-garland-portal", pos: at(-175.3, 102, 3.4), target: at(-171.5, 123.2, 8), hour: 15 },
     { name: "fit-garland-bird-west", pos: at(cu + 30, cw - 70, 75), target: at(cu, cw, 4) },
     // Straight down with north at the top of the frame, like earth-topdown: the eye sits a hair south of the target.
@@ -221,13 +232,28 @@ function garlandViews(): View[] {
     { name: "fit-garland-photo-0901", pos: at(-129, 164.6, 1.7), target: at(-155, 150, 11), hour: 10 },
     // Matches web img0897: north of the north end looking south at the glass behind the pavilion.
     { name: "fit-garland-photo-0897", pos: at(-118, 136, 1.7), target: at(-150, 146, 9), hour: 10 },
-    // Rock garden close-ups (shared/fitGarlandGarden.ts): the east walk looking south along the rain garden, the check
-    // dams near the south pavilion, the north boulders, the limestone pillar and seat blocks, and straight down on the bed.
-    { name: "fit-garland-garden-walk", pos: at(-147, 164.8, 1.7), target: at(-176, 161.8, 0), hour: 11 },
-    { name: "fit-garland-garden-dams", pos: at(-171, 165.3, 2.2), target: at(-186, 161.8, 0), hour: 11 },
-    { name: "fit-garland-garden-north", pos: at(-135.5, 161.5, 2), target: at(-143, 157.5, 0.4), hour: 11 },
-    { name: "fit-garland-garden-pillar", pos: at(-146.5, 165.2, 1.7), target: at(-154, 161.8, 1), hour: 11 },
-    { name: "fit-garland-garden-top", pos: at(-166, 175, 24), target: at(-170, 161.8, 0), hour: 12 }];
+    // Eye positions of the user's walking video (December 2026): south face, east return and red wing, ground floor glass,
+    // glass end with the historic gable, and the lobby doors.
+    { name: "fit-garland-video-013", pos: at(-221, 160, 1.6), target: at(-198, 144, 9.5), hour: 12 },
+    { name: "fit-garland-video-021", pos: at(-213.8, 161.5, 1.6), target: at(-196, 152, 10.5), hour: 12 },
+    { name: "fit-garland-video-064", pos: at(-183, 161.2, 1.6), target: at(-172, 156, 5.5), hour: 11 },
+    { name: "fit-garland-video-075", pos: at(-172, 167, 1.6), target: at(-164, 156, 4), hour: 11 },
+    { name: "fit-garland-video-103", pos: at(-150.5, 161.4, 1.6), target: at(-152, 156, 3.6), hour: 11 },
+    { name: "fit-garland-video-109", pos: at(-146.5, 161, 1.6), target: at(-148, 143, 4.5), hour: 10 },
+    { name: "fit-garland-video-116", pos: at(-141.5, 152, 1.7), target: at(-147, 142.5, 3.2), hour: 13 },
+    // Rock garden (shared/garlandGarden), walking north from the pavilion terrace to the plaza. Numbers are the matching
+    // half seconds of the user's garden video; top looks straight down.
+    { name: "fit-garland-garden-028", pos: at(-208.0, 160.4, 1.7), target: at(-190.0, 161.8, 1), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-033", pos: at(-203.0, 160.6, 1.7), target: at(-188.0, 161.0, 0.6), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-043", pos: at(-196.5, 162.6, 1.7), target: at(-192.5, 165.0, 0.4), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-053", pos: at(-190.5, 163.0, 1.7), target: at(-172.0, 161.0, 1), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-067", pos: at(-179.0, 163.0, 1.7), target: at(-164.0, 161.5, 0.8), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-075", pos: at(-172.5, 161.8, 1.7), target: at(-162.0, 157.5, 1.6), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-083", pos: at(-166.0, 160.5, 1.7), target: at(-156.0, 164.0, 0.6), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-089", pos: at(-164.0, 160.3, 1.7), target: at(-152.0, 160.0, 0.6), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-105", pos: at(-147.5, 159.2, 1.7), target: at(-139.0, 161.0, 0.4), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-113", pos: at(-146.5, 156.5, 1.7), target: at(-144.0, 143.0, 1.4), hour: 12.2, hfov: 70 },
+    { name: "fit-garland-garden-top", pos: at(-172.0, 162.0, 75), target: at(-171.5, 162.0, 0), hour: 12.2, hfov: 70 }];
 }
 
 // Matches for the Google Earth obliques in the private reference folder (earth-oblique-h<heading>, range 110 m, tilt 68):
@@ -709,7 +735,7 @@ function landmarkViews(slug: string, grid: number, u: number, w: number, span: n
 }
 
 const siteViews = Object.values(CAMPUS_SITES).flatMap(({ recipe, massing }) => {
-  if (!massing?.doors?.length) return [];
+  if (!massing?.doors?.length || recipe === "power-house" || recipe === "plant-west" || recipe === "bishop-johnson") return []; // dedicated fit views
   const { grid, volumes, doors } = massing;
   const u = volumes.flatMap(v => v.u), w = volumes.flatMap(v => v.w);
   const height = Math.max(...volumes.map(v => v.eave + (v.ridge ?? 0)));
@@ -739,6 +765,8 @@ export const VIEWS: View[] = [
   ...K_C_POTTER_CENTER_VIEWS,
   ...MARGARET_CUNINGGIM_WOMENS_CENTER_VIEWS,
   ...ZERFOSS_HEALTH_CENTER_VIEWS,
+  ...POWER_PLANT_VIEWS,
+  ...BISHOP_JOHNSON_VIEWS,
   ...MEDICAL_CENTER_NORTH_VIEWS,
   ...BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE_VIEWS,
   ...STUDENT_LIFE_CENTER_VIEWS,
@@ -791,6 +819,15 @@ export const VIEWS: View[] = [
   ...commonsViews(),
   ...BUTTRICK_VIEWS,
   ...PARTHENON_VIEWS,
+  ...BAKER_BUILDING_VIEWS,
+  ...CATERPILLAR_VIEWS,
+  ...WESLEY_PLACE_VIEWS,
+  ...AERTSON_MIDTOWN_VIEWS,
+  ...KIMPTON_AERTSON_VIEWS,
+  ...WEST_END_2525_VIEWS,
+  ...HOMEWOOD_SUITES_VIEWS,
+  ...ADELICIA_VIEWS,
+  ...CENTENNIAL_SPORTSPLEX_VIEWS,
   ...garlandViews(),
   ...divinityViews(),
   ...bensonViews(),

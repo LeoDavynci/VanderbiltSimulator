@@ -1,11 +1,11 @@
+import { worldJson } from "../core/worldJson";
 import { isTabAudioActive, watchTabAudio } from "../core/audioFocus";
 import { CONFIG } from "../core/config";
-import type { EventBus } from "../core/events";
+import type { EventBus, GameEvents } from "../core/events";
 import { mixLevel, type Mix } from "../core/mixer";
 import type { System } from "../core/game";
 import type { Colliders } from "../props/colliders";
-import { speechBeats } from "../player/facePose";
-import { mulberry32 } from "../props/ambientMath";
+import { speechBeats, type Speech } from "./voiceMath";
 import { airGain, engineTone, rustleGain, smooth, stepInterval, SurfaceMap, tireSqueal, type SurfacePath } from "./playerAudioMath";
 import type { CarState } from "../vehicles/carPhysics";
 
@@ -26,6 +26,54 @@ const BUSES: readonly Bus[] = ["steps", "web", "impacts", "horns", "voices"];
 const BANK_BUS: Record<Bank, Bus> = { stoneL: "steps", stoneR: "steps", stepL: "steps", stepR: "steps", rustle: "steps", thwip: "web", air: "web" };
 interface Motion { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; shots: number }
 const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)]!;
+
+/** One buzzing source per line. Slide two resonances between vowels over a softer low voice. */
+export function scheduleVoice(out: AudioNode, line: Speech, gain: number, signal?: AbortSignal): number {
+  const notes = line.beats;
+  if (!notes.length) return out.context.currentTime;
+  const ctx = out.context, V = K.voice, osc = ctx.createOscillator(), envelope = ctx.createGain();
+  osc.type = "sawtooth";
+  const filterHz = (type: BiquadFilterType, level: number, q?: number) => {
+    const filter = ctx.createBiquadFilter(), mix = ctx.createGain();
+    filter.type = type;
+    if (q !== undefined) filter.Q.value = q;
+    mix.gain.value = level;
+    osc.connect(filter).connect(mix).connect(envelope);
+    return filter.frequency;
+  };
+  const low = filterHz("bandpass", 1, V.q[0]), high = filterHz("bandpass", V.upperGain, V.q[1]);
+  filterHz("lowpass", line.body).value = V.bodyHz;
+  if (signal) {
+    // A reply can interrupt a word. Fade the whole line without disturbing its scheduled ramps.
+    const fade = ctx.createGain();
+    envelope.connect(fade).connect(out);
+    signal.addEventListener("abort", () => {
+      const now = ctx.currentTime;
+      if (now >= end) return;
+      fade.gain.setValueAtTime(1, now).linearRampToValueAtTime(0, now + V.attackSec);
+      osc.stop(now + V.attackSec);
+    }, { once: true });
+  } else envelope.connect(out);
+  const start = ctx.currentTime;
+  low.setValueAtTime(notes[0]!.f1, start);
+  high.setValueAtTime(notes[0]!.f2, start);
+  let end = start;
+  for (const n of notes) {
+    const t = start + n.at, peak = t + n.sec * V.glide;
+    if (t > end || n.at === 0) envelope.gain.setValueAtTime(0, t);
+    end = start + (n.at + n.sec);
+    low.linearRampToValueAtTime(n.f1, peak).setValueAtTime(n.f1, end);
+    high.linearRampToValueAtTime(n.f2, peak).setValueAtTime(n.f2, end);
+    osc.frequency.setValueAtTime(n.fromHz, t);
+    osc.frequency.linearRampToValueAtTime(n.hz, peak).linearRampToValueAtTime(n.endHz, t + n.sec * V.settle);
+    const level = gain * n.level;
+    envelope.gain.linearRampToValueAtTime(level, t + Math.min(V.attackSec, n.sec * V.glide));
+    envelope.gain.setValueAtTime(level, end - n.sec * V.release).linearRampToValueAtTime(0, end);
+  }
+  osc.start(start);
+  osc.stop(end);
+  return start;
+}
 
 /** Recorded sound effects (CC0, see CREDITS.md): footsteps that change between grass and pavement, web thwip, wind rush in the air, rustling leaves near trees. */
 export class PlayerAudio implements System {
@@ -111,7 +159,7 @@ export class PlayerAudio implements System {
     eOsc.type = "sawtooth"; eOsc.frequency.value = K.engine.baseHz; eFilt.type = "lowpass"; eFilt.frequency.value = K.engine.cutoff; eGain.gain.value = 0;
     eOsc.connect(eFilt).connect(eGain).connect(this.bus.horns!); eOsc.start();
     this.engine = { gain: eGain, osc: eOsc };
-    try { this.surface = new SurfaceMap((await (await fetch("/world/paths.json")).json()) as SurfacePath[], K.step.hardEdge); } catch { /* no paths: everything is grass */ }
+    try { this.surface = new SurfaceMap(await worldJson<SurfacePath[]>("paths.json"), K.step.hardEdge); } catch { /* no paths: everything is grass */ }
     this.ctx = ctx; // update() starts once everything is decoded
     this.setMaster();
     if (!this.paused && this.focused) void ctx.resume();
@@ -125,22 +173,12 @@ export class PlayerAudio implements System {
     src.connect(g).connect(this.bus[BANK_BUS[bank]]!); src.start();
   }
 
-  private babble({ text, x, z, seed }: { text: string; x: number; z: number; seed: number }): void {
+  private babble({ text, x, z, seed, dialogue }: GameEvents["speech"]): void {
     const ctx = this.ctx, out = this.bus.voices, V = K.voice, here = this.pos();
-    const gain = V.gain * (1 - Math.hypot(x - here.x, z - here.z) / V.hearM);
+    const gain = (dialogue ? V.talkGain : V.gain) * (1 - Math.hypot(x - here.x, z - here.z) / V.hearM);
     if (!ctx || !out || this.paused || !this.focused || gain <= 0) return;
-    const voice = V.baseHz * 2 ** ((mulberry32(seed + 1)() - 0.5) * 2 * V.spread);
-    for (const beat of speechBeats(text).beats) {
-      const osc = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + beat.at;
-      osc.type = "triangle";
-      osc.frequency.value = voice * (1 + (Math.random() - 0.5) * 2 * V.jitter);
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(gain, t + 0.01);
-      g.gain.linearRampToValueAtTime(0, t + V.peepSec);
-      osc.connect(g).connect(out);
-      osc.start(t);
-      osc.stop(t + V.peepSec);
-    }
+    const start = scheduleVoice(out, dialogue ?? speechBeats(text, seed), gain, dialogue?.signal);
+    if (dialogue && ctx.state === "running") dialogue.elapsed = () => ctx.currentTime - start;
   }
 
   private meteorApproach(strength: number): void {

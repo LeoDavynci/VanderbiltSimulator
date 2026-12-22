@@ -1,10 +1,13 @@
-// Run `npm run dev` first, then `node test.mjs`. Checks join, leave, pose relay and the rules around them.
+// Run `npm run dev` first, then `npx tsx test.mjs`. Checks join, leave, pose relay and the rules around them.
+import { readFileSync } from "node:fs";
+import { dailyRoutes, raceDay, raceSpots } from "../src/net/race.ts";
 const base = process.env.URL ?? "ws://localhost:8788/ws";
 const room = "t" + Date.now();
 const open = (name, r = room) => new Promise((resolve) => {
   const ws = new WebSocket(`${base}?room=${r}`); ws.binaryType = "arraybuffer";
   const c = { ws, name, id: 0, joins: [], leaves: [], poses: [], hits: [], seats: [], snow: [], helis: [] };
   ws.onmessage = (e) => {
+    if (e.data === "pong") return;
     if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "hello") c.id = m.id; else if (m.t === "hit") c.hits.push(m); else if (m.t === "seat") c.seats.push(m); else if (m.t === "snow") c.snow.push(m); else if (m.t === "join") c.joins.push(m); else if (m.t === "leave") c.leaves.push(m.id); else if (m.t === "heli") c.helis.push(m); }
     else c.poses.push(new Uint8Array(e.data));
   };
@@ -129,14 +132,122 @@ const e3 = await listen("G"); await wait(300);
 check(lastFsae(e3)?.at?.x === 50, "a late joiner is told where the FSAE car is");
 e1.ws.close(); e3.ws.close();
 b.ws.close(); late.ws.close(); crowd.forEach((c) => c.ws.close());
-// Daily race: asking gets today's board, a time is told to the room, and only a better time replaces it.
+{ // tag
+  const tr = "tag" + Date.now(), join = async (name) => {
+    const c = await open(name, tr); c.tag = [];
+    c.ws.addEventListener("message", (e) => { if (typeof e.data === "string") { const m = JSON.parse(e.data); if (/^(tag|tinvited|trefused)$/.test(m.t)) c.tag.push(m); } });
+    c.ws.send(JSON.stringify({ t: "hi", name, look: null })); await wait(150); return c;
+  };
+  const x = await join("X"), y = await join("Y"), z = await join("Z"), send = (c, m) => c.ws.send(JSON.stringify(m));
+  send(y, { t: "tanswer", from: x.id, yes: true }); await wait(150);
+  check(!y.tag.length, "nobody joins without an invite");
+  send(x, { t: "tinvite", to: y.id, x: 1, z: 2 }); await wait(150);
+  check(y.tag.at(-1)?.from === x.id && !z.tag.length, "an invite reaches only its target");
+  send(y, { t: "tanswer", from: x.id, yes: true }); await wait(150);
+  check(z.tag.at(-1)?.game.it === x.id && z.tag.at(-1).game.players.length === 2, "accepting starts a game the room hears about");
+  await wait(3100);
+  send(x, { t: "hit", to: y.id, yaw: 0, move: 0 }); await wait(150);
+  check(z.tag.at(-1).game.it === y.id, "a punch passes it");
+  send(y, { t: "hit", to: x.id, yaw: 0, move: 0 }); await wait(150);
+  check(z.tag.at(-1).game.it === y.id, "no instant tag back");
+  send(z, { t: "tinvite", to: x.id, x: 0, z: 0 }); await wait(150);
+  check(z.tag.at(-1).t === "trefused" && z.tag.at(-1).busy, "outsiders cannot invite into a running game");
+  y.ws.close(); await wait(300);
+  check(z.tag.at(-1).t === "tag" && z.tag.at(-1).game === null && !z.tag.at(-1).loser, "the game ends when a player leaves");
+  send(x, { t: "tinvite", to: z.id, x: 0, z: 0 }); await wait(150);
+  send(z, { t: "tanswer", from: x.id, yes: true }); await wait(150);
+  check(Math.round(x.tag.at(-1).left) === 60, "a round lasts a minute");
+  await wait(60500);
+  check(x.tag.at(-1).game === null && x.tag.at(-1).loser === x.id, "when time runs out, whoever is it loses");
+  x.ws.close(); z.ws.close();
+}
+// Daily race: asking gets today's board, a run the relay saw is told to the room, and one it did not see is refused.
+const [, [start, finish]] = dailyRoutes(raceDay(new Date()), raceSpots(JSON.parse(readFileSync(new URL("../public/world/buildings.json", import.meta.url), "utf8"))));
+const route = `${start.id}>${finish.id}`, at = (s) => { const b = new DataView(pose(s.x)); b.setFloat32(9, s.z); return b.buffer; };
 const runner = await open("R", room + "-race"), fan = await open("F", room + "-race"); await wait(200);
 const boards = [];
 fan.ws.addEventListener("message", (e) => { if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "rboard") boards.push(m); } });
 runner.ws.send(JSON.stringify({ t: "hi", name: "Run" })); fan.ws.send(JSON.stringify({ t: "hi", name: "Fan" })); await wait(200);
-for (const sec of [60, 90]) { runner.ws.send(JSON.stringify({ t: "rtime", route: "w1>w2", sec })); await wait(200); }
-fan.ws.send(JSON.stringify({ t: "rask", route: "w1>w2" })); await wait(200);
-check(boards.length === 3 && boards.at(-1).board.length === 1 && boards.at(-1).board[0].sec === 60, "the daily race board keeps each name's best time");
-runner.ws.close(); fan.ws.close();
+const finishRun = async (sec) => { runner.ws.send(JSON.stringify({ t: "rtime", route, sec })); await wait(200); };
+await finishRun(30);
+check(boards.length === 0, "a time from someone who never ran is refused");
+runner.ws.send(at(start)); await wait(200);
+await finishRun(30);
+check(boards.length === 0, "so is one from someone still at the start");
+runner.ws.send(at(finish)); await wait(200);
+await finishRun(60);
+check(boards.length === 1 && boards[0].board[0].sec === 60, "a run from start to finish is told to the room");
+await finishRun(40);
+check(boards.length === 1, "one run gives one time");
+const riding = (s, ride) => { const b = new Uint8Array(at(s)); b[19] = ride << 4; return b.buffer; };
+const rideRun = async (ride, sec) => { for (const s of [start, finish]) { runner.ws.send(riding(s, ride)); await wait(200); } await finishRun(sec); };
+await rideRun(3, 45);
+check(boards.length === 1, "a run by car is refused");
+await rideRun(1, 15);
+check(boards.length === 2 && boards.at(-1).board[0].sec === 15, "a short run by scooter counts");
+fan.ws.send(JSON.stringify({ t: "rask", route })); fan.ws.send(JSON.stringify({ t: "rask", route: "w1>w2" })); await wait(200);
+check(boards.length === 3 && boards.at(-1).board.length === 1, "asking gets today's board, and a made-up route gets nothing");
+fan.ws.send(JSON.stringify({ t: "say", text: "hi" }));
+const unsent = await new Promise((r) => { fan.ws.addEventListener("message", (e) => { if (e.data === '{"t":"unsent"}') r(true); }); setTimeout(() => r(false), 1000); });
+check(unsent, "a guest cannot chat");
+// Limits: a flood and a connection that never says hi are both closed.
+const closed = (c, ms) => new Promise((r) => { c.ws.addEventListener("close", () => r(true)); setTimeout(() => r(false), ms); });
+const flood = closed(runner, 3000);
+for (let i = 0; i < 300; i++) runner.ws.send("x");
+check(await flood, "a flood of messages is cut off");
+check(await closed(await open("Quiet", room + "-race"), 20000), "a connection that never says hi is closed");
+fan.ws.close();
+
+// Fake players: only in the lobby, only for games that ask, one message a second. Not against a deployed relay: real people are in that lobby.
+if (!process.env.URL) {
+  const BOTS = 2, idle = (await status("lobby")).online;
+  check(idle >= 5 && idle <= 10 && (await status("t" + Date.now())).online === 0, "an empty lobby reports its fake players, other rooms none");
+  const meet = async (q) => {
+    const c = { joins: [], leaves: [], news: [], refused: [], tags: [], seats: [] };
+    c.ws = new WebSocket(`${base}?room=lobby${q}`); c.ws.binaryType = "arraybuffer";
+    c.ws.onmessage = (e) => { if (typeof e.data !== "string") { if (new Uint8Array(e.data)[0] === BOTS) c.news.push(new DataView(e.data)); return; } const m = JSON.parse(e.data); if (m.t === "hello") c.id = m.id; if (m.t === "join" && m.bot) c.joins.push(m); if (m.t === "leave") c.leaves.push(m); if (m.t === "trefused") c.refused.push(m); if (m.t === "tag") c.tags.push(m.game); if (m.t === "seat") c.seats.push(m); };
+    await new Promise((r) => { c.ws.onopen = r; });
+    c.ws.send(JSON.stringify({ t: "hi", name: "Me", look: null })); await wait(200);
+    return c;
+  };
+  const me = await meet("&bots=1"), old = await meet("");
+  check(me.joins.length === idle && old.joins.length === 0, "a joiner that asks is told about them, an older game is not");
+  check((await status("lobby")).online === idle + 2, "real players count on top of the fake ones");
+  const stand = () => { const b = new DataView(new ArrayBuffer(20)); b.setUint8(0, 1); b.setFloat32(1, 40); b.setFloat32(9, 60); b.setUint8(19, 1); return b.buffer; };
+  await wait(1200);
+  check(me.news.length === 0, "they stand by until somebody real is in the world");
+  const feet = setInterval(() => me.ws.send(stand()), 200); await wait(5300);
+  check(me.news.length >= 4 && me.news.length <= 6 && old.news.length === 0, `about one message a second (${me.news.length} in 5 s, ${me.news.at(-1)?.byteLength} bytes)`);
+  const gaps = me.news.slice(1).map((n, i) => n.getFloat64(1) - me.news[i].getFloat64(1));
+  check(gaps.every((g) => g % 100 === 0 && g >= 900 && g <= 1100), "each picks up where the last one ended: " + gaps.join(" "));
+  const id = me.news.at(-1).getUint8(10), before = me.news.length;
+  me.ws.send(JSON.stringify({ t: "hit", to: id, yaw: 0, move: 0 })); await wait(80);
+  const fall = me.news.slice(before).find((n) => n.getUint8(9) === 1);
+  check(fall && fall.getUint8(10) === id && (fall.getUint8(12 + 14) & 16) !== 0, "one that is hit goes down at once, not at the next second");
+  const say = (m) => me.ws.send(JSON.stringify(m)), playing = () => me.tags.at(-1);
+  let asked = 0;
+  while (!playing() && asked < 20) { asked++; say({ t: "tinvite", to: id, x: 40, z: 60 }); await wait(2200); }
+  check(playing()?.players.join() === `${me.id},${id}` && me.refused.length === asked - 1, `one that is invited to tag joins in or says no (joined at invite ${asked})`);
+  await wait(3100); // nobody can be tagged right at the start
+  for (let i = 0; i < 20 && playing()?.it !== id; i++) { say({ t: "hit", to: id, yaw: 0, move: 0 }); await wait(200); }
+  check(playing()?.it === id, "punching it makes it \"it\"");
+  say({ t: "tgot", from: id }); await wait(100);
+  check(playing()?.it === id, "no tag backs");
+  await wait(3000); say({ t: "tgot", from: id }); await wait(100);
+  check(playing()?.it === me.id, "a punch it landed on us makes us \"it\"");
+  say({ t: "tquit" }); await wait(100);
+  check(playing() === null, "quitting ends the game");
+  const riding = (n) => { for (let o = 10, k = n.getUint8(9); k > 0; k--, o += 2 + n.getUint8(o + 1) * 16) if (((n.getUint8(o + 2 + 14) >> 2) & 3) && ((n.getUint8(o + 2 + (n.getUint8(o + 1) - 1) * 16 + 14) >> 2) & 3)) return n.getUint8(o); return 0; };
+  let ride = 0;
+  for (let i = 0; i < 900 && !me.seats.length; i++) { ride = riding(me.news.at(-1)); if (ride) say({ t: "board", to: ride }); await wait(100); }
+  check(me.seats[0]?.id === me.id && me.seats[0].on === ride, "one on a bike or scooter gives us a lift");
+  await wait(4000);
+  check(me.seats.length === 1, "and does not throw us off");
+  say({ t: "unboard" }); await wait(100);
+  check(me.seats.at(-1).on === 0, "until we get off");
+  clearInterval(feet); me.ws.close(); old.ws.close(); await wait(300);
+  const after = (await status("lobby")).online;
+  check(after >= 5 && after <= 10, "back to the fake players alone when everyone has gone");
+}
 
 process.exit(ok ? 0 : 1);

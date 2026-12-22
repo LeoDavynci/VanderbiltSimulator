@@ -1337,7 +1337,7 @@ export function buildKissamInterior(plan: KissamInteriorPlan = KISSAM_INTERIOR_P
     const [x, z] = gridPoint(g, p.at[0], p.at[1]);
     const [iu, iw] = inward(p);
     const [nx, nz] = gridPoint(g, iu, iw);
-    return { building: K.buildingId, name: p.label, x, z, y: K.elevation, nx, nz, width: p.width, height: p.height };
+    return { building: K.buildingId, name: p.id === "southLawn" ? "Exit to Warren arch" : p.label, x, z, y: K.elevation, nx, nz, width: p.width, height: p.height };
   });
 
   const lightsOf = (lv: Level): InteriorLayer["lights"] => {
@@ -1361,5 +1361,11 @@ export function buildKissamInterior(plan: KissamInteriorPlan = KISSAM_INTERIOR_P
     return { x, y: K.elevation, z, yaw: (g + best.spawnTurn) * RAD };
   };
 
-  return { ...b.L[0], seats: b.seats, lights: lightsOf(0), exits, spawn, storeys: [{ id: "2", ...b.L[1], lights: lightsOf(1) }], isolateLights: true };
+  return { ...b.L[0], seats: b.seats, lights: lightsOf(0), exits, spawn,
+    outsideFor(exit, doors) {
+      const index = exits.indexOf(exit);
+      if (plan.portals[index]?.id !== "southLawn") return;
+      return doors.find(d => Math.hypot(d.x - exit.x, d.z - exit.z) < 4);
+    },
+    storeys: [{ id: "2", ...b.L[1], lights: lightsOf(1) }], isolateLights: true };
 }

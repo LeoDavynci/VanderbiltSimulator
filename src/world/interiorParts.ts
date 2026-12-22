@@ -11,6 +11,8 @@ export interface InteriorLight { x: number; y: number; z: number; range: number;
 
 /** One lighting group of an interior: its meshes are lit only by its own lights when there are several groups. */
 export interface InteriorLayer {
+  /** Floors sharing an open stair or atrium can opt into a common visibility group. */
+  renderGroup?: string;
   solid: MeshData;
   detail: MeshData;
   glass: MeshData;
@@ -47,7 +49,7 @@ export interface InteriorBuild extends InteriorLayer {
   tintedWindows?: MeshData;
   clear?: MeshData; // see-through glass
   elevators?: InteriorElevator[];
-  decals?: { mesh: MeshData; size: number; paint: (ctx: CanvasRenderingContext2D) => void };
+  decals?: { surfaceFinish?:boolean; mesh: MeshData; size: number; paint: (ctx: CanvasRenderingContext2D) => void };
   shutter?: { initiallyOpen?: boolean; target: BuildingEntrance; mesh: MeshData; lift: number; seconds: number };
 }
 

@@ -1,8 +1,8 @@
 // Pure exterior parts for landmark-style buildings (see docs/building-reconstruction-guide.md section 3).
-// All parts are written into one vertex-colored MeshData, so they ride along with the roof mesh at no extra draw call.
+// Exterior parts share the roof mesh except for sides batched into a fitted masonry material.
 import { CONFIG } from "../core/config";
 import { openingStation, overlapsHeight, type FacadeOpening } from "./buildingFacadeOpenings";
-import { planGable, signedArea, tri, vert, type GablePlan, type MeshData, type Pt, type V } from "./buildingGeometry";
+import { offsetRing, addUnderside, addWallFace, type WallFinish, planGable, signedArea, tri, vert, type GablePlan, type MeshData, type Pt, type V } from "./buildingGeometry";
 
 const P = CONFIG.landmarkParts;
 type Rgba = readonly number[];
@@ -24,7 +24,7 @@ export function pointInRing(x: number, z: number, ring: readonly Pt[]): boolean 
 }
 
 /** Box rotated by yaw. An optional side emits only the requested local X face. */
-export function addBox(m: MeshData, cx: number, y0: number, cz: number, sx: number, sy: number, sz: number, yaw: number, c: Rgba, sideX?: -1 | 1): void {
+export function addBox(m: MeshData, cx: number, y0: number, cz: number, sx: number, sy: number, sz: number, yaw: number, c: Rgba, sideX?: -1 | 1, finish?: WallFinish): void {
   const s = Math.sin(yaw), co = Math.cos(yaw);
   const rx = (lx: number, lz: number) => cx + lx * co + lz * s;
   const rz = (lx: number, lz: number) => cz - lx * s + lz * co;
@@ -42,6 +42,10 @@ export function addBox(m: MeshData, cx: number, y0: number, cz: number, sx: numb
   ] : [sideFaces[sideX === 1 ? 0 : 1]!];
   for (const f of faces) {
     const n: V = [f.n[0] * co + f.n[2] * s, f.n[1], -f.n[0] * s + f.n[2] * co];
+    if (finish && !n[1]) {
+      addWallFace(finish, f.q.map(([lx, y, lz]) => [rx(lx, lz), y, rz(lx, lz)]), n);
+      continue;
+    }
     const ids = f.q.map(([lx, y, lz]) => vert(m, [rx(lx, lz), y, rz(lx, lz)], n, [0, 0], c));
     tri(m, ids[0]!, ids[1]!, ids[2]!, n);
     tri(m, ids[0]!, ids[2]!, ids[3]!, n);
@@ -76,10 +80,11 @@ export function addPyramid(m: MeshData, cx: number, y0: number, cz: number, half
     const l = Math.hypot(e[0], e[2]);
     const nx = e[2] / l, nz = -e[0] / l; // horizontal part of the outward normal (corners run counter-clockwise from above)
     const sl = Math.hypot(h, half);
-    const n: V = [(nx * h) / sl * -1, half / sl, (nz * h) / sl * -1];
+    const n: V = [(nx * h) / sl, half / sl, (nz * h) / sl];
     const ids = [a, b, apex].map((p) => vert(m, p, n, [0, 0], c));
     tri(m, ids[0]!, ids[1]!, ids[2]!, n);
   }
+  addUnderside(m, corners, c);
 }
 
 /** Spherical cap dome of base radius r and rise h. */
@@ -102,21 +107,34 @@ export function addDome(m: MeshData, cx: number, y0: number, cz: number, r: numb
   }
 }
 
-/** Raised band hugging the outside of a ring between y0 and y1, pushed out by `out` meters. */
+/** Raised band hugging the outside of a ring between y0 and y1, pushed out by `out` meters. Closed above, below and at its ends, and mitred at the corners. */
 export function addBand(m: MeshData, ring: readonly Pt[], y0: number, y1: number, out: number, c: Rgba, openings?: readonly FacadeOpening[]): void {
-  const sgn = signedArea(ring) > 0 ? 1 : -1;
+  const sgn = signedArea(ring) > 0 ? 1 : -1, corners = offsetRing(ring, out);
+  const quad = (points: V[], n: V): void => {
+    const q = points.map((p) => vert(m, p, n, [0, 0], c));
+    tri(m, q[0]!, q[1]!, q[2]!, n);
+    tri(m, q[0]!, q[2]!, q[3]!, n);
+  };
   for (let i = 0; i < ring.length; i++) {
     const [x0, z0] = ring[i]!, [x1, z1] = ring[(i + 1) % ring.length]!;
     const dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz);
     if (len < 1e-6) continue;
+    const [ax, az] = corners[i]!, [bx, bz] = corners[(i + 1) % ring.length]!;
     const n: V = [(sgn * dz) / len, 0, (-sgn * dx) / len];
-    const at = (distance: number, y: number): V =>
-      [x0 + dx / len * distance + n[0] * out, y, z0 + dz / len * distance + n[2] * out];
+    const wall = (distance: number, y: number): V => [x0 + dx / len * distance, y, z0 + dz / len * distance];
+    const at = (distance: number, y: number): V => {
+      if (distance === 0) return [ax, y, az];
+      if (distance === len) return [bx, y, bz];
+      const [x, , z] = wall(distance, y);
+      return [x + n[0] * out, y, z + n[2] * out];
+    };
     const draw = (left: number, right: number): void => {
       if (right - left < 1e-6) return;
-      const q = [at(left, y0), at(right, y0), at(right, y1), at(left, y1)].map((p) => vert(m, p, n, [0, 0], c));
-      tri(m, q[0]!, q[1]!, q[2]!, n);
-      tri(m, q[0]!, q[2]!, q[3]!, n);
+      quad([at(left, y0), at(right, y0), at(right, y1), at(left, y1)], n);
+      if (!out) return;
+      for (const [y, up] of [[y0, -1], [y1, 1]] as const) quad([wall(left, y), wall(right, y), at(right, y), at(left, y)], [0, up, 0]);
+      for (const [d, end, side] of [[left, 0, -1], [right, len, 1]] as const) if (d !== end)
+        quad([wall(d, y0), at(d, y0), at(d, y1), wall(d, y1)], [side * dx / len, 0, side * dz / len]);
     };
     if (!openings?.length) { draw(0, len); continue; }
     const cuts = openings.flatMap((opening): [number, number][] => {

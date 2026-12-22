@@ -14,7 +14,7 @@ const LAYERS = [
 /** Looping nature bed: daytime wind/birds from recordings, nighttime breeze and synthesized owls, silenced whenever the tab loses focus. */
 export class AmbientAudio implements System {
   readonly runWhenPaused = true;
-  private readonly els = LAYERS.map((l) => Object.assign(new Audio(l.src), { loop: true, preload: "auto" }));
+  private readonly els = LAYERS.map((l) => Object.assign(new Audio(l.src), { loop: true, preload: "none" }));
   private volume: number;
   private started = false;
   private focused = isTabAudioActive();

@@ -10,7 +10,7 @@ import { keyLabel } from "../core/input";
 import { hintId, hintsFor, type Hint, type HintCtx } from "./hintMath";
 import { Minimap, type MapPose } from "./mapView";
 
-export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string; zoom?: () => number; hintCtx?: () => HintCtx; online?: () => number | null }
+export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string; zoom?: () => number; hintCtx?: () => HintCtx; online?: () => number | null; notice?: () => string }
 
 // Bottom right key hints follow the situation (on foot, indoors, riding, flying, fun mode): see hintMath.ts. Always shown in the world.
 
@@ -48,6 +48,7 @@ export class Hud implements System {
     this.minimap = new Minimap(this.root, opts.pose);
     const top = el("div", "u-top", "", this.root);
     this.online.hidden = true;
+    this.online.setAttribute("role", "status");
     top.append(this.clock, this.weather, this.online);
     this.status.hidden = true;
     this.root.appendChild(this.status);
@@ -72,11 +73,11 @@ export class Hud implements System {
     const promptKey = el("kbd", "", "E", this.prompt);
     this.prompt.appendChild(promptText);
     this.root.appendChild(this.prompt);
-    let door = "", ride = "", seat = "", talk = "", talking = false, info = false;
+    let door = "", ride = "", seat = "", talk = "", race = "", talking = false, info = false;
     const showPrompt = (): void => {
       const sit = talking ? "" : talk || seat; // someone to talk to wins E over a free seat
-      const text = info ? sit || ride || door : door || sit || ride; // a door in reach wins E, unless it has nothing to press
-      promptKey.hidden = info && !sit && !ride;
+      const text = race || (info ? sit || ride || door : door || sit || ride); // standing in the race ring wins E // a door in reach wins E, unless it has nothing to press
+      promptKey.hidden = info && !sit && !ride && !race;
       if (text) promptText.textContent = text;
       this.prompt.classList.toggle("out", !text);
       this.prompt.classList.toggle("tappable", !!text && !promptKey.hidden);
@@ -116,6 +117,7 @@ export class Hud implements System {
       events.on("aboardTip", ({ text }) => { this.tip.replaceChildren(); this.tip.hidden = !text; if (text) { el("kbd", "", "E", this.tip); el("span", "", text, this.tip); } }),
       events.on("furniturePrompt", ({ text }) => { seat = text; showPrompt(); }),
       events.on("talkPrompt", ({ text, talking: on }) => { talk = text; talking = !!on; showPrompt(); }),
+      events.on("racePrompt", ({ text }) => { race = text; showPrompt(); }),
       events.on("ridePrompt", ({ text }) => { ride = text; showPrompt(); }),
       events.on("elevatorMenu", ({ floors }) => {
         if (floors.length) {
@@ -175,8 +177,11 @@ export class Hud implements System {
       this.weatherT = 1;
       this.weather.textContent = `${this.opts.weather().toUpperCase()} · ${formatDate(campusTime(Date.now(), CONFIG.time.zone))}`;
       const count = this.opts.online?.() ?? null; // null when not in a room, so no count to show
-      this.online.hidden = count === null;
-      if (count !== null) this.online.textContent = `${count} ONLINE`;
+      const notice = this.opts.notice?.() ?? "";
+      this.online.hidden = count === null && !notice;
+      this.online.classList.toggle("warn", !!notice);
+      const text = notice || `${count} ONLINE`;
+      if (this.online.textContent !== text) this.online.textContent = text; // it is read out when it changes
     }
     if (this.toastLeft > 0 && (this.toastLeft -= dt) <= 0) this.toast.classList.add("out");
   }

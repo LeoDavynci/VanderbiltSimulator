@@ -1,5 +1,6 @@
 import type { Pavement, Massing, Ramp, Slab, Volume } from "./buildingSpecs";
 import { STV_BEAMS, STV_BOULDERS, STV_CHEM_DOORS, STV_CHEM_SLABS, STV_CHEM_VOLUMES, STV_FENCES, STV_LIGHT_WIRES, STV_MATH_DECK, STV_MATH_DOOR, STV_MATH_SLABS, STV_MATH_VOLUMES, STV_PAVEMENTS, STV_SIGNS, STV_SLAB_PIER, STV_SPIRAL, STV_TABLES } from "./fitStevenson";
+import { BRYAN_BUILDING } from "./fitBryanBuilding";
 
 const flat = (u: Volume["u"], w: Volume["w"], eave: number, y0?: number): Volume =>
   ({ u, w, eave, roof: "flat", ...(y0 === undefined ? {} : { y0 }) });
@@ -1068,17 +1069,7 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
     ],
   },
 
-  "way/261715431": { // Bryan Building
-    grid: 59.8,
-    volumes: [
-      // The western view shows the low flat roof beside the taller neighboring buildings.
-      flat([-254.05, -224.15], [230.8, 266.5], 5.5),
-      flat([-224.15, -209.05], [238, 266.5], 5.6),
-      flat([-209.05, -193.65], [238, 250.1], 5.6),
-      flat([-243.5, -225.5], [242.5, 258], 6.4, 5.5),
-      flat([-225.5, -220.1], [247.2, 255.8], 6.8, 5.6),
-    ],
-  },
+  "way/261715431": BRYAN_BUILDING,
 
   "way/461630342": { // Science and Engineering Building and The Wond'ry
     grid: 8,

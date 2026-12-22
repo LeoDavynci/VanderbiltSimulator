@@ -3,6 +3,7 @@ import type { MountedAction } from "../player/mountedStrike";
 import { EmoteRelease, type PlayingEmote } from "../player/emotes";
 import { Color3, LinesMesh, Mesh, MeshBuilder, Vector3, type InstancedMesh, type Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
+import { speechBeats } from "./voiceMath";
 import { BODY_BACK } from "../vehicles/carPhysics";
 import { Avatar, vertexColorMaterial } from "../player/avatar";
 import { ragdollPose, restFor } from "../player/knock";
@@ -62,7 +63,7 @@ export class RemotePlayer {
   private squirrel: { rig: SquirrelRig; build: number; y: number } | null = null; // their squirrel, while they play as one
   private webTrack = newWebTrack(); private ropeMode = 0; private ropeT = 0; // web poses and flips; rope mode and seconds in it
 
-  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null, private heightAt: (x: number, z: number) => number = () => 0, private disguise: Disguise = null, readonly mobile = false) {
+  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null, private heightAt: (x: number, z: number) => number = () => 0, private disguise: Disguise = null, readonly mobile = false, readonly bot = false) {
     this.avatar = new Avatar(scene, (look ?? undefined) as Look | undefined, true, disguise);
     this.avatar.setVisible(false); // until the first snapshot says where
     this.tag = this.makeTag();
@@ -71,13 +72,16 @@ export class RemotePlayer {
 
   push(pose: NetPose, now: number): void { push(this.buf, { t: now, pose }); }
 
+  /** Forget what they were going to do from t on: they are doing something else. */
+  cancelFrom(t: number): void { while (this.buf.length && this.buf[this.buf.length - 1]!.t >= t) this.buf.pop(); }
+
   private makeTag(npc = false): Mesh {
     const shown = this.disguise ? disguiseName(this.disguise) : this.name;
     return makeNameTag(this.scene, npc ? `${this.id}npc` : `${this.id}${this.disguise ?? ""}`, npc ? npcName(shown) : shown, npc || this.disguise ? undefined : this.mobile ? "phone" : "laptop"); // a disguise or an NPC shows no device
   }
 
   /** Mouths a chat line. */
-  say(text: string): void { this.avatar.face.talk(text); }
+  say(text: string): void { this.avatar.face.talk(speechBeats(text, this.id)); }
 
   /** They left. Stand where they were, on foot, as an NPC with its own name plate. Null when they were never drawn: nothing to leave behind. */
   retire(now: number): NetPose | null {
@@ -112,7 +116,7 @@ export class RemotePlayer {
         wheels.push(n);
       }
     }
-    for (const m of root.getChildMeshes()) m.layerMask = CONFIG.render.sharedLayerMask | CONFIG.render.streetlightReceiverMask;
+    for (const m of root.getChildMeshes()) m.layerMask = CONFIG.render.sharedLayerMask;
     this.ride = { code, root, wheels };
   }
 
@@ -125,7 +129,7 @@ export class RemotePlayer {
   anchor: (() => { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode } | null) | null = null;
 
   update(dt: number, now: number, delayMs: number): void {
-    let s = sample(this.buf, now - delayMs, N.teleportM);
+    let s = sample(this.buf, now - delayMs, N.teleportM, N.stallMs);
     if (!s) return;
     const a = this.anchor?.() ?? null; // riding along: take the driver's pose, sit behind them
     if (a) s = { ...s, ...seatSpot(a.x, a.z, a.yaw, a.ride), y: a.y, yaw: a.yaw, speed: a.speed, ride: a.ride, grounded: true, slide: false, glide: false, squirrel: false };

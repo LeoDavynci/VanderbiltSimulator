@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-22",
+  "places": [
+    {
+      "name": "The Adelicia",
+      "buildings": ["relation/9110352"],
+      "score": 56,
+      "done": false,
+      "pushes": [
+        "Dec 22: feat/expand-play-area-and-fits (round 1 56/100 rubric-only; round 2 added 4-story north parking podium wing and east/north garage bays, rebuilt Grand Ave podium with 5 tall glass bays and flush 21.5 m piers plus 3 rooftop pergolas at 24.3 m, added glass terrace guardrail, expanded planters, sun loungers, central glazed clubhouse, rotunda awning and hedge, 18-floor tower pilasters and curved bow parapet, fixed awnings with tie rods; fixes applied, not re-scored)"
+      ]
+    }
+  ]
+}

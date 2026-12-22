@@ -1,4 +1,4 @@
-// Named Vanderbilt professor NPCs spawned within render distance of the player.
+// Made-up professor NPCs spawned within render distance of the player.
 // Each professor anchors to their department's home building, strolls nearby sidewalks (and occasionally
 // visits secondary department buildings), sits on nearby outdoor patio tables and benches, goes inside
 // their building (and appears inside when the building has a walkable interior), and displays a floating
@@ -12,9 +12,10 @@ import {
   pickInitialState, pickSpacedNode, pickSpacedSeat, professorLook, randRange,
   selectVisible, shuffleIndices, stepAlongRoute, type ProfState,
 } from "../npc/professorMath";
+import { ViewCone } from "../npc/viewCone";
 import type { ActorRef } from "../player/actorCue";
 import { Avatar } from "../player/avatar";
-import { advancePhase, avatarPose, strideLen, type AvatarState } from "../player/avatarAnim";
+import { advancePhase, avatarPose, smoothYaw, strideLen, type AvatarState } from "../player/avatarAnim";
 import { knockAt, launch, ragdollPose, restFor } from "../player/knock";
 import { mulberry32 } from "../props/ambientMath";
 import { sameSeat, type FurnitureSeat } from "../props/furnitureSeats";
@@ -69,6 +70,8 @@ interface ProfSim {
   vx: number;
   vz: number;
   startledUntil: number;
+  /** Who they turn to while a scene holds them. */
+  facing: { x: number; z: number } | null;
 }
 
 interface ProfVisual {
@@ -135,6 +138,7 @@ export class Professors implements System {
         vx: 0,
         vz: 0,
         startledUntil: -Infinity,
+        facing: null,
       };
     });
     // Shuffle each building's roster once per session so every professor can spawn randomly.
@@ -169,9 +173,12 @@ export class Professors implements System {
     return false;
   }
 
+  private seatOf(sim: ProfSim): FurnitureSeat | null {
+    return this.currentBuilding() ? sim.indoorSeat : (sim.state === "sit" ? sim.seat : null);
+  }
+
   private profY(sim: ProfSim): number {
-    const seat = this.currentBuilding() ? sim.indoorSeat : (sim.state === "sit" ? sim.seat : null);
-    return seat ? seat.y : this.heightAt(sim.x, sim.z);
+    return this.seatOf(sim)?.y ?? this.heightAt(sim.x, sim.z);
   }
 
   private nearest(
@@ -184,7 +191,8 @@ export class Professors implements System {
     for (const idx of this.visuals.keys()) {
       const sim = this.sims[idx]!;
       if (sim.ko >= 0) continue;
-      const dx = sim.x - x, dz = sim.z - z, d = Math.hypot(dx, dz);
+      const at = this.seatOf(sim) ?? sim; // indoors they are drawn on a chair, not where they left the path
+      const dx = at.x - x, dz = at.z - z, d = Math.hypot(dx, dz);
       if (d < near && allow(dx, dz, d, sim)) { best = sim; near = d; }
     }
     return best;
@@ -193,7 +201,9 @@ export class Professors implements System {
   /** Nearest standing professor in punch reach of feet at (x, y, z), if any. */
   inReach(x: number, y: number, z: number): { x: number; y: number; z: number } | null {
     const sim = this.nearest(x, z, (_dx, _dz, _d, s) => Math.abs(this.profY(s) - y) < CONFIG.colliders.personH);
-    return sim ? { x: sim.x, y: this.profY(sim), z: sim.z } : null;
+    if (!sim) return null;
+    const at = this.seatOf(sim) ?? sim;
+    return { x: at.x, y: this.profY(sim), z: at.z };
   }
 
   /** Bops the nearest visible professor in front of a punch from (x, z) facing yaw. */
@@ -529,6 +539,32 @@ export class Professors implements System {
     return { avatar: () => this.visuals.get(idx)?.avatar ?? null, busy: () => (sim?.ko ?? -1) >= 0, seated: () => sim?.state === "sit" || (sim?.state === "inside" && !!sim.indoorSeat) };
   }
 
+  /** The nearest professor someone at (x, y, z) could talk to by roster id, or -1. */
+  talkTarget(x: number, y: number, z: number, range: number, view?: { yaw: number; cos: number }, skip = -1): number {
+    return this.nearest(x, z, (dx, dz, d, s) => s.entry.id !== skip && Math.abs(this.profY(s) - y) < CONFIG.colliders.personH
+      && (!view || dx * Math.sin(view.yaw) + dz * Math.cos(view.yaw) >= view.cos * d), range)?.entry.id ?? -1;
+  }
+
+  /** Where professor id's head is. False when they are not drawn. */
+  headAt(id: number, out: { x: number; y: number; z: number }): boolean {
+    const idx = this.sims.findIndex((s) => s.entry.id === id), v = this.visuals.get(idx);
+    if (!v || this.sims[idx]!.ko >= 0) return false;
+    const sim = this.sims[idx]!, seat = this.seatOf(sim), at = seat ?? sim;
+    out.x = at.x; out.z = at.z;
+    out.y = this.profY(sim) + CONFIG.student.height * v.avatar.restScale * (seat ? K.seatedHead : 1);
+    return true;
+  }
+
+  /** Professor id turns to (x, z) for as long as a scene holds them. One who is sitting only turns their head. */
+  faceTo(id: number, x: number, z: number): void {
+    const sim = this.sims.find((s) => s.entry.id === id);
+    if (sim) sim.facing = { x, z };
+  }
+
+  private view = new ViewCone();
+  /** The most professors drawn at once. */
+  maxVisible: number = K.maxVisible;
+
   private createVisual(sim: ProfSim): ProfVisual {
     const avatar = new Avatar(this.scene, professorLook(sim.entry.id));
     avatar.setVisible(true);
@@ -559,7 +595,7 @@ export class Professors implements System {
       const limit = this.visuals.has(sim.idx) ? K.despawnRange : K.spawnRange;
       if (dist <= limit) candidates.push({ idx: sim.idx, dist });
     }
-    const want = new Set(selectVisible(candidates, K.maxVisible));
+    const want = new Set(selectVisible(candidates, this.maxVisible));
     this.wantedVisuals = want;
     for (const idx of this.visuals.keys()) if (!want.has(idx)) this.dropVisual(idx);
   }
@@ -661,9 +697,14 @@ export class Professors implements System {
       break;
     }
 
+    this.view.aim(this.scene);
     for (const [idx, v] of this.visuals) {
-      const sim = this.sims[idx]!;
-      const seat = insideBuilding ? sim.indoorSeat : (sim.state === "sit" ? sim.seat : null);
+      const sim = this.sims[idx]!, seen = !!v.avatar.acting || !!insideBuilding || this.view.sees(sim.x, this.heightAt(sim.x, sim.z), sim.z);
+      v.avatar.setVisible(seen);
+      if (!seen) { v.tag?.setEnabled(false); continue; }
+      const seat = this.seatOf(sim);
+      if (!v.avatar.acting) sim.facing = null;
+      else if (!seat && sim.facing) sim.yaw = smoothYaw(sim.yaw, Math.atan2(sim.facing.x - sim.x, sim.facing.z - sim.z), dt);
       const remaining = sim.startledUntil - this.time;
       const hop = remaining > 0 ? CONFIG.squirrelActions.startleHeight * Math.sin(Math.PI * remaining / CONFIG.squirrelActions.startleSec) : 0;
       if (sim.ko >= 0) {
@@ -681,7 +722,7 @@ export class Professors implements System {
         };
         v.avatar.apply(avatarPose(state), dt);
         v.avatar.place(seat.x, seat.y + hop, seat.z, seat.yaw);
-        if (v.tag) placeTag(this.scene, v.tag, seat.x, seat.y + hop + CONFIG.student.height * v.avatar.restScale * 0.78 + K.tagLift, seat.z, false, K.tagFadeStart, K.tagFadeEnd);
+        if (v.tag) placeTag(this.scene, v.tag, seat.x, seat.y + hop + CONFIG.student.height * v.avatar.restScale * K.seatedHead + K.tagLift, seat.z, false, K.tagFadeStart, K.tagFadeEnd);
       } else {
         const y = this.heightAt(sim.x, sim.z);
         v.avatar.apply(

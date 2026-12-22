@@ -2,6 +2,7 @@
 // shows a brief toast hint when spawned nearby, strolls the sidewalk graph, and pops a comedic line when approached.
 import type { Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
+import { speechBeats } from "./voiceMath";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import { barkAlpha } from "../npc/barkMath";
@@ -65,7 +66,7 @@ export class MrC implements System {
   private act(text: string): void {
     const listener = () => { const p = this.player(); return { x: p.x, y: this.heightAt(p.x, p.z) + CONFIG.avatar.cue.eyeY, z: p.z }; };
     this.talking = play(this.actor, talkScene("mrC", text, listener, this.lines++));
-    if (!this.talking) this.avatar?.face.talk(text);
+    if (!this.talking) this.avatar?.face.talk(speechBeats(text, 2));
   }
 
   private showLine(text: string): void {

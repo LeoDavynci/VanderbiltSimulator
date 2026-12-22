@@ -9,7 +9,7 @@ const base: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide
 const HEEL = new Vector3(0, -B.ankle, -G.heelBack), BALL = new Vector3(0, -B.ankle, G.ballFront);
 
 /** Walk the bare rig in a straight line for two cycles and record, per foot, the heel and ball in world space while that foot is planted. */
-function walk(speed: number, scale: number) {
+function walk(speed: number, scale: number, player: boolean) {
   const rig = new Avatar(new Scene(new NullEngine()), undefined, false), nodes = rig.root.getDescendants(false) as TransformNode[];
   rig.root.scaling.setAll(scale);
   const stride = strideLen(speed), dt = 1 / 240, duty = G.dutyWalk + (G.dutyRun - G.dutyWalk) * Math.min(1, Math.max(0, (speed - G.runBlend[0]) / (G.runBlend[1] - G.runBlend[0])));
@@ -17,7 +17,7 @@ function walk(speed: number, scale: number) {
   const out = [[], []] as { u: number; heel: Vector3; ball: Vector3 }[][];
   for (let t = 0; t < 2 * stride / speed; t += dt) {
     rig.place(0, 0, z, 0);
-    rig.apply(avatarPose({ ...base, speed, phase, stride, scale, time: t }));
+    rig.apply(avatarPose({ ...base, speed, phase, stride, scale, time: t, player }));
     rig.root.computeWorldMatrix(true);
     for (const n of nodes) n.computeWorldMatrix(true);
     rig.bones.foot.forEach((f, i) => {
@@ -60,7 +60,7 @@ describe("planted-foot gait", () => {
   });
   for (const [label, speed, scale] of [["crowd walk", 1.4, 1], ["walk", S.walk, 1], ["jog", 4.5, 1], ["sprint", S.sprint, 1], ["short walk", S.walk, 0.92], ["tall sprint", S.sprint, 1.08]] as const) {
     it(`${label}: planted feet do not slide or sink`, () => {
-      for (const all of walk(speed, scale)) {
+      for (const player of [false, true]) for (const all of walk(speed, scale, player)) {
         const start = all.findIndex((f, i) => i > 0 && f.u < all[i - 1]!.u), end = all.findIndex((f, i) => i > start && f.u < all[i - 1]!.u);
         const foot = all.slice(start, end); // one whole stance, strike to push off
         // The heel is planted from strike until it lifts; the ball from flat until push off.
@@ -72,25 +72,38 @@ describe("planted-foot gait", () => {
       }
     });
   }
+  it("the player drives the opposite arm and shoulder forward and bounces above the planted legs", () => {
+    for (const speed of [CONFIG.student.walk, S.sprint]) {
+      const phase = Math.PI / 2 + G.lag, state = { ...base, speed, phase };
+      const npc = avatarPose(state), strike = avatarPose({ ...state, player: true });
+      const pass = avatarPose({ ...state, player: true, phase: phase + Math.PI / 2 });
+      expect(strike.armR - strike.armL).toBeGreaterThan(npc.armR - npc.armL + 0.5);
+      expect(strike.lean).toBeGreaterThan(npc.lean + 0.06);
+      expect(strike.twist).toBeGreaterThan(0.05);
+      expect(strike.twist + strike.chestY).toBeLessThan(-0.2);
+      expect(pass.chestLift - strike.chestLift).toBeGreaterThan(0.05);
+      expect(strike.drop).toBe(npc.drop);
+    }
+  });
   it("a sprint has a flight phase and a walk never does", () => {
     const air = (speed: number) => { const d = G.dutyWalk + (G.dutyRun - G.dutyWalk) * Math.min(1, Math.max(0, (speed - G.runBlend[0]) / (G.runBlend[1] - G.runBlend[0]))); return d < 0.5; };
     expect(air(S.sprint)).toBe(true);
     expect(air(S.walk)).toBe(false);
   });
-  it("standing feet stay under the hips while the weight shifts and the head looks around", () => {
+  it.each([false, true])("standing feet stay planted through weight shifts and glances (player %s)", (player) => {
     const rig = new Avatar(new Scene(new NullEngine()), undefined, false), nodes = rig.root.getDescendants(false) as TransformNode[];
     const ankles: Vector3[][] = [[], []];
     let shifted = 0, looked = 0;
     for (let t = 0; t < 20; t += 0.25) {
-      const p = avatarPose({ ...base, time: t, idleT: t });
+      const p = avatarPose({ ...base, time: t, idleT: t, player, noStretch: player });
       shifted = Math.max(shifted, Math.abs(p.hipX)); looked = Math.max(looked, Math.abs(p.look));
       rig.apply(p);
       rig.root.computeWorldMatrix(true);
       for (const n of nodes) n.computeWorldMatrix(true);
       rig.bones.foot.forEach((f, i) => ankles[i]!.push(Vector3.TransformCoordinates(BALL, f.getWorldMatrix())));
     }
-    expect(shifted).toBeGreaterThan(0.02);
-    expect(looked).toBeGreaterThan(0.2);
+    expect(shifted).toBeGreaterThan(player ? 0.03 : 0.02);
+    expect(looked).toBeGreaterThan(player ? 0.5 : 0.2);
     for (const a of ankles) expect(drift(a).slide).toBeLessThan(0.01);
   });
   it("a long idle stretches, a crosswalk wait looks both ways, a talker gestures", () => {

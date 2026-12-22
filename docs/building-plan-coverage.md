@@ -8,10 +8,10 @@ Excluded after demolition: Community Partnership House, Hospital block on the Ji
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 156 |
+| Existing landmark massing | 166 |
 | Individually reviewed LiDAR drafts | 45 |
-| Automatic LiDAR fit | 675 |
-| OSM footprint fallback | 403 |
+| Automatic LiDAR fit | 672 |
+| OSM footprint fallback | 396 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -25,18 +25,18 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | F4 | 5 |
 | F5 | 3 |
 | F6 | 37 |
-| F7 | 789 |
+| F7 | 788 |
 | F8 | 18 |
-| F9 | 171 |
+| F9 | 172 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 198 |
-| name | 183 |
+| landmark | 208 |
+| name | 177 |
 | type | 80 |
-| zone | 818 |
+| zone | 814 |
 
-Landmark recipes: 198. Buildings flagged needsPhoto: 302.
+Landmark recipes: 208. Buildings flagged needsPhoto: 297.
 
 ## Largest named footprint fallbacks
 
@@ -45,16 +45,10 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Name | OSM id | Footprint area (m²) |
 |---|---|---|
 | TriStar Centennial Medical Center | way/633809100 | 18268 |
-| Centennial Sportsplex | way/544658961 | 13176 |
 | Beaman Student Life Center/Curb Event Center | way/543960033 | 11413 |
-| Aertson Midtown | way/558056308 | 4054 |
-| Caterpillar Financial Center | way/592153817 | 3974 |
-| The Adelicia | relation/9110352 | 3928 |
 | The Morris Apartments | way/575904277 | 3819 |
-| Homewood Suites by Hilton Nashville Vanderbilt | way/662260823 | 3057 |
 | Jack C. Massey College of Business | way/543948936 | 2821 |
 | The Moore Building | way/1115328363 | 2669 |
-| Kimpton Aertson Hotel | way/558056309 | 2618 |
 | Embassy Suites by Hilton Nashville at Vanderbilt | way/592153795 | 2279 |
 | Moxy Nashville Vanderbilt Area | way/301635501 | 2080 |
 | University Square Condos | way/592153812 | 1942 |
@@ -64,6 +58,12 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | FISI Building | way/592153794 | 1503 |
 | Belmont Mansion | way/543948934 | 1235 |
 | Centennial Event Shelter | way/490448785 | 903 |
+| Heron Hall | way/543948939 | 876 |
+| Potter Hall | way/543960019 | 798 |
+| Freeman Hall | way/543948937 | 761 |
+| Park Police Station | way/490448839 | 711 |
+| Fidelity Hall | way/543948935 | 705 |
+| Americana Apartments | way/450607577 | 625 |
 
 ## Named buildings that still need a reference photo before detailed modeling
 
@@ -77,7 +77,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Belmont Mansion | way/543948934 | F9 | family default |
 | Belmont Store | way/543960022 | F9 | family default |
 | Biological Sciences Building/Medical Research Building III | way/544597154 | F6 | family default |
-| Bishop Joseph Johnson Center | way/544597161 | F3 | bishop-johnson |
 | Blakemore House | way/780388689 | F9 | family default |
 | Cathedral of the Incarnation | way/543962489 | F11 | family default |
 | Children's Hospital at Vanderbilt | way/370044426 | F6 | childrens |
@@ -93,6 +92,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Embassy Suites by Hilton Nashville at Vanderbilt | way/592153795 | F9 | family default |
 | Fidelity Hall | way/543948935 | F9 | family default |
 | Fifth Third Bank | way/544658933 | F9 | family default |
+| First Bank Stadium | way/187083441 | F8 | firstbank-stadium |
 | FISI Building | way/592153794 | F9 | family default |
 | Freeman Hall | way/543948937 | F9 | family default |
 | Gabhart Student Center | way/543948945 | F9 | family default |
@@ -107,10 +107,8 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Hitch Building | way/543948929 | F9 | family default |
 | Hobbs Laboratory | way/544597182 | F4 | hobbs |
 | Holiday Inn Nashville-Vanderbilt (Downtown) | way/765336722 | F9 | holiday-inn |
-| Homewood Suites by Hilton Nashville Vanderbilt | way/662260823 | F9 | family default |
 | Jack C. Massey College of Business | way/543948936 | F9 | family default |
 | Kennedy Center | way/544597179 | F2 | kennedy-center |
-| Kimpton Aertson Hotel | way/558056309 | F9 | family default |
 | Leu Center for the Visual Arts | way/723292108 | F9 | family default |
 | Lewis House | way/544413646 | F6 | lewis-house |
 | Lila D. Bunch Library | way/543960020 | F9 | family default |
@@ -136,7 +134,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Pembroke Hall | way/543948931 | F9 | family default |
 | Police Building | way/773568511 | F9 | family default |
 | Potter Hall | way/543960019 | F9 | family default |
-| Power House | way/544662573 | F3 | power-house |
 | Private Residence/Staff Apartment | way/1389195623 | F10 | staff-apartment |
 | Rand Hall | way/1465205768 | F4 | rand |
 | RCA Label Group | way/544662596 | F9 | family default |
@@ -173,7 +170,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Vaughn Home | way/544597162 | F1 | vaughn-house |
 | Veterans Administration | relation/10268615 | F11 | family default |
 | Werthan Building | way/544597155 | F2 | werthan |
-| Wesley Place Retail | way/544597194 | F9 | family default |
 | Whiteman Chapel | way/558056306 | F11 | family default |
 | Wilson Hall | way/544413702 | F1 | wilson-hall |
 | Wilson Music Building | way/543948933 | F3 | wilson-music |

@@ -204,3 +204,15 @@ Round 1 scored 76 (rubric only). Round 2 applied the fixes and was not re-scored
 ## Medical Center Drive, Garland and Stevenson Center Lane
 
 See [Medical Center Drive and the Garland walk](fit-reports/medical-drive.md) for the hospital corridor, plaza sculptures, Eskind, Langford, McTyeire and the Center for Student Wellbeing. The report lists the comparison views, source dates and remaining estimates.
+
+## Power House, 24th Avenue Plant and Bryan Building (2026-12-22)
+
+The three exteriors share a 60 degree grid in `shared/plantKit.ts`. LiDAR sets the roof heights. October 2025 Google Earth views locate the cooling tower, pipe bridge and open switchyard. Street View supplied the alley and 24th Avenue facades. The Bryan garden view dates to 2013, so the model omits the old smokestack.
+
+Round one scored [Power House](fit-reports/power-house.md) 82/100, [24th Avenue Plant](fit-reports/plant-west.md) 81/100 and [Bryan Building](fit-reports/bryan-building.md) 80/100. The second round was not re-scored.
+
+## Bishop Joseph Johnson Center and utility approaches (2026-12-22)
+
+[The Johnson Center](fit-reports/bishop-johnson.md) retains the original wing heights. [Vanderbilt's porch photograph](https://cdn.vanderbilt.edu/vu-URL/wp-content/uploads/sites/108/2019/03/19202151/BCC-134.jpg) informed the porch, front gable and windows. The new model replaces a spurious tower with the flat roof visible in the overhead view. The original scored 42/100.
+
+At the utility buildings, the plant gates now start closed, the cooling tower supports clear the diagonal drive and a brick walk leads to the Bryan garden door. Press E on foot at the drive, pedestrian gate or east lane to enter or leave. Each gate closes after the player moves away. The four refinements were not re-scored.

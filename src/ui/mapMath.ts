@@ -44,7 +44,7 @@ export function centroid(poly: readonly (readonly [number, number])[]): { x: num
   return { x: x / poly.length, z: z / poly.length };
 }
 
-export interface OtherPlayer { id: number; name: string; x: number; z: number; mobile?: boolean } // mobile: they play on a phone; unset for the Chancellor and Mr. C
+export interface OtherPlayer { id: number; name: string; x: number; z: number; mobile?: boolean; tag?: boolean } // tag: in our tag game, drawn red. mobile: they play on a phone; unset for the Chancellor and Mr. C
 
 /** Where a point shows on the minimap of radius radiusM turned by rot: offset in the unit rounded square with corner radius `corner` (x right, y down, 1 is the rim; corner 1 is a circle), pinned to the rim with `far` set when it is out of range. */
 export function minimapOffset(dx: number, dz: number, rot: number, radiusM: number, corner = 1): { x: number; y: number; far: boolean } {
@@ -54,7 +54,8 @@ export function minimapOffset(dx: number, dz: number, rot: number, radiusM: numb
 }
 
 /** A steady colour per player id, so a dot on the map is the same one every time. */
-export const playerColor = (id: number): string => `hsl(${(id * 137.5) % 360} 80% 55%)`;
+export const playerHue = (id: number): number => (id * 137.5) % 360;
+export const playerColor = (id: number): string => `hsl(${playerHue(id)} 80% 55%)`;
 
 // ---- Squircle (superellipse) shape of the HUD minimap: |x|^n + |y|^n = 1. n 2 is the old circle, larger n squares the corners. ----
 

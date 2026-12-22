@@ -7,7 +7,8 @@ const CELL = 24;
 
 /** onRoad(x, z, margin): inside any road at least minWidth wide, grown by margin meters (negative shrinks it). */
 export function roadTest(roads: readonly Road[], minWidth = 0): (x: number, z: number, margin?: number) => boolean {
-  const cells = new Map<string, { ax: number; az: number; bx: number; bz: number; half: number }[]>();
+  const key = (cx: number, cz: number): number => cx * 100003 + cz;
+  const cells = new Map<number, { ax: number; az: number; bx: number; bz: number; half: number }[]>();
   for (const r of roads) {
     if (r.width < minWidth) continue;
     const half = r.width / 2;
@@ -15,15 +16,20 @@ export function roadTest(roads: readonly Road[], minWidth = 0): (x: number, z: n
       const [ax, az] = r.points[i - 1]!, [bx, bz] = r.points[i]!;
       for (let cx = Math.floor((Math.min(ax, bx) - half - 2) / CELL); cx <= Math.floor((Math.max(ax, bx) + half + 2) / CELL); cx++)
         for (let cz = Math.floor((Math.min(az, bz) - half - 2) / CELL); cz <= Math.floor((Math.max(az, bz) + half + 2) / CELL); cz++) {
-          const k = `${cx},${cz}`;
+          const k = key(cx, cz);
           (cells.get(k) ?? cells.set(k, []).get(k)!).push({ ax, az, bx, bz, half });
         }
     }
   }
-  return (x, z, margin = 0) => (cells.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? []).some(({ ax, az, bx, bz, half }) => {
-    const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
-    return Math.hypot(x - ax - dx * t, z - az - dz * t) < half + margin;
-  });
+  return (x, z, margin = 0) => { // everyone on foot asks this every frame, so it makes no garbage
+    const near = cells.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));
+    if (near) for (let i = 0; i < near.length; i++) {
+      const { ax, az, bx, bz, half } = near[i]!, dx = bx - ax, dz = bz - az, reach = half + margin;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), ox = x - ax - dx * t, oz = z - az - dz * t;
+      if (reach > 0 && ox * ox + oz * oz < reach * reach) return true;
+    }
+    return false;
+  };
 }
 
 /** The pieces of a polyline that are not on the road, sampled every `step` meters. */

@@ -51,9 +51,9 @@ export function addCourtFinish(m: MeshData, grid: number, court: Court, top: num
 // two-sided canvas in the building's existing draw-only detail mesh.
 export function addCafeTable(m: MeshData, grid: number, seat: Table, y: number): void {
   const [x, z] = gridPoint(grid, seat.u, seat.w);
-  const detail = detailOf(m), frame = M.tones[seat.tone];
+  const detail = detailOf(m), frame = seat.arms ? C.bronze : M.tones[seat.tone];
   const { height, seatHeight, backHeight } = M.patioTable;
-  const mesh = seat.cafe ? frame : C.mesh;
+  const mesh = seat.arms ? C.weave : seat.cafe ? frame : C.mesh;
   const at = (angle: number, r: number, h: number, side = 0): GridPoint3 => [
     seat.u + Math.cos(angle) * r - Math.sin(angle) * side,
     seat.w + Math.sin(angle) * r + Math.cos(angle) * side, y + h,
@@ -73,6 +73,12 @@ export function addCafeTable(m: MeshData, grid: number, seat: Table, y: number):
     addBox(m, sx, y + seatHeight, sz, C.seatWidth, C.tube, C.seatDepth, yaw, mesh);
     for (const side of [-1, 1]) {
       const edge = side * C.seatWidth / 2;
+      if (seat.arms) {
+        const rail = seatHeight + backHeight * 0.59;
+        const front = at(a, r - 0.15, rail, edge);
+        bar(front, at(a, r - 0.07, seatHeight, edge));
+        bar(front, at(a, back + C.backLean * 0.59, rail, edge));
+      }
       const ankle = at(a, r, C.foot, edge);
       bar(at(a, 0, C.foot), ankle);
       bar(ankle, at(a, r, seatHeight, edge));

@@ -16,8 +16,8 @@ const VARIETY = {
   var_garage: ["glass", "band"],
   var_storefront: ["stone", "shopfront"],
 } as const;
-export type WallKind = keyof typeof VARIETY | "brick_alumni_lawn_plain" | "brick_alumni_lawn" | "brick_student_center" | "brick_wilson" | "brick_wilson_windows" | "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_alumni_wing" | "brick_alumni_core" | "brick_calhoun" | "brick_calhoun_plain" | "limestone_calhoun" | "brick_fgh" | "brick_fgh_tower" | "brick_fgh_ground" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "brick_buttrick" | "concrete" | "limestone" | "brick_stevenson" | "brick_stevenson_math" | "brick_stevenson_chem" | "concrete_stevenson_chem" | "brick_stevenson_top" | "brick_stevenson_strip" | "brick_stevenson_plain" | "concrete_stevenson_ground" | "concrete_mrb" | "stone_stevenson_stair" | "brick_paint_pink" | "brick_garage_paint" | "brick_garage_tan" | "siding_grey" | "siding_tan" | "siding_tan_black" | "siding_tan_grid" | "siding_tan_band" | "siding_red" | "stucco_salmon" | "greek_west_stone" | "greek_west_buff"
-  | "greek_vandy_paint" | "brick_owen" | "brick_owen_slit" | "brick_owen_top" | "brick_owen_ribbon" | "brick_owen_hall" | "stone_owen" | "glass_owen" | "glass_owen_white" | "brick_owen_plain" | "stone_owen_plain" | "glass_owen_plain" | "brick_kirkland" | "brick_kirkland_top" | "stone_kirkland" | "brick_kirkland_plain" | "stone_kirkland_plain" | "brick_garland_plain"
+export type WallKind = "brick_warren" | keyof typeof VARIETY | "brick_alumni_lawn_plain" | "brick_alumni_lawn" | "brick_student_center" | "brick_wilson" | "brick_wilson_windows" | "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_alumni_wing" | "brick_alumni_core" | "brick_calhoun" | "brick_calhoun_plain" | "limestone_calhoun" | "brick_fgh" | "brick_fgh_tower" | "brick_fgh_ground" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "brick_buttrick" | "concrete" | "limestone" | "brick_stevenson" | "brick_stevenson_math" | "brick_stevenson_chem" | "concrete_stevenson_chem" | "brick_stevenson_top" | "brick_stevenson_strip" | "brick_stevenson_plain" | "concrete_stevenson_ground" | "concrete_mrb" | "stone_stevenson_stair" | "brick_paint_pink" | "brick_garage_paint" | "brick_garage_tan" | "siding_grey" | "siding_tan" | "siding_tan_black" | "siding_tan_grid" | "siding_tan_band" | "siding_red" | "stucco_salmon" | "greek_west_stone" | "greek_west_buff"
+  | "greek_vandy_paint" | "brick_owen" | "brick_owen_slit" | "brick_owen_top" | "brick_owen_ribbon" | "brick_owen_hall" | "stone_owen" | "glass_owen" | "glass_owen_white" | "brick_owen_plain" | "stone_owen_plain" | "glass_owen_plain" | "brick_kirkland" | "brick_kirkland_top" | "stone_kirkland" | "brick_kirkland_plain" | "stone_kirkland_plain" | "brick_garland_plain" | "brick_garland_pavilion" | "brick_garland_hall" | "stone_garland"
   | "stone_law" | "stone_law_north" | "brick_law" | "brick_law_plain" | "brick_law_tower" | "stone_law_base"
   | "brick_divinity" | "brick_divinity_plain" | "brick_buttrick_plain" | "brick_divinity_aisle" | "brick_divinity_small" | "brick_benton_pierced"
   | "brick_benson" | "brick_benson_base" | "brick_benson_plain" | "brick_oldcentral"
@@ -33,13 +33,25 @@ export type WallKind = keyof typeof VARIETY | "brick_alumni_lawn_plain" | "brick
   | "brick_nphc_buff" | "brick_nphc_brown"
   | "brick_schulman_plain" | "metal_schulman"
   | "brick_zerfoss"
-  | "brick_mcn" | "brick_mcn_pair" | "brick_mcn_plain" | "glass_mcn";
+  | "brick_mcn" | "brick_mcn_pair" | "brick_mcn_plain" | "glass_mcn"
+  | "baker_tower" | "baker_lower" | "baker_top" | "baker_plain" | "baker_ground"
+  | "cat_podium" | "cat_podium_plain" | "cat_tower" | "cat_glass" | "cat_plain"
+  | "wesley_brick" | "wesley_retail" | "wesley_garage" | "wesley_cream_plain" | "wesley_apt"
+  | "aertson_base" | "aertson_brick" | "aertson_cream" | "aertson_plain" | "aertson_slate"
+  | "kimpton_greige" | "kimpton_glass" | "kimpton_white"
+  | "we2525_stone" | "we2525_brick" | "we2525_retail" | "we2525_plain"
+  | "homewood_brick" | "homewood_cream" | "homewood_base"
+  | "adelicia_podium" | "adelicia_glass" | "adelicia_plain"
+  | keyof typeof FS.plantWalls
+  | "sportsplex_brick" | "sportsplex_metal" | "sportsplex_sage";
 export type TrimKind = "white" | "stone" | "glass" | "cream"; // cream: opt-in (Benson)
-export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameStrip" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen" | "recGroup" | "recRibbon" | "recBay" | "recGrid" | "branscomb" | "breeze" | "louver";
+export type WindowStyle = "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameStrip" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen" | "recGroup" | "recRibbon" | "recBay" | "recGrid" | "branscomb" | "breeze" | "louver" | "bakerWin" | "bakerSlot" | "bakerTop" | "catRibbon" | "catGlass" | "catPodium" | "wesleyDeck" | "wesleyShop" | "wesleyApt" | "aertsonShop" | "aertsonWin" | "aertsonMansard" | "kimptonWin" | "kimptonGlass" | "we2525Win" | "we2525Shop" | "homewoodWin" | "homewoodBay" | "adeliciaWin" | "adeliciaGlass";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 export function masonryTexture(wall: WallKind) {
+  if (wall === "brick_warren") return CONFIG.warrenCourtyard.brick;
   if (wall === "greek_west_stone") return { size: F.texSize, width: 6, height: 5.5 };
+  if (wall === "brick_garland_pavilion" || wall === "brick_garland_hall" || wall === "stone_garland") return F.garlandMasonry;
   return wall === "brick_nphc_buff" || wall === "brick_nphc_brown" || wall === "brick_alumni_lawn_plain" || wall === "brick_student_center" || wall === "brick_wilson" || wall === "brick_rothschild" || wall === "brick_mayfield" || wall === "brick_peabody_plain" || wall === "brick_paint_pink" || wall === "brick_garage_paint" ? F.rothschildMasonry : undefined;
 }
 
@@ -50,6 +62,7 @@ export function wallPalette(wall: WallKind) {
 
 /** Collapse the spec vocabulary into the few facade textures we draw. Family picks the window style; trim is normalised per style to keep the material count small. */
 export function facadeKey(wall: string, trim: string, family?: string): FacadeKey {
+  if (wall === "brick_warren") return { wall, trim: "stone", style: "none" };
   if (wall in VARIETY) { const w = wall as keyof typeof VARIETY; return { wall: w, trim: VARIETY[w][0], style: VARIETY[w][1] }; }
   if (wall === "brick_alumni_lawn") return { wall, trim: "white", style: "casement" };
   if (wall === "brick_wilson_windows") return { wall, trim: "stone", style: "wilson" };
@@ -136,11 +149,53 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (wall === "brick_mcn_pair") return { wall, trim: "white", style: "pair" }; // the same brick with paired white framed windows
   if (wall === "brick_mcn_plain") return { wall, trim: "stone", style: "none" }; // blank brick and fitted openings
   if (wall === "glass_mcn") return { wall, trim: "white", style: "owenGrid" }; // pale green curtain wall of the tower
+  // opt-in Baker Building (white precast finned tower)
+  if (wall === "baker_tower") return { wall, trim: "glass", style: "bakerWin" };
+  if (wall === "baker_lower") return { wall, trim: "glass", style: "bakerSlot" };
+  if (wall === "baker_top") return { wall, trim: "glass", style: "bakerTop" };
+  if (wall === "baker_plain") return { wall, trim: "stone", style: "none" };
+  if (wall === "baker_ground") return { wall, trim: "glass", style: "shopfront" };
+  // opt-in Caterpillar Financial Center (red-brown brick podium, white precast + reflective sky-blue curtain-glass tower)
+  if (wall === "cat_podium") return { wall, trim: "glass", style: "catPodium" };
+  if (wall === "cat_podium_plain") return { wall, trim: "stone", style: "none" };
+  if (wall === "cat_tower") return { wall, trim: "glass", style: "catRibbon" };
+  if (wall === "cat_glass") return { wall, trim: "glass", style: "catGlass" };
+  if (wall === "cat_plain") return { wall, trim: "stone", style: "none" };
+  // opt-in Wesley Place Retail (red brick retail podium, cream open-air garage decks, pale rooftop apartments)
+  if (wall === "wesley_brick") return { wall, trim: "stone", style: "none" };
+  if (wall === "wesley_retail") return { wall, trim: "glass", style: "wesleyShop" };
+  if (wall === "wesley_garage") return { wall, trim: "glass", style: "wesleyDeck" };
+  if (wall === "wesley_cream_plain") return { wall, trim: "stone", style: "none" };
+  if (wall === "wesley_apt") return { wall, trim: "glass", style: "wesleyApt" };
+  // opt-in Aertson Midtown
+  if (wall === "aertson_base") return { wall, trim: "glass", style: "aertsonShop" };
+  if (wall === "aertson_brick" || wall === "aertson_cream") return { wall, trim: "glass", style: "aertsonWin" };
+  if (wall === "aertson_slate") return { wall, trim: "white", style: "aertsonMansard" };
+  if (wall === "aertson_plain") return { wall, trim: "stone", style: "none" };
+  // opt-in Kimpton Aertson Hotel
+  if (wall === "kimpton_greige") return { wall, trim: "glass", style: "kimptonWin" };
+  if (wall === "kimpton_glass") return { wall, trim: "glass", style: "kimptonGlass" };
+  if (wall === "kimpton_white") return { wall, trim: "stone", style: "none" };
+  // opt-in 2525 West End
+  if (wall === "we2525_stone" || wall === "we2525_brick") return { wall, trim: "glass", style: "we2525Win" };
+  if (wall === "we2525_retail") return { wall, trim: "glass", style: "we2525Shop" };
+  if (wall === "we2525_plain") return { wall, trim: "stone", style: "none" };
+  // opt-in Homewood Suites
+  if (wall === "homewood_brick") return { wall, trim: "stone", style: "homewoodWin" };
+  if (wall === "homewood_cream" || wall === "homewood_base") return { wall, trim: "glass", style: "homewoodBay" };
+  // opt-in The Adelicia
+  if (wall === "adelicia_podium") return { wall, trim: "glass", style: "adeliciaWin" };
+  if (wall === "adelicia_glass") return { wall, trim: "glass", style: "adeliciaGlass" };
+  if (wall === "adelicia_plain") return { wall, trim: "stone", style: "none" };
+  if (wall in FS.plantWalls) return { wall: wall as keyof typeof FS.plantWalls, trim: "stone", style: "none" }; // opt-in: power plant cluster, no windows (openings are fitted)
+  // opt-in Centennial Sportsplex
+  if (wall === "sportsplex_brick" || wall === "sportsplex_metal" || wall === "sportsplex_sage") return { wall, trim: "stone", style: "none" };
   if (wall === "brick_zerfoss") return { wall, trim: "stone", style: "none" }; // opt-in: Zerfoss Health Center red brick, fitted openings only
   if (wall === "glass_mcgugin") return { wall, trim: "glass", style: "curtain" }; // entrance curtain wall, dark mullions on blue grey glass
   if (wall === "brick_stevenson_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Stevenson Chemistry brick, windows are fitted
   if (wall === "brick_stevenson_strip") return { wall, trim: "stone", style: "frameStrip" }; // opt-in: Stevenson slab and Molecular Biology, thin concrete lines and a low window strip per storey
   if (wall === "brick_garland_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Garland Hall addition brick pavilion, plain coursed brick, fitted slot windows only
+  if (wall === "brick_garland_pavilion" || wall === "brick_garland_hall" || wall === "stone_garland") return { wall, trim: "stone", style: "none" }; // opt-in: Garland Hall Flemish bond bricks and cream ashlar base (src/world/garlandMasonry.ts)
   if (wall === "brick_divinity") return { wall, trim: "stone", style: "punched" }; // opt-in: Divinity School, dark brick with small pale-framed windows
   if (wall === "brick_buttrick_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Buttrick Hall plain brick, warmer and lighter than Divinity (sunlit Street View)
   if (wall === "brick_divinity_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Divinity School plain brick (tower, gable ends, blank bays)

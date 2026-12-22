@@ -86,8 +86,8 @@ export class Geo {
 
   toMesh(name: string, scene: Scene, mat: StandardMaterial): Mesh {
     const m = new Mesh(name, scene), data = new VertexData();
-    data.positions = this.pos; data.normals = this.nrm; data.colors = this.col;
-    data.indices = Array.from({ length: this.pos.length / 3 }, (_, i) => i);
+    data.positions = new Float32Array(this.pos); data.normals = new Float32Array(this.nrm); data.colors = new Float32Array(this.col); // Babylon keeps these, at half the size of plain arrays
+    data.indices = Uint32Array.from({ length: this.pos.length / 3 }, (_, i) => i);
     data.applyToMesh(m);
     m.material = mat;
     m.isPickable = false;

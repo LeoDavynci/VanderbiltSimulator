@@ -69,8 +69,13 @@ export function guideSteps(k: GuideKeys): readonly GuideStep[] {
     },
     {
       id: "map", title: "Find your way",
-      body: [`Press [${k.map}] to open the map and see where you are on campus.`, "Press [J] for today's race between two buildings, on foot."],
+      body: [`Press [${k.map}] to open the map and see where you are on campus.`, "For today's speed runs, walk into a green ring marked on the map and press [E].", "Online, walk up to a player and press [O] to play tag."],
       figures: [{ kind: "keys", keys: [k.map], caption: "Open map" }, { kind: "map", caption: "Map" }],
+    },
+    {
+      id: "talk", title: "Talk to people",
+      body: ["Walk up to a student or professor and press [E] to talk.", "Press [1] or [2] to choose a reply. Walk away to end the conversation."],
+      figures: [{ kind: "keys", keys: ["E"], caption: "Talk" }, { kind: "keys", keys: ["1", "2"], caption: "Choose a reply" }],
     },
     {
       id: "pause", title: "Take a break",

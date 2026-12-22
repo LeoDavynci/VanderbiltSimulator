@@ -15,7 +15,7 @@ import { resolveTier, tierSettings } from "../systems/quality";
 import { defaultRenderDistance, renderScale, TIERS, type Tier } from "../systems/qualityMath";
 import { DISGUISE_IDS, disguiseName, type Disguise } from "../player/disguise";
 import { isTouchDevice, safeRequestPointerLock } from "./touch";
-import { el, uiRoot } from "./dom";
+import { el, uiBox } from "./dom";
 import { formatDistance } from "./waypointMath";
 import type { SyncState } from "../systems/stats";
 import type { Account } from "../core/account";
@@ -44,6 +44,7 @@ export interface MenuHost {
   backdrop(on: boolean): void; // title screen camera
   front(on: boolean): void; // character screen camera
   orbit(turn: number, tip: number, zoom: number, panX: number, panY: number): void;
+  frame(x: number, y: number, h: number): void; // Walker.frameFront
   look(l: Look): void;
   preview(face: "smile" | "talk"): void; // the character screen's avatar acts, only here
   multiplayer: { state(): LobbyState; count(): Promise<number | null>; join(): void; leave(): void };
@@ -57,6 +58,7 @@ export interface MenuHost {
   sky?: { hour(): number; weather(): WeatherKind | null; setHour(h: number): void; setWeather(k: WeatherKind | null): void };
   /** Admins only: pose as the Chancellor or Mr. C (null: your own look). */
   disguise?: { current(): Disguise; set(d: Disguise): void };
+  race: NonNullable<Parameters<typeof buildWorldMap>[0]["race"]>;
   waypoint: WaypointAccess; // the one waypoint the map places and removes
   /** Where My NPC stands for a building and how it walks between two, for the planner's map. Null until the world has loaded. */
   npcRoutes(): { stand(building: string): { x: number; z: number } | null; route(a: string, b: string): readonly (readonly [number, number])[] | null } | null;
@@ -67,7 +69,7 @@ export interface MenuHost {
 
 // Fixed bindings shown on the Controls tab. The web swing keys above them can be rebound.
 const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])[] = [
-  ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Run", "L Shift"], ["Jump", "Space"], ...(CONFIG.features.flight ? [["Fly (C goes down)", "Backspace or Space twice"] as const] : []), ["Slide", "X"], ["Zoom (hold, wheel adjusts)", "C"], ["Punch (near someone)", "Left click"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
+  ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Run", "L Shift"], ["Click (same as left click)", "R Shift"], ["Jump", "Space"], ...(CONFIG.features.flight ? [["Fly (C goes down)", "Backspace or Space twice"] as const] : []), ["Slide", "X"], ["Zoom (hold, wheel adjusts)", "C"], ["Punch (near someone)", "Left click"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
   ["Bike and scooter", [["Slap toward the camera side", "Left click"], ["Kick toward the camera side", "Right click"]]],
   ["Social", [["Sit or stand near a seat", "E"], ["Emote wheel", `Hold ${keyLabel(CONFIG.emotes.key)}`], ["Look down to pick up snow, then aim and throw", keyLabel(CONFIG.snow.throwKey)]]],
   ["Get around", [["Switch mode: on foot, bike, squirrel, car (near a road), scooter, drone, web swing, meteor", "1 to 8"], ["Restore buildings (in meteor mode)", "N"], ["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["First person", "V"], ["Swap shoulder", keyLabel(CONFIG.camera.rig.shoulderKey)]]],
@@ -97,7 +99,7 @@ export class Menus implements System {
   private escapeAt = -1e9;
   /** Asked first when Esc is pressed in the world. Returns true when it used the press (the drone lands), so the pause menu stays shut. */
   escapeHook: (() => boolean) | null = null;
-  private readonly root = el("div", "u-screen", "", uiRoot());
+  private readonly root = uiBox("u-screen");
   private screen: Screen = "none";
   private back: Screen = "settings"; // where sub screens return to
   private inTitle = true; // the title and its sub screens leave the world running behind them
@@ -107,6 +109,7 @@ export class Menus implements System {
   private fading = false;
   private ready = false; // the world is loaded
   private tasksDone = 0;
+  private areaPart = 0;
   private displayedConnection: LobbyState | null = null;
   private joiningFromTitle = false;
   private guide: GuideView | null = null;
@@ -126,12 +129,9 @@ export class Menus implements System {
     events.on("loadTask", ({ state }) => {
       if (state !== "done") return;
       this.tasksDone++;
-      const play = this.screen === "title" ? this.root.querySelector(".u-btn.primary") : null;
-      if (play instanceof HTMLElement) {
-        play.textContent = this.loadingLabel();
-        play.style.setProperty("--load-progress", `${this.loadingPercent()}%`);
-      }
+      this.updateLoading();
     });
+    events.on("areaLoaded", ({ part }) => { this.areaPart = part; this.updateLoading(); });
     events.on("loadProgress", ({ done, total }) => {
       if (this.ready || !(total > 0) || done < total) return;
       this.ready = true;
@@ -145,20 +145,28 @@ export class Menus implements System {
     // Character screen camera: drags and scrolls on the world beside the panel move around the avatar.
     // Track pointer positions directly because touch PointerEvents leave movementX/Y at 0 or undefined.
     const world = (e: Event) => this.screen === "character" && e.target === this.root;
-    let orbitId = -1, orbitX = 0, orbitY = 0;
+    const fingers = new Map<number, { x: number; y: number }>(); // one turns, two pinch to zoom and pan
     this.root.addEventListener("pointerdown", (e) => {
       if (!world(e)) return;
       this.root.setPointerCapture(e.pointerId);
-      orbitId = e.pointerId; orbitX = e.clientX; orbitY = e.clientY;
+      if (e.isPrimary) fingers.clear();
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     });
     this.root.addEventListener("pointermove", (e) => {
-      if (!world(e) || e.pointerId !== orbitId || !this.root.hasPointerCapture(e.pointerId)) return;
-      const dx = e.clientX - orbitX, dy = e.clientY - orbitY;
-      orbitX = e.clientX; orbitY = e.clientY;
-      if (e.buttons & 2 || e.shiftKey) this.host.orbit(0, 0, 1, -dx * 0.004, dy * 0.004);
+      const was = fingers.get(e.pointerId);
+      if (!world(e) || !was || !this.root.hasPointerCapture(e.pointerId)) return;
+      const dx = e.clientX - was.x, dy = e.clientY - was.y, other = [...fingers].find(([id]) => id !== e.pointerId)?.[1];
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (other) {
+        const zoom = Math.hypot(was.x - other.x, was.y - other.y) / Math.max(1, Math.hypot(e.clientX - other.x, e.clientY - other.y));
+        const grow = 1 / zoom - 1, mx = (e.clientX + other.x) / 2 - this.frameMid.x, my = (e.clientY + other.y) / 2 - this.frameMid.y; // what is between the fingers stays there
+        this.host.orbit(0, 0, zoom, (mx * grow - dx / 2) / innerHeight, (dy / 2 - my * grow) / innerHeight); // each finger reports its own half of the pan
+      }
+      else if (e.buttons & 2 || e.shiftKey) this.host.orbit(0, 0, 1, -dx / innerHeight, dy / innerHeight);
       else this.host.orbit(dx * 0.008, dy * 0.006, 1, 0, 0);
     });
-    const endOrbit = (e: PointerEvent): void => { if (e.pointerId === orbitId) orbitId = -1; };
+    const endOrbit = (e: PointerEvent): void => { fingers.delete(e.pointerId); };
+    window.addEventListener("resize", () => { if (this.screen === "character") this.frameCharacter(); });
     this.root.addEventListener("pointerup", endOrbit);
     this.root.addEventListener("pointercancel", endOrbit);
     this.root.addEventListener("wheel", (e) => { if (world(e)) { e.preventDefault(); this.host.orbit(0, 0, Math.exp(e.deltaY * 0.001), 0, 0); } }, { passive: false });
@@ -219,6 +227,7 @@ export class Menus implements System {
     document.body.classList.toggle("is-title", this.inTitle && next !== "none");
     this.root.replaceChildren();
     if (next !== "none") this.root.appendChild(this.build(next));
+    if (next === "character") this.frameCharacter();
     this.events.emit("screenChanged", { screen: next });
     if (was !== this.paused) this.events.emit("pauseChanged", { paused: this.paused });
   }
@@ -291,15 +300,24 @@ export class Menus implements System {
     return card;
   }
 
-  private loadingPercent(): number { return Math.min(99, loadPercent(this.tasksDone, Object.keys(LOAD_TASKS).length)); }
+  private loadingPercent(): number {
+    const area = CONFIG.ui.loadingAreaTasks;
+    return Math.min(99, loadPercent(this.tasksDone + this.areaPart * area, Object.keys(LOAD_TASKS).length + area));
+  }
+  private updateLoading(): void {
+    const play = this.screen === "title" ? this.root.querySelector(".u-btn.primary") : null;
+    if (!(play instanceof HTMLElement) || this.ready || play.textContent === this.loadingLabel()) return;
+    play.textContent = this.loadingLabel();
+    play.style.setProperty("--load-progress", `${this.loadingPercent()}%`);
+  }
   private loadingLabel(): string { return `LOADING ${this.loadingPercent()}%`; }
 
   private titleScreen(): HTMLElement {
     const box = el("div", "u-title-box");
     const mid = el("div", "u-title-mid", "", box);
     el("h1", "u-title", "Vanderbilt Simulator", mid);
+    if (isTouchDevice()) el("p", "u-mobile-notice", "Works best on a laptop", mid);
     const menu = el("div", "u-menu", "", mid);
-    if (isTouchDevice()) el("p", "u-mobile-notice", "Works best on a laptop", menu);
     const play = this.btn(menu, this.ready ? "PLAY" : this.loadingLabel(), () => { this.host.squirrel(null); this.play(); }, "primary");
     play.disabled = !this.ready;
     if (!this.ready) {
@@ -314,11 +332,12 @@ export class Menus implements System {
     };
     void refreshCount();
     if (!isTouchDevice()) this.btn(menu, "HOW TO PLAY", () => this.show("howto"));
-    if (this.ready) { // while loading, only the progress button and How to play show
+    if (this.ready) { // while loading, only the progress button, How to play and Contribute show
       this.btn(menu, "CUSTOMIZE CHARACTER", () => { this.host.squirrel(null); this.host.front(true); this.show("character"); });
       if (this.host.account.email) this.btn(menu, this.host.account.npc?.on ? "MY NPC" : "ADD NPC", () => this.show("npc")); // signed in players only: an NPC needs an account, and the planner needs the map
       this.btn(menu, "ADD SUGGESTION", () => this.show("suggest"));
     }
+    this.btn(menu, "CONTRIBUTE", () => window.open("/contribute/", "_blank", "noopener")); // its own tab, to keep open beside a terminal
     el("div", "u-credit", "© OpenStreetMap contributors · Not affiliated with Vanderbilt University", box);
     return box;
   }
@@ -606,7 +625,7 @@ export class Menus implements System {
       this.btn(card, "CLOSE", () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)));
       return card;
     }
-    const view = buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
+    const view = buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, race: this.host.race, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
     const you = this.host.me();
     if (you) { // who is online sits beside the map (below the legend on desktop, left of it on mobile), kept current while it is open
       const roster = buildRoster(you, this.host.others(), this.host.meId());
@@ -616,10 +635,21 @@ export class Menus implements System {
     return view;
   }
 
+  private frameMid = { x: 0, y: 0 }; // where frameCharacter put the character (px)
+  /** Phones: the character stands in what the panel leaves free, above it upright and beside it sideways. */
+  private frameCharacter(): void {
+    const card = this.root.firstElementChild;
+    if (!isTouchDevice() || !card) return;
+    const r = card.getBoundingClientRect(), w = this.root.clientWidth, h = this.root.clientHeight;
+    const above = r.width > w / 2, top = above ? parseFloat(getComputedStyle(this.root).paddingTop) : 0, bottom = above ? r.top : h; // the padding clears the notch
+    this.frameMid = above ? { x: w / 2, y: (top + bottom) / 2 } : { x: (r.right + w) / 2, y: h / 2 };
+    this.host.frame(above ? 0 : r.right / 2 / w, 0.5 - (top + bottom) / 2 / h, (bottom - top) / h);
+  }
+
   private characterScreen(): HTMLElement {
     const card = el("div", "u-panel u-side u-char");
     el("div", "u-lbl u-head", "CHARACTER", card);
-    el("div", "u-sub", "drag to turn, right drag to pan, scroll to zoom", card);
+    el("div", "u-sub", isTouchDevice() ? "drag to turn, pinch to zoom, two fingers to move" : "drag to turn, right drag to pan, scroll to zoom", card);
     const body = el("div", "u-body", "", card);
     el("div", "u-lbl u-sect", "NAME", body);
     const saved = el("div", "u-sub");
@@ -724,6 +754,6 @@ export class Menus implements System {
       const state = this.host.multiplayer.state();
       if (this.canPlay) this.enterWorld();
       else if (state !== "connecting" && (this.screen !== "connecting" || this.displayedConnection !== state)) this.show("connecting");
-    } else if (!this.inTitle && !this.canPlay) this.show("connecting");
+    } // a connection lost during play only shows a note on the HUD (Net.notice)
   }
 }

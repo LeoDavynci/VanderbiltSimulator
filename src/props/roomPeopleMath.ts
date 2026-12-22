@@ -17,7 +17,7 @@ export function hash01(text: string): number {
 
 /** Whether someone is sitting in this seat: a fixed chance of R.fill per seat, so the same seats are taken every visit. Toilets are never taken. */
 export function taken(seat: FurnitureSeat): boolean {
-  return seat.kind !== "toilet" && hash01(seatKey(seat)) < R.fill;
+  return !seat.playerOnly && seat.kind !== "toilet" && hash01(seatKey(seat)) < R.fill;
 }
 
 /** The taken seats to draw now: within rangeM of the player (and on their floor, within floorM up or down) and at least clearM from them, nearest first, at most max. */

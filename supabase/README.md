@@ -12,6 +12,10 @@ The game signs players in with Supabase Auth. The project URL and publishable ke
 
 Until steps 4 and 5 are done, the built-in sender only reaches members of the Supabase team (2 emails an hour), and the email holds a link instead of a code. Opening the link in the same browser also signs in.
 
+## Race history
+
+`20261222000000_race_times.sql` keeps each signed in player's best time on each of the day's three runs (then run `20261222000002_race_winners_per_run.sql` and `20261222000003_race_short_runs.sql`). Until it is run, the in-game leaderboard still works (the relay keeps it), only this history is not recorded. Guests are on the in-game board but not in the history. `select * from public.race_winners order by day desc;` lists the fastest of each run.
+
 ## Chat log
 
 The multiplayer relay records every chat line through `log_chat` before showing it, so run `20261217000004_chat_log.sql` before deploying that relay, or all chat is refused. Lines are deleted after 30 days. Players cannot read or change them. Deleting an account leaves its lines until they age out.

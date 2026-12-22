@@ -66,7 +66,7 @@ for (const building of buildings) {
     }
     valid++;
     if (spec.massing) massing++;
-    triangles += (walls.indices.length + roofs.indices.length + (roofs.glass?.indices.length ?? 0) + (roofs.accent?.indices.length ?? 0)) / 3;
+    triangles += (walls.indices.length + roofs.indices.length + (roofs.glass?.indices.length ?? 0) + (roofs.accent?.indices.length ?? 0) + (roofs.near?.indices.length ?? 0)) / 3;
   } catch (error) {
     errors.push(`Mesh generation failed: ${building.id} ${String(error)}`);
   }

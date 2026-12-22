@@ -1,3 +1,5 @@
+import { CONFIG } from "../../src/core/config";
+import { emptyMesh, markForSnow, vert } from "../../src/world/buildingGeometry";
 import { describe, expect, it } from "vitest";
 import { groundSnowAt, isGroundSnowMaterial, GROUND_SNOW, LEAF_SNOW, ROOF_SNOW, snowAmount } from "../../src/world/snowPlugin";
 
@@ -30,5 +32,15 @@ describe("snowAmount", () => {
   it("covers in patches that grow with cover", () => {
     const thin = snowAmount(0.4, 1, 0.9, LEAF_SNOW), thick = snowAmount(1, 1, 0.9, LEAF_SNOW);
     expect(thin).toBeLessThan(thick);
+  });
+});
+
+describe("markForSnow", () => {
+  it("marks only the vertices added since, and leaves their colour alone", () => {
+    const m = emptyMesh();
+    vert(m, [0, 0, 0], [0, 1, 0], [0, 0], [0.2, 0.3, 0.4, 1]);
+    vert(m, [1, 0, 0], [0, 1, 0], [0, 0], [0.5, 0.6, 0.7, 1]);
+    markForSnow(m, 1, "still");
+    expect(m.colors).toEqual([0.2, 0.3, 0.4, 1, 0.5, 0.6, 0.7, CONFIG.weather.snowMark.still]);
   });
 });

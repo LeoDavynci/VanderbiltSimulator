@@ -1,3 +1,6 @@
+import { COURT_WALKS, COURT_BENCHES } from "../../shared/warrenCourtFit";
+import { dropCpuCopy, isLite } from "../core/gpuMemory";
+import { worldJson } from "../core/worldJson";
 import { pathGeometry, type Item, type PathGeometry } from "./pathGeometry";
 import type { SpecJson } from "./buildings";
 import { inGreekRow } from "../props/greekRow";
@@ -7,7 +10,8 @@ import { roadTest } from "../props/roadSurface";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
 import { brickWalkTexture, speckleTexture } from "./groundTextures";
 import { isRemovedGroundArea, type GroundArea } from "./groundCover";
-import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
+import { applyPacked } from "./packedMesh";
+import { Color3, Mesh, type Scene, StandardMaterial } from "@babylonjs/core";
 import { CARMICHAEL_PROMENADE_END, CARMICHAEL_PROMENADE_SIDEWALK } from "../../shared/carmichaelFit";
 import { KISSAM_GRID } from "../../shared/kissamFrontFit";
 import { CHUNK_SIZE } from "../../shared/world";
@@ -19,6 +23,7 @@ import { clipPolylineToChunks, densify, type Pt } from "./pathsGeometry";
 
 export interface PathJson { id: string; kind: string; width: number; points: Pt[]; holes?: Pt[][]; area?: true; brick?: true; pavers?: true }
 type HeightAt = (x: number, z: number) => number;
+const garland = (u: number, w: number): Pt => gridPoint(6.6, u, w);
 
 const C = CONFIG.paths;
 const S = CONFIG.pathStyle;
@@ -41,6 +46,21 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
   // Rand’s fitted service court supplies the surface for its short loading spur.
   if (path.id === "way/1120485797" && path.kind === "road") return [];
   const kissam = (u: number, w: number): Pt => gridPoint(KISSAM_GRID, u, w);
+  const walk = COURT_WALKS[path.id];
+  if (walk && path.kind === "sidewalk") {
+    const fitted = (id: string): PathJson => ({ ...path, id, points: COURT_WALKS[id]!.map(([u,w])=>kissam(u,w)) });
+    if (path.id !== "way/1050096517") return [fitted(path.id)];
+    // The two short pulls off the walk in each pair are poured to match the path.
+    const pads = COURT_BENCHES.map(([grid,u,w,facing],i): PathJson => {
+      const [cx,cz] = gridPoint(grid,u,w);
+      const points = [[-1.11,-0.51],[1.11,-0.51],[1.11,0.95],[-1.11,0.95]].map(([right,front]): Pt => {
+        const [dx,dz]=gridPoint(facing,front!,right!);
+        return [cx+dx,cz+dz];
+      });
+      return {id:"court/pad"+i,kind:"sidewalk",width:0,area:true,points};
+    });
+    return [fitted(path.id),fitted("court/moore"),...pads];
+  }
   switch (path.id) {
     // Pi Beta Phi's raised terrace replaces the bend and front spur. End the east walk at its steps.
     case "way/1053160448":
@@ -70,19 +90,29 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
       ];
     case "way/351759893":
       return [{ ...path, points: path.points.slice(3) }];
-    case "way/1050096511":
-      return [{ ...path, points: [...path.points.slice(0, 11), kissam(146.1, -49.58)] }];
     case "way/1050096512":
       return [];
     case "way/1050096514":
       return [{ ...path, points: [...path.points.slice(0, 7), kissam(108.26, -44.64)] }];
-    // Garland Hall's fitted rain garden walk (shared/fitGarlandGarden.ts) and north apron replace the mapped stroke along the
-    // east face and its diagonal across the north-east bed.
+    // Garland Hall's rock garden walk (shared/garlandGarden/hardscape.ts) replaces the mapped stroke from the south sidewalk to the
+    // junction north of the plaza. What is left joins the walk's north end, with a spur to the plaza.
     case "way/259997583":
       return path.points.length === 7
-        ? [{ ...path, id: path.id + "#north", points: path.points.slice(0, 3) }, { ...path, id: path.id + "#south", points: path.points.slice(4) }]
+        ? [{ ...path, points: [...path.points.slice(0, 2), garland(-129.8, 143.2), garland(-134.2, 152.4)] },
+          { ...path, id: path.id + "#plaza", points: [garland(-129.8, 143.2), garland(-137.4, 143.6)] }]
         : [path];
-    // The fitted curved walk past Garland's north-east corner replaces these two short strokes through the rock garden.
+    // The walk between the "Condition of Man" bed and Benson's lawn, which the map leaves out.
+    case "way/259811256":
+      return [path, { ...path, id: path.id + "#statue", width: CONFIG.conditionOfMan.walk.width, points: CONFIG.conditionOfMan.walk.points.map(([u, w]) => gridPoint(CONFIG.conditionOfMan.grid, u, w)) }];
+    // The path north of the Divinity School meets the walk south of its mapped line, along the triangle bed.
+    case "way/259997586":
+      return path.points.length > 4
+        ? [{ ...path, id: path.id + "#garland", width: 2.8, points: [[-135.4, 154], [-136.9, 158], [-138, 163.7], [-138.1, 170], [-136.8, 177], [-133.4, 186]].map(([u, w]) => garland(u!, w!)) },
+          { ...path, points: [garland(-133.4, 186), ...path.points.slice(3)] }]
+        : [path];
+    case "way/285022972":
+      return [{ ...path, points: [garland(-137, 164.4), ...path.points] }];
+    // The walk's curve past Garland's north-east corner replaces these two short strokes through the triangle bed.
     case "way/259997619":
     case "way/285022968":
       return [];
@@ -168,9 +198,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   let byChunk: Map<string, Item[]>;
   let roads: PathJson[];
   try {
-    const res = await fetch("/world/paths.json");
-    if (!res.ok) throw new Error(String(res.status));
-    const paths = (await res.json()) as PathJson[];
+    const paths = await worldJson<PathJson[]>("paths.json");
     // The bridge supplies its own elevated deck and does not create a street-level crosswalk.
     const visible = terrain ? paths.filter(path => !isPeabodyBridgeWay(path.id)) : paths;
     fitted = visible.flatMap(fittedTerracePaths);
@@ -183,9 +211,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   }
   const beds: GroundArea[] = [];
   try {
-    const res = await fetch("/world/ground.json");
-    if (!res.ok) throw new Error(String(res.status));
-    for (const a of (await res.json()) as GroundArea[]) {
+    for (const a of await worldJson<GroundArea[]>("ground.json")) {
       if (!a.rings[0] || isRemovedGroundArea(a.rings[0], CONFIG.ground.cover.removed)) continue;
       beds.push(a);
     }
@@ -195,7 +221,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   const grassReach = CONFIG.grass.pavingSearchRadius;
   // Keep routing and crosswalk detection on the original centerlines.
   const surfaces = fitted.map(p => p.kind === "sidewalk" && !p.pavers && !p.brick &&
-    (p.id === "way/764482822" || p.points.some(([x,z]) => inGreekRow(x,z)))
+    (p.id in COURT_WALKS || p.id.startsWith("court/pad") || p.id === "way/764482822" || p.points.some(([x,z]) => inGreekRow(x,z)))
     ? { ...p, kind: "concrete" } : p);
   if (sharedSpecs) surfaces.push(...rowApproaches((await sharedSpecs).values()));
   const ground = indexSurfaces(surfaces, beds, grassReach);
@@ -204,7 +230,6 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   const grassClearance = surfaceClearance(ground, grassReach);
   const pathMaterial = (name: string, texture: StandardMaterial["diffuseTexture"]): StandardMaterial => {
     const material = new StandardMaterial(name, scene);
-    material.maxSimultaneousLights = 2 + CONFIG.night.windows.count;
     material.diffuseTexture = texture;
     material.diffuseColor = Color3.White();
     material.specularColor = Color3.Black();
@@ -223,29 +248,41 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
     return { items: byChunk.get(k) ?? [], ground: ground.get(k) ?? [], cx, cz };
   };
   let onRoad: ReturnType<typeof roadTest> | undefined;
-  let worker: Worker | undefined;
-  let completed: { cx: number; cz: number; geometry: PathGeometry } | undefined;
-  let finish: (() => void) | undefined;
+  let worker: Worker | undefined, broken = !terrain || typeof Worker === "undefined", idle: ReturnType<typeof setTimeout> | undefined;
+  const completed = new Map<string, PathGeometry>(), waiting = new Map<string, () => void>();
   const stop = () => {
     worker?.terminate();
     worker = undefined;
-    finish?.();
+    for (const finish of waiting.values()) finish();
+    waiting.clear();
   };
-  if (terrain && typeof Worker !== "undefined") {
+  const start = () => {
+    if (worker || broken) return;
     try {
       worker = new Worker(new URL("./pathWorker.ts", import.meta.url), { type: "module" });
       worker.onerror = worker.onmessageerror = () => {
         console.warn("Path worker unavailable, building paths locally");
+        broken = true;
         stop();
       };
-      worker.postMessage({ grids: terrain.grids, roads });
-      scene.onDisposeObservable.addOnce(stop);
-    } catch { stop(); }
-  }
+      worker.onmessage = ({ data }: MessageEvent<{ cx: number; cz: number; geometry: PathGeometry }>) => {
+        const k = chunkKey(data.cx, data.cz), finish = waiting.get(k);
+        if (!finish) return;
+        completed.set(k, data.geometry);
+        waiting.delete(k);
+        finish();
+        clearTimeout(idle);
+        if (!waiting.size) idle = setTimeout(stop, isLite(scene) ? CONFIG.lite.workerIdleMs : CONFIG.streaming.workerIdleMs); // it holds 80 MB, and starts again in no time
+      };
+      worker.postMessage({ grids: terrain!.grids, roads });
+    } catch { broken = true; stop(); }
+  };
+  scene.onDisposeObservable.addOnce(() => { broken = true; clearTimeout(idle); stop(); });
+  start();
   function* steps(cx: number, cz: number): Generator<void> {
     const k = chunkKey(cx, cz);
-    const data = completed?.cx === cx && completed.cz === cz ? completed.geometry : undefined;
-    completed = undefined;
+    const data = completed.get(k);
+    completed.delete(k);
     if (meshes.has(k) || (!byChunk.has(k) && !ground.has(k))) return;
     const geometry = data ?? pathGeometry(job(cx, cz), onRoad ??= roadTest(roads, S.cross.minRoad), terrain);
     const made: Mesh[] = [];
@@ -255,9 +292,9 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
       if (!buffers.indices.length) continue;
       const mesh = new Mesh(`paths_${cx}_${cz}_${kind}`, scene);
       made.push(mesh);
-      Object.assign(new VertexData(), buffers).applyToMesh(mesh);
+      applyPacked(mesh, buffers);
+      dropCpuCopy(mesh);
       mesh.material = mat;
-      mesh.layerMask |= CONFIG.render.windowSpillGroundMask;
       mesh.checkCollisions = false;
       mesh.freezeWorldMatrix();
       mesh.isPickable = false;
@@ -269,15 +306,13 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
     grassClearance,
     prepare(cx, cz) {
       const k = chunkKey(cx, cz);
+      if (!byChunk.has(k) && !ground.has(k)) return;
+      start();
       const active = worker;
-      if (!active || (!byChunk.has(k) && !ground.has(k))) return;
+      if (!active) return;
+      clearTimeout(idle);
       return new Promise<void>(resolve => {
-        finish = resolve;
-        active.onmessage = ({ data }) => {
-          if (data.cx !== cx || data.cz !== cz) return;
-          completed = data;
-          resolve();
-        };
+        waiting.set(k, resolve);
         active.postMessage(job(cx, cz));
       });
     },
@@ -285,6 +320,9 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
     loadSteps: steps,
     unload: (cx, cz) => {
       const k = chunkKey(cx, cz);
+      waiting.get(k)?.();
+      waiting.delete(k); // left before it was built: drop the geometry when it arrives
+      completed.delete(k);
       meshes.get(k)?.forEach((m) => m.dispose());
       meshes.delete(k);
     },

@@ -1,3 +1,5 @@
+import { canCollide, MeshList } from "../world/collisionTwin";
+import { hitNormal } from "../world/packedMesh";
 import { MOUNTED_KICK, MOUNTED_SLAP, mountedStrike, strikeIsKick, strikeSide, type MountedAction, type MountedStrike } from "./mountedStrike";
 import { EmoteRelease, type Emote, type PlayingEmote } from "./emotes";
 import type { FurnitureSeat } from "../props/furnitureSeats";
@@ -68,6 +70,7 @@ export class Walker implements System {
   rideHeightAt: (x: number, z: number) => number = () => 0; // ground surface height under vehicles, ramps included, for hill pitch
   terrainAt: (x: number, z: number) => number = () => 0; // the same without the ramps, for standing on them
   private orbit = { yaw: 0, tip: 0, dist: 1, panX: 0, panY: 0 };
+  private frontFrame: { x: number; y: number; h: number } | null = null; // see frameFront
   private trunk: { x: number; z: number; ground: number; perch: number } | null = null; // being climbed
   private regrabT = 0;
   steer = 0; // eased steering, -1 left to 1 right
@@ -130,9 +133,10 @@ export class Walker implements System {
   private airT = 0; // seconds since last grounded
   flying = false;
   noFly = false; // multiplayer: no flight (the drone is still allowed)
+  onFootOnly = false; // in a game of tag: walking and running only, no rides, flight, web swing or teleport
   admin = false; // flies anywhere, the lobby included
   /** Flight is for admins, and for everyone on dev and localhost while alone. */
-  get canFly(): boolean { return this.admin || (CONFIG.features.flight && !this.noFly); }
+  get canFly(): boolean { if (this.onFootOnly) return false; return this.admin || (CONFIG.features.flight && !this.noFly); }
   private gliding = false;
   private swinging = false;
   private swingPivot: V3 = { x: 0, y: 0, z: 0 };
@@ -220,14 +224,18 @@ export class Walker implements System {
   private shownPos = Vector3.Zero(); // where the body was left for drawing this frame
   private prevHeading = 0;
   private lastHeading = 0;
+  private readonly solids: MeshList;
+  private readonly pavement: MeshList;
   private shownHeading = 0; // ride heading blended like the position, for drawing
 
   constructor(private scene: Scene, private input: Input, spawn: { x: number; y: number; z: number }) {
     // The capsule is an invisible collider (ellipsoid), center is half the height above the feet. The avatar is the visual.
     this.body = MeshBuilder.CreateCapsule("player", { height: S.height, radius: S.radius }, scene);
     this.body.isVisible = false;
-    this.avatar = new Avatar(scene);
+    this.avatar = new Avatar(scene, undefined, "player");
     this.body.ellipsoid = new Vector3(S.radius, S.height / 2, S.radius);
+    this.solids = new MeshList(scene, canCollide);
+    this.pavement = new MeshList(scene, (m) => m.name.startsWith("paths_"));
     this.body.checkCollisions = false; // never collide with ourselves in ray picks
     this.body.isPickable = false;
     this.body.onCollideObservable.add(() => { this.collided = true; });
@@ -268,7 +276,7 @@ export class Walker implements System {
   setLook(look: Look): void {
     this.lastLook = look;
     this.avatar.dispose();
-    this.avatar = new Avatar(this.scene, look, true, this.disguise);
+    this.avatar = new Avatar(this.scene, look, "player", this.disguise);
     this.updateAvatar(0);
   }
 
@@ -277,36 +285,64 @@ export class Walker implements System {
     if (look) this.lastLook = look;
     this.disguise = disguise;
     this.avatar.dispose();
-    this.avatar = new Avatar(this.scene, this.lastLook, true, disguise);
+    this.avatar = new Avatar(this.scene, this.lastLook, "player", disguise);
     this.updateAvatar(0);
   }
 
-  /** Character screen: aim the camera at the avatar's face, shifted so it sits right of the left panel. Null hands the camera back. */
+  /** Character screen: aim the camera at the avatar, shifted clear of the panel. Null hands the camera back. */
   showFront(on: boolean): void {
-    if (!on) { this.fixedView = null; this.placeCamera(); return; }
+    if (!on) {
+      this.fixedView = this.frontFrame = null;
+      this.camera.unfreezeProjectionMatrix();
+      this.camera.getProjectionMatrix(true); // unfreezing alone keeps the shifted lens until the field of view next changes
+      this.placeCamera();
+      return;
+    }
+    const F = CONFIG.avatar.front;
     if (!this.ride) { // the game is paused here, so stand them up now: a fresh spawn is still in its falling pose
       const q = this.body.position, ground = this.topBelow(q.x, q.z, this.feetY() + 0.2, 60);
       if (ground !== null) q.y += ground - this.feetY();
       this.vx = this.vy = this.vz = 0;
       this.grounded = true;
       this.mode = "walk";
+      const clear = [0, 1, -1, 2, -2, 3, -3, 4].find((k) => this.frontClear(this.avatarYaw + F.turn + k * Math.PI / 4)); // a tree or wall would hide them, so face the nearest open way
+      this.avatarYaw += (clear ?? 0) * Math.PI / 4;
       this.updateAvatar(0);
     }
-    this.orbit = { yaw: this.avatarYaw + Math.atan2(0.9, 3.4), tip: 0.1, dist: 3.5, panX: 0.55, panY: 1.0 };
+    this.orbit = { yaw: this.avatarYaw + F.turn, tip: 0.1, dist: F.dist, panX: 0, panY: 1.0 };
     this.orbitFront(0, 0, 1, 0, 0);
   }
 
-  /** Character screen camera: turn and tip around the avatar (radians), zoom (distance multiplier) and pan (meters). */
+  /** Whether nothing stands between the avatar and a character screen camera in this direction. */
+  private frontClear(yaw: number): boolean {
+    const F = CONFIG.avatar.front, p = this.body.position, from = new Vector3(p.x, this.feetY() + 1, p.z), d = new Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    return !this.colliders?.rayHit(from, d, F.clearM, F.clearSide, 1) && !this.solids.pick(new Ray(from, d, F.clearM), this.solid)?.hit;
+  }
+
+  /** Phones: put the avatar in the part of the screen the panel leaves free. x and y are its middle, as fractions of the screen right of and above the center; h is its height. */
+  frameFront(x: number, y: number, h: number): void {
+    this.frontFrame = { x, y, h };
+    this.orbitFront(0, 0, 1, 0, 0);
+  }
+
+  /** Character screen camera: turn and tip around the avatar (radians), zoom (distance multiplier) and pan (screen heights). */
   orbitFront(turn: number, tip: number, zoom: number, panX: number, panY: number): void {
     const o = this.orbit;
     o.yaw += turn;
     o.tip = Math.max(-0.2, Math.min(o.tip + tip, 1.2));
     o.dist = Math.max(0.8, Math.min(o.dist * zoom, 8));
-    o.panX = Math.max(-2, Math.min(o.panX + panX, 2));
-    o.panY = Math.max(0.1, Math.min(o.panY + panY, 2));
-    const p = this.body.position, x = Math.sin(o.yaw), z = Math.cos(o.yaw), flat = Math.cos(o.tip) * o.dist;
-    const target = new Vector3(p.x - z * o.panX, this.feetY() + o.panY, p.z + x * o.panX); // panX keeps the avatar right of the panel
-    this.fixedView = { pos: target.add(new Vector3(x * flat, Math.sin(o.tip) * o.dist, z * flat)), target };
+    const F = CONFIG.avatar.front, f = this.frontFrame, seen = 2 * Math.tan(this.camera.fov / 2);
+    const dist = o.dist * (f ? Math.max(1, F.fitM / (f.h * seen * F.dist)) : 1), tall = seen * dist; // step back until a person fits the free part; tall: meters the screen's height shows at the avatar
+    o.panX = Math.max(-2.55, Math.min(o.panX + panX * tall, 1.45));
+    o.panY = Math.max(0.1, Math.min(o.panY + panY * tall, 2));
+    const side = o.panX + (f ? 0 : F.panX);
+    const p = this.body.position, x = Math.sin(o.yaw), z = Math.cos(o.yaw), flat = Math.cos(o.tip) * dist;
+    const target = new Vector3(p.x - z * side, this.feetY() + o.panY, p.z + x * side);
+    this.fixedView = { pos: target.add(new Vector3(x * flat, Math.sin(o.tip) * dist, z * flat)), target };
+    if (f) { // shift the lens, not the camera: moved off center by the camera, a person is seen from the side and leans when it tips
+      this.camera.unfreezeProjectionMatrix();
+      this.camera.freezeProjectionMatrix(this.camera.getProjectionMatrix(true).clone().addAtIndex(8, 2 * f.x).addAtIndex(9, 2 * f.y));
+    }
     this.placeCamera();
   }
 
@@ -627,6 +663,7 @@ export class Walker implements System {
       if (Math.abs(side) > 1) this.webTilt = side > 0 ? -1 : 1;
     }
     const state: AvatarState = {
+      player: this.avatar.player && !this.avatar.acting,
       mountedStrike: this.mountedAction, emote: this.emoteRelease.track(this.emote, dt), seat: this.furniture ? (this.furniture.seat.kind === "bench" ? "bench" : "chair") : this.carRider && this.ride ? "racecar" : undefined, seatHeight: this.furniture?.seat.height ?? (this.carRider && this.ride ? this.carRider.hipY : undefined),
       swim: this.swimDepth, mode: this.mode, speed: hs, grounded: this.grounded, vy: this.vy, slide: this.slideT > 0, slideP: this.slideT > 0 ? 1 - this.slideT / M.slideSec : undefined,
       ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
@@ -640,10 +677,11 @@ export class Walker implements System {
     this.wake.update(this.scene, this.body.position.x, this.body.position.z, this.avatarYaw,
       state.swim ?? 0, this.time * 2 * Math.PI * CONFIG.swim.strokeHz, hs);
     const kind = poseKind(state);
+    state.cup = !!(this.lastLook?.cup && state.player && kind === "ground" && !state.emote && !this.droneAct && !this.punching && this.ko < 0);
     if (kind !== g.kind) { g.kind = kind; g.blendT = A.blendSec; }
     g.blendT = Math.max(0, g.blendT - dt);
     // Ease only across a change of state; no easing on a ride (the feet would trail the pedals) or while walking (they would skate).
-    this.avatar.apply(this.ko >= 0 ? ragdollPose(this.koMove, this.ko, this.koRest) : avatarPose(state), this.ride || g.blendT <= 0 || this.ko >= 0 ? 0 : dt);
+    this.avatar.apply(this.ko >= 0 ? ragdollPose(this.koMove, this.ko, this.koRest) : avatarPose(state), this.ride || g.blendT <= 0 || this.ko >= 0 ? 0 : dt, state.cup);
     this.avatar.setGlider(this.gliding && !this.swinging);
     this.avatar.setRiding(!!this.ride);
     this.avatar.place(this.body.position.x, this.shownFeetY(), this.body.position.z, this.avatarYaw);
@@ -684,7 +722,7 @@ export class Walker implements System {
       this.diving = this.jumped = this.jumpCuttable = this.sprinting = false;
       this.slideT = this.rollT = this.buffer = this.coyote = this.zipPoseT = 0;
       const swim = CONFIG.swim;
-      const speed = i.held("ShiftLeft") || i.held("ShiftRight") ? swim.sprint : swim.pace;
+      const speed = i.held("ShiftLeft") ? swim.sprint : swim.pace;
       const v = capSpeed(this.vx, this.vz, swim.sprint);
       ({ x: this.vx, z: this.vz } = approachVel({x:v.vx,z:v.vz}, dir.x*speed, dir.z*speed, swim.drag*dt));
       this.move(dt,true);
@@ -696,7 +734,7 @@ export class Walker implements System {
     this.diving = false; // set again below unless a swing takes this step
     if (this.updateSwing(dt, fun, dir)) return;
     this.diving = fun && !this.grounded && !this.gliding && this.funKey("dive", true) && this.mode === "walk";
-    const sprint = i.held("ShiftLeft") || i.held("ShiftRight");
+    const sprint = i.held("ShiftLeft");
     this.sprinting = sprint && this.grounded && !this.ride;
     const speed = paceSpeed(sprint);
     const hs = Math.hypot(this.vx, this.vz);
@@ -896,8 +934,8 @@ export class Walker implements System {
    */
   private castWeb(o: Vector3, look: Vector3): WebHit | null {
     const p = this.body.position, headY = p.y + S.eyeHeight - S.height / 2, reach = FM.swing.webRange + Vector3.Distance(o, p);
-    const hit = this.scene.pickWithRay(new Ray(o.clone(), look, reach), this.solid);
-    const n = hit?.hit ? hit.getNormal(true) : null, pt = hit?.pickedPoint, name = hit?.pickedMesh?.name ?? "";
+    const hit = this.solids.pick(new Ray(o.clone(), look, reach), this.solid);
+    const n = hit?.hit ? hitNormal(hit) : null, pt = hit?.pickedPoint, name = hit?.pickedMesh?.name ?? "";
     let cand: WebHit | null = null, t = Infinity;
     if (pt && n) {
       const s = n.x * look.x + n.z * look.z > 0 ? -1 : 1, h = Math.hypot(n.x, n.z) || 1; // face back toward us
@@ -943,7 +981,7 @@ export class Walker implements System {
     w.aimPoint = raw;
     if (w.wall) {
       w.wall = false;
-      const IN = 0.6, top = this.scene.pickWithRay(new Ray(new Vector3(raw.x - w.nx * IN, raw.y + 200, raw.z - w.nz * IN), new Vector3(0, -1, 0), 400), this.solid);
+      const IN = 0.6, top = this.solids.pick(new Ray(new Vector3(raw.x - w.nx * IN, raw.y + 200, raw.z - w.nz * IN), new Vector3(0, -1, 0), 400), this.solid);
       w.top = top?.hit && top.pickedPoint && top.pickedPoint.y > raw.y ? new Vector3(raw.x, top.pickedPoint.y, raw.z) : raw;
     } else {
       w.top = raw;
@@ -1119,6 +1157,7 @@ export class Walker implements System {
 
   /** Move the body by d with collisions, sub-stepping fast travel so high-speed webs and dives do not tunnel into walls. */
   private collide(d: Vector3): void {
+    this.body.surroundingMeshes = this.solids.meshes;
     const len = d.length(), max = S.radius * 0.75;
     const n = len > max ? Math.min(8, Math.ceil(len / max)) : 1;
     const step = n > 1 ? d.scale(1 / n) : d;
@@ -1126,6 +1165,7 @@ export class Walker implements System {
       this.body.computeWorldMatrix(true);
       this.body.moveWithCollisions(step);
     }
+    this.body.surroundingMeshes = null;
   }
 
   /** Gravity, then move by d (default velocity times dt) with collisions, curb step-up, and ground detection. */
@@ -1180,12 +1220,15 @@ export class Walker implements System {
   }
 
 
+  /** A moving barrier may have cleared a previously blocked push. */
+  clearWallStop(): void { this.wall.clear(); }
+
   /** Something upright just ahead of the body, across its width, the way d pushes. */
   private wallAhead(d: Vector3): boolean {
     const c = this.body.position.add(this.body.ellipsoidOffset), r = this.body.ellipsoid.x, dir = new Vector3(d.x, 0, d.z).normalize();
     return [0, -0.8, 0.8].some((side) => {
-      const hit = this.scene.pickWithRay(new Ray(new Vector3(c.x + dir.z * side * r, c.y, c.z - dir.x * side * r), dir, r + 0.6), this.solid);
-      return !!hit?.hit && Math.abs(hit.getNormal(true)?.y ?? 1) < 0.5;
+      const hit = this.solids.pick(new Ray(new Vector3(c.x + dir.z * side * r, c.y, c.z - dir.x * side * r), dir, r + 0.6), this.solid);
+      return !!hit?.hit && Math.abs(hitNormal(hit)?.y ?? 1) < 0.5;
     });
   }
 
@@ -1482,7 +1525,7 @@ export class Walker implements System {
     const p = this.body.position, feet = this.feetY(), d = { x: Math.sin(this.yaw), y: 0, z: Math.cos(this.yaw) };
     const from = { x: p.x, y: feet + 0.2, z: p.z };
     const tree = this.colliders?.rayHit(from, d, Q.radius + Q.grabReach, Q.radius, 2);
-    const wall = tree ? null : this.scene.pickWithRay(new Ray(new Vector3(from.x, from.y, from.z), new Vector3(d.x, 0, d.z), Q.radius + Q.grabReach), this.solid);
+    const wall = tree ? null : this.solids.pick(new Ray(new Vector3(from.x, from.y, from.z), new Vector3(d.x, 0, d.z), Q.radius + Q.grabReach), this.solid);
     if (tree) {
       // cling to the face you ran into: rayHit's own normal points sideways, which is right for web aiming only
       const c = tree.c, out = Math.hypot(p.x - c.x, p.z - c.z) || 1, k = (c.r + Q.radius) / out;
@@ -1576,15 +1619,15 @@ export class Walker implements System {
 
   /** Upward surface normal under the feet, or straight up when nothing solid is below. */
   private groundNormal(): SlopeNormal {
-    const p = this.body.position, hit = this.scene.pickWithRay(new Ray(new Vector3(p.x, this.feetY() + 0.4, p.z), new Vector3(0, -1, 0), 1.2), this.solid);
-    const n = hit?.hit ? hit.getNormal(true) : null;
+    const p = this.body.position, hit = this.solids.pick(new Ray(new Vector3(p.x, this.feetY() + 0.4, p.z), new Vector3(0, -1, 0), 1.2), this.solid);
+    const n = hit?.hit ? hitNormal(hit) : null;
     return n && n.y > 0.3 ? { x: n.x, y: n.y, z: n.z } : { x: 0, y: 1, z: 0 };
   }
 
   /** True when the ground under the feet is flat enough to roll on. */
   private flatBelow(): boolean {
-    const p = this.body.position, hit = this.scene.pickWithRay(new Ray(new Vector3(p.x, this.feetY() + 0.4, p.z), new Vector3(0, -1, 0), 1.2), this.solid);
-    return !hit?.hit || (hit.getNormal(true)?.y ?? 1) >= 0.9; // no mesh under us means a prop or flat ground
+    const p = this.body.position, hit = this.solids.pick(new Ray(new Vector3(p.x, this.feetY() + 0.4, p.z), new Vector3(0, -1, 0), 1.2), this.solid);
+    return !hit?.hit || (hitNormal(hit)?.y ?? 1) >= 0.9; // no mesh under us means a prop or flat ground
   }
 
   /** Where to draw the feet: on the pavement when standing on it, since only the ground below it collides. */
@@ -1593,7 +1636,7 @@ export class Walker implements System {
     const feet = this.feetY(), p = this.body.position, nominal = this.paved(p.x, p.z);
     if (!this.grounded || nominal === -Infinity) return feet;
     // ribbons run straight between their points and can ride above the nominal height, so measure the drawn one
-    const hit = this.scene.pickWithRay(new Ray(new Vector3(p.x, feet + S.stepHeight, p.z), Vector3.Down(), S.stepHeight * 2), (m) => m.name.startsWith("paths_"));
+    const hit = this.pavement.pick(new Ray(new Vector3(p.x, feet + S.stepHeight, p.z), Vector3.Down(), S.stepHeight * 2));
     const top = hit?.pickedPoint?.y ?? nominal;
     return top > feet && top - feet < S.stepHeight ? top : feet; // a bigger gap means we are under it, as on a bridge
   }
@@ -1610,7 +1653,7 @@ export class Walker implements System {
 
   /** Height of the first collidable surface straight below (x, fromY, z), or null. */
   private topBelow(x: number, z: number, fromY: number, len: number): number | null {
-    const hit = this.scene.pickWithRay(new Ray(new Vector3(x, fromY, z), new Vector3(0, -1, 0), len), this.solid);
+    const hit = this.solids.pick(new Ray(new Vector3(x, fromY, z), new Vector3(0, -1, 0), len), this.solid);
     return hit?.hit && hit.pickedPoint ? hit.pickedPoint.y : null;
   }
 
@@ -1622,7 +1665,7 @@ export class Walker implements System {
     const prop = this.colliders?.rayHit(new Vector3(p.x, feet + 0.45, p.z), new Vector3(fx, 0, fz), reach, 0, M.mantleMin);
     if (prop && !prop.c.tree && prop.nx * fx + prop.nz * fz <= -0.35) {
       const top = prop.c.y0 + prop.c.h;
-      const roof = this.scene.pickWithRay(new Ray(new Vector3(prop.c.x, top + 0.05, prop.c.z), new Vector3(0, 1, 0), S.height), this.solid);
+      const roof = this.solids.pick(new Ray(new Vector3(prop.c.x, top + 0.05, prop.c.z), new Vector3(0, 1, 0), S.height), this.solid);
       const thickness = prop.c.r * 2;
       const act = classifyLedge({ feetY: feet, topY: top, headRoomOk: !roof?.hit, thickness, movingIn, speed, grounded: this.grounded });
       if (act === "vault" || act === "mantle") {
@@ -1635,9 +1678,9 @@ export class Walker implements System {
     // Skip expensive mesh raycasts while running across open ground; still probe when airborne or when a wall impeded motion.
     if (this.grounded && !this.wallBlocked) return;
     const meshReach = this.grounded ? S.radius + 0.22 : reach;
-    const low = this.scene.pickWithRay(new Ray(new Vector3(p.x, feet + 0.48, p.z), new Vector3(fx, 0, fz), meshReach), this.solid);
-    const high = low?.hit ? low : this.scene.pickWithRay(new Ray(new Vector3(p.x, feet + 1.0, p.z), new Vector3(fx, 0, fz), meshReach), this.solid);
-    const n = high?.hit ? high.getNormal(true) : null;
+    const low = this.solids.pick(new Ray(new Vector3(p.x, feet + 0.48, p.z), new Vector3(fx, 0, fz), meshReach), this.solid);
+    const high = low?.hit ? low : this.solids.pick(new Ray(new Vector3(p.x, feet + 1.0, p.z), new Vector3(fx, 0, fz), meshReach), this.solid);
+    const n = high?.hit ? hitNormal(high) : null;
     if (!high?.pickedPoint || !n || Math.abs(n.y) > 0.3) return;
     const len = Math.hypot(n.x, n.z) || 1, nx = n.x / len, nz = n.z / len;
     if (nx * fx + nz * fz > -0.35) return;
@@ -1647,11 +1690,11 @@ export class Walker implements System {
     if (stepMid !== null && stepMid > feet + 0.08) return;
     const top = this.topBelow(px - nx * M.ledgeInset, pz - nz * M.ledgeInset, feet + M.ledgeReach + 0.6, M.ledgeReach + 0.6);
     if (top === null) return;
-    const roof = this.scene.pickWithRay(new Ray(new Vector3(px - nx * M.ledgeInset, top + 0.05, pz - nz * M.ledgeInset), new Vector3(0, 1, 0), S.height), this.solid);
+    const roof = this.solids.pick(new Ray(new Vector3(px - nx * M.ledgeInset, top + 0.05, pz - nz * M.ledgeInset), new Vector3(0, 1, 0), S.height), this.solid);
     let thickness = Infinity, farX = px - nx * (M.ledgeInset + S.radius + 0.05), farZ = pz - nz * (M.ledgeInset + S.radius + 0.05), farY = top;
     if (top - feet <= M.vaultMax) {
       const span = M.vaultMaxThickness + 0.2;
-      const back = this.scene.pickWithRay(new Ray(new Vector3(px - nx * span, Math.max(feet + 0.4, top - 0.15), pz - nz * span), new Vector3(nx, 0, nz), span), this.solid);
+      const back = this.solids.pick(new Ray(new Vector3(px - nx * span, Math.max(feet + 0.4, top - 0.15), pz - nz * span), new Vector3(nx, 0, nz), span), this.solid);
       if (back?.hit && back.distance > 0.05) {
         const t = span - back.distance;
         const fxOut = px - nx * (t + S.radius + 0.2), fzOut = pz - nz * (t + S.radius + 0.2);
@@ -1682,10 +1725,10 @@ export class Walker implements System {
   private spotClear(fromX: number, fromZ: number, toX: number, toY: number, toZ: number): boolean {
     const dx = toX - fromX, dz = toZ - fromZ, dist = Math.hypot(dx, dz);
     if (dist > 1e-4) {
-      const hit = this.scene.pickWithRay(new Ray(new Vector3(fromX, toY + S.height * 0.5, fromZ), new Vector3(dx / dist, 0, dz / dist), dist + S.radius), this.solid);
+      const hit = this.solids.pick(new Ray(new Vector3(fromX, toY + S.height * 0.5, fromZ), new Vector3(dx / dist, 0, dz / dist), dist + S.radius), this.solid);
       if (hit?.hit) return false;
     }
-    const head = this.scene.pickWithRay(new Ray(new Vector3(toX, toY + 0.1, toZ), new Vector3(0, 1, 0), S.height - 0.1), this.solid);
+    const head = this.solids.pick(new Ray(new Vector3(toX, toY + 0.1, toZ), new Vector3(0, 1, 0), S.height - 0.1), this.solid);
     if (head?.hit) return false;
     if (this.colliders) {
       const r = this.colliders.resolve(toX, toZ, S.radius, toY, false);
@@ -1836,11 +1879,11 @@ export class Walker implements System {
     if (stale) {
       if (absSide > 0.01) { // horizontal shoulder ray never needs ground terrain chunks
         const sideWalls = (mesh: AbstractMesh) => walls(mesh) && !mesh.name.startsWith("chunk_terrain");
-        const hit = this.scene.pickWithRay(new Ray(pivot, right.scale(sideSign), absSide + 0.25), sideWalls);
+        const hit = this.solids.pick(new Ray(pivot, right.scale(sideSign), absSide + 0.25), sideWalls);
         sideDist = hit?.hit && Number.isFinite(hit.distance) ? hit.distance : Infinity;
       } else sideDist = Infinity;
       if (dist > 0) {
-        const hit = this.scene.pickWithRay(new Ray(pivot, look.scale(-1), dist + 0.3), walls);
+        const hit = this.solids.pick(new Ray(pivot, look.scale(-1), dist + 0.3), walls);
         backDist = hit?.hit && Number.isFinite(hit.distance) ? hit.distance : Infinity;
       } else backDist = Infinity;
       this.camWallMemo = { x: pivot.x, y: pivot.y, z: pivot.z, yaw: this.yaw, pitch: this.pitch, sideSign, indoors: this.indoors, wantSide: absSide, wantDist: dist, sideDist, backDist };

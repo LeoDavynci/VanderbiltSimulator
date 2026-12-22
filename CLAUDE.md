@@ -12,6 +12,8 @@ docs/PRD.md.
 
 ## Conventions
 - TypeScript strict, no any. One system per file.
+- UI corners are concentric: a box's radius is the radius of what sits in its corner plus the gap (padding)
+  between them, in CSS as calc(var(--r-in) + var(--gap)). Applies to every new or changed panel, card and button row.
 - Math and generation code is pure functions so it can be unit tested.
 - Units are meters and seconds. Axes: +x east, +y up, +z north.
   Yaw 0 faces north, positive turns clockwise toward east.
@@ -44,6 +46,13 @@ docs/PRD.md.
 - The /buildings page is built from docs/building-status/*.json. When a building
   is finished, add or update its file in the same branch (format in
   docs/building-status/README.md). Do not add it while the work is unfinished.
+
+## Contributors
+- The repo is public. Someone without write access uses the `contribute` skill, which replaces the task board
+  steps. How it works is in CONTRIBUTING.md.
+- Maintainers review pull requests with the `review-pr` skill. Never check out, install, build or test someone
+  else's pull request on your own computer: that runs their code next to your logins.
+- `main` is protected: every change goes through a pull request.
 
 ## Budgets
 Draw calls under 500. Triangles on screen under 2M. Initial download under
