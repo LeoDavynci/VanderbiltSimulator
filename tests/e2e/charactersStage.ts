@@ -6,11 +6,12 @@ import { mulberry32 } from "../../src/props/ambientMath";
 import { Avatar } from "../../src/player/avatar";
 import { avatarPose, type AvatarState } from "../../src/player/avatarAnim";
 import { defaultLook, randomLook } from "../../src/player/character";
+import { DISGUISE_IDS, type ActiveDisguise } from "../../src/player/disguise";
 import { EMOTES } from "../../src/player/emotes";
 
 const Y = 150, TAU = Math.PI * 2;
 const stand: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0 };
-interface Spot { state: AvatarState; x: number; z?: number; yaw?: number; seed?: number }
+interface Spot { state: AvatarState; x: number; z?: number; yaw?: number; seed?: number; disguise?: ActiveDisguise; glider?: boolean }
 const eight = [...Array(8).keys()];
 const stride = (speed: number, yaw: number, gap: number): Spot[] =>
   eight.map((i) => ({ state: { ...stand, speed, phase: (i / 8) * TAU }, x: (i - 3.5) * gap, yaw }));
@@ -24,6 +25,7 @@ const ROWS: Record<string, { dist: number; spots: Spot[] }> = {
   "emotes": { dist: 7.5, spots: EMOTES.map((kind, i) => ({ state: { ...stand, emote: { kind, elapsed: CONFIG.emotes.duration[kind] * 0.45 } }, x: (i - 3.5) * 1.3 })) },
   "pair": { dist: 2.4, spots: [{ state: stand, x: -0.6, yaw: Math.PI / 2 }, { state: { ...stand, emote: { kind: "wave", elapsed: 0.8 } }, x: 0.6, yaw: -Math.PI / 2, seed: 7 }] },
   "looks": { dist: 6, spots: [...Array(16).keys()].map((i) => ({ state: stand, x: ((i % 8) - 3.5) * 0.9, z: i < 8 ? 0 : -1.5, seed: 4242 + i })) },
+  "specials": { dist: 5.5, spots: [...DISGUISE_IDS.map((disguise, i) => ({ state: stand, x: i * 1.3 - 2, disguise })), { state: { ...stand, grounded: false }, x: 2, glider: true }] },
 };
 export const SHOTS = Object.keys(ROWS);
 
@@ -45,7 +47,8 @@ export function shoot(name: string, game: StageGame, walker: StageWalker): numbe
   }
   for (const a of live) a.dispose();
   live = row.spots.map((s) => {
-    const a = new Avatar(scene, s.seed === undefined ? defaultLook() : randomLook(mulberry32(s.seed)));
+    const a = new Avatar(scene, s.seed === undefined ? defaultLook() : randomLook(mulberry32(s.seed)), true, s.disguise ?? null);
+    a.setGlider(s.glider === true);
     a.place(s.x, Y, s.z ?? 0, s.yaw ?? 0);
     a.apply(avatarPose(s.state));
     return a;

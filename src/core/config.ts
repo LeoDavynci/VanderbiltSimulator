@@ -951,6 +951,7 @@ export const CONFIG = {
     // Getting even: run after the player for sec seconds, swing within reach, otherwise give up.
     chase: { sec: 5, speedMin: 3.5, speedMax: 6.5, reach: 1.2, carReach: 2.8, carGraceSec: 10, carShakeSpeed: 2, returnSpeed: 3, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run, all slower than the player's sprint of 8.25 and the slowest slower than a 5.5 run
     // At the player's car (center within carReach) they need carGraceSec with it slower than carShakeSpeed to pull the driver out, then pause grabSec, and keep at least afterPullSec of chase to land the hit.
+    skinReach: { side: 1.6, low: -0.6, high: 2.8 }, // culling box around the feet, meters at scale 1
     gait: {
       walkRef: 2.0, // m/s: the pace strideWalk belongs to, where the walk starts turning into a run (independent of student.walk)
       fullWalkAt: 0.9, // m/s: arm swing, foot lift and hip sway reach full walking size by this pace, so a slow stroll still reads as a walk

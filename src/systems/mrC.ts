@@ -1,6 +1,6 @@
 // Rare roaming Mr. C mascot NPC: rolls a 10% spawn chance once per play session/load once gameplay starts,
 // shows a brief toast hint when spawned nearby, strolls the sidewalk graph, and pops a comedic line when approached.
-import { Color3, DynamicTexture, Mesh, MeshBuilder, StandardMaterial, type Scene, type TransformNode } from "@babylonjs/core";
+import { Color3, DynamicTexture, Mesh, MeshBuilder, StandardMaterial, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
@@ -8,18 +8,13 @@ import { barkAlpha } from "../npc/barkMath";
 import { pickChancellorSpawnNode, rollChancellorSpawn } from "../npc/chancellorMath";
 import { MR_C_HINT_BODY, MR_C_HINT_TITLE, MR_C_LINES, pickMrCLine } from "../npc/mrCMath";
 import { Wanderer } from "../npc/wanderMath";
-import { Avatar, geoMesh, merge, paint, vertexColorMaterial } from "../player/avatar";
+import { Avatar, geoMesh, paint, vertexColorMaterial } from "../player/avatar";
 import { advancePhase, avatarPose, strideLen } from "../player/avatarAnim";
-import type { Bone } from "../player/bodyShapes";
 import { mrCParts } from "../player/mrCShape";
 import type { Graph } from "../props/sidewalkGraph";
 import { disposeTag, makeNameTag, placeTag } from "./nameTag";
 
 const K = CONFIG.mrC;
-const MESH_NAME: Record<Bone, string> = {
-  torso: "mrCTorso", head: "mrCHead", upperArm: "mrCUpperArm",
-  forearm: "mrCForearm", thigh: "mrCThigh", shin: "mrCShin", foot: "mrCFoot",
-};
 
 interface Bubble { mesh: Mesh; tex: DynamicTexture; mat: StandardMaterial; born: number; active: boolean }
 
@@ -54,21 +49,9 @@ export class MrC implements System {
     av.root.scaling.setAll(K.heightScale);
     const mat = vertexColorMaterial(this.scene, "mrCMat");
     const parts = mrCParts();
-    const attach = (meshes: Mesh[], name: string, parent: TransformNode): void => {
-      if (!meshes.length) return;
-      const m = merge(meshes, name, mat);
-      m.parent = parent;
-      m.layerMask = CONFIG.render.sharedLayerMask | CONFIG.render.streetlightReceiverMask;
-      av.meshes.push(m);
-    };
-    for (const bone of Object.keys(MESH_NAME) as Bone[]) {
-      for (const [side, parent] of av.bones[bone].entries()) {
-        const meshes = parts
-          .filter((p) => p.bone === bone && (p.side === undefined || p.side === side))
-          .map((p) => paint(geoMesh(this.scene, `mrc.${p.key}`, p.geo), p.color, 0, 0, 0, true));
-        attach(meshes, MESH_NAME[bone], parent);
-      }
-    }
+    av.addBody((bone, side) => parts
+      .filter((p) => p.bone === bone && (p.side === undefined || p.side === side))
+      .map((p) => paint(geoMesh(this.scene, `mrc.${p.key}`, p.geo), p.color, 0, 0, 0, true)), mat);
     return av;
   }
 

@@ -6,6 +6,7 @@ import { roundedBoxData } from "./roundedBox";
 import { defaultLook, heightScale, normalizeLook, SKIN_TONES, type Look } from "./character";
 import { lookPieces, pieceGeo, scaleGeo, slotColor, type Bone, type Geo } from "./bodyShapes";
 import { disguiseParts, disguiseScale, type Disguise } from "./disguise";
+import { skinBody } from "./avatarSkin";
 
 type RGB = readonly [number, number, number];
 const PACK: RGB = [0.72, 0.22, 0.15], GLIDER_A: RGB = [0.15, 0.6, 0.65], GLIDER_B: RGB = [0.95, 0.85, 0.3];
@@ -15,11 +16,6 @@ const HIP_Y = 0.85, SHOULDER_Y = 0.5, SHOULDER_X = 0.2, HIP_X = 0.1, NECK_Y = 0.
 const THIGH = 0.43, SHIN = 0.34, UPPER_ARM = 0.3; // knee sits THIGH below the hip, ankle SHIN below the knee, elbow UPPER_ARM below the shoulder
 const HAND = 0.36; // fingers below the elbow; the palm centers about riderBody.forearm down
 const REST: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, outR: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: 0, elbowR: 0, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, spin: 0, pitch: 0, legIn: 0, flat: 0, footL: 0, footR: 0, sway: 0, look: 0, nod: 0, bank: 0 };
-const MESH_NAME: Record<Bone, string> = {
-  torso: "avatarTorsoMesh", head: "avatarHeadMesh", upperArm: "avatarUpperArmMesh", forearm: "avatarForearmMesh",
-  thigh: "avatarThighMesh", shin: "avatarShinMesh", foot: "avatarFootMesh",
-};
-
 /** Mesh from body geometry (no colors yet), flat shaded: each triangle has its own corners and normal, so every face takes one shade. */
 export function geoMesh(scene: Scene, name: string, g: Geo): Mesh {
   const m = new Mesh(name, scene), vd = new VertexData(), normals: number[] = [];
@@ -68,8 +64,8 @@ export function vertexColorMaterial(scene: Scene, name: string): StandardMateria
   return mat;
 }
 
-/** Procedural low-poly student: 12 jointed meshes (torso, head, and per side an upper arm, forearm, thigh, shin, foot) sharing one material,
- * plus the glider. Pieces come from bodyShapes.lookPieces, so the crowd draws the same body. */
+/** Procedural low-poly student: one skinned mesh over jointed TransformNodes (torso, head, and per side an upper arm, forearm,
+ * thigh, shin, foot), plus the glider. Pieces come from bodyShapes.lookPieces, so the crowd draws the same body. */
 export class Avatar {
   readonly skinTone: RGB;
   readonly root: TransformNode; // at the feet, rotation.y is the facing
@@ -124,40 +120,37 @@ export class Avatar {
     if (!withMeshes) return;
 
     const mat = vertexColorMaterial(scene, "avatar");
-    const part = (parts: Mesh[], name: string, parent: TransformNode): void => {
-      const m = merge(parts, name, mat);
-      m.parent = parent;
-      m.layerMask = CONFIG.render.sharedLayerMask | CONFIG.render.streetlightReceiverMask;
-      this.meshes.push(m);
-    };
-    if (disguise) {
-      const custom = disguiseParts(disguise);
-      for (const bone of Object.keys(MESH_NAME) as Bone[]) for (const [side, parent] of this.bones[bone].entries()) {
-        const parts = custom.filter((p) => p.bone === bone && (p.side === undefined || p.side === side))
-          .map((p) => paint(geoMesh(scene, `${disguise}.${p.key}`, p.geo), p.color, 0, 0, 0, true));
-        if (parts.length) part(parts, MESH_NAME[bone], parent);
-      }
-    } else {
-      const pieces = lookPieces(look);
-      for (const bone of Object.keys(MESH_NAME) as Bone[]) for (const [side, parent] of this.bones[bone].entries()) {
-        const parts = pieces.filter((p) => p.bone === bone && (p.side === undefined || p.side === side))
-          .map((p) => paint(geoMesh(scene, p.key, scaleGeo(pieceGeo(p.key), p.scale, p.pivot)), slotColor(look, p.slot), 0, 0, 0, true));
-        part(parts, MESH_NAME[bone], parent);
-      }
-    }
+    const custom = disguise ? disguiseParts(disguise) : null, pieces = custom ? [] : lookPieces(look);
+    const mine = (p: { bone: Bone; side?: number }, bone: Bone, side: number) => p.bone === bone && (p.side === undefined || p.side === side);
+    this.addBody((bone, side) => (custom
+      ? custom.filter((p) => mine(p, bone, side)).map((p) => paint(geoMesh(scene, `${disguise}.${p.key}`, p.geo), p.color, 0, 0, 0, true))
+      : pieces.filter((p) => mine(p, bone, side))
+        .map((p) => paint(geoMesh(scene, p.key, scaleGeo(pieceGeo(p.key), p.scale, p.pivot)), slotColor(look, p.slot), 0, 0, 0, true))), mat);
     const RB = (w: number, h: number, d: number, r = 0.025): Mesh => { // rounded box: soft edges and corners
       const v = roundedBoxData(w, h, d, r);
       return geoMesh(scene, "rb", { positions: v.positions, indices: v.indices });
     };
     const P = (m: Mesh, c: RGB, x = 0, y = 0, z = 0) => paint(m, c, x, y, z, true);
-    part([
+    const glider = merge([
       P(RB(2.4, 0.05, 0.95, 0.025), GLIDER_A, 0, 0.1, 0.1),
       P(RB(0.7, 0.052, 0.96, 0.025), GLIDER_B, 0, 0.1, 0.1),
       P(RB(0.06, 0.06, 1.0, 0.025), GLIDER_B, -1.2, 0.1, 0.1),
       P(RB(0.06, 0.06, 1.0, 0.025), GLIDER_B, 1.2, 0.1, 0.1),
       P(RB(0.04, 0.9, 0.04, 0.015), PACK, -0.2, -0.35, 0.05),
       P(RB(0.04, 0.9, 0.04, 0.015), PACK, 0.2, -0.35, 0.05),
-    ], "avatarGliderMesh", this.glider);
+    ], "avatarGliderMesh", mat);
+    glider.parent = this.glider;
+    glider.layerMask = CONFIG.render.sharedLayerMask | CONFIG.render.streetlightReceiverMask;
+    this.meshes.push(glider);
+  }
+
+  /** Skins the painted parts of each joint into the one body mesh. Call once, on a rig still at rest. */
+  addBody(partsFor: (bone: Bone, side: number) => Mesh[], mat: StandardMaterial): void {
+    const order: Bone[] = ["torso", "head", "upperArm", "forearm", "thigh", "shin", "foot"]; // parents first
+    const groups = order.flatMap((bone) => this.bones[bone].map((joint, side) => ({ joint, parts: partsFor(bone, side) })));
+    const m = skinBody(this.torso.getScene(), "avatarBodyMesh", this.root, [this.body, ...groups.map((g) => g.joint)], groups, mat);
+    m.layerMask = CONFIG.render.sharedLayerMask | CONFIG.render.streetlightReceiverMask;
+    this.meshes.push(m);
   }
 
   /** Riding a bike or scooter needs scale 1, the scale CONFIG.riderBody is measured at. Call with true while seated, false after. */

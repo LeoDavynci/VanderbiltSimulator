@@ -1,4 +1,4 @@
-import { NullEngine, Scene, TransformNode, Vector3 } from "@babylonjs/core";
+import { NullEngine, Scene, TransformNode, Vector3, VertexBuffer } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { Avatar } from "../../src/player/avatar";
@@ -84,12 +84,12 @@ describe("avatar animation", () => {
 
 describe("character baseline (docs/plans/character-overhaul.md)", () => {
   // Today's cost and defect, so each overhaul step shows what it changed. Update these numbers on purpose.
-  it("costs 1874 triangles in 12 draws, plus a 648 triangle glider", () => {
+  it("costs 1874 triangles in one draw, plus a 648 triangle glider", () => {
     const a = new Avatar(new Scene(new NullEngine()));
     const glider = a.meshes.find((m) => m.name === "avatarGliderMesh")!;
     expect(glider.getTotalIndices() / 3).toBe(648);
     expect(a.triangles - 648).toBe(1874);
-    expect(a.meshes.length - 1).toBe(12);
+    expect(a.meshes.map((m) => m.name)).toEqual(["avatarBodyMesh", "avatarGliderMesh"]);
   });
   it("never brings the palms closer than 25 cm when clapping", () => {
     const a = new Avatar(new Scene(new NullEngine()));
@@ -108,14 +108,45 @@ describe("character baseline (docs/plans/character-overhaul.md)", () => {
 });
 
 describe("avatar mesh", () => {
-  it("stays in the triangle budget with 13 jointed meshes and one material", () => {
+  it("stays in the triangle budget with a skinned body, a glider and one material", () => {
     const scene = new Scene(new NullEngine());
     const a = new Avatar(scene);
     expect(a.triangles).toBeGreaterThanOrEqual(600);
     expect(a.triangles).toBeLessThanOrEqual(2600); // body under 2000, the rest is the hidden glider
-    expect(a.meshes).toHaveLength(13);
+    expect(a.meshes).toHaveLength(2);
     expect(new Set(a.meshes.map((m) => m.material)).size).toBe(1);
     a.apply(avatarPose({ ...base, speed: S.sprint, phase: 1 }));
     expect(a.root).toBeInstanceOf(TransformNode);
+  });
+  it("skins every vertex to its joint, at rest and posed", () => {
+    const scene = new Scene(new NullEngine()), a = new Avatar(scene);
+    const body = a.meshes[0]!, skeleton = body.skeleton!;
+    const bind = body.getVerticesData(VertexBuffer.PositionKind)!.slice();
+    const joints = body.getVerticesData(VertexBuffer.MatricesIndicesKind)!;
+    const linked = skeleton.bones.map((b) => b.getTransformNode()!);
+    const restWorld = linked.map((n) => n.computeWorldMatrix(true).clone());
+    const skinned = (): ArrayLike<number> => {
+      for (const n of a.root.getChildTransformNodes()) n.computeWorldMatrix(true);
+      skeleton.prepare(true);
+      return body.getPositionData(true)!;
+    };
+    for (const pose of [null, avatarPose({ ...base, speed: S.sprint, phase: 1 }), avatarPose({ ...base, emote: { kind: "crawl", elapsed: 2 } })]) {
+      if (pose) a.apply(pose);
+      const got = skinned();
+      let worst = 0;
+      for (let v = 0; v < bind.length / 3; v++) {
+        const j = joints[v * 4]!;
+        // where the vertex would be if it were parented to its joint
+        const want = Vector3.TransformCoordinates(Vector3.FromArray(bind, v * 3), restWorld[j]!.clone().invert().multiply(linked[j]!.getWorldMatrix()));
+        worst = Math.max(worst, Vector3.Distance(want, Vector3.FromArray(got, v * 3)));
+      }
+      expect(worst).toBeLessThan(1e-4 * Math.max(1, a.restScale));
+    }
+  });
+  it("frees its skeleton when disposed", () => {
+    const scene = new Scene(new NullEngine()), a = new Avatar(scene);
+    expect(scene.skeletons).toHaveLength(1);
+    a.dispose();
+    expect(scene.skeletons).toHaveLength(0);
   });
 });
