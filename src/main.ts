@@ -313,7 +313,10 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   preview: (kind) => {
     const face = walker.avatarView.face;
     if (kind === "smile") face.express("happy", 1, CONFIG.avatar.face.previewSec);
-    else face.talk(CONFIG.avatar.face.previewLine);
+    else {
+      face.talk(CONFIG.avatar.face.previewLine);
+      game.events.emit("speech", { text: CONFIG.avatar.face.previewLine, x: walker.body.position.x, z: walker.body.position.z, seed: 0 }); // the peeps, here only
+    }
   },
   account,
   guestName,

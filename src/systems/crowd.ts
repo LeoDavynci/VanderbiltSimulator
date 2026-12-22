@@ -222,7 +222,9 @@ export class Crowd implements System {
     if (!p) {
       if (this.promoted.size >= K.lod.fullBodies) return null;
       this.promoted.set(i, p = { body: new Avatar(this.scene, this.looks[i]!), until: 0 });
-      this.cleared[i] = 1; // drawn by the new body this very frame
+      p.until = this.time + sec;
+      this.write(this.st[i]!, i); // posed where the student stands now, or it would show at the origin if drawn before the next update
+      this.people.flush();
     }
     p.until = Math.max(p.until, this.time + sec);
     return p.body;

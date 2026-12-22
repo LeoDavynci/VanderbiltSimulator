@@ -54,6 +54,7 @@ export function faceRig(scene: Scene, head: TransformNode, parts: readonly Mesh[
   const size = Math.max(1, points.mouth.reduce((w, v) => Math.max(w, 2 * Math.abs(v.x)), 0) / 0.038);
   // Upper left, upper right, lower left, lower right, all turning about the middle of the mouth.
   const lips = points.mouth.length ? [0, 1, 2, 3].map(() => node("avatar_lip", at)) : [];
+  const bold = F.expressBold / (size * size); // a mascot's features are big already
   const mouth = lips.length ? node("avatar_mouth", new Vector3(0, at.y, front - 0.002)) : null;
   const joints = [...brows, ...eyes, ...lips, ...(mouth ? [mouth] : [])];
   const rest = joints.map((n) => n.position.clone());
@@ -80,6 +81,7 @@ export function faceRig(scene: Scene, head: TransformNode, parts: readonly Mesh[
         const side = i === 0 ? -1 : 1;
         n.position.y += clamp1(i === 0 ? face.browL : face.browR) * F.browLift;
         n.rotation.z = -side * clamp1(face.browInner) * F.browTilt;
+        n.scaling.y = 1 + Math.abs(clamp1(face.browInner)) * bold; // a feeling draws the line harder, so it reads from a few meters
       });
       for (const n of eyes) {
         n.position.x += clamp1(face.gazeX) * F.gaze;
@@ -90,7 +92,7 @@ export function faceRig(scene: Scene, head: TransformNode, parts: readonly Mesh[
         const side = i % 2 === 0 ? -1 : 1, upper = i < 2;
         n.position.y += (upper ? open * F.upperLift : -open * F.jawDrop) * size;
         n.rotation.z = side * smile * F.smileAngle;
-        n.scaling.x = wide;
+        n.scaling.set(wide * (1 + Math.abs(smile) * bold * 0.5), 1 + Math.abs(smile) * bold, 1);
       });
       if (mouth) {
         mouth.position.y -= open * F.jawDrop * size * 0.4;
