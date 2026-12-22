@@ -239,6 +239,17 @@ export class Crowd implements System {
       seated: () => q.act?.kind === "bench" || q.act?.kind === "chair" || q.act?.kind === "ground" };
   }
 
+  /** The nearest student someone at (x, y, z) could talk to, or -1. */
+  talkTarget(x: number, y: number, z: number, range: number): number {
+    return this.nearest(x, z, (dx, dz, _d, i) => this.st[i]!.chase <= 0 && Math.abs(this.floorAt(x + dx, z + dz) - y) < CONFIG.colliders.personH, range);
+  }
+
+  /** Student i turns to face (x, z) over the next sec while a scene holds them. One who is sitting or riding only turns their head. */
+  faceTo(i: number, x: number, z: number, sec: number): void {
+    const s = this.st[i];
+    if (s?.live && !s.ride && s.act?.kind !== "bench" && s.act?.kind !== "chair" && s.act?.kind !== "ground") { s.watch = sec; s.watchX = x; s.watchZ = z; }
+  }
+
   /** Student i has just said a line. One who is reacting to the player gets a face to say it with. */
   spoke(i: number, text: string): void {
     const s = this.st[i];
@@ -809,8 +820,10 @@ export class Crowd implements System {
         if (!this.cleared[i]) { this.write(s, i, this.people.level(i)); this.cleared[i] = 1; }
         return;
       }
-      if (this.promoted.get(i)?.body.acting) s.moving = s.cur = 0; // held for the scene
-      else this.step(s, i, dt, p);
+      if (this.promoted.get(i)?.body.acting) { // held for the scene, still turning to whoever is talking to them
+        s.moving = s.cur = 0;
+        if (s.watch > 0) { s.watch -= dt; s.yaw = smoothYaw(s.yaw, Math.atan2(s.watchX - s.x - s.offX, s.watchZ - s.z - s.offZ), dt); }
+      } else this.step(s, i, dt, p);
       // Full-rate poses near the camera; far ones refresh every third frame.
       const x = s.x + s.offX, z = s.z + s.offZ, eye = this.scene.activeCamera?.globalPosition ?? p;
       const was = this.people.level(i), level = levelAt(Math.hypot(x - eye.x, z - eye.z), was);

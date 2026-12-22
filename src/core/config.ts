@@ -889,6 +889,13 @@ export const CONFIG = {
     leapReach: 1.1, leapTrail: 1.2, climbPerM: 2.2, climbMinHz: 1.5, climbSwing: 0.75, climbRoll: 0.12, // climb: scramble cycles per meter, floored to climbMinHz
   },
   // Procedural student avatar and ride models. Angles in radians, swing is positive forward.
+  npc: { dialog: {
+    newsEvery: 3, // every third line is news or an event
+    rangeM: 2.6, breakM: 5, // how close E offers a talk, and how far walks away from one
+    lingerSec: 3, // the caption stays this long after the line is mouthed
+    recentSec: 10, // still comment on a ride or a flight this long after it
+    eyeY: 1.6, mood: 0.5,
+  } },
   avatar: {
     strideM: 1.5, armRestOut: 0.09, walkSwing: 0.35, walkSwingBack: 0.15, runSwing: 1.0, // walkSwingBack: radians the walking arm swing is moved behind the body, fading out into a run
     armScale: 0.8, leanRun: 0.2, breathHz: 0.3, breathAmp: 0, // no vertical breathing: it reads as bobbing

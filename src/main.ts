@@ -78,6 +78,10 @@ import { loadAmbientLife } from "./systems/ambientLife";
 import { Furniture } from "./systems/furniture";
 import { sameSeat, type FurnitureSeat } from "./props/furnitureSeats";
 import { Crowd } from "./systems/crowd";
+import { Talk } from "./systems/talk";
+import { Caption } from "./ui/caption";
+import { portrait } from "./player/portrait";
+import { fetchDigest } from "./net/news";
 import { MyNpc } from "./systems/myNpc";
 import { Chancellor } from "./systems/chancellor";
 import { MrC } from "./systems/mrC";
@@ -671,6 +675,13 @@ async function prepareWorld(): Promise<void> {
     (x, y, z) => net.furnitureOccupied(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
   ));
   if (import.meta.env.DEV) Object.assign(window, { roomPeople, professors }); // screenshot scripts count the sitters and professors
+  game.add(new Talk({ // before Furniture and Rides, which read E too: talking wins over a free seat and yields to rides
+    input, events: game.events, people: crowd, caption: new Caption(document.getElementById("ui")!), weather: () => weather.kind, hour: () => time.hour, digest: () => fetchDigest(netUrl),
+    face: (at) => { walker.talkingTo = at; }, portrait,
+    player: () => (walker.indoors || !walker.enabled || document.querySelector<HTMLElement>(".u-screen")?.hidden === false ? null : {
+      ...walker.pose, dancing: walker.netState.emote === "dance", flying: walker.flying, riding: walker.riding, swimming: walker.swimming, disguised: walker.disguised, squirrel: !!walker.squirrel, seated: !!walker.sitting,
+    }),
+  }));
   game.add(new Furniture(scene, input, game.events, walker,
     () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...crowd.furnitureSeats, ...buildingSeats],
     (x, y, z) => net.furnitureOccupied(x, y, z) || roomPeople.occupies(x, y, z) || professors.occupies(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),

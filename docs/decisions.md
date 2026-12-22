@@ -70,3 +70,6 @@
 - Crowd students are drawn at two levels, near (through 40 m) and far, and wear the full body only for a scene or while
   reacting to the player. Full skeletal animation baking is deferred.
 - Cutscene camera moves and subtitles are deferred until the first quest.
+
+## 2026-12-22 NPCs pass on campus news and events
+Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, Vanderbilt News headline or public Anchor Link event title exactly as written, credited on the caption, even when it names a real person. This is an exception to "no real people" for those titles only. Hustler: sports, arts and campus life. Vanderbilt News: no health or politics. Events: public, confirmed, light categories. Grim words drop any of them (server/src/news.ts). Refreshed once a day by the relay.

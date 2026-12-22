@@ -4,10 +4,13 @@ import { isMountedHit, isSlapHit } from "../../src/player/mountedStrike";
 import { hasRoom } from "../../src/net/seat";
 import { isAdmin, logChat } from "./chatLog";
 import { censor, strike, type Record as Offences } from "./moderation";
+import { Feeds } from "./feeds";
 import { aboard, aboardAny, board, HELI_COUNT, HELI_RESPAWN_SEC, leave as heliLeave, padHeli, respawn, type HeliState } from "../../src/net/heli";
 import { BITE_HIT, cleanLook, cleanName, MAX_PLAYERS, parseDisguiseOut, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSkyOut, parseSeatOut, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type Disguise, type Fsae, type FsaeRest, type Heli, type Say, type Sky, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
 
-export interface Env { ROOM: DurableObjectNamespace }
+export interface Env { ROOM: DurableObjectNamespace; FEEDS: DurableObjectNamespace }
+export { Feeds };
+const feeds = (env: Env, path: string) => env.FEEDS.get(env.FEEDS.idFromName("daily")).fetch(`https://feeds${path}`);
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
 interface Player { id: number; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; offences: Offences } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0
 
@@ -28,11 +31,16 @@ export default {
         return Response.json({ error: quota ? "quota" : "unavailable" }, { status: quota ? 429 : 503, headers });
       }
     }
+    if (url.pathname === "/news") {
+      const r = await feeds(env, "/read");
+      return new Response(r.body, { status: r.status, headers: { ...CORS, "content-type": "application/json", "cache-control": "public, max-age=3600" } });
+    }
     if (url.pathname !== "/ws") return new Response("Vanderbilt Simulator multiplayer relay", { status: 200 });
     if (req.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });
     if (!room) return new Response("missing room", { status: 400 });
     return env.ROOM.get(env.ROOM.idFromName(room)).fetch(req);
   },
+  async scheduled(_event: ScheduledController, env: Env): Promise<void> { await feeds(env, "/refresh"); },
 };
 
 export class Room implements DurableObject {

@@ -620,6 +620,7 @@ export class Walker implements System {
     else if (this.mode !== "walk") this.avatarYaw = smoothYaw(this.avatarYaw, this.yaw, dt);
     else if (this.zipCatch > 0) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.swingHit.x - this.body.position.x, this.swingHit.z - this.body.position.z), dt * 2); // turn to the zip before the fling
     else if (!this.punching && hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
+    else if (this.talkingTo) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.talkingTo.x - this.body.position.x, this.talkingTo.z - this.body.position.z), dt);
     if (dt > 0) g.yawRate += (Math.atan2(Math.sin(this.avatarYaw - yaw0), Math.cos(this.avatarYaw - yaw0)) / dt - g.yawRate) * k;
     if (this.swinging) { // the arm is fixed when the web fires; only the lean follows which side of us the anchor is on, with a dead zone so it does not flicker
       const side = (this.swingHit.x - this.body.position.x) * Math.cos(this.yaw) - (this.swingHit.z - this.body.position.z) * Math.sin(this.yaw);
@@ -1347,6 +1348,12 @@ export class Walker implements System {
   get riding(): boolean {
     return this.ride !== null;
   }
+
+  /** Who we are talking to: stand facing them until we move. null lets go. */
+  talkingTo: { x: number; z: number } | null = null;
+
+  get swimming(): boolean { return this.swimDepth > 0; }
+  get disguised(): boolean { return this.disguise !== null; }
 
   /** The student's rig, for the mode switch animations to squash, hop and read the hands of. */
   get avatarView(): Avatar { return this.avatar; }
