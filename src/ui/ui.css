@@ -148,12 +148,20 @@ body.is-touch .u-tag-btn kbd { display: none; }
 .u-race-text { font-size: 13px; }
 .u-race-row { display: flex; justify-content: center; gap: 8px; margin-top: 6px; }
 .u-race-row .u-btn { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 13px; }
-.u-map-race { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); width: 260px; padding: 14px 16px; border: 1px solid rgba(61, 220, 132, .35); z-index: 2; }
+.u-map-race { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); width: 260px; box-sizing: border-box; padding: 14px 16px; border: 1px solid rgba(61, 220, 132, .35); z-index: 2; overflow-y: auto; pointer-events: auto; }
+.u-panel.u-map-race { border-radius: 16px; }
+.u-map-race.shut { width: auto; }
+.u-race-head { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; font-family: inherit; cursor: pointer; }
+.u-race-head::after { content: "\25B4"; font-size: 14px; } .u-map-race.shut .u-race-head::after { content: "\25BE"; }
 .u-map-race[hidden] { display: none; }
+.u-race-run { margin-top: 10px; }
 .u-race-from { font-size: 13px; }
+.u-race-me { color: #3ddc84; }
+.u-race-rank span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .u-race-rank span:last-child { white-space: nowrap; }
+@media (max-width: 680px) { .u-map-race { left: max(12px, env(safe-area-inset-left)); } }
 .u-race-rank { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-variant-numeric: tabular-nums; }
 body.is-touch .u-race { top: calc(56px + env(safe-area-inset-top)); padding: 4px 12px 6px; } body.is-touch .u-race-time { font-size: 22px; } body.is-touch .u-race-row kbd { display: none; }
-body.is-touch .u-map-race { width: 180px; padding: 8px 10px; font-size: 12px; }
+body.is-touch .u-map-race { width: 180px; padding: 8px 10px; font-size: 12px; } body.is-touch .u-map-race.shut { width: auto; } body.is-touch .u-race-head { min-height: 32px; }
 .u-map-key { padding: 14px 16px; pointer-events: auto; }
 .u-map-close, .u-mapfull .u-online { pointer-events: auto; }
 .u-map-title { margin: 0 0 8px; font-size: 18px; color: var(--fg); }

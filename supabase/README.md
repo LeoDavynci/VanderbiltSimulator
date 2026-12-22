@@ -14,7 +14,7 @@ Until steps 4 and 5 are done, the built-in sender only reaches members of the Su
 
 ## Race history
 
-`20261222000000_race_times.sql` keeps each signed in player's best time per day. Until it is run, the in-game leaderboard still works (the relay keeps it), only this history is not recorded. Guests are on the in-game board but not in the history. `select * from public.race_winners order by day desc;` lists the fastest of each day.
+`20261222000000_race_times.sql` keeps each signed in player's best time on each of the day's three runs (then run `20261222000002_race_winners_per_run.sql`). Until it is run, the in-game leaderboard still works (the relay keeps it), only this history is not recorded. Guests are on the in-game board but not in the history. `select * from public.race_winners order by day desc;` lists the fastest of each run.
 
 ## Chat log
 
