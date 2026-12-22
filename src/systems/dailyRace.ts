@@ -3,15 +3,16 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import { compass, formatTime, type Pt } from "../modes/run";
-import { dailyRoute, raceDay, type RaceSpot, type RaceTime } from "../net/race";
+import { dailyRoutes, raceDay, raceName, standings, type RaceSpot, type RaceTime } from "../net/race";
 import { distToFootprint } from "./landmarks";
 
 const R = CONFIG.race;
 
 export interface RaceBuilding extends RaceSpot { name: string; footprint: [number, number][] }
 export interface RacePlace { name: string; x: number; z: number }
-/** What the maps and the start ring show. */
-export interface RaceView { from: RacePlace; to: RacePlace; running: boolean; board: readonly RaceTime[] }
+export interface RaceRun { route: string; from: RacePlace; to: RacePlace; board: readonly RaceTime[] }
+/** What the maps and the rings show. active: the run being raced, null when none is. */
+export interface RaceView { races: readonly RaceRun[]; active: RaceRun | null }
 export interface RaceHost {
   buildings(): readonly RaceBuilding[]; // named buildings, empty until the map data arrives
   spot(x: number, z: number): Pt | null; // the closest open ground, null until the map has loaded
@@ -19,6 +20,7 @@ export interface RaceHost {
   onFoot(): boolean;
   talking?(): boolean; // a conversation has E
   online(): boolean;
+  me(): string | null; // your name on the board
   tagging?(): boolean; // a round of tag is on
   guide(goal: RacePlace | null): void; // the ordinary way there, along the paths
   warp(to: Pt): void;
@@ -26,14 +28,14 @@ export interface RaceHost {
   post(route: string, sec: number): void;
 }
 
-// Walk into the ring at the day's start and press E: the clock runs until you reach the finish ring.
+// Walk into the ring at one of the day's starts and press E: the clock runs until you reach the finish ring.
 // K sends you back to the start, L cancels. On foot only. The clock is wall time, so pausing does not stop it.
 export class DailyRace implements System {
-  private today: { day: string; route: string; from: RacePlace; to: RacePlace } | null = null;
-  private startedAt: number | null = null;
-  private board: readonly RaceTime[] = [];
+  private today: { day: string; races: RaceRun[] } | null = null;
+  private active: RaceRun | null = null;
+  private startedAt = 0;
   private last: { x: number; z: number; t: number } | null = null;
-  private announce = false;
+  private announce = ""; // the route whose board to show once it arrives
   private prompted = false;
 
   constructor(private events: EventBus, private input: Input, private host: RaceHost) {
@@ -41,25 +43,25 @@ export class DailyRace implements System {
     events.on("screenChanged", ({ screen }) => { if (screen === "title") this.cancel(); }); // leaving the game ends the run
   }
 
-  get running(): boolean { return this.startedAt !== null; }
+  get running(): boolean { return this.active !== null; }
 
   get view(): RaceView | null {
-    const t = this.today;
-    return t && { from: t.from, to: t.to, running: this.running, board: this.board };
+    return this.today && { races: this.today.races, active: this.active };
   }
 
   /** Ask the relay for today's times again, for the map. */
   refresh(): void {
-    if (this.today && this.host.online()) this.host.ask(this.today.route);
+    if (this.host.online()) for (const r of this.today?.races ?? []) this.host.ask(r.route);
   }
 
-  /** The relay's fastest times for a route today. */
+  /** The relay's fastest times for one of today's routes. */
   receive(route: string, board: readonly RaceTime[]): void {
-    if (route !== this.today?.route) return;
-    this.board = board;
-    if (!this.announce) return;
-    this.announce = false;
-    this.toast("Today's fastest", board.map((e, i) => `${i + 1}. ${e.name}  ${formatTime(e.sec)}`).join("\n"));
+    const i = this.today?.races.findIndex((r) => r.route === route) ?? -1;
+    if (i < 0) return;
+    this.today!.races[i]!.board = board;
+    if (this.announce !== route) return;
+    this.announce = "";
+    this.toast(`${raceName(i)} today`, standings(board, this.host.me()).map((e) => `${e.rank}. ${e.name}  ${formatTime(e.sec)}${e.behind === undefined ? "" : `  (+${e.behind.toFixed(1)} s)`}`).join("\n"));
   }
 
   private toast(title: string, body: string): void {
@@ -67,8 +69,8 @@ export class DailyRace implements System {
   }
 
   private cancel(): void {
-    if (this.startedAt === null) return;
-    this.startedAt = null;
+    if (!this.active) return;
+    this.active = null;
     this.host.guide(null);
     this.events.emit("raceTimer", { time: "", text: "" });
   }
@@ -95,31 +97,34 @@ export class DailyRace implements System {
   private plan(): void {
     const day = raceDay(new Date());
     if (this.today?.day === day || this.running) return; // a run started before midnight finishes on its own route
-    const route = dailyRoute(day, this.host.buildings());
-    if (!route) return;
-    const [a, b] = route, from = this.outside(a, b), to = this.outside(b, a);
-    if (!from || !to) return;
-    this.today = { day, route: `${a.id}>${b.id}`, from, to };
-    this.board = [];
+    const routes = dailyRoutes(day, this.host.buildings());
+    const races = routes.flatMap(([a, b]) => {
+      const from = this.outside(a, b), to = this.outside(b, a);
+      return from && to ? [{ route: `${a.id}>${b.id}`, from, to, board: [] }] : [];
+    });
+    if (races.length && races.length === routes.length) this.today = { day, races }; // all or none, so the numbers never shift
   }
 
   update(): void {
     this.plan();
-    const t = this.today;
-    if (!t) return;
+    const today = this.today;
+    if (!today) return;
     const p = this.host.pos(), now = performance.now();
     // A jump in position (a teleport, a ride) or anything but walking and running voids the run.
     const moved = this.last ? Math.hypot(p.x - this.last.x, p.z - this.last.z) / Math.max((now - this.last.t) / 1000, 0.05) : 0;
     this.last = { x: p.x, z: p.z, t: now };
-    if (this.startedAt === null) {
-      const here = Math.hypot(p.x - t.from.x, p.z - t.from.z) <= R.ringM && this.host.onFoot() && !this.host.tagging?.() && !this.host.talking?.();
-      this.prompt(here ? `Race to ${t.to.name}` : "");
-      if (!here || !this.input.pressed("KeyE")) return;
+    const run = this.active;
+    if (!run) {
+      const free = this.host.onFoot() && !this.host.tagging?.() && !this.host.talking?.();
+      const i = free ? today.races.findIndex((r) => Math.hypot(p.x - r.from.x, p.z - r.from.z) <= R.ringM) : -1, at = today.races[i];
+      this.prompt(at ? `${raceName(i)}: race to ${at.to.name}` : "");
+      if (!at || !this.input.pressed("KeyE")) return;
       this.events.emit("modeStarted", { kind: "race" });
+      this.active = at;
       this.startedAt = now;
-      this.announce = false;
+      this.announce = "";
       this.prompt("");
-      this.host.guide(t.to);
+      this.host.guide(at.to);
       this.refresh();
       return;
     }
@@ -127,23 +132,23 @@ export class DailyRace implements System {
     if (this.input.pressed("KeyK")) {
       this.cancel();
       this.last = null;
-      return this.host.warp(t.from);
+      return this.host.warp(run.from);
     }
     if (!this.host.onFoot() || this.host.tagging?.() || moved > R.maxSpeed) {
       this.toast("Race void", "On foot only. Head back to the start.");
       return this.cancel();
     }
-    const sec = (now - this.startedAt) / 1000, left = Math.hypot(t.to.x - p.x, t.to.z - p.z);
-    if (left <= R.ringM) return this.finish(t.route, sec);
-    const lead = this.board[0] ? `  ·  fastest ${this.board[0].name} ${formatTime(this.board[0].sec)}` : "";
-    this.events.emit("raceTimer", { time: formatTime(sec), text: `${t.to.name} ${Math.round(left)} m ${compass(p, t.to)}${lead}` });
+    const sec = (now - this.startedAt) / 1000, left = Math.hypot(run.to.x - p.x, run.to.z - p.z);
+    if (left <= R.ringM) return this.finish(run.route, sec);
+    const best = run.board[0], lead = best ? `  ·  fastest ${best.name} ${formatTime(best.sec)}` : "";
+    this.events.emit("raceTimer", { time: formatTime(sec), text: `${run.to.name} ${Math.round(left)} m ${compass(p, run.to)}${lead}` });
   }
 
   private finish(route: string, sec: number): void {
     this.cancel();
     if (!this.host.online()) return this.toast("Race done", `${formatTime(sec)}. Join a room to post times.`);
     this.toast("Race done", formatTime(sec));
-    this.announce = true;
+    this.announce = route;
     this.host.post(route, sec);
   }
 }

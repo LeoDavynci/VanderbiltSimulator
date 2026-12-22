@@ -1,6 +1,6 @@
 // Run `npm run dev` first, then `npx tsx test.mjs`. Checks join, leave, pose relay and the rules around them.
 import { readFileSync } from "node:fs";
-import { dailyRoute, raceDay, raceSpots } from "../src/net/race.ts";
+import { dailyRoutes, raceDay, raceSpots } from "../src/net/race.ts";
 const base = process.env.URL ?? "ws://localhost:8788/ws";
 const room = "t" + Date.now();
 const open = (name, r = room) => new Promise((resolve) => {
@@ -162,7 +162,7 @@ b.ws.close(); late.ws.close(); crowd.forEach((c) => c.ws.close());
   x.ws.close(); z.ws.close();
 }
 // Daily race: asking gets today's board, a run the relay saw is told to the room, and one it did not see is refused.
-const [start, finish] = dailyRoute(raceDay(new Date()), raceSpots(JSON.parse(readFileSync(new URL("../public/world/buildings.json", import.meta.url), "utf8"))));
+const [, [start, finish]] = dailyRoutes(raceDay(new Date()), raceSpots(JSON.parse(readFileSync(new URL("../public/world/buildings.json", import.meta.url), "utf8"))));
 const route = `${start.id}>${finish.id}`, at = (s) => { const b = new DataView(pose(s.x)); b.setFloat32(9, s.z); return b.buffer; };
 const runner = await open("R", room + "-race"), fan = await open("F", room + "-race"); await wait(200);
 const boards = [];

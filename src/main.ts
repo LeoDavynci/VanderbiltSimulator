@@ -18,10 +18,10 @@ import { speedLinesStrength } from "./player/speedFov";
 import { cameraYaw, chunkAvailable } from "./ui/mapMath";
 import { SafeGround } from "./systems/safeGround";
 import { BuildingAccess } from "./systems/buildingAccess";
-import { raceSpots } from "./net/race";
+import { RACE_COUNT, raceSpots } from "./net/race";
 import { EventBus } from "./core/events";
 import { addRaceHud } from "./ui/raceHud";
-import { DailyRace } from "./systems/dailyRace";
+import { DailyRace, type RacePlace } from "./systems/dailyRace";
 import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
 import { Tag } from "./systems/tag";
@@ -376,7 +376,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   },
   pose: () => mapPose.pose,
   others: withSpecials,
-  race: { view: () => race.view, route: () => raceRoute.current, refresh: () => race.refresh() },
+  race: { view: () => race.view, route: () => raceRoute.current, refresh: () => race.refresh(), me: () => (net.online ? net.name : null) },
   me: () => (net.online ? net.name : null),
   meId: () => net.id,
   npcRoutes: () => (myNpc ? { stand: (b) => myNpc!.standAt(b), route: (a, b) => myNpc!.routeBetween(a, b) } : null),
@@ -402,6 +402,7 @@ const race = game.add(new DailyRace(game.events, input, {
   pos: () => walker.body.position,
   onFoot: () => walker.enabled && !walker.riding && !walker.squirrel && !walker.flying && !walker.seated && !walker.netState.glide && !walker.netState.web && (helicopter?.seat ?? "none") === "none",
   online: () => net.online,
+  me: () => net.name,
   tagging: () => walker.onFootOnly,
   talking: () => walker.talkingTo !== null,
   guide: (goal) => raceBus.emit("waypointChanged", { waypoint: goal }),
@@ -411,10 +412,11 @@ const race = game.add(new DailyRace(game.events, input, {
 }));
 net.onRaceBoard = (route, board) => race.receive(route, board);
 hud.minimap.race = () => ({ view: race.view, route: raceRoute.current });
-const raceAt = (finish: boolean) => ({ get current() { const v = race.view; return v && v.running === finish ? (finish ? v.to : v.from) : null; } });
-game.add(new WaypointBeacon(scene, raceAt(false), (x, z) => groundAt(x, z), () => !walker.indoors, CONFIG.race.ring));
-game.add(new WaypointBeacon(scene, raceAt(true), (x, z) => groundAt(x, z), () => !walker.indoors, CONFIG.race.ring));
-game.add(new WaypointBeacon(scene, raceAt(true), (x, z) => groundAt(x, z), () => !walker.indoors, CONFIG.race.beam));
+const raceRing = (get: () => RacePlace | null | undefined, style: typeof CONFIG.race.ring | typeof CONFIG.race.beam) =>
+  game.add(new WaypointBeacon(scene, { get current() { return get() ?? null; } }, (x, z) => groundAt(x, z), () => !walker.indoors, style));
+for (let i = 0; i < RACE_COUNT; i++) raceRing(() => (race.running ? null : race.view?.races[i]?.from), CONFIG.race.ring); // the starts, until one is run
+raceRing(() => race.view?.active?.to, CONFIG.race.ring);
+raceRing(() => race.view?.active?.to, CONFIG.race.beam);
 game.add({ // K: reset when stuck, to the closest open ground, or the inside of the entrance when indoors
   update: () => {
     if (!input.pressed("KeyK") || race.running) return; // during a race K goes back to its start
