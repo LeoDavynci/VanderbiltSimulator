@@ -1,4 +1,5 @@
 import { inWarrenCourt } from "../../shared/warrenCourtFit";
+import { parkBenches, parkTrees } from "../../shared/centennialPark";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 
@@ -15,16 +16,16 @@ export function plantedTrees(): { x: number; z: number; height: number; crownRad
   return CONFIG.trees.planted.map(([grid, u, w, height, crownRadius, genus = "Acer"]) => {
     const [x, z] = gridPoint(grid, u, w);
     return { x, z, height, crownRadius, genus }; // broadleaf: tall narrow trees without a genus read as conifers, which are not drawn
-  });
+  }).concat(parkTrees());
 }
 
 /** Hand placed benches: grid, u, w, facing in degrees (0 = north, clockwise). */
 export function plantedBenches(): { x: number; z: number; yaw: number; court?: boolean; lift?: number }[] {
-  return CONFIG.trees.benches.map(([grid, u, w, facing]) => {
+  return [...parkBenches(), ...CONFIG.trees.benches.map(([grid, u, w, facing]) => {
     const [x, z] = gridPoint(grid, u, w);
     const yaw = facing * Math.PI / 180;
     return inWarrenCourt(x, z)
       ? { x, z, yaw, court: true, lift: CONFIG.paths.heights.sidewalk }
       : { x, z, yaw };
-  });
+  })];
 }
