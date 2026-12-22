@@ -204,3 +204,7 @@ Round 1 scored 76 (rubric only). Round 2 applied the fixes and was not re-scored
 ## Medical Center Drive, Garland and Stevenson Center Lane
 
 See [Medical Center Drive and the Garland walk](fit-reports/medical-drive.md) for the hospital corridor, plaza sculptures, Eskind, Langford, McTyeire and the Center for Student Wellbeing. The report lists the comparison views, source dates and remaining estimates.
+
+## Sports village and bookstore (December 2026)
+
+Hawkins Field, the tennis hall and courts, the soccer stand, the practice field markings, the Jess Neely greenway and the stadium's South End Zone: see [the sports village report](fit-reports/sports-village.md). The bookstore wing and 2525 West End: see [the bookstore report](fit-reports/vanderbilt-bookstore.md). Shared parts (frames, seating, floodlights, painted letters) are in `shared/sportsKit.ts`. Sources: Google Earth 3D (imagery 2025-10-12) and Vanderbilt's own news photos and renderings, private reference only.

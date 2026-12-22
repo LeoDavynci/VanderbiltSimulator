@@ -18,8 +18,8 @@ const hall: Slab[] = [
   ...[-354, -346, -324.5, -316.5, -308.5, -300.5, -292.5, -285].map((w) => box(F, [w > -320 ? (w > -305 ? -757.2 : -755.2) : -752.3, w > -320 ? (w > -305 ? -755.9 : -753.9) : -751.0], [w - 0.75, w + 0.75], 8.4, 8.8, "recStone")),
   ...[[-353.5, -341.5], [-325, -314], [-302, -293]].flatMap(([w0, w1]) => [-758.4, -756.6].map((u) => box(F, [u, u + 1.5], [w0!, w1!], 9.0, 9.12, "recScreen"))),
   box(F, [-742.4, -741.8], [-338.3, -327.7], 9.8, 10.6, "recStone"), box(F, [-753, -742], [-338.4, -337.9], 9.8, 10.6, "recStone"), box(F, [-753, -742], [-328.1, -327.6], 9.8, 10.6, "recStone"),
-  box(F, [-742.1, -740.3], [-336.4, -329.6], 3.6, 3.85, "recIron"), // entrance canopy
-  ...[-336.2, -329.8].map((w) => box(F, [-740.6, -740.45], [w - 0.08, w + 0.08], 0, 3.6, "recIron")),
+  box(F, [-742.1, -740.3], [-336.4, -329.6], 4.2, 4.45, "recIron"), // entrance canopy
+  ...[-336.2, -329.8].map((w) => box(F, [-740.6, -740.45], [w - 0.08, w + 0.08], 0, 4.2, "recIron")),
 ];
 
 // Courts: two rows of six, ends to the north and south, with a raised viewing walk between the rows.
@@ -89,15 +89,15 @@ export const TENNIS_CENTER: Massing = {
     ...[-1, 1].flatMap((s) => cols.slice(1).map((b) => ground(C, [s * ROW - 0.9, s * ROW + 0.9], [b - PITCH / 2 - 0.2, b - PITCH / 2 + 0.2], 0.45, "woodOrange"))),
   ],
   featureWindows: [
-    pane(F, -742, -333, "+a", 0.5, 4.2, 3.0, { columns: 4, trimTone: "recIron", glassTone: "stadiumGlass" }),
-    pane(F, -742, -333, "+a", 5.4, 4.2, 3.2, { columns: 4, trimTone: "recIron", glassTone: "stadiumGlass" }),
+    pane(F, -742, -333, "+a", 1.0, 4.2, 3.0, { columns: 4, trimTone: "recIron", glassTone: "stadiumGlass" }),
+    pane(F, -742, -333, "+a", 5.8, 4.2, 3.2, { columns: 4, trimTone: "recIron", glassTone: "stadiumGlass" }),
     ...[-350, -342, -320.8].map((w) => pane(F, -752.6, w, "+a", 5.2, 4.6, 2.2, { columns: 3, trimTone: "recStone", glassTone: "stadiumGlass" })),
     ...[-312.5, -304.5, -296.5, -288.7].map((w) => pane(F, -756.4, w, "+a", 5.2, 4.6, 2.2, { columns: 3, trimTone: "recStone", glassTone: "stadiumGlass" })),
   ],
   signs: [
     letters(F, -778, -355.12, "-b", 7.2, 15, 1.2, "VANDERBILT COMMODORES", { fg: "#1b2536" }),
     veeSign({ u: -778, w: -355.14, y0: 8.8, height: 3.0, axis: "w", flip: true }),
-    letters(F, -741.7, -333, "+a", 3.98, 6.4, 0.75, "TENNIS CENTER", { fg: "#1a1a1c", bg: "#e9e4d6" }),
+    letters(F, -741.7, -333, "+a", 4.56, 6.4, 0.75, "TENNIS CENTER", { fg: "#1a1a1c", bg: "#e9e4d6" }),
     letters(B, 0.42, 0, "+a", 5.0, 9, 3.8, "VANDY\nTENNIS", { fg: "#dccb93" }),
   ],
   fences: [
@@ -113,5 +113,5 @@ export const TENNIS_CENTER: Massing = {
     { tone: "patio", points: [C.at(-WALK, -EDGE_B - 4), C.at(WALK, -EDGE_B - 4), C.at(WALK, EDGE_B + 9), C.at(-WALK, EDGE_B + 9)] }, // walk between the rows, out to 25th
     { tone: "patio", points: [F.at(-742, -352), F.at(-734.5, -352), F.at(-734.5, -312), F.at(-753, -312), F.at(-753, -327), F.at(-742, -327)] }, // courtyard at the hall
   ],
-  doors: [{ name: "Currey Tennis Center", u: -741.95, w: -333, axis: "u", y: 0.4, width: 2.2, height: 2.6, storefront: "double" }],
+  doors: [{ name: "Currey Tennis Center", u: -741.95, w: -333, axis: "u", y: 0.95, width: 2.2, height: 2.6, storefront: "double" }],
 };

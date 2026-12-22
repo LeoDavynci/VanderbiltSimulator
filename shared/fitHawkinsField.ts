@@ -269,8 +269,8 @@ const rfSigns: FittedSign[] = [
 const high = HAWKINS_WALL.slice(0, 5), low = HAWKINS_WALL.slice(4);
 const wall: Slab[] = [
   ...wallAlong(O, low, 0.4, -0.3, 2.75, "hawkWall"), ...wallAlong(O, low, 0.46, 2.75, 2.9, "recYellow"),
-  ...wallAlong(O, offsetLine(high, -1.3), 0.5, -0.3, 3.2, "hawkWall"), ...wallAlong(O, offsetLine(high, -1.3), 0.5, 3.2, 10.7, "hawkTeal"),
-  ...wallAlong(O, offsetLine(high, -1.3), 0.56, 10.7, 10.9, "recYellow"),
+  ...wallAlong(O, offsetLine(high, 2.2), 0.5, -0.3, 3.2, "hawkWall"), ...wallAlong(O, offsetLine(high, 2.2), 0.5, 3.2, 10.7, "hawkTeal"),
+  ...wallAlong(O, offsetLine(high, 2.2), 0.56, 10.7, 10.9, "recYellow"),
 ];
 // Bleachers in left center, five aluminium rows on a concrete berm, reversed so the rows climb away from the field.
 const LEFT_CENTER: Pt[] = [[-367.6, -497.2], [-370.6, -491.6], [-380.6, -481.9], [-393.9, -474.1], [-404.0, -469.6]];
@@ -291,7 +291,7 @@ const board: Slab[] = [
   box(V, [-0.2, 0.2], [-9, 9], 18.6, 18.9, "recIron"),
 ];
 const boardSigns: FittedSign[] = [
-  letters(V, 0.3, 0, "+a", 18.9, 17, 1.9, "HAWKINS FIELD", { twoSided: true }),
+  letters(V, 0.3, 0, "+a", 18.9, 19, 2.6, "HAWKINS FIELD", { twoSided: true, fontScale: 1.25 }),
   letters(V, 0.95, -3.2, "+a", 12.6, 12, 3.6, "VANDYBOYS", { fg: "#dccb93" }),
   letters(V, 0.95, 0, "+a", 9.0, 19, 2.4, "1 2 3 4 5 6 7 8 9   R H E", { fg: "#f4f1e6" }),
   { ...veeSign({ u: V.at(0.95, 6.6)[0], w: V.at(0.95, 6.6)[1], y0: 12.4, height: 4.4, axis: "u" }), turn: V.turn },
@@ -300,7 +300,7 @@ const boardSigns: FittedSign[] = [
 const wallSigns: FittedSign[] = [ // distances, painted on the pads
   ...([[0.55, 0, "310"], [0.5, 3, "375"], [0.5, 6, "400"], [0.5, 9, "330"]] as const).map(([t, i, text]) => {
     const { f, length } = runs(O, low)[i]!;
-    return letters(f, (t - 0.5) * length, 0.26, "+b", 0.8, 2.6, 1.3, text, { fg: "#e8c64a" });
+    return letters(f, (t - 0.5) * length, 0.28, "+b", 0.45, 5.2, 2.0, text, { fg: "#e8c64a" });
   }),
 ];
 

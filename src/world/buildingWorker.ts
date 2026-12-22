@@ -35,7 +35,7 @@ self.onmessage = async ({ data }: MessageEvent<BuildingWorkerData | { key: strin
   const chunk = result.value;
   await cache.persist(data.key, chunk);
   const meshes = [...chunk.walls.map(wall => wall.mesh), chunk.roofs, chunk.lamps,
-    chunk.glass, chunk.roofDetail, chunk.solid, ...(chunk.tiles ?? []).flatMap(tile => [tile.near, tile.far]), chunk.roofAccent, chunk.casters];
+    chunk.glass, chunk.roofDetail, chunk.solid, ...(chunk.tiles ?? []).flatMap(tile => [tile.near, tile.far]), chunk.roofAccent, chunk.casters, chunk.fields];
   const transfer = meshes.flatMap(mesh => mesh ? Object.values(mesh).map(buffer => buffer.buffer) : []);
   self.postMessage({ id: data.id, chunk }, { transfer });
 };
