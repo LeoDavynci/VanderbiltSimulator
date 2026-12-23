@@ -1,4 +1,4 @@
-import type { Command, Report, Role } from "../../shared/admin";
+import type { Report } from "../../shared/admin";
 const origin = import.meta.env.VITE_ADMIN_API;
 export const preview = !origin;
 const auth = origin
@@ -16,13 +16,12 @@ export async function login(email: string, password: string) {
 export async function logout() {
   await (await auth)?.signOut({ scope: "local" });
 }
-async function request(path: string, body?: Command) {
+export async function report(days: number, room: string): Promise<Report> {
+  if (preview) return (await import("./demo")).demo(days, room);
   const token = (await (await auth)!.getSession()).data.session?.access_token;
   if (!token) throw Error("Sign in to continue.");
-  const res = await fetch(origin + "/admin/" + path, {
-    method: body ? "POST" : "GET",
-    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+  const res = await fetch(origin + "/admin/report?days=" + days + "&room=" + encodeURIComponent(room), {
+    headers: { Authorization: "Bearer " + token },
     cache: "no-store",
     signal: AbortSignal.timeout(12000),
   });
@@ -32,12 +31,7 @@ async function request(path: string, body?: Command) {
         ? "This account does not have permission."
         : res.status === 401
           ? "Sign in to continue."
-          : "Request failed. Check the audit log before retrying.",
+          : "Request failed. Try again.",
     );
   return res.json();
 }
-export async function report(role: Role, days: number, room: string): Promise<Report> {
-  if (preview) return (await import("./demo")).demo(role, days, room);
-  return request("report?days=" + days + "&room=" + encodeURIComponent(room));
-}
-export const send = (cmd: Command): Promise<{ status: string }> => request("command", cmd);

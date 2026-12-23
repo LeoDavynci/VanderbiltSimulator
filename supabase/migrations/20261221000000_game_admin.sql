@@ -15,8 +15,6 @@ create table operations.history(account uuid primary key references auth.users o
 create table operations.days(account uuid references auth.users on delete cascade, day date, primary key(account,day));
 create table operations.metrics(day date, label text, n bigint not null default 0, primary key(day,label));
 create table operations.peaks(hour_at timestamptz, room text, players integer,primary key(hour_at,room));
-create table operations.audit(id uuid primary key,actor uuid, action text, target text, reason text, status text, created_at timestamptz default now());
-create table operations.restrictions(account uuid primary key references auth.users on delete cascade, muted timestamptz, banned timestamptz);
 create table operations.cohorts(day date primary key, size integer, d1 integer,d7 integer);
 
 -- Guest keys are independent of accounts, session IDs, rooms and gameplay events.
@@ -69,30 +67,6 @@ create function public.ops_peak(place text,n int) returns void language sql set 
  insert into operations.peaks as p values(date_trunc('hour',now()),place,n)
  on conflict(hour_at,room) do update set players=greatest(p.players,excluded.players);
 $$;
-create function public.ops_limits(who uuid) returns jsonb language sql set search_path='' as $$
- select jsonb_build_object('banned',coalesce((select banned>now() from operations.restrictions where account=who),false),
- 'muted',coalesce((select muted>now() from operations.restrictions where account=who),false))
-$$;
-create function public.ops_begin(cmd jsonb, operator_id uuid) returns boolean language plpgsql set search_path='' as $$
-declare
- op text:=cmd->>'action'; dest text:=cmd->>'target'; until_at timestamptz:=now()+(cmd->>'minutes')::int*interval '1 minute';
-begin
- insert into operations.audit(id,actor,action,target,reason,status)
- values((cmd->>'id')::uuid,operator_id,op,dest,cmd->>'reason','pending') on conflict do nothing;
- if not found then return false; end if;
- if dest not like 'guest:%' and op in ('Ban','Unban','Mute','Unmute') then
-  insert into operations.restrictions(account) values(dest::uuid) on conflict do nothing;
-  if op in ('Ban','Unban') then
-   update operations.restrictions set banned=case when op='Ban' then until_at end where account=dest::uuid;
-  else
-   update operations.restrictions set muted=case when op='Mute' then until_at end where account=dest::uuid;
-  end if;
- end if;
- return true;
-end $$;
-create function public.ops_finish(request_id uuid, outcome text) returns void language sql set search_path='' as $$
- update operations.audit set status=outcome where id=request_id and status='pending'
-$$;
 create function operations.seconds(spans tstzmultirange) returns int language sql immutable set search_path='' as $$
  select coalesce(sum(extract(epoch from upper(r)-lower(r))),0)::int from unnest(spans) r
 $$;
@@ -114,8 +88,6 @@ begin
  delete from operations.peaks where hour_at<now()-interval '12 months';
  delete from operations.metrics where day<today-365;
  delete from operations.cohorts where day<today-365;
- update operations.audit set status='timed out' where created_at<now()-interval '1 minute' and status='pending';
- delete from operations.audit where created_at<now()-interval '90 days';
 end $$;
 -- Count active identities once per Nashville calendar window, including today.
 -- No account or browser identifiers leave the database through this RPC.
@@ -164,7 +136,7 @@ select jsonb_build_object(
 from windows w left join counts c using(n) left join totals a using(n)
 $$;
 
-create function public.ops_report(access_level text, period int, place text) returns jsonb
+create function public.ops_report(period int, place text) returns jsonb
 language sql stable security definer set search_path='' as $$
 with bounds as (
  select (now() at time zone 'America/Chicago')::date today
@@ -185,13 +157,12 @@ with bounds as (
  from pieces where account is not null group by account
 ), roster as (
  select u.id,coalesce(nullif(u.raw_user_meta_data->>'name',''),'Student') name,
- case when access_level='Owner' then u.email end email,u.last_sign_in_at login,st.updated_at saved,h.last_play last,
+ u.email,u.last_sign_in_at login,st.updated_at saved,h.last_play last,
  coalesce(st.time_played_sec,0) lifetime,coalesce(x.active,0) active,coalesce(x.sessions,0) sessions,
  coalesce(x.idle,0) idle,coalesce(x.paused,0) paused,coalesce(cardinality(st.discovered),0) discoveries,
- coalesce(st.webs_swung,0) webs,case when r.muted>now() then r.muted end muted,case when r.banned>now() then r.banned end banned
+ coalesce(st.webs_swung,0) webs
  from auth.users u left join operations.history h on h.account=u.id
  left join public.player_stats st on st.user_id=u.id left join sums x on x.account=u.id
- left join operations.restrictions r on r.account=u.id where access_level in ('Owner','Moderator','Developer')
 ), metrics as (
  select label,sum(n) n from operations.metrics,windowed where day>=since and n>=5 and label not like 'FPS:%' group by label
 ), peaks as (
@@ -218,13 +189,7 @@ select jsonb_build_object(
  'usage',coalesce((select jsonb_agg(jsonb_build_array(label,n) order by n desc) from metrics where label not like 'Visit · %'),'[]') ||
  coalesce((select jsonb_build_array(jsonb_build_array('Median FPS',min(v))) from fps where cumul*2>=total and total>=5 having count(*)>0),'[]'),
  'cohorts',coalesce((select jsonb_agg(jsonb_build_object('date',day,'size',size,'d1',d1,'d7',d7) order by day desc)
- from (select * from operations.returns(today) union all select * from operations.cohorts where day<today-89) z),'[]'),
- 'chat',coalesce((select jsonb_agg(to_jsonb(c)) from (select user_id,name,sent_at,message from public.chat_log
- where access_level in ('Owner','Moderator') order by sent_at desc limit 100)c),'[]'),
- 'audit',coalesce((select jsonb_agg(to_jsonb(a)) from (select id,actor,action,target,created_at,
- case when status='pending' and created_at<now()-interval '1 minute' then 'timed out' else status end status,
- case when access_level='Owner' then reason end reason from operations.audit where access_level in ('Owner','Developer')
- order by created_at desc limit 100)a),'[]')
+ from (select * from operations.returns(today) union all select * from operations.cohorts where day<today-89) z),'[]')
 ) from windowed
 $$;
 
@@ -236,8 +201,7 @@ declare f regprocedure;
 begin
  foreach f in array array['public.ops_beat(uuid,uuid,text,int,jsonb,boolean,uuid)'::regprocedure,
  'public.ops_peak(text,int)'::regprocedure,'public.ops_metrics(jsonb)'::regprocedure,
- 'public.ops_limits(uuid)'::regprocedure,'public.ops_begin(jsonb,uuid)'::regprocedure,
- 'public.ops_finish(uuid,text)'::regprocedure,'public.ops_report(text,int,text)'::regprocedure,
+ 'public.ops_report(int,text)'::regprocedure,
  'public.ops_audience()'::regprocedure,'public.ops_cleanup()'::regprocedure] loop
   execute format('revoke all on function %s from public,anon,authenticated',f);
   execute format('grant execute on function %s to service_role',f);

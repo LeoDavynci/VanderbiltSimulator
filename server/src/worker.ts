@@ -1,9 +1,10 @@
 import { productionOrigin } from "../../shared/production";
 import {admin, Registry, hub, internal, identity, rpc} from "./admin";
-import {moderation,uuid,type Command} from "../../shared/admin";
-import {campusTime} from "../../src/net/campusTime";
+import {uuid} from "../../shared/admin";
 import {places} from "./places";
 function validSample(k:string){
+ const cell = k.match(/^Cell · (-?\d{1,3}),(-?\d{1,3})$/);
+ if (cell) return Math.abs(Number(cell[1])) <= 120 && Math.abs(Number(cell[2])) <= 120;
  return /^(?:FPS:[0-9]{1,3}|Browser · (Safari|Chrome|Firefox|Other)|Device · (Mobile|Desktop)|Ability · (Web swing|Meteor|Snowballs)|Transport · (Walk|Bike|Scooter|Car)|Exit · (Outdoors|Indoors))$/.test(k) ||
  (/^(Visit|Discovery) · /.test(k)&&places.has(k.split(" · ")[1])&&k.split(" · ").length===2);
 }
@@ -37,7 +38,7 @@ export { Feeds };
 const feeds = (env: Env, path: string) => env.FEEDS.get(env.FEEDS.idFromName("daily")).fetch(`https://feeds${path}`);
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
 let campus: FlatMap | null = null; // read once, when the first fake player is needed
-interface Player { production: boolean; guest: string; account?: string; muted: number; pending: Promise<void>; rate: number; packets: number; bots: boolean; id: number; key: string | null; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; budget: Budget; admin: { token: string; ok: Promise<boolean> } | null; adminTries: number; leftStart: number[]; atFinish: boolean[]; at: { x: number; z: number } | null; kickAt: number; greens: number; visit: number; hoopSince: number; discAt: number; sport: { event: SportEvent; at: number } | null; sportBudget: Budget; dash?: { dist: Dash; at: number } | null } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0. leftStart: when they were last at the start of each daily race, not in a car (ms), or 0. at: where they last were on foot. greens: field goals in a row on green. visit: points since they last started kicking. hoopSince: when they got to a basketball hoop on foot (ms), or 0. discAt: when their round of disc golf began (ms), or 0. sport: the last thing they told the room about their ball or disc, and when (ms), for those who join later
+interface Player { production: boolean; guest: string; account?: string; pos?: { x: number; z: number } | null; pending: Promise<void>; rate: number; packets: number; bots: boolean; id: number; key: string | null; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; budget: Budget; admin: { token: string; ok: Promise<boolean> } | null; adminTries: number; leftStart: number[]; atFinish: boolean[]; at: { x: number; z: number } | null; kickAt: number; greens: number; visit: number; hoopSince: number; discAt: number; sport: { event: SportEvent; at: number } | null; sportBudget: Budget; dash?: { dist: Dash; at: number } | null } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0. leftStart: when they were last at the start of each daily race, not in a car (ms), or 0. at: where they last were on foot. greens: field goals in a row on green. visit: points since they last started kicking. hoopSince: when they got to a basketball hoop on foot (ms), or 0. discAt: when their round of disc golf began (ms), or 0. sport: the last thing they told the room about their ball or disc, and when (ms), for those who join later
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -83,65 +84,26 @@ export class Room implements DurableObject {
   private registry=new Registry();
   private room="";
   private pulse?:ReturnType<typeof setInterval>;
-  private disabled=new Set<string>();
-  private timers=new Map<string,ReturnType<typeof setTimeout>>();
   private presence(){
     if(!this.env?.SUPABASE_SERVICE_ROLE_KEY)return;
-    const ids=[...this.players.values()].filter(p=>p.production).map(p=>p.account||p.guest);
+    const active=[...this.players.values()].filter(p=>p.production);
+    const ids=active.map(p=>p.account||p.guest);
+    const dots=active.filter(p=>p.pos).map(p=>({x:p.pos!.x,z:p.pos!.z,room:this.room,guest:!p.account,ride:p.ride}));
     if (!ids.length && !this.pulse) return;
-    void internal(this.env,hub,{room:this.room,ids}).catch(()=>{});
+    void internal(this.env,hub,{room:this.room,ids,dots}).catch(()=>{});
     if(!ids.length){
       clearInterval(this.pulse);
       this.pulse=undefined;
-      this.disabled.clear();
-      for(const timer of this.timers.values())clearTimeout(timer);
-      this.timers.clear();
-      this.sky={t:"sky",weather:null,offset:0};
     }else if(!this.pulse)this.pulse=setInterval(()=>this.presence(),15000);
   }
-  private apply(c:Command){
-    if(!this.players.size)return false;
-    const {action,target,value,minutes}=c;
-    if(moderation.some(a=>a===action)){
-      let found=false;
-      for(const [ws,p] of this.players){
-        if((p.account||p.guest)!==target)continue;
-        found=true;
-        if(action==="Ban"||action==="Kick"){ws.close(4003,action);this.drop(ws,p)}
-        if(action==="Mute"||action==="Unmute")p.muted=action==="Mute"?Date.now()+minutes*60000:0;
-      }
-      return found;
-    }
-    if(target!==this.room)return false;
-    if(action==="Announcement"){this.tell({t:"notice",text:value});return true}
-    const set=(reset:boolean)=>{
-      if(action==="Weather"){
-        this.sky.weather=reset||value==="auto"?null:value as Sky["weather"];
-        this.tell(this.sky);
-      }else if(action==="Time"){
-        this.sky.offset=reset?0:(Number(value)-campusTime(Date.now(),"America/Chicago").hour+24)%24;
-        this.tell(this.sky);
-      }else{
-        if(reset||value==="Enabled")this.disabled.delete(action);else this.disabled.add(action);
-        this.tell({t:"rules",disabled:[...this.disabled]});
-      }
-    };
-    clearTimeout(this.timers.get(action));
-    set(false);
-    this.timers.set(action,setTimeout(()=>{set(true);this.timers.delete(action)},minutes*60000));
-    return true;
-  }
-  private async record(ws:WebSocket,p:Player,data:string){
+  private async record(p:Player,data:string){
     const msg=JSON.parse(data);
     if(msg.t==="identity"){
       if(p.account)p.guest="guest:"+this.room+":"+crypto.randomUUID();
       p.account=undefined;
-      if(msg.token){
-        const user=typeof msg.token==="string"&&await identity(msg.token);
-        if(!user|| (await rpc<{banned:boolean}>(this.env,"limits",{who:user.id})).banned){
-          ws.close(4003,"Account unavailable");this.drop(ws,p);return;
-        }
-        p.account=user.id;
+      if(typeof msg.token==="string"){
+        const user=await identity(msg.token); // unverified: they count as a guest
+        if(user)p.account=user.id;
       }
       if (p.production) this.presence();
       return;
@@ -185,13 +147,7 @@ export class Room implements DurableObject {
 
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url), lobby = url.searchParams.get("room") === CONFIG.net.lobby;
-    if (url.pathname === "/internal") { // only the relay itself can reach this: the front door forwards /ws and /status alone
-      if (req.method === "POST") {
-        const data = await req.clone().json<{ command?: Command }>();
-        if (data.command) return new Response(null, { status: this.apply(data.command) ? 204 : 409 });
-      }
-      return this.registry.handle(req, this.env);
-    }
+    if (url.pathname === "/internal") return this.registry.handle(req, this.env); // only the relay itself can reach this: the front door forwards /ws and /status alone
     if (url.pathname === "/status") {
       const bots = !lobby ? 0 : this.players.size ? this.bots?.count ?? 0 : idleCount(Date.now());
       const productionOnline = [...this.players.values()].filter((p) => p.production).length;
@@ -206,7 +162,7 @@ export class Room implements DurableObject {
     server.binaryType = "arraybuffer"; // newer compatibility dates default to Blob
     this.room = (url.searchParams.get("room") || "").replace(/[^\w-]/g, "").slice(0, 32);
     const production = url.searchParams.get("build") === "production" && productionOrigin(req.headers.get("Origin"));
-    const player: Player = { production, guest: "guest:" + this.room + ":" + crypto.randomUUID(), muted: 0, pending: Promise.resolve(), rate: 0, packets: 0, bots: url.searchParams.get("bots") === "1", id: this.freeId(), key, name: "Student", look: null, disguise: null, hi: false, social: false, mobile: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0, budget: newBudget(Date.now()), admin: null, adminTries: 0, leftStart, atFinish: [], at: null, kickAt: 0, greens, visit, hoopSince, discAt, sport: null, sportBudget: newBudget(Date.now(), SPORT_BURST) };
+    const player: Player = { production, guest: "guest:" + this.room + ":" + crypto.randomUUID(), pending: Promise.resolve(), rate: 0, packets: 0, bots: url.searchParams.get("bots") === "1", id: this.freeId(), key, name: "Student", look: null, disguise: null, hi: false, social: false, mobile: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0, budget: newBudget(Date.now()), admin: null, adminTries: 0, leftStart, atFinish: [], at: null, kickAt: 0, greens, visit, hoopSince, discAt, sport: null, sportBudget: newBudget(Date.now(), SPORT_BURST) };
     this.players.set(server, player);
     this.sweeper ??= setInterval(() => this.sweep(), SWEEP_MS);
     this.ids.add(player.id);
@@ -219,7 +175,6 @@ export class Room implements DurableObject {
     server.send(JSON.stringify({ t: "fsae", at: this.fsaeAt } satisfies Fsae));
     server.send(JSON.stringify(this.sky));
     if (this.tag) server.send(JSON.stringify(this.tagState()));
-    if (this.disabled.size) server.send(JSON.stringify({ t: "rules", disabled: [...this.disabled] }));
     for (const other of this.players.values()) if (other.hi && other.seat) server.send(JSON.stringify({ t: "seat", id: other.id, on: other.seat } satisfies Seat));
     for (const other of this.players.values()) if (other.hi && other.sport) server.send(sportMsg(other.id, other.sport));
     server.addEventListener("message", (e) => this.onMessage(server, player, e.data));
@@ -242,9 +197,7 @@ export class Room implements DurableObject {
       if(this.env?.SUPABASE_SERVICE_ROLE_KEY && (data.startsWith('{"t":"identity"')||data.startsWith('{"t":"metrics"')||data.startsWith('{"t":"beat"'))){
         if(Date.now()-me.rate>15000){me.rate=Date.now();me.packets=0}
         if(data.length>16384||++me.packets>10)return;
-        me.pending=me.pending.then(()=>this.record(from,me,data)).catch(()=>{
-          if(data.startsWith('{"t":"identity"')){from.close(4003,"Authentication unavailable");this.drop(from,me)}
-        });
+        me.pending=me.pending.then(()=>this.record(me,data)).catch(()=>{}); // analytics never interrupts play
         return;
       }
       const hit = parseHitOut(data);
@@ -284,7 +237,6 @@ export class Room implements DurableObject {
       if (sport) { this.sport(from, me, sport.event, sport.ago); return; }
       const snow = parseSnowThrow(data);
       if (snow) {
-        if(this.disabled.has("Snowballs"))return;
         const now = Date.now();
         if (me.hi && !me.ride && !me.seat && aboardAny(this.helis, me.id) < 0 && now - me.snowAt >= SNOW_RELAY_MIN_MS) {
           me.snowAt = now;
@@ -299,7 +251,7 @@ export class Room implements DurableObject {
         return;
       }
       const sky = parseSkyOut(data);
-      if (sky) { if (!this.env?.SUPABASE_SERVICE_ROLE_KEY && me.hi) void this.isAdmin(me, sky.token).then((ok) => { if (ok) { this.skyBy = me.id; this.tell(this.sky = { t: "sky", offset: sky.offset, weather: sky.weather }); } }); return; }
+      if (sky) { if (me.hi)void this.isAdmin(me, sky.token).then((ok) => { if (ok) { this.skyBy = me.id; this.tell(this.sky = { t: "sky", offset: sky.offset, weather: sky.weather }); } }); return; }
       const dis = parseDisguiseOut(data);
       if (dis) {
         if (!me.hi) return;
@@ -332,11 +284,15 @@ export class Room implements DurableObject {
     if (data.byteLength >= 20) me.squirrel = !!(flags & 8); // only a squirrel may bite
     if (data.byteLength >= 20 && ride !== me.ride) { me.ride = ride as Player["ride"]; if (!ride) this.clearSeats(me.id); } // a driver who gets off takes the seats with them
     const out = relayPose(data, me.id);
-    if (out) this.trackRun(me, decodePose(data));
+    const pose = out ? decodePose(data) : null;
+    if (pose) {
+      this.trackRun(me, pose);
+      if (Math.abs(pose.x) <= 3000 && Math.abs(pose.z) <= 3000)
+        me.pos = { x: Math.round(pose.x), z: Math.round(pose.z) };
+    }
     if (out) this.broadcast(out, from, legacyRelayedPose(out));
-    const pose = out && this.bots ? decodePose(data) : null;
-    if (pose) this.bots!.seen(me.id, pose, Date.now(), me.seat !== 0);
-    if (out && (ride === 3 || this.fsaeDriver === me.id)) this.trackFsae(me, decodePose(data));
+    if (pose && this.bots) this.bots.seen(me.id, pose, Date.now(), me.seat !== 0);
+    if (pose && (ride === 3 || this.fsaeDriver === me.id)) this.trackFsae(me, pose);
   }
 
   /** Close connections that never introduced themselves or went silent: each one holds a place in the room. */
@@ -556,18 +512,11 @@ export class Room implements DurableObject {
   /** Show a line to the room. A signed in line is recorded and shown with the account's name; a guest's goes out under their filtered nickname, unrecorded. */
   private async chat(from: WebSocket, me: Player, say: SayOut): Promise<void> {
     const refuse = (): void => { try { from.send(JSON.stringify({ t: "unsent" } satisfies Unsent)); } catch { /* closing */ } };
-    if (this.env?.SUPABASE_SERVICE_ROLE_KEY) await me.pending;
-    if (!this.players.has(from)) return;
-    if (this.env?.SUPABASE_SERVICE_ROLE_KEY && (say.token || me.account)) { // dashboard mutes and bans: an unreachable check refuses the line
-      const user = say.token ? await identity(say.token).catch(() => null) : null;
-      const limits = user && await rpc<{ muted: boolean; banned: boolean }>(this.env, "limits", { who: user.id }).catch(() => null);
-      if (!user || !limits || limits.banned || limits.muted || me.account !== user.id) return refuse();
-    }
     const account = accountOf(say.token);
     if (say.token && !account) return refuse();
     // shortcut: a guest's mute follows the key their browser sends, so a reload lifts it; key on something sturdier if guests abuse that
     const who = account || `guest:${me.key ?? me.guest}`, record = this.offences.get(who) ?? { strikes: [], mutedUntil: 0 };
-    if (Date.now() < record.mutedUntil || Date.now() < me.muted) return refuse();
+    if (Date.now() < record.mutedUntil) return refuse();
     const { text, flagged } = censor(say.text);
     const name = account ? await logChat(say.token, text) : me.name;
     if (name === null) { me.sayAt = Date.now() + REFUSED_MS; return refuse(); }
@@ -620,7 +569,7 @@ export class Room implements DurableObject {
     this.wreckTimers[h] = state.phase === "wreck" ? setTimeout(() => { this.wreckTimers[h] = null; this.setHeli(h, respawn(this.helis[h]!), 0); }, HELI_RESPAWN_SEC * 1000) : null;
   }
 
-  private tell(msg: Seat | Heli | Fsae | Sky | TagState | { t: "notice"; text: string } | { t: "rules"; disabled: string[] }): void {
+  private tell(msg: Seat | Heli | Fsae | Sky | TagState): void {
     const text = JSON.stringify(msg);
     for (const s of this.players.keys()) { try { s.send(text); } catch { /* closing */ } }
   }

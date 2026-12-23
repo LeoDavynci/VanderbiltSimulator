@@ -44,8 +44,6 @@ export class Net implements System {
   /** Called whenever someone joins or leaves, or we connect or drop: the names of the other players here, and whether we are in. */
   onConnected = () => {};
   onDisconnected = () => {};
-  onNotice = (_text:string) => {};
-  onRules = (_disabled:string[]) => {};
   adminPacket(packet:object):void {
     if(this.online && this.opts.url===CONFIG.net.url)this.ws!.send(JSON.stringify(packet));
   }
@@ -438,10 +436,7 @@ export class Net implements System {
       this.changed();
     };
     ws.onmessage = (e) => { if (this.ws === ws) this.onMessage(e.data as string | ArrayBuffer); };
-    ws.onclose = (e) => {
-      if (this.ws === ws && e?.code === 4003) { this.leave(); this.onNotice("Disconnected from multiplayer."); return; } // kicked or banned: do not reconnect
-      void this.lost(ws, room);
-    };
+    ws.onclose = () => void this.lost(ws, room);
   }
 
   private readonly onVisibility = (): void => {
@@ -498,14 +493,6 @@ export class Net implements System {
   }
 
   private onMessage(data: string | ArrayBuffer): void {
-    if(typeof data==="string"&&(data.startsWith('{"t":"notice"')||data.startsWith('{"t":"rules"'))){
-      try{
-        const m=JSON.parse(data);
-        if(m.t==="notice"&&typeof m.text==="string")this.onNotice(m.text.slice(0,200));
-        if(m.t==="rules"&&Array.isArray(m.disabled))this.onRules(m.disabled);
-      }catch{ /* malformed extension */ }
-      return;
-    }
     const now = performance.now();
     this.quiet = 0;
     if (data === PONG) return;
@@ -641,7 +628,6 @@ export class Net implements System {
 
   private clear(): void {
     this.onDisconnected();
-    this.onRules([]);
     this.social = false;
     this.struck.clear();
     this.botGap = Infinity;

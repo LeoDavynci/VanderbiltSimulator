@@ -1,4 +1,4 @@
-import { can, type Pair, type PlayerRow, type Report, type Role } from "../../shared/admin";
+import type { Pair, PlayerRow, Report } from "../../shared/admin";
 const names = [
   "Magnolia",
   "AnchorDown",
@@ -25,7 +25,7 @@ const locations = [
 ];
 const iso = (minutes: number) => new Date(Date.now() - 60000 * minutes).toISOString();
 const id = (i: number) => i.toString(16).padStart(8, "0") + "-1234-4abc-abcd-123456789000";
-export function demo(role: Role, days: number, room: string): Report {
+export function demo(days: number, room: string): Report {
   const n = days === 1 ? 86 : days === 7 ? 208 : 372;
   const count = room === "commons" ? Math.round(n * 0.28) : room === "lobby" ? Math.round(n * 0.92) : n;
   const live = room === "commons" ? 3 : room === "lobby" ? 9 : 12;
@@ -36,7 +36,7 @@ export function demo(role: Role, days: number, room: string): Report {
     return {
       id: id(i + 1),
       name,
-      email: role === "Owner" ? name.replace(" ", "") + "@example.invalid" : undefined,
+      email: name.replace(" ", "") + "@example.invalid",
       saved: i < 384 ? iso(i * 20) : undefined,
       last: i < 372 ? iso(i < live ? 0 : i < count ? i * 2 : i * 1440) : null,
       login: iso(i * 34 + 126),
@@ -62,16 +62,29 @@ export function demo(role: Role, days: number, room: string): Report {
           Math.round(((18 + ((i * 17) % 22)) * live) / 12),
         ]);
   return {
-    role,
     at: new Date().toISOString(),
     rooms: ["lobby", "commons"],
     counts: { lobby: 12, commons: 5 },
-    players: can(role, "profiles") ? players : [],
-    online: players.slice(0, live).map((p, i) => (can(role, "profiles") ? p.id : String(i))),
+    players,
+    online: players.slice(0, live).map((p) => p.id),
     guests: Array.from(
       { length: room === "commons" ? 2 : room === "lobby" ? 3 : 5 },
       (_, i) => "guest:" + (room || "lobby") + ":" + id(i + 601),
     ),
+    live: [
+      { x: 18, z: -22, room: "lobby", guest: false, ride: 0 as const },
+      { x: -120, z: -180, room: "lobby", guest: false, ride: 2 as const },
+      { x: 210, z: -310, room: "lobby", guest: true, ride: 1 as const },
+      { x: 485, z: -700, room: "commons", guest: false, ride: 0 as const },
+      { x: 525, z: -745, room: "commons", guest: true, ride: 0 as const },
+      { x: 460, z: -680, room: "commons", guest: false, ride: 1 as const },
+      { x: -240, z: 45, room: "lobby", guest: false, ride: 0 as const },
+      { x: -95, z: -420, room: "lobby", guest: true, ride: 2 as const },
+      { x: 90, z: -145, room: "lobby", guest: false, ride: 3 as const },
+      { x: 315, z: -510, room: "lobby", guest: false, ride: 0 as const },
+      { x: -340, z: -290, room: "lobby", guest: true, ride: 0 as const },
+      { x: 45, z: 95, room: "lobby", guest: false, ride: 0 as const },
+    ].filter((d) => !room || d.room === room),
     audience: {
       accounts: 382,
       guests: 154,
@@ -113,6 +126,29 @@ export function demo(role: Role, days: number, room: string): Report {
         ],
         [218, 106, 81, 19, 120, 82, 55, 31, 18, 54, 70, 95, 29, 56, 18],
       ),
+      ...pairs(
+        [
+          "Cell · 0,0",
+          "Cell · 1,-2",
+          "Cell · 2,-4",
+          "Cell · 4,-8",
+          "Cell · 8,-14",
+          "Cell · 12,-19",
+          "Cell · 16,-24",
+          "Cell · 20,-29",
+          "Cell · 21,-28",
+          "Cell · 19,-30",
+          "Cell · -2,-4",
+          "Cell · -5,-7",
+          "Cell · -8,-10",
+          "Cell · -3,-1",
+          "Cell · -1,2",
+          "Cell · 3,-1",
+          "Cell · 5,-2",
+          "Cell · 1,1",
+        ],
+        [46, 38, 29, 24, 18, 22, 31, 58, 41, 27, 34, 28, 19, 32, 16, 26, 15, 29],
+      ),
       ["Median FPS", 57],
     ],
     cohorts: Array.from({ length: 12 }, (_, i) => ({
@@ -121,24 +157,5 @@ export function demo(role: Role, days: number, room: string): Report {
       d1: 10 + (i % 4),
       d7: i < 6 ? null : 5 + (i % 3),
     })),
-    chat: can(role, "moderate")
-      ? ["Meet at Commons?", "Heading there now.", "Anyone up for a race?"].map((message, i) => ({
-          message,
-          name: names[i],
-          sent_at: iso(i + 1),
-          user_id: players[i].id,
-        }))
-      : [],
-    audit: can(role, "audit")
-      ? ["Weather", "Announcement", "Mute"].map((action, i) => ({
-          id: id(901 + i),
-          actor: "Demo owner",
-          action,
-          reason: "Sample event",
-          target: i === 2 ? "OakLeaf" : "lobby",
-          status: "confirmed",
-          created_at: iso(i * 12 + 4),
-        }))
-      : [],
   };
 }

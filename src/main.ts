@@ -206,14 +206,7 @@ const net = game.add(new Net(scene, walker, { url: netUrl, production, name: gue
 let snowballs: Snowballs | undefined;
 let basketball: Basketball | undefined;
 let discGolf: DiscGolf | undefined;
-let snowBlocked=false;
-net.onNotice=text=>game.events.emit("toast",{title:"Multiplayer",body:text});
-net.onRules=disabled=>{
-  snowBlocked=disabled.includes("Snowballs");
-  walker.swingBlocked=disabled.includes("Web swing");
-  if(meteor)meteor.blocked=disabled.includes("Meteor");
-};
-const snowOnGround = (): boolean => !snowBlocked && weather.groundSnowCover >= CONFIG.snow.pickupSnowMin;
+const snowOnGround = (): boolean => weather.groundSnowCover >= CONFIG.snow.pickupSnowMin;
 walker.snowPickupLook = () => net.online && snowOnGround() && !walker.indoors && !walker.riding && !walker.squirrel;
 walker.meteorAiming = () => meteor?.aiming ?? false;
 const baseCrowdScale = (): number => tierSettings(resolveTier(save.settings.quality)).crowdMul;
@@ -523,7 +516,7 @@ if(import.meta.env.VITE_ADMIN_TELEMETRY==="true"&&netUrl===CONFIG.net.url){
   // Identity binding also enforces chat permissions. Only production starts a tracker.
   const tracker=analytics=production ? new PlayAnalytics(()=>({playing:menus.playing,paused:game.paused,indoors:walker.indoors,
     ride:walker.netState.ride,swing:walker.funState==="swing",fps:scene.getEngine().getFps()}),
-    data=>net.adminPacket(data),()=>discovery.nearby()) : undefined;
+    data=>net.adminPacket(data),()=>discovery.nearby(),()=>({x:walker.body.position.x,z:walker.body.position.z})) : undefined;
   let generation=0, bound=account.id;
   async function bind(){
     const version=++generation;
@@ -753,7 +746,7 @@ async function prepareWorld(): Promise<void> {
   game.add(new Tag(scene, game.events, input, walker, net, driveSurface));
   if (!mobile && CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
   snowballs = game.add(new Snowballs(scene, input, game.events, walker, groundAt, {
-    connected: () => net.online && !snowBlocked,
+    connected: () => net.online,
     canThrow: () => input.active && walker.enabled && !walker.onFootOnly && !walker.down && !walker.indoors && !walker.riding
       && !walker.flying && !walker.squirrel
       && document.querySelector<HTMLElement>(".u-screen")?.hidden === true,

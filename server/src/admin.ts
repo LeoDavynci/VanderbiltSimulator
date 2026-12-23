@@ -1,5 +1,5 @@
 import { SUPABASE } from "../../shared/supabase";
-import { roles, moderation, validCommand, type Command, type Role, type Report, uuid } from "../../shared/admin";
+import { uuid, type LiveDot, type Report } from "../../shared/admin";
 import type { Env } from "./worker";
 
 export async function rpc<T>(env: Env, name: string, args: object): Promise<T> {
@@ -27,26 +27,54 @@ export async function identity(token: string) {
     signal: AbortSignal.timeout(4000),
   });
   if (!r.ok) return null;
-  const user = await r.json<{ id: string; app_metadata?: { dashboard_role?: Role } }>();
+  const user = await r.json<{ id: string; app_metadata?: { dashboard_role?: string } }>();
   return uuid.test(user.id) ? user : null;
 }
-export const internal = (env: Env, room: string, body?: object) =>
+export const internal = (env: Env, room: string, body?: object, query = "") =>
   env.ROOM.get(env.ROOM.idFromName(room)).fetch(
-    "https://room/internal",
+    "https://room/internal" + query,
     body ? { method: "POST", body: JSON.stringify(body) } : {},
   );
 export const hub = "!presence";
 type Snapshot = Record<string, string[]>;
-// Only the private registry object handles presence. No connection IDs are written to storage.
+type LiveSnapshot = { rooms: Snapshot; dots: LiveDot[] };
+function cleanDots(raw: unknown, room: string): LiveDot[] {
+  if (!Array.isArray(raw)) return [];
+  const out: LiveDot[] = [];
+  for (const d of raw.slice(0, 255)) {
+    if (!d || typeof d !== "object") continue;
+    const { x, z, guest, ride } = d as Partial<LiveDot>;
+    if (
+      typeof x !== "number" ||
+      typeof z !== "number" ||
+      !Number.isFinite(x) ||
+      !Number.isFinite(z) ||
+      Math.abs(x) > 3000 ||
+      Math.abs(z) > 3000
+    )
+      continue;
+    const r = ride === 1 || ride === 2 || ride === 3 ? ride : 0;
+    out.push({ x: Math.round(x), z: Math.round(z), room, guest: guest === true, ride: r });
+  }
+  return out;
+}
+// Only the private registry object handles presence. No connection IDs or live coordinates are written to storage.
 export class Registry {
-  private rooms = new Map<string, { ids: string[]; at: number }>();
+  private rooms = new Map<string, { ids: string[]; dots: LiveDot[]; at: number }>();
   async handle(req: Request, env: Env) {
     const now = Date.now();
     for (const [key, row] of this.rooms) if (now - row.at > 60000) this.rooms.delete(key);
-    if (req.method === "GET")
-      return Response.json(Object.fromEntries([...this.rooms].map(([k, v]) => [k, v.ids])));
-    const { room, ids } = await req.json<{ room: string; ids: string[] }>();
-    if (ids.length) this.rooms.set(room, { ids, at: now });
+    if (req.method === "GET") {
+      const rooms = Object.fromEntries([...this.rooms].map(([k, v]) => [k, v.ids]));
+      if (new URL(req.url).searchParams.get("dots") === "1") {
+        const dots = [...this.rooms.values()].flatMap((v) => v.dots);
+        return Response.json({ rooms, dots } satisfies LiveSnapshot);
+      }
+      return Response.json(rooms);
+    }
+    const body = await req.json<{ room: string; ids: string[]; dots?: unknown }>();
+    const { room, ids } = body;
+    if (ids.length) this.rooms.set(room, { ids, dots: cleanDots(body.dots, room), at: now });
     else this.rooms.delete(room);
     const all = new Set([...this.rooms.values()].flatMap((r) => r.ids));
     await Promise.all([
@@ -56,13 +84,14 @@ export class Registry {
     return new Response(null, { status: 204 });
   }
 }
+/** The dashboard's one route, read only, for accounts marked Owner. */
 export async function admin(req: Request, env: Env) {
   if (!env.ADMIN_ORIGIN || !env.SUPABASE_SERVICE_ROLE_KEY) return new Response(null, { status: 503 });
   if (req.headers.get("Origin") !== env.ADMIN_ORIGIN) return new Response(null, { status: 403 });
   const headers = {
     "Access-Control-Allow-Origin": env.ADMIN_ORIGIN,
-    "Access-Control-Allow-Headers": "Authorization, Content-Type",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Authorization",
+    "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Cache-Control": "no-store",
     Vary: "Origin",
   };
@@ -71,62 +100,30 @@ export async function admin(req: Request, env: Env) {
   try {
     const user = await identity(req.headers.get("Authorization")?.match(/^Bearer (\S+)$/)?.[1] || "");
     if (!user) return reply(401);
-    const role = user.app_metadata?.dashboard_role;
-    if (!role || !roles.includes(role)) return reply(403);
+    if (user.app_metadata?.dashboard_role !== "Owner") return reply(403);
     const url = new URL(req.url);
-    const snapshot = async () => (await internal(env, hub)).json<Snapshot>();
-    if (url.pathname === "/admin/report" && req.method === "GET") {
-      const period = Number(url.searchParams.get("days")),
-        place = url.searchParams.get("room") || "";
-      if (![1, 7, 30].includes(period) || !/^[\w-]{0,32}$/.test(place)) return reply(400);
-      const [data, live] = await Promise.all([
-        rpc<Report>(env, "report", {
-          access_level: role,
-          period,
-          place: place && place !== "lobby" ? "indoors" : place,
-        }),
-        snapshot(),
-      ]);
-      const ids = [
-        ...new Set(place ? (Object.hasOwn(live, place) ? live[place] : []) : Object.values(live).flat()),
-      ];
-      const online = ids.filter((i) => uuid.test(i)),
-        guests = ids.filter((i) => !uuid.test(i));
-      if (role === "Analyst") {
-        online.fill("");
-        guests.fill("");
-        data.players = [];
-        data.chat = [];
-        data.audit = [];
-      }
-      return reply(200, {
-        ...data,
-        at: new Date().toISOString(),
-        role,
-        rooms: Object.keys(live),
-        counts: Object.fromEntries(Object.entries(live).map(([k, v]) => [k, new Set(v).size])),
-        online,
-        guests,
-      });
-    }
-    if (url.pathname !== "/admin/command" || req.method !== "POST") return reply(404);
-    const c = await req.json<Command>().catch(() => null);
-    if (!c || !validCommand(c, role)) return reply(403);
-    const live = await snapshot();
-    const mod = moderation.some((a) => a === c.action);
-    const targets = Object.keys(live).filter((k) => (mod ? live[k].includes(c.target) : k === c.target));
-    if (!(await rpc(env, "begin", { cmd: c, operator_id: user.id }))) return reply(409);
-    let status = "rejected";
-    try {
-      if (targets.length) {
-        const results = await Promise.all(targets.map((k) => internal(env, k, { command: c })));
-        if (results.every((r) => r.ok)) status = "confirmed";
-      } else if (mod && uuid.test(c.target) && c.action !== "Kick") status = "confirmed";
-    } catch {
-      status = "timed out";
-    }
-    await rpc(env, "finish", { request_id: c.id, outcome: status });
-    return reply(200, { status });
+    if (url.pathname !== "/admin/report" || req.method !== "GET") return reply(404);
+    const period = Number(url.searchParams.get("days")),
+      place = url.searchParams.get("room") || "";
+    if (![1, 7, 30].includes(period) || !/^[\w-]{0,32}$/.test(place)) return reply(400);
+    const [data, snapshot] = await Promise.all([
+      rpc<Report>(env, "report", { period, place: place && place !== "lobby" ? "indoors" : place }),
+      internal(env, hub, undefined, "?dots=1").then((r) => r.json<LiveSnapshot>()),
+    ]);
+    const live = snapshot.rooms;
+    const ids = [
+      ...new Set(place ? (Object.hasOwn(live, place) ? live[place] : []) : Object.values(live).flat()),
+    ];
+    const dots = place ? snapshot.dots.filter((d) => d.room === place) : snapshot.dots;
+    return reply(200, {
+      ...data,
+      at: new Date().toISOString(),
+      rooms: Object.keys(live),
+      counts: Object.fromEntries(Object.entries(live).map(([k, v]) => [k, new Set(v).size])),
+      online: ids.filter((i) => uuid.test(i)),
+      guests: ids.filter((i) => !uuid.test(i)),
+      live: dots,
+    });
   } catch {
     return reply(503);
   }

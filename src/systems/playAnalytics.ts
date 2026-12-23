@@ -1,6 +1,6 @@
 import { uuid } from "../../shared/admin";
 
-// Created only after opt-in. Storage-denied browsers still contribute sessions.
+// Storage-denied browsers still contribute sessions.
 function guestBrowser(): string | undefined {
   try {
     const key = "vandy.analytics.guest.v1";
@@ -28,13 +28,13 @@ export class PlayAnalytics {
   private ride = -1;
   private swing = false;
   private ready = false;
-  private consent?: boolean;
   private cursor = 0;
   private state: Span[2] = "active";
   constructor(
     private read: () => State,
     private send: (data: object) => void,
     private nearby: () => string[],
+    private position?: () => { x: number; z: number },
   ) {
     const input = () => {
       if (!document.hidden) {
@@ -81,17 +81,11 @@ export class PlayAnalytics {
     }
   }
   tick() {
-    if (!this.ready || this.consent === false) return;
+    if (!this.ready) return;
     const s = this.read();
     if (!s.playing) {
       this.finish();
       return;
-    }
-    if (this.consent === undefined) {
-      this.consent = window.confirm(
-        "Share multiplayer session time (active, idle and paused) and aggregate building visits, abilities and performance? Time is linked to your account when signed in. Guest visits use a random ID saved in this browser to count return visits. It is kept separate from your account. Cancel to play without analytics.",
-      );
-      if (!this.consent) return;
     }
     const now = Date.now();
     if (!this.sid || now - this.lastBeat >= 60000) {
@@ -123,11 +117,18 @@ export class PlayAnalytics {
     if (now - this.lastBeat >= 15000) {
       if (this.state === "active" && now - this.lastInput < 60000) {
         if (s.fps > 0) this.count("FPS:" + Math.min(999, Math.round(s.fps)));
-        if (!s.indoors)
+        if (!s.indoors) {
+          if (this.position) {
+            const p = this.position();
+            const gx = Math.round(p.x / 25), gz = Math.round(p.z / 25);
+            if (Number.isFinite(gx) && Number.isFinite(gz) && Math.abs(gx) <= 120 && Math.abs(gz) <= 120)
+              this.count("Cell · " + gx + "," + gz);
+          }
           for (const name of this.nearby()) {
             if (now - (this.visits.get(name) ?? 0) >= 60000) this.count("Visit · " + name);
             this.visits.set(name, now);
           }
+        }
       }
       this.flush(false);
     }

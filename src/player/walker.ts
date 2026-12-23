@@ -130,7 +130,6 @@ export class Walker implements System {
   private climbTo: [number, number, number] = [0, 0, 0];
   fun: FunSettings = defaultFun();
   /** The swing slot of the hotbar is chosen: web swing, double jump and the glider work. Set by ModeSwitch. */
-  swingBlocked = false;
   swingMode = false;
   private jumpsLeft = 0;
   private airT = 0; // seconds since last grounded
@@ -385,7 +384,7 @@ export class Walker implements System {
 
   /** Toy is usable: master switch and its own toggle. ledgeGrab ignores the master switch (DECISIONS.md). */
   private toy(t: FunToy): boolean {
-    return t === "ledgeGrab" ? this.fun.toys.ledgeGrab : this.swingMode && !(t==="swing" && this.swingBlocked) && this.fun.toys[t];
+    return t === "ledgeGrab" ? this.fun.toys.ledgeGrab : this.swingMode && this.fun.toys[t];
   }
 
   private funKey(t: FunToy, held: boolean): boolean {
@@ -960,7 +959,7 @@ export class Walker implements System {
 
   /** Swing toy usable right now: Fun Mode on, on foot, outside, in control. */
   private get webReady(): boolean {
-    return this.enabled && !this.swingBlocked && this.swingMode && this.fun.toys.swing && !this.squirrel && !this.ride && !this.flying && !this.indoors && this.mode === "walk";
+    return this.enabled && this.swingMode && this.fun.toys.swing && !this.squirrel && !this.ride && !this.flying && !this.indoors && this.mode === "walk";
   }
 
   /** The crosshair lights up for the same assisted anchor the next shot would use. */

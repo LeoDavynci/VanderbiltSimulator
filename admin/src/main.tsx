@@ -3,53 +3,41 @@ import { createRoot } from "react-dom/client";
 import {
   Activity,
   BarChart3,
-  ClipboardList,
   LayoutGrid,
   LogOut,
   Map,
   Menu,
-  Megaphone,
   RefreshCw,
   RotateCcw,
-  ShieldCheck,
-  SlidersHorizontal,
   Users,
   X,
 } from "lucide-react";
 import { twMerge } from "tailwind-merge";
-import { roles, can, type Role, type Report } from "../../shared/admin";
+import type { Report } from "../../shared/admin";
 import { login, logout, preview, report } from "./api";
 import { Overview, Gameplay, Retention, CampusMap, when } from "./Reports";
 import { Players } from "./Players";
-import { Operations } from "./Operations";
 import "./style.css";
 
 const pages = [
   ["Overview", LayoutGrid],
-  ["Players", Users, "profiles"],
+  ["Players", Users],
   ["Campus heatmap", Map],
   ["Gameplay", BarChart3],
   ["Retention", RotateCcw],
-  ["Moderation", ShieldCheck, "moderate"],
-  ["Announcements", Megaphone, "controls"],
-  ["Game controls", SlidersHorizontal, "controls"],
   ["Server health", Activity],
-  ["Audit log", ClipboardList, "audit"],
 ] as const;
 
 function App() {
-  const [tab, setTab] = useState("Overview"),
-    [role, setRole] = useState<Role>("Owner"),
+  const [screen, setTab] = useState("Overview"),
     [days, range] = useState(1),
     [room, filter] = useState(""),
     [mobile, toggle] = useState(false);
   const [r, update] = useState<Report>(),
     [error, fail] = useState(""),
-    [rev, bump] = useState(0),
-    [target, pick] = useState("");
-  function go(page: string, id = "") {
+    [rev, bump] = useState(0);
+  function go(page: string) {
     setTab(page);
-    pick(id);
     toggle(false);
   }
   const refresh = () => bump((x) => x + 1);
@@ -60,7 +48,7 @@ function App() {
       if (running) return;
       running = true;
       try {
-        const data = await report(role, days, room);
+        const data = await report(days, room);
         if (!stale) {
           update(data);
           fail("");
@@ -82,11 +70,11 @@ function App() {
       stale = true;
       clearInterval(interval);
     };
-  }, [role, days, room, rev]);
+  }, [days, room, rev]);
   useEffect(() => {
     function keys(e: KeyboardEvent) {
       if (e.key === "Escape") toggle(false);
-      if (r && can(r.role, "profiles") && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      if (r && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         go("Players");
         requestAnimationFrame(() => document.getElementById("search")?.focus());
@@ -136,18 +124,7 @@ function App() {
         </section>
       </main>
     );
-  const nav = pages.filter((p) => p.length === 2 || can(r.role, p[2]));
-  const screen = nav.some((p) => p[0] === tab) ? tab : "Overview";
   const home = screen === "Overview";
-  const group = (ops: boolean) =>
-    nav
-      .filter((p) => pages.indexOf(p) >= 5 === ops)
-      .map(([page, Icon]) => (
-        <button key={page} aria-current={screen === page ? "page" : undefined} onClick={() => go(page)}>
-          <Icon size={16} />
-          {page}
-        </button>
-      ));
   const scoped = home || screen === "Players";
   return (
     <div className="shell">
@@ -165,9 +142,12 @@ function App() {
         </div>
         <nav>
           <small>Workspace</small>
-          {group(false)}
-          <small>Operations</small>
-          {group(true)}
+          {pages.map(([page, Icon]) => (
+            <button key={page} aria-current={screen === page ? "page" : undefined} onClick={() => go(page)}>
+              <Icon size={16} />
+              {page}
+            </button>
+          ))}
         </nav>
       </aside>
       <main>
@@ -180,34 +160,17 @@ function App() {
               Admin <span className="mx-2 text-zinc-500">/</span> {screen}
             </b>
           </div>
-          {preview ? <em>Demo data · Controls off</em> : <small>Updated {when(r.at)}</small>}
-          {preview ? (
-            <select
-              aria-label="Demo role"
-              value={role}
-              onChange={(e) => {
-                go("Overview");
-                update(undefined);
-                setRole(e.target.value as Role);
+          {preview ? <em>Demo data</em> : <small>Updated {when(r.at)}</small>}
+          {!preview && (
+            <button
+              aria-label="Sign out"
+              onClick={async () => {
+                await logout();
+                location.reload();
               }}
             >
-              {roles.map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
-          ) : (
-            <div className="flex items-center gap-2">
-              <small>{r.role}</small>
-              <button
-                aria-label="Sign out"
-                onClick={async () => {
-                  await logout();
-                  location.reload();
-                }}
-              >
-                <LogOut size={15} />
-              </button>
-            </div>
+              <LogOut size={15} />
+            </button>
           )}
         </header>
         <div className="line title">
@@ -250,22 +213,10 @@ function App() {
           </div>
         </div>
         {home && <Overview r={r} days={days} go={go} />}
-        {scoped && can(r.role, "profiles") && (
-          <Players
-            key={screen}
-            r={r}
-            overview={home}
-            days={days}
-            moderate={(id) => go("Moderation", id)}
-            open={() => go("Players")}
-          />
-        )}
+        {scoped && <Players key={screen} r={r} overview={home} days={days} open={() => go("Players")} />}
         {screen === "Campus heatmap" && <CampusMap r={r} />}
         {screen === "Gameplay" && <Gameplay r={r} />}
         {screen === "Retention" && <Retention r={r} />}
-        {["Moderation", "Announcements", "Game controls"].includes(screen) && (
-          <Operations key={screen} tab={screen} r={r} initial={target} refresh={refresh} />
-        )}
         {screen === "Server health" && (
           <section className="panel">
             <h2>{preview ? "Simulated relay" : "Relay responding"}</h2>
@@ -277,40 +228,8 @@ function App() {
               <div>
                 Median FPS<strong>{r.usage.find((x) => x[0] === "Median FPS")?.[1] ?? "—"}</strong>
               </div>
-              {can(r.role, "audit") && (
-                <div>
-                  Failed in recent log
-                  <strong>{r.audit.filter((a) => ["rejected", "timed out"].includes(a.status)).length}</strong>
-                </div>
-              )}
             </div>
             <p>Rooms · {r.rooms.map((k) => k + " (" + (r.counts?.[k] ?? "—") + ")").join(", ") || "None"}</p>
-          </section>
-        )}
-        {screen === "Audit log" && (
-          <section className="scroll">
-            <table>
-              <thead>
-                <tr>
-                  {["Time (CT)", "Operator", "Action", "Target", "Status", "Reason"].map((n) => (
-                    <th key={n}>{n}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {r.audit.map((a) => (
-                  <tr key={a.id}>
-                    <td>{when(a.created_at)}</td>
-                    <td>{a.actor}</td>
-                    <td>{a.action}</td>
-                    <td>{a.target}</td>
-                    <td>{a.status}</td>
-                    <td>{a.reason || "Redacted"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!r.audit.length && <p className="pad">No recent actions.</p>}
           </section>
         )}
         <footer>

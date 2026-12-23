@@ -333,6 +333,79 @@ footer {
 .campus circle {
   cursor: pointer;
 }
+.map-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.map-tabs {
+  display: inline-flex;
+  border: 1px solid #414249;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #141518;
+}
+.map-tabs button {
+  border: 0;
+  border-right: 1px solid #303136;
+  border-radius: 0;
+  background: none;
+  padding: 5px 10px;
+  min-height: 28px;
+}
+.map-tabs button:last-child {
+  border-right: 0;
+}
+.map-tabs button[aria-selected="true"] {
+  background: #29251e;
+  color: var(--accent);
+}
+.map-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  color: #cacbd1;
+  cursor: pointer;
+}
+.map-check input {
+  min-height: 0;
+  padding: 0;
+  accent-color: #8ed6ae;
+}
+.map-legend {
+  margin-top: 4px;
+}
+.legend-dots {
+  display: inline-flex;
+  gap: 12px;
+  align-items: center;
+}
+.legend-dots span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.dot.account {
+  background: #8ed6ae;
+}
+.dot.guest {
+  background: #e7c589;
+}
+.movement-stats {
+  grid-template-columns: repeat(2, 1fr);
+}
+.live-dot {
+  pointer-events: auto;
+}
 .overlay,
 .overlay:hover {
   position: fixed;

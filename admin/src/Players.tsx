@@ -1,20 +1,18 @@
 import { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Search, X, ChevronLeft, ChevronRight } from "lucide-react";
-import { can, type PlayerRow, type Report } from "../../shared/admin";
+import type { PlayerRow, Report } from "../../shared/admin";
 import { duration, when } from "./Reports";
 export function Players({
   r,
   overview,
   days,
   open,
-  moderate,
 }: {
   r: Report;
   overview: boolean;
   days: number;
   open: () => void;
-  moderate: (id: string) => void;
 }) {
   const [q, query] = useState(""),
     [page, setPage] = useState(0),
@@ -184,19 +182,6 @@ export function Players({
               <div className="line">
                 Web swings <span>{p.webs}</span>
               </div>
-              {p.muted && <p>Muted until {when(p.muted)}</p>}
-              {p.banned && <p>Banned until {when(p.banned)}</p>}
-              {can(r.role, "moderate") && (
-                <button
-                  className="mt-5"
-                  onClick={() => {
-                    select("");
-                    moderate(p.id);
-                  }}
-                >
-                  Moderate account
-                </button>
-              )}
             </Dialog.Content>
           )}
         </Dialog.Portal>

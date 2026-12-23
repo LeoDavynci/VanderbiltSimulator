@@ -332,8 +332,7 @@ export default function SavedDashboard() {
           </div>
         </section>
         <footer>
-          Refreshes every 30 seconds · Nashville time · Saved playtime may include idle time. Live controls are
-          disabled.
+          Refreshes every 30 seconds · Nashville time · Saved playtime may include idle time.
         </footer>
       </main>
     </div>

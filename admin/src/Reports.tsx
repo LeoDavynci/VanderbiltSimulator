@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowUpRight, Activity, Users, Timer, UserRoundPlus } from "lucide-react";
-import { can, type Report, type Pair, type Audience } from "../../shared/admin";
+import type { Report, Pair, Audience } from "../../shared/admin";
 
 export function duration(sec: number | null) {
   if (sec === null) return "—";
@@ -90,7 +90,7 @@ export function AudiencePanel({ data }: { data?: Audience | null | "unavailable"
             <small>{audience.guests.toLocaleString()} guest browsers since tracking began</small>
           </div>
           <p>
-            Opted-in multiplayer only. A returning browser first played before the selected period.
+            Multiplayer sessions only. A returning browser first played before the selected period.
             Clearing storage, changing browsers or signing in can count one person more than once.
             Visits without storage count toward sessions only.
           </p>
@@ -209,7 +209,6 @@ export function Overview({ r, days, go }: { r: Report; days: number; go: (s: str
           <Bars items={r.visits.slice(0, 4)} />
         </section>
       </div>
-      {!can(r.role, "profiles") && <Retention r={r} />}
     </>
   );
 }
@@ -296,76 +295,255 @@ export function Gameplay({ r }: { r: Report }) {
   );
 }
 type Campus = { roads: string; buildings: string; locations: Record<string, number[]> };
+type MapMode = "buildings" | "movement" | "live";
+const RIDE_NAMES = ["Walking", "Scooter", "Bike", "Car"] as const;
+function parseCells(usage: Pair[]): { gx: number; gz: number; n: number }[] {
+  const out: { gx: number; gz: number; n: number }[] = [];
+  for (const [label, n] of usage) {
+    const m = label.match(/^Cell · (-?\d{1,3}),(-?\d{1,3})$/);
+    if (m) out.push({ gx: Number(m[1]), gz: Number(m[2]), n });
+  }
+  return out.sort((a, b) => b.n - a.n);
+}
 export function CampusMap({ r }: { r: Report }) {
   const [map, setMap] = useState<Campus>(),
     [focus, setFocus] = useState(""),
     [error, setError] = useState(false);
   const [search, setSearch] = useState("");
+  const [mode, setMode] = useState<MapMode>("buildings");
+  const [showLive, setShowLive] = useState(true);
   const load = () => import("./campus.json").then((m) => setMap(m.default as Campus)).catch(() => setError(true));
   useEffect(() => {
     void load();
   }, []);
   const selected = r.visits.find(([n]) => n === focus) ?? r.visits[0];
   const peak = r.visits[0]?.[1] || 1;
+  const cells = parseCells(r.usage);
+  const cellPeak = cells[0]?.n || 1;
+  const dots = r.live ?? [];
+  const liveAccounts = dots.filter((d) => !d.guest).length;
+  const liveGuests = dots.length - liveAccounts;
+  const renderLive = mode === "live" || showLive;
+  const heading =
+    mode === "buildings"
+      ? "Visits by building"
+      : mode === "movement"
+        ? "Movement density (25 m grid)"
+        : "Live positions";
   return (
     <div className="split map">
       <section className="panel">
         <div className="line">
-          <h2>Visits by building</h2>
-          <span className="gold">{selected?.join(" · ")}</span>
+          <h2>{heading}</h2>
+          <div className="map-controls">
+            <div className="map-tabs" role="tablist" aria-label="Map layer">
+              {(
+                [
+                  ["buildings", "Buildings"],
+                  ["movement", "Movement"],
+                  ["live", "Live"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  role="tab"
+                  aria-selected={mode === id}
+                  onClick={() => setMode(id)}
+                >
+                  {label}
+                  {id === "live" && dots.length > 0 ? " (" + dots.length + ")" : ""}
+                </button>
+              ))}
+            </div>
+            {mode !== "live" && (
+              <label className="map-check">
+                <input
+                  type="checkbox"
+                  checked={showLive}
+                  onChange={(e) => setShowLive(e.target.checked)}
+                />
+                Show live
+              </label>
+            )}
+          </div>
         </div>
-        <svg viewBox="-1750 -1540 3050 2750" aria-label="Vanderbilt building visit heatmap" className="campus">
+        {mode === "buildings" && selected && (
+          <small className="gold">{selected.join(" · ")}</small>
+        )}
+        <svg viewBox="-1750 -1210 3050 2750" aria-label="Vanderbilt campus map" className="campus">
           <defs>
             <radialGradient id="heat">
               <stop stopColor="#ffcf74" />
               <stop offset="1" stopColor="#ffad38" stopOpacity="0" />
             </radialGradient>
           </defs>
-          <path d={map?.roads} fill="none" stroke="#42454a" strokeWidth="8" />
-          <path d={map?.buildings} fill="#55575e" />
-          {r.visits.map(([label, n]) => {
-            const xy = map?.locations[label];
-            return (
-              xy && (
+          {/* World +z is north, while SVG +y is south. Flip map geometry vertically. */}
+          <g transform="scale(1,-1)">
+            <path d={map?.roads} fill="none" stroke="#42454a" strokeWidth="8" />
+            <path d={map?.buildings} fill="#55575e" />
+          </g>
+          {mode === "buildings" &&
+            r.visits.map(([label, n]) => {
+              const xy = map?.locations[label];
+              return (
+                xy && (
+                  <circle
+                    key={label}
+                    cx={xy[0]}
+                    cy={-xy[1]}
+                    fill="url(#heat)"
+                    stroke={label === selected?.[0] ? "#fff" : "none"}
+                    strokeWidth="5"
+                    r={34 + 140 * Math.sqrt(n / peak)}
+                    onClick={() => setFocus(label)}
+                  >
+                    <title>
+                      {label} · {n}
+                    </title>
+                  </circle>
+                )
+              );
+            })}
+          {mode === "movement" &&
+            cells.map(({ gx, gz, n }) => {
+              const t = Math.sqrt(n / cellPeak);
+              return (
+                <rect
+                  key={gx + "," + gz}
+                  x={gx * 25 - 12.5}
+                  y={-gz * 25 - 12.5}
+                  width={25}
+                  height={25}
+                  rx={4}
+                  fill="#ffbf59"
+                  fillOpacity={0.18 + 0.72 * t}
+                >
+                  <title>{n} samples near ({gx * 25} m, {gz * 25} m)</title>
+                </rect>
+              );
+            })}
+          {renderLive &&
+            dots.map((d, i) => (
+              <g key={i} className="live-dot">
                 <circle
-                  key={label}
-                  cx={xy[0]}
-                  cy={xy[1]}
-                  fill="url(#heat)"
-                  stroke={label === selected?.[0] ? "#fff" : "none"}
-                  strokeWidth="5"
-                  r={34 + 140 * Math.sqrt(n / peak)}
-                  onClick={() => setFocus(label)}
+                  cx={d.x}
+                  cy={-d.z}
+                  r={mode === "live" ? 36 : 26}
+                  fill={d.guest ? "#e7c589" : "#8ed6ae"}
+                  fillOpacity={0.22}
+                />
+                <circle
+                  cx={d.x}
+                  cy={-d.z}
+                  r={mode === "live" ? 16 : 12}
+                  fill={d.guest ? "#e7c589" : "#8ed6ae"}
+                  stroke="#101113"
+                  strokeWidth="4"
                 >
                   <title>
-                    {label} · {n}
+                    {(d.guest ? "Guest" : "Signed-in") +
+                      " · " +
+                      d.room +
+                      " · " +
+                      RIDE_NAMES[d.ride]}
                   </title>
                 </circle>
-              )
-            );
-          })}
+              </g>
+            ))}
         </svg>
+        <div className="line map-legend">
+          <small>
+            North is up · © OpenStreetMap contributors ·{" "}
+            {mode === "live"
+              ? "Refreshes every 15 seconds. Live dots are anonymous and never saved."
+              : "Daily counts below five are hidden."}
+          </small>
+          {renderLive && (
+            <small className="legend-dots">
+              <span><i className="dot account" />Signed in ({liveAccounts})</span>
+              <span><i className="dot guest" />Guests ({liveGuests})</span>
+            </small>
+          )}
+        </div>
         {error && <p>Map unavailable. Counts are still listed.</p>}
-        <small>© OpenStreetMap contributors · Daily counts below five are hidden.</small>
       </section>
       <section className="panel">
-        <h2>Campus rankings</h2>
-        <input
-          className="my-4 w-full"
-          placeholder="Find a building"
-          aria-label="Find a building"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        {r.visits
-          .filter(([s]) => s.toLowerCase().includes(search.toLowerCase()))
-          .map(([s, n]) => (
-            <button className="rank" key={s} onClick={() => setFocus(s)}>
-              {s}
-              <b>{n}</b>
-            </button>
-          ))}
-        {!r.visits.length && <p>No reportable visits.</p>}
+        {mode === "buildings" && (
+          <>
+            <h2>Campus rankings</h2>
+            <input
+              className="my-4 w-full"
+              placeholder="Find a building"
+              aria-label="Find a building"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {r.visits
+              .filter(([s]) => s.toLowerCase().includes(search.toLowerCase()))
+              .map(([s, n]) => (
+                <button className="rank" key={s} onClick={() => setFocus(s)}>
+                  {s}
+                  <b>{n}</b>
+                </button>
+              ))}
+            {!r.visits.length && <p>No reportable visits.</p>}
+          </>
+        )}
+        {mode === "movement" && (
+          <>
+            <h2>Movement summary</h2>
+            <p>Sampled outdoors every 15 seconds while active. Shows paths, lawns and roads between buildings.</p>
+            <div className="numbers movement-stats">
+              <div>
+                <small>Active squares</small>
+                <strong>{cells.length}</strong>
+              </div>
+              <div>
+                <small>Total samples</small>
+                <strong>{cells.reduce((sum, c) => sum + c.n, 0).toLocaleString()}</strong>
+              </div>
+            </div>
+            {cells.length > 0 ? (
+              <>
+                <small>Busiest 25 m squares</small>
+                {cells.slice(0, 8).map(({ gx, gz, n }) => (
+                  <div className="rank" key={gx + "," + gz}>
+                    <span>({gx * 25} m, {gz * 25} m)</span>
+                    <b>{n}</b>
+                  </div>
+                ))}
+              </>
+            ) : (
+              <p>No movement squares with 5+ daily samples yet.</p>
+            )}
+          </>
+        )}
+        {mode === "live" && (
+          <>
+            <h2>Moving right now</h2>
+            <p>Anonymous positions from players currently connected to multiplayer rooms.</p>
+            <div className="numbers movement-stats">
+              <div>
+                <small>Signed in</small>
+                <strong>{liveAccounts}</strong>
+              </div>
+              <div>
+                <small>Guests</small>
+                <strong>{liveGuests}</strong>
+              </div>
+            </div>
+            {RIDE_NAMES.map((label, ride) => {
+              const n = dots.filter((d) => d.ride === ride).length;
+              return n > 0 ? (
+                <div className="rank" key={label}>
+                  <span>{label}</span>
+                  <b>{n}</b>
+                </div>
+              ) : null;
+            })}
+            {!dots.length && <p>No live player positions reported yet.</p>}
+          </>
+        )}
       </section>
     </div>
   );

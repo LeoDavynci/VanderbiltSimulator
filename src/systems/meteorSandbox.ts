@@ -68,9 +68,8 @@ export class MeteorSandbox implements System {
     window.addEventListener("mousedown", this.onMouse, true);
   }
 
-  blocked = false;
   get aiming(): boolean {
-    return !this.blocked && this.active && this.selected && (!this.input || this.input.active) && !this.paused() && this.walker.enabled && !this.walker.indoors
+    return this.active && this.selected && (!this.input || this.input.active) && !this.paused() && this.walker.enabled && !this.walker.indoors
       && !this.walker.squirrel && !this.walker.riding && !this.walker.seated;
   }
 

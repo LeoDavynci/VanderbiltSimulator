@@ -5,7 +5,7 @@ import { PlayAnalytics } from "../../src/systems/playAnalytics.ts";
 test("five minutes of play, idle cutoff, pause and anonymous metric packets", (t) => {
   const listeners = {},
     packets = [];
-  globalThis.window = { addEventListener: (k, cb) => (listeners[k] = cb), confirm: () => true };
+  globalThis.window = { addEventListener: (k, cb) => (listeners[k] = cb) };
   globalThis.document = { hidden: false, addEventListener: (k, cb) => (listeners[k] = cb) };
   globalThis.matchMedia = () => ({ matches: false });
   let now = 1000000;
@@ -15,6 +15,7 @@ test("five minutes of play, idle cutoff, pause and anonymous metric packets", (t
     () => ({ playing: true, paused: false, indoors: false, ride: 0, swing: false, fps: 60 }),
     (m) => packets.push(m),
     () => ["Furman Hall"],
+    () => ({ x: 509, z: -722 }),
   );
   a.connect();
   for (let i = 1; i <= 300; i++) {
@@ -34,16 +35,18 @@ test("five minutes of play, idle cutoff, pause and anonymous metric packets", (t
   assert.ok(!JSON.stringify(beats).includes("Furman"));
   const metrics = packets.filter((p) => p.t === "metrics");
   assert.equal(metrics.filter((p) => p.samples["Visit · Furman Hall"]).length, 1);
+  assert.ok(metrics.some((p) => p.samples["Cell · 20,-29"] >= 1));
+  assert.ok(!JSON.stringify(beats).includes("Cell"));
   assert.ok(metrics.every((p) => !p.sid));
   a.connect();
   assert.notEqual(packets.filter((p) => p.t === "beat").at(-1).sid, beats[0].sid);
 });
 
-test("guest keys persist across visits, never accompany signed-in play and require consent", (t) => {
+test("guest keys persist across visits and never accompany signed-in play", (t) => {
   const storage = new Map(),
     packets = [];
   globalThis.localStorage = { getItem: (k) => storage.get(k), setItem: (k, v) => storage.set(k, v) };
-  globalThis.window = { addEventListener: () => {}, confirm: () => false };
+  globalThis.window = { addEventListener: () => {} };
   globalThis.document = { hidden: false, addEventListener: () => {} };
   globalThis.matchMedia = () => ({ matches: false });
   t.mock.method(globalThis, "setInterval", () => 0);
@@ -54,10 +57,7 @@ test("guest keys persist across visits, never accompany signed-in play and requi
       () => [],
     );
   make().connect(true);
-  assert.equal(storage.size, 0);
-  assert.equal(packets.length, 0);
-  window.confirm = () => true;
-  make().connect(true);
+  assert.equal(storage.size, 1);
   const second = make();
   second.connect(true);
   second.finish();
