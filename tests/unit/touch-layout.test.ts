@@ -24,6 +24,10 @@ describe("touchLayout", () => {
     expect(labels({ snowballs: "held" })).toMatchObject({ act: "THROW" });
     expect(labels({ aiming: true })).toMatchObject({ act: "DROP" });
   });
+  it("basketball: shoot, dribble and jump, and one button to drop or fetch the ball", () => {
+    expect(labels({ ball: "held" })).toEqual({ use: "DROP", act: "SHOOT", slide: "DRIBBLE", down: null, jump: "JUMP" });
+    expect(labels({ ball: "loose" })).toMatchObject({ use: "FETCH" });
+  });
   it("layoutId changes only when a label or key does", () => {
     expect(layoutId(touchLayout(base))).toBe(layoutId(touchLayout({ ...base })));
     expect(layoutId(touchLayout(base))).not.toBe(layoutId(touchLayout({ ...base, drone: true })));

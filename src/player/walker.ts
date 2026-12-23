@@ -591,6 +591,7 @@ export class Walker implements System {
   }
 
   private updateMountedStrike(dt: number): void {
+    if (this.canPlayBall && this.mouseSwingBlocked) return; // on foot, the right click dribbles a basketball
     const kick = this.input.pressed("Mouse2");
     if (!this.ridingTwoWheeler || this.mouseSwingBlocked) { this.mountedAction = undefined; return; }
     const slap = this.input.pressed("Mouse0");

@@ -10,6 +10,7 @@ import type { Bounds } from "./mapMath";
 import type { RouteView } from "../systems/route";
 import { strokeRoute } from "./routeDraw";
 import type { RaceView } from "../systems/dailyRace";
+import { topScores, type HoopScore } from "../net/hoops";
 import { raceName, standings } from "../net/race";
 import { formatTime } from "../modes/run";
 import { entranceStand, formatDistance } from "./waypointMath";
@@ -53,7 +54,7 @@ export interface WorldMapHost {
   teleport?: (x: number, z: number) => void;
   waypoint: WaypointAccess;
   /** Today's race: marked in green, with its leaderboard down the left side. */
-  race?: { view(): RaceView | null; route(): RouteView | null; refresh(): void; me(): string | null };
+  race?: { view(): RaceView | null; route(): RouteView | null; refresh(): void; hoops(): readonly HoopScore[]; me(): string | null };
   close: () => void;
 }
 
@@ -104,7 +105,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   let placeRace = (): void => {};
   if (host.race && !host.plan) {
     const panel = el("div", "u-map-race u-panel", "", wrap);
-    const head = el("button", "u-lbl u-map-title u-race-head", "Today's speed runs", panel), list = el("div", "", "", panel);
+    const head = el("button", "u-lbl u-map-title u-race-head", "Leaderboards", panel), list = el("div", "", "", panel);
     const open = (on: boolean): void => { list.hidden = !on; panel.classList.toggle("shut", !on); head.setAttribute("aria-expanded", String(on)); };
     open(raceOpen ?? !isTouchDevice());
     head.onclick = (e) => { open((raceOpen = !!list.hidden)); if (e.detail) head.blur(); }; // so Enter stays the waypoint key
@@ -117,22 +118,27 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     };
     let shown = "";
     const fill = (): void => {
-      const r = host.race!.view(), me = host.race!.me(), text = JSON.stringify([r, me]);
-      panel.hidden = !r;
-      if (!r || text === shown) return;
+      const r = host.race!.view(), hoops = host.race!.hoops(), me = host.race!.me(), text = JSON.stringify([r, hoops, me]);
+      if (text === shown) return;
       shown = text;
       list.replaceChildren();
-      r.races.forEach((race, n) => {
+      const line = (box: HTMLElement, name: string, place: string, value: string): void => {
+        const row = el("div", name === me ? "u-race-rank u-race-me" : "u-race-rank", "", box);
+        el("span", "", place, row);
+        el("span", "", value, row);
+      };
+      r?.races.forEach((race, n) => {
         const box = el("div", "u-race-run", "", list);
-        el("b", "", raceName(n), box);
+        el("b", "", `${raceName(n)} today`, box);
         el("div", "u-race-from", `${race.from.name} to ${race.to.name}`, box);
-        for (const e of standings(race.board, me)) {
-          const row = el("div", e.name === me ? "u-race-rank u-race-me" : "u-race-rank", "", box);
-          el("span", "", `${e.rank}. ${e.name}`, row);
-          el("span", "", e.behind === undefined ? formatTime(e.sec) : `${formatTime(e.sec)} (+${e.behind.toFixed(1)} s)`, row);
-        }
+        for (const e of standings(race.board, me)) line(box, e.name, `${e.rank}. ${e.name}`, e.behind === undefined ? formatTime(e.sec) : `${formatTime(e.sec)} (+${e.behind.toFixed(1)} s)`);
         if (!race.board.length) el("div", "u-sub", "No times yet", box);
       });
+      const box = el("div", "u-race-run", "", list);
+      el("b", "", "Basketball", box);
+      el("div", "u-race-from", "Most points without a miss", box);
+      for (const e of topScores(hoops, me)) line(box, e.name, `${e.rank}. ${e.name}`, String(e.points));
+      if (!hoops.length) el("div", "u-sub", "No scores yet", box);
     };
     host.race.refresh();
     fill();

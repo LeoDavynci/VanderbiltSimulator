@@ -32,6 +32,7 @@ Set in `src/limits.ts`, `wrangler.toml` and `ROOMS` in `src/net/lobby.ts`:
 - Each address may join 120 times and ask for the status or news 600 times a minute. Campus wifi shares addresses, so keep these generous.
 - A mute follows the account, not the connection.
 - A race time counts only on the day's route, from someone the relay saw on foot at the start and then the finish, in a time that fits its own clock.
+- A basketball streak counts only from someone the relay saw on foot near a hoop for long enough to score it.
 
 To point the game at a local server: `http://localhost:5173/?mp=ws://localhost:8788/ws`. `?name=Ann` sets the name used when joining the shared lobby.
 

@@ -82,12 +82,14 @@ The GTA-style hook is stealing scooters and getting away with it, played for sla
 
 ## Basketball
 
-Every hoop on the map can be played, alone, on a laptop. Hoop positions are in `shared/basketballHoops.ts`: nine at fraternity and university houses, six in Fannie Mae Dees Park and one at the Rec Center.
+Every hoop on the map can be played, alone, on a laptop or a phone. Hoop positions are in `shared/basketballHoops.ts`: nine at fraternity and university houses, six in Fannie Mae Dees Park and one at the Rec Center.
 
 - **Start and stop.** E near a hoop puts a ball in the player's hands. E again puts it down. Riding, flying, web swing, tag, going indoors or walking far away ends it too.
-- **Shoot.** Aim at the hoop and click. The ball leaves the hand and flies to the point aimed at, so makes and misses come from the aim, the ring and the board. A click in the air is a jump shot.
-- **Dribble.** Look down and click. Click again to pick it up, or look up and click to shoot off the dribble.
-- **Rebound.** Walking into the ball picks it up. The top of the screen shows makes, streak and best streak.
+- **Shoot.** Face a hoop roughly and it is picked: a tag on it shows what the shot is worth. Hold the click (SHOOT on a phone) and a ring around the player fills. Let go in the green part and the ball goes in, from anywhere. Slightly off sometimes drops, further off misses short (early) or long (late). The green part is wide near the hoop and narrower far away, on the run and in the air. All in `src/sim/shotMeter.ts`.
+- **On fire.** Three baskets in a row light the ball and widen the green part until a miss.
+- **Dribble.** Right click (DRIBBLE on a phone). The same again picks the ball up, and a held click shoots off the dribble.
+- **Rebound.** Walking into the ball picks it up. E brings it back when it is far away.
+- **Leaderboard.** Most points in a row without a miss: two a basket, three from 6.75 m or more. The room's all-time board is kept by the relay and shown on the map. A streak counts when it ends, by a miss or by putting the ball down. The player's own best is also kept on their computer.
 - **Reuse.** `src/sim/ballPhysics.ts` (ball, floor, ring, board, dribble) and `src/sim/hoopNet.ts` know nothing about the engine or the player, so a game with passing and several players can be built on them. Other players do not see the ball or the poses yet.
 - **Sound.** The `basketballHit` event reports each touch and its speed.
 
