@@ -17,7 +17,7 @@ export function scoreKick(k: Kick, greens: number): { pts: number; greens: numbe
 /** Whether the relay may count it: a legal tee, with the kicker standing by it.
  *  shortcut: the needle is taken on trust, since the relay does not run the meter; have it time the sweeps if friends fake scores. */
 export const kickCounts = (k: Kick, at: Spot | null): boolean => {
-  if (!at || teeProblem(k)) return false;
+  if (!at || teeProblem(k.end, k)) return false;
   const me = toLocal(k.end, at);
   return Math.hypot(me.x - k.x, me.z - k.z) <= NEAR_M;
 };

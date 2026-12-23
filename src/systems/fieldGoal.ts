@@ -27,7 +27,7 @@ export interface FieldGoalHost {
 // walk: free to move, E or a click tees up here. back: stepping back from the ball. aim: the needle sweeps, E or a click kicks. run: the run up. flight: until the call.
 type Phase = "off" | "walk" | "back" | "aim" | "run" | "flight";
 
-/** Field goals at FirstBank Stadium. E in the halo in front of either posts starts it, L or leaving the field ends it. */
+/** Field goals at FirstBank Stadium and the John Rich practice field. E in the halo in front of either posts starts it, L or leaving the field ends it. */
 export class FieldGoal implements System {
   private phase: Phase = "off";
   private end: End = 1;
@@ -135,7 +135,7 @@ export class FieldGoal implements System {
       return;
     }
     const me = toLocal(this.end, w.pose);
-    if (!this.host.allowed() || this.input.pressed("KeyL") || !onField(me, K.leaveM)) return this.stop();
+    if (!this.host.allowed() || this.input.pressed("KeyL") || !onField(this.end, me, K.leaveM)) return this.stop();
     this.t += dt;
     this.said.left -= dt;
     if (this.phase !== "run" && this.phase !== "flight") this.upright = this.host.upright();
@@ -154,7 +154,7 @@ export class FieldGoal implements System {
   /** Free to walk anywhere: E puts the ball down here, or back where it was when the player has not moved since the kick. */
   private walk(me: Spot): void {
     if (this.stoodAt && Math.hypot(me.x - this.stoodAt.x, me.z - this.stoodAt.z) > K.retryM) this.stoodAt = null;
-    const spot = this.nextSpot(me), problem = teeProblem(spot);
+    const spot = this.nextSpot(me), problem = teeProblem(this.end, spot);
     this.prompt(problem || (this.stoodAt ? "Same kick again" : `Tee up from ${yards(kickDistance(spot))} yards, up to ${formatPoints(kickPoints(kickDistance(spot), "perfect", this.greens))} points`));
     if (!this.host.talking() && this.act() && this.walker.canSit) this.teeUp(me);
   }
@@ -167,7 +167,7 @@ export class FieldGoal implements System {
 
   private teeUp(me: Spot): void {
     const spot = this.nextSpot(me);
-    if (teeProblem(spot)) return;
+    if (teeProblem(this.end, spot)) return;
     this.tee = spot;
     this.stoodAt = this.ball = null;
     this.said.left = 0;
@@ -290,7 +290,7 @@ export class FieldGoal implements System {
     const said = !teed && this.said.left > 0, kicked = teed && this.phase !== "back" && this.phase !== "aim";
     this.events.emit("kickView", { view: {
       needle: this.phase === "walk" ? 0 : this.needle, zone, meter: teed, live: this.phase === "aim",
-      pick: !teed && !teeProblem(spot) && this.walker.canSit && !this.host.talking(),
+      pick: !teed && !teeProblem(this.end, spot) && this.walker.canSit && !this.host.talking(),
       title: said ? this.said.title : `${yards(dist)} yards`, tone: said ? this.said.tone : kicked ? ringOf(this.needle, zone) ?? "bad" : "",
       hint: teed ? "" : said && this.said.record ? `Longest yet, ${this.save.longestKickYd} yards` : "Walk back for more points",
       score: this.score, best: this.save.bestKickScore ?? 0,

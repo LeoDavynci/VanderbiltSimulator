@@ -195,12 +195,14 @@ const pracPaint: GroundPaint[] = [
   paint(strip([PRAC_U - 9 * YARD5, PRAC_W + 24.38], [PRAC_U + 9 * YARD5, PRAC_W + 24.38], LINE), "recLine", 1),
   ...yardNumbers(PRAC_U + 3 * YARD5, PRAC_W, [-4, -3, -2, -1, 0, 1, 2]), ...hashes(PRAC_U - 9 * YARD5, PRAC_U + 9 * YARD5, PRAC_W),
 ];
+// The goalpost takes field goals (src/modes/kick.ts), so it is the stadium's size: crossbar centre 3.18 m, uprights 2.82 m out, tops 10.65 m.
 const POST_U = -729.6;
+/** Where the kicks go: the middle of the goal line, and how far the mown grass reaches to each side and back from it (grid meters). */
+export const PRAC_GOAL = { grid: 6.1, u: POST_U, w: PRAC_W, halfW: 25.3, length: 86.4 } as const;
 const pracSite: Slab[] = [
-  { u: [POST_U - 0.13, POST_U + 0.13], w: [PRAC_W - 0.13, PRAC_W + 0.13], h: 3.05, tone: "recYellow", onGround: true },
-  { u: [POST_U - 0.07, POST_U + 0.07], w: [PRAC_W - 2.87, PRAC_W + 2.87], h: 0.14, tone: "recYellow", onGround: true, rise: 2.95 },
-  { u: [POST_U - 0.05, POST_U + 0.05], w: [PRAC_W - 2.87, PRAC_W - 2.77], h: 6.1, tone: "recYellow", onGround: true, rise: 3.05 },
-  { u: [POST_U - 0.05, POST_U + 0.05], w: [PRAC_W + 2.77, PRAC_W + 2.87], h: 6.1, tone: "recYellow", onGround: true, rise: 3.05 },
+  { u: [POST_U - 0.13, POST_U + 0.13], w: [PRAC_W - 0.13, PRAC_W + 0.13], h: 3.1, tone: "recYellow", onGround: true },
+  { u: [POST_U - 0.13, POST_U + 0.13], w: [PRAC_W - 2.93, PRAC_W + 2.93], h: 0.26, tone: "recYellow", onGround: true, rise: 3.05 },
+  ...[-2.82, 2.82].map((s): Slab => ({ u: [POST_U - 0.11, POST_U + 0.11], w: [PRAC_W + s - 0.11, PRAC_W + s + 0.11], h: 7.47, tone: "recYellow", onGround: true, rise: 3.18 })),
 ];
 
 // Artificial turf practice field west of the grass field: turf to the OSM outline, a white border, sidelines and yard lines.
@@ -259,6 +261,13 @@ export const REC_FIELD_SIGNS: FittedSign[] = NAME_BOARDS.map(({ text, u, w, axis
   text, axis, flip, u: axis === "u" ? u + 0.09 : u, w: axis === "w" ? w + (flip ? -0.09 : 0.09) : w, y0: up + 0.98, width: width - 0.3, height: 1.34, bg: "#14171c", fg: "#dccb93", twoSided: false,
 }));
 export const REC_FIELD_SLABS: Slab[] = [...trackSite, ...socSite, ...pracSite, ...southSite, ...boardSlabs];
+/** Names the full map writes on the open fields (grid u, w), matching the name boards. */
+export const REC_FIELD_LABELS: readonly { name: string; u: number; w: number }[] = [
+  { name: "Track and Field", u: infield.u, w: infield.w },
+  { name: "Soccer and Lacrosse", u: SOC.u, w: SOC.w },
+  { name: "John Rich Football Practice", u: (PRAC_U + TF_U) / 2, w: (PRAC_W + TF_W) / 2 },
+  { name: "Recreation Fields", u: (SW.u + SE.u) / 2, w: (SW.w + SE.w) / 2 },
+];
 /** Field centres for camera views (grid u, w). */
 export const REC_FIELD_VIEWS: Record<string, Pt> = {
   track: [(TRACK_S + TRACK_N) / 2, TRACK_W], soccer: [SOC.u, SOC.w], practice: [PRAC_U, PRAC_W], turf: [TF_U, TF_W],

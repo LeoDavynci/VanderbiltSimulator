@@ -398,6 +398,13 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       placed.push({ x: px, y: py, w });
       if (found) { diamond(px, py - 9, 5, GOLD); text(label, px, py + 2); } else text(label, px, py);
     }
+    g.font = "italic 600 11px Barlow, system-ui, sans-serif"; // field names, after the buildings so those win the room
+    for (const n of named ? data.fieldLabels : []) {
+      const [px, py] = at(n.x, n.z), w = g.measureText(n.name).width;
+      if (px < -60 || py < -10 || px > view.w + 60 || py > view.h + 10) continue;
+      if (placed.some((q) => Math.abs(q.x - px) < (q.w + w) / 2 + 2 && Math.abs(q.y - py) < 12)) continue;
+      placed.push({ x: px, y: py, w }); text(n.name, px, py);
+    }
   };
   const reticle = (): void => {
     const [rx, ry] = at(ret.x, ret.z);

@@ -256,7 +256,7 @@ export function parseKickOut(text: string): KickOut | null {
   try {
     const m = JSON.parse(text) as { t?: unknown; end?: unknown; x?: unknown; z?: unknown; needle?: unknown; upright?: unknown; start?: unknown };
     if (m.t === "kask") return { t: "kask", ...(m.start === true ? { start: true as const } : {}) };
-    return m.t === "kick" && (m.end === 1 || m.end === -1) && finite(m.x) && finite(m.z) && finite(m.needle) && Math.abs(m.needle) <= 1
+    return m.t === "kick" && (m.end === 1 || m.end === -1 || m.end === 2) && finite(m.x) && finite(m.z) && finite(m.needle) && Math.abs(m.needle) <= 1
       ? { t: "kick", end: m.end, x: m.x, z: m.z, needle: m.needle, ...(m.upright === true ? { upright: true } : {}), ...loginToken(m) } : null;
   } catch { return null; }
 }

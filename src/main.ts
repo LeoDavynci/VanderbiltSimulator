@@ -33,7 +33,7 @@ import { RemoteSports } from "./systems/remoteSports";
 import { pointInPolygon } from "./props/streetProps";
 import { FieldGoal } from "./systems/fieldGoal";
 import { SportAudio } from "./systems/sportAudio";
-import { ENDS } from "./modes/kick";
+import { ENDS, turfY } from "./modes/kick";
 import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
 import { Tag } from "./systems/tag";
@@ -468,7 +468,7 @@ const fieldGoal = game.add(new FieldGoal(scene, game.events, input, walker, {
 }, save));
 walker.shielded = () => fieldGoal.playing || (basketball?.playing ?? false) || (discGolf?.playing ?? false) || lawnGames?.state === "playing";
 net.onKickBoard = (board, top) => fieldGoal.receive(board, top);
-for (const end of ENDS) game.add(new WaypointBeacon(scene, { get current() { const at = fieldGoal.halo(end); return at && { ...at, name: null }; } }, () => CONFIG.fieldGoal.turfY, () => !walker.indoors, CONFIG.fieldGoal.halo));
+for (const end of ENDS) game.add(new WaypointBeacon(scene, { get current() { const at = fieldGoal.halo(end); return at && { ...at, name: null }; } }, () => turfY(end), () => !walker.indoors, CONFIG.fieldGoal.halo));
 game.add({ // K: reset when stuck, to the closest spot with room to move, or the inside of the entrance when indoors
   update: () => {
     if (!input.pressed("KeyK") || race.running) return; // during a race K goes back to its start

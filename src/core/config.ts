@@ -2092,6 +2092,7 @@ export const CONFIG = {
   fieldGoal: {
     grid: 9.2, // bearing of the field, the same as STADIUM_MASSING.grid
     turfY: -6.62, // world height of the turf, for the halos: the terrain under it is lower
+    practiceTurfY: -0.81, // the same on the John Rich practice field: its terrain, level within 0.2 m
     haloM: 25, // how far out from the posts the halo lies
     halo: { color: [1, 0.78, 0.2], height: 1.1, radius: 4, farWidth: 0, sink: 0.2 }, showM: 400, // the race's ring in gold, drawn this near
     minM: 14, maxSlope: 1.2, leaveM: 12, // closest kick, sideways per meter out at the sharpest angle, and how far off the field ends it

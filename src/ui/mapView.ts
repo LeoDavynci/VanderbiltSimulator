@@ -1,4 +1,6 @@
 import { parkPlaces } from "../../shared/centennialPark";
+import { REC_FIELD_LABELS } from "../../shared/fitRecFields";
+import { gridPoint } from "../../shared/grid";
 import { worldJson } from "../core/worldJson";
 import { CONFIG } from "../core/config";
 import type { RaceView } from "../systems/dailyRace";
@@ -17,6 +19,12 @@ import { boundsOfChunks, centroid, minimapOffset, nearestNamed, playerColor, sna
 type Pt = readonly [number, number];
 const U = CONFIG.ui;
 
+/** Open ground with a name but no building: always shown on the full map, nothing to discover. */
+const FIELD_LABELS: readonly Named[] = [
+  ...REC_FIELD_LABELS.map(({ name, u, w }) => { const [x, z] = gridPoint(6.1, u, w); return { name, x, z }; }),
+  { name: "Tennis Courts", x: -398.6, z: -650.5 }, // court centre in shared/fitTennis.ts
+];
+
 // The well known buildings, by exact OSM name, with the short name the map uses. They are marked even when zoomed out.
 const WELL_KNOWN = new Map<string, string>([
   ["Kirkland Hall", "Kirkland Hall"], ["Jean & Alexander Heard Library", "Heard Library"], ["Sarratt Student Center", "Sarratt"],
@@ -31,6 +39,13 @@ const WELL_KNOWN = new Map<string, string>([
 export interface MapTheme { land: string; lawn: string; plaza: string; sidewalk: string; roadEdge: string; road: string; building: string; buildingEdge: string; text: string; halo: string }
 export const WARM: MapTheme = { land: "#d2ba82", lawn: "#9db463", plaza: "#e9dbb2", sidewalk: "#f1e7c8", roadEdge: "#a39f94", road: "#ece6d4", building: "#f2e5bf", buildingEdge: "#b09c66", text: "#3b3a36", halo: "rgba(255,248,225,0.9)" };
 export const NIGHT: MapTheme = { land: "#23262b", lawn: "#2d3b2c", plaza: "#2c2f35", sidewalk: "#33373d", roadEdge: "#55595f", road: "#a4a7ad", building: "#4a4e56", buildingEdge: "#80858e", text: "#f2f2ee", halo: "rgba(14,16,20,0.9)" };
+
+// Playing fields OSM maps as pitches (paved plaza in paths.json) that are really grass or turf: drawn green.
+const GREEN_PITCHES = new Set([
+  "647890100", "544597211", "544658955", "544658954", "544658952", "544658953", "544597214", // track infield, practice, soccer, recreation fields
+  "133565762", "1291882248", // Hawkins Field
+  ...Array.from({ length: 10 }, (_, i) => String(1011040836 + i)), // tennis courts
+].map((id) => `way/${id}`));
 
 type Box = readonly [number, number, number, number]; // minX, maxX, minZ, maxZ in meters
 const boxOf = (pts: readonly Pt[]): Box => {
@@ -54,6 +69,7 @@ export class MapData {
   loadContext(): Promise<MapContext | null> { return (this.contextLoad ??= MapContext.load().then((c) => (this.context = c))); }
   /** Every named building, for the labels on the full map. */
   get labels(): readonly Named[] { return this.names; }
+  readonly fieldLabels = FIELD_LABELS;
   private readonly names: Named[] = [];
   private readonly footprints: Pt[][] = [];
   /** Every building as a target for the full map reticle, and its bounding box for a quick reject. */
@@ -94,7 +110,7 @@ export class MapData {
       if (close) g.closePath();
     };
     g.lineJoin = g.lineCap = "round";
-    this.paths.forEach((p, i) => { if (p.area && seen(this.pathBoxes[i]!)) { g.fillStyle = p.kind === "lawn" ? t.lawn : t.plaza; g.beginPath(); trace(p.points, true); g.fill(); } });
+    this.paths.forEach((p, i) => { if (p.area && seen(this.pathBoxes[i]!)) { g.fillStyle = p.kind === "lawn" || GREEN_PITCHES.has(p.id) ? t.lawn : t.plaza; g.beginPath(); trace(p.points, true); g.fill(); } });
     const stroke = (kind: string, color: string, grow: number, min: number) => {
       g.strokeStyle = color;
       this.paths.forEach((p, i) => { if (!p.area && p.kind === kind && seen(this.pathBoxes[i]!)) { g.lineWidth = Math.max(min, p.width * s * grow); g.beginPath(); trace(p.points, false); g.stroke(); } });
