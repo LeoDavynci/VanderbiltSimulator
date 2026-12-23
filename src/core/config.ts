@@ -1108,6 +1108,8 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall (the three 6.6 boxes): the 2025 rock garden, plaza and terrace replaced everything the older survey has there.
     clearings: [
+      // The Rec Center half court: the lidar read its hoop as a 3.2 m tree (shared/basketballHoops.ts).
+      { grid: 6.1, u: [-1012.5, -1008.5], w: [-488, -484.5] },
       // Stevenson: the walk between Chemistry and Mathematics and on past the round building stays open (IMG_5732, IMG_5734).
       { grid: 5.5, u: [-332, -319.5], w: [113, 153.5] }, { grid: 5.5, u: [-326.6, -320.8], w: [76, 113] }, { grid: 5.5, u: [-372.5, -360.3], w: [116, 137] },
       // Hawkins Field, the Jess Neely greenway and the tennis courts as rebuilt: 2022 lidar and survey trees that stood on the old stands,
@@ -3143,6 +3145,36 @@ export const CONFIG = {
       screen: [0.72, 0.8, 0.95] as const,
       oven: [1.0, 0.5, 0.2] as const,
     },
+  },
+  // Basketball (src/systems/basketball.ts). Meters, seconds and radians.
+  basketball: {
+    // The one hoop model, regulation size. ringR is to the middle of the bar; boardGap is from the ring's inner edge to the glass; overhang is
+    // from the pole to the middle of the ring; the pole runs sunk below the court so it always meets the ground.
+    hoop: { height: 3.048, ringR: 0.2366, tube: 0.009, ringSides: 28, tubeSides: 8, boardGap: 0.151, boardW: 1.83, boardH: 1.07, boardT: 0.045, boardDrop: 0.15,
+      overhang: 1.28, poleR: 0.07, sunk: 0.6, squareW: 0.61, squareH: 0.46, line: 0.05, paint: 0.008, armR: 0.035, armLow: 0.0, armHigh: 0.62, bracketR: 0.02, drawM: 260, pollSec: 0.5 },
+    net: { cols: 12, rows: 6, drop: 0.43, bottomR: 0.135, cord: 0.0055, hz: 120, maxSteps: 8, passes: 3, damp: 2.2, stiffen: 26, restM: 0.0006 },
+    // Bounce (0 to 1) and friction per surface. restSpeed: slower touches do not bounce. roll: how fast a rolling ball slows, per second.
+    // netSide, netFall: how hard the net brakes the ball, per second. stepShare: the furthest the ball moves between checks, in radii.
+    ball: { r: 0.119, gravity: 9.81, hz: 240, maxSteps: 24, stepShare: 0.4, restSpeed: 0.35, roll: 0.55, netSide: 32, netFall: 7,
+      bounce: { floor: 0.8, ring: 0.56, board: 0.68, pole: 0.55, wall: 0.6 }, grip: { floor: 0.6, ring: 0.45, board: 0.4, pole: 0.4, wall: 0.4 },
+      slopeProbe: 0.15, slopeMax: 0.6, solidPad: 2.5 },
+    // aimYaw, aimM: a hoop this near the view and this close sets the distance of a shot; otherwise the ball goes freeM ahead. loft: launch angle over the
+    // flattest arc that gets there. carry: share of the player's own speed the ball keeps, so a moving or rising shot is harder. pitchDown: look lower than this to dribble.
+    shot: { aimYaw: 0.6, aimM: 16, freeM: 6, loft: 0.09, maxSpeed: 12.5, carry: 0.12, spin: 13, loadSec: 0.22, releaseSec: 0.36, followSec: 0.5, lowerSec: 0.35, pitchDown: -0.31 },
+    // The hand meets the ball at handH over the feet and rides it up by about cushion before pushing it back down hard enough to return at returnSpeed.
+    dribble: { handH: 0.68, returnSpeed: 2.3, cushionAccel: 20, side: 0.36, ahead: 0.3, aheadFirst: 0.37, slopeM: 0.3, aheadPerSpeed: 0.035, pull: 14, loseM: 1.4, gatherH: 0.5 },
+    promptM: 6.5, promptUp: 1.5, scoopBelow: 1.6, grabM: 0.95, grabUp: 2.35, catchSec: 0.26, scoopSec: 0.55, lowBall: 0.65, regrabSec: 0.45, recallSec: 2, recallM: 2.5, leaveM: 32, teleportM: 4,
+    ease: 11, // how fast crouch, lean and the other body values settle, per second
+    // Body: hips down, waist, toes and the like for each move. spots: where the ball goes, from the feet (x right, y up, z ahead); the First ones suit the first
+    // person camera. wrist angles: fingers from straight up, forward positive. palmOut, palmUp: from the wrist to the middle of the palm.
+    pose: { bodyBack: 0.17, stanceDrop: 0.05, dribbleDrop: 0.13, loadDrop: 0.17, scoopDrop: 0.42, holdLean: 0.08, dribbleLean: 0.24, scoopLean: 0.95, shotLean: -0.05, shotTwist: -0.12, gaze: 0.55,
+      feet: 0.09, splay: 0.05, lowFoot: 0.2, lowHeel: 0.07, hipsBack: 0.22, toes: 0.045, toesSec: 0.3, toeOff: 9, dip: 0.05, moveFrom: 0.4, moveTo: 1.6, airSec: 0.08, velRate: 18, bob: 0.012, holdFollow: 0.75, holdFollowMin: -0.25, holdFollowMax: 0.7, bobHz: 0.9, dribbleTwist: -0.06, guard: 0.55,
+      scoopAt: 0.45, scoopUp: 0.5, catchAt: 0.35, handWait: -0.02, handRate: 16, shadowUp: 0.025, shadowM: 5,
+      palmOut: 0.018, palmUp: 0.06, thumb: 0, curl: 0.16, wristBack: -0.95, wristRelease: -0.35, wristSnap: 2.15, snapSec: 0.07, guideSec: 0.12, followOut: [0, 0.03, 0.08],
+      guideRest: [-0.15, 1.62, 0.3], guideRestFirst: [-0.2, 1.62, 0.42],
+      spots: { hold: [0.04, 1.08, 0.34], load: [0.1, 1.66, 0.2], release: [0.12, 1.94, 0.3], holdFirst: [0.08, 1.3, 0.44], loadFirst: [0.2, 1.68, 0.46], releaseFirst: [0.22, 1.95, 0.48] } } as const,
+    paint: { w: 512, h: 256, curveAt: 0.66, seam: 0.022, soft: 0.02, pebble: 0.16 }, shadow: 0.45,
+    colors: { ball: "#c8642b", seam: "#1d1512", pole: [0.2, 0.21, 0.23], board: [0.93, 0.94, 0.95], line: [0.75, 0.14, 0.1], ring: [0.88, 0.3, 0.1], net: [0.94, 0.94, 0.92] } as const,
   },
   // The /buildings status page (src/ui/buildingsPage.ts). Meters unless the name says pixels.
   buildingsPage: { fitPadM: 40, focusPadM: 70, zoomStep: 1.4, wheelStep: 1.2, tagRadiusPx: 9, tagFontPx: 10, tagMaxMPerPx: 1, tipOffsetPx: 12 },

@@ -76,7 +76,8 @@ export class Hud implements System {
     let door = "", ride = "", seat = "", talk = "", race = "", activity = "", feed = "", talking = false, info = false, kicking = false;
     const showPrompt = (): void => {
       const sit = talking ? "" : talk || seat; // someone to talk to wins E over a free seat
-      const text = race || activity || (kicking ? "" : (info ? sit || ride || door : door || sit || ride) || feed); // standing in the race ring wins E // a door in reach wins E, unless it has nothing to press
+      // In the order E is read: the race ring, a door in reach (unless it has nothing to press), a sports activity, then seats and rides.
+      const text = race || (kicking ? activity : (info ? activity || sit || ride || door : door || activity || sit || ride) || feed);
       promptKey.hidden = info && !!door && !sit && !ride && !race && !activity;
       if (text) promptText.textContent = text;
       this.prompt.classList.toggle("out", !text);

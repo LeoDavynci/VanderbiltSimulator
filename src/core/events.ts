@@ -40,6 +40,8 @@ export interface GameEvents {
   honk: { x: number; y: number; z: number }; // a car horn at a place; the player's own, or a traffic car
   crash: { x: number; z: number; force: number }; // the player's car hit something hard; force is 0..1
   scrape: { x: number; z: number; force: number }; // the player's car scraped a wall; force is 0..1
+  /** The basketball touched something, at speed m/s: for sound. net is a basket. */
+  basketballHit: { what: "floor" | "dribble" | "ring" | "board" | "pole" | "wall" | "net"; speed: number; x: number; y: number; z: number };
   toast: { title: string; body: string };
   pauseChanged: { paused: boolean };
   settingsChanged: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; renderDistance?: number; fun?: FunSettings };

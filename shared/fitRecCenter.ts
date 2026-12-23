@@ -237,8 +237,9 @@ const site: Slab[] = [
   // Round paving medallion (two turned squares read as an octagon) west of the pool bay.
   { u: [-1012.1, -1008.7], w: [-463.6, -460.2], h: 0.2, tone: "recMedallion", onGround: true },
   { u: [-1012.1, -1008.7], w: [-463.6, -460.2], turn: 45, h: 0.2, tone: "recMedallion", onGround: true },
-  // Red key at the north end of the OSM half court (way/724135900, drawn by the paths layer), just above its plaza lift.
-  { u: [-1008.7, -1003.1], w: [-482.1, -478.4], h: 0.2, tone: "recKey", onGround: true },
+  // Red key on the west side of the OSM half court (way/724135900, drawn by the paths layer), where the aerial photo shows it, just above its plaza lift.
+  // Its hoop is in shared/basketballHoops.ts.
+  { u: [-1012.7, -1009.1], w: [-485.9, -480.1], h: 0.2, tone: "recKey", onGround: true },
   // South-east walk: bollards along the walk edge by the steps (Street View SE), estimate.
   ...[-352, -348.5, -345, -341.5, -334.5, -331].map((w): Slab => ({ u: [-1016.6, -1016.4], w: [w - 0.11, w + 0.11], h: 0.95, tone: "recIron", onGround: true })),
 ];

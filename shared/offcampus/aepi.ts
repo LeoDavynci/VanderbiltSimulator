@@ -380,44 +380,7 @@ for (let i = 0; i < 5; i++) {
 shrubs.push({ u: -346.6, w: 83.87, size: [1.53, 2.48, 1.46] });
 for (let i = 0; i < 5; i++)
   shrubs.push({ u: -346.58, w: 77.88 + i * 0.71, size: [1.32, 1.93, 1.31] });
-for (const s of [-1, 1]) {
-  const u = -336.6 + s * 7.45;
-  box(u, 80.93, 1.15, 0.12, 0.12, 3.41, "iron");
-  box(u - s * 0.36, 80.93, 4.4, 0.76, 0.09, 0.09, "iron");
-  box(u - s * 0.72, 80.93, 4.03, 0.07, 1.64, 1, "towerGlassPale");
-  for (const side of [-1, 1]) {
-    box(u - s * 0.72, 80.93 + side * 0.82, 4.03, 0.085, 0.05, 1, "iron");
-    box(u - s * 0.72, 80.93, 4.53 + side * 0.48, 0.085, 1.66, 0.05, "iron");
-  }
-  for (let i = 0; i < 12; i++) {
-    const pt = (n: number): [number, number, number] => [
-      u - s * 0.99 + 0.23 * Math.cos((n * Math.PI) / 6),
-      80.93 + 0.23 * Math.sin((n * Math.PI) / 6),
-      4.2,
-    ];
-    if (i % 2 === 0) {
-      const [x, z, y] = pt(i);
-      beams.push({
-        from: [x, z, y],
-        to: [
-          x * 0.65 + (u - s * 0.99) * 0.35,
-          80.93 + (z - 80.93) * 0.65,
-          y - 0.37,
-        ],
-        width: 0.016,
-        depth: 0.016,
-        tone: "white",
-      });
-    }
-    beams.push({
-      from: pt(i),
-      to: pt(i + 1),
-      width: 0.034,
-      depth: 0.034,
-      tone: "terracotta",
-    });
-  }
-}
+// The hoop itself is the shared playable one, placed in shared/basketballHoops.ts.
 // Coping, gutters and downspouts follow the roof breaks.
 box(-346.51, 69.05, 6.68, 0.22, 9.71, 0.16, "limestone");
 box(-336.25, 64.25, 6.68, 20.61, 0.19, 0.16, "limestone");

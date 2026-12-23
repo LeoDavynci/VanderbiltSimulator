@@ -80,6 +80,17 @@ The GTA-style hook is stealing scooters and getting away with it, played for sla
 
 **Drone.** A flyable drone gives an aerial view of the whole campus, which is the most expensive camera in the game. Far chunks need a low-detail layer (simplified buildings, merged trees, impostors) and a height cap, and streaming must load by distance in all directions. Collision against buildings and trees stays simple (capsule against bounding volumes).
 
+## Basketball
+
+Every hoop on the map can be played, alone, on a laptop. Hoop positions are in `shared/basketballHoops.ts`: nine at fraternity and university houses, six in Fannie Mae Dees Park and one at the Rec Center.
+
+- **Start and stop.** E near a hoop puts a ball in the player's hands. E again puts it down. Riding, flying, web swing, tag, going indoors or walking far away ends it too.
+- **Shoot.** Aim at the hoop and click. The ball leaves the hand and flies to the point aimed at, so makes and misses come from the aim, the ring and the board. A click in the air is a jump shot.
+- **Dribble.** Look down and click. Click again to pick it up, or look up and click to shoot off the dribble.
+- **Rebound.** Walking into the ball picks it up. The top of the screen shows makes, streak and best streak.
+- **Reuse.** `src/sim/ballPhysics.ts` (ball, floor, ring, board, dribble) and `src/sim/hoopNet.ts` know nothing about the engine or the player, so a game with passing and several players can be built on them. Other players do not see the ball or the poses yet.
+- **Sound.** The `basketballHit` event reports each touch and its speed.
+
 ## Features by priority
 
 The MVP is one area with one mode working well, then modes and polish layered on.
