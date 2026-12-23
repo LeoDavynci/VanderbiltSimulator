@@ -830,7 +830,7 @@ export class Walker implements System {
     this.move(dt, falls && !shaped);
     if (this.grounded) this.diving = false;
 
-    if (this.regrab === 0 && !this.pushHeld && !this.ballAct && this.toy("ledgeGrab") && ((!this.grounded && (i.held("KeyW") || (this.vy <= 0 && i.held("Space")) || this.funKey("ledgeGrab", false))) || (this.grounded && i.held("KeyW") && hs > 0.8))) {
+    if (!this.indoors && this.regrab === 0 && !this.pushHeld && !this.ballAct && this.toy("ledgeGrab") && ((!this.grounded && (i.held("KeyW") || (this.vy <= 0 && i.held("Space")) || this.funKey("ledgeGrab", false))) || (this.grounded && i.held("KeyW") && hs > 0.8))) {
       this.tryLedge(i.held("KeyW"), hs);
     }
   }

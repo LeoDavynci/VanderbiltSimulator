@@ -70,6 +70,8 @@ const EXTRA_BRICK_WALLS = new Set<WallKind>([
 const UNIFORM_BRICK_TONES = new Set([
   "brick",
   "alumniBrick",
+  "brickDeep",
+  "commonsBrick",
   "blairBrick",
   "divinityBrick",
   "buttrickBrick",

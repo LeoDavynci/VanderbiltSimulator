@@ -75,6 +75,28 @@ it("lays a turned stair out in its own frame: landing at the head, the lowest st
   expect(along(-0.5)).toBe(-Infinity);
 });
 
+it("textures sloped stair cheeks and risers and shades the white coping underneath", () => {
+  const roofs = emptyMesh(), brick = emptyMesh();
+  const building = { id: "stair", height: 4, footprint: [[0, 0], [15, 0], [15, 12], [0, 12]] as [number, number][] };
+  const massing: Massing = { grid: 28, volumes: [], stairs: [
+    { u: 2, w: 2, y0: 0.5, width: 3, rise: 1.2, brickCheeks: true, slopedCheeks: true, cheekTone: "libraryBrick", tone: "alumniBrick" },
+  ] };
+  appendBuildingGeometry(emptyMesh(), roofs, building, { id: building.id, wall: "concrete", roof: "flat", floorHeight: 4, trim: "stone", massing }, () => 0,
+    undefined, (key) => key.wall === "brick_kirkland" && key.style === "none" ? brick : emptyMesh());
+  expect(brick.indices.length).toBeGreaterThan(100);
+  expect(brick.colors).toEqual([]);
+  expect(new Set(brick.uvs).size).toBeGreaterThan(20);
+  expect(brick.normals.filter((_, i) => i % 3 === 1).every((n) => n === 0)).toBe(true);
+
+  const stone = CONFIG.massing.tones.stone;
+  const underside = stone[0] * CONFIG.landmarkParts.trimUnderside.shade;
+  const reds = (normalY: (y: number) => boolean) =>
+    roofs.colors.filter((_, i) => i % 4 === 0 && normalY(roofs.normals[i * 3 / 4 + 1]!));
+  expect(reds((y) => y < -0.5)).toContain(underside);
+  expect(reds((y) => y === 0)).toContain(stone[0]);
+  expect(reds((y) => y === 0)).not.toContain(CONFIG.massing.tones.libraryBrick[0]);
+});
+
 it("indexes a perpendicular gallery passage and keeps the dining canopy out of ground routing", () => {
   const massing: Massing = {
     grid: 37, volumes: [],
