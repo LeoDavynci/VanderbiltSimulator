@@ -133,24 +133,61 @@ Beyond the main academic core, neighboring landmarks and parks are reconstructed
   </tr>
 </table>
 
-### 6. Rendering & Browser Performance Techniques
+### 6. Rendering, Memory & Browser Optimization
 
-To keep a full 1:1 campus smooth on laptops inside a browser, the renderer combines several targeted techniques:
+Running a 1:1 campus with nearly 20,000 trees and over 1,200 buildings in a browser requires controlling draw calls, GPU bandwidth, JS garbage collection, and shader cost together:
 
-- **Chunk streaming (`src/world/chunkStreamer.ts`)**: streams terrain and buildings dynamically around the player rather than mounting the whole world at once.
-- **Single-request terrain pack ([`vite.config.ts`](vite.config.ts))**: during dev and build, Vite concatenates all 286 `.terrain.bin` grids into a single gzipped `/world/terrain.bin` so the loading screen makes one fetch instead of hundreds.
-- **Thin instances everywhere**: trees, foliage tufts, streetlamps, benches, fairy lights, crowds, and repeated props render via GPU thin instances to keep draw calls low.
-- **Modeled 3D windows (`src/world/windowModels.ts`)**: recessed window types reflect the sky, light up individually at night, and render roller shades in residential buildings.
-- **Procedural materials & atmosphere**: canvas-generated brick patterns, sky dome (`src/world/skyDome.ts`), procedural grass (`src/world/grass.ts`), and time-of-day/weather transitions run without bundling large photographic textures.
-- **Offline full-detail title tour (`tools/title-video/record.mjs`)**: the title screen plays a pre-rendered golden-hour flyover so the menu opens instantaneously while world data preloads in parallel.
+- **Single-request gzipped terrain pack ([`vite.config.ts`](vite.config.ts))**: during dev and build, Vite concatenates all **286** `.terrain.bin` grids into one gzipped `/world/terrain.bin`, cutting startup terrain loading from hundreds of HTTP requests to one.
+- **Chebyshev chunk streaming with hysteresis ([`src/world/chunkStreamer.ts`](src/world/chunkStreamer.ts))**: the world is split into a square **128 m** grid (`loadRadius: 3`, `unloadRadius: 4` on desktop). The one-chunk hysteresis gap stops thrashing at chunk borders, loads are sorted nearest-first and capped at `maxLoadsPerFrame: 2`, and main-thread work stays inside `opBudgetMs: 4 ms` per frame during play (`loadingBudgetMs: 40 ms` while loading).
+- **Packed vertex attributes ([`src/world/packedMesh.ts`](src/world/packedMesh.ts))**: baked meshes store normals as normalized `Int8Array` (3 bytes, stride 4) and vertex colors as normalized `Uint8Array` (4 bytes) instead of 32-bit floats. On a raycast, `hitNormal()` computes the triangle plane normal directly so Babylon does not unpack the entire mesh's normal buffer just to read one hit.
+- **Static shadow-map caching + proxy casters ([`src/systems/lighting.ts`](src/systems/lighting.ts), [`src/systems/shadowRules.ts`](src/systems/shadowRules.ts))**: the sun shadow map uses `REFRESHRATE_RENDER_ONCE` and only re-renders when the camera moves `> 10 m`, the sun steps `> 0.5°`, or a chunk changes (throttled by `minRefreshSec: 0.25 s`, `settleSec: 0.75 s`, `cacheSec: 5 s`). Only simplified static proxies (`buildingShadow_*`, `treeShadow_*`) cast shadows; roofs, decorative trim, and distant props stay out of the shadow pass. Grounded player contact shadows and night lamp pools are injected into the ground shader via `LampPoolPlugin` ([`src/world/lampPoolMap.ts`](src/world/lampPoolMap.ts)).
+- **Spatially indexed thin-instance culling ([`src/props/instanceSet.ts`](src/props/instanceSet.ts))**: trees, lamps, benches, fairy lights, shrubs, and repeated props live in `InstanceSet` hosts frozen at the origin (`freezeWorldMatrix()`). A few times a second, `refill()` re-buckets visible instances by camera position and forward cone, pushes only the live slice via `thinInstancePartialBufferUpdate`, and hides empty hosts (`isVisible = false`) so Babylon does not render an uninstanced fallback mesh.
+- **Shared-shape crowd LOD ([`src/player/bodyLod.ts`](src/player/bodyLod.ts))**: distant crowd characters (LOD 1 and 2) are assembled from a tiny shared pool of tapered tubes (`lod.tube` 6-sided, `lod.tube4` 4-sided), unit boxes, and simplified heads/torsos scaled per bone, cutting both draw calls and triangle counts.
+- **Explicit GPU/CPU memory freeing ([`src/core/gpuMemory.ts`](src/core/gpuMemory.ts))**:
+  - `uploadOnce(tex)` uploads procedural `DynamicTexture` canvases once and immediately zeroes `canvas.width = canvas.height = 0` so browsers do not retain a second CPU-side copy (Safari holds backing store memory until dimensions hit zero).
+  - Static chunk meshes call `freezeWorldMatrix()` to skip per-frame transform matrix updates.
+- **Modeled 3D windows & procedural materials ([`src/world/windowModels.ts`](src/world/windowModels.ts), [`src/world/skyDome.ts`](src/world/skyDome.ts), [`src/world/grass.ts`](src/world/grass.ts))**: brick, glazing, sky dome, clouds, and grass tufts are synthesized procedurally without large photographic texture packs, and the title screen plays a pre-rendered golden-hour tour (`tools/title-video/record.mjs`) so the menu appears instantly while world data preloads.
 
-### 7. Pure Simulation Core & Multiplayer Architecture
+### 7. Mobile Optimization & Reliability
+
+Mobile browsers face tighter VRAM/RAM ceilings, aggressive tab killing, thermal throttling, and slower JS garbage collectors. Touch devices automatically resolve to the `mobile` tier ([`src/systems/quality.ts`](src/systems/quality.ts), [`src/systems/qualityMath.ts`](src/systems/qualityMath.ts)); desktop hardware is bucketed via `hardwareConcurrency` and `deviceMemory` (`?q=<tier>` overrides both).
+
+| Setting (`src/core/config.ts`) | `mobile` | `low` | `medium` | `high` |
+| --- | --- | --- | --- | --- |
+| Render distance (chunk radius) | **1** (3x3 = max 9 chunks) | 3 (7x7 = 49) | 3 | 3 |
+| Hardware scaling level | **1.5x** (`pixelated`) | 1.5x | 1.15x | 1.0x |
+| Shadow pass / dynamic lamp lights | **Off / Off** | On (0.5x) / On | On (1x) / On | On (1x) / On |
+| Post-processing / glass | **Off / Simple** | Off / Simple | On / Full | On / Full |
+| Clouds / foliage | **Flat / Simple** | Full / Full | Full / Full | Full / Full |
+| Procedural texture scale | **0.5x** (25% pixels) | 0.5x | 1.0x | 1.0x |
+| Drop CPU mesh copy (`gpuOnly`) | **Yes** | No | No | No |
+| Anisotropy / lamp pool texture | **2x / 512 px** | 4x / 1024 px | 8x / 2048 px | 8x / 2048 px |
+| Crowd / traffic / weather multipliers | **0.4x / 0.3x / 0.4x** | 0.5x / 0.75x / 0.65x | 0.8x / 1x / 1x | 1x / 1x / 1x |
+| Chunks per worker before recycle | **2** | 8 | Unlimited | Unlimited |
+| Building cache size (`buildingCache`) | **2** | 8 | 8 | 8 |
+
+Additional mobile-specific techniques:
+
+- **Pixel-crisp downscaling**: at `scaling > 1`, `Quality.apply()` sets `canvas.style.imageRendering = "pixelated"` ([`src/systems/quality.ts`](src/systems/quality.ts)) to avoid soft bilinear blur while cutting fragment shader work by more than half (at `1.5x`, only ~44% as many pixels are shaded).
+- **Adaptive frame pacing (`CONFIG.frame`)**: phones default to a **30 fps** active cap (`mobileCapFps: 30`) and drop to **15 fps** after `4 s` of inactivity (`mobileIdleFps: 15`, vs. `5 fps` idle on desktop) to reduce heat and battery drain.
+- **No shadow pass, grounded feel**: `shadows: false` skips allocating the shadow map `RenderTargetTexture` and skips registering every chunk mesh as a caster or receiver. `brightness: 1.2` compensates for the missing directional shadow contrast, while `LampPoolPlugin` keeps soft contact shadows under the player.
+- **GPU-only visual meshes**: when `gpuOnly: true`, `dropCpuCopy(mesh)` calls `mesh.geometry?.clearCachedData()` on non-colliding, non-pickable meshes (buildings, paths, bridges, statues) so vertex buffers live solely in GPU memory.
+- **Aggressive `lite` culling (`CONFIG.lite`)**:
+  - Tree LODs jump straight to simplified distances (`treeFar: [45, 140, 300] m`) and buildings halve their LOD distance (`buildingLod: 0.5`).
+  - `InstanceSet` tightens the forward view cone (`cosHalf: 0.3`, all-around `nearRadius: 30 m`), scales prop draw distances to `0.45x`, and clamps everything at `scene.fogEnd`.
+  - Reduces high-count decorative props (1 bike rack ride in `5`, 1 fairy-light bulb in `8` at `2x` size).
+  - Skips brick normal/bump maps on walls where standard derivatives or memory overhead hurt fill rate ([`src/world/facade.ts`](src/world/facade.ts)).
+- **Web Worker recycling for GC spikes ([`src/world/buildingWorkerClient.ts`](src/world/buildingWorkerClient.ts))**: building procedural geometry generates large transient JS allocations that mobile browsers reclaim slowly. Mobile runs **1 worker** (`Math.min(2, cores - 2)` on desktop), **recycles it after every 2 chunks** (`chunksPerWorker: 2`) to return memory to the OS immediately, terminates idle workers after **1 second** (`lite.workerIdleMs: 1000`, vs. `8000 ms` on desktop), and falls back to main-thread generation after one restart if iOS/Android silently freezes or kills the worker.
+- **OOM crash recovery ([`src/core/crashGuard.ts`](src/core/crashGuard.ts))**: sets a `vandy-running` marker in `localStorage` while visible and clears it on `visibilitychange` (hidden) and `pagehide`. If the marker is still present on the next visit, the mobile browser killed the tab (typically an OOM kill), and `resetGraphics()` automatically clears custom overrides back to safe automatic defaults so the player is not trapped in a crash loop.
+- **Sleep-safe watchdogs & WebGL context-loss guard ([`src/core/watchdog.ts`](src/core/watchdog.ts), [`src/core/game.ts`](src/core/game.ts))**: worker timeouts count `setInterval` ticks instead of wall-clock time so backgrounding a phone for 10 seconds wakes with one tick elapsed rather than falsely killing workers. On repeated WebGL context loss within `60 s` (`contextLoss.retryAfterMs: 60000`), the game stops auto-reloading and shows a clean recovery prompt.
+
+### 8. Pure Simulation Core & Multiplayer Architecture
 
 - **Engine-free simulation math (`src/sim/`, `shared/`)**: physics, traffic, ball/disc trajectories, schedules, and coordinate conversions are written as pure TypeScript modules with no Babylon.js imports (enforced by tests) so the same logic runs in Node unit tests and on the multiplayer server.
 - **Authoritative 10 Hz relay (`server/src/worker.ts`)**: a Cloudflare Durable Object coordinates live player poses, shared NPC/car budgets, vehicles, drones, tag, daily races, and sports modes.
 - **Optional accounts & opt-in NPCs**: guests can play immediately without signing up. Optional `@vanderbilt.edu` accounts (backed by Supabase with emailed verification codes and 30-day chat logging) save character progress and let players import a schedule PDF client-side via `pdf.js` to place an NPC of themselves walking their class route.
 
-### 8. Performance Budgets & Automated Checks
+### 9. Performance Budgets & Automated Checks
 
 Every change is checked against explicit engineering budgets (`AGENTS.md`):
 
