@@ -24,7 +24,7 @@ import { buildResidence } from "../world/warrenInterior";
 import { buildKissamInterior } from "../world/kissamInterior";
 import { buildMayfieldInterior } from "../world/mayfieldInterior";
 import { runLiveScreen } from "../world/liveScreen";
-import { buildPlanInterior } from "../world/planInterior";
+import { buildPlanInterior, planDoorOpens } from "../world/planInterior";
 import { INTERIOR_PLANS } from "../../shared/interiors";
 import type { InteriorPlan } from "../../shared/interiorPlan";
 
@@ -33,7 +33,7 @@ const I = CONFIG.ebiInterior;
 const Lift = CONFIG.elevator;
 const NO_SEATS: readonly FurnitureSeat[] = [];
 
-interface InteriorSource { networkRoom?: string; name: string; elevation: number; build: (door: BuildingEntrance) => InteriorBuild; lightColor: readonly [number, number, number] }
+interface InteriorSource { opens?: (door: BuildingEntrance) => boolean; networkRoom?: string; name: string; elevation: number; build: (door: BuildingEntrance) => InteriorBuild; lightColor: readonly [number, number, number] }
 
 /** Buildings with a fitted interior, keyed by building id. Every other door only says one is coming. */
 const INTERIORS: Record<string, InteriorSource> = {
@@ -61,9 +61,12 @@ for (const id of CONFIG.mayfieldInterior.blocks) {
 }
 /** Interiors written as data (shared/interiors) need no code of their own. */
 const planSource = (plan: InteriorPlan): InteriorSource => ({
-  networkRoom: plan.networkRoom, name: `${plan.slug}Interior`, elevation: plan.elevation, build: () => buildPlanInterior(plan), lightColor: plan.lightColor ?? CONFIG.planInterior.lightColor,
+  networkRoom: plan.networkRoom, name: `${plan.slug}Interior`, elevation: plan.elevation, build: () => buildPlanInterior(plan), opens: planDoorOpens(plan), lightColor: plan.lightColor ?? CONFIG.planInterior.lightColor,
 });
-for (const plan of INTERIOR_PLANS) INTERIORS[plan.buildingId] = planSource(plan);
+for (const plan of INTERIOR_PLANS) {
+  const source = planSource(plan);
+  for (const id of [plan.buildingId, ...(plan.joined ?? [])]) INTERIORS[id] = source;
+}
 type Position = Pick<BuildingEntrance, "x" | "y" | "z">;
 
 interface LiftDoor {
@@ -259,7 +262,8 @@ export class BuildingAccess implements System {
       return;
     }
     const target = walking ? walkingDoor(this.room ? this.room.exits : this.entrances, pose) : undefined;
-    if (target && !this.room && !target.travel && !INTERIORS[target.building]) {
+    const source = target && INTERIORS[target.building];
+    if (target && !this.room && !target.travel && !(source && (source.opens?.(target) ?? true))) {
       this.setPrompt("Interior coming soon", true);
       return;
     }
@@ -450,6 +454,12 @@ export class BuildingAccess implements System {
       buildMesh(`${source.name}${part.id}Detail`, part.detail, this.material, this.scene, y, false),
       buildMesh(`${source.name}${part.id}Glow`, part.glow, this.glowMaterial, this.scene, y, false),
       buildMesh(`${source.name}${part.id}Glass`, part.glass, this.glassMaterial, this.scene, y, true),
+      ...(part.chairs ?? []).map(({ style, mesh, matrices, colors }) => {
+        const host = buildMesh(`${source.name}${part.id}Chair_${style}`, mesh, this.material, this.scene, y, false)!;
+        host.thinInstanceSetBuffer("matrix", matrices, 16, true);
+        host.thinInstanceSetBuffer("color", colors, 4, true);
+        return host;
+      }),
     ].filter((m): m is Mesh => m !== null));
     const clear = built.clear ? buildMesh(`${source.name}Clear`, built.clear, this.clearMaterial, this.scene, y, true) : null;
     const meshes = partMeshes.flat().concat(clear ? [clear] : []);
@@ -564,7 +574,7 @@ export class BuildingAccess implements System {
       shutter = { target, lift, seconds, panel, open, progress: Number(open) };
     }
     const arrival = built.spawn(door);
-    const outsideDoors = this.entrances.filter((e) => e.building === door.building);
+    const outsideDoors = this.entrances.filter((e) => e.building === door.building || INTERIORS[e.building] === source);
     const seats = parts.flatMap((part) => (part.seats ?? []).map((seat) => ({ ...seat, y: seat.y + y })));
     this.room = { hinged, shutter, seats, meshes, lights, doors, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
     this.walker.setIndoors(true);

@@ -2839,6 +2839,14 @@ export const CONFIG = {
     balusterPitch: 0.18, balusterWidth: 0.025, handrailDepth: 0.075,
     snapPx: 6, slab: 0.15, doorHeight: 2.3, windowSill: 0.9, windowHead: 2.4, halfWall: 1.1, rail: 1.05, railThickness: 0.08,
     landing: 1.5, riser: 0.18, elevatorWidth: 1.1,
+    signWidth: 1.4, signSpacing: 5, signAspect: 0.5, signCentre: 1.5, signGap: 0.01, // boards on walled up openings, meters
+    muralLayer: 0.012, // from one layer of a wall mural to the next, meters
+    // Loose chairs (src/world/planChairs.ts), meters. slats is the number of upright boards in the back, 1 for a closed one.
+    chairs: {
+      wood: { width: 0.44, depth: 0.44, seat: 0.46, top: 0.92, leg: 0.04, slats: 5, board: 0.025 },
+      stool: { width: 0.42, depth: 0.42, seat: 0.76, top: 1.16, leg: 0.04, slats: 5, board: 0.025 },
+      shell: { width: 0.48, depth: 0.46, seat: 0.46, top: 0.8, leg: 0.03, slats: 1, board: 0.03 },
+    },
     spawnStep: 1.2, // how far inside a door you appear
     shellMargin: 1.5, // how far outside the walls the black box round an arena stands
     groundMargin: 40, groundDrop: 0.5, // an unseen floor under everything, so a fall lands on something

@@ -5,6 +5,7 @@ import { tri, vert, type MeshData, type V } from "./buildingGeometry";
 import { addBox } from "./buildingParts";
 import type { ElevatorCabin } from "./elevatorPart";
 import type { LiveScreen } from "./liveScreen";
+import type { ChairBatch } from "./planChairs";
 
 const RAD = Math.PI / 180;
 
@@ -20,6 +21,7 @@ export interface InteriorLayer {
   glow: MeshData;
   lights: InteriorLight[];
   seats?: FurnitureSeat[];
+  chairs?: ChairBatch[];
 }
 
 /** Meshes, lights and doors of one generated interior, in world x/z at floor height 0. */

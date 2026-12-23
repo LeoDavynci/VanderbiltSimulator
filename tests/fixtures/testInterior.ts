@@ -9,7 +9,7 @@ const outline = (bottom: PlanWall["openings"], left: PlanWall["openings"]): Plan
   { dir: "x", at: 0, from: 0, to: 200, t: 3, openings: [{ kind: "window", a: 20, b: 50 }] },
   { dir: "x", at: 160, from: 0, to: 200, t: 3, openings: bottom },
   { dir: "y", at: 0, from: 0, to: 160, t: 3, openings: left },
-  { dir: "y", at: 200, from: 0, to: 160, t: 3 },
+  { dir: "y", at: 200, from: 0, to: 160, t: 3, color: [0.2, 0.4, 0.6, 1], openings: [{ kind: "blocked", a: 95, b: 155 }] }, // painted, and walled up behind signs
 ];
 
 /** Two top rooms and a stair hall, all opening onto the hall below. */
@@ -38,6 +38,8 @@ export const TEST_PLAN: InteriorPlan = {
     {
       id: "1", y: 0, slabs, openAbove: [atrium],
       fixtures: [{ rect: [54, 66, 28, 44], y: 0, h: 0.7, color: [0.5, 0.3, 0.2, 1], surface: "solid" }],
+      murals: [{ from: [90, 1.5], to: [110, 1.5], layers: [[{ points: [[0, 1], [2, 1], [1, 2]], color: [0.8, 0.6, 0.3, 1] }]] }],
+      chairs: [{ at: [50, 36], faces: "right", style: "wood", color: [0.7, 0.45, 0.2, 1] }, { at: [71, 36], faces: "left", style: "shell", color: [0.2, 0.3, 0.4, 1] }, { at: [60, 24], faces: "bottom", style: "stool", color: [0.6, 0.6, 0.6, 1] }],
       walls: [
         ...outline([{ kind: "exit", a: 90, b: 106, name: "Front doors" }], [{ kind: "exit", a: 100, b: 112, name: "Side door" }]),
         ...upper,

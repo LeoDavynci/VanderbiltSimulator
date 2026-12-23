@@ -19,8 +19,8 @@ type Color = readonly [number, number, number, number];
 export interface PlanFrame { px: PlanPoint; uw: readonly [number, number]; pxPerM: number; top: Facing }
 
 export interface PlanOpening {
-  /** "shut" is a closed door to a room nobody enters. */
-  kind: "door" | "open" | "fullGlass" | "window" | "exteriorWindow" | "exit" | "shut";
+  /** "shut" is a closed door to a room nobody enters. "blocked" is walled up, with an under construction sign on both sides. */
+  kind: "door" | "open" | "fullGlass" | "window" | "exteriorWindow" | "exit" | "shut" | "blocked";
   /** Start and end along the wall, in pixels. */
   a: number;
   b: number;
@@ -37,6 +37,8 @@ export type PlanWall = WallLine & {
   style?: "half" | "glass" | "rail";
   /** Meters, for a divider that stops short of the ceiling. */
   height?: number;
+  /** Paint, when it is not the plan's wall color. */
+  color?: Color;
 };
 
 export interface PlanRoom { name: string; at: PlanPoint }
@@ -54,6 +56,18 @@ export interface PlanFixture {
   /** Platforms collide but form part of a walkable route between slopes. */
   surface?: "solid" | "platform" | "exteriorWindow" | "glow" | "detail";
 }
+
+/** Flat painted shapes on a wall face, running from its left end to its right as you look at it. */
+export interface PlanMural {
+  from: PlanPoint;
+  to: PlanPoint;
+  /** Back to front. Points are convex outlines in meters: along the wall, then up from the floor. */
+  layers: readonly (readonly { points: readonly (readonly [number, number])[]; color: Color }[])[];
+}
+
+export type ChairStyle = "wood" | "stool" | "shell";
+/** A loose chair to sit on. Drawn as thin instances, so hundreds are fine; people walk through them. */
+export interface PlanChair { at: PlanPoint; faces: Side; style: ChairStyle; color: Color }
 
 /** Convex floor outlines, furniture and sloping rails. Points use the floor plan frame. */
 export interface PlanPrism {
@@ -81,6 +95,8 @@ export interface PlanFloor {
   /** Ceiling spans over voids where the top storey has no floor. */
   canopy?: readonly PlanRect[];
   fixtures?: readonly PlanFixture[];
+  chairs?: readonly PlanChair[];
+  murals?: readonly PlanMural[];
   /** "1" to "9" or "B": the key that picks it in the elevator menu. */
   id: string;
   /** Height of this floor above the ground floor, meters. One floor must be 0. */
@@ -123,6 +139,10 @@ export interface InteriorPlan {
   /** Short name: mesh names, preview files and data/reference/<slug>/. */
   slug: string;
   buildingId: string;
+  /** Buildings joined to it on the same grid: their outside doors lead in here too. */
+  joined?: readonly string[];
+  /** While floors are missing: outside doors farther than this from every exit lead to one of them and stay shut, meters. */
+  doorReach?: number;
   /** Its LANDMARKS name, so the checks can match exits to its outside doors. */
   landmark?: string;
   grid: number;
@@ -152,6 +172,8 @@ export interface InteriorDims {
   rail: number;
   railThickness: number;
   landing: number;
+  signWidth: number;
+  signSpacing: number;
   elevatorWidth: number;
   elevatorHeight: number;
   elevatorDepth: number;
@@ -167,6 +189,8 @@ export interface Piece extends UwRect {
   h: number;
 }
 
+export interface LayoutChair { at: Uw; faces: Uw; style: ChairStyle; color: Color }
+
 export interface LayoutFloor {
   id: string;
   y: number;
@@ -176,6 +200,7 @@ export interface LayoutFloor {
   openAbove: UwRect[];
   canopy: UwRect[];
   trim: (PlanFixture & UwRect)[];
+  chairs: LayoutChair[];
   pieces: Piece[];
   rooms: { name: string; at: Uw }[];
   /** Middles of the doorways, open gaps and exits. */
@@ -183,6 +208,8 @@ export interface LayoutFloor {
   /** Named door gaps get movable leaves. Unnamed gaps remain open. */
   hinged: { name: string; centre: Uw; axis: "u" | "w"; width: number; height: number }[];
   lights: Uw[];
+  /** Under construction boards: the middle of each on the wall face, the way it faces, and its width. */
+  signs: { at: Uw; facing: Uw; width: number }[];
 }
 
 export interface LayoutFlight { axis: "u" | "w"; a0: number; y0: number; a1: number; y1: number; across: [number, number] }
@@ -267,7 +294,7 @@ function wallPieces(wall: PlanWall & { meetFrom?: number; meetTo?: number }, flo
   const ends: [number, number] = start[i]! <= end[i]! ? [lo - grow[0]!, hi + grow[1]!] : [lo - grow[1]!, hi + grow[0]!];
   const top = Math.min(wall.height ?? Infinity, floor.height - UNDER_FLOOR);
   const put = (a: number, b: number, y: number, h: number, kind: Piece["kind"], depth = thick, fullHeightGlass = false): void => {
-    if (b - a > 0.02 && h > 0.02) floor.pieces.push({ ...axisRect(axis, [a, b], [at - depth / 2, at + depth / 2]), y, h, kind, fullHeightGlass });
+    if (b - a > 0.02 && h > 0.02) floor.pieces.push({ ...axisRect(axis, [a, b], [at - depth / 2, at + depth / 2]), y, h, kind, fullHeightGlass, color: kind === "wall" || kind === "sill" ? wall.color : undefined });
   };
   const full = wall.style === "half" ? dims.halfWall : wall.style === "rail" ? dims.rail : top;
   const kind: Piece["kind"] = wall.style === "rail" ? "rail" : wall.style === "glass" ? "glass" : "wall";
@@ -292,6 +319,15 @@ function wallPieces(wall: PlanWall & { meetFrom?: number; meetTo?: number }, flo
     put(from, o.a, 0, full, kind);
     from = Math.max(from, o.b);
     if (o.kind === "door" || o.kind === "open" || o.kind === "exit") floor.doors.push(axis === "u" ? [(o.a + o.b) / 2, at] : [at, (o.a + o.b) / 2]);
+    if (o.kind === "blocked") {
+      put(o.a, o.b, 0, top, "wall");
+      const count = Math.ceil((o.b - o.a) / dims.signSpacing), bay = (o.b - o.a) / count;
+      for (let k = 0; k < count; k++) for (const s of [1, -1]) {
+        const along = o.a + (k + 0.5) * bay, face = at + (s * thick) / 2;
+        floor.signs.push({ at: axis === "u" ? [along, face] : [face, along], facing: axis === "u" ? [0, s] : [s, 0], width: Math.min(dims.signWidth, bay) });
+      }
+      continue;
+    }
     if (low || o.kind === "open") continue;
     if (o.kind === "fullGlass") {
       put(o.a, o.b, 0, top, "glass", thick / 4, true);
@@ -424,11 +460,12 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
       openAbove: (f.openAbove ?? []).map((r) => rectUw(frame, r)),
       canopy: (f.canopy ?? []).map((r) => rectUw(frame, r)),
       trim: (f.fixtures ?? []).filter((p) => p.surface !== "solid").map((p) => ({ ...p, ...rectUw(frame, p.rect) })),
+      chairs: (f.chairs ?? []).map((c) => ({ ...c, at: toUw(frame, c.at), faces: dirOf(frame, c.faces) })),
       pieces: (f.fixtures ?? []).filter((p) => p.surface === "solid").map((p) => ({
         ...rectUw(frame, p.rect), kind: "wall", y: p.y, h: p.h, color: p.color,
       })),
       rooms,
-      doors: [], hinged: [],
+      doors: [], hinged: [], signs: [],
       lights: f.lights ? f.lights.map((p) => toUw(frame, p)) : rooms.map((r) => r.at),
     };
   });
@@ -455,6 +492,9 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
   sorted.forEach((f, n) => {
     for (const wall of snapWalls<PlanWall>(f.walls, dims.snapPx)) wallPieces(wall, floors[n]!, n, lifts[n]!, dims, exits, problems);
     for (const lift of lifts[n]!) if (!lift.found) problems.push(`floor ${f.id}: elevator ${lift.label} has no wall at its doors`);
+    floors[n]!.chairs.forEach((c, k) => {
+      if (!floors[n]!.slabs.some((r) => inRect(r, c.at)) || floors[n]!.pieces.some((p) => p.y < 1 && inRect(p, c.at))) problems.push(`floor ${f.id}: the chair at ${f.chairs![k]!.at.join(", ")} is off the floor or inside something solid`);
+    });
   });
 
   const stairs: LayoutStair[] = [];

@@ -8,9 +8,10 @@ import { checkInterior, type CheckOptions } from "../../shared/interiorChecks";
 import { layoutInterior, toPlanPx, toUw, type InteriorPlan, type PlanFrame, type Uw } from "../../shared/interiorPlan";
 import { INTERIOR_PLANS } from "../../shared/interiors";
 import { LANDMARKS } from "../../shared/buildingSpecs";
+import { CAMPUS_FITS_CORE } from "../../shared/campusFitsCore";
 import { CONFIG } from "../../src/core/config";
 import type { MeshData } from "../../src/world/buildingGeometry";
-import { buildPlanInterior, PLAN_DIMS } from "../../src/world/planInterior";
+import { buildPlanInterior, planDoorOpens, PLAN_DIMS } from "../../src/world/planInterior";
 import { TEST_OUTSIDE, TEST_PLAN } from "../fixtures/testInterior";
 
 const C = CONFIG.planInterior.check;
@@ -19,9 +20,10 @@ const OPTIONS: CheckOptions = { radius: S.radius, height: S.height, step: C.step
 
 /** The building's fitted outside doors, on the plan's grid. */
 function outsideDoors(plan: InteriorPlan): Uw[] | undefined {
-  const massing = plan.landmark ? LANDMARKS[plan.landmark]?.massing : undefined;
-  if (!massing) return undefined;
-  return [...(massing.doors ?? []), ...(massing.archDoors ?? [])].map((d) => toGrid(plan.grid, ...gridPoint(massing.grid, d.u, d.w)));
+  const own = plan.landmark ? LANDMARKS[plan.landmark]?.massing : CAMPUS_FITS_CORE[plan.buildingId];
+  if (!own) return undefined;
+  return [own, ...(plan.joined ?? []).map((id) => CAMPUS_FITS_CORE[id]!)].flatMap((massing) =>
+    [...(massing.doors ?? []), ...(massing.archDoors ?? [])].map((d) => toGrid(plan.grid, ...gridPoint(massing.grid, d.u, d.w))));
 }
 
 function world(plan: InteriorPlan): { walk: (startY: number, route: readonly Uw[]) => { y: number; stuck?: string }; dispose: () => void } {
@@ -83,7 +85,7 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
 
     it("has no plan mistakes, and every room and floor can be reached", () => {
       const outside = plan === TEST_PLAN ? TEST_OUTSIDE : outsideDoors(plan);
-      expect(checkInterior(layout, { ...OPTIONS, outside })).toEqual([]);
+      expect(checkInterior(layout, { ...OPTIONS, outside, maxDoorGap: plan.doorReach ?? OPTIONS.maxDoorGap })).toEqual([]);
     });
 
     for (const [i, s] of layout.stairs.entries()) {
@@ -238,6 +240,67 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
       });
     }
 
+    if (plan === TEST_PLAN) {
+      it("paints a mural on the room side of its wall", () => {
+        const { positions } = buildPlanInterior(plan).detail, face = 15.85 - CONFIG.planInterior.muralLayer;
+        const has = (x: number, y: number, z: number): boolean => positions.some((v, i) => i % 3 === 0 && Math.hypot(v - x, positions[i + 1]! - y, positions[i + 2]! - z) < 1e-4);
+        expect([has(9, 1, face), has(11, 1, face), has(10, 2, face)]).toEqual([true, true, true]);
+      });
+
+      it("draws each chair style once, seats every chair, and reports a chair inside a table", () => {
+        const built = buildPlanInterior(plan);
+        expect(built.chairs!.map((c) => [c.style, c.matrices.length / 16, c.colors.length / 4])).toEqual([["wood", 1, 1], ["shell", 1, 1], ["stool", 1, 1]]);
+        expect(built.seats).toHaveLength(3);
+        // The first chair faces right on the plan, grid east: its front (+z) row points along +x.
+        expect([...built.chairs![0]!.matrices.slice(8, 11)].map((v) => Math.round(v))).toEqual([1, 0, 0]);
+        const bad = { ...plan, floors: plan.floors.map((f) => ({ ...f, chairs: f.chairs?.map((c) => ({ ...c, at: [60, 36] as const })) })) };
+        expect(layoutInterior(bad, PLAN_DIMS).problems).toHaveLength(3);
+      });
+    }
+
+    if (plan.slug === "randSarratt") {
+      it("leaves room to walk between the dining tables, along the booths and into the lounge booths", () => {
+        const scene = world(plan);
+        try {
+          for (const route of [
+            [[1158, 890], [1160, 970], [1160, 1056], [1158, 1140], [1556, 1140], [1553, 970], [1553, 890]], // down between two tables, along the servery and back up
+            [[1033, 809], [1490, 809], [1490, 890]], // between the window booths and the columns
+            [[1690, 1500], [1740, 1525], [1820, 1535], [1900, 1535], [1900, 1650], [1800, 1650], [1800, 1850]], // through the east dining room
+            [[1300, 2400], [1374, 2400], [1374, 2350]], // into a lounge booth
+          ] as const) {
+            const end = scene.walk(0, route.map((p) => toUw(plan.frame, p)));
+            expect(end.stuck, JSON.stringify(route)).toBeUndefined();
+            expect(end.y).toBeCloseTo(0, 1);
+          }
+        } finally {
+          scene.dispose();
+        }
+      });
+
+      it("opens only the outside doors that reach level 2, from both buildings", () => {
+        const opens = planDoorOpens(plan);
+        const names = [plan.buildingId, ...plan.joined!].flatMap((id) => CAMPUS_FITS_CORE[id]!.doors!).filter((d) => {
+          const [x, z] = gridPoint(plan.grid, d.u, d.w);
+          return opens({ x, z });
+        }).map((d) => d.name ?? `${d.u},${d.w}`);
+        expect(names).toEqual(["Rand Dining", "Rand Lobby", "Rand North", "-102.97,164.45", "-102.97,167.55", "-102.56,181.75", "Sarratt Upper Lobby"]);
+        expect(layout.exits).toHaveLength(names.length);
+      });
+
+      it("walks from the Sarratt doors through both dining rooms to the lounge and the side door", () => {
+        const scene = world(plan);
+        try {
+          const route = [[245, 744], [330, 744], [960, 883], [1060, 883], [1550, 890], [1670, 960], [1670, 1450], [1690, 1500], [1690, 1900], [1760, 2354], [1890, 2354]] as const;
+          const end = scene.walk(0, route.map((p) => toUw(plan.frame, p)));
+          expect(end.stuck).toBeUndefined();
+          expect(end.y).toBeCloseTo(0, 1);
+          expect(scene.walk(0, [[1670, 960], [1670, 990], [1760, 998]].map((p) => toUw(plan.frame, p as [number, number]))).stuck).toBeDefined(); // walled up shop
+        } finally {
+          scene.dispose();
+        }
+      });
+    }
+
     if (plan.slug === "memorialGym") {
       // Court meters (x east, y south) to grid; heights are over the court floor, 3 m below the ground floor.
       const [cu, cw] = plan.arena!.centre, court = plan.arena!.floor;
@@ -329,6 +392,22 @@ describe("plan frames and checks", () => {
     const [basement] = layoutInterior(TEST_PLAN, PLAN_DIMS).floors;
     expect(basement!.pieces.some((p) => p.y === 3)).toBe(true);
     expect(basement!.pieces.some((p) => p.y === 0 && p.h === 2.2)).toBe(true);
+  });
+
+  it("walls up a blocked opening in the wall's own paint, with a sign readable from each side", () => {
+    const floor = layoutInterior(TEST_PLAN, PLAN_DIMS).floors[1]!;
+    const [at] = toUw(TEST_PLAN.frame, [200, 125]);
+    expect(floor.pieces.filter((p) => p.color?.[2] === 0.6 && p.u[0] < at && p.u[1] > at && p.y === 0 && p.h > 4)).toHaveLength(1);
+    expect(floor.signs).toHaveLength(4); // six meters take two boards a side
+    expect(floor.signs.map((s) => s.facing[1])).toEqual([1, -1, 1, -1]);
+    const { mesh } = buildPlanInterior(TEST_PLAN).decals!;
+    expect(mesh.positions).toHaveLength(3 * 4 * floor.signs.length * TEST_PLAN.floors.length);
+    // Seen by someone looking at the board, text runs to their right: up cross right points back out of the wall.
+    for (let v = 0; v < mesh.positions.length / 3; v += 4) {
+      const p = (i: number, k: number): number => mesh.positions[3 * (v + i) + k]!;
+      const rx = p(1, 0) - p(0, 0), rz = p(1, 2) - p(0, 2);
+      expect(rz * mesh.normals[3 * v]! - rx * mesh.normals[3 * v + 2]!).toBeGreaterThan(0);
+    }
   });
 
   it("leaves the atrium open up to the canopy and keeps solid furniture in the walk checks", () => {

@@ -88,4 +88,4 @@ Ask the user before reusing old files in `data/reference/`; keep them, never del
 ## What the format cannot do
 Raked seating is covered: see `arena` in format.md.
 
-Angled or curved walls, open atriums with balconies, spiral stairs, furniture and per-room finishes. If a building needs one, tell the user and add it to the format (`shared/interiorPlan.ts`, `src/world/planInterior.ts`, a case in `tests/fixtures/testInterior.ts`) instead of hand writing that building.
+Angled or curved walls, open atriums with balconies, spiral stairs and per-room finishes. If a building needs one, tell the user and add it to the format (`shared/interiorPlan.ts`, `src/world/planInterior.ts`, a case in `tests/fixtures/testInterior.ts`) instead of hand writing that building.

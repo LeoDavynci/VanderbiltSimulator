@@ -24,6 +24,10 @@ export const EXAMPLE_HALL: InteriorPlan = {
 
 `elevation`: interiors sit high above the city, 100 m apart. Taken: see the `elevation:` values in `src/core/config.ts` and in `shared/interiors/`.
 
+Two more, when needed:
+- `joined: ["way/..."]`: other buildings on the same grid that this interior also covers. Their outside doors lead in here too.
+- `doorReach: 4`: while floors are missing, outside doors farther than this many meters from every exit stay shut ("Interior coming soon"). Remove it when all floors are built.
+
 ## Frame
 It ties screenshot pixels to the building grid so doors line up with the outside.
 - `px` and `uw`: one pixel and the grid point it is. Use an outside corner you can find in both, taking u and w from a volume in the building's `Massing`.
@@ -45,13 +49,22 @@ Everywhere else, sides are words about the screenshot: `"top"`, `"right"`, `"bot
 - Ends within a few pixels of a crossing wall snap onto it.
 - `style`: `"half"`, `"glass"` or `"rail"`. Leave out for a full wall.
 - `height`: meters, for a divider that stops short of the ceiling.
+- `color`: `[r, g, b, 1]`, for a wall painted differently from `finish.wall`.
 - A wall that changes along its length (part full, part half) is two entries on the same line.
 - Openings, `a` to `b` in pixels along the wall:
   - `{ kind: "door" }` gap with a lintel. Any width; add `head: 3` for a taller header over a wide entrance
   - `{ kind: "open" }` gap up to the ceiling
   - `{ kind: "shut" }` a closed door to a room nobody enters; give that room no `rooms` entry
+  - `{ kind: "blocked" }` walled up, with "This area is under construction" signs on both sides, for anything unbuilt or not known for sure. Not shown in a plan with an `arena`
   - `{ kind: "window" }` sill, glass, lintel
   - `{ kind: "exit", name: "Front doors" }` a door that leaves the building. Add `out: "left"` (or another side) if there is floor on both sides.
+
+## Furniture
+- `fixtures`: boxes, `{ rect, y, h, color, surface }` (`rect` in pixels, `y` and `h` in meters). `"solid"` stops people, `"detail"` does not. Use them for tables, counters, benches and square columns, and as 1 cm sheets for a floor or ceiling of another color. `seat: { faces: "right", rise: 0 }` on a detail box makes its top a place to sit.
+- `chairs`: `{ at: [x, y], faces: "left", style: "wood", color }`, styles `"wood"`, `"stool"` and `"shell"` (sizes in `CONFIG.planInterior.chairs`). Thin instances, so hundreds are fine. People can sit on them and walk through them.
+- `murals`: `{ from, to, layers }`, flat colored shapes on a wall face from its left end to its right as you look at it. Each layer lies in front of the one before; outlines are convex, in meters along and up. Example: `shared/interiors/randMural.ts`.
+- `prisms` with `h: 0` are flat patterns on a floor, such as streaks in a carpet.
+- Booths, table rows and patterned carpet in use: `shared/interiors/randSarratt.ts`.
 
 ## Stairs
 `{ from: "1", to: "2", rect: [150, 190, 10, 70], up: "top", shape: "switchback", firstLane: "left" }`

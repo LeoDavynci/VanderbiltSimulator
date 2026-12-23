@@ -2,5 +2,6 @@
 import type { InteriorPlan } from "../interiorPlan";
 import { FEATHERINGILL_INTERIOR } from "./featheringill";
 import { MEMORIAL_INTERIOR } from "./memorial";
+import { RAND_SARRATT_INTERIOR } from "./randSarratt";
 
-export const INTERIOR_PLANS: readonly InteriorPlan[] = [FEATHERINGILL_INTERIOR, MEMORIAL_INTERIOR];
+export const INTERIOR_PLANS: readonly InteriorPlan[] = [FEATHERINGILL_INTERIOR, MEMORIAL_INTERIOR, RAND_SARRATT_INTERIOR];

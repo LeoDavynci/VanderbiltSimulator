@@ -17,6 +17,8 @@ it.each([
 ])("boards, rides through every floor, and walks out in $building", ({ building, plan, floors }) => {
   const keyboard = new EventTarget();
   vi.stubGlobal("window", keyboard);
+  // The test house prints a sign, and the null engine has nothing to draw it on.
+  vi.stubGlobal("OffscreenCanvas", class { getContext() { return new Proxy({}, { get: () => () => undefined, set: () => true }); } });
   const key = (type: "keydown" | "keyup", code: string) =>
     keyboard.dispatchEvent(Object.assign(new Event(type), { code, preventDefault() {} }));
   const tap = (code: string) => { key("keydown", code); key("keyup", code); };

@@ -5,16 +5,47 @@ import { toUw, dirOf, layoutInterior, type GuardFinish, type InteriorDims, type 
 import { CONFIG } from "../core/config";
 import { rectMinus, ramp } from "./alumniFloors";
 import { buildArena } from "./arenaPart";
-import { appendMesh, emptyMesh, type MeshData } from "./buildingGeometry";
+import { appendMesh, emptyMesh, tri, vert, type MeshData } from "./buildingGeometry";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { gridSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import { addElevator } from "./elevatorPart";
+import { buildChairs } from "./planChairs";
 import { addBeam, addPrism, addPolygon, uwBox, type GridPoint3, type InteriorBuild, type InteriorElevator, type InteriorStorey } from "./interiorParts";
 
 const P = CONFIG.planInterior;
 const E = CONFIG.elevator;
 
 export const PLAN_DIMS: InteriorDims = { ...P, elevatorHeight: E.doorHeight, elevatorDepth: E.depth, elevatorMargin: E.carMargin };
+
+/** The one board shown on every walled up opening. */
+const SIGN = { sheet: 1024, height: 512 };
+function paintSign(ctx: CanvasRenderingContext2D): void {
+  const { sheet: w, height: h } = SIGN, edge = 56;
+  ctx.scale(1, w / h); // the sheet is square, the board is not
+  ctx.fillStyle = "#f2b01e";
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#14120f";
+  for (let x = -h; x < w; x += 2 * edge) {
+    ctx.beginPath();
+    ctx.moveTo(x, h); ctx.lineTo(x + edge, h); ctx.lineTo(x + edge + h, 0); ctx.lineTo(x + h, 0);
+    ctx.fill();
+  }
+  ctx.fillStyle = "#f2b01e";
+  ctx.fillRect(edge, edge, w - 2 * edge, h - 2 * edge);
+  ctx.fillStyle = "#14120f";
+  ctx.font = "bold 108px Arial, 'DejaVu Sans', sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (const [i, line] of ["This area is", "under", "construction"].entries()) ctx.fillText(line, w / 2, h / 2 + (i - 1) * 118, w - 3 * edge);
+}
+
+/** Can this outside door be used, or does it lead to a floor that is not built yet? */
+export function planDoorOpens(plan: InteriorPlan): (door: Pick<BuildingEntrance, "x" | "z">) => boolean {
+  const reach = plan.doorReach;
+  if (reach === undefined) return () => true;
+  const exits = layoutInterior(plan, PLAN_DIMS).exits.map((e) => gridPoint(plan.grid, ...e.at));
+  return (door) => exits.some(([x, z]) => Math.hypot(door.x - x, door.z - z) <= reach);
+}
 
 type Box = (m: MeshData, r: UwRect, y: number, h: number, c: readonly number[]) => void;
 
@@ -49,6 +80,20 @@ export function buildPlanInterior(plan: InteriorPlan): InteriorBuild {
     return { x, z };
   };
 
+  const signs = emptyMesh();
+  for (const floor of layout.floors) for (const s of floor.signs) {
+    const half = s.width / 2, tall = half * P.signAspect, y = floor.y + P.signCentre;
+    const [nx, nz] = gridPoint(grid, ...s.facing);
+    // The reader faces the board, so their right is a quarter turn from the way it faces.
+    const corner = (side: number, up: number): number => {
+      const [x, z] = gridPoint(grid, s.at[0] + s.facing[0] * P.signGap + s.facing[1] * side * half, s.at[1] + s.facing[1] * P.signGap - s.facing[0] * side * half);
+      return vert(signs, [x, y + up * tall, z], [nx, 0, nz], [(side + 1) / 2, (up + 1) / 2], [1, 1, 1, 1]);
+    };
+    const q = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)] as const;
+    tri(signs, q[0], q[1], q[2], [nx, 0, nz]);
+    tri(signs, q[0], q[2], q[3], [nx, 0, nz]);
+  }
+
   function guard(detail: MeshData, a: GridPoint3, b: GridPoint3, style: GuardFinish) {
     const point = (t: number, rise: number): GridPoint3 => [
       a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2]) + rise,
@@ -76,6 +121,14 @@ export function buildPlanInterior(plan: InteriorPlan): InteriorBuild {
       if (p.h === 0) addPolygon(p.solid ? m.solid : m.detail, grid, poly.map(([u,w]) => [u,w,floor.y+p.y]), p.color);
       else addPrism(p.solid ? m.solid : m.detail, grid, poly, floor.y+p.y, floor.y+p.y+p.h, p.color);
     }
+    for (const mural of spec.murals ?? []) {
+      const a = toUw(floor.frame, mural.from), b = toUw(floor.frame, mural.to), length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const du = (b[0] - a[0]) / length, dw = (b[1] - a[1]) / length;
+      mural.layers.forEach((shapes, k) => {
+        const out = (k + 1) * P.muralLayer; // toward the reader, a quarter turn from left to right
+        for (const s of shapes) addPolygon(m.detail, grid, s.points.map(([along, up]): GridPoint3 => [a[0] + du * along - dw * out, a[1] + dw * along + du * out, floor.y + up]), s.color);
+      });
+    }
     for (const style of spec.guards ?? []) {
       const path = style.points.map((pt): GridPoint3 => [...toUw(floor.frame, pt), floor.y + style.y]);
       for (let i = 1; i < path.length; i++) guard(m.detail, path[i-1]!, path[i]!, style);
@@ -95,7 +148,8 @@ export function buildPlanInterior(plan: InteriorPlan): InteriorBuild {
       for (const p of rectMinus(slab, above)) box(m.solid, { u: [...p.u], w: [...p.w] }, floor.y + floor.height - P.slab, P.slab, colors.ceiling);
     }
     for (const span of floor.canopy) box(m.solid, span, floor.y + floor.height - P.slab, P.slab, colors.ceiling);
-    const seats: FurnitureSeat[] = [];
+    const chairs = buildChairs(grid, floor.y, floor.chairs);
+    const seats: FurnitureSeat[] = chairs.seats;
     for (const p of floor.trim) {
       if (p.surface === "exteriorWindow") {
         box(exteriorWindows, p, floor.y + p.y, p.h, p.color);
@@ -174,7 +228,7 @@ export function buildPlanInterior(plan: InteriorPlan): InteriorBuild {
       box(m.glow, { u: [at[0] - half, at[0] + half], w: [at[1] - half, at[1] + half] }, floor.y + floor.height - P.slab - 0.04, 0.03, colors.lamp);
       return { ...world(at), y: elevation + floor.y + floor.height - P.lightDrop, range: plan.lightRange ?? P.lightRange, intensity: P.lightIntensity };
     });
-    return { ...m, seats, lights, id: floor.id, y: floor.y };
+    return { ...m, seats, chairs: chairs.batches, lights, id: floor.id, y: floor.y };
   });
 
   for (const s of layout.stairs) {
@@ -277,7 +331,8 @@ export function buildPlanInterior(plan: InteriorPlan): InteriorBuild {
       return { ...world(centre), y: floor.y + elevation, tx, tz, width, height, name, leaves };
     })),
     isolateLights: arena !== undefined || layout.floors.some((f) => f.openAbove.length > 0),
-    decals: arena?.decals,
+    // shortcut: one print sheet per interior, so an arena keeps its own and shows no signs; merge the sheets if one needs both
+    decals: arena?.decals ?? (signs.positions.length ? { mesh: signs, size: SIGN.sheet, paint: paintSign } : undefined),
     screens: arena?.screens,
     walk,
     tintedWindows: tintedWindows.positions.length ? tintedWindows : undefined,

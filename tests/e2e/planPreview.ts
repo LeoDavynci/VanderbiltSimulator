@@ -47,6 +47,8 @@ function draw(floor: InteriorLayout["floors"][number], n: number, frame: PlanFra
     ...stairs,
     ...layout.elevators.filter((e) => e.floors.includes(n)).map((e) => rect(e.shaft, `fill="#8e44ad" fill-opacity="0.35"`) + text(e.at, `lift ${e.car}`, "#6c2d85")),
     ...floor.pieces.filter((p) => p.y === 0).map((p) => rect(p, `fill="${FILL[p.kind]}"`)),
+    ...floor.chairs.map((c) => text(c.at, "", "#7a4d0b")),
+    ...floor.signs.map((s) => text(s.at, "", "#e08a00")),
     ...layout.exits.filter((e) => e.floor === n).map((e) => text(e.at, `EXIT ${e.name}`, "#d9481e")),
     ...floor.rooms.map((r) => text(r.at, r.name, "#14532d")),
   ].join("");
