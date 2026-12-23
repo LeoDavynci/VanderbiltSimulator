@@ -124,6 +124,12 @@ export function stepBall(b: Ball, world: BallWorld, h: number, ev: BallEvents = 
   }
 }
 
+/** Moves a shot on by whole steps. under: it was thrown from right below a ring, so it goes up past the hoop first. */
+export function flyBall(b: Ball, steps: number, h: number, world: BallWorld, under: () => boolean, ev: BallEvents = {}): void {
+  const clear: BallWorld = { ...world, hoops: [] };
+  for (; steps > 0; steps--) stepBall(b, under() && b.v.y > 0 ? clear : world, h, ev);
+}
+
 /** The velocity that carries a ball from one point to another, a little higher than the flattest arc that gets there, capped at maxSpeed. */
 export function shotVelocity(from: V3, to: V3, loft: number, maxSpeed: number): V3 {
   const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z, d = Math.max(0.05, Math.hypot(dx, dz));

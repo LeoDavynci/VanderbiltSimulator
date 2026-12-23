@@ -28,7 +28,8 @@ import { DailyRace, type RacePlace } from "./systems/dailyRace";
 import { addKickHud } from "./ui/kickHud";
 import { addDiscHud } from "./ui/discHud";
 import { addHoopHud } from "./ui/hoopHud";
-import { DiscGolf } from "./systems/discGolf";
+import { DiscGolf, type DiscGolfHost } from "./systems/discGolf";
+import { RemoteSports } from "./systems/remoteSports";
 import { pointInPolygon } from "./props/streetProps";
 import { FieldGoal } from "./systems/fieldGoal";
 import { SportAudio } from "./systems/sportAudio";
@@ -448,13 +449,10 @@ raceRing(() => race.view?.active?.to, CONFIG.race.ring);
 raceRing(() => race.view?.active?.to, CONFIG.race.beam);
 // Field goals at FirstBank Stadium: a gold halo in front of each end's posts.
 const sportAudio = new SportAudio(game.events, save.settings.volume, save.settings.mix);
-game.events.on("fieldGoal", ({ what, speed }) => {
-  if (what === "kick") sportAudio.kick(speed);
-  else if (what === "good") sportAudio.cheer();
-  else if (what === "perfect") sportAudio.perfect();
-  else if (what === "noGood") sportAudio.groan();
-  else sportAudio.doink(speed);
-});
+game.events.on("fieldGoal", (e) => sportAudio.fieldGoal(e));
+game.events.on("basketballHit", (e) => sportAudio.basketball(e));
+game.events.on("discGolf", (e) => sportAudio.discGolf(e));
+game.events.on("sport", (e) => net.tellSport(e));
 /** On foot outdoors with nothing else going on. */
 const freeToPlay = (): boolean => walker.enabled && !walker.riding && !walker.squirrel && !walker.flying && !walker.seated && !walker.sitting && !walker.down && !walker.indoors && !walker.onFootOnly && !race.running && (helicopter?.seat ?? "none") === "none";
 const fieldGoal = game.add(new FieldGoal(scene, game.events, input, walker, {
@@ -656,12 +654,11 @@ async function prepareWorld(): Promise<void> {
   if (terrain) {
     const hoops = game.add(new BasketballHoops(scene, net.floorAt, (id) => { const b = allBuildings.find((x) => x.id === id); return b ? buildingBase(b.footprint, groundAt).baseY : null; }, colliders, () => walker.body.position));
     basketball = game.add(new Basketball(scene, game.events, input, walker, hoops, net.floorAt, hoopBoard)); // before Talk and Rides, which read E too
-    game.events.on("basketballHit", ({ what, speed }) => {
-      if (what === "floor") sportAudio.bounce(speed);
-      else if (what === "ring" || what === "pole") sportAudio.rimClank(speed);
-      else if (what === "net") sportAudio.swish();
-      else sportAudio.backboard(speed);
-    });
+    const blocked: DiscGolfHost["blocked"] = (p, r, people) => {
+      if (!people && colliders.clear(p.x, p.z, r, p.y)) return null;
+      const q = colliders.resolve(p.x, p.z, r, p.y, people), x = q.x - p.x, z = q.z - p.z, depth = Math.hypot(x, z);
+      return depth > 1e-6 ? { x: x / depth, y: 0, z: z / depth, depth } : null;
+    };
     // Disc golf on Alumni Lawn: a gold halo where a round starts, and a light over the target.
     const G = CONFIG.discGolf, lawn = ways.find((w) => w.kind === "lawn" && w.area && pointInPolygon(G.tee.x, G.tee.z, w.points));
     if (lawn) {
@@ -674,31 +671,16 @@ async function prepareWorld(): Promise<void> {
         begin: () => net.askDiscs(true),
         post: (throws) => { void account.token().then((token) => net.postDiscs(throws, token)); },
         record: (text) => chat?.system(text),
-        blocked: (p, r, people) => {
-          if (!people && colliders.clear(p.x, p.z, r, p.y)) return null;
-          const q = colliders.resolve(p.x, p.z, r, p.y, people), x = q.x - p.x, z = q.z - p.z, depth = Math.hypot(x, z);
-          return depth > 1e-6 ? { x: x / depth, y: 0, z: z / depth, depth } : null;
-        },
+        blocked,
       }, save));
       const lit = (get: () => { x: number; z: number } | null, style: typeof G.halo | typeof G.beam, up: number) => game.add(new WaypointBeacon(scene, { get current() { const at = get(); return at && { x: at.x, z: at.z, name: null }; } }, (x, z) => net.floorAt(x, z) + up, () => !walker.indoors, style));
       lit(() => golf.halo, G.halo, 0);
       lit(() => golf.target, G.beam, G.beamUp);
       net.onDiscBoard = (board, top, record) => golf.receive(board, top, record);
-      game.events.on("discGolf", ({ what, speed }) => {
-        if (what === "throw") return sportAudio.whoosh(speed);
-        if (what === "ground") return sportAudio.turf(speed);
-        if (what === "wall") return sportAudio.backboard(speed);
-        if (what === "pop") return sportAudio.pop();
-        if (what === "best") { sportAudio.cheer(); return sportAudio.chime(5); }
-        if (what === "round") return sportAudio.chime(4);
-        if (what === "basket") sportAudio.chains();
-        else if (what === "bin") sportAudio.tin();
-        else if (what === "chair") sportAudio.backboard(speed);
-        else if (what === "catcher") sportAudio.dribble();
-        sportAudio.chime(3);
-      });
     }
-    if (import.meta.env.DEV) Object.assign(window, { basketball, discGolf }); // screenshot scripts play with them
+    const remoteSports = game.add(new RemoteSports({ scene, court: hoops, audio: sportAudio, walker, floorAt: net.floorAt, blocked: (p, r) => blocked(p, r, false), ownTarget: () => discGolf?.showing ?? null }, (id) => net.playerOf(id), () => net.delayMs));
+    net.onSport = (id, event, ago) => remoteSports.receive(id, event, ago);
+    if (import.meta.env.DEV) Object.assign(window, { basketball, discGolf, fieldGoal, remoteSports }); // screenshot scripts play with them
   }
   game.add(new Tag(scene, game.events, input, walker, net, driveSurface));
   if (!mobile && CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));

@@ -1,5 +1,6 @@
 import { isTabAudioActive, watchTabAudio } from "../core/audioFocus";
-import type { EventBus } from "../core/events";
+import type { EventBus, GameEvents } from "../core/events";
+import { CONFIG } from "../core/config";
 import { mixLevel, type Mix } from "../core/mixer";
 
 // Kept here rather than in config.ts until the sports are wired in.
@@ -15,18 +16,58 @@ export function impactLevel(speed: number, full: number): number {
   return v >= T.minSpeed ? Math.min(1, v / full) : 0;
 }
 
+/** How loud something is from so far away: full up close, nothing from soundM out. */
+export const nearness = (meters: number): number => Math.max(0, 1 - meters / CONFIG.remoteSports.soundM) ** 2;
+
 interface Rig { ctx: AudioContext; master: GainNode; hits: GainNode; crowd: GainNode; noise: AudioBuffer }
 
 /** Basketball, field goal and disc golf sounds, all synthesized. Hits follow the "impacts" slider, the crowd follows "ambience". */
 export class SportAudio {
   private rig: Rig | null = null;
   private paused = false;
+  private level = 1; // of the sound being made now
   private focused = isTabAudioActive();
 
   constructor(events: EventBus, private volume: number, private mix?: Mix) {
     events.on("settingsChanged", (s) => { this.volume = s.volume; this.mix = s.mix; this.sync(); });
     events.on("pauseChanged", ({ paused }) => { this.paused = paused; this.sync(); });
     watchTabAudio((on) => { this.focused = on; this.sync(); });
+  }
+
+  /** Whatever make plays, as loud as it is from so many meters away. */
+  from(meters: number, make: () => void): void {
+    this.level = nearness(meters);
+    if (this.level > 0) make();
+    this.level = 1;
+  }
+
+  basketball({ what, speed }: Pick<GameEvents["basketballHit"], "what" | "speed">): void {
+    if (what === "floor") this.bounce(speed);
+    else if (what === "ring" || what === "pole") this.rimClank(speed);
+    else if (what === "net") this.swish();
+    else this.backboard(speed);
+  }
+
+  fieldGoal({ what, speed }: Pick<GameEvents["fieldGoal"], "what" | "speed">): void {
+    if (what === "kick") this.kick(speed);
+    else if (what === "good") this.cheer();
+    else if (what === "perfect") this.perfect();
+    else if (what === "noGood") this.groan();
+    else this.doink(speed);
+  }
+
+  discGolf({ what, speed }: Pick<GameEvents["discGolf"], "what" | "speed">): void {
+    if (what === "throw") return this.whoosh(speed);
+    if (what === "ground") return this.turf(speed);
+    if (what === "wall") return this.backboard(speed);
+    if (what === "pop") return this.pop();
+    if (what === "best") { this.cheer(); return this.chime(5); }
+    if (what === "round") return this.chime(4);
+    if (what === "basket") this.chains();
+    else if (what === "bin") this.tin();
+    else if (what === "chair") this.backboard(speed);
+    else if (what === "catcher") this.dribble();
+    this.chime(3);
   }
 
   bounce(speed: number): void { this.ball(T.gain.bounce * impactLevel(speed, T.fullSpeed.bounce)); }
@@ -173,7 +214,7 @@ export class SportAudio {
     const t = r.ctx.currentTime + delay, osc = r.ctx.createOscillator();
     osc.type = type;
     osc.frequency.setValueAtTime(from, t); osc.frequency.exponentialRampToValueAtTime(to, t + sec);
-    osc.connect(this.envelope(r, bus, gain, t, sec, attack));
+    osc.connect(this.envelope(r, bus, gain * this.level, t, sec, attack));
     osc.start(t); osc.stop(t + sec);
   }
 
@@ -183,7 +224,7 @@ export class SportAudio {
     const t = r.ctx.currentTime, src = r.ctx.createBufferSource(), filter = r.ctx.createBiquadFilter();
     src.buffer = r.noise; filter.type = type;
     filter.frequency.setValueAtTime(from, t); filter.frequency.exponentialRampToValueAtTime(to, t + sec);
-    src.connect(filter).connect(this.envelope(r, bus, gain, t, sec, attack));
+    src.connect(filter).connect(this.envelope(r, bus, gain * this.level, t, sec, attack));
     src.start(t, Math.random() * (r.noise.duration - sec)); src.stop(t + sec);
   }
 }

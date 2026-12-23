@@ -38,6 +38,9 @@ export function throwAt(from: V3, ring: V3, { long, side }: Pick<Release, "long"
   return { x: (to.x - from.x) / t, y, z: (to.z - from.z) / t };
 }
 
+/** The spin a shot leaves the fingers with: backward, square to its way. */
+export function backspin(v: V3): V3 { const yaw = Math.atan2(v.x, v.z); return { x: -Math.cos(yaw) * S.spin, y: 0, z: Math.sin(yaw) * S.spin }; }
+
 /** What the distance multiplies a basket by: one more for every timesM. */
 export const shotTimes = (dist: number): number => 1 + Math.floor(dist / B.timesM);
 /** A basket is worth two, or three from beyond the line, times the distance multiplier. */

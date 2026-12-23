@@ -5,11 +5,12 @@ import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import type { V3 } from "../modes/snow";
 import { BODY_REST, ballPose, ease, easeBody, holdHands, holdSpot, mixV, shotBody, shotHands, shotSpot, type BallBody, type HandTarget } from "../player/ballPose";
+import { feetAt, layHand, scaleV, toLocal, toWorld, type Feet } from "../player/handFrame";
 import { FixedStep } from "../player/fixedStep";
 import { SolidProbe } from "../player/solidProbe";
 import type { Walker } from "../player/walker";
-import { newBall, stepBall, type Ball, type BallEvents, type BallWorld } from "../sim/ballPhysics";
-import { greenZone, judge, shotPoints, shotTimes, throwAt, type Release, type Zone } from "../sim/shotMeter";
+import { flyBall, newBall, type Ball, type BallEvents, type BallWorld } from "../sim/ballPhysics";
+import { backspin, greenZone, judge, shotPoints, shotTimes, throwAt, type Release, type Zone } from "../sim/shotMeter";
 import { BallFire } from "../world/ballFire";
 import type { BasketballHoops } from "../world/basketballHoops";
 import { ballShadow, basketballMesh } from "../world/basketballMesh";
@@ -168,7 +169,7 @@ export class Basketball implements System {
   /** Puts the ball down: it drops from the hands and stays on the court. The final score is shown, with why it ended. */
   private end(why = ""): void {
     if (!this.playing) return;
-    if (this.state !== "loose") this.release({ x: this.vel.x * 0.5, y: 0, z: this.vel.z * 0.5 }, { x: 0, y: 0, z: 0 });
+    if (this.state !== "loose") this.release({ x: this.vel.x * 0.5, y: 0, z: this.vel.z * 0.5 }, true);
     this.playing = false;
     this.held = -1;
     this.shot = this.call = null;
@@ -181,6 +182,7 @@ export class Basketball implements System {
     this.walker.mouseSwingBlocked = false;
     this.input.clearTaps(); // a click for the ball is not a punch
     this.events.emit("hoopView", { view: null });
+    this.events.emit("sport", { g: "off" });
   }
 
   /** A ball in the hands from nowhere in particular. */
@@ -199,11 +201,12 @@ export class Basketball implements System {
     this.held = 0;
     this.shot = this.call = null;
     this.go("shoot");
+    this.events.emit("sport", { g: "ball", a: "shoot", hoop: this.lock, ...this.lit });
   }
 
   /** One frame of holding a shot. Letting go decides it; holding on to the end is as late as it gets. */
   private hold(dt: number): void {
-    if (!this.input.active || !document.hasFocus()) { this.held = this.shotT = -1; this.go("hold"); return; } // a menu or another window took the button: no shot
+    if (!this.input.active || !document.hasFocus()) { this.held = this.shotT = -1; this.go("hold"); this.events.emit("sport", { g: "ball", a: "hold", ...this.lit }); return; } // a menu or another window took the button: no shot
     this.held += dt;
     if (this.input.held("Mouse0") && this.held < M.sec) return;
     const fill = Math.min(1, this.held / M.sec);
@@ -214,6 +217,7 @@ export class Basketball implements System {
   private shotZone: Zone = { from: 0, to: 0 };
 
   private get onFire(): boolean { return this.streak >= B.fire.streak; }
+  private get lit(): { fire?: true } { return this.onFire ? { fire: true } : {}; }
   private get ringM(): number { const h = this.court.hoops[this.lock]; return h ? flat(h, this.walker.pose) : 0; }
   private get green(): Zone { return greenZone({ dist: this.ringM, speed: Math.hypot(this.vel.x, this.vel.z), air: this.airT > P.airSec, fire: this.onFire }); }
 
@@ -249,6 +253,7 @@ export class Basketball implements System {
     this.fetched = fetched;
     this.shotT = -1;
     this.go("catch");
+    this.events.emit("sport", { g: "ball", a: "take", how: fetched ? "new" : sec === B.scoopSec ? "scoop" : "catch", ...this.lit });
   }
   private takeSec: number = B.catchSec;
 
@@ -265,9 +270,10 @@ export class Basketball implements System {
     this.streak = this.points = 0;
   }
 
-  private release(v: V3, spin: V3): void {
+  private release(v: V3, drop = false): void {
     this.ball.v = v;
-    this.ball.w = spin;
+    this.ball.w = drop ? { x: 0, y: 0, z: 0 } : backspin(v);
+    this.events.emit("sport", { g: "ball", a: "fly", hoop: drop ? -1 : this.lock, p: { ...this.ball.p }, v: { ...v }, ...(drop ? { drop } : this.lit) });
     this.ball.under = false;
     this.clock.reset();
     this.touchedAt = 0;
@@ -337,8 +343,8 @@ export class Basketball implements System {
 
   private letFly(): void {
     const b = this.ball, d = this.walker.aim.dir, h = this.court.hoops[this.lock];
-    const v = h ? throwAt(b.p, h, this.shot?.release ?? { long: 0, side: 0 }) : throwAt(b.p, { x: b.p.x + d.x * S.freeM, y: b.p.y + d.y * S.freeM, z: b.p.z + d.z * S.freeM }, { long: 0, side: 0 }), yaw = Math.atan2(v.x, v.z);
-    this.release(v, { x: -Math.cos(yaw) * S.spin, y: 0, z: Math.sin(yaw) * S.spin });
+    const v = h ? throwAt(b.p, h, this.shot?.release ?? { long: 0, side: 0 }) : throwAt(b.p, { x: b.p.x + d.x * S.freeM, y: b.p.y + d.y * S.freeM, z: b.p.z + d.z * S.freeM }, { long: 0, side: 0 });
+    this.release(v);
     if (h) this.attempt = { hoop: this.lock, points: shotPoints(this.ringM), under: flat(b.p, h) < S.underM, touched: new Set() };
   }
 
@@ -357,7 +363,7 @@ export class Basketball implements System {
     const b = this.ball, near = this.walker.pose;
     if (b.p.y < -500) return;
     if (!this.playing && flat(b.p, near) > B.leaveM) { b.p.y = -1000; return; }
-    const world: BallWorld = { floor: this.floorAt, hoops: this.attempt?.under && b.v.y > 0 ? [] : this.court.hoops, solid: (p, r) => this.solids.at(p, r) };
+    const world: BallWorld = { floor: this.floorAt, hoops: this.court.hoops, solid: (p, r) => this.solids.at(p, r) };
     const ev: BallEvents = {
       touch: (what, speed, hoop) => {
         this.bounced = true;
@@ -368,7 +374,7 @@ export class Basketball implements System {
       },
       made: (hoop) => { this.hit("net", -b.v.y); if (this.attempt?.hoop === hoop) this.score(this.attempt); },
     };
-    for (let n = this.clock.advance(dt); n > 0; n--) stepBall(b, world, this.clock.h, ev);
+    flyBall(b, this.clock.advance(dt), this.clock.h, world, () => !!this.attempt?.under, ev);
   }
 
   private hit(what: "floor" | "ring" | "board" | "pole" | "wall" | "net", speed: number): void {
@@ -387,34 +393,27 @@ export class Basketball implements System {
 
   // ---- drawing ----
 
-  private frame(): { x: number; y: number; z: number; sin: number; cos: number } {
-    const p = this.walker.pose, root = this.walker.avatarView.root, yaw = root.rotation.y;
-    return { x: p.x, y: root.position.y, z: p.z, sin: Math.sin(yaw), cos: Math.cos(yaw) };
+  private get frame(): Feet {
+    const p = this.walker.pose, root = this.walker.avatarView.root;
+    return feetAt({ x: p.x, y: root.position.y, z: p.z }, root.rotation.y);
   }
-  private toWorld(l: V3): V3 { const f = this.frame(); return { x: f.x + l.x * f.cos + l.z * f.sin, y: f.y + l.y, z: f.z - l.x * f.sin + l.z * f.cos }; }
-  private toLocal(p: V3): V3 { const f = this.frame(), x = p.x - f.x, z = p.z - f.z; return { x: x * f.cos - z * f.sin, y: p.y - f.y, z: x * f.sin + z * f.cos }; }
+  private toWorld(l: V3): V3 { return toWorld(this.frame, l); }
+  private toLocal(p: V3): V3 { return toLocal(this.frame, p); }
   /** Spots are for a body of standard height; taller and shorter players hold the ball higher and lower. First person has one eye height for all. */
   private get size(): number { return this.first ? 1 : this.walker.avatarView.restScale; }
-  private scaled(l: V3): V3 { const k = this.size; return { x: l.x * k, y: l.y * k, z: l.z * k }; }
-  private unscaled(l: V3): V3 { const k = 1 / this.size; return { x: l.x * k, y: l.y * k, z: l.z * k }; }
+  private scaled(l: V3): V3 { return scaleV(l, this.size); }
+  private unscaled(l: V3): V3 { return scaleV(l, 1 / this.size); }
 
   /** Lays the arms on the ball: after the walker has posed the body, every frame. */
   private placeArms(): void {
-    const f = this.frame(), dir = (d: V3): Vector3 => new Vector3(d.x * f.cos + d.z * f.sin, d.y, d.z * f.cos - d.x * f.sin);
-    this.hands.forEach((h, side) => {
-      if (!h) return;
-      const at = this.toWorld(h.wrist);
-      this.walker.avatarView.reach(side as 0 | 1, new Vector3(at.x, at.y, at.z), dir(h.palm), dir(h.fingers), dir(h.pole), h.weight);
-    });
+    this.hands.forEach((h, side) => { if (h) layHand(this.walker.avatarView, side as 0 | 1, h, this.frame); });
   }
 
   private draw(dt: number): void {
-    const b = this.ball, shown = b.p.y > -500, h = this.court.hoops;
+    const b = this.ball, shown = b.p.y > -500;
     this.mesh.setEnabled(shown);
     this.shadow.setEnabled(shown);
-    let near = -1;
-    if (shown) h.forEach((q, i) => { if (flat(q, b.p) < H.overhang && Math.abs(q.y - b.p.y) < 2) near = i; });
-    this.court.swing(dt, near, near >= 0 ? b.p : null);
+    if (shown) this.court.swing(dt, b.p);
     this.fire.burn(shown && this.playing && this.onFire);
     if (!shown) return;
     this.mesh.position.set(b.p.x, b.p.y, b.p.z);
