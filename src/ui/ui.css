@@ -161,6 +161,19 @@ body.is-touch .u-tag-btn kbd { display: none; }
 .u-race-rank span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .u-race-rank span:last-child { white-space: nowrap; }
 @media (max-width: 680px) { .u-map-race { left: max(12px, env(safe-area-inset-left)); } }
 .u-race-rank { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+/* Field goal meter. Corners: the buttons sit in the bottom ones, so the panel's radius is theirs plus the gap. */
+.u-kick { --r-in: 10px; --gap: 12px; position: fixed; left: calc(50% + 130px); bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 3; width: 264px; padding: var(--gap); border-radius: calc(var(--r-in) + var(--gap)); text-align: center; }
+.u-kick-title { font-size: 20px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
+.u-kick svg { display: block; width: 190px; margin: 6px auto 2px; opacity: .55; transition: opacity .2s; }
+.u-kick.live svg, .u-kick[data-tone="good"] svg, .u-kick[data-tone="bad"] svg { opacity: 1; }
+.u-kick-fan { fill: rgba(255, 255, 255, .12); stroke: var(--border); stroke-width: 1.5; }
+.u-kick-zone { fill: var(--success); }
+.u-kick-needle { fill: var(--fg); stroke: rgba(0, 0, 0, .6); stroke-width: 1; }
+.u-kick[data-tone="good"] .u-kick-title { color: var(--success); } .u-kick[data-tone="bad"] .u-kick-title { color: var(--warn); }
+.u-kick-text { font-size: 12px; color: var(--fg-2); white-space: pre-line; }
+.u-kick-row { display: flex; gap: 8px; margin-top: 10px; }
+.u-kick-row .u-btn { pointer-events: auto; flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 5px 12px; font-size: 13px; border-radius: var(--r-in); }
+body.is-touch .u-kick { left: 50%; transform: translateX(-50%); width: 200px; } body.is-touch .u-kick svg { width: 130px; } body.is-touch .u-kick-row kbd { display: none; }
 body.is-touch .u-race { top: calc(56px + env(safe-area-inset-top)); padding: 4px 12px 6px; } body.is-touch .u-race-time { font-size: 22px; } body.is-touch .u-race-row kbd { display: none; }
 body.is-touch .u-map-race { width: 180px; padding: 8px 10px; font-size: 12px; } body.is-touch .u-map-race.shut { width: auto; } body.is-touch .u-race-head { min-height: 32px; }
 .u-map-key { padding: 14px 16px; pointer-events: auto; }

@@ -1120,6 +1120,8 @@ export const CONFIG = {
       // Power House cluster: the lidar read stacks, pipes and switchgear as trees. The street trees outside the fence stay.
       { grid: 60, u: [-258, -179.4], w: [164, 231.2] }, { grid: 60, u: [-291, -253], w: [212, 266.4] },
       { grid: 60, u: [-287.6, -276], w: [178, 183] }, { grid: 60, u: [-277.4, -275], w: [170, 172] },
+      // FirstBank Stadium: a lidar tree between the south uprights.
+      { grid: 9.2, u: [-604, -599], w: [-472, -466] },
       // Warren's two terraces and glazed gallery. Replace returns on roofs and paving.
       { grid: 58.7, u: [161.2,205.5], w: [-92,-43.8] },
       { grid: 6.6, u: [-135, -123.6], w: [101.6, 111.6] }, // "Condition of Man" and its bed: a lidar tree on the walk, and a survey redbud drawn as a shade tree (replanted below)
@@ -2018,6 +2020,28 @@ export const CONFIG = {
     ring: { color: [0.24, 0.86, 0.52], height: 1.1, radius: 4, farWidth: 0, sink: 0.2 },
     beam: { color: [0.24, 0.86, 0.52], height: 220, radius: 2.2, farWidth: 0.004, sink: 2 },
   },
+  // Field goals at FirstBank Stadium (src/modes/kick.ts, src/systems/fieldGoal.ts). The posts themselves are stadium.field. Meters, seconds, radians.
+  fieldGoal: {
+    grid: 9.2, // bearing of the field, the same as STADIUM_MASSING.grid
+    turfY: -6.62, // world height of the turf, for the halos: the terrain under it is lower
+    haloM: 25, // how far out from the posts the halo lies
+    halo: { color: [1, 0.78, 0.2], height: 1.1, radius: 4, farWidth: 0, sink: 0.2 }, showM: 400, // the race's ring in gold, drawn this near
+    minM: 14, maxSlope: 1.2, leaveM: 12, // closest kick, sideways per meter out at the sharpest angle, and how far off the field ends it
+    hardestM: 64, // the meter gets harder up to here (70 yards) and stays that hard
+    // Shares of half the sector, and sweeps per second, from the closest kick to the hardest.
+    zone: { near: 0.34, far: 0.07 }, sweep: { near: 0.6, far: 1.5 },
+    // The kick: launch angle, how far over the bar it aims, the gap left to the post at the edge of the zone, how far outside the upright's
+    // middle the nearest miss goes, how wide the worst one is, and how much speed it loses.
+    gravity: 9.81, loft: { near: 0.87, far: 0.75 }, over: { near: 2.6, far: 1.6 }, cleanM: 0.06, doinkM: 0.05, missRad: 0.42, softShare: 0.3,
+    ball: { radius: 0.085, halfLength: 0.14, teeY: 0.175, lean: -0.14, backspin: 15 },
+    bounce: { turf: 0.55, post: 0.5, keep: 0.62, scatter: 1.3, minUp: 0.7, drag: 3.2, lieSpeed: 0.8, lieRate: 7 },
+    stepSec: 1 / 240, liveSec: 10, // physics step, and how long a ball keeps moving at most
+    // The kicker, right footed: the ball goes down ahead of the feet, then steps back and to the left, then the run up to the plant beside it.
+    teeAhead: 0.6, stance: { back: 2.6, side: 1.5 }, plant: { back: 0.3, side: 0.14 }, stepSpeed: 2.4, stepMaxSec: 2.5,
+    runSec: 0.95, runPower: 1.5, steerRate: 6, followSec: 0.6, followDrag: 5, retryM: 2.5,
+    gazeRate: 5, gazeMaxPitch: 0.2, gazeRestPitch: -0.12, resultSec: 4,
+    trail: { width: 0.07, length: 45, color: [1, 0.95, 0.8], alpha: 0.35 }, shadow: { radius: 0.13, alpha: 0.4, fadeM: 14 },
+  },
   snow: { throwKey: "KeyF", pickupPitchDeg: 80, lookDownPitchDeg: -89, pickupReach: 2, pickupFloorTolerance: 0.3, pickupSnowMin: 0.15, projectileGravity: 9.81, projectileStepSec: 1 / 60, playerHitRadius: 0.37, seatedHitScale: 0.65, playerHitCenters: [0.37, 0.86, 1.35] as const, projectileSegments: 6, durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },
   scooter: { maxSpeed: 8, reverse: 2, accel: 3.5, stallMin: 1.5, brake: 10, curbBump: 0.15, turnRate: 1.9, hopHeight: 0.5, drag: 1.5 },
   bike: { maxSpeed: 10, reverse: 2, accel: 3.5, stallMin: 1.5, brake: 8, turnRate: 1.5, hopHeight: 0.3, drag: 1 },
@@ -2167,7 +2191,7 @@ export const CONFIG = {
   emotes: {
     key: "KeyG", deadZonePx: 18, cursorLimitPx: 110, easeSec: 0.22, releaseSec: 0.22,
     wheel: { inner: 78, outer: 160, margin: 6, gap: 0.035 }, // ring radii in the drawing's own units; the middle stays see-through
-    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5, feedToss: 1.3, feedHand: 18 }, // feedHand is cut short when the squirrel is done
+    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5, feedToss: 1.3, feedHand: 18, kick: 1.1 }, // feedHand is cut short when the squirrel is done
     // Radians, meters and seconds; rates are radians per second. palm: forearm turn that sets which way the palm faces.
     wave: { arm: 2.5, elbow: 0.6, out: 0.3, swing: 0.22, rate: 11, shrug: 0.3, palm: -1.5, flick: 0.45, lag: 1, lookIn: 0.15 },
     // arm, elbow, out, turn bring the palms together in front of the chest; open turns the arms back out between claps.
@@ -2180,6 +2204,14 @@ export const CONFIG = {
       belly: { arm: 0.35, elbow: 1.55, turn: -0.75, out: 0.14 }, arm: 0.2, elbow: 0.5, headBack: -0.25, bounce: 0.03, knee: 0.12, eyes: 0.85, mouth: 0.6 },
     crawl: { rate: 5, step: 0.18, lift: 0.35, pitch: 1.35, drop: -0.42, shiftZ: -0.15, knee: 1.65, elbow: 0.42, palm: -1.55, wrist: -1.2, nod: -0.35, lookAt: 6.2, lookSec: 0.6, lookUp: -0.45 },
     sixSeven: { rate: 9, lag: 0.9, arm: 0.35, swing: 0.2, elbow: 1.45, bend: 0.4, out: 0.2, palm: 1.45, flick: 0.35, shrug: 0.18, head: 0.2 },
+    // Place kick, keyed by time: thigh and knee of the kicking (right) and planted leg, arms, elbows and trunk. The foot meets the ball at contactSec.
+    kick: { contactSec: 0.4, armOut: 0.45, toe: -0.5, keys: {
+      t: [0, 0.14, 0.27, 0.4, 0.5, 0.62, 0.82, 1.1],
+      legR: [0, -0.45, -0.8, 0.2, 1.15, 1.6, 0.7, 0], kneeR: [0.1, 0.9, 1.55, 0.35, 0.08, 0.15, 0.6, 0.1],
+      legL: [0, 0.3, 0.5, 0.12, -0.15, -0.25, 0.1, 0], kneeL: [0.1, 0.35, 0.3, 0.3, 0.2, 0.15, 0.25, 0.1],
+      armL: [0, 0.6, 1.15, 0.7, 0.1, -0.3, -0.1, 0], armR: [0, -0.2, -0.6, -0.3, 0.5, 0.8, 0.3, 0],
+      lean: [0.05, 0, -0.12, 0.05, 0.16, 0.12, 0.05, 0], twist: [0, 0.15, 0.35, 0, -0.3, -0.35, -0.1, 0],
+    } },
     feedToss: { backSec: 0.35, swingAt: 0.4, swingSec: 0.25, back: -0.7, through: 1.6, elbow: 0.25, lean: 0.12, nod: 0.15 },
     // On the right knee, left foot ahead: hips lowered by drop, then thigh and knee angles that put both feet on the ground.
     feedHand: { downSec: 0.6, drop: -0.42, legL: 1.36, kneeL: 2.06, legR: 0.52, kneeR: 2.3, lean: 0.5, arm: 0.88, elbow: 0.12, palm: 1.45, rest: { arm: 0, elbow: 1.6 }, nod: 0.25, sway: 0.02, swayRate: 1.7 },

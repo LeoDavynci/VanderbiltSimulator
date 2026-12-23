@@ -25,6 +25,9 @@ import { RACE_COUNT, raceSpots } from "./net/race";
 import { EventBus } from "./core/events";
 import { addRaceHud } from "./ui/raceHud";
 import { DailyRace, type RacePlace } from "./systems/dailyRace";
+import { addKickHud } from "./ui/kickHud";
+import { FieldGoal } from "./systems/fieldGoal";
+import { ENDS } from "./modes/kick";
 import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
 import { Tag } from "./systems/tag";
@@ -425,6 +428,14 @@ const raceRing = (get: () => RacePlace | null | undefined, style: typeof CONFIG.
 for (let i = 0; i < RACE_COUNT; i++) raceRing(() => (race.running ? null : race.view?.races[i]?.from), CONFIG.race.ring); // the starts, until one is run
 raceRing(() => race.view?.active?.to, CONFIG.race.ring);
 raceRing(() => race.view?.active?.to, CONFIG.race.beam);
+// Field goals at FirstBank Stadium: a gold halo in front of each end's posts.
+addKickHud(game.events);
+const fieldGoal = game.add(new FieldGoal(scene, game.events, input, walker, {
+  allowed: () => walker.enabled && !walker.riding && !walker.squirrel && !walker.flying && !walker.seated && !walker.sitting && !walker.down && !walker.indoors && !walker.onFootOnly && !race.running && (helicopter?.seat ?? "none") === "none",
+  talking: () => walker.talkingTo !== null,
+  floorAt: (x, z) => net.floorAt(x, z),
+}, save));
+for (const end of ENDS) game.add(new WaypointBeacon(scene, { get current() { const at = fieldGoal.halo(end); return at && { ...at, name: null }; } }, () => CONFIG.fieldGoal.turfY, () => !walker.indoors, CONFIG.fieldGoal.halo));
 game.add({ // K: reset when stuck, to the closest spot with room to move, or the inside of the entrance when indoors
   update: () => {
     if (!input.pressed("KeyK") || race.running) return; // during a race K goes back to its start
@@ -778,7 +789,7 @@ async function prepareWorld(): Promise<void> {
   crowd.pullOut = (x, z) => rides.pullOut(x, z);
   game.add(new WheelTrails(scene, walker, { snowCover: () => weather.groundSnowCover, rain: () => weather.rainAmount, rideKind: () => rides.rideKind, fsae: () => rides.drivingFsae, heightAt: driveSurface })); // snow tracks and rain spray behind the wheels
   const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene, meteor, () => race.running)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing
-  menus.escapeHook = () => modeSwitch.escape(); // Esc lands the drone instead of pausing
+  menus.escapeHook = () => fieldGoal.escape() || modeSwitch.escape(); // Esc stops the field goals or lands the drone instead of pausing
   task("crowd", "done");
   for (const system of [lamps?.system, buildings?.visibility, props, trees, grass, ambient, squirrels]) if (system) game.add(system);
   progress(2);

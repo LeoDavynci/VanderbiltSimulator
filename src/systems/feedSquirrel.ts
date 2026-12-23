@@ -41,6 +41,7 @@ export class FeedSquirrel implements System {
     events.on("furniturePrompt", other("seat"));
     events.on("ridePrompt", other("ride"));
     events.on("racePrompt", other("race"));
+    events.on("activityPrompt", other("activity"));
   }
 
   update(dt: number): void {
