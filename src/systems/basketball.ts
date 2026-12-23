@@ -39,7 +39,7 @@ export class Basketball implements System {
   private ball: Ball = newBall({ x: 0, y: -1000, z: 0 });
   private dribble: Dribble = { top: null };
   private clock = new FixedStep(B.ball.hz, B.ball.maxSteps);
-  private call: { text: string; age: number } | null = null; // the last basket, shown over the player
+  private call: { text: string; age: number } | null = null; // the last basket, shown over the meter
   private lock = -1; // the hoop a shot goes to, or -1
   private held = -1; // seconds the shot has been held, -1 when it is not
   private shot: { fill: number; release: Release; age: number } | null = null; // the last shot let go of, and how long ago
@@ -227,8 +227,8 @@ export class Basketball implements System {
   /** What the meter on the screen shows (src/ui/shotMeter.ts), null when not playing. */
   get shotView(): ShotView | null {
     if (!this.playing) return null;
-    const p = this.walker.pose, h = this.court.hoops[this.lock], up = B.meterUi.midUp, held = this.held >= 0;
-    return { hoop: h && this.state !== "loose" ? h : null, points: shotPoints(this.ringM), fire: this.onFire, at: this.first ? null : { x: p.x, y: p.y + up, z: p.z },
+    const h = this.court.hoops[this.lock], held = this.held >= 0;
+    return { hoop: h && this.state !== "loose" ? h : null, points: shotPoints(this.ringM), fire: this.onFire, first: this.first,
       word: held ? "" : this.call?.text ?? this.shot?.release.verdict ?? "", good: !!this.call || this.shot?.release.verdict === "Perfect",
       meter: held ? { fill: this.held / M.sec, green: this.green, done: false } : this.shot && { fill: this.shot.fill, green: this.shotZone, done: true } };
   }

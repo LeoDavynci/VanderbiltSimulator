@@ -85,7 +85,7 @@ The GTA-style hook is stealing scooters and getting away with it, played for sla
 Every hoop on the map can be played, alone, on a laptop or a phone. Hoop positions are in `shared/basketballHoops.ts`: nine at fraternity and university houses, six in Fannie Mae Dees Park and one at the Rec Center.
 
 - **Start and stop.** E near a hoop puts a ball in the player's hands. E again puts it down. Riding, flying, web swing, tag, going indoors or walking far away ends it too.
-- **Shoot.** Face a hoop roughly and it is picked: a tag on it shows what the shot is worth. Hold the click (SHOOT on a phone) and a ring around the player fills. Let go in the green part and the ball goes in, from anywhere. Slightly off sometimes drops, further off misses short (early) or long (late). The green part is wide near the hoop and narrower far away, on the run and in the air. All in `src/sim/shotMeter.ts`.
+- **Shoot.** Face a hoop roughly and it is picked: a tag on it shows what the shot is worth. Hold the click (SHOOT on a phone) and a ring fills, to the right of the crosshair in third person and around it in first person. Let go in the green part and the ball goes in, from anywhere. Slightly off sometimes drops, further off misses short (early) or long (late). The green part is wide near the hoop and narrower far away, on the run and in the air. All in `src/sim/shotMeter.ts`.
 - **On fire.** Three baskets in a row light the ball and widen the green part until a miss.
 - **Dribble.** Right click (DRIBBLE on a phone). The same again picks the ball up, and a held click shoots off the dribble.
 - **Rebound.** Walking into the ball picks it up. E brings it back when it is far away.

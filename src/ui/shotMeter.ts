@@ -5,12 +5,12 @@ import type { V3 } from "../modes/snow";
 import type { Zone } from "../sim/shotMeter";
 import { el, uiRoot } from "./dom";
 
-/** What to draw. word: how the shot went. done: it has been let go. at: middle of the player, or null in first person. meter: null when no shot is on. */
-export interface ShotView { hoop: V3 | null; points: number; fire: boolean; at: V3 | null; word: string; good: boolean; meter: { fill: number; green: Zone; done: boolean } | null }
+/** What to draw. word: how the shot went. done: it has been let go. first: seen in first person. meter: null when no shot is on. */
+export interface ShotView { hoop: V3 | null; points: number; fire: boolean; first: boolean; word: string; good: boolean; meter: { fill: number; green: Zone; done: boolean } | null }
 
 const U = CONFIG.basketball.meterUi, NS = "http://www.w3.org/2000/svg", R = 50 - U.stroke / 2;
 
-/** The shot meter: a ring around the player that fills while a shot is held, with the green part to let go in, and a tag on the hoop the shot will go to. */
+/** The shot meter: a ring by the crosshair that fills while a shot is held, with the green part to let go in, and a tag on the hoop the shot will go to. */
 export class ShotMeter implements System {
   private readonly root = el("div", "u-shot", "", uiRoot());
   private readonly ring = document.createElementNS(NS, "svg");
@@ -46,9 +46,7 @@ export class ShotMeter implements System {
     this.ring.style.display = m ? "" : "none";
     this.word.hidden = !v.word;
     if (!m && !v.word) return;
-    const least = Math.min(w, h) * U.minShare, mid = v.at && put(v.at), side = cam.getDirection(Vector3.RightReadOnly).scale(U.radiusM);
-    const edge = v.at && put({ x: v.at.x + side.x, y: v.at.y + side.y, z: v.at.z + side.z });
-    const r = mid && edge ? Math.min(Math.min(w, h) * U.maxShare, Math.max(least, Math.hypot(edge.x - mid.x, edge.y - mid.y))) : least, x = mid?.x ?? w / 2, y = mid?.y ?? h / 2;
+    const r = Math.min(w, h) * U.share, x = w / 2 + (v.first ? 0 : r + U.gapPx), y = h / 2; // round the crosshair in first person, right of it in third, where the player is on its left
     this.ring.style.width = this.ring.style.height = `${(r * 2).toFixed(1)}px`;
     this.ring.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(-90deg)`; // fills from the top
     this.word.textContent = v.word;

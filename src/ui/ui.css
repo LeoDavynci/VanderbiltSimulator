@@ -965,7 +965,7 @@ body.is-title .u-speaker { display: none; }
 }
 body.is-touch #ui:has(> .s-character:not([hidden])) :is(.u-touch, .u-hud) { display: none; } /* opened from the game, its buttons would sit around the character */
 
-/* Basketball shot meter (src/ui/shotMeter.ts): a ring round the player, the word for the last shot, and the tag on the hoop. */
+/* Basketball shot meter (src/ui/shotMeter.ts): a ring by the crosshair, the word for the last shot, and the tag on the hoop. */
 .u-shot { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .u-shot > * { position: absolute; left: 0; top: 0; }
 .u-shot[hidden], .u-shot > [hidden] { display: none; }

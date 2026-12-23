@@ -3170,8 +3170,8 @@ export const CONFIG = {
     // moving, air, fire multiply it. Out of the green by less than closeBy the shot still drops dropChance of the time, landing dropM long; otherwise it goes
     // missM off plus perMeter for each whole meter of bad timing, up to maxM, and up to side of that sideways.
     meter: { sec: 0.95, center: 0.72, near: 0.17, far: 0.075, nearM: 2, farM: 9, moving: 0.7, air: 0.8, fire: 1.4, closeBy: 0.07, dropChance: 0.35, dropM: 0.12, missM: 0.26, perMeter: 2.6, maxM: 1.4, side: 0.4, showSec: 0.9 },
-    // The ring drawn round the player: centered midUp over the feet, radiusM wide, kept between two shares of the smaller side of the screen. stroke: of a ring 100 wide. tagTopPx: the tag on the hoop stays this far below the top of the screen.
-    meterUi: { midUp: 1.05, radiusM: 1.05, minShare: 0.12, maxShare: 0.3, stroke: 6, tagUp: 1.05, tagTopPx: 100, wordPx: 18 },
+    // The ring by the crosshair: its radius as a share of the smaller side of the screen, and gapPx from the crosshair in third person. stroke: of a ring 100 wide. tagTopPx: the tag on the hoop stays this far below the top of the screen.
+    meterUi: { share: 0.12, gapPx: 40, stroke: 6, tagUp: 1.05, tagTopPx: 100, wordPx: 18 },
     threeM: 6.75, // the three point line, college distance
     fire: { streak: 3, rate: 90, max: 80, lifeSec: 0.45, size: [0.2, 0.04] as const, up: 1.1, spread: 0.35, hot: [1, 0.62, 0.1] as const, cool: [0.85, 0.12, 0.02] as const, glow: [0.55, 0.16, 0.02] as const }, // baskets in a row that light the ball, and its flames
     // The hand meets the ball at handH over the feet and rides it up by about cushion before pushing it back down hard enough to return at returnSpeed.
