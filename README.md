@@ -1,8 +1,10 @@
 <div align="center">
 
+<img src="public/favicon.png" alt="Vanderbilt Simulator logo" width="112" />
+
 # Vanderbilt Simulator
 
-**An open-world comedy sandbox on a 1:1 scale Vanderbilt University campus, built for the browser.**
+**An open-world sandbox on a 1:1 scale of Vanderbilt University campus, built to run on browser and mobile**
 
 Walk, sprint, drive, swing from buildings, feed squirrels, play pickup sports, and explore walkable interiors across Nashville's campus with friends.
 
