@@ -1,5 +1,6 @@
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
+import { formatPoints } from "../net/kickBoard";
 import { el, uiRoot } from "./dom";
 
 const NS = "http://www.w3.org/2000/svg", R = 150, HALF = 45; // the sector: a quarter circle standing on its point, radius in drawing units, half angle in degrees
@@ -7,8 +8,8 @@ const at = (deg: number, r: number): string => { const a = (deg * Math.PI) / 180
 const slice = (from: number, to: number): string => `M 0 0 L ${at(from, R)} A ${R} ${R} 0 0 1 ${at(to, R)} Z`;
 const F = CONFIG.fieldGoal, RINGS = ["red", "orange", "yellow", "green"] as const, PARTY = 36; // pieces of confetti
 
-/** The field goal meter: a needle sweeping a quarter circle with the colored zone in the middle, the distance or the call, and the keys. */
-export function addKickHud(events: EventBus, calm: () => boolean): void {
+/** The field goal meter, a needle sweeping a quarter circle with the colored zone in the middle, and under it a bar on top of the hotbar like the disc golf one: the keys, the distance or the call, and the score. */
+export function addKickHud(events: EventBus, dock: HTMLElement, calm: () => boolean): void {
   const root = el("div", "u-kick", "", uiRoot());
   const svg = root.appendChild(document.createElementNS(NS, "svg"));
   const w = Math.sin((HALF * Math.PI) / 180) * R + 4;
@@ -24,11 +25,11 @@ export function addKickHud(events: EventBus, calm: () => boolean): void {
   const rings = RINGS.map((r) => shape(`u-kick-ring ${r}`, ""));
   shape("u-kick-ring perfect", slice(-HALF * F.perfect.half, HALF * F.perfect.half)); // the same width from anywhere
   const needle = ["u-kick-needle edge", "u-kick-needle"].map((cls) => shape(cls, `M 0 0 L 0 ${-R}`));
-  const title = el("div", "u-kick-title", "", root);
+  const bar = el("div", "u-panel u-disc u-kick-bar", "", dock), left = el("div", "u-disc-side", "", bar), mid = el("div", "u-disc-mid", "", bar), title = el("div", "u-disc-title", "", mid), hint = el("div", "u-disc-text", "", mid);
   title.setAttribute("role", "status");
-  const text = el("div", "u-kick-text", "", root), row = el("div", "u-kick-row", "", root);
-  const [kick] = ([["KeyE", "E", "Kick"], ["KeyL", "L", "Stop"]] as const).map(([code, key, label]) => {
-    const b = el("button", "u-btn", "", row);
+  const right = el("div", "u-disc-side right", "", bar), tally = el("div", "u-disc-score", "", right), score = el("b", "", "", tally), best = el("span", "", "", tally), text = el("div", "u-disc-text", "", right);
+  const [, kick] = ([["KeyL", "L", "Stop"], ["KeyE", "E", "Kick"]] as const).map(([code, key, label]) => {
+    const b = el("button", "u-btn", "", left);
     el("kbd", "", key, b);
     b.append(label);
     b.onpointerdown = (e) => e.stopPropagation();
@@ -39,15 +40,15 @@ export function addKickHud(events: EventBus, calm: () => boolean): void {
     };
     return b;
   });
-  root.hidden = true;
+  root.hidden = bar.hidden = true;
   let drawn = -1;
   events.on("kickView", ({ view: v }) => {
-    root.hidden = !v;
+    root.hidden = !v?.meter; // walking: leaves the middle of the screen to the tee up prompt
+    bar.hidden = !v;
     if (!v) return;
-    root.dataset.tone = v.tone;
+    bar.dataset.tone = v.tone;
     root.classList.toggle("live", v.live);
-    svg.toggleAttribute("hidden", !v.meter); // walking: leaves the middle of the screen to the tee up prompt
-    kick!.hidden = !v.live;
+    kick!.disabled = !v.live;
     if (v.zone !== drawn) { // each color is a pair of slices either side of the next one in, so they never stack up
       drawn = v.zone;
       RINGS.forEach((r, i) => {
@@ -56,8 +57,7 @@ export function addKickHud(events: EventBus, calm: () => boolean): void {
       });
     }
     for (const n of needle) n.setAttribute("transform", `rotate(${(HALF * v.needle).toFixed(2)})`);
-    if (title.textContent !== v.title) title.textContent = v.title;
-    if (text.textContent !== v.text) text.textContent = v.text;
+    for (const [node, words] of [[title, v.title], [hint, v.hint], [score, formatPoints(v.score)], [best, v.best ? `Best ${formatPoints(v.best)}` : "Score"], [text, v.text]] as const) if (node.textContent !== words) node.textContent = words;
   });
   events.on("fieldGoal", ({ what }) => { if (what === "perfect") celebrate(calm()); });
 }
