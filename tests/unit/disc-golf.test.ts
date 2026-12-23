@@ -180,6 +180,19 @@ describe("disc golf activity", () => {
       expect(g.state.told.filter((w) => w === "throw")).toHaveLength(2);
     } finally { g.end(); }
   });
+  it("shows the line the disc then takes", () => {
+    const g = game();
+    try {
+      g.tap("KeyE"); g.until(() => false, 1);
+      const inside = g.golf as unknown as { path(): { points: V3[] }; disc: Disc; state: string }, path = inside.path.bind(inside);
+      let end: V3 | undefined;
+      inside.path = () => { const way = path(); end = way.points.at(-1); return way; };
+      g.send("mousedown", { button: 0 }); g.until(() => false, 1.5); g.send("mouseup", { button: 0 }); // full power by now, so the last line is the throw
+      g.until(() => inside.state === "away" && (inside.disc.touched || inside.disc.state === "rest"));
+      expect(end!.z === K.tee.z).toBe(false);
+      expect(apart(inside.disc.p, end!)).toBeLessThan(1);
+    } finally { g.end(); }
+  });
   it("ends on L, Esc and when the player is busy, and gives the legs and the mouse back", () => {
     const g = game();
     try {
