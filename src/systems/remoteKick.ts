@@ -1,12 +1,11 @@
 import { CONFIG } from "../core/config";
-import { goalYaw, kickDistance, ringOf, toWorld, zoneHalf } from "../modes/kick";
+import { goalYaw, kickDistance, ringOf, toWorld, turfY, zoneHalf } from "../modes/kick";
 import type { KickEvent } from "../net/sports";
 import { Football } from "../props/football";
 import { KickFlight } from "../props/kickFlight";
 import type { RemotePlayer } from "./remotePlayer";
 import type { SportWorld } from "./remoteSports";
 
-const K = CONFIG.fieldGoal;
 type Fly = Extract<KickEvent, { a: "fly" }>;
 
 /** Another player's football: on its tee, then the same flight they see. The run up and the swing come with their pose. */
@@ -27,7 +26,7 @@ export class RemoteKick {
     if (e.a !== "fly") return;
     this.place(e);
     this.kick = e;
-    this.flight = new KickFlight(this.w.scene, e, e.seed, K.turfY, this.w.floorAt, this.w.walker.body);
+    this.flight = new KickFlight(this.w.scene, e, e.seed, turfY(e.end), this.w.floorAt, this.w.walker.body);
     const { v } = this.flight.f;
     if (!late) this.hear("kick", Math.hypot(v.x, v.y, v.z));
     for (let left = Math.min(late, CONFIG.remoteSports.catchUpSec); left > 0; left -= 0.1) this.flight.advance(Math.min(0.1, left));
@@ -35,7 +34,7 @@ export class RemoteKick {
 
   private place(e: Extract<KickEvent, { x: number }>): void {
     const post = toWorld(e.end, { x: 0, z: 0 });
-    this.football.frame(post.x, K.turfY, post.z, goalYaw(e.end));
+    this.football.frame(post.x, turfY(e.end), post.z, goalYaw(e.end));
     this.football.place(e);
   }
 

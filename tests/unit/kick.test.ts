@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { STADIUM_MASSING } from "../../shared/fitStadium";
 import { CONFIG } from "../../src/core/config";
 import { bounceOff, callOf, ENDS, goalYaw, inZone, kickDistance, kickVelocity, launch, needleAt, onField, stepFlight, sweepRate, teeProblem, toLocal, toWorld, yards, zoneHalf, type Flight, type Spot } from "../../src/modes/kick";
+import { kickCounts } from "../../src/net/kickBoard";
+import { parseKickOut } from "../../src/net/protocol";
 
 const K = CONFIG.fieldGoal, F = CONFIG.stadium.field;
 
@@ -12,7 +14,7 @@ function fly(s: Spot, needle: number): Flight & { high: number; sec: number } {
   return { ...f, high, sec };
 }
 const spots: Spot[] = [];
-for (let z = K.minM; z <= F.uEnd - F.uStart; z += 4) for (const slope of [-K.maxSlope, -0.5, 0, 0.3, K.maxSlope]) if (!teeProblem({ x: slope * z * 0.999, z: -z })) spots.push({ x: slope * z * 0.999, z: -z });
+for (let z = K.minM; z <= F.uEnd - F.uStart; z += 4) for (const slope of [-K.maxSlope, -0.5, 0, 0.3, K.maxSlope]) if (!teeProblem(1, { x: slope * z * 0.999, z: -z })) spots.push({ x: slope * z * 0.999, z: -z });
 
 describe("the field", () => {
   it("shares the stadium's bearing and puts both goals on their end lines, facing each other", () => {
@@ -28,13 +30,13 @@ describe("the field", () => {
   });
 
   it("lets you tee up anywhere back to the far end line, but not off the field, too close or too far to the side", () => {
-    expect(teeProblem({ x: 0, z: -K.haloM })).toBe("");
-    expect(teeProblem({ x: 0, z: -109 })).toBe("");
-    expect(teeProblem({ x: 0, z: -112 })).toContain("field");
-    expect(teeProblem({ x: 0, z: -8 })).toContain("back up");
-    expect(teeProblem({ x: 22, z: -16 })).toContain("angle");
-    expect(onField({ x: 27, z: -30 })).toBe(false);
-    expect(onField({ x: 27, z: -30 }, 5)).toBe(true);
+    expect(teeProblem(1, { x: 0, z: -K.haloM })).toBe("");
+    expect(teeProblem(1, { x: 0, z: -109 })).toBe("");
+    expect(teeProblem(1, { x: 0, z: -112 })).toContain("field");
+    expect(teeProblem(1, { x: 0, z: -8 })).toContain("back up");
+    expect(teeProblem(1, { x: 22, z: -16 })).toContain("angle");
+    expect(onField(1, { x: 27, z: -30 })).toBe(false);
+    expect(onField(1, { x: 27, z: -30 }, 5)).toBe(true);
     expect(yards(kickDistance({ x: 0, z: -45.72 }))).toBe(50);
   });
 });
@@ -124,5 +126,17 @@ describe("the flight", () => {
     expect(callOf({ result: "left", doink: null }, 43)).toContain("Wide left");
     expect(callOf({ result: "right", doink: "right" }, 43)).toContain("Doink");
     expect(callOf({ result: "short", doink: null }, 43)).toContain("Short");
+  });
+});
+
+describe("the practice field", () => {
+  it("takes kicks toward its own post, on its own turf, and the relay accepts them", () => {
+    const post = toWorld(2, { x: 0, z: 0 }), tee = toWorld(2, { x: 0, z: -40 });
+    expect(Math.sin(goalYaw(2) - Math.atan2(post.x - tee.x, post.z - tee.z))).toBeCloseTo(0, 6);
+    expect(teeProblem(2, { x: 0, z: -K.haloM })).toBe("");
+    expect(teeProblem(2, { x: 0, z: -K.hardestM })).toBe("");
+    expect(teeProblem(2, { x: 0, z: -90 })).toContain("field");
+    expect(parseKickOut(JSON.stringify({ t: "kick", end: 2, x: 0, z: -30, needle: 0 }))).not.toBeNull();
+    expect(kickCounts({ end: 2, x: 0, z: -30, needle: 0 }, toWorld(2, { x: 0, z: -30 }))).toBe(true);
   });
 });

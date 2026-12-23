@@ -1,3 +1,4 @@
+import type { Dash, DashRecords } from "../net/dashBoard";
 import { mayReceiveToken } from "../core/relayTrust";
 import { sphereContact, type V3 } from "../modes/snow";
 import { isMountedHit, isSlapHit } from "../player/mountedStrike";
@@ -61,6 +62,7 @@ export class Net implements System {
   onDiscBoard: (board: DiscScore[], top: DiscScore | null, record: boolean) => void = () => {};
   onRaceBoard: (route: string, board: RaceTime[], record: boolean) => void = () => {};
   onHoopBoard: (board: HoopScore[], top: HoopScore | null, record: boolean) => void = () => {};
+  onDashBoard: (board: DashRecords, record?: Dash) => void = () => {};
   /** What another player's ball or disc does, `ago` ms before now if we came in after it. Null: that player is gone. */
   onSport: (id: number, event: SportEvent | null, ago: number) => void = () => {};
   /** How far in the past the others are drawn, ms: what they do has to wait for it too. */
@@ -352,6 +354,9 @@ export class Net implements System {
     if (this.online) this.sendHit(id, yaw, 0);
   }
 
+  askDash(): void { if (this.online) this.ws!.send(JSON.stringify({ t: "tdask" })); }
+  startDash(dist: Dash): void { if (this.online) this.ws!.send(JSON.stringify({ t: "tdstart", dist })); }
+  postDash(dist: Dash, sec: number, token: string | null): void { if (this.online) this.ws!.send(JSON.stringify({ t: "tdtime", dist, sec, ...this.login(token) })); }
   askHoops(): void { if (this.online) this.ws!.send(JSON.stringify({ t: "bask" })); }
   postHoops(points: number, token: string | null): void { if (this.online) this.ws!.send(JSON.stringify({ t: "bscore", points, ...this.login(token) })); }
   askKicks(start = false): void { if (this.online) this.ws!.send(JSON.stringify({ t: "kask", ...(start ? { start } : {}) })); }
@@ -507,6 +512,7 @@ export class Net implements System {
     if (m.t === "kboard") { this.onKickBoard(m.board, m.top); return; }
     if (m.t === "dboard") { this.onDiscBoard(m.board, m.top, m.record === true); return; }
     if (m.t === "rboard") { this.onRaceBoard(m.route, m.board, m.record === true); return; }
+    if (m.t === "tdboard") { this.onDashBoard(m.board, m.record); return; }
     if (m.t === "bboard") { this.onHoopBoard(m.board, m.top, m.record === true); return; }
     if (m.t === "unsent") { this.onUnsent(); return; }
     if (m.t === "tag") { this.onTag(m.game, m.left ?? 0, m.loser); return; }

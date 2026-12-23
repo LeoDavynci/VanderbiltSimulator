@@ -1140,6 +1140,8 @@ export const CONFIG = {
     clearings: [
       // The Rec Center half court: the lidar read its hoop as a 3.2 m tree (shared/basketballHoops.ts).
       { grid: 6.1, u: [-1012.5, -1008.5], w: [-488, -484.5] },
+      { grid: 6.1, u: [-936, -906], w: [-602, -588.4] }, // nothing in front of the track jumbotron
+      { grid: 6.1, u: [-988, -972], w: [-572, -556] }, // the lidar read the throwing cage's net as a tree
       // Stevenson: the walk between Chemistry and Mathematics and on past the round building stays open (IMG_5732, IMG_5734).
       { grid: 5.5, u: [-332, -319.5], w: [113, 153.5] }, { grid: 5.5, u: [-326.6, -320.8], w: [76, 113] }, { grid: 5.5, u: [-372.5, -360.3], w: [116, 137] },
       // Hawkins Field, the Jess Neely greenway and the tennis courts as rebuilt: 2022 lidar and survey trees that stood on the old stands,
@@ -2088,10 +2090,18 @@ export const CONFIG = {
     ring: { color: [0.24, 0.86, 0.52], height: 1.1, radius: 4, farWidth: 0, sink: 0.2 },
     beam: { color: [0.24, 0.86, 0.52], height: 220, radius: 2.2, farWidth: 0.004, sink: 2 },
   },
+  // Dashes on the track (shared/track.ts, src/systems/trackDash.ts). Meters, seconds.
+  dash: {
+    ring: { color: [1, 0.36, 0.45], height: 0.9, radius: 2, farWidth: 0, sink: 0.2 }, showM: 250, // the start rings, this wide and drawn this near
+    ringLane: 4, // the lane the start rings are in
+    countSec: 3, backM: 0.3, stepSpeed: 6, steerRate: 6, gazeRate: 5, // the walk to the line during the count
+    maxAvgMps: 13, slackSec: 3, relayReachM: 30, // what the relay counts: fastest average, clock difference, and how near the line the runner must be
+  },
   // Field goals at FirstBank Stadium (src/modes/kick.ts, src/systems/fieldGoal.ts). The posts themselves are stadium.field. Meters, seconds, radians.
   fieldGoal: {
     grid: 9.2, // bearing of the field, the same as STADIUM_MASSING.grid
     turfY: -6.62, // world height of the turf, for the halos: the terrain under it is lower
+    practiceTurfY: -0.81, // the same on the John Rich practice field: its terrain, level within 0.2 m
     haloM: 25, // how far out from the posts the halo lies
     halo: { color: [1, 0.78, 0.2], height: 1.1, radius: 4, farWidth: 0, sink: 0.2 }, showM: 400, // the race's ring in gold, drawn this near
     minM: 14, maxSlope: 1.2, leaveM: 12, // closest kick, sideways per meter out at the sharpest angle, and how far off the field ends it
@@ -2425,7 +2435,7 @@ export const CONFIG = {
     discoverBanner: { inSec: 0.8, holdSec: 2.6, outSec: 1.2 }, // a newly found place's name fades in at the top center, holds, then fades out
     sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
     minimapPx: 160, minimapRadiusM: 90, minimapMobileSec: 0.1, mapZoomMax: 14, mapLabelZoom: 3.6, mapNamesBarM: 50, // building names show once the scale bar reads this or less
-    sportColors: { fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b" }, // sport rings on the maps; speed runs use race.color
+    sportColors: { fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73" }, // sport rings on the maps; speed runs use race.color
      mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, mobile redraw interval, full map resolution, how close counts as "at" a place
     // HUD minimap: size multiplier (the view grows with it, so meters per pixel do not change), corner radius as a share of the half size (1 is a circle, 0 a square), zoom limits and the factor per key press (1 shows the base radius)
     minimapScale: 1.3, minimapCorner: 0.2, minimapZoom: { min: 0.5, max: 3, step: 1.25 },

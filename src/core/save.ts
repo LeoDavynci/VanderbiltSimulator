@@ -49,6 +49,7 @@ export interface SaveData {
   statsOwner?: string; // the account id these counters and finds were last combined with
   bestRunSec?: number;
   bestSnowScore?: number;
+  dashBest?: Partial<Record<100 | 200 | 400 | 800, number>>; // your best track dash for each distance, seconds
   bestBasketball?: number; // most points in a row without a miss
   longestKickYd?: number; // longest field goal made at FirstBank Stadium
   discTop25?: { pts: number; sec: number }; // your best round of disc golf since targets came within 25 m

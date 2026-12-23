@@ -1,5 +1,6 @@
 // Field goal math: the swing meter, the kick it makes, the ball's flight and what counts as good. Pure.
 // Local axes, seen by the kicker: +x right, +y up from the turf, +z toward the goal, whose posts stand on z = 0. The ball is teed at z < 0.
+import { PRAC_GOAL } from "../../shared/fitRecFields";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import { stepBall, type V3 } from "./snow";
@@ -10,31 +11,38 @@ const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 export interface Spot { x: number; z: number }
-/** Which end's posts: 1 the north ones, -1 the south ones. */
-export type End = 1 | -1;
-export const ENDS: readonly End[] = [1, -1];
+/** Which posts: 1 the stadium's north ones, -1 its south ones, 2 the John Rich practice field's. */
+export type End = 1 | -1 | 2;
+export const ENDS: readonly End[] = [1, -1, 2];
 
 const midW = (F.wWest + F.wEast) / 2;
-const goalU = (end: End): number => (end === 1 ? F.uEnd : F.uStart);
-/** Yaw that looks straight at an end's posts. */
-export const goalYaw = (end: End): number => (K.grid * Math.PI) / 180 + (end === 1 ? 0 : Math.PI);
+const STADIUM = { grid: K.grid, w: midW, halfW: (F.wEast - F.wWest) / 2, length: F.uEnd - F.uStart, turfY: K.turfY };
+/** Each goal: the middle of its goal line (grid u, w), which way along u it is kicked at (dir), and the field behind the kicker. */
+const GOALS = {
+  [1]: { ...STADIUM, u: F.uEnd, dir: 1 },
+  [-1]: { ...STADIUM, u: F.uStart, dir: -1 },
+  [2]: { ...PRAC_GOAL, turfY: K.practiceTurfY, dir: 1 },
+} as const;
+export const turfY = (end: End): number => GOALS[end].turfY;
+/** Yaw that looks straight at a goal's posts. */
+export const goalYaw = (end: End): number => (GOALS[end].grid * Math.PI) / 180 + (GOALS[end].dir === 1 ? 0 : Math.PI);
 
 export function toWorld(end: End, s: Spot): Spot {
-  const [x, z] = gridPoint(K.grid, goalU(end) + end * s.z, midW + end * s.x);
+  const g = GOALS[end], [x, z] = gridPoint(g.grid, g.u + g.dir * s.z, g.w + g.dir * s.x);
   return { x, z };
 }
 export function toLocal(end: End, p: Spot): Spot {
-  const [u, w] = toGrid(K.grid, p.x, p.z);
-  return { x: (w - midW) * end, z: (u - goalU(end)) * end };
+  const g = GOALS[end], [u, w] = toGrid(g.grid, p.x, p.z);
+  return { x: (w - g.w) * g.dir, z: (u - g.u) * g.dir };
 }
 
-/** On the turf, or within margin meters of it. */
-export const onField = (s: Spot, margin = 0): boolean =>
-  Math.abs(s.x) <= (F.wEast - F.wWest) / 2 + margin && s.z <= margin && s.z >= F.uStart - F.uEnd - margin;
+/** On that goal's turf, or within margin meters of it. */
+export const onField = (end: End, s: Spot, margin = 0): boolean =>
+  Math.abs(s.x) <= GOALS[end].halfW + margin && s.z <= margin && s.z >= -GOALS[end].length - margin;
 
 /** Why the ball cannot be teed here, or "" when it can. */
-export const teeProblem = (s: Spot): string =>
-  !onField(s) ? "Step onto the field" : s.z > -K.minM ? "Too close, back up" : Math.abs(s.x / s.z) > K.maxSlope ? "Too sharp an angle, move to the middle" : "";
+export const teeProblem = (end: End, s: Spot): string =>
+  !onField(end, s) ? "Step onto the field" : s.z > -K.minM ? "Too close, back up" : Math.abs(s.x / s.z) > K.maxSlope ? "Too sharp an angle, move to the middle" : "";
 
 export const kickDistance = (s: Spot): number => Math.hypot(s.x, s.z);
 export const yards = (m: number): number => Math.round(m / YARD);

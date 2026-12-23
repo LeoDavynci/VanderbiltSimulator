@@ -44,7 +44,7 @@ describe("what is told", () => {
     const bad: object[] = [
       {}, { g: "golf" }, { g: "ball" }, { g: "ball", a: "take" }, { g: "ball", a: "take", how: "steal" }, { g: "ball", a: "shoot" }, { g: "ball", a: "shoot", hoop: 1.5 }, { g: "ball", a: "shoot", hoop: 999 },
       { ...fly, p: null }, { ...fly, p: { x: 1, y: 2 } }, { ...fly, p: { ...p, x: 1e6 } }, { ...fly, p: { ...p, y: "2" } }, { ...fly, v: { x: 900, y: 0, z: 0 } }, { ...fly, v: { x: null, y: 0, z: 0 } },
-      { ...kick, end: 2 }, { ...kick, z: -2 }, { ...kick, z: -900 }, { ...kick, x: 80 }, { ...kick, needle: 1.01 }, { ...kick, seed: -1 }, { ...kick, seed: 1.5 }, { ...kick, needle: null },
+      { ...kick, end: 3 }, { ...kick, z: -2 }, { ...kick, z: -900 }, { ...kick, x: 80 }, { ...kick, needle: 1.01 }, { ...kick, seed: -1 }, { ...kick, seed: 1.5 }, { ...kick, needle: null },
       { ...disc, hole: 0 }, { ...disc, hole: 10 }, { ...disc, dir: { x: 0, y: 0, z: 5 } }, { ...disc, power: 1.1 }, { ...disc, tilt: -2 }, { ...disc, age: -1 }, { ...disc, a: "hit" }, { ...disc, a: "spin" },
     ];
     for (const e of bad) expect(parse(e), JSON.stringify(e)).toBeUndefined();
