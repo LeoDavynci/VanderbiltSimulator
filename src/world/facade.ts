@@ -4,8 +4,8 @@ import { paintCourtBrick } from "./warrenBrick";
 import { CONFIG } from "../core/config";
 
 import { drawGarlandMasonry } from "./garlandMasonry";
-import { facadeId, masonryTexture, wallPalette, type FacadeKey, type WallKind, type WindowStyle } from "./facadeKeys";
-export { facadeId, facadeKey, masonryTexture, wallPalette, type FacadeKey, type TrimKind, type WallKind, type WindowStyle } from "./facadeKeys";
+import { facadeId, isUniformBrick, masonryTexture, wallPalette, type FacadeKey, type WallKind, type WindowStyle } from "./facadeKeys";
+export { facadeId, facadeKey, isUniformBrick, masonryTexture, wallPalette, type FacadeKey, type TrimKind, type WallKind, type WindowStyle } from "./facadeKeys";
 
 const F = CONFIG.facade;
 const FS = CONFIG.facadeStyles;
@@ -97,7 +97,29 @@ function drawGlow(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, sty
   });
 }
 
+function drawUniformBrick(ctx: CanvasRenderingContext2D, size: number, r: () => number): void {
+  const pal = F.palette.brick_kirkland, cell = size / F.tileBays;
+  const { courses, bricksPerBay, mortarSize, shadeStart, shadeStep, shades: count } = F.uniformBrick;
+  const h = cell / courses, w = cell / bricksPerBay, joint = Math.max(1, h * mortarSize);
+  const shades = Array.from({ length: count }, (_, i) => css(pal.base, shadeStart + shadeStep * i));
+  ctx.fillStyle = css(pal.line);
+  ctx.fillRect(0, 0, size, size);
+  for (let row = 0; row < courses * F.tileBays; row++) {
+    const start = -(row % 2) * w / 2;
+    for (let col = 0; col < bricksPerBay * F.tileBays; col++) {
+      const x = start + w * col;
+      ctx.fillStyle = shades[Math.floor(r() * shades.length)]!;
+      ctx.fillRect(x, row * h, w - joint, h - joint);
+      if (x < 0) ctx.fillRect(x + size, row * h, w - joint, h - joint);
+    }
+  }
+}
+
 function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: () => number): void {
+  if (isUniformBrick(k.wall)) {
+    drawUniformBrick(ctx, size, rng(F.uniformBrick.seed));
+    return;
+  }
   const pal = wallPalette(k.wall), cell = size / F.tileBays;
   // Shared substrate for glazed bays and their window-free counterparts.
   ctx.fillStyle = css(pal.base);
@@ -598,7 +620,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     ctx.fillStyle = css(trim, arched ? 0.92 : 1);
     if (k.style === "wilson") {
       // The limestone key breaks up a brick lintel above a recessed bronze frame.
-      ctx.fillStyle = css(F.palette.brick_wilson.base, 0.84);
+      ctx.fillStyle = css(wallPalette(k.wall).base, 0.84);
       ctx.fillRect(ox + wx - fr, oy + wy - 2 * fr, ww + 2 * fr, wh + 3 * fr);
       ctx.fillStyle = css(trim);
       const center = ox + wx + ww / 2;
@@ -643,7 +665,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       }
     } else if (k.style === "wilson") {
       const mid = ox + wx + ww / 2, top = oy + wy, apex = top + wh * 0.26;
-      ctx.strokeStyle = css(F.palette.brick_wilson.base, 0.63);
+      ctx.strokeStyle = css(wallPalette(k.wall).base, 0.63);
       ctx.lineWidth = Math.max(1, fr * 0.38);
       ctx.beginPath();
       ctx.moveTo(mid, top);
@@ -749,30 +771,42 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
 /** One lit material per facade kind, created on first use. */
 export class FacadeMaterials {
   private cache = new Map<string, StandardMaterial>();
+  private uniformTexCache = new Map<string, DynamicTexture>();
   constructor(private scene: Scene) {}
 
   get(k: FacadeKey): StandardMaterial {
     const id = facadeId(k);
     let m = this.cache.get(id);
     if (m) return m;
+    const uniform = isUniformBrick(k.wall);
     const masonry = masonryTexture(k.wall);
-    const size = masonry?.size ?? F.texSize;
-    const tex = new DynamicTexture(`facade_${id}`, size, this.scene, true);
-    const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
+    const size = uniform ? F.texSize : (masonry?.size ?? F.texSize);
+    const uScale = masonry ? (uniform ? masonry.width / (F.bayWidth * F.tileBays) : 1) : 1 / F.tileBays;
+    const vScale = masonry ? (uniform ? masonry.height / (F.floorHeight * F.tileBays) : 1) : 1 / F.tileBays;
+    const plainUniform = uniform && (!!masonry || k.style === "none");
     const styles = masonry || k.style === "none" ? [] : bayStyles(baySeed(id));
     if (k.wall === "stadium_glass" || k.wall === "stadium_charcoal" || k.wall === "cat_glass" || k.wall === "cat_tower" || k.wall === "wesley_garage" || k.wall === "kimpton_glass" || k.wall === "we2525_stone" || k.wall === "adelicia_glass") for (const s of styles) { s.blind = 0; s.curtain = false; s.dark = false; }
-    if (k.wall === "brick_warren") paintCourtBrick(ctx, false);
-    else if (masonry && k.wall !== "greek_west_stone") drawMasonry(ctx, k.wall);
-    else draw(ctx, k, size, styles);
-    uploadOnce(tex);
-    tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
-    tex.uScale = tex.vScale = masonry ? 1 : 1 / F.tileBays;
-    tex.anisotropicFilteringLevel = (this.scene.metadata as { maxAnisotropy?: number } | null)?.maxAnisotropy ?? 8;
+    const scaleKey = `${uScale}:${vScale}`;
+    let tex = plainUniform ? this.uniformTexCache.get(scaleKey) : undefined;
+    if (!tex) {
+      tex = new DynamicTexture(plainUniform ? `facade_uniform_brick_${scaleKey}` : `facade_${id}`, size, this.scene, true);
+      const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
+      if (plainUniform) drawUniformBrick(ctx, size, rng(F.uniformBrick.seed));
+      else if (k.wall === "brick_warren") paintCourtBrick(ctx, false);
+      else if (masonry && k.wall !== "greek_west_stone") drawMasonry(ctx, k.wall);
+      else draw(ctx, k, size, styles);
+      uploadOnce(tex);
+      tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
+      tex.uScale = uScale;
+      tex.vScale = vScale;
+      tex.anisotropicFilteringLevel = (this.scene.metadata as { maxAnisotropy?: number } | null)?.maxAnisotropy ?? 8;
+      if (plainUniform) this.uniformTexCache.set(scaleKey, tex);
+    }
     m = new StandardMaterial(`facadeMat_${id}`, this.scene);
     m.diffuseTexture = tex;
     m.specularColor = new Color3(0.05, 0.05, 0.05);
     this.cache.set(id, m);
-    if (k.wall === "brick_warren" && !isLite(this.scene) && this.scene.getEngine().getCaps().standardDerivatives) {
+    if (k.wall === "brick_warren" && !uniform && !isLite(this.scene) && this.scene.getEngine().getCaps().standardDerivatives) {
       const bump = new DynamicTexture("courtBrickNormal", size, this.scene, true);
       paintCourtBrick(bump.getContext() as unknown as CanvasRenderingContext2D, true);
       uploadOnce(bump);

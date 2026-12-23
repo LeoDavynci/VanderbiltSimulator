@@ -16,7 +16,7 @@ import { addSitedWalls, facadeGround } from "./buildingFacadeGrade";
 import { doorOpening, type FacadeOpening } from "./buildingFacadeOpenings";
 import { packMesh, type CachedBuildingChunk } from "./chunkCache";
 import { addBronzeTree } from "./bronzeTree";
-import { facadeId, facadeKey, masonryTexture, wallPalette, type FacadeKey } from "./facadeKeys";
+import { facadeId, facadeKey, isUniformBrick, masonryTexture, wallPalette, type FacadeKey } from "./facadeKeys";
 import { separateCoplanar } from "./coplanarFix";
 import { levelTiles, packPlain } from "./levelTiles";
 import { addFarFields } from "./farFields";
@@ -146,7 +146,7 @@ function* buildingSteps(walls: MeshData, roofs: MeshData, b: BuildingJson, spec:
     const source = wall ? facadeKey(wall, spec?.trim ?? "limestone", spec?.family) : key;
     return wallsFor({ ...source, style: "none" });
   });
-  const facade = { blankFor, brickWall: key.wall.startsWith("brick_") || key.wall === "var_house_brick", solidColumn, blocked: solidColumn, groundAt, foundation: [...wallPalette(key.wall).base, 1], window: { ...CONFIG.facadeStyles.window[key.style], style: key.style }, entrances,
+  const facade = { blankFor, brickWall: isUniformBrick(key.wall), solidColumn, blocked: solidColumn, groundAt, foundation: [...wallPalette(key.wall).base, 1], window: { ...CONFIG.facadeStyles.window[key.style], style: key.style }, entrances,
     textureMeters: masonryTexture(key.wall),
     wallsFor: (wall: string) => {
       const alt = facadeKey(wall, spec?.trim ?? "limestone", spec?.family);

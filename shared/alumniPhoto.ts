@@ -5,10 +5,10 @@ export function alumniPhotoDetails(): Slab[] {
   const parts: Slab[] = [];
   const span = (c: number, width: number): [number, number] => [c - width / 2, c + width / 2];
   function wall(axis: "u" | "w", face: number, center: number, direction: 1 | -1 = 1) {
-    return (x: number, y0: number, width: number, h: number, back: number, front: number, tone: SlabTone, turn = 0) => {
+    return (x: number, y0: number, width: number, h: number, back: number, front: number, tone: SlabTone, turn = 0, brickTop?: true) => {
       const d: [number, number] = direction > 0 ? [face + back, face + front] : [face - front, face - back];
       const rect = axis === "w" ? { u: span(center + direction * x, width), w: d } : { u: d, w: span(center - direction * x, width) };
-      parts.push({ ...rect, y0, h, tone, turn, ...(tone === "alumniBrick" && !turn ? { facade: "brick_alumni_lawn_plain" } : {}) });
+      parts.push({ ...rect, y0, h, tone, turn, ...(brickTop ? { brickTop } : tone === "alumniBrick" && !turn ? { facade: "brick_alumni_lawn_plain" } : {}) });
     };
   }
   type Face = ReturnType<typeof wall>;
@@ -71,7 +71,8 @@ export function alumniPhotoDetails(): Slab[] {
     east(0, 5.78, 1.74, 4.99, .1, .84, "alumniBrick");
     lights(east, 0, 6.55, 1.78, 3.35, 2, .84);
     east(0, 10.39, 1.96, .12, .09, .97, "stone");
-    east(0, 10.76, 1.91, .1, .11, .94, "iron");
+    east(0, 10.72, 1.78, .06, .10, .86, "alumniBrick", 0, true);
+    east(0, 10.78, 1.91, .1, .11, .94, "limestone");
     east(0, 9.94, 4.49, 1.13, -.6, .19, "alumniBrick");
     east(0, 11.07, 4.53, .09, -.6, .22, "stone");
 
@@ -97,7 +98,13 @@ export function alumniPhotoDetails(): Slab[] {
     }
     lights(bay, 0, 2.3, 3.68, 2.25, 5, .9);
     lights(bay, 0, 6.1, 3.68, 3.35, 5, .9);
-    bay(0, 10.62, 3.85, .11, 0, .98, "iron");
+    bay(0, 10.60, 3.84, .06, .01, .90, "alumniBrick", 0, true);
+    bay(0, 10.60, 5.10, .06, .01, .38, "alumniBrick", 0, true);
+    bay(0, 10.68, 3.94, .11, .76, .98, "limestone");
+    for (const s of [-1, 1]) {
+      bay(s * 2.21, 10.60, 1.18, .06, .31, .56, "alumniBrick", -s * 52, true);
+      bay(s * 2.21, 10.68, 1.26, .11, .26, .62, "limestone", -s * 52);
+    }
     bay(0, 2.08, 4.01, .18, .87, 1.08, "limestone");
     bay(0, 9.53, 3.94, .12, .88, 1.05, "limestone");
   }
@@ -126,8 +133,9 @@ export function alumniPhotoDetails(): Slab[] {
       draw(x, 5.48, 2.91, .17, .11, 1.18, "stone");
       draw(x, 6.32, 2.58, .14, .15, 1.13, "limestone");
       draw(x, 9.48, 2.65, .15, .12, 1.14, "limestone");
-      draw(x, 10.43, 2.67, .09, .12, 1.08, "iron");
-      draw(x, 9.79, .075, .86, 1, 1.12, "iron");
+      draw(x, 10.40, 2.48, .06, .10, 1.02, "alumniBrick", 0, true);
+      draw(x, 10.40, 3.24, .06, .10, .46, "alumniBrick", 0, true);
+      draw(x, 10.48, 2.58, .10, .88, 1.12, "limestone");
       lights(draw, x, 6.43, 2.44, 3.01, 3, 1.01);
       for (const k of [-1, 0, 1]) {
         draw(x + k * .86, 5.06, .25, .2, .1, .64, "stone");
@@ -135,6 +143,8 @@ export function alumniPhotoDetails(): Slab[] {
       }
       for (const k of [-1, 1]) {
         draw(x + k * 1.44, 5.65, 1.04, 4.81, .44, .7, "alumniBrick", -k * 58);
+        draw(x + k * 1.44, 10.40, 1.06, .06, .44, .72, "alumniBrick", -k * 58, true);
+        draw(x + k * 1.44, 10.48, 1.18, .10, .44, .80, "limestone", -k * 58);
         draw(x + k * 1.56, 6.42, 1.05, 3.09, .55, .73, "stone", -k * 58);
         draw(x + k * 1.67, 6.57, .79, 2.78, .67, .74, "glass", -k * 58);
         draw(x + k * 1.69, 8.15, .8, .085, .71, .76, "limestone", -k * 58);

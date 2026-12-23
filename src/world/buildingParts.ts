@@ -24,7 +24,7 @@ export function pointInRing(x: number, z: number, ring: readonly Pt[]): boolean 
 }
 
 /** Box rotated by yaw. An optional side emits only the requested local X face. */
-export function addBox(m: MeshData, cx: number, y0: number, cz: number, sx: number, sy: number, sz: number, yaw: number, c: Rgba, sideX?: -1 | 1, finish?: WallFinish): void {
+export function addBox(m: MeshData, cx: number, y0: number, cz: number, sx: number, sy: number, sz: number, yaw: number, c: Rgba, sideX?: -1 | 1, finish?: WallFinish, topFinish?: boolean): void {
   const s = Math.sin(yaw), co = Math.cos(yaw);
   const rx = (lx: number, lz: number) => cx + lx * co + lz * s;
   const rz = (lx: number, lz: number) => cz - lx * s + lz * co;
@@ -42,7 +42,16 @@ export function addBox(m: MeshData, cx: number, y0: number, cz: number, sx: numb
   ] : [sideFaces[sideX === 1 ? 0 : 1]!];
   for (const f of faces) {
     const n: V = [f.n[0] * co + f.n[2] * s, f.n[1], -f.n[0] * s + f.n[2] * co];
-    if (finish && !n[1]) {
+    if (finish && (!n[1] || (topFinish && n[1] > 0.5))) {
+      if (n[1] > 0.5) {
+        const ids = f.q.map(([lx, y, lz]) => {
+          const px = rx(lx, lz), pz = rz(lx, lz);
+          return vert(finish.data, [px, y, pz], n, [px / finish.width, pz / finish.height]);
+        });
+        tri(finish.data, ids[0]!, ids[1]!, ids[2]!, n);
+        tri(finish.data, ids[0]!, ids[2]!, ids[3]!, n);
+        continue;
+      }
       addWallFace(finish, f.q.map(([lx, y, lz]) => [rx(lx, lz), y, rz(lx, lz)]), n);
       continue;
     }

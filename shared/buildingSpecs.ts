@@ -90,7 +90,7 @@ export interface SpiralStair { u: number; w: number; inner: number; outer: numbe
 export interface SlabSeat { face: "+u" | "-u" | "+w" | "-w"; height?: number }
 // only (opt-in, Garland Hall): draw just this side of the slab, two triangles, no growth. With mirror that side goes into the reflective
 // glass layer: clear is its opacity at right angles, calm 0..0.9 how much weaker than the default the reflection is.
-export interface Slab { only?: SlabSeat["face"]; mirror?: { clear: number; calm?: number }; sit?: SlabSeat; ashlar?: true; onGround?: true; rise?: number; u: [number, number]; w: [number, number]; y0?: number; h: number; turn?: number; brick?: boolean; tone?: SlabTone; cap?: boolean; capTone?: SlabTone; facadeGrade?: boolean; foundation?: true; faceW?: -1 | 1; facade?: string; checker?: { tone: SlabTone; nu: number; nw: number } }
+export interface Slab { only?: SlabSeat["face"]; mirror?: { clear: number; calm?: number }; sit?: SlabSeat; ashlar?: true; onGround?: true; rise?: number; u: [number, number]; w: [number, number]; y0?: number; h: number; turn?: number; brick?: boolean; brickTop?: true; tone?: SlabTone; cap?: boolean; capTone?: SlabTone; facadeGrade?: boolean; foundation?: true; faceW?: -1 | 1; facade?: string; checker?: { tone: SlabTone; nu: number; nw: number } }
 // Entrance stair faces +u by default. Axis "w" faces +w, and flip reverses it. Rise is the total climb.
 // Bare drops the side walls, for a flight whose landing another flight turns off. Risers fixes the step count of a fitted (y0) flight.
 // y0 sets the foot above the building base when the flight meets a fitted landing. Trim adds newels and rails.

@@ -48,6 +48,7 @@ import { addSpiralStair } from "./spiralStair";
 import { addMansardDormer, addMansardRoof, addTurretRoof } from "./buildingMansard";
 import { addStadiumBowl } from "./stadiumBowl";
 import { addCurtainGable, addRoofStrips } from "./recCenterParts";
+import { isUniformBrickTone } from "./facadeKeys";
 
 const F = CONFIG.facade;
 const K = CONFIG.landmarkParts;
@@ -743,11 +744,11 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     const plinth = v.y0 === undefined && !solid ? Math.max(0, Math.min(mass.baseH ?? M.baseH, occupiedHeight - F.minWindowBand - F.gradeClearance)) : 0;
     const alt = v.facade ? facade.wallsFor?.(v.facade) : undefined; // per-volume wall kind, drawn into its own mesh
     const textureMeters = alt ? alt.textureMeters : facade.textureMeters;
-    if (v.openCrown && ring === belfryRing) addBelfryCrown(roofs, ring, bottom, eaveY, earcut);
+    if (v.openCrown && ring === belfryRing) addBelfryCrown(roofs, ring, bottom, eaveY, earcut, brickFinish);
     else if (v.openCrown) addOpenLantern(roofs, ring, bottom, eaveY, earcut);
     else if (v.crown) addStoneCrown(roofs, ring, bottom, eaveY, earcut);
-    else if (v.towerLights) addBelfryShaft(roofs, ring, belfryRing ?? ring, bottom, start, eaveY, earcut);
-    else if (v.solidWall === "brick" && brickFinish) addWalls(brickFinish.data, ring, bottom, eaveY, F.bayWidth, floorH, false, { slope, textureMeters: brickFinish, cuts, earcut });
+    else if (v.towerLights) addBelfryShaft(roofs, ring, belfryRing ?? ring, bottom, start, eaveY, earcut, brickFinish);
+    else if ((v.solidWall === "brick" || isUniformBrickTone(v.solidWall)) && brickFinish) addWalls(brickFinish.data, ring, bottom, eaveY, F.bayWidth, floorH, false, { slope, textureMeters: brickFinish, cuts, earcut });
     else if (solid) addWalls(roofs, ring, bottom, eaveY, mass.bayWidth ?? F.bayWidth, floorH, false, { slope, color: solid, cuts, earcut });
     else if (textureMeters) addWalls(alt?.data ?? walls, ring, bottom, eaveY, F.bayWidth, floorH, false, { slope, textureMeters, cuts, earcut });
     const windows: FacadeOpening[] = [];
@@ -795,7 +796,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     const rc = M.tones[v.roofColor ?? "slate"];
     if (v.roof === "gable") {
       const plan = volumePlan(mass.grid, v), ridge = v.ridge ?? 4;
-      const finish = v.gableTone || v.gableGlazing ? undefined : (v.solidWall === "brick" ? brickFinish : collegeFinish) ??
+      const finish = (v.gableTone && !isUniformBrickTone(v.gableTone)) || v.gableGlazing ? undefined : (v.solidWall === "brick" || isUniformBrickTone(v.solidWall) ? brickFinish : collegeFinish) ??
         (textureMeters ? {data:alt?.data ?? walls,...textureMeters,originY:0} :
           upperBlank ? {data:upperBlank,width:v.bayWidth ?? mass.bayWidth ?? F.bayWidth,height:floorH} : undefined);
       addSeamGableRoof(roofs, plan, eaveY, ridge, rc, !v.smoothRoof && !v.plainRoof, mass.closedEaves, !!facade.textureMeters && !v.plainRoof, // plainRoof: opt-in, no slate tiles on very large roofs
@@ -1029,9 +1030,11 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   for (const g of mass.curtainGables ?? []) addCurtainGable(roofs, mass.grid, g, baseY); // opt-in glazed gable ends (Recreation Center)
   if (mass.waveRoof) addWaveRoof(roofs, mass.grid, baseY, mass.waveRoof);
   if (mass.roofStrips) addRoofStrips(roofs, mass.grid, mass.roofStrips, baseY); // opt-in roof slots (Recreation Center)
-  for (const g of mass.parapetGables ?? []) { // opt-in masonry parapet gables (Garland Hall)
+  for (const g of mass.parapetGables ?? []) { // opt-in masonry parapet gables (Garland Hall, Neely Auditorium)
     const p = featureWindowFace(mass.grid, { u: g.u, w: g.w, axis: g.axis, flip: g.flip, y: g.eave, width: g.width, height: 0 }, baseY);
-    addParapetGable(roofs, p.x, p.z, p.nx, p.nz, p.y, g, M.tones[g.tone ?? "garlandGableBrick"], M.tones.limestone, g.facade ? facade.wallsFor?.(g.facade) : undefined);
+    const gTone = g.tone ?? "garlandGableBrick";
+    const gSkin = g.facade ? facade.wallsFor?.(g.facade) : isUniformBrickTone(gTone) && brickFinish ? { data: brickFinish.data, textureMeters: { width: brickFinish.width, height: brickFinish.height, originY: brickFinish.originY } } : undefined;
+    addParapetGable(roofs, p.x, p.z, p.nx, p.nz, p.y, g, M.tones[gTone], M.tones.limestone, gSkin);
   }
   for (const g of mass.gabledWalls ?? []) { // opt-in brick walls with angular openings (Benton Chapel, Divinity cloister)
     yield;
@@ -1101,7 +1104,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
       addSlabSide(target, cx, baseY + sl.y0, cz, sx, sl.h, sz, bearing, sl.only, sl.mirror ? [color[0]!, color[1]!, color[2]!, sl.mirror.clear] : color, sl.mirror?.calm);
       continue;
     }
-    const finish = (sl.tone === "brick" || (!sl.tone && sl.brick)) && !sl.ashlar ? brickFinish : undefined;
+    const finish = (isUniformBrickTone(sl.tone) || (!sl.tone && sl.brick)) && !sl.ashlar ? brickFinish : undefined;
     const skin = sl.facade ? facade.wallsFor?.(sl.facade) : undefined;
     if (skin && sl.y0 !== undefined) { // textured pier: the four sides only, at the same texture scale as the walls
       const ring = ([[-sz, -sx], [sz, -sx], [sz, sx], [-sz, sx]] as const).map(([u, w]): Pt => {
@@ -1117,7 +1120,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
       const bottom = sl.foundation ? Math.min(sl.y0, -CONFIG.terrain.buildingSkirt) : sl.y0;
       const target = sl.tone === "festoon" ? (roofs.lamps ??= emptyMesh()) : roofs;
       const over = sl.tone === "festoon" || sl.tone === "glass" || sl.tone === "door" ? 0 : M.slabOver;
-      addBox(target, cx, baseY + bottom, cz, sx + 2 * over, sl.y0 + sl.h - bottom + over, sz + 2 * over, yaw, color, sl.faceW, finish);
+      addBox(target, cx, baseY + bottom, cz, sx + 2 * over, sl.y0 + sl.h - bottom + over, sz + 2 * over, yaw, color, sl.faceW, finish, sl.brickTop);
       continue;
     }
     const { bottom, top } = sl.onGround ? (sl.rise === undefined ? { bottom: groundAt(cx, cz) - 0.3, top: groundAt(cx, cz) + sl.h } : { bottom: groundAt(cx, cz) + sl.rise, top: groundAt(cx, cz) + sl.rise + sl.h }) : slabSpan(baseY, groundAt(cx, cz), sl.h);
