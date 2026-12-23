@@ -32,7 +32,7 @@ import { buildWorldMap, type WaypointAccess } from "./worldMap";
 import { buildRoster, fillRoster } from "./online";
 import { sendSuggestion } from "../core/suggestions";
 import { buildGuide, type GuideView } from "./howToPlay";
-import { guideSteps, newsSteps, NEWS_ID } from "./howToPlayData";
+import { guideSteps, newsSteps, newsView, NEWS_ID } from "./howToPlayData";
 
 type Tab = "controls" | "graphics" | "sound" | "profile";
 const TABS: readonly (readonly [Tab, string])[] = [["controls", "CONTROLS"], ["graphics", "GRAPHICS"], ["sound", "SOUND"], ["profile", "PROFILE"]];
@@ -54,6 +54,8 @@ export interface MenuHost {
   map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
   pose(): MapPose;
   teleport?: (x: number, z: number) => void;
+  /** PLAY in What's New: go on foot to a game. Unset while tag, a speed run or the helicopter has hold of the player. */
+  travel?: (to: { x: number; z: number; yaw: number }) => void;
   /** Admins only: the hour and held weather (null: the schedule), for the whole room when online. */
   sky?: { hour(): number; weather(): WeatherKind | null; setHour(h: number): void; setWeather(k: WeatherKind | null): void };
   /** Admins only: pose as the Chancellor or Mr. C (null: your own look). */
@@ -263,10 +265,12 @@ export class Menus implements System {
 
   private enterWorld(): void {
     this.joiningFromTitle = false;
+    const view = this.inTitle ? newsView(this.save.newsSeen, this.save.newsCount, CONFIG.news.joins) : null; // PLAY from the in-game character screen is not a join
     this.inTitle = false;
     this.host.backdrop(false);
-    if (this.save.newsSeen !== NEWS_ID) { // once per week's popup; Esc or DONE hands the mouse back
+    if (view) { // Esc or DONE hands the mouse back
       this.save.newsSeen = NEWS_ID;
+      this.save.newsCount = view;
       writeSave(this.save);
       this.back = "none";
       this.show("news");
@@ -352,9 +356,13 @@ export class Menus implements System {
 
   private newsScreen(): HTMLElement {
     const k = funSettings(this.save).keys, d = CONFIG.funMode.keys;
-    const steps = newsSteps({ swing: k.swing ? keyLabel(k.swing) : `${keyLabel(d.swing)}?`, glider: "", dive: "", map: "" });
+    const steps = newsSteps({ swing: k.swing ? keyLabel(k.swing) : `${keyLabel(d.swing)}?`, glider: "", dive: "", map: keyLabel("KeyM") }, isTouchDevice());
     for (const s of steps) for (const f of s.figures) if (f.kind === "photo") new Image().src = f.src; // so a page flip does not wait on the picture
-    this.guide = buildGuide(steps, { onClose: () => this.resume() }, "NEW THIS WEEK");
+    const travel = this.inTitle ? undefined : this.host.travel;
+    this.guide = buildGuide(steps, {
+      onClose: () => (this.back === "none" ? this.resume() : this.show(this.back)),
+      onPlay: travel && ((to) => { travel(to); this.resume(); }),
+    }, "NEW THIS WEEK");
     return this.guide.root;
   }
 
@@ -454,7 +462,8 @@ export class Menus implements System {
     else if (this.tab === "graphics") this.graphicsTab(body);
     else if (this.tab === "sound") this.soundTab(body);
     else this.profileTab(body);
-    const foot = el("div", "u-foot", "", card);
+    const foot = el("div", "u-foot u-setfoot", "", card);
+    this.btn(foot, "WHAT'S NEW", () => { this.back = "settings"; this.show("news"); }, "wide");
     this.btn(foot, "MAIN MENU", () => this.returnToTitle());
     this.btn(foot, "RESUME", () => this.resume(), "primary"); // the click is the user gesture pointer lock needs
     return card;

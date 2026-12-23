@@ -30,7 +30,6 @@ import { addDiscHud } from "./ui/discHud";
 import { addHoopHud } from "./ui/hoopHud";
 import { DiscGolf, type DiscGolfHost } from "./systems/discGolf";
 import { RemoteSports } from "./systems/remoteSports";
-import { pointInPolygon } from "./props/streetProps";
 import { FieldGoal } from "./systems/fieldGoal";
 import { SportAudio } from "./systems/sportAudio";
 import { ENDS } from "./modes/kick";
@@ -304,6 +303,7 @@ const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.ev
 ));
 if (import.meta.env.DEV) Object.assign(window, { buildingAccess }); // interior screenshots enter through it
 let unstick: Unstick | undefined; // needs the terrain and buildings
+let walkOnFoot: (() => void) | undefined; // out of any ride, drone or squirrel; set once the hotbar exists
 let groundAt: (x: number, z: number) => number = () => 0; // swapped for the terrain once it loads
 let mapInfo: ReturnType<MenuHost["map"]> = null;
 const waypoints = game.add(new Waypoints(game.events, () => walker.body.position, () => !walker.indoors)); // one waypoint, placed from the map
@@ -400,6 +400,14 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
       buildingAccess?.leave();
       unstick?.land(x, z, walker.pose.yaw);
     } : undefined;
+  },
+  get travel() {
+    if (walker.onFootOnly || race.running || (helicopter?.seat ?? "none") !== "none" || !unstick) return undefined;
+    return (to: { x: number; z: number; yaw: number }) => {
+      buildingAccess?.leave();
+      walkOnFoot?.();
+      unstick?.land(to.x, to.z, to.yaw);
+    };
   },
   pose: () => mapPose.pose,
   others: withSpecials,
@@ -662,25 +670,21 @@ async function prepareWorld(): Promise<void> {
       const q = colliders.resolve(p.x, p.z, r, p.y, people), x = q.x - p.x, z = q.z - p.z, depth = Math.hypot(x, z);
       return depth > 1e-6 ? { x: x / depth, y: 0, z: z / depth, depth } : null;
     };
-    // Disc golf on Alumni Lawn: a gold halo where a round starts, and a light over the target.
-    const G = CONFIG.discGolf, lawn = ways.find((w) => w.kind === "lawn" && w.area && pointInPolygon(G.tee.x, G.tee.z, w.points));
-    if (lawn) {
-      const golf = discGolf = game.add(new DiscGolf(scene, game.events, input, walker, {
-        allowed: freeToPlay,
-        talking: () => walker.talkingTo !== null,
-        floorAt: (x, z) => net.floorAt(x, z),
-        lawn: lawn.points,
-        me: () => (net.online ? net.name : null),
-        begin: () => net.askDiscs(true),
-        post: (throws) => { void account.token().then((token) => net.postDiscs(throws, token)); },
-        record: (text) => chat?.system(text),
-        blocked,
-      }, save));
-      const lit = (get: () => { x: number; z: number } | null, style: typeof G.halo | typeof G.beam, up: number) => game.add(new WaypointBeacon(scene, { get current() { const at = get(); return at && { x: at.x, z: at.z, name: null }; } }, (x, z) => net.floorAt(x, z) + up, () => !walker.indoors, style));
-      lit(() => golf.halo, G.halo, 0);
-      lit(() => golf.target, G.beam, G.beamUp);
-      net.onDiscBoard = (board, top, record) => golf.receive(board, top, record);
-    }
+    // Disc golf: a gold halo where a round starts, and a light over the target.
+    const G = CONFIG.discGolf, golf = discGolf = game.add(new DiscGolf(scene, game.events, input, walker, {
+      allowed: freeToPlay,
+      talking: () => walker.talkingTo !== null,
+      floorAt: (x, z) => net.floorAt(x, z),
+      me: () => (net.online ? net.name : null),
+      begin: () => net.askDiscs(true),
+      post: (throws) => { void account.token().then((token) => net.postDiscs(throws, token)); },
+      record: (text) => chat?.system(text),
+      blocked,
+    }, save));
+    const lit = (get: () => { x: number; z: number } | null, style: typeof G.halo | typeof G.beam, up: number) => game.add(new WaypointBeacon(scene, { get current() { const at = get(); return at && { x: at.x, z: at.z, name: null }; } }, (x, z) => net.floorAt(x, z) + up, () => !walker.indoors, style));
+    lit(() => golf.halo, G.halo, 0);
+    lit(() => golf.target, G.beam, G.beamUp);
+    net.onDiscBoard = (board, top, record) => golf.receive(board, top, record);
     const remoteSports = game.add(new RemoteSports({ scene, court: hoops, audio: sportAudio, walker, floorAt: net.floorAt, blocked: (p, r) => blocked(p, r, false), ownTarget: () => discGolf?.showing ?? null }, (id) => net.playerOf(id), () => net.delayMs));
     net.onSport = (id, event, ago) => remoteSports.receive(id, event, ago);
     if (import.meta.env.DEV) Object.assign(window, { basketball, discGolf, fieldGoal, remoteSports }); // screenshot scripts play with them
@@ -732,7 +736,7 @@ async function prepareWorld(): Promise<void> {
   const chancellor = game.add(new Chancellor(scene, game.events, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, () => menus.playing, sidewalks));
   const mrC = game.add(new MrC(scene, game.events, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, () => menus.playing, sidewalks));
   lawnGames = game.add(new LawnGames(scene, game.events, input, walker, { // before Talk, Furniture and Rides, which read E too
-    heightAt: groundSurface, hour: () => time.hour, playing: () => menus.playing, busyLawn: () => (discGolf?.playing ? CONFIG.lawnGames.discLawn : null),
+    heightAt: groundSurface, hour: () => time.hour, playing: () => menus.playing, busyLawn: () => (discGolf?.lawn ?? null),
     sky: () => ({ kind: weather.kind, rain: weather.rainAmount, snow: weather.snowAmount, cover: weather.groundSnowCover }),
   }));
   colliders.addDynamic(lawnGames.peopleSource);
@@ -862,10 +866,11 @@ async function prepareWorld(): Promise<void> {
   crowd.pullOut = (x, z) => rides.pullOut(x, z);
   game.add(new WheelTrails(scene, walker, { snowCover: () => weather.groundSnowCover, rain: () => weather.rainAmount, rideKind: () => rides.rideKind, fsae: () => rides.drivingFsae, heightAt: driveSurface })); // snow tracks and rain spray behind the wheels
   const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene, meteor, () => race.running)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing
+  walkOnFoot = () => modeSwitch.select("walk");
   addKickHud(game.events, modeSwitch.dock, () => walker.reduceMotion);
   addDiscHud(game.events, modeSwitch.dock);
   addHoopHud(game.events, modeSwitch.dock);
-  menus.escapeHook = () => fieldGoal.escape() || discGolf?.escape() || lawnGames?.escape() || modeSwitch.escape(); // Esc stops the field goals, the disc golf or the volleyball, or lands the drone instead of pausing
+  menus.escapeHook = () => modeSwitch.escape(); // Esc lands the drone instead of pausing; the sports games stay on behind the pause menu
   task("crowd", "done");
   for (const system of [lamps?.system, buildings?.visibility, props, trees, grass, ambient, squirrels]) if (system) game.add(system);
   progress(2);

@@ -5,6 +5,7 @@ import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
+import { venueAt } from "../modes/discGolf";
 import { compass } from "../modes/run";
 import { Avatar } from "../player/avatar";
 import { advancePhase, avatarPose, gaitStyle, strideLen, type HandsKind, type PlayKind } from "../player/avatarAnim";
@@ -56,12 +57,9 @@ export class LawnGames implements System {
     this.wait = this.between(G.firstSec);
     events.on("modeStarted", ({ kind }) => {
       if (kind !== "volley") this.leave(kind !== "tag"); // tag has already set its own on foot rule
-      if (kind === "disc") this.makeWay(G.discLawn);
+      if (kind === "disc") this.makeWay(CONFIG.discGolf.venues[venueAt(walker.pose)]!.lawn);
     });
   }
-
-  /** Esc leaves the match before it pauses anything. */
-  escape(): boolean { const on = this.me >= 0; this.leave(); return on; }
 
   /** Middle of the court, for a dot on the maps. */
   get position(): { x: number; z: number } | null { return this.now && !this.now.closing ? this.now.frame : null; }
@@ -226,7 +224,7 @@ export class LawnGames implements System {
   }
 
   private offer(s: Session, at: { u: number; v: number }): void {
-    const { tee, halo } = CONFIG.discGolf, p = this.walker.pose, teeing = Math.hypot(p.x - tee.x, p.z - tee.z) <= halo.radius; // E is for the disc in its ring
+    const p = this.walker.pose, tee = CONFIG.discGolf.venues[venueAt(p)]!, teeing = Math.hypot(p.x - tee.x, p.z - tee.z) <= CONFIG.discGolf.halo.radius; // E is for the disc in its ring
     const here = !s.closing && !teeing && this.free && Math.abs(at.u) < EDGE + G.promptM && Math.abs(at.v) < HALF + G.promptM;
     this.setPrompt(here ? "Play volleyball" : "");
     if (!here || !this.input.pressed(G.joinKey)) return;

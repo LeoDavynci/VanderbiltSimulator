@@ -28,8 +28,8 @@ export function followAxis(cur: number, prevTarget: number, target: number, rate
 export const ease = (cur: number, target: number, rate: number, dt: number): number => target + (cur - target) * Math.exp(-rate * dt);
 
 /** The shoulder offset in meters for a camera at `dist` (no offset when the camera is in the head, full by fullAtDist). */
-export function shoulderAt(dist: number, aiming: boolean): number {
-  return (aiming ? R.shoulderAim : R.shoulder) * Math.min(1, Math.max(0, dist / R.shoulderFullDist));
+export function shoulderAt(dist: number, aiming: boolean, aspect: number = R.shoulderAspect): number {
+  return (aiming ? R.shoulderAim : R.shoulder) * Math.min(1, Math.max(0, dist / R.shoulderFullDist)) * Math.min(1, aspect / R.shoulderAspect);
 }
 
 /** Auto-recenter camera yaw behind a moving ride once the player stops moving the mouse. */
