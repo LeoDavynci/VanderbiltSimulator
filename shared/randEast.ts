@@ -1,4 +1,5 @@
 import type { FeatureWindow, Fence, FittedDoor, FittedSign, Pavement, Ramp, Slab, SlabTone, Volume } from "./buildingSpecs";
+import { WINDOW_TYPES } from "./windowTypes";
 
 // The side of Rand that faces the Neely path, from the level 2 floor plan (docs/fit-reports/rand-hall.md).
 // Same scale and corner as shared/randPlan.ts, already on the surveyed position. Photos 0621 to 0629 give the heights.
@@ -109,15 +110,14 @@ const ramps: Ramp[] = [
   { u: [SOUTH, CURB], w: [180, 188], axis: "w", y: [WALK, 4.06], tone: aggregate, foundation: true },
 ];
 
-const glass = { clearGlass: true, transomFraction: 0.76 } as const;
-const bronze = { ...glass, trimTone: "garlandBronze" } as const;
+const bronze = WINDOW_TYPES.bronzeGlass;
 const windows: FeatureWindow[] = [
   // Upper bays and the high strip windows below them.
-  ...[129.3, 134.1, 138.9, 143.7].map((w): FeatureWindow => ({ ...glass, u: FACE, w, y: 8.5, width: 4.4, height: 2.75, columns: 3, depth: 0.06 })),
-  ...[129.3, 134].map((w): FeatureWindow => ({ ...bronze, u: FACE, w, y: 6.25, width: 4.2, height: 0.95, columns: 3, transomFraction: 0, depth: 0.06 })),
-  ...[144, 148.85, 153.72, 158.4].map((w): FeatureWindow => ({ ...bronze, u: ROOM, w, y: 4.45, width: 4.1, height: 2.8, columns: 3, transomFraction: 0, depth: 0.06 })),
+  ...[129.3, 134.1, 138.9, 143.7].map((w): FeatureWindow => ({ ...bronze, u: FACE, w, y: 8.5, width: 4.4, height: 2.75, columns: 3, transomFraction: 0.65, depth: 0.06 })),
+  ...[129.3, 134].map((w): FeatureWindow => ({ ...bronze, u: FACE, w, y: 6.25, width: 4.2, height: 0.95, depth: 0.06 })),
+  ...[144, 148.85, 153.72, 158.4].map((w): FeatureWindow => ({ ...bronze, u: ROOM, w, y: 4.45, width: 4.1, height: 2.8, columns: 3, depth: 0.06 })),
   ...([[162.2, 2.2], [166, 0.9], [169.55, 1.7]] as const).map(([w, width]): FeatureWindow =>
-    ({ ...bronze, u: LOBBY_WALL, w, y: 4.29, width, height: 2.87, columns: width > 2 ? 2 : 1 })),
+    ({ ...bronze, u: LOBBY_WALL, w, y: 4.29, width, height: 2.87, columns: width > 2 ? 2 : 1, transomFraction: 0.76 })),
   { ...bronze, u: SOUTH, w: 185, y: 4.36, width: 2.4, height: 2.73, columns: 2 },
   ...[173.2, 176.8, 181.2, 185].map((w): FeatureWindow => ({ ...bronze, u: SOUTH, w, y: 8.91, width: 1.7, height: 2.2, columns: 1 })),
 ];

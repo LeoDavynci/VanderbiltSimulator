@@ -60,8 +60,8 @@ describe("Warren courtyard", () => {
     expect(side(180.2, -46.5, 180.2, -40.8, -1, 0)).toBe(true);
     expect(wall.uvs[offset + 1]).toBeCloseTo(wall.uvs[1]!);
     expect(wall.uvs[offset + 2]! - wall.uvs[offset]!).toBeCloseTo(5.7 / width);
-    // Three rows of two central and two flanking sashes.
-    expect(roof.glass!.indices).toHaveLength(3 * 4 * 6);
+    // Three rows of two central and two flanking sashes, each with a reflecting sheet per half.
+    expect(roof.glass!.indices).toHaveLength(3 * 4 * 2 * 6);
     const street = wall.uvs.length;
     expect(typeof side(139.7, -31.7, 222.4, -31.7, 0, 1)).toBe("function");
     expect(wall.uvs[street + 2]! - wall.uvs[street]!).toBeCloseTo(82.7 / width);
@@ -94,7 +94,7 @@ describe("Warren courtyard", () => {
     const mesh = emptyMesh(),
       d = EAST_HALL_ENTRY;
     addWarrenCourt(mesh, KISSAM.grid, 0, "kissam");
-    for (const layer of [mesh.glass!, mesh.lamps!]) {
+    for (const layer of [mesh.glass!, mesh.windows!]) {
       const ys = layer.positions.filter((_, i) => i % 3 === 1);
       expect(Math.max(...ys)).toBeCloseTo(17.27);
       for (let i = 0; i < layer.indices.length; i += 3) {

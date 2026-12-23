@@ -9,15 +9,21 @@ import { NIGHT, type MapData, type MapPose } from "./mapView";
 import type { Bounds } from "./mapMath";
 import type { RouteView } from "../systems/route";
 import { strokeRoute } from "./routeDraw";
+import { SPORT_MARKS } from "./sportMarks";
 import type { RaceView } from "../systems/dailyRace";
+import { topScores, type HoopScore } from "../net/hoops";
 import { raceName, standings } from "../net/race";
+import type { DiscScore } from "../net/discBoard";
+import { formatPoints, kickStandings, type KickScore } from "../net/kickBoard";
 import { formatTime } from "../modes/run";
 import { entranceStand, formatDistance } from "./waypointMath";
 
 const M = CONFIG.ui.map, U = CONFIG.ui;
+const barPx = (viewW: number): number => (viewW <= 680 ? Math.min(M.scaleBarPx, Math.max(72, Math.floor(viewW * 0.3))) : M.scaleBarPx);
 const GOLD = "#ffd75a", WAYPOINT = "#ffc933";
 let raceOpen: boolean | undefined; // the leaderboard as you last left it; a phone starts with it shut
-const RACE_TAP_PX = 22, isSpeedRun = (name: string | null): boolean => !!name && /^Speed run \d$/.test(name); // the start dot wins a click over the buildings around it
+const RACE_TAP_PX = 22, isActivity = (name: string | null): boolean => !!name && (/^Speed run \d$/.test(name) || SPORT_MARKS.some((m) => m.name === name)); // a speed run start or a sport ring wins a click over the buildings around it
+const PLAYER_ID = "player:"; // a roster click puts a place with this id under the reticle
 const PAN: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, 1], KeyS: [0, -1] };
 
 /** What the map needs from the game to place and read the waypoint. */
@@ -51,8 +57,12 @@ export interface WorldMapHost {
   others: () => readonly OtherPlayer[];
   teleport?: (x: number, z: number) => void;
   waypoint: WaypointAccess;
+  /** Field goals, under the races: the best visit ever and the week's best. */
+  kicks?: { board(): readonly KickScore[]; top(): KickScore | null; refresh(): void; me(): string };
+  /** Disc golf, under those: today's best rounds. */
+  discs?: { board(): readonly DiscScore[]; top(): DiscScore | null; refresh(): void };
   /** Today's race: marked in green, with its leaderboard down the left side. */
-  race?: { view(): RaceView | null; route(): RouteView | null; refresh(): void; me(): string | null };
+  race?: { view(): RaceView | null; route(): RouteView | null; refresh(): void; hoops(): { board: readonly HoopScore[]; top: HoopScore | null }; me(): string | null };
   close: () => void;
 }
 
@@ -70,7 +80,9 @@ const hint = (parent: HTMLElement, keys: string, text: string): void => { const 
  */
 export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const data = host.data, b = data.bounds, wp = host.waypoint;
-  const nameOf = (osmName: string): string => (host.plan || isSpeedRun(osmName) ? osmName : data.label(osmName)); // the planner names every building, found or not
+  const nameOf = (osmName: string): string => (host.plan || isActivity(osmName) ? osmName : data.label(osmName)); // the planner names every building, found or not
+  const isPlayer = (p: SnapPlace | null): boolean => !!p && p.id.startsWith(PLAYER_ID);
+  const titleOf = (p: SnapPlace): string => (p.name ? (isPlayer(p) ? p.name : nameOf(p.name)) : "Building");
   const wrap = el("div", "u-mapfull");
   const cv = el("canvas", "u-mapcv", "", wrap);
   const g = cv.getContext("2d")!;
@@ -87,6 +99,9 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   el("div", "u-lbl u-map-title", "Campus map", key);
   const legend = el("div", "u-map-legend", "", key);
   for (const [cls, label] of LEGEND) { const it = el("span", "u-lg", "", legend); el("i", `u-lg-i ${cls}`, "", it); it.append(label); }
+  for (const [color, label] of [[CONFIG.race.color, "Speed run"], [U.sportColors.fieldGoal, "Field goals"], [U.sportColors.discGolf, "Disc golf"], [U.sportColors.basketball, "Basketball"]] as const) {
+    const it = el("span", "u-lg", "", legend); el("i", "u-lg-i ring", "", it).style.borderColor = color; it.append(label);
+  }
   const place = el("div", "u-map-place", "", wrap), placeName = el("div", "u-map-name", "", place), placeSub = el("div", "u-map-sub", "", place);
   const bar = el("div", "u-map-scale", "", wrap), barLine = el("div", "u-map-scaleline", "", bar), barText = el("span", "", "", bar);
   const foot = el("div", "u-map-foot u-panel", "", wrap);
@@ -101,7 +116,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   let placeRace = (): void => {};
   if (host.race && !host.plan) {
     const panel = el("div", "u-map-race u-panel", "", wrap);
-    const head = el("button", "u-lbl u-race-head", "Today's speed runs", panel), list = el("div", "", "", panel);
+    const head = el("button", "u-lbl u-map-title u-race-head", "Leaderboards", panel), list = el("div", "", "", panel);
     const open = (on: boolean): void => { list.hidden = !on; panel.classList.toggle("shut", !on); head.setAttribute("aria-expanded", String(on)); };
     open(raceOpen ?? !isTouchDevice());
     head.onclick = (e) => { open((raceOpen = !!list.hidden)); if (e.detail) head.blur(); }; // so Enter stays the waypoint key
@@ -114,24 +129,61 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     };
     let shown = "";
     const fill = (): void => {
-      const r = host.race!.view(), me = host.race!.me(), text = JSON.stringify([r, me]);
-      panel.hidden = !r;
-      if (!r || text === shown) return;
+      const r = host.race!.view(), { board: hoops, top: hoopTop } = host.race!.hoops(), me = host.race!.me(), kicks = host.kicks?.board(), top = host.kicks?.top(), discs = host.discs?.board() ?? [], discTop = host.discs?.top(), text = JSON.stringify([r, hoops, hoopTop, me, kicks, top, discs, discTop]);
+      if (text === shown) return;
       shown = text;
       list.replaceChildren();
-      r.races.forEach((race, n) => {
+      const line = (box: HTMLElement, mine: boolean, place: string, value: string): void => {
+        const row = el("div", mine ? "u-race-rank u-race-me" : "u-race-rank", "", box);
+        el("span", "", place, row);
+        el("span", "", value, row);
+      };
+      r?.races.forEach((race, n) => {
         const box = el("div", "u-race-run", "", list);
-        el("b", "", raceName(n), box);
+        el("b", "", `${raceName(n)} today`, box);
         el("div", "u-race-from", `${race.from.name} to ${race.to.name}`, box);
-        for (const e of standings(race.board, me)) {
-          const row = el("div", e.name === me ? "u-race-rank u-race-me" : "u-race-rank", "", box);
-          el("span", "", `${e.rank}. ${e.name}`, row);
-          el("span", "", e.behind === undefined ? formatTime(e.sec) : `${formatTime(e.sec)} (+${e.behind.toFixed(1)} s)`, row);
-        }
+        for (const e of standings(race.board, me)) line(box, e.name === me, `${e.rank}. ${e.name}`, e.behind === undefined ? formatTime(e.sec) : `${formatTime(e.sec)} (+${e.behind.toFixed(1)} s)`);
         if (!race.board.length) el("div", "u-sub", "No times yet", box);
       });
+      const hoopBox = el("div", "u-race-run", "", list);
+      el("b", "", "Basketball", hoopBox);
+      el("div", "u-race-from", "Most points without a miss", hoopBox);
+      const hoopBest = el("div", "u-kick-top", "", hoopBox);
+      el("div", "u-sub", "Top score ever", hoopBest);
+      line(hoopBest, !!hoopTop && hoopTop.name === (me ?? "You"), hoopTop?.name ?? "Nobody yet", hoopTop ? String(hoopTop.points) : "");
+      el("div", "u-sub", "Best of the week", hoopBox);
+      for (const e of topScores(hoops, me)) line(hoopBox, e.name === me, `${e.rank}. ${e.name}`, String(e.points));
+      if (!hoops.length) el("div", "u-sub", "No scores yet", hoopBox);
+      if (!kicks) return;
+      const box = el("div", "u-race-run", "", list), self = host.kicks!.me();
+      el("b", "", "Field goals", box);
+      el("div", "u-race-from", "FirstBank Stadium", box);
+      const best = el("div", "u-kick-top", "", box);
+      el("div", "u-sub", "Top score ever", best);
+      const holder = el("div", top?.name === self ? "u-race-rank u-race-me" : "u-race-rank", "", best);
+      el("span", "", top ? top.name : "Nobody yet", holder);
+      if (top) el("span", "", formatPoints(top.pts), holder);
+      el("div", "u-sub", "Best of the week", box);
+      for (const e of kickStandings(kicks, self)) {
+        const row = el("div", e.name === self ? "u-race-rank u-race-me" : "u-race-rank", "", box);
+        el("span", "", `${e.rank}. ${e.name}`, row);
+        el("span", "", formatPoints(e.pts), row);
+      }
+      if (!kicks.length) el("div", "u-sub", "No scores yet", box);
+      if (!host.discs) return;
+      const golf = el("div", "u-race-run", "", list);
+      el("b", "", "Disc golf", golf);
+      el("div", "u-race-from", "Alumni Lawn", golf);
+      const golfBest = el("div", "u-kick-top", "", golf);
+      el("div", "u-sub", "Top score ever", golfBest);
+      line(golfBest, !!discTop && discTop.name === self, discTop?.name ?? "Nobody yet", discTop ? formatPoints(discTop.pts) : "");
+      el("div", "u-sub", "Best of today", golf);
+      for (const e of kickStandings(discs, self)) line(golf, e.name === self, `${e.rank}. ${e.name}`, `${formatPoints(e.pts)} in ${formatTime(e.sec)}`);
+      if (!discs.length) el("div", "u-sub", "No rounds yet", golf);
     };
     host.race.refresh();
+    host.kicks?.refresh();
+    host.discs?.refresh();
     fill();
     let seen = false; // the map is built before it is attached
     const live = setInterval(() => { if (wrap.isConnected) { seen = true; fill(); } else if (seen) clearInterval(live); }, 500);
@@ -184,7 +236,8 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   /** Where the action would put the waypoint: the locked building's door (or center), else the view center. */
   const aim = (): { x: number; z: number; name: string | null; place: SnapPlace | null } => {
     if (!lock) return { x: view.cx, z: view.cz, name: null, place: null };
-    if (isSpeedRun(lock.name)) return { x: lock.x, z: lock.z, name: lock.name, place: lock };
+    if (isPlayer(lock)) return { x: lock.x, z: lock.z, name: lock.name, place: null };
+    if (isActivity(lock.name)) return { x: lock.x, z: lock.z, name: lock.name, place: lock };
     const e = wp.entrance(lock.id, host.pose());
     const at = e ? entranceStand(e, U.waypoint.entranceOffsetM) : { x: lock.x, z: lock.z };
     return { ...at, name: lock.name && data.discovered(lock.name) ? data.label(lock.name) : null, place: lock };
@@ -192,7 +245,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const onWaypoint = (): boolean => {
     const w = wp.get();
     if (!w) return false;
-    if (lock) return w.placeId === lock.id;
+    if (lock && !isPlayer(lock)) return w.placeId === lock.id;
     return Math.hypot(w.x - view.cx, w.z - view.cz) <= Math.max(10, 18 / view.scale);
   };
   const doAction = (): void => {
@@ -213,6 +266,16 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
 
   // ---- input
   const slideTo = (x: number, z: number, hold: SnapPlace | null): void => { [x, z] = clampCenter(vb, x, z); ease = { x, z, hold }; sel = hold; };
+  // A roster click: the reticle slides to that player and stays on them while they move, until something else is picked or the map is panned.
+  let follow: { id: number | null; place: SnapPlace; x: number; z: number } | null = null;
+  const where = (f: { id: number | null }): { x: number; z: number } | undefined => (f.id === null ? host.pose() : host.others().find((o) => o.id === f.id));
+  wrap.addEventListener("map-goto", (e) => {
+    const { id, name } = (e as CustomEvent<{ id: number | null; name: string }>).detail, at0 = where({ id });
+    if (!at0) return say("They left the game");
+    const place: SnapPlace = { id: `${PLAYER_ID}${id ?? "me"}`, name, x: at0.x, z: at0.z, landmark: false, footprint: [] };
+    slideTo(at0.x, at0.z, place);
+    follow = { id, place, x: at0.x, z: at0.z };
+  });
   const zoomBy = (factor: number, sx: number, sy: number): void => { goal = Math.min(maxScale(), Math.max(fitAll, goal * factor)); anchorX = sx; anchorY = sy; ease = null; idle = 0; };
   const onKey = (e: KeyboardEvent): void => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -220,6 +283,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     if (PAN[c]) { keys.add(c); sel = null; e.preventDefault(); }
     else if (c === "Equal" || c === "NumpadAdd") { e.preventDefault(); zoomBy(M.zoomKeyStep, view.w / 2, view.h / 2); }
     else if (c === "Minus" || c === "NumpadSubtract") { e.preventDefault(); zoomBy(1 / M.zoomKeyStep, view.w / 2, view.h / 2); }
+    else if ((c === "Enter" || c === "NumpadEnter") && e.target instanceof Element && e.target.closest(".u-online-row")) return; // Enter on a focused roster row presses it
     else if (c === "Enter" || c === "NumpadEnter") { e.preventDefault(); if (!e.repeat) doAction(); } // preventDefault also stops a focused button from clicking a second time
   };
   const onKeyUp = (e: KeyboardEvent): void => { keys.delete(e.code); };
@@ -281,8 +345,11 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     const r = cv.getBoundingClientRect(), [x, z] = viewToWorld(view, u.clientX - r.left, u.clientY - r.top); // a click: the reticle slides there and locks onto what is near it
     if (host.teleport && u.shiftKey) { travel(x, z); return; }
     const rv = host.plan ? null : host.race?.view();
-    const i = rv && !rv.active ? rv.races.findIndex((r) => Math.hypot(x - r.from.x, z - r.from.z) * view.scale <= RACE_TAP_PX) : -1, start = rv?.races[i]?.from;
-    const hit = start ? { id: `race${i}`, name: raceName(i), x: start.x, z: start.z, landmark: true, footprint: [] } : data.snap(x, z, snapRadius());
+    // The closest ring within reach of the click, else whatever building is there.
+    const rings = host.plan ? [] : [...(rv && !rv.active ? rv.races.map((r, i) => ({ id: `race${i}`, name: raceName(i), x: r.from.x, z: r.from.z })) : []), ...SPORT_MARKS.map((m, i) => ({ id: `sport${i}`, name: m.name, x: m.x, z: m.z }))];
+    const off = (m: { x: number; z: number }): number => Math.hypot(x - m.x, z - m.z) * view.scale;
+    const near = rings.filter((m) => off(m) <= RACE_TAP_PX).sort((a, b) => off(a) - off(b))[0];
+    const hit = near ? { ...near, landmark: true, footprint: [] } : data.snap(x, z, snapRadius());
     slideTo(hit ? hit.x : x, hit ? hit.z : z, hit);
   };
   cv.onpointerup = (u) => endPointer(u, true);
@@ -320,7 +387,8 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     }
     // found places are placed first so their names win the room, then the well known ones, then the rest once zoomed in
     const rank = (n: { name: string }): number => (data.discovered(n.name) ? 0 : data.wellKnown(n.name) ? 1 : 2);
-    for (const n of [...data.labels].sort((a, b) => rank(a) - rank(b))) {
+    const named = host.plan || scaleBar(view.scale, barPx(view.w)).meters <= U.mapNamesBarM; // zoomed out, the map stays clear of building names
+    for (const n of named ? [...data.labels].sort((a, b) => rank(a) - rank(b)) : []) {
       const found = !host.plan && data.discovered(n.name);
       if ((!all && rank(n) === 2) || (lock && n.name === lock.name)) continue; // the reticle tag names the locked one
       const [px, py] = at(n.x, n.z);
@@ -353,7 +421,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       }
       g.beginPath(); g.arc(rx, ry, 3, 0, Math.PI * 2); g.fillStyle = GOLD; g.fill();
       g.globalAlpha = 1;
-      if (lock.name) { g.font = "700 13px Barlow, system-ui, sans-serif"; g.textBaseline = "middle"; text(nameOf(lock.name).toUpperCase(), rx, ry - size - 14); }
+      if (lock.name) { g.font = "700 13px Barlow, system-ui, sans-serif"; g.textBaseline = "middle"; text(titleOf(lock).toUpperCase(), rx, ry - size - 14); }
     }
     g.lineCap = "butt";
   };
@@ -391,15 +459,24 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     const way = race?.route();
     if (way) strokeRoute(g, way.pts, at, Math.min(U.route.fullMaxPx, Math.max(U.route.fullMinPx, U.route.fullWidthM * s)), U.route.outlinePx, CONFIG.race.color, U.route.outline);
     labels();
+    const ring = (x: number, y: number, color: string): void => { g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.lineWidth = 4.5; g.strokeStyle = "#111"; g.stroke(); g.lineWidth = 2.5; g.strokeStyle = color; g.stroke(); };
+    const taken: { x: number; y: number; w: number }[] = []; // ring names already written, so they never pile up
+    const ringName = (label: string, x: number, y: number): void => {
+      g.font = "bold 12px Barlow, system-ui, sans-serif"; g.textBaseline = "alphabetic";
+      const name = label.toUpperCase(), w = g.measureText(name).width;
+      if (taken.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 + 4 && Math.abs(q.y - y) < 14)) return;
+      taken.push({ x, y, w });
+      text(name, x, y - 13);
+    };
     if (rv) { // only the starts until a run is on, then only its finish
       const marks = rv.active ? [{ spot: rv.active.to, label: "Finish" }] : rv.races.map((r, i) => ({ spot: r.from, label: raceName(i) }));
       for (const { spot, label } of marks) {
         const [x, y] = at(spot.x, spot.z);
-        g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.lineWidth = 7; g.strokeStyle = "#111"; g.stroke(); g.lineWidth = 4; g.strokeStyle = CONFIG.race.color; g.stroke();
-        g.font = "bold 12px Barlow, system-ui, sans-serif"; g.textBaseline = "alphabetic";
-        if (lock?.name !== label) text(label.toUpperCase(), x, y - 16); // the reticle already names it
+        ring(x, y, CONFIG.race.color);
+        if (lock?.name !== label) ringName(label, x, y); // the reticle already names it
       }
     }
+    if (!host.plan) SPORT_MARKS.forEach((m, i) => { const [x, y] = at(m.x, m.z); ring(x, y, m.color); if (lock?.id !== `sport${i}`) ringName(m.name, x, y); });
     const w = wp.get();
     if (w) { const [x, y] = at(w.x, w.z); pin(x, y); }
     g.font = "bold 12px Barlow, system-ui, sans-serif"; g.textBaseline = "alphabetic";
@@ -407,7 +484,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       const [x, y] = at(o.x, o.z);
       g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fillStyle = o.tag ? CONFIG.tag.color : playerColor(o.id); g.fill(); g.lineWidth = 2; g.strokeStyle = "#fff"; g.stroke();
       if (o.tag) { g.beginPath(); g.arc(x, y, 11, 0, Math.PI * 2); g.strokeStyle = CONFIG.tag.color; g.stroke(); }
-      text(o.name, x, y - 13); // the name floats over the dot
+      if (lock?.id !== `${PLAYER_ID}${o.id}`) text(o.name, x, y - 13); // the name floats over the dot, unless the reticle already names it
     }
     const [qx, qy] = at(p.x, p.z);
     g.save(); g.translate(qx, qy); g.rotate(p.yaw); g.scale(0.95, 0.95);
@@ -439,6 +516,10 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       if (Math.hypot(ease.x - view.cx, ease.z - view.cz) * view.scale < 0.4) { view.cx = ease.x; view.cz = ease.z; ease = null; }
     }
     clampView();
+    if (follow && sel !== follow.place) follow = null;
+    const fp = follow && where(follow);
+    if (follow && !fp) { follow = null; sel = null; ease = null; say("They left the game"); }
+    else if (follow && fp && (fp.x !== follow.x || fp.z !== follow.z)) { follow.x = follow.place.x = fp.x; follow.z = follow.place.z = fp.z; slideTo(fp.x, fp.z, follow.place); }
     if (!moving) idle += dt;
     lock = ease ? ease.hold : sel;
     const tx = lock ? lock.x : view.cx, tz = lock ? lock.z : view.cz;
@@ -449,15 +530,14 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     const settling = ret.x !== wasRet[0] || ret.z !== wasRet[1] || lockAmt !== wasRet[2];
     if (noteT > 0 && (noteT -= dt) <= 0) note.textContent = "";
     // overlay text
-    const label = lock ? (lock.name ? nameOf(lock.name) : "Building") : "", p = host.pose();
+    const label = lock ? titleOf(lock) : "", p = host.pose();
     const sub = host.plan ? "" : `${formatDistance(Math.hypot(tx - p.x, tz - p.z))} from you`;
     if (label + sub !== prevText) { prevText = label + sub; placeName.textContent = label.toUpperCase(); placeSub.textContent = sub; place.classList.toggle("on", !!lock); }
     const pick = host.plan?.pick() ?? null;
     if (host.plan) foot.hidden = !pick; // nothing to show in the corner unless a building is being picked
     const actLabel = host.plan ? (pick?.label ?? "") : onWaypoint() ? "REMOVE WAYPOINT" : "SET WAYPOINT";
     if (actLabel !== prevAct) { prevAct = actLabel; actText.textContent = actLabel; }
-    const targetPx = view.w <= 680 ? Math.min(M.scaleBarPx, Math.max(72, Math.floor(view.w * 0.3))) : M.scaleBarPx;
-    const sb = scaleBar(view.scale, targetPx), sbKey = `${sb.meters}|${Math.round(sb.px)}`;
+    const sb = scaleBar(view.scale, barPx(view.w)), sbKey = `${sb.meters}|${Math.round(sb.px)}`;
     if (sbKey !== prevBar) { prevBar = sbKey; barLine.style.width = `${sb.px.toFixed(0)}px`; barText.textContent = formatMeters(sb.meters); }
     const focus = host.plan?.focus();
     if (focus && focus.key !== prevFocus) { prevFocus = focus.key; slideTo(focus.x, focus.z, null); }

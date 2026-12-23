@@ -20,7 +20,7 @@ export type GardenItem =
   | ({ kind: "grate"; size: [number, number]; rust?: true } & GardenSpot) // size [across, along] facing
   | { kind: "table"; u: number; w: number; tone: "cafe" | "dark" }
   | ({ kind: "bistroTable"; tone: BistroTone } & GardenSpot) // round top on a folding steel cross
-  | ({ kind: "chair"; tone: "cafe" | "silver" } & GardenSpot) // slatted armchair
+  | ({ kind: "chair"; tone: "cafe" | "silver" | "lawn" } & GardenSpot) // slatted armchair; lawn: opt-in low green lawn chair (Ingram Commons)
   | ({ kind: "foldingChair"; tone: BistroTone } & GardenSpot) // slatted seat on a folding steel cross
   | ({ kind: "tub" } & GardenSpot) // silver round-backed rod chair
   | { kind: "bin"; u: number; w: number }

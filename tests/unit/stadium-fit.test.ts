@@ -48,6 +48,23 @@ describe("FirstBank Stadium fit", () => {
     assertValidMesh(roofs.detail!);
   });
 
+  it("stands both goalposts on the ground with the neck joined to the crossbar, drawn and collided alike", () => {
+    const roofs = emptyMesh(), baseY = -7.2, F = CONFIG.stadium.field, midW = (F.wWest + F.wEast) / 2, barY = baseY + F.postY0 + F.crossbarH + F.postR;
+    addStadiumBowl(roofs, 9.2, baseY, () => -7.0);
+    expect(roofs.solid!.positions).toEqual(roofs.accent!.positions);
+    const near = (m: MeshData, x: number, z: number, r: number): number[] =>
+      Array.from({ length: m.positions.length / 3 }, (_, i) => m.positions.slice(3 * i, 3 * i + 3)).filter((p) => Math.hypot(p[0]! - x, p[2]! - z) < r).map((p) => p[1]!);
+    for (const [u, out] of [[F.uStart, -1], [F.uEnd, 1]] as const) {
+      const neck = near(roofs.accent!, ...gridPoint(9.2, u, midW), F.postR + 0.01);
+      expect(Math.max(...neck)).toBeCloseTo(barY + F.postR, 1); // the neck ends inside the crossbar
+      expect(Math.min(...neck)).toBeCloseTo(barY - F.postR, 1);
+      const post = gridPoint(9.2, u + out * F.postBaseOut, midW), pad = near(roofs, ...post, F.postPadR + 0.01);
+      expect(Math.min(...pad)).toBeCloseTo(baseY, 3);
+      expect(Math.max(...pad)).toBeGreaterThan(Math.min(...near(roofs.accent!, ...post, F.postR + 0.01))); // the gold post starts inside the pad
+      for (const side of [-1, 1]) expect(Math.max(...near(roofs.accent!, ...gridPoint(9.2, u, midW + side * F.crossbarW / 2), F.postR))).toBeCloseTo(baseY + F.postY0 + F.crossbarH + F.uprightH, 3);
+    }
+  });
+
   it("exposes Dudley Field and Huber landing as walkable surfaces", () => {
     const b = { id: "way/187083441", footprint: [gridPoint(9.2, -640, -540), gridPoint(9.2, -450, -540), gridPoint(9.2, -450, -400), gridPoint(9.2, -640, -400)], height: 22 };
     const spec = { id: b.id, family: "F8", wall: "stadium_charcoal", trim: "glass", roof: "flat", floorHeight: 4, massing: STADIUM_MASSING };
@@ -64,7 +81,8 @@ describe("FirstBank Stadium fit", () => {
       gridPoint(9.2, -600, -445),
     ];
     expect(isRemovedGroundArea(fieldRing, CONFIG.ground.cover.removed)).toBe(true);
-    const awayRing = [gridPoint(9.2, -550, -350), gridPoint(9.2, -530, -350), gridPoint(9.2, -530, -330)];
+    // West of Natchez Trace. (Hawkins Field, east of the stadium, now clears its own ground areas.)
+    const awayRing = [gridPoint(9.2, -550, -650), gridPoint(9.2, -530, -650), gridPoint(9.2, -530, -630)] as [number, number][];
     expect(isRemovedGroundArea(awayRing, CONFIG.ground.cover.removed)).toBe(false);
   });
 });

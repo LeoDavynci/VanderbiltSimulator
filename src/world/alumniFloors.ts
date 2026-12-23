@@ -445,9 +445,9 @@ export function buildElevators(meshes: Record<string, ElevatorStopMeshes>): Inte
     const [nx, nz] = gridPoint(A.grid, car.normal[0], car.normal[1]);
     const y = L[floor];
     // The door plane sits in the wall, a little behind the point the player stands at.
-    const leaves = addElevator(meshes[floor]!, A.grid, car.u - car.normal[0] * 0.08, car.w, y, A.elevatorWidth);
+    const cabin = addElevator(meshes[floor]!, A.grid, car.u - car.normal[0] * 0.08, car.w, y, A.elevatorWidth);
     return {
-      building: A.buildingId, name: `Elevator (floor ${floor})`, car: car.id, floor, leaves, yaw: (A.grid * Math.PI) / 180,
+      building: A.buildingId, name: `Elevator (floor ${floor})`, car: car.id, floor, cabin, yaw: (A.grid * Math.PI) / 180,
       x, y: A.elevation + y, z, nx, nz, width: A.elevatorWidth, height: 2.3,
       arrive: { x: x + nx * car.step, y: A.elevation + y, z: z + nz * car.step, yaw: Math.atan2(nx, nz) },
     };

@@ -13,6 +13,7 @@ export interface MeshData {
   indices: number[];
   glass?: MeshData; // translucent curtain walls with their own collision layer
   lamps?: MeshData; // Exterior bulbs share one night-only material per scene.
+  windows?: MeshData; // window glass with painted frames, read from the atlas in windowAtlas.ts
   accent?: MeshData; // draw-only stonework with a warm lighting accent at night
   near?: MeshData; // draw-only close-up version of a planted site, cut into tiles that show it only nearby (levelTiles.ts)
   far?: MeshData; // its light stand-in, drawn by the tiles that are not close
@@ -58,7 +59,7 @@ export interface RoofSlope { normal: V; offset(x: number, z: number): number }
 interface WallSurface {
   cuts?: { center: Pt; width: number; low: number; high: number }[];
   earcut?: Earcut;
-  slope?: RoofSlope; slopeBase?: boolean; color?: readonly number[]; textureMeters?: { width: number; height: number } }
+  slope?: RoofSlope; slopeBase?: boolean; color?: readonly number[]; textureMeters?: { width: number; height: number; originY?: number } }
 
 export function vert(m: MeshData, p: V, n: V, uv: [number, number], rgba?: readonly number[]): number {
   m.positions.push(...p);
@@ -108,13 +109,15 @@ export function addWalls(m: MeshData, ring: readonly Pt[], baseY: number, topY: 
     const y0 = surface?.slope?.offset(x0, z0) ?? 0, y1 = surface?.slope?.offset(x1, z1) ?? 0;
     const color = surface?.color;
     const texture = surface?.textureMeters;
-    const start = (dx * x0 + dz * z0) / len;
-    const left = texture ? start / texture.width : u0, right = texture ? (start + len) / texture.width : u1;
+    const uDirection = texture?.originY === undefined ? 1 : -sgn;
+    const start = uDirection * (dx * x0 + dz * z0) / len;
+    const left = texture ? start / texture.width : u0, right = texture ? (start + uDirection * len) / texture.width : u1;
+    const originY = texture?.originY ?? 0;
     const aY = baseY + (surface?.slopeBase ? y0 : 0), bY = baseY + (surface?.slopeBase ? y1 : 0);
-    const a = vert(m, [x0, aY, z0], n, [left, texture ? aY / texture.height : v0], color);
-    const b = vert(m, [x1, bY, z1], n, [right, texture ? bY / texture.height : v0], color);
-    const c = vert(m, [x1, topY + y1, z1], n, [right, texture ? (topY + y1) / texture.height : v1], color);
-    const d = vert(m, [x0, topY + y0, z0], n, [left, texture ? (topY + y0) / texture.height : v1], color);
+    const a = vert(m, [x0, aY, z0], n, [left, texture ? (aY - originY) / texture.height : v0], color);
+    const b = vert(m, [x1, bY, z1], n, [right, texture ? (bY - originY) / texture.height : v0], color);
+    const c = vert(m, [x1, topY + y1, z1], n, [right, texture ? (topY + y1 - originY) / texture.height : v1], color);
+    const d = vert(m, [x0, topY + y0, z0], n, [left, texture ? (topY + y0 - originY) / texture.height : v1], color);
     // Triangulate in wall coordinates, preserving the masonry UV origin across openings.
     if (surface?.cuts && surface.earcut) {
       const flat = [0, aY, len, bY, len, topY + y1, 0, topY + y0];
@@ -131,7 +134,7 @@ export function addWalls(m: MeshData, ring: readonly Pt[], baseY: number, topY: 
         for (let j = 8; j < flat.length; j += 2) {
           const t = flat[j]! / len, y = flat[j + 1]!;
           vert(m, [x0 + dx * t, y, z0 + dz * t], n,
-            [left + (right - left) * t, texture ? y / texture.height : (y - baseY) * v1 / (topY - baseY)], color);
+            [left + (right - left) * t, texture ? (y - originY) / texture.height : (y - baseY) * v1 / (topY - baseY)], color);
         }
         const ids = surface.earcut(flat, holes);
         for (let j = 0; j < ids.length; j += 3) tri(m, a + ids[j]!, a + ids[j + 1]!, a + ids[j + 2]!, n);

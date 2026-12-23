@@ -2,6 +2,7 @@ import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
+import { writeSave, type SaveData } from "../core/save";
 import { compass, formatTime, type Pt } from "../modes/run";
 import { dailyRoutes, raceDay, raceName, standings, type RaceSpot, type RaceTime } from "../net/race";
 import { distToFootprint } from "./landmarks";
@@ -10,7 +11,7 @@ const R = CONFIG.race;
 
 export interface RaceBuilding extends RaceSpot { name: string; footprint: [number, number][] }
 export interface RacePlace { name: string; x: number; z: number }
-export interface RaceRun { route: string; from: RacePlace; to: RacePlace; board: readonly RaceTime[] }
+export interface RaceRun { route: string; from: RacePlace; to: RacePlace; board: readonly RaceTime[]; done: boolean } // done: you finished it today
 /** What the maps and the rings show. active: the run being raced, null when none is. */
 export interface RaceView { races: readonly RaceRun[]; active: RaceRun | null }
 export interface RaceHost {
@@ -26,6 +27,7 @@ export interface RaceHost {
   warp(to: Pt): void;
   ask(route: string): void;
   post(route: string, sec: number): void;
+  record(text: string): void; // tell the player about someone's new fastest time
 }
 
 // Walk into the ring at one of the day's starts and press E: the clock runs until you reach the finish ring.
@@ -38,7 +40,7 @@ export class DailyRace implements System {
   private announce = ""; // the route whose board to show once it arrives
   private prompted = false;
 
-  constructor(private events: EventBus, private input: Input, private host: RaceHost) {
+  constructor(private events: EventBus, private input: Input, private host: RaceHost, private save: SaveData) {
     events.on("modeStarted", ({ kind }) => { if (kind !== "race") this.cancel(); });
     events.on("screenChanged", ({ screen }) => { if (screen === "title") this.cancel(); }); // leaving the game ends the run
   }
@@ -54,11 +56,12 @@ export class DailyRace implements System {
     if (this.host.online()) for (const r of this.today?.races ?? []) this.host.ask(r.route);
   }
 
-  /** The relay's fastest times for one of today's routes. */
-  receive(route: string, board: readonly RaceTime[]): void {
-    const i = this.today?.races.findIndex((r) => r.route === route) ?? -1;
+  /** The relay's fastest times for one of today's routes. record: the first of them was set just now. */
+  receive(route: string, board: readonly RaceTime[], record = false): void {
+    const i = this.today?.races.findIndex((r) => r.route === route) ?? -1, best = board[0];
     if (i < 0) return;
     this.today!.races[i]!.board = board;
+    if (record && best) this.host.record(`${best.name} set a new record for ${raceName(i)} with a time of ${formatTime(best.sec)}`);
     if (this.announce !== route) return;
     this.announce = "";
     this.toast(`${raceName(i)} today`, standings(board, this.host.me()).map((e) => `${e.rank}. ${e.name}  ${formatTime(e.sec)}${e.behind === undefined ? "" : `  (+${e.behind.toFixed(1)} s)`}`).join("\n"));
@@ -98,9 +101,10 @@ export class DailyRace implements System {
     const day = raceDay(new Date());
     if (this.today?.day === day || this.running) return; // a run started before midnight finishes on its own route
     const routes = dailyRoutes(day, this.host.buildings());
+    const saved = this.save.racesDone, finished = saved?.day === day ? saved.routes : [];
     const races = routes.flatMap(([a, b]) => {
-      const from = this.outside(a, b), to = this.outside(b, a);
-      return from && to ? [{ route: `${a.id}>${b.id}`, from, to, board: [] }] : [];
+      const from = this.outside(a, b), to = this.outside(b, a), route = `${a.id}>${b.id}`;
+      return from && to ? [{ route, from, to, board: [], done: finished.includes(route) }] : [];
     });
     if (races.length && races.length === routes.length) this.today = { day, races }; // all or none, so the numbers never shift
   }
@@ -139,16 +143,19 @@ export class DailyRace implements System {
       return this.cancel();
     }
     const sec = (now - this.startedAt) / 1000, left = Math.hypot(run.to.x - p.x, run.to.z - p.z);
-    if (left <= R.ringM) return this.finish(run.route, sec);
+    if (left <= R.ringM) return this.finish(today, run, sec);
     const best = run.board[0], lead = best ? `  ·  fastest ${best.name} ${formatTime(best.sec)}` : "";
     this.events.emit("raceTimer", { time: formatTime(sec), text: `${run.to.name} ${Math.round(left)} m ${compass(p, run.to)}${lead}` });
   }
 
-  private finish(route: string, sec: number): void {
+  private finish({ day, races }: { day: string; races: readonly RaceRun[] }, run: RaceRun, sec: number): void {
     this.cancel();
+    run.done = true;
+    this.save.racesDone = { day, routes: races.filter((r) => r.done).map((r) => r.route) };
+    writeSave(this.save);
     if (!this.host.online()) return this.toast("Race done", `${formatTime(sec)}. Join a room to post times.`);
     this.toast("Race done", formatTime(sec));
-    this.announce = route;
-    this.host.post(route, sec);
+    this.announce = run.route;
+    this.host.post(run.route, sec);
   }
 }

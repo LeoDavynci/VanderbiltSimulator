@@ -332,7 +332,7 @@ export class Rides implements System {
     }
     if (this.car) {
       const p = w.pose, speed = Math.abs(w.motion.hs), A = CONFIG.audio.crash, drop = this.carSpeed - speed, scrape = w.consumeCarScrape();
-      if (this.input.pressed("KeyN")) this.events?.emit("honk", { x: p.x, z: p.z });
+      if (this.input.pressed("KeyN")) this.events?.emit("honk", { x: p.x, y: p.y, z: p.z });
       if (drop > A.minDrop && !landed) this.events?.emit("crash", { x: p.x, z: p.z, force: Math.min(1, drop / A.fullDrop) });
       else if (scrape > 0.08) this.events?.emit("scrape", { x: p.x, z: p.z, force: scrape });
       this.carSpeed = speed;

@@ -4,22 +4,22 @@ import { avatarPose, type AvatarState } from "../../src/player/avatarAnim";
 import { CONFIG } from "../../src/core/config";
 import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { Avatar } from "../../src/player/avatar";
-import { EmoteRelease, EMOTES } from "../../src/player/emotes";
+import { EmoteRelease, EMOTES, WHEEL_EMOTES } from "../../src/player/emotes";
 import { slicePath, wheelSlice } from "../../src/ui/emoteWheelMath";
 
 const pose: NetPose = { x: 1, y: 2, z: 3, yaw: 0, speed: 0, vy: 0, grounded: true, slide: false, glide: false, squirrel: false, ride: 0, down: false, punch: false };
 const standing: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0 };
 
 describe("emotes", () => {
-  it("has eight, each with a duration", () => {
-    expect(EMOTES).toHaveLength(8);
+  it("has eight on the wheel, and every one has a duration", () => {
+    expect(WHEEL_EMOTES).toHaveLength(8);
     for (const emote of EMOTES) expect(CONFIG.emotes.duration[emote]).toBeGreaterThan(0);
   });
 
   it("sends every one over the network, keeping the codes older clients know", () => {
     const code = (emote: typeof EMOTES[number]) => new Uint8Array(encodePose({ ...pose, emote })).at(-1);
     for (const emote of EMOTES) expect(decodePose(encodePose({ ...pose, emote }))!.emote).toBe(emote);
-    expect(EMOTES.map(code)).toEqual([1, 2, 3, 4, 74, 75, 76, 77]); // wire bytes older clients know, never renumber
+    expect(EMOTES.map(code)).toEqual([1, 2, 3, 4, 74, 75, 76, 77, 78, 79, 80]); // wire bytes older clients know, never renumber
     expect(decodePose(encodePose({ ...pose, ride: 3, fsae: true }))!.emote).toBeUndefined();
   });
 

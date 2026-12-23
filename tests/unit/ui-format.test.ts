@@ -21,7 +21,7 @@ describe("ui format", () => {
 
 describe("formatDate", () => {
   it("shows the weekday, month and day", () => {
-    expect(formatDate({ weekday: 6, month: 11, day: 19 })).toBe("Sat Dec 19");
-    expect(formatDate({ weekday: 1, month: 0, day: 4 })).toBe("Mon Jan 4");
+    expect(formatDate({ weekday: 6, month: 11, day: 19 })).toBe("SAT DEC 19");
+    expect(formatDate({ weekday: 1, month: 0, day: 4 })).toBe("MON JAN 4");
   });
 });

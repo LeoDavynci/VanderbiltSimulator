@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-21",
+  "date": "2026-12-22",
   "places": [
     {
       "name": "Warren, Moore, Kissam Center",
@@ -12,7 +12,8 @@
       "pushes": [
         "Dec 5: PR #4 codex/warren-moore",
         "Dec 7: Kissam interior, PR #20",
-        "Dec 21: feat/warren-moore-residences, residence interiors, entrances, courtyard paths, planting, seating, fitted windows, exterior brickwork and lighting, and the two Warren arch entrances"
+        "Dec 21: feat/warren-moore-residences, residence interiors, entrances, courtyard paths, planting, seating, fitted windows, exterior brickwork and lighting, and the two Warren arch entrances",
+        "Dec 22: feat/modeled-windows, all windows modeled in one style with roller shades, reflections and night light, overlapping windows removed, the Warren corner tower pulled back onto the crossing of two gabled wings, not re-scored"
       ]
     }
   ]

@@ -45,7 +45,7 @@ export class Traffic implements System {
   /** A stopped car leans on its horn. */
   /** Cruising speed multiplier, 1 on dry roads. */
   set speedMul(v: number) { this.sim.speedMul = v; }
-  onHonk: (x: number, z: number) => void = () => {};
+  onHonk: (x: number, y: number, z: number) => void = () => {};
   private clock = 0;
   private nextHonk = new Map<Car, number>(); // clock time each car may honk again
 
@@ -179,7 +179,7 @@ export class Traffic implements System {
     for (const car of this.cars) {
       if (!car.active || car.driven || car.stopped < H.afterSec || this.clock < (this.nextHonk.get(car) ?? 0) || Math.hypot(car.x - me.x, car.z - me.z) > H.range) continue;
       this.nextHonk.set(car, this.clock + H.gapSec * (1 + Math.random()));
-      this.onHonk(car.x, car.z);
+      this.onHonk(car.x, car.y, car.z);
     }
   }
 

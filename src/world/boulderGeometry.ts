@@ -8,6 +8,8 @@ export type BoulderKind = "granite" | "karst" | "dark" | "sandstone" | "limeston
 type Rgb = readonly [number, number, number];
 
 export interface BoulderSpec {
+  /** The light version drawn from afar: a quarter of the facets. */
+  coarse?: true;
   x: number; y: number; z: number; // base centre, y is the ground under the rock
   size: readonly [number, number, number]; // full width (local x), height, depth (local z) in meters
   yaw: number; // radians
@@ -89,7 +91,7 @@ const KIND_COLOR = (): Record<BoulderKind, Rgb> => CONFIG.boulders.colors;
 export function addBoulder(m: MeshData, b: BoulderSpec): void {
   const R = CONFIG.boulders;
   const rand = rng(b.seed);
-  const level = b.kind === "slab" ? 1 : b.kind === "karst" ? 3 : 2;
+  const level = (b.kind === "slab" ? 1 : b.kind === "karst" ? 3 : 2) - (b.coarse ? 1 : 0);
   const { points, faces } = icosphere(level);
   const bumps = Array.from({ length: R.bumps }, () => {
     const d = norm([rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1]);

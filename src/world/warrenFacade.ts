@@ -1,11 +1,11 @@
 import type { Massing } from "../../shared/buildingSpecs";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { CONFIG } from "../core/config";
-import { rand01 } from "../props/streetProps";
-import { detailOf, emptyMesh, tri, vert, type MeshData, type Pt, type V } from "./buildingGeometry";
+import { detailOf, tri, vert, type MeshData, type Pt, type V } from "./buildingGeometry";
 import type { FittedWall } from "./buildingFacadeGrade";
 import { face } from "./buildingMasonry";
-import { addBeam, uwBox } from "./interiorParts";
+import { addBeam } from "./interiorParts";
+import { addTallLight, ledge, windowLook, type WallFrame } from "./windowModels";
 
 const C = CONFIG.warrenCourtyard,
   T = C.trim;
@@ -53,15 +53,14 @@ export function addCourtWall(
       (!alongW && lo > 202.1 && lo < 202.3 && (atPlane(-74.4) || atPlane(-84.9))));
   const wing = building === "kissam" && ((!alongW && dir > 0 && atPlane(-55.6) && lo > 151) || (alongW && dir > 0 && atPlane(162.1)));
   const automatic = !(elliston || delbruck || north || east || gallery || smith || hall || jamb || wing);
-  const detail = detailOf(roof),
-    lights = (roof.lamps ??= emptyMesh()),
-    glass = (roof.glass ??= emptyMesh());
+  const detail = detailOf(roof);
   const eave = top - base;
   const coords = (x: number, d: number): [number, number] => (alongW ? [plane + dir * d, x] : [x, plane + dir * d]);
   const pt = (x: number, h: number, d: number): V => {
     const [px, pz] = gridPoint(grid, ...coords(x, d));
     return [px, base + h, pz];
   };
+  const frame: WallFrame = { pt, normal };
   const tile = (corners: Pt[], d = 0) => {
     const vertices = corners.map(([x, h]) => vert(brick, pt(x, h, d), normal, [x / C.brick.width, (base + h) / C.brick.height]));
     for (let j = 2; j < vertices.length; j++) tri(brick, vertices[0]!, vertices[j - 1]!, vertices[j]!, normal);
@@ -72,12 +71,8 @@ export function addCourtWall(
     [hi, eave],
     [lo, eave],
   ]);
-  const block = (x: number, h: number, width: number, height: number, d: number, depth: number, color: Color, layer = detail) => {
-    const [cu, cw] = coords(x, d);
-    const su = (alongW ? depth : width) / 2,
-      sw = (alongW ? width : depth) / 2;
-    uwBox(layer, grid, cu - su, cu + su, cw - sw, cw + sw, base + h, height, color);
-  };
+  const block = (x: number, h: number, width: number, height: number, d: number, depth: number, color: Color, sides?: string) =>
+    ledge(detail, frame, x, h, width, height, d - depth / 2, d + depth / 2, color, sides);
   const sheet = (layer: MeshData, x: number, h: number, width: number, height: number, d: number, color: Color) => {
     face(
       layer,
@@ -100,59 +95,25 @@ export function addCourtWall(
     };
 
   function sash(x: number, y: number, width: number, height: number, carved = false) {
-    const id = Math.round((x + 200) * 101 + y * 170 + plane * 17);
-    const random = (n: number) => rand01(id, n);
-    const warm = random(3) < 0.194,
-      palette = warm ? T.lit : T.glass;
-    const tint = palette[Math.floor(random(5) * palette.length)]!;
-    const rim = carved ? 0.137 : 0.071,
-      bar = 0.074;
-    // Inner glazing, a dark recessed liner, two bronze sashes and the top
-    // shadow under the lintel. Curtains and shades vary by room, never by frame.
-    sheet(detail, x, y - 0.056, width + 0.13, height + 0.105, 0.014, T.dark);
-    const layer = warm ? lights : detail;
-    const color = (k: number) => [tint[0] * k, tint[1] * k, tint[2] * k, 1];
-    const pane = (dy: number, h: number, shade: number) => {
-      const i = vert(layer, pt(x - width / 2, y + dy, 0.033), normal, [0, 0], color(shade * 0.69));
-      vert(layer, pt(x + width / 2, y + dy, 0.033), normal, [0, 0], color(shade * 0.76));
-      vert(layer, pt(x + width / 2, y + dy + h, 0.033), normal, [0, 0], color(shade * 1.13));
-      vert(layer, pt(x - width / 2, y + dy + h, 0.033), normal, [0, 0], color(shade));
-      tri(layer, i, i + 1, i + 2, normal);
-      tri(layer, i, i + 2, i + 3, normal);
-    };
-    pane(0, height * 0.5, 0.84);
-    pane(height * 0.5, height * 0.5, 1);
-    const blind = random(4);
-    if (blind < 0.5) {
-      const drop = height * (0.1 + blind * 1.28);
-      const fabric = warm ? [0.84, 0.635, 0.4, 1] : [0.515, 0.512, 0.46, 1];
-      sheet(layer, x, y + height - drop, width, drop, 0.042, fabric);
-      sheet(detail, x, y + height - drop, width, 0.027, 0.047, T.shade);
-    } else if (blind < 0.71) {
-      for (const side of [-1, 1]) sheet(layer, x + side * width * 0.41, y, width * 0.16, height, 0.046, color(1.21));
-    }
-    if (warm) sheet(lights, x - 0.05, y + 0.79 * height, width * 0.53, 0.063, 0.048, [1.5, 1.46, 1.2, 1]);
-    sheet(glass, x, y, width, height, 0.058, [0.35, 0.455, 0.52, warm ? 0.11 : 0.28]);
+    const look = windowLook(pt(x, y, 0)), rim = carved ? 0.137 : 0.071, bar = 0.074;
+    // One painted light with its frame and rails, two reflecting sheets over the glass; only what stands off the wall is modeled.
+    const x0 = x - (width + bar) / 2, x1 = x + (width + bar) / 2, y0 = y - bar / 2, y1 = y + height + bar / 2;
+    const front = automatic ? 0.085 : 0.033;
+    addTallLight(roof, frame, x0, x1, y0, y1, 1, front, "sash", look);
     for (const side of [-1, 1]) {
-      if (automatic) sheet(detail, x + side * width * 0.5, y, bar, height, 0.085, T.bronze);
-      else block(x + side * width * 0.5, y, bar, height, 0.07, 0.095, T.bronze);
+      if (automatic) block(x + side * width * 0.5, y, bar, height, 0.0425, 0.085, T.bronze, "lr");
+      else block(x + side * width * 0.5, y, bar, height, 0.07, 0.095, T.bronze, "flr");
       if (carved) {
-        block(x + side * (width / 2 + 0.118), y - 0.1, 0.162, height + 0.24, 0.083, 0.152, T.face);
-        for (let i = 0; i < 4; i++) block(x + side * (width / 2 + 0.228), y + 0.16 + 0.58 * i, 0.09, 0.262, 0.061, 0.112, T.face);
+        block(x + side * (width / 2 + 0.118), y - 0.1, 0.162, height + 0.24, 0.083, 0.152, T.face, "flr");
+        for (let i = 0; i < 4; i++) block(x + side * (width / 2 + 0.228), y + 0.16 + 0.58 * i, 0.09, 0.262, 0.061, 0.112, T.face, side < 0 ? "fbl" : "fbr");
       }
     }
-    // Batch the flat rails as quads on long runs. Keep depth on the sill and hood.
-    if (automatic) {
-      for (const f of [0, 0.49, 1]) sheet(detail, x, y + height * f - 0.036, width + bar, 0.079, 0.094, T.dark);
-      block(x, y + height + 0.024, width + 0.26, 0.125, 0.108, 0.225, T.light);
-      block(x, y - 0.115, width + 0.29, 0.115, 0.123, 0.249, T.face);
-      return;
+    if (!automatic) {
+      block(x, y + height - 0.028, width + 0.188, 0.097, 0.086, 0.155, T.shade, "fb");
+      block(x, y - 0.184, width + 0.22, 0.095, 0.055, 0.115, T.shade, "fb");
     }
-    for (const f of [0, 0.49, 1]) block(x, y + height * f - 0.036, width + bar, 0.079, 0.081, 0.082, T.dark);
-    block(x, y + height - 0.028, width + 0.188, 0.097, 0.086, 0.155, T.shade);
-    block(x, y + height + 0.024, width + 0.26, rim + 0.056, 0.117, 0.235, T.light);
-    block(x, y - 0.184, width + 0.22, 0.095, 0.055, 0.115, T.shade);
-    block(x, y - 0.115, width + 0.29, 0.115, 0.123, 0.249, carved ? T.light : T.face);
+    block(x, y + height + 0.024, width + 0.26, automatic ? 0.125 : rim + 0.056, automatic ? 0.108 : 0.117, automatic ? 0.225 : 0.235, T.light);
+    block(x, y - 0.115, width + 0.29, 0.115, 0.123, 0.249, carved && !automatic ? T.light : T.face);
   }
 
   // The paired stone windows form vertical stacks. Inclined shoulders, inset

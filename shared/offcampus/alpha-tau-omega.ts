@@ -355,27 +355,7 @@ for (const u of [-477, -473.8]) {
   beam([u, -49.72, 2.56], [u, -51.28, 2.56], 0.06);
   beam([u, -51.28, floor], [u, -51.28, 2.56], 0.07);
 }
-// East basket projects over the paving from an angled steel support.
-box(-462.51, -54.15, yard, 0.16, 0.16, 3.05, "iron");
-for (const y of [2.38, 2.98])
-  beam([-462.51, -54.15, y], [-463.87, -54.15, y + 0.62], 0.105);
-const board = wall("u", -463.9, true);
-board.panel(-54.15, 3.09, 1.82, 1.16, "towerGlassPale");
-for (const s of [-1, 1]) {
-  board.panel(-54.15 + s * 0.89, 3.09, 0.058, 1.16, "iron", 0.1);
-  board.panel(-54.15, 3.64 + s * 0.55, 1.82, 0.058, "iron", 0.1);
-  board.panel(-54.15 + s * 0.29, 3.28, 0.04, 0.46, "white", 0.12);
-}
-board.panel(-54.15, 3.72, 0.61, 0.04, "white", 0.12);
-function rim(i: number, r: number, y: number): [number, number, number] {
-  const t = (Math.PI * i) / 8;
-  return [-464.29 + r * Math.cos(t), -54.15 + r * Math.sin(t), y];
-}
-for (let i = 0; i < 16; i++) {
-  beam(rim(i, 0.24, 3.28), rim(i + 1, 0.24, 3.28), 0.043, "terracotta");
-  if (i % 2 === 0)
-    beam(rim(i, 0.24, 3.26), rim(i + 1, 0.15, 2.87), 0.015, "white");
-}
+// The hoop itself is the shared playable one, placed in shared/basketballHoops.ts.
 // Party setup at the west end. Leave the stairs, gate and basketball lane open.
 const booth = -53.24;
 box(-481.1, booth, yard, 2.12, 5.35, 0.12, "stripDeck");

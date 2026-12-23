@@ -4,6 +4,7 @@ import { addGabledWall } from "./gabledWall";
 import { addChapelFront } from "./chapelFront";
 import { addBronzeTree } from "./bronzeTree";
 import { gridPoint, toGrid } from "../../shared/grid";
+import { paintedType, WINDOW_TYPES, type WindowType } from "../../shared/windowTypes";
 import { addBeam } from "./interiorParts";
 import { addWaveRoof } from "./waveRoof";
 import { addSail } from "./buildingSails";
@@ -14,7 +15,9 @@ import { addGardenStone, isGardenStone } from "./gardenStones";
 import { addGrassTuft } from "./grassTufts";
 import { addGardenKit } from "./gardenFurniture";
 import { addGardenPatch, addGardenPlant } from "./gardenPlants";
+import { addCentennialBuilding } from "./centennialBuildings";
 import { addMedicalDrive } from "./medicalDrive";
+import { addWallBands } from "./wallBands";
 import { addCourtWall } from "./warrenFacade";
 import { addWarrenGarden } from "./warrenGarden";
 import { addWarrenCourt } from "./warrenCourt";
@@ -25,13 +28,14 @@ import { addUnderside, addWallFace, type WallFinish, addFlatRoof, addWalls, deta
 import { addPassage, addRoofCoping, addStoneCrown, addStoneRibs, face, gothicArch } from "./buildingMasonry";
 import { addCloisterBay, addCoveredVault } from "./buildingVault";
 import { addSlabSide } from "./slabSide";
+import { addLight, addModeledWindow, addReflection, canModel, windowLook, type WallFrame } from "./windowModels";
 import { addAshlarPlinth, addFeatureWindow, addGableDormers, addOpenLantern, addQuoins, featureWindowFace, towerWindows } from "./buildingCollegiate";
 import { addBelfryCrown, addBelfryShaft } from "./buildingBelfry";
-import { addGroundPavement, addPavingBase, pavementLift, raisedGround } from "./buildingPaving";
+import { addGroundPavement, addPaverField, addPavingBase, pavementLift, raisedGround } from "./buildingPaving";
 import { addBedLitter, addPavingCourse, bedPatch, isBedTone, plantingGround } from "./gardenPaving";
 import { addGardenWall } from "./gardenWall";
 import { addCafeTable, addCourtFinish } from "./buildingCafe";
-import { addSitedWalls, terrainSurfaceAt } from "./buildingFacadeGrade";
+import { addSitedWalls, terrainSurfaceAt, type PaintedWindow } from "./buildingFacadeGrade";
 import { doorOpening, openingsOverlap, windowAgainstCorner, windowBeyondWall, type FacadeOpening } from "./buildingFacadeOpenings";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { addArcWall, addBattlement, addEntranceStair, addParapetGable, addPicketFence, addPortal, stairProfile } from "./buildingParts2";
@@ -44,6 +48,7 @@ import { addSpiralStair } from "./spiralStair";
 import { addMansardDormer, addMansardRoof, addTurretRoof } from "./buildingMansard";
 import { addStadiumBowl } from "./stadiumBowl";
 import { addCurtainGable, addRoofStrips } from "./recCenterParts";
+import { isUniformBrickTone } from "./facadeKeys";
 
 const F = CONFIG.facade;
 const K = CONFIG.landmarkParts;
@@ -219,8 +224,15 @@ export function addSeamGableRoof(m: MeshData, p: GablePlan, eaveY: number, ridge
       } else tri(m, a, b, e, n);
     };
     if (gableGlazing) {
-      const glassPlane = p.half;
-      end(glassPlane, W, ridgeH, M.collegiate.window.clearGlass);
+      const glassPlane = p.half, look = windowLook(pt(s * glassPlane, 0, eaveY), 1);
+      const f: WallFrame = { normal: n, pt: (across, up, out) => pt(s * (glassPlane + out), across / W, eaveY + up) };
+      const head = (across: number) => ridgeH * Math.min(1, (W - Math.abs(across)) / run);
+      for (let i = 0; i < gableGlazing; i++) {
+        const l = W * (2 * i / gableGlazing - 1), r = l + 2 * W / gableGlazing;
+        const pane = ([[l, 0], [r, 0], [r, head(r)], [l, head(l)]] as const).filter(([, y], k) => k < 2 || y > 1e-6); // an even count puts the ridge on a rib
+        addLight(m, f, pane, 0, "pane", { ...look, shade: 0 });
+        addReflection(m, f, pane, CONFIG.windowModels.reflection - CONFIG.windowModels.light, look);
+      }
       const frame = M.collegiate.window.mullion;
       const surface = glassPlane + M.collegiate.window.reveal;
       const paneTop = (t: number) => eaveY + ridgeH * Math.min(1, W * (1 - Math.abs(t)) / run);
@@ -405,12 +417,12 @@ function twoCenteredRise(half: number, point: number, inset: number, drop = 0): 
   return Math.sqrt(Math.max(0, r * r - c * c)) - d;
 }
 
-function addArchHood(mesh: MeshData, grid: number, hood: ArchHood, baseY: number): void {
+function addArchHood(mesh: MeshData, grid: number, hood: ArchHood, baseY: number, finish?: WallFinish): void {
   const p = featureWindowFace(grid, { u: hood.u, w: hood.w, axis: hood.axis, flip: hood.flip, y: hood.y, width: hood.width, height: hood.height }, baseY);
   const normal: V = [p.nx, 0, p.nz], d = M.hood;
   // Opt-in two-centered ring head (ArchHood.point): every inset shares the outer arc's centres, so the ring stays even.
   const point = hood.ring === true && hood.point !== undefined ? hood.point : undefined;
-  const face = (inset: number, depth: number, color: readonly number[], shift = 0): void => {
+  const face = (inset: number, depth: number, color: readonly number[], shift = 0, skin?: WallFinish): void => {
     const outerRise = point !== undefined ? twoCenteredRise(hood.width / 2, point, 0, hood.drop) : hood.rise ?? hood.width / 2;
     const ring = hood.ring === true && inset !== 0;
     const half = hood.width / 2 - inset, rise = ring ? Math.max(outerRise - inset, 0) : Math.min(outerRise - inset * 0.5, hood.height);
@@ -421,8 +433,10 @@ function addArchHood(mesh: MeshData, grid: number, hood: ArchHood, baseY: number
         return [half * Math.cos(a), spring + rise * (hood.pointed ? gothicArch(Math.cos(a)) : Math.sin(a))];
       });
     const foot = inset && !ring ? d.panelFoot : 0;
-    const ids = ([[-half, foot], [half, foot], ...arc] as Pt[]).map(([across, h]) =>
-      vert(mesh, [p.x + p.nx * depth + p.nz * (across + shift), p.y + h, p.z + p.nz * depth - p.nx * (across + shift)], normal, [0, 0], color));
+    const points = ([[-half, foot], [half, foot], ...arc] as Pt[]).map(([across, h]): V =>
+      [p.x + p.nx * depth + p.nz * (across + shift), p.y + h, p.z + p.nz * depth - p.nx * (across + shift)]);
+    if (skin) return addWallFace(skin, points, normal);
+    const ids = points.map((point) => vert(mesh, point, normal, [0, 0], color));
     for (let i = 1; i < ids.length - 1; i++) tri(mesh, ids[0]!, ids[i]!, ids[i + 1]!, normal);
   };
   if (hood.opening) {
@@ -437,7 +451,7 @@ function addArchHood(mesh: MeshData, grid: number, hood: ArchHood, baseY: number
   // Opt-in shade: the opening shifted sideways in the line tone, so only a crescent shows past the panel, widest at the foot on
   // that side and gone at the crown (a recess shadow under one side of the ring).
   if (lines?.shade) face(frame, d.projection + d.panelOver * 1.5, M.tones[lines.tone], lines.shade);
-  face(frame, d.projection + d.panelOver * (lines ? 2 : 1), M.tones[hood.panel ?? "brickDeep"]);
+  face(frame, d.projection + d.panelOver * (lines ? 2 : 1), M.tones[hood.panel ?? "brickDeep"], 0, isUniformBrickTone(hood.panel ?? "brickDeep") ? finish : undefined);
 }
 
 // Open arch surround: per order, a flat stone face covering the hood rectangle minus an arched hole, stepping out from the wall.
@@ -630,7 +644,7 @@ export function addMassing(...args: Parameters<typeof massingSteps>): void {
 }
 
 export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, baseY: number, floorHeight: number, earcut: Earcut,
-  groundAt: (x: number, z: number) => number, facade: { brickWall?: boolean; blankFor?: (wall?: string) => MeshData; groundAt: (x: number, z: number) => number; foundation: readonly number[]; entrances: readonly BuildingEntrance[]; window: { w: number; h: number; sill: number }; wallsFor?: (wall: string) => { data: MeshData; textureMeters?: { width: number; height: number }; window: { w: number; h: number; sill: number } }; textureMeters?: { width: number; height: number }; solidColumn?: (o: FacadeOpening) => boolean }): Generator<void> {
+  groundAt: (x: number, z: number) => number, facade: { brickWall?: boolean; blankFor?: (wall?: string) => MeshData; groundAt: (x: number, z: number) => number; foundation: readonly number[]; entrances: readonly BuildingEntrance[]; window: PaintedWindow; wallsFor?: (wall: string) => { data: MeshData; textureMeters?: { width: number; height: number }; window: PaintedWindow }; textureMeters?: { width: number; height: number }; solidColumn?: (o: FacadeOpening) => boolean }): Generator<void> {
   const volumes = mass.volumes.map((volume) => ({
     volume, ring: volumeRing(mass.grid, volume), foot: baseY + (volume.y0 ?? -CONFIG.terrain.buildingSkirt),
     top: baseY + volume.eave, slope: volumeWallSlope(mass.grid, volume),
@@ -683,11 +697,46 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     center: gridPoint(mass.grid, u, w), width, low: baseY + y, high: baseY + y + height,
   }));
   const windowObstructions = [...panels, ...slabFrames, ...passageFrames];
+  const WM = CONFIG.windowModels, auto = WM.auto, rooms = { shades: mass.windowShades === true, allLit: mass.windowsLit };
+  // Slabs as boxes in grid coordinates, turned about their center (modeled windows only).
+  const boxes = mass.modeledWindows ? (mass.slabs ?? []).flatMap((s) => {
+    if (s.y0 === undefined) return [];
+    const [x, z] = gridPoint(mass.grid, (s.u[0] + s.u[1]) / 2, (s.w[0] + s.w[1]) / 2);
+    return [{ x, z, bearing: mass.grid + (s.turn ?? 0), hu: (s.u[1] - s.u[0]) / 2, hw: (s.w[1] - s.w[0]) / 2, low: baseY + s.y0, high: baseY + s.y0 + s.h }];
+  }) : [];
+  const trimBoxes = boxes.filter((b) => b.high - b.low >= auto.slabHeight); // tall enough to stand in front of a window
+  const inBox = (o: FacadeOpening, across: number, y: number, out: number, among: typeof boxes): boolean => {
+    const px = o.x + o.nx * out + o.nz * across, pz = o.z + o.nz * out - o.nx * across;
+    return among.some((b) => {
+      const [u, w] = toGrid(b.bearing, px - b.x, pz - b.z);
+      return Math.abs(u) <= b.hu && Math.abs(w) <= b.hw && y >= b.low && y <= b.high;
+    });
+  };
+  const behindTrim = (o: FacadeOpening): boolean => [-o.width / 2, 0, o.width / 2].some((across) =>
+    [o.y, o.y + o.height / 2, o.y + o.height].some((y) => inBox(o, across, y, WM.sill.over, trimBoxes)));
+  /** How far a base course or facing slab stands out in front of most of a fitted window, up to where the painted glass used to be. */
+  const facing = (p: (typeof panels)[number]): number => {
+    const { depth: usual, reveal } = M.collegiate.window, reach = (p.depth ?? usual) + 2 * reveal, step = WM.auto.probe;
+    let clear = 0;
+    if (mass.baseTone === "stone" && p.y + p.height / 2 < baseY + (mass.baseH ?? M.baseH)) clear = M.collegiate.ashlar.face;
+    for (let out = step; out < reach; out += step) {
+      let covered = 0;
+      for (const across of [-0.3, 0, 0.3]) for (const up of [0.2, 0.5, 0.8]) if (inBox(p, across * p.width, p.y + up * p.height, out, boxes)) covered++;
+      if (covered > 4) clear = Math.max(clear, out + step);
+    }
+    return clear;
+  };
+  const paintedSize = (o: FacadeOpening): { w: number; h: number } => (CONFIG.facadeStyles.window as Record<string, { w: number; h: number }>)[o.style ?? "punched"]!;
+  const placed: FacadeOpening[] = []; // over all volumes: two that share a wall plane must not both put a window there
+  const besidePlaced = (o: FacadeOpening): boolean => placed.some((p) => openingsOverlap({ ...o, width: o.width + auto.clear }, p));
+  const nearWindow = (o: FacadeOpening): boolean => besidePlaced(o) || panels.some((p) => openingsOverlap({ ...o, width: o.width + 2 * auto.clear }, p));
   const court = mass.warrenCourt;
   const courtBrick = court ? facade.wallsFor?.("brick_warren").data ?? walls : undefined;
   const collegeFinish = courtBrick && { data: courtBrick, ...CONFIG.warrenCourtyard.brick, originY: 0 };
-  const brick = facade.brickWall && facade.blankFor?.();
-  const brickFinish = collegeFinish ?? (brick ? { data: brick, ...(facade.textureMeters ?? { width: mass.bayWidth ?? F.bayWidth, height: floorHeight }), originY: baseY } : undefined);
+  const facadeBrick = facade.brickWall && facade.blankFor?.();
+  const brick = facadeBrick || facade.blankFor?.("brick_kirkland");
+  const brickMeters = (facadeBrick ? facade.textureMeters : undefined) ?? { width: F.bayWidth, height: F.floorHeight };
+  const brickFinish = collegeFinish ?? (brick ? { data: brick, ...brickMeters, originY: baseY } : undefined);
   for (const { volume: v, ring, top: eaveY, foot: bottom, slope } of volumes) {
     yield;
     const start = baseY + (v.y0 ?? 0);
@@ -699,11 +748,11 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     const plinth = v.y0 === undefined && !solid ? Math.max(0, Math.min(mass.baseH ?? M.baseH, occupiedHeight - F.minWindowBand - F.gradeClearance)) : 0;
     const alt = v.facade ? facade.wallsFor?.(v.facade) : undefined; // per-volume wall kind, drawn into its own mesh
     const textureMeters = alt ? alt.textureMeters : facade.textureMeters;
-    if (v.openCrown && ring === belfryRing) addBelfryCrown(roofs, ring, bottom, eaveY, earcut);
+    if (v.openCrown && ring === belfryRing) addBelfryCrown(roofs, ring, bottom, eaveY, earcut, brickFinish);
     else if (v.openCrown) addOpenLantern(roofs, ring, bottom, eaveY, earcut);
     else if (v.crown) addStoneCrown(roofs, ring, bottom, eaveY, earcut);
-    else if (v.towerLights) addBelfryShaft(roofs, ring, belfryRing ?? ring, bottom, start, eaveY, earcut);
-    else if (v.solidWall === "brick" && brickFinish) addWalls(brickFinish.data, ring, bottom, eaveY, F.bayWidth, floorH, false, { slope, textureMeters: brickFinish, cuts, earcut });
+    else if (v.towerLights) addBelfryShaft(roofs, ring, belfryRing ?? ring, bottom, start, eaveY, earcut, brickFinish);
+    else if (isUniformBrickTone(v.solidWall) && brickFinish) addWalls(brickFinish.data, ring, bottom, eaveY, F.bayWidth, floorH, false, { slope, textureMeters: brickFinish, cuts, earcut });
     else if (solid) addWalls(roofs, ring, bottom, eaveY, mass.bayWidth ?? F.bayWidth, floorH, false, { slope, color: solid, cuts, earcut });
     else if (textureMeters) addWalls(alt?.data ?? walls, ring, bottom, eaveY, F.bayWidth, floorH, false, { slope, textureMeters, cuts, earcut });
     const windows: FacadeOpening[] = [];
@@ -714,15 +763,27 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     const lowerBlank = v.blankGroundFacade ? facade.wallsFor?.(v.blankGroundFacade).data
       : v.groundFacade && !v.blankFacade ? facade.blankFor?.(v.groundFacade) : undefined;
     const blank = upperBlank && { upper: upperBlank, ground: lowerBlank ?? upperBlank };
-    if (!crown && !solid && !textureMeters) addSitedWalls(alt?.data ?? walls, roofs, ring, {
+    const modeled = mass.modeledWindows && blank ? [] as FacadeOpening[] : undefined; // every open cell, to get a modeled window
+    const own: FacadeOpening[] = []; // spaced by the bays already, so only checked against other volumes
+    const banded = !v.unbrokenBands && (v.bands || v.y0 === undefined);
+    if (!crown && !solid && !textureMeters) addSitedWalls(modeled ? blank!.upper : alt?.data ?? walls, roofs, ring, {
       fittedWall: court && courtBrick ? (a, b, normal) =>
         addCourtWall(courtBrick, roofs, mass.grid, baseY, court, a, b, normal, bottom, eaveY) : undefined,
-      ...facade, window: alt?.window ?? facade.window, groundWindows: ground?.data, blank, panels: windowObstructions, start, bottom, top: eaveY, floors, bayWidth: v.bayWidth ?? mass.bayWidth ?? F.bayWidth, slope,
-      blocked: volumes.length > 1 || fittedFront || facade.solidColumn ? (opening) =>
+      ...facade, window: alt?.window ?? facade.window, groundWindow: modeled ? ground?.window : undefined, groundWindows: modeled ? blank!.ground : ground?.data, blank, panels: windowObstructions, start, bottom, top: eaveY, floors, bayWidth: v.bayWidth ?? mass.bayWidth ?? F.bayWidth, slope,
+      blocked: volumes.length > 1 || fittedFront || facade.solidColumn || modeled ? (opening) =>
         (fittedFront !== undefined && opening.nx * fittedFront[0] + opening.nz * fittedFront[1] > 0.99)
-        || (volumes.length > 1 && windowAgainstCorner(opening, volumes, K.bandOut)) || facade.solidColumn?.(opening) === true : undefined,
-      recordWindow: !v.unbrokenBands && (v.bands || v.y0 === undefined) ? (opening) => windows.push(opening) : undefined,
+        || (volumes.length > 1 && windowAgainstCorner(opening, volumes, modeled ? WM.rim + WM.sill.over : K.bandOut)) || facade.solidColumn?.(opening) === true || (!!court && besidePlaced(opening))
+        || (modeled !== undefined && (windowBeyondWall(opening, volumes) || nearWindow(opening) || behindTrim(opening))) : undefined,
+      recordWindow: banded || modeled || court ? (opening) => { if (banded) windows.push(opening); if (modeled && paintedSize(opening).w) modeled.push(opening); if (modeled || court) own.push(opening); } : undefined,
       groundAt: (x, z) => Math.max(facade.groundAt(x, z), plinth ? baseY + plinth : -Infinity, v.plainBase === undefined ? -Infinity : baseY + v.plainBase) });
+    placed.push(...own);
+    for (const o of modeled ?? []) {
+      const { trimTone, glassTone: _, ...type } = paintedType(o.style ?? "") ?? WINDOW_TYPES.punched as WindowType;
+      const { w, h } = paintedSize(o), fx = F.windowTrimFraction * F.bayWidth, fy = F.windowTrimFraction * F.floorHeight; // the opening has the painted frame all around, half of it is plenty
+      const width = type.width ? Math.min(type.width, o.width) : o.width * (w + fx) / (w + 2 * fx);
+      const height = type.height ? Math.min(type.height, o.height) : o.height * (h + fy) / (h + 2 * fy);
+      addModeledWindow(detailOf(roofs), { ...type, ...rooms, x: o.x, z: o.z, nx: o.nx, nz: o.nz, y: o.y + (o.height - height) / 2, width, height, stone: trimTone && M.tones[trimTone] }, roofs);
+    }
     const bandOpenings = [...openings, ...windows];
     if (v.y0 !== undefined && !crown) {
       addFlatRoof(roofs, ring, [], bottom, M.tones.patio, earcut, undefined, true);
@@ -739,19 +800,21 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     const rc = M.tones[v.roofColor ?? "slate"];
     if (v.roof === "gable") {
       const plan = volumePlan(mass.grid, v), ridge = v.ridge ?? 4;
-      const finish = v.gableTone || v.gableGlazing ? undefined : (v.solidWall === "brick" ? brickFinish : collegeFinish) ??
+      const finish = (v.gableTone && !isUniformBrickTone(v.gableTone)) || v.gableGlazing ? undefined :
+        (isUniformBrickTone(v.gableTone) || isUniformBrickTone(v.solidWall) ? brickFinish : collegeFinish) ??
         (textureMeters ? {data:alt?.data ?? walls,...textureMeters,originY:0} :
           upperBlank ? {data:upperBlank,width:v.bayWidth ?? mass.bayWidth ?? F.bayWidth,height:floorH} : undefined);
       addSeamGableRoof(roofs, plan, eaveY, ridge, rc, !v.smoothRoof && !v.plainRoof, mass.closedEaves, !!facade.textureMeters && !v.plainRoof, // plainRoof: opt-in, no slate tiles on very large roofs
 
         v.ridgeFlat, v.ridgeColor && M.tones[v.ridgeColor], v.gableGlazing, v.gableTone && M.tones[v.gableTone], v.rakeTone ? M.tones[v.rakeTone] : v.gableRake && M.tones.door, v.fineSeams, v.gableTrim, v.eaveOver, finish);
-      if (v.dormers) addGableDormers(detailOf(roofs), plan, eaveY, ridge, v.dormers, rc, v.dormerRun, facade.textureMeters ? "sash" : undefined, v.ridgeFlat);
+      if (v.dormers) addGableDormers(detailOf(roofs), plan, eaveY, ridge, v.dormers, rc, v.dormerRun, facade.textureMeters ? "sash" : undefined, v.ridgeFlat, mass.modeledWindows ? roofs : undefined, rooms);
     }
     else if (v.turretRoof) addTurretRoof(roofs, ring, eaveY, v.turretRoof);
     else if (v.roof === "hip" && v.mansard) { // opt-in mansard (Benson Science Hall)
       const mr = v.mansard;
       addMansardRoof(roofs, volumePlan(mass.grid, v), eaveY, { rise: v.ridge ?? 3, run: mr.run, slope: rc, deck: M.tones[mr.deck ?? "verdigris"],
-        ends: mr.ends !== false, end: M.tones[mr.endTone ?? "bensonBrick"], trim: M.tones[mr.trim ?? "bensonTrim"] });
+        ends: mr.ends !== false, end: M.tones[mr.endTone ?? "bensonBrick"], trim: M.tones[mr.trim ?? "bensonTrim"] },
+        isUniformBrickTone(mr.endTone ?? "bensonBrick") ? brickFinish : undefined);
     }
     else if (v.roof === "hip") addHipRoof(roofs, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, rc, v.glazedHip ? 0 : undefined, v.glazedHip,
       v.seamedHip ? (v.fineSeams ? { ...M.gable, seam: M.gable.fineSeam, rib: M.gable.fineRib } : M.gable) : undefined);
@@ -783,17 +846,20 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     const edge = y + drum + rise - sphere + Math.sqrt(sphere * sphere - r * r);
     addCylinder(roofs, x, edge - d.rim, z, r, d.crownLip, d.segments, M.tones.slate);
   }
-  for (const spiral of mass.spirals ?? []) addSpiralStair(roofs, mass.grid, spiral, baseY, groundAt, M.tones.towerConcrete, M.tones.limestone);
+  for (const spiral of mass.spirals ?? []) addSpiralStair(roofs, mass.grid, spiral, baseY, groundAt, M.tones[spiral.tone ?? "towerConcrete"], M.tones[spiral.treadTone ?? "limestone"]);
   for (const loggia of mass.loggias ?? []) addLoggia(roofs, mass.grid, loggia, baseY, groundAt, earcut);
   for (const portico of mass.porticos ?? []) addFittedPortico(roofs, mass.grid, portico, baseY);
+  if (mass.wallBands) addWallBands(roofs, mass.grid, mass.wallBands, baseY);
   if (mass.medicalDrive) addMedicalDrive(roofs, mass, baseY, groundAt);
   if (mass.warrenCourt === "warren") addWarrenGarden(detailOf(roofs), mass.grid, groundAt);
   if (mass.warrenCourt) addWarrenCourt(roofs, mass.grid, baseY, mass.warrenCourt);
+  if (mass.centennial) addCentennialBuilding(roofs, mass.grid, mass.centennial, baseY, groundAt);
   if (mass.eskind) addEskind(roofs, mass.grid, baseY, groundAt, earcut);
   if (mass.langford) addLangford(roofs, mass.grid, baseY, groundAt, earcut);
   if (mass.westEndTower) addWestEndTower(roofs, mass.grid, baseY, earcut);
   if (mass.stadiumBowl) addStadiumBowl(roofs, mass.grid, baseY, groundAt);
-  for (const p of mass.passages ?? []) addCoveredVault(brickFinish?.data ?? walls, roofs, mass.grid + (p.bearingOffset ?? 0), p, baseY, brickFinish ?? facade.textureMeters, facade.foundation, court === "warren");
+  const passageFinish = court || facadeBrick ? brickFinish : undefined;
+  for (const p of mass.passages ?? []) addCoveredVault(passageFinish?.data ?? walls, roofs, mass.grid + (p.bearingOffset ?? 0), p, baseY, passageFinish ?? facade.textureMeters, facade.foundation, court === "warren");
   for (const { u, w, y, top, bays, axis, cover, bearingOffset, trim, stone, segmental } of [mass.arcade ?? []].flat()) {
     const grid = mass.grid + (axis === "w" ? 90 : bearingOffset ?? 0);
     const along = axis === "w" ? w : u;
@@ -873,10 +939,10 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     }
     if (pavement.tone === "promenade" || pavement.tone === "promenadeBorder" || pavement.tone === "terraceBrick" || pavement.tone === "yardBrick" || pavement.tone === "redBrick" || pavement.tone === "whiteBrick") {
       const pavers = M.collegiate[pavement.tone];
-      addGroundPavement(roofs, ring, lift, pavers.color, surface, pavers, mass.grid);
+      addPaverField(roofs, ring, lift, pavers.color, surface, pavers, mass.grid);
     } else if (pavement.tone === "flagstone") {
       const pavers = M.collegiate.pavers;
-      addGroundPavement(roofs, ring, lift, pavers.color, surface, pavers);
+      addPaverField(roofs, ring, lift, pavers.color, surface, pavers);
     }
     else if (pavement.tone in M.garden.lift) { // opt-in Garland rock garden ground
       const ground = raisedGround(mass.grid, pavement, baseY, groundAt);
@@ -915,7 +981,10 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     const level = fence.y;
     const foot = level === undefined ? (p: Pt) => terrainSurfaceAt(groundAt, ...p)
       : (_: Pt, i: number) => baseY + (typeof level === "number" ? level : level[Math.min(i, level.length - 1)] ?? 0);
-    addPicketFence(roofs, points, foot, fence.height, fence.pitch, M.tones[fence.tone ?? "iron"], fence.ornament, fence.scroll);
+    const pickets = emptyMesh(); // close-up detail to look at, still solid to walk into at any distance
+    addPicketFence(roofs, points, foot, fence.height, fence.pitch, M.tones[fence.tone ?? "iron"], fence.ornament, fence.scroll, pickets);
+    appendMesh(detailOf(roofs), pickets);
+    appendMesh(roofs.solid ??= emptyMesh(), pickets);
   }
   const stairs = [...(mass.stair ? [mass.stair] : []), ...(mass.stairs ?? [])];
   const slabs = [...(mass.slabs ?? [])];
@@ -925,12 +994,13 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     const [nx, nz] = st.axis === "w" ? gridPoint(g, 0, sgn) : gridPoint(g, sgn, 0), [ax, az] = st.axis === "w" ? gridPoint(g, 1, 0) : gridPoint(g, 0, 1);
     const plan: GablePlan = { cx, cz, ax, az, half: st.width * 2 /* stair width is a quarter of the wall width */, halfAcross: 0, rectangularity: 1, front: [nx, nz] };
     const rise = st.rise ?? K.plinthH;
-    const cheek = st.brickCheeks ? { color: M.tones[st.cheekTone ?? "brick"], cap: M.tones.stone, capH: M.capH, over: st.cheekWidth ? M.capOver / 2 : M.capOver,
+    const cheekTone = st.cheekTone ?? "brick";
+    const cheek = st.brickCheeks ? { color: M.tones[cheekTone], finish: isUniformBrickTone(cheekTone) ? brickFinish : undefined, cap: M.tones.stone, capH: M.capH, over: st.cheekWidth ? M.capOver / 2 : M.capOver,
       top: st.cheekHeight ?? M.cheekTop, sloped: st.slopedCheeks, width: st.cheekWidth } : undefined;
     const exactRise = st.y0 !== undefined;
     const foot = stairBase(mass.grid, st, baseY, groundAt);
     const color = st.tone ? M.tones[st.tone] : st.light ? M.tones.stone : K.stone;
-    addEntranceStair(roofs, plan, foot, rise, color, cheek, st.minW, st.tread, exactRise, st.bare, st.risers, st.landing);
+    addEntranceStair(roofs, plan, foot, rise, color, cheek, st.minW, st.tread, exactRise, st.bare, st.risers, st.landing, isUniformBrickTone(st.tone) ? brickFinish : undefined);
     if (st.rails) {
       const profile = stairProfile(rise, exactRise, st.risers);
       const landing = st.landing ?? S.landing;
@@ -964,13 +1034,15 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   }
   for (const dormer of mass.dormers ?? []) addMansardDormer(roofs, mass.grid, dormer, baseY); // opt-in mansard dormers (Benson)
   for (const door of mass.archDoors ?? []) addArchDoor(roofs, mass.grid, door, baseY);
-  for (const hood of mass.hoods ?? []) addArchHood(roofs, mass.grid, hood, baseY);
+  for (const hood of mass.hoods ?? []) addArchHood(roofs, mass.grid, hood, baseY, brickFinish);
   for (const g of mass.curtainGables ?? []) addCurtainGable(roofs, mass.grid, g, baseY); // opt-in glazed gable ends (Recreation Center)
   if (mass.waveRoof) addWaveRoof(roofs, mass.grid, baseY, mass.waveRoof);
   if (mass.roofStrips) addRoofStrips(roofs, mass.grid, mass.roofStrips, baseY); // opt-in roof slots (Recreation Center)
-  for (const g of mass.parapetGables ?? []) { // opt-in masonry parapet gables (Garland Hall)
+  for (const g of mass.parapetGables ?? []) { // opt-in masonry parapet gables (Garland Hall, Neely Auditorium)
     const p = featureWindowFace(mass.grid, { u: g.u, w: g.w, axis: g.axis, flip: g.flip, y: g.eave, width: g.width, height: 0 }, baseY);
-    addParapetGable(roofs, p.x, p.z, p.nx, p.nz, p.y, g, M.tones[g.tone ?? "garlandGableBrick"], M.tones.limestone, g.facade ? facade.wallsFor?.(g.facade) : undefined);
+    const gTone = g.tone ?? "garlandGableBrick";
+    const gSkin = g.facade ? facade.wallsFor?.(g.facade) : isUniformBrickTone(gTone) && brickFinish ? { data: brickFinish.data, textureMeters: { width: brickFinish.width, height: brickFinish.height, originY: brickFinish.originY } } : undefined;
+    addParapetGable(roofs, p.x, p.z, p.nx, p.nz, p.y, g, M.tones[gTone], M.tones.limestone, gSkin);
   }
   for (const g of mass.gabledWalls ?? []) { // opt-in brick walls with angular openings (Benton Chapel, Divinity cloister)
     yield;
@@ -988,7 +1060,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   for (const sculpture of mass.sculptures ?? []) addSculpture(roofs, mass.grid, sculpture, groundAt); // opt-in lawn sculptures
   for (const wall of mass.gardenWalls ?? []) { // opt-in low masonry walls along a line (Garland rock garden)
     yield;
-    addGardenWall(roofs, levelsOf(roofs), mass.grid, wall, baseY, groundAt);
+    addGardenWall(roofs, levelsOf(roofs), mass.grid, wall, baseY, groundAt, wall.kind === "brick" || wall.kind === "commons" ? brickFinish : undefined);
   }
   const plantingAt = plantingGround(mass, baseY, groundAt); // soil in raised garden beds carries the rocks and tufts
   for (const b of mass.boulders ?? []) { // opt-in landscape boulders (Garland rock garden); y lifts the base, e.g. onto a plinth
@@ -1005,7 +1077,14 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
       markForSnow(light, 0, "still");
       appendMesh(far, light);
       appendMesh(roofs.solid ??= emptyMesh(), light); // players bump into the light one
-    } else addBoulder(roofs, { x, y: y + (b.y ?? 0), z, size: b.size, yaw, kind: b.kind as BoulderKind, seed: b.seed });
+    } else {
+      const stone = { x, y: y + (b.y ?? 0), z, size: b.size, yaw, kind: b.kind as BoulderKind, seed: b.seed };
+      const full = emptyMesh(), core = CONFIG.boulders.core; // a light rock hides in the full one, which is close-up detail
+      addBoulder(full, stone);
+      appendMesh(detailOf(roofs), full);
+      appendMesh(roofs.solid ??= emptyMesh(), full);
+      addBoulder(roofs, { ...stone, size: [b.size[0] * core, b.size[1] * core, b.size[2] * core], coarse: true });
+    }
   }
   for (const t of mass.tufts ?? []) { // opt-in grass tufts (Garland rock garden)
     const [x, z] = gridPoint(mass.grid, t.u, t.w);
@@ -1016,19 +1095,24 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     if ("points" in p) addGardenPatch(roofs, mass.grid, p, plantingAt);
     else addGardenPlant(roofs, mass.grid, p, plantingAt);
   }
-  for (const panel of panels) addFeatureWindow(roofs, panel);
+  for (const panel of panels) {
+    if (mass.modeledWindows && canModel(panel)) {
+      const oriel = (panel.depth ?? 0) > WM.projects, clear = oriel ? 0 : facing(panel);
+      addModeledWindow(oriel ? roofs : detailOf(roofs), { ...panel, ...rooms, ...(clear && { depth: Math.max(panel.depth ?? 0, clear + WM.rim) }) }, roofs); // players bump into an oriel
+    } else addFeatureWindow(roofs, panel);
+  }
   for (const sl of slabs) {
     yield;
     const [cx, cz] = gridPoint(mass.grid, (sl.u[0] + sl.u[1]) / 2, (sl.w[0] + sl.w[1]) / 2);
     const color = sl.tone ? M.tones[sl.tone] : sl.brick ? M.tones.brick : K.stone;
     const sx = sl.w[1] - sl.w[0], sz = sl.u[1] - sl.u[0];
     const bearing = mass.grid + (sl.turn ?? 0), yaw = bearing * RAD;
+    const finish = (isUniformBrickTone(sl.tone) || (!sl.tone && sl.brick)) && !sl.ashlar ? brickFinish : undefined;
     if (sl.only && sl.y0 !== undefined) { // opt-in single side: joint lines, reveals, panes, and reflective glass (Garland Hall)
       const target = sl.mirror ? (roofs.glass ??= emptyMesh()) : roofs;
-      addSlabSide(target, cx, baseY + sl.y0, cz, sx, sl.h, sz, bearing, sl.only, sl.mirror ? [color[0]!, color[1]!, color[2]!, sl.mirror.clear] : color, sl.mirror?.calm);
+      addSlabSide(target, cx, baseY + sl.y0, cz, sx, sl.h, sz, bearing, sl.only, sl.mirror ? [color[0]!, color[1]!, color[2]!, sl.mirror.clear] : color, sl.mirror?.calm, sl.mirror ? undefined : finish);
       continue;
     }
-    const finish = (sl.tone === "brick" || (!sl.tone && sl.brick)) && !sl.ashlar ? brickFinish : undefined;
     const skin = sl.facade ? facade.wallsFor?.(sl.facade) : undefined;
     if (skin && sl.y0 !== undefined) { // textured pier: the four sides only, at the same texture scale as the walls
       const ring = ([[-sz, -sx], [sz, -sx], [sz, sx], [-sz, sx]] as const).map(([u, w]): Pt => {
@@ -1044,7 +1128,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
       const bottom = sl.foundation ? Math.min(sl.y0, -CONFIG.terrain.buildingSkirt) : sl.y0;
       const target = sl.tone === "festoon" ? (roofs.lamps ??= emptyMesh()) : roofs;
       const over = sl.tone === "festoon" || sl.tone === "glass" || sl.tone === "door" ? 0 : M.slabOver;
-      addBox(target, cx, baseY + bottom, cz, sx + 2 * over, sl.y0 + sl.h - bottom + over, sz + 2 * over, yaw, color, sl.faceW, finish);
+      addBox(target, cx, baseY + bottom, cz, sx + 2 * over, sl.y0 + sl.h - bottom + over, sz + 2 * over, yaw, color, sl.faceW, finish, sl.brickTop);
       continue;
     }
     const { bottom, top } = sl.onGround ? (sl.rise === undefined ? { bottom: groundAt(cx, cz) - 0.3, top: groundAt(cx, cz) + sl.h } : { bottom: groundAt(cx, cz) + sl.rise, top: groundAt(cx, cz) + sl.rise + sl.h }) : slabSpan(baseY, groundAt(cx, cz), sl.h);
@@ -1106,7 +1190,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
       const ring = Array.from({ length: M.plazaSegs + 1 }, (_, i) => { const a = -Math.PI / 2 + (Math.PI * i) / M.plazaSegs; return gridPoint(mass.grid, mass.arc!.u + sg * r * dp * Math.cos(a), mass.arc!.w + r * Math.sin(a)); });
       addFlatRoof(roofs, sg > 0 ? ring : ring.reverse(), [], y, M.planting, earcut);
     }
-    addArcWall(roofs, cx, cz, nx, nz, mass.arc.radius, groundAt, mass.arc.brick ? M.tones.brick : K.stone, mass.arc.capped ? { height: M.arcHeight, cap: M.tones.stone, capH: M.capH, over: M.capOver } : undefined, mass.arc.depth);
+    addArcWall(roofs, cx, cz, nx, nz, mass.arc.radius, groundAt, mass.arc.brick ? M.tones.brick : K.stone, mass.arc.capped ? { height: M.arcHeight, cap: M.tones.stone, capH: M.capH, over: M.capOver } : undefined, mass.arc.depth, mass.arc.brick ? brickFinish : undefined);
   }
   if (mass.plaza) { // flat half disc of brick paving, straight edge on the plaza's u line
     const [cx, cz] = gridPoint(mass.grid, mass.plaza.u, mass.plaza.w);
@@ -1118,6 +1202,6 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   if (t) {
     const [cx, cz] = gridPoint(mass.grid, t.u, t.w);
     const s = Math.sin(mass.grid * RAD), c = Math.cos(mass.grid * RAD);
-    addClockTower(roofs, { cx, cz, ax: s, az: c, half: 0, halfAcross: 0, rectangularity: 1 }, baseY, t.top, M.towerBrick, K.stone, K.white, K.slate, true);
+    addClockTower(roofs, { cx, cz, ax: s, az: c, half: 0, halfAcross: 0, rectangularity: 1 }, baseY, t.top, M.towerBrick, K.stone, K.white, K.slate, true, brickFinish);
   }
 }

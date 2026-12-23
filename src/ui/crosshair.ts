@@ -15,7 +15,7 @@ export class Crosshair implements System {
   private readonly pool: HTMLElement[] = [];
   private readonly touch = isTouchDevice();
 
-  constructor(private aim: () => "off" | "miss" | "hit", private markers: () => readonly WebMarker[], private meteor: () => boolean = () => false) {
+  constructor(private aim: () => "off" | "miss" | "hit", private markers: () => readonly WebMarker[], private meteor: () => boolean = () => false, private sport: () => boolean = () => false) {
     const K = CONFIG.funMode.swing.scan;
     this.win.style.width = `${K.winW * 100}%`;
     this.win.style.height = `${K.winH * 100}%`;
@@ -24,10 +24,10 @@ export class Crosshair implements System {
 
   update(): void {
     const locked = !!document.pointerLockElement || this.touch, a = locked ? this.aim() : "off", list = locked ? this.markers() : [];
-    const meteor = locked && this.meteor();
-    this.root.hidden = !meteor && a === "off" && list.length === 0;
+    const meteor = locked && this.meteor(), sport = locked && this.sport();
+    this.root.hidden = !meteor && !sport && a === "off" && list.length === 0;
     if (this.root.hidden) return;
-    this.dot.hidden = !meteor && a === "off";
+    this.dot.hidden = !meteor && !sport && a === "off";
     this.dot.classList.toggle("meteor", meteor);
     this.win.hidden = meteor || a === "off";
     this.dot.classList.toggle("hit", a === "hit");

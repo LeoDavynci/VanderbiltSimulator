@@ -2,7 +2,7 @@
 // extend `skirt` meters below baseY so the uphill side is buried instead of leaving a gap.
 export type HeightAt = (x: number, z: number) => number;
 
-export function buildingBase(footprint: readonly [number, number][], heightAt: HeightAt): { baseY: number; rangeY: number } {
+export function buildingBase(footprint: readonly (readonly [number, number])[], heightAt: HeightAt): { baseY: number; rangeY: number } {
   let lo = Infinity, hi = -Infinity;
   for (const [x, z] of footprint) {
     const h = heightAt(x, z);

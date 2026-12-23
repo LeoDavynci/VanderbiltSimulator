@@ -69,6 +69,8 @@ import { GARLAND } from "../../shared/fitGarland";
 import { gardenBushes } from "./gardenBushes";
 import { inTreeClearing } from "../props/treeClearings";
 import { roadTest } from "../props/roadSurface";
+import { inParkClearing } from "../../shared/centennialPark";
+import { parkPlanting } from "../props/parkPlanting";
 
 const S = CONFIG.streetProps;
 // Fits whose shrubs are planted here, so they use the same leaf bundles as every other bush.
@@ -91,11 +93,11 @@ function merged(name: string, parts: Mesh[]): Mesh {
 
 // Unit meshes sit on y=0.
 // Flower heads scattered from the crown to near the ground of a unit shrub (centre y 0.4, half width 0.5, half height 0.38), tinted per instance.
-function flowerLevels(scene: Scene, name = "flower", F: { count: number; size: number; lift: number } = CONFIG.ground.cover.shrubs.flowers): Mesh[] {
+export function flowerLevels(scene: Scene, name = "flower", F: { count: number; size: number; lift: number } = CONFIG.ground.cover.shrubs.flowers): Mesh[] {
   return [F.count, Math.ceil(F.count / 3)].map((count, level) => merged(`street_${name}_${level}`, Array.from({ length: count }, (_, i) => {
     // Even steps in height with a golden-angle turn, jittered so no ring or spiral shows.
     const up = 0.95 - (i + rand01(1, i) * 0.8) / count * 1.45, ring = Math.sqrt(1 - up * up), turn = i * 2.39996 + rand01(2, i);
-    const head = MeshBuilder.CreateSphere("f", { diameter: F.size * (0.8 + 0.4 * rand01(3, i)) * (level ? 1.5 : 1), segments: level ? 2 : 4 }, scene);
+    const head = MeshBuilder.CreateIcoSphere("f", { radius: F.size * (0.4 + 0.2 * rand01(3, i)) * (level ? 1.5 : 1), subdivisions: 1, flat: false }, scene); // 20 triangles: a garden shows over a thousand of these shrubs
     head.position.set(Math.cos(turn) * ring * (0.5 + F.lift), 0.4 + up * (0.38 + F.lift), Math.sin(turn) * ring * (0.5 + F.lift));
     head.bakeCurrentTransformIntoVertices();
     return paint(head, [1, 1, 1]);
@@ -147,7 +149,7 @@ const BIN: Rgb = [0.12, 0.25, 0.18], BOLLARD: Rgb = [0.35, 0.36, 0.38];
 
 interface Item { p: PropPoint; y?: number; size: readonly number[]; color: Rgb }
 
-function makeSet(scene: Scene, levels: Mesh[], items: Item[], heightAt: HeightAt, mat: StandardMaterial): InstanceSet | null {
+function makeSet(scene: Scene, levels: Mesh[], items: Item[], heightAt: HeightAt, mat: StandardMaterial, far = S.lodFar): InstanceSet | null {
   if (!items.length) { levels.forEach((l) => l.dispose()); return null; }
   const m = new Float32Array(items.length * 16), col = new Float32Array(items.length * 4);
   items.forEach(({ p, y, size, color }, i) => {
@@ -155,7 +157,7 @@ function makeSet(scene: Scene, levels: Mesh[], items: Item[], heightAt: HeightAt
     col.set([color[0], color[1], color[2], 1], i * 4);
   });
   levels.forEach((l) => (l.material = mat));
-  return new InstanceSet(scene, levels, m, col, { farDist: propFar(scene, S.lodFar), nearRadius: CONFIG.props.nearRadius, cosHalf: CONFIG.props.cosHalf, refillSec: CONFIG.props.refillSec });
+  return new InstanceSet(scene, levels, m, col, { farDist: propFar(scene, far), nearRadius: CONFIG.props.nearRadius, cosHalf: CONFIG.props.cosHalf, refillSec: CONFIG.props.refillSec });
 }
 
 const vary = (size: readonly number[], t: number): readonly number[] => size.map((v) => v * (0.8 + 0.4 * t));
@@ -185,7 +187,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const onRoad = roadTest(paths.filter((q) => q.kind === "road" && !q.area));
   const holes = configuredHoles(); // nothing grows in a sunken areaway or on its wall
   const keep = <T extends { x: number; z: number }>(list: readonly T[]) => list.filter((p) => {
-    if (!inPlayZone(p.x, p.z) || nearHole(holes, p.x, p.z) || onRoad(p.x, p.z) || distanceToPeabodyBridge(p.x, p.z) <= CONFIG.peabodyBridge.vegetationClearance || !zepposGround.free(p.x, p.z)) return false;
+    if (!inPlayZone(p.x, p.z) || inParkClearing(p.x, p.z) || nearHole(holes, p.x, p.z) || onRoad(p.x, p.z) || distanceToPeabodyBridge(p.x, p.z) <= CONFIG.peabodyBridge.vegetationClearance || !zepposGround.free(p.x, p.z)) return false;
     const lewis = S.lewisApproach;
     if (Math.hypot(p.x - lewis.x, p.z - lewis.z) < lewis.clearRadius) return false;
     if (commonsPaving.some((ring) => pointInRing(p.x, p.z, ring))) return false;
@@ -221,7 +223,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const mat = new StandardMaterial("streetProps", scene);
   mat.specularColor = Color3.Black();
   const campusShrubs: Item[] = [];
-  for (const [id, fit] of [["way/544597224", MCS.massing!], ["way/856050857", ZETA_TAU_ALPHA.massing!]] as const) {
+  for (const [id, fit] of [["way/544597224", MCS.massing!], ["way/856050857", ZETA_TAU_ALPHA.massing!], ["way/544597172", CAMPUS_FITS_COMMONS["way/544597172"]!]] as const) {
     const house = buildings.find((building) => building.id === id);
     if (!house) continue;
     const { baseY } = buildingBase(house.footprint, heightAt);
@@ -289,6 +291,13 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
       if (flowers && i%3 !== 1) blooms.push({ ...item, color: pick(FLOWER,(u*0.94)%1) });
     }
   }
+  for (const { p, size, bloom, mass } of parkPlanting()) {
+    const leaf = pick(LEAF, p.t), k = mass && bloom ? CONFIG.centennialPark.massTint : 0;
+    const item: Item = { p, size, color: k ? [leaf[0] + (bloom![0] - leaf[0]) * k, leaf[1] + (bloom![1] - leaf[1]) * k, leaf[2] + (bloom![2] - leaf[2]) * k] : leaf };
+    planting.push(item);
+    if (bloom) blooms.push({ ...item, color: bloom });
+    if (bloom && mass) blooms.push({ ...item, p: { ...p, yaw: p.yaw + 1.3 }, size: [size[0] * 1.04, size[1] * 1.08, size[2] * 1.04], color: bloom }); // twice the flowers
+  }
   // Preserve the fitted beds within the townhouse and Rothschild clearings.
   const court = CONFIG.rothschildInterior.buildingId;
   const beds = { ...townhouses, "way/544597244": CHI_OMEGA, [court]: { massing: ROTHSCHILD_FITS[court] } };
@@ -322,9 +331,9 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     });
   }
   const sets = [
-    makeSet(scene, shrubLevels(scene, foliage.mat), planting, heightAt, foliage.mat),
-    makeSet(scene, flowerLevels(scene), blooms.filter(({ p }) => Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR), heightAt, mat),
-    makeSet(scene, flowerLevels(scene, "aster", CONFIG.gardenPlants.bushFlowers), asters, heightAt, mat),
+    makeSet(scene, shrubLevels(scene, foliage.mat), planting, heightAt, foliage.mat, S.bushFar),
+    makeSet(scene, flowerLevels(scene), blooms.filter(({ p }) => Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR), heightAt, mat, S.bushFar),
+    makeSet(scene, flowerLevels(scene, "aster", CONFIG.gardenPlants.bushFlowers), asters, heightAt, mat, S.bushFar),
     makeSet(scene, postLevels(scene), posts, heightAt, mat),
     makeSet(scene, rackLevels(scene), racks, heightAt, mat),
     makeSet(scene, kissamRackLevels(scene), kissamRacks, heightAt, mat),
