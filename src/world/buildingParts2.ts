@@ -1,11 +1,11 @@
 // More pure landmark parts (guide section 3: P01, P03, P21, P22, P23). Like buildingParts.ts they write into one vertex-colored MeshData.
 import { CONFIG } from "../core/config";
-import { addFlatRoof, addWalls, tri, vert, type GablePlan, type MeshData, type Pt, type RoofSlope, type V } from "./buildingGeometry";
+import { addFlatRoof, addWallFace, addWalls, tri, vert, type GablePlan, type MeshData, type Pt, type RoofSlope, type V, type WallFinish } from "./buildingGeometry";
 import { addBox, addPyramid, frontOf } from "./buildingParts";
 
 const K = CONFIG.landmarkParts2;
 type Rgba = readonly number[];
-interface StairCheek { color: Rgba; cap: Rgba; capH: number; over: number; top?: number; sloped?: boolean; width?: number }
+interface StairCheek { color: Rgba; cap: Rgba; capH: number; over: number; top?: number; sloped?: boolean; width?: number; finish?: WallFinish }
 
 /** Front frame: point at distance d out from the front wall and o along it. Boxes use yaw f.yaw with local x across (sx) and local z along (sz). */
 function frame(plan: GablePlan) {
@@ -23,7 +23,7 @@ export function stairProfile(riseTotal: number, exact: boolean, risers?: number)
 }
 
 /** Entrance stair (P01): landing, solid steps down to grade, and cheek walls that step down with the flight. Returns the step count. */
-export function addEntranceStair(m: MeshData, plan: GablePlan, baseY: number, riseTotal: number, stone: Rgba, cheek?: StairCheek, minWidth: number = K.stair.minWidth, tread: number = K.stair.tread, exactRise = false, bare = false, risers?: number, landing: number = K.stair.landing): number {
+export function addEntranceStair(m: MeshData, plan: GablePlan, baseY: number, riseTotal: number, stone: Rgba, cheek?: StairCheek, minWidth: number = K.stair.minWidth, tread: number = K.stair.tread, exactRise = false, bare = false, risers?: number, landing: number = K.stair.landing, stepFinish?: WallFinish): number {
   const k = { ...K.stair, tread, landing };
   const { n, rise, top } = stairProfile(riseTotal, exactRise, risers);
   const { f, at } = frame(plan);
@@ -32,8 +32,8 @@ export function addEntranceStair(m: MeshData, plan: GablePlan, baseY: number, ri
   const y0 = baseY - 0.3; // dip under the base so sloped ground shows no gap
   const place = (d0: number, d1: number, o: number, sx: number, h: number, sz: number, c: Rgba, capped = false) => {
     const [x, z] = at((d0 + d1) / 2, o);
-    if (!capped || !cheek) { addBox(m, x, y0, z, sx, h + 0.3, sz, f.yaw, c); return; }
-    addBox(m, x, y0, z, sx, h + 0.3 - cheek.capH, sz, f.yaw, cheek.color); // brick body, stone cap on top
+    if (!capped || !cheek) { addBox(m, x, y0, z, sx, h + 0.3, sz, f.yaw, c, undefined, stepFinish); return; }
+    addBox(m, x, y0, z, sx, h + 0.3 - cheek.capH, sz, f.yaw, cheek.color, undefined, cheek.finish); // brick body, stone cap on top
     addBox(m, x, y0 + h + 0.3 - cheek.capH, z, sx + 2 * cheek.over, cheek.capH, sz + 2 * cheek.over, f.yaw, cheek.cap);
   };
   place(0, k.landing, 0, k.landing, top, w, stone);
@@ -53,8 +53,10 @@ export function addEntranceStair(m: MeshData, plan: GablePlan, baseY: number, ri
       };
       const slab = (half: number): Pt[] => [at(k.landing, o - half), at(reach, o - half), at(reach, o + half), at(k.landing, o + half)];
       const y = baseY + top + (cheek.top ?? k.cheekTop);
-      addWalls(m, slab(cheekW / 2), y0, y - cheek.capH, cheekW, top, false, { color: cheek.color, slope });
+      addWalls(cheek.finish?.data ?? m, slab(cheekW / 2), y0, y - cheek.capH, cheekW, top, false,
+        { color: cheek.finish ? undefined : cheek.color, slope, textureMeters: cheek.finish });
       const cap = slab(cheekW / 2 + cheek.over);
+      addFlatRoof(m, cap, [], y - cheek.capH, cheek.cap, () => [0, 1, 2, 0, 2, 3], slope, true);
       addWalls(m, cap, y - cheek.capH, y, cheekW, top, false, { color: cheek.cap, slope, slopeBase: true });
       addFlatRoof(m, cap, [], y, cheek.cap, () => [0, 1, 2, 0, 2, 3], slope);
       continue;
@@ -150,10 +152,10 @@ export function addBellTower(m: MeshData, plan: GablePlan, baseY: number, tan: R
 }
 
 /** Gothic tower (P23): tall brick shaft at the front corner, limestone band, narrow window slots, steep pyramidal cap. */
-export function addGothicTower(m: MeshData, plan: GablePlan, baseY: number, brick: Rgba, stone: Rgba, slot: Rgba, cap: Rgba): void {
+export function addGothicTower(m: MeshData, plan: GablePlan, baseY: number, brick: Rgba, stone: Rgba, slot: Rgba, cap: Rgba, finish?: WallFinish): void {
   const k = K.gothic;
   const { x, z, yaw } = towerSpot(plan, k.size, true);
-  addBox(m, x, baseY, z, k.size, k.shaft, k.size, yaw, brick);
+  addBox(m, x, baseY, z, k.size, k.shaft, k.size, yaw, brick, undefined, finish);
   addBox(m, x, baseY + k.shaft * k.bandAt, z, k.size + 0.3, k.bandH, k.size + 0.3, yaw, stone);
   const s = Math.sin(yaw), co = Math.cos(yaw), off = k.size / 2 + 0.03, sy = baseY + k.shaft * k.bandAt + k.bandH + 0.4;
   for (const [lx, lz] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
@@ -202,7 +204,7 @@ export function addBattlement(m: MeshData, ring: readonly Pt[], eaveY: number, s
 }
 
 /** Low semicircular wall bulging toward (nx, nz), centered on (cx, cz). groundAt keeps each block on the terrain. */
-export function addArcWall(m: MeshData, cx: number, cz: number, nx: number, nz: number, radius: number, groundAt: (x: number, z: number) => number, stone: Rgba, cap?: { height: number; cap: Rgba; capH: number; over: number }, depth = 1): void {
+export function addArcWall(m: MeshData, cx: number, cz: number, nx: number, nz: number, radius: number, groundAt: (x: number, z: number) => number, stone: Rgba, cap?: { height: number; cap: Rgba; capH: number; over: number }, depth = 1, finish?: WallFinish): void {
   const k = K.arcWall, h = cap?.height ?? k.height;
   const tx = -nz, tz = nx;
   const pt = (a: number): [number, number] => [cx + radius * (depth * Math.cos(a) * nx + Math.sin(a) * tx), cz + radius * (depth * Math.cos(a) * nz + Math.sin(a) * tz)];
@@ -211,7 +213,7 @@ export function addArcWall(m: MeshData, cx: number, cz: number, nx: number, nz: 
     const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, len = Math.hypot(x1 - x0, z1 - z0) + 0.05;
     const g = groundAt(mx, mz);
     const yaw = Math.atan2(x1 - x0, z1 - z0);
-    addBox(m, mx, g - 0.3, mz, k.thick, h + 0.3 - (cap?.capH ?? 0), len, yaw, stone);
+    addBox(m, mx, g - 0.3, mz, k.thick, h + 0.3 - (cap?.capH ?? 0), len, yaw, stone, undefined, finish);
     if (cap) addBox(m, mx, g + h - cap.capH, mz, k.thick + 2 * cap.over, cap.capH, len, yaw, cap.cap); // stone cap
   }
 }
@@ -219,17 +221,23 @@ export function addArcWall(m: MeshData, cx: number, cz: number, nx: number, nz: 
 type Profile = readonly (readonly [number, number])[];
 
 /** Extrude a star-shaped profile (across, y) between depths d0 and d1 along the outward normal. The hub must see every edge. */
-function addProfilePrism(m: MeshData, at: (a: number, y: number, d: number) => V, n: V, t: V, pts: Profile, hub: readonly [number, number], d0: number, d1: number, color: Rgba): void {
+function addProfilePrism(m: MeshData, at: (a: number, y: number, d: number) => V, n: V, t: V, pts: Profile, hub: readonly [number, number], d0: number, d1: number, color: Rgba, finish?: WallFinish): void {
   let area = 0;
   for (let i = 0; i < pts.length; i++) { const [a0, y0] = pts[i]!, [a1, y1] = pts[(i + 1) % pts.length]!; area += a0 * y1 - a1 * y0; }
   const ccw = area > 0 ? 1 : -1;
   for (const [d, sign] of [[d1, 1], [d0, -1]] as const) {
     const fn: V = [n[0] * sign, 0, n[2] * sign];
-    const h = vert(m, at(hub[0], hub[1], d), fn, [0, 0], color);
+    const target = finish?.data ?? m;
+    const faceVert = (a: number, y: number) => {
+      const p = at(a, y, d);
+      return finish ? vert(target, p, fn, [(p[0] * fn[2] - p[2] * fn[0]) / finish.width, (p[1] - (finish.originY ?? 0)) / finish.height])
+        : vert(target, p, fn, [0, 0], color);
+    };
+    const h = faceVert(...hub);
     for (let i = 0; i < pts.length; i++) {
       const [a0, y0] = pts[i]!, [a1, y1] = pts[(i + 1) % pts.length]!;
       if (Math.abs((a0 - hub[0]) * (y1 - hub[1]) - (a1 - hub[0]) * (y0 - hub[1])) < 1e-9) continue;
-      tri(m, h, vert(m, at(a0, y0, d), fn, [0, 0], color), vert(m, at(a1, y1, d), fn, [0, 0], color), fn);
+      tri(target, h, faceVert(a0, y0), faceVert(a1, y1), fn);
     }
   }
   for (let i = 0; i < pts.length; i++) {
@@ -238,7 +246,12 @@ function addProfilePrism(m: MeshData, at: (a: number, y: number, d: number) => V
     if (len < 1e-9) continue;
     const na = ccw * (y1 - y0) / len, ny = -ccw * (a1 - a0) / len;
     const sn: V = [t[0] * na, ny, t[2] * na];
-    const q = [at(a0, y0, d0), at(a1, y1, d0), at(a1, y1, d1), at(a0, y0, d1)].map((p) => vert(m, p, sn, [0, 0], color));
+    const points = [at(a0, y0, d0), at(a1, y1, d0), at(a1, y1, d1), at(a0, y0, d1)];
+    if (finish && Math.abs(sn[1]) < 1e-9) {
+      addWallFace(finish, points, sn);
+      continue;
+    }
+    const q = points.map((p) => vert(m, p, sn, [0, 0], color));
     tri(m, q[0]!, q[1]!, q[2]!, sn); tri(m, q[0]!, q[2]!, q[3]!, sn);
   }
 }
@@ -253,18 +266,9 @@ export function addParapetGable(m: MeshData, x: number, z: number, nx: number, n
   const at = (a: number, y: number, d: number): V => [x + t[0] * a + nx * d, eaveY + y, z + t[2] * a + nz * d];
   const h = g.width / 2, [kw, kh] = g.kneeler, top = g.rise + g.above, ap = g.apex / 2, foot = g.foot ?? P.foot;
   const wall: Profile = [[-h, -foot], [h, -foot], [h, kh], [h - kw, kh], [ap, top], [-ap, top], [-h + kw, kh], [-h, kh]];
-  addProfilePrism(m, at, n, t, wall, [0, -foot], P.out - P.thick, P.out, brick);
-  if (skin?.textureMeters) { // opt-in: real coursing over the flat front and back, at the same world scale as the walls
-    const { width, height, originY = 0 } = skin.textureMeters, start = x * t[0] + z * t[2];
-    const paintFace = (depth: number, normal: V, reverse: boolean): void => {
-      const corner = ([a, y]: readonly [number, number]): number => vert(skin.data, at(a, y, depth), normal, [(start + a) / width, (eaveY + y - originY) / height]);
-      const hub = corner([0, -foot]), rim = wall.map(corner);
-      for (let i = 1; i < rim.length; i++) reverse ? tri(skin.data, hub, rim[i]!, rim[i - 1]!, normal) : tri(skin.data, hub, rim[i - 1]!, rim[i]!, normal);
-      reverse ? tri(skin.data, hub, rim[0]!, rim.at(-1)!, normal) : tri(skin.data, hub, rim.at(-1)!, rim[0]!, normal);
-    };
-    paintFace(P.out + P.skin, n, false);
-    paintFace(P.out - P.thick - P.skin, [-n[0], 0, -n[2]], true);
-  }
+  const finish = skin?.textureMeters && { data: skin.data, ...skin.textureMeters };
+  const proud = finish ? P.skin : 0;
+  addProfilePrism(m, at, n, t, wall, [0, -foot], P.out - P.thick - proud, P.out + proud, brick, finish);
   // Stone coping along the kneeler tops, both rakes and the apex, a little wider than the wall.
   const crest = wall.slice(2);
   for (let i = 0; i < crest.length - 1; i++) {

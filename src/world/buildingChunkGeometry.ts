@@ -4,7 +4,7 @@ import { CHUNK_SIZE } from "../../shared/world";
 import { CONFIG } from "../core/config";
 import { buildingBase, type HeightAt } from "./buildingBase";
 import { type PlacedSign } from "./buildingSigns";
-import { addFlatRoof, addGableRoof, addWalls, emptyMesh, planGable, signedArea, type MeshData } from "./buildingGeometry";
+import { addFlatRoof, addGableRoof, addWalls, emptyMesh, planGable, signedArea, type MeshData, type WallFinish } from "./buildingGeometry";
 import { addChimney, addClockTower, addColonnade, addDomeOnDrum, addMechanical, addParapet, addPlinthAndBands } from "./buildingParts";
 import { addBellTower, addEntranceStair, addGothicTower, addMansard, addPorch, stairProfile } from "./buildingParts2";
 import { addEntranceCanopy, addLoadingDock, addSitedEntranceDoor, addSteeple, doorPlan } from "./buildingParts3";
@@ -83,7 +83,7 @@ export function entranceObstacles(data: readonly BuildingJson[], specs: Readonly
 interface Heights { baseY: number; topY: number; eaveY: number; floorH: number; gable: boolean }
 
 // Landmark-style parts, driven by the spec's part ids. They share the roof mesh (vertex colored), so they cost no draw calls.
-function addParts(m: MeshData, b: BuildingJson, parts: readonly string[], h: Heights, entrance: BuildingEntrance | undefined, openings: readonly FacadeOpening[]): void {
+function addParts(m: MeshData, b: BuildingJson, parts: readonly string[], h: Heights, entrance: BuildingEntrance | undefined, openings: readonly FacadeOpening[], masonry?: WallFinish): void {
   const has = (p: string) => parts.includes(p);
   const obb = planGable(b.footprint);
   if (has("P05") || has("P06")) addPlinthAndBands(m, b.footprint, h.baseY, h.eaveY, h.floorH, K.stone, has("P05"), has("P06"), openings);
@@ -91,12 +91,12 @@ function addParts(m: MeshData, b: BuildingJson, parts: readonly string[], h: Hei
   if (!h.gable) {
     if (has("P04")) addParapet(m, b.footprint, h.eaveY, K.stone);
     if (has("P21") && obb.rectangularity > 0.6) addMansard(m, obb, h.eaveY, K.slate, K.white);
-    if (has("P23")) addGothicTower(m, obb, h.eaveY, K.brick, K.stone, K2.dark, K.slate);
-    if (has("P20")) addClockTower(m, obb, h.eaveY, b.height, K.brick, K.stone, K.white, K.slate);
+    if (has("P23")) addGothicTower(m, obb, h.eaveY, K.brick, K.stone, K2.dark, K.slate, masonry);
+    if (has("P20")) addClockTower(m, obb, h.eaveY, b.height, K.brick, K.stone, K.white, K.slate, false, masonry);
     if (has("P13")) addDomeOnDrum(m, obb, h.eaveY, K.stone, K.copper);
     if (has("P30") && !has("P20")) addMechanical(m, b.footprint, obb, Math.abs(signedArea(b.footprint)), h.eaveY, b.id, K.mechGray);
   } else {
-    if (has("P34")) addChimney(m, obb, h.topY, K.brick);
+    if (has("P34")) addChimney(m, obb, h.topY, K.brick, masonry);
     if (has("P03") && obb.rectangularity > 0.6) addPorch(m, obb, h.baseY, h.eaveY - h.baseY, K.white, K.slate);
     if (has("P22")) addBellTower(m, obb, h.eaveY, K2.tan, K2.dark, K.stone, K.copper);
   }
@@ -109,12 +109,29 @@ function addParts(m: MeshData, b: BuildingJson, parts: readonly string[], h: Hei
   if ((has("P10") || has("P11")) && obb.rectangularity > 0.6) addColonnade(m, obb, h.baseY, b.height, K.white, K.stone, has("P11"));
 }
 
+/** Pale stone and painted trim need contact shade on the faces that look down. */
+function shadeTrimUndersides(mesh: MeshData): void {
+  const { shade, minBlue, minDown } = K.trimUnderside;
+  for (let i = 0, y = 1; i < mesh.colors.length; i += 4, y += 3) {
+    if (mesh.normals[y]! >= -minDown) continue;
+    const [r, g, b] = [mesh.colors[i]!, mesh.colors[i + 1]!, mesh.colors[i + 2]!];
+    if (b < minBlue || r < g || g < b) continue;
+    mesh.colors[i] = r * shade;
+    mesh.colors[i + 1] = g * shade;
+    mesh.colors[i + 2] = b * shade;
+  }
+}
+
 /** Shared mesh path for streaming and the campus-wide build check. */
 export function appendBuildingGeometry(...args: Parameters<typeof buildingSteps>): BuildingEntrance[] {
   const steps = buildingSteps(...args);
   for (;;) {
     const step = steps.next();
-    if (step.done) return step.value;
+    if (step.done) {
+      const roofs = args[1];
+      for (const layer of [roofs, roofs.detail, roofs.accent, roofs.near, roofs.far]) if (layer) shadeTrimUndersides(layer);
+      return step.value;
+    }
   }
 }
 
@@ -181,7 +198,11 @@ function* buildingSteps(walls: MeshData, roofs: MeshData, b: BuildingJson, spec:
     data: upper, width: surface.bayWidth, height: (eaveY-baseY)/floors,
   });
   else addFlatRoof(roofs, b.footprint, b.holes ?? [], eaveY, F.roofFlat, earcut);
-  if (shellHeight === undefined) addParts(roofs, b, spec?.parts ?? [], { baseY, topY, eaveY, floorH, gable }, entrances[0], openings);
+  if (shellHeight === undefined && spec?.parts?.length) {
+    const brick = spec.parts.some((part) => part === "P20" || part === "P23" || part === "P34") && blankFor?.("brick_kirkland");
+    addParts(roofs, b, spec.parts, { baseY, topY, eaveY, floorH, gable }, entrances[0], openings,
+      brick ? { data: brick, width: F.bayWidth, height: F.floorHeight, originY: baseY } : undefined);
+  }
   return entrances;
 }
 
@@ -258,6 +279,7 @@ export function* generateBuildingChunk(list: readonly BuildingJson[], specs: Rea
     ...([["roof", roofs], ["detail", roofs.detail], ["accent", roofs.accent], ["glass", roofs.glass], ["windows", roofs.windows], ["detail", roofs.near]] as const)
       .flatMap(([material, mesh]) => (mesh ? [{ mesh, material }] : []))];
   separateCoplanar(layers);
+  for (const layer of [roofs, roofs.detail, roofs.accent, roofs.near, roofs.far]) if (layer) shadeTrimUndersides(layer);
   yield;
   const casters = shadowHull;
   const tiles: NonNullable<CachedBuildingChunk["tiles"]> = [];

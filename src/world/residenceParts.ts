@@ -167,7 +167,7 @@ export function wingParts(build: Residence, layer: InteriorStorey, grid: number,
       [uu, ww] = toGrid(g, x, z);
     const [nx, nz] = gridPoint(grid, 0, -side),
       width = 1.32;
-    const leaves = addElevator({ ...layer, walk: build.walk }, g, uu, ww, y, width);
+    const cabin = addElevator(layer, g, uu, ww, y, width);
     build.elevators.push({
       x,
       z,
@@ -180,7 +180,7 @@ export function wingParts(build: Residence, layer: InteriorStorey, grid: number,
       width,
       height: CONFIG.elevator.doorHeight,
       yaw: (g * Math.PI) / 180,
-      leaves,
+      cabin,
       arrive: { x: x + nx, y: R.elevation + y, z: z + nz, yaw: Math.atan2(nx, nz) },
     });
     sign(a + 1, b - side * 0.082, 1.5, 0, -side, 0.32, 0.12, "Floor " + level);

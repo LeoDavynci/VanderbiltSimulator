@@ -91,6 +91,17 @@ describe("walker on foot", () => {
       expect(w.walker.motion.hs).toBeGreaterThan(S.sprint * 0.8);
     } finally { w.end(); }
   });
+  it("only crosses an indoor hurdle with a normal jump", () => {
+    const w = world();
+    try {
+      w.walker.setIndoors(true);
+      w.box(0, 0.47, 3, 5, 0.94, 0.3);
+      w.key("keydown", "KeyW"); w.key("keydown", "ShiftLeft"); w.run(1);
+      expect(w.walker.pose.z).toBeLessThan(3);
+      w.key("keydown", "Space"); w.run(1);
+      expect(w.walker.pose.z).toBeGreaterThan(3.5);
+    } finally { w.end(); }
+  });
   it("steps smoothly over a curb under stepHeight without getting stuck", () => {
     const w = world();
     try {
