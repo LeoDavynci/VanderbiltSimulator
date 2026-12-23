@@ -101,7 +101,7 @@ export class DiscGolf implements System {
     w.mouseSwingBlocked = false;
     this.input.clearTaps(); // a click for the disc is not a punch
     this.shown.hide();
-    this.shown.preview([]);
+    this.shown.preview(null);
     this.targets.hide();
     this.prompt("");
     this.events.emit("discView", { view: null });
@@ -375,7 +375,7 @@ export class DiscGolf implements System {
     w.ballAct = { yaw: first && !swinging ? p.yaw : swinging && speed < B.moveTo ? face : first ? p.yaw : null, pose: (pose) => discPose(pose, this.body, this.planted) };
     this.placeArm();
     if (this.state === "throw" && this.thrownT >= P.releaseSec) this.letFly();
-    this.shown.preview(this.state === "wind" && this.t > K.tapSec ? this.opening() : []);
+    this.shown.preview(this.state === "wind" && this.t > K.tapSec ? this.path() : null);
   }
 
   /** Eases from where the disc was when this state began. */
@@ -386,11 +386,17 @@ export class DiscGolf implements System {
     return { at: mixV(from.at, to.at, k), hand: from.hand + turn * k, up: mixV(from.up, to.up, k) };
   }
 
-  /** The first moment of the flight this throw would make now. */
-  private opening(): V3[] {
-    const o = this.first ? P.outFirst.at : P.out.at, from = this.world({ x: o[0], y: o[1], z: o[2] }), d = throwDisc(from, DiscGolf.toward(from, this.aimedAt()), this.power, this.lean), out: V3[] = [];
-    for (let i = 0, n = Math.round(K.preview.everySec * K.disc.hz); i < K.preview.dots * n && d.state === "air" && !d.touched; i++) { stepDisc(d, { floor: this.host.floorAt }, 1 / K.disc.hz); if (i % n === n - 1) out.push(d.p); }
-    return out;
+  /** The flight this throw would make now, to the target, a trunk or the first touch of the grass. lands: it ends on the grass. shortcut: walls are left out, check them too if a lawn gets some. */
+  private path(): { points: V3[]; lands: boolean } {
+    const o = this.first ? P.outFirst.at : P.out.at, from = this.world({ x: o[0], y: o[1], z: o[2] }), d = throwDisc(from, DiscGolf.toward(from, this.aimedAt()), this.power, this.lean), points = [from], kind = this.targets.kind;
+    for (let i = 0; i < K.liveSec * K.preview.hz && d.state === "air" && !d.touched; i++) {
+      const was = d.p;
+      stepDisc(d, { floor: this.host.floorAt, solid: (p, r) => this.host.post(p, r, false) }, 1 / K.preview.hz);
+      points.push(d.p);
+      const met = kind && meet(kind, this.targets.at, was, d.p);
+      if (met && (met.hit || met.solid)) return { points, lands: false };
+    }
+    return { points, lands: d.p.y - this.host.floorAt(d.p.x, d.p.z) < K.disc.r };
   }
 
   private inHand(h: Held, weight = 1): void {
