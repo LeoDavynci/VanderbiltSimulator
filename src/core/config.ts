@@ -2107,7 +2107,10 @@ export const CONFIG = {
       walk: 2.6, run: 4.6, turn: 10, hop: 5.1, hopGravity: 20, react: [0.16, 0.46] as const, letGo: 0.85, humanBias: 0.8, wantBias: 2.5, setOdds: 0.8, looks: 3,
       reach: { bump: 0.85, set: 2.05, spike: 2.75, npc: 0.8, human: 1.4, up: 2.85 }, swingSec: 0.32, spikeJump: 0.3, spikeFrom: 3.6, spikeSpeed: { human: 17, npc: 12.5 },
       apex: { pass: 4.6, set: 4.6, setHuman: 5.4, over: 4.4 }, miss: { easy: 0.04, hard: 0.36, long: 0.08, net: 0.05 }, hardPace: 8,
-      serve: { npcSec: 1.4, waitSec: 15, apex: 4.4, short: 7, long: 20, error: 0.06, chargeSec: 1.1 }, aim: { deep: 7, short: 2.6, level: 0.05, range: 0.5, assist: 1.6 } },
+      serve: { npcSec: 1.4, waitSec: 15, apex: 4.4, short: 7, long: 20, error: 0.06, chargeSec: 1.1, handH: 2.1, zoneSteps: 50, clear: 0.28 }, aim: { deep: 7, short: 2.6, level: 0.05, range: 0.5, assist: 1.6 },
+      // The camera while playing (src/sim/volleyView.ts): it eases to the ball at rate per second, and waits holdSec after the mouse moves, then takes blendSec to get going again. Within leadFar m it looks up to
+      // lead m past the ball, over the net. pitchShare: how much of the way up to the ball it tilts, so the ring on the grass stays in view. serveSec: turning to the net to serve. aimInside: hits nobody aimed stay this far in.
+      cam: { rate: 4.5, holdSec: 0.8, blendSec: 0.4, lead: 3, leadFar: 5, pitchShare: 0.6, pitchMin: -0.25, pitchMax: 0.3, pitchRest: -0.08, serveSec: 1.2, aimInside: 0.8 } },
   },
   // Tag (src/systems/tag.ts). outSec: seconds you may be outside the ring before you are out of the game. color marks the other players in the world and on the maps; markers grow past markerScaleM meters away. The wall follows the ground in `segments` steps.
   tag: { inviteKey: "KeyO", yesKey: "KeyY", noKey: "KeyN", quitKey: "KeyL", inviteRange: 3, radiusM: 40, outSec: 5, segments: 96, wallM: 1.2, wallAlpha: 0.35, markerLiftM: 2.5, markerScaleM: 15, highlightAlpha: 0.35, color: "#ff3326" },

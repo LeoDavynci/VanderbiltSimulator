@@ -29,6 +29,7 @@ import { DailyRace, type RacePlace } from "./systems/dailyRace";
 import { addKickHud } from "./ui/kickHud";
 import { addDiscHud } from "./ui/discHud";
 import { addHoopHud } from "./ui/hoopHud";
+import { addVolleyHud } from "./ui/volleyHud";
 import { DiscGolf, type DiscGolfHost } from "./systems/discGolf";
 import { RemoteSports } from "./systems/remoteSports";
 import { FieldGoal } from "./systems/fieldGoal";
@@ -740,7 +741,7 @@ async function prepareWorld(): Promise<void> {
       blocked,
     }, save));
     const lit = (get: () => { x: number; z: number } | null, style: typeof G.halo | typeof G.beam, up: number) => game.add(new WaypointBeacon(scene, { get current() { const at = get(); return at && { x: at.x, z: at.z, name: null }; } }, (x, z) => net.floorAt(x, z) + up, () => !walker.indoors, style));
-    lit(() => golf.halo, G.halo, 0);
+    lit(() => (lawnGames?.state === "playing" ? null : golf.halo), G.halo, 0); // not in a volleyball match: its landing ring is gold too
     lit(() => golf.target, G.beam, G.beamUp);
     net.onDiscBoard = (board, top, record) => golf.receive(board, top, record);
     const remoteSports = game.add(new RemoteSports({ scene, court: hoops, audio: sportAudio, walker, floorAt: net.floorAt, blocked: (p, r) => blocked(p, r, false), ownTarget: () => discGolf?.showing ?? null }, (id) => net.playerOf(id), () => net.delayMs));
@@ -928,6 +929,7 @@ async function prepareWorld(): Promise<void> {
   addKickHud(game.events, modeSwitch.dock, () => walker.reduceMotion);
   addDiscHud(game.events, modeSwitch.dock);
   addHoopHud(game.events, modeSwitch.dock);
+  addVolleyHud(game.events, modeSwitch.dock);
   menus.escapeHook = () => modeSwitch.escape(); // Esc lands the drone instead of pausing; the sports games stay on behind the pause menu
   task("crowd", "done");
   for (const system of [lamps?.system, buildings?.visibility, props, trees, grass, ambient, squirrels]) if (system) game.add(system);

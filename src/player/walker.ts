@@ -1471,6 +1471,8 @@ export class Walker implements System {
   drive: { vx: number; vz: number; face: number } | null = null;
   /** Where the game turns the camera (radians), easing there at rate per second, over the mouse. */
   gaze: { yaw: number; pitch: number; rate: number } | null = null;
+  /** Seconds since the player last moved the view with the mouse or a finger. */
+  get lookIdleSec(): number { return this.mouseIdleT; }
   /** Where food is held out or thrown to, faced the same way. */
   feedingAt: { x: number; z: number } | null = null;
 
