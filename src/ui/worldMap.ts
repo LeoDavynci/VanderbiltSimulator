@@ -55,8 +55,8 @@ export interface WorldMapHost {
   others: () => readonly OtherPlayer[];
   teleport?: (x: number, z: number) => void;
   waypoint: WaypointAccess;
-  /** Today's field goal points, under the races. */
-  kicks?: { board(): readonly KickScore[]; refresh(): void; me(): string };
+  /** Field goals, under the races: the best visit ever and today's points. */
+  kicks?: { board(): readonly KickScore[]; top(): KickScore | null; refresh(): void; me(): string };
   /** Today's race: marked in green, with its leaderboard down the left side. */
   race?: { view(): RaceView | null; route(): RouteView | null; refresh(): void; me(): string | null };
   close: () => void;
@@ -125,7 +125,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     };
     let shown = "";
     const fill = (): void => {
-      const r = host.race!.view(), me = host.race!.me(), kicks = host.kicks?.board(), text = JSON.stringify([r, me, kicks]);
+      const r = host.race!.view(), me = host.race!.me(), kicks = host.kicks?.board(), top = host.kicks?.top(), text = JSON.stringify([r, me, kicks, top]);
       panel.hidden = !r && !kicks;
       if (text === shown) return;
       shown = text;
@@ -144,7 +144,13 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       if (!kicks) return;
       const box = el("div", "u-race-run", "", list), self = host.kicks!.me();
       el("b", "", "Field goals", box);
-      el("div", "u-race-from", "Points today at FirstBank Stadium", box);
+      el("div", "u-race-from", "FirstBank Stadium", box);
+      const best = el("div", "u-kick-top", "", box);
+      el("div", "u-sub", "Top score ever", best);
+      const holder = el("div", top?.name === self ? "u-race-rank u-race-me" : "u-race-rank", "", best);
+      el("span", "", top ? top.name : "Nobody yet", holder);
+      if (top) el("span", "", formatPoints(top.pts), holder);
+      el("div", "u-sub", "Points today", box);
       for (const e of kickStandings(kicks, self)) {
         const row = el("div", e.name === self ? "u-race-rank u-race-me" : "u-race-rank", "", box);
         el("span", "", `${e.rank}. ${e.name}`, row);

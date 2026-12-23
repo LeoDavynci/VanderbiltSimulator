@@ -27,7 +27,7 @@ function game() {
   events.on("kickView", ({ view }) => { state.view = view; });
   events.on("activityPrompt", ({ text }) => { state.prompt = text; });
   events.on("fieldGoal", ({ what }) => { state.told.push(what); });
-  const goal = new FieldGoal(scene, events, input, walker, { allowed: () => state.allowed, talking: () => false, floorAt: () => 0, me: () => state.me, post: (k) => { state.posted.push(k); }, ask: () => {} }, save);
+  const goal = new FieldGoal(scene, events, input, walker, { allowed: () => state.allowed, talking: () => false, floorAt: () => 0, me: () => state.me, post: (k) => { state.posted.push(k); }, begin: () => {} }, save);
   const key = (type: "keydown" | "keyup", code: string): void => { keyboard.dispatchEvent(Object.assign(new Event(type), { code, preventDefault: () => {} })); };
   const tap = (code: string): void => { key("keydown", code); key("keyup", code); };
   const until = (done: () => boolean, max = 15): number => { let t = 0; for (; t < max && !done(); t += DT) { scene.incrementRenderId(); walker.update(DT); goal.update(DT); } return t; };
@@ -75,8 +75,15 @@ describe("field goal activity", () => {
       expect(g.state.view).toMatchObject({ tone: "bad" });
       expect(g.state.view!.text).not.toContain("in a row");
       expect(g.state.posted).toHaveLength(3); // the room hears about misses too
-      g.state.me = "Ann"; g.goal.receive([{ name: "Bo", pts: 900 }, { name: "Ann", pts: 40 }]);
+      g.state.me = "Ann"; g.goal.receive([{ name: "Bo", pts: 900 }, { name: "Ann", pts: 40 }], { name: "Bo", pts: 900 });
       expect(g.goal.board).toHaveLength(2);
+      const score = g.save.bestKickScore!, toasts: { title: string; body: string }[] = [];
+      expect(score).toBe(g.save.kickDay!.pts);
+      g.events.on("toast", (t) => { toasts.push(t); });
+      g.tap("KeyL"); g.until(() => false, 0.1);
+      expect(toasts).toHaveLength(1);
+      expect(toasts[0]!.body).toContain(`Final score: ${formatPoints(score)}`);
+      expect(toasts[0]!.body).toContain("Top score ever: Bo, 900");
     } finally { g.end(); }
   });
 

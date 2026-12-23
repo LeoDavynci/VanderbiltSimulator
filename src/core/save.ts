@@ -51,6 +51,7 @@ export interface SaveData {
   bestSnowScore?: number;
   longestKickYd?: number; // longest field goal made at FirstBank Stadium
   bestDiscRound?: number; // most points in one round of disc golf on Alumni Lawn
+  bestKickScore?: number; // most field goal points in one visit
   kickDay?: { day: string; pts: number }; // field goal points on that race day, kept here for playing alone
   racesDone?: { day: string; routes: string[] }; // the speed runs finished on that race day
   newsSeen?: string; // id of the last NEW THIS WEEK popup shown
