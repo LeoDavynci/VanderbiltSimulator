@@ -65,6 +65,12 @@ export const TEST_PLAN: InteriorPlan = {
     { from: "B", to: "1", rect: [130, 190, 104, 126], up: "right", shape: "straight" },
     { from: "1", to: "2", rect: [150, 190, 10, 70], up: "top", shape: "switchback" },
   ],
+  // A small stand beside the house: a curved balcony of chairs with a tunnel, a divider and a back wall.
+  arena: {
+    centre: [60, 8], floor: 0,
+    tiers: [{ name: "stand", side: "north", seat: "chair", rows: 6, front: 8, tread: 0.8, z0: 4, rise: 0.4, half: 8, bow: [2, 2], back: 14, hang: 0.4,
+      aisles: [{ at: -4, width: 1.2 }, { at: 4, width: 1.2, from: 0, to: 3 }], dividers: [3], cut: { at: 4, width: 2, from: 3, to: 6, z: 5.2 }, backWall: { height: 3, doors: [-4] }, sections: [] }],
+  },
   elevators: [{ car: "T1", at: [120, 40], faces: "left", floors: ["B", "1", "2"] }],
 };
 

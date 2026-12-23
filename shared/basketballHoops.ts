@@ -1,6 +1,8 @@
 // Not imported from ./coords: that pulls in proj4, and the relay is built without the game's packages.
 type Local = { x: number; z: number };
-import { gridPoint } from "./grid";
+import { RIM_X } from "./arena";
+import { gridPoint, toGrid } from "./grid";
+import { ELEVATION, MEMORIAL_ARENA } from "./interiors/memorialArena";
 
 // Every basketball hoop in the playable map. One entry per hoop, all drawn with the one model in src/world/basketballHoops.ts.
 // Each is placed by its pole and the way it faces into play, so the pole meets the ground and the ring lands CONFIG.basketball.hoop.overhang ahead.
@@ -10,6 +12,16 @@ export interface HoopSite {
   yaw: number; // the way the hoop faces, 0 north, clockwise
   /** The fitted court it stands on: height over the base of a building. Without one it stands on the ground. */
   court?: { building: string; y: number };
+  /** The court inside a building it hangs over, up where the interiors are drawn. The interior draws the stand that holds it. */
+  indoor?: IndoorCourt;
+}
+/** Where an indoor court lies on its building's grid. y: world height of its wood; wood: half its size; pit: the floor round it, below the wood. */
+export interface IndoorCourt { grid: number; centre: readonly [number, number]; y: number; wood: readonly [number, number]; pit: number }
+
+/** The floor of an indoor court at this spot. The stands round it are for whoever asks to add. */
+export function courtFloor(c: IndoorCourt, x: number, z: number): number {
+  const [u, w] = toGrid(c.grid, x, z);
+  return c.y + (Math.abs(u - c.centre[0]) < c.wood[0] && Math.abs(w - c.centre[1]) < c.wood[1] ? 0 : c.pit);
 }
 
 /** A fitted house court: pole and facing in the house's survey grid. Pole spots come from the photo fits in shared/offcampus. */
@@ -40,6 +52,10 @@ export const MAPPED_COURTS: readonly { place: string; way: string; from: Local; 
   { place: "Recreation and Wellness Center", way: "way/724135900", from: { x: -591.41, z: -960.53 }, to: { x: -589.56, z: -945.48 }, at: [0.46] },
 ];
 
+const MEMORIAL: IndoorCourt = { grid: 60.7, centre: MEMORIAL_ARENA.centre, y: ELEVATION + MEMORIAL_ARENA.floor, wood: MEMORIAL_ARENA.hall!.wood, pit: MEMORIAL_ARENA.hall!.pit };
+const OVERHANG = 1.28; // CONFIG.basketball.hoop.overhang, which this file cannot import
+
+/** Told over the network by their place in this list: add new ones at the end. */
 export const HOOP_SITES: readonly HoopSite[] = [
   ...HOUSE_HOOPS.map(({ place, building, grid, y, pole, face }): HoopSite => {
     const [x, z] = gridPoint(grid, ...pole), [dx, dz] = gridPoint(grid, ...face);
@@ -49,4 +65,8 @@ export const HOOP_SITES: readonly HoopSite[] = [
     const dx = to.x - from.x, dz = to.z - from.z;
     return { place, x: from.x + dx * k, z: from.z + dz * k, yaw: Math.atan2(dz, -dx) };
   })),
+  ...[1, -1].map((end): HoopSite => {
+    const [x, z] = gridPoint(MEMORIAL.grid, MEMORIAL.centre[0] + end * (RIM_X + OVERHANG), MEMORIAL.centre[1]), [dx, dz] = gridPoint(MEMORIAL.grid, -end, 0);
+    return { place: "Memorial Gymnasium", x, z, yaw: Math.atan2(dx, dz), indoor: MEMORIAL };
+  }),
 ];

@@ -22,7 +22,7 @@ export type DiscEvent = { g: "disc"; hole: number } & ( // hole: which of the da
   | { a: "hit"; p: V3; v: V3 }); // it did it: the disc at that moment
 export type SportEvent = { g: "off" } | BallEvent | KickEvent | DiscEvent;
 
-const FAR = 5000, HIGH = 1000, AGO_MAX = 120_000, AGE_MAX = 3600; // meters past any part of the map, ms, seconds
+const FAR = 5000, HIGH = 2500, AGO_MAX = 120_000, AGE_MAX = 3600; // meters past any part of the map and its interiors, ms, seconds
 const TOP = CONFIG.basketball.shot.maxSpeed + 4; // m/s, over any throw
 
 const within = (v: unknown, lo: number, hi: number): v is number => typeof v === "number" && v >= lo && v <= hi; // NaN fails both

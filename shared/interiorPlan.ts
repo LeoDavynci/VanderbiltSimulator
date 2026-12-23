@@ -1,6 +1,7 @@
 // A building interior as data, and the pure geometry that the renderer, the checks and the plan preview all read.
 // A plan is written in pixels of the floor plan screenshot; layoutInterior turns it into (u, w) grid meters.
 // Guide: .claude/skills/interior-fit/format.md
+import type { ArenaSpec } from "./arena";
 import { snapWalls, type WallLine } from "./snapWalls";
 
 /** A side of the floor plan screenshot. */
@@ -133,8 +134,12 @@ export interface InteriorPlan {
   floors: readonly PlanFloor[];
   stairs?: readonly PlanStair[];
   elevators?: readonly PlanElevator[];
+  /** Raked stands round a court, joined to the floors by its back doors and tunnels. */
+  arena?: ArenaSpec;
   finish?: Partial<Record<"floor" | "ceiling" | "wall" | "door" | "stair" | "rail", Color>>;
   lightColor?: readonly [number, number, number];
+  /** Reach of each ceiling light, meters, for halls longer than usual. */
+  lightRange?: number;
 }
 
 /** Sizes shared by every plan interior (CONFIG.planInterior and CONFIG.elevator). */
@@ -364,6 +369,9 @@ function layoutStair(stair: PlanStair, floors: LayoutFloor[], from: number, to: 
   };
 }
 
+/** How far into a switchback the wall between its flights starts. */
+const WALL_START = 0.2;
+
 /** Rails around the hole a stair leaves in the floor it arrives at, and the walls under it. */
 function stairPieces(s: LayoutStair, floors: LayoutFloor[], all: readonly LayoutStair[], dims: InteriorDims): void {
   const low = floors[s.from]!, high = floors[s.to]!;
@@ -387,9 +395,11 @@ function stairPieces(s: LayoutStair, floors: LayoutFloor[], all: readonly Layout
   const second = s.flights[1]!, middle = (across[0] + across[1]) / 2, turn = flight.a1;
   if (!s.openSteel) rail(span(end, end + sign * t), across);
   if (!onward) rail(entryEdge, flight.across);
-  rail(span(entry, turn), [middle - t / 2, middle + t / 2]);
+  // The next flight up may put its own wall in the middle of this well: the rail stops where that starts.
+  const next = all.find((o) => o.from === s.to && !o.openSteel && o.shape === "switchback" && o.flights[0]!.axis === axis && o.flights[0]!.a0 === entry && o.flights[0]!.a1 === turn && o.well[other][0] === across[0] && o.well[other][1] === across[1]);
+  rail(span(entry, next ? entry + sign * WALL_START : turn), [middle - t / 2, middle + t / 2]);
   if (s.openSteel) return;
-  put(low, span(entry + sign * 0.2, turn), [middle - t / 2, middle + t / 2], low.height - UNDER_FLOOR, "wall");
+  put(low, span(entry + sign * WALL_START, turn), [middle - t / 2, middle + t / 2], low.height - UNDER_FLOOR, "wall");
   // Shut the cupboard under the second flight, where the landing is too low to walk.
   if (s.closed) put(low, span(entry, entry + sign * t), second.across, (second.y1 - low.y) * 0.75, "wall");
 }

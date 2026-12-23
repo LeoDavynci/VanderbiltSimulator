@@ -1,5 +1,5 @@
 import { Mesh, MeshBuilder, Vector3, VertexData, type Scene } from "@babylonjs/core";
-import { HOOP_SITES } from "../../shared/basketballHoops";
+import { courtFloor, HOOP_SITES } from "../../shared/basketballHoops";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { merge, paint, vertexColorMaterial } from "../player/avatar";
@@ -10,6 +10,7 @@ import { PropSet } from "../systems/crowdProps";
 import { beaconMesh } from "../systems/waypointBeacon";
 
 const B = CONFIG.basketball, H = B.hoop, C = B.colors;
+const INDOOR = [...new Set(HOOP_SITES.flatMap((s) => s.indoor ?? []))];
 type RGB = readonly [number, number, number];
 
 /** The whole hoop but the net, as one mesh. Origin mid ring, +z into play, built from the same shapes the ball bounces off. */
@@ -78,18 +79,25 @@ export class BasketballHoops implements System {
   private wait = 0;
 
   /** floorAt: the ground, paving included. baseOf: the base height of a building by id, or null when it is not there. */
-  constructor(private readonly scene: Scene, floorAt: (x: number, z: number) => number, baseOf: (id: string) => number | null, colliders: Colliders, private readonly at: () => { x: number; z: number }) {
-    this.hoops = HOOP_SITES.map(({ x, z, yaw, court }) => {
+  constructor(private readonly scene: Scene, private readonly floorAt: (x: number, z: number) => number, baseOf: (id: string) => number | null, colliders: Colliders, private readonly at: () => { x: number; y: number; z: number }) {
+    this.hoops = HOOP_SITES.map(({ x, z, yaw, court, indoor }) => {
       const rx = x + Math.sin(yaw) * H.overhang, rz = z + Math.cos(yaw) * H.overhang, base = court ? baseOf(court.building) : null;
+      if (indoor) return { x: rx, y: indoor.y + H.height, z: rz, yaw, hung: true };
       const floor = court && base !== null ? base + court.y : floorAt(rx, rz);
       colliders.add({ x, z, r: H.poleR, y0: floor - H.sunk, h: H.height + H.sunk + H.armHigh });
       return { x: rx, y: floor + H.height, z: rz, yaw };
     });
-    this.starts = this.hoops.map((h) => { const x = h.x + Math.sin(h.yaw) * B.haloM, z = h.z + Math.cos(h.yaw) * B.haloM; return { x, y: floorAt(x, z), z, yaw: 0 }; });
+    this.starts = this.hoops.map((h) => { const x = h.x + Math.sin(h.yaw) * B.haloM, z = h.z + Math.cos(h.yaw) * B.haloM; return { x, y: this.floorUnder({ x, y: h.y, z }), z, yaw: 0 }; });
     this.rings = new PropSet(beaconMesh(scene, B.halo), this.starts.length);
     this.frames = new PropSet(hoopMesh(scene), this.hoops.length);
     this.nets = new PropSet(netMesh(scene, "basketballNet", false), this.hoops.length);
     this.refresh();
+  }
+
+  /** The floor under a ball: of the indoor court it is in, or the ground outside. */
+  floorUnder(p: { x: number; y: number; z: number }): number {
+    const c = INDOOR.find((i) => Math.abs(p.y - i.y) < H.indoorUp);
+    return c ? courtFloor(c, p.x, p.z) : this.floorAt(p.x, p.z);
   }
 
   update(dt: number): void {
@@ -101,9 +109,9 @@ export class BasketballHoops implements System {
 
   private refresh(): void {
     this.wait = H.pollSec;
-    const p = this.at(), near = this.hoops.filter((h) => Math.hypot(h.x - p.x, h.z - p.z) < H.drawM);
-    this.frames.set(near);
-    this.rings.set(this.starts.filter((s) => Math.hypot(s.x - p.x, s.z - p.z) < H.drawM).map((s) => ({ ...s, y: s.y + B.halo.height / 2 - B.halo.sink })));
+    const p = this.at(), seen = (h: { x: number; y: number; z: number }): boolean => Math.hypot(h.x - p.x, h.y - p.y, h.z - p.z) < H.drawM, near = this.hoops.filter(seen);
+    this.frames.set(near.filter((h) => !h.hung));
+    this.rings.set(this.starts.filter(seen).map((s) => ({ ...s, y: s.y + B.halo.height / 2 - B.halo.sink })));
     this.nets.set(near.filter((h) => !this.live.some((l) => this.hoops[l.at] === h)));
     for (const s of [this.frames, this.nets]) s.mesh.setEnabled(s.mesh.thinInstanceCount > 0);
   }

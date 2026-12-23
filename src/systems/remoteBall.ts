@@ -144,7 +144,7 @@ export class RemoteBall {
   private fly(dt: number, silent = false): void {
     const b = this.ball, ear = this.w.walker.pose;
     const hit = (what: "floor" | "ring" | "board" | "pole" | "wall" | "net", speed: number): void => { if (!silent) this.w.audio.from(Math.hypot(b.p.x - ear.x, b.p.z - ear.z), () => this.w.audio.basketball({ what, speed })); };
-    flyBall(b, this.clock.advance(dt), this.clock.h, { floor: this.w.floorAt, hoops: this.w.court.hoops, solid: (p, r) => this.solids.at(p, r) }, () => this.under, {
+    flyBall(b, this.clock.advance(dt), this.clock.h, { floor: (x, z) => this.w.court.floorUnder({ x, y: b.p.y, z }), hoops: this.w.court.hoops, solid: (p, r) => this.solids.at(p, r) }, () => this.under, {
       touch: (what, speed, hoop) => {
         if (what === "floor") { this.deck = b.p.y - B.ball.r; if (hoop < 0) this.under = false; }
         hit(what, speed);
@@ -172,7 +172,7 @@ export class RemoteBall {
       this.spin.multiplyToRef(m.rotationQuaternion!, m.rotationQuaternion!);
       m.rotationQuaternion!.normalize();
     }
-    const low = b.p.y - B.ball.r, ground = this.w.floorAt(b.p.x, b.p.z), deck = loose ? this.deck : this.feet, floor = deck > ground && deck < ground + 2 && low > deck - 0.1 ? deck : ground, up = Math.max(0, low - floor);
+    const low = b.p.y - B.ball.r, ground = this.w.court.floorUnder(b.p), deck = loose ? this.deck : this.feet, floor = deck > ground && deck < ground + 2 && low > deck - 0.1 ? deck : ground, up = Math.max(0, low - floor);
     this.shadow.position.set(b.p.x, floor + P.shadowUp, b.p.z);
     this.shadow.scaling.setAll(1 + up * 0.35);
     this.shadow.visibility = Math.max(0, 1 - up / P.shadowM);
