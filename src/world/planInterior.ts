@@ -214,11 +214,11 @@ export function buildPlanInterior(plan: InteriorPlan): InteriorBuild {
     const [u, w] = toGrid(liftGrid, x, z);
     for (const n of e.floors) {
       const floor = floors[n]!;
-      const leaves = addElevator({ ...floor, walk }, liftGrid, u, w, floor.y, e.width);
+      const cabin = addElevator(floor, liftGrid, u, w, floor.y, e.width);
       const y = elevation + floor.y;
       const door = { x: x + ox * 0.1, y, z: z + oz * 0.1 };
       elevators.push({
-        building: plan.buildingId, name: `Elevator (floor ${floor.id})`, car: e.car, floor: floor.id, leaves, yaw: (liftGrid * Math.PI) / 180,
+        building: plan.buildingId, name: `Elevator (floor ${floor.id})`, car: e.car, floor: floor.id, cabin, yaw: (liftGrid * Math.PI) / 180,
         ...door, nx: ox, nz: oz, width: e.width, height: E.doorHeight,
         arrive: { x: door.x + ox, y, z: door.z + oz, yaw: Math.atan2(ox, oz) },
       });

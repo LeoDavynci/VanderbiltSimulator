@@ -84,7 +84,10 @@ export class Hud implements System {
     };
     this.prompt.onpointerdown = (e) => { if (this.prompt.classList.contains("tappable")) e.stopPropagation(); };
     this.prompt.onclick = () => { if (this.prompt.classList.contains("tappable")) tapKey("KeyE"); };
-    const menu = el("div", "u-prompt out", "", this.root);
+    const menu = el("div", "u-prompt u-elevator out", "", this.root);
+    const liftStatus = el("div", "", "", menu);
+    liftStatus.setAttribute("role", "status");
+    const liftFloors = el("div", "u-elev-floors", "", menu);
     const fade = el("div", "u-fade out", "", this.root);
     this.showHints = (list) => {
       this.hintShown = hintId(list);
@@ -120,14 +123,18 @@ export class Hud implements System {
       events.on("racePrompt", ({ text }) => { race = text; showPrompt(); }),
       events.on("feedPrompt", ({ text }) => { feed = text; showPrompt(); }),
       events.on("ridePrompt", ({ text }) => { ride = text; showPrompt(); }),
-      events.on("elevatorMenu", ({ floors }) => {
-        if (floors.length) {
-          menu.replaceChildren(el("span", "", "Floor"));
+      events.on("elevatorMenu", ({ floors, current, destination }) => {
+        if (current !== undefined) {
+          liftStatus.textContent = destination ? `Floor ${current} · To ${destination}` : `Floor ${current}`;
+          liftFloors.replaceChildren();
           for (const f of floors) {
-            const b = el("button", "u-elev-btn", f, menu);
+            const b = el("button", "u-elev-btn", f, liftFloors);
             b.type = "button";
+            b.disabled = f === current || destination !== undefined;
+            b.setAttribute("aria-label", `Floor ${f}`);
+            if (f === current) b.setAttribute("aria-current", "true");
             b.onpointerdown = (e) => e.stopPropagation();
-            b.onclick = () => { tapKey(f === "B" ? "KeyB" : `Digit${f}`); b.blur(); };
+            b.onclick = () => events.emit("elevatorSelect", { floor: f });
           }
         }
         menu.classList.toggle("out", !floors.length);

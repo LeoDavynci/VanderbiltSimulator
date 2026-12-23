@@ -361,6 +361,7 @@ export const CONFIG = {
   },
   landmarkParts: {
     stone: [0.82, 0.77, 0.66, 1] as const, copper: [0.42, 0.56, 0.5, 1] as const, brick: [0.45, 0.2, 0.15, 1] as const, mechGray: [0.5, 0.5, 0.5, 1] as const, white: [0.94, 0.93, 0.9, 1] as const, slate: [0.25, 0.27, 0.3, 1] as const,
+    trimUnderside: { shade: 0.42, minBlue: 0.55, minDown: 0.5 },
     plinthH: 1.5, bandH: 0.25, bandOut: 0.07, merlon: { w: 0.5, h: 0.5, pitch: 0.9, band: 0.35 },
     tower: { size: 5, minShaft: 14, cap: 4.5, faceSize: 2.6, bandEvery: 4 },
     colonnade: { radius: 0.45, spacing: 3.5, depth: 2.4, stylobate: 1.0, maxHeight: 9, entablature: 0.9, pediment: 0.2 },
@@ -2672,7 +2673,8 @@ export const CONFIG = {
   },
   // Alumni Hall level 1 (way/544397714). Layout from shared/alumniInteriorPlan.ts; finishes from the 2013 renovation photos.
   elevator: {
-    doorHeight: 2.4, jamb: 0.12, carMargin: 0.15, depth: 1.7, slideSec: 0.5,
+    doorHeight: 2.4, jamb: 0.12, carMargin: 0.15, depth: 1.7, slideSec: 0.5, floorSec: 0.85,
+    doorHalfDepth: 0.03, floorHeight: 0.015,
     frame: [0.55, 0.38, 0.2, 1] as const, leaf: [0.66, 0.68, 0.7, 1] as const, seam: [0.3, 0.31, 0.33, 1] as const,
     carWall: [0.5, 0.34, 0.2, 1] as const, carFloor: [0.3, 0.3, 0.32, 1] as const, lamp: [1, 0.95, 0.8, 1] as const,
   },
@@ -2871,7 +2873,6 @@ export const CONFIG = {
     ],
     elevatorFloors: ["B", "1", "2", "3"],
     elevatorWidth: 1.3,
-    elevatorFadeSec: 0.3,
     window: { sill: 0.75, head: 3.0, doorHead: 2.4 },
     // Level 2 heights measured in the Matterport tour.
     second: {
