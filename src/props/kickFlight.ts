@@ -29,11 +29,11 @@ export class KickFlight {
     const f = this.f;
     if (f.rest || this.sec > K.liveSec) return false;
     this.sec += dt;
-    const inside = onField(f.p), at = toWorld(this.end, f.p), ground = inside ? 0 : this.floorAt(at.x, at.z) - this.turf;
+    const inside = onField(this.end, f.p), at = toWorld(this.end, f.p), ground = inside ? 0 : this.floorAt(at.x, at.z) - this.turf;
     this.floor = ground > f.p.y + K.ball.halfLength ? -Infinity : ground; // the ray below meets walls and stands
     let next = f;
     for (let n = this.clock.advance(dt); n > 0; n--) next = stepFlight(next, K.stepSec, this.floor, this.rnd);
-    this.f = inside && onField(next.p) ? next : this.hitWall(f, next);
+    this.f = inside && onField(this.end, next.p) ? next : this.hitWall(f, next);
     return true;
   }
 

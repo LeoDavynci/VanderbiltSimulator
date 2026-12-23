@@ -7,6 +7,7 @@ import buildings from "../../public/world/buildings.json";
 import { ROOMS } from "../../src/net/lobby";
 import { accountOf, isAdmin, logChat, logRace, logScore } from "./chatLog";
 import { ADMIN_TRIES, expired, newBudget, REFUSED_MS, spend, SPORT_BURST, SPORT_RATE, SWEEP_MS, type Budget } from "./limits";
+import { DASHES, dashCounts, nearStart, noRecords, type Dash, type DashRecords } from "../../src/net/dashBoard";
 import { addScore, nearHoop, possiblePoints, type HoopScore } from "../../src/net/hoops";
 import { addTime, atSpot, believable, dailyRoutes, raceDay, raceSpots, raceWeek, type RaceGround, type RaceTime } from "../../src/net/race";
 import { addRound, beats, roundCounts, roundPoints, type DiscScore } from "../../src/net/discBoard";
@@ -19,7 +20,7 @@ import { BotLobby, idleCount } from "../../src/npc/botLobby";
 import { readFlatMap, type FlatMap } from "../../src/npc/flatMap";
 import campusBin from "./campus.bin";
 import { aboard, aboardAny, board, HELI_COUNT, HELI_RESPAWN_SEC, leave as heliLeave, padHeli, respawn, type HeliState } from "../../src/net/heli";
-import { BITE_HIT, cleanKey, cleanLook, cleanName, MAX_PLAYERS, PING, PONG, parseDiscOut, parseDisguiseOut, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSkyOut, parseSeatOut, parseRaceOut, parseHoopOut, type HoopOut, type HoopBoardMsg, parseKickOut, type KickOut, type KickBoard, parseTagOut, type TagOut, type TagState, type TagInvited, type TagRefused, type RaceOut, type RaceBoard, parseSportOut, type Sport, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type DiscBoard, type DiscOut, type Disguise, type Fsae, type FsaeRest, type Heli, type Say, type Sky, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
+import { BITE_HIT, cleanKey, cleanLook, cleanName, MAX_PLAYERS, PING, PONG, parseDiscOut, parseDisguiseOut, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSkyOut, parseSeatOut, parseRaceOut, parseDashOut, type DashOut, type DashBoardMsg, parseHoopOut, type HoopOut, type HoopBoardMsg, parseKickOut, type KickOut, type KickBoard, parseTagOut, type TagOut, type TagState, type TagInvited, type TagRefused, type RaceOut, type RaceBoard, parseSportOut, type Sport, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type DiscBoard, type DiscOut, type Disguise, type Fsae, type FsaeRest, type Heli, type Say, type Sky, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
 
 // ANY_ROOM is set only by `npm run dev`, so the tests can each have a room of their own.
 export interface Env { ROOM: DurableObjectNamespace; FEEDS: DurableObjectNamespace; JOINS: RateLimit; READS: RateLimit; ANY_ROOM?: string }
@@ -27,7 +28,7 @@ export { Feeds };
 const feeds = (env: Env, path: string) => env.FEEDS.get(env.FEEDS.idFromName("daily")).fetch(`https://feeds${path}`);
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
 let campus: FlatMap | null = null; // read once, when the first fake player is needed
-interface Player { bots: boolean; id: number; key: string | null; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; budget: Budget; admin: { token: string; ok: Promise<boolean> } | null; adminTries: number; leftStart: number[]; atFinish: boolean[]; at: { x: number; z: number } | null; kickAt: number; greens: number; visit: number; hoopSince: number; discAt: number; sport: { event: SportEvent; at: number } | null; sportBudget: Budget } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0. leftStart: when they were last at the start of each daily race, not in a car (ms), or 0. at: where they last were on foot. greens: field goals in a row on green. visit: points since they last started kicking. hoopSince: when they got to a basketball hoop on foot (ms), or 0. discAt: when their round of disc golf began (ms), or 0. sport: the last thing they told the room about their ball or disc, and when (ms), for those who join later
+interface Player { bots: boolean; id: number; key: string | null; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; budget: Budget; admin: { token: string; ok: Promise<boolean> } | null; adminTries: number; leftStart: number[]; atFinish: boolean[]; at: { x: number; z: number } | null; kickAt: number; greens: number; visit: number; hoopSince: number; discAt: number; sport: { event: SportEvent; at: number } | null; sportBudget: Budget; dash?: { dist: Dash; at: number } | null } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0. leftStart: when they were last at the start of each daily race, not in a car (ms), or 0. at: where they last were on foot. greens: field goals in a row on green. visit: points since they last started kicking. hoopSince: when they got to a basketball hoop on foot (ms), or 0. discAt: when their round of disc golf began (ms), or 0. sport: the last thing they told the room about their ball or disc, and when (ms), for those who join later
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -158,6 +159,8 @@ export class Room implements DurableObject {
       if (tag) { if (me.hi) this.onTag(from, me, tag); return; }
       const race = parseRaceOut(data);
       if (race) { if (me.hi) void this.race(from, me, race); return; }
+      const dash = parseDashOut(data);
+      if (dash) { if (me.hi) void this.dash(from, me, dash); return; }
       const hoops = parseHoopOut(data);
       if (hoops) { if (me.hi) void this.hoops(from, me, hoops); return; }
       const kick = parseKickOut(data);
@@ -368,6 +371,23 @@ export class Room implements DurableObject {
     if (record) await this.state.storage.put("hooptop", (top = { name: me.name, points: m.points }));
     const text = JSON.stringify({ t: "bboard", board, top, ...(record ? { record } : {}) } satisfies HoopBoardMsg);
     for (const s of counts ? this.players.keys() : [from]) { try { s.send(text); } catch { /* closing */ } }
+  }
+
+  /** The best dash ever at each distance. The relay times the run too, and a new record is told to everyone. */
+  private async dash(from: WebSocket, me: Player, m: DashOut): Promise<void> {
+    const now = Date.now();
+    if (m.t === "tdstart") { me.dash = me.at && nearStart(me.at, m.dist) ? { dist: m.dist, at: now } : null; return; }
+    let board = (await this.state.storage.get<DashRecords>("dashtop")) ?? noRecords(), record: Dash | undefined;
+    if (m.t === "tdtime" && me.dash?.dist === m.dist && dashCounts(m.dist, m.sec, (now - me.dash.at) / 1000, me.at)) {
+      me.dash = null; // one time per start
+      const i = DASHES.indexOf(m.dist), best = board[i];
+      if (!best || m.sec < best.sec) {
+        record = m.dist;
+        await this.state.storage.put("dashtop", (board = board.map((e, k) => (k === i ? { name: me.name, sec: m.sec } : e))));
+      }
+    }
+    const text = JSON.stringify({ t: "tdboard", board, ...(record ? { record } : {}) } satisfies DashBoardMsg);
+    for (const s of record ? this.players.keys() : [from]) { try { s.send(text); } catch { /* closing */ } }
   }
 
   /** The best field goal visits of the week and the best ever, kept in the room's storage. Only the kicker hears back: the others ask when they open the map. */
