@@ -11,46 +11,55 @@ const clock = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
   second: "2-digit",
 });
-function SessionLog({ log }: { log: Report["log"] }) {
+function Console({ log, chat }: { log: Report["log"]; chat: Report["chat"] }) {
   const box = useRef<HTMLDivElement>(null);
   const follow = useRef(true); // stay on the newest line unless the reader scrolled up
-  const events = (log ?? [])
-    .flatMap((v) => [
-      { key: v.sid + v.joined, at: v.joined, v, joined: true },
-      ...(v.left ? [{ key: v.sid + v.left + "x", at: v.left, v, joined: false }] : []),
-    ])
+  const events = [
+    ...(log ?? []).flatMap((v) =>
+      [v.joined, v.left].map((at, i) =>
+        at === null
+          ? null
+          : {
+              key: v.sid + i,
+              at,
+              head: i ? "- left  " : "+ joined",
+              body: v.name,
+              tail: i ? " after " + duration((Date.parse(at) - Date.parse(v.joined)) / 1000) : "",
+            },
+      ),
+    ),
+    ...(chat ?? []).map((c, i) => ({ key: "chat" + c.at + i, at: c.at, head: c.name ? c.name + ":" : "* record", body: c.text, tail: "" })),
+  ]
+    .filter((e) => e !== null)
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   useLayoutEffect(() => {
     if (follow.current && box.current) box.current.scrollTop = box.current.scrollHeight;
-  }, [log]);
+  }, [log, chat]);
   return (
     <section className="terminal-panel">
       <div className="line pad">
-        <h2>Join and leave log</h2>
-        <small>Nashville time · latest 100 visits, up to 30 days</small>
+        <h2>Console</h2>
+        <small>Joins, leaves, chat and records · Nashville time · latest entries, up to 30 days</small>
       </div>
       <div
         ref={box}
         className="terminal"
         role="log"
         tabIndex={0}
-        aria-label="Join and leave log"
+        aria-label="Console"
         onScroll={(e) => {
           const el = e.currentTarget;
           follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
         }}
       >
-        {events.map(({ key, at, v, joined }) => (
-          <div key={key}>
-            <span>[{clock.format(new Date(at))}]</span> <b>{joined ? "+ joined" : "- left  "}</b> {v.name}
-            <span>
-              {" "}
-              #{v.sid}
-              {!joined && " after " + duration((Date.parse(at) - Date.parse(v.joined)) / 1000)}
-            </span>
+        {events.map((e) => (
+          <div key={e.key}>
+            <span>[{clock.format(new Date(e.at))}]</span> <b>{e.head}</b> {e.body}
+            <span>{e.tail}</span>
           </div>
         ))}
-        {!events.length && <div>{log ? "No visits in this period." : "Log unavailable. Apply the sessions migration."}</div>}
+        {(!log || !chat) && <div>Some entries are unavailable. Apply the console migrations.</div>}
+        {log && chat && !events.length && <div>Nothing in this period.</div>}
       </div>
     </section>
   );
@@ -240,7 +249,7 @@ export function Players({
         </Dialog.Portal>
       </Dialog.Root>
     </section>
-    {!overview && <SessionLog log={r.log} />}
+    {!overview && <Console log={r.log} chat={r.chat} />}
     </>
   );
 }

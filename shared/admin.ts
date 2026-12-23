@@ -37,6 +37,7 @@ export interface Audience {
 }
 export interface LiveDot {
   id: number; // temporary room slot, only used to tell dots apart
+  name: string; // as shown over their head in the game
   x: number;
   z: number;
   room: string;
@@ -51,8 +52,15 @@ export interface Visit {
   joined: string;
   left: string | null;
 }
+export interface ChatLine {
+  at: string;
+  name: string;
+  text: string;
+  guest: boolean;
+}
 export interface Report {
   log?: Visit[] | null;
+  chat?: ChatLine[] | null;
   audience?: Audience;
   at: string;
   players: PlayerRow[];

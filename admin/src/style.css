@@ -628,6 +628,13 @@ footer {
 .campus circle {
   cursor: pointer;
 }
+.dot-name {
+  fill: var(--fg);
+  stroke: var(--bg);
+  paint-order: stroke;
+  text-anchor: middle;
+  pointer-events: none;
+}
 .map input[aria-label="Find a building"] {
   margin: 10px 0 6px;
 }

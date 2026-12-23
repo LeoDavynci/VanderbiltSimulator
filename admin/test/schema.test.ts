@@ -10,6 +10,7 @@ test("fresh database, sessions and reports", async () => {
     await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;
  create schema auth;create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb,last_sign_in_at timestamptz);
  create table public.player_stats(user_id uuid,time_played_sec int,discovered text[],webs_swung int,updated_at timestamptz);
+ create table public.chat_log(user_id uuid,email text,name text,message text,sent_at timestamptz default now());
  grant usage on schema auth to service_role;grant select on auth.users,public.player_stats to service_role;
  insert into auth.users values('${uid}','test@example.invalid','{"name":"Demo"}',now());`);
     await db.exec(
@@ -18,7 +19,12 @@ test("fresh database, sessions and reports", async () => {
     await db.exec(
       readFileSync(new URL("../../supabase/migrations/20261224000000_ops_sessions.sql", import.meta.url), "utf8"),
     );
+    await db.exec(
+      readFileSync(new URL("../../supabase/migrations/20261225000000_ops_console.sql", import.meta.url), "utf8"),
+    );
     await db.exec("set role authenticated");
+    await assert.rejects(db.query("select public.ops_chat(1)"), /permission denied/);
+    await assert.rejects(db.query("select public.ops_line('x','y')"), /permission denied/);
     await assert.rejects(db.query("select public.ops_sessions(1,'')"), /permission denied/);
     await assert.rejects(db.query("select public.ops_report(1,'')"), /permission denied/);
     await assert.rejects(db.query("select public.ops_audience()"), /permission denied/);
@@ -36,7 +42,7 @@ test("fresh database, sessions and reports", async () => {
     const owner = await get();
     const log = (await db.query<{ l: Visit[] }>("select public.ops_sessions(7,'lobby') l")).rows[0].l;
     assert.equal(log.length, 2);
-    assert.ok(log.every((v) => v.name === "Demo" && !v.guest && v.sid.length === 4 && v.left && v.joined < v.left));
+    assert.ok(log.every((v) => v.name === "Demo" && !v.guest && v.sid.length === 8 && v.left && v.joined < v.left));
     assert.equal(owner.players[0].active, 60);
     assert.equal(owner.players[0].sessions, 2);
     assert.equal(owner.totals.unique, 1);
@@ -76,6 +82,11 @@ test("fresh database, sessions and reports", async () => {
        update operations.guest_days set day=(now() at time zone 'America/Chicago')::date-9 where day=(select max(day) from operations.guest_days);
        delete from operations.guest_days where day>(now() at time zone 'America/Chicago')::date-9;`);
     const older = await audience();
+    await db.exec(`select ops_tag('${sid}','Commodore0417');select ops_line('Commodore0417','hi');`);
+    const visits = (await db.query<{ l: Visit[] }>("select public.ops_sessions(30,'') l")).rows[0].l;
+    assert.ok(visits.some((v) => v.guest && v.name === "Commodore0417"));
+    const said = (await db.query<{ c: { name: string; text: string }[] }>("select public.ops_chat(1) c")).rows[0].c;
+    assert.deepEqual(said.map((c) => [c.name, c.text]), [["Commodore0417", "hi"]]);
     assert.deepEqual(
       older.windows.map((w) => w.guests),
       [0, 0, 1],
