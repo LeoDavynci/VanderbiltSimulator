@@ -12,6 +12,7 @@ import { strokeRoute } from "./routeDraw";
 import type { RaceView } from "../systems/dailyRace";
 import { topScores, type HoopScore } from "../net/hoops";
 import { raceName, standings } from "../net/race";
+import { formatPoints, kickStandings, type KickScore } from "../net/kickBoard";
 import { formatTime } from "../modes/run";
 import { entranceStand, formatDistance } from "./waypointMath";
 
@@ -53,6 +54,8 @@ export interface WorldMapHost {
   others: () => readonly OtherPlayer[];
   teleport?: (x: number, z: number) => void;
   waypoint: WaypointAccess;
+  /** Today's field goal points, under the races. */
+  kicks?: { board(): readonly KickScore[]; refresh(): void; me(): string };
   /** Today's race: marked in green, with its leaderboard down the left side. */
   race?: { view(): RaceView | null; route(): RouteView | null; refresh(): void; hoops(): readonly HoopScore[]; me(): string | null };
   close: () => void;
@@ -118,12 +121,12 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     };
     let shown = "";
     const fill = (): void => {
-      const r = host.race!.view(), hoops = host.race!.hoops(), me = host.race!.me(), text = JSON.stringify([r, hoops, me]);
+      const r = host.race!.view(), hoops = host.race!.hoops(), me = host.race!.me(), kicks = host.kicks?.board(), text = JSON.stringify([r, hoops, me, kicks]);
       if (text === shown) return;
       shown = text;
       list.replaceChildren();
-      const line = (box: HTMLElement, name: string, place: string, value: string): void => {
-        const row = el("div", name === me ? "u-race-rank u-race-me" : "u-race-rank", "", box);
+      const line = (box: HTMLElement, mine: boolean, place: string, value: string): void => {
+        const row = el("div", mine ? "u-race-rank u-race-me" : "u-race-rank", "", box);
         el("span", "", place, row);
         el("span", "", value, row);
       };
@@ -131,16 +134,23 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
         const box = el("div", "u-race-run", "", list);
         el("b", "", `${raceName(n)} today`, box);
         el("div", "u-race-from", `${race.from.name} to ${race.to.name}`, box);
-        for (const e of standings(race.board, me)) line(box, e.name, `${e.rank}. ${e.name}`, e.behind === undefined ? formatTime(e.sec) : `${formatTime(e.sec)} (+${e.behind.toFixed(1)} s)`);
+        for (const e of standings(race.board, me)) line(box, e.name === me, `${e.rank}. ${e.name}`, e.behind === undefined ? formatTime(e.sec) : `${formatTime(e.sec)} (+${e.behind.toFixed(1)} s)`);
         if (!race.board.length) el("div", "u-sub", "No times yet", box);
       });
       const box = el("div", "u-race-run", "", list);
       el("b", "", "Basketball", box);
       el("div", "u-race-from", "Most points without a miss", box);
-      for (const e of topScores(hoops, me)) line(box, e.name, `${e.rank}. ${e.name}`, String(e.points));
+      for (const e of topScores(hoops, me)) line(box, e.name === me, `${e.rank}. ${e.name}`, String(e.points));
       if (!hoops.length) el("div", "u-sub", "No scores yet", box);
+      if (!kicks) return;
+      const kickBox = el("div", "u-race-run", "", list), self = host.kicks!.me();
+      el("b", "", "Field goals today", kickBox);
+      el("div", "u-race-from", "Points at FirstBank Stadium", kickBox);
+      for (const e of kickStandings(kicks, self)) line(kickBox, e.name === self, `${e.rank}. ${e.name}`, formatPoints(e.pts));
+      if (!kicks.length) el("div", "u-sub", "No points yet", kickBox);
     };
     host.race.refresh();
+    host.kicks?.refresh();
     fill();
     let seen = false; // the map is built before it is attached
     const live = setInterval(() => { if (wrap.isConnected) { seen = true; fill(); } else if (seen) clearInterval(live); }, 500);

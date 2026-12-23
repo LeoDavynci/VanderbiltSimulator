@@ -6,10 +6,9 @@ import type { Input } from "../core/input";
 import type { V3 } from "../modes/snow";
 import { BODY_REST, ballPose, dribbleHandTarget, ease, easeBody, holdHands, holdSpot, mixV, shotBody, shotHands, shotSpot, type BallBody, type HandTarget } from "../player/ballPose";
 import { FixedStep } from "../player/fixedStep";
-import { SolidTris } from "../player/freeSpot";
-import { trianglesIn } from "../player/solidTris";
+import { SolidProbe } from "../player/solidProbe";
 import type { Walker } from "../player/walker";
-import { dribbleHand, newBall, stepBall, type Ball, type BallEvents, type BallWorld, type Dribble, type Hit } from "../sim/ballPhysics";
+import { dribbleHand, newBall, stepBall, type Ball, type BallEvents, type BallWorld, type Dribble } from "../sim/ballPhysics";
 import { greenZone, judge, shotPoints, throwAt, type Release, type Zone } from "../sim/shotMeter";
 import { BallFire } from "../world/ballFire";
 import type { BasketballHoops } from "../world/basketballHoops";
@@ -60,7 +59,7 @@ export class Basketball implements System {
   private vel = { x: 0, z: 0 };
   private airT = 0; // seconds off the ground
   private feet = 0; // the floor under the player when last on it
-  private tris: { at: V3; solids: SolidTris } | null = null;
+  private readonly solids: SolidProbe;
   private deck = -Infinity; // the last built floor the ball bounced on
   private attempt: Attempt | null = null;
   private streak = 0; // baskets in a row
@@ -74,6 +73,7 @@ export class Basketball implements System {
 
   /** floorAt: the ground with paving and built floors. */
   constructor(scene: Scene, private events: EventBus, private input: Input, private walker: Walker, readonly court: BasketballHoops, private floorAt: (x: number, z: number) => number, private board: HoopBoard) {
+    this.solids = new SolidProbe(() => walker.solidMeshes, B.ball.solidPad);
     this.mesh = basketballMesh(scene);
     this.mesh.rotationQuaternion = Quaternion.Identity();
     this.shadow = ballShadow(scene);
@@ -124,7 +124,7 @@ export class Basketball implements System {
     let text = "";
     if (this.playing) {
       const away = this.state === "loose" && this.touchedAt > B.recallSec && flat(this.ball.p, p) > B.recallM;
-      if (away) text = "Get the ball back";
+      if (away && !this.busy.size) text = "Get the ball back";
       if ((away || this.state !== "loose") && !this.busy.size && i.pressed("KeyE")) { if (away) this.fetch(); else this.end(); text = ""; }
       if (this.playing && i.pressed("Mouse0")) {
         if (this.state === "hold") this.shoot();
@@ -384,7 +384,7 @@ export class Basketball implements System {
     const b = this.ball, near = this.walker.pose;
     if (b.p.y < -500) return;
     if (!this.playing && flat(b.p, near) > B.leaveM) { b.p.y = -1000; return; }
-    const world: BallWorld = { floor: this.floorAt, hoops: this.attempt?.under && b.v.y > 0 ? [] : this.court.hoops, solid: (p, r) => this.solidAt(p, r) };
+    const world: BallWorld = { floor: this.floorAt, hoops: this.attempt?.under && b.v.y > 0 ? [] : this.court.hoops, solid: (p, r) => this.solids.at(p, r) };
     const ev: BallEvents = {
       touch: (what, speed, hoop) => {
         this.bounced = true;
@@ -396,17 +396,6 @@ export class Basketball implements System {
       made: (hoop) => { this.hit("net", -b.v.y); if (this.attempt?.hoop === hoop) this.score(this.attempt); },
     };
     for (let n = this.clock.advance(dt); n > 0; n--) stepBall(b, world, this.clock.h, ev);
-  }
-
-  /** The way out of the walls, fences and built floors around the ball. */
-  private solidAt(p: V3, r: number): Hit | null {
-    const pad = B.ball.solidPad;
-    if (!this.tris || Math.max(Math.abs(p.x - this.tris.at.x), Math.abs(p.y - this.tris.at.y), Math.abs(p.z - this.tris.at.z)) > pad - r * 3)
-      this.tris = { at: { ...p }, solids: new SolidTris(trianglesIn(this.walker.solidMeshes, new Vector3(p.x - pad, p.y - pad, p.z - pad), new Vector3(p.x + pad, p.y + pad, p.z + pad))) };
-    const out = { x: 0, y: 0, z: 0 };
-    if (this.tris.solids.depth(p, { r, h: r, mid: 0 }, out) <= 0) return null;
-    const depth = Math.hypot(out.x, out.y, out.z);
-    return depth > 1e-5 ? { x: out.x / depth, y: out.y / depth, z: out.z / depth, depth } : null;
   }
 
   private hit(what: "floor" | "dribble" | "ring" | "board" | "pole" | "wall" | "net", speed: number): void {

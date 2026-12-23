@@ -1,6 +1,7 @@
 import { cleanTagGame, type TagGame } from "./tag";
 import type { V3 } from "../modes/snow";
 import { HOOP_MAX_POINTS, type HoopScore } from "./hoops";
+import type { Kick, KickScore } from "./kickBoard";
 import { RACE_MAX_SEC, RACE_MIN_SEC, type RaceTime } from "./race";
 import { MOUNTED_KICK, MOUNTED_STRIKES, type MountedStrike } from "../player/mountedStrike";
 import { EMOTES, type Emote } from "../player/emotes";
@@ -242,7 +243,19 @@ export function parseHoopOut(text: string): HoopOut | null {
   } catch { return null; }
 }
 
-export type ServerMsg = RaceBoard | HoopBoardMsg | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState;
+/** Field goals: ask for today's points, or tell the relay about a kick. It works the points out itself. */
+export type KickOut = { t: "kask" } | ({ t: "kick" } & Kick);
+export interface KickBoard { t: "kboard"; board: KickScore[] }
+export function parseKickOut(text: string): KickOut | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; end?: unknown; x?: unknown; z?: unknown; needle?: unknown };
+    if (m.t === "kask") return { t: "kask" };
+    return m.t === "kick" && (m.end === 1 || m.end === -1) && finite(m.x) && finite(m.z) && finite(m.needle) && Math.abs(m.needle) <= 1
+      ? { t: "kick", end: m.end, x: m.x, z: m.z, needle: m.needle } : null;
+  } catch { return null; }
+}
+
+export type ServerMsg = KickBoard | RaceBoard | HoopBoardMsg | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState;
 export type SeatOut = { t: "board"; to: number } | { t: "unboard" };
 
 export function parseSeatOut(text: string): SeatOut | null {
@@ -395,6 +408,10 @@ export function parseServerMsg(text: string): ServerMsg | null {
       const rows = m.board as Partial<HoopScore>[];
       return Array.isArray(rows) && rows.every((e) => typeof e?.name === "string" && finite(e.points))
         ? { t: "bboard", board: rows.map((e) => ({ name: cleanName(e.name), points: e.points! })), ...(m.record === true ? { record: true as const } : {}) } : null;
+    }
+    if (m.t === "kboard") {
+      const rows = m.board as Partial<KickScore>[];
+      return Array.isArray(rows) && rows.every((e) => typeof e?.name === "string" && finite(e.pts)) ? { t: "kboard", board: rows.map((e) => ({ name: cleanName(e.name), pts: e.pts! })) } : null;
     }
     if (m.t === "fsae") {
       const at = m.at as Partial<FsaeRest> | null;

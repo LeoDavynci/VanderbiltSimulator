@@ -19,7 +19,7 @@ describe("emotes", () => {
   it("sends every one over the network, keeping the codes older clients know", () => {
     const code = (emote: typeof EMOTES[number]) => new Uint8Array(encodePose({ ...pose, emote })).at(-1);
     for (const emote of EMOTES) expect(decodePose(encodePose({ ...pose, emote }))!.emote).toBe(emote);
-    expect(EMOTES.map(code)).toEqual([1, 2, 3, 4, 74, 75, 76, 77, 78, 79]); // wire bytes older clients know, never renumber
+    expect(EMOTES.map(code)).toEqual([1, 2, 3, 4, 74, 75, 76, 77, 78, 79, 80]); // wire bytes older clients know, never renumber
     expect(decodePose(encodePose({ ...pose, ride: 3, fsae: true }))!.emote).toBeUndefined();
   });
 

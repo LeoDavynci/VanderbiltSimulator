@@ -1,5 +1,7 @@
 // Run `npm run dev` first, then `npx tsx test.mjs`. Checks join, leave, pose relay and the rules around them.
 import { readFileSync } from "node:fs";
+import { toWorld } from "../src/modes/kick.ts";
+import { scoreKick } from "../src/net/kickBoard.ts";
 import { dailyRoutes, raceDay, raceSpots } from "../src/net/race.ts";
 const base = process.env.URL ?? "ws://localhost:8788/ws";
 const room = "t" + Date.now();
@@ -209,6 +211,19 @@ fan.ws.send(JSON.stringify({ t: "rask", route })); fan.ws.send(JSON.stringify({ 
 check(boards.length === 3 && boards.at(-1).board.length === 1 && !("record" in boards.at(-1)), "asking gets today's board, and a made-up route gets nothing");
 await rideRun(1, 15);
 check(boards.length === 4 && !("record" in boards.at(-1)), "matching the fastest time is not a record");
+// Field goals: a kick from beside the tee scores and comes back to the kicker alone, one from elsewhere or too soon does not.
+const kicks = [], fanKicks = [];
+for (const [c, list] of [[runner, kicks], [fan, fanKicks]]) c.ws.addEventListener("message", (e) => { if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "kboard") list.push(m.board); } });
+const tee = { t: "kick", end: 1, x: 0, z: -30, needle: 0 }, shoot = async () => { runner.ws.send(JSON.stringify(tee)); await wait(200); };
+await shoot();
+check(kicks.length === 1 && kicks[0].length === 0, "a kick from off the field scores nothing");
+runner.ws.send(at(toWorld(1, tee))); await wait(200);
+await shoot(); await shoot();
+check(kicks.at(-1)[0]?.pts === scoreKick(tee, 0).pts && fanKicks.length === 0, "a kick from the tee scores once, and only the kicker is told");
+await wait(2600); await shoot();
+check(kicks.at(-1)[0].pts === scoreKick(tee, 0).pts + scoreKick(tee, 2).pts, "the next one stacks on it");
+fan.ws.send(JSON.stringify({ t: "kask" })); await wait(200);
+check(fanKicks.at(-1)?.[0].name === "Run", "anyone can ask for the points");
 fan.ws.send(JSON.stringify({ t: "say", text: "hi" }));
 const unsent = await new Promise((r) => { fan.ws.addEventListener("message", (e) => { if (e.data === '{"t":"unsent"}') r(true); }); setTimeout(() => r(false), 1000); });
 check(unsent, "a guest cannot chat");

@@ -1,6 +1,8 @@
 import type { LoadTaskId, LoadTaskState } from "./loadTasks";
 import type { Mix } from "./mixer";
 import type { FunSettings } from "./save";
+import type { DiscView, TargetKind } from "../modes/discGolf";
+import type { KickView } from "../modes/kick";
 import type { DialogueSpeech } from "../systems/voiceMath";
 
 // Typed event bus so systems never import each other. Add events to GameEvents as systems appear.
@@ -17,10 +19,15 @@ export interface GameEvents {
   areaLoaded: { part: number }; // share of the starting area's chunks built so far, 0 to 1
   loadTask: { id: LoadTaskId; state: LoadTaskState }; // one startup job began or finished, for the loading screen checklist
   racePrompt: { text: string }; // the start ring of the daily race, empty hides it
+  activityPrompt: { text: string }; // what E does at a sports activity, empty hides it
   raceTimer: { time: string; text: string }; // empty time hides the clock
+  kickView: { view: KickView | null }; // the field goal meter, null hides it
+  fieldGoal: { what: "kick" | "post" | "bar" | "good" | "perfect" | "noGood"; speed: number; x: number; y: number; z: number }; // speed: of the ball off the foot, into the upright or bar, or at the call; at the ball
+  discView: { view: DiscView | null }; // the disc golf panel, null hides it
+  /** Disc golf on the lawn, for sound: the throw, what the disc met at speed m/s, a target popping up, and the end of a round. */
+  discGolf: { what: "throw" | "ground" | "wall" | "pop" | "round" | "best" | TargetKind; speed: number; x: number; y: number; z: number };
   modeStatus: { text: string }; // solo mode line for the HUD, empty hides it
   furniturePrompt: { text: string };
-  activityPrompt: { text: string }; // a sport to join in reach, such as a basketball hoop, empty hides it
   feedPrompt: { text: string }; // a squirrel near enough to feed, empty hides it
   doorPrompt: { text: string; info?: boolean }; // info: nothing to press
   ridePrompt: { text: string }; // what E does to a nearby ride or car, empty hides it

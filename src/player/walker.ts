@@ -431,6 +431,12 @@ export class Walker implements System {
     const minPitch = this.snowPickupLook() ? CONFIG.snow.lookDownPitchDeg : C.pitchMinDeg;
     this.pitch = Math.min(Math.max(this.pitch - dy * aim, minPitch * DEG), C.pitchMaxDeg * DEG);
 
+    if (this.gaze) {
+      const k = 1 - Math.exp(-this.gaze.rate * dt);
+      this.yaw = lerpAngle(this.yaw, this.gaze.yaw, k);
+      this.pitch += (this.gaze.pitch - this.pitch) * k;
+    }
+
     this.near = this.punchTarget(this.body.position.x, this.shownFeetY(), this.body.position.z);
     this.restoreSim();
     const steps = this.clock.advance(dt), t0 = performance.now();
@@ -451,7 +457,7 @@ export class Walker implements System {
     this.updateMountedStrike(dt);
     if (this.emote) {
       this.emote.elapsed += dt;
-      if (!this.canSit || this.punchT > 0 || Math.hypot(this.vx, this.vz) > A.idleBelow
+      if (!this.canSit || this.punchT > 0 || (!this.drive && Math.hypot(this.vx, this.vz) > A.idleBelow)
         || this.emote.elapsed >= CONFIG.emotes.duration[this.emote.kind]) this.emote = undefined;
     }
     if (this.ride && !this.firstPerson && !this.seatFollow && !this.fixedView) {
@@ -646,7 +652,8 @@ export class Walker implements System {
     this.updatePunch(dt);
     const hs = this.mode === "walk" ? (this.ride ? Math.abs(this.rideV) : Math.hypot(this.vx, this.vz)) : 0; // backing up a ride still walks the gait forward
     const scale = this.ride ? 1 : this.avatar.restScale, stride = strideLen(hs); // not root.scaling: a mode switch animation may be squashing it
-    this.phase = advancePhase(this.phase, hs, dt, stride);
+    const backward = !!this.drive && this.vx * Math.sin(this.avatarYaw) + this.vz * Math.cos(this.avatarYaw) < 0;
+    this.phase = advancePhase(this.phase, backward ? -hs : hs, dt, stride);
     const g = this.gait, yaw0 = this.avatarYaw, k = 1 - Math.exp(-A.inputRate * dt);
     if (dt > 0) g.accel += ((hs - g.speed) / dt - g.accel) * k; // smoothed, so a 0.05 s start still reads as a lean
     g.speed = hs;
@@ -667,6 +674,7 @@ export class Walker implements System {
     else if (this.ride) this.avatarYaw = this.drawnHeading; // locked to the frame so hands stay on the grips
     else if (this.mode !== "walk") this.avatarYaw = smoothYaw(this.avatarYaw, this.yaw, dt);
     else if (this.zipCatch > 0) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.swingHit.x - this.body.position.x, this.swingHit.z - this.body.position.z), dt * 2); // turn to the zip before the fling
+    else if (this.drive) this.avatarYaw = smoothYaw(this.avatarYaw, this.drive.face, dt);
     else if (this.ballAct && this.ballAct.yaw !== null) this.avatarYaw = this.firstPerson ? this.ballAct.yaw : smoothYaw(this.avatarYaw, this.ballAct.yaw, dt);
     else if (!this.punching && hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
     else if (this.talkingTo ?? this.feedingAt) {
@@ -743,6 +751,13 @@ export class Walker implements System {
       const v = capSpeed(this.vx, this.vz, swim.sprint);
       ({ x: this.vx, z: this.vz } = approachVel({x:v.vx,z:v.vz}, dir.x*speed, dir.z*speed, swim.drag*dt));
       this.move(dt,true);
+      return;
+    }
+    if (this.drive) {
+      this.sprinting = false;
+      this.buffer = this.slideT = 0; // no jump saved up for when the keys come back
+      this.vx = this.drive.vx; this.vz = this.drive.vz;
+      this.move(dt);
       return;
     }
     const fun = this.swingMode && !this.indoors;
@@ -1445,6 +1460,10 @@ export class Walker implements System {
 
   /** Who we are talking to: stand facing them until we move. null lets go. */
   talkingTo: { x: number; z: number } | null = null;
+  /** Steps the game takes for the player (the kicker's): a velocity in m/s and the way to face, instead of the keys. */
+  drive: { vx: number; vz: number; face: number } | null = null;
+  /** Where the game turns the camera (radians), easing there at rate per second, over the mouse. */
+  gaze: { yaw: number; pitch: number; rate: number } | null = null;
   /** Where food is held out or thrown to, faced the same way. */
   feedingAt: { x: number; z: number } | null = null;
 
