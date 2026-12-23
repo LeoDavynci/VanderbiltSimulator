@@ -3166,18 +3166,19 @@ export const CONFIG = {
     ball: { r: 0.119, gravity: 9.81, hz: 240, maxSteps: 24, stepShare: 0.4, restSpeed: 0.35, roll: 0.55, netSide: 32, netFall: 7,
       bounce: { floor: 0.8, ring: 0.56, board: 0.68, pole: 0.55, wall: 0.6 }, grip: { floor: 0.6, ring: 0.45, board: 0.4, pole: 0.4, wall: 0.4 },
       slopeProbe: 0.15, slopeMax: 0.6, solidPad: 2.5 },
-    // aimYaw, aimM: a shot goes to a hoop this near the view and this close; without one the ball goes freeM ahead. loft: launch angle over the
+    // aimYaw, aimM: a shot goes to a hoop this near the view and this close; without one the ball goes freeM ahead. nearer: how much closer hoops are preferred to those in the middle of the view. loft: launch angle over the
     // flattest arc that gets there, or lobM over the ring with the hands closer to it than closeM. underM: from this close the ball has to go up past the ring first.
-    shot: { aimYaw: 0.8, aimM: 40, freeM: 6, loft: 0.09, closeM: 1.5, lobM: 0.45, underM: 0.85, maxSpeed: 25, spin: 13, loadSec: 0.22, releaseSec: 0.36, followSec: 0.5, lowerSec: 0.35 },
-    // Shot timing (src/sim/shotMeter.ts). The meter fills in sec. near, far, least: half width of the green at nearM, farM and shot.aimM from the ring, as shares of the meter;
+    shot: { aimYaw: 0.8, nearer: 0.1, aimM: 100, freeM: 6, loft: 0.09, closeM: 1.5, lobM: 0.45, underM: 0.85, maxSpeed: 36, spin: 13, loadSec: 0.22, releaseSec: 0.36, followSec: 0.5, lowerSec: 0.35 },
+    // Shot timing (src/sim/shotMeter.ts). The meter fills in sec. near, far: half width of the green at nearM and farM from the ring, as shares of the meter; beyond farM it goes on shrinking, faster the higher fade is;
     // moving, air, fire multiply it. Out of the green by less than closeBy, and less than half of it, the shot still drops dropChance of the time, landing dropM long; otherwise it goes
     // missM off plus perMeter for each whole meter of bad timing, up to maxM, and up to side of that sideways.
-    meter: { sec: 0.95, center: 0.72, near: 0.17, far: 0.075, least: 0.022, nearM: 2, farM: 9, moving: 0.7, air: 0.8, fire: 1.4, closeBy: 0.07, dropChance: 0.35, dropM: 0.12, missM: 0.26, perMeter: 2.6, maxM: 1.4, side: 0.4, showSec: 0.9 },
+    meter: { sec: 0.95, center: 0.72, near: 0.17, far: 0.075, fade: 0.7, nearM: 2, farM: 9, moving: 0.7, air: 0.8, fire: 1.4, closeBy: 0.07, dropChance: 0.35, dropM: 0.12, missM: 0.26, perMeter: 2.6, maxM: 1.4, side: 0.4, showSec: 0.9 },
     // The ring by the crosshair: its radius as a share of the smaller side of the screen, and gapPx from the crosshair in third person. stroke: of a ring 100 wide. tagTopPx: the tag on the hoop stays this far below the top of the screen.
     meterUi: { share: 0.12, gapPx: 40, stroke: 6, tagUp: 1.05, tagTopPx: 100 },
     threeM: 6.75, timesM: 5, // the three point line, college distance; every timesM from the ring multiplies the points by one more
     fire: { streak: 3, rate: 90, max: 80, lifeSec: 0.45, size: [0.2, 0.04] as const, up: 1.1, spread: 0.35, hot: [1, 0.62, 0.1] as const, cool: [0.85, 0.12, 0.02] as const, glow: [0.55, 0.16, 0.02] as const }, // baskets in a row that light the ball, and its flames
-    promptM: 6.5, promptUp: 1.5, aimUp: 6, scoopBelow: 1.6, grabM: 0.95, grabUp: 2.35, catchSec: 0.26, scoopSec: 0.55, lowBall: 0.65, regrabSec: 0.45, recallSec: 5, leaveM: 50, teleportM: 4,
+    haloM: 4, halo: { color: [1, 0.78, 0.2], height: 1.1, radius: 1.8, farWidth: 0, sink: 0.2 }, // where a game starts, this far in front of the ring
+    promptUp: 1.5, aimUp: 15, scoopBelow: 1.6, grabM: 0.95, grabUp: 2.35, catchSec: 0.26, scoopSec: 0.55, lowBall: 0.65, regrabSec: 0.45, recallSec: 8, leaveM: 120, teleportM: 4,
     ease: 11, // how fast crouch, lean and the other body values settle, per second
     // Body: hips down, waist, toes and the like for each move. spots: where the ball goes, from the feet (x right, y up, z ahead); the First ones suit the first
     // person camera. wrist angles: fingers from straight up, forward positive. palmOut, palmUp: from the wrist to the middle of the palm.

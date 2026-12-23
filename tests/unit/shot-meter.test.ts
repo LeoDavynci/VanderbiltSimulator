@@ -12,7 +12,7 @@ const width = (over: Partial<typeof still>): number => { const z = greenZone({ .
 function goesIn(from: V3, r: Pick<Release, "long" | "side">): boolean {
   const v = throwAt(from, RIM, r), l = Math.hypot(v.x, v.z) || 1, b = newBall(from, v, { x: (-v.z / l) * S.spin, y: 0, z: (v.x / l) * S.spin }), under = Math.hypot(from.x, from.z) < S.underM;
   let made = false;
-  for (let i = 0; i < 5 * B.ball.hz && b.p.y > 0.3; i++) stepBall(b, { floor: () => 0, hoops: under && b.v.y > 0 ? [] : [RIM] }, 1 / B.ball.hz, { made: () => { made = true; } });
+  for (let i = 0; i < 8 * B.ball.hz && b.p.y > 0.3; i++) stepBall(b, { floor: () => 0, hoops: under && b.v.y > 0 ? [] : [RIM] }, 1 / B.ball.hz, { made: () => { made = true; } });
   return made;
 }
 const spot = (d: number, deg: number, y: number): V3 => ({ x: Math.sin((deg * Math.PI) / 180) * d, y, z: Math.cos((deg * Math.PI) / 180) * d });
@@ -20,7 +20,7 @@ const spot = (d: number, deg: number, y: number): V3 => ({ x: Math.sin((deg * Ma
 describe("shot meter", () => {
   it("is wide up close, narrower far away, on the run and in the air, wider on fire, and never off the meter", () => {
     expect(width({ dist: 1 })).toBeGreaterThan(width({}));
-    for (const d of [9, 15, 25, S.aimM]) expect(width({ dist: d }), `${d} m`).toBeLessThan(width({ dist: d - 4 }));
+    for (const d of [9, 15, 25, 40, 70, S.aimM]) expect(width({ dist: d }), `${d} m`).toBeLessThan(width({ dist: d - 4 }));
     expect(width({ speed: 5 })).toBeLessThan(width({}));
     expect(width({ air: true })).toBeLessThan(width({}));
     expect(width({ fire: true })).toBeGreaterThan(width({}));
@@ -32,7 +32,7 @@ describe("shot meter", () => {
   it("a release in the green goes in from everywhere a hoop can be shot at, standing or jumping", () => {
     const z = greenZone(still), perfect = judge(z.from, z, () => 1);
     expect(perfect.verdict).toBe("Perfect");
-    for (const y of [1.75, 2.05, 2.4, 3.1]) for (const d of [0.05, 0.2, 0.4, 0.6, 0.8, 0.9, 1.2, 1.6, 3, 6.75, 10, 13, 20, 30, S.aimM]) for (const a of [-85, -40, 0, 40, 85])
+    for (const y of [1.75, 2.05, 2.4, 3.1]) for (const d of [0.05, 0.2, 0.4, 0.6, 0.8, 0.9, 1.2, 1.6, 3, 6.75, 10, 13, 20, 30, 45, 70, S.aimM]) for (const a of [-85, -40, 0, 40, 85])
       expect(goesIn(spot(d, a, y), perfect), `${d} m, ${a} degrees, hand at ${y}`).toBe(true);
   });
 
@@ -55,6 +55,6 @@ describe("shot meter", () => {
   });
 
   it("is worth two or three, times one more for every five meters", () => {
-    expect([1, 5, B.threeM, 10, 20, 39].map(shotPoints)).toEqual([2, 4, 6, 9, 15, 24]);
+    expect([1, 5, B.threeM, 10, 20, 39, 99].map(shotPoints)).toEqual([2, 4, 6, 9, 15, 24, 60]);
   });
 });
