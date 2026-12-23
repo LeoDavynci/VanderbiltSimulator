@@ -242,13 +242,12 @@ Interiors are out of scope until the outdoor game is fun, stable, and shared. Th
 
 **Who can do what**
 
-- **Guests** play without signing in. Their progress stays in the browser. They cannot send chat messages.
+- **Guests** play without signing in. Their progress stays in the browser. They can chat under their nickname, with the same profanity filter and mute as everyone.
 - **Accounts** need a vanderbilt.edu email address. They save to the server.
 - **Admins** are accounts that have been granted abilities.
 
-**Where.** Sign up and sign in open from the Profile tab in settings, in place of the settings panel with a Back button, and return there once signed in. A signed-in player has Log out there, and renames themselves in the Name box, which saves to the account on leaving it. The title screen has no account button. A guest's chat box reads "Create an account to use chat".
-
-**Chat log.** The relay shows a chat line only after it is recorded in Supabase under a verified account: the account, its email, the name shown, the text and the time. The name on the line is the account's name, not one the browser claims. Lines are deleted after 30 days, players cannot read or change them, and the sign-up screen says chat is recorded. Name tags over heads are not verified or recorded.
+**Where.** Sign up and sign in open from the Profile tab in settings, in place of the settings panel with a Back button, and return there once signed in. A signed-in player has Log out there, and renames themselves in the Name box, which saves to the account on leaving it. The title screen has no account button.
+**Chat log.** Guest lines are not recorded. The relay shows a signed-in player's line only after it is recorded in Supabase under a verified account: the account, its email, the name shown, the text and the time. The name on the line is the account's name, not one the browser claims. Lines are deleted after 30 days, players cannot read or change them, and the sign-up screen says chat is recorded. Name tags over heads are not verified or recorded.
 
 **Sign-in.** To create an account the player enters a name (changeable later), a vanderbilt.edu address, and a password of at least 8 characters, then proves the address with a 6 digit emailed code. After that they sign in with email and password. A forgotten password is reset with another emailed code. The password is one made for the game: the screen tells players not to use their Vanderbilt password, and we never ask for a VUnetID. Supabase Auth stores passwords and creates the codes, and a database trigger rejects other email domains (compared in lowercase). Vanderbilt mail runs on Microsoft 365, so Google sign-in cannot prove the address. Sign in with Microsoft may be added later if Vanderbilt allows it.
 
@@ -697,7 +696,7 @@ Each task is one commit. Do not start a task until the previous one's acceptance
 - [ ] **A-1 Supabase and Gmail.** Create the project, the game's Gmail account, and custom SMTP. *Done when* a code reaches a vanderbilt.edu inbox, not junk.
 - [ ] **A-2 Sign in and sign out.** *Done when* only vanderbilt.edu addresses can make an account, a new account needs the emailed code, sign in and password reset work, the session survives a reload, and guests play as before.
 - [ ] **A-3 Cloud saves.** *Done when* signing in on a second laptop puts you where you were with your progress, and guest progress merges without loss.
-- [ ] **A-4 Accounts in multiplayer.** *Done when* the relay shows the account's name, ignores a name or permission claimed by the browser, and drops chat from guests.
+- [ ] **A-4 Accounts in multiplayer.** *Done when* the relay shows the account's name, ignores an account name or permission claimed by the browser, and filters chat from guests.
 - [ ] **A-5 Permissions and admin page.** Flight and teleport. *Done when* granting and revoking works, and guests and ordinary accounts have neither.
 - [ ] **A-6 My NPC.** *Done when* an entered schedule drives an NPC between buildings, hidden from others unless shared.
 

@@ -266,9 +266,9 @@ await hand();
 check(discs.length === 1 && discs[0].record === true && discs[0].board[0].name === "Run" && discs[0].board[0].pts === roundPoints(raceDay(new Date()), card) && discs[0].board[0].sec > 32, "a full round is scored and timed by the relay and told to the room");
 await hand();
 check(discs.length === 1, "one round gives one score");
+const guestLine = new Promise((r) => { runner.ws.addEventListener("message", (e) => { if (typeof e.data !== "string" || e.data === "pong") return; const m = JSON.parse(e.data); if (m.t === "say") r(m.text); }); setTimeout(() => r(null), 1000); });
 fan.ws.send(JSON.stringify({ t: "say", text: "hi" }));
-const unsent = await new Promise((r) => { fan.ws.addEventListener("message", (e) => { if (e.data === '{"t":"unsent"}') r(true); }); setTimeout(() => r(false), 1000); });
-check(unsent, "a guest cannot chat");
+check(await guestLine === "hi", "a guest can chat");
 // Limits: a flood and a connection that never says hi are both closed.
 const closed = (c, ms) => new Promise((r) => { c.ws.addEventListener("close", () => r(true)); setTimeout(() => r(false), ms); });
 const flood = closed(runner, 3000);

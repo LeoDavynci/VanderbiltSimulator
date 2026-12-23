@@ -138,6 +138,8 @@ import { MapPoser } from "./systems/mapPose";
 import { MinimapZoom } from "./systems/minimapZoom";
 import { WaypointHud } from "./ui/waypointHud";
 import { MapData } from "./ui/mapView";
+import { productionGame } from "../shared/production";
+import { PlayAnalytics } from "./systems/playAnalytics";
 import { LandmarkDiscovery } from "./systems/landmarks";
 import { StatsTracker } from "./systems/stats";
 import { ResumePoint } from "./systems/resumePoint";
@@ -189,7 +191,9 @@ if (import.meta.env.DEV) Object.assign(window, {
   },
 });
 for (const face of ["400 1em Barlow", "700 1em Barlow", "900 1em Barlow"]) void document.fonts.load(face); // canvas text (name tags, speech) cannot wait for CSS to ask
-if (import.meta.env.PROD) void import("@vercel/analytics").then(({ inject }) => inject()); // page views on Vercel; nothing in dev, and loaded after the game starts
+const production = productionGame(import.meta.env.PROD, import.meta.env.GAME_DEPLOYMENT,
+  location.origin, import.meta.env.VITE_PRODUCTION_ORIGIN) && !query.has("mp");
+if (production) void import("@vercel/analytics").then(({ inject }) => inject()); // page views on Vercel; nothing in dev, and loaded after the game starts
 const save = loadSave();
 const graphicsReset = mobile && crashedLastTime() && resetGraphics(save.settings); // a phone that crashed on heavier settings would crash on every visit
 const guestName = randomGuestName();
@@ -198,11 +202,18 @@ void account.start(); // guests carry on; a saved session is restored in the bac
 // All players join the shared lobby. ?mp can point the game to a local relay.
 const netUrl = query.get("mp") ?? CONFIG.net.url;
 let multiplayerRoom: string = CONFIG.net.lobby;
-const net = game.add(new Net(scene, walker, { url: netUrl, name: guestName, look: save.look, mobile }));
+const net = game.add(new Net(scene, walker, { url: netUrl, production, name: guestName, look: save.look, mobile }));
 let snowballs: Snowballs | undefined;
 let basketball: Basketball | undefined;
 let discGolf: DiscGolf | undefined;
-const snowOnGround = (): boolean => weather.groundSnowCover >= CONFIG.snow.pickupSnowMin;
+let snowBlocked=false;
+net.onNotice=text=>game.events.emit("toast",{title:"Multiplayer",body:text});
+net.onRules=disabled=>{
+  snowBlocked=disabled.includes("Snowballs");
+  walker.swingBlocked=disabled.includes("Web swing");
+  if(meteor)meteor.blocked=disabled.includes("Meteor");
+};
+const snowOnGround = (): boolean => !snowBlocked && weather.groundSnowCover >= CONFIG.snow.pickupSnowMin;
 walker.snowPickupLook = () => net.online && snowOnGround() && !walker.indoors && !walker.riding && !walker.squirrel;
 walker.meteorAiming = () => meteor?.aiming ?? false;
 const baseCrowdScale = (): number => tierSettings(resolveTier(save.settings.quality)).crowdMul;
@@ -253,7 +264,7 @@ const speakSelf = (text: string): void => {
   walker.avatarView.face.talk(text);
   game.events.emit("speech", { text, x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z, seed: 0 });
 };
-const chat = mobile ? null : new Chat({ send: (t) => { if (!net.online) return false; speakSelf(t); void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, canSend: () => account.email !== null, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
+const chat = mobile ? null : new Chat({ send: (t) => { if (!net.online) return false; speakSelf(t); void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
   pointer: { release: () => { if (document.pointerLockElement) document.exitPointerLock(); }, capture: () => { if (!document.pointerLockElement) safeRequestPointerLock(canvas); } } }); // a refused lock just waits for the next click
 if (chat) {
   net.onChat = (name, text, from) => {
@@ -272,7 +283,6 @@ const setAdminDisguise = (d: Disguise): void => {
 };
 if (import.meta.env.DEV) Object.assign(window, { setDisguise: setAdminDisguise });
 game.events.on("accountChanged", ({ name }) => {
-  chat?.refresh();
   net.setName(name ?? guestName);
   walker.admin = account.admin;
   if (!walker.canFly) walker.flying = false;
@@ -372,7 +382,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
       return status && status !== "quota" ? status.online : null;
     },
     join: () => net.join(multiplayerRoom),
-    leave: () => net.leave(),
+    leave: () => { analytics?.finish(); net.leave(); },
   },
   orbit: (turn, tip, zoom, panX, panY) => walker.orbitFront(turn, tip, zoom, panX, panY),
   frame: (x, y, h) => walker.frameFront(x, y, h),
@@ -508,12 +518,38 @@ game.add({ // K: reset when stuck, to the closest spot with room to move, or the
 });
 if (!mobile) new Screenshot(scene, input, game.events);
 const discovery = game.add(new LandmarkDiscovery(game.events, save.discovered, () => walker.body.position));
-const stats: StatsTracker = game.add(new StatsTracker(save, account, () => writeSave(save), () => menus.playing, () => walker.body.position, () => ({
+let analytics: PlayAnalytics | undefined;
+if(import.meta.env.VITE_ADMIN_TELEMETRY==="true"&&netUrl===CONFIG.net.url){
+  // Identity binding also enforces chat permissions. Only production starts a tracker.
+  const tracker=analytics=production ? new PlayAnalytics(()=>({playing:menus.playing,paused:game.paused,indoors:walker.indoors,
+    ride:walker.netState.ride,swing:walker.funState==="swing",fps:scene.getEngine().getFps()}),
+    data=>net.adminPacket(data),()=>discovery.nearby()) : undefined;
+  let generation=0, bound=account.id;
+  async function bind(){
+    const version=++generation;
+    tracker?.disconnect();
+    const token=account.id?await account.token():null;
+    if(version!==generation||!net.online||account.id&&!token)return;
+    net.adminPacket({t:"identity",token});
+    tracker?.connect(!account.id);
+  }
+  net.onConnected=()=>void bind();
+  net.onDisconnected=()=>{generation++;tracker?.disconnect()};
+  game.events.on("accountChanged",()=>{
+    if(bound===account.id)return;
+    tracker?.finish();bound=account.id;
+    if(net.online)void bind();
+  });
+  game.events.on("pauseChanged",()=>tracker?.tick());
+  game.events.on("landmarkFound",({id,name})=>tracker?.count("Discovery · "+(discovery.buildingName(id)??name)));
+  game.events.on("meteorImpact",()=>tracker?.count("Ability · Meteor"));
+}
+const stats: StatsTracker = game.add(new StatsTracker(save, production ? account : null, () => writeSave(save), () => menus.playing, () => walker.body.position, () => ({
   swinging: walker.funState === "swing", driving: walker.carState !== null, own: walker.enabled && !walker.flying && walker.heliYaw === null,
   speed: walker.motion.speed, height: walker.body.position.y - CONFIG.student.height / 2 - groundAt(walker.body.position.x, walker.body.position.z),
 }), (ids) => discovery.restore(ids), game.events));
 /** Where to start again: the account's saved spot, else this browser's. A car or helicopter becomes the ground below; indoors becomes the doorstep. */
-const resume = game.add(new ResumePoint(save, account, () => writeSave(save), () => menus.playing, () => {
+const resume = game.add(new ResumePoint(save, production ? account : null, () => writeSave(save), () => menus.playing, () => {
   if (walker.indoors) { const d = buildingAccess?.doorstep; return d ? { x: d.x, y: d.y, z: d.z } : null; }
   const p = walker.pose;
   return { x: p.x, y: p.y, z: p.z };
@@ -557,6 +593,7 @@ game.add({ update: (dt) => {
 game.events.on("indoorsChanged", ({ indoors, room }) => {
   lighting.setIndoors(indoors);
   multiplayerRoom = room ?? CONFIG.net.lobby;
+  analytics?.flush(false);
   net.transfer(multiplayerRoom);
 });
 const colliders = new Colliders();
@@ -716,12 +753,12 @@ async function prepareWorld(): Promise<void> {
   game.add(new Tag(scene, game.events, input, walker, net, driveSurface));
   if (!mobile && CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
   snowballs = game.add(new Snowballs(scene, input, game.events, walker, groundAt, {
-    connected: () => net.online,
+    connected: () => net.online && !snowBlocked,
     canThrow: () => input.active && walker.enabled && !walker.onFootOnly && !walker.down && !walker.indoors && !walker.riding
       && !walker.flying && !walker.squirrel
       && document.querySelector<HTMLElement>(".u-screen")?.hidden === true,
     snowAt: (material, x, z, up) => isGroundSnowMaterial(material) ? groundSnowAt(weather.groundSnowCover, x, z, up) : 0,
-    broadcast: (shot) => net.throwSnowball(shot),
+    broadcast: (shot) => {analytics?.count("Ability · Snowballs");net.throwSnowball(shot)},
     contact: (from, to, limit, thrower) => net.snowballContact(from, to, limit, thrower),
     hit: (id, yaw) => net.snowballHit(id, yaw),
   }));

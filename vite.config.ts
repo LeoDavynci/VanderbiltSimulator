@@ -34,7 +34,12 @@ const cachedTerrainPack = (): (() => Buffer) => {
   };
 };
 
-export default defineConfig({
+export default defineConfig(({ command, mode }) => ({
+  define: {
+    "import.meta.env.GAME_DEPLOYMENT": JSON.stringify(
+      command === "build" && mode === "production" ? process.env.VERCEL_ENV || "" : "development",
+    ),
+  },
   plugins: [{
     name: "extra-pages",
     configureServer(server) { server.middlewares.use(pageRoutes); },
@@ -54,4 +59,4 @@ export default defineConfig({
     rolldownOptions: { input: { main: "index.html", buildings: "buildings/index.html", contribute: "contribute/index.html" } },
   },
   test: { include: ["tests/unit/**/*.test.ts"], testTimeout: 60_000 },
-});
+}));
