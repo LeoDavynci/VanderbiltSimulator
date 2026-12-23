@@ -10,8 +10,8 @@ export interface ShotState { dist: number; speed: number; air: boolean; fire: bo
 
 /** Wide near the hoop, narrower all the way out with distance, on the run and in the air, wider on fire. */
 export function greenZone({ dist, speed, air, fire }: ShotState): Zone {
-  const at = (from: number, to: number): number => Math.min(1, Math.max(0, (dist - from) / (to - from))), run = Math.min(1, speed / CONFIG.student.run);
-  const half = (M.near + (M.far - M.near) * at(M.nearM, M.farM) + (M.least - M.far) * at(M.farM, S.aimM)) * (1 - (1 - M.moving) * run) * (air ? M.air : 1) * (fire ? M.fire : 1);
+  const far = Math.max(0, (Math.min(dist, M.farM) - M.nearM) / (M.farM - M.nearM)), run = Math.min(1, speed / CONFIG.student.run);
+  const half = (M.near + (M.far - M.near) * far) * Math.min(1, M.farM / dist) ** M.fade * (1 - (1 - M.moving) * run) * (air ? M.air : 1) * (fire ? M.fire : 1);
   return { from: M.center - half, to: M.center + half };
 }
 

@@ -22,7 +22,7 @@ describe("points without a miss", () => {
     expect(nearHoop(5000, 5000)).toBe(false);
     expect(possiblePoints(2, 0, 1e6)).toBe(false);
     expect(possiblePoints(40, 1000, 2500)).toBe(true);
-    expect(possiblePoints(300, 1000, 11000)).toBe(false);
+    expect(possiblePoints(900, 1000, 11000)).toBe(false);
   });
   it("parses only sound messages", () => {
     expect(parseHoopOut('{"t":"bask"}')).toEqual({ t: "bask" });

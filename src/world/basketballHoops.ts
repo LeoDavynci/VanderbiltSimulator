@@ -7,6 +7,7 @@ import type { Colliders } from "../props/colliders";
 import { HOOP_BARS, type Hoop } from "../sim/ballPhysics";
 import { HoopNet, netCords, netKnots } from "../sim/hoopNet";
 import { PropSet } from "../systems/crowdProps";
+import { beaconMesh } from "../systems/waypointBeacon";
 
 const B = CONFIG.basketball, H = B.hoop, C = B.colors;
 type RGB = readonly [number, number, number];
@@ -64,8 +65,12 @@ function netMesh(scene: Scene, name: string, updatable: boolean): Mesh {
 export class BasketballHoops implements System {
   /** Middle of the ring and facing of each hoop, for the ball and for whoever shoots. */
   readonly hoops: readonly Hoop[];
+  /** The gold halo in front of each hoop, where a game starts, on the floor. */
+  readonly starts: readonly { x: number; y: number; z: number; yaw: number }[];
+  halos = true; // drawn while a game could be started
   private readonly frames: PropSet;
   private readonly nets: PropSet;
+  private readonly rings: PropSet;
   private readonly live: Mesh;
   private readonly corners = new Float32Array(netCords().length * 9);
   private net = new HoopNet();
@@ -80,6 +85,8 @@ export class BasketballHoops implements System {
       colliders.add({ x, z, r: H.poleR, y0: floor - H.sunk, h: H.height + H.sunk + H.armHigh });
       return { x: rx, y: floor + H.height, z: rz, yaw };
     });
+    this.starts = this.hoops.map((h) => { const x = h.x + Math.sin(h.yaw) * B.haloM, z = h.z + Math.cos(h.yaw) * B.haloM; return { x, y: floorAt(x, z), z, yaw: 0 }; });
+    this.rings = new PropSet(beaconMesh(scene, B.halo), this.starts.length);
     this.frames = new PropSet(hoopMesh(scene), this.hoops.length);
     this.nets = new PropSet(netMesh(scene, "basketballNet", false), this.hoops.length);
     this.live = netMesh(scene, "basketballNetLive", true);
@@ -90,12 +97,14 @@ export class BasketballHoops implements System {
   update(dt: number): void {
     this.wait -= dt;
     if (this.wait <= 0) this.refresh();
+    this.rings.mesh.setEnabled(this.halos && this.rings.mesh.thinInstanceCount > 0);
   }
 
   private refresh(): void {
     this.wait = H.pollSec;
     const p = this.at(), near = this.hoops.filter((h) => Math.hypot(h.x - p.x, h.z - p.z) < H.drawM);
     this.frames.set(near);
+    this.rings.set(this.starts.filter((s) => Math.hypot(s.x - p.x, s.z - p.z) < H.drawM).map((s) => ({ ...s, y: s.y + B.halo.height / 2 - B.halo.sink })));
     this.nets.set(near.filter((h) => h !== this.hoops[this.liveAt]));
     for (const s of [this.frames, this.nets]) s.mesh.setEnabled(s.mesh.thinInstanceCount > 0);
   }
@@ -118,5 +127,5 @@ export class BasketballHoops implements System {
     this.live.updateVerticesData("position", this.corners);
   }
 
-  dispose(): void { this.frames.dispose(); this.nets.dispose(); this.live.dispose(); }
+  dispose(): void { this.frames.dispose(); this.nets.dispose(); this.rings.dispose(); this.live.dispose(); }
 }

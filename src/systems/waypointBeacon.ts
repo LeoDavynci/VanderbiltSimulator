@@ -7,34 +7,39 @@ const W = CONFIG.ui.waypoint;
 export interface BeaconStyle { color: readonly number[]; height: number; radius: number; farWidth: number; sink: number }
 const AMBER: BeaconStyle = { color: W.beaconColor, height: W.beaconHeightM, radius: W.beaconRadiusM, farWidth: W.beaconFarWidth, sink: 2 };
 
+/** One open cylinder of light, bright at the foot. Its origin is halfway up. */
+export function beaconMesh(scene: Scene, style: BeaconStyle): Mesh {
+  const m = MeshBuilder.CreateCylinder("waypointBeacon", { height: style.height, diameter: style.radius * 2, tessellation: 20, subdivisions: 12, cap: Mesh.NO_CAP, updatable: false }, scene);
+  const count = m.getTotalVertices(), pos = m.getVerticesData("position")!, colors = new Float32Array(count * 4), [r, g, b] = style.color as [number, number, number];
+  for (let i = 0; i < count; i++) {
+    const t = pos[i * 3 + 1]! / style.height + 0.5; // 0 at the foot, 1 at the top
+    colors.set([r, g, b, 0.78 * (1 - t) ** 2 + 0.05], i * 4);
+  }
+  m.setVerticesData(VertexBuffer.ColorKind, colors);
+  m.hasVertexAlpha = true;
+  m.useVertexColors = true;
+  const mat = new StandardMaterial("waypointBeaconMat", scene);
+  mat.disableLighting = true;
+  mat.emissiveColor = new Color3(1, 1, 1); // the vertex color tints it
+  mat.alphaMode = Constants.ALPHA_COMBINE;
+  mat.backFaceCulling = false;
+  mat.fogEnabled = false;
+  mat.disableDepthWrite = true;
+  m.material = mat;
+  m.isPickable = false;
+  m.checkCollisions = false;
+  m.alwaysSelectAsActiveMesh = true; // tall and thin: never cull it by its box
+  m.receiveShadows = false;
+  return m;
+}
+
 /** A tall translucent light pillar at the waypoint: one open cylinder, unlit, amber, bright at the base and fading out toward the top. One draw call, fog does not touch it, so it shows from across the campus. Alpha blended, not additive: additive washes out to white against the sky. */
 export class WaypointBeacon implements System {
   private readonly mesh: Mesh;
 
   constructor(scene: Scene, private readonly waypoints: Pick<Waypoints, "current">, private readonly groundAt: (x: number, z: number) => number, private readonly visible: () => boolean = () => true, private readonly style: BeaconStyle = AMBER) {
-    const m = MeshBuilder.CreateCylinder("waypointBeacon", { height: style.height, diameter: style.radius * 2, tessellation: 20, subdivisions: 12, cap: Mesh.NO_CAP, updatable: false }, scene);
-    const count = m.getTotalVertices(), pos = m.getVerticesData("position")!, colors = new Float32Array(count * 4), [r, g, b] = style.color as [number, number, number];
-    for (let i = 0; i < count; i++) {
-      const t = pos[i * 3 + 1]! / style.height + 0.5; // 0 at the foot, 1 at the top
-      colors.set([r, g, b, 0.78 * (1 - t) ** 2 + 0.05], i * 4);
-    }
-    m.setVerticesData(VertexBuffer.ColorKind, colors);
-    m.hasVertexAlpha = true;
-    m.useVertexColors = true;
-    const mat = new StandardMaterial("waypointBeaconMat", scene);
-    mat.disableLighting = true;
-    mat.emissiveColor = new Color3(1, 1, 1); // the vertex color tints it
-    mat.alphaMode = Constants.ALPHA_COMBINE;
-    mat.backFaceCulling = false;
-    mat.fogEnabled = false;
-    mat.disableDepthWrite = true;
-    m.material = mat;
-    m.isPickable = false;
-    m.checkCollisions = false;
-    m.alwaysSelectAsActiveMesh = true; // tall and thin: never cull it by its box
-    m.receiveShadows = false;
-    m.setEnabled(false);
-    this.mesh = m;
+    this.mesh = beaconMesh(scene, style);
+    this.mesh.setEnabled(false);
   }
 
   update(): void {

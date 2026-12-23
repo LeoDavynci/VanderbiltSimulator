@@ -7,7 +7,7 @@ import { RACE_BOARD_SIZE, RACE_PODIUM } from "./race";
 export interface HoopScore { name: string; points: number }
 export const HOOP_MAX_POINTS = 9999;
 
-const NEAR_M = 80; // well past where the game takes the ball away
+const NEAR_M = 150; // well past where the game takes the ball away
 const SHOT_SEC = 1.5; // quicker than anyone can shoot, watch it drop and pick it up again
 export const nearHoop = (x: number, z: number): boolean => HOOP_SITES.some((h) => Math.hypot(x - h.x, z - h.z) < NEAR_M);
 /** Whether someone at the hoops since `since` (ms, 0 for not there) could have scored this many by now, at the most a shot can be worth. */

@@ -28,7 +28,7 @@ const flat = (a: { x: number; z: number }, b: { x: number; z: number }): number 
 const turn = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
- * Shooting around at any hoop on the map. E near a hoop puts a ball in the player's hands. Holding the click fills a meter, letting go in its green part scores
+ * Shooting around at any hoop on the map. E in the halo in front of a hoop puts a ball in the player's hands. Holding the click fills a meter, letting go in its green part scores
  * (src/sim/shotMeter.ts). Looking roughly at a hoop is enough: the timing decides, not the aim. E or a right click brings the ball back.
  * The ball itself is src/sim/ballPhysics.ts; this decides what the player does with it. The arms are put on the ball after the walker has posed the body.
  */
@@ -106,6 +106,7 @@ export class Basketball implements System {
     if (this.shot && (this.shot.age += dt) > M.showSec) this.shot = null;
     if (this.held < 0 && this.state !== "shoot") this.lock = this.playing ? this.nearestHoop() : -1; // a shot stays with its hoop
     this.keys();
+    this.court.halos = !this.playing && !w.indoors;
     if (this.held >= 0) this.hold(dt);
     if (this.playing || this.letGo > 0) this.act(dt);
     if (this.state === "loose") this.fly(dt);
@@ -117,7 +118,7 @@ export class Basketball implements System {
   private show(): void {
     const { top, board, best } = this.board, said = this.held < 0 && (this.call?.text ?? this.shot?.release.verdict), good = !!this.call || this.shot?.release.verdict === "Perfect", week = board[0];
     this.events.emit("hoopView", { view: {
-      title: said || (this.state === "loose" ? "Get the ball" : this.lock < 0 ? "Face a hoop" : `${shotPoints(this.ringM)} points, x${shotTimes(this.ringM)} from ${this.ringM.toFixed(1)} m`), tone: !said ? "" : good ? "good" : "bad",
+      title: said || (this.state === "loose" ? (this.attempt ? "On its way" : "Get the ball") : this.lock < 0 ? "Face a hoop" : `${shotPoints(this.ringM)} points, x${shotTimes(this.ringM)} from ${this.ringM.toFixed(1)} m`), tone: !said ? "" : good ? "good" : "bad",
       hint: week ? `Best of the week ${week.points}, ${week.name}` : top && top.name !== "You" ? `Top score ever ${top.points}, ${top.name}` : "Points without a miss",
       score: this.points, best, text: this.onFire ? `On fire, ${this.streak} in a row` : `${this.streak} in a row`,
     } });
@@ -143,7 +144,7 @@ export class Basketball implements System {
         else if (this.state === "catch") this.next = true;
       }
     } else if (!this.busy.size && w.canPlayBall && !w.onFootOnly && !w.emoteKind && w.motion.grounded
-      && this.court.hoops.some((h) => flat(h, p) < B.promptM && Math.abs(h.y - H.height - p.y) < B.promptUp)) {
+      && this.court.starts.some((s) => flat(s, p) < B.halo.radius && Math.abs(s.y - p.y) < B.promptUp)) {
       text = "Play basketball";
       if (i.pressed("KeyE")) { this.start(); text = ""; }
     }
@@ -231,10 +232,10 @@ export class Basketball implements System {
   /** The hoop in front that the view is closest to, or -1. */
   private nearestHoop(): number {
     const p = this.walker.pose;
-    let hoop = -1, best = Infinity;
+    let hoop = -1, best = Infinity; // a hoop further off has to be nearer the middle of the view
     this.court.hoops.forEach((h, i) => {
       const far = flat(h, p), off = far < S.closeM ? 0 : Math.abs(turn(Math.atan2(h.x - p.x, h.z - p.z) - p.yaw)), front = (p.x - h.x) * Math.sin(h.yaw) + (p.z - h.z) * Math.cos(h.yaw);
-      if (off < S.aimYaw && far < S.aimM && Math.abs(h.y - H.height - p.y) < B.aimUp && front > -H.ringR - H.boardGap && off + far * 0.01 < best) { best = off + far * 0.01; hoop = i; }
+      if (off < S.aimYaw && far < S.aimM && Math.abs(h.y - H.height - p.y) < B.aimUp && front > -H.ringR - H.boardGap && off + Math.log(far + 1) * S.nearer < best) { best = off + Math.log(far + 1) * S.nearer; hoop = i; }
     });
     return hoop;
   }
