@@ -297,13 +297,12 @@ export class FieldGoal implements System {
   private show(me: Spot): void {
     const teed = this.phase !== "walk", spot = teed ? this.tee! : this.nextSpot(me), dist = kickDistance(spot), zone = zoneHalf(dist);
     const said = !teed && this.said.left > 0, kicked = teed && this.phase !== "back" && this.phase !== "aim";
-    const text = [`Score ${formatPoints(this.score)}`];
-    if (this.greens) text.push(`${this.greens === 1 ? "1 green" : `${this.greens} greens`} in a row, next kick x${stackOf(this.greens)}`);
-    if (!teed) text.push(said && this.said.record ? `Longest yet, ${this.save.longestKickYd} yards` : "Walk back for more points");
     this.events.emit("kickView", { view: {
       needle: this.phase === "walk" ? 0 : this.needle, zone, meter: teed, live: this.phase === "aim",
       title: said ? this.said.title : `${yards(dist)} yards`, tone: said ? this.said.tone : kicked ? ringOf(this.needle, zone) ?? "bad" : "",
-      text: text.join("  ·  "),
+      hint: teed ? "" : said && this.said.record ? `Longest yet, ${this.save.longestKickYd} yards` : "Walk back for more points",
+      score: this.score, best: this.save.bestKickScore ?? 0,
+      text: this.greens ? `${this.greens === 1 ? "1 green" : `${this.greens} greens`} in a row, x${stackOf(this.greens)}` : `${this.kicks} ${this.kicks === 1 ? "kick" : "kicks"}`,
     } });
   }
 

@@ -165,6 +165,7 @@ export interface KickView {
   needle: number; zone: number;
   meter: boolean; // the ball is teed: show the meter
   live: boolean; // the needle is sweeping: E kicks
-  title: string; text: string;
+  title: string; hint: string; // the distance or the call, and a line under it
+  score: number; best: number; text: string; // this visit, your best visit, and the greens in a row
   tone: "" | "bad" | Ring;
 }
