@@ -49,7 +49,7 @@ export const sweepRate = (dist: number): number => lerp(K.sweep.near, K.sweep.fa
 export const needleAt = (sweeps: number): number => { const s = sweeps % 2; return s < 1 ? 2 * s - 1 : 3 - 2 * s; };
 export const inZone = (needle: number, zone: number): boolean => Math.abs(needle) <= zone;
 
-/** The middle of each upright is this far from the middle of the goal, and both are this thick (stadiumBowl.ts). */
+/** The middle of each upright is this far from the middle of the goal, and both are this thick (addGoalpost in stadiumBowl.ts). */
 const POST_X = F.crossbarW / 2, POST_R = F.postR * 0.85, BAR_Y = F.crossbarH + F.postR, BAR_R = F.postR;
 
 /**
@@ -145,6 +145,7 @@ export function callOf(f: Pick<Flight, "result" | "doink">, yd: number): string 
 /** What the meter on screen shows. */
 export interface KickView {
   needle: number; zone: number;
+  meter: boolean; // the ball is teed: show the meter
   live: boolean; // the needle is sweeping: E kicks
   title: string; text: string;
   tone: "" | "good" | "bad";

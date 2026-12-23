@@ -391,8 +391,9 @@ export const CONFIG = {
       centerLogoHalfU: 5.4, centerLogoHalfW: 4.6, centerLogoOutline: 0.38,
       turf: [0.22, 0.50, 0.21, 1] as const, turfAlt: [0.28, 0.57, 0.26, 1] as const,
       endzone: [0.68, 0.55, 0.25, 1] as const, markBorder: [0.08, 0.08, 0.09, 1] as const,
-      line: [0.95, 0.95, 0.93, 1] as const, goalPost: [0.92, 0.76, 0.18, 1] as const,
-      postY0: 0.60, postBaseOut: 1.8, crossbarH: 3.05, crossbarW: 5.64, uprightH: 7.6, postR: 0.13,
+      line: [0.95, 0.95, 0.93, 1] as const, goalPost: [0.92, 0.8, 0.18, 1] as const,
+      postY0: 0.60, postBaseOut: 1.8, crossbarH: 3.05, crossbarW: 5.64, uprightH: 7.6, postR: 0.13, postSides: 14,
+      neckBend: 1.1, neckSteps: 8, postPadR: 0.27, postPadTop: 1.85, postPad: [0.13, 0.13, 0.14, 1] as const, // gooseneck radius, and the pad around the ground post
     },
     bowl: {
       segments: 18, tiers: 16, innerWallH: 2.2, innerWallThick: 0.6, topParapetH: 1.35, topParapetThick: 0.6,
