@@ -102,3 +102,82 @@ it("announces a real player who joins, and stays silent for relay bots", () => {
   say({ t: "rboard", route: "a>b", board: [{ name: "Ann", sec: 41.3 }] });
   expect(boards).toEqual([true, false]);
 });
+
+it("waits to reconnect while the tab is hidden and reconnects when visible", async () => {
+  const listeners = new Set<() => void>();
+  const doc = {
+    hidden: false,
+    addEventListener(type: string, fn: () => void) { if (type === "visibilitychange") listeners.add(fn); },
+    removeEventListener(type: string, fn: () => void) { if (type === "visibilitychange") listeners.delete(fn); },
+    emit() { for (const fn of listeners) fn(); },
+  };
+  const fetcher = vi.fn(async () => { throw new Error("offline"); });
+  vi.stubGlobal("document", doc);
+  vi.stubGlobal("fetch", fetcher);
+  net.dispose();
+  const walker = { body: { position: { x: 0, y: 0, z: 0 } }, pose: { x: 0, y: 0, z: 0 }, netState: { yaw: 0, speed: 0, vy: 0, grounded: true, slide: false, glide: false, squirrel: false, ride: 0, down: false, punch: false }, leaveSeat() {} };
+  net = new Net({} as Scene, walker as unknown as Walker, { url: "ws://x/ws", name: "Ann" });
+  net.join("lobby");
+  last().open();
+
+  play(N.steadySec + 1);
+  doc.hidden = true;
+  last().drop();
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(FakeSocket.all).toHaveLength(2); // initial + the one created for the new Net
+  expect(fetcher).not.toHaveBeenCalled();
+
+  doc.hidden = false;
+  doc.emit();
+  expect(FakeSocket.all).toHaveLength(3);
+  last().open();
+  expect(net.online).toBe(true);
+});
+
+it("does not fire a pending retry timer while the tab is hidden", async () => {
+  const listeners = new Set<() => void>();
+  const doc = {
+    hidden: false,
+    addEventListener(type: string, fn: () => void) { if (type === "visibilitychange") listeners.add(fn); },
+    removeEventListener(type: string, fn: () => void) { if (type === "visibilitychange") listeners.delete(fn); },
+    emit() { for (const fn of listeners) fn(); },
+  };
+  vi.stubGlobal("document", doc);
+  net.dispose();
+  const walker = { body: { position: { x: 0, y: 0, z: 0 } }, pose: { x: 0, y: 0, z: 0 }, netState: { yaw: 0, speed: 0, vy: 0, grounded: true, slide: false, glide: false, squirrel: false, ride: 0, down: false, punch: false }, leaveSeat() {} };
+  net = new Net({} as Scene, walker as unknown as Walker, { url: "ws://x/ws", name: "Ann" });
+  net.join("lobby");
+  last().open();
+
+  last().drop(); // quick drop schedules a retry timer
+  await vi.advanceTimersByTimeAsync(0);
+  doc.hidden = true;
+  await vi.advanceTimersByTimeAsync(N.retrySec * 1000 * 2);
+  expect(FakeSocket.all).toHaveLength(2);
+
+  doc.hidden = false;
+  doc.emit();
+  expect(FakeSocket.all).toHaveLength(3);
+});
+
+it("does not re-announce a player who left before sending a pose until capSec passes", () => {
+  const joined: string[] = [];
+  net.onJoin = (name) => joined.push(name);
+  net.fsae = { mine: () => false, yield() {}, follow() {}, rest() {} };
+  const say = (m: object): void => last().onmessage({ data: JSON.stringify(m) });
+  // Put a remote with shown === null directly via the same internal map shape to avoid Babylon scene construction.
+  const remotes = (net as unknown as { remotes: Map<number, { name: string; bot: boolean; retire(): null; dispose(): void }> }).remotes;
+  const fakeRemote = (name: string) => ({ name, bot: false, retire: () => null, dispose() {} });
+
+  remotes.set(2, fakeRemote("Pat"));
+  say({ t: "fsae", at: null });
+  say({ t: "leave", id: 2 });
+  try { say({ t: "join", id: 3, name: "Pat", look: null }); } catch { /* fake scene cannot build a body */ }
+  expect(joined).toEqual([]);
+
+  remotes.set(3, fakeRemote("Pat"));
+  say({ t: "leave", id: 3 });
+  vi.advanceTimersByTime(CONFIG.leftBehind.capSec * 1000 + 1);
+  try { say({ t: "join", id: 4, name: "Pat", look: null }); } catch { /* fake scene cannot build a body */ }
+  expect(joined).toEqual(["Pat"]);
+});
