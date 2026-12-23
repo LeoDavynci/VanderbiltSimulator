@@ -89,6 +89,9 @@ import { loadTrees } from "./world/trees";
 import { loadGrass } from "./world/grass";
 import { loadAmbientLife } from "./systems/ambientLife";
 import { FeedSquirrel } from "./systems/feedSquirrel";
+import { Basketball } from "./systems/basketball";
+import { BasketballHoops } from "./world/basketballHoops";
+import { buildingBase } from "./world/buildingBase";
 import { Furniture } from "./systems/furniture";
 import { sameSeat, type FurnitureSeat } from "./props/furnitureSeats";
 import { Crowd } from "./systems/crowd";
@@ -182,6 +185,7 @@ const netUrl = query.get("mp") ?? CONFIG.net.url;
 let multiplayerRoom: string = CONFIG.net.lobby;
 const net = game.add(new Net(scene, walker, { url: netUrl, name: guestName, look: save.look, mobile }));
 let snowballs: Snowballs | undefined;
+let basketball: Basketball | undefined;
 const snowOnGround = (): boolean => weather.groundSnowCover >= CONFIG.snow.pickupSnowMin;
 walker.snowPickupLook = () => net.online && snowOnGround() && !walker.indoors && !walker.riding && !walker.squirrel;
 walker.meteorAiming = () => meteor?.aiming ?? false;
@@ -221,7 +225,7 @@ const mapPose = game.add(new MapPoser(() => ({ x: walker.body.position.x, z: wal
 const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
 helicopter.attach(net);
 const hintCtx = (): HintCtx => ({
-  snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, fun: funSettings(save), swingMode: walker.swingMode,
+  snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, ball: basketball?.playing, fun: funSettings(save), swingMode: walker.swingMode,
 });
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), notice: () => net.notice, zoom: () => walker.spy, hintCtx }));
 hud.minimap.others = withSpecials;
@@ -267,13 +271,13 @@ game.events.on("screenChanged", ({ screen }) => {
 });
 if (!mobile) {
   game.add(new EmoteWheel(
-    () => input.active && walker.canSit && document.querySelector<HTMLElement>(".u-screen")?.hidden === true,
+    () => input.active && walker.canSit && !basketball?.playing && document.querySelector<HTMLElement>(".u-screen")?.hidden === true,
     (emote) => walker.playEmote(emote),
   ));
 }
 const touch = new TouchControls(input, () => ({ ...hintCtx(), aiming: meteor?.aiming ?? false }));
 if (mobile) game.add({ update: () => touch.refresh() });
-game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers, () => meteor?.aiming ?? false));
+game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers, () => meteor?.aiming ?? false, () => basketball?.playing ?? false));
 if (!mobile) game.add(new SwingTip(save, () => walker.swingMode)); // first-time note about the swing and zip markers
 game.add({ update: () => { // shortcut: not on foot up on a roof, where walls are close; depth precision there needs a different fix
   const c = walker.camera, inAir = !walker.indoors && (!!drone?.active || helicopter.seat !== "none" || (walker.flying && !walker.inFirstPerson));
@@ -609,6 +613,11 @@ async function prepareWorld(): Promise<void> {
   net.heightAt = driveSurface;
   const builtFloor = (x: number, z: number): number => Math.max(bridgeFloor(x, z), fittedFloorAt(x, z), paved(x, z));
   net.floorAt = (x, z) => Math.max(groundSurface(x, z), builtFloor(x, z));
+  if (terrain) {
+    const hoops = game.add(new BasketballHoops(scene, net.floorAt, (id) => { const b = allBuildings.find((x) => x.id === id); return b ? buildingBase(b.footprint, groundAt).baseY : null; }, colliders, () => walker.body.position));
+    if (!mobile) basketball = game.add(new Basketball(scene, game.events, input, walker, hoops, net.floorAt)); // before Talk and Rides, which read E too
+    if (import.meta.env.DEV) Object.assign(window, { basketball }); // screenshot scripts play with it
+  }
   game.add(new Tag(scene, game.events, input, walker, net, driveSurface));
   if (!mobile && CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
   snowballs = game.add(new Snowballs(scene, input, game.events, walker, groundAt, {

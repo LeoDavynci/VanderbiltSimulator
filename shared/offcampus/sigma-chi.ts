@@ -1,6 +1,6 @@
 import type { Massing, Override } from "../buildingSpecs";
 import { houseDetails } from "./houseDetails";
-const { slabs, beams, windowCuts, doors, box, wall, column, beam } =
+const { slabs, beams, windowCuts, doors, box, wall, column } =
   houseDetails();
 const front = wall("w", 110.6),
   rear = wall("w", 87.3, true);
@@ -97,20 +97,7 @@ for (const w of [79.42, 86.55])
   box(-470.2, w, court + 0.006, 21.6, 0.07, 0.009);
 for (const u of [-481, -470.2, -459.4])
   box(u, 83, court + 0.006, 0.07, 7.19, 0.009);
-box(-459.24, 83, court, 0.12, 0.12, 3.66, "iron");
-box(-459.63, 83, 3.86, 0.86, 0.1, 0.11, "iron");
-box(-460.02, 83, 3.16, 0.09, 1.85, 1.13, "garlandMetal");
-box(-460.08, 83, 3.24, 0.05, 1.67, 0.97, "towerGlassPale");
-for (let i = 0; i < 16; i++) {
-  const rim = (j: number, r: number, y: number): [number, number, number] => [
-    -460.39 + r * Math.cos((j * Math.PI) / 8),
-    83 + r * Math.sin((j * Math.PI) / 8),
-    y,
-  ];
-  beam(rim(i, 0.24, 3.43), rim(i + 1, 0.24, 3.43), 0.035, "terracotta");
-  if (i % 2 === 0)
-    beam(rim(i, 0.24, 3.43), rim(i + 1, 0.16, 3.06), 0.018, "white");
-}
+// The hoop itself is the shared playable one, placed in shared/basketballHoops.ts.
 export const SIGMA_CHI: Override = {
   family: "F7",
   recipe: "greek-north",

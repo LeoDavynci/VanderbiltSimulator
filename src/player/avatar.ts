@@ -1,4 +1,4 @@
-import { Color3, MaterialPluginBase, Mesh, Scene, StandardMaterial, TransformNode, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
+import { Color3, MaterialPluginBase, Matrix, Mesh, Quaternion, Scene, StandardMaterial, TransformNode, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 const A = CONFIG.avatar;
 import { blendPose, JOINT_REST, type AvatarPose } from "./avatarAnim";
@@ -119,6 +119,8 @@ export class Avatar {
   /** Set while a scene performance (actorCue.ts) has this character: lays its pose over the owner's, who should not walk them off. */
   acting: ((pose: AvatarPose) => AvatarPose) | null = null;
   private shown: AvatarPose = REST;
+  private headless = false;
+  private headSize = Vector3.One();
   private readonly glider: TransformNode;
   private readonly hands: TransformNode[] = []; // left then right, at the fingertips
   private readonly height: number;
@@ -294,6 +296,45 @@ export class Avatar {
   }
 
   get rightHand(): TransformNode { return this.hands[1]!; }
+
+  /**
+   * Put a hand (0 left, 1 right) on something: bends the arm so the wrist is at a point, with the palm facing one way and the fingers pointing another.
+   * pole is the way the elbow points. All in world space. weight blends from the pose shown. Call after apply, every frame: the next apply undoes it.
+   */
+  reach(side: 0 | 1, wrist: Vector3, palm: Vector3, fingers: Vector3, pole: Vector3, weight = 1): void {
+    if (weight <= 0) return;
+    const arm = this.arms[side], elbow = this.elbows[side], hand = this.wrists[side], shoulder = this.clavicles[side];
+    for (const n of [this.root, this.body, this.torso, this.chest, shoulder]) n.computeWorldMatrix(true);
+    const blend = (n: TransformNode, to: Quaternion): void => {
+      const from = Quaternion.FromEulerVector(n.rotation);
+      n.rotation.copyFrom(Quaternion.Slerp(from, to, weight).toEulerAngles());
+      n.computeWorldMatrix(true);
+    };
+    const inShoulder = Matrix.Invert(shoulder.getWorldMatrix());
+    const t = Vector3.TransformCoordinates(wrist, inShoulder).subtract(arm.position), p = Vector3.TransformNormal(pole, inShoulder);
+    const a = UPPER_ARM, b = WRIST, d = Math.min(a + b - 1e-3, Math.max(Math.abs(a - b) + 1e-3, t.length()));
+    const flex = Math.acos(clamp((d * d - a * a - b * b) / (2 * a * b), [-1, 1]));
+    // The bent arm has the wrist along f and the elbow off to g. Turn those onto the way to the target and the side the pole is on.
+    const f = new Vector3(0, -(a + b * Math.cos(flex)) / d, b * Math.sin(flex) / d), g = new Vector3(0, -f.z, f.y);
+    const F = t.normalizeToNew(), G = p.subtract(F.scale(Vector3.Dot(p, F))).normalize(), H = Vector3.Cross(F, G), h = Vector3.Cross(f, g);
+    const axis = (x: number, y: number, z: number): Vector3 => F.scale(f.x * x + f.y * y + f.z * z).addInPlace(G.scale(g.x * x + g.y * y + g.z * z)).addInPlace(H.scale(h.x * x + h.y * y + h.z * z));
+    blend(arm, Quaternion.RotationQuaternionFromAxis(axis(1, 0, 0), axis(0, 1, 0), axis(0, 0, 1)));
+    elbow.rotation.x += (-flex - elbow.rotation.x) * weight;
+    elbow.computeWorldMatrix(true);
+    const inElbow = Matrix.Invert(elbow.getWorldMatrix()), y = Vector3.TransformNormal(fingers, inElbow).normalize().scaleInPlace(-1); // fingers hang down -y
+    const x = Vector3.TransformNormal(palm, inElbow).scaleInPlace(side ? -1 : 1); // the palm faces the body
+    x.subtractInPlace(y.scale(Vector3.Dot(x, y))).normalize();
+    blend(hand, Quaternion.RotationQuaternionFromAxis(x, y, Vector3.Cross(x, y)));
+  }
+
+  /** First person with the body in view: no head around the camera. */
+  setHeadless(on: boolean): void {
+    if (this.headless === on) return;
+    this.headless = on;
+    if (on) this.headSize = this.head.scaling.clone();
+    this.head.scaling.copyFrom(on ? Vector3.Zero() : this.headSize);
+    this.neck.scaling.setAll(on ? 0 : 1);
+  }
 
   setGlider(on: boolean): void { this.glider.setEnabled(on); }
 

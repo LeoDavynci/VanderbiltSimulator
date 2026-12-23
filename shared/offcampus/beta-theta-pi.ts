@@ -166,22 +166,7 @@ function arc(w: number, radius: number, sweep: number, h: number, tone: SlabTone
 arc(91.22, 1.8, Math.PI, 0.13, "white");
 arc(rim, 5.95, Math.PI / 2, 0.13, "white");
 for (const side of [-5.95, 5.95]) stripe(side, baseline, side, rim);
-box(center, 85.32, 0.1, 0.16, 0.16, 3.52, "iron");
-box(center, 85.98, 3.52, 0.12, 1.34, 0.12, "iron");
-box(center, 86.64, 3, 1.8, 0.09, 1.06, "stadiumGlass");
-for (const side of [-1, 1]) {
-  box(center + side * 0.88, 86.64, 3, 0.055, 0.12, 1.06, "iron");
-  box(center + side * 0.3, 86.64, 3.15, 0.045, 0.13, 0.48, "white");
-}
-for (const y of [3, 4.02]) box(center, 86.64, y, 1.8, 0.12, 0.055, "iron");
-for (const y of [3.15, 3.59]) box(center, 86.64, y, 0.64, 0.13, 0.045, "white");
-box(center, 86.72, 3.14, 0.16, 0.16, 0.05, "terracotta");
-arc(rim, 0.235, Math.PI, 3.17, "terracotta");
-for (let i = 0; i < 12; i++) {
-  const a = Math.PI * i / 6, x = Math.cos(a), z = Math.sin(a);
-  beams.push({ from: [center + 0.23 * x, rim + 0.23 * z, 3.16],
-    to: [center + 0.15 * x, rim + 0.15 * z, 2.76], width: 0.015, depth: 0.015, tone: "white" });
-}
+// The hoop itself is the shared playable one, placed in shared/basketballHoops.ts.
 
 export const BETA = {
   family: "F7", recipe: "greek-east", levels: 1, floorHeight: 3.4, wall: "brick_divinity_plain", trim: "white_column",

@@ -141,3 +141,7 @@ Other references include [the Mersenne prime announcement](https://www.mersenne.
 ## Centennial Park
 
 Original procedural geometry, figures and materials under the project license. Google Maps photos and satellite view, Google Earth and OpenStreetMap served as visual and position reference and are not shipped. OpenStreetMap data is used under the license listed above. Sources by landmark: docs/centennial-park.md.
+
+## Basketball hoops and ball
+
+Original procedural hoop, net and ball, with original animation and physics, under the project license. Court outlines are from OpenStreetMap. Hoop positions at the park and the Rec Center were read from aerial photos, which are not shipped.
