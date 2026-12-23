@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guideSteps, splitKeys, stepAfter, type GuideKeys } from "../../src/ui/howToPlayData";
+import { guideSteps, newsSteps, newsView, NEWS_ID, splitKeys, stepAfter, type GuideKeys } from "../../src/ui/howToPlayData";
 import { SLOTS } from "../../src/ui/hotbarMath";
 
 const keys: GuideKeys = { swing: "R", glider: "Z", dive: "Q", map: "M" };
@@ -16,8 +16,8 @@ describe("how to play guide", () => {
   });
   it("shows every hotbar slot on the modes step with its number", () => {
     const slots = steps[1]!.figures.flatMap((f) => (f.kind === "slot" ? [f] : []));
-    expect(slots.map((f) => f.mode)).toEqual(SLOTS.map((s) => s.id));
-    expect(slots.map((f) => f.number)).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
+    expect(slots.map((f) => f.mode)).toEqual([...SLOTS.map((s) => s.id), "meteor"]);
+    expect(slots.map((f) => f.number)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8"]);
     expect(slots.map((f) => f.mode)).toContain("squirrel");
   });
   it("explains both marker shapes and uses the swing, glider and dive keys it is given", () => {
@@ -65,5 +65,35 @@ describe("stepAfter", () => {
     expect(swing.body[0]).not.toContain("[R]");
     expect(swing.body.join(" ")).toContain("No mouse? Hold [R]");
     expect(swing.figures.some((f) => f.kind === "mouse" && f.button === "left")).toBe(true);
+  });
+});
+
+describe("newsView", () => {
+  it("shows each news id on the first two joins only", () => {
+    expect(newsView(undefined, undefined, 2)).toBe(1);
+    expect(newsView(NEWS_ID, 1, 2)).toBe(2);
+    expect(newsView(NEWS_ID, 2, 2)).toBeNull();
+    expect(newsView(NEWS_ID, undefined, 2)).toBe(2); // saved before the count existed
+    expect(newsView("an-older-week", 2, 2)).toBe(1);
+  });
+});
+
+describe("newsSteps on a phone", () => {
+  it("names on screen buttons, never keys or the mouse", () => {
+    const text = newsSteps({ swing: "R", glider: "", dive: "", map: "" }, true).flatMap((s) => s.body).join(" ");
+    expect(text).not.toMatch(/Press|press|Click|mouse|\[(E|L|R|Space)\]/);
+  });
+});
+
+describe("newsSteps games", () => {
+  const steps = newsSteps({ swing: "R", glider: "", dive: "", map: "M" });
+  it("gives each game a PLAY spot and names its ring in the map color", () => {
+    const games = steps.filter((s) => s.play);
+    expect(games.map((s) => s.id)).toEqual(["kick", "basketball", "disc"]);
+    for (const s of games) {
+      expect(Number.isFinite(s.play!.x + s.play!.z + s.play!.yaw)).toBe(true);
+      expect(s.color).toBeDefined();
+      expect(splitKeys(s.body[0]!).some((p) => "mark" in p)).toBe(true);
+    }
   });
 });

@@ -393,13 +393,13 @@ export class Room implements DurableObject {
     if (m.t === "dask" && m.start) me.discAt = now;
     let board = (await this.state.storage.get<DiscScore[]>(key)) ?? []; // two rounds at once are safe: no message is delivered while storage is awaited
     const sec = (now - me.discAt) / 1000, counts = m.t === "disc" && me.discAt > 0 && raceDay(new Date(me.discAt)) === day && roundCounts(m.throws, sec, me.at); // begun yesterday: other targets
-    let record = false, top = (await this.state.storage.get<DiscScore>("disctop")) ?? null; // no "disc:" in front: it outlives the day
+    let record = false, top = (await this.state.storage.get<DiscScore>("disctop25")) ?? null; // no "disc:" in front: it outlives the day. 25: the record started over when targets came within 25 m
     if (counts) {
       me.discAt = 0; // one score per round
       const mine = { name: me.name, pts: roundPoints(day, m.throws), sec };
       record = beats(mine, board[0]);
       await this.state.storage.put(key, (board = addRound(board, mine)));
-      if (beats(mine, top ?? undefined)) await this.state.storage.put("disctop", (top = mine));
+      if (beats(mine, top ?? undefined)) await this.state.storage.put("disctop25", (top = mine));
       if (m.token) void logScore(m.token, "discgolf", mine.pts);
     }
     const text = JSON.stringify({ t: "dboard", board, top, ...(record ? { record } : {}) } satisfies DiscBoard);

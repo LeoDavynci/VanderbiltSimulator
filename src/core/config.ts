@@ -2047,7 +2047,7 @@ export const CONFIG = {
   // key starts one on the closest lawn or calls it off. One starts by itself firstSec into a visit and gapSec after the last ended, between the hours, on a lawn spawnM meters away, for playSec.
   // wet: rain, snowfall or lying snow (0..1) that is too much. drawM: people and nets show this close. leaveM: walking this far off the court is leaving the match.
   lawnGames: {
-    key: "KeyJ", joinKey: "KeyE", leaveKey: "KeyL", overKey: "Mouse2", discLawn: "Alumni Lawn", // discLawn: where disc golf is played, which has the lawn to itself
+    key: "KeyJ", joinKey: "KeyE", leaveKey: "KeyL", overKey: "Mouse2",
     firstSec: [60, 180] as const, gapSec: [240, 540] as const, playSec: [420, 720] as const, retrySec: 30, hours: [8.5, 19] as const, spawnM: [35, 450] as const,
     wet: 0.15, drawM: 150, popSec: 0.5, leaveM: 9, soundM: 45, turn: 9, walk: 1.5, run: 5.2, looksSeed: 1873,
     clear: { court: 13, football: 11, frisbee: 8, spikeball: 5 }, // meters around each that picnics leave free
@@ -2348,10 +2348,11 @@ export const CONFIG = {
     // behind, rateAcross 1/s sideways and rateUp 1/s up and down (lower, so a swing visibly drops and rises on screen), never more
     // than maxLag m. A jump over cutMin + cutSpeed * dt m is a cut and snaps. shoulder m to the right (shoulderAim while zoomed in),
     // full from shoulderFullDist m of camera distance, eased at shoulderRate 1/s. Walls pull the camera straight in and it eases back
-    // out at wallOutRate 1/s.
-    rig: { rateAcross: 14, rateUp: 8, maxLag: 2.5, cutMin: 4, cutSpeed: 150, shoulder: 0.55, shoulderAim: 0.75, shoulderFullDist: 4, shoulderRate: 8, wallOutRate: 4,
+    // out at wallOutRate 1/s. A screen narrower than shoulderAspect (width / height) gets less shoulder, so a phone held
+    // upright keeps the player on screen.
+    rig: { rateAcross: 14, rateUp: 8, maxLag: 2.5, cutMin: 4, cutSpeed: 150, shoulder: 0.8, shoulderAim: 1, shoulderAspect: 1.6, shoulderFullDist: 4, shoulderRate: 8, wallOutRate: 4,
       shoulderKey: "KeyU", recenterDelay: 0.65, recenterMinSpeed: 1.5, recenterRate: 2.8 },
-    spy: { mag: 4, min: 2, max: 12, sec: 0.18, wheel: 0.0015 }, zoom: { min: 0.35, max: 2.5, speed: 0.0012, smooth: 10 }, distance: { indoor: 1.8, student: 3.8, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 62, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 ,
+    spy: { mag: 4, min: 2, max: 12, sec: 0.18, wheel: 0.0015 }, zoom: { min: 0.35, max: 2.5, speed: 0.0012, smooth: 10 }, distance: { indoor: 1.8, student: 2.4, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 62, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 ,
     // Speed field of view: wider with speed, the camera easing in a little as it widens (a gentle dolly zoom). See src/player/speedFov.ts.
     // Sprint (8.25 m/s) adds about 7 degrees, a bike about 10, a car at full speed about 22. squirrelMul: a squirrel's run counts this many times over.
     speedFov: { startSpeed: 3, scale: 14, maxDeg: 24, maxTotalDeg: 100, dolly: 0.4, sampleTau: 0.12, riseSec: 0.45, fallSec: 0.8, teleportSpeed: 150, verticalShare: 0.5, squirrelMul: 1.5, firstPersonGain: 0.6 },
@@ -2718,6 +2719,7 @@ export const CONFIG = {
     puff: { count: 14, size: [0.3, 1.0] as const, lifeSec: 0.7, color: [0.92, 0.9, 0.85] as const, alpha: 0.5, rise: 0.8, spread: 1.7 },
     sparkle: { count: 18, size: [0.12, 0.3] as const, lifeSec: 0.55, color: [1, 0.92, 0.55] as const, spread: 2.4 },
   },
+  news: { joins: 2 }, // how many joins show each NEW THIS WEEK popup, in case the first one is skipped past
   save: { key: "vandy-game-save-v1", intervalSec: 30 },
   // Where a player picks up again: noted in the save every noteSec (it reaches storage with the regular save every 30 s and when the tab hides), sent to the account every accountSec (only after moving minMoveM), never beyond maxM of the origin.
   resume: { noteSec: 2, accountSec: 60, minMoveM: 5, maxM: 20000 },
@@ -3260,7 +3262,7 @@ export const CONFIG = {
   // Other players' basketball, field goals and disc golf (src/systems/remoteSports.ts): how near they are drawn and heard, meters, and how much of a throw already under way
   // is worked out at once for someone who comes in halfway, seconds.
   remoteSports: { drawM: 150, soundM: 60, catchUpSec: 5 },
-  // Disc golf on Alumni Lawn.
+  // Disc golf, on Alumni Lawn and five more.
   discGolf: {
     // aero: push is air density times area over twice the mass. lift, drag and nose are the coefficients flat, and the Slope ones per radian of attack (the least drag is at
     // dragLeast). nose is the push that tips the front up; precess turns it into lean, over the spin. ground: skips, slides, rolls and knocks.
@@ -3269,11 +3271,21 @@ export const CONFIG = {
       ground: { probe: 0.15, slopeMax: 0.7, rollLean: 0.95, rollSpeed: 3.5, restSpeed: 0.45, slideBelow: 3, skipKeep: 0.74, bounce: 0.5, skipKick: 0.12, flatten: 0.8, spinKeep: 0.75, friction: 5.5, settle: 7, spinDrag: 2.2,
         rollFall: 1.6, rollTip: 0.35, rollTurn: 9, rollDrag: 2.4, rollOver: 1.05, rollStop: 1.1, liftOff: 0.05, wall: 0.25, graze: 0.7, tip: 0.06, tipMax: 0.6 } },
     launch: { minSpeed: 6, maxSpeed: 20, spinPerSpeed: 3.9, nose: 0.02, loft: 0.09, maxTilt: 0.5 },
-    tee: { x: -104, z: -83, r: 2.5 }, halo: { color: [1, 0.78, 0.2], height: 1.1, radius: 1.8, farWidth: 0, sink: 0.2 }, showM: 250, leaveM: 25, // where every throw is made from (r: how far from the middle still counts), and how far off the lawn ends a round
+    // Where rounds are played: each course's tee. lawn: the lawn games there pack up for a round (src/systems/lawnGames.ts). The first scatters its targets over spawn.field; the others
+    // pick from spots, each checked against the game's colliders (4 m of open ground, nothing between it and the tee).
+    venues: [
+      { lawn: "Alumni Lawn", x: -104, z: -83 },
+      { lawn: "Wilson Lawn", x: 150, z: 62, spots: [[133, 59], [142, 48], [143, 72], [161, 50], [162, 74], [136, 63], [145, 52], [154, 41], [146, 76], [164, 54], [129, 54], [138, 43], [139, 67], [157, 45], [149, 80], [158, 69], [167, 58], [170, 62], [151, 38], [129, 58], [138, 47], [139, 71], [157, 49], [158, 73], [132, 63], [141, 52], [160, 54], [134, 43], [161, 78], [155, 71], [147, 38], [150, 42], [148, 85], [142, 56], [170, 47], [167, 44], [134, 47], [153, 49], [156, 53], [131, 67], [162, 62], [164, 42], [150, 47], [151, 72], [165, 47], [140, 83], [173, 59]] },
+      { lawn: "Wyatt Lawn", x: 353.5, z: -827.5, spots: [[350.5, -803.5], [359.5, -814.5], [333.5, -825.5], [342.5, -836.5], [351.5, -847.5], [343.5, -812.5], [361.5, -834.5], [362.5, -810.5], [354.5, -843.5], [346.5, -808.5], [364.5, -830.5], [338.5, -841.5], [339.5, -817.5], [357.5, -839.5], [344.5, -833.5], [375.5, -838.5], [368.5, -847.5], [356.5, -817.5], [348.5, -850.5], [335.5, -844.5], [336.5, -819.5], [346.5, -804.5], [338.5, -837.5], [358.5, -810.5], [350.5, -843.5], [342.5, -808.5], [353.5, -839.5], [331.5, -822.5], [340.5, -833.5], [343.5, -829.5], [371.5, -838.5], [367.5, -843.5], [352.5, -817.5], [335.5, -839.5], [373.5, -835.5], [367.5, -820.5], [364.5, -822.5], [349.5, -839.5], [355.5, -808.5], [346.5, -842.5], [365.5, -836.5], [338.5, -825.5], [344.5, -839.5]] },
+      { lawn: "Library Lawn", x: 135, z: -265, spots: [[128, -242], [137, -253], [146, -264], [111, -264], [129, -286], [121, -251], [148, -284], [140, -249], [149, -260], [158, -271], [114, -260], [132, -282], [124, -247], [151, -280], [135, -278], [142, -246], [151, -257], [125, -268], [134, -255], [126, -288], [122, -270], [142, -289], [152, -276], [124, -243], [125, -264], [117, -251], [136, -249], [145, -260], [128, -282], [120, -247], [147, -280], [131, -278], [147, -257], [122, -266], [125, -284], [144, -282], [118, -270], [148, -276], [141, -285], [122, -262], [127, -278], [129, -275], [148, -272], [124, -280], [127, -272]] },
+      { lawn: "Peabody lawn", x: 390, z: -525, spots: [[379, -506], [371, -539], [398, -504], [407, -515], [372, -515], [390, -537], [382, -502], [391, -513], [400, -524], [409, -535], [374, -535], [383, -546], [410, -511], [375, -511], [394, -509], [403, -520], [368, -520], [377, -531], [386, -542], [380, -527], [401, -545], [388, -515], [375, -507], [394, -505], [403, -516], [386, -538], [379, -547], [390, -509], [373, -531], [382, -542], [396, -501], [407, -532], [408, -508], [409, -529], [381, -519], [410, -525], [384, -513], [399, -516], [382, -538], [402, -512], [381, -515], [395, -541], [384, -509], [398, -512], [401, -530]] },
+      { lawn: "Great Lawn", x: -840, z: 0, spots: [[-854, 4], [-836, -18], [-844, 17], [-826, -5], [-861, -5], [-852, -16], [-825, 19], [-851, 8], [-833, -14], [-841, 21], [-832, 10], [-823, -1], [-858, -1], [-849, -12], [-840, -23], [-848, 12], [-830, -10], [-829, 14], [-820, 3], [-846, -8], [-817, 7], [-839, 24], [-864, -7], [-840, -19], [-830, -6], [-829, 18], [-820, -15], [-855, 8], [-845, 21], [-836, 10], [-827, -1], [-862, -1], [-834, -10], [-833, 14], [-824, 3], [-850, -8], [-821, 7], [-818, 11], [-833, 18], [-850, -4], [-847, -22], [-840, 10], [-838, -10], [-828, 3], [-822, 11], [-833, 22], [-842, -11]] },
+    ] as readonly { lawn: string; x: number; z: number; spots?: readonly (readonly number[])[] }[],
+    ringR: 2.5, halo: { color: [1, 0.78, 0.2], height: 1.1, radius: 1.8, farWidth: 0, sink: 0.2 }, showM: 250, leaveM: 25, // ringR: how far from the middle of the tee still counts. leaveM: how far past the farthest target ends a round
     beam: { color: [1, 0.85, 0.35], height: 9, radius: 0.22, farWidth: 0.004, sink: 0 }, beamUp: 3.4, // the light over the target
     round: 9, // targets
-    // Where the day's targets go: this far from the tee and from the one before, inside field. Every spot in it was checked in the game: 5.7 m of open grass around it, enough for the chair to roll, and nothing between it and the tee.
-    spawn: { nearM: 18, farM: 42, apartM: 10, field: [[-133, -75], [-121, -99], [-109, -107], [-77, -107], [-77, -83], [-88, -66], [-101, -51], [-105, -43], [-121, -39], [-133, -51]] as [number, number][] },
+    // Where the day's targets go on the first course, and how far the others are (the same meters everywhere): this far from the tee and from the one before, inside field. Every spot in it was checked in the game: 5.7 m of open grass around it, enough for the chair to roll, and nothing between it and the tee.
+    spawn: { nearM: 10, farM: 25, apartM: 8, field: [[-133, -75], [-121, -99], [-109, -107], [-77, -107], [-77, -83], [-88, -66], [-101, -51], [-105, -43], [-121, -39], [-133, -51]] as [number, number][] },
     // Sizes of the targets: what is drawn is what the disc meets. farM: no part is further out than this. track: how far the chair rolls either way, at speed.
     targets: { farM: 3.2,
       basket: { r: 0.4, trayR: 0.42, trayY: 0.92, trayH: 0.2, bandY: 1.5, topY: 1.66, poleR: 0.035, catchR: 0.36, chains: 14, links: 9, inner: 0.09 },

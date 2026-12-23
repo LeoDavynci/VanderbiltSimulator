@@ -1940,7 +1940,7 @@ export class Walker implements System {
       this.camRoll = swingCamRollRad(this.swinging, this.webTilt, speed, this.reduceMotion) * exact;
     }
     const right = new Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-    let side = this.camRig.shoulder(this.ride?.seated ? 0 : shoulderAt(dist, this.spy > 0.5) * exact * this.shoulderSign, this.camDt);
+    let side = this.camRig.shoulder(this.ride?.seated ? 0 : shoulderAt(dist, this.spy > 0.5, this.camera.getEngine().getAspectRatio(this.camera)) * exact * this.shoulderSign, this.camDt);
     const pivot = new Vector3(f.x + this.lookAhead.x, f.y - dip + this.lookAhead.y, f.z + this.lookAhead.z);
     if (this.carS && !this.reduceMotion) {
       const cs = Math.hypot(this.carS.vLong, this.carS.vLat), CP = CONFIG.carPhysics;
