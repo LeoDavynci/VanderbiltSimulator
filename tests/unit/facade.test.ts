@@ -21,7 +21,10 @@ describe("facadeKey", () => {
   });
 });
 
-import { bayStyles } from "../../src/world/facade";
+import { bayStyles, isUniformBrick, wallPalette } from "../../src/world/facade";
+import { isUniformBrickTone } from "../../src/world/facadeKeys";
+import { CONFIG } from "../../src/core/config";
+
 describe("bayStyles", () => {
   it("is deterministic and covers every bay cell", () => {
     expect(bayStyles(5)).toEqual(bayStyles(5));
@@ -31,5 +34,58 @@ describe("bayStyles", () => {
     const lit = Array.from({ length: 200 }, (_, i) => bayStyles(i)).flat().filter((s) => s.lit).length;
     expect(lit).toBeGreaterThan(200 * 4 * 0.4);
     expect(lit).toBeLessThan(200 * 4 * 0.7);
+  });
+});
+
+describe("uniform campus brick", () => {
+  it("unifies red and brown campus brick walls onto Kirkland palette", () => {
+    const kirkland = CONFIG.facade.palette.brick_kirkland;
+    for (const wall of [
+      "brick_alumni_lawn",
+      "brick_alumni_lawn_plain",
+      "brick_wilson",
+      "brick_wilson_windows",
+      "brick_rothschild",
+      "brick_mayfield",
+      "brick_garland_hall",
+      "brick_garland_pavilion",
+      "brick_warren",
+      "brick_ebi",
+      "brick_fgh",
+      "brick_benson",
+      "brick_divinity",
+      "brick_nphc_brown",
+      "var_house_brick",
+      "homewood_brick",
+    ] as const) {
+      expect(isUniformBrick(wall)).toBe(true);
+      expect(wallPalette(wall)).toBe(kirkland);
+    }
+  });
+
+  it("keeps intentional painted, buff, tan, and non-brick walls separate", () => {
+    for (const wall of [
+      "brick_paint_pink",
+      "brick_garage_paint",
+      "brick_garage_tan",
+      "brick_nphc_buff",
+      "brick_ingram_buff",
+      "concrete",
+      "limestone",
+      "stone_garland",
+    ] as const) {
+      expect(isUniformBrick(wall)).toBe(false);
+    }
+    expect(wallPalette("brick_paint_pink")).toBe(CONFIG.facade.palette.brick_paint_pink);
+    expect(wallPalette("brick_garage_paint")).toBe(CONFIG.facade.palette.brick_garage_paint);
+  });
+
+  it("matches brick slab/gable tones while leaving paving and stone untouched", () => {
+    for (const tone of ["brick", "alumniBrick", "blairBrick", "divinityBrick", "bensonBrick", "garlandRedBrick", "garlandGableBrick"]) {
+      expect(isUniformBrickTone(tone)).toBe(true);
+    }
+    for (const tone of ["terraceBrick", "yardBrick", "redBrick", "limestone", "stone", "slate", undefined]) {
+      expect(isUniformBrickTone(tone)).toBe(false);
+    }
   });
 });

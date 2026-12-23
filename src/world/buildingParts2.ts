@@ -247,19 +247,23 @@ function addProfilePrism(m: MeshData, at: (a: number, y: number, d: number) => V
  * kneelers and a flat apex. (x, z) is the gable centre on the wall face, (nx, nz) its outward normal, heights are world y. */
 export function addParapetGable(m: MeshData, x: number, z: number, nx: number, nz: number, eaveY: number,
   g: { width: number; rise: number; above: number; apex: number; kneeler: readonly [number, number]; foot?: number }, brick: Rgba, stone: Rgba,
-  skin?: { data: MeshData; textureMeters?: { width: number; height: number } }): void {
+  skin?: { data: MeshData; textureMeters?: { width: number; height: number; originY?: number } }): void {
   const P = CONFIG.massing.parapetGable;
   const n: V = [nx, 0, nz], t: V = [nz, 0, -nx];
   const at = (a: number, y: number, d: number): V => [x + t[0] * a + nx * d, eaveY + y, z + t[2] * a + nz * d];
   const h = g.width / 2, [kw, kh] = g.kneeler, top = g.rise + g.above, ap = g.apex / 2, foot = g.foot ?? P.foot;
   const wall: Profile = [[-h, -foot], [h, -foot], [h, kh], [h - kw, kh], [ap, top], [-ap, top], [-h + kw, kh], [-h, kh]];
   addProfilePrism(m, at, n, t, wall, [0, -foot], P.out - P.thick, P.out, brick);
-  if (skin?.textureMeters) { // opt-in: real coursing over the flat front, at the same world scale as the walls
-    const { width, height } = skin.textureMeters, start = x * t[0] + z * t[2];
-    const corner = ([a, y]: readonly [number, number]): number => vert(skin.data, at(a, y, P.out + P.skin), n, [(start + a) / width, (eaveY + y) / height]);
-    const hub = corner([0, -foot]), rim = wall.map(corner);
-    for (let i = 1; i < rim.length; i++) tri(skin.data, hub, rim[i - 1]!, rim[i]!, n);
-    tri(skin.data, hub, rim.at(-1)!, rim[0]!, n);
+  if (skin?.textureMeters) { // opt-in: real coursing over the flat front and back, at the same world scale as the walls
+    const { width, height, originY = 0 } = skin.textureMeters, start = x * t[0] + z * t[2];
+    const paintFace = (depth: number, normal: V, reverse: boolean): void => {
+      const corner = ([a, y]: readonly [number, number]): number => vert(skin.data, at(a, y, depth), normal, [(start + a) / width, (eaveY + y - originY) / height]);
+      const hub = corner([0, -foot]), rim = wall.map(corner);
+      for (let i = 1; i < rim.length; i++) reverse ? tri(skin.data, hub, rim[i]!, rim[i - 1]!, normal) : tri(skin.data, hub, rim[i - 1]!, rim[i]!, normal);
+      reverse ? tri(skin.data, hub, rim[0]!, rim.at(-1)!, normal) : tri(skin.data, hub, rim.at(-1)!, rim[0]!, normal);
+    };
+    paintFace(P.out + P.skin, n, false);
+    paintFace(P.out - P.thick - P.skin, [-n[0], 0, -n[2]], true);
   }
   // Stone coping along the kneeler tops, both rakes and the apex, a little wider than the wall.
   const crest = wall.slice(2);

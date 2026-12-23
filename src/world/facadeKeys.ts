@@ -48,6 +48,61 @@ export type TrimKind = "white" | "stone" | "glass" | "cream"; // cream: opt-in (
 export type WindowStyle = "commons" | "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameStrip" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen" | "recGroup" | "recRibbon" | "recBay" | "recGrid" | "branscomb" | "breeze" | "louver" | "bakerWin" | "bakerSlot" | "bakerTop" | "catRibbon" | "catGlass" | "catPodium" | "wesleyDeck" | "wesleyShop" | "wesleyApt" | "aertsonShop" | "aertsonWin" | "aertsonMansard" | "kimptonWin" | "kimptonGlass" | "we2525Win" | "we2525Shop" | "homewoodWin" | "homewoodBay" | "adeliciaWin" | "adeliciaGlass";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
+const KEPT_BRICK_WALLS = new Set<WallKind>([
+  "brick_paint_pink",
+  "brick_garage_paint",
+  "brick_garage_tan",
+  "brick_nphc_buff",
+  "brick_ingram_buff",
+]);
+const EXTRA_BRICK_WALLS = new Set<WallKind>([
+  "var_house_brick",
+  "cat_podium",
+  "cat_podium_plain",
+  "wesley_brick",
+  "wesley_retail",
+  "aertson_brick",
+  "we2525_brick",
+  "homewood_brick",
+  "sportsplex_brick",
+]);
+
+const UNIFORM_BRICK_TONES = new Set([
+  "brick",
+  "alumniBrick",
+  "blairBrick",
+  "divinityBrick",
+  "buttrickBrick",
+  "calhounBrick",
+  "bensonBrick",
+  "bensonBase",
+  "oldCentralBrick",
+  "libraryBrick",
+  "sacBrick",
+  "recBrick",
+  "catBrick",
+  "wesleyBrick",
+  "aertsonBrick",
+  "we2525Brick",
+  "homewoodBrick",
+  "sportsplexBrick",
+  "stadiumBrick",
+  "stripBrick",
+  "garlandGableBrick",
+  "garlandRedBrick",
+]);
+
+/** Red/brown campus brick slab, solid-wall, and gable tones that should receive the shared brick texture. */
+export function isUniformBrickTone(tone?: string): boolean {
+  return tone !== undefined && UNIFORM_BRICK_TONES.has(tone);
+}
+
+/** Red/brown campus brick walls unified onto the shared Kirkland running-bond brick texture. */
+export function isUniformBrick(wall: WallKind): boolean {
+  if (KEPT_BRICK_WALLS.has(wall)) return false;
+  return wall.startsWith("brick_") || EXTRA_BRICK_WALLS.has(wall);
+}
+
 export function masonryTexture(wall: WallKind) {
   if (wall === "brick_warren") return CONFIG.warrenCourtyard.brick;
   if (wall === "greek_west_stone") return { size: F.texSize, width: 6, height: 5.5 };
@@ -56,6 +111,7 @@ export function masonryTexture(wall: WallKind) {
 }
 
 export function wallPalette(wall: WallKind) {
+  if (isUniformBrick(wall)) return F.palette.brick_kirkland;
   return F.palette[wall === "brick_alumni_lawn_plain" ? "brick_alumni_lawn" : wall === "brick_student_center" ? "brick_warm" : wall === "brick_peabody_plain" ? "brick_peabody" : wall === "brick_wilson_windows" ? "brick_wilson" : wall];
 }
 
