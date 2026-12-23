@@ -993,6 +993,13 @@ body.is-touch #ui:has(> .s-character:not([hidden])) :is(.u-touch, .u-hud) { disp
 .u-shot-hoop.fire { border-color: #ff9d3c; background: rgba(160, 50, 0, .8); }
 /* The basketball bar is the disc golf one without a meter. */
 .u-hoop-bar .u-disc-title { font-size: 18px; } body.is-touch .u-hoop-bar .u-disc-title { font-size: 14px; }
+/* The volleyball bar is the same, with a serve meter in place of the hint: let go while the white edge is in the green. */
+.u-panel.u-volley-bar { min-height: 62px; background: var(--panel); } /* dark enough to read over the white lines */
+.u-volley-bar .u-disc-title { font-size: 18px; } body.is-touch .u-volley-bar .u-disc-title { font-size: 14px; }
+.u-volley-bar [hidden] { display: none; }
+.u-volley-track { position: relative; height: 100%; border-radius: 4px; overflow: hidden; }
+.u-volley-zone, .u-volley-fill { position: absolute; top: 0; bottom: 0; } .u-volley-zone { background: var(--success); }
+.u-volley-fill { left: 0; box-sizing: border-box; background: rgba(255, 255, 255, .4); border-right: 3px solid #fff; }
 
 /* A phone on its side is too short for stacked rows: the settings buttons share one, and the guide puts its picture beside its words. */
 @media (max-height: 500px) and (orientation: landscape) {
