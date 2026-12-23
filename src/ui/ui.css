@@ -175,6 +175,16 @@ body.is-touch .u-tag-btn kbd { display: none; }
 .u-kick-row .u-btn { pointer-events: auto; flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 5px 12px; font-size: 13px; border-radius: var(--r-in); }
 body.is-touch .u-kick { left: 50%; transform: translateX(-50%); width: 200px; } body.is-touch .u-kick svg { width: 130px; } body.is-touch .u-kick-row kbd { display: none; }
 body.is-touch .u-kick:not(.live):not([data-tone="good"], [data-tone="bad"]) svg { display: none; } /* walking to the spot: keep the panel short, clear of the tee up prompt */
+.u-disc { --r-in: 10px; --gap: 12px; position: fixed; left: calc(50% + 130px); bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 3; width: 264px; padding: var(--gap); border-radius: calc(var(--r-in) + var(--gap)); text-align: center; }
+.u-disc-title { font-size: 16px; line-height: 1.25; font-weight: 700; font-variant-numeric: tabular-nums; }
+.u-disc[data-tone="good"] .u-disc-title { color: var(--success); } .u-disc[data-tone="bad"] .u-disc-title { color: var(--warn); }
+.u-disc-throw { display: flex; align-items: center; gap: 10px; margin: 8px 0 6px; opacity: .45; transition: opacity .15s; } .u-disc.live .u-disc-throw { opacity: 1; }
+.u-disc-throw svg { flex: none; width: 58px; height: 34px; }
+.u-disc-plate { fill: var(--warn); stroke: rgba(0, 0, 0, .5); stroke-width: 1; } .u-disc-way { fill: none; stroke: var(--fg); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 3 5; }
+.u-disc-bar { flex: 1; height: 12px; padding: 2px; border-radius: 6px; background: rgba(255, 255, 255, .14); }
+.u-disc-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--success), var(--warn) 70%, var(--danger)); transform-origin: left; clip-path: inset(0 100% 0 0 round 4px); }
+.u-disc-text { font-size: 12px; color: var(--fg-2); white-space: pre-line; font-variant-numeric: tabular-nums; }
+.u-disc .u-btn { pointer-events: auto; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 0; padding: 5px 12px; font-size: 13px; border-radius: var(--r-in); }
 body.is-touch .u-race { top: calc(56px + env(safe-area-inset-top)); padding: 4px 12px 6px; } body.is-touch .u-race-time { font-size: 22px; } body.is-touch .u-race-row kbd { display: none; }
 body.is-touch .u-map-race { width: 180px; padding: 8px 10px; font-size: 12px; } body.is-touch .u-map-race.shut { width: auto; } body.is-touch .u-race-head { min-height: 32px; }
 .u-map-key { padding: 14px 16px; pointer-events: auto; }

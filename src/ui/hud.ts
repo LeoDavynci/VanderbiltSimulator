@@ -73,11 +73,11 @@ export class Hud implements System {
     const promptKey = el("kbd", "", "E", this.prompt);
     this.prompt.appendChild(promptText);
     this.root.appendChild(this.prompt);
-    let door = "", ride = "", seat = "", talk = "", race = "", activity = "", feed = "", talking = false, info = false, kicking = false;
+    let door = "", ride = "", seat = "", talk = "", race = "", activity = "", feed = "", talking = false, info = false, kicking = false, discs = false;
     const showPrompt = (): void => {
       const sit = talking ? "" : talk || seat; // someone to talk to wins E over a free seat
       // In the order E is read: the race ring, a door in reach (unless it has nothing to press), a sports activity, then seats and rides.
-      const text = race || (kicking ? activity : (info ? activity || sit || ride || door : door || activity || sit || ride) || feed);
+      const text = race || (kicking || discs ? activity : (info ? activity || sit || ride || door : door || activity || sit || ride) || feed);
       promptKey.hidden = info && !!door && !sit && !ride && !race && !activity;
       if (text) promptText.textContent = text;
       this.prompt.classList.toggle("out", !text);
@@ -121,6 +121,7 @@ export class Hud implements System {
       events.on("racePrompt", ({ text }) => { race = text; showPrompt(); }),
       events.on("activityPrompt", ({ text }) => { activity = text; showPrompt(); }),
       events.on("kickView", ({ view }) => { if (kicking !== !!view) { kicking = !!view; showPrompt(); } }), // the kicker has E
+      events.on("discView", ({ view }) => { if (discs !== !!view) { discs = !!view; showPrompt(); } }), // and so does whoever has the disc
       events.on("feedPrompt", ({ text }) => { feed = text; showPrompt(); }),
       events.on("ridePrompt", ({ text }) => { ride = text; showPrompt(); }),
       events.on("elevatorMenu", ({ floors }) => {

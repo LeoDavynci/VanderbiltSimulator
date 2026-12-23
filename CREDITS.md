@@ -146,6 +146,10 @@ Original procedural geometry, figures and materials under the project license. G
 
 Original procedural geometry, colors and kick animation for this project, under the project license. No outside assets.
 
+## Disc golf
+
+Original procedural disc and targets, with original animation, flight physics and synthesized sounds, under the project license. No outside assets.
+
 ## Basketball hoops and ball
 
 Original procedural hoop, net and ball, with original animation and physics, under the project license. Court outlines are from OpenStreetMap. Hoop positions at the park and the Rec Center were read from aerial photos, which are not shipped.

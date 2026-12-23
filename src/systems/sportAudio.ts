@@ -5,8 +5,8 @@ import { mixLevel, type Mix } from "../core/mixer";
 // Kept here rather than in config.ts until the sports are wired in.
 const T = {
   minSpeed: 0.3, // m/s, softer touches are silent
-  fullSpeed: { bounce: 8, rim: 9, board: 10, kick: 25, doink: 22 }, // m/s that plays at full level
-  gain: { bounce: 0.5, dribble: 0.3, rim: 0.22, board: 0.5, swish: 0.3, kick: 0.7, doink: 0.3, cheer: 0.35, groan: 0.07 },
+  fullSpeed: { bounce: 8, rim: 9, board: 10, kick: 25, doink: 22, disc: 20, turf: 5 }, // m/s that plays at full level
+  gain: { bounce: 0.5, dribble: 0.3, rim: 0.22, board: 0.5, swish: 0.3, kick: 0.7, doink: 0.3, cheer: 0.35, groan: 0.07, whoosh: 0.28, turf: 0.3, chains: 0.13, tin: 0.4, pop: 0.16, chime: 0.12 },
 };
 
 /** How loud an impact at `speed` m/s is, 0..1. Too soft or not a number is silent. */
@@ -17,7 +17,7 @@ export function impactLevel(speed: number, full: number): number {
 
 interface Rig { ctx: AudioContext; master: GainNode; hits: GainNode; crowd: GainNode; noise: AudioBuffer }
 
-/** Basketball and field goal sounds, all synthesized. Hits follow the "impacts" slider, the crowd follows "ambience". */
+/** Basketball, field goal and disc golf sounds, all synthesized. Hits follow the "impacts" slider, the crowd follows "ambience". */
 export class SportAudio {
   private rig: Rig | null = null;
   private paused = false;
@@ -83,6 +83,44 @@ export class SportAudio {
     }
     this.hiss("bandpass", 600, 300, g * 2.5, 1.5, 0.25, "crowd");
   }
+
+  /** A disc leaving the hand. */
+  whoosh(speed: number): void {
+    const g = T.gain.whoosh * impactLevel(speed, T.fullSpeed.disc);
+    this.hiss("bandpass", 700, 2600, g, 0.34, 0.09);
+    this.tone("triangle", 1500, 900, g * 0.12, 0.05);
+  }
+
+  /** A disc skipping off grass. */
+  turf(speed: number): void {
+    const g = T.gain.turf * impactLevel(speed, T.fullSpeed.turf);
+    this.hiss("lowpass", 1300, 350, g, 0.11);
+    this.tone("sine", 210, 120, g * 0.5, 0.07);
+  }
+
+  /** A curtain of chains: a burst of small bright links, thinning out. */
+  chains(): void {
+    const g = T.gain.chains;
+    for (let i = 0; i < 26; i++) {
+      const hz = 2100 + Math.random() * 3800, at = Math.random() ** 1.8 * 0.9;
+      this.tone("triangle", hz, hz * 0.985, g * (1 - at * 0.8) * (0.5 + Math.random() * 0.5), 0.12 + Math.random() * 0.2, at);
+    }
+    this.hiss("highpass", 5000, 3800, g * 1.4, 0.45);
+  }
+
+  /** A trash can taking one for the team. */
+  tin(): void {
+    const g = T.gain.tin;
+    for (const [hz, level, sec] of [[182, 1, 0.5], [437, 0.55, 0.38], [741, 0.35, 0.3], [1210, 0.2, 0.2]] as const) this.tone("triangle", hz, hz * 0.96, g * level * 0.6, sec);
+    this.hiss("bandpass", 1600, 700, g, 0.12);
+    for (const [k, hz] of [2700, 3300, 2900, 3500].entries()) this.tone("square", hz, hz * 0.7, g * 0.05, 0.05, 0.42 + k * 0.085); // and the tenant
+  }
+
+  /** Something new on the lawn. */
+  pop(): void { this.tone("sine", 320, 880, T.gain.pop, 0.13); }
+
+  /** Rising notes for a hit, more of them for something better. */
+  chime(notes: number): void { [523, 659, 784, 1047, 1319].slice(0, notes).forEach((hz, i) => { this.tone("triangle", hz, hz, T.gain.chime, 0.4, 0.12 + i * 0.09, 0.008); }); }
 
   private ball(gain: number): void {
     this.tone("sine", 165 + Math.random() * 15, 75, gain, 0.16);
