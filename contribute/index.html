@@ -5,99 +5,440 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex, nofollow" />
 <title>Contribute to Vanderbilt Simulator</title>
-<style>
-  :root { --bg: #fff; --fg: #1b1b1a; --dim: #6b6a66; --line: #e4e2dc; --code: #f5f4f0; --gold: #8a6a1f; --green: #1d7a36; --r-in: 6px; --gap: 14px; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #17181a; --fg: #ececea; --dim: #a3a29d; --line: #32343a; --code: #202226; --gold: #d8b45a; --green: #3fbf66; } }
-  body { margin: 0 auto; max-width: 720px; padding: 24px 16px 64px; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; }
-  h1 { margin: 0 0 4px; font-size: 26px; } h2 { margin: 0; font-size: 17px; } p, ul { margin: 8px 0; } ul { padding-left: 20px; }
-  a { color: var(--gold); } .dim { color: var(--dim); }
-  .step { margin-top: 16px; padding: var(--gap); border: 1px solid var(--line); border-radius: calc(var(--r-in) + var(--gap)); }
-  .step.done { border-color: var(--green); }
-  .step > label:first-child { display: flex; gap: 10px; align-items: center; cursor: pointer; }
-  .step input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--green); }
-  .code { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; padding: 8px; background: var(--code); border-radius: calc(var(--r-in) + 8px); }
-  .code pre { flex: 1; margin: 0; padding: 4px; font: 13px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
-  button, select, textarea { font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: var(--r-in); padding: 5px 10px; }
-  select option { background: var(--bg); }
-  button { cursor: pointer; } button[aria-pressed=true] { border-color: var(--gold); color: var(--gold); font-weight: 600; }
-  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-  .pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
-  .field { display: block; margin: 8px 0; } .field select, .field textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
-  summary { cursor: pointer; color: var(--dim); }
-</style>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/barlow-400-latin.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/barlow-700-latin.woff2" />
+<script>
+  try {
+    var saved = localStorage.getItem("contribute-theme");
+    var dark = saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  } catch (e) {
+    document.documentElement.dataset.theme = "light";
+  }
+</script>
+<link rel="stylesheet" href="/src/ui/contribute.css" />
 </head>
 <body>
-<h1>Add something to the game</h1>
-<p>Build a building, a room or a feature with Claude Code or Codex. <b>You only need one of them</b>, whichever you already have. You do not need to know how to code or use Git: your AI tool does that part. You need a laptop.</p>
-<p class="dim">Your work is a copy until one of the maintainers checks it and adds it, so you cannot break anything. <a href="/">Back to the game</a></p>
+<a class="skip-link" href="#steps">Skip to steps</a>
 
-<div class="pick" role="group" aria-label="Your computer"><span>I have a</span><button data-os="mac">Mac</button><button data-os="windows">Windows PC</button></div>
-<div class="pick" role="group" aria-label="Your AI tool, pick one"><span>I use (pick one)</span><button data-tool="claude">Claude Code</button><button data-tool="codex">Codex</button></div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/">
+      <img src="/favicon-32.png" alt="" width="28" height="28" />
+      <span class="brand-text">
+        <span class="brand-name">Vanderbilt Simulator</span>
+        <span class="brand-sep" aria-hidden="true">/</span>
+        <span class="brand-page">Contribute</span>
+      </span>
+    </a>
+    <div class="topbar-actions">
+      <a class="nav-link" href="/buildings/" aria-label="Building map">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+        <span class="nav-link-text">Building map</span>
+      </a>
+      <span class="top-progress" id="top-progress" aria-live="off">
+        <span class="top-progress-dot" aria-hidden="true"></span>
+        <span id="top-progress-text">0 of 7</span>
+      </span>
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme">
+        <svg class="icon theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="icon theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="topbar-meter" aria-hidden="true"><div class="topbar-meter-fill" id="topbar-meter-fill"></div></div>
+</header>
 
-<section class="step"><label><input type="checkbox" /><h2>1. Get your accounts</h2></label>
-  <ul>
-    <li>A free <a href="https://github.com/signup" target="_blank" rel="noopener">GitHub account</a>. That is where the game's code lives.</li>
-    <li data-for="claude">A paid <a href="https://claude.com/pricing" target="_blank" rel="noopener">Claude plan</a>. Claude Code comes with it. You do not need Codex.</li>
-    <li data-for="codex">A <a href="https://learn.chatgpt.com/docs/codex/cli" target="_blank" rel="noopener">ChatGPT plan that includes Codex</a>. You do not need Claude.</li>
-  </ul>
-  <p class="dim">It uses your own plan. Never give anyone your password or an API key, and never put one in the project. Nobody here will ask for it.</p>
-</section>
+<div class="shell">
+  <section class="hero" data-od-id="hero" aria-labelledby="hero-title">
+    <img class="hero-photo" src="/title/tour.jpg" alt="" />
+    <div class="hero-scrim" aria-hidden="true"></div>
+    <div class="hero-content">
+      <div class="hero-copy">
+        <p class="eyebrow">Contributor Guide</p>
+        <h1 id="hero-title">Add something to the game</h1>
+        <p class="hero-lead">Build a building, a room, or a feature with Claude Code or Codex. <strong>You only need one of them.</strong> No coding or Git experience required: your AI tool handles the commands while you check the result.</p>
+        <div class="hero-facts">
+          <span class="fact-chip">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>
+            Laptop required
+          </span>
+          <span class="fact-chip">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Safe copy until reviewed
+          </span>
+          <span class="fact-chip">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
+            7 guided steps
+          </span>
+        </div>
+      </div>
+      <div class="hero-cta-group">
+        <a class="btn-hero-primary" href="#step-1">
+          Start step 1
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="btn-hero-ghost" href="/buildings/">Browse open buildings</a>
+      </div>
+    </div>
+  </section>
 
-<section class="step"><label><input type="checkbox" /><h2>2. Install your AI tool</h2></label>
-  <p data-for="mac">Open the Terminal app (press Cmd and Space, type Terminal). Paste this and press Enter:</p>
-  <p data-for="windows">Open PowerShell from the Start menu. Paste this and press Enter:</p>
-  <div class="code" data-code="install"></div>
-  <p>Close that window, open a new one, and start it. The first time, it asks you to sign in.</p>
-  <div class="code" data-code="start"></div>
-</section>
+  <div class="workspace">
+    <aside class="sidebar" aria-label="Guide setup and progress">
+      <div class="rail-card" id="setup-card">
+        <p class="rail-label">Your setup</p>
+        <div class="picker-group">
+          <span class="picker-title" id="os-label">Computer</span>
+          <div class="segmented" role="group" aria-labelledby="os-label">
+            <button type="button" data-os="mac">Mac</button>
+            <button type="button" data-os="windows">Windows</button>
+          </div>
+        </div>
+        <div class="picker-group">
+          <span class="picker-title" id="tool-label">AI tool (pick one)</span>
+          <div class="segmented" role="group" aria-labelledby="tool-label">
+            <button type="button" data-tool="claude">Claude Code</button>
+            <button type="button" data-tool="codex">Codex</button>
+          </div>
+        </div>
+        <p class="setup-note" id="setup-summary">Showing Mac commands for Claude Code. Everything updates live.</p>
+      </div>
 
-<section class="step"><label><input type="checkbox" /><h2>3. Let it set up your computer</h2></label>
-  <p>Paste this into your AI tool. It installs what is missing and makes your own copy of the game. It asks before each step: read what it says, then allow it.</p>
-  <div class="code" data-code="setup"></div>
-  <details><summary>I would rather type the commands myself</summary><div class="code" data-code="manual"></div></details>
-</section>
+      <div class="rail-card nav-card">
+        <div class="progress-head">
+          <p class="rail-label" style="margin:0">Progress</p>
+          <span class="progress-count" id="rail-progress-text">0 of 7</span>
+        </div>
+        <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="rail-progress-fill"></div></div>
+        <nav aria-label="Contribution steps">
+          <p class="nav-phase">Setup</p>
+          <ul class="step-nav-list">
+            <li><a class="step-nav-link" href="#step-1" data-nav="0"><span class="step-nav-dot"><span class="step-nav-num">1</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>Get your accounts</a></li>
+            <li><a class="step-nav-link" href="#step-2" data-nav="1"><span class="step-nav-dot"><span class="step-nav-num">2</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>Install your AI tool</a></li>
+            <li><a class="step-nav-link" href="#step-3" data-nav="2"><span class="step-nav-dot"><span class="step-nav-num">3</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>Set up your computer</a></li>
+          </ul>
+          <p class="nav-phase">Build</p>
+          <ul class="step-nav-list">
+            <li><a class="step-nav-link" href="#step-4" data-nav="3"><span class="step-nav-dot"><span class="step-nav-num">4</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>Say what you want to make</a></li>
+            <li><a class="step-nav-link" href="#step-5" data-nav="4"><span class="step-nav-dot"><span class="step-nav-num">5</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>Try it in the game</a></li>
+          </ul>
+          <p class="nav-phase">Ship</p>
+          <ul class="step-nav-list">
+            <li><a class="step-nav-link" href="#step-6" data-nav="5"><span class="step-nav-dot"><span class="step-nav-num">6</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>Send it to us</a></li>
+            <li><a class="step-nav-link" href="#step-7" data-nav="6"><span class="step-nav-dot"><span class="step-nav-num">7</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span>Answer the review</a></li>
+          </ul>
+        </nav>
+        <div class="rail-footer">
+          <button class="text-btn" id="reset-progress" type="button">Reset progress</button>
+          <a class="rail-mini-link" href="#rules">Rules</a>
+        </div>
+      </div>
 
-<section class="step"><label><input type="checkbox" /><h2>4. Say what you want to make</h2></label>
-  <p>Not sure? The <a href="/buildings/" target="_blank">building map</a> shows in red what nobody has worked on.</p>
-  <label class="field">I want to<select id="kind"></select></label>
-  <label class="field"><span id="what-label"></span><textarea id="what" rows="2" maxlength="600"></textarea></label>
-  <p>Close your AI tool (type <code>/exit</code>) and start it again inside the game's folder:</p>
-  <div class="code" data-code="open"></div>
-  <p>Then paste this. It tells everyone you are working on it, then starts building.</p>
-  <div class="code" data-code="make"></div>
-  <p class="dim">For a new feature, a maintainer has to say yes on your request first, so you do not spend your plan on something we cannot add. Buildings and fixes can start right away.</p>
-</section>
+      <div class="mobile-bar">
+        <span id="mobile-summary">Progress is saved in this browser.</span>
+        <button class="text-btn" id="reset-progress-mobile" type="button">Reset</button>
+      </div>
+    </aside>
 
-<section class="step"><label><input type="checkbox" /><h2>5. Try it in the game</h2></label>
-  <p>Your AI tool starts the game on your own computer at <a href="http://localhost:5173" target="_blank" rel="noopener">localhost:5173</a>. Go and look:</p>
-  <ul>
-    <li>Does it look like the real thing, from every side and up close?</li>
-    <li>Can you walk around it and up its steps without getting stuck?</li>
-    <li>Does anything flicker, float or slow the game down?</li>
-  </ul>
-  <p>Say what is wrong in your own words ("the roof is too flat", "the door faces the wrong way") and let it try again. Repeat until you like it.</p>
-</section>
+    <main class="steps-col" id="steps">
+      <div class="phase-head">
+        <p class="phase-kicker">Phase 1 · Setup</p>
+        <span class="phase-line" aria-hidden="true"></span>
+      </div>
 
-<section class="step"><label><input type="checkbox" /><h2>6. Send it to us</h2></label>
-  <div class="code" data-code="send"></div>
-  <p>It checks everything, shows you what will be sent, and opens a pull request: your request to add your work to the game. Drag your before and after screenshots into that page.</p>
-</section>
+      <div class="phase-steps">
+        <section class="step" id="step-1" data-od-id="step-1-accounts" data-step="0">
+          <label class="step-header">
+            <span class="step-check">
+              <input type="checkbox" aria-label="Mark step 1 complete: Get your accounts" />
+              <span class="step-badge" aria-hidden="true"><span class="step-badge-num">1</span><svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
+            </span>
+            <span class="step-title-wrap">
+              <h2>Get your accounts</h2>
+              <p class="step-summary">A free GitHub account plus one AI coding plan.</p>
+            </span>
+            <span class="step-status" aria-hidden="true">
+              <span class="status-next">Next</span>
+              <span class="status-done">Done</span>
+              <span class="status-todo">Step 1</span>
+            </span>
+          </label>
+          <div class="step-body">
+            <ul class="clean-list">
+              <li>
+                <span class="list-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
+                <span>A free <a href="https://github.com/signup" target="_blank" rel="noopener">GitHub account</a>. That is where the game's code lives.</span>
+              </li>
+              <li data-for="claude">
+                <span class="list-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
+                <span>A paid <a href="https://claude.com/pricing" target="_blank" rel="noopener">Claude plan</a>. Claude Code comes with it. You do not need Codex.</span>
+              </li>
+              <li data-for="codex">
+                <span class="list-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
+                <span>A <a href="https://learn.chatgpt.com/docs/codex/cli" target="_blank" rel="noopener">ChatGPT plan that includes Codex</a>. You do not need Claude.</span>
+              </li>
+            </ul>
+            <div class="callout">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span>It uses your own plan. Never give anyone your password or an API key, and never put one in the project. Nobody here will ask for it.</span>
+            </div>
+          </div>
+        </section>
 
-<section class="step"><label><input type="checkbox" /><h2>7. Answer the review</h2></label>
-  <p>A maintainer looks at every request by hand and often asks for a change or two. GitHub emails you. Open your AI tool in the game's folder and paste:</p>
-  <div class="code" data-code="review"></div>
-  <p>Once it is approved and merged, it is in the game for everyone a few minutes later.</p>
-</section>
+        <section class="step" id="step-2" data-od-id="step-2-install" data-step="1">
+          <label class="step-header">
+            <span class="step-check">
+              <input type="checkbox" aria-label="Mark step 2 complete: Install your AI tool" />
+              <span class="step-badge" aria-hidden="true"><span class="step-badge-num">2</span><svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
+            </span>
+            <span class="step-title-wrap">
+              <h2>Install your AI tool</h2>
+              <p class="step-summary">Run one command to install, then sign in once.</p>
+            </span>
+            <span class="step-status" aria-hidden="true">
+              <span class="status-next">Next</span>
+              <span class="status-done">Done</span>
+              <span class="status-todo">Step 2</span>
+            </span>
+          </label>
+          <div class="step-body">
+            <p data-for="mac">Open the Terminal app (press <strong>Cmd</strong> and <strong>Space</strong>, type <code>Terminal</code>). Paste this and press Enter:</p>
+            <p data-for="windows">Open <strong>PowerShell</strong> from the Start menu. Paste this and press Enter:</p>
+            <div class="code-card" data-code="install"></div>
+            <p>Close that window, open a new one, and start it. The first time, it asks you to sign in.</p>
+            <div class="code-card" data-code="start"></div>
+          </div>
+        </section>
 
-<section class="step"><h2>Rules, briefly</h2>
-  <ul>
-    <li>One building or one feature at a time.</li>
-    <li>No real people, no weapons, nothing mean.</li>
-    <li>Do not copy other people's models, pictures or sounds.</li>
-    <li>By sending your work you agree to the <a href="https://github.com/LeoDavynci/VanderbiltSimulator/blob/main/CONTRIBUTING.md#terms" target="_blank" rel="noopener">contribution terms</a>.</li>
-  </ul>
-  <p class="dim">Stuck? Tell your AI tool "I am stuck" and paste what you see, or <a href="https://github.com/LeoDavynci/VanderbiltSimulator/issues" target="_blank" rel="noopener">ask on GitHub</a>.</p>
-</section>
+        <section class="step" id="step-3" data-od-id="step-3-setup" data-step="2">
+          <label class="step-header">
+            <span class="step-check">
+              <input type="checkbox" aria-label="Mark step 3 complete: Set up your computer" />
+              <span class="step-badge" aria-hidden="true"><span class="step-badge-num">3</span><svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
+            </span>
+            <span class="step-title-wrap">
+              <h2>Let it set up your computer</h2>
+              <p class="step-summary">It installs missing tools and makes your own copy of the game.</p>
+            </span>
+            <span class="step-status" aria-hidden="true">
+              <span class="status-next">Next</span>
+              <span class="status-done">Done</span>
+              <span class="status-todo">Step 3</span>
+            </span>
+          </label>
+          <div class="step-body">
+            <p>Paste this into your AI tool. It asks before each step: read what it says, then allow it.</p>
+            <div class="code-card" data-code="setup"></div>
+            <details class="manual-details">
+              <summary>
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                I would rather type the commands myself
+              </summary>
+              <div class="code-card" data-code="manual"></div>
+            </details>
+          </div>
+        </section>
+      </div>
+
+      <div class="phase-head">
+        <p class="phase-kicker">Phase 2 · Build</p>
+        <span class="phase-line" aria-hidden="true"></span>
+      </div>
+
+      <div class="phase-steps">
+        <section class="step" id="step-4" data-od-id="step-4-choose" data-step="3">
+          <label class="step-header">
+            <span class="step-check">
+              <input type="checkbox" aria-label="Mark step 4 complete: Say what you want to make" />
+              <span class="step-badge" aria-hidden="true"><span class="step-badge-num">4</span><svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
+            </span>
+            <span class="step-title-wrap">
+              <h2>Say what you want to make</h2>
+              <p class="step-summary">Build a custom prompt and start inside the game folder.</p>
+            </span>
+            <span class="step-status" aria-hidden="true">
+              <span class="status-next">Next</span>
+              <span class="status-done">Done</span>
+              <span class="status-todo">Step 4</span>
+            </span>
+          </label>
+          <div class="step-body">
+            <p>Not sure what to pick? The <a href="/buildings/" target="_blank">building map</a> shows in red what nobody has worked on yet.</p>
+
+            <fieldset class="kind-fieldset">
+              <legend>I want to</legend>
+              <div class="kind-grid" id="kind-grid" role="group" aria-label="Contribution type"></div>
+            </fieldset>
+
+            <div class="callout ok" id="approval-note">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
+              <span id="approval-text">Buildings, interiors, and bug fixes can start right away.</span>
+            </div>
+
+            <div class="field">
+              <div class="field-top">
+                <label for="what" id="what-label">Which building?</label>
+                <span class="char-count" id="char-count" aria-live="off">0 / 600</span>
+              </div>
+              <textarea id="what" rows="2" maxlength="600"></textarea>
+            </div>
+
+            <p>Close your AI tool (type <code>/exit</code>) and start it again inside the game's folder:</p>
+            <div class="code-card" data-code="open"></div>
+            <p>Then paste this. It tells everyone you are working on it, then starts building.</p>
+            <div class="code-card" data-code="make"></div>
+          </div>
+        </section>
+
+        <section class="step" id="step-5" data-od-id="step-5-try" data-step="4">
+          <label class="step-header">
+            <span class="step-check">
+              <input type="checkbox" aria-label="Mark step 5 complete: Try it in the game" />
+              <span class="step-badge" aria-hidden="true"><span class="step-badge-num">5</span><svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
+            </span>
+            <span class="step-title-wrap">
+              <h2>Try it in the game</h2>
+              <p class="step-summary">Walk around your change locally and describe anything to fix.</p>
+            </span>
+            <span class="step-status" aria-hidden="true">
+              <span class="status-next">Next</span>
+              <span class="status-done">Done</span>
+              <span class="status-todo">Step 5</span>
+            </span>
+          </label>
+          <div class="step-body">
+            <p>Your AI tool starts the game on your computer at <a href="http://localhost:5173" target="_blank" rel="noopener">localhost:5173</a>. Check a few things in person:</p>
+            <ul class="clean-list">
+              <li>
+                <span class="list-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></span>
+                <span>Does it look like the real thing, from every side and up close?</span>
+              </li>
+              <li>
+                <span class="list-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span>
+                <span>Can you walk around it and up its steps without getting stuck?</span>
+              </li>
+              <li>
+                <span class="list-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+                <span>Does anything flicker, float, or slow the game down?</span>
+              </li>
+            </ul>
+            <p>Say what is wrong in plain words and let it try again. Repeat until you like it.</p>
+            <div class="example-quotes" aria-label="Example feedback phrases">
+              <span class="quote-chip">"The roof is too flat"</span>
+              <span class="quote-chip">"The door faces the wrong way"</span>
+              <span class="quote-chip">"The south steps feel too steep"</span>
+            </div>
+            <div class="callout">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span><strong>Multiplayer heads-up:</strong> <code>npm run dev</code> joins the live lobby when you press Play. To test solo, ask your AI tool to run the local relay or open <code>localhost:5173/?mp=ws://localhost:8788/ws</code> after starting it in <code>server/</code>.</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="phase-head">
+        <p class="phase-kicker">Phase 3 · Ship</p>
+        <span class="phase-line" aria-hidden="true"></span>
+      </div>
+
+      <div class="phase-steps">
+        <section class="step" id="step-6" data-od-id="step-6-send" data-step="5">
+          <label class="step-header">
+            <span class="step-check">
+              <input type="checkbox" aria-label="Mark step 6 complete: Send it to us" />
+              <span class="step-badge" aria-hidden="true"><span class="step-badge-num">6</span><svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
+            </span>
+            <span class="step-title-wrap">
+              <h2>Send it to us</h2>
+              <p class="step-summary">Run final checks and open a pull request with screenshots.</p>
+            </span>
+            <span class="step-status" aria-hidden="true">
+              <span class="status-next">Next</span>
+              <span class="status-done">Done</span>
+              <span class="status-todo">Step 6</span>
+            </span>
+          </label>
+          <div class="step-body">
+            <div class="code-card" data-code="send"></div>
+            <p>It checks everything, shows you what will be sent, and opens a pull request: your request to add your work to the game.</p>
+            <div class="callout">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+              <span><strong>Remember screenshots:</strong> drag your before and after images right into the pull request page on GitHub when it opens.</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="step" id="step-7" data-od-id="step-7-review" data-step="6">
+          <label class="step-header">
+            <span class="step-check">
+              <input type="checkbox" aria-label="Mark step 7 complete: Answer the review" />
+              <span class="step-badge" aria-hidden="true"><span class="step-badge-num">7</span><svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
+            </span>
+            <span class="step-title-wrap">
+              <h2>Answer the review</h2>
+              <p class="step-summary">Apply maintainer feedback and watch it go live.</p>
+            </span>
+            <span class="step-status" aria-hidden="true">
+              <span class="status-next">Next</span>
+              <span class="status-done">Done</span>
+              <span class="status-todo">Step 7</span>
+            </span>
+          </label>
+          <div class="step-body">
+            <p>A maintainer looks at every request by hand and often asks for a change or two. GitHub emails you. Open your AI tool in the game's folder and paste:</p>
+            <div class="code-card" data-code="review"></div>
+            <p>Once it is approved and merged, it is in the game for everyone a few minutes later.</p>
+          </div>
+        </section>
+      </div>
+
+      <section class="done-banner" id="done-banner" data-od-id="complete" hidden aria-live="polite">
+        <div class="done-emblem" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div class="done-copy">
+          <h2>All 7 steps checked off</h2>
+          <p>Thanks for helping build Vanderbilt Simulator. Go see your work in the live game once merged, or pick another spot on the building map.</p>
+          <div class="done-actions">
+            <a class="btn-solid" href="/">Play the game</a>
+            <a class="btn-outline" href="/buildings/">Find another building</a>
+            <button class="btn-outline" id="start-another" type="button">Start another contribution</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="rules-section" id="rules" data-od-id="rules" aria-labelledby="rules-heading">
+        <div class="rules-card">
+          <h2 id="rules-heading">Rules, briefly</h2>
+          <ul>
+            <li>One building or one feature at a time.</li>
+            <li>No real people, no weapons, nothing mean.</li>
+            <li>Do not copy other people's models, pictures, or sounds.</li>
+            <li>By sending your work you agree to the <a href="https://github.com/LeoDavynci/VanderbiltSimulator/blob/main/CONTRIBUTING.md#terms" target="_blank" rel="noopener">contribution terms</a>.</li>
+          </ul>
+        </div>
+        <div class="rules-card">
+          <h2>Stuck or unsure?</h2>
+          <p>Paste this into your AI tool along with what you see on screen. It can usually diagnose the issue right away.</p>
+          <div class="code-card" data-code="stuck"></div>
+          <p>Still blocked? <a href="https://github.com/LeoDavynci/VanderbiltSimulator/issues" target="_blank" rel="noopener">Ask on GitHub Issues</a> and a maintainer will help.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <span>Unofficial fan project · Map data © OpenStreetMap contributors</span>
+    <div class="footer-links">
+      <a href="/">Back to the game</a>
+      <a href="/buildings/">Building map</a>
+      <a href="https://github.com/LeoDavynci/VanderbiltSimulator/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Full CONTRIBUTING.md</a>
+    </div>
+  </footer>
+</div>
+
+<div class="sr-only" id="status" role="status" aria-live="polite" aria-atomic="true"></div>
 <script type="module" src="/src/ui/contributePage.ts"></script>
 </body>
 </html>
