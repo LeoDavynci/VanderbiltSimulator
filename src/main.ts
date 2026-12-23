@@ -4,7 +4,7 @@ import { betaGateController } from "./world/betaGates";
 import { groundSnowAt, isGroundSnowMaterial } from "./world/snowPlugin";
 import { isMountedHit, isSlapHit } from "./player/mountedStrike";
 import { EmoteWheel } from "./ui/emoteWheel";
-import { Color3, Color4, MeshBuilder, StandardMaterial, Vector3 } from "@babylonjs/core";
+import { Color3, Color4, MeshBuilder, StandardMaterial } from "@babylonjs/core";
 import { chunkOf } from "../shared/coords";
 import { chunkKey } from "./world/chunkStreamer";
 import { inParkClearing, parkPlaces } from "../shared/centennialPark";
@@ -397,6 +397,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   others: withSpecials,
   race: { view: () => race.view, route: () => raceRoute.current, refresh: () => race.refresh(), me: () => (net.online ? net.name : null) },
   kicks: { board: () => fieldGoal.board, top: () => fieldGoal.top, refresh: () => net.askKicks(), me: () => (net.online ? net.name : "You") },
+  discs: { board: () => discGolf?.board ?? [], refresh: () => net.askDiscs() },
   me: () => (net.online ? net.name : null),
   meId: () => net.id,
   npcRoutes: () => (myNpc ? { stand: (b) => myNpc!.standAt(b), route: (a, b) => myNpc!.routeBetween(a, b) } : null),
@@ -657,17 +658,16 @@ async function prepareWorld(): Promise<void> {
     // Disc golf on Alumni Lawn: a gold halo where a round starts, and a light over the target.
     const G = CONFIG.discGolf, lawn = ways.find((w) => w.kind === "lawn" && w.area && pointInPolygon(G.tee.x, G.tee.z, w.points));
     if (lawn) {
-      const open = (x: number, z: number): boolean => builtFloor(x, z) === -Infinity && !map?.insideBuilding(x, z);
       const golf = discGolf = game.add(new DiscGolf(scene, game.events, input, walker, {
         allowed: freeToPlay,
         talking: () => walker.talkingTo !== null,
         floorAt: (x, z) => net.floorAt(x, z),
-        lawn: {
-          poly: lawn.points,
-          clear: (x, z, r) => { const q = colliders.resolve(x, z, r, groundAt(x, z)); return q.x === x && q.z === z && open(x, z) && open(x + r, z) && open(x - r, z) && open(x, z + r) && open(x, z - r); },
-          sight: (a, b) => { const d = Math.hypot(b.x - a.x, b.z - a.z), y = groundAt(a.x, a.z) + 1.2; return !colliders.rayHit({ x: a.x, y, z: a.z }, new Vector3((b.x - a.x) / d, (groundAt(b.x, b.z) + 1.2 - y) / d, (b.z - a.z) / d), d, G.spawn.sightSide, 1); },
-        },
-        post: (p, r, people) => {
+        lawn: lawn.points,
+        me: () => (net.online ? net.name : null),
+        begin: () => net.askDiscs(true),
+        post: (throws) => net.postDiscs(throws),
+        record: (text) => chat?.system(text),
+        blocked: (p, r, people) => {
           if (!people && colliders.clear(p.x, p.z, r, p.y)) return null;
           const q = colliders.resolve(p.x, p.z, r, p.y, people), x = q.x - p.x, z = q.z - p.z, depth = Math.hypot(x, z);
           return depth > 1e-6 ? { x: x / depth, y: 0, z: z / depth, depth } : null;
@@ -676,6 +676,7 @@ async function prepareWorld(): Promise<void> {
       const lit = (get: () => { x: number; z: number } | null, style: typeof G.halo | typeof G.beam, up: number) => game.add(new WaypointBeacon(scene, { get current() { const at = get(); return at && { x: at.x, z: at.z, name: null }; } }, (x, z) => net.floorAt(x, z) + up, () => !walker.indoors, style));
       lit(() => golf.halo, G.halo, 0);
       lit(() => golf.target, G.beam, G.beamUp);
+      net.onDiscBoard = (board, record) => golf.receive(board, record);
       game.events.on("discGolf", ({ what, speed }) => {
         if (what === "throw") return sportAudio.whoosh(speed);
         if (what === "ground") return sportAudio.turf(speed);

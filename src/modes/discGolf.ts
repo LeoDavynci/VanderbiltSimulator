@@ -2,6 +2,7 @@
 import { CONFIG } from "../core/config";
 import { signedDistToFootprint } from "../props/treeClearance";
 import type { Hit } from "../sim/ballPhysics";
+import { seeded } from "../net/race";
 import type { V3 } from "./snow";
 
 const K = CONFIG.discGolf, T = K.targets;
@@ -65,7 +66,7 @@ export function meet(kind: TargetKind, at: { x: number; y: number; z: number; ya
   return { hit, solid: solid && turned(at.yaw, solid) };
 }
 
-/** Points for a hit: the meters it flew, split over the throws it took. */
+/** Points for a hit: the meters, split over the throws it took. */
 export const points = (meters: number, throws: number): number => Math.max(1, Math.round(meters / Math.max(1, throws)));
 
 /** The order of the targets: every kind once before any comes back, and never the same one twice running. */
@@ -76,28 +77,22 @@ export function dealKinds(rng: () => number, last: TargetKind | null): TargetKin
   return deck;
 }
 
-export interface Lawn {
-  poly: readonly (readonly [number, number])[];
-  /** Open grass all around this spot: no trunk, path, bench, wall or person within r. */
-  clear(x: number, z: number, r: number): boolean;
-  /** Nothing in the way of a throw from one place to the other. */
-  sight(from: { x: number; z: number }, to: { x: number; z: number }): boolean;
+export interface CourseSpot { kind: TargetKind; x: number; z: number; yaw: number }
+
+/** The day's nine targets, in order: the same for everyone, and worked out by the relay too. */
+export function dailyCourse(day: string): CourseSpot[] {
+  const rng = seeded(`disc ${day}`), S = K.spawn, xs = S.field.map((p) => p[0]), zs = S.field.map((p) => p[1]), x0 = Math.min(...xs), z0 = Math.min(...zs), kinds: TargetKind[] = [], out: CourseSpot[] = [];
+  while (kinds.length < K.round) kinds.push(...dealKinds(rng, kinds.at(-1) ?? null));
+  while (out.length < K.round) {
+    const x = Math.round((x0 + rng() * (Math.max(...xs) - x0)) * 10) / 10, z = Math.round((z0 + rng() * (Math.max(...zs) - z0)) * 10) / 10, d = Math.hypot(x - K.tee.x, z - K.tee.z), last = out.at(-1);
+    if (d < S.nearM || d > S.farM || signedDistToFootprint(x, z, S.field) > 0 || (last && Math.hypot(x - last.x, z - last.z) < S.apartM)) continue;
+    out.push({ kind: kinds[out.length]!, x, z, yaw: Math.atan2(K.tee.x - x, K.tee.z - z) });
+  }
+  return out;
 }
 
-/** Where the next target goes: open lawn a fair throw from the player, with a clear way to it when there is one. Null when the lawn is full. */
-export function findSpot(lawn: Lawn, from: { x: number; z: number }, kind: TargetKind, rng: () => number): { x: number; z: number; yaw: number } | null {
-  const S = K.spawn, r = kind === "chair" ? S.clearM + T.chair.track : S.clearM, xs = lawn.poly.map((p) => p[0]), zs = lawn.poly.map((p) => p[1]);
-  const x0 = Math.min(...xs), z0 = Math.min(...zs), w = Math.max(...xs) - x0, h = Math.max(...zs) - z0;
-  let hidden: { x: number; z: number; yaw: number } | null = null;
-  for (let i = 0; i < S.tries; i++) {
-    const x = x0 + rng() * w, z = z0 + rng() * h, d = Math.hypot(x - from.x, z - from.z);
-    if (d < S.nearM || d > S.farM || signedDistToFootprint(x, z, lawn.poly) > -r || !lawn.clear(x, z, r)) continue;
-    const spot = { x, z, yaw: Math.atan2(from.x - x, from.z - z) };
-    if (lawn.sight(from, spot)) return spot;
-    hidden ??= spot;
-  }
-  return hidden;
-}
+/** What a target is worth: its meters from the tee, split over the throws. */
+export const holePoints = (spot: { x: number; z: number }, throws: number): number => points(Math.hypot(spot.x - K.tee.x, spot.z - K.tee.z), throws);
 
 /** Which way to turn for something, from a yaw: down is behind. */
 export function bearing(yaw: number, from: { x: number; z: number }, to: { x: number; z: number }): "" | "↓" | "←" | "→" {

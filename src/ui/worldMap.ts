@@ -12,6 +12,7 @@ import { strokeRoute } from "./routeDraw";
 import { SPORT_MARKS } from "./sportMarks";
 import type { RaceView } from "../systems/dailyRace";
 import { raceName, standings } from "../net/race";
+import type { DiscScore } from "../net/discBoard";
 import { formatPoints, kickStandings, type KickScore } from "../net/kickBoard";
 import { formatTime } from "../modes/run";
 import { entranceStand, formatDistance } from "./waypointMath";
@@ -57,6 +58,8 @@ export interface WorldMapHost {
   waypoint: WaypointAccess;
   /** Field goals, under the races: the best visit ever and today's points. */
   kicks?: { board(): readonly KickScore[]; top(): KickScore | null; refresh(): void; me(): string };
+  /** Disc golf, under those: today's best rounds. */
+  discs?: { board(): readonly DiscScore[]; refresh(): void };
   /** Today's race: marked in green, with its leaderboard down the left side. */
   race?: { view(): RaceView | null; route(): RouteView | null; refresh(): void; me(): string | null };
   close: () => void;
@@ -125,7 +128,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     };
     let shown = "";
     const fill = (): void => {
-      const r = host.race!.view(), me = host.race!.me(), kicks = host.kicks?.board(), top = host.kicks?.top(), text = JSON.stringify([r, me, kicks, top]);
+      const r = host.race!.view(), me = host.race!.me(), kicks = host.kicks?.board(), top = host.kicks?.top(), discs = host.discs?.board() ?? [], text = JSON.stringify([r, me, kicks, top, discs]);
       panel.hidden = !r && !kicks;
       if (text === shown) return;
       shown = text;
@@ -157,9 +160,20 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
         el("span", "", formatPoints(e.pts), row);
       }
       if (!kicks.length) el("div", "u-sub", "No points yet", box);
+      if (!host.discs) return;
+      const golf = el("div", "u-race-run", "", list);
+      el("b", "", "Disc golf", golf);
+      el("div", "u-race-from", "Alumni Lawn, best round today", golf);
+      for (const e of kickStandings(discs, self)) {
+        const row = el("div", e.name === self ? "u-race-rank u-race-me" : "u-race-rank", "", golf);
+        el("span", "", `${e.rank}. ${e.name}`, row);
+        el("span", "", `${formatPoints(e.pts)} in ${formatTime(e.sec)}`, row);
+      }
+      if (!discs.length) el("div", "u-sub", "No rounds yet", golf);
     };
     host.race.refresh();
     host.kicks?.refresh();
+    host.discs?.refresh();
     fill();
     let seen = false; // the map is built before it is attached
     const live = setInterval(() => { if (wrap.isConnected) { seen = true; fill(); } else if (seen) clearInterval(live); }, 500);

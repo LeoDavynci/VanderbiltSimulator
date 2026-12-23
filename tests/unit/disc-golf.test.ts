@@ -5,7 +5,10 @@ import { CONFIG } from "../../src/core/config";
 import { EventBus } from "../../src/core/events";
 import { Input } from "../../src/core/input";
 import { defaultSave } from "../../src/core/save";
-import { bearing, dealKinds, findSpot, KINDS, meet, points, type DiscView, type Lawn, type TargetKind } from "../../src/modes/discGolf";
+import { bearing, dailyCourse, dealKinds, holePoints, KINDS, meet, points, type DiscView, type TargetKind } from "../../src/modes/discGolf";
+import { addRound, roundCounts, roundPoints, type DiscScore } from "../../src/net/discBoard";
+import { parseDiscOut, parseServerMsg } from "../../src/net/protocol";
+import { signedDistToFootprint } from "../../src/props/treeClearance";
 import type { V3 } from "../../src/modes/snow";
 import { followHand, gripHand, pulled, wound } from "../../src/player/discPose";
 import { FixedStep } from "../../src/player/fixedStep";
@@ -102,16 +105,51 @@ describe("the targets", () => {
   });
   const file = "public/world/paths.json", ways = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { kind: string; area?: boolean; points: [number, number][] }[]) : [];
   const lawn = ways.find((w) => w.kind === "lawn" && w.area && pointInPolygon(K.tee.x, K.tee.z, w.points));
-  it.skipIf(!lawn)("go up on Alumni Lawn, away from its edge and from anything in the way", () => {
-    const rng = mulberry32(1), tree = { x: -100, z: -70 }, L: Lawn = { poly: lawn!.points, clear: (x, z, r) => Math.hypot(x - tree.x, z - tree.z) > r + 1, sight: () => true };
-    for (let i = 0; i < 100; i++) {
-      const s = findSpot(L, K.tee, KINDS[i % KINDS.length]!, rng)!, d = Math.hypot(s.x - K.tee.x, s.z - K.tee.z);
-      expect(pointInPolygon(s.x, s.z, lawn!.points)).toBe(true);
-      expect(d).toBeGreaterThanOrEqual(K.spawn.nearM);
-      expect(d).toBeLessThanOrEqual(K.spawn.farM);
-      expect(Math.hypot(s.x - tree.x, s.z - tree.z)).toBeGreaterThan(K.spawn.clearM + 1);
+  const days = Array.from({ length: 60 }, (_, i) => new Date(Date.UTC(2026, 11, 1 + i)).toISOString().slice(0, 10));
+  it("are the same all day for everyone, and new the next day", () => {
+    expect(dailyCourse(days[0]!)).toEqual(dailyCourse(days[0]!));
+    expect(dailyCourse(days[0]!)).not.toEqual(dailyCourse(days[1]!));
+    for (const day of days) {
+      const c = dailyCourse(day);
+      expect(c).toHaveLength(K.round);
+      expect(new Set(c.map((s) => s.kind)).size).toBe(KINDS.length);
+      c.forEach((s, i) => { const d = Math.hypot(s.x - K.tee.x, s.z - K.tee.z); expect(d >= K.spawn.nearM && d <= K.spawn.farM && s.kind !== c[i - 1]?.kind).toBe(true); });
     }
-    expect(findSpot({ ...L, clear: () => false }, K.tee, "bin", rng)).toBeNull();
+  });
+  it.skipIf(!lawn)("go up on Alumni Lawn with room around them, clear of its trees", () => {
+    const { trees } = JSON.parse(readFileSync("public/world/trees.json", "utf8")) as { trees: ({ x: number; z: number } | number[])[] };
+    const at = trees.map((t) => (Array.isArray(t) ? { x: t[0]!, z: t[1]! } : t));
+    expect(at.every((t) => Number.isFinite(t.x) && Number.isFinite(t.z))).toBe(true);
+    for (const day of days) for (const s of dailyCourse(day)) {
+      expect(signedDistToFootprint(s.x, s.z, lawn!.points), `${day} ${s.x} ${s.z}`).toBeLessThan(-4.5);
+      expect(Math.min(...at.map((t) => Math.hypot(t.x - s.x, t.z - s.z)))).toBeGreaterThan(4.5);
+    }
+  });
+});
+
+describe("the day's board", () => {
+  const day = "2026-12-23", nine = (n: number): number[] => Array<number>(K.round).fill(n), tee = { x: K.tee.x, z: K.tee.z };
+  it("scores a round from its throws, and takes it only from the ring after a believable time", () => {
+    expect(roundPoints(day, nine(1))).toBe(dailyCourse(day).reduce((a, s) => a + holePoints(s, 1), 0));
+    expect(roundPoints(day, nine(2))).toBeLessThan(roundPoints(day, nine(1)));
+    expect(roundCounts(nine(1), 40, tee)).toBe(true);
+    expect(roundCounts(nine(1), 20, tee)).toBe(false);
+    expect(roundCounts(nine(5), 40, tee)).toBe(false);
+    expect(roundCounts(nine(1), 40, { x: 0, z: 0 })).toBe(false);
+    expect(roundCounts(nine(1), 40, null)).toBe(false);
+  });
+  it("keeps one best round a name, points first and then time", () => {
+    let b: DiscScore[] = [];
+    for (const [name, pts, sec] of [["Ann", 200, 90], ["Bo", 250, 80], ["Cy", 250, 70], ["Ann", 180, 40], ["Bo", 250, 60]] as const) b = addRound(b, { name, pts, sec });
+    expect(b.map((e) => [e.name, e.pts, e.sec])).toEqual([["Bo", 250, 60], ["Cy", 250, 70], ["Ann", 200, 90]]);
+  });
+  it("drops malformed messages", () => {
+    expect(parseDiscOut(JSON.stringify({ t: "disc", throws: nine(1) }))).toEqual({ t: "disc", throws: nine(1) });
+    expect(parseDiscOut('{"t":"dask","start":true}')).toEqual({ t: "dask", start: true });
+    for (const throws of [nine(0), nine(1.5), nine(100), [1], "x", undefined]) expect(parseDiscOut(JSON.stringify({ t: "disc", throws }))).toBeNull();
+    const board = [{ name: "Ann", pts: 5, sec: 60 }];
+    expect(parseServerMsg(JSON.stringify({ t: "dboard", board, record: true }))).toEqual({ t: "dboard", board, record: true });
+    expect(parseServerMsg(JSON.stringify({ t: "dboard", board: [{ name: "Ann", pts: 5 }] }))).toBeNull();
   });
 });
 
@@ -143,12 +181,12 @@ function game() {
   ground.position.set(K.tee.x, 0, K.tee.z);
   ground.computeWorldMatrix(true);
   const input = new Input(canvas), walker = new Walker(scene, input, { x: K.tee.x, y: 0.1, z: K.tee.z }), events = new EventBus(), save = defaultSave();
-  const state = { view: null as DiscView | null, prompt: "", allowed: true, told: [] as string[] };
+  const state = { view: null as DiscView | null, prompt: "", allowed: true, told: [] as string[], posted: [] as number[][] };
   events.on("discView", ({ view }) => { state.view = view; });
   events.on("activityPrompt", ({ text }) => { state.prompt = text; });
   events.on("discGolf", ({ what }) => { state.told.push(what); });
   const box = ([[-80, -80], [80, -80], [80, 80], [-80, 80]] as const).map(([x, z]) => [x + K.tee.x, z + K.tee.z] as const);
-  const golf = new DiscGolf(scene, events, input, walker, { allowed: () => state.allowed, talking: () => false, floorAt: () => 0, lawn: { poly: box, clear: () => true, sight: () => true }, post: () => null }, save, mulberry32(4));
+  const golf = new DiscGolf(scene, events, input, walker, { allowed: () => state.allowed, talking: () => false, floorAt: () => 0, lawn: box, me: () => "Me", begin: () => { state.told.push("begin"); }, post: (throws) => { state.posted.push([...throws]); }, record: () => {}, blocked: () => null }, save, mulberry32(4));
   const send = (type: string, more: object): void => { keyboard.dispatchEvent(Object.assign(new Event(type), { preventDefault: () => {} }, more)); };
   const until = (done: () => boolean, max = 20): number => { let t = 0; for (; t < max && !done(); t += 1 / 60) { scene.incrementRenderId(); walker.update(1 / 60); golf.update(1 / 60); } return t; };
   const tap = (code: string): void => { send("keydown", { code }); send("keyup", { code }); until(() => false, 0.05); };
@@ -170,7 +208,7 @@ describe("disc golf activity", () => {
       expect(g.golf.halo).toBeNull();
       expect(g.golf.target).not.toBeNull();
       toss(g, 0.05); // a tap is not a throw
-      expect(g.state.told).toEqual(["pop"]);
+      expect(g.state.told).toEqual(["begin", "pop"]);
       toss(g, 0.8);
       g.until(() => false, 0.3);
       expect(g.state.told).toContain("throw");
@@ -191,6 +229,19 @@ describe("disc golf activity", () => {
       g.until(() => inside.state === "away" && (inside.disc.touched || inside.disc.state === "rest"));
       expect(end!.z === K.tee.z).toBe(false);
       expect(apart(inside.disc.p, end!)).toBeLessThan(1);
+    } finally { g.end(); }
+  });
+  it("posts the throws of a round once the ninth target is hit, keeps the best of the day and ends", () => {
+    const g = game();
+    try {
+      g.tap("KeyE"); g.until(() => false, 1);
+      const inside = g.golf as unknown as { throws: number; hitT: number; targets: { kind: TargetKind | null }; hit(kind: TargetKind): void };
+      for (let n = 1; n <= K.round; n++) { g.until(() => inside.targets.kind !== null && inside.hitT < 0); inside.throws = n === 3 ? 2 : 1; inside.hit(inside.targets.kind!); g.until(() => inside.hitT < 0 || !g.golf.playing); }
+      const throws = [1, 1, 2, 1, 1, 1, 1, 1, 1];
+      expect(g.state.posted).toEqual([throws]);
+      expect(g.save.discDay!.pts).toBe(roundPoints(g.save.discDay!.day, throws));
+      expect(g.golf.playing).toBe(false);
+      expect(g.golf.halo).not.toBeNull();
     } finally { g.end(); }
   });
   it("ends on L, Esc and when the player is busy, and gives the legs and the mouse back", () => {

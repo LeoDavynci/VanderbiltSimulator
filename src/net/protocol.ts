@@ -1,6 +1,7 @@
 import { cleanTagGame, type TagGame } from "./tag";
 import type { V3 } from "../modes/snow";
 import type { Kick, KickScore } from "./kickBoard";
+import { cleanThrows, type DiscScore } from "./discBoard";
 import { RACE_MAX_SEC, RACE_MIN_SEC, type RaceTime } from "./race";
 import { MOUNTED_KICK, MOUNTED_STRIKES, type MountedStrike } from "../player/mountedStrike";
 import { EMOTES, type Emote } from "../player/emotes";
@@ -244,7 +245,19 @@ export function parseKickOut(text: string): KickOut | null {
   } catch { return null; }
 }
 
-export type ServerMsg = KickBoard | RaceBoard | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState;
+/** Disc golf: ask for today's board, or tell the relay a round began (start) or how many throws each target of a finished one took. It works out the points and the time itself. */
+export type DiscOut = { t: "dask"; start?: true } | { t: "disc"; throws: number[] };
+export interface DiscBoard { t: "dboard"; board: DiscScore[]; record?: true } // record: the first of them was set just now
+export function parseDiscOut(text: string): DiscOut | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; start?: unknown; throws?: unknown };
+    if (m.t === "dask") return { t: "dask", ...(m.start === true ? { start: true as const } : {}) };
+    const throws = m.t === "disc" ? cleanThrows(m.throws) : null;
+    return throws && { t: "disc", throws };
+  } catch { return null; }
+}
+
+export type ServerMsg = DiscBoard | KickBoard | RaceBoard | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState;
 export type SeatOut = { t: "board"; to: number } | { t: "unboard" };
 
 export function parseSeatOut(text: string): SeatOut | null {
@@ -396,6 +409,11 @@ export function parseServerMsg(text: string): ServerMsg | null {
     if (m.t === "kboard") {
       const rows = m.board as Partial<KickScore>[], score = (e: Partial<KickScore> | null | undefined): KickScore | null => (typeof e?.name === "string" && finite(e.pts) ? { name: cleanName(e.name), pts: e.pts } : null);
       return Array.isArray(rows) && rows.every(score) ? { t: "kboard", board: rows.map((e) => score(e)!), top: score(m.top as Partial<KickScore> | null) } : null;
+    }
+    if (m.t === "dboard") {
+      const rows = m.board as Partial<DiscScore>[];
+      return Array.isArray(rows) && rows.every((e) => typeof e?.name === "string" && finite(e.pts) && finite(e.sec))
+        ? { t: "dboard", board: rows.map((e) => ({ name: cleanName(e.name), pts: e.pts!, sec: e.sec! })), ...(m.record === true ? { record: true as const } : {}) } : null;
     }
     if (m.t === "fsae") {
       const at = m.at as Partial<FsaeRest> | null;

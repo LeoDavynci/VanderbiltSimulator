@@ -3192,10 +3192,11 @@ export const CONFIG = {
       ground: { probe: 0.15, slopeMax: 0.7, rollLean: 0.95, rollSpeed: 3.5, restSpeed: 0.45, slideBelow: 3, skipKeep: 0.74, bounce: 0.5, skipKick: 0.12, flatten: 0.8, spinKeep: 0.75, friction: 5.5, settle: 7, spinDrag: 2.2,
         rollFall: 1.6, rollTip: 0.35, rollTurn: 9, rollDrag: 2.4, rollOver: 1.05, rollStop: 1.1, liftOff: 0.05, wall: 0.25, graze: 0.7, tip: 0.06, tipMax: 0.6 } },
     launch: { minSpeed: 6, maxSpeed: 20, spinPerSpeed: 3.9, nose: 0.02, loft: 0.09, maxTilt: 0.5 },
-    tee: { x: -88, z: -66 }, halo: { color: [1, 0.78, 0.2], height: 1.1, radius: 1.8, farWidth: 0, sink: 0.2 }, showM: 250, leaveM: 25, // where a round starts, and how far off the lawn ends it
+    tee: { x: -88, z: -66, r: 2.5 }, halo: { color: [1, 0.78, 0.2], height: 1.1, radius: 1.8, farWidth: 0, sink: 0.2 }, showM: 250, leaveM: 25, // where every throw is made from (r: how far from the middle still counts), and how far off the lawn ends a round
     beam: { color: [1, 0.85, 0.35], height: 9, radius: 0.22, farWidth: 0.004, sink: 0 }, beamUp: 3.4, // the light over the target
     round: 9, // targets
-    spawn: { nearM: 18, farM: 42, clearM: 2.2, tries: 400, sightSide: 0.7 }, // a target this far from the player and this clear of everything
+    // Where the day's targets go: this far from the tee and from the one before, inside field. Every spot in it was checked in the game: 5.7 m of open grass around it, enough for the chair to roll, and nothing between it and the tee.
+    spawn: { nearM: 18, farM: 42, apartM: 10, field: [[-133, -75], [-121, -99], [-109, -107], [-77, -107], [-77, -83], [-88, -66], [-101, -51], [-105, -43], [-121, -39], [-133, -51]] as [number, number][] },
     // Sizes of the targets: what is drawn is what the disc meets. farM: no part is further out than this. track: how far the chair rolls either way, at speed.
     targets: { farM: 3.2,
       basket: { r: 0.4, trayR: 0.42, trayY: 0.92, trayH: 0.2, bandY: 1.5, topY: 1.66, poleR: 0.035, catchR: 0.36, chains: 14, links: 9, inner: 0.09 },

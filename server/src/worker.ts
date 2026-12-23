@@ -8,6 +8,7 @@ import { ROOMS } from "../../src/net/lobby";
 import { accountOf, isAdmin, logChat, logRace } from "./chatLog";
 import { ADMIN_TRIES, expired, newBudget, REFUSED_MS, spend, SWEEP_MS, type Budget } from "./limits";
 import { addTime, atSpot, believable, dailyRoutes, raceDay, raceSpots, type RaceGround, type RaceTime } from "../../src/net/race";
+import { addRound, beats, roundCounts, roundPoints, type DiscScore } from "../../src/net/discBoard";
 import { addPoints, KICK_GAP_MS, kickCounts, scoreKick, type KickScore } from "../../src/net/kickBoard";
 import { censor, strike, type Record as Offences } from "./moderation";
 import { Feeds } from "./feeds";
@@ -16,7 +17,7 @@ import { BotLobby, idleCount } from "../../src/npc/botLobby";
 import { readFlatMap, type FlatMap } from "../../src/npc/flatMap";
 import campusBin from "./campus.bin";
 import { aboard, aboardAny, board, HELI_COUNT, HELI_RESPAWN_SEC, leave as heliLeave, padHeli, respawn, type HeliState } from "../../src/net/heli";
-import { BITE_HIT, cleanKey, cleanLook, cleanName, MAX_PLAYERS, PING, PONG, parseDisguiseOut, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSkyOut, parseSeatOut, parseRaceOut, parseKickOut, type KickOut, type KickBoard, parseTagOut, type TagOut, type TagState, type TagInvited, type TagRefused, type RaceOut, type RaceBoard, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type Disguise, type Fsae, type FsaeRest, type Heli, type Say, type Sky, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
+import { BITE_HIT, cleanKey, cleanLook, cleanName, MAX_PLAYERS, PING, PONG, parseDiscOut, parseDisguiseOut, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSkyOut, parseSeatOut, parseRaceOut, parseKickOut, type KickOut, type KickBoard, parseTagOut, type TagOut, type TagState, type TagInvited, type TagRefused, type RaceOut, type RaceBoard, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type DiscBoard, type DiscOut, type Disguise, type Fsae, type FsaeRest, type Heli, type Say, type Sky, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
 
 // ANY_ROOM is set only by `npm run dev`, so the tests can each have a room of their own.
 export interface Env { ROOM: DurableObjectNamespace; FEEDS: DurableObjectNamespace; JOINS: RateLimit; READS: RateLimit; ANY_ROOM?: string }
@@ -24,7 +25,7 @@ export { Feeds };
 const feeds = (env: Env, path: string) => env.FEEDS.get(env.FEEDS.idFromName("daily")).fetch(`https://feeds${path}`);
 const CORS = { "access-control-allow-origin": "*" }; // the game page is on another origin
 let campus: FlatMap | null = null; // read once, when the first fake player is needed
-interface Player { bots: boolean; id: number; key: string | null; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; budget: Budget; admin: { token: string; ok: Promise<boolean> } | null; adminTries: number; leftStart: number[]; atFinish: boolean[]; at: { x: number; z: number } | null; kickAt: number; greens: number; visit: number } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0. leftStart: when they were last at the start of each daily race, not in a car (ms), or 0. at: where they last were on foot. greens: field goals in a row on green. visit: points since they last started kicking
+interface Player { bots: boolean; id: number; key: string | null; name: string; look: object | null; disguise: Disguise; hi: boolean; social: boolean; mobile: boolean; ride: 0 | 1 | 2 | 3; squirrel: boolean; seat: number; sayAt: number; snowAt: number; budget: Budget; admin: { token: string; ok: Promise<boolean> } | null; adminTries: number; leftStart: number[]; atFinish: boolean[]; at: { x: number; z: number } | null; kickAt: number; greens: number; visit: number; discAt: number } // ride: what they are riding, from their poses. seat: id of the driver they sit with, or 0. leftStart: when they were last at the start of each daily race, not in a car (ms), or 0. at: where they last were on foot. greens: field goals in a row on green. visit: points since they last started kicking. discAt: when their round of disc golf began (ms), or 0
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -91,13 +92,13 @@ export class Room implements DurableObject {
       return Response.json({ online: this.players.size + bots, max: MAX_PLAYERS + bots } satisfies Status); // fake players take nobody's place
     }
     const key = cleanKey(url.searchParams.get("key"));
-    let leftStart: number[] = [], greens = 0, visit = 0;
-    if (key) for (const [s, p] of this.players) if (p.key === key) { leftStart = p.leftStart; greens = p.greens; visit = p.visit; this.drop(s, p); try { s.close(); } catch { /* already gone */ } } // the same player again: their old connection is dead, whether or not we heard
+    let leftStart: number[] = [], greens = 0, visit = 0, discAt = 0;
+    if (key) for (const [s, p] of this.players) if (p.key === key) { leftStart = p.leftStart; greens = p.greens; visit = p.visit; discAt = p.discAt; this.drop(s, p); try { s.close(); } catch { /* already gone */ } } // the same player again: their old connection is dead, whether or not we heard
     if (this.players.size >= MAX_PLAYERS) return new Response("room full", { status: 503 });
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     server.accept();
     server.binaryType = "arraybuffer"; // newer compatibility dates default to Blob
-    const player: Player = { bots: url.searchParams.get("bots") === "1", id: this.freeId(), key, name: "Student", look: null, disguise: null, hi: false, social: false, mobile: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0, budget: newBudget(Date.now()), admin: null, adminTries: 0, leftStart, atFinish: [], at: null, kickAt: 0, greens, visit };
+    const player: Player = { bots: url.searchParams.get("bots") === "1", id: this.freeId(), key, name: "Student", look: null, disguise: null, hi: false, social: false, mobile: false, ride: 0, squirrel: false, seat: 0, sayAt: 0, snowAt: 0, budget: newBudget(Date.now()), admin: null, adminTries: 0, leftStart, atFinish: [], at: null, kickAt: 0, greens, visit, discAt };
     this.players.set(server, player);
     this.sweeper ??= setInterval(() => this.sweep(), SWEEP_MS);
     this.ids.add(player.id);
@@ -153,6 +154,8 @@ export class Room implements DurableObject {
       if (race) { if (me.hi) void this.race(from, me, race); return; }
       const kick = parseKickOut(data);
       if (kick) { if (me.hi) void this.kick(from, me, kick); return; }
+      const disc = parseDiscOut(data);
+      if (disc) { if (me.hi) void this.disc(from, me, disc); return; }
       const snow = parseSnowThrow(data);
       if (snow) {
         const now = Date.now();
@@ -308,8 +311,8 @@ export class Room implements DurableObject {
   }
 
   private async forgetOldRaces(day: string): Promise<void> {
-    const races = await this.state.storage.list({ prefix: "race:", limit: 1000 }), kicks = await this.state.storage.list({ prefix: "kick:", limit: 1000 });
-    const old = [...races.keys(), ...kicks.keys()].filter((k) => !k.startsWith(`race:${day}:`) && k !== `kick:${day}`);
+    const races = await this.state.storage.list({ prefix: "race:", limit: 1000 }), kicks = await this.state.storage.list({ prefix: "kick:", limit: 1000 }), discs = await this.state.storage.list({ prefix: "disc:", limit: 1000 });
+    const old = [...races.keys(), ...kicks.keys(), ...discs.keys()].filter((k) => !k.startsWith(`race:${day}:`) && k !== `kick:${day}` && k !== `disc:${day}`);
     for (let i = 0; i < old.length; i += 128) await this.state.storage.delete(old.slice(i, i + 128)); // 128 keys at most per call
   }
 
@@ -356,6 +359,23 @@ export class Room implements DurableObject {
     let top = (await this.state.storage.get<KickScore>("kicktop")) ?? null; // no "kick:" in front: it outlives the day
     if (pts && (me.visit += pts) > (top?.pts ?? 0)) await this.state.storage.put("kicktop", (top = { name: me.name, pts: me.visit }));
     try { from.send(JSON.stringify({ t: "kboard", board, top } satisfies KickBoard)); } catch { /* closing */ }
+  }
+
+  /** Today's best rounds of disc golf, kept in the room's storage. The relay times them, and a round that counts is told to everyone. */
+  private async disc(from: WebSocket, me: Player, m: DiscOut): Promise<void> {
+    const { day } = this.today(), key = `disc:${day}`, now = Date.now();
+    if (m.t === "dask" && m.start) me.discAt = now;
+    let board = (await this.state.storage.get<DiscScore[]>(key)) ?? []; // two rounds at once are safe: no message is delivered while storage is awaited
+    const sec = (now - me.discAt) / 1000, counts = m.t === "disc" && me.discAt > 0 && raceDay(new Date(me.discAt)) === day && roundCounts(m.throws, sec, me.at); // begun yesterday: other targets
+    let record = false;
+    if (counts) {
+      me.discAt = 0; // one score per round
+      const mine = { name: me.name, pts: roundPoints(day, m.throws), sec };
+      record = beats(mine, board[0]);
+      await this.state.storage.put(key, (board = addRound(board, mine)));
+    }
+    const text = JSON.stringify({ t: "dboard", board, ...(record ? { record } : {}) } satisfies DiscBoard);
+    for (const s of counts ? this.players.keys() : [from]) { try { s.send(text); } catch { /* closing */ } }
   }
 
   /** Show a line to the room, recorded under the sender's account and shown with its name. Guests can read but not write. */

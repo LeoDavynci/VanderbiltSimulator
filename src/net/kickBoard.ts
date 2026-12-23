@@ -29,7 +29,7 @@ export function addPoints(board: readonly KickScore[], name: string, pts: number
 }
 
 /** The podium, and your own place under it if you are not on it. */
-export function kickStandings(board: readonly KickScore[], me: string | null): (KickScore & { rank: number })[] {
+export function kickStandings<T extends { name: string }>(board: readonly T[], me: string | null): (T & { rank: number })[] {
   return board.map((e, i) => ({ ...e, rank: i + 1 })).filter((e) => e.rank <= PODIUM || e.name === me);
 }
 

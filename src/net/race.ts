@@ -20,17 +20,21 @@ const nashvilleDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chica
 /** The campus date, so everyone gets a new race at midnight in Nashville. */
 export const raceDay = (now: Date): string => nashvilleDay.format(now);
 
-/** Today's start and finish: the same for everyone with the same buildings. Null if none are far enough apart. */
-export function dailyRoute<T extends RaceSpot>(day: string, spots: readonly T[]): [T, T] | null {
+/** Random numbers that are the same for everyone who starts from the same text. */
+export function seeded(text: string): () => number {
   let h = 2166136261;
-  for (const c of day) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  const next = (): number => {
+  for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => {
     h = (h + 0x6d2b79f5) | 0;
     let t = Math.imul(h ^ (h >>> 15), 1 | h);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  const sorted = [...spots].sort((a, b) => (a.id < b.id ? -1 : 1));
+}
+
+/** Today's start and finish: the same for everyone with the same buildings. Null if none are far enough apart. */
+export function dailyRoute<T extends RaceSpot>(day: string, spots: readonly T[]): [T, T] | null {
+  const next = seeded(day), sorted = [...spots].sort((a, b) => (a.id < b.id ? -1 : 1));
   const pairs = sorted.flatMap((a) => {
     if (a.start === false) return [];
     const far = sorted.filter((b) => { const d = Math.hypot(a.x - b.x, a.z - b.z); return d >= RACE_MIN_M && d <= RACE_MAX_M; });

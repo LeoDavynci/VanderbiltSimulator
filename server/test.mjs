@@ -2,6 +2,8 @@
 import { readFileSync } from "node:fs";
 import { toWorld } from "../src/modes/kick.ts";
 import { scoreKick } from "../src/net/kickBoard.ts";
+import { CONFIG } from "../src/core/config.ts";
+import { roundPoints } from "../src/net/discBoard.ts";
 import { dailyRoutes, raceDay, raceSpots } from "../src/net/race.ts";
 const base = process.env.URL ?? "ws://localhost:8788/ws";
 const room = "t" + Date.now();
@@ -208,6 +210,19 @@ const best = kicks.at(-1)[0].pts;
 check(fanKicks.top?.name === "Run" && fanKicks.top.pts === best, "the best visit is the top score");
 runner.ws.send(JSON.stringify({ t: "kask", start: true })); await wait(2600); await shoot();
 check(kicks.at(-1)[0].pts > best && kicks.top.pts === best, "a new visit adds to the day but starts its own score");
+// Disc golf: a round the relay timed, thrown from the ring, is told to the room. One it did not see begin, or too quick, is refused.
+const discs = [], golf = CONFIG.discGolf, card = Array(golf.round).fill(1), hand = async () => { runner.ws.send(JSON.stringify({ t: "disc", throws: card })); await wait(200); };
+fan.ws.addEventListener("message", (e) => { if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "dboard") discs.push(m); } });
+runner.ws.send(at(golf.tee)); await wait(200);
+await hand();
+runner.ws.send(JSON.stringify({ t: "dask", start: true })); await wait(200);
+await hand();
+check(discs.length === 0, "a round that never began, or was too quick, is refused");
+await wait(32000); runner.ws.send(at(golf.tee)); await wait(200);
+await hand();
+check(discs.length === 1 && discs[0].record === true && discs[0].board[0].name === "Run" && discs[0].board[0].pts === roundPoints(raceDay(new Date()), card) && discs[0].board[0].sec > 32, "a full round is scored and timed by the relay and told to the room");
+await hand();
+check(discs.length === 1, "one round gives one score");
 fan.ws.send(JSON.stringify({ t: "say", text: "hi" }));
 const unsent = await new Promise((r) => { fan.ws.addEventListener("message", (e) => { if (e.data === '{"t":"unsent"}') r(true); }); setTimeout(() => r(false), 1000); });
 check(unsent, "a guest cannot chat");

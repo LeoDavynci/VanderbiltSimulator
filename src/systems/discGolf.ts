@@ -4,8 +4,12 @@ import type { EventBus, GameEvents } from "../core/events";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import { writeSave, type SaveData } from "../core/save";
-import { bearing, dealKinds, findSpot, meet, points, SAYS, type Lawn, type TargetKind } from "../modes/discGolf";
+import { bearing, dailyCourse, holePoints, meet, SAYS, type CourseSpot, type TargetKind } from "../modes/discGolf";
+import { formatTime } from "../modes/run";
 import type { V3 } from "../modes/snow";
+import { beats, type DiscScore } from "../net/discBoard";
+import { formatPoints, kickStandings } from "../net/kickBoard";
+import { raceDay } from "../net/race";
 import { ease, mixV, type HandTarget } from "../player/ballPose";
 import { carry, DISC_REST, discPose, easeDisc, followHand, gripHand, pulled, throwBody, windBody, wound, type DiscBody, type Held } from "../player/discPose";
 import { FixedStep } from "../player/fixedStep";
@@ -23,9 +27,13 @@ export interface DiscGolfHost {
   allowed(): boolean; // on foot in the world, with nothing else going on
   talking(): boolean; // a conversation has E
   floorAt(x: number, z: number): number; // the ground, paving included
-  lawn: Lawn;
+  lawn: readonly (readonly [number, number])[]; // its outline
+  me(): string | null; // your name on the room's board, null when playing alone
+  begin(): void; // tell the room a round starts now
+  post(throws: readonly number[]): void; // the throws each target of a finished round took
+  record(text: string): void; // tell the player about someone's new best round
   /** The way out of a trunk or pole, or of whoever is walking by. */
-  post(p: V3, r: number, people: boolean): Hit | null;
+  blocked(p: V3, r: number, people: boolean): Hit | null;
 }
 
 /** hold: in the hand, free to walk. wind: feet planted, the power builds. throw: the pull, until the release. away: on its own. take: on its way back into the hand. */
@@ -59,22 +67,25 @@ export class DiscGolf implements System {
   private readonly shown: GolfDisc;
   private readonly targets: DiscTargets;
   private readonly solids: SolidProbe;
-  private kinds: TargetKind[] = [];
-  private lastKind: TargetKind | null = null;
+  private spots: CourseSpot[] = []; // the day's targets
+  private day = ""; // whose targets they are
+  private begunAt = 0; // performance.now() when the first one went up
+  private card: number[] = []; // throws each target took
+  private roomBoard: readonly DiscScore[] = [];
+  private bettered = false; // the round just finished is your best today
+  private announce = false; // show the board when it arrives
   private wait = 0; // seconds until the next target goes up, when there is none
   private hitT = -1; // seconds since the target was hit
   private kept = false; // the target has the disc
   private keptFrom: V3 = this.goal;
   private live = false; // this throw can still hit
-  private from = { x: 0, z: 0 }; // where it was thrown from
   private hole = 1;
   private throws = 0; // at this target
-  private taken = 0; // this round
   private score = 0;
   private said = { title: "", tone: "" as "" | "good" | "bad", left: 0 };
   private prompted = false;
 
-  constructor(scene: Scene, private events: EventBus, private input: Input, private walker: Walker, private host: DiscGolfHost, private save: SaveData, private rng: () => number = Math.random) {
+  constructor(scene: Scene, private events: EventBus, private input: Input, private walker: Walker, private host: DiscGolfHost, private save: SaveData, rng: () => number = Math.random) {
     this.shown = new GolfDisc(scene);
     this.targets = new DiscTargets(scene, host.floorAt, rng);
     this.solids = new SolidProbe(() => walker.solidMeshes, CONFIG.basketball.ball.solidPad);
@@ -82,8 +93,24 @@ export class DiscGolf implements System {
     events.on("screenChanged", ({ screen }) => { if (screen === "title") this.stop(); });
   }
 
-  /** The halo where a round starts, while nobody is playing and the player is near enough to see it. */
-  get halo(): { x: number; z: number } | null { return !this.playing && flat(this.walker.pose, K.tee) < K.showM ? K.tee : null; }
+  /** The ring every throw is made from: near enough to see, and not standing in it with a disc already. */
+  get halo(): { x: number; z: number } | null { const d = flat(this.walker.pose, K.tee); return d < K.showM && !(this.playing && d <= K.tee.r) ? K.tee : null; }
+  /** Today's best rounds: the room's, or just your own when playing alone. */
+  get board(): readonly DiscScore[] {
+    if (this.host.me()) return this.roomBoard;
+    const mine = this.best;
+    return mine ? [{ name: "You", pts: mine.pts, sec: mine.sec }] : [];
+  }
+  private get best(): SaveData["discDay"] { const d = this.save.discDay; return d?.day === raceDay(new Date()) ? d : undefined; }
+  /** The room's board. record: the first of them was set just now. */
+  receive(board: readonly DiscScore[], record: boolean): void {
+    this.roomBoard = board;
+    const top = board[0];
+    if (record && top) this.host.record(`${top.name} set today's best round of disc golf: ${formatPoints(top.pts)} points in ${formatTime(top.sec)}`);
+    if (!this.announce) return;
+    this.announce = false;
+    this.events.emit("toast", { title: "Disc golf today", body: kickStandings(board, this.host.me()).map((e) => `${e.rank}. ${e.name}  ${formatPoints(e.pts)} in ${formatTime(e.sec)}`).join("\n") });
+  }
   /** The target to throw at, for the light over it. */
   get target(): { x: number; z: number } | null { return this.playing && this.targets.kind && this.hitT < 0 ? this.targets.at : null; }
 
@@ -122,7 +149,7 @@ export class DiscGolf implements System {
       if (here && this.input.pressed("KeyE")) this.start();
       return;
     }
-    const off = signedDistToFootprint(p.x, p.z, this.host.lawn.poly) > K.leaveM;
+    const off = signedDistToFootprint(p.x, p.z, this.host.lawn) > K.leaveM;
     if (off) this.events.emit("toast", { title: "Out of bounds", body: "The disc has gone back to the lawn. It knows the way." });
     if (off || !free || w.swingMode || this.input.pressed("KeyL")) return this.stop();
     if (dt <= 0) return;
@@ -134,6 +161,7 @@ export class DiscGolf implements System {
     this.said.left -= dt;
     this.keys(dt);
     this.course(dt);
+    if (!this.playing) return; // that was the last target
     if (this.state === "away") this.fly(dt);
     this.act(dt);
     this.draw();
@@ -149,16 +177,19 @@ export class DiscGolf implements System {
     w.swingMode = false;
     this.input.clearTaps();
     this.hole = 1;
-    this.throws = this.taken = this.score = this.wait = 0;
-    this.kinds = [];
-    this.lastKind = this.last = null;
+    this.throws = this.score = this.wait = 0;
+    this.day = raceDay(new Date());
+    this.spots = dailyCourse(this.day);
+    this.card = [];
+    this.announce = false;
+    this.last = null;
     this.hitT = -1;
     this.live = this.kept = false;
     this.thrownT = Infinity;
     this.said.left = 0;
     this.body = { ...DISC_REST };
     this.fetch(true);
-    this.events.emit("toast", { title: "Disc golf", body: "Hold to build power, let go to throw. Push left or right while you hold to curve it. The disc comes back by itself. Points are the meters you hit from, split over your throws." });
+    this.events.emit("toast", { title: "Disc golf", body: "Hold to build power, let go to throw. Push left or right while you hold to curve it. The disc comes back by itself. Everyone gets the same nine targets today: fewer throws score more, and the quicker round wins a tie." });
   }
 
   private go(state: State): void { this.state = state; this.t = 0; }
@@ -176,12 +207,9 @@ export class DiscGolf implements System {
   }
 
   private place(): void {
-    if (!this.kinds.length) this.kinds = dealKinds(this.rng, this.lastKind);
-    const kind = this.kinds[0]!, spot = findSpot(this.host.lawn, this.walker.pose, kind, this.rng);
-    if (!spot) { this.wait = 0.5; return; } // people everywhere: look again in a moment
-    this.kinds.shift();
-    this.lastKind = kind;
-    this.targets.show(kind, spot);
+    const spot = this.spots[this.hole - 1]!;
+    if (this.hole === 1) { this.begunAt = performance.now(); this.host.begin(); }
+    this.targets.show(spot.kind, spot);
     this.tell("pop", 1, this.targets.at);
   }
 
@@ -191,22 +219,31 @@ export class DiscGolf implements System {
     this.throws = this.wait = 0;
     this.live = false;
     if (this.hole >= K.round) {
-      const best = this.save.bestDiscRound ?? 0, record = this.score > best;
-      if (record) { this.save.bestDiscRound = this.score; writeSave(this.save); }
-      this.events.emit("toast", { title: record ? "New best round" : "Round over", body: `${this.score} points in ${this.taken} throws. ${record && best ? `The old best was ${best}.` : record ? "Somebody had to set one." : `Your best is ${best}.`}` });
-      this.tell(record ? "best" : "round", 1, this.walker.pose);
-      this.hole = 1;
-      this.score = this.taken = 0;
-    } else this.hole++;
+      this.tell(this.bettered ? "best" : "round", 1, this.walker.pose);
+      return this.stop();
+    }
+    this.hole++;
     if (this.state === "away") this.fetch();
     this.kept = false;
   }
 
+  /** The last target is down: the clock stops here. */
+  private finish(): void {
+    const sec = (performance.now() - this.begunAt) / 1000, best = this.best, mine = { pts: this.score, sec }, throws = this.card.reduce((a, b) => a + b, 0);
+    this.bettered = beats(mine, best);
+    if (this.bettered && this.day === raceDay(new Date())) { this.save.discDay = { day: this.day, ...mine }; writeSave(this.save); }
+    this.events.emit("toast", { title: this.bettered ? "Your best round today" : "Round over", body: `${this.score} points, ${throws} throws, ${formatTime(sec)}.${this.bettered ? "" : ` Your best today is ${best!.pts} in ${formatTime(best!.sec)}.`}${this.host.me() ? "" : " Join a room to post scores."}` });
+    this.announce = this.host.me() !== null;
+    this.host.post(this.card);
+  }
+
   private hit(kind: TargetKind): void {
-    const meters = flat(this.from, this.disc.p), got = points(meters, this.throws), ace = this.throws === 1;
+    const got = holePoints(this.spots[this.hole - 1]!, this.throws), ace = this.throws === 1;
     this.live = false;
     this.hitT = 0;
     this.score += got;
+    this.card.push(this.throws);
+    if (this.hole >= K.round) this.finish();
     this.tell(kind, Math.hypot(this.disc.v.x, this.disc.v.y, this.disc.v.z), this.disc.p);
     this.targets.touch(this.disc.v, true);
     if (kind !== "donut") this.shown.endTrail(); // the donut is flown through
@@ -223,7 +260,7 @@ export class DiscGolf implements System {
     if (loose && !this.live) this.lain += dt;
     if (loose && (act || this.lain > K.back.waitSec)) return this.fetch();
     const click = this.state === "hold" && this.t > 0.05 && i.pressed("Mouse0"); // a press while the disc is on its way back waits for it
-    if (click && w.motion.grounded && this.targets.kind && this.hitT < 0) {
+    if (click && this.inRing && w.motion.grounded && this.targets.kind && this.hitT < 0) {
       this.power = this.wind = this.tilt = 0;
       this.back = this.held;
       w.finishEmote(0);
@@ -260,6 +297,7 @@ export class DiscGolf implements System {
     this.go("take");
   }
 
+  private get inRing(): boolean { return flat(this.walker.pose, K.tee) <= K.tee.r; }
   private get first(): boolean { return this.walker.inFirstPerson; }
   private get lean(): number { return this.tilt * K.launch.maxTilt; }
 
@@ -278,9 +316,7 @@ export class DiscGolf implements System {
 
   private letFly(): void {
     this.disc = { ...throwDisc(this.held.at, DiscGolf.toward(this.held.at, this.goal), this.power, this.lean), turn: this.held.hand };
-    this.from = { x: this.walker.pose.x, z: this.walker.pose.z };
     this.throws++;
-    this.taken++;
     this.lain = 0;
     this.live = true;
     this.clock.reset();
@@ -302,7 +338,7 @@ export class DiscGolf implements System {
       d.spin *= Math.exp(-5 * dt);
       return;
     }
-    const world = { floor: this.host.floorAt, solid: (p: V3, r: number) => this.host.post(p, r, false) ?? this.wall(p, r) };
+    const world = { floor: this.host.floorAt, solid: (p: V3, r: number) => this.host.blocked(p, r, false) ?? this.wall(p, r) };
     const ev = { touch: (what: "ground" | "wall", speed: number) => { this.shown.endTrail(); this.tell(what, speed, d.p); } };
     for (let n = this.clock.advance(dt); n > 0 && !this.kept; n--) {
       const was = { ...d.p };
@@ -313,7 +349,7 @@ export class DiscGolf implements System {
       if (hit && this.live) this.hit(kind);
       else if (bang > 1 && this.hitT < 0) { this.shown.endTrail(); this.targets.touch(v, false); this.tell("wall", bang, d.p); }
     }
-    const who = d.state === "rest" ? null : this.host.post(d.p, K.disc.r, true); // off whoever is walking by, softly
+    const who = d.state === "rest" ? null : this.host.blocked(d.p, K.disc.r, true); // off whoever is walking by, softly
     if (who) deflect(d, who, 0.1);
     if (this.live && (d.state === "rest" || this.t > K.liveSec || d.p.y < this.host.floorAt(d.p.x, d.p.z) - 5)) this.missed();
   }
@@ -381,7 +417,7 @@ export class DiscGolf implements System {
     const o = this.first ? P.outFirst.at : P.out.at, from = this.world({ x: o[0], y: o[1], z: o[2] }), d = throwDisc(from, DiscGolf.toward(from, this.aimedAt()), this.power, this.lean), points = [from], kind = this.targets.kind;
     for (let i = 0; i < K.liveSec * K.preview.hz && d.state === "air" && !d.touched; i++) {
       const was = d.p;
-      stepDisc(d, { floor: this.host.floorAt, solid: (p, r) => this.host.post(p, r, false) }, 1 / K.preview.hz);
+      stepDisc(d, { floor: this.host.floorAt, solid: (p, r) => this.host.blocked(p, r, false) }, 1 / K.preview.hz);
       points.push(d.p);
       const met = kind && meet(kind, this.targets.at, was, d.p);
       if (met && (met.hit || met.solid)) return { points, lands: false };
@@ -436,10 +472,10 @@ export class DiscGolf implements System {
 
   private show(): void {
     const kind = this.targets.kind, said = this.said.left > 0 && this.state !== "wind", at = this.targets.at, p = this.walker.pose, way = kind ? bearing(p.yaw, p, at) : "";
-    const where = !kind ? "Next target coming up" : this.hitT >= 0 ? SAYS[kind].name : `${SAYS[kind].name}, ${Math.round(flat(p, at))}\u00a0m${way && `\u00a0${way}`}`;
+    const where = !this.inRing && this.state === "hold" ? "Throw from the gold ring" : !kind ? "Next target coming up" : this.hitT >= 0 ? SAYS[kind].name : `${SAYS[kind].name}, ${Math.round(flat(p, at))}\u00a0m${way && `\u00a0${way}`}`;
     this.events.emit("discView", { view: {
       title: said ? this.said.title : where, tone: said ? this.said.tone : "", power: this.state === "wind" ? this.power : null, tilt: this.state === "wind" ? this.tilt : 0,
-      score: this.score, best: this.save.bestDiscRound ?? 0,
+      score: this.score, best: this.best?.pts ?? 0,
       text: `Target ${this.hole}/${K.round} · Throw ${this.throws + (this.hitT >= 0 || (this.state === "away" && this.live) ? 0 : 1)}`,
     } });
   }
