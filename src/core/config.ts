@@ -3177,6 +3177,41 @@ export const CONFIG = {
     paint: { w: 512, h: 256, curveAt: 0.66, seam: 0.022, soft: 0.02, pebble: 0.16 }, shadow: 0.45,
     colors: { ball: "#c8642b", seam: "#1d1512", pole: [0.2, 0.21, 0.23], board: [0.93, 0.94, 0.95], line: [0.75, 0.14, 0.1], ring: [0.88, 0.3, 0.1], net: [0.94, 0.94, 0.92] } as const,
   },
+  // Disc golf on Alumni Lawn.
+  discGolf: {
+    // aero: push is air density times area over twice the mass. lift, drag and nose are the coefficients flat, and the Slope ones per radian of attack (the least drag is at
+    // dragLeast). nose is the push that tips the front up; precess turns it into lean, over the spin. ground: skips, slides, rolls and knocks.
+    disc: { r: 0.137, thick: 0.026, gravity: 9.81, hz: 240, maxSteps: 24,
+      aero: { push: 0.195, lift: 0.2, liftSlope: 1.9, drag: 0.085, dragSlope: 0.69, dragLeast: -0.07, nose: -0.0105, noseSlope: 0.2, precess: 14, minSpin: 12, spinDrag: 0.08, stall: 0.6 },
+      ground: { probe: 0.15, slopeMax: 0.7, rollLean: 0.95, rollSpeed: 3.5, restSpeed: 0.45, slideBelow: 3, skipKeep: 0.74, bounce: 0.5, skipKick: 0.12, flatten: 0.8, spinKeep: 0.75, friction: 5.5, settle: 7, spinDrag: 2.2,
+        rollFall: 1.6, rollTip: 0.35, rollTurn: 9, rollDrag: 2.4, rollOver: 1.05, rollStop: 1.1, liftOff: 0.05, wall: 0.25, graze: 0.7, tip: 0.06, tipMax: 0.6 } },
+    launch: { minSpeed: 6, maxSpeed: 20, spinPerSpeed: 3.9, nose: 0.02, loft: 0.09, maxTilt: 0.5 },
+    tee: { x: -88, z: -66 }, halo: { color: [1, 0.78, 0.2], height: 1.1, radius: 1.8, farWidth: 0, sink: 0.2 }, showM: 250, leaveM: 25, // where a round starts, and how far off the lawn ends it
+    beam: { color: [1, 0.85, 0.35], height: 9, radius: 0.22, farWidth: 0.004, sink: 0 }, beamUp: 3.4, // the light over the target
+    round: 9, // targets
+    spawn: { nearM: 18, farM: 42, clearM: 2.2, tries: 400, sightSide: 0.7 }, // a target this far from the player and this clear of everything
+    // Sizes of the targets: what is drawn is what the disc meets. farM: no part is further out than this. track: how far the chair rolls either way, at speed.
+    targets: { farM: 3.2,
+      basket: { r: 0.4, trayR: 0.42, trayY: 0.92, trayH: 0.2, bandY: 1.5, topY: 1.66, poleR: 0.035, catchR: 0.36, chains: 14, links: 9, inner: 0.09 },
+      donut: { r: 1.0, tube: 0.3, y: 1.75 }, bin: { r: 0.34, h: 1.0 }, chair: { r: 0.4, h: 1.25, track: 3.5, speed: 1.7 },
+      catcher: { reach: 0.85, low: 0.25, high: 2.45, step: 1.4, pace: 2.2, noticeM: 16 } },
+    chargeSec: 1.15, tapSec: 0.12, tiltRate: 1.5, // seconds to full power, the shortest hold that counts, shares of full curve per second
+    grabM: 1.1, grabUp: 1.6, regrabSec: 1.2, scoopSec: 0.62, fetchSec: 0.32, liveSec: 25, hitSec: 2.4, saySec: 4, popSec: 0.45, goSec: 0.3, freeM: 30, aimYaw: 0.6,
+    // How the targets take it: seconds and springs of the chains, the donut, the lid, the squirrel and the chair.
+    react: { chainPush: 2.2, chainStiff: 130, chainDamp: 2.6, twirlSec: 1.8, lidSec: 0.85, petAt: 0.28, chairSpinSec: 2.1, chairRoll: 4.5, chairSlow: 2.4, glow: 0.14 },
+    shadowM: 7, preview: { dots: 13, everySec: 0.075, r: 0.035 }, trail: { width: 0.11, length: 40, color: [1, 0.9, 0.55], alpha: 0.4 },
+    // The backhand. Spots are for the middle of the disc from the feet, x to the right of the line of the throw, y up, z along it; the First ones suit the first person camera.
+    // hand: the bearing from the disc to the hand on its rim. face, twist: the body and the shoulders from the line of the throw, positive right.
+    pose: { releaseSec: 0.2, followSec: 0.34, lowerSec: 0.42, freeSec: 0.34, windRate: 9, ease: 12, palmOut: 0.012, palmUp: 0.055, under: 0.018, cup: 0.45, curl: 0.62, thumb: 0.35, nod: 0.5,
+      hold: { at: [0.3, 0.98, 0.26], hand: 2.1, lean: [-0.3, 0.1] }, holdFirst: { at: [0.3, 1.27, 0.5], hand: 2.2, lean: [-0.12, 0] }, bob: 0.018,
+      set: { at: [-0.12, 1.12, 0.34], hand: 1.5 }, setFirst: { at: [0.02, 1.34, 0.52], hand: 1.9 },
+      back: { at: [-0.46, 1.14, -0.42], hand: 0.5 }, backFirst: { at: [-0.36, 1.37, 0.36], hand: 1.25 },
+      through: { at: [-0.4, 1.16, 0.2], hand: 1.15 }, throughFirst: { at: [-0.12, 1.38, 0.5], hand: 1.7 },
+      out: { at: [0.1, 1.24, 0.7], hand: 2.5 }, outFirst: { at: [0.16, 1.42, 0.66], hand: 2.5 },
+      follow: [0.62, 1.52, 0.22], followFirst: [0.62, 1.5, 0.42], rest: [0.34, 0.86, 0.1],
+      face: { set: -0.75, back: -1.45, out: -0.7, follow: -0.05 }, faceFirst: { set: -0.4, back: -0.75, out: -0.4, follow: 0 }, twist: { back: -0.75, out: 0.3, follow: 0.5 },
+      wide: 0.2, shift: { back: -0.09, out: 0.11 }, drop: { back: 0.07, out: 0.04 }, leanBack: 0.1, leanOut: 0.14, off: { arm: 0.5, out: 0.55, elbow: 0.5 } },
+  },
   // The /buildings status page (src/ui/buildingsPage.ts). Meters unless the name says pixels.
   buildingsPage: { fitPadM: 40, focusPadM: 70, zoomStep: 1.4, wheelStep: 1.2, tagRadiusPx: 9, tagFontPx: 10, tagMaxMPerPx: 1, tipOffsetPx: 12 },
   props: { nearRadius: 140, cosHalf: -0.15, refillSec: 0.25, refillMoveEps: 0.25, refillTurnDot: 0.999, treeLodFar: [70, 350, 384], treeBlobFar: 600, treeBlobSides: 11, benchLodFar: [80, 220] } // full 180 deg ahead plus slight rear overhang and 140 m rear radius so lights/shadows do not cut off,
