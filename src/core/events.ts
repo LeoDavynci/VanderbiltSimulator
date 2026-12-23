@@ -24,6 +24,7 @@ export interface GameEvents {
   kickView: { view: KickView | null }; // the field goal meter, null hides it
   fieldGoal: { what: "kick" | "post" | "bar" | "good" | "perfect" | "noGood"; speed: number; x: number; y: number; z: number }; // speed: of the ball off the foot, into the upright or bar, or at the call; at the ball
   discView: { view: DiscView | null }; // the disc golf panel, null hides it
+  hoopView: { view: { title: string; tone: "" | "good" | "bad"; hint: string; score: number; best: number; text: string } | null }; // the basketball bar, null hides it
   /** Disc golf on the lawn, for sound: the throw, what the disc met at speed m/s, a target popping up, and the end of a round. */
   discGolf: { what: "throw" | "ground" | "wall" | "pop" | "round" | "best" | TargetKind; speed: number; x: number; y: number; z: number };
   modeStatus: { text: string }; // solo mode line for the HUD, empty hides it
@@ -45,7 +46,7 @@ export interface GameEvents {
   crash: { x: number; z: number; force: number }; // the player's car hit something hard; force is 0..1
   scrape: { x: number; z: number; force: number }; // the player's car scraped a wall; force is 0..1
   /** The basketball touched something, at speed m/s: for sound. net is a basket. */
-  basketballHit: { what: "floor" | "dribble" | "ring" | "board" | "pole" | "wall" | "net"; speed: number; x: number; y: number; z: number };
+  basketballHit: { what: "floor" | "ring" | "board" | "pole" | "wall" | "net"; speed: number; x: number; y: number; z: number };
   toast: { title: string; body: string };
   pauseChanged: { paused: boolean };
   settingsChanged: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; renderDistance?: number; fun?: FunSettings };

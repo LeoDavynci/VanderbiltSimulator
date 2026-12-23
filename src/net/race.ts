@@ -20,6 +20,13 @@ const nashvilleDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chica
 /** The campus date, so everyone gets a new race at midnight in Nashville. */
 export const raceDay = (now: Date): string => nashvilleDay.format(now);
 
+/** The Monday that starts the campus week, as a date: weekly boards start over at midnight in Nashville. */
+export function raceWeek(now: Date): string {
+  const day = new Date(`${raceDay(now)}T00:00Z`);
+  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+  return day.toISOString().slice(0, 10);
+}
+
 /** Random numbers that are the same for everyone who starts from the same text. */
 export function seeded(text: string): () => number {
   let h = 2166136261;

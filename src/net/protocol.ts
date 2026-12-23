@@ -1,5 +1,6 @@
 import { cleanTagGame, type TagGame } from "./tag";
 import type { V3 } from "../modes/snow";
+import { HOOP_MAX_POINTS, type HoopScore } from "./hoops";
 import type { Kick, KickScore } from "./kickBoard";
 import { cleanThrows, type DiscScore } from "./discBoard";
 import { RACE_MAX_SEC, RACE_MIN_SEC, type RaceTime } from "./race";
@@ -232,16 +233,27 @@ export function parseRaceOut(text: string): RaceOut | null {
   } catch { return null; }
 }
 
+/** Basketball: ask for the board, or report a streak that ended. */
+export type HoopOut = { t: "bask" } | { t: "bscore"; points: number };
+export interface HoopBoardMsg { t: "bboard"; board: HoopScore[]; top: HoopScore | null; record?: true } // board: this week. top: the best ever. record: it was set just now
+export function parseHoopOut(text: string): HoopOut | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; points?: unknown };
+    if (m.t === "bask") return { t: "bask" };
+    return m.t === "bscore" && Number.isInteger(m.points) && (m.points as number) >= 2 && (m.points as number) <= HOOP_MAX_POINTS ? { t: "bscore", points: m.points as number } : null;
+  } catch { return null; }
+}
+
 /** Field goals: ask for today's points, or tell the relay about a kick. It works the points out itself. */
 export type KickOut = { t: "kask"; start?: true } | // start: a new visit, whose points count from zero
   ({ t: "kick" } & Kick);
 export interface KickBoard { t: "kboard"; board: KickScore[]; top: KickScore | null } // top: the most points anyone ever made in one visit
 export function parseKickOut(text: string): KickOut | null {
   try {
-    const m = JSON.parse(text) as { t?: unknown; end?: unknown; x?: unknown; z?: unknown; needle?: unknown; start?: unknown };
+    const m = JSON.parse(text) as { t?: unknown; end?: unknown; x?: unknown; z?: unknown; needle?: unknown; upright?: unknown; start?: unknown };
     if (m.t === "kask") return { t: "kask", ...(m.start === true ? { start: true as const } : {}) };
     return m.t === "kick" && (m.end === 1 || m.end === -1) && finite(m.x) && finite(m.z) && finite(m.needle) && Math.abs(m.needle) <= 1
-      ? { t: "kick", end: m.end, x: m.x, z: m.z, needle: m.needle } : null;
+      ? { t: "kick", end: m.end, x: m.x, z: m.z, needle: m.needle, ...(m.upright === true ? { upright: true } : {}) } : null;
   } catch { return null; }
 }
 
@@ -257,7 +269,7 @@ export function parseDiscOut(text: string): DiscOut | null {
   } catch { return null; }
 }
 
-export type ServerMsg = DiscBoard | KickBoard | RaceBoard | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState;
+export type ServerMsg = DiscBoard | KickBoard | RaceBoard | HoopBoardMsg | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState;
 export type SeatOut = { t: "board"; to: number } | { t: "unboard" };
 
 export function parseSeatOut(text: string): SeatOut | null {
@@ -405,6 +417,11 @@ export function parseServerMsg(text: string): ServerMsg | null {
       const rows = m.board as Partial<RaceTime>[];
       return typeof m.route === "string" && Array.isArray(rows) && rows.every((e) => typeof e?.name === "string" && finite(e.sec))
         ? { t: "rboard", route: m.route, board: rows.map((e) => ({ name: cleanName(e.name), sec: e.sec! })), ...(m.record === true ? { record: true as const } : {}) } : null;
+    }
+    if (m.t === "bboard") {
+      const rows = m.board as Partial<HoopScore>[], top = m.top as Partial<HoopScore> | null, sound = (e: Partial<HoopScore> | null): boolean => typeof e?.name === "string" && finite(e.points);
+      return Array.isArray(rows) && rows.every(sound) && (top === null || sound(top))
+        ? { t: "bboard", board: rows.map((e) => ({ name: cleanName(e.name), points: e.points! })), top: top && { name: cleanName(top.name), points: top.points! }, ...(m.record === true ? { record: true as const } : {}) } : null;
     }
     if (m.t === "kboard") {
       const rows = m.board as Partial<KickScore>[], score = (e: Partial<KickScore> | null | undefined): KickScore | null => (typeof e?.name === "string" && finite(e.pts) ? { name: cleanName(e.name), pts: e.pts } : null);

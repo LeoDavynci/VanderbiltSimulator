@@ -27,6 +27,11 @@ describe("touchLayout", () => {
   it("disc golf: one button throws, one cancels", () => {
     expect(touchLayout({ ...base, disc: true })).toMatchObject({ use: null, act: { label: "THROW", code: "Mouse0" }, slide: { label: "CANCEL", code: "Mouse2" } });
   });
+
+  it("basketball: shoot and jump, and one button to drop or fetch the ball", () => {
+    expect(labels({ ball: "held" })).toEqual({ use: "DROP", act: "SHOOT", slide: null, down: null, jump: "JUMP" });
+    expect(labels({ ball: "loose" })).toMatchObject({ use: "FETCH" });
+  });
   it("layoutId changes only when a label or key does", () => {
     expect(layoutId(touchLayout(base))).toBe(layoutId(touchLayout({ ...base })));
     expect(layoutId(touchLayout(base))).not.toBe(layoutId(touchLayout({ ...base, drone: true })));

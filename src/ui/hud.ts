@@ -78,7 +78,8 @@ export class Hud implements System {
       const sit = talking ? "" : talk || seat; // someone to talk to wins E over a free seat
       // In the order E is read: the race ring, a door in reach (unless it has nothing to press), a sports activity, then seats and rides.
       const text = race || (kicking || discs ? activity : (info ? activity || sit || ride || door : door || activity || sit || ride) || feed);
-      promptKey.hidden = info && !!door && !sit && !ride && !race && !activity;
+      this.prompt.classList.toggle("low", kicking); // over the field goal bar, whose Pick button has the key
+      promptKey.hidden = kicking || info && !!door && !sit && !ride && !race && !activity;
       if (text) promptText.textContent = text;
       this.prompt.classList.toggle("out", !text);
       this.prompt.classList.toggle("tappable", !!text && !promptKey.hidden);

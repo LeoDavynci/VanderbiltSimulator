@@ -23,11 +23,11 @@ function game() {
   ground.checkCollisions = true;
   ground.computeWorldMatrix(true);
   const input = new Input(new EventTarget() as HTMLCanvasElement), walker = new Walker(scene, input, { x: at.x, y: 0.1, z: at.z });
-  const events = new EventBus(), save = defaultSave(), state = { view: null as KickView | null, prompt: "", allowed: true, told: [] as string[], posted: [] as Kick[], me: null as string | null };
+  const events = new EventBus(), save = defaultSave(), state = { view: null as KickView | null, prompt: "", allowed: true, upright: false, told: [] as string[], posted: [] as Kick[], me: null as string | null };
   events.on("kickView", ({ view }) => { state.view = view; });
   events.on("activityPrompt", ({ text }) => { state.prompt = text; });
   events.on("fieldGoal", ({ what }) => { state.told.push(what); });
-  const goal = new FieldGoal(scene, events, input, walker, { allowed: () => state.allowed, talking: () => false, floorAt: () => 0, me: () => state.me, post: (k) => { state.posted.push(k); }, begin: () => {} }, save);
+  const goal = new FieldGoal(scene, events, input, walker, { allowed: () => state.allowed, talking: () => false, upright: () => state.upright, floorAt: () => 0, me: () => state.me, post: (k) => { state.posted.push(k); }, begin: () => {} }, save);
   const key = (type: "keydown" | "keyup", code: string): void => { keyboard.dispatchEvent(Object.assign(new Event(type), { code, preventDefault: () => {} })); };
   const tap = (code: string): void => { key("keydown", code); key("keyup", code); };
   const until = (done: () => boolean, max = 15): number => { let t = 0; for (; t < max && !done(); t += DT) { scene.incrementRenderId(); walker.update(DT); goal.update(DT); } return t; };
@@ -114,6 +114,26 @@ describe("field goal activity", () => {
       expect(Math.hypot(far.x - near.x, far.z - near.z)).toBeGreaterThan(5);
       expect(g.state.view!.live).toBe(false);
       if (kickDistance(far) > kickDistance(near)) expect(g.state.view!.zone).toBeLessThan(zone);
+      expect(g.state.view!.pick).toBe(true); // the Pick button works from the new spot
+      g.tap("KeyE"); expect(g.until(() => !!g.state.view?.live)).toBeLessThan(4);
+      expect(g.state.view!.pick).toBe(false);
+    } finally { g.end(); }
+  });
+
+  it("widens the zone on an upright phone, and a kick there goes in and is posted as one", () => {
+    const g = game();
+    try {
+      g.tap("KeyE");
+      g.until(() => !!g.state.view?.live);
+      const zone = g.state.view!.zone;
+      g.state.upright = true; g.until(() => false, 0.05);
+      expect(g.state.view!.zone).toBeCloseTo(zone * 1.2, 5);
+      g.until(() => { const n = Math.abs(g.state.view!.needle); return n > zone * 1.05 && n < zone * 1.13; }, 30);
+      g.tap("KeyE"); g.until(() => false, 0.05);
+      g.state.upright = false; // turned while the ball is in the air
+      g.until(() => g.state.posted.length === 1);
+      expect(g.state.posted[0]!.upright).toBe(true);
+      expect(g.state.view!.title).toContain("GOOD");
     } finally { g.end(); }
   });
 

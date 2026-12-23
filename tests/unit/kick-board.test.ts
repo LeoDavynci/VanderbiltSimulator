@@ -30,6 +30,11 @@ describe("kick points", () => {
 
   it("stacks on greens, twice as fast on perfects, and starts over on anything else", () => {
     const k: Kick = { end: 1, x: 0, z: -yd(30), needle: 0 }, z = zoneHalf(yd(30));
+    const edge = { ...k, needle: z * 1.1 }; // just outside, unless the phone is upright
+    expect(scoreKick(edge, 0).pts).toBe(0);
+    expect(scoreKick({ ...edge, upright: true }, 0).pts).toBeGreaterThan(0);
+    expect(parseKickOut(JSON.stringify({ t: "kick", ...edge, upright: true }))).toEqual({ t: "kick", ...edge, upright: true });
+    expect(parseKickOut(JSON.stringify({ t: "kick", ...edge, upright: 5 }))).toEqual({ t: "kick", ...edge });
     expect(scoreKick(k, 1).greens).toBe(3);
     expect(scoreKick({ ...k, needle: z * 0.24 }, 1).greens).toBe(2);
     expect(scoreKick({ ...k, needle: z * 0.45 }, 5).greens).toBe(0);
