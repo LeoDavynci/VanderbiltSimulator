@@ -66,6 +66,7 @@ describe("camera rig", () => {
     expect(shoulderAt(0, false)).toBe(0);
     expect(shoulderAt(R.shoulderFullDist * 2, false)).toBe(R.shoulder);
     expect(shoulderAt(R.shoulderFullDist, true)).toBe(R.shoulderAim);
+    expect(shoulderAt(R.shoulderFullDist, false, R.shoulderAspect / 4)).toBeCloseTo(R.shoulder / 4); // a phone held upright
     const f = new CameraFollow();
     let s = 0;
     for (let i = 0; i < 60; i++) s = f.shoulder(R.shoulder, 1 / 60);

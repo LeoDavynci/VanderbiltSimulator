@@ -71,7 +71,7 @@ describe("picking", () => {
     expect(nearestVenue(545, -831).name).toBe("Hank Ingram Lawn");
   });
   it("leaves the lawn to disc golf while a round is on", () => {
-    const busy = G.discLawn;
+    const busy = CONFIG.discGolf.venues[0]!.lawn;
     expect(VENUES.map((v) => v.name)).toContain(busy);
     expect(nearestVenue(-98, -72).name).toBe(busy);
     expect(nearestVenue(-98, -72, busy).name).not.toBe(busy);
@@ -81,7 +81,7 @@ describe("picking", () => {
     }
   });
   it("keeps the court and the games off the disc golf tee", () => {
-    const { tee, halo } = CONFIG.discGolf, v = VENUES.find((q) => q.name === G.discLawn)!, at = toLocal(frameAt(v.court), tee.x, tee.z);
+    const { halo } = CONFIG.discGolf, tee = CONFIG.discGolf.venues[0]!, v = VENUES.find((q) => q.name === tee.lawn)!, at = toLocal(frameAt(v.court), tee.x, tee.z);
     const off = Math.max(Math.abs(at.u) - V.width / 2, Math.abs(at.v) - V.length / 2);
     expect(off).toBeGreaterThan(halo.radius);
     for (const k of SIDE_KINDS) { const s = v[k]!; expect(Math.hypot(s[0] - tee.x, s[1] - tee.z)).toBeGreaterThan(G.clear[k]); }

@@ -51,12 +51,13 @@ export interface SaveData {
   bestSnowScore?: number;
   bestBasketball?: number; // most points in a row without a miss
   longestKickYd?: number; // longest field goal made at FirstBank Stadium
-  discTop?: { pts: number; sec: number }; // your best round of disc golf ever
+  discTop25?: { pts: number; sec: number }; // your best round of disc golf since targets came within 25 m
   discDay?: { day: string; pts: number; sec: number }; // your best round of disc golf on that race day
   bestKickScore?: number; // most field goal points in one visit
   kickWeek?: { week: string; pts: number }; // the most in one visit in that race week, kept here for playing alone
   racesDone?: { day: string; routes: string[] }; // the speed runs finished on that race day
   newsSeen?: string; // id of the last NEW THIS WEEK popup shown
+  newsCount?: number; // joins that have shown it; unset with newsSeen means one
   swingTipSeen?: boolean; // the first-time web swing tip has been shown
   look?: Look; // character screen choice, normalized on load
   settings: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; quality?: Tier; resolution?: number; fpsCap?: number; renderDistance?: number; fun?: FunSettings }; // quality unset means pick from hardware

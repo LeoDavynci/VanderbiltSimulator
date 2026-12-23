@@ -13,6 +13,8 @@ export const SLOTS: readonly Slot[] = [
   { id: "swing", name: "Web swing", code: "Digit7" },
 ];
 
+export type HotbarId = ModeId | "meteor"; // meteor is a slot on the bar, not a way of getting around
+
 export interface ModeState { squirrel: boolean; ride: "bike" | "scooter" | "car" | null; drone: boolean; swing: boolean }
 
 /** The slot to light up. Something you are in beats the swing switch, which only counts on foot. */
