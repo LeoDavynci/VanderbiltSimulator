@@ -186,6 +186,8 @@ export class Walker implements System {
   get canPlayBall(): boolean {
     return this.enabled && !this.indoors && !this.squirrel && !this.ride && !this.flying && !this.down && !this.furniture && !this.seatFollow && !this.swimDepth && !this.gliding && !this.swinging && !this.droneAct && this.mode === "walk";
   }
+  /** True while a sport is being played: nobody can knock us down, startle us, or push us about with their body or car. */
+  shielded: () => boolean = () => false;
   mouseSwingBlocked = false; // set by the snowball fight, which owns left click while a round runs
   meteorAiming: () => boolean = () => false; // set by meteor sandbox while aiming, so clicks/ACT drop meteors instead of punching
   private rope: LinesMesh;
@@ -552,6 +554,7 @@ export class Walker implements System {
 
   /** Someone gets even: knock the player down. False when that makes no sense (riding, flying, climbing, already down). */
   hit(yaw: number, move: number): boolean {
+    if (this.shielded()) return false;
     if (this.squirrel) return this.squirrelHit(yaw, move);
     if (!this.enabled || this.ride || this.flying || this.mode !== "walk" || this.ko >= 0) return false;
     this.stand();
@@ -576,7 +579,7 @@ export class Walker implements System {
 
   /** A squirrel bit our ankle: a startled hop, when standing on the ground. */
   startle(): boolean {
-    if (!this.enabled || this.ride || this.flying || this.mode !== "walk" || this.ko >= 0 || !this.grounded || this.furniture) return false;
+    if (this.shielded() || !this.enabled || this.ride || this.flying || this.mode !== "walk" || this.ko >= 0 || !this.grounded || this.furniture) return false;
     this.vy = jumpSpeed(CONFIG.squirrelActions.startleHeight, S.gravity);
     this.grounded = false;
     return true;
@@ -1295,7 +1298,7 @@ export class Walker implements System {
   private pushOffProps(): void {
     if (!this.colliders) return; // thin-instanced props and the crowd are not meshes, so resolve via collide() to never push into a wall
     const px = this.body.position.x, pz = this.body.position.z;
-    const r = this.colliders.resolve(px, pz, this.squirrel ? Q.radius : this.ride?.radius ?? S.radius, this.feetY());
+    const r = this.colliders.resolve(px, pz, this.squirrel ? Q.radius : this.ride?.radius ?? S.radius, this.feetY(), !this.shielded()); // shielded: walls still stop us, people and traffic do not push
     if (r.x !== px || r.z !== pz) this.collide(new Vector3(r.x - px, 0, r.z - pz));
   }
 

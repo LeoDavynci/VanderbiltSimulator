@@ -99,6 +99,8 @@ export class FieldGoal implements System {
     this.events.emit("toast", { title: `Field goals, ${this.kicks} ${this.kicks === 1 ? "kick" : "kicks"}`, body: `Final score: ${formatPoints(score)}${line}` });
   }
 
+  get playing(): boolean { return this.phase !== "off"; }
+
   /** Esc leaves the game before it pauses anything. */
   escape(): boolean {
     const on = this.phase !== "off";

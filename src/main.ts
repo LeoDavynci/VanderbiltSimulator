@@ -216,6 +216,7 @@ const applySky = (): void => { time.offset = sky.offset; weather.setWeather(sky.
 net.onSky = (offset, kind) => { sky = { offset, weather: kind }; applySky(); };
 let dismountOnHit: (() => void) | undefined;
 net.onHit = (yaw, move, from) => {
+  if (walker.shielded()) return; // no ouch for a hit that cannot land
   if (move === BITE_HIT) { // a squirrel got our ankle: a startled hop, no knockdown
     walker.startle();
     game.events.emit("bop", { slap: true });
@@ -465,6 +466,7 @@ const fieldGoal = game.add(new FieldGoal(scene, game.events, input, walker, {
   post: (kick) => net.postKick(kick),
   begin: () => net.askKicks(true),
 }, save));
+walker.shielded = () => fieldGoal.playing || (basketball?.playing ?? false) || (discGolf?.playing ?? false);
 net.onKickBoard = (board, top) => fieldGoal.receive(board, top);
 for (const end of ENDS) game.add(new WaypointBeacon(scene, { get current() { const at = fieldGoal.halo(end); return at && { ...at, name: null }; } }, () => CONFIG.fieldGoal.turfY, () => !walker.indoors, CONFIG.fieldGoal.halo));
 game.add({ // K: reset when stuck, to the closest spot with room to move, or the inside of the entrance when indoors
