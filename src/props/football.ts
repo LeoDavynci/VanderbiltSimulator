@@ -77,7 +77,7 @@ export class Football {
     this.ball.rotation.x = f.spin;
     if (f.v.x || f.v.z) this.ball.rotation.y = Math.atan2(f.v.x, Math.abs(f.v.z) || 1e-3); // tumbles along its way, without turning round when it bounces back
     this.shade(floor);
-    if (!this.trail) {
+    if (!this.trail && !f.result) { // once the call is made the streak may end, and must stay ended
       this.ball.computeWorldMatrix(true);
       this.trail = new TrailMesh("footballTrail", this.ball, this.scene, { diameter: K.trail.width, length: K.trail.length, sections: 5, doNotTaper: false });
       const mat = new StandardMaterial("footballTrail", this.scene), [r, g, b] = K.trail.color;

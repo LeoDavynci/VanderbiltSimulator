@@ -153,7 +153,7 @@ export class FieldGoal implements System {
     const b = this.tee!, to = this.beside(K.stance.back, K.stance.side), dx = to.x - me.x, dz = to.z - me.z, d = Math.hypot(dx, dz);
     const face = this.yawOf(-b.x, -b.z), v = Math.min(K.stepSpeed, d * K.steerRate) / (d || 1);
     this.drive(dx * v, dz * v, face);
-    this.walker.gaze = { yaw: face, pitch: K.gazeRestPitch, rate: K.gazeRate };
+    if (!this.walker.reduceMotion) this.walker.gaze = { yaw: face, pitch: K.gazeRestPitch, rate: K.gazeRate };
     if (d > 0.08 && this.t < K.stepMaxSec) return; // blocked: kick from wherever we got to
     this.drive(0, 0, this.yawOf(b.x - me.x, b.z - me.z));
     this.walker.gaze = null;
