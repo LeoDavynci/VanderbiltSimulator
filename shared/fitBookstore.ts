@@ -38,7 +38,7 @@ function glazed(u: Pt, wall: number, y0: number, y1: number, cols: number, rows:
 interface Front { slabs: Slab[]; windows: FeatureWindow[]; doors: FittedDoor[] }
 /** One shop front bay facing West End: base, pilasters, head and pale metal frames. film is the bookstore's tan and houndstooth top light. */
 function shopBay(u0: number, u1: number, wall: number, y: number, tone: SlabTone, film: boolean, door?: string): Front {
-  const mid = (u0 + u1) / 2, l = u0 + 0.3, r = u1 - 0.3, base = y + 0.55, light = y + 2.5, head = y + 3.2;
+  const mid = (u0 + u1) / 2, l = u0 + 0.3, r = u1 - 0.3, base = y + 0.55, light = y + 2.45, head = y + 2.95;
   const out = (a: Pt, d: number, y0: number, y1: number, t: SlabTone): Slab => b(a, [wall - d, wall + 0.05], y0, y1, t);
   const slabs: Slab[] = [
     out([u0 - 0.3, u0 + 0.3], 0.24, y, head + 0.55, tone), out([u0 - 0.36, u0 + 0.36], 0.3, y, y + 0.6, tone), // pilaster on its plinth
@@ -46,7 +46,7 @@ function shopBay(u0: number, u1: number, wall: number, y: number, tone: SlabTone
     ...(door ? [out([l, mid - 1.15], 0.15, y, base, tone), out([mid + 1.15, r], 0.15, y, base, tone)] : [out([l, r], 0.15, y, base, tone)]),
   ];
   if (film) slabs.push(
-    out([l, r], 0.07, light, head, "shopTan"), out([l, r], 0.08, light + 0.42, head, "stadiumFrosted"), out([l, r], 0.09, light + 0.36, light + 0.46, "garlandBlack"),
+    out([l, r], 0.07, light, head, "shopTan"), out([l, r], 0.08, light + 0.27, head, "stadiumFrosted"), out([l, r], 0.09, light + 0.23, light + 0.3, "garlandBlack"),
     out([l, r], 0.13, light - 0.04, light + 0.05, frameTone), out([l, r], 0.13, head - 0.07, head, frameTone), out([mid - 0.04, mid + 0.04], 0.13, light, head, frameTone),
   );
   const top = film ? light - 0.04 : head, glass = { trimTone: frameTone, trim: 0.09, glazing: "pane", depth: 0.12 } as const;
@@ -81,7 +81,7 @@ const store: Volume[] = [
   prism([[W0, UPPER], [W1 - 1.8, UPPER], [W1 - 1.8, SIDE], [W0, SIDE]], HEAD, TOP, { solidWall: "shopPale", roofColor: "slate" }),
   prism([[W0 + 4, SIDE], [W1, SIDE], [W1, REAR], [W0 + 4, REAR]], -0.3, TOP, { solidWall: "brick", roofColor: "slate" }),
 ];
-const BAY = 4.21, DOOR_BAY = 7;
+const BAY = (W1 - 0.9 - W0) / 10, DOOR_BAY = 7;
 const shop = join(steps(0, 9, 1).map((i) => shopBay(W0 + i * BAY, W0 + (i + 1) * BAY, SHOP, WALK, "shopTerra", true, i === DOOR_BAY ? "Vanderbilt Bookstore" : undefined)));
 const DOOR_U = W0 + (DOOR_BAY + 0.5) * BAY;
 const pilasters = [SIDE + 0.45, -86.6, -80.1, REAR - 0.45], rearPilasters = [-554.9, -545.6, -536.3, -527, -517.8];
@@ -92,7 +92,7 @@ const storeSlabs: Slab[] = [
   b([W1 - 1, W1 + 0.9], [-105.1, SIDE], SOFFIT, SILL, pale), b([W1 + 0.85, W1 + 1.05], [-105.25, SIDE], SOFFIT + 0.12, SILL + 0.06, "stadiumWhite"),
   b([W1 - 1, W1 + 0.5], [-104.5, SIDE], HEAD, HEAD + 0.34, pale), b([W1 + 0.45, W1 + 0.65], [-104.65, SIDE], HEAD + 0.08, HEAD + 0.4, "stadiumWhite"),
   b([W1 - 1, W1 + 0.8], [-104.95, SIDE], SOFFIT - 0.06, SOFFIT + 0.02, "shopSoffit"), b([W1 - 0.9, W1 + 0.4], [-100.6, SIDE], -0.8, WALK, "patio"),
-  b([W1 - 0.95, W1 - 0.7], [SHOP, SIDE], WALK, WALK + 0.55, "shopTerra"), b([W1 - 0.95, W1 - 0.72], [SHOP, SIDE], 3.46, 4, "shopTerra"),
+  b([W1 - 0.95, W1 - 0.7], [SHOP, SIDE], WALK, WALK + 0.55, "shopTerra"), b([W1 - 0.95, W1 - 0.72], [SHOP, SIDE], 3.21, 3.76, "shopTerra"),
   // copings
   b([W0, W1 - 1.65], [UPPER - 0.15, UPPER + 0.35], TOP - 0.1, TOP + 0.3, "stadiumWhite"), b([W1 - 2.15, W1 - 1.65], [UPPER, SIDE], TOP - 0.1, TOP + 0.3, "stadiumWhite"),
   b([W1 - 1.9, W1 + 0.15], [SIDE - 0.15, SIDE + 0.35], TOP - 0.1, TOP + 0.3, "stadiumWhite"), b([W1 - 0.35, W1 + 0.2], [SIDE, REAR], TOP - 0.1, TOP + 0.3, "stadiumWhite"),
@@ -169,13 +169,13 @@ export const BOOKSTORE: Override = {
   parts: ["P30", "P31", "P32"], confidence: "medium", needsPhoto: false,
   massing: {
     grid: G, baseH: 0, volumes: store, slabs: storeSlabs, modeledWindows: true,
-    featureWindows: [...shop.windows, ...[-98.6, -95].map((w) => pane(F, W1 - 0.9, w, "+a", WALK + 0.55, 3.3, 2.65, { columns: 2, trimTone: frameTone, trim: 0.09, glazing: "pane", depth: 0.24, transomFraction: 0.78 }))],
+    featureWindows: [...shop.windows, ...[-98.1, -94.9].map((w) => pane(F, W1 - 0.9, w, "+a", WALK + 0.55, 2.9, 2.4, { columns: 2, trimTone: frameTone, trim: 0.09, glazing: "pane", depth: 0.24, transomFraction: 0.78 }))],
     wallBands: [{ path: [[W0, BAND], [W1 - 0.3, BAND], [W1 - 0.3, SIDE]], y: [SILL], h: HEAD - SILL, glass: "dark", frame: "iron", pitch: MODULE / 3 }],
     signs: [
       letters(F, -536.5, BAND - 0.16, "-b", SILL + 0.62, 22.6, 1.95, "VANDERBILT BOOKSTORE", { fg: "#f3f4f2", fontScale: 1.25 }),
       // over the door: gold V and two lines of dark letters (May 2026 photo)
-      veeSign({ u: DOOR_U + 1.5, w: SHOP - 0.06, y0: 4.02, height: 0.5, axis: "w", flip: true }),
-      letters(F, DOOR_U - 0.3, SHOP - 0.06, "-b", 4.0, 2.9, 0.54, "VANDERBILT\nBOOKSTORE", { fg: "#3b3a3d" }),
+      veeSign({ u: DOOR_U + 1.5, w: SHOP - 0.08, y0: 3.8, height: 0.7, axis: "w", flip: true }),
+      letters(F, DOOR_U - 0.45, SHOP - 0.08, "-b", 3.79, 3.6, 0.72, "VANDERBILT\nBOOKSTORE", { fg: "#3b3a3d" }),
       // small marks high on both street walls
       veeSign({ u: -526, w: UPPER - 0.08, y0: 9.35, height: 1.05, axis: "w", flip: true }), letters(F, -528.9, UPPER - 0.08, "-b", 9.35, 4.2, 1.05, "VANDERBILT\nBOOKSTORE", { fg: "#2c2c2f" }),
       veeSign({ u: W1 + 0.26, w: -81.5, y0: 9.9, height: 1, axis: "u" }), letters(F, W1 + 0.26, -84.4, "+a", 9.9, 4.2, 1, "VANDERBILT\nBOOKSTORE", { fg: "#2c2c2f" }),
@@ -342,7 +342,7 @@ export const WEST_END_2525: Massing = {
     letters(F, -606.75, -103.88, "-b", 3.9, 7, 6.2, "25", { fg: "#dbe4ea", fontScale: 1.2 }),
     letters(F, -596.3, FACE - 0.34, "-b", 4.88, 8, 0.72, "STARBUCKS COFFEE"), letters(F, -614.1, FACE - 0.34, "-b", 4.88, 5, 0.72, "image optical"),
     letters(F, -614.1, FACE - 0.2, "-b", 9.5, 4.8, 1.1, "Fleming's", { fg: "#d6323a" }), letters(F, -622.4, -102.42, "-b", 3.5, 6.4, 1.2, "P.F. CHANG'S", { fg: "#f0e2c4" }),
-    letters(F, EAVES + 5.5 * (W0 - EAVES) / 7, SHOP - 0.07, "-b", 4.08, 3.6, 0.5, "McALISTER'S DELI", { fg: "#1f4a3c" }),
+    letters(F, EAVES + 5.5 * (W0 - EAVES) / 7, SHOP - 0.08, "-b", 3.86, 4, 0.62, "McALISTER'S DELI", { fg: "#1f4a3c" }),
     (() => { const [p, q] = [outside(0.3, 22, 22)[0]!, heading(rim[21]!, rim[23]!)]; return { u: p[0], w: p[1], turn: q, axis: "w", flip: true, y0: 8.8, width: 5, height: 1.15, text: "Fleming's", bg: "transparent", fg: "#d6323a" } satisfies FittedSign; })(),
   ],
   doors: [
