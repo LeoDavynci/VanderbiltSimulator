@@ -1,5 +1,6 @@
 import { cleanTagGame, type TagGame } from "./tag";
 import type { V3 } from "../modes/snow";
+import { DASHES, isDash, type Dash, type DashRecords, type DashTime } from "./dashBoard";
 import { HOOP_MAX_POINTS, type HoopScore } from "./hoops";
 import type { Kick, KickScore } from "./kickBoard";
 import { cleanThrows, type DiscScore } from "./discBoard";
@@ -249,6 +250,18 @@ export function parseHoopOut(text: string): HoopOut | null {
 }
 
 /** Field goals: ask for the week's best visits, or tell the relay about a kick. It works the points out itself. */
+export type DashOut = { t: "tdask" } | { t: "tdstart"; dist: Dash } | { t: "tdtime"; dist: Dash; sec: number; token?: string };
+export interface DashBoardMsg { t: "tdboard"; board: DashRecords; record?: Dash } // board: the best ever at each distance. record: the one just set
+export function parseDashOut(text: string): DashOut | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; dist?: unknown; sec?: unknown };
+    if (m.t === "tdask") return { t: "tdask" };
+    if (!isDash(m.dist)) return null;
+    if (m.t === "tdstart") return { t: "tdstart", dist: m.dist };
+    return m.t === "tdtime" && finite(m.sec) && m.sec > 0 ? { t: "tdtime", dist: m.dist, sec: m.sec, ...loginToken(m) } : null;
+  } catch { return null; }
+}
+
 export type KickOut = { t: "kask"; start?: true } | // start: a new visit, whose points count from zero
   ({ t: "kick"; token?: string } & Kick);
 export interface KickBoard { t: "kboard"; board: KickScore[]; top: KickScore | null } // top: the most points anyone ever made in one visit
@@ -284,7 +297,7 @@ export function parseSportOut(text: string): { event: SportEvent; ago: number } 
   } catch { return null; }
 }
 
-export type ServerMsg = Sport | DiscBoard | KickBoard | RaceBoard | HoopBoardMsg | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState;
+export type ServerMsg = DashBoardMsg | Sport | DiscBoard | KickBoard | RaceBoard | HoopBoardMsg | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState;
 export type SeatOut = { t: "board"; to: number } | { t: "unboard" };
 
 export function parseSeatOut(text: string): SeatOut | null {
@@ -437,6 +450,11 @@ export function parseServerMsg(text: string): ServerMsg | null {
       const rows = m.board as Partial<HoopScore>[], top = m.top as Partial<HoopScore> | null, sound = (e: Partial<HoopScore> | null): boolean => typeof e?.name === "string" && finite(e.points);
       return Array.isArray(rows) && rows.every(sound) && (top === null || sound(top))
         ? { t: "bboard", board: rows.map((e) => ({ name: cleanName(e.name), points: e.points! })), top: top && { name: cleanName(top.name), points: top.points! }, ...(m.record === true ? { record: true as const } : {}) } : null;
+    }
+    if (m.t === "tdboard") {
+      const rows = m.board as (Partial<DashTime> | null)[], sound = (e: Partial<DashTime> | null): boolean => e === null || (typeof e?.name === "string" && finite(e.sec));
+      return Array.isArray(rows) && rows.length === DASHES.length && rows.every(sound)
+        ? { t: "tdboard", board: rows.map((e) => e && { name: cleanName(e.name), sec: e.sec! }), ...(isDash(m.record) ? { record: m.record } : {}) } : null;
     }
     if (m.t === "kboard") {
       const rows = m.board as Partial<KickScore>[], score = (e: Partial<KickScore> | null | undefined): KickScore | null => (typeof e?.name === "string" && finite(e.pts) ? { name: cleanName(e.name), pts: e.pts } : null);

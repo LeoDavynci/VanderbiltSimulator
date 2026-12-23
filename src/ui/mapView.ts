@@ -1,6 +1,7 @@
 import { parkPlaces } from "../../shared/centennialPark";
 import { REC_FIELD_LABELS } from "../../shared/fitRecFields";
 import { gridPoint } from "../../shared/grid";
+import { TRACK_WIDTH, trackOutline } from "../../shared/track";
 import { worldJson } from "../core/worldJson";
 import { CONFIG } from "../core/config";
 import type { RaceView } from "../systems/dailyRace";
@@ -46,6 +47,8 @@ const GREEN_PITCHES = new Set([
   "133565762", "1291882248", // Hawkins Field
   ...Array.from({ length: 10 }, (_, i) => String(1011040836 + i)), // tennis courts
 ].map((id) => `way/${id}`));
+
+const TRACK_SHAPE = [[trackOutline(TRACK_WIDTH), "roadEdge"], [trackOutline(0), "lawn"]] as const;
 
 type Box = readonly [number, number, number, number]; // minX, maxX, minZ, maxZ in meters
 const boxOf = (pts: readonly Pt[]): Box => {
@@ -115,6 +118,8 @@ export class MapData {
       g.strokeStyle = color;
       this.paths.forEach((p, i) => { if (!p.area && p.kind === kind && seen(this.pathBoxes[i]!)) { g.lineWidth = Math.max(min, p.width * s * grow); g.beginPath(); trace(p.points, false); g.stroke(); } });
     };
+    // The running track's pill: the lanes, then the infield inside them.
+    for (const [pts, color] of TRACK_SHAPE) { g.fillStyle = t[color]; g.beginPath(); trace(pts, true); g.fill(); }
     stroke("sidewalk", t.sidewalk, 1, 0.8);
     stroke("road", t.roadEdge, 1.5, 1.4);
     stroke("road", t.road, 0.9, 0.8);

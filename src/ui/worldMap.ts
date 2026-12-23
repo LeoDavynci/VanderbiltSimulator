@@ -99,7 +99,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   el("div", "u-lbl u-map-title", "Campus map", key);
   const legend = el("div", "u-map-legend", "", key);
   for (const [cls, label] of LEGEND) { const it = el("span", "u-lg", "", legend); el("i", `u-lg-i ${cls}`, "", it); it.append(label); }
-  for (const [color, label] of [[CONFIG.race.color, "Speed run"], [U.sportColors.fieldGoal, "Field goals"], [U.sportColors.discGolf, "Disc golf"], [U.sportColors.basketball, "Basketball"]] as const) {
+  for (const [color, label] of [[CONFIG.race.color, "Speed run"], [U.sportColors.fieldGoal, "Field goals"], [U.sportColors.discGolf, "Disc golf"], [U.sportColors.basketball, "Basketball"], [U.sportColors.dash, "Track dash"]] as const) {
     const it = el("span", "u-lg", "", legend); el("i", "u-lg-i ring", "", it).style.borderColor = color; it.append(label);
   }
   const place = el("div", "u-map-place", "", wrap), placeName = el("div", "u-map-name", "", place), placeSub = el("div", "u-map-sub", "", place);
@@ -157,7 +157,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       if (!kicks) return;
       const box = el("div", "u-race-run", "", list), self = host.kicks!.me();
       el("b", "", "Field goals", box);
-      el("div", "u-race-from", "FirstBank Stadium", box);
+      el("div", "u-race-from", "FirstBank Stadium and the practice field", box);
       const best = el("div", "u-kick-top", "", box);
       el("div", "u-sub", "Top score ever", best);
       const holder = el("div", top?.name === self ? "u-race-rank u-race-me" : "u-race-rank", "", best);

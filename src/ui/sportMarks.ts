@@ -1,10 +1,12 @@
 import { HOOP_SITES } from "../../shared/basketballHoops";
+import { TRACK_WIDTH, trackWorld } from "../../shared/track";
 import { CONFIG } from "../core/config";
 import { ENDS, toWorld } from "../modes/kick";
 
 /** Where the sports are, for the maps: one ring per spot to walk to. The hoops of one place share a ring. */
-export const SPORT_MARKS: readonly { name: "Field goals" | "Disc golf" | "Basketball"; x: number; z: number; color: string }[] = [
+export const SPORT_MARKS: readonly { name: "Field goals" | "Disc golf" | "Basketball" | "Track dash"; x: number; z: number; color: string }[] = [
   ...ENDS.map((end) => ({ name: "Field goals" as const, ...toWorld(end, { x: 0, z: -CONFIG.fieldGoal.haloM }), color: CONFIG.ui.sportColors.fieldGoal })),
+  { name: "Track dash" as const, ...trackWorld(0, TRACK_WIDTH / 2), color: CONFIG.ui.sportColors.dash },
   ...CONFIG.discGolf.venues.map(({ x, z }) => ({ name: "Disc golf" as const, x, z, color: CONFIG.ui.sportColors.discGolf })),
   ...[...new Set(HOOP_SITES.map((h) => h.place))].map((place) => {
     const at = HOOP_SITES.filter((h) => h.place === place);

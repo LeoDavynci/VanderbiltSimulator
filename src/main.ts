@@ -100,6 +100,9 @@ import { loadAmbientLife } from "./systems/ambientLife";
 import { FeedSquirrel } from "./systems/feedSquirrel";
 import { Basketball } from "./systems/basketball";
 import { HoopBoard } from "./systems/hoopBoard";
+import { TrackDash, dashSpot } from "./systems/trackDash";
+import { DASHES, type DashRecords } from "./net/dashBoard";
+import { addDashScreen } from "./world/dashScreen";
 import { ShotMeter } from "./ui/shotMeter";
 import { BasketballHoops } from "./world/basketballHoops";
 import { buildingBase } from "./world/buildingBase";
@@ -464,7 +467,25 @@ game.events.on("basketballHit", (e) => sportAudio.basketball(e));
 game.events.on("discGolf", (e) => sportAudio.discGolf(e));
 game.events.on("sport", (e) => net.tellSport(e));
 /** On foot outdoors with nothing else going on. */
-const freeToPlay = (): boolean => walker.enabled && !walker.riding && !walker.squirrel && !walker.flying && !walker.seated && !walker.sitting && !walker.down && !walker.indoors && !walker.onFootOnly && !race.running && (helicopter?.seat ?? "none") === "none";
+const onFoot = (): boolean => walker.enabled && !walker.riding && !walker.squirrel && !walker.flying && !walker.seated && !walker.sitting && !walker.down && !walker.indoors && !walker.onFootOnly && !race.running && (helicopter?.seat ?? "none") === "none";
+let dashScreen: ((records: DashRecords) => void) | null = null; // the jumbotron, once the terrain is in
+const dash: TrackDash = game.add(new TrackDash(game.events, input, walker, {
+  allowed: onFoot,
+  talking: () => walker.talkingTo !== null,
+  me: () => (net.online ? net.name : null),
+  ask: () => net.askDash(),
+  start: (dist) => net.startDash(dist),
+  post: (dist, sec) => { void account.token().then((token) => net.postDash(dist, sec, token)); },
+  record: (text) => chat?.system(text),
+  warp: (to) => { unstick?.land(to.x, to.z, walker.pose.yaw); },
+  show: (records) => dashScreen?.(records),
+}, save));
+net.onDashBoard = (board, record) => dash.receive(board, record);
+for (const d of DASHES) {
+  const at = dashSpot(d);
+  game.add(new WaypointBeacon(scene, { get current() { const p = walker.pose; return !dash.running && Math.hypot(p.x - at.x, p.z - at.z) < CONFIG.dash.showM ? { ...at, name: null } : null; } }, (x, z) => net.floorAt(x, z), () => !walker.indoors, CONFIG.dash.ring));
+}
+const freeToPlay = (): boolean => onFoot() && !dash.running;
 const fieldGoal = game.add(new FieldGoal(scene, game.events, input, walker, {
   allowed: freeToPlay,
   talking: () => walker.talkingTo !== null,
@@ -474,12 +495,12 @@ const fieldGoal = game.add(new FieldGoal(scene, game.events, input, walker, {
   post: (kick) => { void account.token().then((token) => net.postKick(kick, token)); },
   begin: () => net.askKicks(true),
 }, save));
-walker.shielded = () => fieldGoal.playing || (basketball?.playing ?? false) || (discGolf?.playing ?? false) || lawnGames?.state === "playing";
+walker.shielded = () => dash.running || fieldGoal.playing || (basketball?.playing ?? false) || (discGolf?.playing ?? false) || lawnGames?.state === "playing";
 net.onKickBoard = (board, top) => fieldGoal.receive(board, top);
 for (const end of ENDS) game.add(new WaypointBeacon(scene, { get current() { const at = fieldGoal.halo(end); return at && { ...at, name: null }; } }, () => turfY(end), () => !walker.indoors, CONFIG.fieldGoal.halo));
 game.add({ // K: reset when stuck, to the closest spot with room to move, or the inside of the entrance when indoors
   update: () => {
-    if (!input.pressed("KeyK") || race.running) return; // during a race K goes back to its start
+    if (dash.running || !input.pressed("KeyK") || race.running) return; // during a race K goes back to its start
     if (walker.indoors && buildingAccess) { buildingAccess.respawnInside(); return; } // back to the inside of the door you came in by
     unstick?.reset();
   },
@@ -662,6 +683,9 @@ async function prepareWorld(): Promise<void> {
   const builtFloor = (x: number, z: number): number => Math.max(bridgeFloor(x, z), fittedFloorAt(x, z), paved(x, z));
   net.floorAt = (x, z) => Math.max(groundSurface(x, z), builtFloor(x, z));
   if (terrain) {
+    dashScreen = addDashScreen(scene, groundAt);
+    dashScreen(dash.records);
+    net.askDash();
     const hoops = game.add(new BasketballHoops(scene, net.floorAt, (id) => { const b = allBuildings.find((x) => x.id === id); return b ? buildingBase(b.footprint, groundAt).baseY : null; }, colliders, () => walker.body.position));
     basketball = game.add(new Basketball(scene, game.events, input, walker, hoops, net.floorAt, hoopBoard)); // before Talk and Rides, which read E too
     const blocked: DiscGolfHost["blocked"] = (p, r, people) => {
@@ -686,7 +710,7 @@ async function prepareWorld(): Promise<void> {
     net.onDiscBoard = (board, top, record) => golf.receive(board, top, record);
     const remoteSports = game.add(new RemoteSports({ scene, court: hoops, audio: sportAudio, walker, floorAt: net.floorAt, blocked: (p, r) => blocked(p, r, false), ownTarget: () => discGolf?.showing ?? null }, (id) => net.playerOf(id), () => net.delayMs));
     net.onSport = (id, event, ago) => remoteSports.receive(id, event, ago);
-    if (import.meta.env.DEV) Object.assign(window, { basketball, discGolf, fieldGoal, remoteSports }); // screenshot scripts play with them
+    if (import.meta.env.DEV) Object.assign(window, { basketball, discGolf, fieldGoal, remoteSports, dash }); // screenshot scripts play with them
   }
   game.add(new Tag(scene, game.events, input, walker, net, driveSurface));
   if (!mobile && CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
