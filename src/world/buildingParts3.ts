@@ -41,23 +41,23 @@ export function addEntranceDoor(m: MeshData, plan: GablePlan, family: string | u
   const o = house && !size ? (seeded(seed)() * 2 - 1) * Math.max(0, width / 2 - dw - 0.5) * k.houseOffset * 2 : 0;
   const p = k.proud, e = -0.02; // inner faces sink into the wall so no gap shows
   if (size?.storefront) { // opt-in storefront: metal frame, two glass leaves, center mullion, transom, sidelights, push bars (Featheringill atrium)
-    const s = K.storefront, f = s.frame, tr = s.transom, side = size.storefront === "double" ? 0 : s.sidelight;
-    const frameTone = size.storefront === "ivory" || size.storefront === "double" ? CONFIG.massing.tones.bensonTrim : size.storefront === "green" ? K.green : s.metal;
+    const s = K.storefront, f = s.frame, tr = s.transom, silver = size.storefront === "silver", side = silver || size.storefront === "double" ? 0 : s.sidelight;
+    const pane = silver ? s.darkGlass : K.glass, frameTone = silver ? s.silver : size.storefront === "ivory" || size.storefront === "double" ? CONFIG.massing.tones.bensonTrim : size.storefront === "green" ? K.green : s.metal;
     const totalW = dw + side * 2 + f * 2;
     box(m, e, p * 0.5, o, totalW, y, dh + f, frameTone); // backing frame plate
     for (const sg of [-1, 1]) {
       box(m, e, p, o + sg * (dw / 2 + f / 2), f, y, dh + f, frameTone); // inner jambs
       if (side) {
-        box(m, e, p, o + sg * (dw / 2 + f + side / 2), side - f, y + f, dh - tr - f * 2, K.glass); // sidelight glass
+        box(m, e, p, o + sg * (dw / 2 + f + side / 2), side - f, y + f, dh - tr - f * 2, pane); // sidelight glass
         box(m, e, p, o + sg * (totalW / 2 - f / 2), f, y, dh + f, frameTone); // outer jambs
       }
-      box(m, e, p * 1.15, o + sg * dw * 0.08, f * 0.6, y + dh * 0.33, dh * 0.2, s.metal); // push bar, one per leaf
+      box(m, e, p * 1.15, o + sg * dw * 0.08, f * 0.6, y + dh * 0.33, dh * 0.2, silver ? s.silver : s.metal); // push bar, one per leaf
     }
     box(m, e, p, o, dw, y, f * 0.6, frameTone); // threshold rail
     box(m, e, p, o, f * 0.8, y, dh - tr, frameTone); // center mullion
-    for (const sg of [-1, 1]) box(m, e, p * 0.85, o + sg * (dw / 4 + f * 0.2), dw / 2 - f * 1.6, y + f * 0.6, dh - tr - f, K.glass); // glass leaves
+    for (const sg of [-1, 1]) box(m, e, p * 0.85, o + sg * (dw / 4 + f * 0.2), dw / 2 - f * 1.6, y + f * 0.6, dh - tr - f, pane); // glass leaves
     box(m, e, p, o, totalW, y + dh - tr - f * 0.5, f, frameTone); // transom bar
-    box(m, e, p * 0.85, o, totalW - f * 2, y + dh - tr + f * 0.5, tr - f, K.glass); // transom glass
+    box(m, e, p * 0.85, o, totalW - f * 2, y + dh - tr + f * 0.5, tr - f, pane); // transom glass
     box(m, e, p, o, totalW, y + dh, f, frameTone); // head
     return;
   }

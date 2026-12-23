@@ -11,7 +11,8 @@
       "pushes": [
         "Dec 22: feat/expand-play-area-and-fits (round 1 37/100 rubric-only; round 2 beige/cream tower roof with terracotta coping, dark charcoal NE low wing, terracotta vertical front piers, rooftop chillers, SW entry canopy, patio umbrellas, teardrop drive island, P.F. Chang's sign; fixes applied, not re-scored)",
         "Dec 22: claude/ecstatic-hawking-9gg891, now built with the bookstore in shared/fitBookstore.ts, not re-scored",
-        "Dec 23: claude/bookstore-179805546218577, tower grid, 25 bay, curved restaurant, canopy and lot rebuilt with the bookstore, not re-scored"
+        "Dec 23: claude/bookstore-179805546218577, tower grid, 25 bay, curved restaurant, canopy and lot rebuilt with the bookstore, not re-scored",
+        "Dec 23: claude/bookstore-179805546218577, tower bays counted and corrected, not re-scored"
       ]
     }
   ]

@@ -1,7 +1,7 @@
 # Vanderbilt Bookstore and 2525 West End fit report (December 2026)
 
 Covers the bookstore wing (`way/1053160442`), the tower it joins (`way/1053160441`) and the ground around them, in `shared/fitBookstore.ts`,
-with the parked cars in `src/world/parkedCars.ts`. Three passes by one builder. No independent validator scored it, so there is no score.
+with the parked cars in `src/world/parkedCars.ts`. Four passes by one builder. No independent validator scored it, so there is no score.
 
 ## Sources (private reference, not committed)
 - Visitor photos on Google Maps, May 2026: the bookstore door (cream wall, terracotta pilasters and base, pale metal frames, tan and
@@ -24,6 +24,13 @@ with the parked cars in `src/world/parkedCars.ts`. Three passes by one builder. 
 - The columns are gone. The aerials blur the light masts into shapes that look like columns; at ground level the canopy hangs free.
 - Pilasters every 8 m with three wide glass units between, not a small window every 4 m. The door is one bay further west, by the end of
   the patio. Low patio wall, silver tables and chairs, disc lot lamps, and the hedge and walk round the restaurant terrace.
+
+## What the fourth pass corrected (full review, view by view)
+- Tower: 10 window bays on 25th Avenue (was 12) and 7 plus the pale bay on the west (was 8), counted on the aerials. Pale lines only frame
+  the crossings. The pale front has six bays of three lights with a half bay at each end, and its ribbons wrap the corners.
+- Shop doors in pale metal with dark glass, darker shop windows, white bars in the glass band, scored concrete walk, accessible bays and
+  signs, tables along the shops, silver bins. The Starbucks bay is pale framed glass; its door layout is checked against a photo sphere
+  taken inside it (April 2017), its place and sign against the October 2025 aerial.
 
 ## Still open
 - Estimated, not seen in any photo at ground level: the 25th Avenue door, the rear and service walls, door positions other than the

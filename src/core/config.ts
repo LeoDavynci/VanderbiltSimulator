@@ -442,7 +442,7 @@ export const CONFIG = {
       // opt-in Vanderbilt Bookstore and 2525 West End: cream and terracotta shop fronts, their tan window film and dark soffit (visitor
       // photos, May 2026; those and the soffit go over 1 because they are always in the canopy's shade), cool pale precast and the lot's asphalt (Google Earth, October 2025)
       shopCream: [1.22, 1.07, 0.82, 1] as const, shopTerra: [0.98, 0.49, 0.36, 1] as const, shopPale: [0.86, 0.86, 0.83, 1] as const, shopTan: [0.8, 0.7, 0.5, 1] as const,
-      shopSoffit: [1.15, 1.13, 1.12, 1] as const, lotAsphalt: [0.25, 0.25, 0.27, 1] as const,
+      towerRose: [0.7, 0.38, 0.32, 1] as const, shopSoffit: [1.15, 1.13, 1.12, 1] as const, lotAsphalt: [0.25, 0.25, 0.27, 1] as const,
       // opt-in 21st Ave strip tones: painted green and blue stucco, its blue awning, a lighter brick and a weathered deck
       stripGreen: [0.30, 0.62, 0.25, 1] as const, stripBlue: [0.60, 0.75, 0.90, 1] as const, stripAwning: [0.20, 0.35, 0.70, 1] as const, stripBrick: [0.62, 0.40, 0.30, 1] as const, stripDeck: [0.55, 0.42, 0.28, 1] as const, stripRoof: [0.2, 0.21, 0.22, 1] as const, pergolaYellow: [0.9, 0.78, 0.26, 1] as const, stuccoSalmon: [0.9, 0.74, 0.66, 1] as const, signBlue: [0.18, 0.42, 0.74, 1] as const, woodOrange: [0.64, 0.4, 0.21, 1] as const,
       // opt-in Garland Hall 2025 addition (round 4, read by eye from web IMG_0901 and img0897): coral fiber-cement cladding and
@@ -1840,7 +1840,8 @@ export const CONFIG = {
       service: { transom: 0.45, light: [0.55, 0.85] as const, kick: 0.25 }, // light: vision light height fractions of each leaf
     },
     painted: { color: [0.72, 0.1, 0.09, 1] as const, frame: 0.08, handle: 0.38 }, // opt-in painted door (Stevenson Mathematics), meters and fraction of the leaf width
-    storefront: { metal: [0.17, 0.16, 0.15, 1] as const, frame: 0.1, transom: 0.55, sidelight: 0.8 }, // opt-in storefront door (Featheringill atrium), meters
+    storefront: { metal: [0.17, 0.16, 0.15, 1] as const, silver: [0.8, 0.82, 0.83, 1] as const, darkGlass: [0.13, 0.17, 0.19, 1] as const, // silver: opt-in 2525 West End shop doors
+      frame: 0.1, transom: 0.55, sidelight: 0.8 }, // opt-in storefront door (Featheringill atrium), meters
     door: { w: 1.8, h: 2.6, proud: 0.1, surround: 0.35, lintel: 0.4, houseW: 1.0, houseH: 2.1, houseOffset: 0.2, minWallH: 2.8 },
     canopy: { depth: 2.5, overhang: 0.8, thick: 0.14, clear: 3.1, post: 0.14, minWallH: 3.6 },
     dock: { bayW: 3.2, bayH: 3.0, platformH: 1.1, platformDepth: 1.2, bumper: 0.25, minWallH: 4.2, sideOffset: 0.25 },
