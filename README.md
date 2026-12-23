@@ -71,7 +71,7 @@ flowchart TD
   subgraph Fit["3. Massing & Interior Authoring"]
     AUTO["Automated LiDAR Fitter<br/>shared/lidarMassing.ts"]
     GATE{"Trust Gates<br/>cov >= 0.80, RMSE <= 1.5 m"}
-    HAND["Hand Photo-Fit Loop<br/>building-fit + rubric review"]
+    HAND["Hand Photo-Fit Loop<br/>building-fit + visual review"]
     INT["Floor-Plan Interiors<br/>shared plans + NullEngine tests"]
   end
 
@@ -193,22 +193,22 @@ Automated LiDAR handles the city background and secondary buildings, while campu
 
 <sub>Isolated white-background renders generated directly from the game's procedural geometry pipeline (`src/world/buildingChunkGeometry.ts`): Zeppos College, Warren/Moore/Kissam, Rothschild College, E. Bronson Ingram College, Alumni Hall (with terraces and plaza), and Kirkland Hall.</sub>
 
-| Highlighted Building | Rubric Score | Notable Work |
-| --- | --- | --- |
-| Blair School of Music | **94.7/100** | Custom facade massing and courtyard layout |
-| Central Library | **93/100** | Hand-fitted library shell, plaza, and entrance approach |
-| Featheringill / Jacobs Hall | **93/100** | Tower, recessed cafe, transverse roof, and patios |
-| Alumni Hall | **91.6/100** | Terraces, stairs, Local Java cafe, and walkable B to L4 interior |
-| Branscomb Quad Market | **91.4/100** | Pre-demolition LiDAR + plan reconstruction |
-| Zeppos College | **90.8/100** | Six-sheet plan registration, courts, pavilion, and West End Tower |
-| Warren, Moore &amp; Kissam Center | **90.3/100** | Connected complex, courts, Delbruck walk, and walkable Kissam L1-L2 |
-| Hank Ingram House &amp; Commons Center | **89.5 / 89.3/100** | Ten residence fits, graded quad, terrace, ramps, and statue |
-| Stevenson Center &amp; Math | **89/100** | Rebuilt multi-building science complex |
-| Carmichael College | **88.5/100** | Custom courtyard residential college fit |
-| Rothschild College | **87.3/100** | Collegiate brick/slate exterior and walkable dining hall interior |
-| Kirkland Hall | **86/100** | Cross-plan landmark, crenellated tower, and walkable interior |
-| Rand Hall | **85.8/100** | Terrace, stairs, and facade refinements |
-| E. Bronson Ingram College | **83.5/100** | Four-court plan, octagonal belfry, vaulted passage, and interior |
+| Highlighted Building | Notable Work |
+| --- | --- |
+| Blair School of Music | Custom facade massing and courtyard layout |
+| Central Library | Hand-fitted library shell, plaza, and entrance approach |
+| Featheringill / Jacobs Hall | Tower, recessed cafe, transverse roof, and patios |
+| Alumni Hall | Terraces, stairs, Local Java cafe, and walkable B to L4 interior |
+| Branscomb Quad Market | Pre-demolition LiDAR + plan reconstruction |
+| Zeppos College | Six-sheet plan registration, courts, pavilion, and West End Tower |
+| Warren, Moore &amp; Kissam Center | Connected complex, courts, Delbruck walk, and walkable dorms/Kissam |
+| Hank Ingram House &amp; Commons Center | Ten residence fits, graded quad, terrace, ramps, and statue |
+| Stevenson Center &amp; Math | Rebuilt multi-building science complex |
+| Carmichael College | Custom courtyard residential college fit |
+| Rothschild College | Collegiate brick/slate exterior and walkable dining hall interior |
+| Kirkland Hall | Cross-plan landmark, crenellated tower, and walkable interior |
+| Rand Hall | Terrace, stairs, and facade refinements |
+| E. Bronson Ingram College | Four-court plan, octagonal belfry, vaulted passage, and interior |
 
 ### 3. Photo-Fit Reconstruction & Rubric Validation Loop
 
@@ -217,7 +217,7 @@ Automated LiDAR captures massing and roof envelopes, but misses doors, stairs, p
 1. **Collect references** locally into gitignored `data/reference/<building>/` (aerial obliques, street views, published floor plans; reference photos are never shipped or used as textures).
 2. **Author parametric massing** in `shared/` using a building-local `(u, w)` grid with exact box heights, roof styles, colonnades, stairs, ramps, and courtyards.
 3. **Render fixed camera views** headlessly using Playwright Chromium (`tests/e2e/screenshots.ts`) matched to the exact real-world latitude, longitude, and heading of each reference photo.
-4. **Independent rubric scoring**: a separate reviewer scores the renders against real photos (target 90/100), flagging mismatches in silhouette, elevation, entrances, materials, and walkability.
+4. **Independent visual review**: a separate reviewer compares the renders against real photos, flagging mismatches in silhouette, elevation, entrances, materials, and walkability.
 5. **Refine and lock**: fixes are applied, re-rendered, and checked with automated geometry tests (`npm run validate:buildings`) and recorded in `docs/fit-reports/` and `docs/building-status/`.
 
 <img src="docs/images/ingram-commons-before-after.jpg" alt="Before and after comparisons of The Ingram Commons quads, statue terrace, ramps, Commons Center, and Gillette Hall" width="100%" />
@@ -236,9 +236,12 @@ Major buildings contain multi-floor walkable interiors traced from floor plans (
 - Exterior doors connect smoothly to interior scenes, and elevators move players between levels.
 - Every stair, ramp, doorway, and room path is verified by headless **Babylon.js `NullEngine`** unit tests that actually walk the real player controller up and down stairs and through every room (for example `tests/unit/kissam-interior.test.ts` and `tests/unit/interior-plans.test.ts`).
 
-<img src="docs/images/kissam-interior-preview.jpg" alt="Collage of Kissam Center interior rooms including dining hall, market, stairs, classrooms, lounge, and fireplace" width="100%" />
-
-<sub>Kissam Center interior rooms generated procedurally from traced floor plans: dining hall, Kitchen & Market shelves, main stair, classrooms, upper lounge, and fireplace.</sub>
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/kissam-interior-preview.jpg" alt="Collage of Kissam Center interior rooms including dining hall, market, stairs, classrooms, lounge, and fireplace" /><br /><sub><strong>Kissam Center</strong> · Dining hall, Kitchen &amp; Market shelves, main stair, classrooms, upper lounge, and fireplace.</sub></td>
+    <td width="50%"><img src="docs/images/warren-moore-interiors.jpg" alt="Collage of Warren and Moore dorm interiors including two-storey lounge, kitchen, furnished bedroom, closet, and study vestibule" /><br /><sub><strong>Warren &amp; Moore dorms</strong> · Two-storey lounges, kitchens, furnished bedrooms, closets, and glass study vestibules.</sub></td>
+  </tr>
+</table>
 
 ### 5. Campus Extensions & Cartography
 
