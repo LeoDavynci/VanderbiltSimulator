@@ -234,7 +234,7 @@ export function parseRaceOut(text: string): RaceOut | null {
 
 /** Basketball: ask for the board, or report a streak that ended. */
 export type HoopOut = { t: "bask" } | { t: "bscore"; points: number };
-export interface HoopBoardMsg { t: "bboard"; board: HoopScore[]; record?: true } // record: board[0] was set just now
+export interface HoopBoardMsg { t: "bboard"; board: HoopScore[]; top: HoopScore | null; record?: true } // board: this week. top: the best ever. record: it was set just now
 export function parseHoopOut(text: string): HoopOut | null {
   try {
     const m = JSON.parse(text) as { t?: unknown; points?: unknown };
@@ -406,9 +406,9 @@ export function parseServerMsg(text: string): ServerMsg | null {
         ? { t: "rboard", route: m.route, board: rows.map((e) => ({ name: cleanName(e.name), sec: e.sec! })), ...(m.record === true ? { record: true as const } : {}) } : null;
     }
     if (m.t === "bboard") {
-      const rows = m.board as Partial<HoopScore>[];
-      return Array.isArray(rows) && rows.every((e) => typeof e?.name === "string" && finite(e.points))
-        ? { t: "bboard", board: rows.map((e) => ({ name: cleanName(e.name), points: e.points! })), ...(m.record === true ? { record: true as const } : {}) } : null;
+      const rows = m.board as Partial<HoopScore>[], top = m.top as Partial<HoopScore> | null, sound = (e: Partial<HoopScore> | null): boolean => typeof e?.name === "string" && finite(e.points);
+      return Array.isArray(rows) && rows.every(sound) && (top === null || sound(top))
+        ? { t: "bboard", board: rows.map((e) => ({ name: cleanName(e.name), points: e.points! })), top: top && { name: cleanName(top.name), points: top.points! }, ...(m.record === true ? { record: true as const } : {}) } : null;
     }
     if (m.t === "kboard") {
       const rows = m.board as Partial<KickScore>[], score = (e: Partial<KickScore> | null | undefined): KickScore | null => (typeof e?.name === "string" && finite(e.pts) ? { name: cleanName(e.name), pts: e.pts } : null);

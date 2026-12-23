@@ -28,17 +28,24 @@ describe("points without a miss", () => {
     expect(parseHoopOut('{"t":"bask"}')).toEqual({ t: "bask" });
     expect(parseHoopOut('{"t":"bscore","points":12}')).toEqual({ t: "bscore", points: 12 });
     for (const bad of ['{"t":"bscore","points":1.5}', '{"t":"bscore","points":99999}', '{"t":"bscore"}', "null", "x"]) expect(parseHoopOut(bad)).toBeNull();
-    expect(parseServerMsg('{"t":"bboard","board":[{"name":"Ann","points":4}],"record":true}')).toEqual({ t: "bboard", board: [{ name: "Ann", points: 4 }], record: true });
-    expect(parseServerMsg('{"t":"bboard","board":[{"name":"Ann"}]}')).toBeNull();
+    expect(parseServerMsg('{"t":"bboard","board":[{"name":"Ann","points":4}],"top":{"name":"Bo","points":9},"record":true}')).toEqual({ t: "bboard", board: [{ name: "Ann", points: 4 }], top: { name: "Bo", points: 9 }, record: true });
+    expect(parseServerMsg('{"t":"bboard","board":[{"name":"Ann"}],"top":null}')).toBeNull();
   });
-  it("saves a new best at once, and reports a streak only when it beats your place on the board", () => {
-    const post = vi.fn(), save = defaultSave(), b = new HoopBoard(new EventBus(), { me: () => "Bo", ask: () => {}, post, record: () => {} }, save, () => {});
+  it("saves a new best at once, and shows the board only after a streak that beats your place on it", () => {
+    const post = vi.fn(), save = defaultSave(), bus = new EventBus(), b = new HoopBoard(bus, { me: () => "Bo", ask: () => {}, post, record: () => {} }, save, () => {});
+    let toasts = 0;
+    bus.on("toast", () => { toasts++; });
     b.streak(6); b.streak(4);
     expect(save.bestBasketball).toBe(6);
-    b.receive(board);
+    b.receive(board, board[0]!);
     b.finish(6);
-    expect(post).not.toHaveBeenCalled();
+    expect(toasts).toBe(0);
+    b.receive(board, board[0]!);
+    expect(toasts).toBe(0);
     b.finish(21);
-    expect(post).toHaveBeenCalledWith(21);
+    expect(post).toHaveBeenLastCalledWith(21);
+    b.receive(addScore(board, "Bo", 21), board[0]!);
+    expect(toasts).toBe(1);
+    expect(b.top).toEqual({ name: "Ann", points: 30 });
   });
 });

@@ -24,6 +24,7 @@ export interface GameEvents {
   kickView: { view: KickView | null }; // the field goal meter, null hides it
   fieldGoal: { what: "kick" | "post" | "bar" | "good" | "perfect" | "noGood"; speed: number; x: number; y: number; z: number }; // speed: of the ball off the foot, into the upright or bar, or at the call; at the ball
   discView: { view: DiscView | null }; // the disc golf panel, null hides it
+  hoopView: { view: { title: string; tone: "" | "good" | "bad"; hint: string; score: number; best: number; text: string } | null }; // the basketball bar, null hides it
   /** Disc golf on the lawn, for sound: the throw, what the disc met at speed m/s, a target popping up, and the end of a round. */
   discGolf: { what: "throw" | "ground" | "wall" | "pop" | "round" | "best" | TargetKind; speed: number; x: number; y: number; z: number };
   modeStatus: { text: string }; // solo mode line for the HUD, empty hides it

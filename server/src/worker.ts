@@ -8,7 +8,7 @@ import { ROOMS } from "../../src/net/lobby";
 import { accountOf, isAdmin, logChat, logRace } from "./chatLog";
 import { ADMIN_TRIES, expired, newBudget, REFUSED_MS, spend, SWEEP_MS, type Budget } from "./limits";
 import { addScore, nearHoop, possiblePoints, type HoopScore } from "../../src/net/hoops";
-import { addTime, atSpot, believable, dailyRoutes, raceDay, raceSpots, type RaceGround, type RaceTime } from "../../src/net/race";
+import { addTime, atSpot, believable, dailyRoutes, raceDay, raceSpots, raceWeek, type RaceGround, type RaceTime } from "../../src/net/race";
 import { addPoints, KICK_GAP_MS, kickCounts, scoreKick, type KickScore } from "../../src/net/kickBoard";
 import { censor, strike, type Record as Offences } from "./moderation";
 import { Feeds } from "./feeds";
@@ -311,8 +311,8 @@ export class Room implements DurableObject {
   }
 
   private async forgetOldRaces(day: string): Promise<void> {
-    const races = await this.state.storage.list({ prefix: "race:", limit: 1000 }), kicks = await this.state.storage.list({ prefix: "kick:", limit: 1000 });
-    const old = [...races.keys(), ...kicks.keys()].filter((k) => !k.startsWith(`race:${day}:`) && k !== `kick:${day}`);
+    const races = await this.state.storage.list({ prefix: "race:", limit: 1000 }), kicks = await this.state.storage.list({ prefix: "kick:", limit: 1000 }), hoops = await this.state.storage.list({ prefix: "hoop:", limit: 1000 });
+    const old = [...races.keys(), ...kicks.keys(), ...hoops.keys()].filter((k) => !k.startsWith(`race:${day}:`) && k !== `kick:${day}` && k !== `hoop:${raceWeek(new Date())}`);
     for (let i = 0; i < old.length; i += 128) await this.state.storage.delete(old.slice(i, i + 128)); // 128 keys at most per call
   }
 
@@ -346,14 +346,16 @@ export class Room implements DurableObject {
     for (const s of counts ? this.players.keys() : [from]) { try { s.send(text); } catch { /* closing */ } }
   }
 
-  /** Most basketball points in a row, of all time, kept in the room's storage. A new best of someone's own is told to everyone.
+  /** Most basketball points in a row, this week's board and the best ever, kept in the room's storage. A new best of someone's own is told to everyone.
    *  shortcut: the relay checks the player has been at a hoop long enough, not each shot; count the shots here if friends fake streaks. */
   private async hoops(from: WebSocket, me: Player, m: HoopOut): Promise<void> {
-    let board = (await this.state.storage.get<HoopScore[]>("hoops")) ?? [];
+    const key = `hoop:${raceWeek(new Date())}`;
+    let board = (await this.state.storage.get<HoopScore[]>(key)) ?? [], top = (await this.state.storage.get<HoopScore>("hooptop")) ?? null; // no "hoop:" in front: it outlives the week
     const counts = m.t === "bscore" && possiblePoints(m.points, me.hoopSince, Date.now()) && m.points > (board.find((e) => e.name === me.name)?.points ?? 0);
-    const record = counts && m.points > (board[0]?.points ?? 0);
-    if (counts) await this.state.storage.put("hoops", (board = addScore(board, me.name, m.points)));
-    const text = JSON.stringify({ t: "bboard", board, ...(record ? { record } : {}) } satisfies HoopBoardMsg);
+    const record = counts && m.points > (top?.points ?? 0);
+    if (counts) await this.state.storage.put(key, (board = addScore(board, me.name, m.points)));
+    if (record) await this.state.storage.put("hooptop", (top = { name: me.name, points: m.points }));
+    const text = JSON.stringify({ t: "bboard", board, top, ...(record ? { record } : {}) } satisfies HoopBoardMsg);
     for (const s of counts ? this.players.keys() : [from]) { try { s.send(text); } catch { /* closing */ } }
   }
 

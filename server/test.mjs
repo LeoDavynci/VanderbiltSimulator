@@ -176,11 +176,11 @@ b.ws.close(); late.ws.close(); crowd.forEach((c) => c.ws.close());
   await score(300);
   check(got.length === 0, "so is one there was no time for");
   await score(5);
-  check(got.length === 1 && got[0].board[0].name === "Pat" && got[0].board[0].points === 5 && got[0].record === true, "a real streak is told to the room, the highest as a record");
+  check(got.length === 1 && got[0].board[0].name === "Pat" && got[0].board[0].points === 5 && got[0].top.points === 5 && got[0].record === true, "a real streak is told to the room, the highest as a record");
   await score(3);
   check(got.length === 1, "a lower streak changes nothing");
   q.ws.send(JSON.stringify({ t: "bask" })); await wait(200);
-  check(got.length === 2 && got[1].board.length === 1 && !got[1].record, "asking gets the board");
+  check(got.length === 2 && got[1].board.length === 1 && got[1].top.name === "Pat" && !got[1].record, "asking gets the board");
   p.ws.close(); q.ws.close();
 }
 // Daily race: asking gets today's board, a run the relay saw is told to the room, and one it did not see is refused.

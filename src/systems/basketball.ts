@@ -39,7 +39,7 @@ export class Basketball implements System {
   private ball: Ball = newBall({ x: 0, y: -1000, z: 0 });
   private dribble: Dribble = { top: null };
   private clock = new FixedStep(B.ball.hz, B.ball.maxSteps);
-  private call: { text: string; age: number } | null = null; // the last basket, shown over the meter
+  private call: { text: string; age: number } | null = null; // the last basket, shown on the bar
   private lock = -1; // the hoop a shot goes to, or -1
   private held = -1; // seconds the shot has been held, -1 when it is not
   private shot: { fill: number; release: Release; age: number } | null = null; // the last shot let go of, and how long ago
@@ -112,6 +112,17 @@ export class Basketball implements System {
     if (this.playing || this.letGo > 0) this.act(dt);
     if (this.state === "loose") this.fly(dt);
     this.draw(dt);
+    if (this.playing) this.show();
+  }
+
+  /** The bar over the hotbar (src/ui/hoopHud.ts): how the last shot went or what the next is worth, and the score. */
+  private show(): void {
+    const { top, board, best } = this.board, said = this.held < 0 && (this.call?.text ?? this.shot?.release.verdict), good = !!this.call || this.shot?.release.verdict === "Perfect", week = board[0];
+    this.events.emit("hoopView", { view: {
+      title: said || (this.state === "loose" ? "Get the ball" : this.lock < 0 ? "Face a hoop" : `${shotPoints(this.ringM)} points from ${this.ringM.toFixed(1)} m`), tone: !said ? "" : good ? "good" : "bad",
+      hint: week ? `Best of the week ${week.points}, ${week.name}` : top && top.name !== "You" ? `Top score ever ${top.points}, ${top.name}` : "Points without a miss",
+      score: this.points, best, text: this.onFire ? `On fire, ${this.streak} in a row` : `${this.streak} in a row`,
+    } });
   }
 
   private get view(): { pitch: number; yaw: number } { return { pitch: Math.asin(this.walker.aim.dir.y), yaw: this.walker.pose.yaw }; }
@@ -126,6 +137,7 @@ export class Basketball implements System {
       const away = this.state === "loose" && this.touchedAt > B.recallSec && flat(this.ball.p, p) > B.recallM;
       if (away && !this.busy.size) text = "Get the ball back";
       if ((away || this.state !== "loose") && !this.busy.size && i.pressed("KeyE")) { if (away) this.fetch(); else this.end(); text = ""; }
+      if (this.playing && i.pressed("KeyL")) this.end();
       if (this.playing && i.pressed("Mouse0")) {
         if (this.state === "hold") this.shoot();
         else if (this.state === "dribble") { this.next = "shoot"; this.gathering = true; }
@@ -156,7 +168,6 @@ export class Basketball implements System {
     this.body = { ...BODY_REST };
     this.fetch();
     this.events.emit("toast", { title: "Basketball", body: isTouchDevice() ? "Face a hoop, hold SHOOT and let go in the green." : "Face a hoop, hold the click and let go in the green. Right click dribbles. E puts the ball down." });
-    this.status();
   }
 
   /** Puts the ball down: it drops from the hands and stays on the court. */
@@ -173,7 +184,7 @@ export class Basketball implements System {
     this.letGo = S.lowerSec;
     this.walker.mouseSwingBlocked = false;
     this.input.clearTaps(); // a click for the ball is not a punch
-    this.events.emit("modeStatus", { text: "" });
+    this.events.emit("hoopView", { view: null });
   }
 
   /** A ball in the hands from nowhere in particular. */
@@ -229,7 +240,7 @@ export class Basketball implements System {
     if (!this.playing) return null;
     const h = this.court.hoops[this.lock], held = this.held >= 0;
     return { hoop: h && this.state !== "loose" ? h : null, points: shotPoints(this.ringM), fire: this.onFire, first: this.first,
-      word: held ? "" : this.call?.text ?? this.shot?.release.verdict ?? "", good: !!this.call || this.shot?.release.verdict === "Perfect",
+      good: this.shot?.release.verdict === "Perfect",
       meter: held ? { fill: this.held / M.sec, green: this.green, done: false } : this.shot && { fill: this.shot.fill, green: this.shotZone, done: true } };
   }
 
@@ -261,7 +272,6 @@ export class Basketball implements System {
     if (!this.attempt) return;
     this.attempt = null;
     this.over();
-    this.status();
   }
 
   /** The end of a streak. */
@@ -409,12 +419,6 @@ export class Basketball implements System {
     this.board.streak(this.points);
     const title = touched.size === 0 ? "Swish" : touched.has("board") ? "Off the glass" : "It dropped";
     this.call = { text: `${this.streak === B.fire.streak ? "On fire" : title} +${points}`, age: 0 };
-    this.status();
-  }
-
-  private status(): void {
-    const top = this.board.board[0];
-    if (this.playing) this.events.emit("modeStatus", { text: `${this.points} points without a miss · Best ${this.board.best}${top ? ` · Record ${top.points} by ${top.name}` : ""}` });
   }
 
   // ---- drawing ----

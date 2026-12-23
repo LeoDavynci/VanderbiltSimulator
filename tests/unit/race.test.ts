@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { RACE_STARTS } from "../../src/net/raceStarts";
-import { addTime, dailyRoute, dailyRoutes, raceDay, raceSpots, standings, RACE_COUNT, RACE_BOARD_SIZE, RACE_MAX_M, RACE_MIN_M } from "../../src/net/race";
+import { addTime, dailyRoute, dailyRoutes, raceDay, raceWeek, raceSpots, standings, RACE_COUNT, RACE_BOARD_SIZE, RACE_MAX_M, RACE_MIN_M } from "../../src/net/race";
 import { parseRaceOut, parseServerMsg } from "../../src/net/protocol";
 
 const spots = Array.from({ length: 30 }, (_, i) => ({ id: `b${i}`, x: i * 70, z: 0 }));
@@ -73,4 +73,11 @@ describe("daily race", () => {
     expect(rec('')).not.toHaveProperty("record");
     expect(rec(',"record":"yes"')).not.toHaveProperty("record");
   });
+});
+
+it("a week runs from Monday to Sunday in Nashville", () => {
+  expect(raceWeek(new Date("2026-12-23T18:00Z"))).toBe("2026-12-21");
+  expect(raceWeek(new Date("2026-12-21T05:59Z"))).toBe("2026-12-14"); // still Sunday night there
+  expect(raceWeek(new Date("2026-12-21T06:00Z"))).toBe("2026-12-21");
+  expect(raceWeek(new Date("2027-01-01T18:00Z"))).toBe("2026-12-28");
 });
