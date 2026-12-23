@@ -1,5 +1,5 @@
 // The flying disc of the lawn game: the disc, its shadow on the grass, the streak behind it and the line that shows where a throw will go.
-import { Color3, Constants, Mesh, MeshBuilder, Quaternion, StandardMaterial, TrailMesh, Vector3, VertexBuffer, type Scene } from "@babylonjs/core";
+import { Color3, Constants, Mesh, MeshBuilder, Quaternion, StandardMaterial, TrailMesh, Vector3, VertexBuffer, type AbstractMesh, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { V3 } from "../modes/snow";
 import { vertexColorMaterial } from "../player/avatar";
@@ -29,26 +29,40 @@ function discMesh(scene: Scene): Mesh {
 }
 
 export class GolfDisc {
-  private readonly mesh: Mesh;
+  private readonly mesh: AbstractMesh;
   private readonly shadow: Mesh;
-  private readonly line: Mesh;
-  private readonly ring: Mesh;
-  private readonly lineMat: StandardMaterial;
+  private aim: { line: Mesh; ring: Mesh; mat: StandardMaterial } | null = null;
   private trail: TrailMesh | null = null;
   private readonly tip = new Quaternion();
   private readonly spun = new Quaternion();
 
-  constructor(private readonly scene: Scene) {
+  /** like: another one to draw this one with, in the same draw calls. It must outlive this one. */
+  constructor(private readonly scene: Scene, private readonly like?: GolfDisc) {
+    if (like) {
+      this.mesh = (like.mesh as Mesh).createInstance("golfDisc");
+      this.mesh.rotationQuaternion = Quaternion.Identity();
+      this.mesh.isPickable = false;
+      this.mesh.layerMask = CONFIG.render.sharedLayerMask;
+      this.shadow = like.shadow.clone("discShadow", null);
+      this.hide();
+      return;
+    }
     this.mesh = discMesh(scene);
     this.shadow = ballShadow(scene);
-    const mat = this.lineMat = new StandardMaterial("discPreview", scene);
+  }
+
+  /** The preview, made the first time someone winds up. */
+  private aimLine(): NonNullable<GolfDisc["aim"]> {
+    if (this.aim) return this.aim;
+    const mat = new StandardMaterial("discPreview", this.scene);
     mat.disableLighting = true;
     mat.emissiveColor = Color3.White();
     mat.alpha = K.preview.alpha;
     mat.depthFunction = Constants.ALWAYS; // over the player and the leaves, or a throw to the left hides behind their head
-    this.line = this.tube(Array.from({ length: K.preview.points }, (_, i) => new Vector3(0, 0, i)));
-    this.ring = MeshBuilder.CreateTorus("discLanding", { diameter: K.preview.ring * 2, thickness: K.preview.ringThick, tessellation: 32 }, scene);
-    for (const m of [this.line, this.ring]) { m.material = mat; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; m.layerMask = CONFIG.render.sharedLayerMask; m.setEnabled(false); }
+    const line = this.tube(Array.from({ length: K.preview.points }, (_, i) => new Vector3(0, 0, i)));
+    const ring = MeshBuilder.CreateTorus("discLanding", { diameter: K.preview.ring * 2, thickness: K.preview.ringThick, tessellation: 32 }, this.scene);
+    for (const m of [line, ring]) { m.material = mat; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; m.layerMask = CONFIG.render.sharedLayerMask; }
+    return (this.aim = { line, ring, mat });
   }
 
   /** up is the way the top faces, turn how far round it has spun, floor the ground under it. */
@@ -91,16 +105,17 @@ export class GolfDisc {
   /** The line a throw will take, with a ring where it comes down on the grass, or nothing. */
   preview(way: { points: readonly V3[]; lands: boolean } | null): void {
     const show = !!way && way.points.length > 1;
-    this.line.setEnabled(show);
-    this.ring.setEnabled(show && way.lands);
-    if (!show) return;
+    if (!show) { this.aim?.line.setEnabled(false); this.aim?.ring.setEnabled(false); return; }
+    const { line, ring } = this.aimLine();
+    line.setEnabled(true);
+    ring.setEnabled(way.lands);
     const p = way.points, n = K.preview.points, end = p[p.length - 1]!;
     this.tube(Array.from({ length: n }, (_, i) => { // the same number of points however long the flight is, which an update needs
       const at = i / (n - 1) * (p.length - 1), a = p[Math.floor(at)]!, b = p[Math.ceil(at)]!, k = at % 1;
       return new Vector3(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k);
-    }), this.line);
-    this.ring.position.set(end.x, end.y + 0.02, end.z);
+    }), line);
+    ring.position.set(end.x, end.y + 0.02, end.z);
   }
 
-  dispose(): void { this.endTrail(); this.mesh.dispose(false, true); this.shadow.dispose(false, true); this.line.dispose(); this.ring.dispose(); this.lineMat.dispose(); }
+  dispose(): void { this.endTrail(); this.mesh.dispose(false, !this.like); this.shadow.dispose(false, !this.like); this.aim?.line.dispose(); this.aim?.ring.dispose(); this.aim?.mat.dispose(); }
 }

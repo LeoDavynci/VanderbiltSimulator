@@ -1,4 +1,4 @@
-import { Color3, Color4, DynamicTexture, ParticleSystem, Vector3, type Mesh, type Scene, type StandardMaterial } from "@babylonjs/core";
+import { Color3, Color4, DynamicTexture, ParticleSystem, Vector3, type AbstractMesh, type Scene, type StandardMaterial } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 
 const F = CONFIG.basketball.fire;
@@ -8,12 +8,13 @@ export class BallFire {
   private ps: ParticleSystem | null = null;
   private lit = false;
 
-  constructor(private scene: Scene, private ball: Mesh) {}
+  /** glow: the ball lights up too. Not for one that shares its material with others. */
+  constructor(private scene: Scene, private ball: AbstractMesh, private glow = true) {}
 
   burn(on: boolean): void {
     if (on === this.lit) return;
     this.lit = on;
-    (this.ball.material as StandardMaterial).emissiveColor = on ? new Color3(...F.glow) : Color3.Black();
+    if (this.glow) (this.ball.material as StandardMaterial).emissiveColor = on ? new Color3(...F.glow) : Color3.Black();
     if (on) (this.ps ??= this.flames()).start(); else this.ps?.stop();
   }
 

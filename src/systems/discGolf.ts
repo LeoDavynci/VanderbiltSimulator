@@ -1,4 +1,4 @@
-import { Vector3, type Scene, type TransformNode } from "@babylonjs/core";
+import type { Scene, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { EventBus, GameEvents } from "../core/events";
 import type { System } from "../core/game";
@@ -12,6 +12,7 @@ import { formatPoints, kickStandings } from "../net/kickBoard";
 import { raceDay } from "../net/race";
 import { ease, mixV, type HandTarget } from "../player/ballPose";
 import { carry, DISC_REST, discPose, easeDisc, followHand, gripHand, pulled, throwBody, windBody, wound, type DiscBody, type Held } from "../player/discPose";
+import { feetAt, layHand, scaleV, toLocal, toWorld, turnOut, type Feet } from "../player/handFrame";
 import { FixedStep } from "../player/fixedStep";
 import { SolidProbe } from "../player/solidProbe";
 import type { Walker } from "../player/walker";
@@ -50,6 +51,7 @@ export class DiscGolf implements System {
   private power = 0;
   private wind = 0; // how far back the arm is, chasing the power
   private tilt = 0; // -1 to 1
+  private told = false; // the other players know of this wind up
   private line = { yaw: 0, pitch: 0 }; // where the throw is going
   private goal: V3 = { x: 0, y: 0, z: 0 };
   private back: Held = carry(false, 0, 0); // the disc when this state began, in the frame of the throw; for take, in the world
@@ -120,6 +122,8 @@ export class DiscGolf implements System {
     this.announce = "";
     this.events.emit("toast", { title: "Disc golf today", body: `${went}\n` + kickStandings(board, this.host.me()).map((e) => `${e.rank}. ${e.name}  ${formatPoints(e.pts)} in ${formatTime(e.sec)}`).join("\n") });
   }
+  /** The target that is up and its number, for the discs of other players at the same one. */
+  get showing(): { hole: number; targets: DiscTargets } | null { return this.playing && this.targets.kind ? { hole: this.hole, targets: this.targets } : null; }
   /** The target to throw at, for the light over it. */
   get target(): { x: number; z: number } | null { return this.playing && this.targets.kind && this.hitT < 0 ? this.targets.at : null; }
 
@@ -142,6 +146,7 @@ export class DiscGolf implements System {
     this.targets.hide();
     this.prompt("");
     this.events.emit("discView", { view: null });
+    this.events.emit("sport", { g: "off" });
   }
 
   private prompt(text: string): void {
@@ -251,6 +256,7 @@ export class DiscGolf implements System {
     const got = holePoints(this.spots[this.hole - 1]!, this.throws), ace = this.throws === 1;
     this.live = false;
     this.hitT = 0;
+    this.events.emit("sport", { g: "disc", hole: this.hole, a: "hit", p: { ...this.disc.p }, v: { ...this.disc.v } });
     this.score += got;
     this.card.push(this.throws);
     if (this.hole >= K.round) this.finish();
@@ -274,9 +280,11 @@ export class DiscGolf implements System {
       this.power = this.wind = this.tilt = 0;
       this.back = this.held;
       w.finishEmote(0);
+      this.told = false;
       this.go("wind");
     }
     if (this.state !== "wind") return;
+    if (!this.told && this.t > K.tapSec) { this.told = true; this.events.emit("sport", { g: "disc", hole: this.hole, a: "wind" }); } // taps are not told
     if (!i.active || i.held("Mouse2")) return this.putDown();
     const lean = (i.held("KeyD") ? 1 : 0) - (i.held("KeyA") ? 1 : 0);
     this.tilt = Math.max(-1, Math.min(1, this.tilt + lean * K.tiltRate * dt));
@@ -294,6 +302,7 @@ export class DiscGolf implements System {
     this.back = this.held;
     this.power = 0;
     this.go("hold");
+    if (this.told) this.events.emit("sport", { g: "disc", hole: this.hole, a: "hold" });
   }
 
   /** The disc flies back to the hand from wherever it is, or pops up in it. */
@@ -305,6 +314,7 @@ export class DiscGolf implements System {
     this.walker.drive = null;
     this.back = { at: { ...this.disc.p }, hand: this.walker.pose.yaw + P.hold.hand, up: { ...this.disc.n } };
     this.go("take");
+    this.events.emit("sport", { g: "disc", hole: this.hole, a: "take", ...(pop ? { pop } : {}) });
   }
 
   private get inRing(): boolean { return flat(this.walker.pose, K.tee) <= K.tee.r; }
@@ -325,7 +335,9 @@ export class DiscGolf implements System {
   }
 
   private letFly(): void {
-    this.disc = { ...throwDisc(this.held.at, DiscGolf.toward(this.held.at, this.goal), this.power, this.lean), turn: this.held.hand };
+    const p = this.held.at, dir = DiscGolf.toward(p, this.goal);
+    this.disc = { ...throwDisc(p, dir, this.power, this.lean), turn: this.held.hand };
+    this.events.emit("sport", { g: "disc", hole: this.hole, a: "fly", p: { ...p }, dir, power: this.power, tilt: this.tilt, age: this.targets.age });
     this.throws++;
     this.lain = 0;
     this.live = true;
@@ -437,29 +449,27 @@ export class DiscGolf implements System {
 
   private inHand(h: Held, weight = 1): void {
     this.hand = this.sized(gripHand(h, weight));
-    const up = this.turnOut(h.up);
+    const up = turnOut(this.frame, h.up);
     this.held = { at: this.world(h.at), hand: h.hand + this.frameYaw, up };
   }
 
   // ---- frames: x right of the line, y up from the feet, z along it. Spots are for a body of standard height. ----
 
   private get size(): number { return this.first ? 1 : this.walker.avatarView.restScale; }
-  private sized(h: HandTarget): HandTarget { return { ...h, wrist: { x: h.wrist.x * this.size, y: h.wrist.y * this.size, z: h.wrist.z * this.size } }; }
-  private turnOut(d: V3): V3 { const s = Math.sin(this.frameYaw), c = Math.cos(this.frameYaw); return { x: d.x * c + d.z * s, y: d.y, z: d.z * c - d.x * s }; }
-  private get feet(): V3 { const p = this.walker.pose; return { x: p.x, y: this.walker.avatarView.root.position.y, z: p.z }; }
-  private world(l: V3): V3 { const f = this.feet, k = this.size, d = this.turnOut(l); return { x: f.x + d.x * k, y: f.y + d.y * k, z: f.z + d.z * k }; }
+  private sized(h: HandTarget): HandTarget { return { ...h, wrist: scaleV(h.wrist, this.size) }; }
+  private get frame(): Feet { const p = this.walker.pose; return feetAt({ x: p.x, y: this.walker.avatarView.root.position.y, z: p.z }, this.frameYaw); }
+  private world(l: V3): V3 { return toWorld(this.frame, scaleV(l, this.size)); }
   /** A disc in the world, seen from the frame. */
   private local(h: Held): Held {
-    const f = this.feet, k = this.size, s = Math.sin(this.frameYaw), c = Math.cos(this.frameYaw), x = (h.at.x - f.x) / k, z = (h.at.z - f.z) / k;
-    return { at: { x: x * c - z * s, y: (h.at.y - f.y) / k, z: x * s + z * c }, hand: h.hand - this.frameYaw, up: { x: h.up.x * c - h.up.z * s, y: h.up.y, z: h.up.x * s + h.up.z * c } };
+    const f = this.frame;
+    return { at: scaleV(toLocal(f, h.at), 1 / this.size), hand: h.hand - this.frameYaw, up: toLocal({ ...f, x: 0, y: 0, z: 0 }, h.up) };
   }
 
   /** Puts the hand on the disc, after the walker has posed the body. An arm that cannot reach takes the disc with it. */
   private placeArm(): void {
     const h = this.hand, a = this.walker.avatarView;
     if (!h) return;
-    const f = this.feet, w = this.turnOut(h.wrist), want = new Vector3(f.x + w.x, f.y + w.y, f.z + w.z), dir = (d: V3): Vector3 => { const o = this.turnOut(d); return new Vector3(o.x, o.y, o.z); };
-    a.reach(1, want, dir(h.palm), dir(h.fingers), dir(h.pole), h.weight);
+    const want = layHand(a, 1, h, this.frame);
     if (this.state === "away" || h.weight < 1) return;
     const wrist = a.rightHand.parent as TransformNode, got = wrist.getAbsolutePosition(), at = this.held.at;
     this.held.at = { x: at.x + got.x - want.x, y: at.y + got.y - want.y, z: at.z + got.z - want.z };

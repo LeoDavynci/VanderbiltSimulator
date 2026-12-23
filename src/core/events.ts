@@ -1,3 +1,4 @@
+import type { SportEvent } from "../net/sports";
 import type { LoadTaskId, LoadTaskState } from "./loadTasks";
 import type { Mix } from "./mixer";
 import type { FunSettings } from "./save";
@@ -19,6 +20,7 @@ export interface GameEvents {
   areaLoaded: { part: number }; // share of the starting area's chunks built so far, 0 to 1
   loadTask: { id: LoadTaskId; state: LoadTaskState }; // one startup job began or finished, for the loading screen checklist
   racePrompt: { text: string }; // the start ring of the daily race, empty hides it
+  sport: SportEvent; // what our ball or disc does, for the other players
   activityPrompt: { text: string }; // what E does at a sports activity, empty hides it
   raceTimer: { time: string; text: string }; // empty time hides the clock
   kickView: { view: KickView | null }; // the field goal meter, null hides it

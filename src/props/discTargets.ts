@@ -189,7 +189,7 @@ export class DiscTargets {
   private readonly mat: StandardMaterial;
   private home = { x: 0, z: 0 };
   private slid = { x: 0, z: 0 }; // how the chair is rolling once hit
-  private age = 0;
+  age = 0; // seconds it has been up: where the chair is on its way
   private since = -1; // seconds since it was hit, or -1
   private leaving = -1;
 

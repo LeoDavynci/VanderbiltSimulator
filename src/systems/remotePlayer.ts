@@ -7,7 +7,7 @@ import { speechBeats } from "./voiceMath";
 import { BODY_BACK } from "../vehicles/carPhysics";
 import { Avatar, vertexColorMaterial } from "../player/avatar";
 import { ragdollPose, restFor } from "../player/knock";
-import { advancePhase, avatarPose, poseKind, strideLen, wheelSpin, type AvatarState } from "../player/avatarAnim";
+import { advancePhase, avatarPose, poseKind, strideLen, wheelSpin, type AvatarPose, type AvatarState } from "../player/avatarAnim";
 import type { Look } from "../player/character";
 import { disguiseName, disguiseTagLift, type Disguise } from "../player/disguise";
 import { push, sample, type Snap } from "../net/interp";
@@ -88,7 +88,7 @@ export class RemotePlayer {
     const s = this.shown;
     if (!s) return null;
     const pose = standingPose(s, this.heightAt);
-    this.anchor = null;
+    this.anchor = this.sport = null;
     this.hidden = false;
     this.buf = [{ t: now, pose }];
     disposeTag(this.tag);
@@ -127,6 +127,12 @@ export class RemotePlayer {
   shown: { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode; down: boolean; squirrel: boolean; seatHeight?: number; skid?: NetSkid; fsae?: boolean; vy: number; grounded: boolean } | null = null;
   /** Set while this player rides along with a driver: the driver's pose, which this player then sits on. */
   anchor: (() => { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode } | null) | null = null;
+
+  /** What a ball or disc in their hands adds to the pose, while they play with one. */
+  sport: ((pose: AvatarPose) => AvatarPose) | null = null;
+  get body(): Avatar { return this.avatar; }
+  /** Drawn, on their own two feet. */
+  get upright(): boolean { const s = this.shown; return !!s && !s.ride && !s.down && !s.squirrel && !s.seatHeight && !this.hidden && !this.anchor; }
 
   update(dt: number, now: number, delayMs: number): void {
     let s = sample(this.buf, now - delayMs, N.teleportM, N.stallMs);
@@ -179,7 +185,7 @@ export class RemotePlayer {
     const k = poseKind(state);
     if (k !== this.kind) { this.kind = k; this.blendT = A.blendSec; }
     this.blendT = Math.max(0, this.blendT - dt);
-    this.avatar.apply(this.koT >= 0 ? ragdollPose(0, Math.max(0, this.koT), restFor(0.5)) : avatarPose(state), onRide || this.blendT <= 0 || this.koT >= 0 ? 0 : dt);
+    this.avatar.apply(this.koT >= 0 ? ragdollPose(0, Math.max(0, this.koT), restFor(0.5)) : this.sport ? this.sport(avatarPose(state)) : avatarPose(state), onRide || this.blendT <= 0 || this.koT >= 0 ? 0 : dt);
     this.avatar.setGlider(s.glide);
     this.avatar.setRiding(onRide);
     const back = fsae ? CONFIG.fsae.rider.back : 0; // in the FSAE seat, behind the driving point

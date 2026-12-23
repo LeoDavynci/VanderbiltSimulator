@@ -1,15 +1,15 @@
-import { Ray, Vector3, type Scene } from "@babylonjs/core";
+import type { Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { EventBus, GameEvents } from "../core/events";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import { writeSave, type SaveData } from "../core/save";
-import { bounceOff, callOf, ENDS, goalYaw, kickDistance, kickPoints, kickVelocity, launch, needleAt, onField, ringOf, stackOf, stepFlight, sweepRate, teeProblem, toLocal, toWorld, yards, zoneHalf, type End, type Flight, type KickView, type Spot } from "../modes/kick";
+import { callOf, ENDS, goalYaw, kickDistance, kickPoints, needleAt, onField, ringOf, stackOf, sweepRate, teeProblem, toLocal, toWorld, yards, zoneHalf, type End, type Flight, type KickView, type Spot } from "../modes/kick";
 import { formatPoints, scoreKick, type Kick, type KickScore } from "../net/kickBoard";
 import { raceWeek } from "../net/race";
 import type { Walker } from "../player/walker";
 import { Football } from "../props/football";
-import { hitNormal } from "../world/packedMesh";
+import { KickFlight } from "../props/kickFlight";
 
 const K = CONFIG.fieldGoal;
 const MOVE = ["KeyW", "KeyA", "KeyS", "KeyD"];
@@ -38,8 +38,7 @@ export class FieldGoal implements System {
   private needle = -1;
   private sweeps = 0;
   private upright = false; // held still from the kick to the call
-  private ball: Flight | null = null;
-  private ballSec = 0;
+  private ball: KickFlight | null = null;
   private greens = 0; // in a row
   private score = 0; // this visit
   private kicks = 0;
@@ -91,6 +90,7 @@ export class FieldGoal implements System {
     this.football.hide();
     this.prompt("");
     this.events.emit("kickView", { view: null });
+    this.events.emit("sport", { g: "off" });
   }
 
   private report(): void {
@@ -172,6 +172,7 @@ export class FieldGoal implements System {
     this.stoodAt = this.ball = null;
     this.said.left = 0;
     this.football.place(spot);
+    this.events.emit("sport", { g: "kick", a: "tee", end: this.end, ...spot });
     this.walker.finishEmote(0);
     this.sweeps = 0;
     this.needle = needleAt(0);
@@ -210,6 +211,7 @@ export class FieldGoal implements System {
     if (MOVE.some((k) => this.input.held(k))) { // walked off: pick the ball up
       this.walker.drive = null;
       this.football.hide();
+      this.events.emit("sport", { g: "kick", a: "walk" });
       return this.to("walk");
     }
     this.sweeps += sweepRate(kickDistance(this.tee!)) * dt;
@@ -224,41 +226,23 @@ export class FieldGoal implements System {
     this.drive(dx * v + (from.x + dx * s - me.x) * K.steerRate, dz * v + (from.z + dz * s - me.z) * K.steerRate, swinging ? this.yawOf(-b.x, -b.z) : this.yawOf(dx, dz));
     if (swinging && this.t - dt <= K.runSec - swing) this.walker.playEmote("kick");
     if (this.t < K.runSec) return;
-    this.ball = launch(b, kickVelocity(b, this.needle, zoneHalf(kickDistance(b), this.upright)));
-    this.ballSec = 0;
-    this.tell("kick", Math.hypot(this.ball.v.x, this.ball.v.y, this.ball.v.z));
+    const seed = Math.floor(Math.random() * 2 ** 32);
+    this.ball = new KickFlight(this.scene, this.kicked, seed, this.floor, this.host.floorAt, this.walker.body);
+    this.events.emit("sport", { g: "kick", a: "fly", ...this.kicked, seed });
+    const off = this.ball.f.v;
+    this.tell("kick", Math.hypot(off.x, off.y, off.z));
     this.to("flight");
   }
 
   private fly(dt: number): void {
-    const f = this.ball;
-    if (!f) return;
-    if (this.phase === "flight") this.follow(f);
-    if (f.rest || this.ballSec > K.liveSec) return;
-    this.ballSec += dt;
-    const inside = onField(f.p), at = toWorld(this.end, f.p), ground = inside ? 0 : this.host.floorAt(at.x, at.z) - this.floor;
-    const floor = ground > f.p.y + K.ball.halfLength ? -Infinity : ground; // the ray below meets walls and stands
-    let next = f;
-    const steps = Math.ceil(dt / K.stepSec);
-    for (let i = 0; i < steps; i++) next = stepFlight(next, dt / steps, floor, Math.random);
-    if (!inside || !onField(next.p)) next = this.hitWall(f, next);
-    this.ball = next;
-    this.football.show(next, floor);
-    if (next.hits > f.hits) this.tell(next.doink === "bar" ? "bar" : "post", next.hitSpeed);
-    if (next.result && !f.result) this.call(next);
-  }
-
-  /** Bounce off the stands, the walls and the boards behind the posts. */
-  private hitWall(f: Flight, next: Flight): Flight {
-    const world = (p: Flight["p"]): Vector3 => { const s = toWorld(this.end, p); return new Vector3(s.x, this.floor + p.y, s.z); };
-    const from = world(f.p), to = world(next.p);
-    if (Vector3.DistanceSquared(from, to) < 1e-8) return next;
-    const hit = this.scene.pickWithRay(Ray.CreateNewFromTo(from, to), (m) => m !== this.walker.body && m.isEnabled() && m.checkCollisions && m.isPickable);
-    const n = hit?.hit ? hitNormal(hit) : null;
-    if (!n) return next;
-    const o = toWorld(this.end, { x: 0, z: 0 }), l = toLocal(this.end, { x: o.x + n.x, z: o.z + n.z });
-    const facing = l.x * next.v.x + n.y * next.v.y + l.z * next.v.z > 0 ? -1 : 1; // either side of a thin wall
-    return { ...next, p: f.p, v: bounceOff(next.v, { x: l.x * facing, y: n.y * facing, z: l.z * facing }, K.bounce.turf), spinRate: next.spinRate * -K.bounce.turf };
+    const b = this.ball;
+    if (!b) return;
+    const was = b.f;
+    if (this.phase === "flight") this.follow(was);
+    if (!b.advance(dt)) return;
+    this.football.show(b.drawn, b.floor);
+    if (b.f.hits > was.hits) this.tell(b.f.doink === "bar" ? "bar" : "post", b.f.hitSpeed);
+    if (b.f.result && !was.result) this.call(b.f);
   }
 
   /** The kicker skips on, and the camera watches the ball. */
@@ -275,13 +259,15 @@ export class FieldGoal implements System {
 
   /** For the sounds. */
   private tell(what: GameEvents["fieldGoal"]["what"], speed: number): void {
-    const p = this.ball!.p, at = toWorld(this.end, p);
-    this.events.emit("fieldGoal", { what, speed, x: at.x, y: this.floor + p.y, z: at.z });
+    this.events.emit("fieldGoal", { what, speed, ...this.ball!.at });
   }
+
+  /** The kick, as the relay and the other players need it. */
+  private get kicked(): Kick & { upright?: true } { return { end: this.end, ...this.tee!, needle: this.needle, ...(this.upright ? { upright: true } : {}) }; }
 
   private call(f: Flight): void {
     const w = this.walker, dist = kickDistance(this.tee!), yd = yards(dist), good = f.result === "good";
-    const kick: Kick = { end: this.end, ...this.tee!, needle: this.needle, ...(this.upright ? { upright: true } : {}) }, { pts, greens } = scoreKick(kick, this.greens), ring = good ? ringOf(this.needle, zoneHalf(dist, this.upright)) : null;
+    const kick = this.kicked, { pts, greens } = scoreKick(kick, this.greens), ring = good ? ringOf(this.needle, zoneHalf(dist, this.upright)) : null;
     this.greens = greens;
     this.said = { title: ring ? `${ring === "perfect" ? "PERFECT" : "GOOD"}! +${formatPoints(pts)}` : callOf(f, yd), tone: ring ?? "bad", left: K.resultSec, record: false };
     if (good && yd > (this.save.longestKickYd ?? 0)) { this.save.longestKickYd = yd; this.said.record = true; }

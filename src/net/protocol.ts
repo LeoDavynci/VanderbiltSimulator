@@ -3,6 +3,7 @@ import type { V3 } from "../modes/snow";
 import { HOOP_MAX_POINTS, type HoopScore } from "./hoops";
 import type { Kick, KickScore } from "./kickBoard";
 import { cleanThrows, type DiscScore } from "./discBoard";
+import { cleanAgo, cleanSport, type SportEvent } from "./sports";
 import { RACE_MAX_SEC, RACE_MIN_SEC, type RaceTime } from "./race";
 import { MOUNTED_KICK, MOUNTED_STRIKES, type MountedStrike } from "../player/mountedStrike";
 import { EMOTES, type Emote } from "../player/emotes";
@@ -170,7 +171,7 @@ export function decodeRelayed(buf: ArrayBuffer): { id: number; pose: NetPose } |
 
 // JSON messages
 export interface Hi { t: "hi"; name: string; look: unknown; social?: true; mobile?: true }
-export interface Hello { t: "hello"; id: number; social?: true; ping?: true } // ping: this relay answers PING with PONG
+export interface Hello { t: "hello"; id: number; social?: true; ping?: true; sports?: true } // ping: this relay answers PING with PONG. sports: it passes SportEvents on
 /** Whole messages: a client that has heard nothing for a while checks that the connection still works. */
 export const PING = "ping", PONG = "pong";
 /** The random key a client reconnects with, or null. It takes over that client's old connection, which the relay may not know is dead. */
@@ -272,7 +273,18 @@ export function parseDiscOut(text: string): DiscOut | null {
   } catch { return null; }
 }
 
-export type ServerMsg = DiscBoard | KickBoard | RaceBoard | HoopBoardMsg | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState;
+/** What someone's basketball, field goal or disc golf is doing (src/net/sports.ts). Client to server without the id. ago: how long since it happened, ms, when it is told late:
+ * the relay keeps the last one of each player for those who join after it. Older clients and relays ignore it. */
+export type SportOut = { t: "sport"; ago?: number } & SportEvent;
+export type Sport = SportOut & { id: number };
+export function parseSportOut(text: string): { event: SportEvent; ago: number } | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; ago?: unknown }, event = m.t === "sport" ? cleanSport(m) : null;
+    return event && { event, ago: cleanAgo(m.ago) };
+  } catch { return null; }
+}
+
+export type ServerMsg = Sport | DiscBoard | KickBoard | RaceBoard | HoopBoardMsg | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState;
 export type SeatOut = { t: "board"; to: number } | { t: "unboard" };
 
 export function parseSeatOut(text: string): SeatOut | null {
@@ -448,11 +460,12 @@ export function parseServerMsg(text: string): ServerMsg | null {
     if (m.t === "tinvited") return Number.isInteger(m.from) ? { t: "tinvited", from: m.from as number } : null;
     if (m.t === "sky") { const sky = cleanSky(m); return sky && { t: "sky", ...sky }; }
     if (typeof m.id !== "number") return null;
+    if (m.t === "sport") { const event = cleanSport(m), ago = cleanAgo(m.ago); return event && { t: "sport", id: m.id, ...event, ...(ago ? { ago } : {}) }; }
     if (m.t === "snow") { const shot = snowThrow(m); return shot && { ...shot, id: m.id }; }
     if (m.t === "trefused") return { t: "trefused", id: m.id, busy: m.busy === true };
     if (m.t === "say") { const text = cleanSay(m.text); return text ? { t: "say", id: m.id, name: cleanName(m.name), text } : null; }
     if (m.t === "seat") return typeof m.on === "number" ? { t: "seat", id: m.id, on: m.on } : null;
-    if (m.t === "hello") return { t: "hello", id: m.id, ...(m.social === true ? { social: true as const } : {}), ...(m.ping === true ? { ping: true as const } : {}) };
+    if (m.t === "hello") return { t: "hello", id: m.id, ...(m.social === true ? { social: true as const } : {}), ...(m.ping === true ? { ping: true as const } : {}), ...(m.sports === true ? { sports: true as const } : {}) };
     if (m.t === "leave") return { t: "leave", id: m.id };
     if (m.t === "join") {
       const disguise = cleanDisguise(m.disguise);

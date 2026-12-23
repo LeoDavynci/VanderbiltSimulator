@@ -1,5 +1,5 @@
 // The football of the field goal game: a stitched ball on a tee, its shadow on the turf and the streak it leaves in the air.
-import { Color3, Mesh, MeshBuilder, StandardMaterial, TrailMesh, TransformNode, Vector3, VertexBuffer, type Scene } from "@babylonjs/core";
+import { Color3, Mesh, MeshBuilder, StandardMaterial, TrailMesh, TransformNode, Vector3, VertexBuffer, type AbstractMesh, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { Flight, Spot } from "../modes/kick";
 import { vertexColorMaterial } from "../player/avatar";
@@ -32,13 +32,22 @@ function ballMesh(scene: Scene): Mesh {
 /** Draws a Flight whose local axes have their origin at at() and look along yaw. */
 export class Football {
   private readonly root: TransformNode;
-  private readonly ball: Mesh;
-  private readonly tee: Mesh;
+  private readonly ball: AbstractMesh;
+  private readonly tee: AbstractMesh;
   private readonly shadow: Mesh;
   private trail: TrailMesh | null = null;
 
-  constructor(private readonly scene: Scene) {
+  /** like: another one to draw this one with, in the same draw calls. It must outlive this one. */
+  constructor(private readonly scene: Scene, private readonly like?: Football) {
     this.root = new TransformNode("footballSpot", scene);
+    if (like) {
+      this.ball = (like.ball as Mesh).createInstance("football");
+      this.tee = (like.tee as Mesh).createInstance("footballTee");
+      this.shadow = like.shadow.clone("footballShadow", null);
+      for (const m of [this.ball, this.tee, this.shadow]) { m.parent = this.root; m.isPickable = false; m.setEnabled(true); }
+      this.hide();
+      return;
+    }
     this.ball = ballMesh(scene);
     this.tee = paint(MeshBuilder.CreateCylinder("footballTee", { height: B.teeY - B.halfLength + 0.02, diameterTop: 0.055, diameterBottom: 0.11, tessellation: 12 }, scene), () => RUBBER);
     const mat = vertexColorMaterial(scene, "football");
@@ -107,5 +116,5 @@ export class Football {
     this.shadow.scaling.setAll(1 + (2 * up) / K.shadow.fadeM);
   }
 
-  dispose(): void { this.endTrail(); this.root.dispose(false, true); }
+  dispose(): void { this.endTrail(); this.root.dispose(false, !this.like); }
 }

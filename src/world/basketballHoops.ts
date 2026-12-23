@@ -61,7 +61,9 @@ function netMesh(scene: Scene, name: string, updatable: boolean): Mesh {
   return m;
 }
 
-/** Every hoop on the map: one mesh and one net, drawn as many times as there are hoops near, plus one live net for the hoop being shot at. */
+interface LiveNet { readonly mesh: Mesh; readonly net: HoopNet; at: number; moved: boolean } // at: which hoop it hangs on, or -1. moved: a ball was at it this frame
+
+/** Every hoop on the map: one mesh and one net, drawn as many times as there are hoops near, plus a live net for each hoop being shot at. */
 export class BasketballHoops implements System {
   /** Middle of the ring and facing of each hoop, for the ball and for whoever shoots. */
   readonly hoops: readonly Hoop[];
@@ -71,14 +73,12 @@ export class BasketballHoops implements System {
   private readonly frames: PropSet;
   private readonly nets: PropSet;
   private readonly rings: PropSet;
-  private readonly live: Mesh;
+  private readonly live: LiveNet[] = []; // made as they are needed
   private readonly corners = new Float32Array(netCords().length * 9);
-  private net = new HoopNet();
-  private liveAt = -1;
   private wait = 0;
 
   /** floorAt: the ground, paving included. baseOf: the base height of a building by id, or null when it is not there. */
-  constructor(scene: Scene, floorAt: (x: number, z: number) => number, baseOf: (id: string) => number | null, colliders: Colliders, private readonly at: () => { x: number; z: number }) {
+  constructor(private readonly scene: Scene, floorAt: (x: number, z: number) => number, baseOf: (id: string) => number | null, colliders: Colliders, private readonly at: () => { x: number; z: number }) {
     this.hoops = HOOP_SITES.map(({ x, z, yaw, court }) => {
       const rx = x + Math.sin(yaw) * H.overhang, rz = z + Math.cos(yaw) * H.overhang, base = court ? baseOf(court.building) : null;
       const floor = court && base !== null ? base + court.y : floorAt(rx, rz);
@@ -89,14 +89,13 @@ export class BasketballHoops implements System {
     this.rings = new PropSet(beaconMesh(scene, B.halo), this.starts.length);
     this.frames = new PropSet(hoopMesh(scene), this.hoops.length);
     this.nets = new PropSet(netMesh(scene, "basketballNet", false), this.hoops.length);
-    this.live = netMesh(scene, "basketballNetLive", true);
-    this.live.setEnabled(false);
     this.refresh();
   }
 
   update(dt: number): void {
     this.wait -= dt;
     if (this.wait <= 0) this.refresh();
+    this.settle(dt);
     this.rings.mesh.setEnabled(this.halos && this.rings.mesh.thinInstanceCount > 0);
   }
 
@@ -105,27 +104,54 @@ export class BasketballHoops implements System {
     const p = this.at(), near = this.hoops.filter((h) => Math.hypot(h.x - p.x, h.z - p.z) < H.drawM);
     this.frames.set(near);
     this.rings.set(this.starts.filter((s) => Math.hypot(s.x - p.x, s.z - p.z) < H.drawM).map((s) => ({ ...s, y: s.y + B.halo.height / 2 - B.halo.sink })));
-    this.nets.set(near.filter((h) => h !== this.hoops[this.liveAt]));
+    this.nets.set(near.filter((h) => !this.live.some((l) => this.hoops[l.at] === h)));
     for (const s of [this.frames, this.nets]) s.mesh.setEnabled(s.mesh.thinInstanceCount > 0);
   }
 
-  /** Moves the net of the hoop a ball is at. ball: its middle in world space, or null. */
-  swing(dt: number, hoop: number, ball: { x: number; y: number; z: number } | null): void {
-    if (hoop !== this.liveAt && this.net.still) { // the last one hangs still again before the live net moves on
-      this.liveAt = hoop;
-      this.live.setEnabled(hoop >= 0);
-      const h = this.hoops[hoop];
-      if (h) { this.live.position.set(h.x, h.y, h.z); this.live.rotation.y = h.yaw; }
+  /** Moves the net of the hoop a ball is at, if it is at one. Called for every ball in play, after update. */
+  swing(dt: number, ball: { x: number; y: number; z: number }): void {
+    const at = this.hoops.findIndex((h) => Math.hypot(h.x - ball.x, h.z - ball.z) < H.overhang && Math.abs(h.y - ball.y) < 2), h = this.hoops[at];
+    if (!h) return;
+    let l = this.live.find((n) => n.at === at) ?? this.live.find((n) => n.at < 0);
+    if (!l) {
+      if (this.live.length >= B.net.live) return;
+      this.live.push(l = { mesh: netMesh(this.scene, `basketballNetLive${this.live.length}`, true), net: new HoopNet(), at: -1, moved: false });
+      l.mesh.setEnabled(false);
+    }
+    if (l.moved) return; // shortcut: of two balls in one net only the first pushes it, sum them up if players shoot at one hoop together a lot
+    const dx = ball.x - h.x, dz = ball.z - h.z, s = Math.sin(h.yaw), c = Math.cos(h.yaw);
+    l.moved = true;
+    l.net.update(dt, { x: dx * c - dz * s, y: ball.y - h.y, z: dx * s + dz * c });
+    if (l.net.still) return;
+    if (l.at < 0) {
+      l.at = at;
+      l.mesh.position.set(h.x, h.y, h.z);
+      l.mesh.rotation.y = h.yaw;
+      l.mesh.setEnabled(true);
       this.refresh();
     }
-    const h = this.hoops[this.liveAt];
-    if (!h) return;
-    const was = this.net.still, dx = ball ? ball.x - h.x : 0, dz = ball ? ball.z - h.z : 0, s = Math.sin(h.yaw), c = Math.cos(h.yaw);
-    this.net.update(dt, ball && { x: dx * c - dz * s, y: ball.y - h.y, z: dx * s + dz * c });
-    if (was && this.net.still) return;
-    cordCorners(this.net.knots, this.net.cords, this.corners);
-    this.live.updateVerticesData("position", this.corners);
+    this.draw(l);
   }
 
-  dispose(): void { this.frames.dispose(); this.nets.dispose(); this.rings.dispose(); this.live.dispose(); }
+  private draw(l: LiveNet): void {
+    cordCorners(l.net.knots, l.net.cords, this.corners);
+    l.mesh.updateVerticesData("position", this.corners);
+  }
+
+  /** The nets no ball was at in the last frame swing out, and then hang with the others again. */
+  private settle(dt: number): void {
+    for (const l of this.live) {
+      const moved = l.moved;
+      l.moved = false;
+      if (moved || l.at < 0) continue;
+      l.net.update(dt, null);
+      this.draw(l);
+      if (!l.net.still) continue;
+      l.at = -1;
+      l.mesh.setEnabled(false);
+      this.refresh();
+    }
+  }
+
+  dispose(): void { this.frames.dispose(); this.nets.dispose(); this.rings.dispose(); for (const l of this.live) l.mesh.dispose(); }
 }

@@ -31,6 +31,7 @@ Set in `src/limits.ts`, `wrangler.toml` and `ROOMS` in `src/net/lobby.ts`:
 - A connection is closed if it does not say hi within 10 seconds, sends nothing for 5 minutes, or sends more than about 40 messages a second.
 - Each address may join 120 times and ask for the status or news 600 times a minute. Campus wifi shares addresses, so keep these generous.
 - A mute follows the account, not the connection.
+- What a player's ball or disc does (`src/net/sports.ts`) is passed on up to 8 times a second, only from someone on foot and near where the throw starts. The last one is kept for whoever joins next. Scores never come from it.
 - A race time counts only on the day's route, from someone the relay saw on foot at the start and then the finish, in a time that fits its own clock.
 - A basketball streak counts only from someone the relay saw on foot near a hoop for long enough to score it.
 - A round of disc golf counts only from the ring on Alumni Lawn, and the relay times it from the first target and scores it from the throws the player reports. It does not see the disc fly.
