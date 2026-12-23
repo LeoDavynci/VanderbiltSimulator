@@ -14,6 +14,9 @@ const smoothstep01 = (x: number): number => { const t = clamp01(x); return t * t
 
 export type RideKind = "scooter" | "bike";
 
+/** Ways to hit or throw a ball: arms up, forearms together down low, a swing over the head, a throw. */
+export type PlayKind = "volley" | "bump" | "spike" | "throw";
+
 export interface AvatarState {
   swim?: number; // 0 at the coping, 1 at full immersion
   mode: "walk" | "hang" | "climb";
@@ -56,7 +59,7 @@ export interface AvatarState {
   mountedStrike?: MountedAction;
   seatHeight?: number; // hip height above the floor when sitting on furniture
   seat?: SeatKind | null; // sitting on a bench, a lawn chair or the grass
-  play?: { kind: "volley" | "throw"; k: number } | null; // 0..1 pulse while hitting, throwing or catching in a game
+  play?: { kind: PlayKind; k: number } | null; // 0..1 pulse while hitting, throwing or catching in a game
   hands?: HandsKind | null; // a phone, a call, a wave or a hand held over the head against rain
   glance?: number; // radians the head is turned, positive right
   sip?: number; // 0..1: the left hand lifts a cup to the mouth
@@ -230,10 +233,13 @@ export function throwPose(p: AvatarPose, t: number): AvatarPose {
   return { ...p, armR: at(1), elbowR: at(2), outR: at(3), lean: p.lean + at(4), twist: p.twist + at(5) };
 }
 
-/** Pure: arms up for a volleyball hit or a catch, a sidearm swing for a throw. */
+/** Pure: arms up for a volleyball hit or a catch, both forearms out low for a bump, one arm over the head for a spike, a sidearm swing for a throw. */
 function playPose(p: AvatarPose, s: AvatarState): AvatarPose {
   const { kind, k } = s.play!;
   if (kind === "volley") return { ...p, armL: p.armL + (1.7 - p.armL) * k, armR: p.armR + (1.7 - p.armR) * k, elbowL: 0.2, elbowR: 0.2, armOut: 0.1, drop: p.drop - 0.08 * k, kneeL: p.kneeL + 0.4 * k, kneeR: p.kneeR + 0.4 * k };
+  if (kind === "bump") return { ...p, armL: p.armL + (0.85 - p.armL) * k, armR: p.armR + (0.85 - p.armR) * k, elbowL: p.elbowL * (1 - k), elbowR: p.elbowR * (1 - k), armOut: p.armOut + (-0.12 - p.armOut) * k, outR: p.outR * (1 - k),
+    lean: p.lean + 0.28 * k, drop: p.drop - 0.1 * k, kneeL: p.kneeL + 0.5 * k, kneeR: p.kneeR + 0.5 * k };
+  if (kind === "spike") return { ...p, armR: p.armR + (2.9 - p.armR) * k, elbowR: p.elbowR + (0.35 - p.elbowR) * k, armL: p.armL + (1.3 - p.armL) * k, twist: p.twist - 0.35 * k, lean: p.lean + 0.12 * k };
   return { ...p, armR: p.armR + (2.1 - p.armR) * k, elbowR: 0.3, armL: p.armL + (0.8 - p.armL) * k, twist: p.twist - 0.4 * k, lean: p.lean + 0.1 * k };
 }
 

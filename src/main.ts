@@ -37,6 +37,7 @@ import { ENDS } from "./modes/kick";
 import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
 import { Tag } from "./systems/tag";
+import { LawnGames } from "./systems/lawnGames";
 import { Screenshot } from "./systems/screenshot";
 import { Snowballs } from "./systems/snowballs";
 import { MeteorSandbox } from "./systems/meteorSandbox";
@@ -230,6 +231,7 @@ net.onHit = (yaw, move, from) => {
 net.onQuota = () => game.events.emit("toast", { title: "Multiplayer quota reached", body: "Solo play is available until the quota resets at midnight UTC." });
 // AmbientAudio is registered after `time` below so it can swap daytime birds for night owls.
 let drone: Drone | null = null; // built later during loading
+let lawnGames: LawnGames | null = null; // volleyball and the rest, built with the crowd
 let myNpc: MyNpc | null = null; // the signed in player's own NPC, built with the crowd
 const specials: Array<{ name: string; npc: { position: { x: number; z: number } | null } }> = []; // spawned Chancellor and Mr. C, shown as map dots
 const withSpecials = () => [...net.positions, ...specials.flatMap((s, i) => s.npc.position ? [{ id: -(i + 1), name: s.name, x: s.npc.position.x, z: s.npc.position.z }] : [])];
@@ -238,7 +240,7 @@ const mapPose = game.add(new MapPoser(() => ({ x: walker.body.position.x, z: wal
 const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
 helicopter.attach(net);
 const hintCtx = (): HintCtx => ({
-  snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, ball: basketball?.ballAt, disc: discGolf?.playing, fun: funSettings(save), swingMode: walker.swingMode,
+  snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, ball: basketball?.ballAt, disc: discGolf?.playing, lawn: lawnGames?.state, fun: funSettings(save), swingMode: walker.swingMode,
 });
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), notice: () => net.notice, zoom: () => walker.spy, hintCtx }));
 hud.minimap.others = withSpecials;
@@ -464,7 +466,7 @@ const fieldGoal = game.add(new FieldGoal(scene, game.events, input, walker, {
   post: (kick) => { void account.token().then((token) => net.postKick(kick, token)); },
   begin: () => net.askKicks(true),
 }, save));
-walker.shielded = () => fieldGoal.playing || (basketball?.playing ?? false) || (discGolf?.playing ?? false);
+walker.shielded = () => fieldGoal.playing || (basketball?.playing ?? false) || (discGolf?.playing ?? false) || lawnGames?.state === "playing";
 net.onKickBoard = (board, top) => fieldGoal.receive(board, top);
 for (const end of ENDS) game.add(new WaypointBeacon(scene, { get current() { const at = fieldGoal.halo(end); return at && { ...at, name: null }; } }, () => CONFIG.fieldGoal.turfY, () => !walker.indoors, CONFIG.fieldGoal.halo));
 game.add({ // K: reset when stuck, to the closest spot with room to move, or the inside of the entrance when indoors
@@ -728,7 +730,14 @@ async function prepareWorld(): Promise<void> {
     sidewalks, () => allBuildings));
   const chancellor = game.add(new Chancellor(scene, game.events, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, () => menus.playing, sidewalks));
   const mrC = game.add(new MrC(scene, game.events, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, () => menus.playing, sidewalks));
-  specials.push({ name: "Chancellor", npc: chancellor }, { name: "Mr. C", npc: mrC });
+  lawnGames = game.add(new LawnGames(scene, game.events, input, walker, { // before Talk, Furniture and Rides, which read E too
+    heightAt: groundSurface, hour: () => time.hour, playing: () => menus.playing, busyLawn: () => (discGolf?.playing ? CONFIG.lawnGames.discLawn : null),
+    sky: () => ({ kind: weather.kind, rain: weather.rainAmount, snow: weather.snowAmount, cover: weather.groundSnowCover }),
+  }));
+  colliders.addDynamic(lawnGames.peopleSource);
+  colliders.addDynamic(lawnGames.netSource, true);
+  specials.push({ name: "Chancellor", npc: chancellor }, { name: "Mr. C", npc: mrC }, { name: "Volleyball", npc: lawnGames });
+  if (import.meta.env.DEV) Object.assign(window, { lawnGames });
   if (import.meta.env.DEV) Object.assign(window, { chancellor, mrC });
   syncNpc();
   const barks = game.add(new Barks(scene, crowd.headAt));
@@ -823,7 +832,7 @@ async function prepareWorld(): Promise<void> {
   if (talking) game.add(new talking[0].Talk({ // before Furniture, Rides and ModeSwitch, which read E and the numbers too: talking wins over a free seat and yields to rides
     input, events: game.events, people: talking[1].talkPeople(crowd, professors, () => walker.indoors), instant: mobile, caption: new Caption(document.getElementById("ui")!), weather: () => weather.kind, hour: () => time.hour, digest: () => fetchDigest(netUrl),
     face: (at) => { walker.talkingTo = at; }, portrait,
-    player: () => (!walker.enabled || document.querySelector<HTMLElement>(".u-screen")?.hidden === false ? null : {
+    player: () => (!walker.enabled || walker.sport || document.querySelector<HTMLElement>(".u-screen")?.hidden === false ? null : {
       ...walker.pose, dancing: walker.netState.emote === "dance", flying: walker.flying, riding: walker.riding, swimming: walker.swimming, disguised: walker.disguised, squirrel: !!walker.squirrel, seated: !!walker.sitting,
     }),
   }));
@@ -854,7 +863,7 @@ async function prepareWorld(): Promise<void> {
   addKickHud(game.events, modeSwitch.dock, () => walker.reduceMotion);
   addDiscHud(game.events, modeSwitch.dock);
   addHoopHud(game.events, modeSwitch.dock);
-  menus.escapeHook = () => fieldGoal.escape() || discGolf?.escape() || modeSwitch.escape(); // Esc stops the field goals, the disc golf or lands the drone instead of pausing
+  menus.escapeHook = () => fieldGoal.escape() || discGolf?.escape() || lawnGames?.escape() || modeSwitch.escape(); // Esc stops the field goals, the disc golf or the volleyball, or lands the drone instead of pausing
   task("crowd", "done");
   for (const system of [lamps?.system, buildings?.visibility, props, trees, grass, ambient, squirrels]) if (system) game.add(system);
   progress(2);

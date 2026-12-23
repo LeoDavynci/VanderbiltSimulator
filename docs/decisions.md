@@ -97,3 +97,12 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 - Owner's call: roller shades only where people live (`windowShades`: residential colleges and halls). Everywhere else the glass has none.
 - Converting a building that only had painted windows makes it heavier, up close about five times its triangles. One with fitted windows stays about the same up close and gets lighter far away.
 - Glass, panes, shades and night light are one atlas (`windowAtlas.ts`): a new kind of window is a row in `CONFIG.windowModels.atlas.glazing`. Each window picks its room by position, so what is lit stays the same every night.
+
+## 2026-12-22 Lawn games
+- Asked for directly by the user: 3 on 3 grass volleyball the player can join, with spikeball, a football and a frisbee around it (`src/systems/lawnGames.ts`, rules in `src/sim/volleySim.ts`, spots in `CONFIG.lawnGames.venues`).
+- One set of games at a time, 15 people in all. Only Alumni Lawn holds more than one other game beside the court. The rest go to the closest other lawns, one each, and picnics keep off the marked grass.
+- J starts them on the closest lawn or clears them away. They also start by themselves 1 to 3 minutes into a visit, then 4 to 9 minutes after the last ones ended, between 8:30 and 19:00.
+- Good weather means clear or cloudy with no rain, fog or snow on the ground. The games end when it turns.
+- Disc golf has Alumni Lawn to itself: starting a round clears any games there, and none start there until it ends. In its ring E is for the disc. As in the other sports, nobody can knock down or push someone who is playing, but the net still stops them.
+- They replace the crowd's own decorative volleyball and frisbee on Alumni Lawn and Curry Field. Snowball fights there stay.
+- Local to each player, like the crowd: friends online do not see your match. Sharing one match needs the relay.

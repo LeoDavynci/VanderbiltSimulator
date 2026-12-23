@@ -8,7 +8,7 @@ const key = (cx: number, cz: number): number => cx * 100003 + cz;
 export class Colliders {
   private cells = new Map<number, Circle[]>();
   private missing = new Set<Circle>();
-  private dynamic: Array<(visit: (c: Circle) => void) => void> = [];
+  private dynamic: Array<{ source: (visit: (c: Circle) => void) => void; always: boolean }> = [];
   count = 0;
 
   add(c: Circle): void {
@@ -42,9 +42,10 @@ export class Colliders {
     return best <= maxDist ? best : Infinity;
   }
 
-  /** A source of moving circles, called on every resolve. Keep it cheap, and give each visit in a call its own circle. */
-  addDynamic(source: (visit: (c: Circle) => void) => void): void {
-    this.dynamic.push(source);
+  /** A source of moving circles, called on every resolve. Keep it cheap, and give each visit in a call its own circle.
+   * always: a thing rather than a body, so it stops a player whom people cannot push about. */
+  addDynamic(source: (visit: (c: Circle) => void) => void, always = false): void {
+    this.dynamic.push({ source, always });
   }
 
   /**
@@ -99,7 +100,7 @@ export class Colliders {
       px += dx * k; pz += dz * k;
     };
     const moving: Circle[] = [];
-    if (includeDynamic) for (const d of this.dynamic) d((c) => { if (Math.abs(c.x - x) < pr + c.r + 2 && Math.abs(c.z - z) < pr + c.r + 2) moving.push(c); }); // 2 m: as far as a push could move us
+    for (const d of this.dynamic) if (includeDynamic || d.always) d.source((c) => { if (Math.abs(c.x - x) < pr + c.r + 2 && Math.abs(c.z - z) < pr + c.r + 2) moving.push(c); }); // 2 m: as far as a push could move us
     for (let pass = 0; pass < 2; pass++) { // a second pass settles a push that shoved us into a neighbor
       for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iz = cz - 1; iz <= cz + 1; iz++) this.cells.get(key(ix, iz))?.forEach(push);
       moving.forEach(push);

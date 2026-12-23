@@ -1924,7 +1924,7 @@ export const CONFIG = {
     ride: { pool: 40, chance: 0.3, minRoute: 45, banNear: 5, maxStep: 0.2, // no riding within banNear meters of steps and patios, or over a rise of maxStep in 2 m
        bike: [4.2, 5.8] as const, scooter: [3.2, 4.2] as const, bikeShare: 0.6 },
     lawn: { setupSec: 1.8, packSec: 2.4, arriveRange: 90, runMax: 5.5, leapSec: 0.5, leapHeight: 0.6, leapOdds: 0.35, holdSec: [1, 1.8] as const, minArea: 1500, range: 120, blanketArea: 600, chairArea: 1500, sitSec: [60, 240] as const, court: 6, hitSec: 0.35, volleySec: 1.3, throwSec: 1.0,
-      sports: [{ at: [-103, -73], games: ["volley", "throw"] }, { at: [150, 65], games: ["throw", "volley"] }] as readonly { at: readonly [number, number]; games: readonly ("volley" | "throw")[] }[], sportAt: 40 }, // Alumni Lawn and Curry Field
+      sports: [{ at: [-103, -73], games: ["throw"] }, { at: [150, 65], games: ["throw"] }] as readonly { at: readonly [number, number]; games: readonly ("volley" | "throw")[] }[], sportAt: 40 }, // snowball fights on Alumni Lawn and Curry Field; volleyball, frisbee and the rest are lawnGames
     accel: 2.5, decel: 6, // m/s2: students ease into their pace and brake at curbs (feet stay planted because the gait follows the eased speed)
     // Each student gets a random look (player/character.ts randomLook). Chances: a skin tone and natural hair color typical of the heritage, a woman one height step shorter.
     lookOdds: { heritageTone: 0.85, naturalHair: 0.75, shorterWoman: 0.6 },
@@ -2043,6 +2043,42 @@ export const CONFIG = {
   interiorLight: { nightMul: 0.72, dayMul: 1.08, skyTint: 0.25, leakFromDeg: -4, leakFullDeg: 24 }, // indoor fill follows the sky: dimmer after dark, brighter and tinted toward the sky color while daylight comes through the windows
   contactAo: { width: 0.9, alpha: 0.34, lift: 0.04 }, // baked contact shadow on the ground around each building: strip width m, darkest alpha at the wall, lift over the ground m
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
+  // Games on the lawns in good weather (src/systems/lawnGames.ts): 3 on 3 grass volleyball the player can join, with spikeball, a football and a frisbee going around it.
+  // key starts one on the closest lawn or calls it off. One starts by itself firstSec into a visit and gapSec after the last ended, between the hours, on a lawn spawnM meters away, for playSec.
+  // wet: rain, snowfall or lying snow (0..1) that is too much. drawM: people and nets show this close. leaveM: walking this far off the court is leaving the match.
+  lawnGames: {
+    key: "KeyJ", joinKey: "KeyE", leaveKey: "KeyL", overKey: "Mouse2", discLawn: "Alumni Lawn", // discLawn: where disc golf is played, which has the lawn to itself
+    firstSec: [60, 180] as const, gapSec: [240, 540] as const, playSec: [420, 720] as const, retrySec: 30, hours: [8.5, 19] as const, spawnM: [35, 450] as const,
+    wet: 0.15, drawM: 150, popSec: 0.5, leaveM: 9, soundM: 45, turn: 9, walk: 1.5, run: 5.2, looksSeed: 1873,
+    clear: { court: 13, football: 11, frisbee: 8, spikeball: 5 }, // meters around each that picnics leave free
+    // Where: [x, z, yaw in degrees] on open grass, checked against the trees, paths and buildings by tests/unit/lawn-venues.test.ts. sides: how many other games share the lawn with the court.
+    venues: [
+      { name: "Alumni Lawn", court: [-98, -72, 60], frisbee: [-88, -92, 60], football: [-108, -58, 60], spikeball: [-120, -84, 0], sides: 2 },
+      { name: "Wilson Lawn", court: [148, 66, 75], frisbee: [152, 44, 165], football: [130, 56, 150], spikeball: [172, 52, 0], sides: 1 },
+      { name: "Wyatt Lawn", court: [349, -855, 45], frisbee: [337, -835, 150], football: [363, -833, 90], spikeball: [361, -869, 0], sides: 1 },
+      { name: "Hank Ingram Lawn", court: [492, -841, 75], frisbee: [498, -799, 30], football: [512, -841, 165], spikeball: [512, -796, 0], sides: 1 },
+      { name: "Commons Lawn", court: [506, -763, 105], spikeball: [526, -773, 0], sides: 1 },
+      { name: "Peabody Esplanade", court: [362, -701, 60], frisbee: [360, -727, 0], football: [366, -679, 75], spikeball: [362, -663, 0], sides: 1 },
+      { name: "Library Lawn", court: [149, -265, 135], frisbee: [129, -249, 45], football: [133, -287, 90], spikeball: [185, -249, 0], sides: 1 },
+    ] as readonly { name: string; court: readonly [number, number, number]; football?: readonly [number, number, number]; frisbee?: readonly [number, number, number]; spikeball?: readonly [number, number, number]; sides: number }[],
+    // Built by src/world/lawnGameProps.ts, meters: painted lines (lineStep apart where they bend with the grass, lift above it), a net netDrop tall of mesh squares, posts postOut past the lines.
+    props: { lineW: 0.07, lineStep: 0.5, lift: 0.035, netDrop: 0.95, netPanel: 1.125, mesh: 0.16, tape: 0.07, stringW: 0.012, postOut: 0.5, postR: 0.04, guyOut: 1.1, ringR: 0.45, shadowAlpha: 0.35, spin: 14,
+      white: [0.95, 0.95, 0.92] as const, string: [0.13, 0.13, 0.14] as const, post: [0.2, 0.21, 0.23] as const, gold: [0.93, 0.74, 0.16] as const, blue: [0.16, 0.3, 0.62] as const, leather: [0.42, 0.22, 0.12] as const, disc: [0.95, 0.4, 0.14] as const,
+      ring: { yours: [1, 0.78, 0.1], in: [0.95, 0.95, 0.95], out: [1, 0.22, 0.15] } as const },
+    poseSec: 0.3, cheerSec: 2, promptM: 2.5, benchOut: 1.8, bodyR: 0.3, netR: 0.16, serveFrom: 0.8, // seconds of arm swing before and after a touch, of cheering after a point; how close to the lines E joins; where whoever you replaced waits; how far inside the back line you may serve from
+    // Catch: people on a circle of radius, who hold it for holdSec, throw at speed m/s (peak m above the hands), up to lead m off the catcher, who sets off breakSec before.
+    football: { people: 2, radius: 8.5, lead: 2.4, holdSec: [1.2, 2.6] as const, speed: 13, peak: 1.7, breakSec: 0.3 },
+    frisbee: { people: 3, radius: 5, lead: 1.6, holdSec: [0.9, 2] as const, speed: 8, peak: 0.6, breakSec: 0.2 },
+    spikeball: { radius: 2, netH: 0.22, netR: 0.46, pop: [2, 3] as const, missOdds: 0.16, restSec: 1.8 },
+    // The match. Gravity is a touch light so there is time to get under the ball. reach: heights the ball is met at (bump, set, spike), how far off a computer player still gets it,
+    // and the human's, sideways and up from the feet. swingSec: a click counts for this long, so early is fine. miss: odds of a computer player fluffing it (hardPace: a ball this fast is hard).
+    // apex: how high each lob peaks. react: seconds to read a hit. humanBias, wantBias: meters closer the human and whoever it was played to count as. aim: landing depths past the net and the camera tilt between them.
+    volley: { width: 8, length: 16, netH: 2.3, netClear: 0.18, ballR: 0.11, gravity: 8, bounce: 0.45, points: 11, cap: 15, deadSec: 2.4, winSec: 5,
+      walk: 2.6, run: 4.6, turn: 10, hop: 5.1, hopGravity: 20, react: [0.16, 0.46] as const, letGo: 0.85, humanBias: 0.8, wantBias: 2.5, setOdds: 0.8, looks: 3,
+      reach: { bump: 0.85, set: 2.05, spike: 2.75, npc: 0.8, human: 1.4, up: 2.85 }, swingSec: 0.32, spikeJump: 0.3, spikeFrom: 3.6, spikeSpeed: { human: 17, npc: 12.5 },
+      apex: { pass: 4.6, set: 4.6, setHuman: 5.4, over: 4.4 }, miss: { easy: 0.04, hard: 0.36, long: 0.08, net: 0.05 }, hardPace: 8,
+      serve: { npcSec: 1.4, waitSec: 15, apex: 4.4, short: 7, long: 20, error: 0.06, chargeSec: 1.1 }, aim: { deep: 7, short: 2.6, level: 0.05, range: 0.5, assist: 1.6 } },
+  },
   // Tag (src/systems/tag.ts). outSec: seconds you may be outside the ring before you are out of the game. color marks the other players in the world and on the maps; markers grow past markerScaleM meters away. The wall follows the ground in `segments` steps.
   tag: { inviteKey: "KeyO", yesKey: "KeyY", noKey: "KeyN", quitKey: "KeyL", inviteRange: 3, radiusM: 40, outSec: 5, segments: 96, wallM: 1.2, wallAlpha: 0.35, markerLiftM: 2.5, markerScaleM: 15, highlightAlpha: 0.35, color: "#ff3326" },
   race: {
@@ -2370,6 +2406,7 @@ export const CONFIG = {
     },
     slap: { sec: 0.12, cutoff: 1800, gain: 1.2 }, // The punch stays above what laptop speakers drop: a mid crack over a falling thump.
     thud: { sec: 0.22, cutoff: 900, gain: 1.6, from: 260, to: 70, crackHz: 2200, crackSec: 0.05, crackGain: 1.4 },
+    ball: { sec: 0.12, cutoff: 700, gain: 0.8, from: 210, to: 120, crackHz: 1500, crackSec: 0.03, crackGain: 0.7 }, // a volleyball hit
     birds: 0.2, wind: 0.15,
     nightWind: { gain: 0.16, cutoffHz: 320, fadeSec: 1.5 }, // pure breeze at night when birds are silent
     owl: { minGapSec: 6, maxGapSec: 15, hz: 400, gain: 0.06, cutoffHz: 900, panMax: 0.65 }, // synthesized owl hoots at night only
