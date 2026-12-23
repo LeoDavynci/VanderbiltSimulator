@@ -1,4 +1,7 @@
-import { SLOTS, slotNumber, type ModeId } from "./hotbarMath";
+import { HOOP_SITES } from "../../shared/basketballHoops";
+import { CONFIG } from "../core/config";
+import { ENDS, goalYaw, toWorld } from "../modes/kick";
+import { SLOTS, slotNumber, type HotbarId } from "./hotbarMath";
 
 // Pure data for the HOW TO PLAY guide on the title screen: what each step says and which pictures it shows.
 // howToPlay.ts draws it. Key names arrive as labels so a rebound swing, glider or dive key is shown as the player set it.
@@ -7,27 +10,31 @@ import { SLOTS, slotNumber, type ModeId } from "./hotbarMath";
 export type GuideFigure =
   | { kind: "keys"; keys: readonly string[]; caption: string; layout?: "wasd" } // keycaps, WASD laid out as a cross
   | { kind: "mouse"; caption: string; button?: "left" } // button: which mouse button to light up
-  | { kind: "slot"; mode: ModeId; number: string; caption: string } // a hotbar slot
+  | { kind: "slot"; mode: HotbarId; number: string; caption: string } // a hotbar slot
   | { kind: "marker"; shape: "swing" | "zip"; caption: string } // what the web crosshair draws in the world
   | { kind: "map"; caption: string }
   | { kind: "photo"; src: string; caption: string }; // a screenshot from the game, in public/news
 
-export interface GuideStep { id: string; title: string; body: readonly string[]; figures: readonly GuideFigure[] }
+/** Where the PLAY button puts the player, facing yaw. */
+export interface GuideSpot { x: number; z: number; yaw: number }
+
+export interface GuideStep { id: string; title: string; body: readonly string[]; figures: readonly GuideFigure[]; color?: string; play?: GuideSpot } // color: what {words} in the body are painted
 
 /** Labels for the keys the player can rebind. */
 export interface GuideKeys { swing: string; glider: string; dive: string; map: string }
 
 // [K] in a line of text becomes a keycap, so the copy and the key stay in one place.
-export type GuidePart = { text: string } | { key: string };
+// {words} are painted in the step's map color.
+export type GuidePart = { text: string } | { key: string } | { mark: string };
 
 /** Splits copy like "Press [M] to open it" into text and keycap parts. An unclosed bracket stays text. */
 export function splitKeys(line: string): GuidePart[] {
   const parts: GuidePart[] = [];
-  const re = /\[([^\[\]]+)\]/g;
+  const re = /\[([^\[\]]+)\]|\{([^{}]+)\}/g;
   let last = 0;
   for (let m = re.exec(line); m; m = re.exec(line)) {
     if (m.index > last) parts.push({ text: line.slice(last, m.index) });
-    parts.push({ key: m[1]! });
+    parts.push(m[1] ? { key: m[1] } : { mark: m[2]! });
     last = m.index + m[0].length;
   }
   if (last < line.length) parts.push({ text: line.slice(last) });
@@ -48,8 +55,8 @@ export function guideSteps(k: GuideKeys): readonly GuideStep[] {
     },
     {
       id: "modes", title: "Pick how you get around",
-      body: ["Press [1] to [7] to switch: on foot, bike, squirrel, car, scooter, drone or web swing.", "The car needs a road beside you. Press the same number again to go back on foot."],
-      figures: SLOTS.map((s) => ({ kind: "slot" as const, mode: s.id, number: slotNumber(s), caption: s.name })),
+      body: ["Press [1] to [8] to switch: on foot, bike, squirrel, car, scooter, drone, web swing or meteor.", "The car needs a road beside you. Press the same number again to go back on foot."],
+      figures: [...SLOTS.map((s) => ({ kind: "slot" as const, mode: s.id, number: slotNumber(s), caption: s.name })), { kind: "slot", mode: "meteor", number: "8", caption: "Meteor" }],
     },
     {
       id: "swing", title: "Swing through campus",
@@ -85,34 +92,57 @@ export function guideSteps(k: GuideKeys): readonly GuideStep[] {
   ];
 }
 
-/** Bump this each week; the popup shows once per player per id. */
-export const NEWS_ID = "2026-12-w3";
+/** Bump this each week; the popup shows on a player's first joins per id (CONFIG.news.joins). */
+export const NEWS_ID = "2026-12-w4";
 
-/** The NEW THIS WEEK pages shown when a player joins. */
-export function newsSteps(k: GuideKeys): readonly GuideStep[] {
+/** The view number this join would be, or null once the popup for this id has had its joins. */
+export function newsView(seenId: string | undefined, count: number | undefined, joins: number): number | null {
+  const seen = seenId === NEWS_ID ? count ?? 1 : 0;
+  return seen < joins ? seen + 1 : null;
+}
+
+// PLAY lands a few steps short of each game's gold ring, facing it.
+function playSpots(): Record<"kick" | "basketball" | "disc", GuideSpot> {
+  const kick = toWorld(ENDS[0]!, { x: 0, z: -CONFIG.fieldGoal.haloM - 4 });
+  const hoop = HOOP_SITES.find((h) => h.place === "Recreation and Wellness Center")!;
+  return {
+    kick: { ...kick, yaw: goalYaw(ENDS[0]!) },
+    basketball: { x: hoop.x + Math.sin(hoop.yaw) * 8, z: hoop.z + Math.cos(hoop.yaw) * 8, yaw: hoop.yaw + Math.PI },
+    disc: { x: CONFIG.discGolf.venues[0]!.x, z: CONFIG.discGolf.venues[0]!.z - 4, yaw: 0 },
+  };
+}
+
+/** The NEW THIS WEEK pages, shown when a player joins and from the settings panel. */
+export function newsSteps(k: GuideKeys, touch = false): readonly GuideStep[] { // touch: name the on screen buttons, a phone has no keys
+  const spots = playSpots(), color = CONFIG.ui.sportColors;
+  const map = touch ? "Open the map with [M] on the bottom bar" : `Open the map with [${k.map}]`;
+  const use = touch ? "tap [USE]" : "press [E]", stop = touch ? "" : " [L] stops.";
+  const photos = (id: string, a: string, b: string): GuideFigure[] => [{ kind: "photo", src: `/news/${id}-1.jpg`, caption: a }, { kind: "photo", src: `/news/${id}-2.jpg`, caption: b }];
   return [
     {
-      id: "meteor", title: "Meteors",
-      body: ["Press [8] for meteor mode, aim at the ground or a building and [Click] to call one down. It has a 10 second cooldown.", "Press [N] to rebuild everything you flattened."],
-      figures: [{ kind: "photo", src: "/news/meteor.jpg", caption: "A meteor hits campus" }],
+      id: "kick", title: "Field goal kicks", color: color.fieldGoal, play: spots.kick,
+      body: [`${map} and look for the {purple rings} on the football field.`, `Walk into the gold ring and ${use} to start, then pick your spot and kick.${stop}`],
+      figures: photos("kick", "Lining up a kick with the aim fan", "The ball on its way"),
     },
     {
-      id: "roth", title: "Inside Roth dining hall",
-      body: ["Rothschild College is open inside now: the dining hall and the Great Room.", "Walk up to a door and press [E] to go in. Press [E] at the door again to leave."],
-      figures: [{ kind: "photo", src: "/news/roth.jpg", caption: "The Roth dining hall" }],
+      id: "basketball", title: "Basketball", color: color.basketball, play: spots.basketball,
+      body: [`${map} and look for the {orange rings} at the courts.`, `Stand in the gold ring and ${use} for a ball. ${touch ? "Hold [SHOOT]" : "Hold [Click]"} and let go in the green.${stop}`],
+      figures: photos("basketball", "Filling the shot meter", "The ball arcing to the hoop"),
     },
     {
-      id: "alumni", title: "Alumni Cafe",
-      body: ["Alumni Hall has its cafe, west hall, stairs and rooms to explore.", "Press [E] at the front door to go in, and grab a seat in the cafe."],
-      figures: [{ kind: "photo", src: "/news/alumni.jpg", caption: "The Alumni Cafe counter" }],
+      id: "disc", title: "Frisbee golf", color: color.discGolf, play: spots.disc,
+      body: [`${map} and look for the {blue rings}: six lawns to play, from Alumni Lawn to Centennial Park.`, `Stand in the gold ring and ${use}. ${touch ? "Hold [THROW]" : "Hold [Click]"} to power up and let go to throw.${stop}`],
+      figures: photos("disc", "Winding up, with the path and target ring", "The disc flying at the ring"),
     },
     {
-      id: "swing", title: "Web swinging",
-      body: [
-        "Press [7] for web swing. A diamond marker means swing: hold [Click] to attach, release to coast, and tap [Space] to hop off.",
-        `No mouse? Hold [${k.swing}] instead. A circle marker means zip: you shoot toward that point.`,
-      ],
-      figures: [{ kind: "photo", src: "/news/swing.jpg", caption: "Swinging past Alumni Hall" }],
+      id: "warren-moore", title: "Inside Warren and Moore",
+      body: ["Warren and Moore Colleges are open inside, with halls, stairs, lounges and rooms to explore.", `Walk up to a door and ${use} to go in.`],
+      figures: photos("warren-moore", "A lounge inside Moore College", "A hallway inside Warren College"),
+    },
+    {
+      id: "garland", title: "Garland rock garden",
+      body: ["The rock garden beside Garland Hall has its winding walk, boulders, plants and seats.", "Go for a stroll through it."],
+      figures: photos("garland", "The walk through the rock garden", "Boulders and plants"),
     },
   ];
 }

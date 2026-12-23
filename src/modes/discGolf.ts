@@ -79,20 +79,39 @@ export function dealKinds(rng: () => number, last: TargetKind | null): TargetKin
 
 export interface CourseSpot { kind: TargetKind; x: number; z: number; yaw: number }
 
-/** The day's nine targets, in order: the same for everyone, and worked out by the relay too. */
-export function dailyCourse(day: string): CourseSpot[] {
-  const rng = seeded(`disc ${day}`), S = K.spawn, xs = S.field.map((p) => p[0]), zs = S.field.map((p) => p[1]), x0 = Math.min(...xs), z0 = Math.min(...zs), kinds: TargetKind[] = [], out: CourseSpot[] = [];
-  while (kinds.length < K.round) kinds.push(...dealKinds(rng, kinds.at(-1) ?? null));
-  while (out.length < K.round) {
-    const x = Math.round((x0 + rng() * (Math.max(...xs) - x0)) * 10) / 10, z = Math.round((z0 + rng() * (Math.max(...zs) - z0)) * 10) / 10, d = Math.hypot(x - K.tee.x, z - K.tee.z), last = out.at(-1);
-    if (d < S.nearM || d > S.farM || signedDistToFootprint(x, z, S.field) > 0 || (last && Math.hypot(x - last.x, z - last.z) < S.apartM)) continue;
-    out.push({ kind: kinds[out.length]!, x, z, yaw: Math.atan2(K.tee.x - x, K.tee.z - z) });
+/** The course nearest somewhere, as an index into venues. */
+export function venueAt(p: { x: number; z: number }): number {
+  const far = K.venues.map((v) => Math.hypot(v.x - p.x, v.z - p.z));
+  return far.indexOf(Math.min(...far));
+}
+
+/** The day's nine targets on a course, in order: the same for everyone. Every course has the first one's kinds at its distances, so it is worth the same. */
+export function dailyCourse(day: string, venue = 0): CourseSpot[] {
+  const first = firstCourse(day), v = K.venues[venue]!, tee = K.venues[0]!;
+  if (!v.spots) return first;
+  const rng = seeded(`disc ${day} ${venue}`), out: CourseSpot[] = [];
+  for (const { kind, x: fx, z: fz } of first) {
+    const d = Math.hypot(fx - tee.x, fz - tee.z), off = (s: readonly number[]): number => Math.abs(Math.hypot(s[0]! - v.x, s[1]! - v.z) - d), last = out.at(-1);
+    const near = v.spots.filter((s) => !last || Math.hypot(s[0]! - last.x, s[1]! - last.z) >= K.spawn.apartM).sort((a, b) => off(a) - off(b)).slice(0, 3);
+    const [x, z] = near[Math.floor(rng() * near.length)] as [number, number];
+    out.push({ kind, x, z, yaw: Math.atan2(v.x - x, v.z - z) });
   }
   return out;
 }
 
-/** What a target is worth: its meters from the tee, split over the throws. */
-export const holePoints = (spot: { x: number; z: number }, throws: number): number => points(Math.hypot(spot.x - K.tee.x, spot.z - K.tee.z), throws);
+function firstCourse(day: string): CourseSpot[] {
+  const tee = K.venues[0]!, rng = seeded(`disc ${day}`), S = K.spawn, xs = S.field.map((p) => p[0]), zs = S.field.map((p) => p[1]), x0 = Math.min(...xs), z0 = Math.min(...zs), kinds: TargetKind[] = [], out: CourseSpot[] = [];
+  while (kinds.length < K.round) kinds.push(...dealKinds(rng, kinds.at(-1) ?? null));
+  while (out.length < K.round) {
+    const x = Math.round((x0 + rng() * (Math.max(...xs) - x0)) * 10) / 10, z = Math.round((z0 + rng() * (Math.max(...zs) - z0)) * 10) / 10, d = Math.hypot(x - tee.x, z - tee.z), last = out.at(-1);
+    if (d < S.nearM || d > S.farM || signedDistToFootprint(x, z, S.field) > 0 || (last && Math.hypot(x - last.x, z - last.z) < S.apartM)) continue;
+    out.push({ kind: kinds[out.length]!, x, z, yaw: Math.atan2(tee.x - x, tee.z - z) });
+  }
+  return out;
+}
+
+/** What a target is worth: its meters from the tee, split over the throws. Takes the first course's spot, whichever course it was thrown on. */
+export const holePoints = (spot: { x: number; z: number }, throws: number): number => points(Math.hypot(spot.x - K.venues[0]!.x, spot.z - K.venues[0]!.z), throws);
 
 /** Which way to turn for something, from a yaw: down is behind. */
 export function bearing(yaw: number, from: { x: number; z: number }, to: { x: number; z: number }): "" | "↓" | "←" | "→" {

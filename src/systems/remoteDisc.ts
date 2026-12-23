@@ -1,6 +1,6 @@
 import type { TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
-import { dailyCourse, meet } from "../modes/discGolf";
+import { dailyCourse, meet, venueAt } from "../modes/discGolf";
 import type { V3 } from "../modes/snow";
 import { raceDay } from "../net/race";
 import type { DiscEvent } from "../net/sports";
@@ -18,7 +18,7 @@ import type { Coming, SportWorld } from "./remoteSports";
 
 const K = CONFIG.discGolf, P = K.pose, B = CONFIG.basketball.pose;
 
-/** The targets other players throw at: one for each number somebody near is on, however many of them. Where our own round has the same one up, that is the one they hit.
+/** The targets other players throw at, by id (course * 100 + number): one for each that somebody near is on, however many of them. Where our own round has the same one up, that is the one they hit.
  *  shortcut: the course is today's, so around midnight someone still on yesterday's is seen throwing at other targets; send the day if that matters. */
 export class RemoteTargets {
   private readonly up = new Map<number, { targets: DiscTargets; hitT: number }>();
@@ -28,7 +28,7 @@ export class RemoteTargets {
 
   of(hole: number): DiscTargets | null {
     const own = this.w.ownTarget();
-    return own?.hole === hole ? own.targets : this.up.get(hole)?.targets ?? null;
+    return own?.id === hole ? own.targets : this.up.get(hole)?.targets ?? null;
   }
 
   /** Where a rolling target is by now, from how long the thrower has had it up. */
@@ -36,13 +36,13 @@ export class RemoteTargets {
 
   hit(hole: number, v: V3): void {
     const t = this.up.get(hole);
-    if (this.w.ownTarget()?.hole === hole) this.of(hole)!.touch(v, false); // ours still stands: it is only shaken
+    if (this.w.ownTarget()?.id === hole) this.of(hole)!.touch(v, false); // ours still stands: it is only shaken
     else if (t && t.hitT < 0) { t.hitT = 0; t.targets.touch(v, true); }
   }
 
   /** wanted: the numbers players near us are throwing at, with a disc that is on its way there if any. */
   update(dt: number, wanted: ReadonlyMap<number, Flying | null>): void {
-    const own = this.w.ownTarget()?.hole;
+    const own = this.w.ownTarget()?.id;
     for (const [hole, t] of this.up) {
       if (t.hitT >= 0 && (t.hitT += dt) > K.hitSec - K.goSec) t.targets.leave();
       t.targets.update(dt, wanted.get(hole) ?? null);
@@ -52,7 +52,7 @@ export class RemoteTargets {
       this.up.delete(hole);
     }
     for (const hole of wanted.keys()) {
-      const spot = hole === own || this.up.has(hole) ? null : dailyCourse(raceDay(new Date()))[hole - 1];
+      const spot = hole === own || this.up.has(hole) ? null : dailyCourse(raceDay(new Date()), Math.floor(hole / 100))[(hole % 100) - 1];
       if (!spot) continue;
       const targets = this.spare.pop() ?? new DiscTargets(this.w.scene, this.w.floorAt);
       targets.show(spot.kind, spot);
@@ -65,7 +65,8 @@ export class RemoteTargets {
 
 /** Another player's disc and what their body does with it: src/systems/discGolf.ts played back from what they tell (src/net/sports.ts). */
 export class RemoteDisc {
-  hole = 0;
+  private hole = 0;
+  private venue = 0; // the course they are on, from where they are
   private state: "none" | "hold" | "wind" | "throw" | "away" | "take" = "none";
   private t = 0; // seconds in this state
   private thrownT = Infinity; // seconds since the pull began
@@ -93,9 +94,11 @@ export class RemoteDisc {
   /** The disc as their target sees it, and whether that target should be up. */
   get flying(): Flying | null { return this.state === "away" ? { p: this.disc.p, v: this.disc.v, flying: this.live && this.disc.state === "air" } : null; }
   get aiming(): boolean { return this.hitT < 0; }
+  get id(): number { return this.venue * 100 + this.hole; }
 
   receive(e: DiscEvent, late: number): void {
     this.hole = e.hole;
+    if ("p" in e) this.venue = venueAt(e.p);
     if (e.a === "fly") return this.letFly(e, late);
     if (e.a === "hit") return this.hit(e, late);
     const none = this.state === "none"; // no disc to go on from: it pops up in the hand
@@ -124,7 +127,7 @@ export class RemoteDisc {
     this.live = true;
     this.state = "away";
     this.clock.reset();
-    this.targets.age(e.hole, e.age);
+    this.targets.age(this.id, e.age);
     this.streak = !late;
     if (!late) this.hear("throw", Math.hypot(this.disc.v.x, this.disc.v.y, this.disc.v.z));
     for (let left = Math.min(late, CONFIG.remoteSports.catchUpSec); left > 0; left -= 0.1) this.fly(Math.min(0.1, left), true);
@@ -143,7 +146,7 @@ export class RemoteDisc {
     this.kept = kind === "basket" || kind === "catcher";
     this.keptFrom = { ...e.p };
     if (late) return; // over before we came: no target to shake
-    this.targets.hit(e.hole, e.v);
+    this.targets.hit(this.id, e.v);
     this.hear(kind, Math.hypot(e.v.x, e.v.y, e.v.z));
   }
 
@@ -154,6 +157,7 @@ export class RemoteDisc {
   }
 
   update(dt: number, who: RemotePlayer, coming: Coming): void {
+    this.venue = venueAt(who.shown!);
     const at = who.shown!, a = who.body, k = a.restScale;
     this.t += dt;
     this.thrownT += dt;
@@ -214,7 +218,7 @@ export class RemoteDisc {
   }
 
   private fly(dt: number, silent = false): void {
-    const d = this.disc, targets = this.targets.of(this.hole), kind = targets?.kind;
+    const d = this.disc, targets = this.targets.of(this.id), kind = targets?.kind;
     if (this.kept) { // it stays where it was caught
       const at = targets?.held();
       if (at) d.p = mixV(this.keptFrom, at, ease(0, kind === "basket" ? 0.4 : 0.12, this.hitT));

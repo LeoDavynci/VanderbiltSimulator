@@ -4,7 +4,7 @@ import type { EventBus, GameEvents } from "../core/events";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import { writeSave, type SaveData } from "../core/save";
-import { bearing, dailyCourse, holePoints, meet, SAYS, type CourseSpot, type TargetKind } from "../modes/discGolf";
+import { bearing, dailyCourse, holePoints, meet, SAYS, venueAt, type CourseSpot, type TargetKind } from "../modes/discGolf";
 import { formatTime } from "../modes/run";
 import type { V3 } from "../modes/snow";
 import { beats, type DiscScore } from "../net/discBoard";
@@ -18,7 +18,6 @@ import { SolidProbe } from "../player/solidProbe";
 import type { Walker } from "../player/walker";
 import { DiscTargets } from "../props/discTargets";
 import { GolfDisc } from "../props/golfDisc";
-import { signedDistToFootprint } from "../props/treeClearance";
 import type { Hit } from "../sim/ballPhysics";
 import { deflect, stepDisc, throwDisc, type Disc } from "../sim/discPhysics";
 
@@ -28,7 +27,6 @@ export interface DiscGolfHost {
   allowed(): boolean; // on foot in the world, with nothing else going on
   talking(): boolean; // a conversation has E
   floorAt(x: number, z: number): number; // the ground, paving included
-  lawn: readonly (readonly [number, number])[]; // its outline
   me(): string | null; // your name on the room's board, null when playing alone
   begin(): void; // tell the room a round starts now
   post(throws: readonly number[]): void; // the throws each target of a finished round took
@@ -42,9 +40,10 @@ type State = "hold" | "wind" | "throw" | "away" | "take";
 
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }): number => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** Disc golf on Alumni Lawn. E in the halo starts it, L, Esc or leaving the lawn ends it. The flight is src/sim/discPhysics.ts, the rules src/modes/discGolf.ts. */
+/** Disc golf. E in a course's halo starts it, L or wandering off ends it. The flight is src/sim/discPhysics.ts, the rules src/modes/discGolf.ts. */
 export class DiscGolf implements System {
   playing = false;
+  private venue = 0; // the course being played
   private state: State = "hold";
   private t = 0; // seconds in this state
   private thrownT = Infinity; // seconds since the pull began, running on through the follow through
@@ -97,7 +96,11 @@ export class DiscGolf implements System {
   }
 
   /** The ring every throw is made from: near enough to see, and not standing in it with a disc already. */
-  get halo(): { x: number; z: number } | null { const d = flat(this.walker.pose, K.tee); return d < K.showM && !(this.playing && d <= K.tee.r) ? K.tee : null; }
+  get halo(): { x: number; z: number } | null { const tee = this.tee, d = flat(this.walker.pose, tee); return d < K.showM && !(this.playing && d <= K.ringR) ? tee : null; }
+  /** The course being played, else the nearest one. */
+  private get tee(): { x: number; z: number; lawn: string } { return K.venues[this.playing ? this.venue : venueAt(this.walker.pose)]!; }
+  /** The lawn a round has to itself. */
+  get lawn(): string | null { return this.playing ? this.tee.lawn : null; }
   /** Today's best rounds: the room's, or just your own when playing alone. */
   get board(): readonly DiscScore[] {
     if (this.host.me()) return this.roomBoard;
@@ -107,7 +110,7 @@ export class DiscGolf implements System {
   /** The best round ever: the room's, or your own when playing alone. */
   get top(): DiscScore | null {
     if (this.host.me()) return this.roomTop;
-    const d = this.save.discTop ?? this.save.discDay;
+    const d = this.save.discTop25;
     return d ? { name: "You", pts: d.pts, sec: d.sec } : null;
   }
   private get best(): SaveData["discDay"] { const d = this.save.discDay; return d?.day === raceDay(new Date()) ? d : undefined; }
@@ -123,16 +126,9 @@ export class DiscGolf implements System {
     this.events.emit("toast", { title: "Disc golf today", body: `${went}\n` + kickStandings(board, this.host.me()).map((e) => `${e.rank}. ${e.name}  ${formatPoints(e.pts)} in ${formatTime(e.sec)}`).join("\n") });
   }
   /** The target that is up and its number, for the discs of other players at the same one. */
-  get showing(): { hole: number; targets: DiscTargets } | null { return this.playing && this.targets.kind ? { hole: this.hole, targets: this.targets } : null; }
+  get showing(): { id: number; targets: DiscTargets } | null { return this.playing && this.targets.kind ? { id: this.venue * 100 + this.hole, targets: this.targets } : null; }
   /** The target to throw at, for the light over it. */
   get target(): { x: number; z: number } | null { return this.playing && this.targets.kind && this.hitT < 0 ? this.targets.at : null; }
-
-  /** Esc leaves the game before it pauses anything. */
-  escape(): boolean {
-    const on = this.playing;
-    this.stop();
-    return on;
-  }
 
   private stop(): void {
     if (!this.playing) return;
@@ -158,13 +154,13 @@ export class DiscGolf implements System {
   update(dt: number): void {
     const w = this.walker, p = w.pose, free = this.host.allowed() && w.canPlayBall && !w.meteorAiming();
     if (!this.playing) {
-      const here = free && !w.emoteKind && w.motion.grounded && !this.host.talking() && flat(p, K.tee) <= K.halo.radius;
+      const here = free && !w.emoteKind && w.motion.grounded && !this.host.talking() && flat(p, this.tee) <= K.halo.radius;
       this.prompt(here ? "Play disc golf" : "");
       if (here && this.input.pressed("KeyE")) this.start();
       return;
     }
-    const off = signedDistToFootprint(p.x, p.z, this.host.lawn) > K.leaveM;
-    if (off) this.events.emit("toast", { title: "Out of bounds", body: "The disc has gone back to the lawn. It knows the way." });
+    const off = flat(p, this.tee) > K.spawn.farM + K.leaveM;
+    if (off) this.events.emit("toast", { title: "Out of bounds", body: "The disc has gone back to the tee. It knows the way." });
     if (off || !free || w.swingMode || this.input.pressed("KeyL")) return this.stop();
     if (dt <= 0) return;
     const k = 1 - Math.exp(-B.velRate * dt), was = this.last ?? p;
@@ -185,6 +181,7 @@ export class DiscGolf implements System {
   private start(): void {
     const w = this.walker;
     this.events.emit("modeStarted", { kind: "disc" }); // first: whatever stops now gives the mouse back
+    this.venue = venueAt(w.pose);
     this.playing = true;
     this.prompt("");
     w.mouseSwingBlocked = true;
@@ -193,7 +190,7 @@ export class DiscGolf implements System {
     this.hole = 1;
     this.throws = this.score = this.wait = 0;
     this.day = raceDay(new Date());
-    this.spots = dailyCourse(this.day);
+    this.spots = dailyCourse(this.day, this.venue);
     this.card = [];
     this.announce = "";
     this.last = null;
@@ -246,14 +243,14 @@ export class DiscGolf implements System {
     const sec = (performance.now() - this.begunAt) / 1000, best = this.best, mine = { pts: this.score, sec }, throws = this.card.reduce((a, b) => a + b, 0);
     this.bettered = beats(mine, best);
     if (this.bettered && this.day === raceDay(new Date())) { this.save.discDay = { day: this.day, ...mine }; writeSave(this.save); }
-    if (beats(mine, this.save.discTop)) { this.save.discTop = mine; writeSave(this.save); }
+    if (beats(mine, this.save.discTop25)) { this.save.discTop25 = mine; writeSave(this.save); }
     this.events.emit("toast", { title: this.bettered ? "Your best round today" : "Round over", body: `${this.score} points, ${throws} throws, ${formatTime(sec)}.${this.bettered ? "" : ` Your best today is ${best!.pts} in ${formatTime(best!.sec)}.`}${this.host.me() ? "" : " Join a room to post scores."}` });
     if (this.host.me()) this.announce = `You: ${this.score} in ${formatTime(sec)}, ${throws} throws`;
     this.host.post(this.card);
   }
 
   private hit(kind: TargetKind): void {
-    const got = holePoints(this.spots[this.hole - 1]!, this.throws), ace = this.throws === 1;
+    const got = holePoints(dailyCourse(this.day)[this.hole - 1]!, this.throws), ace = this.throws === 1;
     this.live = false;
     this.hitT = 0;
     this.events.emit("sport", { g: "disc", hole: this.hole, a: "hit", p: { ...this.disc.p }, v: { ...this.disc.v } });
@@ -317,7 +314,7 @@ export class DiscGolf implements System {
     this.events.emit("sport", { g: "disc", hole: this.hole, a: "take", ...(pop ? { pop } : {}) });
   }
 
-  private get inRing(): boolean { return flat(this.walker.pose, K.tee) <= K.tee.r; }
+  private get inRing(): boolean { return flat(this.walker.pose, this.tee) <= K.ringR; }
   private get first(): boolean { return this.walker.inFirstPerson; }
   private get lean(): number { return this.tilt * K.launch.maxTilt; }
 

@@ -3,9 +3,8 @@ import { CONFIG } from "../core/config";
 import { keyLabel } from "../core/input";
 import { el, uiRoot } from "./dom";
 import { icon } from "./hotbarIcons";
-import { SLOTS, slotNumber, type ModeId } from "./hotbarMath";
+import { SLOTS, slotNumber, type ModeId, type HotbarId } from "./hotbarMath";
 
-type HotbarId = ModeId | "meteor";
 const H = CONFIG.hotbar;
 const LEFT_SLOTS = 4; // while the speedometer is up the bar splits after this many slots: 1 to 4 on its left, the rest and the map chip on its right
 

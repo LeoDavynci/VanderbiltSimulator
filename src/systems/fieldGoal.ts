@@ -101,13 +101,6 @@ export class FieldGoal implements System {
 
   get playing(): boolean { return this.phase !== "off"; }
 
-  /** Esc leaves the game before it pauses anything. */
-  escape(): boolean {
-    const on = this.phase !== "off";
-    this.stop();
-    return on;
-  }
-
   private prompt(text: string): void {
     if (!text && !this.prompted) return;
     this.prompted = !!text;

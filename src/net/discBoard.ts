@@ -1,6 +1,6 @@
-// The day's disc golf board. Pure rules, used by the relay and the game. Everyone plays the same nine targets from the same ring, so the throws at each say it all.
+// The day's disc golf board. Pure rules, used by the relay and the game. Every course has the same nine targets at the same distances, so the throws at each say it all.
 import { CONFIG } from "../core/config";
-import { dailyCourse, holePoints } from "../modes/discGolf";
+import { dailyCourse, holePoints, venueAt } from "../modes/discGolf";
 import { RACE_BOARD_SIZE } from "./race";
 
 const K = CONFIG.discGolf;
@@ -15,10 +15,10 @@ export const cleanThrows = (v: unknown): number[] | null => (Array.isArray(v) &&
 const order = (a: Omit<DiscScore, "name">, b: Omit<DiscScore, "name">): number => b.pts - a.pts || a.sec - b.sec;
 export const beats = (a: Omit<DiscScore, "name">, b: Omit<DiscScore, "name"> | undefined): boolean => !b || order(a, b) < 0;
 
-/** Whether the relay may count it: the thrower is by the ring, and that many throws and targets fit in the time since the round began.
+/** Whether the relay may count it: the thrower is by a course's ring, and that many throws and targets fit in the time since the round began.
  *  shortcut: the throws are taken on trust, since the relay does not see the disc; have it fly each one if friends fake scores. */
 export const roundCounts = (throws: readonly number[], sec: number, at: { x: number; z: number } | null): boolean =>
-  !!at && Math.hypot(at.x - K.tee.x, at.z - K.tee.z) <= K.tee.r + NEAR_M && sec >= throws.reduce((a, b) => a + b, 0) * THROW_SEC + (K.round - 1) * K.hitSec;
+  !!at && Math.hypot(at.x - K.venues[venueAt(at)]!.x, at.z - K.venues[venueAt(at)]!.z) <= K.ringR + NEAR_M && sec >= throws.reduce((a, b) => a + b, 0) * THROW_SEC + (K.round - 1) * K.hitSec;
 
 /** The board with this round on it: one best per name, the best first. */
 export function addRound(board: readonly DiscScore[], mine: DiscScore): DiscScore[] {

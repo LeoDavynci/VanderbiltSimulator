@@ -2,6 +2,8 @@
 // Sources and scope: docs/fit-reports/campus-sites.md.
 export const DEMOLISHED: ReadonlyMap<string, string> = new Map([
   ["way/544597260", "Community Partnership House"],
+  // The unnamed block on the Peabody lawn between the Kennedy Center and Home Economics: open lawn, a disc golf course (user request).
+  ["way/1073870766", "Unnamed block on the Peabody lawn"],
   // The old hospital block where the lobby and drop-off of the Jim Ayers Tower are now (satellite view, VUMC 2025 and 2026).
   ["way/370608817", "Hospital block on the Jim Ayers Tower site"],
   // Not a building: the blue awning at the south end of the VA hospital, drawn as an open roof by shared/fitVaMedicalCenter.ts.
