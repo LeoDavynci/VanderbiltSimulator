@@ -6,6 +6,7 @@ import { EventBus } from "../../src/core/events";
 import { Input } from "../../src/core/input";
 import { defaultSave } from "../../src/core/save";
 import { inZone, kickDistance, toLocal, toWorld, yards, type KickView } from "../../src/modes/kick";
+import { formatPoints, scoreKick, type Kick } from "../../src/net/kickBoard";
 import { Walker } from "../../src/player/walker";
 import { FieldGoal } from "../../src/systems/fieldGoal";
 
@@ -22,22 +23,22 @@ function game() {
   ground.checkCollisions = true;
   ground.computeWorldMatrix(true);
   const input = new Input(new EventTarget() as HTMLCanvasElement), walker = new Walker(scene, input, { x: at.x, y: 0.1, z: at.z });
-  const events = new EventBus(), save = defaultSave(), state = { view: null as KickView | null, prompt: "", allowed: true, told: [] as string[] };
+  const events = new EventBus(), save = defaultSave(), state = { view: null as KickView | null, prompt: "", allowed: true, told: [] as string[], posted: [] as Kick[], me: null as string | null };
   events.on("kickView", ({ view }) => { state.view = view; });
   events.on("activityPrompt", ({ text }) => { state.prompt = text; });
   events.on("fieldGoal", ({ what }) => { state.told.push(what); });
-  const goal = new FieldGoal(scene, events, input, walker, { allowed: () => state.allowed, talking: () => false, floorAt: () => 0 }, save);
+  const goal = new FieldGoal(scene, events, input, walker, { allowed: () => state.allowed, talking: () => false, floorAt: () => 0, me: () => state.me, post: (k) => { state.posted.push(k); }, ask: () => {} }, save);
   const key = (type: "keydown" | "keyup", code: string): void => { keyboard.dispatchEvent(Object.assign(new Event(type), { code, preventDefault: () => {} })); };
   const tap = (code: string): void => { key("keydown", code); key("keyup", code); };
   const until = (done: () => boolean, max = 15): number => { let t = 0; for (; t < max && !done(); t += DT) { scene.incrementRenderId(); walker.update(DT); goal.update(DT); } return t; };
   until(() => false, 0.5);
   const me = () => toLocal(1, walker.pose);
-  return { walker, events, save, state, goal, key, tap, until, me, end: () => { goal.dispose(); scene.dispose(); engine.dispose(); } };
+  return { walker, events, save, state, goal, key, tap, click: () => { input.setButton("Mouse0", true); input.setButton("Mouse0", false); }, until, me, end: () => { goal.dispose(); scene.dispose(); engine.dispose(); } };
 }
 /** Kick when the needle is in the zone, or well out of it. */
 function kick(g: ReturnType<typeof game>, good: boolean): void {
   expect(g.until(() => !!g.state.view?.live)).toBeLessThan(4);
-  g.until(() => { const v = g.state.view!; return good ? inZone(v.needle, v.zone * 0.6) : v.needle > 0.9; });
+  g.until(() => { const v = g.state.view!; return good ? inZone(v.needle, v.zone * 0.2) : v.needle > 0.9; });
   g.tap("KeyE");
   expect(g.until(() => g.state.view!.tone !== "" && /GOOD/.test(g.state.view!.title))).toBeLessThan(10);
 }
@@ -45,7 +46,7 @@ function kick(g: ReturnType<typeof game>, good: boolean): void {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("field goal activity", () => {
-  it("starts on E in the halo, scores by the needle, and keeps the streak and the longest", () => {
+  it("starts on E in the halo, scores by the needle, and keeps the points and the longest", () => {
     const g = game();
     try {
       expect(g.goal.halo(1)).not.toBeNull();
@@ -54,20 +55,44 @@ describe("field goal activity", () => {
       expect(g.goal.halo(1)).toBeNull();
       const from = g.me();
       kick(g, true);
-      expect(g.state.view).toMatchObject({ tone: "good", meter: false });
-      expect(g.state.view!.text).toContain("Streak 1");
+      expect(g.state.view!.meter).toBe(false);
+      expect(["green", "perfect"]).toContain(g.state.view!.tone);
+      const first = scoreKick(g.state.posted[0]!, 0);
+      expect(g.state.view!.title).toContain(`+${formatPoints(first.pts)}`);
+      expect(g.save.kickDay!.pts).toBe(first.pts);
+      expect(g.goal.board).toEqual([{ name: "You", pts: first.pts }]);
       const yd = g.save.longestKickYd!;
       expect(yd).toBe(yards(kickDistance({ x: from.x, z: from.z + K.teeAhead })));
-      expect(g.state.told).toEqual(["kick", "good"]);
+      expect(g.state.told).toEqual(["kick", g.state.view!.tone === "perfect" ? "perfect" : "good"]);
       expect(g.walker.drive).toBeNull();
       g.tap("KeyE"); // the same kick again from where the run up ended
       kick(g, true);
-      expect(g.state.view!.text).toContain("Streak 2");
+      expect(g.save.kickDay!.pts).toBe(first.pts + scoreKick(g.state.posted[1]!, first.greens).pts);
+      expect(g.state.view!.text).toContain("in a row");
       expect(g.save.longestKickYd).toBe(yd);
       g.tap("KeyE");
       kick(g, false);
       expect(g.state.view).toMatchObject({ tone: "bad" });
-      expect(g.state.view!.text).toContain("Streak 0");
+      expect(g.state.view!.text).not.toContain("in a row");
+      expect(g.state.posted).toHaveLength(3); // the room hears about misses too
+      g.state.me = "Ann"; g.goal.receive([{ name: "Bo", pts: 900 }, { name: "Ann", pts: 40 }]);
+      expect(g.goal.board).toHaveLength(2);
+    } finally { g.end(); }
+  });
+
+  it("tees up and kicks on a click, which swings no webs until the game is over", () => {
+    const g = game();
+    try {
+      g.tap("KeyE");
+      expect(g.until(() => !!g.state.view?.live)).toBeLessThan(4);
+      expect(g.walker.mouseSwingBlocked).toBe(true);
+      g.click(); g.until(() => false, 0.1);
+      expect(g.state.view!.live).toBe(false);
+      expect(g.until(() => g.state.posted.length === 1)).toBeLessThan(10);
+      g.until(() => false, 0.2); g.click();
+      expect(g.until(() => !!g.state.view?.live)).toBeLessThan(4);
+      g.tap("KeyL"); g.until(() => false, 0.1);
+      expect(g.walker.mouseSwingBlocked).toBe(false);
     } finally { g.end(); }
   });
 

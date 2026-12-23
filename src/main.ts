@@ -388,6 +388,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   pose: () => mapPose.pose,
   others: withSpecials,
   race: { view: () => race.view, route: () => raceRoute.current, refresh: () => race.refresh(), me: () => (net.online ? net.name : null) },
+  kicks: { board: () => fieldGoal.board, refresh: () => net.askKicks(), me: () => (net.online ? net.name : "You") },
   me: () => (net.online ? net.name : null),
   meId: () => net.id,
   npcRoutes: () => (myNpc ? { stand: (b) => myNpc!.standAt(b), route: (a, b) => myNpc!.routeBetween(a, b) } : null),
@@ -430,11 +431,12 @@ for (let i = 0; i < RACE_COUNT; i++) raceRing(() => (race.running ? null : race.
 raceRing(() => race.view?.active?.to, CONFIG.race.ring);
 raceRing(() => race.view?.active?.to, CONFIG.race.beam);
 // Field goals at FirstBank Stadium: a gold halo in front of each end's posts.
-addKickHud(game.events);
+addKickHud(game.events, () => walker.reduceMotion);
 const sportAudio = new SportAudio(game.events, save.settings.volume, save.settings.mix);
 game.events.on("fieldGoal", ({ what, speed }) => {
   if (what === "kick") sportAudio.kick(speed);
   else if (what === "good") sportAudio.cheer();
+  else if (what === "perfect") sportAudio.perfect();
   else if (what === "noGood") sportAudio.groan();
   else sportAudio.doink(speed);
 });
@@ -442,7 +444,11 @@ const fieldGoal = game.add(new FieldGoal(scene, game.events, input, walker, {
   allowed: () => walker.enabled && !walker.riding && !walker.squirrel && !walker.flying && !walker.seated && !walker.sitting && !walker.down && !walker.indoors && !walker.onFootOnly && !race.running && (helicopter?.seat ?? "none") === "none",
   talking: () => walker.talkingTo !== null,
   floorAt: (x, z) => net.floorAt(x, z),
+  me: () => (net.online ? net.name : null),
+  post: (kick) => net.postKick(kick),
+  ask: () => net.askKicks(),
 }, save));
+net.onKickBoard = (board) => fieldGoal.receive(board);
 for (const end of ENDS) game.add(new WaypointBeacon(scene, { get current() { const at = fieldGoal.halo(end); return at && { ...at, name: null }; } }, () => CONFIG.fieldGoal.turfY, () => !walker.indoors, CONFIG.fieldGoal.halo));
 game.add({ // K: reset when stuck, to the closest spot with room to move, or the inside of the entrance when indoors
   update: () => {

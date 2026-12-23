@@ -4,7 +4,9 @@ import type { EventBus, GameEvents } from "../core/events";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import { writeSave, type SaveData } from "../core/save";
-import { bounceOff, callOf, ENDS, goalYaw, inZone, kickDistance, kickVelocity, launch, needleAt, onField, stepFlight, sweepRate, teeProblem, toLocal, toWorld, yards, zoneHalf, type End, type Flight, type Spot } from "../modes/kick";
+import { bounceOff, callOf, ENDS, goalYaw, kickDistance, kickPoints, kickVelocity, launch, needleAt, onField, ringOf, stackOf, stepFlight, sweepRate, teeProblem, toLocal, toWorld, yards, zoneHalf, type End, type Flight, type KickView, type Spot } from "../modes/kick";
+import { formatPoints, scoreKick, type Kick, type KickScore } from "../net/kickBoard";
+import { raceDay } from "../net/race";
 import type { Walker } from "../player/walker";
 import { Football } from "../props/football";
 import { hitNormal } from "../world/packedMesh";
@@ -16,9 +18,12 @@ export interface FieldGoalHost {
   allowed(): boolean; // on foot in the world, with nothing else going on
   talking(): boolean; // a conversation has E
   floorAt(x: number, z: number): number; // top of the ground or whatever is built on it
+  me(): string | null; // your name in the room, null when playing alone
+  post(kick: Kick): void; // for the room's board
+  ask(): void; // for the room's board
 }
 
-// walk: free to move, E tees up here. back: stepping back from the ball. aim: the needle sweeps, E kicks. run: the run up. flight: until the call.
+// walk: free to move, E or a click tees up here. back: stepping back from the ball. aim: the needle sweeps, E or a click kicks. run: the run up. flight: until the call.
 type Phase = "off" | "walk" | "back" | "aim" | "run" | "flight";
 
 /** Field goals at FirstBank Stadium. E in the halo in front of either posts starts it, L or leaving the field ends it. */
@@ -33,8 +38,9 @@ export class FieldGoal implements System {
   private sweeps = 0;
   private ball: Flight | null = null;
   private ballSec = 0;
-  private streak = 0;
-  private said = { title: "", tone: "" as "" | "good" | "bad", left: 0, record: false }; // the last call, for a few seconds
+  private greens = 0; // in a row
+  private roomBoard: readonly KickScore[] = [];
+  private said = { title: "", tone: "" as KickView["tone"], left: 0, record: false }; // the last call, for a few seconds
   private prompted = false;
   private readonly football: Football;
 
@@ -42,6 +48,21 @@ export class FieldGoal implements System {
     this.football = new Football(scene);
     events.on("modeStarted", ({ kind }) => { if (kind !== "kick") this.stop(); });
     events.on("screenChanged", ({ screen }) => { if (screen === "title") this.stop(); });
+  }
+
+  /** Today's points: the room's board, or just your own when playing alone. */
+  get board(): readonly KickScore[] {
+    if (this.host.me()) return this.roomBoard;
+    return this.alone ? [{ name: "You", pts: this.alone }] : [];
+  }
+  receive(board: readonly KickScore[]): void { this.roomBoard = board; }
+  private get alone(): number { const d = this.save.kickDay; return d?.day === raceDay(new Date()) ? d.pts : 0; }
+  private get total(): number { const me = this.host.me(); return me ? this.roomBoard.find((e) => e.name === me)?.pts ?? 0 : this.alone; }
+
+  /** E or a click. Both are always taken, so neither waits for the next phase. */
+  private act(): boolean {
+    const key = this.input.pressed("KeyE"), click = this.input.pressed("Mouse0");
+    return key || click;
   }
 
   /** The halo in front of one end's posts, while nobody is kicking and the player is close enough to see it. */
@@ -54,6 +75,7 @@ export class FieldGoal implements System {
     if (this.phase === "off") return;
     this.phase = "off";
     this.walker.drive = this.walker.gaze = null;
+    this.walker.mouseSwingBlocked = false;
     this.tee = this.stoodAt = this.ball = null;
     this.said.left = 0;
     this.football.hide();
@@ -82,6 +104,9 @@ export class FieldGoal implements System {
       this.prompt(end ? "Kick field goals" : "");
       if (!end || !this.input.pressed("KeyE")) return;
       this.events.emit("modeStarted", { kind: "kick" });
+      this.walker.mouseSwingBlocked = true; // clicks kick the ball
+      this.input.pressed("Mouse0");
+      this.host.ask();
       const post = toWorld(end, { x: 0, z: 0 });
       this.end = end;
       this.floor = p.y; // standing on it
@@ -97,7 +122,7 @@ export class FieldGoal implements System {
     if (this.phase === "walk") this.walk(me);
     else {
       this.prompt("");
-      const kick = this.input.pressed("KeyE"); // nothing else gets E while the ball is teed
+      const kick = this.act(); // nothing else gets E while the ball is teed
       if (this.phase === "back") this.stepBack(me);
       else if (this.phase === "aim") this.aim(kick, dt);
       else if (this.phase === "run") this.runUp(me, dt);
@@ -110,8 +135,8 @@ export class FieldGoal implements System {
   private walk(me: Spot): void {
     if (this.stoodAt && Math.hypot(me.x - this.stoodAt.x, me.z - this.stoodAt.z) > K.retryM) this.stoodAt = null;
     const spot = this.nextSpot(me), problem = teeProblem(spot);
-    this.prompt(problem || (this.stoodAt ? "Same kick again" : `Tee up from ${yards(kickDistance(spot))} yards`));
-    if (!this.host.talking() && this.input.pressed("KeyE") && this.walker.canSit) this.teeUp(me);
+    this.prompt(problem || (this.stoodAt ? "Same kick again" : `Tee up from ${yards(kickDistance(spot))} yards, up to ${formatPoints(kickPoints(kickDistance(spot), "perfect", this.greens))} points`));
+    if (!this.host.talking() && this.act() && this.walker.canSit) this.teeUp(me);
   }
 
   private nextSpot(me: Spot): Spot {
@@ -235,26 +260,32 @@ export class FieldGoal implements System {
   }
 
   private call(f: Flight): void {
-    const yd = yards(kickDistance(this.tee!)), good = f.result === "good", w = this.walker;
-    this.streak = good ? this.streak + 1 : 0;
-    this.said = { title: callOf(f, yd), tone: good ? "good" : "bad", left: K.resultSec, record: false };
-    if (good && yd > (this.save.longestKickYd ?? 0)) { this.save.longestKickYd = yd; writeSave(this.save); this.said.record = true; }
+    const w = this.walker, dist = kickDistance(this.tee!), yd = yards(dist), good = f.result === "good";
+    const kick: Kick = { end: this.end, ...this.tee!, needle: this.needle }, { pts, greens } = scoreKick(kick, this.greens), ring = good ? ringOf(this.needle, zoneHalf(dist)) : null;
+    this.greens = greens;
+    this.said = { title: ring ? `${ring === "perfect" ? "PERFECT" : "GOOD"}! +${formatPoints(pts)}` : callOf(f, yd), tone: ring ?? "bad", left: K.resultSec, record: false };
+    if (good && yd > (this.save.longestKickYd ?? 0)) { this.save.longestKickYd = yd; this.said.record = true; }
+    if (pts) this.save.kickDay = { day: raceDay(new Date()), pts: this.alone + pts };
+    if (good) writeSave(this.save);
+    this.host.post(kick); // misses too: they end the room's count of greens
     w.drive = w.gaze = null;
     w.finishEmote(0);
-    if (good) w.playEmote("cheer");
-    this.tell(good ? "good" : "noGood", Math.hypot(f.v.x, f.v.y, f.v.z));
+    if (good) w.playEmote(ring === "perfect" ? "dance" : "cheer");
+    this.tell(ring === "perfect" ? "perfect" : good ? "good" : "noGood", Math.hypot(f.v.x, f.v.y, f.v.z));
     this.stoodAt = toLocal(this.end, w.pose);
     this.to("walk");
   }
 
   private show(me: Spot): void {
-    const teed = this.phase !== "walk", spot = teed ? this.tee! : this.nextSpot(me), dist = kickDistance(spot), zone = zoneHalf(dist), yd = `${yards(dist)} yards`;
-    const longest = this.save.longestKickYd, record = `Streak ${this.streak}${longest ? `  ·  Longest ${longest} yards` : ""}`;
-    const said = !teed && this.said.left > 0;
+    const teed = this.phase !== "walk", spot = teed ? this.tee! : this.nextSpot(me), dist = kickDistance(spot), zone = zoneHalf(dist);
+    const said = !teed && this.said.left > 0, kicked = teed && this.phase !== "back" && this.phase !== "aim";
+    const text = [`${formatPoints(this.total)} points today`];
+    if (this.greens) text.push(`${this.greens === 1 ? "1 green" : `${this.greens} greens`} in a row, next kick x${stackOf(this.greens)}`);
+    if (!teed) text.push(said && this.said.record ? `Longest yet, ${this.save.longestKickYd} yards` : "Walk back for more points");
     this.events.emit("kickView", { view: {
       needle: this.phase === "walk" ? 0 : this.needle, zone, meter: teed, live: this.phase === "aim",
-      title: said ? this.said.title : yd, tone: said ? this.said.tone : teed && this.phase !== "back" && this.phase !== "aim" ? (inZone(this.needle, zone) ? "good" : "bad") : "",
-      text: this.phase === "walk" ? `${record}  ·  ${said && this.said.record ? "New personal best!" : "Walk back for a longer kick"}` : record,
+      title: said ? this.said.title : `${yards(dist)} yards`, tone: said ? this.said.tone : kicked ? ringOf(this.needle, zone) ?? "bad" : "",
+      text: text.join("  ·  "),
     } });
   }
 

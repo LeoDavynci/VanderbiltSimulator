@@ -15,6 +15,7 @@ import { clockGap, decodeBots, type BotNews, type BotSwing } from "../net/botWir
 import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, PING, PONG, type Disguise, type FsaeRest, type NetDrone, type NetPose, type RideCode, type SnowThrow, type SnowThrown, type TagInvited, type TagOut, type TagRefused } from "../net/protocol";
 import type { TagGame } from "../net/tag";
 import { leftBehindDone } from "../net/leftBehind";
+import type { Kick, KickScore } from "../net/kickBoard";
 import type { RaceTime } from "../net/race";
 import { Wanderer } from "../npc/wanderMath";
 import type { Graph } from "../props/sidewalkGraph";
@@ -52,6 +53,7 @@ export class Net implements System {
   /** The other players in our tag game, marked on the maps. */
   tagged: ReadonlySet<number> = new Set();
   onTagNote: (note: TagInvited | TagRefused) => void = () => {};
+  onKickBoard: (board: KickScore[]) => void = () => {};
   onRaceBoard: (route: string, board: RaceTime[], record: boolean) => void = () => {};
   onSnowThrow: (shot: SnowThrown) => void = () => {};
   /** Shared helicopter h changed. `take` is the rider who now flies, 0 otherwise. Also called with the pad state when we leave the room. */
@@ -324,6 +326,8 @@ export class Net implements System {
     if (this.online) this.sendHit(id, yaw, 0);
   }
 
+  askKicks(): void { if (this.online) this.ws!.send(JSON.stringify({ t: "kask" })); }
+  postKick(kick: Kick): void { if (this.online) this.ws!.send(JSON.stringify({ t: "kick", ...kick })); }
   askRace(route: string): void { if (this.online) this.ws!.send(JSON.stringify({ t: "rask", route })); }
   postRace(route: string, sec: number, token: string | null): void {
     if (this.online) this.ws!.send(JSON.stringify({ t: "rtime", route, sec, ...(token && mayReceiveToken(this.opts.url, import.meta.env.DEV) ? { token } : {}) }));
@@ -451,6 +455,7 @@ export class Net implements System {
     if (m.t === "fsae") { this.fsaeHooks?.rest((this.fsaeRest = m.at)); return; }
     if (m.t === "heli") { if (m.h !== undefined) this.sharedHelis = HELI_COUNT; this.setHeli(m.h ?? 0, m.state, m.take); return; }
     if (m.t === "snow") { if (m.id !== this.selfId) this.onSnowThrow(m); return; }
+    if (m.t === "kboard") { this.onKickBoard(m.board); return; }
     if (m.t === "rboard") { this.onRaceBoard(m.route, m.board, m.record === true); return; }
     if (m.t === "unsent") { this.onUnsent(); return; }
     if (m.t === "tag") { this.onTag(m.game, m.left ?? 0, m.loser); return; }

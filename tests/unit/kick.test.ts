@@ -50,7 +50,7 @@ describe("the meter", () => {
       expect(zoneHalf(d)).toBeLessThan(zone); expect(sweepRate(d)).toBeGreaterThan(rate);
       zone = zoneHalf(d); rate = sweepRate(d);
     }
-    expect(zoneHalf(500)).toBe(K.zone.far);
+    expect(zoneHalf(500)).toBeCloseTo(K.zone.far, 9);
     expect(sweepRate(500)).toBe(K.sweep.far);
     expect((2 * K.zone.far) / (2 * K.sweep.far)).toBeGreaterThan(2 / 60); // the hardest kick is still open for more than two frames
   });
