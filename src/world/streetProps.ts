@@ -1,3 +1,4 @@
+import { BOOKSTORE, WEST_END_2525 } from "../../shared/fitBookstore";
 import { COURT_BEDS } from "../../shared/warrenCourtFit";
 import { worldJson } from "../core/worldJson";
 import { ZETA_TAU_ALPHA } from "../../shared/offcampus/zta";
@@ -74,7 +75,7 @@ import { parkPlanting } from "../props/parkPlanting";
 
 const S = CONFIG.streetProps;
 // Fits whose shrubs are planted here, so they use the same leaf bundles as every other bush.
-const SHRUB_FITS = [ATO.massing!, SIGMA_NU.massing!, PI_BETA_PHI.massing!, SAE.massing!, PHI_DELTA_THETA.massing!, ZBT.massing!, AXO.massing!, ADPI.massing!, LANGFORD, MCTYEIRE, STUDENT_WELLBEING, ESKIND, BCM.massing!, LEADERSHIP_SERVICE.massing!, KKG.massing!, KAPPA_SIGMA.massing!, AEPI.massing!, NPHC.massing!, southTower.massing!, KA.massing, COMMUNITY_EVENT_SPACE.massing, THETA.massing, BETA.massing, LAMBDA_CHI.massing, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK];
+const SHRUB_FITS = [ATO.massing!, SIGMA_NU.massing!, PI_BETA_PHI.massing!, SAE.massing!, PHI_DELTA_THETA.massing!, ZBT.massing!, AXO.massing!, ADPI.massing!, LANGFORD, MCTYEIRE, STUDENT_WELLBEING, ESKIND, BCM.massing!, LEADERSHIP_SERVICE.massing!, KKG.massing!, KAPPA_SIGMA.massing!, AEPI.massing!, NPHC.massing!, southTower.massing!, KA.massing, COMMUNITY_EVENT_SPACE.massing, THETA.massing, BETA.massing, LAMBDA_CHI.massing, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK, BOOKSTORE.massing!, WEST_END_2525];
 type HeightAt = (x: number, z: number) => number;
 type Rgb = readonly [number, number, number];
 

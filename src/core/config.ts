@@ -439,6 +439,10 @@ export const CONFIG = {
       sedgeLawn: [0.45, 0.45, 0.2, 1] as const, planterSoil: [0.38, 0.27, 0.2, 1] as const, gardenGrate: [0.13, 0.12, 0.12, 1] as const,
       medTeal: [0.4, 0.58, 0.62, 1] as const, medPlant: [0.4, 0.38, 0.36, 1] as const, medSilver: [0.7, 0.74, 0.78, 1] as const, medCream: [0.84, 0.79, 0.7, 1] as const, medTan: [0.66, 0.6, 0.53, 1] as const,
       zerfossPrecast: [0.82, 0.68, 0.51, 1] as const, zerfossPrecastDeep: [0.54, 0.45, 0.34, 1] as const, zerfossBronze: [0.19, 0.14, 0.1, 1] as const, zerfossGlass: [0.36, 0.28, 0.22, 1] as const, zerfossGlassSky: [0.45, 0.47, 0.53, 1] as const, zerfossSail: [0.93, 0.91, 0.86, 1] as const, zerfossRust: [0.4, 0.19, 0.15, 1] as const, zerfossStone: [0.44, 0.4, 0.33, 1] as const, zerfossUnit: [0.56, 0.57, 0.58, 1] as const, /* zerfoss*: opt-in Zerfoss Health Center */ mcnCream: [0.98, 0.93, 0.81, 1] as const, mcnMint: [0.72, 0.9, 0.79, 1] as const, /* opt-in Stevenson Center (shared/fitStevenson.ts): tan ashlar, pale precast, exposed aggregate, dark glazing, lowered blinds, grey green arcade panels */ stvAshlar: [0.80, 0.71, 0.55, 1] as const, stvPrecast: [0.83, 0.77, 0.66, 1] as const, stvAggregate: [0.74, 0.65, 0.52, 1] as const, stvGlass: [0.2, 0.25, 0.28, 1] as const, stvBlind: [0.84, 0.85, 0.83, 1] as const, stvSage: [0.45, 0.57, 0.53, 1] as const, /* opt-in Medical Center North Round Wing */ ribConcrete: [0.46, 0.31, 0.24, 1] as const, mulch: [0.42, 0.30, 0.21, 1] as const, terracotta: [0.58, 0.30, 0.23, 1] as const, bronze: [0.45, 0.39, 0.35, 1] as const, deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, slateBlue: [0.31, 0.34, 0.41, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, umbrellaGreen: [0.14, 0.38, 0.24, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, limestone: [0.85, 0.82, 0.75, 1] as const, copperGreen: [0.435, 0.64, 0.56, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, sacBrick: [0.75, 0.41, 0.28, 1] as const /* opt-in: Studio Art Center brick, matches brick_sac */, brickDeep: [0.42, 0.2, 0.15, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, ivy: [0.24, 0.3, 0.21, 1] as const, groundcover: [0.58, 0.62, 0.2, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const, garlandPanel: [0.71, 0.33, 0.24, 1] as const, garlandGlass: [0.37, 0.56, 0.61, 1] as const, olinConcrete: [0.69, 0.67, 0.63, 1] as const, olinShade: [0.5, 0.48, 0.45, 1] as const, olinGlass: [0.2, 0.23, 0.26, 1] as const,
+      // opt-in Vanderbilt Bookstore and 2525 West End: cream and terracotta shop fronts, their tan window film and dark soffit (visitor
+      // photos, May 2026), cool pale precast and the lot's asphalt (Google Earth, October 2025)
+      shopCream: [0.9, 0.79, 0.6, 1] as const, shopTerra: [0.68, 0.33, 0.24, 1] as const, shopPale: [0.86, 0.86, 0.83, 1] as const, shopTan: [0.8, 0.7, 0.5, 1] as const,
+      shopSoffit: [0.29, 0.27, 0.25, 1] as const, lotAsphalt: [0.25, 0.25, 0.27, 1] as const,
       // opt-in 21st Ave strip tones: painted green and blue stucco, its blue awning, a lighter brick and a weathered deck
       stripGreen: [0.30, 0.62, 0.25, 1] as const, stripBlue: [0.60, 0.75, 0.90, 1] as const, stripAwning: [0.20, 0.35, 0.70, 1] as const, stripBrick: [0.62, 0.40, 0.30, 1] as const, stripDeck: [0.55, 0.42, 0.28, 1] as const, stripRoof: [0.2, 0.21, 0.22, 1] as const, pergolaYellow: [0.9, 0.78, 0.26, 1] as const, stuccoSalmon: [0.9, 0.74, 0.66, 1] as const, signBlue: [0.18, 0.42, 0.74, 1] as const, woodOrange: [0.64, 0.4, 0.21, 1] as const,
       // opt-in Garland Hall 2025 addition (round 4, read by eye from web IMG_0901 and img0897): coral fiber-cement cladding and
@@ -1148,6 +1152,10 @@ export const CONFIG = {
       // the outfield lot, the drive and the old courts (Earth, October 2025). The greenway beds are planted in shared/fitHawkinsField.ts.
       { grid: 7, u: [-632, -508], w: [-412, -267] }, { grid: 7, u: [-515, -500], w: [-396, -310] }, { grid: 7, u: [-622, -590], w: [-442, -412] },
       { grid: 7, u: [-652, -632], w: [-428, -266] }, { grid: 7, u: [-733, -656], w: [-366, -268] },
+      // Bookstore and 2525 West End: lidar read the tower's edges, the arcade's eyebrow, the restaurant and its umbrellas as trees, and the
+      // young trees by 25th Avenue several times over. The real ones there are planted in shared/fitBookstore.ts.
+      { grid: 58.7, u: [-625, -512], w: [-113, -100] }, { grid: 58.7, u: [-511.5, -508.6], w: [-114, -78] }, { grid: 58.7, u: [-556, -515.6], w: [-75, -70.5] },
+      { grid: 58.7, u: [-648, -619], w: [-104, -65] }, { grid: 58.7, u: [-622, -554], w: [-66, -61.5] },
       // Benton Chapel steps and forecourt, the walk to Central Library, its round plaza and the bronze tree the lidar read as a maple.
       { grid: 5.4, u: [-214.4, -201.6], w: [208.2, 223.2] }, { grid: 5.4, u: [-246, -213.5], w: [210, 217.4] },
       { grid: 5.4, u: [-259, -243.6], w: [203.4, 229] }, { grid: 5.4, u: [-257, -248], w: [187.6, 199] },
@@ -1274,6 +1282,8 @@ export const CONFIG = {
       // The dawn redwoods in the chapel lawn, rust colored in autumn (photo from the walk, 2026-12). Surveyed conifers are not drawn.
       [5.4, -218, 194.4, 22, 3.6, "RustRedwood"], [5.4, -218.2, 199.6, 22.3, 3.7, "RustRedwood"], [5.4, -217, 204, 20.5, 3.5, "RustRedwood"],
       [59, -236.5, 65.5, 6, 1.35], // 2304B terrace approach
+      // Bookstore: the tree at the end of the cafe patio and the two young ones in the 25th Avenue hedge (Earth, October 2025).
+      [58.7, -518.4, -109, 6.2, 2.2], [58.7, -510.1, -94, 6, 1.9], [58.7, -510.2, -80.4, 5.8, 1.9],
       // KA lawn, rear walk and two trees inside the iron fence (5901–03, 5917–20).
       [59.4, -306, 13.9, 14, 3.2], [59.4, -312.7, 10.45, 11.4, 3.64],
       [59.4, -334.6, 9.6, 10.6, 2.41], [59.4, -345.4, 31.28, 12.2, 2.51],
@@ -2257,6 +2267,13 @@ export const CONFIG = {
       van: { axleF: 1.6, axleR: -1.55, wheelX: 0.86, wheelR: 0.36 },
     },
     kinds: ["sedan", "hatch", "suv", "sedan", "pickup", "hatch", "van", "suv"] as const,
+  },
+  // Cars standing in the bookstore lot (src/world/parkedCars.ts). share is how many of the marked bays are taken, jitter (m) and skewDeg
+  // keep the row from looking stamped, axle is how far from its middle a car touches the ground and carries a collider.
+  parkedCars: {
+    grid: 58.7, share: 0.62, jitter: 0.3, skewDeg: 5, axle: 1.35, lift: 0.1, colliderR: 0.95, colliderH: 1.5, viewDistance: 260,
+    kinds: ["sedan", "suv", "hatch", "suv", "sedan", "pickup"] as const,
+    colors: [[0.9, 0.9, 0.89], [0.12, 0.12, 0.14], [0.55, 0.57, 0.6], [0.8, 0.81, 0.83], [0.16, 0.24, 0.4], [0.5, 0.1, 0.1], [0.3, 0.32, 0.34]] as readonly (readonly [number, number, number])[],
   },
   // A drivable Formula SAE car after the Vanderbilt Motorsports photos, parked on the lawn south of Featheringill (src/world/fsaeMesh.ts).
   // Wheelbase 1.55 m and track 1.24 m like a typical student car. park: building grid frame (grid bearing, u, w) and yawDeg off the +w

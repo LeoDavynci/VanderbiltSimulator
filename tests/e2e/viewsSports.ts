@@ -17,4 +17,6 @@ export const SPORTS_VIEWS: View[] = [
   bird("tennis-ne", -400, -735, 225, 60, 240), street("tennis-courts", [-345, 14, -612], [-395, 0, -655]),
   bird("soccer-top", -540, -745, 0, 0, 420), bird("soccer-w", -530, -740, 90, 60, 260), street("soccer-stand", [-470, 3, -745], [-528, 4, -738]),
   bird("books-n", -535, -225, 180, 65, 240), bird("books-close", -515, -200, 200, 72, 130), street("books-street", [-508, 3, -160], [-513, 5, -198], 10),
+  bird("books-restaurant", -586, -252, 40, 72, 90), bird("books-top", -492, -172, 0, 0, 103), street("books-corner", [-484, 2.2, -152], [-500, 5, -185]),
+  street("books-door", [-508.9, 1.9, -182.3], [-502.9, 2.9, -188.8]), street("books-25", [-581, 2.6, -212], [-572, 6.2, -227.5]), street("books-night", [-505.5, 2.2, -154.1], [-514.9, 5, -192.5], 21.5),
 ];
