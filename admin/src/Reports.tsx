@@ -490,8 +490,11 @@ export function CampusMap({ r }: { r: Report }) {
                     stroke={d.guest ? color : "#000"}
                     strokeWidth={(d.guest ? 8 : 4) * k}
                   >
-                    <title>{(d.guest ? "Guest" : "Signed-in") + " · " + d.room + " · " + RIDE_NAMES[d.ride]}</title>
+                    <title>{d.name + " · " + (d.guest ? "Guest" : "Signed-in") + " · " + d.room + " · " + RIDE_NAMES[d.ride]}</title>
                   </circle>
+                  <text className="dot-name" x={d.x} y={-d.z - 36 * k} fontSize={40 * k} strokeWidth={8 * k}>
+                    {d.name}
+                  </text>
                 </g>
               );
             })}
@@ -501,7 +504,7 @@ export function CampusMap({ r }: { r: Report }) {
           <small>
             North is up · © OpenStreetMap contributors ·{" "}
             {mode === "live"
-              ? "Refreshes every 15 seconds. Live dots are anonymous and never saved."
+              ? "Refreshes every 15 seconds. Live positions are never saved."
               : "Daily counts below five are hidden."}
           </small>
           {renderLive && (
@@ -567,7 +570,7 @@ export function CampusMap({ r }: { r: Report }) {
         {mode === "live" && (
           <>
             <h2>Moving right now</h2>
-            <p>Anonymous positions from players currently connected to multiplayer rooms.</p>
+            <p>Players currently connected to multiplayer rooms.</p>
             <div className="numbers movement-stats">
               <div>
                 <small>Signed in</small>
@@ -578,15 +581,20 @@ export function CampusMap({ r }: { r: Report }) {
                 <strong>{liveGuests}</strong>
               </div>
             </div>
-            {RIDE_NAMES.map((label, ride) => {
-              const n = dots.filter((d) => d.ride === ride).length;
-              return n > 0 ? (
-                <div className="rank" key={label}>
-                  <span>{label}</span>
-                  <b>{n}</b>
-                </div>
-              ) : null;
-            })}
+            {dots.map((d) => (
+              <div className="rank" key={d.room + ":" + d.id}>
+                <span>
+                  <i
+                    className="dot"
+                    style={d.guest ? { border: "2px solid " + playerColor(d.room, d.id) } : { background: playerColor(d.room, d.id) }}
+                  />{" "}
+                  {d.name}
+                </span>
+                <small>
+                  {RIDE_NAMES[d.ride]} · {d.room}
+                </small>
+              </div>
+            ))}
             {!dots.length && <p>No live player positions reported yet.</p>}
           </>
         )}
