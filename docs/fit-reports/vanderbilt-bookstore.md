@@ -39,3 +39,4 @@ with the parked cars in `src/world/parkedCars.ts`. Four passes by one builder. N
 - How far along the front the terracotta paint of 2026 runs is not known; it is drawn over the whole bookstore.
 - No Street View from the street itself could be loaded, so the 25th Avenue side is still known only from the air.
 - Bays are drawn at the real spacing but not counted, and which ones hold a car is made up.
+- The big "25" on the glass of the entrance bay is left off on purpose, by request.

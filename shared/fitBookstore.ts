@@ -162,7 +162,7 @@ const lot: GroundPaint[] = [
     { tone: "signBlue", layer: 1, points: [[u - 0.7, -109.4], [u + 0.7, -109.4], [u + 0.7, -108], [u - 0.7, -108]] },
     ...([[-0.12, 0.42, 0.12, 0.62], [-0.1, -0.1, 0.05, 0.36], [-0.1, -0.1, 0.32, 0.04], [0.2, -0.5, 0.34, 0.04], [-0.38, -0.5, 0.1, -0.38], [-0.42, -0.5, -0.3, -0.05]] as const).map(([x0, y0, x1, y1]): GroundPaint => ({ tone: "recLine", layer: 2, points: [[u + x0, -108.7 - y0], [u + x1, -108.7 - y0], [u + x1, -108.7 - y1], [u + x0, -108.7 - y1]] })),
   ]),
-  ...steps(0, 5, 1).map((i) => line(-596.2 - i * 1.5, -110.8, -106, 0.3)), // crossing in front of the 25 bay
+  ...steps(0, 5, 1).map((i) => line(-596.2 - i * 1.5, -110.8, -106, 0.3)), // crossing in front of the entrance bay
   ...steps(0, 4, 1).map((i) => line(-515.7 + i * 0.85, -106.2, -103.9, 0.22)),
 ];
 // Service alley and the few bays behind the shop. It stops short of the Sigma Alpha Epsilon lot, which starts about w -60.
@@ -303,7 +303,7 @@ const tower: Volume[] = [
   prism([[EAVES, SHOP], [W0, SHOP], [W0, TN], [EAVES, TN]], -0.3, SOFFIT + DY + 0.3, { solidWall: "shopCream", roofColor: "slate" }),
   prism([[EAVES, BAND], [W0, BAND], [W0, TN], [EAVES, TN]], SOFFIT + DY, HEAD + DY, { solidWall: "shopPale", roofColor: "slate" }),
   prism([[EAVES, UPPER], [W0, UPPER], [W0, TN], [EAVES, TN]], HEAD + DY, TOP + DY, { solidWall: "shopPale", roofColor: "slate" }),
-  // tall bays west of it, the 25 bay standing forward
+  // tall bays west of it, the entrance bay standing forward
   prism([[-617.4, FACE], [EAVES, FACE], [EAVES, TN], [-617.4, TN]], -0.4, TOP + DY, { solidWall: "shopPale", roofColor: "slate" }),
   prism([[-610.7, -103.7], [-602.8, -103.7], [-602.8, FACE], [-610.7, FACE]], -0.4, TOP + DY + 0.4, { solidWall: "shopPale", roofColor: "slate" }),
   prism([...rim, FRONT_WEST, [T0 + 3.9, -97.9], [T0 + 0.5, -97.9], [T0 + 0.5, -75.2]], -0.4, HALL, { solidWall: "shopPale", roofColor: "slate" }),
@@ -341,7 +341,7 @@ const towerSlabs: Slab[] = [
   ...[EAVES, -602.6, -610.9, -617.4].map((u) => b([u - 0.45, u + 0.45], [FACE - 0.6, FACE + 0.1], -0.4, TOP + DY + 0.2, pale)),
   ...([[-602.2, EAVES - 0.45], [-617, -611.3]] as Pt[]).flatMap((u) => [b(u, [FACE - 0.4, FACE + 0.1], 4.5, 4.8, "stadiumWhite"), b(u, [FACE - 0.3, FACE + 0.1], 4.8, 5.7, "stadiumCharcoal"), b(u, [FACE - 0.4, FACE + 0.1], 5.7, 5.95, "stadiumWhite")]),
   b([-617.6, EAVES + 0.4], [FACE - 0.35, FACE + 0.35], TOP + DY - 0.1, TOP + DY + 0.3, "stadiumWhite"), b([-610.9, -602.6], [-103.95, -103.4], TOP + DY + 0.3, TOP + DY + 0.7, "stadiumWhite"),
-  // the 25 bay is glass from the walk to the top
+  // the entrance bay is glass from the walk to the top; the big 25 on the real one is left off by request
   ...glazed([-610.4, -603.1], -103.7, 3.35, 11, 4, [5.2, 7.1, 9]), ...glazed([-610.4, -608.15], -103.7, WALK + DY, 3.3, 1), ...glazed([-605.35, -603.1], -103.7, WALK + DY, 3.3, 1),
   // restaurant: dark glass, a terracotta band, white ledges and rough stone piers
   ...ring(rim, 0.12, -0.4, 0.62, "limestone"), ...ring(rim, 0.3, 3.2, 3.45, "stadiumWhite"), ...ring(rim, 0.16, 3.45, 4.85, brick), ...ring(round, 0.34, 4.85, 5.2, "stadiumWhite"),
@@ -372,7 +372,6 @@ export const WEST_END_2525: Massing = {
   ],
   signs: [
     ...[-568, -562.6].map((u) => letters(F, u, -105, "-b", 1.65, 0.42, 0.6, "RESERVED\nPARKING", { bg: "#2a6db5", fg: "#ffffff", twoSided: true, fontScale: 0.75 })),
-    letters(F, -606.75, -103.88, "-b", 3.6, 7.3, 7.1, "25", { fg: "#dbe4ea", fontScale: 1.4 }),
     letters(F, -596.3, FACE - 0.34, "-b", 4.88, 8, 0.72, "STARBUCKS COFFEE"), letters(F, -614.1, FACE - 0.34, "-b", 4.88, 5, 0.72, "image optical"),
     letters(F, -614.1, FACE - 0.2, "-b", 9.5, 4.8, 1.1, "Fleming's", { fg: "#d6323a" }), letters(F, -622.4, -102.42, "-b", 3.5, 6.4, 1.2, "P.F. CHANG'S", { fg: "#f0e2c4" }),
     letters(F, EAVES + 2.5 * SHOP_BAY, SHOP - 0.08, "-b", 3.86, 4, 0.62, "McALISTER'S DELI", { fg: "#1f4a3c" }),
