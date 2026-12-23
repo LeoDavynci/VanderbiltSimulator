@@ -148,7 +148,7 @@ describe("the day's board", () => {
     expect(parseDiscOut('{"t":"dask","start":true}')).toEqual({ t: "dask", start: true });
     for (const throws of [nine(0), nine(1.5), nine(100), [1], "x", undefined]) expect(parseDiscOut(JSON.stringify({ t: "disc", throws }))).toBeNull();
     const board = [{ name: "Ann", pts: 5, sec: 60 }];
-    expect(parseServerMsg(JSON.stringify({ t: "dboard", board, record: true }))).toEqual({ t: "dboard", board, record: true });
+    expect(parseServerMsg(JSON.stringify({ t: "dboard", board, top: board[0], record: true }))).toEqual({ t: "dboard", board, top: board[0], record: true });
     expect(parseServerMsg(JSON.stringify({ t: "dboard", board: [{ name: "Ann", pts: 5 }] }))).toBeNull();
   });
 });

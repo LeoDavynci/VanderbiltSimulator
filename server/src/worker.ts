@@ -5,7 +5,7 @@ import { hasRoom } from "../../src/net/seat";
 import { acceptInvite, canInvite, leaveTag, passIt, TAG_IMMUNE_SEC, TAG_INVITE_SEC, TAG_ROUND_SEC, type TagGame } from "../../src/net/tag";
 import buildings from "../../public/world/buildings.json";
 import { ROOMS } from "../../src/net/lobby";
-import { accountOf, isAdmin, logChat, logRace } from "./chatLog";
+import { accountOf, isAdmin, logChat, logRace, logScore } from "./chatLog";
 import { ADMIN_TRIES, expired, newBudget, REFUSED_MS, spend, SWEEP_MS, type Budget } from "./limits";
 import { addScore, nearHoop, possiblePoints, type HoopScore } from "../../src/net/hoops";
 import { addTime, atSpot, believable, dailyRoutes, raceDay, raceSpots, raceWeek, type RaceGround, type RaceTime } from "../../src/net/race";
@@ -357,6 +357,7 @@ export class Room implements DurableObject {
     const counts = m.t === "bscore" && possiblePoints(m.points, me.hoopSince, Date.now()) && m.points > (board.find((e) => e.name === me.name)?.points ?? 0);
     const record = counts && m.points > (top?.points ?? 0);
     if (counts) await this.state.storage.put(key, (board = addScore(board, me.name, m.points)));
+    if (counts && m.token) void logScore(m.token, "basketball", m.points);
     if (record) await this.state.storage.put("hooptop", (top = { name: me.name, points: m.points }));
     const text = JSON.stringify({ t: "bboard", board, top, ...(record ? { record } : {}) } satisfies HoopBoardMsg);
     for (const s of counts ? this.players.keys() : [from]) { try { s.send(text); } catch { /* closing */ } }
@@ -373,6 +374,7 @@ export class Room implements DurableObject {
     }
     let board = (await this.state.storage.get<KickScore[]>(key)) ?? []; // two kicks at once are safe: no message is delivered while storage is awaited
     if (pts) await this.state.storage.put(key, (board = addVisit(board, me.name, me.visit += pts)));
+    if (pts && m.t === "kick" && m.token) void logScore(m.token, "fieldgoal", me.visit);
     let top = (await this.state.storage.get<KickScore>("kicktop")) ?? null; // no "kick:" in front: it outlives the week
     if (pts && me.visit > (top?.pts ?? 0)) await this.state.storage.put("kicktop", (top = { name: me.name, pts: me.visit }));
     try { from.send(JSON.stringify({ t: "kboard", board, top } satisfies KickBoard)); } catch { /* closing */ }
@@ -384,14 +386,16 @@ export class Room implements DurableObject {
     if (m.t === "dask" && m.start) me.discAt = now;
     let board = (await this.state.storage.get<DiscScore[]>(key)) ?? []; // two rounds at once are safe: no message is delivered while storage is awaited
     const sec = (now - me.discAt) / 1000, counts = m.t === "disc" && me.discAt > 0 && raceDay(new Date(me.discAt)) === day && roundCounts(m.throws, sec, me.at); // begun yesterday: other targets
-    let record = false;
+    let record = false, top = (await this.state.storage.get<DiscScore>("disctop")) ?? null; // no "disc:" in front: it outlives the day
     if (counts) {
       me.discAt = 0; // one score per round
       const mine = { name: me.name, pts: roundPoints(day, m.throws), sec };
       record = beats(mine, board[0]);
       await this.state.storage.put(key, (board = addRound(board, mine)));
+      if (beats(mine, top ?? undefined)) await this.state.storage.put("disctop", (top = mine));
+      if (m.token) void logScore(m.token, "discgolf", mine.pts);
     }
-    const text = JSON.stringify({ t: "dboard", board, ...(record ? { record } : {}) } satisfies DiscBoard);
+    const text = JSON.stringify({ t: "dboard", board, top, ...(record ? { record } : {}) } satisfies DiscBoard);
     for (const s of counts ? this.players.keys() : [from]) { try { s.send(text); } catch { /* closing */ } }
   }
 

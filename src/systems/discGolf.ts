@@ -72,6 +72,7 @@ export class DiscGolf implements System {
   private begunAt = 0; // performance.now() when the first one went up
   private card: number[] = []; // throws each target took
   private roomBoard: readonly DiscScore[] = [];
+  private roomTop: DiscScore | null = null;
   private bettered = false; // the round just finished is your best today
   private announce = ""; // how the round went, to show over the board when it arrives
   private wait = 0; // seconds until the next target goes up, when there is none
@@ -101,10 +102,17 @@ export class DiscGolf implements System {
     const mine = this.best;
     return mine ? [{ name: "You", pts: mine.pts, sec: mine.sec }] : [];
   }
+  /** The best round ever: the room's, or your own when playing alone. */
+  get top(): DiscScore | null {
+    if (this.host.me()) return this.roomTop;
+    const d = this.save.discTop ?? this.save.discDay;
+    return d ? { name: "You", pts: d.pts, sec: d.sec } : null;
+  }
   private get best(): SaveData["discDay"] { const d = this.save.discDay; return d?.day === raceDay(new Date()) ? d : undefined; }
   /** The room's board. record: the first of them was set just now. */
-  receive(board: readonly DiscScore[], record: boolean): void {
+  receive(board: readonly DiscScore[], best: DiscScore | null, record: boolean): void {
     this.roomBoard = board;
+    this.roomTop = best;
     const top = board[0];
     if (record && top) this.host.record(`${top.name} set today's best round of disc golf: ${formatPoints(top.pts)} points in ${formatTime(top.sec)}`);
     if (!this.announce) return;
@@ -233,6 +241,7 @@ export class DiscGolf implements System {
     const sec = (performance.now() - this.begunAt) / 1000, best = this.best, mine = { pts: this.score, sec }, throws = this.card.reduce((a, b) => a + b, 0);
     this.bettered = beats(mine, best);
     if (this.bettered && this.day === raceDay(new Date())) { this.save.discDay = { day: this.day, ...mine }; writeSave(this.save); }
+    if (beats(mine, this.save.discTop)) { this.save.discTop = mine; writeSave(this.save); }
     this.events.emit("toast", { title: this.bettered ? "Your best round today" : "Round over", body: `${this.score} points, ${throws} throws, ${formatTime(sec)}.${this.bettered ? "" : ` Your best today is ${best!.pts} in ${formatTime(best!.sec)}.`}${this.host.me() ? "" : " Join a room to post scores."}` });
     if (this.host.me()) this.announce = `You: ${this.score} in ${formatTime(sec)}, ${throws} throws`;
     this.host.post(this.card);

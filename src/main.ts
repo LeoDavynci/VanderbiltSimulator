@@ -401,7 +401,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   others: withSpecials,
   race: { view: () => race.view, route: () => raceRoute.current, refresh: () => { race.refresh(); hoopBoard.refresh(); }, hoops: () => hoopBoard, me: () => (net.online ? net.name : null) },
   kicks: { board: () => fieldGoal.board, top: () => fieldGoal.top, refresh: () => net.askKicks(), me: () => (net.online ? net.name : "You") },
-  discs: { board: () => discGolf?.board ?? [], refresh: () => net.askDiscs() },
+  discs: { board: () => discGolf?.board ?? [], top: () => discGolf?.top ?? null, refresh: () => net.askDiscs() },
   me: () => (net.online ? net.name : null),
   meId: () => net.id,
   npcRoutes: () => (myNpc ? { stand: (b) => myNpc!.standAt(b), route: (a, b) => myNpc!.routeBetween(a, b) } : null),
@@ -436,7 +436,7 @@ const race = game.add(new DailyRace(game.events, input, {
   post: (route, sec) => { void account.token().then((token) => net.postRace(route, sec, token)); },
   record: (text) => chat?.system(text),
 }, save));
-const hoopBoard = new HoopBoard(game.events, { me: () => (net.online ? net.name : null), ask: () => net.askHoops(), post: (points) => net.postHoops(points), record: (text) => chat?.system(text) }, save);
+const hoopBoard = new HoopBoard(game.events, { me: () => (net.online ? net.name : null), ask: () => net.askHoops(), post: (points) => { void account.token().then((token) => net.postHoops(points, token)); }, record: (text) => chat?.system(text) }, save);
 net.onHoopBoard = (board, top, record) => hoopBoard.receive(board, top, record);
 game.add(new ShotMeter(scene, () => basketball?.shotView ?? null));
 net.onRaceBoard = (route, board, record) => race.receive(route, board, record);
@@ -463,7 +463,7 @@ const fieldGoal = game.add(new FieldGoal(scene, game.events, input, walker, {
   upright: () => mobile && innerHeight > innerWidth,
   floorAt: (x, z) => net.floorAt(x, z),
   me: () => (net.online ? net.name : null),
-  post: (kick) => net.postKick(kick),
+  post: (kick) => { void account.token().then((token) => net.postKick(kick, token)); },
   begin: () => net.askKicks(true),
 }, save));
 walker.shielded = () => fieldGoal.playing || (basketball?.playing ?? false) || (discGolf?.playing ?? false);
@@ -672,7 +672,7 @@ async function prepareWorld(): Promise<void> {
         lawn: lawn.points,
         me: () => (net.online ? net.name : null),
         begin: () => net.askDiscs(true),
-        post: (throws) => net.postDiscs(throws),
+        post: (throws) => { void account.token().then((token) => net.postDiscs(throws, token)); },
         record: (text) => chat?.system(text),
         blocked: (p, r, people) => {
           if (!people && colliders.clear(p.x, p.z, r, p.y)) return null;
@@ -683,7 +683,7 @@ async function prepareWorld(): Promise<void> {
       const lit = (get: () => { x: number; z: number } | null, style: typeof G.halo | typeof G.beam, up: number) => game.add(new WaypointBeacon(scene, { get current() { const at = get(); return at && { x: at.x, z: at.z, name: null }; } }, (x, z) => net.floorAt(x, z) + up, () => !walker.indoors, style));
       lit(() => golf.halo, G.halo, 0);
       lit(() => golf.target, G.beam, G.beamUp);
-      net.onDiscBoard = (board, record) => golf.receive(board, record);
+      net.onDiscBoard = (board, top, record) => golf.receive(board, top, record);
       game.events.on("discGolf", ({ what, speed }) => {
         if (what === "throw") return sportAudio.whoosh(speed);
         if (what === "ground") return sportAudio.turf(speed);

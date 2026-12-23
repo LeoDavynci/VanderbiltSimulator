@@ -233,39 +233,42 @@ export function parseRaceOut(text: string): RaceOut | null {
   } catch { return null; }
 }
 
+/** The sender's login token, when one of a sane length came along: the score history is kept under it. */
+const loginToken = (m: object): { token?: string } => { const t = (m as { token?: unknown }).token; return typeof t === "string" && t.length <= TOKEN_MAX ? { token: t } : {}; };
+
 /** Basketball: ask for the board, or report a streak that ended. */
-export type HoopOut = { t: "bask" } | { t: "bscore"; points: number };
+export type HoopOut = { t: "bask" } | { t: "bscore"; points: number; token?: string };
 export interface HoopBoardMsg { t: "bboard"; board: HoopScore[]; top: HoopScore | null; record?: true } // board: this week. top: the best ever. record: it was set just now
 export function parseHoopOut(text: string): HoopOut | null {
   try {
-    const m = JSON.parse(text) as { t?: unknown; points?: unknown };
+    const m = JSON.parse(text) as { t?: unknown; points?: unknown; token?: unknown };
     if (m.t === "bask") return { t: "bask" };
-    return m.t === "bscore" && Number.isInteger(m.points) && (m.points as number) >= 2 && (m.points as number) <= HOOP_MAX_POINTS ? { t: "bscore", points: m.points as number } : null;
+    return m.t === "bscore" && Number.isInteger(m.points) && (m.points as number) >= 2 && (m.points as number) <= HOOP_MAX_POINTS ? { t: "bscore", points: m.points as number, ...loginToken(m) } : null;
   } catch { return null; }
 }
 
 /** Field goals: ask for the week's best visits, or tell the relay about a kick. It works the points out itself. */
 export type KickOut = { t: "kask"; start?: true } | // start: a new visit, whose points count from zero
-  ({ t: "kick" } & Kick);
+  ({ t: "kick"; token?: string } & Kick);
 export interface KickBoard { t: "kboard"; board: KickScore[]; top: KickScore | null } // top: the most points anyone ever made in one visit
 export function parseKickOut(text: string): KickOut | null {
   try {
     const m = JSON.parse(text) as { t?: unknown; end?: unknown; x?: unknown; z?: unknown; needle?: unknown; upright?: unknown; start?: unknown };
     if (m.t === "kask") return { t: "kask", ...(m.start === true ? { start: true as const } : {}) };
     return m.t === "kick" && (m.end === 1 || m.end === -1) && finite(m.x) && finite(m.z) && finite(m.needle) && Math.abs(m.needle) <= 1
-      ? { t: "kick", end: m.end, x: m.x, z: m.z, needle: m.needle, ...(m.upright === true ? { upright: true } : {}) } : null;
+      ? { t: "kick", end: m.end, x: m.x, z: m.z, needle: m.needle, ...(m.upright === true ? { upright: true } : {}), ...loginToken(m) } : null;
   } catch { return null; }
 }
 
 /** Disc golf: ask for today's board, or tell the relay a round began (start) or how many throws each target of a finished one took. It works out the points and the time itself. */
-export type DiscOut = { t: "dask"; start?: true } | { t: "disc"; throws: number[] };
-export interface DiscBoard { t: "dboard"; board: DiscScore[]; record?: true } // record: the first of them was set just now
+export type DiscOut = { t: "dask"; start?: true } | { t: "disc"; throws: number[]; token?: string };
+export interface DiscBoard { t: "dboard"; board: DiscScore[]; top: DiscScore | null; record?: true } // top: the best round anyone ever threw. record: the first of the board was set just now
 export function parseDiscOut(text: string): DiscOut | null {
   try {
     const m = JSON.parse(text) as { t?: unknown; start?: unknown; throws?: unknown };
     if (m.t === "dask") return { t: "dask", ...(m.start === true ? { start: true as const } : {}) };
     const throws = m.t === "disc" ? cleanThrows(m.throws) : null;
-    return throws && { t: "disc", throws };
+    return throws && { t: "disc", throws, ...loginToken(m) };
   } catch { return null; }
 }
 
@@ -428,9 +431,8 @@ export function parseServerMsg(text: string): ServerMsg | null {
       return Array.isArray(rows) && rows.every(score) ? { t: "kboard", board: rows.map((e) => score(e)!), top: score(m.top as Partial<KickScore> | null) } : null;
     }
     if (m.t === "dboard") {
-      const rows = m.board as Partial<DiscScore>[];
-      return Array.isArray(rows) && rows.every((e) => typeof e?.name === "string" && finite(e.pts) && finite(e.sec))
-        ? { t: "dboard", board: rows.map((e) => ({ name: cleanName(e.name), pts: e.pts!, sec: e.sec! })), ...(m.record === true ? { record: true as const } : {}) } : null;
+      const rows = m.board as Partial<DiscScore>[], score = (e: Partial<DiscScore> | null | undefined): DiscScore | null => (typeof e?.name === "string" && finite(e.pts) && finite(e.sec) ? { name: cleanName(e.name), pts: e.pts, sec: e.sec } : null);
+      return Array.isArray(rows) && rows.every(score) ? { t: "dboard", board: rows.map((e) => score(e)!), top: score(m.top as Partial<DiscScore> | null), ...(m.record === true ? { record: true as const } : {}) } : null;
     }
     if (m.t === "fsae") {
       const at = m.at as Partial<FsaeRest> | null;

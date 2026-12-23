@@ -60,7 +60,7 @@ export interface WorldMapHost {
   /** Field goals, under the races: the best visit ever and the week's best. */
   kicks?: { board(): readonly KickScore[]; top(): KickScore | null; refresh(): void; me(): string };
   /** Disc golf, under those: today's best rounds. */
-  discs?: { board(): readonly DiscScore[]; refresh(): void };
+  discs?: { board(): readonly DiscScore[]; top(): DiscScore | null; refresh(): void };
   /** Today's race: marked in green, with its leaderboard down the left side. */
   race?: { view(): RaceView | null; route(): RouteView | null; refresh(): void; hoops(): { board: readonly HoopScore[]; top: HoopScore | null }; me(): string | null };
   close: () => void;
@@ -129,7 +129,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     };
     let shown = "";
     const fill = (): void => {
-      const r = host.race!.view(), { board: hoops, top: hoopTop } = host.race!.hoops(), me = host.race!.me(), kicks = host.kicks?.board(), top = host.kicks?.top(), discs = host.discs?.board() ?? [], text = JSON.stringify([r, hoops, hoopTop, me, kicks, top, discs]);
+      const r = host.race!.view(), { board: hoops, top: hoopTop } = host.race!.hoops(), me = host.race!.me(), kicks = host.kicks?.board(), top = host.kicks?.top(), discs = host.discs?.board() ?? [], discTop = host.discs?.top(), text = JSON.stringify([r, hoops, hoopTop, me, kicks, top, discs, discTop]);
       if (text === shown) return;
       shown = text;
       list.replaceChildren();
@@ -173,7 +173,11 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       if (!host.discs) return;
       const golf = el("div", "u-race-run", "", list);
       el("b", "", "Disc golf", golf);
-      el("div", "u-race-from", "Alumni Lawn, best round today", golf);
+      el("div", "u-race-from", "Alumni Lawn", golf);
+      const golfBest = el("div", "u-kick-top", "", golf);
+      el("div", "u-sub", "Top score ever", golfBest);
+      line(golfBest, !!discTop && discTop.name === self, discTop?.name ?? "Nobody yet", discTop ? formatPoints(discTop.pts) : "");
+      el("div", "u-sub", "Best of today", golf);
       for (const e of kickStandings(discs, self)) line(golf, e.name === self, `${e.rank}. ${e.name}`, `${formatPoints(e.pts)} in ${formatTime(e.sec)}`);
       if (!discs.length) el("div", "u-sub", "No rounds yet", golf);
     };

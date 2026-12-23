@@ -56,7 +56,7 @@ export class Net implements System {
   tagged: ReadonlySet<number> = new Set();
   onTagNote: (note: TagInvited | TagRefused) => void = () => {};
   onKickBoard: (board: KickScore[], top: KickScore | null) => void = () => {};
-  onDiscBoard: (board: DiscScore[], record: boolean) => void = () => {};
+  onDiscBoard: (board: DiscScore[], top: DiscScore | null, record: boolean) => void = () => {};
   onRaceBoard: (route: string, board: RaceTime[], record: boolean) => void = () => {};
   onHoopBoard: (board: HoopScore[], top: HoopScore | null, record: boolean) => void = () => {};
   onSnowThrow: (shot: SnowThrown) => void = () => {};
@@ -300,6 +300,9 @@ export class Net implements System {
     if (this.online) this.ws!.send(JSON.stringify(shot));
   }
 
+  /** The login token to send along, only to a relay we trust with it. */
+  private login(token: string | null): { token?: string } { return token && mayReceiveToken(this.opts.url, import.meta.env.DEV) ? { token } : {}; }
+
   /** Find the first player along the ball's path before it reaches a wall or the ground. */
   snowballContact(from: V3, to: V3, limit: number, thrower: number | null): number | null {
     const C = CONFIG.snow;
@@ -331,14 +334,14 @@ export class Net implements System {
   }
 
   askHoops(): void { if (this.online) this.ws!.send(JSON.stringify({ t: "bask" })); }
-  postHoops(points: number): void { if (this.online) this.ws!.send(JSON.stringify({ t: "bscore", points })); }
+  postHoops(points: number, token: string | null): void { if (this.online) this.ws!.send(JSON.stringify({ t: "bscore", points, ...this.login(token) })); }
   askKicks(start = false): void { if (this.online) this.ws!.send(JSON.stringify({ t: "kask", ...(start ? { start } : {}) })); }
-  postKick(kick: Kick): void { if (this.online) this.ws!.send(JSON.stringify({ t: "kick", ...kick })); }
+  postKick(kick: Kick, token: string | null): void { if (this.online) this.ws!.send(JSON.stringify({ t: "kick", ...kick, ...this.login(token) })); }
   askDiscs(start = false): void { if (this.online) this.ws!.send(JSON.stringify({ t: "dask", ...(start ? { start } : {}) })); }
-  postDiscs(throws: readonly number[]): void { if (this.online) this.ws!.send(JSON.stringify({ t: "disc", throws })); }
+  postDiscs(throws: readonly number[], token: string | null): void { if (this.online) this.ws!.send(JSON.stringify({ t: "disc", throws, ...this.login(token) })); }
   askRace(route: string): void { if (this.online) this.ws!.send(JSON.stringify({ t: "rask", route })); }
   postRace(route: string, sec: number, token: string | null): void {
-    if (this.online) this.ws!.send(JSON.stringify({ t: "rtime", route, sec, ...(token && mayReceiveToken(this.opts.url, import.meta.env.DEV) ? { token } : {}) }));
+    if (this.online) this.ws!.send(JSON.stringify({ t: "rtime", route, sec, ...this.login(token) }));
   }
 
   private sendHit(id: number, yaw: number, move: number): void {
@@ -464,7 +467,7 @@ export class Net implements System {
     if (m.t === "heli") { if (m.h !== undefined) this.sharedHelis = HELI_COUNT; this.setHeli(m.h ?? 0, m.state, m.take); return; }
     if (m.t === "snow") { if (m.id !== this.selfId) this.onSnowThrow(m); return; }
     if (m.t === "kboard") { this.onKickBoard(m.board, m.top); return; }
-    if (m.t === "dboard") { this.onDiscBoard(m.board, m.record === true); return; }
+    if (m.t === "dboard") { this.onDiscBoard(m.board, m.top, m.record === true); return; }
     if (m.t === "rboard") { this.onRaceBoard(m.route, m.board, m.record === true); return; }
     if (m.t === "bboard") { this.onHoopBoard(m.board, m.top, m.record === true); return; }
     if (m.t === "unsent") { this.onUnsent(); return; }

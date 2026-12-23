@@ -51,6 +51,7 @@ export interface SaveData {
   bestSnowScore?: number;
   bestBasketball?: number; // most points in a row without a miss
   longestKickYd?: number; // longest field goal made at FirstBank Stadium
+  discTop?: { pts: number; sec: number }; // your best round of disc golf ever
   discDay?: { day: string; pts: number; sec: number }; // your best round of disc golf on that race day
   bestKickScore?: number; // most field goal points in one visit
   kickWeek?: { week: string; pts: number }; // the most in one visit in that race week, kept here for playing alone
