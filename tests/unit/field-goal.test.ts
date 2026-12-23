@@ -6,6 +6,7 @@ import { EventBus } from "../../src/core/events";
 import { Input } from "../../src/core/input";
 import { defaultSave } from "../../src/core/save";
 import { inZone, kickDistance, toLocal, toWorld, yards, type KickView } from "../../src/modes/kick";
+import { raceWeek } from "../../src/net/race";
 import { formatPoints, scoreKick, type Kick } from "../../src/net/kickBoard";
 import { Walker } from "../../src/player/walker";
 import { FieldGoal } from "../../src/systems/fieldGoal";
@@ -59,7 +60,7 @@ describe("field goal activity", () => {
       expect(["green", "perfect"]).toContain(g.state.view!.tone);
       const first = scoreKick(g.state.posted[0]!, 0);
       expect(g.state.view!.title).toContain(`+${formatPoints(first.pts)}`);
-      expect(g.save.kickDay!.pts).toBe(first.pts);
+      expect(g.save.kickWeek).toEqual({ week: raceWeek(new Date()), pts: first.pts });
       expect(g.goal.board).toEqual([{ name: "You", pts: first.pts }]);
       const yd = g.save.longestKickYd!;
       expect(yd).toBe(yards(kickDistance({ x: from.x, z: from.z + K.teeAhead })));
@@ -67,7 +68,7 @@ describe("field goal activity", () => {
       expect(g.walker.drive).toBeNull();
       g.tap("KeyE"); // the same kick again from where the run up ended
       kick(g, true);
-      expect(g.save.kickDay!.pts).toBe(first.pts + scoreKick(g.state.posted[1]!, first.greens).pts);
+      expect(g.save.kickWeek!.pts).toBe(first.pts + scoreKick(g.state.posted[1]!, first.greens).pts);
       expect(g.state.view!.text).toContain("in a row");
       expect(g.save.longestKickYd).toBe(yd);
       g.tap("KeyE");
@@ -78,12 +79,26 @@ describe("field goal activity", () => {
       g.state.me = "Ann"; g.goal.receive([{ name: "Bo", pts: 900 }, { name: "Ann", pts: 40 }], { name: "Bo", pts: 900 });
       expect(g.goal.board).toHaveLength(2);
       const score = g.save.bestKickScore!, toasts: { title: string; body: string }[] = [];
-      expect(score).toBe(g.save.kickDay!.pts);
+      expect(score).toBe(g.save.kickWeek!.pts);
       g.events.on("toast", (t) => { toasts.push(t); });
       g.tap("KeyL"); g.until(() => false, 0.1);
       expect(toasts).toHaveLength(1);
       expect(toasts[0]!.body).toContain(`Final score: ${formatPoints(score)}`);
       expect(toasts[0]!.body).toContain("Top score ever: Bo, 900");
+    } finally { g.end(); }
+  });
+
+  it("keeps the week's best visit when a later one is worse, and starts over in a new week", () => {
+    const g = game();
+    try {
+      const week = raceWeek(new Date());
+      g.save.kickWeek = { week, pts: 99999 };
+      g.tap("KeyE"); kick(g, true);
+      expect(g.goal.board).toEqual([{ name: "You", pts: 99999 }]);
+      g.save.kickWeek = { week: "2020-01-06", pts: 99999 };
+      expect(g.goal.board).toEqual([]);
+      g.tap("KeyE"); kick(g, true);
+      expect(g.save.kickWeek).toEqual({ week, pts: g.state.view!.score });
     } finally { g.end(); }
   });
 

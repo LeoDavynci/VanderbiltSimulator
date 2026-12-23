@@ -56,7 +56,7 @@ export interface WorldMapHost {
   others: () => readonly OtherPlayer[];
   teleport?: (x: number, z: number) => void;
   waypoint: WaypointAccess;
-  /** Field goals, under the races: the best visit ever and today's points. */
+  /** Field goals, under the races: the best visit ever and the week's best. */
   kicks?: { board(): readonly KickScore[]; top(): KickScore | null; refresh(): void; me(): string };
   /** Today's race: marked in green, with its leaderboard down the left side. */
   race?: { view(): RaceView | null; route(): RouteView | null; refresh(): void; hoops(): { board: readonly HoopScore[]; top: HoopScore | null }; me(): string | null };
@@ -160,13 +160,13 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       const holder = el("div", top?.name === self ? "u-race-rank u-race-me" : "u-race-rank", "", best);
       el("span", "", top ? top.name : "Nobody yet", holder);
       if (top) el("span", "", formatPoints(top.pts), holder);
-      el("div", "u-sub", "Points today", box);
+      el("div", "u-sub", "Best of the week", box);
       for (const e of kickStandings(kicks, self)) {
         const row = el("div", e.name === self ? "u-race-rank u-race-me" : "u-race-rank", "", box);
         el("span", "", `${e.rank}. ${e.name}`, row);
         el("span", "", formatPoints(e.pts), row);
       }
-      if (!kicks.length) el("div", "u-sub", "No points yet", box);
+      if (!kicks.length) el("div", "u-sub", "No scores yet", box);
     };
     host.race.refresh();
     host.kicks?.refresh();
