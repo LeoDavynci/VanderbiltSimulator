@@ -70,9 +70,6 @@ export function shotHands(t: number, c: V3, first: boolean): [HandTarget, HandTa
   return [left, right];
 }
 
-/** The dribbling hand, on top of a ball at c and a little behind it when the ball is out ahead. */
-export const dribbleHandTarget = (c: V3, weight = 1): HandTarget => onBall(c, { x: -0.12, y: -1, z: 0.1 }, { x: -0.1, y: 0.05, z: 1 }, { x: 0.8, y: -0.5, z: -0.6 }, weight);
-
 /** What the body adds to its walk, stand or jump. All ease in and out, see easeBody. */
 export interface BallBody {
   drop: number; // how far the hips come down

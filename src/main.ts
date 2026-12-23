@@ -655,7 +655,6 @@ async function prepareWorld(): Promise<void> {
     basketball = game.add(new Basketball(scene, game.events, input, walker, hoops, net.floorAt, hoopBoard)); // before Talk and Rides, which read E too
     game.events.on("basketballHit", ({ what, speed }) => {
       if (what === "floor") sportAudio.bounce(speed);
-      else if (what === "dribble") sportAudio.dribble();
       else if (what === "ring" || what === "pole") sportAudio.rimClank(speed);
       else if (what === "net") sportAudio.swish();
       else sportAudio.backboard(speed);

@@ -132,28 +132,3 @@ export function shotVelocity(from: V3, to: V3, loft: number, maxSpeed: number): 
   const flat = speed * Math.cos(angle) / d;
   return { x: dx * flat, y: speed * Math.sin(angle), z: dz * flat };
 }
-
-/** How fast to push a ball down from h over the floor so it bounces back to the same height still rising at back m/s. */
-export const dribblePush = (h: number, back: number): number =>
-  Math.sqrt(Math.max(0, (back * back + 2 * B.gravity * h) / B.bounce.floor ** 2 - 2 * B.gravity * h));
-
-/** One dribble: touch is the top of the ball's ride on the hand, or null while it is away from it. */
-export interface Dribble { top: number | null }
-
-/**
- * A dribbling hand for h seconds, applied to the ball's speed before stepBall. The hand waits at handY; the ball rides up on it, slows, and is pushed
- * back down. at is where the hand wants the ball across the floor, and moving is the body's own velocity.
- */
-export function dribbleHand(b: Ball, d: Dribble, handY: number, floorY: number, at: { x: number; z: number }, moving: { x: number; z: number }, h: number): void {
-  const D = CONFIG.basketball.dribble, { p, v } = b;
-  v.x = moving.x + (at.x - p.x) * D.pull; v.z = moving.z + (at.z - p.z) * D.pull;
-  if (d.top === null && p.y >= handY && v.y > 0) d.top = p.y;
-  // A bounce that will not make it up to the hand (a step down, a dead spot) is met where it stops rising.
-  if (d.top === null && v.y <= 0 && v.y > -B.gravity * h * 3 && p.y > floorY + B.r * 2) d.top = p.y;
-  if (d.top === null) return;
-  d.top = Math.max(d.top, p.y);
-  const push = dribblePush(Math.max(0.1, handY - floorY - B.r), D.returnSpeed), ride = D.returnSpeed ** 2 / (2 * D.cushionAccel);
-  if (v.y > 0) v.y -= Math.max(0, D.cushionAccel - B.gravity) * h;
-  else v.y -= Math.max(0, push * push / (2 * ride) - B.gravity) * h;
-  if (v.y < 0 && (v.y <= -push || p.y < Math.min(handY, d.top) - ride)) { v.y = -push; d.top = null; }
-}

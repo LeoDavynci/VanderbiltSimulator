@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { dribbleHand, newBall, shotVelocity, stepBall, type Ball, type BallEvents, type BallWorld, type Dribble, type Hoop } from "../../src/sim/ballPhysics";
+import { newBall, shotVelocity, stepBall, type Ball, type BallEvents, type BallWorld, type Hoop } from "../../src/sim/ballPhysics";
 import type { V3 } from "../../src/modes/snow";
 
 const B = CONFIG.basketball.ball, H = CONFIG.basketball.hoop;
@@ -91,35 +91,4 @@ describe("contact", () => {
 it("lands a shot in the same place whatever the frame rate", () => {
   const at = [60, 120, 240, 480].map((hz) => { const b = shoot(v(0, 2.1, 5), v(0, H.height, 3)); fly(b, 0.8, court, hz); return b.p; });
   for (const p of at) { expect(p.y).toBeCloseTo(at[3]!.y, 1); expect(p.z).toBeCloseTo(at[3]!.z, 1); }
-});
-
-describe("dribbling", () => {
-  const D = CONFIG.basketball.dribble;
-  const run = (hz: number, floor = (_x: number) => 0, move = 0): { bounces: number; tops: number[]; b: Ball; x: number } => {
-    const b = newBall(v(0, 0.9, 0)), d: Dribble = { top: 0.9 }, tops: number[] = [];
-    let bounces = 0, x = 0, top = 0;
-    const world: BallWorld = { floor, hoops: [] };
-    for (let i = 0; i < 6 * hz; i++) {
-      x += move / hz;
-      dribbleHand(b, d, floor(x) + D.handH, floor(b.p.x), { x, z: 0 }, { x: move, z: 0 }, 1 / hz);
-      stepBall(b, world, 1 / hz, { touch: () => { bounces++; tops.push(top); top = 0; } });
-      top = Math.max(top, b.p.y - floor(b.p.x));
-    }
-    return { bounces, tops: tops.slice(2), b, x };
-  };
-  it("keeps a steady beat, every bounce back up to the hand and no higher than the chest", () => {
-    for (const hz of [120, 240]) {
-      const r = run(hz);
-      expect(r.bounces / 6).toBeGreaterThan(1.2);
-      expect(r.bounces / 6).toBeLessThan(2.6);
-      expect(Math.min(...r.tops)).toBeGreaterThan(D.handH - 0.03);
-      expect(Math.max(...r.tops)).toBeLessThan(1.05);
-    }
-  });
-  it("goes along with a runner, and up and down a slope", () => {
-    const r = run(240, (x) => 0.1 * x, 5);
-    expect(Math.abs(r.b.p.x - r.x)).toBeLessThan(0.3);
-    expect(Math.min(...r.tops)).toBeGreaterThan(D.handH - 0.15);
-    expect(run(240, (x) => -0.1 * x, 5).bounces).toBeGreaterThan(6);
-  });
 });

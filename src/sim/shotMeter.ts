@@ -8,10 +8,10 @@ const B = CONFIG.basketball, M = B.meter, S = B.shot;
 export interface Zone { from: number; to: number } // the green part of the meter, both 0 to 1
 export interface ShotState { dist: number; speed: number; air: boolean; fire: boolean } // dist: player to ring, level
 
-/** Wide near the hoop, narrower with distance, on the run and in the air, wider on fire. */
+/** Wide near the hoop, narrower all the way out with distance, on the run and in the air, wider on fire. */
 export function greenZone({ dist, speed, air, fire }: ShotState): Zone {
-  const far = Math.min(1, Math.max(0, (dist - M.nearM) / (M.farM - M.nearM))), run = Math.min(1, speed / CONFIG.student.run);
-  const half = (M.near + (M.far - M.near) * far) * (1 - (1 - M.moving) * run) * (air ? M.air : 1) * (fire ? M.fire : 1);
+  const at = (from: number, to: number): number => Math.min(1, Math.max(0, (dist - from) / (to - from))), run = Math.min(1, speed / CONFIG.student.run);
+  const half = (M.near + (M.far - M.near) * at(M.nearM, M.farM) + (M.least - M.far) * at(M.farM, S.aimM)) * (1 - (1 - M.moving) * run) * (air ? M.air : 1) * (fire ? M.fire : 1);
   return { from: M.center - half, to: M.center + half };
 }
 
@@ -22,7 +22,7 @@ export interface Release { verdict: Verdict; long: number; side: number } // lon
 export function judge(at: number, zone: Zone, rand: () => number): Release {
   const off = at < zone.from ? at - zone.from : at > zone.to ? at - zone.to : 0, by = Math.abs(off), late = off > 0;
   if (!by) return { verdict: "Perfect", long: 0, side: 0 };
-  const close = by < M.closeBy, verdict: Verdict = close ? (late ? "Slightly late" : "Slightly early") : late ? "Late" : "Early";
+  const close = by < Math.min(M.closeBy, (zone.to - zone.from) / 2), verdict: Verdict = close ? (late ? "Slightly late" : "Slightly early") : late ? "Late" : "Early";
   if (close && rand() < M.dropChance) return { verdict, long: M.dropM, side: 0 }; // off the back of the iron and in
   const m = Math.min(M.maxM, M.missM + by * M.perMeter);
   return { verdict, long: late ? m : -m, side: (rand() * 2 - 1) * m * M.side };
@@ -38,5 +38,7 @@ export function throwAt(from: V3, ring: V3, { long, side }: Pick<Release, "long"
   return { x: (to.x - from.x) / t, y, z: (to.z - from.z) / t };
 }
 
-/** A basket is worth two, or three from beyond the line. */
-export const shotPoints = (dist: number): 2 | 3 => (dist >= B.threeM ? 3 : 2);
+/** What the distance multiplies a basket by: one more for every timesM. */
+export const shotTimes = (dist: number): number => 1 + Math.floor(dist / B.timesM);
+/** A basket is worth two, or three from beyond the line, times the distance multiplier. */
+export const shotPoints = (dist: number): number => (dist >= B.threeM ? 3 : 2) * shotTimes(dist);

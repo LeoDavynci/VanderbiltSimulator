@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import type { V3 } from "../../src/modes/snow";
 import { avatarPose, type AvatarState } from "../../src/player/avatarAnim";
-import { ballPose, BODY_REST, dribbleHandTarget, holdHands, holdSpot, shotBody, shotHands, shotSpot, type HandTarget } from "../../src/player/ballPose";
+import { ballPose, BODY_REST, holdHands, holdSpot, shotBody, shotHands, shotSpot, type HandTarget } from "../../src/player/ballPose";
 
 const S = CONFIG.basketball.shot, R = CONFIG.basketball.ball.r, L = CONFIG.riderBody;
 const apart = (a: V3, b: V3): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -14,9 +14,9 @@ const palmGap = (h: HandTarget, c: V3): number => {
 };
 
 describe("hands on the ball", () => {
-  it("touch it with the palm, fingers square to the palm, in a hold and a dribble", () => {
+  it("touch it with the palm, fingers square to the palm, in a hold", () => {
     const c = holdSpot(false);
-    for (const h of [...holdHands(c), dribbleHandTarget(c)]) {
+    for (const h of holdHands(c)) {
       expect(palmGap(h, c)).toBeCloseTo(R + CONFIG.basketball.pose.palmOut, 5);
       expect(dot(h.palm, h.fingers)).toBeCloseTo(0, 5);
     }
