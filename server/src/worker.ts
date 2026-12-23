@@ -9,7 +9,7 @@ import { accountOf, isAdmin, logChat, logRace } from "./chatLog";
 import { ADMIN_TRIES, expired, newBudget, REFUSED_MS, spend, SWEEP_MS, type Budget } from "./limits";
 import { addScore, nearHoop, possiblePoints, type HoopScore } from "../../src/net/hoops";
 import { addTime, atSpot, believable, dailyRoutes, raceDay, raceSpots, raceWeek, type RaceGround, type RaceTime } from "../../src/net/race";
-import { addPoints, KICK_GAP_MS, kickCounts, scoreKick, type KickScore } from "../../src/net/kickBoard";
+import { addVisit, KICK_GAP_MS, kickCounts, scoreKick, type KickScore } from "../../src/net/kickBoard";
 import { censor, strike, type Record as Offences } from "./moderation";
 import { Feeds } from "./feeds";
 import { CONFIG } from "../../src/core/config";
@@ -312,7 +312,7 @@ export class Room implements DurableObject {
 
   private async forgetOldRaces(day: string): Promise<void> {
     const races = await this.state.storage.list({ prefix: "race:", limit: 1000 }), kicks = await this.state.storage.list({ prefix: "kick:", limit: 1000 }), hoops = await this.state.storage.list({ prefix: "hoop:", limit: 1000 });
-    const old = [...races.keys(), ...kicks.keys(), ...hoops.keys()].filter((k) => !k.startsWith(`race:${day}:`) && k !== `kick:${day}` && k !== `hoop:${raceWeek(new Date())}`);
+    const old = [...races.keys(), ...kicks.keys(), ...hoops.keys()].filter((k) => !k.startsWith(`race:${day}:`) && k !== `kick:${raceWeek(new Date())}` && k !== `hoop:${raceWeek(new Date())}`);
     for (let i = 0; i < old.length; i += 128) await this.state.storage.delete(old.slice(i, i + 128)); // 128 keys at most per call
   }
 
@@ -359,9 +359,9 @@ export class Room implements DurableObject {
     for (const s of counts ? this.players.keys() : [from]) { try { s.send(text); } catch { /* closing */ } }
   }
 
-  /** Today's field goal points and the best visit ever, kept in the room's storage. Only the kicker hears back: the others ask when they open the map. */
+  /** The best field goal visits of the week and the best ever, kept in the room's storage. Only the kicker hears back: the others ask when they open the map. */
   private async kick(from: WebSocket, me: Player, m: KickOut): Promise<void> {
-    const key = `kick:${this.today().day}`, now = Date.now();
+    const key = `kick:${raceWeek(new Date())}`, now = Date.now();
     let pts = 0;
     if (m.t === "kask" && m.start) me.visit = 0;
     if (m.t === "kick" && now - me.kickAt >= KICK_GAP_MS && kickCounts(m, me.at)) {
@@ -369,9 +369,9 @@ export class Room implements DurableObject {
       ({ pts, greens: me.greens } = scoreKick(m, me.greens));
     }
     let board = (await this.state.storage.get<KickScore[]>(key)) ?? []; // two kicks at once are safe: no message is delivered while storage is awaited
-    if (pts) await this.state.storage.put(key, (board = addPoints(board, me.name, pts)));
-    let top = (await this.state.storage.get<KickScore>("kicktop")) ?? null; // no "kick:" in front: it outlives the day
-    if (pts && (me.visit += pts) > (top?.pts ?? 0)) await this.state.storage.put("kicktop", (top = { name: me.name, pts: me.visit }));
+    if (pts) await this.state.storage.put(key, (board = addVisit(board, me.name, me.visit += pts)));
+    let top = (await this.state.storage.get<KickScore>("kicktop")) ?? null; // no "kick:" in front: it outlives the week
+    if (pts && me.visit > (top?.pts ?? 0)) await this.state.storage.put("kicktop", (top = { name: me.name, pts: me.visit }));
     try { from.send(JSON.stringify({ t: "kboard", board, top } satisfies KickBoard)); } catch { /* closing */ }
   }
 

@@ -6,7 +6,7 @@ import type { Input } from "../core/input";
 import { writeSave, type SaveData } from "../core/save";
 import { bounceOff, callOf, ENDS, goalYaw, kickDistance, kickPoints, kickVelocity, launch, needleAt, onField, ringOf, stackOf, stepFlight, sweepRate, teeProblem, toLocal, toWorld, yards, zoneHalf, type End, type Flight, type KickView, type Spot } from "../modes/kick";
 import { formatPoints, scoreKick, type Kick, type KickScore } from "../net/kickBoard";
-import { raceDay } from "../net/race";
+import { raceWeek } from "../net/race";
 import type { Walker } from "../player/walker";
 import { Football } from "../props/football";
 import { hitNormal } from "../world/packedMesh";
@@ -55,7 +55,7 @@ export class FieldGoal implements System {
     events.on("screenChanged", ({ screen }) => { if (screen === "title") this.stop(false); }); // the title screen covers the final score
   }
 
-  /** Today's points: the room's board, or just your own when playing alone. */
+  /** The best visits of the week: the room's board, or just your own when playing alone. */
   get board(): readonly KickScore[] {
     if (this.host.me()) return this.roomBoard;
     return this.alone ? [{ name: "You", pts: this.alone }] : [];
@@ -66,7 +66,7 @@ export class FieldGoal implements System {
     return this.save.bestKickScore ? { name: "You", pts: this.save.bestKickScore } : null;
   }
   receive(board: readonly KickScore[], top: KickScore | null): void { this.roomBoard = board; this.roomTop = top; }
-  private get alone(): number { const d = this.save.kickDay; return d?.day === raceDay(new Date()) ? d.pts : 0; }
+  private get alone(): number { const w = this.save.kickWeek; return w?.week === raceWeek(new Date()) ? w.pts : 0; }
 
   /** E or a click. Both are always taken, so neither waits for the next phase. */
   private act(): boolean {
@@ -283,9 +283,9 @@ export class FieldGoal implements System {
     this.greens = greens;
     this.said = { title: ring ? `${ring === "perfect" ? "PERFECT" : "GOOD"}! +${formatPoints(pts)}` : callOf(f, yd), tone: ring ?? "bad", left: K.resultSec, record: false };
     if (good && yd > (this.save.longestKickYd ?? 0)) { this.save.longestKickYd = yd; this.said.record = true; }
-    if (pts) this.save.kickDay = { day: raceDay(new Date()), pts: this.alone + pts };
     this.kicks++;
     this.score += pts;
+    if (pts) this.save.kickWeek = { week: raceWeek(new Date()), pts: Math.max(this.score, this.alone) };
     this.save.bestKickScore = Math.max(this.score, this.save.bestKickScore ?? 0);
     if (good) writeSave(this.save);
     this.host.post(kick); // misses too: they end the room's count of greens

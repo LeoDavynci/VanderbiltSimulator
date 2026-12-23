@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { kickPoints, ringOf, stackOf, toWorld, zoneHalf } from "../../src/modes/kick";
-import { addPoints, kickCounts, kickStandings, scoreKick, type Kick } from "../../src/net/kickBoard";
+import { addVisit, kickCounts, kickStandings, scoreKick, type Kick } from "../../src/net/kickBoard";
 import { parseKickOut, parseServerMsg } from "../../src/net/protocol";
 
 const K = CONFIG.fieldGoal, yd = (n: number): number => n * 0.9144;
@@ -52,9 +52,9 @@ describe("the room's board", () => {
     expect(kickCounts(k, null)).toBe(false);
   });
 
-  it("adds up the day by name and shows the podium and you", () => {
-    let b = addPoints([], "Ann", 50);
-    for (const [n, p] of [["Bo", 90], ["Ann", 60], ["Cy", 20], ["Di", 10]] as const) b = addPoints(b, n, p);
+  it("keeps the best visit of each name and shows the podium and you", () => {
+    let b = addVisit([], "Ann", 50);
+    for (const [n, p] of [["Bo", 90], ["Ann", 110], ["Ann", 60], ["Cy", 20], ["Di", 10]] as const) b = addVisit(b, n, p);
     expect(b[0]).toEqual({ name: "Ann", pts: 110 });
     expect(kickStandings(b, "Di").map((e) => [e.rank, e.name])).toEqual([[1, "Ann"], [2, "Bo"], [3, "Cy"], [4, "Di"]]);
     expect(kickStandings(b, "Ann")).toHaveLength(3);
