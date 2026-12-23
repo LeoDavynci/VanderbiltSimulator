@@ -27,6 +27,7 @@ import { addRaceHud } from "./ui/raceHud";
 import { DailyRace, type RacePlace } from "./systems/dailyRace";
 import { addKickHud } from "./ui/kickHud";
 import { FieldGoal } from "./systems/fieldGoal";
+import { SportAudio } from "./systems/sportAudio";
 import { ENDS } from "./modes/kick";
 import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
@@ -430,6 +431,13 @@ raceRing(() => race.view?.active?.to, CONFIG.race.ring);
 raceRing(() => race.view?.active?.to, CONFIG.race.beam);
 // Field goals at FirstBank Stadium: a gold halo in front of each end's posts.
 addKickHud(game.events);
+const sportAudio = new SportAudio(game.events, save.settings.volume, save.settings.mix);
+game.events.on("fieldGoal", ({ what, speed }) => {
+  if (what === "kick") sportAudio.kick(speed);
+  else if (what === "good") sportAudio.cheer();
+  else if (what === "noGood") sportAudio.groan();
+  else sportAudio.doink(speed);
+});
 const fieldGoal = game.add(new FieldGoal(scene, game.events, input, walker, {
   allowed: () => walker.enabled && !walker.riding && !walker.squirrel && !walker.flying && !walker.seated && !walker.sitting && !walker.down && !walker.indoors && !walker.onFootOnly && !race.running && (helicopter?.seat ?? "none") === "none",
   talking: () => walker.talkingTo !== null,
