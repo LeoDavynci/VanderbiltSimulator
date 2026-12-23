@@ -9,6 +9,7 @@ import { NIGHT, type MapData, type MapPose } from "./mapView";
 import type { Bounds } from "./mapMath";
 import type { RouteView } from "../systems/route";
 import { strokeRoute } from "./routeDraw";
+import { SPORT_MARKS } from "./sportMarks";
 import type { RaceView } from "../systems/dailyRace";
 import { raceName, standings } from "../net/race";
 import { formatPoints, kickStandings, type KickScore } from "../net/kickBoard";
@@ -16,6 +17,7 @@ import { formatTime } from "../modes/run";
 import { entranceStand, formatDistance } from "./waypointMath";
 
 const M = CONFIG.ui.map, U = CONFIG.ui;
+const barPx = (viewW: number): number => (viewW <= 680 ? Math.min(M.scaleBarPx, Math.max(72, Math.floor(viewW * 0.3))) : M.scaleBarPx);
 const GOLD = "#ffd75a", WAYPOINT = "#ffc933";
 let raceOpen: boolean | undefined; // the leaderboard as you last left it; a phone starts with it shut
 const RACE_TAP_PX = 22, isSpeedRun = (name: string | null): boolean => !!name && /^Speed run \d$/.test(name); // the start dot wins a click over the buildings around it
@@ -93,6 +95,9 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   el("div", "u-lbl u-map-title", "Campus map", key);
   const legend = el("div", "u-map-legend", "", key);
   for (const [cls, label] of LEGEND) { const it = el("span", "u-lg", "", legend); el("i", `u-lg-i ${cls}`, "", it); it.append(label); }
+  for (const [color, label] of [[CONFIG.race.color, "Speed run"], [U.sportColors.fieldGoal, "Field goals"], [U.sportColors.discGolf, "Disc golf"], [U.sportColors.basketball, "Basketball"]] as const) {
+    const it = el("span", "u-lg", "", legend); el("i", "u-lg-i ring", "", it).style.borderColor = color; it.append(label);
+  }
   const place = el("div", "u-map-place", "", wrap), placeName = el("div", "u-map-name", "", place), placeSub = el("div", "u-map-sub", "", place);
   const bar = el("div", "u-map-scale", "", wrap), barLine = el("div", "u-map-scaleline", "", bar), barText = el("span", "", "", bar);
   const foot = el("div", "u-map-foot u-panel", "", wrap);
@@ -349,7 +354,8 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     }
     // found places are placed first so their names win the room, then the well known ones, then the rest once zoomed in
     const rank = (n: { name: string }): number => (data.discovered(n.name) ? 0 : data.wellKnown(n.name) ? 1 : 2);
-    for (const n of [...data.labels].sort((a, b) => rank(a) - rank(b))) {
+    const named = host.plan || scaleBar(view.scale, barPx(view.w)).meters <= U.mapNamesBarM; // zoomed out, the map stays clear of building names
+    for (const n of named ? [...data.labels].sort((a, b) => rank(a) - rank(b)) : []) {
       const found = !host.plan && data.discovered(n.name);
       if ((!all && rank(n) === 2) || (lock && n.name === lock.name)) continue; // the reticle tag names the locked one
       const [px, py] = at(n.x, n.z);
@@ -420,13 +426,15 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     const way = race?.route();
     if (way) strokeRoute(g, way.pts, at, Math.min(U.route.fullMaxPx, Math.max(U.route.fullMinPx, U.route.fullWidthM * s)), U.route.outlinePx, CONFIG.race.color, U.route.outline);
     labels();
+    const ring = (x: number, y: number, color: string): void => { g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.lineWidth = 4.5; g.strokeStyle = "#111"; g.stroke(); g.lineWidth = 2.5; g.strokeStyle = color; g.stroke(); };
+    if (!host.plan) for (const m of SPORT_MARKS) ring(...at(m.x, m.z), m.color);
     if (rv) { // only the starts until a run is on, then only its finish
       const marks = rv.active ? [{ spot: rv.active.to, label: "Finish" }] : rv.races.map((r, i) => ({ spot: r.from, label: raceName(i) }));
       for (const { spot, label } of marks) {
         const [x, y] = at(spot.x, spot.z);
-        g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.lineWidth = 7; g.strokeStyle = "#111"; g.stroke(); g.lineWidth = 4; g.strokeStyle = CONFIG.race.color; g.stroke();
+        ring(x, y, CONFIG.race.color);
         g.font = "bold 12px Barlow, system-ui, sans-serif"; g.textBaseline = "alphabetic";
-        if (lock?.name !== label) text(label.toUpperCase(), x, y - 16); // the reticle already names it
+        if (lock?.name !== label) text(label.toUpperCase(), x, y - 13); // the reticle already names it
       }
     }
     const w = wp.get();
@@ -489,8 +497,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     if (host.plan) foot.hidden = !pick; // nothing to show in the corner unless a building is being picked
     const actLabel = host.plan ? (pick?.label ?? "") : onWaypoint() ? "REMOVE WAYPOINT" : "SET WAYPOINT";
     if (actLabel !== prevAct) { prevAct = actLabel; actText.textContent = actLabel; }
-    const targetPx = view.w <= 680 ? Math.min(M.scaleBarPx, Math.max(72, Math.floor(view.w * 0.3))) : M.scaleBarPx;
-    const sb = scaleBar(view.scale, targetPx), sbKey = `${sb.meters}|${Math.round(sb.px)}`;
+    const sb = scaleBar(view.scale, barPx(view.w)), sbKey = `${sb.meters}|${Math.round(sb.px)}`;
     if (sbKey !== prevBar) { prevBar = sbKey; barLine.style.width = `${sb.px.toFixed(0)}px`; barText.textContent = formatMeters(sb.meters); }
     const focus = host.plan?.focus();
     if (focus && focus.key !== prevFocus) { prevFocus = focus.key; slideTo(focus.x, focus.z, null); }
