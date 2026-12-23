@@ -93,7 +93,7 @@ export function guideSteps(k: GuideKeys): readonly GuideStep[] {
 }
 
 /** Bump this each week; the popup shows on a player's first joins per id (CONFIG.news.joins). */
-export const NEWS_ID = "2026-12-w4";
+export const NEWS_ID = "2026-12-w5";
 
 /** The view number this join would be, or null once the popup for this id has had its joins. */
 export function newsView(seenId: string | undefined, count: number | undefined, joins: number): number | null {
@@ -140,9 +140,9 @@ export function newsSteps(k: GuideKeys, touch = false): readonly GuideStep[] { /
       figures: photos("warren-moore", "A lounge inside Moore College", "A hallway inside Warren College"),
     },
     {
-      id: "garland", title: "Garland rock garden",
-      body: ["The rock garden beside Garland Hall has its winding walk, boulders, plants and seats.", "Go for a stroll through it."],
-      figures: photos("garland", "The walk through the rock garden", "Boulders and plants"),
+      id: "memorial", title: "Memorial Gym is open", color: color.basketball,
+      body: ["Step inside Memorial Gymnasium: the court, a full crowd, moving screens and the halls around it.", `Walk up to a door and ${use} to go in. Both hoops take shots: stand in the {orange ring} on the court.`],
+      figures: photos("memorial", "The court from the end stands", "Courtside under the scoreboard"),
     },
   ];
 }
