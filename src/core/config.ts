@@ -2032,7 +2032,8 @@ export const CONFIG = {
     minM: 14, maxSlope: 1.2, leaveM: 12, // closest kick, sideways per meter out at the sharpest angle, and how far off the field ends it
     hardestM: 64, // the meter gets harder up to here (70 yards) and stays that hard
     // Shares of half the sector, and sweeps per second, from the closest kick to the hardest.
-    zone: { near: 0.5, far: 0.16 }, sweep: { near: 0.6, far: 1.5 },
+    zone: { near: 0.5, far: 0.16, upright: 1.2 }, // upright: this many times wider on a phone held upright, where the meter is narrow
+    sweep: { near: 0.6, far: 1.5 },
     // The colors of the zone from the edge in: how much of it each reaches out to, and its points. perfect is a share of half the sector, the same
     // sliver from any distance. A kick is worth yards squared / perYard2 (up to hardestM) x ring points x the stack: more for each green in a row, a perfect counts as two.
     rings: { red: { share: 1, points: 1 }, orange: { share: 0.78, points: 2 }, yellow: { share: 0.56, points: 3 }, green: { share: 0.34, points: 5 } },

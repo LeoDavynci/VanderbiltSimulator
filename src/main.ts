@@ -458,6 +458,7 @@ const freeToPlay = (): boolean => walker.enabled && !walker.riding && !walker.sq
 const fieldGoal = game.add(new FieldGoal(scene, game.events, input, walker, {
   allowed: freeToPlay,
   talking: () => walker.talkingTo !== null,
+  upright: () => mobile && innerHeight > innerWidth,
   floorAt: (x, z) => net.floorAt(x, z),
   me: () => (net.online ? net.name : null),
   post: (kick) => net.postKick(kick),

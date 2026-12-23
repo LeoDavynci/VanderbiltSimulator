@@ -17,6 +17,7 @@ const MOVE = ["KeyW", "KeyA", "KeyS", "KeyD"];
 export interface FieldGoalHost {
   allowed(): boolean; // on foot in the world, with nothing else going on
   talking(): boolean; // a conversation has E
+  upright(): boolean; // on a phone held upright
   floorAt(x: number, z: number): number; // top of the ground or whatever is built on it
   me(): string | null; // your name in the room, null when playing alone
   post(kick: Kick): void; // for the room's board
@@ -36,6 +37,7 @@ export class FieldGoal implements System {
   private t = 0; // seconds into the phase
   private needle = -1;
   private sweeps = 0;
+  private upright = false; // held still from the kick to the call
   private ball: Flight | null = null;
   private ballSec = 0;
   private greens = 0; // in a row
@@ -134,6 +136,7 @@ export class FieldGoal implements System {
     if (!this.host.allowed() || this.input.pressed("KeyL") || !onField(me, K.leaveM)) return this.stop();
     this.t += dt;
     this.said.left -= dt;
+    if (this.phase !== "run" && this.phase !== "flight") this.upright = this.host.upright();
     if (this.phase === "walk") this.walk(me);
     else {
       this.prompt("");
@@ -219,7 +222,7 @@ export class FieldGoal implements System {
     this.drive(dx * v + (from.x + dx * s - me.x) * K.steerRate, dz * v + (from.z + dz * s - me.z) * K.steerRate, swinging ? this.yawOf(-b.x, -b.z) : this.yawOf(dx, dz));
     if (swinging && this.t - dt <= K.runSec - swing) this.walker.playEmote("kick");
     if (this.t < K.runSec) return;
-    this.ball = launch(b, kickVelocity(b, this.needle, zoneHalf(kickDistance(b))));
+    this.ball = launch(b, kickVelocity(b, this.needle, zoneHalf(kickDistance(b), this.upright)));
     this.ballSec = 0;
     this.tell("kick", Math.hypot(this.ball.v.x, this.ball.v.y, this.ball.v.z));
     this.to("flight");
@@ -276,7 +279,7 @@ export class FieldGoal implements System {
 
   private call(f: Flight): void {
     const w = this.walker, dist = kickDistance(this.tee!), yd = yards(dist), good = f.result === "good";
-    const kick: Kick = { end: this.end, ...this.tee!, needle: this.needle }, { pts, greens } = scoreKick(kick, this.greens), ring = good ? ringOf(this.needle, zoneHalf(dist)) : null;
+    const kick: Kick = { end: this.end, ...this.tee!, needle: this.needle, ...(this.upright ? { upright: true } : {}) }, { pts, greens } = scoreKick(kick, this.greens), ring = good ? ringOf(this.needle, zoneHalf(dist, this.upright)) : null;
     this.greens = greens;
     this.said = { title: ring ? `${ring === "perfect" ? "PERFECT" : "GOOD"}! +${formatPoints(pts)}` : callOf(f, yd), tone: ring ?? "bad", left: K.resultSec, record: false };
     if (good && yd > (this.save.longestKickYd ?? 0)) { this.save.longestKickYd = yd; this.said.record = true; }
@@ -295,7 +298,7 @@ export class FieldGoal implements System {
   }
 
   private show(me: Spot): void {
-    const teed = this.phase !== "walk", spot = teed ? this.tee! : this.nextSpot(me), dist = kickDistance(spot), zone = zoneHalf(dist);
+    const teed = this.phase !== "walk", spot = teed ? this.tee! : this.nextSpot(me), dist = kickDistance(spot), zone = zoneHalf(dist, this.upright);
     const said = !teed && this.said.left > 0, kicked = teed && this.phase !== "back" && this.phase !== "aim";
     this.events.emit("kickView", { view: {
       needle: this.phase === "walk" ? 0 : this.needle, zone, meter: teed, live: this.phase === "aim",

@@ -2,15 +2,15 @@
 import { greensAfter, kickDistance, kickPoints, ringOf, teeProblem, toLocal, zoneHalf, type End, type Spot } from "../modes/kick";
 
 export interface KickScore { name: string; pts: number }
-/** One kick: where the ball was teed (local to that end's posts) and where the needle stopped. */
-export interface Kick { end: End; x: number; z: number; needle: number }
+/** One kick: where the ball was teed (local to that end's posts), where the needle stopped, and whether it was on a phone held upright, which gets a wider zone. */
+export interface Kick { end: End; x: number; z: number; needle: number; upright?: boolean }
 
 const BOARD_SIZE = 100, PODIUM = 3, NEAR_M = 8; // NEAR_M: how far from the tee the kicker's last pose may be, after the follow through
 export const KICK_GAP_MS = 2500; // stepping back, running up and the flight take longer than this
 
 /** What a kick is worth to a player with this many greens in a row, and the greens they have after it. */
 export function scoreKick(k: Kick, greens: number): { pts: number; greens: number } {
-  const dist = kickDistance(k), ring = ringOf(k.needle, zoneHalf(dist));
+  const dist = kickDistance(k), ring = ringOf(k.needle, zoneHalf(dist, k.upright));
   return { pts: kickPoints(dist, ring, greens), greens: greensAfter(greens, ring) };
 }
 
