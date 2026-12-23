@@ -5,7 +5,8 @@ import { veeSign } from "./veeMark";
 
 // Vanderbilt Bookstore (way/1053160442) and the 2525 West End tower it is joined to (way/1053160441). Grid 58.7: +u runs to 25th
 // Avenue, -w faces West End Avenue. Plan positions are read off straight down Google Earth frames of October 2025 laid over the
-// grid, heights off 2022 lidar, and the shop fronts off two visitor photos of May 2026 (the bookstore door and the deli next door).
+// grid, heights off 2022 lidar, and the shop fronts, canopy and patio off visitor photos (2021, May 2026) and photo spheres on the walk
+// (April 2017). The canopy hangs over the walk: nothing stands under it.
 const G = 58.7;
 const F = frame(G, 0, 0, G); // a = u, b = w
 const b = (u: Pt, w: Pt, y0: number, y1: number, tone: SlabTone, extra: Partial<Slab> = {}) => box(F, u, w, y0, y1, tone, extra);
@@ -19,13 +20,13 @@ const kerb = (u: Pt, w: Pt, h: number, tone: SlabTone, extra: Partial<Slab> = {}
 const steps = (from: number, to: number, pitch: number): number[] => Array.from({ length: Math.floor((to - from) / pitch + 1e-6) + 1 }, (_, i) => from + i * pitch);
 
 const W0 = -559.4, W1 = -517.3, REAR = -73.4; // bookstore: west end at the tower, 25th Avenue wall, rear
-const EAVES = -590; // the arcade ends here, at the first tall pilaster of the tower front
-const BAND = -103.6, SHOP = -100.3, UPPER = -102.2; // glass sign band, shop fronts under the arcade, wall above the band
+const EAVES = -590; // the canopy ends here, at the first tall pilaster of the tower front
+const BAND = -103.6, SHOP = -100.3, UPPER = -102.2; // glass sign band, shop fronts under the canopy, wall above the band
 const WALK = 0.26, SOFFIT = 4.6, SILL = 5, HEAD = 8.2, TOP = 11.2;
-const MODULE = 8.05; // column spacing, measured against the lettering in the corner view
+const MODULE = 8.05; // spacing of the shop front pilasters and the light masts
 const pale: SlabTone = "shopPale", frameTone: SlabTone = "garlandMetal";
 
-// ------------------------------------------------------------------------------------------------------------- arcade and shop fronts
+// ------------------------------------------------------------------------------------------------------------- canopy and shop fronts
 /** Framed glass on a wall facing West End, cols by rows of panes: for spots beside a door, where a modeled window would be left out. */
 function glazed(u: Pt, wall: number, y0: number, y1: number, cols: number, rows: readonly number[] = []): Slab[] {
   const bar = (a: Pt, lo: number, hi: number): Slab => b(a, [wall - 0.12, wall + 0.02], lo, hi, frameTone);
@@ -36,40 +37,44 @@ function glazed(u: Pt, wall: number, y0: number, y1: number, cols: number, rows:
   ];
 }
 interface Front { slabs: Slab[]; windows: FeatureWindow[]; doors: FittedDoor[] }
-/** One shop front bay facing West End: base, pilasters, head and pale metal frames. film is the bookstore's tan and houndstooth top light. */
+/** One shop front between two pilasters, facing West End: a wide window, the door with its side lights, a wide window, or three windows.
+ *  film is the bookstore's tan and houndstooth top light. */
 function shopBay(u0: number, u1: number, wall: number, y: number, tone: SlabTone, film: boolean, door?: string): Front {
-  const mid = (u0 + u1) / 2, l = u0 + 0.3, r = u1 - 0.3, base = y + 0.55, light = y + 2.45, head = y + 2.95;
+  const mid = (u0 + u1) / 2, l = u0 + 0.38, r = u1 - 0.38, base = y + 0.45, light = y + 2.42, head = y + 3.05;
   const out = (a: Pt, d: number, y0: number, y1: number, t: SlabTone): Slab => b(a, [wall - d, wall + 0.05], y0, y1, t);
+  const half = door ? 1.5 : (r - l) / 6, sides: Pt[] = [[l, mid - half - 0.05], [mid + half + 0.05, r]], units: Pt[] = door ? sides : [sides[0]!, [mid - half + 0.05, mid + half - 0.05], sides[1]!];
   const slabs: Slab[] = [
-    out([u0 - 0.3, u0 + 0.3], 0.24, y, head + 0.55, tone), out([u0 - 0.36, u0 + 0.36], 0.3, y, y + 0.6, tone), // pilaster on its plinth
-    out([l, r], 0.16, head, head + 0.42, tone), out([u0, u1], 0.28, head + 0.42, head + 0.55, tone), // head and its lip
-    ...(door ? [out([l, mid - 1.15], 0.15, y, base, tone), out([mid + 1.15, r], 0.15, y, base, tone)] : [out([l, r], 0.15, y, base, tone)]),
+    ...[u0, u1].flatMap((u) => [out([u - 0.38, u + 0.38], 0.2, y, head + 0.62, tone), out([u - 0.2, u + 0.2], 0.3, y, head + 0.4, tone)]), // stepped pilaster
+    out([l, r], 0.16, head, head + 0.4, tone), out([u0, u1], 0.24, head + 0.4, head + 0.5, tone), // head and its lip
+    ...units.map((a) => out(a, 0.18, y, base, tone)), ...[mid - half, mid + half].map((u) => out([u - 0.06, u + 0.06], 0.17, door ? y : base, head, frameTone)),
+    ...(film ? [
+      out([l, r], 0.07, light, head, "shopTan"), out([l, r], 0.08, light + 0.32, head, "stadiumFrosted"), out([l, r], 0.09, light + 0.27, light + 0.35, "garlandBlack"),
+      out([l, r], 0.13, light - 0.04, light + 0.05, frameTone), out([l, r], 0.13, head - 0.07, head, frameTone), ...units.map(([a, c]) => out([(a + c) / 2 - 0.04, (a + c) / 2 + 0.04], 0.13, light, head, frameTone)),
+    ] : []),
   ];
-  if (film) slabs.push(
-    out([l, r], 0.07, light, head, "shopTan"), out([l, r], 0.08, light + 0.27, head, "stadiumFrosted"), out([l, r], 0.09, light + 0.23, light + 0.3, "garlandBlack"),
-    out([l, r], 0.13, light - 0.04, light + 0.05, frameTone), out([l, r], 0.13, head - 0.07, head, frameTone), out([mid - 0.04, mid + 0.04], 0.13, light, head, frameTone),
-  );
-  const top = film ? light - 0.04 : head, glass = { trimTone: frameTone, trim: 0.09, glazing: "pane", depth: 0.12 } as const;
-  if (door) for (const side of [[l, mid - 1.12], [mid + 1.12, r]] as Pt[]) slabs.push(...glazed(side, wall, base, top, 1, film ? [] : [y + 2.45]));
-  if (door && !film) slabs.push(...glazed([mid - 1.12, mid + 1.12], wall, y + 2.62, head, 2));
-  const windows = door ? [] : [pane(F, mid, wall, "-b", base, r - l, top - base, { columns: 3, ...glass, ...(film ? {} : { transomFraction: 0.78 }) })];
-  return { slabs, windows, doors: door ? [{ name: door, u: mid, w: wall - 0.04, axis: "w", flip: true, y, width: 2.1, height: 2.45, storefront: "double" }] : [] };
+  if (door) {
+    for (const side of [[mid - half + 0.05, mid - 1.08], [mid + 1.08, mid + half - 0.05]] as Pt[]) slabs.push(...glazed(side, wall, y + 0.12, film ? light - 0.04 : head, 1, film ? [] : [light]));
+    if (!film) slabs.push(...glazed([mid - 1.08, mid + 1.08], wall, y + 2.5, head, 2));
+  }
+  const top = film ? light - 0.04 : head, glass = { trimTone: frameTone, trim: 0.08, glazing: "pane", depth: 0.12 } as const;
+  const windows = units.map(([a, c]) => pane(F, (a + c) / 2, wall, "-b", base, c - a, top - base, { columns: Math.max(2, Math.round((c - a) / 1.5)), ...glass, ...(film ? {} : { transomFraction: 0.76 }) }));
+  return { slabs, windows, doors: door ? [{ name: door, u: mid, w: wall - 0.04, axis: "w", flip: true, y, width: 2.1, height: 2.36, storefront: "double" }] : [] };
 }
 const join = (parts: Front[]): Front => ({ slabs: parts.flatMap((p) => p.slabs), windows: parts.flatMap((p) => p.windows), doors: parts.flatMap((p) => p.doors) });
 
-/** Arcade from u0 to u1: raised walk, columns, the two pale eyebrows and the dark soffit with its lights. dy lifts it to the tower's base. */
-function arcade(u0: number, u1: number, dy: number): Slab[] {
-  const cols = steps(0, 9, 1).map((k) => W1 - 0.5 - k * MODULE).filter((u) => u > u0 && u < u1 && u > EAVES + 1);
+/** Walk and hanging canopy from u0 to u1: two pale metal edges, a dark panelled soffit with round lights, and a white light mast at each
+ *  pilaster line whose arm carries a pair of lamps back under the soffit. dy lifts it to the tower's base. */
+function canopy(u0: number, u1: number, dy: number, masts: readonly number[]): Slab[] {
   return [
-    b([u0, u1], [-105.2, SHOP + 0.2], -0.8, WALK + dy, "patio"), b([u0, u1], [-105.6, -105.2], -0.8, WALK + dy - 0.14, "rowConcrete"),
-    ...cols.flatMap((u) => [
-      b([u - 0.36, u + 0.36], [-104.6, -103.88], WALK + dy, SOFFIT + dy, pale), b([u - 0.46, u + 0.46], [-104.7, -103.78], WALK + dy, WALK + dy + 0.5, "rowConcrete"),
-      b([u - 0.5, u + 0.5], [-104.74, -103.74], SOFFIT + dy - 0.3, SOFFIT + dy, pale),
+    b([u0, u1], [-105.2, SHOP + 0.2], -0.8, WALK + dy, "patio"), b([u0, u1], [-105.45, -105.2], -0.8, WALK + dy, "rowConcrete"),
+    b([u0, u1], [-104, -102], SOFFIT + dy, SOFFIT + dy + 0.3, "stadiumWhite"), b([u0, u1], [-103.85, -102], SOFFIT + dy + 0.3, SILL + dy, pale),
+    b([u0, u1], [-103.95, SHOP], SOFFIT + dy - 0.06, SOFFIT + dy + 0.02, "shopSoffit"),
+    b([u0, u1], [-103.95, -102], HEAD + dy, HEAD + dy + 0.34, "stadiumWhite"),
+    ...steps(u0 + 1.4, u1 - 1, MODULE / 3).map((u) => b([u - 0.15, u + 0.15], [-102.4, -102.1], SOFFIT + dy - 0.09, SOFFIT + dy - 0.05, "calhounRing")),
+    ...masts.flatMap((u) => [
+      b([u - 0.06, u + 0.06], [-104.95, -104.83], SOFFIT + dy - 0.3, HEAD + dy + 0.5, "stadiumWhite"), b([u - 0.05, u + 0.05], [-104.95, -103.8], HEAD + dy + 0.12, HEAD + dy + 0.22, "stadiumWhite"),
+      b([u - 0.06, u + 0.06], [-105.2, -101.9], SOFFIT + dy - 0.2, SOFFIT + dy - 0.1, "stadiumWhite"), ...[-0.75, 0.35].map((d) => b([u + d, u + d + 0.4], [-102.5, -101.8], SOFFIT + dy - 0.42, SOFFIT + dy - 0.16, "zerfossUnit")),
     ]),
-    b([u0, u1], [-105.1, -102], SOFFIT + dy, SILL + dy, pale), b([u0, u1], [-105.25, -105.05], SOFFIT + dy + 0.12, SILL + dy + 0.06, "stadiumWhite"),
-    b([u0, u1], [-104.95, SHOP], SOFFIT + dy - 0.06, SOFFIT + dy + 0.02, "shopSoffit"),
-    b([u0, u1], [-104.5, -102], HEAD + dy, HEAD + dy + 0.34, pale), b([u0, u1], [-104.65, -104.45], HEAD + dy + 0.08, HEAD + dy + 0.4, "stadiumWhite"),
-    ...steps(u0 + 2, u1 - 1, MODULE / 2).map((u) => b([u - 0.14, u + 0.14], [-102.27, -101.99], SOFFIT + dy - 0.08, SOFFIT + dy - 0.05, "calhounRing")),
   ];
 }
 
@@ -81,18 +86,18 @@ const store: Volume[] = [
   prism([[W0, UPPER], [W1 - 1.8, UPPER], [W1 - 1.8, SIDE], [W0, SIDE]], HEAD, TOP, { solidWall: "shopPale", roofColor: "slate" }),
   prism([[W0 + 4, SIDE], [W1, SIDE], [W1, REAR], [W0 + 4, REAR]], -0.3, TOP, { solidWall: "brick", roofColor: "slate" }),
 ];
-const BAY = (W1 - 0.9 - W0) / 10, DOOR_BAY = 7;
-const shop = join(steps(0, 9, 1).map((i) => shopBay(W0 + i * BAY, W0 + (i + 1) * BAY, SHOP, WALK, "shopTerra", true, i === DOOR_BAY ? "Vanderbilt Bookstore" : undefined)));
+const BAYS = 5, BAY = (W1 - 0.9 - W0) / BAYS, DOOR_BAY = 2; // the door faces the west end of the patio (photo sphere outside it)
+const shop = join(steps(0, BAYS - 1, 1).map((i) => shopBay(W0 + i * BAY, W0 + (i + 1) * BAY, SHOP, WALK, "shopTerra", true, i === DOOR_BAY ? "Vanderbilt Bookstore" : undefined)));
 const DOOR_U = W0 + (DOOR_BAY + 0.5) * BAY;
 const pilasters = [SIDE + 0.45, -86.6, -80.1, REAR - 0.45], rearPilasters = [-554.9, -545.6, -536.3, -527, -517.8];
 const storeSlabs: Slab[] = [
-  ...arcade(W0, W1 + 0.4, 0), ...shop.slabs,
+  ...canopy(W0, W1 + 0.4, 0, steps(0, BAYS - 1, 1).map((i) => W0 + i * BAY)), ...shop.slabs,
   b([W1 - 1.2, W1 - 0.6], [SHOP - 0.24, SHOP + 0.3], WALK, SOFFIT, "shopTerra"), // corner of the shop front
-  // the band turns the corner: eyebrows, corner columns and the shop glass under it
-  b([W1 - 1, W1 + 0.9], [-105.1, SIDE], SOFFIT, SILL, pale), b([W1 + 0.85, W1 + 1.05], [-105.25, SIDE], SOFFIT + 0.12, SILL + 0.06, "stadiumWhite"),
-  b([W1 - 1, W1 + 0.5], [-104.5, SIDE], HEAD, HEAD + 0.34, pale), b([W1 + 0.45, W1 + 0.65], [-104.65, SIDE], HEAD + 0.08, HEAD + 0.4, "stadiumWhite"),
-  b([W1 - 1, W1 + 0.8], [-104.95, SIDE], SOFFIT - 0.06, SOFFIT + 0.02, "shopSoffit"), b([W1 - 0.9, W1 + 0.4], [-100.6, SIDE], -0.8, WALK, "patio"),
-  b([W1 - 0.95, W1 - 0.7], [SHOP, SIDE], WALK, WALK + 0.55, "shopTerra"), b([W1 - 0.95, W1 - 0.72], [SHOP, SIDE], 3.21, 3.76, "shopTerra"),
+  // the canopy and the glass band turn the corner, over the shop's side windows
+  b([W1 - 1, W1 + 0.5], [-104, SIDE], SOFFIT, SOFFIT + 0.3, "stadiumWhite"), b([W1 - 1, W1 + 0.35], [-103.85, SIDE], SOFFIT + 0.3, SILL, pale),
+  b([W1 - 1, W1 + 0.45], [-103.95, SIDE], HEAD, HEAD + 0.34, "stadiumWhite"),
+  b([W1 - 1, W1 + 0.45], [-103.95, SIDE], SOFFIT - 0.06, SOFFIT + 0.02, "shopSoffit"), b([W1 - 0.9, W1 + 0.4], [-100.6, SIDE], -0.8, WALK, "patio"),
+  b([W1 - 0.95, W1 - 0.7], [SHOP, SIDE], WALK, WALK + 0.45, "shopTerra"), b([W1 - 0.95, W1 - 0.72], [SHOP, SIDE], 3.31, 3.8, "shopTerra"),
   // copings
   b([W0, W1 - 1.65], [UPPER - 0.15, UPPER + 0.35], TOP - 0.1, TOP + 0.3, "stadiumWhite"), b([W1 - 2.15, W1 - 1.65], [UPPER, SIDE], TOP - 0.1, TOP + 0.3, "stadiumWhite"),
   b([W1 - 1.9, W1 + 0.15], [SIDE - 0.15, SIDE + 0.35], TOP - 0.1, TOP + 0.3, "stadiumWhite"), b([W1 - 0.35, W1 + 0.2], [SIDE, REAR], TOP - 0.1, TOP + 0.3, "stadiumWhite"),
@@ -114,10 +119,10 @@ const storeSlabs: Slab[] = [
   b([-522.6, -522.52], [REAR + 0.25, REAR + 0.33], 0.5, TOP + 0.9, "zerfossUnit"), b([-522.08, -522], [REAR + 0.25, REAR + 0.33], 0.5, TOP + 0.9, "zerfossUnit"),
   ...steps(0.8, TOP + 0.4, 0.4).map((y) => b([-522.55, -522.05], [REAR + 0.27, REAR + 0.31], y, y + 0.04, "zerfossUnit")),
   ...[-543.4, -540.8].flatMap((u) => [onGround([u - 1, u + 1], [REAR + 0.7, REAR + 2], 1.25, "signBlue"), b([u - 1.04, u + 1.04], [REAR + 0.65, REAR + 2.05], 1.35, 1.45, "iron")]),
-  // cafe patio outside the door: brick seat wall with a pale cap, open at the end by the corner
+  // cafe patio outside the door: low brick seat wall with a pale cap, open at the end by the corner
   b([-536.9, -520.8], [-109.5, -105.2], -0.8, WALK, "patio"), b([-520.8, -520.3], [-109.5, -105.6], -0.8, WALK - 0.16, "rowConcrete"),
   ...([[[-536.9, -520.8], [-109.85, -109.5]], [[-537.25, -536.9], [-109.85, -106.6]], [[-521.15, -520.8], [-109.5, -108.2]]] as [Pt, Pt][]).flatMap(([u, w]) => [
-    b(u, w, -0.8, WALK + 0.72, "brick"), b([u[0] - 0.06, u[1] + 0.06], [w[0] - 0.06, w[1] + 0.06], WALK + 0.72, WALK + 0.82, pale)]),
+    b(u, w, -0.8, WALK + 0.4, "brick"), b([u[0] - 0.05, u[1] + 0.05], [w[0] - 0.05, w[1] + 0.05], WALK + 0.4, WALK + 0.48, pale)]),
   // kerbed island for the tree at the end of the patio
   onGround([-519.6, -517.2], [-110.2, -107.8], 0.16, "rowConcrete"), onGround([-519.4, -517.4], [-110, -108], 0.2, "mulch"),
   // low concrete seat walls between the lane and the 25th Avenue hedge, open at the crosswalk
@@ -125,13 +130,15 @@ const storeSlabs: Slab[] = [
   // corner sign: a dark slab on a pale plinth, and a low stone wall at the kerb
   onGround([-516, -512.4], [-119.4, -118.4], 0.3, pale, { turn: 56 }), onGround([-515.8, -512.6], [-119.15, -118.65], 1.75, "stadiumCharcoal", { turn: 56 }),
   onGround([-513.3, -510.7], [-121.75, -121.35], 0.45, "limestone", { turn: 52, sit: { face: "+w", height: 0.45 } }),
+  // lot lamps: a slim grey pole under a flat disc
+  ...[-524.5, -553, -586, -606, -631].flatMap((u) => [onGround([u - 0.08, u + 0.08], [-122.3, -122.14], 6.2, "zerfossUnit"), ...[0, 30, 60].map((turn) => onGround([u - 0.45, u + 0.45], [-122.67, -121.77], 0.08, "zerfossUnit", { rise: 6.2, turn }))]),
   // lot kerbs and planted islands
   ...kerb([-645, -580.6], [-121.5, -121.25], 0.17, "rowConcrete"), ...kerb([-564.4, -518.7], [-121.5, -121.25], 0.17, "rowConcrete"),
   ...([[[-574.8, -570.2], [-110.6, -106]], [[-594.6, -592.6], [-110.6, -106]], [[-613.6, -611.6], [-121.2, -115.6]]] as [Pt, Pt][]).flatMap(([u, w]) => [
     onGround(u, w, 0.16, "rowConcrete"), onGround([u[0] + 0.2, u[1] - 0.2], [w[0] + 0.2, w[1] - 0.2], 0.2, "mulch")]),
 ];
 
-// Ground: asphalt lot, bays square to the arcade on both sides of the drive, hatched accessible aisle, crosswalk to the 25th Avenue walk.
+// Ground: asphalt lot, bays square to the shops on both sides of the drive, hatched accessible aisle, crosswalk to the 25th Avenue walk.
 const line = (u: number, w0: number, w1: number, half = 0.06): GroundPaint => ({ tone: "recLine", layer: 2, points: [[u - half, w0], [u + half, w0], [u + half, w1], [u - half, w1]] });
 export const STALL = { pitch: 2.75, shop: [-110.8, -105.8] as Pt, street: [-121, -116] as Pt };
 const shopRows: Pt[] = [[-561, -538.9], [-592.4, -575], [-636.4, -606.1]], streetRows: Pt[] = [[-611.4, -581.1], [-563.9, -519.8], [-641, -613.7]];
@@ -156,12 +163,13 @@ const rear: GroundPaint[] = [
   ...rearRow.map((u) => line(u, -67.6, -62.8)),
 ];
 // The drive round the restaurant's planted corner to the canopy (outline shared with the lot's west end).
-const westDrive: GroundPaint = { tone: "lotAsphalt", layer: 0, paved: true, points: [[-645, -105.4], [-648, -113], [-651.8, -110.4], [-664.9, -87.8], [-655.5, -81], [-651.5, -79], [-645.2, -74], [-641, -75.4], [-642.8, -79.8], [-643.9, -83], [-650.7, -86.7], [-647.5, -92.4], [-645.5, -98.8]] };
+const westDrive: GroundPaint = { tone: "lotAsphalt", layer: 0, paved: true, points: [[-645, -105.4], [-648, -113], [-651.8, -110.4], [-664.9, -87.8], [-655.5, -81], [-651.5, -79], [-645.2, -74], [-643.4, -76.4], [-646.1, -80.5], [-651.7, -86.6], [-649.1, -92.4], [-647.7, -98.6], [-645, -103.6]] };
 const WEST_END_BED: Pt[][] = [[[-645, -121.5], [-580.4, -121.5], [-579.6, -124.8], [-645, -124.8]], [[-564.6, -121.5], [-518.8, -121.5], [-516.4, -124.8], [-565.4, -124.8]]];
 const hedge = [...steps(-115.6, -106.6, 1.05), ...steps(-102.8, -78.4, 1.05)];
-const cafe: Pt[] = [[-535.2, -107.5], [-532.2, -107.7], [-525, -107.7], [-522.4, -107.5]];
-const cafeKit = (at: Pt[], out: number): GardenItem[] => at.flatMap(([u, w], i): GardenItem[] => [
-  { kind: "table", u, w, tone: "dark" }, { kind: "chair", tone: "cafe", u: u - 0.85, w, facing: 0 }, { kind: "chair", tone: "cafe", u: u + 0.85, w, facing: 180 }, ...(i % 2 ? [{ kind: "chair" as const, tone: "cafe" as const, u, w: w - 0.85 * out, facing: 90 * out }] : []),
+const cafe: Pt[] = [[-534.6, -107.6], [-531.4, -107.8], [-528, -107.6], [-524.6, -107.8]];
+const cafeKit = (at: Pt[], out: number, table: "silver" | "dark", chair: "tub" | "chair"): GardenItem[] => at.flatMap(([u, w], i): GardenItem[] => [
+  ...(table === "dark" ? [{ kind: "table" as const, u, w, tone: "dark" as const }] : []), ...([[u - 0.85, w, 0], [u + 0.85, w, 180], ...(i % 2 ? [[u, w - 0.85 * out, 90 * out]] : [])] as [number, number, number][])
+    .map(([a, c, facing]): GardenItem => chair === "tub" ? { kind: "tub", u: a, w: c, facing } : { kind: "chair", tone: "cafe", u: a, w: c, facing }),
 ]);
 
 export const BOOKSTORE: Override = {
@@ -169,7 +177,7 @@ export const BOOKSTORE: Override = {
   parts: ["P30", "P31", "P32"], confidence: "medium", needsPhoto: false,
   massing: {
     grid: G, baseH: 0, volumes: store, slabs: storeSlabs, modeledWindows: true,
-    featureWindows: [...shop.windows, ...[-98.1, -94.9].map((w) => pane(F, W1 - 0.9, w, "+a", WALK + 0.55, 2.9, 2.4, { columns: 2, trimTone: frameTone, trim: 0.09, glazing: "pane", depth: 0.24, transomFraction: 0.78 }))],
+    featureWindows: [...shop.windows, ...[-98.1, -94.9].map((w) => pane(F, W1 - 0.9, w, "+a", WALK + 0.45, 2.9, 2.6, { columns: 2, trimTone: frameTone, trim: 0.09, glazing: "pane", depth: 0.24, transomFraction: 0.78 }))],
     wallBands: [{ path: [[W0, BAND], [W1 - 0.3, BAND], [W1 - 0.3, SIDE]], y: [SILL], h: HEAD - SILL, glass: "dark", frame: "iron", pitch: MODULE / 3 }],
     signs: [
       letters(F, -536.5, BAND - 0.16, "-b", SILL + 0.62, 22.6, 1.95, "VANDERBILT BOOKSTORE", { fg: "#f3f4f2", fontScale: 1.25 }),
@@ -183,6 +191,7 @@ export const BOOKSTORE: Override = {
       letters(F, -513.98, -119.03, "-b", 0.75, 2.9, 0.9, "2525\nWEST END", { turn: 56, fg: "#e9e4d6" }),
     ],
     doors: [...shop.doors, { name: "Vanderbilt Bookstore", u: W1 + 0.08, w: -83.4, axis: "u", y: 0.18, width: 1.9, height: 2.5, storefront: "double" }],
+    tubes: cafe.flatMap(([u, w]): Tube[] => [{ from: [u, w, WALK + 0.7], to: [u, w, WALK + 0.74], radius: 0.5, tone: frameTone }, { from: [u, w, WALK], to: [u, w, WALK + 0.7], radius: 0.035, tone: frameTone }, { from: [u, w, WALK], to: [u, w, WALK + 0.03], radius: 0.28, tone: frameTone }]),
     beams: [ // white winged canopy over the 25th Avenue door
       { from: [W1, -83.4, 3.25], to: [W1 + 3.1, -83.4, 3.95], width: 3.4, depth: 0.16, tone: "stadiumWhite" },
       ...[-84.8, -82].map((w): FittedBeam => ({ from: [W1 + 0.1, w, 4.7], to: [W1 + 2.5, w, 3.9], width: 0.06, depth: 0.06, tone: "zerfossUnit" })),
@@ -196,7 +205,7 @@ export const BOOKSTORE: Override = {
       { tone: "mulch", points: [[-511.2, -103.3], [-508.3, -103.3], [-509.1, -78], [-511.2, -78]] },
     ],
     groundPaint: [...lot, westDrive, ...rear],
-    gardenKit: [...cafeKit(cafe, 1), { kind: "bin", u: -537.9, w: -101.6 }, ...[-551, -543].map((u): GardenItem => ({ kind: "bench", length: 1.8, seed: Math.round(-u), u, w: -101.2, facing: 270 })), ...[-512.7, -510.5].map((u): GardenItem => ({ kind: "bollard", height: 0.95, u, w: -106.5, facing: 0 }))],
+    gardenKit: [...cafeKit(cafe, 1, "silver", "tub"), { kind: "bin", u: -538, w: -104.6 }, { kind: "bin", u: -542.8, w: -101.2 }, ...[-512.7, -510.5].map((u): GardenItem => ({ kind: "bollard", height: 0.95, u, w: -106.5, facing: 0 }))],
     plants: [
       { kind: "liriope", points: WEST_END_BED[1]!, seed: 44, density: 0.8 }, { kind: "liriope", points: WEST_END_BED[0]!, seed: 45, density: 0.8 },
     ],
@@ -270,7 +279,7 @@ const tower: Volume[] = [
   prism([[T0, TN], [T1, TN], [T1, TS], [T0, TS]], PODIUM, ROOF, { solidWall: "garlandPanel", roofColor: "we2525Roof" }),
   prism([[OW, OFFICE], [OE, OFFICE], [OE, TN], [OW, TN]], PODIUM, OFFICE_TOP, { solidWall: "shopPale", roofColor: "membrane" }),
   prism([[T0, TN], [T1, TN], [T1, TS], [T0, TS]], -0.4, PODIUM, { solidWall: "shopPale", roofColor: "membrane" }),
-  // arcade part of the front: cream shops, glass band and wall above, as at the bookstore
+  // canopy part of the front: cream shops, glass band and wall above, as at the bookstore
   prism([[EAVES, SHOP], [W0, SHOP], [W0, TN], [EAVES, TN]], -0.3, SOFFIT + DY + 0.3, { solidWall: "shopCream", roofColor: "slate" }),
   prism([[EAVES, BAND], [W0, BAND], [W0, TN], [EAVES, TN]], SOFFIT + DY, HEAD + DY, { solidWall: "shopPale", roofColor: "slate" }),
   prism([[EAVES, UPPER], [W0, UPPER], [W0, TN], [EAVES, TN]], HEAD + DY, TOP + DY, { solidWall: "shopPale", roofColor: "slate" }),
@@ -282,8 +291,10 @@ const tower: Volume[] = [
   prism([[-605, -88], [-576, -88], [-576, -77], [-605, -77]], ROOF, 61.6, { solidWall: "shopPale", roofColor: "we2525Roof" }),
   prism([[-576, -88], [-564, -88], [-564, -77], [-576, -77]], ROOF, 60.6, { solidWall: "shopPale", roofColor: "stadiumCharcoal" }),
 ];
-const cream = join(steps(0, 6, 1).map((i) => { const bay = (W0 - EAVES) / 7; return shopBay(EAVES + i * bay, EAVES + (i + 1) * bay, SHOP, WALK + DY, "shopCream", false, i === 5 ? "McAlister's Deli" : i === 1 ? "Barber" : undefined); }));
-const coffee = join([shopBay(-602.4, -596.4, FACE, WALK + DY, "shopCream", false), shopBay(-596.4, -590.4, FACE, WALK + DY, "shopCream", false, "Coffee shop")]), optical = shopBay(-617, -611.1, FACE, WALK + DY, "shopCream", false, "Image Optical");
+const SHOPS = 4, SHOP_BAY = (W0 - 0.78 - EAVES) / SHOPS, // the last cream pilaster stands beside the bookstore's first
+   TENANTS = ["Barber", "2525 West End shops", "McAlister's Deli", "2525 West End shops"];
+const cream = join(TENANTS.map((name, i) => shopBay(EAVES + i * SHOP_BAY, EAVES + (i + 1) * SHOP_BAY, SHOP, WALK + DY, "shopCream", false, name)));
+const coffee = shopBay(-602.2, -590.6, FACE, WALK + DY, "shopCream", false, "Starbucks"), optical = shopBay(-617, -611.1, FACE, WALK + DY, "shopCream", false, "Image Optical");
 const PERGOLA = { u: [-643.4, -621.6] as Pt, w: [-74, -66.3] as Pt, y: 4.6 };
 const glassy = { trimTone: frameTone, trim: 0.1, glazing: "pane", depth: 0.1 } as const;
 const towerSlabs: Slab[] = [
@@ -291,7 +302,7 @@ const towerSlabs: Slab[] = [
   ...plaid("n", T0, OW, 2, PODIUM, OFFICE_FLOORS, TN), ...plaid("n", OE, T1, 2, PODIUM, OFFICE_FLOORS, TN), ...plaid("n", T0, T1, 24, PODIUM + 11 * FH, 2, TN),
   ...plaid("s", T0, -616.4, 2, PODIUM, OFFICE_FLOORS, TS), ...plaid("s", -561, T1, 2, PODIUM, OFFICE_FLOORS, TS), ...plaid("s", T0, T1, 24, PODIUM + 11 * FH, 2, TS),
   ...officeN.slabs, ...officeS.slabs, ...officeW.slabs,
-  ...steps(0, 7, 1).map((i) => OW + i * (OE - OW) / 7).map((u) => b([u - 0.05, u + 0.05], [OFFICE - 0.26, OFFICE + 0.1], OFFICE_Y, OFFICE_TOP, "shopSoffit")),
+  ...steps(0, 7, 1).map((i) => OW + i * (OE - OW) / 7).map((u) => b([u - 0.05, u + 0.05], [OFFICE - 0.26, OFFICE + 0.1], OFFICE_Y, OFFICE_TOP, "stadiumCharcoal")),
   // the pale bay wraps its two short sides, and stands on the podium with a moulded foot
   b([OW - 0.15, OE + 0.15], [OFFICE - 0.3, TN], OFFICE_TOP - 0.2, OFFICE_TOP + 0.35, "stadiumWhite"), b([OW - 0.12, OE + 0.12], [OFFICE - 0.25, TN], PODIUM, PODIUM + 0.5, "stadiumWhite"),
   ...([[TN - 0.35, TN + 0.25], [TS - 0.25, TS + 0.35]] as Pt[]).map((w) => b([T0 - 0.35, T1 + 0.35], w, ROOF - 0.4, ROOF + 0.55, brick)), ...([[T0 - 0.35, T0 + 0.25], [T1 - 0.25, T1 + 0.35]] as Pt[]).map((u) => b(u, [TN, TS], ROOF - 0.4, ROOF + 0.55, brick)),
@@ -304,7 +315,7 @@ const towerSlabs: Slab[] = [
     ...(i === 6 ? [b([u - 0.6, u + 0.6], [TS - 0.05, TS + 0.1], 0.6, 2.8, "zerfossUnit"), b([u - 0.9, u + 0.9], [TS, TS + 1], 3, 3.1, frameTone)] : []),
   ]),
   // street front
-  ...arcade(EAVES, W0, DY), ...cream.slabs, ...coffee.slabs, ...optical.slabs, b([EAVES, W0], [UPPER - 0.15, UPPER + 0.35], TOP + DY - 0.1, TOP + DY + 0.3, "stadiumWhite"),
+  ...canopy(EAVES, W0, DY, steps(1, SHOPS - 1, 1).map((i) => EAVES + i * SHOP_BAY)), ...cream.slabs, ...coffee.slabs, ...optical.slabs, b([EAVES, W0], [UPPER - 0.15, UPPER + 0.35], TOP + DY - 0.1, TOP + DY + 0.3, "stadiumWhite"),
   b([-642, EAVES], [-105.2, FACE + 0.2], -0.8, WALK + DY, "patio"), b([-642, EAVES], [-105.6, -105.2], -0.8, WALK + DY - 0.14, "rowConcrete"),
   ...[EAVES, -602.6, -610.9, -617.4].map((u) => b([u - 0.45, u + 0.45], [FACE - 0.6, FACE + 0.1], -0.4, TOP + DY + 0.2, pale)),
   ...([[-602.2, EAVES - 0.45], [-617, -611.3]] as Pt[]).flatMap((u) => [b(u, [FACE - 0.4, FACE + 0.1], 4.5, 4.8, "stadiumWhite"), b(u, [FACE - 0.3, FACE + 0.1], 4.8, 5.7, "stadiumCharcoal"), b(u, [FACE - 0.4, FACE + 0.1], 5.7, 5.95, "stadiumWhite")]),
@@ -342,7 +353,7 @@ export const WEST_END_2525: Massing = {
     letters(F, -606.75, -103.88, "-b", 3.9, 7, 6.2, "25", { fg: "#dbe4ea", fontScale: 1.2 }),
     letters(F, -596.3, FACE - 0.34, "-b", 4.88, 8, 0.72, "STARBUCKS COFFEE"), letters(F, -614.1, FACE - 0.34, "-b", 4.88, 5, 0.72, "image optical"),
     letters(F, -614.1, FACE - 0.2, "-b", 9.5, 4.8, 1.1, "Fleming's", { fg: "#d6323a" }), letters(F, -622.4, -102.42, "-b", 3.5, 6.4, 1.2, "P.F. CHANG'S", { fg: "#f0e2c4" }),
-    letters(F, EAVES + 5.5 * (W0 - EAVES) / 7, SHOP - 0.08, "-b", 3.86, 4, 0.62, "McALISTER'S DELI", { fg: "#1f4a3c" }),
+    letters(F, EAVES + 2.5 * SHOP_BAY, SHOP - 0.08, "-b", 3.86, 4, 0.62, "McALISTER'S DELI", { fg: "#1f4a3c" }),
     (() => { const [p, q] = [outside(0.3, 22, 22)[0]!, heading(rim[21]!, rim[23]!)]; return { u: p[0], w: p[1], turn: q, axis: "w", flip: true, y0: 8.8, width: 5, height: 1.15, text: "Fleming's", bg: "transparent", fg: "#d6323a" } satisfies FittedSign; })(),
   ],
   doors: [
@@ -356,12 +367,12 @@ export const WEST_END_2525: Massing = {
     ...UMBRELLAS.flatMap(([u, w]): Tube[] => [{ from: [u, w, 0.1], to: [u, w, 2.9], radius: 0.035, tone: "iron" }, { from: [u, w, 2.2], to: [u, w, 2.85], radius: 1.4, endRadius: 0.05, tone: "cupRed" }]),
     ...[-641.6, -634.8, -628].map((u): Tube => ({ from: [u, -66.3, 0], to: [u, -66.3, PERGOLA.y - 0.3], radius: 0.14, tone: "stadiumWhite" })), ...[-641.6, -636].map((u): Tube => ({ from: [u, -73.6, 0], to: [u, -73.6, PERGOLA.y - 0.3], radius: 0.14, tone: "stadiumWhite" })),
   ],
-  fences: [{ points: outside(4.7, 6, 22), height: 0.95, pitch: 0.4, tone: "iron" }],
-  gardenKit: cafeKit(UMBRELLAS, 1),
+  fences: [{ points: outside(4.4, 6, 22), height: 0.95, pitch: 0.4, tone: "iron" }],
+  gardenKit: cafeKit(UMBRELLAS, 1, "dark", "chair"),
   pavements: [
-    { tone: "paving", points: [...outside(5.4, 3, rim.length - 1), [-642, -105.2], [-617.4, -105.2], [-617.4, -99], [-621, -76]] },
+    { tone: "paving", points: [...outside(6.3, 3, rim.length - 1), [-642.6, -105.2], [-617.4, -105.2], [-617.4, -99], [-621, -76]] },
     { tone: "paving", points: [[-645, -73.8], [-633.5, -74.6], [-621.3, -74.8], [-621.3, -63.6], [-645, -63.6]] },
-    { tone: "mulch", points: [[-644.6, -99.6], [-647.4, -92.4], [-650.5, -86.8], [-643.9, -83.2], [-644.5, -88], [-644.7, -93]] },
+    { tone: "mulch", points: [...outside(6.35, 12, 21), [-647.6, -98.6], [-649, -92.4], [-651.6, -86.6], [-646, -80.6]] },
   ],
-  shrubs: [[-646, -96.4], [-646.5, -94.2], [-646.9, -92], [-647.4, -90], [-648.6, -88.4], [-647.2, -87.4], [-649.4, -86.9], [-646.8, -85.6]].map(([u, w]) => ({ u: u!, w: w!, size: [1.1, 0.6, 1.1] as [number, number, number] })),
+  shrubs: [...outside(7.5, 13, 21), ...outside(9, 13, 18), ...outside(10.4, 13, 15)].map(([u, w]) => ({ u, w, size: [1.15, 0.7, 1.15] as [number, number, number] })), // clipped boxwoods between the walk and the lot
 };

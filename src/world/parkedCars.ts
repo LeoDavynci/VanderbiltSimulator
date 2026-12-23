@@ -14,7 +14,7 @@ export function parkedCars(stalls: readonly { u: number; w: number; shops: boole
   return stalls.flatMap(({ u, w, shops }, i): ParkedCar[] => {
     if (rand01(i, 7) > P.share) return [];
     const [x, z] = gridPoint(P.grid, u + (rand01(i, 8) - 0.5) * P.jitter, w + (rand01(i, 9) - 0.5) * P.jitter);
-    // Nose in: toward the arcade (+w) or toward the street (-w).
+    // Nose in: toward the shops (+w) or toward the street (-w).
     const yaw = ((P.grid + (shops ? 90 : -90) + (rand01(i, 10) - 0.5) * P.skewDeg) * Math.PI) / 180;
     return [{ x, z, yaw, kind: P.kinds[Math.floor(rand01(i, 11) * P.kinds.length)]!, paint: Math.floor(rand01(i, 12) * P.colors.length) }];
   });

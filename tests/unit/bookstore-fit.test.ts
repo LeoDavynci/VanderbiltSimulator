@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { BOOKSTORE, STALLS, WEST_END_2525 } from "../../shared/fitBookstore";
-import { toGrid } from "../../shared/grid";
+import { gridPoint, toGrid } from "../../shared/grid";
 import { CONFIG } from "../../src/core/config";
+import { onShopLot } from "../../src/props/shopLot";
 import { parkedCars } from "../../src/world/parkedCars";
 
 const P = CONFIG.parkedCars;
@@ -20,13 +21,17 @@ describe("bookstore block", () => {
     cars.forEach((a, i) => cars.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(2.2)));
   });
 
-  it("leaves the arcade walk wide enough beside the columns and the doors clear", () => {
-    const columns = BOOKSTORE.massing!.slabs!.filter((s) => s.tone === "shopPale" && s.y0 === 0.26 && s.h > 4);
-    expect(columns.length).toBeGreaterThan(4);
-    for (const c of columns) expect(-100.6 - c.w[1]).toBeGreaterThan(2.5); // columns to the shop fronts
-    for (const door of [...BOOKSTORE.massing!.doors!, ...WEST_END_2525.doors!].filter((d) => d.axis === "w" && d.w < -99)) {
-      for (const c of columns.filter((s) => Math.abs((s.u[0] + s.u[1]) / 2 - door.u) < door.width / 2 + 0.4)) expect(door.w - c.w[1]).toBeGreaterThan(2);
+  it("keeps the walk under the canopy clear: no columns, nothing at body height", () => {
+    for (const massing of [BOOKSTORE.massing!, WEST_END_2525]) for (const s of massing.slabs!) {
+      if (s.y0 === undefined || s.w[1] < -104.8 || s.w[0] > -101 || s.u[1] < -589 || s.u[0] > -521) continue;
+      const crosses = s.w[1] > -104.8 && s.w[0] < -101 && s.y0 < 2.2 && s.y0 + s.h > 0.7;
+      expect(crosses, JSON.stringify(s)).toBe(false);
     }
+  });
+
+  it("knows its own lot and walk, where no street bench may stand", () => {
+    for (const [u, w] of [[-556, -107], [-540, -103], [-650, -95]] as const) expect(onShopLot(...gridPoint(P.grid, u, w))).toBe(true);
+    for (const [u, w] of [[-560, -127], [-507, -95]] as const) expect(onShopLot(...gridPoint(P.grid, u, w))).toBe(false);
   });
 
   it("stays off the Sigma Alpha Epsilon lot", () => {

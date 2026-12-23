@@ -1,5 +1,6 @@
 import { worldJson } from "../core/worldJson";
 import { greekWalkTest } from "../props/greekRow";
+import { onShopLot } from "../props/shopLot";
 import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
 import type { Road } from "../props/roadMath";
 import { roadTest } from "../props/roadSurface";
@@ -567,7 +568,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   const onWalk = greekWalkTest(roads), onRoad = carRoads(roads);
   data = {
     trees: drawnTrees(data.trees, buildings, roads),
-    benches: data.benches.filter((b) => inPlayZone(b.x, b.z) && !inParkClearing(b.x, b.z) && !onRoad(b.x, b.z, CONFIG.colliders.benchR)).concat(plantedBenches()).filter(b => !onWalk(b.x, b.z, CONFIG.colliders.benchR) && !onCommonsPaving(b.x, b.z)),
+    benches: data.benches.filter((b) => inPlayZone(b.x, b.z) && !inParkClearing(b.x, b.z) && !onRoad(b.x, b.z, CONFIG.colliders.benchR) && !onShopLot(b.x, b.z)).concat(plantedBenches()).filter(b => !onWalk(b.x, b.z, CONFIG.colliders.benchR) && !onCommonsPaving(b.x, b.z)),
   };
   const CC = CONFIG.colliders;
   const benchGround = ({ x, z, lift }: TreesJson["benches"][number]): number =>
