@@ -59,7 +59,7 @@ describe("the room's board", () => {
     const k = { t: "kick", end: 1, x: 0, z: -30, needle: 0.1 };
     expect(parseKickOut(JSON.stringify(k))).toEqual(k);
     for (const bad of [{ ...k, end: 2 }, { ...k, needle: 3 }, { ...k, x: null }, { t: "rask" }]) expect(parseKickOut(JSON.stringify(bad))).toBeNull();
-    expect(parseServerMsg(JSON.stringify({ t: "kboard", board: [{ name: "Ann", pts: 5 }] }))).toEqual({ t: "kboard", board: [{ name: "Ann", pts: 5 }] });
+    expect(parseServerMsg(JSON.stringify({ t: "kboard", board: [{ name: "Ann", pts: 5 }], top: { name: "Bo", pts: 9 } }))).toEqual({ t: "kboard", board: [{ name: "Ann", pts: 5 }], top: { name: "Bo", pts: 9 } });
     expect(parseServerMsg(JSON.stringify({ t: "kboard", board: [{ name: "Ann" }] }))).toBeNull();
   });
 });

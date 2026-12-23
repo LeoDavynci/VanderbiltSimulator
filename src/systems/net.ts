@@ -53,7 +53,7 @@ export class Net implements System {
   /** The other players in our tag game, marked on the maps. */
   tagged: ReadonlySet<number> = new Set();
   onTagNote: (note: TagInvited | TagRefused) => void = () => {};
-  onKickBoard: (board: KickScore[]) => void = () => {};
+  onKickBoard: (board: KickScore[], top: KickScore | null) => void = () => {};
   onRaceBoard: (route: string, board: RaceTime[], record: boolean) => void = () => {};
   onSnowThrow: (shot: SnowThrown) => void = () => {};
   /** Shared helicopter h changed. `take` is the rider who now flies, 0 otherwise. Also called with the pad state when we leave the room. */
@@ -326,7 +326,7 @@ export class Net implements System {
     if (this.online) this.sendHit(id, yaw, 0);
   }
 
-  askKicks(): void { if (this.online) this.ws!.send(JSON.stringify({ t: "kask" })); }
+  askKicks(start = false): void { if (this.online) this.ws!.send(JSON.stringify({ t: "kask", ...(start ? { start } : {}) })); }
   postKick(kick: Kick): void { if (this.online) this.ws!.send(JSON.stringify({ t: "kick", ...kick })); }
   askRace(route: string): void { if (this.online) this.ws!.send(JSON.stringify({ t: "rask", route })); }
   postRace(route: string, sec: number, token: string | null): void {
@@ -455,7 +455,7 @@ export class Net implements System {
     if (m.t === "fsae") { this.fsaeHooks?.rest((this.fsaeRest = m.at)); return; }
     if (m.t === "heli") { if (m.h !== undefined) this.sharedHelis = HELI_COUNT; this.setHeli(m.h ?? 0, m.state, m.take); return; }
     if (m.t === "snow") { if (m.id !== this.selfId) this.onSnowThrow(m); return; }
-    if (m.t === "kboard") { this.onKickBoard(m.board); return; }
+    if (m.t === "kboard") { this.onKickBoard(m.board, m.top); return; }
     if (m.t === "rboard") { this.onRaceBoard(m.route, m.board, m.record === true); return; }
     if (m.t === "unsent") { this.onUnsent(); return; }
     if (m.t === "tag") { this.onTag(m.game, m.left ?? 0, m.loser); return; }

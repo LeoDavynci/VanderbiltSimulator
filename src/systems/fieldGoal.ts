@@ -20,7 +20,7 @@ export interface FieldGoalHost {
   floorAt(x: number, z: number): number; // top of the ground or whatever is built on it
   me(): string | null; // your name in the room, null when playing alone
   post(kick: Kick): void; // for the room's board
-  ask(): void; // for the room's board
+  begin(): void; // a new visit, for the room's record
 }
 
 // walk: free to move, E or a click tees up here. back: stepping back from the ball. aim: the needle sweeps, E or a click kicks. run: the run up. flight: until the call.
@@ -39,7 +39,10 @@ export class FieldGoal implements System {
   private ball: Flight | null = null;
   private ballSec = 0;
   private greens = 0; // in a row
+  private score = 0; // this visit
+  private kicks = 0;
   private roomBoard: readonly KickScore[] = [];
+  private roomTop: KickScore | null = null;
   private said = { title: "", tone: "" as KickView["tone"], left: 0, record: false }; // the last call, for a few seconds
   private prompted = false;
   private readonly football: Football;
@@ -47,7 +50,7 @@ export class FieldGoal implements System {
   constructor(private scene: Scene, private events: EventBus, private input: Input, private walker: Walker, private host: FieldGoalHost, private save: SaveData) {
     this.football = new Football(scene);
     events.on("modeStarted", ({ kind }) => { if (kind !== "kick") this.stop(); });
-    events.on("screenChanged", ({ screen }) => { if (screen === "title") this.stop(); });
+    events.on("screenChanged", ({ screen }) => { if (screen === "title") this.stop(false); }); // the title screen covers the final score
   }
 
   /** Today's points: the room's board, or just your own when playing alone. */
@@ -55,9 +58,13 @@ export class FieldGoal implements System {
     if (this.host.me()) return this.roomBoard;
     return this.alone ? [{ name: "You", pts: this.alone }] : [];
   }
-  receive(board: readonly KickScore[]): void { this.roomBoard = board; }
+  /** The most points ever made in one visit: in this room, or your own when playing alone. */
+  get top(): KickScore | null {
+    if (this.host.me()) return this.roomTop;
+    return this.save.bestKickScore ? { name: "You", pts: this.save.bestKickScore } : null;
+  }
+  receive(board: readonly KickScore[], top: KickScore | null): void { this.roomBoard = board; this.roomTop = top; }
   private get alone(): number { const d = this.save.kickDay; return d?.day === raceDay(new Date()) ? d.pts : 0; }
-  private get total(): number { const me = this.host.me(); return me ? this.roomBoard.find((e) => e.name === me)?.pts ?? 0 : this.alone; }
 
   /** E or a click. Both are always taken, so neither waits for the next phase. */
   private act(): boolean {
@@ -71,8 +78,9 @@ export class FieldGoal implements System {
     return this.phase === "off" && Math.hypot(p.x - at.x, p.z - at.z) < K.showM ? at : null;
   }
 
-  private stop(): void {
+  private stop(report = true): void {
     if (this.phase === "off") return;
+    if (report && this.kicks) this.report();
     this.phase = "off";
     this.walker.drive = this.walker.gaze = null;
     this.walker.mouseSwingBlocked = false;
@@ -81,6 +89,12 @@ export class FieldGoal implements System {
     this.football.hide();
     this.prompt("");
     this.events.emit("kickView", { view: null });
+  }
+
+  private report(): void {
+    const { top, score } = this, mine = !!top && top.name === (this.host.me() ?? "You") && top.pts === score;
+    const line = mine ? "\nNew top score ever!" : top ? `\nTop score ever: ${top.name}, ${formatPoints(top.pts)}` : "";
+    this.events.emit("toast", { title: `Field goals, ${this.kicks} ${this.kicks === 1 ? "kick" : "kicks"}`, body: `Final score: ${formatPoints(score)}${line}` });
   }
 
   /** Esc leaves the game before it pauses anything. */
@@ -106,7 +120,8 @@ export class FieldGoal implements System {
       this.events.emit("modeStarted", { kind: "kick" });
       this.walker.mouseSwingBlocked = true; // clicks kick the ball
       this.input.pressed("Mouse0");
-      this.host.ask();
+      this.score = this.kicks = 0;
+      this.host.begin();
       const post = toWorld(end, { x: 0, z: 0 });
       this.end = end;
       this.floor = p.y; // standing on it
@@ -266,6 +281,9 @@ export class FieldGoal implements System {
     this.said = { title: ring ? `${ring === "perfect" ? "PERFECT" : "GOOD"}! +${formatPoints(pts)}` : callOf(f, yd), tone: ring ?? "bad", left: K.resultSec, record: false };
     if (good && yd > (this.save.longestKickYd ?? 0)) { this.save.longestKickYd = yd; this.said.record = true; }
     if (pts) this.save.kickDay = { day: raceDay(new Date()), pts: this.alone + pts };
+    this.kicks++;
+    this.score += pts;
+    this.save.bestKickScore = Math.max(this.score, this.save.bestKickScore ?? 0);
     if (good) writeSave(this.save);
     this.host.post(kick); // misses too: they end the room's count of greens
     w.drive = w.gaze = null;
@@ -279,7 +297,7 @@ export class FieldGoal implements System {
   private show(me: Spot): void {
     const teed = this.phase !== "walk", spot = teed ? this.tee! : this.nextSpot(me), dist = kickDistance(spot), zone = zoneHalf(dist);
     const said = !teed && this.said.left > 0, kicked = teed && this.phase !== "back" && this.phase !== "aim";
-    const text = [`${formatPoints(this.total)} points today`];
+    const text = [`Score ${formatPoints(this.score)}`];
     if (this.greens) text.push(`${this.greens === 1 ? "1 green" : `${this.greens} greens`} in a row, next kick x${stackOf(this.greens)}`);
     if (!teed) text.push(said && this.said.record ? `Longest yet, ${this.save.longestKickYd} yards` : "Walk back for more points");
     this.events.emit("kickView", { view: {

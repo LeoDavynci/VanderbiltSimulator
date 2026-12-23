@@ -388,7 +388,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   pose: () => mapPose.pose,
   others: withSpecials,
   race: { view: () => race.view, route: () => raceRoute.current, refresh: () => race.refresh(), me: () => (net.online ? net.name : null) },
-  kicks: { board: () => fieldGoal.board, refresh: () => net.askKicks(), me: () => (net.online ? net.name : "You") },
+  kicks: { board: () => fieldGoal.board, top: () => fieldGoal.top, refresh: () => net.askKicks(), me: () => (net.online ? net.name : "You") },
   me: () => (net.online ? net.name : null),
   meId: () => net.id,
   npcRoutes: () => (myNpc ? { stand: (b) => myNpc!.standAt(b), route: (a, b) => myNpc!.routeBetween(a, b) } : null),
@@ -446,9 +446,9 @@ const fieldGoal = game.add(new FieldGoal(scene, game.events, input, walker, {
   floorAt: (x, z) => net.floorAt(x, z),
   me: () => (net.online ? net.name : null),
   post: (kick) => net.postKick(kick),
-  ask: () => net.askKicks(),
+  begin: () => net.askKicks(true),
 }, save));
-net.onKickBoard = (board) => fieldGoal.receive(board);
+net.onKickBoard = (board, top) => fieldGoal.receive(board, top);
 for (const end of ENDS) game.add(new WaypointBeacon(scene, { get current() { const at = fieldGoal.halo(end); return at && { ...at, name: null }; } }, () => CONFIG.fieldGoal.turfY, () => !walker.indoors, CONFIG.fieldGoal.halo));
 game.add({ // K: reset when stuck, to the closest spot with room to move, or the inside of the entrance when indoors
   update: () => {

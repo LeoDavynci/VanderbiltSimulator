@@ -232,12 +232,13 @@ export function parseRaceOut(text: string): RaceOut | null {
 }
 
 /** Field goals: ask for today's points, or tell the relay about a kick. It works the points out itself. */
-export type KickOut = { t: "kask" } | ({ t: "kick" } & Kick);
-export interface KickBoard { t: "kboard"; board: KickScore[] }
+export type KickOut = { t: "kask"; start?: true } | // start: a new visit, whose points count from zero
+  ({ t: "kick" } & Kick);
+export interface KickBoard { t: "kboard"; board: KickScore[]; top: KickScore | null } // top: the most points anyone ever made in one visit
 export function parseKickOut(text: string): KickOut | null {
   try {
-    const m = JSON.parse(text) as { t?: unknown; end?: unknown; x?: unknown; z?: unknown; needle?: unknown };
-    if (m.t === "kask") return { t: "kask" };
+    const m = JSON.parse(text) as { t?: unknown; end?: unknown; x?: unknown; z?: unknown; needle?: unknown; start?: unknown };
+    if (m.t === "kask") return { t: "kask", ...(m.start === true ? { start: true as const } : {}) };
     return m.t === "kick" && (m.end === 1 || m.end === -1) && finite(m.x) && finite(m.z) && finite(m.needle) && Math.abs(m.needle) <= 1
       ? { t: "kick", end: m.end, x: m.x, z: m.z, needle: m.needle } : null;
   } catch { return null; }
@@ -393,8 +394,8 @@ export function parseServerMsg(text: string): ServerMsg | null {
         ? { t: "rboard", route: m.route, board: rows.map((e) => ({ name: cleanName(e.name), sec: e.sec! })), ...(m.record === true ? { record: true as const } : {}) } : null;
     }
     if (m.t === "kboard") {
-      const rows = m.board as Partial<KickScore>[];
-      return Array.isArray(rows) && rows.every((e) => typeof e?.name === "string" && finite(e.pts)) ? { t: "kboard", board: rows.map((e) => ({ name: cleanName(e.name), pts: e.pts! })) } : null;
+      const rows = m.board as Partial<KickScore>[], score = (e: Partial<KickScore> | null | undefined): KickScore | null => (typeof e?.name === "string" && finite(e.pts) ? { name: cleanName(e.name), pts: e.pts } : null);
+      return Array.isArray(rows) && rows.every(score) ? { t: "kboard", board: rows.map((e) => score(e)!), top: score(m.top as Partial<KickScore> | null) } : null;
     }
     if (m.t === "fsae") {
       const at = m.at as Partial<FsaeRest> | null;
