@@ -125,13 +125,36 @@ describe("BotLobby", () => {
     });
     expect(moved).toBeGreaterThan(1000);
   });
-  it("comes over and throws punches at a player in the open, never at one indoors", () => {
+  it("never swings at a player unprovoked, and can swing back once hit", () => {
     let open = 0, indoors = 0;
     play(300, (n) => { open += n.swings.filter((s) => s.to === 1).length; });
     expect([campus.blocked(40, 60), campus.blocked(0, 20)]).toEqual([false, true]); // the lawn, and Kirkland Hall
     play(300, (n) => { indoors += n.swings.length; }, 3, pose(0, 20));
-    expect(open).toBeGreaterThan(0);
+    expect(open).toBe(0);
     expect(indoors).toBe(0);
+
+    let retaliated = 0;
+    const lobby = new BotLobby(campus, T0, mulberry32(2));
+    lobby.seen(1, pose(40, 60), T0);
+    const firstId = decodeBots(lobby.tick(T0).news!)!.tracks[0]!.id;
+    const members = (lobby as unknown as { members: { id: number; body: { x: number; z: number } | null }[] }).members;
+    const target = members.find((m) => m.id === firstId)!;
+    target.body!.x = 41.2;
+    target.body!.z = 60;
+    // Try hitting until a bot rolls revenge instead of flee.
+    let hit = false;
+    for (let s = 1; s < 10; s++) {
+      const now = T0 + s * 1000;
+      lobby.seen(1, pose(40, 60), now);
+      const { news } = lobby.tick(now);
+      if (!hit && news) {
+        const res = lobby.hit(firstId, Math.PI, 0, false, now + 400);
+        if (res) { hit = true; retaliated += decodeBots(res)!.swings.filter((w) => w.to === 1).length; }
+      }
+      if (news) retaliated += decodeBots(news)!.swings.filter((w) => w.to === 1).length;
+    }
+    expect(hit).toBe(true);
+    expect(retaliated).toBeGreaterThan(0);
   });
   it("gives lifts until it gets off, and says so", () => {
     let on = 0, sec = 0, off = false;

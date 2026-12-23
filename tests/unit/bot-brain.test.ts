@@ -49,10 +49,34 @@ describe("BotBrain", () => {
     b.hurt();
     expect(b.mode).not.toBe("stand");
   });
-  it("comes over to a nearby player, and sooner or later hits them", () => {
+  it("comes over to a nearby player for up to about 10 seconds, never hitting them unprovoked", () => {
+    expect(CONFIG.bot.seekOdds).toBe(0.1);
+    expect(CONFIG.bot.visitSec).toBe(10);
     const r = run(new BotBrain(0, seeded(5)), sense(10), 300, true, true);
-    expect([...r.modes]).toEqual(expect.arrayContaining(["approach", "greet", "fight"]));
-    expect(r.punches).toBeGreaterThan(2);
+    expect([...r.modes]).toEqual(expect.arrayContaining(["approach", "greet"]));
+    expect([...r.modes]).not.toContain("fight");
+    expect(r.punches).toBe(0);
+
+    // A single visit (approach + greet) finishes within visitSec.
+    const b = new BotBrain(0, seeded(5)), s = sense(10);
+    let visitSec = 0, maxVisitSec = 0, left = false;
+    for (let i = 0; i < 60 / DT; i++) {
+      const k = b.step(DT, s);
+      s.speed = k.forward > 0 ? CONFIG.student.sprint : 0;
+      s.x += Math.sin(k.yaw) * s.speed * DT;
+      s.z += Math.cos(k.yaw) * s.speed * DT;
+      if (b.visiting) { visitSec += DT; maxVisitSec = Math.max(maxVisitSec, visitSec); }
+      else if (visitSec > 0) { left = true; break; }
+    }
+    expect(left).toBe(true);
+    expect(maxVisitSec).toBeLessThanOrEqual(CONFIG.bot.visitSec + DT * 2);
+  });
+  it("can hit the player back once the player hits it first", () => {
+    const b = new BotBrain(0, () => 0.1), s = sense(1.2);
+    b.hurt(false);
+    const r = run(b, s, 5);
+    expect(r.modes.has("fight")).toBe(true);
+    expect(r.punches).toBeGreaterThan(0);
   });
   it("goes to where the player is if it seeks them, and minds its own business if not", () => {
     const s = sense(400, false);
