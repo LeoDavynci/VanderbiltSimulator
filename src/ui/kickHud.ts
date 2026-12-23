@@ -43,12 +43,14 @@ export function addKickHud(events: EventBus, dock: HTMLElement, calm: () => bool
   root.hidden = bar.hidden = true;
   let drawn = -1;
   events.on("kickView", ({ view: v }) => {
-    root.hidden = !v?.meter; // walking: leaves the middle of the screen to the tee up prompt
+    root.hidden = !v?.meter; // walking: only the bar, with the tee up prompt over it
     bar.hidden = !v;
     if (!v) return;
     bar.dataset.tone = v.tone;
     root.classList.toggle("live", v.live);
-    kick!.disabled = !v.live;
+    kick!.disabled = !v.live && !v.pick;
+    const does = v.meter ? "Kick" : "Pick", label = kick!.lastChild!;
+    if (label.textContent !== does) label.textContent = does;
     if (v.zone !== drawn) { // each color is a pair of slices either side of the next one in, so they never stack up
       drawn = v.zone;
       RINGS.forEach((r, i) => {

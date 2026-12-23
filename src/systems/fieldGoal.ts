@@ -299,6 +299,7 @@ export class FieldGoal implements System {
     const said = !teed && this.said.left > 0, kicked = teed && this.phase !== "back" && this.phase !== "aim";
     this.events.emit("kickView", { view: {
       needle: this.phase === "walk" ? 0 : this.needle, zone, meter: teed, live: this.phase === "aim",
+      pick: !teed && !teeProblem(spot) && this.walker.canSit && !this.host.talking(),
       title: said ? this.said.title : `${yards(dist)} yards`, tone: said ? this.said.tone : kicked ? ringOf(this.needle, zone) ?? "bad" : "",
       hint: teed ? "" : said && this.said.record ? `Longest yet, ${this.save.longestKickYd} yards` : "Walk back for more points",
       score: this.score, best: this.save.bestKickScore ?? 0,
