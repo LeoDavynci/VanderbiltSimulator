@@ -114,6 +114,9 @@ describe("field goal activity", () => {
       expect(Math.hypot(far.x - near.x, far.z - near.z)).toBeGreaterThan(5);
       expect(g.state.view!.live).toBe(false);
       if (kickDistance(far) > kickDistance(near)) expect(g.state.view!.zone).toBeLessThan(zone);
+      expect(g.state.view!.pick).toBe(true); // the Pick button works from the new spot
+      g.tap("KeyE"); expect(g.until(() => !!g.state.view?.live)).toBeLessThan(4);
+      expect(g.state.view!.pick).toBe(false);
     } finally { g.end(); }
   });
 
