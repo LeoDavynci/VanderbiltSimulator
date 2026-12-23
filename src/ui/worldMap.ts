@@ -21,7 +21,7 @@ const M = CONFIG.ui.map, U = CONFIG.ui;
 const barPx = (viewW: number): number => (viewW <= 680 ? Math.min(M.scaleBarPx, Math.max(72, Math.floor(viewW * 0.3))) : M.scaleBarPx);
 const GOLD = "#ffd75a", WAYPOINT = "#ffc933";
 let raceOpen: boolean | undefined; // the leaderboard as you last left it; a phone starts with it shut
-const RACE_TAP_PX = 22, isSpeedRun = (name: string | null): boolean => !!name && /^Speed run \d$/.test(name); // the start dot wins a click over the buildings around it
+const RACE_TAP_PX = 22, isActivity = (name: string | null): boolean => !!name && (/^Speed run \d$/.test(name) || SPORT_MARKS.some((m) => m.name === name)); // a speed run start or a sport ring wins a click over the buildings around it
 const PLAYER_ID = "player:"; // a roster click puts a place with this id under the reticle
 const PAN: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, 1], KeyS: [0, -1] };
 
@@ -77,7 +77,7 @@ const hint = (parent: HTMLElement, keys: string, text: string): void => { const 
  */
 export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const data = host.data, b = data.bounds, wp = host.waypoint;
-  const nameOf = (osmName: string): string => (host.plan || isSpeedRun(osmName) ? osmName : data.label(osmName)); // the planner names every building, found or not
+  const nameOf = (osmName: string): string => (host.plan || isActivity(osmName) ? osmName : data.label(osmName)); // the planner names every building, found or not
   const isPlayer = (p: SnapPlace | null): boolean => !!p && p.id.startsWith(PLAYER_ID);
   const titleOf = (p: SnapPlace): string => (p.name ? (isPlayer(p) ? p.name : nameOf(p.name)) : "Building");
   const wrap = el("div", "u-mapfull");
@@ -219,7 +219,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const aim = (): { x: number; z: number; name: string | null; place: SnapPlace | null } => {
     if (!lock) return { x: view.cx, z: view.cz, name: null, place: null };
     if (isPlayer(lock)) return { x: lock.x, z: lock.z, name: lock.name, place: null };
-    if (isSpeedRun(lock.name)) return { x: lock.x, z: lock.z, name: lock.name, place: lock };
+    if (isActivity(lock.name)) return { x: lock.x, z: lock.z, name: lock.name, place: lock };
     const e = wp.entrance(lock.id, host.pose());
     const at = e ? entranceStand(e, U.waypoint.entranceOffsetM) : { x: lock.x, z: lock.z };
     return { ...at, name: lock.name && data.discovered(lock.name) ? data.label(lock.name) : null, place: lock };
@@ -327,8 +327,11 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     const r = cv.getBoundingClientRect(), [x, z] = viewToWorld(view, u.clientX - r.left, u.clientY - r.top); // a click: the reticle slides there and locks onto what is near it
     if (host.teleport && u.shiftKey) { travel(x, z); return; }
     const rv = host.plan ? null : host.race?.view();
-    const i = rv && !rv.active ? rv.races.findIndex((r) => Math.hypot(x - r.from.x, z - r.from.z) * view.scale <= RACE_TAP_PX) : -1, start = rv?.races[i]?.from;
-    const hit = start ? { id: `race${i}`, name: raceName(i), x: start.x, z: start.z, landmark: true, footprint: [] } : data.snap(x, z, snapRadius());
+    // The closest ring within reach of the click, else whatever building is there.
+    const rings = host.plan ? [] : [...(rv && !rv.active ? rv.races.map((r, i) => ({ id: `race${i}`, name: raceName(i), x: r.from.x, z: r.from.z })) : []), ...SPORT_MARKS.map((m, i) => ({ id: `sport${i}`, name: m.name, x: m.x, z: m.z }))];
+    const off = (m: { x: number; z: number }): number => Math.hypot(x - m.x, z - m.z) * view.scale;
+    const near = rings.filter((m) => off(m) <= RACE_TAP_PX).sort((a, b) => off(a) - off(b))[0];
+    const hit = near ? { ...near, landmark: true, footprint: [] } : data.snap(x, z, snapRadius());
     slideTo(hit ? hit.x : x, hit ? hit.z : z, hit);
   };
   cv.onpointerup = (u) => endPointer(u, true);
@@ -439,16 +442,23 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     if (way) strokeRoute(g, way.pts, at, Math.min(U.route.fullMaxPx, Math.max(U.route.fullMinPx, U.route.fullWidthM * s)), U.route.outlinePx, CONFIG.race.color, U.route.outline);
     labels();
     const ring = (x: number, y: number, color: string): void => { g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.lineWidth = 4.5; g.strokeStyle = "#111"; g.stroke(); g.lineWidth = 2.5; g.strokeStyle = color; g.stroke(); };
-    if (!host.plan) for (const m of SPORT_MARKS) ring(...at(m.x, m.z), m.color);
+    const taken: { x: number; y: number; w: number }[] = []; // ring names already written, so they never pile up
+    const ringName = (label: string, x: number, y: number): void => {
+      g.font = "bold 12px Barlow, system-ui, sans-serif"; g.textBaseline = "alphabetic";
+      const name = label.toUpperCase(), w = g.measureText(name).width;
+      if (taken.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 + 4 && Math.abs(q.y - y) < 14)) return;
+      taken.push({ x, y, w });
+      text(name, x, y - 13);
+    };
     if (rv) { // only the starts until a run is on, then only its finish
       const marks = rv.active ? [{ spot: rv.active.to, label: "Finish" }] : rv.races.map((r, i) => ({ spot: r.from, label: raceName(i) }));
       for (const { spot, label } of marks) {
         const [x, y] = at(spot.x, spot.z);
         ring(x, y, CONFIG.race.color);
-        g.font = "bold 12px Barlow, system-ui, sans-serif"; g.textBaseline = "alphabetic";
-        if (lock?.name !== label) text(label.toUpperCase(), x, y - 13); // the reticle already names it
+        if (lock?.name !== label) ringName(label, x, y); // the reticle already names it
       }
     }
+    if (!host.plan) SPORT_MARKS.forEach((m, i) => { const [x, y] = at(m.x, m.z); ring(x, y, m.color); if (lock?.id !== `sport${i}`) ringName(m.name, x, y); });
     const w = wp.get();
     if (w) { const [x, y] = at(w.x, w.z); pin(x, y); }
     g.font = "bold 12px Barlow, system-ui, sans-serif"; g.textBaseline = "alphabetic";
