@@ -91,6 +91,8 @@ The MVP is one area with one mode working well, then modes and polish layered on
 | v2 | Weather, night lighting, photo mode, more NPC variety, minimap, expand to the full campus |
 | Later | A few building interiors, seasonal themes, multiplayer, mobile controls |
 
+**Field goals at FirstBank Stadium.** A gold halo lies in front of the posts at each end of the field. Press E in it to tee up a ball. A needle sweeps left and right across a quarter circle and E kicks: in the green zone the kick is good, outside it goes wide, off the upright or short. Walk back as far as the other end line for a longer kick. The needle speeds up and the zone shrinks with distance, up to 70 yards. The posts are scored at their modeled size. The streak lasts for the visit and the longest kick is saved in the browser. L or Esc stops. Other players see the kicker's swing but not the ball.
+
 ## World and content pipeline
 
 The world is built from open data for layout and scale, then dressed with custom assets for recognizability. Google 3D Tiles are not used for anything walkable: the mesh is too bumpy for movement and its terms restrict baking it into a game.
