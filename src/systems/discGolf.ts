@@ -45,7 +45,8 @@ export class DiscGolf implements System {
   private line = { yaw: 0, pitch: 0 }; // where the throw is going
   private goal: V3 = { x: 0, y: 0, z: 0 };
   private back: Held = carry(false, 0, 0); // the disc when this state began, in the frame of the throw; for take, in the world
-  private fetched = false; // this one came back by itself
+  private popped = false; // this one appears in the hand instead of flying there
+  private lain = 0; // seconds since a miss came to rest
   private disc: Disc = throwDisc({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }, 0, 0);
   private held: Held = this.back; // the disc in the hand, in the world
   private body: DiscBody = { ...DISC_REST };
@@ -143,6 +144,7 @@ export class DiscGolf implements System {
     const w = this.walker;
     this.events.emit("modeStarted", { kind: "disc" }); // first: whatever stops now gives the mouse back
     this.playing = true;
+    this.prompt("");
     w.mouseSwingBlocked = true;
     w.swingMode = false;
     this.input.clearTaps();
@@ -155,8 +157,8 @@ export class DiscGolf implements System {
     this.thrownT = Infinity;
     this.said.left = 0;
     this.body = { ...DISC_REST };
-    this.fetch();
-    this.events.emit("toast", { title: "Disc golf", body: "Hold click for power, let go to throw. A and D while you hold curve it. Points are the meters you hit from, split over your throws." });
+    this.fetch(true);
+    this.events.emit("toast", { title: "Disc golf", body: "Hold to build power, let go to throw. Push left or right while you hold to curve it. The disc comes back by itself. Points are the meters you hit from, split over your throws." });
   }
 
   private go(state: State): void { this.state = state; this.t = 0; }
@@ -218,11 +220,10 @@ export class DiscGolf implements System {
   private keys(dt: number): void {
     const i = this.input, w = this.walker, act = i.pressed("KeyE"); // nothing else gets E during a round
     const loose = this.state === "away" && this.thrownT > K.regrabSec && this.hitT < 0;
-    this.prompt(loose ? "Get the disc back" : "");
-    if (loose && act) return this.fetch();
-    if (loose && this.disc.state !== "air" && flat(this.disc.p, w.pose) < K.grabM && Math.abs(this.disc.p.y - w.pose.y) < K.grabUp) return this.take(false);
-    const click = i.pressed("Mouse0");
-    if (this.state === "hold" && this.t > 0.05 && click && w.motion.grounded && this.targets.kind && this.hitT < 0) {
+    if (loose && !this.live) this.lain += dt;
+    if (loose && (act || this.lain > K.back.waitSec)) return this.fetch();
+    const click = this.state === "hold" && this.t > 0.05 && i.pressed("Mouse0"); // a press while the disc is on its way back waits for it
+    if (click && w.motion.grounded && this.targets.kind && this.hitT < 0) {
       this.power = this.wind = this.tilt = 0;
       this.back = this.held;
       w.finishEmote(0);
@@ -244,20 +245,14 @@ export class DiscGolf implements System {
   private putDown(): void {
     this.walker.drive = null;
     this.back = this.held;
-    this.fetched = false;
     this.power = 0;
     this.go("hold");
   }
 
-  /** A disc in the hand out of nowhere. */
-  private fetch(): void {
+  /** The disc flies back to the hand from wherever it is, or pops up in it. */
+  private fetch(pop = false): void {
     this.shown.endTrail();
-    this.disc.touched = true;
-    this.take(true);
-  }
-
-  private take(fetched: boolean): void {
-    this.fetched = fetched;
+    this.popped = pop;
     this.live = false;
     this.thrownT = Infinity;
     this.walker.drive = null;
@@ -286,6 +281,7 @@ export class DiscGolf implements System {
     this.from = { x: this.walker.pose.x, z: this.walker.pose.z };
     this.throws++;
     this.taken++;
+    this.lain = 0;
     this.live = true;
     this.clock.reset();
     this.go("away");
@@ -355,14 +351,8 @@ export class DiscGolf implements System {
       want = throwBody(this.thrownT, first);
       rate = P.ease * 2.6;
     } else if (this.state === "take") {
-      const low = !this.fetched && this.t < K.scoopSec * 0.55, k = this.t / (this.fetched ? K.fetchSec : K.scoopSec);
-      if (this.fetched) this.inHand(rest);
-      else { // reach down to it first, then up with it
-        const at = this.local(this.back);
-        this.inHand({ at: mixV(at.at, rest.at, ease(0.45, 1, k)), hand: rest.hand, up: mixV(at.up, rest.up, ease(0.45, 1, k)) }, ease(0, 0.42, k));
-      }
-      if (low) want = { ...want, drop: B.scoopDrop, lean: B.scoopLean, nod: 0.2, low: 1 };
-      if (k >= 1) { this.back = this.held; this.go("hold"); }
+      this.inHand(rest);
+      if (this.t >= this.takeSec) { this.back = this.held; this.go("hold"); }
     } else {
       want = this.thrownT < P.releaseSec + P.followSec + P.lowerSec ? throwBody(this.thrownT, first) : { ...DISC_REST };
       rate = P.ease * 1.8;
@@ -431,17 +421,26 @@ export class DiscGolf implements System {
 
   // ---- drawing ----
 
+  private get takeSec(): number { return this.popped ? K.fetchSec : K.back.sec; }
+
   private draw(): void {
-    const away = this.state === "away", h = this.held, at = away ? this.disc.p : h.at;
-    this.shown.show(at, away ? this.disc.n : h.up, away ? this.disc.turn : h.hand, this.host.floorAt(at.x, at.z), this.state === "take" && this.fetched ? ease(0, 0.8, this.t / K.fetchSec) : 1);
+    const away = this.state === "away", take = this.state === "take", h = this.held, k = Math.min(1, this.t / this.takeSec);
+    let at = away ? this.disc.p : h.at, turn = away ? this.disc.turn : h.hand;
+    if (take && !this.popped) { // home in an arc, spinning, and into the hand
+      at = mixV(this.back.at, h.at, ease(0, 1, k));
+      at.y += K.back.arc * 4 * k * (1 - k);
+      turn -= K.back.spin * K.back.sec * (1 - k);
+    }
+    this.shown.show(at, away ? this.disc.n : h.up, turn, this.host.floorAt(at.x, at.z), take && this.popped ? ease(0, 0.8, k) : 1);
   }
 
   private show(): void {
-    const kind = this.targets.kind, said = this.said.left > 0 && this.state !== "wind", at = this.targets.at, p = this.walker.pose, way = kind ? bearing(p.yaw, p, at) : "", best = this.save.bestDiscRound;
-    const where = !kind ? "Next target coming up" : this.hitT >= 0 ? SAYS[kind].name : `${SAYS[kind].name}, ${Math.round(flat(p, at))} m${way ? ` ${way}` : ""}`;
+    const kind = this.targets.kind, said = this.said.left > 0 && this.state !== "wind", at = this.targets.at, p = this.walker.pose, way = kind ? bearing(p.yaw, p, at) : "";
+    const where = !kind ? "Next target coming up" : this.hitT >= 0 ? SAYS[kind].name : `${SAYS[kind].name}, ${Math.round(flat(p, at))}\u00a0m${way && `\u00a0${way}`}`;
     this.events.emit("discView", { view: {
       title: said ? this.said.title : where, tone: said ? this.said.tone : "", power: this.state === "wind" ? this.power : null, tilt: this.state === "wind" ? this.tilt : 0,
-      text: `Target ${this.hole} of ${K.round}  ·  ${this.hitT >= 0 ? `Hit on throw ${this.throws}` : `Throw ${this.throws + (this.state === "away" && this.live ? 0 : 1)}`}\nScore ${this.score}${best ? `  ·  Best round ${best}` : ""}`,
+      score: this.score, best: this.save.bestDiscRound ?? 0,
+      text: `Target ${this.hole}/${K.round} · Throw ${this.throws + (this.hitT >= 0 || (this.state === "away" && this.live) ? 0 : 1)}`,
     } });
   }
 

@@ -17,7 +17,7 @@ export const SAYS: Readonly<Record<TargetKind, { name: string; hit: string; ace:
   catcher: { name: "Open teammate", hit: "Caught it!", ace: "First try, no drops" },
 };
 /** The panel: power 0 to 1 while winding up, else null; tilt -1 (curves left) to 1 (right). */
-export interface DiscView { title: string; tone: "" | "good" | "bad"; power: number | null; tilt: number; text: string }
+export interface DiscView { title: string; tone: "" | "good" | "bad"; power: number | null; tilt: number; score: number; best: number; text: string }
 
 /** A point in a target's own frame: origin on the ground under it, +z the way it faces, +x to the right of that. */
 export function intoFrame(at: { x: number; y: number; z: number; yaw: number }, p: V3): V3 {
@@ -99,8 +99,8 @@ export function findSpot(lawn: Lawn, from: { x: number; z: number }, kind: Targe
   return hidden;
 }
 
-/** Which way to look for something, from a yaw. */
-export function bearing(yaw: number, from: { x: number; z: number }, to: { x: number; z: number }): "" | "behind you" | "to your left" | "to your right" {
+/** Which way to turn for something, from a yaw: down is behind. */
+export function bearing(yaw: number, from: { x: number; z: number }, to: { x: number; z: number }): "" | "↓" | "←" | "→" {
   const a = Math.atan2(to.x - from.x, to.z - from.z) - yaw, off = Math.atan2(Math.sin(a), Math.cos(a));
-  return Math.abs(off) < 0.6 ? "" : Math.abs(off) > 2.4 ? "behind you" : off < 0 ? "to your left" : "to your right";
+  return Math.abs(off) < 0.6 ? "" : Math.abs(off) > 2.4 ? "↓" : off < 0 ? "←" : "→";
 }
