@@ -187,9 +187,35 @@ For buildings without a hand-authored architectural fit, [`shared/lidarMassing.t
 
 Across the campus, **1,074 of 1,117** checked footprints were fitted, with **781** trusted automatically (427 under 0.5 m height RMSE and 506 between 0.5 m and 1.0 m). Full metrics are generated into [`docs/lidar-massing-report.md`](docs/lidar-massing-report.md).
 
-<img src="docs/images/landmark-meshes.jpg" alt="Four procedurally modeled campus landmark meshes on a clean studio background" width="100%" />
+Automated LiDAR handles the city background and secondary buildings, while campus icons, **residential colleges**, and **walkable interiors** get custom hand-fitted geometry, masonry, glazing, courtyards, and rooms. The live map of **196** tracked places (**182** finished) is at [vanderbiltsimulator.vercel.app/buildings/](https://vanderbiltsimulator.vercel.app/buildings/).
 
-<sub>Standalone procedural landmark meshes generated from footprints, LiDAR envelopes, and photo-fit specs before terrain placement.</sub>
+<table>
+  <tr>
+    <td width="50%"><img src="public/og.jpg" alt="Zeppos College and West End Tower overlooking campus" /><br /><sub><strong>Zeppos College</strong> (90.8/100) · West End Tower, belfry, and courtyard wings</sub></td>
+    <td width="50%"><img src="public/news/roth.jpg" alt="Rothschild College great hall dining interior with arched windows and chandeliers" /><br /><sub><strong>Rothschild College</strong> (87.3/100) · Walkable dining hall interior, arched windows, and chandeliers</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="public/news/alumni.jpg" alt="Local Java cafe counter inside Alumni Hall" /><br /><sub><strong>Alumni Hall &amp; Local Java</strong> (91.6/100) · Walkable basement to level 4 interior and cafe</sub></td>
+    <td width="50%"><img src="docs/images/kissam-interior-preview.jpg" alt="Kissam Center dining hall, market, stairs, and classrooms" /><br /><sub><strong>Warren, Moore &amp; Kissam Center</strong> (90.3/100) · Courtyards, covered walk, dining, and classrooms</sub></td>
+  </tr>
+</table>
+
+| Highlighted Building | Rubric Score | Notable Work |
+| --- | --- | --- |
+| Blair School of Music | **94.7/100** | Custom facade massing and courtyard layout |
+| Central Library | **93/100** | Hand-fitted library shell, plaza, and entrance approach |
+| Featheringill / Jacobs Hall | **93/100** | Tower, recessed cafe, transverse roof, and patios |
+| Alumni Hall | **91.6/100** | Terraces, stairs, Local Java cafe, and walkable B to L4 interior |
+| Branscomb Quad Market | **91.4/100** | Pre-demolition LiDAR + plan reconstruction |
+| Zeppos College | **90.8/100** | Six-sheet plan registration, courts, pavilion, and West End Tower |
+| Warren, Moore &amp; Kissam Center | **90.3/100** | Connected complex, courts, Delbruck walk, and walkable Kissam L1-L2 |
+| Hank Ingram House &amp; Commons Center | **89.5 / 89.3/100** | Ten residence fits, graded quad, terrace, ramps, and statue |
+| Stevenson Center &amp; Math | **89/100** | Rebuilt multi-building science complex |
+| Carmichael College | **88.5/100** | Custom courtyard residential college fit |
+| Rothschild College | **87.3/100** | Collegiate brick/slate exterior and walkable dining hall interior |
+| Kirkland Hall | **86/100** | Cross-plan landmark, crenellated tower, and walkable interior |
+| Rand Hall | **85.8/100** | Terrace, stairs, and facade refinements |
+| E. Bronson Ingram College | **83.5/100** | Four-court plan, octagonal belfry, vaulted passage, and interior |
 
 ### 3. Photo-Fit Reconstruction & Rubric Validation Loop
 
