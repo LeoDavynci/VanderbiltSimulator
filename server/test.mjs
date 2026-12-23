@@ -229,7 +229,9 @@ check(fanKicks.at(-1)?.[0].name === "Run", "anyone can ask for the points");
 const best = kicks.at(-1)[0].pts;
 check(fanKicks.top?.name === "Run" && fanKicks.top.pts === best, "the best visit is the top score");
 runner.ws.send(JSON.stringify({ t: "kask", start: true })); await wait(2600); await shoot();
-check(kicks.at(-1)[0].pts > best && kicks.top.pts === best, "a new visit adds to the day but starts its own score");
+check(kicks.at(-1)[0].pts === best && kicks.top.pts === best, "a new visit starts from zero, so a worse one leaves the week's best alone");
+await wait(2600); await shoot();
+check(kicks.at(-1).length === 1 && kicks.at(-1)[0].pts > best && kicks.top.pts === kicks.at(-1)[0].pts, "a better visit takes the week and the top score");
 // Disc golf: a round the relay timed, thrown from the ring, is told to the room. One it did not see begin, or too quick, is refused.
 const discs = [], golf = CONFIG.discGolf, card = Array(golf.round).fill(1), hand = async () => { runner.ws.send(JSON.stringify({ t: "disc", throws: card })); await wait(200); };
 fan.ws.addEventListener("message", (e) => { if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "dboard") discs.push(m); } });

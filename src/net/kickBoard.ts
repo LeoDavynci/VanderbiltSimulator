@@ -1,4 +1,4 @@
-// Daily field goal points: scoring one kick from what the player sends, and the day's board. Pure rules, used by the relay and the game.
+// Field goal points: scoring one kick from what the player sends, and the week's board of best visits. Pure rules, used by the relay and the game.
 import { greensAfter, kickDistance, kickPoints, ringOf, teeProblem, toLocal, zoneHalf, type End, type Spot } from "../modes/kick";
 
 export interface KickScore { name: string; pts: number }
@@ -22,10 +22,10 @@ export const kickCounts = (k: Kick, at: Spot | null): boolean => {
   return Math.hypot(me.x - k.x, me.z - k.z) <= NEAR_M;
 };
 
-/** The board with these points added to a name's total for the day, highest first. */
-export function addPoints(board: readonly KickScore[], name: string, pts: number): KickScore[] {
-  const total = pts + (board.find((e) => e.name === name)?.pts ?? 0);
-  return [...board.filter((e) => e.name !== name), { name, pts: total }].sort((a, b) => b.pts - a.pts).slice(0, BOARD_SIZE);
+/** The week's board with this visit on it: one best per name, highest first. */
+export function addVisit(board: readonly KickScore[], name: string, pts: number): KickScore[] {
+  const best = Math.max(pts, board.find((e) => e.name === name)?.pts ?? 0);
+  return [...board.filter((e) => e.name !== name), { name, pts: best }].sort((a, b) => b.pts - a.pts).slice(0, BOARD_SIZE);
 }
 
 /** The podium, and your own place under it if you are not on it. */

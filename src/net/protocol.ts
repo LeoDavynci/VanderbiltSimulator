@@ -244,7 +244,7 @@ export function parseHoopOut(text: string): HoopOut | null {
   } catch { return null; }
 }
 
-/** Field goals: ask for today's points, or tell the relay about a kick. It works the points out itself. */
+/** Field goals: ask for the week's best visits, or tell the relay about a kick. It works the points out itself. */
 export type KickOut = { t: "kask"; start?: true } | // start: a new visit, whose points count from zero
   ({ t: "kick" } & Kick);
 export interface KickBoard { t: "kboard"; board: KickScore[]; top: KickScore | null } // top: the most points anyone ever made in one visit
