@@ -3,7 +3,7 @@ import { el, uiRoot } from "./dom";
 import { playerColor } from "./mapMath";
 
 const SHOWN_MS = 12000; // every line since the page loaded is kept for scrolling back; a reload starts empty
-const IDLE_TEXT = "Press ENTER to chat", OPEN_TEXT = "Say something. Enter sends, Esc cancels";
+const IDLE_TEXT = "Press ENTER to chat", OPEN_TEXT = "Say something (saved 30 days). Enter sends, Esc cancels";
 
 export interface ChatOptions {
   /** Send a line to the room. False when we are not in one. */

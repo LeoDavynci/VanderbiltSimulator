@@ -88,7 +88,7 @@ export class Room implements DurableObject {
     if(!this.env?.SUPABASE_SERVICE_ROLE_KEY)return;
     const active=[...this.players.values()].filter(p=>p.production);
     const ids=active.map(p=>p.account||p.guest);
-    const dots=active.filter(p=>p.pos).map(p=>({id:p.id,x:p.pos!.x,z:p.pos!.z,room:this.room,guest:!p.account,ride:p.ride}));
+    const dots=active.filter(p=>p.pos).map(p=>({id:p.id,name:p.name,x:p.pos!.x,z:p.pos!.z,room:this.room,guest:!p.account,ride:p.ride}));
     if (!ids.length && !this.pulse) return;
     void internal(this.env,hub,{room:this.room,ids,dots}).catch(()=>{});
     if(!ids.length){
@@ -121,6 +121,8 @@ export class Room implements DurableObject {
     // A signed-in heartbeat can never contribute a guest key.
     const browser = !p.account && typeof msg.browser === "string" && uuid.test(msg.browser) ? msg.browser : null;
     await rpc(this.env,"beat",{sid,seq_no:seq,who:p.account||null,place:this.room==="lobby"?"lobby":"indoors",spans,finished:finished===true,browser});
+    // A guest's game name, so the dashboard's log can show it. Best effort: the beat is already stored.
+    if(!p.account&&seq===0)await rpc(this.env,"tag",{sid,who:p.name}).catch(()=>{});
 
   }
 
@@ -425,6 +427,7 @@ export class Room implements DurableObject {
       if (m.token) void logRace(m.token, m.route, m.sec);
       await this.state.storage.put(key, (board = addTime(board, me.name, m.sec)));
     }
+    if (record) this.note(me, "", `${me.name} set today's fastest time on a race route: ${m.sec.toFixed(2)} s`);
     const text = JSON.stringify({ t: "rboard", route: m.route, board, ...(record ? { record } : {}) } satisfies RaceBoard);
     for (const s of counts ? this.players.keys() : [from]) { try { s.send(text); } catch { /* closing */ } }
   }
@@ -439,6 +442,7 @@ export class Room implements DurableObject {
     if (counts) await this.state.storage.put(key, (board = addScore(board, me.name, m.points)));
     if (counts && m.token) void logScore(m.token, "basketball", m.points);
     if (record) await this.state.storage.put("hooptop", (top = { name: me.name, points: m.points }));
+    if (record) this.note(me, "", `${me.name} set a new basketball record: ${m.points} points`);
     const text = JSON.stringify({ t: "bboard", board, top, ...(record ? { record } : {}) } satisfies HoopBoardMsg);
     for (const s of counts ? this.players.keys() : [from]) { try { s.send(text); } catch { /* closing */ } }
   }
@@ -454,6 +458,7 @@ export class Room implements DurableObject {
       if (!best || m.sec < best.sec) {
         record = m.dist;
         await this.state.storage.put("dashtop", (board = board.map((e, k) => (k === i ? { name: me.name, sec: m.sec } : e))));
+        this.note(me, "", `${me.name} set a new ${m.dist} m dash record: ${m.sec.toFixed(2)} s`);
       }
     }
     const text = JSON.stringify({ t: "tdboard", board, ...(record ? { record } : {}) } satisfies DashBoardMsg);
@@ -473,7 +478,10 @@ export class Room implements DurableObject {
     if (pts) await this.state.storage.put(key, (board = addVisit(board, me.name, me.visit += pts)));
     if (pts && m.t === "kick" && m.token) void logScore(m.token, "fieldgoal", me.visit);
     let top = (await this.state.storage.get<KickScore>("kicktop")) ?? null; // no "kick:" in front: it outlives the week
-    if (pts && me.visit > (top?.pts ?? 0)) await this.state.storage.put("kicktop", (top = { name: me.name, pts: me.visit }));
+    if (pts && me.visit > (top?.pts ?? 0)) {
+      await this.state.storage.put("kicktop", (top = { name: me.name, pts: me.visit }));
+      this.note(me, "", `${me.name} set a new field goal record: ${me.visit} points`);
+    }
     try { from.send(JSON.stringify({ t: "kboard", board, top } satisfies KickBoard)); } catch { /* closing */ }
   }
 
@@ -490,6 +498,7 @@ export class Room implements DurableObject {
       record = beats(mine, board[0]);
       await this.state.storage.put(key, (board = addRound(board, mine)));
       if (beats(mine, top ?? undefined)) await this.state.storage.put("disctop25", (top = mine));
+      if (record) this.note(me, "", `${me.name} set today's best disc golf round: ${mine.pts} points`);
       if (m.token) void logScore(m.token, "discgolf", mine.pts);
     }
     const text = JSON.stringify({ t: "dboard", board, top, ...(record ? { record } : {}) } satisfies DiscBoard);
@@ -510,6 +519,11 @@ export class Room implements DurableObject {
   }
 
   /** Show a line to the room. A signed in line is recorded and shown with the account's name; a guest's goes out under their filtered nickname, unrecorded. */
+  /** A line for the dashboard console that nothing else stores: guest chat, or (with no name) a new record. */
+  private note(me: Player, who: string, said: string): void {
+    if (me.production && this.env?.SUPABASE_SERVICE_ROLE_KEY) void rpc(this.env, "line", { who, said }).catch(() => {});
+  }
+
   private async chat(from: WebSocket, me: Player, say: SayOut): Promise<void> {
     const refuse = (): void => { try { from.send(JSON.stringify({ t: "unsent" } satisfies Unsent)); } catch { /* closing */ } };
     const account = accountOf(say.token);
@@ -521,6 +535,7 @@ export class Room implements DurableObject {
     const name = account ? await logChat(say.token, text) : me.name;
     if (name === null) { me.sayAt = Date.now() + REFUSED_MS; return refuse(); }
     if (flagged) { strike(record, Date.now()); this.offences.set(who, record); } // masked, and repeat offenders are muted. Only now is the account known to be theirs
+    if (!account) this.note(me, censor(name).text, text);
     this.broadcast(JSON.stringify({ t: "say", id: me.id, name: censor(name).text, text } satisfies Say), from);
   }
 

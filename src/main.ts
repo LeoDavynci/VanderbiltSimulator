@@ -77,7 +77,8 @@ import { roadTest, pavedTop } from "./props/roadSurface";
 import { findJunctions, lightFor } from "./props/junctions";
 import { Signals } from "./world/signals";
 import { Drone } from "./systems/drone";
-import { BITE_HIT, randomGuestName, tidyName } from "./net/protocol";
+import { BITE_HIT, tidyName } from "./net/protocol";
+import { rememberGuestName } from "./core/guestName";
 import { SquirrelActions } from "./player/squirrelActions";
 import { loadGoldenSquirrels } from "./systems/goldenSquirrels";
 import { Helicopter } from "./systems/helicopter";
@@ -196,7 +197,7 @@ const production = productionGame(import.meta.env.PROD, import.meta.env.GAME_DEP
 if (production) void import("@vercel/analytics").then(({ inject }) => inject()); // page views on Vercel; nothing in dev, and loaded after the game starts
 const save = loadSave();
 const graphicsReset = mobile && crashedLastTime() && resetGraphics(save.settings); // a phone that crashed on heavier settings would crash on every visit
-const guestName = randomGuestName();
+const guestName = rememberGuestName();
 const account = new Account();
 void account.start(); // guests carry on; a saved session is restored in the background
 // All players join the shared lobby. ?mp can point the game to a local relay.
