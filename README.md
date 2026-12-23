@@ -49,18 +49,115 @@ Every number below comes straight from the checked-in world data and test suite 
 
 The world is built without downloading massive static 3D model packs or shipping third-party textures. Almost every building, tree, window, interior, road, and prop is **generated procedurally in TypeScript** from public geospatial data, USGS LiDAR elevation scans, floor plans, and photo-fit specifications.
 
+The architecture splits cleanly into three pipelines: **offline world generation**, **runtime streaming and rendering**, and **shared simulation / multiplayer sync**.
+
+### A. Offline World & Asset Pipeline
+
+```mermaid
+flowchart TD
+  subgraph Sources["1. Source Data"]
+    OSM["OpenStreetMap Overpass<br/>footprints, roads, paths"]
+    LIDAR["USGS 3DEP 2022 LiDAR<br/>TN_DavidsonCounty_D22 LAZ"]
+    REFS["Floor Plans and Photos<br/>local gitignored data/reference"]
+  end
+
+  subgraph Geo["2. Geospatial Processing (Python / PDAL / GDAL)"]
+    PY_L["tools/python/lidar.py<br/>DTM, DSM, and canopy rasters"]
+    PY_R["tools/python/roofs.py<br/>0.5 m class-6 roof grids"]
+    PY_T["tools/python/terrain.py<br/>286 chunk height grids"]
+    BUILD_OSM["tools/build/buildings.ts<br/>paths.ts, trees.ts"]
+  end
+
+  subgraph Fit["3. Massing & Interior Authoring"]
+    AUTO["Automated LiDAR Fitter<br/>shared/lidarMassing.ts"]
+    GATE{"Trust Gates<br/>cov >= 0.80, RMSE <= 1.5 m"}
+    HAND["Hand Photo-Fit Loop<br/>building-fit + rubric review"]
+    INT["Floor-Plan Interiors<br/>shared plans + NullEngine tests"]
+  end
+
+  subgraph Snap["4. Checked-In Runtime Snapshot (public/world/)"]
+    BJSON["buildings.json<br/>1,277 footprints"]
+    SJSON["building-specs.json<br/>merged hand + LiDAR specs"]
+    PJSON["paths.json + trees.json<br/>3,020 paths, 19,833 trees"]
+    TJSON["terrain.json + 286<br/>chunk_*.terrain.bin files"]
+  end
+
+  OSM --> BUILD_OSM --> BJSON
+  BUILD_OSM --> PJSON
+  LIDAR --> PY_L --> PY_R --> AUTO
+  PY_L --> PY_T --> TJSON
+  AUTO --> GATE
+  GATE -- "781 trusted" --> SJSON
+  GATE -- "fallback / manual" --> HAND
+  REFS --> HAND --> SJSON
+  REFS --> INT --> SJSON
+```
+
+### B. Runtime Loading, Streaming & Rendering
+
+```mermaid
+flowchart TD
+  subgraph Boot["1. Startup and Tier Selection"]
+    TOUR["Offline Title Video<br/>public/title/tour.mp4"]
+    PACK["Single Gzipped Fetch<br/>vite.config.ts -> terrain.bin"]
+    GUARD["OOM Crash Guard<br/>src/core/crashGuard.ts"]
+    TIER["Quality Tier Resolver<br/>mobile / low / medium / high"]
+  end
+
+  subgraph Stream["2. Streaming and Off-Thread Geometry"]
+    CS["ChunkManager (128 m grid)<br/>loadRadius / unloadRadius hysteresis"]
+    WW["Building Web Workers<br/>recycle every 2 chunks on mobile"]
+    MEM["Memory Reclamation<br/>uploadOnce + dropCpuCopy + packed buffers"]
+  end
+
+  subgraph Render["3. Frame Render Path (Babylon.js 9)"]
+    INST["InstanceSet Thin Instances<br/>view-cone + fog-end culling"]
+    LOD["Shared-Shape Crowd LOD<br/>src/player/bodyLod.ts"]
+    SHAD["Shadow Cache (Desktop)<br/>REFRESHRATE_RENDER_ONCE + proxies"]
+    LAMP["LampPoolPlugin Ground Shader<br/>contact shadows + night pools"]
+    OUT["WebGL Canvas<br/>30 fps cap / 15 fps idle on mobile"]
+  end
+
+  TOUR --> TIER
+  GUARD --> TIER
+  PACK --> CS
+  TIER --> CS
+  TIER --> WW
+  CS --> WW --> MEM
+  MEM --> INST
+  MEM --> LOD
+  MEM --> SHAD
+  MEM --> LAMP
+  INST --> OUT
+  LOD --> OUT
+  SHAD --> OUT
+  LAMP --> OUT
+```
+
+### C. Shared Simulation & Multiplayer Sync
+
 ```mermaid
 flowchart LR
-  OSM["OpenStreetMap<br/>(footprints, roads, paths)"] --> DATA["data/osm/campus.json"]
-  LIDAR["USGS 3DEP 2022 LiDAR<br/>(TN_DavidsonCounty_D22)"] --> PY["PDAL / GDAL / Python<br/>tools/python/lidar.py, roofs.py"]
-  PY --> TERRAIN["286 Terrain Chunks<br/>+ building-chm.json"]
-  DATA --> FIT["Automated Roof Fitter<br/>shared/lidarMassing.ts"]
-  TERRAIN --> FIT
-  FIT --> SPECS["public/world/<br/>building-specs.json"]
-  HAND["Hand Photo-Fits &<br/>Floor-Plan Interiors"] --> SPECS
-  SPECS --> BUILD["Vite Build<br/>packs gzipped terrain.bin"]
-  TERRAIN --> BUILD
-  BUILD --> ENGINE["Babylon.js 9<br/>Chunk Streamer & Thin Instances"]
+  subgraph Pure["Engine-Free Core (Node + Browser)"]
+    SIM["src/sim/ and shared/<br/>traffic, physics, coords, schedules"]
+  end
+
+  subgraph Client["Browser Client"]
+    GAME["src/core/game.ts<br/>ordered Systems + event bus"]
+    PDF["Client-Side pdf.js<br/>optional schedule import"]
+  end
+
+  subgraph Backend["Cloud Services"]
+    DO["Cloudflare Durable Object<br/>server/src/worker.ts (10 Hz)"]
+    SB["Supabase<br/>optional auth, saves, 30-day chat"]
+  end
+
+  SIM --> GAME
+  SIM --> DO
+  PDF --> GAME
+  GAME <--> DO
+  GAME <--> SB
+  DO --> SB
 ```
 
 ---
