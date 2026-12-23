@@ -8,10 +8,10 @@ Excluded after demolition: Community Partnership House, Unnamed block on the Pea
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 180 |
+| Existing landmark massing | 186 |
 | Individually reviewed LiDAR drafts | 46 |
-| Automatic LiDAR fit | 669 |
-| OSM footprint fallback | 381 |
+| Automatic LiDAR fit | 664 |
+| OSM footprint fallback | 380 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -19,24 +19,24 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 |---|---|
 | F1 | 25 |
 | F10 | 78 |
-| F11 | 11 |
+| F11 | 10 |
 | F2 | 39 |
 | F3 | 98 |
 | F4 | 5 |
 | F5 | 3 |
 | F6 | 38 |
-| F7 | 789 |
+| F7 | 786 |
 | F8 | 18 |
-| F9 | 172 |
+| F9 | 176 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 216 |
-| name | 175 |
+| landmark | 222 |
+| name | 172 |
 | type | 76 |
-| zone | 809 |
+| zone | 806 |
 
-Landmark recipes: 216. Buildings flagged needsPhoto: 290.
+Landmark recipes: 222. Buildings flagged needsPhoto: 288.
 
 ## Largest named footprint fallbacks
 
@@ -70,6 +70,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Name | OSM id | Family | Recipe |
 |---|---|---|---|
 | 17th & Grand | way/1153297098 | F9 | family default |
+| 19th & Grand | way/558056300 | F9 | nineteenth-and-grand |
 | American Economic Association | way/544658975 | F9 | family default |
 | Beaman Student Life Center/Curb Event Center | way/543960033 | F9 | family default |
 | Belmont Bell Tower | way/543948928 | F10 | family default |
@@ -86,6 +87,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Curb Center/John Seigenthaler Center | way/544597169 | F2 | curb-center |
 | Daddy's Gyro | way/1392200196 | F10 | family default |
 | Dean's Residence | way/544597170 | F2 | commons-dean |
+| Disciples Divinity House | way/837306581 | F9 | family default |
 | East House | way/370613542 | F2 | peabody-dorm |
 | Embassy Suites by Hilton Nashville at Vanderbilt | way/592153795 | F9 | family default |
 | Fidelity Hall | way/543948935 | F9 | family default |
@@ -94,7 +96,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | FISI Building | way/592153794 | F9 | family default |
 | Freeman Hall | way/543948937 | F9 | family default |
 | Gabhart Student Center | way/543948945 | F9 | family default |
-| General Board of Higher Education and Ministry | way/558056300 | F11 | family default |
 | Hail Hall | way/543948930 | F9 | family default |
 | Hampton | way/544658959 | F9 | family default |
 | Hampton Inn & Suites Nashville - Vanderbilt - Elliston Place | way/770804615 | F9 | family default |
@@ -149,7 +150,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Terrace Place Garage | way/402074282 | F6 | terrace-garage |
 | The Grilled Cheeserie | way/544397688 | F9 | family default |
 | The Moore Building | way/1115328363 | F9 | family default |
-| The Upper Room | way/766475989 | F11 | family default |
 | Tolman Hall | way/207111369 | F1 | tolman-hall |
 | TriStar Centennial Medical Center | way/633809100 | F6 | family default |
 | United States Post Office | way/544397693 | F9 | family default |

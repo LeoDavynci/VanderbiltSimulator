@@ -38,6 +38,7 @@ export type WallKind = "brick_commons" | "stone_commons" | "brick_warren" | keyo
   | "cat_podium" | "cat_podium_plain" | "cat_tower" | "cat_glass" | "cat_plain"
   | "wesley_brick" | "wesley_retail" | "wesley_garage" | "wesley_cream_plain" | "wesley_apt"
   | "aertson_base" | "aertson_brick" | "aertson_cream" | "aertson_plain" | "aertson_slate"
+  | "grand_tan" | "grand_brown" | "grand_white" | "grand_plain" | "corner_blue"
   | "kimpton_greige" | "kimpton_glass" | "kimpton_white"
   | "we2525_stone" | "we2525_brick" | "we2525_retail" | "we2525_plain"
   | "homewood_brick" | "homewood_cream" | "homewood_base"
@@ -45,7 +46,7 @@ export type WallKind = "brick_commons" | "stone_commons" | "brick_warren" | keyo
   | keyof typeof FS.plantWalls
   | "sportsplex_brick" | "sportsplex_metal" | "sportsplex_sage";
 export type TrimKind = "white" | "stone" | "glass" | "cream"; // cream: opt-in (Benson)
-export type WindowStyle = "commons" | "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameStrip" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen" | "recGroup" | "recRibbon" | "recBay" | "recGrid" | "branscomb" | "breeze" | "louver" | "bakerWin" | "bakerSlot" | "bakerTop" | "catRibbon" | "catGlass" | "catPodium" | "wesleyDeck" | "wesleyShop" | "wesleyApt" | "aertsonShop" | "aertsonWin" | "aertsonMansard" | "kimptonWin" | "kimptonGlass" | "we2525Win" | "we2525Shop" | "homewoodWin" | "homewoodBay" | "adeliciaWin" | "adeliciaGlass";
+export type WindowStyle = "commons" | "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameStrip" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen" | "recGroup" | "recRibbon" | "recBay" | "recGrid" | "branscomb" | "breeze" | "louver" | "bakerWin" | "bakerSlot" | "bakerTop" | "catRibbon" | "catGlass" | "catPodium" | "wesleyDeck" | "wesleyShop" | "wesleyApt" | "aertsonShop" | "aertsonWin" | "aertsonMansard" | "grandWin" | "kimptonWin" | "kimptonGlass" | "we2525Win" | "we2525Shop" | "homewoodWin" | "homewoodBay" | "adeliciaWin" | "adeliciaGlass";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 const KEPT_BRICK_WALLS = new Set<WallKind>([
@@ -231,6 +232,9 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (wall === "aertson_brick" || wall === "aertson_cream") return { wall, trim: "glass", style: "aertsonWin" };
   if (wall === "aertson_slate") return { wall, trim: "white", style: "aertsonMansard" };
   if (wall === "aertson_plain") return { wall, trim: "stone", style: "none" };
+  // opt-in Twenty & Grand Apartments and the blue corner storefront at 21st and Grand
+  if (wall === "grand_tan" || wall === "grand_brown" || wall === "grand_white") return { wall, trim: "glass", style: "grandWin" };
+  if (wall === "grand_plain" || wall === "corner_blue") return { wall, trim: "stone", style: "none" };
   // opt-in Kimpton Aertson Hotel
   if (wall === "kimpton_greige") return { wall, trim: "glass", style: "kimptonWin" };
   if (wall === "kimpton_glass") return { wall, trim: "glass", style: "kimptonGlass" };

@@ -251,6 +251,16 @@ export function buildCarMesh(scene: Scene, color: RGB, kind: CarKind = "sedan"):
   return g.toMesh("carMesh", scene, vertexColorMaterial(scene, "car"));
 }
 
+/** A stand-in for cars seen from afar: about 60 triangles, the paint left white so instances can tint it. */
+export function buildFarCarMesh(scene: Scene): Mesh {
+  const g = new Geo(), white: RGB = [1, 1, 1];
+  g.box([0, 0.66, 0], 1.78, 0.62, 4.4, white);
+  g.box([0, 1.16, -0.25], 1.5, 0.42, 2.3, GLASS);
+  g.box([0, 1.4, -0.25], 1.42, 0.08, 2.1, white);
+  for (const z of [1.35, -1.35]) g.box([0, 0.33, z], 1.8, 0.6, 0.62, TIRE);
+  return g.toMesh("carFar", scene, vertexColorMaterial(scene, "car"));
+}
+
 /** Car chassis without wheels so wheels can steer and spin independently while the body pitches and rolls. */
 export function buildCarBodyMesh(scene: Scene, color: RGB, mat: StandardMaterial, kind: CarKind = "sedan"): Mesh {
   const g = new Geo();

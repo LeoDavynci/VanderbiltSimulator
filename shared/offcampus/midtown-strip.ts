@@ -1,9 +1,12 @@
-import type { Massing, Override, Slab } from "../buildingSpecs";
+import type { FittedSign, Massing, Override, Slab } from "../buildingSpecs";
+import { lotBeds, lotPaint } from "../midtownCorner";
 
 // Keyed by OSM id. Type imports only from buildingSpecs, a value import would be a cycle.
 // 21st Ave S strip across from campus (data/reference/midtown-strip). In every grid +u runs NNE along 21st Ave and +w runs ESE,
 // so the street fronts face -w. Heights from public/world/lidar-massing.json; facade detail from the Feb 2025 Street View shots.
-// No logos, brand names or readable signs: every sign is a plain band.
+// Store names were added Dec 2026 from the storefront photos in docs/twenty-grand.md (plain lettering, no logos).
+const west = { axis: "w", flip: true } as const, north = { axis: "u" } as const, south = { axis: "u", flip: true } as const;
+const letters = (sign: Omit<FittedSign, "y0"> & { y0: number }): FittedSign => sign;
 
 const box = (u: [number, number], w: [number, number], y0: number, h: number, tone: Slab["tone"]): Slab => ({ u, w, y0, h, tone });
 // Glass pane or plain band on a -w (street) face at w, or on a +-u face at u.
@@ -37,7 +40,12 @@ const TACO: Massing = {
     { u: [-184.2, -181.8], w: [331.4, 334.6], h: 0.15, tone: "patio" }, // concrete pad from the stair foot to the sidewalk
   ],
   stairs: [{ u: -183, w: 336, width: 2.4, axis: "w", flip: true, y0: 1.95, rise: TACO_DECK - 1.95, tone: "stripDeck" }], // foot on the sidewalk, terrain about base +2.0 there
-  doors: [{ u: -183.4, w: 345, y: TACO_DECK, width: 1.2, height: 2.2, axis: "w", flip: true, glazed: true }],
+  signs: [
+    letters({ u: -183.4, w: 344.82, y0: 5.35, width: 4.6, height: 1.35, ...west, text: "SAN ANTONIO\nTACO CO.", bg: "#23110f", fg: "#ff4a36", border: "#38c98d" }),
+    letters({ u: -190.56, w: 352, y0: 3.4, width: 4.4, height: 0.9, ...south, text: "SAN ANTONIO TACO CO.", bg: "#23110f", fg: "#ff4a36" }),
+  ],
+  patioTables: ([[-178.2, 338.4], [-178.2, 341.6]] as const).map(([u, w]) => ({ u, w, y: TACO_DECK, tone: "cupRed" as const, square: true as const })), // red deck chairs and tables (July 2026 photo)
+  doors: [{ name: "San Antonio Taco Co.", u: -183.4, w: 345, y: TACO_DECK, width: 1.2, height: 2.2, axis: "w", flip: true, glazed: true }],
 };
 
 // Ben & Jerry's (way/558056298): one storey painted box on the corner, sky blue above a green base band with a stepped wavy top,
@@ -61,6 +69,10 @@ const BJ: Massing = {
     box([-193.2, -191.7], [331.3, 332.25], 2.5, 0.4, "stripAwning"), // door awning, darker blue
     uPane(-193.4, [334, 335.6], 1.0, 1.6),
     uPane(-193.4, [336.6, 338.2], 1.0, 1.6),
+  ],
+  signs: [
+    letters({ u: -188.5, w: 332.08, y0: 3.45, width: 5, height: 0.85, ...west, text: "BEN & JERRY'S", bg: "#1c3f77", fg: "#ffffff" }),
+    letters({ u: -193.42, w: 336, y0: 3.3, width: 4.8, height: 0.85, ...south, text: "BEN & JERRY'S", bg: "#1c3f77", fg: "#ffffff" }),
   ],
   doors: [{ u: -192.4, w: 332.2, y: 0, width: 1.0, height: 2.2, axis: "w", flip: true, glazed: true }],
 };
@@ -107,7 +119,13 @@ const PANERA: Massing = {
       box([-126.3, -125.3], w, 2.8, 0.45, "door"), uPane(-126.3, [w[0] + 0.3, w[1] - 0.3], 0.5, 2.2)]),
     ...([[-137, 342], [-137, 348], [-137, 355], [-130, 344], [-130, 351], [-130, 358]] as [number, number][]).map(([u, w]) => roofUnit(u, w, 5.5)),
   ],
-  doors: [{ u: -135.8, w: 331, y: 0, width: 1.8, height: 2.6, axis: "w", flip: true, glazed: true, storefront: true }],
+  signs: [
+    letters({ u: -135.8, w: 330.88, y0: 5.55, width: 6.8, height: 1.1, ...west, text: "PANERA BREAD", bg: "#57503f", fg: "#f7f3e6" }),
+    letters({ u: -135.8, w: 330.88, y0: 4.55, width: 3, height: 0.6, ...west, text: "DRIVE THRU", bg: "#57503f", fg: "#f7f3e6" }),
+    letters({ u: -140.42, w: 334.5, y0: 5.55, width: 6, height: 1.05, ...south, text: "PANERA BREAD", bg: "#57503f", fg: "#f7f3e6" }),
+  ],
+  groundPaint: lotPaint("way/558056293", 6.6), pavements: lotBeds("way/558056293", 6.6).map((points) => ({ points, tone: "mulch" as const })),
+  doors: [{ u: -135.8, w: 331, y: 0.42, width: 1.8, height: 2.6, axis: "w", flip: true, glazed: true, storefront: true }],
 };
 
 // Starbucks (way/558056294): white stucco box with big dark windows, black flat awnings, plain sign band on the south face
@@ -133,28 +151,40 @@ const STARBUCKS: Massing = {
     box([-109.1, -109], SBX_PATIO, 0, 1.1, "door"),
     ...([[-104, 340], [-104, 348], [-101, 353]] as [number, number][]).map(([u, w]) => roofUnit(u, w, 4.9)),
   ],
-  doors: [{ u: -103.5, w: 335.7, y: 0, width: 1.8, height: 2.6, axis: "w", flip: true, glazed: true, storefront: true }],
+  signs: [
+    letters({ u: -104, w: 335.6, y0: 3.6, width: 7.6, height: 0.85, ...west, text: "STARBUCKS COFFEE", bg: "#ece8dd", fg: "#0b5c3c" }),
+    letters({ u: -96.5, w: 341.5, y0: 3.6, width: 7.6, height: 0.85, ...north, text: "STARBUCKS COFFEE", bg: "#ece8dd", fg: "#0b5c3c" }),
+    letters({ u: -111.75, w: 344.5, y0: 3.62, width: 7.6, height: 0.85, ...south, text: "STARBUCKS COFFEE", bg: "#ece8dd", fg: "#0b5c3c" }),
+  ],
+  doors: [{ u: -103.5, w: 335.7, y: 0.42, width: 1.8, height: 2.6, axis: "w", flip: true, glazed: true, storefront: true }],
   umbrellas: [{ u: -107.8, w: 333.4 }, { u: -105.6, w: 333.4 }, { u: -100.4, w: 333.4 }, { u: -98.2, w: 333.4 }],
   umbrellaY: 0.12, umbrellaTone: "umbrellaGreen",
 };
 
-// Subway (way/558056295): one storey red brick unit at the south end of the strip set back behind the parking lot. Plain brick
-// above the storefront glass, a brick knee wall under it, and a recessed entry at the north corner behind a brick pier (sv-02).
-// Lidar eave 4.6 with a lower 4.2 m rear piece, so the plan is an L. The two storey brick block to the north is not part of this fit.
+// Subway and Dunkin' (way/558056295): one storey of orange brick under a tall plain parapet, in front of the two storey block of
+// Vanderbilt Square (shared/offcampus/twenty-grand.ts). Subway has the north half with its door at the corner, Dunkin' the south half
+// with its door on the left of the glass (2022 photos, Dec 2025 panorama). Lidar eave 4.6.
+const FACE = 346.2;
+const shopGlass = (u: [number, number], y0: number, h: number): Slab[] => [
+  westPane(FACE, u, y0, h), ...Array.from({ length: Math.max(1, Math.round((u[1] - u[0]) / 1.4)) + 1 }, (_, i, all = Math.max(1, Math.round((u[1] - u[0]) / 1.4))) => u[0] + ((u[1] - u[0]) * i) / all)
+    .map((at) => box([at - 0.05, at + 0.05], [FACE - 0.14, FACE], y0, h, "iron")), box([u[0] - 0.05, u[1] + 0.05], [FACE - 0.14, FACE], y0 + h, 0.1, "iron")];
 const SUBWAY: Massing = {
-  grid: 7.4,
-  volumes: [
-    { u: [-79.5, -69.6], w: [346.2, 354], eave: 4.6, roof: "flat", roofColor: "membrane", solidWall: "stripBrick", floors: 1 },
-    { u: [-69.6, -66.6], w: [347.2, 354], eave: 4.6, roof: "flat", roofColor: "membrane", solidWall: "stripBrick", floors: 1 }, // behind the recessed entry
-    { u: [-73, -66.6], w: [354, 358], eave: 4.2, roof: "flat", roofColor: "membrane", solidWall: "stripBrick", floors: 1 },
-  ],
+  grid: 7.4, baseH: 0,
+  volumes: [{ u: [-79.5, -66.6], w: [FACE, 359.5], eave: 4.6, roof: "flat", roofColor: "membrane", facade: "brick_sac_plain", coping: true }],
   slabs: [
-    westPane(346.2, [-78.9, -70.0], 0.9, 1.9), // near continuous storefront glazing (sv-02)
-    ...Array.from({ length: 5 }, (_, i) => -77.4 + 1.5 * i).map((u) => box([u - 0.04, u + 0.04], [346.05, 346.2], 0.9, 1.9, "iron")),
-    { u: [-67.1, -66.6], w: [346.2, 347.2], y0: 0, h: 4.6, tone: "stripBrick", foundation: true }, // corner pier
-    box([-69.6, -67.1], [346.2, 347.2], 3.0, 1.6, "stripBrick"), // brick over the recessed entry
+    ...shopGlass([-72.4, -69.6], 1, 1.8), ...shopGlass([-79, -76.4], 0.75, 2.05),
+    box([-79.6, -66.5], [FACE - 0.08, FACE], 4.35, 0.12, "sacBrick"),
+    { u: [-79.6, -66.4], w: [344.8, FACE], h: 0.16, tone: "patio" }, // aggregate walk along the shop fronts
+    roofUnit(-70, 352, 4.6), roofUnit(-75, 354, 4.6), roofUnit(-72.5, 357, 4.6),
   ],
-  doors: [{ u: -68.3, w: 347.2, y: 0, width: 1.8, height: 2.6, axis: "w", flip: true, glazed: true, storefront: true }],
+  doors: [
+    { name: "Subway", u: -68, w: FACE, y: 0.17, width: 1.3, height: 2.4, axis: "w", flip: true, glazed: true, storefront: true },
+    { name: "Dunkin'", u: -75.2, w: FACE, y: 0.2, width: 1.2, height: 2.4, axis: "w", flip: true, glazed: true, storefront: true },
+  ],
+  signs: [
+    letters({ u: -69.7, w: FACE - 0.1, y0: 3.15, width: 4.6, height: 1, ...west, text: "SUBWAY", bg: "#1d6b3a", fg: "#ffd21f" }),
+    letters({ u: -76.6, w: FACE - 0.1, y0: 3.15, width: 4.2, height: 1, ...west, text: "DUNKIN'", bg: "#f6f1e6", fg: "#ef6a20", border: "#d6417f" }),
+  ],
 };
 
 const shop = (massing: Massing, levels = 1): Override =>

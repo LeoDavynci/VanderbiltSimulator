@@ -11,6 +11,7 @@ import { isLite } from "../core/gpuMemory";
 import { InstanceSet } from "../props/instanceSet";
 import { writeMatrix } from "../props/instanceLod";
 import { inParkClearing } from "../../shared/centennialPark";
+import { inCornerClearing } from "../../shared/midtownCorner";
 import { inTreeClearing, plantedBenches, plantedTrees } from "../props/treeClearings";
 import { treeHitsBuilding } from "../props/treeClearance";
 import { onCommonsPaving } from "../props/commonsClear";
@@ -520,7 +521,7 @@ const carRoads = (roads: TreeRoads) => roadTest(roads.filter((q) => q.kind === "
 /** Pure: the trees that get planted, sized to stay out of the walls. Conifers are omitted. Surveyed trees can overhang walls if their trunks are outside the footprint. */
 export function drawnTrees(trees: readonly TreeRecord[], buildings: Buildings, roads: TreeRoads): TreeRecord[] {
   const footprints = buildings.map((b) => b.footprint), onWalk = greekWalkTest(roads), onRoad = carRoads(roads);
-  const kept = trees.filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !onWalk(t.x, t.z, CONFIG.colliders.trunkMax) && !inTreeClearing(t.x, t.z) && !inParkClearing(t.x, t.z) && !onCommonsPaving(t.x, t.z) && !onRoad(t.x, t.z, CONFIG.colliders.trunkMax)
+  const kept = trees.filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !onWalk(t.x, t.z, CONFIG.colliders.trunkMax) && !inTreeClearing(t.x, t.z) && !inParkClearing(t.x, t.z) && !inCornerClearing(t.x, t.z) && !onCommonsPaving(t.x, t.z) && !onRoad(t.x, t.z, CONFIG.colliders.trunkMax)
     && distanceToPeabodyBridge(t.x, t.z) > CONFIG.peabodyBridge.vegetationClearance
     && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac)).concat(plantedTrees());
   return fitCrowns(kept, keepOutWalls([...buildings]), treeShape, (t) => cappedTreeHeight(t.height) / CONFIG.trees.sizeMul);
@@ -567,7 +568,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   const onWalk = greekWalkTest(roads), onRoad = carRoads(roads);
   data = {
     trees: drawnTrees(data.trees, buildings, roads),
-    benches: data.benches.filter((b) => inPlayZone(b.x, b.z) && !inParkClearing(b.x, b.z) && !onRoad(b.x, b.z, CONFIG.colliders.benchR)).concat(plantedBenches()).filter(b => !onWalk(b.x, b.z, CONFIG.colliders.benchR) && !onCommonsPaving(b.x, b.z)),
+    benches: data.benches.filter((b) => inPlayZone(b.x, b.z) && !inParkClearing(b.x, b.z) && !inCornerClearing(b.x, b.z) && !onRoad(b.x, b.z, CONFIG.colliders.benchR)).concat(plantedBenches()).filter(b => !onWalk(b.x, b.z, CONFIG.colliders.benchR) && !onCommonsPaving(b.x, b.z)),
   };
   const CC = CONFIG.colliders;
   const benchGround = ({ x, z, lift }: TreesJson["benches"][number]): number =>
