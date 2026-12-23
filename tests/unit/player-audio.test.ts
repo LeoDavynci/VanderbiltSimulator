@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Colliders } from "../../src/props/colliders";
-import { airGain, engineTone, rustleGain, stepInterval, SurfaceMap, tireSqueal } from "../../src/systems/playerAudioMath";
+import { airGain, earGain, engineTone, rustleGain, stepInterval, SurfaceMap, tireSqueal } from "../../src/systems/playerAudioMath";
 
 describe("player audio math", () => {
   it("steps faster when running and not at all when standing", () => {
@@ -17,6 +17,14 @@ describe("player audio math", () => {
     expect(rustleGain(0, 16)).toBe(1);
     expect(rustleGain(Infinity, 16)).toBe(0);
     expect(rustleGain(16, 16)).toBe(0);
+  });
+  it("voices and horns fade with height, but level ground sounds as it did", () => {
+    expect(earGain(6, 0, 8, 20, 2.5)).toBeCloseTo(1 - 10 / 20);
+    expect(earGain(6, 2, 8, 20, 2.5)).toBeCloseTo(1 - 10 / 20); // head vs feet offset is inside the slack
+    expect(earGain(0, 12, 0, 20, 2.5)).toBeLessThan(earGain(0, 4, 0, 20, 2.5));
+    expect(earGain(0, -12, 0, 20, 2.5)).toBeCloseTo(earGain(0, 12, 0, 20, 2.5));
+    expect(earGain(0, 30, 0, 20, 2.5)).toBe(0);
+    expect(earGain(30, 0, 0, 20, 2.5)).toBe(0);
   });
   it("nearestTree ignores non-tree colliders", () => {
     const c = new Colliders();

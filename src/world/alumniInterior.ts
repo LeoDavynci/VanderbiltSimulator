@@ -1114,7 +1114,7 @@ export function buildAlumniInterior(plan: AlumniInteriorPlan = ALUMNI_INTERIOR_P
   const walk = emptyMesh();
   buildStairs(walk, b.m.detail, b.m.solid);
   const storeys = buildStoreys();
-  const elevators = buildElevators({ "1": { ...b.m, walk }, ...Object.fromEntries(storeys.map((s) => [s.id, { ...s, walk }])) });
+  const elevators = buildElevators({ "1": b.m, ...Object.fromEntries(storeys.map((s) => [s.id, s])) });
   // The grass is solid too, so a fall outside lands on it.
   const lawn = A.groundReach, y = A.levels.B - 0.3;
   ramp(walk, { axis: "u" }, -57 - lawn, y, -57 + lawn, y, [-lawn, lawn]);

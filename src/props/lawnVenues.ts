@@ -20,21 +20,22 @@ export interface Sky { kind: string; rain: number; snow: number; cover: number }
 export const goodWeather = (s: Sky): boolean => (s.kind === "clear" || s.kind === "cloudy") && Math.max(s.rain, s.snow, s.cover) < G.wet;
 
 const away = (v: Venue, x: number, z: number): number => Math.hypot(v.court[0] - x, v.court[1] - z);
-export const nearestVenue = (x: number, z: number): Venue => VENUES.reduce((a, b) => (away(b, x, z) < away(a, x, z) ? b : a));
+// busy: the name of a lawn that something else has, or null.
+export const nearestVenue = (x: number, z: number, busy: string | null = null): Venue => VENUES.filter((v) => v.name !== busy).reduce((a, b) => (away(b, x, z) < away(a, x, z) ? b : a));
 
 /** For a game that starts by itself: any lawn within reach but not right on top of the player, or null when none is. */
-export function randomVenue(x: number, z: number, rnd: () => number): Venue | null {
-  const near = VENUES.filter((v) => { const d = away(v, x, z); return d >= G.spawnM[0] && d <= G.spawnM[1]; });
+export function randomVenue(x: number, z: number, rnd: () => number, busy: string | null = null): Venue | null {
+  const near = VENUES.filter((v) => { const d = away(v, x, z); return v.name !== busy && d >= G.spawnM[0] && d <= G.spawnM[1]; });
   return near[Math.floor(rnd() * near.length)] ?? null;
 }
 
 /** One of each other game: as many beside the court as the lawn has room for, the rest one to a lawn on the closest others. */
-export function pickSides(venue: Venue, rnd: () => number): SidePick[] {
+export function pickSides(venue: Venue, rnd: () => number, busy: string | null = null): SidePick[] {
   const kinds = [...SIDE_KINDS];
   for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [kinds[i], kinds[j]] = [kinds[j]!, kinds[i]!]; }
   const out: SidePick[] = [], used = new Map<string, number>();
   const room = (v: Venue): boolean => (used.get(v.name) ?? 0) < (v === venue ? v.sides : 1);
-  const lawns = [...VENUES].sort((a, b) => away(a, venue.court[0], venue.court[1]) - away(b, venue.court[0], venue.court[1]));
+  const lawns = VENUES.filter((v) => v.name !== busy).sort((a, b) => away(a, venue.court[0], venue.court[1]) - away(b, venue.court[0], venue.court[1]));
   for (const kind of kinds) {
     const at = lawns.find((v) => v[kind] && room(v));
     if (!at) continue;

@@ -6,7 +6,7 @@ import { mixLevel, type Mix } from "../core/mixer";
 import type { System } from "../core/game";
 import type { Colliders } from "../props/colliders";
 import { speechBeats, type Speech } from "./voiceMath";
-import { airGain, engineTone, rustleGain, smooth, stepInterval, SurfaceMap, tireSqueal, type SurfacePath } from "./playerAudioMath";
+import { airGain, earGain, engineTone, rustleGain, smooth, stepInterval, SurfaceMap, tireSqueal, type SurfacePath } from "./playerAudioMath";
 import type { CarState } from "../vehicles/carPhysics";
 
 const K = CONFIG.audio;
@@ -98,7 +98,7 @@ export class PlayerAudio implements System {
   private left = false;
   private surface: SurfaceMap | null = null;
 
-  constructor(events: EventBus, volume: number, mix: Mix | undefined, private motion: () => Motion, private pos: () => { x: number; z: number }, private colliders: Colliders, private indoors: () => boolean, private car: () => Readonly<CarState> | null = () => null) {
+  constructor(events: EventBus, volume: number, mix: Mix | undefined, private motion: () => Motion, private pos: () => { x: number; y: number; z: number }, private colliders: Colliders, private indoors: () => boolean, private car: () => Readonly<CarState> | null = () => null) {
     this.volume = volume;
     this.mix = mix;
     events.on("settingsChanged", (s) => { this.volume = s.volume; this.mix = s.mix; this.setMaster(); });
@@ -114,7 +114,7 @@ export class PlayerAudio implements System {
       const me = this.pos(), near = 1 - Math.hypot(x - me.x, z - me.z) / CONFIG.lawnGames.soundM;
       if (near > 0) this.bop(false, K.ball, near * (0.4 + 0.6 * hard));
     });
-    events.on("honk", ({ x, z }) => this.honk(x, z));
+    events.on("honk", (at) => this.honk(at));
     events.on("crash", ({ force }) => this.crash(force));
     events.on("scrape", ({ force }) => this.scrape(force));
     const start = () => {
@@ -177,9 +177,9 @@ export class PlayerAudio implements System {
     src.connect(g).connect(this.bus[BANK_BUS[bank]]!); src.start();
   }
 
-  private babble({ text, x, z, seed, dialogue }: GameEvents["speech"]): void {
+  private babble({ text, x, y, z, seed, dialogue }: GameEvents["speech"]): void {
     const ctx = this.ctx, out = this.bus.voices, V = K.voice, here = this.pos();
-    const gain = (dialogue ? V.talkGain : V.gain) * (1 - Math.hypot(x - here.x, z - here.z) / V.hearM);
+    const gain = (dialogue ? V.talkGain : V.gain) * earGain(x - here.x, y - here.y, z - here.z, V.hearM, K.heightSlackM);
     if (!ctx || !out || this.paused || !this.focused || gain <= 0) return;
     const start = scheduleVoice(out, dialogue ?? speechBeats(text, seed), gain, dialogue?.signal);
     if (dialogue && ctx.state === "running") dialogue.elapsed = () => ctx.currentTime - start;
@@ -231,9 +231,9 @@ export class PlayerAudio implements System {
     tone.connect(tg).connect(this.bus.impacts!); tone.start(t); tone.stop(t + B.sec);
   }
 
-  /** Two sawtooth horn notes. Quieter the farther the horn is from you. */
-  private honk(x: number, z: number): void {
-    const ctx = this.ctx, H = K.honk, me = this.pos(), near = 1 - Math.min(1, Math.hypot(x - me.x, z - me.z) / H.range);
+  /** Two sawtooth horn notes. Quieter the farther the horn is from you, above or below included. */
+  private honk({ x, y, z }: GameEvents["honk"]): void {
+    const ctx = this.ctx, H = K.honk, me = this.pos(), near = earGain(x - me.x, y - me.y, z - me.z, H.range, K.heightSlackM);
     if (!ctx || this.paused || !this.focused || near <= 0) return;
     const t = ctx.currentTime, g = ctx.createGain(), lp = ctx.createBiquadFilter(), detune = 0.94 + Math.random() * 0.12;
     lp.type = "lowpass"; lp.frequency.value = 1800;

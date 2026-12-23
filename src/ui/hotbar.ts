@@ -13,6 +13,7 @@ const LEFT_SLOTS = 4; // while the speedometer is up the bar splits after this m
 // While a car is driven the speedometer sits at the bottom center, so the bar parts around it (body.has-speedo, set by the Speedometer, see ui.css).
 export class Hotbar {
   private readonly root = el("div", "u-hud u-hotbar-root", "", uiRoot());
+  readonly dock = el("div", "u-hotbar", "", this.root); // as wide as the bar, so a panel put in it lines up with it
   private readonly slots = new Map<HotbarId, HTMLElement>();
   private readonly caption: HTMLElement;
   private readonly warning: HTMLElement;
@@ -20,7 +21,7 @@ export class Hotbar {
 
   constructor(meteor?: () => void, onSelect?: (id: ModeId) => void, onMap?: () => void) {
     this.root.style.setProperty("--split-sec", `${H.splitSec}s`);
-    const dock = el("div", "u-hotbar", "", this.root);
+    const dock = this.dock;
     this.warning = el("div", "u-hotbar-warn", "", dock);
     this.warning.setAttribute("role", "status");
     this.caption = el("div", "u-hotbar-cap", "", dock); // the mode name floats above the bar and fades out after each pick

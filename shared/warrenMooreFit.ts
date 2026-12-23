@@ -72,7 +72,7 @@ function chimney(u: number, w: number, y: number, top: number): Slab[] {
 }
 
 export const MOORE: Massing = {
-  grid, warrenCourt: "moore", modeledWindows: true, baseH: 1.35, closedEaves: true, bayWidth: 3.15,
+  grid, warrenCourt: "moore", modeledWindows: true, windowShades: true, baseH: 1.35, closedEaves: true, bayWidth: 3.15,
   volumes: [
     // Rice Hall, with the Kirkland Circle bays and the roof returns at both ends.
     gable([75.9, 88.1], [-106.6, -31.9], 21.3, 4.5, "w", riceBands),
@@ -146,7 +146,7 @@ export const MOORE: Massing = {
 };
 
 export const WARREN: Massing = {
-  grid, warrenCourt: "warren", modeledWindows: true, patioTables: COURT_TABLES, baseH: 1.45, closedEaves: true, bayWidth: 3.2,
+  grid, warrenCourt: "warren", modeledWindows: true, windowShades: true, patioTables: COURT_TABLES, baseH: 1.45, closedEaves: true, bayWidth: 3.2,
   volumes: [
     // Delbruck wraps the campus edge; the court's covered walk passes beneath its west return.
     gable([139.7, 222.4], [-43.7, -31.7], 26.1, 5.1, "u", warrenBands),
@@ -241,7 +241,7 @@ export const WARREN: Massing = {
 };
 
 export const KISSAM: Massing = {
-  grid, warrenCourt: "kissam", modeledWindows: true, baseH: 0.45, closedEaves: true, bayWidth: 3.7,
+  grid, warrenCourt: "kissam", modeledWindows: true, windowShades: true, baseH: 0.45, closedEaves: true, bayWidth: 3.7,
   volumes: [
     // Daylight halls with shallow standing-seam roofs and full-height glazed ends.
     { ...gable([120.9, 142.5], [-82.2, -69.1], 14.1, 3.2, "u", [6.9]), smoothRoof: false, gableGlazing: 6, roofColor: "bronze" },

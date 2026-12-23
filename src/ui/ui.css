@@ -40,6 +40,7 @@ body.is-title .u-hud { display: none; }
 .u-gear { pointer-events: auto; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--fg); background: var(--panel); border: 1px solid var(--border-soft); backdrop-filter: blur(12px); cursor: pointer; padding: 0; }
 .u-gear:hover { background: rgba(255, 255, 255, .16); }
 .u-prompt { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; white-space: nowrap; font-size: 15px; color: var(--fg); text-shadow: 0 1px 8px rgba(0, 0, 0, .9); transition: opacity .25s ease, visibility .25s; }
+.u-prompt.low { top: auto; bottom: calc(155px + env(safe-area-inset-bottom)); transform: translateX(-50%); font-weight: 700; } body.is-touch .u-prompt.low { bottom: calc(124px + env(safe-area-inset-bottom)); font-size: 14px; }
 .u-prompt.tappable { pointer-events: auto; cursor: pointer; }
 .u-prompt.out { opacity: 0; visibility: hidden; pointer-events: none; }
 .u-tag-prompt { top: 72%; z-index: 3; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 92vw; } /* above the touch look layer */
@@ -48,7 +49,10 @@ body.is-touch .u-tag-btn { padding: 11px 18px; background: var(--panel); border:
 body.is-touch .u-tag-btn kbd { display: none; }
 @media (orientation: portrait) { body.is-touch .u-tag-prompt { top: 58%; } } /* clears the stick and button arc */
 .u-prompt kbd, .u-prompt .u-elev-btn { font: inherit; font-weight: 700; min-width: 34px; padding: 5px 8px; text-align: center; color: var(--fg); background: var(--panel); border: 1px solid var(--border); border-radius: 8px; corner-shape: squircle; }
-.u-prompt .u-elev-btn { pointer-events: auto; cursor: pointer; }
+.u-elevator { top: 37%; flex-direction: column; text-align: center; max-width: 92vw; }
+.u-elev-floors { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.u-prompt .u-elev-btn:not(:disabled) { pointer-events: auto; cursor: pointer; }
+.u-prompt .u-elev-btn[aria-current="true"] { color: var(--accent-on); background: var(--accent); text-shadow: none; }
 .u-credit { position: absolute; bottom: 8px; right: 12px; font-size: 11px; color: rgba(255, 255, 255, .6); text-shadow: 0 1px 4px rgba(0, 0, 0, .8); }
 .u-ring { --t: 0; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--accent) calc(var(--t) * 360deg), var(--border) 0); }
 .u-ring b { width: 68px; height: 68px; border-radius: 50%; background: var(--bg); display: grid; place-items: center; font-size: 20px; }
@@ -60,7 +64,7 @@ body.is-touch .u-tag-btn kbd { display: none; }
 .u-screen.s-title { background: linear-gradient(180deg, rgba(0, 0, 0, .35), rgba(0, 0, 0, .55)); }
 .u-screen.s-settings, .u-screen.s-account { background: transparent; place-items: start end; padding: 76px 18px 18px; }
 .u-screen.s-character { background: transparent; place-items: center start; padding: 18px; }
-.u-screen.s-map { display: block; background: rgba(8, 10, 14, .3); backdrop-filter: blur(5px) saturate(.85) brightness(.7); -webkit-backdrop-filter: blur(5px) saturate(.85) brightness(.7); } /* the live game stays behind it, blurred */
+.u-screen.s-map { display: block; background: rgba(8, 10, 14, .2); backdrop-filter: blur(18px) saturate(.85) brightness(.8); -webkit-backdrop-filter: blur(18px) saturate(.85) brightness(.8); } /* the live game stays behind it, blurred */
 .u-screen.s-map { animation: u-map-in .24s ease both; }
 .u-screen.u-fadeout { animation: u-map-out .22s ease forwards; pointer-events: none; }
 @keyframes u-map-in { from { opacity: 0; } to { opacity: 1; } }
@@ -151,21 +155,64 @@ body.is-touch .u-tag-btn kbd { display: none; }
 .u-map-race { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); width: 260px; box-sizing: border-box; padding: 14px 16px; border: 1px solid rgba(61, 220, 132, .35); z-index: 2; overflow-y: auto; pointer-events: auto; }
 .u-panel.u-map-race { border-radius: 16px; }
 .u-map-race.shut { width: auto; }
+.u-map-race .u-race-head { margin: 0; }
 .u-race-head { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; font-family: inherit; cursor: pointer; }
-.u-race-head::after { content: "\25B4"; font-size: 14px; } .u-map-race.shut .u-race-head::after { content: "\25BE"; }
+.u-race-head::after { content: "\25B4"; font-size: 14px; flex: none; } .u-map-race.shut .u-race-head::after { content: "\25BE"; }
 .u-map-race[hidden] { display: none; }
 .u-race-run { margin-top: 10px; }
 .u-race-from { font-size: 13px; }
+.u-kick-top { margin: 6px 0; padding: 6px 10px 8px; border: 1px solid rgba(255, 215, 90, .45); border-radius: 8px; } .u-kick-top .u-race-rank { margin-top: 0; font-size: 16px; font-weight: 700; }
 .u-race-me { color: #3ddc84; }
 .u-race-rank span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .u-race-rank span:last-child { white-space: nowrap; }
 @media (max-width: 680px) { .u-map-race { left: max(12px, env(safe-area-inset-left)); } }
 .u-race-rank { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+/* Field goal meter. Corners: the buttons sit in the bottom ones, so the panel's radius is theirs plus the gap. */
+/* No card: a wide see-through fan over the field, then the readout and the keys right above the hotbar. Under the HUD (z 2), so the chat, prompts and hotbar stay on top. */
+.u-kick { position: fixed; left: 50%; bottom: calc(179px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 1; pointer-events: none; } .u-kick[hidden] { display: none; }
+.u-kick svg { display: block; width: 84vw; height: max(120px, calc(60vh - 186px)); opacity: .4; transition: opacity .2s; }
+.u-kick.live svg { opacity: 1; }
+.u-kick path { vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.u-kick-fan { fill: rgba(12, 10, 11, .2); stroke: rgba(255, 255, 255, .22); stroke-width: 1.5; }
+.u-kick, .u-kick-bar, .u-kick-party { --red: #ff5a4d; --orange: #ff9a3c; --yellow: #ffdc4a; --green: #6fe08f; }
+.u-kick-ring { fill-opacity: .24; } .u-kick-ring.red { fill: var(--red); } .u-kick-ring.orange { fill: var(--orange); } .u-kick-ring.yellow { fill: var(--yellow); } .u-kick-ring.green { fill: var(--green); fill-opacity: .3; }
+.u-kick-ring.perfect { fill: #fff; fill-opacity: .5; }
+.u-kick-needle { stroke: #fff; stroke-width: 5; } .u-kick-needle.edge { stroke: rgba(0, 0, 0, .75); stroke-width: 10; }
+.u-kick-party { position: fixed; left: 50%; top: 30%; z-index: 2; pointer-events: none; }
+.u-kick-party b { position: absolute; transform: translate(-50%, -50%); font-size: clamp(44px, 8vw, 120px); font-weight: 900; color: var(--yellow); text-shadow: 0 0 4px #000, 0 4px 24px rgba(0, 0, 0, .7); animation: u-kick-stamp 2.1s cubic-bezier(.2, 1.4, .4, 1) forwards; }
+.u-kick-party.calm b { animation-name: u-kick-fade; }
+.u-kick-party i { position: absolute; width: 10px; height: 16px; border-radius: 2px; background: hsl(var(--hue) 90% 62%); animation: u-kick-confetti 2.1s cubic-bezier(.1, .7, .4, 1) forwards; }
+@keyframes u-kick-stamp { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.4) rotate(-8deg); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-4deg); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1) rotate(-4deg); } }
+@keyframes u-kick-fade { 0%, 100% { opacity: 0; } 10%, 80% { opacity: 1; } }
+@keyframes u-kick-confetti { 0% { transform: none; opacity: 1; } 55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--spin)); } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 22vh)) rotate(calc(var(--spin) * 1.6)); } }
+body.is-touch .u-kick { z-index: 3; bottom: calc(190px + env(safe-area-inset-bottom)); } body.is-touch .u-kick svg { width: 92vw; height: 38vh; }
+@media (orientation: portrait) { body.is-touch:has(.u-kick:not([hidden])) .u-tbtn:not(.big) { visibility: hidden; } } /* aiming takes only the stick and JUMP, the rest would cover the meter */
+/* Disc golf: a long bar on top of the hotbar, as wide as it. It sits in .u-hotbar. */
+.u-panel.u-disc { --r-in: 10px; --gap: 8px; position: absolute; left: 4px; right: 4px; bottom: calc(100% - 14px); box-sizing: border-box; display: grid; grid-template-columns: 1fr minmax(0, 1.5fr) 1fr; align-items: center; gap: 10px; padding: var(--gap); border-radius: calc(var(--r-in) + var(--gap)); background: rgba(30, 25, 24, .36); box-shadow: none; text-shadow: 0 1px 4px rgba(0, 0, 0, .8); }
+.u-panel.u-disc[hidden] { display: none; }
+.u-disc-side { display: flex; align-items: center; gap: 8px; } .u-disc-side.right { flex-direction: column; align-items: flex-end; gap: 0; padding-right: 4px; white-space: nowrap; }
+.u-disc-mid { text-align: center; }
+.u-disc-title { text-wrap: balance; font-size: 14px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
+.u-disc[data-tone="good"] .u-disc-title { color: var(--success); } .u-disc[data-tone="bad"] .u-disc-title { color: var(--warn); }
+.u-disc svg { flex: none; width: 48px; height: 28px; } .u-disc svg, .u-disc-bar { opacity: .55; transition: opacity .15s; } .u-disc.live svg, .u-disc.live .u-disc-bar { opacity: 1; }
+.u-disc-plate { fill: var(--warn); stroke: rgba(0, 0, 0, .5); stroke-width: 1; } .u-disc-way { fill: none; stroke: var(--fg); stroke-width: 2.5; stroke-linecap: round; }
+.u-disc-bar { height: 12px; margin-top: 6px; padding: 2px; border-radius: 6px; background: rgba(255, 255, 255, .22); box-sizing: border-box; }
+.u-disc-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--success), var(--warn) 70%, var(--danger)); clip-path: inset(0 100% 0 0 round 4px); }
+.u-disc-score { display: flex; align-items: baseline; gap: 6px; font-size: 11px; color: var(--fg-2); font-variant-numeric: tabular-nums; } .u-disc-score b { font-size: 26px; line-height: 1; font-weight: 800; color: var(--fg); }
+.u-disc-text { margin-top: 3px; font-size: 11px; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.u-disc .u-btn { pointer-events: auto; width: auto; display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 12px; border-radius: var(--r-in); }
+.u-hotbar:has(.u-disc:not([hidden])) .u-hotbar-warn { bottom: calc(100% + 76px); } .u-hotbar:has(.u-disc:not([hidden])) .u-hotbar-cap { visibility: hidden; }
+body.is-touch .u-disc { gap: 6px; } body.is-touch .u-disc kbd { display: none; } body.is-touch .u-panel.u-disc { bottom: calc(100% + 4px); left: 2px; right: 2px; } body.is-touch .u-disc .u-btn { padding: 10px 9px; }
+body.is-touch .u-disc-title { font-size: 12px; } body.is-touch .u-disc svg { width: 40px; height: 24px; } body.is-touch .u-disc-text, body.is-touch .u-disc-score { font-size: 10px; } body.is-touch .u-disc-score b { font-size: 22px; }
+/* Field goals: the disc golf bar with two keys on the left and the call where the power is. */
+.u-panel.u-kick-bar { grid-template-columns: 164px minmax(0, 1fr) 164px; min-height: 62px; background: var(--panel); } /* darker than the disc golf bar, to read over a white yard line */ .u-kick-bar .u-disc-title { font-size: 18px; }
+.u-kick-bar[data-tone="red"] .u-disc-title { color: var(--red); } .u-kick-bar[data-tone="orange"] .u-disc-title { color: var(--orange); } .u-kick-bar[data-tone="yellow"] .u-disc-title { color: var(--yellow); } .u-kick-bar[data-tone="perfect"] .u-disc-title { color: var(--yellow); } .u-kick-bar[data-tone="green"] .u-disc-title { color: var(--green); } .u-kick-bar[data-tone="bad"] .u-disc-title { color: var(--fg); }
+body.is-touch .u-panel.u-kick-bar { grid-template-columns: auto minmax(0, 1fr) auto; } body.is-touch .u-kick-bar .u-disc-title { font-size: 14px; }
 body.is-touch .u-race { top: calc(56px + env(safe-area-inset-top)); padding: 4px 12px 6px; } body.is-touch .u-race-time { font-size: 22px; } body.is-touch .u-race-row kbd { display: none; }
 body.is-touch .u-map-race { width: 180px; padding: 8px 10px; font-size: 12px; } body.is-touch .u-map-race.shut { width: auto; } body.is-touch .u-race-head { min-height: 32px; }
 .u-map-key { padding: 14px 16px; pointer-events: auto; }
 .u-map-close, .u-mapfull .u-online { pointer-events: auto; }
 .u-map-title { margin: 0 0 8px; font-size: 18px; color: var(--fg); }
-.u-map-legend { display: flex; flex-direction: column; gap: 7px; font-size: 12px; color: var(--fg-2); }
+.u-map-legend { display: grid; grid-template-columns: auto auto; gap: 7px 14px; font-size: 12px; color: var(--fg-2); }
 .u-lg { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .u-lg-i { display: inline-block; width: 14px; height: 14px; position: relative; flex: none; }
 .u-lg-i.arrow { background: #fff; clip-path: polygon(50% 0, 100% 100%, 50% 72%, 0 100%); }
@@ -175,6 +222,7 @@ body.is-touch .u-map-race { width: 180px; padding: 8px 10px; font-size: 12px; } 
 .u-lg-i.diamond { background: #ffd75a; border: 1.5px solid #111; transform: rotate(45deg) scale(.7); }
 .u-lg-i.reticle { border: 2px solid #ffd75a; border-width: 2px 0 0 2px; width: 12px; height: 12px; margin: 0 1px; box-shadow: 8px 8px 0 -2px #ffd75a; }
 .u-lg-i.route { height: 3px; top: 5px; background: #ffc933; border-radius: 2px; box-shadow: 0 0 0 1.5px #5a3d00; }
+.u-lg-i.ring { border: 2px solid; border-radius: 50%; width: 12px; height: 12px; margin: 0 1px; }
 .u-lg-i.park { background: #2d3b2c; border: 1px solid #6a7d68; }
 .u-lg-i.building { background: #4a4e56; border: 1px solid #80858e; }
 .u-lg-i.road { height: 4px; top: 5px; background: #a4a7ad; border-radius: 2px; }
@@ -312,6 +360,8 @@ body.is-touch .u-discover { top: calc(70px + env(safe-area-inset-top)); }
   body.is-touch .u-tpad { --b: 50px; --j: 68px; --r: 104px; }
   body.is-touch .u-tbtn { font-size: 10px; }
   body.is-touch .u-tbtn.big { font-size: 11px; }
+  body.is-touch:has(.u-disc:not([hidden])) .u-tstick { bottom: calc(126px + env(safe-area-inset-bottom)); } body.is-touch:has(.u-disc:not([hidden])) .u-tpad { bottom: calc(164px + env(safe-area-inset-bottom)); } /* above the disc golf bar */
+  body.is-touch:has(.u-kick-bar:not([hidden])) .u-tstick { bottom: calc(150px + env(safe-area-inset-bottom)); } body.is-touch:has(.u-kick-bar:not([hidden])) .u-tpad { bottom: calc(192px + env(safe-area-inset-bottom)); } /* and above the tee up line over the field goal one */
   .u-map-hints { display: none; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
@@ -320,6 +370,7 @@ body.is-touch .u-discover { top: calc(70px + env(safe-area-inset-top)); }
   .u-tstick { width: 132px; height: 132px; } .u-tbase { width: 100px; height: 100px; } .u-tknob { width: 44px; height: 44px; }
   body.is-touch .u-tpad { --b: 48px; --j: 66px; --r: 100px; bottom: calc(70px + env(safe-area-inset-bottom)); } /* the hotbar is in the middle here, so the pad and stick can sit lower */
   body.is-touch .u-tstick { bottom: calc(24px + env(safe-area-inset-bottom)); }
+  body.is-touch .u-kick { bottom: calc(128px + env(safe-area-inset-bottom)); } body.is-touch .u-kick svg { width: 62vw; height: calc(100vh - 200px); }
   .u-map-hints { display: none; }
 }
 .u-fade { position: absolute; inset: 0; z-index: 100; background: #000; pointer-events: none; transition: opacity .25s ease; } .u-fade.out { opacity: 0; }
@@ -332,8 +383,9 @@ body.is-touch .u-discover { top: calc(70px + env(safe-area-inset-top)); }
 /* Who is online (multiplayer), shown beside the full map */
 .u-mapbody { display: flex; gap: 12px; align-items: flex-start; }
 .u-online { min-width: 130px; max-width: 200px; padding: 10px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--border-soft); font-size: 12px; text-align: left; }
-.u-online-head { font-size: 11px; letter-spacing: .04em; color: var(--fg-2); margin-bottom: 4px; }
-.u-online-row { color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-online-row { display: block; box-sizing: border-box; padding: 2px 6px; margin: 0 -6px; width: calc(100% + 12px); border: 0; border-radius: 6px; background: none; font: inherit; text-align: left; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.u-online-row:hover { background: rgba(255, 255, 255, .1); }
+.u-online-row:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .u-online-row i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; }
 .u-online-row.you { color: var(--fg-2); }
 
@@ -744,7 +796,6 @@ body.is-touch .u-meteor-notice { top: calc(56px + env(safe-area-inset-top)); bot
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
   }
-  .u-online-head { font-size: 9.5px; margin-bottom: 3px; }
   .u-online-row i { width: 7px; height: 7px; margin-right: 5px; }
   .u-panel.u-map-foot {
     right: max(12px, env(safe-area-inset-right));
@@ -928,3 +979,18 @@ body.is-title .u-speaker { display: none; }
   #ui .u-char .u-foot .u-btn { padding: 10px 4px; }
 }
 body.is-touch #ui:has(> .s-character:not([hidden])) :is(.u-touch, .u-hud) { display: none; } /* opened from the game, its buttons would sit around the character */
+
+/* Basketball shot meter (src/ui/shotMeter.ts): a ring by the crosshair and the tag on the hoop. */
+.u-shot { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.u-shot > * { position: absolute; left: 0; top: 0; }
+.u-shot[hidden], .u-shot > [hidden] { display: none; }
+.u-shot svg { filter: drop-shadow(0 0 2px rgba(0, 0, 0, .6)); }
+.u-shot circle { fill: none; }
+.u-shot .back { stroke: rgba(10, 10, 12, .5); }
+.u-shot .green { stroke: #3ddc84; }
+.u-shot .fill { stroke: #fff; stroke-opacity: .85; }
+.u-shot .fill.good { stroke: #b8ffd6; stroke-opacity: 1; } .u-shot .fill.bad { stroke: #ff8a65; }
+.u-shot-hoop { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #3ddc84; background: rgba(10, 10, 12, .6); color: #fff; font-size: 14px; font-weight: 900; }
+.u-shot-hoop.fire { border-color: #ff9d3c; background: rgba(160, 50, 0, .8); }
+/* The basketball bar is the disc golf one without a meter. */
+.u-hoop-bar .u-disc-title { font-size: 18px; } body.is-touch .u-hoop-bar .u-disc-title { font-size: 14px; }

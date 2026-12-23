@@ -73,18 +73,23 @@ export class Hud implements System {
     const promptKey = el("kbd", "", "E", this.prompt);
     this.prompt.appendChild(promptText);
     this.root.appendChild(this.prompt);
-    let door = "", ride = "", seat = "", talk = "", race = "", play = "", talking = false, info = false;
+    let door = "", ride = "", seat = "", talk = "", race = "", activity = "", feed = "", talking = false, info = false, kicking = false, discs = false;
     const showPrompt = (): void => {
       const sit = talking ? "" : talk || seat; // someone to talk to wins E over a free seat
-      const text = race || play || (info ? sit || ride || door : door || sit || ride); // standing in the race ring or beside a lawn game wins E // a door in reach wins E, unless it has nothing to press
-      promptKey.hidden = info && !sit && !ride && !race && !play;
+      // In the order E is read: the race ring, a door in reach (unless it has nothing to press), a sports activity, then seats and rides.
+      const text = race || (kicking || discs ? activity : (info ? activity || sit || ride || door : door || activity || sit || ride) || feed);
+      this.prompt.classList.toggle("low", kicking); // over the field goal bar, whose Pick button has the key
+      promptKey.hidden = kicking || info && !!door && !sit && !ride && !race && !activity;
       if (text) promptText.textContent = text;
       this.prompt.classList.toggle("out", !text);
       this.prompt.classList.toggle("tappable", !!text && !promptKey.hidden);
     };
     this.prompt.onpointerdown = (e) => { if (this.prompt.classList.contains("tappable")) e.stopPropagation(); };
     this.prompt.onclick = () => { if (this.prompt.classList.contains("tappable")) tapKey("KeyE"); };
-    const menu = el("div", "u-prompt out", "", this.root);
+    const menu = el("div", "u-prompt u-elevator out", "", this.root);
+    const liftStatus = el("div", "", "", menu);
+    liftStatus.setAttribute("role", "status");
+    const liftFloors = el("div", "u-elev-floors", "", menu);
     const fade = el("div", "u-fade out", "", this.root);
     this.showHints = (list) => {
       this.hintShown = hintId(list);
@@ -118,16 +123,23 @@ export class Hud implements System {
       events.on("furniturePrompt", ({ text }) => { seat = text; showPrompt(); }),
       events.on("talkPrompt", ({ text, talking: on }) => { talk = text; talking = !!on; showPrompt(); }),
       events.on("racePrompt", ({ text }) => { race = text; showPrompt(); }),
-      events.on("gamePrompt", ({ text }) => { play = text; showPrompt(); }),
+      events.on("activityPrompt", ({ text }) => { activity = text; showPrompt(); }),
+      events.on("kickView", ({ view }) => { if (kicking !== !!view) { kicking = !!view; showPrompt(); } }), // the kicker has E
+      events.on("discView", ({ view }) => { if (discs !== !!view) { discs = !!view; showPrompt(); } }), // and so does whoever has the disc
+      events.on("feedPrompt", ({ text }) => { feed = text; showPrompt(); }),
       events.on("ridePrompt", ({ text }) => { ride = text; showPrompt(); }),
-      events.on("elevatorMenu", ({ floors }) => {
-        if (floors.length) {
-          menu.replaceChildren(el("span", "", "Floor"));
+      events.on("elevatorMenu", ({ floors, current, destination }) => {
+        if (current !== undefined) {
+          liftStatus.textContent = destination ? `Floor ${current} · To ${destination}` : `Floor ${current}`;
+          liftFloors.replaceChildren();
           for (const f of floors) {
-            const b = el("button", "u-elev-btn", f, menu);
+            const b = el("button", "u-elev-btn", f, liftFloors);
             b.type = "button";
+            b.disabled = f === current || destination !== undefined;
+            b.setAttribute("aria-label", `Floor ${f}`);
+            if (f === current) b.setAttribute("aria-current", "true");
             b.onpointerdown = (e) => e.stopPropagation();
-            b.onclick = () => { tapKey(f === "B" ? "KeyB" : `Digit${f}`); b.blur(); };
+            b.onclick = () => events.emit("elevatorSelect", { floor: f });
           }
         }
         menu.classList.toggle("out", !floors.length);

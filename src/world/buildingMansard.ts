@@ -2,7 +2,7 @@
 import { CONFIG } from "../core/config";
 import type { MansardDormer, TurretRoof } from "../../shared/buildingSpecs";
 import { featureWindowFace } from "./buildingCollegiate";
-import type { GablePlan, MeshData, Pt, V } from "./buildingGeometry";
+import { addWallFace, type GablePlan, type MeshData, type Pt, type V, type WallFinish } from "./buildingGeometry";
 import { face } from "./buildingMasonry";
 
 const M = CONFIG.massing;
@@ -47,7 +47,7 @@ export function addTurretRoof(m: MeshData, ring: readonly Pt[], eaveY: number, t
  * copper deck. With ends false the two ends along the plan axis have no slope: the end wall carries on up as a brick trapezoid
  * (Benson's west end against Old Central).
  */
-export function addMansardRoof(m: MeshData, p: GablePlan, eaveY: number, s: MansardStyle): void {
+export function addMansardRoof(m: MeshData, p: GablePlan, eaveY: number, s: MansardStyle, finish?: WallFinish): void {
   const px = -p.az, pz = p.ax, over = K.overhang;
   const at = (along: number, across: number, y: number): V => [p.cx + p.ax * along + px * across, y, p.cz + p.az * along + pz * across];
   const L = s.ends ? p.half + over : p.half, W = p.halfAcross + over;
@@ -67,7 +67,11 @@ export function addMansardRoof(m: MeshData, p: GablePlan, eaveY: number, s: Mans
   for (const t of [-1, 1]) put([at(-L, t * W, eaveY), at(L, t * W, eaveY), at(Lt, t * Wt, top), at(-Lt, t * Wt, top)], s.slope);
   for (const e of [-1, 1]) {
     if (s.ends) put([at(e * L, -W, eaveY), at(e * L, W, eaveY), at(e * Lt, Wt, top), at(e * Lt, -Wt, top)], s.slope);
-    else put([at(e * L, -W, eaveY), at(e * L, W, eaveY), at(e * L, Wt, top), at(e * L, -Wt, top)], s.end);
+    else {
+      const points = [at(e * L, -W, eaveY), at(e * L, W, eaveY), at(e * L, Wt, top), at(e * L, -Wt, top)];
+      if (finish) addWallFace(finish, points, normalOf(points, p.cx, p.cz));
+      else put(points, s.end);
+    }
   }
   // Deck and its standing seams along the plan axis.
   put([at(-Lt, -Wt, top), at(Lt, -Wt, top), at(Lt, Wt, top), at(-Lt, Wt, top)], s.deck);

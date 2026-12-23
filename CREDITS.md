@@ -23,7 +23,8 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 | Rothschild College exterior model and procedural brick, slate and glazing | Original game geometry and materials, with Vanderbilt floor-plan sheets, OpenStreetMap, USGS LiDAR and exterior imagery used for study | Project source |
 | Rothschild College study imagery (local reference archive) | Google Maps, Vanderbilt University, David M. Schwarz Architects, HASTINGS Architecture, Hall + Merrick + McCaugherty, Layton Construction | Respective source rights |
 | Ingram Commons residence houses and Commons Center exteriors | Original game geometry and procedural masonry, with the supplied residence plans, OpenStreetMap and USGS LiDAR used for study | Project source |
-| Ingram Commons study imagery (local reference archive) | Vanderbilt University Housing, Vanderbilt University on YouTube, Google Maps and Street View, Hardaway Construction, SimmonsSTUDIO | Respective source rights |
+| Ingram Commons grounds and seated bronze (`src/world/ingramStatue.ts`) | Original procedural geometry, stylized with no likeness, after Bruce Wolfe's 2012 sculpture. Traced from aerials used for study | Project source |
+| Ingram Commons study imagery (local reference archive) | Vanderbilt University Housing, Vanderbilt News, VUMC News, Google Earth, Vanderbilt University on YouTube, Google Maps and Street View, Hardaway Construction, SimmonsSTUDIO | Respective source rights |
 | Wyatt Center, Commons Center west elevation and Peabody perimeter exteriors | Original game geometry and procedural brick, stone, glass and roof materials, with OpenStreetMap, USGS LiDAR and reference photography used for study | Project source |
 | Wyatt and Peabody perimeter study imagery (local reference archive) | Google Maps and Street View, Vanderbilt University, Hardaway Construction, BAUER ASKEW Architecture, Centric Architecture, cmh2315fl on Flickr, and Wikimedia Commons | Respective source rights |
 | Highland Quad exterior models and procedural materials (Morgan, Lewis, Chaffin A-F, Mayfield A-E) | Original game geometry and materials, fitted with Vanderbilt plans, OpenStreetMap, USGS LiDAR and exterior imagery | Project source |
@@ -79,6 +80,7 @@ Peabody bridge name band and V medallion are an original rendering of the instal
 Mayfield lodge interiors (all 20 lodges, two floors each) use original procedural geometry and drawn colors. The room layout, wall positions and room sizes are traced from the Mayfield C level 1 and level 2 floor plans supplied by the project owner, and the bedroom and stair furnishing follows two photographs the owner took inside a lodge. Room sizes are cross-checked against Vanderbilt's [Mayfield Place housing page](https://www.vanderbilt.edu/student-affairs/housing/) and an admissions blog post on Mayfield rooms. The plans and photographs remain with their owners and are not distributed in the game. Blocks A, B, D and E reuse the block C lodge layout, because no plans for them were available.
 
 - Cylinder in a Prism (src/world/cylinderInPrism.ts): original procedural geometry, no external asset. Inspired by the 1980 bronze sculpture by Virginio Ferrari at Vanderbilt. Approximate massing, not a scan.
+- Harold Stirling Vanderbilt statue (src/world/buttrickStatueGeometry.ts, src/world/buttrickStatue.ts): original procedural geometry and a drawn granite texture, no external asset. Inspired by the 1965 bronze by Joseph Kiselewski east of Buttrick Hall. An April 2024 Google Maps user photo was a private visual reference only and is not distributed. Generic face, not a scan.
 - Condition of Man (src/world/conditionOfManGeometry.ts, src/world/conditionOfManStatue.ts): original procedural geometry, no external asset. Inspired by the 1998 bronze sculpture between Calhoun, Garland and Benson at Vanderbilt. Stylized, faceless figures, not a scan.
 
 Cuninggim Center, K.C. Potter Center, Cumberland House, 2304G and 2304I Vanderbilt Place use original geometry and drawn colors. Google Earth, Google Street View and one Vanderbilt library photograph were used as private visual reference only. Reference imagery is not distributed in the game.
@@ -123,6 +125,12 @@ Original procedural geometry and glass shader for the project. Campus map and he
 
 public/news/*.jpg are screenshots of this game, taken in the project's own build. The scenes use the project's original geometry. Meteor, Roth dining hall, Alumni Cafe and web swing, December 2026. No outside imagery.
 
+## Stevenson Center library court and Chemistry fronts
+
+Original procedural geometry and colors for this project, based on two owner-supplied walkthrough videos (December 2026) used with permission for this game. The source media remain private. The court includes a simplified study of Kasra Paydavousi's *Ascension*, a cast bronze from 2000 on the stair drum, with plain figures and no likeness.
+
+Medical center buildings (Vanderbilt University Hospital, The Vanderbilt Clinic, Light Hall, Robinson and Preston Research Buildings, Medical Center East, Medical Arts, the VA Medical Center, Children's Hospital and a brick office on the west edge) use original procedural geometry and existing game materials under the project license. Google Earth views of October 2025, VUMC Reporter photographs and USGS roof heights served as visual and dimensional references only. No reference imagery is embedded in the game. The labelled map in docs/images/medical-center-map.png is drawn from OpenStreetMap footprints (ODbL, OpenStreetMap contributors).
+
 ## Campus conversations
 
 The branching dialogue is original project writing. Campus vocabulary and everyday topics draw on [Vanderbilt's student blog](https://admissions.vanderbilt.edu/insidedores/2017/08/vandy-lingo-101/), [The Vanderbilt Hustler's campus dining coverage](https://vanderbilthustler.com/2024/10/09/sak-what-went-wrong-with-campus-dining/), and public student discussions about [housing and residential colleges](https://www.reddit.com/r/Vanderbilt/comments/1orvo6n/) and [dining halls](https://www.reddit.com/r/Vanderbilt/comments/1tm4drg/how_are_our_dining_halls/).
@@ -130,3 +138,19 @@ The branching dialogue is original project writing. Campus vocabulary and everyd
 Selected references for faculty dialogue include [Vanderbilt's conversation and memory project](https://news.vanderbilt.edu/2025/11/07/vanderbilt-peabody-faculty-receive-nsf-grant-to-study-how-conversation-shapes-memory-with-applications-for-ai-and-education/), [Peabody's child development research](https://news.vanderbilt.edu/2025/05/13/peabodys-federally-funded-research-building-knowledge-to-help-children-and-families-thrive/), [Vanderbilt's computational systems biology center](https://news.vanderbilt.edu/2025/01/16/new-center-at-vanderbilt-applies-advanced-technology-to-biological-research/), [Vanderbilt's native meadow and student research](https://news.vanderbilt.edu/2025/11/04/all-hands-on/), and [Vanderbilt Nursing's health equity initiative](https://news.vanderbilt.edu/2024/04/29/vusn-matching-program-to-inspire-philanthropy-drive-research-and-work-to-ease-health-inequities/).
 
 Other references include [the Mersenne prime announcement](https://www.mersenne.org/primes/press/M136279841.html), [Vanderbilt's recognition of mathematical work on relativity](https://news.vanderbilt.edu/2025/09/03/fall-faculty-assembly-reveals-grow-with-vanderbilt-as-guiding-theme-for-academic-year/), [MIT's research on Roman concrete](https://news.mit.edu/2023/roman-concrete-durability-lime-casts-0106), [the FDA's 2023 therapy approvals](https://www.fda.gov/news-events/press-announcements/fda-approves-first-gene-therapies-treat-patients-sickle-cell-disease), [the FTC's fake reviews rule](https://www.ftc.gov/news-events/news/press-releases/2024/08/federal-trade-commission-announces-final-rule-banning-fake-reviews-testimonials), [the National Archives' account of the Exeter Declaration](https://www.nationalarchives.gov.uk/explore-the-collection/stories/the-american-privateer-and-the-secret-copy-of-the-declaration-of-independence/), and [the American Folklife Center's 2024 review](https://blogs.loc.gov/folklife/2025/01/the-american-folklife-center-2024-year-in-review/).
+
+## Centennial Park
+
+Original procedural geometry, figures and materials under the project license. Google Maps photos and satellite view, Google Earth and OpenStreetMap served as visual and position reference and are not shipped. OpenStreetMap data is used under the license listed above. Sources by landmark: docs/centennial-park.md.
+
+## Field goal football and tee
+
+Original procedural geometry, colors and kick animation for this project, under the project license. No outside assets.
+
+## Disc golf
+
+Original procedural disc and targets, with original animation, flight physics and synthesized sounds, under the project license. No outside assets.
+
+## Basketball hoops and ball
+
+Original procedural hoop, net and ball, with original animation and physics, under the project license. Court outlines are from OpenStreetMap. Hoop positions at the park and the Rec Center were read from aerial photos, which are not shipped.

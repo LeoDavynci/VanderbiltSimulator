@@ -36,6 +36,9 @@ export class ModeSwitch implements System {
     this.transition = new ModeTransition({ walker, rides, drone, fx: this.fx, events, warn: (text) => this.view.warn(text), allowed: () => !this.blocked });
   }
 
+  /** Where a panel that sits on the hotbar goes. */
+  get dock(): HTMLElement { return this.view.dock; }
+
   private get droneUp(): boolean { return this.drone()?.active ?? false; }
 
   /** A switch is playing, or the drone is lifting off or setting down beside the player. Presses wait for it to finish. */

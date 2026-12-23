@@ -42,6 +42,7 @@ export { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 export { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 export { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 export { SubMesh } from "@babylonjs/core/Meshes/subMesh.js";
+export { TrailMesh } from "@babylonjs/core/Meshes/trailMesh.js";
 export { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 export { ParticleSystem } from "@babylonjs/core/Particles/particleSystem.js";
 export { PostProcess } from "@babylonjs/core/PostProcesses/postProcess.js";

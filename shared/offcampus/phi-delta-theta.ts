@@ -275,25 +275,8 @@ for (const [u, w] of [
   pier(u, w, 1.38, 0.6, 0.6, 1.97);
   box(u, w, 3.35, 0.7, 0.7, 0.12, "stone");
 }
-// Backboard and basket on the east end, visible beyond the west gate in IMG_6101.
-box(-462.56, 42.74, court, 0.13, 0.13, 3.7, "iron");
-box(-462.96, 42.74, 4.47, 0.91, 0.1, 0.12, "iron");
-box(-463.38, 42.74, 3.9, 0.1, 1.81, 1.09, "white");
-box(-463.44, 42.74, 3.97, 0.04, 1.66, 0.95, "slate");
-for (const s of [-1, 1]) {
-  box(-463.47, 42.74 + s * 0.29, 4.14, 0.04, 0.04, 0.43);
-  box(-463.47, 42.74, 4.34 + s * 0.21, 0.04, 0.61, 0.04);
-}
-const rim = (j: number, r: number, y: number): [number, number, number] => [
-  -463.76 + r * Math.cos((j * Math.PI) / 8),
-  42.74 + r * Math.sin((j * Math.PI) / 8),
-  y,
-];
-for (let j = 0; j < 16; j++) {
-  beam(rim(j, 0.24, 4.14), rim(j + 1, 0.24, 4.14), 0.034, "terracotta");
-  if (j % 2 === 0)
-    beam(rim(j, 0.24, 4.14), rim(j + 1, 0.15, 3.79), 0.017, "white");
-}
+// Basket on the east end, visible beyond the west gate in IMG_6101.
+// The hoop itself is the shared playable one, placed in shared/basketballHoops.ts.
 const shrubs: NonNullable<Massing["shrubs"]> = [];
 for (let i = 0; i < 12; i++)
   shrubs.push({ u: -478.6 + i * 1.12, w: 50.04, size: [1.24, 1.71, 1.21] });

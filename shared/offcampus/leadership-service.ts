@@ -314,6 +314,7 @@ for (const w of [118, 119.1, 120.2, 121.3])
   shrubs.push({ u: -328.67, w, size: [0.84, 0.78, 1] });
 // A separate raised yard between the service wing and the AEPi wall.
 // The west gate is visible in IMG_6036. Hoop spacing is estimated.
+// The hoop itself is the shared playable one, placed in shared/basketballHoops.ts.
 const mid = -337.45,
   centreW = 100.25;
 box(mid, centreW, -1.65, 15.5, 6.3, 1.65 + courtY - datum - 0.12, "brick");
@@ -343,13 +344,6 @@ for (const w of [97.48, 103.02])
   box(mid, w, deck + 0.004, 13.2, 0.055, 0.013, "white");
 box(mid, centreW, deck + 0.004, 0.055, 5.54, 0.013, "white");
 for (const s of [-1, 1]) {
-  const pole = mid + s * 7.1,
-    board = pole - s * 0.78,
-    rim = board - s * 0.31;
-  box(pole, centreW, deck, 0.13, 0.13, 3.45, "iron");
-  box(pole - s * 0.39, centreW, deck + 3.29, 0.82, 0.1, 0.11, "iron");
-  box(board, centreW, deck + 2.88, 0.075, 1.78, 1.04, "towerGlassPale");
-  box(board - s * 0.08, centreW, deck + 3.02, 0.2, 0.13, 0.06, "terracotta");
   box(mid + s * 6.6, centreW, deck + 0.004, 0.055, 5.54, 0.013, "white");
   box(mid + s * 3.15, centreW, deck + 0.004, 0.055, 2.6, 0.013, "white");
   for (const t of [-1, 1]) {
@@ -362,33 +356,6 @@ for (const s of [-1, 1]) {
       0.013,
       "white",
     );
-    box(board, centreW + t * 0.88, deck + 2.88, 0.09, 0.046, 1.04, "iron");
-    box(board, centreW, deck + 3.38 + t * 0.51, 0.09, 1.79, 0.045, "iron");
-  }
-  function point(i: number, r: number, h: number): [number, number, number] {
-    const angle = (i * Math.PI) / 8;
-    return [
-      rim + r * Math.cos(angle),
-      centreW + r * Math.sin(angle),
-      courtY + h,
-    ];
-  }
-  for (let i = 0; i < 16; i++) {
-    beams.push({
-      from: point(i, 0.23, 3.05),
-      to: point(i + 1, 0.23, 3.05),
-      width: 0.035,
-      depth: 0.035,
-      tone: "terracotta",
-    });
-    if (i % 2 === 0)
-      beams.push({
-        from: point(i, 0.23, 3.05),
-        to: point(i + 1, 0.15, 2.67),
-        width: 0.016,
-        depth: 0.016,
-        tone: "white",
-      });
   }
 }
 export const LEADERSHIP_SERVICE: Override = {

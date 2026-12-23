@@ -9,6 +9,7 @@ import { inArea } from "../../src/world/groundCover";
 import { KISSAM_FRONT_BENCHES, KISSAM_FRONT_PAVING, KISSAM_GRID, inKissamFront } from "../../shared/kissamFrontFit";
 import { pavementLift } from "../../src/world/buildingPaving";
 import { inPlayZone } from "../../shared/playZone";
+import { offCommonsWalks } from "./commonsTrees";
 import { moveOntoLawn } from "./lawn";
 import { isGone, mergeInventory, type InventoryTree, type TreeOut } from "./inventory";
 
@@ -94,7 +95,7 @@ if (process.argv[1]?.endsWith("trees.ts")) {
   const { margin, maxMove, step } = CONFIG.trees.lawn, { soft, onPaving } = softGround();
   const moved = moveOntoLawn(merged, soft, margin, maxMove, step);
   // A trunk still on a fitted patio or deck has no lawn close enough, so it goes. Plain sidewalk trees stay.
-  const trees = moved.filter((t) => !onPaving(t.x, t.z));
+  const trees = offCommonsWalks(moved.filter((t) => !onPaving(t.x, t.z)));
   console.log(`${moved.filter((t, i) => t !== merged[i]).length} trees moved onto lawn, ${moved.length - trees.length} removed from patios`);
   const benches = osmToBenches(JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements).filter(({ x, z }) => !inKissamFront(x, z));
   const lift = pavementLift(KISSAM_FRONT_PAVING[0]!);

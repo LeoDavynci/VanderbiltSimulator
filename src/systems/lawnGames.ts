@@ -26,8 +26,8 @@ const START = ["Six people have decided class is optional.", "Somebody brought a
 const CLEAR = ["Everyone remembered a deadline.", "The net owner has gone home.", "They have all gone to get smoothies."];
 
 /** What the games need to know about the world. */
-export interface LawnWorld { heightAt: (x: number, z: number) => number; sky: () => Sky; hour: () => number; playing: () => boolean }
-interface SideRun { game: SideGame; frame: Frame; first: number; spin: number; last: { x: number; z: number }; yaw: number }
+export interface LawnWorld { heightAt: (x: number, z: number) => number; sky: () => Sky; hour: () => number; playing: () => boolean; busyLawn: () => string | null } // busyLawn: taken by disc golf
+interface SideRun { game: SideGame; venue: string; frame: Frame; first: number; spin: number; last: { x: number; z: number }; yaw: number }
 interface Session { venue: Venue; frame: Frame; sim: VolleySim; sides: SideRun[]; left: number; grow: number; closing: boolean }
 
 export class LawnGames implements System {
@@ -49,12 +49,19 @@ export class LawnGames implements System {
   private rig!: Avatar;
   private nodes: TransformNode[] = [];
   private props!: LawnGameProps;
-  private readonly circles: Circle[] = Array.from({ length: PEOPLE + Math.ceil((V.width + 2 * G.props.postOut) / (G.netR * 2)) + 1 }, () => ({ x: 0, z: 0, r: G.bodyR, y0: 0, h: 1.8 }));
+  private readonly bodies: Circle[] = Array.from({ length: PEOPLE }, () => ({ x: 0, z: 0, r: G.bodyR, y0: 0, h: 1.8 }));
+  private readonly net: Circle[] = Array.from({ length: Math.ceil((V.width + 2 * G.props.postOut) / (G.netR * 2)) + 1 }, () => ({ x: 0, z: 0, r: G.netR, y0: 0, h: V.netH }));
 
   constructor(private scene: Scene, private events: EventBus, private input: Input, private walker: Walker, private world: LawnWorld, private rnd: () => number = Math.random) {
     this.wait = this.between(G.firstSec);
-    events.on("modeStarted", ({ kind }) => { if (kind !== "volley") this.leave(kind !== "tag"); }); // tag has already set its own on foot rule
+    events.on("modeStarted", ({ kind }) => {
+      if (kind !== "volley") this.leave(kind !== "tag"); // tag has already set its own on foot rule
+      if (kind === "disc") this.makeWay(G.discLawn);
+    });
   }
+
+  /** Esc leaves the match before it pauses anything. */
+  escape(): boolean { const on = this.me >= 0; this.leave(); return on; }
 
   /** Middle of the court, for a dot on the maps. */
   get position(): { x: number; z: number } | null { return this.now && !this.now.closing ? this.now.frame : null; }
@@ -75,20 +82,27 @@ export class LawnGames implements System {
   private pick(list: readonly string[]): string { return list[Math.floor(this.rnd() * list.length)]!; }
   private toast(title: string, body: string): void { this.events.emit("toast", { title, body }); }
 
-  /** Players and the net are solid. The team of someone who is playing is not, so nobody gets stuck on a friend. */
-  colliderSource = (visit: (c: Circle) => void): void => {
+  private put(c: Circle | undefined, f: Frame, u: number, v: number, visit: (c: Circle) => void): void {
+    if (!c) return;
+    const at = toWorld(f, u, v);
+    c.x = at.x; c.z = at.z; c.y0 = this.world.heightAt(at.x, at.z);
+    visit(c);
+  }
+
+  /** The people are solid to walk into. Someone playing passes through them, as in the other sports. */
+  peopleSource = (visit: (c: Circle) => void): void => {
     const s = this.now;
     if (!s || !this.near || s.closing) return;
     let n = 0;
-    const put = (f: Frame, u: number, v: number, r: number, h: number): void => {
-      const c = this.circles[n++], at = toWorld(f, u, v);
-      if (!c) return;
-      c.x = at.x; c.z = at.z; c.r = r; c.h = h; c.y0 = this.world.heightAt(at.x, at.z);
-      visit(c);
-    };
-    for (let u = -EDGE - G.props.postOut; u <= EDGE + G.props.postOut; u += G.netR * 2) put(s.frame, u, 0, G.netR, V.netH);
-    if (this.me < 0) for (const p of s.sim.players) put(s.frame, p.u, p.v, G.bodyR, 1.8);
-    for (const q of s.sides) for (const p of q.game.people) put(q.frame, p.x, p.z, G.bodyR, 1.8);
+    if (this.me < 0) for (const p of s.sim.players) this.put(this.bodies[n++], s.frame, p.u, p.v, visit);
+    for (const q of s.sides) for (const p of q.game.people) this.put(this.bodies[n++], q.frame, p.x, p.z, visit);
+  };
+
+  /** The net is solid for everyone, so the player stays on their own side. */
+  netSource = (visit: (c: Circle) => void): void => {
+    const s = this.now;
+    if (!s || !this.near || s.closing) return;
+    this.net.forEach((c, i) => this.put(c, s.frame, i * G.netR * 2 - EDGE - G.props.postOut, 0, visit));
   };
 
   update(dt: number): void {
@@ -107,16 +121,24 @@ export class LawnGames implements System {
     this.step(s, dt);
   }
 
+  /** Disc golf throws across its whole lawn, so whatever is there packs up. */
+  private makeWay(lawn: string): void {
+    const s = this.now;
+    if (!s || s.closing) return;
+    if (s.venue.name === lawn) return this.clear("Lawn cleared", "The disc golfers have the lawn now.");
+    s.sides = s.sides.filter((q) => q.venue !== lawn);
+  }
+
   private toggle(): void {
     if (this.now && !this.now.closing) return this.clear("Lawn cleared", this.pick(CLEAR));
     if (!goodWeather(this.world.sky())) return this.toast("No games today", "Nobody plays on a wet lawn. Try again when it clears up.");
     const p = this.walker.pose;
-    this.start(nearestVenue(p.x, p.z));
+    this.start(nearestVenue(p.x, p.z, this.world.busyLawn()));
   }
 
   private startByItself(): void {
     const [open, close] = G.hours, hour = this.world.hour(), p = this.walker.pose;
-    const venue = hour >= open && hour < close && goodWeather(this.world.sky()) ? randomVenue(p.x, p.z, this.rnd) : null;
+    const venue = hour >= open && hour < close && goodWeather(this.world.sky()) ? randomVenue(p.x, p.z, this.rnd, this.world.busyLawn()) : null;
     if (venue) this.start(venue); else this.wait = G.retrySec;
   }
 
@@ -126,7 +148,7 @@ export class LawnGames implements System {
     const slots = new Map<SideKind, number>();
     let n = 6;
     for (const k of SIDE_KINDS) { slots.set(k, n); n += SIDE_SIZE[k]; }
-    const sides = pickSides(venue, this.rnd).map(({ kind, spot }): SideRun => ({ game: makeSideGame(kind, this.rnd), frame: frameAt(spot), first: slots.get(kind)!, spin: 0, last: { x: 0, z: 0 }, yaw: 0 }));
+    const sides = pickSides(venue, this.rnd, this.world.busyLawn()).map(({ kind, spot, venue: lawn }): SideRun => ({ venue: lawn, game: makeSideGame(kind, this.rnd), frame: frameAt(spot), first: slots.get(kind)!, spin: 0, last: { x: 0, z: 0 }, yaw: 0 }));
     this.now = { venue, frame: frameAt(venue.court), sim: new VolleySim(this.rnd), sides, left: this.between(G.playSec), grow: 0, closing: false };
     this.cheer = [0, 0];
     const p = this.walker.pose, d = Math.hypot(this.now.frame.x - p.x, this.now.frame.z - p.z);
@@ -173,7 +195,7 @@ export class LawnGames implements System {
     this.props.showCourt(false);
   }
 
-  private setPrompt(text: string): void { if (text !== this.prompt) { this.prompt = text; this.events.emit("gamePrompt", { text }); } }
+  private setPrompt(text: string): void { if (text !== this.prompt) { this.prompt = text; this.events.emit("activityPrompt", { text }); } }
   private setStatus(text: string): void { if (text !== this.status) { this.status = text; this.events.emit("modeStatus", { text }); } }
 
   private step(s: Session, dt: number): void {
@@ -204,7 +226,8 @@ export class LawnGames implements System {
   }
 
   private offer(s: Session, at: { u: number; v: number }): void {
-    const here = !s.closing && this.free && Math.abs(at.u) < EDGE + G.promptM && Math.abs(at.v) < HALF + G.promptM;
+    const { tee, halo } = CONFIG.discGolf, p = this.walker.pose, teeing = Math.hypot(p.x - tee.x, p.z - tee.z) <= halo.radius; // E is for the disc in its ring
+    const here = !s.closing && !teeing && this.free && Math.abs(at.u) < EDGE + G.promptM && Math.abs(at.v) < HALF + G.promptM;
     this.setPrompt(here ? "Play volleyball" : "");
     if (!here || !this.input.pressed(G.joinKey)) return;
     this.setPrompt("");

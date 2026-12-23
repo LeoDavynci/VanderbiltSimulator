@@ -151,7 +151,7 @@ export class Talk implements System {
       { at: 0, duration, op: "express", mood: "happy", weight: D.mood },
       { at: 0, duration: speech.sec, op: "talk", text: line.text, speech },
     ], {
-      onTalk: (text) => events.emit("speech", { text, x: this.head.x, z: this.head.z, seed, dialogue: speech }),
+      onTalk: (text) => events.emit("speech", { text, x: this.head.x, y: this.head.y, z: this.head.z, seed, dialogue: speech }),
       onEnd: () => {
         audio.abort();
         if (this.current?.play === started) { this.current = null; caption.hide(); }

@@ -3,7 +3,7 @@ import { gridPoint } from "../../shared/grid";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { tri, vert, type MeshData, type V } from "./buildingGeometry";
 import { addBox } from "./buildingParts";
-import type { ElevatorLeaf } from "./elevatorPart";
+import type { ElevatorCabin } from "./elevatorPart";
 
 const RAD = Math.PI / 180;
 
@@ -56,7 +56,7 @@ export interface InteriorBuild extends InteriorLayer {
 export interface InteriorStorey extends InteriorLayer { id: string; /** Height above level 1; defaults to the Alumni level of this id. */ y?: number }
 
 export interface InteriorElevator extends BuildingEntrance {
-  leaves: ElevatorLeaf[];
+  cabin: ElevatorCabin;
   yaw: number;
   car: string;
   floor: string;

@@ -10,14 +10,16 @@ import { CONFIG } from "../core/config";
 import { isLite } from "../core/gpuMemory";
 import { InstanceSet } from "../props/instanceSet";
 import { writeMatrix } from "../props/instanceLod";
+import { inParkClearing } from "../../shared/centennialPark";
 import { inTreeClearing, plantedBenches, plantedTrees } from "../props/treeClearings";
 import { treeHitsBuilding } from "../props/treeClearance";
+import { onCommonsPaving } from "../props/commonsClear";
 import { fitCrowns, keepOutWalls } from "../props/treeWalls";
 import type { Colliders } from "../props/colliders";
 import { inPlayZone } from "../../shared/playZone";
 import { createFoliageMaterial } from "./foliageMaterial";
 import { terrainSurfaceAt } from "./buildingFacadeGrade";
-import { along, type P3, treeWood, type TreeWood } from "./treeWood";
+import { along, makeTrunk, type P3, treeWood, type TreeWood, type Trunk, trunkRings } from "./treeWood";
 import { createAlumniFairyLights } from "./alumniFairyLights";
 import { pointInPolygon } from "../props/streetProps";
 
@@ -29,7 +31,6 @@ type HeightAt = (x: number, z: number) => number;
 
 const TRUNK: [number, number, number] = [0.36, 0.28, 0.22];
 export const LEAF: [number, number, number][] = [[0.2, 0.5, 0.18], [0.24, 0.55, 0.2], [0.18, 0.45, 0.17], [0.27, 0.55, 0.18]]; // color variants, kept close in red so tinting does not turn trunks red
-const CONIFER: [number, number, number] = [0.1, 0.34, 0.17];
 // Instance color multipliers relative to LEAF[0] (spring light, deep dark) picked by deterministic hash. Autumn colors are separate meshes.
 const SPECIAL: [number, number, number][] = [[1.25, 1.2, 1.1], [0.7, 0.75, 0.8]];
 type Rgb = [number, number, number];
@@ -245,35 +246,6 @@ function paintBark(m: Mesh): Mesh {
   return m;
 }
 
-/** A cone tier with a baked light-to-dark gradient from tip to rim. */
-function coneTier(scene: Scene, baseY: number, h: number, d: number, tess: number, [r, g, b]: [number, number, number]): Mesh {
-  const c = MeshBuilder.CreateCylinder("k", { height: h, diameterTop: 0, diameterBottom: d, tessellation: tess }, scene);
-  c.position.y = baseY + h / 2; c.bakeCurrentTransformIntoVertices();
-  const pos = c.getVerticesData(VertexBuffer.PositionKind)!, col: number[] = [];
-  for (let i = 0; i < pos.length; i += 3) {
-    const u = Math.min(1, Math.max(0, (pos[i + 1]! - baseY) / h)), k = CONFIG.trees.flat ? (u > 0.5 ? 1.08 : 0.78) : 0.55 + 0.55 * u;
-    col.push(r * k, g * k, b * k, CONFIG.foliage.staticLeafAlpha);
-  }
-  c.setVerticesData(VertexBuffer.ColorKind, col);
-  return c;
-}
-
-// Conifers are unit sized like broadleaf (height 1, crown radius 1), tiers stacked from trunk top to a tip at y = 1.
-function coniferLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
-  const trunk = (tess: number) => {
-    const t = MeshBuilder.CreateCylinder("t", { height: 0.3, diameterTop: 0.04, diameterBottom: 0.07, tessellation: tess, subdivisions: 2 }, scene);
-    t.position.y = 0.15; t.bakeCurrentTransformIntoVertices();
-    return t;
-  };
-  const tiers = (n: number, tess: number) =>
-    Array.from({ length: n }, (_, i) => coneTier(scene, 0.1 + (i * 0.8) / n / 1.15, 0.9 / n * 1.7, 2 * (1 - (i * 0.8) / n), tess, CONIFER));
-  return [
-    merged([paintBark(trunk(6)), ...tiers(5, 7)], "coniferL0_", mat),
-    merged([paint(trunk(4), TRUNK), ...tiers(3, 5)], "coniferL1_", mat),
-    merged([coneTier(scene, 0.1, 0.9, 1.7, 5, CONIFER)], "coniferL2_", mat),
-  ];
-}
-
 interface CrownVolume {
   center: Rgb;
   radii: Rgb;
@@ -354,17 +326,24 @@ function blobMesh(scene: Scene, name: string, mat: StandardMaterial, volume: Cro
 }
 
 const DETAIL_WOOD_POINTS = [8, 5, 3, 2] as const;
+const DETAIL_WOOD_SIDES = [7, 5, 4, 3] as const;
 
 export function treeLevels(scene: Scene, mat: StandardMaterial, variant: Variant = "green", tag = "", shapeIdx = 0): Mesh[] {
   return buildTreeLevels(scene, mat, variant, tag, shapeIdx).levels;
 }
 
-function buildTreeLevels(scene: Scene, mat: StandardMaterial, variant: Variant, tag: string, shapeIdx: number, close = true) {
-  const T = CONFIG.trees, K = T.clumps;
-  const raw = T.shapes[shapeIdx]!, W = T.crownWide, H = T.crownTall;
+/** Pure: the wood of one tree mesh, by its name tag and crown shape. */
+function treeForm(tag: string, shapeIdx: number) {
+  const T = CONFIG.trees, raw = T.shapes[shapeIdx]!, W = T.crownWide, H = T.crownTall;
   // Wider and taller crowns only: lobes spread out in x and z, grow in half height, and keep their bottom edge so the trunk and its first branches stay as they were.
   const seed = tag.length * 5 + 1 + shapeIdx * 17;
   const wood = treeWood(raw.trunkH, raw.lobes.map(([x, y, z, r, hh]) => [x * W, y + hh * (H - 1), z * W, r * W, hh * H] as const), seed, false);
+  return { raw, seed, wood };
+}
+
+function buildTreeLevels(scene: Scene, mat: StandardMaterial, variant: Variant, tag: string, shapeIdx: number, close = true) {
+  const T = CONFIG.trees, K = T.clumps;
+  const { raw, seed, wood } = treeForm(tag, shapeIdx);
   const shape: TreeShape = { ...raw, lobes: wood.lobes }; // the crown sits over the trunk's leaning top
   const volume = crownVolume(shape);
   const dry = variant === "green" ? K.brownFrac * K.brownMix * hash(seed + 28) : 0;
@@ -380,7 +359,7 @@ function buildTreeLevels(scene: Scene, mat: StandardMaterial, variant: Variant, 
   const far = solidCrown(scene, shape, volume, T.proxy.farSubdivisions, seed, leaf, true);
   const trunkHeight = Math.max(shape.trunkH, volume.center[1]);
   const levels = [
-    ...(near ? [merged([...woodMeshes(scene, wood, [7, 5, 4, 3], DETAIL_WOOD_POINTS), near], "treeL0_" + tag, mat, near)] : []), // phones go without
+    ...(near ? [merged([...woodMeshes(scene, wood, DETAIL_WOOD_SIDES, DETAIL_WOOD_POINTS), near], "treeL0_" + tag, mat, near)] : []), // phones go without
     merged([...woodMeshes(scene, wood, [T.proxy.midTrunkSides, 4], [5, 3]), mid], "treeL1_" + tag, mat, mid),
     merged([limb(scene, new Vector3(0, wood.boughs[0]!.path[0]![1], 0), new Vector3(wood.top[0], trunkHeight, wood.top[2]), T.trunk.bottom * (1 + T.wood.flare * 0.5), T.trunk.top, T.proxy.farTrunkSides), far], "treeL2_" + tag, mat, far),
     blobMesh(scene, "treeL3_" + tag, mat, volume, Math.max(...shape.lobes.map(([x, , z, r]) => Math.hypot(x, z) + r)), leaf, seed),
@@ -533,6 +512,40 @@ export function treeInstances(trees: TreesJson["trees"], heightAt: HeightAt = ()
   return { matrices: m, colors: c };
 }
 
+type TreeRecord = TreesJson["trees"][number];
+type Buildings = readonly { id: string; footprint: [number, number][] }[];
+type TreeRoads = readonly (Road & { kind: string; area?: boolean })[];
+const carRoads = (roads: TreeRoads) => roadTest(roads.filter((q) => q.kind === "road" && !q.area));
+
+/** Pure: the trees that get planted, sized to stay out of the walls. Conifers are omitted. Surveyed trees can overhang walls if their trunks are outside the footprint. */
+export function drawnTrees(trees: readonly TreeRecord[], buildings: Buildings, roads: TreeRoads): TreeRecord[] {
+  const footprints = buildings.map((b) => b.footprint), onWalk = greekWalkTest(roads), onRoad = carRoads(roads);
+  const kept = trees.filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !onWalk(t.x, t.z, CONFIG.colliders.trunkMax) && !inTreeClearing(t.x, t.z) && !inParkClearing(t.x, t.z) && !onCommonsPaving(t.x, t.z) && !onRoad(t.x, t.z, CONFIG.colliders.trunkMax)
+    && distanceToPeabodyBridge(t.x, t.z) > CONFIG.peabodyBridge.vegetationClearance
+    && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac)).concat(plantedTrees());
+  return fitCrowns(kept, keepOutWalls([...buildings]), treeShape, (t) => cappedTreeHeight(t.height) / CONFIG.trees.sizeMul);
+}
+
+/** Pure: broadleaf trees by the mesh that draws them. A tree's place in its list picks its turn, tilt and tint. */
+export function treeGroups<T extends TreeRecord>(trees: readonly T[]): { list: T[]; variant: Variant; shape: number; tag: string }[] {
+  const broad = trees.filter((t) => treeSpecies(t) === "broad");
+  return (["green", "yellow", "gold", "orange", "red"] as const).flatMap((variant) => CONFIG.trees.shapes.map((_, shape) => (
+    { list: broad.filter((t) => treeVariant(t) === variant && treeShape(t) === shape), variant, shape, tag: variant === "green" ? "g" + shape : variant + "_" + shape })))
+    .filter((g) => g.list.length > 0);
+}
+
+/** Pure: the bark of every tree of a drawnTrees list as its detailed mesh draws it, for things that climb. */
+export function treeTrunks<T extends TreeRecord>(trees: readonly T[], heightAt?: HeightAt): Map<T, Trunk> {
+  const out = new Map<T, Trunk>();
+  for (const { list, variant, shape, tag } of treeGroups(trees)) {
+    const { wood, raw } = treeForm(tag, shape), { path, d } = woodPaths(wood, DETAIL_WOOD_POINTS)[0]!;
+    const rings = trunkRings(path, d, DETAIL_WOOD_SIDES[0]), { matrices } = treeInstances(list, heightAt, "broad", variant);
+    const leafy = wood.lobes.some(([x, y, z, r, hh]) => Math.hypot(x - wood.top[0], z - wood.top[2]) < r && y - hh < raw.trunkH * 0.9);
+    list.forEach((t, i) => out.set(t, makeTrunk(matrices.subarray(i * 16, i * 16 + 16), path, rings, leafy)));
+  }
+  return out;
+}
+
 /** Quality scales all three distances together so the levels stay in order on every tier. */
 export function treeLodDistances(lodMul: number): [number, number, number] {
   const [detail, singleCrown, limit] = CONFIG.props.treeLodFar;
@@ -549,19 +562,13 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   }
   let buildings: { id: string; footprint: [number, number][] }[] = [];
   try { buildings = await worldJson("buildings.json"); } catch { /* optional, trees then ignore buildings */ }
-  const footprints = buildings.map((b) => b.footprint);
   let roads: (Road & { kind: string; area?: boolean })[] = [];
   try { roads = await worldJson("paths.json"); } catch { /* optional, trees then ignore roads */ }
-  const onWalk = greekWalkTest(roads);
-  const onRoad = roadTest(roads.filter((q) => q.kind === "road" && !q.area));
-  // Conifers are omitted. Surveyed trees can overhang walls if their trunks are outside the footprint.
+  const onWalk = greekWalkTest(roads), onRoad = carRoads(roads);
   data = {
-    trees: data.trees.filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !onWalk(t.x, t.z, CONFIG.colliders.trunkMax) && !inTreeClearing(t.x, t.z) && !onRoad(t.x, t.z, CONFIG.colliders.trunkMax)
-      && distanceToPeabodyBridge(t.x, t.z) > CONFIG.peabodyBridge.vegetationClearance
-      && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac)).concat(plantedTrees()),
-    benches: data.benches.filter((b) => inPlayZone(b.x, b.z) && !onRoad(b.x, b.z, CONFIG.colliders.benchR)).concat(plantedBenches()).filter(b => !onWalk(b.x, b.z, CONFIG.colliders.benchR)),
+    trees: drawnTrees(data.trees, buildings, roads),
+    benches: data.benches.filter((b) => inPlayZone(b.x, b.z) && !inParkClearing(b.x, b.z) && !onRoad(b.x, b.z, CONFIG.colliders.benchR)).concat(plantedBenches()).filter(b => !onWalk(b.x, b.z, CONFIG.colliders.benchR) && !onCommonsPaving(b.x, b.z)),
   };
-  data.trees = fitCrowns(data.trees, keepOutWalls(buildings), treeShape, (t) => cappedTreeHeight(t.height) / CONFIG.trees.sizeMul);
   const CC = CONFIG.colliders;
   const benchGround = ({ x, z, lift }: TreesJson["benches"][number]): number =>
     heightAt && lift !== undefined ? terrainSurfaceAt(heightAt, x, z) + lift : heightAt?.(x, z) ?? 0;
@@ -576,21 +583,13 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   const litTrees: Parameters<typeof createAlumniFairyLights>[1][number][] = [];
   const lite = isLite(scene), treeFar = lite ? CONFIG.lite.treeFar : [...treeLodDistances(lodMul), p.treeBlobFar * lodMul];
   const opts = { nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec };
-  const broad = data.trees.filter((t) => treeSpecies(t) === "broad");
-  const groups: [typeof broad, Species, Variant, number][] = [];
-  for (const v of ["green", "yellow", "gold", "orange", "red"] as const) CONFIG.trees.shapes.forEach((_, si) => groups.push([broad.filter((t) => treeVariant(t) === v && treeShape(t) === si), "broad", v, si]));
-  for (const [list, species, variant, si] of groups) {
-    if (!list.length) continue;
-    const { matrices, colors } = treeInstances(list, heightAt, species, variant);
-    const tag = variant === "green" ? "g" + si : variant + "_" + si;
-    const tree = species === "broad" ? buildTreeLevels(scene, mat, variant, tag, si, !lite) : null;
-    const levels = tree?.levels ?? coniferLevels(scene, mat);
-    if (tree) {
-      const boughs = woodPaths(tree.wood, DETAIL_WOOD_POINTS.slice(0, 3));
-      list.forEach(({ x, z }, index) => {
-        if (pointInPolygon(x, z, CONFIG.alumniFairyLights.perimeter)) litTrees.push({ matrices, index, boughs, lobes: tree.wood.lobes });
-      });
-    }
+  for (const { list, variant, shape, tag } of treeGroups(data.trees)) {
+    const { matrices, colors } = treeInstances(list, heightAt, "broad", variant);
+    const { levels, wood } = buildTreeLevels(scene, mat, variant, tag, shape, !lite);
+    const boughs = woodPaths(wood, DETAIL_WOOD_POINTS.slice(0, 3));
+    list.forEach(({ x, z }, index) => {
+      if (pointInPolygon(x, z, CONFIG.alumniFairyLights.perimeter)) litTrees.push({ matrices, index, boughs, lobes: wood.lobes });
+    });
     const shadowLevels = shadowsOn ? levels.slice(0, 1).map((level) => {
       const proxy = levels[2]!.clone(`treeShadow_${level.name}`);
       proxy.makeGeometryUnique(); // Thin-instance buffers belong to the geometry and each LOD has its own instances.
@@ -599,7 +598,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
       return proxy;
     }) : [];
     sets.push(new InstanceSet(scene, levels, matrices, colors,
-      { ...opts, farDist: treeFar.slice(0, levels.length), billboardLast: species === "broad", breakup: { level: lite ? 1 : 2, span: CONFIG.meteor.treeBreakSpan, material: benchMat } }, shadowLevels));
+      { ...opts, farDist: treeFar.slice(0, levels.length), billboardLast: true, breakup: { level: lite ? 1 : 2, span: CONFIG.meteor.treeBreakSpan, material: benchMat } }, shadowLevels));
   }
   for (const court of [false,true]) {
     const benches = data.benches.filter(b => !!b.court === court);

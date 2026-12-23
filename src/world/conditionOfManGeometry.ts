@@ -4,31 +4,31 @@ import { CONFIG } from "../core/config";
 import { icosphere, rng } from "./boulderGeometry";
 import { emptyMesh, tri, vert, type MeshData, type Pt, type V } from "./buildingGeometry";
 
-type Rgb = readonly [number, number, number];
+export type Rgb = readonly [number, number, number];
 type HeightAt = (x: number, z: number) => number;
 export type Paint = (p: V, n: V, i: number, j: number) => Rgb;
 const K = CONFIG.conditionOfMan;
 
-const add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+export const add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+export const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: V, b: V): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const unit = (a: V): V => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
-const mixV = (a: V, b: V, t: number): V => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-const blend = (a: Rgb, b: Rgb, t: number): Rgb => { const k = Math.min(1, Math.max(0, t)); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; };
-const scale = (c: Rgb, k: number): Rgb => [Math.min(1, c[0] * k), Math.min(1, c[1] * k), Math.min(1, c[2] * k)];
-const smooth = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const unit = (a: V): V => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+export const mixV = (a: V, b: V, t: number): V => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+export const blend = (a: Rgb, b: Rgb, t: number): Rgb => { const k = Math.min(1, Math.max(0, t)); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; };
+export const scale = (c: Rgb, k: number): Rgb => [Math.min(1, c[0] * k), Math.min(1, c[1] * k), Math.min(1, c[2] * k)];
+export const smooth = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const spline = (a: number, b: number, c: number, d: number, t: number): number =>
   0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 
 /** Cheap smooth noise in -1..1 for patina and casting unevenness. */
-function wander([x, y, z]: V, f: number): number {
+export function wander([x, y, z]: V, f: number): number {
   return (Math.sin(f * (x + 1.7 * y) + 1.3 * Math.sin(f * 1.31 * z)) + Math.sin(f * 1.73 * (y - 0.6 * z) + 1.7 * Math.sin(f * 0.83 * x + 2)) + Math.sin(f * 2.9 * (z + 0.8 * x - 0.5 * y))) / 3;
 }
 
 /** Skins rings of equal length with shared, averaged normals. A loop joins the last ring back to the first, turned by `shift` points. */
-function skin(m: MeshData, rings: V[][], paint: Paint, loopShift?: number): void {
+export function skin(m: MeshData, rings: V[][], paint: Paint, loopShift?: number): void {
   const n = rings.length, k = rings[0]!.length;
   const normals = rings.map((r) => r.map((): V => [0, 0, 0]));
   const quads: [number, number][][] = [];
@@ -57,7 +57,7 @@ function skin(m: MeshData, rings: V[][], paint: Paint, loopShift?: number): void
 }
 
 /** Flat face, split into a fan, facing along n. */
-function flat(m: MeshData, ring: readonly V[], n: V, rgb: Rgb): void {
+export function flat(m: MeshData, ring: readonly V[], n: V, rgb: Rgb): void {
   const ids = ring.map((p) => vert(m, p, n, [0, 0], [...rgb, 1]));
   for (let i = 1; i < ids.length - 1; i++) tri(m, ids[0]!, ids[i]!, ids[i + 1]!, n);
 }
@@ -131,10 +131,10 @@ export function addBand(m: MeshData): void {
   skin(m, rings, bandPaint(at), B.around / 2);
 }
 
-type Joint = readonly [number, number, number, number]; // x, y, z, radius
+export type Joint = readonly [number, number, number, number]; // x, y, z, radius
 
 /** A tapered limb through its joints: round sections on a spline, with closed round ends. */
-function addLimb(m: MeshData, joints: readonly Joint[], paint: Paint, sides: number, steps = 4): void {
+export function addLimb(m: MeshData, joints: readonly Joint[], paint: Paint, sides: number, steps = 4): void {
   const path: Joint[] = [];
   const g = (i: number): Joint => joints[Math.min(joints.length - 1, Math.max(0, i))]!;
   for (let i = 0; i < joints.length - 1; i++) for (let s = 0; s < steps; s++) path.push([0, 1, 2, 3].map((q) => spline(g(i - 1)[q]!, g(i)[q]!, g(i + 1)[q]!, g(i + 2)[q]!, s / steps)) as unknown as Joint);
@@ -159,7 +159,7 @@ function addTube(m: MeshData, path: readonly Joint[], paint: Paint, sides: numbe
 }
 
 /** An ellipsoid with half axes a, b and c (vectors at right angles). */
-function addOval(m: MeshData, at: V, a: V, b: V, c: V, paint: Paint, sides = 10, rows = 7): void {
+export function addOval(m: MeshData, at: V, a: V, b: V, c: V, paint: Paint, sides = 10, rows = 7): void {
   const rings = Array.from({ length: rows }, (_, i) => {
     const t = lerp(-1, 1, i / (rows - 1)) * (Math.PI / 2) * 0.998;
     return Array.from({ length: sides }, (_, j) => { const q = (j / sides) * Math.PI * 2; return add(add(add(at, b, Math.sin(t)), a, Math.cos(t) * Math.cos(q)), c, Math.cos(t) * Math.sin(q)); });

@@ -10,6 +10,11 @@ docs/PRD.md.
 - npm test: unit tests (Vitest)
 - Not yet wired: npm run e2e, data:osm, data:lidar, build:world, data:validate
 
+## E2E speed
+- Reuse one Vite dev server and warm cache while iterating instead of pointing `VITE_CACHE` at a fresh temp dir.
+- Run unit tests and `server/test.mjs` while iterating; save full headless browser e2e runs for the end.
+- Log stages early (`server up`, `browser up`, `player loaded`) and use short timeouts instead of 4 to 8 minute defaults.
+
 ## Conventions
 - TypeScript strict, no any. One system per file.
 - UI corners are concentric: a box's radius is the radius of what sits in its corner plus the gap (padding)

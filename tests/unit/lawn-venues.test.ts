@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { mulberry32 } from "../../src/props/ambientMath";
+import { onCommonsPaving } from "../../src/props/commonsClear";
 import { distToLine, inPoly, type Pt } from "../../src/props/crowdScenes";
 import { frameAt, goodWeather, nearestVenue, onGameLawn, pickSides, randomVenue, SIDE_KINDS, toLocal, toWorld, VENUES, type Spot } from "../../src/props/lawnVenues";
 import { inTreeClearing, plantedTrees } from "../../src/props/treeClearings";
@@ -20,6 +21,7 @@ function inTheWay(spot: Spot, w: number, l: number): string[] {
   for (let u = -w / 2; u <= w / 2; u++) for (let v = -l / 2; v <= l / 2; v++) {
     const { x, z } = toWorld(f, u, v);
     for (const p of ways) if (p.area ? inPoly(x, z, p.points) : distToLine(x, z, p.points) < p.width / 2) out.add(p.kind);
+    if (onCommonsPaving(x, z)) out.add("Commons paving");
     for (const b of walls) if (inPoly(x, z, b.footprint)) out.add(b.name ?? "a building");
     for (const t of trunks) if (Math.hypot(t.x - x, t.z - z) < Math.max(0.8, t.crownRadius * 0.9)) out.add("a tree");
   }
@@ -67,6 +69,22 @@ describe("picking", () => {
     expect(randomVenue(5000, 5000, () => 0.5)).toBeNull();
     expect(nearestVenue(140, 60).name).toBe("Wilson Lawn");
     expect(nearestVenue(545, -831).name).toBe("Hank Ingram Lawn");
+  });
+  it("leaves the lawn to disc golf while a round is on", () => {
+    const busy = G.discLawn;
+    expect(VENUES.map((v) => v.name)).toContain(busy);
+    expect(nearestVenue(-98, -72).name).toBe(busy);
+    expect(nearestVenue(-98, -72, busy).name).not.toBe(busy);
+    for (let i = 0; i < 40; i++) {
+      expect(randomVenue(-98, -20, mulberry32(i), busy)?.name).not.toBe(busy);
+      for (const v of VENUES) if (v.name !== busy) for (const p of pickSides(v, mulberry32(i), busy)) expect(p.venue).not.toBe(busy);
+    }
+  });
+  it("keeps the court and the games off the disc golf tee", () => {
+    const { tee, halo } = CONFIG.discGolf, v = VENUES.find((q) => q.name === G.discLawn)!, at = toLocal(frameAt(v.court), tee.x, tee.z);
+    const off = Math.max(Math.abs(at.u) - V.width / 2, Math.abs(at.v) - V.length / 2);
+    expect(off).toBeGreaterThan(halo.radius);
+    for (const k of SIDE_KINDS) { const s = v[k]!; expect(Math.hypot(s[0] - tee.x, s[1] - tee.z)).toBeGreaterThan(G.clear[k]); }
   });
   it("only plays in good weather", () => {
     const dry = { rain: 0, snow: 0, cover: 0 };

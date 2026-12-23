@@ -8,12 +8,14 @@ import { windowMaterial } from "./windowAtlas";
 import { collisionTwin } from "./collisionTwin";
 import { Color3, DynamicTexture, Material, Mesh, Scene, StandardMaterial, Texture, VertexData } from "@babylonjs/core";
 import { chunkOf } from "../../shared/coords";
+import { WINDOW_TYPES } from "../../shared/windowTypes";
 import { CONFIG } from "../core/config";
 import { buildingBase, type HeightAt } from "./buildingBase";
 import { chunkContactAo } from "./contactAoMesh";
 import { buildChunkSignsMesh, buildChunkSignsSteps } from "./buildingSigns";
 import { centroid, footprintNear, groupByChunk } from "./buildingChunks";
 import { emptyMesh, type MeshData } from "./buildingGeometry";
+import { joinPlain } from "./farFields";
 import type { FurnitureSeat } from "../props/furnitureSeats";
 import { massingSeats } from "./outdoorSeats";
 import type { BuildingEntrance } from "./buildingEntrances";
@@ -106,7 +108,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   const specs = await (sharedSpecs ?? fetchSpecs());
   const lite = isLite(scene);
   const dataText = JSON.stringify(data), specsText = JSON.stringify([...specs.values()]);
-  const ver = `${fnv1a(dataText)}-${fnv1a(specsText)}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}${lite ? "-lite" : ""}-s26`;
+  const ver = `${fnv1a(dataText)}-${fnv1a(specsText + JSON.stringify([WINDOW_TYPES, CONFIG.windowModels]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}${lite ? "-lite" : ""}-s29`;
   const chunkCache = new BuildingChunkCache(ver, Infinity); // the whole starting area is prepared at once, settle() sets the limit for play
   const worker = grids && createBuildingWorkers(scene, { version: ver, grids, lite, stored: true, buildings: new Blob([dataText]), specs: new Blob([specsText]) }, loadingWorkers, chunksPerWorker);
   const destroyed = new Set<string>();
@@ -407,6 +409,10 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
           proxy.isPickable = false;
           made.push(proxy);
           shell = proxy.clone(`buildings_${cx}_${cz}_shell`, null, true);
+          if (built.fields) { // painted fields join the shell, so a ballpark does not turn into lawn past the shell distance
+            shell.makeGeometryUnique();
+            Object.assign(new VertexData(), joinPlain(built.casters, built.fields)).applyToMesh(shell);
+          }
           shell.layerMask = r.layerMask;
           shell.material = roofMat;
           shell.isVisible = false;

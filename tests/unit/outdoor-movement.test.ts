@@ -76,3 +76,28 @@ it("roams without path data and keeps moving NPCs out of blocked terrain", () =>
     engine.dispose();
   }
 }, 30_000); // the crowd is 280 people, which takes a while to step on a busy machine
+
+it("cannot be knocked down or pushed by people and cars while shielded", () => {
+  vi.stubGlobal("window", new EventTarget());
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  try {
+    const walker = new Walker(scene, new Input(new EventTarget() as HTMLCanvasElement), { x: 0, y: 1, z: 0 });
+    const colliders = new Colliders();
+    colliders.addDynamic((visit) => visit({ x: 0.1, z: 0, r: 0.5, y0: 0, h: 2 }));
+    walker.colliders = colliders;
+    walker.shielded = () => true;
+    expect(walker.hit(0, 0)).toBe(false);
+    expect(walker.startle()).toBe(false);
+    const step = () => { for (let i = 0; i < 6; i++) { scene.incrementRenderId(); walker.update(1 / 60); } };
+    step();
+    expect(walker.pose.x).toBeCloseTo(0, 3);
+    walker.shielded = () => false;
+    step();
+    expect(walker.pose.x).toBeLessThan(-0.1);
+    expect(walker.hit(0, 0)).toBe(true);
+  } finally {
+    scene.dispose();
+    engine.dispose();
+  }
+});
