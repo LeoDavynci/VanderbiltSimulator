@@ -17,6 +17,7 @@ import type { DiscScore } from "../net/discBoard";
 import { formatPoints, kickStandings, type KickScore } from "../net/kickBoard";
 import { formatTime } from "../modes/run";
 import { entranceStand, formatDistance } from "./waypointMath";
+import { icon } from "./hotbarIcons";
 
 const M = CONFIG.ui.map, U = CONFIG.ui;
 const barPx = (viewW: number): number => (viewW <= 680 ? Math.min(M.scaleBarPx, Math.max(72, Math.floor(viewW * 0.3))) : M.scaleBarPx);
@@ -57,7 +58,7 @@ export interface WorldMapHost {
   others: () => readonly OtherPlayer[];
   teleport?: (x: number, z: number) => void;
   waypoint: WaypointAccess;
-  /** Field goals, under the races: the best visit ever and the week's best. */
+  /** Field goals, under the races: the week's best. */
   kicks?: { board(): readonly KickScore[]; top(): KickScore | null; refresh(): void; me(): string };
   /** Disc golf, under those: today's best rounds. */
   discs?: { board(): readonly DiscScore[]; top(): DiscScore | null; refresh(): void };
@@ -129,55 +130,38 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     };
     let shown = "";
     const fill = (): void => {
-      const r = host.race!.view(), { board: hoops, top: hoopTop } = host.race!.hoops(), me = host.race!.me(), kicks = host.kicks?.board(), top = host.kicks?.top(), discs = host.discs?.board() ?? [], discTop = host.discs?.top(), text = JSON.stringify([r, hoops, hoopTop, me, kicks, top, discs, discTop]);
+      const r = host.race!.view(), hoops = host.race!.hoops().board, me = host.race!.me(), kicks = host.kicks?.board(), discs = host.discs?.board() ?? [], text = JSON.stringify([r, hoops, me, kicks, discs]);
       if (text === shown) return;
       shown = text;
       list.replaceChildren();
+      // Each board: its name with what it counts beside it, then the podium and, under it, you.
+      const section = (mark: Parameters<typeof icon>[0], color: string, title: string, when: string): HTMLElement => {
+        const box = el("div", "u-race-run", "", list), top = el("div", "u-race-name", "", box);
+        const name = el("b", "", "", top), art = icon(mark);
+        art.style.color = color; // the same colour as its ring on the map
+        name.append(art, title);
+        el("span", "u-sub", when, top);
+        return box;
+      };
       const line = (box: HTMLElement, mine: boolean, place: string, value: string): void => {
         const row = el("div", mine ? "u-race-rank u-race-me" : "u-race-rank", "", box);
         el("span", "", place, row);
         el("span", "", value, row);
       };
       r?.races.forEach((race, n) => {
-        const box = el("div", "u-race-run", "", list);
-        el("b", "", `${raceName(n)} today`, box);
-        el("div", "u-race-from", `${race.from.name} to ${race.to.name}`, box);
+        const box = section("stopwatch", CONFIG.race.color, raceName(n), "Best of today");
         for (const e of standings(race.board, me)) line(box, e.name === me, `${e.rank}. ${e.name}`, e.behind === undefined ? formatTime(e.sec) : `${formatTime(e.sec)} (+${e.behind.toFixed(1)} s)`);
         if (!race.board.length) el("div", "u-sub", "No times yet", box);
       });
-      const hoopBox = el("div", "u-race-run", "", list);
-      el("b", "", "Basketball", hoopBox);
-      el("div", "u-race-from", "Most points without a miss", hoopBox);
-      const hoopBest = el("div", "u-kick-top", "", hoopBox);
-      el("div", "u-sub", "Top score ever", hoopBest);
-      line(hoopBest, !!hoopTop && hoopTop.name === (me ?? "You"), hoopTop?.name ?? "Nobody yet", hoopTop ? String(hoopTop.points) : "");
-      el("div", "u-sub", "Best of the week", hoopBox);
+      const hoopBox = section("basketball", U.sportColors.basketball, "Basketball", "Best of the week");
       for (const e of topScores(hoops, me)) line(hoopBox, e.name === me, `${e.rank}. ${e.name}`, String(e.points));
       if (!hoops.length) el("div", "u-sub", "No scores yet", hoopBox);
       if (!kicks) return;
-      const box = el("div", "u-race-run", "", list), self = host.kicks!.me();
-      el("b", "", "Field goals", box);
-      el("div", "u-race-from", "FirstBank Stadium and the practice field", box);
-      const best = el("div", "u-kick-top", "", box);
-      el("div", "u-sub", "Top score ever", best);
-      const holder = el("div", top?.name === self ? "u-race-rank u-race-me" : "u-race-rank", "", best);
-      el("span", "", top ? top.name : "Nobody yet", holder);
-      if (top) el("span", "", formatPoints(top.pts), holder);
-      el("div", "u-sub", "Best of the week", box);
-      for (const e of kickStandings(kicks, self)) {
-        const row = el("div", e.name === self ? "u-race-rank u-race-me" : "u-race-rank", "", box);
-        el("span", "", `${e.rank}. ${e.name}`, row);
-        el("span", "", formatPoints(e.pts), row);
-      }
+      const box = section("football", U.sportColors.fieldGoal, "Field goals", "Best of the week"), self = host.kicks!.me();
+      for (const e of kickStandings(kicks, self)) line(box, e.name === self, `${e.rank}. ${e.name}`, formatPoints(e.pts));
       if (!kicks.length) el("div", "u-sub", "No scores yet", box);
       if (!host.discs) return;
-      const golf = el("div", "u-race-run", "", list);
-      el("b", "", "Disc golf", golf);
-      el("div", "u-race-from", "Alumni Lawn", golf);
-      const golfBest = el("div", "u-kick-top", "", golf);
-      el("div", "u-sub", "Top score ever", golfBest);
-      line(golfBest, !!discTop && discTop.name === self, discTop?.name ?? "Nobody yet", discTop ? formatPoints(discTop.pts) : "");
-      el("div", "u-sub", "Best of today", golf);
+      const golf = section("disc", U.sportColors.discGolf, "Disc golf", "Best of today");
       for (const e of kickStandings(discs, self)) line(golf, e.name === self, `${e.rank}. ${e.name}`, `${formatPoints(e.pts)} in ${formatTime(e.sec)}`);
       if (!discs.length) el("div", "u-sub", "No rounds yet", golf);
     };

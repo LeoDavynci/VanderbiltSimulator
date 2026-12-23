@@ -152,20 +152,21 @@ body.is-touch .u-tag-btn kbd { display: none; }
 .u-race-text { font-size: 13px; }
 .u-race-row { display: flex; justify-content: center; gap: 8px; margin-top: 6px; }
 .u-race-row .u-btn { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 13px; }
-.u-map-race { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); width: 260px; box-sizing: border-box; padding: 14px 16px; border: 1px solid rgba(61, 220, 132, .35); z-index: 2; overflow-y: auto; pointer-events: auto; }
+.u-map-race { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); width: 260px; box-sizing: border-box; padding: 14px 16px; z-index: 2; overflow-y: auto; pointer-events: auto; }
 .u-panel.u-map-race { border-radius: 16px; }
 .u-map-race.shut { width: auto; }
 .u-map-race .u-race-head { margin: 0; }
 .u-race-head { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; font-family: inherit; cursor: pointer; }
 .u-race-head::after { content: "\25B4"; font-size: 14px; flex: none; } .u-map-race.shut .u-race-head::after { content: "\25BE"; }
 .u-map-race[hidden] { display: none; }
-.u-race-run { margin-top: 10px; }
-.u-race-from { font-size: 13px; }
-.u-kick-top { margin: 6px 0; padding: 6px 10px 8px; border: 1px solid rgba(255, 215, 90, .45); border-radius: 8px; } .u-kick-top .u-race-rank { margin-top: 0; font-size: 16px; font-weight: 700; }
-.u-race-me { color: #3ddc84; }
+.u-race-run { margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, .09); line-height: 1.3; }
+.u-race-run b { font-size: 14px; display: flex; align-items: center; gap: 6px; } .u-race-run b svg { width: 15px; height: 15px; flex: none; }
+.u-race-name { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .u-race-name { margin-bottom: 3px; } .u-race-name .u-sub { flex: none; font-size: 11px; opacity: .75; }
+.u-race-rank { font-size: .93em; color: rgba(255, 255, 255, .58); }
+.u-race-rank.u-race-me { color: #fff; }
 .u-race-rank span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .u-race-rank span:last-child { white-space: nowrap; }
 @media (max-width: 680px) { .u-map-race { left: max(12px, env(safe-area-inset-left)); } }
-.u-race-rank { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.u-race-rank { display: flex; justify-content: space-between; gap: 8px; margin-top: 1px; font-variant-numeric: tabular-nums; }
 /* Field goal meter. Corners: the buttons sit in the bottom ones, so the panel's radius is theirs plus the gap. */
 /* No card: a wide see-through fan over the field, then the readout and the keys right above the hotbar. Under the HUD (z 2), so the chat, prompts and hotbar stay on top. */
 .u-kick { position: fixed; left: 50%; bottom: calc(179px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 1; pointer-events: none; } .u-kick[hidden] { display: none; }

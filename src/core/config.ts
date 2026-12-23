@@ -2837,6 +2837,7 @@ export const CONFIG = {
     snapPx: 6, slab: 0.15, doorHeight: 2.3, windowSill: 0.9, windowHead: 2.4, halfWall: 1.1, rail: 1.05, railThickness: 0.08,
     landing: 1.5, riser: 0.18, elevatorWidth: 1.1,
     spawnStep: 1.2, // how far inside a door you appear
+    shellMargin: 1.5, // how far outside the walls the black box round an arena stands
     groundMargin: 40, groundDrop: 0.5, // an unseen floor under everything, so a fall lands on something
     lightDrop: 0.8, lightRange: 14, lightIntensity: 0.55, lampSize: 0.5,
     lightColor: [1.0, 0.93, 0.8] as const,
@@ -2846,6 +2847,30 @@ export const CONFIG = {
       glass: [0.7, 0.8, 0.86, 1] as const, lamp: [1, 0.95, 0.82, 1] as const,
     },
     check: { cell: 0.1, stepHeight: 0.3, maxSlopeDeg: 40, minStorey: 2.6, maxDoorGap: 12 },
+  },
+  // Raked stands round an indoor court (shared/arena.ts), drawn by src/world/arenaPart.ts and arenaFittings.ts. Sizes in meters.
+  arena: {
+    layer: 0.03, // the least distance between two faces that lie one over the other, so they do not flicker
+    // Moving screens: redraws a second, seconds a scene stays on, ribbon lengths a second, and where the two clocks start, seconds.
+    live: { fps: 12, sceneSec: 6, ribbonSpeed: 0.02, tipoff: 3600, shotClock: 30 },
+    // People in the stands (src/systems/standCrowd.ts): share of the seats taken, meters at which faces and details appear and at which they stop being drawn, how much of their color the dim house lights leave, and the share in school colors.
+    crowd: { fill: 0.35, far: [14, 160] as const, shade: 0.72, turn: 0.35, size: 0.05,
+      fans: 0.55, fanColors: [[0.08, 0.08, 0.09], [0.08, 0.08, 0.09], [0.78, 0.62, 0.28], [0.78, 0.62, 0.28], [0.9, 0.89, 0.86]] as readonly (readonly [number, number, number])[] },
+    chord: 3.4, // longest straight piece of a curved row
+    seatWidth: 0.56, benchSeat: 0.62, seatHeight: 0.45, seatBack: 0.86,
+    parapet: 0.55, rail: 1.05, railPost: 2.6, deck: 0.45, nosing: 0.13, divider: 0.75, door: { width: 1.9, height: 2.3 },
+    // House lights are low and the court is bright. Heights are over the court; at most ten in each list, the material's limit.
+    courtLights: [[-10, -9, 15], [10, -9, 15], [-10, 9, 15], [10, 9, 15], [0, 0, 7]] as const, courtRange: 34, courtIntensity: 0.55,
+    standLights: [[0, 0, 17], [0, -20, 13], [0, 20, 13], [-30, 0, 15], [30, 0, 15], [0, -29, 4], [0, 29, 4], [0, -30, 8], [0, 30, 8]] as const, standRange: 46, standIntensity: 0.46,
+    colors: {
+      black: [0.045, 0.045, 0.05, 1] as const, panel: [0.075, 0.075, 0.085, 1] as const, tread: [0.17, 0.165, 0.16, 1] as const, riser: [0.12, 0.118, 0.115, 1] as const,
+      nosing: [0.82, 0.62, 0.12, 1] as const, chair: [0.1, 0.1, 0.11, 1] as const, chairTrim: [0.3, 0.245, 0.13, 1] as const,
+      theatre: [0.2, 0.225, 0.21, 1] as const, armrest: [0.58, 0.35, 0.17, 1] as const, bench: [0.27, 0.15, 0.095, 1] as const,
+      hallWall: [0.83, 0.77, 0.65, 1] as const, hallBand: [0.72, 0.58, 0.27, 1] as const, soffit: [0.27, 0.265, 0.26, 1] as const, plaster: [0.5, 0.47, 0.42, 1] as const, rail: [0.1, 0.1, 0.11, 1] as const,
+      wood: [0.78, 0.6, 0.38, 1] as const, truss: [0.34, 0.31, 0.26, 1] as const, deck: [0.1, 0.1, 0.11, 1] as const,
+      steel: [0.62, 0.63, 0.65, 1] as const, orange: [0.9, 0.3, 0.08, 1] as const, glass: [0.8, 0.86, 0.9, 1] as const,
+      spot: [1, 0.98, 0.94, 1] as const, warm: [1, 0.86, 0.6, 1] as const, galleryWall: [0.9, 0.88, 0.82, 1] as const, gold: [0.85, 0.7, 0.36, 1] as const,
+    },
   },
   // Mayfield lodge interiors. Plan and room list: shared/mayfieldInteriorPlan.ts (traced from the Mayfield C level 1 and 2 plans).
   // Furniture tuples are [x0, x1, y0, y1, base, height, color, solid]; bedroom ones are room-local meters (x from the door wall, y from the door side wall).
@@ -3237,7 +3262,7 @@ export const CONFIG = {
     // The one hoop model, regulation size. ringR is to the middle of the bar; boardGap is from the ring's inner edge to the glass; overhang is
     // from the pole to the middle of the ring; the pole runs sunk below the court so it always meets the ground.
     hoop: { height: 3.048, ringR: 0.2366, tube: 0.009, ringSides: 28, tubeSides: 8, boardGap: 0.151, boardW: 1.83, boardH: 1.07, boardT: 0.045, boardDrop: 0.15,
-      overhang: 1.28, poleR: 0.07, sunk: 0.6, squareW: 0.61, squareH: 0.46, line: 0.05, paint: 0.008, armR: 0.035, armLow: 0.0, armHigh: 0.62, bracketR: 0.02, drawM: 260, pollSec: 0.5 },
+      overhang: 1.28, poleR: 0.07, sunk: 0.6, squareW: 0.61, squareH: 0.46, line: 0.05, paint: 0.008, armR: 0.035, armLow: 0.0, armHigh: 0.62, bracketR: 0.02, drawM: 260, pollSec: 0.5, indoorUp: 60 }, // indoorUp: this close to the height of an indoor court is in that building
     net: { cols: 12, rows: 6, drop: 0.43, bottomR: 0.135, cord: 0.0055, hz: 120, maxSteps: 8, passes: 3, damp: 2.2, stiffen: 26, restM: 0.0006, live: 4 }, // live: nets that can swing at the same time
     // Bounce (0 to 1) and friction per surface. restSpeed: slower touches do not bounce. roll: how fast a rolling ball slows, per second.
     // netSide, netFall: how hard the net brakes the ball, per second. stepShare: the furthest the ball moves between checks, in radii.

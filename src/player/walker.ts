@@ -184,7 +184,7 @@ export class Walker implements System {
   ballAct: { pose(p: AvatarPose): AvatarPose; yaw: number | null } | null = null;
   /** On foot with both hands free for a ball. */
   get canPlayBall(): boolean {
-    return this.enabled && !this.indoors && !this.squirrel && !this.ride && !this.flying && !this.down && !this.furniture && !this.seatFollow && !this.swimDepth && !this.gliding && !this.swinging && !this.droneAct && this.mode === "walk";
+    return this.enabled && !this.squirrel && !this.ride && !this.flying && !this.down && !this.furniture && !this.seatFollow && !this.swimDepth && !this.gliding && !this.swinging && !this.droneAct && this.mode === "walk";
   }
   /** True while a sport is being played: nobody can knock us down, startle us, or push us about with their body or car. */
   shielded: () => boolean = () => false;

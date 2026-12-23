@@ -12,7 +12,7 @@ export interface Ball {
   under: boolean; // went up through a ring from below, so falling back down is no basket
 }
 /** A hoop: the middle of its ring and the way it faces into play (yaw 0 north, clockwise). */
-export interface Hoop { x: number; y: number; z: number; yaw: number }
+export interface Hoop { x: number; y: number; z: number; yaw: number; /** Held from behind by something else: no pole or arms to hit. */ hung?: boolean }
 /** The way out of something solid: unit normal and how deep the ball is in it. */
 export interface Hit { x: number; y: number; z: number; depth: number }
 export type Surface = keyof typeof B.bounce;
@@ -39,6 +39,8 @@ export const HOOP_BARS: readonly Seg[] = [
   [{ x: 0, y: H.armHigh, z: -H.overhang }, { x: 0, y: H.armHigh, z: -RIG_BACK - H.boardT }, H.armR],
   [{ x: 0, y: 0, z: -RIG_BACK }, { x: 0, y: 0, z: -H.ringR }, H.bracketR],
 ];
+
+const BRACKET = HOOP_BARS.slice(3);
 
 /** Bounce off a surface with outward normal n: restitution along it, friction across it that trades sliding for spin. Returns the speed into it. */
 function bounce(b: Ball, nx: number, ny: number, nz: number, depth: number, what: Surface): number {
@@ -100,7 +102,7 @@ function hitHoop(b: Ball, hoop: Hoop, index: number, h: number, lastY: number, e
   const q = Math.hypot(qx, qy, qz);
   if (q < 1e-9) off(0, 0, bz >= 0 ? 1 : -1, H.boardT / 2 - Math.abs(bz) + B.r, "board"); // its middle is inside: out through the nearer face
   else if (q < B.r) off(qx / q, qy / q, qz / q, B.r - q, "board");
-  for (const [a, e, r] of HOOP_BARS) {
+  for (const [a, e, r] of hoop.hung ? BRACKET : HOOP_BARS) {
     const ux = e.x - a.x, uy = e.y - a.y, uz = e.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * ux + (dy - a.y) * uy + (z - a.z) * uz) / (ux * ux + uy * uy + uz * uz)));
     const px = x - a.x - ux * t, py = dy - a.y - uy * t, pz = z - a.z - uz * t, g = Math.hypot(px, py, pz);
     if (g < B.r + r && g > 1e-9) off(px / g, py / g, pz / g, B.r + r - g, "pole");

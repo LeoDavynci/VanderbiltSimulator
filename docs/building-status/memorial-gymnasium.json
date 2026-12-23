@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-11",
+  "date": "2026-12-23",
   "places": [
     {
       "name": "Memorial Gymnasium",
@@ -8,7 +8,10 @@
       ],
       "score": null,
       "pushes": [
-        "Dec 11: branch fit/memorial-gymnasium"
+        "Dec 11: branch fit/memorial-gymnasium",
+        "Dec 23: interior with the seating bowl, court, press gallery and south lobby on t3/memorial-gym-interior",
+        "Dec 23: hallways in color with arrow heads on the floor, moving screens, a seated crowd, flicker fixes, on t3/memorial-gym-interior",
+        "Dec 23: basketball at both hoops, closed the gaps by the end stands, black walls and ground round the building, on t3/memorial-gym-interior"
       ]
     }
   ]

@@ -238,6 +238,67 @@ for (const plan of [TEST_PLAN, ...INTERIOR_PLANS].filter((p) => !process.env.INT
       });
     }
 
+    if (plan.slug === "memorialGym") {
+      // Court meters (x east, y south) to grid; heights are over the court floor, 3 m below the ground floor.
+      const [cu, cw] = plan.arena!.centre, court = plan.arena!.floor;
+      const at = (path: readonly (readonly [number, number])[]): Uw[] => path.map(([x, y]) => [cu + x, cw + y]);
+      const routes: [string, number, [number, number][], number][] = [
+        ["north concourse, down the aisle and up onto the court", 3, [[-11.6, -36.5], [-11.6, -33], [-11.6, -13], [0, 0]], 0],
+        ["court up the student side to its concourse", 0, [[0, 0], [8.8, 11], [8.8, 13.3], [11.6, 13.4], [11.6, 34], [11.6, 37]], 3],
+        ["east tunnel to the end stand and the court", 3, [[47, 0], [34, 0], [31.95, 0], [31.95, 5.2], [21, 5.2], [15.5, 5.2]], 0],
+        ["west tunnel up the benches", 3, [[-47, 0], [-34, 0], [-31.95, 0], [-31.95, -5.2], [-52.9, -5.2]], 11.43],
+        ["second tier down to its rail", 8.6, [[4.1, -38.2], [4.1, -36], [4.1, -27]], 5.45],
+        ["third tier down to its rail", 14.94, [[-4.1, 38.2], [-4.1, 36], [-4.1, 27]], 9.7],
+        ["press level out to the gallery and along it", 14.94, [[21.9, -38.2], [21.9, -22.5], [19.5, -23.6], [10, -26.9], [0, -28.2], [-10, -26.9], [-19.5, -23.6], [-21.9, -22.5]], 14.94],
+        ["behind the east balcony, through its tunnel and down the middle aisle", 14.94, [[54.5, -20], [54.5, 0], [45, 0], [37, 0]], 10.6],
+        ["lobby to the student stand", 3, [[0, 47], [0, 37], [4.1, 36.5], [4.1, 33]], 2.8],
+        ["upper lobby to the second tier", 8.6, [[0, 41.5], [0, 38.2], [4.1, 38.2], [4.1, 36]], 8.4],
+      ];
+      for (const [name, from, path, to] of routes) {
+        it(`walks ${name}, both ways`, () => {
+          const scene = world(plan);
+          try {
+            for (const [a, b, route] of [[from, to, path], [to, from, [...path].reverse()]] as const) {
+              const end = scene.walk(a + court + 0.15, at(route));
+              expect(end.stuck, `feet at ${(end.y - court).toFixed(2)}`).toBeUndefined();
+              expect(Math.abs(end.y - court - b), `feet at ${(end.y - court).toFixed(2)}`).toBeLessThan(0.3);
+            }
+          } finally {
+            scene.dispose();
+          }
+        });
+      }
+
+      it("stops at the balcony rail, the tunnel walls and the gallery rail", () => {
+        const scene = world(plan);
+        try {
+          for (const [from, path] of [[5.45, [[0, -27.2], [0, -24]]], [14.94, [[0, -28.2], [0, -24]]], [14.94, [[48, 0], [48, 4]]], [3, [[-7, 36.5], [-7, 32]]]] as const) {
+            const end = scene.walk(from + court + 0.15, at(path));
+            expect(end.stuck, `${String(path)}, feet at ${(end.y - court).toFixed(2)}`).toBeDefined();
+          }
+        } finally {
+          scene.dispose();
+        }
+      });
+
+      it("draws no stair rail inside the wall of the next flight up", () => {
+        for (const f of layout.floors) {
+          const walls = f.pieces.filter((p) => p.kind === "wall");
+          for (const r of f.pieces.filter((p) => p.kind === "rail")) for (const w of walls) {
+            const u = Math.min(r.u[1], w.u[1]) - Math.max(r.u[0], w.u[0]), v = Math.min(r.w[1], w.w[1]) - Math.max(r.w[0], w.w[0]);
+            expect(Math.max(u, v) > 0.5 && Math.min(u, v) > 0.07, `floor ${f.id}`).toBe(false);
+          }
+        }
+      });
+
+      it("seats the rows of the seating chart, and keeps every outline opening", () => {
+        const rows = Object.fromEntries(plan.arena!.tiers.map((t) => [t.name, t.rows]));
+        expect(rows).toMatchObject({ "north lower": 23, "south lower": 23, "north second": 14, "south second": 14, "north third": 12, "east chairs": 11, "west benches": 26, "west balcony": 22 });
+        for (const f of plan.floors) expect(f.walls.flatMap((w) => w.openings ?? []).filter((o) => o.kind === "open").length, f.id).toBe({ 1: 4, 2: 0, 3: 2, 4: 6 }[f.id]);
+        expect(layout.exits).toHaveLength(4);
+      });
+    }
+
     it("stands the player on the floor inside every exit and elevator", () => {
       const built = buildPlanInterior(plan), scene = world(plan);
       for (const door of [...built.exits, ...(built.elevators ?? []).map((e) => ({ ...e, ...e.arrive, nx: 0, nz: 0, name: e.name }))]) {

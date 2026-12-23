@@ -1,6 +1,7 @@
 // Other players' basketball, field goals and disc golf: what is told, what is refused, and that it plays back the same on another screen.
 import { MeshBuilder, NullEngine, Scene } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
+import { HOOP_SITES } from "../../shared/basketballHoops";
 import { newBudget, spend, SPORT_BURST, SPORT_RATE } from "../../server/src/limits";
 import { CONFIG } from "../../src/core/config";
 import { parseServerMsg, parseSportOut } from "../../src/net/protocol";
@@ -17,6 +18,7 @@ const GOOD: SportEvent[] = [
   { g: "off" },
   { g: "ball", a: "take", how: "new" }, { g: "ball", a: "take", how: "scoop", fire: true }, { g: "ball", a: "hold" }, { g: "ball", a: "shoot", hoop: -1 },
   { g: "ball", a: "fly", hoop: 3, p, v }, { g: "ball", a: "fly", hoop: -1, p, v, drop: true },
+  { g: "ball", a: "fly", hoop: HOOP_SITES.length - 1, p: { ...p, y: HOOP_SITES.at(-1)!.indoor!.y + 2 }, v }, // at an indoor hoop, up where the interiors are
   { g: "kick", a: "walk" }, { g: "kick", a: "tee", end: 1, x: 2, z: -30 }, { g: "kick", a: "fly", end: -1, x: 2, z: -30, needle: 0.12345678901, seed: 4294967295, upright: true },
   { g: "disc", hole: 1, a: "take", pop: true }, { g: "disc", hole: 9, a: "take" }, { g: "disc", hole: 2, a: "hold" }, { g: "disc", hole: 2, a: "wind" },
   { g: "disc", hole: 2, a: "fly", p, dir: { x: 0, y: 0, z: 1 }, power: 0.7, tilt: -0.5, age: 12 }, { g: "disc", hole: 2, a: "hit", p, v },
