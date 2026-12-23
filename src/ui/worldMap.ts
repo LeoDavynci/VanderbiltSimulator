@@ -11,6 +11,7 @@ import type { RouteView } from "../systems/route";
 import { strokeRoute } from "./routeDraw";
 import type { RaceView } from "../systems/dailyRace";
 import { raceName, standings } from "../net/race";
+import { formatPoints, kickStandings, type KickScore } from "../net/kickBoard";
 import { formatTime } from "../modes/run";
 import { entranceStand, formatDistance } from "./waypointMath";
 
@@ -52,6 +53,8 @@ export interface WorldMapHost {
   others: () => readonly OtherPlayer[];
   teleport?: (x: number, z: number) => void;
   waypoint: WaypointAccess;
+  /** Today's field goal points, under the races. */
+  kicks?: { board(): readonly KickScore[]; refresh(): void; me(): string };
   /** Today's race: marked in green, with its leaderboard down the left side. */
   race?: { view(): RaceView | null; route(): RouteView | null; refresh(): void; me(): string | null };
   close: () => void;
@@ -104,7 +107,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   let placeRace = (): void => {};
   if (host.race && !host.plan) {
     const panel = el("div", "u-map-race u-panel", "", wrap);
-    const head = el("button", "u-lbl u-map-title u-race-head", "Today's speed runs", panel), list = el("div", "", "", panel);
+    const head = el("button", "u-lbl u-map-title u-race-head", "Leaderboards", panel), list = el("div", "", "", panel);
     const open = (on: boolean): void => { list.hidden = !on; panel.classList.toggle("shut", !on); head.setAttribute("aria-expanded", String(on)); };
     open(raceOpen ?? !isTouchDevice());
     head.onclick = (e) => { open((raceOpen = !!list.hidden)); if (e.detail) head.blur(); }; // so Enter stays the waypoint key
@@ -117,12 +120,12 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     };
     let shown = "";
     const fill = (): void => {
-      const r = host.race!.view(), me = host.race!.me(), text = JSON.stringify([r, me]);
-      panel.hidden = !r;
-      if (!r || text === shown) return;
+      const r = host.race!.view(), me = host.race!.me(), kicks = host.kicks?.board(), text = JSON.stringify([r, me, kicks]);
+      panel.hidden = !r && !kicks;
+      if (text === shown) return;
       shown = text;
       list.replaceChildren();
-      r.races.forEach((race, n) => {
+      r?.races.forEach((race, n) => {
         const box = el("div", "u-race-run", "", list);
         el("b", "", raceName(n), box);
         el("div", "u-race-from", `${race.from.name} to ${race.to.name}`, box);
@@ -133,8 +136,19 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
         }
         if (!race.board.length) el("div", "u-sub", "No times yet", box);
       });
+      if (!kicks) return;
+      const box = el("div", "u-race-run", "", list), self = host.kicks!.me();
+      el("b", "", "Field goals", box);
+      el("div", "u-race-from", "Points today at FirstBank Stadium", box);
+      for (const e of kickStandings(kicks, self)) {
+        const row = el("div", e.name === self ? "u-race-rank u-race-me" : "u-race-rank", "", box);
+        el("span", "", `${e.rank}. ${e.name}`, row);
+        el("span", "", formatPoints(e.pts), row);
+      }
+      if (!kicks.length) el("div", "u-sub", "No points yet", box);
     };
     host.race.refresh();
+    host.kicks?.refresh();
     fill();
     let seen = false; // the map is built before it is attached
     const live = setInterval(() => { if (wrap.isConnected) { seen = true; fill(); } else if (seen) clearInterval(live); }, 500);

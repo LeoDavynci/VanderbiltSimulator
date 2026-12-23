@@ -22,7 +22,7 @@ export interface GameEvents {
   activityPrompt: { text: string }; // what E does at a sports activity, empty hides it
   raceTimer: { time: string; text: string }; // empty time hides the clock
   kickView: { view: KickView | null }; // the field goal meter, null hides it
-  fieldGoal: { what: "kick" | "post" | "bar" | "good" | "noGood"; speed: number; x: number; y: number; z: number }; // speed: of the ball off the foot, into the upright or bar, or at the call; at the ball
+  fieldGoal: { what: "kick" | "post" | "bar" | "good" | "perfect" | "noGood"; speed: number; x: number; y: number; z: number }; // speed: of the ball off the foot, into the upright or bar, or at the call; at the ball
   discView: { view: DiscView | null }; // the disc golf panel, null hides it
   /** Disc golf on the lawn, for sound: the throw, what the disc met at speed m/s, a target popping up, and the end of a round. */
   discGolf: { what: "throw" | "ground" | "wall" | "pop" | "round" | "best" | TargetKind; speed: number; x: number; y: number; z: number };

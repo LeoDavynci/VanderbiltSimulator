@@ -75,6 +75,12 @@ export class SportAudio {
     }
   }
 
+  /** A bigger cheer with a little rising fanfare. */
+  perfect(): void {
+    this.cheer();
+    for (const [i, hz] of [523, 659, 784, 1047].entries()) this.tone("triangle", hz, hz, T.gain.cheer * 0.6, i === 3 ? 0.9 : 0.2, i * 0.11);
+  }
+
   groan(): void {
     const g = T.gain.groan;
     for (let i = 0; i < 7; i++) { // a crowd of "awww", each sliding down

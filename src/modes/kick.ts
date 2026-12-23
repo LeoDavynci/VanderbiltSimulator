@@ -49,6 +49,24 @@ export const sweepRate = (dist: number): number => lerp(K.sweep.near, K.sweep.fa
 export const needleAt = (sweeps: number): number => { const s = sweeps % 2; return s < 1 ? 2 * s - 1 : 3 - 2 * s; };
 export const inZone = (needle: number, zone: number): boolean => Math.abs(needle) <= zone;
 
+export type Ring = "perfect" | keyof typeof K.rings;
+/** The color the needle stopped on, null outside the zone. */
+export function ringOf(needle: number, zone: number): Ring | null {
+  const off = Math.abs(needle);
+  if (off <= K.perfect.half) return "perfect";
+  return (["green", "yellow", "orange", "red"] as const).find((r) => off <= zone * K.rings[r].share) ?? null;
+}
+/** What the next kick is multiplied by after so many greens in a row. */
+export const stackOf = (greens: number): number => Math.min(K.stack.max, 1 + K.stack.step * greens);
+/** Greens in a row after a kick: a perfect counts as two, any other color starts over. */
+export const greensAfter = (greens: number, ring: Ring | null): number => (ring === "perfect" ? greens + 2 : ring === "green" ? greens + 1 : 0);
+/** Points for a kick: distance counts squared, so short safe kicks add up slowly. */
+export function kickPoints(dist: number, ring: Ring | null, greens: number): number {
+  if (!ring) return 0;
+  const yd = Math.min(yards(dist), yards(K.hardestM)), worth = ring === "perfect" ? K.perfect.points : K.rings[ring].points;
+  return Math.round((yd * yd * worth * stackOf(greens)) / K.perYard2);
+}
+
 /** The middle of each upright is this far from the middle of the goal, and both are this thick (addGoalpost in stadiumBowl.ts). */
 const POST_X = F.crossbarW / 2, POST_R = F.postR * 0.85, BAR_Y = F.crossbarH + F.postR, BAR_R = F.postR;
 
@@ -148,5 +166,5 @@ export interface KickView {
   meter: boolean; // the ball is teed: show the meter
   live: boolean; // the needle is sweeping: E kicks
   title: string; text: string;
-  tone: "" | "good" | "bad";
+  tone: "" | "bad" | Ring;
 }
