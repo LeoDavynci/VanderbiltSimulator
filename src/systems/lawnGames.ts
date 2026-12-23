@@ -16,6 +16,8 @@ import type { Circle } from "../props/colliders";
 import { frameAt, goodWeather, nearestVenue, pickSides, randomVenue, SIDE_KINDS, toLocal, toWorld, type Frame, type Sky, type Venue } from "../props/lawnVenues";
 import { makeSideGame, type Lawnie, type SideGame, type SideKind } from "../sim/lawnPlay";
 import { sideSign, VolleySim, type Aim, type Side, type Touch } from "../sim/volleySim";
+import { autoAim, ballGaze, camShare, netGaze, volleyView, type VolleyNow } from "../sim/volleyView";
+import { isTouchDevice } from "../ui/touch";
 import { LawnGameProps } from "../world/lawnGameProps";
 import { levelAt, PeopleRenderer } from "./peopleRenderer";
 
@@ -40,7 +42,8 @@ export class LawnGames implements System {
   private pose = { t: Infinity, kind: "bump" as PlayKind }; // the player's own arm swing
   private cheer: [number, number] = [0, 0];
   private prompt = "";
-  private status = "";
+  private said: VolleyNow["said"] = null; // how the last point went, for the bar
+  private serveT = 0; // seconds into the player's serve
   private near = false;
   private readonly phase = new Float32Array(PEOPLE);
   private readonly speed = new Float32Array(PEOPLE);
@@ -194,7 +197,6 @@ export class LawnGames implements System {
   }
 
   private setPrompt(text: string): void { if (text !== this.prompt) { this.prompt = text; this.events.emit("activityPrompt", { text }); } }
-  private setStatus(text: string): void { if (text !== this.status) { this.status = text; this.events.emit("modeStatus", { text }); } }
 
   private step(s: Session, dt: number): void {
     const w = this.walker, p = w.pose, eye = this.scene.activeCamera?.globalPosition ?? p;
@@ -231,10 +233,11 @@ export class LawnGames implements System {
     this.setPrompt("");
     this.events.emit("modeStarted", { kind: "volley" });
     this.me = s.sim.join(at.u, at.v);
-    this.charge = -1; this.pose.t = Infinity;
+    this.charge = -1; this.pose.t = Infinity; this.said = null; this.serveT = 0;
+    this.input.clearTaps();
     this.walker.onFootOnly = this.walker.mouseSwingBlocked = true;
     this.walker.swingMode = false;
-    this.toast("You are in", `First to ${V.points}. Three touches a side, then it has to go over.`);
+    this.toast("Volleyball", `${this.walker.reduceMotion ? "" : "The camera follows the ball. "}Run to the gold ring and ${isTouchDevice() ? "tap HIT" : "click"} when the ball comes down.`);
   }
 
   /** Off the court. The player whose place it was comes back on. mine: put back the walking rules this system set. */
@@ -246,14 +249,14 @@ export class LawnGames implements System {
     if (s) Object.assign(s.sim.players[i]!, this.bench(s, i), { jump: 0, vj: 0 });
     if (mine) this.walker.onFootOnly = false;
     this.walker.mouseSwingBlocked = false;
-    this.walker.sport = null;
-    this.setStatus("");
+    this.walker.sport = this.walker.gaze = null;
+    this.events.emit("volleyView", { view: null });
   }
 
   /** Beside the court, where whoever the player replaced waits. */
   private bench(s: Session, i: number): { u: number; v: number } { return { u: EDGE + G.benchOut, v: sideSign(s.sim.players[i]!.side) * HALF * 0.5 }; }
 
-  /** The player's turn at everything: where they are, hitting, serving, and what the status line says. */
+  /** The player's turn at everything: where they are, hitting, serving, the camera, and what the bar says. */
   private play(s: Session, at: { u: number; v: number }, dt: number): void {
     const w = this.walker, I = this.input, sim = s.sim, p = w.pose, side = sim.players[this.me]!.side;
     if (I.pressed(G.leaveKey) || Math.abs(at.u) > EDGE + G.leaveM || Math.abs(at.v) > HALF + G.leaveM || w.indoors || w.riding || w.seated || w.flying || w.squirrel) {
@@ -261,31 +264,44 @@ export class LawnGames implements System {
       return this.toast("You left the match", "Your sub was already stretching.");
     }
     sim.setHuman(at.u, at.v, p.y - this.world.heightAt(p.x, p.z));
-    const { dir } = w.aim, f = s.frame;
-    const aim: Aim = { du: f.cos * dir.x - f.sin * dir.z, dv: f.sin * dir.x + f.cos * dir.z, down: -Math.asin(Math.max(-1, Math.min(1, dir.y))) };
+    const { dir } = w.aim, f = s.frame, led = !w.reduceMotion && camShare(w.lookIdleSec) > 0; // led: the camera is steering, not the mouse
+    const look: Aim = { du: f.cos * dir.x - f.sin * dir.z, dv: f.sin * dir.x + f.cos * dir.z, down: -Math.asin(Math.max(-1, Math.min(1, dir.y))) };
     const flat = I.pressed("Mouse0"), key = I.pressed("KeyF"), click = flat || key, held = I.held("Mouse0") || I.held("KeyF"), over = I.pressed(G.overKey);
     const swing = (kind: PlayKind): void => { this.pose = { t: 0, kind }; };
-    let line = "";
+    const jumping = p.y - this.world.heightAt(p.x, p.z) > V.spikeJump, behind = Math.abs(at.v) > HALF - G.serveFrom && Math.sign(at.v || 1) === sideSign(side), zone = sim.humanServes && behind ? sim.serveZone(look) : null;
+    this.serveT = sim.humanServes ? this.serveT + dt : 0;
     if (sim.humanServes) {
-      const behind = Math.abs(at.v) > HALF - G.serveFrom && Math.sign(at.v || 1) === sideSign(side);
-      if (!behind) { this.charge = -1; line = "Your serve. Step back to the end line."; }
-      else if (this.charge < 0) { if (click) this.charge = 0; line = "Your serve. Hold click, let go to hit."; }
+      if (!behind) this.charge = -1;
+      else if (this.charge < 0) { if (click) this.charge = 0; }
       else if (held) this.charge = Math.min(1, this.charge + dt / V.serve.chargeSec);
-      else { sim.serve(this.charge, aim); this.charge = -1; swing("spike"); }
-      if (this.charge >= 0) {
-        const n = Math.round(this.charge * 10), depth = V.serve.short + this.charge * (V.serve.long - V.serve.short) - Math.abs(at.v);
-        line = `${"\u25AE".repeat(n)}${"\u25AF".repeat(10 - n)} ${depth < 0.8 ? "into the net" : depth > HALF ? "long" : "good"}`;
-      }
+      else { sim.serve(this.charge, look); this.charge = -1; swing("spike"); }
     } else {
       this.charge = -1;
-      const jumping = p.y - this.world.heightAt(p.x, p.z) > V.spikeJump, n = sim.touchNo;
-      if ((click || over) && sim.phase === "rally") { sim.hit(aim, over); swing(jumping ? "spike" : n === 1 ? "bump" : "volley"); }
-      if (sim.yours) line = n === 1 ? "Yours! Get under it and click." : n === 2 ? "Yours! Set it up." : sim.contact(this.me)?.touch === "spike" ? "Yours! Jump and click to spike." : "Yours! Send it over.";
+      const n = sim.touchNo;
+      if ((click || over) && sim.phase === "rally") {
+        sim.hit(led ? autoAim(sim.ball, side, +I.held("KeyD") - +I.held("KeyA")) : look, over);
+        swing(jumping ? "spike" : n === 1 ? "bump" : "volley");
+      }
     }
+    this.watch(s, at, side);
     this.pose.t += dt;
     const k = this.charge >= 0 ? 0.6 * this.charge : this.pose.t < G.poseSec ? Math.sin((Math.PI * this.pose.t) / G.poseSec) : 0;
     w.sport = { kind: this.charge >= 0 ? "spike" : this.pose.kind, k, yaw: p.yaw };
-    this.setStatus(`You ${sim.score[side]} : ${sim.score[side ? 0 : 1]} Them${line ? ` \u00b7 ${line}` : ""}`);
+    if (sim.phase !== "dead") this.said = null;
+    const land = sim.landing(), ours = !!land && Math.sign(land.v || 1) === sideSign(side);
+    this.events.emit("volleyView", { view: volleyView({
+      phase: sim.phase, touch: isTouchDevice(), mineToServe: sim.humanServes, ourServe: sim.serving === side, behind, charge: this.charge, zone,
+      yours: sim.yours, ours, now: sim.inReach, touchNo: sim.touchNo, spike: sim.contact(this.me)?.touch === "spike", jumping, out: ours && !land.in && sim.touchNo === 1,
+      you: sim.score[side], them: sim.score[side ? 0 : 1], said: this.said,
+    }) });
+  }
+
+  /** The camera turns to the ball by itself, or to the net for a serve, and lets go for a moment whenever the player moves the view. */
+  private watch(s: Session, at: { u: number; v: number }, side: Side): void {
+    const w = this.walker, C = V.cam, share = w.reduceMotion || this.serveT > C.serveSec ? 0 : camShare(w.lookIdleSec);
+    if (!share) { w.gaze = null; return; }
+    const to = s.sim.humanServes ? netGaze(side) : ballGaze(s.sim.ball, { ...at, eye: s.sim.players[this.me]!.jump + CONFIG.student.eyeHeight }, side);
+    w.gaze = { yaw: s.frame.yaw + to.yaw, pitch: to.pitch, rate: C.rate * share };
   }
 
   /** What just happened in the match: thumps, calls, points and the final score. */
@@ -299,9 +315,10 @@ export class LawnGames implements System {
         this.cheer[e.side] = G.cheerSec;
         if (side === null) continue;
         const won = e.side === side;
-        this.toast(won ? "Your point" : "Their point", e.why === "out" ? "Out." : e.why === "net" ? (won ? "They never got it over." : "It never got over the net.") : won ? "Nobody even moved." : "It found the grass.");
+        this.said = { title: won ? "Your point!" : "Their point", tone: won ? "good" : "bad", hint: e.why === "out" ? "Out" : e.why === "net" ? (won ? "They never got it over" : "It never got over the net") : won ? "Nobody even moved" : "It found the grass" };
       } else if (e.kind === "win" && side !== null) {
         const won = e.side === side, [a, b] = side ? [e.score[1], e.score[0]] : e.score;
+        this.said = { title: won ? "You win!" : "You lose", tone: won ? "good" : "bad", hint: "Next match in a moment" };
         this.toast(won ? `You win ${a} to ${b}` : `You lose ${a} to ${b}`, won ? "Scouts from the intramural league saw everything." : "Blame the wind. There was no wind, but blame it.");
       }
     }

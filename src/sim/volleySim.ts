@@ -186,11 +186,27 @@ export class VolleySim {
     this.doServe(power, { ...straight, du: (this.rnd() - 0.5) * 0.35 });
   }
 
-  private doServe(power: number, aim: Aim): void {
+  /** The ball as a serve of this power would send it off. */
+  private served(power: number, aim: Aim): Ball {
     const s = this.players[this.server]!, over = -sideSign(s.side), dv = aim.dv * over > 0.25 ? aim.dv : over, len = Math.hypot(aim.du, dv);
-    const b = this.ball, dist = lerp(V.serve.short, V.serve.long, clamp(power, 0, 1));
-    b.h = s.jump + 2.1;
-    Object.assign(b, lob(b, b.u + (aim.du / len) * dist, b.v + (dv / len) * dist, V.ballR, V.serve.apex));
+    const b = { ...this.ball, h: s.jump + V.serve.handH }, dist = lerp(V.serve.short, V.serve.long, clamp(power, 0, 1));
+    return lob(b, b.u + (aim.du / len) * dist, b.v + (dv / len) * dist, V.ballR, V.serve.apex);
+  }
+
+  /** The powers that clear the net and land in, for the serve meter. null when none do, facing this way. */
+  serveZone(aim: Aim): { from: number; to: number } | null {
+    let from = -1, to = -1;
+    for (let i = 0; i <= V.serve.zoneSteps; i++) {
+      const p = i / V.serve.zoneSteps, b = this.served(p, aim), t = fallTime(b.h, b.vh, V.ballR)!, cross = -b.v / b.vv, u = b.u + b.vu * t, v = b.v + b.vv * t;
+      if (!(cross > 0 && cross < t) || Math.abs(u) > EDGE || Math.abs(v) > HALF || b.h + b.vh * cross - 0.5 * V.gravity * cross * cross < V.netH + V.serve.clear) continue;
+      if (from < 0) from = p;
+      to = p;
+    }
+    return from < 0 ? null : { from, to };
+  }
+
+  private doServe(power: number, aim: Aim): void {
+    Object.assign(this.ball, this.served(power, aim));
     this.phase = "rally"; this.t = 0;
     this.touched(this.server, "serve", -1);
   }
@@ -259,10 +275,16 @@ export class VolleySim {
     return { who, u, v, at: this.time + t, touch: n as 1 | 2 | 3, spike };
   }
 
+  /** The human could touch the ball this moment. */
+  get inReach(): boolean {
+    const i = this.human, p = this.players[i], b = this.ball;
+    if (this.phase !== "rally" || !p || i === this.last || this.countFor(p.side) >= 3 || b.v * sideSign(p.side) < -0.35) return false;
+    return Math.hypot(b.u - p.u, b.v - p.v) <= V.reach.human && b.h >= p.jump && b.h <= p.jump + V.reach.up;
+  }
+
   private tryHuman(): void {
     const s = this.swing, i = this.human, p = this.players[i], b = this.ball;
-    if (!s || !p || i === this.last || this.countFor(p.side) >= 3 || b.v * sideSign(p.side) < -0.35) return;
-    if (Math.hypot(b.u - p.u, b.v - p.v) > V.reach.human || b.h < p.jump || b.h > p.jump + V.reach.up) return;
+    if (!s || !p || !this.inReach) return;
     const n = this.countFor(p.side) + 1;
     if (p.jump > V.spikeJump && b.h > V.netH - 0.1) return this.attack(i, aimSpot(b, s.aim, p.side), true);
     if (n === 3 || s.over) { const at = aimSpot(b, s.aim, p.side); return this.send(i, at.u, at.v, V.ballR, V.apex.over, "set", -1); }
