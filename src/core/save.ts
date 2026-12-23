@@ -49,6 +49,7 @@ export interface SaveData {
   statsOwner?: string; // the account id these counters and finds were last combined with
   bestRunSec?: number;
   bestSnowScore?: number;
+  bestBasketball?: number; // most points in a row without a miss
   longestKickYd?: number; // longest field goal made at FirstBank Stadium
   bestDiscRound?: number; // most points in one round of disc golf on Alumni Lawn
   bestKickScore?: number; // most field goal points in one visit

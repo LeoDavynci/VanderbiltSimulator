@@ -163,6 +163,26 @@ b.ws.close(); late.ws.close(); crowd.forEach((c) => c.ws.close());
   check(x.tag.at(-1).game === null && x.tag.at(-1).loser === x.id, "when time runs out, whoever is it loses");
   x.ws.close(); z.ws.close();
 }
+// Basketball: a streak from someone who was never at a hoop is refused, one that had the time to happen is told to the room.
+{
+  const { HOOP_SITES } = await import("../shared/basketballHoops.ts"), hoop = HOOP_SITES[0];
+  const p = await open("P", room + "-hoops"), q = await open("Q", room + "-hoops"), got = [];
+  q.ws.addEventListener("message", (e) => { if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "bboard") got.push(m); } });
+  p.ws.send(JSON.stringify({ t: "hi", name: "Pat" })); q.ws.send(JSON.stringify({ t: "hi", name: "Quin" })); await wait(200);
+  const score = async (points) => { p.ws.send(JSON.stringify({ t: "bscore", points })); await wait(200); };
+  await score(2);
+  check(got.length === 0, "a basketball streak from nowhere near a hoop is refused");
+  const b = new DataView(pose(hoop.x)); b.setFloat32(9, hoop.z); p.ws.send(b.buffer); await wait(1600);
+  await score(300);
+  check(got.length === 0, "so is one there was no time for");
+  await score(5);
+  check(got.length === 1 && got[0].board[0].name === "Pat" && got[0].board[0].points === 5 && got[0].record === true, "a real streak is told to the room, the highest as a record");
+  await score(3);
+  check(got.length === 1, "a lower streak changes nothing");
+  q.ws.send(JSON.stringify({ t: "bask" })); await wait(200);
+  check(got.length === 2 && got[1].board.length === 1 && !got[1].record, "asking gets the board");
+  p.ws.close(); q.ws.close();
+}
 // Daily race: asking gets today's board, a run the relay saw is told to the room, and one it did not see is refused.
 const [, [start, finish]] = dailyRoutes(raceDay(new Date()), raceSpots(JSON.parse(readFileSync(new URL("../public/world/buildings.json", import.meta.url), "utf8"))));
 const route = `${start.id}>${finish.id}`, at = (s) => { const b = new DataView(pose(s.x)); b.setFloat32(9, s.z); return b.buffer; };

@@ -11,6 +11,7 @@ import type { RouteView } from "../systems/route";
 import { strokeRoute } from "./routeDraw";
 import { SPORT_MARKS } from "./sportMarks";
 import type { RaceView } from "../systems/dailyRace";
+import { topScores, type HoopScore } from "../net/hoops";
 import { raceName, standings } from "../net/race";
 import { formatPoints, kickStandings, type KickScore } from "../net/kickBoard";
 import { formatTime } from "../modes/run";
@@ -58,7 +59,7 @@ export interface WorldMapHost {
   /** Field goals, under the races: the best visit ever and today's points. */
   kicks?: { board(): readonly KickScore[]; top(): KickScore | null; refresh(): void; me(): string };
   /** Today's race: marked in green, with its leaderboard down the left side. */
-  race?: { view(): RaceView | null; route(): RouteView | null; refresh(): void; me(): string | null };
+  race?: { view(): RaceView | null; route(): RouteView | null; refresh(): void; hoops(): readonly HoopScore[]; me(): string | null };
   close: () => void;
 }
 
@@ -125,22 +126,27 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     };
     let shown = "";
     const fill = (): void => {
-      const r = host.race!.view(), me = host.race!.me(), kicks = host.kicks?.board(), top = host.kicks?.top(), text = JSON.stringify([r, me, kicks, top]);
-      panel.hidden = !r && !kicks;
+      const r = host.race!.view(), hoops = host.race!.hoops(), me = host.race!.me(), kicks = host.kicks?.board(), top = host.kicks?.top(), text = JSON.stringify([r, hoops, me, kicks, top]);
       if (text === shown) return;
       shown = text;
       list.replaceChildren();
+      const line = (box: HTMLElement, mine: boolean, place: string, value: string): void => {
+        const row = el("div", mine ? "u-race-rank u-race-me" : "u-race-rank", "", box);
+        el("span", "", place, row);
+        el("span", "", value, row);
+      };
       r?.races.forEach((race, n) => {
         const box = el("div", "u-race-run", "", list);
-        el("b", "", raceName(n), box);
+        el("b", "", `${raceName(n)} today`, box);
         el("div", "u-race-from", `${race.from.name} to ${race.to.name}`, box);
-        for (const e of standings(race.board, me)) {
-          const row = el("div", e.name === me ? "u-race-rank u-race-me" : "u-race-rank", "", box);
-          el("span", "", `${e.rank}. ${e.name}`, row);
-          el("span", "", e.behind === undefined ? formatTime(e.sec) : `${formatTime(e.sec)} (+${e.behind.toFixed(1)} s)`, row);
-        }
+        for (const e of standings(race.board, me)) line(box, e.name === me, `${e.rank}. ${e.name}`, e.behind === undefined ? formatTime(e.sec) : `${formatTime(e.sec)} (+${e.behind.toFixed(1)} s)`);
         if (!race.board.length) el("div", "u-sub", "No times yet", box);
       });
+      const hoopBox = el("div", "u-race-run", "", list);
+      el("b", "", "Basketball", hoopBox);
+      el("div", "u-race-from", "Most points without a miss", hoopBox);
+      for (const e of topScores(hoops, me)) line(hoopBox, e.name === me, `${e.rank}. ${e.name}`, String(e.points));
+      if (!hoops.length) el("div", "u-sub", "No scores yet", hoopBox);
       if (!kicks) return;
       const box = el("div", "u-race-run", "", list), self = host.kicks!.me();
       el("b", "", "Field goals", box);

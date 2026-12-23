@@ -21,6 +21,7 @@ export function touchLayout(c: TouchCtx): TouchLayout {
   if (c.ride) return { ...NONE, use: b("GET OFF", "KeyE"), act: b("SLAP", "Mouse0"), slide: b("KICK", "Mouse2"), jump: b("HOP", "Space") };
   if (c.flying) return { ...NONE, down: b("DOWN", "KeyC"), jump: b("UP", "Space") };
   if (c.disc) return { ...NONE, act: b("THROW", "Mouse0"), slide: b("CANCEL", "Mouse2"), jump: b("JUMP", "Space") };
+  if (c.ball) return { ...NONE, use: b(c.ball === "held" ? "DROP" : "FETCH", "KeyE"), act: b("SHOOT", "Mouse0"), slide: b("DRIBBLE", "Mouse2"), jump: b("JUMP", "Space") };
   const toy = (t: keyof HintCtx["fun"]["toys"]): boolean => c.swingMode && c.fun.toys[t];
   const act = c.aiming ? b("DROP", "Mouse0") : c.snowballs === "held" ? b("THROW", "Mouse0") : toy("swing") ? b("WEB", "Mouse0") : b("PUNCH", "Mouse0");
   const down = toy("glider") ? b("GLIDE", c.fun.keys.glider || "KeyZ") : c.swingMode ? null : b("ZOOM", "KeyC");

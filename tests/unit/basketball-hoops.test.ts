@@ -42,6 +42,6 @@ it("shows the ball hints only while playing", async () => {
   const { hintsFor } = await import("../../src/ui/hintMath");
   const { defaultFun } = await import("../../src/core/save");
   const ctx = { squirrel: false, indoors: false, ride: 0 as const, seated: false, heli: "none" as const, drone: false, flying: false, swingMode: false, fun: defaultFun() };
-  expect(hintsFor({ ...ctx, ball: true }, (k) => k)).toContainEqual(["E", "Put the ball down"]);
+  expect(hintsFor({ ...ctx, ball: "held" }, (k) => k)).toContainEqual(["E", "Put the ball down"]);
   expect(hintsFor(ctx, (k) => k)).not.toContainEqual(["E", "Put the ball down"]);
 });
