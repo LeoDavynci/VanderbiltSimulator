@@ -3168,24 +3168,22 @@ export const CONFIG = {
       slopeProbe: 0.15, slopeMax: 0.6, solidPad: 2.5 },
     // aimYaw, aimM: a shot goes to a hoop this near the view and this close; without one the ball goes freeM ahead. loft: launch angle over the
     // flattest arc that gets there, or lobM over the ring with the hands closer to it than closeM. underM: from this close the ball has to go up past the ring first.
-    shot: { aimYaw: 0.8, aimM: 16, freeM: 6, loft: 0.09, closeM: 1.5, lobM: 0.45, underM: 0.85, maxSpeed: 14.5, spin: 13, loadSec: 0.22, releaseSec: 0.36, followSec: 0.5, lowerSec: 0.35 },
-    // Shot timing (src/sim/shotMeter.ts). The meter fills in sec. near, far: half width of the green at nearM and farM from the ring, as shares of the meter;
-    // moving, air, fire multiply it. Out of the green by less than closeBy the shot still drops dropChance of the time, landing dropM long; otherwise it goes
+    shot: { aimYaw: 0.8, aimM: 40, freeM: 6, loft: 0.09, closeM: 1.5, lobM: 0.45, underM: 0.85, maxSpeed: 25, spin: 13, loadSec: 0.22, releaseSec: 0.36, followSec: 0.5, lowerSec: 0.35 },
+    // Shot timing (src/sim/shotMeter.ts). The meter fills in sec. near, far, least: half width of the green at nearM, farM and shot.aimM from the ring, as shares of the meter;
+    // moving, air, fire multiply it. Out of the green by less than closeBy, and less than half of it, the shot still drops dropChance of the time, landing dropM long; otherwise it goes
     // missM off plus perMeter for each whole meter of bad timing, up to maxM, and up to side of that sideways.
-    meter: { sec: 0.95, center: 0.72, near: 0.17, far: 0.075, nearM: 2, farM: 9, moving: 0.7, air: 0.8, fire: 1.4, closeBy: 0.07, dropChance: 0.35, dropM: 0.12, missM: 0.26, perMeter: 2.6, maxM: 1.4, side: 0.4, showSec: 0.9 },
+    meter: { sec: 0.95, center: 0.72, near: 0.17, far: 0.075, least: 0.022, nearM: 2, farM: 9, moving: 0.7, air: 0.8, fire: 1.4, closeBy: 0.07, dropChance: 0.35, dropM: 0.12, missM: 0.26, perMeter: 2.6, maxM: 1.4, side: 0.4, showSec: 0.9 },
     // The ring by the crosshair: its radius as a share of the smaller side of the screen, and gapPx from the crosshair in third person. stroke: of a ring 100 wide. tagTopPx: the tag on the hoop stays this far below the top of the screen.
     meterUi: { share: 0.12, gapPx: 40, stroke: 6, tagUp: 1.05, tagTopPx: 100 },
-    threeM: 6.75, // the three point line, college distance
+    threeM: 6.75, timesM: 5, // the three point line, college distance; every timesM from the ring multiplies the points by one more
     fire: { streak: 3, rate: 90, max: 80, lifeSec: 0.45, size: [0.2, 0.04] as const, up: 1.1, spread: 0.35, hot: [1, 0.62, 0.1] as const, cool: [0.85, 0.12, 0.02] as const, glow: [0.55, 0.16, 0.02] as const }, // baskets in a row that light the ball, and its flames
-    // The hand meets the ball at handH over the feet and rides it up by about cushion before pushing it back down hard enough to return at returnSpeed.
-    dribble: { handH: 0.68, returnSpeed: 2.3, cushionAccel: 20, side: 0.36, ahead: 0.3, aheadFirst: 0.37, slopeM: 0.3, aheadPerSpeed: 0.035, pull: 14, loseM: 1.4, gatherH: 0.5 },
-    promptM: 6.5, promptUp: 1.5, aimUp: 3, scoopBelow: 1.6, grabM: 0.95, grabUp: 2.35, catchSec: 0.26, scoopSec: 0.55, lowBall: 0.65, regrabSec: 0.45, recallSec: 2, recallM: 2.5, leaveM: 32, teleportM: 4,
+    promptM: 6.5, promptUp: 1.5, aimUp: 6, scoopBelow: 1.6, grabM: 0.95, grabUp: 2.35, catchSec: 0.26, scoopSec: 0.55, lowBall: 0.65, regrabSec: 0.45, recallSec: 5, leaveM: 50, teleportM: 4,
     ease: 11, // how fast crouch, lean and the other body values settle, per second
     // Body: hips down, waist, toes and the like for each move. spots: where the ball goes, from the feet (x right, y up, z ahead); the First ones suit the first
     // person camera. wrist angles: fingers from straight up, forward positive. palmOut, palmUp: from the wrist to the middle of the palm.
-    pose: { bodyBack: 0.17, stanceDrop: 0.05, dribbleDrop: 0.13, loadDrop: 0.17, scoopDrop: 0.42, holdLean: 0.08, dribbleLean: 0.24, scoopLean: 0.95, shotLean: -0.05, shotTwist: -0.12, gaze: 0.55,
-      feet: 0.09, splay: 0.05, lowFoot: 0.2, lowHeel: 0.07, hipsBack: 0.22, toes: 0.045, toesSec: 0.3, toeOff: 9, dip: 0.05, moveFrom: 0.4, moveTo: 1.6, airSec: 0.08, velRate: 18, bob: 0.012, holdFollow: 0.75, holdFollowMin: -0.25, holdFollowMax: 0.7, bobHz: 0.9, dribbleTwist: -0.06, guard: 0.55,
-      scoopAt: 0.45, scoopUp: 0.5, catchAt: 0.35, handWait: -0.02, handRate: 16, shadowUp: 0.025, shadowM: 5,
+    pose: { bodyBack: 0.17, stanceDrop: 0.05, loadDrop: 0.17, scoopDrop: 0.42, holdLean: 0.08, scoopLean: 0.95, shotLean: -0.05, shotTwist: -0.12, gaze: 0.55,
+      feet: 0.09, splay: 0.05, lowFoot: 0.2, lowHeel: 0.07, hipsBack: 0.22, toes: 0.045, toesSec: 0.3, toeOff: 9, dip: 0.05, moveFrom: 0.4, moveTo: 1.6, airSec: 0.08, velRate: 18, bob: 0.012, holdFollow: 0.75, holdFollowMin: -0.25, holdFollowMax: 0.7, bobHz: 0.9,
+      scoopAt: 0.45, scoopUp: 0.5, catchAt: 0.35, shadowUp: 0.025, shadowM: 5,
       palmOut: 0.018, palmUp: 0.06, thumb: 0, curl: 0.16, wristBack: -0.95, wristRelease: -0.35, wristSnap: 2.15, snapSec: 0.07, guideSec: 0.12, followOut: [0, 0.03, 0.08],
       guideRest: [-0.15, 1.62, 0.3], guideRestFirst: [-0.2, 1.62, 0.42],
       spots: { hold: [0.04, 1.08, 0.34], load: [0.1, 1.66, 0.2], release: [0.12, 1.94, 0.3], holdFirst: [0.08, 1.3, 0.44], loadFirst: [0.2, 1.68, 0.46], releaseFirst: [0.22, 1.95, 0.48] } } as const,

@@ -21,7 +21,7 @@ describe("points without a miss", () => {
     expect(nearHoop(HOOP_SITES[0]!.x + 5, HOOP_SITES[0]!.z)).toBe(true);
     expect(nearHoop(5000, 5000)).toBe(false);
     expect(possiblePoints(2, 0, 1e6)).toBe(false);
-    expect(possiblePoints(3, 1000, 2500)).toBe(true);
+    expect(possiblePoints(40, 1000, 2500)).toBe(true);
     expect(possiblePoints(300, 1000, 11000)).toBe(false);
   });
   it("parses only sound messages", () => {
@@ -30,6 +30,16 @@ describe("points without a miss", () => {
     for (const bad of ['{"t":"bscore","points":1.5}', '{"t":"bscore","points":99999}', '{"t":"bscore"}', "null", "x"]) expect(parseHoopOut(bad)).toBeNull();
     expect(parseServerMsg('{"t":"bboard","board":[{"name":"Ann","points":4}],"top":{"name":"Bo","points":9},"record":true}')).toEqual({ t: "bboard", board: [{ name: "Ann", points: 4 }], top: { name: "Bo", points: 9 }, record: true });
     expect(parseServerMsg('{"t":"bboard","board":[{"name":"Ann"}],"top":null}')).toBeNull();
+  });
+  it("shows the final score over the week's board, again once the relay has added it", () => {
+    const bus = new EventBus(), b = new HoopBoard(bus, { me: () => "Bo", ask: () => {}, post: () => {}, record: () => {} }, defaultSave(), () => {}), seen: { title: string; body: string }[] = [];
+    bus.on("toast", (t) => { seen.push(t); });
+    b.receive(board, null);
+    b.finish(40);
+    b.leave(40);
+    b.receive(addScore(board, "Bo", 40), null);
+    expect(seen.map((t) => t.body.split("\n")[0])).toEqual(["Final score: 40", "Final score: 40"]);
+    expect(seen[1]!.body).toContain("1. Bo  40");
   });
   it("saves a new best at once, and shows the board only after a streak that beats your place on it", () => {
     const post = vi.fn(), save = defaultSave(), bus = new EventBus(), b = new HoopBoard(bus, { me: () => "Bo", ask: () => {}, post, record: () => {} }, save, () => {});

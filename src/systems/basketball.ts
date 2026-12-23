@@ -4,12 +4,12 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import type { V3 } from "../modes/snow";
-import { BODY_REST, ballPose, dribbleHandTarget, ease, easeBody, holdHands, holdSpot, mixV, shotBody, shotHands, shotSpot, type BallBody, type HandTarget } from "../player/ballPose";
+import { BODY_REST, ballPose, ease, easeBody, holdHands, holdSpot, mixV, shotBody, shotHands, shotSpot, type BallBody, type HandTarget } from "../player/ballPose";
 import { FixedStep } from "../player/fixedStep";
 import { SolidProbe } from "../player/solidProbe";
 import type { Walker } from "../player/walker";
-import { dribbleHand, newBall, stepBall, type Ball, type BallEvents, type BallWorld, type Dribble } from "../sim/ballPhysics";
-import { greenZone, judge, shotPoints, throwAt, type Release, type Zone } from "../sim/shotMeter";
+import { newBall, stepBall, type Ball, type BallEvents, type BallWorld } from "../sim/ballPhysics";
+import { greenZone, judge, shotPoints, shotTimes, throwAt, type Release, type Zone } from "../sim/shotMeter";
 import { BallFire } from "../world/ballFire";
 import type { BasketballHoops } from "../world/basketballHoops";
 import { ballShadow, basketballMesh } from "../world/basketballMesh";
@@ -17,10 +17,10 @@ import type { ShotView } from "../ui/shotMeter";
 import { isTouchDevice } from "../ui/touch";
 import type { HoopBoard } from "./hoopBoard";
 
-const B = CONFIG.basketball, H = B.hoop, S = B.shot, M = B.meter, D = B.dribble, P = B.pose, R = B.ball.r;
+const B = CONFIG.basketball, H = B.hoop, S = B.shot, M = B.meter, P = B.pose, R = B.ball.r;
 
-/** What the ball is doing: in both hands, being bounced, going up for a shot, on its own, or on its way into the hands. */
-type State = "hold" | "dribble" | "shoot" | "loose" | "catch";
+/** What the ball is doing: in both hands, going up for a shot, on its own, or on its way into the hands. */
+type State = "hold" | "shoot" | "loose" | "catch";
 /** A shot in the air, until it goes in or comes down. */
 interface Attempt { hoop: number; points: number; under: boolean; touched: Set<string> } // under: thrown from right below the ring
 
@@ -29,7 +29,7 @@ const turn = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
  * Shooting around at any hoop on the map. E near a hoop puts a ball in the player's hands. Holding the click fills a meter, letting go in its green part scores
- * (src/sim/shotMeter.ts). Looking roughly at a hoop is enough: the timing decides, not the aim. A right click dribbles.
+ * (src/sim/shotMeter.ts). Looking roughly at a hoop is enough: the timing decides, not the aim. E or a right click brings the ball back.
  * The ball itself is src/sim/ballPhysics.ts; this decides what the player does with it. The arms are put on the ball after the walker has posed the body.
  */
 export class Basketball implements System {
@@ -37,18 +37,16 @@ export class Basketball implements System {
   private state: State = "loose";
   private t = 0; // seconds in this state
   private ball: Ball = newBall({ x: 0, y: -1000, z: 0 });
-  private dribble: Dribble = { top: null };
   private clock = new FixedStep(B.ball.hz, B.ball.maxSteps);
   private call: { text: string; age: number } | null = null; // the last basket, shown on the bar
   private lock = -1; // the hoop a shot goes to, or -1
   private held = -1; // seconds the shot has been held, -1 when it is not
   private shot: { fill: number; release: Release; age: number } | null = null; // the last shot let go of, and how long ago
-  private next: "shoot" | "dribble" | null = null; // what to do once the ball is in both hands
+  private next = false; // shoot as soon as the ball is in both hands
   private shotT = -1; // seconds since the shot began, running on through the follow through; -1 when there is none
   private from: V3 = holdSpot(false); // where the ball was when this state began: from the feet for a shot, in the world for a catch
   private fromV: V3 = { x: 0, y: 0, z: 0 };
   private fetched = false; // this catch brings a new ball out rather than picking one up
-  private palm = 0; // height of the dribbling hand's side of the ball
   private body: BallBody = { ...BODY_REST };
   private planted = 1;
   private hands: [HandTarget | null, HandTarget | null] = [null, null];
@@ -64,6 +62,7 @@ export class Basketball implements System {
   private attempt: Attempt | null = null;
   private streak = 0; // baskets in a row
   private points = 0; // what they were worth
+  private visit = 0; // the most points of a streak since the ball was picked up
   private prompt = "";
   private busy = new Set<string>(); // other things E would do here, which come first
   private readonly mesh: Mesh;
@@ -100,8 +99,7 @@ export class Basketball implements System {
     if (this.playing) {
       const far = Math.min(...this.court.hoops.map((h) => flat(h, p))) > B.leaveM;
       if (!w.canPlayBall || w.swingMode || w.onFootOnly || w.meteorAiming() || moved > B.teleportM || far) {
-        if (far && moved <= B.teleportM) this.events.emit("toast", { title: "The ball stays here", body: "House rules. Whose house, nobody knows." });
-        this.end();
+        this.end(far && moved <= B.teleportM ? "The ball stays here. House rules." : "");
       }
     }
     if (this.call && (this.call.age += dt) > M.showSec * 2) this.call = null;
@@ -119,7 +117,7 @@ export class Basketball implements System {
   private show(): void {
     const { top, board, best } = this.board, said = this.held < 0 && (this.call?.text ?? this.shot?.release.verdict), good = !!this.call || this.shot?.release.verdict === "Perfect", week = board[0];
     this.events.emit("hoopView", { view: {
-      title: said || (this.state === "loose" ? "Get the ball" : this.lock < 0 ? "Face a hoop" : `${shotPoints(this.ringM)} points from ${this.ringM.toFixed(1)} m`), tone: !said ? "" : good ? "good" : "bad",
+      title: said || (this.state === "loose" ? "Get the ball" : this.lock < 0 ? "Face a hoop" : `${shotPoints(this.ringM)} points, x${shotTimes(this.ringM)} from ${this.ringM.toFixed(1)} m`), tone: !said ? "" : good ? "good" : "bad",
       hint: week ? `Best of the week ${week.points}, ${week.name}` : top && top.name !== "You" ? `Top score ever ${top.points}, ${top.name}` : "Points without a miss",
       score: this.points, best, text: this.onFire ? `On fire, ${this.streak} in a row` : `${this.streak} in a row`,
     } });
@@ -134,19 +132,15 @@ export class Basketball implements System {
     const w = this.walker, p = w.pose, i = this.input;
     let text = "";
     if (this.playing) {
-      const away = this.state === "loose" && this.touchedAt > B.recallSec && flat(this.ball.p, p) > B.recallM;
+      const away = this.state === "loose" && this.touchedAt > (this.attempt ? B.recallSec : B.regrabSec); // not while the shot can still go in
       if (away && !this.busy.size) text = "Get the ball back";
-      if ((away || this.state !== "loose") && !this.busy.size && i.pressed("KeyE")) { if (away) this.fetch(); else this.end(); text = ""; }
+      const use = !this.busy.size && i.pressed("KeyE");
+      if (away && (use || i.pressed("Mouse2"))) { this.fetch(); text = ""; }
+      else if (use && this.state !== "loose") this.end();
       if (this.playing && i.pressed("KeyL")) this.end();
       if (this.playing && i.pressed("Mouse0")) {
         if (this.state === "hold") this.shoot();
-        else if (this.state === "dribble") { this.next = "shoot"; this.gathering = true; }
-        else if (this.state === "catch") this.next = "shoot";
-      }
-      if (this.playing && i.pressed("Mouse2")) {
-        if (this.state === "hold") this.bounce();
-        else if (this.state === "dribble") { this.next = null; this.gathering = true; }
-        else if (this.state === "catch") this.next = "dribble";
+        else if (this.state === "catch") this.next = true;
       }
     } else if (!this.busy.size && w.canPlayBall && !w.onFootOnly && !w.emoteKind && w.motion.grounded
       && this.court.hoops.some((h) => flat(h, p) < B.promptM && Math.abs(h.y - H.height - p.y) < B.promptUp)) {
@@ -162,16 +156,16 @@ export class Basketball implements System {
     this.walker.mouseSwingBlocked = true;
     this.walker.swingMode = false;
     this.input.clearTaps();
-    this.streak = this.points = 0;
+    this.streak = this.points = this.visit = 0;
     this.attempt = null;
     this.board.refresh();
     this.body = { ...BODY_REST };
     this.fetch();
-    this.events.emit("toast", { title: "Basketball", body: isTouchDevice() ? "Face a hoop, hold SHOOT and let go in the green." : "Face a hoop, hold the click and let go in the green. Right click dribbles. E puts the ball down." });
+    this.events.emit("toast", { title: "Basketball", body: isTouchDevice() ? "Face a hoop, hold SHOOT and let go in the green. Shots from further away are harder and worth more." : "Face a hoop, hold the click and let go in the green. Shots from further away are harder and worth more." });
   }
 
-  /** Puts the ball down: it drops from the hands and stays on the court. */
-  private end(): void {
+  /** Puts the ball down: it drops from the hands and stays on the court. The final score is shown, with why it ended. */
+  private end(why = ""): void {
     if (!this.playing) return;
     if (this.state !== "loose") this.release({ x: this.vel.x * 0.5, y: 0, z: this.vel.z * 0.5 }, { x: 0, y: 0, z: 0 });
     this.playing = false;
@@ -179,7 +173,8 @@ export class Basketball implements System {
     this.shot = this.call = null;
     this.attempt = null;
     this.over();
-    this.next = null;
+    this.board.leave(this.visit, why);
+    this.next = false;
     this.shotT = -1;
     this.letGo = S.lowerSec;
     this.walker.mouseSwingBlocked = false;
@@ -194,23 +189,12 @@ export class Basketball implements System {
     this.take(B.catchSec, true);
   }
 
-  private gathering = false; // picking the dribble up as soon as the ball is at the hand
-
   private go(state: State): void { this.state = state; this.t = 0; }
-
-  private bounce(): void {
-    this.go("dribble");
-    this.ball.v = { x: 0, y: 0, z: 0 };
-    this.dribble.top = this.ball.p.y;
-    this.palm = this.ball.p.y;
-    this.gathering = false;
-    this.next = null;
-  }
 
   private shoot(): void {
     this.from = this.toLocal(this.ball.p);
     this.shotT = 0;
-    this.next = null;
+    this.next = false;
     this.held = 0;
     this.shot = this.call = null;
     this.go("shoot");
@@ -311,7 +295,7 @@ export class Basketball implements System {
         if (this.fetched) { lying.x += this.vel.x * this.t; lying.z += this.vel.z * this.t; }
         this.ball.p = mixV(lying, this.toWorld(spot), ease(grab, 1, k));
         weight = this.fetched ? ease(0, 0.6, k) : ease(0, grab, k);
-        if (k >= 1) { this.go("hold"); if (this.next === "shoot" && this.input.held("Mouse0")) this.shoot(); else if (this.next === "dribble") this.bounce(); }
+        if (k >= 1) { this.go("hold"); if (this.next && this.input.held("Mouse0")) this.shoot(); }
       } else {
         this.ball.p = this.toWorld(spot);
         this.ball.v = { x: this.vel.x, y: 0, z: this.vel.z };
@@ -321,7 +305,6 @@ export class Basketball implements System {
         want = low ? { drop: P.scoopDrop, rise: 0, lean: P.scoopLean, twist: 0, nod: 0.2, low: 1 } : { drop: P.stanceDrop, rise: 0, lean: P.holdLean, twist: 0, nod: -this.view.pitch * P.gaze, low: 0 };
       }
     }
-    if (this.state === "dribble") { this.bounceOn(dt, speed, air); want = { drop: P.dribbleDrop, rise: 0, lean: P.dribbleLean, twist: P.dribbleTwist, nod: -this.view.pitch * P.gaze - P.dribbleLean * 0.5, low: 0 }; }
     if (this.shotT >= 0) {
       const before = this.shotT;
       this.shotT = this.held >= 0 ? Math.min(this.shotT + dt, S.loadSec) : this.shotT + dt; // the ball waits at the set point until it is let go
@@ -351,27 +334,6 @@ export class Basketball implements System {
     this.placeArms();
   }
 
-  /** One frame of dribbling: the hand waits, meets the ball, rides it up a little and pushes it down again. */
-  private bounceOn(dt: number, speed: number, air: boolean): void {
-    const b = this.ball, first = this.first, at = this.toWorld({ x: D.side, y: 0, z: (first ? D.aheadFirst : D.ahead) + speed * D.aheadPerSpeed }), p = this.walker.pose;
-    // The floor under the ball is the player's own, plus however the ground slopes between the two: right on a deck as well.
-    const here = this.floorAt(p.x, p.z), floor = (x: number, z: number): number => this.feet + Math.max(-D.slopeM, Math.min(D.slopeM, this.floorAt(x, z) - here));
-    const world: BallWorld = { floor, hoops: [] }, hand = floor(at.x, at.z) + D.handH;
-    const ev: BallEvents = { touch: (_, speedIn) => this.hit("dribble", speedIn) };
-    for (let n = this.clock.advance(dt); n > 0; n--) {
-      dribbleHand(b, this.dribble, hand, floor(b.p.x, b.p.z), at, this.vel, this.clock.h);
-      stepBall(b, world, this.clock.h, ev);
-    }
-    const touching = this.dribble.top !== null;
-    this.palm = touching ? b.p.y : this.palm + (hand + P.handWait - this.palm) * (1 - Math.exp(-P.handRate * dt));
-    const c = this.toLocal({ x: b.p.x, y: Math.max(this.palm, b.p.y), z: b.p.z });
-    this.hands = [{ ...holdHands(this.scaled({ x: -0.16, y: 1.02, z: 0.3 }))[0], palm: { x: 0.5, y: -0.7, z: 0.5 }, weight: P.guard * this.planted }, dribbleHandTarget(c, ease(0, 0.12, this.t))];
-    b.w = { x: Math.cos(this.view.yaw) * 4, y: 0, z: -Math.sin(this.view.yaw) * 4 };
-    if (air) { this.gathering = true; } // jumping picks the ball up, ready to shoot
-    if (this.gathering && (touching || b.p.y > floor(b.p.x, b.p.z) + D.gatherH || air)) this.take(B.catchSec * 0.8);
-    else if (flat(b.p, at) > D.loseM) this.release({ ...b.v }, { ...b.w });
-  }
-
   private letFly(): void {
     const b = this.ball, d = this.walker.aim.dir, h = this.court.hoops[this.lock];
     const v = h ? throwAt(b.p, h, this.shot?.release ?? { long: 0, side: 0 }) : throwAt(b.p, { x: b.p.x + d.x * S.freeM, y: b.p.y + d.y * S.freeM, z: b.p.z + d.z * S.freeM }, { long: 0, side: 0 }), yaw = Math.atan2(v.x, v.z);
@@ -384,7 +346,7 @@ export class Basketball implements System {
     const b = this.ball.p, p = this.walker.pose, up = b.y - p.y;
     if (this.touchedAt < B.regrabSec || (this.shotT >= 0 && this.shotT < S.releaseSec + P.toesSec) || (!this.bounced && this.ball.v.y > 0)) return;
     if (flat(b, p) > B.grabM || up < -0.4 || up > B.grabUp) return;
-    this.next = null;
+    this.next = false;
     this.take(up < B.lowBall && Math.abs(this.ball.v.y) < B.scoopBelow ? B.scoopSec : B.catchSec);
   }
 
@@ -408,7 +370,7 @@ export class Basketball implements System {
     for (let n = this.clock.advance(dt); n > 0; n--) stepBall(b, world, this.clock.h, ev);
   }
 
-  private hit(what: "floor" | "dribble" | "ring" | "board" | "pole" | "wall" | "net", speed: number): void {
+  private hit(what: "floor" | "ring" | "board" | "pole" | "wall" | "net", speed: number): void {
     this.events.emit("basketballHit", { what, speed, ...this.ball.p });
   }
 
@@ -416,6 +378,7 @@ export class Basketball implements System {
     this.attempt = null;
     this.streak++;
     this.points += points;
+    this.visit = Math.max(this.visit, this.points);
     this.board.streak(this.points);
     const title = touched.size === 0 ? "Swish" : touched.has("board") ? "Off the glass" : "It dropped";
     this.call = { text: `${this.streak === B.fire.streak ? "On fire" : title} +${points}`, age: 0 };
@@ -455,7 +418,7 @@ export class Basketball implements System {
     if (!shown) return;
     this.mesh.position.set(b.p.x, b.p.y, b.p.z);
     this.mesh.scaling.setAll(this.state === "catch" && this.fetched ? ease(0, 0.4, this.t / this.takeSec) : 1);
-    const rate = this.state === "loose" || this.state === "dribble" ? Math.hypot(b.w.x, b.w.y, b.w.z) : 0;
+    const rate = this.state === "loose" ? Math.hypot(b.w.x, b.w.y, b.w.z) : 0;
     if (rate > 1e-3) {
       Quaternion.RotationAxisToRef(new Vector3(b.w.x / rate, b.w.y / rate, b.w.z / rate), rate * dt, this.spin);
       this.spin.multiplyToRef(this.mesh.rotationQuaternion!, this.mesh.rotationQuaternion!);
