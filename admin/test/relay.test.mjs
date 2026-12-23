@@ -32,6 +32,7 @@ test("the report is for Owners from the dashboard's own origin", async (t) => {
   t.mock.method(globalThis, "fetch", async (url) => {
     if (url.endsWith("/user")) return Response.json({ id, app_metadata: { dashboard_role: role } });
     if (url.endsWith("ops_report")) return Response.json({ players: [] });
+    if (url.endsWith("ops_sessions")) return Response.json([{ sid: "abcd" }]);
     return new Response(null, { status: 204 });
   });
   await rooms
@@ -42,7 +43,7 @@ test("the report is for Owners from the dashboard's own origin", async (t) => {
         body: JSON.stringify({
           room: "lobby",
           ids: [id],
-          dots: [{ x: 12.4, z: -28.6, guest: false, ride: 2, account: "should-not-leak" }],
+          dots: [{ id: 3, x: 12.4, z: -28.6, guest: false, ride: 2, account: "should-not-leak" }],
         }),
       }),
     );
@@ -53,8 +54,9 @@ test("the report is for Owners from the dashboard's own origin", async (t) => {
   assert.equal((await request("admin/command")).status, 404);
   const report = await (await request("admin/report?days=1")).json();
   assert.deepEqual(report.online, [id]);
-  assert.deepEqual(report.live, [{ x: 12, z: -29, room: "lobby", guest: false, ride: 2 }]);
+  assert.deepEqual(report.live, [{ id: 3, x: 12, z: -29, room: "lobby", guest: false, ride: 2 }]);
   assert.ok(!JSON.stringify(report.live).includes("should-not-leak"));
+  assert.deepEqual(report.log, [{ sid: "abcd" }]);
 });
 
 test("secret keys use apikey alone, legacy JWTs also use bearer auth", async (t) => {

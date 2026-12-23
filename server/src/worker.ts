@@ -88,7 +88,7 @@ export class Room implements DurableObject {
     if(!this.env?.SUPABASE_SERVICE_ROLE_KEY)return;
     const active=[...this.players.values()].filter(p=>p.production);
     const ids=active.map(p=>p.account||p.guest);
-    const dots=active.filter(p=>p.pos).map(p=>({x:p.pos!.x,z:p.pos!.z,room:this.room,guest:!p.account,ride:p.ride}));
+    const dots=active.filter(p=>p.pos).map(p=>({id:p.id,x:p.pos!.x,z:p.pos!.z,room:this.room,guest:!p.account,ride:p.ride}));
     if (!ids.length && !this.pulse) return;
     void internal(this.env,hub,{room:this.room,ids,dots}).catch(()=>{});
     if(!ids.length){

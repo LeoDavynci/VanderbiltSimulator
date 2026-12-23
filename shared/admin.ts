@@ -36,13 +36,23 @@ export interface Audience {
   }[];
 }
 export interface LiveDot {
+  id: number; // temporary room slot, only used to tell dots apart
   x: number;
   z: number;
   room: string;
   guest: boolean;
   ride: 0 | 1 | 2 | 3;
 }
+/** One play session. left is null while they are still playing. */
+export interface Visit {
+  sid: string;
+  name: string;
+  guest: boolean;
+  joined: string;
+  left: string | null;
+}
 export interface Report {
+  log?: Visit[] | null;
   audience?: Audience;
   at: string;
   players: PlayerRow[];

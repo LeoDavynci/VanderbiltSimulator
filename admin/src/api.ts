@@ -1,10 +1,13 @@
 import type { Report } from "../../shared/admin";
-const origin = import.meta.env.VITE_ADMIN_API;
+import { SUPABASE } from "../../shared/supabase";
+// Only the dev server may show demo data: a built dashboard always asks the live relay, behind sign-in.
+const origin =
+  import.meta.env.VITE_ADMIN_API || (import.meta.env.DEV ? "" : "https://vandy-multiplayer.do-relay-experiment.workers.dev");
 export const preview = !origin;
 const auth = origin
   ? import("@supabase/supabase-js").then(
       ({ createClient }) =>
-        createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, {
+        createClient(SUPABASE.url, SUPABASE.key, {
           auth: { storageKey: "vandy-admin" },
         }).auth,
     )

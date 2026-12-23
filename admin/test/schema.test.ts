@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
-import type { Audience, Report } from "../../shared/admin";
+import type { Audience, Report, Visit } from "../../shared/admin";
 const uid = "12345678-1234-1234-1234-123456789012";
 test("fresh database, sessions and reports", async () => {
   const db = new PGlite();
@@ -15,7 +15,11 @@ test("fresh database, sessions and reports", async () => {
     await db.exec(
       readFileSync(new URL("../../supabase/migrations/20261221000000_game_admin.sql", import.meta.url), "utf8"),
     );
+    await db.exec(
+      readFileSync(new URL("../../supabase/migrations/20261224000000_ops_sessions.sql", import.meta.url), "utf8"),
+    );
     await db.exec("set role authenticated");
+    await assert.rejects(db.query("select public.ops_sessions(1,'')"), /permission denied/);
     await assert.rejects(db.query("select public.ops_report(1,'')"), /permission denied/);
     await assert.rejects(db.query("select public.ops_audience()"), /permission denied/);
     await db.exec("set role service_role");
@@ -30,6 +34,9 @@ test("fresh database, sessions and reports", async () => {
  select ops_metrics('{"Visit · Rand Hall":6,"Visit · Secret":3,"FPS:56":6}');
  select ops_peak('',10);`);
     const owner = await get();
+    const log = (await db.query<{ l: Visit[] }>("select public.ops_sessions(7,'lobby') l")).rows[0].l;
+    assert.equal(log.length, 2);
+    assert.ok(log.every((v) => v.name === "Demo" && !v.guest && v.sid.length === 4 && v.left && v.joined < v.left));
     assert.equal(owner.players[0].active, 60);
     assert.equal(owner.players[0].sessions, 2);
     assert.equal(owner.totals.unique, 1);

@@ -43,7 +43,7 @@ function cleanDots(raw: unknown, room: string): LiveDot[] {
   const out: LiveDot[] = [];
   for (const d of raw.slice(0, 255)) {
     if (!d || typeof d !== "object") continue;
-    const { x, z, guest, ride } = d as Partial<LiveDot>;
+    const { id, x, z, guest, ride } = d as Partial<LiveDot>;
     if (
       typeof x !== "number" ||
       typeof z !== "number" ||
@@ -54,7 +54,7 @@ function cleanDots(raw: unknown, room: string): LiveDot[] {
     )
       continue;
     const r = ride === 1 || ride === 2 || ride === 3 ? ride : 0;
-    out.push({ x: Math.round(x), z: Math.round(z), room, guest: guest === true, ride: r });
+    out.push({ id: Number.isInteger(id) ? id! : 0, x: Math.round(x), z: Math.round(z), room, guest: guest === true, ride: r });
   }
   return out;
 }
@@ -106,9 +106,12 @@ export async function admin(req: Request, env: Env) {
     const period = Number(url.searchParams.get("days")),
       place = url.searchParams.get("room") || "";
     if (![1, 7, 30].includes(period) || !/^[\w-]{0,32}$/.test(place)) return reply(400);
-    const [data, snapshot] = await Promise.all([
-      rpc<Report>(env, "report", { period, place: place && place !== "lobby" ? "indoors" : place }),
+    const stored = place && place !== "lobby" ? "indoors" : place;
+    const [data, snapshot, log] = await Promise.all([
+      rpc<Report>(env, "report", { period, place: stored }),
       internal(env, hub, undefined, "?dots=1").then((r) => r.json<LiveSnapshot>()),
+      // Its own migration: without it the rest of the report still loads.
+      rpc<Report["log"]>(env, "sessions", { period, place: stored }).catch(() => null),
     ]);
     const live = snapshot.rooms;
     const ids = [
@@ -123,6 +126,7 @@ export async function admin(req: Request, env: Env) {
       online: ids.filter((i) => uuid.test(i)),
       guests: ids.filter((i) => !uuid.test(i)),
       live: dots,
+      log,
     });
   } catch {
     return reply(503);

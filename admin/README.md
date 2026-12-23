@@ -1,6 +1,6 @@
 # Vanderbilt Simulator admin
 
-A read only dashboard of who is playing. Run `npm ci` and `npm run dev` here, then visit [the local dashboard](http://127.0.0.1:5180/). Without local saves or `VITE_ADMIN_API`, every record is made up. A failed live connection never shows demo records.
+A read only dashboard of who is playing. Run `npm ci` and `npm run dev` here, then visit [the local dashboard](http://127.0.0.1:5180/). Without local saves or `VITE_ADMIN_API`, every record is made up. Built copies never show demo records.
 
 Run `npm test` here for an in-memory PostgreSQL migration, the relay's report route and a five minute telemetry simulation. Run `npm run build` here and in the game root, and `npm run typecheck` in `server`. Run `node map.mjs` here when world data changes, to refresh the map and the relay's place list.
 
@@ -16,13 +16,13 @@ Only a production Vite build on a Vercel production deployment reports analytics
 
 ## Rollout
 
-1. Apply `supabase/migrations/20261221000000_game_admin.sql` after the earlier migrations. It schedules an hourly cleanup with pg_cron; without pg_cron, schedule `select public.ops_cleanup()` yourself.
-2. Set `app_metadata.dashboard_role` to `Owner` on your account through Supabase administration.
-3. Deploy the relay, with the secret `SUPABASE_SERVICE_ROLE_KEY` and `ADMIN_ORIGIN` set to the dashboard's exact origin. Never put the key in a frontend environment.
-4. Build the game with `VITE_ADMIN_TELEMETRY=true` in Vercel production only.
-5. Build this app with `VITE_ADMIN_API` (the relay's HTTPS origin), `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, and host `admin/dist` behind private access.
+The live dashboard is [/dashboard](https://vanderbiltsimulator.vercel.app/dashboard/). Vercel builds it with the game (`vercel.json`), and it asks for an Owner's game account sign-in before it shows anything.
 
-To roll back, remove the relay secret and rebuild the game without the flag.
+1. Apply `supabase/migrations/20261221000000_game_admin.sql` and then `20261224000000_ops_sessions.sql` (the join and leave log). The first schedules an hourly cleanup with pg_cron; without pg_cron, schedule `select public.ops_cleanup()` yourself.
+2. Set `app_metadata.dashboard_role` to `Owner` on each dashboard account through Supabase administration.
+3. Save the Supabase secret key as the `SUPABASE_SERVICE_ROLE_KEY` secret of the GitHub `production` environment, then run the relay deploy workflow. Never put the key in a frontend environment.
+
+To roll back, delete that secret in both GitHub and the Cloudflare Worker.
 
 ## What the numbers mean
 

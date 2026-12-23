@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowUpRight, Activity, Users, Timer, UserRoundPlus } from "lucide-react";
 import type { Report, Pair, Audience } from "../../shared/admin";
+import { HOME, pan, playerColor, zoom } from "./mapview";
 
 export function duration(sec: number | null) {
   if (sec === null) return "—";
@@ -89,11 +90,14 @@ export function AudiencePanel({ data }: { data?: Audience | null | "unavailable"
             <span>{stats ? stats.fresh.toLocaleString() + " new · " + stats.returning.toLocaleString() + " returning guest browsers" : "Guest session breakdown unavailable"}</span>
             <small>{audience.guests.toLocaleString()} guest browsers since tracking began</small>
           </div>
-          <p>
-            Multiplayer sessions only. A returning browser first played before the selected period.
-            Clearing storage, changing browsers or signing in can count one person more than once.
-            Visits without storage count toward sessions only.
-          </p>
+          <details>
+            <summary>How guests are counted</summary>
+            <p>
+              Multiplayer sessions only. A returning browser first played before the selected period.
+              Clearing storage, changing browsers or signing in can count one person more than once.
+              Visits without storage count toward sessions only.
+            </p>
+          </details>
           <details>
             <summary>All players · {(audience.accounts + audience.guests).toLocaleString()} tracked accounts and browsers since tracking began</summary>
             <div className="scroll">
@@ -144,7 +148,6 @@ export function Overview({ r, days, go }: { r: Report; days: number; go: (s: str
           </div>
         ))}
       </section>
-      <AudiencePanel data={r.audience} />
       <div className="split">
         <section className="panel">
           <div className="line">
@@ -162,35 +165,35 @@ export function Overview({ r, days, go }: { r: Report; days: number; go: (s: str
                 >
                   <defs>
                     <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
-                      <stop stopColor="#e7bf79" stopOpacity={0.29} />
-                      <stop offset="1" stopColor="#e7bf79" stopOpacity={0} />
+                      <stop stopColor="#ffffff" stopOpacity={0.29} />
+                      <stop offset="1" stopColor="#ffffff" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid vertical={false} stroke="#303136" />
+                  <CartesianGrid vertical={false} stroke="#2e2e2e" />
                   <XAxis
                     dataKey="label"
                     minTickGap={32}
                     axisLine={false}
                     tickLine={false}
                     fontSize={11}
-                    tick={{ fill: "#aaa" }}
+                    tick={{ fill: "#9e9e9e" }}
                   />
                   <YAxis
                     allowDecimals={false}
                     tickLine={false}
                     axisLine={false}
                     fontSize={11}
-                    tick={{ fill: "#aaa" }}
+                    tick={{ fill: "#9e9e9e" }}
                   />
                   <Tooltip
-                    contentStyle={{ background: "#1b1c20", border: "1px solid #464748", borderRadius: 8 }}
+                    contentStyle={{ background: "#1a1a1a", border: "1px solid #707070", borderRadius: 8 }}
                   />
                   <Area
                     type="linear"
                     dataKey="players"
                     isAnimationActive={false}
                     strokeWidth={2}
-                    stroke="#e8c587"
+                    stroke="#ffffff"
                     fill="url(#gold)"
                   />
                 </AreaChart>
@@ -209,6 +212,7 @@ export function Overview({ r, days, go }: { r: Report; days: number; go: (s: str
           <Bars items={r.visits.slice(0, 4)} />
         </section>
       </div>
+      <AudiencePanel data={r.audience} />
     </>
   );
 }
@@ -316,6 +320,22 @@ export function CampusMap({ r }: { r: Report }) {
   useEffect(() => {
     void load();
   }, []);
+  const [view, setView] = useState(HOME);
+  const svg = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const k = view.w / HOME.w; // shrinks dots as you zoom so they keep their screen size
+  const toMap = (x: number, y: number) => new DOMPoint(x, y).matrixTransform(svg.current!.getScreenCTM()!.inverse());
+  useEffect(() => {
+    const el = svg.current!;
+    // Native listener: React's wheel handler is passive and cannot stop the page scrolling.
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const at = toMap(e.clientX, e.clientY);
+      setView((v) => zoom(v, Math.exp(-e.deltaY * 0.002), at.x, at.y));
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, []);
   const selected = r.visits.find(([n]) => n === focus) ?? r.visits[0];
   const peak = r.visits[0]?.[1] || 1;
   const cells = parseCells(r.usage);
@@ -370,17 +390,51 @@ export function CampusMap({ r }: { r: Report }) {
         {mode === "buildings" && selected && (
           <small className="gold">{selected.join(" · ")}</small>
         )}
-        <svg viewBox="-1750 -1210 3050 2750" aria-label="Vanderbilt campus map" className="campus">
+        <div className="map-frame">
+        <div className="map-zoom" role="group" aria-label="Map zoom">
+          <button aria-label="Zoom in" onClick={() => setView((v) => zoom(v, 1.5))}>+</button>
+          <button aria-label="Zoom out" onClick={() => setView((v) => zoom(v, 1 / 1.5))}>−</button>
+          <button onClick={() => setView(HOME)}>Reset</button>
+        </div>
+        <svg
+          ref={svg}
+          viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+          aria-label="Vanderbilt campus map. Scroll or press plus and minus to zoom, drag or use arrow keys to move."
+          className="campus"
+          tabIndex={0}
+          onPointerDown={(e) => (drag.current = { x: e.clientX, y: e.clientY, moved: false })}
+          onPointerMove={(e) => {
+            const d = drag.current;
+            if (!d || (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4)) return;
+            // Capture only once it is a drag, so a plain click still reaches the building circles.
+            e.currentTarget.setPointerCapture(e.pointerId);
+            const a = toMap(d.x, d.y),
+              b = toMap(e.clientX, e.clientY);
+            drag.current = { x: e.clientX, y: e.clientY, moved: true };
+            setView((v) => pan(v, a.x - b.x, a.y - b.y));
+          }}
+          onPointerUp={() => (drag.current = null)}
+          onPointerCancel={() => (drag.current = null)}
+          onPointerLeave={() => (drag.current = null)}
+          onKeyDown={(e) => {
+            const step: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+            const move = step[e.key];
+            const factor = e.key === "+" || e.key === "=" ? 1.5 : e.key === "-" ? 1 / 1.5 : 0;
+            if (!move && !factor) return;
+            e.preventDefault();
+            setView((v) => (move ? pan(v, (move[0] * v.w) / 8, (move[1] * v.h) / 8) : zoom(v, factor)));
+          }}
+        >
           <defs>
             <radialGradient id="heat">
-              <stop stopColor="#ffcf74" />
-              <stop offset="1" stopColor="#ffad38" stopOpacity="0" />
+              <stop stopColor="#ffffff" />
+              <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
             </radialGradient>
           </defs>
           {/* World +z is north, while SVG +y is south. Flip map geometry vertically. */}
           <g transform="scale(1,-1)">
-            <path d={map?.roads} fill="none" stroke="#42454a" strokeWidth="8" />
-            <path d={map?.buildings} fill="#55575e" />
+            <path d={map?.roads} fill="none" stroke="#444444" strokeWidth="8" />
+            <path d={map?.buildings} fill="#555555" />
           </g>
           {mode === "buildings" &&
             r.visits.map(([label, n]) => {
@@ -393,7 +447,7 @@ export function CampusMap({ r }: { r: Report }) {
                     cy={-xy[1]}
                     fill="url(#heat)"
                     stroke={label === selected?.[0] ? "#fff" : "none"}
-                    strokeWidth="5"
+                    strokeWidth={5 * k}
                     r={34 + 140 * Math.sqrt(n / peak)}
                     onClick={() => setFocus(label)}
                   >
@@ -415,7 +469,7 @@ export function CampusMap({ r }: { r: Report }) {
                   width={25}
                   height={25}
                   rx={4}
-                  fill="#ffbf59"
+                  fill="#ffffff"
                   fillOpacity={0.18 + 0.72 * t}
                 >
                   <title>{n} samples near ({gx * 25} m, {gz * 25} m)</title>
@@ -423,34 +477,26 @@ export function CampusMap({ r }: { r: Report }) {
               );
             })}
           {renderLive &&
-            dots.map((d, i) => (
-              <g key={i} className="live-dot">
-                <circle
-                  cx={d.x}
-                  cy={-d.z}
-                  r={mode === "live" ? 36 : 26}
-                  fill={d.guest ? "#e7c589" : "#8ed6ae"}
-                  fillOpacity={0.22}
-                />
-                <circle
-                  cx={d.x}
-                  cy={-d.z}
-                  r={mode === "live" ? 16 : 12}
-                  fill={d.guest ? "#e7c589" : "#8ed6ae"}
-                  stroke="#101113"
-                  strokeWidth="4"
-                >
-                  <title>
-                    {(d.guest ? "Guest" : "Signed-in") +
-                      " · " +
-                      d.room +
-                      " · " +
-                      RIDE_NAMES[d.ride]}
-                  </title>
-                </circle>
-              </g>
-            ))}
+            dots.map((d) => {
+              const color = playerColor(d.room, d.id);
+              return (
+                <g key={d.room + ":" + d.id} className="live-dot">
+                  <circle cx={d.x} cy={-d.z} r={(mode === "live" ? 52 : 40) * k} fill={color} fillOpacity={0.25} />
+                  <circle
+                    cx={d.x}
+                    cy={-d.z}
+                    r={(mode === "live" ? 28 : 22) * k}
+                    fill={d.guest ? "#000" : color}
+                    stroke={d.guest ? color : "#000"}
+                    strokeWidth={(d.guest ? 8 : 4) * k}
+                  >
+                    <title>{(d.guest ? "Guest" : "Signed-in") + " · " + d.room + " · " + RIDE_NAMES[d.ride]}</title>
+                  </circle>
+                </g>
+              );
+            })}
         </svg>
+        </div>
         <div className="line map-legend">
           <small>
             North is up · © OpenStreetMap contributors ·{" "}
@@ -481,7 +527,7 @@ export function CampusMap({ r }: { r: Report }) {
             {r.visits
               .filter(([s]) => s.toLowerCase().includes(search.toLowerCase()))
               .map(([s, n]) => (
-                <button className="rank" key={s} onClick={() => setFocus(s)}>
+                <button className="rank" key={s} aria-pressed={s === selected?.[0]} onClick={() => setFocus(s)}>
                   {s}
                   <b>{n}</b>
                 </button>

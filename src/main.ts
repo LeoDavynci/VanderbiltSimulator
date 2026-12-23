@@ -512,7 +512,7 @@ game.add({ // K: reset when stuck, to the closest spot with room to move, or the
 if (!mobile) new Screenshot(scene, input, game.events);
 const discovery = game.add(new LandmarkDiscovery(game.events, save.discovered, () => walker.body.position));
 let analytics: PlayAnalytics | undefined;
-if(import.meta.env.VITE_ADMIN_TELEMETRY==="true"&&netUrl===CONFIG.net.url){
+if(netUrl===CONFIG.net.url){
   // Identity binding also enforces chat permissions. Only production starts a tracker.
   const tracker=analytics=production ? new PlayAnalytics(()=>({playing:menus.playing,paused:game.paused,indoors:walker.indoors,
     ride:walker.netState.ride,swing:walker.funState==="swing",fps:scene.getEngine().getFps()}),

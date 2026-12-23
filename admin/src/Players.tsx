@@ -1,8 +1,60 @@
-import { useState } from "react";
+import { useState, useLayoutEffect, useRef } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Search, X, ChevronLeft, ChevronRight } from "lucide-react";
 import type { PlayerRow, Report } from "../../shared/admin";
 import { duration, when } from "./Reports";
+const clock = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Chicago",
+  month: "short",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
+function SessionLog({ log }: { log: Report["log"] }) {
+  const box = useRef<HTMLDivElement>(null);
+  const follow = useRef(true); // stay on the newest line unless the reader scrolled up
+  const events = (log ?? [])
+    .flatMap((v) => [
+      { key: v.sid + v.joined, at: v.joined, v, joined: true },
+      ...(v.left ? [{ key: v.sid + v.left + "x", at: v.left, v, joined: false }] : []),
+    ])
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  useLayoutEffect(() => {
+    if (follow.current && box.current) box.current.scrollTop = box.current.scrollHeight;
+  }, [log]);
+  return (
+    <section className="terminal-panel">
+      <div className="line pad">
+        <h2>Join and leave log</h2>
+        <small>Nashville time · latest 100 visits, up to 30 days</small>
+      </div>
+      <div
+        ref={box}
+        className="terminal"
+        role="log"
+        tabIndex={0}
+        aria-label="Join and leave log"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+        }}
+      >
+        {events.map(({ key, at, v, joined }) => (
+          <div key={key}>
+            <span>[{clock.format(new Date(at))}]</span> <b>{joined ? "+ joined" : "- left  "}</b> {v.name}
+            <span>
+              {" "}
+              #{v.sid}
+              {!joined && " after " + duration((Date.parse(at) - Date.parse(v.joined)) / 1000)}
+            </span>
+          </div>
+        ))}
+        {!events.length && <div>{log ? "No visits in this period." : "Log unavailable. Apply the sessions migration."}</div>}
+      </div>
+    </section>
+  );
+}
 export function Players({
   r,
   overview,
@@ -44,6 +96,7 @@ export function Players({
   ];
   if (!overview) columns.splice(2, 0, ["login", "Last sign-in"]);
   return (
+    <>
     <section>
       <div className="line pad">
         <h2>{overview ? "Recently active accounts" : rows.length + " accounts"}</h2>
@@ -69,7 +122,7 @@ export function Players({
           <thead>
             <tr>
               {columns.map(([k, label]) => (
-                <th key={k}>
+                <th key={k} aria-sort={order !== k ? undefined : dir === -1 ? "descending" : "ascending"}>
                   <button
                     className="bare"
                     onClick={() => {
@@ -187,5 +240,7 @@ export function Players({
         </Dialog.Portal>
       </Dialog.Root>
     </section>
+    {!overview && <SessionLog log={r.log} />}
+    </>
   );
 }
