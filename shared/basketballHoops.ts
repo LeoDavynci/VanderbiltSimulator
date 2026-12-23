@@ -1,4 +1,5 @@
-import type { Local } from "./coords";
+// Not imported from ./coords: that pulls in proj4, and the relay is built without the game's packages.
+type Local = { x: number; z: number };
 import { gridPoint } from "./grid";
 
 // Every basketball hoop in the playable map. One entry per hoop, all drawn with the one model in src/world/basketballHoops.ts.
