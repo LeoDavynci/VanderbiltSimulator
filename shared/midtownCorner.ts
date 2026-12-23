@@ -17,7 +17,7 @@ export const STALL = { pitch: 2.7, depth: 4.8, line: 0.11 } as const;
 
 export const LOTS: readonly Lot[] = [
   { // the corner lot in front of Chipotle and Subway
-    id: "corner", building: "way/558056296", tone: "slate", ring: [[-79.7, 330.6], [-79.7, 346], [-66.4, 346], [-66.4, 359.3], [-50.3, 359.3], [-50.3, 330.6]],
+    id: "corner", building: "way/558056296", tone: "slate", ring: [[-79.9, 330.6], [-79.9, 346], [-66.4, 346], [-66.4, 359.3], [-50.3, 359.3], [-50.3, 330.6]],
     rows: [{ nose: "+u", deep: [-55.5, -50.7], from: 331.8, count: 6 }, { nose: "-u", deep: [-65.2, -60.4], from: 341.4, count: 5, accessible: [4] }],
   },
   { // between Subway and Starbucks, and round the back to the alley
@@ -87,7 +87,8 @@ export function parkedCars(share: number, variants: number): ParkedCar[] {
 const world = (ring: readonly P[]): P[] => ring.map(([u, w]) => gridPoint(CORNER_GRID, u, w));
 /** Asphalt where no tree, bench or bush may stand. Lidar also took the utility poles on 21st for trees. */
 const CLEARED: readonly P[][] = [...LOTS.map((l) => world(l.ring)), world(rect([-130, -32], [326.6, 331])), world(rect([-10.6, 2.6], [402, 426])),
-  rect([-198, -191], [372.6, 376]).map(([u, w]) => gridPoint(6.6, u, w))]; // the way in to Helen's
+  rect([-198, -191], [372.6, 376]).map(([u, w]) => gridPoint(6.6, u, w)), rect([-87, -75], [507, 520]).map(([u, w]) => gridPoint(7, u, w)),
+  rect([-28.6, -22.4], [465.6, 495]).map(([u, w]) => gridPoint(6.4, u, w))]; // the ways in to Helen's, 19th & Grand and the west door of The Upper Room
 export const inCornerClearing = (x: number, z: number): boolean => x > 300 && x < 520 && z > -245 && z < 40 && CLEARED.some((ring) => inside(x, z, ring));
 
 /** Trees in the lots' islands and on the lawns along Grand, from the satellite view: [u, w, height, crown]. */
@@ -113,7 +114,7 @@ export const CORNER_PATHS: readonly ParkPath[] = DRIVES.map(([id, a, b, width]) 
 
 /** Shops that share a building, so the map and discovery can name each of them. Points are world meters. */
 const SHOPS: readonly (readonly [string, number, number])[] = [
-  ["Chipotle", 353, -99], ["Dunkin'", 334.6, -121.5], ["Sarabha's Creamery", 351.6, -104], ["PayMore Electronics", 350.6, -110], ["CAVA", 332, -252], ["CVS", 328, -274],
+  ["Chipotle", 353, -99], ["Dunkin'", 334.6, -121.5], ["Sarabha's Creamery", 352.2, -102], ["PayMore Electronics", 351.2, -107], ["Milano Nails Spa", 327.6, -52], ["Five Iron Golf", 328.4, -17.5], ["Henley", 346.4, 42.1], ["Woodhouse Spa", 408, 70], ["CAVA", 332, -252], ["CVS", 328, -274],
 ];
 export function cornerPlaces(): { id: string; name: string; footprint: P[] }[] {
   return SHOPS.map(([name, x, z]) => ({ id: `midtown/${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, name, footprint: [[x - 2, z - 2], [x + 2, z - 2], [x + 2, z + 2], [x - 2, z + 2]] }));

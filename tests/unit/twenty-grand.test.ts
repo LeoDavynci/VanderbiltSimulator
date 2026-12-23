@@ -9,10 +9,10 @@ import { MIDTOWN_STRIP } from "../../shared/offcampus/midtown-strip";
 import { TWENTY_GRAND } from "../../shared/offcampus/twenty-grand";
 import { CONFIG } from "../../src/core/config";
 import { WalkGrid, crossings, type Area, type Post } from "../../tools/validate/walkAudit";
-import { buildingSite, groundAt } from "../support/parkScene";
+import { buildingSite, groundAt, near } from "../support/parkScene";
 
 type P = [number, number];
-const R = CONFIG.student.radius, K = CONFIG.midtown.parked, IDS = [...Object.keys(TWENTY_GRAND), ...Object.keys(MIDTOWN_STRIP)];
+const R = CONFIG.student.radius, K = CONFIG.midtown.parked, IDS = [...Object.keys(TWENTY_GRAND), ...Object.keys(MIDTOWN_STRIP)], TOWERS = ["way/558056308", "way/558056309"];
 const area = (x: number, z: number, r: number): Area => ({ x0: x - r, x1: x + r, z0: z - r, z1: z + r });
 const cars = parkedCars(K.share, K.variants.length);
 const bumpers: Post[] = cars.flatMap(({ x, z, yaw }) => [-1, 1].map((e) => ({ x: x + Math.sin(yaw) * K.colliderAt * e, z: z + Math.cos(yaw) * K.colliderAt * e, r: K.colliderR, y0: groundAt(x, z), h: K.height })));
@@ -22,8 +22,8 @@ const sq = on(7.4), tg = on(6.9), ur = on(6.4), co = on(6.6);
 interface Route { name: string; buildings: string[]; at: P; size: number; from: P; to: { what: string; at: P; above?: number }[] }
 const ROUTES: Route[] = [
   { name: "Vanderbilt Square", buildings: ["way/558056296", "way/558056295"], at: sq(-66, 354), size: 19, from: sq(-58, 344), to: [
-    { what: "Chipotle", at: sq(-54.6, 361.3) }, { what: "the south shop", at: sq(-63.6, 361.3) }, { what: "Subway", at: sq(-68, 345.4) }, { what: "Dunkin'", at: sq(-75.2, 345.4) }, { what: "the head of the stair", at: sq(-77.6, 361.4), above: 3.6 }] },
-  { name: "308 21st", buildings: ["way/558056307"], at: co(-33, 345), size: 23, from: co(-40.4, 326.8), to: [{ what: "the 21st door", at: co(-28.2, 327.2) }, { what: "the Grand door", at: co(-39.7, 336.9) }, { what: "the back door", at: co(-35.7, 358.5) }] },
+    { what: "Chipotle", at: sq(-53.45, 361.3) }, { what: "the south shop", at: sq(-63.4, 361.3) }, { what: "Subway", at: sq(-68, 345.4) }, { what: "Dunkin'", at: sq(-75.3, 345.4) }, { what: "the head of the stair", at: sq(-77.6, 361.4), above: 3.6 }] },
+  { name: "308 21st", buildings: ["way/558056307"], at: co(-33, 345), size: 23, from: co(-40.4, 326.8), to: [{ what: "the 21st door", at: co(-28.2, 327.2) }, { what: "the Grand door", at: co(-39.7, 342.5) }, { what: "the back door", at: co(-35.7, 358.5) }] },
   { name: "Twenty & Grand", buildings: ["way/592153803"], at: tg(-7, 412), size: 15, from: tg(-7.5, 422.3), to: [{ what: "the porch", at: tg(-7.5, 402.2) }, { what: "the south lot", at: tg(-14, 405.6) }, { what: "the north lot", at: tg(0, 405.6) }] },
   { name: "The Upper Room", buildings: ["way/766475989"], at: ur(-24, 500), size: 34, from: ur(-43.2, 528.6), to: [{ what: "the chapel door", at: ur(-33.2, 528) }, { what: "the court door", at: ur(-9.7, 482.1) }, { what: "the west door", at: ur(-24.8, 468.2) }] },
   { name: "Helen's", buildings: ["way/558056299"], at: co(-186, 372), size: 14, from: co(-197, 374.3), to: [{ what: "the door", at: co(-192, 374.3) }] },
@@ -41,21 +41,43 @@ describe("the upstairs shops", () => {
   it.each([["the avatar", R], ["two abreast", 0.55]] as const)("have room for %s from the stair to both doors", (_who, radius) => {
     const grid = new WalkGrid(area(...sq(-65, 361), 18), buildingSite("way/558056296").meshes, groundAt), base = buildingSite("way/558056296").doors.find((d) => d.name === "PayMore Electronics")!.y;
     const reached = grid.reachFrom(sq(-77.6, 361.4), base + 0.1, radius, 0.05); // no way down, so the walk stays upstairs
-    for (const p of [sq(-57.9, 361.3), sq(-63, 361.3), sq(-51.5, 361)]) expect(grid.at(reached, p, radius)).toBeCloseTo(base, 0);
+    for (const p of [sq(-53.45, 361.3), sq(-59.35, 361.3)]) expect(grid.at(reached, p, radius)).toBeCloseTo(base, 0);
   });
 });
 
 describe("the buildings", () => {
   it("each have a door you can see, above the ground and clear in front", () => {
-    for (const id of IDS) {
+    for (const id of [...IDS, ...TOWERS]) {
       const { doors, meshes } = buildingSite(id);
       expect(doors.filter((d) => d.visual !== false).length, id).toBeGreaterThan(0);
       for (const d of doors) {
         const name = `${id} ${d.name}`, out = (k: number): P => [d.x + d.nx * k, d.z + d.nz * k];
+        const reach = CONFIG.entrances.siting.approach;
+        expect(near(...out(reach), d.y + d.height / 2, d.building), `${name}: another building in front`).toBe(false);
         expect(d.width, name).toBeGreaterThan(2 * R + 0.2);
         expect(groundAt(...out(1)) - d.y, `${name}: buried`).toBeLessThan(0.2);
         const box = area(d.x, d.z, 5), grid = new WalkGrid(box, meshes, groundAt, bumpers), reached = grid.reachFrom(out(1), d.y, R);
         for (const k of [0.6, 1.4]) expect(grid.at(reached, out(k), 0.13), `${name}: blocked ${k} m outside`).not.toBeNull();
+      }
+    }
+  });
+
+  it("keep doors clear of the windows beside them and signs in front of their boards", () => {
+    const frame = CONFIG.entrances.storefront;
+    for (const id of IDS) {
+      const m = (TWENTY_GRAND[id] ?? MIDTOWN_STRIP[id])!.massing!;
+      for (const d of m.doors ?? []) for (const w of m.featureWindows ?? []) {
+        if ((d.axis ?? "u") !== (w.axis ?? "u") || !!d.flip !== !!w.flip) continue;
+        const across = d.axis === "w" ? Math.abs(d.w - w.w) : Math.abs(d.u - w.u), apart = d.axis === "w" ? Math.abs(d.u - w.u) : Math.abs(d.w - w.w);
+        if (across > 0.3 || w.y > d.y + d.height + 0.2 || w.y + w.height < d.y) continue;
+        const drawn = d.width + 2 * frame.frame + (d.storefront === true ? 2 * frame.sidelight : 0);
+        expect(apart, `${id} ${d.name}: window over the door`).toBeGreaterThan((drawn + w.width) / 2 - 0.02);
+      }
+      // A sign inside a slab, or behind one, cannot be read.
+      for (const s of m.signs ?? []) for (const b of m.slabs ?? []) {
+        if (b.onGround || b.turn || !["w", "u"].includes(s.axis ?? "u")) continue;
+        const [at, along, face, side] = s.axis === "w" ? [s.w, s.u, b.w, b.u] : [s.u, s.w, b.u, b.w], y = s.y0 + s.height / 2, out = s.flip ? face[0] < at - 0.001 && face[1] > at - 0.6 : face[1] > at + 0.001 && face[0] < at + 0.6;
+        expect(out && along > side[0] && along < side[1] && y > (b.y0 ?? 0) && y < (b.y0 ?? 0) + b.h, `${id} sign ${s.text} is behind a board`).toBe(false);
       }
     }
   });

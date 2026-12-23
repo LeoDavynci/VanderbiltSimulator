@@ -1,11 +1,75 @@
 {
   "date": "2026-12-23",
   "places": [
-    { "name": "Twenty & Grand Apartments", "buildings": ["way/592153803"], "score": null, "pushes": ["Dec 23: 21st and Grand"] },
-    { "name": "Vanderbilt Square (Chipotle, Sarabha's, PayMore)", "buildings": ["way/558056296"], "score": null, "pushes": ["Dec 23: 21st and Grand"] },
-    { "name": "308 21st Avenue South", "buildings": ["way/558056307"], "score": null, "pushes": ["Dec 23: 21st and Grand"] },
-    { "name": "The Upper Room", "buildings": ["way/766475989"], "score": null, "pushes": ["Dec 23: 21st and Grand"] },
-    { "name": "19th & Grand", "buildings": ["way/558056300"], "score": null, "pushes": ["Dec 23: 21st and Grand"] },
-    { "name": "Helen's Hot Chicken", "buildings": ["way/558056299"], "score": null, "pushes": ["Dec 23: 21st and Grand"] }
+    {
+      "name": "Twenty & Grand Apartments",
+      "buildings": [
+        "way/592153803"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 23: 21st and Grand"
+      ]
+    },
+    {
+      "name": "Vanderbilt Square (Chipotle, Sarabha's, PayMore)",
+      "buildings": [
+        "way/558056296"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 23: 21st and Grand"
+      ]
+    },
+    {
+      "name": "308 21st Avenue South",
+      "buildings": [
+        "way/558056307"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 23: 21st and Grand"
+      ]
+    },
+    {
+      "name": "The Upper Room",
+      "buildings": [
+        "way/766475989"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 23: 21st and Grand"
+      ]
+    },
+    {
+      "name": "19th & Grand",
+      "buildings": [
+        "way/558056300"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 23: 21st and Grand"
+      ]
+    },
+    {
+      "name": "Helen's Hot Chicken",
+      "buildings": [
+        "way/558056299"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 23: 21st and Grand"
+      ]
+    },
+    {
+      "name": "Giovanni Ristorante",
+      "buildings": [
+        "way/837306822"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 23: 21st and Grand"
+      ]
+    }
   ]
 }

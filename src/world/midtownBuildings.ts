@@ -81,7 +81,7 @@ function paintedFront(s: Sculpt, f: Sculpt, { length, panes, mural, bays, sill }
 
 function cornerStore({ s, f }: Ctx): void {
   const west: Front = { length: 14.9, sill: 0.95, panes: [[0.5, 1.7], [2.1, 3.3], [3.7, 4.9], [5.3, 6.5], [6.9, 8.1], [8.5, 9.6], [11.7, 12.8], [13.2, 14.4]], bays: [{ to: 3.6, look: "mosaic" }, { to: 11.9, look: "sun" }, { to: 14.9, look: "mosaic" }] };
-  const south: Front = { length: 23.7, sill: 1.3, panes: [[1, 4.2], [8.2, 10], [14.6, 16.8], [17.4, 19.6], [20.4, 22.8]], mural: [11, 13.2], bays: [{ to: 7.4, look: "mosaic" }, { to: 14.6, look: "sun" }, { to: 23.7, look: "mosaic" }] };
+  const south: Front = { length: 23.7, sill: 1.3, panes: [[1, 4.2], [5.2, 7.6], [14.6, 16.8], [17.4, 19.6], [20.4, 22.8]], mural: [11, 13.2], bays: [{ to: 7.4, look: "mosaic" }, { to: 14.6, look: "sun" }, { to: 23.7, look: "mosaic" }] };
   const at = (k: Sculpt, side: "w" | "s"): Sculpt => side === "w" ? k.part([0, 0, 0], -Math.PI / 2) : k.part([23.7, 0, 0], Math.PI);
   paintedFront(at(s, "w"), at(f, "w"), west);
   paintedFront(at(s, "s"), at(f, "s"), south);
@@ -120,7 +120,7 @@ function stripLot({ s, f, ground }: Ctx): void {
 
   { // Billboard on one steel leg between the two lots, its faces along 21st.
     const { z, x, low, wide, high } = D.billboard, y = ground(x, z);
-    s.lathe(x, y - 0.4, z, [[0.42, 0], [0.42, low + 0.4 + high * 0.5]], 12, C.rust);
+    s.lathe(x, y - 0.4, z, [[0.42, 0], [0.42, low + 0.4]], 12, C.rust);
     s.box(x, y + low - 0.35, z, wide * 0.96, 0.3, 0.5, C.rust);
     s.box(x, y + low, z, wide, high, 0.5, C.steel);
     for (const e of [-1, 1]) { f.box(x, y + low - 0.5, z + e * 0.72, wide, 0.05, 0.75, C.rust); for (let k = 0; k < 5; k++) f.limb([[x - wide * 0.4 + k * wide * 0.2, y + low - 0.45, z + e * 0.5, 0.02], [x - wide * 0.4 + k * wide * 0.2, y + low - 0.5, z + e * 1.5, 0.02]], 4, C.steel); }

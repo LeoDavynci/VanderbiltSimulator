@@ -22,6 +22,11 @@ shop. Heights: lidar.
 | Ben & Jerry's | way/558056298 | 312, -226 | open | Maps page, Earth Oct 2025 |
 | Helen's Hot Chicken | way/558056299 | 348, -224 | Google Maps says temporarily closed | Maps photo Mar 2026 |
 | CAVA, CVS | way/544597194 (Wesley Place) | 332, -252 and 328, -274 | open, already in the game | satellite pins |
+| Milano Nails Spa | way/558056308 (Aertson), 21st side | 328, -52 | open | Maps pin |
+| Five Iron Golf | same | 328, -18 | open | Maps pin, photo Dec 2025 |
+| Henley | way/558056308 (Aertson), on the court beside the Kimpton | 346, 42 | open | Maps pin, photo May 2019 |
+| Woodhouse Spa | same, inside the hotel | 408, 70 | open | Maps pin, photo Aug 2026 |
+| Giovanni Ristorante | way/837306822, 909 20th Ave S | 426, 20 | open | Maps page only |
 | 308 21st Avenue South | way/558056307 | 344, -70 | empty, "Available" banners | panorama Dec 2025, Earth Oct 2025 |
 
 A listing for 400 21st Ave S offers one more ground floor unit there. It has a plain door named Vanderbilt Square.
@@ -34,6 +39,11 @@ A listing for 400 21st Ave S offers one more ground floor unit there. It has a p
 | The Upper Room and Discipleship Ministries | way/766475989 | 495, -70 | Earth (all of the Grand front), satellite 2026 |
 | 19th & Grand (Vanderbilt, before that the General Board of Higher Education) | way/558056300 | 469, -156 | satellite 2026 only |
 | Disciples Divinity House | way/837306581 | 450, -23 | Maps pin, name only |
+
+## Doors added to buildings fitted earlier
+
+Cortland Aertson (the flats) and the shops beside it had no door on 21st, and the Kimpton had none on Broadway. Both now do, with their
+names on the awnings. The Aertson awnings were raised to hang 2.6 m over the sidewalk, which climbs toward Grand.
 
 ## Streets and lots
 
@@ -48,5 +58,6 @@ A listing for 400 21st Ave S offers one more ground floor unit there. It has a p
 - 19th & Grand has no usable street photo. Its window rows and both doors are a guess, and it is marked as needing a photo.
 - The stair to the upstairs shops sits under the skylight seen from above. The photos do not show the stair itself.
 - The shop interiors, the back of the corner store and the fence along Grand are read from the air.
+- Giovanni Ristorante is placed from its pin and address. Its walls, awning and windows are a guess, and it is marked as needing a photo.
 - The billboard and the banners carry jokes, not the real advertisements. Signs are plain lettering in the shops' colors, no logos.
 - Lidar read the utility poles on 21st as trees. They are cleared and drawn as poles.

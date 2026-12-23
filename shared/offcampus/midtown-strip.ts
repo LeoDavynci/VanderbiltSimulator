@@ -71,9 +71,10 @@ const BJ: Massing = {
     uPane(-193.4, [336.6, 338.2], 1.0, 1.6),
   ],
   signs: [
-    letters({ u: -188.5, w: 332.08, y0: 3.45, width: 5, height: 0.85, ...west, text: "BEN & JERRY'S", bg: "#1c3f77", fg: "#ffffff" }),
+    letters({ u: -188.5, w: 331.99, y0: 3.45, width: 5, height: 0.85, ...west, text: "BEN & JERRY'S", bg: "#1c3f77", fg: "#ffffff" }),
     letters({ u: -193.42, w: 336, y0: 3.3, width: 4.8, height: 0.85, ...south, text: "BEN & JERRY'S", bg: "#1c3f77", fg: "#ffffff" }),
   ],
+  walks: [{ points: [[-192.5, 332.1], [-192.8, 327]], width: 1.9, tone: "sidewalk" }],
   doors: [{ u: -192.4, w: 332.2, y: 0, width: 1.0, height: 2.2, axis: "w", flip: true, glazed: true }],
 };
 
@@ -106,7 +107,6 @@ const PANERA: Massing = {
     westPane(331, [-139.3, -137.0], 0.4, 2.0), westPane(331, [-134.6, -132.4], 0.4, 2.0), // street windows beside the door
     westPane(331, [-130.6, -127.4], 0.4, 2.0),
     box([-139.8, -128.1], [330.0, 331], 2.5, 1.3, "door"), // street awning, inset at the north end (sv-01)
-    westPane(331, [-139.2, -132.5], 5.6, 1.0, "white"), // plain sign band
     // pale coping strips round the front parapet, dark roof inside (ge-02)
     box([-140.35, -126.15], [330.85, 331.15], 7.0, 0.25, "limestone"), box([-140.35, -126.15], [337.85, 338.15], 7.0, 0.25, "limestone"),
     box([-140.35, -140.05], [330.85, 338.15], 7.0, 0.25, "limestone"), box([-126.45, -126.15], [330.85, 338.15], 7.0, 0.25, "limestone"),
@@ -178,8 +178,8 @@ const SUBWAY: Massing = {
     roofUnit(-70, 352, 4.6), roofUnit(-75, 354, 4.6), roofUnit(-72.5, 357, 4.6),
   ],
   doors: [
-    { name: "Subway", u: -68, w: FACE, y: 0.17, width: 1.3, height: 2.4, axis: "w", flip: true, glazed: true, storefront: true },
-    { name: "Dunkin'", u: -75.2, w: FACE, y: 0.2, width: 1.2, height: 2.4, axis: "w", flip: true, glazed: true, storefront: true },
+    { name: "Subway", u: -68, w: FACE, y: 0.17, width: 1.6, height: 2.5, axis: "w", flip: true, glazed: true },
+    { name: "Dunkin'", u: -75.3, w: FACE, y: 0.2, width: 1.6, height: 2.5, axis: "w", flip: true, glazed: true },
   ],
   signs: [
     letters({ u: -69.7, w: FACE - 0.1, y0: 3.15, width: 4.6, height: 1, ...west, text: "SUBWAY", bg: "#1d6b3a", fg: "#ffd21f" }),

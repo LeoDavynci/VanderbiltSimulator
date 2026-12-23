@@ -8,10 +8,10 @@ Excluded after demolition: Community Partnership House, Unnamed block on the Pea
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 186 |
+| Existing landmark massing | 187 |
 | Individually reviewed LiDAR drafts | 46 |
 | Automatic LiDAR fit | 664 |
-| OSM footprint fallback | 380 |
+| OSM footprint fallback | 379 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -31,12 +31,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 222 |
+| landmark | 223 |
 | name | 172 |
 | type | 76 |
-| zone | 806 |
+| zone | 805 |
 
-Landmark recipes: 222. Buildings flagged needsPhoto: 288.
+Landmark recipes: 223. Buildings flagged needsPhoto: 288.
 
 ## Largest named footprint fallbacks
 
@@ -96,6 +96,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | FISI Building | way/592153794 | F9 | family default |
 | Freeman Hall | way/543948937 | F9 | family default |
 | Gabhart Student Center | way/543948945 | F9 | family default |
+| Giovanni Ristorante | way/837306822 | F9 | giovanni-ristorante |
 | Hail Hall | way/543948930 | F9 | family default |
 | Hampton | way/544658959 | F9 | family default |
 | Hampton Inn & Suites Nashville - Vanderbilt - Elliston Place | way/770804615 | F9 | family default |

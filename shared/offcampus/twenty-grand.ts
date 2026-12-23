@@ -56,7 +56,7 @@ const SQUARE: Massing = {
     { ...box([-112, -110.4], [360.2, 361.6], 0, 1.35, "signGreen"), onGround: true }, { ...box([-112, -110.4], [362, 363.4], 0, 1.35, "signBlue"), onGround: true },
   ],
   // concrete from the lots to the curbs on 21st and Grand
-  walks: [{ points: [[-108, 329], [-48.2, 329]], width: 3.6, tone: "sidewalk" }, { points: [[-48.8, 329], [-48.8, 377.4]], width: 2.8, tone: "sidewalk" }],
+  walks: [{ points: [[-108, 329], [-48.2, 329]], width: 3.6, tone: "sidewalk" }, { points: [[-48.8, 329], [-48.8, 350.5]], width: 2.8, tone: "sidewalk" }, { points: [[-48.8, 356.3], [-48.8, 377.4]], width: 2.8, tone: "sidewalk" }],
   stairs: [{ u: -76.1, w: 361.45, width: 2.3, y0: DECK, rise: UP - DECK, risers: 24, tread: 0.29, landing: 0.3, tone: "rowConcrete" }],
   // rails stop short of the south bay, the level way in from the lot; the gallery and the stair well are railed all round
   fences: [
@@ -65,23 +65,25 @@ const SQUARE: Massing = {
     { points: [[-76.1, 362.9], [HALL - 1.55, 362.9], [HALL - 1.55, FRONT + 0.35]], y: UP, height: 1.05, pitch: 0.16 },
   ],
   featureWindows: [
-    pane(-52.3, WALL, 0.8, 2.8, 2.5, WEST, 3), pane(-57.2, WALL, 0.8, 3, 2.5, WEST, 3), pane(-61, WALL, 0.8, 2.6, 2.5, WEST, 2),
-    pane(-52.4, WALL, UP + 0.2, 2.9, 2.5, WEST, 3), pane(-55.6, WALL, UP + 0.2, 2.6, 2.5, WEST, 2), pane(-60.6, WALL, UP + 0.2, 2.6, 2.5, WEST, 2), pane(-65.1, WALL, UP + 0.2, 1.8, 2.5, WEST, 2),
+    // one bay each: Chipotle's window left of its door as in the photo, then shop glass, and the same rhythm upstairs
+    ...[DECK, UP].flatMap((y) => [pane(-51.6, WALL, y + 0.2, 1.9, 2.4, WEST, 2), pane(-56.2, WALL, y + 0.2, 3, 2.4, WEST, 3)]),
+    pane(-60.2, WALL, DECK + 0.2, 3, 2.4, WEST, 3), pane(-65.1, WALL, DECK + 0.2, 1.4, 2.4, WEST, 1), pane(-61, WALL, UP + 0.2, 1.6, 2.4, WEST, 2), pane(-64.2, WALL, UP + 0.2, 3, 2.4, WEST, 3),
     ...[364.6, 368.1, 371.6].flatMap((w) => [pane(NORTH_END, w, 0.95, 2.4, 2.2, NORTH, 2), pane(NORTH_END, w, UP + 0.6, 2.4, 1.8, NORTH, 2)]),
     ...[-53, -57, -61, -65, -71, -76].map((u) => pane(u, BACK, UP + 0.7, 1.8, 1.4, EAST, 2)),
   ],
   doors: [
-    { name: "Chipotle", u: -54.6, w: WALL, y: DECK, width: 1.1, height: 2.3, ...WEST, glazed: true, storefront: true },
-    { name: "Vanderbilt Square", u: -63.6, w: WALL, y: DECK, width: 1.1, height: 2.3, ...WEST, glazed: true, storefront: true },
-    { name: "Sarabha's Creamery", u: -57.9, w: WALL, y: UP, width: 1.1, height: 2.3, ...WEST, glazed: true, storefront: true },
-    { name: "PayMore Electronics", u: -63, w: WALL, y: UP, width: 1.1, height: 2.3, ...WEST, glazed: true, storefront: true },
+    { name: "Chipotle", u: -53.45, w: WALL, y: DECK, width: 1.3, height: 2.4, ...WEST, glazed: true },
+    { name: "Vanderbilt Square", u: -63.4, w: WALL, y: DECK, width: 1.3, height: 2.4, ...WEST, glazed: true },
+    { name: "Sarabha's Creamery", u: -53.45, w: WALL, y: UP, width: 1.3, height: 2.4, ...WEST, glazed: true },
+    { name: "PayMore Electronics", u: -59.35, w: WALL, y: UP, width: 1.3, height: 2.4, ...WEST, glazed: true },
     { name: "Vanderbilt Square", u: -69, w: BACK, y: 0.62, width: 1.1, height: 2.2, ...EAST, buttrick: "metal" },
   ],
   signs: [
     { u: -52.25, w: FRONT - 0.03, y0: UP - 1.0, width: 3.5, height: 0.95, ...WEST, text: "CHIPOTLE", bg: "#a81f16", fg: "#fff7ea", border: "#5d2a1c" },
     { u: NORTH_END + 0.04, w: 363.2, y0: UP - 1.0, width: 3.5, height: 0.95, ...NORTH, text: "CHIPOTLE", bg: "#a81f16", fg: "#fff7ea", border: "#5d2a1c" },
-    { u: -54.2, w: FRONT - 0.03, y0: ROOF - 0.6, width: 3.6, height: 0.85, ...WEST, text: "SARABHA'S CREAMERY", subtitle: "Shakes, chai, coffee", bg: "#6d1f1c", fg: "#ffe9c9" },
-    { u: -62.2, w: FRONT - 0.03, y0: ROOF - 0.6, width: 3.2, height: 0.85, ...WEST, text: "PayMore", bg: "#1b1c1b", fg: "#6fd13c" },
+    { u: -53.45, w: WALL - 0.12, y0: UP + 1.45, width: 0.8, height: 0.35, ...WEST, text: "BACK SOON", bg: "#f7f3e8", fg: "#6d1f1c" },
+    { u: -52.3, w: FRONT - 0.03, y0: ROOF - 0.6, width: 3.6, height: 0.85, ...WEST, text: "SARABHA'S CREAMERY", subtitle: "Shakes, chai, coffee", bg: "#6d1f1c", fg: "#ffe9c9" },
+    { u: -60.2, w: FRONT - 0.03, y0: ROOF - 0.6, width: 3.2, height: 0.85, ...WEST, text: "PayMore", bg: "#1b1c1b", fg: "#6fd13c" },
     { u: -79.42, w: 338.4, y0: 9.1, width: 13.2, height: 3.9, ...NORTH, text: "YOUR AD HERE", subtitle: "Seriously, please call", bg: "#1d5fa8", fg: "#ffd84d", border: "#ffffff" },
     { u: -79.98, w: 338.4, y0: 9.1, width: 13.2, height: 3.9, ...SOUTH, text: "LATE FOR CLASS?", subtitle: "So is this billboard", bg: "#f2c230", fg: "#20242c", border: "#20242c" },
   ],
@@ -99,8 +101,8 @@ const CORNER: Massing = {
   walks: [{ points: [[-41, 326.8], [-22.4, 326.8]], width: 2.7, tone: "sidewalk" }, { points: [[-40.3, 326], [-40.3, 371.4]], width: 3, tone: "sidewalk" }],
   pavements: [{ points: [[-38.8, 351.9], [-38.8, 371], [-35, 371], [-35, 351.9]], tone: "patio" }], // swept strip where the east half came down
   doors: [
-    { name: "308 21st Avenue (for lease)", u: -28.2, w: 328, y: 0.18, width: 1.3, height: 2.5, ...WEST, glazed: true, storefront: true },
-    { name: "308 21st Avenue (for lease)", u: -38.9, w: 336.9, y: 0.62, width: 1.3, height: 2.4, ...SOUTH, glazed: true, storefront: true },
+    { name: "308 21st Avenue (for lease)", u: -28.15, w: 327.98, y: 0.18, width: 1.5, height: 2.6, ...WEST, glazed: true },
+    { name: "308 21st Avenue (for lease)", u: -38.92, w: 342.5, y: 0.66, width: 1.5, height: 2.6, ...SOUTH, glazed: true },
     { name: "308 21st Avenue (for lease)", u: -34.9, w: 358.5, y: 0.98, width: 1.2, height: 2.2, ...SOUTH, buttrick: "metal" },
   ],
   signs: [
@@ -158,7 +160,7 @@ const TWENTY: Massing = {
   ],
   signs: [
     { u: -7.5, w: 406.13, y0: T0 + 2.75, width: 5.6, height: 0.95, ...EAST, text: "twenty & GRAND", subtitle: "APARTMENTS", bg: "#efece5", fg: "#6b5a48" },
-    { u: -28.4, w: 379.3, y0: TOP - 5.6, width: 6.4, height: 3.1, ...WEST, text: "twenty &\nGRAND", subtitle: "APARTMENTS", bg: "#9e8a73", fg: "#f6f1e6", fontScale: 0.95 },
+    { u: -28.4, w: 379.3, y0: TOP - 5.6, width: 6.4, height: 3.1, ...WEST, text: "twenty &\nGRAND", subtitle: "APARTMENTS", bg: "#4a3830", fg: "#fff6e4", fontScale: 0.95 },
     ...[-10.3, -3.3].map((u) => ({ u, w: 416.42, y0: T0 + 2.1, width: 1.7, height: 0.85, ...EAST, text: "twenty\n& GRAND", bg: "#efece5", fg: "#6b5a48" })),
   ],
 };
@@ -205,9 +207,9 @@ const UPPER: Massing = {
   // brick walks of the garden: the court round the fountain and the apron at the chapel
   pavements: [
     { points: [[-22.4, 474.6], [-22.4, 486], [-11.2, 487.4], [-11.2, 473.8]], tone: "redBrick" }, { points: [[-37.6, 524.6], [-37.6, 531.4], [-32.5, 531.9], [-32.5, 524.1]], tone: "redBrick" },
-    { points: [[-27.6, 484.6], [-27.6, 489.4], [-22.4, 488.8], [-22.4, 482]], tone: "redBrick" },
+    { points: [[-28, 483.6], [-28, 494.4], [-24.4, 494.4], [-24.4, 490.2], [-22.4, 489.8], [-22.4, 482]], tone: "redBrick" },
   ],
-  walks: [{ points: [[-37, 528], [-42.8, 528.6]], width: 2.6, tone: "sidewalk" }],
+  walks: [{ points: [[-37, 528], [-42.8, 528.6]], width: 2.6, tone: "sidewalk" }, { points: [[-24, 468.2], [-26.3, 469.8], [-26.3, 484.4]], width: 1.9, tone: "sidewalk" }],
   shrubs: [
     ...Array.from({ length: 10 }, (_, i) => ({ u: -28.8 - Math.sin(i * 0.7) * 0.8, w: 466 + i * 1.7, size: [1.2, 0.7, 1.2] as [number, number, number] })),
     ...Array.from({ length: 7 }, (_, i) => ({ u: -30.4 - Math.sin(i) * 0.9, w: 494 + i * 1.8, size: [1.2, 0.7, 1.2] as [number, number, number] })),
@@ -220,7 +222,7 @@ const UPPER: Massing = {
 const NG = 7;
 const office = (u: Span, w: Span, eave: number, y0 = 0): Volume => ({ u, w, y0, eave, roof: "flat", roofColor: "membrane", floors: Math.max(1, Math.round((eave - y0) / 4)), bayWidth: 3.8, facade: "brick_mcn_pair", coping: true });
 const NINETEENTH: Massing = {
-  grid: NG, baseH: 0, groundPaint: lotPaint("way/558056300", NG), pavements: [
+  grid: NG, baseH: 0, groundPaint: lotPaint("way/558056300", NG), walks: [{ points: [[-96, 488.8], [-96, 485.8]], width: 2.4, tone: "sidewalk" }], pavements: [
     ...lotBeds("way/558056300", NG).map((points) => ({ points, tone: "mulch" as const })), { points: [[-86, 508.4], [-86, 519.5], [-76, 519.5], [-76, 508.4]], tone: "patio" as const }],
   volumes: [office([-89.4, -60.3], [489.6, 506.4], 12.6), office([-131, -99.7], [488.9, 506.3], 12.6), office([-101.6, -89.4], [489, 508.3], 13.6), office([-130.8, -113.4], [461.6, 489], 14.6)],
   slabs: ([[-70, 498], [-94, 498], [-110, 497], [-122, 476]] as const).map(([u, w]) => box([u - 1.6, u + 1.6], [w - 1.6, w + 1.6], 12.4, 2.6, "towerConcrete")),
@@ -247,11 +249,24 @@ const HELENS: Massing = {
   ],
 };
 
+// ------------------------------------------------------------------------------------------- Giovanni Ristorante, 909 20th Avenue South
+// Only its place on the block is known (Maps pin and footprint, December 2026): plain walls, with the restaurant's awning, sign and door.
+const GIOVANNI_PLAN: [number, number][] = [[21.4, 400.2], [44.3, 400.2], [44.3, 399.1], [49.5, 399.1], [49.5, 393], [60.4, 393], [60.4, 399], [68.7, 399], [74, 405], [76.9, 408.5], [88.6, 422], [50.1, 422], [50.1, 414.8], [41.6, 414.8], [41.6, 412.4], [29.2, 412.4], [29.2, 416.2], [21.4, 416.2]];
+const GIOVANNI: Massing = {
+  grid: 6.6, baseH: 0,
+  volumes: [{ u: [21.4, 88.6], w: [393, 422], outline: GIOVANNI_PLAN, eave: 12.8, roof: "flat", roofColor: "membrane", floors: 3, bayWidth: 4, facade: "var_office_grey", coping: true }],
+  slabs: [box([64.6, 75.4], [422, 423.3], 3.75, 0.35, "wesleyAwning")],
+  featureWindows: [pane(66.6, 422, 1.5, 2.6, 1.9, EAST, 2), pane(73.4, 422, 1.5, 2.6, 1.9, EAST, 2)],
+  doors: [{ name: "Giovanni Ristorante", u: 70, w: 422.04, y: 1.06, width: 1.6, height: 2.5, ...EAST, glazed: true }],
+  signs: [{ u: 70, w: 423.34, y0: 3.7, width: 6, height: 0.75, ...EAST, text: "GIOVANNI RISTORANTE", bg: "#1f2a24", fg: "#f2e6c4" }],
+};
+
 export const TWENTY_GRAND: Record<string, Override> = {
   "way/558056296": override("vanderbilt-square", "brick_sac_plain", 2, SQUARE),
   "way/558056307": override("grand-corner-store", "corner_blue", 1, CORNER),
   "way/592153803": override("twenty-and-grand", "grand_tan", 9, TWENTY, { floorHeight: FL, parapet: true }),
   "way/766475989": override("upper-room", "brick_mcn", 3, UPPER, { family: "F11", floorHeight: 3.8 }),
   "way/558056300": override("nineteenth-and-grand", "brick_mcn_pair", 3, NINETEENTH, { confidence: "low", needsPhoto: true }),
+  "way/837306822": override("giovanni-ristorante", "var_office_grey", 3, GIOVANNI, { confidence: "low", needsPhoto: true }),
   "way/558056299": override("helens-hot-chicken", "brick_mcn_plain", 1, HELENS),
 };
