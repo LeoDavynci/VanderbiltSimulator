@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:dashboard": "npm --prefix admin ci && npm --prefix admin run build -- --base=/dashboard/ --outDir=../dist/dashboard --emptyOutDir",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "data:osm": "tsx tools/fetch/osm.ts",

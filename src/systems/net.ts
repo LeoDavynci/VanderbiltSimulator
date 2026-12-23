@@ -35,13 +35,18 @@ export interface FsaeHooks {
   follow(p: { x: number; y: number; z: number; yaw: number; speed: number; vy: number; grounded: boolean } | null, dt: number): void;
   rest(at: FsaeRest | null): void;
 }
-export interface NetOptions { url: string; name: string; look?: Look; mobile?: boolean }
+export interface NetOptions { production?: boolean; url: string; name: string; look?: Look; mobile?: boolean }
 
 // Multiplayer client: sends our pose at a rate based on room occupancy, draws everyone else in the room. Idle until join() is called.
 // Pose only for now: NPCs, cars and hits are still each player's own.
 export class Net implements System {
   runWhenPaused = true; // stay in the room while the menu is open
   /** Called whenever someone joins or leaves, or we connect or drop: the names of the other players here, and whether we are in. */
+  onConnected = () => {};
+  onDisconnected = () => {};
+  adminPacket(packet:object):void {
+    if(this.online && this.opts.url===CONFIG.net.url)this.ws!.send(JSON.stringify(packet));
+  }
   onChange: (others: readonly string[], online: boolean) => void = () => {};
   /** The relay explicitly reported that its daily quota was exhausted. */
   onQuota: () => void = () => {};
@@ -415,7 +420,7 @@ export class Net implements System {
     if (room === null) return;
     this.retry = null;
     this.connection = "connecting";
-    const ws = (this.ws = new WebSocket(`${this.opts.url}?room=${encodeURIComponent(room)}&key=${this.key}&bots=1`));
+    const ws = (this.ws = new WebSocket(`${this.opts.url}?room=${encodeURIComponent(room)}&key=${this.key}&bots=1${this.opts.production ? "&build=production" : ""}`));
     ws.binaryType = "arraybuffer";
     this.openedAt = this.quiet = this.pingWait = 0;
     this.pings = this.passesSport = false;
@@ -427,6 +432,7 @@ export class Net implements System {
       this.sendT = 0;
       this.lastFlags = "";
       this.hi();
+      this.onConnected();
       this.changed();
     };
     ws.onmessage = (e) => { if (this.ws === ws) this.onMessage(e.data as string | ArrayBuffer); };
@@ -456,6 +462,7 @@ export class Net implements System {
     ws.close(); // a dead one can take a minute to notice by itself
     this.connection = "connecting";
     this.downAt ||= performance.now();
+    this.onDisconnected(); // hold analytics until the next connection, so beats are not dropped
     if (!this.selfId) { this.clear(); this.changed(); } // nothing to hold on to
     if (pageHidden()) { this.connection = "unavailable"; return; } // wait until the tab returns instead of looping idle kicks
     if (this.openedAt && performance.now() - this.openedAt > N.steadySec * 1000) { this.connect(); return; }
@@ -620,6 +627,7 @@ export class Net implements System {
   }
 
   private clear(): void {
+    this.onDisconnected();
     this.social = false;
     this.struck.clear();
     this.botGap = Infinity;

@@ -15,10 +15,10 @@ export class ResumePoint implements System {
   private user: string | null = null;
 
   /** here: where to start again, or null when there is no good answer right now (mid doorway). On foot and outdoors it is where they stand; in a car or helicopter the spot below, since they get out there; indoors the doorstep. */
-  constructor(private save: SaveData, private account: Pick<Account, "id" | "saveSpot">, private persist: () => void, private playing: () => boolean, private here: () => Spot | null) {}
+  constructor(private save: SaveData, private account: Pick<Account, "id" | "saveSpot"> | null, private persist: () => void, private playing: () => boolean, private here: () => Spot | null) {}
 
   update(dt: number): void {
-    if (this.account.id !== this.user) { this.user = this.account.id; this.sent = null; }
+    if (this.account && this.account.id !== this.user) { this.user = this.account.id; this.sent = null; }
     if (!this.playing()) return;
     if ((this.noteIn -= dt) <= 0) { this.noteIn = R.noteSec; this.note(); }
     if ((this.accountIn -= dt) <= 0) { this.accountIn = R.accountSec; void this.upload(); }
@@ -39,7 +39,7 @@ export class ResumePoint implements System {
 
   private async upload(): Promise<void> {
     const p = this.save.position;
-    if (!this.account.id || !p || !movedEnough(this.sent, p)) return;
+    if (!this.account?.id || !p || !movedEnough(this.sent, p)) return;
     this.sent = p;
     if (!(await this.account.saveSpot(p))) this.sent = null; // try again next time
   }

@@ -62,6 +62,16 @@ export class LandmarkDiscovery implements System {
   /** Footprints of the hero landmarks that matched a building: the speedrun and the hunt use only these, not every named building. */
   get targets(): ReadonlyMap<string, readonly Pt[]> { return this.heroes; }
 
+  buildingName(id:string):string|undefined{return allLandmarks().find(l=>l.id===id)?.osmName}
+
+  nearby():string[]{
+    const {x,z}=this.pos();
+    return allLandmarks().filter(l=>{
+      const fp=this.footprints.get(l.id);
+      return fp&&distToFootprint(x,z,fp)<=CONFIG.ui.discoverRadiusM;
+    }).map(l=>l.osmName);
+  }
+
   isFound(id: string): boolean { return this.found.has(id); }
 
   /** Has the player found the place with this OSM building name? */

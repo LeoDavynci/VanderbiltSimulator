@@ -4,7 +4,7 @@ A Cloudflare Durable Object, one room per name. It tells players who is in the r
 
 The wire format is in `src/net/protocol.ts`, shared with the game.
 
-Chat needs a signed in account, and guests can only read it: the client sends its login token with each line, and the relay records the line in Supabase (`log_chat`, see
+Guests and signed in players can chat, and every line is filtered. Guest lines are not recorded. A signed in client sends its login token with each line, and the relay records the line in Supabase (`log_chat`, see
 [supabase](../supabase/README.md)) before anyone sees it. The token is sent only to the relay in `src/core/config.ts`, or a local one in development.
 
 A room also remembers two shared things: the helicopters, and where the one FSAE car was left.
