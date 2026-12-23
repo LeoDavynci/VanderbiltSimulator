@@ -19,6 +19,15 @@ const blend = (a: AvatarPose, b: AvatarPose, k: number): AvatarPose => {
   return out;
 };
 
+/** A smooth curve through values v at times ts, without stopping at each (Catmull-Rom). */
+function alongKeys(ts: readonly number[], v: readonly number[], t: number): number {
+  let i = 1;
+  while (i < ts.length - 1 && t > ts[i]!) i++;
+  const slope = (j: number): number => (j <= 0 || j >= ts.length - 1 ? 0 : (v[j + 1]! - v[j - 1]!) / (ts[j + 1]! - ts[j - 1]!));
+  const h = ts[i]! - ts[i - 1]!, k = Math.min(1, Math.max(0, (t - ts[i - 1]!) / h)), k2 = k * k, k3 = k2 * k;
+  return (2 * k3 - 3 * k2 + 1) * v[i - 1]! + (k3 - 2 * k2 + k) * h * slope(i - 1) + (3 * k2 - 2 * k3) * v[i]! + (k3 - k2) * h * slope(i);
+}
+
 /** Both arms at once, the same on each side. */
 const arms = (p: AvatarPose, arm: number, elbow: number, out: number): AvatarPose => ({ ...p, armL: arm, armR: arm, elbowL: elbow, elbowR: elbow, armOut: out, outR: 0 });
 const face = (p: AvatarPose, mood: Mood): AvatarPose => addMood(p, mood);
@@ -90,6 +99,14 @@ const POSES: Readonly<Record<Emote, (p: AvatarPose, t: number) => AvatarPose>> =
   feedToss: (p, t) => {
     const q = E.feedToss, back = smooth(t / q.backSec), swing = smooth((t - q.swingAt) / q.swingSec);
     return face({ ...setHand(p, 1, swing > 0.6 ? "open" : "grip"), armR: lerp(lerp(p.armR, q.back, back), q.through, swing), elbowR: q.elbow, lean: p.lean + q.lean * back, nod: q.nod }, "happy");
+  },
+  // A place kick with the right foot: plant, whip the leg through, follow through high. The hips sink as the planted leg bends.
+  kick: (p, t) => {
+    const q = E.kick, B = CONFIG.riderBody, at = (key: Exclude<keyof typeof q.keys, "t">): number => alongKeys(q.keys.t, q.keys[key], t);
+    const legL = at("legL"), kneeL = at("kneeL");
+    return { ...p, legR: at("legR"), kneeR: at("kneeR"), footR: q.toe * span(t, 0.27, 0.8, 0.12), legL, kneeL, legIn: 0,
+      drop: B.thigh * (Math.cos(legL) - 1) + B.shin * (Math.cos(legL - kneeL) - 1),
+      armL: at("armL"), armR: at("armR"), elbowL: 0.35, elbowR: 0.5, armOut: q.armOut, outR: 0, lean: at("lean"), chestY: at("twist"), nod: 0.25 * span(t, 0, 0.6, 0.15) };
   },
   // Down on one knee, the open hand held out low and the other arm resting on the raised knee.
   feedHand: (p, t) => {

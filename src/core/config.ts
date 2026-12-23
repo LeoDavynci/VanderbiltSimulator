@@ -392,8 +392,9 @@ export const CONFIG = {
       centerLogoHalfU: 5.4, centerLogoHalfW: 4.6, centerLogoOutline: 0.38,
       turf: [0.22, 0.50, 0.21, 1] as const, turfAlt: [0.28, 0.57, 0.26, 1] as const,
       endzone: [0.68, 0.55, 0.25, 1] as const, markBorder: [0.08, 0.08, 0.09, 1] as const,
-      line: [0.95, 0.95, 0.93, 1] as const, goalPost: [0.92, 0.76, 0.18, 1] as const,
-      postY0: 0.60, postBaseOut: 1.8, crossbarH: 3.05, crossbarW: 5.64, uprightH: 7.6, postR: 0.13,
+      line: [0.95, 0.95, 0.93, 1] as const, goalPost: [0.92, 0.8, 0.18, 1] as const,
+      postY0: 0.60, postBaseOut: 1.8, crossbarH: 3.05, crossbarW: 5.64, uprightH: 7.6, postR: 0.13, postSides: 14,
+      neckBend: 1.1, neckSteps: 8, postPadR: 0.27, postPadTop: 1.85, postPad: [0.13, 0.13, 0.14, 1] as const, // gooseneck radius, and the pad around the ground post
     },
     bowl: {
       segments: 18, tiers: 16, innerWallH: 2.2, innerWallThick: 0.6, topParapetH: 1.35, topParapetThick: 0.6,
@@ -1109,6 +1110,8 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall (the three 6.6 boxes): the 2025 rock garden, plaza and terrace replaced everything the older survey has there.
     clearings: [
+      // The Rec Center half court: the lidar read its hoop as a 3.2 m tree (shared/basketballHoops.ts).
+      { grid: 6.1, u: [-1012.5, -1008.5], w: [-488, -484.5] },
       // Stevenson: the walk between Chemistry and Mathematics and on past the round building stays open (IMG_5732, IMG_5734).
       { grid: 5.5, u: [-332, -319.5], w: [113, 153.5] }, { grid: 5.5, u: [-326.6, -320.8], w: [76, 113] }, { grid: 5.5, u: [-372.5, -360.3], w: [116, 137] },
       // Hawkins Field, the Jess Neely greenway and the tennis courts as rebuilt: 2022 lidar and survey trees that stood on the old stands,
@@ -1121,6 +1124,8 @@ export const CONFIG = {
       // Power House cluster: the lidar read stacks, pipes and switchgear as trees. The street trees outside the fence stay.
       { grid: 60, u: [-258, -179.4], w: [164, 231.2] }, { grid: 60, u: [-291, -253], w: [212, 266.4] },
       { grid: 60, u: [-287.6, -276], w: [178, 183] }, { grid: 60, u: [-277.4, -275], w: [170, 172] },
+      // FirstBank Stadium: a lidar tree between the south uprights.
+      { grid: 9.2, u: [-604, -599], w: [-472, -466] },
       // Warren's two terraces and glazed gallery. Replace returns on roofs and paving.
       { grid: 58.7, u: [161.2,205.5], w: [-92,-43.8] },
       { grid: 6.6, u: [-135, -123.6], w: [101.6, 111.6] }, // "Condition of Man" and its bed: a lidar tree on the walk, and a survey redbud drawn as a shade tree (replanted below)
@@ -2019,6 +2024,33 @@ export const CONFIG = {
     ring: { color: [0.24, 0.86, 0.52], height: 1.1, radius: 4, farWidth: 0, sink: 0.2 },
     beam: { color: [0.24, 0.86, 0.52], height: 220, radius: 2.2, farWidth: 0.004, sink: 2 },
   },
+  // Field goals at FirstBank Stadium (src/modes/kick.ts, src/systems/fieldGoal.ts). The posts themselves are stadium.field. Meters, seconds, radians.
+  fieldGoal: {
+    grid: 9.2, // bearing of the field, the same as STADIUM_MASSING.grid
+    turfY: -6.62, // world height of the turf, for the halos: the terrain under it is lower
+    haloM: 25, // how far out from the posts the halo lies
+    halo: { color: [1, 0.78, 0.2], height: 1.1, radius: 4, farWidth: 0, sink: 0.2 }, showM: 400, // the race's ring in gold, drawn this near
+    minM: 14, maxSlope: 1.2, leaveM: 12, // closest kick, sideways per meter out at the sharpest angle, and how far off the field ends it
+    hardestM: 64, // the meter gets harder up to here (70 yards) and stays that hard
+    // Shares of half the sector, and sweeps per second, from the closest kick to the hardest.
+    zone: { near: 0.5, far: 0.16, upright: 1.2 }, // upright: this many times wider on a phone held upright, where the meter is narrow
+    sweep: { near: 0.6, far: 1.5 },
+    // The colors of the zone from the edge in: how much of it each reaches out to, and its points. perfect is a share of half the sector, the same
+    // sliver from any distance. A kick is worth yards squared / perYard2 (up to hardestM) x ring points x the stack: more for each green in a row, a perfect counts as two.
+    rings: { red: { share: 1, points: 1 }, orange: { share: 0.78, points: 2 }, yellow: { share: 0.56, points: 3 }, green: { share: 0.34, points: 5 } },
+    perfect: { half: 0.02, points: 10 }, perYard2: 10, stack: { step: 0.25, max: 3 },
+    // The kick: launch angle, how far over the bar it aims, the gap left to the post at the edge of the zone, how far outside the upright's
+    // middle the nearest miss goes, how wide the worst one is, and how much speed it loses.
+    gravity: 9.81, loft: { near: 0.87, far: 0.75 }, over: { near: 2.6, far: 1.6 }, cleanM: 0.06, doinkM: 0.05, missRad: 0.42, softShare: 0.3,
+    ball: { radius: 0.085, halfLength: 0.14, teeY: 0.175, lean: -0.14, backspin: 15 },
+    bounce: { turf: 0.55, post: 0.5, keep: 0.62, scatter: 1.3, minUp: 0.7, drag: 3.2, lieSpeed: 0.8, lieRate: 7 },
+    stepSec: 1 / 240, liveSec: 10, // physics step, and how long a ball keeps moving at most
+    // The kicker, right footed: the ball goes down ahead of the feet, then steps back and to the left, then the run up to the plant beside it.
+    teeAhead: 0.6, stance: { back: 2.6, side: 1.5 }, plant: { back: 0.3, side: 0.14 }, stepSpeed: 2.4, stepMaxSec: 2.5,
+    runSec: 0.95, runPower: 1.5, steerRate: 6, followSec: 0.6, followDrag: 5, retryM: 2.5,
+    gazeRate: 5, gazeMaxPitch: 0.2, gazeRestPitch: -0.12, resultSec: 4,
+    trail: { width: 0.07, length: 45, color: [1, 0.95, 0.8], alpha: 0.35 }, shadow: { radius: 0.13, alpha: 0.4, fadeM: 14 },
+  },
   snow: { throwKey: "KeyF", pickupPitchDeg: 80, lookDownPitchDeg: -89, pickupReach: 2, pickupFloorTolerance: 0.3, pickupSnowMin: 0.15, projectileGravity: 9.81, projectileStepSec: 1 / 60, playerHitRadius: 0.37, seatedHitScale: 0.65, playerHitCenters: [0.37, 0.86, 1.35] as const, projectileSegments: 6, durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },
   scooter: { maxSpeed: 8, reverse: 2, accel: 3.5, stallMin: 1.5, brake: 10, curbBump: 0.15, turnRate: 1.9, hopHeight: 0.5, drag: 1.5 },
   bike: { maxSpeed: 10, reverse: 2, accel: 3.5, stallMin: 1.5, brake: 8, turnRate: 1.5, hopHeight: 0.3, drag: 1 },
@@ -2168,7 +2200,7 @@ export const CONFIG = {
   emotes: {
     key: "KeyG", deadZonePx: 18, cursorLimitPx: 110, easeSec: 0.22, releaseSec: 0.22,
     wheel: { inner: 78, outer: 160, margin: 6, gap: 0.035 }, // ring radii in the drawing's own units; the middle stays see-through
-    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5, feedToss: 1.3, feedHand: 18 }, // feedHand is cut short when the squirrel is done
+    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5, feedToss: 1.3, feedHand: 18, kick: 1.1 }, // feedHand is cut short when the squirrel is done
     // Radians, meters and seconds; rates are radians per second. palm: forearm turn that sets which way the palm faces.
     wave: { arm: 2.5, elbow: 0.6, out: 0.3, swing: 0.22, rate: 11, shrug: 0.3, palm: -1.5, flick: 0.45, lag: 1, lookIn: 0.15 },
     // arm, elbow, out, turn bring the palms together in front of the chest; open turns the arms back out between claps.
@@ -2181,6 +2213,14 @@ export const CONFIG = {
       belly: { arm: 0.35, elbow: 1.55, turn: -0.75, out: 0.14 }, arm: 0.2, elbow: 0.5, headBack: -0.25, bounce: 0.03, knee: 0.12, eyes: 0.85, mouth: 0.6 },
     crawl: { rate: 5, step: 0.18, lift: 0.35, pitch: 1.35, drop: -0.42, shiftZ: -0.15, knee: 1.65, elbow: 0.42, palm: -1.55, wrist: -1.2, nod: -0.35, lookAt: 6.2, lookSec: 0.6, lookUp: -0.45 },
     sixSeven: { rate: 9, lag: 0.9, arm: 0.35, swing: 0.2, elbow: 1.45, bend: 0.4, out: 0.2, palm: 1.45, flick: 0.35, shrug: 0.18, head: 0.2 },
+    // Place kick, keyed by time: thigh and knee of the kicking (right) and planted leg, arms, elbows and trunk. The foot meets the ball at contactSec.
+    kick: { contactSec: 0.4, armOut: 0.45, toe: -0.5, keys: {
+      t: [0, 0.14, 0.27, 0.4, 0.5, 0.62, 0.82, 1.1],
+      legR: [0, -0.45, -0.8, 0.2, 1.15, 1.6, 0.7, 0], kneeR: [0.1, 0.9, 1.55, 0.35, 0.08, 0.15, 0.6, 0.1],
+      legL: [0, 0.3, 0.5, 0.12, -0.15, -0.25, 0.1, 0], kneeL: [0.1, 0.35, 0.3, 0.3, 0.2, 0.15, 0.25, 0.1],
+      armL: [0, 0.6, 1.15, 0.7, 0.1, -0.3, -0.1, 0], armR: [0, -0.2, -0.6, -0.3, 0.5, 0.8, 0.3, 0],
+      lean: [0.05, 0, -0.12, 0.05, 0.16, 0.12, 0.05, 0], twist: [0, 0.15, 0.35, 0, -0.3, -0.35, -0.1, 0],
+    } },
     feedToss: { backSec: 0.35, swingAt: 0.4, swingSec: 0.25, back: -0.7, through: 1.6, elbow: 0.25, lean: 0.12, nod: 0.15 },
     // On the right knee, left foot ahead: hips lowered by drop, then thigh and knee angles that put both feet on the ground.
     feedHand: { downSec: 0.6, drop: -0.42, legL: 1.36, kneeL: 2.06, legR: 0.52, kneeR: 2.3, lean: 0.5, arm: 0.88, elbow: 0.12, palm: 1.45, rest: { arm: 0, elbow: 1.6 }, nod: 0.25, sway: 0.02, swayRate: 1.7 },
@@ -2318,7 +2358,9 @@ export const CONFIG = {
   ui: { speakerSightSec: 0.2, discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4,
     discoverBanner: { inSec: 0.8, holdSec: 2.6, outSec: 1.2 }, // a newly found place's name fades in at the top center, holds, then fades out
     sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
-    minimapPx: 160, minimapRadiusM: 90, minimapMobileSec: 0.1, mapZoomMax: 14, mapLabelZoom: 3.6, mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, mobile redraw interval, full map resolution, how close counts as "at" a place
+    minimapPx: 160, minimapRadiusM: 90, minimapMobileSec: 0.1, mapZoomMax: 14, mapLabelZoom: 3.6, mapNamesBarM: 50, // building names show once the scale bar reads this or less
+    sportColors: { fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b" }, // sport rings on the maps; speed runs use race.color
+     mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, mobile redraw interval, full map resolution, how close counts as "at" a place
     // HUD minimap: size multiplier (the view grows with it, so meters per pixel do not change), corner radius as a share of the half size (1 is a circle, 0 a square), zoom limits and the factor per key press (1 shows the base radius)
     minimapScale: 1.3, minimapCorner: 0.2, minimapZoom: { min: 0.5, max: 3, step: 1.25 },
     // Full map (M): start zoom as a multiple of the whole-map fit, reticle snap reach in screen pixels (capped in meters, pinned landmarks reach farther),
@@ -3112,6 +3154,84 @@ export const CONFIG = {
       screen: [0.72, 0.8, 0.95] as const,
       oven: [1.0, 0.5, 0.2] as const,
     },
+  },
+  // Basketball (src/systems/basketball.ts). Meters, seconds and radians.
+  basketball: {
+    // The one hoop model, regulation size. ringR is to the middle of the bar; boardGap is from the ring's inner edge to the glass; overhang is
+    // from the pole to the middle of the ring; the pole runs sunk below the court so it always meets the ground.
+    hoop: { height: 3.048, ringR: 0.2366, tube: 0.009, ringSides: 28, tubeSides: 8, boardGap: 0.151, boardW: 1.83, boardH: 1.07, boardT: 0.045, boardDrop: 0.15,
+      overhang: 1.28, poleR: 0.07, sunk: 0.6, squareW: 0.61, squareH: 0.46, line: 0.05, paint: 0.008, armR: 0.035, armLow: 0.0, armHigh: 0.62, bracketR: 0.02, drawM: 260, pollSec: 0.5 },
+    net: { cols: 12, rows: 6, drop: 0.43, bottomR: 0.135, cord: 0.0055, hz: 120, maxSteps: 8, passes: 3, damp: 2.2, stiffen: 26, restM: 0.0006, live: 4 }, // live: nets that can swing at the same time
+    // Bounce (0 to 1) and friction per surface. restSpeed: slower touches do not bounce. roll: how fast a rolling ball slows, per second.
+    // netSide, netFall: how hard the net brakes the ball, per second. stepShare: the furthest the ball moves between checks, in radii.
+    ball: { r: 0.119, gravity: 9.81, hz: 240, maxSteps: 24, stepShare: 0.4, restSpeed: 0.35, roll: 0.55, netSide: 32, netFall: 7,
+      bounce: { floor: 0.8, ring: 0.56, board: 0.68, pole: 0.55, wall: 0.6 }, grip: { floor: 0.6, ring: 0.45, board: 0.4, pole: 0.4, wall: 0.4 },
+      slopeProbe: 0.15, slopeMax: 0.6, solidPad: 2.5 },
+    // aimYaw, aimM: a shot goes to a hoop this near the view and this close; without one the ball goes freeM ahead. nearer: how much closer hoops are preferred to those in the middle of the view. loft: launch angle over the
+    // flattest arc that gets there, or lobM over the ring with the hands closer to it than closeM. underM: from this close the ball has to go up past the ring first.
+    shot: { aimYaw: 0.8, nearer: 0.1, aimM: 100, freeM: 6, loft: 0.09, closeM: 1.5, lobM: 0.45, underM: 0.85, maxSpeed: 36, spin: 13, loadSec: 0.22, releaseSec: 0.36, followSec: 0.5, lowerSec: 0.35 },
+    // Shot timing (src/sim/shotMeter.ts). The meter fills in sec. near, far: half width of the green at nearM and farM from the ring, as shares of the meter; beyond farM it goes on shrinking, faster the higher fade is;
+    // moving, air, fire multiply it. Out of the green by less than closeBy, and less than half of it, the shot still drops dropChance of the time, landing dropM long; otherwise it goes
+    // missM off plus perMeter for each whole meter of bad timing, up to maxM, and up to side of that sideways.
+    meter: { sec: 0.95, center: 0.72, near: 0.17, far: 0.075, fade: 0.7, nearM: 2, farM: 9, moving: 0.7, air: 0.8, fire: 1.4, closeBy: 0.07, dropChance: 0.35, dropM: 0.12, missM: 0.26, perMeter: 2.6, maxM: 1.4, side: 0.4, showSec: 0.9 },
+    // The ring by the crosshair: its radius as a share of the smaller side of the screen, and gapPx from the crosshair in third person. stroke: of a ring 100 wide. tagTopPx: the tag on the hoop stays this far below the top of the screen.
+    meterUi: { share: 0.12, gapPx: 40, stroke: 6, tagUp: 1.05, tagTopPx: 100 },
+    threeM: 6.75, timesM: 5, // the three point line, college distance; every timesM from the ring multiplies the points by one more
+    fire: { streak: 3, rate: 90, max: 80, lifeSec: 0.45, size: [0.2, 0.04] as const, up: 1.1, spread: 0.35, hot: [1, 0.62, 0.1] as const, cool: [0.85, 0.12, 0.02] as const, glow: [0.55, 0.16, 0.02] as const }, // baskets in a row that light the ball, and its flames
+    haloM: 4, halo: { color: [1, 0.78, 0.2], height: 1.1, radius: 1.8, farWidth: 0, sink: 0.2 }, // where a game starts, this far in front of the ring
+    promptUp: 1.5, aimUp: 15, scoopBelow: 1.6, grabM: 0.95, grabUp: 2.35, catchSec: 0.26, scoopSec: 0.55, lowBall: 0.65, regrabSec: 0.45, recallSec: 8, leaveM: 120, teleportM: 4,
+    ease: 11, // how fast crouch, lean and the other body values settle, per second
+    // Body: hips down, waist, toes and the like for each move. spots: where the ball goes, from the feet (x right, y up, z ahead); the First ones suit the first
+    // person camera. wrist angles: fingers from straight up, forward positive. palmOut, palmUp: from the wrist to the middle of the palm.
+    pose: { bodyBack: 0.17, stanceDrop: 0.05, loadDrop: 0.17, scoopDrop: 0.42, holdLean: 0.08, scoopLean: 0.95, shotLean: -0.05, shotTwist: -0.12, gaze: 0.55,
+      feet: 0.09, splay: 0.05, lowFoot: 0.2, lowHeel: 0.07, hipsBack: 0.22, toes: 0.045, toesSec: 0.3, toeOff: 9, dip: 0.05, moveFrom: 0.4, moveTo: 1.6, airSec: 0.08, velRate: 18, bob: 0.012, holdFollow: 0.75, holdFollowMin: -0.25, holdFollowMax: 0.7, bobHz: 0.9,
+      scoopAt: 0.45, scoopUp: 0.5, catchAt: 0.35, shadowUp: 0.025, shadowM: 5,
+      palmOut: 0.018, palmUp: 0.06, thumb: 0, curl: 0.16, wristBack: -0.95, wristRelease: -0.35, wristSnap: 2.15, snapSec: 0.07, guideSec: 0.12, followOut: [0, 0.03, 0.08],
+      guideRest: [-0.15, 1.62, 0.3], guideRestFirst: [-0.2, 1.62, 0.42],
+      spots: { hold: [0.04, 1.08, 0.34], load: [0.1, 1.66, 0.2], release: [0.12, 1.94, 0.3], holdFirst: [0.08, 1.3, 0.44], loadFirst: [0.2, 1.68, 0.46], releaseFirst: [0.22, 1.95, 0.48] } } as const,
+    paint: { w: 512, h: 256, curveAt: 0.66, seam: 0.022, soft: 0.02, pebble: 0.16 }, shadow: 0.45,
+    colors: { ball: "#c8642b", seam: "#1d1512", pole: [0.2, 0.21, 0.23], board: [0.93, 0.94, 0.95], line: [0.75, 0.14, 0.1], ring: [0.88, 0.3, 0.1], net: [0.94, 0.94, 0.92] } as const,
+  },
+  // Other players' basketball, field goals and disc golf (src/systems/remoteSports.ts): how near they are drawn and heard, meters, and how much of a throw already under way
+  // is worked out at once for someone who comes in halfway, seconds.
+  remoteSports: { drawM: 150, soundM: 60, catchUpSec: 5 },
+  // Disc golf on Alumni Lawn.
+  discGolf: {
+    // aero: push is air density times area over twice the mass. lift, drag and nose are the coefficients flat, and the Slope ones per radian of attack (the least drag is at
+    // dragLeast). nose is the push that tips the front up; precess turns it into lean, over the spin. ground: skips, slides, rolls and knocks.
+    disc: { r: 0.137, thick: 0.026, gravity: 9.81, hz: 240, maxSteps: 24,
+      aero: { push: 0.195, lift: 0.2, liftSlope: 1.9, drag: 0.085, dragSlope: 0.69, dragLeast: -0.07, nose: -0.0105, noseSlope: 0.2, precess: 14, minSpin: 12, spinDrag: 0.08, stall: 0.6 },
+      ground: { probe: 0.15, slopeMax: 0.7, rollLean: 0.95, rollSpeed: 3.5, restSpeed: 0.45, slideBelow: 3, skipKeep: 0.74, bounce: 0.5, skipKick: 0.12, flatten: 0.8, spinKeep: 0.75, friction: 5.5, settle: 7, spinDrag: 2.2,
+        rollFall: 1.6, rollTip: 0.35, rollTurn: 9, rollDrag: 2.4, rollOver: 1.05, rollStop: 1.1, liftOff: 0.05, wall: 0.25, graze: 0.7, tip: 0.06, tipMax: 0.6 } },
+    launch: { minSpeed: 6, maxSpeed: 20, spinPerSpeed: 3.9, nose: 0.02, loft: 0.09, maxTilt: 0.5 },
+    tee: { x: -88, z: -66, r: 2.5 }, halo: { color: [1, 0.78, 0.2], height: 1.1, radius: 1.8, farWidth: 0, sink: 0.2 }, showM: 250, leaveM: 25, // where every throw is made from (r: how far from the middle still counts), and how far off the lawn ends a round
+    beam: { color: [1, 0.85, 0.35], height: 9, radius: 0.22, farWidth: 0.004, sink: 0 }, beamUp: 3.4, // the light over the target
+    round: 9, // targets
+    // Where the day's targets go: this far from the tee and from the one before, inside field. Every spot in it was checked in the game: 5.7 m of open grass around it, enough for the chair to roll, and nothing between it and the tee.
+    spawn: { nearM: 18, farM: 42, apartM: 10, field: [[-133, -75], [-121, -99], [-109, -107], [-77, -107], [-77, -83], [-88, -66], [-101, -51], [-105, -43], [-121, -39], [-133, -51]] as [number, number][] },
+    // Sizes of the targets: what is drawn is what the disc meets. farM: no part is further out than this. track: how far the chair rolls either way, at speed.
+    targets: { farM: 3.2,
+      basket: { r: 0.4, trayR: 0.42, trayY: 0.92, trayH: 0.2, bandY: 1.5, topY: 1.66, poleR: 0.035, catchR: 0.36, chains: 14, links: 9, inner: 0.09 },
+      donut: { r: 1.0, tube: 0.3, y: 1.75 }, bin: { r: 0.34, h: 1.0 }, chair: { r: 0.4, h: 1.25, track: 3.5, speed: 1.7 },
+      catcher: { reach: 0.85, low: 0.25, high: 2.45, step: 1.4, pace: 2.2, noticeM: 16 } },
+    chargeSec: 1.15, tapSec: 0.12, tiltRate: 1.5, // seconds to full power, the shortest hold that counts, shares of full curve per second
+    regrabSec: 1.2, fetchSec: 0.32, liveSec: 25, hitSec: 2.4, saySec: 4, popSec: 0.45, goSec: 0.3, freeM: 30, aimYaw: 0.6,
+    back: { waitSec: 0.7, sec: 0.7, arc: 2.5, spin: 24 }, // the disc comes back by itself: how long it lies there, then its flight to the hand
+    // How the targets take it: seconds and springs of the chains, the donut, the lid, the squirrel and the chair.
+    react: { chainPush: 2.2, chainStiff: 130, chainDamp: 2.6, twirlSec: 1.8, lidSec: 0.85, petAt: 0.28, chairSpinSec: 2.1, chairRoll: 4.5, chairSlow: 2.4, glow: 0.14 },
+    shadowM: 7, preview: { points: 48, hz: 120, r: 0.018, perM: 0.0032, alpha: 0.9, ring: 0.9, ringThick: 0.22 }, trail: { width: 0.11, length: 40, color: [1, 0.9, 0.55], alpha: 0.4 },
+    // preview: the line a throw will take. r and perM: how thick it is at the hand and how much thicker per meter out, so it reads from the thrower. ring: radius of the mark where it lands.
+    // The backhand. Spots are for the middle of the disc from the feet, x to the right of the line of the throw, y up, z along it; the First ones suit the first person camera.
+    // hand: the bearing from the disc to the hand on its rim. face, twist: the body and the shoulders from the line of the throw, positive right.
+    pose: { releaseSec: 0.2, followSec: 0.34, lowerSec: 0.42, freeSec: 0.34, windRate: 9, ease: 12, palmOut: 0.012, palmUp: 0.055, under: 0.018, cup: 0.45, curl: 0.62, thumb: 0.35, nod: 0.5,
+      hold: { at: [0.3, 0.98, 0.26], hand: 2.1, lean: [-0.3, 0.1] }, holdFirst: { at: [0.3, 1.27, 0.5], hand: 2.2, lean: [-0.12, 0] }, bob: 0.018,
+      set: { at: [-0.12, 1.12, 0.34], hand: 1.5 }, setFirst: { at: [0.02, 1.34, 0.52], hand: 1.9 },
+      back: { at: [-0.46, 1.14, -0.42], hand: 0.5 }, backFirst: { at: [-0.36, 1.37, 0.36], hand: 1.25 },
+      through: { at: [-0.4, 1.16, 0.2], hand: 1.15 }, throughFirst: { at: [-0.12, 1.38, 0.5], hand: 1.7 },
+      out: { at: [0.1, 1.24, 0.7], hand: 2.5 }, outFirst: { at: [0.16, 1.42, 0.66], hand: 2.5 },
+      follow: [0.62, 1.52, 0.22], followFirst: [0.62, 1.5, 0.42], rest: [0.34, 0.86, 0.1],
+      face: { set: -0.75, back: -1.45, out: -0.7, follow: -0.05 }, faceFirst: { set: -0.4, back: -0.75, out: -0.4, follow: 0 }, twist: { back: -0.75, out: 0.3, follow: 0.5 },
+      wide: 0.2, shift: { back: -0.09, out: 0.11 }, drop: { back: 0.07, out: 0.04 }, leanBack: 0.1, leanOut: 0.14, off: { arm: 0.5, out: 0.55, elbow: 0.5 } },
   },
   // The /buildings status page (src/ui/buildingsPage.ts). Meters unless the name says pixels.
   buildingsPage: { fitPadM: 40, focusPadM: 70, zoomStep: 1.4, wheelStep: 1.2, tagRadiusPx: 9, tagFontPx: 10, tagMaxMPerPx: 1, tipOffsetPx: 12 },

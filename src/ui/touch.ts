@@ -46,7 +46,12 @@ export class TouchControls {
       const b = el("button", `u-tbtn ${cls}`.trim(), "", pad), state = { el: b, code: "" };
       this.btns.set(slot, state);
       b.style.setProperty("--a", `${angle}deg`);
-      b.onpointerdown = (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); this.key(state.code, true); b.classList.add("on"); };
+      let x = 0, y = 0;
+      b.onpointermove = (e) => { // aim a disc with the thumb that is holding the throw
+        if (state.code === "Mouse0" && this.held.has("Mouse0") && this.ctx().disc) input.addLook((e.clientX - x) * T.lookScale, (e.clientY - y) * T.lookScale);
+        x = e.clientX; y = e.clientY;
+      };
+      b.onpointerdown = (e) => { e.preventDefault(); x = e.clientX; y = e.clientY; b.setPointerCapture(e.pointerId); this.key(state.code, true); b.classList.add("on"); };
       const up = (): void => { this.key(state.code, false); b.classList.remove("on"); };
       b.onpointerup = up; b.onpointercancel = up;
     }

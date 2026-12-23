@@ -21,6 +21,15 @@ export async function logRace(token: string, route: string, sec: number, send: t
   } catch { /* history only */ }
 }
 
+/** Keep a signed-in player's sport score in Supabase's history. Like logRace, a failure only loses history. */
+export async function logScore(token: string, game: "basketball" | "fieldgoal" | "discgolf", score: number, send: typeof fetch = fetch): Promise<void> {
+  try {
+    await send(`${SUPABASE.url}/rest/v1/rpc/log_score`, {
+      method: "POST", headers: { apikey: SUPABASE.key, authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ game, score }),
+    });
+  } catch { /* history only */ }
+}
+
 /** The account id a login token claims to be for. Not proof: only Supabase checks the token, so act on it after logChat has accepted the same token. */
 export function accountOf(token: string): string {
   try {

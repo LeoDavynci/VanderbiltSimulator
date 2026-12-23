@@ -13,6 +13,8 @@ export interface HintCtx {
   drone: boolean;
   snowballs?: "pickup" | "held";
   flying: boolean; // dev flight
+  ball?: "held" | "loose"; // playing basketball, and where the ball is
+  disc?: boolean; // playing disc golf
   swingMode: boolean; // the swing slot of the hotbar is chosen: web swing, double jump and glider
   fun: FunSettings;
 }
@@ -31,6 +33,8 @@ export function hintsFor(c: HintCtx, label: (code: string) => string): Hint[] {
   if (c.ride) return [["W S", "Speed up, brake"], ["A D", "Steer"], ["Space", "Hop"], ["Left click", "Slap to the side"], ["Right click", "Kick to the side"], ["E", "Get off"], ["K", "Reset if stuck"]];
   if (c.flying) return [["Space", "Up"], ["C", "Down"], ["Space x2", "Stop flying"], ["K", "Reset if stuck"]];
   if (c.indoors) return [["E", "Doors and lifts"], ["Shift", "Run"], ["X", "Slide"], ["K", "Reset if stuck"]];
+  if (c.ball) return [["Hold click", "Shoot, let go in the green"], ["Space", "Jump"], c.ball === "held" ? ["E", "Put the ball down"] : ["E / Right click", "Get the ball back"], ["L", "Stop"], ["Shift", "Run"]];
+  if (c.disc) return [["Hold click", "Power, then let go"], ["A D", "Curve, holding"], ["Right click", "Cancel"], ["E", "Disc back now"], ["L", "Stop"], ["Shift", "Run"]];
   const f = c.fun, on = (t: keyof FunSettings["toys"]): boolean => c.swingMode && f.toys[t];
   const key = (t: keyof FunSettings["keys"], fallback: string): string => { const k = f.keys[t]; return k ? label(k) : fallback; };
   const out: Hint[] = [["Shift", "Run"], ["X", "Slide"]]; // the map, drone and bikes are on the hotbar

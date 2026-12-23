@@ -11,6 +11,7 @@ import { el } from "./dom";
 import { isTouchDevice } from "./touch";
 import { MapContext } from "./mapContext";
 import { strokeRoute } from "./routeDraw";
+import { SPORT_MARKS } from "./sportMarks";
 import { boundsOfChunks, centroid, minimapOffset, nearestNamed, playerColor, snapPlace, rrectEdge, stepZoom, worldToMap, type Bounds, type Named, type OtherPlayer, type SnapPlace } from "./mapMath";
 
 type Pt = readonly [number, number];
@@ -237,7 +238,9 @@ export class Minimap implements System {
         g.fillStyle = WAYPOINT_COLOR; g.fill(); g.lineWidth = W * 0.014; g.strokeStyle = "#3b3a36"; g.stroke();
       }, 0.05);
     }
-    for (const goal of goals) mark(goal.x - p.x, goal.z - p.z, (r) => { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.lineWidth = W * 0.022; g.strokeStyle = CONFIG.race.color; g.stroke(); }, 0.05);
+    const ring = (x: number, z: number, color: string): void => mark(x - p.x, z - p.z, (r) => { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.lineWidth = W * 0.014; g.strokeStyle = color; g.stroke(); }, 0.035);
+    for (const m of SPORT_MARKS) if (Math.hypot(m.x - p.x, m.z - p.z) < radiusM) ring(m.x, m.z, m.color); // only nearby ones: none are pinned to the edge
+    for (const goal of goals) ring(goal.x, goal.z, CONFIG.race.color);
     // Player arrow: always at the center, pointing up in heading-up mode.
     g.save(); g.translate(R, R); g.rotate(p.yaw - p.camYaw); // the map turns with the camera, so the arrow shows how far you face from it
     g.fillStyle = "#fff"; g.strokeStyle = "#3b3a36"; g.lineWidth = W * 0.012;

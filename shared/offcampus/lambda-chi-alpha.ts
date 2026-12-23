@@ -117,25 +117,11 @@ seat(-260.98, 70.66, 2, 1, 0.11);
 for (const w of [70, 71.32]) seat(-263.28, w, 0.75, -1, 0.11);
 seat(-262.13, 70.66, 1.2, 0, 0.11);
 
-// The basket faces down the long axis of the lower court.
-box(-265.62, 83.37, 0.11, 0.12, 0.12, 3.45, "iron");
-box(-265.62, 83.05, 3.47, 0.1, 0.7, 0.12, "iron");
-box(-265.62, 82.68, 3.04, 1.76, 0.075, 1.03, "stadiumGlass");
-for (const y of [3.04, 4.04]) box(-265.62, 82.62, y, 1.8, 0.07, 0.06, "white");
-for (const u of [-266.49, -264.75]) box(u, 82.62, 3.04, 0.06, 0.07, 1.06, "white");
-for (const u of [-265.91, -265.33]) box(u, 82.6, 3.18, 0.045, 0.05, 0.46, "white");
-box(-265.62, 82.6, 3.62, 0.62, 0.05, 0.045, "white");
-const hoop: FittedBeam[] = [];
-for (let i = 0; i < 20; i++) {
-  const a = Math.PI * i / 10, b = a + Math.PI / 10;
-  const rim = (angle: number, radius: number, y: number): FittedBeam["from"] =>
-    [-265.62 + radius * Math.cos(angle), 82.36 + radius * Math.sin(angle), y];
-  hoop.push({ from: rim(a, 0.24, 3.16), to: rim(b, 0.24, 3.16), width: 0.045, depth: 0.045, tone: "terracotta" });
-  if (i % 2 === 0) hoop.push({ from: rim(a, 0.24, 3.14), to: rim(b, 0.15, 2.78), width: 0.016, depth: 0.016, tone: "white" });
-}
+// The hoop itself is the shared playable one, placed in shared/basketballHoops.ts.
+const paint: FittedBeam[] = [];
 // Added half-court paint. Leave a path along the building to the service doors.
 function line(x: number, w: number, x2: number, w2: number) {
-  hoop.push({ from: [-265.62 + x, w, 0.13], to: [-265.62 + x2, w2, 0.13], width: 0.055, depth: 0.022, tone: "white" });
+  paint.push({ from: [-265.62 + x, w, 0.13], to: [-265.62 + x2, w2, 0.13], width: 0.055, depth: 0.022, tone: "white" });
 }
 for (const w of [73.2, 83.08]) line(-3.38, w, 3.38, w);
 for (const side of [-1, 1]) {
@@ -170,7 +156,7 @@ export const LAMBDA_CHI = {
   family: "F7", recipe: "greek-east", levels: 2, floorHeight: 3.2, wall: "brick_peabody",
   trim: "white_column", roof: "gable", parapet: false, parts: [], confidence: "medium", needsPhoto: false,
   massing: {
-    grid: 59.1, baseH: 0, volumes, slabs, beams: [...crescent, ...hoop], featureWindows: windows, shrubs,
+    grid: 59.1, baseH: 0, volumes, slabs, beams: [...crescent, ...paint], featureWindows: windows, shrubs,
     signs: [
       { u: -287.09, w: 73.5, y0: 3.27, width: 2.48, height: 0.82, flip: true, text: "ΛΧΑ", fontScale: 1.42, fg: "#fff8df", bg: "#823e2e" },
     ],

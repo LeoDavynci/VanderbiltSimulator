@@ -15,6 +15,10 @@ import { clockGap, decodeBots, type BotNews, type BotSwing } from "../net/botWir
 import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, PING, PONG, type Disguise, type FsaeRest, type NetDrone, type NetPose, type RideCode, type SnowThrow, type SnowThrown, type TagInvited, type TagOut, type TagRefused } from "../net/protocol";
 import type { TagGame } from "../net/tag";
 import { leftBehindDone } from "../net/leftBehind";
+import type { HoopScore } from "../net/hoops";
+import type { Kick, KickScore } from "../net/kickBoard";
+import type { DiscScore } from "../net/discBoard";
+import type { SportEvent } from "../net/sports";
 import type { RaceTime } from "../net/race";
 import { Wanderer } from "../npc/wanderMath";
 import type { Graph } from "../props/sidewalkGraph";
@@ -52,7 +56,16 @@ export class Net implements System {
   /** The other players in our tag game, marked on the maps. */
   tagged: ReadonlySet<number> = new Set();
   onTagNote: (note: TagInvited | TagRefused) => void = () => {};
+  onKickBoard: (board: KickScore[], top: KickScore | null) => void = () => {};
+  onDiscBoard: (board: DiscScore[], top: DiscScore | null, record: boolean) => void = () => {};
   onRaceBoard: (route: string, board: RaceTime[], record: boolean) => void = () => {};
+  onHoopBoard: (board: HoopScore[], top: HoopScore | null, record: boolean) => void = () => {};
+  /** What another player's ball or disc does, `ago` ms before now if we came in after it. Null: that player is gone. */
+  onSport: (id: number, event: SportEvent | null, ago: number) => void = () => {};
+  /** How far in the past the others are drawn, ms: what they do has to wait for it too. */
+  delayMs: number = N.delayMs;
+  private sport: { event: SportEvent; at: number } | null = null; // the last thing we told, for a relay we join halfway
+  private passesSport = false; // whether this relay knows what to do with it
   onSnowThrow: (shot: SnowThrown) => void = () => {};
   /** Shared helicopter h changed. `take` is the rider who now flies, 0 otherwise. Also called with the pad state when we leave the room. */
   onHeli: (h: number, state: HeliState, take: number) => void = () => {};
@@ -104,6 +117,7 @@ export class Net implements System {
   get id(): number { return this.online ? this.selfId : 0; }
   /** Where another player is drawn now (feet), for the helicopter to follow its pilot. */
   poseOf(id: number): { x: number; y: number; z: number; yaw: number } | null { return this.remotes.get(id)?.shown ?? null; }
+  playerOf(id: number): RemotePlayer | undefined { return this.remotes.get(id); }
   nameOf(id: number): string { return this.remotes.get(id)?.name ?? "someone"; }
   /** Whether the relay decides who flies helicopter h. */
   sharesHeli(h: number): boolean { return this.online && h < this.sharedHelis; }
@@ -290,9 +304,19 @@ export class Net implements System {
     if (this.online) this.ws!.send(JSON.stringify(msg));
   }
 
+  /** Tell the room what our ball or disc does. */
+  tellSport(event: SportEvent): void {
+    if (event.g === "off" && !this.sport) return;
+    this.sport = event.g === "off" ? null : { event, at: performance.now() };
+    if (this.online && this.passesSport) this.ws!.send(JSON.stringify({ t: "sport", ...event }));
+  }
+
   throwSnowball(shot: SnowThrow): void {
     if (this.online) this.ws!.send(JSON.stringify(shot));
   }
+
+  /** The login token to send along, only to a relay we trust with it. */
+  private login(token: string | null): { token?: string } { return token && mayReceiveToken(this.opts.url, import.meta.env.DEV) ? { token } : {}; }
 
   /** Find the first player along the ball's path before it reaches a wall or the ground. */
   snowballContact(from: V3, to: V3, limit: number, thrower: number | null): number | null {
@@ -324,9 +348,15 @@ export class Net implements System {
     if (this.online) this.sendHit(id, yaw, 0);
   }
 
+  askHoops(): void { if (this.online) this.ws!.send(JSON.stringify({ t: "bask" })); }
+  postHoops(points: number, token: string | null): void { if (this.online) this.ws!.send(JSON.stringify({ t: "bscore", points, ...this.login(token) })); }
+  askKicks(start = false): void { if (this.online) this.ws!.send(JSON.stringify({ t: "kask", ...(start ? { start } : {}) })); }
+  postKick(kick: Kick, token: string | null): void { if (this.online) this.ws!.send(JSON.stringify({ t: "kick", ...kick, ...this.login(token) })); }
+  askDiscs(start = false): void { if (this.online) this.ws!.send(JSON.stringify({ t: "dask", ...(start ? { start } : {}) })); }
+  postDiscs(throws: readonly number[], token: string | null): void { if (this.online) this.ws!.send(JSON.stringify({ t: "disc", throws, ...this.login(token) })); }
   askRace(route: string): void { if (this.online) this.ws!.send(JSON.stringify({ t: "rask", route })); }
   postRace(route: string, sec: number, token: string | null): void {
-    if (this.online) this.ws!.send(JSON.stringify({ t: "rtime", route, sec, ...(token && mayReceiveToken(this.opts.url, import.meta.env.DEV) ? { token } : {}) }));
+    if (this.online) this.ws!.send(JSON.stringify({ t: "rtime", route, sec, ...this.login(token) }));
   }
 
   private sendHit(id: number, yaw: number, move: number): void {
@@ -379,7 +409,7 @@ export class Net implements System {
     const ws = (this.ws = new WebSocket(`${this.opts.url}?room=${encodeURIComponent(room)}&key=${this.key}&bots=1`));
     ws.binaryType = "arraybuffer";
     this.openedAt = this.quiet = this.pingWait = 0;
-    this.pings = false;
+    this.pings = this.passesSport = false;
     ws.onopen = () => {
       if (this.ws !== ws) return;
       this.connection = "online";
@@ -451,7 +481,11 @@ export class Net implements System {
     if (m.t === "fsae") { this.fsaeHooks?.rest((this.fsaeRest = m.at)); return; }
     if (m.t === "heli") { if (m.h !== undefined) this.sharedHelis = HELI_COUNT; this.setHeli(m.h ?? 0, m.state, m.take); return; }
     if (m.t === "snow") { if (m.id !== this.selfId) this.onSnowThrow(m); return; }
+    if (m.t === "sport") { const { t: _t, id, ago, ...event } = m; if (id !== this.selfId) this.onSport(id, event, ago ?? 0); return; }
+    if (m.t === "kboard") { this.onKickBoard(m.board, m.top); return; }
+    if (m.t === "dboard") { this.onDiscBoard(m.board, m.top, m.record === true); return; }
     if (m.t === "rboard") { this.onRaceBoard(m.route, m.board, m.record === true); return; }
+    if (m.t === "bboard") { this.onHoopBoard(m.board, m.top, m.record === true); return; }
     if (m.t === "unsent") { this.onUnsent(); return; }
     if (m.t === "tag") { this.onTag(m.game, m.left ?? 0, m.loser); return; }
     if (m.t === "tinvited" || m.t === "trefused") { this.onTagNote(m); return; }
@@ -470,6 +504,8 @@ export class Net implements System {
       this.pings = m.ping === true;
       this.selfId = m.id;
       this.social = m.social === true;
+      this.passesSport = m.sports === true;
+      if (this.sport && this.passesSport) this.ws!.send(JSON.stringify({ t: "sport", ...this.sport.event, ago: performance.now() - this.sport.at }));
       return;
     }
     if (m.t === "leave") { this.retire(m.id); this.seats.delete(m.id); this.changed(); return; }
@@ -533,6 +569,7 @@ export class Net implements System {
   /** Someone left: their avatar turns into an NPC where they stood. */
   private retire(id: number): void {
     const r = this.remotes.get(id);
+    this.onSport(id, null, 0);
     this.remotes.delete(id);
     if (!r) return;
     const pose = r.retire(performance.now());
@@ -555,7 +592,7 @@ export class Net implements System {
     this.sharedHelis = 1;
     this.helis.forEach((s, h) => { if (s.phase !== "parked" || s.pilot) this.setHeli(h, padHeli(), 0); }); // the room is gone: the helicopters are back to their own
     this.walker.leaveSeat();
-    for (const r of this.remotes.values()) r.dispose();
+    for (const [id, r] of this.remotes) { this.onSport(id, null, 0); r.dispose(); }
     this.remotes.clear();
     for (const l of this.left) l.who.dispose();
     this.left = [];
@@ -567,7 +604,7 @@ export class Net implements System {
     this.watch(dt);
     const sendHz = Math.max(N.minSendHz, N.sendHz - Math.floor(this.people.length / N.playersPerRateStep));
     const sendInterval = 1 / sendHz;
-    const delayMs = N.delayMs + (sendInterval - 1 / N.sendHz) * 1000;
+    const delayMs = this.delayMs = N.delayMs + (sendInterval - 1 / N.sendHz) * 1000;
     for (const r of this.remotes.values()) r.update(dt, now, delayMs);
     this.takeSwings(now - delayMs);
     const me = this.walker.body.position;
