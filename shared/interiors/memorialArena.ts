@@ -3,6 +3,8 @@
 // Row treads, the pitch of the upper tiers and everything behind the back walls are estimates.
 import type { ArenaAisle, ArenaSign, ArenaSpec, ArenaTier } from "../arena";
 
+/** Height the interior is drawn at, far over the campus. */
+export const ELEVATION = 1800;
 /** Floor heights over the court: the ground concourse, the second tier's back doors, the press level. */
 export const LEVELS = { concourse: 3, second: 8.6, press: 14.94 } as const;
 /** Where the back walls stand, out from the middle of the court. */
@@ -18,25 +20,25 @@ const names = (prefix: string, letters: string): string[] => [...letters].map((c
 
 const sideTiers = (side: "north" | "south"): ArenaTier[] => {
   const north = side === "north", letters = north ? "ABCDE" : "KJIHG"; // west to east
-  const base = { side, half: HALF, aisles: sideAisles, yellowRisers: true } as const;
+  const base = { side, half: HALF, past: TOWER.x - HALF, aisles: sideAisles, yellowRisers: true } as const;
   return [
     { ...base, name: `${side} lower`, seat: north ? "chair" : "bench", yellowRisers: !north, rows: 23, front: 15.6, tread: 0.8174, z0: -0.9, rise: (LEVELS.concourse + 0.9) / 23, bow: [0, 3], back: BACKS.lower,
-      dividers: [5], backWall: { height: 4.3, doors: [-11.6, -4.1, 4.1, 11.6], past: TOWER.x - HALF }, sections: names("", letters) },
+      dividers: [5], backWall: { height: 4.3, doors: [-11.6, -4.1, 4.1, 11.6] }, sections: names("", letters) },
     { ...base, name: `${side} second`, seat: north ? "theatre" : "bench", rows: 14, front: 26.4, tread: 0.757, z0: 5.3, rise: (LEVELS.second - 5.3) / 14, bow: [5.3, 5.3], back: BACKS.upper,
-      hang: 0.35, ribbon: "ribbonLower", backWall: { height: 5.8, doors: [-11.6, -4.1, 4.1, 11.6], past: TOWER.x - HALF }, sections: names("2", letters) },
+      hang: 0.35, ribbon: "ribbonLower", backWall: { height: 5.8, doors: [-11.6, -4.1, 4.1, 11.6] }, sections: names("2", letters) },
     { ...base, name: `${side} third`, seat: north ? "theatre" : "bench", rows: 12, front: 26.4, tread: 0.88, z0: 9.2, rise: (LEVELS.press - 9.2) / 12, bow: [5.3, 5.3], back: BACKS.upper,
-      hang: 0.5, ribbon: "ribbonUpper", backWall: { height: 7.26, doors: [-11.6, -4.1, 4.1, 11.6], past: TOWER.x - HALF }, sections: names("3", letters) },
+      hang: 0.5, ribbon: "ribbonUpper", backWall: { height: 7.26, doors: [-11.6, -4.1, 4.1, 11.6] }, sections: names("3", letters) },
   ];
 };
 
 const endTiers = (side: "east" | "west"): ArenaTier[] => {
-  const base = { side, half: END, bow: [0, 0] } as const;
+  const base = { side, half: END, past: TOWER.y - END, bow: [0, 0] } as const;
   return [
     { ...base, name: `${side} chairs`, seat: "chair", rows: 11, front: 22.1, tread: 0.85, z0: 0, rise: 3.5 / 11, aisles: endAisles, back: 32.5 },
     { ...base, name: `${side} benches`, seat: "bench", yellowRisers: true, rows: 26, front: 32.5, tread: 0.78, z0: 3.5, rise: 0.305, aisles: endAisles, back: BACKS.end, dividers: [0],
-      cut: { at: 0, width: TUNNEL, from: 0, to: 8, z: LEVELS.concourse, mouth: 2.45 }, backWall: { height: 3.3, doors: [-10.4, -5.2, 5.2, 10.4], shut: true, past: TOWER.y - END } },
+      cut: { at: 0, width: TUNNEL, from: 0, to: 8, z: LEVELS.concourse, mouth: 2.45 }, backWall: { height: 3.3, doors: [-10.4, -5.2, 5.2, 10.4], shut: true } },
     { ...base, name: `${side} balcony`, seat: "bench", yellowRisers: true, rows: 22, front: 36, tread: 0.78, z0: 10.2, rise: (LEVELS.press - 10.2) / 12, back: BACKS.end, hang: 0.45, ribbon: "ribbonUpper",
-      aisles: [...endAisles, { at: 0, width: 1.3, from: 0, to: 12 }], cut: { at: 0, width: TUNNEL, from: 12, to: 22, z: LEVELS.press }, backWall: { height: 3.3, doors: [], past: TOWER.y - END } },
+      aisles: [...endAisles, { at: 0, width: 1.3, from: 0, to: 12 }], cut: { at: 0, width: TUNNEL, from: 12, to: 22, z: LEVELS.press }, backWall: { height: 3.3, doors: [] } },
   ];
 };
 

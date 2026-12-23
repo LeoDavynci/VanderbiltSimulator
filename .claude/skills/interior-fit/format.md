@@ -86,6 +86,8 @@ For a gym, theater or stadium bowl. `arena` on the plan is an `ArenaSpec` (`shar
 - Ribbons, video boards and clocks move. Their art is in `src/world/arenaLive.ts`, the generic screen in `src/world/liveScreen.ts`, settings in `CONFIG.arena.live`.
 - People in arena seats are drawn by `src/systems/standCrowd.ts` (`CONFIG.arena.crowd`), not one by one like other room people.
 - Faces that lie one over another need at least `CONFIG.arena.layer` (3 cm) between them, or they flicker from across the hall.
+- A flat black box is drawn round the whole plan (`shellMargin`), so a gap shows black and never the sky. Close gaps beside the rows with `past` on the tier.
+- To make a hoop playable, add it at the end of `HOOP_SITES` (`shared/basketballHoops.ts`) with `indoor`. That also hangs its net and puts it on the map.
 - People walk on smooth slopes under the steps. Seats have no collision. The shared checks only cover the flat floors, so add walking routes for the stands to `tests/unit/interior-plans.test.ts`.
 
 With no drawing to trace, `outlineWalls` (`shared/planOutline.ts`) builds the walls round a set of slab rectangles.

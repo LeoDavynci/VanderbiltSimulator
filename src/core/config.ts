@@ -2827,6 +2827,7 @@ export const CONFIG = {
     snapPx: 6, slab: 0.15, doorHeight: 2.3, windowSill: 0.9, windowHead: 2.4, halfWall: 1.1, rail: 1.05, railThickness: 0.08,
     landing: 1.5, riser: 0.18, elevatorWidth: 1.1,
     spawnStep: 1.2, // how far inside a door you appear
+    shellMargin: 1.5, // how far outside the walls the black box round an arena stands
     groundMargin: 40, groundDrop: 0.5, // an unseen floor under everything, so a fall lands on something
     lightDrop: 0.8, lightRange: 14, lightIntensity: 0.55, lampSize: 0.5,
     lightColor: [1.0, 0.93, 0.8] as const,
@@ -3251,7 +3252,7 @@ export const CONFIG = {
     // The one hoop model, regulation size. ringR is to the middle of the bar; boardGap is from the ring's inner edge to the glass; overhang is
     // from the pole to the middle of the ring; the pole runs sunk below the court so it always meets the ground.
     hoop: { height: 3.048, ringR: 0.2366, tube: 0.009, ringSides: 28, tubeSides: 8, boardGap: 0.151, boardW: 1.83, boardH: 1.07, boardT: 0.045, boardDrop: 0.15,
-      overhang: 1.28, poleR: 0.07, sunk: 0.6, squareW: 0.61, squareH: 0.46, line: 0.05, paint: 0.008, armR: 0.035, armLow: 0.0, armHigh: 0.62, bracketR: 0.02, drawM: 260, pollSec: 0.5 },
+      overhang: 1.28, poleR: 0.07, sunk: 0.6, squareW: 0.61, squareH: 0.46, line: 0.05, paint: 0.008, armR: 0.035, armLow: 0.0, armHigh: 0.62, bracketR: 0.02, drawM: 260, pollSec: 0.5, indoorUp: 60 }, // indoorUp: this close to the height of an indoor court is in that building
     net: { cols: 12, rows: 6, drop: 0.43, bottomR: 0.135, cord: 0.0055, hz: 120, maxSteps: 8, passes: 3, damp: 2.2, stiffen: 26, restM: 0.0006, live: 4 }, // live: nets that can swing at the same time
     // Bounce (0 to 1) and friction per surface. restSpeed: slower touches do not bounce. roll: how fast a rolling ball slows, per second.
     // netSide, netFall: how hard the net brakes the ball, per second. stepShare: the furthest the ball moves between checks, in radii.

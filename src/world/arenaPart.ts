@@ -96,6 +96,10 @@ function addTier(pen: ArenaPen, t: ArenaTier, spec: ArenaSpec, layer: InteriorSt
     }
   }
 
+  // The step up from the last row to the floor behind it.
+  for (const span of rowSpans({ ...t, aisles: [] }, t.rows - 1)) for (const [a, b] of chords(t, span, A.chord))
+    face([point(a, rowDepth(t, t.rows, a), top - t.rise * 1.5), point(b, rowDepth(t, t.rows, b), top - t.rise * 1.5), point(b, rowDepth(t, t.rows, b), top), point(a, rowDepth(t, t.rows, a), top)], inward, C.riser);
+
   // Walking surface, in strips that skip the tunnel. The slope runs from the first row's floor to the floor behind the last.
   const edges = t.cut ? [t.cut.at - t.cut.width / 2, t.cut.at + t.cut.width / 2] : [];
   const strips = [-t.half, ...edges, t.half].flatMap((s, i, all) => (i ? [[all[i - 1]!, s] as [number, number]] : []));
@@ -123,7 +127,12 @@ function addTier(pen: ArenaPen, t: ArenaTier, spec: ArenaSpec, layer: InteriorSt
       pen.beam(detail, point(s, a + (b - a) * q, z - 0.3), point(s, a + (b - a) * q, z + lift), 0.04, 0.04, C.rail);
     }
     const e = s + Math.sign(s) * A.layer; // clear of the aisle steps that end on the same line
-    face([point(e, a, za - 0.6), point(e, b, top - 0.6), point(e, b, top + 0.1), point(e, a, za + 0.1)], [Math.sign(s) * sx, Math.sign(s) * sy, 0], C.black);
+    for (const out of [Math.sign(s), -Math.sign(s)]) face([point(e, a, za - 0.6), point(e, b, top - 0.6), point(e, b, top + 0.1), point(e, a, za + 0.1)], [out * sx, out * sy, 0], C.black);
+    if (!t.past) continue;
+    const w = s + Math.sign(s) * t.past;
+    face([point(s, a, za + 0.1), point(w, a, za + 0.1), point(w, b, top + 0.1), point(s, b, top + 0.1)], up, C.black);
+    face([point(s, b, top + 0.1), point(w, b, top + 0.1), point(w, t.back, top + 0.1), point(s, t.back, top + 0.1)], up, C.black);
+    face([point(e, a, za - 0.6), point(w, a, za - 0.6), point(w, a, za + 0.1), point(e, a, za + 0.1)], inward, C.black);
   }
 
   if (t.hang !== undefined) {
@@ -201,7 +210,7 @@ function addTier(pen: ArenaPen, t: ArenaTier, spec: ArenaSpec, layer: InteriorSt
       pen.barrier(walk, point(a, t.back, z0), point(b, t.back, z0), z1);
     };
     const holes = [...(shut ? [] : doors.map((s) => [s - W, s + W, top, top + H] as const)), ...(through ? [[edges[0]!, edges[1]!, through.z, through.z + H + 0.3] as const] : [])].sort((p, q) => p[0] - q[0]);
-    const reach = t.half + (t.backWall.past ?? 0);
+    const reach = t.half + (t.past ?? 0);
     let from = -reach;
     for (const [a, b, z0, z1] of holes) {
       wall(from, a, top, top + height);

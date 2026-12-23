@@ -1,6 +1,6 @@
 // Everything in an arena but its stands: the raised court and its goals, tables and benches, the corner towers, the scoreboard,
 // roof steel, lights, banners and the press gallery over the top tier. Sizes come from the building's data and the photos behind it.
-import { chords, type ArenaSpec, type P3 } from "../../shared/arena";
+import { chords, RIM_X, type ArenaSpec, type P3 } from "../../shared/arena";
 import { CONFIG } from "../core/config";
 import { gridSeat } from "../props/furnitureSeats";
 import type { ArenaPen, Rgba } from "./arenaPen";
@@ -25,9 +25,9 @@ function chair(pen: ArenaPen, spec: ArenaSpec, layer: InteriorStorey, x: number,
   layer.seats!.push(gridSeat(pen.grid, spec.centre[0] + x, spec.centre[1] + y, z + spec.floor, fx, fy, 0.47));
 }
 
-/** Goal at the east (e 1) or west (e -1) end: padded base, arms, glass board, ring and net, shot clock on top. */
+/** Goal at the east (e 1) or west (e -1) end: padded base, arms, glass board, ring and shot clock. The net is the one the basketball game swings (src/world/basketballHoops.ts). */
 function goal(pen: ArenaPen, layer: InteriorStorey, e: number): void {
-  const { solid, detail } = layer, baseline = 14.325, rim = baseline - 1.6, board = baseline - 1.22, R = 0.23;
+  const { solid, detail } = layer, rim = RIM_X, R = 0.2366, board = rim + R + 0.151; // the ring and glass a ball meets: CONFIG.basketball.hoop
   const box = (m: MeshData, a: number, b: number, y0: number, y1: number, z0: number, z1: number, c: Rgba): void => pen.box(m, Math.min(e * a, e * b), Math.max(e * a, e * b), y0, y1, z0, z1, c);
   box(solid, 16.2, 18.1, -0.55, 0.55, 0, 0.95, C.black);
   box(solid, 16.25, 16.85, -0.4, 0.4, 0.95, 2.25, C.black);
@@ -44,8 +44,6 @@ function goal(pen: ArenaPen, layer: InteriorStorey, e: number): void {
   const ring = (i: number, r: number, z: number): P3 => [e * rim + Math.cos((i * Math.PI) / 8) * r, Math.sin((i * Math.PI) / 8) * r, z];
   for (let i = 0; i < 16; i++) {
     pen.beam(detail, ring(i, R, 3.05), ring(i + 1, R, 3.05), 0.025, 0.025, C.orange);
-    if (i % 2) continue;
-    for (const s of [2, -2]) pen.beam(detail, ring(i, R, 3.04), ring(i + s, 0.15, 2.62), 0.008, 0.008, C.spot);
   }
   box(detail, rim + R, board, -0.06, 0.06, 3.0, 3.06, C.orange);
   for (const s of [1, -1]) { // the V on the padding, read from either side

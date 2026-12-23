@@ -25,7 +25,9 @@ export interface ArenaTier {
   /** Level floor behind the last row, out to this distance. */
   back: number;
   /** Wall behind that floor, with doorways at these places along it. */
-  backWall?: { height: number; doors: readonly number[]; /** Doorways that lead nowhere yet: drawn as lit doors. */ shut?: boolean; /** Runs this far past the ends of the rows, to meet the side walls. */ past?: number };
+  backWall?: { height: number; doors: readonly number[]; /** Doorways that lead nowhere yet: drawn as lit doors. */ shut?: boolean };
+  /** The side walls stand this far past the ends of the rows. The back wall runs on to them, and a sloped board closes the gap. */
+  past?: number;
   /** A balcony: how far its front hangs below the first row. It gets a parapet, a rail, a soffit and a light ribbon. */
   hang?: number;
   ribbon?: string;
@@ -37,6 +39,9 @@ export interface ArenaTier {
   /** Section names on the pennants over the back doors, in order of s. */
   sections?: readonly string[];
 }
+
+/** Middle of the ring from the middle of a college court, along its length. */
+export const RIM_X = 14.325 - 1.6;
 
 /** Printed art hung flat: top left and top right corners as the reader sees them, and the drop. */
 export interface ArenaSign { art: string; tl: P3; tr: P3; height: number; both?: boolean; /** 0 to 1, for art away from the lights. */ tint?: number }

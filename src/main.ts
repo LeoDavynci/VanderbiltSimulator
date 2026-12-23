@@ -664,7 +664,7 @@ async function prepareWorld(): Promise<void> {
   net.floorAt = (x, z) => Math.max(groundSurface(x, z), builtFloor(x, z));
   if (terrain) {
     const hoops = game.add(new BasketballHoops(scene, net.floorAt, (id) => { const b = allBuildings.find((x) => x.id === id); return b ? buildingBase(b.footprint, groundAt).baseY : null; }, colliders, () => walker.body.position));
-    basketball = game.add(new Basketball(scene, game.events, input, walker, hoops, net.floorAt, hoopBoard)); // before Talk and Rides, which read E too
+    basketball = game.add(new Basketball(scene, game.events, input, walker, hoops, hoopBoard)); // before Talk and Rides, which read E too
     const blocked: DiscGolfHost["blocked"] = (p, r, people) => {
       if (!people && colliders.clear(p.x, p.z, r, p.y)) return null;
       const q = colliders.resolve(p.x, p.z, r, p.y, people), x = q.x - p.x, z = q.z - p.z, depth = Math.hypot(x, z);

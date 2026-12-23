@@ -3,7 +3,7 @@
 // ceiling) and the black players' corridor, used here for the court tunnels. The other halls and the stairs borrow those colors: a guess.
 import type { InteriorPlan, PlanFixture, PlanFloor, PlanPrism, PlanPoint, PlanRect, PlanStair, PlanWall } from "../interiorPlan";
 import { outlineWalls, type OutlineGap } from "../planOutline";
-import { BACKS, GALLERY_DOOR, LEVELS, MEMORIAL_ARENA, TOWER, TUNNEL } from "./memorialArena";
+import { BACKS, ELEVATION, GALLERY_DOOR, LEVELS, MEMORIAL_ARENA, TOWER, TUNNEL } from "./memorialArena";
 
 type Color = readonly [number, number, number, number];
 
@@ -265,7 +265,7 @@ export const MEMORIAL_INTERIOR: InteriorPlan = {
   buildingId: "way/544597209",
   landmark: "Memorial Gymnasium",
   grid: 60.7,
-  elevation: 1800,
+  elevation: ELEVATION,
   storey: 3,
   frame: { px: [ORIGIN, ORIGIN], uw: MEMORIAL_ARENA.centre, pxPerM: SCALE, top: "-w" },
   finish: { floor: TAN, ceiling: CEILING, wall: HALL, door: OAK, stair: TREAD, rail: RAIL },

@@ -250,6 +250,11 @@ export function buildPlanInterior(plan: InteriorPlan): InteriorBuild {
   if (arena) {
     storeys.push(...arena.storeys);
     appendMesh(walk, arena.walk);
+    // A flat black box round the whole building, so no gap ever shows the sky.
+    const shell = emptyMesh(), m = P.shellMargin, roof = plan.arena!.floor + (plan.arena!.hall?.roof ?? 0) + m;
+    uwBox(shell, grid, Math.min(...us) - m, Math.max(...us) + m, Math.min(...ws) - m, Math.max(...ws) + m, bottom, roof - bottom, [0, 0, 0, 1]);
+    shell.indices.reverse(); // seen from inside
+    appendMesh(arena.storeys[0]!.detail, shell);
   }
   return {
     ...ground,
