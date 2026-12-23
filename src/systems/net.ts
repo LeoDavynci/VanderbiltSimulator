@@ -25,6 +25,7 @@ import type { Graph } from "../props/sidewalkGraph";
 import { RemoteKit, RemotePlayer } from "./remotePlayer";
 
 const N = CONFIG.net;
+const pageHidden = (): boolean => typeof document !== "undefined" && document.hidden;
 export type LobbyState = "connecting" | "online" | "full" | "unavailable" | "quota";
 /** What the net needs to do with the FSAE car. */
 export interface FsaeHooks {
@@ -93,6 +94,7 @@ export class Net implements System {
   private room: string | null = null;
   private remotes = new Map<number, RemotePlayer>();
   private left: { who: RemotePlayer; age: number; walk: Wanderer | null }[] = []; // players who went: they stay on as wandering NPCs for a while, so nobody blinks out of the world
+  private silentLeft = new Map<string, number>(); // players who left before ever sending a pose, so repeat idle kicks do not re-announce them
   private kit: RemoteKit | null = null; // built when the first player appears
   private selfId = 0;
   private social = false;
@@ -110,7 +112,9 @@ export class Net implements System {
   /** The sidewalks, for players who left to stroll along. Null until the map is loaded: they stand until then. */
   walkGraph: Graph | null = null;
 
-  constructor(private scene: Scene, private walker: Walker, private opts: NetOptions) {}
+  constructor(private scene: Scene, private walker: Walker, private opts: NetOptions) {
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", this.onVisibility);
+  }
 
   get name(): string { return this.opts.name; }
   /** Our id in the room, 0 when not in one. */
@@ -171,7 +175,7 @@ export class Net implements System {
     this.room = room;
     if (Date.now() < this.quotaUntil) {
       this.connection = "quota";
-      this.retry = setTimeout(() => this.connect(), this.quotaUntil - Date.now());
+      this.retry = setTimeout(() => this.retryConnect(), this.quotaUntil - Date.now());
     } else this.connect();
   }
 
@@ -424,6 +428,22 @@ export class Net implements System {
     ws.onclose = () => void this.lost(ws, room);
   }
 
+  private readonly onVisibility = (): void => {
+    if (pageHidden() || this.room === null || this.ws || this.retry) return;
+    this.retryConnect();
+  };
+
+  private retryConnect(): void {
+    this.retry = null;
+    if (this.room === null || this.ws || pageHidden()) return;
+    if (Date.now() < this.quotaUntil) {
+      this.connection = "quota";
+      this.retry = setTimeout(() => this.retryConnect(), this.quotaUntil - Date.now());
+      return;
+    }
+    this.connect();
+  }
+
   /** The connection closed or went dead. Everyone stays where they were for a moment, since most drops are over in a second or two. */
   private async lost(ws: WebSocket, room: string): Promise<void> {
     if (this.ws !== ws) return; // we left on purpose
@@ -432,19 +452,21 @@ export class Net implements System {
     this.connection = "connecting";
     this.downAt ||= performance.now();
     if (!this.selfId) { this.clear(); this.changed(); } // nothing to hold on to
+    if (pageHidden()) { this.connection = "unavailable"; return; } // wait until the tab returns instead of looping idle kicks
     if (this.openedAt && performance.now() - this.openedAt > N.steadySec * 1000) { this.connect(); return; }
     const status = await fetchStatus(this.opts.url, room);
     if (this.room !== room || this.ws || this.retry) return; // the player may have returned to the title during the request
+    if (pageHidden()) { this.connection = "unavailable"; return; }
     if (status === "quota") {
       const reset = new Date();
       this.quotaUntil = reset.setUTCHours(24, 0, 0, 0);
       this.connection = "quota";
-      this.retry = setTimeout(() => this.connect(), this.quotaUntil - Date.now());
+      this.retry = setTimeout(() => this.retryConnect(), this.quotaUntil - Date.now());
       this.onQuota();
       return;
     }
     this.connection = status && isFull(status) ? "full" : "unavailable";
-    this.retry = setTimeout(() => this.connect(), (this.connection === "full" ? N.statusPollSec : N.retrySec) * 1000);
+    this.retry = setTimeout(() => this.retryConnect(), (this.connection === "full" ? N.statusPollSec : N.retrySec) * 1000);
   }
 
   /** Notice a connection that died without closing, as when a phone changes network, and stop waiting for one that does not come back. */
@@ -511,10 +533,14 @@ export class Net implements System {
     if (m.t === "leave") { this.retire(m.id); this.seats.delete(m.id); this.changed(); return; }
     if (m.id === this.selfId) return;
     // The relay lists who was already there before it sends the car, so a join after that is someone arriving.
-    const back = this.left.some((l) => l.who.name === m.name); // they only lost their connection for a moment
+    const capMs = CONFIG.leftBehind.capSec * 1000;
+    const silentAt = this.silentLeft.get(m.name);
+    if (silentAt !== undefined && now - silentAt >= capMs) this.silentLeft.delete(m.name);
+    const back = this.left.some((l) => l.who.name === m.name) || this.silentLeft.has(m.name); // they only lost their connection for a moment
     if (!m.bot && !back && !this.remotes.has(m.id) && this.fsaeRest !== undefined) this.onJoin(m.name);
     this.remove(m.id); // a join for someone we know is a new look
     for (const l of this.left) if (l.who.name === m.name) l.age = Infinity; // they are back: the real one replaces the NPC they left (it goes on the next update)
+    this.silentLeft.delete(m.name);
     this.kit ??= new RemoteKit(this.scene);
     const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look, (x, z) => this.heightAt(x, z), m.disguise ?? null, m.mobile === true, m.bot === true);
     rp.hidden = aboardAny(this.helis, m.id) >= 0;
@@ -572,8 +598,16 @@ export class Net implements System {
     this.onSport(id, null, 0);
     this.remotes.delete(id);
     if (!r) return;
-    const pose = r.retire(performance.now());
-    if (!pose) { r.dispose(); return; }
+    const now = performance.now(), pose = r.retire(now);
+    if (!pose) {
+      if (!r.bot) {
+        const capMs = CONFIG.leftBehind.capSec * 1000;
+        for (const [name, at] of this.silentLeft) if (now - at >= capMs) this.silentLeft.delete(name);
+        this.silentLeft.set(r.name, now);
+      }
+      r.dispose();
+      return;
+    }
     const ground = this.heightAt(pose.x, pose.z), L = CONFIG.leftBehind;
     const walks = pose.seatHeight === undefined && Math.abs(pose.y - ground) < 0.6; // not in a chair, not on a roof or bridge
     this.left.push({ who: r, age: 0, walk: walks ? new Wanderer(pose.x, pose.z, pose.yaw, this.walkGraph, L) : null });
@@ -596,6 +630,7 @@ export class Net implements System {
     this.remotes.clear();
     for (const l of this.left) l.who.dispose();
     this.left = [];
+    this.silentLeft.clear();
   }
 
   update(dt: number): void {
@@ -653,5 +688,8 @@ export class Net implements System {
     hooks.follow(driver?.shown ?? null, dt);
   }
 
-  dispose(): void { this.leave(); }
+  dispose(): void {
+    if (typeof document !== "undefined") document.removeEventListener("visibilitychange", this.onVisibility);
+    this.leave();
+  }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { tabAudioAllowed } from "../../src/core/audioFocus";
-import { isAmbientDay, owlCallNotes, stepFade } from "../../src/systems/ambientAudioMath";
+import { CONFIG } from "../../src/core/config";
+import { ambientAudible, ambientGains, isAmbientDay, owlCallNotes, stepFade } from "../../src/systems/ambientAudioMath";
 
 describe("tab audio focus", () => {
   it("allows sound only while the tab is visible and focused", () => {
@@ -18,6 +19,27 @@ describe("day birds vs night owls", () => {
     expect(isAmbientDay(2)).toBe(false);
     expect(isAmbientDay(22)).toBe(false);
     expect(isAmbientDay(5.5)).toBe(false);
+  });
+
+  it("silences outdoor nature audio when indoors or unfocused", () => {
+    expect(ambientAudible(true, false)).toBe(true);
+    expect(ambientAudible(true, true)).toBe(false);
+    expect(ambientAudible(false, false)).toBe(false);
+    expect(ambientGains(false, true, 1)).toEqual({ day: 0, night: 0 });
+    expect(ambientGains(false, false, 0)).toEqual({ day: 0, night: 0 });
+  });
+
+  it("never overlaps birds at night or owls in the morning", () => {
+    expect(ambientGains(true, true, 0.4)).toEqual({ day: 0.4, night: 0 });
+    expect(ambientGains(true, false, 0.4)).toEqual({ day: 0, night: 0.6 });
+    expect(ambientGains(true, true, 1)).toEqual({ day: 1, night: 0 });
+    expect(ambientGains(true, false, 0)).toEqual({ day: 0, night: 1 });
+  });
+
+  it("keeps bird and owl levels halved", () => {
+    expect(CONFIG.audio.birds).toBe(0.2);
+    expect(CONFIG.audio.wind).toBe(0.15);
+    expect(CONFIG.audio.owl.gain).toBe(0.06);
   });
 
   it("fades smoothly to exact endpoints", () => {
