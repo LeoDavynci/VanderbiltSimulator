@@ -189,16 +189,9 @@ Across the campus, **1,074 of 1,117** checked footprints were fitted, with **781
 
 Automated LiDAR handles the city background and secondary buildings, while campus icons, **residential colleges**, and **walkable interiors** get custom hand-fitted geometry, masonry, glazing, courtyards, and rooms. The live map of **196** tracked places (**182** finished) is at [vanderbiltsimulator.vercel.app/buildings/](https://vanderbiltsimulator.vercel.app/buildings/).
 
-<table>
-  <tr>
-    <td width="50%"><img src="public/og.jpg" alt="Zeppos College and West End Tower overlooking campus" /><br /><sub><strong>Zeppos College</strong> (90.8/100) · West End Tower, belfry, and courtyard wings</sub></td>
-    <td width="50%"><img src="public/news/roth.jpg" alt="Rothschild College great hall dining interior with arched windows and chandeliers" /><br /><sub><strong>Rothschild College</strong> (87.3/100) · Walkable dining hall interior, arched windows, and chandeliers</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="public/news/alumni.jpg" alt="Local Java cafe counter inside Alumni Hall" /><br /><sub><strong>Alumni Hall &amp; Local Java</strong> (91.6/100) · Walkable basement to level 4 interior and cafe</sub></td>
-    <td width="50%"><img src="docs/images/kissam-interior-preview.jpg" alt="Kissam Center dining hall, market, stairs, and classrooms" /><br /><sub><strong>Warren, Moore &amp; Kissam Center</strong> (90.3/100) · Courtyards, covered walk, dining, and classrooms</sub></td>
-  </tr>
-</table>
+<img src="docs/images/hand-fitted-buildings.jpg" alt="Isolated white-background procedural mesh renders of Zeppos College, Warren Moore and Kissam, Rothschild College, E. Bronson Ingram College, Alumni Hall, and Kirkland Hall" width="100%" />
+
+<sub>Isolated white-background renders generated directly from the game's procedural geometry pipeline (`src/world/buildingChunkGeometry.ts`): Zeppos College, Warren/Moore/Kissam, Rothschild College, E. Bronson Ingram College, Alumni Hall (with terraces and plaza), and Kirkland Hall.</sub>
 
 | Highlighted Building | Rubric Score | Notable Work |
 | --- | --- | --- |
