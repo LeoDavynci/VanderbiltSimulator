@@ -56,7 +56,7 @@ export class Net implements System {
   onTagNote: (note: TagInvited | TagRefused) => void = () => {};
   onKickBoard: (board: KickScore[], top: KickScore | null) => void = () => {};
   onRaceBoard: (route: string, board: RaceTime[], record: boolean) => void = () => {};
-  onHoopBoard: (board: HoopScore[], record: boolean) => void = () => {};
+  onHoopBoard: (board: HoopScore[], top: HoopScore | null, record: boolean) => void = () => {};
   onSnowThrow: (shot: SnowThrown) => void = () => {};
   /** Shared helicopter h changed. `take` is the rider who now flies, 0 otherwise. Also called with the pad state when we leave the room. */
   onHeli: (h: number, state: HeliState, take: number) => void = () => {};
@@ -461,7 +461,7 @@ export class Net implements System {
     if (m.t === "snow") { if (m.id !== this.selfId) this.onSnowThrow(m); return; }
     if (m.t === "kboard") { this.onKickBoard(m.board, m.top); return; }
     if (m.t === "rboard") { this.onRaceBoard(m.route, m.board, m.record === true); return; }
-    if (m.t === "bboard") { this.onHoopBoard(m.board, m.record === true); return; }
+    if (m.t === "bboard") { this.onHoopBoard(m.board, m.top, m.record === true); return; }
     if (m.t === "unsent") { this.onUnsent(); return; }
     if (m.t === "tag") { this.onTag(m.game, m.left ?? 0, m.loser); return; }
     if (m.t === "tinvited" || m.t === "trefused") { this.onTagNote(m); return; }

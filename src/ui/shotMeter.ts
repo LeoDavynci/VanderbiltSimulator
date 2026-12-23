@@ -5,8 +5,8 @@ import type { V3 } from "../modes/snow";
 import type { Zone } from "../sim/shotMeter";
 import { el, uiRoot } from "./dom";
 
-/** What to draw. word: how the shot went. done: it has been let go. first: seen in first person. meter: null when no shot is on. */
-export interface ShotView { hoop: V3 | null; points: number; fire: boolean; first: boolean; word: string; good: boolean; meter: { fill: number; green: Zone; done: boolean } | null }
+/** What to draw. good: it was let go in the green. done: it has been let go. first: seen in first person. meter: null when no shot is on. */
+export interface ShotView { hoop: V3 | null; points: number; fire: boolean; first: boolean; good: boolean; meter: { fill: number; green: Zone; done: boolean } | null }
 
 const U = CONFIG.basketball.meterUi, NS = "http://www.w3.org/2000/svg", R = 50 - U.stroke / 2;
 
@@ -20,7 +20,6 @@ export class ShotMeter implements System {
     this.ring.append(c);
     return c;
   });
-  private readonly word = el("div", "u-shot-word", "", this.root);
   private readonly tag = el("div", "u-shot-hoop", "", this.root);
 
   constructor(private scene: Scene, private view: () => ShotView | null) {
@@ -44,15 +43,10 @@ export class ShotMeter implements System {
     }
     const m = v.meter;
     this.ring.style.display = m ? "" : "none";
-    this.word.hidden = !v.word;
-    if (!m && !v.word) return;
+    if (!m) return;
     const r = Math.min(w, h) * U.share, x = w / 2 + (v.first ? 0 : r + U.gapPx), y = h / 2; // round the crosshair in first person, right of it in third, where the player is on its left
     this.ring.style.width = this.ring.style.height = `${(r * 2).toFixed(1)}px`;
     this.ring.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(-90deg)`; // fills from the top
-    this.word.textContent = v.word;
-    this.word.classList.toggle("good", v.good);
-    this.word.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${(y - r - U.wordPx).toFixed(1)}px)`;
-    if (!m) return;
     const [, green, fill] = this.arcs as [SVGCircleElement, SVGCircleElement, SVGCircleElement];
     green.setAttribute("stroke-dasharray", `0 ${m.green.from.toFixed(3)} ${(m.green.to - m.green.from).toFixed(3)} 1`);
     fill.setAttribute("stroke-dasharray", `${m.fill.toFixed(3)} 1`);

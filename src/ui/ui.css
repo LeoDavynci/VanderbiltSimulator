@@ -975,7 +975,7 @@ body.is-title .u-speaker { display: none; }
 }
 body.is-touch #ui:has(> .s-character:not([hidden])) :is(.u-touch, .u-hud) { display: none; } /* opened from the game, its buttons would sit around the character */
 
-/* Basketball shot meter (src/ui/shotMeter.ts): a ring by the crosshair, the word for the last shot, and the tag on the hoop. */
+/* Basketball shot meter (src/ui/shotMeter.ts): a ring by the crosshair and the tag on the hoop. */
 .u-shot { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .u-shot > * { position: absolute; left: 0; top: 0; }
 .u-shot[hidden], .u-shot > [hidden] { display: none; }
@@ -985,8 +985,7 @@ body.is-touch #ui:has(> .s-character:not([hidden])) :is(.u-touch, .u-hud) { disp
 .u-shot .green { stroke: #3ddc84; }
 .u-shot .fill { stroke: #fff; stroke-opacity: .85; }
 .u-shot .fill.good { stroke: #b8ffd6; stroke-opacity: 1; } .u-shot .fill.bad { stroke: #ff8a65; }
-.u-shot-word { font-size: 20px; font-weight: 900; color: #ffb199; white-space: nowrap; text-shadow: 0 1px 4px rgba(0, 0, 0, .9); }
-.u-shot-word.good { color: #3ddc84; }
 .u-shot-hoop { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #3ddc84; background: rgba(10, 10, 12, .6); color: #fff; font-size: 14px; font-weight: 900; }
 .u-shot-hoop.fire { border-color: #ff9d3c; background: rgba(160, 50, 0, .8); }
-@media (min-width: 640px) { body.is-touch .u-pill-note { left: calc(108px + env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); transform: none; max-width: calc(50vw - 160px); box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } } /* beside the minimap, not over the hoop */
+/* The basketball bar is the disc golf one without a meter. */
+.u-hoop-bar .u-disc-title { font-size: 18px; } body.is-touch .u-hoop-bar .u-disc-title { font-size: 14px; }

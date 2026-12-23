@@ -27,6 +27,7 @@ import { addRaceHud } from "./ui/raceHud";
 import { DailyRace, type RacePlace } from "./systems/dailyRace";
 import { addKickHud } from "./ui/kickHud";
 import { addDiscHud } from "./ui/discHud";
+import { addHoopHud } from "./ui/hoopHud";
 import { DiscGolf } from "./systems/discGolf";
 import { pointInPolygon } from "./props/streetProps";
 import { FieldGoal } from "./systems/fieldGoal";
@@ -397,7 +398,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   },
   pose: () => mapPose.pose,
   others: withSpecials,
-  race: { view: () => race.view, route: () => raceRoute.current, refresh: () => { race.refresh(); hoopBoard.refresh(); }, hoops: () => hoopBoard.board, me: () => (net.online ? net.name : null) },
+  race: { view: () => race.view, route: () => raceRoute.current, refresh: () => { race.refresh(); hoopBoard.refresh(); }, hoops: () => hoopBoard, me: () => (net.online ? net.name : null) },
   kicks: { board: () => fieldGoal.board, top: () => fieldGoal.top, refresh: () => net.askKicks(), me: () => (net.online ? net.name : "You") },
   me: () => (net.online ? net.name : null),
   meId: () => net.id,
@@ -434,7 +435,7 @@ const race = game.add(new DailyRace(game.events, input, {
   record: (text) => chat?.system(text),
 }, save));
 const hoopBoard = new HoopBoard(game.events, { me: () => (net.online ? net.name : null), ask: () => net.askHoops(), post: (points) => net.postHoops(points), record: (text) => chat?.system(text) }, save);
-net.onHoopBoard = (board, record) => hoopBoard.receive(board, record);
+net.onHoopBoard = (board, top, record) => hoopBoard.receive(board, top, record);
 game.add(new ShotMeter(scene, () => basketball?.shotView ?? null));
 net.onRaceBoard = (route, board, record) => race.receive(route, board, record);
 hud.minimap.race = () => ({ view: race.view, route: raceRoute.current });
@@ -867,6 +868,7 @@ async function prepareWorld(): Promise<void> {
   game.add(new WheelTrails(scene, walker, { snowCover: () => weather.groundSnowCover, rain: () => weather.rainAmount, rideKind: () => rides.rideKind, fsae: () => rides.drivingFsae, heightAt: driveSurface })); // snow tracks and rain spray behind the wheels
   const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene, meteor, () => race.running)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing
   addDiscHud(game.events, modeSwitch.dock);
+  addHoopHud(game.events, modeSwitch.dock);
   menus.escapeHook = () => fieldGoal.escape() || discGolf?.escape() || modeSwitch.escape(); // Esc stops the field goals, the disc golf or lands the drone instead of pausing
   task("crowd", "done");
   for (const system of [lamps?.system, buildings?.visibility, props, trees, grass, ambient, squirrels]) if (system) game.add(system);

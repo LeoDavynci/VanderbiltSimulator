@@ -59,7 +59,7 @@ export interface WorldMapHost {
   /** Field goals, under the races: the best visit ever and today's points. */
   kicks?: { board(): readonly KickScore[]; top(): KickScore | null; refresh(): void; me(): string };
   /** Today's race: marked in green, with its leaderboard down the left side. */
-  race?: { view(): RaceView | null; route(): RouteView | null; refresh(): void; hoops(): readonly HoopScore[]; me(): string | null };
+  race?: { view(): RaceView | null; route(): RouteView | null; refresh(): void; hoops(): { board: readonly HoopScore[]; top: HoopScore | null }; me(): string | null };
   close: () => void;
 }
 
@@ -126,7 +126,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     };
     let shown = "";
     const fill = (): void => {
-      const r = host.race!.view(), hoops = host.race!.hoops(), me = host.race!.me(), kicks = host.kicks?.board(), top = host.kicks?.top(), text = JSON.stringify([r, hoops, me, kicks, top]);
+      const r = host.race!.view(), { board: hoops, top: hoopTop } = host.race!.hoops(), me = host.race!.me(), kicks = host.kicks?.board(), top = host.kicks?.top(), text = JSON.stringify([r, hoops, hoopTop, me, kicks, top]);
       if (text === shown) return;
       shown = text;
       list.replaceChildren();
@@ -145,6 +145,10 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       const hoopBox = el("div", "u-race-run", "", list);
       el("b", "", "Basketball", hoopBox);
       el("div", "u-race-from", "Most points without a miss", hoopBox);
+      const hoopBest = el("div", "u-kick-top", "", hoopBox);
+      el("div", "u-sub", "Top score ever", hoopBest);
+      line(hoopBest, !!hoopTop && hoopTop.name === (me ?? "You"), hoopTop?.name ?? "Nobody yet", hoopTop ? String(hoopTop.points) : "");
+      el("div", "u-sub", "Best of the week", hoopBox);
       for (const e of topScores(hoops, me)) line(hoopBox, e.name === me, `${e.rank}. ${e.name}`, String(e.points));
       if (!hoops.length) el("div", "u-sub", "No scores yet", hoopBox);
       if (!kicks) return;

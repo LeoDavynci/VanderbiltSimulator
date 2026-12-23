@@ -89,7 +89,7 @@ Every hoop on the map can be played, alone, on a laptop or a phone. Hoop positio
 - **On fire.** Three baskets in a row light the ball and widen the green part until a miss.
 - **Dribble.** Right click (DRIBBLE on a phone). The same again picks the ball up, and a held click shoots off the dribble.
 - **Rebound.** Walking into the ball picks it up. E brings it back when it is far away.
-- **Leaderboard.** Most points in a row without a miss: two a basket, three from 6.75 m or more. The room's all-time board is kept by the relay and shown on the map. A streak counts when it ends, by a miss or by putting the ball down. The player's own best is also kept on their computer.
+- **Leaderboard.** Most points in a row without a miss: two a basket, three from 6.75 m or more. The relay keeps the room's best of the week, starting over on Mondays at midnight in Nashville, and the top score ever, both shown on the map. The score, the streak and how each shot went sit in a bar on top of the hotbar. A streak counts when it ends, by a miss or by putting the ball down. The player's own best is also kept on their computer.
 - **Reuse.** `src/sim/ballPhysics.ts` (ball, floor, ring, board, dribble) and `src/sim/hoopNet.ts` know nothing about the engine or the player, so a game with passing and several players can be built on them. Other players do not see the ball or the poses yet.
 - **Sound.** The `basketballHit` event reports each touch and its speed.
 

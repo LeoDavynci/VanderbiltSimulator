@@ -9,13 +9,16 @@ export interface HoopBoardHost {
   record(text: string): void; // tell the player about someone's new record
 }
 
-/** The basketball leaderboard, most points in a row without a miss. Your own best is kept on this computer, the shared board by the relay. */
+/** The basketball leaderboard, most points in a row without a miss: this week's board and the best ever, kept by the relay. Your own best is kept on this computer. */
 export class HoopBoard {
-  board: readonly HoopScore[] = [];
+  board: readonly HoopScore[] = []; // this week
+  private roomTop: HoopScore | null = null;
   private announce = false; // show the board once it arrives
 
   constructor(private events: EventBus, private host: HoopBoardHost, private save: SaveData, private store: (save: SaveData) => void = writeSave) {}
 
+  /** The best ever: the room's, or your own when playing alone. */
+  get top(): HoopScore | null { return this.host.me() ? this.roomTop : this.best ? { name: "You", points: this.best } : null; }
   get best(): number { return this.save.bestBasketball ?? 0; }
 
   refresh(): void { this.host.ask(); }
@@ -27,20 +30,20 @@ export class HoopBoard {
     this.store(this.save);
   }
 
-  /** The streak is over. */
+  /** The streak is over. The relay decides whether it counts: the board here may be last week's. */
   finish(points: number): void {
     const me = this.host.me();
-    if (!me || points <= (this.board.find((e) => e.name === me)?.points ?? 0)) return;
-    this.announce = true;
+    if (!me) return;
+    this.announce = points > (this.board.find((e) => e.name === me)?.points ?? 0);
     this.host.post(points);
   }
 
-  receive(board: readonly HoopScore[], record = false): void {
+  receive(board: readonly HoopScore[], top: HoopScore | null, record = false): void {
     this.board = board;
-    const top = board[0], me = this.host.me();
+    this.roomTop = top;
     if (record && top) this.host.record(`${top.name} set a new basketball record: ${top.points} points without a miss`);
     if (!this.announce) return;
     this.announce = false;
-    this.events.emit("toast", { title: "Points without a miss", body: topScores(board, me).map((e) => `${e.rank}. ${e.name}  ${e.points}`).join("\n") });
+    this.events.emit("toast", { title: "Basketball, best of the week", body: topScores(board, this.host.me()).map((e) => `${e.rank}. ${e.name}  ${e.points}`).join("\n") });
   }
 }
