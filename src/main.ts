@@ -440,7 +440,6 @@ raceRing(() => race.view?.active?.to, CONFIG.race.ring);
 raceRing(() => race.view?.active?.to, CONFIG.race.beam);
 // Field goals at FirstBank Stadium: a gold halo in front of each end's posts.
 addKickHud(game.events, () => walker.reduceMotion);
-addDiscHud(game.events);
 const sportAudio = new SportAudio(game.events, save.settings.volume, save.settings.mix);
 game.events.on("fieldGoal", ({ what, speed }) => {
   if (what === "kick") sportAudio.kick(speed);
@@ -657,7 +656,7 @@ async function prepareWorld(): Promise<void> {
     });
     // Disc golf on Alumni Lawn: a gold halo where a round starts, and a light over the target.
     const G = CONFIG.discGolf, lawn = ways.find((w) => w.kind === "lawn" && w.area && pointInPolygon(G.tee.x, G.tee.z, w.points));
-    if (!mobile && lawn) {
+    if (lawn) {
       const open = (x: number, z: number): boolean => builtFloor(x, z) === -Infinity && !map?.insideBuilding(x, z);
       const golf = discGolf = game.add(new DiscGolf(scene, game.events, input, walker, {
         allowed: freeToPlay,
@@ -862,6 +861,7 @@ async function prepareWorld(): Promise<void> {
   crowd.pullOut = (x, z) => rides.pullOut(x, z);
   game.add(new WheelTrails(scene, walker, { snowCover: () => weather.groundSnowCover, rain: () => weather.rainAmount, rideKind: () => rides.rideKind, fsae: () => rides.drivingFsae, heightAt: driveSurface })); // snow tracks and rain spray behind the wheels
   const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene, meteor, () => race.running)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing
+  addDiscHud(game.events, modeSwitch.dock);
   menus.escapeHook = () => fieldGoal.escape() || discGolf?.escape() || modeSwitch.escape(); // Esc stops the field goals, the disc golf or lands the drone instead of pausing
   task("crowd", "done");
   for (const system of [lamps?.system, buildings?.visibility, props, trees, grass, ambient, squirrels]) if (system) game.add(system);

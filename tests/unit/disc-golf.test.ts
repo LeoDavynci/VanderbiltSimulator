@@ -98,7 +98,7 @@ describe("the targets", () => {
   });
   it("are worth the meters flown, split over the throws", () => {
     expect([points(30, 1), points(30, 2), points(3, 9)]).toEqual([30, 15, 1]);
-    expect([bearing(0, at, { x: 10, z: 50 }), bearing(0, at, { x: 40, z: 20 }), bearing(0, at, { x: 10, z: -20 })]).toEqual(["", "to your right", "behind you"]);
+    expect([bearing(0, at, { x: 10, z: 50 }), bearing(0, at, { x: 40, z: 20 }), bearing(0, at, { x: 10, z: -20 })]).toEqual(["", "→", "↓"]);
   });
   const file = "public/world/paths.json", ways = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { kind: string; area?: boolean; points: [number, number][] }[]) : [];
   const lawn = ways.find((w) => w.kind === "lawn" && w.area && pointInPolygon(K.tee.x, K.tee.z, w.points));
@@ -174,8 +174,8 @@ describe("disc golf activity", () => {
       toss(g, 0.8);
       g.until(() => false, 0.3);
       expect(g.state.told).toContain("throw");
-      g.until(() => g.state.prompt === "Get the disc back");
-      g.tap("KeyE"); g.until(() => false, 0.6);
+      const inside = g.golf as unknown as { state: string };
+      expect(g.until(() => inside.state === "hold")).toBeLessThan(15); // it comes back by itself
       toss(g, 0.8); g.until(() => false, 0.3);
       expect(g.state.told.filter((w) => w === "throw")).toHaveLength(2);
     } finally { g.end(); }

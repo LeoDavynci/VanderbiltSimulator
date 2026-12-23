@@ -3202,7 +3202,8 @@ export const CONFIG = {
       donut: { r: 1.0, tube: 0.3, y: 1.75 }, bin: { r: 0.34, h: 1.0 }, chair: { r: 0.4, h: 1.25, track: 3.5, speed: 1.7 },
       catcher: { reach: 0.85, low: 0.25, high: 2.45, step: 1.4, pace: 2.2, noticeM: 16 } },
     chargeSec: 1.15, tapSec: 0.12, tiltRate: 1.5, // seconds to full power, the shortest hold that counts, shares of full curve per second
-    grabM: 1.1, grabUp: 1.6, regrabSec: 1.2, scoopSec: 0.62, fetchSec: 0.32, liveSec: 25, hitSec: 2.4, saySec: 4, popSec: 0.45, goSec: 0.3, freeM: 30, aimYaw: 0.6,
+    regrabSec: 1.2, fetchSec: 0.32, liveSec: 25, hitSec: 2.4, saySec: 4, popSec: 0.45, goSec: 0.3, freeM: 30, aimYaw: 0.6,
+    back: { waitSec: 0.7, sec: 0.7, arc: 2.5, spin: 24 }, // the disc comes back by itself: how long it lies there, then its flight to the hand
     // How the targets take it: seconds and springs of the chains, the donut, the lid, the squirrel and the chair.
     react: { chainPush: 2.2, chainStiff: 130, chainDamp: 2.6, twirlSec: 1.8, lidSec: 0.85, petAt: 0.28, chairSpinSec: 2.1, chairRoll: 4.5, chairSlow: 2.4, glow: 0.14 },
     shadowM: 7, preview: { points: 48, hz: 120, r: 0.018, perM: 0.0032, alpha: 0.9, ring: 0.9, ringThick: 0.22 }, trail: { width: 0.11, length: 40, color: [1, 0.9, 0.55], alpha: 0.4 },
