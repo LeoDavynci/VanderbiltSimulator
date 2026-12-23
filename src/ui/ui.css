@@ -182,6 +182,7 @@ body.is-touch .u-tag-btn kbd { display: none; }
 @keyframes u-kick-fade { 0%, 100% { opacity: 0; } 10%, 80% { opacity: 1; } }
 @keyframes u-kick-confetti { 0% { transform: none; opacity: 1; } 55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--spin)); } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 22vh)) rotate(calc(var(--spin) * 1.6)); } }
 body.is-touch .u-kick { z-index: 3; bottom: calc(190px + env(safe-area-inset-bottom)); } body.is-touch .u-kick svg { width: 92vw; height: 38vh; }
+@media (orientation: portrait) { body.is-touch:has(.u-kick:not([hidden])) .u-tbtn:not(.big) { visibility: hidden; } } /* aiming takes only the stick and JUMP, the rest would cover the meter */
 /* Disc golf: a long bar on top of the hotbar, as wide as it. It sits in .u-hotbar. */
 .u-panel.u-disc { --r-in: 10px; --gap: 8px; position: absolute; left: 4px; right: 4px; bottom: calc(100% - 14px); box-sizing: border-box; display: grid; grid-template-columns: 1fr minmax(0, 1.5fr) 1fr; align-items: center; gap: 10px; padding: var(--gap); border-radius: calc(var(--r-in) + var(--gap)); background: rgba(30, 25, 24, .36); box-shadow: none; text-shadow: 0 1px 4px rgba(0, 0, 0, .8); }
 .u-panel.u-disc[hidden] { display: none; }

@@ -41,8 +41,8 @@ export const yards = (m: number): number => Math.round(m / YARD);
 
 /** 0 up close, 1 from as far as the meter keeps getting harder. */
 const difficulty = (dist: number): number => clamp01((dist - K.minM) / (K.hardestM - K.minM));
-/** Half the good zone, as a share of half the sector. */
-export const zoneHalf = (dist: number): number => lerp(K.zone.near, K.zone.far, Math.sqrt(difficulty(dist)));
+/** Half the good zone, as a share of half the sector. upright: on a phone held upright. */
+export const zoneHalf = (dist: number, upright = false): number => lerp(K.zone.near, K.zone.far, Math.sqrt(difficulty(dist))) * (upright ? K.zone.upright : 1);
 /** Left to right sweeps per second. */
 export const sweepRate = (dist: number): number => lerp(K.sweep.near, K.sweep.far, difficulty(dist));
 /** The needle after so many sweeps: -1 is the left edge, 1 the right, at a steady speed both ways. */
