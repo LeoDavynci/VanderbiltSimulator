@@ -32,7 +32,7 @@ export function hintsFor(c: HintCtx, label: (code: string) => string): Hint[] {
   if (c.seated) return [["E", "Get off"], ["Mouse", "Look around"]];
   if (c.ride === 3) return [["W S", "Gas, brake"], ["A D", "Steer"], ["Space", "Drift"], ["N", "Honk"], ["E", "Get out"], ["K", "Reset if stuck"]];
   if (c.ride) return [["W S", "Speed up, brake"], ["A D", "Steer"], ["Space", "Hop"], ["Left click", "Slap to the side"], ["Right click", "Kick to the side"], ["E", "Get off"], ["K", "Reset if stuck"]];
-  if (c.lawn === "playing") return [["Click / F", "Hit, hold to serve"], [label(CONFIG.lawnGames.overKey), "Send it over"], ["Space", "Jump, click to spike"], ["Shift", "Run"], [label(CONFIG.lawnGames.leaveKey), "Leave the match"], [label(CONFIG.lawnGames.key), "Call the game off"]];
+  if (c.lawn === "playing") return [["Click / F", "Hit, hold to serve"], [label(CONFIG.lawnGames.overKey), "Send it over"], ["Space", "Jump, click to spike"], ["A D", "Aim, holding as you hit"], ["Mouse", "Look or aim yourself"], ["Shift", "Run"], [label(CONFIG.lawnGames.leaveKey), "Leave the match"], [label(CONFIG.lawnGames.key), "Call the game off"]];
   if (c.flying) return [["Space", "Up"], ["C", "Down"], ["Space x2", "Stop flying"], ["K", "Reset if stuck"]];
   if (c.ball) return [["Hold click", "Shoot, let go in the green"], ["Space", "Jump"], c.ball === "held" ? ["E", "Put the ball down"] : ["E / Right click", "Get the ball back"], ["L", "Stop"], ["Shift", "Run"]];
   if (c.indoors) return [["E", "Doors and lifts"], ["Shift", "Run"], ["X", "Slide"], ["K", "Reset if stuck"]];
