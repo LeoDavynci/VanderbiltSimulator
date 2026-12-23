@@ -54,7 +54,7 @@ describe("field goal activity", () => {
       expect(g.goal.halo(1)).toBeNull();
       const from = g.me();
       kick(g, true);
-      expect(g.state.view).toMatchObject({ tone: "good" });
+      expect(g.state.view).toMatchObject({ tone: "good", meter: false });
       expect(g.state.view!.text).toContain("Streak 1");
       const yd = g.save.longestKickYd!;
       expect(yd).toBe(yards(kickDistance({ x: from.x, z: from.z + K.teeAhead })));

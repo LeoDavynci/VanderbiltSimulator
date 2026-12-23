@@ -2,7 +2,7 @@
 // Natchez Trace brick-and-iron fence, light towers, and Dudley Field markings. Writes into roofs (and roofs.detail).
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
-import { tri, vert, type MeshData, type V } from "./buildingGeometry";
+import { emptyMesh, tri, vert, type MeshData, type V } from "./buildingGeometry";
 import { face } from "./buildingMasonry";
 import { addBox, addCylinder } from "./buildingParts";
 
@@ -38,6 +38,28 @@ function strut(m: MeshData, a: V, b: V, halfW: number, color: readonly number[])
     const ny = s1[1] * (u0 + u1) / 2 + s2[1] * (v0 + v1) / 2;
     const nz = s1[2] * (u0 + u1) / 2 + s2[2] * (v0 + v1) / 2;
     quad(m, off(u0, v0, a), off(u1, v1, a), off(u1, v1, b), off(u0, v0, b), [nx, ny, nz], color);
+  }
+}
+
+/** Round capped pipe along a line that stays in one plane; side is that plane's unit normal. */
+function tube(m: MeshData, line: readonly V[], side: V, r: number, color: readonly number[]): void {
+  const last = line.length - 1, step = (Math.PI * 2) / F.postSides;
+  const dirs = line.map((_, i) => norm(sub(line[Math.min(last, i + 1)]!, line[Math.max(0, i - 1)]!)));
+  const normal = (i: number, k: number): V => {
+    const up = cross(dirs[i]!, side), c = Math.cos(k * step), s = Math.sin(k * step);
+    return [side[0] * c + up[0] * s, side[1] * c + up[1] * s, side[2] * c + up[2] * s];
+  };
+  const point = (i: number, n: V): V => [line[i]![0] + n[0] * r, line[i]![1] + n[1] * r, line[i]![2] + n[2] * r];
+  const ring = (i: number, facing?: V): number[] => Array.from({ length: F.postSides }, (_, k) => { const n = normal(i, k); return vert(m, point(i, n), facing ?? n, [0, 0], color); });
+  const rings = line.map((_, i) => ring(i));
+  for (let i = 0; i < last; i++) for (let k = 0; k < F.postSides; k++) {
+    const a = rings[i]!, b = rings[i + 1]!, l = (k + 1) % F.postSides, n = normal(i, k + 0.5);
+    tri(m, a[k]!, a[l]!, b[l]!, n);
+    tri(m, a[k]!, b[l]!, b[k]!, n);
+  }
+  for (const [i, sign] of [[0, -1], [last, 1]] as const) {
+    const d = dirs[i]!, n: V = [d[0] * sign, d[1] * sign, d[2] * sign], cap = ring(i, n);
+    for (let k = 2; k < cap.length; k++) tri(m, cap[0]!, cap[k - 1]!, cap[k]!, n);
   }
 }
 
@@ -231,21 +253,29 @@ function addFieldDetails(roofs: MeshData, grid: number, baseY: number): void {
     }
   }
 
-  // Yellow football goalposts behind both endlines.
-  const postYaw = grid * RAD;
-  for (const [uLine, dir] of [[F.uStart, -1], [F.uEnd, 1]] as const) {
-    const [bx, bz] = gridPoint(grid, uLine + dir * F.postBaseOut, midW);
-    const yBase = baseY + F.postY0;
-    addCylinder(roofs, bx, yBase, bz, F.postR, F.crossbarH, 8, F.goalPost);
-    const [gx, gz] = gridPoint(grid, uLine + dir * (F.postBaseOut * 0.5), midW);
-    addBox(roofs, gx, yBase + F.crossbarH * 0.65, gz, F.postR * 2, F.postR * 2, F.postBaseOut, postYaw, F.goalPost);
-    const [cx, cz] = gridPoint(grid, uLine, midW);
-    addBox(roofs, cx, yBase + F.crossbarH, cz, F.crossbarW, F.postR * 2, F.postR * 2, postYaw, F.goalPost);
-    for (const side of [-1, 1]) {
-      const [ux, uz] = gridPoint(grid, uLine, midW + side * (F.crossbarW / 2));
-      addCylinder(roofs, ux, yBase + F.crossbarH, uz, F.postR * 0.85, F.uprightH, 8, F.goalPost);
-    }
+  for (const [uLine, out] of [[F.uStart, -1], [F.uEnd, 1]] as const) addGoalpost(roofs, grid, uLine, out, midW, baseY);
+}
+
+/** Gold goalpost: a padded ground post behind the end line that bends forward into the middle of the crossbar, with an upright on each end. out is the side of the line it stands on. */
+function addGoalpost(roofs: MeshData, grid: number, uLine: number, out: 1 | -1, midW: number, baseY: number): void {
+  const at = (back: number, w: number, y: number): V => {
+    const [x, z] = gridPoint(grid, uLine + out * back, midW + w);
+    return [x, baseY + F.postY0 + y, z];
+  };
+  const [ax, az] = gridPoint(grid, 0, 1);
+  const across: V = [ax, 0, az], half = F.crossbarW / 2, barY = F.crossbarH + F.postR, r = F.postR * 0.85; // src/modes/kick.ts bounces the ball off these
+  const bend = Array.from({ length: F.neckSteps + 1 }, (_, i): V => {
+    const a = (i / F.neckSteps) * (Math.PI / 2);
+    return at(F.postBaseOut - F.neckBend * (1 - Math.cos(a)), 0, barY - F.neckBend * (1 - Math.sin(a)));
+  });
+  // Drawn in the layer that glows a little at night, so it stays gold after dark. That layer is never collided with, hence the second copy.
+  for (const m of [roofs.accent ??= emptyMesh(), roofs.solid ??= emptyMesh()]) {
+    tube(m, [at(F.postBaseOut, 0, F.postPadTop - 0.1), ...bend, at(0, 0, barY)], across, F.postR, F.goalPost);
+    tube(m, [at(0, -half - r, barY), at(0, half + r, barY)], [0, 1, 0], F.postR, F.goalPost);
+    for (const w of [-half, half]) tube(m, [at(0, w, barY), at(0, w, F.crossbarH + F.uprightH)], across, r, F.goalPost);
   }
+  // The pad runs down past the south apron and the taller north patio step, so it stands on either.
+  tube(roofs, [at(F.postBaseOut, 0, -F.postY0), at(F.postBaseOut, 0, F.postPadTop)], across, F.postPadR, F.postPad);
 }
 
 function addGrandstand(roofs: MeshData, grid: number, baseY: number, groundAt: (x: number, z: number) => number, side: "east" | "west"): void {

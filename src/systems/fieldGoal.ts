@@ -252,9 +252,9 @@ export class FieldGoal implements System {
     const longest = this.save.longestKickYd, record = `Streak ${this.streak}${longest ? `  ·  Longest ${longest} yards` : ""}`;
     const said = !teed && this.said.left > 0;
     this.events.emit("kickView", { view: {
-      needle: this.phase === "walk" ? 0 : this.needle, zone, live: this.phase === "aim",
+      needle: this.phase === "walk" ? 0 : this.needle, zone, meter: teed, live: this.phase === "aim",
       title: said ? this.said.title : yd, tone: said ? this.said.tone : teed && this.phase !== "back" && this.phase !== "aim" ? (inZone(this.needle, zone) ? "good" : "bad") : "",
-      text: this.phase === "walk" ? `${record}\n${said && this.said.record ? "New personal best!" : "Walk back for a longer kick"}` : record,
+      text: this.phase === "walk" ? `${record}  ·  ${said && this.said.record ? "New personal best!" : "Walk back for a longer kick"}` : record,
     } });
   }
 
