@@ -1,4 +1,5 @@
 import { CONFIG } from "../core/config";
+import { hyperState, isHyper } from "./hyperMaterial";
 import { DirectionalLight, ShaderMaterial, type Scene } from "@babylonjs/core";
 
 // The glass is batched in world coordinates. Trace the reflected sightline
@@ -35,6 +36,12 @@ uniform vec3 lightDirection;
 uniform float sun;
 uniform float uRealism;
 uniform vec2 fogRange;
+#ifdef HYPER
+uniform samplerCube hySky;
+vec3 lin(vec3 c) { return pow(max(c, 0.), vec3(2.2)); }
+#else
+vec3 lin(vec3 c) { return c; }
+#endif
 
 // Bounds in the drive's 6.7 degree grid, ordered east, elevation, north.
 vec3 grid(vec3 q) {
@@ -62,6 +69,12 @@ void main() {
     float day = clamp(length(horizon)*.83,.14,1.);
     vec3 sky = mix(horizon, horizon*vec3(.39,.66,.98)*mix(1., ${CONFIG.realism.glass.skyStrength.toFixed(2)}, uRealism),sqrt(max(0.,ray.y)));
     vec3 reflected = mix(vec3(.24,.28,.23)*day,sky,smoothstep(-.12,.025,ray.y));
+#ifdef HYPER
+    // The real sky with its clouds, in linear light, over a lawn lit by it.
+    vec3 above = textureLod(hySky,vec3(0.,1.,0.),6.).rgb;
+    sky = textureLod(hySky,vec3(ray.x,max(ray.y,0.),ray.z),.6).rgb;
+    reflected = mix(vec3(.1,.13,.06)*(above+sun),sky,smoothstep(-.1,.02,ray.y));
+#endif
 #ifndef SIMPLE_GLASS
     float nearest = 250.;
     vec3 o = grid(p), d = grid(ray);
@@ -78,11 +91,15 @@ void main() {
     block(o,inv,vec3(151.,0.,-905.),vec3(199.,21.,-766.),brick,nearest,reflected);
     block(o,inv,vec3(224.,0.,-910.),vec3(290.,27.,-808.),vec3(.67,.62,.57),nearest,reflected);
     block(o,inv,vec3(166.7,-2.,-205.),vec3(181.,9.,-146.),vec3(.36,.22,.18),nearest,reflected); // Divinity School wall, across from Garland's garden glass
-    if (nearest < 250.) reflected = mix(reflected*day,sky,.16);
+    if (nearest < 250.) reflected = mix(lin(reflected*day),sky,.16);
 #endif
     float glint = pow(max(dot(ray,lightDirection),0.),mix(180., ${CONFIG.realism.glass.glintPower.toFixed(2)}, uRealism)) * sun * mix(1., ${CONFIG.realism.glass.glintStrength.toFixed(2)}, uRealism);
     float calm = clamp(-bay.x,0.,.9); // opt-in quieter panes (Slab.mirror.calm)
+#ifdef HYPER
+    vec3 rgb = mix(lin(pane.rgb*day), reflected, (.3+.7*grazing)*(1.-calm)) + glint*8.*vec3(1.,.93,.79);
+#else
     vec3 rgb = mix(pane.rgb*day, reflected, (.61+.36*grazing)*(1.-calm)) + glint*vec3(1.,.93,.79);
+#endif
     // Average very thin MRB IV rails over the screen pixel. Analytic
     // coverage prevents broken and flickering edges from across Garland.
 #ifdef WEBGL2
@@ -94,22 +111,30 @@ void main() {
     vec2 width = vec2(.024,.051);
     vec2 lines = clamp((.5*(width+px)-edge)/px,vec2(0.),min(width/px,vec2(1.)));
     float rail = max(lines.x,lines.y) * step(.5,bay.x);
-    rgb = mix(rgb,vec3(.33,.40,.46)*day,rail);
+    rgb = mix(rgb,lin(vec3(.33,.40,.46)*day),rail);
     float fog = smoothstep(fogRange.x,fogRange.y,length(p-eye));
-    gl_FragColor = vec4(mix(rgb,horizon,fog),mix(mix(pane.a,.94,grazing),1.,rail));
+#ifdef HYPER
+    vec3 far = textureLod(hySky,normalize(vec3(sight.x,.03,sight.z)),3.).rgb;
+#else
+    vec3 far = horizon;
+#endif
+    gl_FragColor = vec4(mix(rgb,far,fog),mix(mix(pane.a,.94,grazing),1.,rail));
 }`;
 
 export function architecturalGlass(scene: Scene, simple = false): ShaderMaterial {
   const mat = new ShaderMaterial("architecturalGlass", scene, { vertexSource, fragmentSource }, {
     attributes: ["position", "normal", "color", "uv"],
     uniforms: ["worldViewProjection", "eye", "horizon", "lightDirection", "sun", "fogRange", "uRealism"],
-    defines: simple ? ["#define SIMPLE_GLASS"] : [],
+    samplers: ["hySky"],
+    defines: [...(simple ? ["#define SIMPLE_GLASS"] : []), ...(isHyper(scene) ? ["#define HYPER"] : [])],
     needAlphaBlending: true,
   });
   mat.backFaceCulling = false;
   mat.onBindObservable.add(() => {
     const effect = mat.getEffect(), camera = scene.activeCamera;
     if (!camera) return;
+    const env = hyperState()?.env;
+    if (env) effect.setTexture("hySky", env);
     effect.setFloat("uRealism", scene.metadata?.liveRealistic ? 1 : 0);
     effect.setVector3("eye", camera.globalPosition);
     effect.setColor3("horizon", scene.fogColor);

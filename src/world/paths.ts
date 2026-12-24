@@ -1,4 +1,4 @@
-import { tagSurface } from "./hyperMaterial";
+import { isHyper, tagSurface } from "./hyperMaterial";
 import { normalOf } from "./proceduralNormals";
 import { COMMONS_FITTED } from "../../shared/commonsWalks";
 import { COURT_WALKS, COURT_BENCHES } from "../../shared/warrenCourtFit";
@@ -248,7 +248,8 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
     for (const s of info ? stopBars(info.junctions) : []) put(stops, s.x, s.z, s);
     for (const u of info?.unpainted ?? []) put(unpainted, u[0], u[1], u);
     // The bridge supplies its own elevated deck and does not create a street-level crosswalk.
-    const visible = terrain ? paths.filter(path => !isPeabodyBridgeWay(path.id)) : paths;
+    const wet = isHyper(scene); // water.ts draws real water there, over the bare banks
+    const visible = terrain ? paths.filter(path => !isPeabodyBridgeWay(path.id) && !(wet && path.kind === "water")) : paths;
     fitted = visible.flatMap(fittedTerracePaths);
     const lines = fitted.map((p) => terrain && !p.area ? { ...p, points: densify(p.points, C.maxSegment) } : p);
     roads = fitted.filter(q => q.kind === "road" && !q.area);

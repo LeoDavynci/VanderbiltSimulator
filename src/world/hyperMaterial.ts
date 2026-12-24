@@ -13,7 +13,7 @@ const f = (v: number): string => v.toFixed(5);
 const v3 = (c: readonly number[]): string => `vec3(${c.map(f).join(",")})`;
 
 /** What every Hyper material shares. systems/hyperLight.ts writes it each frame. */
-export interface HyperState { arrays: SurfaceArrays; env: BaseTexture | null; sunDir: [number, number, number]; sun: [number, number, number]; sky: number; indoors: number; wet: number; rain: number; time: number; overcast: number }
+export interface HyperState { arrays: SurfaceArrays; env: BaseTexture | null; sunDir: [number, number, number]; sun: [number, number, number]; sky: number; indoors: number; wet: number; rain: number; time: number; overcast: number; wake: [number, number, number, number] }
 let state: HyperState | null = null;
 export const hyperState = (): HyperState | null => state;
 
@@ -54,7 +54,7 @@ vec3 hyLin(vec3 c) { return pow(max(c, 0.0), vec3(2.2)); }
 // The palettes were picked for a cartoon. Pull their greens and teals to the hues of real leaves and take the glow out of the rest.
 vec3 hyNatural(vec3 c, float strength) {
   float l = dot(c, vec3(0.3, 0.59, 0.11)), green = smoothstep(0.0, 0.14, c.g - c.r) * step(c.b, c.g + 0.06);
-  vec3 leaf = vec3(0.86, 1.0, 0.5) * l * 0.92;
+  vec3 leaf = vec3(0.86, 1.0, 0.57) * l * 0.92;
   c = mix(mix(vec3(l), c, 0.8), mix(leaf, c, 0.18), green);
   return mix(c, c * c * 0.9 + c * 0.12, strength);
 }
@@ -129,9 +129,9 @@ if (vColor.a >= 0.99) // only the wood
   vec4 hyN4 = hyTile(hyNormalMap, hyUv, hyLayer, hyPick, hyBlend[hyI], hyDx, hyDy);
   float hyWall = 1.0;
   #ifdef HY_MASKED
-  // The painter left a mark in alpha: 1 bare wall, about 0.6 trim, 0.2 glass.
-  hyWall = smoothstep(0.75, 0.95, hyMark);
-  float hyPane = 1.0 - smoothstep(0.3, 0.45, hyMark);
+  // facade.ts left a mark in alpha: 1 bare wall, 0.8 trim, 0.6 glass.
+  hyWall = smoothstep(0.86, 0.96, hyMark);
+  float hyPane = 1.0 - smoothstep(0.65, 0.75, hyMark);
   #endif
   vec3 hyDetail = hyC4.rgb * hyC4.rgb * 4.0; // over the scan's average, linear
   hyDetail = mix(vec3(dot(hyDetail, vec3(0.3333))), hyDetail, hyS.w);
@@ -140,7 +140,7 @@ if (vColor.a >= 0.99) // only the wood
   #ifdef HY_TINT
   baseColor.rgb = mix(baseColor.rgb, hyTint.rgb * vColorOr1, hyWall);
   #endif
-  baseColor.rgb = mix(vec3(dot(baseColor.rgb, vec3(0.3, 0.59, 0.11))), baseColor.rgb, 0.84); // paint box colors, a shade calmer
+  baseColor.rgb = mix(vec3(dot(baseColor.rgb, vec3(0.3, 0.59, 0.11))), baseColor.rgb, hyI == ${layerOf("brick")} ? 0.72 : 0.84); // paint box colors, a shade calmer
   baseColor.rgb *= pow(mix(vec3(1.0), hyDetail * hyMacro, hyWall), vec3(0.4545));
   vec2 hyXy = (hyN4.xy * 2.0 - 1.0) * hyS.y * hyWall;
   hyRough = clamp(hyN4.z + hyS.z, 0.04, 1.0);
@@ -185,7 +185,8 @@ const lighting = `
 #if defined(LIGHT0)
 {
   vec3 N = normalW, V = viewDirectionW, Ld = hySunDir.xyz;
-  vec3 hyAlbedo = hyLin(baseColor.rgb * diffuseColor) * 0.86; // nothing outdoors is pure white
+  vec3 hyAlbedo = hyLin(baseColor.rgb * diffuseColor);
+  hyAlbedo /= 1.0 + 0.75 * hyAlbedo; // nothing outdoors is pure white, fresh concrete is about half
   float nv = max(abs(dot(N, V)), 1e-3), nl = dot(N, Ld), rough = clamp(hyRough, 0.03, 1.0);
   // Normals that change within a pixel would sparkle, so they widen the highlight instead.
   vec3 hyVar = fwidth(N); rough = min(1.0, sqrt(rough * rough + min(0.18, dot(hyVar, hyVar) * 0.5)));
@@ -329,7 +330,7 @@ export const hyperPlugin = (mat: StandardMaterial): HyperPlugin | null => mat.pl
 
 /** Every StandardMaterial made from here on gets the Hyper shader. Call before the world builds its materials. */
 export function installHyper(arrays: SurfaceArrays): HyperState {
-  const shared: HyperState = { arrays, env: null, sunDir: [0, 1, 0], sun: [0, 0, 0], sky: L.sky, indoors: 0, wet: 0, rain: 0, time: 0, overcast: 0 };
+  const shared: HyperState = { arrays, env: null, sunDir: [0, 1, 0], sun: [0, 0, 0], sky: L.sky, indoors: 0, wet: 0, rain: 0, time: 0, overcast: 0, wake: [0, 0, 0, 0] };
   state = shared;
   RegisterMaterialPlugin("Hyper", (mat) => (mat instanceof StandardMaterial ? new HyperPlugin(mat, shared) : null));
   return shared;

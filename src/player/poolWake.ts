@@ -1,13 +1,16 @@
 import { Color3, MeshBuilder, Vector3, type LinesMesh, type Scene } from "@babylonjs/core";
+import { hyperState } from "../world/hyperMaterial";
 import { waterY } from "../../shared/villagePool";
 
 // Broken wave crests travel out from each shoulder and trail the swimmer.
 export class PoolWake {
   private mesh?: LinesMesh;
   private lines = Array.from({ length: 8 }, () => Array.from({ length: 9 }, () => new Vector3()));
-  hide() { this.mesh?.setEnabled(false); }
+  hide() { const hyper = hyperState(); if (hyper) hyper.wake[2] = 0; this.mesh?.setEnabled(false); }
 
   update(scene: Scene, x: number, z: number, yaw: number, depth: number, phase: number, speed: number) {
+    const hyper = hyperState(); // the Hyper water shader draws the rings itself
+    if (hyper) { hyper.wake = [x, z, depth, phase]; return; }
     if (!depth) return this.hide();
     this.lines.forEach((line,i) => {
       const side = i%2 ? 1 : -1;

@@ -5,6 +5,7 @@ import { paintCourtBrick } from "./warrenBrick";
 import { CONFIG } from "../core/config";
 
 import { drawGarlandMasonry } from "./garlandMasonry";
+import { hyperPlugin, isHyper } from "./hyperMaterial";
 import { facadeId, isUniformBrick, masonryTexture, wallPalette, type FacadeKey, type WallKind, type WindowStyle } from "./facadeKeys";
 export { facadeId, facadeKey, isUniformBrick, masonryTexture, wallPalette, type FacadeKey, type TrimKind, type WallKind, type WindowStyle } from "./facadeKeys";
 
@@ -572,10 +573,11 @@ function drawCustomCell(ctx: CanvasRenderingContext2D, k: FacadeKey, ox: number,
 }
 
 /** Draw one tile: tileBays by tileBays cells, each one window bay on one floor (bayWidth by floorHeight meters). */
+const wallRng = (k: FacadeKey): (() => number) => rng(k.wall.length * 977 + k.trim.length * 131);
 function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles: BayStyle[], flat: boolean): void {
   const trim = F.palette.trim[k.trim];
   const n = F.tileBays, cell = size / n;
-  drawWall(ctx, k, size, rng(k.wall.length * 977 + k.trim.length * 131), flat);
+  drawWall(ctx, k, size, wallRng(k), flat);
   if (k.style === "none") return;
   if (k.style === "pierced") { // opt-in: dark square holes in the brick, a lighter brick lip under each and a shadow down one side
     const pal = wallPalette(k.wall);
@@ -772,6 +774,18 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
 }
 
 /** One lit material per facade kind, created on first use. */
+/** Hyper: writes what each pixel is into alpha (1 bare wall, 0.8 trim, 0.6 glass), found by painting the bare wall again and comparing. */
+function markFacade(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number): void {
+  const bare = new OffscreenCanvas(size, size).getContext("2d", { willReadFrequently: true })!;
+  drawWall(bare as unknown as CanvasRenderingContext2D, k, size, wallRng(k), false);
+  const wall = bare.getImageData(0, 0, size, size).data, image = ctx.getImageData(0, 0, size, size), px = image.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i]!, g = px[i + 1]!, b = px[i + 2]!, off = Math.abs(r - wall[i]!) + Math.abs(g - wall[i + 1]!) + Math.abs(b - wall[i + 2]!);
+    if (off > 14) px[i + 3] = 0.3 * r + 0.59 * g + 0.11 * b < 115 ? 153 : 204;
+  }
+  ctx.putImageData(image, 0, 0);
+}
+
 export class FacadeMaterials {
   private cache = new Map<string, StandardMaterial>();
   private uniformTexCache = new Map<string, DynamicTexture>();
@@ -790,6 +804,7 @@ export class FacadeMaterials {
     const styles = masonry || k.style === "none" ? [] : bayStyles(baySeed(id));
     if (k.wall === "stadium_glass" || k.wall === "stadium_charcoal" || k.wall === "cat_glass" || k.wall === "cat_tower" || k.wall === "wesley_garage" || k.wall === "kimpton_glass" || k.wall === "we2525_stone" || k.wall === "adelicia_glass") for (const s of styles) { s.blind = 0; s.curtain = false; s.dark = false; }
     const scaleKey = `${uScale}:${vScale}`;
+    const painted = isHyper(this.scene) && !uniform && !masonry && k.wall !== "brick_warren"; // has windows and trim to tell apart from the bare wall
     let tex = plainUniform ? this.uniformTexCache.get(scaleKey) : undefined;
     if (!tex) {
       tex = new DynamicTexture(plainUniform ? `facade_uniform_brick_${scaleKey}` : `facade_${id}`, size, this.scene, true);
@@ -802,6 +817,7 @@ export class FacadeMaterials {
       tex.uScale = uScale;
       tex.vScale = vScale;
       tex.anisotropicFilteringLevel = (this.scene.metadata as { maxAnisotropy?: number } | null)?.maxAnisotropy ?? 8;
+      if (painted) markFacade(ctx, k, size);
       if (plainUniform || (!masonry && k.style !== "none")) {
         makeNormal(tex, CONFIG.realism.textures.brickBumpLevel, uniform || k.wall.startsWith("brick"));
       }
@@ -811,6 +827,7 @@ export class FacadeMaterials {
     m = new StandardMaterial(`facadeMat_${id}`, this.scene);
     m.diffuseTexture = tex;
     m.bumpTexture = normalOf(tex);
+    hyperPlugin(m)?.paintedWall(wallPalette(k.wall).base, painted);
     m.specularColor = new Color3(0.05, 0.05, 0.05);
     this.cache.set(id, m);
     if (k.wall === "brick_warren" && !uniform && !isLite(this.scene) && this.scene.getEngine().getCaps().standardDerivatives) {

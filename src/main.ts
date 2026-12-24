@@ -48,6 +48,7 @@ import { Screenshot } from "./systems/screenshot";
 import { Snowballs } from "./systems/snowballs";
 import { MeteorSandbox } from "./systems/meteorSandbox";
 import { HyperLight } from "./systems/hyperLight";
+import { HyperWater } from "./world/water";
 import { installHyper } from "./world/hyperMaterial";
 import { neutralArrays } from "./world/surfaceArrays";
 import { shadowCascadeConfig, STYLES, type Style } from "./systems/realismMath";
@@ -701,6 +702,7 @@ async function prepareWorld(): Promise<void> {
     game.add(betaGateController(scene, colliders, heightAt, () => walker.body.position));
     buildPeabodyBridge(scene, heightAt);
   }
+  if (hyperState) game.add(new HyperWater(scene, hyperState, groundAt));
   if (import.meta.env.DEV) Object.assign(window, { heightAt: groundAt }); // screenshot cameras sit relative to ground
   const warm = resumeOn ? usableSpot(save.position) : null; // load the area around where this browser last stood; the exact spot is found on PLAY
   const start = warm ?? arrival;

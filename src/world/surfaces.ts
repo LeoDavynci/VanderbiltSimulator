@@ -10,7 +10,7 @@ type Rgb = readonly number[];
 
 /** What a named color stands for, first match wins. The names are the tones in CONFIG and shared/, such as calhounBrick or bensonSlate. */
 const BY_NAME: readonly (readonly [RegExp, SurfaceName])[] = [
-  [/glass|pane|curtain|window|screen|mirror/i, "glass"],
+  [/pool|water|glass|pane|curtain|window|screen|mirror/i, "glass"],
   [/brick|clinker/i, "brick"],
   [/slate|shingle|mansard|hip|spire/i, "slate"],
   [/copper|verdigris|metal|tin\b|tin$|bronze|iron|steel|silver|aluminium|mullion|frame|rail|pole|grate|gold|ridge|lamp/i, "metal"],

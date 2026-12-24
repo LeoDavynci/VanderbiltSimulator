@@ -31,6 +31,7 @@ export { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js"
 export type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
 export type { BaseTexture } from "@babylonjs/core/Materials/Textures/baseTexture.js";
 export { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
+export { Plane } from "@babylonjs/core/Maths/math.plane.js";
 export { MirrorTexture } from "@babylonjs/core/Materials/Textures/mirrorTexture.js";
 export { RawTexture2DArray } from "@babylonjs/core/Materials/Textures/rawTexture2DArray.js";
 export { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
