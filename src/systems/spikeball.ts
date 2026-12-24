@@ -1,4 +1,4 @@
-// Spikeball at its ring on Alumni Lawn: four people are always at it, and E in the ring takes the place of one of them, 2 on 2.
+// Spikeball at its rings around campus and in Centennial Park: four people are always at each, and E in a ring takes the place of one of them, 2 on 2.
 // The rules are in src/sim/spikeballSim.ts, the bodies in src/player/spikeballPose.ts. Local only: nothing here is networked.
 import type { Scene, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
@@ -19,14 +19,48 @@ import { isTouchDevice } from "../ui/touch";
 import { SpikeballProps } from "../world/spikeballProps";
 import { levelAt, PeopleRenderer } from "./peopleRenderer";
 
-const S = CONFIG.spikeball, SPOT = CONFIG.sportSpots.spikeball;
+const S = CONFIG.spikeball, { ring: RING, spots: SPOTS } = CONFIG.sportSpots.spikeball;
 const WON: Record<Why, string> = { down: "They never got to it", short: "They never got it back to the net", rim: "They hit the rim", double: "It hit the net twice", faults: "Two bad serves" };
 const LOST: Record<Why, string> = { down: "It found the grass", short: "It never got back to the net", rim: "Off the rim", double: "It hit the net twice", faults: "Two bad serves" };
 
 /** What the game needs to know about the world. */
 export interface SpikeballWorld { heightAt: (x: number, z: number) => number; allowed: () => boolean }
 
+/** The bodies of everyone at every ring: one rig to pose them and one set of instanced shapes, so another game costs hardly any draw calls. */
+interface Crew { looks: Look[]; rig: Avatar; nodes: TransformNode[]; people: PeopleRenderer }
+
 export class Spikeball implements System {
+  readonly courts: readonly Court[];
+  private crew: Crew | null = null; // built the first time someone comes near a ring
+
+  constructor(private scene: Scene, events: EventBus, input: Input, walker: Walker, world: SpikeballWorld, rnd: () => number = Math.random) {
+    this.courts = SPOTS.map((spot, n) => new Court(spot, n * 4, () => (this.crew ??= this.build()), scene, events, input, walker, world, rnd));
+    events.on("modeStarted", ({ kind }) => { if (kind !== "spikeball") for (const c of this.courts) c.leave(kind !== "tag"); }); // tag has already set its own on foot rule
+  }
+
+  get playing(): boolean { return this.courts.some((c) => c.playing); }
+
+  /** Only the nets are solid: people running about would shove whoever comes to join back out of the ring. */
+  netSource = (visit: (c: Circle) => void): void => { for (const c of this.courts) c.netSource(visit); };
+
+  update(dt: number): void {
+    let drawn = false;
+    for (const c of this.courts) drawn = c.update(dt) || drawn;
+    if (drawn) this.crew!.people.flush();
+  }
+
+  private build(): Crew {
+    const rng = mulberry32(S.looksSeed), deck = new Map<string, number[]>();
+    const looks = Array.from({ length: SPOTS.length * 4 }, (_, i): Look => ({ ...randomLook(rng, deck), bag: 0, cup: 0, scarf: 0, headphones: 0, bottom: 1, top: 0, cloth: i % 4 < 2 ? 6 : 2 })); // gold against black, dressed to run around
+    const rig = new Avatar(this.scene, undefined, false);
+    return { looks, rig, nodes: rig.root.getDescendants(false) as TransformNode[], people: new PeopleRenderer(this.scene, looks, () => false) };
+  }
+
+  dispose(): void { for (const c of this.courts) c.dispose(); this.crew?.people.dispose(); this.crew?.rig.dispose(); }
+}
+
+/** One net and the four around it. first: where its people start in the crew. */
+class Court {
   private readonly sim: SpikeballSim;
   private me = -1; // which of the four the player is, -1 when watching
   private charge = -1; // 0..1 while a serve is held
@@ -38,34 +72,34 @@ export class Spikeball implements System {
   private readonly own = new SpikeballBody(false);
   private readonly theirs = Array.from({ length: 4 }, () => new SpikeballBody(true));
   private readonly phase = new Float32Array(4);
-  private readonly styles = Array.from({ length: 4 }, (_, i) => gaitStyle(i + S.looksSeed));
-  private readonly solid: Circle = { x: SPOT.x, z: SPOT.z, r: S.netR, y0: 0, h: S.solidH };
-  private people: PeopleRenderer | null = null; // built the first time someone comes near
-  private looks: Look[] = [];
-  private rig!: Avatar;
-  private nodes: TransformNode[] = [];
-  private props!: SpikeballProps;
+  private readonly styles: ReturnType<typeof gaitStyle>[];
+  private readonly solid: Circle;
+  private crew!: Crew;
+  private props: SpikeballProps | null = null; // built the first time someone comes near
 
-  constructor(private scene: Scene, private events: EventBus, private input: Input, private walker: Walker, private world: SpikeballWorld, rnd: () => number = Math.random) {
+  constructor(private spot: { x: number; z: number }, private first: number, private meet: () => Crew, private scene: Scene, private events: EventBus, private input: Input, private walker: Walker, private world: SpikeballWorld, rnd: () => number) {
     this.sim = new SpikeballSim(rnd);
-    events.on("modeStarted", ({ kind }) => { if (kind !== "spikeball") this.leave(kind !== "tag"); }); // tag has already set its own on foot rule
+    this.styles = Array.from({ length: 4 }, (_, i) => gaitStyle(first + i + S.looksSeed));
+    this.solid = { x: spot.x, z: spot.z, r: S.netR, y0: 0, h: S.solidH };
   }
 
   get playing(): boolean { return this.me >= 0; }
   /** For reports and screenshot scripts. */
   get state(): SpikeballSim { return this.sim; }
 
-  /** Only the net is solid: people running about would shove whoever comes to join back out of the ring. */
-  netSource = (visit: (c: Circle) => void): void => { if (this.near) { this.solid.y0 = this.world.heightAt(SPOT.x, SPOT.z); visit(this.solid); } };
+  netSource(visit: (c: Circle) => void): void { if (this.near) { this.solid.y0 = this.world.heightAt(this.spot.x, this.spot.z); visit(this.solid); } }
 
-  update(dt: number): void {
+  /** Whether its people changed, so the crew has to be sent to the GPU again. */
+  update(dt: number): boolean {
     this.time += dt;
-    const p = this.walker.pose, near = !this.walker.indoors && Math.hypot(p.x - SPOT.x, p.z - SPOT.z) < S.drawM;
+    const p = this.walker.pose, near = !this.walker.indoors && Math.hypot(p.x - this.spot.x, p.z - this.spot.z) < S.drawM;
     if (!near && this.me < 0) { // nobody is there to see it
-      if (this.near) { this.near = false; this.setPrompt(""); this.props.show(false); for (let i = 0; i < 4; i++) this.people!.hide(i); this.people!.flush(); }
-      return;
+      if (!this.near) return false;
+      this.near = false; this.setPrompt(""); this.props!.show(false);
+      for (let i = 0; i < 4; i++) this.crew.people.hide(this.first + i);
+      return true;
     }
-    if (!this.near) { this.near = true; this.build(); this.props.show(true); }
+    if (!this.near) { this.near = true; this.crew = this.meet(); (this.props ??= new SpikeballProps(this.scene)).show(true); }
     if (this.me >= 0) this.play(dt); else this.offer();
     this.sim.step(dt);
     this.cheer = [Math.max(0, this.cheer[0] - dt), Math.max(0, this.cheer[1] - dt)];
@@ -73,22 +107,13 @@ export class Spikeball implements System {
     if (this.me >= 0) this.pose(dt);
     this.draw(dt);
     if (this.me >= 0) this.show();
-  }
-
-  private build(): void {
-    if (this.people) return;
-    const rng = mulberry32(S.looksSeed), deck = new Map<string, number[]>();
-    this.looks = Array.from({ length: 4 }, (_, i) => ({ ...randomLook(rng, deck), bag: 0, cup: 0, scarf: 0, headphones: 0, bottom: 1, top: 0, cloth: i < 2 ? 6 : 2 })); // gold against black, dressed to run around
-    this.rig = new Avatar(this.scene, undefined, false);
-    this.nodes = this.rig.root.getDescendants(false) as TransformNode[];
-    this.people = new PeopleRenderer(this.scene, this.looks, () => false);
-    this.props = new SpikeballProps(this.scene);
+    return true;
   }
 
   private setPrompt(text: string): void { if (text !== this.prompt) { this.prompt = text; this.events.emit("activityPrompt", { text }); } }
 
   private offer(): void {
-    const p = this.walker.pose, x = p.x - SPOT.x, z = p.z - SPOT.z, here = this.world.allowed() && Math.hypot(x, z) < SPOT.ring.radius + S.joinM;
+    const p = this.walker.pose, x = p.x - this.spot.x, z = p.z - this.spot.z, here = Math.hypot(x, z) < RING.radius + S.joinM && this.world.allowed();
     this.setPrompt(here ? "Play spikeball" : "");
     if (!here || !this.input.pressed(S.joinKey)) return;
     this.setPrompt("");
@@ -103,7 +128,7 @@ export class Spikeball implements System {
   }
 
   /** Out of the game. The one whose place it was comes back on. mine: put back the walking rules this system set. */
-  private leave(mine = true): void {
+  leave(mine = true): void {
     if (this.me < 0) return;
     const p = this.sim.players[this.me]!, w = this.walker;
     this.me = -1;
@@ -112,7 +137,7 @@ export class Spikeball implements System {
     if (mine) w.onFootOnly = false;
     w.mouseSwingBlocked = false;
     w.ballAct = w.drive = w.gaze = null;
-    this.props.ring.setEnabled(false);
+    this.props!.ring.setEnabled(false);
     this.events.emit("volleyView", { view: null });
   }
 
@@ -124,7 +149,7 @@ export class Spikeball implements System {
 
   /** Where the player is, their hits and serves, and the step into the ball. */
   private play(dt: number): void {
-    const w = this.walker, I = this.input, sim = this.sim, p = w.pose, x = p.x - SPOT.x, z = p.z - SPOT.z, r = Math.hypot(x, z);
+    const w = this.walker, I = this.input, sim = this.sim, p = w.pose, x = p.x - this.spot.x, z = p.z - this.spot.z, r = Math.hypot(x, z);
     if (I.pressed(S.leaveKey) || r > S.leaveM || w.indoors || w.riding || w.seated || w.flying || w.squirrel) {
       this.leave();
       this.events.emit("toast", { title: "You left the game", body: "They found a replacement before you put your shoes on." });
@@ -148,7 +173,7 @@ export class Spikeball implements System {
 
   /** The player's own body: down to the ball, a step into it, and the hands on it. */
   private pose(dt: number): void {
-    const w = this.walker, sim = this.sim, me = sim.players[this.me]!, s = me.stroke, p = w.pose, t = s ? sim.time - s.at : 0, speed = w.motion.hs, serving = sim.server === this.me;
+    const SPOT = this.spot, w = this.walker, sim = this.sim, me = sim.players[this.me]!, s = me.stroke, p = w.pose, t = s ? sim.time - s.at : 0, speed = w.motion.hs, serving = sim.server === this.me;
     const holding = serving && (sim.phase === "serve" || (sim.phase === "toss" && t < -S.serve.tossSec * 0.6)), first = w.avatarView.handPos(1) === null;
     let face: number | null = speed < 1.2 && sim.phase !== "dead" ? Math.atan2(SPOT.x - p.x, SPOT.z - p.z) : null;
     if (s && t < 0.2) {
@@ -178,7 +203,7 @@ export class Spikeball implements System {
 
   /** What just happened: thumps, calls, points and the final score. */
   private hear(): void {
-    const sim = this.sim, team: Team | null = this.me < 0 ? null : sim.players[this.me]!.team, at = { x: SPOT.x + sim.ball.x, z: SPOT.z + sim.ball.z };
+    const sim = this.sim, team: Team | null = this.me < 0 ? null : sim.players[this.me]!.team, at = { x: this.spot.x + sim.ball.x, z: this.spot.z + sim.ball.z };
     for (const e of sim.drain()) {
       if (e.kind === "touch") this.events.emit("ballHit", { ...at, hard: e.touch === "smash" ? 0.9 : e.touch === "serve" ? 0.6 : 0.25 });
       else if (e.kind === "net") this.events.emit("ballHit", { ...at, hard: 0.3 + 0.5 * e.hard });
@@ -195,9 +220,8 @@ export class Spikeball implements System {
   }
 
   private draw(dt: number): void {
-    const P = this.props, sim = this.sim, H = this.world.heightAt, b = sim.ball, eye = this.scene.activeCamera?.globalPosition ?? this.walker.pose;
+    const SPOT = this.spot, P = this.props!, sim = this.sim, H = this.world.heightAt, b = sim.ball, eye = this.scene.activeCamera?.globalPosition ?? this.walker.pose;
     sim.players.forEach((_, i) => this.person(i, eye, dt));
-    this.people!.flush();
     P.net.position.set(SPOT.x, H(SPOT.x, SPOT.z), SPOT.z);
     const x = SPOT.x + b.x, z = SPOT.z + b.z, ground = H(x, z), lift = CONFIG.lawnGames.props.lift;
     P.ball.position.set(x, ground + b.h, z);
@@ -211,7 +235,8 @@ export class Spikeball implements System {
   }
 
   private person(i: number, eye: { x: number; z: number }, dt: number): void {
-    const sim = this.sim, p = sim.players[i]!, out = i === this.me, rig = this.rig, style = this.styles[i]!, scale = heightScale(this.looks[i]!), body = this.theirs[i]!; // out: the player is on in their place
+    const SPOT = this.spot, { rig, people, looks, nodes } = this.crew, id = this.first + i;
+    const sim = this.sim, p = sim.players[i]!, out = i === this.me, style = this.styles[i]!, scale = heightScale(looks[id]!), body = this.theirs[i]!; // out: the player is on in their place
     const at = out ? this.bench(sim.post(i)) : p, x = SPOT.x + at.x, z = SPOT.z + at.z, ground = this.world.heightAt(x, z), yaw = out ? Math.atan2(sim.ball.x - at.x, sim.ball.z - at.z) : p.yaw;
     const speed = out || p.speed < 0.08 ? 0 : p.speed, stride = strideLen(speed, style.stride), s = out ? null : p.stroke, t = s ? sim.time - s.at : 0;
     const holding = !out && sim.server === i && (sim.phase === "serve" || (sim.phase === "toss" && t < -S.serve.tossSec * 0.6));
@@ -222,9 +247,9 @@ export class Spikeball implements System {
     rig.apply(body.pose(avatarPose({ mode: "walk", speed, grounded: true, vy: 0, slide: false, ride: null, phase: this.phase[i]!, time: this.time + i, climbT: 0, stride, scale, style, seed: i, hands: this.cheer[p.team] > 0 && !s && !holding ? "wave" : null })));
     body.hands(rig, { x: SPOT.x, y: 0, z: SPOT.z }, ground, holding ? { x: SPOT.x + sim.ball.x, y: ground + sim.ball.h, z: SPOT.z + sim.ball.z } : null, yaw);
     rig.root.computeWorldMatrix(true);
-    for (const node of this.nodes) node.computeWorldMatrix(true);
-    this.people!.write(i, levelAt(Math.hypot(x - eye.x, z - eye.z), this.people!.level(i)), rig, { phone: false, umbrella: false });
+    for (const node of nodes) node.computeWorldMatrix(true);
+    people.write(id, levelAt(Math.hypot(x - eye.x, z - eye.z), people.level(id)), rig, { phone: false, umbrella: false });
   }
 
-  dispose(): void { this.leave(); if (this.people) { this.people.dispose(); this.rig.dispose(); this.props.dispose(); } }
+  dispose(): void { this.leave(); this.props?.dispose(); }
 }

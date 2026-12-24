@@ -109,7 +109,7 @@ function playSpots(): Record<"kick" | "basketball" | "disc" | "spikeball" | "fri
     kick: { ...kick, yaw: goalYaw(ENDS[0]!) },
     basketball: { x: hoop.x + Math.sin(hoop.yaw) * 8, z: hoop.z + Math.cos(hoop.yaw) * 8, yaw: hoop.yaw + Math.PI },
     disc: { x: CONFIG.discGolf.venues[0]!.x, z: CONFIG.discGolf.venues[0]!.z - 4, yaw: 0 },
-    spikeball: { x: CONFIG.sportSpots.spikeball.x, z: CONFIG.sportSpots.spikeball.z - 5, yaw: 0 },
+    spikeball: { x: CONFIG.sportSpots.spikeball.spots[0]!.x, z: CONFIG.sportSpots.spikeball.spots[0]!.z - 5, yaw: 0 },
     frisbee: { x: CONFIG.sportSpots.frisbee.x, z: CONFIG.sportSpots.frisbee.z - 4, yaw: 0 },
   };
 }
@@ -138,7 +138,7 @@ export function newsSteps(k: GuideKeys, touch = false): readonly GuideStep[] { /
     },
     {
       id: "spikeball", title: "Spikeball", color: color.spikeball, play: spots.spikeball,
-      body: [`${map} and look for the {pink ring} on Peabody Esplanade.`, `Walk into the ring and ${use} to join a 2 on 2. Three touches, then back onto the net. ${touch ? "Hold [HIT] to serve, tap it to hit" : "Hold [Click] to serve, click to hit"}.${stop}`],
+      body: [`${map} and look for the {pink rings}, from Library Lawn to the Commons, with the most in Centennial Park.`, `Walk into a ring and ${use} to join a 2 on 2. Three touches, then back onto the net. ${touch ? "Hold [HIT] to serve, tap it to hit" : "Hold [Click] to serve, click to hit"}.${stop}`],
       figures: photos("spikeball", "Smashing it onto the net", "Popping it up for your partner"),
     },
     {

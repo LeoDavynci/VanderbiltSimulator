@@ -15,5 +15,5 @@ export const SPORT_MARKS: readonly { name: "Field goals" | "Disc golf" | "Basket
   }),
   ...VOLLEY_RINGS.map(({ x, z }) => ({ name: "Volleyball" as const, x, z, color: CONFIG.ui.sportColors.volleyball })),
   { name: "Frisbee catch", x: CONFIG.sportSpots.frisbee.x, z: CONFIG.sportSpots.frisbee.z, color: CONFIG.ui.sportColors.frisbee },
-  { name: "Spikeball", x: CONFIG.sportSpots.spikeball.x, z: CONFIG.sportSpots.spikeball.z, color: CONFIG.ui.sportColors.spikeball },
+  ...CONFIG.sportSpots.spikeball.spots.map(({ x, z }) => ({ name: "Spikeball" as const, x, z, color: CONFIG.ui.sportColors.spikeball })),
 ];

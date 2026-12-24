@@ -56,7 +56,7 @@ export function pickSides(venue: Venue, rnd: () => number, busy: string | null =
 
 const KEEP: readonly { x: number; z: number; r: number }[] = [
   { ...CONFIG.frisbeeCatch.mid, r: CONFIG.frisbeeCatch.clearM },
-  { x: CONFIG.sportSpots.spikeball.x, z: CONFIG.sportSpots.spikeball.z, r: CONFIG.spikeball.clearM }, // the spikeball ring
+  ...CONFIG.sportSpots.spikeball.spots.map(({ x, z }) => ({ x, z, r: CONFIG.spikeball.clearM })), // the spikeball rings
   ...VENUES.flatMap((v) => (["court", ...SIDE_KINDS] as const).flatMap((k) => { const s = v[k]; return s ? [{ x: s[0], z: s[1], r: G.clear[k] }] : []; })),
 ];
 /** Grass a game may use, which picnics and lawn chairs leave free. */

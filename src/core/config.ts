@@ -2129,8 +2129,19 @@ export const CONFIG = {
     volleyball: { x: -84, z: -117, courtYaw: 250, ring: { color: [1, 1, 1], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } }, // south end of Alumni Lawn. courtYaw: degrees the ring looks over its court
     // Frisbee catch with whoever is around.
     frisbee: { x: -150, z: -20, ring: { color: [0.36, 0.48, 1], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } }, // open grass north west of Alumni Lawn
-    // Roundnet.
-    spikeball: { x: 362, z: -653, ring: { color: [1, 0.31, 0.85], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } }, // Peabody Esplanade, a lawn with no other ring on it
+    // Roundnet: a game at every spot. The how-to-play page starts at the first.
+    spikeball: { ring: { color: [1, 0.31, 0.85], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 }, spots: [
+      { x: 100, z: -262 }, // Library Lawn, Garland side
+      { x: 370, z: -656 }, // Peabody Esplanade, by Payne
+      { x: 452, z: -700 }, // by the Commons Center
+      { x: 300, z: -828 }, // by West House
+      { x: -192, z: -368 }, // by Vaughn House
+      { x: -142, z: -448 }, // by the University Club
+      { x: -316, z: -272 }, // Greek Row, by Alpha Chi Omega
+      { x: -852, z: -44 }, { x: -830, z: -44 }, { x: -872, z: 52 }, { x: -852, z: 52 }, // Centennial Park, both ends of the Great Lawn
+      { x: -740, z: 20 }, // Centennial Park, by the bandshell
+      { x: -760, z: -100 }, // Centennial Park, by Musicians Corner
+    ] },
   },
   // Frisbee catch (src/systems/frisbeeCatch.ts), at sportSpots.frisbee with disc golf's disc and throw. mid, radius: the circle they stand in, the ring being the player's place in it. people: how many of them, at random.
   // drawM: they are there this near. leaveM: this far from the middle ends it. strength: full power as a share of disc golf's, which would clear the lawn.
