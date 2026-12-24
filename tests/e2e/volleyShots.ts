@@ -1,5 +1,5 @@
 // Contact sheets of the volleyball animations: steps the real game a sixtieth at a time and films each kind of touch from the side.
-// Run: ./node_modules/.bin/tsx tests/e2e/volleyShots.ts <out dir> [npc|front|me|spawn|trace]... (QUICK=1: only spikes for me)
+// Run: ./node_modules/.bin/tsx tests/e2e/volleyShots.ts <out dir> [npc|front|me|rings|spawn|trace]... (QUICK=1: only spikes for me)
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { openGame } from "./openGame";
@@ -106,7 +106,7 @@ try {
       await page.evaluate(() => { // through the ring, as a player would
         const w = window as any, L = w.lawnGames;
         L.drop(); w.walker.placeAt(-84, w.heightAt(-84, -117), -117, 0); w.vs.step(false); w.vs.step(false);
-        const f = L.ringAt.court; w.walker.setFixedView({ pos: [-74, w.heightAt(-74, -110) + 4, -110], target: [f[0], w.heightAt(f[0], f[1]) + 1, f[1]] });
+        const f = [-92, -120]; w.walker.setFixedView({ pos: [-74, w.heightAt(-74, -110) + 4, -110], target: [f[0], w.heightAt(f[0], f[1]) + 1, f[1]] });
       });
       const shot = async (name: string, n: number): Promise<void> => { save(name, await page.evaluate((k) => { const w = window as any; for (let i = 0; i < k; i++) w.vs.step(i === k - 1); return w.game.engine.getRenderingCanvas().toDataURL("image/jpeg", 0.85); }, n)); };
       await shot("ring", 30);
@@ -135,6 +135,17 @@ try {
         }
         return log.join("\n");
       }));
+    }
+    if (s === "rings") for (const m of await page.evaluate(async () => (await import("/src/props/lawnVenues.ts" as string)).VOLLEY_RINGS.map((r: any) => ({ x: r.x, z: r.z, name: r.venue.name })))) {
+      await page.evaluate(({ x, z }) => { const w = window as any; w.lawnGames.drop(); w.walker.setFixedView(null); w.walker.placeAt(x, w.heightAt(x, z), z, 0); w.game.start(); }, m); // the real loop, so the area loads
+      await page.waitForTimeout(5000);
+      const got = await page.evaluate(() => {
+        const w = window as any, L = w.lawnGames, before = L.prompt; w.game.engine.stopRenderLoop(); L.input.taps.add("KeyE"); for (let i = 0; i < 50; i++) w.vs.step(false);
+        const p = w.walker.pose, f = L.now?.frame, hs = f ? [-6, 0, 6].flatMap((u) => [-10, 0, 10].map((v) => w.heightAt(f.x + f.cos * u + f.sin * v, f.z - f.sin * u + f.cos * v))) : [];
+        if (f) { const at = (u: number, v: number, h: number): number[] => { const x = f.x + f.cos * u + f.sin * v, z = f.z - f.sin * u + f.cos * v; return [x, w.heightAt(x, z) + h, z]; }; w.walker.setFixedView({ pos: at(9, -13, 9), target: at(0, 0, 0) }); }
+        w.vs.step(true); return { before, state: L.state, venue: L.now?.venue.name, fall: (Math.max(...hs) - Math.min(...hs)).toFixed(2), y: p.y.toFixed(1), url: w.game.engine.getRenderingCanvas().toDataURL("image/jpeg", 0.8) };
+      });
+      const { url, ...rest } = got; console.log(m.name, JSON.stringify(rest)); save(`ring ${m.name}`, url);
     }
     if (s === "spawn") { // matches that turn up by themselves, and joining one
       console.log(await page.evaluate(() => {

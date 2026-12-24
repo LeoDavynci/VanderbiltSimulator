@@ -14,7 +14,7 @@ import { swingSpan, type VolleyAct } from "../player/volleyPose";
 import type { Walker } from "../player/walker";
 import { mulberry32 } from "../props/ambientMath";
 import type { Circle } from "../props/colliders";
-import { frameAt, goodWeather, nearestVenue, pickSides, randomVenue, ringVenue, SIDE_KINDS, toLocal, toWorld, type Frame, type Sky, type Venue } from "../props/lawnVenues";
+import { frameAt, goodWeather, nearestVenue, pickSides, randomVenue, SIDE_KINDS, toLocal, toWorld, VOLLEY_RINGS, type Frame, type Sky, type Venue } from "../props/lawnVenues";
 import { makeSideGame, type Lawnie, type SideGame, type SideKind } from "../sim/lawnPlay";
 import { sideSign, VolleySim, type Aim, type Side } from "../sim/volleySim";
 import { autoAim, ballGaze, camShare, netGaze, volleyView, type VolleyNow } from "../sim/volleyView";
@@ -33,7 +33,7 @@ export interface LawnWorld { heightAt: (x: number, z: number) => number; sky: ()
 interface SideRun { game: SideGame; venue: string; frame: Frame; first: number; spin: number; last: { x: number; z: number }; yaw: number }
 /** Whoever the player replaced, on the way to the side of the court or waiting there. */
 interface Sub { u: number; v: number; yaw: number; speed: number }
-interface Session { venue: Venue; frame: Frame; sim: VolleySim; sides: SideRun[]; left: number; grow: number; closing: boolean; ring: boolean }
+interface Session { venue: Venue; frame: Frame; sim: VolleySim; sides: SideRun[]; left: number; grow: number; closing: boolean }
 
 export class LawnGames implements System {
   private now: Session | null = null;
@@ -46,7 +46,6 @@ export class LawnGames implements System {
   private pointT = Infinity; // seconds since
   private sub: Sub = { u: 0, v: 0, yaw: 0, speed: 0 };
   private lastLawn: string | null = null; // where the last match by itself was
-  private readonly ringAt = ringVenue();
   private prompt = "";
   private said: VolleyNow["said"] = null; // how the last point went, for the bar
   private serveT = 0; // seconds into the player's serve
@@ -74,7 +73,7 @@ export class LawnGames implements System {
     });
   }
 
-  /** Middle of the court, for a dot on the maps. */
+  /** Middle of the court while a match is on. */
   get position(): { x: number; z: number } | null { return this.now && !this.now.closing ? this.now.frame : null; }
   /** For the key hints: could start, going on, or the player is in it. Nothing in bad weather or indoors. */
   get state(): "off" | "on" | "playing" | undefined {
@@ -154,14 +153,14 @@ export class LawnGames implements System {
 
   /** E in the ring: the match there if it is on, or a new one with the player serving. */
   private ring(): void {
-    const { x, z, ring } = CONFIG.sportSpots.volleyball, p = this.walker.pose, on = this.now && !this.now.closing && this.now.ring;
-    const here = this.me < 0 && !on && this.world.allowed() && this.free && Math.hypot(p.x - x, p.z - z) <= ring.radius;
+    const p = this.walker.pose, at = VOLLEY_RINGS.find(({ x, z }) => Math.hypot(p.x - x, p.z - z) <= CONFIG.sportSpots.volleyball.ring.radius), on = this.now && !this.now.closing && this.now.venue === at?.venue;
+    const here = !!at && this.me < 0 && !on && this.world.allowed() && this.free;
     if (here || this.inRing) this.setPrompt(here ? "Play volleyball" : "");
     this.inRing = here;
     if (!here || !this.input.pressed(G.joinKey)) return;
     if (!goodWeather(this.world.sky())) return this.toast("No games today", "Nobody plays on a wet lawn. Try again when it clears up.");
     this.inRing = false;
-    this.start(this.ringAt, true);
+    this.start(at.venue, true);
     this.join(this.now!, toLocal(this.now!.frame, p.x, p.z));
     this.walker.placeAt(p.x, p.y, p.z, this.now!.frame.yaw); // turned to the net
   }
@@ -172,19 +171,19 @@ export class LawnGames implements System {
     if (venue) { this.lastLawn = venue.name; this.start(venue); } else this.wait = G.retrySec;
   }
 
-  private start(venue: Venue, ring = false): void {
+  private start(venue: Venue, joining = false): void {
     if (this.now) this.drop();
     this.build();
     const slots = new Map<SideKind, number>();
     let n = 6;
     for (const k of SIDE_KINDS) { slots.set(k, n); n += SIDE_SIZE[k]; }
     const sides = pickSides(venue, this.rnd, this.world.busyLawn()).map(({ kind, spot, venue: lawn }): SideRun => ({ venue: lawn, game: makeSideGame(kind, this.rnd), frame: frameAt(spot), first: slots.get(kind)!, spin: 0, last: { x: 0, z: 0 }, yaw: 0 }));
-    this.now = { venue, frame: frameAt(venue.court), sim: new VolleySim(this.rnd), sides, left: this.between(G.playSec), grow: 0, closing: false, ring };
+    this.now = { venue, frame: frameAt(venue.court), sim: new VolleySim(this.rnd), sides, left: this.between(G.playSec), grow: 0, closing: false };
     this.pointT = Infinity;
     this.shown.fill(null);
-    if (ring) return; // they are standing in it
+    if (joining) return; // they are standing in it
     const p = this.walker.pose, d = Math.hypot(this.now.frame.x - p.x, this.now.frame.z - p.z);
-    this.toast(`Volleyball on ${venue.name}`, `${this.pick(START)} ${d < V.length ? "Right here." : `${Math.round(d / 10) * 10} m ${compass(p, this.now.frame)}, marked on the map.`}`);
+    this.toast(`Volleyball on ${venue.name}`, `${this.pick(START)} ${d < V.length ? "Right here." : `${Math.round(d / 10) * 10} m ${compass(p, this.now.frame)}.`}`);
   }
 
   /** People, balls and the court are built the first time there is a game. */
@@ -259,7 +258,7 @@ export class LawnGames implements System {
 
   private offer(s: Session, at: { u: number; v: number }): void {
     const p = this.walker.pose, tee = CONFIG.discGolf.venues[venueAt(p)]!, teeing = Math.hypot(p.x - tee.x, p.z - tee.z) <= CONFIG.discGolf.halo.radius; // E is for the disc in its ring
-    const here = !s.closing && !teeing && this.free && Math.abs(at.u) < EDGE + G.promptM && Math.abs(at.v) < HALF + (s.ring ? G.ringBack + CONFIG.sportSpots.volleyball.ring.radius : G.promptM);
+    const here = !s.closing && !teeing && this.free && Math.abs(at.u) < EDGE + G.promptM && Math.abs(at.v) < HALF + (VOLLEY_RINGS.some((r) => r.venue === s.venue) ? G.ringBack + CONFIG.sportSpots.volleyball.ring.radius : G.promptM);
     if (!this.inRing) this.setPrompt(here ? "Play volleyball" : "");
     if (here && this.input.pressed(G.joinKey)) this.join(s, at);
   }

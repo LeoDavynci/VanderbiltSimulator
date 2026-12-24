@@ -40,6 +40,7 @@ import { SoloModes } from "./systems/soloModes";
 import { SnowFight } from "./systems/snowFight";
 import { Tag } from "./systems/tag";
 import { LawnGames } from "./systems/lawnGames";
+import { VOLLEY_RINGS } from "./props/lawnVenues";
 import { Screenshot } from "./systems/screenshot";
 import { Snowballs } from "./systems/snowballs";
 import { MeteorSandbox } from "./systems/meteorSandbox";
@@ -524,7 +525,7 @@ const sportRing = (spot: { x: number; z: number; ring: ConstructorParameters<typ
   game.add(new WaypointBeacon(scene, { get current() { const p = walker.pose; return !hidden() && Math.hypot(p.x - spot.x, p.z - spot.z) < CONFIG.sportSpots.showM ? { x: spot.x, z: spot.z, name: null } : null; } }, (x, z) => net.floorAt(x, z), () => !walker.indoors, spot.ring));
 };
 // Volleyball
-sportRing(CONFIG.sportSpots.volleyball, () => lawnGames?.state === "playing");
+for (const { x, z } of VOLLEY_RINGS) sportRing({ x, z, ring: CONFIG.sportSpots.volleyball.ring }, () => lawnGames?.state === "playing");
 // Frisbee catch
 sportRing(CONFIG.sportSpots.frisbee);
 // Spikeball
@@ -823,7 +824,7 @@ async function prepareWorld(): Promise<void> {
   }));
   colliders.addDynamic(lawnGames.peopleSource);
   colliders.addDynamic(lawnGames.netSource, true);
-  specials.push({ name: "Chancellor", npc: chancellor }, { name: "Mr. C", npc: mrC }, { name: "Volleyball", npc: lawnGames });
+  specials.push({ name: "Chancellor", npc: chancellor }, { name: "Mr. C", npc: mrC });
   if (import.meta.env.DEV) Object.assign(window, { lawnGames });
   if (import.meta.env.DEV) Object.assign(window, { chancellor, mrC });
   syncNpc();
