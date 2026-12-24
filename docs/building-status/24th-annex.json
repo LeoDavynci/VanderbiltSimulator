@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-24",
+  "places": [
+    {
+      "name": "24th Annex",
+      "buildings": [
+        "way/778186583"
+      ],
+      "score": 73,
+      "pushes": [
+        "Dec 24: fit/mctyeire-neighbors, fixes applied, not re-scored"
+      ]
+    }
+  ]
+}

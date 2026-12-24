@@ -220,3 +220,9 @@ Round one scored [Power House](fit-reports/power-house.md) 82/100, [24th Avenue 
 [The Johnson Center](fit-reports/bishop-johnson.md) retains the original wing heights. [Vanderbilt's porch photograph](https://cdn.vanderbilt.edu/vu-URL/wp-content/uploads/sites/108/2019/03/19202151/BCC-134.jpg) informed the porch, front gable and windows. The new model replaces a spurious tower with the flat roof visible in the overhead view. The original scored 42/100.
 
 At the utility buildings, the plant gates now start closed, the cooling tower supports clear the diagonal drive and a brick walk leads to the Bryan garden door. Press E on foot at the drive, pedestrian gate or east lane to enter or leave. Each gate closes after the player moves away. The four refinements were not re-scored.
+
+## McTyeire neighbors (2026-12-24)
+
+Round one scored the [Keck Free Electron Laser Center](fit-reports/keck-fel-center.md) 72/100, the [University Club](fit-reports/university-club.md) 76/100, the [24th Annex](fit-reports/24th-annex.md) 73/100 and the [Veterans Administration block](fit-reports/veterans-administration.md) 77/100. The second round was not re-scored.
+
+The University Club and the 24th Annex were demolished in 2025. Google Earth's October 2025 view shows a construction site. They are modeled as they stood, by user request, from Street View (2021 and 2025) and Metro Nashville aerials (2022 and 2023). OpenStreetMap lists the club twice, so the second record (relation/7782343) is retired in `tools/build/demolished.ts`.

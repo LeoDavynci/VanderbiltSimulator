@@ -60,12 +60,16 @@ import { terrainSurfaceAt } from "./buildingFacadeGrade";
 import { fittedTerracePaths, type PathJson } from "./paths";
 import { bedPlants, type GroundArea } from "./groundCover";
 import { createFoliageMaterial } from "./foliageMaterial";
+import { KECK_FREE_ELECTRON_LASER_CENTER } from "../../shared/fitKeckFreeElectronLaserCenter";
 import { LANGFORD } from "../../shared/fitLangford";
 import { MCTYEIRE } from "../../shared/fitMcTyeire";
 import { STUDENT_WELLBEING } from "../../shared/fitStudentWellbeing";
 import { ESKIND } from "../../shared/fitEskindBiomedicalLibrary";
 import { LEAF, shrubLevels } from "./trees";
 import { GARLAND } from "../../shared/fitGarland";
+import { VETERANS_ADMINISTRATION } from "../../shared/fitVeteransAdministration";
+import { UNIVERSITY_CLUB_OF_NASHVILLE } from "../../shared/fitUniversityClubOfNashville";
+import { B_24TH_ANNEX } from "../../shared/fitB24thAnnex";
 import { gardenBushes } from "./gardenBushes";
 import { inTreeClearing } from "../props/treeClearings";
 import { roadTest } from "../props/roadSurface";
@@ -74,7 +78,7 @@ import { parkPlanting } from "../props/parkPlanting";
 
 const S = CONFIG.streetProps;
 // Fits whose shrubs are planted here, so they use the same leaf bundles as every other bush.
-const SHRUB_FITS = [ATO.massing!, SIGMA_NU.massing!, PI_BETA_PHI.massing!, SAE.massing!, PHI_DELTA_THETA.massing!, ZBT.massing!, AXO.massing!, ADPI.massing!, LANGFORD, MCTYEIRE, STUDENT_WELLBEING, ESKIND, BCM.massing!, LEADERSHIP_SERVICE.massing!, KKG.massing!, KAPPA_SIGMA.massing!, AEPI.massing!, NPHC.massing!, southTower.massing!, KA.massing, COMMUNITY_EVENT_SPACE.massing, THETA.massing, BETA.massing, LAMBDA_CHI.massing, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK];
+const SHRUB_FITS = [ATO.massing!, SIGMA_NU.massing!, PI_BETA_PHI.massing!, SAE.massing!, PHI_DELTA_THETA.massing!, ZBT.massing!, AXO.massing!, ADPI.massing!, LANGFORD, MCTYEIRE, STUDENT_WELLBEING, ESKIND, BCM.massing!, LEADERSHIP_SERVICE.massing!, KKG.massing!, KAPPA_SIGMA.massing!, AEPI.massing!, NPHC.massing!, southTower.massing!, KA.massing, COMMUNITY_EVENT_SPACE.massing, THETA.massing, BETA.massing, LAMBDA_CHI.massing, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK, KECK_FREE_ELECTRON_LASER_CENTER];
 type HeightAt = (x: number, z: number) => number;
 type Rgb = readonly [number, number, number];
 
@@ -201,7 +205,12 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     return !deck.some((slab) => u >= slab.u[0] && u <= slab.u[1] && w >= slab.w[0] && w <= slab.w[1]);
   });
   const ambient = ({ x, z }: PropPoint) => !inGreekRow(x, z);
-  const r = { ...raw, hedges: keep(raw.hedges).filter(ambient), flowers: keep(raw.flowers).filter(ambient), bins: keep(raw.bins).filter(({ x, z }) => {
+  const vaAnnexLawn = ({ x, z }: Pick<PropPoint, "x" | "z">) => { // the annex front lawn has no bushes or bins in the photos
+    const [u, w] = toGrid(VETERANS_ADMINISTRATION.grid, x, z);
+    return u > -541 && u < -480 && w > 303 && w < 318;
+  };
+  const r = { ...raw, hedges: keep(raw.hedges).filter((p) => ambient(p) && !vaAnnexLawn(p)), flowers: keep(raw.flowers).filter(ambient), bins: keep(raw.bins).filter(({ x, z }) => {
+    if (vaAnnexLawn({ x, z })) return false;
     const [entryU, entryW] = toGrid(LEADERSHIP_SERVICE.massing!.grid, x, z);
     if (Math.abs(entryU + 334.05) < 2.1 && entryW > 126 && entryW < 132.3) return false;
     const [u, w] = toGrid(NPHC.massing!.grid, x, z);
@@ -319,6 +328,11 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     const item: Item = { p: { x, z, t: 0, yaw }, y, size, color };
     planting.push(item);
     if (flower) asters.push({ ...item, color: flower });
+  }
+  for (const [id, fit] of [["relation/10268615", VETERANS_ADMINISTRATION], ["way/544597160", UNIVERSITY_CLUB_OF_NASHVILLE], ["way/778186583", B_24TH_ANNEX]] as const) {
+    const building = buildings.find((b) => b.id === id);
+    if (building) for (const { x, y, z, yaw, size, color } of gardenBushes(fit, buildingBase(building.footprint, heightAt).baseY, heightAt))
+      planting.push({ p: { x, z, t: 0, yaw }, y, size, color });
   }
   // These shrubs sit on constructed beds inside the clearing for the Village drive.
   const village = buildings.find((building) => building.id === "way/234871502");
