@@ -1745,7 +1745,7 @@ export const CONFIG = {
     respawnMin: 3, respawnMax: 8, spawnMin: 20, spawnMax: 55, leash: 70, idleMin: 1.5, idleMax: 4.5, forageMin: 0.5, forageMax: 2.4, noTreeFleeSec: 2,
     gaitMin: 0.6, gaitMax: 1.4, wanderTurn: 1.7, wanderCurve: 0.8, // seconds until a run becomes hops and back, new heading of a trip (rad either way) and how fast it bends (rad/s)
     // Up a tree: m/s when scared and calm, m/s round to the far side, turning rad/s, radius of the bend from ground to bark, share of the trunk they go up, chance per trip and reach in m of a calm climb.
-    climbSpeed: 2.5, calmClimbSpeed: 0.9, spiralSpeed: 1.1, spinRate: 9, mountR: 0.24, climbTop: 0.92, climbChance: 0.3, calmTreeDist: 14,
+    climbSpeed: 2.5, calmClimbSpeed: 0.9, spiralSpeed: 1.1, spinRate: 9, mountR: 0.24, climbTop: 0.92, minTrunk: 2 /* m, squirrels leave trees alone that fork lower */, climbChance: 0.3, calmTreeDist: 14,
     anim: { // blend: pose changes per second. Strides in m: base plus per m/s. Heights in m, angles in rad.
       blend: 13, yawRate: 11, runStride: [0.16, 0.1], hopStride: [0.2, 0.24], hopHeight: [0.045, 0.026], climbStride: [0.2, 0.08],
       hopAir: 0.62, runSwing: [0.6, 0.07], maxSwing: 0.95, digHz: 7, nibbleHz: 6, sitPitch: 1, alertPitch: 0.8, lookYaw: 0.8, splay: 0.6, minLeg: 0.45,

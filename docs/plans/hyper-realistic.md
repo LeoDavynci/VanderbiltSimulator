@@ -11,6 +11,7 @@ Status: built on 2026-12-24. The user approved the plan with two answers: Hyper 
 | Sky with real scattering, and the cube map that lights the scene | `src/world/hyperSky.ts`, `src/systems/hyperLight.ts` |
 | Tree and shrub models | `src/world/hyperTrees.ts`, made by `tools/build/treeModels.ts` |
 | Sprays of photographed leaves, sun through them, dappled shade | `src/world/hyperLeaves.ts`, made by `tools/build/leafSprays.ts` |
+| Realistic people: bodies, faces, hair, clothes and crowds | `src/player/realAvatar.ts`, `src/player/realBody.ts`, `src/systems/realCrowd.ts`, `src/world/personLook.ts`, made by `tools/build/people.ts` |
 | Weathered buildings: shuffled bricks, stone blocks, rain streaks, damp wall feet, wavy glass, copper patina | `src/world/hyperMaterial.ts`, numbers in `CONFIG.hyper.walls` |
 | Pool, lake, planar mirror, caustics | `src/world/water.ts` |
 | Sun shafts, puddle and polished floor reflections | `src/systems/volumetricFog.ts` |

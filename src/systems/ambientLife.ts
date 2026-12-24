@@ -154,7 +154,7 @@ export class AmbientLife implements System {
     const ctx = {
       px: p.x, pz: p.z, rng: this.rng, blocked: this.blocked, groundAt: this.heightAt,
       // only trees the squirrel can reach without crossing a building
-      findTree: (x: number, z: number) => nearestTree(this.near.filter((t) => t.trunk && Math.hypot(t.x - x, t.z - z) <= A.treeSearch && this.pathClear(x, z, t.x, t.z)), x, z, A.treeSearch),
+      findTree: (x: number, z: number) => nearestTree(this.near.filter((t) => t.trunk && t.trunk.height >= A.minTrunk && Math.hypot(t.x - x, t.z - z) <= A.treeSearch && this.pathClear(x, z, t.x, t.z)), x, z, A.treeSearch),
     };
     const n = this.builds.length;
     const bird = this.hunt && swoop(this.hunt, this.t);
