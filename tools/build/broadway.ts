@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { width, type Lot } from "../../shared/broadway/kit";
 import { lotPoint, LOTS, SKIPPED_BUILDINGS } from "../../shared/broadway/lots";
-import { CROSS, curbsAt, downtown, EXTENT, LAWNS, street, toStreet } from "../../shared/broadway/frame";
+import { BROADWAY, CROSS, curbsAt, downtown, EXTENT, LAWNS, street, toStreet } from "../../shared/broadway/frame";
 import { RIVER } from "../../shared/broadway/street";
 import { toLatLon, toLocal } from "../../shared/coords";
 import type { RoadsJson } from "../../shared/roads";
@@ -62,6 +62,28 @@ export const broadwayBuildings = (): BuildingOut[] => {
 };
 const ccw = (r: P[]): P[] => (r.reduce((s, [x, z], i) => { const [a, b] = r[(i + 1) % r.length]!; return s + x * b - a * z; }, 0) < 0 ? [...r].reverse() : r);
 
+/** An approach as wide as its street really is: the generator also counts a service lane that leaves the corner the same way, and paints the stop line
+ * over the sidewalk. Lanes are what fits between the middle line and the curb. */
+function realArm(j: { x: number; z: number }, a: { yaw: number; half: number; lanes: number; left: number; oneway?: true; name?: string }): { half: number; lanes: number; left: number } {
+  const [u, w] = toStreet(j.x, j.z), cross = CROSS.find((c) => Math.abs(c.u - u) < 9), down = Math.cos(a.yaw - (BROADWAY.grid * Math.PI) / 180) > 0; // down: driving toward the river
+  const [n, s] = curbsAt(u + (down ? -25 : 25)), half = a.name === "Broadway" ? (s - n) / 2 : cross && Math.abs(w) < 40 ? cross.half : a.half;
+  const lanes = Math.max(1, Math.min(a.lanes, Math.floor((a.oneway ? 2 * half : half) / LANE)));
+  return { half: +half.toFixed(1), lanes, left: Math.min(a.left, lanes) };
+}
+/** The heading that puts an approach on its own street where it stops: read further out than the few meters by the corner, which can be skewed. */
+function alongRoad(j: { x: number; z: number }, a: { yaw: number; line: number; half: number }, paths: readonly PathOut[]): number {
+  const px = j.x - Math.sin(a.yaw) * a.line, pz = j.z - Math.cos(a.yaw) * a.line;
+  let best = 9, yaw = a.yaw;
+  for (const p of paths) if (p.kind === "road" && !p.area && p.width >= Math.min(5, a.half * 2)) for (let i = 1; i < p.points.length; i++) {
+    const [ax, az] = p.points[i - 1]!, [bx, bz] = p.points[i]!, dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz);
+    if (l < 1 || Math.abs((dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw)) / l) < 0.85) continue;
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (l * l))), qx = ax + dx * t, qz = az + dz * t, d = Math.hypot(qx - px, qz - pz);
+    if (d < best) { best = d; yaw = Math.atan2(j.x - qx, j.z - qz); }
+  }
+  return +yaw.toFixed(3);
+}
+const LANE = 3; // the narrowest lane drawn, meters
+
 /** Walks from the sidewalk to the doors that stand behind a lawn: u, from w, to w. */
 const DOOR_WALKS = LOTS.flatMap((l) => l.doors.flatMap((d): [number, number, number][] => { const [u, w] = lotPoint(l, d.x); return LAWNS.some((q) => u > q[0] && u < q[1] && w >= q[2] - 0.1 && w <= q[3] + 0.1) ? [w < 0 ? [u, w, -14] : [u, 14, w]] : []; }));
 /** The river ends where the ground does: clipped to the last baked chunks (x to 2688, z to 1664), a few cells short of the edge. */
@@ -114,6 +136,11 @@ if (process.argv[1]?.endsWith("build/broadway.ts")) {
   const head = readFileSync("shared/broadway/levels.ts", "utf8").split("export const LEVELS")[0]!;
   writeFileSync("shared/broadway/levels.ts", `${head}export const LEVELS: Readonly<Record<string, Level>> = {\n${levels(paths, buildings)}\n};\n`);
   const empty = { features: [] }, mine = buildRoads(broadwayEls().filter((e) => e.type !== "way" || (e.tags?.highway && e.nodes)), empty, empty, new Set(paths.map((p) => p.id)), []);
+  for (const j of mine.junctions) {
+    const [u, w] = toStreet(j.x, j.z), [n, s] = curbsAt(u), [x, z] = street(u, (n + s) / 2);
+    if (Math.abs(w) < 16 && j.arms.some((a) => a.name === "Broadway")) Object.assign(j, { x: +x.toFixed(2), z: +z.toFixed(2) });; // on the street's middle line, not the mean of its map nodes
+    for (const a of j.arms) Object.assign(a, realArm(j, a), { yaw: alongRoad(j, a, paths) });
+  }
   const old = read<RoadsJson>(W + "roads.json"), ids = new Set(paths.map((p) => p.id)), keep = <T extends { x: number }>(l: readonly T[]): T[] => l.filter((q) => !downtown(q.x)), spots = (l: readonly P[]): P[] => l.filter((q) => !downtown(q[0]));
   const drawn = new Set(paths.filter((p) => p.kind === "road" && !p.area).map((p) => p.id)); // no lanes for a way that is drawn as a square
   write("roads.json", { ways: { ...Object.fromEntries(Object.entries(old.ways).filter(([id]) => !ids.has(id))), ...Object.fromEntries(Object.entries(mine.ways).filter(([id]) => drawn.has(id))) }, junctions: [...keep(old.junctions), ...mine.junctions], turns: [...keep(old.turns), ...mine.turns],

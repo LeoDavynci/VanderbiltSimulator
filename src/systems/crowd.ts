@@ -1199,7 +1199,7 @@ export class Crowd implements System {
       if (s.live && Math.hypot(s.x - p.x, s.z - p.z) > K.recycleRange) { if (s.partner >= 0) this.endChat(i); if (walking(s)) alive--; s.live = false; }
       if (!s.live && (!this.graph || (alive < target && this.spawnCool <= 0))) {
         this.spawn(i, p, this.graph ? ph : null);
-        if (s.live && this.graph) { alive = this.st.reduce((n, q) => n + (walking(q) ? 1 : 0), 0); this.spawnCool = SC.spawnEvery + (SC.rushEvery - SC.spawnEvery) * ph.rush; }
+        if (s.live && this.graph) { alive = this.st.reduce((n, q) => n + (walking(q) ? 1 : 0), 0); this.spawnCool = this.nearStarts.length && alive < target * 0.7 ? SC.rushEvery : SC.spawnEvery + (SC.rushEvery - SC.spawnEvery) * ph.rush; }
       } else if (this.graph && walking(s) && alive > target + 2 && s.fadeDir === 0 && s.ko < 0 && s.chase <= 0 && Math.hypot(s.x - p.x, s.z - p.z) > K.spawnMin) { s.fadeDir = -1; alive--; } // too many: the farthest strollers drift off
       this.xs[i] = s.x + s.offX; this.zs[i] = s.z + s.offZ; this.liveFlags[i] = s.live; this.yaws[i] = s.yaw; this.speeds[i] = s.moving;
       this.company[i] = s.crew ? s.crew.id : s.partner >= 0 ? -1 - Math.min(i, s.partner) : 0;

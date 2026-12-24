@@ -1,6 +1,10 @@
 // Lower Broadway as somebody out for the night and as an architect: every place has a door you can walk up to, nothing covers a door or a
 // window, signs hang clear of heads, the sidewalks are open from end to end and the shuttle runs both ways.
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import type { RoadsJson } from "../../shared/roads";
+import { roadTest } from "../../src/props/roadSurface";
+import { stopBars } from "../../src/props/signalLayout";
 import { BROADWAY_FITS } from "../../shared/broadway/compile";
 import { CROSS, curbsAt, downtown, street, toStreet } from "../../shared/broadway/frame";
 import { type Op } from "../../shared/broadway/kit";
@@ -11,7 +15,7 @@ import { stopNear } from "../../src/systems/shuttle";
 import { allSigns, packSigns } from "../../src/world/broadwaySigns";
 import { bridgeMesh } from "../../src/world/broadwayStreet";
 import { WalkGrid, crossings, type Area } from "../../tools/validate/walkAudit";
-import { buildings, chunks, furniture, groundAt, lostWindows, lotAt, LOTS, posts, site, specs } from "../support/broadwayScene";
+import { buildings, chunks, furniture, groundAt, lostWindows, lotAt, LOTS, paths, posts, site, specs } from "../support/broadwayScene";
 import { pointInPolygon } from "../../src/props/streetProps";
 import { broadwaySurface, campusLookup, layerOf } from "../../src/world/surfaces";
 
@@ -173,5 +177,25 @@ describe("the pedestrian bridge", () => {
     for (const [i, p] of stops.entries()) expect(grid.at(reached, p), `deck stop ${i}`).toBeCloseTo(bridgeDeck([150, 185, 230, 280, 339][i]!)!, 0);
     expect(grid.at(reached, street(344.5, w)) ?? -99, "past the barrier there is only the bank below").toBeLessThan(bridgeDeck(344)! - 5);
     expect(buildings.filter((b) => b.footprint.some(([x, z]) => { const [u, v] = toStreet(x, z); return u > 128 && u < 346 && v > BRIDGE.w[0] - 1 && v < BRIDGE.w[1] + 1; })).map((b) => b.id)).toEqual([]);
+  });
+});
+
+describe("the corners", () => {
+  const roads = JSON.parse(readFileSync("public/world/roads.json", "utf8")) as RoadsJson, here = roads.junctions.filter((j) => downtown(j.x));
+  it("paint every stop line on Broadway between the middle line and the curb", () => {
+    let seen = 0;
+    for (const j of here) for (const a of j.arms) if (a.name === "Broadway") {
+      const bar = stopBars([{ ...j, arms: [a] } as never])[0];
+      if (!bar) continue;
+      const ends = [-1, 1].map((k) => toStreet(bar.x + bar.dz * bar.half * k, bar.z - bar.dx * bar.half * k)[1]), [n, s] = curbsAt(toStreet(bar.x, bar.z)[0]);
+      seen++;
+      expect(Math.min(...ends), `${j.name}`).toBeGreaterThan(n - 0.3); expect(Math.max(...ends), `${j.name}`).toBeLessThan(s + 0.3);
+      expect(Math.max(...ends) - Math.min(...ends), "one direction only").toBeLessThan((s - n) / 2 + 0.8);
+    }
+    expect(seen).toBeGreaterThan(10);
+  });
+  it("keep the avenues' stop lines on the avenues", () => {
+    const on = roadTest(paths.filter((p) => p.kind === "road" && !p.area) as never);
+    for (const j of here) if (/^Broadway \//.test(j.name)) for (const bar of stopBars([j as never])) expect(on(bar.x, bar.z), `${j.name} at ${toStreet(bar.x, bar.z).map(Math.round).join()}`).toBe(true);
   });
 });
