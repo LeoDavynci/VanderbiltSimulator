@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-24",
+  "places": [
+    {
+      "name": "Keck Free Electron Laser Center",
+      "buildings": [
+        "way/544597158"
+      ],
+      "score": 72,
+      "pushes": [
+        "Dec 24: fit/mctyeire-neighbors, fixes applied, not re-scored"
+      ]
+    }
+  ]
+}

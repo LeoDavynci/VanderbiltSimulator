@@ -43,6 +43,10 @@ import { WEST_END_2525_VIEWS } from "./views2525WestEnd";
 import { HOMEWOOD_SUITES_VIEWS } from "./viewsHomewoodSuites";
 import { ADELICIA_VIEWS } from "./viewsAdelicia";
 import { CENTENNIAL_SPORTSPLEX_VIEWS } from "./viewsCentennialSportsplex";
+import { KECK_FREE_ELECTRON_LASER_CENTER_VIEWS } from "./viewsKeckFreeElectronLaserCenter";
+import { UNIVERSITY_CLUB_OF_NASHVILLE_VIEWS } from "./viewsUniversityClubOfNashville";
+import { B_24TH_ANNEX_VIEWS } from "./viewsB24thAnnex";
+import { VETERANS_ADMINISTRATION_VIEWS } from "./viewsVeteransAdministration";
 
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
 export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number; hfov?: number; eye?: number }
@@ -758,6 +762,10 @@ const fsaeAt = (du: number, dw: number, y: number): [number, number, number] => 
 const padAt = (grid: number, u: number, w: number, du: number, dw: number, y: number): [number, number, number] => { const [x, z] = gridPoint(grid, u + du, w + dw); return [x, y, z]; };
 
 export const VIEWS: View[] = [
+  ...VETERANS_ADMINISTRATION_VIEWS,
+  ...B_24TH_ANNEX_VIEWS,
+  ...UNIVERSITY_CLUB_OF_NASHVILLE_VIEWS,
+  ...KECK_FREE_ELECTRON_LASER_CENTER_VIEWS,
   ...BRICK_GARAGE_823263997_VIEWS,
   ...RAISED_DECK_682961621_VIEWS,
   ...KENSINGTON_GARAGE_VIEWS,
