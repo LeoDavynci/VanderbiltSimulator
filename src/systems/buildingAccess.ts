@@ -499,10 +499,12 @@ export class BuildingAccess implements System {
     // Painted scenery behind clear glass. It never collides, and it goes dark with the exterior panes at night.
     const backdrop = built.backdrop && buildMesh(`${source.name}Backdrop`, built.backdrop, this.exteriorMaterial, this.scene, y, false);
     if (backdrop) meshes.push(backdrop);
-    const walk = built.walk && buildMesh(`${source.name}Walk`, built.walk, this.material, this.scene, y, true);
-    if (walk) {
-      walk.isVisible = false;
-      meshes.push(walk);
+    for (const [name, data] of [["Walk", built.walk], ["GuardExtensions", built.guardExtensions]] as const) {
+      const collider = data && buildMesh(source.name + name, data, this.material, this.scene, y, true);
+      if (!collider) continue;
+      collider.isVisible = false;
+      if (name === "GuardExtensions") collider.metadata = { cameraPassThrough: true };
+      meshes.push(collider);
     }
 
     const hinged = (built.roomDoors ?? []).map((door) => ({

@@ -50,6 +50,8 @@ function underStair(walk: MeshData, grid: number, s: LayoutStair, floorY: number
 export interface PlanInteriorBuild extends InteriorBuild {
   /** Unlit scenery seen through clear glass. */
   backdrop?: MeshData;
+  /** Collision above the handrails for the player only. */
+  guardExtensions?: MeshData;
 }
 
 /** Boxes and prisms outside the glass, with the daylight painted into their colors. */
@@ -81,7 +83,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
   if (layout.problems.length) console.warn(`${plan.slug} interior: ${layout.problems.join("; ")}`);
   const colors = { ...P.colors, ...plan.finish };
   const { grid, elevation } = plan;
-  const walk = emptyMesh(), tintedWindows = emptyMesh(), exteriorWindows = emptyMesh();
+  const walk = emptyMesh(), guardExtensions = emptyMesh(), tintedWindows = emptyMesh(), exteriorWindows = emptyMesh();
   const box: Box = (m, r, y, h, c) => uwBox(m, grid, r.u[0], r.u[1], r.w[0], r.w[1], y, h, c);
   const world = (at: Uw): { x: number; z: number } => {
     const [x, z] = gridPoint(grid, at[0], at[1]);
@@ -96,14 +98,16 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
     const count = Math.ceil(length / P.balusterPitch);
     const beam = (h: number, w: number, d: number, color: readonly number[]) =>
       addBeam(detail, grid, point(0, h), point(1, h), w, d, color);
-    // Keep the sprint step-up probe against a vertical face even on the low side
-    // of a sloping guard. A collision edge at handrail height acts like a curb.
-    const barrier = Math.max(P.rail, CONFIG.student.height);
+    // Continue the face above the rail to stop sprint step-up, but let the
+    // camera pass over the handrail while still colliding with the rail itself.
     for (const side of [1, -1] as const) {
       const du = -side * (b[1] - a[1]) / length * P.railThickness / 2, dw = side * (b[0] - a[0]) / length * P.railThickness / 2;
       const shift = ([u, w, y]: GridPoint3): GridPoint3 => [u + du, w + dw, y];
       const [x, z] = gridPoint(grid, du, dw);
-      addSurface(walk, grid, [a, b, point(1, barrier), point(0, barrier)].map(shift), [x, 0, z]);
+      const left = point(0, P.rail), right = point(1, P.rail);
+      addSurface(walk, grid, [a, b, right, left].map(shift), [x, 0, z]);
+      const height = CONFIG.student.height;
+      if (height > P.rail) addSurface(guardExtensions, grid, [left, right, point(1, height), point(0, height)].map(shift), [x, 0, z]);
     }
     beam(-0.12 - drop, 0.21, 0.24, style.band);
     if (a[2] === b[2] && style.apron) beam(-0.51, 0.18, 0.54, style.apron);
@@ -362,6 +366,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
     })),
     isolateLights: layout.floors.some((f) => f.openAbove.length > 0),
     walk,
+    guardExtensions: guardExtensions.positions.length ? guardExtensions : undefined,
     tintedWindows: tintedWindows.positions.length ? tintedWindows : undefined,
     exteriorWindows: exteriorWindows.positions.length ? exteriorWindows : undefined,
     backdrop: buildBackdrop(plan),

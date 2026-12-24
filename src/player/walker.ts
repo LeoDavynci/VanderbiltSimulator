@@ -1918,7 +1918,8 @@ export class Walker implements System {
     let dist = blendedDistance(((this.squirrel ? C.distance.squirrel : this.ride ? this.ride.camDistance ?? C.distance.scooter : this.indoors ? C.distance.indoor : C.distance.student) + pull) * this.camZoom * this.dolly * (1 - this.spy) * dollyScale(baseFov, fov, C.speedFov.dolly), this.blend);
     // The camera orbits a point that trails the head (so motion shows on screen) and sits off the right shoulder (so the player
     // stands left of the crosshair). Neither in first person or zoomed in, where the aim has to be exact.
-    const walls = (m: AbstractMesh) => m.checkCollisions && m !== this.body && !m.name.includes("roof"); // the camera never needs roofs, so skip them
+    const walls = (m: AbstractMesh) => m.checkCollisions && m !== this.body && !m.name.includes("roof")
+      && !(m.metadata as { cameraPassThrough?: boolean } | null)?.cameraPassThrough;
     const exact = 1 - Math.max(this.blend, this.spy);
     const f = this.camRig.follow(head, this.camDt, exact);
     const dip = this.reduceMotion ? 0 : landDip(this.simT - this.landAt, this.landSpeed) * exact;

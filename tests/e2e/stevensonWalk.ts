@@ -15,7 +15,7 @@ import { openGame } from "./openGame";
 
 interface Spot { x: number; y: number; z: number; yaw: number }
 interface Hooks {
-  walker: Pick<Walker, "placeAt" | "pose" | "setFirstPerson"> & { yaw: number; grounded: boolean }; // private on Walker, set or read here
+  walker: Pick<Walker, "placeAt" | "pose" | "setFirstPerson" | "camera"> & { yaw: number; pitch: number };
   buildingAccess: {
     doors: readonly BuildingEntrance[]; currentBuilding: string | null; prompt: string; leave(): void;
     room?: { exits: BuildingEntrance[]; elevators: InteriorElevator[]; doors: { stop: InteriorElevator; open: number }[] };
@@ -238,6 +238,33 @@ try {
     assert.ok(sprint.arrived && Math.abs(sprint.end.y - GALLERY) < 0.08, "sprints up the stair");
     const dash = await follow("the whole stair down at a sprint", [...UP].reverse(), inside, 25, ["Shift"]);
     assert.ok(dash.arrived && Math.abs(dash.end.y) < 0.08, "sprints down the stair");
+  });
+
+  await run("camera", async () => {
+    await enterWest();
+    // Face away from the gallery edge, 60 cm inside it. The camera should
+    // clear the rail until looking up brings the back ray below the handrail.
+    await place(at(500, 469), inside + GALLERY, at(500, 600));
+    const distance = async (degrees: number): Promise<number> => {
+      await page.evaluate((pitch) => {
+        const { walker } = window as unknown as Hooks;
+        walker.setFirstPerson(false, true);
+        walker.pitch = pitch;
+      }, degrees * Math.PI / 180);
+      await page.waitForTimeout(700);
+      const d = await page.evaluate(() => {
+        const { walker } = window as unknown as Hooks;
+        const { x, z, yaw } = walker.pose, camera = walker.camera.position;
+        return ((x - camera.x) * Math.sin(yaw) + (z - camera.z) * Math.cos(yaw)) / Math.cos(walker.pitch);
+      });
+      say(`gallery camera at ${degrees} degrees: ${d.toFixed(2)} m`);
+      return d;
+    };
+    for (const pitch of [0, -10]) {
+      assert.ok(Math.abs(await distance(pitch) - CONFIG.camera.distance.indoor) < 0.1, "camera clears the space above the handrail");
+    }
+    await shot("gallery-camera");
+    assert.ok(await distance(55) < 1, "the handrail still stops the camera");
   });
 
   await run("rails", async () => {
