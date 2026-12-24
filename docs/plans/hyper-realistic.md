@@ -9,7 +9,9 @@ Status: built on 2026-12-24. The user approved the plan with two answers: Hyper 
 | Noise, normals, roughness, occlusion, light, rim light, light through leaves | `src/world/hyperMaterial.ts`, one shader plugin on every `StandardMaterial` |
 | Which scan goes where | `src/world/surfaces.ts` (pure), scans loaded by `src/world/surfaceArrays.ts`, made by `tools/build/scans.ts` |
 | Sky with real scattering, and the cube map that lights the scene | `src/world/hyperSky.ts`, `src/systems/hyperLight.ts` |
-| Leaf sprays and dappled shade | `src/world/hyperLeaves.ts` |
+| Tree and shrub models | `src/world/hyperTrees.ts`, made by `tools/build/treeModels.ts` |
+| Sprays of photographed leaves, sun through them, dappled shade | `src/world/hyperLeaves.ts`, made by `tools/build/leafSprays.ts` |
+| Weathered buildings: shuffled bricks, stone blocks, rain streaks, damp wall feet, wavy glass, copper patina | `src/world/hyperMaterial.ts`, numbers in `CONFIG.hyper.walls` |
 | Pool, lake, planar mirror, caustics | `src/world/water.ts` |
 | Sun shafts, puddle and polished floor reflections | `src/systems/volumetricFog.ts` |
 | Soft shadows, and shadows from people, cars and statues | `src/systems/lighting.ts`, `src/systems/shadowRules.ts` |

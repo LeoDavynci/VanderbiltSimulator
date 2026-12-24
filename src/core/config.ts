@@ -756,6 +756,8 @@ export const CONFIG = {
     sky: { rayleigh: [5.8e-6, 13.5e-6, 33.1e-6] as const, mie: 7e-6, mieG: 0.78, ozone: [0.65e-6, 1.88e-6, 0.085e-6] as const, sun: 15, manyBounce: 0.022, night: 4, cloudSun: 1.7, cloudShade: 0.75, disc: 60, clouds: { steps: 28, detail: 0.16 } },
     // Sun through leaves. shade: how much light still filters down to a leaf the shadow map calls dark. through: what a leaf lets pass against what it reflects, per color. glare: extra when you look toward the sun through it.
     leaves: { shade: 0.3, through: [1.5, 1.45, 0.4] as const, glare: 1.6 },
+    // Weather and wear on buildings, read from Street View. brickShort: the scan's bricks over a real one's length. mortar sRGB. block: a piece of limestone in meters. ground: a terrain height map of `span` meters around the camera.
+    walls: { brickShort: 1.15, mortar: [0.66, 0.59, 0.5] as const, block: [0.62, 0.31] as const, streak: 0.3, wavy: 0.03, ground: { span: 420, size: 256, move: 60, rows: 12 } },
     // Trees (src/world/hyperTrees.ts) from Poly Haven models (CC0, made light by tools/build/treeModels.ts), one per crown shape of trees.shapes. Levels: near, middle, far.
     trees: {
       models: {
@@ -796,7 +798,7 @@ export const CONFIG = {
     // Sun shafts: haze is the share of light scattered per meter, lowHaze is added as the sun nears the horizon (below lowSun, sine of its height), forward how strongly it scatters ahead.
     shafts: { steps: 40, reach: 110, haze: 0.01, lowHaze: 0.03, lowSun: 0.5, forward: 0.62, mistHeight: 25, mirrorSteps: 48, mirrorGrow: 1.12 },
     // Overrides for `grass`: a lawn of fine blades around the camera in place of a few broad tufts.
-    grass: { cell: 6, spacing: 0.27, minGap: 0.17, keep: 0.95, radiusCells: 5, max: 42000, height: 0.075, width: 0.0085, lean: 0.06, frameBudgetMs: 10, cellsPerFrame: 4, taperNear: 12, taperFar: 34, denseDist: 8, denseOffset: 0.14, spotRadius: 0.02, spotAlpha: 0.02, tipShades: [0.86, 1.02, 1.12],
+    grass: { cell: 6, spacing: 0.27, minGap: 0.17, keep: 0.95, radiusCells: 7, max: 64000, height: 0.085, width: 0.0085, lean: 0.06, frameBudgetMs: 10, cellsPerFrame: 4, taperNear: 14, taperFar: 44, denseDist: 9, denseOffset: 0.14, spotRadius: 0.02, spotAlpha: 0.02, tipShades: [0.86, 1.02, 1.12],
       variants: [{ blades: 34, spread: 0.2, lean: 0.8, height: 0.9 }, { blades: 40, spread: 0.24, lean: 1.3, height: 0.8 }, { blades: 28, spread: 0.17, lean: 1.5, height: 1.15 }, { blades: 36, spread: 0.22, lean: 1, height: 0.7 }] },
     bodySmoothCos: 0.45, // faces of a body that meet flatter than this blend into one round surface
     fog: { clearEnd: [150, 340], startMul: [0.3, 0.6], power: [1.1, 2.2] }, // haze builds from startMul of the fog start, slowly at first. Each pair: thick fog, clear air, told apart by where the fog ends
@@ -806,7 +808,7 @@ export const CONFIG = {
     scans: {
       plaster: { scan: "white_stucco", size: 2, relief: 0.5, rough: 0.05, mix: 0.7, blend: true },
       brick: { scan: "red_brick", size: 1.4, relief: 1.25, rough: 0.05, mix: 1, blend: false },
-      ashlar: { scan: "rustic_stone_wall", size: 2.6, relief: 1, rough: 0, mix: 0.85, blend: false },
+      ashlar: { scan: "rustic_stone_wall", size: 3.8, relief: 1, rough: 0, mix: 0.45, blend: false },
       stone: { scan: "granular_concrete", size: 1.7, relief: 0.8, rough: 0, mix: 1, blend: true },
       slate: { scan: "grey_roof_tiles_02", size: 2.4, relief: 1.1, rough: -0.08, mix: 0.9, blend: false },
       concrete: { scan: "brushed_concrete", size: 2.5, relief: 0.8, rough: 0, mix: 0.9, blend: true },

@@ -91,7 +91,11 @@ void main() {
     block(o,inv,vec3(151.,0.,-905.),vec3(199.,21.,-766.),brick,nearest,reflected);
     block(o,inv,vec3(224.,0.,-910.),vec3(290.,27.,-808.),vec3(.67,.62,.57),nearest,reflected);
     block(o,inv,vec3(166.7,-2.,-205.),vec3(181.,9.,-146.),vec3(.36,.22,.18),nearest,reflected); // Divinity School wall, across from Garland's garden glass
+#ifdef HYPER
+    if (nearest < 250.) reflected = mix(lin(reflected)*(above*.5+sun*.6),sky,.16); // those buildings stand in the same sun
+#else
     if (nearest < 250.) reflected = mix(lin(reflected*day),sky,.16);
+#endif
 #endif
     float glint = pow(max(dot(ray,lightDirection),0.),mix(180., ${CONFIG.realism.glass.glintPower.toFixed(2)}, uRealism)) * sun * mix(1., ${CONFIG.realism.glass.glintStrength.toFixed(2)}, uRealism);
     float calm = clamp(-bay.x,0.,.9); // opt-in quieter panes (Slab.mirror.calm)

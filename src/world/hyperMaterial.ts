@@ -1,19 +1,19 @@
 // The Hyper style's surface shader. It joins every StandardMaterial and replaces Babylon's lighting with a physically based one in linear light:
 // photo scanned color, normal and roughness, a GGX sun, sky light and reflections from the sky cube map, wet ground and light through leaves.
 // Snow, lamp pools, wind and window glow stay separate plugins and keep working, because the result is handed back in the space they expect.
-import { RegisterMaterialPlugin, StandardMaterial, VertexBuffer, type BaseTexture, type Mesh, type Scene, type UniformBuffer } from "@babylonjs/core";
+import { Constants, RawTexture, RegisterMaterialPlugin, StandardMaterial, Texture, VertexBuffer, type BaseTexture, type Mesh, type Scene, type UniformBuffer } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { LatePlugin, type PluginCode, type PluginUniforms } from "./latePlugin";
 import type { SurfaceArrays } from "./surfaceArrays";
 import { hyperLook, indoorSurface, layerOf, SURFACE_NAMES, surfaceLookup, surfaceNamed, tagVertices, type HyperLook, type SurfaceName } from "./surfaces";
 
-const H = CONFIG.hyper, L = H.light;
+const H = CONFIG.hyper, L = H.light, W = H.walls;
 const TAG = "hySurface";
 const f = (v: number): string => v.toFixed(5);
 const v3 = (c: readonly number[]): string => `vec3(${c.map(f).join(",")})`;
 
 /** What every Hyper material shares. systems/hyperLight.ts writes it each frame. */
-export interface HyperState { arrays: SurfaceArrays; env: BaseTexture | null; sunDir: [number, number, number]; sun: [number, number, number]; sky: number; indoors: number; wet: number; rain: number; time: number; overcast: number; wake: [number, number, number, number]; snow: number; above: number }
+export interface HyperState { arrays: SurfaceArrays; env: BaseTexture | null; sunDir: [number, number, number]; sun: [number, number, number]; sky: number; indoors: number; wet: number; rain: number; time: number; overcast: number; wake: [number, number, number, number]; snow: number; above: number; /** Terrain height around the camera: middle x and z, height the map counts from, and 1 once it is drawn. */ ground: { map: RawTexture; at: [number, number, number, number] } }
 let state: HyperState | null = null;
 export const hyperState = (): HyperState | null => state;
 
@@ -50,6 +50,9 @@ precision highp sampler2DArray;
 uniform highp sampler2DArray hyColorMap;
 uniform highp sampler2DArray hyNormalMap;
 uniform samplerCube hyEnvMap;
+#ifdef HY_BUILT
+uniform highp sampler2D hyGroundMap;
+#endif
 #ifdef HY_TAGGED
 varying float vHySurface;
 #endif
@@ -60,7 +63,7 @@ vec3 hyLin(vec3 c) { return pow(max(c, 0.0), vec3(2.2)); }
 // The palettes were picked for a cartoon. Pull their greens and teals to the hues of real leaves and take the glow out of the rest.
 vec3 hyNatural(vec3 c, float strength) {
   float l = dot(c, vec3(0.3, 0.59, 0.11)), green = smoothstep(0.0, 0.14, c.g - c.r) * step(c.b, c.g + 0.06);
-  vec3 leaf = vec3(0.86, 1.0, 0.57) * l * 0.92;
+  vec3 leaf = vec3(0.95, 1.0, 0.56) * l * 0.92;
   c = mix(mix(vec3(l), c, 0.8), mix(leaf, c, 0.18), green);
   return mix(c, c * c * 0.9 + c * 0.12, strength);
 }
@@ -89,6 +92,7 @@ const surface = `
 #endif
 float hyRough = hyLook.x, hyMetal = hyLook.y, hyAo = 1.0, hyPuddle = 0.0, hyTurf = 0.0, hyMirror = 0.0, hySunVis = 1.0, hyIsSun = 0.0, hyIsSky = 0.0;
 vec3 hyRoomLight = vec3(0.0);
+float hyGlass = 0.0;
 #if !defined(HY_LEAF) && !defined(HY_BLADE)
 if (dot(normalW, viewDirectionW) < 0.0) normalW = -normalW;
 #endif
@@ -136,7 +140,14 @@ if (vColor.a >= 0.99) // only the wood
   #endif
   vec2 hyUv = vec2(dot(vPositionW, hyT), -dot(vPositionW, hyB)) * hyS.x;
   vec2 hyDx = dFdx(hyUv), hyDy = dFdy(hyUv);
+  vec2 hyUv0 = hyUv, hyM = vec2(dot(vPositionW, hyT), dot(vPositionW, hyB)); // meters along and up the wall
   float hyPick = hyNoise(hyUv * 0.45 + 13.0);
+  if (hyI == ${layerOf("brick")}) {
+    // Every brick is taken from somewhere else in the scan, so its dark ones never line up into bands.
+    hyUv.x *= ${f(W.brickShort)}; hyDx.x *= ${f(W.brickShort)}; hyDy.x *= ${f(W.brickShort)};
+    float hyRow = floor(hyUv.y * 20.0), hyCol = floor(hyUv.x - mix(0.041, 0.117, mod(hyRow, 2.0)));
+    hyUv += vec2(floor(hyHash(vec2(hyRow, hyCol)) * 6.0) / 6.0, floor(hyHash(vec2(hyCol + 17.0, hyRow + 5.0)) * 10.0) / 10.0);
+  }
   vec4 hyC4 = hyTile(hyColorMap, hyUv, hyLayer, hyPick, hyBlend[hyI], hyDx, hyDy);
   vec4 hyN4 = hyTile(hyNormalMap, hyUv, hyLayer, hyPick, hyBlend[hyI], hyDx, hyDy);
   #ifdef HY_LEAF
@@ -153,17 +164,67 @@ if (vColor.a >= 0.99) // only the wood
   // facade.ts left a mark in alpha: 1 bare wall, 0.8 trim, 0.6 glass.
   hyWall = smoothstep(0.86, 0.96, hyMark);
   float hyPane = 1.0 - smoothstep(0.65, 0.75, hyMark);
+  hyGlass = hyPane;
   #endif
   vec3 hyDetail = hyC4.rgb * hyC4.rgb * 4.0; // over the scan's average, linear
   hyDetail = mix(vec3(dot(hyDetail, vec3(0.3333))), hyDetail, hyS.w);
   if (hyI == ${layerOf("carpet")}) hyDetail = mix(vec3(1.0), hyDetail, 0.3); // the scan is a dirty one
   // Large soft patches of wear and dirt.
-  float hyMacro = 0.84 + 0.32 * hyFbm(hyUv * 0.21 + 3.7);
+  float hyMacro = 0.84 + 0.32 * hyFbm(hyUv0 * 0.21 + 3.7);
   #ifdef HY_TINT
   baseColor.rgb = mix(baseColor.rgb, hyTint.rgb * vColorOr1, hyWall);
   #endif
-  baseColor.rgb = mix(vec3(dot(baseColor.rgb, vec3(0.3, 0.59, 0.11))), baseColor.rgb, hyI == ${layerOf("brick")} ? 0.72 : 0.84); // paint box colors, a shade calmer
+  baseColor.rgb = mix(vec3(dot(baseColor.rgb, vec3(0.3, 0.59, 0.11))), baseColor.rgb, hyI == ${layerOf("brick")} ? 0.62 : 0.84); // paint box colors, a shade calmer
   baseColor.rgb *= pow(mix(vec3(1.0), hyDetail * hyMacro, hyWall), vec3(0.4545));
+  #ifndef HY_LEAF
+  if (hyI == ${layerOf("brick")}) baseColor.rgb = mix(baseColor.rgb, ${v3(W.mortar)} * (0.8 + 0.4 * hyC4.g), smoothstep(0.06, 0.16, hyC4.b - hyC4.r) * hyWall * 0.8); // the scan's mortar is blue, ours is sand
+  if (hyI == ${layerOf("glass")}) hyGlass = 1.0;
+  #endif
+  #ifdef HY_BUILT
+  float hyTrim = hyI == ${layerOf("stone")} ? 1.0 : 0.0;
+  #ifdef HY_MASKED
+  hyTrim = max(hyTrim * hyWall, (1.0 - hyWall) * (1.0 - hyPane));
+  #endif
+  if (hyTrim > 0.01) {
+    // Limestone comes in blocks, each cut from another part of the quarry, with a thin joint.
+    vec2 hyBlock = hyM / ${`vec2(${W.block.map(f).join(",")})`}; hyBlock.x += 0.5 * mod(floor(hyBlock.y), 2.0);
+    vec2 hyCut = floor(hyBlock), hyIn = (0.5 - abs(fract(hyBlock) - 0.5)) * ${`vec2(${W.block.map(f).join(",")})`};
+    float hyTone = hyHash(hyCut + 3.0) - 0.5, hyHue = hyHash(hyCut + 11.0) - 0.5, hyPx2 = length(fwidth(hyM));
+    vec3 hyStone = (1.0 + hyTone * 0.16) * (1.0 + hyHue * vec3(0.07, 0.0, -0.08));
+    hyStone *= 1.0 - 0.3 * (1.0 - smoothstep(0.003, 0.006 + hyPx2, min(hyIn.x, hyIn.y))) * smoothstep(0.05, 0.004, hyPx2);
+    hyStone *= mix(1.0, 0.72 + 0.2 * hyNoise(vPositionW.xz * 3.0), smoothstep(0.6, 0.85, hyFace.y)); // soot settles on ledges
+    baseColor.rgb *= mix(vec3(1.0), hyStone, hyTrim);
+  }
+  if (hyI == ${layerOf("slate")}) baseColor.rgb *= 0.86 + 0.28 * hyHash(floor(vec2(hyM.x / 0.3 + 0.5 * mod(floor(hyM.y / 0.2), 2.0), hyM.y / 0.2)));
+  if (hyI == ${layerOf("metal")} && baseColor.g > baseColor.r * 1.08 && hyFace.y > 0.15) {
+    // Old copper: sheets with standing seams, and patina that has run down the slope.
+    float hySheet = hyM.x / 0.5;
+    baseColor.rgb *= (0.7 + 0.24 * hyHash(vec2(floor(hySheet), floor(hyM.y / 2.4)))) * (0.8 + 0.4 * hyNoise(vec2(hyM.x * 7.0, hyM.y * 0.5)));
+    baseColor.rgb *= 1.0 - 0.35 * (1.0 - smoothstep(0.02, 0.05, abs(fract(hySheet) - 0.5) * 2.0));
+  }
+  #if defined(HY_MASKED) && defined(DIFFUSE)
+  {
+    // Rain washes dirt off sills and bands: look for painted trim a little further up the wall and streak the bricks below it.
+    vec3 hyPa = dFdx(vPositionW), hyPb = dFdy(vPositionW);
+    float hyDet = dot(hyPa, hyT) * dot(hyPb, hyB) - dot(hyPb, hyT) * dot(hyPa, hyB);
+    if (abs(hyDet) > 1e-10) {
+      vec2 hyRise = (dFdy(vDiffuseUV) * dot(hyPa, hyT) - dFdx(vDiffuseUV) * dot(hyPb, hyT)) / hyDet;
+      float hyRun = 0.0;
+      for (int k = 0; k < 3; k++) hyRun = max(hyRun, (1.0 - 0.3 * float(k)) * (1.0 - smoothstep(0.04, 0.1, abs(textureLod(diffuseSampler, vDiffuseUV + hyRise * (0.12 + 0.3 * float(k)), 1.0).a - 0.8))));
+      baseColor.rgb *= 1.0 - ${f(W.streak)} * hyRun * hyWall * smoothstep(0.35, 0.8, hyNoise(vec2(hyM.x * 8.0, hyM.y * 0.7)));
+    }
+  }
+  #endif
+  {
+    // Rain splashes soil against the foot of a wall and the damp rises.
+    vec2 hyMap = (vPositionW.xz - hyGround.xy) / ${f(W.ground.span)} + 0.5;
+    if (all(lessThan(abs(hyMap - 0.5), vec2(0.49))) && abs(hyFace.y) < 0.5) {
+      float hyUpBy = vPositionW.y - texture(hyGroundMap, hyMap).r - hyGround.z;
+      float hyDamp = hyGround.w * (1.0 - smoothstep(0.0, 0.25 + 0.7 * hyFbm(hyM.xx * vec2(1.7, 0.0) + 5.0), hyUpBy)) * step(-1.5, hyUpBy);
+      baseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.63, 0.55), hyDamp);
+    }
+  }
+  #endif
   vec2 hyXy = (hyN4.xy * 2.0 - 1.0) * hyS.y * hyWall;
   hyRough = clamp(hyN4.z + hyS.z, 0.04, 1.0);
   hyAo = mix(1.0, hyN4.w, 0.85 * hyWall);
@@ -192,6 +253,10 @@ if (vColor.a >= 0.99) // only the wood
   normalW = normalize(hyFace + hyT * hyXy.x + hyB * hyXy.y);
 }
 #endif
+#ifdef HY_WINDOW
+hyGlass = 1.0;
+#endif
+if (hyGlass > 0.5) normalW = normalize(normalW + (vec3(hyNoise(vPositionW.xz * 1.3 + vPositionW.y), hyNoise(vPositionW.yx * 1.1 + 9.0), hyNoise(vPositionW.zy * 1.2 + 4.0)) - 0.5) * ${f(W.wavy)}); // old panes are never quite flat
 {
   float hyWet = hyEnvLevel.z * (0.35 + 0.65 * max(hyFace.y, 0.0));
   #if defined(HY_PERSON) || defined(HY_LEAF) || defined(HY_BLADE)
@@ -212,8 +277,8 @@ const lighting = `
   float nv = max(abs(dot(N, V)), 1e-3), nl = dot(N, Ld), rough = clamp(hyRough, 0.03, 1.0);
   // Normals that change within a pixel would sparkle, so they widen the highlight instead.
   vec3 hyVar = fwidth(N); rough = min(1.0, sqrt(rough * rough + min(0.18, dot(hyVar, hyVar) * 0.5)));
-  vec3 F0 = mix(vec3(0.04), hyAlbedo, hyMetal);
-  vec3 hyDiff = hyAlbedo * (1.0 - hyMetal);
+  vec3 F0 = mix(mix(vec3(0.04), hyAlbedo, hyMetal), vec3(0.16), hyGlass); // two sheets of glass, four faces
+  vec3 hyDiff = hyAlbedo * (1.0 - hyMetal) * mix(1.0, 0.5, hyGlass);
   vec3 hyHalf = normalize(Ld + V);
   float nh = max(dot(N, hyHalf), 0.0), vh = max(dot(V, hyHalf), 0.0), lit = max(nl, 0.0);
   vec3 F = F0 + (1.0 - F0) * pow(1.0 - vh, 5.0);
@@ -258,11 +323,15 @@ const lighting = `
   #if defined(HY_LEAF)
   hyAmb = mix(hyAmb, hyUp * hyEnvLevel.x, 0.35) * 1.6; // the crown's sprays also light each other
   #endif
+  #if !defined(HY_LEAF) && !defined(HY_BLADE) && !defined(HY_GROUND) && !defined(HY_PERSON)
+  hyAmb *= vec3(1.1, 1.0, 1.0); // blue sky on yellow stone turned green in the shade
+  #endif
   vec3 R = reflect(-V, N);
   float hyLod = 7.0 * sqrt(rough) * min(1.0, 0.35 + rough);
   vec3 hyRefl = mix(hyGround, hySky(vec3(R.x, max(R.y, 0.0), R.z), hyLod), smoothstep(-0.18 - rough * 0.4, 0.06 + rough * 0.3, R.y)) * hyEnvLevel.x;
   vec2 hyAB = hyBrdf(nv, rough);
   float hyOpen = mix(${f(L.leak)}, 1.0, max(hySunVis, max(hyPuddle * 0.7, hySunDir.w * 0.8))); // shaded spots also see less sky in their reflections
+  hyOpen = mix(hyOpen, 1.0, hyGlass);
   #if defined(HY_LEAF) || defined(HY_BLADE)
   hyOpen *= 0.35;
   #elif defined(HY_GROUND)
@@ -295,12 +364,14 @@ const lighting = `
 }
 #endif`;
 
+const BUILT = /^(roofs|roofDetail|westEndTowerStone|facadeMat_.+)$/;
+
 export class HyperPlugin extends LatePlugin {
   look: HyperLook;
   tint: readonly number[] | null = null;
   masked = false;
   constructor(mat: StandardMaterial, private shared: HyperState) {
-    super(mat, "Hyper", 100, { HYPER: false, HY_SCAN: false, HY_TAGGED: false, HY_GROUND: false, HY_LEAF: false, HY_CARDS: false, HY_BLADE: false, HY_PERSON: false, HY_ROOM: false, HY_TINT: false, HY_MASKED: false });
+    super(mat, "Hyper", 100, { HYPER: false, HY_SCAN: false, HY_TAGGED: false, HY_GROUND: false, HY_LEAF: false, HY_CARDS: false, HY_BLADE: false, HY_PERSON: false, HY_ROOM: false, HY_TINT: false, HY_MASKED: false, HY_BUILT: false, HY_WINDOW: false });
     this.look = hyperLook(mat.name);
     this._enable(true);
   }
@@ -320,14 +391,16 @@ export class HyperPlugin extends LatePlugin {
     d["HY_ROOM"] = kind === "room";
     d["HY_TINT"] = this.tint !== null;
     d["HY_MASKED"] = this.masked;
+    d["HY_BUILT"] = BUILT.test(this._material.name);
+    d["HY_WINDOW"] = this._material.name === "windows";
   }
   protected uniforms(): PluginUniforms {
-    const names = ["hyLook", "hyTint", "hySunDir", "hySun", "hyEnvLevel"];
+    const names = ["hyLook", "hyTint", "hySunDir", "hySun", "hyEnvLevel", "hyGround"];
     return { ubo: names.map((name) => ({ name, size: 4, type: "vec4" })), fragment: names.map((n) => `uniform vec4 ${n};`).join(" ") };
   }
   getAttributes(attributes: string[]): void { if (this.look.scan === "tagged") attributes.push(TAG); }
-  getSamplers(samplers: string[]): void { samplers.push("hyColorMap", "hyNormalMap", "hyEnvMap"); }
-  getActiveTextures(textures: BaseTexture[]): void { textures.push(this.shared.arrays.color, this.shared.arrays.normal); if (this.shared.env) textures.push(this.shared.env); }
+  getSamplers(samplers: string[]): void { samplers.push("hyColorMap", "hyNormalMap", "hyEnvMap"); if (BUILT.test(this._material.name)) samplers.push("hyGroundMap"); }
+  getActiveTextures(textures: BaseTexture[]): void { textures.push(this.shared.arrays.color, this.shared.arrays.normal, this.shared.ground.map); if (this.shared.env) textures.push(this.shared.env); }
   hasTexture(t: BaseTexture): boolean { return t === this.shared.arrays.color || t === this.shared.arrays.normal || t === this.shared.env; }
   isReadyForSubMesh(): boolean { return this.shared.env !== null; }
   bindForSubMesh(ub: UniformBuffer): void {
@@ -337,12 +410,22 @@ export class HyperPlugin extends LatePlugin {
     ub.updateFloat4("hySunDir", ...s.sunDir, s.overcast);
     ub.updateFloat4("hySun", ...s.sun, s.snow);
     ub.updateFloat4("hyEnvLevel", s.sky, s.indoors, s.wet, s.time);
+    ub.updateFloat4("hyGround", ...s.ground.at);
+    if (BUILT.test(this._material.name)) ub.setTexture("hyGroundMap", s.ground.map);
     ub.setTexture("hyColorMap", s.arrays.color);
     ub.setTexture("hyNormalMap", s.arrays.normal);
     if (s.env) ub.setTexture("hyEnvMap", s.env);
   }
   protected code(shaderType: string): PluginCode {
     // The base constructor asks for this before `look` is set, so read the name again.
+    if (shaderType === "vertex" && this._material.name === "windows") {
+      // The windows were given one of the shades at random. Most real ones are open or barely lowered, so hand the picks out again.
+      const n = CONFIG.windowModels.atlas.shades.length, columns = (CONFIG.windowModels.atlas.rooms.length * n).toFixed(1);
+      return { CUSTOM_VERTEX_UPDATE_POSITION: `{
+        float hyCol = uvUpdated.x * ${columns}, hyShade = mod(floor(hyCol), ${n.toFixed(1)});
+        uvUpdated.x = (hyCol - hyShade + max(0.0, hyShade - 2.0)) / ${columns};
+      }` };
+    }
     if (shaderType === "vertex") return hyperLook(this._material.name).scan === "tagged" ? { CUSTOM_VERTEX_DEFINITIONS: `attribute float ${TAG};\nvarying float vHySurface;`, CUSTOM_VERTEX_MAIN_END: `vHySurface = ${TAG};` } : null;
     if (shaderType !== "fragment") return null;
     return {
@@ -384,7 +467,7 @@ export const hyperPlugin = (mat: StandardMaterial): HyperPlugin | null => mat.pl
 
 /** Every StandardMaterial made from here on gets the Hyper shader. Call before the world builds its materials. */
 export function installHyper(arrays: SurfaceArrays): HyperState {
-  const shared: HyperState = { arrays, env: null, sunDir: [0, 1, 0], sun: [0, 0, 0], sky: L.sky, indoors: 0, wet: 0, rain: 0, time: 0, overcast: 0, wake: [0, 0, 0, 0], snow: 0, above: 0 };
+  const shared: HyperState = { arrays, env: null, sunDir: [0, 1, 0], sun: [0, 0, 0], sky: L.sky, indoors: 0, wet: 0, rain: 0, time: 0, overcast: 0, wake: [0, 0, 0, 0], snow: 0, above: 0, ground: { map: new RawTexture(new Uint16Array(1), 1, 1, Constants.TEXTUREFORMAT_R, arrays.color.getScene(), false, false, Texture.NEAREST_SAMPLINGMODE, Constants.TEXTURETYPE_HALF_FLOAT), at: [0, 0, 0, 0] } };
   state = shared;
   RegisterMaterialPlugin("Hyper", (mat) => (mat instanceof StandardMaterial ? new HyperPlugin(mat, shared) : null));
   return shared;

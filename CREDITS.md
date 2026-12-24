@@ -171,4 +171,10 @@ Original procedural poles, lights, signs and paint, drawn in code under the proj
 
 public/assets/surfaces/*.webp are made from photo scans by [Poly Haven](https://polyhaven.com/textures), license [CC0](https://polyhaven.com/license), repacked by tools/build/scans.ts: white_stucco, red_brick, rustic_stone_wall, granular_concrete, grey_roof_tiles_02, brushed_concrete, clean_asphalt, gravel_embedded_concrete, leafy_grass, dirt, dry_decay_leaves, bark_willow_02, weathered_planks, gravel_floor_02, plastered_wall_05, laminate_floor_02, terrazzo_tiles and dirty_carpet. Each page is polyhaven.com/a/ followed by the name.
 
-The leaf sprays, water, sky and clouds of this style are original shader and canvas work for this project, under the project license.
+The water, sky and clouds of this style are original shader and canvas work for this project, under the project license.
+
+## Hyper style trees, leaves and grass
+
+public/assets/trees/*.bin are trunks and branches from tree models by [Poly Haven](https://polyhaven.com/models), license [CC0](https://polyhaven.com/license), made lighter by tools/build/treeModels.ts: tree_small_02 (round), fir_tree_01 (tall), searsia_burchellii (small), jacaranda_tree (broad), fir_sapling_medium (dense), othonna_cerarioides (shrub).
+
+public/assets/leaves/*.webp are cut from leaf and grass photo scans by [ambientCG](https://ambientcg.com), license [CC0](https://docs.ambientcg.com/license/), laid along twigs by tools/build/leafSprays.ts: LeafSet016 (oak), LeafSet010 (maple), LeafSet024 (beech), LeafSet004 (heart), LeafSet022 (magnolia), LeafSet007 (yellow), LeafSet028 (orange), LeafSet015 (red), Foliage001 (grass blades).
