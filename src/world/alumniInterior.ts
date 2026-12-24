@@ -12,10 +12,10 @@ import { gridPoint, toGrid } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { emptyMesh, type MeshData } from "./buildingGeometry";
-import { addCylinder } from "./buildingParts";
+import { addBox, addCylinder } from "./buildingParts";
 import { buildElevators, buildStairs, buildStoreys, holesAt, ramp, rectMinus, stairWell } from "./alumniFloors";
 import { cafePrint, paintLocalJava } from "./localJavaPrint";
-import { addBeam, uwAngledSpan, uwBox, type InteriorBuild } from "./interiorParts";
+import { addBeam, uwAngledSpan, uwBox, type InteriorBuild, type RoomDoor } from "./interiorParts";
 
 const A = CONFIG.alumniInterior;
 const RAD = Math.PI / 180;
@@ -96,6 +96,7 @@ class Builder {
   shutter?: InteriorBuild["shutter"];
   readonly print = emptyMesh();
   readonly seats: FurnitureSeat[] = [];
+  readonly doors: RoomDoor[] = [];
   readonly m: Meshes = { solid: emptyMesh(), detail: emptyMesh(), glass: emptyMesh(), glow: emptyMesh(), clear: emptyMesh() };
   readonly g: number;
   /** Footprints of colliding geometry at body height, for walkability checks. */
@@ -662,11 +663,13 @@ function javaEntry(b: Builder, entry: AlumniDoor, inner: AlumniDoor): void {
   const { solid, detail: d, glow } = b.m;
   const w = entry.w[1], hinge = entry.u[1] - 0.04, u = entry.u[0] - 0.24;
   const steel = tone("steel", 0.83), trim = tone("stoneBorder"), ink = tone("iron");
-  const depth = len(entry.u) - 0.14;
-  b.at(solid, hinge, w + depth / 2, 0.05, depth, 0.02, entry.head - 0.12, steel);
-  b.at(d, hinge - 0.053, w + depth - 0.13, 0.1, 0.04, 1, 0.04, ink);
-  b.at(d, hinge - 0.097, w + depth - 0.19, 0.024, 0.15, 1, 0.036, steel);
-  addBeam(d, b.g, [hinge, w + 0.42, entry.head - 0.16], [hinge - 0.34, w, entry.head - 0.08], 0.025, 0.025, ink);
+  const P = CONFIG.planInterior, width = hinge - entry.u[0] - 0.04, height = entry.head - 0.12;
+  const data = emptyMesh(), cx = -width / 2; // side -1: hinged at the north jamb, as in the photos
+  addBox(data, cx, 0.02, 0, width, height, P.leafDepth, 0, steel);
+  for (const face of [-1, 1]) addBox(data, -(width - 0.13), P.handle, face * P.leafDepth, 0.16, 0.04, P.leafDepth, 0, ink);
+  const [x, z] = gridPoint(b.g, hinge - width / 2, mid(entry.w));
+  const [tx, tz] = gridPoint(b.g, 1, 0);
+  b.doors.push({ name: "staff door", x, y: A.elevation, z, tx, tz, width, height, leaves: [{ data, side: -1 }] });
   cafePrint(b.print, "staff", u, entry.w[0] - 0.009, 1.59, 0.18, 0.103);
   for (let i = 0; i < 4; i++) {
     b.at(d, u - i * 0.14, entry.w[0] - 0.017, 0.082, 0.032, 1.16, 0.126, tone("plaster"));
@@ -966,8 +969,9 @@ function buildBistro(b: Builder): void {
   if (hatch) {
     // Within the wall thickness so the raised panel disappears into the header.
     const u = mid(hatch.u), w = mid(hatch.w), width = len(hatch.u), lift = hatch.head - hatch.sill;
-    const [x, z] = gridPoint(b.g, u, hatch.w[0]);
-    const [nx, nz] = gridPoint(b.g, 0, -1);
+    // Staff side face: only someone inside the servery can work the hatch.
+    const [x, z] = gridPoint(b.g, u, hatch.w[1]);
+    const [nx, nz] = gridPoint(b.g, 0, 1);
     const mesh = emptyMesh();
     b.shutter = { mesh, initiallyOpen: true, lift, seconds: A.cafe.hatchSeconds,
       target: { building: A.buildingId, x, y: A.elevation, z, nx, nz, width, height: lift } };
@@ -1131,5 +1135,5 @@ export function buildAlumniInterior(plan: AlumniInteriorPlan = ALUMNI_INTERIOR_P
     return [...doors].sort((p, q) => distance(p) - distance(q))[0];
   };
 
-  return { ...b.m, decals: { mesh: b.print, size: A.cafe.atlasSize, paint: paintLocalJava }, shutter: b.shutter, seats: b.seats, exits, outsideFor, lights, spawn, storeys, walk, elevators };
+  return { ...b.m, decals: { mesh: b.print, size: A.cafe.atlasSize, paint: paintLocalJava }, shutter: b.shutter, roomDoors: b.doors, seats: b.seats, exits, outsideFor, lights, spawn, storeys, walk, elevators };
 }

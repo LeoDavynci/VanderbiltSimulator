@@ -86,6 +86,12 @@ export function surfaceLookup(blocks: readonly unknown[], pick: (name: string, c
   };
 }
 
+/** Names the vertex colors of buildings and everything built outdoors. */
+export const campusLookup = (): ReturnType<typeof surfaceLookup> => surfaceLookup([CONFIG.paths.colors, CONFIG.pathStyle, CONFIG.ground, CONFIG.massing, CONFIG.facade]);
+/** Names the vertex colors of every fitted interior. */
+export const indoorLookup = (): ReturnType<typeof surfaceLookup> =>
+  surfaceLookup([...Object.entries(CONFIG).filter(([k]) => k.endsWith("Interior")).map(([, v]) => v), CONFIG.residence, CONFIG.arena], indoorSurface);
+
 /** One layer number per vertex, from its color. */
 export function tagVertices(colors: ArrayLike<number>, at: (r: number, g: number, b: number) => number): Float32Array {
   const scale = colors instanceof Uint8Array ? 1 / 255 : 1, out = new Float32Array(colors.length / 4);

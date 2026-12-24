@@ -3,6 +3,7 @@ import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import { mixLevel } from "../core/mixer";
+import { loadBanks, loopTake, pick, takes, vary, type Banks } from "../core/recordings";
 import { ambientAudible, ambientGains, isAmbientDay, owlCallNotes, stepFade } from "./ambientAudioMath";
 
 const K = CONFIG.audio;
@@ -10,8 +11,9 @@ const LAYERS = [
   { src: "/assets/audio/wind-birds.ogg", gain: K.wind },
   { src: "/assets/audio/birds.ogg", gain: K.birds },
 ] as const;
+const NIGHT_FILES = { night: ["night.ogg"], owl: takes("owl", 3) } as const; // fetched on the first night outdoors
 
-/** Looping outdoor nature bed: daytime wind/birds from recordings, nighttime breeze and synthesized owls; silenced indoors or when the tab loses focus. */
+/** Looping outdoor nature bed: wind and birds by day, a breeze and owls by night; silenced indoors or when the tab loses focus. */
 export class AmbientAudio implements System {
   readonly runWhenPaused = true;
   private readonly els = LAYERS.map((l) => Object.assign(new Audio(l.src), { loop: true, preload: "none" }));
@@ -25,6 +27,8 @@ export class AmbientAudio implements System {
   private master: GainNode | null = null;
   private breezeGain: GainNode | null = null;
   private owlBus: GainNode | null = null;
+  private banks: Banks<keyof typeof NIGHT_FILES> = {};
+  private nightLoad: Promise<void> | null = null;
   private owlT = 1.5;
   private readonly unwatch: () => void;
 
@@ -59,15 +63,24 @@ export class AmbientAudio implements System {
     const g = ambientGains(this.audible, this.day, this.dayMix);
     owlBus.gain.value = g.night;
     owlBus.connect(master);
-    // Gentle filtered brown-ish noise for nighttime breeze without any bird chirps.
+    const bg = ctx.createGain();
+    bg.gain.value = g.night;
+    bg.connect(master);
+    this.ctx = ctx; this.master = master; this.breezeGain = bg; this.owlBus = owlBus;
+  }
+
+  /** Wind in the trees, or gentle filtered brown-ish noise without the recording. */
+  private async loadNight(ctx: AudioContext, out: GainNode): Promise<void> {
+    await loadBanks(ctx, NIGHT_FILES, this.banks);
+    const level = ctx.createGain(), wind = this.banks.night?.[0];
+    level.connect(out);
+    if (wind) { level.gain.value = K.recorded.night; loopTake(level, wind); return; }
     const len = Math.ceil(ctx.sampleRate * 2), buf = ctx.createBuffer(1, len, ctx.sampleRate), data = buf.getChannelData(0);
     let last = 0;
     for (let i = 0; i < len; i++) { last = (last + 0.04 * (Math.random() * 2 - 1)) / 1.04; data[i] = Math.max(-1, Math.min(1, last * 4)); }
-    const src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), bg = ctx.createGain();
-    src.buffer = buf; src.loop = true; lp.type = "lowpass"; lp.frequency.value = K.nightWind.cutoffHz;
-    bg.gain.value = g.night * K.nightWind.gain;
-    src.connect(lp).connect(bg).connect(master); src.start();
-    this.ctx = ctx; this.master = master; this.breezeGain = bg; this.owlBus = owlBus;
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.value = K.nightWind.cutoffHz; lp.connect(level);
+    level.gain.value = K.nightWind.gain; loopTake(lp, buf);
   }
 
   private syncFocus(): void {
@@ -75,6 +88,7 @@ export class AmbientAudio implements System {
     this.syncDayLayers();
     if (!this.ctx) return;
     const needed = this.audible && this.started && this.volume > 0 && !this.day;
+    if (needed && this.breezeGain) this.nightLoad ??= this.loadNight(this.ctx, this.breezeGain);
     if (needed) { if (this.ctx.state === "suspended") void this.ctx.resume(); }
     else if (this.ctx.state === "running") void this.ctx.suspend();
   }
@@ -93,21 +107,28 @@ export class AmbientAudio implements System {
     const g = ambientGains(this.audible, this.day, this.dayMix);
     this.els.forEach((a, i) => { a.volume = Math.min(1, Math.max(0, base * LAYERS[i]!.gain * g.day)); });
     if (this.master) this.master.gain.value = base;
-    if (this.breezeGain) this.breezeGain.gain.value = g.night * K.nightWind.gain;
+    if (this.breezeGain) this.breezeGain.gain.value = g.night;
     if (this.owlBus) this.owlBus.gain.value = g.night;
   }
 
   private playOwl(): void {
     const ctx = this.ctx, owlBus = this.owlBus;
     if (!ctx || !owlBus || !this.audible || this.day || this.volume <= 0) return;
-    const O = K.owl, t0 = ctx.currentTime + 0.03;
-    const lp = ctx.createBiquadFilter();
-    lp.type = "lowpass"; lp.frequency.value = O.cutoffHz;
+    const O = K.owl, t0 = ctx.currentTime + 0.03, call = pick(this.banks.owl ?? []);
+    let out: AudioNode = owlBus;
     if (typeof ctx.createStereoPanner === "function") {
       const pan = ctx.createStereoPanner();
       pan.pan.value = (Math.random() * 2 - 1) * O.panMax;
-      lp.connect(pan).connect(owlBus);
-    } else lp.connect(owlBus);
+      pan.connect(owlBus); out = pan;
+    }
+    if (call) {
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = call; src.playbackRate.value = vary(K.vary.rate); g.gain.value = K.recorded.owl * vary(K.vary.gain);
+      src.connect(g).connect(out); src.start(t0);
+      return;
+    }
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.value = O.cutoffHz; lp.connect(out);
 
     const pitch = O.hz * (0.94 + Math.random() * 0.12);
     for (const n of owlCallNotes(pitch, O.gain)) {

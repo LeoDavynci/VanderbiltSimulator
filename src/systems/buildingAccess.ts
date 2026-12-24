@@ -1,6 +1,8 @@
 import { uploadOnce } from "../core/gpuMemory";
 import type { FurnitureSeat } from "../props/furnitureSeats";
-import { Color3, DynamicTexture, Mesh, PointLight, type Scene, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
+import { Color3, DynamicTexture, Mesh, PointLight, type Scene, StandardMaterial, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
+import { FloorIndex } from "../props/floorIndex";
+import { indoorLookup, SURFACE_NAMES, type SurfaceName } from "../world/surfaces";
 import { skyState } from "../world/sky";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
@@ -83,6 +85,7 @@ interface LiftSession {
 }
 
 interface Lobby {
+  floor?: FloorIndex; // built on the first step inside
   seats: FurnitureSeat[];
   meshes: Mesh[];
   shutter?: { target: BuildingEntrance; panel: Mesh; lift: number; seconds: number; open: boolean; progress: number };
@@ -219,6 +222,23 @@ export class BuildingAccess implements System {
   /** The building id the player is currently inside, or null outdoors. */
   get currentBuilding(): string | null { return this.room?.outside.building ?? null; }
 
+  /** Whether the room's cafe hatch is open, or null when the room has none. */
+  get hatchOpen(): boolean | null { return this.room?.shutter?.open ?? null; }
+
+  /** The barista puts the hatch back up. */
+  openHatch(): void { if (this.room?.shutter) this.room.shutter.open = true; }
+
+  /** Opens a door inside the room, away from the player, or closes it. */
+  swingDoor(name: string, open: boolean): void {
+    const state = this.room?.hinged.find((h) => h.door.name === name);
+    if (state && !!state.target !== open) this.swing(state);
+  }
+
+  private swing(state: Lobby["hinged"][number]): void {
+    const d = state.door, pose = this.walker.pose;
+    state.target = state.target ? 0 : (pose.z - d.z) * d.tx > (pose.x - d.x) * d.tz ? -1 : 1;
+  }
+
   setChunk(key: string, entrances: BuildingEntrance[]): void {
     if (entrances.length) this.loaded.set(key, entrances);
     else this.loaded.delete(key);
@@ -228,6 +248,18 @@ export class BuildingAccess implements System {
     if(entry)this.gallery??=courtDoors(this.scene,entry.y);
     else if(this.gallery){this.gallery.dispose();this.gallery=undefined;}
   }
+
+  /** The material of the room's floor under a point at foot height, or null outdoors. */
+  floorAt(x: number, y: number, z: number): SurfaceName | null {
+    if (!this.room) return null;
+    const S = CONFIG.audio.step;
+    this.room.floor ??= new FloorIndex(this.room.meshes.filter((m) => /(Solid|Detail)$/.test(m.name)).map((m) => ({
+      positions: m.getVerticesData(VertexBuffer.PositionKind)!, indices: m.getIndices()!, colors: m.getVerticesData(VertexBuffer.ColorKind)!, y: m.position.y,
+    })));
+    const color = this.room.floor.at(x, y, z, S.floorAbove, S.floorBelow);
+    return color && SURFACE_NAMES[(this.floorNames ??= indoorLookup())(...color)]!;
+  }
+  private floorNames?: ReturnType<typeof indoorLookup>;
 
   update(dt: number): void {
     const pose = this.walker.pose;
@@ -255,7 +287,7 @@ export class BuildingAccess implements System {
       return;
     }
     const shutter = this.room?.shutter;
-    if (walking && shutter && walkingDoor([shutter.target], pose)) {
+    if (walking && shutter && walkingDoor([shutter.target], pose, CONFIG.alumniInterior.cafe.hatchReach)) {
       if (this.input.pressed(E.interaction.key)) shutter.open = !shutter.open;
       this.setPrompt(shutter.open ? "Close café hatch" : "Open café hatch");
       return;
@@ -427,9 +459,7 @@ export class BuildingAccess implements System {
     if (!nearest || !this.walker.enabled || this.walker.sitting || this.walker.riding || this.walker.flying || this.walker.squirrel) return false;
     const d = nearest.door;
     this.setPrompt(`${nearest.target ? "Close" : "Open"} ${d.name}`);
-    if (this.input.pressed(E.interaction.key)) {
-      nearest.target = nearest.target ? 0 : (pose.z - d.z) * d.tx > (pose.x - d.x) * d.tz ? -1 : 1;
-    }
+    if (this.input.pressed(E.interaction.key)) this.swing(nearest);
     return true;
   }
 

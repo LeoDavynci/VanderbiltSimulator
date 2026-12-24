@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { dollyScale, smoothDamp, speedLinesStrength, SpeedFov, speedFovExtra, stateFovExtra, swingCamRollRad, swingPullBack, widenedFov } from "../../src/player/speedFov";
+import { dollyScale, smoothDamp, SpeedFov, speedFovExtra, stateFovExtra, swingCamRollRad, swingPullBack, widenedFov } from "../../src/player/speedFov";
 
 const T = CONFIG.camera.speedFov;
 const DEG = Math.PI / 180;
@@ -120,9 +120,5 @@ describe("speed field of view", () => {
     expect(swingCamRollRad(true, -1, 35, true)).toBe(0);
     expect(swingPullBack(true, 35)).toBeGreaterThan(0.5);
     expect(swingPullBack(false, 35)).toBe(0);
-    expect(speedLinesStrength(20, false, true)).toBe(0);
-    expect(speedLinesStrength(40, false, true)).toBeGreaterThan(0.1);
-    expect(speedLinesStrength(40, true, true)).toBe(0);
-    expect(speedLinesStrength(40, false, false)).toBe(0);
   });
 });

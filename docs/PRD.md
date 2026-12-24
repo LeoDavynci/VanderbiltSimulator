@@ -151,7 +151,7 @@ Settings, Graphics, Style offers three looks. **Storybook** is the default. **Re
 - **Materials.** PBR red brick, limestone trim, slate roofs, wet pavement, and grass with subtle variation. Textures come from own facade photos.
 - **Clutter.** Benches, bike racks, lamp posts, signs, trash cans, and fallen leaves along paths.
 - **Post-processing.** Mild bloom, tone mapping, ambient occlusion, and optional depth of field in photo mode.
-- **Audio.** Birds, distant bells, footsteps by surface, crowd murmur that grows near busy areas, and wind through trees.
+- **Audio.** Birds, distant bells, footsteps by surface, and wind through trees.
 
 **Art rule.** When realism and performance conflict, keep silhouettes, color, and lighting accurate and cut fine detail.
 
@@ -680,7 +680,7 @@ Each task is one commit. Do not start a task until the previous one's acceptance
 - [ ] **P3-3 Heat and campus safety.** Witness, report, chase, escape, and busted.
 - [ ] **P3-4 Squirrel.** Controller, tree climbing, and low camera.
 - [ ] **P3-5 Drone.** Flight, far LOD layer, and streaming for the aerial view.
-- [ ] **P3-6 Audio.** Ambient birds, wind, footsteps, crowd murmur, and bells.
+- [ ] **P3-6 Audio.** Ambient birds, wind, footsteps, and bells.
 
 **Gate:** all modes are fun for 5 minutes without instructions.
 
