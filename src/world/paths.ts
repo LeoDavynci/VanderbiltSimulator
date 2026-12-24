@@ -1,3 +1,5 @@
+import { isHyper, tagSurface } from "./hyperMaterial";
+import { normalOf } from "./proceduralNormals";
 import { COMMONS_FITTED } from "../../shared/commonsWalks";
 import { COURT_WALKS, COURT_BENCHES } from "../../shared/warrenCourtFit";
 import { dropCpuCopy, isLite } from "../core/gpuMemory";
@@ -246,7 +248,8 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
     for (const s of info ? stopBars(info.junctions) : []) put(stops, s.x, s.z, s);
     for (const u of info?.unpainted ?? []) put(unpainted, u[0], u[1], u);
     // The bridge supplies its own elevated deck and does not create a street-level crosswalk.
-    const visible = terrain ? paths.filter(path => !isPeabodyBridgeWay(path.id)) : paths;
+    const wet = isHyper(scene); // water.ts draws real water there, over the bare banks
+    const visible = terrain ? paths.filter(path => !isPeabodyBridgeWay(path.id) && !(wet && path.kind === "water")) : paths;
     fitted = visible.flatMap(fittedTerracePaths);
     const lines = fitted.map((p) => terrain && !p.area ? { ...p, points: densify(p.points, C.maxSegment) } : p);
     roads = fitted.filter(q => q.kind === "road" && !q.area);
@@ -275,9 +278,10 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   // Distant terrain in these chunks must use the same triangles as the pavement.
   for (const key of ground.keys()) terrain?.keepFullDetail(key);
   const grassClearance = surfaceClearance(ground, grassReach);
-  const pathMaterial = (name: string, texture: StandardMaterial["diffuseTexture"]): StandardMaterial => {
+  const pathMaterial = (name: string, texture: ReturnType<typeof speckleTexture>): StandardMaterial => {
     const material = new StandardMaterial(name, scene);
     material.diffuseTexture = texture;
+    material.bumpTexture = normalOf(texture);
     material.diffuseColor = Color3.White();
     material.specularColor = Color3.Black();
     // Polygon offset keeps thin pavement layers visible over the terrain at distance.
@@ -346,6 +350,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
       const mesh = new Mesh(`paths_${cx}_${cz}_${kind}`, scene);
       made.push(mesh);
       applyPacked(mesh, buffers);
+      if (kind === "t") tagSurface(mesh, buffers.colors);
       dropCpuCopy(mesh);
       mesh.material = mat;
       mesh.checkCollisions = false;

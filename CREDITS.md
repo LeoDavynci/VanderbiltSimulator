@@ -166,3 +166,19 @@ Original procedural poles, lights, signs and paint, drawn in code under the proj
 - [Metro Nashville signal locations](https://services2.arcgis.com/HdTo6HJqh92wn4D8/arcgis/rest/services/Choose_How_You_Move_Data_Public_View/FeatureServer/1), a public city map layer. It states no license.
 - [Tennessee Department of Transportation traffic counts](https://services2.arcgis.com/nf3p7v7Zy4fTOh6M/arcgis/rest/services/Traffic_Lines/FeatureServer/0), a public state map layer. It states no license.
 - Metro Nashville's 2010 signal timing policy for the light timings, and the city's 2026 aerial photo to check corners by eye. Neither is shipped.
+
+## Hyper style surface scans
+
+public/assets/surfaces/*.webp are made from photo scans by [Poly Haven](https://polyhaven.com/textures), license [CC0](https://polyhaven.com/license), repacked by tools/build/scans.ts: white_stucco, red_brick, rustic_stone_wall, granular_concrete, grey_roof_tiles_02, brushed_concrete, clean_asphalt, gravel_embedded_concrete, leafy_grass, dirt, dry_decay_leaves, bark_willow_02, weathered_planks, gravel_floor_02, plastered_wall_05, laminate_floor_02, terrazzo_tiles and dirty_carpet. Each page is polyhaven.com/a/ followed by the name.
+
+The water, sky and clouds of this style are original shader and canvas work for this project, under the project license.
+
+## Hyper style trees, leaves and grass
+
+public/assets/trees/*.bin are trunks and branches from tree models by [Poly Haven](https://polyhaven.com/models), license [CC0](https://polyhaven.com/license), made lighter by tools/build/treeModels.ts: tree_small_02 (round), fir_tree_01 (tall), searsia_burchellii (small), jacaranda_tree (broad), fir_sapling_medium (dense), othonna_cerarioides (shrub).
+
+public/assets/leaves/*.webp are cut from leaf and grass photo scans by [ambientCG](https://ambientcg.com), license [CC0](https://docs.ambientcg.com/license/), laid along twigs by tools/build/leafSprays.ts: LeafSet016 (oak), LeafSet010 (maple), LeafSet024 (beech), LeafSet004 (heart), LeafSet022 (magnolia), LeafSet007 (yellow), LeafSet028 (orange), LeafSet015 (red), Foliage001 (grass blades).
+
+## Hyper style people
+
+public/assets/people/people.bin and *.webp are made from [MakeHuman](https://static.makehumancommunity.org) bodies, clothes, hair and skins, license [CC0 1.0](https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md) (section C), posed, fitted and made lighter by tools/build/people.ts. Packs, each item marked CC0 on its page at static.makehumancommunity.org/assets/assetpacks: makehuman_system_assets, shirts01, pants01, shoes01, skirts01, glasses01, hair01, eyebrows01. The prints on the shirts and the photos of the sneakers are not used. Hats, bags, scarf, headphones, cup, sunglasses, hood, locs and the sneaker texture are our own (tools/build/wear.ts, peopleTextures.ts).

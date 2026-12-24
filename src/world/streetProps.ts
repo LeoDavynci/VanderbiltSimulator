@@ -60,6 +60,9 @@ import { terrainSurfaceAt } from "./buildingFacadeGrade";
 import { fittedTerracePaths, type PathJson } from "./paths";
 import { bedPlants, type GroundArea } from "./groundCover";
 import { createFoliageMaterial } from "./foliageMaterial";
+import { leafMaps, leafMaterial } from "./hyperLeaves";
+import { shrubMeshes } from "./hyperTrees";
+import { isHyper } from "./hyperMaterial";
 import { KECK_FREE_ELECTRON_LASER_CENTER } from "../../shared/fitKeckFreeElectronLaserCenter";
 import { LANGFORD } from "../../shared/fitLangford";
 import { MCTYEIRE } from "../../shared/fitMcTyeire";
@@ -227,7 +230,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     const q = (p.t * 7.31) % 1; // second draw, so size and color vary independently of the kind
     return { p, size: vary(p.t > 1 - B.leafyFrac ? B.leafy : B.size, q), color: pick(LEAF, q) }; // the same greens as the trees
   });
-  const foliage = createFoliageMaterial(scene, "shrubFoliage", false, simpleFoliage); // the camera is never inside a bush
+  const hyper = isHyper(scene), foliage = hyper ? leafMaterial(scene, "shrubFoliage", await leafMaps(scene)) : createFoliageMaterial(scene, "shrubFoliage", false, simpleFoliage); // the camera is never inside a bush
   let clock = 0;
   const mat = new StandardMaterial("streetProps", scene);
   mat.specularColor = Color3.Black();
@@ -345,7 +348,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     });
   }
   const sets = [
-    makeSet(scene, shrubLevels(scene, foliage.mat), planting, heightAt, foliage.mat, S.bushFar),
+    makeSet(scene, hyper ? await shrubMeshes(scene, foliage.mat) : shrubLevels(scene, foliage.mat), planting, heightAt, foliage.mat, hyper ? CONFIG.hyper.trees.shrubFar : S.bushFar),
     makeSet(scene, flowerLevels(scene), blooms.filter(({ p }) => Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR), heightAt, mat, S.bushFar),
     makeSet(scene, flowerLevels(scene, "aster", CONFIG.gardenPlants.bushFlowers), asters, heightAt, mat, S.bushFar),
     makeSet(scene, postLevels(scene), posts, heightAt, mat),

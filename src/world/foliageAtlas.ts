@@ -1,10 +1,24 @@
 import { CONFIG } from "../core/config";
 import { pointInPolygon, rand01, type Pt } from "../props/streetProps";
 
-const A = CONFIG.trees.clumps.atlas;
+const BASE = CONFIG.trees.clumps.atlas, STYLES = Object.keys(BASE.styles);
+/** Tiles in the atlas: the plain ones, then a few of each leaf style. */
+export const ATLAS_TILES = BASE.variants + STYLES.length * BASE.styleTiles;
+
+/** Pure: the atlas tile for a clump of this leaf style, pick from 0 to 1. */
+export function leafTile(style: string | undefined, pick: number): number {
+  return style ? BASE.variants + STYLES.indexOf(style) * BASE.styleTiles + Math.floor(pick * BASE.styleTiles) : Math.floor(pick * BASE.variants);
+}
+
+function leafStyle(tile: number) {
+  const style = BASE.styles[STYLES[Math.floor((tile - BASE.variants) / BASE.styleTiles)] ?? ""];
+  if (!style) return { ...BASE, outline: BASE.outline as readonly (readonly number[])[] };
+  return { ...BASE, ...style, outline: [...style.half, ...style.half.filter(([x]) => x > 0).map(([x, y]) => [-x, y] as const).reverse()] };
+}
 
 /** Build a dense core and irregular sprays of smaller leaves around it. */
-export function bundleLeaves(seed: number): Pt[][] {
+export function bundleLeaves(seed: number, tile = 0): Pt[][] {
+  const A = leafStyle(tile);
   const leaves: Pt[][] = [];
   const random = (key: number) => rand01(seed, key);
   const between = ([low, high]: readonly [number, number], key: number) => low + (high - low) * random(key);
@@ -16,7 +30,7 @@ export function bundleLeaves(seed: number): Pt[][] {
     const cos = Math.cos(inward), sin = Math.sin(inward);
     const length = between(A.leafLength, key + 1);
     const width = length * between(A.leafWidthRatio, key + 2);
-    leaves.push(A.outline.map(([u, v]): Pt => [
+    leaves.push(A.outline.map(([u = 0, v = 0]): Pt => [
       stretch * (x + cos * u * width - sin * v * length),
       y + sin * u * width + cos * v * length,
     ]));
@@ -53,13 +67,13 @@ export function bundleLeaves(seed: number): Pt[][] {
 
 /** R carries subtle overlap shading and A carries the cutout. */
 export function bundleAtlasData(): Uint8Array {
-  const size = A.tileSize, stride = size * A.variants;
+  const A = BASE, size = A.tileSize, stride = size * ATLAS_TILES;
   const atlas = new Uint8Array(stride * size * 4).fill(255);
   const minShade = Math.round(255 * A.minOverlapShade);
   const pixel = (v: number) => (v + 1) / 2 * size;
   for (let i = 3; i < atlas.length; i += 4) atlas[i] = 0;
-  for (let tile = 0; tile < A.variants; tile++) {
-    for (const outline of bundleLeaves(A.seed + tile)) {
+  for (let tile = 0; tile < ATLAS_TILES; tile++) {
+    for (const outline of bundleLeaves(A.seed + tile, tile)) {
       const xs = outline.map(([x]) => x), ys = outline.map(([, y]) => y);
       const x0 = Math.max(0, Math.floor(pixel(Math.min(...xs)))), x1 = Math.min(size, Math.ceil(pixel(Math.max(...xs))));
       const y0 = Math.max(0, Math.floor(pixel(Math.min(...ys)))), y1 = Math.min(size, Math.ceil(pixel(Math.max(...ys))));

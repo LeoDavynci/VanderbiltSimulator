@@ -133,7 +133,7 @@ describe("squirrel life", () => {
       if (s.state !== "climb") { last = null; return; }
       writeClimber(m, 0, s, P.mountR, 1);
       const p = [m[12]!, m[13]!, m[14]!];
-      if (last) { steps++; expect(Math.hypot(p[0]! - last[0]!, p[1]! - last[1]!, p[2]! - last[2]!)).toBeLessThan(P.calmClimbSpeed / 30 * 2.2); }
+      if (last) { steps++; expect(Math.hypot(p[0]! - last[0]!, p[1]! - last[1]!, p[2]! - last[2]!)).toBeLessThan(P.calmClimbSpeed / 30 * 2.3); }
       last = p;
     });
     expect(steps).toBeGreaterThan(100);

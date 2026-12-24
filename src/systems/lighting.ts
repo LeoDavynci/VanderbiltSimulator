@@ -1,10 +1,12 @@
-import { Color3, DirectionalLight, HemisphericLight, Mesh, RenderTargetTexture, type AbstractMesh, Scene, ShadowGenerator, StandardMaterial, Vector3 } from "@babylonjs/core";
+import { Frustum, CascadedShadowGenerator, type TransformNode, Color3, DirectionalLight, HemisphericLight, Mesh, RenderTargetTexture, type AbstractMesh, Scene, ShadowGenerator, StandardMaterial, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { isShadowCaster, isShadowReceiver } from "./shadowRules";
+import type { CascadeConfig } from "./realismMath";
 import { cloudLook, nightLampLevel, skyState } from "../world/sky";
 import { fogAltitudeMul, hazeColor, NEUTRAL_EFFECTS, snowHaze, sunFacing, type WeatherEffects } from "../world/weatherMath";
 import { SkyDome } from "../world/skyDome";
+import { isHyper } from "../world/hyperMaterial";
 import { blueHourGlow, interiorFill, lowSunHazeMul } from "../world/atmosphere";
 import type { TimeOfDay } from "./timeOfDay";
 
@@ -17,8 +19,12 @@ export class Lighting implements System {
   readonly sun: DirectionalLight;
   private ambient: HemisphericLight;
   private shadows: ShadowGenerator | null = null;
+  realistic = false;
+  private avatar: readonly Mesh[] = [];
+  private ride: TransformNode | null = null;
+  private rideMeshes: AbstractMesh[] = [];
   private shadowCache = { center: new Vector3(), dirty: true, settled: false, at: -Infinity };
-  private dome: SkyDome;
+  readonly dome: SkyDome;
   private elapsed = 0;
   private wx: WeatherEffects = NEUTRAL_EFFECTS;
   private wxDirty = true;
@@ -34,7 +40,7 @@ export class Lighting implements System {
   private readonly ambientColorScratch = new Color3();
 
   /** shadowScale, shadowsOn, simpleClouds and brightness (a light multiplier, above 1 on phones) come from the quality tier and only apply at construction. */
-  constructor(private scene: Scene, private time: TimeOfDay, private focus: () => Vector3, private groundAt: (x: number, z: number) => number, shadowScale = 1, shadowsOn = true, simpleClouds = false, private brightness = 1) {
+  constructor(private scene: Scene, private time: TimeOfDay, private focus: () => Vector3, private groundAt: (x: number, z: number) => number, shadowScale = 1, shadowsOn = true, simpleClouds = false, private brightness = 1, private cascades: CascadeConfig | null = null) {
     this.ambient = new HemisphericLight("ambient", new Vector3(0, 1, 0), scene);
     this.ambient.groundColor = new Color3(...L.groundColor);
     this.sun = new DirectionalLight("sun", new Vector3(0, -1, 0), scene);
@@ -44,11 +50,37 @@ export class Lighting implements System {
 
     // Skip allocating the shadow map and registering chunk meshes when shadows are disabled (mobile).
     if (shadowsOn) {
-      const sg = new ShadowGenerator(Math.round(L.shadowMapSize * shadowScale), this.sun);
+      const sg = cascades && CascadedShadowGenerator.IsSupported
+        ? new CascadedShadowGenerator(Math.round(cascades.mapSize * shadowScale), this.sun)
+        : new ShadowGenerator(Math.round(L.shadowMapSize * shadowScale), this.sun);
       sg.bias = L.shadowBias / shadowScale; // coarser shadow maps need more depth bias to prevent self-shadowing stripes
       sg.normalBias = L.normalBias / shadowScale;
       sg.usePercentageCloserFiltering = true;
       sg.filteringQuality = ShadowGenerator.QUALITY_LOW; // The 1x1 PCF kernel keeps cast shadow edges crisp.
+      if (cascades && sg instanceof CascadedShadowGenerator) {
+        sg.numCascades = cascades.cascades;
+        sg.lambda = cascades.lambda;
+        sg.shadowMaxZ = cascades.maxZ;
+        sg.stabilizeCascades = true;
+        // Babylon otherwise submits every streamed shadow proxy to every layer.
+        const visible: AbstractMesh[] = [];
+        sg.getShadowMap()!.getCustomRenderList = (layer, list) => {
+          const matrix = sg.getCascadeTransformMatrix(layer);
+          if (!list || !matrix) return null;
+          const planes = Frustum.GetPlanes(matrix);
+          visible.length = 0;
+          for (const mesh of list) if (mesh.alwaysSelectAsActiveMesh || mesh.isInFrustum(planes)) visible.push(mesh); // moving thin instances have no bounds of their own
+          return visible;
+        };
+        sg.filteringQuality = cascades.filteringQuality;
+        sg.bias = cascades.bias / shadowScale;
+        sg.normalBias = cascades.normalBias / shadowScale;
+        if ("soft" in cascades) { // the farther the caster, the softer the edge
+          sg.useContactHardeningShadow = true;
+          sg.contactHardeningLightSizeUVRatio = cascades.soft.lightSize;
+          sg.penumbraDarkness = 1;
+        }
+      }
       sg.transparencyShadow = false;
       sg.getShadowMap()!.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
       this.shadows = sg;
@@ -67,11 +99,34 @@ export class Lighting implements System {
     this.apply();
   }
 
+  /** How far rain, fog or snow has closed the sky, 0..1. The Hyper style hides the sun behind it. */
+  get overcast(): number { const w = this.wx; return Math.min(1, Math.max(w.fogGrey, w.snow, w.cloud) * 1.3); }
+
+  get cascaded(): boolean { return this.shadows instanceof CascadedShadowGenerator; }
+
+  // Track the local objects by identity. Remote players use identical mesh names.
+  setCasters(avatar: readonly Mesh[], ride: TransformNode | null): void {
+    const sg = this.shadows;
+    if (!sg || !this.cascaded) return;
+    if (avatar !== this.avatar) {
+      for (const m of this.avatar) sg.removeShadowCaster(m, false);
+      this.avatar = avatar;
+      for (const m of avatar) sg.addShadowCaster(m, false);
+    }
+    if (ride !== this.ride) {
+      for (const m of this.rideMeshes) sg.removeShadowCaster(m, false);
+      this.ride = ride;
+      this.rideMeshes = ride?.getChildMeshes() ?? [];
+      for (const m of this.rideMeshes) sg.addShadowCaster(m, false);
+    }
+  }
+
   /** Streamed chunk meshes announce themselves by name. Casters leave the shadow map when they dispose. */
   private register(m: AbstractMesh): void {
     const sg = this.shadows;
     if (!sg) return;
-    if (isShadowCaster(m.name)) {
+    const hyper = isHyper(this.scene);
+    if (isShadowCaster(m.name, hyper)) {
       sg.addShadowCaster(m as Mesh);
       this.shadowCache.dirty = true;
       m.onDisposeObservable.addOnce(() => {
@@ -79,7 +134,7 @@ export class Lighting implements System {
         this.shadowCache.dirty = true;
       });
     }
-    if (isShadowReceiver(m.name)) m.receiveShadows = true;
+    if (isShadowReceiver(m.name, hyper)) m.receiveShadows = true;
   }
 
   /** Redraws the shadow map only when it no longer fits. The light may not move in between, or it would slide off its own map. */
@@ -87,6 +142,14 @@ export class Lighting implements System {
     const map = this.shadows?.getShadowMap();
     if (!map) return;
     const c = this.shadowCache, now = performance.now() / 1000, eye = this.scene.activeCamera?.globalPosition ?? this.focus();
+    if (this.cascaded) {
+      if (now - c.at >= (this.cascades?.refreshSec ?? 0)) {
+        c.at = now;
+        this.sun.direction.copyFrom(this.lightDir);
+        map.resetRefreshCounter();
+      }
+      return;
+    }
     const ground = this.groundAt(eye.x, eye.z);
     const stale = c.dirty || Math.hypot(eye.x - c.center.x, eye.z - c.center.z) > F.recenterM || Vector3.Dot(this.lightDir, this.sun.direction) < LIGHT_STEP_DOT;
     if (now - c.at < (stale ? F.minRefreshSec : c.settled ? F.cacheSec : F.settleSec)) return;
@@ -149,8 +212,10 @@ export class Lighting implements System {
     this.sun.intensity = s.sunIntensity * wx.sunMul * this.brightness;
     this.sunColorScratch.set(s.sunColor[0], s.sunColor[1], s.sunColor[2]);
     this.sun.diffuse = this.sunColorScratch;
-    this.sun.specular.set(0, 0, 0);
-    this.ambient.intensity = s.ambient * wx.ambientMul * this.brightness;
+    const look = CONFIG.realism.lighting;
+    this.sunColorScratch.scaleToRef(this.realistic ? look.sunSpecular : 0, this.sun.specular);
+    if (this.realistic) this.sun.intensity *= look.sunMul;
+    this.ambient.intensity = s.ambient * wx.ambientMul * this.brightness * (this.realistic ? look.ambientMul : 1);
     this.ambientColorScratch.set(s.ambientColor[0], s.ambientColor[1], s.ambientColor[2]);
     this.ambient.diffuse = this.ambientColorScratch;
     // Fog matches the dome horizon so far buildings fade into the sky; looking toward the sun it lifts and warms.
@@ -165,7 +230,7 @@ export class Lighting implements System {
     const cam = this.scene.activeCamera, height = cam ? cam.globalPosition.y - this.focus().y : 0;
     const lift = fogAltitudeMul(height, CONFIG.fog.end); // from a drone or aerial view the world edge is farther away, so the fog lifts
     const haze = lowSunHazeMul(s.elevationDeg); // aerial perspective: a low sun hazes the distance sooner
-    this.scene.fogStart = CONFIG.fog.start * wx.fogDistMul * haze * lift * lift * this.fogMul; // start lifts twice as fast, so the near field is clear from above
+    this.scene.fogStart = CONFIG.fog.start * (this.realistic ? look.fogStartMul : 1) * wx.fogDistMul * haze * lift * lift * this.fogMul; // start lifts twice as fast, so the near field is clear from above
     this.scene.fogEnd = CONFIG.fog.end * wx.fogDistMul * haze * lift * this.fogMul;
     // Windows and lamp heads glow once the sun is low. Materials with metadata.glow opt in; there are only a handful.
     const night = 1 - Math.min(1, Math.max(0, (s.elevationDeg + 3) / 9));
@@ -183,7 +248,7 @@ export class Lighting implements System {
     // Overcast expands the cloud cover and softens its color.
     const dull = (c: [number, number, number], k: number): [number, number, number] => hazeColor(c, c, 0, wx.cloud * k);
     this.dome.setClouds({ light: dull(cl.light, 0.7), shade: dull(cl.shade, 0.5), opacity: Math.min(1, cl.opacity * (1 + wx.cloud * 0.5)) }, wx.cloud);
-    this.dome.set(horizon, zenith, s, wx.cloud);
+    this.dome.set(horizon, zenith, s, wx.cloud, this.overcast);
     this.lastHour = this.time.hour;
     this.lastMatCount = this.scene.materials.length;
     this.lastFogMul = this.fogMul;

@@ -7,8 +7,8 @@ const PORT = Number(process.env.FIT_PORT ?? 5199);
 
 export interface OpenGame { page: Page; errors: string[]; close: () => Promise<void> }
 
-export async function openGame(relay?: (socket: WebSocketRoute) => void, options = { port: PORT, width: 1280, height: 720, args: [] as string[] }): Promise<OpenGame> {
-  const { port, width, height, args } = options;
+export async function openGame(relay?: (socket: WebSocketRoute) => void, options: { port: number; width: number; height: number; args: string[]; query?: string } = { port: PORT, width: 1280, height: 720, args: [] }): Promise<OpenGame> {
+  const { port, width, height, args, query = "" } = options;
   const server = await createServer({ server: { port, strictPort: true, hmr: false }, logLevel: "warn" });
   await server.listen();
   const browser = await launchBrowser(args);
@@ -29,7 +29,7 @@ export async function openGame(relay?: (socket: WebSocketRoute) => void, options
     await page.route("**/status?room=lobby", (route) => route.fulfill({
       status: 429, json: { error: "quota" }, headers: { "access-control-allow-origin": "*" },
     }));
-    await page.goto(`http://localhost:${port}/?mp=ws://localhost:${port}/ws`);
+    await page.goto(`http://localhost:${port}/?${query}&mp=ws://localhost:${port}/ws`);
     // The page exposes game and walker in dev builds. Wait until buildings.json has produced the big merged mesh.
     await page.waitForFunction(() => {
       const g = (window as unknown as { game?: { scene: { meshes: { getTotalVertices(): number }[] } } }).game;

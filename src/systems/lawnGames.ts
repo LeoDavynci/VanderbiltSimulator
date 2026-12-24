@@ -194,7 +194,7 @@ export class LawnGames implements System {
       const look: Look = { ...randomLook(rng, deck), bag: 0, cup: 0, scarf: 0, headphones: 0, bottom: 1 }; // dressed to run around
       return i < 6 ? { ...look, top: 0, cloth: i < 3 ? 6 : 2 } : look; // gold against black
     });
-    this.rig = new Avatar(this.scene, undefined, false);
+    this.rig = new Avatar(this.scene, undefined, "crowd");
     this.nodes = this.rig.root.getDescendants(false) as TransformNode[];
     this.people = new PeopleRenderer(this.scene, this.looks, () => false);
     this.props = new LawnGameProps(this.scene);

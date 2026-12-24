@@ -1,3 +1,4 @@
+import { tagSurface } from "./hyperMaterial";
 import { dropCpuCopy, isLite, uploadOnce } from "../core/gpuMemory";
 import { worldJson } from "../core/worldJson";
 import { appendBuildingGeometry, entranceObstacles, generateBuildingChunk, type BuildingJson, type NeighborAt, type SpecJson } from "./buildingChunkGeometry";
@@ -61,6 +62,7 @@ function toMesh(name: string, d: MeshData | PackedMesh, scene: Scene): Mesh {
     if (d.colors.length) v.colors = d.colors;
     v.applyToMesh(m);
   }
+  tagSurface(m, d.colors);
   m.checkCollisions = true;
   return m;
 }

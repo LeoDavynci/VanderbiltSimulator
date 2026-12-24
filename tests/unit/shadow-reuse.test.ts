@@ -1,4 +1,4 @@
-import { FreeCamera, NullEngine, Scene, Vector3 } from "@babylonjs/core";
+import { FreeCamera, Mesh, TransformNode, NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterEach, expect, it, vi } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { Lighting } from "../../src/systems/lighting";
@@ -36,5 +36,23 @@ it("reuses the shadow map while the camera turns and redraws it after a walk or 
   time.hour += 1;
   step(0.5); // the new hour is applied, then drawn
   expect(lighting.sun.direction.equals(direction)).toBe(false);
+  scene.getEngine().dispose();
+});
+
+it("tracks only the local avatar and current ride when casters change", () => {
+  const scene = new Scene(new NullEngine());
+  const lighting = new Lighting(scene, { hour: 11 } as TimeOfDay, () => Vector3.Zero(), () => 0);
+  const list = lighting.sun.getShadowGenerator()!.getShadowMap()!.renderList!;
+  const avatar = [new Mesh("avatarBodyMesh", scene)], other = new Mesh("avatarBodyMesh", scene);
+  const ride = new TransformNode("bike", scene), frame = new Mesh("frame", scene);
+  frame.parent = ride;
+  lighting.setCasters(avatar, ride);
+  expect(list).toHaveLength(0);
+  vi.spyOn(lighting, "cascaded", "get").mockReturnValue(true);
+  lighting.setCasters(avatar, ride);
+  lighting.setCasters(avatar, ride);
+  expect([...list]).toEqual([avatar[0], frame]);
+  lighting.setCasters([other], null);
+  expect([...list]).toEqual([other]);
   scene.getEngine().dispose();
 });

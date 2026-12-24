@@ -47,12 +47,17 @@ import { VOLLEY_RINGS } from "./props/lawnVenues";
 import { Screenshot } from "./systems/screenshot";
 import { Snowballs } from "./systems/snowballs";
 import { MeteorSandbox } from "./systems/meteorSandbox";
+import { HyperLight } from "./systems/hyperLight";
+import { HyperWater } from "./world/water";
+import { installHyper } from "./world/hyperMaterial";
+import { neutralArrays } from "./world/surfaceArrays";
+import { shadowCascadeConfig, STYLES, type Style } from "./systems/realismMath";
 import { Lighting } from "./systems/lighting";
 import { Colliders } from "./props/colliders";
 import { PostProcess } from "./systems/postProcess";
 import { nightAmount } from "./world/nightMath";
 import { skyState } from "./world/sky";
-import { Quality, resolveTier, tierSettings } from "./systems/quality";
+import { graphicsStyle, Quality, resolveTier, tierSettings } from "./systems/quality";
 import { defaultRenderDistance } from "./systems/qualityMath";
 import { AmbientAudio } from "./systems/ambientAudio";
 import { PlayerAudio } from "./systems/playerAudio";
@@ -158,11 +163,21 @@ import { ResumePoint } from "./systems/resumePoint";
 import { RoomPeople } from "./systems/roomPeople";
 import { StandCrowd } from "./systems/standCrowd";
 import { TimeOfDay } from "./systems/timeOfDay";
+import { loadRealPeople } from "./player/realBody";
+import { loadPersonTextures } from "./world/personLook";
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
 const mobile = isTouchDevice();
-const game = new Game(canvas, mobile);
+const save = loadSave();
+const hyper = graphicsStyle(resolveTier(save.settings.quality), save.settings.style) === "hyper";
+const game = new Game(canvas, mobile, hyper);
 const { scene } = game;
+scene.metadata = { hyper };
+const hyperState = hyper ? installHyper(neutralArrays(scene)) : null; // before anything builds a material
+if (hyper) { // the realistic bodies, before the first person is built; without them people keep their old shape
+  await loadRealPeople().catch((e: unknown) => console.warn("no realistic bodies:", e));
+  void loadPersonTextures(scene).catch((e: unknown) => console.warn("people without textures:", e));
+}
 
 // Placeholder world until terrain chunks land (P1-2): flat ground, sky color, light.
 scene.clearColor = new Color4(0.55, 0.75, 0.95, 1);
@@ -206,7 +221,6 @@ for (const face of ["400 1em Barlow", "700 1em Barlow", "900 1em Barlow"]) void 
 const production = productionGame(import.meta.env.PROD, import.meta.env.GAME_DEPLOYMENT,
   location.origin, import.meta.env.VITE_PRODUCTION_ORIGIN) && !query.has("mp");
 if (production) void import("@vercel/analytics").then(({ inject }) => inject()); // page views on Vercel; nothing in dev, and loaded after the game starts
-const save = loadSave();
 const graphicsReset = mobile && crashedLastTime() && resetGraphics(save.settings); // a phone that crashed on heavier settings would crash on every visit
 const guestName = rememberGuestName();
 const account = new Account();
@@ -383,6 +397,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   },
   account,
   guestName,
+  hyper,
   multiplayer: {
     state: () => net.lobbyState,
     count: async () => {
@@ -610,10 +625,12 @@ game.add(new AmbientAudio(game.events, save.settings.volume * mixLevel(save.sett
 if (import.meta.env.DEV) Object.assign(window, { net, time, account, syncNpc, npcDebug: () => myNpc }); // screenshot scripts stand in for a signed in player
 const tier = resolveTier(save.settings.quality);
 const tierCfg = tierSettings(tier);
-scene.metadata = { ...(scene.metadata as Record<string, unknown> | null), maxAnisotropy: tierCfg.anisotropy, propRefillMul: tierCfg.propRefillMul, textureScale: tierCfg.textureScale, gpuOnly: tierCfg.gpuOnly, lite: tierCfg.lite };
+const style = hyper ? "hyper" : graphicsStyle(tier, save.settings.style), realistic = style !== "storybook";
+scene.metadata = { ...(scene.metadata as Record<string, unknown> | null), realistic, hyper, maxAnisotropy: realistic ? Math.min(CONFIG.realism.textures.anisotropy, game.engine.getCaps().maxAnisotropy) : tierCfg.anisotropy, propRefillMul: tierCfg.propRefillMul, textureScale: tierCfg.textureScale, gpuOnly: tierCfg.gpuOnly, lite: tierCfg.lite };
 const defaultRenderDist = defaultRenderDistance(tier);
-const lighting = game.add(new Lighting(scene, time, () => walker.body.position, (x, z) => groundAt(x, z), tierCfg.shadowMapMul, tierCfg.shadows, tierCfg.simpleClouds, tierCfg.brightness));
+const lighting = game.add(new Lighting(scene, time, () => walker.body.position, (x, z) => groundAt(x, z), tierCfg.shadowMapMul, tierCfg.shadows, tierCfg.simpleClouds, tierCfg.brightness, shadowCascadeConfig(tier, style)));
 const weather = game.add(new Weather(scene, lighting, tierCfg.weatherMul));
+if (hyperState) game.add(new HyperLight(scene, hyperState, lighting.dome, () => ({ hour: time.hour, wet: weather.wetness, rain: weather.rainAmount, overcast: lighting.overcast, snow: weather.groundSnowCover, night: nightAmount(skyState(time.hour).elevationDeg), indoors: walker.indoors, ground: groundAt })));
 walker.snowCover = () => weather.groundSnowCover; // snow on the ground makes the car slide more
 if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow" | null) => weather.setWeather(k), snapWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow") => weather.snapWeather(k) });
 // Pipeline needs the camera, so it comes after the walker. Other cameras (drone) attach themselves.
@@ -641,11 +658,17 @@ game.add(new LandingDust(scene, () => walker.landing));
 game.add(new Speedometer(() => walker.carState));
 if (import.meta.env.DEV) void import("./dev/tuningPanel").then(({ TuningPanel }) => game.add(new TuningPanel(input))); // F2, never in the production build
 const quality = new Quality(game.engine, post);
-const applyFrame = (): void => {
+const applyFrame = (override?: Style): void => {
   const cap = save.settings.fpsCap ?? (mobile ? CONFIG.frame.mobileCapFps : CONFIG.frame.capFps);
   game.fpsCap = cap;
-  quality.apply(resolveTier(save.settings.quality), save.settings.resolution);
+  const currentTier = resolveTier(save.settings.quality);
+  const chosen = tierCfg.lite ? "storybook" : override ?? graphicsStyle(currentTier, save.settings.style);
+  const live = hyper ? "hyper" : chosen === "hyper" ? "realistic" : chosen, on = live !== "storybook"; // Hyper's materials are made once, so it waits for a reload
+  scene.metadata.liveRealistic = on;
+  lighting.realistic = on;
+  quality.apply(currentTier, save.settings.resolution, live);
 };
+if (import.meta.env.DEV) Object.assign(window, { setStyle: (s: string) => applyFrame(STYLES.find((o) => o === s)) });
 applyFrame();
 walker.sensitivityScale = save.settings.sensitivity;
 walker.fovDeg = save.settings.fov ?? CONFIG.camera.fovThirdDeg;
@@ -688,6 +711,7 @@ async function prepareWorld(): Promise<void> {
     game.add(betaGateController(scene, colliders, heightAt, () => walker.body.position));
     buildPeabodyBridge(scene, heightAt);
   }
+  if (hyperState) game.add(new HyperWater(scene, hyperState, groundAt));
   if (import.meta.env.DEV) Object.assign(window, { heightAt: groundAt }); // screenshot cameras sit relative to ground
   const warm = resumeOn ? usableSpot(save.position) : null; // load the area around where this browser last stood; the exact spot is found on PLAY
   const start = warm ?? arrival;
@@ -715,7 +739,7 @@ async function prepareWorld(): Promise<void> {
     game.add({ runWhilePreparing: true, update: () => { if (!startupComplete) game.events.emit("areaLoaded", { part: area.areaPart }); } });
   }
   const [lamps, props, trees, grass, ambient, map, squirrels] = await Promise.all([
-    startupAsset("lamps", () => loadLamps(scene, heightAt, colliders, () => !walker.indoors, () => walker.body.position, tierCfg.lampLights, tierCfg.lampPoolSize)),
+    startupAsset("lamps", () => loadLamps(scene, heightAt, colliders, () => !walker.indoors, lighting.cascaded ? undefined : () => walker.body.position, tierCfg.lampLights, tierCfg.lampPoolSize)),
     startupAsset("props", () => loadStreetProps(scene, heightAt, colliders, tierCfg.simpleFoliage)),
     startupAsset("trees", () => loadTrees(scene, heightAt, tierCfg.lodMul, colliders, tierCfg.shadows, tierCfg.simpleFoliage)),
     mobile ? skipTask("grass") : startupAsset("grass", async () => loadGrass(scene, terrain?.meshHeightAt, paths?.grassClearance, () => !startupComplete)),
@@ -964,6 +988,7 @@ async function prepareWorld(): Promise<void> {
     const q = colliders.resolve(x, z, CONFIG.rides.clearR, y, false);
     return q.x === x && q.z === z;
   }, game.events));
+  if (lighting.cascaded) game.add({ update: () => lighting.setCasters(walker.avatarView.meshes, rides.shadowRoot) });
   traffic.onEject = (x, z, car) => crowd.recruit(x, z, { door: () => traffic.door(car), enter: () => traffic.resume(car) });
   crowd.playerInCar = () => rides.driving;
   net.fsae = {
