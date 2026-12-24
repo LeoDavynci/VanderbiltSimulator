@@ -1,6 +1,6 @@
 # Road report
 
-Written by `npm run report:roads`. 164 junctions: 46 traffic lights, 20 all-way stops, 89 side-street stops, 9 with nothing.
+Written by `npm run report:roads`. 179 junctions: 49 traffic lights, 22 all-way stops, 99 side-street stops, 9 with nothing.
 
 Where it comes from: `city` is Metro Nashville's signal list, `osm` is OpenStreetMap, `aerial` was read off the city's 2026 aerial photo,
 `rule` is worked out from the road classes (the smaller street stops) and was compared with the aerial.
@@ -30,6 +30,7 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [20th Avenue South / Grand Avenue](https://www.openstreetmap.org/?mlat=36.14731&mlon=-86.79813#map=19/36.14731/-86.79813) | stop, side street | S 1 stops, E 1, W 1 | rule |  |
 | [20th Avenue South / Portland Avenue](https://www.openstreetmap.org/?mlat=36.13313&mlon=-86.79999#map=19/36.13313/-86.79999) | stop, all ways | N 1, S 1, E 1, W 1 | rule |  |
 | [20th Avenue South / Terrace Place](https://www.openstreetmap.org/?mlat=36.15043&mlon=-86.79863#map=19/36.15043/-86.79863) | stop, side street | NW 3, NE 1 stops | rule |  |
+| [21st Avenue North / Hayes Street](https://www.openstreetmap.org/?mlat=36.15148&mlon=-86.80196#map=19/36.15148/-86.80196) | stop, side street | SE 3, NE 1 stops, SW 1 stops | osm, rule |  |
 | [21st Avenue South / Acklen Avenue](https://www.openstreetmap.org/?mlat=36.13567&mlon=-86.80101#map=19/36.13567/-86.80101) | traffic light | N 2, S 2, E 1, W 1 | city, osm |  |
 | [21st Avenue South / Belcourt Avenue](https://www.openstreetmap.org/?mlat=36.13664&mlon=-86.80088#map=19/36.13664/-86.80088) | stop, side street | N 2, S 2, E 1 stops | rule | **not certain**: bars on 21st may be yield lines for the crosswalk |
 | [21st Avenue South / Belcourt Avenue](https://www.openstreetmap.org/?mlat=36.13690&mlon=-86.80084#map=19/36.13690/-86.80084) | stop, side street | N 2, S 2, W 1 stops | rule | **not certain**: bars on 21st may be yield lines for the crosswalk |
@@ -44,9 +45,12 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [21st Avenue South / Terrace Place](https://www.openstreetmap.org/?mlat=36.14952&mlon=-86.80050#map=19/36.14952/-86.80050) | stop, side street | SE 2, SW 1 stops | rule |  |
 | [21st Avenue South / Village at Vandy / Childrens Way](https://www.openstreetmap.org/?mlat=36.13874&mlon=-86.80060#map=19/36.13874/-86.80060) | traffic light | N 3 (1 left), S 2, W 1, E 1 | city, osm |  |
 | [21st Avenue South / Vivien Thomas Way](https://www.openstreetmap.org/?mlat=36.14072&mlon=-86.80033#map=19/36.14072/-86.80033) | traffic light | N 3 (1 left), S 2, E 1 | city, osm |  |
+| [21st Avenue South](https://www.openstreetmap.org/?mlat=36.13458&mlon=-86.80113#map=19/36.13458/-86.80113) | stop, side street | N 2, S 2, NW 2 stops | rule |  |
 | [21st Avenue South](https://www.openstreetmap.org/?mlat=36.14821&mlon=-86.79924#map=19/36.14821/-86.79924) | traffic light | S 3 (1 left), N 2, E 3 (1 left) | city, osm |  |
 | [23rd Avenue North / Brandau Place](https://www.openstreetmap.org/?mlat=36.15084&mlon=-86.80607#map=19/36.15084/-86.80607) | stop, side street | SE 1, NW 1, NE 1 stops | rule |  |
-| [23rd Avenue North / Patterson Street](https://www.openstreetmap.org/?mlat=36.15291&mlon=-86.80763#map=19/36.15291/-86.80763) | stop, side street | SE 2, NW 1, NE 2 (1 left) stops | rule | **not certain**: the bars are worn |
+| [23rd Avenue North / Leslie Avenue](https://www.openstreetmap.org/?mlat=36.15466&mlon=-86.80895#map=19/36.15466/-86.80895) | stop, side street | SE 3 (1 left), NW 2 (1 left), NE 1 stops, SW 1 stops | rule |  |
+| [23rd Avenue North / Murphy Avenue](https://www.openstreetmap.org/?mlat=36.15369&mlon=-86.80822#map=19/36.15369/-86.80822) | stop, all ways | SE 3 (1 left), NW 2 (1 left), SW 1 | aerial | 23rd Avenue North / Murphy Avenue: stop bar on 23rd as well; **not certain**: half hidden by the footbridge |
+| [23rd Avenue North / Patterson Street](https://www.openstreetmap.org/?mlat=36.15285&mlon=-86.80759#map=19/36.15285/-86.80759) | stop, side street | SE 2, NW 1, NE 2 (1 left) stops, SW 1 stops | rule | **not certain**: the bars are worn |
 | [23rd Avenue South / Childrens Way](https://www.openstreetmap.org/?mlat=36.13886&mlon=-86.80297#map=19/36.13886/-86.80297) | stop, all ways | N 1, W 1, E 1 | osm, rule |  |
 | [24th Avenue South / Vanderbilt Place](https://www.openstreetmap.org/?mlat=36.14580&mlon=-86.80492#map=19/36.14580/-86.80492) | stop, side street | NW 1 stops, NE 1, SW 1 | rule |  |
 | [25th Avenue North / Brandau Place](https://www.openstreetmap.org/?mlat=36.14905&mlon=-86.80972#map=19/36.14905/-86.80972) | stop, side street | NW 2, SE 2, SW 1 stops | rule |  |
@@ -65,10 +69,12 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [28th Avenue South / Vanderbilt Place](https://www.openstreetmap.org/?mlat=36.14326&mlon=-86.81041#map=19/36.14326/-86.81041) | stop, all ways | NW 1, SE 1, SW 2, NE 1 | rule |  |
 | [29th Avenue North / Burch Avenue](https://www.openstreetmap.org/?mlat=36.14698&mlon=-86.81503#map=19/36.14698/-86.81503) | stop, side street | SE 1, NW 1, NE 1 stops | rule |  |
 | [29th Avenue North / Poston Avenue](https://www.openstreetmap.org/?mlat=36.14582&mlon=-86.81413#map=19/36.14582/-86.81413) | stop, all ways | SE 1, NW 1, NE 1, SW 1 | rule |  |
-| [29th Avenue North](https://www.openstreetmap.org/?mlat=36.14466&mlon=-86.81326#map=19/36.14466/-86.81326) | traffic light | SE 1, NW 1 | city, osm |  |
+| [29th Avenue South / Vanderbilt Place](https://www.openstreetmap.org/?mlat=36.14234&mlon=-86.81227#map=19/36.14234/-86.81227) | stop, side street | SE 1 stops, NE 1, SW 1 | rule |  |
 | [30th Avenue North / Burch Avenue](https://www.openstreetmap.org/?mlat=36.14655&mlon=-86.81587#map=19/36.14655/-86.81587) | stop, side street | NW 1 stops, NE 1, SW 1 | rule |  |
+| [30th Avenue North / Hedrick Street](https://www.openstreetmap.org/?mlat=36.14437&mlon=-86.81471#map=19/36.14437/-86.81471) | stop, side street | NW 1, SE 1, NE 1 stops | rule |  |
 | [30th Avenue North / Poston Avenue](https://www.openstreetmap.org/?mlat=36.14521&mlon=-86.81534#map=19/36.14521/-86.81534) | stop, side street | NW 1 stops, NE 1, SW 1 | rule |  |
 | [30th Avenue North / Poston Avenue](https://www.openstreetmap.org/?mlat=36.14539&mlon=-86.81498#map=19/36.14539/-86.81498) | stop, side street | SE 1 stops, NE 1, SW 1 | rule |  |
+| [30th Avenue South / Vanderbilt Place](https://www.openstreetmap.org/?mlat=36.14190&mlon=-86.81317#map=19/36.14190/-86.81317) | stop, all ways | NW 1, SE 1, NE 1, SW 1 | rule | **not certain**: no stop bars to be seen |
 | [31st Avenue North / 29th Avenue North](https://www.openstreetmap.org/?mlat=36.14813&mlon=-86.81619#map=19/36.14813/-86.81619) | stop, side street | N 3, W 1 stops | rule |  |
 | [31st Avenue North / Bellwood Street](https://www.openstreetmap.org/?mlat=36.14523&mlon=-86.81646#map=19/36.14523/-86.81646) | stop, side street | S 2 (1 left), N 2 (1 left), E 1 stops | rule |  |
 | [31st Avenue North / Long Boulevard / Burch Avenue](https://www.openstreetmap.org/?mlat=36.14640&mlon=-86.81637#map=19/36.14640/-86.81637) | traffic light | S 2 (1 left), N 2 (1 left), E 1, W 1 | city, osm |  |
@@ -98,10 +104,12 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [Blakemore Avenue / Medical Center Drive](https://www.openstreetmap.org/?mlat=36.13762&mlon=-86.80112#map=19/36.13762/-86.80112) | nothing | E 3 (1 left), W 3 (1 left) | rule |  |
 | [Brandau Place / 24th Avenue North](https://www.openstreetmap.org/?mlat=36.14991&mlon=-86.80798#map=19/36.14991/-86.80798) | stop, side street | NE 1, SW 1, NW 1 stops | rule |  |
 | [Brandau Place / Reidhurst Avenue](https://www.openstreetmap.org/?mlat=36.14952&mlon=-86.80876#map=19/36.14952/-86.80876) | stop, side street | NE 1, SW 1, NW 1 stops | rule |  |
-| [Broadway / 19th Avenue South](https://www.openstreetmap.org/?mlat=36.15101&mlon=-86.79649#map=19/36.15101/-86.79649) | traffic light | NE 3 (1 left), NW 1, SE 1 | city, osm |  |
+| [Broadway / 19th Avenue South](https://www.openstreetmap.org/?mlat=36.15101&mlon=-86.79649#map=19/36.15101/-86.79649) | traffic light | NE 3 (1 left), SW 2 (1 left), NW 1, SE 1 | city, osm |  |
 | [Broadway / 20th Avenue South](https://www.openstreetmap.org/?mlat=36.14963&mlon=-86.79802#map=19/36.14963/-86.79802) | nothing | NE 2 (1 left), SW 1 | rule |  |
 | [Broadway / Division Street](https://www.openstreetmap.org/?mlat=36.14905&mlon=-86.79867#map=19/36.14905/-86.79867) | traffic light | SW 2 (1 left), NE 1, NW 2 (1 left) | osm |  |
 | [Broadway / Lyle Avenue](https://www.openstreetmap.org/?mlat=36.15032&mlon=-86.79726#map=19/36.15032/-86.79726) | stop, side street | NE 2 (1 left), SW 2 (1 left), NW 1 stops, SE 1 stops | rule |  |
+| [Broadway](https://www.openstreetmap.org/?mlat=36.15210&mlon=-86.79529#map=19/36.15210/-86.79529) | traffic light | NE 2, SW 2 | city, osm |  |
+| [Broadway](https://www.openstreetmap.org/?mlat=36.15327&mlon=-86.79400#map=19/36.15327/-86.79400) | traffic light | NE 2, SW 2 | city |  |
 | [Calhoun Avenue / Portland Avenue](https://www.openstreetmap.org/?mlat=36.13337&mlon=-86.80289#map=19/36.13337/-86.80289) | stop, all ways | N 1, S 1, E 1, W 1 | rule | **not certain**: no stop bars to be seen |
 | [Charlotte Avenue / 26th Avenue North](https://www.openstreetmap.org/?mlat=36.15452&mlon=-86.81551#map=19/36.15452/-86.81551) | traffic light | W 3 (1 left), E 2, S 1 | city, osm |  |
 | [Charlotte Avenue / 27th Avenue North](https://www.openstreetmap.org/?mlat=36.15426&mlon=-86.81673#map=19/36.15426/-86.81673) | stop, side street | E 2, W 2, S 1 stops | rule |  |
@@ -133,6 +141,7 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [Garland Avenue / 24th Avenue South](https://www.openstreetmap.org/?mlat=36.14325&mlon=-86.80469#map=19/36.14325/-86.80469) | stop, side street | W 1, E 1, N 1 stops | rule | **not certain**: trees over the road |
 | [Garland Avenue](https://www.openstreetmap.org/?mlat=36.14340&mlon=-86.80218#map=19/36.14340/-86.80218) | nothing | E 1, W 2 | aerial | Garland Avenue: turning circle |
 | [Highland Avenue / 24th Avenue South](https://www.openstreetmap.org/?mlat=36.14255&mlon=-86.80479#map=19/36.14255/-86.80479) | stop, all ways | E 1, N 1, S 1 | aerial | Highland Avenue / 24th Avenue South: stop bar on 24th as well, crosswalks on three sides; **not certain**: the bars are worn |
+| [Hillside Drive / Overlook Drive](https://www.openstreetmap.org/?mlat=36.13386&mlon=-86.81238#map=19/36.13386/-86.81238) | stop, side street | NE 1 stops, W 1, E 1 | aerial | Hillside Drive / Overlook Drive: a quiet bend, only the side street would stop; **not certain**: trees over the road |
 | [Louise Avenue / Hayes Street](https://www.openstreetmap.org/?mlat=36.15037&mlon=-86.80420#map=19/36.15037/-86.80420) | stop, side street | SE 1, NW 1, SW 1 stops | rule |  |
 | [Magnolia Boulevard / 18th Avenue South](https://www.openstreetmap.org/?mlat=36.13556&mlon=-86.79719#map=19/36.13556/-86.79719) | traffic light | NE 2, SW 2, NW 1 | osm |  |
 | [Magnolia Boulevard / 20th Avenue South](https://www.openstreetmap.org/?mlat=36.13454&mlon=-86.79979#map=19/36.13454/-86.79979) | stop, side street | NE 2, N 1 stops | rule |  |
@@ -155,6 +164,7 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [Parthenon Avenue / 28th Avenue North](https://www.openstreetmap.org/?mlat=36.14863&mlon=-86.81511#map=19/36.14863/-86.81511) | stop, side street | NE 2, NW 1 stops | rule |  |
 | [Parthenon Avenue / 29th Avenue North](https://www.openstreetmap.org/?mlat=36.14818&mlon=-86.81593#map=19/36.14818/-86.81593) | stop, side street | NW 1 stops, E 1 | rule |  |
 | [Parthenon Avenue / Long Boulevard](https://www.openstreetmap.org/?mlat=36.14488&mlon=-86.82007#map=19/36.14488/-86.82007) | stop, side street | E 1 stops, NE 1, SW 1 | rule |  |
+| [Patterson Street / Leslie Avenue](https://www.openstreetmap.org/?mlat=36.15191&mlon=-86.80955#map=19/36.15191/-86.80955) | stop, side street | SW 2, SE 1 stops, NE 1 | rule |  |
 | [Pierce Avenue / 24th Avenue South](https://www.openstreetmap.org/?mlat=36.14009&mlon=-86.80513#map=19/36.14009/-86.80513) | traffic light | W 1, S 1, N 1 | osm |  |
 | [Pierce Avenue / Medical Center Drive](https://www.openstreetmap.org/?mlat=36.13973&mlon=-86.80165#map=19/36.13973/-86.80165) | stop, all ways | W 1, E 1, S 1, N 1 | osm, rule |  |
 | [Portland Avenue / 18th Avenue South](https://www.openstreetmap.org/?mlat=36.13301&mlon=-86.79725#map=19/36.13301/-86.79725) | stop, all ways | W 1, S 1, E 1, N 1 | aerial | Portland Avenue / 18th Avenue South: stop bars on all arms |
@@ -163,6 +173,7 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [Wedgewood Avenue / 17th Avenue South / Magnolia Boulevard](https://www.openstreetmap.org/?mlat=36.13687&mlon=-86.79575#map=19/36.13687/-86.79575) | traffic light | SE 2, NW 2 (1 left), S 2 | city, osm |  |
 | [Wedgewood Avenue / 18th Avenue South](https://www.openstreetmap.org/?mlat=36.13719&mlon=-86.79692#map=19/36.13719/-86.79692) | stop, side street | W 2, E 2, N 1 stops, S 1 stops | rule |  |
 | [Wedgewood Avenue / 19th Avenue South](https://www.openstreetmap.org/?mlat=36.13732&mlon=-86.79816#map=19/36.13732/-86.79816) | stop, side street | W 2, E 2, N 1 stops, S 1 stops | rule |  |
+| [West End Avenue / 20th Avenue North / 20th Avenue South](https://www.openstreetmap.org/?mlat=36.15138&mlon=-86.79934#map=19/36.15138/-86.79934) | traffic light | NE 4 (1 left), SW 2, NW 3 | city, osm |  |
 | [West End Avenue / 21st Avenue North](https://www.openstreetmap.org/?mlat=36.15046&mlon=-86.80120#map=19/36.15046/-86.80120) | traffic light | NE 3, SW 3 (1 left), SE 3 | city, osm |  |
 | [West End Avenue / 23rd Avenue North](https://www.openstreetmap.org/?mlat=36.14883&mlon=-86.80456#map=19/36.14883/-86.80456) | traffic light | SW 3 (1 left), NE 3 (1 left), SE 1 | city, osm |  |
 | [West End Avenue / 24th Avenue North](https://www.openstreetmap.org/?mlat=36.14790&mlon=-86.80646#map=19/36.14790/-86.80646) | traffic light | NE 4 (1 left), SW 3 (1 left), SE 1 | city, osm |  |
@@ -170,13 +181,17 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [West End Avenue / 27th Avenue North](https://www.openstreetmap.org/?mlat=36.14550&mlon=-86.81146#map=19/36.14550/-86.81146) | stop, side street | SW 4 (1 left), NE 4 (1 left), SE 1 stops | rule |  |
 | [West End Avenue / 28th Avenue North](https://www.openstreetmap.org/?mlat=36.14507&mlon=-86.81235#map=19/36.14507/-86.81235) | stop, side street | NE 3 (1 left), SW 3, SE 1 stops | rule |  |
 | [West End Avenue / 28th Avenue South](https://www.openstreetmap.org/?mlat=36.14527&mlon=-86.81193#map=19/36.14527/-86.81193) | traffic light | SW 4 (1 left), NE 3 (1 left), NW 1 | city, osm |  |
+| [West End Avenue / 29th Avenue North](https://www.openstreetmap.org/?mlat=36.14456&mlon=-86.81319#map=19/36.14456/-86.81319) | traffic light | NE 3 (1 left), SW 4 (1 left), SE 1 | city, osm |  |
+| [West End Avenue / 29th Avenue South](https://www.openstreetmap.org/?mlat=36.14417&mlon=-86.81366#map=19/36.14417/-86.81366) | stop, side street | NE 4 (1 left), SW 4 (1 left), NW 1 stops | rule |  |
+| [West End Avenue / 30th Avenue North](https://www.openstreetmap.org/?mlat=36.14370&mlon=-86.81419#map=19/36.14370/-86.81419) | stop, side street | SW 4 (1 left), NE 4 (1 left), SE 1 stops | rule |  |
 | [West End Avenue / Louise Avenue](https://www.openstreetmap.org/?mlat=36.14937&mlon=-86.80345#map=19/36.14937/-86.80345) | stop, side street | NE 3, SW 3, SE 1 stops | rule |  |
+| [West End Avenue / Lyle Avenue](https://www.openstreetmap.org/?mlat=36.15184&mlon=-86.79840#map=19/36.15184/-86.79840) | stop, side street | NE 4 (1 left), SW 4 (1 left), NW 1 stops | rule |  |
 | [West End Avenue / Natchez Trace](https://www.openstreetmap.org/?mlat=36.14630&mlon=-86.80978#map=19/36.14630/-86.80978) | traffic light | SW 4 (1 left), NE 4 (1 left), N 1 | city, osm |  |
 
 ## Streets
 
 Lanes are each way. Limits marked * are the usual one for that kind of street, not a posted one, and get no sign. Cars a day is the state's count.
-The map also has 954 unnamed roads (parking lanes, alleys and driveways), which have no controls or signs.
+The map also has 955 unnamed roads (parking lanes, alleys and driveways), which have no controls or signs.
 
 | Street | Pieces | Lanes | Limit (mph) | Cars a day |
 |---|---|---|---|---|
@@ -184,8 +199,9 @@ The map also has 954 unnamed roads (parking lanes, alleys and driveways), which 
 | 17th Avenue South | 2 | one-way 2 | 35 | 6205 |
 | 18th Avenue South | 4 | 1+1 | 25*, 25, 30* | 10825 |
 | 19th Avenue South | 6 | 1+1 | 25*, 10* | 694 |
+| 20th Avenue North | 1 | one-way 3 | 30* | 5616 |
 | 20th Avenue South | 8 | 1+1, one-way 3 | 25*, 30*, 25 | 5616 |
-| 21st Avenue North | 1 | one-way 3 | 30* | 5201 |
+| 21st Avenue North | 2 | one-way 3 | 30* | 5201 |
 | 21st Avenue South | 27 | 2+2, one-way 2, 2+3, one-way 3, 3+3 | 35*, 30* | 32022 |
 | 23rd Avenue North | 12 | 1+1, 1+2, 1+3, 2+2 | 30* | 4149 |
 | 23rd Avenue South | 2 | 1+1 | 25*, 10* | 5256 |
@@ -201,7 +217,9 @@ The map also has 954 unnamed roads (parking lanes, alleys and driveways), which 
 | 28th Avenue North | 7 | 1+1+turn, 1+1, 2+2, 2+3 | 30*, 25* | 15484 |
 | 28th Avenue South | 2 | 1+1 | 25* | 4350 |
 | 29th Avenue North | 2 | 1+1 | 25* | 2058 |
+| 29th Avenue South | 1 | 1+1 | 25* | 1293 |
 | 30th Avenue North | 2 | 1+1 | 25* | 289 |
+| 30th Avenue South | 1 | 1+1 | 25* | 542 |
 | 31st Avenue North | 12 | one-way 2, 1+1+turn, one-way 3, 1+2 | 30* | 13845 |
 | 31st Avenue South | 2 | 1+1+turn, 2+3 | 30* | 23323 |
 | Acklen Avenue | 7 | 1+1 | 25, 25* | 1203 |
@@ -215,7 +233,7 @@ The map also has 954 unnamed roads (parking lanes, alleys and driveways), which 
 | Belmont Boulevard | 1 | 1+1 | 25 | 1203 |
 | Blakemore Avenue | 10 | 2+3, 1+1, 2+2+turn, 2+4 | 30*, 25*, 35 | 23323 |
 | Brandau Place | 1 | 1+1 | 25* | 458 |
-| Broadway | 7 | 1+1+turn, 1+1, 1+3, 2+2, 2+3 | 35* | 11738 |
+| Broadway | 9 | 1+1+turn, 1+1, 1+3, 2+2, 2+3 | 35* | 11738 |
 | Burch Avenue | 1 | 1+1 | 25* | 1239 |
 | C1TY Boulevard | 1 | 1+1 | 25 |  |
 | Calhoun Avenue | 2 | 1+1 | 25* | 32 |
@@ -233,24 +251,28 @@ The map also has 954 unnamed roads (parking lanes, alleys and driveways), which 
 | Felicia Street | 2 | 1+1 | 25* | 45 |
 | Garland Avenue | 3 | 1+1, one-way 2 | 25* | 13028 |
 | Grand Avenue | 1 | 1+1 | 25* | 763 |
-| Hayes Street | 1 | 1+1 | 25* | 263 |
+| Hayes Street | 2 | 1+1 | 25* | 263 |
+| Hedrick Street | 1 | 1+1 | 25* | 103 |
 | Highland Avenue | 2 | 1+1 | 25* | 4350 |
 | Hillside Drive | 1 | 1+1 | 25* | 255 |
 | Horton Avenue | 1 | 1+1 | 25* | 897 |
 | Kensington Place | 2 | 1+1 | 25* | 3723 |
 | Kirkland Esplanade Circle | 2 | one-way 1 | 10* |  |
+| Leslie Avenue | 2 | 1+1 | 25* | 1324 |
 | Long Boulevard | 1 | 1+1 | 25* | 1239 |
 | Louise Avenue | 1 | 1+1 | 25* | 397 |
 | Lyle Avenue | 1 | 1+1 | 25* | 588 |
 | Magnolia Boulevard | 8 | one-way 2, one-way 3 | 35, 30* | 7948 |
 | Magnolia Circle | 1 | one-way 2 | 25* |  |
 | Medical Center Drive | 3 | one-way 2, 1+1 | 25* | 4027 |
+| Murphy Avenue | 1 | 1+1 | 25* | 1216 |
 | Natchez Trace | 6 | 1+1 | 35 | 3561 |
+| Overlook Drive | 1 | 1+1 | 25* | 195 |
 | Park Plaza | 1 | 1+1 | 25* | 3278 |
 | Park View Place | 1 | one-way 2 | 25* | 1026 |
 | Parman Place | 1 | 1+1 | 25* | 419 |
 | Parthenon Avenue | 2 | one-way 2, 1+1 | 25* | 2502 |
-| Patterson Street | 3 | one-way 2, one-way 1 | 25* | 1026 |
+| Patterson Street | 4 | one-way 2, one-way 1, 1+1 | 25* | 1235 |
 | Pierce Avenue | 1 | 1+1 | 25* | 9574 |
 | Portland Avenue | 4 | 1+1 | 25*, 25 | 10825 |
 | Poston Avenue | 1 | 1+1 | 25* | 1156 |
@@ -265,4 +287,4 @@ The map also has 954 unnamed roads (parking lanes, alleys and driveways), which 
 | Vivien Thomas Way | 1 | 1+1 | 25* |  |
 | Wedgewood Avenue | 5 | 2+2, 1+1+turn, 2+3 | 35, 30* | 23323 |
 | Wellington Avenue | 1 | 1+1 | 10* |  |
-| West End Avenue | 23 | 2+3+turn, 4+4, 3+3, 3+4, 3+5, 3+3+turn, 2+4, 2+3 | 30, 40, 35* | 40312 |
+| West End Avenue | 31 | 2+3+turn, 4+4, 3+3, 3+4, 3+5, 3+3+turn, 2+4, 2+3 | 30, 40, 35* | 40312 |
