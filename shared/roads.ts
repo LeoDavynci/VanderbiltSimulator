@@ -32,4 +32,5 @@ export interface RoadInfo {
 }
 /** A turn from one road to another at a point that is not allowed, or (only) the single one that is. */
 export interface TurnRule { from: string; to: string; x: number; z: number; only?: true; kind: string }
-export interface RoadsJson { ways: Record<string, RoadInfo>; junctions: Junction[]; turns: TurnRule[] }
+/** crossings: painted crosswalks. unpainted: places to cross with no paint. buses: bus stops. */
+export interface RoadsJson { ways: Record<string, RoadInfo>; junctions: Junction[]; turns: TurnRule[]; crossings: [number, number][]; unpainted: [number, number][]; buses: [number, number][] }

@@ -178,7 +178,9 @@ export function buildRoads(osm: readonly OsmEl[], metro: Geo, traffic: Geo, ids:
     return [{ from: `way/${from.ref}`, to: `way/${to.ref}`, x: round(l.x), z: round(l.z), ...(kind.startsWith("only") ? { only: true as const } : {}), kind }];
   });
   junctions.sort((a, b) => a.x - b.x || a.z - b.z);
-  return { ways: Object.fromEntries(ways.filter((w) => !w.service || w.oneway || w.info.name || w.info.posted).map((w) => [w.id, w.info])), junctions: junctions.filter((j) => j.arms.length > 1), turns };
+  const spots = (want: (t: Tags) => boolean): P[] => osm.filter((e) => e.type === "node" && e.tags && want(e.tags)).map((e): P => { const l = toLocal({ lat: e.lat!, lon: e.lon! }); return [round(l.x), round(l.z)]; });
+  const crossings = spots((t) => t.highway === "crossing" && /marked|zebra|uncontrolled/.test(t.crossing ?? "") && t.crossing !== "unmarked" && t["crossing:markings"] !== "no");
+  return { ways: Object.fromEntries(ways.filter((w) => !w.service || w.oneway || w.info.name || w.info.posted).map((w) => [w.id, w.info])), junctions: junctions.filter((j) => j.arms.length > 1), turns, crossings, unpainted: spots((t) => t.highway === "crossing" && (t.crossing === "unmarked" || t["crossing:markings"] === "no")), buses: spots((t) => t.highway === "bus_stop") };
 }
 
 function applyFix(list: Junction[], f: JunctionFix): boolean {

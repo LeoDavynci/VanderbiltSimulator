@@ -80,6 +80,9 @@ import { roadTest, pavedTop } from "./props/roadSurface";
 import { planJunctions, walkFor } from "./props/junctions";
 import type { RoadsJson } from "../shared/roads";
 import { Signals } from "./world/signals";
+import { RoadSigns } from "./world/roadSigns";
+import { planRoadSigns } from "./props/roadSigns";
+import { layoutSignals } from "./props/signalLayout";
 import { Drone } from "./systems/drone";
 import { BITE_HIT, tidyName } from "./net/protocol";
 import { rememberGuestName } from "./core/guestName";
@@ -778,12 +781,14 @@ async function prepareWorld(): Promise<void> {
   route.setWays(ways);
   raceRoute.setWays(ways);
   questRoute.setWays(ways);
-  const roadData = await worldJson<RoadsJson>("roads.json").catch((e: unknown): RoadsJson => { console.warn("roads.json did not load, so no traffic lights or lanes:", e); return { ways: {}, junctions: [], turns: [] }; });
+  const roadData = await worldJson<RoadsJson>("roads.json").catch((e: unknown): RoadsJson => { console.warn("roads.json did not load, so no traffic lights or lanes:", e); return { ways: {}, junctions: [], turns: [], crossings: [], unpainted: [], buses: [] }; });
   const roads: Road[] = ways.filter((r) => r.kind === "road" && !r.area).map((r) => ({ ...r, ...roadData.ways[r.id ?? ""] }));
   const onStreet = roadTest(roads, CONFIG.traffic.minRoadWidth);
   const junctions = planJunctions(roadData.junctions), lightClock = (): number => Date.now() / 1000; // the wall clock, so everyone in a room sees the same light
-  const onAnyRoad = roadTest(roads);
-  game.add(new Signals(scene, junctions, lightClock, (x, z) => terrainSurfaceAt(groundAt, x, z), (x, z) => onAnyRoad(x, z) || blocked(x, z, groundSurface(x, z)), colliders));
+  const onAnyRoad = roadTest(roads), onMap = (x: number, z: number): boolean => { const { cx, cz } = chunkOf({ x, z }); return !terrain || terrain.available.has(chunkKey(cx, cz)); };
+  const noPole = (x: number, z: number): boolean => !onMap(x, z) || onAnyRoad(x, z, 0.3) || blocked(x, z, groundSurface(x, z));
+  game.add(new Signals(scene, junctions, lightClock, (x, z) => terrainSurfaceAt(groundAt, x, z), noPole, colliders));
+  game.add(new RoadSigns(scene, planRoadSigns(roadData, roads, layoutSignals(junctions, noPole), noPole), groundSurface, colliders));
   const onPromenade = greekWalkTest(ways);
   const crowd = game.add(new Crowd(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, colliders, (x, z) => {
     if (!terrain) return true;

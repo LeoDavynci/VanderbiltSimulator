@@ -1,6 +1,7 @@
 // Pure: where the poles, lights, walk signals and stop signs of each junction stand.
-import type { Arm } from "../../shared/roads";
+import type { Arm, Junction, RoadInfo } from "../../shared/roads";
 import { CONFIG } from "../core/config";
+import type { RoadRef, StopMark } from "../world/pathsStyle";
 import type { Crossing } from "./junctions";
 
 const J = CONFIG.junctions;
@@ -50,3 +51,13 @@ export function layoutSignals(junctions: readonly Crossing[], taken: (x: number,
   }
   return out;
 }
+
+/** What is painted on a road: its lanes, and lines only on through streets. A road with no entry is an alley or a parking aisle. */
+export const paintOf = (w: RoadInfo | undefined): Pick<RoadRef, "lanes" | "center" | "major" | "plain"> =>
+  w?.name ? { lanes: w.lanes, ...(w.center && { center: w.center }), major: !!w.cars || w.mph >= 30 } : { plain: true };
+
+/** Stop bars at every light and stop sign. */
+export const stopBars = (junctions: readonly Junction[]): StopMark[] => junctions.flatMap((j) => j.arms.filter((a) => j.control === "signal" || a.stops).map((a) => {
+  const sides = laneSides(a), lane = Math.abs((sides[0] ?? 0) - a.half) * 2, half = (a.lanes * lane) / 2 - 0.2, mid = a.half - (a.lanes * lane) / 2;
+  return { ...beside(j, a.yaw, -a.line, mid), dx: Math.sin(a.yaw), dz: Math.cos(a.yaw), half, left: sides.slice(sides.length - a.left).map((s) => s - mid) };
+}));
