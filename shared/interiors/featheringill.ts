@@ -254,13 +254,13 @@ function fittings(level: number): PlanFixture[] {
     block([a, a + width, b, b + depth], base + 0.7, 0.07, top, "solid");
     for (const leg of [a + 1, a + width - 2]) block([leg, leg + 1, b + 1, b + depth - 1], base, 0.7, metal);
   }
-  function chair(a: number, b: number, base = 0, facing = 1, upholstery: Tint = graphite) {
+  function chair(a: number, b: number, base = 0, facing = 1, upholstery: Tint = graphite, atTable = false) {
     parts.push({
       rect: [a - 2.4, a + 2.4, b - 2, b + 2],
       y: base + 0.38,
       h: 0.1,
       color: upholstery,
-      seat: { faces: facing > 0 ? "top" : "bottom", rise: base },
+      seat: { faces: facing > 0 ? "top" : "bottom", rise: base, ...(atTable && { table: { ahead: 0.64, top: 0.77 } }) }, // the table edge is 4 px ahead
     });
     block([a - 2.4, a + 2.4, b + facing * 2 - 0.4, b + facing * 2 + 0.4], base + 0.43, 0.48, upholstery);
     if (upholstery === graphite) {
@@ -631,7 +631,7 @@ function fittings(level: number): PlanFixture[] {
   // Low tables in the window bays, clear of both fishbowl entrances.
   for (const start of [465, 507, 547]) {
     table(start, 827, 12, 5, 0, laminate);
-    chair(start + 6, 823, 0, -1, seatGrey);
+    chair(start + 6, 823, 0, -1, seatGrey, true);
   }
   block([355, 663, 752, 836], 0.001, 0.002, tile);
   // Leave the tiled south aisle and both lecture hall approaches open.
@@ -643,8 +643,8 @@ function fittings(level: number): PlanFixture[] {
   for (const a of [383, 411, 600, 634]) {
     table(a, 777, 13, 9, 0, walnut);
     for (const x of [a + 3, a + 10]) {
-      chair(x, 773, 0, -1, seatGrey);
-      chair(x, 790, 0, 1, seatGrey);
+      chair(x, 773, 0, -1, seatGrey, true);
+      chair(x, 790, 0, 1, seatGrey, true);
     }
   }
   for (const a of [513, 533]) armchair(a, 758, -1);
@@ -661,14 +661,14 @@ function fittings(level: number): PlanFixture[] {
     for (const b of [858, 887]) {
       table(a, b, 21, 9, 0, porcelain);
       for (const x of [a + 5, a + 16]) {
-        chair(x, b - 4, 0, -1, silver);
-        chair(x, b + 13, 0, 1, silver);
+        chair(x, b - 4, 0, -1, silver, true);
+        chair(x, b + 13, 0, 1, silver, true);
       }
     }
     block([a, a + 22, 850, 901], 3.49, 0.05, whitePanel, "glow");
   }
   table(473, 910, 48, 6, 0, porcelain);
-  for (const a of [478, 490, 502, 514]) chair(a, 906, 0, -1, silver);
+  for (const a of [478, 490, 502, 514]) chair(a, 906, 0, -1, silver, true);
   block([438, 588, 838, 917], 3.55, 0.06, projection);
   block([438, 439, 863, 888], 1, 1.26, maple);
   block([439, 439.3, 864, 887], 1.08, 1.1, porcelain);

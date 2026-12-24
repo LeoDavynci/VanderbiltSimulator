@@ -154,8 +154,8 @@ export class Net implements System {
   }
   get online(): boolean { return this.ws?.readyState === WebSocket.OPEN; }
   /** Where each other player is drawn now, for the maps. */
-  get positions(): { id: number; name: string; x: number; z: number; mobile: boolean; tag: boolean }[] {
-    return [...this.remotes].flatMap(([id, r]) => (r.shown ? [{ id, name: r.name, x: r.shown.x, z: r.shown.z, mobile: r.mobile, tag: this.tagged.has(id) }] : []));
+  get positions(): { id: number; name: string; x: number; z: number; mobile: boolean; tag: boolean; bot: boolean }[] {
+    return [...this.remotes].flatMap(([id, r]) => (r.shown ? [{ id, name: r.name, x: r.shown.x, z: r.shown.z, mobile: r.mobile, tag: this.tagged.has(id), bot: r.bot }] : []));
   }
   furnitureOccupied(x: number, y: number, z: number): boolean {
     for (const player of this.remotes.values()) {
@@ -662,7 +662,7 @@ export class Net implements System {
       if (l.walk) {
         const w = l.walk;
         w.step(dt);
-        l.who.push({ x: w.x, y: this.heightAt(w.x, w.z), z: w.z, yaw: w.yaw, speed: w.speed, vy: 0, grounded: true, slide: false, glide: false, squirrel: false, ride: 0, down: false, punch: false }, now);
+        l.who.push({ x: w.x, y: this.floorAt(w.x, w.z), z: w.z, yaw: w.yaw, speed: w.speed, vy: 0, grounded: true, slide: false, glide: false, squirrel: false, ride: 0, down: false, punch: false }, now);
       }
       l.who.update(dt, now, delayMs);
       const at = l.who.shown, gone = leftBehindDone(l.age, at ? Math.hypot(at.x - me.x, at.z - me.z) : Infinity);

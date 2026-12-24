@@ -144,12 +144,14 @@ A 360 camera helps capture fast. Drone shots need campus permission first.
 
 The target is stylized realism: believable light, materials, and trees, without chasing photoreal detail that a browser cannot afford.
 
+Settings, Graphics, Style offers three looks. **Storybook** is the default. **Realistic** adds sharper light and shadows and aims for 60 fps. **Hyper** is the exception to the target above: it goes as close to photoreal as the browser allows, with photo scanned surfaces and physically based light, and has no frame rate target or draw budget. See [the Hyper plan](plans/hyper-realistic.md).
+
 - **Trees and foliage (highest priority).** The campus is an arboretum, so tree density, canopy shadows, and wind movement matter more than building detail. Use a few tree models with variants, instanced heavily.
 - **Lighting.** Real sun position by time of day, soft shadows, an HDRI sky, and baked ambient occlusion. Add light fog and warm golden hour as a signature look.
 - **Materials.** PBR red brick, limestone trim, slate roofs, wet pavement, and grass with subtle variation. Textures come from own facade photos.
 - **Clutter.** Benches, bike racks, lamp posts, signs, trash cans, and fallen leaves along paths.
 - **Post-processing.** Mild bloom, tone mapping, ambient occlusion, and optional depth of field in photo mode.
-- **Audio.** Birds, distant bells, footsteps by surface, crowd murmur that grows near busy areas, and wind through trees.
+- **Audio.** Birds, distant bells, footsteps by surface, and wind through trees.
 
 **Art rule.** When realism and performance conflict, keep silhouettes, color, and lighting accurate and cut fine detail.
 
@@ -678,7 +680,7 @@ Each task is one commit. Do not start a task until the previous one's acceptance
 - [ ] **P3-3 Heat and campus safety.** Witness, report, chase, escape, and busted.
 - [ ] **P3-4 Squirrel.** Controller, tree climbing, and low camera.
 - [ ] **P3-5 Drone.** Flight, far LOD layer, and streaming for the aerial view.
-- [ ] **P3-6 Audio.** Ambient birds, wind, footsteps, crowd murmur, and bells.
+- [ ] **P3-6 Audio.** Ambient birds, wind, footsteps, and bells.
 
 **Gate:** all modes are fun for 5 minutes without instructions.
 

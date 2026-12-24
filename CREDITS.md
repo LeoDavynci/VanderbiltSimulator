@@ -61,12 +61,36 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 | Reference photos (not shipped, study only) | Wikimedia Commons, see data/reference/ATTRIBUTION.md | Public domain, CC0, CC BY, CC BY-SA per file |
 | Birds ambience loop (public/assets/audio/birds.ogg) | [isaiah658 on OpenGameArt, Ambient Bird Sounds](https://opengameart.org/content/ambient-bird-sounds) | CC0 |
 | Birds and wind ambience loop (public/assets/audio/wind-birds.ogg) | [OpenGameArt, Birds and Wind Ambient](https://opengameart.org/content/birds-and-wind-ambient-birds-wind-and-synth) | CC0 |
-| Footstep sounds (public/assets/audio/sfx/step-*.ogg Sand set for grass, stone-*.ogg Stone set for pavement) | [Fantozzi's Footsteps (Grass/Sand & Stone), OpenGameArt](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) | CC0 |
-| Web thwip sounds (thwip-3, 4, 5, converted to mp3) | [Swishes Sound Pack, OpenGameArt](https://opengameart.org/content/swishes-sound-pack) | CC0 |
-| Leaf rustle sounds (rustle-01 to 04, converted to mp3) | [20 Rustles (dry leaves), qubodup, OpenGameArt](https://opengameart.org/content/20-rustles-dry-leaves) | CC0 |
-| Wind rush loop (air.ogg) | wind.ogg from [Icy Heights, OpenGameArt](https://opengameart.org/content/icy-heights) | CC0 |
+| Footstep sounds (public/assets/audio/sfx/step-*.ogg Sand set for grass, sfx/stone-*.ogg Stone set for pavement) | [Fantozzi's Footsteps (Grass/Sand & Stone), OpenGameArt](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) | CC0 |
+| Web thwip sounds (public/assets/audio/sfx/thwip-*.mp3, takes 3, 4 and 5, converted to mp3) | [Swishes Sound Pack, OpenGameArt](https://opengameart.org/content/swishes-sound-pack) | CC0 |
+| Leaf rustle sounds (public/assets/audio/sfx/rustle-*.mp3, 01 to 04, converted to mp3) | [20 Rustles (dry leaves), qubodup, OpenGameArt](https://opengameart.org/content/20-rustles-dry-leaves) | CC0 |
+| Wind rush loop (public/assets/audio/sfx/air.ogg) | wind.ogg from [Icy Heights, OpenGameArt](https://opengameart.org/content/icy-heights) | CC0 |
 | Helicopter rotor loop (public/assets/audio/sfx/helicopter.mp3) | [Helicopter Sounds by aquinn, OpenGameArt](https://opengameart.org/content/helicopter-sounds) | CC0 |
-| Meteor approach and impact sounds | Original procedural synthesis in the game | Original project work |
+| Car horn (public/assets/audio/sfx/honk-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Vehicles](https://archive.org/details/Designers-Choice-Collection-Vehicles) | CC0 |
+| Car engine loops at idle and at high revs (public/assets/audio/sfx/engine-idle.ogg, sfx/engine-rev.ogg) | [Car Prinz NSU 1200 C, engine](https://commons.wikimedia.org/wiki/File:WWS_CarPrinzNSU1200Cengine.ogg) by Work With Sounds / Technical Museum of Slovenia. Changed: two steady stretches cut, filtered, leveled and made to loop | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Tire squeal loop (public/assets/audio/sfx/tires.ogg) | [Tires Squealing](https://soundbible.com/1178-Tires-Squealing.html) by Mike Koenig, SoundBible. Changed: cut into short grains, overlapped into a loop, filtered and leveled | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Bike (public/assets/audio/sfx/ride-bike.ogg) | Tires from [Riding My Rusty Bike To the Store and Back](https://archive.org/details/aporee_30897_35527) by kyle-hinton, radio aporee, under ratchet clicks by Nicholas A. Judy, The Designer's Choice UCS Collection: [Mechanical](https://archive.org/details/Designers-Choice-Collection-Mechanical) | Public domain; CC0 |
+| Scooter and onewheel (public/assets/audio/sfx/ride-scooter.ogg, sfx/ride-onewheel.ogg) | A car sunroof's motor by Nicholas A. Judy, The Designer's Choice UCS Collection: [Vehicles](https://archive.org/details/Designers-Choice-Collection-Vehicles), over the bike tires above. Changed: pitched, layered and made to loop | CC0; public domain |
+| Car crash and wall scrape, layered from metal and glass hits (public/assets/audio/sfx/crash-*.ogg, sfx/scrape-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Metal](https://archive.org/details/Designers-Choice-Collection-Metal), [Glass](https://archive.org/details/Designers-Choice-Collection-Glass) | CC0 |
+| Punch and slap (public/assets/audio/sfx/punch-*.ogg, sfx/slap-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Fight](https://archive.org/details/Designers-Choice-Collection-Fight) | CC0 |
+| Volleyball hit, basketball bounce and ball kick (public/assets/audio/sfx/volley-*.ogg, sfx/bounce-*.ogg, sfx/kick-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Sports](https://archive.org/details/Designers-Choice-Collection-Sports), [Fight](https://archive.org/details/Designers-Choice-Collection-Fight) | CC0 |
+| Rim clank, upright doink and trash can (public/assets/audio/sfx/rim-*.ogg, sfx/doink.ogg, sfx/tin-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Metal](https://archive.org/details/Designers-Choice-Collection-Metal) | CC0 |
+| Backboard thud (public/assets/audio/sfx/board-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Wood](https://archive.org/details/Designers-Choice-Collection-Wood) | CC0 |
+| Net swish and disc whoosh (public/assets/audio/sfx/net-*.ogg, sfx/whoosh-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Swooshes](https://archive.org/details/Designers-Choice-Collection-Swooshes) | CC0 |
+| Disc on turf (public/assets/audio/sfx/turf-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Fight](https://archive.org/details/Designers-Choice-Collection-Fight) | CC0 |
+| Disc golf chains (public/assets/audio/sfx/chains-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Chains](https://archive.org/details/Designers-Choice-Collection-Chains) | CC0 |
+| Dog barks, a large and a small dog (public/assets/audio/sfx/bark-big-*.ogg, sfx/bark-small-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Animals](https://archive.org/details/Designers-Choice-Collection-Animals) | CC0 |
+| Tower bell (public/assets/audio/sfx/bell.ogg) | [Bastendorf, church, bell](https://archive.org/details/aporee_14369_16722) by Frank Schulte, radio aporee. The last strike | Public domain |
+| Footsteps on brick, gravel, wood, carpet, metal, mulch and snow, and the splash on wet ground (public/assets/audio/sfx/brick-*.ogg, sfx/gravel-*.ogg, sfx/wood-*.ogg, sfx/carpet-*.ogg, sfx/metal-*.ogg, sfx/leaves-*.ogg, sfx/snow-*.ogg, sfx/wet-*.ogg) | Nicholas A. Judy, [The Complete Designer's Choice SFX Collection](https://archive.org/details/designers-choice-complete): Footsteps, Cloth, Metal | CC0 |
+| Footsteps on tile (public/assets/audio/sfx/tile-*.ogg) | The stone set above, in the hallway of Nicholas A. Judy, [The Complete Designer's Choice SFX Collection](https://archive.org/details/designers-choice-complete): Footsteps | CC0 |
+| A cappella singers (public/assets/audio/sfx/singers.ogg) | [Bright College Years](https://commons.wikimedia.org/wiki/File:Bright_College_Years.oga) by the 2006 Yale Whiffenpoofs, words by Henry Durand (1881), from the album Songs of Yale. Changed: first 30 seconds, mixed to mono, filtered and leveled | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Leaf blower loop (public/assets/audio/sfx/blower.ogg) | [Backpack leaf blower](https://commons.wikimedia.org/wiki/File:WWS_Backpackleafblower.ogg) by Work With Sounds / Werstas. Changed: cut, filtered, leveled and made to loop | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Party music (public/assets/audio/sfx/party.ogg) | "Cut and Dry" by Kevin MacLeod ([incompetech.com](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100852)). Changed: 32 beats cut to loop, muffled as if through a wall | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Night breeze with faint crickets (public/assets/audio/sfx/night.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Wind](https://archive.org/details/Designers-Choice-Collection-Wind), [Ambiences](https://archive.org/details/Designers-Choice-Collection-Ambiences) | CC0 |
+| Barred owl calls (public/assets/audio/sfx/owl-*.ogg) | [Barred Owl (Strix varia)](https://commons.wikimedia.org/wiki/File:Barred_Owl_(Strix_varia)_(W1CDR0000351_BD27).ogg) recorded by Tom Cosburn in Florida, 1979, copyright The British Library Board. Changed: three calls cut out, filtered and leveled | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Meteor rumble (public/assets/audio/sfx/rumble.ogg) | [Jet over Yosemite](https://www.nps.gov/subjects/sound/sounds-jet.htm), National Park Service sound gallery. Made to loop | Public domain (US government work) |
+| Meteor impact (public/assets/audio/sfx/boom.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Weather](https://archive.org/details/Designers-Choice-Collection-Weather) | CC0 |
+| Voices, chimes, the trash can squeak and the stand-ins for recordings that do not load | Original procedural synthesis in the game | Original project work |
 | Barlow font (public/fonts/barlow-*) | [Barlow, Google Fonts](https://fonts.google.com/specimen/Barlow) by The Barlow Project Authors | SIL OFL 1.1 (public/fonts/OFL-barlow.txt) |
 
 <!-- Add one row per model, texture, sound, and font. -->
@@ -153,8 +177,45 @@ Original procedural geometry, colors and kick animation for this project, under 
 
 ## Disc golf
 
-Original procedural disc and targets, with original animation, flight physics and synthesized sounds, under the project license. No outside assets.
+Original procedural disc and targets, with original animation, flight physics and synthesized chimes, under the project license. No outside assets.
 
 ## Basketball hoops and ball
 
 Original procedural hoop, net and ball, with original animation and physics, under the project license. Court outlines are from OpenStreetMap. Hoop positions at the park and the Rec Center were read from aerial photos, which are not shipped.
+
+## Bikes, scooters and onewheels
+
+Original procedural meshes, drawn in code (src/world/vehicleMeshes.ts) under the project license.
+
+## Traffic lights, road signs and lane markings
+
+Original procedural poles, lights, signs and paint, drawn in code under the project license. Where they stand and what they say (public/world/roads.json) comes from:
+
+- OpenStreetMap: lights, stop signs, lanes, limits, turn bans, crossings and bus stops, under the ODbL as above.
+- [Metro Nashville signal locations](https://services2.arcgis.com/HdTo6HJqh92wn4D8/arcgis/rest/services/Choose_How_You_Move_Data_Public_View/FeatureServer/1), a public city map layer. It states no license.
+- [Tennessee Department of Transportation traffic counts](https://services2.arcgis.com/nf3p7v7Zy4fTOh6M/arcgis/rest/services/Traffic_Lines/FeatureServer/0), a public state map layer. It states no license.
+- Metro Nashville's 2010 signal timing policy for the light timings, and the city's 2026 aerial photo to check corners by eye. Neither is shipped.
+
+## Laptops and their games
+
+Original procedural laptops, screens and interface under the project license. The wallpaper is drawn in code, and the squirrel, shrimp and flag are the player's own system emoji. No outside assets.
+
+- Commodordle follows the public rules of five letter word guessing games such as Wordle. Its word list (src/modes/wordGuess.ts) was written for this project.
+- Krillbilt follows the rules of [Krillion](https://krillion.io/), a daily trivia game, as described in [this guide](https://aiidelist.com/blog/krillion-game-guide-how-to-play-rare-answers) and [this article](https://en.everybodywiki.com/Krillion). Its prompts, answers, tiers and tier names (src/modes/rareAnswerBank.ts) were written for this project. No code, art, text or logo was taken, and it is not affiliated with Krillion.
+- Squirrel Sweeper is an original take on minesweeper.
+
+## Hyper style surface scans
+
+public/assets/surfaces/*.webp are made from photo scans by [Poly Haven](https://polyhaven.com/textures), license [CC0](https://polyhaven.com/license), repacked by tools/build/scans.ts: white_stucco, red_brick, rustic_stone_wall, granular_concrete, grey_roof_tiles_02, brushed_concrete, clean_asphalt, gravel_embedded_concrete, leafy_grass, dirt, dry_decay_leaves, bark_willow_02, weathered_planks, gravel_floor_02, plastered_wall_05, laminate_floor_02, terrazzo_tiles and dirty_carpet. Each page is polyhaven.com/a/ followed by the name.
+
+The water, sky and clouds of this style are original shader and canvas work for this project, under the project license.
+
+## Hyper style trees, leaves and grass
+
+public/assets/trees/*.bin are trunks and branches from tree models by [Poly Haven](https://polyhaven.com/models), license [CC0](https://polyhaven.com/license), made lighter by tools/build/treeModels.ts: tree_small_02 (round), fir_tree_01 (tall), searsia_burchellii (small), jacaranda_tree (broad), fir_sapling_medium (dense), othonna_cerarioides (shrub).
+
+public/assets/leaves/*.webp are cut from leaf and grass photo scans by [ambientCG](https://ambientcg.com), license [CC0](https://docs.ambientcg.com/license/), laid along twigs by tools/build/leafSprays.ts: LeafSet016 (oak), LeafSet010 (maple), LeafSet024 (beech), LeafSet004 (heart), LeafSet022 (magnolia), LeafSet007 (yellow), LeafSet028 (orange), LeafSet015 (red), Foliage001 (grass blades).
+
+## Hyper style people
+
+public/assets/people/people.bin and *.webp are made from [MakeHuman](https://static.makehumancommunity.org) bodies, clothes, hair and skins, license [CC0 1.0](https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md) (section C), posed, fitted and made lighter by tools/build/people.ts. Packs, each item marked CC0 on its page at static.makehumancommunity.org/assets/assetpacks: makehuman_system_assets, shirts01, pants01, shoes01, skirts01, glasses01, hair01, eyebrows01. The prints on the shirts and the photos of the sneakers are not used. Hats, bags, scarf, headphones, cup, sunglasses, hood, locs and the sneaker texture are our own (tools/build/wear.ts, peopleTextures.ts).

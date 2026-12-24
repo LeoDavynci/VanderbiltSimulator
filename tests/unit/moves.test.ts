@@ -48,6 +48,7 @@ it("a car brakes to a stop, then reverses up to its limit; a bike never does", (
   expect(rideSpeed(1, -1, spec, 1)).toBe(0);
   expect(rideSpeed(0, -1, spec, 0.5)).toBe(-2);
   expect(rideSpeed(-2, -1, spec, 1)).toBe(-3);
-  expect(rideSpeed(-2, 1, spec, 1)).toBe(0);
+  expect(rideSpeed(-2, 1, spec, 0.1)).toBeCloseTo(-2 + spec.brake * 0.1);
+  expect(rideSpeed(-2, 1, spec, 1)).toBeCloseTo(spec.accel * (1 - 2 / spec.brake)); // stopped, then pulls away
   expect(rideSpeed(0, -1, { ...spec, reverse: undefined }, 1)).toBe(0);
 });

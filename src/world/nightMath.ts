@@ -17,17 +17,17 @@ export function starVisibility(zenith: Rgb): number {
 }
 
 /** Bloom threshold and weight for a night amount (0 day, 1 night). Day values equal the base config. */
-export function bloomFor(night: number): { threshold: number; weight: number } {
+export function bloomFor(night: number, profile: typeof B | typeof CONFIG.hyper.post = B): { threshold: number; weight: number } {
   const t = clamp01(night);
   return {
-    threshold: B.bloom.threshold + (N.bloom.threshold - B.bloom.threshold) * t,
-    weight: B.bloom.weight + (N.bloom.weight - B.bloom.weight) * t,
+    threshold: profile.bloom.threshold + (N.bloom.threshold - profile.bloom.threshold) * t,
+    weight: profile.bloom.weight + (N.bloom.weight - profile.bloom.weight) * t,
   };
 }
 
 /** Exposure for a night amount: base exposure up to +exposureBoost at full night. */
-export function exposureFor(night: number): number {
-  return B.exposure * (1 + N.exposureBoost * clamp01(night));
+export function exposureFor(night: number, profile: typeof B | typeof CONFIG.hyper.post = B): number {
+  return profile.exposure * (1 + N.exposureBoost * clamp01(night));
 }
 
 /** Lamp pool alpha from the lamp head emissive level (0 in day, glow value at night). */

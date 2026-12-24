@@ -247,6 +247,7 @@ body.is-touch .u-map-race { width: 180px; padding: 8px 10px; font-size: 12px; } 
 .u-map-act { width: 100%; margin: 0; padding: 10px 18px; display: flex; align-items: center; justify-content: center; }
 .u-mapfull .u-online { max-width: none; width: auto; box-sizing: border-box; }
 .u-online-row i { vertical-align: 0; }
+.u-mapfull .u-admin-players { max-height: 30vh; overflow-y: auto; }
 .u-online-dev { display: inline-flex; margin-left: 8px; vertical-align: -3px; opacity: .75; }
 
 /* Character */
@@ -1012,3 +1013,9 @@ body.is-touch #ui:has(> .s-character:not([hidden])) :is(.u-touch, .u-hud) { disp
   .u-gart { min-height: 0; overflow: hidden; }
   .u-gcopy { min-height: 0; overflow-y: auto; }
 }
+/* Alumni cafe menu. Corners: the buttons sit in the panel's corners, so its radius is theirs plus the gap. */
+.u-panel.u-cafe { --r-in: 10px; --gap: 8px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 280px; padding: var(--gap); border-radius: calc(var(--r-in) + var(--gap)); }
+.u-panel.u-cafe[hidden] { display: none; }
+.u-cafe .u-lbl { padding: 4px 6px 0; }
+.u-cafe .u-btn { pointer-events: auto; display: flex; align-items: center; gap: 10px; margin-top: var(--gap); padding: 8px 10px; text-align: left; font-size: 13px; border-radius: var(--r-in); }
+.u-cafe kbd { min-width: 22px; text-align: center; }

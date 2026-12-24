@@ -16,7 +16,7 @@ export class Hotbar {
   private readonly slots = new Map<HotbarId, HTMLElement>();
   private readonly caption: HTMLElement;
   private readonly warning: HTMLElement;
-  private active: HotbarId | null = null;
+  private active: HotbarId | ModeId | null = null;
 
   constructor(meteor?: () => void, onSelect?: (id: ModeId) => void, onMap?: () => void) {
     this.root.style.setProperty("--split-sec", `${H.splitSec}s`);
@@ -62,13 +62,13 @@ export class Hotbar {
   }
 
   /** Light up one slot and name it above the bar; the name fades out slowly and returns on the next pick. */
-  set(mode: HotbarId): void {
+  set(mode: HotbarId | ModeId): void {
     if (mode === this.active) return;
     const first = this.active === null;
     this.active = mode;
     for (const [id, node] of this.slots) node.classList.toggle("on", id === mode);
     this.slots.get("meteor")?.setAttribute("aria-pressed", String(mode === "meteor"));
-    this.caption.textContent = mode === "meteor" ? "METEOR" : (SLOTS.find((s) => s.id === mode)?.name ?? "").toUpperCase();
+    this.caption.textContent = mode === "meteor" ? "METEOR" : (SLOTS.find((s) => s.id === mode)?.name ?? mode).toUpperCase();
     if (first) return; // the opening state shows no caption
     this.caption.style.animationDuration = `${H.captionSec}s`;
     this.caption.classList.remove("show");
@@ -80,8 +80,8 @@ export class Hotbar {
   setDim(mode: HotbarId, dim: boolean): void { this.slots.get(mode)?.classList.toggle("dim", dim); }
 
   /** A press that was refused: shake the slot. */
-  nope(mode: HotbarId): void {
-    const node = this.slots.get(mode);
+  nope(mode: HotbarId | ModeId): void {
+    const node = this.slots.get(mode as HotbarId);
     if (!node) return;
     node.classList.remove("nope");
     void node.offsetWidth; // restart the animation

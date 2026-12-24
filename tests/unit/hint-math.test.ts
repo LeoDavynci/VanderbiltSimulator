@@ -8,6 +8,11 @@ const label = (c: string): string => c.replace("Key", "");
 const text = (c: Partial<HintCtx>): string => hintsFor({ ...base, ...c }, label).map(([k, t]) => `${k} ${t}`).join("\n");
 
 describe("key hints", () => {
+  it("offers a sip only with a cafe drink in hand", () => {
+    expect(text({ coffee: true })).toContain("Q Drink your coffee");
+    expect(text({ coffee: true, indoors: true })).toContain("Q Drink your coffee");
+    expect(text({ indoors: true })).not.toContain("coffee");
+  });
   it("changes with the situation", () => {
     const ids = [{}, { indoors: true }, { ride: 1 as const }, { ride: 3 as const }, { heli: "pilot" as const }, { heli: "rider" as const }, { drone: true }, { squirrel: true }, { swingMode: true }]
       .map((c) => hintId(hintsFor({ ...base, ...c }, label)));
@@ -16,6 +21,7 @@ describe("key hints", () => {
   it("shows the right keys for each place", () => {
     expect(text({ ride: 3 })).toContain("Honk");
     expect(text({ ride: 1 })).not.toContain("Honk");
+    expect(text({ ride: 4 })).toContain("carve"); expect(text({ ride: 4 })).not.toContain("Slap"); // no swings from a onewheel
     expect(text({ indoors: true })).not.toContain("Drone");
     expect(text({ heli: "pilot" })).toContain("Climb out");
     expect(text({ drone: true })).toContain("Esc Land the drone");

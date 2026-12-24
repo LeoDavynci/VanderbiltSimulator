@@ -1,3 +1,4 @@
+import { isHyper } from "./hyperMaterial";
 import { COMMONS_LAMPS } from "../../shared/commonsGrounds";
 import { COMMONS_WALK_KINDS, commonsWayGap, inCommons, onCommonsPaving } from "../props/commonsClear";
 import { worldJson } from "../core/worldJson";
@@ -11,6 +12,7 @@ import type { System } from "../core/game";
 import { writeMatrix } from "../props/instanceLod";
 import { InstanceSet, propFar } from "../props/instanceSet";
 import { lampPoints, type LampPoint } from "../props/lampPoints";
+import { lakeOut } from "./lake";
 import type { PathJson } from "./paths";
 import { poolAlpha } from "./nightMath";
 import { bakeLampLightMap, bakeLampPoolMap, createLampLightTexture, createLampPoolTexture, isCharacterLampMaterial, isLampPoolMaterial, isLampSurfaceMaterial, LampLightPlugin, LampPoolPlugin, type LampPoolState } from "./lampPoolMap";
@@ -101,7 +103,7 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
   const onWalk = greekWalkTest(paths);
   const commonsGap = commonsWayGap(paths, COMMONS_WALK_KINDS); // where walks meet, one walk's lamps can land on another
   const globes = [
-    ...allLamps(paths).filter((l) => !onRoad(l.x, l.z, CONFIG.colliders.lampR + 0.2) && !inKissamFront(l.x, l.z) && !inTreeClearing(l.x, l.z) && !onCommonsPaving(l.x, l.z) && !(inCommons(l.x, l.z) && commonsGap(l.x, l.z) < CONFIG.colliders.lampR)).map((l) => ({ ...l, height: L.height })),
+    ...allLamps(paths).filter((l) => !onRoad(l.x, l.z, CONFIG.colliders.lampR + 0.2) && lakeOut(l.x, l.z) === 0 && !inKissamFront(l.x, l.z) && !inTreeClearing(l.x, l.z) && !onCommonsPaving(l.x, l.z) && !(inCommons(l.x, l.z) && commonsGap(l.x, l.z) < CONFIG.colliders.lampR)).map((l) => ({ ...l, height: L.height })),
     ...COMMONS_LAMPS.map(([x, z]) => ({ x, z, height: L.height })),
     ...KISSAM_FRONT_LAMPS.map((l) => ({ ...l, height: L.height })),
     ...ROTHSCHILD_COURT_LAMPS.map((l) => ({ ...l, height: L.rothschildHeight })),
@@ -137,10 +139,11 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
     const attached = new Set<StandardMaterial>();
     const attach = (mat: unknown): void => {
       if (!(mat instanceof StandardMaterial) || attached.has(mat)) return;
-      if (lightMap && lightTex && isLampSurfaceMaterial(mat.name)) {
+      if (lightMap && lightTex && (isLampSurfaceMaterial(mat.name) || isHyper(scene))) { // Hyper lights everything from the lamps, not only walls and trees
         attached.add(mat);
         new LampLightPlugin(mat, lightTex, lightMap, poolState);
       }
+      if (isHyper(scene) && !isLampPoolMaterial(mat.name)) return;
       if (isLampPoolMaterial(mat.name)) {
         attached.add(mat);
         new LampPoolPlugin(mat, poolTex, poolMap, N.poolColor, poolState, "ground");

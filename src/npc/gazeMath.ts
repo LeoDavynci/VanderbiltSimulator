@@ -19,7 +19,7 @@ export interface GazeCfg {
  * earns a double-take (again): a look, a glance away, then another look. rnd is called a fixed number of times so a seeded stream stays in step. */
 export function pickGaze(
   i: number, xs: ArrayLike<number>, zs: ArrayLike<number>, live: ArrayLike<boolean>, yaw: number,
-  player: { x: number; z: number }, odd: boolean, mate: number, cfg: GazeCfg, rnd: () => number,
+  player: { x: number; z: number }, odd: boolean, mate: number, cfg: GazeCfg, rnd: () => number, among?: ArrayLike<number>, count = xs.length, // among: the count people near enough to matter (default everyone)
 ): GazeTarget | null {
   const x = xs[i]!, z = zs[i]!, fx = Math.sin(yaw), fz = Math.cos(yaw);
   const front = (tx: number, tz: number): number => { const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz); return d < 1e-6 ? 1 : (dx * fx + dz * fz) / d; };
@@ -27,7 +27,8 @@ export function pickGaze(
   const pd = Math.hypot(player.x - x, player.z - z);
   if (pd <= cfg.range && (front(player.x, player.z) >= cfg.cone || (odd && pd <= cfg.oddNear))) { who.push(-2); w.push(odd ? cfg.playerOdd : cfg.playerNear); } // something odd close by is noticed from any side
   if (mate >= 0 && mate !== i && live[mate] && Math.hypot(xs[mate]! - x, zs[mate]! - z) <= cfg.mateRange) { who.push(mate); w.push(cfg.mate); }
-  for (let j = 0; j < xs.length; j++) {
+  for (let q = 0; q < count; q++) {
+    const j = among ? among[q]! : q;
     if (j === i || j === mate || !live[j] || Math.hypot(xs[j]! - x, zs[j]! - z) > cfg.passRange || front(xs[j]!, zs[j]!) < cfg.passCone) continue;
     who.push(j); w.push(cfg.passer);
   }

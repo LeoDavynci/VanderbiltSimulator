@@ -1,8 +1,12 @@
+import { effectiveRenderScale, resolveStyle, type Style } from "./realismMath";
 import type { Engine } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { PostProcess } from "./postProcess";
 import { isTouchDevice } from "../ui/touch";
-import { pickTier, renderScale, resolutionLevel, type Tier } from "./qualityMath";
+import { pickTier, resolutionLevel, type Tier } from "./qualityMath";
+
+export const graphicsStyle = (tier: Tier, saved?: Style): Style =>
+  resolveStyle(new URLSearchParams(location.search).get("style"), saved, tier);
 
 type Nav = Navigator & { deviceMemory?: number };
 
@@ -19,12 +23,13 @@ export class Quality {
   constructor(private engine: Engine, private post: PostProcess) {}
 
   /** resolution: the player's fraction from settings; unset keeps the tier and pixel-look default. */
-  apply(t: Tier, resolution: number | undefined): void {
+  apply(t: Tier, resolution: number | undefined, style: Style = "storybook"): void {
+    const realistic = style !== "storybook";
     const s = tierSettings(t);
-    const level = resolution ? resolutionLevel(resolution) : renderScale(s.scaling, CONFIG.pixel);
+    const level = resolution ? resolutionLevel(resolution) : effectiveRenderScale(t, realistic);
     this.engine.setHardwareScalingLevel(level);
     const canvas = this.engine.getRenderingCanvas();
-    if (canvas) canvas.style.imageRendering = level > 1 ? "pixelated" : "auto"; // hard pixel edges, no blur
-    this.post.setEnabled(s.post);
+    if (canvas) canvas.style.imageRendering = !realistic && CONFIG.pixel.enabled && level > 1 ? "pixelated" : "auto"; // hard pixel edges, no blur
+    this.post.setEnabled(s.post, style);
   }
 }

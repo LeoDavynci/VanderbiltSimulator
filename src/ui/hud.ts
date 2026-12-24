@@ -75,9 +75,9 @@ export class Hud implements System {
     const promptKey = el("kbd", "", "E", this.prompt);
     this.prompt.appendChild(promptText);
     this.root.appendChild(this.prompt);
-    let door = "", ride = "", seat = "", talk = "", race = "", activity = "", quest = "", feed = "", talking = false, info = false, kicking = false, discs = false;
+    let door = "", ride = "", seat = "", talk = "", race = "", activity = "", quest = "", feed = "", cafe = "", talking = false, info = false, kicking = false, discs = false;
     const showPrompt = (): void => {
-      const sit = talking ? "" : talk || seat; // someone to talk to wins E over a free seat
+      const sit = talking ? "" : talk || cafe || seat; // someone to talk to wins E over the cafe and a free seat
       // In the order E is read: the race ring, a door in reach (unless it has nothing to press), a sports activity, the quest, then seats and rides.
       const text = race || (kicking || discs ? activity : (info ? activity || quest || sit || ride || door : door || activity || quest || sit || ride) || feed);
       this.prompt.classList.toggle("low", kicking); // over the field goal bar, whose Pick button has the key
@@ -130,6 +130,7 @@ export class Hud implements System {
       events.on("kickView", ({ view }) => { if (kicking !== !!view) { kicking = !!view; showPrompt(); } }), // the kicker has E
       events.on("discView", ({ view }) => { if (discs !== !!view) { discs = !!view; showPrompt(); } }), // and so does whoever has the disc
       events.on("feedPrompt", ({ text }) => { feed = text; showPrompt(); }),
+      events.on("cafePrompt", ({ text }) => { cafe = text; showPrompt(); }),
       events.on("ridePrompt", ({ text }) => { ride = text; showPrompt(); }),
       events.on("elevatorMenu", ({ floors, current, destination }) => {
         if (current !== undefined) {

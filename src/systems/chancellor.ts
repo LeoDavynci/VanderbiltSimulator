@@ -32,6 +32,9 @@ export class Chancellor implements System {
   private talking: ScenePlay | null = null;
   private lines = 0;
 
+  /** Moves the spot it is drawn at out of a wall its walk clips. Set from main. */
+  aside: (who: object, x: number, z: number, dt: number) => { x: number; z: number } = (_who, x, z) => ({ x, z });
+
   constructor(
     private scene: Scene,
     private events: EventBus,
@@ -125,13 +128,13 @@ export class Chancellor implements System {
     const speed = av.acting ? 0 : w.speed;
     const d = Math.hypot(w.x - p.x, w.z - p.z);
     // Never despawn or hide by distance: once spawned, he stays visible and roaming for the whole session.
-    const y = this.heightAt(w.x, w.z);
+    const at = this.aside(w, w.x, w.z, dt), y = this.heightAt(at.x, at.z);
     this.phase = advancePhase(this.phase, speed, dt, strideLen(speed));
     av.apply(avatarPose({
       mode: "walk", speed: speed, grounded: true, vy: 0, slide: false, ride: null,
       phase: this.phase, time: this.time, climbT: 0, stride: strideLen(speed), scale: K.heightScale,
     }), speed > 0.1 ? 0 : dt);
-    av.place(w.x, y, w.z, w.yaw);
+    av.place(at.x, y, at.z, w.yaw);
     av.setVisible(true);
     const headTopY = y + CONFIG.student.height * K.heightScale;
     if (d < K.greetM && !av.acting && this.isPlaying() && this.time - this.lastGreet >= K.greetCooldownSec) {
@@ -140,6 +143,6 @@ export class Chancellor implements System {
     const age = this.time - this.saidAt;
     if (age < K.barkLifeSec) this.label?.say(this.line, barkAlpha(age, K.barkLifeSec, CONFIG.crowd.barks.fadeIn, CONFIG.crowd.barks.fadeOut));
     else this.label?.hush();
-    this.label?.place(this.scene, w.x, headTopY + K.tagLift, w.z, dt);
+    this.label?.place(this.scene, at.x, headTopY + K.tagLift, at.z, dt);
   }
 }

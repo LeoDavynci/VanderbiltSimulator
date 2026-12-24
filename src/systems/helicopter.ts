@@ -211,6 +211,19 @@ export class Helicopter implements System {
     return new Vector3(d.x, d.y + H.skidLift * H.scale, d.z);
   }
 
+  /** Admin: land the nearest parked helicopter at (x, z). False when none is free. Online it uses the relay's own rules: climb in, then out again there. */
+  bring(x: number, z: number, yaw: number): boolean {
+    const far = (u: Unit): number => Math.hypot(u.drawn.x - x, u.drawn.z - z);
+    const u = this.units.reduce<Unit | null>((best, n) => (n && n.model.phase === "parked" && (!best || far(n) < far(best)) ? n : best), null);
+    if (!u || this.role !== "none") return false;
+    const at: HeliPose = { x, y: this.heightAt(x, z), z, yaw, vx: 0, vy: 0, vz: 0 };
+    if (!this.shared(u)) { this.apply(u, { ...padHeli(), at }, 0); return true; }
+    u.leaving = true; // so the moment we are its pilot does not put us in the seat
+    this.net!.heliBoard(u.i);
+    this.net!.heliLeave(u.i, true, at);
+    return true;
+  }
+
   /** Whether this player is flying one, riding in one, or neither. For the key hints. */
   get seat(): "none" | "pilot" | "rider" { return this.role; }
 

@@ -1,19 +1,57 @@
-import { type Mesh, type Scene, type StandardMaterial } from "@babylonjs/core";
+import { type Mesh, type Scene, type StandardMaterial, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { vertexColorMaterial } from "../player/avatar";
+import { axles, type BikeModel, isBike, pedalAt, type RideModel } from "../player/rideFit";
 import { add, deg, Geo, mix, type RGB, shift, type V } from "./meshGeo";
 
 const T = CONFIG.traffic;
-const COLORS: Record<"scooter" | "bike", RGB> = { scooter: [0.1, 0.7, 0.45], bike: [0.85, 0.3, 0.15] };
 const TIRE: RGB = [0.08, 0.08, 0.09], RIM: RGB = [0.75, 0.75, 0.78], METAL: RGB = [0.3, 0.3, 0.33], DARK: RGB = [0.1, 0.1, 0.12];
 const LAMP: RGB = [1, 0.96, 0.75], TAIL: RGB = [0.8, 0.08, 0.06];
-
+const WICKER: RGB = [0.72, 0.53, 0.3], WICKER_RIM: RGB = [0.5, 0.34, 0.17], GRIP: RGB = [0.17, 0.17, 0.18], PAINT: RGB = [0.1, 0.5, 0.95];
 
 /** Outer half of a round tire as (radius, x) points; the 6 edges between them are rubber, callers close the loop with the rim. */
 const RUBBER_EDGES = 6;
 const tireArc = (r: number, tube: number): [number, number][] =>
   Array.from({ length: 7 }, (_, k): [number, number] => { const a = (-90 + k * 30) * deg; return [r - tube + tube * Math.cos(a), tube * Math.sin(a)]; });
 const tirePaint = (j: number): RGB => (j < RUBBER_EDGES ? TIRE : RIM);
+
+interface Sources { mat: StandardMaterial; crank: Mesh; pedal: Mesh; models: Map<RideModel, { frame: Mesh; wheel: Mesh }> }
+const sources = new WeakMap<Scene, Sources>();
+
+/** One bike, scooter or onewheel. pedals (bikes only): cranks, right pedal, left pedal. */
+export interface RideRig { root: TransformNode; wheels: TransformNode[]; pedals: TransformNode[] }
+
+/** A ride to place in the world: local +z is forward, origin at ground level under the rider. Everything is an instance of meshes the whole scene
+ * shares (parked, crowd and other players' rides alike), so a model costs two draw calls however many are out. */
+export function buildRide(scene: Scene, model: RideModel): RideRig {
+  let src = sources.get(scene);
+  if (!src) { const mat = vertexColorMaterial(scene, "rides"); sources.set(scene, (src = { mat, ...buildCrankMeshes(scene, mat), models: new Map() })); }
+  let meshes = src.models.get(model);
+  if (!meshes) src.models.set(model, (meshes = buildRideMeshes(scene, model, src.mat)));
+  const root = new TransformNode(model, scene), R = CONFIG.rideModel[model].wheelR;
+  meshes.frame.createInstance(model).parent = root;
+  const wheels = axles(model).map((z) => {
+    const n = new TransformNode("wheel", scene);
+    n.parent = root;
+    n.position.set(0, R, z);
+    meshes.wheel.createInstance("wheel").parent = n;
+    return n;
+  });
+  const pedals = isBike(model) ? [src.crank, src.pedal, src.pedal].map((m) => { const n = m.createInstance(m.name); n.parent = root; return n; }) : [];
+  turnPedals(pedals, model, Math.PI / 3);
+  return { root, wheels, pedals };
+}
+
+/** Turn a bike's cranks to an angle, pedals level. Nothing to do on the others. */
+export function turnPedals([crank, right, left]: readonly TransformNode[], model: RideModel, angle: number): void {
+  if (!crank || !isBike(model)) return;
+  crank.position.set(0, CONFIG.rideModel[model].bbY, CONFIG.rideModel[model].bbZ);
+  crank.rotation.x = angle;
+  for (const [node, side] of [[right!, 1], [left!, -1]] as const) {
+    const q = pedalAt(angle, side, model);
+    node.position.set(q.x, q.y, q.z);
+  }
+}
 
 /** The turning parts of a bike: cranks centered on the bottom bracket (right pedal up), and one pedal centered on its top face. */
 export function buildCrankMeshes(scene: Scene, mat: StandardMaterial): { crank: Mesh; pedal: Mesh } {
@@ -23,50 +61,115 @@ export function buildCrankMeshes(scene: Scene, mat: StandardMaterial): { crank: 
   return { crank: c.toMesh("bikeCrank", scene, mat), pedal: p.toMesh("bikePedal", scene, mat) };
 }
 
-export function buildRideMeshes(scene: Scene, kind: "scooter" | "bike", mat: StandardMaterial): { frame: Mesh; wheel: Mesh } {
-  const col = COLORS[kind], f = new Geo(), w = new Geo();
-  if (kind === "bike") bike(f, w, col); else scooter(f, w, col);
-  return { frame: f.toMesh(kind + "Frame", scene, mat), wheel: w.toMesh(kind + "Wheel", scene, mat) };
+export function buildRideMeshes(scene: Scene, model: RideModel, mat: StandardMaterial): { frame: Mesh; wheel: Mesh } {
+  const f = new Geo(), w = new Geo();
+  if (model === "scooter") scooter(f, w, [0.1, 0.7, 0.45]);
+  else if (model === "onewheel") onewheel(f, w);
+  else bike(f, w, model);
+  return { frame: f.toMesh(model + "Frame", scene, mat), wheel: w.toMesh(model + "Wheel", scene, mat) };
 }
 
-function bike(f: Geo, w: Geo, col: RGB): void {
-  const M = CONFIG.rideModel.bike, R = M.wheelR;
-  const hubF: V = [0, R, M.frontZ], hubR: V = [0, R, M.rearZ], bb: V = [0, 0.3, -0.05];
+/** What sets one bike apart from the next, in meters. tube: tire half width. bar: the right half of the handlebar from its middle (rideModel barY, barZ)
+ * as (x, up, ahead), mirrored; grip: the first bar point that is wrapped. pipe: how thick the frame tubes are next to the city bike's. */
+interface BikeStyle { col: RGB; tube: number; pipe: number; spokes: number; grip: number; bar: readonly V[]; rim?: RGB; saddle?: RGB; wall?: RGB; fenders?: true }
+const STYLES: Record<BikeModel, BikeStyle> = {
+  bike: { col: [0.85, 0.3, 0.15], tube: 0.022, pipe: 1, spokes: 10, grip: 1, bar: [[0.08, 0, 0], [0.2, 0.008, -0.02], [0.29, 0, -0.05]], fenders: true }, // swept back city bars
+  roadBike: { col: [0.93, 0.93, 0.9], tube: 0.014, pipe: 0.85, spokes: 12, grip: 1, rim: [0.16, 0.16, 0.18],
+    bar: [[0.06, 0, 0], [0.19, 0, 0.005], [0.2, 0.01, 0.09], [0.205, -0.05, 0.13], [0.21, -0.115, 0.09], [0.215, -0.13, 0]] }, // drops
+  mountainBike: { col: [0.2, 0.75, 0.2], tube: 0.032, pipe: 1.35, spokes: 10, grip: 1, rim: [0.12, 0.12, 0.13], bar: [[0.06, 0, 0], [0.24, 0.015, -0.01], [0.37, 0.022, -0.03]] },
+  cruiser: { col: [0.35, 0.75, 0.78], tube: 0.028, pipe: 1.15, spokes: 10, grip: 3, wall: [0.93, 0.9, 0.82], saddle: [0.45, 0.26, 0.13], fenders: true,
+    bar: [[0.06, 0, 0], [0.2, 0.07, 0.01], [0.29, 0.075, -0.07], [0.3, 0.055, -0.17], [0.305, 0.04, -0.3]] }, // long bars back to an upright rider
+  bmx: { col: [0.55, 0.2, 0.8], tube: 0.027, pipe: 1.2, spokes: 12, grip: 3, rim: [0.95, 0.75, 0.1], bar: [[0.05, 0, 0], [0.17, 0.2, -0.02], [0.24, 0.212, -0.03], [0.36, 0.22, -0.06]] }, // high rise
+};
+
+function bike(f: Geo, w: Geo, model: BikeModel): void {
+  const M = CONFIG.rideModel[model], S = STYLES[model], R = M.wheelR, col = S.col, k = S.pipe;
+  const hubF: V = [0, R, M.frontZ], hubR: V = [0, R, M.rearZ], bb: V = [0, M.bbY, M.bbZ];
   const steer: V = [0, M.barY - 0.1, M.barZ - 0.04], axis = (t: number) => mix(hubF, steer, t);
-  const head0 = axis(0.55), head1 = axis(0.88), seat: V = [0, M.seatY - 0.03, M.seatZ], st = mix(bb, seat, 0.82);
+  const crown = (R + S.tube + 0.012) / Math.hypot(steer[1] - hubF[1], steer[2] - hubF[2]); // the fork closes just over the tire
+  const head0 = axis(crown + 0.05), head1 = axis(1), seat: V = [0, M.seatY - 0.03, M.seatZ], st = mix(bb, seat, model === "bmx" ? 0.8 : model === "mountainBike" ? 0.68 : 0.82);
   // Diamond frame, rear triangle on both sides, fork blades converging on the crown.
-  f.rod(bb, st, 0.022, col); f.rod(st, head1, 0.02, col); f.rod(bb, head0, 0.025, col); f.rod(head0, head1, 0.03, col, 8);
+  f.rod(bb, st, 0.022 * k, col); f.rod(bb, head0, 0.025 * k, col); f.rod(head0, head1, 0.03 * k, col, 8);
+  if (model === "cruiser") { // two swooping top tubes, dipping to a low step-through
+    const sweep = (a: V, b: V, sag: number): void => { let p = a; for (let i = 1; i <= 5; i++) { const t = i / 5, q = add(mix(a, b, t), [0, -sag * 4 * t * (1 - t), 0]); f.rod(p, q, 0.02, col); p = q; } };
+    sweep(st, axis(0.97), 0.1); sweep(mix(bb, st, 0.55), head0, 0.09);
+  } else f.rod(st, axis(0.95), 0.02 * k, col);
   for (const s of [-1, 1]) {
-    f.rod(shift(bb, s * 0.035), shift(hubR, s * 0.06), 0.012, col);
-    f.rod(shift(st, s * 0.015), shift(hubR, s * 0.06), 0.011, col);
-    f.rod(shift(hubF, s * 0.05), shift(axis(0.5), s * 0.03), 0.014, METAL);
+    f.rod(shift(bb, s * 0.035), shift(hubR, s * 0.06), 0.012 * k, col);
+    f.rod(shift(st, s * 0.015), shift(hubR, s * 0.06), 0.011 * k, col);
+    if (model === "mountainBike") { // suspension: slim stanchions into fat dark lowers
+      f.rod(shift(hubF, s * 0.055), shift(axis(crown * 0.6), s * 0.05), 0.025, DARK, 6, true);
+      f.rod(shift(axis(crown * 0.58), s * 0.05), shift(axis(crown), s * 0.05), 0.016, RIM);
+    } else f.rod(shift(hubF, s * 0.05), shift(axis(crown), s * 0.03), 0.014 * k, model === "roadBike" ? col : METAL);
   }
-  f.rod(shift(axis(0.5), -0.045), shift(axis(0.5), 0.045), 0.018, METAL, 6, true); // fork crown
+  f.rod(shift(axis(crown), -0.06), shift(axis(crown), 0.06), 0.018 * k, METAL, 6, true); // fork crown
   f.rod(st, seat, 0.013, METAL); // seatpost
-  f.rod(head1, [0, M.barY, M.barZ], 0.016, METAL); // stem
-  // Swept-back city bars with grips.
-  const y = M.barY, z = M.barZ;
-  const bar: V[] = [[-0.29, y, z - 0.05], [-0.2, y + 0.008, z - 0.02], [-0.08, y, z], [0.08, y, z], [0.2, y + 0.008, z - 0.02], [0.29, y, z - 0.05]];
-  for (let i = 0; i < bar.length - 1; i++) f.rod(bar[i]!, bar[i + 1]!, 0.012, METAL, 5);
-  f.rod(bar[0]!, mix(bar[0]!, bar[1]!, 0.95), 0.019, DARK, 6, true);
-  f.rod(bar[5]!, mix(bar[5]!, bar[4]!, 0.95), 0.019, DARK, 6, true);
-  // Saddle: narrow nose, wide back.
-  const sad: [number, number, number, number][] = [[0.13, 0.022, 0.016, -0.01], [0.07, 0.035, 0.022, 0], [0, 0.06, 0.028, 0.005], [-0.07, 0.085, 0.032, 0.008], [-0.1, 0.075, 0.026, 0.006]];
-  f.loft(sad.map(([dz, rx, ry, dy]) => Array.from({ length: 6 }, (_, k): V => [rx * Math.cos((k / 6) * Math.PI * 2), M.seatY + dy + ry * Math.sin((k / 6) * Math.PI * 2), M.seatZ + dz])), DARK, { caps: true });
-  // Drivetrain on the right (+x): chainring, chain runs, cranks and pedals.
-  const ring: [number, number][] = [[0.1, -0.005], [0.1, 0.005], [0.02, 0.005], [0.02, -0.005]];
-  f.lathe(shift(bb, 0.06), ring, 10, METAL);
-  for (const s of [1, -1]) f.rod([0.06, bb[1] + s * 0.1, bb[2]], [0.06, hubR[1] + s * 0.04, hubR[2]], 0.005, DARK, 4);
-  f.arc(hubF, R + 0.035, -35, 75, 6, 0.03, 0.008, col);
-  f.arc(hubR, R + 0.035, -115, 25, 7, 0.03, 0.008, col);
-  f.box([0, R + (R + 0.04) * Math.cos(60 * deg), M.rearZ - (R + 0.04) * Math.sin(60 * deg)], 0.05, 0.03, 0.015, TAIL); // reflector
-  // Wheel: rubber torus, silver rim band, hub and laced spokes.
-  w.lathe([0, 0, 0], [...tireArc(R, 0.022), [R - 0.045, 0.012], [R - 0.045, -0.012]], 12, tirePaint);
-  w.rod([-0.04, 0, 0], [0.04, 0, 0], 0.02, RIM, 6, true);
-  for (let k = 0; k < 10; k++) {
-    const a = (k / 10) * Math.PI * 2, s = k % 2 ? 1 : -1;
-    w.rod([s * 0.03, 0.02 * Math.cos(a), 0.02 * Math.sin(a)], [0, (R - 0.045) * Math.cos(a + 0.25), (R - 0.045) * Math.sin(a + 0.25)], 0.004, RIM, 3);
+  f.rod(head1, [0, M.barY, M.barZ], 0.016 * k, METAL); // stem
+  // Handlebar: both halves, wrapped from the grip on.
+  const bar = S.bar.map(([x, y, z]): V => [x, M.barY + y, M.barZ + z]), flip = ([x, y, z]: V): V => [-x, y, z];
+  f.rod(flip(bar[0]!), bar[0]!, 0.013, METAL, 5);
+  for (let i = 0; i < bar.length - 1; i++) for (const side of [(v: V) => v, flip])
+    f.rod(side(bar[i]!), side(bar[i + 1]!), i < S.grip ? 0.012 : 0.019, i < S.grip ? METAL : DARK, i < S.grip ? 5 : 6, i >= S.grip);
+  if (model === "roadBike") for (const s of [-1, 1]) f.rod([s * 0.2, M.barY + 0.005, M.barZ + 0.07], [s * 0.2, M.barY + 0.055, M.barZ + 0.13], 0.017, DARK, 6, true); // brake hoods
+  if (model === "bmx") { // padded crossbar, and pegs on both axles
+    f.rod([-0.125, M.barY + 0.13, M.barZ - 0.013], [0.125, M.barY + 0.13, M.barZ - 0.013], 0.024, S.rim!, 6, true);
+    for (const h of [hubF, hubR]) f.rod(shift(h, -0.15), shift(h, 0.15), 0.019, RIM, 6, true);
   }
+  // Saddle: narrow nose, wide back. The cruiser's is a broad sprung one.
+  const wide = model === "cruiser" ? 1.35 : 1;
+  const sad: [number, number, number, number][] = [[0.13, 0.022, 0.016, -0.01], [0.07, 0.035, 0.022, 0], [0, 0.06, 0.028, 0.005], [-0.07, 0.085, 0.032, 0.008], [-0.1, 0.075, 0.026, 0.006]];
+  f.loft(sad.map(([dz, rx, ry, dy]) => Array.from({ length: 6 }, (_, i): V => [rx * wide * Math.cos((i / 6) * Math.PI * 2), M.seatY + dy + ry * Math.sin((i / 6) * Math.PI * 2), M.seatZ + dz])), S.saddle ?? DARK, { caps: true });
+  // Drivetrain on the right (+x): chainring, chain runs, cranks and pedals.
+  const ringR = model === "bmx" ? 0.075 : 0.1, ring: [number, number][] = [[ringR, -0.005], [ringR, 0.005], [0.02, 0.005], [0.02, -0.005]];
+  f.lathe(shift(bb, 0.06), ring, 10, METAL);
+  for (const s of [1, -1]) f.rod([0.06, bb[1] + s * ringR, bb[2]], [0.06, hubR[1] + s * 0.04, hubR[2]], 0.005, DARK, 4);
+  if (S.fenders) {
+    const wide = S.tube + 0.008;
+    f.arc(hubF, R + 0.035, -35, 75, 6, wide, 0.008, col);
+    f.arc(hubR, R + 0.035, -115, 25, 7, wide, 0.008, col);
+    f.box([0, R + (R + 0.04) * Math.cos(60 * deg), M.rearZ - (R + 0.04) * Math.sin(60 * deg)], 0.05, 0.03, 0.015, TAIL); // reflector
+  }
+  if (model === "cruiser") basket(f, [0, M.barY - 0.17, M.barZ + 0.2]);
+  // Wheel: rubber torus, rim band, hub and laced spokes.
+  const inner = R - S.tube * 2 - 0.001;
+  w.lathe([0, 0, 0], [...tireArc(R, S.tube), [inner, S.tube * 0.55], [inner, -S.tube * 0.55]], 12, (j) => (j < RUBBER_EDGES ? (S.wall && (j === 0 || j === 5) ? S.wall : TIRE) : S.rim ?? RIM));
+  w.rod([-0.04, 0, 0], [0.04, 0, 0], 0.02, RIM, 6, true);
+  for (let i = 0; i < S.spokes; i++) {
+    const a = (i / S.spokes) * Math.PI * 2, s = i % 2 ? 1 : -1;
+    w.rod([s * 0.03, 0.02 * Math.cos(a), 0.02 * Math.sin(a)], [0, inner * Math.cos(a + 0.25), inner * Math.sin(a + 0.25)], 0.004, RIM, 3);
+  }
+}
+
+/** A wicker basket, open on top, with its floor centered on c. */
+function basket(f: Geo, c: V): void {
+  const [x, y, z] = c, W = 0.36, D = 0.26, H = 0.2, T2 = 0.012;
+  f.box([x, y, z], W, T2, D, WICKER);
+  for (const s of [-1, 1]) {
+    f.box([x + s * W / 2, y + H / 2, z], T2, H, D, WICKER);
+    f.box([x, y + H / 2, z + s * D / 2], W, H, T2, WICKER);
+    f.rod([x + s * W / 2, y + H, z - D / 2], [x + s * W / 2, y + H, z + D / 2], 0.014, WICKER_RIM, 5);
+    f.rod([x - W / 2, y + H, z + s * D / 2], [x + W / 2, y + H, z + s * D / 2], 0.014, WICKER_RIM, 5);
+    f.rod([x - W / 2, y + H * 0.45, z + s * (D / 2 + 0.006)], [x + W / 2, y + H * 0.45, z + s * (D / 2 + 0.006)], 0.007, WICKER_RIM, 4);
+  }
+}
+
+/** A board on one fat wheel: two rails past the tire, a grip pad for each foot, bumpers turned up at the ends, and a fender. */
+function onewheel(f: Geo, w: Geo): void {
+  const M = CONFIG.rideModel.onewheel, R = M.wheelR, X = 0.115, top = M.deckY;
+  for (const s of [-1, 1]) f.box([s * X, top - 0.04, 0], 0.03, 0.045, 0.62, [0.62, 0.63, 0.66]);
+  f.rod([-X, R, 0], [X, R, 0], 0.02, METAL, 6); // axle
+  for (const s of [-1, 1]) {
+    // Pad section by section, tail to tip: (z, half width, top height).
+    const slab = ([z, hw, y]: readonly [number, number, number]): V[] => [[-hw, y, s * z], [hw, y, s * z], [hw, y - 0.05, s * z], [-hw, y - 0.05, s * z]];
+    f.loft(([[0.165, 0.125, top], [0.35, 0.125, top], [0.385, 0.12, top + 0.012]] as const).map(slab), (_i, j) => (j === 0 ? GRIP : DARK), { caps: true });
+    f.loft(([[0.385, 0.122, top + 0.013], [0.425, 0.1, top + 0.03]] as const).map(slab), PAINT, { caps: true }); // bumper
+    f.box([0, top - 0.005, s * 0.42], 0.13, 0.016, 0.02, s > 0 ? LAMP : TAIL); // white light ahead, red behind
+  }
+  f.arc([0, R, 0], R + 0.018, -58, 58, 8, M.tireHalf + 0.012, 0.008, PAINT);
+  // Wheel: a wide, nearly square kart tire around a hub motor.
+  const t = M.tireHalf, side: [number, number][] = [[R - 0.075, -t * 0.8], [R - 0.03, -t], [R - 0.006, -t * 0.72], [R, -t * 0.3], [R, t * 0.3], [R - 0.006, t * 0.72], [R - 0.03, t], [R - 0.075, t * 0.8]];
+  w.lathe([0, 0, 0], [...side, [0, t * 0.6], [0, -t * 0.6]], 16, (j) => (j < side.length - 1 ? TIRE : RIM));
+  for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const a = (i / 5) * Math.PI * 2; w.rod([s * t * 0.7, 0.045 * Math.cos(a), 0.045 * Math.sin(a)], [s * (t * 0.7 + 0.012), 0.045 * Math.cos(a), 0.045 * Math.sin(a)], 0.009, METAL, 5, true); } // bolts, so it is seen to turn
 }
 
 function scooter(f: Geo, w: Geo, col: RGB): void {
@@ -176,6 +279,18 @@ const BODIES: Record<CarKind, Body> = {
     glass: (j, z) => j === 4 ? inZ(z, 1.2, 1.85) : inZ(z, 0.6, 1.85),
     lampY: 0.88, tailY: 1.3, mirror: [1.02, 1.12, 1.75],
   },
+  // Campus shuttle: a tall square minibus with a row of windows down each side.
+  shuttle: {
+    base: [[3.45, 0.5], [3.3, 0.36], [-3.3, 0.36], [-3.45, 0.5]],
+    belt: [[3.45, 0.8], [3.38, 1.05], [-3.4, 1.05], [-3.45, 0.95]],
+    shoulder: [[3.45, 1.0], [3.38, 1.25], [-3.4, 1.25], [-3.45, 1.2]],
+    roof: [[3.45, 1.0], [3.38, 1.25], [3.05, 2.55], [2.8, 2.7], [-3.35, 2.7], [-3.45, 2.6]],
+    hw: [[3.45, 1.0], [3.3, 1.08], [-3.3, 1.08], [-3.45, 1.04]],
+    hws: [[3.45, 0.98], [3.3, 1.07], [-3.3, 1.07], [-3.45, 1.02]],
+    hwr: [[3.45, 0.96], [3.05, 1.0], [2.8, 1.0], [-3.35, 1.0], [-3.45, 0.96]],
+    glass: (j, z) => j === 4 ? inZ(z, 3.05, 3.38) : inZ(z, -3.1, 3.05) && ((z + 3.1) % 1.02) > 0.13,
+    lampY: 0.85, tailY: 1.0, mirror: [1.14, 1.75, 3.0],
+  },
 };
 
 const at = (k: Keys, z: number): number => {
@@ -236,6 +351,11 @@ function buildCarGeo(g: Geo, kind: CarKind, color: RGB, withWheels: boolean): vo
   }
   if (kind === "van") { // a contrast stripe along the cargo box and a roof marker strip
     for (const s of [-1, 1]) g.box([s * 0.985, 1.45, -0.6], 0.02, 0.14, 3.4, DARK);
+  }
+  if (kind === "shuttle") { // gold and black stripes, a dark door on the curb side and a destination sign
+    for (const s of [-1, 1]) { g.box([s * 1.085, 0.98, 0], 0.02, 0.12, 6.4, [0.8, 0.62, 0.25]); g.box([s * 1.085, 0.86, 0], 0.02, 0.06, 6.4, DARK); }
+    g.box([1.07, 1.45, 2.2], 0.05, 1.95, 0.95, GLASS);
+    g.box([0, 2.55, 3.1], 1.3, 0.24, 0.1, DARK); g.box([0, 2.55, 3.155], 1.1, 0.13, 0.02, [0.95, 0.7, 0.2]);
   }
   if (!withWheels) return;
   for (const s of [-1, 1]) for (const z of axles) {

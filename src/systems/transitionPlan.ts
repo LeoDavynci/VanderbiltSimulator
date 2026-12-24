@@ -5,7 +5,7 @@ import type { ModeId } from "../ui/hotbarMath";
 // the animations follow. Nothing here touches the scene, so all of it is unit tested.
 const X = CONFIG.transition;
 
-export type Vehicle = "bike" | "scooter" | "car";
+export type Vehicle = "bike" | "scooter" | "onewheel" | "car";
 
 /** One beat of a switch. Every step is a single clean state change plus an animation, so a step that fails leaves the player in a valid mode. */
 export type Step =
@@ -18,7 +18,7 @@ export type Step =
   | { kind: "land" } // the camera comes back and the drone sets down
   | { kind: "web"; on: boolean }; // the jump and spin as swing turns on or off
 
-export const isVehicle = (m: ModeId): m is Vehicle => m === "bike" || m === "scooter" || m === "car";
+export const isVehicle = (m: ModeId): m is Vehicle => m === "bike" || m === "scooter" || m === "onewheel" || m === "car";
 
 /** The ordered steps that take the player from one mode to another. Always goes through "on foot": whatever you are in ends first, then the new mode begins. */
 export function transitionPlan(from: ModeId, to: ModeId): Step[] {

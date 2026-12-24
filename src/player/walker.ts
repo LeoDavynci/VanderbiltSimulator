@@ -5,7 +5,7 @@ import { EmoteRelease, type Emote, type PlayingEmote } from "./emotes";
 import type { FurnitureSeat } from "../props/furnitureSeats";
 import type { Colliders } from "../props/colliders";
 import { knockAt, launch, ragdollPose, restFor } from "./knock";
-import { type AbstractMesh, Color3, type LinesMesh, Matrix, Mesh, MeshBuilder, Ray, Scene, UniversalCamera, Vector3 } from "@babylonjs/core";
+import { type AbstractMesh, Color3, type LinesMesh, Matrix, Mesh, MeshBuilder, Ray, Scene, UniversalCamera, Vector3, VertexBuffer } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
@@ -13,16 +13,17 @@ import type { ActorRef } from "./actorCue";
 import { Avatar } from "./avatar";
 import type { Look } from "./character";
 import type { Disguise } from "./disguise";
-import { advancePhase, avatarPose, type AvatarPose, type FlipKind, type PlayKind, poseKind, smoothYaw, strideLen, type AvatarState } from "./avatarAnim";
+import { advancePhase, avatarPose, smoothstep01, type AvatarPose, type FlipKind, type PlayKind, poseKind, smoothYaw, strideLen, type AvatarState } from "./avatarAnim";
 import type { VolleyAct } from "./volleyPose";
 import { defaultFun, type FunSettings, type FunToy } from "../core/save";
 import { capSpeed, diveVy, glideVelocity, releaseVelocity, swingPivot, swingRopeLen, swingStep, type V3, webKind, zipCatchDamp, zipLaunch } from "./funMoves";
 import { jumpSpeed, moveDir } from "./math";
 import { airStep, cutJump, fallStep, landDip } from "./jumpPhysics";
-import { immersion } from "../../shared/villagePool";
+import { waterY } from "../../shared/villagePool";
+import { fordAt, lakeOut, swimAt } from "../world/lake";
 import { PoolWake } from "./poolWake";
 import { approachVel, groundStep, paceSpeed } from "./locomotion";
-import type { NetRoll, NetSkid, NetWeb } from "../net/protocol";
+import type { NetRoll, NetSkid, NetWeb, RideCode } from "../net/protocol";
 import { carAfterHit, carAir, carAt, carChaseYaw, carStep, type CarState } from "../vehicles/carPhysics";
 import { airAfter, airFall, airHop, airNew, landKeep, movingPitch } from "../vehicles/airtime";
 import { rampContact } from "../vehicles/ramps";
@@ -31,7 +32,7 @@ import { classifyLedge, vaultPos } from "./mantle";
 import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
 import { SquirrelRig } from "../world/squirrelMesh";
 import { climbHeight, leap, scurry } from "./squirrelMoves";
-import { hillPitch } from "./rideFit";
+import { BIKES, hillPitch, isBike, kindOf, type RideKind, type RideModel } from "./rideFit";
 import { climbPull, gradeAlong, hillPull, wheelY } from "../vehicles/slope";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
 import { dollyScale, SpeedFov, stateFovExtra, swingCamRollRad, swingPullBack, widenedFov } from "./speedFov";
@@ -105,7 +106,7 @@ export class Walker implements System {
   private landAt = -Infinity;
   /** The last landing, for the dust: n counts them. */
   readonly landing = { n: 0, x: 0, y: 0, z: 0, speed: 0 };
-  /** Settings: no camera dip, roll, kick or speed lines. */
+  /** Settings: no camera dip, roll or kick. */
   reduceMotion = false;
   meteorRumble = 0;
   get meteorRig() { return { head: this.avatar.bones.head[0]!, hand: this.avatar.rightHand, skin: this.avatar.skinTone }; }
@@ -113,6 +114,7 @@ export class Walker implements System {
   private slideT = 0;
   private slideCool = 0;
   private ride: RideSpec | null = null;
+  private rideModel: RideModel = "scooter"; // which one it is, for the pose and the others' screens
   private emote: PlayingEmote | undefined;
   private readonly emoteRelease = new EmoteRelease(CONFIG.emotes.releaseSec);
   private furniture: { seat: FurnitureSeat; returnTo: Walker["pose"] } | null = null;
@@ -296,6 +298,22 @@ export class Walker implements System {
     this.avatar = new Avatar(this.scene, look, "player", this.disguise);
     this.updateAvatar(0);
   }
+
+  /** Put a paper cup in the left hand, or take it away. Local only: the saved and networked look are not touched. */
+  holdCup(on: boolean): void {
+    if (this.lastLook && !!this.lastLook.cup !== on) this.setLook({ ...this.lastLook, cup: on ? 1 : 0 });
+  }
+  get hasCup(): boolean { return !!this.lastLook?.cup; }
+  get sipping(): boolean { return this.sipT > 0; }
+
+  /** Drink from the cup in hand. False when it is not up, as while running a game or in the air, or still at the mouth. */
+  sip(): boolean {
+    if (!this.cupUp || this.sipT > 0) return false;
+    this.sipT = A.player.sipSec;
+    return true;
+  }
+  private cupUp = false;
+  private sipT = 0;
 
   /** Admin disguise: pose as the Chancellor or Mr. C, or pass null to restore your own look. */
   setDisguise(disguise: Disguise, look?: Look): void {
@@ -600,14 +618,15 @@ export class Walker implements System {
     if (now.done) { this.ko = -1; this.grounded = false; }
   }
 
+  /** On a bike, a scooter or a onewheel, not in a car. */
   get ridingTwoWheeler(): boolean {
-    return !this.seatFollow && (this.ride === CONFIG.bike || this.ride === CONFIG.scooter);
+    return !this.seatFollow && this.ride !== null && this.ride !== CONFIG.car;
   }
 
   private updateMountedStrike(dt: number): void {
     if (this.canPlayBall && this.mouseSwingBlocked) return; // on foot, the right click brings a basketball back
     const kick = this.input.pressed("Mouse2");
-    if (!this.ridingTwoWheeler || this.mouseSwingBlocked) { this.mountedAction = undefined; return; }
+    if (!this.ridingTwoWheeler || this.ride === CONFIG.onewheel || this.mouseSwingBlocked) { this.mountedAction = undefined; return; } // standing sideways on a onewheel there is no side to swing at
     const slap = this.input.pressed("Mouse0");
     const config = A.mountedStrike;
     const action = this.mountedAction;
@@ -699,7 +718,7 @@ export class Walker implements System {
       player: this.avatar.player && !this.avatar.acting,
       mountedStrike: this.mountedAction, emote: this.emoteRelease.track(this.emote, dt), seat: this.furniture ? (this.furniture.seat.kind === "bench" ? "bench" : "chair") : this.carRider && this.ride ? "racecar" : undefined, seatHeight: this.furniture?.seat.height ?? (this.carRider && this.ride ? this.carRider.hipY : undefined),
       swim: this.swimDepth, mode: this.mode, speed: hs, grounded: this.grounded, vy: this.vy, slide: this.slideT > 0, slideP: this.slideT > 0 ? 1 - this.slideT / M.slideSec : undefined,
-      ride: this.ride ? (this.ride === CONFIG.bike ? "bike" : "scooter") : null,
+      ride: this.ride ? this.rideModel : null,
       phase: this.ride ? this.crank : this.phase, time: this.time, climbT: this.climbT,
       glide: this.gliding && !this.swinging,
       web: this.swinging ? "swing" : this.zipCatch > 0 ? "zip" : this.zipPoseT > 0 ? "squirrel" : null, zipSec: this.zipSec, zipFlip: this.zipFlip, zipAim: this.zipAim(), flip: this.flipKind, webHand: this.webHand, webTilt: this.webTilt, webSpeed: Math.min(1, Math.hypot(this.vx, this.vy, this.vz) / FM.swing.poseFullSpeed), zipT: this.zipFlyT, tumbleP: this.rollT > 0 ? 1 - this.rollT / this.rollDur : null,
@@ -708,10 +727,13 @@ export class Walker implements System {
       play: this.sport && !this.sport.volley && this.sport.k > 0 && this.ko < 0 ? this.sport : null, volley: this.ko < 0 ? this.sport?.volley : null,
       ...(this.droneAct ? { throwP: this.droneAct.throwP, pilot: this.droneAct.pilot, pilotUp: this.droneAct.gaze } : {}),
     };
-    this.wake.update(this.scene, this.body.position.x, this.body.position.z, this.avatarYaw,
+    this.wake.update(this.scene, this.body.position.x, this.body.position.z, lakeOut(this.body.position.x, this.body.position.z) > 0 ? CONFIG.centennialPark.lake.level : waterY, this.avatarYaw,
       state.swim ?? 0, this.time * 2 * Math.PI * CONFIG.swim.strokeHz, hs);
     const kind = poseKind(state);
     state.cup = !!(this.lastLook?.cup && state.player && kind === "ground" && !state.emote && !this.droneAct && !this.ballAct && !this.load && !this.sport && !this.punching && this.ko < 0);
+    this.cupUp = state.cup;
+    this.sipT = state.cup ? tick(this.sipT, dt) : 0;
+    state.sip = smoothstep01(3 * Math.min(this.sipT, A.player.sipSec - this.sipT) / A.player.sipSec); // up, a gulp, and down
     const shown = state.volley ? `${kind} volley` : kind; // joining and leaving a match ease too
     if (shown !== g.kind) { g.kind = shown; g.blendT = A.blendSec; }
     g.blendT = Math.max(0, g.blendT - dt);
@@ -727,9 +749,9 @@ export class Walker implements System {
       this.avatar.root.position.z -= Math.cos(this.avatarYaw) * b;
     }
     if (this.ride) {
-      const car = this.ride === CONFIG.car, rm = CONFIG.rideModel[this.ride === CONFIG.bike ? "bike" : "scooter"];
+      const car = this.ride === CONFIG.car, rm = CONFIG.rideModel[this.rideModel];
       const want = movingPitch(this.air.vy, this.rideV, this.air.airborne)
-        ?? hillPitch(this.body.position.x, this.body.position.z, this.avatarYaw, car ? CONFIG.traffic.axle : rm.frontZ, car ? -CONFIG.traffic.axle : rm.rearZ, this.rideHeightAt);
+        ?? hillPitch(this.body.position.x, this.body.position.z, this.avatarYaw, car ? CONFIG.traffic.axle : rm.frontZ, car ? -CONFIG.traffic.axle : rm.rearZ, this.rideHeightAt) + (this.ride.tip ?? 0) * (+this.input.held("KeyW") - +this.input.held("KeyS"));
       this.ridePitch += (want - this.ridePitch) * (1 - Math.exp(-CONFIG.airtime.pitchRate * dt));
     }
     this.avatar.root.rotation.x = this.ride && (!this.ride.seated || this.carRider) ? this.ridePitch : 0;
@@ -741,7 +763,7 @@ export class Walker implements System {
   private get swimDepth(): number {
     if (this.ride || this.squirrel || this.flying || this.ko >= 0 || this.mode !== "walk" || !this.grounded) return 0;
     const p = this.body.position;
-    return immersion(p.x, this.feetY(), p.z);
+    return swimAt(p.x, this.feetY(), p.z);
   }
 
   private updateWalk(dt: number): void {
@@ -1491,9 +1513,10 @@ export class Walker implements System {
       busy: () => !this.canSit || this.punching || !!this.emote || Math.hypot(this.vx, this.vz) > CONFIG.avatar.turnMinSpeed };
   }
 
-  mount(spec: RideSpec): void {
+  mount(spec: RideSpec, model: RideModel = spec === CONFIG.bike ? "bike" : spec === CONFIG.onewheel ? "onewheel" : "scooter"): void {
     this.stand();
     this.ride = spec;
+    this.rideModel = model;
     this.heading = this.yaw;
     this.air = airNew();
     this.ridePitch = 0;
@@ -1524,19 +1547,20 @@ export class Walker implements System {
   get carState(): Readonly<CarState> | null { return this.seatFollow ? null : this.carS; } // a passenger is not driving
   consumeCarScrape(): number { const v = this.carScrape; this.carScrape = 0; return v; }
 
-  /** Motion summary for sound: horizontal and total speed, whether feet are down, swinging, and a counter that ticks each time a web is fired. */
-  get motion(): { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; shots: number } {
-    return { hs: Math.hypot(this.vx, this.vz), speed: Math.hypot(this.vx, this.vy, this.vz), grounded: this.grounded && !this.swimDepth, swinging: this.swinging, riding: !!this.ride, shots: this.shots };
+  /** Motion summary for sound: horizontal and total speed, whether feet are down, swinging, the bike, scooter or onewheel under us, and a counter that ticks each time a web is fired. */
+  get motion(): { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; wheels: RideKind | null; shots: number } {
+    return { hs: Math.hypot(this.vx, this.vz), speed: Math.hypot(this.vx, this.vy, this.vz), grounded: this.grounded && !this.swimDepth, swinging: this.swinging, riding: !!this.ride, wheels: this.ridingTwoWheeler ? kindOf(this.rideModel) : null, shots: this.shots };
   }
 
-  /** What other players need to draw us: facing, speeds and the flags the pose depends on. ride: 0 on foot, 1 scooter, 2 bike, 3 car. */
-  get netState(): { yaw: number; speed: number; vy: number; grounded: boolean; slide: boolean; glide: boolean; squirrel: boolean; squirrelBuild?: number; climb?: boolean; ride: 0 | 1 | 2 | 3; down: boolean; punch: boolean; web: NetWeb | null; roll?: NetRoll; seatHeight?: number; emote?: Emote; mountedStrike?: MountedStrike; skid?: NetSkid } {
+  /** What other players need to draw us: facing, speeds and the flags the pose depends on. ride: a RideCode (src/net/protocol.ts). */
+  get netState(): { yaw: number; speed: number; vy: number; grounded: boolean; slide: boolean; glide: boolean; squirrel: boolean; squirrelBuild?: number; climb?: boolean; ride: RideCode; bikeModel?: number; down: boolean; punch: boolean; web: NetWeb | null; roll?: NetRoll; seatHeight?: number; emote?: Emote; mountedStrike?: MountedStrike; skid?: NetSkid } {
     const r = this.ride, car = this.seatFollow ? null : this.carS;
     return {
       yaw: this.heliYaw ?? this.avatarYaw, speed: this.mode === "walk" ? (r ? this.rideV : Math.hypot(this.vx, this.vz)) : 0, vy: this.vy,
       grounded: this.grounded, slide: this.slideT > 0, glide: this.gliding && !this.swinging, squirrel: !!this.squirrel,
       ...(this.squirrel ? { squirrelBuild: this.squirrelBuild, climb: !!this.trunk } : {}),
-      ride: r === null || this.seatFollow ? 0 : r === CONFIG.bike ? 2 : r === CONFIG.car ? 3 : 1, // a passenger is drawn by the others on the driver's ride, not on a ride of their own
+      ride: r === null || this.seatFollow ? 0 : r === CONFIG.bike ? 2 : r === CONFIG.car ? 3 : r === CONFIG.onewheel ? 4 : 1, // a passenger is drawn by the others on the driver's ride, not on a ride of their own
+      ...(r === CONFIG.bike && !this.seatFollow && isBike(this.rideModel) ? { bikeModel: BIKES.indexOf(this.rideModel) } : {}),
       seatHeight: this.furniture?.seat.height, emote: this.emote?.kind, mountedStrike: this.mountedAction?.kind,
       down: this.ko >= 0, punch: this.punchT > 0,
       web: this.webMode ? { mode: this.webMode, hand: this.webHand, tilt: this.webTilt, ax: this.swingHit.x, ay: this.swingHit.y, az: this.swingHit.z,
@@ -1632,7 +1656,8 @@ export class Walker implements System {
     const res = this.air.airborne ? carAir(this.carS, steerIn, dt)
       : carStep(this.carS, { throttle: +i.held("KeyW"), brake: +i.held("KeyS"), steer: steerIn, handbrake: i.held("Space"), grip: this.surfaceGrip(p.x, p.z),
         hill: this.hillAt(this.carS.heading, CONFIG.traffic.axle), camber: this.hillAt(this.carS.heading + Math.PI / 2, CONFIG.traffic.axle) }, dt);
-    this.carS = res.s;
+    const keep = this.fordKeep(dt);
+    this.carS = keep < 1 ? { ...res.s, vLong: res.s.vLong * keep, vLat: res.s.vLat * keep } : res.s;
     this.heading = res.s.heading;
     if (this.firstPerson) this.yaw += res.s.heading - before; // seen from the seat the view turns with the car
     this.rideV = res.s.vLong;
@@ -1671,16 +1696,17 @@ export class Walker implements System {
     if (r === CONFIG.car) return this.updateCar(dt);
     this.coyote = this.grounded ? M.coyoteSec : tick(this.coyote, dt);
     this.buffer = i.held("Space") ? M.jumpBufferSec : tick(this.buffer, dt); // hold Space to keep hopping
-    this.steer += (+i.held("KeyD") - +i.held("KeyA") - this.steer) * (1 - Math.exp(-CONFIG.rides.steerRate * dt));
-    this.lean = r.seated ? 0 : -this.steer * CONFIG.rides.leanAngle * Math.max(0, Math.min(this.rideV / 3, 1)); // upright when standing still
+    const key = +i.held("KeyD") - +i.held("KeyA");
+    this.steer += (key - this.steer) * (1 - Math.exp(-(r.carve ?? CONFIG.rides.steerRate) * dt));
+    this.lean = r.seated ? 0 : -this.steer * (r.leanAngle ?? CONFIG.rides.leanAngle) * Math.max(0, Math.min(this.rideV / 3, 1)); // upright when standing still
     const flying = this.air.airborne;
-    const turned = rideTurn(this.rideV, +i.held("KeyD") - +i.held("KeyA"), r, dt);
+    const turned = rideTurn(this.rideV, r.carve ? this.steer : key, r, dt);
     this.heading += turned;
     if (this.firstPerson) this.yaw += turned; // seen from the seat the view turns with the ride; in third person only the mouse moves it
     if (!flying) { // in the air the path is set: the bars still turn, and it lands going where it points
       const drive = +i.held("KeyW") - +i.held("KeyS"), top = r.maxSpeed * CONFIG.hills.rideTop;
       const hill = climbPull(this.hillAt(this.heading, CONFIG.rideModel.bike.frontZ), drive);
-      this.rideV = Math.max(-top, Math.min(top, rideSpeed(this.rideV, drive, r, dt) + hill * dt));
+      this.rideV = Math.max(-top, Math.min(top, (rideSpeed(this.rideV, drive, r, dt) + hill * dt) * this.fordKeep(dt)));
       this.vx = Math.sin(this.heading) * this.rideV;
       this.vz = Math.cos(this.heading) * this.rideV;
     }
@@ -1709,6 +1735,16 @@ export class Walker implements System {
     return n && n.y > 0.3 ? { x: n.x, y: n.y, z: n.z } : { x: 0, y: 1, z: 0 };
   }
 
+  /** The color of the porch, deck, roof or field under the feet, or null on the ground itself. A surface with no colors of its own is a plain grey. */
+  builtUnder(): readonly [number, number, number] | null {
+    const p = this.body.position, hit = this.solids.pick(new Ray(new Vector3(p.x, this.feetY() + 0.4, p.z), new Vector3(0, -1, 0), 1.2), this.solid), mesh = hit?.pickedMesh;
+    if (!hit?.hit || !mesh || mesh.name.endsWith("terrain")) return null;
+    const colors = mesh.getVertexBuffer(VertexBuffer.ColorKind)?.getData(), at = (mesh.getIndices()?.[hit.faceId * 3] ?? 0) * 4; // raw: Babylon would unpack the whole mesh to read one
+    if (!(Array.isArray(colors) || colors instanceof Float32Array || colors instanceof Uint8Array)) return [0.6, 0.6, 0.6];
+    const k = colors instanceof Uint8Array ? 1 / 255 : 1;
+    return [colors[at]! * k, colors[at + 1]! * k, colors[at + 2]! * k];
+  }
+
   /** True when the ground under the feet is flat enough to roll on. */
   private flatBelow(): boolean {
     const p = this.body.position, hit = this.solids.pick(new Ray(new Vector3(p.x, this.feetY() + 0.4, p.z), new Vector3(0, -1, 0), 1.2), this.solid);
@@ -1726,6 +1762,15 @@ export class Walker implements System {
     return top > feet && top - feet < S.stepHeight ? top : feet; // a bigger gap means we are under it, as on a bridge
   }
 
+  /** How deep the ride stands in the lake, 0 to 1. */
+  private get ford(): number {
+    const p = this.body.position;
+    return this.air.airborne ? 0 : fordAt(p.x, this.feetY(), p.z);
+  }
+
+  /** Share of a ride's speed the water leaves it this step. */
+  private fordKeep(dt: number): number { return Math.exp(-CONFIG.centennialPark.lake.ford.drag * this.ford * dt); }
+
   private feetY(): number {
     return this.body.position.y - S.height / 2;
   }
@@ -1733,7 +1778,8 @@ export class Walker implements System {
   /** The bottom of the wheels, for drawing and for other players. */
   private rideFeetY(): number {
     const p = this.body.position;
-    return this.air.airborne ? this.feetY() : wheelY(this.rideHeightAt, p.x, p.z, this.feetY(), this.body.ellipsoid.x, this.body.ellipsoid.y);
+    if (this.air.airborne) return this.feetY();
+    return wheelY(this.rideHeightAt, p.x, p.z, this.feetY(), this.body.ellipsoid.x, this.body.ellipsoid.y) - this.ford * CONFIG.centennialPark.lake.ford.sink[this.ride === CONFIG.car ? "car" : "bike"];
   }
 
   /** Height of the first collidable surface straight below (x, fromY, z), or null. */

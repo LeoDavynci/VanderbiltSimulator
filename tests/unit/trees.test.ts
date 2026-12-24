@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { fairyBulbs } from "../../src/world/alumniFairyLights";
 import { writeMatrix } from "../../src/props/instanceLod";
-import { bundleAtlasData, bundleLeaves } from "../../src/world/foliageAtlas";
+import { ATLAS_TILES, bundleAtlasData, bundleLeaves } from "../../src/world/foliageAtlas";
 import { barkClumpScale, cappedTreeHeight, treeInstances, treeLevels, treeLodDistances, treeSpecies, treeVariant } from "../../src/world/trees";
 
 const tree = (height: number, crownRadius: number) => ({ x: 1, z: 2, height, crownRadius });
@@ -37,8 +37,8 @@ describe("tree crowns", () => {
   it("packs dozens of small leaves into each cutout while leaving gaps at the edges", () => {
     const A = CONFIG.trees.clumps.atlas;
     const atlas = bundleAtlasData();
-    expect(atlas).toHaveLength(A.tileSize ** 2 * A.variants * 4);
-    const tileWidth = A.tileSize, stride = tileWidth * A.variants;
+    expect(atlas).toHaveLength(A.tileSize ** 2 * ATLAS_TILES * 4);
+    const tileWidth = A.tileSize, stride = tileWidth * ATLAS_TILES;
     const signatures: string[] = [];
     for (let tile = 0; tile < A.variants; tile++) {
       const leaves = bundleLeaves(A.seed + tile);
@@ -65,6 +65,9 @@ describe("tree crowns", () => {
       signatures.push(mask);
     }
     expect(new Set(signatures).size).toBe(A.variants);
+    for (let tile = A.variants; tile < ATLAS_TILES; tile++) for (const [x, y] of bundleLeaves(A.seed + tile, tile).flat()) {
+      expect(Math.hypot(x, y), `tile ${tile}`).toBeLessThan(Math.cos(Math.PI / Math.min(A.rim, A.midRim))); // inside the card, so no leaf is cut off
+    }
   });
 
   it("enlarges clumps along bark and leaves those away from it at their original size", () => {
@@ -96,7 +99,7 @@ describe("tree crowns", () => {
       CONFIG.trees.shapes.forEach((_, shape) => {
         const [near, mid, far] = treeLevels(scene, mat, undefined, "", shape);
         const nearTriangles = near!.getTotalIndices() / 3;
-        expect(nearTriangles).toBeLessThanOrEqual(baseline[shape]! * 1.3);
+        expect(nearTriangles).toBeLessThanOrEqual((baseline[shape] ?? 11968) * 1.3);
         const colors = near!.getVerticesData(VertexBuffer.ColorKind)!;
         const firstLeaf = colors.findIndex((a, i) => i % 4 === 3 && a < CONFIG.foliage.staticLeafAlpha) - 3;
         expect(firstLeaf).toBeGreaterThanOrEqual(0);

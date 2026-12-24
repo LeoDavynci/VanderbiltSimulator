@@ -1,13 +1,12 @@
-import { Mesh, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
+import { type Scene, type TransformNode, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { isLite } from "../core/gpuMemory";
 import { BODY_BACK, bodyMiddle, carBodyAngles } from "../vehicles/carPhysics";
 import type { System } from "../core/game";
 import type { EventBus } from "../core/events";
 import type { Input } from "../core/input";
-import { vertexColorMaterial } from "../player/avatar";
-import { buildCrankMeshes, buildRideMeshes } from "../world/vehicleMeshes";
-import { hillPitch, pedalAt } from "../player/rideFit";
+import { buildRide, type RideRig, turnPedals } from "../world/vehicleMeshes";
+import { BIKES, hillPitch, kindOf, type RideKind as Kind, type RideModel } from "../player/rideFit";
 import { wheelSpin } from "../player/avatarAnim";
 import type { Walker } from "../player/walker";
 import type { Car, Traffic } from "./traffic";
@@ -15,16 +14,16 @@ import type { Rack } from "../world/streetProps";
 
 const R = CONFIG.rides;
 const T = CONFIG.traffic;
-type Kind = "scooter" | "bike";
+const NAMES: Record<RideModel, string> = { scooter: "scooter", bike: "bike", roadBike: "road bike", mountainBike: "mountain bike", cruiser: "cruiser", bmx: "BMX", onewheel: "onewheel" };
 
 /** A ride put down for the hotbar's drop-in animation: where it rests, and the node to animate. */
 export interface Staged { root: TransformNode; x: number; y: number; z: number; yaw: number }
 /** What a hotbar dismount left behind. `step` is how far the player moved to get off (old position minus new). */
 export interface Left { kind: Kind | "car"; root: TransformNode | null; car: Car | null; ride: Ride | null; step: { x: number; z: number } }
-interface Ride { kind: Kind; root: TransformNode; wheels: TransformNode[]; pedals: TransformNode[]; spin: number; x: number; z: number; y: number; spawned: boolean }
+interface Ride extends RideRig { model: RideModel; spin: number; x: number; z: number; y: number; spawned: boolean }
 
-// Parked scooters and bikes at racks, and hijacking cars from Traffic. B calls your own bike to your side. E mounts the nearest one in range, E again dismounts beside it.
-// Every ride is a hardware instance of one frame and one wheel mesh per kind: 4 draw calls however many are parked.
+// Parked scooters and bikes at racks, onewheels left around campus, and hijacking cars from Traffic. B calls your own bike to your side. E mounts the nearest one in range, E again dismounts beside it.
+// Every ride is a hardware instance of one frame and one wheel mesh per model, whoever rides it (buildRide).
 export class Rides implements System {
   private rides: Ride[] = [];
   private current: Ride | null = null;
@@ -36,91 +35,65 @@ export class Rides implements System {
   private carSpeed = 0; // last frame's speed while driving, to spot a sudden stop
   private landings = 0;
   private cullClock: number = R.cullEverySec; // cull far parked rides immediately on the first update
-  private stolen = new Map<Kind, Ride>(); // a spare of each kind, put under the player when they take someone's ride
+  private stolen = new Map<RideModel, Ride>(); // a spare of each model, put under the player when they take someone's ride
   /** The crowd's riders: the nearest within range, and throwing one off. */
-  riders: { near: (x: number, z: number, range: number, y?: number) => { i: number; kind: Kind; x: number; z: number; yaw: number } | null; unseat: (i: number) => void } | null = null;
-  private myScooter: Ride | null = null; // your own scooter, made the first time the hotbar asks for it
+  riders: { near: (x: number, z: number, range: number, y?: number) => { i: number; model: RideModel; x: number; z: number; yaw: number } | null; unseat: (i: number) => void } | null = null;
+  private own = new Map<Kind, Ride>(); // your own rides: the bike, and the others made the first time the hotbar asks for one
   private stagedRide: Ride | null = null; // a ride the hotbar has put down and is about to board
   private stagedCar: Car | null = null;
-  private cranks: ReturnType<typeof buildCrankMeshes> | null = null;
-  private sources = new Map<Kind, { frame: Mesh; wheel: Mesh }>();
 
-  private mat: StandardMaterial;
   constructor(private scene: Scene, private input: Input, private walker: Walker, origin: { x: number; z: number }, private heightAt: (x: number, z: number) => number, racks: readonly Rack[] = [], private traffic: Traffic | null = null,
     free: (x: number, z: number, y: number) => boolean = () => true, private events: EventBus | null = null) {
-    const mat = this.mat = vertexColorMaterial(scene, "rides");
     for (const r of R.racks) {
       const x = origin.x + r.dx, z = origin.z + r.dz;
-      this.rides.push({ ...this.build(scene, r.kind, mat), kind: r.kind, spin: 0, x, z, y: heightAt(x, z), spawned: true });
+      this.park(r.kind, x, z, heightAt(x, z), 0);
     }
-    for (const r of this.rides) this.place(r, 0);
+    for (const { x, z, yaw } of R.onewheels) if (free(x, z, heightAt(x, z))) this.park("onewheel", x, z, heightAt(x, z), yaw);
     const every = isLite(scene) ? CONFIG.lite.rackEvery : 1;
-    racks.forEach((rack, i) => { // one ride beside each rack, alternating kinds
+    let bikes = 0;
+    racks.forEach((rack, i) => { // one ride beside each rack, scooters between bikes of every model in turn
       if (i % every) return;
-      const kind: Kind = i % 2 ? "scooter" : "bike";
       const spot = [R.rackOffset, -R.rackOffset]
         .map((d) => ({ x: rack.x + Math.cos(rack.yaw) * d, z: rack.z - Math.sin(rack.yaw) * d }))
         .find((q) => free(q.x, q.z, heightAt(q.x, q.z)));
       if (!spot) return; // a tree or wall on both sides
       const { x, z } = spot;
-      const ride = { ...this.build(scene, kind, mat), kind, spin: 0, x, z, y: rack.y ?? heightAt(x, z), spawned: true };
-      this.place(ride, rack.yaw);
-      this.rides.push(ride);
+      this.park(i % 2 ? "scooter" : BIKES[bikes++ % BIKES.length]!, x, z, rack.y ?? heightAt(x, z), rack.yaw);
     });
-    this.mine = { ...this.build(scene, "bike", mat), kind: "bike", spin: 0, x: 0, z: 0, y: 0, spawned: false }; // your own bike, summoned with B
-    this.mine.root.setEnabled(false);
-    this.rides.push(this.mine);
+    this.mine = this.park("bike", 0, 0, 0, 0); // your own bike, summoned with B
+    this.own.set("bike", this.mine);
+    this.hide(this.mine);
+  }
+
+  private park(model: RideModel, x: number, z: number, y: number, yaw: number): Ride {
+    const ride: Ride = { ...buildRide(this.scene, model), model, spin: 0, x, z, y, spawned: true };
+    this.place(ride, yaw);
+    this.rides.push(ride);
+    return ride;
   }
 
   /** B: put your bike on the ground just ahead of you, wherever it was left. */
-  private callBike(): void {
-    const p = this.walker.pose, m = this.mine, d = R.callDistance;
+  private callBike(m: Ride = this.mine): void {
+    const p = this.walker.pose, d = R.callDistance;
     m.x = p.x + Math.sin(p.yaw) * d; m.z = p.z + Math.cos(p.yaw) * d; m.y = this.heightAt(m.x, m.z);
     m.spawned = true;
     m.root.setEnabled(true);
     this.place(m, p.yaw);
   }
 
-  /** Local +z is forward, origin at ground level under the rider. */
-  private build(scene: Scene, kind: Kind, mat: StandardMaterial): { root: TransformNode; wheels: TransformNode[]; pedals: TransformNode[] } {
-    let source = this.sources.get(kind);
-    if (!source) this.sources.set(kind, (source = buildRideMeshes(scene, kind, mat)));
-    const { frame, wheel } = source, M = CONFIG.rideModel[kind];
-    const root = new TransformNode(kind, scene);
-    frame.createInstance(kind).parent = root;
-    const wheels = [M.frontZ, M.rearZ].map((z) => {
-      const n = new TransformNode("wheel", scene);
-      n.parent = root;
-      n.position.set(0, M.wheelR, z);
-      wheel.createInstance("wheel").parent = n;
-      return n;
-    });
-    const pedals: TransformNode[] = []; // bikes only: cranks, right pedal, left pedal
-    if (kind === "bike") {
-      const { crank, pedal } = (this.cranks ??= buildCrankMeshes(scene, mat));
-      crank.isVisible = pedal.isVisible = false;
-      for (const source of [crank, pedal, pedal]) {
-        const m = source.createInstance(source.name);
-        m.parent = root;
-        pedals.push(m);
-      }
-      this.turnPedals(pedals, Math.PI / 3);
-    }
-    return { root, wheels, pedals };
-  }
+  private spares = new Map<RideModel, Ride>(); // one of each model an admin has asked for
 
-  private turnPedals([crank, right, left]: TransformNode[], angle: number): void {
-    if (!crank) return;
-    crank.position.set(0, CONFIG.rideModel.bike.bbY, CONFIG.rideModel.bike.bbZ);
-    crank.rotation.x = angle;
-    for (const [node, side] of [[right!, 1], [left!, -1]] as const) {
-      const q = pedalAt(angle, side);
-      node.position.set(q.x, q.y, q.z);
-    }
+  /** Admin: put a ride of this model just ahead of you. False while you are on that one. */
+  spawn(model: RideModel): boolean {
+    let ride = this.spares.get(model);
+    if (!ride) this.spares.set(model, (ride = this.park(model, 0, 0, 0, 0)));
+    if (ride === this.current) return false;
+    this.callBike(ride);
+    return true;
   }
 
   private place(r: Ride, yaw: number, pitch?: number): void {
-    const M = CONFIG.rideModel[r.kind];
+    const M = CONFIG.rideModel[r.model];
     r.root.position.set(r.x, r.y, r.z);
     r.root.rotation.x = pitch ?? hillPitch(r.x, r.z, yaw, M.frontZ, M.rearZ, this.heightAt);
     r.root.rotation.y = yaw;
@@ -144,18 +117,22 @@ export class Rides implements System {
     w.carRider = car.special === "fsae" ? CONFIG.fsae.rider : null; // open cockpit: we sit in view
   }
 
+  get shadowRoot(): TransformNode | null {
+    return this.car ? this.traffic?.rootOf(this.car) ?? null : this.current?.root ?? null;
+  }
+
   get driving(): boolean { return this.car !== null || this.current !== null; }
 
   /** What the player is on right now, for the hotbar. */
-  get rideKind(): Kind | "car" | null { return this.car ? "car" : this.current ? this.current.kind : null; }
+  get rideKind(): Kind | "car" | null { return this.car ? "car" : this.current ? kindOf(this.current.model) : null; }
 
   /** Hotbar, step 1 of getting a ride: put your own bike or scooter on the ground just ahead of you, parked, so it can drop in. Null if it cannot be done. */
   stage(kind: Kind): Staged | null {
     const w = this.walker, p = w.pose, d = R.callDistance;
     if (this.stagedRide || this.stagedCar || this.driving) return null;
-    let ride = kind === "bike" ? this.mine : this.myScooter;
+    let ride = this.own.get(kind);
     if (ride && ride === this.current) return null;
-    if (!ride) { ride = this.myScooter = { ...this.build(this.scene, kind, this.mat), kind, spin: 0, x: 0, z: 0, y: 0, spawned: true }; this.rides.push(ride); }
+    if (!ride) this.own.set(kind, (ride = this.park(kind, 0, 0, 0, 0)));
     const x = p.x + Math.sin(p.yaw) * d, z = p.z + Math.cos(p.yaw) * d;
     Object.assign(ride, { x, z, y: this.heightAt(x, z), spawned: true });
     ride.root.setEnabled(true);
@@ -185,7 +162,7 @@ export class Rides implements System {
     this.current = ride!;
     this.setFrozen(ride!, false);
     this.place(ride!, p.yaw);
-    w.mount(CONFIG[ride!.kind]);
+    w.mount(CONFIG[kindOf(ride!.model)], ride!.model);
     return true;
   }
 
@@ -220,7 +197,7 @@ export class Rides implements System {
     else if (ride) this.dismount();
     else return null;
     const to = w.pose;
-    return { kind: car ? "car" : ride!.kind, root: car ? this.traffic?.rootOf(car) ?? null : ride!.root, car, ride: ride && (ride === this.mine || ride === this.myScooter) ? ride : null, step: { x: from.x - to.x, z: from.z - to.z } };
+    return { kind: car ? "car" : kindOf(ride!.model), root: car ? this.traffic?.rootOf(car) ?? null : ride!.root, car, ride: ride && [...this.own.values()].includes(ride) ? ride : null, step: { x: from.x - to.x, z: from.z - to.z } };
   }
 
   /** The ride you left starts to go away: your own bike or scooter is unfrozen so it can shrink, a car goes back into traffic and drives off. Returns the root to animate, if any. */
@@ -243,8 +220,8 @@ export class Rides implements System {
   private hijackRider(): boolean {
     const w = this.walker, p = w.pose, r = this.riders?.near(p.x, p.z, R.mountRange, p.y);
     if (!r) return false;
-    let ride = this.stolen.get(r.kind);
-    if (!ride) { ride = { ...this.build(this.scene, r.kind, this.mat), kind: r.kind, spin: 0, x: 0, z: 0, y: 0, spawned: true }; this.stolen.set(r.kind, ride); this.rides.push(ride); }
+    let ride = this.stolen.get(r.model);
+    if (!ride) this.stolen.set(r.model, (ride = this.park(r.model, 0, 0, 0, 0)));
     this.riders!.unseat(r.i);
     w.placeAt(r.x, this.heightAt(r.x, r.z), r.z, r.yaw);
     Object.assign(ride, { x: r.x, z: r.z, y: this.heightAt(r.x, r.z) });
@@ -252,7 +229,7 @@ export class Rides implements System {
     this.current = ride;
     this.setFrozen(ride, false);
     this.place(ride, r.yaw);
-    w.mount(CONFIG[r.kind]);
+    w.mount(CONFIG[kindOf(r.model)], r.model);
     return true;
   }
 
@@ -292,9 +269,9 @@ export class Rides implements System {
     if (w.seated) return this.seats?.offer() ?? "";
     if (this.car || this.current || this.stagedRide || this.stagedCar || w.squirrel || w.indoors || w.flying || !w.enabled) return "";
     const ride = this.nearestRide(p);
-    if (ride) return `Ride ${ride.kind}`;
+    if (ride) return `Ride ${NAMES[ride.model]}`;
     const rider = this.riders?.near(p.x, p.z, R.mountRange, p.y);
-    if (rider) return `Hijack ${rider.kind}`;
+    if (rider) return `Hijack ${NAMES[rider.model]}`;
     const car = this.traffic?.nearest(p.x, p.z, T.enterRange, p.y);
     return car ? (car.label ?? (car.spot ? "Hijack car" : "Drive car")) : this.seats?.offer() ?? "";
   }
@@ -342,13 +319,13 @@ export class Rides implements System {
     } else this.carSpeed = 0;
     if (this.current) {
       const p = w.pose, c = this.current;
-      c.spin = wheelSpin(c.spin, Math.hypot(p.x - c.x, p.z - c.z), CONFIG.rideModel[c.kind].wheelR);
+      c.spin = wheelSpin(c.spin, Math.hypot(p.x - c.x, p.z - c.z), CONFIG.rideModel[c.model].wheelR);
       for (const wh of c.wheels) wh.rotation.x = c.spin;
       Object.assign(c, { x: p.x, y: p.y, z: p.z });
       this.place(c, p.yaw, w.pitchOfRide);
       c.root.rotation.z = w.lean;
-      this.turnPedals(c.pedals, w.crank);
-      c.wheels[0]!.rotation.y = w.steer * R.steerAngle; // front wheel
+      turnPedals(c.pedals, c.model, w.crank);
+      if (c.model !== "onewheel") c.wheels[0]!.rotation.y = w.steer * R.steerAngle; // front wheel
     }
     if (this.input.pressed("KeyB") && !w.onFootOnly && !w.squirrel && !w.indoors && !this.current && !this.car && !this.stagedRide && !this.stagedCar && w.enabled) this.callBike();
     if (!this.input.pressed("KeyE") || w.onFootOnly || w.squirrel || w.indoors || w.flying || !w.enabled || w.airborne || this.stagedRide || this.stagedCar) return; // no stepping off mid jump, and no grabbing a ride the hotbar is bringing in
@@ -364,7 +341,7 @@ export class Rides implements System {
       this.setFrozen(best, false);
       best.x = p.x; // so the first frame of riding does not spin the wheels by the walk to the ride
       best.z = p.z;
-      w.mount(CONFIG[best.kind]);
+      w.mount(CONFIG[kindOf(best.model)], best.model);
       return;
     }
     if (this.hijackRider()) return;

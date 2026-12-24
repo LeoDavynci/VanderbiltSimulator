@@ -52,7 +52,7 @@ export class Spikeball implements System {
   private build(): Crew {
     const rng = mulberry32(S.looksSeed), deck = new Map<string, number[]>();
     const looks = Array.from({ length: SPOTS.length * 4 }, (_, i): Look => ({ ...randomLook(rng, deck), bag: 0, cup: 0, scarf: 0, headphones: 0, bottom: 1, top: 0, cloth: i % 4 < 2 ? 6 : 2 })); // gold against black, dressed to run around
-    const rig = new Avatar(this.scene, undefined, false);
+    const rig = new Avatar(this.scene, undefined, "crowd");
     return { looks, rig, nodes: rig.root.getDescendants(false) as TransformNode[], people: new PeopleRenderer(this.scene, looks, () => false) };
   }
 

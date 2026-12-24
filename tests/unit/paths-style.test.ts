@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bufferPolyline } from "../../src/world/pathsGeometry";
-import { crossSection, dashSegments, densify, findCrossings, roadMarkings, styledStrip, tintAt, zebraMesh } from "../../src/world/pathsStyle";
+import { crossSection, dashSegments, densify, findCrossings, roadMarkings, stopMarks, styledStrip, tintAt, zebraMesh } from "../../src/world/pathsStyle";
 import { CONFIG } from "../../src/core/config";
 
 const S = CONFIG.pathStyle;
@@ -74,6 +74,31 @@ describe("roadMarkings", () => {
     expect(m.yellow.every((s) => s.every((p) => Math.abs(p[0]) > 4))).toBe(true);
     const c = roadMarkings(main, [main], [{ x: 30, z: 0, dx: 1, dz: 0, width: 8 }], S.marks);
     expect(c.yellow.every((s) => s.every((p) => Math.abs(p[0] - 30) > 1.5))).toBe(true);
+  });
+});
+
+describe("markings from known lanes", () => {
+  const paint = (more: object) => roadMarkings({ points: [[0, 0], [0, 60]], width: 15, ...more }, [], [], S.marks);
+  const xs = (segs: [number, number][][]): number[] => [...new Set(segs.flat().map((p) => +p[0].toFixed(2)))].sort((a, b) => a - b);
+  it("parts the directions with a double yellow line and the lanes with white dashes", () => {
+    const m = paint({ lanes: [3, 2], major: true }); // five 3 m lanes, three of them northbound on the east side
+    expect(xs(m.white)).toEqual([-4.5, 1.5, 4.5]);
+    expect(xs(m.yellow)).toEqual([-1.64, -1.36]);
+  });
+  it("marks both sides of a middle turn lane", () => expect(xs(paint({ lanes: [2, 2], center: true, major: true }).yellow)).toEqual([-1.64, -1.36, 1.36, 1.64]));
+  it("puts no yellow line on a one-way street, and nothing on small streets and alleys", () => {
+    const one = paint({ lanes: [3, 0] });
+    expect(one.yellow).toEqual([]);
+    expect(xs(one.white)).toEqual([-2.5, 2.5]);
+    for (const quiet of [paint({ lanes: [1, 1] }), paint({ plain: true })]) expect(quiet).toEqual({ white: [], yellow: [] });
+  });
+  it("moves a stop bar back behind a crosswalk, with the arrow in the left lane", () => {
+    const mark = { x: 3, z: -10, dx: 0, dz: 1, half: 3, left: [-1.5] }, at = (cross: Parameters<typeof stopMarks>[1]) => stopMarks([mark], cross, S.stopBar);
+    const [bar, arrow] = at([]) as [[number, number][], [number, number][]];
+    expect(Math.max(...bar.map((p) => p[1]))).toBeCloseTo(-9.75);
+    expect(arrow.every((p) => p[0] > 0 && p[0] < 3 && p[1] < -12)).toBe(true);
+    expect(Math.min(...arrow.map((p) => p[0]))).toBeCloseTo(0.5); // the head points left
+    expect(Math.max(...at([{ x: 0, z: -10, dx: 0, dz: 1, width: 12 }])[0]!.map((p) => p[1]))).toBeLessThan(-12);
   });
 });
 

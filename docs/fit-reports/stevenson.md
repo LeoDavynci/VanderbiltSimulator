@@ -125,7 +125,7 @@ The west doors and the east pair line up through one 12.2 m bay, about 16.3 m de
 - Not seen in either video, so kept or inferred: Chemistry upper north face, the east block south of the library court, the south
   faces of the slab and the east face of Molecular Biology (its strips are copied from the court side).
 - Parked carts, bikes and the construction fence are left out.
-- Campus trees keep autumn leaves, the videos show them bare. Conifers are not drawn on campus, so broad evergreens stand in for the pines.
+- The videos show bare trees. The game keeps foliage on campus trees. Broad crowns stand in for the east court pines because Hyper omits conifers.
 - The level 5 ceiling height, lift lobby finishes, clear guard over the corridor sill and shut gallery doors are inferred.
   Corridors off the lobby are closed.
 - The drop beside Medical Center North is drawn level, and the far edge of the south bed is a guess.

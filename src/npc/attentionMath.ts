@@ -1,5 +1,5 @@
 // Pure: who turns to look at, or stops for, something that just happened. No Babylon imports so Vitest can run it.
-export type StimulusKind = "bop" | "crash" | "scrape" | "honk" | "bite";
+export type StimulusKind = "bop" | "crash" | "scrape" | "honk" | "bite" | "clown";
 export type Reaction = "look" | "stop";
 /** Something happened at (x, z). strength 0..1 scales how far it carries. */
 export interface Stimulus { kind: StimulusKind; x: number; z: number; strength: number }

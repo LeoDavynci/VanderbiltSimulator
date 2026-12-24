@@ -11,12 +11,14 @@ import { BAG_COLORS, CLOTH_COLORS, defaultLook, HAIR_STYLES, randomLook, type Lo
 import { addMood, type Mood } from "../../src/player/facePose";
 import { setHand, type HandShape } from "../../src/player/hand";
 import { DISGUISE_IDS, type ActiveDisguise } from "../../src/player/disguise";
+import { BIKES, type RideModel } from "../../src/player/rideFit";
+import { buildRide, turnPedals } from "../../src/world/vehicleMeshes";
 import { EMOTES } from "../../src/player/emotes";
 
 const Y = 150, TAU = Math.PI * 2;
 const stand: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0 };
 const bend = (state: AvatarState, x: number): Spot => ({ state, x, yaw: Math.PI / 2 });
-interface Spot { level?: 1 | 2; cues?: ActorCue[]; at?: number; look?: Partial<Look>; pose?: Partial<AvatarPose>; hand?: HandShape; scale?: number; mood?: Mood; speaking?: boolean; state: AvatarState; x: number; z?: number; yaw?: number; seed?: number; disguise?: ActiveDisguise; glider?: boolean }
+interface Spot { level?: 1 | 2; cues?: ActorCue[]; at?: number; look?: Partial<Look>; pose?: Partial<AvatarPose>; hand?: HandShape; scale?: number; mood?: Mood; speaking?: boolean; state: AvatarState; x: number; z?: number; yaw?: number; seed?: number; disguise?: ActiveDisguise; glider?: boolean; parked?: RideModel }
 const eight = [...Array(8).keys()];
 /** Side -1 asks and waves; side 1 listens, raises a brow, points and laughs. */
 const exchange = (side: -1 | 1): ActorCue[] => {
@@ -42,6 +44,9 @@ const ROWS: Record<string, { dist: number; spots: Spot[] }> = {
   "run-side": { dist: 7.5, spots: stride(CONFIG.student.sprint, Math.PI / 2, 1.15) },
   // Setting off, braking, and turning right then left, each seen from the side and three quarters on.
   "weight": { dist: 7, spots: ([{ accel: 10 }, { accel: -10 }, { yawRate: 3 }, { yawRate: -3 }] as const).flatMap((input, i) => [Math.PI / 2, 0.5].map((yaw, n) => ({ state: { ...stand, ...input, speed: CONFIG.avatar.gait.walkRef, phase: Math.PI * 0.75 }, x: (i * 2 + n - 3.5) * 0.95, yaw }))) },
+  // Every ride with a rider from the side and the front, then parked (the avatar is hidden).
+  ...Object.fromEntries((["scooter", ...BIKES, "onewheel"] as RideModel[]).flatMap((ride) => ([["side", Math.PI / 2], ["front", 0], ["back", 2.6]] as const).map(([from, yaw]) =>
+    [`rides-${ride}-${from}`, { dist: 3.6, spots: [{ state: { ...stand, speed: 5, ride, phase: 1.2 }, x: from === "side" ? -1 : -0.6, yaw }, { state: stand, x: from === "side" ? 1 : 0.6, yaw, parked: ride }] }]))),
   "clap": { dist: 6, spots: eight.map((i) => ({ state: { ...stand, emote: { kind: "clap", elapsed: 0.6 + (i * TAU) / (8 * CONFIG.emotes.clap.rate) } }, x: (i - 3.5) * 0.9 })) },
   // Each emote over its length, one row per shot, three quarters on.
   ...Object.fromEntries(EMOTES.map((kind) => [`emote-${kind}`, { dist: 6.5, spots: [0.08, 0.2, 0.32, 0.45, 0.58, 0.7, 0.93].map((u, i) => ({ state: { ...stand, emote: { kind, elapsed: CONFIG.emotes.duration[kind] * u } }, x: (i - 3) * 1.1, yaw: kind === "crawl" ? 1.1 : 0.5 })) }])),
@@ -104,10 +109,13 @@ for (const female of [false, true]) {
   })) };
 }
 export const SHOTS = Object.keys(ROWS);
+/** Only the floor, for modelStage.ts. */
+ROWS["none"] = { ...ROWS["pair"]!, spots: [] };
 
 export interface StageGame { scene: Scene; systems: object[] }
 export interface StageWalker { rescue(x: number, y: number, z: number): void; setFixedView(v: { pos: number[]; target: number[] }): void }
 
+let rides: TransformNode[] = [];
 let live: Avatar[] = [], crowds: PeopleRenderer[] = [];
 /** Poses one row and aims the camera at it. Returns the frame number it was set up on. */
 export function shoot(name: string, game: StageGame, walker: StageWalker): number {
@@ -123,7 +131,8 @@ export function shoot(name: string, game: StageGame, walker: StageWalker): numbe
   }
   for (const a of live) a.dispose();
   for (const c of crowds) c.dispose();
-  crowds = [];
+  for (const r of rides) r.dispose();
+  crowds = []; rides = [];
   live = row.spots.map((s) => {
     const look = { ...(s.seed === undefined ? defaultLook() : randomLook(mulberry32(s.seed))), ...s.look };
     const player = s.seed === undefined || name === "looks";
@@ -141,6 +150,14 @@ export function shoot(name: string, game: StageGame, walker: StageWalker): numbe
     }
     a.apply(pose, 0, cup);
     a.updateFace(0);
+    const model = s.parked ?? s.state.ride;
+    if (model) {
+      const rig = buildRide(scene, model);
+      rig.root.position.set(s.x, Y, s.z ?? 0); rig.root.rotation.y = s.yaw ?? 0;
+      turnPedals(rig.pedals, model, s.state.phase);
+      rides.push(rig.root);
+      a.setRiding(true); a.setVisible(!s.parked);
+    }
     if (s.scale) a.root.scaling.setAll(s.scale);
     if (s.level) {
       const people = new PeopleRenderer(scene, [look], () => false);

@@ -95,6 +95,9 @@ export class Professors implements System {
   private refreshLeft = 0;
   private lastInterior: string | null = null;
 
+  /** Moves the spot it is drawn at out of a wall its walk clips. Set from main. */
+  aside: (who: object, x: number, z: number, dt: number) => { x: number; z: number } = (_who, x, z) => ({ x, z });
+
   constructor(
     private readonly scene: Scene,
     private readonly heightAt: (x: number, z: number) => number,
@@ -724,7 +727,7 @@ export class Professors implements System {
         v.avatar.place(seat.x, seat.y + hop, seat.z, seat.yaw);
         if (v.tag) placeTag(this.scene, v.tag, seat.x, seat.y + hop + CONFIG.student.height * v.avatar.restScale * K.seatedHead + K.tagLift, seat.z, false, K.tagFadeStart, K.tagFadeEnd);
       } else {
-        const y = this.heightAt(sim.x, sim.z);
+        const at = insideBuilding ? sim : this.aside(sim, sim.x, sim.z, dt), y = this.heightAt(at.x, at.z);
         v.avatar.apply(
           avatarPose({
             mode: "walk", speed: v.avatar.acting ? 0 : sim.speed, grounded: true, vy: 0, slide: false, ride: null,
@@ -733,8 +736,8 @@ export class Professors implements System {
           }),
           sim.speed > 0.1 ? 0 : dt,
         );
-        v.avatar.place(sim.x, y + hop, sim.z, sim.yaw);
-        if (v.tag) placeTag(this.scene, v.tag, sim.x, y + hop + CONFIG.student.height * v.avatar.restScale + K.tagLift, sim.z, false, K.tagFadeStart, K.tagFadeEnd);
+        v.avatar.place(at.x, y + hop, at.z, sim.yaw);
+        if (v.tag) placeTag(this.scene, v.tag, at.x, y + hop + CONFIG.student.height * v.avatar.restScale + K.tagLift, at.z, false, K.tagFadeStart, K.tagFadeEnd);
       }
     }
   }

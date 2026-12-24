@@ -1,3 +1,5 @@
+import { isHyper, tagSurface } from "./hyperMaterial";
+import { normalOf } from "./proceduralNormals";
 import { COMMONS_FITTED } from "../../shared/commonsWalks";
 import { COURT_WALKS, COURT_BENCHES } from "../../shared/warrenCourtFit";
 import { dropCpuCopy, isLite } from "../core/gpuMemory";
@@ -17,6 +19,10 @@ import { Color3, Mesh, type Scene, StandardMaterial } from "@babylonjs/core";
 import { CARMICHAEL_PROMENADE_END, CARMICHAEL_PROMENADE_SIDEWALK } from "../../shared/carmichaelFit";
 import { KISSAM_GRID } from "../../shared/kissamFrontFit";
 import { CHUNK_SIZE } from "../../shared/world";
+import { chunkOf } from "../../shared/coords";
+import type { RoadsJson } from "../../shared/roads";
+import { paintOf, stopBars } from "../props/signalLayout";
+import type { RoadRef, StopMark } from "./pathsStyle";
 import { gridPoint } from "../../shared/grid";
 import { LIBRARY_WALK } from "../../shared/libraryPlaza";
 import { CONFIG } from "../core/config";
@@ -24,7 +30,7 @@ import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
 import { clipPolylineToChunks, densify, type Pt } from "./pathsGeometry";
 
-export interface PathJson { id: string; kind: string; width: number; points: Pt[]; holes?: Pt[][]; area?: true; brick?: true; pavers?: true; aggregate?: true }
+export interface PathJson extends RoadRef { id: string; kind: string; holes?: Pt[][]; area?: true; brick?: true; pavers?: true; aggregate?: true }
 type HeightAt = (x: number, z: number) => number;
 const garland = (u: number, w: number): Pt => gridPoint(6.6, u, w);
 
@@ -209,7 +215,10 @@ function indexByChunk(data: PathJson[]): Map<string, Item[]> {
   const map = new Map<string, Item[]>();
   const put = (cx: number, cz: number, it: Item) => { const k = chunkKey(cx, cz); (map.get(k) ?? map.set(k, []).get(k)!).push(it); };
   for (const p of data) {
-    if (!p.area && p.kind !== "lawn" && p.kind !== "plaza") for (const s of clipPolylineToChunks(p.points, CHUNK_SIZE)) put(s.cx, s.cz, { kind: p.kind, width: p.width, points: s.points });
+    if (!p.area && p.kind !== "lawn" && p.kind !== "plaza") for (const s of clipPolylineToChunks(p.points, CHUNK_SIZE)) {
+      const { lanes, center, major, plain } = p;
+      put(s.cx, s.cz, { kind: p.kind, width: p.width, points: s.points, ...(lanes && { lanes }), ...(center && { center }), ...(major && { major }), ...(plain && { plain }) });
+    }
   }
   return map;
 }
@@ -231,10 +240,16 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   let fitted: PathJson[];
   let byChunk: Map<string, Item[]>;
   let roads: PathJson[];
+  const stops = new Map<string, StopMark[]>(), unpainted = new Map<string, [number, number][]>();
   try {
-    const paths = await worldJson<PathJson[]>("paths.json");
+    const [raw, info] = await Promise.all([worldJson<PathJson[]>("paths.json"), worldJson<RoadsJson>("roads.json").catch(() => null)]); // without it the width decides the lines
+    const paths = info ? raw.map((p) => p.kind === "road" && !p.area && p.id.startsWith("way/") ? { ...p, ...paintOf(info.ways[p.id]) } : p) : raw;
+    const put = <T>(map: Map<string, T[]>, x: number, z: number, v: T): void => { const { cx, cz } = chunkOf({ x, z }), k = chunkKey(cx, cz); map.set(k, [...map.get(k) ?? [], v]); };
+    for (const s of info ? stopBars(info.junctions) : []) put(stops, s.x, s.z, s);
+    for (const u of info?.unpainted ?? []) put(unpainted, u[0], u[1], u);
     // The bridge supplies its own elevated deck and does not create a street-level crosswalk.
-    const visible = terrain ? paths.filter(path => !isPeabodyBridgeWay(path.id)) : paths;
+    const wet = isHyper(scene); // water.ts draws real water there, over the bare banks
+    const visible = terrain ? paths.filter(path => !isPeabodyBridgeWay(path.id) && !(wet && path.kind === "water")) : paths;
     fitted = visible.flatMap(fittedTerracePaths);
     const lines = fitted.map((p) => terrain && !p.area ? { ...p, points: densify(p.points, C.maxSegment) } : p);
     roads = fitted.filter(q => q.kind === "road" && !q.area);
@@ -263,9 +278,10 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   // Distant terrain in these chunks must use the same triangles as the pavement.
   for (const key of ground.keys()) terrain?.keepFullDetail(key);
   const grassClearance = surfaceClearance(ground, grassReach);
-  const pathMaterial = (name: string, texture: StandardMaterial["diffuseTexture"]): StandardMaterial => {
+  const pathMaterial = (name: string, texture: ReturnType<typeof speckleTexture>): StandardMaterial => {
     const material = new StandardMaterial(name, scene);
     material.diffuseTexture = texture;
+    material.bumpTexture = normalOf(texture);
     material.diffuseColor = Color3.White();
     material.specularColor = Color3.Black();
     // Polygon offset keeps thin pavement layers visible over the terrain at distance.
@@ -281,7 +297,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   const meshes = new Map<string, Mesh[]>();
   const job = (cx: number, cz: number) => {
     const k = chunkKey(cx, cz);
-    return { items: byChunk.get(k) ?? [], ground: ground.get(k) ?? [], cx, cz };
+    return { items: byChunk.get(k) ?? [], ground: ground.get(k) ?? [], stops: stops.get(k) ?? [], unpainted: unpainted.get(k) ?? [], cx, cz };
   };
   let onRoad: ReturnType<typeof roadTest> | undefined;
   let worker: Worker | undefined, broken = !terrain || typeof Worker === "undefined", idle: ReturnType<typeof setTimeout> | undefined;
@@ -334,6 +350,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
       const mesh = new Mesh(`paths_${cx}_${cz}_${kind}`, scene);
       made.push(mesh);
       applyPacked(mesh, buffers);
+      if (kind === "t") tagSurface(mesh, buffers.colors);
       dropCpuCopy(mesh);
       mesh.material = mat;
       mesh.checkCollisions = false;

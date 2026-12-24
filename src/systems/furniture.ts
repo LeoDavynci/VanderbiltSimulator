@@ -4,7 +4,7 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import type { Walker } from "../player/walker";
-import type { FurnitureSeat } from "../props/furnitureSeats";
+import { seatScore, type FurnitureSeat } from "../props/furnitureSeats";
 
 const F = CONFIG.furniture;
 
@@ -36,11 +36,11 @@ export class Furniture implements System {
 
   private nearest(seats: readonly FurnitureSeat[]): FurnitureSeat | undefined {
     const p = this.walker.pose;
-    let best: number = F.reach;
+    let best = Infinity;
     let nearest: FurnitureSeat | undefined;
     for (const seat of seats) {
-      const dist = Math.hypot(seat.x - p.x, seat.z - p.z);
-      if (dist >= best || Math.abs(seat.y - p.y) > F.floorTolerance || this.occupied(seat.x, seat.y, seat.z)) continue;
+      const dist = Math.hypot(seat.x - p.x, seat.z - p.z), score = seatScore(seat, p);
+      if (dist >= F.reach || score >= best || Math.abs(seat.y - p.y) > F.floorTolerance || this.occupied(seat.x, seat.y, seat.z)) continue;
       if (dist > 0) {
         const start = new Vector3(p.x, p.y + F.sightHeight, p.z);
         const end = new Vector3(seat.x, seat.y + F.sightHeight, seat.z);
@@ -48,7 +48,7 @@ export class Furniture implements System {
         if (this.scene.pickWithRay(ray, (mesh) => mesh !== this.walker.body && mesh.isEnabled() && mesh.isPickable && mesh.checkCollisions, true)?.hit) continue;
       }
       nearest = seat;
-      best = dist;
+      best = score;
     }
     return nearest;
   }
