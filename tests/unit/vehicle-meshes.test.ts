@@ -1,7 +1,8 @@
-import { MeshBuilder, NullEngine, Scene, StandardMaterial, VertexBuffer, type Mesh } from "@babylonjs/core";
+import { MeshBuilder, NullEngine, Scene, StandardMaterial, VertexBuffer, Mesh } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { buildCarBodyMesh, buildCarMesh, buildCarWheelMesh, buildRideMeshes } from "../../src/world/vehicleMeshes";
+import { BIKES } from "../../src/player/rideFit";
+import { buildCarBodyMesh, buildCarMesh, buildCarWheelMesh, buildRide, buildRideMeshes } from "../../src/world/vehicleMeshes";
 
 const scene = new Scene(new NullEngine());
 const mat = new StandardMaterial("m", scene);
@@ -49,7 +50,7 @@ describe("vehicle meshes", () => {
     expect(tris(body) + 4 * tris(wheel)).toBe(tris(car));
   });
 
-  for (const kind of ["bike", "scooter"] as const) {
+  for (const kind of [...BIKES, "scooter"] as const) {
     it(`${kind} frame and wheel are invisible sources with round wheels, under budget`, () => {
       const { frame, wheel } = buildRideMeshes(scene, kind, mat);
       const M = CONFIG.rideModel[kind];
@@ -58,7 +59,22 @@ describe("vehicle meshes", () => {
       expect(wb.max.y).toBeCloseTo(M.wheelR, 3); expect(wb.max.z).toBeCloseTo(M.wheelR, 2); expect(wb.max.x).toBeLessThan(0.06);
       const fb = bounds(frame);
       expect(fb.min.y).toBeGreaterThanOrEqual(0); expect(fb.max.y).toBeGreaterThan(M.barY - 0.05);
-      expect(tris(frame) + 2 * tris(wheel)).toBeLessThan(1200);
+      expect(tris(frame) + 2 * tris(wheel)).toBeLessThan(1400);
     });
   }
+
+  it("onewheel is a board on one fat wheel that stands proud of the deck", () => {
+    const { frame, wheel } = buildRideMeshes(scene, "onewheel", mat), M = CONFIG.rideModel.onewheel, wb = bounds(wheel), fb = bounds(frame);
+    expect(wb.max.y).toBeCloseTo(M.wheelR, 3); expect(wb.max.x).toBeGreaterThan(0.07);
+    expect(M.wheelR * 2).toBeGreaterThan(M.deckY); expect(fb.min.y).toBeGreaterThan(0.05);
+    expect(fb.max.z - fb.min.z).toBeGreaterThan(0.7); expect(fb.max.z - fb.min.z).toBeLessThan(0.95);
+    expect(tris(frame) + tris(wheel)).toBeLessThan(1200);
+  });
+
+  it("every ride of a model shares its meshes, and the wheels stand where the frame's axles are", () => {
+    const s = new Scene(new NullEngine()), bikes = [buildRide(s, "bmx"), buildRide(s, "bmx")], one = buildRide(s, "onewheel");
+    expect(s.meshes.filter((m) => m instanceof Mesh && !m.isAnInstance).length).toBe(6); // crank, pedal, then a frame and a wheel for each of two models
+    expect(bikes[0]!.wheels.map((w) => w.position.z)).toEqual([CONFIG.rideModel.bmx.frontZ, CONFIG.rideModel.bmx.rearZ]);
+    expect(bikes[0]!.pedals.length).toBe(3); expect(one.pedals.length).toBe(0); expect(one.wheels.length).toBe(1);
+  });
 });

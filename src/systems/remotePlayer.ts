@@ -1,22 +1,23 @@
 import { immersion } from "../../shared/villagePool";
 import type { MountedAction } from "../player/mountedStrike";
 import { EmoteRelease, type PlayingEmote } from "../player/emotes";
-import { Color3, LinesMesh, Mesh, MeshBuilder, Vector3, type InstancedMesh, type Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
+import { Color3, LinesMesh, Mesh, MeshBuilder, Vector3, type InstancedMesh, type Scene, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { speechBeats } from "./voiceMath";
 import { BODY_BACK } from "../vehicles/carPhysics";
-import { Avatar, vertexColorMaterial } from "../player/avatar";
+import { Avatar } from "../player/avatar";
 import { ragdollPose, restFor } from "../player/knock";
 import { advancePhase, avatarPose, poseKind, strideLen, wheelSpin, type AvatarPose, type AvatarState } from "../player/avatarAnim";
 import type { Look } from "../player/character";
+import type { RideSpec } from "../player/moves";
 import { disguiseName, disguiseTagLift, type Disguise } from "../player/disguise";
 import { push, sample, type Snap } from "../net/interp";
 import { newWebTrack, remoteWebState } from "../player/remoteWebPose";
-import { hillPitch } from "../player/rideFit";
+import { BIKES, hillPitch, kindOf, type RideModel } from "../player/rideFit";
 import { movingPitch } from "../vehicles/airtime";
 import type { NetPose, NetSkid, RideCode } from "../net/protocol";
 import { seatSpot } from "../net/seat";
-import { buildCarMesh, buildRideMeshes } from "../world/vehicleMeshes";
+import { buildCarMesh, buildRide, turnPedals } from "../world/vehicleMeshes";
 import { SquirrelRig } from "../world/squirrelMesh";
 import { npcName, standingPose } from "../net/leftBehind";
 import { disposeTag, makeNameTag, placeTag } from "./nameTag";
@@ -26,18 +27,14 @@ import { pilotFacing, pilotGaze, turnPilot } from "./remoteDroneMath";
 const A = CONFIG.avatar;
 const N = CONFIG.net;
 const TAU = Math.PI * 2;
-type RideName = "scooter" | "bike";
-const RIDES: Record<1 | 2, RideName> = { 1: "scooter", 2: "bike" };
+/** Which ride a pose shows, or null on foot and in a car. */
+const rideModel = (ride: RideCode, bike: number): RideModel | null => (ride === 1 ? "scooter" : ride === 2 ? BIKES[bike] ?? "bike" : ride === 4 ? "onewheel" : null);
 
-/** Meshes every remote player shares: one frame and wheel per ride kind, one car. */
+/** Meshes every remote player shares: one car, one drone. */
 export class RemoteKit {
-  readonly mat: StandardMaterial;
-  readonly rides: Record<RideName, { frame: Mesh; wheel: Mesh }>;
   readonly car: Mesh;
   private droneKit: DroneKit | null = null;
   constructor(private scene: Scene) {
-    this.mat = vertexColorMaterial(scene, "remoteRides");
-    this.rides = { scooter: buildRideMeshes(scene, "scooter", this.mat), bike: buildRideMeshes(scene, "bike", this.mat) };
     this.car = buildCarMesh(scene, CONFIG.traffic.colors[0]);
   }
   /** The drone and pilot gear every remote pilot shares, built the first time someone flies. */
@@ -55,7 +52,8 @@ export class RemotePlayer {
   private phase = 0; private crank = 0; private time = 0; private spin = 0;
   private kind = ""; private blendT = 0;
   private gait = { speed: 0, yaw: NaN, accel: 0, yawRate: 0, grounded: true, airVy: 0, landT: Infinity, landVy: 0 }; // weight inputs, as the walker tracks its own
-  private ride: { code: RideCode; root: TransformNode; wheels: TransformNode[] } | null = null;
+  private ride: { what: RideModel | "car"; root: TransformNode; wheels: TransformNode[]; pedals: TransformNode[] } | null = null;
+  private bike = 0; // which bike they ride, kept through a strike, which takes its place in the pose
   private tag: Mesh;
   private readonly pilot: RemotePilot; // their drone, and the goggles and radio they fly it with, while they fly
   private faceYaw = 0; private facing = false; // how a pilot is turned toward their drone; facing: faceYaw is in use
@@ -96,28 +94,19 @@ export class RemotePlayer {
     return pose;
   }
 
-  private setRide(code: RideCode): void {
-    if (this.ride?.code === code) return;
-    this.ride?.root.dispose(false, true);
+  private setRide(what: RideModel | "car" | null): void {
+    if ((this.ride?.what ?? null) === what) return;
+    this.ride?.root.dispose();
     this.ride = null;
-    if (code === 0) return;
-    const root = new TransformNode("remoteRide", this.scene), wheels: TransformNode[] = [];
-    if (code === 3) {
+    if (!what) return;
+    const rig = what === "car" ? { root: new TransformNode("remoteRide", this.scene), wheels: [], pedals: [] } : buildRide(this.scene, what);
+    if (what === "car") {
       const car = this.kit.car.createInstance("remoteCar") as InstancedMesh;
-      car.parent = root;
+      car.parent = rig.root;
       car.position.z = -BODY_BACK; // the pose is the center of mass; the model's middle sits behind it
-    } else {
-      const kind = RIDES[code], src = this.kit.rides[kind], M = CONFIG.rideModel[kind];
-      src.frame.createInstance(kind).parent = root;
-      for (const z of [M.frontZ, M.rearZ]) {
-        const n = new TransformNode("wheel", this.scene);
-        n.parent = root; n.position.set(0, M.wheelR, z);
-        src.wheel.createInstance("wheel").parent = n;
-        wheels.push(n);
-      }
     }
-    for (const m of root.getChildMeshes()) m.layerMask = CONFIG.render.sharedLayerMask;
-    this.ride = { code, root, wheels };
+    for (const m of rig.root.getChildMeshes()) m.layerMask = CONFIG.render.sharedLayerMask;
+    this.ride = { what, ...rig };
   }
 
   /** Inside the shared helicopter: not drawn, no name tag. */
@@ -142,8 +131,9 @@ export class RemotePlayer {
     this.time += dt;
     const fsae = s.ride === 3 && !!s.fsae && !a; // the FSAE car is the shared one in the world, and its driver sits in view
     this.shown = { vy: s.vy, grounded: s.grounded, x: s.x, y: s.y, z: s.z, yaw: s.yaw, speed: s.speed, ride: s.ride, down: s.down, squirrel: s.squirrel, seatHeight: s.seatHeight, ...(s.skid && !a ? { skid: s.skid } : {}), ...(fsae ? { fsae } : {}) };
-    const onRide = s.ride !== 0, kind = s.ride === 0 || s.ride === 3 ? null : RIDES[s.ride];
-    this.setRide(s.squirrel || a || fsae || this.hidden ? 0 : s.ride); // the driver's screen-mate draws the ride; a passenger only sits on it
+    if (s.ride !== 2) this.bike = 0; else if (!s.mountedStrike) this.bike = s.bikeModel ?? 0;
+    const onRide = s.ride !== 0, kind = rideModel(s.ride, this.bike);
+    this.setRide(s.squirrel || a || fsae || this.hidden ? null : s.ride === 3 ? "car" : kind); // the driver's screen-mate draws the ride; a passenger only sits on it
     if (onRide) this.crank = (this.crank + (s.speed * dt) / CONFIG.rideModel.bike.metersPerCrank * TAU) % TAU;
     else this.phase = advancePhase(this.phase, s.speed, dt, strideLen(s.speed));
     const piloting = !!s.drone && !onRide && !a && !s.squirrel && !s.down && !s.seatHeight; // standing there flying it: the body is parked
@@ -209,7 +199,12 @@ export class RemotePlayer {
       this.ride.root.rotation.x = pitch;
       this.ride.root.rotation.y = s.yaw;
       this.avatar.root.rotation.x = kind ? pitch : 0;
-      if (kind) { this.spin = wheelSpin(this.spin, s.speed * dt, CONFIG.rideModel[kind].wheelR); for (const w of this.ride.wheels) w.rotation.x = this.spin; }
+      if (kind) { this.spin = wheelSpin(this.spin, s.speed * dt, CONFIG.rideModel[kind].wheelR); for (const w of this.ride.wheels) w.rotation.x = this.spin; turnPedals(this.ride.pedals, kind, this.crank); }
+      if (kind) { // lean into the turn, as far as their own screen does at that rate
+        const spec: RideSpec = CONFIG[kindOf(kind)];
+        this.ride.root.rotation.z = -Math.max(-1, Math.min(1, g.yawRate / spec.turnRate)) * (spec.leanAngle ?? CONFIG.rides.leanAngle) * Math.min(1, s.speed / 3);
+        this.avatar.root.rotation.z += this.ride.root.rotation.z;
+      }
     } else {
       this.avatar.root.rotation.x = 0;
     }
@@ -259,7 +254,7 @@ export class RemotePlayer {
     this.squirrel?.rig.dispose();
     this.pilot.dispose(); // before the avatar: the goggles and radio hang from it
     this.avatar.dispose();
-    this.ride?.root.dispose(false, true);
+    this.ride?.root.dispose();
     disposeTag(this.tag);
   }
 }

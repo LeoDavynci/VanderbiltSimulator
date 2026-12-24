@@ -158,6 +158,10 @@ Original procedural disc and targets, with original animation, flight physics an
 
 Original procedural hoop, net and ball, with original animation and physics, under the project license. Court outlines are from OpenStreetMap. Hoop positions at the park and the Rec Center were read from aerial photos, which are not shipped.
 
+## Bikes, scooters and onewheels
+
+Original procedural meshes, drawn in code (src/world/vehicleMeshes.ts) under the project license.
+
 ## Traffic lights, road signs and lane markings
 
 Original procedural poles, lights, signs and paint, drawn in code under the project license. Where they stand and what they say (public/world/roads.json) comes from:

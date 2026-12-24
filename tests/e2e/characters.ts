@@ -1,5 +1,5 @@
 // Character reference shots for docs/plans/character-overhaul.md (posed rows from charactersStage.ts), so before and after compare.
-// Usage: npx tsx tests/e2e/characters.ts [out dir name]. Writes tests/e2e/out/<name>/*.png.
+// Usage: npx tsx tests/e2e/characters.ts [out dir name] [only shots starting with]. Writes tests/e2e/out/<name>/*.png.
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import type * as Stage from "./charactersStage";
@@ -21,7 +21,7 @@ try {
     document.getElementById("ui")!.style.display = "none";
     return stage.SHOTS;
   }, MODULE);
-  for (const name of shots) {
+  for (const name of shots.filter((n) => n.startsWith(process.argv[3] ?? ""))) {
     const frame = await page.evaluate(async ({ path, name }) => {
       const stage = (await import(/* @vite-ignore */ path)) as typeof Stage;
       const w = window as unknown as Page;

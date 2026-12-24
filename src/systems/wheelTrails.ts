@@ -19,7 +19,7 @@ export interface WheelTrailHost {
 
 /**
  * Marks and spray behind the player's wheels: in snow every wheel leaves a thin track that fades in about lifeSec seconds,
- * in rain the wheels flick spray up and back, more of it the faster you go. Only the local player; bike, scooter and car.
+ * in rain the wheels flick spray up and back, more of it the faster you go. Only the local player; bike, scooter, onewheel and car.
  */
 export class WheelTrails implements System {
   private readonly tracks: SnowTracks;
