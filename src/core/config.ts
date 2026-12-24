@@ -2055,11 +2055,12 @@ export const CONFIG = {
   contactAo: { width: 0.9, alpha: 0.34, lift: 0.04 }, // baked contact shadow on the ground around each building: strip width m, darkest alpha at the wall, lift over the ground m
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
   // Games on the lawns in good weather (src/systems/lawnGames.ts): 3 on 3 grass volleyball the player can join, with spikeball, a football and a frisbee going around it.
-  // key starts one on the closest lawn or calls it off. One starts by itself firstSec into a visit and gapSec after the last ended, between the hours, on a lawn spawnM meters away, for playSec.
+  // key starts one on the closest lawn or calls it off. One starts by itself firstSec into a visit and gapSec after the last ended, between the hours, on a lawn spawnM meters away (another one each time), for playSec.
+  // It packs up when the player is well out of reach of it, so the next one is on a lawn near them.
   // wet: rain, snowfall or lying snow (0..1) that is too much. drawM: people and nets show this close. leaveM: walking this far off the court is leaving the match.
   lawnGames: {
     key: "KeyJ", joinKey: "KeyE", leaveKey: "KeyL", overKey: "Mouse2",
-    firstSec: [60, 180] as const, gapSec: [240, 540] as const, playSec: [420, 720] as const, retrySec: 30, hours: [8.5, 19] as const, spawnM: [35, 450] as const,
+    firstSec: [15, 45] as const, gapSec: [45, 120] as const, playSec: [300, 540] as const, retrySec: 20, hours: [8.5, 19] as const, spawnM: [35, 450] as const,
     wet: 0.15, drawM: 150, popSec: 0.5, leaveM: 9, soundM: 45, turn: 9, walk: 1.5, run: 5.2, looksSeed: 1873,
     clear: { court: 13, football: 11, frisbee: 8, spikeball: 5 }, // meters around each that picnics leave free
     // Where: [x, z, yaw in degrees] on open grass, checked against the trees, paths and buildings by tests/unit/lawn-venues.test.ts. sides: how many other games share the lawn with the court.
@@ -2076,19 +2077,23 @@ export const CONFIG = {
     props: { lineW: 0.07, lineStep: 0.5, lift: 0.035, netDrop: 0.95, netPanel: 1.125, mesh: 0.16, tape: 0.07, stringW: 0.012, postOut: 0.5, postR: 0.04, guyOut: 1.1, ringR: 0.45, shadowAlpha: 0.35, spin: 14,
       white: [0.95, 0.95, 0.92] as const, string: [0.13, 0.13, 0.14] as const, post: [0.2, 0.21, 0.23] as const, gold: [0.93, 0.74, 0.16] as const, blue: [0.16, 0.3, 0.62] as const, leather: [0.42, 0.22, 0.12] as const, disc: [0.95, 0.4, 0.14] as const,
       ring: { yours: [1, 0.78, 0.1], in: [0.95, 0.95, 0.95], out: [1, 0.22, 0.15] } as const },
-    poseSec: 0.3, cheerSec: 2, promptM: 2.5, benchOut: 1.8, bodyR: 0.3, netR: 0.16, serveFrom: 0.8, // seconds of arm swing before and after a touch, of cheering after a point; how close to the lines E joins; where whoever you replaced waits; how far inside the back line you may serve from
+    cheerSec: 2, easeSec: 0.1, promptM: 2.5, ringBack: 0.6, benchOut: 1.8, bodyR: 0.3, netR: 0.16, serveFrom: 0.8, // seconds of cheering after a point; of easing into a swing or a jump; how close to the lines E joins; where whoever you replaced waits; how far inside the back line you may serve from; ringBack: how far behind the back line its ring is
     // Catch: people on a circle of radius, who hold it for holdSec, throw at speed m/s (peak m above the hands), up to lead m off the catcher, who sets off breakSec before.
     football: { people: 2, radius: 8.5, lead: 2.4, holdSec: [1.2, 2.6] as const, speed: 13, peak: 1.7, breakSec: 0.3 },
     frisbee: { people: 3, radius: 5, lead: 1.6, holdSec: [0.9, 2] as const, speed: 8, peak: 0.6, breakSec: 0.2 },
     spikeball: { radius: 2, netH: 0.22, netR: 0.46, pop: [2, 3] as const, missOdds: 0.16, restSec: 1.8 },
     // The match. Gravity is a touch light so there is time to get under the ball. reach: heights the ball is met at (bump, set, spike), how far off a computer player still gets it,
     // and the human's, sideways and up from the feet. swingSec: a click counts for this long, so early is fine. miss: odds of a computer player fluffing it (hardPace: a ball this fast is hard).
+    // overhead: a ball met higher than this over the feet is played with the hands. drawSec: the least time an arm takes to swing. cocked: how long before a spike the arm is all the way back, where it waits for the click. lunge: m/s the human is helped to the right spot for a swing. stand: how far from the feet each touch
+    // is met. loose: people do not step for less. room: how far they keep from a teammate going for the ball. square: seconds before and after a touch they face it. serve.held and met: the ball in the hands and where it is hit,
+    // tossSec after it goes up. backSec: it is thrown back to the server in an arc backUp high.
     // apex: how high each lob peaks. react: seconds to read a hit. humanBias, wantBias: meters closer the human and whoever it was played to count as. aim: landing depths past the net and the camera tilt between them.
     volley: { width: 8, length: 16, netH: 2.3, netClear: 0.18, ballR: 0.11, gravity: 8, bounce: 0.45, points: 11, cap: 15, deadSec: 2.4, winSec: 5,
       walk: 2.6, run: 4.6, turn: 10, hop: 5.1, hopGravity: 20, react: [0.16, 0.46] as const, letGo: 0.85, humanBias: 0.8, wantBias: 2.5, setOdds: 0.8, looks: 3,
-      reach: { bump: 0.85, set: 2.05, spike: 2.75, npc: 0.8, human: 1.4, up: 2.85 }, swingSec: 0.32, spikeJump: 0.3, spikeFrom: 3.6, spikeSpeed: { human: 17, npc: 12.5 },
+      reach: { bump: 0.9, set: 1.96, spike: 2.68, npc: 0.8, human: 1.4, up: 2.85, overhead: 1.4 }, swingSec: 0.32, drawSec: 0.08, cocked: 0.1, lunge: 4.5, loose: 0.35, room: 1.5, square: 0.4,
+      stand: { bump: { ahead: 0.5, side: 0 }, set: { ahead: 0.16, side: 0 }, spike: { ahead: 0.28, side: 0.18 }, serve: { ahead: 0.24, side: 0.18 } }, spikeJump: 0.3, spikeFrom: 3.6, spikeSpeed: { human: 17, npc: 12.5 },
       apex: { pass: 4.6, set: 4.6, setHuman: 5.4, over: 4.4 }, miss: { easy: 0.04, hard: 0.36, long: 0.08, net: 0.05 }, hardPace: 8,
-      serve: { npcSec: 1.4, waitSec: 15, apex: 4.4, short: 7, long: 20, error: 0.06, chargeSec: 1.1, handH: 2.1, zoneSteps: 50, clear: 0.28 }, aim: { deep: 7, short: 2.6, level: 0.05, range: 0.5, assist: 1.6 },
+      serve: { npcSec: 1.4, waitSec: 15, apex: 4.4, short: 7, long: 20, error: 0.06, chargeSec: 1.1, tossSec: 0.55, backSec: 0.8, backUp: 1.6, held: { ahead: 0.34, side: -0.04, up: 1.08 }, met: { ahead: 0.24, side: 0.18, up: 2.06 }, zoneSteps: 50, clear: 0.28 }, aim: { deep: 7, short: 2.6, level: 0.05, range: 0.5, assist: 1.6 },
       // The camera while playing (src/sim/volleyView.ts): it eases to the ball at rate per second, and waits holdSec after the mouse moves, then takes blendSec to get going again. Within leadFar m it looks up to
       // lead m past the ball, over the net. pitchShare: how much of the way up to the ball it tilts, so the ring on the grass stays in view. serveSec: turning to the net to serve. aimInside: hits nobody aimed stay this far in.
       cam: { rate: 4.5, holdSec: 0.8, blendSec: 0.4, lead: 3, leadFar: 5, pitchShare: 0.6, pitchMin: -0.25, pitchMax: 0.3, pitchRest: -0.08, serveSec: 1.2, aimInside: 0.8 } },
@@ -2096,7 +2101,7 @@ export const CONFIG = {
   // Where volleyball, frisbee catch and spikeball are walked up to: a ring in the world and on the maps, on open ground checked by tests/unit/lawn-venues.test.ts.
   sportSpots: {
     showM: 250, // the rings are drawn this near
-    volleyball: { x: -84, z: -117, ring: { color: [1, 1, 1], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } }, // south end of Alumni Lawn
+    volleyball: { x: -84, z: -117, courtYaw: 250, ring: { color: [1, 1, 1], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } }, // south end of Alumni Lawn. courtYaw: degrees the ring looks over its court
     // Frisbee catch with whoever is around.
     frisbee: { x: -150, z: -20, ring: { color: [0.36, 0.48, 1], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } }, // open grass north west of Alumni Lawn
     // Roundnet.

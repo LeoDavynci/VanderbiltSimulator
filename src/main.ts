@@ -524,7 +524,7 @@ const sportRing = (spot: { x: number; z: number; ring: ConstructorParameters<typ
   game.add(new WaypointBeacon(scene, { get current() { const p = walker.pose; return !hidden() && Math.hypot(p.x - spot.x, p.z - spot.z) < CONFIG.sportSpots.showM ? { x: spot.x, z: spot.z, name: null } : null; } }, (x, z) => net.floorAt(x, z), () => !walker.indoors, spot.ring));
 };
 // Volleyball
-sportRing(CONFIG.sportSpots.volleyball);
+sportRing(CONFIG.sportSpots.volleyball, () => lawnGames?.state === "playing");
 // Frisbee catch
 sportRing(CONFIG.sportSpots.frisbee);
 // Spikeball
@@ -818,7 +818,7 @@ async function prepareWorld(): Promise<void> {
   const chancellor = game.add(new Chancellor(scene, game.events, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, () => menus.playing, sidewalks));
   const mrC = game.add(new MrC(scene, game.events, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, () => menus.playing, sidewalks));
   lawnGames = game.add(new LawnGames(scene, game.events, input, walker, { // before Talk, Furniture and Rides, which read E too
-    heightAt: groundSurface, hour: () => time.hour, playing: () => menus.playing, busyLawn: () => (discGolf?.lawn ?? null),
+    heightAt: groundSurface, allowed: freeToPlay, hour: () => time.hour, playing: () => menus.playing, busyLawn: () => (discGolf?.lawn ?? null),
     sky: () => ({ kind: weather.kind, rain: weather.rainAmount, snow: weather.snowAmount, cover: weather.groundSnowCover }),
   }));
   colliders.addDynamic(lawnGames.peopleSource);

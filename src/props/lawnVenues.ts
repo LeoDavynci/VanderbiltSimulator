@@ -23,10 +23,16 @@ const away = (v: Venue, x: number, z: number): number => Math.hypot(v.court[0] -
 // busy: the name of a lawn that something else has, or null.
 export const nearestVenue = (x: number, z: number, busy: string | null = null): Venue => VENUES.filter((v) => v.name !== busy).reduce((a, b) => (away(b, x, z) < away(a, x, z) ? b : a));
 
-/** For a game that starts by itself: any lawn within reach but not right on top of the player, or null when none is. */
-export function randomVenue(x: number, z: number, rnd: () => number, busy: string | null = null): Venue | null {
-  const near = VENUES.filter((v) => { const d = away(v, x, z); return v.name !== busy && d >= G.spawnM[0] && d <= G.spawnM[1]; });
-  return near[Math.floor(rnd() * near.length)] ?? null;
+/** The court at the volleyball ring: whoever steps in is at the end line, ready to serve. */
+export const ringVenue = (): Venue => {
+  const { x, z, courtYaw } = CONFIG.sportSpots.volleyball, a = (courtYaw * Math.PI) / 180, d = G.volley.length / 2 + G.ringBack;
+  return { name: "Alumni Lawn", court: [x + Math.sin(a) * d, z + Math.cos(a) * d, courtYaw], sides: 0 };
+};
+
+/** For a game that starts by itself: any lawn within reach but not right on top of the player, or null when none is. last: where the last one was, not picked again while there is another. */
+export function randomVenue(x: number, z: number, rnd: () => number, busy: string | null = null, last: string | null = null): Venue | null {
+  const near = VENUES.filter((v) => { const d = away(v, x, z); return v.name !== busy && d >= G.spawnM[0] && d <= G.spawnM[1]; }), fresh = near.filter((v) => v.name !== last), pool = fresh.length ? fresh : near;
+  return pool[Math.floor(rnd() * pool.length)] ?? null;
 }
 
 /** One of each other game: as many beside the court as the lawn has room for, the rest one to a lawn on the closest others. */

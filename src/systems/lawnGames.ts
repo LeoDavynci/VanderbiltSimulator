@@ -1,5 +1,5 @@
 // Games on the lawns in good weather: 3 on 3 grass volleyball the player can join, and people with a roundnet, a football and a frisbee around it.
-// J starts them on the closest lawn or clears them away. They also turn up by themselves now and then. Local only: nothing here is networked.
+// J starts them on the closest lawn or clears them away, and E in the volleyball ring starts a match there. They also turn up by themselves, on another lawn each time. Local only: nothing here is networked.
 import type { Scene, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
@@ -8,30 +8,32 @@ import type { Input } from "../core/input";
 import { venueAt } from "../modes/discGolf";
 import { compass } from "../modes/run";
 import { Avatar } from "../player/avatar";
-import { advancePhase, avatarPose, gaitStyle, strideLen, type HandsKind, type PlayKind } from "../player/avatarAnim";
+import { advancePhase, avatarPose, blendPose, gaitStyle, strideLen, type AvatarPose, type PlayKind } from "../player/avatarAnim";
 import { heightScale, randomLook, type Look } from "../player/character";
+import { swingSpan, type VolleyAct } from "../player/volleyPose";
 import type { Walker } from "../player/walker";
 import { mulberry32 } from "../props/ambientMath";
 import type { Circle } from "../props/colliders";
-import { frameAt, goodWeather, nearestVenue, pickSides, randomVenue, SIDE_KINDS, toLocal, toWorld, type Frame, type Sky, type Venue } from "../props/lawnVenues";
+import { frameAt, goodWeather, nearestVenue, pickSides, randomVenue, ringVenue, SIDE_KINDS, toLocal, toWorld, type Frame, type Sky, type Venue } from "../props/lawnVenues";
 import { makeSideGame, type Lawnie, type SideGame, type SideKind } from "../sim/lawnPlay";
-import { sideSign, VolleySim, type Aim, type Side, type Touch } from "../sim/volleySim";
+import { sideSign, VolleySim, type Aim, type Side } from "../sim/volleySim";
 import { autoAim, ballGaze, camShare, netGaze, volleyView, type VolleyNow } from "../sim/volleyView";
 import { isTouchDevice } from "../ui/touch";
 import { LawnGameProps } from "../world/lawnGameProps";
 import { levelAt, PeopleRenderer } from "./peopleRenderer";
 
 const G = CONFIG.lawnGames, V = G.volley, EDGE = V.width / 2, HALF = V.length / 2;
-const POSE: Record<Touch, PlayKind> = { bump: "bump", set: "volley", spike: "spike", serve: "spike" };
 const SIDE_SIZE: Record<SideKind, number> = { spikeball: 4, football: G.football.people, frisbee: G.frisbee.people };
 const PEOPLE = 6 + SIDE_KINDS.reduce((n, k) => n + SIDE_SIZE[k], 0);
 const START = ["Six people have decided class is optional.", "Somebody brought a net and nobody has a job.", "Shoes are off. This is serious.", "They need one more. They always need one more."];
 const CLEAR = ["Everyone remembered a deadline.", "The net owner has gone home.", "They have all gone to get smoothies."];
 
 /** What the games need to know about the world. */
-export interface LawnWorld { heightAt: (x: number, z: number) => number; sky: () => Sky; hour: () => number; playing: () => boolean; busyLawn: () => string | null } // busyLawn: taken by disc golf
+export interface LawnWorld { heightAt: (x: number, z: number) => number; sky: () => Sky; allowed: () => boolean; hour: () => number; playing: () => boolean; busyLawn: () => string | null } // busyLawn: taken by disc golf
 interface SideRun { game: SideGame; venue: string; frame: Frame; first: number; spin: number; last: { x: number; z: number }; yaw: number }
-interface Session { venue: Venue; frame: Frame; sim: VolleySim; sides: SideRun[]; left: number; grow: number; closing: boolean }
+/** Whoever the player replaced, on the way to the side of the court or waiting there. */
+interface Sub { u: number; v: number; yaw: number; speed: number }
+interface Session { venue: Venue; frame: Frame; sim: VolleySim; sides: SideRun[]; left: number; grow: number; closing: boolean; ring: boolean }
 
 export class LawnGames implements System {
   private now: Session | null = null;
@@ -39,14 +41,22 @@ export class LawnGames implements System {
   private time = 0;
   private me = -1; // which of the six the player is, -1 when watching
   private charge = -1; // 0..1 while a serve is held
-  private pose = { t: Infinity, kind: "bump" as PlayKind }; // the player's own arm swing
-  private cheer: [number, number] = [0, 0];
+  private act: VolleyAct = { ready: 0, hit: null, mood: null }; // how the player's own body is posed
+  private wonBy: Side = 0; // the last point
+  private pointT = Infinity; // seconds since
+  private sub: Sub = { u: 0, v: 0, yaw: 0, speed: 0 };
+  private lastLawn: string | null = null; // where the last match by itself was
+  private readonly ringAt = ringVenue();
   private prompt = "";
   private said: VolleyNow["said"] = null; // how the last point went, for the bar
   private serveT = 0; // seconds into the player's serve
   private near = false;
+  private inRing = false; // standing in the ring with no match there
   private readonly phase = new Float32Array(PEOPLE);
   private readonly speed = new Float32Array(PEOPLE);
+  private readonly shown: (AvatarPose | null)[] = Array.from({ length: PEOPLE }, () => null);
+  private readonly air = new Float32Array(PEOPLE); // seconds left easing between the ground and a jump
+  private readonly aloft = new Uint8Array(PEOPLE);
   private readonly styles = Array.from({ length: PEOPLE }, (_, i) => gaitStyle(i + G.looksSeed));
   private people: PeopleRenderer | null = null; // built with the first game
   private looks: Look[] = [];
@@ -110,6 +120,7 @@ export class LawnGames implements System {
     this.time += dt;
     const playing = this.world.playing();
     if (playing && this.input.pressed(G.key)) this.toggle();
+    if (playing) this.ring();
     if (!this.now) {
       if (playing && (this.wait -= dt) <= 0) this.startByItself();
       return;
@@ -117,6 +128,7 @@ export class LawnGames implements System {
     const s = this.now;
     if (!s.closing && !goodWeather(this.world.sky())) this.clear("Rain delay", "The lawn cleared faster than a fire drill.");
     else if (!s.closing && playing && this.me < 0 && (s.left -= dt) <= 0) this.clear("Game over", this.pick(CLEAR));
+    else if (!s.closing && this.me < 0 && this.farOff(s)) { this.drop(); this.wait = G.retrySec; return; }
     s.grow = Math.min(1, Math.max(0, s.grow + (s.closing ? -dt : dt) / G.popSec));
     if (s.closing && s.grow === 0) return this.drop();
     this.step(s, dt);
@@ -137,21 +149,40 @@ export class LawnGames implements System {
     this.start(nearestVenue(p.x, p.z, this.world.busyLawn()));
   }
 
-  private startByItself(): void {
-    const [open, close] = G.hours, hour = this.world.hour(), p = this.walker.pose;
-    const venue = hour >= open && hour < close && goodWeather(this.world.sky()) ? randomVenue(p.x, p.z, this.rnd, this.world.busyLawn()) : null;
-    if (venue) this.start(venue); else this.wait = G.retrySec;
+  /** Out of reach: nobody would find it, so the next one is put near the player. */
+  private farOff(s: Session): boolean { const p = this.walker.pose; return Math.hypot(s.frame.x - p.x, s.frame.z - p.z) > G.spawnM[1] + G.drawM; }
+
+  /** E in the ring: the match there if it is on, or a new one with the player serving. */
+  private ring(): void {
+    const { x, z, ring } = CONFIG.sportSpots.volleyball, p = this.walker.pose, on = this.now && !this.now.closing && this.now.ring;
+    const here = this.me < 0 && !on && this.world.allowed() && this.free && Math.hypot(p.x - x, p.z - z) <= ring.radius;
+    if (here || this.inRing) this.setPrompt(here ? "Play volleyball" : "");
+    this.inRing = here;
+    if (!here || !this.input.pressed(G.joinKey)) return;
+    if (!goodWeather(this.world.sky())) return this.toast("No games today", "Nobody plays on a wet lawn. Try again when it clears up.");
+    this.inRing = false;
+    this.start(this.ringAt, true);
+    this.join(this.now!, toLocal(this.now!.frame, p.x, p.z));
+    this.walker.placeAt(p.x, p.y, p.z, this.now!.frame.yaw); // turned to the net
   }
 
-  private start(venue: Venue): void {
+  private startByItself(): void {
+    const [open, close] = G.hours, hour = this.world.hour(), p = this.walker.pose;
+    const venue = hour >= open && hour < close && goodWeather(this.world.sky()) ? randomVenue(p.x, p.z, this.rnd, this.world.busyLawn(), this.lastLawn) : null;
+    if (venue) { this.lastLawn = venue.name; this.start(venue); } else this.wait = G.retrySec;
+  }
+
+  private start(venue: Venue, ring = false): void {
     if (this.now) this.drop();
     this.build();
     const slots = new Map<SideKind, number>();
     let n = 6;
     for (const k of SIDE_KINDS) { slots.set(k, n); n += SIDE_SIZE[k]; }
     const sides = pickSides(venue, this.rnd, this.world.busyLawn()).map(({ kind, spot, venue: lawn }): SideRun => ({ venue: lawn, game: makeSideGame(kind, this.rnd), frame: frameAt(spot), first: slots.get(kind)!, spin: 0, last: { x: 0, z: 0 }, yaw: 0 }));
-    this.now = { venue, frame: frameAt(venue.court), sim: new VolleySim(this.rnd), sides, left: this.between(G.playSec), grow: 0, closing: false };
-    this.cheer = [0, 0];
+    this.now = { venue, frame: frameAt(venue.court), sim: new VolleySim(this.rnd), sides, left: this.between(G.playSec), grow: 0, closing: false, ring };
+    this.pointT = Infinity;
+    this.shown.fill(null);
+    if (ring) return; // they are standing in it
     const p = this.walker.pose, d = Math.hypot(this.now.frame.x - p.x, this.now.frame.z - p.z);
     this.toast(`Volleyball on ${venue.name}`, `${this.pick(START)} ${d < V.length ? "Right here." : `${Math.round(d / 10) * 10} m ${compass(p, this.now.frame)}, marked on the map.`}`);
   }
@@ -215,7 +246,8 @@ export class LawnGames implements System {
     s.sim.step(dt);
     this.hear(s);
     for (const q of s.sides) q.game.step(dt);
-    this.cheer = [Math.max(0, this.cheer[0] - dt), Math.max(0, this.cheer[1] - dt)];
+    this.pointT += dt;
+    if (this.me >= 0) this.walkOff(s, dt);
     this.draw(s, eye, dt);
   }
 
@@ -227,13 +259,18 @@ export class LawnGames implements System {
 
   private offer(s: Session, at: { u: number; v: number }): void {
     const p = this.walker.pose, tee = CONFIG.discGolf.venues[venueAt(p)]!, teeing = Math.hypot(p.x - tee.x, p.z - tee.z) <= CONFIG.discGolf.halo.radius; // E is for the disc in its ring
-    const here = !s.closing && !teeing && this.free && Math.abs(at.u) < EDGE + G.promptM && Math.abs(at.v) < HALF + G.promptM;
-    this.setPrompt(here ? "Play volleyball" : "");
-    if (!here || !this.input.pressed(G.joinKey)) return;
+    const here = !s.closing && !teeing && this.free && Math.abs(at.u) < EDGE + G.promptM && Math.abs(at.v) < HALF + (s.ring ? G.ringBack + CONFIG.sportSpots.volleyball.ring.radius : G.promptM);
+    if (!this.inRing) this.setPrompt(here ? "Play volleyball" : "");
+    if (here && this.input.pressed(G.joinKey)) this.join(s, at);
+  }
+
+  private join(s: Session, at: { u: number; v: number }): void {
     this.setPrompt("");
     this.events.emit("modeStarted", { kind: "volley" });
+    const from = s.sim.players.map((q): Sub => ({ u: q.u, v: q.v, yaw: q.yaw, speed: 0 }));
     this.me = s.sim.join(at.u, at.v);
-    this.charge = -1; this.pose.t = Infinity; this.said = null; this.serveT = 0;
+    this.sub = from[this.me]!;
+    this.charge = -1; this.act = { ready: 0, hit: null, mood: null }; this.pointT = Infinity; this.said = null; this.serveT = 0;
     this.input.clearTaps();
     this.walker.onFootOnly = this.walker.mouseSwingBlocked = true;
     this.walker.swingMode = false;
@@ -246,12 +283,24 @@ export class LawnGames implements System {
     if (i < 0) return;
     this.me = -1;
     s?.sim.leave();
-    if (s) Object.assign(s.sim.players[i]!, this.bench(s, i), { jump: 0, vj: 0 });
+    if (s) Object.assign(s.sim.players[i]!, this.sub, { jump: 0, vj: 0, touchT: Infinity }); // they run back on
     if (mine) this.walker.onFootOnly = false;
     this.walker.mouseSwingBlocked = false;
     this.walker.sport = this.walker.gaze = null;
     this.events.emit("volleyView", { view: null });
   }
+
+  /** Whoever the player replaced runs to the side, then stands and watches the ball. */
+  private walkOff(s: Session, dt: number): void {
+    const q = this.sub, to = this.bench(s, this.me), du = to.u - q.u, dv = to.v - q.v, d = Math.hypot(du, dv), step = Math.min(d, V.walk * dt), b = s.sim.ball;
+    if (d > 0.01) { q.u += (du / d) * step; q.v += (dv / d) * step; }
+    q.speed = d > 0.05 ? V.walk : 0;
+    const face = (q.speed ? Math.atan2(du, dv) : Math.atan2(b.u - q.u, b.v - q.v)) - q.yaw;
+    q.yaw += Math.atan2(Math.sin(face), Math.cos(face)) * (1 - Math.exp(-V.turn * dt));
+  }
+
+  /** Standing around after a point: up in the air about it, or not. */
+  private mood(s: Session, i: number, side: Side): VolleyAct { const t = this.pointT - i * 0.07; return { ready: 0, hit: null, mood: s.sim.phase === "dead" && t > 0 && this.pointT < G.cheerSec ? { won: this.wonBy === side, t } : null }; }
 
   /** Beside the court, where whoever the player replaced waits. */
   private bench(s: Session, i: number): { u: number; v: number } { return { u: EDGE + G.benchOut, v: sideSign(s.sim.players[i]!.side) * HALF * 0.5 }; }
@@ -263,38 +312,59 @@ export class LawnGames implements System {
       this.leave();
       return this.toast("You left the match", "Your sub was already stretching.");
     }
-    sim.setHuman(at.u, at.v, p.y - this.world.heightAt(p.x, p.z));
-    const { dir } = w.aim, f = s.frame, led = !w.reduceMotion && camShare(w.lookIdleSec) > 0; // led: the camera is steering, not the mouse
+    const { dir } = w.aim, f = s.frame;
+    sim.setHuman(at.u, at.v, p.y - this.world.heightAt(p.x, p.z), sim.phase === "serve" ? p.yaw - f.yaw : w.netState.yaw - f.yaw);
+    const led = !w.reduceMotion && camShare(w.lookIdleSec) > 0; // led: the camera is steering, not the mouse
     const look: Aim = { du: f.cos * dir.x - f.sin * dir.z, dv: f.sin * dir.x + f.cos * dir.z, down: -Math.asin(Math.max(-1, Math.min(1, dir.y))) };
     const flat = I.pressed("Mouse0"), key = I.pressed("KeyF"), click = flat || key, held = I.held("Mouse0") || I.held("KeyF"), over = I.pressed(G.overKey);
-    const swing = (kind: PlayKind): void => { this.pose = { t: 0, kind }; };
-    const jumping = p.y - this.world.heightAt(p.x, p.z) > V.spikeJump, behind = Math.abs(at.v) > HALF - G.serveFrom && Math.sign(at.v || 1) === sideSign(side), zone = sim.humanServes && behind ? sim.serveZone(look) : null;
+    const jumping = p.y - this.world.heightAt(p.x, p.z) > V.spikeJump, behind = Math.abs(at.v) > HALF - G.serveFrom && Math.sign(at.v || 1) === sideSign(side), tossed = sim.humanServes && sim.tossLeft !== null, zone = sim.humanServes && behind && !tossed ? sim.serveZone(look) : null;
     this.serveT = sim.humanServes ? this.serveT + dt : 0;
     if (sim.humanServes) {
-      if (!behind) this.charge = -1;
+      if (!behind || !sim.held) this.charge = -1;
       else if (this.charge < 0) { if (click) this.charge = 0; }
       else if (held) this.charge = Math.min(1, this.charge + dt / V.serve.chargeSec);
-      else { sim.serve(this.charge, look); this.charge = -1; swing("spike"); }
+      else { sim.serve(this.charge, look); this.charge = -1; }
     } else {
       this.charge = -1;
-      const n = sim.touchNo;
       if ((click || over) && sim.phase === "rally") {
         sim.hit(led ? autoAim(sim.ball, side, +I.held("KeyD") - +I.held("KeyA")) : look, over);
-        swing(jumping ? "spike" : n === 1 ? "bump" : "volley");
+        if (!this.act.hit || this.act.hit.t > 0) this.act.hit = { touch: jumping ? "spike" : "bump", t: -V.swingSec, met: { ...V.stand.bump, up: V.reach.bump } }; // until it is known where they meet, or that they miss
       }
     }
     this.watch(s, at, side);
-    this.pose.t += dt;
-    const k = this.charge >= 0 ? 0.6 * this.charge : this.pose.t < G.poseSec ? Math.sin((Math.PI * this.pose.t) / G.poseSec) : 0;
-    w.sport = { kind: this.charge >= 0 ? "spike" : this.pose.kind, k, yaw: p.yaw };
+    this.body(s, at, dt);
     if (sim.phase !== "dead") this.said = null;
     const land = sim.landing(), ours = !!land && Math.sign(land.v || 1) === sideSign(side);
     this.events.emit("volleyView", { view: volleyView({
-      phase: sim.phase, touch: isTouchDevice(), mineToServe: sim.humanServes, ourServe: sim.serving === side, behind, charge: this.charge, zone,
+      phase: sim.phase, touch: isTouchDevice(), mineToServe: sim.humanServes, tossed, ourServe: sim.serving === side, behind, charge: this.charge, zone,
       yours: sim.yours, ours, now: sim.inReach, touchNo: sim.touchNo, spike: sim.contact(this.me)?.touch === "spike", jumping, out: ours && !land.in && sim.touchNo === 1,
       you: sim.score[side], them: sim.score[side ? 0 : 1], said: this.said,
     }) });
   }
+
+  /** The player's own body: ready, holding the ball, or reaching for it, with a step to the right spot as they swing. */
+  private body(s: Session, at: { u: number; v: number }, dt: number): void {
+    const w = this.walker, sim = s.sim, me = sim.players[this.me]!, side = sideSign(me.side), up = sim.swinging, serve = sim.humanServes ? sim.contact(this.me) : null, hit = this.act.hit;
+    let yaw = w.pose.yaw, turn = sim.phase !== "dead" && w.motion.hs < 0.5;
+    if (sim.humanServes) this.act.hit = sim.held || serve ? { touch: "serve", t: serve ? -serve.left : -Infinity, met: V.serve.met } : null;
+    else if (up) {
+      const dir = Math.hypot(up.ball.u - at.u, up.ball.v - at.v) > 0.4 && up.touch !== "spike" ? Math.atan2(up.ball.u - at.u, up.ball.v - at.v) : up.touch === "spike" ? (side > 0 ? Math.PI : 0) : yaw - s.frame.yaw;
+      const stand = V.stand[up.touch], to = { u: up.ball.u - Math.sin(dir) * stand.ahead - Math.cos(dir) * stand.side, v: up.ball.v - Math.cos(dir) * stand.ahead + Math.sin(dir) * stand.side };
+      to.v = side * Math.max(0.5, to.v * side);
+      const du = to.u - at.u, dv = to.v - at.v, d = Math.hypot(du, dv), k = d > 0.01 ? Math.min(d, V.lunge * dt) / d : 0;
+      w.body.position.x += (s.frame.cos * du + s.frame.sin * dv) * k; w.body.position.z += (s.frame.cos * dv - s.frame.sin * du) * k;
+      yaw = s.frame.yaw + dir; turn = true;
+      this.act.hit = { touch: up.touch, t: Math.max(hit ? hit.t : -1, -up.left), met: up.met };
+    } else if (me.touchT < swingSpan(me.touch)[1]) { this.act.hit = { touch: me.touch, t: me.touchT, met: me.met }; yaw = w.netState.yaw; turn = true; }
+    else if (me.jump > V.spikeJump && sim.contact(this.me)?.touch === "spike" && (!hit || hit.t <= -V.cocked)) this.act.hit = { touch: "spike", t: -V.cocked, met: { ...V.stand.spike, up: V.reach.spike - me.jump } }; // up with the arm drawn back, waiting for the click
+    else if (hit && hit.t + dt < swingSpan(hit.touch)[1]) hit.t += dt; // swung at nothing
+    else this.act.hit = null;
+    this.act.ready = this.eased(this.act.ready, sim.phase === "dead" || sim.humanServes || !w.motion.grounded ? 0 : 1, dt);
+    this.act.mood = sim.phase === "dead" && this.pointT < G.cheerSec && !this.act.hit ? { won: this.wonBy === me.side, t: this.pointT } : null;
+    w.sport = { kind: "bump", k: turn ? 1 : 0, yaw, volley: { ...this.act } };
+  }
+
+  private eased(from: number, to: number, dt: number): number { return from + (to - from) * (1 - Math.exp(-G.turn * dt)); }
 
   /** The camera turns to the ball by itself, or to the net for a serve, and lets go for a moment whenever the player moves the view. */
   private watch(s: Session, at: { u: number; v: number }, side: Side): void {
@@ -312,7 +382,7 @@ export class LawnGames implements System {
         const at = toWorld(s.frame, s.sim.ball.u, s.sim.ball.v);
         this.events.emit("ballHit", { ...at, hard: e.touch === "spike" ? 1 : e.touch === "serve" ? 0.7 : 0.3 });
       } else if (e.kind === "point") {
-        this.cheer[e.side] = G.cheerSec;
+        this.wonBy = e.side; this.pointT = 0;
         if (side === null) continue;
         const won = e.side === side;
         this.said = { title: won ? "Your point!" : "Their point", tone: won ? "good" : "bad", hint: e.why === "out" ? "Out" : e.why === "net" ? (won ? "They never got it over" : "It never got over the net") : won ? "Nobody even moved" : "It found the grass" };
@@ -327,11 +397,10 @@ export class LawnGames implements System {
   private draw(s: Session, eye: { x: number; z: number }, dt: number): void {
     const P = this.props, sim = s.sim, b = sim.ball, H = this.world.heightAt, pop = s.grow;
     sim.players.forEach((p, i) => {
-      const c = sim.contact(i), mine = i === this.me, side: Side = p.side;
-      const before = c && c.left < G.poseSec ? 1 - Math.max(0, c.left) / G.poseSec : 0, after = Math.max(0, 1 - p.touchT / G.poseSec);
-      const spot = mine ? this.bench(s, i) : p, yaw = mine ? Math.atan2(b.u - spot.u, b.v - spot.v) : p.yaw;
-      this.person(i, s.frame, spot.u, spot.v, yaw, mine ? 0 : p.speed, mine ? 0 : p.jump, mine ? null : before > after ? { kind: POSE[c!.touch], k: before } : { kind: POSE[p.touch], k: after },
-        this.cheer[side] > 0 && sim.phase === "dead" ? "wave" : null, pop, eye, dt);
+      if (i === this.me) return this.person(i, s.frame, this.sub.u, this.sub.v, this.sub.yaw, this.sub.speed, 0, null, this.mood(s, i, p.side), pop, eye, dt);
+      const c = sim.contact(i), [before, after] = swingSpan(c?.touch ?? p.touch), serves = sim.phase === "serve" && i === sim.server;
+      const hit = p.touchT < swingSpan(p.touch)[1] && !(c && c.left < before) ? { touch: p.touch, t: p.touchT, met: p.met } : c && c.left < before ? { touch: c.touch, t: Math.min(-c.left, after), met: c.met } : serves && sim.held ? { touch: "serve" as const, t: -Infinity, met: V.serve.met } : null;
+      this.person(i, s.frame, p.u, p.v, p.yaw, p.speed, p.jump, null, sim.phase === "dead" && !hit ? this.mood(s, i, p.side) : { ready: sim.phase === "dead" || serves ? 0 : 1, hit, mood: null }, pop, eye, dt, p.vj);
     });
     const used = new Set<number>(sim.players.keys());
     P.hide();
@@ -370,14 +439,22 @@ export class LawnGames implements System {
     P.ringColor(sim.yours ? "yours" : land.in ? "in" : "out");
   }
 
-  private person(i: number, f: Frame, u: number, v: number, yaw: number, speed: number, jump: number, play: { kind: PlayKind; k: number } | null, hands: HandsKind | null, pop: number, eye: { x: number; z: number }, dt: number): void {
+  private person(i: number, f: Frame, u: number, v: number, yaw: number, speed: number, jump: number, play: { kind: PlayKind; k: number } | null, volley: VolleyAct | null, pop: number, eye: { x: number; z: number }, dt: number, vy = 0): void {
     const { x, z } = toWorld(f, u, v), rig = this.rig, people = this.people!, style = this.styles[i]!, scale = heightScale(this.looks[i]!);
     this.speed[i]! += (speed - this.speed[i]!) * (1 - Math.exp(-10 * dt));
     const moving = this.speed[i]! < 0.05 ? 0 : this.speed[i]!, stride = strideLen(moving, style.stride);
     this.phase[i] = advancePhase(this.phase[i]!, moving, dt, stride);
     rig.root.scaling.setAll(Math.max(0.001, scale * pop));
     rig.place(x, this.world.heightAt(x, z) + jump, z, f.yaw + yaw);
-    rig.apply(avatarPose({ mode: "walk", speed: moving, grounded: jump < 0.02, vy: 0, slide: false, ride: null, phase: this.phase[i]!, time: this.time + i, climbT: 0, stride, scale, style, seed: i, hands, play: play && play.k > 0 ? play : null }));
+    const pose = avatarPose({ mode: "walk", speed: moving, grounded: jump < 0.02, vy, slide: false, ride: null, phase: this.phase[i]!, time: this.time + i, climbT: 0, stride, scale, style, seed: i, volley, play: play && play.k > 0 ? play : null });
+    if (volley) { // ease over a take off, a landing and a change of mood, not over the steps themselves or the feet would skate
+      const state = +(jump >= 0.02) + (volley.mood ? 2 : 0) + (volley.hit ? 4 : 0);
+      if (state !== this.aloft[i]) { this.air[i] = volley.hit ? G.easeSec : CONFIG.avatar.blendSec; this.aloft[i] = state; } // short in a swing, so the arm is not late to the ball
+      this.air[i] = Math.max(0, this.air[i]! - dt);
+      const was = this.shown[i];
+      this.shown[i] = was && this.air[i]! > 0 ? blendPose(was, pose, 1 - Math.exp(-CONFIG.avatar.blendRate * dt)) : pose;
+    }
+    rig.apply(volley ? this.shown[i]! : pose);
     rig.root.computeWorldMatrix(true);
     for (const node of this.nodes) node.computeWorldMatrix(true);
     people.write(i, levelAt(Math.hypot(x - eye.x, z - eye.z), people.level(i)), rig, { phone: false, umbrella: false });

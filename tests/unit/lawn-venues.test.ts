@@ -4,7 +4,7 @@ import { CONFIG } from "../../src/core/config";
 import { mulberry32 } from "../../src/props/ambientMath";
 import { onCommonsPaving } from "../../src/props/commonsClear";
 import { distToLine, inPoly, type Pt } from "../../src/props/crowdScenes";
-import { frameAt, goodWeather, nearestVenue, onGameLawn, pickSides, randomVenue, SIDE_KINDS, toLocal, toWorld, VENUES, type Spot } from "../../src/props/lawnVenues";
+import { frameAt, goodWeather, nearestVenue, onGameLawn, pickSides, randomVenue, ringVenue, SIDE_KINDS, toLocal, toWorld, VENUES, type Spot } from "../../src/props/lawnVenues";
 import { inTreeClearing, plantedTrees } from "../../src/props/treeClearings";
 
 const G = CONFIG.lawnGames, V = G.volley;
@@ -61,6 +61,20 @@ describe("the sport rings", () => {
     ];
     for (const t of taken) expect(Math.hypot(t.x - s.x, t.z - s.z)).toBeGreaterThan(t.r + s.ring.radius);
   });
+  it("lays the ring's court on open grass, with the ring behind its back line", () => {
+    const { court } = ringVenue(), f = frameAt(court), at = toLocal(f, volleyball.x, volleyball.z);
+    expect(inTheWay(court, V.width + 4, V.length + 4)).toEqual([]);
+    expect(at.u).toBeCloseTo(0); expect(at.v).toBeCloseTo(-(V.length / 2 + G.ringBack));
+    const taken: (readonly [string, number, number, number])[] = [
+      ...[frisbee, spikeball].map((s) => ["ring", s.x, s.z, s.ring.radius] as const),
+      ...CONFIG.discGolf.venues.map((d) => ["tee", d.x, d.z, CONFIG.discGolf.halo.radius] as const),
+      ...VENUES.flatMap((v) => SIDE_KINDS.flatMap((k) => { const s = v[k]; return s ? [[`${v.name} ${k}`, s[0], s[1], G.clear[k]] as const] : []; })),
+    ];
+    for (const [name, x, z, r] of taken) {
+      const p = toLocal(f, x, z);
+      expect(Math.hypot(Math.max(0, Math.abs(p.u) - V.width / 2), Math.max(0, Math.abs(p.v) - V.length / 2)), name).toBeGreaterThan(r);
+    }
+  });
 });
 
 describe("picking", () => {
@@ -82,6 +96,18 @@ describe("picking", () => {
     expect(randomVenue(5000, 5000, () => 0.5)).toBeNull();
     expect(nearestVenue(140, 60).name).toBe("Wilson Lawn");
     expect(nearestVenue(545, -831).name).toBe("Hank Ingram Lawn");
+  });
+  it("moves to another lawn each time", () => {
+    // By Alumni Lawn only Wilson and Library are in reach; by the Commons there are four.
+    for (const [x, z, least] of [[-98, -72, 2], [420, -780, 3]] as const) {
+      const seen = new Set<string>();
+      for (let i = 0; i < 60; i++) {
+        const v = randomVenue(x, z, mulberry32(i))!;
+        seen.add(v.name);
+        expect(randomVenue(x, z, mulberry32(i), null, v.name)!.name).not.toBe(v.name);
+      }
+      expect(seen.size).toBeGreaterThanOrEqual(least);
+    }
   });
   it("leaves the lawn to disc golf while a round is on", () => {
     const busy = CONFIG.discGolf.venues[0]!.lawn;
