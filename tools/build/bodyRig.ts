@@ -157,6 +157,7 @@ export function gameWeights(weights: Weights): { joints: Uint8Array; weights: Ui
 export function packWeights(list: [number, number][], i: number, joints: Uint8Array, bytes: Uint8Array): void {
   const top = list.sort((a, b) => b[1] - a[1]).slice(0, 4), s = top.reduce((a, [, w]) => a + w, 0) || 1;
   let left = 255;
+  bytes.fill(0, i * 4, i * 4 + 4); // a point packed again may have fewer joints than before
   top.forEach(([j, w], k) => { const b = k === top.length - 1 ? left : Math.min(left, Math.round((w / s) * 255)); joints[i * 4 + k] = j; bytes[i * 4 + k] = b; left -= b; });
 }
 export const JOINT_COUNT = BODY_JOINTS.length;
