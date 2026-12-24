@@ -2,6 +2,7 @@ import { HOOP_SITES } from "../../shared/basketballHoops";
 import { TRACK_WIDTH, trackWorld } from "../../shared/track";
 import { CONFIG } from "../core/config";
 import { ENDS, toWorld } from "../modes/kick";
+import { VOLLEY_RINGS } from "../props/lawnVenues";
 
 /** Where the sports are, for the maps: one ring per spot to walk to. The hoops of one place share a ring. */
 export const SPORT_MARKS: readonly { name: "Field goals" | "Disc golf" | "Basketball" | "Track dash" | "Volleyball" | "Frisbee catch" | "Spikeball"; x: number; z: number; color: string }[] = [
@@ -12,7 +13,7 @@ export const SPORT_MARKS: readonly { name: "Field goals" | "Disc golf" | "Basket
     const at = HOOP_SITES.filter((h) => h.place === place);
     return { name: "Basketball" as const, x: at.reduce((s, h) => s + h.x, 0) / at.length, z: at.reduce((s, h) => s + h.z, 0) / at.length, color: CONFIG.ui.sportColors.basketball };
   }),
-  { name: "Volleyball", x: CONFIG.sportSpots.volleyball.x, z: CONFIG.sportSpots.volleyball.z, color: CONFIG.ui.sportColors.volleyball },
+  ...VOLLEY_RINGS.map(({ x, z }) => ({ name: "Volleyball" as const, x, z, color: CONFIG.ui.sportColors.volleyball })),
   { name: "Frisbee catch", x: CONFIG.sportSpots.frisbee.x, z: CONFIG.sportSpots.frisbee.z, color: CONFIG.ui.sportColors.frisbee },
   { name: "Spikeball", x: CONFIG.sportSpots.spikeball.x, z: CONFIG.sportSpots.spikeball.z, color: CONFIG.ui.sportColors.spikeball },
 ];

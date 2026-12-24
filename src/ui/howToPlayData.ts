@@ -81,7 +81,7 @@ export function guideSteps(k: GuideKeys): readonly GuideStep[] {
     },
     {
       id: "talk", title: "Talk to people",
-      body: ["Walk up to a student or professor and press [E] to talk.", "Press [1] or [2] to choose a reply. Walk away to end the conversation.", "Near a wild squirrel, but not too near, press [E] to feed it.", "Volleyball: press [E] in the white map ring (Alumni Lawn) or on a students' court. [J] starts or clears a game."],
+      body: ["Walk up to a student or professor and press [E] to talk.", "Press [1] or [2] to choose a reply. Walk away to end the conversation.", "Near a wild squirrel, but not too near, press [E] to feed it.", "Volleyball: press [E] in a white map ring or on a students' court. [J] starts or clears a game."],
       figures: [{ kind: "keys", keys: ["E"], caption: "Talk" }, { kind: "keys", keys: ["1", "2"], caption: "Choose a reply" }],
     },
     {
@@ -138,7 +138,7 @@ export function newsSteps(k: GuideKeys, touch = false): readonly GuideStep[] { /
     },
     {
       id: "spikeball", title: "Spikeball", color: color.spikeball, play: spots.spikeball,
-      body: [`${map} and look for the {pink ring} on Library Lawn.`, `Walk into the ring and ${use} to join a 2 on 2. Three touches, then back onto the net. ${touch ? "Hold [HIT] to serve, tap it to hit" : "Hold [Click] to serve, click to hit"}.${stop}`],
+      body: [`${map} and look for the {pink ring} on Peabody Esplanade.`, `Walk into the ring and ${use} to join a 2 on 2. Three touches, then back onto the net. ${touch ? "Hold [HIT] to serve, tap it to hit" : "Hold [Click] to serve, click to hit"}.${stop}`],
       figures: photos("spikeball", "Smashing it onto the net", "Popping it up for your partner"),
     },
     {

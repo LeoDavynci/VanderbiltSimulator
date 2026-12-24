@@ -2064,15 +2064,18 @@ export const CONFIG = {
     wet: 0.15, drawM: 150, popSec: 0.5, leaveM: 9, soundM: 45, turn: 9, walk: 1.5, run: 5.2, looksSeed: 1873,
     clear: { court: 13, football: 11 }, // meters around each that picnics leave free
     // Where: [x, z, yaw in degrees] on open grass, checked against the trees, paths and buildings by tests/unit/lawn-venues.test.ts. sides: how many other games share the lawn with the court.
+    // ring: a volleyball ring stands behind the back line, on every lawn with disc golf (Alumni Lawn has its own, sportSpots.volleyball).
     venues: [
       { name: "Alumni Lawn", court: [-98, -72, 60], football: [-108, -58, 60], sides: 2 },
-      { name: "Wilson Lawn", court: [148, 66, 75], football: [130, 56, 150], sides: 1 },
-      { name: "Wyatt Lawn", court: [349, -855, 45], football: [363, -833, 90], sides: 1 },
+      { name: "Wilson Lawn", court: [148, 70, 60], football: [130, 56, 150], sides: 1, ring: true },
+      { name: "Wyatt Lawn", court: [349, -855, 45], football: [363, -833, 90], sides: 1, ring: true },
       { name: "Hank Ingram Lawn", court: [492, -841, 75], football: [512, -841, 165], sides: 1 },
       { name: "Commons Lawn", court: [506, -763, 105], sides: 0 },
       { name: "Peabody Esplanade", court: [362, -701, 60], football: [366, -679, 75], sides: 1 },
-      { name: "Library Lawn", court: [149, -265, 135], football: [133, -287, 90], sides: 1 },
-    ] as readonly { name: string; court: readonly [number, number, number]; football?: readonly [number, number, number]; sides: number }[],
+      { name: "Library Lawn", court: [153, -267, 90], football: [133, -287, 90], sides: 1, ring: true },
+      { name: "Peabody lawn", court: [380, -525, 0], sides: 0, ring: true },
+      { name: "Great Lawn", court: [-852, 0, 0], sides: 0, ring: true },
+    ] as readonly { name: string; court: readonly [number, number, number]; football?: readonly [number, number, number]; sides: number; ring?: boolean }[],
     // Built by src/world/lawnGameProps.ts, meters: painted lines (lineStep apart where they bend with the grass, lift above it), a net netDrop tall of mesh squares, posts postOut past the lines.
     props: { lineW: 0.07, lineStep: 0.5, lift: 0.035, netDrop: 0.95, netPanel: 1.125, mesh: 0.16, tape: 0.07, stringW: 0.012, postOut: 0.5, postR: 0.04, guyOut: 1.1, ringR: 0.45, shadowAlpha: 0.35, spin: 14,
       white: [0.95, 0.95, 0.92] as const, string: [0.13, 0.13, 0.14] as const, post: [0.2, 0.21, 0.23] as const, gold: [0.93, 0.74, 0.16] as const, blue: [0.16, 0.3, 0.62] as const, leather: [0.42, 0.22, 0.12] as const,
@@ -2127,7 +2130,7 @@ export const CONFIG = {
     // Frisbee catch with whoever is around.
     frisbee: { x: -150, z: -20, ring: { color: [0.36, 0.48, 1], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } }, // open grass north west of Alumni Lawn
     // Roundnet.
-    spikeball: { x: 177, z: -265, ring: { color: [1, 0.31, 0.85], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } }, // east side of Library Lawn, well away from the other two
+    spikeball: { x: 362, z: -653, ring: { color: [1, 0.31, 0.85], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } }, // Peabody Esplanade, a lawn with no other ring on it
   },
   // Frisbee catch (src/systems/frisbeeCatch.ts), at sportSpots.frisbee with disc golf's disc and throw. mid, radius: the circle they stand in, the ring being the player's place in it. people: how many of them, at random.
   // drawM: they are there this near. leaveM: this far from the middle ends it. strength: full power as a share of disc golf's, which would clear the lawn.

@@ -109,10 +109,11 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 - They replace the crowd's own decorative volleyball and frisbee on Alumni Lawn and Curry Field. Snowball fights there stay.
 - Local to each player, like the crowd: friends online do not see your match. Sharing one match needs the relay.
 - 2026-12-24: a ring at the south end of Alumni Lawn (`CONFIG.sportSpots.volleyball`) starts a match on its own court, with the ring at the end line so the player is in place to serve. It is hidden while playing. One match exists at a time, so starting there ends any other. Poses are in `src/player/volleyPose.ts`, with arms solved to where the ball is met. Serves have a toss, and a click waits up to 0.32 s for the ball to come to the hands.
+- 2026-12-24, asked for by the user: a volleyball ring on every lawn with disc golf (`VOLLEY_RINGS` in `src/props/lawnVenues.ts`), and no separate map dot for a match that is on. Peabody lawn and the Great Lawn got courts for it, and the Wilson and Library courts moved a few meters, clear of the tee and the trees.
 
 ## 2026-12-24 Spikeball
 - Asked for by the user: 2 on 2 spikeball the player can join (`src/systems/spikeball.ts`, rules in `src/sim/spikeballSim.ts`, spot in `CONFIG.sportSpots.spikeball`).
-- There are always four people at the ring on Library Lawn (moved off Alumni Lawn so the sports are spread apart), in any weather and at any hour. E takes one's place.
+- There are always four people at the ring on Peabody Esplanade (away from the other sports' rings), in any weather and at any hour. E takes one's place.
 - Serve down onto the net to the person opposite, with two tries. Up to three touches a side. Catching the rim or bouncing on the net twice loses the point. First to 11, win by 2. A server who wins the point keeps serving, to the other receiver.
 - It uses the same bar over the hotbar as volleyball: one instruction at a time, a serve meter and the score.
 - Local to each player: no networking.
