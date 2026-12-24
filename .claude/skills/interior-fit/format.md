@@ -37,7 +37,8 @@ Everywhere else, sides are words about the screenshot: `"top"`, `"right"`, `"bot
 - `id`: `"1"` to `"9"` or `"B"`. `y`: meters above the ground floor (basement negative). Exactly one floor has `y: 0`.
 - `slabs`: rectangles `[x0, x1, y0, y1]` covering the floor outline. Stair holes and ceilings are cut automatically.
 - `rooms`: `{ name, at: [x, y] }`, a point clear of walls inside each room.
-- `lights`: `[x, y]` points. Default is one per room; add more in long corridors.
+- `lights`: `[x, y]` points. Default is one per room; add more in long corridors. `[x, y, h]` hangs one lower than the ceiling, h meters above the floor, for a suspended ceiling or to light the underside of a stair. Keep to 8 per floor: one surface takes ten lights and the sky uses two.
+- `hideLamps: true` when the fixtures already draw the lamps.
 
 ## Walls
 `{ dir: "x", at: 90, from: 0, to: 200, t: 3, openings: [...] }`
@@ -52,6 +53,7 @@ Everywhere else, sides are words about the screenshot: `"top"`, `"right"`, `"bot
   - `{ kind: "shut" }` a closed door to a room nobody enters; give that room no `rooms` entry
   - `{ kind: "window" }` sill, glass, lintel
   - `{ kind: "exit", name: "Front doors" }` a door that leaves the building. Add `out: "left"` (or another side) if there is floor on both sides.
+    Add `glazed: true` for a clear leaf with glass above it. Give that wall a `height` where the glass stops at a header.
 
 ## Stairs
 `{ from: "1", to: "2", rect: [150, 190, 10, 70], up: "top", shape: "switchback", firstLane: "left" }`
@@ -61,11 +63,36 @@ Everywhere else, sides are words about the screenshot: `"top"`, `"right"`, `"bot
 - Steeper than 40 degrees fails the checks: lengthen the rect.
 - Handrails, the rail round the hole, the wall between flights and the block under the lowest flight are automatic.
 
+### Turning stairs
+For flights that are skewed or change direction in an open hall. Example: `TURNING_STAIR` in `tests/fixtures/testInterior.ts`, and the Chemistry stair in `shared/interiors/stevenson.ts`.
+
+```ts
+{ from: "1", to: "2", rect: [150, 190, 10, 70], shape: "turning",
+  openSteel: { cap: oak, post: steel, band: cream },
+  runs: [
+    { start: [[152, 68], [165, 68]], end: [[152, 30], [165, 30]], steps: 14,
+      landing: { outline: [[152, 12], [188, 12], [188, 28], [165, 30], [152, 30]], via: [[158, 20], [176, 20]] } },
+    { start: [[188, 28], [170, 30]], end: [[190, 69], [174, 70]], steps: 14 },
+  ] }
+```
+- Each run is one flight, between its first and last tread edge. Give both edges in the same order (the same side first), so the flight does not cross itself.
+- `steps` counts risers. The floor height is shared out by steps, so the landings land where the drawing puts them.
+- Every run but the last needs a `landing`: a convex `outline`, and `via`, the points a walker crosses it by.
+- `rect` only marks the plan area to keep clear. The upper floor's `slabs` must already leave the opening, with `openAbove` below it and `canopy` over it.
+- Rails follow the flights. Add level ones round the landings and the opening with `guards` (`points`, and `y` above that floor).
+- Optional: `runner` (`color`, `riser`, `inset`, `thickness`) is a covering that leaves the ends of the steps showing, and `cheek` is how far the steps show above the stringer, in meters. Use the same number as `drop` on the landing guards.
+- Nothing closes the space under the first flight. Fill it with a solid fixture where people would walk into the stair.
+
 ## Elevators
 `{ car: "K1", at: [120, 40], faces: "left", floors: ["1", "2"] }`
 - `at` is the middle of the doors, on a traced wall, in the first listed floor's pixels. `faces` is the side you call it from.
 - The doorway is cut for you. The car reaches 1.7 m behind the wall, so trace the shaft walls around it.
 - One entry per car; a car lists every floor it serves. `width` is optional, in meters.
+
+## Glass, braces and the view out
+- A fixture with `surface: "glass"`, or a prism with `glass: true`, is a clear pane that collides. Use it where the framing is drawn by hand.
+- `beams` on a floor: `{ from: [x, y, h], to: [x, y, h], size: [width, depth], color }`, for braces and carved lines. They do not collide.
+- `backdrop` on the plan is painted scenery outside clear glass: `boxes`, `prisms` and `beams` on the plan's frame, with heights from the ground floor. It is one unlit mesh that goes dark at night. `sun` and `shade` set its painted light. The campus is not loaded indoors, so keep this to flat fronts, ground and a few trees, and put a `sky` box behind them.
 
 ## Matching photos
 `data/reference/<slug>/interior/photos.json` (gitignored), one entry per photo worth comparing:
@@ -73,7 +100,7 @@ Everywhere else, sides are words about the screenshot: `"top"`, `"right"`, `"bot
 ```json
 [{ "file": "photos/entrance.jpg", "floor": "1", "at": [101, 140], "look": [100, 40], "tilt": 0 }]
 ```
-`at` is where the photographer stood and `look` a point they faced, both in that floor's plan pixels. `tilt` raises the aim in meters. jpg or png.
+`at` is where the photographer stood and `look` a point they faced, both in that floor's plan pixels. `tilt` raises the aim in meters. `fov` is the lens in vertical degrees, about 57 for a 0.5x phone video. jpg or png.
 
 ## Finishes
-Optional `finish: { floor, ceiling, wall, door, stair }` colors as `[r, g, b, 1]`, and `lightColor: [r, g, b]`. Sizes shared by all plan interiors are in `CONFIG.planInterior`.
+Optional `finish: { floor, ceiling, wall, door, stair, rail }` colors as `[r, g, b, 1]`, and `lightColor: [r, g, b]`. `glass: { tint: [r, g, b], alpha }` replaces the default blue pane, for clear modern storefronts. Sizes shared by all plan interiors are in `CONFIG.planInterior`.

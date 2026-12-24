@@ -1,8 +1,12 @@
-// Stevenson Center parts read from the user's two walkthrough videos (IMG_5732 and IMG_5734, 18 Dec 2026, filmed on a 0.5x lens)
+// Stevenson Center parts read from the user's walkthrough videos (IMG_5732, IMG_5733 and IMG_5734, 18 Dec 2026, filmed on a 0.5x lens)
 // and the lidar roof grid (data/lidar/out/building-chm.json): the Chemistry fronts, the Mathematics south arcade, the library
 // court with its spiral stair, the walk between the two buildings and the brick plaza. The construction fence in the video is left out.
 // Grid 5.5 like the rest of the complex: u runs north, w runs east. Heights are metres above the building base.
-import type { Boulder, Fence, FittedBeam, FittedDoor, FittedSign, Pavement, Slab, Volume } from "./buildingSpecs";
+import { EAST_EXIT, EAST_LOBBY, EAST_PIERS, leafSprig } from "./fitStevensonCourt";
+import { pane, quad } from "./garlandKit";
+import { BRICK, brickBlock, CHEMISTRY_ENTRY, ENTRY_VOLUMES, HALL_VOLUMES, LECTURE_ENTRY, PLAZA_BEDS, PLAZA_WALL, POCKET_PAVING, columnLedges, soffit, stoneColumn, stoneLight, underlit, WEST_BEAMS } from "./fitStevensonWest";
+export { POCKET_ROCKS as STV_BOULDERS } from "./fitStevensonWest";
+import type { Fence, FittedBeam, FittedDoor, FittedSign, Pavement, Slab, Volume } from "./buildingSpecs";
 
 type Span = [number, number];
 type Tone = Slab["tone"];
@@ -36,84 +40,122 @@ const glazing = (f: Face, [a, b]: Span, y0: number, h: number, cols: number, rai
 // white cornice. Lidar puts the west cornice at 33 m and the east wall at 28 m, and door heights in IMG_5732 put the overhang about 5 m over the paving, which makes each storey about 5 m.
 const CHEM = { soffit: 6.5, floor: 8, storey: 5, brickTop: 29.6, louvreTop: 31.9, west: 33, east: 28 };
 const upper = (k: number): number => CHEM.floor + CHEM.storey * k;
-/** One Chemistry window: a wide light, a projecting shade bar, a short light above it, a white sill and a stone lintel. Some blinds are down. */
-const chemWindow = (f: Face, c: number, y: number, width: number, seed: number): Slab[] => {
-  const a: Span = [c - width / 2, c + width / 2], wide: Span = [a[0] - 0.1, a[1] + 0.1], low = 2.1, high = 0.75;
+/** One Chemistry window: a wide light, a projecting shade bar, a short light above it, a white sill and a stone lintel. Some blinds are
+ * down. In a wall that stands `reveal` in front of the glass the sill and lintel reach out to its face. */
+const chemWindow = (f: Face, c: number, y: number, width: number, seed: number, reveal = 0): Slab[] => {
+  const a: Span = [c - width / 2, c + width / 2], wide: Span = reveal ? a : [a[0] - 0.1, a[1] + 0.1], low = 2.1, high = 0.75;
   const drop = [0, 1.6, 1, 1.95, 0.7][seed % 5]!;
   return [
     on(f, a, -0.1, 0.03, y, low + high + 0.1, "stvGlass"),
     ...(drop ? [on(f, [a[0] + 0.05, a[1] - 0.05], 0.02, 0.04, y + low - drop, drop, "stvBlind")] : []),
     on(f, [c - 0.03, c + 0.03], 0.03, 0.08, y, low, "white"),
-    on(f, wide, 0, 0.13, y - 0.24, 0.24, "white"),
-    on(f, a, 0, 0.32, y + low, 0.1, "white"),
-    on(f, wide, 0, 0.11, y + low + high + 0.1, 0.17, "stvPrecast"),
+    ...(reveal ? [-1, 1].map((s) => on(f, [c + s * (width / 2 - 0.035) - 0.035, c + s * (width / 2 - 0.035) + 0.035], 0.02, 0.1, y, low + high + 0.1, "white")) : []),
+    ...underlit([on(f, wide, 0, 0.13 + reveal, y - 0.24, 0.24, "white"), on(f, a, 0, Math.max(0.3, reveal), y + low, 0.1, "white"), on(f, wide, 0, 0.09 + reveal, y + low + high + 0.1, 0.17, "stvPrecast")]),
   ];
 };
-/** The four window storeys over one bay: a pair in a precast panel, then three brick storeys of single windows. */
-const chemBay = (f: Face, c: number, seed: number, half = 1.6): Slab[] => [
-  on(f, [c - half - 1.05, c + half + 1.05], 0, 0.06, CHEM.floor, 4.2, "stvPrecast"),
-  on(f, [c - 0.3, c + 0.3], 0.05, 0.2, CHEM.floor, 4.2, "stvPrecast"),
-  ...[-1, 1].flatMap((s, i) => [0, 1, 2, 3].flatMap((k) => chemWindow(k ? f : { ...f, at: f.at + f.out * 0.08 }, c + s * (k ? half : half - 0.2), upper(k) + (k ? 1 : 1.2), k ? 1.7 : 2, seed * 3 + i + k * 2))),
-];
-/** The two step precast band over the ground storey. */
-const chemBand = (f: Face, along: Span): Slab[] => [on(f, along, 0, 0.3, CHEM.soffit + 0.6, 0.95, "stvPrecast"), on(f, along, 0, 0.16, CHEM.soffit - 0.2, 0.8, "stvPrecast")];
-/** Eight sided brick column on a pale base with a stone head. */
-const chemColumn = (u: number, w: number, top: number): Volume[] => [
-  prism(ring(u, w, 1.06, 8, 22.5), 0.6, 2.1, { solidWall: "stvPrecast", roofColor: "membrane" }),
-  prism(ring(u, w, 0.97, 8, 22.5), 2.1, top - 0.8, { solidWall: "brick" }),
-  prism(ring(u, w, 1.06, 8, 22.5), top - 0.8, top, { solidWall: "stvPrecast" }),
+/** The two step precast band over the ground storey. The lower course stands forward, with a joint every panel. */
+const chemBand = (f: Face, along: Span): Slab[] => [
+  on(f, along, 0, 0.36, CHEM.soffit + 0.72, 0.83, "stvPrecast"), ...underlit([on(f, along, 0, 0.44, CHEM.soffit - 0.2, 0.9, "stvPrecast")]),
+  ...steps(along[0], along[1], Math.round((along[1] - along[0]) / 3.29)).slice(1, -1).flatMap((p) => [[0.38, CHEM.soffit + 0.74, 0.8], [0.46, CHEM.soffit - 0.18, 0.88]].map(([d, y, h]) => on(f, [p - 0.008, p + 0.008], 0, d! + 0.003, y!, h!, "zerfossPrecastDeep"))),
 ];
 
-const WEST: Face = { axis: "w", at: 116.8, out: -1 }, HALL: Face = { axis: "w", at: 120.8, out: -1 };
+const WEST: Face = { axis: "w", at: 116.8, out: -1 }, WEST_REVEAL = 0.34, WEST_GLASS: Face = { ...WEST, at: 116.8 + WEST_REVEAL }, HALL: Face = { axis: "w", at: 120.8, out: -1 };
 const COURT: Face = { axis: "u", at: -360.3, out: -1 }, ENTRY: Face = { axis: "w", at: 137, out: -1 };
-const EAST: Face = { axis: "w", at: 154.6, out: 1 }, EAST_GROUND: Face = { axis: "w", at: 154.3, out: 1 };
 const NORTH: Face = { axis: "u", at: -334, out: 1 };
 const WEST_LINES = steps(-360.3, -334, 4); // column lines of the four west bays
 const WEST_COLUMNS = WEST_LINES.map((u, i) => (i === 0 ? u + 1 : i === 4 ? u - 1 : u));
 
-// The bowed glass bay over the Chemistry entrance, on the end wall of the pocket court. Lidar stops it near 22 m.
-const BOW: Span = [-367.9, -360.6];
-const bowAt = (t: number, out: number): [number, number] => [BOW[0] + (BOW[1] - BOW[0]) * t, 137 - 0.3 - out - 1.25 * Math.sin(Math.PI * t)];
-const bowPlan = (out: number): [number, number][] => [[BOW[0], 137.2], ...steps(0, 1, 10).map((t) => bowAt(t, out)), [BOW[1], 137.2]];
-const BOW_GLASS: Span[] = [[8, 11.9], [13, 16.9], [18, 21.6]];
-const BOW_STONE: Span[] = [[6.2, 8], [11.9, 13], [16.9, 18], [21.6, 22.7]];
+// The "roof above" line on SC7 level 3 projects 1.3 m at the south return and almost 3 m at the north.
+// The middle mullions split the long facets in the video. Lidar stops the bay near 22 m.
+const BOW: Span[] = [
+  [-368.27, 135.88], [-367.38, 135.38], [-366.19, 135.01], [-364.99, 134.64],
+  [-363.34, 134.5], [-361.69, 134.37], [-361.58, 134.72], [-360.35, 134.76],
+];
+// The stone courses run in a smooth curve over the flat lights (Catmull-Rom through the drawn points), up to the notch at the north end.
+const BOW_CURVE: Span[] = [...BOW.slice(0, 5).flatMap((b, i): Span[] => {
+  const a = BOW[Math.max(0, i - 1)]!, c = BOW[i + 1]!, d = BOW[Math.min(5, i + 2)]!;
+  return [0, 0.25, 0.5, 0.75].map((t): Span => {
+    const mix = (k: 0 | 1): number => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t);
+    return [mix(0), mix(1)];
+  });
+}), ...BOW.slice(5)];
+const bowPlan = (out: number, line = BOW_CURVE): Span[] => [[-368.27, 137.2], ...line.map(([u, w]): Span => [u, w - out]), [-360.35, 137.2]];
+const bowFront = (u: number): number => {
+  const i = Math.max(1, BOW_CURVE.findIndex(([x]) => x >= u)), [a, b] = [BOW_CURVE[i - 1]!, BOW_CURVE[i]!];
+  return a[1] + ((b[1] - a[1]) * Math.min(1, Math.max(0, (u - a[0]) / (b[0] - a[0]))));
+};
+const BOW_GLASS: Span[] = [[7.55, 11.9], [13, 16.9], [18, 21.6]];
+const BOW_STONE: Span[] = [[6.2, 7.55], [11.9, 13], [16.9, 18], [21.6, 22.7]];
+/** Light concrete under the bow, in narrow strips that follow the curve, with a joint every third of the width. */
+const bowSoffit: Slab[] = steps(-368.27, -360.35, 66).slice(1).flatMap((b, i, all): Slab[] => {
+  const a = b - 0.12, joint = i % 22 === 21 && i < all.length - 1;
+  return [soffit([a - 0.022, b + (joint ? 0.002 : 0.022)], [bowFront((a + b) / 2) - 0.225, 137.1], BOW_STONE[0]![0])];
+});
+
+/** A wide centre mullion, a double guard rail on the first floor and drawn blinds higher up. */
+const bowWindows = BOW_GLASS.flatMap(([a, b], floor): Slab[] => {
+  return [
+    ...BOW.map(([u, w], i): Slab => {
+      const half = i === 3 || i === 5 ? 0.11 : 0.022;
+      return { u: [u - half, u + half], w: [w - 0.12, w + 0.04], y0: a, h: b - a, tone: "white" };
+    }),
+    ...BOW.slice(1).flatMap(([v, x], i): Slab[] => {
+      const [u, w] = BOW[i]!;
+      const center = (u + v) / 2, half = Math.hypot(u - v, w - x) / 2;
+      const face: Face = { axis: "w", at: (w + x) / 2, out: -1 };
+      const span: Span = [center - half, center + half], turn = Math.atan2(x - w, v - u) / RAD;
+      const drop = floor && (floor + i) % 3 ? (i % 2 ? 2.8 : 3.5) : 0;
+      return [
+        ...(!floor && i > 1 && i < 5 ? [{ ...quad(face, span, 0.028, a + 0.6, 0.1, "garlandGlow"), turn }] : []),
+        ...(drop ? [{ ...quad(face, span, 0.025, b - drop, drop, "garlandShade"), turn }] : []),
+        { ...pane(face, span, 0.057, a, b - a, floor ? "towerGlassPale" : "stvGlass", 0.35, floor ? 0.32 : 0.46), turn },
+      ];
+    }),
+  ];
+});
 
 // Low tan base under the set back north face: lidar has it at 7 m, following the bow on the floor plan, with a cut north east corner.
 const NORTH_BASE: [number, number][] = [[-334, 122.4], [-331.4, 123.2], [-331.1, 126.5], [-330.4, 130], [-329.4, 133.5], [-328.6, 137], [-328.4, 140.5], [-331.2, 144.6], [-331.2, 146], [-334, 146]];
 
 // Upper parts of the east block along the walk, south to north.
-const EAST_PARTS: { u: Span; facade: string; bays: number }[] = [
-  { u: [-389, -372], facade: "brick_stevenson_plain", bays: 3 },
-  { u: [-372, -362], facade: "concrete_stevenson_chem", bays: 2 },
-  { u: [-362, -334], facade: "brick_stevenson_plain", bays: 5 },
+const EAST_PARTS: { u: Span; facade: string }[] = [
+  { u: [-389, -372.5], facade: "brick_stevenson_plain" },
+  { u: [-372.5, -360.3], facade: "brick_stevenson_plain" },
+  { u: [-360.3, -334], facade: "brick_stevenson_plain" },
 ];
-const eastBays = (p: (typeof EAST_PARTS)[number]): Span[] => { const s = steps(p.u[0], p.u[1], p.bays); return s.slice(1).map((b, i): Span => [s[i]!, b]); };
 
 export const STV_CHEM_VOLUMES: Volume[] = [
   // Chemistry: the ground storey stands 4 m back under the west overhang.
-  { ...box([-360.3, -334], [120.8, 148], CHEM.soffit), solidWall: "stvAshlar" },
-  { ...box([-360.3, -334], [116.8, 148], CHEM.brickTop, CHEM.soffit), facade: "brick_stevenson_plain", floors: 5 },
+  ...HALL_VOLUMES,
+  { ...box([-360.3, -334], [116.8, 148], CHEM.floor, CHEM.soffit), solidWall: "stvPrecast" },
+  { ...box([-360.3, -334], [WEST_GLASS.at, 148], CHEM.brickTop, CHEM.floor), facade: BRICK },
   { ...box([-360.1, -334.2], [117.05, 148], CHEM.louvreTop, CHEM.brickTop), solidWall: "stadiumCharcoal" },
   { ...box([-361, -333.5], [116, 148], CHEM.west, CHEM.louvreTop), solidWall: "white", roofColor: "membrane" },
   // White crown behind the west roof units, lidar plateau 38.
   { ...box([-361, -333.6], [121.8, 148], 38, CHEM.west), solidWall: "white", roofColor: "membrane" },
   ...[-360, -353, -346, -339].map((u): Volume => ({ ...box([u - 1.6, u + 2.4], [118, 121.4], 36, CHEM.west), solidWall: "white", roofColor: "membrane" })),
-  ...WEST_COLUMNS.flatMap((u) => chemColumn(u, 119.4, 5.7)),
+  ...WEST_COLUMNS.flatMap((u) => stoneColumn(u, 119.4, CHEM.soffit)),
   // Set back north face over the low tan base.
   { ...box([-334, -333.3], [121, 134], CHEM.west, CHEM.floor), facade: "concrete_stevenson_chem", floors: 5 },
   { ...box([-334, -330.4], [134, 146], CHEM.west, CHEM.floor), facade: "concrete_stevenson_chem", floors: 5 },
   prism(NORTH_BASE, 0, 7, { solidWall: "stvAshlar", roofColor: "membrane", coping: true }),
   // End wall of the pocket court and the bowed bay on it.
-  { ...box([-372.5, -360.3], [137, 148], CHEM.soffit), solidWall: "stvPrecast" },
+  ...ENTRY_VOLUMES,
   { ...box([-372.5, -360.3], [137, 148], 27.2, CHEM.soffit), facade: "brick_stevenson_plain", floors: 4 },
-  ...BOW_STONE.map(([a, b]) => prism(bowPlan(0.2), a, b, { solidWall: "stvPrecast", roofColor: "membrane" })),
-  ...BOW_GLASS.map(([a, b]) => prism(bowPlan(0), a, b, { solidWall: "garlandGlass" })),
-  ...BOW_GLASS.map(([a]) => prism(bowPlan(0.05), a + 1.2, a + 1.3, { solidWall: "white" })),
+  ...BOW_STONE.flatMap(([a, b]) => [
+    prism(bowPlan(0.22), a, a + 0.5, { solidWall: "stvPrecast", roofColor: "membrane" }),
+    prism(bowPlan(0.15), a + 0.5, b, { solidWall: "stvPrecast", roofColor: "membrane" }),
+  ]),
+  ...BOW_GLASS.map(([a, b]) => prism(bowPlan(0, BOW), a, b, { solidWall: "libraryDarkGlass" })),
+  ...[8.64, 9.2].map((y) => prism(bowPlan(0.09, BOW), y, y + 0.06, { solidWall: "white" })),
   // East block along the walk: a glazed ground storey, then the brick and concrete parts over it.
-  { ...box([-389, -334], [148, 154.3], 6.8), solidWall: "stvPrecast" },
+  { ...box([-389, -372.5], [148, 152.58], 6.8), solidWall: "stvAshlar" },
+  { ...box([-372.5, -360.3], [148, 149], 6.8), solidWall: "libraryDarkGlass" },
+  { ...box([-360.3, -334], [148, 154.3], 6.8), solidWall: "stvPrecast" },
+  ...EAST_PIERS,
   ...EAST_PARTS.map(({ u, facade }): Volume => ({ ...box(u, [148, 154.6], CHEM.east, 6.8), facade, floors: 5, bayWidth: 3.6 })),
   { ...box([-362, -333.9], [148, 153], CHEM.west, CHEM.east), solidWall: "white", roofColor: "membrane" },
-  ...chemColumn(-333.5, 154, CHEM.soffit), // rounded brick corner at the turn of the walk
+  ...stoneColumn(-333.5, 154, CHEM.soffit), // rounded brick corner at the turn of the walk
   // Drum of the spiral stair and the bridge landing that meets it.
   prism(ring(-350.8, 169, 1.1, 24), -3.4, 2.62, { solidWall: "stvAggregate" }),
   prism(ring(-350.8, 169, 1.17, 24), 2.68, 2.85, { solidWall: "stvAggregate" }),
@@ -123,27 +165,24 @@ export const STV_CHEM_VOLUMES: Volume[] = [
 
 export const STV_CHEM_DOORS: FittedDoor[] = [
   // Stevenson Center Lecture Hall, two pairs under the west overhang.
-  ...[-349.3, -351.7].map((u): FittedDoor => ({ name: "Stevenson Center Lecture Hall", u, w: 120.8, y: 1.66, width: 1.8, height: 2.9, axis: "w", flip: true, glazed: true, storefront: "double" })),
+  ...[-349.3, -351.7].map((u): FittedDoor => ({ name: "Stevenson Center Lecture Hall", u, w: 120.8, y: 1.66, visual: false, width: 1.8, height: 2.9, axis: "w", flip: true, glazed: true, storefront: "double" })),
   // Chemistry Building, two pairs under the bowed bay.
-  ...[-362.4, -366.1].map((u): FittedDoor => ({ name: "Chemistry Building", u, w: 137, y: 1.76, width: 1.8, height: 2.6, axis: "w", flip: true, glazed: true, storefront: "double" })),
+  ...[-362.4, -366.1].map((u): FittedDoor => ({ name: "Chemistry Building", u, w: 137, y: 1.76, visual: false, width: 1.8, height: 2.6, axis: "w", flip: true, glazed: true, storefront: "double" })),
+  EAST_EXIT,
   // Small glazed door in the tan stair tower, on the walk to Mathematics.
-  { name: "Chemistry Building", u: -328.4, w: 148.4, y: 1.6, width: 1.3, height: 2.6, glazed: true, storefront: "double" },
+  { name: "Chemistry north stair", u: -328.4, w: 148.4, y: 1.6, width: 1.3, height: 2.6, glazed: true, storefront: "double" },
   // Dark door in the ground storey of the slab, across the rock bed.
   { u: -374, w: 115.4, y: 1.8, width: 2, height: 2.4, glazed: true, storefront: true },
 ];
 
 export const STV_SIGNS: FittedSign[] = [
-  { u: -350.5, w: 120.7, y0: 4.84, width: 3.7, height: 0.82, fontScale: 1.5, axis: "w", flip: true, text: "STEVENSON CENTER", subtitle: "LECTURE HALL", bg: "#cdb48c", fg: "#3b2c1e" },
-  { u: -362.4, w: 136.86, y0: 4.42, width: 2.3, height: 0.34, axis: "w", flip: true, text: "CHEMISTRY BUILDING", bg: "#2c363d", fg: "#f4f3ee" },
+  { u: -350.5, w: 120.56, y0: 5.18, width: 2.75, height: 0.31, axis: "w", flip: true, text: "STEVENSON CENTER", bg: "transparent", fg: "#4a3416" },
+  { u: -350.5, w: 120.56, y0: 4.86, width: 1.94, height: 0.31, axis: "w", flip: true, text: "LECTURE HALL", bg: "transparent", fg: "#4a3416" },
+  { u: -362.4, w: 136.79, y0: 4.2, width: 2, height: 0.26, axis: "w", flip: true, text: "CHEMISTRY BUILDING", bg: "#45443e", fg: "#f4f3ee" },
+  { u: -352.18, w: 120.59, y0: 2.63, width: 0.32, height: 0.32, axis: "w", flip: true, text: "♿︎", bg: "#2269bc", fg: "#fff" },
   { u: -352.95, w: 158.5, y0: 2.5, width: 0.95, height: 0.75, axis: "w", flip: true, text: "STEVENSON LIBRARY", subtitle: "Science and Engineering", bg: "#8d1420", fg: "#ffffff" },
   { u: -349.36, w: 165.6, y0: 1.95, width: 0.5, height: 0.3, axis: "u", flip: true, text: "ASCENSION", subtitle: "Cast bronze, 2000", bg: "#2b2119", fg: "#d9a86a" },
 ];
-
-/** River rocks heaped in the bed of the pocket court. */
-export const STV_BOULDERS: Boulder[] = Array.from({ length: 95 }, (_, i): Boulder => {
-  const a = (i * 0.618) % 1, w = 119.4 + ((i * 0.4142) % 1) * 17, s = 0.55 + ((i * 0.733) % 1) * 0.45;
-  return { u: -372 + a * (w < 129.5 ? 5.2 : 3.4), w, size: [s, s * 0.8, s * 0.62], turn: (i * 47) % 180, kind: i % 3 ? "sandstone" : "granite", seed: 60 + i };
-});
 
 /** Black lamp post with a flat disc head, standing on ground at height g. */
 const lamp = (u: number, w: number, g: number): Slab[] => [
@@ -157,63 +196,132 @@ const bikePost = (u: number, w: number, g: number, along: "u" | "w"): Slab[] => 
   return [
     { u: [u - 0.04, u + 0.04], w: [w - 0.04, w + 0.04], y0: g - 0.3, h: 1.25, tone: "iron" },
     ...[0.35, 0.6].map((y): Slab => ({ u: [u - s[0], u + s[0]], w: [w - s[1], w + s[1]], y0: g + y, h: 0.03, tone: "iron" })),
+    ...[-0.18, 0.18].map((d): Slab => ({ u: along === "u" ? [u + d - 0.01, u + d + 0.01] : [u - 0.01, u + 0.01], w: along === "u" ? [w - 0.01, w + 0.01] : [w + d - 0.01, w + d + 0.01], y0: g + 0.36, h: 0.24, tone: "iron" })),
   ];
 };
+// The brick stands a third of a metre in front of the windows, so every window sits in a real recess.
+const WEST_SILLS = [1, 2, 3].map((k) => upper(k) + 1), WINDOW_H = 3.12;
+const westFront: Slab[] = WEST_LINES.slice(1).flatMap((b, i): Slab[] => {
+  const a = WEST_LINES[i]!, c = (a + b) / 2, skin: Span = [116.8, WEST_GLASS.at + 0.02], sides = [-1, 1] as const;
+  const wall = (u: Span, y0: number, y1: number): Slab => brickBlock(u, skin, y0, y1 - y0);
+  return [
+    // Brick pier on both sides of the bay, one between its windows, and the spandrels.
+    wall([a, c - 2.65], CHEM.floor, 12.4), wall([c + 2.65, b], CHEM.floor, 12.4), wall([a, c - 2.45], 12.4, CHEM.brickTop), wall([c + 2.45, b], 12.4, CHEM.brickTop), wall([c - 0.75, c + 0.75], 12.4, CHEM.brickTop),
+    ...sides.flatMap((s) => [12.4, ...WEST_SILLS.map((y) => y + WINDOW_H)].map((y, k) => wall([c + s * 1.6 - 0.85, c + s * 1.6 + 0.85], y, k < 3 ? WEST_SILLS[k]! - 0.24 : CHEM.brickTop))),
+    // Precast pair below: posts, head and a sloping apron under each window.
+    ...[[-0.36, 0.36], [-2.65, -2.42], [2.42, 2.65]].map(([p, q]) => on(WEST_GLASS, [c + p!, c + q!], 0, WEST_REVEAL + (p === -0.36 ? 0.12 : 0.05), CHEM.floor, 4.32, "stvPrecast")),
+    ...underlit([on(WEST_GLASS, [c - 2.65, c + 2.65], 0, WEST_REVEAL + 0.03, 12.15, 0.27, "stvPrecast")]),
+    on(WEST_GLASS, [c - 2.45, c + 2.45], 0, 0.05, CHEM.floor, 1.2, "stvPrecast"),
+    ...sides.flatMap((s, n) => [
+      ...chemWindow(WEST_GLASS, c + s * 1.39, 9.2, 2.05, [3, 1, 3, 3][(i + n) % 4]!, 0.02),
+      pane(WEST_GLASS, [c + s * 1.39 - 1, c + s * 1.39 + 1], 0.075, 9.2, 2.95, "stvBlind", 0.12, 0.62),
+      ...WEST_SILLS.flatMap((y, k) => [...chemWindow(WEST_GLASS, c + s * 1.6, y, 1.7, i * 3 + n + k * 2 + 2, WEST_REVEAL), pane(WEST_GLASS, [c + s * 1.6 - 0.82, c + s * 1.6 + 0.82], 0.075, y, 2.95, "stvGlass", 0.24, 0.5)]),
+    ]),
+  ];
+});
+const westAprons: FittedBeam[] = WEST_LINES.slice(1).flatMap((b, i) => [-1, 1].map((s): FittedBeam => {
+  const u = (WEST_LINES[i]! + b) / 2 + s * 1.39;
+  return { from: [u, 116.7, 7.98], to: [u, 117.1, 9.04], width: 2.06, depth: 0.08, tone: "stvPrecast" };
+}));
 const chemWest: Slab[] = [
-  ...WEST_LINES.slice(1).flatMap((b, i) => chemBay(WEST, (WEST_LINES[i]! + b) / 2, i)),
-  ...chemBand(WEST, [-360.6, -333.7]),
-  // A bracket on the band over every column, and the beam that runs back to the column head.
-  ...WEST_COLUMNS.flatMap((u) => [on(WEST, [u - 0.5, u + 0.5], -0.3, 0.5, CHEM.soffit - 0.55, 1.5, "stvPrecast"), { u: [u - 0.35, u + 0.35] as Span, w: [117, 120.7] as Span, y0: 5.7, h: 0.85, tone: "stvPrecast" as const }]),
+  ...westFront, ...WEST_COLUMNS.flatMap((u) => columnLedges(u, 119.4, CHEM.soffit)),
+  ...chemBand(WEST, [-360.74, -333.7]),
+  // A bracket on the band over every column, and the moulded beam that runs back to the column head.
+  ...WEST_COLUMNS.flatMap((u): Slab[] => [
+    ...underlit([on(WEST, [u - 0.5, u + 0.5], -0.35, 0.6, CHEM.soffit - 0.5, 1.72, "stvPrecast")]),
+    ...underlit([{ u: [u - 0.46, u + 0.46], w: [117, 120.78], y0: 6.02, h: 0.5, tone: "stvPrecast" }, { u: [u - 0.34, u + 0.34], w: [117.1, 120.78], y0: 5.72, h: 0.34, tone: "stvPrecast" }]),
+  ]),
   // Louvre posts under the cornice.
   ...steps(-360, -334.3, 26).map((u) => on({ ...WEST, at: 117.05 }, [u - 0.05, u + 0.05], 0, 0.12, CHEM.brickTop, 2.3, "white")),
   ...[30.1, 30.7, 31.3].map((y) => on({ ...WEST, at: 117.05 }, [-360.1, -334.2], 0, 0.06, y, 0.16, "slate")),
-  // Under the overhang, north to south: a tan wall with a dark doorway, a glazed bay, the lecture hall doors and a second glazed bay.
-  on(HALL, [-338.6, -337.1], 0, 0.05, 1.5, 2.4, "stvGlass"),
-  ...glazing(HALL, [-346.1, -341.6], 1.9, 3, 4, [0.6, 2.1]),
-  ...glazing(HALL, [-353, -348], 1.66, 3.1, 4, []),
-  ...glazing(HALL, [-359, -354.6], 1.9, 3, 4, [0.6, 2.1]),
-  { u: [-358.6, -356.8], w: [120, 120.5], y0: 1.95, h: 0.1, tone: "slate", sit: { face: "-w", height: 0.45 } },
-  { u: [-358.4, -357], w: [120.1, 120.4], y0: 1.55, h: 0.4, tone: "iron" },
-  ...[-355.9, -355].map((u): Slab => ({ u: [u, u + 0.75], w: [119.9, 120.6], y0: 1.5, h: 1.2, tone: "slate" })),
+  ...LECTURE_ENTRY,
+  // Cast stone wall lights on the cheeks of the piers, and the carved panels over the two beside the doors.
+  ...WEST_COLUMNS.slice(1, 4).flatMap((u) => ([-1, 1] as const).flatMap((s) => stoneLight(u + 1 * s, 119.4, s, 5.02))),
+  { u: [WEST_COLUMNS[1]!, WEST_COLUMNS[1]! + 0.95], w: [118.9, 119.9], y0: 5.72, h: 0.76, tone: "stvPrecast" },
+  { u: [WEST_COLUMNS[2]! - 0.95, WEST_COLUMNS[2]!], w: [118.9, 119.9], y0: 5.72, h: 0.76, tone: "stvPrecast" },
+  { u: [WEST_COLUMNS[0]! - 0.95, WEST_COLUMNS[0]!], w: [118.85, 119.95], y0: 5.72, h: 0.76, tone: "stvPrecast" },
+  // Light concrete ceiling in square panels. The joints are the shaded slab above showing through.
+  ...steps(-360.3, -334, 12).slice(1).flatMap((b) => [soffit([b - 2.186, b - 0.006], [117.1, 118.99], 6.48), soffit([b - 2.186, b - 0.006], [119, 120.8], 6.48)]),
+  // Slatted bench, two waste stations with separate recycling apertures.
+  ...[-358.5, -343.9].flatMap((a): Slab[] => [
+    { ...on(HALL, [a, a + 1.87], 0.28, 0.76, 2.02, 0.062, "towerConcrete"), sit: { face: "-w", height: 0.47 } },
+    ...[2.18, 2.31, 2.44].map((y) => on(HALL, [a, a + 1.87], 0.24, 0.28, y, 0.068, "towerConcrete")),
+    ...[a + 0.1, a + 1.76].flatMap((u) => [on(HALL, [u, u + 0.065], 0.27, 0.32, 1.55, 1, "iron"), on(HALL, [u, u + 0.065], 0.69, 0.74, 1.55, 0.5, "iron")]),
+  ]),
+  ...[-356.48, -355.76].flatMap((u, i) => [
+    on(HALL, [u, u + 0.64], 0.19, 0.8, 1.59, 1.08, "stadiumCharcoal"),
+    on(HALL, [u - 0.011, u + 0.651], 0.18, 0.81, 2.67, 0.06, "iron"),
+    quad(HALL, [u + 0.07, u + 0.57], 0.837, 2.4, 0.21, i ? "signBlue" : "slate"),
+    quad(HALL, [u + 0.19, u + 0.45], 0.85, 2.46, 0.09, "iron"),
+  ]),
+];
+
+// Horizontal courses and staggered vertical joints continue over the header above the recesses.
+const courtAshlar = (face: Face, span: Span, depth: number, y: number, n: number): Slab[] =>
+  Array.from({ length: n }, (_, i): Slab[] => [
+    quad(face, span, depth, y + i * 0.4, 0.015, "zerfossPrecastDeep"),
+    ...steps(span[0], span[1], 10).slice(0, 10).map((w) => {
+      const start = w + (i % 2) * 0.55;
+      return quad(face, [start, start + 0.013], depth, y + i * 0.4, 0.4, "zerfossPrecastDeep");
+    }),
+  ]).flat();
+
+// The upper court wall: precast piers and spandrels stand in front of the windows, with brick only at the west corner.
+const COURT_WINDOWS: [number, number][] = [[119, 1.4], [123.9, 2.5], [128.9, 2.5], [133.5, 2.5]];
+const courtFront: Slab[] = [
+  brickBlock([-360.56, -360.2], [116.8, 118.24], CHEM.floor, CHEM.brickTop - CHEM.floor),
+  ...COURT_WINDOWS.map(([w, width], i) => on(COURT, [w + width / 2 + 0.06, i < 3 ? COURT_WINDOWS[i + 1]![0] - COURT_WINDOWS[i + 1]![1] / 2 - 0.06 : 136.9], 0, 0.3, 7.9, 20.9, "stvPrecast")),
+  ...COURT_WINDOWS.flatMap(([w, width], i) => [0, 1, 2, 3].flatMap((k): Slab[] => {
+    const face: Face = { ...COURT, at: -360.36 }, y = upper(k) + 1.1;
+    return [
+      ...chemWindow(face, w, y, width, k + i * 2, 0.16),
+      pane(face, [w - width / 2 + 0.04, w + width / 2 - 0.04], 0.075, y, 2.95, "stvGlass", 0.24, 0.5),
+      on(face, [w - width / 2 - 0.06, w + width / 2 + 0.06], 0, 0.17, k ? y - 1.9 : 7.9, k ? 1.68 : 0.98, "stvPrecast"),
+    ];
+  })),
 ];
 
 const chemCourt: Slab[] = [
   // Court side of Chemistry: precast above, blank tan panels between pilasters below.
-  on(COURT, [121.2, 137], 0, 0.06, 7.8, 21, "stvPrecast"),
+  on(COURT, [117.14, 137], 0, 0.06, 7.8, 21, "stvPrecast"),
+  ...courtFront,
   ...chemBand(COURT, [116.5, 136.9]),
-  ...[125.2, 129.6, 133.6].map((w) => on(COURT, [w - 0.35, w + 0.35], 0, 0.3, 0.9, 5.5, "stvPrecast")),
+  ...courtAshlar(COURT, [124.85, 137], 0.02, 1.55, 9),
+  ...[125.2, 129.6, 133.6].flatMap((w) => [
+    on(COURT, [w - 0.24, w + 0.24], 0, 0.43, 1.3, 3.9, "stvPrecast"),
+    on(COURT, [w - 0.25, w + 0.25], 0, 0.45, 1.3, 0.7, "medCream"),
+    ...steps(2.35, 4.75, 6).map((y) => quad(COURT, [w - 0.24, w + 0.24], 0.46, y, 0.015, "zerfossPrecastDeep")),
+  ]),
+  ...underlit([on(COURT, [120.8, 137], 0, 0.44, 5.12, 1.32, "stvAshlar")]),
+  ...courtAshlar(COURT, [120.8, 137], 0.475, 5.15, 3),
+  // Automatic door switch on the last pilaster.
+  on(COURT, [133.43, 133.77], 0.43, 0.56, 2.56, 0.23, "iron"),
+  on(COURT, [133.42, 133.78], 0.44, 0.63, 2.79, 0.03, "slate"),
+  // Dark lobby window by the corner column.
   ...glazing(COURT, [121.4, 124.7], 1.9, 3.1, 3, [2.1]),
-  ...[0, 1, 2, 3].flatMap((k) => [119, 123.9, 128.9, 133.5].flatMap((w, i) => chemWindow({ ...COURT, at: i ? -360.36 : -360.3 }, w, upper(k) + 1.1, i ? 2.5 : 1.4, k + i * 2))),
+  pane(COURT, [121.4, 124.7], 0.075, 1.9, 3.1, "garlandInside", 0.2, 0.9),
   // End wall: precast with one window a storey beside the bowed bay, glass doors and a tall stair window below.
   on(ENTRY, [-372.4, -360.4], 0, 0.06, CHEM.soffit, 20.6, "stvPrecast"),
-  ...[0, 1, 2].flatMap((k) => chemWindow({ ...ENTRY, at: 136.94 }, -370.2, upper(k) + 1.1, 2.3, k + 1)),
-  ...BOW_GLASS.flatMap(([a, b]) => steps(0, 1, 8).map((t): Slab => {
-    const [u, w] = bowAt(t, 0.02);
-    return { u: [u - 0.05, u + 0.05], w: [w - 0.05, w + 0.05], y0: a, h: b - a, tone: "white" };
-  })),
-  ...glazing(ENTRY, [-364, -360.8], 1.76, 3.8, 3, [2.6]),
-  ...glazing(ENTRY, [-367.7, -364.6], 1.76, 3.8, 3, [2.6]),
-  ...glazing(ENTRY, [-372, -368.5], 1.9, 3.6, 3, [0.9, 2.1]),
-  // Low brick wall beside the doors, the rock bed behind it and the lamp in the bed.
-  { u: [-368.4, -368], w: [131.6, 136.6], y0: 1, h: 1.2, brick: true, tone: "brick" },
-  { u: [-368.5, -367.9], w: [131.5, 136.7], y0: 2.2, h: 0.13, tone: "stvPrecast", sit: { face: "+u", height: 0.6 } },
+  ...[0, 1, 2].flatMap((k) => [
+    ...chemWindow({ ...ENTRY, at: 136.94 }, -370.3, upper(k) + 1.1, 2.3, k + 1, 0.14),
+    pane({ ...ENTRY, at: 136.94 }, [-371.4, -369.2], 0.075, upper(k) + 1.1, 2.95, "stvGlass", 0.24, 0.5),
+    ...[[-372.45, -371.45], [-369.15, -368.27]].map(([a, b]) => on(ENTRY, [a!, b!], 0, 0.2, upper(k), 3.95, "stvPrecast")),
+  ]),
+  ...BOW_STONE.flatMap(([a, b]) => [
+    ...underlit([on(ENTRY, [-372.45, -368.27], 0, 0.32, a, 0.5, "stvPrecast")]),
+    on(ENTRY, [-372.45, -368.27], 0, 0.25, a + 0.5, b - a - 0.5, "stvPrecast"),
+  ]),
+  ...bowSoffit,
+  ...bowWindows,
+  ...CHEMISTRY_ENTRY,
+  // Low bench wall beside the doors: a thick weathered coping far over a set back brick base, splayed at its free end.
+  brickBlock([-368.38, -368.04], [131.95, 136.7], 1, 0.98),
+  { u: [-368.68, -367.86], w: [131.75, 136.74], y0: 1.98, h: 0.17, tone: "limestone", sit: { face: "+u", height: 0.45 } },
+  { u: [-368.86, -368.04], w: [131.2, 132.1], y0: 1.98, h: 0.168, turn: 24, tone: "limestone" },
+  // The taller wall across the west end of the rock bed.
+  brickBlock([-372.6, -367.3], [118.4, 118.76], 1, 1.12),
+  { u: [-372.7, -367.15], w: [118.27, 118.89], y0: 2.12, h: 0.16, tone: "limestone", sit: { face: "-w", height: 0.6 } },
   ...lamp(-368.4, 126.4, 1.6),
-];
-
-const chemEast: Slab[] = [
-  ...EAST_PARTS.flatMap(eastBays).flatMap(([a, b]): Slab[] => {
-    const span: Span = [a + 0.5, b - 0.5];
-    return [
-      on(EAST_GROUND, span, 0, 0.2, 0.9, 1, "stvPrecast"), // sill course
-      ...glazing(EAST_GROUND, span, 1.9, 3, 3, [0.7, 2.1]),
-      on(EAST_GROUND, span, 0.02, 0.05, 1.98, 0.64, "white"), // pale panels under the glass
-      on(EAST_GROUND, span, 0, 0.6, 4.9, 0.3, "stvPrecast"), // projecting shelf
-      on(EAST_GROUND, span, -0.1, 0.03, 5.2, 1.2, "stvGlass"), // dark strip window over it
-    ];
-  }),
-  ...EAST_PARTS.flatMap((p) => steps(p.u[0], p.u[1], p.bays).slice(p === EAST_PARTS[0] ? 0 : 1)).filter((u) => u < -334.5).map((u) => on(EAST, [u - 0.5, u + 0.5], -0.35, 0.45, 0.9, 6, "stvPrecast")),
-  on(EAST, [-389, -334], 0, 0.25, 6.8, 1.2, "stvPrecast"),
-  ...EAST_PARTS.filter((p) => p.facade === "brick_stevenson_plain").flatMap(eastBays).flatMap(([a, b], i) => chemBay(EAST, (a + b) / 2, i + 2, 1.4)),
 ];
 
 const chemNorth: Slab[] = [
@@ -225,19 +333,48 @@ const chemNorth: Slab[] = [
 
 // Ground storey of the slab along the plaza and pocket court: concrete piers every 3 m with sloped heads, dark glass between.
 export const STV_SLAB_PIER = 4.9;
-const slabNorth: Slab[] = steps(80.4, 140.4, 20).flatMap((w, i, all): Slab[] => [
-  { u: [-373.1, -372.5], w: [w - 0.28, w + 0.28], y0: -1, h: STV_SLAB_PIER + 1, tone: "towerConcrete" },
-  ...[0.42, 0.62].map((half, k): Slab => ({ u: [-373.1, -372.55], w: [w - half, w + half], y0: STV_SLAB_PIER - 0.5 + k * 0.25, h: 0.25, tone: "towerConcrete" })),
-  ...(i < all.length - 1 ? [{ u: [-374, -373.94] as Span, w: [w, w + 3] as Span, y0: 1.75, h: STV_SLAB_PIER - 1.95, tone: "stvGlass" as const }] : []),
-]);
+// Beside the rock bed each bay is a precast frame with rounded corners round a dark pane, and brown vertical blinds stand behind it.
+const BLINDS: Face = { axis: "u", at: -372.92, out: 1 };
+const FRAME = { sill: 2.1, head: 4.3, post: 0.25, r: 0.4 };
+const frontBox = (w: Span, y0: number, h: number, out = 0): Slab => ({ u: [-373.2, -372.5 + out], w, y0, h, tone: "stvPrecast" });
+const framedBay = (w: number, i: number): Slab[] => {
+  const a = w + FRAME.post, b = w + 3 - FRAME.post, n = 5, dh = FRAME.r / n;
+  return [
+    frontBox([w, w + 3], 0.8, FRAME.sill - 0.8), ...underlit([frontBox([w, w + 3], FRAME.head, STV_SLAB_PIER - FRAME.head)]),
+    ...steps(0, n - 1, n - 1).flatMap((k) => {
+      const reach = FRAME.r - Math.sqrt(FRAME.r ** 2 - (FRAME.r - (k + 0.5) * dh) ** 2);
+      return [FRAME.head - (k + 1) * dh, FRAME.sill + k * dh].flatMap((y) => underlit([frontBox([a, a + reach], y, dh, -0.02), frontBox([b - reach, b], y, dh, -0.02)]));
+    }),
+    quad(BLINDS, [a, b], 0.01, FRAME.sill, FRAME.head - FRAME.sill, "zerfossBronze"),
+    ...steps(a, b, 21).slice(0, 21).flatMap((x, j): Slab[] => (i * 5 + j * 3) % 7 === 1 || (j > 8 + (i % 3) * 3 && j < 12 + (i % 3) * 3 && j % 2) ? []
+      : [quad(BLINDS, [x + 0.008, x + 0.112], 0.03, FRAME.sill + 0.05, FRAME.head - FRAME.sill - 0.1, (["zerfossStone", "zerfossPrecastDeep", "zerfossStone"] as const)[(i + (j >> 2)) % 3]!)]),
+    pane(BLINDS, [a, b], 0.08, FRAME.sill, FRAME.head - FRAME.sill, "garlandInside", 0.18, 0.9),
+    on(BLINDS, [a, b], 0.05, 0.14, FRAME.sill, 0.05, "iron"),
+  ];
+};
+const slabNorth: Slab[] = steps(80.4, 140.4, 20).flatMap((w, i, all): Slab[] => {
+  const framed = w > 116 && w < 137;
+  return [
+    { u: [-373.1, -372.5], w: [w - 0.28, w + 0.28], y0: -1, h: STV_SLAB_PIER + 1, tone: w > 113 ? "stvPrecast" : "towerConcrete" },
+    ...(framed ? framedBay(w, i) : [0.42, 0.62].map((half, k): Slab => ({ u: [-373.1, -372.55], w: [w - half, w + half], y0: STV_SLAB_PIER - 0.5 + k * 0.25, h: 0.25, tone: "towerConcrete" }))),
+    ...(i < all.length - 1 && !framed ? [{ u: [-374, -373.94] as Span, w: [w, w + 3] as Span, y0: 1.75, h: STV_SLAB_PIER - 1.95, tone: "stvGlass" as const }] : []),
+  ];
+});
 
 // Library court and spiral stair. The stair makes one turn down round a concrete drum (OSM 764482809 and 764482810, and the tread angles in the video).
 export const STV_SPIRAL = { u: -350.8, w: 169, inner: 1.1, outer: 2.5, top: 1.5, from: 229, sweep: -289, drum: false, smoothCheek: true, tone: "stvAggregate", treadTone: "stvPrecast" } as const;
 const spiralAt = (r: number, a: number): [number, number] => [STV_SPIRAL.u + r * Math.cos(a * RAD), STV_SPIRAL.w + r * Math.sin(a * RAD)];
-export const STV_BEAMS: FittedBeam[] = steps(0, 1, 20).slice(1).map((t, i): FittedBeam => {
+const spiralRail: FittedBeam[] = steps(0, 1, 20).slice(1).map((t, i): FittedBeam => {
   const at = (f: number): [number, number, number] => [...spiralAt(1.19, STV_SPIRAL.from + 20 + (STV_SPIRAL.sweep - 20) * f), 2.4 - 4.6 * f];
   return { from: at(i / 20), to: at(t), width: 0.06, depth: 0.05, tone: "iron" };
 });
+
+export const STV_BEAMS: FittedBeam[] = [
+  ...spiralRail, ...WEST_BEAMS,
+  // Carved leaves over the column at the turn into the pocket court and over the two beside the lecture hall doors.
+  ...leafSprig(WEST_COLUMNS[0]!, -Math.PI / 2, 119.4), ...leafSprig(WEST_COLUMNS[1]!, Math.PI / 2, 119.4), ...leafSprig(WEST_COLUMNS[2]!, -Math.PI / 2, 119.4),
+  ...westAprons,
+];
 
 const LIBRARY_GLASS_Y = -3.1;
 const libraryCourt: Slab[] = [
@@ -262,8 +399,8 @@ const libraryCourt: Slab[] = [
 const planter = (u: number, w: number, g: number): Slab[] => Array.from({ length: 8 }, (_, i): Slab[] => {
   const a = i * 45, du = 0.95 * Math.cos(a * RAD), dw = 0.95 * Math.sin(a * RAD);
   return [
-    { u: [u + du - 0.15, u + du + 0.15], w: [w + dw - 0.42, w + dw + 0.42], y0: g - 0.3, h: 0.8, turn: a, tone: "brick" },
-    { u: [u + du - 0.2, u + du + 0.2], w: [w + dw - 0.45, w + dw + 0.45], y0: g + 0.5, h: 0.16, turn: a, tone: "stvPrecast" },
+    brickBlock([u + du - 0.13, u + du + 0.13], [w + dw - 0.45, w + dw + 0.45], g - 0.3, 0.76, a),
+    { u: [u + du - 0.26, u + du + 0.2], w: [w + dw - 0.49, w + dw + 0.49], y0: g + 0.46, h: 0.2, turn: a, tone: "limestone" },
   ];
 }).flat();
 /** Slatted picnic table with two benches on black legs. */
@@ -291,24 +428,26 @@ const stringAt = ({ from, to }: (typeof STRINGS)[number], t: number): [number, n
 export const STV_LIGHT_WIRES: FittedBeam[] = STRINGS.flatMap((s) => steps(0, 1, 10).slice(1).map((t, i): FittedBeam => ({ from: stringAt(s, i / 10), to: stringAt(s, t), width: 0.02, depth: 0.02, tone: "iron" })));
 
 const plaza: Slab[] = [
+  ...PLAZA_WALL,
   ...STRINGS.flatMap((s): Slab[] => [
     { u: [s.to[0] - 0.06, s.to[0] + 0.06], w: [s.to[1] - 0.06, s.to[1] + 0.06], y0: 0.6, h: 4.85, tone: "iron" },
     ...steps(0.04, 0.96, 18).map((t): Slab => { const [u, w, y] = stringAt(s, t); return { u: [u - 0.06, u + 0.06], w: [w - 0.06, w + 0.06], y0: y - 0.17, h: 0.13, tone: "festoon" }; }),
   ]),
-  ...planter(-346, 111.4, 1.5),
+  ...planter(-346, 111.4, 1.64),
+  { u: [-346.8, -345.2], w: [110.6, 112.2], y0: 1.35, h: 0.72, tone: "mulch" },
   ...steps(-344, -335.5, 6).flatMap((u) => bikePost(u, 111.6, 1.55, "u")),
   ...picnic(-349.5, 92.5, 1.2, 25),
   ...picnic(-354.5, 94.5, 1.25, 70),
   ...lamp(-341.6, 108.6, 1.5),
-  ...lamp(-340.4, 89.4, 1),
+  ...lamp(-340.45, 93.1, 1.1),
 ];
 /** Metal cafe tables on the plaza: grid position and paving height. */
 export const STV_TABLES = ([[-346.5, 97.5, 1.2], [-347.8, 103.4, 1.35], [-353.5, 104.6, 1.4], [-359, 101.5, 1.45], [-345.2, 94.6, 1.15]] as const)
   .map(([u, w, y]) => ({ u, w, y, tone: "white" as const, cafe: true as const }));
 
 export const STV_CHEM_SLABS: Slab[] = [
-  ...chemWest, ...chemCourt, ...chemEast, ...chemNorth, ...slabNorth, ...libraryCourt, ...plaza,
-  ...lamp(-345.6, 158.5, 1.5), ...lamp(-333.4, 158.6, 1.5), ...lamp(-366, 158.4, 1.5),
+  ...chemWest, ...chemCourt, ...EAST_LOBBY, ...chemNorth, ...slabNorth, ...libraryCourt, ...plaza,
+  ...lamp(-345.6, 158.5, 1.5), ...lamp(-333.4, 158.6, 1.5),
   // Walk past Mathematics: lamps, a drain grate and the bike posts.
   ...lamp(-326.6, 143.2, 1.5), ...lamp(-326.6, 126.5, 1.4),
   { u: [-328, -326.8], w: [139.4, 141.6], y0: 1.2, h: 0.55, tone: "stvPrecast" },
@@ -334,7 +473,7 @@ export const STV_PAVEMENTS: Pavement[] = [
   { points: [[-333, 121.5], [-325.6, 118], [-325.6, 147], [-326.4, 150.4], [-328, 150.4], [-328, 146], [-330.8, 145], [-328.2, 140.5], [-328.4, 137], [-329.2, 133.5], [-330.2, 130], [-330.9, 126.5], [-331.2, 123]], tone: "mulch" },
   { points: [[-328.4, 150.4], [-326.4, 150.4], [-327.6, 153], [-328.2, 154.6], [-332.4, 154.6], [-332.4, 153.2], [-328.4, 153.2]], y: 1.52, tone: "mulch" }, // corner bed by the tan tower
   // Ivy strip between the walk and the court railing, open at the bridge, and the bed before Mathematics.
-  { points: rect([-371, -352.9], [157.8, 159.2]), y: DECK, tone: "ivy" },
+  { points: rect([-362.3, -352.9], [157.8, 159.2]), y: DECK, tone: "ivy" },
   { points: rect([-352.9, -348.7], [157.8, 159.2]), y: DECK, tone: "paving" },
   { points: rect([-348.7, -338], [157.8, 159.2]), y: DECK, tone: "ivy" },
   { points: rect([-344.3, -338], [159.2, 160.7]), y: DECK, tone: "ivy" },
@@ -342,14 +481,15 @@ export const STV_PAVEMENTS: Pavement[] = [
   { points: [[-352.4, 159.2], [-349.25, 159.2], [-349.25, 166.4], [-350.1, 168], [-351.4, 168.1], [-352.35, 167]], y: DECK, tone: "plaza" }, // bridge floor
   // Red brick terrace before Mathematics.
   { points: [[-338, 161.4], [-329, 161.4], [-329, 157.8], [-319.5, 157.8], [-319.5, 170.6], [-305, 170.6], [-305, 180.6], [-338, 180.6]], y: DECK, tone: "redBrick" },
-  { points: rect([-388, -371], [157.8, 159]), y: DECK, tone: "redBrick" },
+  { points: rect([-388, -372.5], [152.57, 154.6]), y: DECK, tone: "paving" },
+  { points: rect([-372.5, -360.3], [153.3, 154.6]), y: DECK, tone: "paving" },
   // From the foot of the spiral round to the underpass, across the lawn.
   { points: [...steps(-85, 88, 12).map((a) => spiralAt(4.1, a)), ...steps(88, -85, 12).map((a) => spiralAt(2.68, a))], tone: "paving" },
   { points: rect([-352.3, -349.9], [171.7, 181]), tone: "paving" },
-  // Pocket court: the walk to the Chemistry doors with its brick strip.
-  { points: [[-366.6, 116.8], [-360.4, 116.8], [-360.4, 137], [-368, 137], [-368, 131], [-366.6, 129.5]], tone: "paving" },
-  { points: rect([-372.3, -366.6], [118.6, 129.5]), tone: "mulch" },
-  { points: [[-366.6, 129.5], [-368, 131], [-368, 137], [-372.3, 137], [-372.3, 129.5]], tone: "mulch" },
+  ...POCKET_PAVING, ...PLAZA_BEDS,
+  // Mulch circles around the two plaza trees stand just above the paving.
+  { points: ring(-352, 99, 1.65, 14), tone: "pineStraw", raise: [0.13, 0.13] },
+  { points: ring(-357, 105, 1.4, 14), tone: "pineStraw", raise: [0.13, 0.13] },
   // Brick and aggregate under the west overhang, joining the plaza.
   { points: rect([-360.2, -353], [116.9, 120.8]), y: 1.6, tone: "redBrick" },
   { points: rect([-353, -348], [116.9, 119.6]), y: 1.6, tone: "paving" }, // aggregate panel before the lecture hall doors

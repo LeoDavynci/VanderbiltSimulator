@@ -199,7 +199,7 @@ export interface RockShape {
   dents?: [number, number, number, number, number][]; stains?: [number, number, number, number][];
   ledge?: [number, number]; // bedding courses over the height, and how far each sets back
 }
-export interface Boulder { u: number; w: number; size: [number, number, number]; turn?: number; kind: "granite" | "karst" | "dark" | "sandstone" | "limestone" | "slab" | GardenStoneKind; seed: number; y?: number; shape?: RockShape }
+export interface Boulder { u: number; w: number; size: [number, number, number]; turn?: number; kind: "granite" | "karst" | "dark" | "sandstone" | "limestone" | "slab" | "cobbleMoss" | "cobbleBrown" | "cobbleGrey" | GardenStoneKind; seed: number; y?: number; shape?: RockShape }
 // Grass tuft (opt-in, Garland rock garden): base centre in the grid frame, tip height and spread in meters, dry for straw colour.
 export interface Tuft { u: number; w: number; h: number; r: number; seed: number; dry?: boolean }
 // Garden planting (opt-in, Garland rock garden), drawn by src/world/gardenPlants.ts with looks from CONFIG.gardenPlants. A plant stands at
