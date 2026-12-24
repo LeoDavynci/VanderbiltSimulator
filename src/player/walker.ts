@@ -1563,7 +1563,7 @@ export class Walker implements System {
 
   /** Motion summary for sound: horizontal and total speed, whether feet are down, swinging, the bike, scooter or onewheel under us, and a counter that ticks each time a web is fired. */
   get motion(): { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; wheels: RideKind | null; shots: number } {
-    return { hs: Math.hypot(this.vx, this.vz), speed: Math.hypot(this.vx, this.vy, this.vz), grounded: this.grounded && !this.swimDepth, swinging: this.swinging, riding: !!this.ride, wheels: this.ridingTwoWheeler ? kindOf(this.rideModel) : null, shots: this.shots };
+    return { hs: Math.hypot(this.vx, this.vz), speed: Math.hypot(this.vx, this.vy, this.vz), grounded: this.grounded && !this.swimDepth, swinging: this.swinging, riding: !!this.ride, wheels: this.ridingTwoWheeler && !this.ride?.kick ? kindOf(this.rideModel) : null, shots: this.shots };
   }
 
   /** What other players need to draw us: facing, speeds and the flags the pose depends on. ride: a RideCode (src/net/protocol.ts). */
