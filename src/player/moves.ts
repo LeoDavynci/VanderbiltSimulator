@@ -38,11 +38,15 @@ export const wallRight = (nx: number, nz: number): { x: number; z: number } => (
 /** Slide speed: current speed plus boost, never below the minimum that starts a slide. */
 export const slideSpeed = (speed: number): number => (speed >= M.slideMinSpeed ? speed + M.slideBoost : 0);
 
-export interface RideSpec { maxSpeed: number; accel: number; brake: number; turnRate: number; drag: number; hopHeight: number; reverse?: number; stallMin?: number; radius?: number; camDistance?: number; seated?: boolean }
+export interface RideSpec { maxSpeed: number; accel: number; brake: number; turnRate: number; drag: number; hopHeight: number; reverse?: number; stallMin?: number; radius?: number; camDistance?: number; seated?: boolean; carve?: number; leanAngle?: number; tip?: number }
 
 /** Forward speed of a ride. throttle +1 pushes, -1 brakes (then backs up if the ride can), 0 coasts. */
 export function rideSpeed(speed: number, throttle: number, spec: RideSpec, dt: number): number {
-  if (speed < 0) return throttle < 0 ? Math.max(speed - spec.accel * dt, -(spec.reverse ?? 0)) : Math.min(speed + (throttle > 0 ? spec.brake : spec.drag) * dt, 0);
+  if (speed < 0 && throttle > 0) { // stop rolling back, then pull away with the time left: stopping at 0 left it stuck on a hill, which pulls it back again
+    const left = dt + speed / spec.brake;
+    return left > 0 ? spec.accel * left : speed + spec.brake * dt;
+  }
+  if (speed < 0) return throttle < 0 ? Math.max(speed - spec.accel * dt, -(spec.reverse ?? 0)) : Math.min(speed + spec.drag * dt, 0);
   if (throttle < 0 && speed === 0 && spec.reverse) return -spec.accel * dt;
   if (throttle > 0) return Math.min(speed + spec.accel * dt, Math.max(spec.maxSpeed, speed - spec.drag * dt)); // faster than that only downhill, and it eases off
   const decel = throttle < 0 ? spec.brake : spec.drag;

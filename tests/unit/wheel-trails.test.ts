@@ -19,6 +19,8 @@ describe("wheel contacts", () => {
     wheelContacts("scooter", 0, 0, Math.PI / 2, out); // facing east
     expect(out[0]).toBeCloseTo(CONFIG.rideModel.scooter.frontZ); expect(out[1]).toBeCloseTo(0);
     expect(out[2]).toBeCloseTo(CONFIG.rideModel.scooter.rearZ);
+    expect(wheelContacts("onewheel", 3, 4, 1, out)).toBe(1); // one wheel, right under the rider
+    expect(out.slice(0, 2)).toEqual([3, 4]);
   });
 
   it("puts a car's four wheels at the corners around the body middle, front pair first", () => {

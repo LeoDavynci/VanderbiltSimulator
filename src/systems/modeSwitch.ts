@@ -48,7 +48,7 @@ export class ModeSwitch implements System {
   private lock(id: ModeId | "meteor"): string {
     if (id === "walk") return "";
     if (this.walker.onFootOnly) return "Not during a game";
-    return this.racing() && id !== "bike" && id !== "scooter" ? "Not during a speed run" : "";
+    return this.racing() && id !== "bike" && id !== "scooter" && id !== "onewheel" ? "Not during a speed run" : "";
   }
 
   private current(): ModeId {

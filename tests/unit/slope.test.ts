@@ -52,6 +52,14 @@ describe("hills", () => {
     expect(drive({ ...coast, throttle: 1, hill: hillPull(H.maxGrade) }, 2).vLong).toBeGreaterThan(2);
   });
 
+  it("lets every ride pull away uphill after rolling back a little, on the steepest hill there is", () => {
+    for (const spec of [CONFIG.bike, CONFIG.scooter, CONFIG.onewheel]) {
+      let v = -0.01;
+      for (let i = 0; i < 120; i++) v = rideSpeed(v, 1, spec, 1 / 60) - CONFIG.hills.climbCap / 60;
+      expect(v).toBeGreaterThan(0.5);
+    }
+  });
+
   it("lets a bike keep the speed a hill gave it instead of snapping to its top speed", () => {
     const bike = CONFIG.bike;
     expect(rideSpeed(bike.maxSpeed + 5, 1, bike, 0.1)).toBeGreaterThan(bike.maxSpeed + 4);

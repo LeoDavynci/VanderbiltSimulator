@@ -16,6 +16,7 @@ describe("key hints", () => {
   it("shows the right keys for each place", () => {
     expect(text({ ride: 3 })).toContain("Honk");
     expect(text({ ride: 1 })).not.toContain("Honk");
+    expect(text({ ride: 4 })).toContain("carve"); expect(text({ ride: 4 })).not.toContain("Slap"); // no swings from a onewheel
     expect(text({ indoors: true })).not.toContain("Drone");
     expect(text({ heli: "pilot" })).toContain("Climb out");
     expect(text({ drone: true })).toContain("Esc Land the drone");

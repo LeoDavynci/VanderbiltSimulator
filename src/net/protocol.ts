@@ -8,6 +8,7 @@ import { cleanAgo, cleanSport, type SportEvent } from "./sports";
 import { RACE_MAX_SEC, RACE_MIN_SEC, type RaceTime } from "./race";
 import { MOUNTED_KICK, MOUNTED_STRIKES, type MountedStrike } from "../player/mountedStrike";
 import { EMOTES, type Emote } from "../player/emotes";
+import { BIKES } from "../player/rideFit";
 import { WEATHER_KINDS, type WeatherKind } from "../world/weatherKinds";
 import { heliIndex, type HeliPose, type HeliState } from "./heli";
 // Wire format shared by the game and the multiplayer server. No engine imports. Units are meters and seconds.
@@ -25,14 +26,16 @@ const ACTION_BYTES = 2; // seat height in centimeters, then an animation code (z
 const FIRST_EMOTES = 4;
 const SQUIRREL_ACTION = FIRST_EMOTES + MOUNTED_STRIKES.length, SQUIRREL_CODES = 64;
 const FSAE_ACTION = SQUIRREL_ACTION + SQUIRREL_CODES; // a car pose whose car is the one Formula SAE car
+const BIKE_ACTION = 240; // a bike other than the city bike: this plus its place in BIKES (src/player/rideFit.ts). At the top, so new emotes do not reach it for a long time
 const emoteAction = (i: number): number => (i < FIRST_EMOTES ? i : FSAE_ACTION + 1 + i - FIRST_EMOTES);
 const emoteOf = (action: number): Emote | undefined =>
   action < FIRST_EMOTES ? EMOTES[action] : action > FSAE_ACTION ? EMOTES[FIRST_EMOTES + action - FSAE_ACTION - 1] : undefined;
 const poseSize = (bytes: number): boolean =>
   bytes === POSE_BYTES || bytes === WEB_BYTES || bytes === POSE_BYTES + ACTION_BYTES || bytes === WEB_BYTES + ACTION_BYTES;
 
-/** 0 on foot, 1 scooter, 2 bike, 3 car. */
-export type RideCode = 0 | 1 | 2 | 3;
+/** 0 on foot, 1 scooter, 2 bike, 3 car, 4 onewheel. Only two bits are free for it in a pose, so a onewheel goes out as a scooter with the slide
+ * bit set, which means nothing on a scooter: the relay and older clients take it for a plain scooter. */
+export type RideCode = 0 | 1 | 2 | 3 | 4;
 export interface NetPose {
   x: number; y: number; z: number; yaw: number; // feet position and facing
   speed: number; vy: number; // horizontal speed, vertical speed
@@ -46,6 +49,7 @@ export interface NetPose {
   skid?: NetSkid; // in a car: which axles are sliding, for skid marks and smoke
   squirrelBuild?: number; // playing as a squirrel: which build (SQUIRREL_BUILDS index)
   climb?: boolean; // a squirrel clinging to a trunk or wall
+  bikeModel?: number; // on a bike: which one (BIKES index), absent for the city bike
   fsae?: boolean; // in a car, and it is the FSAE car
   drone?: NetDrone; // flying a drone: where it is. The pose above is the pilot's parked body
 }
@@ -79,12 +83,13 @@ export function encodePose(p: NetPose): ArrayBuffer {
   const roll = p.roll ?? null, d = p.drone, drone = !p.web && roll === null && d && [d.x, d.y, d.z, d.yaw].every(Number.isFinite) ? d : null;
   const base = p.web || roll !== null || drone ? WEB_BYTES : POSE_BYTES;
   const squirrel = p.squirrel && p.squirrelBuild !== undefined ? clamp(Math.round(p.squirrelBuild), 0, SQUIRREL_CODES / 2 - 1) * 2 + +!!p.climb : -1;
-  const fsae = p.ride === 3 && !!p.fsae;
-  const b = new DataView(new ArrayBuffer(base + (p.seatHeight || p.emote || p.mountedStrike || squirrel >= 0 || fsae ? ACTION_BYTES : 0)));
+  const fsae = p.ride === 3 && !!p.fsae, bike = p.ride === 2 ? p.bikeModel ?? 0 : 0;
+  const b = new DataView(new ArrayBuffer(base + (p.seatHeight || p.emote || p.mountedStrike || squirrel >= 0 || fsae || bike ? ACTION_BYTES : 0)));
   if (p.seatHeight) b.setUint8(base, Math.round(clamp(p.seatHeight * 100, 1, 255)));
   if (squirrel >= 0) b.setUint8(base + 1, SQUIRREL_ACTION + squirrel + 1);
   else if (fsae) b.setUint8(base + 1, FSAE_ACTION + 1);
   else if (p.mountedStrike) b.setUint8(base + 1, FIRST_EMOTES + MOUNTED_STRIKES.indexOf(p.mountedStrike) + 1);
+  else if (bike) b.setUint8(base + 1, BIKE_ACTION + bike + 1); // a strike takes the byte for a moment: receivers keep the bike they last saw
   else if (p.emote) b.setUint8(base + 1, emoteAction(EMOTES.indexOf(p.emote)) + 1);
   if (base === WEB_BYTES) {
     const w = p.web, extra = roll !== null ? roll | 4 : w?.zip ? ZIP_BITS[w.zip] : 0;
@@ -101,8 +106,8 @@ export function encodePose(p: NetPose): ArrayBuffer {
   b.setFloat32(1, p.x); b.setFloat32(5, p.y); b.setFloat32(9, p.z); b.setFloat32(13, p.yaw);
   b.setUint8(17, Math.round(clamp(p.speed, 0, 31.9) * SPEED_SCALE));
   b.setInt8(18, Math.round(clamp(p.vy, -31, 31) * VY_SCALE));
-  const car = p.ride === 3, slide = car ? !!p.skid?.rear : p.slide, glide = car ? !!p.skid?.front : p.glide;
-  b.setUint8(19, +p.grounded | (+slide << 1) | (+glide << 2) | (+p.squirrel << 3) | (p.ride << 4) | (+p.down << 6) | (+p.punch << 7));
+  const car = p.ride === 3, slide = car ? !!p.skid?.rear : p.ride === 4 || (p.ride !== 1 && p.slide), glide = car ? !!p.skid?.front : p.glide;
+  b.setUint8(19, +p.grounded | (+slide << 1) | (+glide << 2) | (+p.squirrel << 3) | ((p.ride === 4 ? 1 : p.ride) << 4) | (+p.down << 6) | (+p.punch << 7));
   return b.buffer;
 }
 
@@ -116,6 +121,7 @@ function readPose(b: DataView, at: number): NetPose | null {
     grounded: !!(f & 1), slide: !!(f & 2), glide: !!(f & 4), squirrel: !!(f & 8), ride: ((f >> 4) & 3) as RideCode, down: !!(f & 64), punch: !!(f & 128),
   };
   if (p.ride === 3) { p.skid = { front: p.glide, rear: p.slide }; p.slide = p.glide = false; }
+  if (p.ride === 1 && p.slide) { p.ride = 4; p.slide = false; }
   const bytes = b.byteLength - at;
   const base = bytes >= WEB_BYTES ? WEB_BYTES : POSE_BYTES;
   if (bytes === base + ACTION_BYTES) {
@@ -129,6 +135,7 @@ function readPose(b: DataView, at: number): NetPose | null {
     const sq = action - SQUIRREL_ACTION;
     if (p.squirrel && sq >= 0 && sq < SQUIRREL_CODES) { p.squirrelBuild = sq >> 1; p.climb = !!(sq & 1); }
     if (p.ride === 3 && action === FSAE_ACTION) p.fsae = true;
+    if (p.ride === 2 && action > BIKE_ACTION && action < BIKE_ACTION + BIKES.length) p.bikeModel = action - BIKE_ACTION;
   }
   if (base === WEB_BYTES) {
     const w = b.getUint8(at + 20), mode = w & 3, rolling = !!(w & 64), low = (w >> 4) & 3;
