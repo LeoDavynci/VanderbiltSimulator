@@ -35,8 +35,8 @@ export function engineBlend(hz: number, from: number, to: number): { idle: numbe
   return { idle: Math.cos(a), rev: Math.sin(a) };
 }
 
-export interface SurfacePath { kind: string; width: number; points: readonly (readonly [number, number])[]; area?: boolean }
-export type Surface = "grass" | "hard";
+export interface SurfacePath { brick?: true; pavers?: true; aggregate?: true; kind: string; width: number; points: readonly (readonly [number, number])[]; area?: boolean }
+export type Surface = "grass" | "concrete" | "brick" | "gravel" | "wood" | "tile" | "carpet" | "snow";
 
 const segDist = (px: number, pz: number, a: readonly [number, number], b: readonly [number, number]): number => {
   const ex = b[0] - a[0], ez = b[1] - a[1], l2 = ex * ex + ez * ez;
@@ -52,23 +52,36 @@ const inPolygon = (px: number, pz: number, ring: readonly (readonly [number, num
   return inside;
 };
 
-/** What the ground is made of at a point: paved (sidewalks, roads, steps, plazas) or grass everywhere else. */
+/** Floor materials (world/surfaces.ts) that do not sound like tile. */
+const FLOORS: Readonly<Record<string, Surface>> = { planks: "wood", wood: "wood", carpet: "carpet", brick: "brick", concrete: "concrete" };
+
+/** What a footstep lands on. floor: the material of the room's floor, indoors. raised: standing on something built, such as a porch or a roof, not on the ground. */
+export function stepSurface(at: { indoors: boolean; floor: string | null; snow: boolean; raised: boolean }, ground: Surface): Surface {
+  if (at.indoors) return FLOORS[at.floor ?? ""] ?? "tile";
+  return at.snow ? "snow" : at.raised ? "concrete" : ground;
+}
+
+/** What the ground is made of at a point: brick, pebbles or concrete where it is paved (sidewalks, roads, steps, plazas), grass everywhere else. */
 export class SurfaceMap {
-  private readonly items: { p: SurfacePath; half: number; minX: number; maxX: number; minZ: number; maxZ: number }[] = [];
+  private readonly items: { p: SurfacePath; made: Surface; half: number; minX: number; maxX: number; minZ: number; maxZ: number }[] = [];
 
   constructor(paths: readonly SurfacePath[], edge: number) {
     for (const p of paths) {
-      if (p.kind === "lawn" || p.points.length < 2) continue;
+      if (p.kind === "lawn" || p.kind === "water" || p.points.length < 2) continue;
       const half = p.area ? 0 : Math.max(p.width / 2, 1) + edge, xs = p.points.map((q) => q[0]), zs = p.points.map((q) => q[1]);
-      this.items.push({ p, half, minX: Math.min(...xs) - half, maxX: Math.max(...xs) + half, minZ: Math.min(...zs) - half, maxZ: Math.max(...zs) + half });
+      this.items.push({ p, made: p.brick || p.pavers ? "brick" : p.aggregate ? "gravel" : "concrete", half, minX: Math.min(...xs) - half, maxX: Math.max(...xs) + half, minZ: Math.min(...zs) - half, maxZ: Math.max(...zs) + half });
     }
   }
 
   at(x: number, z: number): Surface {
+    let found: Surface = "grass";
     for (const it of this.items) {
       if (x < it.minX || x > it.maxX || z < it.minZ || z > it.maxZ) continue;
-      if (it.p.area ? inPolygon(x, z, it.p.points) : it.p.points.some((a, i) => i > 0 && segDist(x, z, it.p.points[i - 1]!, a) <= it.half)) return "hard";
+      if (it.p.area ? inPolygon(x, z, it.p.points) : it.p.points.some((a, i) => i > 0 && segDist(x, z, it.p.points[i - 1]!, a) <= it.half)) {
+        if (it.made !== "concrete") return it.made; // laid over the plain paving it crosses
+        found = it.made;
+      }
     }
-    return "grass";
+    return found;
   }
 }

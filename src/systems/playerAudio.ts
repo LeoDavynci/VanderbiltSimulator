@@ -7,8 +7,9 @@ import { loadBanks, loopTake, playTake, takes, type Banks } from "../core/record
 import type { System } from "../core/game";
 import type { Colliders } from "../props/colliders";
 import { speechBeats, type Speech } from "./voiceMath";
-import { airGain, earGain, engineBlend, engineTone, rustleGain, smooth, stepInterval, SurfaceMap, tireSqueal, type SurfacePath } from "./playerAudioMath";
+import { airGain, earGain, engineBlend, engineTone, rustleGain, smooth, stepInterval, stepSurface, SurfaceMap, tireSqueal } from "./playerAudioMath";
 import type { CarState } from "../vehicles/carPhysics";
+import { fittedTerracePaths, type PathJson } from "../world/paths";
 
 const K = CONFIG.audio;
 const FILES = {
@@ -21,12 +22,16 @@ const FILES = {
   air: ["air.ogg"],
   honk: takes("honk", 3), punch: takes("punch", 4), slap: takes("slap", 4), volley: takes("volley", 3),
 } as const;
+const FLOOR_FILES = { brick: takes("brick", 6), gravel: takes("gravel", 6), wood: takes("wood", 6), tile: takes("tile", 6), carpet: takes("carpet", 6), snow: takes("snow", 6), wet: takes("wet", 6) } as const; // fetched once play has sound; until then these floors sound like pavement
 const CAR_FILES = { idle: ["engine-idle.ogg"], rev: ["engine-rev.ogg"], tires: ["tires.ogg"], crash: takes("crash", 3), scrape: takes("scrape", 4) } as const; // fetched the first time you drive
 const METEOR_FILES = { rumble: ["rumble.ogg"], boom: ["boom.ogg"] } as const; // fetched when one is first on its way
-type Bank = keyof typeof FILES | keyof typeof CAR_FILES | keyof typeof METEOR_FILES;
+type Bank = keyof typeof FILES | keyof typeof FLOOR_FILES | keyof typeof CAR_FILES | keyof typeof METEOR_FILES;
 type Bus = "steps" | "web" | "impacts" | "horns" | "voices";
 const BUSES: readonly Bus[] = ["steps", "web", "impacts", "horns", "voices"];
-const BANK_BUS: Partial<Record<Bank, Bus>> = { stoneL: "steps", stoneR: "steps", stepL: "steps", stepR: "steps", rustle: "steps", thwip: "web", air: "web", honk: "horns", idle: "horns", rev: "horns" }; // the rest are impacts
+const BANK_BUS: Partial<Record<Bank, Bus>> = { stoneL: "steps", stoneR: "steps", stepL: "steps", stepR: "steps", rustle: "steps", brick: "steps", gravel: "steps", wood: "steps", tile: "steps", carpet: "steps", snow: "steps", wet: "steps", thwip: "web", air: "web", honk: "horns", idle: "horns", rev: "horns" }; // the rest are impacts
+/** What is underfoot besides the map of paths. floor: the room floor's material. lift: meters the feet are over the ground. wet: 0 to 1. */
+export interface Footing { floor: string | null; lift: number; snow: boolean; wet: number }
+const TENNIS = /^way\/10110408(3[6-9]|4[0-5])$/; // taken off the paths for the fitted courts, still hard
 interface Motion { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; shots: number }
 /** A sound that never stops, only fades and changes pitch: a recorded loop or one made in code. pitch is set to Hz / hz. */
 interface Tone { gain: GainNode; pitch: AudioParam; hz: number; level: number }
@@ -79,7 +84,7 @@ export function scheduleVoice(out: AudioNode, line: Speech, gain: number, signal
   return start;
 }
 
-/** Recorded sound effects (see CREDITS.md): footsteps that change between grass and pavement, web thwip, wind rush in the air, rustling leaves near trees, punches, the car and meteors.
+/** Recorded sound effects (see CREDITS.md): footsteps that change with what is underfoot, web thwip, wind rush in the air, rustling leaves near trees, punches, the car and meteors.
  * Voices are made in code, and so is a stand-in for each hit, car and meteor sound whose file does not load. */
 export class PlayerAudio implements System {
   readonly runWhenPaused = true;
@@ -106,7 +111,7 @@ export class PlayerAudio implements System {
   private left = false;
   private surface: SurfaceMap | null = null;
 
-  constructor(events: EventBus, volume: number, mix: Mix | undefined, private motion: () => Motion, private pos: () => { x: number; y: number; z: number }, private colliders: Colliders, private indoors: () => boolean, private car: () => Readonly<CarState> | null = () => null) {
+  constructor(events: EventBus, volume: number, mix: Mix | undefined, private motion: () => Motion, private pos: () => { x: number; y: number; z: number }, private colliders: Colliders, private indoors: () => boolean, private car: () => Readonly<CarState> | null = () => null, private footing: () => Footing = () => ({ floor: null, lift: 0, snow: false, wet: 0 })) {
     this.volume = volume;
     this.mix = mix;
     events.on("settingsChanged", (s) => { this.volume = s.volume; this.mix = s.mix; this.setMaster(); });
@@ -158,7 +163,11 @@ export class PlayerAudio implements System {
     }
     const len = Math.ceil(ctx.sampleRate * 0.5), data = (this.noise = ctx.createBuffer(1, len, ctx.sampleRate)).getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-    try { this.surface = new SurfaceMap(await worldJson<SurfacePath[]>("paths.json"), K.step.hardEdge); } catch { /* no paths: everything is grass */ }
+    try { 
+      const paths = await worldJson<PathJson[]>("paths.json");
+      this.surface = new SurfaceMap(paths.flatMap((p) => { const as = fittedTerracePaths(p); return as.length || (p.kind === "plaza" && !TENNIS.test(p.id)) ? as : [p]; }), K.step.hardEdge); // steps built as models are still paved, fields are turf
+     } catch { /* no paths: everything is grass */ }
+    void loadBanks(ctx, FLOOR_FILES, this.banks);
     this.ctx = ctx; // update() starts once everything is decoded
     this.setMaster();
     if (!this.paused && this.focused) void ctx.resume();
@@ -313,8 +322,12 @@ export class PlayerAudio implements System {
     this.stepT += dt;
     if (this.stepT >= every) {
       this.stepT = 0; this.left = !this.left;
-      const p = this.pos(), hard = this.indoors() || this.surface?.at(p.x, p.z) === "hard";
-      this.play(hard ? (this.left ? "stoneL" : "stoneR") : this.left ? "stepL" : "stepR", running ? K.step.runGain : K.step.gain, running ? 1.15 : 1);
+      const p = this.pos(), S = K.step, f = this.footing(), indoors = this.indoors();
+      const on = stepSurface({ indoors, floor: f.floor, snow: f.snow, raised: f.lift > S.raisedM }, this.surface?.at(p.x, p.z) ?? "grass");
+      const gain = running ? S.runGain : S.gain, rate = running ? 1.15 : 1, stone = this.left ? "stoneL" : "stoneR";
+      if (on === "grass") this.play(this.left ? "stepL" : "stepR", gain * S.loud.grass, rate);
+      else if (on === "concrete" || !this.play(on, gain * S.loud[on], rate)) this.play(stone, gain * S.loud.concrete, rate);
+      if (!indoors && on !== "snow" && f.wet > S.wetMin) this.play("wet", gain * S.wet * f.wet, rate);
     } else if (!Number.isFinite(every)) this.stepT = 0.05;
     // Web shot.
     if (m.shots !== this.lastShots) { this.lastShots = m.shots; this.play("thwip", K.thwip.gain); }
@@ -326,7 +339,7 @@ export class PlayerAudio implements System {
     // Leaves: random rustles near trees, louder the closer the trunk.
     const p = this.pos(), near = rustleGain(this.colliders.nearestTree(p.x, p.z, K.rustle.range), K.rustle.range);
     this.rustleT -= dt;
-    if (near > 0.05 && this.rustleT <= 0) {
+    if (near > 0.05 && this.rustleT <= 0 && !this.indoors()) {
       this.rustleT = K.rustle.minGapSec + Math.random() * (K.rustle.maxGapSec - K.rustle.minGapSec);
       this.play("rustle", near * K.rustle.gain, 0.9 + Math.random() * 0.2);
     }

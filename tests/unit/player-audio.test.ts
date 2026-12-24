@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Colliders } from "../../src/props/colliders";
-import { airGain, earGain, engineTone, rustleGain, stepInterval, SurfaceMap, tireSqueal } from "../../src/systems/playerAudioMath";
+import { airGain, earGain, engineTone, rustleGain, stepInterval, stepSurface, SurfaceMap, tireSqueal } from "../../src/systems/playerAudioMath";
 
 describe("player audio math", () => {
   it("steps faster when running and not at all when standing", () => {
@@ -40,12 +40,28 @@ describe("SurfaceMap", () => {
     { kind: "sidewalk", width: 3, points: [[0, 0], [10, 0]] },
     { kind: "plaza", width: 0, area: true, points: [[20, 20], [30, 20], [30, 30], [20, 30]] },
     { kind: "lawn", width: 0, area: true, points: [[-50, -50], [50, -50], [50, 50], [-50, 50]] },
+    { kind: "sidewalk", width: 3, brick: true, points: [[5, -10], [5, 10]] },
+    { kind: "sidewalk", width: 3, aggregate: true, points: [[-30, 0], [-20, 0]] },
+    { kind: "water", width: 0, area: true, points: [[60, 60], [70, 60], [70, 70], [60, 70]] },
   ], 0.4);
   it("is paved on a walk or plaza and grass elsewhere, lawn included", () => {
-    expect(map.at(5, 1)).toBe("hard");
-    expect(map.at(25, 25)).toBe("hard");
-    expect(map.at(5, 5)).toBe("grass");
+    expect(map.at(1, 1)).toBe("concrete");
+    expect(map.at(25, 25)).toBe("concrete");
+    expect(map.at(5, 0)).toBe("brick"); // the brick walk wins where they cross
+    expect(map.at(-25, 0)).toBe("gravel");
+    expect(map.at(65, 65)).toBe("grass");
+    expect(map.at(1, 5)).toBe("grass");
     expect(map.at(40, 40)).toBe("grass");
+  });
+
+  it("picks the footstep from the room floor, snow, or the ground", () => {
+    const out = { indoors: false, floor: null, snow: false, raised: false };
+    expect(stepSurface({ ...out, indoors: true, floor: "planks", snow: true }, "grass")).toBe("wood");
+    expect(stepSurface({ ...out, indoors: true, floor: "carpet" }, "grass")).toBe("carpet");
+    expect(stepSurface({ ...out, indoors: true }, "grass")).toBe("tile");
+    expect(stepSurface({ ...out, snow: true }, "brick")).toBe("snow");
+    expect(stepSurface({ ...out, raised: true }, "grass")).toBe("concrete");
+    expect(stepSurface(out, "gravel")).toBe("gravel");
   });
 
   it("computes tire squeal and engine tone from skid, speed and rpm", () => {
