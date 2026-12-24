@@ -1,4 +1,4 @@
-import { immersion } from "../../shared/villagePool";
+import { swimAt } from "../world/lake";
 import type { MountedAction } from "../player/mountedStrike";
 import { EmoteRelease, type PlayingEmote } from "../player/emotes";
 import { Color3, LinesMesh, Mesh, MeshBuilder, Vector3, type InstancedMesh, type Scene, TransformNode } from "@babylonjs/core";
@@ -158,7 +158,7 @@ export class RemotePlayer {
       mountedStrike: this.mountedAction,
       emote: this.emoteRelease.track(this.emote, dt),
       seat: fsae ? "racecar" : s.seatHeight ? "chair" : undefined, seatHeight: fsae ? CONFIG.fsae.rider.hipY : s.seatHeight,
-      swim: s.grounded && !s.ride && !s.squirrel ? immersion(s.x, s.y, s.z) : 0,
+      swim: s.grounded && !s.ride && !s.squirrel ? swimAt(s.x, s.y, s.z) : 0,
       mode: "walk", speed: s.speed, grounded: s.grounded, vy: s.vy, slide: s.slide, ride: kind,
       phase: onRide ? this.crank : this.phase, time: this.time, climbT: 0, glide: s.glide,
       stride: strideLen(s.speed), scale: this.avatar.root.scaling.y,

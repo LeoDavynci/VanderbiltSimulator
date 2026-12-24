@@ -99,8 +99,8 @@ export function parkBenches(): { x: number; z: number; yaw: number }[] {
   return out;
 }
 const LAWN_BENCHES: readonly (readonly [number, number, number])[] = [
-  [-1036.5, 283.2, 20], [-1006, 285.5, 10], [-965, 290.2, 10], [-822, 226, 60], [-847.6, 257.4, 40], [-866, 271.6, 30], // lake shore, facing the water
-  [-794.8, 214, 235], [-822.5, 254, 235], [-864.8, 306, 250], [-884, 345, 255], // east shore
+  [-1036.5, 283.2, 20], [-1006, 285.5, 10], [-965, 290.2, 10], [-828.3, 227.6, 90], [-848.4, 256.8, 44], [-870.1, 266.9, 50], // lake shore, facing the water
+  [-789, 218, 227], [-817, 257, 261], [-855.9, 312.1, 244], [-883.5, 345, 272], // east shore
   [-789.4, 143, 90], [-779.4, 100.8, 60], [-753, 66.5, 25], // lawn drive, facing the bandshell
   [-1085.6, 313.2, 325], // Sunken Garden
 ];

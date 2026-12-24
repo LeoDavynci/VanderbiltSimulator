@@ -517,13 +517,24 @@ type Buildings = readonly { id: string; footprint: [number, number][] }[];
 type TreeRoads = readonly (Road & { kind: string; area?: boolean })[];
 const carRoads = (roads: TreeRoads) => roadTest(roads.filter((q) => q.kind === "road" && !q.area));
 
-/** Pure: the trees that get planted, sized to stay out of the walls. Conifers are omitted. Surveyed trees can overhang walls if their trunks are outside the footprint. */
-export function drawnTrees(trees: readonly TreeRecord[], buildings: Buildings, roads: TreeRoads): TreeRecord[] {
+/** Pure: whether the game draws a surveyed or lidar tree at its spot. Conifers are omitted. A surveyed crown can overhang walls if its trunk is outside the footprint. */
+export function treeTest(buildings: Buildings, roads: TreeRoads): (t: TreeRecord) => boolean {
   const footprints = buildings.map((b) => b.footprint), onWalk = greekWalkTest(roads), onRoad = carRoads(roads);
-  const kept = trees.filter((t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !onWalk(t.x, t.z, CONFIG.colliders.trunkMax) && !inTreeClearing(t.x, t.z) && !inParkClearing(t.x, t.z) && !onCommonsPaving(t.x, t.z) && !onRoad(t.x, t.z, CONFIG.colliders.trunkMax)
+  return (t) => inPlayZone(t.x, t.z) && treeSpecies(t) === "broad" && !onWalk(t.x, t.z, CONFIG.colliders.trunkMax) && !inTreeClearing(t.x, t.z) && !inParkClearing(t.x, t.z) && !onCommonsPaving(t.x, t.z) && !onRoad(t.x, t.z, CONFIG.colliders.trunkMax)
     && distanceToPeabodyBridge(t.x, t.z) > CONFIG.peabodyBridge.vegetationClearance
-    && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac)).concat(plantedTrees());
+    && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac);
+}
+
+/** Pure: the trees that get planted, sized to stay out of the walls. */
+export function drawnTrees(trees: readonly TreeRecord[], buildings: Buildings, roads: TreeRoads): TreeRecord[] {
+  const kept = trees.filter(treeTest(buildings, roads)).concat(plantedTrees());
   return fitCrowns(kept, keepOutWalls([...buildings]), treeShape, (t) => cappedTreeHeight(t.height) / CONFIG.trees.sizeMul);
+}
+
+/** Pure: the street and park benches that get drawn, with their seats and colliders. Benches of a building's own fit are drawn with it. */
+export function drawnBenches(benches: TreesJson["benches"], roads: TreeRoads): TreesJson["benches"] {
+  const onWalk = greekWalkTest(roads), onRoad = carRoads(roads), R = CONFIG.colliders.benchR;
+  return benches.filter((b) => inPlayZone(b.x, b.z) && !inParkClearing(b.x, b.z) && !onRoad(b.x, b.z, R)).concat(plantedBenches()).filter((b) => !onWalk(b.x, b.z, R) && !onCommonsPaving(b.x, b.z));
 }
 
 /** Pure: broadleaf trees by the mesh that draws them. A tree's place in its list picks its turn, tilt and tint. */
@@ -564,11 +575,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
   try { buildings = await worldJson("buildings.json"); } catch { /* optional, trees then ignore buildings */ }
   let roads: (Road & { kind: string; area?: boolean })[] = [];
   try { roads = await worldJson("paths.json"); } catch { /* optional, trees then ignore roads */ }
-  const onWalk = greekWalkTest(roads), onRoad = carRoads(roads);
-  data = {
-    trees: drawnTrees(data.trees, buildings, roads),
-    benches: data.benches.filter((b) => inPlayZone(b.x, b.z) && !inParkClearing(b.x, b.z) && !onRoad(b.x, b.z, CONFIG.colliders.benchR)).concat(plantedBenches()).filter(b => !onWalk(b.x, b.z, CONFIG.colliders.benchR) && !onCommonsPaving(b.x, b.z)),
-  };
+  data = { trees: drawnTrees(data.trees, buildings, roads), benches: drawnBenches(data.benches, roads) };
   const CC = CONFIG.colliders;
   const benchGround = ({ x, z, lift }: TreesJson["benches"][number]): number =>
     heightAt && lift !== undefined ? terrainSurfaceAt(heightAt, x, z) + lift : heightAt?.(x, z) ?? 0;

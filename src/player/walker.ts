@@ -19,7 +19,8 @@ import { defaultFun, type FunSettings, type FunToy } from "../core/save";
 import { capSpeed, diveVy, glideVelocity, releaseVelocity, swingPivot, swingRopeLen, swingStep, type V3, webKind, zipCatchDamp, zipLaunch } from "./funMoves";
 import { jumpSpeed, moveDir } from "./math";
 import { airStep, cutJump, fallStep, landDip } from "./jumpPhysics";
-import { immersion } from "../../shared/villagePool";
+import { waterY } from "../../shared/villagePool";
+import { fordAt, lakeOut, swimAt } from "../world/lake";
 import { PoolWake } from "./poolWake";
 import { approachVel, groundStep, paceSpeed } from "./locomotion";
 import type { NetRoll, NetSkid, NetWeb, RideCode } from "../net/protocol";
@@ -710,7 +711,7 @@ export class Walker implements System {
       play: this.sport && !this.sport.volley && this.sport.k > 0 && this.ko < 0 ? this.sport : null, volley: this.ko < 0 ? this.sport?.volley : null,
       ...(this.droneAct ? { throwP: this.droneAct.throwP, pilot: this.droneAct.pilot, pilotUp: this.droneAct.gaze } : {}),
     };
-    this.wake.update(this.scene, this.body.position.x, this.body.position.z, this.avatarYaw,
+    this.wake.update(this.scene, this.body.position.x, this.body.position.z, lakeOut(this.body.position.x, this.body.position.z) > 0 ? CONFIG.centennialPark.lake.level : waterY, this.avatarYaw,
       state.swim ?? 0, this.time * 2 * Math.PI * CONFIG.swim.strokeHz, hs);
     const kind = poseKind(state);
     state.cup = !!(this.lastLook?.cup && state.player && kind === "ground" && !state.emote && !this.droneAct && !this.ballAct && !this.load && !this.sport && !this.punching && this.ko < 0);
@@ -743,7 +744,7 @@ export class Walker implements System {
   private get swimDepth(): number {
     if (this.ride || this.squirrel || this.flying || this.ko >= 0 || this.mode !== "walk" || !this.grounded) return 0;
     const p = this.body.position;
-    return immersion(p.x, this.feetY(), p.z);
+    return swimAt(p.x, this.feetY(), p.z);
   }
 
   private updateWalk(dt: number): void {
@@ -1636,7 +1637,8 @@ export class Walker implements System {
     const res = this.air.airborne ? carAir(this.carS, steerIn, dt)
       : carStep(this.carS, { throttle: +i.held("KeyW"), brake: +i.held("KeyS"), steer: steerIn, handbrake: i.held("Space"), grip: this.surfaceGrip(p.x, p.z),
         hill: this.hillAt(this.carS.heading, CONFIG.traffic.axle), camber: this.hillAt(this.carS.heading + Math.PI / 2, CONFIG.traffic.axle) }, dt);
-    this.carS = res.s;
+    const keep = this.fordKeep(dt);
+    this.carS = keep < 1 ? { ...res.s, vLong: res.s.vLong * keep, vLat: res.s.vLat * keep } : res.s;
     this.heading = res.s.heading;
     if (this.firstPerson) this.yaw += res.s.heading - before; // seen from the seat the view turns with the car
     this.rideV = res.s.vLong;
@@ -1685,7 +1687,7 @@ export class Walker implements System {
     if (!flying) { // in the air the path is set: the bars still turn, and it lands going where it points
       const drive = +i.held("KeyW") - +i.held("KeyS"), top = r.maxSpeed * CONFIG.hills.rideTop;
       const hill = climbPull(this.hillAt(this.heading, CONFIG.rideModel.bike.frontZ), drive);
-      this.rideV = Math.max(-top, Math.min(top, rideSpeed(this.rideV, drive, r, dt) + hill * dt));
+      this.rideV = Math.max(-top, Math.min(top, (rideSpeed(this.rideV, drive, r, dt) + hill * dt) * this.fordKeep(dt)));
       this.vx = Math.sin(this.heading) * this.rideV;
       this.vz = Math.cos(this.heading) * this.rideV;
     }
@@ -1731,6 +1733,15 @@ export class Walker implements System {
     return top > feet && top - feet < S.stepHeight ? top : feet; // a bigger gap means we are under it, as on a bridge
   }
 
+  /** How deep the ride stands in the lake, 0 to 1. */
+  private get ford(): number {
+    const p = this.body.position;
+    return this.air.airborne ? 0 : fordAt(p.x, this.feetY(), p.z);
+  }
+
+  /** Share of a ride's speed the water leaves it this step. */
+  private fordKeep(dt: number): number { return Math.exp(-CONFIG.centennialPark.lake.ford.drag * this.ford * dt); }
+
   private feetY(): number {
     return this.body.position.y - S.height / 2;
   }
@@ -1738,7 +1749,8 @@ export class Walker implements System {
   /** The bottom of the wheels, for drawing and for other players. */
   private rideFeetY(): number {
     const p = this.body.position;
-    return this.air.airborne ? this.feetY() : wheelY(this.rideHeightAt, p.x, p.z, this.feetY(), this.body.ellipsoid.x, this.body.ellipsoid.y);
+    if (this.air.airborne) return this.feetY();
+    return wheelY(this.rideHeightAt, p.x, p.z, this.feetY(), this.body.ellipsoid.x, this.body.ellipsoid.y) - this.ford * CONFIG.centennialPark.lake.ford.sink[this.ride === CONFIG.car ? "car" : "bike"];
   }
 
   /** Height of the first collidable surface straight below (x, fromY, z), or null. */
