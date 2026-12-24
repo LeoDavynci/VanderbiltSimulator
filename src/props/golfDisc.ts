@@ -62,6 +62,7 @@ export class GolfDisc {
     const line = this.tube(Array.from({ length: K.preview.points }, (_, i) => new Vector3(0, 0, i)));
     const ring = MeshBuilder.CreateTorus("discLanding", { diameter: K.preview.ring * 2, thickness: K.preview.ringThick, tessellation: 32 }, this.scene);
     for (const m of [line, ring]) { m.material = mat; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; m.layerMask = CONFIG.render.sharedLayerMask; }
+    line.setEnabled(false);
     return (this.aim = { line, ring, mat });
   }
 
@@ -116,6 +117,9 @@ export class GolfDisc {
     }), line);
     ring.position.set(end.x, end.y + 0.02, end.z);
   }
+
+  /** Only the ring, on the ground where one is coming down. */
+  mark(at: V3): void { const { ring } = this.aimLine(); ring.setEnabled(true); ring.position.set(at.x, at.y + 0.02, at.z); }
 
   dispose(): void { this.endTrail(); this.mesh.dispose(false, !this.like); this.shadow.dispose(false, !this.like); this.aim?.line.dispose(); this.aim?.ring.dispose(); this.aim?.mat.dispose(); }
 }

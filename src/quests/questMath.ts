@@ -5,11 +5,11 @@ import type { Look } from "../player/character";
 export interface Spot { x: number; z: number }
 export interface Stand extends Spot { y: number; yaw: number }
 
-export type QuestStep = { id: string; objective: string; hint?: string } & (
+export type QuestStep = { id: string } & (
   /** Over once the giver has said the line `until`. */
   | { kind: "talk"; until: string }
-  /** Bring the prop to a place, where it is left just so. `fetch` is the objective while it stands somewhere, and hearing `again` puts a new one in your arms. */
-  | { kind: "carry"; to: Spot & { yaw: number }; fetch: string; again: string }
+  /** Bring the prop to a place, where it is left just so. Hearing `again` puts a new one in your arms. */
+  | { kind: "carry"; to: Spot & { yaw: number }; again: string }
   /** Catch the thief, who comes out of its den, takes the thing off you and runs from stop to stop, and goes home the way it came when caught. `alarm` is shown as the theft happens. */
   | { kind: "chase"; den: Spot; stops: readonly [Spot, Spot, ...Spot[]]; alarm: { title: string; body: string } });
 
@@ -22,22 +22,27 @@ export interface Quest {
   steps: readonly QuestStep[];
   /** What the giver says at each step, with the prop in your arms ("holding"), and once the quest is "done". */
   lines: Readonly<Record<string, Turn>>;
-  ending: { objective: string; hint: string; title: string; body: string };
+  ending: { title: string; body: string };
 }
 
-/** What the save keeps: the step the player is on ("done" after the last) and where they left the prop. */
-export interface QuestFacts { step: string; prop?: Stand }
+/** What the save keeps: the step the player is on ("done" after the last), where they left the prop, and whether they were told of it. */
+export interface QuestFacts { step: string; prop?: Stand; found?: boolean }
 
 export const DONE = "done";
 export const stepOf = (q: Quest, f: QuestFacts): QuestStep | null => q.steps.find((s) => s.id === f.step) ?? null;
 
 /** The facts from a save, or the start of the quest when there are none or they make no sense. */
 export function readFacts(q: Quest, raw: unknown): QuestFacts {
-  const r = (raw && typeof raw === "object" ? raw : {}) as { step?: unknown; prop?: Partial<Stand> | null };
+  const r = (raw && typeof raw === "object" ? raw : {}) as { step?: unknown; found?: unknown; prop?: Partial<Stand> | null };
   const step = r.step === DONE || q.steps.some((s) => s.id === r.step) ? (r.step as string) : q.steps[0]!.id;
   const { x, y, z, yaw } = r.prop ?? {};
-  return [x, y, z, yaw].every(Number.isFinite) ? { step, prop: { x: x!, y: y!, z: z!, yaw: yaw! } } : { step };
+  const facts: QuestFacts = r.found === true ? { step, found: true } : { step };
+  return [x, y, z, yaw].every(Number.isFinite) ? { ...facts, prop: { x: x!, y: y!, z: z!, yaw: yaw! } } : facts;
 }
+
+/** Whether the player has just come across the quest: not told of it yet, not started, and near its giver. */
+export const finds = (q: Quest, f: QuestFacts, me: Spot, radiusM: number): boolean =>
+  !f.found && f.step === q.steps[0]!.id && Math.hypot(q.giver.x - me.x, q.giver.z - me.z) <= radiusM;
 
 /** On to the next step. A prop that was brought goes to its place. */
 export function advance(q: Quest, f: QuestFacts): QuestFacts {

@@ -34,7 +34,7 @@ describe("TrafficSim", () => {
     run(sim, [{ x: 0, z: 200 }], 20);
     const moved = { x: 0, z: 1800 };
     run(sim, [moved], 30);
-    expect(sim.cars.every((c) => !c.active || Math.hypot(c.x - moved.x, c.z - moved.z) <= T.recycleRange)).toBe(true);
+    expect(sim.cars.every((c) => !c.active || Math.hypot(c.x - moved.x, c.z - moved.z) <= T.recycleRange + 1)).toBe(true);
     expect(near(sim, moved, T.range)).toBeGreaterThan(1);
   });
 

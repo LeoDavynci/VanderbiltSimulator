@@ -9,9 +9,9 @@ import type { System } from "../core/game";
 import { buildCarBodyMesh, buildCarWheelMesh, type CarKind } from "../world/vehicleMeshes";
 import { buildFsaeMeshes } from "../world/fsaeMesh";
 import { buildFsaeDecals } from "../world/fsaeDecals";
-import type { Junction } from "../props/junctions";
+import type { Crossing } from "../props/junctions";
 import type { Circle } from "../props/colliders";
-import type { Road } from "../props/roadMath";
+import type { Road, Turns } from "../props/roadMath";
 import { type CarSpot, type Pt, type SimCar, TrafficSim } from "../sim/trafficSim";
 
 const T = CONFIG.traffic;
@@ -52,10 +52,10 @@ export class Traffic implements System {
   constructor(
     scene: Scene, roads: readonly Road[], private heightAt: HeightAt, private player: () => Pt,
     private people: Visit, loaded: (x: number, z: number) => boolean = () => true,
-    junctions: readonly Junction[] = [], clock: () => number = () => 0,
-    count: number = T.count,
+    junctions: readonly Crossing[] = [], clock: () => number = () => 0,
+    count: number = T.count, turns: readonly Turns[] = [],
   ) {
-    this.sim = new TrafficSim(roads, heightAt, loaded, junctions, clock, count);
+    this.sim = new TrafficSim(roads, heightAt, loaded, junctions, clock, count, turns);
     for (const { x, z, yaw } of [...garageCars, ...townhouseCars]) this.sim.park(x, z, yaw);
     this.cars = this.sim.cars;
     const mat = this.mat = vertexColorMaterial(scene, "car");

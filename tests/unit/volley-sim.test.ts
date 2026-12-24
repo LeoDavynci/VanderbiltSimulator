@@ -104,6 +104,45 @@ describe("a match between computer players", () => {
   });
 });
 
+describe("where the ball is met", () => {
+  it("is where the hands are: ahead of the feet, at the height for the touch, with everyone facing it", () => {
+    const sim = new VolleySim(mulberry32(4)), seen = { bump: 0, set: 0, spike: 0, serve: 0 };
+    let good = 0, all = 0;
+    for (const e of run(sim, 600)) if (e.kind === "touch") seen[e.touch]++;
+    run(sim, 600, () => {
+      for (const p of sim.players) if (p.touchT < DT / 2) {
+        const want = V.stand[p.touch];
+        all++;
+        if (Math.hypot(p.met.ahead - want.ahead, p.met.side - want.side) < 0.3) good++;
+        if (p.touch !== "bump") expect(p.met.up).toBeGreaterThan(1.6);
+        expect(p.met.up).toBeLessThan(2.3);
+      }
+    });
+    expect(good / all).toBeGreaterThan(0.8);
+    for (const n of Object.values(seen)) expect(n).toBeGreaterThan(10);
+  });
+  it("throws the ball up for a serve instead of hitting it out of the hands", () => {
+    const sim = new VolleySim(mulberry32(4));
+    sim.join(0, -8.4);
+    const from = sim.ball.h;
+    sim.serve(0.5, straight);
+    expect(sim.phase).toBe("serve"); expect(sim.tossLeft).toBeCloseTo(V.serve.tossSec);
+    let was = from;
+    while (sim.phase === "serve") { was = sim.ball.h; sim.step(DT); }
+    expect(was).toBeCloseTo(V.serve.met.up, 1);
+  });
+  it("lets the ball come down to the arms after an early swing", () => {
+    const sim = new VolleySim(mulberry32(4)), i = sim.join(0, -4);
+    Object.assign(sim, { phase: "rally", touchSide: 1, touches: 1, last: 4 });
+    Object.assign(sim.ball, { u: 0, v: -3.6, h: 2.4, vu: 0, vv: 0, vh: -4 });
+    sim.hit(straight); sim.step(DT);
+    expect(sim.players[i]!.touchT).toBe(Infinity); // not yet
+    expect(sim.swinging!.left).toBeGreaterThan(0.1);
+    run(sim, V.swingSec);
+    expect(sim.players[i]!.touch).toBe("bump"); expect(sim.players[i]!.met.up).toBeLessThan(1.4);
+  });
+});
+
 describe("a person in the match", () => {
   it("takes the closest spot on their side, serves first and starts from nothing", () => {
     const sim = new VolleySim(mulberry32(5));
@@ -115,13 +154,13 @@ describe("a person in the match", () => {
     expect(sim.human).toBe(-1);
   });
   it("serves in with a middling press, short with a tap, long with all of it", () => {
-    const land = (power: number) => { const sim = new VolleySim(mulberry32(2)); sim.join(0, -8.4); sim.serve(power, straight); return sim.landing()!; };
+    const land = (power: number) => { const sim = new VolleySim(mulberry32(2)); sim.join(0, -8.4); sim.serve(power, straight); run(sim, V.serve.tossSec + 0.02); return sim.landing()!; };
     expect(land(0.5).in).toBe(true); expect(land(1).in).toBe(false); expect(land(0).v).toBeLessThan(1);
   });
   it("is not left holding the ball for ever", () => {
     const sim = new VolleySim(mulberry32(2));
     sim.join(0, -8.4);
-    run(sim, V.serve.waitSec + 0.1);
+    run(sim, V.serve.waitSec + V.serve.tossSec + 0.1);
     expect(sim.phase).not.toBe("serve");
   });
   it("gets plenty of balls, can win with good play, and loses standing still", () => {
@@ -145,6 +184,7 @@ describe("a person in the match", () => {
   it("cannot touch it twice in a row, or from out of reach", () => {
     const sim = new VolleySim(mulberry32(9)), i = sim.join(0, -5);
     sim.serve(0.5, straight);
+    while (sim.phase === "serve") sim.step(DT);
     const n = sim.rally;
     sim.hit(straight); sim.step(0.1);
     expect(sim.rally).toBe(n); // their own serve

@@ -168,11 +168,8 @@ body.is-touch .u-tag-btn kbd { display: none; }
 @media (max-width: 680px) { .u-map-race { left: max(12px, env(safe-area-inset-left)); } }
 .u-race-rank { display: flex; justify-content: space-between; gap: 8px; margin-top: 1px; font-variant-numeric: tabular-nums; }
 /* The quest under the minimap. Nothing sits in its corners but text, so its radius is that of the letters' line (4px) plus the gap. */
-.u-panel.u-quest { --r-in: 4px; --gap: 12px; margin-top: 10px; padding: var(--gap); border-radius: calc(var(--r-in) + var(--gap)); text-align: left; }
-.u-quest-goal { font-size: 15px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
-.u-quest-way { margin-top: 3px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: #d7ff3e; }
-.u-quest-hint { margin-top: 3px; font-size: 12px; color: var(--fg-2); }
-body.is-touch .u-panel.u-quest { --gap: 8px; width: 150px; } body.is-touch .u-quest-goal { font-size: 12px; } body.is-touch .u-quest-hint { display: none; }
+.u-quest-found { --r-in: 4px; --gap: 12px; top: calc(72px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 72vw; padding: var(--gap) calc(var(--gap) * 1.5); border-radius: calc(var(--r-in) + var(--gap)); border-color: #d7ff3e; text-align: center; transition: transform .35s ease-out, opacity .35s, visibility .35s; }
+.u-quest-found.out { transform: translate(-50%, -220%); opacity: 0; visibility: hidden; }
 /* Field goal meter. Corners: the buttons sit in the bottom ones, so the panel's radius is theirs plus the gap. */
 /* No card: a wide see-through fan over the field, then the readout and the keys right above the hotbar. Under the HUD (z 2), so the chat, prompts and hotbar stay on top. */
 .u-kick { position: fixed; left: 50%; bottom: calc(179px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 1; pointer-events: none; } .u-kick[hidden] { display: none; }

@@ -14,14 +14,12 @@ export const MOVE_IN: Quest = {
   },
   prop: { x: 346.6, z: -521 },
   steps: [
-    { id: "meet", kind: "talk", objective: "Find the flustered move-in volunteer", until: YES },
+    { id: "meet", kind: "talk", until: YES },
     {
       id: "haul", kind: "carry", to: { x: 536.6, z: -832.2, yaw: -1.44 }, again: AGAIN, // on the patio, against the wall beside the front door
-      objective: "Carry the mini-fridge to the front door of Hank Ingram House", hint: "Take a ride and the fridge stays behind",
-      fetch: "Go back for the mini-fridge",
     },
     {
-      id: "thief", kind: "chase", objective: "Catch the squirrel. It has your ID card", hint: "On foot. It respects nothing else",
+      id: "thief", kind: "chase",
       den: { x: 537.7, z: -825.2 }, // in the bush on the other side of the door
       // Off the open north end of the patio, along the walk and round the lawn, clear of the patio wall, the stairs, the lamps and the chairs.
       stops: [{ x: 536, z: -820.6 }, { x: 519, z: -821 }, { x: 517, z: -836 }, { x: 501, z: -842 }, { x: 489, z: -836 }, { x: 499, z: -830 }],
@@ -60,7 +58,6 @@ export const MOVE_IN: Quest = {
     ],
   },
   ending: {
-    objective: "Got it. Hang on. Is that squirrel wearing a lanyard?", hint: "To be continued in The Lanyard",
     title: "Move-In complete", body: "One fridge at the door of Hank Ingram House, one ID card recovered, one very official squirrel.",
   },
 };

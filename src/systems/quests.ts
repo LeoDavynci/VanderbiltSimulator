@@ -4,7 +4,6 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import { writeSave, type SaveData } from "../core/save";
-import { compass } from "../modes/run";
 import { toLine } from "../npc/dialogMath";
 import { play, type ScenePlay } from "../player/actorCue";
 import { smoothYaw, type AvatarPose } from "../player/avatarAnim";
@@ -12,8 +11,7 @@ import { normalizeLook } from "../player/character";
 import { sceneActor, type SceneActor } from "../player/sceneActor";
 import type { Walker } from "../player/walker";
 import type { Circle } from "../props/colliders";
-import { advance, DONE, newThief, propSpot, readFacts, stepOf, stepThief, thiefCaught, type Quest, type QuestFacts, type Spot, type Stand, type Thief } from "../quests/questMath";
-import { formatDistance } from "../ui/waypointMath";
+import { advance, DONE, finds, newThief, propSpot, readFacts, stepOf, stepThief, thiefCaught, type Quest, type QuestFacts, type Spot, type Stand, type Thief } from "../quests/questMath";
 import { fridgeMesh, questMark, stolenCard, wearLanyard } from "../world/questProps";
 import { SquirrelRig } from "../world/squirrelMesh";
 import type { TalkPeople } from "./talk";
@@ -62,7 +60,7 @@ export class QuestSystem implements System {
   private guided: Spot | null = null;
   private last: Spot = { x: 0, z: 0 };
   private prompted = false;
-  private shown = "";
+  private chasing = false;
   private time = 0;
 
   constructor(private scene: Scene, private events: EventBus, private input: Pick<Input, "pressed">, private walker: Walker, private quest: Quest, private host: QuestHost, private save: SaveData) {
@@ -135,9 +133,14 @@ export class QuestSystem implements System {
     this.time += dt;
     const me = this.walker.pose, jump = Math.hypot(me.x - this.last.x, me.z - this.last.z);
     this.updateGiver(dt, me);
+    if (!this.host.busy() && finds(this.quest, this.facts, me, Q.foundM)) {
+      this.facts = { ...this.facts, found: true };
+      this.write();
+      this.events.emit("questFound", { title: this.quest.title });
+    }
     if (this.held && (jump > Q.jumpM || !this.host.handsFree())) this.putDown();
     this.last = { x: me.x, z: me.z };
-    const s = stepOf(this.quest, this.facts), quiet = this.host.busy();
+    const s = stepOf(this.quest, this.facts);
     if (s?.kind === "carry" && this.held) {
       if (this.walker.motion.grounded) this.facts.prop = this.beside(); // whoever writes the save next keeps it
       if (Math.hypot(me.x - s.to.x, me.z - s.to.z) < Q.arriveM) this.next();
@@ -149,7 +152,7 @@ export class QuestSystem implements System {
     this.placeFridge(dt, me);
     this.placeMark();
     this.guide();
-    this.show(quiet, me);
+    this.tellThief();
   }
 
   private write(): void {
@@ -377,18 +380,9 @@ export class QuestSystem implements System {
     this.host.guide(to);
   }
 
-  private show(quiet: boolean, me: Spot): void {
-    const s = stepOf(this.quest, this.facts), to = this.target, end = this.quest.ending, ending = this.facts.step === DONE && this.outro > 0;
-    const far = to ? Math.hypot(to.x - me.x, to.z - me.z) : 0;
-    const fetching = s?.kind === "carry" && !this.held;
-    const view = quiet || (!s && !ending) ? null : {
-      title: `Quest · ${this.quest.title}`,
-      objective: s ? (fetching ? s.fetch : s.objective) : end.objective,
-      way: to && far > Q.hereM ? `${formatDistance(far)} ${compass(me, to)}` : "",
-      hint: s ? (fetching ? "" : s.hint ?? "") : end.hint,
-      squirrel: s?.kind === "chase" || ending,
-    };
-    const key = JSON.stringify(view);
-    if (key !== this.shown) { this.shown = key; this.events.emit("questView", { view }); }
+  /** No snacks for the one you are chasing, nor while it sits there afterwards. */
+  private tellThief(): void {
+    const on = !this.host.busy() && (stepOf(this.quest, this.facts)?.kind === "chase" || (this.facts.step === DONE && this.outro > 0));
+    if (on !== this.chasing) { this.chasing = on; this.events.emit("questThief", { on }); }
   }
 }

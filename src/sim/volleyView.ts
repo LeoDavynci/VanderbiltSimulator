@@ -33,7 +33,7 @@ export function autoAim(ball: { u: number; v: number }, side: Side, steer: numbe
 
 export interface VolleyNow {
   phase: "serve" | "rally" | "dead"; touch: boolean; // touch: on a phone, so name its buttons
-  mineToServe: boolean; ourServe: boolean; behind: boolean; charge: number; zone: VolleyView["zone"]; // behind: at the end line. charge: -1 when not held
+  mineToServe: boolean; ourServe: boolean; tossed?: boolean; behind: boolean; charge: number; zone: VolleyView["zone"]; // tossed: the ball is up for our serve. behind: at the end line. charge: -1 when not held
   yours: boolean; ours: boolean; now: boolean; touchNo: number; spike: boolean; jumping: boolean; out: boolean; // ours: coming down on our side. now: a hit would connect. out: about to land out off the other team
   you: number; them: number; said: Pick<VolleyView, "title" | "tone" | "hint"> | null; // said: how the last point went
 }
@@ -46,6 +46,7 @@ export function volleyView(s: VolleyNow): VolleyView {
   if (s.phase === "dead") return s.said ? { ...base, ...s.said } : say("Point over", "Next serve coming up");
   if (s.phase === "serve") {
     if (!s.mineToServe) return s.ourServe ? say("Your team serves", "Get ready near the net") : say("Their serve", "Get ready, stay in the middle");
+    if (s.tossed) return say("Your serve", "Up it goes");
     if (!s.behind) return say("Your serve", "Step back to the end line");
     const more = { power: Math.max(0, s.charge), zone: s.zone, text: "Your serve" };
     if (!s.zone) return say("Face the net", "", "bad", more);
