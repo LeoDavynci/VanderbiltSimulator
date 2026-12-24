@@ -17,7 +17,12 @@ export interface VolleyPlayer {
   speed: number; yaw: number; // yaw in the court frame, 0 toward +v, positive toward +u
   human: boolean;
   touch: Touch; touchT: number; // the last touch and the seconds since, for the animation
+  met: Met; // where that ball was
+  falling: boolean; // the human is past the top of a jump
+  going: boolean; // on the way to somewhere rather than standing ready
 }
+/** Where a ball is met, from the player's feet and facing: meters ahead, to the right, and up. */
+export interface Met { ahead: number; side: number; up: number }
 export type VolleyEvent =
   | { kind: "touch"; touch: Touch; who: number }
   | { kind: "call"; who: number } // the ball is meant for the human
@@ -25,8 +30,10 @@ export type VolleyEvent =
   | { kind: "win"; side: Side; score: readonly [number, number] };
 
 interface Ball { u: number; v: number; h: number; vu: number; vv: number; vh: number }
-/** Who goes for the ball, where and when they meet it, and which of their team's three touches it is. */
-interface Plan { who: number; u: number; v: number; at: number; touch: 1 | 2 | 3; spike: boolean }
+/** Who goes for the ball, where they stand to meet it and facing which way, when, and which of their team's three touches it is. ball: where it will be. to: who a set is for. */
+interface Plan { who: number; u: number; v: number; yaw: number; ball: { u: number; v: number; h: number }; at: number; touch: 1 | 2 | 3; kind: Touch; to: number }
+/** A hit coming up: seconds until the ball is met, how, and where from the player who meets it. */
+export interface Contact { left: number; touch: Touch; met: Met }
 
 /** -1 for the side at v < 0, +1 for the other. */
 export const sideSign = (s: Side): -1 | 1 => (s ? 1 : -1);
@@ -62,6 +69,18 @@ export function aimSpot(b: { u: number; v: number }, aim: Aim, side: Side): { u:
   return { u: Math.abs(u) > EDGE && Math.abs(u) < EDGE + V.aim.assist ? Math.sign(u) * (EDGE - 0.35) : u, v };
 }
 
+/** A point ahead and to the right of someone facing yaw. */
+export const beside = (p: { u: number; v: number }, yaw: number, ahead: number, side: number): { u: number; v: number } =>
+  ({ u: p.u + Math.sin(yaw) * ahead + Math.cos(yaw) * side, v: p.v + Math.cos(yaw) * ahead - Math.sin(yaw) * side });
+/** The other way round: how far ahead and to the right of them a point is. */
+export function metFrom(p: { u: number; v: number; yaw: number; jump: number }, b: { u: number; v: number; h: number }): Met {
+  const du = b.u - p.u, dv = b.v - p.v;
+  return { ahead: Math.sin(p.yaw) * du + Math.cos(p.yaw) * dv, side: Math.cos(p.yaw) * du - Math.sin(p.yaw) * dv, up: b.h - p.jump };
+}
+const HELD: Met = V.serve.held, SERVED: Met = V.serve.met, TOP = V.hop * V.hop / (2 * V.hopGravity); // the ball in both hands, where a serve is hit, and the top of a jump
+/** Facing the net. */
+const netYaw = (s: Side): number => (s ? Math.PI : 0);
+
 const HOME: readonly (readonly [number, number])[] = [[-2.2, 5.2], [0, 2.4], [2.2, 5.2]]; // left back, front, right back
 
 export class VolleySim {
@@ -81,13 +100,15 @@ export class VolleySim {
   private want = -1; // who it was played to
   private plan: Plan | null = null;
   private readyAt = 0; // people take a moment to read a hit
-  private swing: { left: number; aim: Aim; over: boolean } | null = null;
+  private swing: { left: number; drawn: number; aim: Aim; over: boolean } | null = null;
+  private toss: { left: number; power: number; aim: Aim } | null = null; // the ball is up for a serve
+  private back: { u: number; v: number; h: number } | null = null; // where the ball is thrown back to the server from
   private over: Side | null = null; // who won, until the next match starts
   private events: VolleyEvent[] = [];
 
   constructor(private rnd: () => number) {
     this.players = ([0, 1] as const).flatMap((side) => HOME.map(([u, v], slot): VolleyPlayer => ({
-      side, slot, u, v: v * sideSign(side), jump: 0, vj: 0, speed: 0, yaw: side ? Math.PI : 0, human: false, touch: "bump", touchT: Infinity })));
+      side, slot, u, v: v * sideSign(side), jump: 0, vj: 0, speed: 0, yaw: side ? Math.PI : 0, human: false, touch: "bump", touchT: Infinity, met: { ahead: 0, side: 0, up: 0 }, going: false, falling: false })));
   }
 
   /** Events since the last call. */
@@ -98,11 +119,27 @@ export class VolleySim {
   /** The human serves next and holds the ball. */
   get humanServes(): boolean { return this.phase === "serve" && !!this.players[this.server]?.human; }
   /** The ball is the human's to play. */
+  /** The ball is up, about to be served. Seconds until it is hit, null when it is not. */
+  get tossLeft(): number | null { return this.toss?.left ?? null; }
+  /** The server has the ball in their hands. */
+  get held(): boolean { return this.phase === "serve" && !this.toss && (!this.back || this.t >= V.serve.backSec); }
   get yours(): boolean { return this.phase === "rally" && !!this.plan && !!this.players[this.plan.who]?.human; }
   /** Which of the team's touches the human's would be, 1 to 3. */
   get touchNo(): number { const h = this.human; return h < 0 ? 0 : this.countFor(this.players[h]!.side) + 1; }
-  /** For whoever is going for the ball: seconds until they meet it, and how. */
-  contact(i: number): { left: number; touch: Touch } | null { const q = this.plan; return q?.who === i ? { left: q.at - this.time, touch: q.spike ? "spike" : q.touch === 1 ? "bump" : "set" } : null; }
+  /** For whoever is going for the ball or serving it. */
+  contact(i: number): Contact | null {
+    const q = this.plan, p = this.players[i]!;
+    if (this.toss && i === this.server) return { left: this.toss.left, touch: "serve", met: SERVED };
+    return q?.who === i ? { left: q.at - this.time, touch: q.kind, met: metFrom({ ...p, jump: q.kind === "spike" ? TOP : 0 }, q.ball) } : null;
+  }
+  /** The human's swing: when it will meet the ball, how, and where on the court that is. null when they have not swung or it would miss. */
+  get swinging(): (Contact & { ball: { u: number; v: number; h: number } }) | null {
+    const s = this.swing, p = this.players[this.human], b = this.ball;
+    if (!s || !p || !this.mayTouch(p)) return null;
+    const low = this.meetAt(p), t = Math.max(0, Math.min(s.left, b.h - p.jump <= low ? 0 : fallTime(b.h, b.vh, p.jump + low) ?? s.left));
+    const ball = { u: b.u + b.vu * t, v: b.v + b.vv * t, h: b.h + b.vh * t - 0.5 * V.gravity * t * t }, met = metFrom(p, ball);
+    return Math.hypot(met.ahead, met.side) > V.reach.human ? null : { left: t, touch: this.kindAt(p, met.up), met, ball };
+  }
 
   /** Where the ball in the air will land, and whether that is in. */
   landing(): { u: number; v: number; in: boolean; t: number } | null {
@@ -129,21 +166,21 @@ export class VolleySim {
   }
 
   leave(): void {
-    for (const p of this.players) p.human = false;
+    for (const p of this.players) p.human = p.falling = false;
     this.swing = null;
   }
 
   /** Where the human really is. */
-  setHuman(u: number, v: number, jump: number): void {
+  setHuman(u: number, v: number, jump: number, yaw?: number): void {
     const p = this.players[this.human];
-    if (p) { p.u = u; p.v = v; p.jump = Math.max(0, jump); }
+    if (p) { p.falling = jump < p.jump; p.u = u; p.v = v; p.jump = Math.max(0, jump); p.yaw = yaw ?? p.yaw; }
   }
 
-  /** The human swings. The ball only has to come within reach during the next moment. over: send it across whatever touch it is. */
-  hit(aim: Aim, over = false): void { this.swing = { left: V.swingSec, aim, over }; }
+  /** The human swings. It meets the ball where that looks right, or as late as the swing lasts: the ball only has to come within reach during the next moment. over: send it across whatever touch it is. */
+  hit(aim: Aim, over = false): void { this.swing = { left: V.swingSec, drawn: this.swing?.drawn ?? 0, aim, over }; }
 
-  /** The human serves. power 0..1 is how far. */
-  serve(power: number, aim: Aim): void { if (this.humanServes) this.doServe(power, aim); }
+  /** The human serves. power 0..1 is how far. The ball goes up first and is hit as it hangs. */
+  serve(power: number, aim: Aim): void { if (this.humanServes) this.throwUp(power, aim); }
 
   step(dt: number): void {
     for (let left = Math.min(dt, 0.25); left > 1e-6;) { const h = Math.min(left, 1 / 60); this.tick(h); left -= h; }
@@ -152,8 +189,8 @@ export class VolleySim {
   private tick(dt: number): void {
     this.time += dt; this.t += dt;
     for (const p of this.players) p.touchT += dt;
-    if (this.swing && (this.swing.left -= dt) <= 0) this.swing = null;
-    if (this.phase === "serve") this.tickServe();
+    if (this.swing) { this.swing.drawn += dt; if ((this.swing.left -= dt) <= 0) this.swing = null; }
+    if (this.phase === "serve") this.tickServe(dt);
     else {
       this.fly(dt);
       if (this.phase === "rally") { this.tryHuman(); this.tryPlan(); }
@@ -166,30 +203,44 @@ export class VolleySim {
   }
 
   private startServe(): void {
-    this.phase = "serve"; this.t = 0; this.touches = 0; this.last = this.want = -1; this.plan = null; this.rally = 0; this.swing = null;
+    this.back = this.phase === "dead" ? { ...this.ball } : null;
+    this.phase = "serve"; this.t = 0; this.touches = 0; this.last = this.want = -1; this.plan = null; this.rally = 0; this.swing = this.toss = null;
     this.touchSide = this.serving;
     this.carry();
   }
 
-  /** The ball sits in the server's hand. */
+  /** The ball is in the server's hands, on its way back to them, or up in the air over them. */
   private carry(): void {
-    const s = this.players[this.server]!;
-    Object.assign(this.ball, { u: s.u + 0.3, v: s.v - sideSign(s.side) * 0.25, h: s.jump + 1.15, vu: 0, vv: 0, vh: 0 });
+    const s = this.players[this.server]!, held = beside(s, s.yaw, HELD.ahead, HELD.side), b = this.ball, h = s.jump + HELD.up;
+    Object.assign(b, { ...held, h, vu: 0, vv: 0, vh: 0 });
+    if (this.toss) {
+      const T = V.serve.tossSec, t = Math.max(0, T - this.toss.left), k = t / T, to = beside(s, s.yaw, SERVED.ahead, SERVED.side), vh = (SERVED.up - HELD.up) / T + 0.5 * V.gravity * T;
+      Object.assign(b, { u: lerp(held.u, to.u, k), v: lerp(held.v, to.v, k), h: h + vh * t - 0.5 * V.gravity * t * t });
+    } else if (this.back && this.t < V.serve.backSec) {
+      const k = this.t / V.serve.backSec, from = this.back;
+      Object.assign(b, { u: lerp(from.u, held.u, k), v: lerp(from.v, held.v, k), h: lerp(from.h, h, k) + 4 * k * (1 - k) * V.serve.backUp });
+    }
   }
 
-  private tickServe(): void {
+  private tickServe(dt: number): void {
+    const s = this.players[this.server]!, straight: Aim = { du: 0, dv: -sideSign(s.side), down: 0 }, q = this.toss;
+    if (q && (q.left -= dt) <= 0) { this.carry(); return this.doServe(q.power, q.aim); }
     this.carry();
-    const s = this.players[this.server]!, straight: Aim = { du: 0, dv: -sideSign(s.side), down: 0 };
-    if (s.human) { if (this.t > V.serve.waitSec) this.doServe(0.5, straight); return; } // no stalling
+    if (q) return;
+    if (s.human) { if (this.t > V.serve.waitSec) this.throwUp(0.5, straight); return; } // no stalling
     if (this.t < V.serve.npcSec || Math.abs(s.v) < HALF - 0.1) return;
     const r = this.rnd(), power = r < V.serve.error ? 1 : lerp(0.34, 0.64, this.rnd());
-    this.doServe(power, { ...straight, du: (this.rnd() - 0.5) * 0.35 });
+    this.throwUp(power, { ...straight, du: (this.rnd() - 0.5) * 0.35 });
+  }
+
+  private throwUp(power: number, aim: Aim): void {
+    if (this.held) this.toss = { left: V.serve.tossSec, power, aim };
   }
 
   /** The ball as a serve of this power would send it off. */
   private served(power: number, aim: Aim): Ball {
     const s = this.players[this.server]!, over = -sideSign(s.side), dv = aim.dv * over > 0.25 ? aim.dv : over, len = Math.hypot(aim.du, dv);
-    const b = { ...this.ball, h: s.jump + V.serve.handH }, dist = lerp(V.serve.short, V.serve.long, clamp(power, 0, 1));
+    const b = { ...this.ball, ...beside(s, s.yaw, SERVED.ahead, SERVED.side), h: s.jump + SERVED.up }, dist = lerp(V.serve.short, V.serve.long, clamp(power, 0, 1));
     return lob(b, b.u + (aim.du / len) * dist, b.v + (dv / len) * dist, V.ballR, V.serve.apex);
   }
 
@@ -207,7 +258,7 @@ export class VolleySim {
 
   private doServe(power: number, aim: Aim): void {
     Object.assign(this.ball, this.served(power, aim));
-    this.phase = "rally"; this.t = 0;
+    this.phase = "rally"; this.t = 0; this.toss = this.back = null;
     this.touched(this.server, "serve", -1);
   }
 
@@ -246,7 +297,7 @@ export class VolleySim {
     const p = this.players[i]!;
     this.touches = touch === "serve" ? 3 : this.countFor(p.side) + 1; // nobody plays their own serve
     this.touchSide = p.side; this.last = i; this.want = want; this.rally++;
-    p.touch = touch; p.touchT = 0;
+    p.touch = touch; p.touchT = 0; p.met = metFrom(p, this.ball);
     this.swing = null;
     this.readyAt = this.time + lerp(V.react[0], V.react[1], this.rnd());
     this.plan = this.nextPlan();
@@ -262,8 +313,8 @@ export class VolleySim {
     if (n > 3) return null;
     if (side !== this.touchSide && !land.in && Math.hypot(Math.max(0, Math.abs(land.u) - EDGE), Math.max(0, Math.abs(land.v) - HALF)) > 0.4 && this.rnd() < V.letGo) return null;
     const near = Math.abs(land.v) < V.spikeFrom, high = fallTime(b.h, b.vh, V.reach.spike);
-    const spike = n === 3 && near && high !== null && b.h + b.vh * b.vh / (2 * V.gravity) > V.reach.spike + 0.2;
-    const t = spike ? high : fallTime(b.h, b.vh, n === 1 ? V.reach.bump : V.reach.set) ?? fallTime(b.h, b.vh, V.reach.bump);
+    const spike = n === 3 && near && high !== null && b.h + b.vh * b.vh / (2 * V.gravity) > V.reach.spike + 0.2, up = n > 1 ? fallTime(b.h, b.vh, V.reach.set) : null;
+    const kind: Touch = spike ? "spike" : up !== null ? "set" : "bump", t = spike ? high : up ?? fallTime(b.h, b.vh, V.reach.bump);
     if (t === null) return null;
     const u = b.u + b.vu * t, v = b.v + b.vv * t;
     let who = -1, best = Infinity;
@@ -272,23 +323,39 @@ export class VolleySim {
       const p = this.players[i]!, d = Math.hypot(p.u - u, p.v - v) - (i === this.want ? V.wantBias : 0) - (p.human ? V.humanBias : 0);
       if (d < best) { best = d; who = i; }
     }
-    return { who, u, v, at: this.time + t, touch: n as 1 | 2 | 3, spike };
+    // Facing the net to send it over, whoever the set is for, or the way the ball comes from. They stand so that it comes to their hands.
+    const to = n === 2 ? this.setTo(who) : -1, goal = to >= 0 ? this.setSpot(to) : null;
+    const yaw = n === 3 ? netYaw(side) : goal && Math.hypot(goal.u - u, goal.v - v) > 1 ? Math.atan2(goal.u - u, goal.v - v) : n === 1 && Math.hypot(b.vu, b.vv) > 1 ? Math.atan2(-b.vu, -b.vv) : netYaw(side);
+    const stand = V.stand[kind], at = beside({ u, v }, yaw, -stand.ahead, -stand.side), s = sideSign(side);
+    return { who, u: at.u, v: s * Math.max(0.5, at.v * s), yaw, ball: { u, v, h: b.h + b.vh * t - 0.5 * V.gravity * t * t }, at: this.time + t, touch: n as 1 | 2 | 3, kind, to };
   }
 
   /** The human could touch the ball this moment. */
   get inReach(): boolean {
-    const i = this.human, p = this.players[i], b = this.ball;
-    if (this.phase !== "rally" || !p || i === this.last || this.countFor(p.side) >= 3 || b.v * sideSign(p.side) < -0.35) return false;
-    return Math.hypot(b.u - p.u, b.v - p.v) <= V.reach.human && b.h >= p.jump && b.h <= p.jump + V.reach.up;
+    const p = this.players[this.human];
+    return !!p && this.mayTouch(p) && this.near(p, 0);
   }
+
+  private mayTouch(p: VolleyPlayer): boolean { return this.phase === "rally" && this.human !== this.last && this.countFor(p.side) < 3 && this.ball.v * sideSign(p.side) >= -0.35; }
+  /** The ball is where the human could get it, t seconds from now if they stay where they are. */
+  private near(p: VolleyPlayer, t: number): boolean {
+    const b = this.ball, h = b.h + b.vh * t - 0.5 * V.gravity * t * t;
+    return Math.hypot(b.u + b.vu * t - p.u, b.v + b.vv * t - p.v) <= V.reach.human && h >= p.jump && h <= p.jump + V.reach.up;
+  }
+  /** How the human meets a ball this far up from their feet. */
+  private kindAt(p: VolleyPlayer, up: number): Touch { return p.jump > V.spikeJump && p.jump + up > V.netH - 0.1 ? "spike" : up > V.reach.overhead ? "set" : "bump"; }
+  /** The height over their feet the human lets the ball come down to: the arms for a first touch, the hands for the rest. */
+  private meetAt(p: VolleyPlayer): number { return p.jump > V.spikeJump ? V.reach.spike - TOP : this.countFor(p.side) === 0 ? V.reach.bump : V.reach.set; }
 
   private tryHuman(): void {
     const s = this.swing, i = this.human, p = this.players[i], b = this.ball;
     if (!s || !p || !this.inReach) return;
-    const n = this.countFor(p.side) + 1;
-    if (p.jump > V.spikeJump && b.h > V.netH - 0.1) return this.attack(i, aimSpot(b, s.aim, p.side), true);
-    if (n === 3 || s.over) { const at = aimSpot(b, s.aim, p.side); return this.send(i, at.u, at.v, V.ballR, V.apex.over, "set", -1); }
-    n === 1 ? this.pass(i) : this.setUp(i);
+    const n = this.countFor(p.side) + 1, up = b.h - p.jump, kind = this.kindAt(p, up), hop = p.jump > V.spikeJump, drawn = s.drawn >= V.drawSec;
+    const lastChance = s.left <= 2 / 60 || !this.near(p, 2 / 60) || (hop && p.falling && p.jump < V.spikeJump + 0.15); // now or never
+    if (!lastChance && !(drawn && up <= this.meetAt(p))) return;
+    if (kind === "spike") return this.attack(i, aimSpot(b, s.aim, p.side), true);
+    if (n === 3 || s.over) { const at = aimSpot(b, s.aim, p.side); return this.send(i, at.u, at.v, V.ballR, V.apex.over, kind, -1); }
+    n === 1 ? this.pass(i, kind) : this.setUp(i, this.setTo(i), kind);
   }
 
   private tryPlan(): void {
@@ -297,14 +364,14 @@ export class VolleySim {
     const p = this.players[q.who]!;
     if (p.human) return; // it is up to them now, nobody else can get there
     this.plan = null;
-    if (Math.hypot(p.u - this.ball.u, p.v - this.ball.v) > V.reach.npc) return; // too late
+    if (Math.hypot(p.u - q.u, p.v - q.v) > V.reach.npc) return; // too late
     const pace = Math.hypot(this.ball.vu, this.ball.vv);
     if (q.touch < 3 && this.rnd() < (q.touch === 1 && pace > V.hardPace ? V.miss.hard : V.miss.easy)) { // off the arms and away
-      return this.send(q.who, this.ball.u + (this.rnd() - 0.5) * 12, this.ball.v + sideSign(p.side) * (this.rnd() * 7 - 1), V.ballR, 3, "bump", -1);
+      return this.send(q.who, this.ball.u + (this.rnd() - 0.5) * 12, this.ball.v + sideSign(p.side) * (this.rnd() * 7 - 1), V.ballR, 3, q.kind, -1);
     }
-    if (q.touch === 1) this.pass(q.who);
-    else if (q.touch === 2) this.setUp(q.who);
-    else this.npcAttack(q.who, q.spike);
+    if (q.touch === 1) this.pass(q.who, q.kind);
+    else if (q.touch === 2) this.setUp(q.who, q.to, q.kind);
+    else this.npcAttack(q.who, q.kind);
   }
 
   private send(i: number, u: number, v: number, h: number, apex: number, touch: Touch, want: number): void {
@@ -313,24 +380,31 @@ export class VolleySim {
   }
 
   /** First touch: up to a teammate by the net, a computer player if there is one so the human gets to attack. */
-  private pass(i: number): void {
+  private pass(i: number, kind: Touch): void {
     const p = this.players[i]!, mates = this.mates(i), to = mates.find((m) => !this.players[m]!.human && this.players[m]!.slot === 1) ?? mates.find((m) => !this.players[m]!.human) ?? mates[0]!;
-    this.send(i, this.players[to]!.u * 0.5, sideSign(p.side) * 1.7, V.reach.set, V.apex.pass, "bump", to);
+    this.send(i, this.players[to]!.u * 0.5, sideSign(p.side) * 1.7, V.reach.set, V.apex.pass, kind, to);
   }
 
-  /** Second touch: high beside the net for the attacker, usually the human when they can take it. */
-  private setUp(i: number): void {
-    const p = this.players[i]!, mates = this.mates(i), human = mates.find((m) => this.players[m]!.human);
-    const to = human !== undefined && this.rnd() < V.setOdds ? human : mates.find((m) => m !== human) ?? mates[0]!;
-    const a = this.players[to]!;
-    this.send(i, clamp(a.u, -EDGE + 0.9, EDGE - 0.9), sideSign(p.side) * 1.4, V.reach.spike, a.human ? V.apex.setHuman : V.apex.set, "set", to);
+  /** Who a second touch is for: usually the human when they can take it. */
+  private setTo(i: number): number {
+    const mates = this.mates(i), human = mates.find((m) => this.players[m]!.human);
+    if (human !== undefined && this.rnd() < V.setOdds) return human;
+    return mates.find((m) => m !== human && this.players[m]!.slot !== 1) ?? mates.find((m) => m !== human) ?? mates[0]!;
+  }
+
+  /** High beside the net for the attacker. */
+  private setSpot(to: number): { u: number; v: number } { const a = this.players[to]!; return { u: clamp(a.u, -EDGE + 0.9, EDGE - 0.9), v: sideSign(a.side) * 1.4 }; }
+
+  private setUp(i: number, to: number, kind: Touch): void {
+    const at = this.setSpot(to);
+    this.send(i, at.u, at.v, V.reach.spike, this.players[to]!.human ? V.apex.setHuman : V.apex.set, kind, to);
   }
 
   private mates(i: number): number[] { const s = this.players[i]!.side * 3; return [s, s + 1, s + 2].filter((m) => m !== i); }
 
   /** At the emptiest of a few random spots across the net, now and then long or into the net. */
-  private npcAttack(i: number, spike: boolean): void {
-    const side = this.players[i]!.side, over = -sideSign(side);
+  private npcAttack(i: number, kind: Touch): void {
+    const spike = kind === "spike", side = this.players[i]!.side, over = -sideSign(side);
     let at = { u: 0, v: over * 4 }, best = -1;
     for (let k = 0; k < V.looks; k++) {
       const u = (this.rnd() * 2 - 1) * (EDGE - 0.5), v = over * lerp(spike ? 3 : 2, HALF - 0.5, this.rnd());
@@ -339,7 +413,7 @@ export class VolleySim {
     }
     const slip = this.rnd();
     if (slip < V.miss.long) at = { u: at.u, v: over * (HALF + 0.8 + this.rnd()) };
-    if (!spike) return this.send(i, at.u, at.v, V.ballR, V.apex.over, "set", -1);
+    if (!spike) return this.send(i, at.u, at.v, V.ballR, V.apex.over, kind, -1);
     this.attack(i, at, slip > 1 - V.miss.net ? false : true);
   }
 
@@ -351,20 +425,27 @@ export class VolleySim {
   }
 
   private move(p: VolleyPlayer, i: number, dt: number): void {
-    const home = HOME[p.slot]!, s = sideSign(p.side), q = this.plan?.who === i ? this.plan : null;
-    let tu = home[0], tv = home[1] * s, run: number = V.walk;
-    if (this.phase === "serve" && i === this.server) { tv = (HALF + 0.4) * s; run = V.run; }
-    else if (q && this.time >= this.readyAt) { tu = q.u; tv = q.v; run = V.run; }
-    else if (this.phase === "rally") { // shade toward the ball
+    const home = HOME[p.slot]!, s = sideSign(p.side), q = this.plan, mine = q?.who === i ? q : null, serves = this.phase === "serve" && i === this.server;
+    let tu = home[0], tv = home[1] * s, run: number = V.walk, loose: number = V.loose;
+    if (serves) { tv = (HALF + 0.4) * s; run = V.run; loose = 0.05; }
+    else if (mine) { if (this.time < this.readyAt) { tu = p.u; tv = p.v; } else { tu = mine.u; tv = mine.v; run = V.run; loose = 0.02; } }
+    else if (this.phase === "rally") { // shade toward the ball, and leave room for a teammate who is going for it
       tu += clamp(this.ball.u - tu, -1, 1) * 0.6; run = V.run * 0.7;
+      const du = q ? tu - q.u : 0, dv = q ? tv - q.v : 0, d = Math.hypot(du, dv);
+      if (q && this.players[q.who]!.side === p.side && d < V.room) { const k = V.room / Math.max(d, 0.01); tu = q.u + (d > 0.01 ? du * k : V.room); tv = q.v + dv * k; }
     }
     tv = s * Math.max(0.5, tv * s); // stay on your own side of the net
-    const du = tu - p.u, dv = tv - p.v, d = Math.hypot(du, dv), step = Math.min(d, run * dt);
-    if (d > 0.02) { p.u += (du / d) * step; p.v += (dv / d) * step; }
-    p.speed = d > 0.05 ? step / dt : 0;
-    const face = p.speed > 1.2 ? Math.atan2(du, dv) : Math.atan2(this.ball.u - p.u, this.ball.v - p.v);
-    p.yaw += Math.atan2(Math.sin(face - p.yaw), Math.cos(face - p.yaw)) * (1 - Math.exp(-V.turn * dt));
-    if (q?.spike && p.jump === 0 && p.vj === 0 && q.at - this.time <= V.hop / V.hopGravity) p.vj = V.hop; // top of the jump at contact
+    const du = tu - p.u, dv = tv - p.v, d = Math.hypot(du, dv);
+    if (d > loose) p.going = true; else if (d < 0.02) p.going = false; // small shifts are not worth a step
+    const step = p.going && p.jump === 0 ? Math.min(d, run * dt) : 0;
+    if (step > 0) { p.u += (du / d) * step; p.v += (dv / d) * step; }
+    p.speed = step > 0.2 * run * dt ? step / dt : 0;
+    const left = mine ? mine.at - this.time : Infinity;
+    const face = serves && d < 1 ? netYaw(p.side) : mine && (left < V.square || d < 0.3) ? mine.yaw : p.touchT < V.square ? p.yaw : p.speed > 0 && d > 0.8 ? Math.atan2(du, dv) : Math.atan2(this.ball.u - p.u, this.ball.v - p.v);
+    const near = !serves && !mine && Math.hypot(this.ball.u - p.u, this.ball.v - p.v) < 1; // a ball overhead does not spin anyone round
+    const to = near ? netYaw(p.side) : face;
+    p.yaw += Math.atan2(Math.sin(to - p.yaw), Math.cos(to - p.yaw)) * (1 - Math.exp(-V.turn * dt));
+    if (mine?.kind === "spike" && p.jump === 0 && p.vj === 0 && left <= V.hop / V.hopGravity && left > 0 && d < V.reach.npc) p.vj = V.hop; // top of the jump at contact
     if (p.vj !== 0 || p.jump > 0) {
       p.vj -= V.hopGravity * dt; p.jump += p.vj * dt;
       if (p.jump <= 0) p.jump = p.vj = 0;

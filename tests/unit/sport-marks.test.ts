@@ -1,0 +1,20 @@
+import { describe, expect, it } from "vitest";
+import { CONFIG } from "../../src/core/config";
+import { MOVE_IN } from "../../src/quests/moveIn";
+import { SPORT_MARKS } from "../../src/ui/sportMarks";
+
+const SPREAD = ["Volleyball", "Frisbee catch", "Spikeball"];
+
+describe("the sport rings on the map", () => {
+  it("keep volleyball, frisbee catch and spikeball well apart from every sport, their own too", () => {
+    const close: string[] = [];
+    SPORT_MARKS.forEach((a, i) => SPORT_MARKS.slice(i + 1).forEach((b) => {
+      const d = Math.hypot(a.x - b.x, a.z - b.z);
+      if ((SPREAD.includes(a.name) || SPREAD.includes(b.name)) && d < CONFIG.sportSpots.apartM) close.push(`${a.name} ${a.x} ${a.z}, ${b.name} ${b.x} ${b.z}: ${d.toFixed(1)}`);
+    }));
+    expect(close).toEqual([]);
+  });
+  it("keep them off the Move-In quest giver", () => {
+    for (const m of SPORT_MARKS) if (SPREAD.includes(m.name)) expect(Math.hypot(m.x - MOVE_IN.giver.x, m.z - MOVE_IN.giver.z), m.name).toBeGreaterThan(40);
+  });
+});

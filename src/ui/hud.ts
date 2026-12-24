@@ -7,7 +7,7 @@ import { el, uiRoot } from "./dom";
 import { formatClock, formatDate } from "./format";
 import { campusTime } from "../net/campusTime";
 import { keyLabel } from "../core/input";
-import { addQuestHud } from "./questHud";
+import { addQuestFound } from "./questHud";
 import { hintId, hintsFor, type Hint, type HintCtx } from "./hintMath";
 import { Minimap, type MapPose } from "./mapView";
 
@@ -47,7 +47,7 @@ export class Hud implements System {
   constructor(events: EventBus, private opts: HudOptions) {
     this.root.prepend(this.scope);
     this.minimap = new Minimap(this.root, opts.pose);
-    addQuestHud(events, this.minimap.box);
+    addQuestFound(events, this.root);
     const top = el("div", "u-top", "", this.root);
     this.online.hidden = true;
     this.online.setAttribute("role", "status");

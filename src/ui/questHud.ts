@@ -1,16 +1,18 @@
+import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import { el } from "./dom";
 
-/** The quest you are on, under the minimap: what to do now, and how far away it is. */
-export function addQuestHud(events: EventBus, parent: HTMLElement): void {
-  const root = el("div", "u-panel u-quest", "", parent);
-  const title = el("div", "u-lbl", "", root), goal = el("div", "u-quest-goal", "", root), way = el("div", "u-quest-way", "", root), hint = el("div", "u-quest-hint", "", root);
-  goal.setAttribute("role", "status"); // read out when it changes, unlike the distance
-  root.hidden = true;
-  const set = (at: HTMLElement, text: string): void => { if (at.textContent !== text) at.textContent = text; at.hidden = !text; };
-  events.on("questView", ({ view }) => {
-    root.hidden = !view;
-    if (!view) return;
-    set(title, view.title); set(goal, view.objective); set(way, view.way); set(hint, view.hint);
+/** The one-time call for help that drops in from the top of the screen. */
+export function addQuestFound(events: EventBus, parent: HTMLElement): void {
+  const root = el("div", "u-panel u-abs u-quest-found out", "", parent);
+  root.setAttribute("role", "status");
+  const title = el("div", "u-lbl", "", root), body = el("div", "u-val", "", root);
+  let hide = 0;
+  events.on("questFound", (q) => {
+    title.textContent = "Someone needs help";
+    body.textContent = `New quest found: ${q.title}`;
+    root.classList.remove("out");
+    clearTimeout(hide);
+    hide = window.setTimeout(() => root.classList.add("out"), CONFIG.quest.foundSec * 1000);
   });
 }
