@@ -50,7 +50,7 @@ describe("the lawns", () => {
 });
 
 describe("the sport rings", () => {
-  const { volleyball, frisbee, spikeball } = CONFIG.sportSpots, spots = [["volleyball", volleyball, V.length + 4], ["frisbee", frisbee, 13], ["spikeball", spikeball, 11]] as const;
+  const { volleyball, frisbee, spikeball } = CONFIG.sportSpots, spots = [["volleyball", volleyball, V.length + 4] as const, ["frisbee", frisbee, 13] as const, ...spikeball.spots.map((s, i) => [`spikeball ${i + 1}`, { ...s, ring: spikeball.ring }, 11] as const)];
   it.each(spots)("%s has open grass, clear of the other games", (_, s, size) => {
     expect(inTheWay([s.x, s.z, 0], size, size)).toEqual([]);
     const taken = [
@@ -109,6 +109,6 @@ describe("picking", () => {
     const f = frameAt([10, -20, 75]), p = toWorld(f, 3, -5), q = toLocal(f, p.x, p.z);
     expect(q.u).toBeCloseTo(3); expect(q.v).toBeCloseTo(-5);
     expect(onGameLawn(-98, -72)).toBe(true); expect(onGameLawn(-98, -120)).toBe(false);
-    expect(onGameLawn(CONFIG.sportSpots.spikeball.x, CONFIG.sportSpots.spikeball.z)).toBe(true);
+    for (const s of CONFIG.sportSpots.spikeball.spots) expect(onGameLawn(s.x, s.z)).toBe(true);
   });
 });

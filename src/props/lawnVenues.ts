@@ -46,6 +46,6 @@ export function pickSides(venue: Venue, rnd: () => number, busy: string | null =
 }
 
 const KEEP = VENUES.flatMap((v) => (["court", ...SIDE_KINDS] as const).flatMap((k) => { const s = v[k]; return s ? [{ x: s[0], z: s[1], r: G.clear[k] as number }] : []; }))
-  .concat({ x: CONFIG.sportSpots.spikeball.x, z: CONFIG.sportSpots.spikeball.z, r: CONFIG.spikeball.clearM }); // the spikeball ring
+  .concat(CONFIG.sportSpots.spikeball.spots.map(({ x, z }) => ({ x, z, r: CONFIG.spikeball.clearM }))); // the spikeball rings
 /** Grass a game may use, which picnics and lawn chairs leave free. */
 export const onGameLawn = (x: number, z: number): boolean => KEEP.some((k) => Math.hypot(k.x - x, k.z - z) < k.r);

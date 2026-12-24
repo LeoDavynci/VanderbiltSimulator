@@ -244,7 +244,7 @@ net.onQuota = () => game.events.emit("toast", { title: "Multiplayer quota reache
 // AmbientAudio is registered after `time` below so it can swap daytime birds for night owls.
 let drone: Drone | null = null; // built later during loading
 let lawnGames: LawnGames | null = null; // volleyball and the rest, built with the crowd
-let spikeball: Spikeball | null = null; // at its ring, built with the crowd
+let spikeball: Spikeball | null = null; // at its rings, built with the crowd
 let myNpc: MyNpc | null = null; // the signed in player's own NPC, built with the crowd
 const specials: Array<{ name: string; npc: { position: { x: number; z: number } | null } }> = []; // spawned Chancellor and Mr. C, shown as map dots
 const withSpecials = () => [...net.positions, ...specials.flatMap((s, i) => s.npc.position ? [{ id: -(i + 1), name: s.name, x: s.npc.position.x, z: s.npc.position.z }] : [])];
@@ -530,7 +530,7 @@ sportRing(CONFIG.sportSpots.volleyball);
 // Frisbee catch
 sportRing(CONFIG.sportSpots.frisbee);
 // Spikeball
-sportRing(CONFIG.sportSpots.spikeball, () => spikeball?.playing ?? false);
+for (const at of CONFIG.sportSpots.spikeball.spots) sportRing({ ...at, ring: CONFIG.sportSpots.spikeball.ring }, () => spikeball?.playing ?? false);
 sportGames.push(() => spikeball?.playing ?? false);
 game.add({ // K: reset when stuck, to the closest spot with room to move, or the inside of the entrance when indoors
   update: () => {
