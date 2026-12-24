@@ -17,7 +17,7 @@ export function starVisibility(zenith: Rgb): number {
 }
 
 /** Bloom threshold and weight for a night amount (0 day, 1 night). Day values equal the base config. */
-export function bloomFor(night: number, profile: typeof B | typeof CONFIG.realism.post = B): { threshold: number; weight: number } {
+export function bloomFor(night: number, profile: typeof B | typeof CONFIG.realism.post | typeof CONFIG.hyper.post = B): { threshold: number; weight: number } {
   const t = clamp01(night);
   return {
     threshold: profile.bloom.threshold + (N.bloom.threshold - profile.bloom.threshold) * t,
@@ -26,7 +26,7 @@ export function bloomFor(night: number, profile: typeof B | typeof CONFIG.realis
 }
 
 /** Exposure for a night amount: base exposure up to +exposureBoost at full night. */
-export function exposureFor(night: number, profile: typeof B | typeof CONFIG.realism.post = B): number {
+export function exposureFor(night: number, profile: typeof B | typeof CONFIG.realism.post | typeof CONFIG.hyper.post = B): number {
   return profile.exposure * (1 + N.exposureBoost * clamp01(night));
 }
 

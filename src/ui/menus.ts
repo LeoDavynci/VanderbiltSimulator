@@ -11,8 +11,8 @@ import type { System } from "../core/game";
 import { keyLabel } from "../core/input";
 import { defaultFun, funSettings, writeSave, type FunSettings, type FunToy, type SaveData } from "../core/save";
 import { defaultLook, FACE_FIELDS, LOOK_FIELDS, LOOK_TOGGLES, normalizeLook, type Look, type RGB } from "../player/character";
-import { effectiveRenderScale } from "../systems/realismMath";
-import { realisticStyle, resolveTier } from "../systems/quality";
+import { effectiveRenderScale, STYLES } from "../systems/realismMath";
+import { graphicsStyle, resolveTier } from "../systems/quality";
 import { defaultRenderDistance, TIERS, type Tier } from "../systems/qualityMath";
 import { DISGUISE_IDS, disguiseName, type Disguise } from "../player/disguise";
 import { isTouchDevice, safeRequestPointerLock } from "./touch";
@@ -594,18 +594,18 @@ export class Menus implements System {
     this.choice(body, "Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(s.quality), (v) => { s.quality = v as Tier; refreshResolution(); });
     const refreshResolution = () => queueMicrotask(() => {
       const tier = resolveTier(s.quality);
-      setResolution(s.resolution ?? 1 / effectiveRenderScale(tier, realisticStyle(tier, s.realistic)));
+      setResolution(s.resolution ?? 1 / effectiveRenderScale(tier, graphicsStyle(tier, s.style) !== "storybook"));
     });
-    const style = realisticStyle(resolveTier(s.quality), s.realistic);
-    this.choice(body, "Style", [["storybook", "Storybook"], ["realistic", "Realistic"]], style ? "realistic" : "storybook", (v) => { s.realistic = v === "realistic"; refreshResolution(); });
+    const style = graphicsStyle(resolveTier(s.quality), s.style);
+    this.choice(body, "Style", STYLES.map((v) => [v, v[0]!.toUpperCase() + v.slice(1)] as const), style, (v) => { s.style = STYLES.find((o) => o === v); refreshResolution(); });
     this.choice(body, "Render distance", [["1", "Short"], ["2", "Medium"], ["3", "Full"]], String(s.renderDistance ?? defaultRenderDistance(resolveTier(s.quality))), (v) => { s.renderDistance = Number(v); });
     const tier = resolveTier(s.quality);
-    const defaultRes = 1 / effectiveRenderScale(tier, style);
+    const defaultRes = 1 / effectiveRenderScale(tier, style !== "storybook");
     const defaultCap = isTouchDevice() ? CONFIG.frame.mobileCapFps : CONFIG.frame.capFps;
     // the canvas holds exactly the pixels being drawn, and a change is applied before the readout is updated
     const setResolution = this.slider(body, "Resolution", s.resolution ?? defaultRes, CONFIG.ui.resolutionRange, 0.05, (v) => { s.resolution = v; }, () => `${this.canvas.width} × ${this.canvas.height}`);
     this.choice(body, "Frame cap", CONFIG.frame.capChoices.map((f) => [String(f), f ? `${f} fps` : "Uncapped"] as const), String(s.fpsCap ?? defaultCap), (v) => { s.fpsCap = Number(v); });
-    el("div", "u-sub", "Reload for shadows, facade detail, surface textures and crowd changes. Mobile uses Storybook.", body);
+    el("div", "u-sub", "Reload to turn Hyper on or off, and for shadows, facade detail, surface textures and crowd changes. Hyper is heavy and needs Medium or High quality. Mobile uses Storybook.", body);
     const disguise = this.host.disguise;
     if (disguise) {
       el("div", "u-lbl u-sect", "DISGUISE (ADMIN)", body);

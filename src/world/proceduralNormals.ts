@@ -24,7 +24,7 @@ export const normalOf = (texture: DynamicTexture): DynamicTexture | null => norm
 /** Sample the finished tile before uploadOnce releases its canvas. Shared tiles share relief. */
 export function makeNormal(tex: DynamicTexture, level: number, brick = false): void {
   const scene = tex.getScene();
-  if (!scene?.metadata?.realistic || isLite(scene) || !scene.getEngine().getCaps().standardDerivatives) return;
+  if (!scene?.metadata?.realistic || scene.metadata.hyper || isLite(scene) || !scene.getEngine().getCaps().standardDerivatives) return;
   const size = T.normalSize, bump = new DynamicTexture(tex.name + "Normal", size, scene, true);
   const ctx = bump.getContext() as CanvasRenderingContext2D;
   ctx.drawImage(tex.getContext().canvas as HTMLCanvasElement, 0, 0, size, size);

@@ -745,6 +745,38 @@ export const CONFIG = {
     ssao: { enabled: true, ratio: 0.5, samples: 8, radius: 0.65, totalStrength: 0.75, maxZ: 60 },
     glass: { fresnelPower: 5, glintPower: 320, glintStrength: 1.25, skyStrength: 1.08 },
   },
+  // Hyper style: everything Realistic does, with photo scanned surfaces and physically based light. Numbers it does not name come from `realism`.
+  hyper: {
+    post: { fxaa: true, toneMap: true, exposure: 1.0, contrast: 1.06, bloom: { threshold: 1.0, weight: 0.22, kernel: 72, scale: 0.5 }, vignette: { weight: 0.2, stretch: 0.4 }, warmGrade: { enabled: false, globalHue: 0, globalDensity: 0, globalSaturation: 0 }, samples: 4 },
+    shadows: { cascades: 4, refreshSec: 0, mapSize: 2048, lambda: 0.82, maxZ: 220, bias: 0.0012, normalBias: 0.02, filteringQuality: 0, soft: { lightSize: 0.035, minPenumbra: 0.04 } }, // filteringQuality 0 is Babylon's 64 sample filter
+    ssao: { enabled: true, ratio: 1, samples: 16, radius: 1.1, totalStrength: 1.15, maxZ: 120 },
+    // Light in linear units: a white surface facing the sun reflects `sun` times the game's sun intensity.
+    light: { sun: 3.1, sky: 1.25, ground: [0.2, 0.22, 0.12] as const, groundLit: 0.34, lamps: 1.5, glow: 3.2, leak: 0.35 },
+    // Clear air scatters blue (rayleigh), haze scatters white and toward the sun (mie, mieG), ozone absorbs orange. Per meter at sea level. sun: how bright it is above the air.
+    sky: { rayleigh: [5.8e-6, 13.5e-6, 33.1e-6] as const, mie: 7e-6, mieG: 0.78, ozone: [0.65e-6, 1.88e-6, 0.085e-6] as const, sun: 15, manyBounce: 0.022, night: 0.55, cloudSun: 1.7, cloudShade: 0.75, disc: 60, clouds: { steps: 28, detail: 0.16 } },
+    probe: { size: 256, refreshSec: 4, hourStep: 0.04 },
+    // Photo scans (Poly Haven, CC0), one texture array layer each, in this order. size: meters one tile covers. relief: normal strength.
+    // rough and roughMul: added to and multiplied with the scanned roughness. mix: how much of the scan's own color shows. Keep plaster first: meshes that do not say what they are get layer 0.
+    scans: {
+      plaster: { scan: "white_stucco", size: 2, relief: 0.5, rough: 0.05, mix: 0.7, blend: true },
+      brick: { scan: "red_brick", size: 1.4, relief: 1.25, rough: 0.05, mix: 1, blend: false },
+      ashlar: { scan: "rustic_stone_wall", size: 2.6, relief: 1, rough: 0, mix: 0.85, blend: false },
+      stone: { scan: "granular_concrete", size: 1.7, relief: 0.8, rough: 0, mix: 1, blend: true },
+      slate: { scan: "grey_roof_tiles_02", size: 2.4, relief: 1.1, rough: -0.08, mix: 0.9, blend: false },
+      concrete: { scan: "brushed_concrete", size: 2.5, relief: 0.8, rough: 0, mix: 0.9, blend: true },
+      asphalt: { scan: "clean_asphalt", size: 1.6, relief: 1.2, rough: 0, mix: 1, blend: true },
+      aggregate: { scan: "gravel_embedded_concrete", size: 1.5, relief: 1, rough: 0, mix: 1, blend: true },
+      grass: { scan: "leafy_grass", size: 2.2, relief: 1.1, rough: 0.05, mix: 1, blend: true },
+      soil: { scan: "dirt", size: 2, relief: 1, rough: 0, mix: 1, blend: true },
+      litter: { scan: "dry_decay_leaves", size: 2, relief: 1.1, rough: 0, mix: 1, blend: true },
+      bark: { scan: "bark_willow_02", size: 1.6, relief: 1.3, rough: 0, mix: 0.9, blend: false },
+      wood: { scan: "weathered_planks", size: 2, relief: 0.9, rough: -0.1, mix: 0.9, blend: false },
+      gravel: { scan: "gravel_floor_02", size: 1.6, relief: 1.2, rough: 0, mix: 1, blend: true },
+      metal: { scan: "plastered_wall_05", size: 2, relief: 0.25, rough: -0.35, mix: 0.4, blend: true },
+      glass: { scan: "plastered_wall_05", size: 3, relief: 0.03, rough: -1, mix: 0, blend: true },
+    },
+    scanSize: 1024,
+  },
   pixel: { enabled: true, level: 2 }, // low-res pixel look: render at 1/level of the screen size and upscale with nearest-neighbor, never finer than the tier's own scaling
   postProcess: { enabled: true, fxaa: false, toneMap: false, bloom: { threshold: 1.0, weight: 0.12, kernel: 48, scale: 0.5 }, exposure: 1.0, contrast: 1.03, vignette: { weight: 0.25, stretch: 0.4 }, warmGrade: { enabled: true, globalHue: 30, globalDensity: 0, globalSaturation: -20 } }, // storybook look: no filmic tone map, little vignette, muted color
   // Cylinder in a Prism (Virginio Ferrari, 1980, bronze). Centre is the round planting bed in front of Furman Hall.

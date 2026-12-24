@@ -1,5 +1,6 @@
 import { CONFIG } from "./config";
 import type { Tier } from "../systems/qualityMath";
+import type { Style } from "../systems/realismMath";
 import type { Mix } from "./mixer";
 import type { Look } from "../player/character";
 import type { QuestFacts } from "../quests/questMath";
@@ -63,7 +64,7 @@ export interface SaveData {
   newsCount?: number; // joins that have shown it; unset with newsSeen means one
   swingTipSeen?: boolean; // the first-time web swing tip has been shown
   look?: Look; // character screen choice, normalized on load
-  settings: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; quality?: Tier; realistic?: boolean; resolution?: number; fpsCap?: number; renderDistance?: number; fun?: FunSettings }; // quality unset means pick from hardware
+  settings: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; quality?: Tier; style?: Style; resolution?: number; fpsCap?: number; renderDistance?: number; fun?: FunSettings }; // quality unset means pick from hardware
 }
 
 export const defaultSave = (): SaveData => ({

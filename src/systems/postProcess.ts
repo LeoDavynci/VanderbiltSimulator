@@ -1,6 +1,7 @@
 import { Engine, SSAO2RenderingPipeline, Camera, Color4, ColorCurves, DefaultRenderingPipeline, Effect, ImageProcessingConfiguration, PostProcess as FxPostProcess, Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { bloomFor, exposureFor } from "../world/nightMath";
+import type { Style } from "./realismMath";
 
 
 const NAME = "defaultPipeline";
@@ -34,17 +35,17 @@ export class PostProcess {
   private speedTime = 0;
   private night = 0;
 
-  private realistic = false;
+  private style: Style = "storybook";
   private ao: SSAO2RenderingPipeline | null = null;
 
   constructor(private scene: Scene, private camera: Camera) {}
 
-  private get profile() { return this.realistic ? CONFIG.realism.post : CONFIG.postProcess; }
+  private get profile() { return this.style === "hyper" ? CONFIG.hyper.post : this.style === "realistic" ? CONFIG.realism.post : CONFIG.postProcess; }
 
-  setEnabled(on: boolean, realistic = this.realistic): void {
-    if (this.realistic !== realistic) {
+  setEnabled(on: boolean, style = this.style): void {
+    if (this.style !== style) {
       this.setEnabled(false);
-      this.realistic = realistic;
+      this.style = style;
     }
     const P = this.profile;
     if (on === this.enabled) return;
@@ -61,8 +62,8 @@ export class PostProcess {
     }
     // One camera only: Babylon refuses to share a pipeline's post processes across cameras (they are not reusable).
     const cams = [this.camera];
-    const ao = CONFIG.realism.ssao, engine = this.scene.getEngine();
-    if (realistic && ao.enabled && engine instanceof Engine && engine.webGLVersion >= 2 && SSAO2RenderingPipeline.IsSupported) {
+    const ao = style === "hyper" ? CONFIG.hyper.ssao : CONFIG.realism.ssao, engine = this.scene.getEngine();
+    if (style !== "storybook" && ao.enabled && engine instanceof Engine && engine.webGLVersion >= 2 && SSAO2RenderingPipeline.IsSupported) {
       this.ao = new SSAO2RenderingPipeline("campusAO", this.scene, ao.ratio, cams);
       this.ao.samples = ao.samples;
       this.ao.radius = ao.radius;

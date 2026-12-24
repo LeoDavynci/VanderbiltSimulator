@@ -47,13 +47,16 @@ import { VOLLEY_RINGS } from "./props/lawnVenues";
 import { Screenshot } from "./systems/screenshot";
 import { Snowballs } from "./systems/snowballs";
 import { MeteorSandbox } from "./systems/meteorSandbox";
-import { shadowCascadeConfig } from "./systems/realismMath";
+import { HyperLight } from "./systems/hyperLight";
+import { installHyper } from "./world/hyperMaterial";
+import { neutralArrays } from "./world/surfaceArrays";
+import { shadowCascadeConfig, STYLES, type Style } from "./systems/realismMath";
 import { Lighting } from "./systems/lighting";
 import { Colliders } from "./props/colliders";
 import { PostProcess } from "./systems/postProcess";
 import { nightAmount } from "./world/nightMath";
 import { skyState } from "./world/sky";
-import { Quality, realisticStyle, resolveTier, tierSettings } from "./systems/quality";
+import { graphicsStyle, Quality, resolveTier, tierSettings } from "./systems/quality";
 import { defaultRenderDistance } from "./systems/qualityMath";
 import { AmbientAudio } from "./systems/ambientAudio";
 import { PlayerAudio } from "./systems/playerAudio";
@@ -611,11 +614,13 @@ game.add(new AmbientAudio(game.events, save.settings.volume * mixLevel(save.sett
 if (import.meta.env.DEV) Object.assign(window, { net, time, account, syncNpc, npcDebug: () => myNpc }); // screenshot scripts stand in for a signed in player
 const tier = resolveTier(save.settings.quality);
 const tierCfg = tierSettings(tier);
-const realistic = realisticStyle(tier, save.settings.realistic);
-scene.metadata = { ...(scene.metadata as Record<string, unknown> | null), realistic, maxAnisotropy: realistic ? Math.min(CONFIG.realism.textures.anisotropy, game.engine.getCaps().maxAnisotropy) : tierCfg.anisotropy, propRefillMul: tierCfg.propRefillMul, textureScale: tierCfg.textureScale, gpuOnly: tierCfg.gpuOnly, lite: tierCfg.lite };
+const style = graphicsStyle(tier, save.settings.style), realistic = style !== "storybook", hyper = style === "hyper";
+scene.metadata = { ...(scene.metadata as Record<string, unknown> | null), realistic, hyper, maxAnisotropy: realistic ? Math.min(CONFIG.realism.textures.anisotropy, game.engine.getCaps().maxAnisotropy) : tierCfg.anisotropy, propRefillMul: tierCfg.propRefillMul, textureScale: tierCfg.textureScale, gpuOnly: tierCfg.gpuOnly, lite: tierCfg.lite };
 const defaultRenderDist = defaultRenderDistance(tier);
-const lighting = game.add(new Lighting(scene, time, () => walker.body.position, (x, z) => groundAt(x, z), tierCfg.shadowMapMul, tierCfg.shadows, tierCfg.simpleClouds, tierCfg.brightness, shadowCascadeConfig(tier, realistic)));
+const hyperState = hyper ? installHyper(neutralArrays(scene)) : null; // before anything builds a material
+const lighting = game.add(new Lighting(scene, time, () => walker.body.position, (x, z) => groundAt(x, z), tierCfg.shadowMapMul, tierCfg.shadows, tierCfg.simpleClouds, tierCfg.brightness, shadowCascadeConfig(tier, style)));
 const weather = game.add(new Weather(scene, lighting, tierCfg.weatherMul));
+if (hyperState) game.add(new HyperLight(scene, hyperState, lighting.dome, () => ({ hour: time.hour, wet: weather.wetness, rain: weather.rainAmount, indoors: walker.indoors })));
 walker.snowCover = () => weather.groundSnowCover; // snow on the ground makes the car slide more
 if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow" | null) => weather.setWeather(k), snapWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow") => weather.snapWeather(k) });
 // Pipeline needs the camera, so it comes after the walker. Other cameras (drone) attach themselves.
@@ -643,16 +648,17 @@ game.add(new LandingDust(scene, () => walker.landing));
 game.add(new Speedometer(() => walker.carState));
 if (import.meta.env.DEV) void import("./dev/tuningPanel").then(({ TuningPanel }) => game.add(new TuningPanel(input))); // F2, never in the production build
 const quality = new Quality(game.engine, post);
-const applyFrame = (override?: boolean): void => {
+const applyFrame = (override?: Style): void => {
   const cap = save.settings.fpsCap ?? (mobile ? CONFIG.frame.mobileCapFps : CONFIG.frame.capFps);
   game.fpsCap = cap;
   const currentTier = resolveTier(save.settings.quality);
-  const on = !tierCfg.lite && (override ?? realisticStyle(currentTier, save.settings.realistic));
+  const chosen = tierCfg.lite ? "storybook" : override ?? graphicsStyle(currentTier, save.settings.style);
+  const live = hyper ? "hyper" : chosen === "hyper" ? "realistic" : chosen, on = live !== "storybook"; // Hyper's materials are made once, so it waits for a reload
   scene.metadata.liveRealistic = on;
   lighting.realistic = on;
-  quality.apply(currentTier, save.settings.resolution, on);
+  quality.apply(currentTier, save.settings.resolution, live);
 };
-if (import.meta.env.DEV) Object.assign(window, { setRealistic: applyFrame });
+if (import.meta.env.DEV) Object.assign(window, { setStyle: (s: string) => applyFrame(STYLES.find((o) => o === s)) });
 applyFrame();
 walker.sensitivityScale = save.settings.sensitivity;
 walker.fovDeg = save.settings.fov ?? CONFIG.camera.fovThirdDeg;

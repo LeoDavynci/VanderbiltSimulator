@@ -1,0 +1,317 @@
+// The Hyper style's surface shader. It joins every StandardMaterial and replaces Babylon's lighting with a physically based one in linear light:
+// photo scanned color, normal and roughness, a GGX sun, sky light and reflections from the sky cube map, wet ground and light through leaves.
+// Snow, lamp pools, wind and window glow stay separate plugins and keep working, because the result is handed back in the space they expect.
+import { RegisterMaterialPlugin, StandardMaterial, VertexBuffer, type BaseTexture, type Mesh, type Scene, type UniformBuffer } from "@babylonjs/core";
+import { CONFIG } from "../core/config";
+import { LatePlugin, type PluginCode, type PluginUniforms } from "./latePlugin";
+import type { SurfaceArrays } from "./surfaceArrays";
+import { hyperLook, layerOf, SURFACE_NAMES, surfaceLookup, tagVertices, type HyperLook, type SurfaceName } from "./surfaces";
+
+const H = CONFIG.hyper, L = H.light;
+const TAG = "hySurface";
+const f = (v: number): string => v.toFixed(5);
+const v3 = (c: readonly number[]): string => `vec3(${c.map(f).join(",")})`;
+
+/** What every Hyper material shares. systems/hyperLight.ts writes it each frame. */
+export interface HyperState { arrays: SurfaceArrays; env: BaseTexture | null; sunDir: [number, number, number]; sun: [number, number, number]; sky: number; indoors: number; wet: number; rain: number; time: number }
+let state: HyperState | null = null;
+export const hyperState = (): HyperState | null => state;
+
+const N = SURFACE_NAMES.length;
+const perScan = (pick: (s: (typeof H.scans)[SurfaceName]) => string): string => SURFACE_NAMES.map((n) => pick(H.scans[n])).join(",");
+const scanTable = `
+const vec4 hyScan[${N}] = vec4[${N}](${perScan((s) => `vec4(${f(1 / s.size)},${f(s.relief)},${f(s.rough)},${f(s.mix)})`)});
+const float hyBlend[${N}] = float[${N}](${perScan((s) => (s.blend ? "1.0" : "0.0"))});`;
+
+/** GLSL shared with the water shader. */
+export const HYPER_NOISE = `
+float hyHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float hyNoise(vec2 p) { vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
+  return mix(mix(hyHash(i), hyHash(i + vec2(1, 0)), u.x), mix(hyHash(i + vec2(0, 1)), hyHash(i + vec2(1, 1)), u.x), u.y); }
+float hyFbm(vec2 p) { return 0.5 * hyNoise(p) + 0.27 * hyNoise(p * 2.13 + 7.7) + 0.15 * hyNoise(p * 4.3 + 3.1) + 0.08 * hyNoise(p * 8.7 + 1.3); }
+// Rings of rain drops on standing water, as a slope.
+vec2 hyRipple(vec2 p, float t) {
+  vec2 s = vec2(0.0);
+  for (int k = 0; k < 2; k++) {
+    vec2 q = p * (3.0 + float(k) * 1.7) + float(k) * 5.3, c = floor(q), l = fract(q) - 0.5;
+    float r = hyHash(c + float(k) * 17.0), age = fract(t * 1.1 + r), d = length(l - (vec2(hyHash(c + 3.1), hyHash(c + 7.9)) - 0.5) * 0.5);
+    s += normalize(l + 1e-4) * sin(d * 46.0 - age * 26.0) * smoothstep(0.06, 0.0, abs(d - age * 0.42)) * (1.0 - age);
+  }
+  return s;
+}`;
+
+const definitions = `
+precision highp sampler2DArray;
+uniform highp sampler2DArray hyColorMap;
+uniform highp sampler2DArray hyNormalMap;
+uniform samplerCube hyEnvMap;
+#ifdef HY_TAGGED
+varying float vHySurface;
+#endif
+${scanTable}
+${HYPER_NOISE}
+vec3 hyLin(vec3 c) { return pow(max(c, 0.0), vec3(2.2)); }
+// The palettes were picked for a cartoon. Pull their greens and teals to the hues of real leaves and take the glow out of the rest.
+vec3 hyNatural(vec3 c, float strength) {
+  float l = dot(c, vec3(0.3, 0.59, 0.11)), green = smoothstep(0.0, 0.14, c.g - c.r) * step(c.b, c.g + 0.06);
+  vec3 leaf = vec3(0.86, 1.0, 0.5) * l * 0.92;
+  c = mix(mix(vec3(l), c, 0.8), mix(leaf, c, 0.18), green);
+  return mix(c, c * c * 0.9 + c * 0.12, strength);
+}
+vec3 hySky(vec3 d, float lod) { return textureLod(hyEnvMap, d, lod).rgb; }
+// One tile laid at random offsets and blended, so the repeat never shows.
+vec4 hyTile(highp sampler2DArray map, vec2 uv, float layer, float pick, float soft, vec2 dx, vec2 dy) {
+  vec4 a = textureGrad(map, vec3(uv, layer), dx, dy);
+  if (soft < 0.5) return a;
+  float l = pick * 8.0, i = floor(l), u = l - i;
+  a = textureGrad(map, vec3(uv + sin(vec2(3.0, 7.0) * i), layer), dx, dy);
+  vec4 b = textureGrad(map, vec3(uv + sin(vec2(3.0, 7.0) * (i + 1.0)), layer), dx, dy);
+  return mix(a, b, smoothstep(0.2, 0.8, u - 0.1 * dot(a.rgb - b.rgb, vec3(1.0))));
+}
+float hyGgx(float nh, float r) { float a = r * r, a2 = a * a, d = nh * nh * (a2 - 1.0) + 1.0; return a2 / (3.14159 * d * d + 1e-6); }
+float hyVis(float nl, float nv, float r) { float a = r * r; return 0.5 / max(mix(2.0 * nl * nv, nl + nv, a), 1e-4); }
+// Split sum environment term, Karis' fit.
+vec2 hyBrdf(float nv, float r) { vec4 q = r * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04); float a = min(q.x * q.x, exp2(-9.28 * nv)) * q.x + q.y; return vec2(-1.04, 1.04) * a + q.zw; }
+`;
+
+const surface = `
+#ifdef HY_GROUND
+#define HY_GRASSY 0.35
+#else
+#define HY_GRASSY 0.0
+#endif
+float hyRough = hyLook.x, hyMetal = hyLook.y, hyAo = 1.0, hyPuddle = 0.0, hySunVis = 1.0, hyIsSun = 0.0, hyIsSky = 0.0;
+vec3 hyRoomLight = vec3(0.0);
+#if !defined(HY_LEAF) && !defined(HY_BLADE)
+if (dot(normalW, viewDirectionW) < 0.0) normalW = -normalW;
+#endif
+vec3 hyFace = normalW;
+#if defined(HY_LEAF) || defined(HY_BLADE)
+baseColor.rgb = hyNatural(baseColor.rgb, 0.45);
+#elif !defined(HY_PERSON)
+baseColor.rgb = hyNatural(baseColor.rgb, HY_GRASSY);
+#endif
+#ifdef HY_SCAN
+{
+  float hyLayer = hyLook.z;
+  #ifdef HY_TAGGED
+  hyLayer = floor(vHySurface + 0.5);
+  #endif
+  int hyI = int(hyLayer);
+  vec4 hyS = hyScan[hyI];
+  vec3 hyT = vec3(1.0, 0.0, 0.0), hyB = vec3(0.0, 0.0, 1.0);
+  #ifndef HY_GROUND
+  if (abs(hyFace.y) < 0.97) {
+    // Walls and roof slopes: courses run level. Curved walls take the nearest world axis, or the pattern would shear.
+    vec3 hyC = vec3(hyFace.z, 0.0, -hyFace.x);
+    hyT = length(fwidth(vNormalW)) > 0.02 * length(fwidth(vPositionW)) ? (abs(hyFace.x) > abs(hyFace.z) ? vec3(0.0, 0.0, -sign(hyFace.x)) : vec3(sign(hyFace.z), 0.0, 0.0)) : normalize(hyC);
+    hyB = normalize(cross(hyFace, hyT));
+    if (hyB.y < 0.0) hyB = -hyB;
+  }
+  #endif
+  vec2 hyUv = vec2(dot(vPositionW, hyT), -dot(vPositionW, hyB)) * hyS.x;
+  vec2 hyDx = dFdx(hyUv), hyDy = dFdy(hyUv);
+  float hyPick = hyNoise(hyUv * 0.45 + 13.0);
+  vec4 hyC4 = hyTile(hyColorMap, hyUv, hyLayer, hyPick, hyBlend[hyI], hyDx, hyDy);
+  vec4 hyN4 = hyTile(hyNormalMap, hyUv, hyLayer, hyPick, hyBlend[hyI], hyDx, hyDy);
+  float hyWall = 1.0;
+  #ifdef HY_MASKED
+  // The painter left a mark in alpha: 1 bare wall, about 0.6 trim, 0.2 glass.
+  hyWall = smoothstep(0.75, 0.95, hyMark);
+  float hyPane = 1.0 - smoothstep(0.3, 0.45, hyMark);
+  #endif
+  vec3 hyDetail = hyC4.rgb * hyC4.rgb * 4.0; // over the scan's average, linear
+  hyDetail = mix(vec3(dot(hyDetail, vec3(0.3333))), hyDetail, hyS.w);
+  // Large soft patches of wear and dirt.
+  float hyMacro = 0.84 + 0.32 * hyFbm(hyUv * 0.21 + 3.7);
+  #ifdef HY_TINT
+  baseColor.rgb = mix(baseColor.rgb, hyTint.rgb * vColorOr1, hyWall);
+  #endif
+  baseColor.rgb *= pow(mix(vec3(1.0), hyDetail * hyMacro, hyWall), vec3(0.4545));
+  vec2 hyXy = (hyN4.xy * 2.0 - 1.0) * hyS.y * hyWall;
+  hyRough = clamp(hyN4.z + hyS.z, 0.04, 1.0);
+  hyAo = mix(1.0, hyN4.w, 0.85 * hyWall);
+  #ifdef HY_MASKED
+  hyRough = mix(mix(0.62, hyRough, hyWall), 0.06, hyPane);
+  #endif
+  if (hyI == ${layerOf("metal")}) hyMetal = max(hyMetal, 0.55);
+  #ifdef HY_GROUND
+  float hyFlat = smoothstep(0.985, 0.998, hyFace.y);
+  if (hyI == ${layerOf("grass")}) {
+    // Real lawns are mown grass over bare soil, never one green.
+    float hyBare = smoothstep(0.62, 0.8, hyFbm(vPositionW.xz * 0.09 + 41.0)) * 0.55;
+    vec4 hySoil = hyTile(hyColorMap, hyUv * 1.1, ${f(layerOf("soil"))}, hyPick, 1.0, hyDx, hyDy);
+    baseColor.rgb = mix(baseColor.rgb, ${v3([0.46, 0.38, 0.27])} * hySoil.rgb * 2.0, hyBare);
+    baseColor.rgb *= mix(vec3(1.06, 1.0, 0.8), vec3(0.86, 0.98, 0.9), hyFbm(vPositionW.xz * 0.035));
+    hyFlat *= 0.25;
+  }
+  // Rain soaks porous ground, then stands in the low spots.
+  hyPuddle = hyEnvLevel.z * hyFlat * smoothstep(0.5, 0.62, hyFbm(vPositionW.xz * 0.23 + 9.0) + 0.12 * (0.5 - hyC4.a));
+  hyXy = mix(hyXy, hyRipple(vPositionW.xz, hyEnvLevel.w) * 0.22 * hyLook.w, hyPuddle);
+  #endif
+  normalW = normalize(hyFace + hyT * hyXy.x + hyB * hyXy.y);
+}
+#endif
+{
+  float hyWet = hyEnvLevel.z * (0.35 + 0.65 * max(hyFace.y, 0.0));
+  #if defined(HY_PERSON) || defined(HY_LEAF) || defined(HY_BLADE)
+  hyWet *= 0.4;
+  #endif
+  baseColor.rgb *= 1.0 - 0.34 * hyWet * smoothstep(0.3, 0.7, hyRough);
+  hyRough = mix(mix(hyRough, hyRough * 0.45, hyWet), 0.03, hyPuddle);
+}
+`;
+
+const lighting = `
+#if defined(LIGHT0)
+{
+  vec3 N = normalW, V = viewDirectionW, Ld = hySunDir.xyz;
+  vec3 hyAlbedo = hyLin(baseColor.rgb * diffuseColor);
+  float nv = max(abs(dot(N, V)), 1e-3), nl = dot(N, Ld), rough = clamp(hyRough, 0.03, 1.0);
+  // Normals that change within a pixel would sparkle, so they widen the highlight instead.
+  vec3 hyVar = fwidth(N); rough = min(1.0, sqrt(rough * rough + min(0.18, dot(hyVar, hyVar) * 0.5)));
+  vec3 F0 = mix(vec3(0.04), hyAlbedo, hyMetal);
+  vec3 hyDiff = hyAlbedo * (1.0 - hyMetal);
+  vec3 hyHalf = normalize(Ld + V);
+  float nh = max(dot(N, hyHalf), 0.0), vh = max(dot(V, hyHalf), 0.0), lit = max(nl, 0.0);
+  vec3 F = F0 + (1.0 - F0) * pow(1.0 - vh, 5.0);
+  vec3 hySunIn = hySun.rgb * hySunVis;
+  vec3 hyOut = vec3(0.0);
+  #if defined(HY_LEAF) || defined(HY_BLADE)
+  // Thin leaves: light from behind comes through warmer and greener.
+  float hyLeafy = 1.0;
+  #ifdef HY_LEAF
+  hyLeafy = step(vColor.a, 0.99);
+  #endif
+  float hyWrap = mix(lit, clamp((nl + 0.45) / 1.45, 0.0, 1.0), hyLeafy);
+  float hyBack = pow(max(dot(V, -normalize(Ld + N * 0.35)), 0.0), 3.0) * 1.5 + 0.35 * max(-nl, 0.0);
+  hyOut += hyDiff * hySunIn * hyWrap;
+  hyOut += hyLeafy * hySunIn * hyBack * pow(hyAlbedo, vec3(0.8)) * vec3(1.15, 1.25, 0.42);
+  #elif defined(HY_PERSON)
+  // Skin and cloth: a soft edge between light and shade, redder where it falls off, and a rim when backlit.
+  vec3 hyWrap3 = clamp((vec3(nl) + vec3(0.36, 0.2, 0.14)) / vec3(1.36, 1.2, 1.14), 0.0, 1.0);
+  hyOut += hyDiff * hySunIn * hyWrap3;
+  hyOut += hySunIn * (0.25 + hyAlbedo) * pow(1.0 - nv, 4.0) * smoothstep(-0.1, 0.9, dot(-V, Ld)) * 0.8;
+  #else
+  hyOut += hyDiff * hySunIn * lit;
+  #endif
+  hyOut += hySunIn * F * hyGgx(nh, max(rough, 0.05)) * hyVis(lit, nv, rough) * lit;
+  // Sky light: diffuse from the blurred cube map, with the lit ground filling in from below.
+  vec3 hyUp = hySky(vec3(0.0, 1.0, 0.0), 6.0);
+  vec3 hyGround = ${v3(L.ground)} * (hySun.rgb * max(Ld.y, 0.0) * ${f(L.groundLit)} + hyUp);
+  vec3 hyAmb = mix(hyGround, hySky(normalize(N + vec3(0.0, 0.35, 0.0)), 5.5), smoothstep(-0.9, 0.55, N.y)) * hyEnvLevel.x;
+  #if defined(HY_LEAF)
+  hyAmb = mix(hyAmb, hyUp * hyEnvLevel.x, 0.35);
+  #endif
+  vec3 R = reflect(-V, N);
+  float hyLod = 7.0 * sqrt(rough) * min(1.0, 0.35 + rough);
+  vec3 hyRefl = mix(hyGround, hySky(vec3(R.x, max(R.y, 0.0), R.z), hyLod), smoothstep(-0.18 - rough * 0.4, 0.06 + rough * 0.3, R.y)) * hyEnvLevel.x;
+  vec2 hyAB = hyBrdf(nv, rough);
+  float hyOpen = mix(${f(L.leak)}, 1.0, max(hySunVis, hyPuddle * 0.7)); // shaded spots also see less sky in their reflections
+  vec3 hyRoom = hyLin(hyRoomLight) * 1.4;
+  hyOut += hyDiff * mix(hyAmb, hyRoom, hyEnvLevel.y) * hyAo;
+  hyOut += mix(hyRefl, hyRoom * 0.6, hyEnvLevel.y) * (F0 * hyAB.x + hyAB.y) * min(1.0, hyAo + 0.2) * hyOpen;
+  // Lamps and headlights arrive in diffuseBase from the other plugins.
+  hyOut += hyAlbedo * hyLin(diffuseBase) * ${f(L.lamps)};
+  #ifdef EMISSIVEASILLUMINATION
+  hyOut += hyLin(emissiveColor) * ${f(L.glow)};
+  #else
+  hyOut += hyLin(emissiveColor * baseColor.rgb) * ${f(L.glow)};
+  #endif
+  color.rgb = pow(max(hyOut, 0.0), vec3(0.4545));
+}
+#endif`;
+
+export class HyperPlugin extends LatePlugin {
+  look: HyperLook;
+  tint: readonly number[] | null = null;
+  masked = false;
+  constructor(mat: StandardMaterial, private shared: HyperState) {
+    super(mat, "Hyper", 100, { HYPER: false, HY_SCAN: false, HY_TAGGED: false, HY_GROUND: false, HY_LEAF: false, HY_BLADE: false, HY_PERSON: false, HY_TINT: false, HY_MASKED: false });
+    this.look = hyperLook(mat.name);
+    this._enable(true);
+  }
+  getClassName(): string { return "HyperPlugin"; }
+  /** A painted wall: its own color, and whether the texture's alpha marks windows and trim. */
+  paintedWall(tint: readonly number[], masked: boolean): void { this.tint = tint; this.masked = masked; this.markAllDefinesAsDirty(); }
+  prepareDefines(d: Record<string, unknown>): void {
+    const { kind, scan } = this.look;
+    d["HYPER"] = true;
+    d["HY_SCAN"] = scan !== null;
+    d["HY_TAGGED"] = scan === "tagged";
+    d["HY_GROUND"] = kind === "ground";
+    d["HY_LEAF"] = kind === "leaf";
+    d["HY_BLADE"] = kind === "blade";
+    d["HY_PERSON"] = kind === "person";
+    d["HY_TINT"] = this.tint !== null;
+    d["HY_MASKED"] = this.masked;
+  }
+  protected uniforms(): PluginUniforms {
+    const names = ["hyLook", "hyTint", "hySunDir", "hySun", "hyEnvLevel"];
+    return { ubo: names.map((name) => ({ name, size: 4, type: "vec4" })), fragment: names.map((n) => `uniform vec4 ${n};`).join(" ") };
+  }
+  getAttributes(attributes: string[]): void { if (this.look.scan === "tagged") attributes.push(TAG); }
+  getSamplers(samplers: string[]): void { samplers.push("hyColorMap", "hyNormalMap", "hyEnvMap"); }
+  getActiveTextures(textures: BaseTexture[]): void { textures.push(this.shared.arrays.color, this.shared.arrays.normal); if (this.shared.env) textures.push(this.shared.env); }
+  hasTexture(t: BaseTexture): boolean { return t === this.shared.arrays.color || t === this.shared.arrays.normal || t === this.shared.env; }
+  isReadyForSubMesh(): boolean { return this.shared.env !== null; }
+  bindForSubMesh(ub: UniformBuffer): void {
+    const s = this.shared, k = this.look, t = this.tint ?? [1, 1, 1];
+    ub.updateFloat4("hyLook", k.rough, k.metal, k.scan && k.scan !== "tagged" ? layerOf(k.scan) : 0, s.rain);
+    ub.updateFloat4("hyTint", t[0]!, t[1]!, t[2]!, 1);
+    ub.updateFloat4("hySunDir", ...s.sunDir, 0);
+    ub.updateFloat4("hySun", ...s.sun, 0);
+    ub.updateFloat4("hyEnvLevel", s.sky, s.indoors, s.wet, s.time);
+    ub.setTexture("hyColorMap", s.arrays.color);
+    ub.setTexture("hyNormalMap", s.arrays.normal);
+    if (s.env) ub.setTexture("hyEnvMap", s.env);
+  }
+  protected code(shaderType: string): PluginCode {
+    // The base constructor asks for this before `look` is set, so read the name again.
+    if (shaderType === "vertex") return hyperLook(this._material.name).scan === "tagged" ? { CUSTOM_VERTEX_DEFINITIONS: `attribute float ${TAG};\nvarying float vHySurface;`, CUSTOM_VERTEX_MAIN_END: `vHySurface = ${TAG};` } : null;
+    if (shaderType !== "fragment") return null;
+    return {
+      CUSTOM_FRAGMENT_DEFINITIONS: definitions,
+      CUSTOM_FRAGMENT_UPDATE_ALPHA: "float hyMark = baseColor.a;",
+      CUSTOM_FRAGMENT_BEFORE_LIGHTS: `
+        #if defined(VERTEXCOLOR) || defined(INSTANCESCOLOR) && defined(INSTANCES)
+        vec3 vColorOr1 = vColor.rgb;
+        #else
+        vec3 vColorOr1 = vec3(1.0);
+        #endif
+        ${surface}`,
+      // Babylon repeats its light code per light. Take the sun's shadow and the sky's fill out of the sum: both are done again below.
+      "!vec4 diffuse(\\d+)=light\\d+\\.vLightDiffuse;": `$0
+        hyIsSun = 0.0; hyIsSky = 0.0;
+        #ifdef DIRLIGHT$1
+        hyIsSun = 1.0;
+        #endif
+        #ifdef HEMILIGHT$1
+        hyIsSky = 1.0;
+        #endif`,
+      "!diffuseBase\\+=info\\.diffuse\\*shadow;": "if (hyIsSun > 0.5) hySunVis = shadow; else if (hyIsSky > 0.5) hyRoomLight = info.diffuse; else diffuseBase += info.diffuse * shadow;",
+      CUSTOM_FRAGMENT_BEFORE_FOG: lighting,
+      // Distance fades into the sky that is really behind it, not into one flat color.
+      "!color\\.rgb=mix\\(vFogColor,color\\.rgb,fog\\);": "color.rgb = pow(mix(hySky(normalize(vec3(-viewDirectionW.x, 0.03, -viewDirectionW.z)), 3.0), hyLin(color.rgb), fog), vec3(0.4545));",
+    };
+  }
+}
+
+export const hyperPlugin = (mat: StandardMaterial): HyperPlugin | null => mat.pluginManager?.getPlugin<HyperPlugin>("Hyper") ?? null;
+
+/** Every StandardMaterial made from here on gets the Hyper shader. Call before the world builds its materials. */
+export function installHyper(arrays: SurfaceArrays): HyperState {
+  const shared: HyperState = { arrays, env: null, sunDir: [0, 1, 0], sun: [0, 0, 0], sky: L.sky, indoors: 0, wet: 0, rain: 0, time: 0 };
+  state = shared;
+  RegisterMaterialPlugin("Hyper", (mat) => (mat instanceof StandardMaterial ? new HyperPlugin(mat, shared) : null));
+  return shared;
+}
+
+let lookup: ReturnType<typeof surfaceLookup> | undefined;
+/** Hyper only: tell the shader what each vertex of a merged mesh is made of, read from its color. */
+export function tagSurface(mesh: Mesh, colors: ArrayLike<number> | undefined): void {
+  if (!state || !colors?.length) return;
+  lookup ??= surfaceLookup([CONFIG.paths.colors, CONFIG.pathStyle, CONFIG.ground, CONFIG.massing, CONFIG.facade]);
+  mesh.setVerticesBuffer(new VertexBuffer(mesh.getEngine(), tagVertices(colors, lookup), TAG, false, false, 1));
+}
+export const isHyper = (scene: Scene): boolean => (scene.metadata as { hyper?: boolean } | null)?.hyper === true;

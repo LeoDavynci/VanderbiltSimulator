@@ -2,6 +2,7 @@ import { Frustum, CascadedShadowGenerator, type TransformNode, Color3, Direction
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { isShadowCaster, isShadowReceiver } from "./shadowRules";
+import type { CascadeConfig } from "./realismMath";
 import { cloudLook, nightLampLevel, skyState } from "../world/sky";
 import { fogAltitudeMul, hazeColor, NEUTRAL_EFFECTS, snowHaze, sunFacing, type WeatherEffects } from "../world/weatherMath";
 import { SkyDome } from "../world/skyDome";
@@ -22,7 +23,7 @@ export class Lighting implements System {
   private ride: TransformNode | null = null;
   private rideMeshes: AbstractMesh[] = [];
   private shadowCache = { center: new Vector3(), dirty: true, settled: false, at: -Infinity };
-  private dome: SkyDome;
+  readonly dome: SkyDome;
   private elapsed = 0;
   private wx: WeatherEffects = NEUTRAL_EFFECTS;
   private wxDirty = true;
@@ -38,7 +39,7 @@ export class Lighting implements System {
   private readonly ambientColorScratch = new Color3();
 
   /** shadowScale, shadowsOn, simpleClouds and brightness (a light multiplier, above 1 on phones) come from the quality tier and only apply at construction. */
-  constructor(private scene: Scene, private time: TimeOfDay, private focus: () => Vector3, private groundAt: (x: number, z: number) => number, shadowScale = 1, shadowsOn = true, simpleClouds = false, private brightness = 1, cascades: typeof CONFIG.realism.shadows | null = null) {
+  constructor(private scene: Scene, private time: TimeOfDay, private focus: () => Vector3, private groundAt: (x: number, z: number) => number, shadowScale = 1, shadowsOn = true, simpleClouds = false, private brightness = 1, private cascades: CascadeConfig | null = null) {
     this.ambient = new HemisphericLight("ambient", new Vector3(0, 1, 0), scene);
     this.ambient.groundColor = new Color3(...L.groundColor);
     this.sun = new DirectionalLight("sun", new Vector3(0, -1, 0), scene);
@@ -73,6 +74,11 @@ export class Lighting implements System {
         sg.filteringQuality = cascades.filteringQuality;
         sg.bias = cascades.bias / shadowScale;
         sg.normalBias = cascades.normalBias / shadowScale;
+        if ("soft" in cascades) { // the farther the caster, the softer the edge
+          sg.useContactHardeningShadow = true;
+          sg.contactHardeningLightSizeUVRatio = cascades.soft.lightSize;
+          sg.penumbraDarkness = 1;
+        }
       }
       sg.transparencyShadow = false;
       sg.getShadowMap()!.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
@@ -132,7 +138,7 @@ export class Lighting implements System {
     if (!map) return;
     const c = this.shadowCache, now = performance.now() / 1000, eye = this.scene.activeCamera?.globalPosition ?? this.focus();
     if (this.cascaded) {
-      if (now - c.at >= CONFIG.realism.shadows.refreshSec) {
+      if (now - c.at >= (this.cascades?.refreshSec ?? 0)) {
         c.at = now;
         this.sun.direction.copyFrom(this.lightDir);
         map.resetRefreshCounter();
@@ -237,7 +243,7 @@ export class Lighting implements System {
     // Overcast expands the cloud cover and softens its color.
     const dull = (c: [number, number, number], k: number): [number, number, number] => hazeColor(c, c, 0, wx.cloud * k);
     this.dome.setClouds({ light: dull(cl.light, 0.7), shade: dull(cl.shade, 0.5), opacity: Math.min(1, cl.opacity * (1 + wx.cloud * 0.5)) }, wx.cloud);
-    this.dome.set(horizon, zenith, s, wx.cloud);
+    this.dome.set(horizon, zenith, s, wx.cloud, Math.max(wx.fogGrey, wx.snow));
     this.lastHour = this.time.hour;
     this.lastMatCount = this.scene.materials.length;
     this.lastFogMul = this.fogMul;

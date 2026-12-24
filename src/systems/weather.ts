@@ -1,3 +1,4 @@
+import { isHyper } from "../world/hyperMaterial";
 import { Color3, Matrix, Mesh, MeshBuilder, Quaternion, type Scene, StandardMaterial, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
@@ -72,6 +73,9 @@ export class Weather implements System {
   /** How hard it is raining, 0..1. */
   get rainAmount(): number { return weatherEffects(this.w).rain; }
 
+  /** How wet the ground is, 0..1. It dries slowly after the rain. */
+  get wetness(): number { return this.wet; }
+
   /** How hard it is snowing, 0..1. */
   get snowAmount(): number { return weatherEffects(this.w).snow; }
 
@@ -117,6 +121,7 @@ export class Weather implements System {
       }
     }
     const { diffuse, specular, power } = wetSurfaceResponse(this.wet, realistic);
+    if (isHyper(this.scene)) { this.coverSnow(); return; } // the Hyper shader soaks and shines every surface itself
     this.terrain?.diffuseColor.setAll(diffuse);
     this.terrain?.specularColor.setAll(specular * CONFIG.realism.textures.grassSheen);
     if (this.terrain) this.terrain.specularPower = power;
@@ -125,6 +130,10 @@ export class Weather implements System {
       m.specularColor.setAll(specular);
       m.specularPower = power;
     }
+    this.coverSnow();
+  }
+
+  private coverSnow(): void {
     this.snowState.cover = this.cover;
     this.snowState.light = 0.3 + 0.7 * Math.min(1, this.lighting.sun.intensity / 0.6); // snow reads bright by day, grey at night
     if (this.cover > 0.001 && this.scene.materials.length !== this.seen) { // attach SnowPlugin lazily once snow appears, cutting shader cost on clear days

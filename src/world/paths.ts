@@ -1,3 +1,4 @@
+import { tagSurface } from "./hyperMaterial";
 import { normalOf } from "./proceduralNormals";
 import { COMMONS_FITTED } from "../../shared/commonsWalks";
 import { COURT_WALKS, COURT_BENCHES } from "../../shared/warrenCourtFit";
@@ -348,6 +349,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
       const mesh = new Mesh(`paths_${cx}_${cz}_${kind}`, scene);
       made.push(mesh);
       applyPacked(mesh, buffers);
+      if (kind === "t") tagSurface(mesh, buffers.colors);
       dropCpuCopy(mesh);
       mesh.material = mat;
       mesh.checkCollisions = false;

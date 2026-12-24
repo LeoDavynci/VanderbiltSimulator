@@ -111,11 +111,13 @@ class WindPlugin extends MaterialPluginBase {
             baseColor.rgb *= mix(${P.grainShade[0].toFixed(2)}, ${P.grainShade[1].toFixed(2)}, fleck);
           }`,
         CUSTOM_FRAGMENT_BEFORE_FOG: `
+          #ifndef HYPER
           if (vColor.a < 0.99) {
             float incident = dot(diffuseBase, vec3(0.2126, 0.7152, 0.0722));
             float sunlit = smoothstep(${K.lightingBlend[0].toFixed(2)}, ${K.lightingBlend[1].toFixed(2)}, incident);
             color.rgb *= mix(${glslVec3(K.shadeFilter)}, ${glslVec3(K.sunFilter)}, sunlit);
-          }`,
+          }
+          #endif`,
       };
     }
     if (shaderType !== "vertex") return null;

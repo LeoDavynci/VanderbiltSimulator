@@ -24,12 +24,15 @@ export { ColorCurves } from "@babylonjs/core/Materials/colorCurves.js";
 export { Effect } from "@babylonjs/core/Materials/effect.js";
 export { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imageProcessingConfiguration.js";
 export { Material } from "@babylonjs/core/Materials/material.js";
+export { RegisterMaterialPlugin } from "@babylonjs/core/Materials/materialPluginManager.js";
 export { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase.js";
 export { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial.js";
 export { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 export type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
 export type { BaseTexture } from "@babylonjs/core/Materials/Textures/baseTexture.js";
 export { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
+export { MirrorTexture } from "@babylonjs/core/Materials/Textures/mirrorTexture.js";
+export { RawTexture2DArray } from "@babylonjs/core/Materials/Textures/rawTexture2DArray.js";
 export { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
 export { RenderTargetTexture } from "@babylonjs/core/Materials/Textures/renderTargetTexture.js";
 export { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
@@ -49,6 +52,7 @@ export { ParticleSystem } from "@babylonjs/core/Particles/particleSystem.js";
 export { PostProcess } from "@babylonjs/core/PostProcesses/postProcess.js";
 export { SSAO2RenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline.js";
 export { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
+export { ReflectionProbe } from "@babylonjs/core/Probes/reflectionProbe.js";
 export { Scene } from "@babylonjs/core/scene.js";
 
 // Features that add themselves to the classes above.
