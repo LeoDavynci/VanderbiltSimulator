@@ -1,8 +1,8 @@
 // Fetch campus OSM data once (Overpass), cache to data/osm/campus.json, print counts.
 // Run: npm run data:osm   (delete the cache file to refetch)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { BBOX } from "./contextBox";
 
-export const BBOX = { s: 36.133, w: -86.819, n: 36.155, e: -86.794 }; // expanded west/north to encompass all of Centennial Park
 const OUT = "data/osm/campus.json";
 
 const b = `${BBOX.s},${BBOX.w},${BBOX.n},${BBOX.e}`;
