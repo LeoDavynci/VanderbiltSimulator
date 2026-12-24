@@ -5,6 +5,7 @@ import { Constants, RawTexture, RegisterMaterialPlugin, StandardMaterial, Textur
 import { CONFIG } from "../core/config";
 import { LatePlugin, type PluginCode, type PluginUniforms } from "./latePlugin";
 import type { SurfaceArrays } from "./surfaceArrays";
+import { currentPersonTextures, PERSON_DEFS, PERSON_LIGHT, PERSON_SURFACE, PERSON_VERTEX_DEF, PERSON_VERTEX_MAIN, WEAR } from "./personLook";
 import { hyperLook, indoorSurface, layerOf, SURFACE_NAMES, surfaceLookup, surfaceNamed, tagVertices, type HyperLook, type SurfaceName } from "./surfaces";
 
 const H = CONFIG.hyper, L = H.light, W = H.walls;
@@ -81,6 +82,9 @@ vec4 hyTile(highp sampler2DArray map, vec2 uv, float layer, float pick, float so
 float hyGgx(float nh, float r) { float a = r * r, a2 = a * a, d = nh * nh * (a2 - 1.0) + 1.0; return a2 / (3.14159 * d * d + 1e-6); }
 float hyVis(float nl, float nv, float r) { float a = r * r; return 0.5 / max(mix(2.0 * nl * nv, nl + nv, a), 1e-4); }
 // Split sum environment term, Karis' fit.
+#ifdef HY_WEAR
+${PERSON_DEFS}
+#endif
 vec2 hyBrdf(float nv, float r) { vec4 q = r * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04); float a = min(q.x * q.x, exp2(-9.28 * nv)) * q.x + q.y; return vec2(-1.04, 1.04) * a + q.zw; }
 `;
 
@@ -113,6 +117,9 @@ if (hyIsLeaf) {
 }
 #endif
 vec3 hyFace = normalW;
+#ifdef HY_WEAR
+${PERSON_SURFACE}
+#endif
 #ifdef HY_BLADE
 baseColor.rgb = hyNatural(baseColor.rgb, 0.5) * hyLawn(vPositionW.xz);
 #endif
@@ -309,7 +316,11 @@ const lighting = `
   #endif
   #elif defined(HY_PERSON)
   // Skin and cloth: a soft edge between light and shade, redder where it falls off, and a rim when backlit.
-  vec3 hyWrap3 = clamp((vec3(nl) + vec3(0.36, 0.2, 0.14)) / vec3(1.36, 1.2, 1.14), 0.0, 1.0);
+  vec3 hySoft = vec3(0.36, 0.2, 0.14);
+  #ifdef HY_WEAR
+  hySoft = mix(vec3(0.1), hySoft, hySkin);
+  #endif
+  vec3 hyWrap3 = clamp((vec3(nl) + hySoft) / (1.0 + hySoft), 0.0, 1.0);
   hyOut += hyDiff * hySunIn * hyWrap3;
   hyOut += hySunIn * (0.1 + hyAlbedo) * pow(1.0 - nv, 4.0) * smoothstep(-0.1, 0.9, dot(-V, Ld)) * 0.8;
   #else
@@ -325,6 +336,9 @@ const lighting = `
   #endif
   #if !defined(HY_LEAF) && !defined(HY_BLADE) && !defined(HY_GROUND) && !defined(HY_PERSON)
   hyAmb *= vec3(1.1, 1.0, 1.0); // blue sky on yellow stone turned green in the shade
+  #endif
+  #ifdef HY_WEAR
+  ${PERSON_LIGHT}
   #endif
   vec3 R = reflect(-V, N);
   float hyLod = 7.0 * sqrt(rough) * min(1.0, 0.35 + rough);
@@ -371,7 +385,7 @@ export class HyperPlugin extends LatePlugin {
   tint: readonly number[] | null = null;
   masked = false;
   constructor(mat: StandardMaterial, private shared: HyperState) {
-    super(mat, "Hyper", 100, { HYPER: false, HY_SCAN: false, HY_TAGGED: false, HY_GROUND: false, HY_LEAF: false, HY_CARDS: false, HY_BLADE: false, HY_PERSON: false, HY_ROOM: false, HY_TINT: false, HY_MASKED: false, HY_BUILT: false, HY_WINDOW: false });
+    super(mat, "Hyper", 100, { HYPER: false, HY_SCAN: false, HY_TAGGED: false, HY_GROUND: false, HY_LEAF: false, HY_CARDS: false, HY_BLADE: false, HY_PERSON: false, HY_ROOM: false, HY_TINT: false, HY_MASKED: false, HY_BUILT: false, HY_WINDOW: false, HY_WEAR: false });
     this.look = hyperLook(mat.name);
     this._enable(true);
   }
@@ -391,6 +405,7 @@ export class HyperPlugin extends LatePlugin {
     d["HY_ROOM"] = kind === "room";
     d["HY_TINT"] = this.tint !== null;
     d["HY_MASKED"] = this.masked;
+    d["HY_WEAR"] = this.wear;
     d["HY_BUILT"] = BUILT.test(this._material.name);
     d["HY_WINDOW"] = this._material.name === "windows";
   }
@@ -398,8 +413,10 @@ export class HyperPlugin extends LatePlugin {
     const names = ["hyLook", "hyTint", "hySunDir", "hySun", "hyEnvLevel", "hyGround"];
     return { ubo: names.map((name) => ({ name, size: 4, type: "vec4" })), fragment: names.map((n) => `uniform vec4 ${n};`).join(" ") };
   }
-  getAttributes(attributes: string[]): void { if (this.look.scan === "tagged") attributes.push(TAG); }
-  getSamplers(samplers: string[]): void { samplers.push("hyColorMap", "hyNormalMap", "hyEnvMap"); if (BUILT.test(this._material.name)) samplers.push("hyGroundMap"); }
+  /** A realistic body (personLook.ts). */
+  private get wear(): boolean { return this._material.name.startsWith("real"); }
+  getAttributes(attributes: string[]): void { if (this.look.scan === "tagged") attributes.push(TAG); if (this.wear) attributes.push(WEAR); }
+  getSamplers(samplers: string[]): void { samplers.push("hyColorMap", "hyNormalMap", "hyEnvMap"); if (BUILT.test(this._material.name)) samplers.push("hyGroundMap"); if (this.wear) samplers.push("hyWearColor", "hyWearNormal", "hySkinColor"); }
   getActiveTextures(textures: BaseTexture[]): void { textures.push(this.shared.arrays.color, this.shared.arrays.normal, this.shared.ground.map); if (this.shared.env) textures.push(this.shared.env); }
   hasTexture(t: BaseTexture): boolean { return t === this.shared.arrays.color || t === this.shared.arrays.normal || t === this.shared.env; }
   isReadyForSubMesh(): boolean { return this.shared.env !== null; }
@@ -415,9 +432,12 @@ export class HyperPlugin extends LatePlugin {
     ub.setTexture("hyColorMap", s.arrays.color);
     ub.setTexture("hyNormalMap", s.arrays.normal);
     if (s.env) ub.setTexture("hyEnvMap", s.env);
+    const p = this.wear ? currentPersonTextures() : null;
+    if (p) { ub.setTexture("hyWearColor", p.color); ub.setTexture("hyWearNormal", p.normal); ub.setTexture("hySkinColor", p.skin); }
   }
   protected code(shaderType: string): PluginCode {
     // The base constructor asks for this before `look` is set, so read the name again.
+    if (shaderType === "vertex" && this._material.name.startsWith("real")) return { CUSTOM_VERTEX_DEFINITIONS: PERSON_VERTEX_DEF, CUSTOM_VERTEX_MAIN_END: PERSON_VERTEX_MAIN };
     if (shaderType === "vertex" && this._material.name === "windows") {
       // The windows were given one of the shades at random. Most real ones are open or barely lowered, so hand the picks out again.
       const n = CONFIG.windowModels.atlas.shades.length, columns = (CONFIG.windowModels.atlas.rooms.length * n).toFixed(1);
