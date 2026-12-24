@@ -5,12 +5,14 @@ data/*
 !/data/osm/
 /data/osm/*
 !/data/osm/campus.json
+!/data/osm/broadway.json
 !/data/lidar/
 /data/lidar/*
 !/data/lidar/out/
 /data/lidar/out/*
 !/data/lidar/out/building-chm.json
 !/data/lidar/out/building-heights.json
+!/data/lidar/out/broadway-heights.json
 /public/world/*
 !/public/world/.gitkeep
 !/public/world/buildings.json

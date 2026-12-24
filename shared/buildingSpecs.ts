@@ -303,6 +303,7 @@ export interface WallBand { path: [number, number][]; closed?: true; y: number[]
 /** Park buildings with their own mesh code (src/world/centennialBuildings.ts), centred at (u, w) in the massing grid. */
 export interface CentennialPart { kind: "parthenon" | "bandshell" | "eventPavilion" | "picnicPavilion" | "croquetCafe" | "gazebo"; u: number; w: number }
 export interface Massing {
+  broadway?: string; // opt-in: the lot in shared/broadway/lots.ts whose awnings, cornices and roof decks src/world/broadwayTrim.ts draws
   centennial?: CentennialPart;
   // Rectangular wall cuts for fitted frames in building coordinates.
   windowCuts?: { u: number; w: number; y: number; width: number; height: number }[];

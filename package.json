@@ -22,6 +22,7 @@
     "build:paths": "tsx tools/build/paths.ts",
     "build:roads": "tsx tools/build/roads.ts",
     "report:roads": "tsx tools/validate/roadReport.ts",
+    "build:broadway": "tsx tools/build/broadway.ts",
     "build:trees": "tsx tools/build/trees.ts",
     "build:ground": "tsx tools/build/ground.ts",
     "data:roofs": "tools/python/.venv/bin/python tools/python/roofs.py",

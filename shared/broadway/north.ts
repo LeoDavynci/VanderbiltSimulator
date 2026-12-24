@@ -1,0 +1,333 @@
+import { awning, box, cornice, hoods, row, shopfront, sills, type Lot, type Op, type Win } from "./kit";
+
+// North side of Broadway, from Rep. John Lewis Way (5th) down to 1st. Widths are the mapped lot lines, heights the 2022 lidar, window counts,
+// colors and signs Google Earth's October 2025 scan and the Maps photos listed in docs/broadway.md.
+const join = (...parts: { windows?: readonly Win[]; ops?: readonly Op[] }[]): { windows: Win[]; ops: Op[] } => ({ windows: parts.flatMap((p) => [...(p.windows ?? [])]), ops: parts.flatMap((p) => [...(p.ops ?? [])]) });
+const plant = (x: number, y: number, back: number, w = 1.8, h = 1.1, d = 1.4): Op => ({ k: "unit", x, y, back, w, h, d, tone: "roofTin" });
+
+const legendsDoors = [{ x: 12.6, w: 1.7, h: 2.4, name: "Legends Corner" }];
+const legends: Lot = {
+  id: "way/464661822", name: "Legends Corner", side: "N", u: [-119.2, -98.3], depth: 34, height: 4.6, wall: "red",
+  ...join(shopfront(20.9, 3.3, "awningRed", 3, [], { x0: 0.5, x1: 8.6, base: 0.7 }), shopfront(20.9, 3.1, "ink", 4, legendsDoors, { x0: 9.6, x1: 20.5 }),
+    { ops: [box(10.45, 4.35, 20.9, 0.35, 0.16, "trimCream"), awning(15.1, 2.55, 10.9, "ink", 1.3, 0.85), box(10.45, 3.55, 20.9, 0.12, 0.08, "brown"), plant(5, 4.6, 8), plant(13, 4.6, 14, 2.4), plant(9, 4.6, 22)] }),
+  doors: legendsDoors,
+  signs: [
+    { x: 15.1, y: 2.62, w: 7.6, h: 0.62, lines: ["LEGENDS CORNER"], bg: "#141212", ink: "#f0d48a", out: 1.36, neon: 0.5 },
+    { x: 1.4, y: 4.7, w: 3.6, h: 1.9, lines: ["LEGENDS", "CORNER"], shape: "marquee", bg: "#efe3bf", ink: "#8d1d1a", tube: "#ff5a3c", bulbs: true, out: 0.35, neon: 1 },
+  ],
+  flank: { at: "left", windows: [], ops: [box(9.2, 0.9, 14.6, 3.1, 0.12, "awningRed"), box(9.2, 1.15, 14.1, 2.6, 0.18, "trimCream")],
+    signs: [{ x: 9.2, y: 1.2, w: 13.9, h: 2.5, lines: ["HONKY TONK HEROES", "every one of them out of tune"], bg: "#5b3a24", ink: "#f6e3b4", out: 0.2 }] },
+};
+
+const tootsWin = row(0.35, 7.95, 4, 4.9, 1.05, 2.35, { arch: 0.5, round: true, cols: 1, panes: "sash", frame: "white" });
+const tootsDoors = [{ x: 4.15, w: 1.6, h: 2.45, name: "Tootsies Orchid Lounge" }, { x: 7.35, w: 0.95, h: 2.3, name: "Tootsies Orchid Lounge" }];
+const tootsies: Lot = {
+  id: "way/464661786", name: "Tootsies Orchid Lounge", side: "N", u: [-98.3, -90], depth: 40, frontDepth: 19, height: 9.2, wall: "purple",
+  blocks: [{ x: [0, 8.3], back: [19, 40], top: 13.7, wall: "purple" }],
+  ...join({ windows: [...tootsWin, { x: 2.2, y: 0.95, w: 1.75, h: 1.55, cols: 2, panes: "pane", frame: "iron", trim: 0.08 }, { x: 5.95, y: 0.95, w: 1.0, h: 1.55, cols: 1, panes: "pane", frame: "iron", trim: 0.08 }, { x: 0.75, y: 0.5, w: 0.8, h: 2.2, arch: 0.4, round: true, cols: 1, frame: "white" }] },
+    { ops: [...hoods(tootsWin, "violet", 0.24, 0.18), ...sills(tootsWin, "violet"), box(4.15, 3.95, 8.3, 0.5, 0.2, "violet"), box(4.15, 2.85, 6.3, 1.0, 0.16, "ink"), cornice(8.45, "violet", 0.75, 0.42, 9), box(0.14, 0, 0.28, 8.4, 0.14, "violet"), box(8.16, 0, 0.28, 8.4, 0.14, "violet"),
+      { k: "arch", x: 7.35, y: 2.35, w: 1.3, band: 0.18, out: 0.16, tone: "violet" }, { k: "umbrella", x: 3.1, y: 0, back: -1.7, r: 1.1, tone: "violet" },
+      { k: "deck", x0: 0.3, x1: 8, from: 1, to: 18, y: 9.2, tone: "deckWood", rail: "ink", umbrellas: { tone: "violet", n: 3, rows: 2 }, tables: 3 }, plant(4, 13.7, 30)] }),
+  doors: tootsDoors,
+  signs: [
+    { x: 4.15, y: 2.9, w: 6.1, h: 0.9, lines: ["TOOTSIES ORCHID LOUNGE"], bg: "#17131a", ink: "#f3eef7", tube: "#c58cff", out: 0.2, neon: 0.9 },
+    { x: 4.4, y: 4.3, w: 1.5, h: 3.4, lines: ["TOOTSIES", "ORCHID", "LOUNGE"], blade: 0.4, shape: "guitar", bg: "#7a4fa3", ink: "#ffffff", tube: "#d49bff", neon: 1.2 },
+    { x: 4.15, y: 12.2, w: 5.6, h: 1.1, lines: ["TOOTSIES"], bg: "#a98bc6", ink: "#2b1a3d", out: -18.86, neon: 0.6 },
+  ],
+};
+
+const fiddleDoors = [{ x: 3.85, w: 1.5, h: 2.35, name: "The Second Fiddle (closed)" }];
+const secondFiddle: Lot = {
+  closed: true, id: "way/464661799", name: "The Second Fiddle", side: "N", u: [-90, -82.3], depth: 34, frontDepth: 16, height: 9.7, wall: "brown",
+  blocks: [{ x: [0, 7.7], back: [16, 34], top: 14.1, wall: "gray" }],
+  ...join(shopfront(7.7, 3.1, "maroon", 3, fiddleDoors, { base: 0.7 }), {
+    windows: [{ x: 2.15, y: 5.5, w: 1.7, h: 1.9, cols: 2, panes: "sash" }, { x: 5.55, y: 5.5, w: 1.7, h: 1.9, cols: 2, panes: "sash" }],
+    ops: [box(3.85, 5.5, 1.5, 1.9, 0.05, "tan"), box(3.85, 5.3, 5.4, 0.16, 0.14, "trimCream"), box(3.85, 7.4, 5.4, 0.2, 0.14, "trimCream"), awning(3.85, 3.05, 7.3, "ink", 1.35, 1.25), cornice(9.0, "brown", 0.7, 0.28, 10),
+      { k: "deck", x0: 0.3, x1: 7.4, from: 0.8, to: 15.6, y: 9.7, tone: "deckWood", rail: "ink", tables: 4 }, { k: "awning", x: 3.85, y: 13.2, w: 7.6, h: 1.3, out: -8.5, tone: "maroon" }, plant(3.8, 14.1, 26)] }),
+  doors: fiddleDoors,
+  signs: [
+    { x: 3.85, y: 3.3, w: 4.4, h: 0.95, lines: ["THE SECOND FIDDLE"], shape: "oval", bg: "#151414", ink: "#e9d9a8", out: 1.05, neon: 0.25 },
+    { x: 3.85, y: 1.5, w: 1.3, h: 0.5, lines: ["LAST CALL WAS", "NEW YEAR'S 2026"], bg: "#f4efe2", ink: "#7a1f1c", out: 0.24, neon: 0 },
+    { x: 1.3, y: 4.6, w: 1.1, h: 2.6, lines: ["2ND", "FIDDLE"], blade: 0.35, shape: "guitar", bg: "#6d2a20", ink: "#f7e3b2", neon: 0.2 },
+  ],
+  note: "Closed 1 January 2026",
+};
+
+const laylaDoors = [{ x: 4.9, w: 1.3, h: 2.35, name: "Layla's Honky Tonk" }];
+const laylas: Lot = {
+  id: "way/464661768", name: "Layla's Honky Tonk", side: "N", u: [-82.3, -76], depth: 36, height: 9.8, wall: "brown",
+  ...join(shopfront(6.3, 3.2, "teal", 2, laylaDoors, { base: 0.75, beam: 0.4 }), {
+    windows: row(0.45, 5.85, 4, 6.2, 1.15, 1.75, { cols: 1, panes: "grid", trim: 0.08, frame: "iron" }),
+    ops: [box(3.15, 6.0, 5.6, 0.2, 0.12, "trimCream"), cornice(9.1, "brown", 0.7, 0.3, 8), { k: "box", x: 3.15, y: 3.7, w: 5.9, h: 1.5, out: 1.5, tone: "teal" }, box(3.15, 5.2, 6.1, 0.14, 1.6, "trimWhite"), box(3.15, 3.58, 6.1, 0.14, 1.6, "trimWhite"), plant(3, 9.7, 12), plant(4, 9.5, 22)] }),
+  doors: laylaDoors,
+  signs: [
+    { x: 3.15, y: 3.8, w: 5.7, h: 1.3, lines: ["LAYLA'S", "HILLBILLY MUSIC NIGHTLY"], shape: "marquee", bg: "#f3efe2", ink: "#0f6a70", tube: "#38e0d0", bulbs: true, out: 1.53, neon: 1.1 },
+    { x: 1.2, y: 2.35, w: 1.4, h: 0.5, lines: ["LAYLA'S"], bg: "#0f4c55", ink: "#ffe9a8", tube: "#ff5fa2", out: 0.3, neon: 1 },
+  ],
+};
+
+const robertsDoors = [{ x: 3.2, w: 1.4, h: 2.4, name: "Robert's Western World" }];
+const robertsWin: Win[] = [{ x: 1.85, y: 5.6, w: 2.1, h: 1.9, cols: 3, panes: "sash", frame: "white" }, { x: 4.65, y: 5.6, w: 2.1, h: 1.9, cols: 3, panes: "sash", frame: "white" }];
+const roberts: Lot = {
+  id: "way/464661782", name: "Robert's Western World", side: "N", u: [-76, -69.5], depth: 35, height: 9.9, wall: "orange",
+  ...join(shopfront(6.5, 3.5, "maroon", 3, robertsDoors, { base: 0.6 }), { windows: robertsWin, ops: [...sills(robertsWin, "trimCream"), box(3.25, 7.5, 5.4, 0.2, 0.1, "trimCream"), box(3.25, 3.5, 6.5, 0.8, 0.14, "ink"), cornice(9.2, "orange", 0.7, 0.3, 9), plant(2.4, 9.8, 14, 2.2), plant(4.4, 9.6, 24)] }),
+  doors: robertsDoors,
+  signs: [
+    { x: 3.25, y: 3.55, w: 5.9, h: 0.7, lines: ["ROBERT'S WESTERN WORLD"], bg: "#171313", ink: "#ffcf5a", tube: "#ff4a3a", out: 0.18, neon: 1 },
+    { x: 3.3, y: 4.35, w: 2.6, h: 4.3, lines: ["Robert's", "WESTERN", "WORLD", "HOME OF", "HONKY TONK", "HEAVEN"], blade: 0.5, shape: "bigG", bg: "#1d2f7a", ink: "#ff8b2e", tube: "#3aa0ff", neon: 1.4 },
+  ],
+};
+
+const arched = (x: number, y: number, w: number, h: number): Win => ({ x, y, w, h, arch: w * 0.3, round: true, cols: 2, panes: "pane", frame: "iron", trim: 0.1 });
+const jacksDoors = [{ x: 3.35, w: 1.3, h: 2.3, name: "416 Broadway (Robert's next door is moving in)" }];
+const jacks: Lot = {
+  closed: true, id: "way/464661765", name: "416 Broadway", side: "N", u: [-69.5, -62.8], depth: 30, height: 9.9, wall: "white",
+  windows: [arched(1.75, 5.5, 1.9, 1.7), arched(4.95, 5.5, 1.9, 1.7), arched(1.35, 0.75, 1.7, 2.1), arched(5.35, 0.75, 1.7, 2.1)],
+  ops: [...[1.75, 4.95].map((x): Op => ({ k: "arch", x, y: 6.65, w: 2.3, band: 0.26, out: 0.16, tone: "trimWhite", flat: 0.35 })), ...[1.35, 5.35].map((x): Op => ({ k: "arch", x, y: 2.35, w: 2.1, band: 0.26, out: 0.16, tone: "trimWhite", flat: 0.35 })), box(3.35, 4.15, 6.7, 0.22, 0.14, "trimWhite"), box(3.35, 9.45, 6.7, 0.45, 0.18, "trimWhite"), plant(2, 9.7, 10), plant(4.6, 9.4, 17, 2.4), plant(3, 8.6, 24)],
+  doors: jacksDoors,
+  signs: [{ x: 3.35, y: 3.2, w: 4.6, h: 0.75, lines: ["GONE HOG WILD", "the barbecue moved out in 2025"], bg: "#f1ece0", ink: "#a02a20", out: 0.1, neon: 0 }],
+  note: "Jack's Bar-B-Que closed here August 2025, bought by Robert's",
+};
+
+const stageWin = row(0.5, 11.9, 6, 5.5, 1.1, 1.9, { cols: 1, panes: "sash", frame: "white" });
+const stageDoors = [{ x: 6.2, w: 1.8, h: 2.5, name: "The Stage on Broadway" }];
+const stage: Lot = {
+  id: "way/464661803", name: "The Stage on Broadway", side: "N", u: [-62.8, -50.4], depth: 39, frontDepth: 9, height: 10.8, wall: "orange",
+  blocks: [{ x: [0, 12.4], back: [9, 39], top: 15.7, wall: "white" }],
+  ...join(shopfront(12.4, 3.6, "gold", 5, stageDoors, { base: 0.75, frame: "iron" }), { windows: [...stageWin, ...row(0.8, 11.6, 3, 12, 2.6, 2.2, { cols: 2, panes: "pane", deep: -9.0 })],
+    ops: [...sills(stageWin, "trimWhite"), ...hoods(stageWin, "trimWhite", 0.16, 0.1), box(6.2, 3.6, 12.4, 1.05, 0.2, "brown"), box(6.2, 4.65, 12.5, 0.14, 0.3, "gold"), cornice(10.0, "orange", 0.8, 0.35, 16),
+      { k: "deck", x0: 0.3, x1: 12.1, from: 0.7, to: 8.8, y: 10.8, tone: "copperRed", rail: "ink", tables: 6 }, plant(3, 15.7, 18, 2.6), plant(8, 15.7, 24, 2.4)] }),
+  doors: stageDoors,
+  signs: [
+    { x: 6.2, y: 3.72, w: 8.6, h: 0.8, lines: ["THE STAGE ON BROADWAY"], bg: "#4b3a2c", ink: "#f0d596", out: 0.24, neon: 0.6 },
+    { x: 6.4, y: 3.9, w: 2.4, h: 5.0, lines: ["THE", "STAGE", "ON BROADWAY"], blade: 0.5, shape: "guitar", bg: "#6b5034", ink: "#ffe7ae", tube: "#ffb347", neon: 1.1 },
+  ],
+};
+
+const bigWin = row(0.5, 5.8, 3, 5.6, 1.1, 1.9, { cols: 1, panes: "sash", frame: "limestone" });
+const bigDoors = [{ x: 3.1, w: 1.4, h: 2.4, name: "Big Time Boots" }];
+const bigTime: Lot = {
+  id: "way/464661778", name: "Big Time Boots", side: "N", u: [-50.4, -44.1], depth: 39, height: 10.9, wall: "orange",
+  ...join(shopfront(6.3, 3.7, "awningRed", 3, bigDoors, { base: 0.6 }), { windows: bigWin, ops: [...sills(bigWin, "trimCream"), ...hoods(bigWin, "trimCream", 0.18, 0.1), box(3.15, 3.7, 6.3, 0.9, 0.22, "awningRed"), box(3.15, 4.6, 6.4, 0.12, 0.3, "trimCream"), cornice(10.1, "orange", 0.8, 0.32, 8), plant(3, 10.6, 13)] }),
+  doors: bigDoors,
+  signs: [
+    { x: 3.15, y: 3.75, w: 5.2, h: 0.78, lines: ["BOOTS * HATS"], bg: "#a3231d", ink: "#ffe9b0", tube: "#ff5b3d", out: 0.26, neon: 0.9 },
+    { x: 1.0, y: 4.9, w: 1.5, h: 2.5, lines: ["BIG TIME", "BOOTS"], blade: 0.35, shape: "boot", bg: "#b23322", ink: "#fff1cf", tube: "#ff7043", neon: 1.1 },
+  ],
+};
+
+const lbA = [...row(0.5, 2.2, 1, 12.6, 0.85, 2.2, { arch: 0.4, round: true, frame: "white" }), ...row(2.3, 6.4, 4, 12.6, 0.72, 2.2, { arch: 0.36, round: true, frame: "white" }), ...row(6.5, 8.2, 1, 12.6, 0.85, 2.2, { arch: 0.4, round: true, frame: "white" })];
+const lbB = [...row(0.5, 2.2, 1, 8.8, 0.85, 2.3, { arch: 0.4, round: true, frame: "white" }), ...row(2.5, 6.2, 2, 8.8, 1.3, 2.7, { arch: 0.65, round: true, frame: "white" }), ...row(6.5, 8.2, 1, 8.8, 0.85, 2.3, { arch: 0.4, round: true, frame: "white" })];
+const lbC = [...row(0.5, 2.2, 1, 5, 0.85, 2.3, { arch: 0.4, round: true, frame: "white" }), ...row(2.5, 6.2, 2, 5, 1.3, 2.7, { arch: 0.65, round: true, frame: "white" }), ...row(6.5, 8.2, 1, 5, 0.85, 2.3, { arch: 0.4, round: true, frame: "white" })];
+const luckyDoors = [{ x: 4.35, w: 1.9, h: 2.6, name: "Lucky Bastard Saloon" }];
+const lucky: Lot = {
+  id: "way/464661816", name: "Lucky Bastard Saloon", side: "N", u: [-44.1, -35.4], depth: 38, height: 16.8, wall: "brown",
+  ...join(shopfront(8.7, 3.8, "ink", 3, luckyDoors, { base: 0.6 }), { windows: [...lbA, ...lbB, ...lbC],
+    ops: [...hoods([...lbA, ...lbB, ...lbC], "trimCream", 0.2, 0.16), ...sills([...lbA, ...lbB, ...lbC], "trimCream", 0.12, 0.14), box(4.35, 3.8, 8.7, 0.85, 0.24, "ink"),
+      { k: "poly", pts: [[0, 15.6], [8.7, 15.6], [8.7, 16.5], [7.2, 17.05], [6, 16.6], [4.35, 17.5], [2.7, 16.6], [1.5, 17.05], [0, 16.5]], out: 0.3, thick: 0.5, tone: "brown" }, cornice(15.45, "trimCream", 0.16, 0.36), plant(3, 16.6, 12), plant(6, 16.4, 20)] }),
+  doors: luckyDoors,
+  signs: [{ x: 4.35, y: 3.85, w: 8.0, h: 0.75, lines: ["LUCKY BASTARD SALOON"], bg: "#121212", ink: "#f4f1e8", tube: "#ff3b30", out: 0.28, neon: 1 }],
+};
+const lb2Win = row(0.8, 10.4, 4, 5.3, 1.05, 2.0, { arch: 0.5, round: true, cols: 1, panes: "sash", frame: "iron" });
+const lb2Doors = [{ x: 8.9, w: 1.5, h: 2.5, name: "Lucky Bastard Saloon" }];
+const luckyEast: Lot = {
+  id: "way/464661770", name: "Lucky Bastard Saloon annex", side: "N", u: [-35.4, -24.2], depth: 20, height: 8.8, wall: "brown",
+  ...join(shopfront(11.2, 3.7, "ink", 4, lb2Doors, { base: 0.5 }), { windows: lb2Win, ops: [...hoods(lb2Win, "brown", 0.24, 0.12), ...sills(lb2Win, "trimCream"), box(5.6, 3.7, 11.2, 0.6, 0.22, "ink"), cornice(8.0, "brown", 0.8, 0.3, 14), plant(4, 8.2, 7), plant(8, 8.2, 12)] }),
+  doors: lb2Doors,
+  signs: [{ x: 3.6, y: 4.2, w: 1.3, h: 3.6, lines: ["LUCKY", "BASTARD", "SALOON"], blade: 0.4, stacked: true, bg: "#161616", ink: "#ff5140", tube: "#ff5140", neon: 1.2 }],
+};
+
+const drFar = [4.6, 8.6, 12.6].flatMap((y) => row(0.7, 7.1, 2, y, 2.3, 2.6, { cols: 2, panes: "grid", trim: 0.1, frame: "iron" }));
+const drNear = [4.9, 8.9, 12.7].flatMap((y) => row(7.7, 14.7, 3, y, 1.25, 2.4, { arch: 0.6, round: true, cols: 1, panes: "sash", frame: "white" }));
+const drDoors = [{ x: 7.4, w: 2.0, h: 2.6, name: "Dierks Bentley's Whiskey Row" }];
+const whiskeyRow: Lot = {
+  id: "way/464661811", name: "Dierks Bentley's Whiskey Row", side: "N", u: [-24.2, -8.9], depth: 23.5, height: 17, wall: "red",
+  blocks: [{ x: [2.4, 9.8], back: [8.5, 21], y0: 17, top: 21.2, wall: "white" }],
+  ...join(shopfront(15.3, 3.6, "ink", 5, drDoors, { base: 0.55 }), { windows: [...drFar, ...drNear],
+    ops: [...hoods(drNear, "trimCream", 0.24, 0.18), ...sills(drNear, "trimCream"), ...[8.3, 12.2].map((y) => box(11.2, y, 7.6, 0.16, 0.14, "trimCream")), ...drFar.map((w) => box(w.x, w.y - 0.16, w.w + 0.3, 0.16, 0.12, "trimCream")), box(7.65, 3.6, 15.3, 0.85, 0.24, "ink"), box(7.35, 4.4, 0.45, 12.2, 0.2, "red"), box(0.22, 4.4, 0.45, 12.2, 0.2, "red"), box(15.08, 4.4, 0.45, 12.2, 0.2, "red"), cornice(16.4, "trimWhite", 0.6, 0.4, 0),
+      { k: "deck", x0: 0.4, x1: 14.9, from: 0.8, to: 8.2, y: 17, tone: "turf", rail: "ink", turf: true, tables: 6 }, { k: "awning", x: 6, y: 20.4, w: 8.4, h: 1.0, out: -5.6, tone: "ink" }] }),
+  doors: drDoors,
+  signs: [
+    { x: 7.65, y: 3.66, w: 9.4, h: 0.74, lines: ["DIERKS BENTLEY'S WHISKEY ROW"], bg: "#141414", ink: "#f3eee2", tube: "#ffb84d", out: 0.28, neon: 0.9 },
+    { x: 7.0, y: 4.6, w: 1.25, h: 6.4, lines: ["WHISKEY ROW"], blade: 0.4, stacked: true, bg: "#17120e", ink: "#ffcf7a", tube: "#ff9d2e", bulbs: true, neon: 1.3 },
+  ],
+  flank: { at: "right", windows: [5.4, 9.2, 13].flatMap((y) => row(1, 22.4, 6, y, 1.15, 2.2, { arch: 0.5, round: true, cols: 1, panes: "sash", frame: "iron" })), ops: [box(6, 0, 10, 3.5, 0.12, "ink"), box(11.5, 3.6, 22.6, 0.7, 0.18, "ink")], doors: [{ x: 16, w: 1.7, h: 2.4, name: "Dierks Bentley's Whiskey Row" }] },
+};
+
+const mgA = [5.1, 9.3].flatMap((y) => row(0.7, 13.0, 6, y, 1.25, 2.6, { arch: 0.62, round: true, cols: 1, panes: "grid", frame: "white", trim: 0.16 }));
+const mgB = [5.1, 9.3].flatMap((y) => [{ x: 14.9, y, w: 1.35, h: 2.7, cols: 1, panes: "sash" as const, frame: "limestone" as const }, { x: 17.1, y, w: 1.5, h: 2.7, cols: 2, panes: "slim" as const, frame: "limestone" as const }, { x: 19.3, y, w: 1.35, h: 2.7, cols: 1, panes: "sash" as const, frame: "limestone" as const }]);
+const mgDoors = [{ x: 10.9, w: 1.9, h: 2.6, name: "Margaritaville" }];
+const margaritaville: Lot = {
+  id: "way/267480813", name: "Margaritaville", side: "N", u: [5.6, 26.4], front: -15.8, depth: 39, height: 15, wall: "orange",
+  ...join(shopfront(20.8, 3.7, "blue", 3, [], { x0: 0.3, x1: 8.9, base: 0.7, beamTone: "trimWhite" }), shopfront(20.8, 3.7, "blue", 3, [], { x0: 13.4, x1: 20.5, base: 0.7, beamTone: "trimWhite" }), { windows: [...mgA, ...mgB],
+    ops: [...hoods(mgA, "trimWhite", 0.24, 0.16), ...sills(mgA, "trimWhite"), awning(4.6, 2.5, 8.2, "blue", 1.35, 0.95), awning(16.95, 2.5, 6.9, "blue", 1.35, 0.95), box(4.6, 3.75, 9.0, 0.5, 0.2, "trimWhite"), box(16.95, 3.75, 7.4, 0.5, 0.2, "trimWhite"),
+      box(11, 0, 3.6, 4.3, 0.24, "red"), box(17.1, 8.25, 7.3, 0.5, 0.34, "trimCream"), box(17.1, 12.3, 7.3, 0.55, 0.4, "trimCream"), ...[13.75, 16, 18.2, 20.45].flatMap((x) => [box(x, 4.7, 0.42, 3.5, 0.24, "trimCream"), box(x, 8.8, 0.42, 3.5, 0.24, "trimCream")]), cornice(14.3, "orange", 0.7, 0.34, 24), plant(4, 15, 8, 2.4, 1.4), plant(8, 15, 14, 2.4, 1.4), plant(14, 15, 10, 3, 1.6, 2), plant(12, 15, 26, 3, 1.4, 2)] }),
+  doors: mgDoors,
+  signs: [
+    { x: 10.95, y: 2.95, w: 3.3, h: 1.25, lines: ["MARGARITAVILLE", "RESTAURANT * BAR"], bg: "#7c2a22", ink: "#8fe06a", tube: "#5ae07a", out: 0.3, neon: 1 },
+    { x: 2.1, y: 5.2, w: 1.6, h: 4.2, lines: ["MARGARITA", "VILLE"], blade: 0.4, shape: "bird", bg: "#1a6fb0", ink: "#fff2b0", tube: "#5ad1ff", neon: 1.1 },
+  ],
+  flank: { at: "left", windows: [5.1, 9.3].flatMap((y) => row(1, 38, 10, y, 1.25, 2.6, { arch: 0.62, round: true, cols: 1, panes: "grid", frame: "white", trim: 0.16 })), ops: [box(19.5, 4.2, 38, 0.3, 0.14, "trimWhite"), ...row(1, 38, 5, 0, 2, 2).map((w) => box(w.x, 0.7, 3.4, 2.7, 0.08, "blue"))] },
+};
+
+const reds = row(0.6, 6.3, 3, 5.2, 0.95, 2.0, { cols: 1, panes: "sash", frame: "white" }), reds2 = row(0.6, 6.3, 3, 9.0, 0.95, 2.0, { cols: 1, panes: "sash", frame: "white" });
+const bbDoorsW = [{ x: 5.6, w: 1.4, h: 2.4, name: "Boot Barn" }], bbDoorsE = [{ x: 1.6, w: 1.4, h: 2.4, name: "Boot Barn" }];
+const bootBarnWest: Lot = {
+  id: "way/465276089", name: "Boot Barn", side: "N", u: [26.4, 33.3], front: -15.8, depth: 37, height: 13.3, wall: "redPaint",
+  ...join(shopfront(6.9, 3.5, "awningRed", 3, bbDoorsW, { base: 0.6 }), { windows: [...reds, ...reds2], ops: [...sills([...reds, ...reds2], "trimWhite"), ...hoods([...reds, ...reds2], "redPaint", 0.2, 0.12), box(3.45, 3.5, 6.9, 1.0, 0.24, "awningRed"),
+    { k: "poly", pts: [[0, 12.4], [6.9, 12.4], [6.9, 13.3], [5.2, 13.75], [3.45, 13.35], [1.7, 13.75], [0, 13.3]], out: 0.26, thick: 0.45, tone: "redPaint" }, plant(3, 13.2, 14), { k: "unit", x: 4, y: 12.9, back: 24, w: 2, h: 0.6, d: 4, tone: "glass" }] }),
+  doors: bbDoorsW, signs: [{ x: 5.0, y: 3.6, w: 3.6, h: 0.8, lines: ["BOOT"], bg: "#a3221c", ink: "#f7ecd2", tube: "#ffd9a0", out: 0.28, neon: 0.8 }],
+};
+const bbUp = row(2.6, 7.2, 2, 5.6, 1.05, 1.9, { cols: 1, panes: "sash", frame: "iron" });
+const bootBarnEast: Lot = {
+  id: "way/465276083", name: "Boot Barn (318)", side: "N", u: [33.3, 41], front: -15.7, depth: 38, height: 10.5, wall: "orange",
+  ...join(shopfront(7.7, 3.5, "awningRed", 3, bbDoorsE, { base: 0.6 }), { windows: bbUp, ops: [...sills(bbUp, "orange"), ...hoods(bbUp, "orange", 0.2, 0.12), box(3.85, 3.5, 7.7, 1.0, 0.24, "awningRed"), cornice(9.8, "ink", 0.7, 0.24), plant(3, 10.3, 9), plant(5, 10, 16)] }),
+  doors: bbDoorsE,
+  signs: [{ x: 1.7, y: 3.6, w: 3.2, h: 0.8, lines: ["BARN"], bg: "#a3221c", ink: "#f7ecd2", tube: "#ffd9a0", out: 0.28, neon: 0.8 }, { x: 1.2, y: 4.9, w: 1.7, h: 3.2, lines: ["BOOT", "BARN"], blade: 0.35, shape: "boot", bg: "#8b2f1d", ink: "#ffe9bd", tube: "#ffab40", neon: 1.1 }],
+};
+
+const trWin = row(0.7, 7.0, 3, 5.1, 1.15, 4.1, { arch: 0.5, round: true, cols: 1, panes: "slim", frame: "white" });
+const trDoors = [{ x: 3.85, w: 1.6, h: 2.5, name: "Tin Roof" }];
+const tinRoof: Lot = {
+  id: "way/465276085", name: "Tin Roof", side: "N", u: [41, 48.7], front: -15.7, depth: 39, frontDepth: 10, height: 11.2, wall: "pink",
+  blocks: [{ x: [0, 7.7], back: [10, 39], top: 15.3, wall: "redPaint" }],
+  ...join(shopfront(7.7, 4.0, "ink", 4, trDoors, { base: 0.5, transom: 0.72 }), { windows: trWin, ops: [...hoods(trWin, "trimWhite", 0.24, 0.14), ...sills(trWin, "trimWhite"), box(3.85, 4.0, 7.7, 0.55, 0.26, "ink"), box(3.85, 4.55, 7.8, 0.16, 0.3, "rose"), cornice(10.4, "rose", 0.8, 0.34, 9), cornice(11.2, "ink", 0.7, 0.2),
+    { k: "deck", x0: 0.3, x1: 7.4, from: 0.6, to: 9.6, y: 11.2, tone: "deckWood", rail: "ink", tables: 4 }, { k: "awning", x: 3.85, y: 14.4, w: 7.4, h: 0.9, out: -5.4, tone: "roofTin" }] }),
+  doors: trDoors,
+  signs: [{ x: 3.85, y: 4.05, w: 4.2, h: 0.48, lines: ["TIN ROOF"], bg: "#161616", ink: "#f2efe6", tube: "#ff4d4d", out: 0.3, neon: 0.9 }, { x: 7.2, y: 5.2, w: 1.5, h: 3.0, lines: ["TIN", "ROOF"], blade: 0.35, bg: "#7a1d1d", ink: "#fff2dc", tube: "#ff5252", neon: 1.1 }],
+};
+
+const kbWin = [4.9, 8.4].flatMap((y) => row(0.6, 11.9, 3, y, 2.9, 2.3, { cols: 3, panes: "sash", frame: "iron", trim: 0.1 }));
+const kbDoors = [{ x: 6.2, w: 2.0, h: 2.6, name: "Kane Brown's on Broadway" }];
+const kaneBrown: Lot = {
+  id: "way/465276072", name: "Kane Brown's on Broadway", side: "N", u: [48.7, 61.2], front: -15.7, depth: 24.5, frontDepth: 8, height: 12.4, wall: "tan",
+  blocks: [{ x: [0, 12.5], back: [8, 24.5], top: 14.4, wall: "tan", roof: "shed" }],
+  ...join(shopfront(12.5, 3.7, "ink", 4, kbDoors, { base: 0.5, beamTone: "ink" }), { windows: kbWin, ops: [...sills(kbWin, "trimCream", 0.18, 0.18), box(6.25, 7.55, 12.5, 0.22, 0.14, "trimCream"), box(6.25, 3.7, 12.5, 0.7, 0.24, "ink"), ...[3.12, 6.25, 9.38].map((x) => box(x, 0, 0.2, 3.1, 0.24, "gold")), ...[0.3, 4.15, 8.35, 12.2].map((x) => box(x, 4.4, 0.6, 7.2, 0.16, "tan")), cornice(11.6, "tan", 0.8, 0.36, 18),
+    { k: "deck", x0: 0.4, x1: 12.1, from: 0.7, to: 7.8, y: 12.4, tone: "turf", rail: "steel", turf: true, umbrellas: { tone: "trimWhite", n: 2 }, tables: 4 }] }),
+  doors: kbDoors,
+  signs: [
+    { x: 6.25, y: 3.76, w: 7.4, h: 0.58, lines: ["KANE BROWN'S ON BROADWAY"], bg: "#101418", ink: "#e9f4ff", tube: "#2f8dff", out: 0.28, neon: 1.1 },
+    { x: 8.5, y: 4.1, w: 1.9, h: 6.2, lines: ["KANE", "BROWN'S", "ON BROADWAY"], blade: 0.45, shape: "guitar", bg: "#12305c", ink: "#ffffff", tube: "#38a4ff", neon: 1.4 },
+  ],
+};
+
+const candyWin = row(0.5, 8.1, 3, 5.0, 1.9, 2.1, { cols: 2, panes: "pane", frame: "iron" });
+const candyDoors = [{ x: 2.4, w: 1.5, h: 2.4, name: "Savannah's Candy Kitchen" }, { x: 7.7, w: 1.05, h: 2.35, name: "Miranda Lambert's Casa Rosa" }];
+const candy: Lot = {
+  id: "way/465276098", name: "Savannah's Candy Kitchen", side: "N", u: [64.1, 72.7], depth: 33, frontDepth: 9.5, height: 9.6, wall: "orange",
+  blocks: [{ x: [0, 8.6], back: [9.5, 33], top: 14.7, wall: "white" }],
+  ...join(shopfront(8.6, 3.3, "maroon", 3, candyDoors, { base: 0.5, frame: "commonsRed" }), { windows: [...candyWin, ...row(0.6, 8, 2, 11, 2.9, 2.0, { cols: 4, panes: "grid", deep: -9.5, frame: "iron" })],
+    ops: [...sills(candyWin, "brown"), awning(4.3, 2.75, 8.2, "awningRed", 1.4, 1.15), box(4.3, 3.9, 8.5, 0.75, 0.3, "awningRed"), cornice(8.9, "trimWhite", 0.22, 0.2), cornice(9.12, "orange", 0.5, 0.26, 10), { k: "deck", x0: 0.3, x1: 8.3, from: 0.7, to: 9.2, y: 9.6, tone: "deckWood", rail: "ink", umbrellas: { tone: "rose", n: 3 }, tables: 3 }] }),
+  doors: candyDoors,
+  signs: [{ x: 4.3, y: 3.94, w: 6.4, h: 0.66, lines: ["CANDY KITCHEN"], bg: "#9d211c", ink: "#fff3df", out: 0.34, neon: 0.6 }, { x: 4.3, y: 13.3, w: 5.4, h: 1.0, lines: ["CASA ROSA"], bg: "#efe6e2", ink: "#e0458c", tube: "#ff5fae", out: -9.36, neon: 1.3 }],
+};
+
+/** The three matching brick fronts of 304 to 308: stepped cream hoods, a corbelled cornice. */
+const trio = (W: number): { windows: Win[]; ops: Op[] } => {
+  const lower = row(0.45, W - 0.45, 3, 5.0, 1.15, 2.7, { cols: 1, panes: "sash", frame: "white" }), upper = row(0.45, W - 0.45, 3, 9.6, 1.1, 2.3, { cols: 1, panes: "sash", frame: "white" });
+  return { windows: [...lower, ...upper], ops: [...[...lower, ...upper].flatMap((w) => [box(w.x, w.y + w.h, w.w + 0.7, 0.42, 0.2, "trimCream"), box(w.x - w.w / 2 - 0.26, w.y + w.h - 0.5, 0.24, 0.5, 0.2, "trimCream"), box(w.x + w.w / 2 + 0.26, w.y + w.h - 0.5, 0.24, 0.5, 0.2, "trimCream")]), ...sills([...lower, ...upper], "trimCream", 0.2, 0.22), box(W / 2, 8.55, W, 0.2, 0.18, "trimCream"), box(0.18, 4.4, 0.36, 9.6, 0.18, "red"), box(W - 0.18, 4.4, 0.36, 9.6, 0.18, "red"), cornice(13.3, "red", 0.7, 0.24, 14), cornice(14.0, "trimCream", 0.24, 0.42), cornice(14.24, "red", 0.9, 0.5, 9), cornice(15.14, "gray", 1.0, 0.62)] };
+};
+const crDoors = [{ x: 4.25, w: 1.7, h: 2.5, name: "Miranda Lambert's Casa Rosa" }], wbDoors = [{ x: 4.4, w: 1.6, h: 2.5, name: "Whiskey Bent Saloon" }], bcDoors = [{ x: 4.2, w: 1.7, h: 2.5, name: "Boot Country" }];
+const casaRosa: Lot = {
+  id: "way/465276092", name: "Miranda Lambert's Casa Rosa", side: "N", u: [72.7, 81.2], depth: 33, height: 16.2, wall: "red",
+  ...join(trio(8.5), shopfront(8.5, 3.6, "gray", 3, crDoors, { base: 0.6 }), { ops: [box(4.25, 3.6, 8.5, 0.8, 0.26, "gray"), awning(4.25, 2.7, 8, "ink", 1.1, 0.7), { k: "unit", x: 4.2, y: 16.2, back: 14, w: 7.6, h: 1.4, d: 12, tone: "roofTin" }, plant(4, 17.6, 14, 4, 1.2, 2)] }),
+  doors: crDoors,
+  signs: [{ x: 4.25, y: 3.66, w: 6.2, h: 0.68, lines: ["MIRANDA LAMBERT'S", "CASA ROSA"], bg: "#2a2a2c", ink: "#ff9ccc", tube: "#ff4fa0", out: 0.3, neon: 1.2 }, { x: 2.9, y: 4.6, w: 1.3, h: 4.6, lines: ["CASA", "ROSA"], blade: 0.4, stacked: true, bg: "#d23c84", ink: "#fff3fa", tube: "#ff7bbd", neon: 1.3 }],
+};
+const whiskeyBent: Lot = {
+  id: "way/465276108", name: "Whiskey Bent Saloon", side: "N", u: [81.2, 90], depth: 33, height: 16.2, wall: "red",
+  ...join(trio(8.8), shopfront(8.8, 3.6, "wood", 3, wbDoors, { base: 0.75, frame: "door" }), { ops: [box(4.4, 3.6, 8.8, 0.8, 0.28, "maroon"), ...[0.3, 8.5].map((x) => box(x, 0, 0.5, 3.6, 0.3, "gold")), plant(3, 16.1, 16, 2.4), plant(6, 15.8, 22)] }),
+  doors: wbDoors,
+  signs: [{ x: 4.4, y: 3.66, w: 7.2, h: 0.68, lines: ["WHISKEY BENT SALOON"], bg: "#3b1712", ink: "#ffd98a", tube: "#ffb13d", out: 0.32, neon: 1.1 }, { x: 3.0, y: 4.7, w: 1.4, h: 4.4, lines: ["WHISKEY", "BENT"], blade: 0.4, stacked: true, bg: "#5a1d14", ink: "#ffe1a0", tube: "#ff7a2e", neon: 1.2 }],
+};
+const bootCountry: Lot = {
+  id: "way/465276088", name: "Boot Country", side: "N", u: [90, 98.4], depth: 33, height: 16.4, wall: "red",
+  ...join(trio(8.4), shopfront(8.4, 3.6, "mint", 3, bcDoors, { base: 0.5 }), { ops: [box(4.2, 3.6, 8.4, 0.8, 0.26, "mint"), box(0.35, 0, 0.7, 3.6, 0.2, "orangePaint"), box(8.05, 0, 0.7, 3.6, 0.2, "orangePaint"), plant(2.6, 16.2, 12, 2.4), plant(5, 16, 18, 2, 1.5)] }),
+  doors: bcDoors,
+  signs: [{ x: 4.2, y: 3.66, w: 6.8, h: 0.68, lines: ["BOOT COUNTRY", "buy one, get two pair free"], bg: "#1f5a45", ink: "#fff2d0", out: 0.3, neon: 0.7 }, { x: 7.7, y: 4.4, w: 1.7, h: 4.2, lines: ["BOOTS"], blade: 0.4, shape: "boot", bg: "#b8331f", ink: "#fff6dd", tube: "#ff6b3d", neon: 1.3 }],
+};
+
+const orTop = [9.9, 14.2].flatMap((y) => row(1.1, 16.9, 5, y, 1.55, 2.4, { cols: 1, panes: "sash", frame: "commonsRed", trim: 0.16 }));
+const orBase = row(1.6, 16.4, 4, 1.5, 2.5, 5.0, { cols: 2, panes: "pane", frame: "iron", bar: 0.72 });
+const orDoors = [{ x: 1.0, w: 1.1, h: 2.5, name: "Ole Red" }, { x: 17.0, w: 1.2, h: 2.6, name: "Ole Red" }];
+const oleRed: Lot = {
+  id: "way/465276096", name: "Ole Red", side: "N", u: [98.4, 116.4], depth: 33, frontDepth: 12, height: 19.6, wall: "cream",
+  blocks: [{ x: [0, 18], back: [12, 33], top: 23.8, wall: "dark" }],
+  windows: [...orTop, ...orBase],
+  ops: [box(9, 0, 18, 8.6, 0.1, "stone"), box(9, 0, 18, 1.35, 0.22, "stone"), ...[1.8, 5.35, 9, 12.65, 16.2].map((x) => box(x, 1.35, 0.7, 5.6, 0.3, "stone")), box(9, 6.9, 18, 1.15, 0.34, "stone"), cornice(8.05, "stone", 0.55, 0.62, 24), box(0.3, 8.6, 0.6, 9.6, 0.18, "cream"), ...[4.25, 7.42, 10.58, 13.75].map((x) => box(x, 9.0, 0.34, 9, 0.14, "cream")), box(17.7, 8.6, 0.6, 9.6, 0.18, "cream"), ...sills(orTop, "stone", 0.2, 0.2), cornice(18.7, "cream", 0.35, 0.36), cornice(19.05, "copperRed", 0.75, 0.62),
+    { k: "deck", x0: 0.5, x1: 17.5, from: 0.9, to: 11.6, y: 19.6, tone: "deckWood", rail: "ink", umbrellas: { tone: "awningRed", n: 5 }, tables: 6 }, plant(6, 23.8, 20, 4, 1.5, 3), plant(12, 23.8, 24, 4, 1.5, 3)],
+  doors: orDoors,
+  signs: [
+    { x: 9, y: 7.1, w: 10.5, h: 0.75, lines: ["BROADWAY NATIONAL BANK"], bg: "transparent", ink: "#4c463c", out: 0.36, neon: 0 },
+    { x: 6.9, y: 2.2, w: 1.5, h: 7.2, lines: ["OLE RED"], blade: 0.45, stacked: true, bg: "#141416", ink: "#ff4b3a", tube: "#ff4b3a", bulbs: true, neon: 1.3 },
+    { x: 9, y: 21.4, w: 6, h: 1.5, lines: ["OLE RED", "NASHVILLE"], bg: "#f0ebe0", ink: "#b3231b", out: -11.86, neon: 0.8 },
+  ],
+  flank: { at: "right", windows: [...[9.9, 14.2].flatMap((y) => row(1, 32, 9, y, 1.4, 2.4, { cols: 1, panes: "sash", frame: "commonsRed" })), ...row(2, 32, 7, 1.6, 2.2, 4.6, { cols: 2, panes: "pane" })], ops: [box(16.5, 0, 33, 1.3, 0.14, "stone"), box(16.5, 6.9, 33, 1.15, 0.2, "stone"), box(16.5, 19, 33, 0.7, 0.4, "copperRed")],
+    signs: [{ x: 3.2, y: 2.4, w: 2.4, h: 7.6, lines: ["OLE", "RED"], blade: 0.5, shape: "bigG", bg: "#b3231b", ink: "#fff3d6", tube: "#ff5a45", neon: 1.4 }] },
+};
+
+const cnTop = [...row(0.9, 7.3, 4, 13.3, 0.95, 2.5, { cols: 1, panes: "sash", frame: "iron" }), ...row(8.4, 14.8, 4, 13.3, 0.95, 2.5, { cols: 1, panes: "sash", frame: "iron" })];
+const cnMid = [...row(0.9, 7.3, 3, 9.2, 1.4, 2.6, { cols: 1, panes: "sash", frame: "iron" }), ...row(8.4, 14.8, 3, 9.2, 1.4, 2.6, { cols: 1, panes: "sash", frame: "iron" })];
+const cnLow = [...row(0.9, 7.3, 3, 5.1, 1.55, 2.7, { arch: 0.75, round: true, cols: 1, panes: "sash", frame: "iron" }), ...row(8.4, 14.8, 3, 5.1, 1.55, 2.7, { arch: 0.75, round: true, cols: 1, panes: "sash", frame: "iron" })];
+const cnDoors = [{ x: 7.85, w: 1.9, h: 2.6, name: "Raising Cane's" }];
+const canes: Lot = {
+  id: "way/464661046", name: "Raising Cane's", side: "N", u: [131.5, 147.2], front: -15.6, depth: 15.7, height: 17.8, wall: "red",
+  ...join(shopfront(15.7, 3.7, "ink", 5, cnDoors, { base: 0.35 }), { windows: [...cnTop, ...cnMid, ...cnLow], ops: [...hoods(cnLow, "trimCream", 0.24, 0.16), box(7.85, 3.7, 15.7, 0.8, 0.26, "trimCream"), ...[8.4, 12.5, 16.1].map((y) => box(7.85, y, 15.7, 0.3, 0.2, "trimCream")), box(4.1, 8.8, 6.6, 0.16, 0.18, "trimCream"), box(11.6, 8.8, 6.6, 0.16, 0.18, "trimCream"), ...[0.35, 7.85, 15.35].map((x) => box(x, 4.5, 0.7, 12, 0.22, "red")), cornice(16.9, "red", 0.9, 0.42, 20), { k: "unit", x: 9, y: 17.8, back: 5, w: 8, h: 2.2, d: 7, tone: "gray" }, plant(9, 20, 6, 4, 1.2, 3)] }),
+  doors: cnDoors,
+  signs: [{ x: 4, y: 3.78, w: 4.4, h: 0.64, lines: ["RAISING CANE'S"], bg: "#f4ead0", ink: "#c3201b", tube: "#ff4438", out: 0.3, neon: 0.9 }, { x: 11.8, y: 3.78, w: 4.4, h: 0.64, lines: ["CHICKEN FINGERS"], bg: "#f4ead0", ink: "#c3201b", tube: "#ff4438", out: 0.3, neon: 0.9 }],
+  flank: { at: "left", windows: [5.1, 9.2, 13.3].flatMap((y) => row(1, 15, 4, y, 1.3, 2.5, { cols: 1, panes: "sash", frame: "iron" })), signs: [{ x: 1.6, y: 4.6, w: 2.2, h: 5.4, lines: ["CHICKEN", "ONE LOVE"], blade: 0.4, stacked: true, bg: "#b51f1a", ink: "#fff1cf", tube: "#ff5340", neon: 1.2 }] },
+};
+
+const rrWin: Win[] = [4.5, 7.5].flatMap((y): Win[] => [{ x: 1.7, y, w: 1.15, h: 1.8, cols: 1, panes: "grid", frame: "white" }, { x: 5.4, y, w: 2.7, h: 1.9, cols: 3, panes: "colonial", frame: "white" }]);
+const rrDoors = [{ x: 3.2, w: 1.6, h: 2.4, name: "Redneck Riviera" }];
+const redneckWest: Lot = {
+  id: "way/464661037", name: "Redneck Riviera (210)", side: "N", u: [147.2, 154.9], front: -15.6, depth: 15.7, height: 11.0, wall: "brown",
+  blocks: [{ x: [0, 7.7], back: [0.1, 15.7], y0: 11, top: 14.8, wall: "brown", roof: "shed" }],
+  ...join(shopfront(7.7, 3.1, "trimWhite", 3, rrDoors, { base: 0.5, beamTone: "rose" }), { windows: rrWin, ops: [...sills(rrWin, "trimWhite"), box(3.85, 3.1, 7.7, 0.7, 0.22, "rose"), cornice(10.5, "brown", 0.5, 0.24, 10)] }),
+  doors: rrDoors, signs: [{ x: 3.4, y: 3.8, w: 1.4, h: 3.8, lines: ["REDNECK", "RIVIERA"], blade: 0.4, shape: "guitar", bg: "#1c4c9c", ink: "#fff4da", tube: "#ff4a4a", neon: 1.2 }],
+};
+const rr2Win = row(1.2, 6.8, 3, 4.6, 1.0, 1.7, { cols: 1, panes: "colonial", frame: "white" });
+const rr2Doors = [{ x: 3.9, w: 1.7, h: 2.5, name: "Redneck Riviera" }];
+const redneckEast: Lot = {
+  id: "way/464661052", name: "Redneck Riviera", side: "N", u: [154.9, 162.7], front: -15.5, depth: 15.7, frontDepth: 9, height: 7.1, wall: "brown",
+  blocks: [{ x: [0, 7.8], back: [11, 15.7], top: 10.2, wall: "dark" }],
+  ...join(shopfront(7.8, 3.3, "navy", 3, rr2Doors, { base: 0.6 }), { windows: rr2Win, ops: [...sills(rr2Win, "trimWhite"), box(3.9, 3.3, 7.8, 0.8, 0.24, "navy"), { k: "deck", x0: 0.3, x1: 7.5, from: 0.5, to: 10.8, y: 7.1, tone: "turf", rail: "ink", turf: true, umbrellas: { tone: "awningRed", n: 2 }, tables: 6 }, { k: "awning", x: 3.9, y: 9.8, w: 7.4, h: 0.6, out: -7.6, tone: "ink" }] }),
+  doors: rr2Doors, signs: [{ x: 3.9, y: 3.36, w: 6.6, h: 0.68, lines: ["REDNECK RIVIERA", "BAR & BBQ"], bg: "#173a72", ink: "#ffffff", tube: "#ff4b4b", out: 0.28, neon: 1.1 }],
+};
+
+const chG = (y: number, h: number, arch = 0): Win[] => [...row(1.2, 7.6, 3, y, 1.15, h), ...row(9.4, 16.2, 4, y, 1.15, h), ...row(17.4, 23.4, 4, y, 1.1, h), ...row(24.3, 25.5, 1, y, 0.8, h)].map((w): Win => ({ ...w, cols: 1, panes: "sash", frame: "iron", ...(arch ? { arch, round: true as const } : {}) }));
+const chWin = [chG(4.9, 2.2), chG(8.5, 2.5), chG(12.4, 2.5), chG(16.3, 2.4)].flat();
+const chDoors = [{ x: 9.2, w: 2.0, h: 2.6, name: "Chief's on Broadway" }, { x: 3.4, w: 1.5, h: 2.5, name: "Chief's on Broadway" }];
+const chiefs: Lot = {
+  id: "way/465276079", name: "Chief's on Broadway", side: "N", u: [166.9, 193], front: -16.4, depth: 13.4, height: 20.3, wall: "red",
+  blocks: [{ x: [3, 23], back: [5.5, 13.4], y0: 20.3, top: 24.4, wall: "tan" }],
+  ...join(shopfront(26.1, 3.7, "red", 7, chDoors, { base: 0.7 }), { windows: chWin, ops: [...[7.55, 11.4, 15.3, 19].map((y) => box(13.05, y, 26.1, 0.26, 0.2, "trimCream")), ...[4.7, 8.3, 12.2, 16.1].map((y) => box(13.05, y, 26.1, 0.16, 0.16, "trimCream")), ...[0.45, 8.5, 16.8, 23.85, 25.7].map((x) => box(x, 3.9, 0.8, 15, 0.26, "red")), cornice(19.3, "red", 0.7, 0.4, 30), cornice(20.0, "slate", 0.7, 0.8),
+    { k: "deck", x0: 0.6, x1: 25.5, from: 0.9, to: 5.3, y: 20.3, tone: "roofTin", rail: "slate", umbrellas: { tone: "blue", tone2: "trimWhite", n: 6 }, tables: 8 }, plant(8, 24.4, 9, 4, 1.4, 3), plant(16, 24.4, 9, 4, 1.4, 3)] }),
+  doors: chDoors,
+  signs: [
+    { x: 12.4, y: 3.55, w: 14.2, h: 1.35, lines: ["CHIEF'S"], bg: "#121212", ink: "#f7f1e2", tube: "#ffb648", bulbs: true, out: 0.42, neon: 1.1 },
+    { x: 25.6, y: 4.2, w: 1.6, h: 7.4, lines: ["CHIEF'S"], blade: 0.35, stacked: true, shape: "arrow", bg: "#151515", ink: "#fff3d8", tube: "#ffb648", bulbs: true, neon: 1.4 },
+  ],
+  flank: { at: "right", windows: [4.9, 8.5, 12.4, 16.3].flatMap((y) => row(1, 12.8, 4, y, 1.1, 2.3, { cols: 1, panes: "sash", frame: "iron" })), ops: [box(6.7, 20.0, 13.4, 0.7, 0.5, "slate")] },
+};
+
+const sdUp = [2.6, 6.6, 10.6].flatMap((x) => row(x - 0.95, x + 0.95, 2, 7.6, 0.7, 1.5, { cols: 1, panes: "sash", frame: "white" })), sdArch = row(0.7, 12.5, 3, 4.0, 1.9, 2.1, { arch: 0.95, round: true, cols: 2, panes: "grid", frame: "white" });
+const sdDoors = [{ x: 1.6, w: 1.4, h: 2.4, name: "Silver Dollar building" }];
+const silverDollar: Lot = {
+  id: "way/465276080", name: "Silver Dollar building", side: "N", u: [214.3, 227.5], front: -16, depth: 6, height: 12.8, wall: "orange",
+  windows: [...sdUp, ...sdArch], ops: [...hoods(sdArch, "trimCream", 0.24, 0.16), ...sills([...sdUp, ...sdArch], "trimCream"), box(6.6, 3.2, 13.2, 0.26, 0.2, "ink"), awning(6.2, 2.6, 6.4, "ink", 1.0, 0.6), box(0.4, 0, 0.8, 13.9, 0.24, "orange"), box(12.8, 0, 0.8, 13.5, 0.24, "orange"), cornice(11.6, "orange", 0.8, 0.36, 16), plant(8.5, 12.8, 2.6, 4, 1.4, 2.4)],
+  doors: sdDoors, signs: [{ x: 6.4, y: 0.9, w: 3.6, h: 1.5, lines: ["1893 SILVER DOLLAR", "exact change only"], bg: "#7d3a26", ink: "#f3e2bd", out: 0.06, neon: 0 }],
+  flank: { at: "left", windows: [{ x: 3, y: 4.0, w: 1.7, h: 2.1, arch: 0.85, round: true, cols: 2, panes: "grid", frame: "white" }, { x: 3, y: 7.6, w: 1.5, h: 1.5, cols: 2, panes: "sash", frame: "white" }] },
+};
+
+const hrArch = [...row(1.2, 12.4, 3, 0.9, 2.2, 2.6, { arch: 0.8, round: true, cols: 2, panes: "pane" }), ...row(22.6, 33.8, 3, 0.9, 2.2, 2.6, { arch: 0.8, round: true, cols: 2, panes: "pane" })];
+const hrDoors = [{ x: 17.5, w: 2.6, h: 2.6, name: "Hard Rock Cafe" }];
+const hardRock: Lot = {
+  id: "broadway/hard-rock", name: "Hard Rock Cafe", side: "N", u: [231, 266], front: -38, depth: 7, height: 6.2, wall: "orange",
+  blocks: [{ x: [-3.5, 44], back: [7, 44], top: 16.4, wall: "white" }, { x: [5.5, 27], back: [1.6, 6.8], y0: 6.2, top: 9.2, wall: "dark" }],
+  windows: hrArch, ops: [...hrArch.map((w): Op => ({ k: "awning", x: w.x, y: 2.1, w: 2.6, h: 1.4, out: 1.1, tone: "ink", barrel: true })), { k: "awning", x: 17.5, y: 2.9, w: 6.4, h: 2.2, out: 3.2, tone: "ink", barrel: true }, box(17.5, 0, 8.4, 6.9, 0.3, "orange"), ...[13.6, 21.4].map((x) => box(x, 0, 0.9, 7.1, 0.5, "orange")), cornice(5.7, "trimWhite", 0.4, 0.3)],
+  doors: hrDoors,
+  signs: [{ x: 17.5, y: 3.2, w: 3.0, h: 1.4, lines: ["HARD ROCK", "CAFE"], shape: "oval", bg: "#7a3d12", ink: "#ffd66b", tube: "#ffb52e", out: 3.32, neon: 1 }, { x: 39.5, y: 4.4, w: 5.4, h: 11.0, lines: ["HARD ROCK"], shape: "guitar", bg: "#e8ddc6", ink: "#8d2c1c", out: -6.9, neon: 0.5 }, { x: 1.2, y: 9.4, w: 7.4, h: 6.4, lines: ["BISCUITS", "since the last batch"], bg: "#d8c39d", ink: "#6d4a2c", out: -6.92, neon: 0 }],
+};
+
+export const NORTH: readonly Lot[] = [legends, tootsies, secondFiddle, laylas, roberts, jacks, stage, bigTime, lucky, luckyEast, whiskeyRow, margaritaville, bootBarnWest, bootBarnEast, tinRoof, kaneBrown, candy, casaRosa, whiskeyBent, bootCountry, oleRed, canes, redneckWest, redneckEast, chiefs, silverDollar, hardRock];

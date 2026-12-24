@@ -42,8 +42,9 @@ export type WallKind = "brick_commons" | "stone_commons" | "brick_warren" | keyo
   | "we2525_stone" | "we2525_brick" | "we2525_retail" | "we2525_plain"
   | "homewood_brick" | "homewood_cream" | "homewood_base"
   | "adelicia_podium" | "adelicia_glass" | "adelicia_plain"
-  | keyof typeof FS.plantWalls
+  | keyof typeof FS.plantWalls | BroadwayWall
   | "sportsplex_brick" | "sportsplex_metal" | "sportsplex_sage";
+type BroadwayWall = Extract<keyof typeof CONFIG.facade.palette, `brick_bw_${string}` | `plain_bw_${string}`>; // opt-in: Lower Broadway
 export type TrimKind = "white" | "stone" | "glass" | "cream"; // cream: opt-in (Benson)
 export type WindowStyle = "commons" | "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameStrip" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen" | "recGroup" | "recRibbon" | "recBay" | "recGrid" | "branscomb" | "breeze" | "louver" | "bakerWin" | "bakerSlot" | "bakerTop" | "catRibbon" | "catGlass" | "catPodium" | "wesleyDeck" | "wesleyShop" | "wesleyApt" | "aertsonShop" | "aertsonWin" | "aertsonMansard" | "kimptonWin" | "kimptonGlass" | "we2525Win" | "we2525Shop" | "homewoodWin" | "homewoodBay" | "adeliciaWin" | "adeliciaGlass";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
@@ -102,7 +103,7 @@ export function isUniformBrickTone(tone?: string): boolean {
 
 /** Red/brown campus brick walls unified onto the shared Kirkland running-bond brick texture. */
 export function isUniformBrick(wall: WallKind): boolean {
-  if (KEPT_BRICK_WALLS.has(wall)) return false;
+  if (KEPT_BRICK_WALLS.has(wall) || wall.startsWith("brick_bw_")) return false;
   return wall.startsWith("brick_") || EXTRA_BRICK_WALLS.has(wall);
 }
 
@@ -248,6 +249,7 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (wall === "adelicia_podium") return { wall, trim: "glass", style: "adeliciaWin" };
   if (wall === "adelicia_glass") return { wall, trim: "glass", style: "adeliciaGlass" };
   if (wall === "adelicia_plain") return { wall, trim: "stone", style: "none" };
+  if (/^(brick|plain)_bw_/.test(wall)) return { wall: wall as BroadwayWall, trim: "stone", style: "none" }; // opt-in: Lower Broadway fronts, every window is modeled
   if (wall in FS.plantWalls) return { wall: wall as keyof typeof FS.plantWalls, trim: "stone", style: "none" }; // opt-in: power plant cluster, no windows (openings are fitted)
   // opt-in Centennial Sportsplex
   if (wall === "sportsplex_brick" || wall === "sportsplex_metal" || wall === "sportsplex_sage") return { wall, trim: "stone", style: "none" };

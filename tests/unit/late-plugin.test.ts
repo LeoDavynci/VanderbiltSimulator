@@ -24,8 +24,8 @@ const source = (): string => ShaderStore.ShadersStore["defaultPixelShader"]!;
 
 describe("plugins that join a material already in use", () => {
   const cases: [string, string, (mat: StandardMaterial) => void][] = [
-    ["lamp light", "lampLightLevel", (mat) => new LampLightPlugin(mat, tex, { ...map, minY: 0, spanY: 1 }, state)],
-    ["lamp pools", "lampPoolColor", (mat) => new LampPoolPlugin(mat, tex, map, [1, 1, 1], state)],
+    ["lamp light", "lampLightLevel", (mat) => new LampLightPlugin(mat, [{ tex, map: { ...map, minY: 0, spanY: 1 } }], () => 0, state)],
+    ["lamp pools", "lampPoolColor", (mat) => new LampPoolPlugin(mat, [{ tex, map }], () => 0, [1, 1, 1], state)],
     ["snow", "snowCover", (mat) => new SnowPlugin(mat, { cover: 1, light: 1 }, { flatFrom: 0.4, flatTo: 0.8, patch: 0, strength: 1, lift: 0.1 })],
   ];
   it.each(cases)("%s stays out of a shader that was created before it joined", (_, value, join) => {

@@ -15,6 +15,7 @@ import { addGardenStone, isGardenStone } from "./gardenStones";
 import { addGrassTuft } from "./grassTufts";
 import { addGardenKit } from "./gardenFurniture";
 import { addGardenPatch, addGardenPlant } from "./gardenPlants";
+import { addBroadwayTrim } from "./broadwayTrim";
 import { addCentennialBuilding } from "./centennialBuildings";
 import { addMedicalDrive } from "./medicalDrive";
 import { addWallBands } from "./wallBands";
@@ -853,6 +854,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   if (mass.medicalDrive) addMedicalDrive(roofs, mass, baseY, groundAt);
   if (mass.warrenCourt === "warren") addWarrenGarden(detailOf(roofs), mass.grid, groundAt);
   if (mass.warrenCourt) addWarrenCourt(roofs, mass.grid, baseY, mass.warrenCourt);
+  if (mass.broadway) addBroadwayTrim(roofs, mass.broadway, baseY);
   if (mass.centennial) addCentennialBuilding(roofs, mass.grid, mass.centennial, baseY, groundAt);
   if (mass.eskind) addEskind(roofs, mass.grid, baseY, groundAt, earcut);
   if (mass.langford) addLangford(roofs, mass.grid, baseY, groundAt, earcut);
