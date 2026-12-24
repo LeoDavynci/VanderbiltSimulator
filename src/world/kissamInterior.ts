@@ -1,4 +1,4 @@
-import { benchSeats, gridSeat, type FurnitureSeat } from "../props/furnitureSeats";
+import { benchSeats, gridSeat, tableSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import {
   KISSAM_INTERIOR_PLAN,
   type KissamInteriorPlan,
@@ -739,9 +739,9 @@ function buildRails(b: Builder): void {
 }
 
 /** Wood chair with a perforated back, facing angle a (radians in u, w), seat at y. */
-function chair(b: Builder, m: MeshData, u: number, w: number, a: number, y: number, c: readonly number[] = tone("chair")): void {
-  const du = Math.cos(a), dw = Math.sin(a);
-  b.seats.push(gridSeat(b.g, u, w, y, du, dw, CONFIG.furniture.chairHeight));
+function chair(b: Builder, m: MeshData, u: number, w: number, a: number, y: number, c: readonly number[] = tone("chair"), atTable = true): void {
+  const du = Math.cos(a), dw = Math.sin(a), seat = gridSeat(b.g, u, w, y, du, dw, CONFIG.furniture.chairHeight);
+  b.seats.push(atTable ? tableSeat(seat, 0.48, 0.76) : seat); // every table edge is about 0.3 m ahead
   b.prism(m, turned(u, w, a, 0.44, 0.42), y + 0.43, y + 0.47, c);
   for (const [s, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
     const lu = u + du * t * 0.17 - dw * s * 0.18, lw = w + dw * t * 0.17 + du * s * 0.18;
@@ -894,7 +894,7 @@ function cafeTable(b: Builder, lv: Level, u0: number, w0: number, chairs = 3): b
   b.cyl(detail, u, w, y, 0.25, 0.03, 10, tone("iron"));
   for (let i = 0; i < chairs; i++) {
     const a = (i / chairs) * Math.PI * 2 + 0.3;
-    chair(b, detail, u + Math.cos(a) * 0.72, w + Math.sin(a) * 0.72, a + Math.PI, y);
+    chair(b, detail, u + Math.cos(a) * 0.72, w + Math.sin(a) * 0.72, a + Math.PI, y, undefined, i === 0); // room for one laptop on a small round top
   }
   return true;
 }
@@ -1186,7 +1186,7 @@ function buildC210(b: Builder): void {
   }
   const front: KissamRect = { u: [R.u[0] + 0.9, R.u[0] + 1.6], w: [wm + 0.9, wm + 2.7] };
   table(b, 1, front, "maple");
-  chair(b, detail, mid(front.u) - 0.6, mid(front.w), 0, y);
+  chair(b, detail, mid(front.u) - 0.6, mid(front.w), 0, y, undefined, false);
   b.at(detail, mid(front.u), mid(front.w) + 0.3, 0.3, 0.4, y + 0.76, 0.02, tone("black"));
   b.at(glow, mid(front.u) + 0.05, mid(front.w) + 0.3, 0.02, 0.36, y + 0.78, 0.22, glowColor("screen"));
   // A wall clock over the door wall.
@@ -1248,7 +1248,7 @@ function buildClassroom(b: Builder): void {
       for (const t of [0.27, 0.73]) {
         const ca = a0 + (a1 - a0) * t;
         const [cu, cw] = pt(r + 0.22, ca);
-        chair(b, detail, cu, cw, ca + Math.PI, h, tone("slate", 0.9));
+        chair(b, detail, cu, cw, ca + Math.PI, h, tone("slate", 0.9), false);
       }
     }
   }

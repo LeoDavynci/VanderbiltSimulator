@@ -1,4 +1,4 @@
-import { gridSeat, type FurnitureSeat } from "../props/furnitureSeats";
+import { gridSeat, tableSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import {
   EBI_INTERIOR_PLAN,
   type EbiInteriorPlan,
@@ -167,7 +167,7 @@ function addDiningSet(seats: FurnitureSeat[], solid: MeshData, detail: MeshData,
     const cu = u - lengthU * 0.5 + ((i + 0.5) / chairs) * lengthU;
     for (const side of [-1, 1] as const) {
       const cw = w + side * 0.8;
-      seats.push(gridSeat(grid, cu, cw, 0, 0, -side, CONFIG.furniture.ebiDiningHeight));
+      seats.push(tableSeat(gridSeat(grid, cu, cw, 0, 0, -side, CONFIG.furniture.ebiDiningHeight), 0.42, 0.78));
       uwBox(detail, grid, cu - 0.2, cu + 0.2, cw - 0.2, cw + 0.2, 0.44, 0.05, wood);
       uwBox(detail, grid, cu - 0.18, cu + 0.18, cw + side * 0.16, cw + side * 0.22, 0.44, 0.46, wood);
       uwBox(detail, grid, cu - 0.16, cu + 0.16, cw - 0.16, cw + 0.16, 0, 0.44, wood);

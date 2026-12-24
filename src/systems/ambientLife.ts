@@ -11,6 +11,7 @@ import { writeMatrix } from "../props/instanceLod";
 import { animateSquirrel, newSquirrelAnim, SQUIRREL_PARTS, writeSquirrelParts } from "../props/squirrelAnim";
 import { startFeed, stepFeed, type Feed } from "../props/squirrelFeed";
 import { makeGroundTest } from "../props/streetProps";
+import { lakeOut } from "../world/lake";
 import { drawnTrees, leafColor, treeTrunks } from "../world/trees";
 import { treeModels } from "../world/hyperTrees";
 import { isHyper } from "../world/hyperMaterial";
@@ -239,6 +240,7 @@ export async function loadAmbientLife(
   const drawn = trees.length ? drawnTrees(trees, buildings, roads, isHyper(scene)) : [], trunks = treeTrunks(drawn, heightAt, isHyper(scene) ? await treeModels() : undefined), size = CONFIG.trees.sizeMul;
   const life = new AmbientLife(scene, drawn.filter((t) => t.height >= 3)
     .map((t) => ({ ...t, color: leafColor(t, isHyper(scene)), height: t.height * size, crownRadius: t.crownRadius * size, trunk: trunks.get(t) })), heightAt, player, hour);
-  life.setBuildings(makeGroundTest(buildings.map((b) => b.footprint), [], 0).inBuilding);
+  const { inBuilding } = makeGroundTest(buildings.map((b) => b.footprint), [], 0);
+  life.setBuildings((x, z) => inBuilding(x, z) || lakeOut(x, z) > 0); // squirrels do not walk on the lake
   return life;
 }

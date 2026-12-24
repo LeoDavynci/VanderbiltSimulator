@@ -1,16 +1,14 @@
 import { worldJson } from "../core/worldJson";
 import { Color3, Matrix, Mesh, MeshBuilder, type Scene, StandardMaterial } from "@babylonjs/core";
-import { inPlayZone } from "../../shared/playZone";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import { type SaveData, writeSave } from "../core/save";
-import { roadTest } from "../props/roadSurface";
 import type { Road } from "../props/roadMath";
-import { treeHitsBuilding } from "../props/treeClearance";
 import { pickSquirrelSpots, type SquirrelSpot } from "../props/goldenSquirrels";
 import { mulberry32, newSquirrel, stepSquirrel, type Squirrel } from "../props/ambientMath";
 import { makeGroundTest } from "../props/streetProps";
+import { treeTest, type TreesJson } from "../world/trees";
 
 const G = CONFIG.goldenSquirrels;
 // The ambient squirrel brain, minus the running away: they stay catchable, freeze and stare when you get close, and never leave.
@@ -85,15 +83,12 @@ class GoldenSquirrels implements System {
 export async function loadGoldenSquirrels(scene: Scene, events: EventBus, save: SaveData, heightAt: (x: number, z: number) => number, pos: () => { x: number; z: number }): Promise<System | null> {
   try {
     const [{ trees }, buildings, paths] = await Promise.all([
-      worldJson<{ trees: { x: number; z: number; crownRadius: number; genus?: string }[] }>("trees.json"),
-      worldJson<{ footprint: [number, number][] }[]>("buildings.json"),
+      worldJson<TreesJson>("trees.json"),
+      worldJson<{ id: string; footprint: [number, number][] }[]>("buildings.json"),
       worldJson<(Road & { kind: string; area?: boolean })[]>("paths.json"),
     ]);
     const footprints = buildings.map((b) => b.footprint);
-    const onRoad = roadTest(paths.filter((q) => q.kind === "road" && !q.area));
-    // Same trees the game plants: inside the play zone, off the roads, clear of walls.
-    const near = trees.filter((t) => inPlayZone(t.x, t.z) && Math.hypot(t.x, t.z) < G.maxFromOriginM && !onRoad(t.x, t.z, 2)
-      && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac));
+    const near = trees.filter((t) => Math.hypot(t.x, t.z) < G.maxFromOriginM).filter(treeTest(buildings, paths, true)); // the trees every graphics style plants
     return new GoldenSquirrels(scene, events, save, pickSquirrelSpots(near), heightAt, pos, makeGroundTest(footprints, [], 0).inBuilding);
   } catch {
     return null;

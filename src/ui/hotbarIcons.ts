@@ -1,9 +1,9 @@
-import type { ModeId } from "./hotbarMath";
+import type { SlotId } from "./hotbarMath";
 
 // Slot icons, drawn on a 24 by 24 grid with a round stroke. Original line art for this game, no outside asset.
 type Shape = readonly ["path", string] | readonly ["circle", number, number, number] | readonly ["rect", number, number, number, number, number];
 
-type IconId = ModeId | "map" | "meteor" | "stopwatch" | "basketball" | "football" | "disc"; // the last four head the map's leaderboards
+type IconId = SlotId | "map" | "meteor" | "stopwatch" | "basketball" | "football" | "disc"; // the last four head the map's leaderboards
 
 export const ICONS: Record<IconId, readonly Shape[]> = {
   walk: [["circle", 12, 4.2, 2], ["path", "M12 7.2v6.3M12 9.4l-3.6 3M12 9.4l3.6 2.6M12 13.5l-3.2 7M12 13.5l3.6 3.4-1.2 4"]],

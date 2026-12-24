@@ -1,6 +1,6 @@
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
-import { gridSeat } from "../props/furnitureSeats";
+import { gridSeat, tableSeat } from "../props/furnitureSeats";
 import { addCylinder } from "./buildingParts";
 import { addBeam, addPolygon, addPrism, uwBox, type GridPoint3, type InteriorLayer } from "./interiorParts";
 
@@ -81,9 +81,10 @@ class Lounge {
   }
 
   /** Sled frame, inclined molded back with wider shoulders, upholstered seat. */
-  chair(x: number, z: number, dx: Axis, dz: Axis): void {
+  chair(x: number, z: number, dx: Axis, dz: Axis, table?: { ahead: number; top: number }): void {
     const h = CONFIG.furniture.chairHeight;
-    this.seat(x, z, dx, dz, h);
+    const seat = gridSeat(this.grid, this.u + x, this.w + z, this.y, dx, dz, h);
+    (this.layer.seats ??= []).push(table ? tableSeat(seat, table.ahead, table.top) : seat);
     const pt = (f: number, s: number, y: number): GridPoint3 => [this.u + x + dx * f - dz * s, this.w + z + dz * f + dx * s, this.y + y];
     this.pad(x, z, 0.46, 0.46, h - 0.064, 0.064, [0.48, 0.49, 0.47, 1]);
     for (const s of [-0.205, 0.205]) {
@@ -161,7 +162,7 @@ class Lounge {
       this.box(a, b, alongW ? 0.8 : 0.1, alongW ? 0.1 : 0.8, 0.006, 0.034, metal);
       for (let i = 0; i < pairs; i++) {
         const t = (i - (pairs - 1) / 2) * 0.79;
-        this.chair(x + (alongW ? -s * 0.78 : t), z + (alongW ? t : -s * 0.78), alongW ? s : 0, alongW ? 0 : s);
+        this.chair(x + (alongW ? -s * 0.78 : t), z + (alongW ? t : -s * 0.78), alongW ? s : 0, alongW ? 0 : s, { ahead: 0.45, top: 0.76 });
       }
     }
     // Folded handout and pencil.
@@ -212,7 +213,7 @@ function carrels(b: Lounge): void {
     b.box(-4.516, z, 0.022, 0.04, 0, 1.42, nickel);
   }
   for (const z of [-4.76, -3.62, -2.48]) {
-    b.chair(-4.18, z, -1, 0);
+    b.chair(-4.18, z, -1, 0, z === -3.62 ? undefined : { ahead: 0.52, top: 0.753 }); // the middle desk has a notebook on it
     b.box(-5.09, z, 0.022, 0.145, 0.824, 0.086, metal);
   }
   b.box(-4.85, -3.62, 0.25, 0.36, 0.753, 0.016, paper);
