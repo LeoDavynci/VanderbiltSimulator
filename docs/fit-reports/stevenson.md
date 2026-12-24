@@ -99,6 +99,8 @@ The build above follows the videos alone (commit 452a52b). This one adds what da
 References: the user's IMG_5732 and IMG_5733 (18 December 2026) and the SC7 level 3 and level 5 drawings. Fixes applied, not re-scored.
 The west doors and the east pair line up through one 12.2 m bay, about 16.3 m deep, on the Stevenson grid.
 
+[West entrance comparison](../images/stevenson-west.png) · [Lobby and stair hall](../images/stevenson-lobby.png) · [East courtyard comparison](../images/stevenson-east.png)
+
 - West front: recessed windows behind projecting jambs, lighter soffits, cast column heads, Lecture Hall front with a lit lobby behind the
   glass, limestone coping on the plaza wall running into the octagonal planter, ivy, junipers and bare trees. `shared/fitStevensonWest.ts`.
 - Pocket court: smooth bowed bay, mossy river cobbles, rounded ground storey frames with brown blinds, aggregate walk with brick bands.
