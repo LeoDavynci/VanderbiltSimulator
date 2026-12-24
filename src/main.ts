@@ -75,6 +75,7 @@ import { loadAlumniBronze } from "./world/alumniBronze";
 import { loadAscensionStatue } from "./world/ascensionStatue";
 import { loadButtrickStatue } from "./world/buttrickStatue";
 import { loadCentennialPark } from "./world/centennialPark";
+import { loadWater } from "./world/lakeWater";
 import { loadConditionOfMan } from "./world/conditionOfManStatue";
 import { loadIngramStatue } from "./world/ingramStatue";
 import { Rides } from "./systems/rides";
@@ -133,6 +134,7 @@ import { Dogs } from "./systems/dogs";
 import { Overheard } from "./systems/overheard";
 import type { Mood } from "./npc/overheard";
 import { readSocial, REGULAR_NAMES } from "./npc/regulars";
+import { Laptops } from "./systems/laptops";
 import { Crowd } from "./systems/crowd";
 import { Caption } from "./ui/caption";
 import { portrait } from "./player/portrait";
@@ -776,9 +778,10 @@ async function prepareWorld(): Promise<void> {
     if (map) { map.discovered = (name) => discovery.knows(name); mapInfo = { data: map, available: terrain.available }; hud.minimap.setData(map); }
   }
   const bridgeFloor = terrain ? peabodyPedestrianFloor(groundAt) : () => -Infinity;
-  const ways = await worldJson<(Road & { kind: string; area?: boolean })[]>("paths.json").catch(() => []);
+  const ways = await worldJson<(Road & { id: string; kind: string; area?: boolean })[]>("paths.json").catch(() => []);
   const paved = pavedTop(ways, groundAt);
   const groundSurface = (x: number, z: number): number => terrainSurfaceAt(groundAt, x, z), driveSurface = rampedHeight(groundSurface);
+  if (terrain && !hyper) game.add(loadWater(scene, ways, groundSurface, (x, z) => chunkAvailable(terrain.available, x, z)));
   walker.paved = paved;
   walker.rideHeightAt = driveSurface;
   walker.terrainAt = groundSurface;
@@ -1036,6 +1039,9 @@ async function prepareWorld(): Promise<void> {
     () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...(park?.seats ?? []), ...crowd.furnitureSeats, ...buildingSeats],
     (x, y, z) => net.furnitureOccupied(x, y, z) || roomPeople.occupies(x, y, z) || standCrowd.occupies(x, y, z) || professors.occupies(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
   ));
+  const laptops = game.add(new Laptops(scene, input, game.events, walker, () => walker.indoors ? buildingAccess.furnitureSeats : buildingSeats,
+    { name: () => net.name, capture: () => { if (!document.pointerLockElement) safeRequestPointerLock(canvas); } })); // after the walker, whose camera it borrows
+  if (import.meta.env.DEV) Object.assign(window, { laptops });
   if (ambient) game.add(new FeedSquirrel(scene, game.events, input, walker, ambient, groundAt)); // before Rides, which takes every E tap
   const rides = game.add(new Rides(scene, input, walker, SPAWN, driveSurface, props?.racks, traffic, (x, z, y) => {
     const q = colliders.resolve(x, z, CONFIG.rides.clearR, y, false);

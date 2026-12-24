@@ -6,7 +6,7 @@ import { emptyMesh, vert, tri, type V } from "./buildingGeometry";
 import type { InteriorBuild, InteriorStorey } from "./interiorParts";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { furnishBedroom } from "./warrenBedroom";
-import { gridSeat } from "../props/furnitureSeats";
+import { gridSeat, tableSeat } from "../props/furnitureSeats";
 import { suite } from "./residenceSuite";
 import { commons } from "./residenceCommons";
 import { R, P, wingParts, iron, ivory, lamp, steel, type Wing, type Residence } from "./residenceParts";
@@ -123,7 +123,7 @@ function groupStudy(s: Wing, name: string) {
       box(solid, x - 0.24, x + 0.24, z - 0.24, z + 0.24, 0.395, 0.065, steel);
       box(solid, x - 0.24, x + 0.24, z + j * 0.21, z + j * 0.27, 0.46, 0.415, ivory);
       for (const k of [-1, 1]) box(detail, x + k * 0.18 - 0.025, x + k * 0.18 + 0.025, z - 0.026, z + 0.026, 0, 0.396, iron);
-      s.layer.seats!.push(gridSeat(s.grid, s.u + x, s.w + z, s.y, 0, -j, 0.46));
+      s.layer.seats!.push(tableSeat(gridSeat(s.grid, s.u + x, s.w + z, s.y, 0, -j, 0.46), 0.53, 0.772));
     }
   }
   for (const x of [-8.7, -6.5]) box(glow, x - 0.08, x + 0.08, -5, -2.58, R.ceiling - 0.06, 0.058, lamp);

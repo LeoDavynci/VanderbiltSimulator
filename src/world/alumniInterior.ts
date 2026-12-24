@@ -1,4 +1,4 @@
-import { gridSeat, type FurnitureSeat } from "../props/furnitureSeats";
+import { gridSeat, tableSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import {
   ALUMNI_INTERIOR_PLAN,
   type AlumniDoor,
@@ -372,8 +372,9 @@ function chandelier(b: Builder, u: number, w: number, ceil: number, hang: number
   }
 }
 
-function chair(b: Builder, u: number, w: number, face: [number, number], c: readonly number[]): void {
-  b.seats.push(gridSeat(b.g, u, w, 0, ...face, CONFIG.furniture.chairHeight));
+function chair(b: Builder, u: number, w: number, face: [number, number], c: readonly number[], atTable = false): void {
+  const seat = gridSeat(b.g, u, w, 0, ...face, CONFIG.furniture.chairHeight);
+  b.seats.push(atTable ? tableSeat(seat, 0.47, 0.77) : seat);
   const m = b.m.detail;
   b.at(m, u, w, 0.44, 0.44, 0.42, 0.05, c);
   for (const du of [-0.18, 0.18]) for (const dw of [-0.18, 0.18]) b.at(m, u + du, w + dw, 0.04, 0.04, 0, 0.42, c);
@@ -478,8 +479,8 @@ function buildLounge(b: Builder): void {
       const u = lerp(z.u, t), w = lerp(z.w, s);
       table(b, u, w, 2.6, 1.0);
       for (const du of [-0.85, 0, 0.85]) {
-        chair(b, u + du, w - 0.78, [0, 1], chairC);
-        chair(b, u + du, w + 0.78, [0, -1], chairC);
+        chair(b, u + du, w - 0.78, [0, 1], chairC, true);
+        chair(b, u + du, w + 0.78, [0, -1], chairC, true);
       }
     }
   }
@@ -578,11 +579,13 @@ function cafeRun(b: Builder, u: number, w: number, du: number, dw: number, lengt
     part(solid, s, 0.98, width - 0.03, 0.71, 0.71, 0.018, tone("oakTrim"));
     part(solid, s, 0.98, width, 0.74, 0.728, 0.032, tone("cafeTop", 0.94 + 0.03 * (i % 3)));
     const count = width > 1.05 ? 2 : 1;
+    const study = (du === -1 && i === tables - 1) || (du === 1 && i === 2); // someone left their laptop here, on the bench side
     for (let j = 0; j < count; j++) {
       const at = s + (j - (count - 1) / 2) * 0.56;
-      b.seats.push(gridSeat(b.g, ...pos(at, 0.44), 0, du, dw, seat, "bench"));
+      b.seats.push(tableSeat(gridSeat(b.g, ...pos(at, 0.44), 0, du, dw, seat, "bench"), 0.38, 0.76, study ? Number(!j) : 0));
       if (dw && i === 0) continue; // inside corner is served by the adjoining bench
-      b.seats.push(gridSeat(b.g, ...pos(at, cafe.chairCenter), 0, -du, -dw, seat));
+      const chairSeat = gridSeat(b.g, ...pos(at, cafe.chairCenter), 0, -du, -dw, seat);
+      b.seats.push(study ? chairSeat : tableSeat(chairSeat, 0.41, 0.76));
       const d = cafe.chairCenter;
       part(detail, at, d, 0.43, 0.42, seat - 0.052, 0.052, black);
       for (const side of [-1, 1]) {
@@ -595,9 +598,7 @@ function cafeRun(b: Builder, u: number, w: number, du: number, dw: number, lengt
       }
     }
     // A few study spots, keeping the tabletops and sight lines mostly clear.
-    if ((du === -1 && i === tables - 1) || (du === 1 && i === 2)) {
-      part(detail, s - 0.1, 0.96, 0.34, 0.23, 0.76, 0.014, tone("steel", 0.7));
-      part(detail, s - 0.1, 1.075, 0.34, 0.012, 0.77, 0.21, tone("granite"));
+    if (study) {
       b.cyl(detail, ...pos(s + 0.21, 1.08), 0.76, 0.043, 0.13, 10, tone("cream"));
       b.cyl(detail, ...pos(s + 0.21, 1.08), 0.8, 0.044, 0.05, 10, tone("tableWood"));
       b.cyl(detail, ...pos(s + 0.21, 1.08), 0.89, 0.048, 0.014, 10, tone("plaster"));

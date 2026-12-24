@@ -1,10 +1,8 @@
-import { Mesh, MeshBuilder, StandardMaterial, Color3, TransformNode, type Scene } from "@babylonjs/core";
+import { Mesh, MeshBuilder, StandardMaterial, Color3, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { writeMatrix } from "../props/instanceLod";
-import { vertexColorMaterial } from "../player/avatar";
-import { buildCrankMeshes, buildRideMeshes } from "../world/vehicleMeshes";
-import { pedalAt } from "../player/rideFit";
-import type { RideKind } from "../player/avatarAnim";
+import { buildRide, type RideRig, turnPedals } from "../world/vehicleMeshes";
+import { BIKES, kindOf, type RideKind, type RideModel } from "../player/rideFit";
 
 const FAR = -1000;
 export interface Prop { x: number; y: number; z: number; yaw: number; scale?: number; tint?: number } // tint: which of the blanket colors
@@ -60,42 +58,31 @@ export function buildCrowdProps(scene: Scene): { benches: PropSet; chairs: PropS
   return { signs, snowmen: new PropSet(snowman, 8), benches: new PropSet(bench, 80), chairs: new PropSet(chair, 12), blankets, nets: new PropSet(net, 4), balls: new PropSet(ball, 4), discs: new PropSet(disc, 4) };
 }
 
-interface PoolRide { kind: RideKind; root: TransformNode; wheels: TransformNode[]; pedals: TransformNode[]; spin: number }
+interface PoolRide extends RideRig { model: RideModel }
 
-/** A few shared bikes and scooters that riding students borrow. Hidden while free. Frames and wheels are hardware instances, so draw calls stay at four. */
+/** A few shared bikes (of every model) and scooters that riding students borrow. Hidden while free. */
 export class RidePool {
   readonly rides: PoolRide[] = [];
   readonly owner: number[] = [];
   constructor(scene: Scene, n: number) {
-    const mat = vertexColorMaterial(scene, "crowdRides");
-    const src = { bike: buildRideMeshes(scene, "bike", mat), scooter: buildRideMeshes(scene, "scooter", mat) }, cranks = buildCrankMeshes(scene, mat);
-    for (const m of [src.bike.frame, src.bike.wheel, src.scooter.frame, src.scooter.wheel, cranks.crank, cranks.pedal]) { m.isVisible = false; m.layerMask = CONFIG.render.sharedLayerMask; }
     for (let i = 0; i < n; i++) {
-      const kind: RideKind = i < n * CONFIG.crowd.ride.bikeShare ? "bike" : "scooter", M = CONFIG.rideModel[kind], root = new TransformNode(kind, scene);
-      src[kind].frame.createInstance(kind).parent = root;
-      const wheels = [M.frontZ, M.rearZ].map((z) => { const w = new TransformNode("wheel", scene); w.parent = root; w.position.set(0, M.wheelR, z); src[kind].wheel.createInstance("wheel").parent = w; return w; });
-      const pedals: TransformNode[] = [];
-      if (kind === "bike") for (const source of [cranks.crank, cranks.pedal, cranks.pedal]) { const m = source.createInstance(source.name); m.parent = root; pedals.push(m); }
-      root.setEnabled(false);
-      this.rides.push({ kind, root, wheels, pedals, spin: 0 });
+      const model: RideModel = i < n * CONFIG.crowd.ride.bikeShare ? BIKES[i % BIKES.length]! : "scooter", rig = buildRide(scene, model);
+      rig.root.setEnabled(false);
+      this.rides.push({ ...rig, model });
       this.owner.push(-1);
     }
   }
   /** Index of a free ride of this kind, or -1. free(owner) says whether that student still uses it. */
   take(kind: RideKind, student: number, free: (owner: number, ride: number) => boolean): number {
-    const i = this.rides.findIndex((r, k) => r.kind === kind && (this.owner[k]! < 0 || free(this.owner[k]!, k)));
+    const i = this.rides.findIndex((r, k) => kindOf(r.model) === kind && (this.owner[k]! < 0 || free(this.owner[k]!, k)));
     if (i >= 0) this.owner[i] = student;
     return i;
   }
   place(i: number, x: number, y: number, z: number, yaw: number, rolled: number, crank: number): void {
     const r = this.rides[i]!;
     r.root.setEnabled(true); r.root.position.set(x, y, z); r.root.rotation.y = yaw;
-    for (const w of r.wheels) w.rotation.x = rolled / CONFIG.rideModel[r.kind].wheelR;
-    if (r.pedals.length) {
-      const [c, right, left] = r.pedals as [TransformNode, TransformNode, TransformNode];
-      c.position.set(0, CONFIG.rideModel.bike.bbY, CONFIG.rideModel.bike.bbZ); c.rotation.x = crank;
-      for (const [n, side] of [[right, 1], [left, -1]] as const) { const q = pedalAt(crank, side); n.position.set(q.x, q.y, q.z); }
-    }
+    for (const w of r.wheels) w.rotation.x = rolled / CONFIG.rideModel[r.model].wheelR;
+    turnPedals(r.pedals, r.model, crank);
   }
   /** Not drawn until placed again, but still the student's. */
   unseen(i: number): void { this.rides[i]!.root.setEnabled(false); }

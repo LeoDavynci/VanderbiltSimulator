@@ -9,7 +9,7 @@ import { worldJson } from "../core/worldJson";
 import { HYPER_NOISE, type HyperState } from "./hyperMaterial";
 import type { PathJson } from "./paths";
 
-const W = CONFIG.hyper.water;
+const W = CONFIG.hyper.water, LAKE = CONFIG.centennialPark.lake;
 const f = (v: number): string => v.toFixed(5);
 const v3 = (c: readonly number[]): string => `vec3(${c.map(f).join(",")})`;
 
@@ -166,7 +166,7 @@ export class HyperWater implements System {
       const ink = ctx.getImageData(0, 0, w, h).data, step = Math.max(1, Math.floor(Math.max(w, h) / 80));
       for (let j = 0; j < h; j += step) for (let i = 0; i < w; i += step) if (ink[(j * w + i) * 4]! > 200) bed.push(this.heightAt(x0 + i / scale, z1 - j / scale));
       if (!bed.length) for (const [x, z] of p.points) bed.push(this.heightAt(x, z)); // smaller than the blur
-      this.add(p.id, (x0 + x1) / 2, (z0 + z1) / 2, pondLevel(bed), 0, hw, hl, Math.min(W.lakeDepth, hw * 0.25), tex);
+      this.add(p.id, (x0 + x1) / 2, (z0 + z1) / 2, p.id === LAKE.id ? LAKE.level : pondLevel(bed), 0, hw, hl, Math.min(W.lakeDepth, hw * 0.25), tex);
     }
   }
 

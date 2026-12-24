@@ -1,10 +1,11 @@
 import { CONFIG } from "../core/config";
+import type { RideKind } from "../player/rideFit";
 import { bodyMiddle } from "./carPhysics";
 
 const T = CONFIG.wheelTrails, SN = T.snow, SP = T.splash;
 
 /** What the player is riding that leaves wheel trails. */
-export type TrailKind = "scooter" | "bike" | "car";
+export type TrailKind = RideKind | "car";
 
 /** Most wheels any ride has (a car's four); the contact buffers hold this many x, z pairs. */
 export const MAX_WHEELS = 4;
@@ -14,10 +15,12 @@ const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 /**
  * Pure: where the wheels touch the ground, written as x, z pairs into out. Returns how many wheels. Yaw 0 faces +z.
  * A bike or scooter has a front and a rear wheel on its centerline (pose is the rider's feet, wheels at rideModel frontZ and rearZ).
+ * A onewheel has just the one, under the rider.
  * A car has four: front left, front right, rear left, rear right, from the body middle (pose is the physics point, ahead of the model's middle).
  */
 export function wheelContacts(kind: TrailKind, x: number, z: number, yaw: number, out: number[], fsae = false): number {
   const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  if (kind === "onewheel") { out[0] = x; out[1] = z; return 1; }
   if (kind !== "car") {
     const M = CONFIG.rideModel[kind];
     out[0] = x + fx * M.frontZ; out[1] = z + fz * M.frontZ;

@@ -102,7 +102,7 @@ function jetMesh(scene: Scene, mat: StandardMaterial, index: number, x: number, 
   s.lathe(0, 0, 0, [[0.16, 0], [0.13, height * 0.6], [0.2, height * 0.92], [0.05, height]], 9, C.water);
   for (const [r, top] of [[spread, 0.86], [spread * 0.62, 0.95]] as const)
     s.lathe(0, 0, 0, Array.from({ length: 9 }, (_, i): [number, number] => { const t = i / 8; return [0.12 + r * (1 - t) ** 0.55, height * top * (1 - (1 - t) ** 2.2)]; }), 14, C.water, 0.8);
-  s.lathe(0, 0.02, 0, [[spread * 1.9, 0], [spread * 0.8, 0.03]], 18, C.water);
+  s.lathe(0, 0.04, 0, [[spread * 1.9, 0], [spread * 0.8, 0.03]], 18, C.water);
   const mesh = toMesh(`park_jet_${index}`, data, mat, scene, K.jet.drawDistance)!;
   mesh.unfreezeWorldMatrix();
   mesh.position.set(x, y, z);
@@ -121,7 +121,7 @@ export function loadCentennialPark(scene: Scene, heightAt: HeightAt, colliders?:
   water.emissiveColor = new Color3(0.25, 0.28, 0.3);
   water.specularColor = Color3.Black();
   MONUMENTS.forEach((item, i) => {
-    if (item.kind === "lakeJet") { jets.push(jetMesh(scene, water, i, item.x, groundAt(item.x, item.z), item.z)); return; }
+    if (item.kind === "lakeJet") { jets.push(jetMesh(scene, water, i, item.x, K.lake.level, item.z)); return; }
     const parts = monumentParts(item, groundAt);
     toMesh(`park_${item.kind}_${i}`, parts.solid, mat, scene, K.drawDistance, item);
     toMesh(`park_${item.kind}_${i}_fine`, parts.fine, mat, scene, item.kind === "robertson" || item.kind === "treeArt" ? K.drawDistance : K.fineDistance);

@@ -109,7 +109,7 @@ export class PlayAnalytics {
     this.advance(now);
     this.state = s.paused || document.hidden ? "paused" : "active";
     if (this.state === "active") {
-      if (s.ride !== this.ride) this.count("Transport · " + ["Walk", "Scooter", "Bike", "Car"][s.ride]);
+      if (s.ride !== this.ride && s.ride < 4) this.count("Transport · " + ["Walk", "Scooter", "Bike", "Car"][s.ride]); // the relay drops a whole report with a label it does not know, and it does not know onewheels
       if (s.swing && !this.swing) this.count("Ability · Web swing");
       this.ride = s.ride;
       this.swing = s.swing;

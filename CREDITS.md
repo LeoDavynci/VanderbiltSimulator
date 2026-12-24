@@ -158,6 +158,10 @@ Original procedural disc and targets, with original animation, flight physics an
 
 Original procedural hoop, net and ball, with original animation and physics, under the project license. Court outlines are from OpenStreetMap. Hoop positions at the park and the Rec Center were read from aerial photos, which are not shipped.
 
+## Bikes, scooters and onewheels
+
+Original procedural meshes, drawn in code (src/world/vehicleMeshes.ts) under the project license.
+
 ## Traffic lights, road signs and lane markings
 
 Original procedural poles, lights, signs and paint, drawn in code under the project license. Where they stand and what they say (public/world/roads.json) comes from:
@@ -166,6 +170,14 @@ Original procedural poles, lights, signs and paint, drawn in code under the proj
 - [Metro Nashville signal locations](https://services2.arcgis.com/HdTo6HJqh92wn4D8/arcgis/rest/services/Choose_How_You_Move_Data_Public_View/FeatureServer/1), a public city map layer. It states no license.
 - [Tennessee Department of Transportation traffic counts](https://services2.arcgis.com/nf3p7v7Zy4fTOh6M/arcgis/rest/services/Traffic_Lines/FeatureServer/0), a public state map layer. It states no license.
 - Metro Nashville's 2010 signal timing policy for the light timings, and the city's 2026 aerial photo to check corners by eye. Neither is shipped.
+
+## Laptops and their games
+
+Original procedural laptops, screens and interface under the project license. The wallpaper is drawn in code, and the squirrel, shrimp and flag are the player's own system emoji. No outside assets.
+
+- Commodordle follows the public rules of five letter word guessing games such as Wordle. Its word list (src/modes/wordGuess.ts) was written for this project.
+- Krillbilt follows the rules of [Krillion](https://krillion.io/), a daily trivia game, as described in [this guide](https://aiidelist.com/blog/krillion-game-guide-how-to-play-rare-answers) and [this article](https://en.everybodywiki.com/Krillion). Its prompts, answers, tiers and tier names (src/modes/rareAnswerBank.ts) were written for this project. No code, art, text or logo was taken, and it is not affiliated with Krillion.
+- Squirrel Sweeper is an original take on minesweeper.
 
 ## Hyper style surface scans
 

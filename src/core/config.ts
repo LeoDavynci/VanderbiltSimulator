@@ -901,6 +901,17 @@ export const CONFIG = {
     drawDistance: 260, fineDistance: 150, plateDistance: 45, specular: [0.16, 0.17, 0.15] as const, power: 24,
     bedLift: 0.05, curb: { width: 0.14, height: 0.12 }, bedShrub: 0.95, annualSpacing: 0.62, massTint: 0.14, coverSpacing: 0.8, hedgeStep: 0.55,
     jet: { height: 5.2, spread: 1.5, pulse: 0.09, rate: 2.1, alpha: 0.42, drawDistance: 420 },
+    // Lake Watauga (src/world/lake.ts, lakeWater.ts). level: world height of the water, under the lowest shore. The ground in it lies float below the
+    // surface. bank: how far and how steeply the shore is graded, its lip over the water, the dip under it, and how near a walk is left alone. wade then easeIn: meters
+    // out where swimming starts and is full. reach: feet within this of the level are in the water. ford: a ride is sink deep `over` meters out, and drag slows it.
+    // mud.creek: share of the mud by the small waters. creekDepth: how much deeper than their width they are tinted.
+    lake: {
+      id: "relation/3513690", level: -8.72, float: 0.06, wade: 1.2, easeIn: 2, reach: 0.4, pondLift: 0.05,
+      bank: { width: 4, slope: 0.35, lip: 0.06, dip: 0.32, walkGap: 0.6 },
+      ford: { over: 4, sink: { car: 0.42, bike: 0.3 }, drag: 1.3 },
+      mud: { width: 0.8, lift: 0.03, color: [0.42, 0.35, 0.24] as const, alpha: 0.85, creek: 0.4 }, creekDepth: 3,
+      deep: [0.075, 0.125, 0.095] as const, shallow: [0.27, 0.27, 0.16] as const,
+    },
     plate: { size: 1024, cell: [512, 256] as const },
     colors: {
       verdigris: [0.42, 0.62, 0.53], verdigrisDeep: [0.15, 0.28, 0.24], bronze: [0.42, 0.32, 0.23], bronzeDeep: [0.15, 0.11, 0.08],
@@ -1519,7 +1530,7 @@ export const CONFIG = {
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).
     benches: [
       ...COURT_BENCHES,
-      [59, 46.45, -16, 239], [59, 46.45, -13.1, 239], [96.5, 279.5, 126.3, 186.5], [96.5, 283, 126.3, 186.5], [96.5, 286.5, 126.3, 186.5], [59, -87.2, 59.5, 239], [59, -87.2, 70.8, 239], [59, -87.2, 74.2, 239],
+      [59, 46, -17.6, 239], [59, 46, -14.9, 239], [96.5, 279.5, 126.3, 186.5], [96.5, 283, 126.3, 186.5], [96.5, 286.5, 126.3, 186.5], [59, -87.2, 59.5, 239], [59, -87.2, 70.8, 239], [59, -87.2, 74.2, 239],
       [60, -198.7, 274.6, 240]] as readonly (readonly [number, number, number, number])[],
     flat: true, billboard: true,
     inventory: { // GIS tree inventory merge (tools/build/inventory.ts), DBH in inches
@@ -1559,6 +1570,7 @@ export const CONFIG = {
     coniferGenera: ["Pinus", "Thuja", "Juniperus", "Picea", "Abies", "Cedrus", "Tsuga", "Cupressus", "Cryptomeria", "Metasequoia", "Taxodium", "Chamaecyparis"] as readonly string[],
     maxHeight: 29, // m, tallest point of any tree including crown and leaf clumps
     lawn: { margin: 0.6, maxMove: 12, step: 0.75 }, // build time: a trunk on paving moves up to maxMove to lawn, margin in from its edge
+    settle: { edge: 0.25, gap: 0.45, maxMove: 8, wellMove: 1.5, step: 0.25, apart: 1.6 }, // build time (tools/build/settle.ts): a trunk or bench nearer than edge to a walk or road, or in a building or water, moves up to maxMove to ground gap clear of them. One surveyed on paving only moves wellMove. apart: least distance to the next trunk or bench
     sizeMul: 1.3, // scales every tree's height and crown radius from the OSM data
     crownWide: 1.35, crownTall: 1.2, // crown-only stretch on top of sizeMul: lobe width and half height (bottom edge fixed), trunks unchanged
     trunk: { bottom: 0.14, top: 0.07, limb: 0.055, lobeReach: 0.85 }, // unit-tree diameters: the trunk is thick and tapers, limbs start at its top
@@ -1961,6 +1973,15 @@ export const CONFIG = {
     scooter: { wheelR: 0.1, frontZ: 0.5, rearZ: -0.5, deckY: 0.12, barY: 1.0, barZ: 0.45, gripX: 0.22, gripY: 1.0, gripZ: 0.45, hipY: 0.93, hipZ: -0.11, lean: 0.3, frontFootZ: 0.14, rearFootZ: -0.2 },
     bike: { wheelR: 0.34, frontZ: 0.7, rearZ: -0.55, seatY: 0.8, seatZ: -0.15, barY: 0.98, barZ: 0.56, gripX: 0.245, gripY: 0.985, gripZ: 0.525, hipY: 0.92, hipZ: -0.19, lean: 0.6,
       bbY: 0.3, bbZ: -0.05, crankR: 0.16, pedalX: 0.135, metersPerCrank: 5 },
+    // The other bikes share the cranks, pedals and handling of the city bike above; only the frame and the way the rider sits differ.
+    roadBike: { wheelR: 0.34, frontZ: 0.66, rearZ: -0.52, seatY: 0.83, seatZ: -0.2, barY: 0.9, barZ: 0.5, gripX: 0.2, gripY: 0.925, gripZ: 0.585, hipY: 0.95, hipZ: -0.23, lean: 0.85, bbY: 0.28, bbZ: -0.05 },
+    mountainBike: { wheelR: 0.36, frontZ: 0.76, rearZ: -0.56, seatY: 0.8, seatZ: -0.17, barY: 1.0, barZ: 0.46, gripX: 0.31, gripY: 1.02, gripZ: 0.44, hipY: 0.92, hipZ: -0.21, lean: 0.5, bbY: 0.32, bbZ: -0.05 },
+    cruiser: { wheelR: 0.33, frontZ: 0.76, rearZ: -0.6, seatY: 0.74, seatZ: -0.26, barY: 1.0, barZ: 0.5, gripX: 0.3, gripY: 1.045, gripZ: 0.26, hipY: 0.86, hipZ: -0.3, lean: 0.12, bbY: 0.29, bbZ: 0.02 },
+    bmx: { wheelR: 0.255, frontZ: 0.52, rearZ: -0.42, seatY: 0.6, seatZ: -0.2, barY: 0.74, barZ: 0.36, gripX: 0.3, gripY: 0.955, gripZ: 0.32, hipY: 0.86, hipZ: -0.24, lean: 0.55, bbY: 0.28, bbZ: -0.02 }, // hips well over the low saddle: a BMX is ridden standing
+    // One wheel in the middle; frontZ and rearZ are where the board feels the slope. stance: how far the rider's body turns right of the way they roll
+    // (left foot in front). The rest is their balance: twist and look turn the chest and head back toward the front, arms go out.
+    onewheel: { wheelR: 0.145, tireHalf: 0.08, frontZ: 0.15, rearZ: -0.15, deckY: 0.17, footZ: 0.27, hipY: 0.87, hipX: -0.06, lean: 0.2,
+      stance: 1.3, twist: -0.45, gaze: 0.15, armFront: 0.25, armBack: -0.1, armOut: 0.75, elbow: 0.4 },
   },
   pathStyle: {
     markY: 0.035, crosswalkY: 0.045, // lines sit 2 cm over the road; zebra bars clear the footway ribbons that end on the centerline
@@ -2437,11 +2458,32 @@ export const CONFIG = {
   snow: { throwKey: "KeyF", pickupPitchDeg: 80, lookDownPitchDeg: -89, pickupReach: 2, pickupFloorTolerance: 0.3, pickupSnowMin: 0.15, projectileGravity: 9.81, projectileStepSec: 1 / 60, playerHitRadius: 0.37, seatedHitScale: 0.65, playerHitCenters: [0.37, 0.86, 1.35] as const, projectileSegments: 6, durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },
   scooter: { maxSpeed: 8, reverse: 2, accel: 3.5, stallMin: 1.5, brake: 10, curbBump: 0.15, turnRate: 1.9, hopHeight: 0.5, drag: 1.5 },
   bike: { maxSpeed: 10, reverse: 2, accel: 3.5, stallMin: 1.5, brake: 8, turnRate: 1.5, hopHeight: 0.3, drag: 1 },
+  // Leaning is steering: the heading follows the lean, which eases in at carve per second. tip: how far the nose dips when pushed on, rad.
+  onewheel: { maxSpeed: 8.5, reverse: 4, accel: 3.4, stallMin: 1.5, brake: 5, turnRate: 2.5, hopHeight: 0.22, drag: 0.6, carve: 4, leanAngle: 0.34, tip: 0.1 },
   // Parked rides, meters east and north of the spawn point. Press E nearby to mount, E again to hop off.
   rides: { mountRange: 2, verticalReach: 2.2, callDistance: 1.6, dismountSide: 1.2, rackOffset: 0.8, steerAngle: 0.45, leanAngle: 0.2, steerRate: 8, clearR: 0.3, kissamEvery: 3, cullDist: 80, cullEverySec: 0.25, racks: [
     { kind: "scooter", dx: 6, dz: 0 }, { kind: "scooter", dx: 7.2, dz: 0 }, { kind: "scooter", dx: 8.4, dz: 0 },
-    { kind: "bike", dx: -6, dz: 0 }, { kind: "bike", dx: -7.2, dz: 0 }, { kind: "bike", dx: -8.4, dz: 0 },
-  ] as ReadonlyArray<{ kind: "scooter" | "bike"; dx: number; dz: number }> },
+    { kind: "roadBike", dx: -6, dz: 0 }, { kind: "mountainBike", dx: -7.2, dz: 0 }, { kind: "cruiser", dx: -8.4, dz: 0 }, { kind: "bmx", dx: -9.6, dz: 0 },
+  ] as ReadonlyArray<{ kind: "scooter" | "roadBike" | "mountainBike" | "cruiser" | "bmx"; dx: number; dz: number }>,
+    // Onewheels left beside a walk, in world meters (tests/unit/onewheel.test.ts checks each spot).
+    onewheels: [
+      { x: -72.6, z: -44, yaw: -2.13 }, // Alumni Hall, near where the player starts
+      { x: 25.4, z: -25.4, yaw: -2.1 }, // Kirkland Hall
+      { x: 37.4, z: -218, yaw: -1.44 }, // Buttrick Hall
+      { x: -107.2, z: -158, yaw: 0.45 }, // Sarratt Student Center
+      { x: 248.5, z: -240.2, yaw: 1.64 }, // Heard Library
+      { x: 32, z: -317.5, yaw: 2.17 }, // Featheringill Hall
+      { x: -216.2, z: -339.1, yaw: -2.11 }, // Branscomb Quad
+      { x: -365.8, z: -340.4, yaw: -0.54 }, // Memorial Gym
+      { x: -395.6, z: -164.4, yaw: -2.1 }, // Zeppos College
+      { x: 124.4, z: 151.6, yaw: -2.84 }, // Kissam Center
+      { x: 198.3, z: -117.3, yaw: 0.32 }, // Owen School of Management
+      { x: 341.2, z: -616.5, yaw: -3.04 }, // Peabody Library
+      { x: 455.3, z: -723.7, yaw: 0.78 }, // Commons Center
+      { x: 373.4, z: -883.8, yaw: 2.54 }, // Wyatt Center
+      { x: -520, z: -809.3, yaw: -1.46 }, // Recreation Center
+      { x: -326, z: -1015.5, yaw: -1.46 }, // Blair School of Music
+    ] as ReadonlyArray<{ x: number; z: number; yaw: number }> },
   // Slopes under cars, bikes and scooters (src/vehicles/slope.ts). gravity is a bit over real so rolling downhill feels quick.
   // deadGrade ignores lawn bumps, maxGrade caps cliff faces, climbCap is the most a hill holds back someone on the throttle.
   // rideTop is how far past their own top speed bikes and scooters can roll, contact how near the ground the wheels must be, and
@@ -2536,12 +2578,12 @@ export const CONFIG = {
     snow: {
       minCover: 0.1, minSpeed: 0.4, lifeSec: 5, maxQuads: 2400, minStep: 0.4, maxGap: 3, lift: 0.1, maxStep: 0.5,
       alpha: 0.42, color: [0.3, 0.36, 0.5] as const, fadeHz: 20, zUnits: 60,
-      width: { scooter: 0.07, bike: 0.1, car: 0.22 },
+      width: { scooter: 0.07, bike: 0.1, onewheel: 0.16, car: 0.22 },
     },
     splash: {
       minRain: 0.25, minSpeed: 1.5, fullSpeed: 12, max: 260, lifeSec: [0.3, 0.55] as const, size: [0.07, 0.15] as const,
       back: [1, 4] as const, up: [1.2, 2.8] as const, spread: 1.1, gravity: 9.8, height: 0.04, alpha: 0.8, color: [0.82, 0.92, 1] as const,
-      rate: { scooter: 26, bike: 38, car: 46 },
+      rate: { scooter: 26, bike: 38, onewheel: 42, car: 46 },
     },
   },
   // Round speedometer while driving a car (src/ui/speedometer.ts). mph per m/s. The needle reads 0 to maxMph, ticks every minorMph
@@ -2612,6 +2654,10 @@ export const CONFIG = {
     feedHand: { downSec: 0.6, drop: -0.42, legL: 1.36, kneeL: 2.06, legR: 0.52, kneeR: 2.3, lean: 0.5, arm: 0.88, elbow: 0.12, palm: 1.45, rest: { arm: 0, elbow: 1.6 }, nod: 0.25, sway: 0.02, swayRate: 1.7 },
   },
   furniture: { reach: 1.15, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
+  // Laptops on tables. share: of the seats at a table that have one. inset: from the edge of a round table to its middle. base and lid are
+  // width, height or thickness, and depth in meters, leanDeg tips the lid back. The camera zooms in over zoomSec to fovDeg, until the screen
+  // fills fillH of the window's height or fillW of its width (laptop.css has the same two shares), hiding the player past hideAt of the way.
+  laptop: { key: "KeyL", share: 0.22, inset: 0.21, base: [0.34, 0.018, 0.23], lid: [0.34, 0.215, 0.009], screen: [0.32, 0.2], leanDeg: 18, zoomSec: 1.1, fovDeg: 30, fillH: 0.9, fillW: 0.96, hideAt: 0.12, loginMs: 1100 },
   // Accounts (Supabase).
   // Students sitting in the chairs and benches of the room the player is in: each seat has someone in it with chance fill (always the same seats), but only the nearest max within rangeM of the player (and floorM up or down) are drawn, none within clearM.
   // Things that go on around campus by the wall clock (props/campusEvents.ts): a new one every everySec, on for lastSec, within the hours given. A venue is a rough place; the spot is the nearest open ground.
@@ -2834,7 +2880,7 @@ export const CONFIG = {
     colors: {
       concrete: [0.80, 0.75, 0.67], joint: [0.57, 0.53, 0.47],
       pavers: [0.82, 0.8, 0.77], edging: [0.73, 0.70, 0.65],
-      lawn: [0.49, 0.66, 0.29], plaza: [0.8, 0.7, 0.52], water: [0.13, 0.31, 0.41], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
+      lawn: [0.49, 0.66, 0.29], plaza: [0.8, 0.7, 0.52], water: [0.36, 0.32, 0.21], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
   },
   terrain: {
     // Terraforming: ground is levelled across every path so grass meets the paving. Meters.

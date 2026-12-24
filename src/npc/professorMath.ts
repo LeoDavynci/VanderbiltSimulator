@@ -152,7 +152,7 @@ export function pickSpacedSeat(
   minSpacingM: number,
   rng: () => number,
 ): FurnitureSeat | null {
-  const free = candidates.filter((s) => !isTaken(s));
+  const free = candidates.filter((s) => !s.playerOnly && !isTaken(s));
   if (!free.length) return null;
   const order = shuffleIndices(free.length, rng);
   const r2 = minSpacingM * minSpacingM;

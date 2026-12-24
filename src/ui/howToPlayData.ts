@@ -56,7 +56,7 @@ export function guideSteps(k: GuideKeys): readonly GuideStep[] {
     },
     {
       id: "modes", title: "Pick how you get around",
-      body: ["Press [1] to [8] to switch: on foot, bike, squirrel, car, scooter, drone, web swing or meteor.", "The car needs a road beside you. Press the same number again to go back on foot."],
+      body: ["Press [1] to [8] to switch: on foot, bike, squirrel, car, scooter, drone, web swing or meteor.", "The car needs a road beside you. Press the same number again to go back on foot.", "Look beside the walks for parked bikes and onewheels: [E] gets you on. On a onewheel [A] and [D] lean you into the turn."],
       figures: [...SLOTS.map((s) => ({ kind: "slot" as const, mode: s.id, number: slotNumber(s), caption: s.name })), { kind: "slot", mode: "meteor", number: "8", caption: "Meteor" }],
     },
     {
@@ -82,7 +82,7 @@ export function guideSteps(k: GuideKeys): readonly GuideStep[] {
     },
     {
       id: "talk", title: "Talk to people",
-      body: ["Walk up to a student or professor and press [E] to talk.", "Press [1] or [2] to choose a reply. Walk away to end the conversation.", "Near a wild squirrel, but not too near, press [E] to feed it.", "Volleyball: press [E] in a white map ring (Centennial Park, Scarritt-Bennett or Aertson lawn) or on a students' court. [J] starts or clears a game."],
+      body: ["Walk up to a student or professor and press [E] to talk.", "Press [1] or [2] to choose a reply. Walk away to end the conversation.", "Near a wild squirrel, but not too near, press [E] to feed it.", "Sit at a table with a laptop on it and press [L] to log in and play something.", "Volleyball: press [E] in a white map ring (Centennial Park, Scarritt-Bennett or Aertson lawn) or on a students' court. [J] starts or clears a game."],
       figures: [{ kind: "keys", keys: ["E"], caption: "Talk" }, { kind: "keys", keys: ["1", "2"], caption: "Choose a reply" }],
     },
     {

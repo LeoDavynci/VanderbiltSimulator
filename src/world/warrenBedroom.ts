@@ -1,5 +1,5 @@
 import { gridPoint } from "../../shared/grid";
-import { gridSeat } from "../props/furnitureSeats";
+import { gridSeat, tableSeat } from "../props/furnitureSeats";
 import { addBox, addCylinder, addDome } from "./buildingParts";
 import { addBeam, addPolygon, type GridPoint3, type InteriorLayer } from "./interiorParts";
 
@@ -82,14 +82,14 @@ export function furnishBedroom(
       panel(0, 0.15, 1.85, 1.06, 0.04, 0.56, cream);
     }
   }
-  function chair(x: number, z: number) {
+  function chair(x: number, z: number, laptop: number) {
     box(x, z, 0.405, 0.46, 0.43, 0.055, 0x918e82);
     box(x, z - 0.216, 0.57, 0.43, 0.044, 0.28, 0xaba99e);
     for (const a of [-0.2, 0.2])
       for (const b of [-0.185, 0.185]) {
         box(x + a, z + b, 0, 0.032, 0.031, b < 0 ? 0.77 : 0.41, ink);
       }
-    seats.push({ ...gridSeat(grid, u + z, left + x, y, 1, 0, 0.46), playerOnly: true });
+    seats.push(tableSeat({ ...gridSeat(grid, u + z, left + x, y, 1, 0, 0.46), playerOnly: true }, 0.42, 0.78, laptop));
   }
 
   windowBay(false);
@@ -129,9 +129,7 @@ export function furnishBedroom(
       box(desk + deskWidth / 2 - 0.175, depth - 0.6, 0, 0.35, 0.57, 0.73, cherry, solid);
       box(desk - deskWidth / 2 + 0.03, depth - 0.6, 0, 0.05, 0.53, 0.73, walnut);
       box(desk + 0.3, depth - 0.5, 0.78, 0.24, 0.18, 0.07, i ? navy : red);
-      chair(desk - 0.13, depth - 0.974);
-      box(desk - 0.13, depth - 0.563, 0.78, 0.339, 0.23, 0.017, steel);
-      box(desk - 0.13, depth - 0.454, 0.797, 0.339, 0.014, 0.217, ink);
+      chair(desk - 0.13, depth - 0.974, 1);
     }
     return;
   }
@@ -263,7 +261,7 @@ export function furnishBedroom(
   }
   box(1.92, 3.44, 0.745, 1.56, 0.61, 0.036, walnut, solid);
   box(1.177, 3.447, 0, 0.044, 0.553, 0.75, walnut, solid);
-  chair(1.63, 2.922);
+  chair(1.63, 2.922, 0); // this desk has a desktop computer
   box(1.624, 3.348, 0.782, 0.926, 0.393, 0.006, ink);
   // Fine branching contour lines printed on the mouse pad.
   for (let i = 0; i < 5; i++) {

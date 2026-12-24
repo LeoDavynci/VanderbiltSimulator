@@ -48,7 +48,7 @@ export interface PlanFixture {
   h: number;
   color: Color;
   /** The fixture top is a seat facing this side, with feet on the given rise. */
-  seat?: { faces: Side; rise: number };
+  seat?: { faces: Side; rise: number; table?: { ahead: number; top: number } }; // table: how far in front its desk is, and its top above the rise, in meters
   /** A solid sloping surface rising from y to y+h on this side. */
   uphill?: Side;
   /** Platforms collide but form part of a walkable route between slopes. */

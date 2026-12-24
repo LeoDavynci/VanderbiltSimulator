@@ -187,7 +187,7 @@ export class Menus implements System {
     // Browsers swallow Esc while pointer-locked and just release the lock, so open settings on release.
     document.addEventListener("pointerlockchange", () => {
       // The dev tuning panel frees the mouse on purpose, so it does not open settings.
-      if (!document.pointerLockElement && this.screen === "none" && !document.getElementById("tuning-panel") && !document.body.classList.contains("is-chatting")) {
+      if (!document.pointerLockElement && this.screen === "none" && !document.getElementById("tuning-panel") && !document.body.matches(".is-chatting, .is-laptop")) {
         if (performance.now() - this.escapeAt < 100 || this.escapeHook?.()) { this.escapeAt = performance.now(); return; } // the Esc that freed the mouse landed the drone, not a pause
         this.lockOpenedAt = performance.now(); this.show("settings");
       }

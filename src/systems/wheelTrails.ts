@@ -1,5 +1,6 @@
 import type { Scene } from "@babylonjs/core";
 import type { System } from "../core/game";
+import { fordAt } from "../world/lake";
 import type { Walker } from "../player/walker";
 import { SnowTracks } from "../vehicles/snowTracks";
 import { WheelSplash } from "../vehicles/wheelSplash";
@@ -19,7 +20,7 @@ export interface WheelTrailHost {
 
 /**
  * Marks and spray behind the player's wheels: in snow every wheel leaves a thin track that fades in about lifeSec seconds,
- * in rain the wheels flick spray up and back, more of it the faster you go. Only the local player; bike, scooter and car.
+ * in rain or in the lake the wheels flick spray up and back, more of it the faster you go. Only the local player; bike, scooter, onewheel and car.
  */
 export class WheelTrails implements System {
   private readonly tracks: SnowTracks;
@@ -53,13 +54,14 @@ export class WheelTrails implements System {
     this.lastX = p.x; this.lastZ = p.z; this.fresh = true;
     const n = wheelContacts(kind, p.x, p.z, p.yaw, this.contact, kind === "car" && this.host.fsae());
     const cover = this.host.snowCover(), marking = snowStrength(cover) > 0 && this.speed >= SN.minSpeed;
-    const rate = splashRate(kind, this.speed, this.host.rain());
+    const rain = this.host.rain();
     for (let i = 0; i < n; i++) {
       const x = this.contact[i * 2]!, z = this.contact[i * 2 + 1]!, ground = this.host.heightAt(x, z);
       if (marking) this.tracks.lay(i, x, z, ground, p.y, kind, cover); else this.tracks.lift(i);
+      const wet = fordAt(x, ground, z), rate = splashRate(kind, this.speed, Math.max(rain, wet)); // the lake throws spray like a downpour
       if (rate <= 0) { this.owed[i] = 0; continue; }
       let owed = this.owed[i]! + rate * dt;
-      const y = Math.abs(ground - p.y) < SN.maxStep ? ground : p.y;
+      const y = wet > 0 || Math.abs(ground - p.y) < SN.maxStep ? ground : p.y;
       while (owed >= 1) { this.splash.emit(x, y, z, p.yaw, this.speed); owed -= 1; }
       this.owed[i] = owed;
     }

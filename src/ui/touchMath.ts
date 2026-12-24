@@ -19,6 +19,7 @@ export function touchLayout(c: TouchCtx): TouchLayout {
   if (c.squirrel) return { use: null, act: b("BITE", "Mouse0"), slide: b("SEARCH", "KeyX"), down: b("EAT", "KeyB"), jump: b("HOP", "Space") };
   if (c.seated) return { ...NONE, use: b("GET OFF", "KeyE") };
   if (c.ride === 3) return { ...NONE, use: b("EXIT", "KeyE"), act: b("HONK", "KeyN"), jump: b("DRIFT", "Space") };
+  if (c.ride === 4) return { ...NONE, use: b("GET OFF", "KeyE"), jump: b("HOP", "Space") };
   if (c.ride) return { ...NONE, use: b("GET OFF", "KeyE"), act: b("SLAP", "Mouse0"), slide: b("KICK", "Mouse2"), jump: b("HOP", "Space") };
   if (c.lawn === "playing") return { ...NONE, use: b("LEAVE", CONFIG.lawnGames.leaveKey), act: b("HIT", "Mouse0"), slide: b("OVER", CONFIG.lawnGames.overKey), jump: b("JUMP", "Space") };
   if (c.spike) return { ...NONE, use: b("LEAVE", CONFIG.spikeball.leaveKey), act: b("HIT", "Mouse0"), slide: b("SMASH", CONFIG.spikeball.nowKey), jump: b("JUMP", "Space") };

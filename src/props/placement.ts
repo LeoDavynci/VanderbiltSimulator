@@ -1,0 +1,65 @@
+// Pure: what the ground under a tree trunk or a bench is used for. The tree build moves things off it (tools/build/settle.ts) and a unit test keeps it that way.
+import type { Massing } from "../../shared/buildingSpecs";
+import { gridPoint } from "../../shared/grid";
+import { massingKeepOuts } from "./massingKeepOut";
+import { buildSegIndex, clearance, pointInPolygon, type PathLike, type Pt } from "./streetProps";
+
+/** wall: a deck, porch, planter or low wall of a fit. */
+export type GroundUse = "building" | "water" | "road" | "path" | "wall" | "paving";
+export interface Way extends PathLike { id?: string; holes?: readonly (readonly Pt[])[] }
+interface Site { buildings: readonly { id: string; footprint: readonly Pt[] }[]; fits: readonly { id: string; massing?: Massing }[]; ways: readonly Way[] }
+
+const HEAD = 6; // m: a trunk or crown stands in anything that starts lower than this over the ground
+const STEP = 0.6; // m: a fitted slab taller than this is a wall or deck, a lower one is paving
+const SOFT = new Set(["lawn", "mulch", "groundcover", "leafLitter", "planterSoil", "sedgeLawn", "pineStraw", "ivy"]); // fitted ground that is planted
+const CELL = 16;
+
+type Ring = readonly Pt[];
+/** True inside any of the rings, by a grid of their boxes. */
+function areaTest(areas: readonly { ring: Ring; holes?: readonly Ring[] }[]): (x: number, z: number) => boolean {
+  const cells = new Map<string, (typeof areas)[number][]>();
+  for (const a of areas) {
+    const xs = a.ring.map((p) => p[0]), zs = a.ring.map((p) => p[1]);
+    for (let i = Math.floor(Math.min(...xs) / CELL); i <= Math.floor(Math.max(...xs) / CELL); i++)
+      for (let j = Math.floor(Math.min(...zs) / CELL); j <= Math.floor(Math.max(...zs) / CELL); j++) {
+        const k = `${i},${j}`;
+        (cells.get(k) ?? cells.set(k, []).get(k)!).push(a);
+      }
+  }
+  return (x, z) => cells.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`)?.some((a) => pointInPolygon(x, z, a.ring) && !a.holes?.some((h) => pointInPolygon(x, z, h))) ?? false;
+}
+
+/** A box of a fit in world x, z, turned about its own middle. */
+function boxRing(grid: number, { u, w, turn = 0 }: { u: readonly [number, number]; w: readonly [number, number]; turn?: number }): Ring {
+  const [cx, cz] = gridPoint(grid, (u[0] + u[1]) / 2, (w[0] + w[1]) / 2), du = (u[1] - u[0]) / 2, dw = (w[1] - w[0]) / 2;
+  return ([[-du, -dw], [du, -dw], [du, dw], [-du, dw]] as const).map(([a, b]) => { const [x, z] = gridPoint(grid + turn, a, b); return [cx + x, cz + z]; });
+}
+
+/** use(x, z, r): what a thing of radius r standing there is in, worst first, or null on open ground. The radius counts against walks and roads only. */
+export function groundUse({ buildings, fits, ways }: Site): (x: number, z: number, r?: number) => GroundUse | null {
+  const solid: { ring: Ring }[] = [], walls: { ring: Ring }[] = [], paved: { ring: Ring }[] = [], soft: { ring: Ring }[] = [], fitWalks: PathLike[] = [];
+  const modelled = new Set<string>();
+  for (const { id, massing: m } of fits) {
+    if (!m) continue;
+    if (m.volumes.length) modelled.add(id);
+    for (const v of m.volumes) if ((v.y0 ?? 0) < HEAD) solid.push({ ring: v.outline ? v.outline.map(([u, w]) => gridPoint(m.grid, u, w)) : boxRing(m.grid, v) });
+    for (const s of m.slabs ?? []) if ((s.y0 ?? 0) < HEAD) (SOFT.has(s.tone ?? "") ? soft : (s.y0 ?? 0) + s.h > STEP ? walls : paved).push({ ring: boxRing(m.grid, s) });
+    for (const p of m.pavements ?? []) if (SOFT.has(p.tone)) soft.push({ ring: p.points.map(([u, w]) => gridPoint(m.grid, u, w)) });
+    const rest = massingKeepOuts({ ...m, slabs: [], pavements: (m.pavements ?? []).filter((p) => !SOFT.has(p.tone)) });
+    for (const k of rest) if (k.area) paved.push({ ring: k.points }); else fitWalks.push(k);
+  }
+  // A mapped outline counts where no fit models the building: a fitted one may have a courtyard inside it.
+  for (const b of buildings) if (!modelled.has(b.id)) solid.push({ ring: b.footprint });
+  const areas = (kind: string) => areaTest(ways.filter((p) => p.area && p.kind === kind).map((p) => ({ ring: p.points, holes: p.holes })));
+  const lines = (list: readonly PathLike[], kinds: readonly string[]) => buildSegIndex(list.filter((p) => !p.area && kinds.includes(p.kind)).map((p) => ({ points: p.points, half: p.width / 2 })));
+  const inSolid = areaTest(solid), inWater = areas("water"), inLot = areas("road"), onPlaza = areas("plaza"), onPaved = areaTest(paved), inWall = areaTest(walls), onSoft = areaTest(soft);
+  const roads = lines(ways, ["road"]), walks = lines([...ways, ...fitWalks], ["sidewalk", "steps"]);
+  return (x, z, r = 0) => {
+    if (inSolid(x, z)) return "building";
+    if (inWater(x, z)) return "water";
+    if (clearance(roads, x, z) < r || inLot(x, z)) return "road";
+    if (clearance(walks, x, z) < r) return "path";
+    if (onSoft(x, z)) return null; // before the slabs: a planter is a bed of soil in a box
+    return inWall(x, z) ? "wall" : onPlaza(x, z) || onPaved(x, z) ? "paving" : null;
+  };
+}

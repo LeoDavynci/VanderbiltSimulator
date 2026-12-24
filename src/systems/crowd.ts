@@ -13,7 +13,8 @@ import { knockAt, launch, ragdollPose, restFor } from "../player/knock";
 import { CONFIG } from "../core/config";
 import { speechBeats } from "./voiceMath";
 import type { System } from "../core/game";
-import { advancePhase, avatarPose, gaitStyle,  smoothYaw, strideLen, type AvatarPose, type GaitStyle, type RideKind, type HandsKind } from "../player/avatarAnim";
+import { advancePhase, avatarPose, gaitStyle,  smoothYaw, strideLen, type AvatarPose, type GaitStyle, type HandsKind } from "../player/avatarAnim";
+import type { RideKind, RideModel } from "../player/rideFit";
 import { sidestepTarget } from "../props/crowdMath";
 import { glanceToward, planReactions, type Listener, type Planned, type Stimulus, type StimulusKind } from "../npc/attentionMath";
 import type { BarkKind } from "../npc/barkLines";
@@ -91,7 +92,7 @@ interface Student {
   flee: number; diving: boolean; dodge: number; dodgeYaw: number; scare: number; lane: number; gazeNod: number; grudge: number; grudgeSaid: boolean; lookWho: number; gazeIn: number; again: number; againT: number; // who the head follows (-1 the spot above, -2 the player, 0 and up a person), seconds to the next idle glance, a double-take still owed (its length) and the wait before it // phone (1 looking, 2 on a call, 3 stopped to check), seconds left, watching a fight, waving hello, head turn
   post: { act: Act; x: number; z: number } | null; jumpY: number; jumpVy: number; // where they were sitting or playing when knocked down, to go back to; a catcher's leap
   chant: number; // seconds until a protester chants again
-  act: Act | null; ride: RideKind | null; rideIdx: number; rolled: number; // what they are doing in place, the bike or scooter under them and how far it has rolled
+  act: Act | null; ride: RideModel | null; rideIdx: number; rolled: number; // what they are doing in place, the bike or scooter under them and how far it has rolled
   inWall: number; // seconds spent where there is no room to stand
   path: number[]; pi: number; dest: Dest | null; origin: string; fade: number; fadeDir: number; stuck: number; // sidewalk nodes to walk, next one, the goal, building left, 0..1 size while appearing or going in, +1 or -1, seconds blocked
   home: Home | null; homing: boolean; // a carjacked driver, and whether they are on the way back
@@ -505,13 +506,13 @@ export class Crowd implements System {
   }
 
   /** The nearest NPC on a bike or scooter within range of (x, z), for hijacking. */
-  riderNear(x: number, z: number, range: number, y?: number): { i: number; kind: RideKind; x: number; z: number; yaw: number } | null {
-    let best: { i: number; kind: RideKind; x: number; z: number; yaw: number } | null = null, near = range;
+  riderNear(x: number, z: number, range: number, y?: number): { i: number; model: RideModel; x: number; z: number; yaw: number } | null {
+    let best: { i: number; model: RideModel; x: number; z: number; yaw: number } | null = null, near = range;
     this.st.forEach((s, i) => {
       const sx = s.x + s.offX, sz = s.z + s.offZ, d = Math.hypot(sx - x, sz - z);
       if (!s.live || !s.ride || s.ko >= 0 || d >= near) return;
       if (y !== undefined && Math.abs(this.floorAt(sx, sz) - y) > CONFIG.rides.verticalReach) return;
-      near = d; best = { i, kind: s.ride, x: sx, z: sz, yaw: s.yaw };
+      near = d; best = { i, model: s.ride, x: sx, z: sz, yaw: s.yaw };
     });
     return best;
   }
@@ -565,7 +566,7 @@ export class Crowd implements System {
     const R = K.ride;
     if (dest.seat < 0 && len >= R.minRoute && this.rideable(path) && this.rng() < R.chance * (1 + 2 * this.phase.rush)) { // a long way: bike or scooter
       const kindR: RideKind = this.rng() < R.bikeShare ? "bike" : "scooter", r = this.rides.take(kindR, i, (o, k) => !(this.st[o]!.live && this.st[o]!.rideIdx === k && this.st[o]!.ride));
-      if (r >= 0) { const [lo, hi] = R[kindR]; Object.assign(s, { ride: kindR, rideIdx: r, speed: lo + this.rng() * (hi - lo) }); }
+      if (r >= 0) { const [lo, hi] = R[kindR]; Object.assign(s, { ride: this.rides.rides[r]!.model, rideIdx: r, speed: lo + this.rng() * (hi - lo) }); }
     }
     return true;
   }
@@ -666,7 +667,7 @@ export class Crowd implements System {
 
   /** Patio chairs and benches the buildings draw, at ground level: students sit in them too (the building draws the furniture, so no bench prop is added). */
   addSeats(seats: readonly FurnitureSeat[]): void {
-    const F = CONFIG.furniture, ok = seats.filter((q) => (q.kind === "chair" || q.kind === "bench") && Math.abs(q.height - F.chairHeight) <= 0.12 && Math.abs(q.y - Math.max(this.heightAt(q.x, q.z), this.fittedFloorAt(q.x, q.z))) <= K.seats.groundTol);
+    const F = CONFIG.furniture, ok = seats.filter((q) => !q.playerOnly && (q.kind === "chair" || q.kind === "bench") && Math.abs(q.height - F.chairHeight) <= 0.12 && Math.abs(q.y - Math.max(this.heightAt(q.x, q.z), this.fittedFloorAt(q.x, q.z))) <= K.seats.groundTol);
     for (const q of ok) { this.seats.push({ x: q.x, z: q.z, yaw: q.yaw, own: true, y: q.y }); this.seatOk.push(undefined); this.seatOwner.push(-1); }
   }
 

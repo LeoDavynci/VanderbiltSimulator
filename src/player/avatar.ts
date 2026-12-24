@@ -26,7 +26,7 @@ const THIGH = 0.43, SHIN = 0.34, UPPER_ARM = 0.3; // knee sits THIGH below the h
 const HAND = 0.36; // fingers below the elbow; the palm centers about riderBody.forearm down
 const CHEST_Y = 0.25, NECK_JOINT_Y = 0.54, CLAVICLE_X = 0.05, WRIST = 0.255, TOE_Y = -0.06, TOE_Z = 0.11;
 const clamp = (v: number, [lo, hi]: readonly [number, number]): number => Math.min(hi, Math.max(lo, v));
-const REST: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, outR: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: 0, elbowR: 0, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, spin: 0, pitch: 0, legIn: 0, flat: 0, footL: 0, footR: 0, sway: 0, look: 0, nod: 0, bank: 0, ...JOINT_REST };
+const REST: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, outR: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: 0, elbowR: 0, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, spin: 0, pitch: 0, legIn: 0, flat: 0, footL: 0, footR: 0, sway: 0, stance: 0, look: 0, nod: 0, bank: 0, ...JOINT_REST };
 /** Mesh from body geometry (no colors yet), flat shaded (the Hyper style rounds it off): each triangle has its own corners and normal, so every face takes one shade. */
 export function geoMesh(scene: Scene, name: string, g: Geo): Mesh {
   const m = new Mesh(name, scene), vd = new VertexData(), normals: number[] = [];
@@ -398,6 +398,7 @@ export class Avatar {
     this.body.position.set(p.hipX, HIP_Y + p.drop, p.shiftZ);
     this.body.rotation.z = p.tilt + target.spin; // spin and tumble come straight from the target so a finished flip does not unwind
     this.body.rotation.x = target.tumble + p.pitch;
+    this.body.rotation.y = p.stance;
     this.root.rotation.z = p.bank; // the caller may add its own roll (a ride's lean) after this
     this.torso.rotation.set(p.lean, p.twist, p.roll);
     // The head stays level and looks where the body goes: it cancels part of the lean and the shoulder twist.

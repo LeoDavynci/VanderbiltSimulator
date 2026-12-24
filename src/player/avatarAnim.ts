@@ -1,6 +1,6 @@
 import { strikeIsKick, strikeSide, type MountedAction } from "./mountedStrike";
 import type { PlayingEmote } from "./emotes";
-import { reach, ridePose } from "./rideFit";
+import { reach, ridePose, type RideModel } from "./rideFit";
 import { CONFIG } from "../core/config";
 import { setHand, type HandShape } from "./hand";
 import { FACE_REST } from "./facePose";
@@ -13,7 +13,6 @@ const TAU = Math.PI * 2;
 const clamp01 = (x: number): number => Math.min(Math.max(x, 0), 1);
 const smoothstep01 = (x: number): number => { const t = clamp01(x); return t * t * (3 - 2 * t); };
 
-export type RideKind = "scooter" | "bike";
 
 /** Ways to hit or throw a ball: arms up, forearms together down low, a swing over the head, a throw. */
 export type PlayKind = "volley" | "bump" | "spike" | "throw";
@@ -26,7 +25,7 @@ export interface AvatarState {
   vy: number;
   slide: boolean;
   slideP?: number; // 0..1 through a slide; omitted holds the full slide pose (charge crouch)
-  ride: RideKind | null;
+  ride: RideModel | null;
   phase: number; // gait phase, radians
   time: number; // seconds, for idle motion
   climbT: number; // 0..1 while climbing
@@ -119,6 +118,7 @@ export interface AvatarPose extends JointPose {
   pitch: number; // whole-body forward lean about the hips, radians (blended, unlike tumble)
   footL: number; footR: number; // extra foot pitch, toes up positive (heel strike, push off)
   sway: number; // both legs rolled sideways (radians) so the feet stay put while the hips shift
+  stance: number; // whole body turned right of the way it is heading, radians: riding sideways on a board
   look: number; nod: number; // head yaw (positive right) and pitch (positive down), added to the head's own leveling
   bank: number; // lean of the whole body about the feet, radians, positive tips the head to the avatar's left
 }
@@ -289,7 +289,7 @@ const TWO_HANDED: ReadonlySet<string> = new Set(["clap", "cheer", "dance", "laug
 /** Pure: the hand shapes that suit what the body is doing. */
 function handShapes(p: AvatarPose, s: AvatarState): AvatarPose {
   const both = (shape: HandShape) => setHand(setHand(p, 0, shape), 1, shape);
-  p = both(s.ride || s.web || s.glide || s.pilot || s.mode !== "walk" ? "grip" : "relaxed");
+  p = both((s.ride && s.ride !== "onewheel") || s.web || s.glide || s.pilot || s.mode !== "walk" ? "grip" : "relaxed");
   if (s.hands === "wave") p = setHand(p, 1, "open");
   if (s.hands === "bump") p = setHand(p, 1, "fist");
   if (s.hands === "look" || s.hands === "call" || s.hands === "umbrella" || s.hands === "blower") p = setHand(p, 1, "grip");
@@ -349,7 +349,7 @@ export function zipFlingPose(t: number, sec: number, hand: 0 | 1, flip: boolean)
 
 function basePose(s: AvatarState): AvatarPose {
   const p: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, outR: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: A.elbowRest, elbowR: A.elbowRest, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, spin: 0, pitch: 0, legIn: 0, flat: 0,
-    footL: 0, footR: 0, sway: 0, look: 0, nod: 0, bank: 0, ...JOINT_REST };
+    footL: 0, footR: 0, sway: 0, stance: 0, look: 0, nod: 0, bank: 0, ...JOINT_REST };
   if (s.swim) {
     const depth = s.swim, effort = clamp01(s.speed / CONFIG.swim.sprint);
     const phase = s.time * TAU * CONFIG.swim.strokeHz;
