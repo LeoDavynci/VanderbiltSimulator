@@ -1,6 +1,7 @@
 import { Effect, Mesh, MeshBuilder, Scene, ShaderMaterial, Vector2, Vector3, Vector4 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { MOON_DIR, twilightGradient, type CloudLook, type Rgb, type SkyState } from "./sky";
+import { HYPER_SKY } from "./hyperSky";
 import { starVisibility } from "./nightMath";
 
 const K = CONFIG.sky;
@@ -8,6 +9,7 @@ const N = CONFIG.night;
 const G = CONFIG.twilight.gradient;
 const C = CONFIG.clouds;
 const V = C.volume;
+const HS = CONFIG.hyper.sky;
 const glslRgb = (rgb: Readonly<Rgb>) => `vec3(${rgb.map((v) => v.toFixed(3)).join(", ")})`;
 
 Effect.ShadersStore["skyDomeVertexShader"] = `
@@ -47,6 +49,15 @@ uniform vec3 moonDir;
 uniform vec3 moonColor;
 uniform vec3 moonCfg; // disc cosine, halo power, halo strength
 uniform float moonAmt;
+#ifdef LINEAR_SKY
+uniform float overcast;
+uniform float inProbe; // 1 while the sky draws into the reflection cube, which leaves the sun disc out: the sun lights surfaces directly
+${HYPER_SKY}
+vec3 lin(vec3 c) { return pow(max(c, 0.0), vec3(2.2)); }
+#define CLOUD_STEPS ${HS.clouds.steps}
+#else
+#define CLOUD_STEPS ${V.steps}
+#endif
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -60,6 +71,9 @@ float fbm(vec2 p) {
 }
 float cloudVolume(vec2 p, float height) {
   float n = fbm(p);
+  #ifdef LINEAR_SKY
+  n += (vnoise(p * 21.0 + height * 5.0) + 0.5 * vnoise(p * 47.0 - height * 9.0) - 0.75) * ${HS.clouds.detail.toFixed(3)} * (0.35 + height); // torn, wispy tops
+  #endif
   float threshold = 1.0 - cloudCoverage;
   float top = clamp(0.28 + (n - threshold) * 3.5, 0.15, 1.0);
   float base = smoothstep(0.0, 0.22, height);
@@ -85,7 +99,16 @@ void main() {
   col = mix(col, ${glslRgb(G.shadow)}, opposite * shadow * ${G.shadowStrength.toFixed(3)});
   col = mix(col, ${glslRgb(G.belt)}, opposite * belt * ${G.beltStrength.toFixed(3)});
   float s = max(dot(d, sunDir), 0.0);
+  #ifdef LINEAR_SKY
+  // Rain and snow close the clear sky with the weather's own grey. After dark only the night colors are left.
+  vec3 painted = lin(mix(horizon, zenith, pow(h, 0.55)));
+  float grey = dot(painted, vec3(0.3, 0.59, 0.11));
+  vec3 closed = max(grey, 0.0) * vec3(0.96, 1.0, 1.05) * (1.9 + 1.7 * h); // an overcast sky is grey and brightest overhead
+  col = mix(hyAtmosphere(normalize(vec3(d.x, h + 0.004, d.z)), sunDir) + painted * ${HS.night.toFixed(3)} * smoothstep(0.02, -0.2, sunDir.y), closed, overcast);
+  col += lin(sunColor) * smoothstep(0.99996, 0.999985, s) * ${HS.disc.toFixed(1)} * (1.0 - inProbe) * (1.0 - overcast);
+  #else
   col += sunColor * (pow(s, discPower) * 3.0 + pow(s, haloPower) * haloStrength);
+  #endif
   if (starAmt > 0.01 && d.y > ${N.starMinY.toFixed(3)}) {
     // Stars: one jittered point per cell of a grid over the direction, stretched flatter toward the horizon.
     vec3 g = d * starCfg.x;
@@ -111,6 +134,14 @@ void main() {
     vec2 drift = cloudWind * time;
     float warmth = twilight.x * smoothstep(-0.1, 1.0, bearing);
     vec3 light = mix(cloudLight, cloudLight.r * vec3(1.0, 0.65, 0.45), warmth * 0.38);
+    vec3 shade = cloudShade * 0.80;
+    #ifdef LINEAR_SKY
+    // Lit by the same sun and sky as the ground, brighter toward the sun where light passes through the edges.
+    float day = smoothstep(-0.12, 0.12, sunDir.y);
+    vec3 sunThrough = skSunThrough(vec3(0.0, skR + 1500.0, 0.0), sunDir);
+    light = mix(lin(cloudLight), sunThrough * ${HS.cloudSun.toFixed(2)} * (1.0 + 1.6 * pow(s, 12.0)), day * (1.0 - overcast));
+    shade = mix(lin(cloudShade * 0.8), (col * 0.6 + 0.18 * day) * ${HS.cloudShade.toFixed(2)}, day * (1.0 - overcast));
+    #endif
 
     // Thin high clouds still fit a single plane. The lower clouds have depth and camera parallax.
     vec2 high = d.xz / (h + 0.20) * vec2(${C.wisps.stretch.map(v => v.toFixed(2)).join(", ")});
@@ -125,15 +156,15 @@ void main() {
     float transmission = 1.0;
     // Offset the samples per direction so the fixed march does not leave visible layers.
     float offset = 0.2 + 0.6 * hash(floor(d.xz * 512.0));
-    for (int i = 0; i < ${V.steps}; i++) {
-      float height = (float(i) + offset) / ${V.steps.toFixed(1)};
+    for (int i = 0; i < CLOUD_STEPS; i++) {
+      float height = (float(i) + offset) / float(CLOUD_STEPS);
       vec2 p = origin + traverse * height;
       float density = cloudVolume(p, height);
       if (density > 0.001) {
         float lightDensity = cloudVolume(p + sunDir.xz * ${V.sunStep}, height + 0.18);
         float lit = clamp(0.72 + height * 0.2 - lightDensity * 0.61, 0.0, 1.0);
-        float alpha = 1.0 - exp(-density * ${(V.extinction / V.steps).toFixed(3)} / max(h, 0.40));
-        scatter += transmission * alpha * mix(cloudShade * 0.80, light, lit);
+        float alpha = 1.0 - exp(-density * ${V.extinction.toFixed(3)} / float(CLOUD_STEPS) / max(h, 0.40));
+        scatter += transmission * alpha * mix(shade, light, lit);
         transmission *= 1.0 - alpha;
         if (transmission < 0.035) break;
       }
@@ -141,8 +172,13 @@ void main() {
     // Distant clouds blend into the horizon haze before individual march samples separate.
     float volumeFade = fade * smoothstep(${V.horizonFade[0]}, ${V.horizonFade[1]}, h);
     col = col * (1.0 - (1.0 - transmission) * volumeFade) + scatter * volumeFade;
+    #ifndef LINEAR_SKY
     col += sunColor * pow(s, haloPower) * (1.0 - transmission) * 0.15 * volumeFade;
+    #endif
   }
+  #ifdef LINEAR_SKY
+  col = mix(col, closed * (0.86 + 0.28 * fbm(d.xz / (h + 0.25) * 1.5 + cloudWind * time * 2.0)), overcast * 0.85); // one low lid of cloud
+  #endif
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -249,8 +285,9 @@ export class SkyDome {
     this.mesh.isPickable = false;
     this.mesh.alwaysSelectAsActiveMesh = true;
     this.mat = new ShaderMaterial("skyDome", scene, { vertex: "skyDome", fragment: simpleClouds ? "skyDomeSimple" : "skyDome" }, {
+      defines: (scene.metadata as { hyper?: boolean } | null)?.hyper ? ["#define LINEAR_SKY"] : [],
       attributes: ["position"],
-      uniforms: ["worldViewProjection", ...(simpleClouds ? [] : ["cameraPosition"]), "horizon", "zenith", "sunDir", "sunColor", "twilight", "discPower", "haloPower", "haloStrength", "time", "cloudLight", "cloudShade", "cloudOpacity", "cloudScale", "cloudWind", "cloudCoverage", "cloudSoft", "cloudFade", "starAmt", "starCfg", "moonDir", "moonColor", "moonCfg", "moonAmt"],
+      uniforms: ["worldViewProjection", ...(simpleClouds ? [] : ["cameraPosition"]), "horizon", "zenith", "sunDir", "sunColor", "twilight", "discPower", "haloPower", "haloStrength", "time", "cloudLight", "cloudShade", "cloudOpacity", "cloudScale", "cloudWind", "cloudCoverage", "cloudSoft", "cloudFade", "starAmt", "starCfg", "moonDir", "moonColor", "moonCfg", "moonAmt", "overcast", "inProbe"],
     });
     this.mat.backFaceCulling = false;
     this.mat.fogEnabled = false;
@@ -270,6 +307,9 @@ export class SkyDome {
     this.mesh.material = this.mat;
   }
 
+  /** Hyper: on while the reflection cube draws the sky. */
+  setInProbe(on: boolean): void { this.mat.setFloat("inProbe", on ? 1 : 0); }
+
   setTime(seconds: number): void { this.mat.setFloat("time", seconds); }
 
   setClouds(c: CloudLook, overcast: number): void {
@@ -281,7 +321,8 @@ export class SkyDome {
     this.mat.setFloat("cloudOpacity", c.opacity);
   }
 
-  set(horizon: Rgb, zenith: Rgb, sky: SkyState, cloud: number): void {
+  /** cover: how much rain, fog or snow has closed the sky, 0..1. Only the Hyper sky reads it. */
+  set(horizon: Rgb, zenith: Rgb, sky: SkyState, cloud: number, cover = 0): void {
     this.horizonV.set(horizon[0], horizon[1], horizon[2]);
     this.zenithV.set(zenith[0], zenith[1], zenith[2]);
     this.sunDirV.set(sky.toSun[0], sky.toSun[1], sky.toSun[2]);
@@ -297,5 +338,6 @@ export class SkyDome {
     const stars = starVisibility(zenith) * (1 - cloud);
     this.mat.setFloat("starAmt", stars);
     this.mat.setFloat("moonAmt", stars);
+    this.mat.setFloat("overcast", Math.max(cloud, cover));
   }
 }

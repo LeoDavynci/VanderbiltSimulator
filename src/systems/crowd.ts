@@ -38,11 +38,12 @@ import { buildCrowdProps, RidePool, type Prop } from "./crowdProps";
 import { rand01 } from "../props/streetProps";
 import { buildGraph, nearestNode, nodesWithin, shortestPath, type Graph } from "../props/sidewalkGraph";
 import type { BuildingEntrance } from "../world/buildingEntrances";
+import { isHyper } from "../world/hyperMaterial";
 import { configuredHoles, nearHoleBox } from "../world/terrainHoles";
 
 const HOLES = configuredHoles(); // no walkside bench beside a sunken areaway
 
-const K = CONFIG.crowd;
+const K = CONFIG.crowd, NEAR = CONFIG.hyper.people.crowd;
 const ATT = K.attention;
 const SO = K.social;
 const REG = K.regulars;
@@ -145,6 +146,7 @@ export class Crowd implements System {
   private rigNodes: TransformNode[];
   private people: PeopleRenderer;
   /** Students wearing a full body for a scene or a moment with the player, and until when it is kept if nothing is acting it. */
+  private hyper = false;
   private promoted = new Map<number, { body: Avatar; until: number }>();
   private scene: Scene;
   private time = 0;
@@ -248,10 +250,11 @@ export class Crowd implements System {
     this.st.forEach((s, i) => { s.style = gaitStyle(i + 1); });
     const deck = new Map<string, number[]>();
     this.looks = Array.from({ length: cap }, () => randomLook(this.rng, deck));
-    this.rig = new Avatar(scene, undefined, false); // one bare rig, posed for each student in turn
+    this.rig = new Avatar(scene, undefined, "crowd"); // one bare rig, posed for each student in turn
     this.rigNodes = this.rig.root.getDescendants(false) as TransformNode[]; // parents come first
     this.scene = scene;
     this.people = new PeopleRenderer(scene, this.looks, hasUmbrella);
+    this.hyper = isHyper(scene);
   }
 
   /** Feeds the live students to the player collision as moving circles. */
@@ -278,7 +281,7 @@ export class Crowd implements System {
     if (!this.st[i]?.live) return null;
     let p = this.promoted.get(i);
     if (!p) {
-      if (this.promoted.size >= K.lod.fullBodies) return null;
+      if (this.promoted.size >= (this.hyper ? NEAR.bodies : K.lod.fullBodies)) return null;
       this.promoted.set(i, p = { body: new Avatar(this.scene, this.looks[i]!), until: 0 });
       p.until = this.time + sec;
       this.write(this.st[i]!, i); // posed where the student stands now, or it would show at the origin if drawn before the next update
@@ -1212,13 +1215,17 @@ export class Crowd implements System {
     for (const [i, end] of this.startledUntil) if (end <= this.time) this.startledUntil.delete(i);
     this.view.aim(this.scene);
     const eye = this.view.eye ?? p;
+    let made = false;
     this.st.forEach((s, i) => {
       if (!s.live) {
         if (!this.cleared[i]) { this.write(s, i, this.people.level(i)); this.cleared[i] = 1; }
         this.owed[i] = 0;
         return;
       }
-      const x = s.x + s.offX, z = s.z + s.offZ, d = Math.hypot(x - eye.x, z - eye.z), held = this.promoted.has(i), seen = held || this.view.sees(x, this.circles[i]!.y0, z);
+      const x = s.x + s.offX, z = s.z + s.offZ, d = Math.hypot(x - eye.x, z - eye.z);
+      let held = this.promoted.has(i);
+      const seen = held || this.view.sees(x, this.circles[i]!.y0, z);
+      if (this.hyper && d < NEAR.near + (held ? NEAR.band : 0) && (held || (seen && !made && this.promoted.size < NEAR.bodies - NEAR.spare))) { made ||= !held; held = !!this.promote(i, NEAR.holdSec); } // a full body, one new one a frame
       const was = this.people.level(i), level = levelAt(d, was, this.lodNear);
       const every = held || d < K.lod.fullRate || (seen && level === 1) ? 1 : seen && d < K.lod.near ? 2 : 3;
       this.owed[i]! += dt;

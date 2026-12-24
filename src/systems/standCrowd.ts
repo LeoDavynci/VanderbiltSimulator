@@ -12,6 +12,11 @@ import { mulberry32 } from "../props/ambientMath";
 import type { FurnitureSeat } from "../props/furnitureSeats";
 import { writeMatrix } from "../props/instanceLod";
 import { InstanceSet } from "../props/instanceSet";
+import { isHyper } from "../world/hyperMaterial";
+import { realPeople, type PersonMesh } from "../player/realBody";
+import { BODY_JOINTS } from "../player/realBodyData";
+import { lodMesh, lodWear } from "../player/realLod";
+import { crowdMaterial, joined, personMesh, posed } from "./realCrowd";
 import { hash01, seatKey, taken } from "../props/roomPeopleMath";
 
 const C = CONFIG.arena.crowd;
@@ -33,6 +38,8 @@ const seated = (pose: Partial<AvatarPose>): AvatarPose => {
   const state: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0, seat: "chair", seatHeight: CONFIG.arena.seatHeight, stride: strideLen(0), scale: 1, idleT: 0 };
   return { ...avatarPose(state), ...pose };
 };
+
+const figureLook = (f: (typeof FIGURES)[number]): Look => ({ ...randomLook(mulberry32(7)), female: f.female, hairStyle: Math.max(0, HAIR_STYLES.findIndex((h) => h.id === f.hair)), top: f.top, bottom: 0, hat: 0, bag: 0, glasses: 0, headphones: 0, scarf: 0, cup: 0 });
 
 export class StandCrowd implements System {
   private seats: readonly FurnitureSeat[] | null = null;
@@ -62,13 +69,13 @@ export class StandCrowd implements System {
       const which = FIGURES.findIndex((f) => (roll -= f.share) < 0);
       (rows[which] ?? rows[0]!).push({ seat, look: randomLook(rng), fan: rng() < C.fans ? C.fanColors[Math.floor(rng() * C.fanColors.length)]! : null, rng });
     }
-    const material = personMaterial(this.scene, "standCrowd");
+    const real = !!realPeople() && isHyper(this.scene), material = real ? crowdMaterial(this.scene) : personMaterial(this.scene, "standCrowd");
     FIGURES.forEach((figure, f) => {
       const people = rows[f]!;
       if (!people.length) return;
       const matrices = new Float32Array(people.length * 16);
       people.forEach(({ seat, rng }, i) => { const k = 1 + (rng() - 0.5) * 2 * C.size; writeMatrix(matrices, i, seat.x, seat.y, seat.z, seat.yaw + (rng() - 0.5) * 2 * C.turn, k, k, k); });
-      const near = this.body(figure, 1, material), far = this.body(figure, 2, material);
+      const near = real ? this.realBody(figure, 1, material) : this.body(figure, 1, material), far = real ? this.realBody(figure, 2, material) : this.body(figure, 2, material);
       for (const slot of [...TINTED, "rest"] as const) {
         const levels = [near.get(slot)!, far.get(slot)!]; // every figure wears all five at both levels
         const colors = new Float32Array(people.length * 4);
@@ -80,9 +87,21 @@ export class StandCrowd implements System {
     this.sets[0]!.levels[0]!.onDisposeObservable.addOnce(() => material.dispose());
   }
 
+  /** body() with the realistic parts of the Hyper style. */
+  private realBody(figure: (typeof FIGURES)[number], level: Level, material: StandardMaterial): Map<Tinted | "rest", Mesh> {
+    const look = figureLook(figure), rig = new Avatar(this.scene, look, "crowd"), palette = new Float32Array(BODY_JOINTS.length * 16), parts = new Map<Tinted | "rest", { mesh: PersonMesh; color: readonly number[] }[]>();
+    rig.apply(seated(figure.pose));
+    rig.root.computeWorldMatrix(true);
+    for (const n of rig.root.getDescendants(false) as TransformNode[]) n.computeWorldMatrix(true);
+    rig.palette(palette, 0);
+    rig.dispose();
+    for (const { key, color, slot } of lodWear(look, level)) parts.set(slot, [...(parts.get(slot) ?? []), { mesh: posed(lodMesh(key, level), palette), color: slot === "rest" ? color : [1, 1, 1] }]);
+    return new Map([...parts].map(([slot, list]) => [slot, personMesh(this.scene, `standCrowd_${figure.hair}_${slot}_${level}`, joined(list), material, false)]));
+  }
+
   /** One seated body per color, posed once and merged. */
   private body(figure: (typeof FIGURES)[number], level: Level, material: StandardMaterial): Map<Tinted | "rest", Mesh> {
-    const look: Look = { ...randomLook(mulberry32(7)), female: figure.female, hairStyle: Math.max(0, HAIR_STYLES.findIndex((h) => h.id === figure.hair)), top: figure.top, bottom: 0, hat: 0, bag: 0, glasses: 0, headphones: 0, scarf: 0, cup: 0 };
+    const look = figureLook(figure);
     const rig = new Avatar(this.scene, look);
     rig.apply(seated(figure.pose));
     const parts = new Map<Tinted | "rest", Mesh[]>();

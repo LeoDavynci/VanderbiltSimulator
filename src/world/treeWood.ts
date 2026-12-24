@@ -36,8 +36,8 @@ function arc(a: P3, b: P3, lift: number, swing: number, points: number, kink = 0
   });
 }
 
-/** Pure: the trunk, limbs, branches and twigs of one tree form, and the crown lobes moved over the trunk's leaning top. */
-export function treeWood(trunkH: number, rawLobes: readonly Lobe[], seed: number, bare: boolean): TreeWood {
+/** Pure: the trunk, limbs, branches and twigs of one tree form, and the crown lobes moved over the trunk's leaning top. ceiling: no branch grows above it. */
+export function treeWood(trunkH: number, rawLobes: readonly Lobe[], seed: number, bare: boolean, ceiling = Infinity): TreeWood {
   const W = CONFIG.trees.wood, T = CONFIG.trees.trunk, h = (k: number) => hash(seed * 7.31 + k);
   // Trunk: starts under the ground so slopes and tilt never lift its foot, flares into a root foot, then leans toward one side and bows toward another.
   const lean = lerp(W.lean[0], W.lean[1], h(1)), la = h(2) * Math.PI * 2, ba = la + (h(3) - 0.5) * 3, bow = W.bow * (0.5 + h(4));
@@ -77,13 +77,13 @@ export function treeWood(trunkH: number, rawLobes: readonly Lobe[], seed: number
       const side = (j % 2 ? 1 : -1) * lerp(0.5, 1.1, h(100 + i * 7 + j));
       const dir = Math.atan2(end[2] - start[2], end[0] - start[0]) + side, bl = len * lerp(0.3, 0.5, h(110 + i * 7 + j));
       const bi = grow(li, lerp(0.35, 0.85, (j + h(90 + i * 7 + j)) / nb), (s) => {
-        const be: P3 = [s[0] + Math.cos(dir) * bl * 0.8, s[1] + bl * lerp(0.15, 0.6, h(120 + i * 7 + j)), s[2] + Math.sin(dir) * bl * 0.8];
+        const be: P3 = [s[0] + Math.cos(dir) * bl * 0.8, Math.min(ceiling, s[1] + bl * lerp(0.15, 0.6, h(120 + i * 7 + j))), s[2] + Math.sin(dir) * bl * 0.8];
         return arc(s, be, bl * 0.12, 0, 3, W.kink, seed * 5.3 + i * 17 + j);
       }, d0 * 0.45, d0 * 0.14, 2);
       const twigs = bare ? W.twigs : W.leafyTwigs;
       for (let m = 0; m < twigs; m++) {
         const key = i * 11 + j * 3 + m, ta = dir + (m % 2 ? 0.7 : -0.7) + (h(140 + key) - 0.5), tl = bl * lerp(0.35, 0.6, h(150 + key));
-        grow(bi, lerp(0.45, 0.95, (m + h(130 + key)) / twigs), (s) => [s, [s[0] + Math.cos(ta) * tl * 0.8, s[1] + tl * 0.55, s[2] + Math.sin(ta) * tl * 0.8]], d0 * 0.18, d0 * 0.05, 3);
+        grow(bi, lerp(0.45, 0.95, (m + h(130 + key)) / twigs), (s) => [s, [s[0] + Math.cos(ta) * tl * 0.8, Math.min(ceiling, s[1] + tl * 0.55), s[2] + Math.sin(ta) * tl * 0.8]], d0 * 0.18, d0 * 0.05, 3);
       }
     }
   }

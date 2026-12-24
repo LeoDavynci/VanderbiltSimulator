@@ -1,8 +1,10 @@
-import { Camera, Color4, ColorCurves, DefaultRenderingPipeline, Effect, ImageProcessingConfiguration, PostProcess as FxPostProcess, Scene } from "@babylonjs/core";
+import { Constants, Engine, SSAO2RenderingPipeline, Camera, Color4, ColorCurves, DefaultRenderingPipeline, Effect, ImageProcessingConfiguration, PostProcess as FxPostProcess, Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { bloomFor, exposureFor } from "../world/nightMath";
+import { sunShafts } from "./volumetricFog";
+import type { Style } from "./realismMath";
 
-const P = CONFIG.postProcess;
+
 const NAME = "defaultPipeline";
 
 if (!Effect.ShadersStore["speedLinesFragmentShader"]) {
@@ -34,20 +36,47 @@ export class PostProcess {
   private speedTime = 0;
   private night = 0;
 
-  constructor(private scene: Scene, private camera: Camera) {
-    this.setEnabled(P.enabled);
-  }
+  private style: Style = "storybook";
+  private shafts: FxPostProcess | null = null;
+  private ao: SSAO2RenderingPipeline | null = null;
 
-  setEnabled(on: boolean): void {
+  constructor(private scene: Scene, private camera: Camera) {}
+
+  private get profile() { return this.style === "hyper" ? CONFIG.hyper.post : this.style === "realistic" ? CONFIG.realism.post : CONFIG.postProcess; }
+
+  setEnabled(on: boolean, style = this.style): void {
+    if (this.style !== style) {
+      this.setEnabled(false);
+      this.style = style;
+    }
+    const P = this.profile;
     if (on === this.enabled) return;
     this.enabled = on;
     if (!on) {
       this.speedFx?.dispose(this.camera); this.speedFx = null;
       this.pipeline?.dispose(); this.pipeline = null;
+      this.shafts?.dispose(this.camera); this.shafts = null;
+      if (this.ao) {
+        this.ao.dispose();
+        this.ao = null;
+        this.scene.disablePrePassRenderer();
+      }
       return;
     }
     // One camera only: Babylon refuses to share a pipeline's post processes across cameras (they are not reusable).
     const cams = [this.camera];
+    const ao = style === "hyper" ? CONFIG.hyper.ssao : CONFIG.realism.ssao, engine = this.scene.getEngine();
+    if (style !== "storybook" && ao.enabled && engine instanceof Engine && engine.webGLVersion >= 2 && SSAO2RenderingPipeline.IsSupported) {
+      this.ao = new SSAO2RenderingPipeline("campusAO", this.scene, ao.ratio, cams, false, style === "hyper" ? Constants.TEXTURETYPE_HALF_FLOAT : undefined); // Hyper keeps light brighter than white for the bloom
+      this.ao.samples = ao.samples;
+      this.ao.radius = ao.radius;
+      this.ao.totalStrength = ao.totalStrength;
+      this.ao.maxZ = ao.maxZ;
+      if (style === "hyper") {
+        this.ao.textureSamples = CONFIG.hyper.post.samples;
+        this.shafts = sunShafts(this.scene, this.camera);
+      }
+    }
     const p = new DefaultRenderingPipeline(NAME, true, this.scene, cams); // HDR so the sun and lamps can bloom
     p.fxaaEnabled = P.fxaa;
     p.bloomEnabled = true;
@@ -65,12 +94,12 @@ export class PostProcess {
     ip.vignetteWeight = P.vignette.weight;
     ip.vignetteStretch = P.vignette.stretch;
     ip.vignetteColor = new Color4(0, 0, 0, 0);
+    ip.colorCurvesEnabled = P.warmGrade.enabled;
     if (P.warmGrade.enabled) {
       const c = new ColorCurves();
       c.globalHue = P.warmGrade.globalHue;
       c.globalDensity = P.warmGrade.globalDensity;
       c.globalSaturation = P.warmGrade.globalSaturation;
-      ip.colorCurvesEnabled = true;
       ip.colorCurves = c;
     }
     this.pipeline = p;
@@ -91,9 +120,9 @@ export class PostProcess {
     this.night = amount;
     const p = this.pipeline;
     if (!p) return;
-    const b = bloomFor(amount);
+    const b = bloomFor(amount, this.profile);
     p.bloomThreshold = b.threshold;
     p.bloomWeight = b.weight;
-    p.imageProcessing.exposure = exposureFor(amount);
+    p.imageProcessing.exposure = exposureFor(amount, this.profile);
   }
 }

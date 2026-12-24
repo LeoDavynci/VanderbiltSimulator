@@ -79,7 +79,7 @@ function triangleGap(p: Vector3, a: Vector3, b: Vector3, c: Vector3): number {
 describe("treeTrunks", () => {
   it("puts bark points on the trunk of the very mesh that is drawn, at every height and side", () => {
     const engine = new NullEngine(), scene = new Scene(engine), mat = new StandardMaterial("t", scene);
-    const trees = Array.from({ length: 60 }, (_, i) => ({ x: i * 7.3, z: i * 3.1, height: 8 + (i % 7), crownRadius: 3 })), ground = (x: number) => x * 0.05;
+    const trees = Array.from({ length: 60 }, (_, i) => ({ x: i * 7.3, z: i * 3.1, height: 8 + (i % 7), crownRadius: 3, ...(i % 2 ? { genus: ["Quercus", "Pinus", "Betula"][i % 3]! } : {}) })), ground = (x: number) => x * 0.05;
     const trunks = treeTrunks(trees, ground), p = { x: 0, y: 0, z: 0 }, axis = { x: 0, y: 0, z: 0 };
     let checked = 0, bend = 0;
     for (const { list, variant, shape, tag } of treeGroups(trees).slice(0, 8)) {

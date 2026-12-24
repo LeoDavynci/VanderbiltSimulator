@@ -7,6 +7,9 @@ import { geoMesh, paint, personMaterial, type Avatar } from "../player/avatar";
 import { lodGeo, lodPieces, type Level } from "../player/bodyLod";
 import { SIDED, slotColor, type Bone } from "../player/bodyShapes";
 import type { Look } from "../player/character";
+import { realPeople } from "../player/realBody";
+import { isHyper } from "../world/hyperMaterial";
+import { RealCrowd } from "./realCrowd";
 
 interface Part { mesh: Mesh; buf: Float32Array; colors: Float32Array; count: number }
 /** One worn shape: its host, its size on the joint, and which joint it follows. */
@@ -24,12 +27,15 @@ export function levelAt(d: number, was: Level, near: number = CONFIG.crowd.lod.n
 export class PeopleRenderer {
   readonly parts: Part[] = [];
   private people: Person[];
+  /** The Hyper style draws bodies its own way and leaves only phones and umbrellas to this class. */
+  private real: RealCrowd | null;
 
   /** umbrella says who owns one; the others are built without. */
   constructor(scene: Scene, looks: readonly Look[], umbrella: (i: number) => boolean) {
+    this.real = realPeople() && isHyper(scene) ? new RealCrowd(scene, looks) : null;
     const material = personMaterial(scene, "crowd"), byKey = new Map<string, Part>(), room = new Map<string, number>();
     const built = looks.map((look, i) => ([1, 2] as const).map((level) => lodPieces(look, level)
-      .filter((p) => p.slot !== "umbrella" || umbrella(i))
+      .filter((p) => (p.slot !== "umbrella" || umbrella(i)) && (!this.real || p.slot === "phone" || p.slot === "umbrella"))
       .flatMap((p) => (p.side !== undefined ? [p.side] : SIDED.has(p.bone) ? [0, 1] : [0]).map((side) => ({ p, side, color: slotColor(look, p.slot) })))));
     for (const levels of built) { // the most of each shape one person can wear, at either level
       const most = new Map<string, number>();
@@ -69,6 +75,7 @@ export class PeopleRenderer {
   write(i: number, level: Level, rig: Avatar, held: Holding, onlyHeld = false): void {
     const who = this.people[i]!;
     who.level = level; who.live = true;
+    if (this.real) { if (onlyHeld) this.real.hide(i); else this.real.write(i, level, rig); }
     who.levels[level - 1]!.forEach((e, at) => {
       const up = (!e.phone || held.phone) && (!e.umbrella || held.umbrella) && (!onlyHeld || e.phone || e.umbrella);
       who.shown[at] = up ? 1 : 0;
@@ -76,10 +83,11 @@ export class PeopleRenderer {
     });
   }
 
-  hide(i: number): void { this.people[i]!.live = false; }
+  hide(i: number): void { this.people[i]!.live = false; this.real?.hide(i); }
 
   /** Once a frame: packs everyone shown into the hosts and uploads. */
   flush(): void {
+    this.real?.flush();
     for (const part of this.parts) part.count = 0;
     for (const who of this.people) {
       if (!who.live) continue;
@@ -101,8 +109,9 @@ export class PeopleRenderer {
     }
   }
 
-  get triangles(): number { return this.parts.reduce((n, p) => n + (p.mesh.getTotalIndices() / 3) * p.count, 0); }
-  get drawCalls(): number { return this.parts.filter((p) => p.count > 0).length; }
+  private get drawn(): readonly { mesh: Mesh; count: number }[] { return this.real ? [...this.parts, ...this.real.parts] : this.parts; }
+  get triangles(): number { return this.drawn.reduce((n, p) => n + (p.mesh.getTotalIndices() / 3) * p.count, 0); }
+  get drawCalls(): number { return this.drawn.filter((p) => p.count > 0).length; }
 
-  dispose(): void { for (const { mesh } of this.parts) mesh.dispose(); }
+  dispose(): void { this.real?.dispose(); for (const { mesh } of this.parts) mesh.dispose(); }
 }

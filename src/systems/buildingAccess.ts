@@ -25,6 +25,7 @@ import { buildKissamInterior } from "../world/kissamInterior";
 import { buildMayfieldInterior } from "../world/mayfieldInterior";
 import { runLiveScreen } from "../world/liveScreen";
 import { buildPlanInterior } from "../world/planInterior";
+import { tagSurface } from "../world/hyperMaterial";
 import { INTERIOR_PLANS } from "../../shared/interiors";
 import type { InteriorPlan } from "../../shared/interiorPlan";
 
@@ -123,6 +124,7 @@ function buildMesh(
   vertices.uvs = data.uvs;
   vertices.indices = data.indices;
   vertices.applyToMesh(mesh);
+  tagSurface(mesh, data.colors, "indoors");
   mesh.position.y = yOffset;
   mesh.layerMask = CONFIG.render.interiorLayerMask;
   mesh.checkCollisions = collide;

@@ -25,4 +25,11 @@ describe("shadow rules", () => {
     expect(isShadowReceiver("buildingShadow_-3_-1")).toBe(false);
     expect(isShadowReceiver("buildings_-3_-1_roofdetail")).toBe(true);
   });
+  it("lets people, cars and statues cast only in Hyper", () => {
+    for (const n of ["crowd_lod.torso", "sedanBody", "ascensionStatue", "park_thomas_0"]) {
+      expect(isShadowCaster(n), n).toBe(false);
+      expect(isShadowCaster(n, true), n).toBe(true);
+    }
+    expect(isShadowCaster("park_jet_1", true)).toBe(false);
+  });
 });

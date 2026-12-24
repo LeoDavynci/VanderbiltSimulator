@@ -104,6 +104,8 @@ for (const female of [false, true]) {
   })) };
 }
 export const SHOTS = Object.keys(ROWS);
+/** Only the floor, for modelStage.ts. */
+ROWS["none"] = { ...ROWS["pair"]!, spots: [] };
 
 export interface StageGame { scene: Scene; systems: object[] }
 export interface StageWalker { rescue(x: number, y: number, z: number): void; setFixedView(v: { pos: number[]; target: number[] }): void }
