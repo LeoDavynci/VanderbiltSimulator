@@ -128,6 +128,10 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 - This replaces "a volleyball ring on every lawn with disc golf": only the Great Lawn holds both. Alumni, Wilson, Wyatt, Library and Peabody lawns have none; the other five rings are by the Parthenon, by the Croquet Cafe, in the west of Centennial Park, on the Scarritt-Bennett lawn and on the lawn by the Aertson. Each ring has its own court in `CONFIG.sportSpots.volleyball.courts`. The students' games keep their lawns.
 - Frisbee catch moved from Wilson Lawn to the Kissam lawn and from Library Lawn to Centennial Park south of the Parthenon. The Greek Row spikeball ring is gone: its spikeball went to Centennial Park, which now has seven.
 
+## 2026-12-24 Christmas tree
+- Asked for by the user: a massive Christmas tree on Alumni Lawn like the one at Rockefeller Center, lit in color at night (`src/world/christmasTree.ts`, `CONFIG.christmasTree`). 28 m tall with about 4,700 bulbs, always there, on with the campus lamps.
+- It stands on the south half of the lawn so the volleyball court, the disc golf targets and the spawn points stay where they are, checked by `tests/unit/christmas-tree.test.ts`.
+
 ## 2026-12-24 Ride types
 - Asked for by the user: every bike and scooter rides its own way, two more scooters, and a way to pick the type. Numbers are in `CONFIG.bike`, `CONFIG.scooter`, `CONFIG.onewheel` and `CONFIG.rideTypes`, checked by `tests/unit/ride-types.test.ts`.
 - City bike: 10 m/s, a bit of everything. Road bike: 13 m/s, the fastest on pavement, but grass more than halves it. Mountain bike: 9.5 m/s everywhere, hardly slowed by hills. Cruiser: rolls on the longest. BMX: the highest hop, spins in the air and lands without losing speed, backward after a half turn.
