@@ -13,7 +13,7 @@ const f = (v: number): string => v.toFixed(5);
 const v3 = (c: readonly number[]): string => `vec3(${c.map(f).join(",")})`;
 
 /** What every Hyper material shares. systems/hyperLight.ts writes it each frame. */
-export interface HyperState { arrays: SurfaceArrays; env: BaseTexture | null; sunDir: [number, number, number]; sun: [number, number, number]; sky: number; indoors: number; wet: number; rain: number; time: number; overcast: number; wake: [number, number, number, number]; snow: number }
+export interface HyperState { arrays: SurfaceArrays; env: BaseTexture | null; sunDir: [number, number, number]; sun: [number, number, number]; sky: number; indoors: number; wet: number; rain: number; time: number; overcast: number; wake: [number, number, number, number]; snow: number; above: number }
 let state: HyperState | null = null;
 export const hyperState = (): HyperState | null => state;
 
@@ -29,6 +29,11 @@ float hyHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx +
 float hyNoise(vec2 p) { vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
   return mix(mix(hyHash(i), hyHash(i + vec2(1, 0)), u.x), mix(hyHash(i + vec2(0, 1)), hyHash(i + vec2(1, 1)), u.x), u.y); }
 float hyFbm(vec2 p) { return 0.5 * hyNoise(p) + 0.27 * hyNoise(p * 2.13 + 7.7) + 0.15 * hyNoise(p * 4.3 + 3.1) + 0.08 * hyNoise(p * 8.7 + 1.3); }
+// How much of the haze lies in front of something, 0 to 1.
+float hyHaze(float dist, float start, float end) {
+  float clear = smoothstep(${f(H.fog.clearEnd[0])}, ${f(H.fog.clearEnd[1])}, end), from = start * mix(${f(H.fog.startMul[0])}, ${f(H.fog.startMul[1])}, clear);
+  return pow(clamp((dist - from) / (end - from), 0.0, 1.0), mix(${f(H.fog.power[0])}, ${f(H.fog.power[1])}, clear));
+}
 // Rings of rain drops on standing water, as a slope.
 vec2 hyRipple(vec2 p, float t) {
   vec2 s = vec2(0.0);
@@ -342,7 +347,7 @@ export class HyperPlugin extends LatePlugin {
       CUSTOM_FRAGMENT_BEFORE_FOG: lighting,
       // Distance fades into the sky that is really behind it, not into one flat color.
       "!color\\.rgb=mix\\(vFogColor,color\\.rgb,fog\\);": `
-        fog = 1.0 - pow(clamp((length(vFogDistance) - vFogInfos.y * ${f(H.fog.startMul)}) / (vFogInfos.z - vFogInfos.y * ${f(H.fog.startMul)}), 0.0, 1.0), ${f(H.fog.power)});
+        fog = 1.0 - hyHaze(length(vFogDistance), vFogInfos.y, vFogInfos.z);
         color.rgb = pow(mix(hySky(normalize(vec3(-viewDirectionW.x, 0.03, -viewDirectionW.z)), 3.0), hyLin(color.rgb), fog), vec3(0.4545));`,
     };
   }
@@ -352,7 +357,7 @@ export const hyperPlugin = (mat: StandardMaterial): HyperPlugin | null => mat.pl
 
 /** Every StandardMaterial made from here on gets the Hyper shader. Call before the world builds its materials. */
 export function installHyper(arrays: SurfaceArrays): HyperState {
-  const shared: HyperState = { arrays, env: null, sunDir: [0, 1, 0], sun: [0, 0, 0], sky: L.sky, indoors: 0, wet: 0, rain: 0, time: 0, overcast: 0, wake: [0, 0, 0, 0], snow: 0 };
+  const shared: HyperState = { arrays, env: null, sunDir: [0, 1, 0], sun: [0, 0, 0], sky: L.sky, indoors: 0, wet: 0, rain: 0, time: 0, overcast: 0, wake: [0, 0, 0, 0], snow: 0, above: 0 };
   state = shared;
   RegisterMaterialPlugin("Hyper", (mat) => (mat instanceof StandardMaterial ? new HyperPlugin(mat, shared) : null));
   return shared;

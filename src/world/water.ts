@@ -117,7 +117,7 @@ void main() {
   vec3 above = mix(sky(M, 0.8), texture2D(mirror, clamp(vec2(screen.x, screen.y) + s * vec2(0.35, 0.5) / (1.0 + dist * 0.05), 0.002, 0.998)).rgb, state.w);
   vec3 H = normalize(L + V); float nh = max(dot(N, H), 0.0), a2 = 0.00035 + dist * 0.00001, d = nh * nh * (a2 - 1.0) + 1.0;
   vec3 col = mix(below, above, F) + sunIn * min(a2 / (3.14159 * d * d), 220.0) * F * 0.25;
-  float fog = 1.0 - pow(clamp((dist - fogRange.x) / (fogRange.y - fogRange.x), 0.0, 1.0), ${f(CONFIG.hyper.fog.power)});
+  float fog = 1.0 - hyHaze(dist, fogRange.x, fogRange.y);
   col = mix(sky(normalize(vec3(-V.x, 0.03, -V.z)), 3.0), col, fog);
   gl_FragColor = vec4(col, bank);
 }`;
@@ -212,7 +212,7 @@ export class HyperWater implements System {
       m.setVector3("sun", new Vector3(...s.sun));
       m.setVector4("state", new Vector4(s.time, s.rain, s.sky, w === best ? 1 : 0));
       m.setVector4("wake", new Vector4(...s.wake));
-      m.setVector2("fogRange", new Vector2(scene.fogStart * CONFIG.hyper.fog.startMul, scene.fogEnd));
+      m.setVector2("fogRange", new Vector2(scene.fogStart, scene.fogEnd));
       m.setTexture("env", s.env);
     }
   }

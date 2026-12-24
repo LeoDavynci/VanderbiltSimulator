@@ -763,13 +763,13 @@ export const CONFIG = {
       mirrorSize: 1024, mirrorRange: 120, shoreBlur: 5, shoreSize: 2048, levelShare: 0.8, levelLift: 0.25,
     },
     // Sun shafts: haze is the share of light scattered per meter, lowHaze is added as the sun nears the horizon (below lowSun, sine of its height), forward how strongly it scatters ahead.
-    shafts: { steps: 40, reach: 110, haze: 0.01, lowHaze: 0.03, lowSun: 0.5, forward: 0.62, mirrorSteps: 48, mirrorGrow: 1.12 },
+    shafts: { steps: 40, reach: 110, haze: 0.01, lowHaze: 0.03, lowSun: 0.5, forward: 0.62, mistHeight: 25, mirrorSteps: 48, mirrorGrow: 1.12 },
     treeLodFar: [200, 700, 760] as const,
     // Overrides for `grass`: a lawn of fine blades around the camera in place of a few broad tufts.
     grass: { cell: 6, spacing: 0.27, minGap: 0.17, keep: 0.95, radiusCells: 5, max: 42000, height: 0.075, width: 0.0085, lean: 0.06, frameBudgetMs: 10, cellsPerFrame: 4, taperNear: 12, taperFar: 34, denseDist: 8, denseOffset: 0.14, spotRadius: 0.02, spotAlpha: 0.02, tipShades: [0.86, 1.02, 1.12],
       variants: [{ blades: 34, spread: 0.2, lean: 0.8, height: 0.9 }, { blades: 40, spread: 0.24, lean: 1.3, height: 0.8 }, { blades: 28, spread: 0.17, lean: 1.5, height: 1.15 }, { blades: 36, spread: 0.22, lean: 1, height: 0.7 }] },
     bodySmoothCos: 0.45, // faces of a body that meet flatter than this blend into one round surface
-    fog: { startMul: 0.4, power: 1.6 }, // haze builds from startMul of the fog start, slowly at first
+    fog: { clearEnd: [150, 340], startMul: [0.3, 0.6], power: [1.1, 2.2] }, // haze builds from startMul of the fog start, slowly at first. Each pair: thick fog, clear air, told apart by where the fog ends
     probe: { size: 256, refreshSec: 4, hourStep: 0.04 },
     // Photo scans (Poly Haven, CC0), one texture array layer each, in this order. size: meters one tile covers. relief: normal strength.
     // rough: added to the scanned roughness. mix: how much of the scan's own color shows. Keep plaster first: meshes that do not say what they are get layer 0.

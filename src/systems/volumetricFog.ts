@@ -24,7 +24,7 @@ uniform samplerCube skyMap;
 float lit(vec3 p) {
   for (int i = 0; i < ${CONFIG.hyper.shadows.cascades}; i++) {
     vec4 c = light[i] * vec4(p, 1.0); vec3 q = c.xyz / c.w * 0.5 + 0.5;
-    if (q.x > 0.01 && q.x < 0.99 && q.y > 0.01 && q.y < 0.99 && q.z < 1.0) return texture(shadowMap, vec4(q.xy, float(i), q.z - 0.0008));
+    if (q.x > 0.01 && q.x < 0.99 && q.y > 0.01 && q.y < 0.99 && q.z > 0.0 && q.z < 1.0) return texture(shadowMap, vec4(q.xy, float(i), q.z - 0.0008));
   }
   return 1.0;
 }
@@ -76,7 +76,7 @@ export function sunShafts(scene: Scene, camera: Camera): PostProcess {
     const s = hyperState(), pre = scene.prePassRenderer, generator = scene.getLightByName("sun")?.getShadowGenerator(), map = generator?.getShadowMap();
     const depth = pre?.getRenderTarget().textures[pre.getIndex(Constants.PREPASS_DEPTH_TEXTURE_TYPE)];
     const ready = s && depth && map && generator instanceof CascadedShadowGenerator && !s.indoors;
-    const low = s ? 1 - Math.min(1, Math.max(0, s.sunDir[1] / V.lowSun)) : 0, haze = ready ? (V.haze + V.lowHaze * low) * (1 - s.overcast) : 0;
+    const low = s ? 1 - Math.min(1, Math.max(0, s.sunDir[1] / V.lowSun)) : 0, haze = ready ? (V.haze + V.lowHaze * low) * (1 - s.overcast) * Math.exp(-s.above / V.mistHeight) : 0; // the mist hugs the ground
     const tan = Math.tan(camera.fov / 2);
     e.setFloat4("lens", tan * scene.getEngine().getAspectRatio(camera), tan, haze, frame++ % 64);
     if (!s || !depth || !map || !(generator instanceof CascadedShadowGenerator)) return;
