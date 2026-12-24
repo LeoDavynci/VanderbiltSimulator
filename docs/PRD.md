@@ -558,7 +558,7 @@ All numbers are start values and live in `src/core/config.ts`.
 
 | Mode | Parameter | Start value |
 | --- | --- | --- |
-| Student | Run (default), walk (Left Alt toggles), sprint (Shift), slide (X) | 5.5 m/s, 2.0 m/s, 8.25 m/s; a stop is quicker than a start, turning around quicker still; slide gains speed downhill, bleeds uphill and flat, and keeps speed on a jump |
+| Student | Run (default), walk (Left Alt toggles), sprint (Shift), slide (X) | 5.5 m/s, 2.0 m/s, 7 m/s; a stop is quicker than a start, turning around quicker still; slide gains speed downhill, bleeds uphill and flat, and keeps speed on a jump |
 | Student | Jump height, step height, slope limit | 0.6 m tap to 1.3 m held, 0.35 m, 40 degrees; hang at the apex, faster fall, 30 m/s terminal; a hard landing rolls; auto mantle and bench vault |
 | Student | Capsule radius, height, eye height | 0.35 m, 1.75 m, 1.65 m |
 | Scooter | Max speed, acceleration, braking | 8 m/s, 5 m/s squared, 10 m/s squared |

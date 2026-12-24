@@ -1,7 +1,7 @@
 import { type Mesh, type Scene, type StandardMaterial, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { vertexColorMaterial } from "../player/avatar";
-import { axles, type BikeModel, isBike, pedalAt, type RideModel } from "../player/rideFit";
+import { axles, type BikeModel, isBike, isScooter, pedalAt, type RideModel, type ScooterModel } from "../player/rideFit";
 import { add, deg, Geo, mix, type RGB, shift, type V } from "./meshGeo";
 
 const T = CONFIG.traffic;
@@ -63,7 +63,7 @@ export function buildCrankMeshes(scene: Scene, mat: StandardMaterial): { crank: 
 
 export function buildRideMeshes(scene: Scene, model: RideModel, mat: StandardMaterial): { frame: Mesh; wheel: Mesh } {
   const f = new Geo(), w = new Geo();
-  if (model === "scooter") scooter(f, w, [0.1, 0.7, 0.45]);
+  if (isScooter(model)) scooter(f, w, model);
   else if (model === "onewheel") onewheel(f, w);
   else bike(f, w, model);
   return { frame: f.toMesh(model + "Frame", scene, mat), wheel: w.toMesh(model + "Wheel", scene, mat) };
@@ -172,35 +172,49 @@ function onewheel(f: Geo, w: Geo): void {
   for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const a = (i / 5) * Math.PI * 2; w.rod([s * t * 0.7, 0.045 * Math.cos(a), 0.045 * Math.sin(a)], [s * (t * 0.7 + 0.012), 0.045 * Math.cos(a), 0.045 * Math.sin(a)], 0.009, METAL, 5, true); } // bolts, so it is seen to turn
 }
 
-function scooter(f: Geo, w: Geo, col: RGB): void {
-  const M = CONFIG.rideModel.scooter, R = M.wheelR;
+/** What sets one scooter apart, in meters. tube: tire half width. deck: half width, then where it ends ahead and behind. thick: how far it hangs down. pipe: how thick the tubes are
+ * next to the electric one's. bar: half its width. lamps: headlights across the stem. */
+interface ScooterStyle { col: RGB; tube: number; deck: V; thick: number; pipe: number; bar: number; lamps: readonly number[] }
+const SCOOTER_STYLES: Record<ScooterModel, ScooterStyle> = {
+  scooter: { col: [0.1, 0.7, 0.45], tube: 0.022, deck: [0.075, 0.37, -0.37], thick: 0.025, pipe: 1, bar: 0.27, lamps: [0] },
+  kickScooter: { col: [0.86, 0.17, 0.24], tube: 0.014, deck: [0.056, 0.29, -0.31], thick: 0.01, pipe: 0.72, bar: 0.22, lamps: [] }, // a bare folding push scooter
+  trailScooter: { col: [0.96, 0.47, 0.08], tube: 0.046, deck: [0.11, 0.42, -0.4], thick: 0.08, pipe: 1.45, bar: 0.36, lamps: [-0.055, 0.055] }, // fat tires, a deck full of battery
+};
+
+function scooter(f: Geo, w: Geo, model: ScooterModel): void {
+  const M = CONFIG.rideModel[model], R = M.wheelR, S = SCOOTER_STYLES[model], { col, tube, pipe: k } = S, [half, ahead, behind] = S.deck;
   const hubF: V = [0, R, M.frontZ], hubR: V = [0, R, M.rearZ], top: V = [0, M.barY, M.barZ], axis = (t: number) => mix(hubF, top, t);
   // Deck: rounded slab with dark grip tape on top.
   const deck = ([z, hw]: readonly [number, number]): V[] => {
-    const t = M.deckY + 0.02, b = M.deckY - 0.025, mid = M.deckY;
+    const t = M.deckY + 0.02, b = M.deckY - S.thick, mid = M.deckY;
     return [[-hw, t, z], [hw, t, z], [hw + 0.012, mid, z], [hw, b, z], [-hw, b, z], [-hw - 0.012, mid, z]];
   };
-  const deckZ: [number, number][] = [[0.37, 0.05], [0.31, 0.075], [-0.3, 0.075], [-0.37, 0.055]];
+  const deckZ: [number, number][] = [[ahead, half - 0.025], [ahead - 0.06, half], [behind + 0.07, half], [behind, half - 0.02]];
   f.loft(deckZ.map(deck), (_i, j) => (j === 0 ? DARK : col), { caps: true });
-  f.rod([0, M.deckY, 0.3], axis(0.17), 0.03, col, 6, true); // neck up to the steering tube
-  f.rod(axis(0.16), axis(0.5), 0.027, col, 8);
-  f.rod(axis(0.49), axis(0.54), 0.033, DARK, 8, true); // folding clamp
-  f.rod(axis(0.5), top, 0.019, METAL, 8);
-  for (const s of [-1, 1]) f.rod(shift(hubF, s * 0.03), shift(axis(0.17), s * 0.028), 0.012, METAL);
-  f.rod(shift(axis(0.17), -0.04), shift(axis(0.17), 0.04), 0.016, METAL, 6, true);
+  const crown = Math.max(0.17, (R + tube + 0.05) / M.barY); // the fork closes over the tire
+  f.rod([0, M.deckY, ahead - 0.07], axis(crown), 0.03 * k, col, 6, true); // neck up to the steering tube
+  f.rod(axis(crown - 0.01), axis(0.5), 0.027 * k, col, 8);
+  f.rod(axis(0.49), axis(0.54), 0.033 * k, DARK, 8, true); // folding clamp
+  f.rod(axis(0.5), top, 0.019 * k, METAL, 8);
+  for (const s of [-1, 1]) f.rod(shift(hubF, s * (tube + 0.008)), shift(axis(crown), s * (tube + 0.006)), 0.012 * k, METAL);
+  f.rod(shift(axis(crown), -tube - 0.018), shift(axis(crown), tube + 0.018), 0.016 * k, METAL, 6, true);
+  for (const s of [-1, 1]) if (hubR[2] < behind - 0.06) f.rod([s * (tube + 0.01), M.deckY, behind + 0.05], shift(hubR, s * (tube + 0.01)), 0.012 * k, model === "trailScooter" ? DARK : METAL); // arms back to the rear axle
   // T bar, grips, a brake lever and a round headlight on the stem.
-  f.rod([-0.26, M.barY, M.barZ], [0.26, M.barY, M.barZ], 0.013, METAL);
-  for (const s of [-1, 1]) f.rod([s * 0.17, M.barY, M.barZ], [s * 0.27, M.barY, M.barZ], 0.02, DARK, 6, true);
-  f.rod([0.13, M.barY, M.barZ + 0.01], [0.22, M.barY - 0.01, M.barZ + 0.06], 0.006, METAL, 4);
-  const lamp = add(axis(0.78), [0, 0, 0.02]);
-  f.rod(lamp, add(lamp, [0, 0, 0.05]), 0.035, col, 8, true);
-  f.rod(add(lamp, [0, 0, 0.05]), add(lamp, [0, 0, 0.056]), 0.028, LAMP, 8, true);
+  f.rod([0.01 - S.bar, M.barY, M.barZ], [S.bar - 0.01, M.barY, M.barZ], 0.013, METAL);
+  for (const s of [-1, 1]) f.rod([s * (S.bar - 0.1), M.barY, M.barZ], [s * S.bar, M.barY, M.barZ], 0.02, DARK, 6, true);
+  if (S.lamps.length) f.rod([S.bar - 0.14, M.barY, M.barZ + 0.01], [S.bar - 0.05, M.barY - 0.01, M.barZ + 0.06], 0.006, METAL, 4); // the kick scooter's brake is its rear fender
+  for (const x of S.lamps) {
+    const lamp = add(axis(0.78), [x, 0, 0.02 * k]);
+    f.rod(lamp, add(lamp, [0, 0, 0.05]), 0.035 * k, col, 8, true);
+    f.rod(add(lamp, [0, 0, 0.05]), add(lamp, [0, 0, 0.056]), 0.028 * k, LAMP, 8, true);
+  }
   // Fenders, the rear one doubling as the foot brake, with a tail light.
-  f.arc(hubF, R + 0.025, -20, 75, 5, 0.03, 0.008, col);
-  f.arc(hubR, R + 0.025, -100, 55, 7, 0.045, 0.01, col);
-  f.box([0, R + 0.025, M.rearZ - R - 0.03], 0.05, 0.025, 0.012, TAIL);
+  if (S.lamps.length) f.arc(hubF, R + 0.025, -20, 75, 5, tube + 0.008, 0.008, col);
+  f.arc(hubR, R + 0.025, S.lamps.length ? -100 : -60, 55, 7, tube + 0.023, 0.01, S.lamps.length ? col : METAL);
+  if (S.lamps.length) f.box([0, R + 0.025, M.rearZ - R - 0.03], 0.05, 0.025, 0.012, TAIL);
   // Wheel: fat rubber tire around a solid hub disc.
-  w.lathe([0, 0, 0], [...tireArc(R, 0.022), [R - 0.05, 0.014], [0, 0.014], [0, -0.014], [R - 0.05, -0.014]], 14, tirePaint);
+  const rim = R - tube * 2 - 0.006, hub = tube * 0.64;
+  w.lathe([0, 0, 0], [...tireArc(R, tube), [rim, hub], [0, hub], [0, -hub], [rim, -hub]], 14, tirePaint);
 }
 export type CarKind = keyof typeof T.models;
 type Keys = readonly (readonly [number, number])[];

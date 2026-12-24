@@ -6,7 +6,7 @@ import type { System } from "../core/game";
 import type { EventBus } from "../core/events";
 import type { Input } from "../core/input";
 import { buildRide, type RideRig, turnPedals } from "../world/vehicleMeshes";
-import { BIKES, hillPitch, kindOf, type RideKind as Kind, type RideModel } from "../player/rideFit";
+import { BIKES, hillPitch, isBike, kindOf, type RideKind as Kind, type RideModel, SCOOTERS, SPECS } from "../player/rideFit";
 import { wheelSpin } from "../player/avatarAnim";
 import type { Walker } from "../player/walker";
 import type { Car, Traffic } from "./traffic";
@@ -14,7 +14,7 @@ import type { Rack } from "../world/streetProps";
 
 const R = CONFIG.rides;
 const T = CONFIG.traffic;
-const NAMES: Record<RideModel, string> = { scooter: "scooter", bike: "bike", roadBike: "road bike", mountainBike: "mountain bike", cruiser: "cruiser", bmx: "BMX", onewheel: "onewheel" };
+const NAMES: Record<RideModel, string> = { scooter: "electric scooter", kickScooter: "kick scooter", trailScooter: "off-road scooter", bike: "bike", roadBike: "road bike", mountainBike: "mountain bike", cruiser: "cruiser", bmx: "BMX", onewheel: "onewheel" };
 
 /** A ride put down for the hotbar's drop-in animation: where it rests, and the node to animate. */
 export interface Staged { root: TransformNode; x: number; y: number; z: number; yaw: number }
@@ -38,7 +38,7 @@ export class Rides implements System {
   private stolen = new Map<RideModel, Ride>(); // a spare of each model, put under the player when they take someone's ride
   /** The crowd's riders: the nearest within range, and throwing one off. */
   riders: { near: (x: number, z: number, range: number, y?: number) => { i: number; model: RideModel; x: number; z: number; yaw: number } | null; unseat: (i: number) => void } | null = null;
-  private own = new Map<Kind, Ride>(); // your own rides: the bike, and the others made the first time the hotbar asks for one
+  private own = new Map<RideModel, Ride>(); // your own rides: the bike, and the others made the first time the hotbar asks for one
   private stagedRide: Ride | null = null; // a ride the hotbar has put down and is about to board
   private stagedCar: Car | null = null;
 
@@ -50,15 +50,15 @@ export class Rides implements System {
     }
     for (const { x, z, yaw } of R.onewheels) if (free(x, z, heightAt(x, z))) this.park("onewheel", x, z, heightAt(x, z), yaw);
     const every = isLite(scene) ? CONFIG.lite.rackEvery : 1;
-    let bikes = 0;
-    racks.forEach((rack, i) => { // one ride beside each rack, scooters between bikes of every model in turn
+    let bikes = 0, scooters = 0;
+    racks.forEach((rack, i) => { // one ride beside each rack, scooters between bikes, every model of each in turn
       if (i % every) return;
       const spot = [R.rackOffset, -R.rackOffset]
         .map((d) => ({ x: rack.x + Math.cos(rack.yaw) * d, z: rack.z - Math.sin(rack.yaw) * d }))
         .find((q) => free(q.x, q.z, heightAt(q.x, q.z)));
       if (!spot) return; // a tree or wall on both sides
       const { x, z } = spot;
-      this.park(i % 2 ? "scooter" : BIKES[bikes++ % BIKES.length]!, x, z, rack.y ?? heightAt(x, z), rack.yaw);
+      this.park(i % 2 ? SCOOTERS[scooters++ % SCOOTERS.length]! : BIKES[bikes++ % BIKES.length]!, x, z, rack.y ?? heightAt(x, z), rack.yaw);
     });
     this.mine = this.park("bike", 0, 0, 0, 0); // your own bike, summoned with B
     this.own.set("bike", this.mine);
@@ -126,13 +126,40 @@ export class Rides implements System {
   /** What the player is on right now, for the hotbar. */
   get rideKind(): Kind | "car" | null { return this.car ? "car" : this.current ? kindOf(this.current.model) : null; }
 
+  /** Which bike or scooter that is, null in a car or on foot. */
+  get model(): RideModel | null { return this.car ? null : this.current?.model ?? null; }
+
+  /** Hotbar: another bike or scooter under the player on the move. Your own old one is put away, one you found stays where it is. False when it cannot be done. */
+  swap(model: RideModel): boolean {
+    const w = this.walker, old = this.current, p = w.pose;
+    if (!old || old.model === model || w.airborne || this.stagedRide) return false;
+    const ride = this.ownRide(model);
+    old.root.rotation.z = 0;
+    if (old.wheels[0]) old.wheels[0].rotation.y = 0;
+    if ([...this.own.values()].includes(old)) this.hide(old); else this.setFrozen(old, true);
+    Object.assign(ride, { x: p.x, y: p.y, z: p.z, spawned: true });
+    ride.root.scaling.setAll(1);
+    ride.root.setEnabled(true);
+    this.current = ride;
+    this.setFrozen(ride, false);
+    this.place(ride, p.yaw);
+    w.swapRide(SPECS[model], model);
+    return true;
+  }
+
+  /** Your own ride of this model, made the first time. Your own bike is the one B calls, whichever you picked last. */
+  private ownRide(model: RideModel): Ride {
+    let ride = this.own.get(model);
+    if (!ride) this.own.set(model, (ride = this.park(model, 0, 0, 0, 0)));
+    if (isBike(model)) this.mine = ride;
+    return ride;
+  }
+
   /** Hotbar, step 1 of getting a ride: put your own bike or scooter on the ground just ahead of you, parked, so it can drop in. Null if it cannot be done. */
-  stage(kind: Kind): Staged | null {
+  stage(model: RideModel): Staged | null {
     const w = this.walker, p = w.pose, d = R.callDistance;
     if (this.stagedRide || this.stagedCar || this.driving) return null;
-    let ride = this.own.get(kind);
-    if (ride && ride === this.current) return null;
-    if (!ride) this.own.set(kind, (ride = this.park(kind, 0, 0, 0, 0)));
+    const ride = this.ownRide(model);
     const x = p.x + Math.sin(p.yaw) * d, z = p.z + Math.cos(p.yaw) * d;
     Object.assign(ride, { x, z, y: this.heightAt(x, z), spawned: true });
     ride.root.setEnabled(true);
@@ -162,7 +189,7 @@ export class Rides implements System {
     this.current = ride!;
     this.setFrozen(ride!, false);
     this.place(ride!, p.yaw);
-    w.mount(CONFIG[kindOf(ride!.model)], ride!.model);
+    w.mount(SPECS[ride!.model], ride!.model);
     return true;
   }
 
@@ -229,7 +256,7 @@ export class Rides implements System {
     this.current = ride;
     this.setFrozen(ride, false);
     this.place(ride, r.yaw);
-    w.mount(CONFIG[kindOf(r.model)], r.model);
+    w.mount(SPECS[r.model], r.model);
     return true;
   }
 
@@ -341,7 +368,7 @@ export class Rides implements System {
       this.setFrozen(best, false);
       best.x = p.x; // so the first frame of riding does not spin the wheels by the walk to the ride
       best.z = p.z;
-      w.mount(CONFIG[kindOf(best.model)], best.model);
+      w.mount(SPECS[best.model], best.model);
       return;
     }
     if (this.hijackRider()) return;

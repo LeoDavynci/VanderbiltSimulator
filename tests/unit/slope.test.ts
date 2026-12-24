@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { rideSpeed } from "../../src/player/moves";
+import { kickOn, kickStep, onSoftGround, rideSpeed } from "../../src/player/moves";
+import { SPECS } from "../../src/player/rideFit";
 import { carAt, carStep, type CarInput, type CarState } from "../../src/vehicles/carPhysics";
 import { climbPull, gradeAlong, hillPull, wheelY } from "../../src/vehicles/slope";
 
@@ -53,10 +54,14 @@ describe("hills", () => {
   });
 
   it("lets every ride pull away uphill after rolling back a little, on the steepest hill there is", () => {
-    for (const spec of [CONFIG.bike, CONFIG.scooter, CONFIG.onewheel]) {
-      let v = -0.01;
-      for (let i = 0; i < 120; i++) v = rideSpeed(v, 1, spec, 1 / 60) - CONFIG.hills.climbCap / 60;
-      expect(v).toBeGreaterThan(0.5);
+    for (const soft of [0, 1]) for (const [model, base] of Object.entries(SPECS)) {
+      let v = -0.01, phase = 0;
+      for (let i = 0; i < 144; i++) { // 2.4 s, three whole kicks
+        const spec = onSoftGround(base, soft, CONFIG.softGround.drag, v);
+        if (spec.kick) phase = kickStep(phase, true, 1 / 60, spec.kick.sec);
+        v = rideSpeed(v, spec.kick ? +kickOn(phase, spec.kick) : 1, spec, 1 / 60) - (CONFIG.hills.climbCap * (spec.climb ?? 1)) / 60;
+      }
+      expect(v, `${model} ${soft}`).toBeGreaterThan(0.5);
     }
   });
 

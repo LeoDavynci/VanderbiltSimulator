@@ -29,10 +29,10 @@ import { airAfter, airFall, airHop, airNew, landKeep, movingPitch } from "../veh
 import { rampContact } from "../vehicles/ramps";
 import { canStartSlide, slideStep, type SlopeNormal } from "./slide";
 import { classifyLedge, vaultPos } from "./mantle";
-import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
+import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, hangFeetY, kickOn, kickStep, landSpin, onSoftGround, slideSpeed, tick, wallRight } from "./moves";
 import { SquirrelRig } from "../world/squirrelMesh";
 import { climbHeight, leap, scurry } from "./squirrelMoves";
-import { BIKES, hillPitch, isBike, kindOf, type RideKind, type RideModel } from "./rideFit";
+import { BIKES, hillPitch, isBike, isScooter, kindOf, type RideKind, type RideModel, SCOOTERS } from "./rideFit";
 import { climbPull, gradeAlong, hillPull, wheelY } from "../vehicles/slope";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
 import { dollyScale, SpeedFov, stateFovExtra, swingCamRollRad, swingPullBack, widenedFov } from "./speedFov";
@@ -687,7 +687,7 @@ export class Walker implements System {
     g.idleT = hs < A.idleBelow && this.grounded && !this.ride && this.punchT === 0 ? g.idleT + dt : 0;
     if (this.grounded && !this.wasGrounded) { g.landT = 0; g.landVy = g.airVy; } else g.landT += dt;
     if (!this.grounded) g.airVy = this.vy;
-    if (this.ride) this.crank = (this.crank + (this.rideV * dt / CONFIG.rideModel.bike.metersPerCrank) * Math.PI * 2) % (Math.PI * 2);
+    if (this.ride && !this.ride.kick) this.crank = (this.crank + (this.rideV * dt / CONFIG.rideModel.bike.metersPerCrank) * Math.PI * 2) % (Math.PI * 2);
     this.time += dt;
     this.zipPoseT = this.grounded || this.gliding || this.mode !== "walk" ? 0 : tick(this.zipPoseT, dt); // superman until we land, grab a ledge or open the glider
     this.zipFlyT += dt;
@@ -754,7 +754,7 @@ export class Walker implements System {
         ?? hillPitch(this.body.position.x, this.body.position.z, this.avatarYaw, car ? CONFIG.traffic.axle : rm.frontZ, car ? -CONFIG.traffic.axle : rm.rearZ, this.rideHeightAt) + (this.ride.tip ?? 0) * (+this.input.held("KeyW") - +this.input.held("KeyS"));
       this.ridePitch += (want - this.ridePitch) * (1 - Math.exp(-CONFIG.airtime.pitchRate * dt));
     }
-    this.avatar.root.rotation.x = this.ride && (!this.ride.seated || this.carRider) ? this.ridePitch : 0;
+    this.avatar.root.rotation.x = this.ride && (!this.ride.seated || this.carRider) ? this.pitchOfRide : 0;
     this.avatar.root.rotation.z += this.lean; // rolls about the ground, with the ride under it, on top of the pose's turn bank
   }
 
@@ -1363,7 +1363,8 @@ export class Walker implements System {
     if (hit <= 0) return;
     this.landSpeed = hit; this.landAt = this.simT;
     Object.assign(this.landing, { n: this.landing.n + 1, x: p.x, y: this.feetY(), z: p.z, speed: hit });
-    this.rideV *= landKeep(hit);
+    if (this.ride?.airTurn) this.rideV = landSpin(this.rideV, this.heading - Math.atan2(this.vx, this.vz) + (this.rideV < 0 ? Math.PI : 0)); // off a spin it rolls the way it was flying
+    this.rideV *= 1 - (1 - landKeep(hit)) * (this.ride?.land ?? 1);
     if (this.carS) this.carS = { ...this.carS, vLong: this.carS.vLong * landKeep(hit), vLat: this.carS.vLat * landKeep(hit) };
   }
 
@@ -1371,7 +1372,11 @@ export class Walker implements System {
   get airborne(): boolean { return this.ride !== null && this.air.airborne; }
   get squat(): number { return landDip(this.simT - this.landAt, this.landSpeed) * CONFIG.airtime.squat; }
   /** The ride's nose angle: along the ground on its wheels, along the flight path in the air. */
-  get pitchOfRide(): number { return this.ridePitch; }
+  get pitchOfRide(): number {
+    const r = this.ride, [a, b] = CONFIG.softGround.rattleHz;
+    if (!r?.rattle || this.air.airborne || this.reduceMotion) return this.ridePitch;
+    return this.ridePitch + r.rattle * this.soft * Math.min(1, Math.abs(this.rideV) / r.maxSpeed) * Math.sin(this.time * a * 2 * Math.PI) * Math.cos(this.time * b); // a big scooter shakes on rough ground
+  }
 
   /** Put the player on solid ground at (x, feetY, z) with no momentum. */
   rescue(x: number, feetY: number, z: number): void {
@@ -1517,6 +1522,7 @@ export class Walker implements System {
     this.stand();
     this.ride = spec;
     this.rideModel = model;
+    this.crank = 0;
     this.heading = this.yaw;
     this.air = airNew();
     this.ridePitch = 0;
@@ -1528,6 +1534,14 @@ export class Walker implements System {
     this.slideT = 0;
     this.lastX = this.body.position.x;
     this.lastZ = this.body.position.z;
+  }
+
+  /** Another bike or scooter under the player, rolling on as they were. */
+  swapRide(spec: RideSpec, model: RideModel): void {
+    this.ride = spec;
+    this.rideModel = model;
+    this.crank = 0;
+    this.mountedAction = undefined;
   }
 
   dismount(): void {
@@ -1559,8 +1573,8 @@ export class Walker implements System {
       yaw: this.heliYaw ?? this.avatarYaw, speed: this.mode === "walk" ? (r ? this.rideV : Math.hypot(this.vx, this.vz)) : 0, vy: this.vy,
       grounded: this.grounded, slide: this.slideT > 0, glide: this.gliding && !this.swinging, squirrel: !!this.squirrel,
       ...(this.squirrel ? { squirrelBuild: this.squirrelBuild, climb: !!this.trunk } : {}),
-      ride: r === null || this.seatFollow ? 0 : r === CONFIG.bike ? 2 : r === CONFIG.car ? 3 : r === CONFIG.onewheel ? 4 : 1, // a passenger is drawn by the others on the driver's ride, not on a ride of their own
-      ...(r === CONFIG.bike && !this.seatFollow && isBike(this.rideModel) ? { bikeModel: BIKES.indexOf(this.rideModel) } : {}),
+      ride: r === null || this.seatFollow ? 0 : r === CONFIG.car ? 3 : isBike(this.rideModel) ? 2 : this.rideModel === "onewheel" ? 4 : 1, // a passenger is drawn by the others on the driver's ride, not on a ride of their own
+      ...(r && r !== CONFIG.car && !this.seatFollow ? { model: isBike(this.rideModel) ? BIKES.indexOf(this.rideModel) : isScooter(this.rideModel) ? SCOOTERS.indexOf(this.rideModel) : 0 } : {}),
       seatHeight: this.furniture?.seat.height, emote: this.emote?.kind, mountedStrike: this.mountedAction?.kind,
       down: this.ko >= 0, punch: this.punchT > 0,
       web: this.webMode ? { mode: this.webMode, hand: this.webHand, tilt: this.webTilt, ax: this.swingHit.x, ay: this.swingHit.y, az: this.swingHit.z,
@@ -1684,6 +1698,19 @@ export class Walker implements System {
     return hillPull(gradeAlong(this.rideHeightAt, p.x, p.z, yaw, half));
   }
 
+  /** Whether (x, z) is grass or dirt rather than anything laid or built. */
+  softAt: (x: number, z: number) => boolean = () => false;
+  private soft = 0; // how soft the ground under the ride is, 0 pavement to 1 grass
+  private softT = 0;
+
+  private feelGround(dt: number): void {
+    const G = CONFIG.softGround, p = this.body.position;
+    if (this.air.airborne || (this.softT -= dt) > 0) return;
+    this.softT = G.everySec;
+    const grass = Math.abs(this.feetY() - this.rideHeightAt(p.x, p.z)) < G.deckM && this.softAt(p.x, p.z);
+    this.soft = Math.max(+grass, G.snow * Math.min(1, Math.max(0, this.snowCover())));
+  }
+
   /** Road or grass grip under (x, z), lowered by snow on the ground. */
   private surfaceGrip(x: number, z: number): number {
     const G = CONFIG.carPhysics.surface, base = this.paved(x, z) === -Infinity ? G.grass : G.road;
@@ -1700,13 +1727,17 @@ export class Walker implements System {
     this.steer += (key - this.steer) * (1 - Math.exp(-(r.carve ?? CONFIG.rides.steerRate) * dt));
     this.lean = r.seated ? 0 : -this.steer * (r.leanAngle ?? CONFIG.rides.leanAngle) * Math.max(0, Math.min(this.rideV / 3, 1)); // upright when standing still
     const flying = this.air.airborne;
-    const turned = rideTurn(this.rideV, r.carve ? this.steer : key, r, dt);
+    const turned = rideTurn(this.rideV, r.carve ? this.steer : key, r, dt) * (flying ? r.airTurn ?? 1 : 1);
     this.heading += turned;
     if (this.firstPerson) this.yaw += turned; // seen from the seat the view turns with the ride; in third person only the mouse moves it
     if (!flying) { // in the air the path is set: the bars still turn, and it lands going where it points
       const drive = +i.held("KeyW") - +i.held("KeyS"), top = r.maxSpeed * CONFIG.hills.rideTop;
-      const hill = climbPull(this.hillAt(this.heading, CONFIG.rideModel.bike.frontZ), drive);
-      this.rideV = Math.max(-top, Math.min(top, (rideSpeed(this.rideV, drive, r, dt) + hill * dt) * this.fordKeep(dt)));
+      this.feelGround(dt);
+      const spec = onSoftGround(r, this.soft, CONFIG.softGround.drag, this.rideV);
+      if (r.kick) this.crank = kickStep(this.crank, drive > 0 && this.rideV < spec.maxSpeed * 0.97, dt, r.kick.sec); // at top speed it rolls until it needs another push
+      const push = r.kick && drive > 0 ? +kickOn(this.crank, r.kick) : drive;
+      const pull = climbPull(this.hillAt(this.heading, CONFIG.rideModel.bike.frontZ), drive), hill = pull * drive < 0 ? pull * (r.climb ?? 1) : pull;
+      this.rideV = Math.max(-top, Math.min(top, (rideSpeed(this.rideV, push, spec, dt) + hill * dt) * this.fordKeep(dt)));
       this.vx = Math.sin(this.heading) * this.rideV;
       this.vz = Math.cos(this.heading) * this.rideV;
     }

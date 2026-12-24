@@ -33,8 +33,9 @@ export function hintsFor(c: HintCtx, label: (code: string) => string): Hint[] {
   if (c.squirrel) return [...SQUIRREL];
   if (c.seated) return [["E", "Get off"], ["Mouse", "Look around"]];
   if (c.ride === 3) return [["W S", "Gas, brake"], ["A D", "Steer"], ["Space", "Drift"], ["N", "Honk"], ["E", "Get out"], ["K", "Reset if stuck"]];
-  if (c.ride === 4) return [["W S", "Lean forward, back"], ["A D", "Lean to carve"], ["Space", "Hop"], ["E", "Step off"], ["K", "Reset if stuck"]];
-  if (c.ride) return [["W S", "Speed up, brake"], ["A D", "Steer"], ["Space", "Hop"], ["Left click", "Slap to the side"], ["Right click", "Kick to the side"], ["E", "Get off"], ["K", "Reset if stuck"]];
+  const type: Hint = [`Hold ${c.ride === 2 ? 2 : 5}`, "Scroll to change type"];
+  if (c.ride === 4) return [["W S", "Lean forward, back"], ["A D", "Lean to carve"], ["Space", "Hop"], ["E", "Step off"], type, ["K", "Reset if stuck"]];
+  if (c.ride) return [["W S", "Speed up, brake"], ["A D", "Steer"], ["Space", "Hop"], ["Left click", "Slap to the side"], ["Right click", "Kick to the side"], ["E", "Get off"], type, ["K", "Reset if stuck"]];
   if (c.lawn === "playing") return [["Click / F", "Hit, hold to serve"], [label(CONFIG.lawnGames.overKey), "Send it over"], ["Space", "Jump, click to spike"], ["A D", "Aim, holding as you hit"], ["Mouse", "Look or aim yourself"], ["Shift", "Run"], [label(CONFIG.lawnGames.leaveKey), "Leave the match"], [label(CONFIG.lawnGames.key), "Call the game off"]];
   if (c.spike) return [["Click / F", "Hit, hold to serve"], [label(CONFIG.spikeball.nowKey), "Smash it right away"], ["Space", "Jump, higher hits harder"], ["A D", "Aim, holding as you hit"], ["Mouse", "Look or aim yourself"], ["Shift", "Run"], [label(CONFIG.spikeball.leaveKey), "Leave the game"]];
   if (c.flying) return [["Space", "Up"], ["C", "Down"], ["Space x2", "Stop flying"], ["K", "Reset if stuck"]];

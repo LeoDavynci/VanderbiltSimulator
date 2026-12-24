@@ -8,7 +8,7 @@ import { cleanAgo, cleanSport, type SportEvent } from "./sports";
 import { RACE_MAX_SEC, RACE_MIN_SEC, type RaceTime } from "./race";
 import { MOUNTED_KICK, MOUNTED_STRIKES, type MountedStrike } from "../player/mountedStrike";
 import { EMOTES, type Emote } from "../player/emotes";
-import { BIKES } from "../player/rideFit";
+import { BIKES, SCOOTERS } from "../player/rideFit";
 import { WEATHER_KINDS, type WeatherKind } from "../world/weatherKinds";
 import { heliIndex, type HeliPose, type HeliState } from "./heli";
 // Wire format shared by the game and the multiplayer server. No engine imports. Units are meters and seconds.
@@ -26,7 +26,8 @@ const ACTION_BYTES = 2; // seat height in centimeters, then an animation code (z
 const FIRST_EMOTES = 4;
 const SQUIRREL_ACTION = FIRST_EMOTES + MOUNTED_STRIKES.length, SQUIRREL_CODES = 64;
 const FSAE_ACTION = SQUIRREL_ACTION + SQUIRREL_CODES; // a car pose whose car is the one Formula SAE car
-const BIKE_ACTION = 240; // a bike other than the city bike: this plus its place in BIKES (src/player/rideFit.ts). At the top, so new emotes do not reach it for a long time
+const MODEL_ACTION = 240; // a bike other than the city bike, or a scooter other than the electric one: this plus its place in BIKES or SCOOTERS (src/player/rideFit.ts), as the ride bits say.
+// At the top, so new emotes do not reach it for a long time
 const emoteAction = (i: number): number => (i < FIRST_EMOTES ? i : FSAE_ACTION + 1 + i - FIRST_EMOTES);
 const emoteOf = (action: number): Emote | undefined =>
   action < FIRST_EMOTES ? EMOTES[action] : action > FSAE_ACTION ? EMOTES[FIRST_EMOTES + action - FSAE_ACTION - 1] : undefined;
@@ -49,7 +50,7 @@ export interface NetPose {
   skid?: NetSkid; // in a car: which axles are sliding, for skid marks and smoke
   squirrelBuild?: number; // playing as a squirrel: which build (SQUIRREL_BUILDS index)
   climb?: boolean; // a squirrel clinging to a trunk or wall
-  bikeModel?: number; // on a bike: which one (BIKES index), absent for the city bike
+  model?: number; // on a bike or scooter: which one (BIKES or SCOOTERS index), absent for the first
   fsae?: boolean; // in a car, and it is the FSAE car
   drone?: NetDrone; // flying a drone: where it is. The pose above is the pilot's parked body
 }
@@ -83,13 +84,13 @@ export function encodePose(p: NetPose): ArrayBuffer {
   const roll = p.roll ?? null, d = p.drone, drone = !p.web && roll === null && d && [d.x, d.y, d.z, d.yaw].every(Number.isFinite) ? d : null;
   const base = p.web || roll !== null || drone ? WEB_BYTES : POSE_BYTES;
   const squirrel = p.squirrel && p.squirrelBuild !== undefined ? clamp(Math.round(p.squirrelBuild), 0, SQUIRREL_CODES / 2 - 1) * 2 + +!!p.climb : -1;
-  const fsae = p.ride === 3 && !!p.fsae, bike = p.ride === 2 ? p.bikeModel ?? 0 : 0;
-  const b = new DataView(new ArrayBuffer(base + (p.seatHeight || p.emote || p.mountedStrike || squirrel >= 0 || fsae || bike ? ACTION_BYTES : 0)));
+  const fsae = p.ride === 3 && !!p.fsae, model = p.ride === 1 || p.ride === 2 ? p.model ?? 0 : 0;
+  const b = new DataView(new ArrayBuffer(base + (p.seatHeight || p.emote || p.mountedStrike || squirrel >= 0 || fsae || model ? ACTION_BYTES : 0)));
   if (p.seatHeight) b.setUint8(base, Math.round(clamp(p.seatHeight * 100, 1, 255)));
   if (squirrel >= 0) b.setUint8(base + 1, SQUIRREL_ACTION + squirrel + 1);
   else if (fsae) b.setUint8(base + 1, FSAE_ACTION + 1);
   else if (p.mountedStrike) b.setUint8(base + 1, FIRST_EMOTES + MOUNTED_STRIKES.indexOf(p.mountedStrike) + 1);
-  else if (bike) b.setUint8(base + 1, BIKE_ACTION + bike + 1); // a strike takes the byte for a moment: receivers keep the bike they last saw
+  else if (model) b.setUint8(base + 1, MODEL_ACTION + model + 1); // a strike takes the byte for a moment: receivers keep the one they last saw
   else if (p.emote) b.setUint8(base + 1, emoteAction(EMOTES.indexOf(p.emote)) + 1);
   if (base === WEB_BYTES) {
     const w = p.web, extra = roll !== null ? roll | 4 : w?.zip ? ZIP_BITS[w.zip] : 0;
@@ -135,7 +136,8 @@ function readPose(b: DataView, at: number): NetPose | null {
     const sq = action - SQUIRREL_ACTION;
     if (p.squirrel && sq >= 0 && sq < SQUIRREL_CODES) { p.squirrelBuild = sq >> 1; p.climb = !!(sq & 1); }
     if (p.ride === 3 && action === FSAE_ACTION) p.fsae = true;
-    if (p.ride === 2 && action > BIKE_ACTION && action < BIKE_ACTION + BIKES.length) p.bikeModel = action - BIKE_ACTION;
+    const models = p.ride === 1 ? SCOOTERS.length : p.ride === 2 ? BIKES.length : 0;
+    if (action > MODEL_ACTION && action < MODEL_ACTION + models) p.model = action - MODEL_ACTION;
   }
   if (base === WEB_BYTES) {
     const w = b.getUint8(at + 20), mode = w & 3, rolling = !!(w & 64), low = (w >> 4) & 3;
