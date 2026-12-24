@@ -1,4 +1,4 @@
-// Frisbee catch: a random number of people throw a disc round a circle on the grass, and E in the ring joins them. The throw, the arm and the panel are disc golf's
+// Frisbee catch on one lawn: a random number of people throw a disc round a circle on the grass, and E in the ring joins them. The throw, the arm and the panel are disc golf's
 // (src/player/discControl.ts, src/player/discArm.ts), the flight src/sim/discPhysics.ts, who goes where src/sim/frisbeeCatch.ts. Local only: other players do not see it.
 import type { Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
@@ -19,9 +19,9 @@ import type { Circle } from "../props/colliders";
 import { FrisbeePal } from "../props/frisbeePal";
 import { GolfDisc } from "../props/golfDisc";
 import { deflect, stepDisc, throwDisc, type Disc, type DiscWorld } from "../sim/discPhysics";
-import { comesDown, courseOf, meeting, nextOne, passing, places, tossTo, type Passing, type Spot } from "../sim/frisbeeCatch";
+import { comesDown, courseOf, meeting, nextOne, passing, places, ringOf, tossTo, type Meeting, type Passing, type Spot } from "../sim/frisbeeCatch";
 
-const C = CONFIG.frisbeeCatch, K = CONFIG.discGolf, RING = CONFIG.sportSpots.frisbee, R = C.reach;
+const C = CONFIG.frisbeeCatch, K = CONFIG.discGolf, RING_R = CONFIG.sportSpots.frisbee.ring.radius, R = C.reach, D = C.dive;
 /** The player's number. The others count from 0. */
 const ME = -1;
 
@@ -48,7 +48,7 @@ export class FrisbeeCatch implements System {
   private airT = 0; // seconds since it was thrown
   private down = 0; // seconds since it touched the ground, 0 while it has not
   private chaser: number | null = null; // the friend who goes for it
-  private meet: Passing | null = null; // where they mean to catch it
+  private meet: Meeting | null = null; // where they mean to catch it, and how
   private dropAt: V3 | null = null; // where one for the player comes down
   private pickT = 0; // seconds a hand has been going down for it
   private picker: number | null = null;
@@ -57,13 +57,15 @@ export class FrisbeeCatch implements System {
   private best = 0; // shortcut: of this visit only, put it in the save when there is a board for it
   private said = { title: "", tone: "" as "" | "good" | "bad", left: 0 };
   private prompted = false;
+  readonly ring: Spot;
   private readonly clock = new FixedStep(K.disc.hz, K.disc.maxSteps);
   private readonly shown: GolfDisc;
   private readonly world: DiscWorld;
   private readonly control: DiscControl;
   private readonly bodies: Circle[] = [];
 
-  constructor(private scene: Scene, private events: EventBus, private input: Input, private walker: Walker, private host: FrisbeeHost, private rnd: () => number = Math.random) {
+  constructor(readonly mid: Spot, private scene: Scene, private events: EventBus, private input: Input, private walker: Walker, private host: FrisbeeHost, private rnd: () => number = Math.random) {
+    this.ring = ringOf(mid);
     this.shown = new GolfDisc(scene);
     this.world = discWorld(host, new SolidProbe(() => walker.solidMeshes, CONFIG.basketball.ball.solidPad));
     this.control = new DiscControl(input, walker, this.shown, {
@@ -96,11 +98,11 @@ export class FrisbeeCatch implements System {
   private nearest(to: Spot): number { return this.pals.reduce((a, p, i) => (p.off(to) < this.pals[a]!.off(to) ? i : a), 0); }
 
   update(dt: number): void {
-    const w = this.walker, far = flat(w.pose, C.mid), free = this.host.allowed() && w.canPlayBall && !w.meteorAiming();
+    const w = this.walker, far = flat(w.pose, this.mid), free = this.host.allowed() && w.canPlayBall && !w.meteorAiming();
     if (!this.playing && (far > C.drawM * (this.count ? 1.2 : 1) || w.indoors)) { this.clear(); return; }
     if (!this.gather()) return;
     if (!this.playing) {
-      const here = free && !w.emoteKind && w.motion.grounded && !this.host.talking() && flat(w.pose, RING) <= RING.ring.radius;
+      const here = free && !w.emoteKind && w.motion.grounded && !this.host.talking() && flat(w.pose, this.ring) <= RING_R;
       this.prompt(here ? "Play frisbee" : "");
       if (here && this.input.pressed("KeyE")) this.start();
     } else {
@@ -125,8 +127,8 @@ export class FrisbeeCatch implements System {
   private gather(): boolean {
     if (!this.count) { const [a, b] = C.people; this.count = a + Math.floor(this.rnd() * (b - a + 1)); }
     if (this.pals.length === this.count) return true;
-    const home = places(this.count)[this.pals.length]!;
-    this.pals.push(new FrisbeePal(this.scene, botName(this.rnd, new Set(this.pals.map((p) => p.name)), false), home, this.host, this.rnd));
+    const home = places(this.mid, this.count)[this.pals.length]!;
+    this.pals.push(new FrisbeePal(this.scene, botName(this.rnd, new Set(this.pals.map((p) => p.name)), false), home, this.mid, this.host, this.rnd));
     if (this.pals.length < this.count) return false;
     this.pals[0]!.arm.take(this.pals[0]!.arm.held, true);
     this.has(0);
@@ -186,8 +188,9 @@ export class FrisbeeCatch implements System {
   }
 
   private choose(): void {
-    const [a, b] = C.holdSec, q = this.rnd() * Math.PI * 2, r = this.rnd() * C.toss.wild;
+    const [a, b] = C.holdSec, q = this.rnd() * Math.PI * 2;
     this.to = nextOne(this.holder!, this.count, this.playing ? ME : null, this.since, this.rnd);
+    const r = this.rnd() * (this.to !== ME && this.rnd() < C.toss.wideOdds ? C.toss.wide : C.toss.wild);
     this.wait = a + this.rnd() * (b - a);
     this.off = { x: Math.sin(q) * r, z: Math.cos(q) * r };
   }
@@ -216,7 +219,7 @@ export class FrisbeeCatch implements System {
     this.pals.forEach((q, i) => {
       if (who !== ME && i !== this.to) return;
       const m = meeting(this.course, q, this.host.floorAt);
-      if (m && m.cost < best) { best = m.cost; this.chaser = this.to = i; this.meet = m.at; }
+      if (m && m.cost < best) { best = m.cost; this.chaser = this.to = i; this.meet = m; }
     });
     if (best === Infinity) this.chase(who === ME ? this.nearest(this.course.at(-1)!) : this.to);
   }
@@ -234,7 +237,7 @@ export class FrisbeeCatch implements System {
     for (let n = this.clock.advance(dt); n > 0; n--) stepDisc(d, this.world, this.clock.h, ev);
     if (this.playing && this.to === ME && this.chaser === null && this.down > C.pick.mineSec) this.chase(this.nearest(d.p));
     // Up a tree, down a drain or half way to Peabody: it comes back by itself, as in disc golf.
-    if (this.down > C.pick.lostSec || this.airT > K.liveSec || flat(d.p, C.mid) > C.leaveM + 10) this.back(this.chaser ?? this.nearest(d.p));
+    if (this.down > C.pick.lostSec || this.airT > K.liveSec || flat(d.p, this.mid) > C.leaveM + 10) this.back(this.chaser ?? this.nearest(d.p));
   }
 
   /** The disc flies to someone's hand from wherever it is. */
@@ -269,10 +272,10 @@ export class FrisbeeCatch implements System {
 
   /** The hand of whoever a flying disc comes by goes out to it and closes on it. True when they have it, or it went through their fingers. */
   private tryCatch(who: number, feet: number, yaw: number, dt: number): boolean {
-    const d = this.disc, at = this.spot(who), arm = this.arm(who), c = passing(d.p, d.v, at, R.closeM), up = c.at.y - feet;
-    if (this.down || (who === this.from && this.airT < C.pick.regrabSec) || c.off > R.m + 0.3 || up < 0 || up > R.high + 0.3 || c.sec > R.sec || (c.sec === 0 && flat(d.p, at) > R.m)) return false;
-    arm.reachFor(this.grip(c.at, at, yaw));
-    if (c.sec > dt || flat(d.p, at) > R.m || up > R.high) return false;
+    const d = this.disc, me = this.spot(who), hands = who === ME ? null : this.pals[who]!.hands, at = hands ?? me, near = hands ? D.catchM : R.m, arm = this.arm(who), c = passing(d.p, d.v, at, hands ? 0.1 : R.closeM), up = c.at.y - feet;
+    if (this.down || (who === this.from && this.airT < C.pick.regrabSec) || c.off > near + 0.3 || (who !== ME && !hands && this.pals[who]!.down) || (hands && Math.abs(c.at.y - hands.y) > near + 0.2) || up < 0 || up > R.high + 0.3 || c.sec > R.sec || (c.sec === 0 && flat(d.p, at) > near)) return false;
+    arm.reachFor(this.grip(c.at, me, yaw));
+    if (c.sec > dt || flat(d.p, at) > near || up > R.high) return false;
     if (who !== ME && this.rnd() < C.fumble.odds) { // off the fingers
       const pace = Math.hypot(d.v.x, d.v.z) || 1;
       deflect(d, { x: -d.v.x / pace, y: 0, z: -d.v.z / pace, depth: 0 }, C.fumble.back);
@@ -281,7 +284,7 @@ export class FrisbeeCatch implements System {
       this.landed(this.name(who));
       return true;
     }
-    arm.grab(this.grip(d.p, at, yaw), d.turn, R.blendSec);
+    arm.grab(this.grip(d.p, me, yaw), d.turn, R.blendSec);
     this.streak++;
     this.best = Math.max(this.best, this.streak);
     this.say(who === ME ? "Caught it!" : `${this.name(who)} caught it`, "good");
@@ -320,8 +323,12 @@ export class FrisbeeCatch implements System {
     arm.reachFor(null);
     if (this.holder === i) this.throwing(p, dt);
     else if (this.holder === null && this.chaser === i) {
-      if (this.meet && !this.down) {
-        const m = this.meet, before = this.course[Math.max(0, this.course.indexOf(m) - 1)]!, pace = flat(m, before) || 1, x = (m.x - before.x) / pace, z = (m.z - before.z) / pace;
+      if (this.meet?.dive && !this.down) { // flat out for it, and headlong at the last moment
+        const m = this.meet.at, left = m.t - this.airT;
+        if (this.airT > C.reactSec) p.go(m, C.run, p.toward(m), dt); else p.face(p.toward(d.p));
+        if (!p.down && left <= D.sec && p.off(m) > R.m * 0.8) p.dive(m, m.y - this.host.floorAt(m.x, m.z), Math.max(0.2, left));
+      } else if (this.meet && !this.down) {
+        const m = this.meet.at, before = this.course[Math.max(0, this.course.indexOf(m) - 1)]!, pace = flat(m, before) || 1, x = (m.x - before.x) / pace, z = (m.z - before.z) / pace;
         // A step back along its way and a little to the left of it, so it comes to the right hand.
         if (this.airT > C.reactSec) p.go({ x: m.x + x * R.ahead + z * R.side, z: m.z + z * R.ahead - x * R.side }, C.run, p.toward(d.p), dt); else p.face(p.toward(d.p));
         const left = m.t - this.airT, high = m.y - p.floor - R.hopFrom;
@@ -330,9 +337,9 @@ export class FrisbeeCatch implements System {
         const lands = this.down ? d.p : this.course.at(-1) ?? d.p, way = p.toward(lands);
         if (this.airT > C.reactSec && this.picker !== i) p.go(this.over(lands, way), C.run, way, dt); else p.face(p.toward(d.p));
       }
-      if (!this.tryCatch(i, p.floor, p.yaw, dt)) this.tryPick(i, p.floor, p.yaw, dt);
+      if (!this.tryCatch(i, p.floor, p.yaw, dt) && !p.down) this.tryPick(i, p.floor, p.yaw, dt);
     } else {
-      const look = p.toward(this.holder === null ? d.p : this.holder === i ? C.mid : this.spot(this.holder));
+      const look = p.toward(this.holder === null ? d.p : this.holder === i ? this.mid : this.spot(this.holder));
       p.go(p.home, C.walk, look, dt);
     }
     if (!p.update(dt)) return;

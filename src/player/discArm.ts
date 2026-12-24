@@ -25,6 +25,7 @@ export class DiscArm {
   line = { yaw: 0, pitch: 0 }; // where the throw is going
   held: Held = carry(false, 0, 0); // the disc in the hand, in the world
   body: DiscBody = { ...DISC_REST };
+  prone: Held | null = null; // where the disc is carried instead, in the frame, by someone flat out on the grass
   private wind = 0; // how far back the arm is, chasing the power
   private back: Held = this.held; // the disc when this state began, in the frame of the throw for one, else in the world
   private blendSec: number = P.blendSec;
@@ -79,11 +80,11 @@ export class DiscArm {
     this.frameYaw = swinging ? this.line.yaw : s.yaw;
     let want: DiscBody = { ...DISC_REST, nod: 0, grip: 1 }, rate: number = P.ease;
     this.hand = null;
-    const rest = carry(first, Math.sin(this.t * B.bobHz * Math.PI * 2) * P.bob * Math.min(1, 0.3 + speed / 3), s.pitch);
+    const rest = this.prone ?? carry(first, Math.sin(this.t * B.bobHz * Math.PI * 2) * P.bob * Math.min(1, 0.3 + speed / 3), s.pitch);
     if (this.state === "hold") {
       const h = this.blend(rest, this.blendSec);
       this.inHand(h);
-      if (!first) want = bent(want, h.at.y, 1);
+      if (!first && !this.prone) want = bent(want, h.at.y, 1);
     } else if (this.state === "wind") {
       this.wind += (this.power - this.wind) * (1 - Math.exp(-P.windRate * dt));
       this.inHand(this.blend(wound(this.wind, this.lean, aim, first), P.blendSec * 0.9));
@@ -105,7 +106,7 @@ export class DiscArm {
       else if (this.reachK > 0.01) {
         this.hand = this.sized(gripHand(this.reach, this.reachK));
         want = { ...want, grip: this.reachK * 0.3 }; // open until it is there
-        if (!first) want = bent(want, this.reach.at.y, this.reachK);
+        if (!first && !this.prone) want = bent(want, this.reach.at.y, this.reachK);
       }
     }
     this.body = easeDisc(this.body, want, dt, rate);

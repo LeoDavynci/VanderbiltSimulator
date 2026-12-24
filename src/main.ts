@@ -33,6 +33,7 @@ import { addHoopHud } from "./ui/hoopHud";
 import { addVolleyHud } from "./ui/volleyHud";
 import { DiscGolf, type DiscGolfHost } from "./systems/discGolf";
 import { FrisbeeCatch } from "./systems/frisbeeCatch";
+import { ringOf } from "./sim/frisbeeCatch";
 import { RemoteSports } from "./systems/remoteSports";
 import { FieldGoal } from "./systems/fieldGoal";
 import { SportAudio } from "./systems/sportAudio";
@@ -211,7 +212,8 @@ const net = game.add(new Net(scene, walker, { url: netUrl, production, name: gue
 let snowballs: Snowballs | undefined;
 let basketball: Basketball | undefined;
 let discGolf: DiscGolf | undefined;
-let frisbee: FrisbeeCatch | undefined;
+const frisbees: FrisbeeCatch[] = []; // one a lawn
+const frisbeeOn = (): boolean => frisbees.some((f) => f.playing);
 const snowOnGround = (): boolean => weather.groundSnowCover >= CONFIG.snow.pickupSnowMin;
 walker.snowPickupLook = () => net.online && snowOnGround() && !walker.indoors && !walker.riding && !walker.squirrel;
 walker.meteorAiming = () => meteor?.aiming ?? false;
@@ -253,7 +255,7 @@ const mapPose = game.add(new MapPoser(() => ({ x: walker.body.position.x, z: wal
 const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
 helicopter.attach(net);
 const hintCtx = (): HintCtx => ({
-  snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, ball: basketball?.ballAt, disc: discGolf?.playing || frisbee?.playing, lawn: lawnGames?.state, fun: funSettings(save), swingMode: walker.swingMode,
+  snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, ball: basketball?.ballAt, disc: discGolf?.playing || frisbeeOn(), lawn: lawnGames?.state, fun: funSettings(save), swingMode: walker.swingMode,
 });
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), notice: () => net.notice, zoom: () => walker.spy, hintCtx }));
 hud.minimap.others = withSpecials;
@@ -298,13 +300,13 @@ game.events.on("screenChanged", ({ screen }) => {
 });
 if (!mobile) {
   game.add(new EmoteWheel(
-    () => input.active && walker.canSit && !basketball?.playing && !discGolf?.playing && !frisbee?.playing && document.querySelector<HTMLElement>(".u-screen")?.hidden === true,
+    () => input.active && walker.canSit && !basketball?.playing && !discGolf?.playing && !frisbeeOn() && document.querySelector<HTMLElement>(".u-screen")?.hidden === true,
     (emote) => walker.playEmote(emote),
   ));
 }
 const touch = new TouchControls(input, () => ({ ...hintCtx(), aiming: meteor?.aiming ?? false }));
 if (mobile) game.add({ update: () => touch.refresh() });
-game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers, () => meteor?.aiming ?? false, () => (basketball?.playing || discGolf?.playing || frisbee?.playing) ?? false));
+game.add(new Crosshair(() => walker.webAim, () => walker.webMarkers, () => meteor?.aiming ?? false, () => (basketball?.playing || discGolf?.playing || frisbeeOn()) ?? false));
 if (!mobile) game.add(new SwingTip(save, () => walker.swingMode)); // first-time note about the swing and zip markers
 game.add({ update: () => { // shortcut: not on foot up on a roof, where walls are close; depth precision there needs a different fix
   const c = walker.camera, inAir = !walker.indoors && (!!drone?.active || helicopter.seat !== "none" || (walker.flying && !walker.inFirstPerson));
@@ -528,8 +530,8 @@ const sportRing = (spot: { x: number; z: number; ring: ConstructorParameters<typ
 // Volleyball
 sportRing(CONFIG.sportSpots.volleyball);
 // Frisbee catch
-sportRing(CONFIG.sportSpots.frisbee, () => frisbee?.playing ?? false);
-sportGames.push(() => frisbee?.playing ?? false);
+for (const lawn of CONFIG.frisbeeCatch.lawns) sportRing({ ...ringOf(lawn), ...CONFIG.sportSpots.frisbee }, frisbeeOn);
+sportGames.push(frisbeeOn);
 // Spikeball
 sportRing(CONFIG.sportSpots.spikeball);
 game.add({ // K: reset when stuck, to the closest spot with room to move, or the inside of the entrance when indoors
@@ -769,11 +771,11 @@ async function prepareWorld(): Promise<void> {
     lit(() => (lawnGames?.state === "playing" ? null : golf.halo), G.halo, 0); // not in a volleyball match: its landing ring is gold too
     lit(() => golf.target, G.beam, G.beamUp);
     net.onDiscBoard = (board, top, record) => golf.receive(board, top, record);
-    frisbee = game.add(new FrisbeeCatch(scene, game.events, input, walker, { allowed: freeToPlay, talking: () => walker.talkingTo !== null, floorAt: (x, z) => net.floorAt(x, z), blocked }));
-    colliders.addDynamic(frisbee.peopleSource);
+    for (const lawn of CONFIG.frisbeeCatch.lawns) frisbees.push(game.add(new FrisbeeCatch(lawn, scene, game.events, input, walker, { allowed: freeToPlay, talking: () => walker.talkingTo !== null, floorAt: (x, z) => net.floorAt(x, z), blocked })));
+    for (const f of frisbees) colliders.addDynamic(f.peopleSource);
     const remoteSports = game.add(new RemoteSports({ scene, court: hoops, audio: sportAudio, walker, floorAt: net.floorAt, blocked: (p, r) => blocked(p, r, false), ownTarget: () => discGolf?.showing ?? null }, (id) => net.playerOf(id), () => net.delayMs));
     net.onSport = (id, event, ago) => remoteSports.receive(id, event, ago);
-    if (import.meta.env.DEV) Object.assign(window, { basketball, discGolf, frisbee, fieldGoal, remoteSports, dash }); // screenshot scripts play with them
+    if (import.meta.env.DEV) Object.assign(window, { basketball, discGolf, frisbees, fieldGoal, remoteSports, dash }); // screenshot scripts play with them
   }
   game.add(new Tag(scene, game.events, input, walker, net, driveSurface));
   if (!mobile && CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
