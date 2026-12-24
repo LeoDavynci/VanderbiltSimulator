@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { cupName, DRINKS, makerBlend, NO_ORDER, stepOrder, WRONG_NAMES } from "../../src/props/cafeOrderMath";
+import { gridPoint } from "../../shared/grid";
+import { ALUMNI_INTERIOR_PLAN as PLAN } from "../../shared/alumniInteriorPlan";
+import { CONFIG } from "../../src/core/config";
+import { cupName, DRINKS, hatchGap, makerBlend, NO_ORDER, stepOrder, WRONG_NAMES } from "../../src/props/cafeOrderMath";
+import { buildAlumniInterior } from "../../src/world/alumniInterior";
+import { walkingDoor } from "../../src/world/buildingEntrances";
 
 describe("cafe order", () => {
   it("goes menu, making, ready, then back to idle on pickup", () => {
@@ -38,5 +43,19 @@ describe("cafe order", () => {
     expect(WRONG_NAMES).toContain(cupName("Sam", 0.6, 0.25));
     expect(WRONG_NAMES).toContain(cupName(null, 0.1, 0.25));
     expect(WRONG_NAMES).toContain(cupName("Sam", 0.9999, 0.25));
+  });
+
+  it("takes orders in front of the hatch and leaves opening it to the staff side, never both", () => {
+    const A = CONFIG.alumniInterior, hatch = PLAN.passes.find((p) => p.u[1] - p.u[0] > 1)!, { target } = buildAlumniInterior().shutter!;
+    let orders = 0, works = 0;
+    for (let u = hatch.u[0] - 1; u < hatch.u[1] + 1; u += 0.1) for (let w = hatch.w[0] - 2; w < hatch.w[1] + 2; w += 0.05) {
+      const [x, z] = gridPoint(PLAN.grid, u, w);
+      const order = hatchGap(hatch, u, w) < A.cafeOrder.reach, work = !!walkingDoor([target], { x, y: A.elevation, z }, A.cafe.hatchReach);
+      expect(order && work).toBe(false);
+      if (order) { orders++; expect(w).toBeLessThanOrEqual(hatch.w[0]); }
+      if (work) { works++; expect(w).toBeGreaterThanOrEqual(hatch.w[1] - 1e-9); }
+    }
+    expect(orders).toBeGreaterThan(0);
+    expect(works).toBeGreaterThan(0);
   });
 });

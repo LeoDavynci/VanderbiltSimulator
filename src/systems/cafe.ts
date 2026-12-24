@@ -1,7 +1,7 @@
-// The Alumni Hall cafe: two baristas behind the servery, a couple of people waiting in the south aisle, and ordering a drink at the
-// aisle window. The order itself is props/cafeOrderMath.ts; this draws it. Local only: nothing here is networked.
+// The Alumni Hall cafe: two baristas behind the servery, a couple of people waiting in line, and ordering a drink at the front of
+// the hatch. The order itself is props/cafeOrderMath.ts; this draws it. Local only: nothing here is networked.
 import { Color3, type Mesh, MeshBuilder, type Scene, StandardMaterial } from "@babylonjs/core";
-import { gridPoint } from "../../shared/grid";
+import { gridPoint, toGrid } from "../../shared/grid";
 import { ALUMNI_INTERIOR_PLAN } from "../../shared/alumniInteriorPlan";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
@@ -13,19 +13,19 @@ import { advancePhase, avatarPose, smoothYaw, strideLen } from "../player/avatar
 import { faceVariety, randomLook } from "../player/character";
 import type { Walker } from "../player/walker";
 import { mulberry32 } from "../props/ambientMath";
-import { cupName, DRINKS, makerBlend, NO_ORDER, stepOrder, type CafeAction, type CafeOrder } from "../props/cafeOrderMath";
+import { cupName, DRINKS, hatchGap, makerBlend, NO_ORDER, stepOrder, type CafeAction, type CafeOrder } from "../props/cafeOrderMath";
 import { el, uiRoot } from "../ui/dom";
 
 const C = CONFIG.alumniInterior.cafeOrder, Y = CONFIG.alumniInterior.elevation, KEY = CONFIG.entrances.interaction.key;
 type UW = readonly [number, number] | readonly number[];
 const at = (p: UW): { x: number; z: number } => { const [x, z] = gridPoint(ALUMNI_INTERIOR_PLAN.grid, p[0]!, p[1]!); return { x, z }; };
 const yawOf = (d: UW): number => { const p = at(d); return Math.atan2(p.x, p.z); };
-const ORDER = at(C.order), PICKUP = at(C.pickup);
+const PICKUP = at(C.pickup), HATCH = ALUMNI_INTERIOR_PLAN.passes.find((p) => p.u[1] - p.u[0] > p.w[1] - p.w[0])!;
 
 interface Person { avatar: Avatar; x: number; z: number; yaw: number; rest: number; speed: number; phase: number; offset: number }
 
 export class Cafe implements System {
-  private people: Person[] = []; // 0 the window barista, 1 the hatch barista, then the line
+  private people: Person[] = []; // 0 the barista at the till, 1 the one at the side window, then the line
   private order: CafeOrder = NO_ORDER;
   private time = 0;
   private prompted = "";
@@ -76,8 +76,9 @@ export class Cafe implements System {
     if (!this.people.length) this.spawn();
     this.time += dt;
     this.act({ kind: "tick", dt });
-    const near = Math.hypot(p.x - ORDER.x, p.z - ORDER.z) < C.reach && Math.abs(p.y - Y) < CONFIG.entrances.interaction.heightReach;
-    if (this.order.phase === "menu" && Math.hypot(p.x - ORDER.x, p.z - ORDER.z) > C.leaveM) this.act({ kind: "cancel" });
+    const [u, w] = toGrid(ALUMNI_INTERIOR_PLAN.grid, p.x, p.z), gap = hatchGap(HATCH, u, w);
+    const near = gap < C.reach && Math.abs(p.y - Y) < CONFIG.entrances.interaction.heightReach;
+    if (this.order.phase === "menu" && gap > C.leaveM) this.act({ kind: "cancel" });
     const open = this.hatchOpen() !== false, free = this.input.active && !this.walker.sitting && !this.walker.talkingTo;
     const offer = !near || !free ? "" : this.order.phase === "ready" ? `Grab the ${DRINKS[this.order.drink]!.name}`
       : this.order.phase === "idle" ? (open ? "Order a drink" : "") : "";
@@ -128,21 +129,21 @@ export class Cafe implements System {
       avatar.setVisible(true);
       this.people.push({ avatar, x, z, yaw, rest: yaw, speed: 0, phase: 0, offset: rng() * 20 });
     };
-    add(C.window.at, yawOf(C.window.face), 9101, 1); // holds your drink when it is ready
-    add(C.hatch.at, yawOf(C.hatch.face), 9102, 0);
+    add(C.till.at, yawOf(C.till.face), 9101, 1); // holds your drink when it is ready
+    add(C.window.at, yawOf(C.window.face), 9102, 0);
     C.line.forEach((spot, i) => { const s = at(spot); add(spot, Math.atan2(PICKUP.x - s.x, PICKUP.z - s.z), 9110 + i, 0, 1); });
   }
 
   private pose(dt: number, p: { x: number; z: number }): void {
     const maker = this.people[0]!;
     if (this.order.phase === "making") {
-      const { k, walking } = makerBlend(this.order.t, C.makeSec, C.walkSec), a = at(C.window.at), b = at(C.machine.at);
+      const { k, walking } = makerBlend(this.order.t, C.makeSec, C.walkSec), a = at(C.till.at), b = at(C.machine.at);
       const out = this.order.t < C.makeSec / 2;
       maker.x = a.x + (b.x - a.x) * k;
       maker.z = a.z + (b.z - a.z) * k;
       maker.speed = walking ? C.walkSpeed : 0;
       maker.rest = walking ? Math.atan2((b.x - a.x) * (out ? 1 : -1), (b.z - a.z) * (out ? 1 : -1)) : yawOf(C.machine.face);
-    } else { maker.speed = 0; maker.rest = yawOf(C.window.face); }
+    } else { maker.speed = 0; maker.rest = yawOf(C.till.face); }
     this.people.forEach((s, i) => {
       const watch = i < 2 && s.speed === 0 && this.order.phase !== "making" && Math.hypot(p.x - s.x, p.z - s.z) < C.lookM;
       s.yaw = smoothYaw(s.yaw, watch ? Math.atan2(p.x - s.x, p.z - s.z) : s.rest, dt * C.turnRate);

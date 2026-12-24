@@ -38,7 +38,7 @@ export interface GameEvents {
   modeStatus: { text: string }; // solo mode line for the HUD, empty hides it
   furniturePrompt: { text: string };
   feedPrompt: { text: string }; // a squirrel near enough to feed, empty hides it
-  cafePrompt: { text: string }; // ordering or picking up at the Alumni cafe window, empty hides it
+  cafePrompt: { text: string }; // ordering or picking up at the Alumni cafe hatch, empty hides it
   doorPrompt: { text: string; info?: boolean }; // info: nothing to press
   ridePrompt: { text: string }; // what E does to a nearby ride or car, empty hides it
   aboardTip: { text: string }; // a corner tip such as "Jump out" while aboard the helicopter, "" hides it

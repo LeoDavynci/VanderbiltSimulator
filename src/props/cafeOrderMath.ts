@@ -37,7 +37,7 @@ export function stepOrder(s: CafeOrder, a: CafeAction, makeSec: number): CafeOrd
   }
 }
 
-/** How far the barista is from the window (0) toward the machine (1) at t seconds into making, and whether they are walking. */
+/** How far the barista is from the till (0) toward the machine (1) at t seconds into making, and whether they are walking. */
 export function makerBlend(t: number, makeSec: number, walkSec: number): { k: number; walking: boolean } {
   const walk = Math.min(walkSec, makeSec / 2);
   if (t < walk) return { k: t / walk, walking: true };
@@ -49,4 +49,10 @@ export function makerBlend(t: number, makeSec: number, walkSec: number): { k: nu
 export function cupName(yours: string | null, roll: number, rightChance: number): string {
   if (yours && roll < rightChance) return yours;
   return WRONG_NAMES[Math.floor(roll * WRONG_NAMES.length) % WRONG_NAMES.length]!;
+}
+
+/** Meters from the customer side of the hatch: 0 along the counter, Infinity for anyone behind it. (u, w) in plan meters. */
+export function hatchGap(hatch: { u: readonly number[]; w: readonly number[] }, u: number, w: number): number {
+  const out = hatch.w[0]! - w;
+  return out < 0 ? Infinity : Math.hypot(Math.max(hatch.u[0]! - u, 0, u - hatch.u[1]!), out);
 }

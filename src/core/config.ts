@@ -2653,7 +2653,7 @@ export const CONFIG = {
     // On the right knee, left foot ahead: hips lowered by drop, then thigh and knee angles that put both feet on the ground.
     feedHand: { downSec: 0.6, drop: -0.42, legL: 1.36, kneeL: 2.06, legR: 0.52, kneeR: 2.3, lean: 0.5, arm: 0.88, elbow: 0.12, palm: 1.45, rest: { arm: 0, elbow: 1.6 }, nod: 0.25, sway: 0.02, swayRate: 1.7 },
   },
-  furniture: { reach: 1.15, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
+  furniture: { reach: 1.15, aimWeight: 0.6, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
   // Laptops on tables. share: of the seats at a table that have one. inset: from the edge of a round table to its middle. base and lid are
   // width, height or thickness, and depth in meters, leanDeg tips the lid back. The camera zooms in over zoomSec to fovDeg, until the screen
   // fills fillH of the window's height or fillW of its width (laptop.css has the same two shares), hiding the player past hideAt of the way.
@@ -3367,16 +3367,16 @@ export const CONFIG = {
     strapworkSpacing: 1.9,
     slatSoffitHeight: 3.15,
     pendantDrop: 0.73,
-    // Ordering at the servery's south aisle window (systems/cafe.ts). Spots are plan (u, w) meters; face is the (du, dw) they look along.
-    // The window is clear of the hatch's prompt reach. makeSec the wait, walkSec each way to the machine, reach to the order spot,
+    // Ordering in front of the cafe hatch (systems/cafe.ts). Spots are plan (u, w) meters; face is the (du, dw) they look along.
+    // makeSec the wait, walkSec each way from the till to the machine, reach how far out from the hatch you can order,
     // leaveM closes the menu, lookM baristas turn to you, rightName the chance your own name is on the cup.
     cafeOrder: {
-      makeSec: 7, walkSec: 1.3, reach: 1.2, leaveM: 2.4, lookM: 4, rightName: 0.2, turnRate: 5, walkSpeed: 0.9, cupM: 0.16,
-      order: [-60.04, 4.19], pickup: [-59.41, 4.19], sill: 1.02,
-      window: { at: [-58.85, 4.19], face: [-1, 0] }, machine: { at: [-58.51, 5.05], face: [0, 1] }, hatch: { at: [-56.13, 3.5], face: [0, -1] },
-      line: [[-60.38, 5.43], [-60.49, 6.32]],
+      makeSec: 7, walkSec: 2, reach: 1.2, leaveM: 2.4, lookM: 4, rightName: 0.2, turnRate: 5, walkSpeed: 1.4, cupM: 0.16,
+      pickup: [-56.3, 2.25], sill: 1,
+      till: { at: [-56.13, 3.5], face: [0, -1] }, machine: { at: [-58.51, 5.05], face: [0, 1] }, window: { at: [-58.85, 4.19], face: [-1, 0] },
+      line: [[-58.75, 1.95], [-59.5, 1.9]],
     },
-    cafe: { atlasSize: 1024, hatchSeconds: 0.85, serviceCeiling: 2.76, tableWidth: 1.26, chairCenter: 1.55, endClearance: 2.54, ceilingBoards: 25, pendants: [0.23, 0.51, 0.77] },
+    cafe: { atlasSize: 1024, hatchSeconds: 0.85, hatchReach: 1.2, serviceCeiling: 2.76, tableWidth: 1.26, chairCenter: 1.55, endClearance: 2.54, ceilingBoards: 25, pendants: [0.23, 0.51, 0.77] },
     banquetteSeat: 0.46,
     stairRiser: 0.17,
     basement: {
