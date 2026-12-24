@@ -109,7 +109,7 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 - They replace the crowd's own decorative volleyball and frisbee on Alumni Lawn and Curry Field. Snowball fights there stay.
 - Local to each player, like the crowd: friends online do not see your match. Sharing one match needs the relay.
 - 2026-12-24: a ring at the south end of Alumni Lawn (`CONFIG.sportSpots.volleyball`) starts a match on its own court, with the ring at the end line so the player is in place to serve. It is hidden while playing. One match exists at a time, so starting there ends any other. Poses are in `src/player/volleyPose.ts`, with arms solved to where the ball is met. Serves have a toss, and a click waits up to 0.32 s for the ball to come to the hands.
-- 2026-12-24, asked for by the user: a volleyball ring on every lawn with disc golf (`VOLLEY_RINGS` in `src/props/lawnVenues.ts`), and no separate map dot for a match that is on. Peabody lawn and the Great Lawn got courts for it, and the Wilson and Library courts moved a few meters, clear of the tee and the trees.
+- 2026-12-24, asked for by the user: a volleyball ring on every lawn with disc golf (`VOLLEY_RINGS` in `src/props/lawnVenues.ts`), and no separate map dot for a match that is on. Peabody lawn and the Great Lawn got courts for it, and the Wilson and Library courts moved a few meters, clear of the tee and the trees. (The rings moved off the disc golf lawns again, see Spread out sports below.)
 
 ## 2026-12-24 Spikeball
 - Asked for by the user: 2 on 2 spikeball the player can join (`src/systems/spikeball.ts`, rules in `src/sim/spikeballSim.ts`, spots in `CONFIG.sportSpots.spikeball`).
@@ -122,3 +122,8 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 
 ## 2026-12-24 Frisbee catch
 - Asked for by the user: join 3 to 6 students at `CONFIG.sportSpots.frisbee` and throw with disc golf's own arm, controls, physics and panel (`src/systems/frisbeeCatch.ts`). It replaces the decorative frisbee beside the volleyball court. Local only.
+
+## 2026-12-24 Spread out sports
+- Asked for by the user, who saw rings bunched on the map: every volleyball, frisbee catch and spikeball ring is at least `CONFIG.sportSpots.apartM` (70 m) from every other sport ring, checked by `tests/unit/sport-marks.test.ts`. Disc golf, basketball, field goals and the dash did not move.
+- This replaces "a volleyball ring on every lawn with disc golf": only the Great Lawn holds both. Alumni, Wilson, Wyatt, Library and Peabody lawns have none; the other five rings are by the Parthenon, by the Croquet Cafe, in the west of Centennial Park, on the Scarritt-Bennett lawn and on the lawn by the Aertson. Each ring has its own court in `CONFIG.sportSpots.volleyball.courts`. The students' games keep their lawns.
+- Frisbee catch moved from Wilson Lawn to the Kissam lawn and from Library Lawn to Centennial Park south of the Parthenon. The Greek Row spikeball ring is gone: its spikeball went to Centennial Park, which now has seven.

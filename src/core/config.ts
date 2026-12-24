@@ -2064,18 +2064,17 @@ export const CONFIG = {
     wet: 0.15, drawM: 150, popSec: 0.5, leaveM: 9, soundM: 45, turn: 9, walk: 1.5, run: 5.2, looksSeed: 1873,
     clear: { court: 13, football: 11 }, // meters around each that picnics leave free
     // Where: [x, z, yaw in degrees] on open grass, checked against the trees, paths and buildings by tests/unit/lawn-venues.test.ts. sides: how many other games share the lawn with the court.
-    // ring: a volleyball ring stands behind the back line, on every lawn with disc golf (Alumni Lawn has its own, sportSpots.volleyball).
     venues: [
       { name: "Alumni Lawn", court: [-98, -72, 60], football: [-108, -58, 60], sides: 2 },
-      { name: "Wilson Lawn", court: [148, 70, 60], football: [130, 56, 150], sides: 1, ring: true },
-      { name: "Wyatt Lawn", court: [349, -855, 45], football: [363, -833, 90], sides: 1, ring: true },
+      { name: "Wilson Lawn", court: [148, 70, 60], football: [130, 56, 150], sides: 1 },
+      { name: "Wyatt Lawn", court: [349, -855, 45], football: [363, -833, 90], sides: 1 },
       { name: "Hank Ingram Lawn", court: [492, -841, 75], football: [512, -841, 165], sides: 1 },
       { name: "Commons Lawn", court: [506, -763, 105], sides: 0 },
       { name: "Peabody Esplanade", court: [362, -701, 60], football: [366, -679, 75], sides: 1 },
-      { name: "Library Lawn", court: [153, -267, 90], football: [133, -287, 90], sides: 1, ring: true },
-      { name: "Peabody lawn", court: [380, -525, 0], sides: 0, ring: true },
-      { name: "Great Lawn", court: [-852, 0, 0], sides: 0, ring: true },
-    ] as readonly { name: string; court: readonly [number, number, number]; football?: readonly [number, number, number]; sides: number; ring?: boolean }[],
+      { name: "Library Lawn", court: [153, -267, 90], football: [133, -287, 90], sides: 1 },
+      { name: "Peabody lawn", court: [380, -525, 0], sides: 0 },
+      { name: "Great Lawn", court: [-852, 0, 0], sides: 0 },
+    ] as readonly { name: string; court: readonly [number, number, number]; football?: readonly [number, number, number]; sides: number }[],
     // Built by src/world/lawnGameProps.ts, meters: painted lines (lineStep apart where they bend with the grass, lift above it), a net netDrop tall of mesh squares, posts postOut past the lines.
     props: { lineW: 0.07, lineStep: 0.5, lift: 0.035, netDrop: 0.95, netPanel: 1.125, mesh: 0.16, tape: 0.07, stringW: 0.012, postOut: 0.5, postR: 0.04, guyOut: 1.1, ringR: 0.45, shadowAlpha: 0.35, spin: 14,
       white: [0.95, 0.95, 0.92] as const, string: [0.13, 0.13, 0.14] as const, post: [0.2, 0.21, 0.23] as const, gold: [0.93, 0.74, 0.16] as const, blue: [0.16, 0.3, 0.62] as const, leather: [0.42, 0.22, 0.12] as const,
@@ -2124,20 +2123,32 @@ export const CONFIG = {
     ringR: 0.4, strings: 13, net: [0.95, 0.74, 0.1] as const, string: [0.1, 0.1, 0.11] as const, leg: [0.12, 0.12, 0.13] as const, ball: [1, 0.86, 0.1] as const,
   },
   // Where volleyball, frisbee catch and spikeball are walked up to: a ring in the world and on the maps, on open ground checked by tests/unit/lawn-venues.test.ts.
+  // apartM: how far any of their rings keeps from every other sport ring (src/ui/sportMarks.ts), one of the same sport too.
   sportSpots: {
     showM: 250, // the rings are drawn this near
-    volleyball: { x: -84, z: -117, courtYaw: 250, ring: { color: [1, 1, 1], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } }, // south end of Alumni Lawn. courtYaw: degrees the ring looks over its court
+    apartM: 70,
+    // courts: where each ring is, at the end line of a court of its own. yaw: degrees the ring looks over that court. name: the lawn, which packs up for a disc golf round if it shares the course's name.
+    volleyball: { ring: { color: [1, 1, 1], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 }, courts: [
+      { name: "Great Lawn", x: -852.1, z: -69.1, yaw: 45 }, // Centennial Park
+      { name: "Parthenon lawn", x: -960.4, z: 109.7, yaw: 60 },
+      { name: "Croquet Cafe lawn", x: -1034.3, z: 263.8, yaw: 75 },
+      { name: "Centennial west lawn", x: -1199.9, z: 159.9, yaw: 315 },
+      { name: "Scarritt-Bennett lawn", x: 461.9, z: -226.1, yaw: 45 },
+      { name: "Aertson lawn", x: 445.9, z: 85.9, yaw: 45 },
+    ] },
     // Frisbee catch with whoever is around, on each of frisbeeCatch.lawns.
     frisbee: { ring: { color: [0.36, 0.48, 1], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } },
     // Roundnet: a game at every spot. The how-to-play page starts at the first.
     spikeball: { ring: { color: [1, 0.31, 0.85], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 }, spots: [
       { x: 370, z: -656 }, // Peabody Esplanade, by Payne
       { x: 452, z: -700 }, // by the Commons Center
-      { x: 300, z: -828 }, // by West House
+      { x: 282, z: -814 }, // by West House
       { x: -192, z: -368 }, // by Vaughn House
       { x: -142, z: -448 }, // by the University Club
-      { x: -316, z: -272 }, // Greek Row, by Alpha Chi Omega
-      { x: -852, z: -44 }, { x: -830, z: -44 }, { x: -872, z: 52 }, { x: -852, z: 52 }, // Centennial Park, both ends of the Great Lawn
+      { x: -876, z: 118 }, { x: -810, z: 80 }, // Centennial Park, the Great Lawn
+      { x: -920, z: -142 }, // Centennial Park, by the Pavilion
+      { x: -714, z: -46 }, // Centennial Park, east of the Great Lawn
+      { x: -1000, z: -104 }, // Centennial Park, south of the Great Lawn
       { x: -740, z: 20 }, // Centennial Park, by the bandshell
       { x: -760, z: -100 }, // Centennial Park, by Musicians Corner
     ] },
@@ -2147,7 +2158,7 @@ export const CONFIG = {
   frisbeeCatch: {
     lawns: [
       { name: "Alumni Lawn", x: -156, z: -18 }, // the first one is where the guide sends people
-      { name: "Wilson Lawn", x: 147, z: 41 }, { name: "Library Lawn", x: 99, z: -262 }, { name: "Peabody Esplanade", x: 354, z: -733 }, { name: "Commons Lawn", x: 495, z: -793 },
+      { name: "Kissam lawn", x: 67, z: 105 }, { name: "Centennial Park, south of the Parthenon", x: -1038, z: 60 }, { name: "Peabody Esplanade", x: 354, z: -733 }, { name: "Commons Lawn", x: 495, z: -793 },
       { name: "Centennial Park, Great Lawn", x: -907, z: 54 }, { name: "Centennial Park, west of the Parthenon", x: -1096, z: 150 }, { name: "Centennial Park, by the Croquet Cafe", x: -1153, z: 285 }, { name: "Centennial Park, south lawn", x: -985, z: -207 },
     ] as readonly { name: string; x: number; z: number }[],
     ringYaw: 1.89, radius: 6.3, people: [3, 6] as const, drawM: 110, leaveM: 32, clearM: 9, strength: 0.5, // clearM: around the middle, that picnics leave free

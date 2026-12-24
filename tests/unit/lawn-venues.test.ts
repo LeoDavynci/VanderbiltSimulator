@@ -51,7 +51,7 @@ describe("the lawns", () => {
 
 describe("the sport rings", () => {
   const { volleyball, frisbee, spikeball } = CONFIG.sportSpots, F = CONFIG.frisbeeCatch;
-  const spots: [string, { x: number; z: number; ring: { radius: number } }, number][] = [["volleyball", volleyball, V.length + 4], ...spikeball.spots.map((s, i): [string, { x: number; z: number; ring: { radius: number } }, number] => [`spikeball ${i + 1}`, { ...s, ring: spikeball.ring }, 11]), ...F.lawns.map((l): [string, { x: number; z: number; ring: { radius: number } }, number] => [`frisbee, ${l.name}`, { ...ringOf(l), ...frisbee }, 5])];
+  const spots: [string, { x: number; z: number; ring: { radius: number } }, number][] = [...spikeball.spots.map((s, i): [string, { x: number; z: number; ring: { radius: number } }, number] => [`spikeball ${i + 1}`, { ...s, ring: spikeball.ring }, 11]), ...F.lawns.map((l): [string, { x: number; z: number; ring: { radius: number } }, number] => [`frisbee, ${l.name}`, { ...ringOf(l), ...frisbee }, 5])];
   it.each(F.lawns.map((l) => [l.name, l] as const))("%s has open grass for the whole circle, clear of the other games", (_, l) => {
     expect(inTheWay([l.x, l.z, 0], 13, 13)).toEqual([]); expect(inTheWay([l.x, l.z, 45], 13, 13)).toEqual([]);
     for (const v of VENUES) for (const k of ["court", ...SIDE_KINDS] as const) { const s = v[k]; if (s) expect(Math.hypot(s[0] - l.x, s[1] - l.z)).toBeGreaterThan(G.clear[k] + 5); }
@@ -67,10 +67,7 @@ describe("the sport rings", () => {
     ];
     for (const t of taken) expect(Math.hypot(t.x - s.x, t.z - s.z)).toBeGreaterThan(t.r + s.ring.radius);
   });
-  it("has a volleyball ring on every lawn with disc golf", () => {
-    expect(VOLLEY_RINGS.map((r) => r.venue.name).sort()).toEqual(CONFIG.discGolf.venues.map((d) => d.lawn).sort());
-    expect(VOLLEY_RINGS[0]!.x).toBeCloseTo(volleyball.x); expect(VOLLEY_RINGS[0]!.z).toBeCloseTo(volleyball.z);
-  });
+  it("has six volleyball rings, on lawns with names of their own", () => { expect(new Set(VOLLEY_RINGS.map((r) => r.venue.name)).size).toBe(6); });
   it.each(VOLLEY_RINGS.map((r) => [r.venue.name, r] as const))("%s: the ring and its court are on open grass, clear of the tee and the other games", (_, { x, z, venue }) => {
     const f = frameAt(venue.court), at = toLocal(f, x, z), { radius } = volleyball.ring;
     expect(inTheWay(venue.court, V.width + 4, V.length + 4)).toEqual([]);

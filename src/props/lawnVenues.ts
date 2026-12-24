@@ -4,7 +4,7 @@ import type { SideKind } from "../sim/lawnPlay";
 
 const G = CONFIG.lawnGames;
 export type Spot = readonly [number, number, number]; // x, z and yaw in degrees
-export interface Venue { readonly name: string; readonly court: Spot; readonly football?: Spot; readonly sides: number; readonly ring?: boolean }
+export interface Venue { readonly name: string; readonly court: Spot; readonly football?: Spot; readonly sides: number }
 export interface SidePick { kind: SideKind; spot: Spot; venue: string }
 export const VENUES: readonly Venue[] = G.venues;
 export const SIDE_KINDS: readonly SideKind[] = ["football"];
@@ -23,14 +23,11 @@ const away = (v: Venue, x: number, z: number): number => Math.hypot(v.court[0] -
 // busy: the name of a lawn that something else has, or null.
 export const nearestVenue = (x: number, z: number, busy: string | null = null): Venue => VENUES.filter((v) => v.name !== busy).reduce((a, b) => (away(b, x, z) < away(a, x, z) ? b : a));
 
-/** The court at the volleyball ring on Alumni Lawn, which is not the one the other games are around. */
-const ringVenue = (): Venue => {
-  const { x, z, courtYaw } = CONFIG.sportSpots.volleyball, a = (courtYaw * Math.PI) / 180, d = G.volley.length / 2 + G.ringBack;
-  return { name: "Alumni Lawn", court: [x + Math.sin(a) * d, z + Math.cos(a) * d, courtYaw], sides: 0 };
-};
-
 /** Every volleyball ring and the court it starts a match on: whoever steps in is at the end line, ready to serve. */
-export const VOLLEY_RINGS: readonly { x: number; z: number; venue: Venue }[] = [ringVenue(), ...VENUES.filter((v) => v.ring)].map((venue) => ({ venue, ...toWorld(frameAt(venue.court), 0, -G.volley.length / 2 - G.ringBack) }));
+export const VOLLEY_RINGS: readonly { x: number; z: number; venue: Venue }[] = CONFIG.sportSpots.volleyball.courts.map(({ name, x, z, yaw }) => {
+  const c = toWorld(frameAt([x, z, yaw]), 0, G.volley.length / 2 + G.ringBack);
+  return { x, z, venue: { name, court: [c.x, c.z, yaw], sides: 0 } };
+});
 
 /** For a game that starts by itself: any lawn within reach but not right on top of the player, or null when none is. last: where the last one was, not picked again while there is another. */
 export function randomVenue(x: number, z: number, rnd: () => number, busy: string | null = null, last: string | null = null): Venue | null {
@@ -55,6 +52,7 @@ export function pickSides(venue: Venue, rnd: () => number, busy: string | null =
 }
 
 const KEEP: readonly { x: number; z: number; r: number }[] = [
+  ...VOLLEY_RINGS.map(({ venue }) => ({ x: venue.court[0], z: venue.court[1], r: G.clear.court })),
   ...CONFIG.frisbeeCatch.lawns.map(({ x, z }) => ({ x, z, r: CONFIG.frisbeeCatch.clearM })),
   ...CONFIG.sportSpots.spikeball.spots.map(({ x, z }) => ({ x, z, r: CONFIG.spikeball.clearM })), // the spikeball rings
   ...VENUES.flatMap((v) => (["court", ...SIDE_KINDS] as const).flatMap((k) => { const s = v[k]; return s ? [{ x: s[0], z: s[1], r: G.clear[k] }] : []; })),
