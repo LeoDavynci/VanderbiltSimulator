@@ -3,7 +3,7 @@ import { CONFIG } from "../../src/core/config";
 import { defaultSave, loadSave } from "../../src/core/save";
 import type { Turn } from "../../src/npc/dialogue/types";
 import { MOVE_IN } from "../../src/quests/moveIn";
-import { advance, DONE, newThief, propSpot, readFacts, stepOf, stepThief, thiefCaught } from "../../src/quests/questMath";
+import { advance, DONE, finds, newThief, propSpot, readFacts, stepOf, stepThief, thiefCaught } from "../../src/quests/questMath";
 
 const P = CONFIG.quest.thief;
 const haul = MOVE_IN.steps.find((s) => s.kind === "carry")!, chase = MOVE_IN.steps.find((s) => s.kind === "chase")!;
@@ -27,6 +27,13 @@ describe("quest facts", () => {
     expect(readFacts(MOVE_IN, { step: "haul", prop: null })).toEqual({ step: "haul" });
   });
 
+  it("calls the player over once, near the giver, before they start", () => {
+    const g = MOVE_IN.giver, at = (d: number) => ({ x: g.x + d, z: g.z }), R = CONFIG.quest.foundM;
+    expect(finds(MOVE_IN, { step: "meet" }, at(R), R)).toBe(true);
+    expect(finds(MOVE_IN, { step: "meet" }, at(R + 1), R)).toBe(false);
+    expect(finds(MOVE_IN, { step: "haul" }, at(0), R)).toBe(false);
+    expect(finds(MOVE_IN, readFacts(MOVE_IN, { step: "meet", found: true }), at(0), R)).toBe(false);
+  });
   it("survives a reload, and a save from before quests still loads", () => {
     const facts = { step: "haul", prop: { x: 400, y: 5, z: -600, yaw: 1 } };
     const load = (s: unknown) => loadSave({ getItem: () => JSON.stringify(s) });

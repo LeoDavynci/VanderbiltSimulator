@@ -2110,7 +2110,8 @@ export const CONFIG = {
     showM: 120, hideM: 20, // the giver and the standing prop are built this near, and the giver goes that much further out
     arriveM: 1.9, pickM: 2.8, // pickM is past a door's reach, so there is always a spot where E means the fridge
     jumpM: 10, // moving this far in one frame is a teleport, which leaves the fridge behind
-    beamOffM: 14, hereM: 4, // no beam and no distance this close
+    beamOffM: 14, // no beam this close
+    foundM: 100, foundSec: 6, // the first time the player is this near the giver, a call for help drops in for this long
     mark: { overGiver: 2.3, overFridge: 0.3, overThief: 0.95, bob: 0.06, bobRate: 3, spin: 1.6 },
     wave: { nearM: 4, farM: 30, everySec: 7, sec: 2.2 },
     // The mini-fridge: its size, how solid it is, the fastest you can go with it (a sprint is student.sprint) and how much slower you turn.

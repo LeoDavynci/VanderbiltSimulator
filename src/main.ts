@@ -905,7 +905,7 @@ async function prepareWorld(): Promise<void> {
   quests = game.add(new QuestSystem(scene, game.events, input, walker, MOVE_IN, { // before Talk and Rides, which read E too
     playing: () => menus.playing,
     handsFree: () => onFoot() && !inGame() && !drone?.active && walker.funState === "none" && !walker.swimming && !walker.emoteKind,
-    busy: inGame,
+    busy: () => inGame() || lawnGames?.state === "playing",
     floorAt: (x, z) => net.floorAt(x, z),
     guide: (goal) => questBus.emit("waypointChanged", { waypoint: goal && { ...goal, name: null } }),
   }, save));
