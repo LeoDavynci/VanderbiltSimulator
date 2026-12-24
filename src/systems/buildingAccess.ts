@@ -26,7 +26,7 @@ import { buildResidence } from "../world/warrenInterior";
 import { buildKissamInterior } from "../world/kissamInterior";
 import { buildMayfieldInterior } from "../world/mayfieldInterior";
 import { runLiveScreen } from "../world/liveScreen";
-import { buildPlanInterior } from "../world/planInterior";
+import { buildPlanInterior, type PlanInteriorBuild } from "../world/planInterior";
 import { tagSurface } from "../world/hyperMaterial";
 import { INTERIOR_PLANS } from "../../shared/interiors";
 import type { InteriorPlan } from "../../shared/interiorPlan";
@@ -36,7 +36,7 @@ const I = CONFIG.ebiInterior;
 const Lift = CONFIG.elevator;
 const NO_SEATS: readonly FurnitureSeat[] = [];
 
-interface InteriorSource { networkRoom?: string; name: string; elevation: number; build: (door: BuildingEntrance) => InteriorBuild; lightColor: readonly [number, number, number] }
+interface InteriorSource { networkRoom?: string; entranceNames?: readonly string[]; name: string; elevation: number; build: (door: BuildingEntrance) => PlanInteriorBuild; lightColor: readonly [number, number, number]; glass?: InteriorPlan["glass"] }
 
 /** Buildings with a fitted interior, keyed by building id. Every other door only says one is coming. */
 const INTERIORS: Record<string, InteriorSource> = {
@@ -64,9 +64,12 @@ for (const id of CONFIG.mayfieldInterior.blocks) {
 }
 /** Interiors written as data (shared/interiors) need no code of their own. */
 const planSource = (plan: InteriorPlan): InteriorSource => ({
-  networkRoom: plan.networkRoom, name: `${plan.slug}Interior`, elevation: plan.elevation, build: () => buildPlanInterior(plan), lightColor: plan.lightColor ?? CONFIG.planInterior.lightColor,
+  networkRoom: plan.networkRoom, name: `${plan.slug}Interior`, elevation: plan.elevation, build: () => buildPlanInterior(plan), lightColor: plan.lightColor ?? CONFIG.planInterior.lightColor, glass: plan.glass,
+  entranceNames: plan.entranceNames,
 });
 for (const plan of INTERIOR_PLANS) INTERIORS[plan.buildingId] = planSource(plan);
+const allowsEntrance = (source: InteriorSource | undefined, door: BuildingEntrance): boolean =>
+  !!source && (!source.entranceNames || source.entranceNames.includes(door.name ?? ""));
 type Position = Pick<BuildingEntrance, "x" | "y" | "z">;
 
 interface LiftDoor {
@@ -293,7 +296,7 @@ export class BuildingAccess implements System {
       return;
     }
     const target = walking ? walkingDoor(this.room ? this.room.exits : this.entrances, pose) : undefined;
-    if (target && !this.room && !target.travel && !INTERIORS[target.building]) {
+    if (target && !this.room && !target.travel && !allowsEntrance(INTERIORS[target.building], target)) {
       this.setPrompt("Interior coming soon", true);
       return;
     }
@@ -517,6 +520,8 @@ export class BuildingAccess implements System {
       runLiveScreen(this.scene, mesh, screen);
       meshes.push(mesh);
     }
+    this.tintedMaterial.emissiveColor.copyFromFloats(...(source.glass?.tint ?? CONFIG.planInterior.windowTint));
+    this.tintedMaterial.alpha = source.glass?.alpha ?? CONFIG.planInterior.windowAlpha;
     for (const [name, data, material] of [
       ["ExteriorWindows", built.exteriorWindows, this.exteriorMaterial],
       ["TintedWindows", built.tintedWindows, this.tintedMaterial],
@@ -530,10 +535,15 @@ export class BuildingAccess implements System {
         }
       }
     }
-    const walk = built.walk && buildMesh(`${source.name}Walk`, built.walk, this.material, this.scene, y, true);
-    if (walk) {
-      walk.isVisible = false;
-      meshes.push(walk);
+    // Painted scenery behind clear glass. It never collides, and it goes dark with the exterior panes at night.
+    const backdrop = built.backdrop && buildMesh(`${source.name}Backdrop`, built.backdrop, this.exteriorMaterial, this.scene, y, false);
+    if (backdrop) meshes.push(backdrop);
+    for (const [name, data] of [["Walk", built.walk], ["GuardExtensions", built.guardExtensions]] as const) {
+      const collider = data && buildMesh(source.name + name, data, this.material, this.scene, y, true);
+      if (!collider) continue;
+      collider.isVisible = false;
+      if (name === "GuardExtensions") collider.metadata = { cameraPassThrough: true };
+      meshes.push(collider);
     }
 
     const hinged = (built.roomDoors ?? []).map((door) => ({
@@ -596,7 +606,7 @@ export class BuildingAccess implements System {
       shutter = { target, lift, seconds, panel, open, progress: Number(open) };
     }
     const arrival = built.spawn(door);
-    const outsideDoors = this.entrances.filter((e) => e.building === door.building);
+    const outsideDoors = this.entrances.filter((e) => e.building === door.building && allowsEntrance(source, e));
     const seats = parts.flatMap((part) => (part.seats ?? []).map((seat) => ({ ...seat, y: seat.y + y })));
     this.room = { hinged, shutter, seats, meshes, lights, doors, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
     this.walker.setIndoors(true);
