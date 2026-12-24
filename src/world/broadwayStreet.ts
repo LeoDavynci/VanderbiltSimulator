@@ -161,12 +161,20 @@ export function streetMeshes(groundAt: HeightAt): Map<string, { data: MeshData; 
   return groups;
 }
 
-/** Pure: the river past the last mapped ground and the opposite bank, as scenery. */
+/** Pure: the river, one surface from bank to bank in slightly different blues. The banks rise out of it. */
+export function riverMesh(): MeshData {
+  const m = emptyMesh(), [x, z] = street(0, 0), s = new Sculpt(m, [x, 0, z], (BROADWAY.grid * Math.PI) / 180), F = FAR_BANK, c = F.cell, [w0, w1] = F.w; // z runs along u, x along w
+  for (let u = F.shore; u < F.u[0] + 6; u += c) for (let w = w0; w < w1; w += c) {
+    const swell = 1 + 0.07 * Math.sin(u * 0.13 + w * 0.05) + 0.06 * Math.sin(w * 0.11 - u * 0.07) + 0.04 * Math.sin((u + w) * 0.9);
+    s.face([[w, F.water, u], [w + c, F.water, u], [w + c, F.water, u + c], [w, F.water, u + c]], [w, -99, u], shade(B.bedColor as Rgb, swell));
+  }
+  return m;
+}
+/** Pure: the opposite bank, as scenery. */
 export function farBank(): MeshData {
   const m = emptyMesh(), [x, z] = street(0, 0), s = new Sculpt(m, [x, 0, z], (BROADWAY.grid * Math.PI) / 180), F = FAR_BANK, [w0, w1] = F.w, [low, high] = F.y; // z runs along u, x along w
   const lawn: Rgb = [0.3, 0.42, 0.2], n = 12, up: [number, number, number] = [0, -99, 400];
   for (let i = 0; i < n; i++) { const a = w0 + ((w1 - w0) * i) / n, b = w0 + ((w1 - w0) * (i + 1)) / n; s.face([[a, low, F.u[0]], [b, low, F.u[0]], [b, high, F.u[0] + 26], [a, high, F.u[0] + 26]], up, i % 2 ? lawn : shade(lawn, 1.06)); s.face([[a, high, F.u[0] + 26], [b, high, F.u[0] + 26], [b, high, F.u[1]], [a, high, F.u[1]]], up, lawn); }
-  s.face([[w0, F.water, 345], [w1, F.water, 345], [w1, F.water, F.u[0] + 6], [w0, F.water, F.u[0] + 6]], up, B.bedColor as Rgb); // open water past the mapped river
   for (let i = 0; i < F.trees; i++) {
     const r = (k: number): number => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, a = w0 + (w1 - w0) * r(1), u = F.u[0] + 16 + 34 * r(2), h = 8 + 7 * r(3), c = mixRgb([0.13, 0.25, 0.1], [0.32, 0.4, 0.15], r(4)), y = high - 1.5;
     s.box(a, y, u, 0.5, h * 0.4, 0.5, [0.25, 0.19, 0.14]); s.lathe(a, y + h * 0.25, u, [[h * 0.16, 0], [h * 0.34, h * 0.2], [h * 0.3, h * 0.5], [0, h * 0.78]], 7, c);
@@ -216,6 +224,9 @@ export function loadBroadwayStreet(scene: Scene, groundAt: HeightAt, colliders?:
   const mat = new StandardMaterial("broadwayStreet", scene), lit = new StandardMaterial("broadwayLantern", scene);
   mat.specularColor = new Color3(0.14, 0.14, 0.14); lit.specularColor = Color3.Black(); lit.emissiveColor = Color3.Black(); lit.metadata = { glow: [...CONFIG.lamps.glow] };
   for (const [key, { data, x, z }] of streetMeshes(groundAt)) show(scene, `broadway_street_${key}`, data, mat, { x, z });
+  const water = new StandardMaterial("broadwayRiver", scene);
+  water.specularColor = new Color3(0.4, 0.42, 0.45); water.specularPower = 48;
+  show(scene, "broadway_river", riverMesh(), water);
   show(scene, "broadway_east_bank", farBank(), mat);
   for (const [key, { data, x, z }] of byChunk(bridgeMesh(groundAt))) show(scene, `broadway_bridge_${key}`, data, mat, { x, z });
   for (const p of PIECES) { const r = REACH[p.kind], at = place(p); if (r) colliders?.add({ x: at.x, z: at.z, r, y0: groundAt(at.x, at.z), h: 1.1 }); }

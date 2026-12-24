@@ -4,7 +4,6 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { width, type Lot } from "../../shared/broadway/kit";
 import { lotPoint, LOTS, SKIPPED_BUILDINGS } from "../../shared/broadway/lots";
 import { BROADWAY, CROSS, curbsAt, downtown, EXTENT, LAWNS, street, toStreet } from "../../shared/broadway/frame";
-import { RIVER } from "../../shared/broadway/street";
 import { toLatLon, toLocal } from "../../shared/coords";
 import type { RoadsJson } from "../../shared/roads";
 import { osmToBuildings, type BuildingOut } from "./buildings";
@@ -86,16 +85,7 @@ const LANE = 3; // the narrowest lane drawn, meters
 
 /** Walks from the sidewalk to the doors that stand behind a lawn: u, from w, to w. */
 const DOOR_WALKS = LOTS.flatMap((l) => l.doors.flatMap((d): [number, number, number][] => { const [u, w] = lotPoint(l, d.x); return LAWNS.some((q) => u > q[0] && u < q[1] && w >= q[2] - 0.1 && w <= q[3] + 0.1) ? [w < 0 ? [u, w, -14] : [u, 14, w]] : []; }));
-/** The river ends where the ground does: clipped to the last baked chunks (x to 2688, z to 1664), a few cells short of the edge. */
-function onMapped(ring: P[]): P[] {
-  for (const [axis, max] of [[0, 2670], [1, 1646]] as const) ring = ring.flatMap((p, i): P[] => {
-    const q = ring[(i + 1) % ring.length]!, a = max - p[axis], b = max - q[axis], t = a / (a - b), x: P = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-    return [...(a >= 0 ? [p] : []), ...(a * b < 0 ? [x] : [])];
-  });
-  return ring.map(([x, z]) => [+x.toFixed(2), +z.toFixed(2)]);
-}
-
-/** Paving between the buildings: asphalt lots and alleys in every block, brick and concrete squares, and the river. */
+/** Paving between the buildings: asphalt lots and alleys in every block, brick and concrete squares. */
 function grounds(): PathOut[] {
   const area = (id: string, kind: PathOut["kind"], pts: readonly (readonly [number, number])[]): PathOut => ({ id: `broadway/${id}`, kind, width: 0, area: true, points: ccw(pts.map(([u, w]) => street(u, w).map((v) => +v.toFixed(2)) as P)) }) as PathOut;
   const rect = (u0: number, u1: number, w0: number, w1: number): P[] => [[u0, w0], [u1, w0], [u1, w1], [u0, w1]];
@@ -107,7 +97,6 @@ function grounds(): PathOut[] {
     area("riverfront", "plaza", [[296, -100], [303, -100], [305, -44], [310, -29], [323.5, -21], [324, 0], [332, 38], [333.5, 60], [334, 88], [334, 148], [325, 148], [325, 74], [296, 74]]),
     area("hard-rock-plaza", "plaza", rect(228.6, 281, -37, -12)), 
     ...DOOR_WALKS.map(([u, w0, w1], i) => area(`door-walk${i}`, "plaza", rect(u - 2, u + 2, w0, w1))),
-    { ...area("river", "water", RIVER.points), points: ccw(onMapped(RIVER.points.map(([u, w]) => street(u, w)))) },
   ];
 }
 

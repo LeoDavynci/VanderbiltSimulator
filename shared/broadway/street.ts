@@ -119,8 +119,7 @@ export const onRamp = (x: number, z: number): boolean => { const [u, w] = toStre
 /** The top of the river bank as [u, w]: a railing runs along it. */
 export const RIVER_WALL: readonly (readonly [number, number])[] = [[305, -92], [306, -80], [307, -40], [312, -26], [325.5, -18], [326, 0], [334, 38], [335.5, 60], [338, 88], [347, 118], [350, 128]];
 /** The east bank, seen across the water: a green slope with trees, and the stadium behind it. Not reachable. */
-export const FAR_BANK = { u: [462, 640], w: [-330, 330], y: [-47.9, -40.5], water: -47.46, trees: 110, stadium: { u: 600, w: 60, rx: 62, rz: 100, h: 34 } } as const;
-export const RIVER = { points: [[343, -175], [341, -80], [338, -40], [350, 0], [353, 40], [361, 80], [370, 120], [372, 178], [396, 178], [396, -175]] as readonly (readonly [number, number])[] };
+export const FAR_BANK = { u: [462, 640], w: [-330, 330], y: [-47.9, -40.5], water: -47.25, shore: 302, cell: 6, trees: 110, stadium: { u: 600, w: 60, rx: 62, rz: 100, h: 34 } } as const;
 
 /** A banner on every other lantern, one design. */
 export const BANNER: Sign = { x: 0, y: 2.35, w: 0.62, h: 1.35, lines: ["MUSIC", "CITY"], blade: 0.1, stacked: true, bg: "#1d3f74", ink: "#fdf3d6" };
