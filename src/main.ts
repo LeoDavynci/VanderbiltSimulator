@@ -50,7 +50,7 @@ import { HyperLight } from "./systems/hyperLight";
 import { HyperWater } from "./world/water";
 import { installHyper } from "./world/hyperMaterial";
 import { neutralArrays } from "./world/surfaceArrays";
-import { shadowCascadeConfig, STYLES, type Style } from "./systems/realismMath";
+import { shadowCascadeConfig } from "./systems/realismMath";
 import { Lighting } from "./systems/lighting";
 import { Colliders } from "./props/colliders";
 import { PostProcess } from "./systems/postProcess";
@@ -78,6 +78,7 @@ import { loadWater } from "./world/lakeWater";
 import { loadConditionOfMan } from "./world/conditionOfManStatue";
 import { loadIngramStatue } from "./world/ingramStatue";
 import { Rides } from "./systems/rides";
+import { adminSpawn, type SpawnId, type SpawnTargets } from "./systems/adminSpawn";
 import { ModeSwitch } from "./systems/modeSwitch";
 import { Traffic } from "./systems/traffic";
 import { Net } from "./systems/net";
@@ -352,6 +353,7 @@ const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.ev
 if (import.meta.env.DEV) Object.assign(window, { buildingAccess }); // interior screenshots enter through it
 let unstick: Unstick | undefined; // needs the terrain and buildings
 let walkOnFoot: (() => void) | undefined; // out of any ride, drone or squirrel; set once the hotbar exists
+let spawnTargets: SpawnTargets | undefined; // set once the traffic and rides exist
 let groundAt: (x: number, z: number) => number = () => 0; // swapped for the terrain once it loads
 let mapInfo: ReturnType<MenuHost["map"]> = null;
 const waypoints = game.add(new Waypoints(game.events, () => walker.body.position, () => !walker.indoors)); // one waypoint, placed from the map
@@ -441,6 +443,15 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
       weather: () => weather.forcedKind,
       setHour: (h: number) => { if (net.online) push((h - time.realHour + 24) % 24, sky.weather); else time.set(h); },
       setWeather: (k: WeatherKind | null) => { if (net.online) push(sky.offset, k); else weather.setWeather(k); },
+    };
+  },
+  get admin() { return account.admin; },
+  get spawn() { // admins spawn vehicles from the settings
+    const t = spawnTargets;
+    if (!account.admin || !t) return undefined;
+    return (id: SpawnId) => {
+      const ok = walker.enabled && !walker.indoors && !walker.onFootOnly && adminSpawn(id, walker.pose, t);
+      game.events.emit("toast", { title: "Spawn", body: ok ? "It is in front of you. Press E to get in." : "Not now: get outside, on foot or on a ride, and make sure it is not in use." });
     };
   },
   get teleport() {
@@ -674,17 +685,14 @@ game.add(new LandingDust(scene, () => walker.landing));
 game.add(new Speedometer(() => walker.carState));
 if (import.meta.env.DEV) void import("./dev/tuningPanel").then(({ TuningPanel }) => game.add(new TuningPanel(input))); // F2, never in the production build
 const quality = new Quality(game.engine, post);
-const applyFrame = (override?: Style): void => {
+const applyFrame = (): void => {
   const cap = save.settings.fpsCap ?? (mobile ? CONFIG.frame.mobileCapFps : CONFIG.frame.capFps);
   game.fpsCap = cap;
   const currentTier = resolveTier(save.settings.quality);
-  const chosen = tierCfg.lite ? "storybook" : override ?? graphicsStyle(currentTier, save.settings.style);
-  const live = hyper ? "hyper" : chosen === "hyper" ? "realistic" : chosen, on = live !== "storybook"; // Hyper's materials are made once, so it waits for a reload
-  scene.metadata.liveRealistic = on;
-  lighting.realistic = on;
-  quality.apply(currentTier, save.settings.resolution, live);
+  scene.metadata.liveRealistic = hyper; // the materials are made once, so a style change waits for a reload
+  lighting.realistic = hyper;
+  quality.apply(currentTier, save.settings.resolution, hyper ? "hyper" : "storybook");
 };
-if (import.meta.env.DEV) Object.assign(window, { setStyle: (s: string) => applyFrame(STYLES.find((o) => o === s)) });
 applyFrame();
 walker.sensitivityScale = save.settings.sensitivity;
 walker.fovDeg = save.settings.fov ?? CONFIG.camera.fovThirdDeg;
@@ -1053,6 +1061,7 @@ async function prepareWorld(): Promise<void> {
     const q = colliders.resolve(x, z, CONFIG.rides.clearR, y, false);
     return q.x === x && q.z === z;
   }, game.events));
+  spawnTargets = { traffic, rides, helicopter };
   if (lighting.cascaded) game.add({ update: () => lighting.setCasters(walker.avatarView.meshes, rides.shadowRoot) });
   traffic.onEject = (x, z, car) => crowd.recruit(x, z, { door: () => traffic.door(car), enter: () => traffic.resume(car) });
   crowd.playerInCar = () => rides.driving;

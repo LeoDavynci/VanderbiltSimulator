@@ -743,12 +743,9 @@ export const CONFIG = {
     volume: { base: 550, thickness: 150, steps: 10, extinction: 5.6, sunStep: 0.20, horizonFade: [0.035, 0.20] as const },
   },
   realism: {
-    post: { fxaa: true, toneMap: true, exposure: 1.25, contrast: 1.02, bloom: { threshold: 1.05, weight: 0.09, kernel: 48, scale: 0.5 }, vignette: { weight: 0.18, stretch: 0.4 }, warmGrade: { enabled: false, globalHue: 0, globalDensity: 0, globalSaturation: 0 } },
-    shadows: { cascades: 3, refreshSec: 1 / 30, mapSize: 1536, lambda: 0.7, maxZ: 160, bias: 0.0005, normalBias: 0.025, filteringQuality: 1 },
     lighting: { sunSpecular: 0.42, sunMul: 1.08, ambientMul: 0.99, fogStartMul: 0.65 },
     textures: { anisotropy: 16, brickBumpLevel: 0.35, pathBumpLevel: 0.26, grassBumpLevel: 0.16, normalSize: 192, glowSize: 128, relief: 3, drySpecular: 0.045, wetSpecularBoost: 0.42, dryPower: 24, wetPower: 96, grassSheen: 0.3 },
-    ssao: { enabled: true, ratio: 0.5, samples: 8, radius: 0.65, totalStrength: 0.75, maxZ: 60 },
-    glass: { fresnelPower: 5, glintPower: 320, glintStrength: 1.25, skyStrength: 1.08 },
+    glass:{ fresnelPower: 5, glintPower: 320, glintStrength: 1.25, skyStrength: 1.08 },
   },
   // Hyper style: everything Realistic does, with photo scanned surfaces and physically based light. Numbers it does not name come from `realism`.
   hyper: {
@@ -2261,7 +2258,7 @@ export const CONFIG = {
   aerial: { lowSunMul: 0.78, fromDeg: 0, toDeg: 35 }, // aerial perspective: fog distances shrink to lowSunMul as the sun sinks (more air along the light path), full length above toDeg
   blueHour: { inDeg: [-12, -6] as const, outDeg: [-6, 1] as const, glowBoost: 0.3 }, // sun elevations where the blue hour rises and fades; lit windows and lamps glow this much brighter at its peak so they pop against the blue sky
   interiorLight: { nightMul: 0.72, dayMul: 1.08, skyTint: 0.25, leakFromDeg: -4, leakFullDeg: 24 }, // indoor fill follows the sky: dimmer after dark, brighter and tinted toward the sky color while daylight comes through the windows
-  contactAo: { width: 0.9, alpha: 0.34, lift: 0.04 }, // baked contact shadow on the ground around each building: strip width m, darkest alpha at the wall, lift over the ground m
+  adminSpawnAhead: 6, // meters in front of an admin that a spawned car or helicopter is put down
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
   // Games on the lawns in good weather (src/systems/lawnGames.ts): 3 on 3 grass volleyball the player can join, with a football going around it.
   // key starts one on the closest lawn or calls it off. One starts by itself firstSec into a visit and gapSec after the last ended, between the hours, on a lawn spawnM meters away (another one each time), for playSec.
@@ -2823,7 +2820,8 @@ export const CONFIG = {
     nightWind: { gain: 0.16, cutoffHz: 320, fadeSec: 1.5 }, // pure breeze at night when birds are silent
     owl: { minGapSec: 6, maxGapSec: 15, hz: 400, gain: 0.06, cutoffHz: 900, panMax: 0.65 }, // synthesized owl hoots at night only
     step: { walkLen: 0.8, runLen: 1.3, runSpeed: 3.6, gain: 0.25, runGain: 0.4, hardEdge: 0.4, // meters per footfall, speed that counts as running, extra meters past a path's half width that still counts as paved
-      loud: { grass: 1, concrete: 1, brick: 1.3, gravel: 1.3, wood: 1.1, tile: 1.2, carpet: 0.7, metal: 1.1, leaves: 1.2, snow: 1.3 }, // each surface's share of gain
+      thunkHz: 700, // brick and concrete steps are cut above this, so they thud instead of slap
+      loud: { grass: 1, concrete: 0.7, brick: 0.7,gravel: 1.3, wood: 1.1, tile: 1.2, carpet: 0.7, metal: 1.1, leaves: 1.2, snow: 1.3 }, // each surface's share of gain
       wet: 0.9, wetMin: 0.35, floorAbove: 0.1, floorBelow: 0.35 }, // wet: splash on soaked ground, from wetMin wetness. floorAbove, floorBelow: meters from the feet a floor is looked for, under the top of a baseboard
     rustle: { range: 16, gain: 0.6, minGapSec: 0.9, maxGapSec: 2.4 }, // meters from a trunk where leaves are heard, and the random pause between rustles
     air: { minSpeed: 8, fullSpeed: 34, gain: 0.6 }, // wind rush ramps in between these speeds while airborne or swinging

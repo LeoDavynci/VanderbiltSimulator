@@ -3,7 +3,8 @@ import { effectiveRenderScale, resolveStyle, shadowCascadeConfig, wetSurfaceResp
 
 it("keeps old saves on Storybook and lets the URL win, except where the tier cannot run the style", () => {
   expect(resolveStyle(null, undefined, "high")).toBe("storybook");
-  expect(resolveStyle("invalid", "realistic", "high")).toBe("realistic");
+  expect(resolveStyle("invalid", "realistic", "high")).toBe("hyper");
+  expect(resolveStyle(null, "hyper", "low")).toBe("storybook");
   expect(resolveStyle("storybook", "hyper", "high")).toBe("storybook");
   expect(resolveStyle("hyper", undefined, "high")).toBe("hyper");
   expect(resolveStyle("hyper", "hyper", "mobile")).toBe("storybook");
@@ -15,7 +16,6 @@ it("keeps tier scaling and shadow limits", () => {
   expect(effectiveRenderScale("low", true)).toBeGreaterThan(1);
   expect(shadowCascadeConfig("mobile", "hyper")).toBeNull();
   expect(shadowCascadeConfig("high", "storybook")).toBeNull();
-  expect(shadowCascadeConfig("high", "realistic")?.cascades).toBe(3);
   expect(shadowCascadeConfig("high", "hyper")?.cascades).toBe(4);
 });
 

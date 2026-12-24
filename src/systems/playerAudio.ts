@@ -113,6 +113,7 @@ export class PlayerAudio implements System {
   private left = false;
   private rides: Partial<Record<RideKind, Tone | null>> = {}; // null while loading
   private surface: SurfaceMap | null = null;
+  private thunk: BiquadFilterNode | null = null; // hard paving steps go through it, so they thud instead of slap
 
   constructor(events: EventBus, volume: number, mix: Mix | undefined, private motion: () => Motion, private pos: () => { x: number; y: number; z: number }, private colliders: Colliders, private indoors: () => boolean, private car: () => Readonly<CarState> | null = () => null, private footing: () => Footing = () => ({ floor: null, snow: false, wet: 0 })) {
     this.volume = volume;
@@ -156,6 +157,8 @@ export class PlayerAudio implements System {
     this.master = ctx.createGain(); this.master.connect(ctx.destination);
     for (const b of BUSES) { const g = ctx.createGain(); g.connect(this.master); this.bus[b] = g; }
     this.setMaster();
+    const thunk = (this.thunk = ctx.createBiquadFilter());
+    thunk.type = "lowpass"; thunk.frequency.value = K.step.thunkHz; thunk.connect(this.bus.steps!);
     await loadBanks(ctx, FILES, this.banks);
     const wind = this.banks.air?.[0];
     if (wind) {
@@ -222,9 +225,9 @@ export class PlayerAudio implements System {
   }
 
   /** False when nothing could be played: no recording, or the sound is off. */
-  private play(bank: Bank, gain: number, rate = 1): boolean {
+  private play(bank: Bank, gain: number, rate = 1, into?: AudioNode): boolean {
     if (!this.ctx || this.paused || !this.focused) return false;
-    return playTake(this.bus[BANK_BUS[bank] ?? "impacts"]!, this.banks[bank], gain, { rate });
+    return playTake(into ?? this.bus[BANK_BUS[bank] ?? "impacts"]!, this.banks[bank], gain, { rate });
   }
 
   private babble({ text, x, y, z, seed, dialogue }: GameEvents["speech"]): void {
@@ -345,7 +348,10 @@ export class PlayerAudio implements System {
       const on = stepSurface({ indoors, floor: f.floor, snow: f.snow }, this.surface?.at(p.x, p.z) ?? "grass");
       const gain = running ? S.runGain : S.gain, rate = running ? 1.15 : 1, stone = this.left ? "stoneL" : "stoneR";
       if (on === "grass") this.play(this.left ? "stepL" : "stepR", gain * S.loud.grass, rate);
-      else if (on === "concrete" || !this.play(on, gain * S.loud[on], rate)) this.play(stone, gain * S.loud.concrete, rate);
+      else {
+        const paved = on === "concrete" || on === "brick", into = paved ? this.thunk ?? undefined : undefined, r = paved ? 1 : rate; // running does not sharpen paving
+        if (on === "concrete" || !this.play(on, gain * S.loud[on], r, into)) this.play(stone, gain * S.loud.concrete, r, into);
+      }
       if (!indoors && on !== "snow" && f.wet > S.wetMin) this.play("wet", gain * S.wet * f.wet, rate);
     } else if (!Number.isFinite(every)) this.stepT = 0.05;
     // Web shot.

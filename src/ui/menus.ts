@@ -30,7 +30,8 @@ import { NAME_MAX, tidyName } from "../net/protocol";
 import type { OtherPlayer } from "./mapMath";
 import type { MapData, MapPose } from "./mapView";
 import { buildWorldMap, type WaypointAccess } from "./worldMap";
-import { buildRoster, fillRoster } from "./online";
+import { buildRoster, fillRealOrBot, fillRoster } from "./online";
+import { SPAWN_ROWS, type SpawnId } from "../systems/adminSpawn";
 import { sendSuggestion } from "../core/suggestions";
 import { buildGuide, type GuideView } from "./howToPlay";
 import { guideSteps, newsSteps, newsView, NEWS_ID } from "./howToPlayData";
@@ -54,6 +55,9 @@ export interface MenuHost {
   progress(): { found: number; total: number }; // places discovered, out of the named buildings
   syncState(): SyncState; // whether progress is reaching the account
   map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
+  admin?: boolean;
+  /** Admins only: spawn a vehicle in front of you. */
+  spawn?: (id: SpawnId) => void;
   pose(): MapPose;
   teleport?: (x: number, z: number) => void;
   /** PLAY in What's New: go on foot to a game. Unset while tag, a speed run or the helicopter has hold of the player. */
@@ -592,19 +596,22 @@ export class Menus implements System {
   private graphicsTab(body: HTMLElement): void {
     const s = this.save.settings;
     this.choice(body, "View", [["third", "Third person"], ["first", "First person"]], s.firstPerson ? "first" : "third", (v) => { s.firstPerson = v === "first"; });
-    this.choice(body, "Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(s.quality), (v) => { s.quality = v as Tier; refreshResolution(); });
+    this.choice(body, "Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(s.quality), (v) => { s.quality = v as Tier; applyStyle(); });
+    const applyStyle = (): void => {
+      if ((graphicsStyle(resolveTier(s.quality), s.style) === "hyper") === this.host.hyper) { refreshResolution(); return; }
+      const url = new URL(location.href);
+      for (const k of ["style", "q"]) url.searchParams.delete(k); // these beat the saved choice
+      queueMicrotask(() => { history.replaceState(null, "", url); location.reload(); }); // once the choice is saved
+    };
     const refreshResolution = () => queueMicrotask(() => {
       const tier = resolveTier(s.quality);
       setResolution(s.resolution ?? 1 / effectiveRenderScale(tier, graphicsStyle(tier, s.style) !== "storybook"));
     });
     const style = graphicsStyle(resolveTier(s.quality), s.style);
-    this.choice(body, "Style", STYLES.map((v) => [v, v[0]!.toUpperCase() + v.slice(1)] as const), style, (v) => {
+    this.choice(body, "Style", [["storybook", "Storybook"], ["hyper", "Realistic"]], style, (v) => {
       s.style = STYLES.find((o) => o === v);
-      if (v === "hyper" && !tierSettings(resolveTier(s.quality)).post) s.quality = "medium"; // Hyper cannot run on Low
-      if ((v === "hyper") === this.host.hyper || tierSettings(resolveTier(s.quality)).lite) { refreshResolution(); return; }
-      const url = new URL(location.href);
-      for (const k of ["style", "q"]) url.searchParams.delete(k); // these beat the saved choice
-      queueMicrotask(() => { history.replaceState(null, "", url); location.reload(); }); // once the choice is saved
+      if (v === "hyper" && !tierSettings(resolveTier(s.quality)).post) s.quality = "medium"; // Realistic cannot run on Low
+      applyStyle();
     });
     this.choice(body, "Render distance", [["1", "Short"], ["2", "Medium"], ["3", "Full"]], String(s.renderDistance ?? defaultRenderDistance(resolveTier(s.quality))), (v) => { s.renderDistance = Number(v); });
     const tier = resolveTier(s.quality);
@@ -613,7 +620,16 @@ export class Menus implements System {
     // the canvas holds exactly the pixels being drawn, and a change is applied before the readout is updated
     const setResolution = this.slider(body, "Resolution", s.resolution ?? defaultRes, CONFIG.ui.resolutionRange, 0.05, (v) => { s.resolution = v; }, () => `${this.canvas.width} × ${this.canvas.height}`);
     this.choice(body, "Frame cap", CONFIG.frame.capChoices.map((f) => [String(f), f ? `${f} fps` : "Uncapped"] as const), String(s.fpsCap ?? defaultCap), (v) => { s.fpsCap = Number(v); });
-    el("div", "u-sub", "Turning Hyper on or off restarts the game and brings you back to where you stood. Hyper is heavy and raises Low quality to Medium. Reload for shadow, facade detail, surface texture and crowd changes. Mobile uses Storybook.", body);
+    el("div", "u-sub", "Turning Realistic on or off restarts the game and brings you back to where you stood. Realistic is heavy and raises Low quality to Medium. Reload for shadow, facade detail, surface texture and crowd changes. Mobile uses Storybook.", body);
+    const spawn = this.host.spawn;
+    if (spawn) {
+      el("div", "u-lbl u-sect", "SPAWN (ADMIN)", body);
+      for (const [title, items] of SPAWN_ROWS) {
+        el("div", "u-choice-label", title, body);
+        const row = el("div", "u-choice", "", body);
+        for (const [id, text] of items) el("button", "u-choice-btn", text, row).onclick = () => { this.resume(); spawn(id); };
+      }
+    }
     const disguise = this.host.disguise;
     if (disguise) {
       el("div", "u-lbl u-sect", "DISGUISE (ADMIN)", body);
@@ -657,8 +673,16 @@ export class Menus implements System {
     const you = this.host.me();
     if (you) { // who is online sits beside the map (below the legend on desktop, left of it on mobile), kept current while it is open
       const roster = buildRoster(you, this.host.others(), this.host.meId());
-      (view.querySelector(".u-map-panels") ?? view.querySelector(".u-map-side") ?? view).append(roster);
-      const live = setInterval(() => { const me = this.host.me(); if (roster.isConnected && me) fillRoster(roster, me, this.host.others(), this.host.meId()); else clearInterval(live); }, 1000);
+      const panels = view.querySelector(".u-map-panels") ?? view.querySelector(".u-map-side") ?? view;
+      panels.append(roster);
+      const bots = this.host.admin ? el("div", "u-online u-admin-players", "", panels as HTMLElement) : null; // admins only: which names are real people
+      if (bots) fillRealOrBot(bots, this.host.others());
+      const live = setInterval(() => {
+        const me = this.host.me();
+        if (!roster.isConnected || !me) return clearInterval(live);
+        fillRoster(roster, me, this.host.others(), this.host.meId());
+        if (bots) fillRealOrBot(bots, this.host.others());
+      }, 1000);
     }
     return view;
   }
