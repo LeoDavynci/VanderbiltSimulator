@@ -804,7 +804,7 @@ export class FacadeMaterials {
     const styles = masonry || k.style === "none" ? [] : bayStyles(baySeed(id));
     if (k.wall === "stadium_glass" || k.wall === "stadium_charcoal" || k.wall === "cat_glass" || k.wall === "cat_tower" || k.wall === "wesley_garage" || k.wall === "kimpton_glass" || k.wall === "we2525_stone" || k.wall === "adelicia_glass") for (const s of styles) { s.blind = 0; s.curtain = false; s.dark = false; }
     const scaleKey = `${uScale}:${vScale}`;
-    const painted = isHyper(this.scene) && !uniform && !masonry && k.wall !== "brick_warren"; // has windows and trim to tell apart from the bare wall
+    const painted = isHyper(this.scene) && !plainUniform && !masonry && k.wall !== "brick_warren"; // has windows and trim to tell apart from the bare wall
     let tex = plainUniform ? this.uniformTexCache.get(scaleKey) : undefined;
     if (!tex) {
       tex = new DynamicTexture(plainUniform ? `facade_uniform_brick_${scaleKey}` : `facade_${id}`, size, this.scene, true);

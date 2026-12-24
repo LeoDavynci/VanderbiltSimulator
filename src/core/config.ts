@@ -89,6 +89,7 @@ export const CONFIG = {
     diameter: 0.07, spacing: 0.29, trunkSpacing: 0.8, spacingJitter: 0.4, minHeight: 1.5, tipFraction: 0.95,
     distanceSize: { near: 22, far: 145, maxScale: 2.8 },
     canopy: { density: 7, reach: [0.72, 0.98] as const, height: [-0.85, 0.65] as const },
+    realBunch: 0.03, // Hyper trees: bulbs hang this near a bunch of leaves, in crown radii
   },
   lighting: { shadowMapSize: 2048, shadowHalfExtent: 100, sunDistance: 300, shadowBias: 0.002, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1, applyIntervalSec: 0.25, applyTurnDot: 0.995 }, // fog start and end are fractions of the stream radius
   peabodyBridge: {

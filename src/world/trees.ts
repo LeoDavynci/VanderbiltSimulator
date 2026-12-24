@@ -604,8 +604,9 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
     const { matrices, colors } = treeInstances(list, heightAt, "broad", variant);
     if (real && casterMat) {
       const { wide, high } = shapeSize(shape), model = real[1][CONFIG.hyper.trees.forShape[shape]!], shapes = model.wood.map((_, k) => treeGeometry(model, k, wide, high, CONFIG.hyper.trees.bark));
-      const trunk = [modelTrunk(real[1], shape)];
-      list.forEach(({ x, z }, index) => { if (pointInPolygon(x, z, CONFIG.alumniFairyLights.perimeter)) litTrees.push({ matrices, index, boughs: trunk, lobes: [] }); });
+      const trunk = [modelTrunk(real[1], shape)], F = CONFIG.alumniFairyLights.realBunch;
+      const bunches = model.leaves[2]!.map(({ at: [x, y, z] }) => [x * wide, y * high, -z * wide, F, F] as const); // about one bulb each, the same number as on a drawn crown
+      list.forEach(({ x, z }, index) => { if (pointInPolygon(x, z, CONFIG.alumniFairyLights.perimeter)) litTrees.push({ matrices, index, boughs: trunk, lobes: bunches }); });
       sets.push(new InstanceSet(scene, shapes.map((g, k) => treeMesh(scene, `treeL${k}_${tag}_${uid++}`, mat, g)), matrices, leafColors(list, variant, treeLeafiness),
         { ...opts, farDist: treeFar.slice(0, shapes.length), breakup: { level: 2, span: CONFIG.meteor.treeBreakSpan, material: benchMat } },
         shadowsOn ? shapes.slice(0, 2).map((g, k) => treeCaster(scene, `treeShadow_treeL${k}_${tag}_${uid++}`, casterMat, g)) : []));
