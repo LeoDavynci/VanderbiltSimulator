@@ -34,6 +34,7 @@ export { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
 export { RenderTargetTexture } from "@babylonjs/core/Materials/Textures/renderTargetTexture.js";
 export { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 export { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
+export { Frustum } from "@babylonjs/core/Maths/math.frustum.js";
 export { Matrix, Quaternion, Vector2, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector.js";
 export type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 export type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh.js";

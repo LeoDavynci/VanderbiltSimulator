@@ -739,7 +739,7 @@ export const CONFIG = {
   },
   realism: {
     post: { fxaa: true, toneMap: true, exposure: 1.15, contrast: 1.06, bloom: { threshold: 1.05, weight: 0.09, kernel: 48, scale: 0.5 }, vignette: { weight: 0.18, stretch: 0.4 }, warmGrade: { enabled: false, globalHue: 0, globalDensity: 0, globalSaturation: 0 } },
-    shadows: { cascades: 3, mapSize: 2048, lambda: 0.7, maxZ: 160, bias: 0.0005, normalBias: 0.025, filteringQuality: 1 },
+    shadows: { cascades: 3, refreshSec: 1 / 30, mapSize: 2048, lambda: 0.7, maxZ: 160, bias: 0.0005, normalBias: 0.025, filteringQuality: 1 },
     lighting: { sunSpecular: 0.42, sunMul: 1.08, ambientMul: 0.93, fogStartMul: 0.65 },
     textures: { anisotropy: 16, brickBumpLevel: 0.35, pathBumpLevel: 0.26, grassBumpLevel: 0.16, normalSize: 256, relief: 3, drySpecular: 0.045, wetSpecularBoost: 0.42, dryPower: 24, wetPower: 96, grassSheen: 0.3 },
     ssao: { enabled: true, ratio: 0.5, samples: 8, radius: 0.65, totalStrength: 0.75, maxZ: 60 },

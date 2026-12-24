@@ -1,4 +1,4 @@
-import { Color3, DirectionalLight, HemisphericLight, Mesh, RenderTargetTexture, type AbstractMesh, Scene, ShadowGenerator, StandardMaterial, Vector3 } from "@babylonjs/core";
+import { Frustum, CascadedShadowGenerator, type TransformNode, Color3, DirectionalLight, HemisphericLight, Mesh, RenderTargetTexture, type AbstractMesh, Scene, ShadowGenerator, StandardMaterial, Vector3 } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { isShadowCaster, isShadowReceiver } from "./shadowRules";
@@ -17,6 +17,10 @@ export class Lighting implements System {
   readonly sun: DirectionalLight;
   private ambient: HemisphericLight;
   private shadows: ShadowGenerator | null = null;
+  realistic = false;
+  private avatar: readonly Mesh[] = [];
+  private ride: TransformNode | null = null;
+  private rideMeshes: AbstractMesh[] = [];
   private shadowCache = { center: new Vector3(), dirty: true, settled: false, at: -Infinity };
   private dome: SkyDome;
   private elapsed = 0;
@@ -34,7 +38,7 @@ export class Lighting implements System {
   private readonly ambientColorScratch = new Color3();
 
   /** shadowScale, shadowsOn, simpleClouds and brightness (a light multiplier, above 1 on phones) come from the quality tier and only apply at construction. */
-  constructor(private scene: Scene, private time: TimeOfDay, private focus: () => Vector3, private groundAt: (x: number, z: number) => number, shadowScale = 1, shadowsOn = true, simpleClouds = false, private brightness = 1) {
+  constructor(private scene: Scene, private time: TimeOfDay, private focus: () => Vector3, private groundAt: (x: number, z: number) => number, shadowScale = 1, shadowsOn = true, simpleClouds = false, private brightness = 1, cascades: typeof CONFIG.realism.shadows | null = null) {
     this.ambient = new HemisphericLight("ambient", new Vector3(0, 1, 0), scene);
     this.ambient.groundColor = new Color3(...L.groundColor);
     this.sun = new DirectionalLight("sun", new Vector3(0, -1, 0), scene);
@@ -44,11 +48,32 @@ export class Lighting implements System {
 
     // Skip allocating the shadow map and registering chunk meshes when shadows are disabled (mobile).
     if (shadowsOn) {
-      const sg = new ShadowGenerator(Math.round(L.shadowMapSize * shadowScale), this.sun);
+      const sg = cascades && CascadedShadowGenerator.IsSupported
+        ? new CascadedShadowGenerator(Math.round(cascades.mapSize * shadowScale), this.sun)
+        : new ShadowGenerator(Math.round(L.shadowMapSize * shadowScale), this.sun);
       sg.bias = L.shadowBias / shadowScale; // coarser shadow maps need more depth bias to prevent self-shadowing stripes
       sg.normalBias = L.normalBias / shadowScale;
       sg.usePercentageCloserFiltering = true;
       sg.filteringQuality = ShadowGenerator.QUALITY_LOW; // The 1x1 PCF kernel keeps cast shadow edges crisp.
+      if (cascades && sg instanceof CascadedShadowGenerator) {
+        sg.numCascades = cascades.cascades;
+        sg.lambda = cascades.lambda;
+        sg.shadowMaxZ = cascades.maxZ;
+        sg.stabilizeCascades = true;
+        // Babylon otherwise submits every streamed shadow proxy to every layer.
+        const visible: AbstractMesh[] = [];
+        sg.getShadowMap()!.getCustomRenderList = (layer, list) => {
+          const matrix = sg.getCascadeTransformMatrix(layer);
+          if (!list || !matrix) return null;
+          const planes = Frustum.GetPlanes(matrix);
+          visible.length = 0;
+          for (const mesh of list) if (mesh.isInFrustum(planes)) visible.push(mesh);
+          return visible;
+        };
+        sg.filteringQuality = cascades.filteringQuality;
+        sg.bias = cascades.bias / shadowScale;
+        sg.normalBias = cascades.normalBias / shadowScale;
+      }
       sg.transparencyShadow = false;
       sg.getShadowMap()!.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
       this.shadows = sg;
@@ -65,6 +90,25 @@ export class Lighting implements System {
       scene.onNewMeshAddedObservable.add((m) => scene.onBeforeRenderObservable.addOnce(() => { if (!m.isDisposed()) this.register(m); }));
     }
     this.apply();
+  }
+
+  get cascaded(): boolean { return this.shadows instanceof CascadedShadowGenerator; }
+
+  // Track the local objects by identity. Remote players use identical mesh names.
+  setCasters(avatar: readonly Mesh[], ride: TransformNode | null): void {
+    const sg = this.shadows;
+    if (!sg || !this.cascaded) return;
+    if (avatar !== this.avatar) {
+      for (const m of this.avatar) sg.removeShadowCaster(m, false);
+      this.avatar = avatar;
+      for (const m of avatar) sg.addShadowCaster(m, false);
+    }
+    if (ride !== this.ride) {
+      for (const m of this.rideMeshes) sg.removeShadowCaster(m, false);
+      this.ride = ride;
+      this.rideMeshes = ride?.getChildMeshes() ?? [];
+      for (const m of this.rideMeshes) sg.addShadowCaster(m, false);
+    }
   }
 
   /** Streamed chunk meshes announce themselves by name. Casters leave the shadow map when they dispose. */
@@ -87,6 +131,14 @@ export class Lighting implements System {
     const map = this.shadows?.getShadowMap();
     if (!map) return;
     const c = this.shadowCache, now = performance.now() / 1000, eye = this.scene.activeCamera?.globalPosition ?? this.focus();
+    if (this.cascaded) {
+      if (now - c.at >= CONFIG.realism.shadows.refreshSec) {
+        c.at = now;
+        this.sun.direction.copyFrom(this.lightDir);
+        map.resetRefreshCounter();
+      }
+      return;
+    }
     const ground = this.groundAt(eye.x, eye.z);
     const stale = c.dirty || Math.hypot(eye.x - c.center.x, eye.z - c.center.z) > F.recenterM || Vector3.Dot(this.lightDir, this.sun.direction) < LIGHT_STEP_DOT;
     if (now - c.at < (stale ? F.minRefreshSec : c.settled ? F.cacheSec : F.settleSec)) return;
@@ -149,8 +201,10 @@ export class Lighting implements System {
     this.sun.intensity = s.sunIntensity * wx.sunMul * this.brightness;
     this.sunColorScratch.set(s.sunColor[0], s.sunColor[1], s.sunColor[2]);
     this.sun.diffuse = this.sunColorScratch;
-    this.sun.specular.set(0, 0, 0);
-    this.ambient.intensity = s.ambient * wx.ambientMul * this.brightness;
+    const look = CONFIG.realism.lighting;
+    this.sunColorScratch.scaleToRef(this.realistic ? look.sunSpecular : 0, this.sun.specular);
+    if (this.realistic) this.sun.intensity *= look.sunMul;
+    this.ambient.intensity = s.ambient * wx.ambientMul * this.brightness * (this.realistic ? look.ambientMul : 1);
     this.ambientColorScratch.set(s.ambientColor[0], s.ambientColor[1], s.ambientColor[2]);
     this.ambient.diffuse = this.ambientColorScratch;
     // Fog matches the dome horizon so far buildings fade into the sky; looking toward the sun it lifts and warms.
@@ -165,7 +219,7 @@ export class Lighting implements System {
     const cam = this.scene.activeCamera, height = cam ? cam.globalPosition.y - this.focus().y : 0;
     const lift = fogAltitudeMul(height, CONFIG.fog.end); // from a drone or aerial view the world edge is farther away, so the fog lifts
     const haze = lowSunHazeMul(s.elevationDeg); // aerial perspective: a low sun hazes the distance sooner
-    this.scene.fogStart = CONFIG.fog.start * wx.fogDistMul * haze * lift * lift * this.fogMul; // start lifts twice as fast, so the near field is clear from above
+    this.scene.fogStart = CONFIG.fog.start * (this.realistic ? look.fogStartMul : 1) * wx.fogDistMul * haze * lift * lift * this.fogMul; // start lifts twice as fast, so the near field is clear from above
     this.scene.fogEnd = CONFIG.fog.end * wx.fogDistMul * haze * lift * this.fogMul;
     // Windows and lamp heads glow once the sun is low. Materials with metadata.glow opt in; there are only a handful.
     const night = 1 - Math.min(1, Math.max(0, (s.elevationDeg + 3) / 9));

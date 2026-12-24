@@ -43,6 +43,7 @@ import { LawnGames } from "./systems/lawnGames";
 import { Screenshot } from "./systems/screenshot";
 import { Snowballs } from "./systems/snowballs";
 import { MeteorSandbox } from "./systems/meteorSandbox";
+import { shadowCascadeConfig } from "./systems/realismMath";
 import { Lighting } from "./systems/lighting";
 import { Colliders } from "./props/colliders";
 import { PostProcess } from "./systems/postProcess";
@@ -587,7 +588,7 @@ const tierCfg = tierSettings(tier);
 const realistic = realisticStyle(tier, save.settings.realistic);
 scene.metadata = { ...(scene.metadata as Record<string, unknown> | null), realistic, maxAnisotropy: realistic ? Math.min(CONFIG.realism.textures.anisotropy, game.engine.getCaps().maxAnisotropy) : tierCfg.anisotropy, propRefillMul: tierCfg.propRefillMul, textureScale: tierCfg.textureScale, gpuOnly: tierCfg.gpuOnly, lite: tierCfg.lite };
 const defaultRenderDist = defaultRenderDistance(tier);
-const lighting = game.add(new Lighting(scene, time, () => walker.body.position, (x, z) => groundAt(x, z), tierCfg.shadowMapMul, tierCfg.shadows, tierCfg.simpleClouds, tierCfg.brightness));
+const lighting = game.add(new Lighting(scene, time, () => walker.body.position, (x, z) => groundAt(x, z), tierCfg.shadowMapMul, tierCfg.shadows, tierCfg.simpleClouds, tierCfg.brightness, shadowCascadeConfig(tier, realistic)));
 const weather = game.add(new Weather(scene, lighting, tierCfg.weatherMul));
 walker.snowCover = () => weather.groundSnowCover; // snow on the ground makes the car slide more
 if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow" | null) => weather.setWeather(k), snapWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow") => weather.snapWeather(k) });
@@ -621,6 +622,7 @@ const applyFrame = (override?: boolean): void => {
   game.fpsCap = cap;
   const currentTier = resolveTier(save.settings.quality);
   const on = !tierCfg.lite && (override ?? realisticStyle(currentTier, save.settings.realistic));
+  lighting.realistic = on;
   quality.apply(currentTier, save.settings.resolution, on);
 };
 if (import.meta.env.DEV) Object.assign(window, { setRealistic: applyFrame });
@@ -693,7 +695,7 @@ async function prepareWorld(): Promise<void> {
     game.add({ runWhilePreparing: true, update: () => { if (!startupComplete) game.events.emit("areaLoaded", { part: area.areaPart }); } });
   }
   const [lamps, props, trees, grass, ambient, map, squirrels] = await Promise.all([
-    startupAsset("lamps", () => loadLamps(scene, heightAt, colliders, () => !walker.indoors, () => walker.body.position, tierCfg.lampLights, tierCfg.lampPoolSize)),
+    startupAsset("lamps", () => loadLamps(scene, heightAt, colliders, () => !walker.indoors, lighting.cascaded ? undefined : () => walker.body.position, tierCfg.lampLights, tierCfg.lampPoolSize)),
     startupAsset("props", () => loadStreetProps(scene, heightAt, colliders, tierCfg.simpleFoliage)),
     startupAsset("trees", () => loadTrees(scene, heightAt, tierCfg.lodMul, colliders, tierCfg.shadows, tierCfg.simpleFoliage)),
     mobile ? skipTask("grass") : startupAsset("grass", async () => loadGrass(scene, terrain?.meshHeightAt, paths?.grassClearance, () => !startupComplete)),
@@ -933,6 +935,7 @@ async function prepareWorld(): Promise<void> {
     const q = colliders.resolve(x, z, CONFIG.rides.clearR, y, false);
     return q.x === x && q.z === z;
   }, game.events));
+  if (lighting.cascaded) game.add({ update: () => lighting.setCasters(walker.avatarView.meshes, rides.shadowRoot) });
   traffic.onEject = (x, z, car) => crowd.recruit(x, z, { door: () => traffic.door(car), enter: () => traffic.resume(car) });
   crowd.playerInCar = () => rides.driving;
   net.fsae = {
