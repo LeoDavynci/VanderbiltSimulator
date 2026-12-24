@@ -591,15 +591,19 @@ export class Menus implements System {
   private graphicsTab(body: HTMLElement): void {
     const s = this.save.settings;
     this.choice(body, "View", [["third", "Third person"], ["first", "First person"]], s.firstPerson ? "first" : "third", (v) => { s.firstPerson = v === "first"; });
-    this.choice(body, "Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(s.quality), (v) => { s.quality = v as Tier; });
+    this.choice(body, "Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(s.quality), (v) => { s.quality = v as Tier; refreshResolution(); });
+    const refreshResolution = () => queueMicrotask(() => {
+      const tier = resolveTier(s.quality);
+      setResolution(s.resolution ?? 1 / effectiveRenderScale(tier, realisticStyle(tier, s.realistic)));
+    });
     const style = realisticStyle(resolveTier(s.quality), s.realistic);
-    this.choice(body, "Style", [["storybook", "Storybook"], ["realistic", "Realistic"]], style ? "realistic" : "storybook", (v) => { s.realistic = v === "realistic"; });
+    this.choice(body, "Style", [["storybook", "Storybook"], ["realistic", "Realistic"]], style ? "realistic" : "storybook", (v) => { s.realistic = v === "realistic"; refreshResolution(); });
     this.choice(body, "Render distance", [["1", "Short"], ["2", "Medium"], ["3", "Full"]], String(s.renderDistance ?? defaultRenderDistance(resolveTier(s.quality))), (v) => { s.renderDistance = Number(v); });
     const tier = resolveTier(s.quality);
     const defaultRes = 1 / effectiveRenderScale(tier, style);
     const defaultCap = isTouchDevice() ? CONFIG.frame.mobileCapFps : CONFIG.frame.capFps;
     // the canvas holds exactly the pixels being drawn, and a change is applied before the readout is updated
-    this.slider(body, "Resolution", s.resolution ?? defaultRes, CONFIG.ui.resolutionRange, 0.05, (v) => { s.resolution = v; }, () => `${this.canvas.width} × ${this.canvas.height}`);
+    const setResolution = this.slider(body, "Resolution", s.resolution ?? defaultRes, CONFIG.ui.resolutionRange, 0.05, (v) => { s.resolution = v; }, () => `${this.canvas.width} × ${this.canvas.height}`);
     this.choice(body, "Frame cap", CONFIG.frame.capChoices.map((f) => [String(f), f ? `${f} fps` : "Uncapped"] as const), String(s.fpsCap ?? defaultCap), (v) => { s.fpsCap = Number(v); });
     el("div", "u-sub", "Reload for shadows, facade detail, surface textures and crowd changes. Mobile uses Storybook.", body);
     const disguise = this.host.disguise;
@@ -749,7 +753,7 @@ export class Menus implements System {
     this.stopCapture = off; // show() calls this, so leaving the screen mid-capture never leaks listeners
   }
 
-  private slider(card: HTMLElement, label: string, value: number, range: readonly number[], step: number, set: (v: number) => void, format?: (v: number) => string): void {
+  private slider(card: HTMLElement, label: string, value: number, range: readonly number[], step: number, set: (v: number) => void, format?: (v: number) => string): (v: number) => void {
     const row = el("div", "u-row", "", card);
     el("span", "", label, row);
     const input = el("input", "", "", row);
@@ -757,6 +761,7 @@ export class Menus implements System {
     input.value = String(value); input.setAttribute("aria-label", label);
     const readout = format ? el("span", "u-readout", format(value), row) : null;
     input.oninput = () => { const v = Number(input.value); set(v); this.commit(); if (readout) readout.textContent = format!(v); };
+    return (v) => { input.value = String(v); if (readout) readout.textContent = format!(v); };
   }
 
   private commit(): void {

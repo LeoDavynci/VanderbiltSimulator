@@ -2,7 +2,7 @@ import { Camera, Color4, ColorCurves, DefaultRenderingPipeline, Effect, ImagePro
 import { CONFIG } from "../core/config";
 import { bloomFor, exposureFor } from "../world/nightMath";
 
-const P = CONFIG.postProcess;
+
 const NAME = "defaultPipeline";
 
 if (!Effect.ShadersStore["speedLinesFragmentShader"]) {
@@ -34,11 +34,18 @@ export class PostProcess {
   private speedTime = 0;
   private night = 0;
 
-  constructor(private scene: Scene, private camera: Camera) {
-    this.setEnabled(P.enabled);
-  }
+  private realistic = false;
 
-  setEnabled(on: boolean): void {
+  constructor(private scene: Scene, private camera: Camera) {}
+
+  private get profile() { return this.realistic ? CONFIG.realism.post : CONFIG.postProcess; }
+
+  setEnabled(on: boolean, realistic = this.realistic): void {
+    if (this.realistic !== realistic) {
+      this.setEnabled(false);
+      this.realistic = realistic;
+    }
+    const P = this.profile;
     if (on === this.enabled) return;
     this.enabled = on;
     if (!on) {
@@ -65,12 +72,12 @@ export class PostProcess {
     ip.vignetteWeight = P.vignette.weight;
     ip.vignetteStretch = P.vignette.stretch;
     ip.vignetteColor = new Color4(0, 0, 0, 0);
+    ip.colorCurvesEnabled = P.warmGrade.enabled;
     if (P.warmGrade.enabled) {
       const c = new ColorCurves();
       c.globalHue = P.warmGrade.globalHue;
       c.globalDensity = P.warmGrade.globalDensity;
       c.globalSaturation = P.warmGrade.globalSaturation;
-      ip.colorCurvesEnabled = true;
       ip.colorCurves = c;
     }
     this.pipeline = p;
@@ -91,9 +98,9 @@ export class PostProcess {
     this.night = amount;
     const p = this.pipeline;
     if (!p) return;
-    const b = bloomFor(amount);
+    const b = bloomFor(amount, this.profile);
     p.bloomThreshold = b.threshold;
     p.bloomWeight = b.weight;
-    p.imageProcessing.exposure = exposureFor(amount);
+    p.imageProcessing.exposure = exposureFor(amount, this.profile);
   }
 }

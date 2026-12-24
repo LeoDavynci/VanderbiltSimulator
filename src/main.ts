@@ -616,11 +616,14 @@ game.add(new LandingDust(scene, () => walker.landing));
 game.add(new Speedometer(() => walker.carState));
 if (import.meta.env.DEV) void import("./dev/tuningPanel").then(({ TuningPanel }) => game.add(new TuningPanel(input))); // F2, never in the production build
 const quality = new Quality(game.engine, post);
-const applyFrame = (): void => {
+const applyFrame = (override?: boolean): void => {
   const cap = save.settings.fpsCap ?? (mobile ? CONFIG.frame.mobileCapFps : CONFIG.frame.capFps);
   game.fpsCap = cap;
-  quality.apply(resolveTier(save.settings.quality), save.settings.resolution);
+  const currentTier = resolveTier(save.settings.quality);
+  const on = !tierCfg.lite && (override ?? realisticStyle(currentTier, save.settings.realistic));
+  quality.apply(currentTier, save.settings.resolution, on);
 };
+if (import.meta.env.DEV) Object.assign(window, { setRealistic: applyFrame });
 applyFrame();
 walker.sensitivityScale = save.settings.sensitivity;
 walker.fovDeg = save.settings.fov ?? CONFIG.camera.fovThirdDeg;
