@@ -24,6 +24,8 @@ export interface GameEvents {
   ballHit: { x: number; z: number; hard: number }; // a volleyball was hit at a place; hard is 0..1
   sport: SportEvent; // what our ball or disc does, for the other players
   activityPrompt: { text: string }; // what E does at a sports activity, empty hides it
+  questPrompt: { text: string }; // what E does for the quest you are on, empty hides it
+  questView: { view: { title: string; objective: string; way: string; hint: string; squirrel: boolean } | null }; // the quest panel under the minimap, null hides it
   raceTimer: { time: string; text: string }; // empty time hides the clock
   kickView: { view: KickView | null }; // the field goal meter, null hides it
   fieldGoal: { what: "kick" | "post" | "bar" | "good" | "perfect" | "noGood"; speed: number; x: number; y: number; z: number }; // speed: of the ball off the foot, into the upright or bar, or at the call; at the ball

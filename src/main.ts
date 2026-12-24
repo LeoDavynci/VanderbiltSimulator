@@ -25,6 +25,8 @@ import { RACE_COUNT, raceSpots } from "./net/race";
 import { EventBus } from "./core/events";
 import { addRaceHud } from "./ui/raceHud";
 import { DailyRace, type RacePlace } from "./systems/dailyRace";
+import { QuestSystem } from "./systems/quests";
+import { MOVE_IN } from "./quests/moveIn";
 import { addKickHud } from "./ui/kickHud";
 import { addDiscHud } from "./ui/discHud";
 import { addHoopHud } from "./ui/hoopHud";
@@ -139,7 +141,7 @@ import { Route } from "./systems/route";
 import { MapPoser } from "./systems/mapPose";
 import { MinimapZoom } from "./systems/minimapZoom";
 import { WaypointHud } from "./ui/waypointHud";
-import { MapData } from "./ui/mapView";
+import { MapData, type QuestMark } from "./ui/mapView";
 import { productionGame } from "../shared/production";
 import { PlayAnalytics } from "./systems/playAnalytics";
 import { LandmarkDiscovery } from "./systems/landmarks";
@@ -420,6 +422,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   pose: () => mapPose.pose,
   others: withSpecials,
   race: { view: () => race.view, route: () => raceRoute.current, refresh: () => { race.refresh(); hoopBoard.refresh(); }, hoops: () => hoopBoard, me: () => (net.online ? net.name : null) },
+  quest: () => questMark(),
   kicks: { board: () => fieldGoal.board, top: () => fieldGoal.top, refresh: () => net.askKicks(), me: () => (net.online ? net.name : "You") },
   discs: { board: () => discGolf?.board ?? [], top: () => discGolf?.top ?? null, refresh: () => net.askDiscs() },
   me: () => (net.online ? net.name : null),
@@ -492,6 +495,15 @@ for (const d of DASHES) {
   game.add(new WaypointBeacon(scene, { get current() { const p = walker.pose; return !dash.running && Math.hypot(p.x - at.x, p.z - at.z) < CONFIG.dash.showM ? { ...at, name: null } : null; } }, (x, z) => net.floorAt(x, z), () => !walker.indoors, CONFIG.dash.ring));
 }
 const freeToPlay = (): boolean => onFoot() && !dash.running;
+// Quests: their own path and beam, separate from the player's waypoint and the race. The system itself starts with the world.
+let quests: QuestSystem | null = null;
+const questBus = new EventBus();
+const questRoute = game.add(new Route(questBus, () => walker.body.position, () => !walker.indoors));
+const questMark = (): QuestMark => ({ target: quests?.target ?? null, route: quests?.target ? questRoute.current : null });
+hud.minimap.quest = questMark;
+for (const part of ["ring", "beam"] as const) game.add(new WaypointBeacon(scene, { get current() { return quests?.[part] ?? null; } }, (x, z) => net.floorAt(x, z), () => !walker.indoors, CONFIG.quest[part]));
+/** A game with its own goal is on, so the quest keeps quiet. */
+const inGame = (): boolean => race.running || dash.running || walker.onFootOnly || fieldGoal.playing || (discGolf?.playing ?? false) || (basketball?.playing ?? false);
 const fieldGoal = game.add(new FieldGoal(scene, game.events, input, walker, {
   allowed: freeToPlay,
   talking: () => walker.talkingTo !== null,
@@ -764,6 +776,7 @@ async function prepareWorld(): Promise<void> {
   await new Promise<void>((r) => requestAnimationFrame(() => r())); // let the checklist paint before the synchronous build
   route.setWays(ways);
   raceRoute.setWays(ways);
+  questRoute.setWays(ways);
   const roads = ways.filter((r) => r.kind === "road" && !r.area);
   const onStreet = roadTest(roads, CONFIG.traffic.minRoadWidth);
   const junctions = findJunctions(roads);
@@ -889,10 +902,19 @@ async function prepareWorld(): Promise<void> {
   ));
   if (tier === "mobile") professors.maxVisible = CONFIG.professors.phoneMaxVisible;
   if (import.meta.env.DEV) Object.assign(window, { roomPeople, standCrowd, professors }); // screenshot scripts count the sitters and professors
+  quests = game.add(new QuestSystem(scene, game.events, input, walker, MOVE_IN, { // before Talk and Rides, which read E too
+    playing: () => menus.playing,
+    handsFree: () => onFoot() && !inGame() && !drone?.active && walker.funState === "none" && !walker.swimming && !walker.emoteKind,
+    busy: inGame,
+    floorAt: (x, z) => net.floorAt(x, z),
+    guide: (goal) => questBus.emit("waypointChanged", { waypoint: goal && { ...goal, name: null } }),
+  }, save));
+  colliders.addDynamic(quests.solids, true);
+  if (import.meta.env.DEV) Object.assign(window, { quests, questRoute }); // screenshot scripts follow it
   // Loaded on its own, being mostly written lines. If it will not come, the game goes on without talking.
   const talking = await Promise.all([import("./systems/talk"), import("./systems/talkPeople")]).catch((error: unknown) => { console.warn("No talking today", error); return null; });
   if (talking) game.add(new talking[0].Talk({ // before Furniture, Rides and ModeSwitch, which read E and the numbers too: talking wins over a free seat and yields to rides
-    input, events: game.events, people: talking[1].talkPeople(crowd, professors, () => walker.indoors), instant: mobile, caption: new Caption(document.getElementById("ui")!), weather: () => weather.kind, hour: () => time.hour, digest: () => fetchDigest(netUrl),
+    input, events: game.events, people: quests.people(talking[1].talkPeople(crowd, professors, () => walker.indoors)), instant: mobile, caption: new Caption(document.getElementById("ui")!), weather: () => weather.kind, hour: () => time.hour, digest: () => fetchDigest(netUrl),
     face: (at) => { walker.talkingTo = at; }, portrait,
     player: () => (!walker.enabled || walker.sport || document.querySelector<HTMLElement>(".u-screen")?.hidden === false ? null : {
       ...walker.pose, dancing: walker.netState.emote === "dance", flying: walker.flying, riding: walker.riding, swimming: walker.swimming, disguised: walker.disguised, squirrel: !!walker.squirrel, seated: !!walker.sitting,

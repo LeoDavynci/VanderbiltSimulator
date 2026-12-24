@@ -182,9 +182,11 @@ export class Walker implements System {
   diving = false;
   /** Set while the player has a basketball (src/systems/basketball.ts): lays the ball handling over the pose. yaw: where to face, null to face the way we walk. */
   ballAct: { pose(p: AvatarPose): AvatarPose; yaw: number | null } | null = null;
+  /** Set while lugging something big in both arms (src/systems/quests.ts): the pose, no going faster than maxSpeed, turning at a share of the usual rate, and what to face when standing still. */
+  load: { maxSpeed: number; turn: number; face: { x: number; z: number } | null; pose(p: AvatarPose): AvatarPose } | null = null;
   /** On foot with both hands free for a ball. */
   get canPlayBall(): boolean {
-    return this.enabled && !this.squirrel && !this.ride && !this.flying && !this.down && !this.furniture && !this.seatFollow && !this.swimDepth && !this.gliding && !this.swinging && !this.droneAct && this.mode === "walk";
+    return this.enabled && !this.load && !this.squirrel && !this.ride && !this.flying && !this.down && !this.furniture && !this.seatFollow && !this.swimDepth && !this.gliding && !this.swinging && !this.droneAct && this.mode === "walk";
   }
   /** True while a sport is being played: nobody can knock us down, startle us, or push us about with their body or car. */
   shielded: () => boolean = () => false;
@@ -626,7 +628,7 @@ export class Walker implements System {
     const P = A.punch, before = this.punchT;
     this.punchT = tick(this.punchT, dt);
     // Left click throws snowballs during a round (mouseSwingBlocked), so leave it to that.
-    if (!this.mouseSwingBlocked && !this.meteorAiming() && this.input.pressed("Mouse0") && this.near && this.ko < 0 && this.punchT === 0 && this.mode === "walk" && !this.ride && !this.flying) {
+    if (!this.mouseSwingBlocked && !this.meteorAiming() && this.input.pressed("Mouse0") && !this.load && this.near && this.ko < 0 && this.punchT === 0 && this.mode === "walk" && !this.ride && !this.flying) {
       this.punchT = P.sec;
       this.avatarYaw = Math.atan2(this.near.x - this.body.position.x, this.near.z - this.body.position.z);
       this.punchMove = Math.floor(Math.random() * P.moves.length);
@@ -670,7 +672,7 @@ export class Walker implements System {
     this.zipPoseT = this.grounded || this.gliding || this.mode !== "walk" ? 0 : tick(this.zipPoseT, dt); // superman until we land, grab a ledge or open the glider
     this.zipFlyT += dt;
     // Landed flat after a web, or from high up: roll out of it.
-    if (this.grounded && !this.wasGrounded && !this.ride && (this.webAir || g.landVy < -CONFIG.jump.hardLandSpeed) && this.flatBelow()) { this.rollT = this.rollDur = A.tumble.sec; this.flipKind = 0; }
+    if (this.grounded && !this.wasGrounded && !this.ride && !this.load && (this.webAir || g.landVy < -CONFIG.jump.hardLandSpeed) && this.flatBelow()) { this.rollT = this.rollDur = A.tumble.sec; this.flipKind = 0; }
     if (this.grounded) this.webAir = false;
     this.wasGrounded = this.grounded;
     this.rollT = tick(this.rollT, dt);
@@ -682,9 +684,9 @@ export class Walker implements System {
     else if (this.zipCatch > 0) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.swingHit.x - this.body.position.x, this.swingHit.z - this.body.position.z), dt * 2); // turn to the zip before the fling
     else if (this.drive) this.avatarYaw = smoothYaw(this.avatarYaw, this.drive.face, dt);
     else if (this.ballAct && this.ballAct.yaw !== null) this.avatarYaw = this.firstPerson ? this.ballAct.yaw : smoothYaw(this.avatarYaw, this.ballAct.yaw, dt);
-    else if (!this.punching && hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
-    else if (this.talkingTo ?? this.feedingAt) {
-      const at = (this.talkingTo ?? this.feedingAt)!;
+    else if (!this.punching && hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt * (this.load?.turn ?? 1));
+    else if (this.talkingTo ?? this.feedingAt ?? this.load?.face) {
+      const at = (this.talkingTo ?? this.feedingAt ?? this.load?.face)!;
       this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(at.x - this.body.position.x, at.z - this.body.position.z), dt);
     }
     if (dt > 0) g.yawRate += (Math.atan2(Math.sin(this.avatarYaw - yaw0), Math.cos(this.avatarYaw - yaw0)) / dt - g.yawRate) * k;
@@ -708,12 +710,12 @@ export class Walker implements System {
     this.wake.update(this.scene, this.body.position.x, this.body.position.z, this.avatarYaw,
       state.swim ?? 0, this.time * 2 * Math.PI * CONFIG.swim.strokeHz, hs);
     const kind = poseKind(state);
-    state.cup = !!(this.lastLook?.cup && state.player && kind === "ground" && !state.emote && !this.droneAct && !this.ballAct && !this.sport && !this.punching && this.ko < 0);
+    state.cup = !!(this.lastLook?.cup && state.player && kind === "ground" && !state.emote && !this.droneAct && !this.ballAct && !this.load && !this.sport && !this.punching && this.ko < 0);
     if (kind !== g.kind) { g.kind = kind; g.blendT = A.blendSec; }
     g.blendT = Math.max(0, g.blendT - dt);
     // Ease only across a change of state; no easing on a ride (the feet would trail the pedals) or while walking (they would skate).
     const pose = avatarPose(state);
-    this.avatar.apply(this.ko >= 0 ? ragdollPose(this.koMove, this.ko, this.koRest) : this.ballAct ? this.ballAct.pose(pose) : pose, this.ride || g.blendT <= 0 || this.ko >= 0 ? 0 : dt, state.cup);
+    this.avatar.apply(this.ko >= 0 ? ragdollPose(this.koMove, this.ko, this.koRest) : this.ballAct ? this.ballAct.pose(pose) : this.load ? this.load.pose(pose) : pose, this.ride || g.blendT <= 0 || this.ko >= 0 ? 0 : dt, state.cup);
     this.avatar.setGlider(this.gliding && !this.swinging);
     this.avatar.setRiding(!!this.ride);
     this.avatar.place(this.body.position.x, this.shownFeetY(), this.body.position.z, this.avatarYaw);
@@ -775,9 +777,9 @@ export class Walker implements System {
     this.diving = fun && !this.grounded && !this.gliding && this.funKey("dive", true) && this.mode === "walk";
     const sprint = i.held("ShiftLeft");
     this.sprinting = sprint && this.grounded && !this.ride;
-    const speed = paceSpeed(sprint);
+    const speed = Math.min(paceSpeed(sprint), this.load?.maxSpeed ?? Infinity);
     const hs = Math.hypot(this.vx, this.vz);
-    if (canStartSlide(this.grounded, this.slideT, this.slideCool, hs) && i.pressed("KeyX")) {
+    if (!this.load && canStartSlide(this.grounded, this.slideT, this.slideCool, hs) && i.pressed("KeyX")) {
       const k = Math.min(M.slideMaxSpeed, slideSpeed(hs)) / hs;
       this.vx *= k;
       this.vz *= k;
@@ -834,7 +836,7 @@ export class Walker implements System {
     this.move(dt, falls && !shaped);
     if (this.grounded) this.diving = false;
 
-    if (!this.indoors && this.regrab === 0 && !this.pushHeld && !this.ballAct && this.toy("ledgeGrab") && ((!this.grounded && (i.held("KeyW") || (this.vy <= 0 && i.held("Space")) || this.funKey("ledgeGrab", false))) || (this.grounded && i.held("KeyW") && hs > 0.8))) {
+    if (!this.indoors && this.regrab === 0 && !this.pushHeld && !this.ballAct && !this.load && this.toy("ledgeGrab") && ((!this.grounded && (i.held("KeyW") || (this.vy <= 0 && i.held("Space")) || this.funKey("ledgeGrab", false))) || (this.grounded && i.held("KeyW") && hs > 0.8))) {
       this.tryLedge(i.held("KeyW"), hs);
     }
   }

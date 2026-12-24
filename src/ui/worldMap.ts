@@ -5,7 +5,7 @@ import { el } from "./dom";
 import { keyLabel } from "../core/input";
 import { chunkAvailable, chunkEdges, chunkRuns, clampCenter, easeToward, fitScale, formatMeters, playerColor, scaleBar, viewToWorld, worldToMap, worldToView, zoomAbout, type MapView, type OtherPlayer, type SnapPlace } from "./mapMath";
 import type { MapContext } from "./mapContext";
-import { NIGHT, type MapData, type MapPose } from "./mapView";
+import { NIGHT, type MapData, type MapPose, type QuestMark } from "./mapView";
 import type { Bounds } from "./mapMath";
 import type { RouteView } from "../systems/route";
 import { strokeRoute } from "./routeDraw";
@@ -64,6 +64,8 @@ export interface WorldMapHost {
   discs?: { board(): readonly DiscScore[]; top(): DiscScore | null; refresh(): void };
   /** Today's race: marked in green, with its leaderboard down the left side. */
   race?: { view(): RaceView | null; route(): RouteView | null; refresh(): void; hoops(): { board: readonly HoopScore[]; top: HoopScore | null }; me(): string | null };
+  /** The quest you are on: where it goes next, and the way there. */
+  quest?: () => QuestMark;
   close: () => void;
 }
 
@@ -100,8 +102,8 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   el("div", "u-lbl u-map-title", "Campus map", key);
   const legend = el("div", "u-map-legend", "", key);
   for (const [cls, label] of LEGEND) { const it = el("span", "u-lg", "", legend); el("i", `u-lg-i ${cls}`, "", it); it.append(label); }
-  for (const [color, label] of [[CONFIG.race.color, "Speed run"], [U.sportColors.fieldGoal, "Field goals"], [U.sportColors.discGolf, "Disc golf"], [U.sportColors.basketball, "Basketball"], [U.sportColors.dash, "Track dash"]] as const) {
-    const it = el("span", "u-lg", "", legend); el("i", "u-lg-i ring", "", it).style.borderColor = color; it.append(label);
+  for (const [color, label] of [[CONFIG.race.color, "Speed run"], [CONFIG.quest.color, "Quest"], [U.sportColors.fieldGoal, "Field goals"], [U.sportColors.discGolf, "Disc golf"], [U.sportColors.basketball, "Basketball"], [U.sportColors.dash, "Track dash"]] as const) {
+    const it = el("span", "u-lg", "", legend); const dot = el("i", "u-lg-i ring", "", it); dot.style.borderColor = color; if (label === "Quest") dot.style.borderRadius = "0"; it.append(label);
   }
   const place = el("div", "u-map-place", "", wrap), placeName = el("div", "u-map-name", "", place), placeSub = el("div", "u-map-sub", "", place);
   const bar = el("div", "u-map-scale", "", wrap), barLine = el("div", "u-map-scaleline", "", bar), barText = el("span", "", "", bar);
@@ -448,9 +450,12 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     if (rt) strokeRoute(g, rt.pts, at, Math.min(U.route.fullMaxPx, Math.max(U.route.fullMinPx, U.route.fullWidthM * s)), U.route.outlinePx, U.route.color, U.route.outline);
     const race = host.plan ? null : host.race, rv = race?.view();
     const way = race?.route();
+    const quest = host.plan ? undefined : host.quest?.();
+    if (quest?.route) strokeRoute(g, quest.route.pts, at, Math.min(U.route.fullMaxPx, Math.max(U.route.fullMinPx, U.route.fullWidthM * s)), U.route.outlinePx, CONFIG.quest.color, U.route.outline);
     if (way) strokeRoute(g, way.pts, at, Math.min(U.route.fullMaxPx, Math.max(U.route.fullMinPx, U.route.fullWidthM * s)), U.route.outlinePx, CONFIG.race.color, U.route.outline);
     labels();
     const ring = (x: number, y: number, color: string): void => { g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.lineWidth = 4.5; g.strokeStyle = "#111"; g.stroke(); g.lineWidth = 2.5; g.strokeStyle = color; g.stroke(); };
+    const square = (x: number, y: number, color: string): void => { g.lineWidth = 4.5; g.strokeStyle = "#111"; g.strokeRect(x - 6, y - 6, 12, 12); g.lineWidth = 2.5; g.strokeStyle = color; g.strokeRect(x - 6, y - 6, 12, 12); }; // the quest's mark
     const taken: { x: number; y: number; w: number }[] = []; // ring names already written, so they never pile up
     const ringName = (label: string, x: number, y: number): void => {
       g.font = "bold 12px Barlow, system-ui, sans-serif"; g.textBaseline = "alphabetic";
@@ -459,6 +464,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       taken.push({ x, y, w });
       text(name, x, y - 13);
     };
+    if (quest?.target) { const { x: qx, z: qz, name } = quest.target, [x, y] = at(qx, qz); square(x, y, CONFIG.quest.color); ringName(name, x, y); }
     if (rv) { // only the starts until a run is on, then only its finish
       const marks = rv.active ? [{ spot: rv.active.to, label: "Finish" }] : rv.races.map((r, i) => ({ spot: r.from, label: raceName(i) }));
       for (const { spot, label } of marks) {

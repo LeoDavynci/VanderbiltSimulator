@@ -8,13 +8,13 @@ import { ACTIVITY_LINES, DEPARTMENT_LINES, HOUR_LINES, LIFE_TOPICS, PERSONAS, SA
 import type { Turn } from "../../src/npc/dialogue/types";
 import { toLine, type Speaker } from "../../src/npc/dialogMath";
 import { Avatar } from "../../src/player/avatar";
-import { Talk, type TalkPlayer } from "../../src/systems/talk";
+import { Talk, type TalkPeople, type TalkPlayer } from "../../src/systems/talk";
 import { PROFESSOR_FROM, talkPeople } from "../../src/systems/talkPeople";
 import { EMPTY_DIGEST } from "../../src/net/news";
 
 const D = CONFIG.npc.dialog;
 
-function setup(instant = false, speaker: Speaker = { label: "Student", persona: 0, swears: false }) {
+function setup(instant = false, speaker: Speaker = { label: "Student", persona: 0, swears: false }, scripted: Pick<TalkPeople, "script" | "heard"> = {}) {
   const body = new Avatar(new Scene(new NullEngine()));
   const events = new EventBus(), shown: string[] = [], heard: string[] = [], prompts: string[] = [];
   const me: TalkPlayer = { x: 0, y: 0, z: 0, yaw: 0, dancing: true, flying: false, riding: false, swimming: false, disguised: false, squirrel: false, seated: false };
@@ -26,7 +26,7 @@ function setup(instant = false, speaker: Speaker = { label: "Student", persona: 
   const talk = new Talk({
     input: { pressed: (code) => { if (code !== pressed) return false; pressed = ""; taken++; return true; } },
     events, instant, player: () => me, weather: () => "clear", hour: () => 12, digest: async () => EMPTY_DIGEST, rng: () => 0, now: () => 0,
-    people: { talkTarget: (_x, _y, _z, _r, cone, skip) => (cone && skip !== undefined ? view.other : 0), headAt: (_i, out) => { Object.assign(out, { x: 0, y: 1.6, z: 1 }); return true; }, faceTo: () => {}, actor: () => ({ avatar: () => body }), who: () => speaker },
+    people: { talkTarget: (_x, _y, _z, _r, cone, skip) => (cone && skip !== undefined ? view.other : 0), headAt: (_i, out) => { Object.assign(out, { x: 0, y: 1.6, z: 1 }); return true; }, faceTo: () => {}, actor: () => ({ avatar: () => body }), who: () => speaker, ...scripted },
     caption: { show: (t, name, credit) => { shown.push(t); names.push(name); credits.push(credit); open = true; }, choices: (options) => replies.push(options.map(({ text }) => text)), portrait: (u) => pictures.push(u), reveal: count => revealed.push(count), hide: () => { open = false; } },
     face: (at) => { facing = at !== null; }, portrait: async () => { taken2++; return "data:face"; },
   });
@@ -63,6 +63,17 @@ describe("talking", () => {
     other.step("Digit2");
     expect(other.replies.at(-1)).toEqual([]);
     expect(other.open()).toBe(true);
+  });
+  it("follows a script, says which lines were heard, and ends with its last line", () => {
+    const script: Turn = ["Take this.", ["Fine.", "Thanks."], ["Why?", ["Because.", ["Fine.", "Thanks."], ["No.", "Oh."]]]], told: string[] = [];
+    const t = setup(false, undefined, { script: () => toLine(script), heard: (_i, text) => told.push(text) });
+    t.step(true);
+    expect(t.shown).toEqual(["Take this."]);
+    expect(t.replies.at(-1)).toEqual(["Fine.", "Why?"]);
+    t.step("Digit2");
+    t.step("Digit1");
+    expect(told).toEqual(["Take this.", "Because.", "Thanks."]);
+    expect(t.replies.at(-1)).toEqual([]);
   });
   it("uses the imported subject's dialogue while showing the profile name and subject", () => {
     const actors = { talkTarget: () => -1, headAt: () => false, faceTo: () => {}, actor: () => ({ avatar: () => null }) };

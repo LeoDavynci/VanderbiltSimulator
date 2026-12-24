@@ -240,6 +240,9 @@ export class SquirrelRig {
     this.apply(out);
   }
 
+  /** Sit up and show the belly for this long, unless it has to move. */
+  sitUp(sec: number): void { Object.assign(this.act, { kind: "sit", left: sec, t: 0 }); }
+
   setVisible(on: boolean): void { this.root.setEnabled(on); }
 
   dispose(): void { this.root.dispose(false, false); this.mat.dispose(); }
