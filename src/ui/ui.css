@@ -152,9 +152,10 @@ body.is-touch .u-tag-btn kbd { display: none; }
 .u-race-text { font-size: 13px; }
 .u-race-row { display: flex; justify-content: center; gap: 8px; margin-top: 6px; }
 .u-race-row .u-btn { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 13px; }
-.u-map-race { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); width: 260px; box-sizing: border-box; padding: 14px 16px; z-index: 2; overflow-y: auto; pointer-events: auto; }
+.u-map-left { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); width: 260px; display: flex; flex-direction: column; gap: 10px; z-index: 2; pointer-events: none; }
+.u-map-race { flex: 0 1 auto; min-height: 0; box-sizing: border-box; padding: 14px 16px; overflow-y: auto; pointer-events: auto; }
 .u-panel.u-map-race { border-radius: 16px; }
-.u-map-race.shut { width: auto; }
+.u-map-race.shut { align-self: flex-start; }
 .u-map-race .u-race-head { margin: 0; }
 .u-race-head { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; font-family: inherit; cursor: pointer; }
 .u-race-head::after { content: "\25B4"; font-size: 14px; flex: none; } .u-map-race.shut .u-race-head::after { content: "\25BE"; }
@@ -165,7 +166,7 @@ body.is-touch .u-tag-btn kbd { display: none; }
 .u-race-rank { font-size: .93em; color: rgba(255, 255, 255, .58); }
 .u-race-rank.u-race-me { color: #fff; }
 .u-race-rank span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .u-race-rank span:last-child { white-space: nowrap; }
-@media (max-width: 680px) { .u-map-race { left: max(12px, env(safe-area-inset-left)); } }
+@media (max-width: 680px) { .u-map-left { left: max(12px, env(safe-area-inset-left)); gap: 8px; } }
 .u-race-rank { display: flex; justify-content: space-between; gap: 8px; margin-top: 1px; font-variant-numeric: tabular-nums; }
 /* The quest under the minimap. Nothing sits in its corners but text, so its radius is that of the letters' line (4px) plus the gap. */
 .u-quest-found { --r-in: 4px; --gap: 12px; top: calc(72px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 72vw; padding: var(--gap) calc(var(--gap) * 1.5); border-radius: calc(var(--r-in) + var(--gap)); border-color: #d7ff3e; text-align: center; transition: transform .35s ease-out, opacity .35s, visibility .35s; }
@@ -212,7 +213,7 @@ body.is-touch .u-disc-title { font-size: 12px; } body.is-touch .u-disc svg { wid
 .u-kick-bar[data-tone="red"] .u-disc-title { color: var(--red); } .u-kick-bar[data-tone="orange"] .u-disc-title { color: var(--orange); } .u-kick-bar[data-tone="yellow"] .u-disc-title { color: var(--yellow); } .u-kick-bar[data-tone="perfect"] .u-disc-title { color: var(--yellow); } .u-kick-bar[data-tone="green"] .u-disc-title { color: var(--green); } .u-kick-bar[data-tone="bad"] .u-disc-title { color: var(--fg); }
 body.is-touch .u-panel.u-kick-bar { grid-template-columns: auto minmax(0, 1fr) auto; } body.is-touch .u-kick-bar .u-disc-title { font-size: 14px; }
 body.is-touch .u-race { top: calc(56px + env(safe-area-inset-top)); padding: 4px 12px 6px; } body.is-touch .u-race-time { font-size: 22px; } body.is-touch .u-race-row kbd { display: none; }
-body.is-touch .u-map-race { width: 180px; padding: 8px 10px; font-size: 12px; } body.is-touch .u-map-race.shut { width: auto; } body.is-touch .u-race-head { min-height: 32px; }
+body.is-touch .u-map-left { width: 180px; } body.is-touch .u-map-race { padding: 8px 10px; font-size: 12px; } body.is-touch .u-race-head { min-height: 32px; }
 .u-map-key { padding: 14px 16px; pointer-events: auto; }
 .u-map-close, .u-mapfull .u-online { pointer-events: auto; }
 .u-map-title { margin: 0 0 8px; font-size: 18px; color: var(--fg); }
@@ -245,9 +246,10 @@ body.is-touch .u-map-race { width: 180px; padding: 8px 10px; font-size: 12px; } 
 .u-map-hint kbd, .u-map-act kbd { font: inherit; font-size: 11px; padding: 2px 8px; margin-right: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 7px; corner-shape: squircle; color: var(--fg); }
 .u-map-note { min-height: 1.2em; color: #ffd75a; }
 .u-map-act { width: 100%; margin: 0; padding: 10px 18px; display: flex; align-items: center; justify-content: center; }
-.u-mapfull .u-online { max-width: none; width: auto; box-sizing: border-box; }
+.u-mapfull .u-online { max-width: none; width: auto; box-sizing: border-box; max-height: var(--above-foot, none); overflow-y: auto; }
 .u-online-row i { vertical-align: 0; }
-.u-mapfull .u-admin-players { max-height: 30vh; overflow-y: auto; }
+/* Under the leaderboards: up to 55% of the column, and the leaderboards give up the rest. Three classes, to beat the phone roster rules. */
+.u-mapfull .u-map-left .u-admin-players { flex: none; max-width: none; max-height: calc(var(--room) * .55); overflow-y: auto; }
 .u-online-dev { display: inline-flex; margin-left: 8px; vertical-align: -3px; opacity: .75; }
 
 /* Character */
@@ -883,8 +885,8 @@ body.is-touch .u-meteor-notice { top: calc(56px + env(safe-area-inset-top)); bot
 @media (min-width: 681px) and (max-height: 780px) {
   .u-map-side { width: auto; align-items: flex-end; }
   .u-map-panels { flex-direction: row-reverse; align-items: flex-start; gap: 10px; }
-  .u-map-key { width: 216px; padding: 11px 14px; }
-  .u-map-legend { gap: 5px; }
+  .u-map-key { width: 216px; padding: 9px 14px; }
+  .u-map-legend { gap: 2px 14px; }
   .u-mapfull .u-online { max-width: 190px; }
 }
 
