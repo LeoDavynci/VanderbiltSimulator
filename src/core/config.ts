@@ -2820,13 +2820,13 @@ export const CONFIG = {
     },
     // The crowd as a bed of voices, a tower bell, and what goes on at events. range: meters, gain: at its loudest.
     crowd: { range: 26, full: 32, gain: 0.5, cutoff: [700, 2600] as const, easeSec: 0.8, voices: 14, loopSec: 9, rms: 0.32 }, // full: people talking near you, nearest counting most, for the loudest murmur
-    bell: { range: 650, gain: 0.3, hz: 196, sec: 5, gapSec: 2.8, dull: [900, 9000] as const, strikes: 3, hours: [8, 22] as const, x: 0, z: 0 }, // three strikes as class lets out, and the hour. dull: Hz the air lets through at the edge of range and right below
+    bell: { range: 650, gain: 0.3, hz: 196, sec: 5, gapSec: 1.9, strikes: 3, hours: [8, 22] as const, x: 0, z: 0 }, // three strikes as class lets out, and the hour
     singers: { range: 45, gain: 0.2, chordSec: 1.5, detune: 22 }, blower: { range: 55, gain: 0.22 }, music: { range: 80, gain: 0.35, bpm: 118 }, bark: { range: 40, gain: 0.4, gapSec: 0.42, gapVary: 0.25 }, // gapSec: between barks, give or take the share gapVary
     nightWind: { gain: 0.16, cutoffHz: 320, fadeSec: 1.5 }, // pure breeze at night when birds are silent
     owl: { minGapSec: 6, maxGapSec: 15, hz: 400, gain: 0.06, cutoffHz: 900, panMax: 0.65 }, // synthesized owl hoots at night only
     step: { walkLen: 0.8, runLen: 1.3, runSpeed: 3.6, gain: 0.25, runGain: 0.4, hardEdge: 0.4, // meters per footfall, speed that counts as running, extra meters past a path's half width that still counts as paved
-      loud: { grass: 1, concrete: 1, brick: 1.3, gravel: 1.3, wood: 1.1, tile: 1.2, carpet: 0.7, snow: 1.3 }, // each surface's share of gain
-      wet: 0.9, wetMin: 0.35, raisedM: 0.6, floorAbove: 0.2, floorBelow: 0.35 }, // wet: splash on soaked ground, from wetMin wetness. raisedM: feet this far over the ground stand on something built. floorAbove, floorBelow: meters from the feet a floor is looked for
+      loud: { grass: 1, concrete: 1, brick: 1.3, gravel: 1.3, wood: 1.1, tile: 1.2, carpet: 0.7, metal: 1.1, leaves: 1.2, snow: 1.3 }, // each surface's share of gain
+      wet: 0.9, wetMin: 0.35, floorAbove: 0.1, floorBelow: 0.35 }, // wet: splash on soaked ground, from wetMin wetness. floorAbove, floorBelow: meters from the feet a floor is looked for, under the top of a baseboard
     rustle: { range: 16, gain: 0.6, minGapSec: 0.9, maxGapSec: 2.4 }, // meters from a trunk where leaves are heard, and the random pause between rustles
     air: { minSpeed: 8, fullSpeed: 34, gain: 0.6 }, // wind rush ramps in between these speeds while airborne or swinging
     thwip: { gain: 0.7 },

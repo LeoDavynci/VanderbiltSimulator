@@ -157,10 +157,8 @@ export class CampusAudio implements System {
   private ring(strikes: number): void {
     const ctx = this.ctx, B = K.bell, p = this.world.pos(), near = 1 - Math.hypot(p.x - B.x, p.z - B.z) / B.range;
     if (!ctx || strikes <= 0 || near <= 0) return;
-    const loud = 0.15 + 0.85 * near * near, air = ctx.createBiquadFilter();
-    air.type = "lowpass"; air.frequency.value = B.dull[0] + (B.dull[1] - B.dull[0]) * near * near;
-    air.connect(this.master);
-    for (let n = 0; n < strikes; n++) if (!playTake(air, this.banks.bell, K.recorded.bell * loud, { at: ctx.currentTime + 0.05 + n * B.gapSec, spread: 0 })) for (const [ratio, level, last] of [[0.5, 0.5, 1], [1, 0.8, 0.8], [1.19, 0.5, 0.6], [1.5, 0.3, 0.5], [2, 0.5, 0.45], [2.74, 0.2, 0.25]] as const) {
+    const loud = 0.15 + 0.85 * near * near;
+    for (let n = 0; n < strikes; n++) if (!playTake(this.master, this.banks.bell, K.recorded.bell * loud, { at: ctx.currentTime + 0.05 + n * B.gapSec, spread: 0 })) for (const [ratio, level, last] of [[0.5, 0.5, 1], [1, 0.8, 0.8], [1.19, 0.5, 0.6], [1.5, 0.3, 0.5], [2, 0.5, 0.45], [2.74, 0.2, 0.25]] as const) {
       const at = ctx.currentTime + 0.05 + n * B.gapSec, o = ctx.createOscillator(), g = ctx.createGain(), sec = B.sec * last;
       o.frequency.value = B.hz * ratio;
       g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(B.gain * level * loud, at + 0.006); g.gain.exponentialRampToValueAtTime(0.0005, at + sec);

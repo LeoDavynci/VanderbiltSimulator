@@ -7,9 +7,10 @@ import { loadBanks, loopTake, playTake, takes, type Banks } from "../core/record
 import type { System } from "../core/game";
 import type { Colliders } from "../props/colliders";
 import { speechBeats, type Speech } from "./voiceMath";
-import { airGain, earGain, engineBlend, engineTone, rustleGain, smooth, stepInterval, stepSurface, SurfaceMap, tireSqueal } from "./playerAudioMath";
+import { airGain, earGain, engineBlend, engineTone, rustleGain, smooth, stepInterval, stepSurface, SurfaceMap, tireSqueal, type SurfaceBed } from "./playerAudioMath";
 import type { CarState } from "../vehicles/carPhysics";
-import { fittedTerracePaths, type PathJson } from "../world/paths";
+import { fetchSpecs } from "../world/buildings";
+import { fittedTerracePaths, rowApproaches, type PathJson } from "../world/paths";
 
 const K = CONFIG.audio;
 const FILES = {
@@ -22,16 +23,15 @@ const FILES = {
   air: ["air.ogg"],
   honk: takes("honk", 3), punch: takes("punch", 4), slap: takes("slap", 4), volley: takes("volley", 3),
 } as const;
-const FLOOR_FILES = { brick: takes("brick", 6), gravel: takes("gravel", 6), wood: takes("wood", 6), tile: takes("tile", 6), carpet: takes("carpet", 6), snow: takes("snow", 6), wet: takes("wet", 6) } as const; // fetched once play has sound; until then these floors sound like pavement
+const FLOOR_FILES = { brick: takes("brick", 6), gravel: takes("gravel", 6), wood: takes("wood", 6), tile: takes("tile", 6), carpet: takes("carpet", 6), metal: takes("metal", 6), leaves: takes("leaves", 6), snow: takes("snow", 6), wet: takes("wet", 6) } as const; // fetched once play has sound; until then these floors sound like pavement
 const CAR_FILES = { idle: ["engine-idle.ogg"], rev: ["engine-rev.ogg"], tires: ["tires.ogg"], crash: takes("crash", 3), scrape: takes("scrape", 4) } as const; // fetched the first time you drive
 const METEOR_FILES = { rumble: ["rumble.ogg"], boom: ["boom.ogg"] } as const; // fetched when one is first on its way
 type Bank = keyof typeof FILES | keyof typeof FLOOR_FILES | keyof typeof CAR_FILES | keyof typeof METEOR_FILES;
 type Bus = "steps" | "web" | "impacts" | "horns" | "voices";
 const BUSES: readonly Bus[] = ["steps", "web", "impacts", "horns", "voices"];
-const BANK_BUS: Partial<Record<Bank, Bus>> = { stoneL: "steps", stoneR: "steps", stepL: "steps", stepR: "steps", rustle: "steps", brick: "steps", gravel: "steps", wood: "steps", tile: "steps", carpet: "steps", snow: "steps", wet: "steps", thwip: "web", air: "web", honk: "horns", idle: "horns", rev: "horns" }; // the rest are impacts
-/** What is underfoot besides the map of paths. floor: the room floor's material. lift: meters the feet are over the ground. wet: 0 to 1. */
-export interface Footing { floor: string | null; lift: number; snow: boolean; wet: number }
-const TENNIS = /^way\/10110408(3[6-9]|4[0-5])$/; // taken off the paths for the fitted courts, still hard
+const BANK_BUS: Partial<Record<Bank, Bus>> = { stoneL: "steps", stoneR: "steps", stepL: "steps", stepR: "steps", rustle: "steps", brick: "steps", gravel: "steps", wood: "steps", tile: "steps", carpet: "steps", metal: "steps", leaves: "steps", snow: "steps", wet: "steps", thwip: "web", air: "web", honk: "horns", idle: "horns", rev: "horns" }; // the rest are impacts
+/** What is underfoot besides the map of paths. floor: the material of a room's floor or anything built, null on the ground itself. wet: 0 to 1. */
+export interface Footing { floor: string | null; snow: boolean; wet: number }
 interface Motion { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; shots: number }
 /** A sound that never stops, only fades and changes pitch: a recorded loop or one made in code. pitch is set to Hz / hz. */
 interface Tone { gain: GainNode; pitch: AudioParam; hz: number; level: number }
@@ -111,7 +111,7 @@ export class PlayerAudio implements System {
   private left = false;
   private surface: SurfaceMap | null = null;
 
-  constructor(events: EventBus, volume: number, mix: Mix | undefined, private motion: () => Motion, private pos: () => { x: number; y: number; z: number }, private colliders: Colliders, private indoors: () => boolean, private car: () => Readonly<CarState> | null = () => null, private footing: () => Footing = () => ({ floor: null, lift: 0, snow: false, wet: 0 })) {
+  constructor(events: EventBus, volume: number, mix: Mix | undefined, private motion: () => Motion, private pos: () => { x: number; y: number; z: number }, private colliders: Colliders, private indoors: () => boolean, private car: () => Readonly<CarState> | null = () => null, private footing: () => Footing = () => ({ floor: null, snow: false, wet: 0 })) {
     this.volume = volume;
     this.mix = mix;
     events.on("settingsChanged", (s) => { this.volume = s.volume; this.mix = s.mix; this.setMaster(); });
@@ -164,8 +164,8 @@ export class PlayerAudio implements System {
     const len = Math.ceil(ctx.sampleRate * 0.5), data = (this.noise = ctx.createBuffer(1, len, ctx.sampleRate)).getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     try { 
-      const paths = await worldJson<PathJson[]>("paths.json");
-      this.surface = new SurfaceMap(paths.flatMap((p) => { const as = fittedTerracePaths(p); return as.length || (p.kind === "plaza" && !TENNIS.test(p.id)) ? as : [p]; }), K.step.hardEdge); // steps built as models are still paved, fields are turf
+      const [paths, beds, specs] = await Promise.all([worldJson<PathJson[]>("paths.json"), worldJson<SurfaceBed[]>("ground.json").catch(() => []), fetchSpecs()]);
+      this.surface = new SurfaceMap([...paths.flatMap(fittedTerracePaths), ...rowApproaches(specs.values())], K.step.hardEdge, beds);
      } catch { /* no paths: everything is grass */ }
     void loadBanks(ctx, FLOOR_FILES, this.banks);
     this.ctx = ctx; // update() starts once everything is decoded
@@ -323,7 +323,7 @@ export class PlayerAudio implements System {
     if (this.stepT >= every) {
       this.stepT = 0; this.left = !this.left;
       const p = this.pos(), S = K.step, f = this.footing(), indoors = this.indoors();
-      const on = stepSurface({ indoors, floor: f.floor, snow: f.snow, raised: f.lift > S.raisedM }, this.surface?.at(p.x, p.z) ?? "grass");
+      const on = stepSurface({ indoors, floor: f.floor, snow: f.snow }, this.surface?.at(p.x, p.z) ?? "grass");
       const gain = running ? S.runGain : S.gain, rate = running ? 1.15 : 1, stone = this.left ? "stoneL" : "stoneR";
       if (on === "grass") this.play(this.left ? "stepL" : "stepR", gain * S.loud.grass, rate);
       else if (on === "concrete" || !this.play(on, gain * S.loud[on], rate)) this.play(stone, gain * S.loud.concrete, rate);

@@ -36,7 +36,11 @@ export function engineBlend(hz: number, from: number, to: number): { idle: numbe
 }
 
 export interface SurfacePath { brick?: true; pavers?: true; aggregate?: true; kind: string; width: number; points: readonly (readonly [number, number])[]; area?: boolean }
-export type Surface = "grass" | "concrete" | "brick" | "gravel" | "wood" | "tile" | "carpet" | "snow";
+export type Surface = "grass" | "concrete" | "brick" | "gravel" | "wood" | "tile" | "carpet" | "metal" | "leaves" | "snow";
+
+/** A planting bed from ground.json: its outline, then any holes in it. */
+export interface SurfaceBed { kind: string; rings: readonly SurfacePath["points"][] }
+interface Bed { ring: SurfacePath["points"]; holes: readonly SurfacePath["points"][]; made: Surface; minX: number; maxX: number; minZ: number; maxZ: number }
 
 const segDist = (px: number, pz: number, a: readonly [number, number], b: readonly [number, number]): number => {
   const ex = b[0] - a[0], ez = b[1] - a[1], l2 = ex * ex + ez * ez;
@@ -52,20 +56,30 @@ const inPolygon = (px: number, pz: number, ring: readonly (readonly [number, num
   return inside;
 };
 
-/** Floor materials (world/surfaces.ts) that do not sound like tile. */
+/** Room floor materials (world/surfaces.ts) that do not sound like tile. A steel tone indoors is a grey floor, not a plate. */
 const FLOORS: Readonly<Record<string, Surface>> = { planks: "wood", wood: "wood", carpet: "carpet", brick: "brick", concrete: "concrete" };
+/** The same for porches, decks, roofs and fields, where the rest sounds like concrete. */
+const BUILT: Readonly<Record<string, Surface>> = { ...FLOORS, metal: "metal", glass: "tile", tile: "tile", grass: "grass", soil: "grass", litter: "leaves", gravel: "gravel", aggregate: "gravel" };
+const BEDS: Readonly<Record<string, Surface>> = { mulch: "leaves", gravel: "gravel", rock: "gravel" }; // dirt, sand and turf sound like grass
 
-/** What a footstep lands on. floor: the material of the room's floor, indoors. raised: standing on something built, such as a porch or a roof, not on the ground. */
-export function stepSurface(at: { indoors: boolean; floor: string | null; snow: boolean; raised: boolean }, ground: Surface): Surface {
+/** What a footstep lands on. floor: the material underfoot, null outdoors on the ground itself. */
+export function stepSurface(at: { indoors: boolean; floor: string | null; snow: boolean }, ground: Surface): Surface {
   if (at.indoors) return FLOORS[at.floor ?? ""] ?? "tile";
-  return at.snow ? "snow" : at.raised ? "concrete" : ground;
+  return at.snow ? "snow" : at.floor === null ? ground : BUILT[at.floor] ?? "concrete";
 }
 
-/** What the ground is made of at a point: brick, pebbles or concrete where it is paved (sidewalks, roads, steps, plazas), grass everywhere else. */
+/** What the ground is made of at a point: brick, pebbles or concrete where it is paved (sidewalks, roads, steps, plazas), then the planting beds, grass everywhere else. */
 export class SurfaceMap {
   private readonly items: { p: SurfacePath; made: Surface; half: number; minX: number; maxX: number; minZ: number; maxZ: number }[] = [];
+  private readonly beds: Bed[] = [];
 
-  constructor(paths: readonly SurfacePath[], edge: number) {
+  constructor(paths: readonly SurfacePath[], edge: number, beds: readonly SurfaceBed[] = []) {
+    for (const { kind, rings: [ring, ...holes] } of beds) {
+      const made = BEDS[kind];
+      if (!made || !ring) continue;
+      const xs = ring.map((q) => q[0]), zs = ring.map((q) => q[1]);
+      this.beds.push({ ring, holes, made, minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) });
+    }
     for (const p of paths) {
       if (p.kind === "lawn" || p.kind === "water" || p.points.length < 2) continue;
       const half = p.area ? 0 : Math.max(p.width / 2, 1) + edge, xs = p.points.map((q) => q[0]), zs = p.points.map((q) => q[1]);
@@ -82,6 +96,8 @@ export class SurfaceMap {
         found = it.made;
       }
     }
-    return found;
+    if (found !== "grass") return found;
+    const inside = (b: Bed): boolean => x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ && inPolygon(x, z, b.ring) && !b.holes.some((h) => inPolygon(x, z, h));
+    return this.beds.find(inside)?.made ?? "grass";
   }
 }

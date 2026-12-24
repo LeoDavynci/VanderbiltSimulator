@@ -43,24 +43,30 @@ describe("SurfaceMap", () => {
     { kind: "sidewalk", width: 3, brick: true, points: [[5, -10], [5, 10]] },
     { kind: "sidewalk", width: 3, aggregate: true, points: [[-30, 0], [-20, 0]] },
     { kind: "water", width: 0, area: true, points: [[60, 60], [70, 60], [70, 70], [60, 70]] },
-  ], 0.4);
+  ], 0.4, [{ kind: "mulch", rings: [[[-45, 5], [-35, 5], [-35, 15], [-45, 15]], [[-42, 8], [-38, 8], [-38, 12], [-42, 12]]] }, { kind: "gravel", rings: [[[0, 0], [1, 0], [1, 2], [0, 2]]] }]);
   it("is paved on a walk or plaza and grass elsewhere, lawn included", () => {
     expect(map.at(1, 1)).toBe("concrete");
     expect(map.at(25, 25)).toBe("concrete");
     expect(map.at(5, 0)).toBe("brick"); // the brick walk wins where they cross
     expect(map.at(-25, 0)).toBe("gravel");
     expect(map.at(65, 65)).toBe("grass");
+    expect(map.at(-44, 6)).toBe("leaves");
+    expect(map.at(-40, 10)).toBe("grass"); // a hole in the bed
+    expect(map.at(0.5, 1)).toBe("concrete"); // paving over a bed
     expect(map.at(1, 5)).toBe("grass");
     expect(map.at(40, 40)).toBe("grass");
   });
 
   it("picks the footstep from the room floor, snow, or the ground", () => {
-    const out = { indoors: false, floor: null, snow: false, raised: false };
+    const out = { indoors: false, floor: null, snow: false };
     expect(stepSurface({ ...out, indoors: true, floor: "planks", snow: true }, "grass")).toBe("wood");
     expect(stepSurface({ ...out, indoors: true, floor: "carpet" }, "grass")).toBe("carpet");
     expect(stepSurface({ ...out, indoors: true }, "grass")).toBe("tile");
     expect(stepSurface({ ...out, snow: true }, "brick")).toBe("snow");
-    expect(stepSurface({ ...out, raised: true }, "grass")).toBe("concrete");
+    expect(stepSurface({ ...out, floor: "slate" }, "grass")).toBe("concrete");
+    expect(stepSurface({ ...out, floor: "wood" }, "grass")).toBe("wood"); // a deck
+    expect(stepSurface({ ...out, floor: "metal" }, "grass")).toBe("metal");
+    expect(stepSurface({ ...out, indoors: true, floor: "metal" }, "grass")).toBe("tile");
     expect(stepSurface(out, "gravel")).toBe("gravel");
   });
 
