@@ -127,3 +127,7 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 - Asked for by the user, who saw rings bunched on the map: every volleyball, frisbee catch and spikeball ring is at least `CONFIG.sportSpots.apartM` (70 m) from every other sport ring, checked by `tests/unit/sport-marks.test.ts`. Disc golf, basketball, field goals and the dash did not move.
 - This replaces "a volleyball ring on every lawn with disc golf": only the Great Lawn holds both. Alumni, Wilson, Wyatt, Library and Peabody lawns have none; the other five rings are by the Parthenon, by the Croquet Cafe, in the west of Centennial Park, on the Scarritt-Bennett lawn and on the lawn by the Aertson. Each ring has its own court in `CONFIG.sportSpots.volleyball.courts`. The students' games keep their lawns.
 - Frisbee catch moved from Wilson Lawn to the Kissam lawn and from Library Lawn to Centennial Park south of the Parthenon. The Greek Row spikeball ring is gone: its spikeball went to Centennial Park, which now has seven.
+
+## 2026-12-24 Christmas tree
+- Asked for by the user: a massive Christmas tree on Alumni Lawn like the one at Rockefeller Center, lit in color at night (`src/world/christmasTree.ts`, `CONFIG.christmasTree`). 28 m tall with about 4,700 bulbs, always there, on with the campus lamps.
+- It stands on the south half of the lawn so the volleyball court, the disc golf targets and the spawn points stay where they are, checked by `tests/unit/christmas-tree.test.ts`.

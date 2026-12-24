@@ -52,10 +52,11 @@ export function pickSides(venue: Venue, rnd: () => number, busy: string | null =
 }
 
 const KEEP: readonly { x: number; z: number; r: number }[] = [
+  { x: CONFIG.christmasTree.x, z: CONFIG.christmasTree.z, r: CONFIG.christmasTree.clearM },
   ...VOLLEY_RINGS.map(({ venue }) => ({ x: venue.court[0], z: venue.court[1], r: G.clear.court })),
   ...CONFIG.frisbeeCatch.lawns.map(({ x, z }) => ({ x, z, r: CONFIG.frisbeeCatch.clearM })),
   ...CONFIG.sportSpots.spikeball.spots.map(({ x, z }) => ({ x, z, r: CONFIG.spikeball.clearM })), // the spikeball rings
   ...VENUES.flatMap((v) => (["court", ...SIDE_KINDS] as const).flatMap((k) => { const s = v[k]; return s ? [{ x: s[0], z: s[1], r: G.clear[k] }] : []; })),
 ];
-/** Grass a game may use, which picnics and lawn chairs leave free. */
+/** Grass a game may use or the Christmas tree stands on, which picnics and lawn chairs leave free. */
 export const onGameLawn = (x: number, z: number): boolean => KEEP.some((k) => Math.hypot(k.x - x, k.z - z) < k.r);

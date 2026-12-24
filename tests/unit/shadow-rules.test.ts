@@ -3,7 +3,7 @@ import { isShadowCaster, isShadowReceiver } from "../../src/systems/shadowRules"
 
 describe("shadow rules", () => {
   it("casts from tree proxies, buildings, and near props, but nothing that moves", () => {
-    for (const n of ["buildingShadow_0_0", "treeShadow_treeL0_12", "treeShadow_treeL1_13", "benchL0_1", "street_post_0", "street_rack_0", "lamp_sidewalk_0", "conditionOfMan", "conditionOfManStone"]) expect(isShadowCaster(n), n).toBe(true);
+    for (const n of ["buildingShadow_0_0", "treeShadow_treeL0_12", "treeShadow_treeL1_13", "benchL0_1", "street_post_0", "street_rack_0", "lamp_sidewalk_0", "conditionOfMan", "conditionOfManStone", "christmasTree"]) expect(isShadowCaster(n), n).toBe(true);
     expect(isShadowCaster("avatarBodyMesh")).toBe(false);
   });
   it("skips far LODs and ground", () => {
