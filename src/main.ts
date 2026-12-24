@@ -163,6 +163,8 @@ import { ResumePoint } from "./systems/resumePoint";
 import { RoomPeople } from "./systems/roomPeople";
 import { StandCrowd } from "./systems/standCrowd";
 import { TimeOfDay } from "./systems/timeOfDay";
+import { loadRealPeople } from "./player/realBody";
+import { loadPersonTextures } from "./world/personLook";
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
 const mobile = isTouchDevice();
@@ -172,6 +174,10 @@ const game = new Game(canvas, mobile, hyper);
 const { scene } = game;
 scene.metadata = { hyper };
 const hyperState = hyper ? installHyper(neutralArrays(scene)) : null; // before anything builds a material
+if (hyper) { // the realistic bodies, before the first person is built; without them people keep their old shape
+  await loadRealPeople().catch((e: unknown) => console.warn("no realistic bodies:", e));
+  void loadPersonTextures(scene).catch((e: unknown) => console.warn("people without textures:", e));
+}
 
 // Placeholder world until terrain chunks land (P1-2): flat ground, sky color, light.
 scene.clearColor = new Color4(0.55, 0.75, 0.95, 1);

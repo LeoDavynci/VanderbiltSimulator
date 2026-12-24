@@ -13,6 +13,9 @@ import { skinBody, type SkinGroup, type SkinRamp } from "./avatarSkin";
 import { FINGER_JOINTS, FINGERS, PALM, type Finger } from "./hand";
 import { faceRig, MOUTH_COLOR, MOUTH_GEO, TONGUE_COLOR, TONGUE_GEO, type FaceRig } from "./avatarFace";
 import { FACE_REST, FaceState, type FacePose } from "./facePose";
+import { realPeople } from "./realBody";
+import { realRig, type RealRig } from "./realAvatar";
+import { personTextures } from "../world/personLook";
 
 type RGB = readonly [number, number, number];
 const PACK: RGB = [0.72, 0.22, 0.15], GLIDER_A: RGB = [0.15, 0.6, 0.65], GLIDER_B: RGB = [0.95, 0.85, 0.3];
@@ -115,6 +118,8 @@ export class Avatar {
   /** Only a skinned body has these (the crowd's posing rig has no fingers or toes). */
   private fingers: Record<Finger, readonly [TransformNode, TransformNode]>[] = [];
   private toes: TransformNode[] = [];
+  /** The realistic body of the Hyper style, in place of the pieces above. */
+  private real: RealRig | null = null;
   /** Talk and express through this; the body pose (emotes) sets the face underneath. */
   readonly face = new FaceState(++faces);
   private faceRig: FaceRig | null = null;
@@ -168,6 +173,7 @@ export class Avatar {
     this.meshes = [];
     if (!withMeshes) return;
 
+    if (!disguise && realPeople() && isHyper(scene)) { this.addReal(look); this.addGlider(personMaterial(scene, "avatar")); return; }
     const mat = personMaterial(scene, "avatar");
     // A full avatar wears the bare forearm and an articulated hand instead of the crowd's fixed hand.
     const custom = disguise ? disguiseParts(disguise).filter((p) => !/^(hand|glove)$/.test(p.key)) : null;
@@ -186,6 +192,22 @@ export class Avatar {
       for (const wrist of this.wrists) wrist.scaling.fromArray(fit.handScale);
     }
     if (disguise === "mrC") this.fitGloves();
+    this.addGlider(mat);
+  }
+
+  private addReal(look: Look): void {
+    const scene = this.root.getScene(), mat = vertexColorMaterial(scene, "realAvatar"), sides = (name: string, two: readonly TransformNode[]) => [[`${name}L`, two[0]!], [`${name}R`, two[1]!]] as const;
+    personTextures(scene);
+    mat.backFaceCulling = false; // sleeves, hems and hair show their inside
+    const rig = this.real = realRig(scene, this.root, new Map<string, TransformNode>([["body", this.body], ["torso", this.torso], ["chest", this.chest], ["neck", this.neck], ["head", this.head],
+      ...sides("clavicle", this.clavicles), ...sides("arm", this.arms), ...sides("elbow", this.elbows), ...sides("wrist", this.wrists), ...sides("leg", this.legs), ...sides("knee", this.knees), ...sides("foot", this.feet)]), look, mat);
+    this.toes = rig.toes;
+    this.cup = rig.cup;
+    this.wearFace(rig.face, rig.mesh);
+  }
+
+  private addGlider(mat: StandardMaterial): void {
+    const scene = this.root.getScene();
     const RB = (w: number, h: number, d: number, r = 0.025): Mesh => { // rounded box: soft edges and corners
       const v = roundedBoxData(w, h, d, r);
       return geoMesh(scene, "rb", { positions: v.positions, indices: v.indices });
@@ -253,11 +275,17 @@ export class Avatar {
       ...this.fingers.flatMap((h) => FINGERS.flatMap((f) => [...h[f]])), ...this.legs, ...this.knees, ...this.feet, ...this.toes];
     if (this.cup) joints.push(this.cup);
     const headGroup = groups.find((g) => g.joint === this.head)!;
-    const face = this.faceRig = faceRig(scene, this.head, headGroup.parts);
+    const face = faceRig(scene, this.head, headGroup.parts);
     headGroup.bind = face.bindFor;
     joints.push(...face.joints);
     if (face.mouth) groups.push({ joint: face.mouth, parts: [paint(geoMesh(scene, "mouth", MOUTH_GEO), MOUTH_COLOR), paint(geoMesh(scene, "tongue", TONGUE_GEO), TONGUE_COLOR)] });
-    const m = skinBody(scene, "avatarBodyMesh", this.root, joints, groups, ramps, mat);
+    this.wearFace(face, skinBody(scene, "avatarBodyMesh", this.root, joints, groups, ramps, mat));
+  }
+
+  /** The finished body mesh and the face that moves on it. */
+  private wearFace(face: FaceRig, m: Mesh): void {
+    const scene = this.root.getScene();
+    this.faceRig = face;
     m.layerMask = CONFIG.render.sharedLayerMask;
     this.meshes.push(m);
     face.pose(FACE_REST); // closes the dark mouth, which is bound at full size
@@ -393,6 +421,13 @@ export class Avatar {
       this.wrists[i]!.rotation.z = -side * clamp(wrist, L.wrist); // the palm faces the body, so bending toward it turns inward
       const t = this.toes[i], h = this.fingers[i];
       if (t) t.rotation.x = -clamp(toe, L.toe);
+      if (this.real) {
+        this.real.twists[i]!.rotation.y = this.wrists[i]!.rotation.y / 2; // the forearm turns along its length
+        for (const k of this.real.knuckles[i]!) {
+          const a = -side * k.share * (k.thumb ? clamp(thumb, L.curl) * A.thumbBend : clamp(k.finger === "index" ? index : mitten, L.curl) * A.fingerBend);
+          k.node.rotation.z = a;
+        }
+      }
       if (!h) return;
       for (const [f, curl, bend] of [["thumb", thumb, A.thumbBend], ["index", index, A.fingerBend], ["mitten", mitten, A.fingerBend]] as const) {
         const a = -side * clamp(curl, L.curl) * bend;
