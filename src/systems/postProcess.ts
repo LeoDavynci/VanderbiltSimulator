@@ -19,7 +19,7 @@ export class PostProcess {
 
   constructor(private scene: Scene, private camera: Camera) {}
 
-  private get profile() { return this.style === "hyper" ? CONFIG.hyper.post : this.style === "realistic" ? CONFIG.realism.post : CONFIG.postProcess; }
+  private get profile() { return this.style === "hyper" ? CONFIG.hyper.post : CONFIG.postProcess; }
 
   setEnabled(on: boolean, style = this.style): void {
     if (this.style !== style) {
@@ -41,9 +41,9 @@ export class PostProcess {
     }
     // One camera only: Babylon refuses to share a pipeline's post processes across cameras (they are not reusable).
     const cams = [this.camera];
-    const ao = style === "hyper" ? CONFIG.hyper.ssao : CONFIG.realism.ssao, engine = this.scene.getEngine();
+    const ao = CONFIG.hyper.ssao, engine = this.scene.getEngine();
     if (style !== "storybook" && ao.enabled && engine instanceof Engine && engine.webGLVersion >= 2 && SSAO2RenderingPipeline.IsSupported) {
-      this.ao = new SSAO2RenderingPipeline("campusAO", this.scene, ao.ratio, cams, false, style === "hyper" ? Constants.TEXTURETYPE_HALF_FLOAT : undefined); // Hyper keeps light brighter than white for the bloom
+      this.ao = new SSAO2RenderingPipeline("campusAO", this.scene, ao.ratio, cams, false, Constants.TEXTURETYPE_HALF_FLOAT); // Hyper keeps light brighter than white for the bloom
       this.ao.samples = ao.samples;
       this.ao.radius = ao.radius;
       this.ao.totalStrength = ao.totalStrength;

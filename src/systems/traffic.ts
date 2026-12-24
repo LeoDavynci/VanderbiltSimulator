@@ -58,20 +58,44 @@ export class Traffic implements System {
     this.sim = new TrafficSim(roads, heightAt, loaded, junctions, clock, count, turns, shuttle);
     for (const { x, z, yaw } of [...garageCars, ...townhouseCars]) this.sim.park(x, z, yaw);
     this.cars = this.sim.cars;
-    const mat = this.mat = vertexColorMaterial(scene, "car");
-    const bodies = new Map<string, Mesh>(), wheelSrc = new Map<CarKind, Mesh>();
-    this.cars.forEach((car, i) => {
-      const kind: CarKind = car.bus ? "shuttle" : T.kinds[i % T.kinds.length]!, paint = (i * 3 + Math.floor(i / T.kinds.length)) % T.colors.length, key = kind + paint, color = car.bus ? T.shuttle.color : T.colors[paint]!;
-      let body = bodies.get(key);
-      if (!body) bodies.set(key, (body = buildCarBodyMesh(scene, color, mat, kind)));
-      let wheel = wheelSrc.get(kind);
-      if (!wheel) wheelSrc.set(kind, (wheel = buildCarWheelMesh(scene, mat, T.models[kind].wheelR)));
-      this.addVis(car, body, wheel, null, { ...T.models[kind], colliderR: T.colliderR, colliderH: T.colliderH });
-    });
+    this.mat = vertexColorMaterial(scene, "car");
+    this.cars.forEach((car, i) => this.addBody(car, car.bus ? "shuttle" : T.kinds[i % T.kinds.length]!, (i * 3 + Math.floor(i / T.kinds.length)) % T.colors.length));
   }
 
   private mat: StandardMaterial;
   private fsae: Car | null = null;
+  private bodies = new Map<string, Mesh>();
+  private wheelSrc = new Map<CarKind, Mesh>();
+  private spawned = new Map<CarKind, Car>(); // one spare of each body an admin has asked for
+
+  private addBody(car: Car, kind: CarKind, paint: number): void {
+    const key = kind + paint, scene = this.mat.getScene();
+    let body = this.bodies.get(key);
+    if (!body) this.bodies.set(key, (body = buildCarBodyMesh(scene, kind === "shuttle" ? T.shuttle.color : T.colors[paint]!, this.mat, kind)));
+    let wheel = this.wheelSrc.get(kind);
+    if (!wheel) this.wheelSrc.set(kind, (wheel = buildCarWheelMesh(scene, this.mat, T.models[kind].wheelR)));
+    this.addVis(car, body, wheel, null, { ...T.models[kind], colliderR: T.colliderR, colliderH: T.colliderH });
+  }
+
+  /** Admin: put a parked car of this body at (x, z). Asking again moves the same one. False while someone is in it. */
+  spawn(kind: CarKind, x: number, z: number, yaw: number): boolean {
+    let car = this.spawned.get(kind);
+    if (!car) {
+      this.spawned.set(kind, (car = this.sim.park(x, z, yaw)));
+      this.addBody(car, kind, this.spawned.size % T.colors.length);
+    }
+    return this.moveParked(car, x, z, yaw);
+  }
+
+  /** Admin: fetch the FSAE car. False before it is built, or while someone is in it. */
+  bringFsae(x: number, z: number, yaw: number): boolean { return !!this.fsae && this.moveParked(this.fsae, x, z, yaw); }
+
+  private moveParked(car: Car, x: number, z: number, yaw: number): boolean {
+    if (car.driven) return false;
+    Object.assign(car, { x, z, yaw, y: this.heightAt(x, z) });
+    this.place(car);
+    return true;
+  }
 
   private addVis(car: Car, bodySrc: Mesh, wheelSrc: Mesh, decals: { body: Mesh; tire: Mesh } | null, layout: Layout): void {
     const scene = bodySrc.getScene(), root = new TransformNode("trafficCar", scene);

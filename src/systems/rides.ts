@@ -73,12 +73,23 @@ export class Rides implements System {
   }
 
   /** B: put your bike on the ground just ahead of you, wherever it was left. */
-  private callBike(): void {
-    const p = this.walker.pose, m = this.mine, d = R.callDistance;
+  private callBike(m: Ride = this.mine): void {
+    const p = this.walker.pose, d = R.callDistance;
     m.x = p.x + Math.sin(p.yaw) * d; m.z = p.z + Math.cos(p.yaw) * d; m.y = this.heightAt(m.x, m.z);
     m.spawned = true;
     m.root.setEnabled(true);
     this.place(m, p.yaw);
+  }
+
+  private spares = new Map<RideModel, Ride>(); // one of each model an admin has asked for
+
+  /** Admin: put a ride of this model just ahead of you. False while you are on that one. */
+  spawn(model: RideModel): boolean {
+    let ride = this.spares.get(model);
+    if (!ride) this.spares.set(model, (ride = this.park(model, 0, 0, 0, 0)));
+    if (ride === this.current) return false;
+    this.callBike(ride);
+    return true;
   }
 
   private place(r: Ride, yaw: number, pitch?: number): void {
