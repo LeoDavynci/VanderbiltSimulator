@@ -52,7 +52,7 @@ export interface AvatarState {
   player?: boolean; // local, undisguised walker
   style?: GaitStyle;
   wait?: boolean; // waiting at a crosswalk
-  chat?: { talk: boolean; t: number } | null; // talking or listening, t seconds into this turn
+  chat?: { talk: boolean; t: number; walk?: number } | null; // talking or listening, t seconds into this turn; walk: how much of the gestures (0..1) are kept while walking
   seed?: number; // per-person offset for fidget timing
   punchP?: number | null; // 0..1 through a right-handed attack
   punchMove?: number; // index into CONFIG.avatar.punch.moves
@@ -74,7 +74,7 @@ export interface AvatarState {
 /** 0 front flip, 1 back flip, 2 side flip to the left, 3 side flip to the right. */
 export type FlipKind = 0 | 1 | 2 | 3;
 
-export type HandsKind = "look" | "call" | "wave" | "cover" | "umbrella";
+export type HandsKind = "look" | "call" | "wave" | "cover" | "umbrella" | "bump" | "hug" | "door" | "blower";
 
 export type SeatKind = "bench" | "chair" | "ground" | "racecar";
 
@@ -252,6 +252,10 @@ function handsPose(p: AvatarPose, s: AvatarState): AvatarPose {
     case "call": return { ...p, armR: 0.25, elbowR: 2.5, outR: 0.2, nod: p.nod + 0.05, tilt: p.tilt + 0.07 }; // elbow at the side, forearm up to the ear
     case "wave": return waveArm(p, s.time);
     case "umbrella": return { ...p, armR: 2.2, elbowR: 0.9, outR: 0.12 }; // right fist up holding an umbrella over the head
+    case "bump": return { ...p, armR: 1.35, elbowR: 0.25, outR: -0.1 }; // a fist held out to meet another
+    case "hug": return { ...p, armL: 1.35, armR: 1.35, elbowL: 0.75, elbowR: 0.75, armOut: 0.28, outR: 0, lean: p.lean + 0.12 };
+    case "door": return { ...p, armL: 0.9, elbowL: 0.15, armOut: 0.55, outR: 0 }; // one arm back against a door
+    case "blower": return { ...p, armR: 0.55, elbowR: 0.75, outR: 0.1, lean: p.lean + 0.08 }; // a leaf blower at the hip
     case "cover": return { ...p, armL: 2.6, armR: 2.6, elbowL: 1.9, elbowR: 1.9, armOut: 0.15, nod: p.nod + 0.2 };
     default: return p;
   }
@@ -287,7 +291,8 @@ function handShapes(p: AvatarPose, s: AvatarState): AvatarPose {
   const both = (shape: HandShape) => setHand(setHand(p, 0, shape), 1, shape);
   p = both(s.ride || s.web || s.glide || s.pilot || s.mode !== "walk" ? "grip" : "relaxed");
   if (s.hands === "wave") p = setHand(p, 1, "open");
-  if (s.hands === "look" || s.hands === "call" || s.hands === "umbrella") p = setHand(p, 1, "grip");
+  if (s.hands === "bump") p = setHand(p, 1, "fist");
+  if (s.hands === "look" || s.hands === "call" || s.hands === "umbrella" || s.hands === "blower") p = setHand(p, 1, "grip");
   if (s.cup && !s.ride) p = setHand(p, 0, "grip");
   if (s.punchP != null) p = setHand(p, 1, "fist");
   return p;
@@ -433,8 +438,9 @@ function groundPose(s: AvatarState, p: AvatarPose): AvatarPose {
   // Stretch: a long idle ends in a big reach overhead, up on the toes.
   const sc = idleT - I.stretchAfter, stretch = s.noStretch || s.wait || s.chat || sc < 0 ? 0 : still * envelope(sc % I.stretchEvery, I.stretchSec, ST.edge);
   pitchL -= ST.toes * stretch; pitchR -= ST.toes * stretch;
-  // The listener laughs as the turn passes: a short shake of the hips (before the IK, so the feet stay down).
-  const laugh = s.chat && !s.chat.talk ? still * clamp01(1 - s.chat.t / C.laughSec) : 0;
+  // People laugh at the end of their own line, and the listener a little less as the turn passes: a short shake of the hips (before the IK, so the feet stay down).
+  const talking = s.chat ? Math.max(still, s.chat.walk ?? 0) : 0;
+  const laugh = !s.chat ? 0 : talking * (s.chat.talk ? clamp01((s.chat.t - C.turnSec) / C.laughSec + 1) : CONFIG.crowd.social.laugh.listener * clamp01(1 - s.chat.t / C.laughSec));
 
   const uL = wrap01((s.phase - Math.PI / 2) / TAU), uR = wrap01(uL + 0.5);
   const aL = ankleAt(uL, duty, e, lift, gaitT, roll, pitchL), aR = ankleAt(uR, duty, e, lift, gaitT, roll, pitchR);
@@ -509,15 +515,15 @@ function groundPose(s: AvatarState, p: AvatarPose): AvatarPose {
     armL = lerp(armL, H.arm, watch); elbowL = lerp(elbowL, H.elbow, watch); nod = lerp(nod, H.nod, watch); look = lerp(look, H.look, watch);
   }
   if (s.chat) { // the talker talks with the hands in beats, the listener nods and laughs when the turn passes
-    const k = still, beat = TAU * C.beatHz * s.chat.t, T = C.talk, Q = C.laugh;
+    const k = talking, beat = TAU * C.beatHz * s.chat.t, T = C.talk, Q = C.laugh;
     if (s.chat.talk) { // two hands on unrelated slow waves, forearms popping up on the beat
       armL = lerp(armL, T.armL + T.waveL * Math.sin(beat * 0.5 + seed), k); armR = lerp(armR, T.armR + T.waveR * Math.sin(beat * 0.37 + 2 + seed), k);
       elbowL = lerp(elbowL, T.elbowL + T.beat * Math.max(0, Math.sin(beat)), k); elbowR = lerp(elbowR, T.elbowR + T.beat * Math.max(0, Math.sin(beat + 2)), k);
       armOut += T.out * k; nod = T.nod * Math.sin(beat) * k; lean += T.lean * k;
     } else {
       nod = C.listen.nod * Math.max(0, Math.sin(TAU * C.listen.nodHz * s.chat.t)) ** 2 * k;
-      lean += Q.lean * laugh; nod += Q.nod * laugh; armOut += Q.out * laugh;
     }
+    lean += Q.lean * laugh; nod += Q.nod * laugh; armOut += Q.out * laugh;
   }
   if (stretch > 0) {
     armL = lerp(armL, ST.armL, stretch); armR = lerp(armR, ST.armR, stretch); elbowL = lerp(elbowL, ST.elbowL, stretch); elbowR = lerp(elbowR, ST.elbowR, stretch);

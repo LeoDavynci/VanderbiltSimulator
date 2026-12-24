@@ -8,6 +8,6 @@ describe("mixer", () => {
     expect(mixLevel({ steps: 5 }, "steps")).toBe(1);
     expect(mixLevel({ steps: -1 }, "steps")).toBe(0);
     expect(mixLevel({ steps: NaN }, "steps")).toBe(1);
-    expect(MIX_KEYS.length).toBe(7);
+    expect(MIX_KEYS.length).toBe(8);
   });
 });

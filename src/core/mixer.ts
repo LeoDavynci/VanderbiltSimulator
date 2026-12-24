@@ -1,11 +1,12 @@
 // Per-category volume sliders. Each multiplies the master volume, 1 = unchanged.
-export const MIX_KEYS = ["ambience", "steps", "web", "impacts", "horns", "helicopters", "voices"] as const;
+export const MIX_KEYS = ["ambience", "steps", "web", "impacts", "horns", "helicopters", "voices", "crowd"] as const;
 export type MixKey = (typeof MIX_KEYS)[number];
 export type Mix = Partial<Record<MixKey, number>>;
 
 export const MIX_LABELS: Record<MixKey, string> = {
   ambience: "Wind and birds", steps: "Footsteps and leaves", web: "Web and air rush",
   impacts: "Punches and crashes", horns: "Car horns", helicopters: "Helicopters", voices: "Voice peeps",
+  crowd: "Crowd, bell and music",
 };
 
 /** A category's level, clamped to 0..1. Missing or bad values mean full. */

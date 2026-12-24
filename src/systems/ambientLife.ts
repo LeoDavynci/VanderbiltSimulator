@@ -69,6 +69,12 @@ export class AmbientLife implements System {
     });
     return best;
   }
+  /** The nearest squirrel out in the open within r of (x, z), for a dog to take an interest in. */
+  squirrelNear(x: number, z: number, r: number): { x: number; z: number } | null {
+    let best: Squirrel | null = null;
+    for (const s of this.squirrels) { const d = Math.hypot(s.x - x, s.z - z); if (s.state !== "gone" && d < r) { best = s; r = d; } }
+    return best;
+  }
   startFeeding(i: number): Feed { this.fed = i; return (this.feed = startFeed(this.squirrels[i]!, this.feedCtx())); }
   squirrelAt(i: number): { x: number; z: number } { return this.squirrels[i]!; }
   /** World position of what the fed squirrel holds in its mouth or between its front paws. */

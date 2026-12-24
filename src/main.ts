@@ -4,7 +4,7 @@ import { betaGateController } from "./world/betaGates";
 import { groundSnowAt, isGroundSnowMaterial } from "./world/snowPlugin";
 import { isMountedHit, isSlapHit } from "./player/mountedStrike";
 import { EmoteWheel } from "./ui/emoteWheel";
-import { Color3, Color4, MeshBuilder, StandardMaterial } from "@babylonjs/core";
+import { Color3, Color4, MeshBuilder, StandardMaterial, Vector3 } from "@babylonjs/core";
 import { chunkOf } from "../shared/coords";
 import { chunkKey } from "./world/chunkStreamer";
 import { inParkClearing, parkPlaces } from "../shared/centennialPark";
@@ -120,6 +120,14 @@ import { BasketballHoops } from "./world/basketballHoops";
 import { buildingBase } from "./world/buildingBase";
 import { Furniture } from "./systems/furniture";
 import { sameSeat, type FurnitureSeat } from "./props/furnitureSeats";
+import { CampusAudio } from "./systems/campusAudio";
+import { CampusEvents } from "./systems/campusEvents";
+import { Footing, StepAside } from "./world/footing";
+import { FootingFeed } from "./systems/footingFeed";
+import { Dogs } from "./systems/dogs";
+import { Overheard } from "./systems/overheard";
+import type { Mood } from "./npc/overheard";
+import { readSocial, REGULAR_NAMES } from "./npc/regulars";
 import { Crowd } from "./systems/crowd";
 import { Caption } from "./ui/caption";
 import { portrait } from "./player/portrait";
@@ -152,7 +160,8 @@ import { WaypointHud } from "./ui/waypointHud";
 import { MapData, type QuestMark } from "./ui/mapView";
 import { productionGame } from "../shared/production";
 import { PlayAnalytics } from "./systems/playAnalytics";
-import { LandmarkDiscovery } from "./systems/landmarks";
+import { distToFootprint, LandmarkDiscovery } from "./systems/landmarks";
+import { houseWomen } from "./props/campusPlaces";
 import { StatsTracker } from "./systems/stats";
 import { ResumePoint } from "./systems/resumePoint";
 import { RoomPeople } from "./systems/roomPeople";
@@ -814,7 +823,11 @@ async function prepareWorld(): Promise<void> {
   game.add(new Signals(scene, junctions, lightClock, (x, z) => terrainSurfaceAt(groundAt, x, z), noPole, colliders));
   game.add(new RoadSigns(scene, planRoadSigns(roadData, roads, layoutSignals(junctions, noPole), noPole), groundSurface, colliders));
   const onPromenade = greekWalkTest(ways);
-  const crowd = game.add(new Crowd(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, colliders, (x, z) => {
+  const npcGround = holeAwareHeight(configuredHoles(), groundSurface), footing = new Footing(npcGround); // nobody stands on the air over a sunken stairwell
+  game.add(new FootingFeed(scene, footing, () => walker.body.position, () => !startupComplete));
+  const peopleFloor = (x: number, z: number): number => footing.floor(x, z, Math.max(npcGround(x, z), builtFloor(x, z)));
+  const stepAside = new StepAside(footing, peopleFloor), aside: StepAside["at"] = (who, x, z, dt) => stepAside.at(who, x, z, dt);
+  const crowd = game.add(new Crowd(scene, npcGround, () => walker.body.position, colliders, (x, z) => {
     if (!terrain) return true;
     const { cx, cz } = chunkOf({ x, z });
     return terrain.available.has(chunkKey(cx, cz));
@@ -832,10 +845,11 @@ async function prepareWorld(): Promise<void> {
   crowd.playerSeat = () => walker.sitting;
   const sidewalks = buildGraph(ways.filter((r) => r.kind === "sidewalk" && !r.area && r.points.length > 1), CONFIG.schedule.bridge);
   net.walkGraph = sidewalks; // players who leave stroll along them
-  myNpc = game.add(new MyNpc(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, () => time.hour, () => time.date.weekday,
+  myNpc = game.add(new MyNpc(scene, peopleFloor, () => walker.body.position, () => time.hour, () => time.date.weekday,
     sidewalks, () => allBuildings));
-  const chancellor = game.add(new Chancellor(scene, game.events, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, () => menus.playing, sidewalks));
-  const mrC = game.add(new MrC(scene, game.events, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, () => menus.playing, sidewalks));
+  const chancellor = game.add(new Chancellor(scene, game.events, peopleFloor, () => walker.body.position, () => menus.playing, sidewalks));
+  const mrC = game.add(new MrC(scene, game.events, peopleFloor, () => walker.body.position, () => menus.playing, sidewalks));
+  myNpc.aside = chancellor.aside = mrC.aside = aside;
   lawnGames = game.add(new LawnGames(scene, game.events, input, walker, { // before Talk, Furniture and Rides, which read E too
     heightAt: groundSurface, allowed: freeToPlay, hour: () => time.hour, playing: () => menus.playing, busyLawn: () => (discGolf?.lawn ?? null),
     sky: () => ({ kind: weather.kind, rain: weather.rainAmount, snow: weather.snowAmount, cover: weather.groundSnowCover }),
@@ -889,11 +903,44 @@ async function prepareWorld(): Promise<void> {
     const { x, y, z, yaw } = walker.pose;
     if (walker.ridingTwoWheeler && walker.motion.hs > CONFIG.crowd.hit.minSpeed && net.rideInto(x, y, z, yaw)) game.events.emit("bop", { slap: false, mine: true });
   } });
+  crowd.footing = footing;
+  const houses = allBuildings.flatMap((b) => { const women = houseWomen(b.name); return women === null ? [] : [{ women, ring: b.footprint }]; });
+  crowd.houseAt = (x, z) => {
+    let near: number = CONFIG.crowd.houseM, women: boolean | null = null;
+    for (const h of houses) { if (Math.hypot(h.ring[0]![0] - x, h.ring[0]![1] - z) > 90) continue; const d = distToFootprint(x, z, h.ring); if (d < near) { near = d; women = h.women; } }
+    return women;
+  };
+  crowd.weekday = () => time.date.weekday;
+  crowd.social = save.social = readSocial(save.social);
+  crowd.onMet = (i, count) => {
+    writeSave(save);
+    if (count === CONFIG.crowd.regulars.nodAt) game.events.emit("toast", { title: `You keep running into ${REGULAR_NAMES[i]}`, body: "They have started to notice too." });
+  };
+  crowd.skyGazing = () => menus.playing && walker.enabled && !walker.indoors && !walker.riding && !walker.flying && walker.motion.speed < 0.2 && walker.camera.getDirection(Vector3.Forward()).y > Math.sin(CONFIG.crowd.social.sky.pitch);
+  const overheard = game.add(new Overheard(crowd, (i, text) => barks.sayText(i, text), () => walker.body.position, () => !menus.playing || walker.indoors || walker.talkingTo !== null, () => {
+    const h = time.hour, d = time.date.weekday, now: Mood[] = [];
+    if (h >= 6 && h < 11) now.push("morning");
+    if (h >= 20 || h < 4) now.push("night");
+    if (d === 0 || d === 6) now.push("weekend");
+    if (weather.rainAmount > 0.2) now.push("rain");
+    if (weather.snowAmount > 0.2) now.push("snow");
+    return now;
+  }));
+  overheard.onLaugh = (i) => { const at = { x: 0, y: 0, z: 0 }; if (crowd.headAt(i, at)) game.events.emit("speech", { text: "ha ha ha ha", ...at, seed: i + 100 }); };
+  const events = game.add(new CampusEvents(scene, crowd, sidewalks, peopleFloor, () => walker.body.position, () => ({ unix: Date.now() / 1000, hour: time.hour, weekday: time.date.weekday }), (x, z, r) => onAnyRoad(x, z, r), () => weather.rainAmount > 0.3));
+  events.onNear = (title, body) => { if (menus.playing) game.events.emit("toast", { title, body }); };
+  colliders.addDynamic(events.colliderSource, true);
+  const campusAudio = game.add(new CampusAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "crowd"), { murmur: () => crowd.murmur, sounds: () => events.sounds, pos: () => walker.body.position, time: () => ({ hour: time.hour, weekday: time.date.weekday }) }));
+  const dogs = game.add(new Dogs(scene, crowd, peopleFloor, () => walker.body.position, (x, z, r) => {
+    const p = walker.body.position;
+    return walker.squirrel && !walker.indoors && Math.hypot(p.x - x, p.z - z) < r ? { x: p.x, z: p.z } : ambient?.squirrelNear(x, z, r) ?? null;
+  }, (x, _y, z) => campusAudio.bark(Math.hypot(x - walker.body.position.x, z - walker.body.position.z))));
+  if (import.meta.env.DEV) Object.assign(window, { campusEvents: events, campusAudio, dogs, overheard });
   crowd.rain = () => weather.rainAmount;
   crowd.snow = () => weather.snowAmount;
   setCrowdScale = (scale) => { crowd.scale = scale; };
   setCrowdScale(crowdScale * baseCrowdScale());
-  if (import.meta.env.DEV) Object.assign(window, { crowd });
+  if (import.meta.env.DEV) Object.assign(window, { crowd, footing });
   game.events.on("meteorImpact", ({ x, y, z, radius }) => { crowd.meteorBlast(x, y, z, radius); professors?.meteorBlast(x, y, z, radius); });
   crowd.playerPunching = () => walker.punching;
   crowd.playerDown = () => walker.down;
@@ -901,7 +948,12 @@ async function prepareWorld(): Promise<void> {
   const traffic = game.add(new Traffic(scene, roads, driveSurface, () => walker.body.position, crowd.colliderSource, (x, z) => {
     const { cx, cz } = chunkOf({ x, z });
     return !terrain || terrain.available.has(chunkKey(cx, cz));
-  }, junctions, lightClock, Math.round(CONFIG.traffic.count * tierCfg.trafficMul), roadData.turns));
+  }, junctions, lightClock, Math.round(CONFIG.traffic.count * tierCfg.trafficMul), roadData.turns, true));
+  traffic.onShuttle = (x, z, leaving) => {
+    const S = CONFIG.traffic.shuttle;
+    if (leaving) crowd.missed(x, z, S.missM, S.missSec);
+    else { crowd.board(x, z, S.board, S.boardM); for (let k = 0; k < S.off; k++) crowd.alight(x + k * 0.8, z); }
+  };
   colliders.addDynamic(traffic.colliderSource);
   const fsae = fsaeParkSpot();
   traffic.parkFsae(fsae.x, fsae.z, fsae.yaw);
@@ -918,7 +970,7 @@ async function prepareWorld(): Promise<void> {
   let professorSeats: FurnitureSeat[] = [];
   professors = game.add(new Professors(
     scene,
-    (x, z) => terrainSurfaceAt(groundAt, x, z),
+    peopleFloor,
     () => walker.body.position,
     sidewalks,
     () => allBuildings,
@@ -935,6 +987,7 @@ async function prepareWorld(): Promise<void> {
     (x, y, z) => roomPeople.occupies(x, y, z) || standCrowd.occupies(x, y, z),
     (x, y, z) => net.furnitureOccupied(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
   ));
+  professors.aside = aside;
   if (tier === "mobile") professors.maxVisible = CONFIG.professors.phoneMaxVisible;
   if (import.meta.env.DEV) Object.assign(window, { roomPeople, standCrowd, professors }); // screenshot scripts count the sitters and professors
   quests = game.add(new QuestSystem(scene, game.events, input, walker, MOVE_IN, { // before Talk and Rides, which read E too

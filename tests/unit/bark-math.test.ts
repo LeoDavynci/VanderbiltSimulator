@@ -4,11 +4,11 @@ import { atlasCell, atlasRows, barkAlpha, chooseSlot, plateWidth } from "../../s
 import { CONFIG } from "../../src/core/config";
 
 describe("bark lines", () => {
-  it("every kind has lines, none repeat, and all fit one atlas", () => {
+  it("every kind has lines, none repeat, and a sheet with a cell per plate fits one texture", () => {
     const kinds = Object.keys(BARK_LINES) as BarkKind[];
     for (const k of kinds) expect(BARK_LINES[k].length).toBeGreaterThan(2);
     expect(new Set(LINES.map((l) => l.text)).size).toBe(LINES.length);
-    expect(atlasRows(LINES.length, CONFIG.crowd.barks.cols) * CONFIG.crowd.barks.cellH).toBeLessThanOrEqual(4096);
+    expect(atlasRows(CONFIG.crowd.barks.pool, CONFIG.crowd.barks.cols) * CONFIG.crowd.barks.cellH).toBeLessThanOrEqual(4096);
   });
   it("keeps to the house style: no em dashes and short lines", () => {
     for (const l of LINES) { expect(l.text).not.toContain("—"); expect(l.text.length).toBeLessThanOrEqual(40); }

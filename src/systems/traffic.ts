@@ -53,17 +53,17 @@ export class Traffic implements System {
     scene: Scene, roads: readonly Road[], private heightAt: HeightAt, private player: () => Pt,
     private people: Visit, loaded: (x: number, z: number) => boolean = () => true,
     junctions: readonly Crossing[] = [], clock: () => number = () => 0,
-    count: number = T.count, turns: readonly Turns[] = [],
+    count: number = T.count, turns: readonly Turns[] = [], shuttle = false,
   ) {
-    this.sim = new TrafficSim(roads, heightAt, loaded, junctions, clock, count, turns);
+    this.sim = new TrafficSim(roads, heightAt, loaded, junctions, clock, count, turns, shuttle);
     for (const { x, z, yaw } of [...garageCars, ...townhouseCars]) this.sim.park(x, z, yaw);
     this.cars = this.sim.cars;
     const mat = this.mat = vertexColorMaterial(scene, "car");
     const bodies = new Map<string, Mesh>(), wheelSrc = new Map<CarKind, Mesh>();
     this.cars.forEach((car, i) => {
-      const kind: CarKind = T.kinds[i % T.kinds.length]!, paint = (i * 3 + Math.floor(i / T.kinds.length)) % T.colors.length, key = kind + paint;
+      const kind: CarKind = car.bus ? "shuttle" : T.kinds[i % T.kinds.length]!, paint = (i * 3 + Math.floor(i / T.kinds.length)) % T.colors.length, key = kind + paint, color = car.bus ? T.shuttle.color : T.colors[paint]!;
       let body = bodies.get(key);
-      if (!body) bodies.set(key, (body = buildCarBodyMesh(scene, T.colors[paint]!, mat, kind)));
+      if (!body) bodies.set(key, (body = buildCarBodyMesh(scene, color, mat, kind)));
       let wheel = wheelSrc.get(kind);
       if (!wheel) wheelSrc.set(kind, (wheel = buildCarWheelMesh(scene, mat, T.models[kind].wheelR)));
       this.addVis(car, body, wheel, null, { ...T.models[kind], colliderR: T.colliderR, colliderH: T.colliderH });
@@ -132,6 +132,10 @@ export class Traffic implements System {
 
   nearest(x: number, z: number, range: number, y?: number): Car | null { return this.sim.nearest(x, z, range, y); }
 
+  /** The shuttle pulled up at a stop or is leaving it: (x, z) is the ground outside its door. */
+  set onShuttle(f: (x: number, z: number, leaving: boolean) => void) {
+    this.sim.onStop = (c, leaving) => { const S = T.shuttle, s = Math.sin(c.yaw), k = Math.cos(c.yaw); f(c.x + k * S.doorSide + s * S.doorZ, c.z - s * S.doorSide + k * S.doorZ, leaving); };
+  }
   /** A driver was dragged out onto the road at (x, z). */
   get onEject(): TrafficSim["onEject"] { return this.sim.onEject; }
   set onEject(f: TrafficSim["onEject"]) { this.sim.onEject = f; }
