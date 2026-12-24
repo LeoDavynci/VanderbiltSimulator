@@ -19,8 +19,9 @@ export function crashedLastTime(store: Store = localStorage, page: Document = do
 
 /** Back to the automatic graphics settings. False if nothing had been chosen. */
 export function resetGraphics(settings: SaveData["settings"]): boolean {
-  const chosen = [settings.quality, settings.renderDistance, settings.resolution].some((v) => v !== undefined);
+  const chosen = [settings.realistic, settings.quality, settings.renderDistance, settings.resolution].some((v) => v !== undefined);
   delete settings.quality;
+  delete settings.realistic;
   delete settings.renderDistance;
   delete settings.resolution;
   return chosen;

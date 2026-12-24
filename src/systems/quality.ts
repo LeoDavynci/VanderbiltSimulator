@@ -1,8 +1,12 @@
+import { resolveRealistic } from "./realismMath";
 import type { Engine } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { PostProcess } from "./postProcess";
 import { isTouchDevice } from "../ui/touch";
 import { pickTier, renderScale, resolutionLevel, type Tier } from "./qualityMath";
+
+export const realisticStyle = (tier: Tier, saved?: boolean): boolean =>
+  resolveRealistic(new URLSearchParams(location.search).get("realism"), saved, tierSettings(tier).lite);
 
 type Nav = Navigator & { deviceMemory?: number };
 

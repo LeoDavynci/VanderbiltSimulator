@@ -48,7 +48,7 @@ import { Colliders } from "./props/colliders";
 import { PostProcess } from "./systems/postProcess";
 import { nightAmount } from "./world/nightMath";
 import { skyState } from "./world/sky";
-import { Quality, resolveTier, tierSettings } from "./systems/quality";
+import { Quality, realisticStyle, resolveTier, tierSettings } from "./systems/quality";
 import { defaultRenderDistance } from "./systems/qualityMath";
 import { AmbientAudio } from "./systems/ambientAudio";
 import { PlayerAudio } from "./systems/playerAudio";
@@ -584,7 +584,8 @@ game.add(new AmbientAudio(game.events, save.settings.volume * mixLevel(save.sett
 if (import.meta.env.DEV) Object.assign(window, { net, time, account, syncNpc, npcDebug: () => myNpc }); // screenshot scripts stand in for a signed in player
 const tier = resolveTier(save.settings.quality);
 const tierCfg = tierSettings(tier);
-scene.metadata = { ...(scene.metadata as Record<string, unknown> | null), maxAnisotropy: tierCfg.anisotropy, propRefillMul: tierCfg.propRefillMul, textureScale: tierCfg.textureScale, gpuOnly: tierCfg.gpuOnly, lite: tierCfg.lite };
+const realistic = realisticStyle(tier, save.settings.realistic);
+scene.metadata = { ...(scene.metadata as Record<string, unknown> | null), realistic, maxAnisotropy: realistic ? Math.min(CONFIG.realism.textures.anisotropy, game.engine.getCaps().maxAnisotropy) : tierCfg.anisotropy, propRefillMul: tierCfg.propRefillMul, textureScale: tierCfg.textureScale, gpuOnly: tierCfg.gpuOnly, lite: tierCfg.lite };
 const defaultRenderDist = defaultRenderDistance(tier);
 const lighting = game.add(new Lighting(scene, time, () => walker.body.position, (x, z) => groundAt(x, z), tierCfg.shadowMapMul, tierCfg.shadows, tierCfg.simpleClouds, tierCfg.brightness));
 const weather = game.add(new Weather(scene, lighting, tierCfg.weatherMul));

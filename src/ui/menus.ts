@@ -11,8 +11,9 @@ import type { System } from "../core/game";
 import { keyLabel } from "../core/input";
 import { defaultFun, funSettings, writeSave, type FunSettings, type FunToy, type SaveData } from "../core/save";
 import { defaultLook, FACE_FIELDS, LOOK_FIELDS, LOOK_TOGGLES, normalizeLook, type Look, type RGB } from "../player/character";
-import { resolveTier, tierSettings } from "../systems/quality";
-import { defaultRenderDistance, renderScale, TIERS, type Tier } from "../systems/qualityMath";
+import { effectiveRenderScale } from "../systems/realismMath";
+import { realisticStyle, resolveTier } from "../systems/quality";
+import { defaultRenderDistance, TIERS, type Tier } from "../systems/qualityMath";
 import { DISGUISE_IDS, disguiseName, type Disguise } from "../player/disguise";
 import { isTouchDevice, safeRequestPointerLock } from "./touch";
 import { el, uiBox } from "./dom";
@@ -591,14 +592,16 @@ export class Menus implements System {
     const s = this.save.settings;
     this.choice(body, "View", [["third", "Third person"], ["first", "First person"]], s.firstPerson ? "first" : "third", (v) => { s.firstPerson = v === "first"; });
     this.choice(body, "Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(s.quality), (v) => { s.quality = v as Tier; });
+    const style = realisticStyle(resolveTier(s.quality), s.realistic);
+    this.choice(body, "Style", [["storybook", "Storybook"], ["realistic", "Realistic"]], style ? "realistic" : "storybook", (v) => { s.realistic = v === "realistic"; });
     this.choice(body, "Render distance", [["1", "Short"], ["2", "Medium"], ["3", "Full"]], String(s.renderDistance ?? defaultRenderDistance(resolveTier(s.quality))), (v) => { s.renderDistance = Number(v); });
     const tier = resolveTier(s.quality);
-    const defaultRes = 1 / renderScale(tierSettings(tier).scaling, CONFIG.pixel);
+    const defaultRes = 1 / effectiveRenderScale(tier, style);
     const defaultCap = isTouchDevice() ? CONFIG.frame.mobileCapFps : CONFIG.frame.capFps;
     // the canvas holds exactly the pixels being drawn, and a change is applied before the readout is updated
     this.slider(body, "Resolution", s.resolution ?? defaultRes, CONFIG.ui.resolutionRange, 0.05, (v) => { s.resolution = v; }, () => `${this.canvas.width} × ${this.canvas.height}`);
     this.choice(body, "Frame cap", CONFIG.frame.capChoices.map((f) => [String(f), f ? `${f} fps` : "Uncapped"] as const), String(s.fpsCap ?? defaultCap), (v) => { s.fpsCap = Number(v); });
-    el("div", "u-sub", "Quality: shadows and crowd apply on reload.", body);
+    el("div", "u-sub", "Reload for shadows, facade detail, surface textures and crowd changes. Mobile uses Storybook.", body);
     const disguise = this.host.disguise;
     if (disguise) {
       el("div", "u-lbl u-sect", "DISGUISE (ADMIN)", body);
