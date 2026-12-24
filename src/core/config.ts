@@ -790,6 +790,17 @@ export const CONFIG = {
     drawDistance: 260, fineDistance: 150, plateDistance: 45, specular: [0.16, 0.17, 0.15] as const, power: 24,
     bedLift: 0.05, curb: { width: 0.14, height: 0.12 }, bedShrub: 0.95, annualSpacing: 0.62, massTint: 0.14, coverSpacing: 0.8, hedgeStep: 0.55,
     jet: { height: 5.2, spread: 1.5, pulse: 0.09, rate: 2.1, alpha: 0.42, drawDistance: 420 },
+    // Lake Watauga (src/world/lake.ts, lakeWater.ts). level: world height of the water, under the lowest shore. The ground in it lies float below the
+    // surface. bank: how far and how steeply the shore is graded, its lip over the water, the dip under it, and how near a walk is left alone. wade then easeIn: meters
+    // out where swimming starts and is full. reach: feet within this of the level are in the water. ford: a ride is sink deep `over` meters out, and drag slows it.
+    // mud.creek: share of the mud by the small waters. creekDepth: how much deeper than their width they are tinted.
+    lake: {
+      id: "relation/3513690", level: -8.72, float: 0.06, wade: 1.2, easeIn: 2, reach: 0.4, pondLift: 0.05,
+      bank: { width: 4, slope: 0.35, lip: 0.06, dip: 0.32, walkGap: 0.6 },
+      ford: { over: 4, sink: { car: 0.42, bike: 0.3 }, drag: 1.3 },
+      mud: { width: 0.8, lift: 0.03, color: [0.42, 0.35, 0.24] as const, alpha: 0.85, creek: 0.4 }, creekDepth: 3,
+      deep: [0.075, 0.125, 0.095] as const, shallow: [0.27, 0.27, 0.16] as const,
+    },
     plate: { size: 1024, cell: [512, 256] as const },
     colors: {
       verdigris: [0.42, 0.62, 0.53], verdigrisDeep: [0.15, 0.28, 0.24], bronze: [0.42, 0.32, 0.23], bronzeDeep: [0.15, 0.11, 0.08],
@@ -1406,7 +1417,7 @@ export const CONFIG = {
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).
     benches: [
       ...COURT_BENCHES,
-      [59, 46.45, -16, 239], [59, 46.45, -13.1, 239], [96.5, 279.5, 126.3, 186.5], [96.5, 283, 126.3, 186.5], [96.5, 286.5, 126.3, 186.5], [59, -87.2, 59.5, 239], [59, -87.2, 70.8, 239], [59, -87.2, 74.2, 239],
+      [59, 46, -17.6, 239], [59, 46, -14.9, 239], [96.5, 279.5, 126.3, 186.5], [96.5, 283, 126.3, 186.5], [96.5, 286.5, 126.3, 186.5], [59, -87.2, 59.5, 239], [59, -87.2, 70.8, 239], [59, -87.2, 74.2, 239],
       [60, -198.7, 274.6, 240]] as readonly (readonly [number, number, number, number])[],
     flat: true, billboard: true,
     inventory: { // GIS tree inventory merge (tools/build/inventory.ts), DBH in inches
@@ -1420,6 +1431,7 @@ export const CONFIG = {
     coniferGenera: ["Pinus", "Thuja", "Juniperus", "Picea", "Abies", "Cedrus", "Tsuga", "Cupressus", "Cryptomeria", "Metasequoia", "Taxodium", "Chamaecyparis"] as readonly string[],
     maxHeight: 29, // m, tallest point of any tree including crown and leaf clumps
     lawn: { margin: 0.6, maxMove: 12, step: 0.75 }, // build time: a trunk on paving moves up to maxMove to lawn, margin in from its edge
+    settle: { edge: 0.25, gap: 0.45, maxMove: 8, wellMove: 1.5, step: 0.25, apart: 1.6 }, // build time (tools/build/settle.ts): a trunk or bench nearer than edge to a walk or road, or in a building or water, moves up to maxMove to ground gap clear of them. One surveyed on paving only moves wellMove. apart: least distance to the next trunk or bench
     sizeMul: 1.3, // scales every tree's height and crown radius from the OSM data
     crownWide: 1.35, crownTall: 1.2, // crown-only stretch on top of sizeMul: lobe width and half height (bottom edge fixed), trunks unchanged
     trunk: { bottom: 0.14, top: 0.07, limb: 0.055, lobeReach: 0.85 }, // unit-tree diameters: the trunk is thick and tapers, limbs start at its top
@@ -2629,7 +2641,7 @@ export const CONFIG = {
     colors: {
       concrete: [0.80, 0.75, 0.67], joint: [0.57, 0.53, 0.47],
       pavers: [0.82, 0.8, 0.77], edging: [0.73, 0.70, 0.65],
-      lawn: [0.49, 0.66, 0.29], plaza: [0.8, 0.7, 0.52], water: [0.13, 0.31, 0.41], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
+      lawn: [0.49, 0.66, 0.29], plaza: [0.8, 0.7, 0.52], water: [0.36, 0.32, 0.21], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
   },
   terrain: {
     // Terraforming: ground is levelled across every path so grass meets the paving. Meters.

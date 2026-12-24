@@ -118,7 +118,8 @@ export function makeGroundTest(footprints: readonly (readonly Pt[])[], paths: re
   const lines = paths.filter((p) => !p.area && p.kind !== "lawn");
   const all = buildSegIndex(lines.map((p) => ({ points: p.points, half: p.width / 2 })));
   const plazas = paths.filter((p) => p.area && p.kind === "plaza");
-  const free = (x: number, z: number): boolean => !inBuilding(x, z) && clearance(all, x, z) >= margin && !plazas.some((p) => pointInPolygon(x, z, p.points));
+  const covered = paths.filter((p) => p.area && (p.kind === "plaza" || p.kind === "water"));
+  const free = (x: number, z: number): boolean => !inBuilding(x, z) && clearance(all, x, z) >= margin && !covered.some((p) => pointInPolygon(x, z, p.points));
   return { boxes, inBuilding, lines, all, plazas, free };
 }
 

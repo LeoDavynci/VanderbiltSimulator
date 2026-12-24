@@ -70,6 +70,7 @@ import { loadAlumniBronze } from "./world/alumniBronze";
 import { loadAscensionStatue } from "./world/ascensionStatue";
 import { loadButtrickStatue } from "./world/buttrickStatue";
 import { loadCentennialPark } from "./world/centennialPark";
+import { loadWater } from "./world/lakeWater";
 import { loadConditionOfMan } from "./world/conditionOfManStatue";
 import { loadIngramStatue } from "./world/ingramStatue";
 import { Rides } from "./systems/rides";
@@ -743,9 +744,10 @@ async function prepareWorld(): Promise<void> {
     if (map) { map.discovered = (name) => discovery.knows(name); mapInfo = { data: map, available: terrain.available }; hud.minimap.setData(map); }
   }
   const bridgeFloor = terrain ? peabodyPedestrianFloor(groundAt) : () => -Infinity;
-  const ways = await worldJson<(Road & { kind: string; area?: boolean })[]>("paths.json").catch(() => []);
+  const ways = await worldJson<(Road & { id: string; kind: string; area?: boolean })[]>("paths.json").catch(() => []);
   const paved = pavedTop(ways, groundAt);
   const groundSurface = (x: number, z: number): number => terrainSurfaceAt(groundAt, x, z), driveSurface = rampedHeight(groundSurface);
+  if (terrain) game.add(loadWater(scene, ways, groundSurface, (x, z) => chunkAvailable(terrain.available, x, z)));
   walker.paved = paved;
   walker.rideHeightAt = driveSurface;
   walker.terrainAt = groundSurface;

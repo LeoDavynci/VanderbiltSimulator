@@ -56,6 +56,13 @@ about a meter) and against live OpenStreetMap.
 - Retired: the pre-2021 center lines and fountain circle on the Great Lawn, and the car parks under the pavilion and the cafe lawn.
 - Widths of the lake loop, the lawn drive and the Parthenon walks now match the satellite view.
 
+## Lake Watauga
+
+The baked ground ran across the lake as lawn (the lidar has a gap over the east shore, filled with flat stripes), so the game levels a basin into it at
+load (`src/world/lake.ts`): one water level, graded banks, two islands. `src/world/lakeWater.ts` draws the surface with a small shader: moving ripples,
+a made-up skyline for the reflection, darker water away from the shore. Walk in and you wade, then swim as in the Village pool. Cars and bikes sink to
+the axles, slow down and throw spray. The spring creek uses the same water, laid over its slope. The water level and depth are guesses.
+
 ## Walked as a visitor, checked as an architect
 
 `tests/unit/centennial-walk.test.ts` floods the real collision geometry with the avatar's size and step height (`tools/validate/walkAudit.ts`)
