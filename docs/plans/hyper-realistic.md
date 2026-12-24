@@ -1,7 +1,30 @@
-# Plan: Hyper Realistic graphics style
+# Hyper graphics style
 
-Status: proposal, nothing is built. Read against branch `t3/ultra-realistic-graphics-mode` at b40fbf6d on 2026-12-24.
-Follow CLAUDE.md: strict TypeScript, tunables in `src/core/config.ts`, pure math with unit tests, one task at a time.
+Status: built on 2026-12-24. The user approved the plan with two answers: Hyper has no frame rate target, and CC0 scans are fine.
+
+## 0. What was built, and where it differs from the plan below
+
+| Technique | Where it lives |
+| --- | --- |
+| Noise, normals, roughness, occlusion, light, rim light, light through leaves | `src/world/hyperMaterial.ts`, one shader plugin on every `StandardMaterial` |
+| Which scan goes where | `src/world/surfaces.ts` (pure), scans loaded by `src/world/surfaceArrays.ts`, made by `tools/build/scans.ts` |
+| Sky with real scattering, and the cube map that lights the scene | `src/world/hyperSky.ts`, `src/systems/hyperLight.ts` |
+| Leaf sprays and dappled shade | `src/world/hyperLeaves.ts` |
+| Pool, lake, planar mirror, caustics | `src/world/water.ts` |
+| Sun shafts, puddle and polished floor reflections | `src/systems/volumetricFog.ts` |
+| Soft shadows, and shadows from people, cars and statues | `src/systems/lighting.ts`, `src/systems/shadowRules.ts` |
+| Bloom and ACES | `src/systems/postProcess.ts`, in floating point so lamps stay brighter than white |
+
+Differences:
+- No `PBRMaterial`. The plugin replaces the lighting inside `StandardMaterial`, so weather, snow, lamps and wind work as before.
+- The budgets in section 7 and the cuts in phase 8 do not apply. Hyper draws denser grass and more detailed trees.
+- Interiors were included: scanned floors, walls and wood, with floors that reflect the room.
+- Entering or leaving Hyper needs a reload. Until then the game shows Realistic.
+- Compare styles with `./node_modules/.bin/tsx tests/e2e/styleShots.ts hyper` (or storybook, realistic).
+
+Still open: frame rate on the laptop has not been measured.
+
+The rest of this file is the plan as approved.
 
 ## 1. Goal
 
@@ -177,7 +200,7 @@ Pool first: it is small, level, clear, and players swim in it. Then the same sha
 - No ray tracing, no WebGPU port, no new character models, no denser foliage.
 - Interiors get the new materials where they share them, with no separate lighting work.
 
-## 9. Open questions
+## 9. Open questions (both answered, see section 0)
 
 1. Is a 30 fps floor acceptable in Hyper, with Realistic staying the 60 fps style? This plan assumes yes.
 2. CC0 scans now, or the user's own campus photos? This plan assumes CC0 now. Photos can replace a layer later without code changes.

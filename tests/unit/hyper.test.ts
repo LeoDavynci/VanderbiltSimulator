@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { smoothNormals } from "../../src/player/smoothNormals";
+import { pondLevel } from "../../src/world/water";
 import { CONFIG } from "../../src/core/config";
-import { hyperLook, layerOf, surfaceLookup, surfaceNamed, SURFACE_NAMES, tagVertices, wallSurface } from "../../src/world/surfaces";
+import { hyperLook, indoorSurface, layerOf, surfaceLookup, surfaceNamed, SURFACE_NAMES, tagVertices, wallSurface } from "../../src/world/surfaces";
 import { leafSprays } from "../../src/world/hyperLeaves";
 
 describe("Hyper surfaces", () => {
@@ -38,4 +39,17 @@ it("rounds a shallow fold and keeps a right angle", () => {
   const soft = smoothNormals(pos, shallow, 0.5);
   expect(soft.slice(0, 3)).toEqual(soft.slice(3));
   expect(smoothNormals(pos, [0, 1, 0, 1, 0, 0], s)).toEqual([0, 1, 0, 1, 0, 0]);
+});
+
+it("floods most of a pond's bed and leaves its banks dry", () => {
+  const level = pondLevel([5, 0, 0.1, 0.2, 0.1, 0, 0.1, 0.2, 0.1, 4]); // a flat bed with two bank points
+  expect(level).toBeGreaterThan(0.2);
+  expect(level).toBeLessThan(4);
+  expect(pondLevel([])).toBe(0);
+});
+
+it("floors rooms with boards or tiles by their color", () => {
+  expect(indoorSurface("floor", [0.55, 0.46, 0.36])).toBe("planks");
+  expect(indoorSurface("floor", [0.6, 0.6, 0.6])).toBe("tile");
+  expect(indoorSurface("wall", [0.86, 0.83, 0.76])).toBe("plaster");
 });

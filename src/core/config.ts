@@ -748,7 +748,7 @@ export const CONFIG = {
   // Hyper style: everything Realistic does, with photo scanned surfaces and physically based light. Numbers it does not name come from `realism`.
   hyper: {
     post: { fxaa: true, toneMap: true, exposure: 0.95, contrast: 1.06, bloom: { threshold: 1.0, weight: 0.22, kernel: 72, scale: 0.5 }, vignette: { weight: 0.2, stretch: 0.4 }, warmGrade: { enabled: false, globalHue: 0, globalDensity: 0, globalSaturation: 0 }, samples: 4 },
-    shadows: { cascades: 4, refreshSec: 0, mapSize: 2048, lambda: 0.82, maxZ: 220, bias: 0.0012, normalBias: 0.02, filteringQuality: 0, soft: { lightSize: 0.035, minPenumbra: 0.04 } }, // filteringQuality 0 is Babylon's 64 sample filter
+    shadows: { cascades: 4, refreshSec: 0, mapSize: 2048, lambda: 0.82, maxZ: 220, bias: 0.0012, normalBias: 0.02, filteringQuality: 0, soft: { lightSize: 0.035 } }, // filteringQuality 0 is Babylon's 64 sample filter
     ssao: { enabled: true, ratio: 1, samples: 16, radius: 1.1, totalStrength: 1.15, maxZ: 120 },
     // Light in linear units: a white surface facing the sun reflects `sun` times the game's sun intensity.
     light: { sun: 3, sky: 1.5, ground: [0.2, 0.22, 0.12] as const, groundLit: 0.34, moon: 4, lamps: 1.15, glow: 3.2, leak: 0.35, room: 1.5, polish: 1.6 },
@@ -772,7 +772,7 @@ export const CONFIG = {
     fog: { startMul: 0.4, power: 1.6 }, // haze builds from startMul of the fog start, slowly at first
     probe: { size: 256, refreshSec: 4, hourStep: 0.04 },
     // Photo scans (Poly Haven, CC0), one texture array layer each, in this order. size: meters one tile covers. relief: normal strength.
-    // rough and roughMul: added to and multiplied with the scanned roughness. mix: how much of the scan's own color shows. Keep plaster first: meshes that do not say what they are get layer 0.
+    // rough: added to the scanned roughness. mix: how much of the scan's own color shows. Keep plaster first: meshes that do not say what they are get layer 0.
     scans: {
       plaster: { scan: "white_stucco", size: 2, relief: 0.5, rough: 0.05, mix: 0.7, blend: true },
       brick: { scan: "red_brick", size: 1.4, relief: 1.25, rough: 0.05, mix: 1, blend: false },
