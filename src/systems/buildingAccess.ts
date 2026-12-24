@@ -255,7 +255,7 @@ export class BuildingAccess implements System {
       return;
     }
     const shutter = this.room?.shutter;
-    if (walking && shutter && walkingDoor([shutter.target], pose)) {
+    if (walking && shutter && walkingDoor([shutter.target], pose, CONFIG.alumniInterior.cafe.hatchReach)) {
       if (this.input.pressed(E.interaction.key)) shutter.open = !shutter.open;
       this.setPrompt(shutter.open ? "Close café hatch" : "Open café hatch");
       return;

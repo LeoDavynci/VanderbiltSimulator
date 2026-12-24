@@ -16,6 +16,12 @@ export interface FurnitureSeat {
   laptop?: { ahead: number; top: number };
 }
 
+/** How good a seat is to sit in, lower is better: meters away plus a penalty for being off to the side of or behind where the player faces (yaw). */
+export function seatScore(seat: { x: number; z: number }, p: { x: number; z: number; yaw: number }, aimWeight: number = CONFIG.furniture.aimWeight): number {
+  const dx = seat.x - p.x, dz = seat.z - p.z, dist = Math.hypot(dx, dz);
+  return dist > 0 ? dist + aimWeight * (1 - (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) / dist) : 0;
+}
+
 /** A seat at a table. A steady share of them get a laptop, and those are kept free for the player. */
 export function tableSeat(seat: FurnitureSeat, ahead: number, top: number, share: number = CONFIG.laptop.share): FurnitureSeat {
   const n = Math.sin(seat.x * 12.9898 + seat.y * 37.719 + seat.z * 78.233) * 43758.5453;
