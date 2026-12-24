@@ -88,7 +88,7 @@ export async function loadGoldenSquirrels(scene: Scene, events: EventBus, save: 
       worldJson<(Road & { kind: string; area?: boolean })[]>("paths.json"),
     ]);
     const footprints = buildings.map((b) => b.footprint);
-    const near = trees.filter((t) => Math.hypot(t.x, t.z) < G.maxFromOriginM).filter(treeTest(buildings, paths)); // the trees the game plants
+    const near = trees.filter((t) => Math.hypot(t.x, t.z) < G.maxFromOriginM).filter(treeTest(buildings, paths, true)); // the trees every graphics style plants
     return new GoldenSquirrels(scene, events, save, pickSquirrelSpots(near), heightAt, pos, makeGroundTest(footprints, [], 0).inBuilding);
   } catch {
     return null;

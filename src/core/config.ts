@@ -3,6 +3,10 @@ import { commonsCuts } from "../../shared/commonsCuts";
 import { COURT_BENCHES } from "../../shared/warrenCourtFit";
 import { courtCut } from "../../shared/offcampus/mcsCourt";
 import { SUPABASE } from "../../shared/supabase";
+type Rgb3 = readonly [number, number, number];
+export interface TreeKind { genera: readonly string[]; shape: number; leaf?: string; green: Rgb3; autumn: readonly Rgb3[]; bark: Rgb3 }
+export interface LeafStyle { half: readonly (readonly [number, number])[]; leafLength: readonly [number, number]; leafWidthRatio: readonly [number, number]; leafTwist?: number; leavesPerSpoke?: number; coreLeaves?: number; rimLeaves?: number }
+
 export const CONFIG = {
   swim: { pace: 1.15, sprint: 2.15, drag: 7, strokeHz: 1.18, eye: .29 },
   flight: { doubleTapMs: 275, speed: 65, verticalSpeed: 20 }, // double tap Space to toggle, m/s
@@ -89,6 +93,7 @@ export const CONFIG = {
     diameter: 0.07, spacing: 0.29, trunkSpacing: 0.8, spacingJitter: 0.4, minHeight: 1.5, tipFraction: 0.95,
     distanceSize: { near: 22, far: 145, maxScale: 2.8 },
     canopy: { density: 7, reach: [0.72, 0.98] as const, height: [-0.85, 0.65] as const },
+    realBunch: 0.03, // Hyper trees: bulbs hang this near a bunch of leaves, in crown radii
   },
   lighting: { shadowMapSize: 2048, shadowHalfExtent: 100, sunDistance: 300, shadowBias: 0.002, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1, applyIntervalSec: 0.25, applyTurnDot: 0.995 }, // fog start and end are fractions of the stream radius
   peabodyBridge: {
@@ -737,6 +742,112 @@ export const CONFIG = {
     wisps: { stretch: [1.9, 4.6] as const, threshold: [0.49, 0.69] as const, opacity: 0.38, drift: 1.6 },
     volume: { base: 550, thickness: 150, steps: 10, extinction: 5.6, sunStep: 0.20, horizonFade: [0.035, 0.20] as const },
   },
+  realism: {
+    post: { fxaa: true, toneMap: true, exposure: 1.25, contrast: 1.02, bloom: { threshold: 1.05, weight: 0.09, kernel: 48, scale: 0.5 }, vignette: { weight: 0.18, stretch: 0.4 }, warmGrade: { enabled: false, globalHue: 0, globalDensity: 0, globalSaturation: 0 } },
+    shadows: { cascades: 3, refreshSec: 1 / 30, mapSize: 1536, lambda: 0.7, maxZ: 160, bias: 0.0005, normalBias: 0.025, filteringQuality: 1 },
+    lighting: { sunSpecular: 0.42, sunMul: 1.08, ambientMul: 0.99, fogStartMul: 0.65 },
+    textures: { anisotropy: 16, brickBumpLevel: 0.35, pathBumpLevel: 0.26, grassBumpLevel: 0.16, normalSize: 192, glowSize: 128, relief: 3, drySpecular: 0.045, wetSpecularBoost: 0.42, dryPower: 24, wetPower: 96, grassSheen: 0.3 },
+    ssao: { enabled: true, ratio: 0.5, samples: 8, radius: 0.65, totalStrength: 0.75, maxZ: 60 },
+    glass: { fresnelPower: 5, glintPower: 320, glintStrength: 1.25, skyStrength: 1.08 },
+  },
+  // Hyper style: everything Realistic does, with photo scanned surfaces and physically based light. Numbers it does not name come from `realism`.
+  hyper: {
+    post: { fxaa: true, toneMap: true, exposure: 0.95, contrast: 1.06, bloom: { threshold: 1.0, weight: 0.22, kernel: 72, scale: 0.5 }, vignette: { weight: 0.2, stretch: 0.4 }, warmGrade: { enabled: false, globalHue: 0, globalDensity: 0, globalSaturation: 0 }, samples: 4 },
+    shadows: { cascades: 4, refreshSec: 0, mapSize: 2048, lambda: 0.82, maxZ: 220, bias: 0.0012, normalBias: 0.02, filteringQuality: 0, soft: { lightSize: 0.035 } }, // filteringQuality 0 is Babylon's 64 sample filter
+    ssao: { enabled: true, ratio: 1, samples: 16, radius: 1.1, totalStrength: 1.15, maxZ: 120 },
+    // Light in linear units: a white surface facing the sun reflects `sun` times the game's sun intensity.
+    light: { sun: 3, sky: 1.5, ground: [0.2, 0.22, 0.12] as const, groundLit: 0.34, moon: 4, lamps: 1.15, glow: 3.2, leak: 0.35, room: 1.5, polish: 1.6 },
+    // Clear air scatters blue (rayleigh), haze scatters white and toward the sun (mie, mieG), ozone absorbs orange. Per meter at sea level. sun: how bright it is above the air.
+    sky: { rayleigh: [5.8e-6, 13.5e-6, 33.1e-6] as const, mie: 7e-6, mieG: 0.78, ozone: [0.65e-6, 1.88e-6, 0.085e-6] as const, sun: 15, manyBounce: 0.022, night: 4, cloudSun: 1.7, cloudShade: 0.75, disc: 60, clouds: { steps: 28, detail: 0.16 } },
+    // Sun through leaves. shade: how much light still filters down to a leaf the shadow map calls dark. through: what a leaf lets pass against what it reflects, per color. glare: extra when you look toward the sun through it.
+    leaves: { shade: 0.3, through: [1.5, 1.45, 0.4] as const, glare: 1.6 },
+    // Weather and wear on buildings, read from Street View. brickShort: the scan's bricks over a real one's length. mortar sRGB. block: a piece of limestone in meters. ground: a terrain height map of `span` meters around the camera.
+    walls: { brickShort: 1.15, mortar: [0.66, 0.59, 0.5] as const, block: [0.62, 0.31] as const, streak: 0.3, wavy: 0.03, ground: { span: 420, size: 256, move: 60, rows: 12 } },
+    // Trees (src/world/hyperTrees.ts) from Poly Haven models (CC0, made light by tools/build/treeModels.ts), one per crown shape of trees.shapes. Levels: near, middle, far.
+    trees: {
+      models: {
+        round: { asset: "tree_small_02", node: "tree_small_02_LOD0", foliage: "leaves" }, tall: { asset: "fir_tree_01", node: "fir_tree_01_a_LOD0", foliage: "twig" }, small: { asset: "searsia_burchellii", node: "searsia_burchellii_medium_LOD0", foliage: "leaves" },
+        broad: { asset: "jacaranda_tree", node: "jacaranda_tree_LOD0", foliage: "leaves" }, dense: { asset: "fir_sapling_medium", node: "fir_sapling_medium_a_LOD0", foliage: "twigs" }, shrub: { asset: "othonna_cerarioides", node: "othonna_cerarioides_a", foliage: "leaves" },
+      },
+      forShape: ["round", "tall", "small", "broad", "dense"] as const,
+      woodTriangles: [9000, 1400, 160] as const, sprays: [4400, 1500, 300] as const, // per level
+      // half: half the length of a spray in meters on a tree with crown radius `at`; it grows with the radius to this power. clear: sprays this close to the camera shrink away. cast: share of the sprays that throw a shadow, sized for a crown radius of castAt.
+      spray: { half: 0.3, at: 4.5, power: 0.25, clear: [0.7, 1.6] as const, flutter: 0.03, farShrink: 0.92, cast: 0.5, castAt: 8 },
+      lodFar: [60, 190, 760] as const, shrubFar: [40, 170] as const, leastFull: 0.45, bark: [0.31, 0.285, 0.25] as const, shrubBark: [0.3, 0.24, 0.18] as const, solidTexel: [0.965, 0.402] as const,
+      genusLeaf: {
+        Quercus: "oak", Acer: "maple", Platanus: "maple", Liquidambar: "maple", Liriodendron: "maple", Magnolia: "magnolia", Ilex: "magnolia", Nyssa: "magnolia", Cercis: "heart", Tilia: "heart", Catalpa: "heart", Cornus: "heart", Pyrus: "heart",
+      },
+    },
+    // Leaf sprays and grass blades put together from photo scans of single leaves (ambientCG, CC0) by tools/build/leafSprays.ts, one texture layer each, in this order.
+    // stem: which way the stalk points in the scan. mean: the average color it is brought to (sRGB), the scans are lit very differently. long: leaf length as a share of the spray. skip: scan parts that are not single leaves.
+    foliage: {
+      size: 1024, normal: 0.7,
+      leaves: {
+        oak: { scan: "LeafSet016", stem: "down", mean: [0.33, 0.42, 0.17], long: 0.21 },
+        maple: { scan: "LeafSet010", stem: "down", mean: [0.34, 0.46, 0.15], long: 0.23 },
+        beech: { scan: "LeafSet024", stem: "down", mean: [0.31, 0.43, 0.17], long: 0.18 },
+        heart: { scan: "LeafSet004", stem: "down", mean: [0.33, 0.46, 0.18], long: 0.2 },
+        magnolia: { scan: "LeafSet022", stem: "down", mean: [0.21, 0.31, 0.13], long: 0.27 },
+        yellow: { scan: "LeafSet007", stem: "left", mean: [0.76, 0.58, 0.1], long: 0.19 },
+        orange: { scan: "LeafSet028", stem: "left", mean: [0.66, 0.32, 0.08], long: 0.22 },
+        red: { scan: "LeafSet015", stem: "down", mean: [0.5, 0.17, 0.12], long: 0.2, skip: 0.1 },
+      },
+      blades: { scan: "Foliage001", columns: 8 },
+    },
+    // Water (src/world/water.ts). Wave heights as slopes, meters otherwise. soak: how fast each color dies in the water. A pond's level lies above levelShare of its bed plus levelLift.
+    water: {
+      poolWave: 0.05, lakeWave: 0.09, poolDepth: 1.5, poolLift: 0.03, lakeDepth: 2.4, tile: 0.15, tileColor: [0.2, 0.42, 0.5] as const, grout: [0.5, 0.6, 0.62] as const, band: [0.03, 0.12, 0.25] as const, mud: [0.16, 0.13, 0.08] as const,
+      poolSoak: [0.42, 0.075, 0.035] as const, lakeSoak: [1.3, 0.75, 1.1] as const, poolScatter: [0.02, 0.16, 0.2] as const, lakeScatter: [0.035, 0.06, 0.035] as const,
+      mirrorSize: 1024, mirrorRange: 120, shoreBlur: 5, shoreSize: 2048, levelShare: 0.8, levelLift: 0.25,
+    },
+    // Sun shafts: haze is the share of light scattered per meter, lowHaze is added as the sun nears the horizon (below lowSun, sine of its height), forward how strongly it scatters ahead.
+    shafts: { steps: 40, reach: 110, haze: 0.01, lowHaze: 0.03, lowSun: 0.5, forward: 0.62, mistHeight: 25, mirrorSteps: 48, mirrorGrow: 1.12 },
+    // Overrides for `grass`: a lawn of fine blades around the camera in place of a few broad tufts.
+    grass: { cell: 6, spacing: 0.27, minGap: 0.17, keep: 0.95, radiusCells: 7, max: 64000, height: 0.085, width: 0.0085, lean: 0.06, frameBudgetMs: 10, cellsPerFrame: 4, taperNear: 14, taperFar: 44, denseDist: 9, denseOffset: 0.14, spotRadius: 0.02, spotAlpha: 0.02, tipShades: [0.86, 1.02, 1.12],
+      variants: [{ blades: 34, spread: 0.2, lean: 0.8, height: 0.9 }, { blades: 40, spread: 0.24, lean: 1.3, height: 0.8 }, { blades: 28, spread: 0.17, lean: 1.5, height: 1.15 }, { blades: 36, spread: 0.22, lean: 1, height: 0.7 }] },
+    bodySmoothCos: 0.45, // faces of a body that meet flatter than this blend into one round surface
+    fog: { clearEnd: [150, 340], startMul: [0.3, 0.6], power: [1.1, 2.2] }, // haze builds from startMul of the fog start, slowly at first. Each pair: thick fog, clear air, told apart by where the fog ends
+    probe: { size: 256, refreshSec: 4, hourStep: 0.04 },
+    // Photo scans (Poly Haven, CC0), one texture array layer each, in this order. size: meters one tile covers. relief: normal strength.
+    // rough: added to the scanned roughness. mix: how much of the scan's own color shows. Keep plaster first: meshes that do not say what they are get layer 0.
+    scans: {
+      plaster: { scan: "white_stucco", size: 2, relief: 0.5, rough: 0.05, mix: 0.7, blend: true },
+      brick: { scan: "red_brick", size: 1.4, relief: 1.25, rough: 0.05, mix: 1, blend: false },
+      ashlar: { scan: "rustic_stone_wall", size: 3.8, relief: 1, rough: 0, mix: 0.45, blend: false },
+      stone: { scan: "granular_concrete", size: 1.7, relief: 0.8, rough: 0, mix: 1, blend: true },
+      slate: { scan: "grey_roof_tiles_02", size: 2.4, relief: 1.1, rough: -0.08, mix: 0.9, blend: false },
+      concrete: { scan: "brushed_concrete", size: 2.5, relief: 0.8, rough: 0, mix: 0.9, blend: true },
+      asphalt: { scan: "clean_asphalt", size: 1.6, relief: 1.2, rough: 0, mix: 1, blend: true },
+      aggregate: { scan: "gravel_embedded_concrete", size: 1.5, relief: 1, rough: 0, mix: 1, blend: true },
+      grass: { scan: "leafy_grass", size: 2.2, relief: 1.1, rough: 0.05, mix: 1, blend: true },
+      soil: { scan: "dirt", size: 2, relief: 1, rough: 0, mix: 1, blend: true },
+      litter: { scan: "dry_decay_leaves", size: 2, relief: 1.1, rough: 0, mix: 1, blend: true },
+      bark: { scan: "bark_willow_02", size: 1.6, relief: 1.3, rough: 0, mix: 0.9, blend: false },
+      wood: { scan: "weathered_planks", size: 2, relief: 0.9, rough: -0.1, mix: 0.9, blend: false },
+      gravel: { scan: "gravel_floor_02", size: 1.6, relief: 1.2, rough: 0, mix: 1, blend: true },
+      metal: { scan: "plastered_wall_05", size: 2, relief: 0.25, rough: -0.35, mix: 0.4, blend: true },
+      glass: { scan: "plastered_wall_05", size: 3, relief: 0.03, rough: -1, mix: 0, blend: true },
+      planks: { scan: "laminate_floor_02", size: 2.4, relief: 0.7, rough: -0.12, mix: 0.9, blend: false }, // the last three are indoor floors
+      tile: { scan: "terrazzo_tiles", size: 2.4, relief: 0.6, rough: -0.1, mix: 0.7, blend: false },
+      carpet: { scan: "dirty_carpet", size: 1.6, relief: 1.2, rough: 0.1, mix: 0.6, blend: true },
+    },
+    scanSize: 1024,
+    // Real bodies (src/player/realBody.ts, files made by tools/build/people.ts). layers: the order of the texture array; the first normalLayers of them also have folds.
+    people: {
+      layers: ["plain", "teeM", "longM", "teeF", "polo", "sneaker", "boot", "brows", "short01", "short02", "short03", "short04", "afro01", "long01", "ponytail01", "bun", "bob", "braids"] as const,
+      normalLayers: 7, layerSize: 1024, skinSize: 2048,
+      skinMean: [[0.756, 0.414, 0.262], [0.631, 0.361, 0.239], [0.107, 0.043, 0.022], [0.132, 0.042, 0.02]], // average of each skin picture, linear: light man, light woman, dark man, dark woman
+      skinTone: [[0.64, 0.52, 0.45], [1.05, 0.98, 0.92]], cloth: 0.8, // how much of the picked color light and dark skin, and cloth, give back
+      skinDetail: 0.9, skinRough: 0.47, pores: [900, 0.16], folds: 1.7, creases: 0.13, sheen: 1.2, hairGain: 0.9, strands: [420, 2.5, 0.6], // strands across a hair picture, waves along it, depth
+       hairShine: [0.05, 0.9],
+      weave: { jersey: 0.0014, denim: 0.0011, knit: 0.0042, canvas: 0.0012 }, // meters per thread
+      // Shells of hair: how many and how far the last stands off, meters. strands: hair cells across the skin picture.
+      fur: { strands: 620, buzz: { layers: 6, length: 0.0045 }, fade: { layers: 9, side: 0.0022, top: 0.017 }, cover: { layers: 2, length: 0.0018 }, beard: { layers: 7, length: 0.007 } },
+      crowd: { near: 15, band: 3, bodies: 14, spare: 4, holdSec: 1.5 }, // full bodies for whoever is this near (m), how many at once, how many of them stay free for scenes
+      cached: 40, fingerShare: [0.8, 0.95, 0.6], thumbShare: [0.35, 0.8, 0.9], // cached: bodies kept ready; shares of a finger's curl per joint
+      face: { gaze: [0.4, 0.3], lid: 0.62, lidLow: 0.16, squint: 0.16, browLift: 0.007, browTilt: 0.35, smile: [0.0055, 0.0065, 0.004], wide: 0.0045, open: 0.24, lipLift: 0.002 },
+    },
+  },
   pixel: { enabled: true, level: 2 }, // low-res pixel look: render at 1/level of the screen size and upscale with nearest-neighbor, never finer than the tier's own scaling
   postProcess: { enabled: true, fxaa: false, toneMap: false, bloom: { threshold: 1.0, weight: 0.12, kernel: 48, scale: 0.5 }, exposure: 1.0, contrast: 1.03, vignette: { weight: 0.25, stretch: 0.4 }, warmGrade: { enabled: true, globalHue: 30, globalDensity: 0, globalSaturation: -20 } }, // storybook look: no filmic tone map, little vignette, muted color
   // Cylinder in a Prism (Virginio Ferrari, 1980, bronze). Centre is the round planting bed in front of Furman Hall.
@@ -1176,6 +1287,8 @@ export const CONFIG = {
       { grid: 60, u: [-287.6, -276], w: [178, 183] }, { grid: 60, u: [-277.4, -275], w: [170, 172] },
       // FirstBank Stadium: a lidar tree between the south uprights.
       { grid: 9.2, u: [-604, -599], w: [-472, -466] },
+      // Surveyed conifers under a roof or on a step of a fitted building.
+      { grid: 0, u: [-1055.0, -1053.0], w: [-286.1, -284.1] }, { grid: 0, u: [-1035.5, -1033.5], w: [-283.1, -281.1] }, { grid: 0, u: [-866.9, -864.9], w: [543.5, 545.5] }, { grid: 0, u: [-1095.5, -1093.5], w: [-56.9, -54.9] }, { grid: 0, u: [-913.5, -911.5], w: [-6.5, -4.5] }, { grid: 0, u: [-1008.3, -1006.3], w: [-244.4, -242.4] }, { grid: 0, u: [-1007.3, -1005.3], w: [-252.3, -250.3] },
       // Warren's two terraces and glazed gallery. Replace returns on roofs and paving.
       { grid: 58.7, u: [161.2,205.5], w: [-92,-43.8] },
       { grid: 6.6, u: [-135, -123.6], w: [101.6, 111.6] }, // "Condition of Man" and its bed: a lidar tree on the walk, and a survey redbud drawn as a shade tree (replanted below)
@@ -1291,7 +1404,7 @@ export const CONFIG = {
     planted: [
       // The tall stand in the middle patio bed.
       [5.5, -379.5, 162.5, 28, 3.6], [5.5, -379.5, 169.5, 30, 3.8], [5.5, -375, 162, 26, 3.4], [5.5, -376, 167.5, 32, 3.8],
-      // The dawn redwoods in the chapel lawn, rust colored in autumn (photo from the walk, 2026-12). Surveyed conifers are not drawn.
+      // The dawn redwoods in the chapel lawn, rust colored in autumn (photo from the walk, 2026-12). RustRedwood keeps them rust all year.
       [5.4, -218, 194.4, 22, 3.6, "RustRedwood"], [5.4, -218.2, 199.6, 22.3, 3.7, "RustRedwood"], [5.4, -217, 204, 20.5, 3.5, "RustRedwood"],
       [59, -236.5, 65.5, 6, 1.35], // 2304B terrace approach
       // KA lawn, rear walk and two trees inside the iron fence (5901–03, 5917–20).
@@ -1424,7 +1537,33 @@ export const CONFIG = {
       matchRadius: 5, duplicateRadius: 1, maxHeightRatio: 2,
       height: { base: 3, perInch: 0.55, max: 20 }, crown: { base: 1, perInch: 0.2, max: 5.4 },
     },
-    // Index into shapes below: 0 round, 1 column, 2 umbrella, 3 lumpy, 4 layered. Unlisted genera are picked by position.
+    // Every surveyed tree of the Storybook and Realistic styles is drawn as one of these. Hyper has its own models. shape: index into shapes below.
+    // leaf: a style of clumps.atlas.styles, the plain oval when left out. green and autumn: crown colors, one of the autumn ones is picked by position. bark: trunk color.
+    kinds: {
+      maple: { genera: ["Acer"], shape: 0, leaf: "lobed", green: [0.22, 0.5, 0.17], autumn: [[0.68, 0.19, 0.1], [0.76, 0.38, 0.1]], bark: [0.38, 0.33, 0.28] },
+      oak: { genera: ["Quercus", "Willow oak"], shape: 3, leaf: "oak", green: [0.2, 0.44, 0.15], autumn: [[0.56, 0.27, 0.12], [0.62, 0.38, 0.14]], bark: [0.33, 0.28, 0.24] },
+      magnolia: { genera: ["Magnolia"], shape: 4, leaf: "long", green: [0.11, 0.33, 0.13], autumn: [], bark: [0.42, 0.39, 0.35] },
+      holly: { genera: ["Ilex", "Rhododendron"], shape: 10, green: [0.1, 0.3, 0.14], autumn: [], bark: [0.45, 0.43, 0.39] },
+      dogwood: { genera: ["Cornus", "Viburnum", "Chionanthus", "Halesia", "Styrax"], shape: 2, green: [0.25, 0.48, 0.21], autumn: [[0.55, 0.14, 0.15], [0.62, 0.24, 0.14]], bark: [0.4, 0.34, 0.29] },
+      redbud: { genera: ["Cercis", "Cercidiphyllum"], shape: 2, leaf: "heart", green: [0.27, 0.53, 0.2], autumn: [[0.76, 0.66, 0.19]], bark: [0.29, 0.22, 0.19] },
+      linden: { genera: ["Tilia", "Catalpa", "Morus", "Paulownia", "Asimina"], shape: 10, leaf: "heart", green: [0.21, 0.5, 0.2], autumn: [[0.75, 0.62, 0.18]], bark: [0.39, 0.34, 0.29] },
+      crapeMyrtle: { genera: ["Lagerstroemia"], shape: 8, green: [0.26, 0.5, 0.2], autumn: [[0.8, 0.36, 0.12], [0.66, 0.19, 0.12]], bark: [0.68, 0.53, 0.41] }, // smooth peeling stems
+      tulipTree: { genera: ["Liriodendron", "Populus"], shape: 1, leaf: "lobed", green: [0.28, 0.56, 0.19], autumn: [[0.82, 0.67, 0.16]], bark: [0.45, 0.4, 0.34] },
+      cherry: { genera: ["Prunus", "Malus", "Crataegus", "Pyrus", "Amelanchier", "Syringa", "Ligustrum", "Lonicera", "Euonymus", "Frangula", "Ptelea", "Diospyros"], shape: 0, green: [0.25, 0.47, 0.17], autumn: [[0.76, 0.39, 0.14], [0.63, 0.2, 0.14]], bark: [0.34, 0.21, 0.18] },
+      elm: { genera: ["Ulmus", "Zelkova", "Celtis"], shape: 8, green: [0.24, 0.5, 0.17], autumn: [[0.73, 0.61, 0.18]], bark: [0.42, 0.37, 0.32] },
+      ginkgo: { genera: ["Ginkgo"], shape: 1, leaf: "fan", green: [0.36, 0.58, 0.2], autumn: [[0.86, 0.71, 0.12]], bark: [0.47, 0.42, 0.35] },
+      birch: { genera: ["Betula"], shape: 9, green: [0.31, 0.56, 0.2], autumn: [[0.84, 0.69, 0.2]], bark: [0.86, 0.81, 0.73] },
+      walnut: { genera: ["Fraxinus", "Juglans", "Carya", "Koelreuteria", "Ailanthus", "Gleditsia", "Cladrastis", "Pistacia", "Gymnocladus", "Sophora", "Robina", "Aesculus", "Salix"], shape: 3, leaf: "leaflet", green: [0.3, 0.54, 0.18], autumn: [[0.77, 0.6, 0.16]], bark: [0.37, 0.32, 0.27] },
+      sycamore: { genera: ["Platanus"], shape: 3, leaf: "lobed", green: [0.31, 0.53, 0.2], autumn: [[0.63, 0.46, 0.2]], bark: [0.77, 0.74, 0.65] }, // white where the bark has peeled
+      beech: { genera: ["Fagus", "Carpinus", "Caprinus", "Ostrya", "Parrotia", "Hamamelis", "Hamamalis", "Castanea", "Maclura"], shape: 0, green: [0.2, 0.46, 0.16], autumn: [[0.67, 0.42, 0.15]], bark: [0.52, 0.5, 0.46] },
+      sweetgum: { genera: ["Liquidambar", "Nyssa", "Sassafras", "Cotinus"], shape: 10, leaf: "lobed", green: [0.21, 0.48, 0.16], autumn: [[0.55, 0.11, 0.15], [0.71, 0.27, 0.1]], bark: [0.4, 0.35, 0.3] },
+      pine: { genera: ["Pinus"], shape: 7, leaf: "needle", green: [0.21, 0.42, 0.16], autumn: [], bark: [0.5, 0.31, 0.21] },
+      redwood: { genera: ["Metasequoia", "Taxodium", "RustRedwood"], shape: 5, leaf: "spray", green: [0.28, 0.48, 0.18], autumn: [[0.62, 0.31, 0.12]], bark: [0.47, 0.3, 0.22] }, // the two conifers that turn and drop their needles
+      cedar: { genera: ["Juniperus", "Thuja", "xCupressocyparis", "Cupressus", "Chamaecyparis", "Cryptomeria"], shape: 6, leaf: "spray", green: [0.17, 0.37, 0.17], autumn: [], bark: [0.42, 0.28, 0.21] },
+      spruce: { genera: ["Picea", "Tsuga", "Abies", "Cedrus"], shape: 5, leaf: "needle", green: [0.16, 0.35, 0.22], autumn: [], bark: [0.36, 0.28, 0.23] },
+    } as Readonly<Record<string, TreeKind>>,
+    replantGap: 5, // m, a surveyed conifer this close to a hand planted tree is the same tree
+    // Hyper's crown shape for a genus. 0 round, 1 column, 2 umbrella, 3 lumpy, 4 layered. Unlisted genera are picked by position.
     genusShape: { Acer: 0, Celtis: 0, Tilia: 0, Liriodendron: 1, Ginkgo: 1, Betula: 1, Carpinus: 1, RustRedwood: 1, Lagerstroemia: 2, Cornus: 2, Cercis: 2, Amelanchier: 2, Quercus: 3, Ulmus: 3, Platanus: 3, Magnolia: 4, Ilex: 4 } as Readonly<Record<string, number>>,
     evergreenGenera: ["Magnolia", "Ilex"] as readonly string[],
     genusAutumn: { Ginkgo: "yellow", RustRedwood: "orange" } as Readonly<Record<string, "yellow" | "gold" | "orange" | "red">>, // always in autumn color
@@ -1452,6 +1591,13 @@ export const CONFIG = {
       { w: 0.18, trunkH: 0.5, lobes: [[0, 0.78, 0, 1.05, 0.2], [0.7, 0.7, 0.2, 0.5, 0.18], [-0.65, 0.72, -0.3, 0.5, 0.18], [0.1, 0.7, -0.75, 0.45, 0.18]] },
       { w: 0.22, trunkH: 0.32, lobes: [[0.5, 0.55, 0.15, 0.55, 0.34], [-0.45, 0.6, 0.3, 0.55, 0.34], [0.05, 0.62, -0.5, 0.5, 0.32], [0, 0.88, 0.05, 0.5, 0.3]] },
       { w: 0.18, trunkH: 0.25, lobes: [[0, 0.34, 0, 0.95, 0.2], [0, 0.56, 0, 0.7, 0.2], [0, 0.78, 0, 0.45, 0.2], [0, 0.95, 0, 0.22, 0.12]] },
+      // Only for kinds, never picked by position: 5 cone, 6 flame to the ground, 7 pine with tufts on a tall trunk, 8 vase of stems from low down, 9 slim clump of stems, 10 pyramid.
+      { w: 0, trunkH: 0.12, lobes: [[0, 0.25, 0, 0.78, 0.17], [0, 0.44, 0, 0.56, 0.19], [0, 0.64, 0, 0.34, 0.2], [0, 0.84, 0, 0.16, 0.19]] },
+      { w: 0, trunkH: 0.1, lobes: [[0, 0.28, 0, 0.55, 0.22], [0, 0.55, 0, 0.47, 0.25], [0, 0.82, 0, 0.26, 0.2]] },
+      { w: 0, trunkH: 0.52, lobes: [[0.3, 0.6, 0.1, 0.42, 0.08], [-0.38, 0.69, 0.2, 0.42, 0.09], [0.1, 0.78, -0.36, 0.42, 0.09], [0, 0.93, 0.05, 0.42, 0.12]] },
+      { w: 0, trunkH: 0.2, lobes: [[0.5, 0.72, 0, 0.48, 0.2], [-0.28, 0.75, 0.42, 0.48, 0.2], [-0.24, 0.7, -0.45, 0.48, 0.2], [0, 0.87, 0, 0.55, 0.18]] },
+      { w: 0, trunkH: 0.14, lobes: [[0.2, 0.5, 0.1, 0.38, 0.24], [-0.22, 0.63, -0.06, 0.38, 0.27], [0.04, 0.87, 0, 0.32, 0.2]] },
+      { w: 0, trunkH: 0.2, lobes: [[0, 0.36, 0, 0.8, 0.2], [0, 0.57, 0, 0.64, 0.22], [0, 0.8, 0, 0.4, 0.22]] },
     ] as readonly { w: number; trunkH: number; lobes: readonly (readonly [number, number, number, number, number])[] }[], clumps: {
       near: 300, mid: 90, midSizeMul: 1.36, rx: 1.0, ry: 0.55, cy: 0.62,
       groups: 19, minGroups: 2, groupReach: [0.4, 0.55], groupSpread: 0.3,
@@ -1467,6 +1613,18 @@ export const CONFIG = {
         widthScale: [0.82, 0.97], leafLength: [0.18, 0.30], leafWidthRatio: [0.55, 0.71], leafTwist: 1.46,
         alphaCut: 0.42, uvTilePadding: 0.05, overlapShade: 0.97, minOverlapShade: 0.91,
         outline: [[0, -0.48], [0.30, -0.32], [0.48, -0.03], [0.31, 0.13], [0.145, 0.45], [-0.145, 0.45], [-0.31, 0.13], [-0.48, -0.03], [-0.30, -0.32]],
+        // Leaf shapes of the tree kinds, styleTiles tiles each after the plain ones. half: the right side of the outline from the tip (y -0.5) to the stalk (y 0.5). The rest replaces the numbers above.
+        styleTiles: 2,
+        styles: {
+          lobed: { half: [[0, -0.5], [0.1, -0.25], [0.31, -0.35], [0.24, -0.12], [0.5, -0.08], [0.33, 0.08], [0.42, 0.28], [0.14, 0.26], [0.04, 0.5]], leafLength: [0.24, 0.36], leafWidthRatio: [0.9, 1.05] },
+          oak: { half: [[0, -0.5], [0.24, -0.42], [0.17, -0.27], [0.44, -0.2], [0.2, -0.05], [0.48, 0.07], [0.2, 0.17], [0.32, 0.3], [0.06, 0.36], [0.04, 0.5]], leafLength: [0.27, 0.38], leafWidthRatio: [0.6, 0.72] },
+          fan: { half: [[0, -0.28], [0.07, -0.46], [0.34, -0.42], [0.5, -0.18], [0.24, 0.05], [0.05, 0.25], [0.04, 0.5]], leafLength: [0.2, 0.28], leafWidthRatio: [1.05, 1.2] },
+          heart: { half: [[0, -0.5], [0.27, -0.22], [0.47, 0.1], [0.42, 0.33], [0.2, 0.42], [0, 0.3]], leafLength: [0.24, 0.34], leafWidthRatio: [0.85, 1] },
+          long: { half: [[0, -0.5], [0.3, -0.28], [0.48, 0], [0.32, 0.3], [0.05, 0.5]], leafLength: [0.28, 0.38], leafWidthRatio: [0.4, 0.48] },
+          leaflet: { half: [[0, -0.5], [0.4, -0.1], [0.42, 0.15], [0, 0.5]], leafLength: [0.2, 0.3], leafWidthRatio: [0.32, 0.4], leavesPerSpoke: 9, rimLeaves: 34 },
+          needle: { half: [[0, -0.5], [0.5, 0], [0.3, 0.5]], leafLength: [0.25, 0.35], leafWidthRatio: [0.14, 0.19], leafTwist: 0.7, leavesPerSpoke: 11, coreLeaves: 40, rimLeaves: 44 },
+          spray: { half: [[0, -0.5], [0.42, -0.15], [0.45, 0.15], [0.1, 0.5]], leafLength: [0.13, 0.22], leafWidthRatio: [0.34, 0.46], leafTwist: 0.9, leavesPerSpoke: 13, coreLeaves: 44, rimLeaves: 40 },
+        } as Readonly<Record<string, LeafStyle>>,
       },
     }, proxy: {
       reach: 0.77, radiusPad: 0.15, heightPad: 0.055, roughness: 0.09, lightLift: 0.11,
@@ -1599,7 +1757,7 @@ export const CONFIG = {
     respawnMin: 3, respawnMax: 8, spawnMin: 20, spawnMax: 55, leash: 70, idleMin: 1.5, idleMax: 4.5, forageMin: 0.5, forageMax: 2.4, noTreeFleeSec: 2,
     gaitMin: 0.6, gaitMax: 1.4, wanderTurn: 1.7, wanderCurve: 0.8, // seconds until a run becomes hops and back, new heading of a trip (rad either way) and how fast it bends (rad/s)
     // Up a tree: m/s when scared and calm, m/s round to the far side, turning rad/s, radius of the bend from ground to bark, share of the trunk they go up, chance per trip and reach in m of a calm climb.
-    climbSpeed: 2.5, calmClimbSpeed: 0.9, spiralSpeed: 1.1, spinRate: 9, mountR: 0.24, climbTop: 0.92, climbChance: 0.3, calmTreeDist: 14,
+    climbSpeed: 2.5, calmClimbSpeed: 0.9, spiralSpeed: 1.1, spinRate: 9, mountR: 0.24, climbTop: 0.92, minTrunk: 2 /* m, squirrels leave trees alone that fork lower */, climbChance: 0.3, calmTreeDist: 14,
     anim: { // blend: pose changes per second. Strides in m: base plus per m/s. Heights in m, angles in rad.
       blend: 13, yawRate: 11, runStride: [0.16, 0.1], hopStride: [0.2, 0.24], hopHeight: [0.045, 0.026], climbStride: [0.2, 0.08],
       hopAir: 0.62, runSwing: [0.6, 0.07], maxSwing: 0.95, digHz: 7, nibbleHz: 6, sitPitch: 1, alertPitch: 0.8, lookYaw: 0.8, splay: 0.6, minLeg: 0.45,
@@ -2038,7 +2196,9 @@ export const CONFIG = {
     shrinkEdgeStart: 0.55, shrinkEdgeFull: 0.88, // normalized screen distance from center, with 1 at the edge
     shrinkEdgeRadius: 0.32, // maximum projected radius for foliage kept by the edge fade
     staticLeafAlpha: 0.98, // reserved vertex marker above billboard radii and below the bark threshold
+    ownBarkAlpha: 0.995, // marker for the bark of a tree kind, which the crown's instance color leaves alone
     proxyLeafAlpha: 0.985, // marker for the distant crown's leaf-shaped fringe
+    shrubGreen: [0.2, 0.47, 0.17] as const, // the middle of the shrub tints, which Hyper turns into a tint of real leaves
     windAmp: 0.02, windSpeed: 1.6, windStart: 0.4, windFull: 1.0, // sway as a fraction of tree height, rad/s, local height (0..1) where bending starts and peaks
     charShadeLow: 0.58, charShadeHigh: 1.12, // baked shade on people: facing back to facing front
     charShadeSide: 0.16, // extra on the +x side, taken from the other, so the two sides differ

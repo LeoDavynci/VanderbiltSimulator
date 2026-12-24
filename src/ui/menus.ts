@@ -11,8 +11,9 @@ import type { System } from "../core/game";
 import { keyLabel } from "../core/input";
 import { defaultFun, funSettings, writeSave, type FunSettings, type FunToy, type SaveData } from "../core/save";
 import { defaultLook, FACE_FIELDS, LOOK_FIELDS, LOOK_TOGGLES, normalizeLook, type Look, type RGB } from "../player/character";
-import { resolveTier, tierSettings } from "../systems/quality";
-import { defaultRenderDistance, renderScale, TIERS, type Tier } from "../systems/qualityMath";
+import { effectiveRenderScale, STYLES } from "../systems/realismMath";
+import { graphicsStyle, resolveTier, tierSettings } from "../systems/quality";
+import { defaultRenderDistance, TIERS, type Tier } from "../systems/qualityMath";
 import { DISGUISE_IDS, disguiseName, type Disguise } from "../player/disguise";
 import { isTouchDevice, safeRequestPointerLock } from "./touch";
 import { el, uiBox } from "./dom";
@@ -49,6 +50,7 @@ export interface MenuHost {
   preview(face: "smile" | "talk"): void; // the character screen's avatar acts, only here
   multiplayer: { state(): LobbyState; count(): Promise<number | null>; join(): void; leave(): void };
   squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
+  hyper: boolean; // the page is running the Hyper style, which only a reload turns on or off
   progress(): { found: number; total: number }; // places discovered, out of the named buildings
   syncState(): SyncState; // whether progress is reaching the account
   map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
@@ -590,15 +592,28 @@ export class Menus implements System {
   private graphicsTab(body: HTMLElement): void {
     const s = this.save.settings;
     this.choice(body, "View", [["third", "Third person"], ["first", "First person"]], s.firstPerson ? "first" : "third", (v) => { s.firstPerson = v === "first"; });
-    this.choice(body, "Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(s.quality), (v) => { s.quality = v as Tier; });
+    this.choice(body, "Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(s.quality), (v) => { s.quality = v as Tier; refreshResolution(); });
+    const refreshResolution = () => queueMicrotask(() => {
+      const tier = resolveTier(s.quality);
+      setResolution(s.resolution ?? 1 / effectiveRenderScale(tier, graphicsStyle(tier, s.style) !== "storybook"));
+    });
+    const style = graphicsStyle(resolveTier(s.quality), s.style);
+    this.choice(body, "Style", STYLES.map((v) => [v, v[0]!.toUpperCase() + v.slice(1)] as const), style, (v) => {
+      s.style = STYLES.find((o) => o === v);
+      if (v === "hyper" && !tierSettings(resolveTier(s.quality)).post) s.quality = "medium"; // Hyper cannot run on Low
+      if ((v === "hyper") === this.host.hyper || tierSettings(resolveTier(s.quality)).lite) { refreshResolution(); return; }
+      const url = new URL(location.href);
+      for (const k of ["style", "q"]) url.searchParams.delete(k); // these beat the saved choice
+      queueMicrotask(() => { history.replaceState(null, "", url); location.reload(); }); // once the choice is saved
+    });
     this.choice(body, "Render distance", [["1", "Short"], ["2", "Medium"], ["3", "Full"]], String(s.renderDistance ?? defaultRenderDistance(resolveTier(s.quality))), (v) => { s.renderDistance = Number(v); });
     const tier = resolveTier(s.quality);
-    const defaultRes = 1 / renderScale(tierSettings(tier).scaling, CONFIG.pixel);
+    const defaultRes = 1 / effectiveRenderScale(tier, style !== "storybook");
     const defaultCap = isTouchDevice() ? CONFIG.frame.mobileCapFps : CONFIG.frame.capFps;
     // the canvas holds exactly the pixels being drawn, and a change is applied before the readout is updated
-    this.slider(body, "Resolution", s.resolution ?? defaultRes, CONFIG.ui.resolutionRange, 0.05, (v) => { s.resolution = v; }, () => `${this.canvas.width} × ${this.canvas.height}`);
+    const setResolution = this.slider(body, "Resolution", s.resolution ?? defaultRes, CONFIG.ui.resolutionRange, 0.05, (v) => { s.resolution = v; }, () => `${this.canvas.width} × ${this.canvas.height}`);
     this.choice(body, "Frame cap", CONFIG.frame.capChoices.map((f) => [String(f), f ? `${f} fps` : "Uncapped"] as const), String(s.fpsCap ?? defaultCap), (v) => { s.fpsCap = Number(v); });
-    el("div", "u-sub", "Quality: shadows and crowd apply on reload.", body);
+    el("div", "u-sub", "Turning Hyper on or off restarts the game and brings you back to where you stood. Hyper is heavy and raises Low quality to Medium. Reload for shadow, facade detail, surface texture and crowd changes. Mobile uses Storybook.", body);
     const disguise = this.host.disguise;
     if (disguise) {
       el("div", "u-lbl u-sect", "DISGUISE (ADMIN)", body);
@@ -746,7 +761,7 @@ export class Menus implements System {
     this.stopCapture = off; // show() calls this, so leaving the screen mid-capture never leaks listeners
   }
 
-  private slider(card: HTMLElement, label: string, value: number, range: readonly number[], step: number, set: (v: number) => void, format?: (v: number) => string): void {
+  private slider(card: HTMLElement, label: string, value: number, range: readonly number[], step: number, set: (v: number) => void, format?: (v: number) => string): (v: number) => void {
     const row = el("div", "u-row", "", card);
     el("span", "", label, row);
     const input = el("input", "", "", row);
@@ -754,6 +769,7 @@ export class Menus implements System {
     input.value = String(value); input.setAttribute("aria-label", label);
     const readout = format ? el("span", "u-readout", format(value), row) : null;
     input.oninput = () => { const v = Number(input.value); set(v); this.commit(); if (readout) readout.textContent = format!(v); };
+    return (v) => { input.value = String(v); if (readout) readout.textContent = format!(v); };
   }
 
   private commit(): void {

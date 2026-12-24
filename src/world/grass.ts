@@ -1,8 +1,9 @@
 import { worldJson } from "../core/worldJson";
 import { inGreekRow } from "../props/greekRow";
-import { Color3, Mesh, Scene, StandardMaterial, VertexData } from "@babylonjs/core";
+import { Color3, Mesh, Scene, StandardMaterial, Texture, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
+import { isHyper } from "./hyperMaterial";
 import { inArea, isRemovedGroundArea, parkGround, type GroundArea } from "./groundCover";
 import { massingKeepOuts } from "../props/massingKeepOut";
 import { grassCell } from "../props/grassField";
@@ -15,7 +16,8 @@ import { tileNoise } from "./foliageMaterial";
 import { dirtAmount, lawnDirtNoise, lawnTint } from "./terrainMath";
 import { fittedTerracePaths, type PathJson } from "./paths";
 
-const G = CONFIG.grass;
+type Fine = typeof CONFIG.hyper.grass;
+let G: typeof CONFIG.grass | (Omit<typeof CONFIG.grass, keyof Fine> & Fine) = CONFIG.grass; // loadGrass swaps in finer, denser turf for the Hyper style
 type HeightAt = (x: number, z: number) => number;
 type GrassPoint = PropPoint & { edgeDry: number };
 
@@ -23,29 +25,30 @@ const hash = (i: number): number => { const x = Math.sin(i * 127.1 + 311.7) * 43
 
 /** One tuft variant: blades with their own angle, spread, length, lean and width, ground-colored at the root with subtle variation at each tip. Normals point up so tufts light like the ground. */
 function tuftMesh(scene: Scene, variant: number): Mesh {
-  const V = G.variants[variant]!, pos: number[] = [], col: number[] = [], nor: number[] = [], idx: number[] = [];
+  const V = G.variants[variant]!, pos: number[] = [], col: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [], columns = CONFIG.hyper.foliage.blades.columns;
   for (let b = 0; b < V.blades; b++) {
     const k = variant * 50 + b * 7, a = hash(k) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), rr = V.spread * Math.sqrt(hash(k + 1)), ar = hash(k + 5) * Math.PI * 2, rx = Math.cos(ar) * rr, rz = Math.sin(ar) * rr, lean = G.lean * V.lean * (0.5 + hash(k + 2));
     const h = G.height * V.height * (0.55 + 0.6 * hash(k + 3)), w = G.width * (0.7 + 0.7 * hash(k + 4)), tx = -sa * w / 2, tz = ca * w / 2, n = pos.length / 3;
+    const column = Math.floor(hash(k + 6) * columns); // which photographed blade
     const tip = G.tipShades[(b + variant) % G.tipShades.length]!;
     G.profile.forEach(([width, height], ring) => {
       const t = ring / (G.profile.length - 1), out = lean * G.bend * t * t;
       const x = rx + ca * out, y = h * height, z = rz + sa * out;
       const shade = G.rootShade + (tip - G.rootShade) * t;
       pos.push(x - tx * width, y, z - tz * width);
-      col.push(shade, shade, shade, 1); nor.push(0, 1, 0);
+      col.push(shade, shade, shade, 1); nor.push(0, 1, 0); uv.push((column + (width ? 0.06 : 0.5)) / columns, t);
       const q = n + (ring - 1) * 2;
       if (width === 0) {
         idx.push(q, q + 1, q + 2); // one shared point at the tip
       } else {
         pos.push(x + tx * width, y, z + tz * width);
-        col.push(shade, shade, shade, 1); nor.push(0, 1, 0);
+        col.push(shade, shade, shade, 1); nor.push(0, 1, 0); uv.push((column + 0.94) / columns, t);
         if (ring) idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2);
       }
     });
   }
   const m = new Mesh("grassTuft" + variant, scene), vd = new VertexData();
-  vd.positions = pos; vd.colors = col; vd.normals = nor; vd.indices = idx;
+  vd.positions = pos; vd.colors = col; vd.normals = nor; vd.uvs = uv; vd.indices = idx;
   vd.applyToMesh(m);
   return m;
 }
@@ -76,6 +79,7 @@ function flowerMesh(scene: Scene): Mesh {
 
 /** Instanced grass tufts on free ground near the camera, rebuilt a few cells at a time as the camera moves. */
 export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pavementClearance?: HeightAt, loading: () => boolean = () => false): Promise<(System & { readonly ready: boolean }) | null> {
+  G = isHyper(scene) ? { ...CONFIG.grass, ...CONFIG.hyper.grass } : CONFIG.grass;
   let paths: PathJson[], buildings: { footprint: [number, number][] }[];
   try {
     [paths, buildings] = await Promise.all([worldJson<PathJson[]>("paths.json"), worldJson<typeof buildings>("buildings.json")]);
@@ -108,6 +112,12 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pave
   const mat = new StandardMaterial("grassMat", scene), spotMat = new StandardMaterial("grassSpotMat", scene);
   mat.specularColor = Color3.Black();
   mat.backFaceCulling = false;
+  if (isHyper(scene)) {
+    const blades = new Texture("/assets/leaves/blades_c.webp", scene);
+    blades.level = 2; // the photo is stored over its average, 0.5
+    blades.anisotropicFilteringLevel = 4;
+    mat.diffuseTexture = blades;
+  }
   spotMat.specularColor = Color3.Black();
   spotMat.disableLighting = true;
   spotMat.emissiveColor = Color3.White(); // vertex color is the whole look, not lit

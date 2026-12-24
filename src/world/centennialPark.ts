@@ -13,6 +13,7 @@ import { emptyMesh, tri, vert, type MeshData } from "./buildingGeometry";
 import { addGroundPavement } from "./buildingPaving";
 import { FOOTPRINT, monumentParts, type Plate } from "./centennialMonuments";
 import { Sculpt } from "./sculptKit";
+import { tagSurface } from "./hyperMaterial";
 
 type HeightAt = (x: number, z: number) => number;
 const K = CONFIG.centennialPark, C = K.colors;
@@ -23,6 +24,7 @@ function toMesh(name: string, data: MeshData, mat: StandardMaterial, scene: Scen
   v.positions = new Float32Array(data.positions); v.normals = new Float32Array(data.normals); v.uvs = new Float32Array(data.uvs); v.indices = new Uint32Array(data.indices);
   if (data.colors.length) v.colors = new Float32Array(data.colors);
   v.applyToMesh(mesh);
+  tagSurface(mesh, data.colors, "park");
   mesh.material = mat;
   mesh.receiveShadows = true;
   mesh.isPickable = !!solidAt;

@@ -149,6 +149,7 @@ export class LampPoolPlugin extends LatePlugin {
       CUSTOM_FRAGMENT_BEFORE_FOG: `
         float lpFeet = 1.0 - smoothstep(0.0, ${F.radius.toFixed(3)}, distance(vPositionW.xz, lampPoolFeet.xz));
         color.rgb *= 1.0 - lampPoolFeet.w * lpFeet * clamp(1.0 - abs(lampPoolFeet.y - vPositionW.y) / ${F.fadeHeight.toFixed(3)}, 0.0, 1.0);
+        #ifndef HYPER // LampLightPlugin lights the ground there, with a real angle and distance
         if (lampPoolColor.a > 0.001) {
           vec2 lpUv = (vPositionW.xz - lampPoolBounds.xy) * lampPoolBounds.zw;
           if (lpUv.x >= 0.0 && lpUv.x <= 1.0 && lpUv.y >= 0.0 && lpUv.y <= 1.0) {
@@ -156,7 +157,8 @@ export class LampPoolPlugin extends LatePlugin {
             float lpUp = smoothstep(0.0, 0.35, max(normalW.y, 0.0));
             color.rgb += lampPoolColor.rgb * (lp * lpUp * lampPoolColor.a);
           }
-        }`,
+        }
+        #endif`,
     };
   }
 }
@@ -245,6 +247,9 @@ export class LampLightPlugin extends LatePlugin {
             float llFall = max(0.0, 1.0 - llDist / ${R});
             float llSpread = 0.5 * max(0.0, 1.0 - length(llDir)); // lamps on opposite sides light both faces
             float llFacing = (max(0.0, dot(normalW, vec3(llDir.x * llAcross, llUp, llDir.y * llAcross))) + llSpread * llAcross) / llDist;
+            #ifdef HYPER
+            hyLampDir = normalize(vec3(llDir.x * llAcross, llUp, llDir.y * llAcross)); // for the glint in hyperMaterial.ts
+            #endif
             diffuseBase += vec3(${color.map((c) => c.toFixed(3)).join(", ")}) * (${intensity.toFixed(3)} * lampLightLevel.z * llFall * llFacing);
           }
         }`,

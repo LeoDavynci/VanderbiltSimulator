@@ -1,5 +1,6 @@
 import { worldJson } from "../core/worldJson";
 import { isPeabodyBridgeWay, repairPeabodyTerrainChunk } from "./peabodyBridgeLayout";
+import { normalOf } from "./proceduralNormals";
 import { grassTexture } from "./groundTextures";
 import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CHUNK_SIZE, TERRAIN_SPACING } from "../../shared/world";
@@ -53,7 +54,9 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
   applyTerrainCuts(heights); // after the path grading, so sunken courts and ramps win
   carveLake(heights, ways);
   const mat = new StandardMaterial("terrainMat", scene);
-  mat.diffuseTexture = grassTexture(scene, CONFIG.terrain.color);
+  const grass = grassTexture(scene, CONFIG.terrain.color);
+  mat.diffuseTexture = grass;
+  mat.bumpTexture = normalOf(grass);
   mat.diffuseColor = Color3.White();
   mat.specularColor = Color3.Black();
   const meshes = new Map<string, Mesh>();

@@ -1,3 +1,4 @@
+import { makeNormal } from "./proceduralNormals";
 import { uploadOnce } from "../core/gpuMemory";
 import { DynamicTexture, Scene, Texture } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
@@ -21,9 +22,11 @@ function make(scene: Scene, name: string, fill: (ctx: CanvasRenderingContext2D, 
   const size = G.texSize;
   const tex = new DynamicTexture(name, size, scene, true);
   fill(tex.getContext() as unknown as CanvasRenderingContext2D, size, rng(seed));
-  uploadOnce(tex);
   tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
   tex.anisotropicFilteringLevel = (scene.metadata as { maxAnisotropy?: number } | null)?.maxAnisotropy ?? 8;
+  const t = CONFIG.realism.textures;
+  makeNormal(tex, name === "grass" ? t.grassBumpLevel : t.pathBumpLevel, name === "brickWalk");
+  uploadOnce(tex);
   return tex;
 }
 

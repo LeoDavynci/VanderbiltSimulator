@@ -1,3 +1,4 @@
+import { isHyper } from "./hyperMaterial";
 import { COMMONS_LAMPS } from "../../shared/commonsGrounds";
 import { COMMONS_WALK_KINDS, commonsWayGap, inCommons, onCommonsPaving } from "../props/commonsClear";
 import { worldJson } from "../core/worldJson";
@@ -138,10 +139,11 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
     const attached = new Set<StandardMaterial>();
     const attach = (mat: unknown): void => {
       if (!(mat instanceof StandardMaterial) || attached.has(mat)) return;
-      if (lightMap && lightTex && isLampSurfaceMaterial(mat.name)) {
+      if (lightMap && lightTex && (isLampSurfaceMaterial(mat.name) || isHyper(scene))) { // Hyper lights everything from the lamps, not only walls and trees
         attached.add(mat);
         new LampLightPlugin(mat, lightTex, lightMap, poolState);
       }
+      if (isHyper(scene) && !isLampPoolMaterial(mat.name)) return;
       if (isLampPoolMaterial(mat.name)) {
         attached.add(mat);
         new LampPoolPlugin(mat, poolTex, poolMap, N.poolColor, poolState, "ground");

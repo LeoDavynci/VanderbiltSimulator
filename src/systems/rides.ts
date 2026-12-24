@@ -106,6 +106,10 @@ export class Rides implements System {
     w.carRider = car.special === "fsae" ? CONFIG.fsae.rider : null; // open cockpit: we sit in view
   }
 
+  get shadowRoot(): TransformNode | null {
+    return this.car ? this.traffic?.rootOf(this.car) ?? null : this.current?.root ?? null;
+  }
+
   get driving(): boolean { return this.car !== null || this.current !== null; }
 
   /** What the player is on right now, for the hotbar. */

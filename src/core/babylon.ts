@@ -1,5 +1,6 @@
 // The parts of Babylon this game uses. "@babylonjs/core" points here (vite.config.ts and tsconfig.json), because the whole
 // package is 6 MB of code nobody calls on the loading screen. Need another class? Export it below.
+export { BakedVertexAnimationManager } from "@babylonjs/core/BakedVertexAnimation/bakedVertexAnimationManager.js";
 export { Bone } from "@babylonjs/core/Bones/bone.js";
 export { Skeleton } from "@babylonjs/core/Bones/skeleton.js";
 export { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
@@ -24,16 +25,21 @@ export { ColorCurves } from "@babylonjs/core/Materials/colorCurves.js";
 export { Effect } from "@babylonjs/core/Materials/effect.js";
 export { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imageProcessingConfiguration.js";
 export { Material } from "@babylonjs/core/Materials/material.js";
+export { RegisterMaterialPlugin } from "@babylonjs/core/Materials/materialPluginManager.js";
 export { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase.js";
 export { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial.js";
 export { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 export type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
 export type { BaseTexture } from "@babylonjs/core/Materials/Textures/baseTexture.js";
 export { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
+export { Plane } from "@babylonjs/core/Maths/math.plane.js";
+export { MirrorTexture } from "@babylonjs/core/Materials/Textures/mirrorTexture.js";
+export { RawTexture2DArray } from "@babylonjs/core/Materials/Textures/rawTexture2DArray.js";
 export { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
 export { RenderTargetTexture } from "@babylonjs/core/Materials/Textures/renderTargetTexture.js";
 export { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 export { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
+export { Frustum } from "@babylonjs/core/Maths/math.frustum.js";
 export { Matrix, Quaternion, Vector2, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector.js";
 export type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 export type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh.js";
@@ -46,7 +52,9 @@ export { TrailMesh } from "@babylonjs/core/Meshes/trailMesh.js";
 export { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 export { ParticleSystem } from "@babylonjs/core/Particles/particleSystem.js";
 export { PostProcess } from "@babylonjs/core/PostProcesses/postProcess.js";
+export { SSAO2RenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline.js";
 export { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
+export { ReflectionProbe } from "@babylonjs/core/Probes/reflectionProbe.js";
 export { Scene } from "@babylonjs/core/scene.js";
 
 // Features that add themselves to the classes above.

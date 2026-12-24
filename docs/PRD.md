@@ -144,6 +144,8 @@ A 360 camera helps capture fast. Drone shots need campus permission first.
 
 The target is stylized realism: believable light, materials, and trees, without chasing photoreal detail that a browser cannot afford.
 
+Settings, Graphics, Style offers three looks. **Storybook** is the default. **Realistic** adds sharper light and shadows and aims for 60 fps. **Hyper** is the exception to the target above: it goes as close to photoreal as the browser allows, with photo scanned surfaces and physically based light, and has no frame rate target or draw budget. See [the Hyper plan](plans/hyper-realistic.md).
+
 - **Trees and foliage (highest priority).** The campus is an arboretum, so tree density, canopy shadows, and wind movement matter more than building detail. Use a few tree models with variants, instanced heavily.
 - **Lighting.** Real sun position by time of day, soft shadows, an HDRI sky, and baked ambient occlusion. Add light fog and warm golden hour as a signature look.
 - **Materials.** PBR red brick, limestone trim, slate roofs, wet pavement, and grass with subtle variation. Textures come from own facade photos.
