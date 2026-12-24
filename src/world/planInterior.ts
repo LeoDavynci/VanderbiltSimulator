@@ -7,7 +7,7 @@ import { rectMinus, ramp } from "./alumniFloors";
 import { buildArena } from "./arenaPart";
 import { appendMesh, emptyMesh, type MeshData } from "./buildingGeometry";
 import type { BuildingEntrance } from "./buildingEntrances";
-import { gridSeat, type FurnitureSeat } from "../props/furnitureSeats";
+import { gridSeat, tableSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import { addElevator } from "./elevatorPart";
 import { addBeam, addPrism, addPolygon, uwBox, type GridPoint3, type InteriorBuild, type InteriorElevator, type InteriorStorey } from "./interiorParts";
 
@@ -113,8 +113,9 @@ export function buildPlanInterior(plan: InteriorPlan): InteriorBuild {
       }
       if (p.seat) {
         const [du, dw] = dirOf(floor.frame, p.seat.faces);
-        seats.push(gridSeat(grid, (p.u[0]+p.u[1])/2, (p.w[0]+p.w[1])/2,
-          floor.y + p.seat.rise, du, dw, p.y + p.h - p.seat.rise));
+        const seat = gridSeat(grid, (p.u[0]+p.u[1])/2, (p.w[0]+p.w[1])/2,
+          floor.y + p.seat.rise, du, dw, p.y + p.h - p.seat.rise), desk = p.seat.table;
+        seats.push(desk ? tableSeat(seat, desk.ahead, desk.top) : seat);
       }
       box(p.surface === "platform" ? m.solid : p.surface === "glow" ? m.glow : m.detail, p, floor.y + p.y, p.h, p.color);
     }

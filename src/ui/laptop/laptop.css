@@ -1,0 +1,64 @@
+/* The laptop's screen. It covers the 3D one exactly: 90 is CONFIG.laptop.fillH, 96 is fillW, 1.6 is its width over its height.
+   Everything inside is in em, and an em follows the height of the screen. */
+body.is-laptop #ui > :not(.lap, .u-screen) { visibility: hidden; }
+#ui .lap { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; opacity: 0; transition: opacity .25s; }
+#ui .lap.on { opacity: 1; pointer-events: auto; }
+.lap-screen { height: min(90vh, 96vw / 1.6); aspect-ratio: 1.6; container-type: size; border-radius: 6px; overflow: hidden; color: #f4ecd9; background: linear-gradient(135deg, #201b16, #6b5426); }
+.lap-page { height: 100%; display: flex; flex-direction: column; font-size: max(2.5cqh, 8px); line-height: 1.4; }
+.lap h2 { margin: 0; font-size: 1.6em; line-height: 1.2; }
+.lap p { margin: 0; }
+.lap button { font: inherit; color: inherit; cursor: pointer; }
+.lap button:focus-visible, .lap-input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.lap-bar { --r-in: .7em; --gap: .5em; display: flex; align-items: center; gap: var(--gap); margin: .6em .6em 0; padding: var(--gap); border-radius: calc(var(--r-in) + var(--gap)); background: rgba(0, 0, 0, .4); }
+.lap-title { margin: 0 auto 0 .5em; font-size: 1.15em; }
+#ui .lap-btn { padding: .35em 1em; border: 0; border-radius: .7em; background: rgba(255, 255, 255, .14); }
+#ui .lap-btn:hover:not(:disabled), #ui .lap-btn[aria-pressed="true"] { background: rgba(255, 255, 255, .3); }
+#ui .lap-btn.main { color: #1a1512; background: #f0c75e; font-weight: 700; }
+#ui .lap-btn.main:hover:not(:disabled) { background: #ffdf8a; }
+#ui .lap-btn:disabled { opacity: .7; cursor: default; }
+.lap-body { flex: 1; min-height: 0; display: grid; grid-auto-rows: 1fr auto; place-items: safe center; gap: .6em; padding: .6em; overflow: auto; }
+.lap-note { min-height: 1.4em; color: rgba(244, 236, 217, .85); }
+
+.lap-login { display: grid; justify-items: center; gap: .7em; text-align: center; }
+.lap-face { width: 2.4em; height: 2.4em; display: grid; place-items: center; font-size: 3em; border-radius: 50%; background: rgba(0, 0, 0, .35); }
+
+.lap-end { --r-in: .7em; --gap: 1em; display: flex; align-items: center; gap: var(--gap); width: max-content; max-width: 100%; padding: var(--gap); border-radius: calc(var(--r-in) + var(--gap)); color: #1a1512; background: #f4ecd9; box-shadow: 0 .4em 2em rgba(0, 0, 0, .5); }
+.lap-end p { font-weight: 700; }
+#ui .lap-end .lap-btn:not(.main) { background: rgba(0, 0, 0, .12); }
+#ui .lap-end button { flex: none; }
+.lap-end button:focus-visible { outline-color: #1a1512; }
+
+.lap-word { display: grid; justify-items: center; gap: .7em; }
+.lap-grid { display: grid; grid-template-columns: repeat(5, 2.75em); gap: .3em; }
+.lap-cell { height: 2.75em; display: grid; place-items: center; border-radius: .3em; font-weight: 800; text-transform: uppercase; background: rgba(0, 0, 0, .3); border: 2px solid rgba(255, 255, 255, .15); }
+.lap-cell.typed { border-color: rgba(255, 255, 255, .6); }
+.lap-keys { display: grid; gap: .3em; }
+.lap-keyrow { display: flex; justify-content: center; gap: .3em; }
+#ui .lap-key { min-width: 2.3em; height: 2.6em; padding: 0 .5em; border: 0; border-radius: .4em; text-transform: uppercase; font-weight: 600; background: rgba(255, 255, 255, .22); }
+#ui .lap-key.wide { text-transform: none; min-width: 3.8em; }
+#ui :is(.lap-cell, .lap-key).hit { color: #fff; background: #2f7d4a; border-color: #2f7d4a; }
+#ui :is(.lap-cell, .lap-key).near { color: #1a1512; background: #f0c75e; border-color: #f0c75e; }
+#ui :is(.lap-cell, .lap-key).miss { color: #cfc8ba; background: #14110f; border-color: #14110f; }
+
+.lap-rare { width: 100%; height: 100%; display: grid; grid-template-columns: 7em 1fr; gap: 2em; }
+.lap-gauge { position: relative; border-radius: .8em; background: linear-gradient(#4aa6c8, #14486b 45%, #050d18); }
+.lap-gauge i { --down: 0; position: absolute; left: 50%; top: calc(.3em + var(--down) * (100% - 3.4em)); transform: translateX(-50%); font-size: 1.6em; font-style: normal; transition: top .8s; }
+.lap-gauge b { position: absolute; bottom: .5em; width: 100%; text-align: center; }
+.lap-dive { align-self: center; display: grid; gap: .8em; max-width: 36em; justify-items: start; }
+.lap-clock { width: 100%; height: .5em; border-radius: .25em; overflow: hidden; background: rgba(0, 0, 0, .4); }
+.lap-clock i { --left: 1; display: block; height: 100%; width: calc(var(--left) * 100%); background: #f0c75e; }
+.lap-form { width: 100%; display: flex; gap: .6em; }
+#ui .lap-input { flex: 1; min-width: 0; font: inherit; padding: .5em .9em; border: 0; border-radius: .7em; color: #1a1512; background: #fff; }
+.lap-row { width: 100%; display: flex; justify-content: space-between; gap: 2em; }
+
+.lap-sweep { display: flex; gap: 2em; align-items: center; }
+.lap-sweepside { display: grid; gap: 1em; width: 16em; justify-items: start; }
+.lap-lawn { display: grid; grid-template-columns: repeat(9, 3em); gap: .2em; }
+#ui .lap-tile { height: 3em; padding: 0; border: 0; border-radius: .35em; font-weight: 800; background: #4f8a45; }
+#ui .lap-tile:hover { background: #62a356; }
+#ui .lap-tile.open { cursor: default; color: #2b211a; background: #cbb48a; }
+#ui .lap-tile.open[data-n="1"] { color: #1f4f9c; }
+#ui .lap-tile.open[data-n="2"] { color: #1d6b33; }
+#ui .lap-tile.open[data-n="3"] { color: #a3241f; }
+#ui .lap-tile.woken { background: #b8322c; }
+@media (prefers-reduced-motion: reduce) { #ui .lap, .lap-gauge i { transition: none; } }

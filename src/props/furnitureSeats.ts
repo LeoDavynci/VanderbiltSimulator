@@ -12,6 +12,14 @@ export interface FurnitureSeat {
   /** One of thousands: the people in it are drawn by standCrowd.ts, not one by one. */
   crowd?: boolean;
   kind: "bench" | "chair" | "toilet";
+  /** A laptop on the table in front: meters ahead of the seat to its middle, and the height of the tabletop above the seat's floor. */
+  laptop?: { ahead: number; top: number };
+}
+
+/** A seat at a table. A steady share of them get a laptop, and those are kept free for the player. */
+export function tableSeat(seat: FurnitureSeat, ahead: number, top: number, share: number = CONFIG.laptop.share): FurnitureSeat {
+  const n = Math.sin(seat.x * 12.9898 + seat.y * 37.719 + seat.z * 78.233) * 43758.5453;
+  return n - Math.floor(n) < share ? { ...seat, laptop: { ahead, top }, playerOnly: true } : seat;
 }
 
 /** Register the seat alongside the geometry, at the same floor elevation and facing. */

@@ -599,7 +599,7 @@ export class Crowd implements System {
 
   /** Patio chairs and benches the buildings draw, at ground level: students sit in them too (the building draws the furniture, so no bench prop is added). */
   addSeats(seats: readonly FurnitureSeat[]): void {
-    const F = CONFIG.furniture, ok = seats.filter((q) => (q.kind === "chair" || q.kind === "bench") && Math.abs(q.height - F.chairHeight) <= 0.12 && Math.abs(q.y - this.floorAt(q.x, q.z)) <= K.seats.groundTol);
+    const F = CONFIG.furniture, ok = seats.filter((q) => !q.playerOnly && (q.kind === "chair" || q.kind === "bench") && Math.abs(q.height - F.chairHeight) <= 0.12 && Math.abs(q.y - this.floorAt(q.x, q.z)) <= K.seats.groundTol);
     for (const q of ok) { this.seats.push({ x: q.x, z: q.z, yaw: q.yaw, own: true }); this.seatOk.push(undefined); this.seatOwner.push(-1); }
   }
 
