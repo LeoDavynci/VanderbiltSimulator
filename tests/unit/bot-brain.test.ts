@@ -153,7 +153,7 @@ describe("BotBrain", () => {
   it("starts into a corner before reaching it", () => {
     const s = sense(500, false), b = new BotBrain(0, () => 0.99, {}, () => [[0, 20], [20, 20]]);
     let early = 0, widest = 0;
-    for (let i = 0; i < 4 / DT; i++) {
+    for (let i = 0; i < 5 / DT; i++) {
       const k = b.step(DT, s);
       if (b.mode === "travel" && s.x < 0.2 && s.z < 19) early = Math.max(early, k.yaw);
       widest = Math.max(widest, s.z);

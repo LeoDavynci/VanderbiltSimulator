@@ -2,7 +2,7 @@ import { Mesh, MeshBuilder, StandardMaterial, Color3, type Scene } from "@babylo
 import { CONFIG } from "../core/config";
 import { writeMatrix } from "../props/instanceLod";
 import { buildRide, type RideRig, turnPedals } from "../world/vehicleMeshes";
-import { BIKES, kindOf, type RideKind, type RideModel } from "../player/rideFit";
+import { BIKES, kindOf, type RideKind, type RideModel, SCOOTERS } from "../player/rideFit";
 
 const FAR = -1000;
 export interface Prop { x: number; y: number; z: number; yaw: number; scale?: number; tint?: number } // tint: which of the blanket colors
@@ -60,13 +60,13 @@ export function buildCrowdProps(scene: Scene): { benches: PropSet; chairs: PropS
 
 interface PoolRide extends RideRig { model: RideModel }
 
-/** A few shared bikes (of every model) and scooters that riding students borrow. Hidden while free. */
+/** A few shared bikes and scooters, of every model, that riding students borrow. Hidden while free. */
 export class RidePool {
   readonly rides: PoolRide[] = [];
   readonly owner: number[] = [];
   constructor(scene: Scene, n: number) {
     for (let i = 0; i < n; i++) {
-      const model: RideModel = i < n * CONFIG.crowd.ride.bikeShare ? BIKES[i % BIKES.length]! : "scooter", rig = buildRide(scene, model);
+      const model: RideModel = i < n * CONFIG.crowd.ride.bikeShare ? BIKES[i % BIKES.length]! : SCOOTERS[i % SCOOTERS.length]!, rig = buildRide(scene, model);
       rig.root.setEnabled(false);
       this.rides.push({ ...rig, model });
       this.owner.push(-1);

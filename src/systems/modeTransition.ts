@@ -1,6 +1,7 @@
 import { Vector3, type TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
+import type { RideModel } from "../player/rideFit";
 import type { Walker } from "../player/walker";
 import type { ModeId } from "../ui/hotbarMath";
 import { SQUIRREL_BUILDS } from "../world/squirrelMesh";
@@ -36,6 +37,7 @@ export class ModeTransition {
   private durations: number[] = [];
   private run: Run = startRun();
   private to: ModeId | null = null;
+  private model: RideModel | null = null; // which bike or scooter is on its way
   private staged: Staged | null = null; // a ride put down by a spawn step and not yet boarded
   private left: Left | null = null; // a ride just got off, for the vanish step
   private poofs: Poof[] = [];
@@ -53,12 +55,13 @@ export class ModeTransition {
   /** The mode being switched to, for the hotbar to light while the animation plays. Null when idle. */
   get target(): ModeId | null { return this.run.index < this.steps.length ? this.to : null; }
 
-  start(from: ModeId, to: ModeId): void {
+  start(from: ModeId, to: ModeId, model: RideModel | null = null): void {
     if (this.busy) return;
     this.steps = transitionPlan(from, to);
     this.durations = this.steps.map(stepSec);
     this.run = startRun();
     this.to = to;
+    this.model = model;
     this.staged = this.left = null;
   }
 
@@ -118,7 +121,7 @@ export class ModeTransition {
         else if (w.squirrel) this.squirrelBase = w.squirrel.root.scaling.clone();
         break;
       case "spawn": {
-        const ok = step.vehicle === "car" ? this.d.rides.stageCar(H.carRoadM) : this.d.rides.stage(step.vehicle);
+        const ok = step.vehicle === "car" ? this.d.rides.stageCar(H.carRoadM) : this.d.rides.stage(this.model ?? step.vehicle);
         if (!ok) return this.fail(step.vehicle === "car" ? "Stand near a road to get a car" : "No room for that here");
         this.staged = ok;
         break;

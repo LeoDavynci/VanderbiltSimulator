@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import type { WebSocketRoute } from "playwright-core";
 import { CONFIG } from "../../src/core/config";
 import { decodePose, encodePose, relayPose, type NetPose } from "../../src/net/protocol";
-import { BIKES } from "../../src/player/rideFit";
+import { BIKES, SCOOTERS } from "../../src/player/rideFit";
 import { SPAWN } from "../../shared/world";
 import { openGame } from "./openGame";
 
@@ -15,7 +15,7 @@ const wanted = process.argv.slice(2), part = (name: string): boolean => !wanted.
 const only = wanted.find((w) => w.startsWith("spots:"))?.slice(6).split(",").map(Number);
 type V = { x: number; y: number; z: number };
 interface Page extends Window {
-  walker: { pose: V & { yaw: number }; netState: { ride: number; bikeModel?: number; speed: number }; lean: number; yaw: number; rescue(x: number, y: number, z: number): void; placeAt(x: number, y: number, z: number, yaw: number): void; setFixedView(v: { pos: number[]; target: number[] } | null): void };
+  walker: { pose: V & { yaw: number }; netState: { ride: number; model?: number; speed: number }; lean: number; yaw: number; rescue(x: number, y: number, z: number): void; placeAt(x: number, y: number, z: number, yaw: number): void; setFixedView(v: { pos: number[]; target: number[] } | null): void };
   game: { scene: { getFrameId(): number; meshes: { name: string; isEnabled(): boolean; getAbsolutePosition(): V }[] }; systems: object[] };
   snapWeather?: (k: "clear" | "snow") => void;
 }
@@ -106,8 +106,8 @@ try {
     await page.evaluate(() => (window as unknown as Page).snapWeather?.("clear"));
   }
   if (part("bikes")) {
-    // Every parked bike by the spawn point: mount and roll.
-    for (const r of CONFIG.rides.racks.filter((r) => r.kind !== "scooter")) {
+    // Every parked bike and scooter by the spawn point: mount and roll.
+    for (const r of CONFIG.rides.racks) {
       await goTo(SPAWN.x + r.dx, SPAWN.z + r.dz, 0);
       await page.keyboard.press("KeyE");
       await page.keyboard.down("KeyW");
@@ -115,7 +115,7 @@ try {
       await shoot(`ride-${r.kind}`, -Math.PI / 2);
       await page.keyboard.up("KeyW");
       const s = await state();
-      console.log(r.kind, "moved", Math.hypot(s.x - SPAWN.x - r.dx, s.z - SPAWN.z - r.dz).toFixed(2), "ride", s.ride, "model", BIKES[s.bikeModel ?? 0]);
+      console.log(r.kind, "moved", Math.hypot(s.x - SPAWN.x - r.dx, s.z - SPAWN.z - r.dz).toFixed(2), "ride", s.ride, "model", (s.ride === 1 ? SCOOTERS : BIKES)[s.model ?? 0]);
       await page.keyboard.press("KeyE");
       await frames(3);
     }
@@ -125,7 +125,7 @@ try {
     await goTo(-103, -80, 0);
     const me = await state();
     const base = { y: me.y, yaw: 0.9, speed: 4, vy: 0, grounded: true, slide: false, glide: false, squirrel: false, down: false, punch: false };
-    others.push(...[4, 2, 2, 2, 2, 2, 1].map((ride, i): NetPose => ({ ...base, x: me.x - 6.6 + i * 2.2, z: me.z + 7, ride: ride as NetPose["ride"], ...(i > 1 && i < 6 ? { bikeModel: i - 1 } : {}) })));
+    others.push(...[4, 2, 2, 2, 2, 2, 1, 1, 1].map((ride, i): NetPose => ({ ...base, x: me.x - 7.6 + i * 1.9, z: me.z + 7, ride: ride as NetPose["ride"], ...(i ? { model: i < 6 ? i - 1 : i - 6 } : {}) })));
     others.forEach((_, i) => socket!.send(JSON.stringify({ t: "join", id: i + 2, name: `Rider${i}`, look: null })));
     for (let k = 0; k < 8; k++) { others.forEach((p, i) => socket!.send(Buffer.from(relayPose(encodePose(p), i + 2)!))); await page.waitForTimeout(100); }
     await page.evaluate(({ x, y, z }) => (window as unknown as Page).walker.setFixedView({ pos: [x, y + 2, z - 2], target: [x, y + 0.7, z + 7] }), me);

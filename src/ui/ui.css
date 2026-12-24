@@ -482,6 +482,17 @@ body.has-speedo:not(.is-title):not(.is-drone) .u-hotbar-cap { visibility: hidden
 @keyframes u-cap { 0% { opacity: 0; transform: translateY(4px); } 8% { opacity: 1; transform: translateY(0); } 40% { opacity: 1; } 100% { opacity: 0; } }
 .u-hotbar-warn { position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap; pointer-events: none; opacity: 0; padding: 6px 14px; font-size: 13px; letter-spacing: .04em; color: var(--fg); background: var(--panel); border: 1px solid var(--border-soft); border-radius: 10px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 4px 16px rgba(0, 0, 0, .3); }
 .u-hotbar-warn.show { animation: u-warn 2.2s ease forwards; }
+/* The types behind the bike and scooter slots: a row of slots over the bar, with the lit one's name and what it is good at. left is set by the Hotbar. */
+.u-panel.u-ridepick { --r-in: 14px; --gap: 8px; position: absolute; bottom: calc(100% - 14px); transform: translateX(-50%); z-index: 1; box-sizing: border-box; display: grid; gap: var(--gap); justify-items: center; width: max-content; padding: var(--gap); border-radius: calc(var(--r-in) + var(--gap)); pointer-events: auto; animation: u-ridepick .14s ease; }
+.u-panel.u-ridepick[hidden] { display: none; }
+@keyframes u-ridepick { from { opacity: 0; } }
+.u-ridepick-row { display: flex; gap: var(--gap); }
+.u-ridepick .u-slot { border-radius: var(--r-in); box-shadow: none; }
+.u-ridepick .u-slot svg { margin: 0; }
+.u-ridepick .u-slot.on { transform: none; }
+.u-ridepick-words { display: grid; justify-items: center; gap: 2px; font-size: 12px; color: var(--fg-2); white-space: nowrap; }
+.u-ridepick-words b { font-size: 14px; color: var(--fg); }
+.u-hotbar.picking .u-hotbar-cap { visibility: hidden; }
 @keyframes u-warn { 0% { opacity: 0; transform: translateX(-50%) translateY(6px); } 8% { opacity: 1; transform: translateX(-50%) translateY(0); } 78% { opacity: 1; } 100% { opacity: 0; } }
 body.is-touch .u-hotbar { bottom: max(8px, env(safe-area-inset-bottom)); gap: 0; }
 body.is-touch .u-hotbar-cap { position: absolute; bottom: calc(100% + 4px); left: 0; right: 0; text-align: center; white-space: nowrap; }
@@ -494,6 +505,8 @@ body.is-touch.has-speedo:not(.is-title):not(.is-drone) .u-hotbar-cap { visibilit
 body.is-touch .u-slot { width: min(40px, calc((100vw - 44px) / 8)); height: min(40px, calc((100vw - 44px) / 8)); border-radius: 10px; }
 body.is-touch .u-hotbar-bar:has(.u-meteor-slot:not([hidden])) .u-slot { width: min(38px, calc((100vw - 44px) / 9)); height: min(38px, calc((100vw - 44px) / 9)); }
 body.is-touch .u-slot svg { width: 21px; height: 21px; }
+body.is-touch .u-panel.u-ridepick { bottom: calc(100% + 6px); }
+body.is-touch .u-ridepick .u-slot { width: 48px; height: 48px; border-radius: var(--r-in); } body.is-touch .u-ridepick .u-slot svg { width: 28px; height: 28px; }
 body.is-touch .u-slot-n { font-size: 9px; left: 4px; }
 body.is-touch .u-map { margin-left: 4px; }
 body.is-touch .u-speedo { --speedo-w: 112px; bottom: calc(60px + env(safe-area-inset-bottom)); }

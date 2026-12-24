@@ -11,7 +11,8 @@ export const SPAWN_ROWS: readonly (readonly [string, readonly (readonly [SpawnId
   ["Cars", [["sedan", "Sedan"], ["hatch", "Hatchback"], ["suv", "SUV"]]],
   ["More cars", [["pickup", "Pickup"], ["van", "Van"], ["shuttle", "Shuttle"]]],
   ["Bikes", [["roadBike", "Road"], ["mountainBike", "Mountain"], ["cruiser", "Cruiser"], ["bmx", "BMX"]]],
-  ["Special", [["fsae", "FSAE car"], ["helicopter", "Helicopter"], ["onewheel", "Onewheel"]]],
+  ["Scooters", [["kickScooter", "Kick"], ["trailScooter", "Off-road"], ["onewheel", "Onewheel"]]],
+  ["Special", [["fsae", "FSAE car"], ["helicopter", "Helicopter"]]],
 ];
 
 export interface SpawnTargets {
@@ -26,7 +27,7 @@ export function adminSpawn(id: SpawnId, p: { x: number; z: number; yaw: number }
   switch (id) {
     case "helicopter": return t.helicopter.bring(x, z, p.yaw);
     case "fsae": return t.traffic.bringFsae(x, z, p.yaw);
-    case "roadBike": case "mountainBike": case "cruiser": case "bmx": case "onewheel": return t.rides.spawn(id);
+    case "roadBike": case "mountainBike": case "cruiser": case "bmx": case "kickScooter": case "trailScooter": case "onewheel": return t.rides.spawn(id);
     default: return t.traffic.spawn(id, x, z, p.yaw);
   }
 }
