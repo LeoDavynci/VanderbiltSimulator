@@ -3,7 +3,7 @@ export { tileNoise } from "./tileNoise";
 import { MaterialPluginBase, RawTexture, Scene, StandardMaterial, Texture } from "@babylonjs/core";
 import type { BaseTexture, UniformBuffer } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
-import { bundleAtlasData } from "./foliageAtlas";
+import { ATLAS_TILES, bundleAtlasData } from "./foliageAtlas";
 
 const F = CONFIG.foliage;
 const K = CONFIG.trees.clumps;
@@ -71,7 +71,7 @@ class WindPlugin extends MaterialPluginBase {
           float bundleTone = 1.0;
           if (vBundleUv.z > 0.5) {
             vec2 tileUv = (vBundleUv.xy * ${(A.tileSize - 1).toFixed(1)} + 0.5) / ${A.tileSize.toFixed(1)};
-            vec2 atlasUv = vec2((tileUv.x + vBundleUv.z - 1.0) / ${A.variants.toFixed(1)}, tileUv.y);
+            vec2 atlasUv = vec2((tileUv.x + vBundleUv.z - 1.0) / ${ATLAS_TILES.toFixed(1)}, tileUv.y);
             vec4 bundle = texture2D(bundleMap, atlasUv);
             if (bundle.a < ${A.alphaCut.toFixed(2)}) discard;
             bundleTone = bundle.r;
@@ -94,11 +94,11 @@ class WindPlugin extends MaterialPluginBase {
               float facing = dot(normalW, viewDirectionW);
               float fringe = 1.0 - smoothstep(${P.fringeFacing[0].toFixed(2)}, ${P.fringeFacing[1].toFixed(2)}, facing);
               if (fringe > 0.0) {
-                vec2 maskUv = vProxyUv * vec2(${(P.fringeTilesPerMeter / A.variants).toFixed(5)}, ${P.fringeTilesPerMeter.toFixed(3)});
-                float leafMask = texture2D(bundleMap, maskUv).a;
+                vec2 maskAt = vProxyUv * ${P.fringeTilesPerMeter.toFixed(3)}, maskPx = vec2(${(1 / ATLAS_TILES).toFixed(5)}, 1.0);
+                vec2 maskDx = dFdx(maskAt) * maskPx, maskDy = dFdy(maskAt) * maskPx;
+                float leafMask = textureGrad(bundleMap, vec2(mod(maskAt.x, ${A.variants.toFixed(1)}), maskAt.y) * maskPx, maskDx, maskDy).a; // the plain tiles only
                 // Stagger a second sample so the transparent gutters never form a continuous seam.
-                vec2 stagger = vec2(${(0.5 / A.variants).toFixed(3)}, 0.5);
-                leafMask = max(leafMask, texture2D(bundleMap, maskUv + stagger).a);
+                leafMask = max(leafMask, textureGrad(bundleMap, vec2(mod(maskAt.x + 0.5, ${A.variants.toFixed(1)}), maskAt.y + 0.5) * maskPx, maskDx, maskDy).a);
                 if (mix(1.0, leafMask, fringe) < ${P.fringeCut.toFixed(2)}) discard;
               }
             }
@@ -182,7 +182,10 @@ class WindPlugin extends MaterialPluginBase {
           vProxyUv = (view * vec4(worldPos.xyz - root, 0.0)).xy + root.xz;
         }`,
       // Babylon drops vertex alpha on opaque meshes. Forward the marker without enabling blending.
-      CUSTOM_VERTEX_MAIN_END: `vColor.a = color.a;`,
+      CUSTOM_VERTEX_MAIN_END: `vColor.a = color.a;
+        #ifdef INSTANCESCOLOR
+        if (color.a > 0.99 && color.a < ${((1 + F.ownBarkAlpha) / 2).toFixed(4)}) vColor.rgb = color.rgb; // this bark keeps its color when the crown turns
+        #endif`,
     };
   }
 }
@@ -195,7 +198,7 @@ export function createFoliageMaterial(scene: Scene, name: string, nearShrink = t
   const tex = RawTexture.CreateRGBATexture(leafTextureData(F.texSize, F.texSeed), F.texSize, F.texSize, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
   tex.uScale = tex.vScale = F.uvScale;
   mat.diffuseTexture = tex;
-  const bundleMap = RawTexture.CreateRGBATexture(bundleAtlasData(), A.tileSize * A.variants, A.tileSize, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
+  const bundleMap = RawTexture.CreateRGBATexture(bundleAtlasData(), A.tileSize * ATLAS_TILES, A.tileSize, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
   bundleMap.name = "foliageBundles";
   bundleMap.wrapU = bundleMap.wrapV = Texture.WRAP_ADDRESSMODE;
   bundleMap.gammaSpace = false;

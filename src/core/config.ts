@@ -3,6 +3,10 @@ import { commonsCuts } from "../../shared/commonsCuts";
 import { COURT_BENCHES } from "../../shared/warrenCourtFit";
 import { courtCut } from "../../shared/offcampus/mcsCourt";
 import { SUPABASE } from "../../shared/supabase";
+type Rgb3 = readonly [number, number, number];
+export interface TreeKind { genera: readonly string[]; shape: number; leaf?: string; green: Rgb3; autumn: readonly Rgb3[]; bark: Rgb3 }
+export interface LeafStyle { half: readonly (readonly [number, number])[]; leafLength: readonly [number, number]; leafWidthRatio: readonly [number, number]; leafTwist?: number; leavesPerSpoke?: number; coreLeaves?: number; rimLeaves?: number }
+
 export const CONFIG = {
   swim: { pace: 1.15, sprint: 2.15, drag: 7, strokeHz: 1.18, eye: .29 },
   flight: { doubleTapMs: 275, speed: 65, verticalSpeed: 20 }, // double tap Space to toggle, m/s
@@ -1257,6 +1261,8 @@ export const CONFIG = {
       { grid: 60, u: [-287.6, -276], w: [178, 183] }, { grid: 60, u: [-277.4, -275], w: [170, 172] },
       // FirstBank Stadium: a lidar tree between the south uprights.
       { grid: 9.2, u: [-604, -599], w: [-472, -466] },
+      // Surveyed conifers under a roof or on a step of a fitted building.
+      { grid: 0, u: [-1055.0, -1053.0], w: [-286.1, -284.1] }, { grid: 0, u: [-1035.5, -1033.5], w: [-283.1, -281.1] }, { grid: 0, u: [-866.9, -864.9], w: [543.5, 545.5] }, { grid: 0, u: [-1095.5, -1093.5], w: [-56.9, -54.9] }, { grid: 0, u: [-913.5, -911.5], w: [-6.5, -4.5] }, { grid: 0, u: [-1008.3, -1006.3], w: [-244.4, -242.4] }, { grid: 0, u: [-1007.3, -1005.3], w: [-252.3, -250.3] },
       // Warren's two terraces and glazed gallery. Replace returns on roofs and paving.
       { grid: 58.7, u: [161.2,205.5], w: [-92,-43.8] },
       { grid: 6.6, u: [-135, -123.6], w: [101.6, 111.6] }, // "Condition of Man" and its bed: a lidar tree on the walk, and a survey redbud drawn as a shade tree (replanted below)
@@ -1372,7 +1378,7 @@ export const CONFIG = {
     planted: [
       // The tall stand in the middle patio bed.
       [5.5, -379.5, 162.5, 28, 3.6], [5.5, -379.5, 169.5, 30, 3.8], [5.5, -375, 162, 26, 3.4], [5.5, -376, 167.5, 32, 3.8],
-      // The dawn redwoods in the chapel lawn, rust colored in autumn (photo from the walk, 2026-12). Surveyed conifers are not drawn.
+      // The dawn redwoods in the chapel lawn, rust colored in autumn (photo from the walk, 2026-12). RustRedwood keeps them rust all year.
       [5.4, -218, 194.4, 22, 3.6, "RustRedwood"], [5.4, -218.2, 199.6, 22.3, 3.7, "RustRedwood"], [5.4, -217, 204, 20.5, 3.5, "RustRedwood"],
       [59, -236.5, 65.5, 6, 1.35], // 2304B terrace approach
       // KA lawn, rear walk and two trees inside the iron fence (5901–03, 5917–20).
@@ -1505,7 +1511,33 @@ export const CONFIG = {
       matchRadius: 5, duplicateRadius: 1, maxHeightRatio: 2,
       height: { base: 3, perInch: 0.55, max: 20 }, crown: { base: 1, perInch: 0.2, max: 5.4 },
     },
-    // Index into shapes below: 0 round, 1 column, 2 umbrella, 3 lumpy, 4 layered. Unlisted genera are picked by position.
+    // Every surveyed tree of the Storybook and Realistic styles is drawn as one of these. Hyper has its own models. shape: index into shapes below.
+    // leaf: a style of clumps.atlas.styles, the plain oval when left out. green and autumn: crown colors, one of the autumn ones is picked by position. bark: trunk color.
+    kinds: {
+      maple: { genera: ["Acer"], shape: 0, leaf: "lobed", green: [0.22, 0.5, 0.17], autumn: [[0.68, 0.19, 0.1], [0.76, 0.38, 0.1]], bark: [0.38, 0.33, 0.28] },
+      oak: { genera: ["Quercus", "Willow oak"], shape: 3, leaf: "oak", green: [0.2, 0.44, 0.15], autumn: [[0.56, 0.27, 0.12], [0.62, 0.38, 0.14]], bark: [0.33, 0.28, 0.24] },
+      magnolia: { genera: ["Magnolia"], shape: 4, leaf: "long", green: [0.11, 0.33, 0.13], autumn: [], bark: [0.42, 0.39, 0.35] },
+      holly: { genera: ["Ilex", "Rhododendron"], shape: 10, green: [0.1, 0.3, 0.14], autumn: [], bark: [0.45, 0.43, 0.39] },
+      dogwood: { genera: ["Cornus", "Viburnum", "Chionanthus", "Halesia", "Styrax"], shape: 2, green: [0.25, 0.48, 0.21], autumn: [[0.55, 0.14, 0.15], [0.62, 0.24, 0.14]], bark: [0.4, 0.34, 0.29] },
+      redbud: { genera: ["Cercis", "Cercidiphyllum"], shape: 2, leaf: "heart", green: [0.27, 0.53, 0.2], autumn: [[0.76, 0.66, 0.19]], bark: [0.29, 0.22, 0.19] },
+      linden: { genera: ["Tilia", "Catalpa", "Morus", "Paulownia", "Asimina"], shape: 10, leaf: "heart", green: [0.21, 0.5, 0.2], autumn: [[0.75, 0.62, 0.18]], bark: [0.39, 0.34, 0.29] },
+      crapeMyrtle: { genera: ["Lagerstroemia"], shape: 8, green: [0.26, 0.5, 0.2], autumn: [[0.8, 0.36, 0.12], [0.66, 0.19, 0.12]], bark: [0.68, 0.53, 0.41] }, // smooth peeling stems
+      tulipTree: { genera: ["Liriodendron", "Populus"], shape: 1, leaf: "lobed", green: [0.28, 0.56, 0.19], autumn: [[0.82, 0.67, 0.16]], bark: [0.45, 0.4, 0.34] },
+      cherry: { genera: ["Prunus", "Malus", "Crataegus", "Pyrus", "Amelanchier", "Syringa", "Ligustrum", "Lonicera", "Euonymus", "Frangula", "Ptelea", "Diospyros"], shape: 0, green: [0.25, 0.47, 0.17], autumn: [[0.76, 0.39, 0.14], [0.63, 0.2, 0.14]], bark: [0.34, 0.21, 0.18] },
+      elm: { genera: ["Ulmus", "Zelkova", "Celtis"], shape: 8, green: [0.24, 0.5, 0.17], autumn: [[0.73, 0.61, 0.18]], bark: [0.42, 0.37, 0.32] },
+      ginkgo: { genera: ["Ginkgo"], shape: 1, leaf: "fan", green: [0.36, 0.58, 0.2], autumn: [[0.86, 0.71, 0.12]], bark: [0.47, 0.42, 0.35] },
+      birch: { genera: ["Betula"], shape: 9, green: [0.31, 0.56, 0.2], autumn: [[0.84, 0.69, 0.2]], bark: [0.86, 0.81, 0.73] },
+      walnut: { genera: ["Fraxinus", "Juglans", "Carya", "Koelreuteria", "Ailanthus", "Gleditsia", "Cladrastis", "Pistacia", "Gymnocladus", "Sophora", "Robina", "Aesculus", "Salix"], shape: 3, leaf: "leaflet", green: [0.3, 0.54, 0.18], autumn: [[0.77, 0.6, 0.16]], bark: [0.37, 0.32, 0.27] },
+      sycamore: { genera: ["Platanus"], shape: 3, leaf: "lobed", green: [0.31, 0.53, 0.2], autumn: [[0.63, 0.46, 0.2]], bark: [0.77, 0.74, 0.65] }, // white where the bark has peeled
+      beech: { genera: ["Fagus", "Carpinus", "Caprinus", "Ostrya", "Parrotia", "Hamamelis", "Hamamalis", "Castanea", "Maclura"], shape: 0, green: [0.2, 0.46, 0.16], autumn: [[0.67, 0.42, 0.15]], bark: [0.52, 0.5, 0.46] },
+      sweetgum: { genera: ["Liquidambar", "Nyssa", "Sassafras", "Cotinus"], shape: 10, leaf: "lobed", green: [0.21, 0.48, 0.16], autumn: [[0.55, 0.11, 0.15], [0.71, 0.27, 0.1]], bark: [0.4, 0.35, 0.3] },
+      pine: { genera: ["Pinus"], shape: 7, leaf: "needle", green: [0.21, 0.42, 0.16], autumn: [], bark: [0.5, 0.31, 0.21] },
+      redwood: { genera: ["Metasequoia", "Taxodium", "RustRedwood"], shape: 5, leaf: "spray", green: [0.28, 0.48, 0.18], autumn: [[0.62, 0.31, 0.12]], bark: [0.47, 0.3, 0.22] }, // the two conifers that turn and drop their needles
+      cedar: { genera: ["Juniperus", "Thuja", "xCupressocyparis", "Cupressus", "Chamaecyparis", "Cryptomeria"], shape: 6, leaf: "spray", green: [0.17, 0.37, 0.17], autumn: [], bark: [0.42, 0.28, 0.21] },
+      spruce: { genera: ["Picea", "Tsuga", "Abies", "Cedrus"], shape: 5, leaf: "needle", green: [0.16, 0.35, 0.22], autumn: [], bark: [0.36, 0.28, 0.23] },
+    } as Readonly<Record<string, TreeKind>>,
+    replantGap: 5, // m, a surveyed conifer this close to a hand planted tree is the same tree
+    // Hyper's crown shape for a genus. 0 round, 1 column, 2 umbrella, 3 lumpy, 4 layered. Unlisted genera are picked by position.
     genusShape: { Acer: 0, Celtis: 0, Tilia: 0, Liriodendron: 1, Ginkgo: 1, Betula: 1, Carpinus: 1, RustRedwood: 1, Lagerstroemia: 2, Cornus: 2, Cercis: 2, Amelanchier: 2, Quercus: 3, Ulmus: 3, Platanus: 3, Magnolia: 4, Ilex: 4 } as Readonly<Record<string, number>>,
     evergreenGenera: ["Magnolia", "Ilex"] as readonly string[],
     genusAutumn: { Ginkgo: "yellow", RustRedwood: "orange" } as Readonly<Record<string, "yellow" | "gold" | "orange" | "red">>, // always in autumn color
@@ -1532,6 +1564,13 @@ export const CONFIG = {
       { w: 0.18, trunkH: 0.5, lobes: [[0, 0.78, 0, 1.05, 0.2], [0.7, 0.7, 0.2, 0.5, 0.18], [-0.65, 0.72, -0.3, 0.5, 0.18], [0.1, 0.7, -0.75, 0.45, 0.18]] },
       { w: 0.22, trunkH: 0.32, lobes: [[0.5, 0.55, 0.15, 0.55, 0.34], [-0.45, 0.6, 0.3, 0.55, 0.34], [0.05, 0.62, -0.5, 0.5, 0.32], [0, 0.88, 0.05, 0.5, 0.3]] },
       { w: 0.18, trunkH: 0.25, lobes: [[0, 0.34, 0, 0.95, 0.2], [0, 0.56, 0, 0.7, 0.2], [0, 0.78, 0, 0.45, 0.2], [0, 0.95, 0, 0.22, 0.12]] },
+      // Only for kinds, never picked by position: 5 cone, 6 flame to the ground, 7 pine with tufts on a tall trunk, 8 vase of stems from low down, 9 slim clump of stems, 10 pyramid.
+      { w: 0, trunkH: 0.12, lobes: [[0, 0.25, 0, 0.78, 0.17], [0, 0.44, 0, 0.56, 0.19], [0, 0.64, 0, 0.34, 0.2], [0, 0.84, 0, 0.16, 0.19]] },
+      { w: 0, trunkH: 0.1, lobes: [[0, 0.28, 0, 0.55, 0.22], [0, 0.55, 0, 0.47, 0.25], [0, 0.82, 0, 0.26, 0.2]] },
+      { w: 0, trunkH: 0.52, lobes: [[0.3, 0.6, 0.1, 0.42, 0.08], [-0.38, 0.69, 0.2, 0.42, 0.09], [0.1, 0.78, -0.36, 0.42, 0.09], [0, 0.93, 0.05, 0.42, 0.12]] },
+      { w: 0, trunkH: 0.2, lobes: [[0.5, 0.72, 0, 0.48, 0.2], [-0.28, 0.75, 0.42, 0.48, 0.2], [-0.24, 0.7, -0.45, 0.48, 0.2], [0, 0.87, 0, 0.55, 0.18]] },
+      { w: 0, trunkH: 0.14, lobes: [[0.2, 0.5, 0.1, 0.38, 0.24], [-0.22, 0.63, -0.06, 0.38, 0.27], [0.04, 0.87, 0, 0.32, 0.2]] },
+      { w: 0, trunkH: 0.2, lobes: [[0, 0.36, 0, 0.8, 0.2], [0, 0.57, 0, 0.64, 0.22], [0, 0.8, 0, 0.4, 0.22]] },
     ] as readonly { w: number; trunkH: number; lobes: readonly (readonly [number, number, number, number, number])[] }[], clumps: {
       near: 300, mid: 90, midSizeMul: 1.36, rx: 1.0, ry: 0.55, cy: 0.62,
       groups: 19, minGroups: 2, groupReach: [0.4, 0.55], groupSpread: 0.3,
@@ -1547,6 +1586,18 @@ export const CONFIG = {
         widthScale: [0.82, 0.97], leafLength: [0.18, 0.30], leafWidthRatio: [0.55, 0.71], leafTwist: 1.46,
         alphaCut: 0.42, uvTilePadding: 0.05, overlapShade: 0.97, minOverlapShade: 0.91,
         outline: [[0, -0.48], [0.30, -0.32], [0.48, -0.03], [0.31, 0.13], [0.145, 0.45], [-0.145, 0.45], [-0.31, 0.13], [-0.48, -0.03], [-0.30, -0.32]],
+        // Leaf shapes of the tree kinds, styleTiles tiles each after the plain ones. half: the right side of the outline from the tip (y -0.5) to the stalk (y 0.5). The rest replaces the numbers above.
+        styleTiles: 2,
+        styles: {
+          lobed: { half: [[0, -0.5], [0.1, -0.25], [0.31, -0.35], [0.24, -0.12], [0.5, -0.08], [0.33, 0.08], [0.42, 0.28], [0.14, 0.26], [0.04, 0.5]], leafLength: [0.24, 0.36], leafWidthRatio: [0.9, 1.05] },
+          oak: { half: [[0, -0.5], [0.24, -0.42], [0.17, -0.27], [0.44, -0.2], [0.2, -0.05], [0.48, 0.07], [0.2, 0.17], [0.32, 0.3], [0.06, 0.36], [0.04, 0.5]], leafLength: [0.27, 0.38], leafWidthRatio: [0.6, 0.72] },
+          fan: { half: [[0, -0.28], [0.07, -0.46], [0.34, -0.42], [0.5, -0.18], [0.24, 0.05], [0.05, 0.25], [0.04, 0.5]], leafLength: [0.2, 0.28], leafWidthRatio: [1.05, 1.2] },
+          heart: { half: [[0, -0.5], [0.27, -0.22], [0.47, 0.1], [0.42, 0.33], [0.2, 0.42], [0, 0.3]], leafLength: [0.24, 0.34], leafWidthRatio: [0.85, 1] },
+          long: { half: [[0, -0.5], [0.3, -0.28], [0.48, 0], [0.32, 0.3], [0.05, 0.5]], leafLength: [0.28, 0.38], leafWidthRatio: [0.4, 0.48] },
+          leaflet: { half: [[0, -0.5], [0.4, -0.1], [0.42, 0.15], [0, 0.5]], leafLength: [0.2, 0.3], leafWidthRatio: [0.32, 0.4], leavesPerSpoke: 9, rimLeaves: 34 },
+          needle: { half: [[0, -0.5], [0.5, 0], [0.3, 0.5]], leafLength: [0.25, 0.35], leafWidthRatio: [0.14, 0.19], leafTwist: 0.7, leavesPerSpoke: 11, coreLeaves: 40, rimLeaves: 44 },
+          spray: { half: [[0, -0.5], [0.42, -0.15], [0.45, 0.15], [0.1, 0.5]], leafLength: [0.13, 0.22], leafWidthRatio: [0.34, 0.46], leafTwist: 0.9, leavesPerSpoke: 13, coreLeaves: 44, rimLeaves: 40 },
+        } as Readonly<Record<string, LeafStyle>>,
       },
     }, proxy: {
       reach: 0.77, radiusPad: 0.15, heightPad: 0.055, roughness: 0.09, lightLift: 0.11,
@@ -2109,6 +2160,7 @@ export const CONFIG = {
     shrinkEdgeStart: 0.55, shrinkEdgeFull: 0.88, // normalized screen distance from center, with 1 at the edge
     shrinkEdgeRadius: 0.32, // maximum projected radius for foliage kept by the edge fade
     staticLeafAlpha: 0.98, // reserved vertex marker above billboard radii and below the bark threshold
+    ownBarkAlpha: 0.995, // marker for the bark of a tree kind, which the crown's instance color leaves alone
     proxyLeafAlpha: 0.985, // marker for the distant crown's leaf-shaped fringe
     shrubGreen: [0.2, 0.47, 0.17] as const, // the middle of the shrub tints, which Hyper turns into a tint of real leaves
     windAmp: 0.02, windSpeed: 1.6, windStart: 0.4, windFull: 1.0, // sway as a fraction of tree height, rad/s, local height (0..1) where bending starts and peaks
