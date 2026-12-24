@@ -5,7 +5,7 @@ import { makeSideGame, type SideKind } from "../../src/sim/lawnPlay";
 
 const G = CONFIG.lawnGames, DT = 1 / 60;
 
-describe.each<[SideKind, number]>([["football", 2], ["frisbee", 3], ["spikeball", 4]])("%s", (kind, people) => {
+describe.each<[SideKind, number]>([["football", 2], ["spikeball", 4]])("%s", (kind, people) => {
   it(`keeps ${people} people and the ball inside the space it was given`, () => {
     const g = makeSideGame(kind, mulberry32(4));
     expect(g.people).toHaveLength(people);

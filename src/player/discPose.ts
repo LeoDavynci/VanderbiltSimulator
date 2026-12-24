@@ -75,6 +75,12 @@ export const throwBody = (t: number, first: boolean): DiscBody => {
     shift: mix(P.shift.back, P.shift.out, on) * end, face: mix(mix(f.back, f.out, on), f.follow, past), off: Math.sin(Math.PI * Math.min(1, t / (P.releaseSec + P.followSec))), grip: t < P.releaseSec ? 1 : 0 };
 };
 
+/** Down for a disc that is y up from the feet: knees, back and one foot behind, as for a ball on the ground. k: how much of it. */
+export function bent(b: DiscBody, y: number, k: number): DiscBody {
+  const d = k * (1 - ease(P.bendLow, P.bendHigh, y));
+  return { ...b, drop: b.drop + P.bendDrop * d, lean: b.lean + P.bendLean * d, low: Math.max(b.low, d), nod: b.nod + 0.2 * d };
+}
+
 export function easeDisc(cur: DiscBody, to: DiscBody, dt: number, rate: number = P.ease): DiscBody {
   const k = 1 - Math.exp(-rate * dt), o = { ...to };
   for (const key of Object.keys(o) as (keyof DiscBody)[]) o[key] = mix(cur[key], to[key], k);

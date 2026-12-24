@@ -1,4 +1,4 @@
-// Games on the lawns in good weather: 3 on 3 grass volleyball the player can join, and people with a roundnet, a football and a frisbee around it.
+// Games on the lawns in good weather: 3 on 3 grass volleyball the player can join, and people with a roundnet and a football around it.
 // J starts them on the closest lawn or clears them away. They also turn up by themselves now and then. Local only: nothing here is networked.
 import type { Scene, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
@@ -23,7 +23,7 @@ import { levelAt, PeopleRenderer } from "./peopleRenderer";
 
 const G = CONFIG.lawnGames, V = G.volley, EDGE = V.width / 2, HALF = V.length / 2;
 const POSE: Record<Touch, PlayKind> = { bump: "bump", set: "volley", spike: "spike", serve: "spike" };
-const SIDE_SIZE: Record<SideKind, number> = { spikeball: 4, football: G.football.people, frisbee: G.frisbee.people };
+const SIDE_SIZE: Record<SideKind, number> = { spikeball: 4, football: G.football.people };
 const PEOPLE = 6 + SIDE_KINDS.reduce((n, k) => n + SIDE_SIZE[k], 0);
 const START = ["Six people have decided class is optional.", "Somebody brought a net and nobody has a job.", "Shoes are off. This is serious.", "They need one more. They always need one more."];
 const CLEAR = ["Everyone remembered a deadline.", "The net owner has gone home.", "They have all gone to get smoothies."];

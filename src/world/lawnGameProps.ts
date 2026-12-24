@@ -1,4 +1,4 @@
-// What stands and flies on the lawns: the volleyball court with its lines and net, a roundnet, the balls and the frisbee, and the ring where the ball will land.
+// What stands and flies on the lawns: the volleyball court with its lines and net, a roundnet, the balls, and the ring where the ball will land.
 // The court is laid over the grass as it is: the lines and the net follow the slope.
 import { Color3, Mesh, MeshBuilder, StandardMaterial, VertexData, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
@@ -73,7 +73,6 @@ function colored(mesh: Mesh, color: (x: number, y: number, z: number) => RGB): M
 export class LawnGameProps {
   readonly volleyball: Mesh;
   readonly football: Mesh; // points along +z
-  readonly frisbee: Mesh;
   readonly spikeball: Mesh;
   readonly roundnet: Mesh;
   /** Where the ball will land: gold when it is yours, white otherwise, red when it is going out. */
@@ -101,8 +100,6 @@ export class LawnGameProps {
     this.football.scaling.z = 1.7;
     this.football.bakeCurrentTransformIntoVertices();
     this.spikeball = ball("lawnSpikeball", 0.13, () => P.gold);
-    this.frisbee = colored(MeshBuilder.CreateCylinder("lawnFrisbee", { diameterTop: 0.22, diameterBottom: 0.28, height: 0.03, tessellation: 20 }, scene), () => P.disc);
-    this.frisbee.material = this.paint; dress(this.frisbee);
     this.roundnet = this.buildRoundnet();
     this.ring = dress(MeshBuilder.CreateTorus("lawnRing", { diameter: P.ringR * 2, thickness: 0.06, tessellation: 32 }, scene));
     this.ring.scaling.y = 0.3;
@@ -129,7 +126,7 @@ export class LawnGameProps {
     return dress(mesh);
   }
 
-  ball(kind: SideKind): Mesh { return kind === "football" ? this.football : kind === "frisbee" ? this.frisbee : this.spikeball; }
+  ball(kind: SideKind): Mesh { return kind === "football" ? this.football : this.spikeball; }
 
   get hasCourt(): boolean { return this.court !== null; }
 
@@ -141,11 +138,11 @@ export class LawnGameProps {
   ringColor(kind: "yours" | "in" | "out"): void { const c = P.ring[kind]; this.ringPaint.emissiveColor.set(c[0], c[1], c[2]); }
 
   /** Everything that moves, out of sight. */
-  hide(): void { for (const m of [this.volleyball, this.football, this.frisbee, this.spikeball, this.roundnet, this.ring, this.shadow]) m.setEnabled(false); }
+  hide(): void { for (const m of [this.volleyball, this.football,this.spikeball, this.roundnet, this.ring, this.shadow]) m.setEnabled(false); }
 
   dispose(): void {
     this.clearCourt();
-    for (const m of [this.volleyball, this.football, this.frisbee, this.spikeball, this.roundnet, this.ring, this.shadow]) m.dispose();
+    for (const m of [this.volleyball, this.football, this.spikeball, this.roundnet, this.ring, this.shadow]) m.dispose();
     for (const m of [this.paint, this.flat, this.ringPaint, this.dark]) m.dispose();
   }
 }

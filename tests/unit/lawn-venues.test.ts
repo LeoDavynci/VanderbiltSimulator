@@ -45,7 +45,6 @@ describe("the lawns", () => {
   it.each(VENUES.map((v) => [v.name, v] as const))("%s has open grass for the court and the other games", (_, v) => {
     expect(inTheWay(v.court, V.width + 4, V.length + 4)).toEqual([]);
     if (v.football) expect(inTheWay(v.football, 4, G.football.radius * 2 + 2)).toEqual([]);
-    if (v.frisbee) expect(inTheWay(v.frisbee, G.frisbee.radius * 2 + 1, G.frisbee.radius * 2 + 1)).toEqual([]);
     if (v.spikeball) expect(inTheWay(v.spikeball, 7, 7)).toEqual([]);
   });
 });
