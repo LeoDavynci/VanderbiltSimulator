@@ -7,7 +7,7 @@ import { loadBanks, playTake, takes, type Banks } from "../core/recordings";
 const T = CONFIG.audio.sport, R = CONFIG.audio.recorded;
 const FILES = {
   bounce: takes("bounce", 4), rim: takes("rim", 2), board: takes("board", 3), net: takes("net", 2), kick: takes("kick", 2), doink: ["doink.ogg"],
-  whoosh: takes("whoosh", 3), turf: takes("turf", 2), chains: takes("chains", 3), tin: takes("tin", 3), cheer: ["cheer.ogg"], groan: ["groan.ogg"],
+  whoosh: takes("whoosh", 3), turf: takes("turf", 2), chains: takes("chains", 3), tin: takes("tin", 3),
 } as const;
 
 /** How loud an impact at `speed` m/s is, 0..1. Too soft or not a number is silent. */
@@ -19,9 +19,9 @@ export function impactLevel(speed: number, full: number): number {
 /** How loud something is from so far away: full up close, nothing from soundM out. */
 export const nearness = (meters: number): number => Math.max(0, 1 - meters / CONFIG.remoteSports.soundM) ** 2;
 
-interface Rig { ctx: AudioContext; master: GainNode; hits: GainNode; crowd: GainNode; noise: AudioBuffer; banks: Banks<keyof typeof FILES> }
+interface Rig { ctx: AudioContext; master: GainNode; hits: GainNode; noise: AudioBuffer; banks: Banks<keyof typeof FILES> }
 
-/** Basketball, field goal and disc golf sounds: recordings, or a version made in code until they load or if they do not. Chimes are always made in code. Hits follow the "impacts" slider, the crowd follows "ambience". */
+/** Basketball, field goal and disc golf sounds: recordings, or a version made in code until they load or if they do not. Chimes are always made in code. They follow the "impacts" slider. */
 export class SportAudio {
   private rig: Rig | null = null;
   private paused = false;
@@ -50,10 +50,9 @@ export class SportAudio {
 
   fieldGoal({ what, speed }: Pick<GameEvents["fieldGoal"], "what" | "speed">): void {
     if (what === "kick") this.kick(speed);
-    else if (what === "good") this.cheer();
+    else if (what === "good") this.chime(3);
     else if (what === "perfect") this.perfect();
-    else if (what === "noGood") this.groan();
-    else this.doink(speed);
+    else if (what !== "noGood") this.doink(speed);
   }
 
   discGolf({ what, speed }: Pick<GameEvents["discGolf"], "what" | "speed">): void {
@@ -61,7 +60,7 @@ export class SportAudio {
     if (what === "ground") return this.turf(speed);
     if (what === "wall") return this.backboard(speed);
     if (what === "pop") return this.pop();
-    if (what === "best") { this.cheer(); return this.chime(5); }
+    if (what === "best") return this.chime(5);
     if (what === "round") return this.chime(4);
     if (what === "basket") this.chains();
     else if (what === "bin") this.tin();
@@ -111,31 +110,9 @@ export class SportAudio {
     this.hiss("bandpass", 2000, 1200, g, 0.05);
   }
 
-  cheer(): void {
-    if (this.take("cheer", 1, "crowd")) return;
-    const g = T.gain.cheer;
-    this.hiss("bandpass", 900, 1500, g, 2.8, 0.35, "crowd");
-    this.hiss("bandpass", 2600, 2200, g * 0.35, 2.2, 0.5, "crowd");
-    for (let i = 0; i < 8; i++) { // scattered whoops
-      const hz = 380 + Math.random() * 340;
-      this.tone("sawtooth", hz, hz * 1.35, g * 0.07, 0.4 + Math.random() * 0.5, Math.random() * 1.2, 0.12, "crowd");
-    }
-  }
-
-  /** A bigger cheer with a little rising fanfare. */
+  /** A little rising fanfare. */
   perfect(): void {
-    this.cheer();
-    for (const [i, hz] of [523, 659, 784, 1047].entries()) this.tone("triangle", hz, hz, T.gain.cheer * 0.6, i === 3 ? 0.9 : 0.2, i * 0.11);
-  }
-
-  groan(): void {
-    if (this.take("groan", 1, "crowd")) return;
-    const g = T.gain.groan;
-    for (let i = 0; i < 7; i++) { // a crowd of "awww", each sliding down
-      const hz = 150 + Math.random() * 120;
-      this.tone("sawtooth", hz, hz * 0.68, g, 1.1 + Math.random() * 0.4, Math.random() * 0.15, 0.2, "crowd");
-    }
-    this.hiss("bandpass", 600, 300, g * 2.5, 1.5, 0.25, "crowd");
+    for (const [i, hz] of [523, 659, 784, 1047].entries()) this.tone("triangle", hz, hz, T.gain.fanfare, i === 3 ? 0.9 : 0.2, i * 0.11);
   }
 
   /** A disc leaving the hand. */
@@ -188,21 +165,21 @@ export class SportAudio {
   }
 
   /** Plays a recording at 0..1 of its full level. False without one; a level of 0 counts as played, since there is nothing to hear. */
-  private take(bank: keyof typeof FILES, level: number, bus: "hits" | "crowd" = "hits"): boolean {
+  private take(bank: keyof typeof FILES, level: number): boolean {
     if (level <= 0) return true;
     const r = this.live();
-    return r !== null && playTake(r[bus], r.banks[bank], R[bank] * level * this.level);
+    return r !== null && playTake(r.hits, r.banks[bank], R[bank] * level * this.level);
   }
 
   /** Null while silent, so nothing queues up to play on unpause. */
   private live(): Rig | null {
     if (this.paused || !this.focused || this.volume <= 0 || typeof AudioContext === "undefined") return null;
     if (!this.rig) {
-      const ctx = new AudioContext(), master = ctx.createGain(), hits = ctx.createGain(), crowd = ctx.createGain();
-      master.connect(ctx.destination); hits.connect(master); crowd.connect(master);
+      const ctx = new AudioContext(), master = ctx.createGain(), hits = ctx.createGain();
+      master.connect(ctx.destination); hits.connect(master);
       const noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), data = noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-      this.rig = { ctx, master, hits, crowd, noise, banks: {} };
+      this.rig = { ctx, master, hits, noise, banks: {} };
       void loadBanks(ctx, FILES, this.rig.banks);
       this.sync();
     }
@@ -212,40 +189,39 @@ export class SportAudio {
 
   private sync(): void {
     if (!this.rig) return;
-    const { ctx, master, hits, crowd } = this.rig, active = !this.paused && this.focused;
+    const { ctx, master, hits } = this.rig, active = !this.paused && this.focused;
     master.gain.value = active ? this.volume : 0;
     hits.gain.value = mixLevel(this.mix, "impacts");
-    crowd.gain.value = mixLevel(this.mix, "ambience");
     if (active) { if (ctx.state === "suspended") void ctx.resume(); }
     else if (ctx.state === "running") void ctx.suspend();
   }
 
-  private envelope(r: Rig, bus: "hits" | "crowd", gain: number, start: number, sec: number, attack: number): GainNode {
+  private envelope(r: Rig, gain: number, start: number, sec: number, attack: number): GainNode {
     const g = r.ctx.createGain();
     g.gain.setValueAtTime(0.0001, start);
     g.gain.linearRampToValueAtTime(gain, start + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, start + sec);
-    g.connect(r[bus]);
+    g.connect(r.hits);
     return g;
   }
 
-  private tone(type: OscillatorType, from: number, to: number, gain: number, sec: number, delay = 0, attack = 0.004, bus: "hits" | "crowd" = "hits"): void {
+  private tone(type: OscillatorType, from: number, to: number, gain: number, sec: number, delay = 0, attack = 0.004): void {
     const r = gain > 0 ? this.live() : null;
     if (!r) return;
     const t = r.ctx.currentTime + delay, osc = r.ctx.createOscillator();
     osc.type = type;
     osc.frequency.setValueAtTime(from, t); osc.frequency.exponentialRampToValueAtTime(to, t + sec);
-    osc.connect(this.envelope(r, bus, gain * this.level, t, sec, attack));
+    osc.connect(this.envelope(r, gain * this.level, t, sec, attack));
     osc.start(t); osc.stop(t + sec);
   }
 
-  private hiss(type: BiquadFilterType, from: number, to: number, gain: number, sec: number, attack = 0.004, bus: "hits" | "crowd" = "hits"): void {
+  private hiss(type: BiquadFilterType, from: number, to: number, gain: number, sec: number, attack = 0.004): void {
     const r = gain > 0 ? this.live() : null;
     if (!r) return;
     const t = r.ctx.currentTime, src = r.ctx.createBufferSource(), filter = r.ctx.createBiquadFilter();
     src.buffer = r.noise; filter.type = type;
     filter.frequency.setValueAtTime(from, t); filter.frequency.exponentialRampToValueAtTime(to, t + sec);
-    src.connect(filter).connect(this.envelope(r, bus, gain * this.level, t, sec, attack));
+    src.connect(filter).connect(this.envelope(r, gain * this.level, t, sec, attack));
     src.start(t, Math.random() * (r.noise.duration - sec)); src.stop(t + sec);
   }
 }

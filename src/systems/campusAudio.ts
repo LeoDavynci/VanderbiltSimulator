@@ -4,27 +4,22 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import { mixLevel } from "../core/mixer";
 import { loadBanks, loopTake, playTake, takes, vary, type Banks } from "../core/recordings";
-import { EXCHANGES } from "../npc/overheard";
 import { strikesAt } from "./campusAudioMath";
 import type { SoundSpot } from "./campusEvents";
-import { scheduleVoice } from "./playerAudio";
-import { speechBeats } from "./voiceMath";
 
 const K = CONFIG.audio, RATE = 22050;
 type Loop = "singers" | "blower" | "music";
-const FILES = { murmur: takes("murmur", 2), bell: ["bell.ogg"], barkBig: takes("bark-big", 4), barkSmall: takes("bark-small", 4) } as const;
+const FILES = { bell: ["bell.ogg"], barkBig: takes("bark-big", 4), barkSmall: takes("bark-small", 4) } as const;
 const LOOP_FILES: Readonly<Record<Loop, readonly string[]>> = { singers: ["singers.ogg"], blower: ["blower.ogg"], music: ["party.ogg"] }; // each fetched when you first come near one
 const CHORDS: readonly (readonly number[])[] = [[130.8, 196, 261.6, 329.6], [110, 164.8, 220, 261.6], [87.3, 174.6, 220, 349.2], [98, 196, 246.9, 293.7]]; // C, Am, F, G, an octave of comfort
 const BASS = [55, 55, 65.4, 49] as const;
 
-/** The sound of people: a murmur that follows how many are talking nearby, the tower bell, and what goes on at events. Recordings (see CREDITS.md), with a version made in code for any that does not load.
+/** The tower bell, dogs, and what goes on at events. Recordings (see CREDITS.md), with a version made in code for any that does not load.
  * Levels are set four times a second, and what is out of earshot is not running. */
 export class CampusAudio implements System {
   readonly runWhenPaused = true;
   private ctx: AudioContext | null = null;
   private master!: GainNode;
-  private crowdGain!: GainNode;
-  private crowdTone!: BiquadFilterNode;
   private loops: Partial<Record<Loop, { gain: GainNode; stop: () => void; next: number; step: number; voices: OscillatorNode[] }>> = {};
   private noise!: AudioBuffer;
   private banks: Banks<Loop | keyof typeof FILES> = {};
@@ -37,13 +32,13 @@ export class CampusAudio implements System {
   private minute = -1;
   private readonly unwatch: () => void;
 
-  constructor(events: EventBus, volume: number, private world: { murmur: () => number; sounds: () => readonly SoundSpot[]; pos: () => { x: number; z: number }; time: () => { hour: number; weekday: number } }) {
+  constructor(events: EventBus, volume: number, private world: { sounds: () => readonly SoundSpot[]; pos: () => { x: number; z: number }; time: () => { hour: number; weekday: number } }) {
     this.volume = volume;
     events.on("settingsChanged", (s) => { this.volume = s.volume * mixLevel(s.mix, "crowd"); this.sync(); });
     events.on("pauseChanged", ({ paused }) => { this.paused = paused; this.sync(); });
     events.on("indoorsChanged", ({ indoors }) => { this.indoors = indoors; this.sync(); });
     this.unwatch = watchTabAudio((on) => { this.focused = on; this.sync(); });
-    const start = (): void => { window.removeEventListener("pointerdown", start); window.removeEventListener("keydown", start); void this.build().catch((error: unknown) => console.warn("No crowd sound", error)); };
+    const start = (): void => { window.removeEventListener("pointerdown", start); window.removeEventListener("keydown", start); void this.build().catch((error: unknown) => console.warn("No campus sound", error)); };
     window.addEventListener("pointerdown", start); window.addEventListener("keydown", start);
   }
 
@@ -54,40 +49,10 @@ export class CampusAudio implements System {
     if (this.audible) { if (this.ctx.state === "suspended") void this.ctx.resume(); } else if (this.ctx.state === "running") void this.ctx.suspend();
   }
 
-  /** Without a recording: many people reading the overheard lines at once, rendered once off the main thread. */
-  private async babble(): Promise<AudioBuffer> {
-    const C = K.crowd, off = new OfflineAudioContext(1, C.loopSec * RATE, RATE);
-    for (let v = 0; v < C.voices; v++) {
-      let at = (v / C.voices) * 1.6;
-      for (let k = 0; at < C.loopSec - 3; k++) {
-        const line = speechBeats(EXCHANGES[(v * 7 + k * 3) % EXCHANGES.length]!.lines.map((l) => l[1]).join(" "), 100 + v * 13);
-        const beats = line.beats.filter((b) => at + b.at + b.sec < C.loopSec - 0.05).map((b) => ({ ...b, at: b.at + at }));
-        scheduleVoice(off.destination, { ...line, beats }, 0.16);
-        at += line.sec + 0.3 + ((v * 3 + k) % 4) * 0.25;
-      }
-    }
-    const voices = await off.startRendering(), mix = voices.getChannelData(0);
-    let sum = 0;
-    for (const v of mix) sum += v * v;
-    const level = C.rms / Math.max(1e-6, Math.sqrt(sum / mix.length)); // the same loudness however the lines happened to fall
-    for (let i = 0; i < mix.length; i++) mix[i]! *= level;
-    return voices;
-  }
-
   private async build(): Promise<void> {
-    const C = K.crowd, ctx = new AudioContext();
+    const ctx = new AudioContext();
     await loadBanks(ctx, FILES, this.banks);
-    const beds = this.banks.murmur ?? [], voices = beds.length ? null : await this.babble();
     this.master = ctx.createGain(); this.master.connect(ctx.destination);
-    this.crowdGain = ctx.createGain(); this.crowdGain.gain.value = 0;
-    this.crowdTone = ctx.createBiquadFilter(); this.crowdTone.type = "lowpass"; this.crowdTone.frequency.value = C.cutoff[0];
-    this.crowdTone.connect(this.crowdGain).connect(this.master);
-    const level = ctx.createGain(); level.gain.value = voices ? 1 : K.recorded.murmur; level.connect(this.crowdTone);
-    for (const [k, side] of [-0.5, 0.5].entries()) { // two crowds, or two copies of one out of step, so the loop never shows
-      const pan = ctx.createStereoPanner(); pan.pan.value = side; pan.connect(level);
-      if (voices) loopTake(pan, voices, (k * C.loopSec) / 2).playbackRate.value = k ? 0.87 : 1;
-      else loopTake(pan, beds[k % beds.length]!);
-    }
     this.noise = ctx.createBuffer(1, RATE, RATE);
     const data = this.noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -102,9 +67,7 @@ export class CampusAudio implements System {
     this.play();
     if ((this.t -= dt) > 0) return;
     this.t = 0.25;
-    const C = K.crowd, m = this.world.murmur(), p = this.world.pos();
-    this.crowdGain.gain.setTargetAtTime(C.gain * m ** 0.7, ctx.currentTime, C.easeSec);
-    this.crowdTone.frequency.setTargetAtTime(C.cutoff[0] + (C.cutoff[1] - C.cutoff[0]) * m, ctx.currentTime, C.easeSec);
+    const p = this.world.pos();
     const level: Record<Loop, number> = { singers: 0, blower: 0, music: 0 };
     for (const s of this.world.sounds()) level[s.kind] = Math.max(level[s.kind], 1 - Math.hypot(s.x - p.x, s.z - p.z) / K[s.kind].range);
     for (const kind of Object.keys(level) as Loop[]) {

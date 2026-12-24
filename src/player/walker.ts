@@ -32,7 +32,7 @@ import { classifyLedge, vaultPos } from "./mantle";
 import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
 import { SquirrelRig } from "../world/squirrelMesh";
 import { climbHeight, leap, scurry } from "./squirrelMoves";
-import { BIKES, hillPitch, isBike, type RideModel } from "./rideFit";
+import { BIKES, hillPitch, isBike, kindOf, type RideKind, type RideModel } from "./rideFit";
 import { climbPull, gradeAlong, hillPull, wheelY } from "../vehicles/slope";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
 import { dollyScale, SpeedFov, stateFovExtra, swingCamRollRad, swingPullBack, widenedFov } from "./speedFov";
@@ -1528,9 +1528,9 @@ export class Walker implements System {
   get carState(): Readonly<CarState> | null { return this.seatFollow ? null : this.carS; } // a passenger is not driving
   consumeCarScrape(): number { const v = this.carScrape; this.carScrape = 0; return v; }
 
-  /** Motion summary for sound: horizontal and total speed, whether feet are down, swinging, and a counter that ticks each time a web is fired. */
-  get motion(): { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; shots: number } {
-    return { hs: Math.hypot(this.vx, this.vz), speed: Math.hypot(this.vx, this.vy, this.vz), grounded: this.grounded && !this.swimDepth, swinging: this.swinging, riding: !!this.ride, shots: this.shots };
+  /** Motion summary for sound: horizontal and total speed, whether feet are down, swinging, the bike, scooter or onewheel under us, and a counter that ticks each time a web is fired. */
+  get motion(): { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; wheels: RideKind | null; shots: number } {
+    return { hs: Math.hypot(this.vx, this.vz), speed: Math.hypot(this.vx, this.vy, this.vz), grounded: this.grounded && !this.swimDepth, swinging: this.swinging, riding: !!this.ride, wheels: this.ridingTwoWheeler ? kindOf(this.rideModel) : null, shots: this.shots };
   }
 
   /** What other players need to draw us: facing, speeds and the flags the pose depends on. ride: a RideCode (src/net/protocol.ts). */

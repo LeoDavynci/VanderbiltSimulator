@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Colliders } from "../../src/props/colliders";
-import { airGain, earGain, engineTone, rustleGain, stepInterval, stepSurface, SurfaceMap, tireSqueal } from "../../src/systems/playerAudioMath";
+import { CONFIG } from "../../src/core/config";
+import { airGain, earGain, engineTone, rideTone, rustleGain, stepInterval, stepSurface, SurfaceMap, tireSqueal } from "../../src/systems/playerAudioMath";
 
 describe("player audio math", () => {
   it("steps faster when running and not at all when standing", () => {
@@ -33,6 +34,13 @@ describe("player audio math", () => {
     expect(c.nearestTree(0, 0, 20)).toBe(10);
     expect(c.nearestTree(0, 0, 5)).toBe(Infinity);
   });
+});
+
+it("a ride is silent at a stop and climbs in pitch and loudness to top speed", () => {
+  const P = CONFIG.audio.ride.pitch;
+  expect(rideTone(0, 8, P)).toEqual({ gain: 0, pitch: P[0] });
+  expect(rideTone(4, 8, P).gain).toBeGreaterThan(0.5);
+  expect(rideTone(20, 8, P)).toEqual({ gain: 1, pitch: P[1] });
 });
 
 describe("SurfaceMap", () => {

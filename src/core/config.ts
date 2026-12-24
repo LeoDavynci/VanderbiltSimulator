@@ -2808,18 +2808,17 @@ export const CONFIG = {
     birds: 0.2, wind: 0.15,
     // How loud each recording plays. The files are leveled alike, so these set the balance. The gains elsewhere in this block belong to the versions made in code, heard when a recording does not load.
     recorded: {
-      punch: 1.5, slap: 1.4, volley: 1, boom: 1.4, rumble: 1.5, honk: 1.1, idle: 0.35, rev: 0.35, tires: 0.25, crash: 1.4, scrape: 0.35,
-      murmur: 3.5, bell: 0.8, bark: 0.35, singers: 0.35, blower: 0.55, music: 0.6, night: 0.27, owl: 0.23,
-      bounce: 0.57, rim: 0.47, board: 0.48, net: 0.6, kick: 1.2, doink: 1.1, whoosh: 0.3, turf: 0.3, chains: 0.56, tin: 0.75, cheer: 0.4, groan: 0.45,
+      punch: 1.5, slap: 1.4, volley: 1, boom: 1.4, rumble: 1.5, honk: 1.1, idle: 0.35, rev: 0.35, bike: 0.3, scooter: 0.22, onewheel: 0.25, tires: 0.25, crash: 1.4, scrape: 0.35,
+      bell: 0.8, bark: 0.35, singers: 0.35, blower: 0.55, music: 0.6, night: 0.27, owl: 0.23,
+      bounce: 0.57, rim: 0.47, board: 0.48, net: 0.6, kick: 1.2, doink: 1.1, whoosh: 0.3, turf: 0.3, chains: 0.56, tin: 0.75,
     },
     vary: { rate: 0.05, gain: 0.12 }, // each time a recording plays its pitch and loudness are off by up to this share
     sport: {
       minSpeed: 0.3, dribble: 0.6, // m/s, softer touches are silent; a dribble is this share of a full bounce
       fullSpeed: { bounce: 8, rim: 9, board: 10, kick: 25, doink: 22, disc: 20, turf: 5 }, // m/s that plays at full level
-      gain: { bounce: 0.5, rim: 0.22, board: 0.5, swish: 0.3, kick: 0.7, doink: 0.3, cheer: 0.35, groan: 0.07, whoosh: 0.28, turf: 0.3, chains: 0.13, tin: 0.4, pop: 0.16, chime: 0.12 },
+      gain: { bounce: 0.5, rim: 0.22, board: 0.5, swish: 0.3, kick: 0.7, doink: 0.3, fanfare: 0.21, whoosh: 0.28, turf: 0.3, chains: 0.13, tin: 0.4, pop: 0.16, chime: 0.12 },
     },
-    // The crowd as a bed of voices, a tower bell, and what goes on at events. range: meters, gain: at its loudest.
-    crowd: { range: 26, full: 32, gain: 0.5, cutoff: [700, 2600] as const, easeSec: 0.8, voices: 14, loopSec: 9, rms: 0.32 }, // full: people talking near you, nearest counting most, for the loudest murmur
+    // A tower bell, and what goes on at events. range: meters, gain: at its loudest.
     bell: { range: 650, gain: 0.3, hz: 196, sec: 5, gapSec: 1.9, strikes: 3, hours: [8, 22] as const, x: 0, z: 0 }, // three strikes as class lets out, and the hour
     singers: { range: 45, gain: 0.2, chordSec: 1.5, detune: 22 }, blower: { range: 55, gain: 0.22 }, music: { range: 80, gain: 0.35, bpm: 118 }, bark: { range: 40, gain: 0.4, gapSec: 0.42, gapVary: 0.25 }, // gapSec: between barks, give or take the share gapVary
     nightWind: { gain: 0.16, cutoffHz: 320, fadeSec: 1.5 }, // pure breeze at night when birds are silent
@@ -2834,6 +2833,7 @@ export const CONFIG = {
     crash: { sec: 0.55, cutoff: 1400, gain: 1.6, thumpFrom: 140, thumpTo: 35, clangHz: 850, clangGain: 0.9, minDrop: 6, fullDrop: 18 }, // minDrop: m/s lost in one frame that counts as a crash; fullDrop is the loudest
     tire: { minSkid: 0.25, fullSkid: 0.9, minSpeed: 2, fullSpeed: 12, gain: 0.22, baseHz: 680, spanHz: 380, q: 3.5, recordedHz: 1020 }, // recordedHz: the pitch of the recorded squeal
     engine: { gain: 0.09, baseHz: 28, spanHz: 75, cutoff: 320, idleHz: 26, revHz: 79.5, blendHz: [36, 62] as const }, // idleHz, revHz: pulses a second in the two recordings; one gives way to the other across blendHz
+    ride: { pitch: [0.55, 1.45] as const, easeSec: 0.1 }, // bike, scooter and onewheel loops: playback rate at a crawl and at top speed
     scrape: { sec: 0.16, gain: 0.55, hz: 1900, q: 2.5, cooldownSec: 0.14 },
   }, // per-layer gain, multiplied by the Volume setting
   ui: { speakerSightSec: 0.2, discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4,

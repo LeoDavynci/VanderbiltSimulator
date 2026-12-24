@@ -29,6 +29,12 @@ export function engineTone(rpm: number, idleRpm: number, maxRpm: number, baseHz:
   return { gain: 0.45 + 0.55 * smooth(0, 20, speed), hz: baseHz + frac * spanHz };
 }
 
+/** Loudness (0..1) and playback rate of a rolling ride at hs m/s: silent at a stop, and pitch[0] to pitch[1] from there to top speed. */
+export function rideTone(hs: number, top: number, pitch: readonly [number, number]): { gain: number; pitch: number } {
+  const k = Math.min(1, Math.max(0, hs / top));
+  return { gain: Math.sqrt(k), pitch: pitch[0] + (pitch[1] - pitch[0]) * k };
+}
+
 /** How much of the idle and high rev engine recordings to play at a pitch: all idle below `from`, all revs above `to`, equally loud between. */
 export function engineBlend(hz: number, from: number, to: number): { idle: number; rev: number } {
   const a = smooth(from, to, hz) * Math.PI / 2;

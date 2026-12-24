@@ -7,7 +7,8 @@ import { loadBanks, loopTake, playTake, takes, type Banks } from "../core/record
 import type { System } from "../core/game";
 import type { Colliders } from "../props/colliders";
 import { speechBeats, type Speech } from "./voiceMath";
-import { airGain, earGain, engineBlend, engineTone, rustleGain, smooth, stepInterval, stepSurface, SurfaceMap, tireSqueal, type SurfaceBed } from "./playerAudioMath";
+import { airGain, earGain, engineBlend, engineTone, rideTone, rustleGain, smooth, stepInterval, stepSurface, SurfaceMap, tireSqueal, type SurfaceBed } from "./playerAudioMath";
+import type { RideKind } from "../player/rideFit";
 import type { CarState } from "../vehicles/carPhysics";
 import { fetchSpecs } from "../world/buildings";
 import { fittedTerracePaths, rowApproaches, type PathJson } from "../world/paths";
@@ -25,14 +26,15 @@ const FILES = {
 } as const;
 const FLOOR_FILES = { brick: takes("brick", 6), gravel: takes("gravel", 6), wood: takes("wood", 6), tile: takes("tile", 6), carpet: takes("carpet", 6), metal: takes("metal", 6), leaves: takes("leaves", 6), snow: takes("snow", 6), wet: takes("wet", 6) } as const; // fetched once play has sound; until then these floors sound like pavement
 const CAR_FILES = { idle: ["engine-idle.ogg"], rev: ["engine-rev.ogg"], tires: ["tires.ogg"], crash: takes("crash", 3), scrape: takes("scrape", 4) } as const; // fetched the first time you drive
+const RIDE_FILES = { bike: ["ride-bike.ogg"], scooter: ["ride-scooter.ogg"], onewheel: ["ride-onewheel.ogg"] } as const; // fetched the first time you ride one, silent without
 const METEOR_FILES = { rumble: ["rumble.ogg"], boom: ["boom.ogg"] } as const; // fetched when one is first on its way
-type Bank = keyof typeof FILES | keyof typeof FLOOR_FILES | keyof typeof CAR_FILES | keyof typeof METEOR_FILES;
+type Bank = keyof typeof FILES | keyof typeof FLOOR_FILES | keyof typeof CAR_FILES | RideKind | keyof typeof METEOR_FILES;
 type Bus = "steps" | "web" | "impacts" | "horns" | "voices";
 const BUSES: readonly Bus[] = ["steps", "web", "impacts", "horns", "voices"];
-const BANK_BUS: Partial<Record<Bank, Bus>> = { stoneL: "steps", stoneR: "steps", stepL: "steps", stepR: "steps", rustle: "steps", brick: "steps", gravel: "steps", wood: "steps", tile: "steps", carpet: "steps", metal: "steps", leaves: "steps", snow: "steps", wet: "steps", thwip: "web", air: "web", honk: "horns", idle: "horns", rev: "horns" }; // the rest are impacts
+const BANK_BUS: Partial<Record<Bank, Bus>> = { stoneL: "steps", stoneR: "steps", stepL: "steps", stepR: "steps", rustle: "steps", brick: "steps", gravel: "steps", wood: "steps", tile: "steps", carpet: "steps", metal: "steps", leaves: "steps", snow: "steps", wet: "steps", thwip: "web", air: "web", honk: "horns", idle: "horns", rev: "horns", bike: "horns", scooter: "horns", onewheel: "horns" }; // the rest are impacts
 /** What is underfoot besides the map of paths. floor: the material of a room's floor or anything built, null on the ground itself. wet: 0 to 1. */
 export interface Footing { floor: string | null; snow: boolean; wet: number }
-interface Motion { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; shots: number }
+interface Motion { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; wheels: RideKind | null; shots: number }
 /** A sound that never stops, only fades and changes pitch: a recorded loop or one made in code. pitch is set to Hz / hz. */
 interface Tone { gain: GainNode; pitch: AudioParam; hz: number; level: number }
 
@@ -109,6 +111,7 @@ export class PlayerAudio implements System {
   private rustleT = 0;
   private lastShots = 0;
   private left = false;
+  private rides: Partial<Record<RideKind, Tone | null>> = {}; // null while loading
   private surface: SurfaceMap | null = null;
 
   constructor(events: EventBus, volume: number, mix: Mix | undefined, private motion: () => Motion, private pos: () => { x: number; y: number; z: number }, private colliders: Colliders, private indoors: () => boolean, private car: () => Readonly<CarState> | null = () => null, private footing: () => Footing = () => ({ floor: null, snow: false, wet: 0 })) {
@@ -176,16 +179,32 @@ export class PlayerAudio implements System {
   /** Engine loops at idle and at high revs, and the tire squeal, silent until used. */
   private async loadCar(ctx: AudioContext): Promise<void> {
     await loadBanks(ctx, CAR_FILES, this.banks);
-    const R = K.recorded, out = (bus: Bus): GainNode => { const g = ctx.createGain(); g.gain.value = 0; g.connect(this.bus[bus]!); return g; };
-    const looped = (bank: "idle" | "rev" | "tires", hz: number): Tone | null => {
-      const buffer = this.banks[bank]?.[0];
-      if (!buffer) return null;
-      const gain = out(BANK_BUS[bank] ?? "impacts");
-      return { gain, pitch: loopTake(gain, buffer).playbackRate, hz, level: R[bank] };
-    };
-    const idle = looped("idle", K.engine.idleHz), rev = looped("rev", K.engine.revHz);
-    this.engine = idle && rev ? { idle, rev } : { idle: this.hum(ctx, out("horns")), rev: null };
-    this.tire = looped("tires", K.tire.recordedHz) ?? this.screech(ctx, out("impacts"));
+    const idle = this.looped(ctx, "idle", K.engine.idleHz), rev = this.looped(ctx, "rev", K.engine.revHz);
+    this.engine = idle && rev ? { idle, rev } : { idle: this.hum(ctx, this.quiet(ctx, "horns")), rev: null };
+    this.tire = this.looped(ctx, "tires", K.tire.recordedHz) ?? this.screech(ctx, this.quiet(ctx, "impacts"));
+  }
+
+  private quiet(ctx: AudioContext, bus: Bus): GainNode { const g = ctx.createGain(); g.gain.value = 0; g.connect(this.bus[bus]!); return g; }
+
+  /** A recording that repeats, silent until its gain is raised. Null when it did not load. */
+  private looped(ctx: AudioContext, bank: "idle" | "rev" | "tires" | RideKind, hz: number): Tone | null {
+    const buffer = this.banks[bank]?.[0];
+    if (!buffer) return null;
+    const gain = this.quiet(ctx, BANK_BUS[bank] ?? "impacts");
+    return { gain, pitch: loopTake(gain, buffer).playbackRate, hz, level: K.recorded[bank] };
+  }
+
+  /** The bike, scooter or onewheel under the player, faster and louder with speed. */
+  private wheels(ctx: AudioContext, on: RideKind | null, hs: number): void {
+    if (on && !(on in this.rides)) {
+      this.rides[on] = null;
+      void loadBanks(ctx, RIDE_FILES, this.banks, [on]).then(() => { this.rides[on] = this.looped(ctx, on, 1); });
+    }
+    for (const kind of Object.keys(this.rides) as RideKind[]) {
+      const tone = this.rides[kind], { gain, pitch } = rideTone(kind === on ? hs : 0, CONFIG[kind].maxSpeed, K.ride.pitch);
+      tone?.gain.gain.setTargetAtTime(gain * tone.level, ctx.currentTime, K.ride.easeSec);
+      if (gain > 0) tone?.pitch.setTargetAtTime(pitch, ctx.currentTime, K.ride.easeSec);
+    }
   }
 
   private hum(ctx: AudioContext, gain: GainNode): Tone {
@@ -343,6 +362,7 @@ export class PlayerAudio implements System {
       this.rustleT = K.rustle.minGapSec + Math.random() * (K.rustle.maxGapSec - K.rustle.minGapSec);
       this.play("rustle", near * K.rustle.gain, 0.9 + Math.random() * 0.2);
     }
+    this.wheels(ctx, m.wheels, m.hs);
     // Car tire squeal and engine pitch while driving.
     const cs = this.car();
     if (cs) this.carLoad ??= this.loadCar(ctx);
