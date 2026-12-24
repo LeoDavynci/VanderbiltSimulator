@@ -1923,7 +1923,7 @@ export const CONFIG = {
         headScale: [1.22, 1.1, 1.14], handScale: [1.08, 1.04, 1.16], neckScale: [0.85, 1, 0.9],
         shoeScale: [0.91, 1, 0.94], sleeveScale: [0.87, 0.93],
       },
-      fittedSleeve: 0.85, teeLength: 0.82, poloLength: 1.35, hoodieWidth: 1.06, skirtBlend: 0.14, cupOut: 0.17,
+      fittedSleeve: 0.85, teeLength: 0.82, poloLength: 1.35, hoodieWidth: 1.06, skirtBlend: 0.14, cupOut: 0.17, sipSec: 1.7, sip: { arm: 1.23, elbow: 2.01, turn: -0.37, out: 0.04, shrug: 0.43, nod: -0.12 }, // solved so the rim of the tipped cup meets the lips
       bareHeadBand: 0.82, shortHeadBand: 0.93, hatBand: 1.26,
       // Each pair runs from a stroll to a sprint. Bounce is chest travel either side of rest in meters.
       swing: [0.62, 1.06], lean: [0.105, 0.39], elbow: [0.31, 1.15], pump: [0.4, 0.63],
@@ -2653,7 +2653,7 @@ export const CONFIG = {
     // On the right knee, left foot ahead: hips lowered by drop, then thigh and knee angles that put both feet on the ground.
     feedHand: { downSec: 0.6, drop: -0.42, legL: 1.36, kneeL: 2.06, legR: 0.52, kneeR: 2.3, lean: 0.5, arm: 0.88, elbow: 0.12, palm: 1.45, rest: { arm: 0, elbow: 1.6 }, nod: 0.25, sway: 0.02, swayRate: 1.7 },
   },
-  furniture: { reach: 1.15, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
+  furniture: { reach: 1.15, aimWeight: 0.6, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
   // Laptops on tables. share: of the seats at a table that have one. inset: from the edge of a round table to its middle. base and lid are
   // width, height or thickness, and depth in meters, leanDeg tips the lid back. The camera zooms in over zoomSec to fovDeg, until the screen
   // fills fillH of the window's height or fillW of its width (laptop.css has the same two shares), hiding the player past hideAt of the way.
@@ -2753,14 +2753,13 @@ export const CONFIG = {
     // Speed field of view: wider with speed, the camera easing in a little as it widens (a gentle dolly zoom). See src/player/speedFov.ts.
     // Sprint (8.25 m/s) adds about 7 degrees, a bike about 10, a car at full speed about 22. squirrelMul: a squirrel's run counts this many times over.
     speedFov: { startSpeed: 3, scale: 14, maxDeg: 24, maxTotalDeg: 100, dolly: 0.4, sampleTau: 0.12, riseSec: 0.45, fallSec: 0.8, teleportSpeed: 150, verticalShare: 0.5, squirrelMul: 1.5, firstPersonGain: 0.6 },
-    // Swing and dive camera (src/player/speedFov.ts): extra FOV by state, release kick, subtle roll toward the anchor, pull back, look-ahead and speed lines.
+    // Swing and dive camera (src/player/speedFov.ts): extra FOV by state, release kick, subtle roll toward the anchor, pull back and look-ahead.
     swingCam: {
       swingMaxDeg: 18, swingStartSpeed: 10, swingFullSpeed: 40,
       sprintMaxDeg: 14, // on foot with Shift held: the view widens to this many extra degrees as speed climbs from a run to a full sprint
       diveMaxDeg: 22, diveStartSpeed: 12, diveFullSpeed: 45,
       releaseKickDeg: 6, releaseSec: 0.4,
       rollMaxDeg: 4, rollRate: 8, pullBackM: 1.4, lookAheadM: 0.7, lookAheadRate: 6, diveLiftM: 0.45,
-      speedLinesStart: 28, speedLinesFull: 45, speedLinesAlpha: 0.35,
     } },
   time: { dayLengthMinutes: 24, startHour: 10.5, zone: "America/Chicago" }, // the world's time is the real time in zone; dayLengthMinutes and startHour now only drive the weather schedule and the old shared clock
   // Budgets from CLAUDE.md, drawn as bars on the F3 overlay.
@@ -2806,20 +2805,34 @@ export const CONFIG = {
     thud: { sec: 0.22, cutoff: 900, gain: 1.6, from: 260, to: 70, crackHz: 2200, crackSec: 0.05, crackGain: 1.4 },
     ball: { sec: 0.12, cutoff: 700, gain: 0.8, from: 210, to: 120, crackHz: 1500, crackSec: 0.03, crackGain: 0.7 }, // a volleyball hit
     birds: 0.2, wind: 0.15,
-    // The crowd as a bed of voices, a tower bell, and what goes on at events. range: meters, gain: at its loudest.
-    crowd: { range: 26, full: 32, gain: 0.5, cutoff: [700, 2600] as const, easeSec: 0.8, voices: 14, loopSec: 9, rms: 0.32 }, // full: people talking near you, nearest counting most, for the loudest murmur
+    // How loud each recording plays. The files are leveled alike, so these set the balance. The gains elsewhere in this block belong to the versions made in code, heard when a recording does not load.
+    recorded: {
+      punch: 1.5, slap: 1.4, volley: 1, boom: 1.4, rumble: 1.5, honk: 1.1, idle: 0.35, rev: 0.35, bike: 0.3, scooter: 0.22, onewheel: 0.25, tires: 0.25, crash: 1.4, scrape: 0.35,
+      bell: 0.8, bark: 0.35, singers: 0.35, blower: 0.55, music: 0.6, night: 0.27, owl: 0.23,
+      bounce: 0.57, rim: 0.47, board: 0.48, net: 0.6, kick: 1.2, doink: 1.1, whoosh: 0.3, turf: 0.3, chains: 0.56, tin: 0.75,
+    },
+    vary: { rate: 0.05, gain: 0.12 }, // each time a recording plays its pitch and loudness are off by up to this share
+    sport: {
+      minSpeed: 0.3, dribble: 0.6, // m/s, softer touches are silent; a dribble is this share of a full bounce
+      fullSpeed: { bounce: 8, rim: 9, board: 10, kick: 25, doink: 22, disc: 20, turf: 5 }, // m/s that plays at full level
+      gain: { bounce: 0.5, rim: 0.22, board: 0.5, swish: 0.3, kick: 0.7, doink: 0.3, fanfare: 0.21, whoosh: 0.28, turf: 0.3, chains: 0.13, tin: 0.4, pop: 0.16, chime: 0.12 },
+    },
+    // A tower bell, and what goes on at events. range: meters, gain: at its loudest.
     bell: { range: 650, gain: 0.3, hz: 196, sec: 5, gapSec: 1.9, strikes: 3, hours: [8, 22] as const, x: 0, z: 0 }, // three strikes as class lets out, and the hour
-    singers: { range: 45, gain: 0.2, chordSec: 1.5, detune: 22 }, blower: { range: 55, gain: 0.22 }, music: { range: 80, gain: 0.35, bpm: 118 }, bark: { range: 40, gain: 0.4 },
+    singers: { range: 45, gain: 0.2, chordSec: 1.5, detune: 22 }, blower: { range: 55, gain: 0.22 }, music: { range: 80, gain: 0.35, bpm: 118 }, bark: { range: 40, gain: 0.4, gapSec: 0.42, gapVary: 0.25 }, // gapSec: between barks, give or take the share gapVary
     nightWind: { gain: 0.16, cutoffHz: 320, fadeSec: 1.5 }, // pure breeze at night when birds are silent
     owl: { minGapSec: 6, maxGapSec: 15, hz: 400, gain: 0.06, cutoffHz: 900, panMax: 0.65 }, // synthesized owl hoots at night only
-    step: { walkLen: 0.8, runLen: 1.3, runSpeed: 3.6, gain: 0.25, runGain: 0.4, hardEdge: 0.4 }, // meters per footfall, speed that counts as running, extra meters past a path's half width that still counts as paved
+    step: { walkLen: 0.8, runLen: 1.3, runSpeed: 3.6, gain: 0.25, runGain: 0.4, hardEdge: 0.4, // meters per footfall, speed that counts as running, extra meters past a path's half width that still counts as paved
+      loud: { grass: 1, concrete: 1, brick: 1.3, gravel: 1.3, wood: 1.1, tile: 1.2, carpet: 0.7, metal: 1.1, leaves: 1.2, snow: 1.3 }, // each surface's share of gain
+      wet: 0.9, wetMin: 0.35, floorAbove: 0.1, floorBelow: 0.35 }, // wet: splash on soaked ground, from wetMin wetness. floorAbove, floorBelow: meters from the feet a floor is looked for, under the top of a baseboard
     rustle: { range: 16, gain: 0.6, minGapSec: 0.9, maxGapSec: 2.4 }, // meters from a trunk where leaves are heard, and the random pause between rustles
     air: { minSpeed: 8, fullSpeed: 34, gain: 0.6 }, // wind rush ramps in between these speeds while airborne or swinging
     thwip: { gain: 0.7 },
     honk: { sec: 0.4, hz: [392, 494] as const, gain: 0.35, range: 70 }, // two horn notes; heard up to range meters away
     crash: { sec: 0.55, cutoff: 1400, gain: 1.6, thumpFrom: 140, thumpTo: 35, clangHz: 850, clangGain: 0.9, minDrop: 6, fullDrop: 18 }, // minDrop: m/s lost in one frame that counts as a crash; fullDrop is the loudest
-    tire: { minSkid: 0.25, fullSkid: 0.9, minSpeed: 2, fullSpeed: 12, gain: 0.22, baseHz: 680, spanHz: 380, q: 3.5 },
-    engine: { gain: 0.09, baseHz: 28, spanHz: 75, cutoff: 320 },
+    tire: { minSkid: 0.25, fullSkid: 0.9, minSpeed: 2, fullSpeed: 12, gain: 0.22, baseHz: 680, spanHz: 380, q: 3.5, recordedHz: 1020 }, // recordedHz: the pitch of the recorded squeal
+    engine: { gain: 0.09, baseHz: 28, spanHz: 75, cutoff: 320, idleHz: 26, revHz: 79.5, blendHz: [36, 62] as const }, // idleHz, revHz: pulses a second in the two recordings; one gives way to the other across blendHz
+    ride: { pitch: [0.55, 1.45] as const, easeSec: 0.1 }, // bike, scooter and onewheel loops: playback rate at a crawl and at top speed
     scrape: { sec: 0.16, gain: 0.55, hz: 1900, q: 2.5, cooldownSec: 0.14 },
   }, // per-layer gain, multiplied by the Volume setting
   ui: { speakerSightSec: 0.2, discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4,
@@ -3367,7 +3380,22 @@ export const CONFIG = {
     strapworkSpacing: 1.9,
     slatSoffitHeight: 3.15,
     pendantDrop: 0.73,
-    cafe: { atlasSize: 1024, hatchSeconds: 0.85, serviceCeiling: 2.76, tableWidth: 1.26, chairCenter: 1.55, endClearance: 2.54, ceilingBoards: 25, pendants: [0.23, 0.51, 0.77] },
+    // Ordering in front of the cafe hatch (systems/cafe.ts). Spots are plan (u, w) meters; face is the (du, dw) they look along.
+    // makeSec the wait, walkSec each way from the till to the machine, reach how far out from the hatch you can order,
+    // leaveM closes the menu, lookM baristas turn to you, rightName the chance your own name is on the cup.
+    cafeOrder: {
+      makeSec: 7, walkSec: 2, reach: 1.2, leaveM: 2.4, lookM: 4, rightName: 0.2, turnRate: 5, walkSpeed: 1.4, cupM: 0.16,
+      pickup: [-56.3, 2.25], sill: 1,
+      till: { at: [-56.13, 3.5], face: [0, -1] }, machine: { at: [-58.51, 5.05], face: [0, 1] }, window: { at: [-58.85, 4.19], face: [-1, 0] },
+      line: [[-58.75, 1.95], [-59.5, 1.9]],
+      sipKey: "KeyQ", sips: 5,
+      // Behind the counter and the room past the staff door. Walk in and the barista from the side window comes over and pushes you
+      // out along the way: to the corner inside the door, then out of it. warn: seconds you get at least, patience: seconds before the push even if they are not there
+      // yet, armM how close they stand, giveUp seconds of pushing after which you are simply put outside.
+      staff: [{ u: [-59.36, -54.78], w: [2.5, 6] }, { u: [-54.78, -52.75], w: [4.1, 8.65] }],
+      corner: [-53.64, 4.6], outside: [-53.64, 1.8], warn: 1.2, patience: 2.5, armM: 0.75, chaseSpeed: 2.6, pushSpeed: 2, giveUp: 5,
+    },
+    cafe: { atlasSize: 1024, hatchSeconds: 0.85, hatchReach: 1.2, serviceCeiling: 2.76, tableWidth: 1.26, chairCenter: 1.55, endClearance: 2.54, ceilingBoards: 25, pendants: [0.23, 0.51, 0.77] },
     banquetteSeat: 0.46,
     stairRiser: 0.17,
     basement: {

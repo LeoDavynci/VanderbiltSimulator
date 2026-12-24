@@ -132,8 +132,6 @@ export class Crowd implements System {
   social: SocialSave = readSocial(null);
   /** The player ran into regular i for the count-th time. */
   onMet: (i: number, count: number) => void = () => {};
-  /** How loud the talk is around the player, 0..1. */
-  murmur = 0;
   /** A tour has just gathered here. */
   onTour: (x: number, z: number) => void = () => {};
   private near: number[] = [];
@@ -1105,17 +1103,14 @@ export class Crowd implements System {
     return true;
   }
 
-  /** Twice a second: circles gain a passer by, a crowd gathers around someone staring up, regulars notice each other and the player, and how loud it all is. */
+  /** Twice a second: circles gain a passer by, a crowd gathers around someone staring up, and regulars notice each other and the player. */
   private socialTick(p: { x: number; z: number }): void {
-    const C = SO.circle, A = CONFIG.audio.crowd;
-    let loud = 0;
+    const C = SO.circle;
     for (let i = 0; i < this.st.length; i++) {
       const s = this.st[i]!, g = s.act?.kind === "talk" && s.act.slot === 0 && !s.act.g?.tour ? s.act.g : null;
       if (!s.live) continue;
       s.inWall = (s.act && s.act.kind !== "talk") || s.ko >= 0 || !this.footing?.blocked(s.x + s.offX, s.z + s.offZ, this.floorAt(s.x + s.offX, s.z + s.offZ)) ? 0 : s.inWall + SO.tickSec;
       if (s.inWall > K.footing.outSec && !s.fadeDir) s.fadeDir = -1; // getting up from a patio chair takes a moment; anyone still in there was standing where a wall has come in
-      const d = Math.hypot(this.xs[i]! - p.x, this.zs[i]! - p.z);
-      if (d < A.range) loud += (1 - d / A.range) * (s.act?.g || s.act?.event || s.crew || s.partner >= 0 ? 1.6 : 0.4);
       if (g && g.n < C.max && this.time < g.until - 6 && this.rng() < C.joinOdds) {
         const j = this.freeNear(g.cx, g.cz, C.joinM, 0, -1, this.houseAt(g.cx, g.cz));
         if (j >= 0) { this.take(j, { kind: "talk", until: Infinity, yaw: 0, slot: g.n, g, key: -1, seat: -1, stage: "on" }); g.members.push(j); g.n++; }
@@ -1123,7 +1118,6 @@ export class Crowd implements System {
       if (s.act?.g?.tour && s.act.slot === 0 && (s.chant -= SO.tickSec) <= 0) { s.chant = K.protest.chantEvery[0] + this.rng() * 8; this.onSpeak(i, "tour"); }
       if (s.act?.event && s.act.role === "mingle" && s.act.event.startsWith("party") && this.rng() < 0.03) this.onSpeak(i, "party");
     }
-    this.murmur = Math.min(1, loud / A.full);
     this.skyTick(p);
     this.regularTick(p);
   }

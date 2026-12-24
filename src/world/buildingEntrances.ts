@@ -167,7 +167,7 @@ export function entranceApproach(plan: GablePlan, y: number): EntranceApproach {
   return { x, z, nx, nz, y };
 }
 
-export function walkingDoor(doors: readonly BuildingEntrance[], p: { x: number; y: number; z: number }): BuildingEntrance | undefined {
+export function walkingDoor(doors: readonly BuildingEntrance[], p: { x: number; y: number; z: number }, reach: number = E.interaction.reach): BuildingEntrance | undefined {
   const options = E.interaction;
   let best: BuildingEntrance | undefined, distance = Infinity;
   for (const door of doors) {
@@ -176,7 +176,7 @@ export function walkingDoor(doors: readonly BuildingEntrance[], p: { x: number; 
     const x = p.x - door.x, z = p.z - door.z;
     const front = x * door.nx + z * door.nz;
     const side = Math.abs(x * door.nz - z * door.nx);
-    if (front < 0 || front > options.reach || side > door.width / 2 + options.sideReach) continue;
+    if (front < 0 || front > reach || side > door.width / 2 + options.sideReach) continue;
     const d = Math.hypot(x, z, p.y - door.y);
     if (d < distance) { best = door; distance = d; }
   }

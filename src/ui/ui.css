@@ -1012,3 +1012,9 @@ body.is-touch #ui:has(> .s-character:not([hidden])) :is(.u-touch, .u-hud) { disp
   .u-gart { min-height: 0; overflow: hidden; }
   .u-gcopy { min-height: 0; overflow-y: auto; }
 }
+/* Alumni cafe menu. Corners: the buttons sit in the panel's corners, so its radius is theirs plus the gap. */
+.u-panel.u-cafe { --r-in: 10px; --gap: 8px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 280px; padding: var(--gap); border-radius: calc(var(--r-in) + var(--gap)); }
+.u-panel.u-cafe[hidden] { display: none; }
+.u-cafe .u-lbl { padding: 4px 6px 0; }
+.u-cafe .u-btn { pointer-events: auto; display: flex; align-items: center; gap: 10px; margin-top: var(--gap); padding: 8px 10px; text-align: left; font-size: 13px; border-radius: var(--r-in); }
+.u-cafe kbd { min-width: 22px; text-align: center; }

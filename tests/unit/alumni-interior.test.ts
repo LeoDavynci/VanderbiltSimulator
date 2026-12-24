@@ -101,19 +101,22 @@ describe("Alumni Hall level 1 interior", () => {
     expect(clear.some((v, i) => i % 3 === 0 && Math.hypot(v - x, clear[i + 2]! - z) < 1.26)).toBe(true);
   });
 
-  it("opens the serving hatch from the booth aisle only and lifts it clear of the counter", () => {
+  it("works the serving hatch only from right behind the staff counter and lifts it clear of the counter", () => {
     const { target, lift, mesh, initiallyOpen } = buildAlumniInterior().shutter!;
     expect(initiallyOpen).toBe(true);
     const pass = PLAN.passes.find(r => r.u[1] - r.u[0] > 1)!;
     const [u, w] = center(pass);
     const near = (offset: number, y = Number(A.elevation)) => {
       const [x, z] = gridPoint(PLAN.grid, u, w + offset);
-      return walkingDoor([target], { x, y, z });
+      return walkingDoor([target], { x, y, z }, A.cafe.hatchReach);
     };
-    expect(near(-1)).toBe(target);
-    expect(near(1)).toBeUndefined();
-    expect(near(-3)).toBeUndefined();
-    expect(near(-1, A.elevation + A.levels["2"])).toBeUndefined();
+    // The counter behind the hatch holds a player about 1.1 m off it.
+    const atCounter = PLAN.features.servery.w[0] + 0.58 + CONFIG.student.radius - w;
+    expect(near(atCounter)).toBe(target);
+    expect(near(atCounter + 0.4)).toBeUndefined();
+    expect(near(-1)).toBeUndefined();
+    expect(near(-0.1)).toBeUndefined();
+    expect(near(atCounter, A.elevation + A.levels["2"])).toBeUndefined();
     const heights = mesh.positions.filter((_, i) => i % 3 === 1);
     expect(Math.min(...heights)).toBeCloseTo(pass.sill);
     expect(Math.max(...heights)).toBeCloseTo(pass.head);
