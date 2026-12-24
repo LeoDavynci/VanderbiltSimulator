@@ -13,7 +13,7 @@ import type { ActorRef } from "./actorCue";
 import { Avatar } from "./avatar";
 import type { Look } from "./character";
 import type { Disguise } from "./disguise";
-import { advancePhase, avatarPose, type AvatarPose, type FlipKind, type PlayKind, poseKind, smoothYaw, strideLen, type AvatarState } from "./avatarAnim";
+import { advancePhase, avatarPose, smoothstep01, type AvatarPose, type FlipKind, type PlayKind, poseKind, smoothYaw, strideLen, type AvatarState } from "./avatarAnim";
 import type { VolleyAct } from "./volleyPose";
 import { defaultFun, type FunSettings, type FunToy } from "../core/save";
 import { capSpeed, diveVy, glideVelocity, releaseVelocity, swingPivot, swingRopeLen, swingStep, type V3, webKind, zipCatchDamp, zipLaunch } from "./funMoves";
@@ -303,6 +303,17 @@ export class Walker implements System {
   holdCup(on: boolean): void {
     if (this.lastLook && !!this.lastLook.cup !== on) this.setLook({ ...this.lastLook, cup: on ? 1 : 0 });
   }
+  get hasCup(): boolean { return !!this.lastLook?.cup; }
+  get sipping(): boolean { return this.sipT > 0; }
+
+  /** Drink from the cup in hand. False when it is not up, as while running a game or in the air, or still at the mouth. */
+  sip(): boolean {
+    if (!this.cupUp || this.sipT > 0) return false;
+    this.sipT = A.player.sipSec;
+    return true;
+  }
+  private cupUp = false;
+  private sipT = 0;
 
   /** Admin disguise: pose as the Chancellor or Mr. C, or pass null to restore your own look. */
   setDisguise(disguise: Disguise, look?: Look): void {
@@ -720,6 +731,9 @@ export class Walker implements System {
       state.swim ?? 0, this.time * 2 * Math.PI * CONFIG.swim.strokeHz, hs);
     const kind = poseKind(state);
     state.cup = !!(this.lastLook?.cup && state.player && kind === "ground" && !state.emote && !this.droneAct && !this.ballAct && !this.load && !this.sport && !this.punching && this.ko < 0);
+    this.cupUp = state.cup;
+    this.sipT = state.cup ? tick(this.sipT, dt) : 0;
+    state.sip = smoothstep01(3 * Math.min(this.sipT, A.player.sipSec - this.sipT) / A.player.sipSec); // up, a gulp, and down
     const shown = state.volley ? `${kind} volley` : kind; // joining and leaving a match ease too
     if (shown !== g.kind) { g.kind = shown; g.blendT = A.blendSec; }
     g.blendT = Math.max(0, g.blendT - dt);

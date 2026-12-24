@@ -51,6 +51,18 @@ export function cupName(yours: string | null, roll: number, rightChance: number)
   return WRONG_NAMES[Math.floor(roll * WRONG_NAMES.length) % WRONG_NAMES.length]!;
 }
 
+/** What the barista says to someone behind the counter. */
+export const GET_OUT: readonly string[] = ["Hey, what are you doing? Get out of here!", "Staff only! Out, out, out!", "Do you work here? No. Bye!"];
+
+type Range = readonly number[];
+/** Whether plan point (u, w) is somewhere only staff may be. */
+export const staffOnly = (areas: readonly { u: Range; w: Range }[], u: number, w: number): boolean =>
+  areas.some((a) => u > a.u[0]! && u < a.u[1]! && w > a.w[0]! && w < a.w[1]!);
+
+/** Where to head next to get from (u, w) behind the counter out of the staff door: the corner inside it, then straight out. */
+export const wayOut = (corner: Range, outside: Range, u: number, w: number): Range =>
+  Math.abs(u - corner[0]!) > 0.2 || w > corner[1]! + 0.3 ? corner : outside;
+
 /** Meters from the customer side of the hatch: 0 along the counter, Infinity for anyone behind it. (u, w) in plan meters. */
 export function hatchGap(hatch: { u: readonly number[]; w: readonly number[] }, u: number, w: number): number {
   const out = hatch.w[0]! - w;

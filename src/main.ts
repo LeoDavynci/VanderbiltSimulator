@@ -287,7 +287,8 @@ let allBuildings: readonly { id?: string; name?: string; footprint: readonly (re
 const mapPose = game.add(new MapPoser(() => ({ x: walker.body.position.x, z: walker.body.position.z, heliYaw: walker.heliYaw, rideYaw: walker.motion.riding ? walker.pose.yaw : null, avatarYaw: walker.netState.yaw, camYaw: (() => { const f = walker.camera.getForwardRay(1).direction; return cameraYaw(f.x, f.z); })() }))); // where we are and which way we FACE (not the camera yaw), for the maps
 const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
 helicopter.attach(net);
-const hintCtx = (): HintCtx => ({
+let cafe: Cafe | undefined;
+const hintCtx = (): HintCtx => ({ coffee: cafe?.hasDrink,
   snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, ball: basketball?.ballAt, disc: discGolf?.playing || frisbeeOn(), lawn: lawnGames?.state, spike: spikeball?.playing, fun: funSettings(save), swingMode: walker.swingMode,
 });
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), notice: () => net.notice, zoom: () => walker.spy, hintCtx }));
@@ -993,7 +994,7 @@ async function prepareWorld(): Promise<void> {
   };
   const standCrowd = game.add(new StandCrowd(scene, () => buildingAccess.furnitureSeats));
   const roomPeople = game.add(new RoomPeople(scene, () => buildingAccess.furnitureSeats, () => walker.indoors, () => walker.body.position));
-  game.add(new Cafe(scene, game.events, input, walker, () => buildingAccess.currentBuilding, () => buildingAccess.hatchOpen, () => net.name || null));
+  cafe = game.add(new Cafe(scene, game.events, input, walker, buildingAccess, () => net.name || null));
   let lastBuildingSeats: readonly FurnitureSeat[] | undefined;
   let lastCrowdSeats: readonly FurnitureSeat[] | undefined;
   let professorSeats: FurnitureSeat[] = [];

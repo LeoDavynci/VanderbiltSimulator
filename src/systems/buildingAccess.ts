@@ -222,6 +222,20 @@ export class BuildingAccess implements System {
   /** Whether the room's cafe hatch is open, or null when the room has none. */
   get hatchOpen(): boolean | null { return this.room?.shutter?.open ?? null; }
 
+  /** The barista puts the hatch back up. */
+  openHatch(): void { if (this.room?.shutter) this.room.shutter.open = true; }
+
+  /** Opens a door inside the room, away from the player, or closes it. */
+  swingDoor(name: string, open: boolean): void {
+    const state = this.room?.hinged.find((h) => h.door.name === name);
+    if (state && !!state.target !== open) this.swing(state);
+  }
+
+  private swing(state: Lobby["hinged"][number]): void {
+    const d = state.door, pose = this.walker.pose;
+    state.target = state.target ? 0 : (pose.z - d.z) * d.tx > (pose.x - d.x) * d.tz ? -1 : 1;
+  }
+
   setChunk(key: string, entrances: BuildingEntrance[]): void {
     if (entrances.length) this.loaded.set(key, entrances);
     else this.loaded.delete(key);
@@ -430,9 +444,7 @@ export class BuildingAccess implements System {
     if (!nearest || !this.walker.enabled || this.walker.sitting || this.walker.riding || this.walker.flying || this.walker.squirrel) return false;
     const d = nearest.door;
     this.setPrompt(`${nearest.target ? "Close" : "Open"} ${d.name}`);
-    if (this.input.pressed(E.interaction.key)) {
-      nearest.target = nearest.target ? 0 : (pose.z - d.z) * d.tx > (pose.x - d.x) * d.tz ? -1 : 1;
-    }
+    if (this.input.pressed(E.interaction.key)) this.swing(nearest);
     return true;
   }
 
