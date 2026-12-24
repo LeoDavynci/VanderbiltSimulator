@@ -14,7 +14,7 @@ import { FINGER_JOINTS, FINGERS, PALM, type Finger } from "./hand";
 import { faceRig, MOUTH_COLOR, MOUTH_GEO, TONGUE_COLOR, TONGUE_GEO, type FaceRig } from "./avatarFace";
 import { FACE_REST, FaceState, type FacePose } from "./facePose";
 import { realPeople } from "./realBody";
-import { realRig, type RealRig } from "./realAvatar";
+import { realJoints, realRig, type RealJoints } from "./realAvatar";
 import { personTextures } from "../world/personLook";
 
 type RGB = readonly [number, number, number];
@@ -119,7 +119,7 @@ export class Avatar {
   private fingers: Record<Finger, readonly [TransformNode, TransformNode]>[] = [];
   private toes: TransformNode[] = [];
   /** The realistic body of the Hyper style, in place of the pieces above. */
-  private real: RealRig | null = null;
+  private real: RealJoints | null = null;
   /** Talk and express through this; the body pose (emotes) sets the face underneath. */
   readonly face = new FaceState(++faces);
   private faceRig: FaceRig | null = null;
@@ -135,8 +135,8 @@ export class Avatar {
 
   readonly player: boolean;
 
-  /** withMeshes false builds only the jointed rig, for posing (the crowd draws its own meshes). disguise replaces the meshes with a special NPC look. */
-  constructor(scene: Scene, look: Look = defaultLook(), withMeshes: boolean | "player" = true, disguise: Disguise = null) {
+  /** withMeshes false builds only the jointed rig, for posing; "crowd" adds the joints the Hyper style's crowd bodies have. disguise replaces the meshes with a special NPC look. */
+  constructor(scene: Scene, look: Look = defaultLook(), withMeshes: boolean | "player" | "crowd" = true, disguise: Disguise = null) {
     this.player = withMeshes === "player" && !disguise;
     look = normalizeLook(look); // the character screen passes merged looks that were never normalized
     const node = (name: string, parent: TransformNode, x = 0, y = 0): TransformNode => {
@@ -172,6 +172,7 @@ export class Avatar {
     this.glider.setEnabled(false);
     this.meshes = [];
     if (!withMeshes) return;
+    if (withMeshes === "crowd") { if (realPeople() && isHyper(scene)) { this.real = realJoints(scene, this.root, this.realNodes(), look); this.toes = this.real.toes; this.cup = this.real.cup; } return; }
 
     if (!disguise && realPeople() && isHyper(scene)) { this.addReal(look); this.addGlider(personMaterial(scene, "avatar")); return; }
     const mat = personMaterial(scene, "avatar");
@@ -195,12 +196,17 @@ export class Avatar {
     this.addGlider(mat);
   }
 
+  private realNodes(): Map<string, TransformNode> {
+    const sides = (name: string, two: readonly TransformNode[]) => [[`${name}L`, two[0]!], [`${name}R`, two[1]!]] as const;
+    return new Map<string, TransformNode>([["body", this.body], ["torso", this.torso], ["chest", this.chest], ["neck", this.neck], ["head", this.head],
+      ...sides("clavicle", this.clavicles), ...sides("arm", this.arms), ...sides("elbow", this.elbows), ...sides("wrist", this.wrists), ...sides("leg", this.legs), ...sides("knee", this.knees), ...sides("foot", this.feet)]);
+  }
+
   private addReal(look: Look): void {
-    const scene = this.root.getScene(), mat = vertexColorMaterial(scene, "realAvatar"), sides = (name: string, two: readonly TransformNode[]) => [[`${name}L`, two[0]!], [`${name}R`, two[1]!]] as const;
+    const scene = this.root.getScene(), mat = vertexColorMaterial(scene, "realAvatar");
     personTextures(scene);
     mat.backFaceCulling = false; // sleeves, hems and hair show their inside
-    const rig = this.real = realRig(scene, this.root, new Map<string, TransformNode>([["body", this.body], ["torso", this.torso], ["chest", this.chest], ["neck", this.neck], ["head", this.head],
-      ...sides("clavicle", this.clavicles), ...sides("arm", this.arms), ...sides("elbow", this.elbows), ...sides("wrist", this.wrists), ...sides("leg", this.legs), ...sides("knee", this.knees), ...sides("foot", this.feet)]), look, mat);
+    const rig = this.real = realRig(scene, this.root, this.realNodes(), look, mat);
     this.toes = rig.toes;
     this.cup = rig.cup;
     this.wearFace(rig.face, rig.mesh);
@@ -367,6 +373,8 @@ export class Avatar {
     this.neck.scaling.setAll(on ? 0 : 1);
   }
 
+  /** What moves a resting realistic body onto these joints (realAvatar.ts). Only in the Hyper style. */
+  palette(out: Float32Array, at: number): void { this.real?.palette(out, at); }
   setGlider(on: boolean): void { this.glider.setEnabled(on); }
 
   dispose(): void { this.root.dispose(false, true); }

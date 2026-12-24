@@ -42,6 +42,14 @@ export async function peopleTextures(out: string, SYS: string, X: string): Promi
           return btoa(s);
         };
         const lum = (d: Uint8ClampedArray, k: number): number => 0.3 * d[k * 4]! + 0.59 * d[k * 4 + 1]! + 0.11 * d[k * 4 + 2]!;
+        /** The average brightness around a pixel, from s by s cells, counting only what shows. */
+        const blurred = (d: Uint8ClampedArray, s: number): ((k: number) => number) => {
+          const cell = size / s, sum = new Float32Array(s * s), cnt = new Float32Array(s * s);
+          let all = 0, n1 = 0;
+          for (let k = 0; k < n; k++) if (d[k * 4 + 3]! > 128) { const c = Math.floor(Math.floor(k / size) / cell) * s + Math.floor((k % size) / cell), v = lum(d, k); sum[c]! += v; cnt[c]!++; all += v; n1++; }
+          const mean = all / Math.max(1, n1), at = (y: number, x: number): number => { const c = Math.max(0, Math.min(s - 1, y)) * s + Math.max(0, Math.min(s - 1, x)); return (sum[c]! + mean * 20) / (cnt[c]! + 20); };
+          return (k) => { const y = Math.floor(k / size) / cell - 0.5, x = (k % size) / cell - 0.5, y0 = Math.floor(y), x0 = Math.floor(x), fy = y - y0, fx = x - x0; return (at(y0, x0) * (1 - fx) + at(y0, x0 + 1) * fx) * (1 - fy) + (at(y0 + 1, x0) * (1 - fx) + at(y0 + 1, x0 + 1) * fx) * fy; };
+        };
         let color: (k: number) => [number, number, number] = () => [128, 255, 0], normal: ((k: number) => [number, number, number]) | null = null;
         if (r.normal) { const d = await read(r.normal); normal = (k) => [d[k * 4]!, d[k * 4 + 1]!, 255]; }
         if (r.mode === "denim") {
@@ -54,15 +62,13 @@ export async function peopleTextures(out: string, SYS: string, X: string): Promi
         } else if (r.mode === "print") {
           const d = await read(r.color![0]!);
           // Over a blurred copy, so only fine marks stay.
-          const s = 64, cell = size / s, blur = new Float32Array(s * s);
-          for (let k = 0; k < n; k++) blur[Math.floor(Math.floor(k / size) / cell) * s + Math.floor((k % size) / cell)]! += lum(d, k) / (cell * cell);
-          color = (k) => { const m = blur[Math.floor(Math.floor(k / size) / cell) * s + Math.floor((k % size) / cell)]!; return [Math.max(40, Math.min(220, 128 * Math.min(1.5, Math.max(0.4, (lum(d, k) + 12) / (m + 12))))), 255, 0]; };
+          const mean = blurred(d, 64);
+          color = (k) => [Math.max(40, Math.min(220, 128 * Math.min(1.5, Math.max(0.4, (lum(d, k) + 12) / (mean(k) + 12))))), 255, 0];
         } else if (r.mode === "hair") {
           const d = await read(r.color![0]!);
-          let sum = 0, a = 0;
-          for (let k = 0; k < n; k++) { const w = d[k * 4 + 3]! > 128 ? 1 : 0; sum += lum(d, k) * w; a += w; }
-          const avg = Math.max(8, sum / Math.max(1, a));
-          color = (k) => [Math.min(255, 128 * (lum(d, k) / avg) ** 0.8), d[k * 4 + 3]!, 0];
+          // Over the average around it: strands stay, the painted patches of light and dark do not.
+          const mean = blurred(d, 24);
+          color = (k) => [Math.max(30, Math.min(230, 128 * ((lum(d, k) + 8) / (mean(k) + 8)) ** 0.8)), d[k * 4 + 3]!, 0];
         } else if (r.mode === "brows") {
           const q = await Promise.all(r.color!.map((u) => read(u, size / 2))), half = size / 2;
           color = (k) => { const x = k % size, y = Math.floor(k / size), i = (x >= half ? 1 : 0) + (y >= half ? 2 : 0), p = (y % half) * half + (x % half); return [128, q[i]![p * 4 + 3]!, 0]; };

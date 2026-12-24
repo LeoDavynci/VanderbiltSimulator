@@ -28,8 +28,9 @@ const apply = (m: M34, p: V3): V3 => [m[0]! * p[0] + m[1]! * p[1] + m[2]! * p[2]
 
 /** The flesh of hip and knee sits a little above the pivots, which keeps the short shins of the rig from showing; arms hang a little lower than the shoulder line, as they do. */
 const HIP = 0.865, KNEE = 0.435, SHOULDER = 1.345, ARM = 1.322, ELBOW = 1.05, WRIST = 0.795, ANKLE = 0.08;
-export interface Shape { scale: number; hand: number; armX: number; legX: number }
-export const SHAPES: Record<"male" | "female", Shape> = { male: { scale: 0.1, hand: 0.93, armX: 0.186, legX: 0.1 }, female: { scale: 0.104, hand: 0.92, armX: 0.172, legX: 0.1 } };
+/** out: how far the wrist hangs outward of the elbow, clear of the hips. */
+export interface Shape { scale: number; hand: number; armX: number; legX: number; out: number }
+export const SHAPES: Record<"male" | "female", Shape> = { male: { scale: 0.1, hand: 0.93, armX: 0.186, legX: 0.1, out: 0.012 }, female: { scale: 0.104, hand: 0.92, armX: 0.176, legX: 0.1, out: 0.026 } };
 const FINGERS = [1, 2, 3, 4, 5] as const;
 
 export interface Posed { bone: Map<string, M34>; joints: Record<string, V3> }
@@ -62,15 +63,15 @@ export function poseBones(rig: Rig, body: Float64Array, cubes: Record<string, nu
     const to: V3 = [ax, ARM, 0], shoulderHome = apply(trunk, sho), blade = trunk.slice();
     for (let k = 0; k < 3; k++) blade[9 + k]! += (to[k]! - shoulderHome[k]!) * 0.6;
     bone.set(`shoulder01.${s}`, blade);
-    const span = (a: V3, b: V3, y0: number, y1: number, hint: V3, hintTo: V3): M34 => frame(axes(sub(b, a), hint), axes(down, hintTo), [(y0 - y1) / Math.hypot(...sub(b, a)), g, g], a, [ax, y0, 0]);
+    const span = (a: V3, b: V3, y0: number, y1: number, hint: V3, hintTo: V3, way = down): M34 => frame(axes(sub(b, a), hint), axes(way, hintTo), [(y0 - y1) / Math.hypot(...sub(b, a)), g, g], a, [ax, y0, 0]);
     const upper = span(sho, elbow, ARM, ELBOW, fwd, fwd);
     for (const b of ["upperarm01", "upperarm02"]) bone.set(`${b}.${s}`, upper);
     // The hand ends with the thumb side forward and the palm on the thigh; the forearm turns into that along its length.
     const index = H("finger2-1"), pinky = H("finger5-1"), middle = H("finger3-1"), across = sub(index, pinky), reach = sub(middle, wrist);
     const src = axes(sub(wrist, elbow), fwd), flat = axes(sub(wrist, elbow), across), twist = Math.atan2(dot(flat[1], src[2]), dot(flat[1], src[1]));
-    const fore = (share: number): M34 => { const hint = turn(src[1], src[0], twist * share); return span(elbow, wrist, ELBOW, WRIST, hint, fwd); };
+    const fore = (share: number): M34 => { const hint = turn(src[1], src[0], twist * share); return span(elbow, wrist, ELBOW, WRIST, hint, fwd, [o * shape.out, WRIST - ELBOW, 0]); };
     bone.set(`lowerarm01.${s}`, fore(0.3)); bone.set(`lowerarm02.${s}`, fore(0.75));
-    const h = g * shape.hand, palm = frame(axes(reach, across), axes(down, fwd), [h, h, h], wrist, [ax + o * 0.008, WRIST, 0]);
+    const h = g * shape.hand, palm = frame(axes(reach, across), axes(down, fwd), [h, h, h], wrist, [ax + o * shape.out, WRIST, 0]);
     for (const b of Object.keys(rig)) if (/^(wrist|metacarpal)/.test(b) && b.endsWith(`.${s}`)) bone.set(b, palm);
     // Fingers straight down, fanned a hair; the thumb forward and down.
     const srcPalm = axes(reach, across), name = s === "L" ? "L" : "R";

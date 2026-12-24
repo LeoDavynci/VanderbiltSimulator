@@ -12,7 +12,8 @@ import { WEAR } from "../world/personLook";
 const P = CONFIG.hyper.people;
 /** A finger joint and its share of the pose's curl. */
 export interface Knuckle { node: TransformNode; finger: Finger; share: number; thumb: boolean }
-export interface RealRig { mesh: Mesh; face: FaceRig; knuckles: [Knuckle[], Knuckle[]]; twists: [TransformNode, TransformNode]; cup: TransformNode; toes: TransformNode[] }
+export interface RealJoints { get: (name: string) => TransformNode; knuckles: [Knuckle[], Knuckle[]]; twists: [TransformNode, TransformNode]; cup: TransformNode; toes: TransformNode[]; palette: (out: Float32Array, at: number) => void }
+export interface RealRig extends RealJoints { mesh: Mesh; face: FaceRig }
 
 const cache = new Map<string, PersonMesh>();
 function meshFor(look: Look): PersonMesh {
@@ -25,7 +26,7 @@ function meshFor(look: Look): PersonMesh {
 }
 
 /** nodes: the avatar's joints by the names of BODY_JOINTS, at rest. The ones it lacks are made here. */
-export function realRig(scene: Scene, root: TransformNode, nodes: Map<string, TransformNode>, look: Look, mat: StandardMaterial): RealRig {
+export function realJoints(scene: Scene, root: TransformNode, nodes: Map<string, TransformNode>, look: Look): RealJoints {
   const at = setOf(look).joints, rest = new Map<TransformNode, Vector3>([[root, Vector3.Zero()]]);
   const restOf = (n: TransformNode): Vector3 => { let r = rest.get(n); if (!r) rest.set(n, (r = restOf(n.parent as TransformNode).add(n.position))); return r; };
   const make = (name: string, parent: string, p: Vector3): void => {
@@ -50,9 +51,23 @@ export function realRig(scene: Scene, root: TransformNode, nodes: Map<string, Tr
   make("lipUp", "head", V("lipUp"));
   make("cup", "elbowL", restOf(nodes.get("elbowL")!));
 
+  const get = (n: string): TransformNode => nodes.get(n)!, bound = BODY_JOINTS.map((n) => ({ node: get(n), rest: restOf(get(n)) }));
+  /** Writes what moves a resting body to where the joints are now, one matrix per joint of BODY_JOINTS. World matrices must be up to date. */
+  const palette = (out: Float32Array, at: number): void => bound.forEach(({ node, rest: r }, i) => {
+    const w = node.getWorldMatrix().m, o = at + i * 16;
+    for (let k = 0; k < 12; k++) out[o + k] = w[k]!;
+    for (let k = 0; k < 3; k++) out[o + 12 + k] = w[12 + k]! - r.x * w[k]! - r.y * w[4 + k]! - r.z * w[8 + k]!;
+    out[o + 15] = 1;
+  });
+  return { get, knuckles, twists: [get("twistL"), get("twistR")], cup: get("cup"), toes: [get("toeL"), get("toeR")], palette };
+}
+
+/** The joints with the skinned body on them. */
+export function realRig(scene: Scene, root: TransformNode, nodes: Map<string, TransformNode>, look: Look, mat: StandardMaterial): RealRig {
+  const made = realJoints(scene, root, nodes, look);
   const skeleton = new Skeleton("avatarBodyMesh", "avatarBodyMesh", scene), bones = new Map<TransformNode, Bone>();
   for (const name of BODY_JOINTS) {
-    const n = nodes.get(name)!, b = new Bone(name, skeleton, bones.get(n.parent as TransformNode) ?? null, Matrix.Translation(n.position.x, n.position.y, n.position.z));
+    const n = made.get(name), b = new Bone(name, skeleton, bones.get(n.parent as TransformNode) ?? null, Matrix.Translation(n.position.x, n.position.y, n.position.z));
     b.linkTransformNode(n);
     bones.set(n, b);
   }
@@ -69,8 +84,7 @@ export function realRig(scene: Scene, root: TransformNode, nodes: Map<string, Tr
   const r = CONFIG.avatar.skinReach;
   m.getBoundingInfo().reConstruct(new Vector3(-r.side, r.low, -r.side), new Vector3(r.side, r.high, r.side), m.getWorldMatrix());
   m.onDisposeObservable.add(() => skeleton.dispose());
-  const get = (n: string): TransformNode => nodes.get(n)!;
-  return { mesh: m, face: faceOf(get), knuckles, twists: [get("twistL"), get("twistR")], cup: get("cup"), toes: [get("toeL"), get("toeR")] };
+  return { ...made, mesh: m, face: faceOf(made.get) };
 }
 
 const clamp1 = (x: number): number => Math.min(1, Math.max(-1, x));

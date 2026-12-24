@@ -11,6 +11,7 @@ import { buildFsaeDecals } from "../../src/world/fsaeDecals";
 import { buildFsaeMeshes } from "../../src/world/fsaeMesh";
 import { buildHeliMeshes, HELI_ROTOR_AT, HELI_TAIL_AT } from "../../src/world/heliMesh";
 import { buildCarMesh, buildCrankMeshes, buildRideMeshes, type CarKind } from "../../src/world/vehicleMeshes";
+import { isHyper } from "../../src/world/hyperMaterial";
 import { shoot, type StageGame, type StageWalker } from "./charactersStage";
 
 const Y = 150, T = CONFIG.traffic;
@@ -49,7 +50,7 @@ const REST: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide
 
 /** Poses one row and aims the camera. Returns the frame it was set up on. */
 export function place(name: string, game: StageGame, walker: StageWalker): number {
-  shoot("pair", game, walker); // makes the floor and clears the last row of people
+  shoot(isHyper(game.scene) ? "none" : "pair", game, walker); // makes the floor. The other styles keep the pair their first pictures had.
   for (const o of live) o.dispose();
   const { scene } = game, row = ROWS[name]!, mat = vertexColorMaterial(scene, "car");
   live = row.things.map((t) => {

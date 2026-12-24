@@ -57,21 +57,35 @@ export function neighbors(s: Surf): number[][] {
   for (let t = 0; t < s.tri.length; t += 3) for (let k = 0; k < 3; k++) { const a = s.tri[t + k]!, b = s.tri[t + (k + 1) % 3]!; out[a]!.add(b); out[b]!.add(a); }
   return out.map((x) => [...x]);
 }
-/** Keeps the outer cloth at least `gap` outside the inner one where `use` says so, spreading each push over its neighbors. */
-export function pushOutside(outer: Surf, near: number[][], inner: Caster, gap: number, use: (y: number, i: number) => boolean, reach = 0.05): void {
-  for (let round = 0; round < 3; round++) {
-    const n = normals(outer), push = new Float64Array(outer.pos.length / 3), p = outer.pos;
-    for (let i = 0; i < push.length; i++) {
-      const k = i * 3;
-      if (!use(p[k + 1]!, i)) continue;
-      const l = Math.hypot(n[k]!, n[k + 2]!);
-      if (l < 0.3) continue;
-      const x = n[k]! / l, z = n[k + 2]! / l, hit = inner.cast(p[k]! + x * reach, p[k + 1]!, p[k + 2]! + z * reach, -x, 0, -z, reach + gap);
-      if (hit < Infinity) push[i] = reach + gap - hit;
-    }
-    let soft = push.map((v, i) => { let m = v; for (const j of near[i]!) m = Math.max(m, push[j]! * 0.85); return m; });
-    for (let r = 0; r < 3; r++) { const old = soft; soft = old.map((v, i) => { const l = near[i]!; return l.length ? Math.max(push[i]!, v * 0.4 + (0.6 * l.reduce((a, j) => a + old[j]!, 0)) / l.length) : v; }); }
-    for (let i = 0; i < push.length; i++) { const k = i * 3, l = Math.hypot(n[k]!, n[k + 2]!) || 1; p[k]! += (n[k]! / l) * soft[i]!; p[k + 2]! += (n[k + 2]! / l) * soft[i]!; }
+const ROW = 0.015, COLS = 40;
+/** Keeps the outer cloth at least `gap` outside the inner one where `use` says so, moving points away from the axis of the limb or trunk they are round.
+ *  How far is a smooth map over height and direction, so double hems and bands keep their place on each other. */
+export function pushOutside(outer: Surf, inner: Caster, gap: number, use: (y: number, i: number) => boolean, axis: (x: number) => number, reach = 0.05): void {
+  const p = outer.pos, maps = new Map<number, Map<number, number>>(), n = p.length / 3;
+  const polar = (i: number): { c: number; x: number; z: number; row: number; col: number } | null => {
+    const c = axis(p[i * 3]!), dx = p[i * 3]! - c, l = Math.hypot(dx, p[i * 3 + 2]!);
+    return l < 0.01 || !use(p[i * 3 + 1]!, i) ? null : { c, x: dx / l, z: p[i * 3 + 2]! / l, row: p[i * 3 + 1]! / ROW, col: (Math.atan2(dx, p[i * 3 + 2]!) / (Math.PI * 2) + 1) * COLS };
+  };
+  const key = (r: number, c: number): number => r * COLS + ((c % COLS) + COLS) % COLS;
+  for (let i = 0; i < n; i++) {
+    const q = polar(i);
+    if (!q) continue;
+    const hit = inner.cast(p[i * 3]! + q.x * reach, p[i * 3 + 1]!, p[i * 3 + 2]! + q.z * reach, -q.x, 0, -q.z, reach + gap);
+    if (hit === Infinity) continue;
+    let m = maps.get(q.c); if (!m) maps.set(q.c, (m = new Map()));
+    for (let r = -1; r <= 1; r++) for (let c = -1; c <= 1; c++) { const k = key(Math.floor(q.row) + r, Math.floor(q.col) + c); m.set(k, Math.max(m.get(k) ?? 0, reach + gap - hit)); }
+  }
+  for (const [c, m] of maps) {
+    let at = m;
+    for (let round = 0; round < 2; round++) { const old = at; at = new Map(); for (const k of old.keys()) { const r = Math.floor(k / COLS), q = k % COLS; let s = 0; for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) s += old.get(key(r + y, q + x)) ?? old.get(k)!; at.set(k, s / 9); } }
+    maps.set(c, at);
+  }
+  for (let i = 0; i < n; i++) {
+    const q = polar(i), m = q && maps.get(q.c);
+    if (!q || !m) continue;
+    const r = q.row - 0.5, c = q.col - 0.5, r0 = Math.floor(r), c0 = Math.floor(c), v = (y: number, x: number): number => m.get(key(y, x)) ?? 0;
+    const k = (v(r0, c0) * (c0 + 1 - c) + v(r0, c0 + 1) * (c - c0)) * (r0 + 1 - r) + (v(r0 + 1, c0) * (c0 + 1 - c) + v(r0 + 1, c0 + 1) * (c - c0)) * (r - r0);
+    p[i * 3]! += q.x * k; p[i * 3 + 2]! += q.z * k;
   }
 }
 /** Edges with one triangle, as (from, to) in the triangle's own order. */

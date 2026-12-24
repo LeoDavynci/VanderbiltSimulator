@@ -832,11 +832,14 @@ export const CONFIG = {
     people: {
       layers: ["plain", "teeM", "longM", "teeF", "polo", "sneaker", "boot", "brows", "short01", "short02", "short03", "short04", "afro01", "long01", "ponytail01", "bun", "bob", "braids"] as const,
       normalLayers: 7, layerSize: 1024, skinSize: 2048,
-      skinMean: [[0.55, 0.3, 0.2], [0.6, 0.34, 0.24], [0.13, 0.05, 0.03], [0.13, 0.05, 0.03]], // average of each skin picture, linear: light man, light woman, dark man, dark woman
-      skinDetail: 0.9, skinRough: 0.47, pores: [900, 0.16], folds: 0.9, sheen: 1.2, hairGain: 0.8, hairShine: [0.05, 0.9],
+      skinMean: [[0.756, 0.414, 0.262], [0.631, 0.361, 0.239], [0.107, 0.043, 0.022], [0.132, 0.042, 0.02]], // average of each skin picture, linear: light man, light woman, dark man, dark woman
+      skinTone: [[0.64, 0.52, 0.45], [1.05, 0.98, 0.92]], cloth: 0.8, // how much of the picked color light and dark skin, and cloth, give back
+      skinDetail: 0.9, skinRough: 0.47, pores: [900, 0.16], folds: 1.7, creases: 0.13, sheen: 1.2, hairGain: 0.9, strands: [420, 2.5, 0.6], // strands across a hair picture, waves along it, depth
+       hairShine: [0.05, 0.9],
       weave: { jersey: 0.0014, denim: 0.0011, knit: 0.0042, canvas: 0.0012 }, // meters per thread
       // Shells of hair: how many and how far the last stands off, meters. strands: hair cells across the skin picture.
       fur: { strands: 620, buzz: { layers: 6, length: 0.0045 }, fade: { layers: 9, side: 0.0022, top: 0.017 }, cover: { layers: 2, length: 0.0018 }, beard: { layers: 7, length: 0.007 } },
+      crowd: { near: 15, band: 3, bodies: 14, spare: 4, holdSec: 1.5 }, // full bodies for whoever is this near (m), how many at once, how many of them stay free for scenes
       cached: 40, fingerShare: [0.8, 0.95, 0.6], thumbShare: [0.35, 0.8, 0.9], // cached: bodies kept ready; shares of a finger's curl per joint
       face: { gaze: [0.4, 0.3], lid: 0.62, lidLow: 0.16, squint: 0.16, browLift: 0.007, browTilt: 0.35, smile: [0.0055, 0.0065, 0.004], wide: 0.0045, open: 0.24, lipLift: 0.002 },
     },

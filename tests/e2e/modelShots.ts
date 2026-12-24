@@ -13,7 +13,7 @@ const LIVE: { name: string; hour: number; weather?: string; car?: boolean; at: P
   { name: "live-day", hour: 11, at: [40, 0, 60] }, { name: "live-lowsun", hour: 18.3, at: [40, 0, 60] }, { name: "live-night", hour: 22, at: [40, 0, 60] }, { name: "live-rain", hour: 12, weather: "rain", at: [40, 0, 60] },
   { name: "street-day", hour: 11, car: true, at: [150, 0, -60] }, { name: "street-lowsun", hour: 18.3, car: true, at: [150, 0, -60] }, { name: "street-night", hour: 22, car: true, at: [150, 0, -60] }, { name: "street-rain", hour: 12, weather: "rain", car: true, at: [150, 0, -60] },
 ];
-interface Win { game: People.StageGame & { scene: { getFrameId(): number; transformNodes: { name: string; isEnabled(): boolean; position: { x: number; y: number; z: number }; rotation: { y: number } }[] } }; walker: People.StageWalker; snapWeather(k: string): void; time: { hour: number }; heightAt(x: number, z: number): number }
+interface Win { crowd?: { st: { live: boolean; x: number; z: number }[] }; game: People.StageGame & { scene: { getFrameId(): number; transformNodes: { name: string; isEnabled(): boolean; getChildMeshes(): { name: string }[]; position: { x: number; y: number; z: number }; rotation: { y: number } }[] } }; walker: People.StageWalker; snapWeather(k: string): void; time: { hour: number }; heightAt(x: number, z: number): number }
 mkdirSync(out, { recursive: true });
 const { page, errors, close } = await openGame(undefined, { port: Number(process.env.FIT_PORT ?? 5199), width: 1280, height: 720, args: [], query: style === "storybook" ? "q=high&style=storybook" : `q=high&style=${style}` });
 const want = (name: string) => !only || only.some((o) => name === o || (o.endsWith("*") && name.startsWith(o.slice(0, -1))));
@@ -42,8 +42,10 @@ try {
     await page.waitForTimeout(shot.name.endsWith("day") ? 6000 : 2500);
     await page.evaluate(({ at, car }) => {
       const w = window as unknown as Win, near = (p: { x: number; z: number }) => Math.hypot(p.x - at[0], p.z - at[2]);
-      const c = car ? w.game.scene.transformNodes.filter((n) => n.name === "trafficCar" && n.isEnabled()).sort((a, b) => near(a.position) - near(b.position))[0] : undefined;
-      const p = c?.position ?? { x: at[0], y: w.heightAt(at[0], at[2]), z: at[2] }, yaw = (c?.rotation.y ?? 0) + 0.5, d = car ? 7 : 6;
+      const people = w.crowd?.st.filter((s) => s.live).map((s) => ({ x: s.x, y: w.heightAt(s.x, s.z), z: s.z })) ?? [];
+      const packed = (p: { x: number; z: number }) => people.filter((q) => Math.hypot(p.x - q.x, p.z - q.z) < 6).length, group = car ? undefined : people.filter((q) => near(q) < 60).sort((a, b) => packed(b) - packed(a))[0];
+      const c = car ? w.game.scene.transformNodes.filter((n) => n.name === "trafficCar" && n.isEnabled() && !n.getChildMeshes().some((m) => /fsae/.test(m.name))).sort((a, b) => near(a.position) - near(b.position))[0] : undefined;
+      const p = c?.position ?? group ?? { x: at[0], y: w.heightAt(at[0], at[2]), z: at[2] }, yaw = (c?.rotation.y ?? 0) + 0.5, d = car ? 7 : 6;
       w.walker.setFixedView({ pos: [p.x + Math.sin(yaw) * d, p.y + 1.7, p.z + Math.cos(yaw) * d], target: [p.x, p.y + 0.9, p.z] });
     }, shot);
     await page.waitForTimeout(500);

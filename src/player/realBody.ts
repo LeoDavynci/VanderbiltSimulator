@@ -2,6 +2,7 @@
 // arrays for a skinned mesh. Hyper style only. The parts come from public/assets/people/people.bin (tools/build/people.ts).
 import { CONFIG } from "../core/config";
 import { BAG_COLORS, BAGS, BOTTOM_COLORS, BOTTOMS, BUILDS, CLOTH_COLORS, EYE_COLORS, GLASSES, HAIR_COLORS, HAIR_STYLES, HATS, SHOE_COLORS, SHOES, SKIN_TONES, TOPS, type Look, type RGB } from "./character";
+import { skinDark } from "../world/personLook";
 import { jointIndex, KIND, parsePeople, SLOTS, UNIT, UV_UNIT, type BodySet, type PeopleData, type Piece, type Slot } from "./realBodyData";
 
 let people: PeopleData | null = null;
@@ -45,9 +46,9 @@ export function slotTint(slot: Slot, l: Look, main: RGB): RGB {
   return FIXED[slot] ?? main;
 }
 
-const bit = (a: ArrayLike<number> | undefined, i: number): boolean => !!a && (a[i >> 3]! >> (i & 7) & 1) === 1;
+export const bit = (a: ArrayLike<number> | undefined, i: number): boolean => !!a && (a[i >> 3]! >> (i & 7) & 1) === 1;
 /** The points of a piece for this build, in meters, without what the head's shape adds. */
-function points(p: Piece, build: string): Float32Array {
+export function points(p: Piece, build: string): Float32Array {
   const pos = p.a["pos"]!, d = p.a[build], out = new Float32Array(pos.length);
   for (let i = 0; i < out.length; i++) out[i] = (pos[i]! + (d ? d[i]! : 0)) / UNIT;
   return out;
@@ -83,7 +84,7 @@ const BEARDS = ["mustache", "goatee", "beard"] as const;
 
 export function composePerson(l: Look): PersonMesh {
   const set = setOf(l), build = BUILDS[l.build]!.id, body = set.pieces["body"]!, worn = wornBy(l), hat = HATS[l.hat]!.id;
-  const skin = SKIN_TONES[l.skin]!, dark = Math.min(0.99, Math.max(0, (0.62 - (0.3 * skin[0] + 0.59 * skin[1] + 0.11 * skin[2])) / 0.36));
+  const dark = skinDark(SKIN_TONES[l.skin]!);
   const base = Float32Array.from(body.a["pos"]!, (v) => v / UNIT), full = points(body, build);
   const head = body.a["head"]!, heritage = body.a["heritage"]!, faces = body.a["faces"]!, h0 = l.heritage * head.length * 3, f0 = (l.faceShape - 1) * head.length * 3;
   for (let i = 0; i < head.length; i++) for (let k = 0; k < 3; k++) full[head[i]! * 3 + k]! += (heritage[h0 + i * 3 + k]! + (l.faceShape ? faces[f0 + i * 3 + k]! : 0)) / UNIT;
@@ -91,7 +92,7 @@ export function composePerson(l: Look): PersonMesh {
   const P: number[] = [], N: number[] = [], C: number[] = [], W: number[] = [], J: number[] = [], G: number[] = [], I: number[] = [];
   const hidden = (piece: string, t: number): boolean => worn.some((w) => { const a = set.pieces[w.name]!.a; return bit(a[piece === "body" ? "hideBody" : `hide_${piece}`], t); });
   const shell = hat !== "none" ? set.pieces[hat]!.a["shell"] : undefined, middle = [0, set.joints["eyeL"]![1] + 0.03, 0];
-  if (shell) { const top = set.pieces[hat]!.a["pos"]!; let lo = Infinity, hi = -Infinity; for (let i = 2; i < body.a["pos"]!.length; i += 3) if (base[i - 1]! > middle[1]!) { lo = Math.min(lo, base[i]!); hi = Math.max(hi, base[i]!); } middle[2] = (lo + hi) / 2; void top; }
+  if (shell) { let lo = Infinity, hi = -Infinity; for (let i = 2; i < body.a["pos"]!.length; i += 3) if (base[i - 1]! > middle[1]!) { lo = Math.min(lo, base[i]!); hi = Math.max(hi, base[i]!); } middle[2] = (lo + hi) / 2; }
 
   for (const w of worn) {
     const p = set.pieces[w.name]!, { src, uv, index, slot, near } = p.a as Record<string, Int16Array>;
@@ -99,7 +100,7 @@ export function composePerson(l: Look): PersonMesh {
     if (near) for (let i = 0; i < near.length; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k]! += full[near[i]! * 3 + k]! - base[near[i]! * 3 + k]!;
     if (shell && p.kind === KIND.hair && !/^(brow|lashes)/.test(w.name)) tuck(pos, shell, middle);
     const nrm = pointNormals(pos, index!, src!), joints = p.a["joints"] ?? body.a["joints"]!, weights = p.a["weights"] ?? body.a["weights"]!, own = !!p.a["joints"];
-    const map = new Int32Array(p.verts).fill(-1), layer = w.name === "body" ? p.layer : p.layer, name = w.name;
+    const map = new Int32Array(p.verts).fill(-1), layer = p.layer, name = w.name;
     for (let t = 0; t < index!.length / 3; t++) {
       if (hidden(name, t)) continue;
       for (let k = 0; k < 3; k++) {

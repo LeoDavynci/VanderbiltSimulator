@@ -1,13 +1,12 @@
 // The Hyper look of people: skin with pores and soft light, hair with strands and a shine along them, woven and knitted cloth, eyes.
 // GLSL that hyperMaterial.ts includes for the realistic bodies, and their textures.
-import { Constants, RawTexture2DArray, Texture, VertexBuffer, type BaseTexture, type Scene } from "@babylonjs/core";
+import { Constants, RawTexture2DArray, Texture, type BaseTexture, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { KIND } from "../player/realBodyData";
 
 const P = CONFIG.hyper.people;
 /** Vertex attribute: u, v, texture layer (fur: how dense), kind of stuff (see KIND; its fraction is a shade or a height). */
 export const WEAR = "hyWear";
-void VertexBuffer;
 
 export interface PersonTextures { color: RawTexture2DArray; normal: RawTexture2DArray; skin: RawTexture2DArray }
 let shown: PersonTextures | null = null;
@@ -54,7 +53,15 @@ export const currentPersonTextures = (): PersonTextures | null => shown;
 
 const f = (v: number): string => v.toFixed(5), v3 = (c: readonly number[]): string => `vec3(${c.map(f).join(",")})`;
 export const PERSON_VERTEX_DEF = `attribute vec4 ${WEAR};\nvarying vec4 vHyWear;\nvarying vec3 vHyRest;\nvarying vec3 vHyRestN;`;
-export const PERSON_VERTEX_MAIN = `vHyWear = ${WEAR}; vHyRest = position; vHyRestN = normal;`;
+/** Crowd vertices whose color is their own, not the person's: this much is added to their kind. */
+export const OWN_COLOR = 100;
+/** How dark a skin tone is, 0 to 1: which of the two skin pictures it takes after. */
+export const skinDark = (c: readonly number[]): number => Math.min(0.99, Math.max(0, (0.62 - (0.3 * c[0]! + 0.59 * c[1]! + 0.11 * c[2]!)) / 0.36));
+export const PERSON_VERTEX_MAIN = `vHyWear = ${WEAR}; vHyRest = position; vHyRestN = normal;
+#ifdef INSTANCESCOLOR
+if (vHyWear.w >= ${f(OWN_COLOR)}) { vHyWear.w -= ${f(OWN_COLOR)}; vColor.rgb = color.rgb; }
+else if (vHyWear.w == ${f(KIND.skin)}) vHyWear.w += clamp((0.62 - dot(vColor.rgb, vec3(0.3, 0.59, 0.11))) / 0.36, 0.0, 0.97);
+#endif`;
 export const PERSON_DEFS = `
 uniform highp sampler2DArray hyWearColor;
 uniform highp sampler2DArray hyWearNormal;
@@ -89,7 +96,7 @@ export const PERSON_SURFACE = `
     float lum = dot(d, vec3(0.3, 0.59, 0.11));
     d = mix(vec3(lum), d, 0.85);
     d = mix(vec3(1.0), d, ${f(P.skinDetail)});
-    col = pow(max(hyLin(col) * clamp(d, 0.05, 2.2), 0.0), vec3(0.4545));
+    col = pow(max(hyLin(col) * mix(${v3(P.skinTone[0]!)}, ${v3(P.skinTone[1]!)}, hyKindF) * clamp(d, 0.05, 1.8), 0.0), vec3(0.4545));
     // Pores and fine lines, up close only.
     float near = 1.0 - smoothstep(0.0004, 0.0011, px);
     if (near > 0.0) { vec2 q = uv * ${f(P.pores[0]!)}; float e = 0.35; float h0 = hyNoise(q) + 0.5 * hyNoise(q * 2.3); bump += near * ${f(P.pores[1]!)} * vec2(hyNoise(q + vec2(e, 0)) + 0.5 * hyNoise((q + vec2(e, 0)) * 2.3) - h0, hyNoise(q + vec2(0, e)) + 0.5 * hyNoise((q + vec2(0, e)) * 2.3) - h0); }
@@ -102,7 +109,12 @@ export const PERSON_SURFACE = `
     }
     float cut = t.g - 0.22 - 0.3 * hyHash(gl_FragCoord.xy);
     if (cut < 0.0) discard;
-    col = pow(max(hyLin(col) * pow(t.r * 2.0, 1.5) * ${f(P.hairGain)} + 0.0015, 0.0), vec3(0.4545));
+    // Strands of our own, since the pictures are too coarse for a close look.
+    vec2 sq = uv * vec2(${f(P.strands[0]!)}, ${f(P.strands[1]!)}); float bend = hyNoise(uv * vec2(14.0, 5.0)) * 5.0;
+    float st = hyNoise(vec2(sq.x + bend, sq.y)) * 0.6 + hyNoise(vec2(sq.x * 0.31 + bend * 0.31, sq.y + 9.0)) * 0.4;
+    st = mix(st, 0.5, smoothstep(0.0009, 0.004, px));
+    if (hyKindF < 0.3) { t.r = clamp(t.r * (1.0 + ${f(P.strands[2]!)} * (st - 0.5) * 2.0), 0.08, 0.95); bump += vec2((st - 0.5) * 1.1, 0.0); }
+    col = pow(max(hyLin(col) * pow(t.r * 2.0, 1.2) * ${f(P.hairGain)} + 0.0015, 0.0), vec3(0.4545));
     hyHair = 1.0; hyRough = 0.5; hyAo = clamp(0.35 + t.r, 0.4, 1.0); hyStrand = normalize(pB + pT * 0.12 * (hyNoise(uv * vec2(90.0, 6.0)) - 0.5));
   } else if (hyKind == ${KIND.fur}) {
     // One strand per cell, each with its own length; shells above a strand's tip are cut away.
@@ -131,7 +143,7 @@ export const PERSON_SURFACE = `
     // Cloth: the scan's folds, then the weave itself when close.
     int l = int(vHyWear.z + 0.5);
     vec4 t = texture(hyWearColor, vec3(uv, float(l)));
-    col = pow(hyLin(col) * pow(t.r * 2.0, hyKind == ${KIND.denim} ? 1.7 : 1.3) * mix(0.55, 1.0, t.g), vec3(0.4545));
+    col = pow(${f(P.cloth)} * hyLin(col) * pow(t.r * 2.0, hyKind == ${KIND.denim} ? 0.9 : 1.2) * mix(0.55, 1.0, t.g), vec3(0.4545));
     hyAo = 0.25 + 0.75 * t.g;
     if (l < ${P.normalLayers}) { vec2 n = texture(hyWearNormal, vec3(uv, float(l))).xy * 2.0 - 1.0; bump += n * ${f(P.folds)}; }
     float thread = hyKind == ${KIND.knit} ? ${f(P.weave.knit)} : hyKind == ${KIND.canvas} ? ${f(P.weave.canvas)} : hyKind == ${KIND.denim} ? ${f(P.weave.denim)} : ${f(P.weave.jersey)};
@@ -144,9 +156,15 @@ export const PERSON_SURFACE = `
     if (hyKind != ${KIND.leather}) col *= 1.0 + near * 0.11 * w;
     bump += s * near * 0.5;
     float fuzz = hyNoise(weave * 900.0) - 0.5; col *= 1.0 + 0.08 * fuzz * (1.0 - smoothstep(0.0008, 0.003, px));
-    if (hyKind == ${KIND.fleece}) bump += vec2(hyFbm(weave * 26.0) - 0.5, hyFbm(weave * 26.0 + 7.0) - 0.5) * 0.7;
+    if (hyKind == ${KIND.fleece}) bump += vec2(hyFbm(weave * 110.0) - 0.5, hyFbm(weave * 110.0 + 7.0) - 0.5) * 0.5;
     // Soft creases of their own where the scan brings none.
-    if (l == 0 && hyKind != ${KIND.leather}) bump += vec2(hyNoise(vHyRest.xy * 21.0 + vHyRest.z * 17.0) - 0.5, hyNoise(vHyRest.yx * vec2(13.0, 24.0) + 5.0) - 0.5) * 0.28;
+    if (hyKind != ${KIND.leather} && hyKind != ${KIND.knit}) {
+      // Drapes: long soft folds, slanting off the shoulders and hanging lower down.
+      vec2 q = vec2(vHyRest.x + vHyRest.z * 0.8 + vHyRest.y * 0.4 * clamp(vHyRest.x * 7.0, -1.0, 1.0), vHyRest.y * 0.3 - vHyRest.z * 0.2) * 9.0; const vec2 e = vec2(0.2, 0.0);
+      float r0 = hyNoise(q) + 0.45 * hyNoise(q * 2.1 + 3.0);
+      bump -= vec2(hyNoise(q + e) + 0.45 * hyNoise((q + e) * 2.1 + 3.0) - r0, hyNoise(q + e.yx) + 0.45 * hyNoise((q + e.yx) * 2.1 + 3.0) - r0) / e.x * ${f(P.creases)} * (hyKind == ${KIND.denim} ? 0.4 : 1.0);
+    }
+    if (hyKind != ${KIND.leather}) bump += (l == 0 ? 1.0 : 0.6) * vec2(hyNoise(vHyRest.xy * 21.0 + vHyRest.z * 17.0) - 0.5, hyNoise(vHyRest.yx * vec2(13.0, 24.0) + 5.0) - 0.5) * 0.28;
     hyRough = hyKind == ${KIND.leather} ? 0.5 : hyKind == ${KIND.canvas} ? 0.72 : 0.86; hySheen = hyKind == ${KIND.leather} ? 0.0 : hyKind == ${KIND.canvas} ? 0.4 : 1.0;
   }
   baseColor.rgb = col;
@@ -155,6 +173,7 @@ export const PERSON_SURFACE = `
 
 /** Added to the light sum: shine along hair strands, the glow of cloth fibers at the edge, light through skin. */
 export const PERSON_LIGHT = `
+  hyAmb *= mix(vec3(1.0), vec3(1.16, 0.98, 0.92), hySkin); // light that went through the skin comes back red
   if (hyHair > 0.0) {
     float th = dot(hyStrand, hyHalf), sn = sqrt(max(0.0, 1.0 - th * th)), th2 = dot(normalize(hyStrand + N * 0.16), hyHalf), sn2 = sqrt(max(0.0, 1.0 - th2 * th2));
     float vis = clamp(nl * 0.7 + 0.35, 0.0, 1.0) * hyHair;

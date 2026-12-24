@@ -1,5 +1,6 @@
 // The parts of Babylon this game uses. "@babylonjs/core" points here (vite.config.ts and tsconfig.json), because the whole
 // package is 6 MB of code nobody calls on the loading screen. Need another class? Export it below.
+export { BakedVertexAnimationManager } from "@babylonjs/core/BakedVertexAnimation/bakedVertexAnimationManager.js";
 export { Bone } from "@babylonjs/core/Bones/bone.js";
 export { Skeleton } from "@babylonjs/core/Bones/skeleton.js";
 export { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";

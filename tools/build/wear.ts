@@ -8,7 +8,7 @@ import type { Work } from "./people";
 
 type V3 = [number, number, number];
 export interface Context {
-  gender: "male" | "female"; avg: Float64Array; bodies: Float64Array[]; head: number[]; bn: Float64Array; bodyTri: number[];
+  gender: "male" | "female"; avg: Float64Array; bodies: Float64Array[]; head: number[]; bn: Float64Array; bodyTri: number[]; noArms: (w: Work) => Work; trunkTri: number[];
   tops: Record<string, Work>; bottoms: Record<string, Work>; joints: Record<string, V3>; eye: V3; mouth: V3; top: number; zMid: number; ear: number;
   scalp: Map<number, number>; layerOf: (n: string) => number;
 }
@@ -214,8 +214,8 @@ export function wearables(x: Context): Record<string, Worn> {
   // ---- things laid on the clothed body, once per build
   const cloth = [0, 1, 2, 3].map((b) => {
     const pos: number[] = [], tri: number[] = [];
-    for (const w of [x.tops["hoodie"]!, x.tops["tee"]!, x.tops["longsleeve"]!, x.bottoms["pants"]!]) { const s = pos.length / 3; for (const v of w.at[b]!) pos.push(v); for (const c of w.tri) tri.push(w.corner[c]!.p + s); }
-    const s = pos.length / 3; for (const v of x.bodies[b]!) pos.push(v); for (const t of x.bodyTri) tri.push(t + s);
+    for (const w of [x.tops["hoodie"]!, x.tops["tee"]!, x.tops["longsleeve"]!, x.bottoms["pants"]!]) { const s = pos.length / 3, t = x.noArms(w); for (const v of t.at[b]!) pos.push(v); for (const c of t.tri) tri.push(t.corner[c]!.p + s); }
+    const s = pos.length / 3; for (const v of x.bodies[b]!) pos.push(v); for (const t of x.trunkTri) tri.push(t + s);
     return new Caster({ pos: Float64Array.from(pos), tri });
   });
   /** How much farther out build b's clothes are than the average's, seen from the spine at this height and direction. */
@@ -239,6 +239,8 @@ export function wearables(x: Context): Record<string, Worn> {
     const line = curve(pts, 5);
     m.sweep(line, width, 0.0028, (i, d) => { const p = line[i]!, up = smooth(1.36, 1.44, p[1]), n = unit([p[0] * (1 - up * 0.7), up * 1.1, p[2] * (1 - up)]); return cross(d, n); }, slot, own, { n: 10, square: 0.6, tile: 1 });
   };
+  /** On the clothes of the back, x to the side. */
+  const onBack = (px: number, y: number): V3 => { let p: V3 = [0, 0, 0], r = 0.13; for (let k = 0; k < 4; k++) { p = onTorso(y, Math.PI - Math.asin(Math.max(-0.95, Math.min(0.95, px / r))), 0.007); r = Math.hypot(p[0], p[2]); } return p; };
   const back = (y: number): number => -spine(y, [0, 0, -1], 0);
   { // Backpack: main bag, front pocket with a zip, side pockets, straps with buckles, top loop.
     const m = new Maker(KIND.canvas, plain), z0 = Math.min(back(1.25), back(1.15), back(1.05)) - 0.004, y0 = 0.97, y1 = 1.42;
@@ -276,7 +278,7 @@ export function wearables(x: Context): Record<string, Worn> {
     for (const s of [-1, 1]) { m.box(add(c, [s * 0.08, -0.062, -0.047]), [0.013, 0.022, 0.0035], 0.003, "tan", own, turn, 3); m.box(add(c, [s * 0.08, -0.07, -0.051]), [0.0095, 0.007, 0.0025], 0.002, "metal", own, turn, 3); }
     const L = turn(add(c, [0.155, 0.085, 0])), R = turn(add(c, [-0.155, 0.085, 0]));
     const [near, far] = L[2] > R[2] ? [L, R] : [R, L];
-    strap(m, [near, onTorso(1.09, -1.05, 0.006), onTorso(1.17, -0.45, 0.006), onTorso(1.27, 0.25, 0.006), onTorso(1.35, 0.68, 0.006), onShoulder(0.105, 0.03, 0.006), onShoulder(0.105, -0.03, 0.006), onTorso(1.36, 2.35, 0.006), onTorso(1.24, 2.9, 0.007), onTorso(1.13, -2.95, 0.008), far], 0.019, "dark", own);
+    strap(m, [near, onTorso(1.09, -1.05, 0.006), onTorso(1.17, -0.45, 0.006), onTorso(1.27, 0.25, 0.006), onTorso(1.35, 0.68, 0.006), onShoulder(0.105, 0.03, 0.006), onShoulder(0.105, -0.03, 0.006), ...[0.2, 0.45, 0.7].map((t) => onBack(lerp(0.105, far[0], t), lerp(1.42, far[1], t))), far], 0.019, "dark", own);
     out["messenger"] = { work: m.done(torsoShift), lods: [0.25, 0.08] };
   }
   { // Tote hanging from the right shoulder, behind the arm.
@@ -312,7 +314,7 @@ export function wearables(x: Context): Record<string, Worn> {
         const base = 0.068 + 0.004 * b, fat = lerp(0.02, 0.05, b), tall = lerp(0.024, 0.042, b), cy = lerp(1.405, 1.452, b) + (u > 0.9 || u < 0.1 ? -0.012 : 0);
         const r = base + fat * (1 - Math.cos(q)) * 0.72, y = cy + tall * Math.sin(q) - lerp(0, 0.07, b) * smooth(0.55, 1, t) + 0.004 * Math.sin(u * 23 + t * 5) * b;
         // The outer end lies on the back, so the hood hangs from the collar like a pouch.
-        const low = lerp(1.392, 1.315, b), rest = Math.min(spine(low, [Math.sin(a), 0, Math.cos(a)], 0) - 0.004, 0.17), down = smooth(0.6, 1, t);
+        const low = lerp(1.392, 1.315, b), rest = Math.min(spine(low, [Math.sin(a), 0, Math.cos(a)], 0) - 0.004, lerp(0.09, 0.17, b)), down = smooth(0.6, 1, t);
         row.push([Math.sin(a) * lerp(r, rest, down) * 1.02, lerp(y, low, down), Math.cos(a) * lerp(r * lerp(0.98, 1.12, b), rest, down) + 0.004 * (1 - down)]);
       }
       rows.push(row);

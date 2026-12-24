@@ -221,6 +221,10 @@ function build(g: Gender): BodySet {
     const h = tops["hoodie"]!, at = new Map(h.corner.map((c, i) => [c.p, i]));
     h.tri.push(...plugs(surf(h).tri, 14).map((p) => at.get(p)!));
   }
+  { // The polo's band is cut in uneven steps: two straight lines instead.
+    const w = tops["polo"]!, low = Math.min(...w.at[0]!.filter((_, i) => i % 3 === 1 && Math.abs(w.at[0]![i - 1]!) < 0.19)) + 0.003;
+    for (const at of w.at) for (let i = 1; i < at.length; i += 3) { const y = at[i]!; if (y < low + 0.022) at[i] = low; else if (y < low + 0.047) at[i] = low + 0.028; }
+  }
   loosen(tops["hoodie"]!, 0.007, 2, 0.6, 0.8);
   if (!male) for (const t of ["polo", "longsleeve"]) loosen(tops[t]!, 0.002, 1, 0.6, 0.8);
 
@@ -239,10 +243,10 @@ function build(g: Gender): BodySet {
     return { ...w, kind: KIND.canvas };
   })();
   const skirt = cloth(`${X}/skirts01/clothes/toigo_skirt_with_lace_ruffle`, KIND.canvas, layerOf("plain"));
-  for (const at of skirt.at) for (let i = 0; i < at.length; i += 3) { at[i + 1] = Math.max(0.46, at[i + 1]!); const k = 1 - 0.16 * smooth(0.95, 0.75, at[i + 1]!); at[i]! *= k; at[i + 2]! *= k; }
+  for (const at of skirt.at) for (let i = 0; i < at.length; i += 3) { at[i + 1] = Math.max(0.46, at[i + 1]!); const k = 1 - 0.13 * smooth(0.95, 0.75, at[i + 1]!); at[i]! *= k; at[i + 2]! *= k; }
   // The skirt swings between the legs instead of clinging to each one.
   for (let i = 0; i < skirt.at[0]!.length / 3; i++) {
-    const x = skirt.at[0]![i * 3]!, y = skirt.at[0]![i * 3 + 1]!, w = smooth(0.9, 0.62, y) * 0.85, right = smooth(-0.13, 0.13, x);
+    const x = skirt.at[0]![i * 3]!, y = skirt.at[0]![i * 3 + 1]!, w = smooth(1.0, 0.8, y), right = smooth(-0.1, 0.1, x);
     packWeights([[jointIndex("body"), 1 - w], [jointIndex("legL"), w * (1 - right)], [jointIndex("legR"), w * right]], i, skirt.joints, skirt.weights);
   }
   const TUCK = Math.max(...skirt.at[0]!.filter((_, i) => i % 3 === 1)) - 0.015;
@@ -261,13 +265,17 @@ function build(g: Gender): BodySet {
   const shoes: Record<string, Work> = { sneakers, highTops, boots };
 
   const partOf = (w: { joints: Uint8Array }, p: number): string => BODY_JOINTS[w.joints[p * 4]!]!, SLEEVE = /^(arm|elbow|twist|wrist)/;
+  const noArms = (w: Work): Work => only(w, (...c) => c.every((k) => !SLEEVE.test(partOf(w, w.corner[k]!.p))));
+  const hipTri = base.faces.filter((f) => f.group === "body" && f.v.every((v) => /^(body|torso|leg)/.test(partOf(gw, v)))).flatMap((f) => (f.v.length > 3 ? [f.v[0]!, f.v[1]!, f.v[2]!, f.v[0]!, f.v[2]!, f.v[3]!] : f.v)), hips = (pos: Float64Array): Surf => ({ pos, tri: hipTri });
   // ---- layering: shirts outside trousers, trousers outside shoes
   for (let i = 0; i < bodies.length; i++) {
-    const shoeRays = Object.values(shoes).map((w) => new Caster(surf(w, i))), pn = near0(pants);
-    for (const r of shoeRays) pushOutside(surf(pants, i), pn, r, 0.006, (y) => y < 0.3);
+    const shoeRays = Object.values(shoes).map((w) => new Caster(surf(w, i)));
+    for (const r of shoeRays) pushOutside(surf(pants, i), r, 0.006, (y) => y < 0.3, legX);
     // Shirts are tucked into the skirt, so only trousers and shorts push them out. Sleeves next to the hip stay as they are.
     const legRays = [pants, shorts].map((w) => new Caster(surf(w, i)));
-    for (const t of Object.values(tops)) { const n = near0(t); for (const r of legRays) pushOutside(surf(t, i), n, r, 0.006, (y, p) => y < 1.06 && !SLEEVE.test(partOf(t, p))); }
+    for (const t of Object.values(tops)) for (const r of legRays) pushOutside(surf(t, i), r, 0.006, (y, p) => y < 1.06 && !SLEEVE.test(partOf(t, p)), () => 0);
+    pushOutside(surf(skirt, i), new Caster(hips(bodies[i]!)), 0.012, (y) => y < 1, () => 0);
+    for (const t of Object.values(tops)) pushOutside(surf(skirt, i), new Caster(surf(noArms(t), i)), 0.003, (y) => y > 0.95, () => 0);
   }
   // What each layer hides of the ones below.
   const hide: Record<string, Arrays> = {}, bodyWork = every((f) => f.group === "body", "skin", KIND.skin, male ? 0 : 1), bs = surf(bodyWork), bn = normals(bs);
@@ -285,7 +293,7 @@ function build(g: Gender): BodySet {
   const part = Array.from({ length: COUNT }, (_, i) => partOf(gw, i));
   for (const [name, w] of [...Object.entries(tops), ...Object.entries(bottoms), ...Object.entries(shoes)]) {
     const ray = new Caster(surf(w)), hit = covered(bs, bn, ray, name === "skirt" ? 0.012 : 0.09, 0.035);
-    for (let i = 0; i < hit.length; i++) if (avg[i * 3 + 1]! > 1.47 || !on[name]!.some((r) => r.test(part[i]!))) hit[i] = 0;
+    for (let i = 0; i < hit.length; i++) if (avg[i * 3 + 1]! > 1.47 || !on[name]!.some((r) => r.test(part[i]!))) hit[i] = 0; else if (/^(foot|toe)/.test(part[i]!) && avg[i * 3 + 1]! < 0.09) hit[i] = 1;
     masks[name] = triMask(bodyWork, hit);
   }
   // Underwear: whatever a shirt and shorts both hide is never in the file. The skirt gets a pair of shorts of its own from the same skin.
@@ -294,7 +302,7 @@ function build(g: Gender): BodySet {
     const p = [0, 1, 2].map((k) => bodyWork.corner[bodyWork.tri[t * 3 + k]!]!.p), y = p.map((i) => avg[i * 3 + 1]!);
     under[t] = Math.max(...y) < 1.0 && Math.min(...y) > 0.66 && p.every((i) => /^(body|torso|leg)/.test(part[i]!)) ? 1 : 0;
     const top = ["tee", "polo", "longsleeve", "hoodie"].every((n) => masks[n]![t]);
-    never[t] = top || (masks["pants"]![t] && masks["shorts"]![t]) ? 1 : 0;
+    never[t] = top || (masks["pants"]![t] && masks["shorts"]![t] && Math.min(...y) > 0.62) ? 1 : 0;
   }
   const slip = only(bodyWork, ((): ((a: number, b: number, c: number) => boolean) => { let t = 0; return () => under[t++] === 1; })());
   slip.kind = KIND.jersey; slip.layer = layerOf("plain");
@@ -311,8 +319,8 @@ function build(g: Gender): BodySet {
   };
   for (const [t, w] of Object.entries(tops)) {
     for (const [n, x] of Object.entries(bottoms)) if (n !== "skirt") over(t, w, n, x, 0.08, (y) => y > 0.7);
-    const s = surf(w), low = Uint8Array.from({ length: s.pos.length / 3 }, (_, i) => (s.pos[i * 3 + 1]! < TUCK && !SLEEVE.test(partOf(w, i)) ? 1 : 0));
-    hide["skirt"]![`hide_${t}`] = bytes(triMask(w, low));
+    const pos = w.at[0]!, low = (c: number): boolean => { const q = w.corner[c]!.p; return pos[q * 3 + 1]! < TUCK && !SLEEVE.test(partOf(w, q)); };
+    hide["skirt"]![`hide_${t}`] = bytes(Uint8Array.from({ length: w.tri.length / 3 }, (_, k) => ([0, 1, 2].every((j) => low(w.tri[k * 3 + j]!)) ? 1 : 0)));
   }
   for (const [t, w] of Object.entries(bottoms)) for (const [n, x] of Object.entries(shoes)) if (t === "pants") over(t, w, n, x, 0.08, (y) => y > 0.06);
 
@@ -388,7 +396,7 @@ function build(g: Gender): BodySet {
   const toIndex = (p: Piece): Piece => { const n = p.a["near"]; if (n) p.a["near"] = Uint16Array.from(n, (v) => index.get(v)!); return p; };
 
   add("slip", pack(slip));
-  for (const [n, w] of Object.entries(tops)) add(n, pack(hem(w, 0.003, 0.014), [0.25, 0.08], hide[n]));
+  for (const [n, w] of Object.entries(tops)) add(n, pack(n === "polo" ? w : hem(w, 0.003, 0.014), [0.25, 0.08], hide[n]));
   for (const [n, w] of Object.entries(bottoms)) add(n, pack(hem(w, 0.003, 0.014), [0.25, 0.08], hide[n]));
   for (const [n, w] of Object.entries(shoes)) add(n, pack(w, [0.25, 0.08], hide[n]));
 
@@ -417,11 +425,11 @@ function build(g: Gender): BodySet {
     const lids = head.filter((i) => Math.hypot(P(i)[0] - c[0]!, P(i)[1] - c[1]!) < 0.017 && P(i)[2] > c[2]!);
     // The whole ball moves as one, with the lids around it: every point takes the same body point.
     const mid = lids.reduce((m, i) => (Math.hypot(P(i)[0] - c[0]!, P(i)[1] - c[1]!) > 0.01 && P(i)[2] < P(m)[2] ? i : m), lids[0]!);
-    add(`eye${S2}`, toIndex(pack(w, [], { near: new Uint16Array(pts.length / 3).fill(mid) })));
+    add(`eye${S2}`, toIndex(pack(w, [0.2, 0.05], { near: new Uint16Array(pts.length / 3).fill(mid) })));
   }
   const quarter = (w: Work, qx: number, qy: number): Work => ({ ...w, corner: w.corner.map((c) => ({ ...c, u: (c.u + qx) / 2, v: (c.v + qy) / 2 })) });
   const faceSkin = head.filter((i) => P(i)[2] > eye[2] - 0.02);
-  for (const [i, n] of ["eyebrow001", "eyebrow009", "eyebrow002"].entries()) add(`brow${i}`, toIndex(onHead(quarter(cloth(`${SYS}/eyebrows/${n}`, KIND.hair, layerOf("brows"), () => "hair"), i % 2, i >> 1), [], faceSkin)));
+  for (const [i, n] of ["eyebrow001", "eyebrow009", "eyebrow002"].entries()) add(`brow${i}`, toIndex(onHead(quarter(cloth(`${SYS}/eyebrows/${n}`, KIND.hair, layerOf("brows"), () => "hair"), i % 2, i >> 1), [0.3, 0.1], faceSkin)));
   add("lashes", toIndex(onHead(quarter(cloth(`${SYS}/eyelashes/eyelashes01`, KIND.hair, layerOf("brows"), () => "dark"), 1, 1), [], faceSkin)));
 
   // ---- hair
@@ -441,11 +449,15 @@ function build(g: Gender): BodySet {
   }
 
   // ---- what we shape ourselves: hats, bags, scarf, headphones, locs, hood
-  const ctx = { gender: g, avg, bodies, head, bn, tops, bottoms, joints, eye, mouth, top, zMid, ear, scalp: new Map(headList.map((i, k) => [i, scalp[k]!])), bodyTri: bs.tri, layerOf };
+  const ctx = { gender: g, avg, bodies, head, bn, tops, bottoms, joints, eye, mouth, top, zMid, ear, scalp: new Map(headList.map((i, k) => [i, scalp[k]!])), bodyTri: bs.tri, layerOf, noArms, trunkTri: bodyWork.tri.map((c) => bodyWork.corner[c]!.p).filter((_, k, all) => [0, 1, 2].every((j) => !SLEEVE.test(partOf(gw, all[k - (k % 3) + j]!)))) };
   for (const [n, { work, hat, near: hang, lods }] of Object.entries(wearables(ctx))) {
     const p = hang ? toIndex(onHead(work, lods)) : pack(work, lods);
     if (hat) p.a["shell"] = hat;
     add(n, p);
+  }
+  { // A hoodie's pocket goes into the skirt with the rest of it.
+    const h = pieces["hood"]!, pos = h.a["pos"]!, src = h.a["src"]!, index = h.a["index"]!;
+    pieces["skirt"]!.a["hide_hood"] = bytes(Uint8Array.from({ length: index.length / 3 }, (_, t) => ([0, 1, 2].every((k) => pos[src[index[t * 3 + k]!]! * 3 + 1]! / UNIT < 1.12) ? 1 : 0)));
   }
   for (const [n, dir, file] of [["round", "toigo_round_glasses_leopard", ".obj"], ["square", "spamrakuen_tbm_glasses_frames_01", ".obj"]] as const) {
     const w = cloth(`${X}/glasses01/clothes/${dir}`, KIND.plastic, layerOf("plain"), () => "main", file);
