@@ -675,7 +675,7 @@ export class Menus implements System {
       const roster = buildRoster(you, this.host.others(), this.host.meId());
       const panels = view.querySelector(".u-map-panels") ?? view.querySelector(".u-map-side") ?? view;
       panels.append(roster);
-      const bots = this.host.admin ? el("div", "u-online u-admin-players", "", panels as HTMLElement) : null; // admins only: which names are real people
+      const bots = this.host.admin ? el("div", "u-online u-admin-players", "", view.querySelector<HTMLElement>(".u-map-left") ?? view) : null; // admins only, under the leaderboards: which names are real people
       if (bots) fillRealOrBot(bots, this.host.others());
       const live = setInterval(() => {
         const me = this.host.me();
