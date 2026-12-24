@@ -24,7 +24,7 @@ export function neutralArrays(scene: Scene): SurfaceArrays {
   return arrays(scene, 1, fill([128, 128, 128, 128]), fill([128, 128, 200, 255]));
 }
 
-async function pixels(url: string, size: number): Promise<Uint8ClampedArray> {
+export async function pixels(url: string, size: number): Promise<Uint8ClampedArray> {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   const image = await createImageBitmap(await r.blob()), canvas = new OffscreenCanvas(size, size), ctx = canvas.getContext("2d", { willReadFrequently: true })!;

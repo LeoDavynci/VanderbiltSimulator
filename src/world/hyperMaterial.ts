@@ -93,18 +93,24 @@ vec3 hyRoomLight = vec3(0.0);
 if (dot(normalW, viewDirectionW) < 0.0) normalW = -normalW;
 #endif
 #if defined(HY_LEAF) && defined(HY_CARDS)
-if (vBundleUv.z > 0.5) {
-  // Each leaf on a crown card tilts its own way, and the card as a whole bulges toward the viewer.
-  vec3 hyCt = normalize(cross(vec3(0.0, 1.0, 0.0), viewDirectionW)), hyCb = cross(viewDirectionW, hyCt);
-  vec2 hyBulge = (vBundleUv.xy - 0.5) * 1.3 + (hySpray.gb * 2.0 - 1.0) * 0.75;
-  normalW = normalize(normalW + hyCt * hyBulge.x + hyCb * hyBulge.y);
+vec3 hyLeafN = normalW;
+bool hyIsLeaf = vHyLeaf.z > 0.5;
+if (hyIsLeaf) {
+  // The card's own frame, then the slope of the single leaf on it. The crown's round normal keeps the tree in one piece.
+  vec3 hyPx = dFdx(vPositionW), hyPy = dFdy(vPositionW); vec2 hyUx = dFdx(vHyLeaf.xy), hyUy = dFdy(vHyLeaf.xy);
+  float hyTurn = sign(hyUx.x * hyUy.y - hyUx.y * hyUy.x);
+  vec3 hyCt = normalize((hyPx * hyUy.y - hyPy * hyUx.y) * hyTurn + 1e-9), hyCb = normalize((hyPx * hyUy.x - hyPy * hyUx.x) * hyTurn + 1e-9); // hyCb points up the twig: the photo's rows run down
+  hyLeafN = cross(hyCt, hyCb);
+  if (dot(hyLeafN, normalW) < 0.0) hyLeafN = -hyLeafN;
+  hyLeafN = normalize(hyLeafN + (hyCt * hySlope.x + hyCb * hySlope.y) * ${f(H.foliage.normal)});
+  normalW = normalize(mix(normalize(normalW), hyLeafN, 0.5));
+  baseColor.rgb = mix(vec3(dot(hySpray.rgb, vec3(0.3, 0.59, 0.11))), hySpray.rgb, 0.86) * vHyLeafTint;
+  hyAo = mix(0.22, 1.0, clamp(vHyLeaf.w * 1.25, 0.0, 1.0)); // deep in the crown little sky is left
 }
 #endif
 vec3 hyFace = normalW;
 #ifdef HY_BLADE
 baseColor.rgb = hyNatural(baseColor.rgb, 0.5) * hyLawn(vPositionW.xz);
-#elif defined(HY_LEAF)
-baseColor.rgb = hyNatural(baseColor.rgb, 0.12);
 #endif
 #ifdef HY_SCAN
 #ifdef HY_LEAF
@@ -133,6 +139,15 @@ if (vColor.a >= 0.99) // only the wood
   float hyPick = hyNoise(hyUv * 0.45 + 13.0);
   vec4 hyC4 = hyTile(hyColorMap, hyUv, hyLayer, hyPick, hyBlend[hyI], hyDx, hyDy);
   vec4 hyN4 = hyTile(hyNormalMap, hyUv, hyLayer, hyPick, hyBlend[hyI], hyDx, hyDy);
+  #ifdef HY_LEAF
+  // A trunk is round: fade between the two sideways projections where they meet.
+  vec3 hyT2 = abs(hyFace.x) > abs(hyFace.z) ? vec3(sign(hyFace.z), 0.0, 0.0) : vec3(0.0, 0.0, -sign(hyFace.x));
+  vec2 hyUv2 = vec2(dot(vPositionW, hyT2), -vPositionW.y) * hyS.x;
+  hyUv = vec2(hyUv.x, -vPositionW.y * hyS.x);
+  float hyMeet = 0.5 * smoothstep(0.55, 1.0, min(abs(hyFace.x), abs(hyFace.z)) / max(max(abs(hyFace.x), abs(hyFace.z)), 1e-4));
+  hyC4 = mix(texture(hyColorMap, vec3(hyUv, hyLayer)), texture(hyColorMap, vec3(hyUv2, hyLayer)), hyMeet);
+  hyN4 = mix(texture(hyNormalMap, vec3(hyUv, hyLayer)), texture(hyNormalMap, vec3(hyUv2, hyLayer)), hyMeet);
+  #endif
   float hyWall = 1.0;
   #ifdef HY_MASKED
   // facade.ts left a mark in alpha: 1 bare wall, 0.8 trim, 0.6 glass.
@@ -210,11 +225,23 @@ const lighting = `
   #ifdef HY_LEAF
   hyLeafy = step(vColor.a, 0.99);
   #endif
-  hySunIn = hySun.rgb * mix(${f(H.leaves.shadeLight)} * hyLeafy, 1.0, hySunVis); // a crown is never solid: some light always filters down
+  hySunIn = hySun.rgb * mix(${f(H.leaves.shade)} * hyLeafy * hyAo, 1.0, hySunVis); // a crown is never solid: some light always filters down
+  #if defined(HY_LEAF) && defined(HY_CARDS)
+  if (hyIsLeaf) {
+    // A leaf shows either the face the sun shines on, or the light that comes through from behind: warmer, greener and brighter than what it reflects.
+    float hyFlat2 = abs(dot(hyLeafN, Ld)), hySame = smoothstep(-0.12, 0.12, dot(hyLeafN, Ld) * dot(hyLeafN, V));
+    vec3 hyPass = pow(hyAlbedo, vec3(0.8)) * ${v3(H.leaves.through)};
+    hyOut += hySunIn * mix(hyPass, hyDiff, hySame) * mix(hyFlat2, 0.5, 0.35);
+    hyOut += hySunIn * hyPass * pow(max(dot(-V, Ld), 0.0), 5.0) * ${f(H.leaves.glare)} * (0.3 + 0.7 * hySunVis);
+  } else {
+  #endif
   float hyWrap = mix(lit, clamp((nl + 0.45) / 1.45, 0.0, 1.0), hyLeafy);
   float hyBack = pow(max(dot(V, -normalize(Ld + N * 0.35)), 0.0), 3.0) * 1.5 + 0.35 * max(-nl, 0.0);
   hyOut += hyDiff * hySunIn * hyWrap;
   hyOut += hyLeafy * hySunIn * hyBack * pow(hyAlbedo, vec3(0.8)) * vec3(1.15, 1.25, 0.42);
+  #if defined(HY_LEAF) && defined(HY_CARDS)
+  }
+  #endif
   #elif defined(HY_PERSON)
   // Skin and cloth: a soft edge between light and shade, redder where it falls off, and a rim when backlit.
   vec3 hyWrap3 = clamp((vec3(nl) + vec3(0.36, 0.2, 0.14)) / vec3(1.36, 1.2, 1.14), 0.0, 1.0);
@@ -229,7 +256,7 @@ const lighting = `
   vec3 hyGround = mix(${v3(L.ground)}, vec3(0.75), hySun.w) * (hySun.rgb * max(Ld.y, 0.0) * ${f(L.groundLit)} + hyUp);
   vec3 hyAmb = mix(hyGround, hySky(normalize(N + vec3(0.0, 0.35, 0.0)), 5.5), smoothstep(-0.9, 0.55, N.y)) * hyEnvLevel.x;
   #if defined(HY_LEAF)
-  hyAmb = mix(hyAmb, hyUp * hyEnvLevel.x, 0.35) * 2.0; // the crown's sprays also light each other
+  hyAmb = mix(hyAmb, hyUp * hyEnvLevel.x, 0.35) * 1.6; // the crown's sprays also light each other
   #endif
   vec3 R = reflect(-V, N);
   float hyLod = 7.0 * sqrt(rough) * min(1.0, 0.35 + rough);
