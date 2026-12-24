@@ -102,7 +102,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   el("div", "u-lbl u-map-title", "Campus map", key);
   const legend = el("div", "u-map-legend", "", key);
   for (const [cls, label] of LEGEND) { const it = el("span", "u-lg", "", legend); el("i", `u-lg-i ${cls}`, "", it); it.append(label); }
-  for (const [color, label] of [[CONFIG.race.color, "Speed run"], [CONFIG.quest.color, "Quest"], [U.sportColors.fieldGoal, "Field goals"], [U.sportColors.discGolf, "Disc golf"], [U.sportColors.basketball, "Basketball"], [U.sportColors.dash, "Track dash"]] as const) {
+  for (const [color, label] of [[CONFIG.race.color, "Speed run"], [CONFIG.quest.color, "Quest"], [U.sportColors.fieldGoal, "Field goals"], [U.sportColors.discGolf, "Disc golf"], [U.sportColors.basketball, "Basketball"], [U.sportColors.dash, "Track dash"], [U.sportColors.volleyball, "Volleyball"], [U.sportColors.frisbee, "Frisbee catch"], [U.sportColors.spikeball, "Spikeball"]] as const) {
     const it = el("span", "u-lg", "", legend); const dot = el("i", "u-lg-i ring", "", it); dot.style.borderColor = color; if (label === "Quest") dot.style.borderRadius = "0"; it.append(label);
   }
   const place = el("div", "u-map-place", "", wrap), placeName = el("div", "u-map-name", "", place), placeSub = el("div", "u-map-sub", "", place);

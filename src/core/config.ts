@@ -2093,6 +2093,15 @@ export const CONFIG = {
       // lead m past the ball, over the net. pitchShare: how much of the way up to the ball it tilts, so the ring on the grass stays in view. serveSec: turning to the net to serve. aimInside: hits nobody aimed stay this far in.
       cam: { rate: 4.5, holdSec: 0.8, blendSec: 0.4, lead: 3, leadFar: 5, pitchShare: 0.6, pitchMin: -0.25, pitchMax: 0.3, pitchRest: -0.08, serveSec: 1.2, aimInside: 0.8 } },
   },
+  // Where volleyball, frisbee catch and spikeball are walked up to: a ring in the world and on the maps, on open ground checked by tests/unit/lawn-venues.test.ts.
+  sportSpots: {
+    showM: 250, // the rings are drawn this near
+    volleyball: { x: -84, z: -117, ring: { color: [1, 1, 1], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } }, // south end of Alumni Lawn
+    // Frisbee catch with whoever is around.
+    frisbee: { x: -150, z: -20, ring: { color: [0.36, 0.48, 1], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } }, // open grass north west of Alumni Lawn
+    // Roundnet.
+    spikeball: { x: -102, z: -108, ring: { color: [1, 0.31, 0.85], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } }, // south end of Alumni Lawn
+  },
   // Tag (src/systems/tag.ts). outSec: seconds you may be outside the ring before you are out of the game. color marks the other players in the world and on the maps; markers grow past markerScaleM meters away. The wall follows the ground in `segments` steps.
   tag: { inviteKey: "KeyO", yesKey: "KeyY", noKey: "KeyN", quitKey: "KeyL", inviteRange: 3, radiusM: 40, outSec: 5, segments: 96, wallM: 1.2, wallAlpha: 0.35, markerLiftM: 2.5, markerScaleM: 15, highlightAlpha: 0.35, color: "#ff3326" },
   race: {
@@ -2473,7 +2482,7 @@ export const CONFIG = {
     discoverBanner: { inSec: 0.8, holdSec: 2.6, outSec: 1.2 }, // a newly found place's name fades in at the top center, holds, then fades out
     sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
     minimapPx: 160, minimapRadiusM: 90, minimapMobileSec: 0.1, mapZoomMax: 14, mapLabelZoom: 3.6, mapNamesBarM: 50, // building names show once the scale bar reads this or less
-    sportColors: { fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73" }, // sport rings on the maps; speed runs use race.color
+    sportColors: { fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73", volleyball: "#ffffff", frisbee: "#5b7aff", spikeball: "#ff4fd8" }, // sport rings on the maps; speed runs use race.color
      mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, mobile redraw interval, full map resolution, how close counts as "at" a place
     // HUD minimap: size multiplier (the view grows with it, so meters per pixel do not change), corner radius as a share of the half size (1 is a circle, 0 a square), zoom limits and the factor per key press (1 shows the base radius)
     minimapScale: 1.3, minimapCorner: 0.2, minimapZoom: { min: 0.5, max: 3, step: 1.25 },

@@ -50,6 +50,19 @@ describe("the lawns", () => {
   });
 });
 
+describe("the sport rings", () => {
+  const { volleyball, frisbee, spikeball } = CONFIG.sportSpots, spots = [["volleyball", volleyball, V.length + 4], ["frisbee", frisbee, 13], ["spikeball", spikeball, 11]] as const;
+  it.each(spots)("%s has open grass, clear of the other games", (_, s, size) => {
+    expect(inTheWay([s.x, s.z, 0], size, size)).toEqual([]);
+    const taken = [
+      ...VENUES.flatMap((v) => [["court", v.court] as const, ...SIDE_KINDS.flatMap((k) => (v[k] ? [[k, v[k]] as const] : []))]).map(([k, at]) => ({ x: at[0], z: at[1], r: G.clear[k] })),
+      ...CONFIG.discGolf.venues.map((d) => ({ x: d.x, z: d.z, r: CONFIG.discGolf.ringR })),
+      ...spots.filter((q) => q[1] !== s).map((q) => ({ x: q[1].x, z: q[1].z, r: 10 })),
+    ];
+    for (const t of taken) expect(Math.hypot(t.x - s.x, t.z - s.z)).toBeGreaterThan(t.r + s.ring.radius);
+  });
+});
+
 describe("picking", () => {
   it("never crowds a lawn: one of each other game, no more beside the court than fit, one to any other lawn", () => {
     for (const venue of VENUES) for (let seed = 1; seed <= 12; seed++) {
