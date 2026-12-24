@@ -1,3 +1,4 @@
+import { normalOf } from "./proceduralNormals";
 import { COMMONS_FITTED } from "../../shared/commonsWalks";
 import { COURT_WALKS, COURT_BENCHES } from "../../shared/warrenCourtFit";
 import { dropCpuCopy, isLite } from "../core/gpuMemory";
@@ -263,9 +264,10 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   // Distant terrain in these chunks must use the same triangles as the pavement.
   for (const key of ground.keys()) terrain?.keepFullDetail(key);
   const grassClearance = surfaceClearance(ground, grassReach);
-  const pathMaterial = (name: string, texture: StandardMaterial["diffuseTexture"]): StandardMaterial => {
+  const pathMaterial = (name: string, texture: ReturnType<typeof speckleTexture>): StandardMaterial => {
     const material = new StandardMaterial(name, scene);
     material.diffuseTexture = texture;
+    material.bumpTexture = normalOf(texture);
     material.diffuseColor = Color3.White();
     material.specularColor = Color3.Black();
     // Polygon offset keeps thin pavement layers visible over the terrain at distance.

@@ -4,6 +4,7 @@ import type { System } from "../core/game";
 import { sharedTotalHours } from "../net/clock";
 import { hash01, scheduleKind, stepSnowCover, stepWeights, stepWet, targetWeights, type WeatherKind, weatherEffects, type Weights } from "../world/weatherMath";
 import { DETAIL_SNOW, isGroundSnowMaterial, GROUND_SNOW, LEAF_SNOW, ROOF_SNOW, SnowPlugin, type SnowLook, type SnowState } from "../world/snowPlugin";
+import { wetSurfaceResponse } from "./realismMath";
 import type { Lighting } from "./lighting";
 
 const W = CONFIG.weather, R = W.rain, N = W.snow;
@@ -25,6 +26,8 @@ export class Weather implements System {
   private wet = 0;
   private cover = 0; // snow lying on the ground, 0..1
   private t = 0;
+  private readonly pavement = new Set<StandardMaterial>();
+  private materialCount = -1;
   private terrain: StandardMaterial | null = null;
   private snowState: SnowState = { cover: 0, light: 1 }; // shared with every SnowPlugin
   private snowy = new Set<string>(); // names of materials that already carry the plugin
@@ -105,8 +108,23 @@ export class Weather implements System {
 
   private dampTerrain(): void {
     this.terrain ??= this.scene.getMaterialByName("terrainMat") as StandardMaterial | null; // streams in after this system is created
-    const d = 1 - this.wet * W.wetDarken;
-    this.terrain?.diffuseColor.set(d, d, d);
+    const realistic = this.lighting.realistic;
+    if (realistic && this.materialCount !== this.scene.materials.length) {
+      this.materialCount = this.scene.materials.length;
+      this.pavement.clear();
+      for (const m of this.scene.materials) {
+        if (/^(paths|brickPaths|promenadePaths|aggregatePaths)$/.test(m.name) && m instanceof StandardMaterial) this.pavement.add(m);
+      }
+    }
+    const { diffuse, specular, power } = wetSurfaceResponse(this.wet, realistic);
+    this.terrain?.diffuseColor.setAll(diffuse);
+    this.terrain?.specularColor.setAll(specular * CONFIG.realism.textures.grassSheen);
+    if (this.terrain) this.terrain.specularPower = power;
+    for (const m of this.pavement) {
+      m.diffuseColor.setAll(realistic ? diffuse : 1);
+      m.specularColor.setAll(specular);
+      m.specularPower = power;
+    }
     this.snowState.cover = this.cover;
     this.snowState.light = 0.3 + 0.7 * Math.min(1, this.lighting.sun.intensity / 0.6); // snow reads bright by day, grey at night
     if (this.cover > 0.001 && this.scene.materials.length !== this.seen) { // attach SnowPlugin lazily once snow appears, cutting shader cost on clear days
