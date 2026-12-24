@@ -1,7 +1,7 @@
 // OSM ways -> public/world/paths.json (local meters). Run: npm run build:paths
 import { COMMONS_WALKS, COMMONS_WALK_WIDTH } from "../../shared/commonsWalks";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { toLocal } from "../../shared/coords";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chunkName, chunkOf, toLocal } from "../../shared/coords";
 import { CONFIG } from "../../src/core/config";
 import { fitGreekRow } from "./greekRowPaths";
 import { PARK_PATHS, RETIRED_PATHS } from "../../shared/centennialPark";
@@ -11,7 +11,7 @@ export type PathKind = "road" | "sidewalk" | "steps" | "lawn" | "plaza" | "water
 export interface PathOut { id: string; kind: PathKind; width: number; points: [number, number][]; holes?: [number, number][][]; area?: true; pavers?: true }
 interface OsmWay { type: string; id: number; tags?: Record<string, string>; geometry?: { lat: number; lon: number }[]; members?: { role?: string; geometry?: { lat: number; lon: number }[] }[] }
 
-const ROADS = new Set(["motorway", "trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "living_street", "service"]);
+const ROADS = new Set(["motorway", "trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "living_street", "service", "primary_link", "secondary_link"]);
 const WALKS = new Set(["footway", "path", "pedestrian", "cycleway", "track"]);
 const LAWN = new Set(["park", "garden", "dog_park"]);
 const LAWN_LANDUSE = new Set(["grass", "recreation_ground", "meadow"]);
@@ -89,9 +89,22 @@ export function osmToPaths(els: OsmWay[]): PathOut[] {
   return retraceCommons(out);
 }
 
+/** Streets the campus download left out, from the wider road download: every named or numbered street with ground under it, cut a step past the edge of the ground.
+ * Parking lanes and driveways are left out, since fitted landscaping stands on some of them. */
+export function missingStreets(roads: OsmWay[], have: ReadonlySet<string>, onGround: (x: number, z: number) => boolean): PathOut[] {
+  const streets = roads.filter((e) => e.tags?.highway && e.tags.highway !== "service" && !have.has(`way/${e.id}`));
+  return osmToPaths(streets).filter((p) => p.kind === "road").flatMap((p) => {
+    const on = p.points.map(([x, z]) => onGround(x, z)), first = on.indexOf(true);
+    return first < 0 ? [] : [{ ...p, points: p.points.slice(Math.max(0, first - 1), on.lastIndexOf(true) + 2) }];
+  });
+}
+
 if (process.argv[1]?.endsWith("paths.ts")) {
   const els = JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements as OsmWay[];
-  const paths = [...osmToPaths(els), ...PARK_PATHS.map((p) => ({ ...p, points: p.points.map(([x, z]): [number, number] => [+x.toFixed(2), +z.toFixed(2)]) }))];
+  if (!existsSync("data/roads/osm.json")) throw new Error("No road data yet, run npm run data:roads"); // without it the map would lose streets
+  const roads = JSON.parse(readFileSync("data/roads/osm.json", "utf8")).elements as OsmWay[], mapped = osmToPaths(els);
+  const streets = missingStreets(roads, new Set(mapped.map((p) => p.id)), (x, z) => existsSync(`public/world/${chunkName(chunkOf({ x, z }))}.terrain.bin`));
+  const paths = [...mapped, ...streets, ...PARK_PATHS.map((p) => ({ ...p, points: p.points.map(([x, z]): [number, number] => [+x.toFixed(2), +z.toFixed(2)]) }))];
   mkdirSync("public/world", { recursive: true });
   writeFileSync("public/world/paths.json", JSON.stringify(paths));
   const counts: Record<string, number> = {};
