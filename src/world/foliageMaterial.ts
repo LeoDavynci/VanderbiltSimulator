@@ -69,22 +69,10 @@ class WindPlugin extends MaterialPluginBase {
           const float bayer4[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);`,
         CUSTOM_FRAGMENT_MAIN_BEGIN: `
           float bundleTone = 1.0;
-          #ifdef HYPER
-          vec4 hySpray = vec4(1.0, 0.5, 0.5, 1.0); // the shader in hyperMaterial.ts reads the leaf's slope from it
-          #endif
           if (vBundleUv.z > 0.5) {
-            
-            #ifdef HYPER
-            vec2 tileUv = vBundleUv.xy * 0.998 + 0.001;
-            #else
             vec2 tileUv = (vBundleUv.xy * ${(A.tileSize - 1).toFixed(1)} + 0.5) / ${A.tileSize.toFixed(1)};
-            #endif
             vec2 atlasUv = vec2((tileUv.x + vBundleUv.z - 1.0) / ${A.variants.toFixed(1)}, tileUv.y);
             vec4 bundle = texture2D(bundleMap, atlasUv);
-            #ifdef HYPER
-            hySpray = bundle;
-            bundle.a *= 1.0 + 0.3 * max(0.0, 0.5 * log2(dot(dFdx(vBundleUv.xy), dFdx(vBundleUv.xy)) * 1048576.0)); // smaller copies of the texture fade out, keep the crown as full as it is up close
-            #endif
             if (bundle.a < ${A.alphaCut.toFixed(2)}) discard;
             bundleTone = bundle.r;
           }
@@ -123,13 +111,11 @@ class WindPlugin extends MaterialPluginBase {
             baseColor.rgb *= mix(${P.grainShade[0].toFixed(2)}, ${P.grainShade[1].toFixed(2)}, fleck);
           }`,
         CUSTOM_FRAGMENT_BEFORE_FOG: `
-          #ifndef HYPER
           if (vColor.a < 0.99) {
             float incident = dot(diffuseBase, vec3(0.2126, 0.7152, 0.0722));
             float sunlit = smoothstep(${K.lightingBlend[0].toFixed(2)}, ${K.lightingBlend[1].toFixed(2)}, incident);
             color.rgb *= mix(${glslVec3(K.shadeFilter)}, ${glslVec3(K.sunFilter)}, sunlit);
-          }
-          #endif`,
+          }`,
       };
     }
     if (shaderType !== "vertex") return null;
@@ -202,14 +188,14 @@ class WindPlugin extends MaterialPluginBase {
 }
 
 /** Tree material: leaf speckle texture plus wind sway. Advance with setTime. Shadow casters do not sway (the shadow pass uses its own shader). */
-export function createFoliageMaterial(scene: Scene, name: string, nearShrink = true, simpleFoliage = false, hyperLeaves?: RawTexture): { mat: StandardMaterial; setTime: (t: number) => void } {
+export function createFoliageMaterial(scene: Scene, name: string, nearShrink = true, simpleFoliage = false): { mat: StandardMaterial; setTime: (t: number) => void } {
   const mat = new StandardMaterial(name, scene);
   mat.specularColor.set(0, 0, 0);
   mat.backFaceCulling = false; // leaf cards are flat and seen from both sides
   const tex = RawTexture.CreateRGBATexture(leafTextureData(F.texSize, F.texSeed), F.texSize, F.texSize, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
   tex.uScale = tex.vScale = F.uvScale;
   mat.diffuseTexture = tex;
-  const bundleMap = hyperLeaves ?? RawTexture.CreateRGBATexture(bundleAtlasData(), A.tileSize * A.variants, A.tileSize, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
+  const bundleMap = RawTexture.CreateRGBATexture(bundleAtlasData(), A.tileSize * A.variants, A.tileSize, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
   bundleMap.name = "foliageBundles";
   bundleMap.wrapU = bundleMap.wrapV = Texture.WRAP_ADDRESSMODE;
   bundleMap.gammaSpace = false;

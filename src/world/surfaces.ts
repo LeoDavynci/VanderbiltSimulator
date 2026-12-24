@@ -14,7 +14,7 @@ const BY_NAME: readonly (readonly [RegExp, SurfaceName])[] = [
   [/brick|clinker/i, "brick"],
   [/slate|shingle|mansard|hip|spire/i, "slate"],
   [/copper|verdigris|metal|tin\b|tin$|bronze|iron|steel|silver|aluminium|mullion|frame|rail|pole|grate|gold|ridge|lamp/i, "metal"],
-  [/turf|lawn|grass|sedge|plant|ivy|hedge|green$/i, "grass"],
+  [/turf|lawn|grass|sedge|plant(?!Maroon|Pink|Rust)|ivy|hedge|^green$/i, "grass"],
   [/mulch|soil|dirt|bed$|clay/i, "soil"],
   [/straw|litter|leaf/i, "litter"],
   [/gravel|sand|rust$|olive$/i, "gravel"],

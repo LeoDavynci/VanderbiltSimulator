@@ -12,6 +12,8 @@ import { animateSquirrel, newSquirrelAnim, SQUIRREL_PARTS, writeSquirrelParts } 
 import { startFeed, stepFeed, type Feed } from "../props/squirrelFeed";
 import { makeGroundTest } from "../props/streetProps";
 import { drawnTrees, leafColor, treeTrunks } from "../world/trees";
+import { treeModels } from "../world/hyperTrees";
+import { isHyper } from "../world/hyperMaterial";
 import { SQUIRREL_BUILDS, squirrelInstanceMesh, squirrelParts } from "../world/squirrelMesh";
 import { skyState } from "../world/sky";
 import { buildAmbientMeshes } from "../world/ambientMeshes";
@@ -234,7 +236,7 @@ export async function loadAmbientLife(
   } catch { /* no buildings: nothing to keep squirrels out of */ }
   try { roads = await worldJson("paths.json"); } catch { /* the trees ignore them too */ }
   // The same list the renderer draws, or squirrels run up trees that are not there. Shrubs are planted as short trees.
-  const drawn = trees.length ? drawnTrees(trees, buildings, roads) : [], trunks = treeTrunks(drawn, heightAt), size = CONFIG.trees.sizeMul;
+  const drawn = trees.length ? drawnTrees(trees, buildings, roads) : [], trunks = treeTrunks(drawn, heightAt, isHyper(scene) ? await treeModels() : undefined), size = CONFIG.trees.sizeMul;
   const life = new AmbientLife(scene, drawn.filter((t) => t.height >= 3)
     .map((t) => ({ ...t, color: leafColor(t), height: t.height * size, crownRadius: t.crownRadius * size, trunk: trunks.get(t) })), heightAt, player, hour);
   life.setBuildings(makeGroundTest(buildings.map((b) => b.footprint), [], 0).inBuilding);

@@ -89,6 +89,7 @@ export const CONFIG = {
     diameter: 0.07, spacing: 0.29, trunkSpacing: 0.8, spacingJitter: 0.4, minHeight: 1.5, tipFraction: 0.95,
     distanceSize: { near: 22, far: 145, maxScale: 2.8 },
     canopy: { density: 7, reach: [0.72, 0.98] as const, height: [-0.85, 0.65] as const },
+    realBunch: 0.03, // Hyper trees: bulbs hang this near a bunch of leaves, in crown radii
   },
   lighting: { shadowMapSize: 2048, shadowHalfExtent: 100, sunDistance: 300, shadowBias: 0.002, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1, applyIntervalSec: 0.25, applyTurnDot: 0.995 }, // fog start and end are fractions of the stream radius
   peabodyBridge: {
@@ -754,8 +755,41 @@ export const CONFIG = {
     light: { sun: 3, sky: 1.5, ground: [0.2, 0.22, 0.12] as const, groundLit: 0.34, moon: 4, lamps: 1.15, glow: 3.2, leak: 0.35, room: 1.5, polish: 1.6 },
     // Clear air scatters blue (rayleigh), haze scatters white and toward the sun (mie, mieG), ozone absorbs orange. Per meter at sea level. sun: how bright it is above the air.
     sky: { rayleigh: [5.8e-6, 13.5e-6, 33.1e-6] as const, mie: 7e-6, mieG: 0.78, ozone: [0.65e-6, 1.88e-6, 0.085e-6] as const, sun: 15, manyBounce: 0.022, night: 4, cloudSun: 1.7, cloudShade: 0.75, disc: 60, clouds: { steps: 28, detail: 0.16 } },
-    // Crown cards: how many leaves fill the middle, twigs and leaves per twig, and leaf length (least, extra) as a share of the card. cardAspect: unit tree height over crown radius, for the shadow cards.
-    leaves: { tileSize: 1024, seed: 77, inner: 130, twigs: 13, perTwig: 13, length: [0.12, 0.08] as const, cardAspect: 0.4, shadeLight: 0.4 },
+    // Sun through leaves. shade: how much light still filters down to a leaf the shadow map calls dark. through: what a leaf lets pass against what it reflects, per color. glare: extra when you look toward the sun through it.
+    leaves: { shade: 0.3, through: [1.5, 1.45, 0.4] as const, glare: 1.6 },
+    // Weather and wear on buildings, read from Street View. brickShort: the scan's bricks over a real one's length. mortar sRGB. block: a piece of limestone in meters. ground: a terrain height map of `span` meters around the camera.
+    walls: { brickShort: 1.15, mortar: [0.66, 0.59, 0.5] as const, block: [0.62, 0.31] as const, streak: 0.3, wavy: 0.03, ground: { span: 420, size: 256, move: 60, rows: 12 } },
+    // Trees (src/world/hyperTrees.ts) from Poly Haven models (CC0, made light by tools/build/treeModels.ts), one per crown shape of trees.shapes. Levels: near, middle, far.
+    trees: {
+      models: {
+        round: { asset: "tree_small_02", node: "tree_small_02_LOD0", foliage: "leaves" }, tall: { asset: "fir_tree_01", node: "fir_tree_01_a_LOD0", foliage: "twig" }, small: { asset: "searsia_burchellii", node: "searsia_burchellii_medium_LOD0", foliage: "leaves" },
+        broad: { asset: "jacaranda_tree", node: "jacaranda_tree_LOD0", foliage: "leaves" }, dense: { asset: "fir_sapling_medium", node: "fir_sapling_medium_a_LOD0", foliage: "twigs" }, shrub: { asset: "othonna_cerarioides", node: "othonna_cerarioides_a", foliage: "leaves" },
+      },
+      forShape: ["round", "tall", "small", "broad", "dense"] as const,
+      woodTriangles: [9000, 1400, 160] as const, sprays: [4400, 1500, 300] as const, // per level
+      // half: half the length of a spray in meters on a tree with crown radius `at`; it grows with the radius to this power. clear: sprays this close to the camera shrink away. cast: share of the sprays that throw a shadow, sized for a crown radius of castAt.
+      spray: { half: 0.3, at: 4.5, power: 0.25, clear: [0.7, 1.6] as const, flutter: 0.03, farShrink: 0.92, cast: 0.5, castAt: 8 },
+      lodFar: [60, 190, 760] as const, shrubFar: [40, 170] as const, leastFull: 0.45, bark: [0.31, 0.285, 0.25] as const, shrubBark: [0.3, 0.24, 0.18] as const, solidTexel: [0.965, 0.402] as const,
+      genusLeaf: {
+        Quercus: "oak", Acer: "maple", Platanus: "maple", Liquidambar: "maple", Liriodendron: "maple", Magnolia: "magnolia", Ilex: "magnolia", Nyssa: "magnolia", Cercis: "heart", Tilia: "heart", Catalpa: "heart", Cornus: "heart", Pyrus: "heart",
+      },
+    },
+    // Leaf sprays and grass blades put together from photo scans of single leaves (ambientCG, CC0) by tools/build/leafSprays.ts, one texture layer each, in this order.
+    // stem: which way the stalk points in the scan. mean: the average color it is brought to (sRGB), the scans are lit very differently. long: leaf length as a share of the spray. skip: scan parts that are not single leaves.
+    foliage: {
+      size: 1024, normal: 0.7,
+      leaves: {
+        oak: { scan: "LeafSet016", stem: "down", mean: [0.33, 0.42, 0.17], long: 0.21 },
+        maple: { scan: "LeafSet010", stem: "down", mean: [0.34, 0.46, 0.15], long: 0.23 },
+        beech: { scan: "LeafSet024", stem: "down", mean: [0.31, 0.43, 0.17], long: 0.18 },
+        heart: { scan: "LeafSet004", stem: "down", mean: [0.33, 0.46, 0.18], long: 0.2 },
+        magnolia: { scan: "LeafSet022", stem: "down", mean: [0.21, 0.31, 0.13], long: 0.27 },
+        yellow: { scan: "LeafSet007", stem: "left", mean: [0.76, 0.58, 0.1], long: 0.19 },
+        orange: { scan: "LeafSet028", stem: "left", mean: [0.66, 0.32, 0.08], long: 0.22 },
+        red: { scan: "LeafSet015", stem: "down", mean: [0.5, 0.17, 0.12], long: 0.2, skip: 0.1 },
+      },
+      blades: { scan: "Foliage001", columns: 8 },
+    },
     // Water (src/world/water.ts). Wave heights as slopes, meters otherwise. soak: how fast each color dies in the water. A pond's level lies above levelShare of its bed plus levelLift.
     water: {
       poolWave: 0.05, lakeWave: 0.09, poolDepth: 1.5, poolLift: 0.03, lakeDepth: 2.4, tile: 0.15, tileColor: [0.2, 0.42, 0.5] as const, grout: [0.5, 0.6, 0.62] as const, band: [0.03, 0.12, 0.25] as const, mud: [0.16, 0.13, 0.08] as const,
@@ -764,9 +798,8 @@ export const CONFIG = {
     },
     // Sun shafts: haze is the share of light scattered per meter, lowHaze is added as the sun nears the horizon (below lowSun, sine of its height), forward how strongly it scatters ahead.
     shafts: { steps: 40, reach: 110, haze: 0.01, lowHaze: 0.03, lowSun: 0.5, forward: 0.62, mistHeight: 25, mirrorSteps: 48, mirrorGrow: 1.12 },
-    treeLodFar: [200, 700, 760] as const,
     // Overrides for `grass`: a lawn of fine blades around the camera in place of a few broad tufts.
-    grass: { cell: 6, spacing: 0.27, minGap: 0.17, keep: 0.95, radiusCells: 5, max: 42000, height: 0.075, width: 0.0085, lean: 0.06, frameBudgetMs: 10, cellsPerFrame: 4, taperNear: 12, taperFar: 34, denseDist: 8, denseOffset: 0.14, spotRadius: 0.02, spotAlpha: 0.02, tipShades: [0.86, 1.02, 1.12],
+    grass: { cell: 6, spacing: 0.27, minGap: 0.17, keep: 0.95, radiusCells: 7, max: 64000, height: 0.085, width: 0.0085, lean: 0.06, frameBudgetMs: 10, cellsPerFrame: 4, taperNear: 14, taperFar: 44, denseDist: 9, denseOffset: 0.14, spotRadius: 0.02, spotAlpha: 0.02, tipShades: [0.86, 1.02, 1.12],
       variants: [{ blades: 34, spread: 0.2, lean: 0.8, height: 0.9 }, { blades: 40, spread: 0.24, lean: 1.3, height: 0.8 }, { blades: 28, spread: 0.17, lean: 1.5, height: 1.15 }, { blades: 36, spread: 0.22, lean: 1, height: 0.7 }] },
     bodySmoothCos: 0.45, // faces of a body that meet flatter than this blend into one round surface
     fog: { clearEnd: [150, 340], startMul: [0.3, 0.6], power: [1.1, 2.2] }, // haze builds from startMul of the fog start, slowly at first. Each pair: thick fog, clear air, told apart by where the fog ends
@@ -776,7 +809,7 @@ export const CONFIG = {
     scans: {
       plaster: { scan: "white_stucco", size: 2, relief: 0.5, rough: 0.05, mix: 0.7, blend: true },
       brick: { scan: "red_brick", size: 1.4, relief: 1.25, rough: 0.05, mix: 1, blend: false },
-      ashlar: { scan: "rustic_stone_wall", size: 2.6, relief: 1, rough: 0, mix: 0.85, blend: false },
+      ashlar: { scan: "rustic_stone_wall", size: 3.8, relief: 1, rough: 0, mix: 0.45, blend: false },
       stone: { scan: "granular_concrete", size: 1.7, relief: 0.8, rough: 0, mix: 1, blend: true },
       slate: { scan: "grey_roof_tiles_02", size: 2.4, relief: 1.1, rough: -0.08, mix: 0.9, blend: false },
       concrete: { scan: "brushed_concrete", size: 2.5, relief: 0.8, rough: 0, mix: 0.9, blend: true },
@@ -2089,6 +2122,7 @@ export const CONFIG = {
     shrinkEdgeRadius: 0.32, // maximum projected radius for foliage kept by the edge fade
     staticLeafAlpha: 0.98, // reserved vertex marker above billboard radii and below the bark threshold
     proxyLeafAlpha: 0.985, // marker for the distant crown's leaf-shaped fringe
+    shrubGreen: [0.2, 0.47, 0.17] as const, // the middle of the shrub tints, which Hyper turns into a tint of real leaves
     windAmp: 0.02, windSpeed: 1.6, windStart: 0.4, windFull: 1.0, // sway as a fraction of tree height, rad/s, local height (0..1) where bending starts and peaks
     charShadeLow: 0.58, charShadeHigh: 1.12, // baked shade on people: facing back to facing front
     charShadeSide: 0.16, // extra on the +x side, taken from the other, so the two sides differ

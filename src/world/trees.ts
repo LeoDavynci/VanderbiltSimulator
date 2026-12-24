@@ -18,7 +18,8 @@ import { fitCrowns, keepOutWalls } from "../props/treeWalls";
 import type { Colliders } from "../props/colliders";
 import { inPlayZone } from "../../shared/playZone";
 import { createFoliageMaterial } from "./foliageMaterial";
-import { leafCaster, leafTexture } from "./hyperLeaves";
+import { leafMaps, leafMaterial, leafShadowMaterial } from "./hyperLeaves";
+import { leafColors, treeCaster, treeGeometry, treeMesh, treeModels } from "./hyperTrees";
 import { isHyper } from "./hyperMaterial";
 import { terrainSurfaceAt } from "./buildingFacadeGrade";
 import { along, makeTrunk, type P3, treeWood, type TreeWood, type Trunk, trunkRings } from "./treeWood";
@@ -537,10 +538,10 @@ export function treeGroups<T extends TreeRecord>(trees: readonly T[]): { list: T
 }
 
 /** Pure: the bark of every tree of a drawnTrees list as its detailed mesh draws it, for things that climb. */
-export function treeTrunks<T extends TreeRecord>(trees: readonly T[], heightAt?: HeightAt): Map<T, Trunk> {
+export function treeTrunks<T extends TreeRecord>(trees: readonly T[], heightAt?: HeightAt, models?: Awaited<ReturnType<typeof treeModels>>): Map<T, Trunk> {
   const out = new Map<T, Trunk>();
   for (const { list, variant, shape, tag } of treeGroups(trees)) {
-    const { wood, raw } = treeForm(tag, shape), { path, d } = woodPaths(wood, DETAIL_WOOD_POINTS)[0]!;
+    const { wood, raw } = treeForm(tag, shape), { path, d } = models ? modelTrunk(models, shape) : woodPaths(wood, DETAIL_WOOD_POINTS)[0]!;
     const rings = trunkRings(path, d, DETAIL_WOOD_SIDES[0]), { matrices } = treeInstances(list, heightAt, "broad", variant);
     const leafy = wood.lobes.some(([x, y, z, r, hh]) => Math.hypot(x - wood.top[0], z - wood.top[2]) < r && y - hh < raw.trunkH * 0.9);
     list.forEach((t, i) => out.set(t, makeTrunk(matrices.subarray(i * 16, i * 16 + 16), path, rings, leafy)));
@@ -548,9 +549,22 @@ export function treeTrunks<T extends TreeRecord>(trees: readonly T[], heightAt?:
   return out;
 }
 
+/** Pure: how wide and high a crown shape reaches in unit-tree space, so a real tree fills the same place. */
+function shapeSize(shape: number): { wide: number; high: number } {
+  const T = CONFIG.trees, { lobes } = T.shapes[shape]!;
+  return { wide: Math.max(...lobes.map(([x, , z, r]) => Math.hypot(x, z) + r)) * T.crownWide, high: Math.max(...lobes.map(([, y, , , hh]) => y + hh * (2 * T.crownTall - 1))) };
+}
+
+/** The trunk of a Hyper tree up to its fork, in the same form as the drawn ones. */
+function modelTrunk(models: Awaited<ReturnType<typeof treeModels>>, shape: number): { path: P3[]; d: number[]; order: number } {
+  const { wide, high } = shapeSize(shape), rings = models[CONFIG.hyper.trees.forShape[shape]!].trunk, foot = rings[0]!;
+  const all = [[foot[0], -CONFIG.trees.wood.sink, foot[2], foot[3]] as const, ...rings];
+  return { path: all.map(([x, y, z]) => [x * wide, y * high, -z * wide]), d: all.map(([, , , r]) => r * 2 * wide), order: 0 };
+}
+
 /** Quality scales all three distances together so the levels stay in order on every tier. */
 export function treeLodDistances(lodMul: number, hyper = false): [number, number, number] {
-  const [detail, singleCrown, limit] = hyper ? CONFIG.hyper.treeLodFar : CONFIG.props.treeLodFar;
+  const [detail, singleCrown, limit] = hyper ? CONFIG.hyper.trees.lodFar : CONFIG.props.treeLodFar;
   return [detail * lodMul, singleCrown * lodMul, limit * lodMul];
 }
 
@@ -579,24 +593,34 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
     colliders?.add({ x: t.x, z: t.z, r: Math.min(CC.trunkMax, Math.max(CC.trunkMin, t.crownRadius * CONFIG.trees.sizeMul * CC.trunkFrac)), y0, h: Math.max(cappedTreeHeight(t.height), 2), tree: true });
   }
   for (const b of data.benches) colliders?.add({ x: b.x, z: b.z, r: CC.benchR, y0: benchGround(b), h: CC.benchH });
-  const hyper = isHyper(scene), leaves = hyper ? leafTexture(scene) : undefined;
-  const p = CONFIG.props, { mat, setTime } = createFoliageMaterial(scene, "foliage", true, simpleFoliage, leaves), benchMat = levelMaterial(scene);
+  const real = isHyper(scene) ? await Promise.all([leafMaps(scene), treeModels()]) : null, casterMat = real && leafShadowMaterial(scene, real[0]);
+  const p = CONFIG.props, { mat, setTime } = real ? leafMaterial(scene, "foliage", real[0]) : createFoliageMaterial(scene, "foliage", true, simpleFoliage), benchMat = levelMaterial(scene);
   let clock = 0;
   const sets: InstanceSet[] = [];
   const litTrees: Parameters<typeof createAlumniFairyLights>[1][number][] = [];
-  const lite = isLite(scene), treeFar = lite ? CONFIG.lite.treeFar : [...treeLodDistances(lodMul, hyper), (hyper ? CONFIG.hyper.treeLodFar[2] * 1.2 : p.treeBlobFar) * lodMul];
+  const lite = isLite(scene), treeFar = lite ? CONFIG.lite.treeFar : [...treeLodDistances(lodMul, !!real), p.treeBlobFar * lodMul];
   const opts = { nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec };
   for (const { list, variant, shape, tag } of treeGroups(data.trees)) {
     const { matrices, colors } = treeInstances(list, heightAt, "broad", variant);
+    if (real && casterMat) {
+      const { wide, high } = shapeSize(shape), model = real[1][CONFIG.hyper.trees.forShape[shape]!], shapes = model.wood.map((_, k) => treeGeometry(model, k, wide, high, CONFIG.hyper.trees.bark));
+      const trunk = [modelTrunk(real[1], shape)], F = CONFIG.alumniFairyLights.realBunch;
+      const bunches = model.leaves[2]!.map(({ at: [x, y, z] }) => [x * wide, y * high, -z * wide, F, F] as const); // about one bulb each, the same number as on a drawn crown
+      list.forEach(({ x, z }, index) => { if (pointInPolygon(x, z, CONFIG.alumniFairyLights.perimeter)) litTrees.push({ matrices, index, boughs: trunk, lobes: bunches }); });
+      sets.push(new InstanceSet(scene, shapes.map((g, k) => treeMesh(scene, `treeL${k}_${tag}_${uid++}`, mat, g)), matrices, leafColors(list, variant, treeLeafiness),
+        { ...opts, farDist: treeFar.slice(0, shapes.length), breakup: { level: 2, span: CONFIG.meteor.treeBreakSpan, material: benchMat } },
+        shadowsOn ? shapes.slice(0, 2).map((g, k) => treeCaster(scene, `treeShadow_treeL${k}_${tag}_${uid++}`, casterMat, g)) : []));
+      continue;
+    }
     const { levels, wood } = buildTreeLevels(scene, mat, variant, tag, shape, !lite);
     const boughs = woodPaths(wood, DETAIL_WOOD_POINTS.slice(0, 3));
     list.forEach(({ x, z }, index) => {
       if (pointInPolygon(x, z, CONFIG.alumniFairyLights.perimeter)) litTrees.push({ matrices, index, boughs, lobes: wood.lobes });
     });
     const shadowLevels = shadowsOn ? levels.slice(0, 1).map((level) => {
-      const name = `treeShadow_${level.name}`, proxy = leaves ? leafCaster(level, name, leaves, scene) : levels[2]!.clone(name);
-      if (!leaves) proxy.makeGeometryUnique(); // Thin-instance buffers belong to the geometry and each LOD has its own instances.
-      if (!leaves) proxy.material = benchMat;
+      const name = `treeShadow_${level.name}`, proxy = levels[2]!.clone(name);
+      proxy.makeGeometryUnique(); // Thin-instance buffers belong to the geometry and each LOD has its own instances.
+      proxy.material = benchMat;
       proxy.layerMask = 0; // Only the explicit shadow render list can see this mesh.
       return proxy;
     }) : [];
