@@ -1,4 +1,4 @@
-// Games on the lawns in good weather: 3 on 3 grass volleyball the player can join, and people with a football and a frisbee around it.
+// Games on the lawns in good weather: 3 on 3 grass volleyball the player can join, and people with a football beside it.
 // J starts them on the closest lawn or clears them away, and E in the volleyball ring starts a match there. They also turn up by themselves, on another lawn each time. Local only: nothing here is networked.
 import type { Scene, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
@@ -23,7 +23,7 @@ import { LawnGameProps } from "../world/lawnGameProps";
 import { levelAt, PeopleRenderer } from "./peopleRenderer";
 
 const G = CONFIG.lawnGames, V = G.volley, EDGE = V.width / 2, HALF = V.length / 2;
-const SIDE_SIZE: Record<SideKind, number> = { football: G.football.people, frisbee: G.frisbee.people };
+const SIDE_SIZE: Record<SideKind, number> = { football: G.football.people };
 const PEOPLE = 6 + SIDE_KINDS.reduce((n, k) => n + SIDE_SIZE[k], 0);
 const START = ["Six people have decided class is optional.", "Somebody brought a net and nobody has a job.", "Shoes are off. This is serious.", "They need one more. They always need one more."];
 const CLEAR = ["Everyone remembered a deadline.", "The net owner has gone home.", "They have all gone to get smoothies."];
@@ -409,13 +409,13 @@ export class LawnGames implements System {
         used.add(q.first + i);
         this.person(q.first + i, q.frame, p.x, p.z, p.yaw, p.speed, p.jump, { kind: p.act, k: p.k }, null, pop, eye, dt);
       });
-      const ball = q.game.ball, at = toWorld(q.frame, ball.x, ball.z), mesh = P.ball(q.game.kind), dx = at.x - q.last.x, dz = at.z - q.last.z;
+      const ball = q.game.ball, at = toWorld(q.frame, ball.x, ball.z), mesh = P.football, dx = at.x - q.last.x, dz = at.z - q.last.z;
       if (Math.hypot(dx, dz) > 0.02) q.yaw = Math.atan2(dx, dz);
       q.last = at; q.spin += dt * G.props.spin;
       mesh.setEnabled(true);
       mesh.scaling.setAll(Math.max(0.01, pop));
       mesh.position.set(at.x, H(at.x, at.z) + ball.y, at.z);
-      if (q.game.kind === "football") mesh.rotation.set(ball.pitch, q.yaw, ball.y > 1.2 ? q.spin : 0); else mesh.rotation.y = q.spin;
+      mesh.rotation.set(ball.pitch, q.yaw, ball.y > 1.2 ? q.spin : 0);
     }
     for (let i = 0; i < PEOPLE; i++) if (!used.has(i)) this.people!.hide(i);
     this.people!.flush();

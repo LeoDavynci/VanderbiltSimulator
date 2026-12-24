@@ -102,7 +102,7 @@ export function newsView(seenId: string | undefined, count: number | undefined, 
 }
 
 // PLAY lands a few steps short of each game's gold ring, facing it.
-function playSpots(): Record<"kick" | "basketball" | "disc" | "spikeball", GuideSpot> {
+function playSpots(): Record<"kick" | "basketball" | "disc" | "spikeball" | "frisbee", GuideSpot> {
   const kick = toWorld(ENDS[0]!, { x: 0, z: -CONFIG.fieldGoal.haloM - 4 });
   const hoop = HOOP_SITES.find((h) => h.place === "Recreation and Wellness Center")!;
   return {
@@ -110,6 +110,7 @@ function playSpots(): Record<"kick" | "basketball" | "disc" | "spikeball", Guide
     basketball: { x: hoop.x + Math.sin(hoop.yaw) * 8, z: hoop.z + Math.cos(hoop.yaw) * 8, yaw: hoop.yaw + Math.PI },
     disc: { x: CONFIG.discGolf.venues[0]!.x, z: CONFIG.discGolf.venues[0]!.z - 4, yaw: 0 },
     spikeball: { x: CONFIG.sportSpots.spikeball.x, z: CONFIG.sportSpots.spikeball.z - 5, yaw: 0 },
+    frisbee: { x: CONFIG.sportSpots.frisbee.x, z: CONFIG.sportSpots.frisbee.z - 4, yaw: 0 },
   };
 }
 
@@ -139,6 +140,11 @@ export function newsSteps(k: GuideKeys, touch = false): readonly GuideStep[] { /
       id: "spikeball", title: "Spikeball", color: color.spikeball, play: spots.spikeball,
       body: [`${map} and look for the {pink ring} on Alumni Lawn.`, `Walk into the ring and ${use} to join a 2 on 2. Three touches, then back onto the net. ${touch ? "Hold [HIT] to serve, tap it to hit" : "Hold [Click] to serve, click to hit"}.${stop}`],
       figures: photos("spikeball", "Smashing it onto the net", "Popping it up for your partner"),
+    },
+    {
+      id: "frisbee", title: "Frisbee catch", color: color.frisbee, play: spots.frisbee,
+      body: [`${map} and look for the {blue ring} north west of Alumni Lawn.`, `Stand in the ring and ${use} to join a random bunch of students. ${touch ? "Hold [THROW]" : "Hold [Click]"} to power up and let go to throw to anyone, then run to the ring on the grass to catch.${stop}`],
+      figures: photos("frisbee", "Winding up for a throw to a friend", "Running to catch one"),
     },
     {
       id: "warren-moore", title: "Inside Warren and Moore",

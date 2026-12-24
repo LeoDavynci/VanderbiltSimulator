@@ -126,7 +126,7 @@ Original procedural geometry and glass shader for the project. Campus map and he
 
 ## NEW THIS WEEK popup photos
 
-public/news/*.jpg are screenshots of this game, taken in the project's own build. The scenes use the project's original geometry. Field goals, basketball, disc golf, spikeball, Warren and Moore interiors and Memorial Gymnasium, December 2026. No outside imagery.
+public/news/*.jpg are screenshots of this game, taken in the project's own build. The scenes use the project's original geometry. Field goals, basketball, disc golf, spikeball, frisbee catch, Warren and Moore interiors and Memorial Gymnasium, December 2026. No outside imagery.
 
 ## Stevenson Center library court and Chemistry fronts
 

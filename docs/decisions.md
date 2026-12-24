@@ -99,8 +99,8 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 - Glass, panes, shades and night light are one atlas (`windowAtlas.ts`): a new kind of window is a row in `CONFIG.windowModels.atlas.glazing`. Each window picks its room by position, so what is lit stays the same every night.
 
 ## 2026-12-22 Lawn games
-- Asked for directly by the user: 3 on 3 grass volleyball the player can join, with a football and a frisbee around it (`src/systems/lawnGames.ts`, rules in `src/sim/volleySim.ts`, spots in `CONFIG.lawnGames.venues`).
-- One set of games at a time, 11 people in all. Only Alumni Lawn holds more than one other game beside the court. The rest go to the closest other lawns, one each, and picnics keep off the marked grass.
+- Asked for directly by the user: 3 on 3 grass volleyball the player can join, with a football beside it (`src/systems/lawnGames.ts`, rules in `src/sim/volleySim.ts`, spots in `CONFIG.lawnGames.venues`).
+- One set of games at a time, 8 people in all. The football goes on the lawn or the closest other one, and picnics keep off the marked grass.
 - J starts them on the closest lawn or clears them away. They also start by themselves 15 to 45 s into a visit, then 45 s to 2 minutes after the last ones ended, on a different lawn each time where another is in reach, between 8:30 and 19:00, and last 5 to 9 minutes. One more than 600 m from the player packs up, so the next is near them.
 - Good weather means clear or cloudy with no rain, fog or snow on the ground. The games end when it turns.
 - Disc golf has Alumni Lawn to itself: starting a round clears any games there, and none start there until it ends. In its ring E is for the disc. As in the other sports, nobody can knock down or push someone who is playing, but the net still stops them.
@@ -117,3 +117,6 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 - It uses the same bar over the hotbar as volleyball: one instruction at a time, a serve meter and the score.
 - Local to each player: no networking.
 - It replaces the decorative spikeball beside the volleyball court. Picnics keep off its grass.
+
+## 2026-12-24 Frisbee catch
+- Asked for by the user: join 3 to 6 students at `CONFIG.sportSpots.frisbee` and throw with disc golf's own arm, controls, physics and panel (`src/systems/frisbeeCatch.ts`). It replaces the decorative frisbee beside the volleyball court. Local only.

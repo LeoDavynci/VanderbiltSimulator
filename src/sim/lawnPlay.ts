@@ -1,10 +1,10 @@
-// Pure: the games people play around the volleyball court. Throwing a football or a frisbee. No Babylon imports so Vitest can run it.
+// Pure: the game people play beside the volleyball court, throwing a football. No Babylon imports so Vitest can run it.
 // Frame: x and z in meters around the middle of the game, height above the grass.
 import { CONFIG } from "../core/config";
 import { flight } from "../props/crowdScenes";
 
 const G = CONFIG.lawnGames;
-export type SideKind = "football" | "frisbee";
+export type SideKind = "football";
 export interface Lawnie { x: number; z: number; homeX: number; homeZ: number; yaw: number; speed: number; jump: number; act: "throw"; k: number }
 export interface LawnBall { x: number; y: number; z: number; pitch: number }
 export interface SideGame { readonly kind: SideKind; readonly people: Lawnie[]; readonly ball: LawnBall; step(dt: number): void }
@@ -20,7 +20,7 @@ function runTo(p: Lawnie, x: number, z: number, speed: number, dt: number, faceX
   p.yaw += Math.atan2(Math.sin(face - p.yaw), Math.cos(face - p.yaw)) * (1 - Math.exp(-G.turn * dt));
 }
 
-/** Two people with a football or three with a frisbee: hold it, throw it a little off someone, who runs to catch it. */
+/** Two people with a football: hold it, throw it a little off someone, who runs to catch it. */
 export class CatchGame implements SideGame {
   readonly people: Lawnie[];
   readonly ball: LawnBall = { x: 0, y: 1, z: 0, pitch: 0 };
@@ -32,7 +32,7 @@ export class CatchGame implements SideGame {
   private a = { x: 0, z: 0 };
   private b = { x: 0, z: 0 };
 
-  constructor(readonly kind: "football" | "frisbee", private rnd: () => number) {
+  constructor(readonly kind: "football", private rnd: () => number) {
     const C = G[kind];
     this.people = Array.from({ length: C.people }, (_, i) => { const q = (i / C.people) * Math.PI * 2; return person(Math.sin(q) * C.radius, Math.cos(q) * C.radius); });
     this.aim(0);
@@ -61,7 +61,7 @@ export class CatchGame implements SideGame {
     if (u < 0) Object.assign(this.ball, { x: thrower.x + Math.sin(thrower.yaw) * 0.35, y: 1.05, z: thrower.z + Math.cos(thrower.yaw) * 0.35, pitch: 0 });
     else {
       const p = flight(this.a, this.b, Math.min(1, u), 1.35, C.peak);
-      Object.assign(this.ball, p, { pitch: this.kind === "football" ? -Math.atan2(4 * C.peak * (1 - 2 * u), Math.hypot(this.b.x - this.a.x, this.b.z - this.a.z)) : 0 }); // nose up, then down
+      Object.assign(this.ball, p, { pitch: -Math.atan2(4 * C.peak * (1 - 2 * u), Math.hypot(this.b.x - this.a.x, this.b.z - this.a.z)) }); // nose up, then down
     }
     if (u >= 1) this.aim(this.to);
   }
