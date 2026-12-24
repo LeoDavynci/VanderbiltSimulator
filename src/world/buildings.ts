@@ -12,7 +12,6 @@ import { chunkOf } from "../../shared/coords";
 import { WINDOW_TYPES } from "../../shared/windowTypes";
 import { CONFIG } from "../core/config";
 import { buildingBase, type HeightAt } from "./buildingBase";
-import { chunkContactAo } from "./contactAoMesh";
 import { buildChunkSignsMesh, buildChunkSignsSteps } from "./buildingSigns";
 import { centroid, footprintNear, groupByChunk } from "./buildingChunks";
 import { emptyMesh, type MeshData } from "./buildingGeometry";
@@ -394,8 +393,6 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
           made.push(accent);
           main.push(accent);
         }
-        const ao = chunkContactAo(scene, `contactAo_${cx}_${cz}`, list.filter((b) => !destroyed.has(b.id)).map((b) => b.footprint), heightAt);
-        if (ao) { made.push(ao); detail.push(ao); }
         if (!replace) yield;
         const signMeshes: Mesh[] = [];
         for (const _ of buildChunkSignsSteps(scene, `buildings_${cx}_${cz}_signs`, built.signs, signMeshes)) {

@@ -762,12 +762,9 @@ export const CONFIG = {
     volume: { base: 550, thickness: 150, steps: 10, extinction: 5.6, sunStep: 0.20, horizonFade: [0.035, 0.20] as const },
   },
   realism: {
-    post: { fxaa: true, toneMap: true, exposure: 1.25, contrast: 1.02, bloom: { threshold: 1.05, weight: 0.09, kernel: 48, scale: 0.5 }, vignette: { weight: 0.18, stretch: 0.4 }, warmGrade: { enabled: false, globalHue: 0, globalDensity: 0, globalSaturation: 0 } },
-    shadows: { cascades: 3, refreshSec: 1 / 30, mapSize: 1536, lambda: 0.7, maxZ: 160, bias: 0.0005, normalBias: 0.025, filteringQuality: 1 },
     lighting: { sunSpecular: 0.42, sunMul: 1.08, ambientMul: 0.99, fogStartMul: 0.65 },
     textures: { anisotropy: 16, brickBumpLevel: 0.35, pathBumpLevel: 0.26, grassBumpLevel: 0.16, normalSize: 192, glowSize: 128, relief: 3, drySpecular: 0.045, wetSpecularBoost: 0.42, dryPower: 24, wetPower: 96, grassSheen: 0.3 },
-    ssao: { enabled: true, ratio: 0.5, samples: 8, radius: 0.65, totalStrength: 0.75, maxZ: 60 },
-    glass: { fresnelPower: 5, glintPower: 320, glintStrength: 1.25, skyStrength: 1.08 },
+    glass:{ fresnelPower: 5, glintPower: 320, glintStrength: 1.25, skyStrength: 1.08 },
   },
   // Hyper style: everything Realistic does, with photo scanned surfaces and physically based light. Numbers it does not name come from `realism`.
   hyper: {
@@ -1080,10 +1077,11 @@ export const CONFIG = {
     faceJitter: 0.18, baseDark: 0.7, bandDark: 0.12, karstCrevice: -0.35, karstCreviceDark: 0.78,
     lichen: 0.12, lichenTint: [0.92, 1.0, 0.86] as const,
     // Planar broken faces per kind, each plane cutMin..cutMax from the centre; karst pillars sway sideways up their height.
-    cuts: { granite: 5, karst: 0, dark: 2, sandstone: 3, limestone: 2, slab: 3 } as const, cutMin: 0.62, cutMax: 0.92, karstSway: 0.1,
+    cuts: { granite: 5, karst: 0, dark: 2, sandstone: 3, limestone: 2, slab: 3, cobbleMoss: 0, cobbleBrown: 0, cobbleGrey: 1 } as const, cutMin: 0.62, cutMax: 0.92, karstSway: 0.1,
     colors: {
       granite: [0.66, 0.66, 0.64] as const, karst: [0.78, 0.69, 0.54] as const, dark: [0.3, 0.29, 0.27] as const,
       sandstone: [0.7, 0.58, 0.44] as const, limestone: [0.85, 0.82, 0.75] as const, slab: [0.74, 0.72, 0.66] as const,
+      cobbleMoss: [0.5, 0.53, 0.29] as const, cobbleBrown: [0.66, 0.53, 0.38] as const, cobbleGrey: [0.55, 0.53, 0.47] as const,
     },
     // Hand shaped garden stones (kinds with their own mineral, src/world/carvedRock.ts and gardenStones.ts). Shape amounts are in
     // rock space (half the size box), sink and foot heights in meters, colours meant for noon sun.
@@ -1307,6 +1305,8 @@ export const CONFIG = {
       { grid: 6.1, u: [-988, -972], w: [-572, -556] }, // the lidar read the throwing cage's net as a tree
       // Stevenson: the walk between Chemistry and Mathematics and on past the round building stays open (IMG_5732, IMG_5734).
       { grid: 5.5, u: [-332, -319.5], w: [113, 153.5] }, { grid: 5.5, u: [-326.6, -320.8], w: [76, 113] }, { grid: 5.5, u: [-372.5, -360.3], w: [116, 137] },
+      // Stevenson: map shrubs and surveyed spindles on the brick before the Lecture Hall. Its beds are planted by hand (IMG_5732).
+      { grid: 5.5, u: [-356, -333], w: [100, 121] },
       // Hawkins Field, the Jess Neely greenway and the tennis courts as rebuilt: 2022 lidar and survey trees that stood on the old stands,
       // the outfield lot, the drive and the old courts (Earth, October 2025). The greenway beds are planted in shared/fitHawkinsField.ts.
       { grid: 7, u: [-632, -508], w: [-412, -267] }, { grid: 7, u: [-515, -500], w: [-396, -310] }, { grid: 7, u: [-622, -590], w: [-442, -412] },
@@ -1434,8 +1434,14 @@ export const CONFIG = {
       { grid: 5.5, u: [-392, -300], w: [153, 190] }, { grid: 5.5, u: [-446, -392], w: [108, 156] }, { grid: 6.2, u: [-334, -295], w: [262, 299] }, { grid: 6.2, u: [-367.5, -326], w: [212, 246] }, { grid: 6.2, u: [-368, -357], w: [246, 296] }, { grid: 5.5, u: [-314, -291], w: [105, 200] }, { grid: 5.5, u: [-360, -336], w: [206, 215] }, { grid: 5.5, u: [-366, -338], w: [83, 112] }, { grid: 96.5, u: [238, 266.5], w: [66, 94] }, { grid: 96.5, u: [270, 292], w: [131, 156] }, { grid: 6.6, u: [-208, -134], w: [142, 167] }, { grid: 6.6, u: [-150, -137], w: [141, 142] }, { grid: 6.6, u: [-206, -196], w: [137, 142] }, { grid: 9.2, u: [-492, -415], w: [-536, -424] }, { grid: 9.2, u: [-665, -478], w: [-552, -402] }, { grid: 9.2, u: [-575, -528], w: [-385, -358] }, { grid: 60.7, u: [-575, -534], w: [200, 224] }, { grid: 60.7, u: [-506, -497], w: [135, 166] }, { grid: 5.6, u: [-281, -270], w: [215, 224] }, { grid: 59, u: [-88.5, -81.5], w: [54.0, 77.5] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[],
     // Hand placed trees and bushes, all on green: grid, u, w, height m, crown radius m.
     planted: [
-      // The tall stand in the middle patio bed.
-      [5.5, -379.5, 162.5, 28, 3.6], [5.5, -379.5, 169.5, 30, 3.8], [5.5, -375, 162, 26, 3.4], [5.5, -376, 167.5, 32, 3.8],
+      // Stevenson east court (IMG_5733): tall pines in the south bed, and behind the library railing a big dark evergreen and a
+      // lighter one. Hyper omits conifers, so use high flat crowns on long bare trunks for the pines.
+      [5.5, -379.5, 162.5, 14, 1.8, "Cornus"],
+      [5.5, -355.7, 164.4, 8.7, 1.9, "Ilex"], [5.5, -355.9, 171.6, 8, 1.75, "Ilex"],
+      [5.5, -374.9, 173.1, 11, 1.6, "Quercus"], [5.5, -374.9, 168.25, 15, 2, "Cornus"], [5.5, -372.1, 163.5, 16, 2.1, "Cornus"],
+      [5.5, -372.6, 160.9, 12, 1.7, "Cornus"],
+      // Low evergreens in the same bed, by the last bench and the handrail.
+      [5.5, -370.5, 169.2, 1.1, 0.75, "Ilex"], [5.5, -365.9, 158.5, 1.2, 0.35, "Ilex"], [5.5, -373.6, 165.4, 0.9, 0.6, "Ilex"],
       // The dawn redwoods in the chapel lawn, rust colored in autumn (photo from the walk, 2026-12). RustRedwood keeps them rust all year.
       [5.4, -218, 194.4, 22, 3.6, "RustRedwood"], [5.4, -218.2, 199.6, 22.3, 3.7, "RustRedwood"], [5.4, -217, 204, 20.5, 3.5, "RustRedwood"],
       [59, -236.5, 65.5, 6, 1.35], // 2304B terrace approach
@@ -1467,26 +1473,23 @@ export const CONFIG = {
       [58.8, -100, 110.5, 2.2, 1.1, "Ilex"],
       // Magnolia in the planter at the end of the lobby steps (0625), crape myrtle in the ivy bed (0626).
       [58.8, -100.3, 173.25, 5, 1.6, "Magnolia"], [58.8, -101.2, 178.1, 5.2, 1.5, "Lagerstroemia"],
-      // Small tree in the bed beside the court.
-      [5.5, -367, 177.5, 6, 2],
       // Keep the surveyed shade tree just outside Featheringill's south seating wall.
       [5.9, -415.25, 16.31, 14.4, 5.1],
       // Evergreens in three corners of the library court (IMG_5734).
-      [5.5, -340.6, 163.6, 8, 1.9, "Ilex"], [5.5, -341, 176.6, 9, 2, "Ilex"], [5.5, -357.4, 175.5, 8.5, 2.1, "Ilex"],
+      [5.5, -340.6, 163.6, 8, 1.9, "Ilex"], [5.5, -341, 176.6, 9, 2, "Ilex"],
       // Hedge between the lawn and the underpass, north of the path (IMG_5734).
       ...Array.from({ length: 16 }, (_, i): [number, number, number, number, number, string] => [5.5, -348.2 + (i >> 1) * 1.05, i % 2 ? 178.9 : 177.6, 1.2 + (i % 3) * 0.15, 0.95, "Ilex"]),
-      // Crape myrtles in the ivy strip along Chemistry, the trees by the Mathematics walk, and those in the pocket court and plaza planter.
-      [5.5, -357.5, 158.6, 5.5, 1.7, "Lagerstroemia"], [5.5, -343.4, 159.4, 5.5, 1.7, "Lagerstroemia"], [5.5, -335.4, 160, 4.5, 1.6, "Lagerstroemia"], [5.5, -331.2, 160.3, 4, 1.4], [5.5, -368, 158.6, 5.5, 1.7, "Lagerstroemia"],
-      [5.5, -327.2, 149, 1.7, 1.3], [5.5, -321, 144.4, 6, 1.5, "Betula"], [5.5, -327, 133, 7.5, 2.2], [5.5, -370.2, 124.2, 9, 2, "Ilex"], [5.5, -346, 111.4, 3.2, 1.1, "Cornus"],
-      // Junipers behind the long plaza wall.
-      ...Array.from({ length: 27 }, (_, i): [number, number, number, number, number, string] => { const b = ((339 + i * 3.4) * Math.PI) / 180, r = 11.6 + (i % 2) * 1.2; return [5.5, -352 + r * Math.cos(b), 98 + r * Math.sin(b), 0.65 + (i % 3) * 0.12, 1, "Ilex"]; }),
+      // Crape myrtles in the ivy strip along Chemistry, the trees by the Mathematics walk.
+      [5.5, -343.4, 159.4, 5.5, 1.7, "Lagerstroemia"], [5.5, -335.4, 160, 4.5, 1.6, "Lagerstroemia"], [5.5, -331.2, 160.3, 4, 1.4],
+      [5.5, -327.2, 149, 1.7, 1.3], [5.5, -321, 144.4, 6, 1.5, "Betula"], [5.5, -327, 133, 7.5, 2.2],
+      // Low junipers along the long plaza wall, and the hemlock by the slab in the pocket court (IMG_5732).
+      ...Array.from({ length: 30 }, (_, i): [number, number, number, number, number, string] => { const b = ((-8 + (i >> 1) * 4.3 + (i % 2) * 2) * Math.PI) / 180, r = 11.5 + (i % 2) * 1.15; return [5.5, -352 + r * Math.cos(b), 98 + r * Math.sin(b), 0.42 + (i % 3) * 0.07, 0.68, "Ilex"]; }),
+      [5.5, -370.1, 120.3, 8.4, 1.9, "Ilex"],
       // Island trees in the Jim Ayers Tower drop-off (VUMC view).
       [6.5, -753.4, 268, 5, 1.6], [6.5, -753, 271.5, 5.4, 1.7], [6.5, -753.2, 275, 5, 1.6],
       // Pine and magnolia on the west side of the round building (IMG_5732).
       [5.5, -315.5, 80.5, 12, 2.8, "Pinus"], [5.5, -320, 83.5, 5.5, 1.6, "Magnolia"],
-      // Bushes: patio beds, lower lawn edges and the underpass planters.
-      [5.5, -373, 170.5, 1.3, 0.8], [5.5, -380.5, 166, 1.3, 0.8], [5.5, -365.5, 179, 1.2, 0.7], [5.5, -370, 178, 1.2, 0.7],
-      [5.5, -360, 172, 1.4, 0.9], [5.5, -360, 179, 1.4, 0.9],
+      // Bushes along the lower lawn edges and the underpass planters.
       [5.5, -367.5, 200.5, 1.5, 0.9], [5.5, -364, 201.5, 1.5, 0.9], [5.5, -336.5, 200, 1.5, 0.9],
       // The two broad trees in the rear service yard.
       [5.5, -401.5, 132.5, 12, 4.5], [5.5, -433, 116, 13, 4.8],
@@ -1496,7 +1499,7 @@ export const CONFIG = {
       // Young tree in the rock bed, and trees below the retaining wall (user street views).
       [5.5, -295, 115.2, 5, 1.4], [5.5, -295, 164, 6, 2], [5.5, -295, 190, 6.5, 2.2], [5.5, -306, 202, 9, 2.8],
       // Shade trees standing on the round brick plaza, and the ivy and small trees behind its long wall.
-      [5.5, -352, 99, 15, 5], [5.5, -357, 105, 13, 4], [5.5, -348, 105.5, 12, 3.8],
+      [5.5, -352, 99, 15, 5], [5.5, -357, 105, 13, 4, "Magnolia"],
       [5.5, -352, 83.5, 13, 3.5], [5.5, -362, 87, 11, 3], [5.5, -343, 85, 10, 3],
       ...Array.from({ length: 22 }, (_, i): [number, number, number, number, number] => { const b = ((170 + i * 6.5) * Math.PI) / 180, r = 11.9 + (i % 2) * 1.4; return [5.5, -352 + r * Math.cos(b), 98 + r * Math.sin(b), 0.6 + (i % 3) * 0.2, 1.1]; }),
       // Low planting between the NMR drum and its garden fence.
@@ -2293,7 +2296,7 @@ export const CONFIG = {
   aerial: { lowSunMul: 0.78, fromDeg: 0, toDeg: 35 }, // aerial perspective: fog distances shrink to lowSunMul as the sun sinks (more air along the light path), full length above toDeg
   blueHour: { inDeg: [-12, -6] as const, outDeg: [-6, 1] as const, glowBoost: 0.3 }, // sun elevations where the blue hour rises and fades; lit windows and lamps glow this much brighter at its peak so they pop against the blue sky
   interiorLight: { nightMul: 0.72, dayMul: 1.08, skyTint: 0.25, leakFromDeg: -4, leakFullDeg: 24 }, // indoor fill follows the sky: dimmer after dark, brighter and tinted toward the sky color while daylight comes through the windows
-  contactAo: { width: 0.9, alpha: 0.34, lift: 0.04 }, // baked contact shadow on the ground around each building: strip width m, darkest alpha at the wall, lift over the ground m
+  adminSpawnAhead: 6, // meters in front of an admin that a spawned car or helicopter is put down
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
   // Games on the lawns in good weather (src/systems/lawnGames.ts): 3 on 3 grass volleyball the player can join, with a football going around it.
   // key starts one on the closest lawn or calls it off. One starts by itself firstSec into a visit and gapSec after the last ended, between the hours, on a lawn spawnM meters away (another one each time), for playSec.
@@ -2855,7 +2858,8 @@ export const CONFIG = {
     nightWind: { gain: 0.16, cutoffHz: 320, fadeSec: 1.5 }, // pure breeze at night when birds are silent
     owl: { minGapSec: 6, maxGapSec: 15, hz: 400, gain: 0.06, cutoffHz: 900, panMax: 0.65 }, // synthesized owl hoots at night only
     step: { walkLen: 0.8, runLen: 1.3, runSpeed: 3.6, gain: 0.25, runGain: 0.4, hardEdge: 0.4, // meters per footfall, speed that counts as running, extra meters past a path's half width that still counts as paved
-      loud: { grass: 1, concrete: 1, brick: 1.3, gravel: 1.3, wood: 1.1, tile: 1.2, carpet: 0.7, metal: 1.1, leaves: 1.2, snow: 1.3 }, // each surface's share of gain
+      thunkHz: 700, // brick and concrete steps are cut above this, so they thud instead of slap
+      loud: { grass: 1, concrete: 0.7, brick: 0.7,gravel: 1.3, wood: 1.1, tile: 1.2, carpet: 0.7, metal: 1.1, leaves: 1.2, snow: 1.3 }, // each surface's share of gain
       wet: 0.9, wetMin: 0.35, floorAbove: 0.1, floorBelow: 0.35 }, // wet: splash on soaked ground, from wetMin wetness. floorAbove, floorBelow: meters from the feet a floor is looked for, under the top of a baseboard
     rustle: { range: 16, gain: 0.6, minGapSec: 0.9, maxGapSec: 2.4 }, // meters from a trunk where leaves are heard, and the random pause between rustles
     air: { minSpeed: 8, fullSpeed: 34, gain: 0.6 }, // wind rush ramps in between these speeds while airborne or swinging

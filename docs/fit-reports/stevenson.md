@@ -94,10 +94,39 @@ The build above follows the videos alone (commit 452a52b). This one adds what da
 - The replacement building opens in 2028 or 2029 and is not drawn.
 - Kept because no source covers them: the glass stair at the slab, the low connectors and the gas tank.
 
+## Refinement, 23 December 2026 (Chemistry entrance, courtyard and lobby)
+
+References: the user's IMG_5732 and IMG_5733 (18 December 2026) and the SC7 level 3 and level 5 drawings. Fixes applied, not re-scored.
+The west doors and the east pair line up through one 12.2 m bay, about 16.3 m deep, on the Stevenson grid.
+
+[West entrance comparison](../images/stevenson-west.png) · [Lobby and stair hall](../images/stevenson-lobby.png) · [East courtyard comparison](../images/stevenson-east.png)
+
+- West front: recessed windows behind projecting jambs, lighter soffits, cast column heads, Lecture Hall front with a lit lobby behind the
+  glass, limestone coping on the plaza wall running into the octagonal planter, ivy, junipers and bare trees. `shared/fitStevensonWest.ts`.
+- Pocket court: smooth bowed bay, mossy river cobbles, rounded ground storey frames with brown blinds, aggregate walk with brick bands.
+- East courtyard: glazed Chemistry lobby between brick piers with leaf medallions, brick terrace, slatted benches, bins, lamps, railing,
+  beds and trees. Eight frames were matched against Molecular Biology's 3.05 m column spacing. Allow about 0.5 m of uncertainty
+  in the placement of courtyard features.
+  `shared/fitStevensonCourt.ts`, `shared/fitStevensonPlants.ts`.
+- Backdrop: Molecular Biology lowered about 5 m (lidar and frames agree) with its open rafter bay, banded glass, canopy and steps on the
+  Medical Research Building. The library court's south wall moved 4.4 m to where the frames put it.
+- Interior: `shared/interiors/stevenson.ts`, entry level 3 and the gallery on level 5, with the open turning stair and two lifts.
+  The view through the glass is painted scenery (`shared/interiors/stevensonOutside.ts`).
+- The three lobby exits match the fitted outdoor thresholds within 0.1 m. This measures agreement between the two models.
+  Run `npx tsx tests/e2e/stevensonWalk.ts` to check the route, stairs, rails, elevators and courtyard with the game controls.
+- The walkthrough reached all three exits, climbed and descended the stair, rode both elevators in both directions
+  and crossed the courtyard to the Medical Research Building steps. All 36 walking and sprinting barrier checks passed.
+- The final garden, pocket court and plaza samples drew 293, 278 and 411 draw calls and 3.63, 4.03 and 4.66 million
+  triangles respectively. Trees alone accounted for 2.50 to 3.03 million. The 2 million budget was already exceeded
+  in the original scene. The plaza previously drew 4.54 million. Counts vary as the campus streams in.
+
 ## Still open
 - Chemistry storey heights are estimates from door heights in the video and the lidar roof.
 - Not seen in either video, so kept or inferred: Chemistry upper north face, the east block south of the library court, the south
   faces of the slab and the east face of Molecular Biology (its strips are copied from the court side).
-- Rosette stone at the south west corner of Chemistry, wall lamps, parked carts and bikes are not modelled.
-- Trees keep autumn leaves, the videos show them bare.
-- Frame rate on the laptop is not measured. The change adds about 53k triangles.
+- Parked carts, bikes and the construction fence are left out.
+- The videos show bare trees. The game keeps foliage on campus trees. Broad crowns stand in for the east court pines because Hyper omits conifers.
+- The level 5 ceiling height, lift lobby finishes, clear guard over the corridor sill and shut gallery doors are inferred.
+  Corridors off the lobby are closed.
+- The drop beside Medical Center North is drawn level, and the far edge of the south bed is a guess.
+- Frame rate on the laptop is not measured.

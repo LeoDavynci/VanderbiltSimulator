@@ -1,6 +1,6 @@
 import "./ui.css";
 import { el } from "./dom";
-import { playerColor, type OtherPlayer } from "./mapMath";
+import { playerColor, realAndBots, type OtherPlayer } from "./mapMath";
 import { isTouchDevice } from "./touch";
 
 // Small outlines, the same two shapes as the name plate icons.
@@ -13,6 +13,18 @@ function addDevice(row: HTMLElement, mobile: boolean | undefined): void {
   const icon = el("span", "u-online-dev", "", row);
   icon.title = mobile ? "On a phone" : "On a laptop";
   icon.innerHTML = mobile ? ICONS.phone : ICONS.laptop;
+}
+
+/** Admins only: the others split into real people and fake players. */
+export function fillRealOrBot(box: HTMLElement, others: readonly OtherPlayer[]): void {
+  const { real, bots } = realAndBots(others), key = JSON.stringify([real, bots]);
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  box.replaceChildren();
+  for (const [title, names] of [["REAL", real], ["BOTS", bots]] as const) {
+    el("div", "u-lbl u-online-head", `${title} · ${names.length}`, box);
+    for (const name of names) el("div", "", name, box);
+  }
 }
 
 /** Who is in the room, shown beside the full map: you first, then the others with their map dot colour. */

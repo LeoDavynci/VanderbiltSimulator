@@ -34,12 +34,17 @@ function draw(floor: InteriorLayout["floors"][number], n: number, frame: PlanFra
   };
   const stairs = layout.stairs.filter((s) => s.from === n || s.to === n).map((s) => {
     const points = s.path.map((p) => px(p).join(",")).join(" ");
-    return rect(s.well, `fill="#e8a33d" fill-opacity="0.25" stroke="#b5761a"`)
+    const style = 'fill="#e8a33d" fill-opacity="0.25" stroke="#b5761a"';
+    const outline = (corners: readonly Uw[]) => `<polygon points="${corners.map((p) => px(p).join(",")).join(" ")}" ${style}/>`;
+    const footprint = s.runs?.map(({ start, end, landing }) =>
+      outline([...start, end[1], end[0]]) + (landing ? outline(landing.outline) : "")).join("");
+    return (footprint ?? rect(s.well, style))
       + `<polyline points="${points}" fill="none" stroke="#b5761a" stroke-width="1.5" marker-end="url(#arrow)"/>`
       + text(s.from === n ? s.path[0]! : s.path[s.path.length - 1]!, s.from === n ? "UP" : "DN", "#7a4d0b");
   });
   return [
     ...floor.slabs.map((r) => rect(r, `fill="#c9b89c" fill-opacity="0.18"`)),
+    ...floor.slabPolygons.map((polygon) => `<polygon points="${polygon.map((p) => px(p).join(",")).join(" ")}" fill="#c9b89c" fill-opacity="0.18"/>`),
     ...(plan.floors.find((f) => f.id === floor.id)?.prisms ?? []).filter((p) => p.solid).map((p) =>
       `<polygon points="${p.points.map((q) => q.join(",")).join(" ")}" fill="#855e3b" opacity="0.45"/>`),
     ...(plan.floors.find((f) => f.id === floor.id)?.guards ?? []).map((p) =>
@@ -58,19 +63,24 @@ try {
   for (const [n, floor] of layout.floors.entries()) {
     const frame = floor.frame;
     const ref = resolve(`data/reference/${plan.slug}/interior/floor${floor.id}.png`);
-    let image = "", width: number, height: number;
+    let image = "", width: number, height: number, left = 0, top = 0;
     if (existsSync(ref)) {
       const data = readFileSync(ref);
       [width, height] = [data.readUInt32BE(16), data.readUInt32BE(20)]; // PNG header
       image = `data:image/png;base64,${data.toString("base64")}`;
     } else {
       const corners = floor.slabs.flatMap((r) => [toPlanPx(frame, [r.u[0], r.w[0]]), toPlanPx(frame, [r.u[1], r.w[1]])]);
-      width = Math.max(...corners.map((c) => c[0])) + 40;
-      height = Math.max(...corners.map((c) => c[1])) + 40;
+      for (const p of plan.floors.find((f) => f.id === floor.id)?.prisms ?? []) {
+        for (const [x, y] of p.points) corners.push([x, y]);
+      }
+      left = Math.min(0, ...corners.map(([x]) => x));
+      top = Math.min(0, ...corners.map(([, y]) => y));
+      width = Math.max(...corners.map(([x]) => x)) - left + 40;
+      height = Math.max(...corners.map(([, y]) => y)) - top + 40;
     }
     // Small plans are enlarged so the drawing stays readable.
     const zoom = Math.max(1, 700 / Math.max(width, height));
-    const svg = (body: string): string => `<svg width="${width * zoom}" height="${height * zoom}" viewBox="-20 -20 ${width + 40} ${height + 40}" font-size="${11 / zoom}">
+    const svg = (body: string): string => `<svg width="${width * zoom}" height="${height * zoom}" viewBox="${left - 20} ${top - 20} ${width + 40} ${height + 40}" font-size="${11 / zoom}">
       <defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0L6,3L0,6z" fill="#b5761a"/></marker></defs>${body}</svg>`;
     const real = `<image href="${image}" width="${width}" height="${height}"`;
     const panels = image

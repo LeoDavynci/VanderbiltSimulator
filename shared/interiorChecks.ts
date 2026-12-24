@@ -27,6 +27,12 @@ export function checkInterior(layout: InteriorLayout, opts: CheckOptions): strin
   if (!exits.some((e) => floors[e.floor]!.y === 0)) problems.push("no exit on the ground floor");
   for (const f of floors) if (f.height < opts.minStorey) problems.push(`floor ${f.id}: only ${f.height.toFixed(1)} m high`);
   for (const s of stairs) {
+    for (const run of s.runs ?? []) {
+      const length = Math.min(...run.start.map(([u, w], i) => Math.hypot(run.end[i]![0] - u, run.end[i]![1] - w)));
+      if (Math.atan2(run.y1 - run.y0, length) * 180 / Math.PI > opts.maxSlopeDeg) {
+        problems.push(`stair ${floors[s.from]!.id} to ${floors[s.to]!.id}: turning flight is too steep`);
+      }
+    }
     for (const f of s.flights) {
       const slope = (Math.atan2(Math.abs(f.y1 - f.y0), Math.abs(f.a1 - f.a0)) * 180) / Math.PI;
       if (slope > opts.maxSlopeDeg) problems.push(`stair ${floors[s.from]!.id} to ${floors[s.to]!.id}: ${slope.toFixed(0)} degrees is too steep, make its rect longer`);
@@ -34,7 +40,9 @@ export function checkInterior(layout: InteriorLayout, opts: CheckOptions): strin
   }
 
   const grids: Grid[] = floors.map((f, n) => {
-    const u = f.slabs.flatMap((r) => r.u), w = f.slabs.flatMap((r) => r.w);
+    const corners = f.slabPolygons.flat();
+    const u = [...f.slabs.flatMap((r) => r.u), ...corners.map((p) => p[0])];
+    const w = [...f.slabs.flatMap((r) => r.w), ...corners.map((p) => p[1])];
     const u0 = Math.min(...u), w0 = Math.min(...w);
     const nu = Math.ceil((Math.max(...u) - u0) / cell), nw = Math.ceil((Math.max(...w) - w0) / cell);
     const free = new Uint8Array(nu * nw);
@@ -44,6 +52,20 @@ export function checkInterior(layout: InteriorLayout, opts: CheckOptions): strin
       for (let a = a0; a <= a1; a++) for (let b = b0; b <= b1; b++) free[a * nw + b] = value;
     };
     for (const r of f.slabs) paint(r, 1, 0);
+    for (const polygon of f.slabPolygons) {
+      for (let a = 0; a < nu; a++) {
+        const u = u0 + (a + 0.5) * cell;
+        for (let b = 0; b < nw; b++) {
+          const w = w0 + (b + 0.5) * cell;
+          let inside = false;
+          for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+            const [au, aw] = polygon[i]!, [bu, bw] = polygon[j]!;
+            if ((aw > w) !== (bw > w) && u < au + (bu - au) * (w - aw) / (bw - aw)) inside = !inside;
+          }
+          if (inside) free[a * nw + b] = 1;
+        }
+      }
+    }
     for (const p of f.pieces) if (p.y < opts.height && p.y + p.h > opts.step) paint(p, 0, radius);
     for (const s of stairs) if (s.from === n || s.to === n) paint(s.well, 0, 0);
     for (const e of elevators) if (e.floors.includes(n)) paint(e.shaft, 0, 0);
@@ -121,6 +143,7 @@ export function checkInterior(layout: InteriorLayout, opts: CheckOptions): strin
     if (start && !grids[n]!.seen.includes(1)) problems.push(`floor ${f.id} cannot be reached`);
   });
   for (const s of stairs) {
+    if (s.runs) continue; // rises through an opening the upper slabs already leave
     const mid: Uw = [(s.well.u[0] + s.well.u[1]) / 2, (s.well.w[0] + s.well.w[1]) / 2];
     if (!floors[s.to]!.slabs.some((r) => inRect(r, mid))) problems.push(`stair ${floors[s.from]!.id} to ${floors[s.to]!.id}: its rect is outside floor ${floors[s.to]!.id}`);
   }

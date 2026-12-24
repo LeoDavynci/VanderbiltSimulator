@@ -527,8 +527,24 @@ function stevensonViews(): View[] {
     { name: "fit-stevenson-spiral", pos: at(-348, 179, 1.7), target: at(-351, 169, 2.5) },
     // Stand where the user's walkthrough videos were filmed (IMG_5732, IMG_5734).
     { name: "fit-stevenson-vid-statue", pos: at(-351, 164.6, 2.2), target: at(-350.8, 172, 6), hour: 12 },
-    { name: "fit-stevenson-vid-hall", pos: at(-348, 106, 1.65), target: at(-349, 117, 2.5), hour: 12, hfov: 95 },
+    { name: "fit-stevenson-vid-hall", pos: at(-344.8, 106.4, 1.65), target: at(-349.2, 120.8, 2.6), hour: 12, hfov: 98 },
     { name: "fit-stevenson-vid-pocket", pos: at(-366, 117, 1.65), target: at(-366.5, 137, 6), hour: 12, hfov: 98 },
+    { name: "fit-stevenson-vid-plaza", pos: at(-340, 90, 1.65), target: at(-343.1, 100, 2.2), hour: 12, hfov: 98 },
+    { name: "fit-stevenson-vid-rocks", pos: at(-361.6, 126, 1.65), target: at(-372.5, 125.6, 1.2), hour: 12, hfov: 103 },
+    { name: "fit-stevenson-vid-corner", pos: at(-362.2, 113.4, 1.65), target: at(-368.6, 130, 4.6), hour: 12, hfov: 98 },
+    { name: "fit-stevenson-vid-bow", pos: at(-363.6, 130.4, 1.65), target: at(-365.2, 137, 5.6), hour: 12, hfov: 103 },
+    { name: "fit-stevenson-vid-soffit", pos: at(-350.4, 113.2, 1.65), target: at(-350.4, 120.8, 3.6), hour: 12, hfov: 103 },
+    { name: "fit-stevenson-vid-arcade", pos: at(-350.5, 114, 1.65), target: at(-350.5, 120.8, 2.1), hour: 12, hfov: 102 },
+    { name: "fit-stevenson-vid-entry", pos: at(-364.3, 130, 1.65), target: at(-364.3, 137, 2.8), hour: 12, hfov: 103 },
+    // East courtyard: cameras solved from the video frame named after each.
+    { name: "fit-stevenson-vid-terrace", pos: at(-362.58, 153.61, 1.52), target: at(-370.05, 187.80, 2.44), hour: 14.5, hfov: 93.4 }, // 5733-44
+    { name: "fit-stevenson-vid-benches", pos: at(-362.88, 154.88, 1.79), target: at(-346.02, 185.44, 3.74), hour: 14.5, hfov: 93.4 }, // 5733-45
+    { name: "fit-stevenson-vid-garden", pos: at(-363.07, 158.97, 4.80), target: at(-351.62, 191.39, 12.82), hour: 14.5, hfov: 93.4 }, // 5733-48
+    { name: "fit-stevenson-vid-bricks", pos: at(-362.58, 160.20, 5.56), target: at(-368.00, 193.97, 11.75), hour: 14.5, hfov: 93.4 }, // 5733-49
+    { name: "fit-stevenson-vid-lawn", pos: at(-363.19, 162.96, 5.40), target: at(-357.78, 197.52, 5.05), hour: 14.5, hfov: 93.4 }, // 5733-51
+    { name: "fit-stevenson-vid-steps", pos: at(-363.57, 164.26, 6.11), target: at(-376.33, 196.00, 11.79), hour: 14.5, hfov: 93.4 }, // 5733-52
+    { name: "fit-stevenson-vid-south", pos: at(-363.61, 164.35, 6.09), target: at(-396.61, 175.11, 8.30), hour: 14.5, hfov: 93.4 }, // 5733-53
+    { name: "fit-stevenson-vid-east", pos: at(-362.57, 162.14, 5.49), target: at(-362.39, 127.69, 7.62), hour: 12, hfov: 93.4 }, // 5733-59
     { name: "fit-stevenson-vid-walk", pos: at(-323.8, 149, 1.65), target: at(-324, 125, 2.5), hour: 12, hfov: 98 },
     { name: "fit-stevenson-spiral-top", pos: at(-345, 177, 11), target: at(-350.8, 169, 0.5) },
   ];
