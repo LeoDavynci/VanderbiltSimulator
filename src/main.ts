@@ -391,6 +391,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   },
   account,
   guestName,
+  hyper,
   multiplayer: {
     state: () => net.lobbyState,
     count: async () => {

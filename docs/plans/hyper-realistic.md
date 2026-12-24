@@ -21,7 +21,7 @@ Differences:
 - No `PBRMaterial`. The plugin replaces the lighting inside `StandardMaterial`, so weather, snow, lamps and wind work as before.
 - The budgets in section 7 and the cuts in phase 8 do not apply. Hyper draws denser grass and more detailed trees.
 - Interiors were included: scanned floors, walls and wood, with floors that reflect the room.
-- Entering or leaving Hyper needs a reload. Until then the game shows Realistic.
+- Picking Hyper in Settings, or leaving it, restarts the page by itself and brings the player back to the same spot. It raises Low quality to Medium.
 - Compare styles with `./node_modules/.bin/tsx tests/e2e/styleShots.ts hyper` (or storybook, realistic).
 
 Still open: frame rate on the laptop has not been measured.

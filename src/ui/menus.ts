@@ -12,7 +12,7 @@ import { keyLabel } from "../core/input";
 import { defaultFun, funSettings, writeSave, type FunSettings, type FunToy, type SaveData } from "../core/save";
 import { defaultLook, FACE_FIELDS, LOOK_FIELDS, LOOK_TOGGLES, normalizeLook, type Look, type RGB } from "../player/character";
 import { effectiveRenderScale, STYLES } from "../systems/realismMath";
-import { graphicsStyle, resolveTier } from "../systems/quality";
+import { graphicsStyle, resolveTier, tierSettings } from "../systems/quality";
 import { defaultRenderDistance, TIERS, type Tier } from "../systems/qualityMath";
 import { DISGUISE_IDS, disguiseName, type Disguise } from "../player/disguise";
 import { isTouchDevice, safeRequestPointerLock } from "./touch";
@@ -50,6 +50,7 @@ export interface MenuHost {
   preview(face: "smile" | "talk"): void; // the character screen's avatar acts, only here
   multiplayer: { state(): LobbyState; count(): Promise<number | null>; join(): void; leave(): void };
   squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
+  hyper: boolean; // the page is running the Hyper style, which only a reload turns on or off
   progress(): { found: number; total: number }; // places discovered, out of the named buildings
   syncState(): SyncState; // whether progress is reaching the account
   map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
@@ -597,7 +598,14 @@ export class Menus implements System {
       setResolution(s.resolution ?? 1 / effectiveRenderScale(tier, graphicsStyle(tier, s.style) !== "storybook"));
     });
     const style = graphicsStyle(resolveTier(s.quality), s.style);
-    this.choice(body, "Style", STYLES.map((v) => [v, v[0]!.toUpperCase() + v.slice(1)] as const), style, (v) => { s.style = STYLES.find((o) => o === v); refreshResolution(); });
+    this.choice(body, "Style", STYLES.map((v) => [v, v[0]!.toUpperCase() + v.slice(1)] as const), style, (v) => {
+      s.style = STYLES.find((o) => o === v);
+      if (v === "hyper" && !tierSettings(resolveTier(s.quality)).post) s.quality = "medium"; // Hyper cannot run on Low
+      if ((v === "hyper") === this.host.hyper || tierSettings(resolveTier(s.quality)).lite) { refreshResolution(); return; }
+      const url = new URL(location.href);
+      for (const k of ["style", "q"]) url.searchParams.delete(k); // these beat the saved choice
+      queueMicrotask(() => { history.replaceState(null, "", url); location.reload(); }); // once the choice is saved
+    });
     this.choice(body, "Render distance", [["1", "Short"], ["2", "Medium"], ["3", "Full"]], String(s.renderDistance ?? defaultRenderDistance(resolveTier(s.quality))), (v) => { s.renderDistance = Number(v); });
     const tier = resolveTier(s.quality);
     const defaultRes = 1 / effectiveRenderScale(tier, style !== "storybook");
@@ -605,7 +613,7 @@ export class Menus implements System {
     // the canvas holds exactly the pixels being drawn, and a change is applied before the readout is updated
     const setResolution = this.slider(body, "Resolution", s.resolution ?? defaultRes, CONFIG.ui.resolutionRange, 0.05, (v) => { s.resolution = v; }, () => `${this.canvas.width} × ${this.canvas.height}`);
     this.choice(body, "Frame cap", CONFIG.frame.capChoices.map((f) => [String(f), f ? `${f} fps` : "Uncapped"] as const), String(s.fpsCap ?? defaultCap), (v) => { s.fpsCap = Number(v); });
-    el("div", "u-sub", "Reload to turn Hyper on or off, and for shadows, facade detail, surface textures and crowd changes. Hyper is heavy and needs Medium or High quality. Mobile uses Storybook.", body);
+    el("div", "u-sub", "Turning Hyper on or off restarts the game and brings you back to where you stood. Hyper is heavy and raises Low quality to Medium. Reload for shadow, facade detail, surface texture and crowd changes. Mobile uses Storybook.", body);
     const disguise = this.host.disguise;
     if (disguise) {
       el("div", "u-lbl u-sect", "DISGUISE (ADMIN)", body);
