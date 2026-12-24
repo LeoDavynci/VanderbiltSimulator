@@ -1,3 +1,4 @@
+import { downtown } from "../../shared/broadway/frame";
 import { inWarrenCourt } from "../../shared/warrenCourtFit";
 import { toGrid } from "../../shared/grid";
 import { onKsigSteps } from "../../shared/offcampus/kappa-sigma";
@@ -30,7 +31,7 @@ import type { Role, StageSpot } from "../props/campusEvents";
 import { findChatPairsGrid, keepRightPush, separationPushGrid } from "../npc/flowMath";
 import { advance, lanePose, type RoadNet, type Spot } from "../props/roadMath";
 import { mulberry32 } from "../props/ambientMath";
-import { dayPhase, goalWeights, pickWeighted, type Phase } from "../props/campusSchedule";
+import { barPhase, dayPhase, goalWeights, pickWeighted, type Phase } from "../props/campusSchedule";
 import { houseWomen, placeKinds, placeWeight, type PlaceKind } from "../props/campusPlaces";
 import { onGameLawn } from "../props/lawnVenues";
 import { onCommonsPaving } from "../props/commonsClear";
@@ -150,6 +151,7 @@ export class Crowd implements System {
   private scene: Scene;
   private time = 0;
   private starts: Spot[] = [];
+  private nearStarts: Spot[] = []; // downtown only: its few sidewalks are a needle in the campus haystack
   private prev: { x: number; z: number } | null = null;
   private vel = { x: 0, z: 0 };
   private graph: Graph | null = null;
@@ -895,7 +897,7 @@ export class Crowd implements System {
       const radius = K.spawnMin + this.rng() * (K.range - K.spawnMin);
       let x = p.x + Math.sin(angle) * radius, z = p.z + Math.cos(angle) * radius, spot: Spot | null = null;
       if (this.walks) {
-        const start = this.starts[Math.floor(this.rng() * this.starts.length)];
+        const pool = this.nearStarts.length ? this.nearStarts : this.starts, start = pool[Math.floor(this.rng() * pool.length)];
         if (!start) return null;
         spot = { ...start, dir: this.rng() < 0.5 ? 1 : -1 };
         const q = lanePose(this.walks, spot), d = Math.hypot(q.x - p.x, q.z - p.z);
@@ -906,6 +908,11 @@ export class Crowd implements System {
       return { x, z, spot };
     }
     return null;
+  }
+
+  private refreshStarts(p: { x: number; z: number }): void {
+    const walks = this.walks;
+    this.nearStarts = walks && downtown(p.x) ? this.starts.filter((s) => { const q = lanePose(walks, s); return Math.hypot(q.x - p.x, q.z - p.z) < K.range; }) : [];
   }
 
   private turn(s: Student): void {
@@ -1178,10 +1185,10 @@ export class Crowd implements System {
     }
     this.prev = { x: p.x, z: p.z };
 
-    const SC = CONFIG.schedule, wet = Math.min(1, this.rain()), base = dayPhase(this.hour(), this.weekday());
+    const SC = CONFIG.schedule, wet = Math.min(1, this.rain()), base = downtown(p.x) ? barPhase(this.hour()) : dayPhase(this.hour(), this.weekday());
     const ph = (this.phase = { ...base, lawn: base.lawn * (1 - wet), target: base.target * (1 - K.rain.quiet * wet) });
     this.doorTimer -= dt; this.spawnCool -= dt;
-    if (this.doorTimer <= 0) { this.doorTimer = 1; this.refreshDoors(p); }
+    if (this.doorTimer <= 0) { this.doorTimer = 1; this.refreshDoors(p); this.refreshStarts(p); }
     this.propTimer -= dt;
     if (this.propTimer <= 0) { this.propTimer = 0.5; this.refreshScenes(p); }
     const nearDining = this.doorList.some((d) => d.kinds.some((k) => k.kind === "dine") && Math.hypot(d.x - p.x, d.z - p.z) < SC.mealBoostRange);

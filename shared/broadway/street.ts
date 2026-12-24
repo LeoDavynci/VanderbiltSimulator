@@ -83,6 +83,9 @@ export const PIECES: readonly Piece[] = ([
   { kind: "foodTruck", u: 193.6, w: 34.5, turn: -90, tone: "white", sign: board(["LEMONADE", "nine dollars"], "#fff8dc", "#c33a1c", 4.4, 0.9) },
   { kind: "picnic", u: 182.5, w: 23.5, turn: 90 }, { kind: "picnic", u: 190.4, w: 23.5, turn: 90 }, { kind: "pedalTavern", u: 187, w: 45, turn: 90, tone: "awningRed", sign: board(["PEDAL TAVERN", "legs sold separately"], "#7a1714", "#ffe9b8", 4.2, 0.55, "#ffcf5a") },
   { kind: "barrels", u: 180, w: 18.4, turn: 0 }, { kind: "barrels", u: 194.4, w: 18.4, turn: 0 },
+  // The plaza in front of the Hard Rock
+  { kind: "guitarStatue", u: 251, w: -19.5, turn: 90 }, { kind: "planter", u: 238, w: -17.5, turn: 90 }, { kind: "planter", u: 265, w: -17.5, turn: 90 },
+  ...([[236, -26], [243, -28.5], [259, -28.5], [266, -26]] as const).map(([u, w]): Piece => ({ kind: "picnic", u, w, turn: 90 })), { kind: "barrels", u: 232, w: -33, turn: 0 },
   // Riverfront Park
   { kind: "bench", u: 314, w: -8, turn: 0 }, { kind: "bench", u: 314, w: 8, turn: 0 }, { kind: "bench", u: 319, w: 15, turn: 0 }, { kind: "trash", u: 312, w: 1, turn: 0 },
 ] as readonly Piece[]).map(settled);

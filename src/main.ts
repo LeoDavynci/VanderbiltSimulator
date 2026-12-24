@@ -774,7 +774,7 @@ async function prepareWorld(): Promise<void> {
 
   if (terrain) { // Lower Broadway: its street furniture and neon
     game.add(loadBroadwayStreet(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), colliders));
-    loadBroadwaySigns(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), (id) => allBuildings.find((b) => b.id === id)?.footprint);
+    game.add(loadBroadwaySigns(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), (id) => allBuildings.find((b) => b.id === id)?.footprint, () => walker.body.position));
   }
   if (terrain) loadCylinderInPrism(scene, groundAt, colliders);
   if (terrain) loadAlumniBronze(scene, groundAt, colliders);

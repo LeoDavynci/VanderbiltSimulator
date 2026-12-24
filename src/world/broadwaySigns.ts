@@ -5,6 +5,8 @@ import type { Lot, Sign } from "../../shared/broadway/kit";
 import { LEVELS } from "../../shared/broadway/levels";
 import { BANNER, LANTERNS, PIECES, place, SIGN_AT, STOPS } from "../../shared/broadway/street";
 import { LOTS } from "../../shared/broadway/lots";
+import { downtown } from "../../shared/broadway/frame";
+import type { System } from "../core/game";
 import { chunkOf } from "../../shared/coords";
 import { CONFIG } from "../core/config";
 import { uploadOnce } from "../core/gpuMemory";
@@ -51,7 +53,7 @@ export function packSigns(signs: readonly Sign[], sheet: number = S.atlas): Slot
 }
 
 /** The face or faces of a sign as quads, and the box of a blade. */
-export function signGeometry(p: Placed, floor: number, slot: Slot, faces: MeshData, bodies: MeshData, sheet = S.atlas): void {
+export function signGeometry(p: Placed, floor: number, slot: Slot, faces: MeshData, bodies: MeshData, sheet: number = S.atlas): void {
   const { sign, at: [x, z], yaw, m } = p, s = new Sculpt(bodies, [x, floor, z], yaw), y = sign.y;
   const inset = 0.5, u0 = (slot.x + inset) / sheet, u1 = (slot.x + slot.w - inset) / sheet, v1 = 1 - (slot.y + inset) / sheet, v0 = 1 - (slot.y + slot.h - inset) / sheet;
   const quad = (corners: readonly V[], normal: V): void => { // corners: lower left, lower right, upper right, upper left as read
@@ -70,28 +72,36 @@ export function signGeometry(p: Placed, floor: number, slot: Slot, faces: MeshDa
   quad([[cx - e, y, far], [cx - e, y, near], [cx - e, y + sign.h, near], [cx - e, y + sign.h, far]], dir(-1, 0));
 }
 
-export function loadBroadwaySigns(scene: Scene, groundAt: HeightAt, footprint: Outline): void {
-  const placed = allSigns(footprint), designs = [...new Set(placed.map((p) => p.sign))], packed = packSigns(designs), slots = placed.map((p) => packed[designs.indexOf(p.sign)]!), painted = new Set<Slot>(), sheets = Math.max(...slots.map((s) => s.sheet)) + 1, bodies = emptyMesh();
+/** The campus stop's sign at once, and the hundred and more downtown the first time the player gets there: their textures are not small. */
+export function loadBroadwaySigns(scene: Scene, groundAt: HeightAt, footprint: Outline, player: () => { x: number }): System {
+  const all = allSigns(footprint);
+  buildSigns(scene, groundAt, all.filter((p) => !downtown(p.at[0])), S.stopAtlas, "Stop");
+  let waiting = true;
+  return { runWhilePreparing: true, update: () => { if (waiting && downtown(player().x)) { waiting = false; buildSigns(scene, groundAt, all.filter((p) => downtown(p.at[0])), S.atlas, ""); } } };
+}
+
+function buildSigns(scene: Scene, groundAt: HeightAt, placed: readonly Placed[], atlas: number, tag: string): void {
+  const designs = [...new Set(placed.map((p) => p.sign))], packed = packSigns(designs, atlas), slots = placed.map((p) => packed[designs.indexOf(p.sign)]!), painted = new Set<Slot>(), sheets = Math.max(...slots.map((s) => s.sheet)) + 1, bodies = emptyMesh();
   for (let k = 0; k < sheets; k++) {
-    const day = new DynamicTexture(`broadwaySigns${k}`, { width: S.atlas, height: S.atlas }, scene, true), night = new DynamicTexture(`broadwayNeon${k}`, { width: S.atlas / 2, height: S.atlas / 2 }, scene, true);
+    const day = new DynamicTexture(`broadwaySigns${tag}${k}`, { width: atlas, height: atlas }, scene, true), night = new DynamicTexture(`broadwayNeon${tag}${k}`, { width: atlas / 2, height: atlas / 2 }, scene, true);
     const a = day.getContext() as unknown as CanvasRenderingContext2D, b = night.getContext() as unknown as CanvasRenderingContext2D, faces = emptyMesh();
-    b.fillStyle = "#000"; b.fillRect(0, 0, S.atlas, S.atlas); b.scale(0.5, 0.5);
+    b.fillStyle = "#000"; b.fillRect(0, 0, atlas, atlas); b.scale(0.5, 0.5);
     placed.forEach((p, i) => {
       const slot = slots[i]!;
       if (slot.sheet !== k) return;
       if (!painted.has(slot)) for (const [g, dark] of [[a, false], [b, true]] as const) { g.save(); g.beginPath(); g.rect(slot.x, slot.y, slot.w, slot.h); g.clip(); g.translate(slot.x, slot.y); paintSign(g, p.sign, slot.w, slot.h, dark); g.restore(); }
       painted.add(slot);
-      signGeometry(p, p.foot(groundAt), slot, faces, bodies);
+      signGeometry(p, p.foot(groundAt), slot, faces, bodies, atlas);
     });
     uploadOnce(day); uploadOnce(night);
     day.hasAlpha = true;
-    const mat = new StandardMaterial(`broadwaySigns${k}`, scene);
+    const mat = new StandardMaterial(`broadwaySigns${tag}${k}`, scene);
     mat.diffuseTexture = day; mat.emissiveTexture = night; mat.specularColor = new Color3(0.08, 0.08, 0.08); mat.metadata = { glow: [1, 1, 1], glowTextureLevel: S.glow };
-    show(scene, `broadway_signs_${k}`, faces, mat);
+    show(scene, `broadway_signs_${tag}${k}`, faces, mat);
   }
-  const iron = new StandardMaterial("broadwayBlades", scene);
+  const iron = new StandardMaterial(`broadwayBlades${tag}`, scene);
   iron.specularColor = new Color3(0.1, 0.1, 0.1);
-  show(scene, "broadway_blades", bodies, iron);
+  show(scene, `broadway_blades${tag}`, bodies, iron);
 }
 
 export function show(scene: Scene, name: string, data: MeshData, mat: StandardMaterial, solidAt?: { x: number; z: number }): Mesh | null {

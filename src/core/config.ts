@@ -926,7 +926,8 @@ export const CONFIG = {
     } as Readonly<Record<string, readonly [number, number, number]>>,
     rail: { height: 1.05, pitch: 0.7 }, umbrella: { radius: 1.35, height: 2.5 }, drawDistance: 420, fineDistance: 120,
     pavedSlope: 0.95, waterLine: -46.8, bedColor: [0.13, 0.27, 0.36], street: { lampLight: 4.3, lampFar: [70, 260] as const, bollardFar: [45, 170] as const, bannerEvery: 1, shuttleReach: 3.2 },
-    signs: { atlas: 2048, pxPerM: 92, thick: 0.2, proud: 0.05, glow: 1.35, pad: 6 } /* proud: this far from the map origin, faces closer than a few cm flicker */,
+    crowd: [[0, 0.8], [2, 0.6], [3.5, 0.06], [8, 0.08], [11, 0.4], [14, 0.45], [17, 0.6], [20, 0.85], [24, 0.8]] as readonly (readonly [number, number])[], // hour, share of the crowd pool out on Lower Broadway
+    signs: { atlas: 2048, stopAtlas: 256, pxPerM: 92, thick: 0.2, proud: 0.05, glow: 1.35, pad: 6 } /* proud: this far from the map origin, faces closer than a few cm flicker */,
   },
   centennialPark: {
     drawDistance: 260, fineDistance: 150, plateDistance: 45, specular: [0.16, 0.17, 0.15] as const, power: 24,

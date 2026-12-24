@@ -12,6 +12,7 @@ import { allSigns, packSigns } from "../../src/world/broadwaySigns";
 import { WalkGrid, crossings, type Area } from "../../tools/validate/walkAudit";
 import { buildings, chunks, furniture, groundAt, lostWindows, lotAt, LOTS, posts, site, specs } from "../support/broadwayScene";
 import { pointInPolygon } from "../../src/props/streetProps";
+import { broadwaySurface, campusLookup, layerOf } from "../../src/world/surfaces";
 
 type P = [number, number];
 const R = CONFIG.student.radius, WIDE = 0.55;
@@ -146,5 +147,13 @@ describe("tidyFace", () => {
     const { windows } = tidyFace([{ x: 3.4, y: 0.5, w: 2, h: 2 }], [door], [], []);
     expect(windows).toHaveLength(1);
     expect(windows[0]!.x + windows[0]!.w / 2).toBeLessThan(4);
+  });
+});
+
+describe("materials in the detailed graphics style", () => {
+  it("knows what the trim is made of", () => {
+    expect(["red", "white", "deckWood", "steel", "ink", "awningRed", "turf"].map(broadwaySurface)).toEqual(["brick", "brick", "wood", "metal", "plaster", "plaster", "grass"]);
+    const at = campusLookup(), [r, g, b] = CONFIG.broadway.tones.plank!;
+    expect(at(r, g, b)).toBe(layerOf("wood"));
   });
 });

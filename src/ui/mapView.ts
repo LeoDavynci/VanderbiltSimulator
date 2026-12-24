@@ -224,7 +224,7 @@ export class Minimap implements System {
     this.shape.roundRect(R - half, R - half, half * 2, half * 2, half * U.minimapCorner);
   }
 
-  setData(d: MapData | null): void { this.data = d; }
+  setData(d: MapData | null): void { this.data = d; this.sub.textContent = d && downtown(d.bounds.minX + 1) ? "Lower Broadway" : "Central Campus"; }
 
   /** Current zoom: 1 shows the base view radius, 2 shows half of it. */
   get zoom(): number { return this.zoomLevel; }

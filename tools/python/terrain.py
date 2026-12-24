@@ -91,6 +91,7 @@ def main():
             chunks.append({"cx": cx, "cz": cz, "terrain": name})
     json.dump({"chunkSize": CHUNK, "terrainSpacing": SPACING, "originElevation": elev0, "chunks": chunks},
               open(f"{OUT}/terrain.json", "w"))
+    print("Now run tools/python/broadway_terrain.py: Lower Broadway's chunks have their own source and are added to terrain.json by it")
     print(f"{len(chunks)} chunks, cx {cx0}..{cx1}, cz {cz0}..{cz1}, height {H.min():.2f}..{H.max():.2f} m, "
           f"{len(pts)} path samples")
 

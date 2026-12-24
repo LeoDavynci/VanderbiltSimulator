@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayPhase, goalWeights, pickWeighted } from "../../src/props/campusSchedule";
+import { barPhase, dayPhase, goalWeights, pickWeighted } from "../../src/props/campusSchedule";
 import { buildGraph, nearestNode, shortestPath } from "../../src/props/sidewalkGraph";
 
 describe("campus day", () => {
@@ -79,5 +79,15 @@ describe("distance to a line", () => {
     expect(distToLine(5, 3, [[0, 0], [10, 0]])).toBe(3);
     expect(distToLine(12, 0, [[0, 0], [10, 0]])).toBe(2);
     expect(distToLine(5, 0, [[0, 0], [10, 0], [10, 10]], true)).toBeCloseTo(0, 5); // the closing edge passes through (5,5), not (5,0): still on the first edge
+  });
+});
+
+describe("a night out on Lower Broadway", () => {
+  it("fills up after dark and empties once the bars close", () => {
+    expect(barPhase(21).target).toBeGreaterThan(barPhase(13).target);
+    expect(barPhase(13).target).toBeGreaterThan(barPhase(8).target);
+    expect(barPhase(4).target).toBeLessThan(0.1);
+    expect(barPhase(23.99).target).toBeCloseTo(barPhase(0).target, 2);
+    for (let h = 0; h < 24; h += 0.25) { const p = barPhase(h); expect(p.target).toBeGreaterThan(0); expect(p.target).toBeLessThanOrEqual(1); expect([p.rush, p.meal, p.lawn]).toEqual([0, 0, 0]); }
   });
 });
