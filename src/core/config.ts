@@ -751,7 +751,7 @@ export const CONFIG = {
     shadows: { cascades: 4, refreshSec: 0, mapSize: 2048, lambda: 0.82, maxZ: 220, bias: 0.0012, normalBias: 0.02, filteringQuality: 0, soft: { lightSize: 0.035, minPenumbra: 0.04 } }, // filteringQuality 0 is Babylon's 64 sample filter
     ssao: { enabled: true, ratio: 1, samples: 16, radius: 1.1, totalStrength: 1.15, maxZ: 120 },
     // Light in linear units: a white surface facing the sun reflects `sun` times the game's sun intensity.
-    light: { sun: 3, sky: 1.5, ground: [0.2, 0.22, 0.12] as const, groundLit: 0.34, moon: 4, lamps: 1.15, glow: 3.2, leak: 0.35 },
+    light: { sun: 3, sky: 1.5, ground: [0.2, 0.22, 0.12] as const, groundLit: 0.34, moon: 4, lamps: 1.15, glow: 3.2, leak: 0.35, room: 1.5, polish: 1.6 },
     // Clear air scatters blue (rayleigh), haze scatters white and toward the sun (mie, mieG), ozone absorbs orange. Per meter at sea level. sun: how bright it is above the air.
     sky: { rayleigh: [5.8e-6, 13.5e-6, 33.1e-6] as const, mie: 7e-6, mieG: 0.78, ozone: [0.65e-6, 1.88e-6, 0.085e-6] as const, sun: 15, manyBounce: 0.022, night: 4, cloudSun: 1.7, cloudShade: 0.75, disc: 60, clouds: { steps: 28, detail: 0.16 } },
     // Crown cards: how many leaves fill the middle, twigs and leaves per twig, and leaf length (least, extra) as a share of the card. cardAspect: unit tree height over crown radius, for the shadow cards.
@@ -790,6 +790,9 @@ export const CONFIG = {
       gravel: { scan: "gravel_floor_02", size: 1.6, relief: 1.2, rough: 0, mix: 1, blend: true },
       metal: { scan: "plastered_wall_05", size: 2, relief: 0.25, rough: -0.35, mix: 0.4, blend: true },
       glass: { scan: "plastered_wall_05", size: 3, relief: 0.03, rough: -1, mix: 0, blend: true },
+      planks: { scan: "laminate_floor_02", size: 2.4, relief: 0.7, rough: -0.12, mix: 0.9, blend: false }, // the last three are indoor floors
+      tile: { scan: "terrazzo_tiles", size: 2.4, relief: 0.6, rough: -0.1, mix: 0.7, blend: false },
+      carpet: { scan: "dirty_carpet", size: 1.6, relief: 1.2, rough: 0.1, mix: 0.6, blend: true },
     },
     scanSize: 1024,
   },

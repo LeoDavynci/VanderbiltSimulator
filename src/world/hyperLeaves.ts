@@ -49,6 +49,8 @@ export function leafSprays(size: number = L.tileSize): Uint8Array {
 }
 
 export function leafTexture(scene: Scene): RawTexture {
+  const made = scene.getTextureByName("foliageBundles"); // trees and shrubs share it
+  if (made) return made as RawTexture;
   const t = RawTexture.CreateRGBATexture(leafSprays(), L.tileSize * A.variants, L.tileSize, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
   t.anisotropicFilteringLevel = CONFIG.realism.textures.anisotropy;
   return t;

@@ -6,6 +6,7 @@ import type { CascadeConfig } from "./realismMath";
 import { cloudLook, nightLampLevel, skyState } from "../world/sky";
 import { fogAltitudeMul, hazeColor, NEUTRAL_EFFECTS, snowHaze, sunFacing, type WeatherEffects } from "../world/weatherMath";
 import { SkyDome } from "../world/skyDome";
+import { isHyper } from "../world/hyperMaterial";
 import { blueHourGlow, interiorFill, lowSunHazeMul } from "../world/atmosphere";
 import type { TimeOfDay } from "./timeOfDay";
 
@@ -68,7 +69,7 @@ export class Lighting implements System {
           if (!list || !matrix) return null;
           const planes = Frustum.GetPlanes(matrix);
           visible.length = 0;
-          for (const mesh of list) if (mesh.isInFrustum(planes)) visible.push(mesh);
+          for (const mesh of list) if (mesh.alwaysSelectAsActiveMesh || mesh.isInFrustum(planes)) visible.push(mesh); // moving thin instances have no bounds of their own
           return visible;
         };
         sg.filteringQuality = cascades.filteringQuality;
@@ -124,7 +125,8 @@ export class Lighting implements System {
   private register(m: AbstractMesh): void {
     const sg = this.shadows;
     if (!sg) return;
-    if (isShadowCaster(m.name)) {
+    const hyper = isHyper(this.scene);
+    if (isShadowCaster(m.name, hyper)) {
       sg.addShadowCaster(m as Mesh);
       this.shadowCache.dirty = true;
       m.onDisposeObservable.addOnce(() => {
@@ -132,7 +134,7 @@ export class Lighting implements System {
         this.shadowCache.dirty = true;
       });
     }
-    if (isShadowReceiver(m.name)) m.receiveShadows = true;
+    if (isShadowReceiver(m.name, hyper)) m.receiveShadows = true;
   }
 
   /** Redraws the shadow map only when it no longer fits. The light may not move in between, or it would slide off its own map. */

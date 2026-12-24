@@ -60,6 +60,8 @@ import { terrainSurfaceAt } from "./buildingFacadeGrade";
 import { fittedTerracePaths, type PathJson } from "./paths";
 import { bedPlants, type GroundArea } from "./groundCover";
 import { createFoliageMaterial } from "./foliageMaterial";
+import { leafTexture } from "./hyperLeaves";
+import { isHyper } from "./hyperMaterial";
 import { KECK_FREE_ELECTRON_LASER_CENTER } from "../../shared/fitKeckFreeElectronLaserCenter";
 import { LANGFORD } from "../../shared/fitLangford";
 import { MCTYEIRE } from "../../shared/fitMcTyeire";
@@ -227,7 +229,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     const q = (p.t * 7.31) % 1; // second draw, so size and color vary independently of the kind
     return { p, size: vary(p.t > 1 - B.leafyFrac ? B.leafy : B.size, q), color: pick(LEAF, q) }; // the same greens as the trees
   });
-  const foliage = createFoliageMaterial(scene, "shrubFoliage", false, simpleFoliage); // the camera is never inside a bush
+  const foliage = createFoliageMaterial(scene, "shrubFoliage", false, simpleFoliage, isHyper(scene) ? leafTexture(scene) : undefined); // the camera is never inside a bush
   let clock = 0;
   const mat = new StandardMaterial("streetProps", scene);
   mat.specularColor = Color3.Black();

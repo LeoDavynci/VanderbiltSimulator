@@ -5,7 +5,7 @@ import { RegisterMaterialPlugin, StandardMaterial, VertexBuffer, type BaseTextur
 import { CONFIG } from "../core/config";
 import { LatePlugin, type PluginCode, type PluginUniforms } from "./latePlugin";
 import type { SurfaceArrays } from "./surfaceArrays";
-import { hyperLook, layerOf, SURFACE_NAMES, surfaceLookup, tagVertices, type HyperLook, type SurfaceName } from "./surfaces";
+import { hyperLook, indoorSurface, layerOf, SURFACE_NAMES, surfaceLookup, surfaceNamed, tagVertices, type HyperLook, type SurfaceName } from "./surfaces";
 
 const H = CONFIG.hyper, L = H.light;
 const TAG = "hySurface";
@@ -136,6 +136,7 @@ if (vColor.a >= 0.99) // only the wood
   #endif
   vec3 hyDetail = hyC4.rgb * hyC4.rgb * 4.0; // over the scan's average, linear
   hyDetail = mix(vec3(dot(hyDetail, vec3(0.3333))), hyDetail, hyS.w);
+  if (hyI == ${layerOf("carpet")}) hyDetail = mix(vec3(1.0), hyDetail, 0.3); // the scan is a dirty one
   // Large soft patches of wear and dirt.
   float hyMacro = 0.84 + 0.32 * hyFbm(hyUv * 0.21 + 3.7);
   #ifdef HY_TINT
@@ -235,12 +236,20 @@ const lighting = `
   #elif defined(HY_GROUND)
   hyOpen *= mix(1.0, 0.3, hyTurf);
   #endif
-  vec3 hyRoom = hyLin(hyRoomLight) * 1.4, hyLamp = pow(diffuseBase, vec3(1.9)) * vec3(1.0, 1.1, 1.7); // sodium light, a little whiter than the cartoon's
-  hyOut += hyDiff * mix(hyAmb, hyRoom, hyEnvLevel.y) * hyAo;
+  vec3 hyLamp = pow(diffuseBase, vec3(1.9)) * vec3(1.0, 1.1, 1.7); // sodium light, a little whiter than the cartoon's
+  #ifdef HY_ROOM
+  hyRoomLight = mix(hyRoomLight, vec3(0.62, 0.59, 0.54), max(-N.y, 0.0)); // floors and walls light the ceiling
+  #endif
+  vec3 hyRoomSum = hyLin(hyRoomLight + diffuseBase + emissiveColor) * ${f(L.room)}; // rooms were lit by eye, so the sum keeps their brightness and the scans add the rest
+  hyOut += hyDiff * mix(hyAmb, hyRoomSum, hyEnvLevel.y) * hyAo;
   hyMirror = hyPuddle * (F0.x * hyAB.x + hyAB.y) * hyOpen;
-  hyOut += mix(hyRefl, hyRoom * 0.6, hyEnvLevel.y) * (F0 * hyAB.x + hyAB.y) * min(1.0, hyAo + 0.2) * hyOpen;
+  hyOut += mix(hyRefl, hyRoomSum * 0.6, hyEnvLevel.y) * (F0 * hyAB.x + hyAB.y) * min(1.0, hyAo + 0.2) * hyOpen;
   // Lamps and headlights arrive in diffuseBase from the other plugins.
+  hyLamp *= 1.0 - hyEnvLevel.y;
   hyOut += hyAlbedo * hyLamp * ${f(L.lamps)};
+  #ifdef HY_ROOM
+  hyMirror = smoothstep(0.97, 0.995, hyFace.y) * pow(1.0 - min(rough, 1.0), 2.0) * (F0.x * hyAB.x + hyAB.y) * ${f(L.polish)}; // waxed boards and tiles
+  #endif
   if (hyLampDir.y != 0.0) {
     vec3 hyLh = normalize(hyLampDir + V); float hyLr = max(rough, 0.12); // a globe is a wide light, so its glint is never a pinprick
     hyOut += hyLamp * ${f(L.lamps)} * F0 * hyGgx(max(dot(N, hyLh), 0.0), hyLr) * (0.25 + pow(1.0 - nv, 4.0) * 6.0) * hyOpen;
@@ -259,7 +268,7 @@ export class HyperPlugin extends LatePlugin {
   tint: readonly number[] | null = null;
   masked = false;
   constructor(mat: StandardMaterial, private shared: HyperState) {
-    super(mat, "Hyper", 100, { HYPER: false, HY_SCAN: false, HY_TAGGED: false, HY_GROUND: false, HY_LEAF: false, HY_CARDS: false, HY_BLADE: false, HY_PERSON: false, HY_TINT: false, HY_MASKED: false });
+    super(mat, "Hyper", 100, { HYPER: false, HY_SCAN: false, HY_TAGGED: false, HY_GROUND: false, HY_LEAF: false, HY_CARDS: false, HY_BLADE: false, HY_PERSON: false, HY_ROOM: false, HY_TINT: false, HY_MASKED: false });
     this.look = hyperLook(mat.name);
     this._enable(true);
   }
@@ -273,9 +282,10 @@ export class HyperPlugin extends LatePlugin {
     d["HY_TAGGED"] = scan === "tagged";
     d["HY_GROUND"] = kind === "ground";
     d["HY_LEAF"] = kind === "leaf";
-    d["HY_CARDS"] = this._material.name === "foliage";
+    d["HY_CARDS"] = /^(foliage|shrubFoliage)$/.test(this._material.name);
     d["HY_BLADE"] = kind === "blade";
     d["HY_PERSON"] = kind === "person";
+    d["HY_ROOM"] = kind === "room";
     d["HY_TINT"] = this.tint !== null;
     d["HY_MASKED"] = this.masked;
   }
@@ -324,7 +334,7 @@ export class HyperPlugin extends LatePlugin {
         #endif`,
       "!diffuseBase\\+=info\\.diffuse\\*shadow;": "if (hyIsSun > 0.5) hySunVis = shadow; else if (hyIsSky > 0.5) hyRoomLight = info.diffuse; else diffuseBase += info.diffuse * shadow;",
       CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: `
-        #if defined(HY_GROUND)
+        #if defined(HY_GROUND) || defined(HY_ROOM)
         color.a = 1.0 - 0.5 * hyMirror; // volumetricFog.ts reflects the scene in the puddles
         #elif defined(HY_LEAF) || defined(HY_BLADE)
         color.a = 1.0;
@@ -348,11 +358,15 @@ export function installHyper(arrays: SurfaceArrays): HyperState {
   return shared;
 }
 
-let lookup: ReturnType<typeof surfaceLookup> | undefined;
+const PALETTES = {
+  campus: () => surfaceLookup([CONFIG.paths.colors, CONFIG.pathStyle, CONFIG.ground, CONFIG.massing, CONFIG.facade]),
+  indoors: () => surfaceLookup([...Object.entries(CONFIG).filter(([k]) => k.endsWith("Interior")).map(([, v]) => v), CONFIG.residence, CONFIG.arena], indoorSurface),
+  park: () => surfaceLookup([CONFIG.centennialPark.colors], (name) => (surfaceNamed(name) === "metal" ? "metal" : "stone")), // carved monuments: shaded tones must not turn into brick
+};
+const lookups: Partial<Record<keyof typeof PALETTES, ReturnType<typeof surfaceLookup>>> = {};
 /** Hyper only: tell the shader what each vertex of a merged mesh is made of, read from its color. */
-export function tagSurface(mesh: Mesh, colors: ArrayLike<number> | undefined): void {
+export function tagSurface(mesh: Mesh, colors: ArrayLike<number> | undefined, palette: keyof typeof PALETTES = "campus"): void {
   if (!state || !colors?.length) return;
-  lookup ??= surfaceLookup([CONFIG.paths.colors, CONFIG.pathStyle, CONFIG.ground, CONFIG.massing, CONFIG.facade]);
-  mesh.setVerticesBuffer(new VertexBuffer(mesh.getEngine(), tagVertices(colors, lookup), TAG, false, false, 1));
+  mesh.setVerticesBuffer(new VertexBuffer(mesh.getEngine(), tagVertices(colors, lookups[palette] ??= PALETTES[palette]()), TAG, false, false, 1));
 }
 export const isHyper = (scene: Scene): boolean => (scene.metadata as { hyper?: boolean } | null)?.hyper === true;

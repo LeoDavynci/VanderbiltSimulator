@@ -86,7 +86,7 @@ export function sunShafts(scene: Scene, camera: Camera): PostProcess {
     e.setMatrices("light", lights);
     e.setMatrix("eyeWorld", camera.getWorldMatrix());
     e.setMatrix("worldEye", camera.getViewMatrix());
-    e.setFloat("skyLight", s.sky);
+    e.setFloat("skyLight", s.indoors ? 0 : s.sky);
     e.setTexture("skyMap", s.env);
     e.setFloat3("sunDir", ...s.sunDir);
     e.setFloat3("sun", ...s.sun);
