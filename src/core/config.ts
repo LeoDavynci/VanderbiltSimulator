@@ -2127,7 +2127,7 @@ export const CONFIG = {
     // Frisbee catch with whoever is around.
     frisbee: { x: -150, z: -20, ring: { color: [0.36, 0.48, 1], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } }, // open grass north west of Alumni Lawn
     // Roundnet.
-    spikeball: { x: -102, z: -108, ring: { color: [1, 0.31, 0.85], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } }, // south end of Alumni Lawn
+    spikeball: { x: 177, z: -265, ring: { color: [1, 0.31, 0.85], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } }, // east side of Library Lawn, well away from the other two
   },
   // Frisbee catch (src/systems/frisbeeCatch.ts), at sportSpots.frisbee with disc golf's disc and throw. mid, radius: the circle they stand in, the ring being the player's place in it. people: how many of them, at random.
   // drawM: they are there this near. leaveM: this far from the middle ends it. strength: full power as a share of disc golf's, which would clear the lawn.

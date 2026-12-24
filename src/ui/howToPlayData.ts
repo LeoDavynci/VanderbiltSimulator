@@ -138,7 +138,7 @@ export function newsSteps(k: GuideKeys, touch = false): readonly GuideStep[] { /
     },
     {
       id: "spikeball", title: "Spikeball", color: color.spikeball, play: spots.spikeball,
-      body: [`${map} and look for the {pink ring} on Alumni Lawn.`, `Walk into the ring and ${use} to join a 2 on 2. Three touches, then back onto the net. ${touch ? "Hold [HIT] to serve, tap it to hit" : "Hold [Click] to serve, click to hit"}.${stop}`],
+      body: [`${map} and look for the {pink ring} on Library Lawn.`, `Walk into the ring and ${use} to join a 2 on 2. Three touches, then back onto the net. ${touch ? "Hold [HIT] to serve, tap it to hit" : "Hold [Click] to serve, click to hit"}.${stop}`],
       figures: photos("spikeball", "Smashing it onto the net", "Popping it up for your partner"),
     },
     {

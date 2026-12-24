@@ -112,7 +112,7 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 
 ## 2026-12-24 Spikeball
 - Asked for by the user: 2 on 2 spikeball the player can join (`src/systems/spikeball.ts`, rules in `src/sim/spikeballSim.ts`, spot in `CONFIG.sportSpots.spikeball`).
-- There are always four people at the ring on Alumni Lawn, in any weather and at any hour. E takes one's place.
+- There are always four people at the ring on Library Lawn (moved off Alumni Lawn so the sports are spread apart), in any weather and at any hour. E takes one's place.
 - Serve down onto the net to the person opposite, with two tries. Up to three touches a side. Catching the rim or bouncing on the net twice loses the point. First to 11, win by 2. A server who wins the point keeps serving, to the other receiver.
 - It uses the same bar over the hotbar as volleyball: one instruction at a time, a serve meter and the score.
 - Local to each player: no networking.
