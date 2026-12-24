@@ -165,9 +165,12 @@ function loadZoom(): number {
 }
 
 // Rounded square HUD minimap with a place label. Heading up. = and - zoom it (see systems/minimapZoom.ts).
+/** The quest on the maps: null target when there is nothing to do. */
+export interface QuestMark { target: { x: number; z: number; name: string } | null; route: RouteView | null }
+
 export class Minimap implements System {
   readonly runWhenPaused = true;
-  private readonly box: HTMLElement;
+  readonly box: HTMLElement;
   private readonly frame: HTMLElement;
   private readonly cv = el("canvas", "u-mini");
   private readonly title = el("div", "u-mini-name");
@@ -181,6 +184,8 @@ export class Minimap implements System {
   private readonly touch = isTouchDevice();
   /** Today's race, in green: its path while running, and the rings to head for. */
   race: () => { view: RaceView | null; route: RouteView | null } = () => ({ view: null, route: null });
+  /** Where the quest you are on goes next, and the way there. */
+  quest: () => QuestMark = () => ({ target: null, route: null });
   private lastDrawAt = -Infinity;
   private lastKey = "";
   /** Other players in the room, drawn as coloured dots; past the rim they sit on it, pointing the way. */
@@ -223,11 +228,11 @@ export class Minimap implements System {
     const now = performance.now();
     if (this.touch && now - this.lastDrawAt < U.minimapMobileSec * 1000) return;
     const p = this.pose();
-    const wp = this.waypoint(), rt = this.route(), others = this.others(), race = this.race();
+    const wp = this.waypoint(), rt = this.route(), others = this.others(), race = this.race(), quest = this.quest();
     const goals = race.view ? (race.view.active ? [race.view.active.to] : race.view.races.filter((r) => !r.done).map((r) => r.from)) : [];
     let otherKey = "";
     for (const o of others) otherKey += `${o.id}:${Math.round(o.x)},${Math.round(o.z)}${o.tag ? "!" : ""};`;
-    const key = `${Math.round(p.x * 2)},${Math.round(p.z * 2)},${Math.round(p.yaw * 50)},${Math.round(p.camYaw * 50)},${this.zoomLevel},${wp ? `${Math.round(wp.x)},${Math.round(wp.z)}` : ""},${rt ? rt.pts.length : 0},${goals.map((m) => Math.round(m.x)).join()},${race.route ? race.route.pts.length : 0},${otherKey}`;
+    const key = `${Math.round(p.x * 2)},${Math.round(p.z * 2)},${Math.round(p.yaw * 50)},${Math.round(p.camYaw * 50)},${this.zoomLevel},${wp ? `${Math.round(wp.x)},${Math.round(wp.z)}` : ""},${rt ? rt.pts.length : 0},${goals.map((m) => Math.round(m.x)).join()},${race.route ? race.route.pts.length : 0},${quest.target ? `${Math.round(quest.target.x)},${Math.round(quest.target.z)}` : ""},${quest.route ? quest.route.pts.length : 0},${otherKey}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
     this.lastDrawAt = now;
@@ -242,6 +247,7 @@ export class Minimap implements System {
     g.translate(R, R); g.rotate(rot); g.scale(k, k);
     g.drawImage(d.canvas, -mx, -my);
     if (rt) strokeRoute(g, rt.pts, (x, zz) => { const [a, b] = worldToMap(d.bounds, d.pxPerM, x, zz); return [a - mx, b - my]; }, (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, U.route.color, U.route.outline);
+    if (quest.route) strokeRoute(g, quest.route.pts, (x, zz) => { const [a, b] = worldToMap(d.bounds, d.pxPerM, x, zz); return [a - mx, b - my]; }, (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, CONFIG.quest.color, U.route.outline);
     if (race.route) strokeRoute(g, race.route.pts, (x, zz) => { const [a, b] = worldToMap(d.bounds, d.pxPerM, x, zz); return [a - mx, b - my]; }, (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, CONFIG.race.color, U.route.outline);
     g.restore();
     const mark = (dx: number, dz: number, draw: (r: number) => void, size: number) => {
@@ -262,6 +268,7 @@ export class Minimap implements System {
     const ring = (x: number, z: number, color: string): void => mark(x - p.x, z - p.z, (r) => { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.lineWidth = W * 0.014; g.strokeStyle = color; g.stroke(); }, 0.035);
     for (const m of SPORT_MARKS) if (Math.hypot(m.x - p.x, m.z - p.z) < radiusM) ring(m.x, m.z, m.color); // only nearby ones: none are pinned to the edge
     for (const goal of goals) ring(goal.x, goal.z, CONFIG.race.color);
+    if (quest.target) mark(quest.target.x - p.x, quest.target.z - p.z, (r) => { g.lineWidth = W * 0.014; g.strokeStyle = CONFIG.quest.color; g.strokeRect(-r, -r, r * 2, r * 2); }, 0.035); // a square, apart from the race and sport rings
     // Player arrow: always at the center, pointing up in heading-up mode.
     g.save(); g.translate(R, R); g.rotate(p.yaw - p.camYaw); // the map turns with the camera, so the arrow shows how far you face from it
     g.fillStyle = "#fff"; g.strokeStyle = "#3b3a36"; g.lineWidth = W * 0.012;

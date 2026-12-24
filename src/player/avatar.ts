@@ -385,6 +385,7 @@ export class Avatar {
     sides.forEach(([side, shrug, turn, twist, wrist, thumb, index, mitten, toe], i) => {
       this.clavicles[i]!.rotation.z = side * clamp(shrug, L.shrug);
       this.arms[i]!.rotation.y = side * clamp(turn, L.turn); // the raised arm swinging in or out across the chest
+      this.wrists[i]!.rotation.x = 0; // only reach() bends it this way
       this.wrists[i]!.rotation.y = side * clamp(twist, L.twist); // about the forearm: turns the palm
       this.wrists[i]!.rotation.z = -side * clamp(wrist, L.wrist); // the palm faces the body, so bending toward it turns inward
       const t = this.toes[i], h = this.fingers[i];

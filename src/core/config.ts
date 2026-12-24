@@ -2093,6 +2093,31 @@ export const CONFIG = {
     ring: { color: [0.24, 0.86, 0.52], height: 1.1, radius: 4, farWidth: 0, sink: 0.2 },
     beam: { color: [0.24, 0.86, 0.52], height: 220, radius: 2.2, farWidth: 0.004, sink: 2 },
   },
+  // Quests (src/systems/quests.ts, src/quests/). Meters, seconds, radians.
+  quest: {
+    color: "#d7ff3e",
+    ring: { color: [0.84, 1, 0.24], height: 1.1, radius: 2, farWidth: 0, sink: 0.2 },
+    beam: { color: [0.84, 1, 0.24], height: 220, radius: 1.6, farWidth: 0.004, sink: 2 },
+    showM: 120, hideM: 20, // the giver and the standing prop are built this near, and the giver goes that much further out
+    arriveM: 1.9, pickM: 2.8, // pickM is past a door's reach, so there is always a spot where E means the fridge
+    jumpM: 10, // moving this far in one frame is a teleport, which leaves the fridge behind
+    beamOffM: 14, hereM: 4, // no beam and no distance this close
+    mark: { overGiver: 2.3, overFridge: 0.3, overThief: 0.95, bob: 0.06, bobRate: 3, spin: 1.6 },
+    wave: { nearM: 4, farM: 30, everySec: 7, sec: 2.2 },
+    // The mini-fridge: its size, how solid it is, the fastest you can go with it (a sprint is student.sprint) and how much slower you turn.
+    // Carried, its back is gap clear of the hips so the knees have room, its foot is up above the ground, and it tips toward you. grip: where the
+    // hands hold its sides, up from its foot and in from the back edge, with pad between wrist and side. It is set down at the spot beside you.
+    fridge: { w: 0.8, h: 1.1, d: 0.7, r: 0.5, maxSpeed: 4.6, turn: 0.5, gap: 0.45, up: 0.34, tip: 0.15, aheadFirst: 0.95, upFirst: -0.3, maxLift: 0.45, liftRate: 10,
+      grip: { up: 0.8, in: 0.07, pad: 0.035 }, beside: { x: -0.95, z: 0.45 }, sameFloorM: 0.6,
+      // Picking up and setting down: seconds, more for each meter it has to come, a hop over whatever is between past hopFromM, and how far you bend.
+      move: { sec: 0.4, perM: 0.12, hopFromM: 1.3, hopPerM: 0.6, stoop: 0.5 },
+      pose: { armOut: 0.3, outR: 0, lean: -0.1, twist: 0, roll: 0, curlL: 0.2, curlR: 0.2, indexL: 0.2, indexR: 0.2 } },
+    give: { armL: 1.35, armR: 1.35, elbowL: 0.15, elbowR: 0.15, armOut: 0.2, lean: 0.22 }, giveSec: 1.1, giverTurn: 0.45, roomM: 1.95, stepMps: 1.3, // the volunteer shoves it over, and steps back to leave roomM for it
+    card: { sec: 0.4 }, // how long the ID card takes back to your hand
+    // The squirrel: far faster than a sprint, so it darts off, waits, and is caught by cutting it off or at its last stop. It lets you come noticeM near, rests restSec at each stop, and takes stealSec over the theft.
+    thief: { build: 1, scale: 1.7, noticeM: 7, speed: 13, restSec: 0.1, stealSec: 1.6, grabM: 1.7, besideM: 0.75, hop: { at: 0.3, sec: 0.5, h: 0.75 } }, // it stops besideM from you and hops for the card
+    outro: { sec: 16, stareSec: 6, hang: -0.36, hangRate: 8 }, // hang: how the lanyard swings clear of the chest when it sits up
+  },
   // Dashes on the track (shared/track.ts, src/systems/trackDash.ts). Meters, seconds.
   dash: {
     ring: { color: [1, 0.36, 0.45], height: 0.9, radius: 2, farWidth: 0, sink: 0.2 }, showM: 250, // the start rings, this wide and drawn this near

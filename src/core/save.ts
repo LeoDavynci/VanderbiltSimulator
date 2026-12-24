@@ -2,6 +2,7 @@ import { CONFIG } from "./config";
 import type { Tier } from "../systems/qualityMath";
 import type { Mix } from "./mixer";
 import type { Look } from "../player/character";
+import type { QuestFacts } from "../quests/questMath";
 
 export type FunToy = "swing" | "doubleJump" | "glider" | "ledgeGrab" | "dive";
 export interface FunSettings { toys: Record<FunToy, boolean>; keys: Record<FunToy, string | null> }
@@ -57,6 +58,7 @@ export interface SaveData {
   bestKickScore?: number; // most field goal points in one visit
   kickWeek?: { week: string; pts: number }; // the most in one visit in that race week, kept here for playing alone
   racesDone?: { day: string; routes: string[] }; // the speed runs finished on that race day
+  quests?: Record<string, QuestFacts>; // how far each quest got, by quest id; checked by readFacts
   newsSeen?: string; // id of the last NEW THIS WEEK popup shown
   newsCount?: number; // joins that have shown it; unset with newsSeen means one
   swingTipSeen?: boolean; // the first-time web swing tip has been shown
