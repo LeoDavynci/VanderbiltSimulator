@@ -5,6 +5,7 @@ import { mulberry32 } from "../../src/props/ambientMath";
 import { onCommonsPaving } from "../../src/props/commonsClear";
 import { distToLine, inPoly, type Pt } from "../../src/props/crowdScenes";
 import { frameAt, goodWeather, nearestVenue, onGameLawn, pickSides, randomVenue, SIDE_KINDS, toLocal, toWorld, VENUES, VOLLEY_RINGS, type Spot } from "../../src/props/lawnVenues";
+import { ringOf } from "../../src/sim/frisbeeCatch";
 import { inTreeClearing, plantedTrees } from "../../src/props/treeClearings";
 
 const G = CONFIG.lawnGames, V = G.volley;
@@ -49,7 +50,14 @@ describe("the lawns", () => {
 });
 
 describe("the sport rings", () => {
-  const { volleyball, frisbee, spikeball } = CONFIG.sportSpots, spots = [["volleyball", volleyball, V.length + 4] as const, ["frisbee", frisbee, 13] as const, ...spikeball.spots.map((s, i) => [`spikeball ${i + 1}`, { ...s, ring: spikeball.ring }, 11] as const)];
+  const { volleyball, frisbee, spikeball } = CONFIG.sportSpots, F = CONFIG.frisbeeCatch;
+  const spots: [string, { x: number; z: number; ring: { radius: number } }, number][] = [["volleyball", volleyball, V.length + 4], ...spikeball.spots.map((s, i): [string, { x: number; z: number; ring: { radius: number } }, number] => [`spikeball ${i + 1}`, { ...s, ring: spikeball.ring }, 11]), ...F.lawns.map((l): [string, { x: number; z: number; ring: { radius: number } }, number] => [`frisbee, ${l.name}`, { ...ringOf(l), ...frisbee }, 5])];
+  it.each(F.lawns.map((l) => [l.name, l] as const))("%s has open grass for the whole circle, clear of the other games", (_, l) => {
+    expect(inTheWay([l.x, l.z, 0], 13, 13)).toEqual([]); expect(inTheWay([l.x, l.z, 45], 13, 13)).toEqual([]);
+    for (const v of VENUES) for (const k of ["court", ...SIDE_KINDS] as const) { const s = v[k]; if (s) expect(Math.hypot(s[0] - l.x, s[1] - l.z)).toBeGreaterThan(G.clear[k] + 5); }
+    for (const o of F.lawns) if (o !== l) expect(Math.hypot(o.x - l.x, o.z - l.z)).toBeGreaterThan(F.leaveM * 2);
+  });
+  it("are in Centennial Park too", () => { expect(F.lawns.filter((l) => l.x < -800).length).toBeGreaterThan(2); });
   it.each(spots)("%s has open grass, clear of the other games", (_, s, size) => {
     expect(inTheWay([s.x, s.z, 0], size, size)).toEqual([]);
     const taken = [
@@ -69,7 +77,7 @@ describe("the sport rings", () => {
     expect(inTheWay([x, z, venue.court[2]], radius * 2, radius * 2)).toEqual([]);
     expect(at.u).toBeCloseTo(0); expect(at.v).toBeCloseTo(-(V.length / 2 + G.ringBack));
     const taken: (readonly [string, number, number, number])[] = [
-      ...[frisbee, ...spikeball.spots.map((p) => ({ ...p, ring: spikeball.ring }))].map((s) => ["ring", s.x, s.z, s.ring.radius] as const),
+      ...[...F.lawns.map((l) => ({ ...ringOf(l), ...frisbee })), ...spikeball.spots.map((p) => ({ ...p, ring: spikeball.ring }))].map((s) => ["ring", s.x, s.z, s.ring.radius] as const),
       ...CONFIG.discGolf.venues.map((d) => ["tee", d.x, d.z, CONFIG.discGolf.halo.radius] as const),
       ...VENUES.flatMap((v) => SIDE_KINDS.flatMap((k) => { const s = v[k]; return s ? [[`${v.name} ${k}`, s[0], s[1], G.clear[k]] as const] : []; })),
     ];

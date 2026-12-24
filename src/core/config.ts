@@ -2127,11 +2127,10 @@ export const CONFIG = {
   sportSpots: {
     showM: 250, // the rings are drawn this near
     volleyball: { x: -84, z: -117, courtYaw: 250, ring: { color: [1, 1, 1], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } }, // south end of Alumni Lawn. courtYaw: degrees the ring looks over its court
-    // Frisbee catch with whoever is around.
-    frisbee: { x: -150, z: -20, ring: { color: [0.36, 0.48, 1], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } }, // open grass north west of Alumni Lawn
+    // Frisbee catch with whoever is around, on each of frisbeeCatch.lawns.
+    frisbee: { ring: { color: [0.36, 0.48, 1], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } },
     // Roundnet: a game at every spot. The how-to-play page starts at the first.
     spikeball: { ring: { color: [1, 0.31, 0.85], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 }, spots: [
-      { x: 100, z: -262 }, // Library Lawn, Garland side
       { x: 370, z: -656 }, // Peabody Esplanade, by Payne
       { x: 452, z: -700 }, // by the Commons Center
       { x: 300, z: -828 }, // by West House
@@ -2143,17 +2142,25 @@ export const CONFIG = {
       { x: -760, z: -100 }, // Centennial Park, by Musicians Corner
     ] },
   },
-  // Frisbee catch (src/systems/frisbeeCatch.ts), at sportSpots.frisbee with disc golf's disc and throw. mid, radius: the circle they stand in, the ring being the player's place in it. people: how many of them, at random.
+  // Frisbee catch (src/systems/frisbeeCatch.ts), one on each of the lawns, with disc golf's disc and throw. lawns: the middles of the circles they stand in, of this radius, checked for open grass by tests/unit/lawn-venues.test.ts. ringYaw: which way from the middle the ring is, the player's place. people: how many of them, at random.
   // drawM: they are there this near. leaveM: this far from the middle ends it. strength: full power as a share of disc golf's, which would clear the lawn.
   frisbeeCatch: {
-    mid: { x: -156, z: -18 }, radius: 6.3, people: [3, 6] as const, drawM: 110, leaveM: 32, clearM: 9, strength: 0.5, // clearM: around the middle, that picnics leave free
+    lawns: [
+      { name: "Alumni Lawn", x: -156, z: -18 }, // the first one is where the guide sends people
+      { name: "Wilson Lawn", x: 147, z: 41 }, { name: "Library Lawn", x: 99, z: -262 }, { name: "Peabody Esplanade", x: 354, z: -733 }, { name: "Commons Lawn", x: 495, z: -793 },
+      { name: "Centennial Park, Great Lawn", x: -907, z: 54 }, { name: "Centennial Park, west of the Parthenon", x: -1096, z: 150 }, { name: "Centennial Park, by the Croquet Cafe", x: -1153, z: 285 }, { name: "Centennial Park, south lawn", x: -985, z: -207 },
+    ] as readonly { name: string; x: number; z: number }[],
+    ringYaw: 1.89, radius: 6.3, people: [3, 6] as const, drawM: 110, leaveM: 32, clearM: 9, strength: 0.5, // clearM: around the middle, that picnics leave free
     run: 5, walk: 1.7, turn: 9, bodyR: 0.3, reactSec: 0.3, holdSec: [0.7, 1.6] as const, windSec: 0.55, toMe: 0.4, waitThrows: 3, // toMe: odds the next throw is to the player, who gets it for sure after waitThrows
-    // toss: their own throws. loft: up from level. most: power. tries: halvings of the power until it arrives. wild: up to this far off, meters. lead: seconds of the player's run they throw ahead of, and the most meters.
-    toss: { loft: 0.2, most: 0.6, tries: 12, sec: 5, wild: 1.5, leadSec: 0.8, leadM: 3 },
+    // toss: their own throws. loft: up from level. most: power. tries: halvings of the power until it arrives. wild: up to this far off, meters. wide: and now and then, by wideOdds, up to this far, for a friend to go after. lead: seconds of the player's run they throw ahead of, and the most meters.
+    toss: { loft: 0.2, most: 0.6, tries: 12, sec: 5, wild: 1.5, wide: 5, wideOdds: 0.35, leadSec: 0.8, leadM: 3 },
     // reach: a disc is caught this many meters off, between low and high from the feet, or up to jump by leaping. best: the easiest height, fuss: what a meter off it is worth in meters of running.
     // closeM: out in front of the chest, where the hand meets it.
     // sec: the hand goes out this long before. blendSec: bringing it in.
     reach: { m: 0.95, low: 0.2, high: 2.05, jump: 2.4, best: 1.15, fuss: 0.8, sec: 0.38, hopFrom: 1.75, ahead: 0.5, side: 0.16, closeM: 0.55, blendSec: 0.34 },
+    // dive: headlong for one that running does not reach. m: how much further than on foot that gets them, hopeM: they try it even when it falls this much short. low, high: of the disc. fuss: what it is worth in meters of running not to have to.
+    // sec: before the catch they take off. arm: from the hips to the disc in the hand. catchM: from there it still sticks. mps: top speed in the air. lieH: of the hips, on the belly. slide: how fast that stops. lieSec, riseSec: down there, and getting up.
+    dive: { m: 1.7, hopeM: 2.5, low: 0.12, high: 1.5, fuss: 3, sec: 0.42, arm: 1.12, catchM: 0.5, mps: 7, gravity: 9.8, hipMin: 0.3, hipMax: 1.05, lieH: 0.17, slide: 5, lieSec: 0.35, riseSec: 0.42, pitch: 1.48 },
     fumble: { odds: 0.07, back: 0.18, up: 1.5 }, // a friend drops one now and then: how much of its speed it keeps, going back, and how it pops up
     pick: { m: 0.95, friendM: 0.56, stopM: 0.44, side: 0.12, tilt: 0.4, lift: 0.05, stepMps: 2, sec: 0.45, blendSec: 0.55, speed: 1.5, regrabSec: 1.2, mineSec: 6, lostSec: 9 }, // picking up: how near (the player is walked the rest of the way, a friend walks it first), how long the hand goes down, up to what speed of the disc. stopM, side: where it lies from their feet. tilt, lift: the near edge comes up into the hand. mineSec: a friend leaves one meant for the player that long. lostSec: after that it comes back by itself
     saySec: 2.2, smileSec: 1.6,

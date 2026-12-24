@@ -113,7 +113,7 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 
 ## 2026-12-24 Spikeball
 - Asked for by the user: 2 on 2 spikeball the player can join (`src/systems/spikeball.ts`, rules in `src/sim/spikeballSim.ts`, spots in `CONFIG.sportSpots.spikeball`).
-- Asked for by the user later the same day: more spots. Seven on campus (none on Alumni Lawn, which would crowd volleyball) and six in Centennial Park, four of them on the Great Lawn. A new spot is one line in the config, checked by `tests/unit/lawn-venues.test.ts`.
+- Asked for by the user later the same day: more spots. Six on campus (none on Alumni or Library Lawn, which would crowd volleyball and frisbee) and six in Centennial Park, four of them on the Great Lawn. A new spot is one line in the config, checked by `tests/unit/lawn-venues.test.ts`.
 - There are always four people at each ring, in any weather and at any hour. E takes one's place.
 - Serve down onto the net to the person opposite, with two tries. Up to three touches a side. Catching the rim or bouncing on the net twice loses the point. First to 11, win by 2. A server who wins the point keeps serving, to the other receiver.
 - It uses the same bar over the hotbar as volleyball: one instruction at a time, a serve meter and the score.

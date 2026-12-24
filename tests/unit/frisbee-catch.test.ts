@@ -10,17 +10,17 @@ import { Walker } from "../../src/player/walker";
 import { mulberry32 } from "../../src/props/ambientMath";
 import type { FrisbeePal } from "../../src/props/frisbeePal";
 import { throwDisc, type Disc } from "../../src/sim/discPhysics";
-import { comesDown, courseOf, meeting, nextOne, passing, places, tossTo } from "../../src/sim/frisbeeCatch";
+import { comesDown, courseOf, meeting, nextOne, passing, places, ringOf, tossTo } from "../../src/sim/frisbeeCatch";
 import { FrisbeeCatch } from "../../src/systems/frisbeeCatch";
 
-const C = CONFIG.frisbeeCatch, RING = CONFIG.sportSpots.frisbee, level = (): number => 0, flat = { floor: level };
+const C = CONFIG.frisbeeCatch, MID = C.lawns[0]!, RING = ringOf(MID), level = (): number => 0, flat = { floor: level };
 const apart = (a: { x: number; z: number }, b: { x: number; z: number }): number => Math.hypot(a.x - b.x, a.z - b.z);
 
 describe("the circle", () => {
   it("has the ring as the player's place and room between everyone, however many there are", () => {
-    expect(apart(RING, C.mid)).toBeCloseTo(C.radius, 0);
+    expect(apart(RING, MID)).toBeCloseTo(C.radius, 0);
     for (let n = C.people[0]; n <= C.people[1]; n++) {
-      const all = [...places(n), RING];
+      const all = [...places(MID, n), RING];
       all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(apart(a, b)).toBeGreaterThan(4)));
     }
   });
@@ -42,6 +42,12 @@ describe("a throw", () => {
     expect(meeting(course, { x: 30, z: 10 }, level)).toBeNull();
     expect(meeting(course, { x: 0.2, z: 10 }, level)!.cost).toBeLessThan(near.cost);
     expect(apart(comesDown(course, level), { x: 0, z: 10 })).toBeLessThan(1);
+  });
+  it("is caught standing when they can get there, else dived for, even when it will only just miss", () => {
+    const { dir, power } = tossTo({ x: 0, y: 1.2, z: 0 }, { x: 0, y: 1.15, z: 10 }), course = courseOf(throwDisc({ x: 0, y: 1.2, z: 0 }, dir, power, 0), flat);
+    const how = Array.from({ length: 30 }, (_, i) => meeting(course, { x: i / 2, z: 10 }, level)).map((m) => (!m ? "no" : m.dive ? "dive" : "stand"));
+    expect(how[0]).toBe("stand"); expect(how).toContain("dive"); expect(how.at(-1)).toBe("no");
+    expect(how).toEqual([...how].sort((a, b) => ["stand", "dive", "no"].indexOf(a) - ["stand", "dive", "no"].indexOf(b))); // one after the other, the further off they are
   });
   it("passes someone when it is nearest to them, and is past once it is behind", () => {
     const c = passing({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 10 }, { x: 0.5, z: 5 }, 0);
@@ -78,7 +84,7 @@ function game(seed: number) {
   events.on("discView", ({ view }) => { state.view = view; });
   events.on("activityPrompt", ({ text }) => { state.prompt = text; });
   events.on("discGolf", ({ what }) => { state.told.push(what); });
-  const frisbee = new FrisbeeCatch(scene, events, input, walker, { allowed: () => state.allowed, talking: () => false, floorAt: level, blocked: () => null }, mulberry32(seed));
+  const frisbee = new FrisbeeCatch(MID, scene, events, input, walker, { allowed: () => state.allowed, talking: () => false, floorAt: level, blocked: () => null }, mulberry32(seed));
   const inside = frisbee as unknown as { holder: number | null; disc: Disc; pals: FrisbeePal[]; control: DiscControl; to: number; dropAt: { x: number; z: number } | null };
   const send = (type: string, more: object): void => { keyboard.dispatchEvent(Object.assign(new Event(type), { preventDefault: () => {} }, more)); };
   const until = (done: () => boolean, max = 20): number => { let t = 0; for (; t < max && !done(); t += 1 / 60) { scene.incrementRenderId(); walker.update(1 / 60); frisbee.update(1 / 60); } return t; };
@@ -121,6 +127,34 @@ describe("frisbee catch", () => {
       g.tap("KeyL");
       expect(g.frisbee.playing).toBe(false);
       expect(g.state.view).toBeNull(); expect(g.walker.ballAct).toBeNull(); expect(g.walker.drive).toBeNull(); expect(g.walker.mouseSwingBlocked).toBe(false);
+    } finally { g.end(); }
+  });
+  it("has a friend run and dive for one off to the side, catch it, and get up with it", () => {
+    const g = game(5), F = g.inside as unknown as { letFly(who: number, p: object, dir: object, arm: object): void; meet: { dive: boolean; cost: number; at: { x: number; z: number } } | null; chaser: number; rnd: () => number };
+    try {
+      F.rnd = () => 0.5; // no fumbles
+      const arm = g.inside.control.arm, from = { x: MID.x, y: 1.2, z: MID.z };
+      const plan = (): object | null => { // found on flat ground first: the game's own look at the walls is slow in here
+        for (let a = 0; a < 6.28; a += 0.1) for (const power of [0.12, 0.17, 0.22]) {
+          const dir = { x: Math.sin(a) * 0.97, y: 0.24, z: Math.cos(a) * 0.97 }, course = courseOf(throwDisc(from, dir, power, 0), flat);
+          const best = g.inside.pals.map((q) => ({ q, m: meeting(course, q, level) })).filter((o) => o.m).sort((o, r) => o.m!.cost - r.m!.cost)[0];
+          if (best?.m?.dive && best.m.cost < 50 && best.q.off(best.m.at) > 3) { arm.power = power; return dir; }
+        }
+        return null;
+      };
+      const dir = plan();
+      expect(dir).not.toBeNull();
+      F.letFly(-1, from, dir!, arm);
+      expect(F.meet?.dive).toBe(true);
+      const p = g.inside.pals[F.chaser]!, was = { x: p.x, z: p.z }, up = p.avatar.root.position.y;
+      expect(g.until(() => p.down, 4)).toBeLessThan(4);
+      expect(apart(p, was)).toBeGreaterThan(1); // ran first
+      expect(g.until(() => g.inside.holder !== null, 1)).toBeLessThan(1);
+      expect(g.inside.pals[g.inside.holder!]).toBe(p); expect(p.down).toBe(true); // in the air
+      expect(g.until(() => !p.down, 3)).toBeLessThan(3);
+      g.until(() => false, 0.5);
+      expect(p.avatar.root.position.y).toBeCloseTo(up, 1); expect(g.inside.control.arm.prone).toBeNull(); expect(p.arm.prone).toBeNull();
+      expect(g.until(() => g.inside.holder === null, 10)).toBeLessThan(10); // and throws it on
     } finally { g.end(); }
   });
   it("gives a miss back on E", () => {

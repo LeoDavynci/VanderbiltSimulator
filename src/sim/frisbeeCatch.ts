@@ -7,11 +7,11 @@ const C = CONFIG.frisbeeCatch, K = CONFIG.discGolf;
 export interface Spot { x: number; z: number }
 export interface Passing extends V3 { t: number }
 
+const round = (mid: Spot, a: number): Spot => ({ x: mid.x + Math.sin(a) * C.radius, z: mid.z + Math.cos(a) * C.radius });
+/** The player's place in the circle round mid, where the ring is. */
+export const ringOf = (mid: Spot): Spot => round(mid, C.ringYaw);
 /** Where n friends stand: evenly round the circle, with the ring as the player's own place in it. */
-export function places(n: number): Spot[] {
-  const ring = CONFIG.sportSpots.frisbee, at = Math.atan2(ring.x - C.mid.x, ring.z - C.mid.z);
-  return Array.from({ length: n }, (_, i) => { const a = at + (i + 1) / (n + 1) * Math.PI * 2; return { x: C.mid.x + Math.sin(a) * C.radius, z: C.mid.z + Math.cos(a) * C.radius }; });
-}
+export const places = (mid: Spot, n: number): Spot[] => Array.from({ length: n }, (_, i) => round(mid, C.ringYaw + (i + 1) / (n + 1) * Math.PI * 2));
 
 /** The throw from one point that comes down through another: its direction and power, for a disc thrown level. */
 export function tossTo(from: V3, to: V3): { dir: V3; power: number } {
@@ -41,14 +41,18 @@ export function courseOf(disc: Disc, world: DiscWorld): Passing[] {
   return out;
 }
 
-/** Where someone does best to meet a disc: the point they get to in time that takes the least running, at a good height. Null when they cannot. */
-export function meeting(course: readonly Passing[], who: Spot, floorAt: (x: number, z: number) => number): { at: Passing; cost: number } | null {
-  let best: { at: Passing; cost: number } | null = null;
+export interface Meeting { at: Passing; cost: number; dive: boolean }
+/** Where someone does best to meet a disc: the point they get to in time that takes the least running, at a good height. Failing that one they can dive to, or would only just miss. Null when it is hopeless. */
+export function meeting(course: readonly Passing[], who: Spot, floorAt: (x: number, z: number) => number): Meeting | null {
+  let best: Meeting | null = null;
+  const D = C.dive;
   for (const p of course) {
     const run = Math.hypot(p.x - who.x, p.z - who.z), up = p.y - floorAt(p.x, p.z);
-    if (up < C.reach.low || up > C.reach.jump || C.reactSec + Math.max(0, run - C.reach.m * 0.5) / C.run > p.t) continue;
-    const cost = run + Math.abs(up - C.reach.best) * C.reach.fuss;
-    if (!best || cost < best.cost) best = { at: p, cost };
+    const short = (extra: number): number => Math.max(0, run - extra) - Math.max(0, p.t - C.reactSec) * C.run; // meters they are still off when it comes by
+    const dive = up < C.reach.low || up > C.reach.jump || short(C.reach.m * 0.5) > 0, miss = Math.max(0, short(D.m));
+    if (dive && (up < D.low || up > D.high || miss > D.hopeM)) continue;
+    const cost = run + (dive ? D.fuss + miss * 100 : Math.abs(up - C.reach.best) * C.reach.fuss); // any catch before any miss
+    if (!best || cost < best.cost) best = { at: p, cost, dive };
   }
   return best;
 }
