@@ -72,7 +72,10 @@ export class MapData {
   /** The wider area behind the full map (Centennial Park, downtown), fetched the first time the map opens. Null until then, or if it is missing. */
   context: MapContext | null = null;
   private contextLoad: Promise<MapContext | null> | null = null;
-  loadContext(): Promise<MapContext | null> { return (this.contextLoad ??= MapContext.load().then((c) => (this.context = c))); }
+  loadContext(): Promise<MapContext | null> {
+    if (downtown(this.bounds.minX + 1)) return Promise.resolve(null); // that picture is of the land round campus, and its edge would cut Lower Broadway away
+    return (this.contextLoad ??= MapContext.load().then((c) => (this.context = c)));
+  }
   /** Every named building, for the labels on the full map. */
   get labels(): readonly Named[] { return this.names; }
   readonly fieldLabels = FIELD_LABELS;

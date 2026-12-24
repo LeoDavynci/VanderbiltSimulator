@@ -168,7 +168,7 @@ import { Route } from "./systems/route";
 import { MapPoser } from "./systems/mapPose";
 import { MinimapZoom } from "./systems/minimapZoom";
 import { WaypointHud } from "./ui/waypointHud";
-import { MapData, type QuestMark } from "./ui/mapView";
+import { MapData, type DistrictMap, type QuestMark } from "./ui/mapView";
 import { productionGame } from "../shared/production";
 import { PlayAnalytics } from "./systems/playAnalytics";
 import { distToFootprint, LandmarkDiscovery } from "./systems/landmarks";
@@ -357,7 +357,9 @@ if (import.meta.env.DEV) Object.assign(window, { shuttle });
 let unstick: Unstick | undefined; // needs the terrain and buildings
 let walkOnFoot: (() => void) | undefined; // out of any ride, drone or squirrel; set once the hotbar exists
 let groundAt: (x: number, z: number) => number = () => 0; // swapped for the terrain once it loads
-let mapInfo: ReturnType<MenuHost["map"]> = null;
+let mapInfo: ReturnType<MenuHost["map"]> = null, districts: readonly DistrictMap[] = [];
+/** Open ground near a place, in whichever district it lies, not only the one the player is in. */
+const openGround = (x: number, z: number): { x: number; z: number } | null => { const m = districts.find((q) => q.far === downtown(x)); return m?.data.landing(x, z, (px, pz) => chunkAvailable(m.available, px, pz)) ?? null; };
 const waypoints = game.add(new Waypoints(game.events, () => walker.body.position, () => !walker.indoors)); // one waypoint, placed from the map
 hud.minimap.waypoint = () => waypoints.current;
 const route = game.add(new Route(game.events, () => walker.body.position, () => !walker.indoors)); // the golden GPS line to the waypoint
@@ -489,7 +491,7 @@ const raceRoute = game.add(new Route(raceBus, () => walker.body.position, () => 
 addRaceHud(game.events);
 const race = game.add(new DailyRace(game.events, input, {
   buildings: () => raceSpots(allBuildings),
-  spot: (x, z) => mapInfo?.data.landing(x, z, (px, pz) => chunkAvailable(mapInfo!.available, px, pz)) ?? null,
+  spot: (x, z) => openGround(x, z),
   pos: () => walker.body.position,
   allowed: () => walker.enabled && (!walker.riding || walker.ridingTwoWheeler) && !walker.squirrel && !walker.flying && !walker.seated && !walker.netState.glide && !walker.netState.web && (helicopter?.seat ?? "none") === "none",
   online: () => net.online,
@@ -622,7 +624,7 @@ const resume = game.add(new ResumePoint(save, production ? account : null, () =>
 /** First time in the world this visit: stand on the closest open ground to the saved spot (a fresh player keeps the arrival lawn). */
 function resumeVisit(): void {
   const s = resumeOn ? chooseSpot(account.spot, save.position) : null;
-  const spot = s && mapInfo?.data.landing(s.x, s.z, (x, z) => chunkAvailable(mapInfo!.available, x, z));
+  const spot = s && openGround(s.x, s.z);
   if (spot) unstick?.land(spot.x, spot.z, arrival.yaw);
 }
 walker.onViewChange = (first) => { save.settings.firstPerson = first; writeSave(save); }; // the V key and the View setting are one choice
@@ -786,6 +788,7 @@ async function prepareWorld(): Promise<void> {
     game.add(new SafeGround(walker, terrain.available, holeAwareHeight(configuredHoles(), terrain.heightAt))); // a sunken areaway is not a fall
     unstick = game.add(new Unstick(walker, (x, z) => chunkAvailable(terrain.available, x, z) && !map?.some((m) => m.data.insideBuilding(x, z)), (x, z) => streamer!.built(x, z), groundAt)); // after the collision scope above
     if (map?.length) { // the map of the district the player stands in
+      districts = map;
       for (const m of map) m.data.discovered = (name) => discovery.knows(name);
       const show = (): void => { const m = map.find((q) => q.far === downtown(walker.body.position.x)) ?? map[0]!; if (mapInfo !== m) { mapInfo = m; hud.minimap.setData(m.data); } };
       show();
