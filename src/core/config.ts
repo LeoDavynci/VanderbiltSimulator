@@ -1935,7 +1935,7 @@ export const CONFIG = {
     ride: { pool: 40, chance: 0.3, minRoute: 45, banNear: 5, maxStep: 0.2, // no riding within banNear meters of steps and patios, or over a rise of maxStep in 2 m
        bike: [4.2, 5.8] as const, scooter: [3.2, 4.2] as const, bikeShare: 0.6 },
     lawn: { setupSec: 1.8, packSec: 2.4, arriveRange: 90, runMax: 5.5, leapSec: 0.5, leapHeight: 0.6, leapOdds: 0.35, holdSec: [1, 1.8] as const, minArea: 1500, range: 120, blanketArea: 600, chairArea: 1500, sitSec: [60, 240] as const, court: 6, hitSec: 0.35, volleySec: 1.3, throwSec: 1.0,
-      sports: [{ at: [-103, -73], games: ["throw"] }, { at: [150, 65], games: ["throw"] }] as readonly { at: readonly [number, number]; games: readonly ("volley" | "throw")[] }[], sportAt: 40 }, // snowball fights on Alumni Lawn and Curry Field; volleyball, frisbee and the rest are lawnGames
+      sports: [{ at: [-103, -73], games: ["throw"] }, { at: [150, 65], games: ["throw"] }] as readonly { at: readonly [number, number]; games: readonly ("volley" | "throw")[] }[], sportAt: 40 }, // snowball fights on Alumni Lawn and Curry Field; volleyball and the rest are lawnGames
     accel: 2.5, decel: 6, // m/s2: students ease into their pace and brake at curbs (feet stay planted because the gait follows the eased speed)
     // Each student gets a random look (player/character.ts randomLook). Chances: a skin tone and natural hair color typical of the heritage, a woman one height step shorter.
     lookOdds: { heritageTone: 0.85, naturalHair: 0.75, shorterWoman: 0.6 },
@@ -2054,44 +2054,127 @@ export const CONFIG = {
   interiorLight: { nightMul: 0.72, dayMul: 1.08, skyTint: 0.25, leakFromDeg: -4, leakFullDeg: 24 }, // indoor fill follows the sky: dimmer after dark, brighter and tinted toward the sky color while daylight comes through the windows
   contactAo: { width: 0.9, alpha: 0.34, lift: 0.04 }, // baked contact shadow on the ground around each building: strip width m, darkest alpha at the wall, lift over the ground m
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
-  // Games on the lawns in good weather (src/systems/lawnGames.ts): 3 on 3 grass volleyball the player can join, with spikeball, a football and a frisbee going around it.
-  // key starts one on the closest lawn or calls it off. One starts by itself firstSec into a visit and gapSec after the last ended, between the hours, on a lawn spawnM meters away, for playSec.
+  // Games on the lawns in good weather (src/systems/lawnGames.ts): 3 on 3 grass volleyball the player can join, with a football going around it.
+  // key starts one on the closest lawn or calls it off. One starts by itself firstSec into a visit and gapSec after the last ended, between the hours, on a lawn spawnM meters away (another one each time), for playSec.
+  // It packs up when the player is well out of reach of it, so the next one is on a lawn near them.
   // wet: rain, snowfall or lying snow (0..1) that is too much. drawM: people and nets show this close. leaveM: walking this far off the court is leaving the match.
   lawnGames: {
     key: "KeyJ", joinKey: "KeyE", leaveKey: "KeyL", overKey: "Mouse2",
-    firstSec: [60, 180] as const, gapSec: [240, 540] as const, playSec: [420, 720] as const, retrySec: 30, hours: [8.5, 19] as const, spawnM: [35, 450] as const,
+    firstSec: [15, 45] as const, gapSec: [45, 120] as const, playSec: [300, 540] as const, retrySec: 20, hours: [8.5, 19] as const, spawnM: [35, 450] as const,
     wet: 0.15, drawM: 150, popSec: 0.5, leaveM: 9, soundM: 45, turn: 9, walk: 1.5, run: 5.2, looksSeed: 1873,
-    clear: { court: 13, football: 11, frisbee: 8, spikeball: 5 }, // meters around each that picnics leave free
+    clear: { court: 13, football: 11 }, // meters around each that picnics leave free
     // Where: [x, z, yaw in degrees] on open grass, checked against the trees, paths and buildings by tests/unit/lawn-venues.test.ts. sides: how many other games share the lawn with the court.
     venues: [
-      { name: "Alumni Lawn", court: [-98, -72, 60], frisbee: [-88, -92, 60], football: [-108, -58, 60], spikeball: [-120, -84, 0], sides: 2 },
-      { name: "Wilson Lawn", court: [148, 66, 75], frisbee: [152, 44, 165], football: [130, 56, 150], spikeball: [172, 52, 0], sides: 1 },
-      { name: "Wyatt Lawn", court: [349, -855, 45], frisbee: [337, -835, 150], football: [363, -833, 90], spikeball: [361, -869, 0], sides: 1 },
-      { name: "Hank Ingram Lawn", court: [492, -841, 75], frisbee: [498, -799, 30], football: [512, -841, 165], spikeball: [512, -796, 0], sides: 1 },
-      { name: "Commons Lawn", court: [506, -763, 105], spikeball: [526, -773, 0], sides: 1 },
-      { name: "Peabody Esplanade", court: [362, -701, 60], frisbee: [360, -727, 0], football: [366, -679, 75], spikeball: [362, -663, 0], sides: 1 },
-      { name: "Library Lawn", court: [149, -265, 135], frisbee: [129, -249, 45], football: [133, -287, 90], spikeball: [185, -249, 0], sides: 1 },
-    ] as readonly { name: string; court: readonly [number, number, number]; football?: readonly [number, number, number]; frisbee?: readonly [number, number, number]; spikeball?: readonly [number, number, number]; sides: number }[],
+      { name: "Alumni Lawn", court: [-98, -72, 60], football: [-108, -58, 60], sides: 2 },
+      { name: "Wilson Lawn", court: [148, 70, 60], football: [130, 56, 150], sides: 1 },
+      { name: "Wyatt Lawn", court: [349, -855, 45], football: [363, -833, 90], sides: 1 },
+      { name: "Hank Ingram Lawn", court: [492, -841, 75], football: [512, -841, 165], sides: 1 },
+      { name: "Commons Lawn", court: [506, -763, 105], sides: 0 },
+      { name: "Peabody Esplanade", court: [362, -701, 60], football: [366, -679, 75], sides: 1 },
+      { name: "Library Lawn", court: [153, -267, 90], football: [133, -287, 90], sides: 1 },
+      { name: "Peabody lawn", court: [380, -525, 0], sides: 0 },
+      { name: "Great Lawn", court: [-852, 0, 0], sides: 0 },
+    ] as readonly { name: string; court: readonly [number, number, number]; football?: readonly [number, number, number]; sides: number }[],
     // Built by src/world/lawnGameProps.ts, meters: painted lines (lineStep apart where they bend with the grass, lift above it), a net netDrop tall of mesh squares, posts postOut past the lines.
     props: { lineW: 0.07, lineStep: 0.5, lift: 0.035, netDrop: 0.95, netPanel: 1.125, mesh: 0.16, tape: 0.07, stringW: 0.012, postOut: 0.5, postR: 0.04, guyOut: 1.1, ringR: 0.45, shadowAlpha: 0.35, spin: 14,
-      white: [0.95, 0.95, 0.92] as const, string: [0.13, 0.13, 0.14] as const, post: [0.2, 0.21, 0.23] as const, gold: [0.93, 0.74, 0.16] as const, blue: [0.16, 0.3, 0.62] as const, leather: [0.42, 0.22, 0.12] as const, disc: [0.95, 0.4, 0.14] as const,
+      white: [0.95, 0.95, 0.92] as const, string: [0.13, 0.13, 0.14] as const, post: [0.2, 0.21, 0.23] as const, gold: [0.93, 0.74, 0.16] as const, blue: [0.16, 0.3, 0.62] as const, leather: [0.42, 0.22, 0.12] as const,
       ring: { yours: [1, 0.78, 0.1], in: [0.95, 0.95, 0.95], out: [1, 0.22, 0.15] } as const },
-    poseSec: 0.3, cheerSec: 2, promptM: 2.5, benchOut: 1.8, bodyR: 0.3, netR: 0.16, serveFrom: 0.8, // seconds of arm swing before and after a touch, of cheering after a point; how close to the lines E joins; where whoever you replaced waits; how far inside the back line you may serve from
+    cheerSec: 2, easeSec: 0.1, promptM: 2.5, ringBack: 0.6, benchOut: 1.8, bodyR: 0.3, netR: 0.16, serveFrom: 0.8, // seconds of cheering after a point; of easing into a swing or a jump; how close to the lines E joins; where whoever you replaced waits; how far inside the back line you may serve from; ringBack: how far behind the back line its ring is
     // Catch: people on a circle of radius, who hold it for holdSec, throw at speed m/s (peak m above the hands), up to lead m off the catcher, who sets off breakSec before.
     football: { people: 2, radius: 8.5, lead: 2.4, holdSec: [1.2, 2.6] as const, speed: 13, peak: 1.7, breakSec: 0.3 },
-    frisbee: { people: 3, radius: 5, lead: 1.6, holdSec: [0.9, 2] as const, speed: 8, peak: 0.6, breakSec: 0.2 },
-    spikeball: { radius: 2, netH: 0.22, netR: 0.46, pop: [2, 3] as const, missOdds: 0.16, restSec: 1.8 },
     // The match. Gravity is a touch light so there is time to get under the ball. reach: heights the ball is met at (bump, set, spike), how far off a computer player still gets it,
     // and the human's, sideways and up from the feet. swingSec: a click counts for this long, so early is fine. miss: odds of a computer player fluffing it (hardPace: a ball this fast is hard).
+    // overhead: a ball met higher than this over the feet is played with the hands. drawSec: the least time an arm takes to swing. cocked: how long before a spike the arm is all the way back, where it waits for the click. lunge: m/s the human is helped to the right spot for a swing. stand: how far from the feet each touch
+    // is met. loose: people do not step for less. room: how far they keep from a teammate going for the ball. square: seconds before and after a touch they face it. serve.held and met: the ball in the hands and where it is hit,
+    // tossSec after it goes up. backSec: it is thrown back to the server in an arc backUp high.
     // apex: how high each lob peaks. react: seconds to read a hit. humanBias, wantBias: meters closer the human and whoever it was played to count as. aim: landing depths past the net and the camera tilt between them.
     volley: { width: 8, length: 16, netH: 2.3, netClear: 0.18, ballR: 0.11, gravity: 8, bounce: 0.45, points: 11, cap: 15, deadSec: 2.4, winSec: 5,
       walk: 2.6, run: 4.6, turn: 10, hop: 5.1, hopGravity: 20, react: [0.16, 0.46] as const, letGo: 0.85, humanBias: 0.8, wantBias: 2.5, setOdds: 0.8, looks: 3,
-      reach: { bump: 0.85, set: 2.05, spike: 2.75, npc: 0.8, human: 1.4, up: 2.85 }, swingSec: 0.32, spikeJump: 0.3, spikeFrom: 3.6, spikeSpeed: { human: 17, npc: 12.5 },
+      reach: { bump: 0.9, set: 1.96, spike: 2.68, npc: 0.8, human: 1.4, up: 2.85, overhead: 1.4 }, swingSec: 0.32, drawSec: 0.08, cocked: 0.1, lunge: 4.5, loose: 0.35, room: 1.5, square: 0.4,
+      stand: { bump: { ahead: 0.5, side: 0 }, set: { ahead: 0.16, side: 0 }, spike: { ahead: 0.28, side: 0.18 }, serve: { ahead: 0.24, side: 0.18 } }, spikeJump: 0.3, spikeFrom: 3.6, spikeSpeed: { human: 17, npc: 12.5 },
       apex: { pass: 4.6, set: 4.6, setHuman: 5.4, over: 4.4 }, miss: { easy: 0.04, hard: 0.36, long: 0.08, net: 0.05 }, hardPace: 8,
-      serve: { npcSec: 1.4, waitSec: 15, apex: 4.4, short: 7, long: 20, error: 0.06, chargeSec: 1.1, handH: 2.1, zoneSteps: 50, clear: 0.28 }, aim: { deep: 7, short: 2.6, level: 0.05, range: 0.5, assist: 1.6 },
+      serve: { npcSec: 1.4, waitSec: 15, apex: 4.4, short: 7, long: 20, error: 0.06, chargeSec: 1.1, tossSec: 0.55, backSec: 0.8, backUp: 1.6, held: { ahead: 0.34, side: -0.04, up: 1.08 }, met: { ahead: 0.24, side: 0.18, up: 2.06 }, zoneSteps: 50, clear: 0.28 }, aim: { deep: 7, short: 2.6, level: 0.05, range: 0.5, assist: 1.6 },
       // The camera while playing (src/sim/volleyView.ts): it eases to the ball at rate per second, and waits holdSec after the mouse moves, then takes blendSec to get going again. Within leadFar m it looks up to
       // lead m past the ball, over the net. pitchShare: how much of the way up to the ball it tilts, so the ring on the grass stays in view. serveSec: turning to the net to serve. aimInside: hits nobody aimed stay this far in.
       cam: { rate: 4.5, holdSec: 0.8, blendSec: 0.4, lead: 3, leadFar: 5, pitchShare: 0.6, pitchMin: -0.25, pitchMax: 0.3, pitchRest: -0.08, serveSec: 1.2, aimInside: 0.8 } },
+  },
+  // Spikeball, 2 on 2 at its ring (src/systems/spikeball.ts, rules in src/sim/spikeballSim.ts). joinM: how far outside the ring E still joins. Meters, seconds, radians. Gravity is a touch light, as in volleyball, so there is time to get to the ball.
+  spikeball: {
+    joinKey: "KeyE", leaveKey: "KeyL", nowKey: "Mouse2", joinM: 0.5, drawM: 120, leaveM: 9, clearM: 6, looksSeed: 4177,
+    netH: 0.22, netR: 0.46, rimW: 0.035, ballR: 0.065, solidH: 0.3, // rimW: how far in from the edge a ball catches the rim
+    gravity: 8, bounce: 0.45, roll: 0.55, points: 11, postR: 2.1, // first to points, by two. postR: how far out everyone stands for a serve
+    run: 4.5, walk: 2.4, turn: 11, react: [0.14, 0.38] as const, npcReach: 0.35, settleSec: 0.06, faceSec: 0.32, strokeSec: 0.45, followSec: 0.2, // settleSec: feet are there this long before the hit. faceSec: turning to the net before it. followSec: hardly moving after it
+    // A serve: tossed from hold to meet (right, ahead, up from the feet), hit at speed. short and long: how far a tap and a full meter go. power: how it comes off the net.
+    serve: { hold: [-0.12, 0.36, 1.05] as const, meet: [0.2, 0.44, 1.35] as const, tossSec: 0.42, speed: 7.5, short: 0.7, long: 2.9, power: 0.25, npcSec: 1, waitSec: 20, spread: 0.12, error: 0.07, zoneSteps: 50, chargeSec: 1.2, fromM: 1.75 },
+    pop: { out: [2.3, 5.4] as const, up: [5, 4.2] as const }, // off the net, for the softest and the hardest hit: speed away from it and upward
+    meet: { low: 0.4, high: 1.9, soonest: 0.14, clear: 0.55, pass: 1.05, smash: 1.72 }, // heights a ball is played at, and the best ones. clear: not right over the net
+    stand: { back: 0.42, side: 0.2 }, // the ball is met this far ahead and to the right
+    pass: { netM: 1.1, apex: 2.5, human: 3, wild: 2.4 }, // netM: from the middle of the net. The rest are how high it goes, to a person too
+    smash: { low: 0.9, high: 2.1, speed: [6.5, 11.5] as const, npc: 0.95, human: 0.85, cut: 0.85, offM: 0.1, farM: 2, lob: 0.5, second: 0.55, steal: 0.2, looks: 3 }, // from a higher ball it is harder, all the way up at high. cut: how far off straight across it can leave the net. farM: further out than this it goes to the partner
+    miss: { easy: 0.07, hard: 0.5, smash: 0.1, wildM: 3.6, far: 1.6 }, // odds of a computer player fluffing it. far: a person's smash from farM out starts to miss, and always does this much further out
+    human: { run: 5.5, bias: 0.25, stretch: 1.5, swingSec: 0.35, windSec: 0.11, lookSec: 0.16, arm: 0.5, lunge: 6, low: 0.25, high: 1.88 }, // swingSec: a click counts for this long, so early is fine. windSec: the arm comes up before the hit. arm, lunge: reach, and the step into it
+    shape: { beside: 1.1, nearM: 1.6, apart: 0.6, backM: 2.5, room: 0.8, clear: 0.85 }, // where people stand in a rally: the partner beside the ball near the net, the other two opposite and further back
+    deadSec: 1.5, winSec: 4.5, fetchSec: 8, pickM: 0.55, pickSec: 0.35, backSpeed: 6, backSec: [0.3, 0.9] as const, cheerSec: 1.6, benchM: 3.6,
+    // How a body plays it (src/player/spikeballPose.ts). inSec, outSec: the hand comes in and goes away. back, on: how far it draws back and follows through.
+    pose: { inSec: 0.26, outSec: 0.3, palmOut: 0.012, palmUp: 0.06, smash: { back: 0.42, on: 0.3 }, serve: { back: 0.36, on: 0.3 }, pass: { back: 0.26, on: 0.22 }, pick: { back: 0.2, on: 0.55 },
+      fromH: 1.15, perM: 0.55, dropMax: 0.4, leanPerM: 1.05, smashLean: 0.22, twist: 0.35, ready: { drop: 0.06, lean: 0.14 } },
+    // The camera looks in over the net, nudged toward the ball, aside of the player's back by an angle, and holds still when the player is right by the net.
+    cam: { rate: 4, ballShare: 0.22, nearM: 0.7, farM: 1.7, aside: 0.2, pitch: -0.26, pitchPerM: 0.09, pitchMax: 0.12 },
+    ringR: 0.4, strings: 13, net: [0.95, 0.74, 0.1] as const, string: [0.1, 0.1, 0.11] as const, leg: [0.12, 0.12, 0.13] as const, ball: [1, 0.86, 0.1] as const,
+  },
+  // Where volleyball, frisbee catch and spikeball are walked up to: a ring in the world and on the maps, on open ground checked by tests/unit/lawn-venues.test.ts.
+  // apartM: how far any of their rings keeps from every other sport ring (src/ui/sportMarks.ts), one of the same sport too.
+  sportSpots: {
+    showM: 250, // the rings are drawn this near
+    apartM: 70,
+    // courts: where each ring is, at the end line of a court of its own. yaw: degrees the ring looks over that court. name: the lawn, which packs up for a disc golf round if it shares the course's name.
+    volleyball: { ring: { color: [1, 1, 1], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 }, courts: [
+      { name: "Great Lawn", x: -852.1, z: -69.1, yaw: 45 }, // Centennial Park
+      { name: "Parthenon lawn", x: -960.4, z: 109.7, yaw: 60 },
+      { name: "Croquet Cafe lawn", x: -1034.3, z: 263.8, yaw: 75 },
+      { name: "Centennial west lawn", x: -1199.9, z: 159.9, yaw: 315 },
+      { name: "Scarritt-Bennett lawn", x: 461.9, z: -226.1, yaw: 45 },
+      { name: "Aertson lawn", x: 445.9, z: 85.9, yaw: 45 },
+    ] },
+    // Frisbee catch with whoever is around, on each of frisbeeCatch.lawns.
+    frisbee: { ring: { color: [0.36, 0.48, 1], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } },
+    // Roundnet: a game at every spot. The how-to-play page starts at the first.
+    spikeball: { ring: { color: [1, 0.31, 0.85], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 }, spots: [
+      { x: 370, z: -656 }, // Peabody Esplanade, by Payne
+      { x: 452, z: -700 }, // by the Commons Center
+      { x: 282, z: -814 }, // by West House
+      { x: -192, z: -368 }, // by Vaughn House
+      { x: -142, z: -448 }, // by the University Club
+      { x: -876, z: 118 }, { x: -810, z: 80 }, // Centennial Park, the Great Lawn
+      { x: -920, z: -142 }, // Centennial Park, by the Pavilion
+      { x: -714, z: -46 }, // Centennial Park, east of the Great Lawn
+      { x: -1000, z: -104 }, // Centennial Park, south of the Great Lawn
+      { x: -740, z: 20 }, // Centennial Park, by the bandshell
+      { x: -760, z: -100 }, // Centennial Park, by Musicians Corner
+    ] },
+  },
+  // Frisbee catch (src/systems/frisbeeCatch.ts), one on each of the lawns, with disc golf's disc and throw. lawns: the middles of the circles they stand in, of this radius, checked for open grass by tests/unit/lawn-venues.test.ts. ringYaw: which way from the middle the ring is, the player's place. people: how many of them, at random.
+  // drawM: they are there this near. leaveM: this far from the middle ends it. strength: full power as a share of disc golf's, which would clear the lawn.
+  frisbeeCatch: {
+    lawns: [
+      { name: "Alumni Lawn", x: -156, z: -18 }, // the first one is where the guide sends people
+      { name: "Kissam lawn", x: 67, z: 105 }, { name: "Centennial Park, south of the Parthenon", x: -1038, z: 60 }, { name: "Peabody Esplanade", x: 354, z: -733 }, { name: "Commons Lawn", x: 495, z: -793 },
+      { name: "Centennial Park, Great Lawn", x: -907, z: 54 }, { name: "Centennial Park, west of the Parthenon", x: -1096, z: 150 }, { name: "Centennial Park, by the Croquet Cafe", x: -1153, z: 285 }, { name: "Centennial Park, south lawn", x: -985, z: -207 },
+    ] as readonly { name: string; x: number; z: number }[],
+    ringYaw: 1.89, radius: 6.3, people: [3, 6] as const, drawM: 110, leaveM: 32, clearM: 9, strength: 0.5, // clearM: around the middle, that picnics leave free
+    run: 5, walk: 1.7, turn: 9, bodyR: 0.3, reactSec: 0.3, holdSec: [0.7, 1.6] as const, windSec: 0.55, toMe: 0.4, waitThrows: 3, // toMe: odds the next throw is to the player, who gets it for sure after waitThrows
+    // toss: their own throws. loft: up from level. most: power. tries: halvings of the power until it arrives. wild: up to this far off, meters. wide: and now and then, by wideOdds, up to this far, for a friend to go after. lead: seconds of the player's run they throw ahead of, and the most meters.
+    toss: { loft: 0.2, most: 0.6, tries: 12, sec: 5, wild: 1.5, wide: 5, wideOdds: 0.35, leadSec: 0.8, leadM: 3 },
+    // reach: a disc is caught this many meters off, between low and high from the feet, or up to jump by leaping. best: the easiest height, fuss: what a meter off it is worth in meters of running.
+    // closeM: out in front of the chest, where the hand meets it.
+    // sec: the hand goes out this long before. blendSec: bringing it in.
+    reach: { m: 0.95, low: 0.2, high: 2.05, jump: 2.4, best: 1.15, fuss: 0.8, sec: 0.38, hopFrom: 1.75, ahead: 0.5, side: 0.16, closeM: 0.55, blendSec: 0.34 },
+    // dive: headlong for one that running does not reach. m: how much further than on foot that gets them, hopeM: they try it even when it falls this much short. low, high: of the disc. fuss: what it is worth in meters of running not to have to.
+    // sec: before the catch they take off. arm: from the hips to the disc in the hand. catchM: from there it still sticks. mps: top speed in the air. lieH: of the hips, on the belly. slide: how fast that stops. lieSec, riseSec: down there, and getting up.
+    dive: { m: 1.7, hopeM: 2.5, low: 0.12, high: 1.5, fuss: 3, sec: 0.42, arm: 1.12, catchM: 0.5, mps: 7, gravity: 9.8, hipMin: 0.3, hipMax: 1.05, lieH: 0.17, slide: 5, lieSec: 0.35, riseSec: 0.42, pitch: 1.48 },
+    fumble: { odds: 0.07, back: 0.18, up: 1.5 }, // a friend drops one now and then: how much of its speed it keeps, going back, and how it pops up
+    pick: { m: 0.95, friendM: 0.56, stopM: 0.44, side: 0.12, tilt: 0.4, lift: 0.05, stepMps: 2, sec: 0.45, blendSec: 0.55, speed: 1.5, regrabSec: 1.2, mineSec: 6, lostSec: 9 }, // picking up: how near (the player is walked the rest of the way, a friend walks it first), how long the hand goes down, up to what speed of the disc. stopM, side: where it lies from their feet. tilt, lift: the near edge comes up into the hand. mineSec: a friend leaves one meant for the player that long. lostSec: after that it comes back by itself
+    saySec: 2.2, smileSec: 1.6,
   },
   // Tag (src/systems/tag.ts). outSec: seconds you may be outside the ring before you are out of the game. color marks the other players in the world and on the maps; markers grow past markerScaleM meters away. The wall follows the ground in `segments` steps.
   tag: { inviteKey: "KeyO", yesKey: "KeyY", noKey: "KeyN", quitKey: "KeyL", inviteRange: 3, radiusM: 40, outSec: 5, segments: 96, wallM: 1.2, wallAlpha: 0.35, markerLiftM: 2.5, markerScaleM: 15, highlightAlpha: 0.35, color: "#ff3326" },
@@ -2110,7 +2193,8 @@ export const CONFIG = {
     showM: 120, hideM: 20, // the giver and the standing prop are built this near, and the giver goes that much further out
     arriveM: 1.9, pickM: 2.8, // pickM is past a door's reach, so there is always a spot where E means the fridge
     jumpM: 10, // moving this far in one frame is a teleport, which leaves the fridge behind
-    beamOffM: 14, hereM: 4, // no beam and no distance this close
+    beamOffM: 14, // no beam this close
+    foundM: 100, foundSec: 6, // the first time the player is this near the giver, a call for help drops in for this long
     mark: { overGiver: 2.3, overFridge: 0.3, overThief: 0.95, bob: 0.06, bobRate: 3, spin: 1.6 },
     wave: { nearM: 4, farM: 30, everySec: 7, sec: 2.2 },
     // The mini-fridge: its size, how solid it is, the fastest you can go with it (a sprint is student.sprint) and how much slower you turn.
@@ -2472,7 +2556,7 @@ export const CONFIG = {
     discoverBanner: { inSec: 0.8, holdSec: 2.6, outSec: 1.2 }, // a newly found place's name fades in at the top center, holds, then fades out
     sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
     minimapPx: 160, minimapRadiusM: 90, minimapMobileSec: 0.1, mapZoomMax: 14, mapLabelZoom: 3.6, mapNamesBarM: 50, // building names show once the scale bar reads this or less
-    sportColors: { fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73" }, // sport rings on the maps; speed runs use race.color
+    sportColors: { fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73", volleyball: "#ffffff", frisbee: "#5b7aff", spikeball: "#ff4fd8" }, // sport rings on the maps; speed runs use race.color
      mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, mobile redraw interval, full map resolution, how close counts as "at" a place
     // HUD minimap: size multiplier (the view grows with it, so meters per pixel do not change), corner radius as a share of the half size (1 is a circle, 0 a square), zoom limits and the factor per key press (1 shows the base radius)
     minimapScale: 1.3, minimapCorner: 0.2, minimapZoom: { min: 0.5, max: 3, step: 1.25 },
@@ -3371,8 +3455,9 @@ export const CONFIG = {
     shadowM: 7, preview: { points: 48, hz: 120, r: 0.018, perM: 0.0032, alpha: 0.9, ring: 0.9, ringThick: 0.22 }, trail: { width: 0.11, length: 40, color: [1, 0.9, 0.55], alpha: 0.4 },
     // preview: the line a throw will take. r and perM: how thick it is at the hand and how much thicker per meter out, so it reads from the thrower. ring: radius of the mark where it lands.
     // The backhand. Spots are for the middle of the disc from the feet, x to the right of the line of the throw, y up, z along it; the First ones suit the first person camera.
+    // blendSec: a disc settling into the hand. reachRate: how fast the arm goes out for one that comes. bendLow, bendHigh: right down for a disc this low, upright for one this high.
     // hand: the bearing from the disc to the hand on its rim. face, twist: the body and the shoulders from the line of the throw, positive right.
-    pose: { releaseSec: 0.2, followSec: 0.34, lowerSec: 0.42, freeSec: 0.34, windRate: 9, ease: 12, palmOut: 0.012, palmUp: 0.055, under: 0.018, cup: 0.45, curl: 0.62, thumb: 0.35, nod: 0.5,
+    pose: { releaseSec: 0.2, followSec: 0.34, lowerSec: 0.42, freeSec: 0.34, windRate: 9, ease: 12, blendSec: 0.22, reachRate: 16, bendLow: 0.2, bendHigh: 0.85, bendDrop: 0.52, bendLean: 1.15, palmOut: 0.012, palmUp: 0.055, under: 0.018, cup: 0.45, curl: 0.62, thumb: 0.35, nod: 0.5,
       hold: { at: [0.3, 0.98, 0.26], hand: 2.1, lean: [-0.3, 0.1] }, holdFirst: { at: [0.3, 1.27, 0.5], hand: 2.2, lean: [-0.12, 0] }, bob: 0.018,
       set: { at: [-0.12, 1.12, 0.34], hand: 1.5 }, setFirst: { at: [0.02, 1.34, 0.52], hand: 1.9 },
       back: { at: [-0.46, 1.14, -0.42], hand: 0.5 }, backFirst: { at: [-0.36, 1.37, 0.36], hand: 1.25 },

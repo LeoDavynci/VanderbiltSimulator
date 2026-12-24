@@ -5,6 +5,7 @@ import { CONFIG } from "../core/config";
 import { setHand, type HandShape } from "./hand";
 import { FACE_REST } from "./facePose";
 import { emotePose, waveArm } from "./emotePose";
+import { volleyPose, type VolleyAct } from "./volleyPose";
 
 const A = CONFIG.avatar;
 const S = CONFIG.student, B = CONFIG.riderBody, G = A.gait;
@@ -60,6 +61,7 @@ export interface AvatarState {
   seatHeight?: number; // hip height above the floor when sitting on furniture
   seat?: SeatKind | null; // sitting on a bench, a lawn chair or the grass
   play?: { kind: PlayKind; k: number } | null; // 0..1 pulse while hitting, throwing or catching in a game
+  volley?: VolleyAct | null; // in a volleyball match
   hands?: HandsKind | null; // a phone, a call, a wave or a hand held over the head against rain
   glance?: number; // radians the head is turned, positive right
   sip?: number; // 0..1: the left hand lifts a cup to the mouth
@@ -298,6 +300,7 @@ export function avatarPose(s: AvatarState): AvatarPose {
   if (s.emote) p = emotePose(p, s.seat ? { ...s.emote, upperOnly: true } : s.emote);
   if (s.mountedStrike && s.ride) p = mountedStrikePose(p, s.mountedStrike);
   if (s.play) p = playPose(p, s);
+  if (s.volley) p = volleyPose(p, s.volley, s.speed, s.scale ?? 1, s.grounded);
   if (s.throwP != null) p = throwPose(p, s.throwP);
   if (s.cup && !s.ride && !(s.emote && TWO_HANDED.has(s.emote.kind))) p = s.player
     ? { ...p, armL: p.lean + p.chestX, turnL: 0, elbowL: Math.PI / 2, armOut: A.player.cupOut, outR: p.outR + p.armOut - A.player.cupOut }

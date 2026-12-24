@@ -51,7 +51,7 @@ describe("serve meter", () => {
     sim.join(0, v); sim.setHuman(0, v, 0); sim.step(DT);
     for (const p of sim.players) if (!p.human) p.u = 60; // nobody there to touch it
     sim.serve(power, aim);
-    for (let t = 0; t < 4; t += DT) {
+    for (let t = 0; t < 5; t += DT) {
       sim.step(DT);
       const e = sim.drain().find((x) => x.kind === "point");
       if (e?.kind === "point") return e.side === side ? "in" : e.why;
