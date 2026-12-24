@@ -2,13 +2,13 @@ import { isTabAudioActive, watchTabAudio } from "../core/audioFocus";
 import type { EventBus, GameEvents } from "../core/events";
 import { CONFIG } from "../core/config";
 import { mixLevel, type Mix } from "../core/mixer";
+import { loadBanks, playTake, takes, type Banks } from "../core/recordings";
 
-// Kept here rather than in config.ts until the sports are wired in.
-const T = {
-  minSpeed: 0.3, // m/s, softer touches are silent
-  fullSpeed: { bounce: 8, rim: 9, board: 10, kick: 25, doink: 22, disc: 20, turf: 5 }, // m/s that plays at full level
-  gain: { bounce: 0.5, dribble: 0.3, rim: 0.22, board: 0.5, swish: 0.3, kick: 0.7, doink: 0.3, cheer: 0.35, groan: 0.07, whoosh: 0.28, turf: 0.3, chains: 0.13, tin: 0.4, pop: 0.16, chime: 0.12 },
-};
+const T = CONFIG.audio.sport, R = CONFIG.audio.recorded;
+const FILES = {
+  bounce: takes("bounce", 4), rim: takes("rim", 2), board: takes("board", 3), net: takes("net", 2), kick: takes("kick", 2), doink: ["doink.ogg"],
+  whoosh: takes("whoosh", 3), turf: takes("turf", 2), chains: takes("chains", 3), tin: takes("tin", 3), cheer: ["cheer.ogg"], groan: ["groan.ogg"],
+} as const;
 
 /** How loud an impact at `speed` m/s is, 0..1. Too soft or not a number is silent. */
 export function impactLevel(speed: number, full: number): number {
@@ -19,9 +19,9 @@ export function impactLevel(speed: number, full: number): number {
 /** How loud something is from so far away: full up close, nothing from soundM out. */
 export const nearness = (meters: number): number => Math.max(0, 1 - meters / CONFIG.remoteSports.soundM) ** 2;
 
-interface Rig { ctx: AudioContext; master: GainNode; hits: GainNode; crowd: GainNode; noise: AudioBuffer }
+interface Rig { ctx: AudioContext; master: GainNode; hits: GainNode; crowd: GainNode; noise: AudioBuffer; banks: Banks<keyof typeof FILES> }
 
-/** Basketball, field goal and disc golf sounds, all synthesized. Hits follow the "impacts" slider, the crowd follows "ambience". */
+/** Basketball, field goal and disc golf sounds: recordings, or a version made in code until they load or if they do not. Chimes are always made in code. Hits follow the "impacts" slider, the crowd follows "ambience". */
 export class SportAudio {
   private rig: Rig | null = null;
   private paused = false;
@@ -70,43 +70,49 @@ export class SportAudio {
     this.chime(3);
   }
 
-  bounce(speed: number): void { this.ball(T.gain.bounce * impactLevel(speed, T.fullSpeed.bounce)); }
+  bounce(speed: number): void { this.ball(impactLevel(speed, T.fullSpeed.bounce)); }
 
-  dribble(): void { this.ball(T.gain.dribble); }
+  dribble(): void { this.ball(T.dribble); }
 
   rimClank(speed: number): void {
-    const g = T.gain.rim * impactLevel(speed, T.fullSpeed.rim);
+    const level = impactLevel(speed, T.fullSpeed.rim), g = T.gain.rim * level;
+    if (this.take("rim", level)) return;
     // Uneven partials so it reads as struck metal, not a chord.
-    for (const [hz, level, sec] of [[410, 1, 0.55], [1090, 0.6, 0.4], [1770, 0.4, 0.25]] as const) this.tone("triangle", hz, hz * 0.99, g * level, sec);
+    for (const [hz, part, sec] of [[410, 1, 0.55], [1090, 0.6, 0.4], [1770, 0.4, 0.25]] as const) this.tone("triangle", hz, hz * 0.99, g * part, sec);
     this.hiss("highpass", 2500, 2500, g, 0.04);
   }
 
   backboard(speed: number): void {
-    const g = T.gain.board * impactLevel(speed, T.fullSpeed.board);
+    const level = impactLevel(speed, T.fullSpeed.board), g = T.gain.board * level;
+    if (this.take("board", level)) return;
     this.tone("sine", 130, 85, g, 0.22);
     this.tone("triangle", 240, 215, g * 0.4, 0.14);
     this.hiss("lowpass", 900, 500, g, 0.08);
   }
 
   swish(): void {
+    if (this.take("net", 1)) return;
     this.hiss("bandpass", 6500, 1800, T.gain.swish, 0.32, 0.04);
     this.hiss("highpass", 4000, 3000, T.gain.swish * 0.4, 0.2, 0.02);
   }
 
   kick(speed: number = T.fullSpeed.kick): void {
-    const g = T.gain.kick * impactLevel(speed, T.fullSpeed.kick);
+    const level = impactLevel(speed, T.fullSpeed.kick), g = T.gain.kick * level;
+    if (this.take("kick", level)) return;
     this.tone("sine", 190, 50, g, 0.2);
     this.hiss("lowpass", 1600, 300, g * 0.8, 0.09);
   }
 
   doink(speed: number): void {
-    const g = T.gain.doink * impactLevel(speed, T.fullSpeed.doink);
+    const level = impactLevel(speed, T.fullSpeed.doink), g = T.gain.doink * level;
+    if (this.take("doink", level)) return;
     // Hollow steel upright: a long ring with a small pitch drop.
-    for (const [hz, level, sec] of [[340, 1, 1.3], [343, 0.7, 1.2], [930, 0.45, 0.7], [1820, 0.2, 0.3]] as const) this.tone("sine", hz, hz * 0.97, g * level, sec);
+    for (const [hz, part, sec] of [[340, 1, 1.3], [343, 0.7, 1.2], [930, 0.45, 0.7], [1820, 0.2, 0.3]] as const) this.tone("sine", hz, hz * 0.97, g * part, sec);
     this.hiss("bandpass", 2000, 1200, g, 0.05);
   }
 
   cheer(): void {
+    if (this.take("cheer", 1, "crowd")) return;
     const g = T.gain.cheer;
     this.hiss("bandpass", 900, 1500, g, 2.8, 0.35, "crowd");
     this.hiss("bandpass", 2600, 2200, g * 0.35, 2.2, 0.5, "crowd");
@@ -123,6 +129,7 @@ export class SportAudio {
   }
 
   groan(): void {
+    if (this.take("groan", 1, "crowd")) return;
     const g = T.gain.groan;
     for (let i = 0; i < 7; i++) { // a crowd of "awww", each sliding down
       const hz = 150 + Math.random() * 120;
@@ -133,20 +140,23 @@ export class SportAudio {
 
   /** A disc leaving the hand. */
   whoosh(speed: number): void {
-    const g = T.gain.whoosh * impactLevel(speed, T.fullSpeed.disc);
+    const level = impactLevel(speed, T.fullSpeed.disc), g = T.gain.whoosh * level;
+    if (this.take("whoosh", level)) return;
     this.hiss("bandpass", 700, 2600, g, 0.34, 0.09);
     this.tone("triangle", 1500, 900, g * 0.12, 0.05);
   }
 
   /** A disc skipping off grass. */
   turf(speed: number): void {
-    const g = T.gain.turf * impactLevel(speed, T.fullSpeed.turf);
+    const level = impactLevel(speed, T.fullSpeed.turf), g = T.gain.turf * level;
+    if (this.take("turf", level)) return;
     this.hiss("lowpass", 1300, 350, g, 0.11);
     this.tone("sine", 210, 120, g * 0.5, 0.07);
   }
 
   /** A curtain of chains: a burst of small bright links, thinning out. */
   chains(): void {
+    if (this.take("chains", 1)) return;
     const g = T.gain.chains;
     for (let i = 0; i < 26; i++) {
       const hz = 2100 + Math.random() * 3800, at = Math.random() ** 1.8 * 0.9;
@@ -158,9 +168,10 @@ export class SportAudio {
   /** A trash can taking one for the team. */
   tin(): void {
     const g = T.gain.tin;
+    for (const [k, hz] of [2700, 3300, 2900, 3500].entries()) this.tone("square", hz, hz * 0.7, g * 0.05, 0.05, 0.42 + k * 0.085); // and the tenant
+    if (this.take("tin", 1)) return;
     for (const [hz, level, sec] of [[182, 1, 0.5], [437, 0.55, 0.38], [741, 0.35, 0.3], [1210, 0.2, 0.2]] as const) this.tone("triangle", hz, hz * 0.96, g * level * 0.6, sec);
     this.hiss("bandpass", 1600, 700, g, 0.12);
-    for (const [k, hz] of [2700, 3300, 2900, 3500].entries()) this.tone("square", hz, hz * 0.7, g * 0.05, 0.05, 0.42 + k * 0.085); // and the tenant
   }
 
   /** Something new on the lawn. */
@@ -169,9 +180,18 @@ export class SportAudio {
   /** Rising notes for a hit, more of them for something better. */
   chime(notes: number): void { [523, 659, 784, 1047, 1319].slice(0, notes).forEach((hz, i) => { this.tone("triangle", hz, hz, T.gain.chime, 0.4, 0.12 + i * 0.09, 0.008); }); }
 
-  private ball(gain: number): void {
+  private ball(level: number): void {
+    if (this.take("bounce", level)) return;
+    const gain = T.gain.bounce * level;
     this.tone("sine", 165 + Math.random() * 15, 75, gain, 0.16);
     this.hiss("lowpass", 1200, 400, gain * 0.5, 0.05);
+  }
+
+  /** Plays a recording at 0..1 of its full level. False without one; a level of 0 counts as played, since there is nothing to hear. */
+  private take(bank: keyof typeof FILES, level: number, bus: "hits" | "crowd" = "hits"): boolean {
+    if (level <= 0) return true;
+    const r = this.live();
+    return r !== null && playTake(r[bus], r.banks[bank], R[bank] * level * this.level);
   }
 
   /** Null while silent, so nothing queues up to play on unpause. */
@@ -182,7 +202,8 @@ export class SportAudio {
       master.connect(ctx.destination); hits.connect(master); crowd.connect(master);
       const noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), data = noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-      this.rig = { ctx, master, hits, crowd, noise };
+      this.rig = { ctx, master, hits, crowd, noise, banks: {} };
+      void loadBanks(ctx, FILES, this.rig.banks);
       this.sync();
     }
     if (this.rig.ctx.state === "suspended") void this.rig.ctx.resume();

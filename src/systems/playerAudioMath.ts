@@ -29,6 +29,12 @@ export function engineTone(rpm: number, idleRpm: number, maxRpm: number, baseHz:
   return { gain: 0.45 + 0.55 * smooth(0, 20, speed), hz: baseHz + frac * spanHz };
 }
 
+/** How much of the idle and high rev engine recordings to play at a pitch: all idle below `from`, all revs above `to`, equally loud between. */
+export function engineBlend(hz: number, from: number, to: number): { idle: number; rev: number } {
+  const a = smooth(from, to, hz) * Math.PI / 2;
+  return { idle: Math.cos(a), rev: Math.sin(a) };
+}
+
 export interface SurfacePath { kind: string; width: number; points: readonly (readonly [number, number])[]; area?: boolean }
 export type Surface = "grass" | "hard";
 

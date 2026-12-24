@@ -3,14 +3,14 @@ import { isTabAudioActive, watchTabAudio } from "../core/audioFocus";
 import { CONFIG } from "../core/config";
 import type { EventBus, GameEvents } from "../core/events";
 import { mixLevel, type Mix } from "../core/mixer";
+import { loadBanks, loopTake, playTake, takes, type Banks } from "../core/recordings";
 import type { System } from "../core/game";
 import type { Colliders } from "../props/colliders";
 import { speechBeats, type Speech } from "./voiceMath";
-import { airGain, earGain, engineTone, rustleGain, smooth, stepInterval, SurfaceMap, tireSqueal, type SurfacePath } from "./playerAudioMath";
+import { airGain, earGain, engineBlend, engineTone, rustleGain, smooth, stepInterval, SurfaceMap, tireSqueal, type SurfacePath } from "./playerAudioMath";
 import type { CarState } from "../vehicles/carPhysics";
 
 const K = CONFIG.audio;
-const DIR = "/assets/audio/sfx/";
 const FILES = {
   stoneL: ["stone-L1.ogg", "stone-L2.ogg", "stone-L3.ogg"],
   stoneR: ["stone-R1.ogg", "stone-R2.ogg", "stone-R3.ogg"],
@@ -19,13 +19,17 @@ const FILES = {
   thwip: ["thwip-3.mp3", "thwip-4.mp3", "thwip-5.mp3"],
   rustle: ["rustle-01.mp3", "rustle-02.mp3", "rustle-03.mp3", "rustle-04.mp3"],
   air: ["air.ogg"],
+  honk: takes("honk", 3), punch: takes("punch", 4), slap: takes("slap", 4), volley: takes("volley", 3),
 } as const;
-type Bank = keyof typeof FILES;
+const CAR_FILES = { idle: ["engine-idle.ogg"], rev: ["engine-rev.ogg"], tires: ["tires.ogg"], crash: takes("crash", 3), scrape: takes("scrape", 4) } as const; // fetched the first time you drive
+const METEOR_FILES = { rumble: ["rumble.ogg"], boom: ["boom.ogg"] } as const; // fetched when one is first on its way
+type Bank = keyof typeof FILES | keyof typeof CAR_FILES | keyof typeof METEOR_FILES;
 type Bus = "steps" | "web" | "impacts" | "horns" | "voices";
 const BUSES: readonly Bus[] = ["steps", "web", "impacts", "horns", "voices"];
-const BANK_BUS: Record<Bank, Bus> = { stoneL: "steps", stoneR: "steps", stepL: "steps", stepR: "steps", rustle: "steps", thwip: "web", air: "web" };
+const BANK_BUS: Partial<Record<Bank, Bus>> = { stoneL: "steps", stoneR: "steps", stepL: "steps", stepR: "steps", rustle: "steps", thwip: "web", air: "web", honk: "horns", idle: "horns", rev: "horns" }; // the rest are impacts
 interface Motion { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; shots: number }
-const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)]!;
+/** A sound that never stops, only fades and changes pitch: a recorded loop or one made in code. pitch is set to Hz / hz. */
+interface Tone { gain: GainNode; pitch: AudioParam; hz: number; level: number }
 
 /** One buzzing source per line. Slide two resonances between vowels over a softer low voice. */
 export function scheduleVoice(out: AudioNode, line: Speech, gain: number, signal?: AbortSignal): number {
@@ -75,18 +79,22 @@ export function scheduleVoice(out: AudioNode, line: Speech, gain: number, signal
   return start;
 }
 
-/** Recorded sound effects (CC0, see CREDITS.md): footsteps that change between grass and pavement, web thwip, wind rush in the air, rustling leaves near trees. */
+/** Recorded sound effects (see CREDITS.md): footsteps that change between grass and pavement, web thwip, wind rush in the air, rustling leaves near trees, punches, the car and meteors.
+ * Voices are made in code, and so is a stand-in for each hit, car and meteor sound whose file does not load. */
 export class PlayerAudio implements System {
   readonly runWhenPaused = true;
   private ctx: AudioContext | null = null;
   private master!: GainNode;
   private bus: Partial<Record<Bus, GainNode>> = {}; // one slider each in the Sound tab, all feed the master
   private mix: Mix | undefined;
-  private banks: Partial<Record<Bank, AudioBuffer[]>> = {};
+  private banks: Banks<Bank> = {};
   private air: { gain: GainNode; src: AudioBufferSourceNode } | null = null;
-  private tire: { gain: GainNode; filter: BiquadFilterNode; noise: AudioBuffer } | null = null;
+  private noise!: AudioBuffer;
+  private carLoad: Promise<void> | null = null;
+  private meteorLoad: Promise<void> | null = null;
+  private tire: Tone | null = null;
   private meteorWind: { src: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode } | null = null;
-  private engine: { gain: GainNode; osc: OscillatorNode } | null = null;
+  private engine: { idle: Tone; rev: Tone | null } | null = null;
   private scrapeCool = 0;
   private volume: number;
   private paused = false;
@@ -107,12 +115,12 @@ export class PlayerAudio implements System {
     events.on("speech", (line) => this.babble(line));
     events.on("meteorApproach", ({ strength }) => this.meteorApproach(strength));
     events.on("meteorImpact", ({ strength }) => {
-      if (strength > 0) this.bop(false, K.meteor.impact, strength);
+      if (strength > 0) this.bop("boom", strength);
     });
-    events.on("bop", ({ slap }) => this.bop(slap));
+    events.on("bop", ({ slap }) => this.bop(slap ? "slap" : "punch"));
     events.on("ballHit", ({ x, z, hard }) => {
       const me = this.pos(), near = 1 - Math.hypot(x - me.x, z - me.z) / CONFIG.lawnGames.soundM;
-      if (near > 0) this.bop(false, K.ball, near * (0.4 + 0.6 * hard));
+      if (near > 0) this.bop("volley", near * (0.4 + 0.6 * hard));
     });
     events.on("honk", (at) => this.honk(at));
     events.on("crash", ({ force }) => this.crash(force));
@@ -140,11 +148,7 @@ export class PlayerAudio implements System {
     this.master = ctx.createGain(); this.master.connect(ctx.destination);
     for (const b of BUSES) { const g = ctx.createGain(); g.connect(this.master); this.bus[b] = g; }
     this.setMaster();
-    await Promise.all((Object.keys(FILES) as Bank[]).map(async (k) => {
-      this.banks[k] = await Promise.all(FILES[k].map(async (f) => {
-        try { return await ctx.decodeAudioData(await (await fetch(DIR + f)).arrayBuffer()); } catch { return null; }
-      })).then((list) => list.filter((b): b is AudioBuffer => b !== null));
-    }));
+    await loadBanks(ctx, FILES, this.banks);
     const wind = this.banks.air?.[0];
     if (wind) {
       const src = ctx.createBufferSource(), gain = ctx.createGain();
@@ -152,29 +156,47 @@ export class PlayerAudio implements System {
       src.connect(gain).connect(this.bus.web!); src.start(0, Math.random() * wind.duration);
       this.air = { gain, src };
     }
-    // Synthesized tire squeal (looped filtered noise) and warm lowpass engine rumble, silent unless driving.
-    const tLen = Math.ceil(ctx.sampleRate * 0.5), tBuf = ctx.createBuffer(1, tLen, ctx.sampleRate), tData = tBuf.getChannelData(0);
-    for (let i = 0; i < tLen; i++) tData[i] = Math.random() * 2 - 1;
-    const tSrc = ctx.createBufferSource(), tFilt = ctx.createBiquadFilter(), tGain = ctx.createGain();
-    tSrc.buffer = tBuf; tSrc.loop = true; tFilt.type = "bandpass"; tFilt.frequency.value = K.tire.baseHz; tFilt.Q.value = K.tire.q; tGain.gain.value = 0;
-    tSrc.connect(tFilt).connect(tGain).connect(this.bus.impacts!); tSrc.start();
-    this.tire = { gain: tGain, filter: tFilt, noise: tBuf };
-    const eOsc = ctx.createOscillator(), eFilt = ctx.createBiquadFilter(), eGain = ctx.createGain();
-    eOsc.type = "sawtooth"; eOsc.frequency.value = K.engine.baseHz; eFilt.type = "lowpass"; eFilt.frequency.value = K.engine.cutoff; eGain.gain.value = 0;
-    eOsc.connect(eFilt).connect(eGain).connect(this.bus.horns!); eOsc.start();
-    this.engine = { gain: eGain, osc: eOsc };
+    const len = Math.ceil(ctx.sampleRate * 0.5), data = (this.noise = ctx.createBuffer(1, len, ctx.sampleRate)).getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     try { this.surface = new SurfaceMap(await worldJson<SurfacePath[]>("paths.json"), K.step.hardEdge); } catch { /* no paths: everything is grass */ }
     this.ctx = ctx; // update() starts once everything is decoded
     this.setMaster();
     if (!this.paused && this.focused) void ctx.resume();
   }
 
-  private play(bank: Bank, gain: number, rate = 1): void {
-    const ctx = this.ctx, buf = this.banks[bank] ? pick(this.banks[bank]!) : null;
-    if (!ctx || !buf || this.paused || !this.focused) return;
-    const src = ctx.createBufferSource(), g = ctx.createGain();
-    src.buffer = buf; src.playbackRate.value = rate; g.gain.value = gain;
-    src.connect(g).connect(this.bus[BANK_BUS[bank]]!); src.start();
+  /** Engine loops at idle and at high revs, and the tire squeal, silent until used. */
+  private async loadCar(ctx: AudioContext): Promise<void> {
+    await loadBanks(ctx, CAR_FILES, this.banks);
+    const R = K.recorded, out = (bus: Bus): GainNode => { const g = ctx.createGain(); g.gain.value = 0; g.connect(this.bus[bus]!); return g; };
+    const looped = (bank: "idle" | "rev" | "tires", hz: number): Tone | null => {
+      const buffer = this.banks[bank]?.[0];
+      if (!buffer) return null;
+      const gain = out(BANK_BUS[bank] ?? "impacts");
+      return { gain, pitch: loopTake(gain, buffer).playbackRate, hz, level: R[bank] };
+    };
+    const idle = looped("idle", K.engine.idleHz), rev = looped("rev", K.engine.revHz);
+    this.engine = idle && rev ? { idle, rev } : { idle: this.hum(ctx, out("horns")), rev: null };
+    this.tire = looped("tires", K.tire.recordedHz) ?? this.screech(ctx, out("impacts"));
+  }
+
+  private hum(ctx: AudioContext, gain: GainNode): Tone {
+    const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter();
+    osc.type = "sawtooth"; osc.frequency.value = K.engine.baseHz; filter.type = "lowpass"; filter.frequency.value = K.engine.cutoff;
+    osc.connect(filter).connect(gain); osc.start();
+    return { gain, pitch: osc.frequency, hz: 1, level: K.engine.gain };
+  }
+
+  private screech(ctx: AudioContext, gain: GainNode): Tone {
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass"; filter.frequency.value = K.tire.baseHz; filter.Q.value = K.tire.q; filter.connect(gain);
+    loopTake(filter, this.noise);
+    return { gain, pitch: filter.frequency, hz: 1, level: K.tire.gain };
+  }
+
+  /** False when nothing could be played: no recording, or the sound is off. */
+  private play(bank: Bank, gain: number, rate = 1): boolean {
+    if (!this.ctx || this.paused || !this.focused) return false;
+    return playTake(this.bus[BANK_BUS[bank] ?? "impacts"]!, this.banks[bank], gain, { rate });
   }
 
   private babble({ text, x, y, z, seed, dialogue }: GameEvents["speech"]): void {
@@ -187,16 +209,18 @@ export class PlayerAudio implements System {
 
   private meteorApproach(strength: number): void {
     const ctx = this.ctx;
-    if (!ctx || !this.tire) return;
+    if (!ctx) return;
     if (strength <= 0) {
       this.meteorWind?.src.stop();
       this.meteorWind = null;
       return;
     }
-    const M = K.meteor;
+    this.meteorLoad ??= loadBanks(ctx, METEOR_FILES, this.banks);
+    const M = K.meteor, rumble = this.banks.rumble;
+    if (!rumble) return; // still loading, and it is still far away
     if (!this.meteorWind) {
       const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
-      src.buffer = this.tire.noise;
+      src.buffer = rumble[0] ?? this.noise;
       src.loop = true;
       filter.type = "lowpass";
       filter.frequency.value = M.approachLowHz;
@@ -207,13 +231,14 @@ export class PlayerAudio implements System {
       this.meteorWind = { src, filter, gain };
     }
     const { gain, filter } = this.meteorWind;
-    gain.gain.setTargetAtTime(strength * M.approachGain, ctx.currentTime, M.smoothingSec);
+    gain.gain.setTargetAtTime(strength * (rumble[0] ? K.recorded.rumble : M.approachGain), ctx.currentTime, M.smoothingSec);
     filter.frequency.setTargetAtTime(M.approachLowHz + strength * (M.approachHighHz - M.approachLowHz), ctx.currentTime, M.smoothingSec);
   }
 
-  /** Synthesized so there is no asset to credit: a slap is a sharp burst of bright noise, a punch a crack over a falling thump. */
-  private bop(slap: boolean, thud: { [K in keyof typeof CONFIG.audio.thud]: number } = K.thud, volume = 1): void {
-    const ctx = this.ctx;
+  /** Without its recording a slap is a sharp burst of bright noise, and the others a crack over a falling thump. */
+  private bop(kind: "slap" | "punch" | "volley" | "boom", volume = 1): void {
+    if (this.play(kind, K.recorded[kind] * volume)) return;
+    const ctx = this.ctx, slap = kind === "slap", thud = kind === "boom" ? K.meteor.impact : kind === "volley" ? K.ball : K.thud;
     if (!ctx || this.paused || !this.focused) return;
     const B = slap ? K.slap : thud, t = ctx.currentTime;
     const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * B.sec), ctx.sampleRate), data = buf.getChannelData(0);
@@ -231,10 +256,10 @@ export class PlayerAudio implements System {
     tone.connect(tg).connect(this.bus.impacts!); tone.start(t); tone.stop(t + B.sec);
   }
 
-  /** Two sawtooth horn notes. Quieter the farther the horn is from you, above or below included. */
+  /** A car horn, or two sawtooth notes without the recording. Quieter the farther the horn is from you, above or below included. */
   private honk({ x, y, z }: GameEvents["honk"]): void {
     const ctx = this.ctx, H = K.honk, me = this.pos(), near = earGain(x - me.x, y - me.y, z - me.z, H.range, K.heightSlackM);
-    if (!ctx || this.paused || !this.focused || near <= 0) return;
+    if (!ctx || this.paused || !this.focused || near <= 0 || this.play("honk", K.recorded.honk * near)) return;
     const t = ctx.currentTime, g = ctx.createGain(), lp = ctx.createBiquadFilter(), detune = 0.94 + Math.random() * 0.12;
     lp.type = "lowpass"; lp.frequency.value = 1800;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(H.gain * near, t + 0.02); g.gain.setValueAtTime(H.gain * near, t + H.sec - 0.06); g.gain.linearRampToValueAtTime(0, t + H.sec);
@@ -242,11 +267,13 @@ export class PlayerAudio implements System {
     for (const hz of H.hz) { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz * detune; o.connect(g); o.start(t); o.stop(t + H.sec); }
   }
 
-  /** A hit in a car: a dull noise burst, a falling thump and a metal clang, louder the harder the hit. */
+  /** A hit in a car, louder the harder it is. Without the recording: a dull noise burst, a falling thump and a metal clang. */
   private crash(force: number): void {
     const ctx = this.ctx, C = K.crash;
     if (!ctx || this.paused || !this.focused) return;
     const t = ctx.currentTime, vol = 0.4 + 0.6 * force;
+    this.carLoad ??= this.loadCar(ctx); // a hard landing on a bike gets here without a car
+    if (this.play("crash", K.recorded.crash * vol)) return;
     const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * C.sec), ctx.sampleRate), data = buf.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 2;
     const noise = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), ng = ctx.createGain();
@@ -261,16 +288,18 @@ export class PlayerAudio implements System {
     tone.connect(tg).connect(this.bus.impacts!); tone.start(t); tone.stop(t + C.sec);
   }
 
-  /** Glancing scrape along a wall in a car: crisp bandpass noise burst, rate-limited so sliding along a curb rattles naturally. */
+  /** Glancing scrape along a wall in a car: a short grind of metal (or a bandpass noise burst), rate-limited so sliding along a curb rattles naturally. */
   private scrape(force: number): void {
     const ctx = this.ctx, S = K.scrape;
     if (!ctx || this.paused || !this.focused || this.scrapeCool > 0) return;
     this.scrapeCool = S.cooldownSec;
+    const vol = Math.min(1, Math.max(0.25, force));
+    if (this.play("scrape", K.recorded.scrape * vol)) return;
     const t = ctx.currentTime, buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * S.sec), ctx.sampleRate), data = buf.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
     const noise = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
     noise.buffer = buf; bp.type = "bandpass"; bp.frequency.value = S.hz * (0.85 + Math.random() * 0.3); bp.Q.value = S.q;
-    g.gain.value = S.gain * Math.min(1, Math.max(0.25, force));
+    g.gain.value = S.gain * vol;
     noise.connect(bp).connect(g).connect(this.bus.impacts!); noise.start(t);
   }
 
@@ -285,10 +314,10 @@ export class PlayerAudio implements System {
     if (this.stepT >= every) {
       this.stepT = 0; this.left = !this.left;
       const p = this.pos(), hard = this.indoors() || this.surface?.at(p.x, p.z) === "hard";
-      this.play(hard ? (this.left ? "stoneL" : "stoneR") : this.left ? "stepL" : "stepR", running ? K.step.runGain : K.step.gain, (running ? 1.15 : 1) * (0.94 + Math.random() * 0.12));
+      this.play(hard ? (this.left ? "stoneL" : "stoneR") : this.left ? "stepL" : "stepR", running ? K.step.runGain : K.step.gain, running ? 1.15 : 1);
     } else if (!Number.isFinite(every)) this.stepT = 0.05;
     // Web shot.
-    if (m.shots !== this.lastShots) { this.lastShots = m.shots; this.play("thwip", K.thwip.gain, 0.95 + Math.random() * 0.1); }
+    if (m.shots !== this.lastShots) { this.lastShots = m.shots; this.play("thwip", K.thwip.gain); }
     // Wind rush while flying through the air, faster playback and louder with speed.
     if (this.air) {
       this.air.gain.gain.setTargetAtTime(airGain(m.speed, !m.grounded || m.swinging, K.air.minSpeed, K.air.fullSpeed) * K.air.gain, t, 0.15);
@@ -303,18 +332,23 @@ export class PlayerAudio implements System {
     }
     // Car tire squeal and engine pitch while driving.
     const cs = this.car();
+    if (cs) this.carLoad ??= this.loadCar(ctx);
     if (this.tire && this.engine) {
+      const { idle, rev } = this.engine;
       if (cs) {
         const sp = Math.hypot(cs.vLong, cs.vLat);
         const sq = tireSqueal(Math.max(cs.skidF, cs.skidR), sp, K.tire.minSkid, K.tire.fullSkid, K.tire.minSpeed, K.tire.fullSpeed, K.tire.baseHz, K.tire.spanHz);
-        this.tire.gain.gain.setTargetAtTime(sq.gain * K.tire.gain, t, 0.05);
-        this.tire.filter.frequency.setTargetAtTime(sq.hz, t, 0.05);
+        this.tire.gain.gain.setTargetAtTime(sq.gain * this.tire.level, t, 0.05);
+        this.tire.pitch.setTargetAtTime(sq.hz / this.tire.hz, t, 0.05);
         const eng = engineTone(cs.rpm, CONFIG.carPhysics.idleRpm, CONFIG.speedo.maxRpm, K.engine.baseHz, K.engine.spanHz, sp);
-        this.engine.gain.gain.setTargetAtTime(eng.gain * K.engine.gain, t, 0.08);
-        this.engine.osc.frequency.setTargetAtTime(eng.hz, t, 0.06);
+        const share = rev ? engineBlend(eng.hz, K.engine.blendHz[0], K.engine.blendHz[1]) : { idle: 1, rev: 0 };
+        for (const [tone, part] of [[idle, share.idle], [rev, share.rev]] as const) {
+          tone?.gain.gain.setTargetAtTime(eng.gain * part * tone.level, t, 0.08);
+          tone?.pitch.setTargetAtTime(eng.hz / tone.hz, t, 0.06);
+        }
       } else {
         this.tire.gain.gain.setTargetAtTime(0, t, 0.06);
-        this.engine.gain.gain.setTargetAtTime(0, t, 0.08);
+        for (const tone of [idle, rev]) tone?.gain.gain.setTargetAtTime(0, t, 0.08);
       }
     }
   }
