@@ -99,8 +99,8 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 - Glass, panes, shades and night light are one atlas (`windowAtlas.ts`): a new kind of window is a row in `CONFIG.windowModels.atlas.glazing`. Each window picks its room by position, so what is lit stays the same every night.
 
 ## 2026-12-22 Lawn games
-- Asked for directly by the user: 3 on 3 grass volleyball the player can join, with spikeball, a football and a frisbee around it (`src/systems/lawnGames.ts`, rules in `src/sim/volleySim.ts`, spots in `CONFIG.lawnGames.venues`).
-- One set of games at a time, 15 people in all. Only Alumni Lawn holds more than one other game beside the court. The rest go to the closest other lawns, one each, and picnics keep off the marked grass.
+- Asked for directly by the user: 3 on 3 grass volleyball the player can join, with a football and a frisbee around it (`src/systems/lawnGames.ts`, rules in `src/sim/volleySim.ts`, spots in `CONFIG.lawnGames.venues`).
+- One set of games at a time, 11 people in all. Only Alumni Lawn holds more than one other game beside the court. The rest go to the closest other lawns, one each, and picnics keep off the marked grass.
 - J starts them on the closest lawn or clears them away. They also start by themselves 15 to 45 s into a visit, then 45 s to 2 minutes after the last ones ended, on a different lawn each time where another is in reach, between 8:30 and 19:00, and last 5 to 9 minutes. One more than 600 m from the player packs up, so the next is near them.
 - Good weather means clear or cloudy with no rain, fog or snow on the ground. The games end when it turns.
 - Disc golf has Alumni Lawn to itself: starting a round clears any games there, and none start there until it ends. In its ring E is for the disc. As in the other sports, nobody can knock down or push someone who is playing, but the net still stops them.
@@ -109,3 +109,11 @@ Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, 
 - They replace the crowd's own decorative volleyball and frisbee on Alumni Lawn and Curry Field. Snowball fights there stay.
 - Local to each player, like the crowd: friends online do not see your match. Sharing one match needs the relay.
 - 2026-12-24: a ring at the south end of Alumni Lawn (`CONFIG.sportSpots.volleyball`) starts a match on its own court, with the ring at the end line so the player is in place to serve. It is hidden while playing. One match exists at a time, so starting there ends any other. Poses are in `src/player/volleyPose.ts`, with arms solved to where the ball is met. Serves have a toss, and a click waits up to 0.32 s for the ball to come to the hands.
+
+## 2026-12-24 Spikeball
+- Asked for by the user: 2 on 2 spikeball the player can join (`src/systems/spikeball.ts`, rules in `src/sim/spikeballSim.ts`, spot in `CONFIG.sportSpots.spikeball`).
+- There are always four people at the ring on Alumni Lawn, in any weather and at any hour. E takes one's place.
+- Serve down onto the net to the person opposite, with two tries. Up to three touches a side. Catching the rim or bouncing on the net twice loses the point. First to 11, win by 2. A server who wins the point keeps serving, to the other receiver.
+- It uses the same bar over the hotbar as volleyball: one instruction at a time, a serve meter and the score.
+- Local to each player: no networking.
+- It replaces the decorative spikeball beside the volleyball court. Picnics keep off its grass.

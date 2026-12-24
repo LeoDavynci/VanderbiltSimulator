@@ -46,7 +46,6 @@ describe("the lawns", () => {
     expect(inTheWay(v.court, V.width + 4, V.length + 4)).toEqual([]);
     if (v.football) expect(inTheWay(v.football, 4, G.football.radius * 2 + 2)).toEqual([]);
     if (v.frisbee) expect(inTheWay(v.frisbee, G.frisbee.radius * 2 + 1, G.frisbee.radius * 2 + 1)).toEqual([]);
-    if (v.spikeball) expect(inTheWay(v.spikeball, 7, 7)).toEqual([]);
   });
 });
 
@@ -136,5 +135,6 @@ describe("picking", () => {
     const f = frameAt([10, -20, 75]), p = toWorld(f, 3, -5), q = toLocal(f, p.x, p.z);
     expect(q.u).toBeCloseTo(3); expect(q.v).toBeCloseTo(-5);
     expect(onGameLawn(-98, -72)).toBe(true); expect(onGameLawn(-98, -120)).toBe(false);
+    expect(onGameLawn(CONFIG.sportSpots.spikeball.x, CONFIG.sportSpots.spikeball.z)).toBe(true);
   });
 });

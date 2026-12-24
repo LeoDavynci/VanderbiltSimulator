@@ -4,10 +4,10 @@ import type { SideKind } from "../sim/lawnPlay";
 
 const G = CONFIG.lawnGames;
 export type Spot = readonly [number, number, number]; // x, z and yaw in degrees
-export interface Venue { readonly name: string; readonly court: Spot; readonly football?: Spot; readonly frisbee?: Spot; readonly spikeball?: Spot; readonly sides: number }
+export interface Venue { readonly name: string; readonly court: Spot; readonly football?: Spot; readonly frisbee?: Spot; readonly sides: number }
 export interface SidePick { kind: SideKind; spot: Spot; venue: string }
 export const VENUES: readonly Venue[] = G.venues;
-export const SIDE_KINDS: readonly SideKind[] = ["spikeball", "football", "frisbee"];
+export const SIDE_KINDS: readonly SideKind[] = ["football", "frisbee"];
 
 /** Local (right, ahead) meters around a spot to world x and z, and back. */
 export interface Frame { x: number; z: number; sin: number; cos: number; yaw: number }
@@ -51,6 +51,7 @@ export function pickSides(venue: Venue, rnd: () => number, busy: string | null =
   return out;
 }
 
-const KEEP = VENUES.flatMap((v) => (["court", ...SIDE_KINDS] as const).flatMap((k) => { const s = v[k]; return s ? [{ x: s[0], z: s[1], r: G.clear[k] }] : []; }));
+const KEEP = VENUES.flatMap((v) => (["court", ...SIDE_KINDS] as const).flatMap((k) => { const s = v[k]; return s ? [{ x: s[0], z: s[1], r: G.clear[k] as number }] : []; }))
+  .concat({ x: CONFIG.sportSpots.spikeball.x, z: CONFIG.sportSpots.spikeball.z, r: CONFIG.spikeball.clearM }); // the spikeball ring
 /** Grass a game may use, which picnics and lawn chairs leave free. */
 export const onGameLawn = (x: number, z: number): boolean => KEEP.some((k) => Math.hypot(k.x - x, k.z - z) < k.r);
