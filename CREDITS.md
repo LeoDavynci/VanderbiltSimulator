@@ -157,3 +157,12 @@ Original procedural disc and targets, with original animation, flight physics an
 ## Basketball hoops and ball
 
 Original procedural hoop, net and ball, with original animation and physics, under the project license. Court outlines are from OpenStreetMap. Hoop positions at the park and the Rec Center were read from aerial photos, which are not shipped.
+
+## Traffic lights, road signs and lane markings
+
+Original procedural poles, lights, signs and paint, drawn in code under the project license. Where they stand and what they say (public/world/roads.json) comes from:
+
+- OpenStreetMap: lights, stop signs, lanes, limits, turn bans, crossings and bus stops, under the ODbL as above.
+- [Metro Nashville signal locations](https://services2.arcgis.com/HdTo6HJqh92wn4D8/arcgis/rest/services/Choose_How_You_Move_Data_Public_View/FeatureServer/1), a public city map layer. It states no license.
+- [Tennessee Department of Transportation traffic counts](https://services2.arcgis.com/nf3p7v7Zy4fTOh6M/arcgis/rest/services/Traffic_Lines/FeatureServer/0), a public state map layer. It states no license.
+- Metro Nashville's 2010 signal timing policy for the light timings, and the city's 2026 aerial photo to check corners by eye. Neither is shipped.

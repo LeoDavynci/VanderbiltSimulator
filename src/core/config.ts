@@ -1806,7 +1806,8 @@ export const CONFIG = {
   },
   pathStyle: {
     markY: 0.035, crosswalkY: 0.045, // lines sit 2 cm over the road; zebra bars clear the footway ribbons that end on the centerline
-    marks: { edgeMinWidth: 5, centerMinWidth: 6, laneMinWidth: 12, edgeInset: 0.45, dash: 3, gap: 6, edgeLen: 3, clear: 0.5, zebraDepth: 3 },
+    marks: { edgeMinWidth: 5, centerMinWidth: 6, laneMinWidth: 12, edgeInset: 0.45, dash: 3, gap: 6, edgeLen: 3, clear: 0.5, zebraDepth: 3, doubleGap: 0.14 },
+    stopBar: { depth: 0.5, clear: 2.4, arrowBack: 6, arrow: 2.6 }, // clear: from the middle of a crosswalk; arrowBack: turn arrow behind the bar; arrow: its length
     lineWidth: 0.12,
     yellow: [0.9, 0.72, 0.15] as const, white: [0.9, 0.9, 0.88] as const,
     zebra: { bar: 0.5, pitch: 1, depth: 3, margin: 0.8 },
@@ -2364,7 +2365,8 @@ export const CONFIG = {
   // Cars cruising roads at least minRoadWidth wide. Distances are meters from the player unless noted.
   traffic: {
     count: 16, seed: 777, minRoadWidth: 6, spotSpacing: 12, range: 140, recycleRange: 170, spawnMin: 60, warmSec: 2, spawnAttempts: 40, gap: 12,
-    speed: 7, accel: 3, brake: 12, brakeReach: 8, laneHalf: 1.6, patienceSec: 6, easeRate: 6,
+    speed: 7, limitShare: 0.65, minSpeed: 4, busy: 20000, quiet: 0.2, // limitShare of the posted limit is what cars drive, never under minSpeed; busy: cars a day that draws the most traffic, quiet the least share
+    accel: 3, brake: 12, turnAngle: 0.6, brakeReach: 8, laneHalf: 1.6, patienceSec: 6, easeRate: 6, steer: 0.7, // steer: most sideways meters per meter driven
     enterRange: 3, exitSide: 2.1, axle: 1.35, colliderR: 1, colliderH: 1.5,
     honk: { afterSec: 4, gapSec: 7, range: 45 }, // a car stopped this long honks, then again after the gap, when within range of you
     colors: [[0.72, 0.1, 0.1], [0.12, 0.25, 0.6], [0.88, 0.88, 0.86], [0.1, 0.1, 0.12], [0.9, 0.68, 0.1], [0.45, 0.47, 0.5], [0.16, 0.36, 0.22]] as const,
@@ -2445,7 +2447,24 @@ export const CONFIG = {
     // A dropped connection: retry at once if it had lasted steadySec, keep the others on screen for holdSec, and say so after warnSec. Silent for pingSec: ask the relay for a sign of life, warn at weakSec, give up at deadSec.
     steadySec: 5, holdSec: 10, warnSec: 1, pingSec: 2, weakSec: 4, deadSec: 10, stallMs: 1000,
     tagHeight: 0.35, squirrelTagLift: 1.6, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, teleportM: 30 },
-  junctions: { minWidth: 6, minAngle: 0.6, merge: 22, setback: 2, armMin: 6, signalWidth: 9, nose: 2.2, greenSec: 10, yellowSec: 3, clearSec: 2, stopSec: 1.5, brakeReach: 4 },
+  // tools/build/roads.ts. Meters and radians. signalMerge: signal nodes this close are one light; cityMatch: how far the city's point may be from
+  // the map's; signalReach: junction nodes a light controls; merge: street nodes this close are one junction; armLook: how far out an arm's heading is
+  // read; armMin: shorter is a stub; legAngle: roads leaving within this are one leg; minHalf and setback: the stop line is setback behind the crossing road's edge,
+  // taken as at least minHalf from its middle (small streets are mapped narrower than they are);
+  // countReach and countAngle: matching a road to a traffic count. mph: limits where none is mapped.
+  roadBuild: { signalMerge: 25, cityMatch: 60, signalReach: 22, merge: 18, armLook: 18, armMin: 8, legAngle: 0.6, minHalf: 5.5, setback: 6.5, maxLine: 36, countReach: 14, countAngle: 0.35,
+    mph: { motorway: 55, primary: 35, secondary: 30, tertiary: 30, residential: 25, unclassified: 25, service: 10 } as Record<string, number> },
+  // Traffic lights and stop signs. The timings are Metro Nashville's signal policy: reactSec, decelFt (ft/s2) and carFt give the yellow and all red, kept in
+  // their ranges; leftSec is the least left arrow, walkMin the least walk sign, walkFt a walker's speed in ft/s. mainGreen and sideGreen are above the
+  // policy's least (10 and 7 s). minCross: half the least width a walker is given time for. wander: how far to the side of an arm a car still counts.
+  // stopSec: wait at a stop sign; giveWay: a car this near on the other street has priority; patienceSec: then the driver goes anyway.
+  junctions: { reactSec: 1, decelFt: 10, carFt: 20, yellowRange: [3, 6] as const, redRange: [1, 6] as const, leftSec: 7, walkMin: 7, walkFt: 3.5, mainGreen: 22, sideGreen: 10,
+    minCross: 5, nose: 2.2, armAngle: 0.6, wander: 5, brakeReach: 4, stopSec: 1.5, giveWay: 24, patienceSec: 10,
+    // The model, in meters: a mast arm on the far side with a light over each lane, and walk signals at each end of a crosswalk (walkIn from the stop line).
+    pole: { height: 6.4, armY: 5.9, radius: 0.13, armRadius: 0.1, reach: 1.4, maxOut: 9 }, maxHeads: 4, headY: 5.6, farSide: 3.5, walkIn: 3, walkPost: 2.9, lampGap: 0.36,
+    sign: { post: 2.1, size: 0.76 } },
+  // Road signs. curb: from the road's edge; back: how far before a junction; every: meters between speed limits on a street; crossWidth: least road width that gets a crosswalk warning.
+  roadSigns: { curb: 0.9, back: 12, every: 220, minLength: 50, crossWidth: 9, crossFromLight: 30, busReach: 16, gap: 1.2, post: 2.1, cell: 128 },
   squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25,
     dash: 1.35, accel: 60, airAccel: 12, leapSpeed: 6, radius: 0.15, grabReach: 0.35, perchFrac: 0.65, camLift: 0.3 },
   drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 0.05, maxAltitude: 120, range: 250, staticStart: 200, batterySec: 99, lostSec: 1.5, scale: 1.2, tiltDeg: 30, tiltEase: 7, propSpin: 90, radius: 0.4,

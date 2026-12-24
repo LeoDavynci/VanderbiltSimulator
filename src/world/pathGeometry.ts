@@ -9,15 +9,16 @@ import { type GroundArea } from "./groundCover";
 import { lawnDirtNoise, lawnTint } from "./terrainMath";
 import { toGrid } from "../../shared/grid";
 import { CONFIG } from "../core/config";
-import { appendMesh, bufferPolyline, ribbonMesh, type MeshData, type Pt } from "./pathsGeometry";
-import { findCrossings, roadMarkings, styledStrip, zebraMesh, type Strip } from "./pathsStyle";
+import { appendMesh, bufferPolyline, polygonMesh, ribbonMesh, type MeshData } from "./pathsGeometry";
+import { findCrossings, roadMarkings, stopMarks, styledStrip, zebraMesh, type RoadRef, type StopMark, type Strip } from "./pathsStyle";
 const C = CONFIG.paths;
 const S = CONFIG.pathStyle;
-export interface Item { kind: string; width: number; points: Pt[] }
+export interface Item extends RoadRef { kind: string }
 
-export interface PathJob { items: Item[]; ground: GroundArea[]; cx: number; cz: number }
+/** stops and unpainted: stop bars, and crossings without paint, in this chunk. */
+export interface PathJob { stops?: StopMark[]; unpainted?: [number, number][]; items: Item[]; ground: GroundArea[]; cx: number; cz: number }
 type Sampler = (x: number, z: number) => number;
-export function pathGeometry({ items, ground, cx, cz }: PathJob, onRoad: ReturnType<typeof roadTest>, terrain?: { heightAt: Sampler; meshHeightAt: Sampler }) {
+export function pathGeometry({ items, ground, cx, cz, stops = [], unpainted = [] }: PathJob, onRoad: ReturnType<typeof roadTest>, terrain?: { heightAt: Sampler; meshHeightAt: Sampler }) {
   // Tiers (ground cover, road, footway, steps/curbs, markings) are merged into one draw call per chunk with tiny vertical lifts so they stack cleanly.
   const d: MeshData[] = TIERS.map(() => ({ positions: [], indices: [] }));
   const pavers: MeshData = { positions: [], indices: [] };
@@ -101,9 +102,11 @@ export function pathGeometry({ items, ground, cx, cz }: PathJob, onRoad: ReturnT
   }
   // Markings and crosswalks (flat quads above the road layer, same mesh).
   tier = TIER_OF.marks!;
-  for (const c of cross) flat(zebraMesh(c, S.zebra, S.crosswalkY, heightAt), S.white);
+  const painted = cross.filter((c) => !unpainted.some((u) => Math.hypot(u[0] - c.x, u[1] - c.z) < S.cross.dedupe));
+  for (const ring of stopMarks(stops, painted, S.stopBar)) flat(polygonMesh(ring, S.markY, heightAt), S.white);
+  for (const c of painted) flat(zebraMesh(c, S.zebra, S.crosswalkY, heightAt), S.white);
   for (const road of roads) {
-    const m = roadMarkings(road, roads, cross, S.marks);
+    const m = roadMarkings(road, roads, painted, S.marks);
     for (const [pieces, col] of [[m.white, S.white], [m.yellow, S.yellow]] as const)
       for (const seg of pieces) { const b = bufferPolyline(seg, S.lineWidth, C.maxMitre); if (b) flat(ribbonMesh(b, S.markY, heightAt), col); }
   }
@@ -115,11 +118,11 @@ export function pathGeometry({ items, ground, cx, cz }: PathJob, onRoad: ReturnT
     const lift = t * C.tierLift;
     if (lift) for (let i = 1; i < part.positions.length; i += 3) part.positions[i]! += lift;
     // Area meshes already match the terrain grid. Draping is still needed for raised details.
-    const painted = t > 0 && heightAt
+    const draped = t > 0 && heightAt
       ? drapeOnTerrain(part.positions, part.indices, colorsT[t]!, heightAt, C.drapeMargin)
       : { ...part, colors: colorsT[t]! };
-    appendMesh(merged, painted);
-    for (const c of painted.colors) mergedColors.push(c);
+    appendMesh(merged, draped);
+    for (const c of draped.colors) mergedColors.push(c);
   }
   return { t: pack(merged, false, mergedColors), pavers: pack(pavers, true), brick: pack(brick, false), aggregate: pack(aggregate, false, undefined, CONFIG.ground.aggregateWalk.tile) };
 }
