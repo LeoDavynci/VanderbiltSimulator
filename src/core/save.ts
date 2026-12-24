@@ -3,6 +3,7 @@ import type { Tier } from "../systems/qualityMath";
 import type { Style } from "../systems/realismMath";
 import type { Mix } from "./mixer";
 import type { Look } from "../player/character";
+import type { SocialSave } from "../npc/regulars";
 import type { QuestFacts } from "../quests/questMath";
 
 export type FunToy = "swing" | "doubleJump" | "glider" | "ledgeGrab" | "dive";
@@ -60,6 +61,7 @@ export interface SaveData {
   kickWeek?: { week: string; pts: number }; // the most in one visit in that race week, kept here for playing alone
   racesDone?: { day: string; routes: string[] }; // the speed runs finished on that race day
   quests?: Record<string, QuestFacts>; // how far each quest got, by quest id; checked by readFacts
+  social?: SocialSave; // which regulars the player has met, and who among them became friends; checked by readSocial
   newsSeen?: string; // id of the last NEW THIS WEEK popup shown
   newsCount?: number; // joins that have shown it; unset with newsSeen means one
   swingTipSeen?: boolean; // the first-time web swing tip has been shown

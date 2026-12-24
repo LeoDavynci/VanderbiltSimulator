@@ -2069,7 +2069,31 @@ export const CONFIG = {
       at: ["Kirkland Hall", "Rand Hall", "Sarratt Student Center", "Buttrick Hall", "Wilson Hall"] as readonly string[] },
     avoid: { look: 0.9, turns: [0.5, 1.0, 1.5, 2.2] as const }, // meters probed ahead, and the angles tried to either side to get around something in the way
     phone: { perSec: 0.03, minSec: 6, maxSec: 20, seated: 0.55 }, // walkers look at a phone, take a call or stop to check one; share of sitters on a phone
-    party: { chance: 0.22, nightMul: 2.5, three: 0.3 }, // friends who come out of a door together and walk to the same place
+    // Walls and raised floors as people see them (world/footing.ts): cells and tiles in meters, height steps, how far below a tile's ground they start, how near a surface must be to level,
+    // what a leg steps over, headroom, the tallest thing people may stand on and how far it must go on around them, body radius, how far around the player it is kept, the share of a frame spent on it while there is something to fill in (at most maxMs milliseconds), and how long someone may take to step out of furniture. aside: how far those who follow a line on the map step around what it clips, and how fast (1/s).
+    footing: { cell: 0.25, tile: 16, voxel: 0.125, below: 4, level: 0.7, step: 0.4, head: 1.7, rise: 4, wideM: 0.45, r: 0.2, reach: 80, share: 0.045, maxMs: 2.5, preparingMs: 6, outSec: 2, asideM: 1.5, asideRate: 6 },
+    houseM: 9, // meters around a Greek house that count as its porch and lawn, where only its members hang out
+    party: { chance: 0.4, nightMul: 1.6 }, // friends who set out together and walk to the same place: chance per arrival, which puts about 6 in 10 walkers in company
+    // How people are together (npc/socialMath.ts, sources in docs/social-crowd.md). Decisions are made every tickSec, not every frame.
+    social: {
+      tickSec: 0.5,
+      // crew: friends walking. gap between shoulders and how far the middle hangs back (m), slower by slowPer for each extra friend, odds of 2, 3 and 4, share who fall into step and how fast (1/s).
+      // They go single file for fileSec where the way is narrow (looked at every probeSec), catch up at most rush m/s faster, and give up on each other when lostM apart or stuck for stuckSec.
+      crew: { gap: 0.72, bend: 0.38, slowPer: 0.05, sizes: [0.6, 0.28, 0.12] as const, inStep: 0.46, sync: 1.5, fileSec: 2, fileGap: 0.95, probeSec: 0.6, look: 1.6, pull: 1.5, rush: 1.6, lostM: 9, stuckSec: 1, gesture: 0.55 },
+      circle: { most: 4, splitSec: 9, apart: 0.75, joinOdds: 0.12, joinM: 6, max: 6, speed: 1.1 }, // one conversation holds most people; a passer by within joinM joins with joinOdds a tick, up to max
+      // Greeting: seen from far, they wave, and with stop odds walk up (at approach of their pace) and say hello up close with a hug or a fist bump, standing gap apart. mistake: the wave was for someone else.
+      greet: { range: 9, odds: 0.035, stop: 0.4, approach: 0.85, sec: 1.2, hug: 0.35, gap: { hug: 0.7, bump: 1.15 }, mistake: 0.12, mistakeSec: 1.1 },
+      bye: { odds: 0.4, most: 3, awaySec: 1.2, moreSec: [2.5, 4.5] as const, turn: 0.5, circleSec: 6 }, // goodbyes that do not take: how many share, up to how many times, seconds walking off and then talking again
+      laugh: { listener: 0.68 }, // people laugh most at their own lines; a listener laughs this much of that
+      notice: { phone: 0.25, alone: 0.51, music: 0.61, group: 0.71 }, // share who noticed a clown on a unicycle
+      // A player who stands still looking up (pitch, rad) for after seconds draws a crowd: share of passers by who look and who stop when 1 person is staring, and when full are.
+      sky: { pitch: 0.35, after: 2, range: 14, full: 15, look: [0.42, 0.86] as const, stop: [0.04, 0.4] as const, sec: [5, 11] as const, maxSec: 60, bark: 0.3 },
+      door: { near: 3, far: 14, least: 0.12, perExtra: 0.1, sec: 1.2, secPerExtra: 0.8, maxSec: 7, jogSpeed: 2.8, hurry: 1.7 }, // holding a door: meters to a follower, chance at the far end, seconds
+      gossip: { range: 4.5, odds: 0.8 }, // people who stopped for the same thing turn to each other after
+      overheard: { range: 13, lineSec: 2.4, gap: [2, 6] as const, recent: 8, laugh: 0.3 }, // meters to hear friends talk, seconds a line, pause between exchanges, and how often one ends in a laugh
+    },
+    // Regulars: the first count people in the pool. They come out of their haunt, wait respawnSec between walks, and know you after a few meetings (within meetM, at least meetSec apart).
+    regulars: { count: 20, firstPairs: 4, respawnSec: [40, 140] as const, meetM: 7, meetSec: 60, nodAt: 3, helloAt: 6, bondM: 2.6, bondSec: 60, bondAt: 3 },
     snow: { from: 0.3, fightWeight: 6, buildWeight: 3, slow: 0.25 }, // snow level that changes the lawn games, and how often lawn spots become snowball fights and snowmen (a volleyball spot is 3 in clear weather)
     rain: { slow: 0.35, quiet: 0.6, cover: 0.6, umbrella: 0.65, from: 0.3 }, // walkers speed up by this much in rain, the crowd thins by this much, share who shelter, share of those with an umbrella (the rest cover their heads with a hand), rain level that starts it
     notice: { speed: 4.5, range: 12, turn: 1.0, waveChance: 0.08, waveRange: 3.5, waveSec: 1.2, joggers: 0.22, jog: [3.4, 4.2] as const }, // heads turn to a fast player, people wave hello, and some jog late to class
@@ -2106,11 +2130,12 @@ export const CONFIG = {
       max: 8, edgeOdds: 0.35, baseDelay: 0.15, delayPerM: 0.03, jitter: 0.35, stopSec: [3, 5] as const, lookSec: [2, 4] as const,
       spread: { range: 5, odds: 0.5, delay: 0.6 }, // a neighbor this close to someone who stopped looks too, this much later
       kinds: {
+        clown: { range: 16, stop: 0.35, cooldown: 1.5 },
         bop: { range: 12, stop: 1, cooldown: 0 }, crash: { range: 30, stop: 0.7, cooldown: 1 }, scrape: { range: 18, stop: 0.15, cooldown: 3 },
         honk: { range: 22, stop: 0.1, cooldown: 4 }, bite: { range: 8, stop: 0.5, cooldown: 1 },
       },
     },
-    huddle: { chance: 0.14, sizes: [0.5, 0.25, 0.15, 0.1] as const, minSec: 15, maxSec: 45, radius: 0.6, radiusPerExtra: 0.2 },
+    huddle: { chance: 0.14, sizes: [0.5, 0.25, 0.15, 0.1] as const, minSec: 15, maxSec: 45, radius: 0.6, radiusPerExtra: 0.2, clearOfPlayer: 6 }, // nobody appears within clearOfPlayer m
     seats: { spacing: 55, offset: 2.3, odds: 0.5, range: 100, sitMinSec: 20, sitMaxSec: 70, hangRange: 70, groundTol: 0.15, fill: 0.5, residentMax: 70, perTick: 3 }, // groundTol: a patio chair within this many meters of the ground is one a student can sit in. fill: the chance a seat in range already has someone sitting in it (the same seats every time), residentMax: how many of those at once, perTick: how many are seated per half second
     ride: { pool: 40, chance: 0.3, minRoute: 45, banNear: 5, maxStep: 0.2, // no riding within banNear meters of steps and patios, or over a rise of maxStep in 2 m
        bike: [4.2, 5.8] as const, scooter: [3.2, 4.2] as const, bikeShare: 0.6 },
@@ -2131,6 +2156,8 @@ export const CONFIG = {
     spawnEvery: 0.25, rushEvery: 0.06, // seconds between arrivals, ordinary and at a class change
     doorShare: { base: 0.15, rush: 0.75, meal: 0.35 }, // chance a new student comes out of a door instead of walking in from out of sight
     enterReach: 0.9, fadeSec: 0.4, stuckSec: 3, // meters from the door point where they go inside, fade time, give-up time on a path (a walker who cannot move for this long goes inside, and nobody arrives within badSpot.radius of that spot again)
+    weekend: { sleepIn: 2, lawnFrom: 11.5, lawnFull: 13, study: 0.2 }, // hours later that people are up, lawns busy from noon, and how much of a weekday's pull class buildings keep
+    late: { rise: [21, 22.5] as const, fade: [1.5, 3] as const, quiet: 0.12, party: 0.3 }, // hours the night crowd comes and goes, and its share of the pool on an ordinary night and a party night
     bridge: 3.5, // meters: sidewalk ends this close count as joined
   },
   goldenSquirrels: { count: 15, seed: 4242, minSepM: 90, maxFromOriginM: 800, offset: 1, grabM: 2.5, hintM: 30, scale: 1, roamM: 8, freezeM: 4 }, // hidden at the foot of trees at least minSep apart, within maxFromOrigin of Kirkland; grabM to collect, hintM for the glint toast; they wander like ambient squirrels within roamM of their tree and freeze when you come within freezeM, never fleeing
@@ -2580,8 +2607,10 @@ export const CONFIG = {
       suv: { axleF: 1.45, axleR: -1.45, wheelX: 0.84, wheelR: 0.38 },
       pickup: { axleF: 1.7, axleR: -1.6, wheelX: 0.86, wheelR: 0.39 },
       van: { axleF: 1.6, axleR: -1.55, wheelX: 0.86, wheelR: 0.36 },
+      shuttle: { axleF: 2.35, axleR: -2.1, wheelX: 0.98, wheelR: 0.42 },
     },
     kinds: ["sedan", "hatch", "suv", "sedan", "pickup", "hatch", "van", "suv"] as const,
+    shuttle: { color: [0.93, 0.92, 0.88] as const, everyM: 170, dwellSec: 8, clearM: 26, doorSide: 1.9, doorZ: 2.2, boardM: 16, board: 3, off: 2, missM: 30, missSec: 2.6 }, // the campus shuttle: meters between stops, seconds at one, and who gets on, off or misses it
   },
   // A drivable Formula SAE car after the Vanderbilt Motorsports photos, parked on the lawn south of Featheringill (src/world/fsaeMesh.ts).
   // Wheelbase 1.55 m and track 1.24 m like a typical student car. park: building grid frame (grid bearing, u, w) and yawDeg off the +w
@@ -2631,6 +2660,18 @@ export const CONFIG = {
   laptop: { key: "KeyL", share: 0.22, inset: 0.21, base: [0.34, 0.018, 0.23], lid: [0.34, 0.215, 0.009], screen: [0.32, 0.2], leanDeg: 18, zoomSec: 1.1, fovDeg: 30, fillH: 0.9, fillW: 0.96, hideAt: 0.12, loginMs: 1100 },
   // Accounts (Supabase).
   // Students sitting in the chairs and benches of the room the player is in: each seat has someone in it with chance fill (always the same seats), but only the nearest max within rangeM of the player (and floorM up or down) are drawn, none within clearM.
+  // Things that go on around campus by the wall clock (props/campusEvents.ts): a new one every everySec, on for lastSec, within the hours given. A venue is a rough place; the spot is the nearest open ground.
+  campusEvents: {
+    seed: 1873, everySec: 1200, lastSec: 900, range: 130, noticeM: 90, searchM: 26, clearM: 3.4, walkInM: 45, walkInSpeed: 2.4, giveUpSec: 3,
+    hours: { clubs: [[10, 16]], singers: [[11, 20]], truck: [[11, 14], [17, 22]], squirrels: [[8, 18]], clown: [[9, 19]] } as Readonly<Record<"clubs" | "singers" | "truck" | "squirrels" | "clown", readonly (readonly [number, number])[]>>,
+    venues: [{ name: "Alumni Lawn", x: -100, z: -72 }, { name: "Rand", x: 20, z: -185 }, { name: "the library", x: 185, z: -235 }, { name: "Kirkland", x: 0, z: -45 }, { name: "the Commons", x: 485, z: -665 }] as const,
+    party: { from: 21.5, to: 2, houses: 3, guests: 10 },
+    clown: { speed: 2.8, reach: 70, wheelR: 0.33, stirSec: 1.6 },
+    blower: { odds: 0.6, distM: 8, sec: 40, sweep: 0.7 }, // a groundskeeper starts up beside a tour
+    squirrels: 14,
+  },
+  // Dogs out for a walk: how many, how far the leash lets them, the pull of a squirrel (m), and the odds a tick that a passer by within petM stops to say hello.
+  dogs: { count: 4, leash: 2.3, heel: 0.8, speed: 5, ease: 4, squirrelM: 7, petM: 4, petOdds: 0.3, barkSec: [1.2, 5] as const, far: 95, stride: 0.55 },
   roomPeople: { fill: 0.5, max: 24, rangeM: 25, floorM: 3.5, clearM: 1.8, everySec: 0.5 },
   suggestion: { emailMax: 254, buildingMax: 80, messageMax: 1000 },
   myNpc: { calendar: { hourPx: 42 }, homeLeadMin: 2, homeStayMin: 5, walkMpm: 80, leadMin: 3, lingerMin: 3, walkMin: 15, showRange: 250, nodeMax: 60, runCap: 6, snapM: 8, tagLift: 0.35 }, // a player's own NPC (game minutes unless noted): shows up leadMin before a class and leaves lingerMin after the last, walks between buildings at walkMpm meters a minute (walkMin when a building has no walk), and from home at the start and back at the end (shows homeLeadMin before leaving, stays homeStayMin after arriving), is drawn within showRange meters, stands at the sidewalk node within nodeMax of the building, gaits no faster than runCap m/s, and jumps rather than glides when moved more than snapM in a frame
@@ -2765,6 +2806,10 @@ export const CONFIG = {
     thud: { sec: 0.22, cutoff: 900, gain: 1.6, from: 260, to: 70, crackHz: 2200, crackSec: 0.05, crackGain: 1.4 },
     ball: { sec: 0.12, cutoff: 700, gain: 0.8, from: 210, to: 120, crackHz: 1500, crackSec: 0.03, crackGain: 0.7 }, // a volleyball hit
     birds: 0.2, wind: 0.15,
+    // The crowd as a bed of voices, a tower bell, and what goes on at events. range: meters, gain: at its loudest.
+    crowd: { range: 26, full: 32, gain: 0.5, cutoff: [700, 2600] as const, easeSec: 0.8, voices: 14, loopSec: 9, rms: 0.32 }, // full: people talking near you, nearest counting most, for the loudest murmur
+    bell: { range: 650, gain: 0.3, hz: 196, sec: 5, gapSec: 1.9, strikes: 3, hours: [8, 22] as const, x: 0, z: 0 }, // three strikes as class lets out, and the hour
+    singers: { range: 45, gain: 0.2, chordSec: 1.5, detune: 22 }, blower: { range: 55, gain: 0.22 }, music: { range: 80, gain: 0.35, bpm: 118 }, bark: { range: 40, gain: 0.4 },
     nightWind: { gain: 0.16, cutoffHz: 320, fadeSec: 1.5 }, // pure breeze at night when birds are silent
     owl: { minGapSec: 6, maxGapSec: 15, hz: 400, gain: 0.06, cutoffHz: 900, panMax: 0.65 }, // synthesized owl hoots at night only
     step: { walkLen: 0.8, runLen: 1.3, runSpeed: 3.6, gain: 0.25, runGain: 0.4, hardEdge: 0.4 }, // meters per footfall, speed that counts as running, extra meters past a path's half width that still counts as paved

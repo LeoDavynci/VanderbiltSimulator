@@ -17,11 +17,14 @@ export class PropSet {
     mesh.layerMask = CONFIG.render.sharedLayerMask;
     mesh.alwaysSelectAsActiveMesh = true;
     mesh.thinInstanceCount = 0;
+    mesh.isVisible = false; // Babylon draws an empty thin instance host as an ordinary mesh
   }
   set(items: readonly Prop[]): void {
     const n = Math.min(items.length, this.max);
+    if (!n && !this.mesh.thinInstanceCount) return; // still nothing to show: no upload
     for (let i = 0; i < n; i++) { const p = items[i]!; const k = p.scale ?? 1; writeMatrix(this.m, i, p.x, p.y, p.z, p.yaw, k, k, k); }
     this.mesh.thinInstanceCount = n;
+    this.mesh.isVisible = n > 0;
     this.mesh.thinInstanceBufferUpdated("matrix");
   }
   dispose(): void { this.mesh.dispose(); }

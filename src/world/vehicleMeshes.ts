@@ -279,6 +279,18 @@ const BODIES: Record<CarKind, Body> = {
     glass: (j, z) => j === 4 ? inZ(z, 1.2, 1.85) : inZ(z, 0.6, 1.85),
     lampY: 0.88, tailY: 1.3, mirror: [1.02, 1.12, 1.75],
   },
+  // Campus shuttle: a tall square minibus with a row of windows down each side.
+  shuttle: {
+    base: [[3.45, 0.5], [3.3, 0.36], [-3.3, 0.36], [-3.45, 0.5]],
+    belt: [[3.45, 0.8], [3.38, 1.05], [-3.4, 1.05], [-3.45, 0.95]],
+    shoulder: [[3.45, 1.0], [3.38, 1.25], [-3.4, 1.25], [-3.45, 1.2]],
+    roof: [[3.45, 1.0], [3.38, 1.25], [3.05, 2.55], [2.8, 2.7], [-3.35, 2.7], [-3.45, 2.6]],
+    hw: [[3.45, 1.0], [3.3, 1.08], [-3.3, 1.08], [-3.45, 1.04]],
+    hws: [[3.45, 0.98], [3.3, 1.07], [-3.3, 1.07], [-3.45, 1.02]],
+    hwr: [[3.45, 0.96], [3.05, 1.0], [2.8, 1.0], [-3.35, 1.0], [-3.45, 0.96]],
+    glass: (j, z) => j === 4 ? inZ(z, 3.05, 3.38) : inZ(z, -3.1, 3.05) && ((z + 3.1) % 1.02) > 0.13,
+    lampY: 0.85, tailY: 1.0, mirror: [1.14, 1.75, 3.0],
+  },
 };
 
 const at = (k: Keys, z: number): number => {
@@ -339,6 +351,11 @@ function buildCarGeo(g: Geo, kind: CarKind, color: RGB, withWheels: boolean): vo
   }
   if (kind === "van") { // a contrast stripe along the cargo box and a roof marker strip
     for (const s of [-1, 1]) g.box([s * 0.985, 1.45, -0.6], 0.02, 0.14, 3.4, DARK);
+  }
+  if (kind === "shuttle") { // gold and black stripes, a dark door on the curb side and a destination sign
+    for (const s of [-1, 1]) { g.box([s * 1.085, 0.98, 0], 0.02, 0.12, 6.4, [0.8, 0.62, 0.25]); g.box([s * 1.085, 0.86, 0], 0.02, 0.06, 6.4, DARK); }
+    g.box([1.07, 1.45, 2.2], 0.05, 1.95, 0.95, GLASS);
+    g.box([0, 2.55, 3.1], 1.3, 0.24, 0.1, DARK); g.box([0, 2.55, 3.155], 1.1, 0.13, 0.02, [0.95, 0.7, 0.2]);
   }
   if (!withWheels) return;
   for (const s of [-1, 1]) for (const z of axles) {

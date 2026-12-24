@@ -7,7 +7,13 @@ const smooth = (a: number, b: number, x: number): number => { const t = Math.min
 const bump = (h: number, at: number, width: number): number => 1 - smooth(0, width, Math.abs(h - at));
 
 export interface Phase { target: number; rush: number; meal: number; lawn: number }
-export type GoalKind = "class" | "dine" | "home" | "hang";
+export type GoalKind = "class" | "dine" | "home" | "hang" | "late";
+const TUESDAY = 2;
+const isWeekend = (weekday: number): boolean => weekday === 0 || weekday === 6;
+/** Thursday, Friday or Saturday night, still going in the small hours of the next day. */
+export const isPartyNight = (hour: number, weekday: number): boolean => { const d = hour < 5 ? (weekday + 6) % 7 : weekday; return d >= 4 && (hour < 5 || hour >= 18); };
+/** 0..1: how much of the campus that is still up is out for food, coming from the library or on the way to a party. */
+export const lateness = (hour: number): number => (hour < 12 ? 1 - smooth(S.late.fade[0], S.late.fade[1], hour) : smooth(S.late.rise[0], S.late.rise[1], hour));
 
 /** Minutes since the last class let out, or Infinity before the first one. Only inside the passing window do halls empty. */
 function sinceBell(hour: number): number {
@@ -17,26 +23,29 @@ function sinceBell(hour: number): number {
 }
 
 /** How full the campus is (share of the crowd pool), plus the three things that lift it. rush: 1 the moment a class lets out, easing to 0
- * over the passing period (a little before the bell, as people gather at doors). */
-export function dayPhase(hour: number): Phase {
-  const d = sinceBell(hour);
+ * over the passing period (a little before the bell, as people gather at doors). weekday 0 is Sunday: weekends have no classes, a slow morning and lawns from noon. */
+export function dayPhase(hour: number, weekday = TUESDAY): Phase {
+  const off = isWeekend(weekday), d = off ? Infinity : sinceBell(hour);
   const rush = d === Infinity ? 0 : d < 0 ? 0.35 : d < 2 ? 1 : 1 - smooth(2, S.passMin, d);
   const meal = Math.max(bump(hour, S.lunch.at, S.lunch.width), bump(hour, S.dinner.at, S.dinner.width));
-  const lawn = smooth(S.lawnFrom, S.lawnFull, hour) * (1 - smooth(S.lawnFade[0], S.lawnFade[1], hour));
-  const awake = smooth(S.awake[0] - 1, S.awake[0] + 0.5, hour) * (1 - smooth(S.awake[1] - 1.5, S.awake[1] + 1.5, hour));
+  const lawn = smooth(off ? S.weekend.lawnFrom : S.lawnFrom, off ? S.weekend.lawnFull : S.lawnFull, hour) * (1 - smooth(S.lawnFade[0], S.lawnFade[1], hour));
+  const up = S.awake[0] + (off ? S.weekend.sleepIn : 0);
+  const awake = smooth(up - 1, up + 0.5, hour) * (1 - smooth(S.awake[1] - 1.5, S.awake[1] + 1.5, hour));
   const base = S.base.night + (S.base.day - S.base.night) * awake;
-  const target = Math.min(1, base + awake * (S.boost.rush * rush + S.boost.meal * meal + S.boost.lawn * lawn));
+  const night = lateness(hour) * (1 - awake) * (isPartyNight(hour, weekday) ? S.late.party : S.late.quiet);
+  const target = Math.min(1, base + night + awake * (S.boost.rush * rush + S.boost.meal * meal + S.boost.lawn * lawn));
   return { target, rush, meal, lawn };
 }
 
 /** Relative chance that a student heading somewhere is going to class, a meal, home to a residence or to hang out. */
-export function goalWeights(hour: number): Record<GoalKind, number> {
-  const p = dayPhase(hour), classTime = 1 - smooth(S.lawnFrom - 0.5, S.lawnFrom + 0.5, hour);
+export function goalWeights(hour: number, weekday = TUESDAY): Record<GoalKind, number> {
+  const p = dayPhase(hour, weekday), classTime = isWeekend(weekday) ? S.weekend.study : 1 - smooth(S.lawnFrom - 0.5, S.lawnFrom + 0.5, hour);
   const night = 1 - smooth(S.awake[0] - 1, S.awake[0] + 0.5, hour) * (1 - smooth(S.awake[1] - 1.5, S.awake[1] + 1.5, hour));
   return {
     class: (0.25 + 0.9 * p.rush) * classTime * (1 - night),
     dine: 0.08 + 1.1 * p.meal,
     home: 0.12 + 0.9 * night + 0.35 * (1 - classTime),
+    late: 1.2 * lateness(hour),
     hang: 0.1 + 0.35 * p.lawn + 0.1 * (1 - night),
   };
 }

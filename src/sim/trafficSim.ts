@@ -21,6 +21,7 @@ export interface SimCar {
   special?: "fsae"; // a one-off model the player sits in view in
   home?: CarSpot; // where a parked special started
   away?: boolean; // another player in the room is driving it
+  bus?: { gone: number; dwell: number }; // the campus shuttle: meters since the last stop, and seconds left at this one
   rest?: CarSpot; // where the room says it was left, applied once they are out
 }
 
@@ -37,7 +38,7 @@ export class TrafficSim {
 
   constructor(
     roads: readonly Road[], private heightAt: HeightAt, private loaded: (x: number, z: number) => boolean = () => true,
-    private junctions: readonly Crossing[] = [], private clock: () => number = () => 0, count: number = T.count, turns: readonly Turns[] = [],
+    private junctions: readonly Crossing[] = [], private clock: () => number = () => 0, count: number = T.count, turns: readonly Turns[] = [], shuttle = false,
   ) {
     this.net = buildRoadNet(roads.filter((r) => r.width >= T.minRoadWidth && r.points.length > 1), turns);
     this.net.lines.forEach((l, road) => { for (let s = T.spotSpacing / 2; s < l.length; s += T.spotSpacing) {
@@ -47,6 +48,7 @@ export class TrafficSim {
     for (let i = 0; i < (this.spots.length ? count : 0); i++) {
       this.cars.push({ active: false, x: 0, y: 0, z: 0, yaw: 0, spot: null, driven: false, waited: 0, passed: null, speed: 0, stopped: 0, offX: 0, offZ: 0 });
     }
+    if (shuttle && this.cars.length) this.cars[0]!.bus = { gone: 0, dwell: 0 };
   }
 
   /** Closest car within horizontal range (and optional vertical reach around y), or null. */
@@ -59,6 +61,20 @@ export class TrafficSim {
       if (d < bestD) { best = c; bestD = d; }
     }
     return best;
+  }
+
+  /** The shuttle has pulled up at a stop, or is leaving one. */
+  onStop: (car: SimCar, leaving: boolean) => void = () => {};
+
+  /** True while the shuttle is at a stop. It makes one every so many meters, clear of junctions. */
+  private atStop(car: SimCar, dt: number): boolean {
+    const b = car.bus, S = T.shuttle;
+    if (!b) return false;
+    if (b.dwell > 0) {
+      if (car.speed < 0.1 && b.dwell === S.dwellSec) this.onStop(car, false);
+      if (car.speed < 0.1 && (b.dwell -= dt) <= 0) { b.gone = 0; b.dwell = 0; this.onStop(car, true); }
+    } else if ((b.gone += car.speed * dt) > S.everyM && !this.junctions.some((j) => Math.hypot(j.x - car.x, j.z - car.z) < j.radius + S.clearM)) b.dwell = S.dwellSec;
+    return b.dwell > 0;
   }
 
   /** A driver was dragged out onto the road at (x, z). */
@@ -220,7 +236,7 @@ export class TrafficSim {
     const person = players.some((you) => Math.hypot(you.x - car.x, you.z - car.z) < T.enterRange + 0.5) || obstacles.some((o) => inPath(car, o.x, o.z, reach, T.laneHalf));
     // Two cars can block each other at a junction, so after a while a car noses through.
     const queued = car.stopped < T.patienceSec && this.cars.some((o) => o !== car && o.active && inPath(car, o.x, o.z, reach, T.laneHalf));
-    const target = person || queued || this.mustStop(car, brake, dt) ? 0 : this.limit(car.spot!) * this.speedMul;
+    const target = this.atStop(car, dt) || person || queued || this.mustStop(car, brake, dt) ? 0 : this.limit(car.spot!) * this.speedMul;
     car.speed += Math.max(-T.brake * dt, Math.min(T.accel * dt, target - car.speed));
     car.stopped = car.speed < 0.1 ? car.stopped + dt : car.stopped > T.patienceSec ? car.stopped - dt : 0;
     const before = car.spot!, after = advance(this.net, before, car.speed * dt, this.rng, car.next);
