@@ -4,7 +4,7 @@ A Cloudflare Durable Object, one room per name. It tells players who is in the r
 
 The wire format is in `src/net/protocol.ts`, shared with the game.
 
-Chat needs a signed in account, and guests can only read it: the client sends its login token with each line, and the relay records the line in Supabase (`log_chat`, see
+Guests and signed in players can chat, and every line is filtered. Guest lines are not recorded. A signed in client sends its login token with each line, and the relay records the line in Supabase (`log_chat`, see
 [supabase](../supabase/README.md)) before anyone sees it. The token is sent only to the relay in `src/core/config.ts`, or a local one in development.
 
 A room also remembers two shared things: the helicopters, and where the one FSAE car was left.
@@ -12,7 +12,7 @@ A room also remembers two shared things: the helicopters, and where the one FSAE
 The lobby also has fake players (`CONFIG.bot`, `src/npc/botLobby.ts`). There are up to `count` of them however
 many real players are in, and they take nobody's place. Who is online comes from the clock, so an empty lobby does no work. While somebody is in, the relay works out a
 second of movement at a time and sends it as one message a second (`src/net/botWire.ts`), to games that join with `&bots=1`. Set `count` to 0 and
-run the deploy workflow by hand to turn them off. One in three goes looking for real players (`seekOdds`), the rest do their own thing.
+run the deploy workflow by hand to turn them off. One in ten goes looking for real players (`seekOdds`), the rest do their own thing.
 They give lifts on their bikes and scooters, and take up some invites to tag (`tagOdds`). They find their way with `src/campus.bin`, a map of what is solid at body height: run `npm run build:botmap` in the repo root and
 commit it after moving buildings, trees or paths.
 

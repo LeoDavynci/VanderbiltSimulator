@@ -7,6 +7,7 @@ import { el, uiRoot } from "./dom";
 import { formatClock, formatDate } from "./format";
 import { campusTime } from "../net/campusTime";
 import { keyLabel } from "../core/input";
+import { addQuestFound } from "./questHud";
 import { hintId, hintsFor, type Hint, type HintCtx } from "./hintMath";
 import { Minimap, type MapPose } from "./mapView";
 
@@ -46,6 +47,7 @@ export class Hud implements System {
   constructor(events: EventBus, private opts: HudOptions) {
     this.root.prepend(this.scope);
     this.minimap = new Minimap(this.root, opts.pose);
+    addQuestFound(events, this.root);
     const top = el("div", "u-top", "", this.root);
     this.online.hidden = true;
     this.online.setAttribute("role", "status");
@@ -73,13 +75,13 @@ export class Hud implements System {
     const promptKey = el("kbd", "", "E", this.prompt);
     this.prompt.appendChild(promptText);
     this.root.appendChild(this.prompt);
-    let door = "", ride = "", seat = "", talk = "", race = "", activity = "", feed = "", talking = false, info = false, kicking = false, discs = false;
+    let door = "", ride = "", seat = "", talk = "", race = "", activity = "", quest = "", feed = "", talking = false, info = false, kicking = false, discs = false;
     const showPrompt = (): void => {
       const sit = talking ? "" : talk || seat; // someone to talk to wins E over a free seat
-      // In the order E is read: the race ring, a door in reach (unless it has nothing to press), a sports activity, then seats and rides.
-      const text = race || (kicking || discs ? activity : (info ? activity || sit || ride || door : door || activity || sit || ride) || feed);
+      // In the order E is read: the race ring, a door in reach (unless it has nothing to press), a sports activity, the quest, then seats and rides.
+      const text = race || (kicking || discs ? activity : (info ? activity || quest || sit || ride || door : door || activity || quest || sit || ride) || feed);
       this.prompt.classList.toggle("low", kicking); // over the field goal bar, whose Pick button has the key
-      promptKey.hidden = kicking || info && !!door && !sit && !ride && !race && !activity;
+      promptKey.hidden = kicking || info && !!door && !sit && !ride && !race && !activity && !quest;
       if (text) promptText.textContent = text;
       this.prompt.classList.toggle("out", !text);
       this.prompt.classList.toggle("tappable", !!text && !promptKey.hidden);
@@ -123,6 +125,7 @@ export class Hud implements System {
       events.on("furniturePrompt", ({ text }) => { seat = text; showPrompt(); }),
       events.on("talkPrompt", ({ text, talking: on }) => { talk = text; talking = !!on; showPrompt(); }),
       events.on("racePrompt", ({ text }) => { race = text; showPrompt(); }),
+      events.on("questPrompt", ({ text }) => { quest = text; showPrompt(); }),
       events.on("activityPrompt", ({ text }) => { activity = text; showPrompt(); }),
       events.on("kickView", ({ view }) => { if (kicking !== !!view) { kicking = !!view; showPrompt(); } }), // the kicker has E
       events.on("discView", ({ view }) => { if (discs !== !!view) { discs = !!view; showPrompt(); } }), // and so does whoever has the disc

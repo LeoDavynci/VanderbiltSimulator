@@ -241,5 +241,5 @@ export const VANDERBILT_IDS: ReadonlySet<string> = new Set([
   "way/856050858",
   "way/856050859",
   // University buildings the outline match missed.
-  "way/544662576", "way/469868216", "way/544597160", "way/544597202", "way/544597206", "way/544597260", "way/778186583", "way/1052134886", "relation/7782343", "relation/14043732",
+  "way/544662576", "way/469868216", "way/544597160", "way/544597202", "way/544597206", "way/544597260", "way/778186583", "way/1052134886", "relation/14043732",
 ]);

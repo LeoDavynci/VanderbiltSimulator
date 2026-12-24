@@ -1,4 +1,5 @@
 {
+  "buildCommand": "npm run build && npm run build:dashboard",
   "headers": [
     {
       "source": "/assets/(.*)\\.(js|mjs|css)",

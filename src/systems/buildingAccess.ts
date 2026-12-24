@@ -23,6 +23,7 @@ import { buildRothschildInterior } from "../world/rothschildInterior";
 import { buildResidence } from "../world/warrenInterior";
 import { buildKissamInterior } from "../world/kissamInterior";
 import { buildMayfieldInterior } from "../world/mayfieldInterior";
+import { runLiveScreen } from "../world/liveScreen";
 import { buildPlanInterior, type PlanInteriorBuild } from "../world/planInterior";
 import { INTERIOR_PLANS } from "../../shared/interiors";
 import type { InteriorPlan } from "../../shared/interiorPlan";
@@ -30,6 +31,7 @@ import type { InteriorPlan } from "../../shared/interiorPlan";
 const E = CONFIG.entrances;
 const I = CONFIG.ebiInterior;
 const Lift = CONFIG.elevator;
+const NO_SEATS: readonly FurnitureSeat[] = [];
 
 interface InteriorSource { networkRoom?: string; entranceNames?: readonly string[]; name: string; elevation: number; build: (door: BuildingEntrance) => PlanInteriorBuild; lightColor: readonly [number, number, number]; glass?: InteriorPlan["glass"] }
 
@@ -208,7 +210,7 @@ export class BuildingAccess implements System {
   }
 
   /** Every exterior door in the loaded chunks. */
-  get furnitureSeats(): readonly FurnitureSeat[] { return this.room?.seats ?? []; }
+  get furnitureSeats(): readonly FurnitureSeat[] { return this.room?.seats ?? NO_SEATS; }
 
   get doors(): readonly BuildingEntrance[] { return this.entrances; }
 
@@ -480,6 +482,11 @@ export class BuildingAccess implements System {
       }
       labels.onDisposeObservable.addOnce(() => print.dispose(false, true));
       meshes.push(labels);
+    }
+    for (const screen of built.screens ?? []) {
+      const mesh = buildMesh(source.name + screen.id, screen.mesh, this.glowMaterial, this.scene, y, false)!;
+      runLiveScreen(this.scene, mesh, screen);
+      meshes.push(mesh);
     }
     this.tintedMaterial.emissiveColor.copyFromFloats(...(source.glass?.tint ?? CONFIG.planInterior.windowTint));
     this.tintedMaterial.alpha = source.glass?.alpha ?? CONFIG.planInterior.windowAlpha;

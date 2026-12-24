@@ -1,3 +1,4 @@
+import type { Dash, DashRecords } from "../net/dashBoard";
 import { mayReceiveToken } from "../core/relayTrust";
 import { sphereContact, type V3 } from "../modes/snow";
 import { isMountedHit, isSlapHit } from "../player/mountedStrike";
@@ -34,13 +35,18 @@ export interface FsaeHooks {
   follow(p: { x: number; y: number; z: number; yaw: number; speed: number; vy: number; grounded: boolean } | null, dt: number): void;
   rest(at: FsaeRest | null): void;
 }
-export interface NetOptions { url: string; name: string; look?: Look; mobile?: boolean }
+export interface NetOptions { production?: boolean; url: string; name: string; look?: Look; mobile?: boolean }
 
 // Multiplayer client: sends our pose at a rate based on room occupancy, draws everyone else in the room. Idle until join() is called.
 // Pose only for now: NPCs, cars and hits are still each player's own.
 export class Net implements System {
   runWhenPaused = true; // stay in the room while the menu is open
   /** Called whenever someone joins or leaves, or we connect or drop: the names of the other players here, and whether we are in. */
+  onConnected = () => {};
+  onDisconnected = () => {};
+  adminPacket(packet:object):void {
+    if(this.online && this.opts.url===CONFIG.net.url)this.ws!.send(JSON.stringify(packet));
+  }
   onChange: (others: readonly string[], online: boolean) => void = () => {};
   /** The relay explicitly reported that its daily quota was exhausted. */
   onQuota: () => void = () => {};
@@ -61,6 +67,7 @@ export class Net implements System {
   onDiscBoard: (board: DiscScore[], top: DiscScore | null, record: boolean) => void = () => {};
   onRaceBoard: (route: string, board: RaceTime[], record: boolean) => void = () => {};
   onHoopBoard: (board: HoopScore[], top: HoopScore | null, record: boolean) => void = () => {};
+  onDashBoard: (board: DashRecords, record?: Dash) => void = () => {};
   /** What another player's ball or disc does, `ago` ms before now if we came in after it. Null: that player is gone. */
   onSport: (id: number, event: SportEvent | null, ago: number) => void = () => {};
   /** How far in the past the others are drawn, ms: what they do has to wait for it too. */
@@ -352,6 +359,9 @@ export class Net implements System {
     if (this.online) this.sendHit(id, yaw, 0);
   }
 
+  askDash(): void { if (this.online) this.ws!.send(JSON.stringify({ t: "tdask" })); }
+  startDash(dist: Dash): void { if (this.online) this.ws!.send(JSON.stringify({ t: "tdstart", dist })); }
+  postDash(dist: Dash, sec: number, token: string | null): void { if (this.online) this.ws!.send(JSON.stringify({ t: "tdtime", dist, sec, ...this.login(token) })); }
   askHoops(): void { if (this.online) this.ws!.send(JSON.stringify({ t: "bask" })); }
   postHoops(points: number, token: string | null): void { if (this.online) this.ws!.send(JSON.stringify({ t: "bscore", points, ...this.login(token) })); }
   askKicks(start = false): void { if (this.online) this.ws!.send(JSON.stringify({ t: "kask", ...(start ? { start } : {}) })); }
@@ -410,7 +420,7 @@ export class Net implements System {
     if (room === null) return;
     this.retry = null;
     this.connection = "connecting";
-    const ws = (this.ws = new WebSocket(`${this.opts.url}?room=${encodeURIComponent(room)}&key=${this.key}&bots=1`));
+    const ws = (this.ws = new WebSocket(`${this.opts.url}?room=${encodeURIComponent(room)}&key=${this.key}&bots=1${this.opts.production ? "&build=production" : ""}`));
     ws.binaryType = "arraybuffer";
     this.openedAt = this.quiet = this.pingWait = 0;
     this.pings = this.passesSport = false;
@@ -422,6 +432,7 @@ export class Net implements System {
       this.sendT = 0;
       this.lastFlags = "";
       this.hi();
+      this.onConnected();
       this.changed();
     };
     ws.onmessage = (e) => { if (this.ws === ws) this.onMessage(e.data as string | ArrayBuffer); };
@@ -451,6 +462,7 @@ export class Net implements System {
     ws.close(); // a dead one can take a minute to notice by itself
     this.connection = "connecting";
     this.downAt ||= performance.now();
+    this.onDisconnected(); // hold analytics until the next connection, so beats are not dropped
     if (!this.selfId) { this.clear(); this.changed(); } // nothing to hold on to
     if (pageHidden()) { this.connection = "unavailable"; return; } // wait until the tab returns instead of looping idle kicks
     if (this.openedAt && performance.now() - this.openedAt > N.steadySec * 1000) { this.connect(); return; }
@@ -507,6 +519,7 @@ export class Net implements System {
     if (m.t === "kboard") { this.onKickBoard(m.board, m.top); return; }
     if (m.t === "dboard") { this.onDiscBoard(m.board, m.top, m.record === true); return; }
     if (m.t === "rboard") { this.onRaceBoard(m.route, m.board, m.record === true); return; }
+    if (m.t === "tdboard") { this.onDashBoard(m.board, m.record); return; }
     if (m.t === "bboard") { this.onHoopBoard(m.board, m.top, m.record === true); return; }
     if (m.t === "unsent") { this.onUnsent(); return; }
     if (m.t === "tag") { this.onTag(m.game, m.left ?? 0, m.loser); return; }
@@ -614,6 +627,7 @@ export class Net implements System {
   }
 
   private clear(): void {
+    this.onDisconnected();
     this.social = false;
     this.struck.clear();
     this.botGap = Infinity;

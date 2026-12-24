@@ -1,6 +1,7 @@
 // Other players' basketball, field goals and disc golf: what is told, what is refused, and that it plays back the same on another screen.
 import { MeshBuilder, NullEngine, Scene } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
+import { HOOP_SITES } from "../../shared/basketballHoops";
 import { newBudget, spend, SPORT_BURST, SPORT_RATE } from "../../server/src/limits";
 import { CONFIG } from "../../src/core/config";
 import { parseServerMsg, parseSportOut } from "../../src/net/protocol";
@@ -17,6 +18,7 @@ const GOOD: SportEvent[] = [
   { g: "off" },
   { g: "ball", a: "take", how: "new" }, { g: "ball", a: "take", how: "scoop", fire: true }, { g: "ball", a: "hold" }, { g: "ball", a: "shoot", hoop: -1 },
   { g: "ball", a: "fly", hoop: 3, p, v }, { g: "ball", a: "fly", hoop: -1, p, v, drop: true },
+  { g: "ball", a: "fly", hoop: HOOP_SITES.length - 1, p: { ...p, y: HOOP_SITES.at(-1)!.indoor!.y + 2 }, v }, // at an indoor hoop, up where the interiors are
   { g: "kick", a: "walk" }, { g: "kick", a: "tee", end: 1, x: 2, z: -30 }, { g: "kick", a: "fly", end: -1, x: 2, z: -30, needle: 0.12345678901, seed: 4294967295, upright: true },
   { g: "disc", hole: 1, a: "take", pop: true }, { g: "disc", hole: 9, a: "take" }, { g: "disc", hole: 2, a: "hold" }, { g: "disc", hole: 2, a: "wind" },
   { g: "disc", hole: 2, a: "fly", p, dir: { x: 0, y: 0, z: 1 }, power: 0.7, tilt: -0.5, age: 12 }, { g: "disc", hole: 2, a: "hit", p, v },
@@ -42,7 +44,7 @@ describe("what is told", () => {
     const bad: object[] = [
       {}, { g: "golf" }, { g: "ball" }, { g: "ball", a: "take" }, { g: "ball", a: "take", how: "steal" }, { g: "ball", a: "shoot" }, { g: "ball", a: "shoot", hoop: 1.5 }, { g: "ball", a: "shoot", hoop: 999 },
       { ...fly, p: null }, { ...fly, p: { x: 1, y: 2 } }, { ...fly, p: { ...p, x: 1e6 } }, { ...fly, p: { ...p, y: "2" } }, { ...fly, v: { x: 900, y: 0, z: 0 } }, { ...fly, v: { x: null, y: 0, z: 0 } },
-      { ...kick, end: 2 }, { ...kick, z: -2 }, { ...kick, z: -900 }, { ...kick, x: 80 }, { ...kick, needle: 1.01 }, { ...kick, seed: -1 }, { ...kick, seed: 1.5 }, { ...kick, needle: null },
+      { ...kick, end: 3 }, { ...kick, z: -2 }, { ...kick, z: -900 }, { ...kick, x: 80 }, { ...kick, needle: 1.01 }, { ...kick, seed: -1 }, { ...kick, seed: 1.5 }, { ...kick, needle: null },
       { ...disc, hole: 0 }, { ...disc, hole: 10 }, { ...disc, dir: { x: 0, y: 0, z: 5 } }, { ...disc, power: 1.1 }, { ...disc, tilt: -2 }, { ...disc, age: -1 }, { ...disc, a: "hit" }, { ...disc, a: "spin" },
     ];
     for (const e of bad) expect(parse(e), JSON.stringify(e)).toBeUndefined();

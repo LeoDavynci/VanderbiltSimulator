@@ -5,7 +5,7 @@ import { el } from "./dom";
 import { keyLabel } from "../core/input";
 import { chunkAvailable, chunkEdges, chunkRuns, clampCenter, easeToward, fitScale, formatMeters, playerColor, scaleBar, viewToWorld, worldToMap, worldToView, zoomAbout, type MapView, type OtherPlayer, type SnapPlace } from "./mapMath";
 import type { MapContext } from "./mapContext";
-import { NIGHT, type MapData, type MapPose } from "./mapView";
+import { NIGHT, type MapData, type MapPose, type QuestMark } from "./mapView";
 import type { Bounds } from "./mapMath";
 import type { RouteView } from "../systems/route";
 import { strokeRoute } from "./routeDraw";
@@ -17,6 +17,7 @@ import type { DiscScore } from "../net/discBoard";
 import { formatPoints, kickStandings, type KickScore } from "../net/kickBoard";
 import { formatTime } from "../modes/run";
 import { entranceStand, formatDistance } from "./waypointMath";
+import { icon } from "./hotbarIcons";
 
 const M = CONFIG.ui.map, U = CONFIG.ui;
 const barPx = (viewW: number): number => (viewW <= 680 ? Math.min(M.scaleBarPx, Math.max(72, Math.floor(viewW * 0.3))) : M.scaleBarPx);
@@ -57,12 +58,14 @@ export interface WorldMapHost {
   others: () => readonly OtherPlayer[];
   teleport?: (x: number, z: number) => void;
   waypoint: WaypointAccess;
-  /** Field goals, under the races: the best visit ever and the week's best. */
+  /** Field goals, under the races: the week's best. */
   kicks?: { board(): readonly KickScore[]; top(): KickScore | null; refresh(): void; me(): string };
   /** Disc golf, under those: today's best rounds. */
   discs?: { board(): readonly DiscScore[]; top(): DiscScore | null; refresh(): void };
   /** Today's race: marked in green, with its leaderboard down the left side. */
   race?: { view(): RaceView | null; route(): RouteView | null; refresh(): void; hoops(): { board: readonly HoopScore[]; top: HoopScore | null }; me(): string | null };
+  /** The quest you are on: where it goes next, and the way there. */
+  quest?: () => QuestMark;
   close: () => void;
 }
 
@@ -99,8 +102,8 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   el("div", "u-lbl u-map-title", "Campus map", key);
   const legend = el("div", "u-map-legend", "", key);
   for (const [cls, label] of LEGEND) { const it = el("span", "u-lg", "", legend); el("i", `u-lg-i ${cls}`, "", it); it.append(label); }
-  for (const [color, label] of [[CONFIG.race.color, "Speed run"], [U.sportColors.fieldGoal, "Field goals"], [U.sportColors.discGolf, "Disc golf"], [U.sportColors.basketball, "Basketball"]] as const) {
-    const it = el("span", "u-lg", "", legend); el("i", "u-lg-i ring", "", it).style.borderColor = color; it.append(label);
+  for (const [color, label] of [[CONFIG.race.color, "Speed run"], [CONFIG.quest.color, "Quest"], [U.sportColors.fieldGoal, "Field goals"], [U.sportColors.discGolf, "Disc golf"], [U.sportColors.basketball, "Basketball"], [U.sportColors.dash, "Track dash"], [U.sportColors.volleyball, "Volleyball"], [U.sportColors.frisbee, "Frisbee catch"], [U.sportColors.spikeball, "Spikeball"]] as const) {
+    const it = el("span", "u-lg", "", legend); const dot = el("i", "u-lg-i ring", "", it); dot.style.borderColor = color; if (label === "Quest") dot.style.borderRadius = "0"; it.append(label);
   }
   const place = el("div", "u-map-place", "", wrap), placeName = el("div", "u-map-name", "", place), placeSub = el("div", "u-map-sub", "", place);
   const bar = el("div", "u-map-scale", "", wrap), barLine = el("div", "u-map-scaleline", "", bar), barText = el("span", "", "", bar);
@@ -129,55 +132,38 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     };
     let shown = "";
     const fill = (): void => {
-      const r = host.race!.view(), { board: hoops, top: hoopTop } = host.race!.hoops(), me = host.race!.me(), kicks = host.kicks?.board(), top = host.kicks?.top(), discs = host.discs?.board() ?? [], discTop = host.discs?.top(), text = JSON.stringify([r, hoops, hoopTop, me, kicks, top, discs, discTop]);
+      const r = host.race!.view(), hoops = host.race!.hoops().board, me = host.race!.me(), kicks = host.kicks?.board(), discs = host.discs?.board() ?? [], text = JSON.stringify([r, hoops, me, kicks, discs]);
       if (text === shown) return;
       shown = text;
       list.replaceChildren();
+      // Each board: its name with what it counts beside it, then the podium and, under it, you.
+      const section = (mark: Parameters<typeof icon>[0], color: string, title: string, when: string): HTMLElement => {
+        const box = el("div", "u-race-run", "", list), top = el("div", "u-race-name", "", box);
+        const name = el("b", "", "", top), art = icon(mark);
+        art.style.color = color; // the same colour as its ring on the map
+        name.append(art, title);
+        el("span", "u-sub", when, top);
+        return box;
+      };
       const line = (box: HTMLElement, mine: boolean, place: string, value: string): void => {
         const row = el("div", mine ? "u-race-rank u-race-me" : "u-race-rank", "", box);
         el("span", "", place, row);
         el("span", "", value, row);
       };
       r?.races.forEach((race, n) => {
-        const box = el("div", "u-race-run", "", list);
-        el("b", "", `${raceName(n)} today`, box);
-        el("div", "u-race-from", `${race.from.name} to ${race.to.name}`, box);
+        const box = section("stopwatch", CONFIG.race.color, raceName(n), "Best of today");
         for (const e of standings(race.board, me)) line(box, e.name === me, `${e.rank}. ${e.name}`, e.behind === undefined ? formatTime(e.sec) : `${formatTime(e.sec)} (+${e.behind.toFixed(1)} s)`);
         if (!race.board.length) el("div", "u-sub", "No times yet", box);
       });
-      const hoopBox = el("div", "u-race-run", "", list);
-      el("b", "", "Basketball", hoopBox);
-      el("div", "u-race-from", "Most points without a miss", hoopBox);
-      const hoopBest = el("div", "u-kick-top", "", hoopBox);
-      el("div", "u-sub", "Top score ever", hoopBest);
-      line(hoopBest, !!hoopTop && hoopTop.name === (me ?? "You"), hoopTop?.name ?? "Nobody yet", hoopTop ? String(hoopTop.points) : "");
-      el("div", "u-sub", "Best of the week", hoopBox);
+      const hoopBox = section("basketball", U.sportColors.basketball, "Basketball", "Best of the week");
       for (const e of topScores(hoops, me)) line(hoopBox, e.name === me, `${e.rank}. ${e.name}`, String(e.points));
       if (!hoops.length) el("div", "u-sub", "No scores yet", hoopBox);
       if (!kicks) return;
-      const box = el("div", "u-race-run", "", list), self = host.kicks!.me();
-      el("b", "", "Field goals", box);
-      el("div", "u-race-from", "FirstBank Stadium", box);
-      const best = el("div", "u-kick-top", "", box);
-      el("div", "u-sub", "Top score ever", best);
-      const holder = el("div", top?.name === self ? "u-race-rank u-race-me" : "u-race-rank", "", best);
-      el("span", "", top ? top.name : "Nobody yet", holder);
-      if (top) el("span", "", formatPoints(top.pts), holder);
-      el("div", "u-sub", "Best of the week", box);
-      for (const e of kickStandings(kicks, self)) {
-        const row = el("div", e.name === self ? "u-race-rank u-race-me" : "u-race-rank", "", box);
-        el("span", "", `${e.rank}. ${e.name}`, row);
-        el("span", "", formatPoints(e.pts), row);
-      }
+      const box = section("football", U.sportColors.fieldGoal, "Field goals", "Best of the week"), self = host.kicks!.me();
+      for (const e of kickStandings(kicks, self)) line(box, e.name === self, `${e.rank}. ${e.name}`, formatPoints(e.pts));
       if (!kicks.length) el("div", "u-sub", "No scores yet", box);
       if (!host.discs) return;
-      const golf = el("div", "u-race-run", "", list);
-      el("b", "", "Disc golf", golf);
-      el("div", "u-race-from", "Alumni Lawn", golf);
-      const golfBest = el("div", "u-kick-top", "", golf);
-      el("div", "u-sub", "Top score ever", golfBest);
-      line(golfBest, !!discTop && discTop.name === self, discTop?.name ?? "Nobody yet", discTop ? formatPoints(discTop.pts) : "");
-      el("div", "u-sub", "Best of today", golf);
+      const golf = section("disc", U.sportColors.discGolf, "Disc golf", "Best of today");
       for (const e of kickStandings(discs, self)) line(golf, e.name === self, `${e.rank}. ${e.name}`, `${formatPoints(e.pts)} in ${formatTime(e.sec)}`);
       if (!discs.length) el("div", "u-sub", "No rounds yet", golf);
     };
@@ -398,6 +384,13 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       placed.push({ x: px, y: py, w });
       if (found) { diamond(px, py - 9, 5, GOLD); text(label, px, py + 2); } else text(label, px, py);
     }
+    g.font = "italic 600 11px Barlow, system-ui, sans-serif"; // field names, after the buildings so those win the room
+    for (const n of named ? data.fieldLabels : []) {
+      const [px, py] = at(n.x, n.z), w = g.measureText(n.name).width;
+      if (px < -60 || py < -10 || px > view.w + 60 || py > view.h + 10) continue;
+      if (placed.some((q) => Math.abs(q.x - px) < (q.w + w) / 2 + 2 && Math.abs(q.y - py) < 12)) continue;
+      placed.push({ x: px, y: py, w }); text(n.name, px, py);
+    }
   };
   const reticle = (): void => {
     const [rx, ry] = at(ret.x, ret.z);
@@ -457,9 +450,12 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     if (rt) strokeRoute(g, rt.pts, at, Math.min(U.route.fullMaxPx, Math.max(U.route.fullMinPx, U.route.fullWidthM * s)), U.route.outlinePx, U.route.color, U.route.outline);
     const race = host.plan ? null : host.race, rv = race?.view();
     const way = race?.route();
+    const quest = host.plan ? undefined : host.quest?.();
+    if (quest?.route) strokeRoute(g, quest.route.pts, at, Math.min(U.route.fullMaxPx, Math.max(U.route.fullMinPx, U.route.fullWidthM * s)), U.route.outlinePx, CONFIG.quest.color, U.route.outline);
     if (way) strokeRoute(g, way.pts, at, Math.min(U.route.fullMaxPx, Math.max(U.route.fullMinPx, U.route.fullWidthM * s)), U.route.outlinePx, CONFIG.race.color, U.route.outline);
     labels();
     const ring = (x: number, y: number, color: string): void => { g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.lineWidth = 4.5; g.strokeStyle = "#111"; g.stroke(); g.lineWidth = 2.5; g.strokeStyle = color; g.stroke(); };
+    const square = (x: number, y: number, color: string): void => { g.lineWidth = 4.5; g.strokeStyle = "#111"; g.strokeRect(x - 6, y - 6, 12, 12); g.lineWidth = 2.5; g.strokeStyle = color; g.strokeRect(x - 6, y - 6, 12, 12); }; // the quest's mark
     const taken: { x: number; y: number; w: number }[] = []; // ring names already written, so they never pile up
     const ringName = (label: string, x: number, y: number): void => {
       g.font = "bold 12px Barlow, system-ui, sans-serif"; g.textBaseline = "alphabetic";
@@ -468,6 +464,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       taken.push({ x, y, w });
       text(name, x, y - 13);
     };
+    if (quest?.target) { const { x: qx, z: qz, name } = quest.target, [x, y] = at(qx, qz); square(x, y, CONFIG.quest.color); ringName(name, x, y); }
     if (rv) { // only the starts until a run is on, then only its finish
       const marks = rv.active ? [{ spot: rv.active.to, label: "Finish" }] : rv.races.map((r, i) => ({ spot: r.from, label: raceName(i) }));
       for (const { spot, label } of marks) {

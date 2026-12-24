@@ -56,19 +56,19 @@ export interface LawnScene {
 }
 
 /** Everything that happens on one lawn: blankets with 1 to 4 people, lawn chairs, and the games it hosts. clear(x, z) says a spot is open grass. */
-export function lawnScene(poly: readonly Pt[], games: readonly Game[], court: number, blanketArea: number, chairArea: number, clear: (x: number, z: number) => boolean, rnd: () => number): LawnScene {
+export function lawnScene(poly: readonly Pt[], games: readonly Game[], court: number, blanketArea: number, chairArea: number, clear: (x: number, z: number) => boolean, rnd: () => number, gameClear = clear): LawnScene {
   const area = polyArea(poly), xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
   const taken: { x: number; z: number; r: number }[] = [];
-  const open = (x: number, z: number, r: number): boolean =>
-    [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => inPoly(x + dx!, z + dz!, poly) && clear(x + dx!, z + dz!)) && taken.every((t) => Math.hypot(t.x - x, t.z - z) > t.r + r);
-  const find = (r: number): { x: number; z: number } | null => {
-    for (let i = 0; i < 60; i++) { const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0); if (open(x, z, r)) { taken.push({ x, z, r }); return { x, z }; } }
+  const open = (x: number, z: number, r: number, ok = clear): boolean =>
+    [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => inPoly(x + dx!, z + dz!, poly) && ok(x + dx!, z + dz!)) && taken.every((t) => Math.hypot(t.x - x, t.z - z) > t.r + r);
+  const find = (r: number, ok = clear): { x: number; z: number } | null => {
+    for (let i = 0; i < 60; i++) { const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0); if (open(x, z, r, ok)) { taken.push({ x, z, r }); return { x, z }; } }
     return null;
   };
   const scene: LawnScene = { spots: [], groups: [], blankets: [], chairs: [], nets: [] };
   games.forEach((game) => {
-    const c = find(court + 1.5);
+    const c = find(court + 1.5, gameClear);
     if (!c) return;
     const group = scene.groups.length, a = rnd() * Math.PI;
     if (game === "volley") {

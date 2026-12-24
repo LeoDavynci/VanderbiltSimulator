@@ -4,7 +4,8 @@ import { gridPoint, toGrid } from "../../shared/grid";
 import { toUw, dirOf, layoutInterior, rectUw, type GuardFinish, type InteriorDims, type InteriorPlan, type LayoutStair, type PlanPoint3, type Uw, type UwRect } from "../../shared/interiorPlan";
 import { CONFIG } from "../core/config";
 import { rectMinus, ramp } from "./alumniFloors";
-import { emptyMesh, tri, vert, type MeshData } from "./buildingGeometry";
+import { buildArena } from "./arenaPart";
+import { appendMesh, emptyMesh, tri, vert, type MeshData } from "./buildingGeometry";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { gridSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import { addElevator } from "./elevatorPart";
@@ -228,7 +229,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
     const lights = floor.lights.map(({ at, height = floor.height - P.slab }) => {
       const half = P.lampSize / 2;
       if (!spec.hideLamps) box(m.glow, { u: [at[0] - half, at[0] + half], w: [at[1] - half, at[1] + half] }, floor.y + height - 0.04, 0.03, colors.lamp);
-      return { ...world(at), y: elevation + floor.y + height + P.slab - P.lightDrop, range: P.lightRange, intensity: P.lightIntensity };
+      return { ...world(at), y: elevation + floor.y + height + P.slab - P.lightDrop, range: plan.lightRange ?? P.lightRange, intensity: P.lightIntensity };
     });
     return { ...m, seats, lights, id: floor.id, y: floor.y };
   });
@@ -333,7 +334,8 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
 
   const slabs = layout.floors.flatMap((f) => f.slabs);
   const us = slabs.flatMap((r) => r.u), ws = slabs.flatMap((r) => r.w);
-  const bottom = layout.floors[0]!.y - P.groundDrop;
+  const lowest = plan.arena ? plan.arena.floor + (plan.arena.hall?.pit ?? 0) : 0;
+  const bottom = Math.min(layout.floors[0]!.y, lowest) - P.groundDrop;
   ramp(walk, { axis: "u" }, Math.min(...us) - P.groundMargin, bottom, Math.max(...us) + P.groundMargin, bottom,
     [Math.min(...ws) - P.groundMargin, Math.max(...ws) + P.groundMargin], [1, 1, 1, 1], grid);
 
@@ -344,6 +346,16 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
   // The floor at height 0 is the base part; the others are storeys.
   const ground = floors.find((f) => f.y === 0) ?? floors[0]!;
   const storeys: InteriorStorey[] = floors.filter((f) => f !== ground);
+  const arena = plan.arena && buildArena(plan.arena, grid, elevation);
+  if (arena) {
+    storeys.push(...arena.storeys);
+    appendMesh(walk, arena.walk);
+    // A flat black box round the whole building, so no gap ever shows the sky.
+    const shell = emptyMesh(), m = P.shellMargin, roof = plan.arena!.floor + (plan.arena!.hall?.roof ?? 0) + m;
+    uwBox(shell, grid, Math.min(...us) - m, Math.max(...us) + m, Math.min(...ws) - m, Math.max(...ws) + m, bottom, roof - bottom, [0, 0, 0, 1]);
+    shell.indices.reverse(); // seen from inside
+    appendMesh(arena.storeys[0]!.detail, shell);
+  }
   return {
     ...ground,
     roomDoors: layout.floors.flatMap((floor) => floor.hinged.map(({ name, centre, axis, width, height }) => {
@@ -364,7 +376,9 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       });
       return { ...world(centre), y: floor.y + elevation, tx, tz, width, height, name, leaves };
     })),
-    isolateLights: layout.floors.some((f) => f.openAbove.length > 0),
+    isolateLights: arena !== undefined || layout.floors.some((f) => f.openAbove.length > 0),
+    decals: arena?.decals,
+    screens: arena?.screens,
     walk,
     guardExtensions: guardExtensions.positions.length ? guardExtensions : undefined,
     tintedWindows: tintedWindows.positions.length ? tintedWindows : undefined,

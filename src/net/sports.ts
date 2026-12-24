@@ -2,7 +2,7 @@
 // Only changes of state and the numbers of a throw are sent, never positions frame by frame. Pure, used by the relay and the game.
 import { HOOP_SITES } from "../../shared/basketballHoops";
 import { CONFIG } from "../core/config";
-import { teeProblem, type End } from "../modes/kick";
+import { ENDS, teeProblem, type End } from "../modes/kick";
 import type { V3 } from "../modes/snow";
 
 export type BallEvent = { g: "ball"; fire?: true } & (
@@ -22,7 +22,7 @@ export type DiscEvent = { g: "disc"; hole: number } & ( // hole: which of the da
   | { a: "hit"; p: V3; v: V3 }); // it did it: the disc at that moment
 export type SportEvent = { g: "off" } | BallEvent | KickEvent | DiscEvent;
 
-const FAR = 5000, HIGH = 1000, AGO_MAX = 120_000, AGE_MAX = 3600; // meters past any part of the map, ms, seconds
+const FAR = 5000, HIGH = 2500, AGO_MAX = 120_000, AGE_MAX = 3600; // meters past any part of the map and its interiors, ms, seconds
 const TOP = CONFIG.basketball.shot.maxSpeed + 4; // m/s, over any throw
 
 const within = (v: unknown, lo: number, hi: number): v is number => typeof v === "number" && v >= lo && v <= hi; // NaN fails both
@@ -45,7 +45,7 @@ function cleanBall(m: Record<string, unknown>): BallEvent | null {
 
 function cleanKick(m: Record<string, unknown>): KickEvent | null {
   if (m.a === "walk") return { g: "kick", a: "walk" };
-  if ((m.end !== 1 && m.end !== -1) || !within(m.x, -FAR, FAR) || !within(m.z, -FAR, FAR) || teeProblem({ x: m.x, z: m.z })) return null;
+  if (!ENDS.includes(m.end as End) || !within(m.x, -FAR, FAR) || !within(m.z, -FAR, FAR) || teeProblem(m.end as End, { x: m.x, z: m.z })) return null;
   const tee = { g: "kick" as const, end: m.end as End, x: m.x, z: m.z };
   if (m.a === "tee") return { ...tee, a: "tee" };
   return m.a === "fly" && within(m.needle, -1, 1) && whole(m.seed, 0, 0xffffffff) ? { ...tee, a: "fly", needle: m.needle, seed: m.seed, ...(m.upright === true ? { upright: true as const } : {}) } : null;

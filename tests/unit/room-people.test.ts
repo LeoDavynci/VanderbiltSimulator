@@ -27,6 +27,15 @@ describe("room people", () => {
   });
 });
 
+describe("the stands", () => {
+  const stand = many.map((s) => ({ ...s, crowd: true }));
+  it("fill to their own share, and are never drawn one by one", () => {
+    const share = stand.filter(taken).length / stand.length;
+    expect(Math.abs(share - CONFIG.arena.crowd.fill)).toBeLessThan(0.05);
+    expect(seatsToShow(stand, me)).toEqual([]);
+  });
+});
+
 describe("a busy campus", () => {
   it("is at least half full between bells and fuller at lunch", () => {
     expect(dayPhase(10.2).target).toBeGreaterThanOrEqual(0.5);

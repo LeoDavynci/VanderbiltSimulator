@@ -1,4 +1,7 @@
 import { parkPlaces } from "../../shared/centennialPark";
+import { REC_FIELD_LABELS } from "../../shared/fitRecFields";
+import { gridPoint } from "../../shared/grid";
+import { TRACK_WIDTH, trackOutline } from "../../shared/track";
 import { worldJson } from "../core/worldJson";
 import { CONFIG } from "../core/config";
 import type { RaceView } from "../systems/dailyRace";
@@ -17,6 +20,12 @@ import { boundsOfChunks, centroid, minimapOffset, nearestNamed, playerColor, sna
 type Pt = readonly [number, number];
 const U = CONFIG.ui;
 
+/** Open ground with a name but no building: always shown on the full map, nothing to discover. */
+const FIELD_LABELS: readonly Named[] = [
+  ...REC_FIELD_LABELS.map(({ name, u, w }) => { const [x, z] = gridPoint(6.1, u, w); return { name, x, z }; }),
+  { name: "Tennis Courts", x: -398.6, z: -650.5 }, // court centre in shared/fitTennis.ts
+];
+
 // The well known buildings, by exact OSM name, with the short name the map uses. They are marked even when zoomed out.
 const WELL_KNOWN = new Map<string, string>([
   ["Kirkland Hall", "Kirkland Hall"], ["Jean & Alexander Heard Library", "Heard Library"], ["Sarratt Student Center", "Sarratt"],
@@ -31,6 +40,15 @@ const WELL_KNOWN = new Map<string, string>([
 export interface MapTheme { land: string; lawn: string; plaza: string; sidewalk: string; roadEdge: string; road: string; building: string; buildingEdge: string; text: string; halo: string }
 export const WARM: MapTheme = { land: "#d2ba82", lawn: "#9db463", plaza: "#e9dbb2", sidewalk: "#f1e7c8", roadEdge: "#a39f94", road: "#ece6d4", building: "#f2e5bf", buildingEdge: "#b09c66", text: "#3b3a36", halo: "rgba(255,248,225,0.9)" };
 export const NIGHT: MapTheme = { land: "#23262b", lawn: "#2d3b2c", plaza: "#2c2f35", sidewalk: "#33373d", roadEdge: "#55595f", road: "#a4a7ad", building: "#4a4e56", buildingEdge: "#80858e", text: "#f2f2ee", halo: "rgba(14,16,20,0.9)" };
+
+// Playing fields OSM maps as pitches (paved plaza in paths.json) that are really grass or turf: drawn green.
+const GREEN_PITCHES = new Set([
+  "647890100", "544597211", "544658955", "544658954", "544658952", "544658953", "544597214", // track infield, practice, soccer, recreation fields
+  "133565762", "1291882248", // Hawkins Field
+  ...Array.from({ length: 10 }, (_, i) => String(1011040836 + i)), // tennis courts
+].map((id) => `way/${id}`));
+
+const TRACK_SHAPE = [[trackOutline(TRACK_WIDTH), "roadEdge"], [trackOutline(0), "lawn"]] as const;
 
 type Box = readonly [number, number, number, number]; // minX, maxX, minZ, maxZ in meters
 const boxOf = (pts: readonly Pt[]): Box => {
@@ -54,6 +72,7 @@ export class MapData {
   loadContext(): Promise<MapContext | null> { return (this.contextLoad ??= MapContext.load().then((c) => (this.context = c))); }
   /** Every named building, for the labels on the full map. */
   get labels(): readonly Named[] { return this.names; }
+  readonly fieldLabels = FIELD_LABELS;
   private readonly names: Named[] = [];
   private readonly footprints: Pt[][] = [];
   /** Every building as a target for the full map reticle, and its bounding box for a quick reject. */
@@ -94,11 +113,13 @@ export class MapData {
       if (close) g.closePath();
     };
     g.lineJoin = g.lineCap = "round";
-    this.paths.forEach((p, i) => { if (p.area && seen(this.pathBoxes[i]!)) { g.fillStyle = p.kind === "lawn" ? t.lawn : t.plaza; g.beginPath(); trace(p.points, true); g.fill(); } });
+    this.paths.forEach((p, i) => { if (p.area && seen(this.pathBoxes[i]!)) { g.fillStyle = p.kind === "lawn" || GREEN_PITCHES.has(p.id) ? t.lawn : t.plaza; g.beginPath(); trace(p.points, true); g.fill(); } });
     const stroke = (kind: string, color: string, grow: number, min: number) => {
       g.strokeStyle = color;
       this.paths.forEach((p, i) => { if (!p.area && p.kind === kind && seen(this.pathBoxes[i]!)) { g.lineWidth = Math.max(min, p.width * s * grow); g.beginPath(); trace(p.points, false); g.stroke(); } });
     };
+    // The running track's pill: the lanes, then the infield inside them.
+    for (const [pts, color] of TRACK_SHAPE) { g.fillStyle = t[color]; g.beginPath(); trace(pts, true); g.fill(); }
     stroke("sidewalk", t.sidewalk, 1, 0.8);
     stroke("road", t.roadEdge, 1.5, 1.4);
     stroke("road", t.road, 0.9, 0.8);
@@ -144,9 +165,12 @@ function loadZoom(): number {
 }
 
 // Rounded square HUD minimap with a place label. Heading up. = and - zoom it (see systems/minimapZoom.ts).
+/** The quest on the maps: null target when there is nothing to do. */
+export interface QuestMark { target: { x: number; z: number; name: string } | null; route: RouteView | null }
+
 export class Minimap implements System {
   readonly runWhenPaused = true;
-  private readonly box: HTMLElement;
+  readonly box: HTMLElement;
   private readonly frame: HTMLElement;
   private readonly cv = el("canvas", "u-mini");
   private readonly title = el("div", "u-mini-name");
@@ -160,6 +184,8 @@ export class Minimap implements System {
   private readonly touch = isTouchDevice();
   /** Today's race, in green: its path while running, and the rings to head for. */
   race: () => { view: RaceView | null; route: RouteView | null } = () => ({ view: null, route: null });
+  /** Where the quest you are on goes next, and the way there. */
+  quest: () => QuestMark = () => ({ target: null, route: null });
   private lastDrawAt = -Infinity;
   private lastKey = "";
   /** Other players in the room, drawn as coloured dots; past the rim they sit on it, pointing the way. */
@@ -202,11 +228,11 @@ export class Minimap implements System {
     const now = performance.now();
     if (this.touch && now - this.lastDrawAt < U.minimapMobileSec * 1000) return;
     const p = this.pose();
-    const wp = this.waypoint(), rt = this.route(), others = this.others(), race = this.race();
+    const wp = this.waypoint(), rt = this.route(), others = this.others(), race = this.race(), quest = this.quest();
     const goals = race.view ? (race.view.active ? [race.view.active.to] : race.view.races.filter((r) => !r.done).map((r) => r.from)) : [];
     let otherKey = "";
     for (const o of others) otherKey += `${o.id}:${Math.round(o.x)},${Math.round(o.z)}${o.tag ? "!" : ""};`;
-    const key = `${Math.round(p.x * 2)},${Math.round(p.z * 2)},${Math.round(p.yaw * 50)},${Math.round(p.camYaw * 50)},${this.zoomLevel},${wp ? `${Math.round(wp.x)},${Math.round(wp.z)}` : ""},${rt ? rt.pts.length : 0},${goals.map((m) => Math.round(m.x)).join()},${race.route ? race.route.pts.length : 0},${otherKey}`;
+    const key = `${Math.round(p.x * 2)},${Math.round(p.z * 2)},${Math.round(p.yaw * 50)},${Math.round(p.camYaw * 50)},${this.zoomLevel},${wp ? `${Math.round(wp.x)},${Math.round(wp.z)}` : ""},${rt ? rt.pts.length : 0},${goals.map((m) => Math.round(m.x)).join()},${race.route ? race.route.pts.length : 0},${quest.target ? `${Math.round(quest.target.x)},${Math.round(quest.target.z)}` : ""},${quest.route ? quest.route.pts.length : 0},${otherKey}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
     this.lastDrawAt = now;
@@ -221,6 +247,7 @@ export class Minimap implements System {
     g.translate(R, R); g.rotate(rot); g.scale(k, k);
     g.drawImage(d.canvas, -mx, -my);
     if (rt) strokeRoute(g, rt.pts, (x, zz) => { const [a, b] = worldToMap(d.bounds, d.pxPerM, x, zz); return [a - mx, b - my]; }, (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, U.route.color, U.route.outline);
+    if (quest.route) strokeRoute(g, quest.route.pts, (x, zz) => { const [a, b] = worldToMap(d.bounds, d.pxPerM, x, zz); return [a - mx, b - my]; }, (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, CONFIG.quest.color, U.route.outline);
     if (race.route) strokeRoute(g, race.route.pts, (x, zz) => { const [a, b] = worldToMap(d.bounds, d.pxPerM, x, zz); return [a - mx, b - my]; }, (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, CONFIG.race.color, U.route.outline);
     g.restore();
     const mark = (dx: number, dz: number, draw: (r: number) => void, size: number) => {
@@ -241,6 +268,7 @@ export class Minimap implements System {
     const ring = (x: number, z: number, color: string): void => mark(x - p.x, z - p.z, (r) => { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.lineWidth = W * 0.014; g.strokeStyle = color; g.stroke(); }, 0.035);
     for (const m of SPORT_MARKS) if (Math.hypot(m.x - p.x, m.z - p.z) < radiusM) ring(m.x, m.z, m.color); // only nearby ones: none are pinned to the edge
     for (const goal of goals) ring(goal.x, goal.z, CONFIG.race.color);
+    if (quest.target) mark(quest.target.x - p.x, quest.target.z - p.z, (r) => { g.lineWidth = W * 0.014; g.strokeStyle = CONFIG.quest.color; g.strokeRect(-r, -r, r * 2, r * 2); }, 0.035); // a square, apart from the race and sport rings
     // Player arrow: always at the center, pointing up in heading-up mode.
     g.save(); g.translate(R, R); g.rotate(p.yaw - p.camYaw); // the map turns with the camera, so the arrow shows how far you face from it
     g.fillStyle = "#fff"; g.strokeStyle = "#3b3a36"; g.lineWidth = W * 0.012;

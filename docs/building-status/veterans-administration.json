@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-24",
+  "places": [
+    {
+      "name": "Veterans Administration",
+      "buildings": [
+        "relation/10268615"
+      ],
+      "score": 77,
+      "pushes": [
+        "Dec 24: fit/mctyeire-neighbors, fixes applied, not re-scored"
+      ]
+    }
+  ]
+}

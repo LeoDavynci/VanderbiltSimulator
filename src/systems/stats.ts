@@ -8,7 +8,7 @@ import { mergeStats, sameStats, statsOf } from "../core/stats";
 
 const S = CONFIG.stats;
 
-export type SyncState = "guest" | "saving" | "saved" | "failed";
+export type SyncState = "local" | "guest" | "saving" | "saved" | "failed";
 
 /** What the player is doing right now. own: they are moving themselves, not flying with the dev cheat, in the helicopter or piloting the drone. */
 export interface Motion { swinging: boolean; driving: boolean; own: boolean; speed: number; height: number }
@@ -25,7 +25,7 @@ export class StatsTracker implements System {
   private busy: Promise<void> | null = null;
 
   constructor(
-    private save: SaveData, private account: Pick<Account, "id" | "readStats" | "writeStats">, private persist: () => void,
+    private save: SaveData, private account: Pick<Account, "id" | "readStats" | "writeStats"> | null, private persist: () => void,
     private playing: () => boolean, private pos: () => { x: number; z: number }, private motion: () => Motion,
     private restored: (discovered: readonly string[]) => void, events: EventBus,
   ) {
@@ -38,10 +38,10 @@ export class StatsTracker implements System {
   }
 
   /** Where the account copy stands, for the profile. */
-  get state(): SyncState { return this.account.id ? this.result : "guest"; }
+  get state(): SyncState { return !this.account ? "local" : this.account.id ? this.result : "guest"; }
 
   update(dt: number): void {
-    if (this.account.id !== this.user) { this.user = this.account.id; this.result = "saving"; this.syncIn = 0; }
+    if (this.account && this.account.id !== this.user) { this.user = this.account.id; this.result = "saving"; this.syncIn = 0; }
     if ((this.syncIn -= dt) <= 0) { this.syncIn = S.syncSec; void this.sync(); }
     if ((this.saveIn -= dt) <= 0) { this.saveIn = S.saveSec; this.persist(); }
     if (!this.playing()) { this.last = null; return; }
@@ -71,6 +71,7 @@ export class StatsTracker implements System {
 
   /** Read the account copy, combine it with this browser's, and write back anything it is missing. A failed read writes nothing. */
   private async combine(): Promise<void> {
+    if (!this.account) return;
     const id = this.account.id;
     if (!id) return;
     try {

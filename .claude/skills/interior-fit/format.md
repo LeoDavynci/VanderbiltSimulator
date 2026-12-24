@@ -103,4 +103,18 @@ For flights that are skewed or change direction in an open hall. Example: `TURNI
 `at` is where the photographer stood and `look` a point they faced, both in that floor's plan pixels. `tilt` raises the aim in meters. `fov` is the lens in vertical degrees, about 57 for a 0.5x phone video. jpg or png.
 
 ## Finishes
-Optional `finish: { floor, ceiling, wall, door, stair, rail }` colors as `[r, g, b, 1]`, and `lightColor: [r, g, b]`. `glass: { tint: [r, g, b], alpha }` replaces the default blue pane, for clear modern storefronts. Sizes shared by all plan interiors are in `CONFIG.planInterior`.
+Optional `finish: { floor, ceiling, wall, door, stair, rail }` colors as `[r, g, b, 1]`, and `lightColor: [r, g, b]`. `glass: { tint: [r, g, b], alpha }` replaces the default blue pane, for clear modern storefronts. `lightRange` (meters) sets how far the lamps reach, for a building that needs more than the shared value. Sizes shared by all plan interiors are in `CONFIG.planInterior`.
+
+## Raked stands (`arena`)
+For a gym, theater or stadium bowl. `arena` on the plan is an `ArenaSpec` (`shared/arena.ts`); `shared/interiors/memorialArena.ts` is the full example and the test house has a small one.
+- Court meters: X along the grid's u, Y along its w, Z up from the court floor. `centre` is the middle of the court on the grid, `floor` the court's height above the plan's ground floor.
+- `tiers`: blocks of rows with `rows`, `front`, `tread`, `z0`, `rise`, `half` width, `bow` (how far the ends curve in), `aisles`, and a level floor out to `back`. `hang` makes one a balcony. `cut` leaves out rows for a tunnel. `backWall` has the doorways: line the plan's slab up with `back` and give its wall there an `"open"` gap.
+- `hall` (optional): court, goals, towers, scoreboard, roof steel, spotlights, banners and press gallery.
+- Ribbons, video boards and clocks move. Their art is in `src/world/arenaLive.ts`, the generic screen in `src/world/liveScreen.ts`, settings in `CONFIG.arena.live`.
+- People in arena seats are drawn by `src/systems/standCrowd.ts` (`CONFIG.arena.crowd`), not one by one like other room people.
+- Faces that lie one over another need at least `CONFIG.arena.layer` (3 cm) between them, or they flicker from across the hall.
+- A flat black box is drawn round the whole plan (`shellMargin`), so a gap shows black and never the sky. Close gaps beside the rows with `past` on the tier.
+- To make a hoop playable, add it at the end of `HOOP_SITES` (`shared/basketballHoops.ts`) with `indoor`. That also hangs its net and puts it on the map.
+- People walk on smooth slopes under the steps. Seats have no collision. The shared checks only cover the flat floors, so add walking routes for the stands to `tests/unit/interior-plans.test.ts`.
+
+With no drawing to trace, `outlineWalls` (`shared/planOutline.ts`) builds the walls round a set of slab rectangles.

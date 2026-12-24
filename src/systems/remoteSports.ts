@@ -24,7 +24,7 @@ export interface SportWorld {
   readonly walker: Walker; // the listener, and the walls around
   floorAt(x: number, z: number): number;
   blocked(p: V3, r: number): Hit | null; // the way out of a trunk or pole
-  ownTarget(): { hole: number; targets: DiscTargets } | null; // of our own round of disc golf
+  ownTarget(): { id: number; targets: DiscTargets } | null; // of our own round of disc golf
 }
 /** The next thing a player will be seen doing, and in how many seconds. */
 export type Coming = { event: SportEvent; sec: number } | null;
@@ -86,10 +86,10 @@ export class RemoteSports implements System {
       while (e.queue[0] && e.queue[0].due <= now) { const { event, late } = e.queue.shift()!; this.tell(id, e, event, late); }
       const r = e.replay, who = this.playerOf(id), at = who?.shown;
       if (!r || !who) continue;
-      if (!at || !who.upright || Math.hypot(at.x - me.x, at.z - me.z) > CONFIG.remoteSports.drawM) { r.of.away(); who.sport = null; continue; }
+      if (!at || !who.upright || Math.hypot(at.x - me.x, at.y - me.y, at.z - me.z) > CONFIG.remoteSports.drawM) { r.of.away(); who.sport = null; continue; }
       const next = e.queue[0];
       r.of.update(dt, who, next ? { event: next.event, sec: (next.due - now) / 1000 } : null);
-      if (r.g === "disc" && r.of.aiming) wanted.set(r.of.hole, wanted.get(r.of.hole) ?? r.of.flying);
+      if (r.g === "disc" && r.of.aiming) wanted.set(r.of.id, wanted.get(r.of.id) ?? r.of.flying);
     }
     this.targets.update(dt, wanted);
   }

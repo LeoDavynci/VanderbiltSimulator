@@ -29,7 +29,7 @@ const flat = (a: { x: number; z: number }, b: { x: number; z: number }): number 
 const turn = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
- * Shooting around at any hoop on the map. E in the halo in front of a hoop puts a ball in the player's hands. Holding the click fills a meter, letting go in its green part scores
+ * Shooting around at any hoop on the map or in a gym. E in the halo in front of a hoop puts a ball in the player's hands. Holding the click fills a meter, letting go in its green part scores
  * (src/sim/shotMeter.ts). Looking roughly at a hoop is enough: the timing decides, not the aim. E or a right click brings the ball back.
  * The ball itself is src/sim/ballPhysics.ts; this decides what the player does with it. The arms are put on the ball after the walker has posed the body.
  */
@@ -71,8 +71,7 @@ export class Basketball implements System {
   private readonly spin = new Quaternion();
   private readonly fire: BallFire;
 
-  /** floorAt: the ground with paving and built floors. */
-  constructor(scene: Scene, private events: EventBus, private input: Input, private walker: Walker, readonly court: BasketballHoops, private floorAt: (x: number, z: number) => number, private board: HoopBoard) {
+  constructor(scene: Scene, private events: EventBus, private input: Input, private walker: Walker, readonly court: BasketballHoops, private board: HoopBoard) {
     this.solids = new SolidProbe(() => walker.solidMeshes, B.ball.solidPad);
     this.mesh = basketballMesh(scene);
     this.mesh.rotationQuaternion = Quaternion.Identity();
@@ -107,7 +106,7 @@ export class Basketball implements System {
     if (this.shot && (this.shot.age += dt) > M.showSec) this.shot = null;
     if (this.held < 0 && this.state !== "shoot") this.lock = this.playing ? this.nearestHoop() : -1; // a shot stays with its hoop
     this.keys();
-    this.court.halos = !this.playing && !w.indoors;
+    this.court.halos = !this.playing; // the interiors are far over the campus, so only those of the place we are in are near
     if (this.held >= 0) this.hold(dt);
     if (this.playing || this.letGo > 0) this.act(dt);
     if (this.state === "loose") this.fly(dt);
@@ -363,7 +362,7 @@ export class Basketball implements System {
     const b = this.ball, near = this.walker.pose;
     if (b.p.y < -500) return;
     if (!this.playing && flat(b.p, near) > B.leaveM) { b.p.y = -1000; return; }
-    const world: BallWorld = { floor: this.floorAt, hoops: this.court.hoops, solid: (p, r) => this.solids.at(p, r) };
+    const world: BallWorld = { floor: (x, z) => this.court.floorUnder({ x, y: b.p.y, z }), hoops: this.court.hoops, solid: (p, r) => this.solids.at(p, r) };
     const ev: BallEvents = {
       touch: (what, speed, hoop) => {
         this.bounced = true;
@@ -424,7 +423,7 @@ export class Basketball implements System {
       this.spin.multiplyToRef(this.mesh.rotationQuaternion!, this.mesh.rotationQuaternion!);
       this.mesh.rotationQuaternion!.normalize();
     }
-    const ground = this.floorAt(b.p.x, b.p.z), deck = this.state === "loose" ? this.deck : this.feet, floor = deck > ground && deck < ground + 2 && b.p.y - R > deck - 0.1 ? deck : ground, up = Math.max(0, b.p.y - R - floor);
+    const ground = this.court.floorUnder(b.p), deck = this.state === "loose" ? this.deck : this.feet, floor = deck > ground && deck < ground + 2 && b.p.y - R > deck - 0.1 ? deck : ground, up = Math.max(0, b.p.y - R - floor);
     this.shadow.position.set(b.p.x, floor + P.shadowUp, b.p.z);
     this.shadow.scaling.setAll(1 + up * 0.35);
     this.shadow.visibility = Math.max(0, 1 - up / P.shadowM);

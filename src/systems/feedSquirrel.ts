@@ -42,6 +42,8 @@ export class FeedSquirrel implements System {
     events.on("ridePrompt", other("ride"));
     events.on("racePrompt", other("race"));
     events.on("activityPrompt", other("activity"));
+    events.on("questPrompt", other("quest"));
+    events.on("questThief", ({ on }) => other("thief")({ text: on ? "thief" : "" })); // no snacks for the one you are chasing
   }
 
   update(dt: number): void {

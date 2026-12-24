@@ -5,11 +5,12 @@ import { CONFIG } from "../../src/core/config";
 import { EventBus } from "../../src/core/events";
 import { Input } from "../../src/core/input";
 import { defaultSave } from "../../src/core/save";
-import { bearing, dailyCourse, dealKinds, holePoints, KINDS, meet, points, type DiscView, type TargetKind } from "../../src/modes/discGolf";
+import { bearing, dailyCourse, dealKinds, holePoints, KINDS, meet, points, venueAt, type DiscView, type TargetKind } from "../../src/modes/discGolf";
 import { addRound, roundCounts, roundPoints, type DiscScore } from "../../src/net/discBoard";
 import { parseDiscOut, parseServerMsg } from "../../src/net/protocol";
 import { signedDistToFootprint } from "../../src/props/treeClearance";
 import type { V3 } from "../../src/modes/snow";
+import type { DiscControl } from "../../src/player/discControl";
 import { followHand, gripHand, pulled, wound } from "../../src/player/discPose";
 import { FixedStep } from "../../src/player/fixedStep";
 import { Walker } from "../../src/player/walker";
@@ -18,7 +19,7 @@ import { pointInPolygon } from "../../src/props/streetProps";
 import { deflect, stepDisc, throwDisc, type Disc } from "../../src/sim/discPhysics";
 import { DiscGolf } from "../../src/systems/discGolf";
 
-const K = CONFIG.discGolf, H = 1 / K.disc.hz, flat = { floor: () => 0 };
+const K = CONFIG.discGolf, TEE = K.venues[0]!, H = 1 / K.disc.hz, flat = { floor: () => 0 };
 const apart = (a: V3, b: V3): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const north = (power: number, tilt: number): Disc => throwDisc({ x: 0, y: 1.2, z: 0 }, { x: 0, y: Math.sin(K.launch.loft), z: Math.cos(K.launch.loft) }, power, tilt);
 /** Until it rests: where it first touched down, and how it got there. */
@@ -104,7 +105,7 @@ describe("the targets", () => {
     expect([bearing(0, at, { x: 10, z: 50 }), bearing(0, at, { x: 40, z: 20 }), bearing(0, at, { x: 10, z: -20 })]).toEqual(["", "→", "↓"]);
   });
   const file = "public/world/paths.json", ways = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { kind: string; area?: boolean; points: [number, number][] }[]) : [];
-  const lawn = ways.find((w) => w.kind === "lawn" && w.area && pointInPolygon(K.tee.x, K.tee.z, w.points));
+  const lawn = ways.find((w) => w.kind === "lawn" && w.area && pointInPolygon(TEE.x, TEE.z, w.points));
   const days = Array.from({ length: 60 }, (_, i) => new Date(Date.UTC(2026, 11, 1 + i)).toISOString().slice(0, 10));
   it("are the same all day for everyone, and new the next day", () => {
     expect(dailyCourse(days[0]!)).toEqual(dailyCourse(days[0]!));
@@ -113,7 +114,7 @@ describe("the targets", () => {
       const c = dailyCourse(day);
       expect(c).toHaveLength(K.round);
       expect(new Set(c.map((s) => s.kind)).size).toBe(KINDS.length);
-      c.forEach((s, i) => { const d = Math.hypot(s.x - K.tee.x, s.z - K.tee.z); expect(d >= K.spawn.nearM && d <= K.spawn.farM && s.kind !== c[i - 1]?.kind).toBe(true); });
+      c.forEach((s, i) => { const d = Math.hypot(s.x - TEE.x, s.z - TEE.z); expect(d >= K.spawn.nearM && d <= K.spawn.farM && s.kind !== c[i - 1]?.kind).toBe(true); });
     }
   });
   it.skipIf(!lawn)("go up on Alumni Lawn with room around them, clear of its trees", () => {
@@ -127,8 +128,30 @@ describe("the targets", () => {
   });
 });
 
+describe("the other courses", () => {
+  const days = Array.from({ length: 60 }, (_, i) => new Date(Date.UTC(2026, 11, 1 + i)).toISOString().slice(0, 10));
+  it("put up the same kinds at the same distances, on checked ground, so a round is worth the same anywhere", () => {
+    expect(K.venues).toHaveLength(6);
+    for (const [i, v] of K.venues.entries()) {
+      expect(venueAt(v), v.lawn).toBe(i);
+      for (const day of days) {
+        const first = dailyCourse(day);
+        dailyCourse(day, i).forEach((s, n) => {
+          const f = first[n]!, d = Math.hypot(s.x - v.x, s.z - v.z);
+          expect(s.kind).toBe(f.kind);
+          expect(d, `${v.lawn} ${day}`).toBeLessThanOrEqual(K.spawn.farM + 0.5);
+          expect(Math.abs(d - Math.hypot(f.x - TEE.x, f.z - TEE.z)), `${v.lawn} ${day}`).toBeLessThan(2.5);
+        });
+      }
+    }
+  });
+  it("count a round thrown from their ring", () => {
+    for (const v of K.venues) expect(roundCounts(Array<number>(K.round).fill(1), 40, v), v.lawn).toBe(true);
+  });
+});
+
 describe("the day's board", () => {
-  const day = "2026-12-23", nine = (n: number): number[] => Array<number>(K.round).fill(n), tee = { x: K.tee.x, z: K.tee.z };
+  const day = "2026-12-23", nine = (n: number): number[] => Array<number>(K.round).fill(n), tee = { x: TEE.x, z: TEE.z };
   it("scores a round from its throws, and takes it only from the ring after a believable time", () => {
     expect(roundPoints(day, nine(1))).toBe(dailyCourse(day).reduce((a, s) => a + holePoints(s, 1), 0));
     expect(roundPoints(day, nine(2))).toBeLessThan(roundPoints(day, nine(1)));
@@ -178,15 +201,14 @@ function game() {
   const engine = new NullEngine(), scene = new Scene(engine), ground = MeshBuilder.CreateGround("ground", { width: 400, height: 400 }, scene);
   ground.material = new StandardMaterial("surface", scene);
   ground.checkCollisions = true;
-  ground.position.set(K.tee.x, 0, K.tee.z);
+  ground.position.set(TEE.x, 0, TEE.z);
   ground.computeWorldMatrix(true);
-  const input = new Input(canvas), walker = new Walker(scene, input, { x: K.tee.x, y: 0.1, z: K.tee.z }), events = new EventBus(), save = defaultSave();
+  const input = new Input(canvas), walker = new Walker(scene, input, { x: TEE.x, y: 0.1, z: TEE.z }), events = new EventBus(), save = defaultSave();
   const state = { view: null as DiscView | null, prompt: "", allowed: true, told: [] as string[], posted: [] as number[][] };
   events.on("discView", ({ view }) => { state.view = view; });
   events.on("activityPrompt", ({ text }) => { state.prompt = text; });
   events.on("discGolf", ({ what }) => { state.told.push(what); });
-  const box = ([[-80, -80], [80, -80], [80, 80], [-80, 80]] as const).map(([x, z]) => [x + K.tee.x, z + K.tee.z] as const);
-  const golf = new DiscGolf(scene, events, input, walker, { allowed: () => state.allowed, talking: () => false, floorAt: () => 0, lawn: box, me: () => "Me", begin: () => { state.told.push("begin"); }, post: (throws) => { state.posted.push([...throws]); }, record: () => {}, blocked: () => null }, save, mulberry32(4));
+  const golf = new DiscGolf(scene, events, input, walker, { allowed: () => state.allowed, talking: () => false, floorAt: () => 0, me: () => "Me", begin: () => { state.told.push("begin"); }, post: (throws) => { state.posted.push([...throws]); }, record: () => {}, blocked: () => null }, save, mulberry32(4));
   const send = (type: string, more: object): void => { keyboard.dispatchEvent(Object.assign(new Event(type), { preventDefault: () => {} }, more)); };
   const until = (done: () => boolean, max = 20): number => { let t = 0; for (; t < max && !done(); t += 1 / 60) { scene.incrementRenderId(); walker.update(1 / 60); golf.update(1 / 60); } return t; };
   const tap = (code: string): void => { send("keydown", { code }); send("keyup", { code }); until(() => false, 0.05); };
@@ -212,7 +234,7 @@ describe("disc golf activity", () => {
       toss(g, 0.8);
       g.until(() => false, 0.3);
       expect(g.state.told).toContain("throw");
-      const inside = g.golf as unknown as { state: string };
+      const inside = (g.golf as unknown as { control: DiscControl }).control.arm;
       expect(g.until(() => inside.state === "hold")).toBeLessThan(15); // it comes back by itself
       toss(g, 0.8); g.until(() => false, 0.3);
       expect(g.state.told.filter((w) => w === "throw")).toHaveLength(2);
@@ -222,12 +244,12 @@ describe("disc golf activity", () => {
     const g = game();
     try {
       g.tap("KeyE"); g.until(() => false, 1);
-      const inside = g.golf as unknown as { path(): { points: V3[] }; disc: Disc; state: string }, path = inside.path.bind(inside);
+      const inside = g.golf as unknown as { control: DiscControl; disc: Disc }, control = inside.control as unknown as { path(): { points: V3[] } }, path = control.path.bind(control);
       let end: V3 | undefined;
-      inside.path = () => { const way = path(); end = way.points.at(-1); return way; };
+      control.path = () => { const way = path(); end = way.points.at(-1); return way; };
       g.send("mousedown", { button: 0 }); g.until(() => false, 1.5); g.send("mouseup", { button: 0 }); // full power by now, so the last line is the throw
-      g.until(() => inside.state === "away" && (inside.disc.touched || inside.disc.state === "rest"));
-      expect(end!.z === K.tee.z).toBe(false);
+      g.until(() => inside.control.arm.state === "away" && (inside.disc.touched || inside.disc.state === "rest"));
+      expect(end!.z === TEE.z).toBe(false);
       expect(apart(inside.disc.p, end!)).toBeLessThan(1);
     } finally { g.end(); }
   });
@@ -244,10 +266,10 @@ describe("disc golf activity", () => {
       expect(g.golf.halo).not.toBeNull();
     } finally { g.end(); }
   });
-  it("ends on L, Esc and when the player is busy, and gives the legs and the mouse back", () => {
+  it("ends on L and when the player is busy, and gives the legs and the mouse back", () => {
     const g = game();
     try {
-      for (const leave of [() => g.tap("KeyL"), () => { expect(g.golf.escape()).toBe(true); }, () => { g.state.allowed = false; }]) {
+      for (const leave of [() => g.tap("KeyL"), () => { g.state.allowed = false; }]) {
         g.state.allowed = true; g.until(() => false, 0.1); g.tap("KeyE"); g.until(() => false, 1);
         g.send("mousedown", { button: 0 }); g.until(() => false, 0.4);
         expect(g.state.view).not.toBeNull();
@@ -258,7 +280,6 @@ describe("disc golf activity", () => {
         expect(g.walker.ballAct).toBeNull();
         expect(g.walker.mouseSwingBlocked).toBe(false);
       }
-      expect(g.golf.escape()).toBe(false);
     } finally { g.end(); }
   });
 });
