@@ -299,6 +299,11 @@ export class Walker implements System {
     this.updateAvatar(0);
   }
 
+  /** Put a paper cup in the left hand, or take it away. Local only: the saved and networked look are not touched. */
+  holdCup(on: boolean): void {
+    if (this.lastLook && !!this.lastLook.cup !== on) this.setLook({ ...this.lastLook, cup: on ? 1 : 0 });
+  }
+
   /** Admin disguise: pose as the Chancellor or Mr. C, or pass null to restore your own look. */
   setDisguise(disguise: Disguise, look?: Look): void {
     if (look) this.lastLook = look;

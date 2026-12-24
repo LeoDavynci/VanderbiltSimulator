@@ -3367,6 +3367,15 @@ export const CONFIG = {
     strapworkSpacing: 1.9,
     slatSoffitHeight: 3.15,
     pendantDrop: 0.73,
+    // Ordering at the servery's south aisle window (systems/cafe.ts). Spots are plan (u, w) meters; face is the (du, dw) they look along.
+    // The window is clear of the hatch's prompt reach. makeSec the wait, walkSec each way to the machine, reach to the order spot,
+    // leaveM closes the menu, lookM baristas turn to you, rightName the chance your own name is on the cup.
+    cafeOrder: {
+      makeSec: 7, walkSec: 1.3, reach: 1.2, leaveM: 2.4, lookM: 4, rightName: 0.2, turnRate: 5, walkSpeed: 0.9, cupM: 0.16,
+      order: [-60.04, 4.19], pickup: [-59.41, 4.19], sill: 1.02,
+      window: { at: [-58.85, 4.19], face: [-1, 0] }, machine: { at: [-58.51, 5.05], face: [0, 1] }, hatch: { at: [-56.13, 3.5], face: [0, -1] },
+      line: [[-60.38, 5.43], [-60.49, 6.32]],
+    },
     cafe: { atlasSize: 1024, hatchSeconds: 0.85, serviceCeiling: 2.76, tableWidth: 1.26, chairCenter: 1.55, endClearance: 2.54, ceilingBoards: 25, pendants: [0.23, 0.51, 0.77] },
     banquetteSeat: 0.46,
     stairRiser: 0.17,

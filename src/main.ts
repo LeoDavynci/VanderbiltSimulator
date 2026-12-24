@@ -146,6 +146,7 @@ import { disguiseLabel, type Disguise } from "./player/disguise";
 import { Professors } from "./systems/professors";
 import { buildGraph } from "./props/sidewalkGraph";
 import { Barks } from "./npc/barks";
+import { Cafe } from "./systems/cafe";
 import { chooseSpot, usableSpot } from "./core/resume";
 import { funSettings, loadSave, writeSave } from "./core/save";
 import { crashedLastTime, resetGraphics } from "./core/crashGuard";
@@ -992,6 +993,7 @@ async function prepareWorld(): Promise<void> {
   };
   const standCrowd = game.add(new StandCrowd(scene, () => buildingAccess.furnitureSeats));
   const roomPeople = game.add(new RoomPeople(scene, () => buildingAccess.furnitureSeats, () => walker.indoors, () => walker.body.position));
+  game.add(new Cafe(scene, game.events, input, walker, () => buildingAccess.currentBuilding, () => buildingAccess.hatchOpen, () => net.name || null));
   let lastBuildingSeats: readonly FurnitureSeat[] | undefined;
   let lastCrowdSeats: readonly FurnitureSeat[] | undefined;
   let professorSeats: FurnitureSeat[] = [];

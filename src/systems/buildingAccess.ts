@@ -219,6 +219,9 @@ export class BuildingAccess implements System {
   /** The building id the player is currently inside, or null outdoors. */
   get currentBuilding(): string | null { return this.room?.outside.building ?? null; }
 
+  /** Whether the room's cafe hatch is open, or null when the room has none. */
+  get hatchOpen(): boolean | null { return this.room?.shutter?.open ?? null; }
+
   setChunk(key: string, entrances: BuildingEntrance[]): void {
     if (entrances.length) this.loaded.set(key, entrances);
     else this.loaded.delete(key);
