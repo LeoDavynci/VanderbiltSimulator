@@ -102,13 +102,14 @@ export function newsView(seenId: string | undefined, count: number | undefined, 
 }
 
 // PLAY lands a few steps short of each game's gold ring, facing it.
-function playSpots(): Record<"kick" | "basketball" | "disc", GuideSpot> {
+function playSpots(): Record<"kick" | "basketball" | "disc" | "spikeball", GuideSpot> {
   const kick = toWorld(ENDS[0]!, { x: 0, z: -CONFIG.fieldGoal.haloM - 4 });
   const hoop = HOOP_SITES.find((h) => h.place === "Recreation and Wellness Center")!;
   return {
     kick: { ...kick, yaw: goalYaw(ENDS[0]!) },
     basketball: { x: hoop.x + Math.sin(hoop.yaw) * 8, z: hoop.z + Math.cos(hoop.yaw) * 8, yaw: hoop.yaw + Math.PI },
     disc: { x: CONFIG.discGolf.venues[0]!.x, z: CONFIG.discGolf.venues[0]!.z - 4, yaw: 0 },
+    spikeball: { x: CONFIG.sportSpots.spikeball.x, z: CONFIG.sportSpots.spikeball.z - 5, yaw: 0 },
   };
 }
 
@@ -133,6 +134,11 @@ export function newsSteps(k: GuideKeys, touch = false): readonly GuideStep[] { /
       id: "disc", title: "Frisbee golf", color: color.discGolf, play: spots.disc,
       body: [`${map} and look for the {blue rings}: six lawns to play, from Alumni Lawn to Centennial Park.`, `Stand in the gold ring and ${use}. ${touch ? "Hold [THROW]" : "Hold [Click]"} to power up and let go to throw.${stop}`],
       figures: photos("disc", "Winding up, with the path and target ring", "The disc flying at the ring"),
+    },
+    {
+      id: "spikeball", title: "Spikeball", color: color.spikeball, play: spots.spikeball,
+      body: [`${map} and look for the {pink ring} on Alumni Lawn.`, `Walk into the ring and ${use} to join a 2 on 2. Three touches, then back onto the net. ${touch ? "Hold [HIT] to serve, tap it to hit" : "Hold [Click] to serve, click to hit"}.${stop}`],
+      figures: photos("spikeball", "Smashing it onto the net", "Popping it up for your partner"),
     },
     {
       id: "warren-moore", title: "Inside Warren and Moore",
