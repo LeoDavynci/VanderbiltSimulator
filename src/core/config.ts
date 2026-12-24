@@ -1923,7 +1923,7 @@ export const CONFIG = {
         headScale: [1.22, 1.1, 1.14], handScale: [1.08, 1.04, 1.16], neckScale: [0.85, 1, 0.9],
         shoeScale: [0.91, 1, 0.94], sleeveScale: [0.87, 0.93],
       },
-      fittedSleeve: 0.85, teeLength: 0.82, poloLength: 1.35, hoodieWidth: 1.06, skirtBlend: 0.14, cupOut: 0.17,
+      fittedSleeve: 0.85, teeLength: 0.82, poloLength: 1.35, hoodieWidth: 1.06, skirtBlend: 0.14, cupOut: 0.17, sipSec: 1.7, sip: { arm: 1.23, elbow: 2.01, turn: -0.37, out: 0.04, shrug: 0.43, nod: -0.12 }, // solved so the rim of the tipped cup meets the lips
       bareHeadBand: 0.82, shortHeadBand: 0.93, hatBand: 1.26,
       // Each pair runs from a stroll to a sprint. Bounce is chest travel either side of rest in meters.
       swing: [0.62, 1.06], lean: [0.105, 0.39], elbow: [0.31, 1.15], pump: [0.4, 0.63],
@@ -3366,6 +3366,21 @@ export const CONFIG = {
     strapworkSpacing: 1.9,
     slatSoffitHeight: 3.15,
     pendantDrop: 0.73,
+    // Ordering in front of the cafe hatch (systems/cafe.ts). Spots are plan (u, w) meters; face is the (du, dw) they look along.
+    // makeSec the wait, walkSec each way from the till to the machine, reach how far out from the hatch you can order,
+    // leaveM closes the menu, lookM baristas turn to you, rightName the chance your own name is on the cup.
+    cafeOrder: {
+      makeSec: 7, walkSec: 2, reach: 1.2, leaveM: 2.4, lookM: 4, rightName: 0.2, turnRate: 5, walkSpeed: 1.4, cupM: 0.16,
+      pickup: [-56.3, 2.25], sill: 1,
+      till: { at: [-56.13, 3.5], face: [0, -1] }, machine: { at: [-58.51, 5.05], face: [0, 1] }, window: { at: [-58.85, 4.19], face: [-1, 0] },
+      line: [[-58.75, 1.95], [-59.5, 1.9]],
+      sipKey: "KeyQ", sips: 5,
+      // Behind the counter and the room past the staff door. Walk in and the barista from the side window comes over and pushes you
+      // out along the way: to the corner inside the door, then out of it. warn: seconds you get at least, patience: seconds before the push even if they are not there
+      // yet, armM how close they stand, giveUp seconds of pushing after which you are simply put outside.
+      staff: [{ u: [-59.36, -54.78], w: [2.5, 6] }, { u: [-54.78, -52.75], w: [4.1, 8.65] }],
+      corner: [-53.64, 4.6], outside: [-53.64, 1.8], warn: 1.2, patience: 2.5, armM: 0.75, chaseSpeed: 2.6, pushSpeed: 2, giveUp: 5,
+    },
     cafe: { atlasSize: 1024, hatchSeconds: 0.85, hatchReach: 1.2, serviceCeiling: 2.76, tableWidth: 1.26, chairCenter: 1.55, endClearance: 2.54, ceilingBoards: 25, pendants: [0.23, 0.51, 0.77] },
     banquetteSeat: 0.46,
     stairRiser: 0.17,

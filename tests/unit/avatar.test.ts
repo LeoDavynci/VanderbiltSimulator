@@ -170,6 +170,15 @@ describe("avatar mesh", () => {
     expect(width(true, 0.17)).toBeLessThan(width(false, 0.17));
     expect(width(true, 0.49)).toBeLessThan(width(false, 0.49));
   });
+  it("lifts the rim of the cup to the lips for a sip", () => {
+    const a = new Avatar(new Scene(new NullEngine()), { ...defaultLook(), cup: 1 }, "player");
+    a.apply(avatarPose({ ...base, player: true, cup: true, sip: 1 }), 0, true);
+    const nodes = a.root.getChildTransformNodes(), node = (name: string) => nodes.find((n) => n.name === name)!;
+    for (const n of nodes) n.computeWorldMatrix(true);
+    const rim = Vector3.TransformCoordinates(new Vector3(0.044, -0.338, 0.076), node("avatarCup").getWorldMatrix());
+    expect(Vector3.Distance(rim, node("avatar_mouth").getAbsolutePosition())).toBeLessThan(0.07);
+    a.dispose();
+  });
   it("keeps the cup upright through the stride and stows it for emotes", () => {
     const a = new Avatar(new Scene(new NullEngine()), { ...defaultLook(), cup: 1 }, "player");
     const cup = a.root.getChildTransformNodes().find((n) => n.name === "avatarCup")!;
