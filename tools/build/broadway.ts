@@ -136,6 +136,8 @@ if (process.argv[1]?.endsWith("build/broadway.ts")) {
   const head = readFileSync("shared/broadway/levels.ts", "utf8").split("export const LEVELS")[0]!;
   writeFileSync("shared/broadway/levels.ts", `${head}export const LEVELS: Readonly<Record<string, Level>> = {\n${levels(paths, buildings)}\n};\n`);
   const empty = { features: [] }, mine = buildRoads(broadwayEls().filter((e) => e.type !== "way" || (e.tags?.highway && e.nodes)), empty, empty, new Set(paths.map((p) => p.id)), []);
+  mine.junctions = mine.junctions.filter((j) => j.control === "signal" || j.arms.some((a) => a.name && a.half >= 3)); // two alleys meeting have no stop lines
+  for (const j of mine.junctions) if (j.control === "stop") for (const a of j.arms) if (a.half < 2.5) delete a.stops;
   for (const j of mine.junctions) {
     const [u, w] = toStreet(j.x, j.z), [n, s] = curbsAt(u), [x, z] = street(u, (n + s) / 2);
     if (Math.abs(w) < 16 && j.arms.some((a) => a.name === "Broadway")) Object.assign(j, { x: +x.toFixed(2), z: +z.toFixed(2) });; // on the street's middle line, not the mean of its map nodes

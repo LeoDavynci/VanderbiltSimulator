@@ -16,6 +16,7 @@ Read in December 2026. What was open and closed is as of 24 December 2026.
 | Awnings, cornices, roof decks | `src/world/broadwayTrim.ts` |
 | Signs by day and lit at night | `src/world/broadwaySigns.ts`, `broadwaySignArt.ts` |
 | Lanterns, bollards, carts, food trucks, river wall | `shared/broadway/street.ts`, `src/world/broadwayStreet.ts` |
+| Pedestrian bridge | `BRIDGE` in `street.ts`, `bridgeMesh` in `broadwayStreet.ts` |
 | Shuttle | `src/systems/shuttle.ts` |
 | Streets, sidewalks, footprints, door levels | `npm run build:broadway`, then `npm run build:specs` |
 | Ground | `tools/python/broadway_terrain.py` |
@@ -87,6 +88,7 @@ Signs are plain lettering drawn by the game. No logos, no likenesses. Small prin
 | South | JBJ's Nashville | Bar and live music | 10 m wide, 21.5 m high | open |
 | South | Merchants | Food and drink | 15 m wide, 13.4 m high | closed for now |
 | South | Honky Tonk Central | Bar and live music | 14 m wide, 13.4 m high | open |
+| South | Schermerhorn Symphony Center | Landmark | 84 m wide, 14.5 m high | open |
 | South | Honky Tonk Central (east) | Bar and live music | 7 m wide, 13.2 m high | open |
 | South | Nashville Gifts | Shop | 6 m wide, 8.6 m high | open |
 | South | Betty Boots | Shop | 6 m wide, 11.4 m high | open |
@@ -104,11 +106,12 @@ Signs are plain lettering drawn by the game. No logos, no likenesses. Small prin
 | South | Acme Feed & Seed | Food and drink | 15 m wide, 14.9 m high | open |
 
 Also there: two food trucks in the gap at 315, a food yard with a barrel canopy at 2nd, a pedal tavern, hot dog carts, buskers' pitches,
-the river wall and the east bank with the stadium as scenery.
+the river wall and the east bank with the stadium as scenery. South of the strip you can walk out over the river on the John Seigenthaler
+Pedestrian Bridge as far as the barrier. The sidewalks are busiest from sundown until the bars close.
 
 ## Simplified on purpose
 
 - Streets behind Broadway use mapped outlines and lidar heights with the game's stock walls.
-- The buildings from 6th to 8th are plain. The bars are 1st to 5th.
+- The buildings from 6th to 8th, the Schermerhorn and the AT&T tower are plain. The bars are 1st to 5th.
 - The bars cannot be entered yet.
 - The retractable bollards by Rep. John Lewis Way are lowered: the street never closes to cars.
