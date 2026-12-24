@@ -13,7 +13,7 @@ const f = (v: number): string => v.toFixed(5);
 const v3 = (c: readonly number[]): string => `vec3(${c.map(f).join(",")})`;
 
 /** What every Hyper material shares. systems/hyperLight.ts writes it each frame. */
-export interface HyperState { arrays: SurfaceArrays; env: BaseTexture | null; sunDir: [number, number, number]; sun: [number, number, number]; sky: number; indoors: number; wet: number; rain: number; time: number; overcast: number; wake: [number, number, number, number] }
+export interface HyperState { arrays: SurfaceArrays; env: BaseTexture | null; sunDir: [number, number, number]; sun: [number, number, number]; sky: number; indoors: number; wet: number; rain: number; time: number; overcast: number; wake: [number, number, number, number]; snow: number }
 let state: HyperState | null = null;
 export const hyperState = (): HyperState | null => state;
 
@@ -81,7 +81,7 @@ const surface = `
 #else
 #define HY_ROUND false
 #endif
-float hyRough = hyLook.x, hyMetal = hyLook.y, hyAo = 1.0, hyPuddle = 0.0, hyTurf = 0.0, hySunVis = 1.0, hyIsSun = 0.0, hyIsSky = 0.0;
+float hyRough = hyLook.x, hyMetal = hyLook.y, hyAo = 1.0, hyPuddle = 0.0, hyTurf = 0.0, hyMirror = 0.0, hySunVis = 1.0, hyIsSun = 0.0, hyIsSky = 0.0;
 vec3 hyRoomLight = vec3(0.0);
 #if !defined(HY_LEAF) && !defined(HY_BLADE)
 if (dot(normalW, viewDirectionW) < 0.0) normalW = -normalW;
@@ -175,9 +175,9 @@ if (vColor.a >= 0.99) // only the wood
   #if defined(HY_PERSON) || defined(HY_LEAF) || defined(HY_BLADE)
   hyWet *= 0.4;
   #endif
-  baseColor.rgb *= 1.0 - 0.34 * hyWet * smoothstep(0.3, 0.7, hyRough);
+  baseColor.rgb *= 1.0 - 0.42 * hyWet * smoothstep(0.3, 0.7, hyRough);
   hyRough = mix(mix(hyRough, hyRough * 0.4, hyWet), 0.03, hyPuddle);
-  baseColor.rgb *= 1.0 - 0.3 * hyPuddle; // you see the soaked bottom, dimly
+  baseColor.rgb *= 1.0 - 0.45 * hyPuddle; // you see the soaked bottom, dimly
 }
 `;
 
@@ -219,7 +219,7 @@ const lighting = `
   hyOut += hySunIn * F * hyGgx(nh, max(rough, 0.05)) * hyVis(lit, nv, rough) * lit;
   // Sky light: diffuse from the blurred cube map, with the lit ground filling in from below.
   vec3 hyUp = hySky(vec3(0.0, 1.0, 0.0), 6.0);
-  vec3 hyGround = ${v3(L.ground)} * (hySun.rgb * max(Ld.y, 0.0) * ${f(L.groundLit)} + hyUp);
+  vec3 hyGround = mix(${v3(L.ground)}, vec3(0.75), hySun.w) * (hySun.rgb * max(Ld.y, 0.0) * ${f(L.groundLit)} + hyUp);
   vec3 hyAmb = mix(hyGround, hySky(normalize(N + vec3(0.0, 0.35, 0.0)), 5.5), smoothstep(-0.9, 0.55, N.y)) * hyEnvLevel.x;
   #if defined(HY_LEAF)
   hyAmb = mix(hyAmb, hyUp * hyEnvLevel.x, 0.35) * 1.6; // the crown's sprays also light each other
@@ -234,8 +234,9 @@ const lighting = `
   #elif defined(HY_GROUND)
   hyOpen *= mix(1.0, 0.3, hyTurf);
   #endif
-  vec3 hyRoom = hyLin(hyRoomLight) * 1.4, hyLamp = pow(diffuseBase, vec3(1.5)) * vec3(1.0, 1.1, 1.7); // sodium light, a little whiter than the cartoon's
+  vec3 hyRoom = hyLin(hyRoomLight) * 1.4, hyLamp = pow(diffuseBase, vec3(1.9)) * vec3(1.0, 1.1, 1.7); // sodium light, a little whiter than the cartoon's
   hyOut += hyDiff * mix(hyAmb, hyRoom, hyEnvLevel.y) * hyAo;
+  hyMirror = hyPuddle * (F0.x * hyAB.x + hyAB.y) * hyOpen;
   hyOut += mix(hyRefl, hyRoom * 0.6, hyEnvLevel.y) * (F0 * hyAB.x + hyAB.y) * min(1.0, hyAo + 0.2) * hyOpen;
   // Lamps and headlights arrive in diffuseBase from the other plugins.
   hyOut += hyAlbedo * hyLamp * ${f(L.lamps)};
@@ -287,7 +288,7 @@ export class HyperPlugin extends LatePlugin {
     ub.updateFloat4("hyLook", k.rough, k.metal, k.scan && k.scan !== "tagged" ? layerOf(k.scan) : 0, s.rain);
     ub.updateFloat4("hyTint", t[0]!, t[1]!, t[2]!, 1);
     ub.updateFloat4("hySunDir", ...s.sunDir, s.overcast);
-    ub.updateFloat4("hySun", ...s.sun, 0);
+    ub.updateFloat4("hySun", ...s.sun, s.snow);
     ub.updateFloat4("hyEnvLevel", s.sky, s.indoors, s.wet, s.time);
     ub.setTexture("hyColorMap", s.arrays.color);
     ub.setTexture("hyNormalMap", s.arrays.normal);
@@ -317,6 +318,12 @@ export class HyperPlugin extends LatePlugin {
         hyIsSky = 1.0;
         #endif`,
       "!diffuseBase\\+=info\\.diffuse\\*shadow;": "if (hyIsSun > 0.5) hySunVis = shadow; else if (hyIsSky > 0.5) hyRoomLight = info.diffuse; else diffuseBase += info.diffuse * shadow;",
+      CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: `
+        #if defined(HY_GROUND)
+        color.a = 1.0 - 0.5 * hyMirror; // volumetricFog.ts reflects the scene in the puddles
+        #elif defined(HY_LEAF) || defined(HY_BLADE)
+        color.a = 1.0;
+        #endif`,
       CUSTOM_FRAGMENT_BEFORE_FOG: lighting,
       // Distance fades into the sky that is really behind it, not into one flat color.
       "!color\\.rgb=mix\\(vFogColor,color\\.rgb,fog\\);": `
@@ -330,7 +337,7 @@ export const hyperPlugin = (mat: StandardMaterial): HyperPlugin | null => mat.pl
 
 /** Every StandardMaterial made from here on gets the Hyper shader. Call before the world builds its materials. */
 export function installHyper(arrays: SurfaceArrays): HyperState {
-  const shared: HyperState = { arrays, env: null, sunDir: [0, 1, 0], sun: [0, 0, 0], sky: L.sky, indoors: 0, wet: 0, rain: 0, time: 0, overcast: 0, wake: [0, 0, 0, 0] };
+  const shared: HyperState = { arrays, env: null, sunDir: [0, 1, 0], sun: [0, 0, 0], sky: L.sky, indoors: 0, wet: 0, rain: 0, time: 0, overcast: 0, wake: [0, 0, 0, 0], snow: 0 };
   state = shared;
   RegisterMaterialPlugin("Hyper", (mat) => (mat instanceof StandardMaterial ? new HyperPlugin(mat, shared) : null));
   return shared;

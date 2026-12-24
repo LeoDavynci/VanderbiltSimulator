@@ -14,7 +14,7 @@ export class HyperLight implements System {
   private since = Infinity;
   private hour = -1;
 
-  constructor(private scene: Scene, private state: HyperState, dome: SkyDome, private world: () => { hour: number; wet: number; rain: number; overcast: number; night: number; indoors: boolean }) {
+  constructor(private scene: Scene, private state: HyperState, dome: SkyDome, private world: () => { hour: number; wet: number; rain: number; overcast: number; snow: number; night: number; indoors: boolean }) {
     const probe = this.probe = new ReflectionProbe("hyperSky", H.probe.size, scene, true, true, true);
     probe.renderList!.push(dome.mesh);
     probe.cubeTexture.onBeforeBindObservable.add(() => dome.setInProbe(true));
@@ -37,7 +37,7 @@ export class HyperLight implements System {
       s.sunDir = [-sun.direction.x, -sun.direction.y, -sun.direction.z];
       s.sun = [lin(sun.diffuse.r) * on, lin(sun.diffuse.g) * on, lin(sun.diffuse.b) * on];
     }
-    s.wet = w.wet; s.rain = w.rain; s.overcast = w.overcast; s.indoors = w.indoors ? 1 : 0;
+    s.wet = w.wet; s.rain = w.rain; s.overcast = w.overcast; s.snow = w.snow; s.indoors = w.indoors ? 1 : 0;
     s.time = (s.time + dt) % 1000;
     // The sky changes slowly: draw its cube map again when the sun has moved, or now and then for the clouds.
     this.since += dt;

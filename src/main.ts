@@ -621,7 +621,7 @@ const defaultRenderDist = defaultRenderDistance(tier);
 const hyperState = hyper ? installHyper(neutralArrays(scene)) : null; // before anything builds a material
 const lighting = game.add(new Lighting(scene, time, () => walker.body.position, (x, z) => groundAt(x, z), tierCfg.shadowMapMul, tierCfg.shadows, tierCfg.simpleClouds, tierCfg.brightness, shadowCascadeConfig(tier, style)));
 const weather = game.add(new Weather(scene, lighting, tierCfg.weatherMul));
-if (hyperState) game.add(new HyperLight(scene, hyperState, lighting.dome, () => ({ hour: time.hour, wet: weather.wetness, rain: weather.rainAmount, overcast: lighting.overcast, night: nightAmount(skyState(time.hour).elevationDeg), indoors: walker.indoors })));
+if (hyperState) game.add(new HyperLight(scene, hyperState, lighting.dome, () => ({ hour: time.hour, wet: weather.wetness, rain: weather.rainAmount, overcast: lighting.overcast, snow: weather.groundSnowCover, night: nightAmount(skyState(time.hour).elevationDeg), indoors: walker.indoors })));
 walker.snowCover = () => weather.groundSnowCover; // snow on the ground makes the car slide more
 if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow" | null) => weather.setWeather(k), snapWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow") => weather.snapWeather(k) });
 // Pipeline needs the camera, so it comes after the walker. Other cameras (drone) attach themselves.
