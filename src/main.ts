@@ -19,6 +19,8 @@ import { Walker } from "./player/walker";
 import { speedLinesStrength } from "./player/speedFov";
 import { cameraYaw, chunkAvailable } from "./ui/mapMath";
 import { Unstick } from "./systems/unstick";
+import { Shuttle } from "./systems/shuttle";
+import { downtown } from "../shared/broadway/frame";
 import { SafeGround } from "./systems/safeGround";
 import { BuildingAccess } from "./systems/buildingAccess";
 import { RACE_COUNT, raceSpots } from "./net/race";
@@ -68,6 +70,8 @@ import { WheelTrails } from "./systems/wheelTrails";
 import { Speedometer } from "./ui/speedometer";
 import { SkyTraffic } from "./systems/skyTraffic";
 import { Weather } from "./systems/weather";
+import { loadBroadwaySigns } from "./world/broadwaySigns";
+import { loadBroadwayStreet } from "./world/broadwayStreet";
 import { loadLamps } from "./world/lamps";
 import { loadStreetProps } from "./world/streetProps";
 import { loadCylinderInPrism } from "./world/cylinderInPrism";
@@ -348,6 +352,8 @@ const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.ev
   net.roomSettled && (walker.indoors || (streamer?.areaReady ?? true)),
 ));
 if (import.meta.env.DEV) Object.assign(window, { buildingAccess }); // interior screenshots enter through it
+const shuttle = game.add(new Shuttle(input, walker, game.events, (x, z) => groundAt(x, z), () => streamer?.areaReady ?? true)); // before Rides, which reads E too
+if (import.meta.env.DEV) Object.assign(window, { shuttle });
 let unstick: Unstick | undefined; // needs the terrain and buildings
 let walkOnFoot: (() => void) | undefined; // out of any ride, drone or squirrel; set once the hotbar exists
 let groundAt: (x: number, z: number) => number = () => 0; // swapped for the terrain once it loads
@@ -759,6 +765,10 @@ async function prepareWorld(): Promise<void> {
     mobile ? Promise.resolve(null) : loadGoldenSquirrels(scene, game.events, save, groundAt, () => walker.body.position),
   ]);
 
+  if (terrain) { // Lower Broadway: its street furniture and neon
+    game.add(loadBroadwayStreet(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), colliders));
+    loadBroadwaySigns(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), (id) => allBuildings.find((b) => b.id === id)?.footprint);
+  }
   if (terrain) loadCylinderInPrism(scene, groundAt, colliders);
   if (terrain) loadAlumniBronze(scene, groundAt, colliders);
   if (terrain) loadButtrickStatue(scene, groundAt);
@@ -774,8 +784,13 @@ async function prepareWorld(): Promise<void> {
       if (k !== colScope) { colScope = k; updateChunkCollisions(scene, c.cx, c.cz, r); }
     } });
     game.add(new SafeGround(walker, terrain.available, holeAwareHeight(configuredHoles(), terrain.heightAt))); // a sunken areaway is not a fall
-    unstick = game.add(new Unstick(walker, (x, z) => chunkAvailable(terrain.available, x, z) && !map?.insideBuilding(x, z), (x, z) => streamer!.built(x, z), groundAt)); // after the collision scope above
-    if (map) { map.discovered = (name) => discovery.knows(name); mapInfo = { data: map, available: terrain.available }; hud.minimap.setData(map); }
+    unstick = game.add(new Unstick(walker, (x, z) => chunkAvailable(terrain.available, x, z) && !map?.some((m) => m.data.insideBuilding(x, z)), (x, z) => streamer!.built(x, z), groundAt)); // after the collision scope above
+    if (map?.length) { // the map of the district the player stands in
+      for (const m of map) m.data.discovered = (name) => discovery.knows(name);
+      const show = (): void => { const m = map.find((q) => q.far === downtown(walker.body.position.x)) ?? map[0]!; if (mapInfo !== m) { mapInfo = m; hud.minimap.setData(m.data); } };
+      show();
+      game.add({ update: show });
+    }
   }
   const bridgeFloor = terrain ? peabodyPedestrianFloor(groundAt) : () => -Infinity;
   const ways = await worldJson<(Road & { id: string; kind: string; area?: boolean })[]>("paths.json").catch(() => []);

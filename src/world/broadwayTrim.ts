@@ -1,6 +1,5 @@
 // What stands on the fronts of Lower Broadway beyond walls and windows: awnings, cornices, arched hoods, painted beams, roof decks with their
 // rails and umbrellas. Drawn from the descriptions in shared/broadway (Massing.broadway names the lot). Pure, no Babylon imports.
-import { follow } from "../../shared/broadway/compile";
 import { width, type Lot, type Op, type Tone } from "../../shared/broadway/kit";
 import { LEVELS } from "../../shared/broadway/levels";
 import { lotById, lotPoint } from "../../shared/broadway/lots";
@@ -24,12 +23,12 @@ export function wallFrame(lot: Lot, face: Face): { at: [number, number]; yaw: nu
   return { at: street(u, w), yaw: facing(lot, face), sign: face === "left" ? 1 : -1 };
 }
 
-function draw(lot: Lot, face: Face, op: Op, s: Sculpt, f: Sculpt, m: 1 | -1, wide: number): void {
-  const X = (x: number): number => m * x, y = "y" in op ? follow(lot, "x" in op ? op.x : 0, op.y, face) : 0;
+function draw(op: Op, s: Sculpt, f: Sculpt, m: 1 | -1, wide: number): void {
+  const X = (x: number): number => m * x, y = "y" in op ? op.y : 0;
   switch (op.k) {
     case "box": {
-      const base = op.y < 0.05 ? 1.2 : 0, depth = op.out + (op.back ?? 0) + 0.06; // what stands on the sidewalk goes on below it
-      (op.w * op.h > 0.35 || op.y < 0.05 ? s : f).box(X(op.x), y - base, op.out - depth / 2, op.w, op.h + base, depth, toneOf(op.tone));
+      const ground = op.ground ?? op.y < 0.05, base = ground ? 1.2 : 0, depth = op.out + (op.back ?? 0) + 0.06; // what stands on the sidewalk goes on below it
+      (op.w * op.h > 0.35 || ground ? s : f).box(X(op.x), y - base, op.out - depth / 2, op.w, op.h + base, depth, toneOf(op.tone));
       return;
     }
     case "awning": {
@@ -96,8 +95,8 @@ function draw(lot: Lot, face: Face, op: Op, s: Sculpt, f: Sculpt, m: 1 | -1, wid
       return;
     }
     case "gable": {
-      const x = X(op.x), t = toneOf(op.tone), h = op.w / 2, base: V[] = [[x - h, op.y, 0.2], [x + h, op.y, 0.2], [x + h, op.y, 0.2 - op.depth], [x - h, op.y, 0.2 - op.depth]], tip: V = [x, op.y + op.h, 0.2 - op.depth / 2];
-      base.forEach((p, i) => s.face([p, base[(i + 1) % 4]!, tip], [x, op.y, 0.2 - op.depth / 2], t));
+      const x = X(op.x), t = toneOf(op.tone), h = op.w / 2, z = 0.2 - (op.back ?? 0), base: V[] = [[x - h, op.y, z], [x + h, op.y, z], [x + h, op.y, z - op.depth], [x - h, op.y, z - op.depth]], tip: V = [x, op.y + op.h, z - op.depth / 2];
+      base.forEach((p, i) => s.face([p, base[(i + 1) % 4]!, tip], [x, op.y, z - op.depth / 2], t));
       return;
     }
     case "umbrella": umbrella(s, f, X(op.x), y, -op.back, op.r, toneOf(op.tone)); return;
@@ -125,6 +124,6 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     const ops = face === "front" ? lot.ops : lot.flank?.at === face ? lot.flank.ops ?? [] : [];
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
-    for (const op of ops) draw(lot, face, op, s, f, sign, face === "front" ? width(lot) : lot.depth);
+    for (const op of ops) draw(op, s, f, sign, face === "front" ? width(lot) : lot.depth);
   }
 }

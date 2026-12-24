@@ -1,0 +1,150 @@
+// Lower Broadway as somebody out for the night and as an architect: every place has a door you can walk up to, nothing covers a door or a
+// window, signs hang clear of heads, the sidewalks are open from end to end and the shuttle runs both ways.
+import { describe, expect, it } from "vitest";
+import { BROADWAY_FITS } from "../../shared/broadway/compile";
+import { CROSS, curbsAt, downtown, street } from "../../shared/broadway/frame";
+import { type Op } from "../../shared/broadway/kit";
+import { BOLLARDS, broadwayLamps, broadwayTrees, clearOfDoor, LANTERNS, PIECES, place, RIVER_WALL, STOPS } from "../../shared/broadway/street";
+import { covered, cut, tidyFace } from "../../shared/broadway/tidy";
+import { CONFIG } from "../../src/core/config";
+import { stopNear } from "../../src/systems/shuttle";
+import { allSigns, packSigns } from "../../src/world/broadwaySigns";
+import { WalkGrid, crossings, type Area } from "../../tools/validate/walkAudit";
+import { buildings, chunks, furniture, groundAt, lostWindows, lotAt, LOTS, posts, site, specs } from "../support/broadwayScene";
+import { pointInPolygon } from "../../src/props/streetProps";
+
+type P = [number, number];
+const R = CONFIG.student.radius, WIDE = 0.55;
+const onGround = ([x, z]: readonly [number, number]): boolean => chunks.some((c) => c.cx === Math.floor(x / 128) && c.cz === Math.floor(z / 128));
+const boxAround = (pts: readonly P[], pad: number): Area => ({ x0: Math.min(...pts.map((p) => p[0])) - pad, x1: Math.max(...pts.map((p) => p[0])) + pad, z0: Math.min(...pts.map((p) => p[1])) - pad, z1: Math.max(...pts.map((p) => p[1])) + pad });
+
+describe("Lower Broadway on the map", () => {
+  it("builds every storefront from the current description", () => {
+    expect(LOTS.length).toBeGreaterThan(55);
+    expect(new Set(LOTS.map((l) => l.id)).size).toBe(LOTS.length);
+    for (const l of LOTS) {
+      expect(buildings.filter((b) => b.id === l.id), l.name).toHaveLength(1);
+      expect(specs.get(l.id)?.massing, `${l.name}: run npm run build:broadway and build:specs`).toEqual(JSON.parse(JSON.stringify(BROADWAY_FITS[l.id]!.massing)));
+    }
+  });
+  it("keeps neighbours apart", () => {
+    for (const a of LOTS) for (const b of LOTS) if (a !== b && a.side === b.side && Math.abs((a.front ?? 0) - (b.front ?? 0)) < 5) expect(a.u[1] <= b.u[0] + 0.02 || b.u[1] <= a.u[0] + 0.02, `${a.name} and ${b.name}`).toBe(true);
+  });
+  it("falls toward the river the way the real street does", () => {
+    const y = (u: number): number => groundAt(...street(u, 0));
+    expect(y(-450) - y(280)).toBeGreaterThan(20);
+    for (let u = -450; u < 280; u += 10) expect(Math.abs(y(u) - y(u + 10)) / 10, `slope at ${u}`).toBeLessThan(0.09);
+  });
+});
+
+describe.each(LOTS.map((l) => ({ name: `${l.name} (${l.id})`, l })))("$name", ({ l }) => {
+  const doors = site(l.id).doors;
+  it("has a door that opens onto the ground in front of it", () => {
+    expect(doors.length).toBe(l.doors.length + (l.flank?.doors?.length ?? 0));
+    for (const d of doors) {
+      const out: P = [d.x + d.nx * 0.9, d.z + d.nz * 0.9], step = d.y - groundAt(...out);
+      expect(step, `${d.name} above the sidewalk`).toBeLessThan(0.45);
+      expect(step, `${d.name} under the sidewalk`).toBeGreaterThan(-0.25);
+      expect(buildings.filter((b) => pointInPolygon(...out, b.footprint)).map((b) => b.name ?? b.id), `${d.name} is walled in`).toEqual([]);
+    }
+  });
+  it("leaves its doors and windows uncovered", () => {
+    const faces = [{ doors: l.doors, windows: l.windows, ops: l.ops, signs: l.signs }, ...(l.flank ? [{ doors: l.flank.doors ?? [], windows: l.flank.windows, ops: l.flank.ops ?? [], signs: l.flank.signs ?? [] }] : [])];
+    for (const f of faces) {
+      const boards = f.ops.filter((o): o is Extract<Op, { k: "box" }> => o.k === "box" && o.out > 0.08).map((o) => ({ x0: o.x - o.w / 2, x1: o.x + o.w / 2, y0: o.y, y1: o.y + o.h, out: o.out }));
+      for (const d of f.doors) for (const b of boards) expect(covered({ x0: d.x - d.w / 2, x1: d.x + d.w / 2, y0: d.y ?? 0, y1: (d.y ?? 0) + d.h }, b), `door at ${d.x}`).toBeLessThan(0.1);
+      for (const w of f.windows) for (const b of boards) expect(covered({ x0: w.x - w.w / 2, x1: w.x + w.w / 2, y0: w.y, y1: w.y + w.h }, b), `window at ${w.x}, ${w.y}`).toBeLessThan(0.25);
+      for (const s of f.signs) if (s.blade === undefined) for (const b of boards) if (b.out >= (s.out ?? 0.14) + CONFIG.broadway.signs.proud) expect(covered({ x0: s.x - s.w / 2, x1: s.x + s.w / 2, y0: s.y, y1: s.y + s.h }, b), `sign ${s.lines[0]}`).toBeLessThan(0.1);
+    }
+    expect(lostWindows(l.id)).toEqual([]);
+  });
+  it("hangs nothing at head height over the sidewalk", () => {
+    for (const s of l.signs) if (s.blade !== undefined) expect(s.y, s.lines.join(" ")).toBeGreaterThan(2.1);
+    for (const o of l.ops) if (o.k === "awning" && o.out > 0) expect(o.y).toBeGreaterThan(1.99);
+  });
+  it("can be walked up to", () => {
+    const front = l.doors.map((d) => lotAt(l, d.x, -0.75)), start = lotAt(l, l.doors[0]!.x, -1.9), box = boxAround([...front, start], 3);
+    const near = LOTS.filter((q) => q.side === l.side && q.u[1] > l.u[0] - 4 && q.u[0] < l.u[1] + 4), grid = new WalkGrid(box, [...near.flatMap((q) => site(q.id).meshes), ...furniture], groundAt, posts(box)), reached = grid.reach(start, R);
+    expect(reached.size, "stands on the sidewalk").toBeGreaterThan(0);
+    expect(l.doors.filter((_, i) => grid.at(reached, front[i]!, 0.3) === null).map((d) => `door at ${d.x}`)).toEqual([]);
+  });
+});
+
+describe("the sidewalks", () => {
+  const blocks = CROSS.slice(1, -1).map((c, i) => [c.u + c.half + 2.5, CROSS[i + 2]!.u - CROSS[i + 2]!.half - 2.5] as const);
+  it.each(blocks.flatMap(([a, b]) => ([["N", -1], ["S", 1]] as const).map(([side, s]) => ({ name: `${side} side from ${Math.round(a)} to ${Math.round(b)}`, a, b, side, s }))))("are open two abreast on the $name", ({ a, b, side, s }) => {
+    const wall = (u: number): number => Math.min(16, ...LOTS.filter((l) => l.side === side && l.u[0] <= u + 1 && l.u[1] >= u - 1).map((l) => Math.abs(l.front ?? 16.1))), c = (u: number): number => Math.abs(curbsAt(u)[side === "N" ? 0 : 1]);
+    const w = (u: number): number => s * (c(u) + (wall(u) - c(u)) * 0.6), from = street(a, w(a)), to = street(b, w(b)), box = boxAround([from, to], 3.5);
+    const near = LOTS.filter((q) => q.side === side && q.u[1] > a - 4 && q.u[0] < b + 4), grid = new WalkGrid(box, [...near.flatMap((q) => site(q.id).meshes), ...furniture], groundAt, posts(box));
+    expect(grid.at(grid.reach(from, WIDE), to, 0.6)).not.toBeNull();
+  });
+});
+
+describe("street furniture", () => {
+  const all = [...LANTERNS, ...BOLLARDS, ...PIECES];
+  it("stands on mapped ground, off the roadway and out of the buildings", () => {
+    for (const p of all) {
+      const { x, z } = place(p), [n, s] = curbsAt(p.u);
+      expect(onGround([x, z]), `${p.u}, ${p.w}`).toBe(true);
+      if (p.u < 290) expect(p.w < n || p.w > s, `${"kind" in p ? p.kind : "post"} at ${p.u} is in the street`).toBe(true);
+      expect(buildings.some((b) => pointInPolygon(x, z, b.footprint)), `${"kind" in p ? p.kind : "post"} at ${p.u}, ${p.w}`).toBe(false);
+    }
+    for (const t of broadwayTrees()) expect(buildings.some((b) => pointInPolygon(t.x, t.z, b.footprint))).toBe(false);
+    expect(broadwayLamps()).toHaveLength(LANTERNS.length);
+  });
+  it("keeps carts, boxes and lanterns away from the doors", () => {
+    for (const l of LANTERNS) expect(clearOfDoor(l.u, l.side, 0.8), `lantern at ${l.u}`).toBe(true);
+    for (const p of PIECES) if (Math.abs(p.w) < 16 && p.u < 280 && p.u > -270) expect(clearOfDoor(p.u, p.w < 0 ? "N" : "S", 0.5), `${p.kind} at ${p.u}`).toBe(true);
+  });
+  it("runs the river railing as one line on mapped ground", () => {
+    for (const [u, w] of RIVER_WALL) expect(onGround(street(u, w)), `${u}, ${w}`).toBe(true);
+    expect(crossings([RIVER_WALL.map(([u, w]) => street(u, w))])).toEqual([]);
+  });
+});
+
+describe("the shuttle", () => {
+  it("joins campus and Broadway both ways, and sets you down in the open", () => {
+    expect(STOPS.map((s) => s.to)).toEqual(["broadway", "campus"]);
+    for (const s of STOPS) {
+      expect(STOPS.find((q) => q.id === s.to)!.id).not.toBe(s.id);
+      expect(downtown(s.at.x)).toBe(s.id === "broadway");
+      expect(stopNear(s.at.x + 1, s.at.z)).toBe(s);
+      expect(stopNear(s.arrive.x, s.arrive.z), "you step off clear of the prompt").toBeUndefined();
+      expect(Math.hypot(s.arrive.x - s.at.x, s.arrive.z - s.at.z)).toBeLessThan(12);
+    }
+    const { x, z } = STOPS[1]!.arrive;
+    expect(onGround([x, z])).toBe(true);
+    expect(buildings.some((b) => pointInPolygon(x, z, b.footprint))).toBe(false);
+  });
+});
+
+describe("signs", () => {
+  const signs = allSigns((id) => buildings.find((b) => b.id === id)?.footprint), designs = [...new Set(signs.map((s) => s.sign))], slots = packSigns(designs);
+  it("fit on at most three sheets without overlapping", () => {
+    expect(Math.max(...slots.map((s) => s.sheet))).toBeLessThan(3);
+    for (const [i, a] of slots.entries()) {
+      expect(a.x + a.w).toBeLessThanOrEqual(CONFIG.broadway.signs.atlas); expect(a.y + a.h).toBeLessThanOrEqual(CONFIG.broadway.signs.atlas);
+      for (const b of slots.slice(i + 1)) expect(a.sheet !== b.sheet || a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y).toBe(true);
+    }
+  });
+  it("name every open place on its own front", () => {
+    for (const l of LOTS) if (!l.closed && Math.abs(l.front ?? 16) < 24) expect(l.signs.length + (l.flank?.signs?.length ?? 0), l.name).toBeGreaterThan(0);
+  });
+});
+
+describe("tidyFace", () => {
+  const board = { k: "box", x: 5, y: 0, w: 10, h: 4, out: 0.3, tone: "cream" } as const, door = { x: 5, w: 2, h: 2.6 };
+  it("cuts a door out of the board in front of it", () => {
+    const { ops } = tidyFace([], [door], [board], []);
+    expect(ops.length).toBeGreaterThan(1);
+    const area = ops.reduce((s, o) => s + (o.k === "box" ? o.w * o.h : 0), 0);
+    expect(area).toBeLessThan(40 - 5);
+    expect(area).toBeGreaterThan(40 - 8);
+  });
+  it("leaves a board alone when the opening is elsewhere", () => expect(cut({ ...board }, { x0: 20, x1: 22, y0: 0, y1: 2 })).toHaveLength(1));
+  it("narrows a window beside a door instead of losing it", () => {
+    const { windows } = tidyFace([{ x: 3.4, y: 0.5, w: 2, h: 2 }], [door], [], []);
+    expect(windows).toHaveLength(1);
+    expect(windows[0]!.x + windows[0]!.w / 2).toBeLessThan(4);
+  });
+});

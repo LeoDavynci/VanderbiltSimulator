@@ -258,7 +258,7 @@ const oleRed: Lot = {
     { k: "deck", x0: 0.5, x1: 17.5, from: 0.9, to: 11.6, y: 19.6, tone: "deckWood", rail: "ink", umbrellas: { tone: "awningRed", n: 5 }, tables: 6 }, plant(6, 23.8, 20, 4, 1.5, 3), plant(12, 23.8, 24, 4, 1.5, 3)],
   doors: orDoors,
   signs: [
-    { x: 9, y: 7.1, w: 10.5, h: 0.75, lines: ["BROADWAY NATIONAL BANK"], bg: "transparent", ink: "#4c463c", out: 0.36, neon: 0 },
+    { x: 9, y: 7.1, w: 10.5, h: 0.75, lines: ["BROADWAY NATIONAL BANK"], bg: "#c9c0ac", ink: "#4c463c", out: 0.36, neon: 0 },
     { x: 6.9, y: 2.2, w: 1.5, h: 7.2, lines: ["OLE RED"], blade: 0.45, stacked: true, bg: "#141416", ink: "#ff4b3a", tube: "#ff4b3a", bulbs: true, neon: 1.3 },
     { x: 9, y: 21.4, w: 6, h: 1.5, lines: ["OLE RED", "NASHVILLE"], bg: "#f0ebe0", ink: "#b3231b", out: -11.86, neon: 0.8 },
   ],

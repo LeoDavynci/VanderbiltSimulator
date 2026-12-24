@@ -41,9 +41,9 @@ export function addEntranceDoor(m: MeshData, plan: GablePlan, family: string | u
   const o = house && !size ? (seeded(seed)() * 2 - 1) * Math.max(0, width / 2 - dw - 0.5) * k.houseOffset * 2 : 0;
   const p = k.proud, e = -0.02; // inner faces sink into the wall so no gap shows
   if (size?.storefront) { // opt-in storefront: metal frame, two glass leaves, center mullion, transom, sidelights, push bars (Featheringill atrium)
-    const s = K.storefront, f = s.frame, tr = s.transom, side = size.storefront === "double" ? 0 : s.sidelight;
+    const s = K.storefront, f = s.frame, tr = s.transom, side = size.storefront === "double" || size.storefront === "slim" ? 0 : s.sidelight;
     const frameTone = size.storefront === "ivory" || size.storefront === "double" ? CONFIG.massing.tones.bensonTrim : size.storefront === "green" ? K.green : s.metal;
-    const glass = size.storefront === "uclub" ? CONFIG.massing.tones.olinGlass : K.glass;
+    const glass = size.storefront === "uclub" || size.storefront === "slim" ? CONFIG.massing.tones.olinGlass : K.glass;
     const totalW = dw + side * 2 + f * 2;
     box(m, e, p * 0.5, o, totalW, y, dh + f, frameTone); // backing frame plate
     for (const sg of [-1, 1]) {

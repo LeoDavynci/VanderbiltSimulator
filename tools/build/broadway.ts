@@ -3,7 +3,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { width, type Lot } from "../../shared/broadway/kit";
 import { lotPoint, LOTS, SKIPPED_BUILDINGS } from "../../shared/broadway/lots";
-import { CROSS, curbsAt, downtown, street, toStreet } from "../../shared/broadway/frame";
+import { CROSS, curbsAt, downtown, EXTENT, LAWNS, street, toStreet } from "../../shared/broadway/frame";
+import { RIVER } from "../../shared/broadway/street";
 import { toLatLon, toLocal } from "../../shared/coords";
 import type { RoadsJson } from "../../shared/roads";
 import { osmToBuildings, type BuildingOut } from "./buildings";
@@ -61,7 +62,34 @@ export const broadwayBuildings = (): BuildingOut[] => {
 };
 const ccw = (r: P[]): P[] => (r.reduce((s, [x, z], i) => { const [a, b] = r[(i + 1) % r.length]!; return s + x * b - a * z; }, 0) < 0 ? [...r].reverse() : r);
 
-export const broadwayPaths = (): PathOut[] => osmToPaths(broadwayEls().filter((e) => e.type === "way") as Parameters<typeof osmToPaths>[0]).filter((p) => p.points.length > 1);
+/** Walks from the sidewalk to the doors that stand behind a lawn: u, from w, to w. */
+const DOOR_WALKS = LOTS.flatMap((l) => l.doors.flatMap((d): [number, number, number][] => { const [u, w] = lotPoint(l, d.x); return LAWNS.some((q) => u > q[0] && u < q[1] && w >= q[2] - 0.1 && w <= q[3] + 0.1) ? [w < 0 ? [u, w, -14] : [u, 14, w]] : []; }));
+/** The river ends where the ground does: clipped to the last baked chunks (x to 2688, z to 1664), a few cells short of the edge. */
+function onMapped(ring: P[]): P[] {
+  for (const [axis, max] of [[0, 2670], [1, 1646]] as const) ring = ring.flatMap((p, i): P[] => {
+    const q = ring[(i + 1) % ring.length]!, a = max - p[axis], b = max - q[axis], t = a / (a - b), x: P = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+    return [...(a >= 0 ? [p] : []), ...(a * b < 0 ? [x] : [])];
+  });
+  return ring.map(([x, z]) => [+x.toFixed(2), +z.toFixed(2)]);
+}
+
+/** Paving between the buildings: asphalt lots and alleys in every block, brick and concrete squares, and the river. */
+function grounds(): PathOut[] {
+  const area = (id: string, kind: PathOut["kind"], pts: readonly (readonly [number, number])[]): PathOut => ({ id: `broadway/${id}`, kind, width: 0, area: true, points: ccw(pts.map(([u, w]) => street(u, w).map((v) => +v.toFixed(2)) as P)) }) as PathOut;
+  const rect = (u0: number, u1: number, w0: number, w1: number): P[] => [[u0, w0], [u1, w0], [u1, w1], [u0, w1]];
+  const edges = [EXTENT.u[0], ...CROSS.flatMap((c) => [c.u - c.half - 3.4, c.u + c.half + 3.4])], blocks = Array.from({ length: CROSS.length }, (_, i) => [edges[i * 2]!, edges[i * 2 + 1]!] as const);
+  return [
+    ...blocks.flatMap(([a, b], i) => [...(i === 2 ? [area("lots-n2w", "road", rect(a, -230.6, -152, -16.4)), area("lots-n2e", "road", rect(-215.2, b, -152, -16.4))] : [area(`lots-n${i}`, "road", rect(a, b, -152, i === 0 ? -29 : i === 6 ? -83 : -16.4))]), ...(i === 2 ? [] : [area(`lots-s${i}`, "road", rect(a, b, i === 0 ? 25 : i === 1 ? 21 : 16.4, 148))])]),
+    area("arena-plaza", "plaza", rect(-267, -135.5, 12.4, 30)), area("arena-lot", "road", rect(-267, -135.5, 30, 148)),
+    area("paseo", "plaza", rect(-230.4, -215.2, -90, -12)), area("apple-corner", "plaza", rect(-160, -135.5, -22, -11.2)),
+    area("riverfront", "plaza", [[296, -100], [303, -100], [305, -44], [310, -29], [323.5, -21], [324, 0], [332, 38], [333.5, 60], [334, 88], [334, 148], [325, 148], [325, 74], [296, 74]]),
+    area("hard-rock-plaza", "plaza", rect(228.6, 281, -37, -12)), 
+    ...DOOR_WALKS.map(([u, w0, w1], i) => area(`door-walk${i}`, "plaza", rect(u - 2, u + 2, w0, w1))),
+    { ...area("river", "water", RIVER.points), points: ccw(onMapped(RIVER.points.map(([u, w]) => street(u, w)))) },
+  ];
+}
+
+export const broadwayPaths = (): PathOut[] => [...osmToPaths(broadwayEls().filter((e) => e.type === "way") as Parameters<typeof osmToPaths>[0]).filter((p) => p.points.length > 1), ...grounds()];
 
 /** Door sills and sidewalk slopes of every lot, read off the ground as the game grades it. */
 function levels(paths: readonly PathOut[], buildings: readonly BuildingOut[]): string {
@@ -87,7 +115,8 @@ if (process.argv[1]?.endsWith("build/broadway.ts")) {
   writeFileSync("shared/broadway/levels.ts", `${head}export const LEVELS: Readonly<Record<string, Level>> = {\n${levels(paths, buildings)}\n};\n`);
   const empty = { features: [] }, mine = buildRoads(broadwayEls().filter((e) => e.type !== "way" || (e.tags?.highway && e.nodes)), empty, empty, new Set(paths.map((p) => p.id)), []);
   const old = read<RoadsJson>(W + "roads.json"), ids = new Set(paths.map((p) => p.id)), keep = <T extends { x: number }>(l: readonly T[]): T[] => l.filter((q) => !downtown(q.x)), spots = (l: readonly P[]): P[] => l.filter((q) => !downtown(q[0]));
-  write("roads.json", { ways: { ...Object.fromEntries(Object.entries(old.ways).filter(([id]) => !ids.has(id))), ...mine.ways }, junctions: [...keep(old.junctions), ...mine.junctions], turns: [...keep(old.turns), ...mine.turns],
+  const drawn = new Set(paths.filter((p) => p.kind === "road" && !p.area).map((p) => p.id)); // no lanes for a way that is drawn as a square
+  write("roads.json", { ways: { ...Object.fromEntries(Object.entries(old.ways).filter(([id]) => !ids.has(id))), ...Object.fromEntries(Object.entries(mine.ways).filter(([id]) => drawn.has(id))) }, junctions: [...keep(old.junctions), ...mine.junctions], turns: [...keep(old.turns), ...mine.turns],
     crossings: [...spots(old.crossings), ...mine.crossings], unpainted: [...spots(old.unpainted), ...mine.unpainted], buses: [...spots(old.buses), ...mine.buses] } satisfies RoadsJson);
   console.log(`${buildings.length} buildings, ${paths.length} paths, ${mine.junctions.length} junctions: ${mine.junctions.map((j) => `${j.name} ${j.control}`).join("; ")}`);
 }

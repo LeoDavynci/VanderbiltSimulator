@@ -13,7 +13,8 @@ import { CAMPUS_FITS_WEST } from "../../shared/campusFitsWest";
 import { WYATT_CENTER } from "../../shared/wyattCenterFit";
 import { COMMONS_CENTER } from "../../shared/commonsCenterFit";
 import { varietyFor } from "../../shared/facadeVariety";
-import { toLocal } from "../../shared/coords";
+import { broadwayBuildings } from "./broadway";
+import { toLatLon, toLocal } from "../../shared/coords";
 import { withAdditions } from "./additions";
 import { DEMOLISHED } from "./demolished";
 import { trusted, type LidarEntry } from "./lidarMassing";
@@ -52,6 +53,12 @@ export function osmToInputs(els: OsmWay[]): BuildingInput[] {
   }
   return out;
 }
+
+/** Lower Broadway, which has its own map file: its outlines come from tools/build/broadway.ts. */
+export const broadwayInputs = (): BuildingInput[] => broadwayBuildings().map((b) => {
+  const middle = b.footprint.reduce((s, p) => [s[0]! + p[0] / b.footprint.length, s[1]! + p[1] / b.footprint.length], [0, 0]), at = toLatLon({ x: middle[0]!, z: middle[1]! });
+  return { id: b.id, ...(b.name ? { name: b.name } : {}), type: "commercial", area: polyArea(b.footprint.map(([x, z]) => ({ x, z }))), lat: at.lat, lon: at.lon };
+});
 
 interface FitCounts { existing: number; reviewed: number; automatic: number; fallback: number }
 
@@ -103,7 +110,7 @@ function report(specs: BuildingSpec[], cov: ReturnType<typeof coverage>, fits: F
 
 if (process.argv[1]?.endsWith("specs.ts")) {
   const els = withAdditions(JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements as OsmWay[]);
-  const inputs = osmToInputs(els);
+  const inputs = [...osmToInputs(els), ...broadwayInputs()];
   const specs = inputs.map(specFor);
   const fits: FitCounts = { existing: specs.filter((spec) => spec.massing).length, reviewed: 0, automatic: 0, fallback: 0 };
   const lidarFile = "public/world/lidar-massing.json";

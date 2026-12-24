@@ -10,16 +10,6 @@ export const wallKind = (w: Wall): string => (w === "tower" ? "stadium_glass" : 
 const round = (v: number): number => +v.toFixed(3);
 type P = [number, number];
 
-/** Ground along the front (or a flank) minus the ground at the middle of the front, at x. */
-export function drop(lot: Lot, x: number, side: "front" | "left" | "right" = "front"): number {
-  const l = LEVELS[lot.id];
-  if (!l) return 0;
-  const line = l[side] ?? [], step = l.step, i = Math.min(line.length - 1, Math.max(0, x / step)), a = Math.floor(i), b = Math.min(line.length - 1, a + 1);
-  return line.length ? line[a]! + (line[b]! - line[a]!) * (i - a) : 0;
-}
-/** Height of something on the front: what stands on a long sloping sidewalk goes down with it, the rest stays level. */
-export const follow = (lot: Lot, x: number, y: number, side: "front" | "left" | "right" = "front"): number => (y < 4 && (lot.follow || side !== "front") ? y + drop(lot, x, side) * (1 - y / 4) : y);
-
 export function compileLot(lot: Lot): Override {
   const W = width(lot), s = sideSign(lot), front = frontOf(lot), floor = LEVELS[lot.id]?.floor ?? 0;
   const at = (x: number, back = 0): P => { const [u, w] = lotPoint(lot, x, back); return [round(u + GRID_U), round(w + GRID_W)]; };
@@ -34,12 +24,12 @@ export function compileLot(lot: Lot): Override {
     u, w: z, y: round(floor + y), width: w.w, height: w.h, ...face, columns: w.cols ?? 1, depth: w.deep !== undefined && w.deep > 0 ? w.deep : 0.1, trim: w.trim ?? 0.12, trimTone: w.frame ?? "white",
     ...(w.panes ? { glazing: w.panes } : {}), ...(w.arch ? { arch: w.arch } : {}), ...(w.round ? { roundHead: true as const } : {}), ...(w.bar ? { transomFraction: w.bar } : {}),
   });
-  const windows = lot.windows.map((w) => { const [u, z] = at(w.x, w.deep !== undefined && w.deep < 0 ? -w.deep : 0); return glass(w, u, z, follow(lot, w.x, w.y), onFront); });
-  const doors = lot.doors.map((d): FittedDoor => { const [u, w] = at(d.x, -0.12); return { name: d.name ?? lot.name, u, w, y: round(floor + drop(lot, d.x) + (d.y ?? 0) + 0.06), width: d.w, height: d.h, ...onFront, glazed: true }; });
+  const windows = lot.windows.map((w) => { const [u, z] = at(w.x, w.deep !== undefined && w.deep < 0 ? -w.deep : 0); return glass(w, u, z, w.y, onFront); });
+  const doors = lot.doors.map((d): FittedDoor => { const [u, w] = at(d.x, -0.12); return { name: d.name ?? lot.name, u, w, y: round(floor + (d.y ?? 0) + 0.06), width: d.w, height: d.h, ...onFront, glazed: true, storefront: "slim" }; });
   if (lot.flank) {
     const { at: side, windows: more, doors: ways = [] } = lot.flank, x = side === "left" ? 0 : W, face = flankFace(side);
-    windows.push(...more.map((w) => { const [u, z] = at(x, w.x); return glass(w, u, z, follow(lot, w.x, w.y, side), face); }));
-    doors.push(...ways.map((d): FittedDoor => { const [u, w] = at(x + (side === "left" ? -0.12 : 0.12), d.x); return { name: d.name ?? lot.name, u, w, y: round(floor + drop(lot, d.x, side) + 0.06), width: d.w, height: d.h, ...face, glazed: true }; }));
+    windows.push(...more.map((w) => { const [u, z] = at(x, w.x); return glass(w, u, z, w.y, face); }));
+    doors.push(...ways.map((d): FittedDoor => { const [u, w] = at(x + (side === "left" ? -0.12 : 0.12), d.x); return { name: d.name ?? lot.name, u, w, y: round(floor + (d.y ?? 0) + 0.06), width: d.w, height: d.h, ...face, glazed: true, storefront: "slim" }; }));
   }
   const mass: Massing = {
     grid: BROADWAY.grid, baseH: 0, broadway: lot.id, modeledWindows: true, ...(lot.closed ? {} : { windowsLit: true as const }),

@@ -146,6 +146,10 @@ Other references include [the Mersenne prime announcement](https://www.mersenne.
 
 Original procedural geometry, figures and materials under the project license. Google Maps photos and satellite view, Google Earth and OpenStreetMap served as visual and position reference and are not shipped. OpenStreetMap data is used under the license listed above. Sources by landmark: docs/centennial-park.md.
 
+## Lower Broadway
+
+Original procedural geometry, signs and materials under the project license. Ground from the USGS 3DEP 1 m elevation model and building heights from USGS 3DEP lidar (TN Davidson County 2022, public domain). Streets, sidewalks and footprints © OpenStreetMap contributors, ODbL. Google Maps photos, satellite view and Google Earth served as visual reference and are not shipped. Business names are used as plain text to identify real places; no logos. Sources by place: docs/broadway.md.
+
 ## Field goal football and tee
 
 Original procedural geometry, colors and kick animation for this project, under the project license. No outside assets.

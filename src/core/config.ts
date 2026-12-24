@@ -925,8 +925,8 @@ export const CONFIG = {
       roofTin: [0.62, 0.65, 0.67], brass: [0.72, 0.55, 0.25], orangePaint: [0.88, 0.45, 0.12], deckWood: [0.55, 0.4, 0.27],
     } as Readonly<Record<string, readonly [number, number, number]>>,
     rail: { height: 1.05, pitch: 0.7 }, umbrella: { radius: 1.35, height: 2.5 }, drawDistance: 420, fineDistance: 120,
-    street: { lampLight: 4.3, lampFar: [70, 260] as const, bollardFar: [45, 170] as const, bannerEvery: 1, shuttleReach: 3.2 },
-    signs: { atlas: 2048, pxPerM: 92, thick: 0.2, day: 0.16, glow: 1.35, pad: 6 },
+    pavedSlope: 0.95, waterLine: -46.8, bedColor: [0.13, 0.27, 0.36], street: { lampLight: 4.3, lampFar: [70, 260] as const, bollardFar: [45, 170] as const, bannerEvery: 1, shuttleReach: 3.2 },
+    signs: { atlas: 2048, pxPerM: 92, thick: 0.2, proud: 0.05, glow: 1.35, pad: 6 } /* proud: this far from the map origin, faces closer than a few cm flicker */,
   },
   centennialPark: {
     drawDistance: 260, fineDistance: 150, plateDistance: 45, specular: [0.16, 0.17, 0.15] as const, power: 24,

@@ -22,7 +22,7 @@ export interface LampLightMap extends LampPoolMap { minY: number; spanY: number 
 
 export const isLampPoolMaterial = (name: string): boolean => /^(terrainMat|paths\d*|promenadePaths|brickPaths)$/.test(name);
 export const isCharacterLampMaterial = (name: string): boolean => /^(avatar|crowd)$/.test(name);
-export const isLampSurfaceMaterial = (name: string): boolean => /^(roofs|roofDetail|siteDetail|westEndTowerStone|foliage|facadeMat_.+)$/.test(name);
+export const isLampSurfaceMaterial = (name: string): boolean => /^(roofs|roofDetail|siteDetail|westEndTowerStone|foliage|broadway(Street|Blades|Signs\d*)|facadeMat_.+)$/.test(name);
 
 /** Linear interpolation across normalized [distance, strength] falloff stops. */
 export function poolFalloffAt(t: number, stops: readonly (readonly [number, number])[]): number {

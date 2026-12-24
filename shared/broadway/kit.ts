@@ -2,14 +2,14 @@
 // in meters, y is up from the sidewalk at its door, and out is how far something stands off the wall toward you. Pure data: compile.ts turns
 // walls, windows and doors into a building fit, src/world/broadwayTrim.ts draws the rest, src/world/broadwaySigns.ts the neon.
 export type Side = "N" | "S";
-export type Wall = "red" | "orange" | "brown" | "dark" | "gray" | "tan" | "purple" | "white" | "pink" | "cream" | "redPaint" | "black" | "slate" | "wood" | "stone" | "concrete" | "glass" | "mural";
+export type Wall = "red" | "orange" | "brown" | "dark" | "gray" | "tan" | "purple" | "white" | "pink" | "cream" | "redPaint" | "black" | "slate" | "wood" | "stone" | "concrete" | "glass" | "mural" | "tower"; // tower: curtain wall for the high-rises behind the street
 export type Tone = Wall | "ink" | "steel" | "trimWhite" | "trimCream" | "gold" | "teal" | "blue" | "navy" | "awningRed" | "maroon" | "green" | "turf" | "violet" | "rose" | "plank" | "copperRed" | "mint" | "yellow" | "roofTin" | "brass" | "orangePaint" | "deckWood";
 export type P2 = readonly [number, number];
 
 export interface Win { x: number; y: number; w: number; h: number; arch?: number; round?: true; cols?: number; panes?: "sash" | "colonial" | "grid" | "pane" | "slim"; bar?: number; frame?: "white" | "limestone" | "iron" | "door" | "commonsRed" | "teal"; trim?: number; deep?: number }
 export interface Door { x: number; w: number; h: number; name?: string; y?: number }
 export type Op =
-  | { k: "box"; x: number; y: number; w: number; h: number; out: number; tone: Tone; back?: number }
+  | { k: "box"; x: number; y: number; w: number; h: number; out: number; tone: Tone; back?: number; ground?: boolean }
   | { k: "awning"; x: number; y: number; w: number; h: number; out: number; tone: Tone; stripe?: Tone; barrel?: true }
   | { k: "arch"; x: number; y: number; w: number; band: number; out: number; tone: Tone; flat?: number }
   | { k: "poly"; pts: readonly P2[]; out: number; thick: number; tone: Tone }

@@ -1,3 +1,6 @@
+import { downtown } from "../../shared/broadway/frame";
+import { STOPS } from "../../shared/broadway/street";
+import { CHUNK_SIZE } from "../../shared/world";
 import { parkPlaces } from "../../shared/centennialPark";
 import { REC_FIELD_LABELS } from "../../shared/fitRecFields";
 import { gridPoint } from "../../shared/grid";
@@ -91,6 +94,7 @@ export class MapData {
       this.footprints.push(b.footprint);
       if (b.name) this.names.push({ name: b.name, ...centroid(b.footprint) });
     }
+    for (const s of STOPS) if (downtown(s.at.x) === downtown(bounds.minX + 1)) this.names.push({ name: s.name, x: s.at.x, z: s.at.z });
     for (const p of parkPlaces()) this.names.push({ name: p.name, ...centroid(p.footprint) });
     for (const b of buildings) this.snaps.push({ id: b.id, name: b.name ?? null, ...centroid(b.footprint), landmark: !!b.name && WELL_KNOWN.has(b.name), footprint: b.footprint });
   }
@@ -142,14 +146,20 @@ export class MapData {
     return null;
   }
 
-  static async load(available: ReadonlySet<string>): Promise<MapData | null> {
+  /** One map per district: campus, then Lower Broadway. Each covers its own ground, so neither shows the empty miles between them. */
+  static async load(available: ReadonlySet<string>): Promise<DistrictMap[] | null> {
     try {
       if (available.size === 0) return null;
       const [b, p] = await Promise.all([worldJson<BuildingJson[]>("buildings.json"), worldJson<PathJson[]>("paths.json")]);
-      return new MapData(boundsOfChunks(available), b, p);
+      return [false, true].flatMap((far) => {
+        const chunks = new Set([...available].filter((k) => downtown((Number(k.split(",")[0]) + 0.5) * CHUNK_SIZE) === far));
+        return chunks.size ? [{ far, available: chunks, data: new MapData(boundsOfChunks(chunks), b.filter((q) => downtown(q.footprint[0]![0]) === far), p.filter((q) => downtown(q.points[0]![0]) === far)) }] : [];
+      });
     } catch { return null; }
   }
 }
+
+export interface DistrictMap { far: boolean; available: ReadonlySet<string>; data: MapData }
 
 /** yaw: which way the player faces. camYaw: which way the camera looks, which turns the heading-up minimap. */
 export interface MapPose { x: number; z: number; yaw: number; camYaw: number }
