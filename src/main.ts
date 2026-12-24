@@ -20,6 +20,7 @@ import { cameraYaw, chunkAvailable } from "./ui/mapMath";
 import { Unstick } from "./systems/unstick";
 import { Shuttle } from "./systems/shuttle";
 import { downtown } from "../shared/broadway/frame";
+import { onRamp } from "../shared/broadway/street";
 import { SafeGround } from "./systems/safeGround";
 import { BuildingAccess } from "./systems/buildingAccess";
 import { RACE_COUNT, raceSpots } from "./net/race";
@@ -869,7 +870,7 @@ async function prepareWorld(): Promise<void> {
   const onStreet = roadTest(roads, CONFIG.traffic.minRoadWidth);
   const junctions = planJunctions(roadData.junctions), lightClock = (): number => Date.now() / 1000; // the wall clock, so everyone in a room sees the same light
   const onAnyRoad = roadTest(roads), onMap = (x: number, z: number): boolean => { const { cx, cz } = chunkOf({ x, z }); return !terrain || terrain.available.has(chunkKey(cx, cz)); };
-  const noPole = (x: number, z: number): boolean => !onMap(x, z) || onAnyRoad(x, z, 0.3) || blocked(x, z, groundSurface(x, z));
+  const noPole = (x: number, z: number): boolean => !onMap(x, z) || onRamp(x, z) || onAnyRoad(x, z, 0.3) || blocked(x, z, groundSurface(x, z));
   game.add(new Signals(scene, junctions, lightClock, (x, z) => terrainSurfaceAt(groundAt, x, z), noPole, colliders));
   game.add(new RoadSigns(scene, planRoadSigns(roadData, roads, layoutSignals(junctions, noPole), noPole), groundSurface, colliders));
   const onPromenade = greekWalkTest(ways);

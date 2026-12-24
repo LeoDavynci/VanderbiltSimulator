@@ -2,13 +2,14 @@
 // window, signs hang clear of heads, the sidewalks are open from end to end and the shuttle runs both ways.
 import { describe, expect, it } from "vitest";
 import { BROADWAY_FITS } from "../../shared/broadway/compile";
-import { CROSS, curbsAt, downtown, street } from "../../shared/broadway/frame";
+import { CROSS, curbsAt, downtown, street, toStreet } from "../../shared/broadway/frame";
 import { type Op } from "../../shared/broadway/kit";
-import { BOLLARDS, broadwayLamps, broadwayTrees, clearOfDoor, LANTERNS, PIECES, place, RIVER_WALL, STOPS } from "../../shared/broadway/street";
+import { BOLLARDS, BRIDGE, bridgeDeck, broadwayLamps, broadwayTrees, clearOfDoor, LANTERNS, PIECES, place, RIVER_WALL, STOPS } from "../../shared/broadway/street";
 import { covered, cut, tidyFace } from "../../shared/broadway/tidy";
 import { CONFIG } from "../../src/core/config";
 import { stopNear } from "../../src/systems/shuttle";
 import { allSigns, packSigns } from "../../src/world/broadwaySigns";
+import { bridgeMesh } from "../../src/world/broadwayStreet";
 import { WalkGrid, crossings, type Area } from "../../tools/validate/walkAudit";
 import { buildings, chunks, furniture, groundAt, lostWindows, lotAt, LOTS, posts, site, specs } from "../support/broadwayScene";
 import { pointInPolygon } from "../../src/props/streetProps";
@@ -155,5 +156,22 @@ describe("materials in the detailed graphics style", () => {
     expect(["red", "white", "deckWood", "steel", "ink", "awningRed", "turf"].map(broadwaySurface)).toEqual(["brick", "brick", "wood", "metal", "plaster", "plaster", "grass"]);
     const at = campusLookup(), [r, g, b] = CONFIG.broadway.tones.plank!;
     expect(at(r, g, b)).toBe(layerOf("wood"));
+  });
+});
+
+describe("the pedestrian bridge", () => {
+  const w = (BRIDGE.w[0] + BRIDGE.w[1]) / 2;
+  it("rises gently enough to walk and clears the streets under it", () => {
+    for (let u = 132; u < 344; u += 2) expect(Math.abs(bridgeDeck(u + 1)! - bridgeDeck(u)!)).toBeLessThan(0.14);
+    for (const u of [204.5, 288]) expect(bridgeDeck(u)! - groundAt(...street(u, w))).toBeGreaterThan(5);
+    expect(bridgeDeck(100)).toBeNull();
+    expect(Math.abs(bridgeDeck(131)! - groundAt(...street(130, w)))).toBeLessThan(0.35);
+    for (const u of BRIDGE.piers) for (const c of CROSS) expect(Math.abs(u - c.u), `pier at ${u} in ${c.name}`).toBeGreaterThan(c.half + 1);
+  });
+  it("can be walked from the ground out to the barrier and no farther", () => {
+    const deck = bridgeMesh(groundAt), from = street(126, w), stops = [150, 185, 230, 280, 339].map((u) => street(u, w)), box = boxAround([from, ...stops, street(346, w)], 2), reached = new WalkGrid(box, [deck], groundAt).reach(from, WIDE, 0.3), grid = new WalkGrid(box, [], groundAt);
+    for (const [i, p] of stops.entries()) expect(grid.at(reached, p), `deck stop ${i}`).toBeCloseTo(bridgeDeck([150, 185, 230, 280, 339][i]!)!, 0);
+    expect(grid.at(reached, street(344.5, w)) ?? -99, "past the barrier there is only the bank below").toBeLessThan(bridgeDeck(344)! - 5);
+    expect(buildings.filter((b) => b.footprint.some(([x, z]) => { const [u, v] = toStreet(x, z); return u > 128 && u < 346 && v > BRIDGE.w[0] - 1 && v < BRIDGE.w[1] + 1; })).map((b) => b.id)).toEqual([]);
   });
 });

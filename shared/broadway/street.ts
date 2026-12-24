@@ -1,7 +1,7 @@
 // What stands on the sidewalks of Lower Broadway and around it: lanterns, bollards, trees, carts, the food truck lots, the shuttle stops and
 // the river wall. Pure positions; shapes are drawn by src/world/broadwayStreet.ts. Sources: docs/broadway.md.
 import type { Sign } from "./kit";
-import { BROADWAY, CROSS, curbsAt, street } from "./frame";
+import { BROADWAY, CROSS, curbsAt, street, toStreet } from "./frame";
 import { LOTS, lotPoint } from "./lots";
 
 export interface Post { x: number; z: number; yaw: number }
@@ -97,6 +97,24 @@ export const STOPS: readonly Stop[] = [
   { id: "campus", name: "Broadway shuttle", at: { x: 374.2, z: 118.2, yaw: 2.3 }, arrive: { x: 372.2, z: 114.6, yaw: 2.3 }, prompt: "Ride the shuttle to Broadway", to: "broadway" },
   { id: "broadway", name: "Shuttle to campus", at: stopAt, arrive: off, prompt: "Ride the shuttle back to campus", to: "campus" },
 ];
+
+/** The John Seigenthaler Pedestrian Bridge, south of the strip: deck heights every so far along it (lidar), its two edges, and where the trusses and
+ * piers stand. You can walk out over the water to the barrier; past it the bridge is scenery, bending toward the stadium. */
+export const BRIDGE = {
+  w: [128, 138.8], deck: [[131, -38.05], [140, -37], [150, -35.7], [160, -34.5], [170, -33.3], [180, -32], [190, -30.8], [200, -30.1], [220, -29.1], [240, -28.1], [260, -27.1], [280, -26.1], [300, -25.3], [320, -24.7], [340, -24.1], [345, -24]],
+  solid: 190, trussFrom: 214, trussTo: 344, panel: 8.125, trussHeight: 6.6, piers: [193.5, 215, 247, 278, 299, 331], barrier: 342, beyond: [[345, 133.4, -24], [480, 98, -24], [560, 77, -29]],
+} as const;
+/** Deck height at u, or null off its ends. */
+export function bridgeDeck(u: number): number | null {
+  const d = BRIDGE.deck, i = d.findIndex(([q]) => q >= u);
+  if (i < 0 || u < d[0]![0]) return null;
+  if (i === 0) return d[0]![1];
+  const [u0, y0] = d[i - 1]!, [u1, y1] = d[i]!;
+  return y0 + ((y1 - y0) * (u - u0)) / (u1 - u0);
+}
+
+/** On the solid ramp of the bridge, where nothing else may be planted. */
+export const onRamp = (x: number, z: number): boolean => { const [u, w] = toStreet(x, z); return u > BRIDGE.deck[0]![0] - 3 && u < BRIDGE.solid + 6 && w > BRIDGE.w[0] - 0.6 && w < BRIDGE.w[1] + 0.6; };
 
 /** The top of the river bank as [u, w]: a railing runs along it. */
 export const RIVER_WALL: readonly (readonly [number, number])[] = [[305, -92], [306, -80], [307, -40], [312, -26], [325.5, -18], [326, 0], [334, 38], [335.5, 60], [338, 88], [347, 118], [350, 128]];

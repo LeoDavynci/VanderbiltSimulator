@@ -86,4 +86,13 @@ const att: Lot = {
   ops: [cornice(16.2, "stone", 0.8, 0.5), { k: "gable", x: 36, y: 150, w: 8, h: 38, depth: 8, tone: "slate" }, { k: "gable", x: 72, y: 150, w: 8, h: 38, depth: 8, tone: "slate" }].map((o) => (o.k === "gable" ? { ...o, back: 43 } : o)) as Op[],
 };
 
-export const WEST: readonly Lot[] = [thePlace, fifthBroadway, apple, arena, att, humeFogg, lodge, customs, church];
+// Across the plaza behind Honky Tonk Central, seen down 4th Avenue from the strip.
+const shWin = row(3, 81, 13, 3.4, 2.6, 8.4, { cols: 2, panes: "pane", frame: "limestone", trim: 0.2, bar: 0.3 }).filter((_, i) => i !== 6), shDoors = [{ x: 42, w: 3.4, h: 3.4, name: "Schermerhorn Symphony Center" }];
+const symphony: Lot = {
+  follow: true, id: "broadway/schermerhorn", name: "Schermerhorn Symphony Center", side: "S", u: [15.5, 99.5], front: 154.5, depth: 85, height: 14.5, wall: "stone", windows: shWin, doors: shDoors,
+  blocks: [{ x: [10, 62], back: [22, 78], y0: 14.5, top: 27, wall: "stone" }],
+  ops: [box(42, 0, 84, 1.4, 0.4, "stone"), cornice(12.9, "stone", 1.4, 0.9, 0), ...[26, 31.3, 36.6, 47.4, 52.7, 58].map((x): Op => ({ k: "tank", x, y: 0, back: -2.6, r: 0.62, h: 12.6, tone: "trimWhite" })), { k: "unit", x: 42, y: 12.6, back: -1.4, w: 36, h: 1.6, d: 3.6, tone: "stone" }, { k: "poly", pts: [[24, 14.2], [60, 14.2], [42, 18.6]], out: 3.2, thick: 0.6, tone: "stone" }],
+  signs: [{ x: 42, y: 12.9, w: 14, h: 0.9, lines: ["SCHERMERHORN SYMPHONY CENTER"], bg: "#cbc3b0", ink: "#4a4337", out: 3.24, neon: 0 }],
+};
+
+export const WEST: readonly Lot[] = [thePlace, fifthBroadway, apple, arena, att, humeFogg, lodge, customs, church, symphony];

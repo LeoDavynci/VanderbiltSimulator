@@ -1,7 +1,7 @@
 // Draws what stands on Lower Broadway's sidewalks: lanterns and bollards as instances, then carts, food trucks, the pedal tavern, benches,
 // the shuttle shelters and the river railing baked per chunk. Positions: shared/broadway/street.ts.
 import { Color3, Mesh, StandardMaterial, VertexData, type Scene } from "@babylonjs/core";
-import { BOLLARDS, CLOSURE, FAR_BANK, LANTERNS, PIECES, place, RIVER_WALL, STOPS, type Piece, type PieceKind, type StreetSpot } from "../../shared/broadway/street";
+import { BOLLARDS, BRIDGE, bridgeDeck, CLOSURE, FAR_BANK, LANTERNS, PIECES, place, RIVER_WALL, STOPS, type Piece, type PieceKind, type StreetSpot } from "../../shared/broadway/street";
 import { BROADWAY, street } from "../../shared/broadway/frame";
 import { chunkOf } from "../../shared/coords";
 import { CONFIG } from "../core/config";
@@ -110,6 +110,22 @@ const DRAW: Record<PieceKind, (s: Sculpt, p: Piece) => void> = {
 /** Rough radius of the ground a piece takes, for people who walk round it. */
 const REACH: Record<PieceKind, number> = { hotdogCart: 1.0, foodTruck: 2.4, canopy: 0, pedalTavern: 2.2, partyWagon: 2.6, trash: 0.4, newsBoxes: 0.8, busker: 0.9, bench: 0.8, planter: 2.4, shelter: 0, picnic: 1.1, barrels: 0.8, bikeRack: 1.1, guitarStatue: 0.65, mailbox: 0.4 };
 
+/** Splits a long mesh by the chunk each triangle lies in, so far pieces are skipped and near ones are solid. */
+export function byChunk(m: MeshData): Map<string, { data: MeshData; x: number; z: number }> {
+  const out = new Map<string, { data: MeshData; x: number; z: number; ids: Map<number, number> }>();
+  for (let i = 0; i < m.indices.length; i += 3) {
+    const tri = [m.indices[i]!, m.indices[i + 1]!, m.indices[i + 2]!], x = tri.reduce((s, v) => s + m.positions[v * 3]!, 0) / 3, z = tri.reduce((s, v) => s + m.positions[v * 3 + 2]!, 0) / 3, { cx, cz } = chunkOf({ x, z }), key = `${cx},${cz}`;
+    if (!out.has(key)) out.set(key, { data: emptyMesh(), x, z, ids: new Map() });
+    const { data, ids } = out.get(key)!;
+    for (const v of tri) {
+      let id = ids.get(v);
+      if (id === undefined) { ids.set(v, (id = data.positions.length / 3)); data.positions.push(...m.positions.slice(v * 3, v * 3 + 3)); data.normals.push(...m.normals.slice(v * 3, v * 3 + 3)); data.uvs.push(...m.uvs.slice(v * 2, v * 2 + 2)); data.colors.push(...m.colors.slice(v * 4, v * 4 + 4)); }
+      data.indices.push(id);
+    }
+  }
+  return out;
+}
+
 /** One lantern: fluted black post, a crossarm along the street, two glass lanterns. `lit` holds what glows. */
 export function lantern(iron: MeshData, lit: MeshData, coarse: boolean): void {
   const s = new Sculpt(iron, [0, 0, 0]), g = new Sculpt(lit, [0, 0, 0]), n = coarse ? 5 : 10;
@@ -160,11 +176,48 @@ export function farBank(): MeshData {
   return m;
 }
 
+/** The pedestrian bridge: ramp, deck, rails and trusses, solid under foot as far as the barrier. */
+export function bridgeMesh(groundAt: HeightAt): MeshData {
+  const m = emptyMesh(), [x, z] = street(0, 0), s = new Sculpt(m, [x, 0, z], (BROADWAY.grid * Math.PI) / 180), G = BRIDGE, [w0, w1] = G.w, deckTone: Rgb = [0.62, 0.59, 0.54], paint: Rgb = [0.55, 0.6, 0.63]; // z runs along u, x along w
+  const y = (u: number): number => bridgeDeck(u) ?? G.deck.at(-1)![1], end = G.deck.at(-1)![0], from = G.deck[0]![0], down = (u: number, w: number): number => groundAt(...street(u, w)) - 0.6;
+  const strip = (a: number, b: number, l: number, r: number, lo0: number, lo1: number, hi0: number, hi1: number, c: Rgb): void => s.prism([[l, lo0, a], [r, lo0, a], [r, lo1, b], [l, lo1, b]], [[l, hi0, a], [r, hi0, a], [r, hi1, b], [l, hi1, b]], c);
+  for (let u = from; u < end - 0.1; u += 5) {
+    const b = Math.min(end, u + 5), ya = y(u), yb = y(b), ramp = u < G.solid;
+    strip(u, b, w0, w1, ramp ? Math.min(down(u, w0), ya - 0.5) : ya - 0.6, ramp ? Math.min(down(b, w0), yb - 0.5) : yb - 0.6, ya, yb, deckTone);
+    if (u >= from + 5) for (const w of [w0 + 0.1, w1 - 0.1]) { // solid kerb, two rails and posts
+      strip(u, b, w - 0.12, w + 0.12, ya, yb, ya + 0.3, yb + 0.3, deckTone);
+      for (const h of [0.7, 1.12]) strip(u, b, w - 0.04, w + 0.04, ya + h, yb + h, ya + h + 0.07, yb + h + 0.07, INK);
+      for (let k = 0; k < 10; k++) s.box(w, ya + ((yb - ya) * k) / 10, u + (k * (b - u)) / 10, 0.03, 1.12, 0.03, INK);
+    }
+  }
+  const n = Math.round((G.trussTo - G.trussFrom) / G.panel);
+  for (const w of [w0 - 0.25, w1 + 0.25]) for (let i = 0; i < n; i++) {
+    const a = G.trussFrom + i * G.panel, b = a + G.panel, ya = y(a), yb = y(b), H = G.trussHeight, ta = i === 0 ? 0.4 : H, tb = i === n - 1 ? 0.4 : H, rod = (u: number, h: number, v: number, k: number, r: number): void => s.limb([[w, h, u, r], [w, k, v, r]], 4, paint);
+    rod(a, ya - 0.5, b, yb - 0.5, 0.2); rod(a, ya + ta, b, yb + tb, 0.2);
+    if (i) { rod(a, ya - 0.5, a, ya + H, 0.13); if (i % 2) rod(a, ya + H, b, yb - 0.4, 0.09); else rod(a, ya - 0.4, b, yb + tb, 0.09); }
+  }
+  for (const u of G.piers) for (const w of [w0 + 1.6, w1 - 1.6]) { const g = down(u, w); s.box(w, g, u, 1.5, y(u) - 0.6 - g, 1.7, [0.66, 0.64, 0.6]); }
+  // The barrier, and the rest of the bridge going on without you.
+  const yb = y(G.barrier); s.box((w0 + w1) / 2, yb + 0.9, G.barrier, w1 - w0 - 0.4, 0.24, 0.12, tone("orangePaint")); s.box((w0 + w1) / 2, yb + 0.35, G.barrier, w1 - w0 - 0.4, 0.24, 0.12, WHITE);
+  for (let i = 0; i < 6; i++) s.box(w0 + 0.8 + i * 1.84, yb, G.barrier, 0.1, 1.3, 0.1, INK);
+  for (let i = 0; i + 1 < G.beyond.length; i++) {
+    const [ua, wa, ha] = G.beyond[i]!, [ub, wb, hb] = G.beyond[i + 1]!, half = (w1 - w0) / 2;
+    s.prism([[wa - half, ha - 1.4, ua], [wa + half, ha - 1.4, ua], [wb + half, hb - 1.4, ub], [wb - half, hb - 1.4, ub]], [[wa - half, ha, ua], [wa + half, ha, ua], [wb + half, hb, ub], [wb - half, hb, ub]], deckTone);
+    if (i === 0) for (const e of [-half, half]) for (let k = 0; k < 16; k++) {
+      const at = (t: number, up: number): [number, number, number, number] => [wa + (wb - wa) * t + e, ha + up, ua + (ub - ua) * t, 0.16], a = k / 16, b = (k + 1) / 16;
+      s.limb([at(a, 6.6), at(b, 6.6)], 3, paint); s.limb([at(a, 0), at(a, 6.6)], 3, paint); s.limb([k % 2 ? at(a, 6.6) : at(a, 0), k % 2 ? at(b, 0) : at(b, 6.6)], 3, paint);
+    }
+    s.box((wa + wb) / 2, -50, (ua + ub) / 2, 3, (ha + hb) / 2 + 48.6, 3, [0.66, 0.64, 0.6]);
+  }
+  return m;
+}
+
 export function loadBroadwayStreet(scene: Scene, groundAt: HeightAt, colliders?: Colliders): System {
   const mat = new StandardMaterial("broadwayStreet", scene), lit = new StandardMaterial("broadwayLantern", scene);
   mat.specularColor = new Color3(0.14, 0.14, 0.14); lit.specularColor = Color3.Black(); lit.emissiveColor = Color3.Black(); lit.metadata = { glow: [...CONFIG.lamps.glow] };
   for (const [key, { data, x, z }] of streetMeshes(groundAt)) show(scene, `broadway_street_${key}`, data, mat, { x, z });
   show(scene, "broadway_east_bank", farBank(), mat);
+  for (const [key, { data, x, z }] of byChunk(bridgeMesh(groundAt))) show(scene, `broadway_bridge_${key}`, data, mat, { x, z });
   for (const p of PIECES) { const r = REACH[p.kind], at = place(p); if (r) colliders?.add({ x: at.x, z: at.z, r, y0: groundAt(at.x, at.z), h: 1.1 }); }
   const P = CONFIG.props, opts = (far: readonly number[]) => ({ farDist: propFar(scene, far), nearRadius: P.nearRadius, cosHalf: P.cosHalf, refillSec: P.refillSec });
   const mesh = (name: string, data: MeshData, m: StandardMaterial): Mesh => {

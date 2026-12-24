@@ -256,7 +256,7 @@ const ugDoors = [{ x: 7.75, w: 2.2, h: 2.7, name: "Nashville Underground (closed
 const underground: Lot = {
   closed: true, id: "broadway/underground", name: "105 Broadway", side: "S", u: [249.5, 265], front: 16.4, depth: 45, frontDepth: 13, height: 15.6, wall: "concrete",
   blocks: [{ x: [0, 15.5], back: [13, 45], top: 20.4, wall: "dark" }],
-  windows: ugWin, ops: [...[0.4, 5.15, 10.35, 15.1].map((x) => box(x, 0, 0.8, 15.8, 0.24, "trimWhite")), ...[3.8, 7.6, 11.4, 15.1].map((y) => box(7.75, y, 15.5, 0.75, 0.22, "trimWhite")), { k: "deck", x0: 0.5, x1: 15, from: 0.7, to: 12.6, y: 15.8, tone: "deckWood", rail: "steel", umbrellas: { tone: "awningRed", n: 4 } }, box(7.75, 20.4, 15.5, 0.7, 0.2, "copperRed", 14), plant(6, 20.4, 26, 4, 1.6, 3)],
+  windows: ugWin, ops: [...[0.4, 5.15, 10.35, 15.1].map((x) => box(x, 0, 0.8, 15.8, 0.24, "trimWhite")), ...[3.8, 7.6, 11.4, 15.1].map((y) => box(7.75, y, 15.5, 0.75, 0.22, "trimWhite")), { k: "deck", x0: 0.5, x1: 15, from: 0.7, to: 12.6, y: 15.8, tone: "deckWood", rail: "steel", umbrellas: { tone: "awningRed", n: 4 } }, plant(6, 20.4, 26, 4, 1.6, 3)],
   doors: ugDoors, signs: [{ x: 7.75, y: 3.84, w: 6.4, h: 0.66, lines: ["FOR SALE: ONE BASEMENT", "floors above included"], bg: "#f1ece0", ink: "#8d211b", out: 0.26, neon: 0 }],
   note: "Nashville Underground closed 31 May 2026; the Basin Alley building is for sale",
 };
