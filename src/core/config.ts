@@ -2282,7 +2282,7 @@ export const CONFIG = {
   traffic: {
     count: 16, seed: 777, minRoadWidth: 6, spotSpacing: 12, range: 140, recycleRange: 170, spawnMin: 60, warmSec: 2, spawnAttempts: 40, gap: 12,
     speed: 7, limitShare: 0.65, minSpeed: 4, busy: 20000, quiet: 0.2, // limitShare of the posted limit is what cars drive, never under minSpeed; busy: cars a day that draws the most traffic, quiet the least share
-    accel: 3, brake: 12, turnAngle: 0.6, brakeReach: 8, laneHalf: 1.6, patienceSec: 6, easeRate: 6,
+    accel: 3, brake: 12, turnAngle: 0.6, brakeReach: 8, laneHalf: 1.6, patienceSec: 6, easeRate: 6, steer: 0.7, // steer: most sideways meters per meter driven
     enterRange: 3, exitSide: 2.1, axle: 1.35, colliderR: 1, colliderH: 1.5,
     honk: { afterSec: 4, gapSec: 7, range: 45 }, // a car stopped this long honks, then again after the gap, when within range of you
     colors: [[0.72, 0.1, 0.1], [0.12, 0.25, 0.6], [0.88, 0.88, 0.86], [0.1, 0.1, 0.12], [0.9, 0.68, 0.1], [0.45, 0.47, 0.5], [0.16, 0.36, 0.22]] as const,

@@ -72,6 +72,12 @@ describe("drivers", () => {
       expect(slowest < 0.2).toBe(stops);
     }
   });
+  it("turn off a wide road without sliding sideways", () => {
+    const wide = [{ ...roads[0]!, width: 24 }, roads[1]!, line("side", [[0, 0], [300, 0]], { width: 6 })], sim = new TrafficSim(wide, () => 0, () => true, [], () => 0, 1), car = sim.cars[0]!, spot = { road: 0, s: 270, dir: 1 as const, lane: 0 };
+    Object.assign(car, { active: true, spot, next: { road: 2, s: 0, dir: 1, lane: 0 }, ...lanePose(buildRoadNet(wide), spot), speed: 7 });
+    for (let i = 0; i < 200; i++) { const { x, z } = car; sim.update(0.05, you); expect(Math.hypot(car.x - x, car.z - z)).toBeLessThan(1); }
+    expect(car.spot!.road).toBe(2);
+  });
   it("give way from a stop sign to a car on the main street", () => {
     const { sim, car } = drive(junction("stop", true), 2, 3, () => 0);
     const main: SimCar = { ...car, spot: null, x: 3, z: -18, yaw: 0, speed: 8, pinned: true };

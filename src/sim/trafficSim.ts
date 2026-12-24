@@ -226,10 +226,14 @@ export class TrafficSim {
     const before = car.spot!, after = advance(this.net, before, car.speed * dt, this.rng, car.next);
     if (after.s === before.s && car.speed > 1) { car.active = false; return; } // the end of a one-way road: drives off the map
     const q = lanePose(this.net, after);
-    if (after.road !== before.road || after.dir !== before.dir) { car.offX = car.x - q.x; car.offZ = car.z - q.z; car.next = this.choose(after); } // ease across a junction instead of jumping
+    const turned = after.road !== before.road || after.dir !== before.dir, from = turned ? q : lanePose(this.net, before);
+    if (turned) car.next = this.choose(after);
+    if (turned || Math.hypot(q.x - from.x, q.z - from.z) > 2 * car.speed * dt + 0.1) { car.offX = car.x - q.x; car.offZ = car.z - q.z; } // ease across a junction, or a sharp bend in a wide road, instead of jumping
     const keep = Math.exp(-T.easeRate * dt);
+    // Turning off a wide road starts well to the side of the new lane: ease over no faster than the car could steer, and not while it stands.
+    const off = Math.hypot(car.offX, car.offZ), ease = off > 0 ? Math.max(keep, 1 - (T.steer * car.speed * dt) / off) : 0;
     car.spot = after;
-    car.offX *= keep; car.offZ *= keep;
+    car.offX *= ease; car.offZ *= ease;
     car.x = q.x + car.offX; car.z = q.z + car.offZ;
     car.yaw += Math.atan2(Math.sin(q.yaw - car.yaw), Math.cos(q.yaw - car.yaw)) * (1 - keep);
     car.y = this.heightAt(car.x, car.z);
