@@ -1,4 +1,4 @@
-import { Camera, Color4, ColorCurves, DefaultRenderingPipeline, Effect, ImageProcessingConfiguration, PostProcess as FxPostProcess, Scene } from "@babylonjs/core";
+import { Engine, SSAO2RenderingPipeline, Camera, Color4, ColorCurves, DefaultRenderingPipeline, Effect, ImageProcessingConfiguration, PostProcess as FxPostProcess, Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { bloomFor, exposureFor } from "../world/nightMath";
 
@@ -35,6 +35,7 @@ export class PostProcess {
   private night = 0;
 
   private realistic = false;
+  private ao: SSAO2RenderingPipeline | null = null;
 
   constructor(private scene: Scene, private camera: Camera) {}
 
@@ -51,10 +52,23 @@ export class PostProcess {
     if (!on) {
       this.speedFx?.dispose(this.camera); this.speedFx = null;
       this.pipeline?.dispose(); this.pipeline = null;
+      if (this.ao) {
+        this.ao.dispose();
+        this.ao = null;
+        this.scene.disablePrePassRenderer();
+      }
       return;
     }
     // One camera only: Babylon refuses to share a pipeline's post processes across cameras (they are not reusable).
     const cams = [this.camera];
+    const ao = CONFIG.realism.ssao, engine = this.scene.getEngine();
+    if (realistic && ao.enabled && engine instanceof Engine && engine.webGLVersion >= 2 && SSAO2RenderingPipeline.IsSupported) {
+      this.ao = new SSAO2RenderingPipeline("campusAO", this.scene, ao.ratio, cams);
+      this.ao.samples = ao.samples;
+      this.ao.radius = ao.radius;
+      this.ao.totalStrength = ao.totalStrength;
+      this.ao.maxZ = ao.maxZ;
+    }
     const p = new DefaultRenderingPipeline(NAME, true, this.scene, cams); // HDR so the sun and lamps can bloom
     p.fxaaEnabled = P.fxaa;
     p.bloomEnabled = true;

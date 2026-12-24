@@ -1,3 +1,4 @@
+import { CONFIG } from "../core/config";
 import { DirectionalLight, ShaderMaterial, type Scene } from "@babylonjs/core";
 
 // The glass is batched in world coordinates. Trace the reflected sightline
@@ -32,6 +33,7 @@ uniform vec3 eye;
 uniform vec3 horizon;
 uniform vec3 lightDirection;
 uniform float sun;
+uniform float uRealism;
 uniform vec2 fogRange;
 
 // Bounds in the drive's 6.7 degree grid, ordered east, elevation, north.
@@ -56,9 +58,9 @@ void block(vec3 o, vec3 inverseDir, vec3 lo, vec3 hi, vec3 masonry,
 void main() {
     vec3 sight = normalize(p-eye), norm = normalize(n);
     vec3 ray = reflect(sight,norm);
-    float grazing = pow(1.-clamp(abs(dot(norm,sight)),0.,1.),4.);
+    float grazing = pow(1.-clamp(abs(dot(norm,sight)),0.,1.),mix(4., ${CONFIG.realism.glass.fresnelPower.toFixed(2)}, uRealism));
     float day = clamp(length(horizon)*.83,.14,1.);
-    vec3 sky = mix(horizon, horizon*vec3(.39,.66,.98),sqrt(max(0.,ray.y)));
+    vec3 sky = mix(horizon, horizon*vec3(.39,.66,.98)*mix(1., ${CONFIG.realism.glass.skyStrength.toFixed(2)}, uRealism),sqrt(max(0.,ray.y)));
     vec3 reflected = mix(vec3(.24,.28,.23)*day,sky,smoothstep(-.12,.025,ray.y));
 #ifndef SIMPLE_GLASS
     float nearest = 250.;
@@ -78,7 +80,7 @@ void main() {
     block(o,inv,vec3(166.7,-2.,-205.),vec3(181.,9.,-146.),vec3(.36,.22,.18),nearest,reflected); // Divinity School wall, across from Garland's garden glass
     if (nearest < 250.) reflected = mix(reflected*day,sky,.16);
 #endif
-    float glint = pow(max(dot(ray,lightDirection),0.),180.) * sun;
+    float glint = pow(max(dot(ray,lightDirection),0.),mix(180., ${CONFIG.realism.glass.glintPower.toFixed(2)}, uRealism)) * sun * mix(1., ${CONFIG.realism.glass.glintStrength.toFixed(2)}, uRealism);
     float calm = clamp(-bay.x,0.,.9); // opt-in quieter panes (Slab.mirror.calm)
     vec3 rgb = mix(pane.rgb*day, reflected, (.61+.36*grazing)*(1.-calm)) + glint*vec3(1.,.93,.79);
     // Average very thin MRB IV rails over the screen pixel. Analytic
@@ -100,7 +102,7 @@ void main() {
 export function architecturalGlass(scene: Scene, simple = false): ShaderMaterial {
   const mat = new ShaderMaterial("architecturalGlass", scene, { vertexSource, fragmentSource }, {
     attributes: ["position", "normal", "color", "uv"],
-    uniforms: ["worldViewProjection", "eye", "horizon", "lightDirection", "sun", "fogRange"],
+    uniforms: ["worldViewProjection", "eye", "horizon", "lightDirection", "sun", "fogRange", "uRealism"],
     defines: simple ? ["#define SIMPLE_GLASS"] : [],
     needAlphaBlending: true,
   });
@@ -108,6 +110,7 @@ export function architecturalGlass(scene: Scene, simple = false): ShaderMaterial
   mat.onBindObservable.add(() => {
     const effect = mat.getEffect(), camera = scene.activeCamera;
     if (!camera) return;
+    effect.setFloat("uRealism", scene.metadata?.liveRealistic ? 1 : 0);
     effect.setVector3("eye", camera.globalPosition);
     effect.setColor3("horizon", scene.fogColor);
     effect.setFloat2("fogRange", scene.fogStart, scene.fogEnd);

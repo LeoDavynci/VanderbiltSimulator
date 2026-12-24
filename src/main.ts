@@ -622,6 +622,7 @@ const applyFrame = (override?: boolean): void => {
   game.fpsCap = cap;
   const currentTier = resolveTier(save.settings.quality);
   const on = !tierCfg.lite && (override ?? realisticStyle(currentTier, save.settings.realistic));
+  scene.metadata.liveRealistic = on;
   lighting.realistic = on;
   quality.apply(currentTier, save.settings.resolution, on);
 };

@@ -47,6 +47,7 @@ export { TrailMesh } from "@babylonjs/core/Meshes/trailMesh.js";
 export { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 export { ParticleSystem } from "@babylonjs/core/Particles/particleSystem.js";
 export { PostProcess } from "@babylonjs/core/PostProcesses/postProcess.js";
+export { SSAO2RenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline.js";
 export { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
 export { Scene } from "@babylonjs/core/scene.js";
 
