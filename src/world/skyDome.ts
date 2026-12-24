@@ -102,7 +102,9 @@ void main() {
   #ifdef LINEAR_SKY
   // Rain and snow close the clear sky with the weather's own grey. After dark only the night colors are left.
   vec3 painted = lin(mix(horizon, zenith, pow(h, 0.55)));
-  col = mix(hyAtmosphere(normalize(vec3(d.x, h + 0.004, d.z)), sunDir) + painted * ${HS.night.toFixed(3)} * smoothstep(0.02, -0.2, sunDir.y), painted, overcast);
+  float grey = dot(painted, vec3(0.3, 0.59, 0.11));
+  vec3 closed = max(grey, 0.0) * vec3(0.95, 1.0, 1.08) * (0.75 + 0.9 * h); // an overcast sky is grey and brightest overhead
+  col = mix(hyAtmosphere(normalize(vec3(d.x, h + 0.004, d.z)), sunDir) + painted * ${HS.night.toFixed(3)} * smoothstep(0.02, -0.2, sunDir.y), closed, overcast);
   col += lin(sunColor) * smoothstep(0.99996, 0.999985, s) * ${HS.disc.toFixed(1)} * (1.0 - inProbe) * (1.0 - overcast);
   #else
   col += sunColor * (pow(s, discPower) * 3.0 + pow(s, haloPower) * haloStrength);

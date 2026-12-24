@@ -18,6 +18,8 @@ import { fitCrowns, keepOutWalls } from "../props/treeWalls";
 import type { Colliders } from "../props/colliders";
 import { inPlayZone } from "../../shared/playZone";
 import { createFoliageMaterial } from "./foliageMaterial";
+import { leafCaster, leafTexture } from "./hyperLeaves";
+import { isHyper } from "./hyperMaterial";
 import { terrainSurfaceAt } from "./buildingFacadeGrade";
 import { along, makeTrunk, type P3, treeWood, type TreeWood, type Trunk, trunkRings } from "./treeWood";
 import { createAlumniFairyLights } from "./alumniFairyLights";
@@ -547,8 +549,8 @@ export function treeTrunks<T extends TreeRecord>(trees: readonly T[], heightAt?:
 }
 
 /** Quality scales all three distances together so the levels stay in order on every tier. */
-export function treeLodDistances(lodMul: number): [number, number, number] {
-  const [detail, singleCrown, limit] = CONFIG.props.treeLodFar;
+export function treeLodDistances(lodMul: number, hyper = false): [number, number, number] {
+  const [detail, singleCrown, limit] = hyper ? CONFIG.hyper.treeLodFar : CONFIG.props.treeLodFar;
   return [detail * lodMul, singleCrown * lodMul, limit * lodMul];
 }
 
@@ -577,11 +579,12 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
     colliders?.add({ x: t.x, z: t.z, r: Math.min(CC.trunkMax, Math.max(CC.trunkMin, t.crownRadius * CONFIG.trees.sizeMul * CC.trunkFrac)), y0, h: Math.max(cappedTreeHeight(t.height), 2), tree: true });
   }
   for (const b of data.benches) colliders?.add({ x: b.x, z: b.z, r: CC.benchR, y0: benchGround(b), h: CC.benchH });
-  const p = CONFIG.props, { mat, setTime } = createFoliageMaterial(scene, "foliage", true, simpleFoliage), benchMat = levelMaterial(scene);
+  const hyper = isHyper(scene), leaves = hyper ? leafTexture(scene) : undefined;
+  const p = CONFIG.props, { mat, setTime } = createFoliageMaterial(scene, "foliage", true, simpleFoliage, leaves), benchMat = levelMaterial(scene);
   let clock = 0;
   const sets: InstanceSet[] = [];
   const litTrees: Parameters<typeof createAlumniFairyLights>[1][number][] = [];
-  const lite = isLite(scene), treeFar = lite ? CONFIG.lite.treeFar : [...treeLodDistances(lodMul), p.treeBlobFar * lodMul];
+  const lite = isLite(scene), treeFar = lite ? CONFIG.lite.treeFar : [...treeLodDistances(lodMul, hyper), (hyper ? CONFIG.hyper.treeLodFar[2] * 1.2 : p.treeBlobFar) * lodMul];
   const opts = { nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec };
   for (const { list, variant, shape, tag } of treeGroups(data.trees)) {
     const { matrices, colors } = treeInstances(list, heightAt, "broad", variant);
@@ -591,9 +594,9 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
       if (pointInPolygon(x, z, CONFIG.alumniFairyLights.perimeter)) litTrees.push({ matrices, index, boughs, lobes: wood.lobes });
     });
     const shadowLevels = shadowsOn ? levels.slice(0, 1).map((level) => {
-      const proxy = levels[2]!.clone(`treeShadow_${level.name}`);
-      proxy.makeGeometryUnique(); // Thin-instance buffers belong to the geometry and each LOD has its own instances.
-      proxy.material = benchMat;
+      const name = `treeShadow_${level.name}`, proxy = leaves ? leafCaster(level, name, leaves, scene) : levels[2]!.clone(name);
+      if (!leaves) proxy.makeGeometryUnique(); // Thin-instance buffers belong to the geometry and each LOD has its own instances.
+      if (!leaves) proxy.material = benchMat;
       proxy.layerMask = 0; // Only the explicit shadow render list can see this mesh.
       return proxy;
     }) : [];

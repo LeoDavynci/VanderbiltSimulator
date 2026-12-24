@@ -3,6 +3,7 @@ import { inGreekRow } from "../props/greekRow";
 import { Color3, Mesh, Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
+import { isHyper } from "./hyperMaterial";
 import { inArea, isRemovedGroundArea, parkGround, type GroundArea } from "./groundCover";
 import { massingKeepOuts } from "../props/massingKeepOut";
 import { grassCell } from "../props/grassField";
@@ -15,7 +16,8 @@ import { tileNoise } from "./foliageMaterial";
 import { dirtAmount, lawnDirtNoise, lawnTint } from "./terrainMath";
 import { fittedTerracePaths, type PathJson } from "./paths";
 
-const G = CONFIG.grass;
+type Fine = typeof CONFIG.hyper.grass;
+let G: typeof CONFIG.grass | (Omit<typeof CONFIG.grass, keyof Fine> & Fine) = CONFIG.grass; // loadGrass swaps in finer, denser turf for the Hyper style
 type HeightAt = (x: number, z: number) => number;
 type GrassPoint = PropPoint & { edgeDry: number };
 
@@ -76,6 +78,7 @@ function flowerMesh(scene: Scene): Mesh {
 
 /** Instanced grass tufts on free ground near the camera, rebuilt a few cells at a time as the camera moves. */
 export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pavementClearance?: HeightAt, loading: () => boolean = () => false): Promise<(System & { readonly ready: boolean }) | null> {
+  G = isHyper(scene) ? { ...CONFIG.grass, ...CONFIG.hyper.grass } : CONFIG.grass;
   let paths: PathJson[], buildings: { footprint: [number, number][] }[];
   try {
     [paths, buildings] = await Promise.all([worldJson<PathJson[]>("paths.json"), worldJson<typeof buildings>("buildings.json")]);

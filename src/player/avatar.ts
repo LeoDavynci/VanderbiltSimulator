@@ -2,7 +2,9 @@ import { Color3, MaterialPluginBase, Matrix, Mesh, Quaternion, Scene, StandardMa
 import { CONFIG } from "../core/config";
 const A = CONFIG.avatar;
 import { blendPose, JOINT_REST, type AvatarPose } from "./avatarAnim";
+import { isHyper } from "../world/hyperMaterial";
 import { roundedBoxData } from "./roundedBox";
+import { smoothNormals } from "./smoothNormals";
 import { defaultLook, heightScale, normalizeLook, SKIN_TONES, TOPS, type Look } from "./character";
 import { lookPieces, pieceGeo, PLAYER_NECK, PLAYER_PALM, scaleGeo, slotColor, type Bone, type Geo } from "./bodyShapes";
 import { disguiseParts, disguiseScale, type Disguise } from "./disguise";
@@ -22,12 +24,12 @@ const HAND = 0.36; // fingers below the elbow; the palm centers about riderBody.
 const CHEST_Y = 0.25, NECK_JOINT_Y = 0.54, CLAVICLE_X = 0.05, WRIST = 0.255, TOE_Y = -0.06, TOE_Z = 0.11;
 const clamp = (v: number, [lo, hi]: readonly [number, number]): number => Math.min(hi, Math.max(lo, v));
 const REST: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, outR: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: 0, elbowR: 0, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, spin: 0, pitch: 0, legIn: 0, flat: 0, footL: 0, footR: 0, sway: 0, look: 0, nod: 0, bank: 0, ...JOINT_REST };
-/** Mesh from body geometry (no colors yet), flat shaded: each triangle has its own corners and normal, so every face takes one shade. */
+/** Mesh from body geometry (no colors yet), flat shaded (the Hyper style rounds it off): each triangle has its own corners and normal, so every face takes one shade. */
 export function geoMesh(scene: Scene, name: string, g: Geo): Mesh {
   const m = new Mesh(name, scene), vd = new VertexData(), normals: number[] = [];
   const positions = g.indices.flatMap((i) => g.positions.slice(i * 3, i * 3 + 3)), indices = g.indices.map((_, i) => i);
   VertexData.ComputeNormals(positions, indices, normals);
-  vd.positions = positions; vd.indices = indices; vd.normals = normals;
+  vd.positions = positions; vd.indices = indices; vd.normals = isHyper(scene) ? smoothNormals(positions, normals, CONFIG.hyper.bodySmoothCos) : normals;
   vd.applyToMesh(m);
   return m;
 }
@@ -36,9 +38,10 @@ export function geoMesh(scene: Scene, name: string, g: Geo): Mesh {
 export const partShade = (nz: number, lo = CONFIG.foliage.charShadeLow, hi = CONFIG.foliage.charShadeHigh) => lo + (hi - lo) * Math.min(1, Math.max(0, (nz + 1) / 2));
 
 /** Paint a part one color and place it, ready to be merged. With shade, bakes a light from the front and a little from one side, then points
- * every normal up so the scene lights all parts alike: shading depends only on facing, so no seam shows where two parts meet. */
+ * every normal up so the scene lights all parts alike: shading depends only on facing, so no seam shows where two parts meet.
+ * The Hyper style lights bodies for real, so there it keeps the normals and bakes nothing. */
 export function paint(m: Mesh, c: RGB, x = 0, y = 0, z = 0, shade = false): Mesh {
-  const col: number[] = [], normals = shade ? m.getVerticesData(VertexBuffer.NormalKind)! : null;
+  const col: number[] = [], normals = shade && !isHyper(m.getScene()) ? m.getVerticesData(VertexBuffer.NormalKind)! : null;
   for (let i = 0, n = m.getTotalVertices(); i < n; i++) {
     let k = 1;
     if (normals) {
@@ -82,7 +85,7 @@ class UpLitPlugin extends MaterialPluginBase {
 /** The material for people, whose parts are all painted with shade. */
 export function personMaterial(scene: Scene, name: string): StandardMaterial {
   const mat = vertexColorMaterial(scene, name);
-  new UpLitPlugin(mat);
+  if (!isHyper(scene)) new UpLitPlugin(mat);
   return mat;
 }
 

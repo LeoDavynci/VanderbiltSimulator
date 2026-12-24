@@ -98,6 +98,9 @@ export class Lighting implements System {
     this.apply();
   }
 
+  /** How far rain, fog or snow has closed the sky, 0..1. The Hyper style hides the sun behind it. */
+  get overcast(): number { const w = this.wx; return Math.min(1, Math.max(w.fogGrey, w.snow, w.cloud) * 1.3); }
+
   get cascaded(): boolean { return this.shadows instanceof CascadedShadowGenerator; }
 
   // Track the local objects by identity. Remote players use identical mesh names.
@@ -243,7 +246,7 @@ export class Lighting implements System {
     // Overcast expands the cloud cover and softens its color.
     const dull = (c: [number, number, number], k: number): [number, number, number] => hazeColor(c, c, 0, wx.cloud * k);
     this.dome.setClouds({ light: dull(cl.light, 0.7), shade: dull(cl.shade, 0.5), opacity: Math.min(1, cl.opacity * (1 + wx.cloud * 0.5)) }, wx.cloud);
-    this.dome.set(horizon, zenith, s, wx.cloud, Math.max(wx.fogGrey, wx.snow));
+    this.dome.set(horizon, zenith, s, wx.cloud, this.overcast);
     this.lastHour = this.time.hour;
     this.lastMatCount = this.scene.materials.length;
     this.lastFogMul = this.fogMul;

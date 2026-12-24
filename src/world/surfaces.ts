@@ -23,7 +23,7 @@ const BY_NAME: readonly (readonly [RegExp, SurfaceName])[] = [
   [/oak|wood|deck|bench|door|soffit|plank/i, "wood"],
   [/concrete|paving|walk|court|curb|steps|plaza|sidewalk|precast|apron|riser/i, "concrete"],
   [/rock/i, "ashlar"],
-  [/stone|trim|carved|granite|cream|jamb|cap/i, "stone"],
+  [/stone|trim|carved|granite|cream|jamb|cap|white/i, "stone"],
 ];
 export const surfaceNamed = (name: string): SurfaceName => BY_NAME.find(([re]) => re.test(name))?.[1] ?? "plaster";
 
@@ -89,7 +89,7 @@ export function hyperLook(name: string): HyperLook {
   if (/^(brick|promenade)Paths$/.test(name)) return { ...look("ground", "stone"), keepColor: true };
   if (/^(roofs|roofDetail|siteDetail|westEndTowerStone)$/.test(name)) return look("solid", "tagged");
   if (/^facadeMat_/.test(name)) return look("solid", wallSurface(name.slice(10)));
-  if (name === "foliage") return look("leaf", null, 0.55);
+  if (name === "foliage") return look("leaf", "bark", 0.55);
   if (/^grass\w*Mat$/.test(name)) return look("blade", null, 0.6);
   if (/^(avatar|crowd|standCrowd|chancellorMat|mrCMat)$/.test(name)) return look("person", null, 0.62);
   if (/^(car|rides|remoteRides|crowdRides|playerHeli|heli|fsae\w*)$/i.test(name)) return look("plain", null, 0.28);

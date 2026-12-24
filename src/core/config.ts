@@ -747,13 +747,21 @@ export const CONFIG = {
   },
   // Hyper style: everything Realistic does, with photo scanned surfaces and physically based light. Numbers it does not name come from `realism`.
   hyper: {
-    post: { fxaa: true, toneMap: true, exposure: 1.0, contrast: 1.06, bloom: { threshold: 1.0, weight: 0.22, kernel: 72, scale: 0.5 }, vignette: { weight: 0.2, stretch: 0.4 }, warmGrade: { enabled: false, globalHue: 0, globalDensity: 0, globalSaturation: 0 }, samples: 4 },
+    post: { fxaa: true, toneMap: true, exposure: 1.2, contrast: 1.06, bloom: { threshold: 1.0, weight: 0.22, kernel: 72, scale: 0.5 }, vignette: { weight: 0.2, stretch: 0.4 }, warmGrade: { enabled: false, globalHue: 0, globalDensity: 0, globalSaturation: 0 }, samples: 4 },
     shadows: { cascades: 4, refreshSec: 0, mapSize: 2048, lambda: 0.82, maxZ: 220, bias: 0.0012, normalBias: 0.02, filteringQuality: 0, soft: { lightSize: 0.035, minPenumbra: 0.04 } }, // filteringQuality 0 is Babylon's 64 sample filter
     ssao: { enabled: true, ratio: 1, samples: 16, radius: 1.1, totalStrength: 1.15, maxZ: 120 },
     // Light in linear units: a white surface facing the sun reflects `sun` times the game's sun intensity.
-    light: { sun: 3.1, sky: 1.25, ground: [0.2, 0.22, 0.12] as const, groundLit: 0.34, lamps: 1.5, glow: 3.2, leak: 0.35 },
+    light: { sun: 3.1, sky: 1.5, ground: [0.2, 0.22, 0.12] as const, groundLit: 0.34, moon: 2.4, lamps: 0.65, glow: 3.2, leak: 0.35 },
     // Clear air scatters blue (rayleigh), haze scatters white and toward the sun (mie, mieG), ozone absorbs orange. Per meter at sea level. sun: how bright it is above the air.
-    sky: { rayleigh: [5.8e-6, 13.5e-6, 33.1e-6] as const, mie: 7e-6, mieG: 0.78, ozone: [0.65e-6, 1.88e-6, 0.085e-6] as const, sun: 15, manyBounce: 0.022, night: 0.55, cloudSun: 1.7, cloudShade: 0.75, disc: 60, clouds: { steps: 28, detail: 0.16 } },
+    sky: { rayleigh: [5.8e-6, 13.5e-6, 33.1e-6] as const, mie: 7e-6, mieG: 0.78, ozone: [0.65e-6, 1.88e-6, 0.085e-6] as const, sun: 15, manyBounce: 0.022, night: 4, cloudSun: 1.7, cloudShade: 0.75, disc: 60, clouds: { steps: 28, detail: 0.16 } },
+    // Crown cards: how many leaves fill the middle, twigs and leaves per twig, and leaf length (least, extra) as a share of the card. cardAspect: unit tree height over crown radius, for the shadow cards.
+    leaves: { tileSize: 1024, seed: 77, inner: 130, twigs: 13, perTwig: 13, length: [0.12, 0.08] as const, cardAspect: 0.4, shadeLight: 0.4 },
+    treeLodFar: [200, 700, 760] as const,
+    // Overrides for `grass`: a lawn of fine blades around the camera in place of a few broad tufts.
+    grass: { cell: 6, spacing: 0.27, minGap: 0.17, keep: 0.95, radiusCells: 5, max: 42000, height: 0.075, width: 0.0085, lean: 0.06, frameBudgetMs: 10, cellsPerFrame: 4, taperNear: 12, taperFar: 34, denseDist: 8, denseOffset: 0.14, spotRadius: 0.02, spotAlpha: 0.02, tipShades: [0.86, 1.02, 1.12],
+      variants: [{ blades: 34, spread: 0.2, lean: 0.8, height: 0.9 }, { blades: 40, spread: 0.24, lean: 1.3, height: 0.8 }, { blades: 28, spread: 0.17, lean: 1.5, height: 1.15 }, { blades: 36, spread: 0.22, lean: 1, height: 0.7 }] },
+    bodySmoothCos: 0.45, // faces of a body that meet flatter than this blend into one round surface
+    fog: { startMul: 0.4, power: 1.6 }, // haze builds from startMul of the fog start, slowly at first
     probe: { size: 256, refreshSec: 4, hourStep: 0.04 },
     // Photo scans (Poly Haven, CC0), one texture array layer each, in this order. size: meters one tile covers. relief: normal strength.
     // rough and roughMul: added to and multiplied with the scanned roughness. mix: how much of the scan's own color shows. Keep plaster first: meshes that do not say what they are get layer 0.
