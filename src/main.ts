@@ -77,6 +77,7 @@ import { loadCentennialPark } from "./world/centennialPark";
 import { loadWater } from "./world/lakeWater";
 import { loadConditionOfMan } from "./world/conditionOfManStatue";
 import { loadIngramStatue } from "./world/ingramStatue";
+import { loadChristmasTree } from "./world/christmasTree";
 import { Rides } from "./systems/rides";
 import { adminSpawn, type SpawnId, type SpawnTargets } from "./systems/adminSpawn";
 import { ModeSwitch } from "./systems/modeSwitch";
@@ -778,6 +779,7 @@ async function prepareWorld(): Promise<void> {
   if (terrain) loadAscensionStatue(scene);
   if (terrain) loadConditionOfMan(scene, groundAt, colliders);
   if (terrain) loadIngramStatue(scene, colliders);
+  if (terrain) loadChristmasTree(scene, groundAt, colliders);
   const park = terrain ? game.add(loadCentennialPark(scene, groundAt, colliders)) : null;
   if (terrain) {
     if (buildings) meteor = game.add(new MeteorSandbox(scene, game.events, walker, buildings, () => { if (streamer) streamer.revision++; }, groundAt, () => game.paused, colliders, [...(trees?.sets ?? []), ...(props?.sets ?? []), ...(lamps?.sets ?? [])], (x, z) => chunkAvailable(terrain.available, x, z), input));
