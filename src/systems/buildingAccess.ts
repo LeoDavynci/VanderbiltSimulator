@@ -222,6 +222,16 @@ export class BuildingAccess implements System {
   /** The building id the player is currently inside, or null outdoors. */
   get currentBuilding(): string | null { return this.room?.outside.building ?? null; }
 
+  setChunk(key: string, entrances: BuildingEntrance[]): void {
+    if (entrances.length) this.loaded.set(key, entrances);
+    else this.loaded.delete(key);
+    this.entrances = [...this.loaded.values()].flat();
+    const [x,z]=gridPoint(KISSAM_GRID,ELLISTON_ENTRY.u,ELLISTON_ENTRY.w);
+    const entry=this.entrances.find(e=>e.building===CONFIG.residence.warren&&Math.abs(e.x-x)<0.01&&Math.abs(e.z-z)<0.01);
+    if(entry)this.gallery??=courtDoors(this.scene,entry.y);
+    else if(this.gallery){this.gallery.dispose();this.gallery=undefined;}
+  }
+
   /** The material of the room's floor under a point at foot height, or null outdoors. */
   floorAt(x: number, y: number, z: number): SurfaceName | null {
     if (!this.room) return null;
@@ -233,16 +243,6 @@ export class BuildingAccess implements System {
     return color && SURFACE_NAMES[(this.floorNames ??= indoorLookup())(...color)]!;
   }
   private floorNames?: ReturnType<typeof indoorLookup>;
-
-  setChunk(key: string, entrances: BuildingEntrance[]): void {
-    if (entrances.length) this.loaded.set(key, entrances);
-    else this.loaded.delete(key);
-    this.entrances = [...this.loaded.values()].flat();
-    const [x,z]=gridPoint(KISSAM_GRID,ELLISTON_ENTRY.u,ELLISTON_ENTRY.w);
-    const entry=this.entrances.find(e=>e.building===CONFIG.residence.warren&&Math.abs(e.x-x)<0.01&&Math.abs(e.z-z)<0.01);
-    if(entry)this.gallery??=courtDoors(this.scene,entry.y);
-    else if(this.gallery){this.gallery.dispose();this.gallery=undefined;}
-  }
 
   update(dt: number): void {
     const pose = this.walker.pose;
