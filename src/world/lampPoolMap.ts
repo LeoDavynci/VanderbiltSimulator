@@ -247,6 +247,9 @@ export class LampLightPlugin extends LatePlugin {
             float llFall = max(0.0, 1.0 - llDist / ${R});
             float llSpread = 0.5 * max(0.0, 1.0 - length(llDir)); // lamps on opposite sides light both faces
             float llFacing = (max(0.0, dot(normalW, vec3(llDir.x * llAcross, llUp, llDir.y * llAcross))) + llSpread * llAcross) / llDist;
+            #ifdef HYPER
+            hyLampDir = normalize(vec3(llDir.x * llAcross, llUp, llDir.y * llAcross)); // for the glint in hyperMaterial.ts
+            #endif
             diffuseBase += vec3(${color.map((c) => c.toFixed(3)).join(", ")}) * (${intensity.toFixed(3)} * lampLightLevel.z * llFall * llFacing);
           }
         }`,

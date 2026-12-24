@@ -50,6 +50,7 @@ varying float vHySurface;
 #endif
 ${scanTable}
 ${HYPER_NOISE}
+vec3 hyLampDir = vec3(0.0);
 vec3 hyLin(vec3 c) { return pow(max(c, 0.0), vec3(2.2)); }
 // The palettes were picked for a cartoon. Pull their greens and teals to the hues of real leaves and take the glow out of the rest.
 vec3 hyNatural(vec3 c, float strength) {
@@ -212,7 +213,7 @@ const lighting = `
   // Skin and cloth: a soft edge between light and shade, redder where it falls off, and a rim when backlit.
   vec3 hyWrap3 = clamp((vec3(nl) + vec3(0.36, 0.2, 0.14)) / vec3(1.36, 1.2, 1.14), 0.0, 1.0);
   hyOut += hyDiff * hySunIn * hyWrap3;
-  hyOut += hySunIn * (0.25 + hyAlbedo) * pow(1.0 - nv, 4.0) * smoothstep(-0.1, 0.9, dot(-V, Ld)) * 0.8;
+  hyOut += hySunIn * (0.1 + hyAlbedo) * pow(1.0 - nv, 4.0) * smoothstep(-0.1, 0.9, dot(-V, Ld)) * 0.8;
   #else
   hyOut += hyDiff * hySunIn * lit;
   #endif
@@ -222,7 +223,7 @@ const lighting = `
   vec3 hyGround = mix(${v3(L.ground)}, vec3(0.75), hySun.w) * (hySun.rgb * max(Ld.y, 0.0) * ${f(L.groundLit)} + hyUp);
   vec3 hyAmb = mix(hyGround, hySky(normalize(N + vec3(0.0, 0.35, 0.0)), 5.5), smoothstep(-0.9, 0.55, N.y)) * hyEnvLevel.x;
   #if defined(HY_LEAF)
-  hyAmb = mix(hyAmb, hyUp * hyEnvLevel.x, 0.35) * 1.6; // the crown's sprays also light each other
+  hyAmb = mix(hyAmb, hyUp * hyEnvLevel.x, 0.35) * 2.0; // the crown's sprays also light each other
   #endif
   vec3 R = reflect(-V, N);
   float hyLod = 7.0 * sqrt(rough) * min(1.0, 0.35 + rough);
@@ -240,6 +241,10 @@ const lighting = `
   hyOut += mix(hyRefl, hyRoom * 0.6, hyEnvLevel.y) * (F0 * hyAB.x + hyAB.y) * min(1.0, hyAo + 0.2) * hyOpen;
   // Lamps and headlights arrive in diffuseBase from the other plugins.
   hyOut += hyAlbedo * hyLamp * ${f(L.lamps)};
+  if (hyLampDir.y != 0.0) {
+    vec3 hyLh = normalize(hyLampDir + V); float hyLr = max(rough, 0.12); // a globe is a wide light, so its glint is never a pinprick
+    hyOut += hyLamp * ${f(L.lamps)} * F0 * hyGgx(max(dot(N, hyLh), 0.0), hyLr) * (0.25 + pow(1.0 - nv, 4.0) * 6.0) * hyOpen;
+  }
   #ifdef EMISSIVEASILLUMINATION
   hyOut += hyLin(emissiveColor) * ${f(L.glow)};
   #else

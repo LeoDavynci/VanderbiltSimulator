@@ -166,8 +166,12 @@ import { TimeOfDay } from "./systems/timeOfDay";
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
 const mobile = isTouchDevice();
-const game = new Game(canvas, mobile);
+const save = loadSave();
+const hyper = graphicsStyle(resolveTier(save.settings.quality), save.settings.style) === "hyper";
+const game = new Game(canvas, mobile, hyper);
 const { scene } = game;
+scene.metadata = { hyper };
+const hyperState = hyper ? installHyper(neutralArrays(scene)) : null; // before anything builds a material
 
 // Placeholder world until terrain chunks land (P1-2): flat ground, sky color, light.
 scene.clearColor = new Color4(0.55, 0.75, 0.95, 1);
@@ -211,7 +215,6 @@ for (const face of ["400 1em Barlow", "700 1em Barlow", "900 1em Barlow"]) void 
 const production = productionGame(import.meta.env.PROD, import.meta.env.GAME_DEPLOYMENT,
   location.origin, import.meta.env.VITE_PRODUCTION_ORIGIN) && !query.has("mp");
 if (production) void import("@vercel/analytics").then(({ inject }) => inject()); // page views on Vercel; nothing in dev, and loaded after the game starts
-const save = loadSave();
 const graphicsReset = mobile && crashedLastTime() && resetGraphics(save.settings); // a phone that crashed on heavier settings would crash on every visit
 const guestName = rememberGuestName();
 const account = new Account();
@@ -615,10 +618,9 @@ game.add(new AmbientAudio(game.events, save.settings.volume * mixLevel(save.sett
 if (import.meta.env.DEV) Object.assign(window, { net, time, account, syncNpc, npcDebug: () => myNpc }); // screenshot scripts stand in for a signed in player
 const tier = resolveTier(save.settings.quality);
 const tierCfg = tierSettings(tier);
-const style = graphicsStyle(tier, save.settings.style), realistic = style !== "storybook", hyper = style === "hyper";
+const style = hyper ? "hyper" : graphicsStyle(tier, save.settings.style), realistic = style !== "storybook";
 scene.metadata = { ...(scene.metadata as Record<string, unknown> | null), realistic, hyper, maxAnisotropy: realistic ? Math.min(CONFIG.realism.textures.anisotropy, game.engine.getCaps().maxAnisotropy) : tierCfg.anisotropy, propRefillMul: tierCfg.propRefillMul, textureScale: tierCfg.textureScale, gpuOnly: tierCfg.gpuOnly, lite: tierCfg.lite };
 const defaultRenderDist = defaultRenderDistance(tier);
-const hyperState = hyper ? installHyper(neutralArrays(scene)) : null; // before anything builds a material
 const lighting = game.add(new Lighting(scene, time, () => walker.body.position, (x, z) => groundAt(x, z), tierCfg.shadowMapMul, tierCfg.shadows, tierCfg.simpleClouds, tierCfg.brightness, shadowCascadeConfig(tier, style)));
 const weather = game.add(new Weather(scene, lighting, tierCfg.weatherMul));
 if (hyperState) game.add(new HyperLight(scene, hyperState, lighting.dome, () => ({ hour: time.hour, wet: weather.wetness, rain: weather.rainAmount, overcast: lighting.overcast, snow: weather.groundSnowCover, night: nightAmount(skyState(time.hour).elevationDeg), indoors: walker.indoors })));
