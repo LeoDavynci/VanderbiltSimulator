@@ -1,6 +1,8 @@
 import { uploadOnce } from "../core/gpuMemory";
 import type { FurnitureSeat } from "../props/furnitureSeats";
-import { Color3, DynamicTexture, Mesh, PointLight, type Scene, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
+import { Color3, DynamicTexture, Mesh, PointLight, type Scene, StandardMaterial, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
+import { FloorIndex } from "../props/floorIndex";
+import { indoorLookup, SURFACE_NAMES, type SurfaceName } from "../world/surfaces";
 import { skyState } from "../world/sky";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
@@ -83,6 +85,7 @@ interface LiftSession {
 }
 
 interface Lobby {
+  floor?: FloorIndex; // built on the first step inside
   seats: FurnitureSeat[];
   meshes: Mesh[];
   shutter?: { target: BuildingEntrance; panel: Mesh; lift: number; seconds: number; open: boolean; progress: number };
@@ -245,6 +248,18 @@ export class BuildingAccess implements System {
     if(entry)this.gallery??=courtDoors(this.scene,entry.y);
     else if(this.gallery){this.gallery.dispose();this.gallery=undefined;}
   }
+
+  /** The material of the room's floor under a point at foot height, or null outdoors. */
+  floorAt(x: number, y: number, z: number): SurfaceName | null {
+    if (!this.room) return null;
+    const S = CONFIG.audio.step;
+    this.room.floor ??= new FloorIndex(this.room.meshes.filter((m) => /(Solid|Detail)$/.test(m.name)).map((m) => ({
+      positions: m.getVerticesData(VertexBuffer.PositionKind)!, indices: m.getIndices()!, colors: m.getVerticesData(VertexBuffer.ColorKind)!, y: m.position.y,
+    })));
+    const color = this.room.floor.at(x, y, z, S.floorAbove, S.floorBelow);
+    return color && SURFACE_NAMES[(this.floorNames ??= indoorLookup())(...color)]!;
+  }
+  private floorNames?: ReturnType<typeof indoorLookup>;
 
   update(dt: number): void {
     const pose = this.walker.pose;

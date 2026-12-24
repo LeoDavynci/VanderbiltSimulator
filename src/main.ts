@@ -108,6 +108,7 @@ import { terrainSurfaceAt } from "./world/buildingFacadeGrade";
 import { peabodyPedestrianFloor } from "./world/peabodyBridgeLayout";
 import { buildPeabodyBridge } from "./world/peabodyBridge";
 import { loadPathChunks } from "./world/paths";
+import { campusLookup, SURFACE_NAMES } from "./world/surfaces";
 import { loadTerrain } from "./world/terrain";
 import { configuredHoles, holeAwareHeight } from "./world/terrainHoles";
 import { ChunkManager, updateChunkCollisions } from "./world/chunkManager";
@@ -658,8 +659,14 @@ game.events.on("indoorsChanged", ({ indoors, room }) => {
 const colliders = new Colliders();
 if (!mobile) game.add(new SkyTraffic(scene, game.events, save.settings.volume * mixLevel(save.settings.mix, "helicopters"), () => ({ x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z }), () => time.hour));
 walker.colliders = colliders;
+let campusSurface: ReturnType<typeof campusLookup> | undefined;
 // The body is parked while the drone or a menu has the controls: report it as standing still so no footsteps play.
-game.add(new PlayerAudio(game.events, save.settings.volume, save.settings.mix, () => (walker.enabled ? walker.motion : { ...walker.motion, hs: 0, speed: 0, swinging: false, riding: false }), () => walker.body.position, colliders, () => walker.indoors, () => walker.carState));
+game.add(new PlayerAudio(game.events, save.settings.volume, save.settings.mix, () => (walker.enabled ? walker.motion : { ...walker.motion, hs: 0, speed: 0, swinging: false, riding: false }), () => walker.body.position, colliders, () => walker.indoors, () => walker.carState, () => {
+  const { x, y, z } = walker.pose;
+  if (walker.indoors) return { floor: buildingAccess.floorAt(x, y, z), snow: false, wet: 0 };
+  const built = walker.builtUnder();
+  return { floor: built && SURFACE_NAMES[(campusSurface ??= campusLookup())(...built)]!, snow: snowOnGround(), wet: weather.wetness };
+}));
 const slidingCars = (): SkidCar[] => { const s = walker.carState, mine = s ? [skidCarOf(walker.pose, s)] : []; return [...mine, ...net.cars]; }; // ours and other players'
 game.add(new SkidMarks(scene, slidingCars, rampedHeight((x, z) => terrainSurfaceAt(groundAt, x, z))));
 game.add(new TireSmoke(scene, slidingCars));
@@ -955,7 +962,7 @@ async function prepareWorld(): Promise<void> {
   const events = game.add(new CampusEvents(scene, crowd, sidewalks, peopleFloor, () => walker.body.position, () => ({ unix: Date.now() / 1000, hour: time.hour, weekday: time.date.weekday }), (x, z, r) => onAnyRoad(x, z, r), () => weather.rainAmount > 0.3));
   events.onNear = (title, body) => { if (menus.playing) game.events.emit("toast", { title, body }); };
   colliders.addDynamic(events.colliderSource, true);
-  const campusAudio = game.add(new CampusAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "crowd"), { murmur: () => crowd.murmur, sounds: () => events.sounds, pos: () => walker.body.position, time: () => ({ hour: time.hour, weekday: time.date.weekday }) }));
+  const campusAudio = game.add(new CampusAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "crowd"), { sounds: () => events.sounds, pos: () => walker.body.position, time: () => ({ hour: time.hour, weekday: time.date.weekday }) }));
   const dogs = game.add(new Dogs(scene, crowd, peopleFloor, () => walker.body.position, (x, z, r) => {
     const p = walker.body.position;
     return walker.squirrel && !walker.indoors && Math.hypot(p.x - x, p.z - z) < r ? { x: p.x, z: p.z } : ambient?.squirrelNear(x, z, r) ?? null;

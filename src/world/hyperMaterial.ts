@@ -6,7 +6,7 @@ import { CONFIG } from "../core/config";
 import { LatePlugin, type PluginCode, type PluginUniforms } from "./latePlugin";
 import type { SurfaceArrays } from "./surfaceArrays";
 import { currentPersonTextures, PERSON_DEFS, PERSON_LIGHT, PERSON_SURFACE, PERSON_VERTEX_DEF, PERSON_VERTEX_MAIN, WEAR } from "./personLook";
-import { hyperLook, indoorSurface, layerOf, SURFACE_NAMES, surfaceLookup, surfaceNamed, tagVertices, type HyperLook, type SurfaceName } from "./surfaces";
+import { campusLookup, hyperLook, indoorLookup, layerOf, SURFACE_NAMES, surfaceLookup, surfaceNamed, tagVertices, type HyperLook, type SurfaceName } from "./surfaces";
 
 const H = CONFIG.hyper, L = H.light, W = H.walls;
 const TAG = "hySurface";
@@ -494,8 +494,8 @@ export function installHyper(arrays: SurfaceArrays): HyperState {
 }
 
 const PALETTES = {
-  campus: () => surfaceLookup([CONFIG.paths.colors, CONFIG.pathStyle, CONFIG.ground, CONFIG.massing, CONFIG.facade]),
-  indoors: () => surfaceLookup([...Object.entries(CONFIG).filter(([k]) => k.endsWith("Interior")).map(([, v]) => v), CONFIG.residence, CONFIG.arena], indoorSurface),
+  campus: campusLookup,
+  indoors: indoorLookup,
   park: () => surfaceLookup([CONFIG.centennialPark.colors], (name) => (surfaceNamed(name) === "metal" ? "metal" : "stone")), // carved monuments: shaded tones must not turn into brick
 };
 const lookups: Partial<Record<keyof typeof PALETTES, ReturnType<typeof surfaceLookup>>> = {};

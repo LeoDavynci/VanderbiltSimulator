@@ -22,7 +22,7 @@ Goodbyes that do not take, and holding a door for someone much too far away, are
 - The pool never grows. Events, parties and the shuttle borrow people from it.
 - Followers in a group skip route finding and steer to a place beside their leader.
 - Social decisions are made twice a second. Props, dogs and squirrels are instanced, and nothing is built until it is first needed.
-- Sounds are synthesized. The murmur is rendered once, and loops out of earshot are not running.
+- Sound loops out of earshot are not running.
 
 ## Staying out of walls
 

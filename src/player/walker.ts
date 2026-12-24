@@ -5,7 +5,7 @@ import { EmoteRelease, type Emote, type PlayingEmote } from "./emotes";
 import type { FurnitureSeat } from "../props/furnitureSeats";
 import type { Colliders } from "../props/colliders";
 import { knockAt, launch, ragdollPose, restFor } from "./knock";
-import { type AbstractMesh, Color3, type LinesMesh, Matrix, Mesh, MeshBuilder, Ray, Scene, UniversalCamera, Vector3 } from "@babylonjs/core";
+import { type AbstractMesh, Color3, type LinesMesh, Matrix, Mesh, MeshBuilder, Ray, Scene, UniversalCamera, Vector3, VertexBuffer } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
@@ -32,7 +32,7 @@ import { classifyLedge, vaultPos } from "./mantle";
 import { type RideSpec, rideSpeed, rideTurn, canJump, climbPos, hangFeetY, slideSpeed, tick, wallRight } from "./moves";
 import { SquirrelRig } from "../world/squirrelMesh";
 import { climbHeight, leap, scurry } from "./squirrelMoves";
-import { BIKES, hillPitch, isBike, type RideModel } from "./rideFit";
+import { BIKES, hillPitch, isBike, kindOf, type RideKind, type RideModel } from "./rideFit";
 import { climbPull, gradeAlong, hillPull, wheelY } from "../vehicles/slope";
 import { blendedDistance, blendedFov, stepBlend } from "./viewBlend";
 import { dollyScale, SpeedFov, stateFovExtra, swingCamRollRad, swingPullBack, widenedFov } from "./speedFov";
@@ -1547,9 +1547,9 @@ export class Walker implements System {
   get carState(): Readonly<CarState> | null { return this.seatFollow ? null : this.carS; } // a passenger is not driving
   consumeCarScrape(): number { const v = this.carScrape; this.carScrape = 0; return v; }
 
-  /** Motion summary for sound: horizontal and total speed, whether feet are down, swinging, and a counter that ticks each time a web is fired. */
-  get motion(): { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; shots: number } {
-    return { hs: Math.hypot(this.vx, this.vz), speed: Math.hypot(this.vx, this.vy, this.vz), grounded: this.grounded && !this.swimDepth, swinging: this.swinging, riding: !!this.ride, shots: this.shots };
+  /** Motion summary for sound: horizontal and total speed, whether feet are down, swinging, the bike, scooter or onewheel under us, and a counter that ticks each time a web is fired. */
+  get motion(): { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; wheels: RideKind | null; shots: number } {
+    return { hs: Math.hypot(this.vx, this.vz), speed: Math.hypot(this.vx, this.vy, this.vz), grounded: this.grounded && !this.swimDepth, swinging: this.swinging, riding: !!this.ride, wheels: this.ridingTwoWheeler ? kindOf(this.rideModel) : null, shots: this.shots };
   }
 
   /** What other players need to draw us: facing, speeds and the flags the pose depends on. ride: a RideCode (src/net/protocol.ts). */
@@ -1733,6 +1733,16 @@ export class Walker implements System {
     const p = this.body.position, hit = this.solids.pick(new Ray(new Vector3(p.x, this.feetY() + 0.4, p.z), new Vector3(0, -1, 0), 1.2), this.solid);
     const n = hit?.hit ? hitNormal(hit) : null;
     return n && n.y > 0.3 ? { x: n.x, y: n.y, z: n.z } : { x: 0, y: 1, z: 0 };
+  }
+
+  /** The color of the porch, deck, roof or field under the feet, or null on the ground itself. A surface with no colors of its own is a plain grey. */
+  builtUnder(): readonly [number, number, number] | null {
+    const p = this.body.position, hit = this.solids.pick(new Ray(new Vector3(p.x, this.feetY() + 0.4, p.z), new Vector3(0, -1, 0), 1.2), this.solid), mesh = hit?.pickedMesh;
+    if (!hit?.hit || !mesh || mesh.name.endsWith("terrain")) return null;
+    const colors = mesh.getVertexBuffer(VertexBuffer.ColorKind)?.getData(), at = (mesh.getIndices()?.[hit.faceId * 3] ?? 0) * 4; // raw: Babylon would unpack the whole mesh to read one
+    if (!(Array.isArray(colors) || colors instanceof Float32Array || colors instanceof Uint8Array)) return [0.6, 0.6, 0.6];
+    const k = colors instanceof Uint8Array ? 1 / 255 : 1;
+    return [colors[at]! * k, colors[at + 1]! * k, colors[at + 2]! * k];
   }
 
   /** True when the ground under the feet is flat enough to roll on. */
