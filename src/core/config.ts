@@ -2753,14 +2753,13 @@ export const CONFIG = {
     // Speed field of view: wider with speed, the camera easing in a little as it widens (a gentle dolly zoom). See src/player/speedFov.ts.
     // Sprint (8.25 m/s) adds about 7 degrees, a bike about 10, a car at full speed about 22. squirrelMul: a squirrel's run counts this many times over.
     speedFov: { startSpeed: 3, scale: 14, maxDeg: 24, maxTotalDeg: 100, dolly: 0.4, sampleTau: 0.12, riseSec: 0.45, fallSec: 0.8, teleportSpeed: 150, verticalShare: 0.5, squirrelMul: 1.5, firstPersonGain: 0.6 },
-    // Swing and dive camera (src/player/speedFov.ts): extra FOV by state, release kick, subtle roll toward the anchor, pull back, look-ahead and speed lines.
+    // Swing and dive camera (src/player/speedFov.ts): extra FOV by state, release kick, subtle roll toward the anchor, pull back and look-ahead.
     swingCam: {
       swingMaxDeg: 18, swingStartSpeed: 10, swingFullSpeed: 40,
       sprintMaxDeg: 14, // on foot with Shift held: the view widens to this many extra degrees as speed climbs from a run to a full sprint
       diveMaxDeg: 22, diveStartSpeed: 12, diveFullSpeed: 45,
       releaseKickDeg: 6, releaseSec: 0.4,
       rollMaxDeg: 4, rollRate: 8, pullBackM: 1.4, lookAheadM: 0.7, lookAheadRate: 6, diveLiftM: 0.45,
-      speedLinesStart: 28, speedLinesFull: 45, speedLinesAlpha: 0.35,
     } },
   time: { dayLengthMinutes: 24, startHour: 10.5, zone: "America/Chicago" }, // the world's time is the real time in zone; dayLengthMinutes and startHour now only drive the weather schedule and the old shared clock
   // Budgets from CLAUDE.md, drawn as bars on the F3 overlay.

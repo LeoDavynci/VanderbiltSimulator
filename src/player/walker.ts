@@ -106,7 +106,7 @@ export class Walker implements System {
   private landAt = -Infinity;
   /** The last landing, for the dust: n counts them. */
   readonly landing = { n: 0, x: 0, y: 0, z: 0, speed: 0 };
-  /** Settings: no camera dip, roll, kick or speed lines. */
+  /** Settings: no camera dip, roll or kick. */
   reduceMotion = false;
   meteorRumble = 0;
   get meteorRig() { return { head: this.avatar.bones.head[0]!, hand: this.avatar.rightHand, skin: this.avatar.skinTone }; }

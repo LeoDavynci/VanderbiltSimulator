@@ -122,10 +122,3 @@ export function swingPullBack(swinging: boolean, speed: number): number {
   const S = CONFIG.camera.swingCam;
   return S.pullBackM * smooth01((speed - S.swingStartSpeed) / (S.swingFullSpeed - S.swingStartSpeed));
 }
-
-/** 0..1 intensity of edge speed lines above the speed threshold, 0 when reduceMotion or post-processing is off. */
-export function speedLinesStrength(speed: number, reduceMotion: boolean, postOn: boolean): number {
-  if (reduceMotion || !postOn) return 0;
-  const S = CONFIG.camera.swingCam;
-  return S.speedLinesAlpha * smooth01((speed - S.speedLinesStart) / (S.speedLinesFull - S.speedLinesStart));
-}

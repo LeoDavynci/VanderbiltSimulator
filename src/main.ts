@@ -16,7 +16,6 @@ import { LOAD_TASKS, type LoadTaskId, type LoadTaskState } from "./core/loadTask
 import { Game } from "./core/game";
 import { Input } from "./core/input";
 import { Walker } from "./player/walker";
-import { speedLinesStrength } from "./player/speedFov";
 import { cameraYaw, chunkAvailable } from "./ui/mapMath";
 import { Unstick } from "./systems/unstick";
 import { SafeGround } from "./systems/safeGround";
@@ -647,10 +646,7 @@ if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "clou
 // Pipeline needs the camera, so it comes after the walker. Other cameras (drone) attach themselves.
 const post = new PostProcess(scene, walker.camera);
 if (import.meta.env.DEV) Object.assign(window, { postFx: (on?: boolean) => post.setEnabled(on ?? !post.enabled) });
-game.add({ update: (dt) => {
-  post.setNight(walker.indoors ? 0 : nightAmount(skyState(time.hour).elevationDeg));
-  post.setSpeedLines(speedLinesStrength(walker.motion.speed, walker.reduceMotion, post.enabled), dt);
-} }); // bloom and exposure rise after dark, speed lines appear above 28 m/s
+game.add({ update: () => post.setNight(walker.indoors ? 0 : nightAmount(skyState(time.hour).elevationDeg)) }); // bloom and exposure rise after dark
 game.events.on("indoorsChanged", ({ indoors, room }) => {
   lighting.setIndoors(indoors);
   multiplayerRoom = room ?? CONFIG.net.lobby;
