@@ -73,7 +73,7 @@ export interface WorldMapHost {
 
 const LEGEND: readonly (readonly [string, string])[] = [
   ["arrow", "You"], ["dot", "Other player"], ["pin", "Waypoint"], ["route", "Route"], ["diamond", "Discovered"], ["unknown", "Not discovered"], ["reticle", "Selected place"],
-  ["park", "Park"], ["building", "Building"], ["road", "Road"], ["play", "Play area"], ["locked", "Not playable yet"],
+  ["park", "Park"], ["building", "Building"], ["interior", "Enterable"], ["road", "Road"], ["play", "Play area"], ["locked", "Not playable yet"],
 ];
 
 const hint = (parent: HTMLElement, keys: string, text: string): void => { const h = el("span", "u-map-hint", "", parent); el("kbd", "", keys, h); h.append(text); };
@@ -109,7 +109,11 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const key = el("div", "u-map-key u-panel", "", panels);
   el("div", "u-lbl u-map-title", destination.id === "campus" ? "Lower Broadway" : "Campus map", key);
   const legend = el("div", "u-map-legend", "", key);
-  for (const [cls, label] of LEGEND) { const it = el("span", "u-lg", "", legend); el("i", `u-lg-i ${cls}`, "", it); it.append(label); }
+  for (const [cls, label] of LEGEND) {
+    const it = el("span", "u-lg", "", legend); const icon = el("i", `u-lg-i ${cls}`, "", it);
+    if (cls === "interior") { icon.style.background = NIGHT.interior; icon.style.border = `2px solid ${NIGHT.interiorEdge}`; }
+    it.append(label);
+  }
   for (const [color, label] of [[CONFIG.race.color, "Speed run"], [CONFIG.quest.color, "Quest"], [U.shuttleColor, "Shuttle stop"], [U.sportColors.fieldGoal, "Field goals"], [U.sportColors.discGolf, "Disc golf"], [U.sportColors.basketball, "Basketball"], [U.sportColors.dash, "Track dash"], [U.sportColors.volleyball, "Volleyball"], [U.sportColors.frisbee, "Frisbee catch"], [U.sportColors.spikeball, "Spikeball"], [U.sportColors.karts, "Go karts"]] as const) {
     const it = el("span", "u-lg", "", legend); const dot = el("i", "u-lg-i ring", "", it); dot.style.borderColor = color; if (label === "Quest") dot.style.borderRadius = "0"; it.append(label);
   }
@@ -546,7 +550,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     if (noteT > 0 && (noteT -= dt) <= 0) note.textContent = "";
     // overlay text
     const label = lock ? titleOf(lock) : "", p = host.pose();
-    const sub = host.plan ? "" : `${formatDistance(Math.hypot(tx - p.x, tz - p.z))} from you`;
+    const sub = host.plan ? "" : `${lock && data.interiors.has(lock.id) ? "Enterable · " : ""}${formatDistance(Math.hypot(tx - p.x, tz - p.z))} from you`;
     if (label + sub !== prevText) { prevText = label + sub; placeName.textContent = label.toUpperCase(); placeSub.textContent = sub; place.classList.toggle("on", !!lock); }
     const pick = host.plan?.pick() ?? null;
     if (host.plan) foot.hidden = !pick; // nothing to show in the corner unless a building is being picked

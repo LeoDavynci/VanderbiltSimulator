@@ -100,6 +100,9 @@ const planSource = (plan: InteriorPlan): InteriorSource => ({
   entranceNames: plan.entranceNames,
 });
 for (const plan of INTERIOR_PLANS) INTERIORS[plan.buildingId] = planSource(plan);
+// Snapshot the playable buildings before any temporary editor previews register plans.
+export const interiorBuildingIds: ReadonlySet<string> = new Set(Object.keys(INTERIORS).filter(id => id !== CONFIG.kartRace.buildingId));
+
 const allowsEntrance = (source: InteriorSource | undefined, door: BuildingEntrance): boolean =>
   !!source && (!source.entranceNames || source.entranceNames.includes(door.name ?? ""));
 type Position = Pick<BuildingEntrance, "x" | "y" | "z">;

@@ -27,7 +27,7 @@ import { campusStops, Shuttle } from "./systems/shuttle";
 import { downtown } from "../shared/broadway/frame";
 import { onRamp } from "../shared/broadway/street";
 import { SafeGround } from "./systems/safeGround";
-import { BuildingAccess } from "./systems/buildingAccess";
+import { BuildingAccess, interiorBuildingIds } from "./systems/buildingAccess";
 import { RACE_COUNT, raceSpots } from "./net/race";
 import { KartRace } from "./systems/kartRace";
 import { RideHail } from "./systems/rideHail";
@@ -824,7 +824,7 @@ async function prepareWorld(): Promise<void> {
     startupAsset("trees", () => loadTrees(scene, heightAt, tierCfg.lodMul, colliders, tierCfg.shadows, tierCfg.simpleFoliage)),
     mobile ? skipTask("grass") : startupAsset("grass", async () => loadGrass(scene, terrain?.meshHeightAt, paths?.grassClearance, () => !startupComplete)),
     mobile ? skipTask("ambient") : startupAsset("ambient", () => loadAmbientLife(scene, groundAt, () => walker.body.position, () => time.hour)),
-    !terrain ? skipTask("map") : startupAsset("map", () => MapData.load(terrain.available)),
+    !terrain ? skipTask("map") : startupAsset("map", () => MapData.load(terrain.available, interiorBuildingIds)),
     mobile ? Promise.resolve(null) : loadGoldenSquirrels(scene, game.events, save, groundAt, () => walker.body.position),
   ]);
 

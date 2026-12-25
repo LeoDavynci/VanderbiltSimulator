@@ -41,9 +41,9 @@ const WELL_KNOWN = new Map<string, string>([
 ]);
 
 /** Colors of the vector map. The HUD minimap uses WARM; the full map uses NIGHT, a dark GTA style where the game shows through around the land. */
-export interface MapTheme { land: string; lawn: string; plaza: string; sidewalk: string; roadEdge: string; road: string; building: string; buildingEdge: string; text: string; halo: string }
-export const WARM: MapTheme = { land: "#d2ba82", lawn: "#9db463", plaza: "#e9dbb2", sidewalk: "#f1e7c8", roadEdge: "#a39f94", road: "#ece6d4", building: "#f2e5bf", buildingEdge: "#b09c66", text: "#3b3a36", halo: "rgba(255,248,225,0.9)" };
-export const NIGHT: MapTheme = { land: "#23262b", lawn: "#2d3b2c", plaza: "#2c2f35", sidewalk: "#33373d", roadEdge: "#55595f", road: "#a4a7ad", building: "#4a4e56", buildingEdge: "#80858e", text: "#f2f2ee", halo: "rgba(14,16,20,0.9)" };
+export interface MapTheme { land: string; lawn: string; plaza: string; sidewalk: string; roadEdge: string; road: string; building: string; buildingEdge: string; interior: string; interiorEdge: string; text: string; halo: string }
+export const WARM: MapTheme = { land: "#d2ba82", lawn: "#9db463", plaza: "#e9dbb2", sidewalk: "#f1e7c8", roadEdge: "#a39f94", road: "#ece6d4", building: "#f2e5bf", buildingEdge: "#b09c66", interior: "#68cebf", interiorEdge: "#145e5a", text: "#3b3a36", halo: "rgba(255,248,225,0.9)" };
+export const NIGHT: MapTheme = { land: "#23262b", lawn: "#2d3b2c", plaza: "#2c2f35", sidewalk: "#33373d", roadEdge: "#55595f", road: "#a4a7ad", building: "#4a4e56", buildingEdge: "#80858e", interior: "#176763", interiorEdge: "#70eddb", text: "#f2f2ee", halo: "rgba(14,16,20,0.9)" };
 
 // Playing fields OSM maps as pitches (paved plaza in paths.json) that are really grass or turf: drawn green.
 const GREEN_PITCHES = new Set([
@@ -99,7 +99,7 @@ export class MapData {
   private readonly pathBoxes: Box[];
   private readonly buildingBoxes: Box[];
 
-  constructor(readonly bounds: Bounds, private readonly buildings: readonly BuildingJson[], private readonly paths: readonly PathJson[]) {
+  constructor(readonly bounds: Bounds, private readonly buildings: readonly BuildingJson[], private readonly paths: readonly PathJson[], readonly interiors: ReadonlySet<string>) {
     const { minX, maxX, minZ, maxZ } = bounds, s = this.pxPerM;
     this.canvas.width = Math.max(1, Math.round((maxX - minX) * s));
     this.canvas.height = Math.max(1, Math.round((maxZ - minZ) * s));
@@ -143,8 +143,18 @@ export class MapData {
     stroke("sidewalk", t.sidewalk, 1, 0.8);
     stroke("road", t.roadEdge, 1.5, 1.4);
     stroke("road", t.road, 0.9, 0.8);
-    g.fillStyle = t.building; g.strokeStyle = t.buildingEdge; g.lineWidth = 0.8;
-    this.buildings.forEach((b, i) => { if (seen(this.buildingBoxes[i]!)) { g.beginPath(); trace(b.footprint, true); g.fill(); g.stroke(); } });
+    let highlighted: boolean | undefined;
+    this.buildings.forEach((b, i) => {
+      if (!seen(this.buildingBoxes[i]!)) return;
+      const inside = this.interiors.has(b.id);
+      if (inside !== highlighted) {
+        g.fillStyle = inside ? t.interior : t.building;
+        g.strokeStyle = inside ? t.interiorEdge : t.buildingEdge;
+        g.lineWidth = inside ? 1.6 : 0.8;
+        highlighted = inside;
+      }
+      g.beginPath(); trace(b.footprint, true); g.fill(); g.stroke();
+    });
   }
 
   /** Name of the building at or near (x, z), or null out in the open. */
@@ -176,13 +186,13 @@ export class MapData {
   }
 
   /** One map per district: campus, then Lower Broadway. Each covers its own ground, so neither shows the empty miles between them. */
-  static async load(available: ReadonlySet<string>): Promise<DistrictMap[] | null> {
+  static async load(available: ReadonlySet<string>, interiors: ReadonlySet<string>): Promise<DistrictMap[] | null> {
     try {
       if (available.size === 0) return null;
       const [b, p] = await Promise.all([worldJson<BuildingJson[]>("buildings.json"), worldJson<PathJson[]>("paths.json")]);
       return [false, true].flatMap((far) => {
         const chunks = new Set([...available].filter((k) => downtown((Number(k.split(",")[0]) + 0.5) * CHUNK_SIZE) === far));
-        return chunks.size ? [{ far, available: chunks, data: new MapData(boundsOfChunks(chunks), b.filter((q) => downtown(q.footprint[0]![0]) === far), p.filter((q) => downtown(q.points[0]![0]) === far)) }] : [];
+        return chunks.size ? [{ far, available: chunks, data: new MapData(boundsOfChunks(chunks), b.filter((q) => downtown(q.footprint[0]![0]) === far), p.filter((q) => downtown(q.points[0]![0]) === far), interiors) }] : [];
       });
     } catch { return null; }
   }
