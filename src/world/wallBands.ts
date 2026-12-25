@@ -10,7 +10,8 @@ const B = CONFIG.massing.wallBands;
 export function addWallBands(roofs: MeshData, grid: number, bands: readonly WallBand[], baseY: number): void {
   const detail = detailOf(roofs), glass = roofs.glass ??= emptyMesh();
   for (const band of bands) {
-    const tint = B.glass[band.glass], frame = B.frame[band.frame];
+    const frame = B.frame[band.frame], { calm, glass: tint } = band;
+    const glassUV = calm ? (): [number, number] => [-calm, 0] : undefined;
     const last = band.closed ? band.path.length : band.path.length - 1;
     for (let i = 0; i < last; i++) {
       const [u0, w0] = band.path[i]!, [u1, w1] = band.path[(i + 1) % band.path.length]!;
@@ -23,7 +24,7 @@ export function addWallBands(roofs: MeshData, grid: number, bands: readonly Wall
         return [x, baseY + y, z];
       };
       const pane = (mesh: MeshData, a: number, b: number, low: number, high: number, out: number, color: readonly number[]): void =>
-        face(mesh, [at(a, low, out), at(b, low, out), at(b, high, out), at(a, high, out)], [nx, 0, nz], color);
+        face(mesh, [at(a, low, out), at(b, low, out), at(b, high, out), at(a, high, out)], [nx, 0, nz], color, mesh === glass ? glassUV : undefined);
       const count = band.bays ? Math.floor((len + B.minRun) / band.bays.every) : 1;
       const every = band.bays ? len / Math.max(1, count) : len;
       const width = band.bays ? Math.min(band.bays.width, every - 0.2) : len;
@@ -33,8 +34,11 @@ export function addWallBands(roofs: MeshData, grid: number, bands: readonly Wall
         for (const [a, b] of runs) {
           const top = y + band.h, m = B.mullion / 2, r = B.rail / 2;
           pane(detail, a, b, y, top, B.proud, B.back);
-          pane(glass, a, b, y, top, B.proud * 2, tint);
           const lights = Math.max(1, Math.round((b - a) / band.pitch));
+          if (Array.isArray(tint)) {
+            const step = (b - a) / lights;
+            for (let k = 0; k < lights; k++) pane(glass, a + k * step, a + (k + 1) * step, y, top, B.proud * 2, B.glass[tint[k % tint.length]!]);
+          } else pane(glass, a, b, y, top, B.proud * 2, B.glass[tint]);
           if (band.panels) for (let k = 0; k < lights; k += band.panels) {
             const from = a + (b - a) * k / lights;
             pane(detail, from, from + (b - a) / lights, y, top, B.proud * 2.4, band.accents ? B.accents[(row + k) % B.accents.length]! : B.panel);
