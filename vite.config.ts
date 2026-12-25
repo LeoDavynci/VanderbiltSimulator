@@ -56,7 +56,11 @@ export default defineConfig(({ command, mode }) => ({
   build: {
     target: "es2022",
     chunkSizeWarningLimit: 4000,
-    rolldownOptions: { input: { main: "index.html", buildings: "buildings/index.html", contribute: "contribute/index.html" } },
+    rolldownOptions: {
+      input: { main: "index.html", buildings: "buildings/index.html", contribute: "contribute/index.html" },
+      // Babylon loads each shader as its own file, and every file is a billed CDN request.
+      output: { codeSplitting: { groups: [{ name: "shaders", test: /@babylonjs[\\/]core[\\/]Shaders[\\/]/ }] } },
+    },
   },
   test: { include: ["tests/unit/**/*.test.ts"], testTimeout: 60_000 },
 }));
