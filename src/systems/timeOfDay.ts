@@ -13,6 +13,8 @@ export class TimeOfDay implements System {
   offset = 0;
   /** The time shown, 0..24. Assigning it from outside (a screenshot script) sets the offset to match. */
   hour: number;
+  /** The hour only the sky and its light show, while something plays with them (systems/auraFarm.ts). */
+  skyOverride: number | null = null;
   private shown: number;
   private real: CampusTime;
   private sec = -1;
@@ -22,6 +24,7 @@ export class TimeOfDay implements System {
     this.hour = this.shown = this.real.hour;
   }
 
+  get skyHour(): number { return this.skyOverride ?? this.hour; }
   /** The real Nashville hour, without the offset. */
   get realHour(): number { return this.real.hour; }
   /** The real date in Nashville (today's weekday is the one My NPC follows). */

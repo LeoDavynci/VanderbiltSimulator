@@ -2110,6 +2110,7 @@ export const CONFIG = {
       previewSec: 2.5, previewLine: "Hey, good to see you! How was class?", // the character screen's smile and talk buttons
       nearbyM: 8, blinkEvery: 3.4, blinkSec: 0.16, browLift: 0.012, browTilt: 0.55, gaze: 0.004, widen: 0.45, upperLift: 0.003, jawDrop: 0.013, smileAngle: 0.75, expressBold: 0.7,
       jawFront: 0.06, jawBand: 0.035, // a big character's chin: skin in front of jawFront follows the jaw, fully from jawBand below the mouth
+      tongueSwing: 0.6, tongueSize: 0.78, // rad the tongue swings to each side, and its scale
       shapes: { mid: [0.6, 0], wide: [0.45, 0.8], round: [0.75, -0.8] } as const, // [open, wide]
       moods: {
         neutral: {},
@@ -2960,11 +2961,14 @@ export const CONFIG = {
   emotes: {
     key: "KeyG", deadZonePx: 18, cursorLimitPx: 110, easeSec: 0.22, releaseSec: 0.22,
     wheel: { inner: 78, outer: 160, margin: 6, gap: 0.035 }, // ring radii in the drawing's own units; the middle stays see-through
-    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5, feedToss: 1.3, feedHand: 18, kick: 1.1 }, // feedHand is cut short when the squirrel is done
+    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5, feedToss: 1.3, feedHand: 18, kick: 1.1, scuba: 5, tongue: 3.8, aura: Infinity }, // feedHand is cut short when the squirrel is done, aura holds until the player moves
     // Radians, meters and seconds; rates are radians per second. palm: forearm turn that sets which way the palm faces.
     wave: { arm: 2.5, elbow: 0.6, out: 0.3, swing: 0.22, rate: 11, shrug: 0.3, palm: -1.5, flick: 0.45, lag: 1, lookIn: 0.15 },
     // arm, elbow, out, turn bring the palms together in front of the chest; open turns the arms back out between claps.
     clap: { arm: 0.8, elbow: 0.9, out: 0.2, turn: -0.55, open: 0.4, rate: 15, uneven: 0.6, unevenRate: 3.1 },
+    // A sidelong grin until outAt, then the face opens up and the tongue wags side to side while the eyes roll up from rollAt.
+    // The head shakes slower than the tongue: the body's easing would swallow anything as quick.
+    tongue: { outAt: 0.6, outSec: 0.18, rate: 42, rollAt: 1.1, rollSec: 0.5, glance: 0.8, lean: 0.2, neck: -0.15, shrug: 0.2, shake: 0.45, shakeRate: 17, mouth: 1, wide: 0.4, eyes: -0.35, brows: [0, 1] as const, scowl: -0.7 },
     cheer: { loadSec: 0.22, riseSec: 0.28, drop: 0.09, knee: 0.35, lean: 0.14, arm: 2.75, swing: 0.3, elbow: 0.35, out: 0.3, rate: 9, stagger: 1.8, shrug: 0.3, chest: -0.15, mouth: 0.8 },
     dance: { rate: 7, lag: 0.7, arm: 1.1, swing: 0.8, elbow: 1.2, out: 0.35, twist: 0.3, flick: 0.5, hip: 0.08, drop: 0.05, tap: 0.25, knee: 0.35, toe: 0.5, look: 0.3 },
     point: { lookSec: 0.3, rigSec: 0.3, arm: 1.55, elbow: 0.05, neck: 0.25, chest: -0.25, lean: 0.06, shrug: 0.15, rate: 7, jab: 0.12 },
@@ -2973,6 +2977,13 @@ export const CONFIG = {
       belly: { arm: 0.35, elbow: 1.55, turn: -0.75, out: 0.14 }, arm: 0.2, elbow: 0.5, headBack: -0.25, bounce: 0.03, knee: 0.12, eyes: 0.85, mouth: 0.6 },
     crawl: { rate: 5, step: 0.18, lift: 0.35, pitch: 1.35, drop: -0.42, shiftZ: -0.15, knee: 1.65, elbow: 0.42, palm: -1.55, wrist: -1.2, nod: -0.35, lookAt: 6.2, lookSec: 0.6, lookUp: -0.45 },
     sixSeven: { rate: 9, lag: 0.9, arm: 0.35, swing: 0.2, elbow: 1.45, bend: 0.4, out: 0.2, palm: 1.45, flick: 0.35, shrug: 0.18, head: 0.2 },
+    // One loop is four beats: the hips cross low over wide feet, then settle on one side while the other foot steps in and back out.
+    scuba: { loopSec: 44 / 30, startAt: 0.45, settleSec: 0.35, // startAt: how far into the loop it starts, so both feet are out before the first low beat
+      hip: 0.17, roll: 0.26, drop: 0.14, dip: 0.03, bob: 0.035, // roll: the trunk leans back over the feet, so the head stays put
+      wide: 0.29, narrow: 0.01, lift: 0.05, toe: 0.35, in: [0.04, 0.46] as const, inSec: 0.1, outSec: 0.16, // meters from the middle to each ankle; when a foot is in, in loops
+      stepSec: 0.16, feet: [[0.51, 4.7], [0.24, 4.6]] as const, // when the left and right foot leave the standing pose and are back in it
+      nose: { arm: 0.96, out: 1.46, turn: -1.2, elbow: 2.24, palm: 1.6, wrist: -0.3, shrug: 0.37 }, rollOut: -0.06, rollShrug: 0.08, // the hand over nose and mouth; roll*: what keeps it there as the trunk leans
+      fan: { arm: 1.37, out: 0.81, turn: -0.5, elbow: 1.7, palm: 1, wrist: 0.35 }, waves: 9, wave: 0.45, waveTurn: 0.12, wavePalm: 0.3 }, // the other hand waves nine times a loop
     // Place kick, keyed by time: thigh and knee of the kicking (right) and planted leg, arms, elbows and trunk. The foot meets the ball at contactSec.
     kick: { contactSec: 0.4, armOut: 0.45, toe: -0.5, keys: {
       t: [0, 0.14, 0.27, 0.4, 0.5, 0.62, 0.82, 1.1],
@@ -2981,9 +2992,27 @@ export const CONFIG = {
       armL: [0, 0.6, 1.15, 0.7, 0.1, -0.3, -0.1, 0], armR: [0, -0.2, -0.6, -0.3, 0.5, 0.8, 0.3, 0],
       lean: [0.05, 0, -0.12, 0.05, 0.16, 0.12, 0.05, 0], twist: [0, 0.15, 0.35, 0, -0.3, -0.35, -0.1, 0],
     } },
+    // Arms crossed, then the cape bursts out at capeAt. The sky, moon and camera around it are CONFIG.auraFarm.
+    aura: { crossSec: 0.5, capeAt: 0.95, burstSec: 0.3, breath: 0.02, breathRate: 1.6, stance: 0.1, drop: -0.004, chest: -0.08, chin: 0.12,
+      left: { arm: 0.23, elbow: 1.45, turn: -1.2, out: 0.31, wrist: 0.75 }, right: { arm: 0.31, elbow: 1.58, turn: -1.19, out: 0.51, wrist: 0.8 },
+      // Meters in the space of the chest joint, x to their right. length and angle (radians from straight down, out to their left) run from the right edge of the cloth to the left.
+      cape: { color: [0.97, 0.95, 0.92] as const, light: [0.6, 0.35, 0.72] as const, shade: 0.62, cols: 44, rows: 20, shoulder: 0.23, collarY: 0.4, dropY: 0.06, back: -0.19, bag: -0.17, front: 0.05,
+        length: [1.08, 1.75] as const, angle: [-0.14, 1.36] as const, lift: 0.55, folds: 7, foldDepth: 0.055, ripple: 0.11, rippleRate: 7, flap: 0.09, flapRate: 2.3 } },
     feedToss: { backSec: 0.35, swingAt: 0.4, swingSec: 0.25, back: -0.7, through: 1.6, elbow: 0.25, lean: 0.12, nod: 0.15 },
     // On the right knee, left foot ahead: hips lowered by drop, then thigh and knee angles that put both feet on the ground.
     feedHand: { downSec: 0.6, drop: -0.42, legL: 1.36, kneeL: 2.06, legR: 0.52, kneeR: 2.3, lean: 0.5, arm: 0.88, elbow: 0.12, palm: 1.45, rest: { arm: 0, elbow: 1.6 }, nod: 0.25, sway: 0.02, swayRate: 1.7 },
+  },
+  // What surrounds the aura farm emote for the one doing it (systems/auraFarm.ts). Meters, seconds and hours of the day.
+  // The camera swings to face the player from the front, starts at closeM and pulls back to holdM, camUp over the feet, or as near as leastM so the
+  // head clears the skyline; the mouse orbits it. With less than frontM of room in front it starts from the nearest of `bearings` directions that has it.
+  // skylineDeg: the elevations tried behind the player, treeSideM the half width of a crown.
+  auraFarm: {
+    swingSec: 0.7, backSec: 0.45, jumpM: 3, closeM: 4, holdM: 13, leastM: 4.5, frontM: 3, pullAt: 1.2, pullSec: 2, chestM: 1.2, headM: 1.55, camUp: 0.5, gapM: 0.4, fovDeg: 55, tiltUp: 0.1, lowM: 0.2, // lowM: the least height over the feet, so zooming out or looking up never runs into the ground
+    bearings: 16, skylineDeg: [2, 5, 8, 11, 14, 18, 24, 32], skylineM: 220, treeSideM: 5,
+    // It starts at `at`: plain daylight goes by in rushSec, then the hours from sunset to night in sec. Night is from `to` until dawn. step: hours.
+    sky: { at: 1, from: 17.9, to: 21.4, dawn: 4.25, rushSec: 0.4, sec: 3, step: 0.05, backSec: 1.5 },
+    moon: { radiusM: 1.5, maxDeg: 16, riseFrom: 0.2, riseSec: 1.3, overHead: 0.5, overSkyline: 0.35, color: [0.86, 0.87, 0.84] as const }, // overHead and overSkyline are shares of its radius. radiusM: its size measured at the player. riseFrom: share of the way to night
+    music: { at: 0.45, gain: 0.7, inSec: 0.15, outSec: 0.6 },
   },
   furniture: { reach: 1.15, aimWeight: 0.6, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.46, crowdBenchHeight: 0.46, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
   // Laptops on tables. share: of the seats at a table that have one. inset: from the edge of a round table to its middle. base and lid are

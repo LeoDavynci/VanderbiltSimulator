@@ -12,7 +12,7 @@ it("reuses the shadow map while the camera turns and redraws it after a walk or 
   scene.activeCamera = camera;
   let now = 1000;
   vi.spyOn(performance, "now").mockImplementation(() => now);
-  const time = { hour: 11 };
+  const time = { skyHour: 11 };
   const lighting = new Lighting(scene, time as TimeOfDay, () => camera.position, () => 0);
   const redraws = vi.spyOn(lighting.sun.getShadowGenerator()!.getShadowMap()!, "resetRefreshCounter");
   const step = (sec: number): number => {
@@ -27,13 +27,13 @@ it("reuses the shadow map while the camera turns and redraws it after a walk or 
   camera.rotation.y = Math.PI;
   expect(step(0.5)).toBe(0);
   const direction = lighting.sun.direction.clone();
-  time.hour += 0.01; // under one step: the light must stay where its map was drawn
+  time.skyHour += 0.01; // under one step: the light must stay where its map was drawn
   expect(step(0.5)).toBe(0);
   expect(lighting.sun.direction.equals(direction)).toBe(true);
   camera.position.x = CONFIG.shadowFx.recenterM + 1;
   expect(step(0.5)).toBe(1);
   expect(step(1)).toBe(1); // settles
-  time.hour += 1;
+  time.skyHour += 1;
   step(0.5); // the new hour is applied, then drawn
   expect(lighting.sun.direction.equals(direction)).toBe(false);
   scene.getEngine().dispose();
@@ -41,7 +41,7 @@ it("reuses the shadow map while the camera turns and redraws it after a walk or 
 
 it("tracks only the local avatar and current ride when casters change", () => {
   const scene = new Scene(new NullEngine());
-  const lighting = new Lighting(scene, { hour: 11 } as TimeOfDay, () => Vector3.Zero(), () => 0);
+  const lighting = new Lighting(scene, { skyHour: 11 } as TimeOfDay, () => Vector3.Zero(), () => 0);
   const list = lighting.sun.getShadowGenerator()!.getShadowMap()!.renderList!;
   const avatar = [new Mesh("avatarBodyMesh", scene)], other = new Mesh("avatarBodyMesh", scene);
   const ride = new TransformNode("bike", scene), frame = new Mesh("frame", scene);

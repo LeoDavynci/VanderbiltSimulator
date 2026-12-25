@@ -68,6 +68,7 @@ import { nightAmount } from "./world/nightMath";
 import { skyState } from "./world/sky";
 import { graphicsStyle, Quality, resolveTier, tierSettings } from "./systems/quality";
 import { defaultRenderDistance } from "./systems/qualityMath";
+import { AuraFarm } from "./systems/auraFarm";
 import { AmbientAudio } from "./systems/ambientAudio";
 import { PlayerAudio } from "./systems/playerAudio";
 import { SurfaceMap } from "./systems/playerAudioMath";
@@ -707,8 +708,9 @@ const style = hyper ? "hyper" : graphicsStyle(tier, save.settings.style), realis
 scene.metadata = { ...(scene.metadata as Record<string, unknown> | null), realistic, hyper, maxAnisotropy: realistic ? Math.min(CONFIG.realism.textures.anisotropy, game.engine.getCaps().maxAnisotropy) : tierCfg.anisotropy, propRefillMul: tierCfg.propRefillMul, textureScale: tierCfg.textureScale, gpuOnly: tierCfg.gpuOnly, lite: tierCfg.lite };
 const defaultRenderDist = defaultRenderDistance(tier);
 const lighting = game.add(new Lighting(scene, time, () => walker.body.position, (x, z) => groundAt(x, z), tierCfg.shadowMapMul, tierCfg.shadows, tierCfg.simpleClouds, tierCfg.brightness, shadowCascadeConfig(tier, style)));
+if (!mobile) game.add(new AuraFarm(game.events, save.settings.volume * mixLevel(save.settings.mix, "crowd"), walker, time, lighting.dome)); // the emote wheel is desktop only
 const weather = game.add(new Weather(scene, lighting, tierCfg.weatherMul));
-if (hyperState) game.add(new HyperLight(scene, hyperState, lighting.dome, () => ({ hour: time.hour, wet: weather.wetness, rain: weather.rainAmount, overcast: lighting.overcast, snow: weather.groundSnowCover, night: nightAmount(skyState(time.hour).elevationDeg), indoors: walker.indoors, ground: groundAt })));
+if (hyperState) game.add(new HyperLight(scene, hyperState, lighting.dome, () => ({ hour: time.skyHour, wet: weather.wetness, rain: weather.rainAmount, overcast: lighting.overcast, snow: weather.groundSnowCover, night: nightAmount(skyState(time.skyHour).elevationDeg), indoors: walker.indoors, ground: groundAt })));
 walker.snowCover = () => weather.groundSnowCover; // snow on the ground makes the car slide more
 if (import.meta.env.DEV) Object.assign(window, { setWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow" | null) => weather.setWeather(k), snapWeather: (k: "clear" | "cloudy" | "rain" | "fog" | "snow") => weather.snapWeather(k) });
 // Pipeline needs the camera, so it comes after the walker. Other cameras (drone) attach themselves.

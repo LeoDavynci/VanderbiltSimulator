@@ -12,7 +12,8 @@ import { disguiseParts, disguiseScale, type Disguise } from "./disguise";
 import { MR_C_COLORS } from "./mrCShape";
 import { skinBody, type SkinGroup, type SkinRamp } from "./avatarSkin";
 import { FINGER_JOINTS, FINGERS, PALM, type Finger } from "./hand";
-import { faceRig, MOUTH_COLOR, MOUTH_GEO, TONGUE_COLOR, TONGUE_GEO, type FaceRig } from "./avatarFace";
+import { Cape } from "./cape";
+import { faceRig, MOUTH_COLOR, MOUTH_GEO, TONGUE_COLOR, TONGUE_GEO, TONGUE_GROOVE_GEO, TONGUE_OUT_COLOR, TONGUE_OUT_GEO, type FaceRig } from "./avatarFace";
 import { FACE_REST, FaceState, type FacePose } from "./facePose";
 import { realPeople } from "./realBody";
 import { realJoints, realRig, type RealJoints } from "./realAvatar";
@@ -100,7 +101,8 @@ let faces = 0; // each face gets its own blink timing
 export class Avatar {
   readonly skinTone: RGB;
   readonly root: TransformNode; // at the feet, rotation.y is the facing
-  readonly meshes: Mesh[];
+  meshes: readonly Mesh[] = []; // a new array when a mesh joins, so the shadows notice
+  private cape: Cape | null = null;
   /** Joint nodes per bone: one for torso and head, left then right for limbs and feet. */
   readonly bones: Readonly<Record<Bone, readonly TransformNode[]>>;
   private body: TransformNode;
@@ -126,6 +128,7 @@ export class Avatar {
   readonly face = new FaceState(++faces);
   private faceRig: FaceRig | null = null;
   private faceMoved = false;
+  private tongue?: Mesh; // built the first time it is stuck out
   /** Set while a scene performance (actorCue.ts) has this character: lays its pose over the owner's, who should not walk them off. */
   acting: ((pose: AvatarPose) => AvatarPose) | null = null;
   private shown: AvatarPose = REST;
@@ -172,7 +175,6 @@ export class Avatar {
     this.bones = { torso: [this.torso], head: [this.head], upperArm: this.arms, forearm: this.elbows, thigh: this.legs, shin: this.knees, foot: this.feet };
     this.glider = node("avatarGlider", this.torso, 0, 0.95); // a wing held overhead, shown only while gliding
     this.glider.setEnabled(false);
-    this.meshes = [];
     if (!withMeshes) return;
     if (withMeshes === "crowd") { if (realPeople() && isHyper(scene)) { this.real = realJoints(scene, this.root, this.realNodes(), look); this.toes = this.real.toes; this.cup = this.real.cup; } return; }
 
@@ -231,7 +233,7 @@ export class Avatar {
     ], "avatarGliderMesh", mat);
     glider.parent = this.glider;
     glider.layerMask = CONFIG.render.sharedLayerMask;
-    this.meshes.push(glider);
+    this.meshes = [...this.meshes, glider];
   }
 
   /** Mr. C's mascot gloves are bigger than a hand. Call after addBody. */
@@ -297,7 +299,7 @@ export class Avatar {
     const scene = this.root.getScene();
     this.faceRig = face;
     m.layerMask = CONFIG.render.sharedLayerMask;
-    this.meshes.push(m);
+    this.meshes = [...this.meshes, m];
     face.pose(FACE_REST); // closes the dark mouth, which is bound at full size
     const tick = scene.onBeforeRenderObservable.add(() => this.updateFace(scene.getEngine().getDeltaTime() / 1000));
     m.onDisposeObservable.add(() => scene.onBeforeRenderObservable.remove(tick));
@@ -314,7 +316,24 @@ export class Avatar {
     const moving = near && keys.some((k) => acting[k] !== 0);
     if (!moving && !this.faceMoved) return; // nothing to do for a still face
     this.faceRig.pose(moving ? acting : FACE_REST);
+    this.poseTongue(moving ? acting : FACE_REST);
     this.faceMoved = moving;
+  }
+
+  private poseTongue(f: FacePose): void {
+    const out = f.tongueOut > 0.02; // an easing pose only creeps toward zero
+    if (out && !this.tongue) {
+      const scene = this.root.getScene();
+      this.tongue = merge([paint(geoMesh(scene, "tongue", TONGUE_OUT_GEO), TONGUE_OUT_COLOR, 0, 0, 0, true), paint(geoMesh(scene, "groove", TONGUE_GROOVE_GEO), TONGUE_COLOR, 0, 0, 0, true)], "avatarTongue", this.meshes[0]!.material as StandardMaterial);
+      this.tongue.parent = this.head;
+      this.tongue.layerMask = CONFIG.render.sharedLayerMask;
+    }
+    if (!this.tongue) return;
+    this.tongue.setEnabled(out);
+    const mouth = this.faceRig!.mouth, size = (mouth?.scaling.x ?? 1) * f.tongueOut * A.face.tongueSize; // a mascot's bigger mouth gets a bigger tongue
+    this.tongue.position.copyFrom(mouth?.position ?? this.real!.get("lipUp").position);
+    this.tongue.scaling.setAll(size);
+    this.tongue.rotation.z = f.tongueSide * A.face.tongueSwing;
   }
 
   /** Riding a bike or scooter needs scale 1, the scale CONFIG.riderBody is measured at. Call with true while seated, false after. */
@@ -414,6 +433,7 @@ export class Avatar {
     this.cup?.scaling.setAll(carrying && !this.acting ? 1 : 0);
     if (this.acting) target = this.acting(target);
     const p = this.shown = dt > 0 ? blendPose(this.shown, target, 1 - Math.exp(-A.blendRate * dt)) : target;
+    p.tongueSide = target.tongueSide; // too quick to ease
     this.body.position.set(p.hipX, HIP_Y + p.drop, p.shiftZ);
     this.body.rotation.z = p.tilt + target.spin; // spin and tumble come straight from the target so a finished flip does not unwind
     this.body.rotation.x = target.tumble + p.pitch;
@@ -433,6 +453,11 @@ export class Avatar {
       this.elbows[i]!.rotation.x = -elbow;
     });
     this.applyJoints(p);
+    if (p.cape > 0 && !this.cape && this.meshes.length) {
+      this.cape = new Cape(this.chest);
+      this.meshes = [...this.meshes, this.cape.mesh];
+    }
+    this.cape?.show(this.headless ? 0 : p.cape, performance.now() / 1000);
   }
 
   private applyJoints(p: AvatarPose): void {

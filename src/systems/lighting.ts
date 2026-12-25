@@ -192,10 +192,10 @@ export class Lighting implements System {
 
   /** Indoor fill follows the sky outside: the windows let daylight in and go dark at night. */
   private applyInterior(): void {
-    const i = CONFIG.ebiInterior, s = skyState(this.windowless ? 12 : this.time.hour), f = interiorFill(s.elevationDeg, s.ambientColor, i.ambientIntensity, i.ambientColor);
+    const i = CONFIG.ebiInterior, s = skyState(this.windowless ? 12 : this.time.skyHour), f = interiorFill(s.elevationDeg, s.ambientColor, i.ambientIntensity, i.ambientColor);
     this.ambient.intensity = f.intensity * this.brightness;
     this.ambient.diffuse.set(f.color[0], f.color[1], f.color[2]);
-    this.lastHour = this.time.hour;
+    this.lastHour = this.time.skyHour;
   }
 
   /** Weather multipliers from the Weather system; they take effect on the next apply. */
@@ -210,7 +210,7 @@ export class Lighting implements System {
   fogMul = 1;
 
   private apply(): void {
-    const s = skyState(this.time.hour);
+    const s = skyState(this.time.skyHour);
     this.lightDir.set(-s.toLight[0], -s.toLight[1], -s.toLight[2]);
     if (!this.shadows) this.sun.direction.copyFrom(this.lightDir);
     const wx = this.wx;
@@ -257,7 +257,7 @@ export class Lighting implements System {
     const dull = (c: [number, number, number], k: number): [number, number, number] => hazeColor(c, c, 0, wx.cloud * k);
     this.dome.setClouds({ light: dull(cl.light, 0.7), shade: dull(cl.shade, 0.5), opacity: Math.min(1, cl.opacity * (1 + wx.cloud * 0.5)) }, wx.cloud);
     this.dome.set(horizon, zenith, s, wx.cloud, this.overcast);
-    this.lastHour = this.time.hour;
+    this.lastHour = this.time.skyHour;
     this.lastMatCount = this.scene.materials.length;
     this.lastFogMul = this.fogMul;
     this.lastCamH = height;
@@ -267,7 +267,7 @@ export class Lighting implements System {
 
   update(dt: number): void {
     const f = this.focus();
-    if (this.indoors) { if (this.time.hour !== this.lastHour) this.applyInterior(); return; }
+    if (this.indoors) { if (this.time.skyHour !== this.lastHour) this.applyInterior(); return; }
     this.dome.setTime((this.elapsed += dt) % 100000); // wrapped so float precision holds in long sessions
     this.refreshShadows();
     this.applyIn -= dt;
@@ -275,7 +275,7 @@ export class Lighting implements System {
     const fwd = cam?.getForwardRay(1).direction;
     const turned = fwd ? Vector3.Dot(fwd, this.lastFwd) < L.applyTurnDot : false;
     const camH = cam ? cam.globalPosition.y - f.y : 0;
-    const dirty = this.wxDirty || this.time.hour !== this.lastHour || this.scene.materials.length !== this.lastMatCount
+    const dirty = this.wxDirty || this.time.skyHour !== this.lastHour || this.scene.materials.length !== this.lastMatCount
       || this.fogMul !== this.lastFogMul || Math.abs(camH - this.lastCamH) > 2 || turned;
     if (dirty || this.applyIn <= 0) this.apply();
   }

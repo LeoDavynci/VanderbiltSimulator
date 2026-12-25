@@ -2,7 +2,7 @@
 // them. Works on any head whose pieces are named brows, eyes and so on, so the special characters act too.
 import { Mesh, TransformNode, Vector3, VertexBuffer, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
-import { ellipsoid, type Geo } from "./bodyShapes";
+import { ellipsoid, loft, type Geo } from "./bodyShapes";
 import type { SkinBind } from "./avatarSkin";
 import type { FacePose } from "./facePose";
 
@@ -14,6 +14,10 @@ export const TONGUE_COLOR = [0.55, 0.19, 0.2] as const;
 /** The dark inside of the mouth and the tongue low in it, both rounded and centered on the mouth's joint. */
 export const MOUTH_GEO: Geo = ellipsoid(0, 0, 0, 0.012, 0.01, 0.001, 8);
 export const TONGUE_GEO: Geo = ellipsoid(0, -0.0045, 0.0009, 0.0075, 0.0032, 0.0008, 6);
+/** A tongue stuck out: it hangs from its root at the lips, with a groove down the middle. */
+export const TONGUE_OUT_COLOR = [0.86, 0.38, 0.43] as const;
+export const TONGUE_OUT_GEO: Geo = loft([{ y: -0.058, rx: 0.005, rz: 0.003, z: 0.013 }, { y: -0.052, rx: 0.0105, rz: 0.005, z: 0.014 }, { y: -0.034, rx: 0.0135, rz: 0.006, z: 0.013 }, { y: -0.004, rx: 0.0095, rz: 0.004, z: 0 }], 8);
+export const TONGUE_GROOVE_GEO: Geo = ellipsoid(0, -0.028, 0.0175, 0.0012, 0.018, 0.0015, 4);
 
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 const clamp1 = (x: number): number => Math.min(1, Math.max(-1, x));

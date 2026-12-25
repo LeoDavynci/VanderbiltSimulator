@@ -22,6 +22,18 @@ void main() {
   gl_Position = worldViewProjection * vec4(position, 1.0);
 }`;
 
+/** The aura farm's moon, drawn over the clouds so nothing hides it. noise: the shader's own fbm, for the grey seas. */
+const bigMoonGlsl = (noise: string): string => `
+  if (bigMoon.y > 0.0) {
+    float away = acos(clamp(dot(d, bigMoonDir), -1.0, 1.0)) / bigMoon.x; // 1 at the rim
+    vec3 on = (d - bigMoonDir) / bigMoon.x;
+    vec3 face = ${glslRgb(CONFIG.auraFarm.moon.color)} * (1.0 - 0.3 * smoothstep(0.42, 0.62, ${noise}(vec2(on.x + on.z, on.y) * 1.8 + 7.0)));
+    float up = smoothstep(-0.01, 0.0, d.y) * bigMoon.y;
+    col += face * exp(-max(away - 1.0, 0.0) * 2.2) * 0.16 * up;
+    col = mix(col, face, (1.0 - smoothstep(0.985, 1.0, away)) * up);
+  }
+`;
+
 Effect.ShadersStore["skyDomeFragmentShader"] = `
 precision highp float;
 varying vec3 vDir;
@@ -49,6 +61,8 @@ uniform vec3 moonDir;
 uniform vec3 moonColor;
 uniform vec3 moonCfg; // disc cosine, halo power, halo strength
 uniform float moonAmt;
+uniform vec3 bigMoonDir;
+uniform vec2 bigMoon; // disc radius in radians, amount
 #ifdef LINEAR_SKY
 uniform float overcast;
 uniform float inProbe; // 1 while the sky draws into the reflection cube, which leaves the sun disc out: the sun lights surfaces directly
@@ -179,7 +193,7 @@ void main() {
   #ifdef LINEAR_SKY
   col = mix(col, closed * (0.86 + 0.28 * fbm(d.xz / (h + 0.25) * 1.5 + cloudWind * time * 2.0)), overcast * 0.85); // one low lid of cloud
   #endif
-  gl_FragColor = vec4(col, 1.0);
+${bigMoonGlsl("fbm")}  gl_FragColor = vec4(col, 1.0);
 }`;
 
 // Mobile variant: replaces the 10-step volumetric raymarch with a single flat cloud layer to cut fragment ALU cost.
@@ -209,6 +223,8 @@ uniform vec3 moonDir;
 uniform vec3 moonColor;
 uniform vec3 moonCfg;
 uniform float moonAmt;
+uniform vec3 bigMoonDir;
+uniform vec2 bigMoon; // disc radius in radians, amount
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -264,7 +280,7 @@ void main() {
     vec3 cCol = mix(cloudShade, light, clamp(0.45 + 0.55 * smoothstep(threshold, threshold + 0.25, n), 0.0, 1.0));
     col = mix(col, cCol, alpha);
   }
-  gl_FragColor = vec4(col, 1.0);
+${bigMoonGlsl("fbm2")}  gl_FragColor = vec4(col, 1.0);
 }`;
 
 /** A gradient sky with a sun disc and halo. It follows the camera, never shows fog, and is drawn behind everything. */
@@ -278,6 +294,8 @@ export class SkyDome {
   private readonly sunDirV = new Vector3();
   private readonly sunColorV = new Vector3();
   private readonly twilightV = new Vector2();
+  private readonly bigMoonV = new Vector2(1, 0);
+  private stars = 0;
 
   constructor(scene: Scene, simpleClouds = false) {
     this.mesh = MeshBuilder.CreateSphere("skyDome", { diameter: K.domeRadius * 2, segments: simpleClouds ? 12 : 16, sideOrientation: Mesh.BACKSIDE }, scene);
@@ -287,7 +305,7 @@ export class SkyDome {
     this.mat = new ShaderMaterial("skyDome", scene, { vertex: "skyDome", fragment: simpleClouds ? "skyDomeSimple" : "skyDome" }, {
       defines: (scene.metadata as { hyper?: boolean } | null)?.hyper ? ["#define LINEAR_SKY"] : [],
       attributes: ["position"],
-      uniforms: ["worldViewProjection", ...(simpleClouds ? [] : ["cameraPosition"]), "horizon", "zenith", "sunDir", "sunColor", "twilight", "discPower", "haloPower", "haloStrength", "time", "cloudLight", "cloudShade", "cloudOpacity", "cloudScale", "cloudWind", "cloudCoverage", "cloudSoft", "cloudFade", "starAmt", "starCfg", "moonDir", "moonColor", "moonCfg", "moonAmt", "overcast", "inProbe"],
+      uniforms: ["worldViewProjection", ...(simpleClouds ? [] : ["cameraPosition"]), "horizon", "zenith", "sunDir", "sunColor", "twilight", "discPower", "haloPower", "haloStrength", "time", "cloudLight", "cloudShade", "cloudOpacity", "cloudScale", "cloudWind", "cloudCoverage", "cloudSoft", "cloudFade", "starAmt", "starCfg", "moonDir", "moonColor", "moonCfg", "moonAmt", "bigMoonDir", "bigMoon", "overcast", "inProbe"],
     });
     this.mat.backFaceCulling = false;
     this.mat.fogEnabled = false;
@@ -304,11 +322,21 @@ export class SkyDome {
     this.mat.setVector3("moonCfg", new Vector3(N.moonSize, N.moonHalo, N.moonHaloStrength));
     this.mat.setFloat("starAmt", 0);
     this.mat.setFloat("moonAmt", 0);
+    this.mat.setVector3("bigMoonDir", new Vector3(0, -1, 0));
+    this.mat.setVector2("bigMoon", this.bigMoonV);
     this.mesh.material = this.mat;
   }
 
   /** Hyper: on while the reflection cube draws the sky. */
   setInProbe(on: boolean): void { this.mat.setFloat("inProbe", on ? 1 : 0); }
+
+  /** A huge moon in place of the usual one: its direction, radius in radians and how much it shows, 0 for not at all. */
+  setBigMoon(dir: Vector3, radius: number, amount: number): void {
+    this.bigMoonV.set(radius, amount);
+    this.mat.setVector3("bigMoonDir", dir);
+    this.mat.setVector2("bigMoon", this.bigMoonV);
+    this.mat.setFloat("moonAmt", this.stars * (1 - amount));
+  }
 
   setTime(seconds: number): void { this.mat.setFloat("time", seconds); }
 
@@ -337,7 +365,8 @@ export class SkyDome {
     this.mat.setVector2("twilight", this.twilightV);
     const stars = starVisibility(zenith) * (1 - cloud);
     this.mat.setFloat("starAmt", stars);
-    this.mat.setFloat("moonAmt", stars);
+    this.stars = stars;
+    this.mat.setFloat("moonAmt", stars * (1 - this.bigMoonV.y));
     this.mat.setFloat("overcast", Math.max(cloud, cover));
   }
 }
