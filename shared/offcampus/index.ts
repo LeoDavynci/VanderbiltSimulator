@@ -12,6 +12,7 @@ import { GREEK_MID } from "./greek-mid";
 import { GREEK_VANDY } from "./greek-vandy";
 import { GREEK_NORTH } from "./greek-north";
 import { GREEK_EAST } from "./greek-east";
+import { SCARRITT_CAMPUS } from "./scarritt";
 import { OFFCAMPUS_GARAGES } from "./garages";
 
-export const OFFCAMPUS: Record<string, Override> = { ...GREEK_WEST, ...GREEK_MID, ...GREEK_VANDY, ...GREEK_NORTH, ...GREEK_EAST, ...TOWERS_WESTEND, ...TOWERS_ELLISTON, ...TOWERS_LOEWS, ...TOWERS_MIDTOWN, ...HILLSBORO_ROW, ...PANCAKE_BELCOURT, ...MIDTOWN_STRIP, ...WESTEND_STRIP, ...OFFCAMPUS_GARAGES };
+export const OFFCAMPUS: Record<string, Override> = { ...GREEK_WEST, ...GREEK_MID, ...GREEK_VANDY, ...GREEK_NORTH, ...GREEK_EAST, ...TOWERS_WESTEND, ...TOWERS_ELLISTON, ...TOWERS_LOEWS, ...TOWERS_MIDTOWN, ...HILLSBORO_ROW, ...PANCAKE_BELCOURT, ...MIDTOWN_STRIP, ...WESTEND_STRIP, ...SCARRITT_CAMPUS, ...OFFCAMPUS_GARAGES };

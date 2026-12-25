@@ -136,6 +136,18 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
     }
     return;
   }
+  if (k.wall === "stone_scarritt" || k.wall === "stone_archives") { // opt-in: Scarritt campus, courses of uneven block length and tint that wrap at the tile edge
+    const s = F.scarrittStone[k.wall], course = size / (F.tileBays * s.courses), wide = size / (F.tileBays * s.blocks);
+    ctx.fillStyle = css(pal.line);
+    ctx.fillRect(0, 0, size, size);
+    for (let row = 0; row < F.tileBays * s.courses; row++) for (let x = r() * wide, end = x + size; x < end;) {
+      const w = end - x < 1.6 * wide ? end - x : wide * (0.55 + r()), tint = s.tints[Math.floor(r() * s.tints.length)]!, shade = 1 + (r() - 0.5) * s.variation;
+      ctx.fillStyle = css([pal.base[0] * tint[0], pal.base[1] * tint[1], pal.base[2] * tint[2]], shade);
+      for (const left of [x, x - size]) ctx.fillRect(left, row * course, w - s.joint, course - s.joint);
+      x += w;
+    }
+    return;
+  }
   if (k.wall === "brick_fgh" || k.wall === "brick_alumni_lawn" || k.wall === "brick_wilson_windows" || k.wall === "brick_ebi" || (!flat && (k.wall === "brick_rect" || k.wall === "brick_alumni_wing" || k.wall === "brick_alumni_core" || k.wall === "brick_calhoun" || k.wall === "brick_calhoun_plain"))) {
     const masonry = k.wall === "brick_ebi" ? F.ebiMasonry : F.alumniMasonry;
     const course = cell / masonry.courses, brick = cell / masonry.bricksPerBay;
@@ -811,7 +823,7 @@ export class FacadeMaterials {
       const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
       if (plainUniform) drawUniformBrick(ctx, size, rng(F.uniformBrick.seed));
       else if (k.wall === "brick_warren") paintCourtBrick(ctx, false);
-      else if (masonry && k.wall !== "greek_west_stone") drawMasonry(ctx, k.wall);
+      else if (masonry && k.wall !== "greek_west_stone" && k.wall !== "stone_scarritt" && k.wall !== "stone_archives") drawMasonry(ctx, k.wall);
       else draw(ctx, k, size, styles, F.flat && !this.scene.metadata?.realistic);
       tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
       tex.uScale = uScale;
