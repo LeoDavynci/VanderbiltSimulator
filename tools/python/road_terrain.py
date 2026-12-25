@@ -14,6 +14,11 @@ CHUNK, SPACING, N = 128, 2, 64
 OUT = "public/world"
 URL = "/vsicurl/https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/TN_DavidsonCounty_D22/TIFF/USGS_1M_16_{}_TN_DavidsonCounty_D22.tif"
 BLEND_M = 60.0
+# The scan leaves out bridges, so Broadway would drop 7 m into the interstate cut and 8 m into the railroad gulch. The deck, as x, z and height off the
+# 2022 lidar, is filled in as a bank this wide each side of the line. shortcut: a solid bank, nothing passes under, until the road gets a bridge mesh.
+DECKS = [[(1176, 829, -21.5), (1193, 838, -22.4), (1210, 847, -23.6), (1228, 857, -24.6), (1246, 866, -25.5)],
+         [(1469, 985, -21.6), (1486, 994, -20.9), (1504, 1004, -20.4), (1539, 1022, -20.1), (1575, 1041, -20.2), (1628, 1069, -20.5)]]
+DECK_HALF = 16.0
 
 src = open("shared/broadwayRoad.ts").read()
 line = [(float(a), float(b)) for a, b in re.findall(r"\[(-?\d+), (-?\d+)\]", src.split("ROAD_LINE")[1].split(";")[0])]
@@ -69,6 +74,15 @@ for (cx, cz), name in have.items():
     known[j:j + N + 1, i:i + N + 1] = True
 dist, idx = ndimage.distance_transform_edt(~known, sampling=SPACING, return_indices=True)
 H = H + diff[tuple(idx)] * np.clip(1 - dist / BLEND_M, 0, 1)
+
+for deck in DECKS:
+    near, height = np.full(H.shape, np.inf), np.zeros(H.shape)
+    for (ax, az, ay), (bx, bz, by) in zip(deck, deck[1:]):
+        t = np.clip(((GX - ax) * (bx - ax) + (GZ - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1)
+        d = np.hypot(GX - ax - (bx - ax) * t, GZ - az - (bz - az) * t)
+        height = np.where(d < near, ay + (by - ay) * t, height)
+        near = np.minimum(near, d)
+    H = np.where((near <= DECK_HALF) & ~known, np.maximum(H, height), H)
 
 for c in mine - new: os.remove(f"{OUT}/chunk_{c[0]}_{c[1]}.terrain.bin")
 chunks = [c for c in manifest["chunks"] if (c["cx"], c["cz"]) in have]
