@@ -138,6 +138,20 @@ export function apartmentSite(deck: number) {
   slabs.push(...run([[-415.5, -372.8], [-420.5, -372.8], [-422, -373.5], [-422.7, -374.8]], 0.15, low(0.14, "homewoodCream")), ...run([[-412.7, -367.4], [-420.2, -367.4], [-421.6, -366.9], [-422.7, -365.6], [-422.7, -359.3]], 0.15, low(0.14, "homewoodCream")), ...run([[-404.6, -358.9], [-409, -358.9], [-411.5, -357.7], [-414, -357.6]], 0.15, low(0.14, "homewoodCream")));
   slabs.push({ u: [-412.6, -411.5], w: [-374.6, -373.4], ...low(1.2, "catDark") }, { u: [-412.3, -411.2], w: [-363.9, -362.4], ...low(1.3, "catDark") }); // bins
 
+  // Nose-in parking across the side street: asphalt up to the real kerb, wheel stops (no painted lines in the aerial), kerbed grass ends and island.
+  const kerbs: Plan[] = [[[-474.2, -408.2], [-472, -408.3], [-470, -409], [-468.8, -410.5], [-468.6, -412.4]], [[-435.5, -412.4], [-435.2, -410], [-434, -408.4], [-431.5, -407.4], [-428.5, -407.4], [-426, -408.4], [-424.7, -410], [-424.4, -412.4]], [[-410.3, -412.4], [-409.8, -410.2], [-408, -408.2], [-405, -407.3], [-390, -407.2], [-387, -407.8], [-385, -409.4]]];
+  pavements.push(paved([[-389, -406.6], [-474.2, -406.6], ...kerbs[0]!, ...kerbs[1]!, ...kerbs[2]!.slice(0, 5)], "infinityRoad"));
+  slabs.push(...kerbs.flatMap((k) => run(k, 0.18, low(0.15, "infinityWalk"), 4)), ...run([[-468.6, -412.45], [-435.5, -412.45]], 0.12, low(0.15, "infinityWalk"), 6), ...run([[-424.4, -412.45], [-410.3, -412.45]], 0.12, low(0.15, "infinityWalk"), 6));
+  for (const [from, to] of [[-467.2, -436.5], [-423, -411.4]] as Span[]) for (let u = from; u <= to; u += 2.7) slabs.push({ u: [u - 0.9, u + 0.9], w: [-412.2, -411.98], ...low(0.14, "white") });
+  for (const [u, w] of [[-428.8, -409.3], [-430.4, -408.6]] as const) slabs.push({ u: [u - 0.35, u + 0.35], w: [w - 0.35, w + 0.35], ...low(0.9, "zerfossUnit") }); // utility boxes on the island
+  for (let i = 0; i < 9; i++) slabs.push({ u: [-396 + i * 1.3, -395.4 + i * 1.3], w: [-408.4, -407.95], turn: i * 37 % 60, ...low(0.35, "zerfossStone") }); // boulders at the Reidhurst end
+
+  // Corner by the shops: the walk along the south wall lies above the terrace, steps on two sides, a rail and a dark cover plate.
+  for (const [u0, u1, h] of [[-473.6, -470.2, 0.45], [-470.2, -466.5, 0.4], [-466.5, -463, 0.25], [-463, -460, 0.12]] as const) slabs.push({ u: [u0, u1], w: [-336.95, -335], ...low(h, "infinityWalk") });
+  for (const [k, h] of [0.3, 0.15].entries()) slabs.push({ u: [-473.95 - k * 0.35, -473.6 - k * 0.35], w: [-336.95, -335], ...low(h, k ? "infinityWalk" : "homewoodTrim") }, { u: [-473.6, -470.4], w: [-335 + k * 0.32, -334.68 + k * 0.32], ...low(h, k ? "infinityWalk" : "homewoodTrim") });
+  fences.push({ points: [[-474.5, -335], [-473.55, -335], [-473.55, -334.3]], y: [1.15, 1.58, 1.2], height: 1, pitch: 1.2, tone: "catDark" });
+  slabs.push({ u: [-472.7, -471.3], w: [-336.85, -336.05], ...low(0.49, "sportsplexGravel") });
+
   // Side walk: a landing at the garage door, two short flights down, a rail, the long planter.
   slabs.push({ u: [-435.6, -428.5], w: [-336.9, -335.5], y0: -0.5, h: 1.75, tone: "infinityWalk" }, { u: [-440.3, -438.4], w: [-336.9, -335.5], y0: -0.5, h: 1.45, tone: "infinityWalk" });
   for (let i = 0; i < 3; i++) slabs.push({ u: [-436.5 - i * 0.3, -435.6], w: [-336.9, -335.5], y0: -0.5, h: 1.68 - i * 0.08, tone: "infinityWalk" });

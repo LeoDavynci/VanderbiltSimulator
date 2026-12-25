@@ -36,7 +36,7 @@ const SIZE: Record<Kind, [width: number, height: number]> = { two: [1.75, 1.75],
 const column = (f: Wall, x: number, kind: Kind, floors: number[]): void => {
   if (!floors.length) return;
   const [width, h] = SIZE[kind];
-  wallBands.push(glazing(f, x, width, floors.map((k) => FLOOR[k]! + HEAD - h + (kind === "door" ? 0.05 : 0)), h, kind === "door" ? { glass: ["teal", "smoke", "teal"], pitch: 0.92 } : kind === "small" ? {} : { rails: [h / 2] }));
+  wallBands.push(glazing(f, x, width, floors.map((k) => FLOOR[k]! + HEAD - h + (kind === "door" ? 0.05 : 0)), h, kind === "door" ? { glass: ["smoke", "teal", "smoke"], pitch: 0.92 } : kind === "small" ? {} : { rails: [h / 2] }));
 };
 const ALL = [0, 1, 2, 3, 4, 5, 6, 7], upTo = (k: number): number[] => ALL.filter((i) => i <= k), from = (k: number): number[] => ALL.filter((i) => i >= k);
 /** Double windows that turn into triples at the top and on the two low floors. */
@@ -50,7 +50,7 @@ const railing = (f: Wall, x: Span, out: number, floor: number, bow = 0): void =>
   fences.push({ points, height: 1.05, pitch: 0.22, y: floor, tone: "catDark" });
 };
 /** Pale plate under a slab, whose own underside renders almost black. */
-const plate = ({ u, w, y0 = 0 }: Slab): Ramp => ({ u, w, y: [y0, y0], canopyThickness: 0.02, paleSoffit: true, tone: "infinityJoint" }), soffit = (s: Slab): void => { ramps.push(plate(s)); };
+const plate = ({ u, w, y0 = 0 }: Slab): Ramp => ({ u, w, y: [y0, y0], canopyThickness: 0.02, paleSoffit: true, tone: "infinityStucco" }), soffit = (s: Slab): void => { ramps.push(plate(s)); };
 const juliet = (f: Wall, x: number, floors: number[]): void => {
   column(f, x, "door", floors);
   for (const k of floors) if (k) railing(f, [x - 1.05, x + 1.05], 0.16, FLOOR[k]! - 0.05);
@@ -61,9 +61,9 @@ const balcony = (f: Wall, [a, b]: Span, floors: number[], out = 0.55, edge: Slab
   const back = { ...f, at: f.at - sign(f) * RECESS }, mid = (a + b) / 2, wide = b - a > 4;
   for (const x of wide ? [mid - 1.7, mid + 1.7] : [mid]) column(back, x, "door", floors);
   for (const k of floors) if (k) {
-    const y = FLOOR[k]!;
-    slabs.push(block(f, [a, b], y - 0.18, 0.16, [-RECESS, out - 0.3], edge), block(f, [a + 0.3, b - 0.3], y - 0.18, 0.16, [out - 0.32, out - 0.14], edge), block(f, [a + 0.65, b - 0.65], y - 0.18, 0.16, [out - 0.16, out + 0.03], edge));
-    for (const [side, reach, down] of [[0.01, 0.3, 0.19], [0.31, 0.1, 0.2]] as const) soffit(block(f, [a + side, b - side], y - down, 0, [-RECESS, out - reach], edge));
+    const y = FLOOR[k]!, thick = 0.24;
+    slabs.push(block(f, [a, b], y - thick, thick, [-RECESS, out - 0.3], edge), block(f, [a + 0.3, b - 0.3], y - thick, thick, [out - 0.32, out - 0.14], edge), block(f, [a + 0.65, b - 0.65], y - thick, thick, [out - 0.16, out + 0.03], edge), block(f, [a + 0.3, b - 0.3], y, 0.02, [-RECESS, out - 0.2], "infinityStrip")); // a dark floor, or the rail glitters against white
+    for (const [side, reach, down] of [[0.01, 0.3, thick + 0.01], [0.31, 0.14, thick + 0.02], [0.66, -0.03, thick + 0.03]] as const) soffit(block(f, [a + side, b - side], y - down, 0, [-RECESS, out - reach], edge));
     railing(f, [a + 0.05, b - 0.05], out - 0.03, y, 0.3);
     if (wide) slabs.push(block(f, [mid - 0.08, mid + 0.08], y, 2.6, [-RECESS, out - 0.35], "infinityStucco"));
   }
@@ -187,11 +187,11 @@ for (const x of [-456.9, -446.7, -443.4, -433.2]) { slabs.push(patch(SOUTH, [x -
 for (const x of [-453.7, -450.4, -440.3, -436.9]) { slabs.push(patch(SOUTH, [x - 1.5, x + 1.5], DECK, 2.5, 0.03, "infinityStucco")); juliet(SOUTH, x, [7]); }
 const BAYS: Span[] = [[-459.4, -454.3], [-453.7, -449], [-448.3, -443], [-442.4, -437.2], [-436.6, -429.2]]; // open bays, piers between them
 const DECKS = [20.95, 17.4, 14.35, 11.3, 8.25, 5.2, 2.15]; // sills of the garage openings, the top one low
-slabs.push({ u: [-460.6, -428.2], w: [-343.1, -342.95], y0: -1, h: 23.4, tone: "olinShade" }, { u: [-460.7, -460.4], w: [-343, -337.1], y0: -1, h: 23.4, tone: "towerConcrete" });
-for (const sill of DECKS) slabs.push({ u: [-460.6, -428.2], w: [-337.45, -337], y0: sill - 1.35, h: 1.35, tone: "towerConcrete" }, { u: [-428.65, -428.2], w: [-343, -337.45], y0: sill - 1.35, h: 1.35, tone: "towerConcrete" }, { u: [-460.5, -428.6], w: [-343, -337.4], y0: sill - 1.1, h: 0.25, tone: "olinConcrete" });
-slabs.push({ u: [-460.6, -428.2], w: [-337.45, -337], y0: 22.2, h: 0.3, tone: "towerConcrete" });
-for (const x of [[-460.6, BAYS[0]![0]], ...BAYS.slice(1).map((b, i) => [BAYS[i]![1], b[0]]), [BAYS[4]![1], -428.2]] as Span[]) slabs.push({ u: x, w: [-337.55, -336.97], y0: -1, h: 23.4, tone: "towerConcrete" });
-slabs.push({ u: [-428.7, -428.17], w: [-343.4, -342.7], y0: -1, h: 23.4, tone: "towerConcrete" });
+slabs.push({ u: [-460.6, -428.2], w: [-343.1, -342.95], y0: -1, h: 23.4, tone: "loewsLouver" }, { u: [-460.7, -460.4], w: [-343, -337.1], y0: -1, h: 23.4, tone: "infinityWalk" });
+for (const sill of DECKS) slabs.push({ u: [-460.6, -428.2], w: [-337.45, -337], y0: sill - 1.35, h: 1.35, tone: "infinityWalk" }, { u: [-428.65, -428.2], w: [-343, -337.45], y0: sill - 1.35, h: 1.35, tone: "infinityWalk" }, { u: [-460.5, -428.6], w: [-343, -337.4], y0: sill - 1.1, h: 0.25, tone: "catPodiumRoof" });
+slabs.push({ u: [-460.6, -428.2], w: [-337.45, -337], y0: 22.2, h: 0.3, tone: "infinityWalk" });
+for (const x of [[-460.6, BAYS[0]![0]], ...BAYS.slice(1).map((b, i) => [BAYS[i]![1], b[0]]), [BAYS[4]![1], -428.2]] as Span[]) slabs.push({ u: x, w: [-337.55, -336.97], y0: -1, h: 23.4, tone: "infinityWalk" });
+slabs.push({ u: [-428.7, -428.17], w: [-343.4, -342.7], y0: -1, h: 23.4, tone: "infinityWalk" });
 
 // Yard side of the south wing: level bay, sloping bay along the ramp, short bay by the corner; small windows above.
 const OPEN: Partial<WallBand> = { open: true, plain: true, pitch: 3 }, hole = (a: number, b: number, y: number[], h: number, grade = 0): void => { wallBands.push(glazing(YARD_S, (a + b) / 2, b - a, y, h, { ...OPEN, grade })); };
@@ -226,7 +226,7 @@ lip([-461.4, -402.6], [-394.2, -393.9], ROOF, 26.62); lip([-391.7, -391.3], [-38
 const rimmed = (u: Span, w: Span, y0: number, top: number): void => { lip([u[0] + 0.3, u[1] - 0.3], [w[0] + 0.3, w[1] - 0.3], y0, top - 0.25); for (const x of w) lip(u, x === w[0] ? [x, x + 0.3] : [x - 0.3, x], y0, top); for (const x of u) lip(x === u[0] ? [x, x + 0.3] : [x - 0.3, x], w, y0, top); };
 rimmed([-447.7, -440.2], [-384.2, -380.9], ROOF, 29.7); lip([-404.9, -401.9], [-382.2, -379.6], ROOF, 28.4); lip([-459, -456.6], [-384.1, -381], ROOF, 28.4);
 for (const w of [[-384.2, -383.85], [-381.2, -380.85]] as Span[]) lip([-440.3, -430.4], w, ROOF, 28);
-lip([-430.75, -430.4], [-384.2, -380.85], ROOF, 28); lip([-440, -430.7], [-383.9, -381.2], ROOF - 0.05, 26.46, "olinGlass");
+lip([-430.75, -430.4], [-384.2, -380.85], ROOF, 28); lip([-440.3, -430.7], [-383.9, -381.15], ROOF - 0.05, 27, "catDark"); // the shaft's dark mouth
 for (const [u, w] of [[[-409.9, -404.2], [-363.7, -363.4]], [[-409.9, -404.2], [-360.85, -360.55]], [[-409.9, -409.6], [-363.7, -360.55]], [[-404.5, -404.2], [-363.7, -360.55]]] as [Span, Span][]) lip(u, w, 29.7, 30);
 // Grey strips with their rows of condensers, low white kerbs beside them.
 const strip = (u: Span, w: Span, y = ROOF): void => lip(u, w, y, y + 0.05, "infinityStrip");

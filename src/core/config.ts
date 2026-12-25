@@ -336,7 +336,7 @@ export const CONFIG = {
       // opt-in Homewood Suites (cream limestone base, warm terracotta brick mid-floors, cream top frieze)
       homewood_brick: { base: [0.95, 0.46, 0.34], line: [0.8, 0.5, 0.4] },
       homewood_ashlar: { base: [0.96, 0.93, 0.87], line: [0.8, 0.75, 0.68] },
-      brick_infinity: { base: [0.84, 0.77, 0.67], line: [0.88, 0.85, 0.8] }, // opt-in Infinity apartments: pale tan, white and grey brown blend
+      brick_infinity: { base: [1, 0.88, 0.75], line: [0.98, 0.93, 0.86] }, // opt-in Infinity apartments: pale tan, white and grey brown blend
       // opt-in The Adelicia (warm tan/taupe limestone podium + seafoam blue-green curtain-glass tower)
       adelicia_podium: { base: [0.76, 0.70, 0.60], line: [0.64, 0.58, 0.49] },
       adelicia_glass: { base: [0.40, 0.58, 0.59], line: [0.22, 0.26, 0.28] },
@@ -361,7 +361,7 @@ export const CONFIG = {
     alumniMasonry: { courses: 37, bricksPerBay: 15, mortarScale: 1.14, mortarSize: 0.13 },
     uclubShades: [0.82, 0.035], // opt-in University Club brick blend: darkest shade and step, nine shades
     uclubMasonry: { size: 1024, courses: 72, bricksPerBay: 12, mortarSize: 0.18, rowShare: 0.4 }, // opt-in University Club long thin bricks; rowShare: part of the shade a whole course shares
-    infinityShades: [0.8, 0.045], // opt-in Infinity apartments brick blend: darkest shade and step
+    infinityShades: [0.82, 0.04], // opt-in Infinity apartments brick blend: darkest shade and step
     infinityMasonry: { size: 1024, courses: 50, bricksPerBay: 16, mortarSize: 0.16, rowShare: 0 }, // about 80 mm courses
     ebiMasonry: { courses: 42, bricksPerBay: 16, mortarScale: 1.16, mortarSize: 0.14 },
     // Shared Kirkland running-bond brick at 1.4x brick size (42 / 1.4 = 30 courses, 16 / 1.4 ~= 11 bricks per bay).
@@ -464,7 +464,7 @@ export const CONFIG = {
       glass: { bronze: [0.32, 0.27, 0.27, 0.7] as const, dark: [0.17, 0.2, 0.25, 0.8] as const, teal: [0.36, 0.55, 0.62, 0.7] as const, blue: [0.4, 0.6, 0.74, 0.7] as const,
         // Wond'ry curtain wall, sky-facing lights and shaded panels beneath the overhang.
         azure: [0.19, 0.49, 0.73, 0.86] as const, smoke: [0.075, 0.19, 0.25, 0.86] as const,
-        night: [0.02, 0.05, 0.055, 0.88] as const /* its shaded ground storey */, cobalt: [0.03, 0.1, 0.24, 0.88] as const /* Caterpillar tower */, onyx: [0.02, 0.025, 0.05, 0.97] as const /* Loews smoked glass */, mint: [0.36, 0.5, 0.49, 0.8] as const /* Infinity apartments, pale blinds behind green glass */ },
+        night: [0.02, 0.05, 0.055, 0.88] as const /* its shaded ground storey */, cobalt: [0.03, 0.1, 0.24, 0.88] as const /* Caterpillar tower */, onyx: [0.02, 0.025, 0.05, 0.97] as const /* Loews smoked glass */, mint: [0.3, 0.49, 0.46, 0.82] as const /* Infinity apartments, pale blinds behind green glass */ },
       frame: { iron: [0.2, 0.2, 0.22, 1] as const, pewter: [0.46, 0.48, 0.48, 1] as const, silver: [0.8, 0.84, 0.86, 1] as const, cream: [0.86, 0.83, 0.77, 1] as const } },
     tones: {
       // opt-in Garland rock garden ground (Massing.pavements, read by eye from the walking video): paver bed as seen from afar, pine
