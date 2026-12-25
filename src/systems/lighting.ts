@@ -235,8 +235,11 @@ export class Lighting implements System {
     const cam = this.scene.activeCamera, height = cam ? cam.globalPosition.y - this.focus().y : 0;
     const lift = fogAltitudeMul(height, CONFIG.fog.end); // from a drone or aerial view the world edge is farther away, so the fog lifts
     const haze = lowSunHazeMul(s.elevationDeg); // aerial perspective: a low sun hazes the distance sooner
-    this.scene.fogStart = CONFIG.fog.start * (this.realistic ? look.fogStartMul : 1) * wx.fogDistMul * haze * lift * lift * this.fogMul; // start lifts twice as fast, so the near field is clear from above
-    this.scene.fogEnd = CONFIG.fog.end * wx.fogDistMul * haze * lift * this.fogMul;
+    // With the far city drawn there is no world edge to hide, so the haze sits far out whatever the render distance.
+    const far = (this.scene.metadata as { skyline?: boolean } | null)?.skyline ? CONFIG.skyline.fog : null;
+    const range = far ?? CONFIG.fog, mul = far ? 1 : this.fogMul;
+    this.scene.fogStart = range.start * (this.realistic ? look.fogStartMul : 1) * wx.fogDistMul * haze * lift * lift * mul; // start lifts twice as fast, so the near field is clear from above
+    this.scene.fogEnd = range.end * wx.fogDistMul * haze * lift * mul;
     // Windows and lamp heads glow once the sun is low. Materials with metadata.glow opt in; there are only a handful.
     const night = 1 - Math.min(1, Math.max(0, (s.elevationDeg + 3) / 9));
     for (const m of this.scene.materials) {

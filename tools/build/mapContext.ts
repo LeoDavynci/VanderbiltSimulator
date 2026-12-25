@@ -33,6 +33,6 @@ for (const e of elements) {
   }
 }
 // Neighborhoods are hand placed: OSM has no place nodes in this box.
-for (const [name, lat, lon] of [["Downtown Nashville", 36.1560, -86.7850], ["Music Row", 36.1505, -86.7925], ["The Gulch", 36.1535, -86.7880], ["Midtown", 36.1510, -86.8000], ["Hillsboro Village", 36.1365, -86.7985], ["Elliston Place", 36.1520, -86.7990]] as const) { const l = toLocal({ lat, lon }); out.labels.push({ name, x: Math.round(l.x), z: Math.round(l.z), kind: "area" }); }
+for (const [name, lat, lon] of [["Downtown Nashville", 36.1622, -86.7785], ["Music Row", 36.1505, -86.7925], ["The Gulch", 36.1535, -86.7880], ["Midtown", 36.1510, -86.8000], ["Hillsboro Village", 36.1365, -86.7985], ["Elliston Place", 36.1520, -86.7990]] as const) { const l = toLocal({ lat, lon }); out.labels.push({ name, x: Math.round(l.x), z: Math.round(l.z), kind: "area" }); }
 writeFileSync("public/world/map-context.json", JSON.stringify(out));
 console.log({ buildings: out.buildings.length, roads: out.roads.length, parks: out.parks.length, water: out.water.length, rails: out.rails.length, labels: out.labels.map((l) => l.name) });

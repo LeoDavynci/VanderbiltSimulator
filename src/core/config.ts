@@ -805,7 +805,18 @@ export const CONFIG = {
       colors: { mulch: [0.42, 0.28, 0.2], ivy: [0.2, 0.36, 0.17], rock: [0.6, 0.59, 0.56], gravel: [0.68, 0.64, 0.56], dirt: [0.58, 0.45, 0.31], sand: [0.86, 0.77, 0.55], turf: [0.28, 0.55, 0.25] } as Record<string, readonly [number, number, number]>,
     },
   },
-  sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
+  sky: { domeRadius: 4800, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
+  // Everything past the streamed campus (src/world/skyline.ts). Meters. reachM: half width of its ground, the hills start there.
+  // levelM: how far the campus edge's height takes to flatten out. cells: ground squares per chunk side near campus. campus: where the
+  // game has its own buildings. fog: replaces the close fog while this is drawn, so it can be seen.
+  skyline: {
+    reachM: 3600, levelM: 500, skirtM: 8, hillM: 170, treeM: 34, cells: 8, roadM: [8, 10, 14, 24] as const, fog: { start: 300, end: 5600 },
+    smallM: 20, smallBeyondM: 2000, // narrower mapped buildings farther than this from the origin are left out
+    campus: { minX: -1454, maxX: 790, minZ: -1689, maxZ: 756 },
+    water: [0.3, 0.45, 0.55] as const, road: [0.33, 0.33, 0.34] as const, hill: [0.22, 0.34, 0.24] as const, tree: [0.2, 0.33, 0.16] as const,
+    walls: [[0.62, 0.36, 0.27], [0.72, 0.66, 0.56], [0.55, 0.55, 0.57], [0.78, 0.76, 0.72]] as const,
+    glass: [[0.42, 0.52, 0.64], [0.55, 0.6, 0.66], [0.7, 0.66, 0.6], [0.35, 0.42, 0.5]] as const,
+  },
   lamps: { planted: [
     [5.4, -233, 212.1], // west side of the walk to Benton Chapel
     // Warren court, from the arch to the glass walk and the two patio approaches.

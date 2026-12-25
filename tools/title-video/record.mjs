@@ -19,7 +19,8 @@ const stillsDir = process.argv[2] === "--stills" ? resolve(process.argv[3] ?? "s
 // Appended to the game's config module as it is served, so the world loads at settings far past what a laptop could play.
 const MAX_DETAIL = `
 Object.assign(CONFIG.streaming, { loadRadiusChunks: 24, unloadRadiusChunks: 25, maxLoadsPerFrame: 64, opBudgetMs: 1000 });
-Object.assign(CONFIG.fog, { start: 2200, end: 5200 }); // the whole map is loaded, so the haze only softens the far edge
+CONFIG.quality.tiers.high.renderDistance = 24; // load it all, and keep the fog at full length
+Object.assign(CONFIG.buildingLod, { detailM: 5000, shellM: 6000 }); // trim and window detail everywhere
 Object.assign(CONFIG.props, { treeLodFar: [700, 1700, 2300], treeBlobFar: 5000, benchLodFar: [300, 900], nearRadius: 250, refillSec: 0 });
 Object.assign(CONFIG.lighting, { shadowMapSize: 8192, shadowHalfExtent: 600, sunDistance: 900 });
 Object.assign(CONFIG.crowd, { count: 1200, range: 380, recycleRange: 400, spawnMin: 0, spawnAttempts: 40 });
@@ -50,7 +51,7 @@ try {
     let clock = performance.now();
     performance.now = () => clock; // animations advance one video frame at a time, however long a frame takes to draw
     const load = (path) => import(/* @vite-ignore */ path);
-    const [{ CONFIG }, { orbitPose }, { updateChunkDetails }, { chunkOf }] = await Promise.all(["/src/core/config.ts", "/src/ui/mapMath.ts", "/src/world/chunkManager.ts", "/shared/coords.ts"].map(load));
+    const [{ CONFIG }, { orbitPose }] = await Promise.all(["/src/core/config.ts", "/src/ui/mapMath.ts"].map(load));
     const V = CONFIG.ui.titleVideo, walker = window.walker, camera = walker.camera, scene = camera.getScene();
     window.time.frozen = true;
     window.time.set(hour);
@@ -75,8 +76,6 @@ try {
       camera.minZ = V.nearM; // after the systems, which set their own
       camera.position.set(x, Math.max(ground + up, window.groundAt(x, z) + V.minClearanceM), z);
       camera.setTarget(camera.position.clone().set(s.x, ground + V.lookHeightM, s.z));
-      const c = chunkOf({ x: s.x, z: s.z });
-      updateChunkDetails(scene, c.cx, c.cz, 99); // trim and window detail everywhere, not just around the player
       if (!keep) return null;
       scene.render();
       ctx.drawImage(game.engine.getRenderingCanvas(), 0, 0, out.width, out.height); // same task as the render, while the buffer is readable
