@@ -802,6 +802,16 @@
       ]
     },
     {
+      "name": "Elliston 23",
+      "buildings": [
+        "relation/10691763"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Elliston Place"
+      ]
+    },
+    {
       "name": "Elliston Point",
       "buildings": [
         "way/662264297"

@@ -136,11 +136,11 @@ export const CONFIG = {
       brick_bw_dark: { base: [0.25, 0.2, 0.19], line: [0.312, 0.25, 0.237] },
       brick_bw_gray: { base: [0.44, 0.44, 0.45], line: [0.55, 0.55, 0.562] },
       brick_bw_tan: { base: [0.71, 0.6, 0.46], line: [0.887, 0.75, 0.575] },
-      brick_bw_purple: { base: [0.66, 0.53, 0.79], line: [0.515, 0.413, 0.616] },
-      brick_bw_white: { base: [0.87, 0.86, 0.83], line: [0.679, 0.671, 0.647] },
-      brick_bw_pink: { base: [0.83, 0.6, 0.57], line: [0.647, 0.468, 0.445] },
-      brick_bw_cream: { base: [0.86, 0.78, 0.58], line: [0.671, 0.608, 0.452] },
-      brick_bw_redPaint: { base: [0.63, 0.16, 0.14], line: [0.491, 0.125, 0.109] },
+      plain_bw_purple: { base: [0.78, 0.68, 0.84], line: [0.733, 0.639, 0.790] },
+      plain_bw_white: { base: [0.89, 0.88, 0.85], line: [0.837, 0.827, 0.799] },
+      plain_bw_pink: { base: [0.85, 0.64, 0.61], line: [0.799, 0.602, 0.573] },
+      plain_bw_cream: { base: [0.87, 0.8, 0.62], line: [0.818, 0.752, 0.583] },
+      plain_bw_redPaint: { base: [0.63, 0.17, 0.15], line: [0.592, 0.160, 0.141] },
       plain_bw_black: { base: [0.13, 0.13, 0.14], line: [0.114, 0.114, 0.123] },
       plain_bw_slate: { base: [0.33, 0.39, 0.43], line: [0.29, 0.343, 0.378] },
       plain_bw_wood: { base: [0.55, 0.45, 0.35], line: [0.484, 0.396, 0.308] },
@@ -941,7 +941,7 @@ export const CONFIG = {
   // Lower Broadway (shared/broadway, src/world/broadway*.ts). Tones color what is drawn on the fronts; read by eye from the photos in docs/broadway.md.
   broadway: {
     tones: {
-      red: [0.6, 0.27, 0.2], orange: [0.7, 0.38, 0.25], brown: [0.43, 0.28, 0.22], dark: [0.25, 0.2, 0.19], gray: [0.44, 0.44, 0.45], tan: [0.71, 0.6, 0.46], purple: [0.66, 0.53, 0.79], white: [0.87, 0.86, 0.83], pink: [0.83, 0.6, 0.57], cream: [0.86, 0.78, 0.58], redPaint: [0.63, 0.16, 0.14], black: [0.13, 0.13, 0.14], slate: [0.33, 0.39, 0.43], wood: [0.55, 0.45, 0.35], stone: [0.79, 0.76, 0.7], concrete: [0.66, 0.65, 0.62], glass: [0.2, 0.27, 0.32], mural: [0.2, 0.35, 0.6],
+      red: [0.6, 0.27, 0.2], orange: [0.7, 0.38, 0.25], brown: [0.43, 0.28, 0.22], dark: [0.25, 0.2, 0.19], gray: [0.44, 0.44, 0.45], tan: [0.71, 0.6, 0.46], purple: [0.78, 0.68, 0.84], plum: [0.36, 0.18, 0.33], white: [0.89, 0.88, 0.85], pink: [0.85, 0.64, 0.61], cream: [0.87, 0.8, 0.62], redPaint: [0.63, 0.16, 0.14], black: [0.13, 0.13, 0.14], slate: [0.33, 0.39, 0.43], wood: [0.55, 0.45, 0.35], stone: [0.79, 0.76, 0.7], concrete: [0.66, 0.65, 0.62], glass: [0.2, 0.27, 0.32], mural: [0.2, 0.35, 0.6],
       ink: [0.075, 0.075, 0.082], steel: [0.42, 0.44, 0.46], trimWhite: [0.92, 0.91, 0.87], trimCream: [0.86, 0.79, 0.63], gold: [0.83, 0.62, 0.22], teal: [0.16, 0.5, 0.52], blue: [0.13, 0.38, 0.7], navy: [0.08, 0.17, 0.36],
       awningRed: [0.64, 0.13, 0.11], maroon: [0.34, 0.1, 0.1], green: [0.17, 0.36, 0.22], turf: [0.24, 0.46, 0.2], violet: [0.5, 0.33, 0.68], rose: [0.86, 0.45, 0.52], plank: [0.4, 0.31, 0.23], copperRed: [0.68, 0.3, 0.2], mint: [0.36, 0.66, 0.5], yellow: [0.93, 0.72, 0.2],
       roofTin: [0.62, 0.65, 0.67], brass: [0.72, 0.55, 0.25], orangePaint: [0.88, 0.45, 0.12], deckWood: [0.55, 0.4, 0.27],

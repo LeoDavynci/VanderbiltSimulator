@@ -254,7 +254,7 @@ const house: Lot = {
 };
 const boDoors: Door[] = [{ x: 1.6, w: 1.0, h: 2.2, name: "107 23rd Avenue North" }];
 const booth: Lot = {
-  id: "way/770804610", name: "107 23rd Avenue North", side: "N", u: [-91.4, -84.2], front: -29.4, depth: 2.4, height: 3.1, wall: "white", closed: true,
+  id: "way/770804610", name: "107 23rd Avenue North", side: "N", u: [-91.4, -84.2], front: -29.4, depth: 2.4, height: 3.1, wall: "white",
   windows: [{ x: 4.7, y: 1.0, w: 2.4, h: 1.3, cols: 2, panes: "pane", frame: "iron" }], doors: boDoors,
   ops: [unit(3.6, 3.1, 3.2, 7.4, 0.7, 7.0, "trimWhite"), ...[0.4, 6.8].map((x) => bar(x, 0, 0.45, 3.1, -6.0, "trimWhite", 0.45))],
   signs: [{ x: 3.6, y: 3.2, w: 1.6, h: 0.5, lines: ["107"], bg: "#e8e4da", ink: "#30343a", out: 0.36, neon: 0.2 }], note: "A flat white canopy over a drive at the back of a small car park. The booth under it is a guess",

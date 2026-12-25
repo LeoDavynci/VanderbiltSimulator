@@ -1,4 +1,4 @@
-import { awning, box, cornice, hoods, row, shopfront, sills, type Lot, type Op, type Win } from "./kit";
+import { awning, box, cornice, hoods, row, shopfront, sills, type Lot, type Op, type Sign, type Win } from "./kit";
 
 // North side of Broadway, from Rep. John Lewis Way (5th) down to 1st. Widths are the mapped lot lines, heights the 2022 lidar, window counts,
 // colors and signs Google Earth's October 2025 scan and the Maps photos listed in docs/broadway.md.
@@ -19,20 +19,27 @@ const legends: Lot = {
     signs: [{ x: 9.2, y: 1.2, w: 13.9, h: 2.5, lines: ["HONKY TONK HEROES", "every one of them out of tune"], bg: "#5b3a24", ink: "#f6e3b4", out: 0.2 }] },
 };
 
-const tootsWin = row(0.35, 7.95, 4, 4.9, 1.05, 2.35, { arch: 0.5, round: true, cols: 1, panes: "sash", frame: "white" });
-const tootsDoors = [{ x: 4.15, w: 1.6, h: 2.45, name: "Tootsies Orchid Lounge" }, { x: 7.35, w: 0.95, h: 2.3, name: "Tootsies Orchid Lounge" }];
+const tootsWin = row(0.35, 7.95, 4, 4.75, 1.0, 2.5, { arch: 0.5, round: true, cols: 1, panes: "sash", frame: "white" });
+const tootsDoors = [{ x: 3.75, w: 1.3, h: 2.45, name: "Tootsies Orchid Lounge" }, { x: 7.2, w: 1.1, h: 2.4, name: "Tootsies Orchid Lounge" }];
+const poster = (x: number, lines: readonly string[], ink: string): Sign => ({ x, y: 0.55, w: 1.35, h: 1.95, lines, bg: "#2d1230", ink, tube: "#e7b8ff", out: 0.12, neon: 0.5 });
 const tootsies: Lot = {
   id: "way/464661786", name: "Tootsies Orchid Lounge", side: "N", u: [-98.3, -90], depth: 40, frontDepth: 19, height: 9.2, wall: "purple",
   blocks: [{ x: [0, 8.3], back: [19, 40], top: 13.7, wall: "purple" }],
-  ...join({ windows: [...tootsWin, { x: 2.2, y: 0.95, w: 1.75, h: 1.55, cols: 2, panes: "pane", frame: "iron", trim: 0.08 }, { x: 5.95, y: 0.95, w: 1.0, h: 1.55, cols: 1, panes: "pane", frame: "iron", trim: 0.08 }, { x: 0.75, y: 0.5, w: 0.8, h: 2.2, arch: 0.4, round: true, cols: 1, frame: "white" }] },
-    { ops: [...hoods(tootsWin, "violet", 0.24, 0.18), ...sills(tootsWin, "violet"), box(4.15, 3.95, 8.3, 0.5, 0.2, "violet"), box(4.15, 2.85, 6.3, 1.0, 0.16, "ink"), cornice(8.45, "violet", 0.75, 0.42, 9), box(0.14, 0, 0.28, 8.4, 0.14, "violet"), box(8.16, 0, 0.28, 8.4, 0.14, "violet"),
-      { k: "arch", x: 7.35, y: 2.35, w: 1.3, band: 0.18, out: 0.16, tone: "violet" }, { k: "umbrella", x: 3.1, y: 0, back: -1.7, r: 1.1, tone: "violet" },
-      { k: "deck", x0: 0.3, x1: 8, from: 1, to: 18, y: 9.2, tone: "deckWood", rail: "ink", umbrellas: { tone: "violet", n: 3, rows: 2 }, tables: 3 }, plant(4, 13.7, 30)] }),
+  ...join({ windows: [...tootsWin] },
+    { ops: [...hoods(tootsWin, "plum", 0.2, 0.18), ...sills(tootsWin, "plum", 0.1, 0.14),
+      // two thin cornices with brackets at the ends
+      box(4.15, 3.92, 7.9, 0.12, 0.3, "plum"), box(4.15, 4.04, 8.0, 0.16, 0.36, "purple"), box(4.15, 8.2, 8.0, 0.1, 0.12, "plum"), box(4.15, 8.5, 8.1, 0.14, 0.34, "plum"), box(4.15, 8.64, 8.2, 0.2, 0.42, "purple"), ...row(0.6, 7.7, 22, 8.34, 0.14, 0.16).map((w) => box(w.x, 8.34, 0.14, 0.16, 0.22, "plum")),
+      ...[0.2, 8.1].map((x) => box(x, 7.95, 0.3, 1.05, 0.46, "plum")), ...[5.95, 8.1].map((x) => box(x, 3.45, 0.26, 0.75, 0.4, "plum")),
+      // the strip of pictures over the door
+      box(3.35, 2.82, 5.3, 0.86, 0.14, "ink"), ...Array.from({ length: 8 }, (_, i): Op => box(1.12 + i * 0.638, 2.92, 0.5, 0.64, 0.19, i % 3 === 1 ? "gray" : "trimWhite")),
+      ...[1.95, 5.35].map((x) => box(x, 0.35, 1.6, 2.3, 0.08, "plum")), { k: "arch", x: 7.2, y: 2.5, w: 1.5, band: 0.2, out: 0.2, tone: "plum" },
+      { k: "deck", x0: 0.3, x1: 8, from: 1, to: 18, y: 9.2, tone: "deckWood", rail: "ink", umbrellas: { tone: "purple", n: 3, rows: 2 }, tables: 3 }, plant(4, 13.7, 30)] }),
   doors: tootsDoors,
   signs: [
-    { x: 4.15, y: 2.9, w: 6.1, h: 0.9, lines: ["TOOTSIES ORCHID LOUNGE"], bg: "#17131a", ink: "#f3eef7", tube: "#c58cff", out: 0.2, neon: 0.9 },
-    { x: 4.4, y: 4.3, w: 1.5, h: 3.4, lines: ["TOOTSIES", "ORCHID", "LOUNGE"], blade: 0.4, shape: "guitar", bg: "#7a4fa3", ink: "#ffffff", tube: "#d49bff", neon: 1.2 },
-    { x: 4.15, y: 12.2, w: 5.6, h: 1.1, lines: ["TOOTSIES"], bg: "#a98bc6", ink: "#2b1a3d", out: -18.86, neon: 0.6 },
+    poster(1.95, ["WORLD", "FAMOUS", "TOOTSIES", "LOUNGE"], "#f4d35e"), poster(5.35, ["LIVE", "MUSIC", "10 AM", "TO 3 AM"], "#f3eef7"),
+    ...tootsWin.map((w): Sign => ({ x: w.x, y: w.y + 0.9, w: 0.72, h: 0.42, lines: ["COLD", "BEER"], bg: "#10131c", ink: "#dfe8ff", tube: "#7fb2ff", out: 0.06, neon: 1.1 })),
+    { x: 4.15, y: 4.5, w: 1.3, h: 3.6, lines: ["TOOTSIES", "ORCHID", "LOUNGE"], blade: 0.35, shape: "guitar", bg: "#5a2a5c", ink: "#ffffff", tube: "#d49bff", neon: 1.2 },
+    { x: 4.15, y: 12.2, w: 5.6, h: 1.1, lines: ["TOOTSIES"], bg: "#c4abd6", ink: "#3a1d3c", out: -18.86, neon: 0.6 },
   ],
 };
 

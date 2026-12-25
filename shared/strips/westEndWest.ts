@@ -229,7 +229,7 @@ const towered: Lot = {
     // the tower on the corner
     unit(13.7, 2.7, 1.1, 5.0, 6.3, 5.2, "stone"), ...[11.35, 16.05].map((x) => unit(x, 0, 1.1, 0.7, 2.8, 5.2, "stone")), hip(13.7, 9.0, 5.4, 2.6, -1.7, 5.6, "copperRed"), unit(6, 4.2, 12, 11, 0.12, 22, "trimWhite"), unit(11.6, 4.3, 20, 2.4, 1.5, 2.2), unit(9.4, 4.3, 20, 1.5, 1.2, 1.6), unit(3, 4.3, 9, 1.2, 0.9, 1.2), unit(3, 4.3, 16, 1.4, 0.8, 1.2)],
   signs: [{ x: 13.7, y: 6.6, w: 3.6, h: 0.9, lines: ["INDIAN CUISINE"], bg: "#22406e", ink: "#ffffff", tube: "#9cc4ff", out: 1.56, neon: 0.8 }],
-  flank: { at: "right", windows: [], ops: [box(14.5, 0, 24.4, 0.4, 0.1, "deckWood"), { k: "awning", x: 11, y: 2.6, w: 16.8, h: 1.1, out: 0.9, tone: "copperRed" }], signs: [{ x: 0.9, y: 6.6, w: 3.6, h: 0.9, lines: ["INDIAN CUISINE"], bg: "#22406e", ink: "#ffffff", tube: "#9cc4ff", out: 0.36, neon: 0.8 }] },
+  flank: { at: "right", windows: [6, 10.5, 15, 20, 24.5].map((x): Win => ({ x, y: 0.9, w: 1.5, h: 1.4, cols: 2, panes: "pane", frame: "iron" })), ops: [box(14.5, 0, 24.4, 0.4, 0.1, "deckWood"), { k: "awning", x: 11, y: 2.6, w: 16.8, h: 1.1, out: 0.9, tone: "copperRed" }], signs: [{ x: 0.9, y: 6.6, w: 3.6, h: 0.9, lines: ["INDIAN CUISINE"], bg: "#22406e", ink: "#ffffff", tube: "#9cc4ff", out: 0.36, neon: 0.8 }] },
   note: "The tower sign reads Indian Cuisine in the scan, the restaurant's own name cannot be read or confirmed",
 };
 const meDoors = [{ x: 18.0, w: 1.9, h: 2.4, name: "29th Avenue medical offices" }], ribbon = [0.7, 4.3, 7.9, 11.5];
