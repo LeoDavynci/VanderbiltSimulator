@@ -1,16 +1,10 @@
 // The Alumni Hall cafe order as a small state machine: browse the menu, wait while the barista makes it, then pick it up.
 // Pure, so the game system (systems/cafe.ts) only draws what this says.
 
-export interface Drink { name: string; line: string }
+import { FOODS } from "../../shared/foodDatabase";
 
-/** Generic, made up drinks. line is what the barista says when you order it. */
-export const DRINKS: readonly Drink[] = [
-  { name: "Oat Milk Existential Latte", line: "Comes with a light foam of dread. On it." },
-  { name: "Finals Week Quad Shot", line: "Legally I have to ask if you've slept. Don't answer." },
-  { name: "Decaf (Why?)", line: "Bold choice. Wrong, but bold." },
-  { name: "Pumpkin Spice Everything", line: "It's not October? The pumpkin doesn't care." },
-  { name: "Iced Water, But Fancy", line: "One water. I'll make it look expensive." },
-];
+/** The menu, from the food database. */
+export const DRINKS = FOODS;
 
 /** Names the barista calls out instead of yours. */
 export const WRONG_NAMES: readonly string[] = ["Brayden", "Kevin with a Q", "Sharon?", "Chad... Chet?", "Person in the hoodie", "Gr- Greg?", "Toby or Tony", "Mx. Latte"];

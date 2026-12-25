@@ -8,10 +8,10 @@ const label = (c: string): string => c.replace("Key", "");
 const text = (c: Partial<HintCtx>): string => hintsFor({ ...base, ...c }, label).map(([k, t]) => `${k} ${t}`).join("\n");
 
 describe("key hints", () => {
-  it("offers a sip only with a cafe drink in hand", () => {
-    expect(text({ coffee: true })).toContain("Q Drink your coffee");
-    expect(text({ coffee: true, indoors: true })).toContain("Q Drink your coffee");
-    expect(text({ indoors: true })).not.toContain("coffee");
+  it("offers a sip or a bite only with something from the cafe in hand", () => {
+    expect(text({ inHand: "drink" })).toContain("Mouse0 Sip your drink");
+    expect(text({ inHand: "food", indoors: true })).toContain("Mouse0 Take a bite");
+    expect(text({ indoors: true })).not.toMatch(/Sip|bite/);
   });
   it("changes with the situation", () => {
     const ids = [{}, { indoors: true }, { ride: 1 as const }, { ride: 3 as const }, { heli: "pilot" as const }, { heli: "rider" as const }, { drone: true }, { squirrel: true }, { swingMode: true }]

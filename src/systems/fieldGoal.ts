@@ -93,7 +93,10 @@ export class FieldGoal implements System {
     this.events.emit("sport", { g: "off" });
   }
 
+  private bestBefore = 0; // your best as this visit began
+
   private report(): void {
+    if (this.score > this.bestBefore) this.events.emit("earn", { kind: "best" });
     const { top, score } = this, mine = !!top && top.name === (this.host.me() ?? "You") && top.pts === score;
     const line = mine ? "\nNew top score ever!" : top ? `\nTop score ever: ${top.name}, ${formatPoints(top.pts)}` : "";
     this.events.emit("toast", { title: `Field goals, ${this.kicks} ${this.kicks === 1 ? "kick" : "kicks"}`, body: `Final score: ${formatPoints(score)}${line}` });
@@ -119,6 +122,7 @@ export class FieldGoal implements System {
       this.input.pressed("Mouse0");
       this.score = this.kicks = 0;
       this.host.begin();
+      this.bestBefore = this.save.bestKickScore ?? 0;
       const post = toWorld(end, { x: 0, z: 0 });
       this.end = end;
       this.floor = p.y; // standing on it

@@ -11,9 +11,10 @@ import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import type { ActorRef } from "./actorCue";
 import { Avatar } from "./avatar";
+import { HeldFood } from "./heldFood";
 import type { Look } from "./character";
 import type { Disguise } from "./disguise";
-import { advancePhase, avatarPose, smoothstep01, type AvatarPose, type FlipKind, type PlayKind, poseKind, smoothYaw, strideLen, type AvatarState } from "./avatarAnim";
+import { advancePhase, avatarPose, type AvatarPose, type FlipKind, type PlayKind, poseKind, smoothYaw, strideLen, type AvatarState } from "./avatarAnim";
 import type { VolleyAct } from "./volleyPose";
 import { defaultFun, type FunSettings, type FunToy } from "../core/save";
 import { capSpeed, diveVy, glideVelocity, releaseVelocity, swingPivot, swingRopeLen, swingStep, type V3, webKind, zipCatchDamp, zipLaunch } from "./funMoves";
@@ -307,21 +308,23 @@ export class Walker implements System {
     this.updateAvatar(0);
   }
 
-  /** Put a paper cup in the left hand, or take it away. Local only: the saved and networked look are not touched. */
-  holdCup(on: boolean): void {
-    if (this.lastLook && !!this.lastLook.cup !== on) this.setLook({ ...this.lastLook, cup: on ? 1 : 0 });
+  /** Put a cafe menu item in hand, or take it away with null. servings: the sips or bites in it. Local only: the networked look is not touched. */
+  hold(item: number | null, servings = 1): void {
+    this.held?.dispose();
+    this.held = item === null ? null : new HeldFood(this.scene, item, servings);
   }
-  get hasCup(): boolean { return !!this.lastLook?.cup; }
-  get sipping(): boolean { return this.sipT > 0; }
+  /** Part way through a sip or bite. */
+  get sipping(): boolean { return !!this.held?.busy; }
 
-  /** Drink from the cup in hand. False when it is not up, as while running a game or in the air, or still at the mouth. */
-  sip(): boolean {
-    if (!this.cupUp || this.sipT > 0) return false;
-    this.sipT = A.player.sipSec;
-    return true;
-  }
-  private cupUp = false;
-  private sipT = 0;
+  /** Take a sip or bite of what is in hand. False when it is put away, as on a ride or in the web, or still at the mouth. */
+  sip(): boolean { return this.heldUp && this.held!.start(); }
+  private held: HeldFood | null = null;
+  private heldUp = false; // in hand and in view, not put away
+  /** Left click is for the food or drink in hand, not a punch. Not while something else owns the click. */
+  get clickEats(): boolean { return this.heldUp && !(this.swingMode && !this.indoors) && !this.mouseSwingBlocked && !this.meteorAiming(); }
+
+  /** Running speed and jump strength multipliers from cafe food, set by systems/foodEffects.ts. */
+  boost = { speed: 1, jump: 1 };
 
   /** Admin disguise: pose as the Chancellor or Mr. C, or pass null to restore your own look. */
   setDisguise(disguise: Disguise, look?: Look): void {
@@ -438,7 +441,7 @@ export class Walker implements System {
     const flyKey = this.input.pressed("Backspace"), doubleTap = this.input.doubleSpace(F.doubleTapMs) && !airJump;
     const toggleFlight = this.canFly && (flyKey || doubleTap);
     if (!this.enabled && this.droneAct) this.pilotTick(dt); // the camera is on the drone, the body stands there flying it
-    if (!this.enabled) { this.mountedAction = undefined; this.emote = undefined; this.webBuffer = 0; this.stopSwing(); this.speedFov.reset(true); this.speedExtra = 0; return; }
+    if (!this.enabled) { this.heldUp = false; this.poseHeld(); this.mountedAction = undefined; this.emote = undefined; this.webBuffer = 0; this.stopSwing(); this.speedFov.reset(true); this.speedExtra = 0; return; }
     if (toggleFlight && !this.indoors && !this.ride && !this.furniture && !this.squirrel) {
       this.input.pressed("Space");
       this.flying = !this.flying;
@@ -486,7 +489,7 @@ export class Walker implements System {
       this.simPos.copyFrom(this.body.position); this.prevPos.copyFrom(this.body.position); this.shownPos.copyFrom(this.body.position);
       this.prevHeading = this.lastHeading = this.shownHeading = this.heading;
     }
-    if (this.furniture && this.ko < 0 && !this.flying && !this.ride && !this.squirrel && this.mode === "walk") this.input.pressed("Mouse0"); // seated clicks never queue up a punch
+    if (this.furniture && this.ko < 0 && !this.flying && !this.ride && !this.squirrel && this.mode === "walk" && !this.clickEats) this.input.pressed("Mouse0"); // seated clicks never queue up a punch
     this.updateMountedStrike(dt);
     if (this.emote) {
       this.emote.elapsed += dt;
@@ -658,7 +661,7 @@ export class Walker implements System {
     const P = A.punch, before = this.punchT;
     this.punchT = tick(this.punchT, dt);
     // Left click throws snowballs during a round (mouseSwingBlocked), so leave it to that.
-    if (!this.mouseSwingBlocked && !this.meteorAiming() && this.input.pressed("Mouse0") && !this.load && this.near && this.ko < 0 && this.punchT === 0 && this.mode === "walk" && !this.ride && !this.flying) {
+    if (!this.mouseSwingBlocked && !this.meteorAiming() && !this.clickEats && this.input.pressed("Mouse0") && !this.load && this.near && this.ko < 0 && this.punchT === 0 && this.mode === "walk" && !this.ride && !this.flying) {
       this.punchT = P.sec;
       this.avatarYaw = Math.atan2(this.near.x - this.body.position.x, this.near.z - this.body.position.z);
       this.punchMove = Math.floor(Math.random() * P.moves.length);
@@ -678,6 +681,7 @@ export class Walker implements System {
 
   private updateAvatar(dt: number): void {
     if (this.squirrel) {
+      this.heldUp = false;
       this.wake.hide();
       const hs = Math.hypot(this.vx, this.vz);
       if (hs > A.turnMinSpeed && !this.trunk) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt);
@@ -712,6 +716,7 @@ export class Walker implements System {
     else if (this.mode !== "walk") this.avatarYaw = smoothYaw(this.avatarYaw, this.yaw, dt);
     else if (this.sport && this.sport.k > 0) this.avatarYaw = smoothYaw(this.avatarYaw, this.sport.yaw, dt * 2);
     else if (this.zipCatch > 0) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.swingHit.x - this.body.position.x, this.swingHit.z - this.body.position.z), dt * 2); // turn to the zip before the fling
+    else if (this.heldUp && this.firstPerson && !this.furniture && !this.drive) this.avatarYaw = this.yaw; // the hands in view are where we look
     else if (this.drive) this.avatarYaw = smoothYaw(this.avatarYaw, this.drive.face, dt);
     else if (this.ballAct && this.ballAct.yaw !== null) this.avatarYaw = this.firstPerson ? this.ballAct.yaw : smoothYaw(this.avatarYaw, this.ballAct.yaw, dt);
     else if (!this.punching && hs > A.turnMinSpeed) this.avatarYaw = smoothYaw(this.avatarYaw, Math.atan2(this.vx, this.vz), dt * (this.load?.turn ?? 1));
@@ -740,15 +745,15 @@ export class Walker implements System {
     this.wake.update(this.scene, this.body.position.x, this.body.position.z, lakeOut(this.body.position.x, this.body.position.z) > 0 ? CONFIG.centennialPark.lake.level : waterY, this.avatarYaw,
       state.swim ?? 0, this.time * 2 * Math.PI * CONFIG.swim.strokeHz, hs);
     const kind = poseKind(state);
-    state.cup = !!(this.lastLook?.cup && state.player && kind === "ground" && !state.emote && !this.droneAct && !this.ballAct && !this.load && !this.sport && !this.punching && this.ko < 0);
-    this.cupUp = state.cup;
-    this.sipT = state.cup ? tick(this.sipT, dt) : 0;
-    state.sip = smoothstep01(3 * Math.min(this.sipT, A.player.sipSec - this.sipT) / A.player.sipSec); // up, a gulp, and down
+    const free = !!state.player && !state.emote && !this.droneAct && !this.ballAct && !this.load && !this.sport && !this.punching && this.ko < 0;
+    state.cup = !!this.lastLook?.cup && !this.held && free && kind === "ground";
+    this.heldUp = !!this.held && free && !this.flying && !this.ride && (kind === "ground" || kind === "air" || kind === "seat");
+    this.held?.step(this.heldUp ? dt : 0);
     const shown = state.volley ? `${kind} volley` : kind; // joining and leaving a match ease too
     if (shown !== g.kind) { g.kind = shown; g.blendT = A.blendSec; }
     g.blendT = Math.max(0, g.blendT - dt);
     // Ease only across a change of state; no easing on a ride (the feet would trail the pedals) or while walking (they would skate).
-    const pose = avatarPose(state);
+    const pose = this.heldUp ? this.held!.pose(avatarPose(state)) : avatarPose(state);
     this.avatar.apply(this.ko >= 0 ? ragdollPose(this.koMove, this.ko, this.koRest) : this.ballAct ? this.ballAct.pose(pose) : this.load ? this.load.pose(pose) : pose, this.ride || g.blendT <= 0 || this.ko >= 0 ? 0 : dt, state.cup);
     this.avatar.setGlider(this.gliding && !this.swinging);
     this.avatar.setRiding(!!this.ride);
@@ -815,7 +820,7 @@ export class Walker implements System {
     this.diving = fun && !this.grounded && !this.gliding && this.funKey("dive", true) && this.mode === "walk";
     const sprint = i.held("ShiftLeft");
     this.sprinting = sprint && this.grounded && !this.ride;
-    const speed = Math.min(paceSpeed(sprint), this.load?.maxSpeed ?? Infinity);
+    const speed = Math.min(paceSpeed(sprint) * this.boost.speed, this.load?.maxSpeed ?? Infinity);
     const hs = Math.hypot(this.vx, this.vz);
     if (!this.load && canStartSlide(this.grounded, this.slideT, this.slideCool, hs) && i.pressed("KeyX")) {
       const k = Math.min(M.slideMaxSpeed, slideSpeed(hs)) / hs;
@@ -842,7 +847,7 @@ export class Walker implements System {
     else this.endFun();
     if (canJump(this.buffer, this.coyote)) {
       if (this.slideT > 0) { this.slideT = 0; this.slideCool = M.slideCooldownSec; } // slide hop: carry slide speed into the jump
-      this.vy = jumpSpeed(S.jumpHeight, S.gravity);
+      this.vy = jumpSpeed(S.jumpHeight, S.gravity) * this.boost.jump;
       this.buffer = 0;
       this.coyote = 0;
       this.grounded = false;
@@ -2094,6 +2099,7 @@ export class Walker implements System {
       this.camera.setTarget(this.fixedView.target);
       this.avatar.setVisible(true);
       this.avatar.setHeadless(false);
+      this.poseHeld();
       return;
     }
     const seat = this.furniture?.seat;
@@ -2173,7 +2179,7 @@ export class Walker implements System {
     this.camera.position.copyFrom(pivot.subtract(look.scale(dist)));
     this.camera.fov = 2 * Math.atan(Math.tan((fov * DEG) / 2) / (1 + (this.spyMag - 1) * this.spy));
     // Hide the avatar once the camera is inside it, so it never fills the screen.
-    const inside = dist <= S.radius + 0.3, holding = inside && !!this.ballAct; // with a ball our own arms stay in view, the body a little behind the eye
+    const inside = dist <= S.radius + 0.3, holding = inside && (!!this.ballAct || this.heldUp); // with a ball, food or a drink our own arms stay in view, the body a little behind the eye
     this.avatar.setVisible(!this.squirrel && (!this.ride?.seated || (!!this.carRider && !this.seatFollow)) && (!inside || holding));
     this.avatar.setHeadless(holding);
     if (holding) {
@@ -2192,5 +2198,11 @@ export class Walker implements System {
       this.camera.rotation.x += this.meteorRumble;
       this.camera.rotation.z += this.meteorRumble * CONFIG.meteor.shakeRoll;
     }
+    this.poseHeld(holding && this.firstPerson);
+  }
+
+  /** Moves the food or drink in hand and the arms that hold it. Last of all, since it goes by where the body and, in first person, the camera ended up. */
+  private poseHeld(first = false): void {
+    this.held?.place(this.heldUp ? this.avatar : null, this.avatarYaw, !!this.furniture, first ? { eye: this.camera.position, yaw: this.yaw, pitch: this.pitch } : null);
   }
 }

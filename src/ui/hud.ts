@@ -25,6 +25,9 @@ export class Hud implements System {
   private readonly weather = el("div", "u-clock-sub");
   private readonly online = el("div", "u-clock-sub u-online-count");
   private readonly status = el("div", "u-pill-note");
+  private readonly cash = el("div", "u-clock-sub");
+  private cashLeft = 0; // seconds the "+$" stays up
+  private balance = 0;
   private readonly ring = el("div", "u-ring");
   private readonly toast = el("div", "u-panel u-abs u-toast out");
   private readonly discover = el("div", "u-discover"); // a newly found place's name, top center
@@ -51,7 +54,9 @@ export class Hud implements System {
     const top = el("div", "u-top", "", this.root);
     this.online.hidden = true;
     this.online.setAttribute("role", "status");
-    top.append(this.clock, this.weather, this.online);
+    this.cash.hidden = true;
+    this.cash.setAttribute("role", "status");
+    top.append(this.clock, this.weather, this.cash, this.online);
     this.status.hidden = true;
     this.root.appendChild(this.status);
     const right = el("div", "u-topright", "", this.root);
@@ -119,6 +124,7 @@ export class Hud implements System {
       events.on("hijackProgress", ({ t }) => { ringBox.hidden = !(t > 0); this.ring.style.setProperty("--t", String(Math.min(1, t))); }),
       events.on("landmarkFound", ({ name }) => this.showDiscovery(name)),
       events.on("toast", ({ title, body }) => this.showToast(title, body, "")),
+      events.on("cash", ({ balance, gained }) => this.showCash(balance, gained)),
       events.on("modeStatus", ({ text }) => { this.status.textContent = text; this.status.hidden = text === ""; }),
       events.on("doorPrompt", ({ text, info: only }) => { door = text; info = only === true; showPrompt(); }),
       events.on("aboardTip", ({ text }) => { this.tip.replaceChildren(); this.tip.hidden = !text; if (text) { el("kbd", "", "E", this.tip); el("span", "", text, this.tip); } }),
@@ -177,6 +183,13 @@ export class Hud implements System {
     this.discoverAnim.onfinish = () => { d.hidden = true; };
   }
 
+  private showCash(balance: number, gained: number): void {
+    this.balance = balance;
+    this.cashLeft = gained ? CONFIG.ui.toastSec : 0;
+    this.cash.hidden = false;
+    this.cash.textContent = `COMMODORE CASH $${balance}${gained ? `  ${gained > 0 ? "+" : "-"}$${Math.abs(gained)}` : ""}`;
+  }
+
   private showToast(title: string, body: string, hint: string): void {
     this.toast.replaceChildren(el("div", "u-lbl", title), el("div", "u-val", body), el("div", "u-sub", hint));
     this.toast.classList.remove("out");
@@ -201,6 +214,7 @@ export class Hud implements System {
       if (this.online.textContent !== text) this.online.textContent = text; // it is read out when it changes
     }
     if (this.toastLeft > 0 && (this.toastLeft -= dt) <= 0) this.toast.classList.add("out");
+    if (this.cashLeft > 0 && (this.cashLeft -= dt) <= 0) this.showCash(this.balance, 0);
   }
 
   dispose(): void { this.offs.forEach((f) => f()); this.root.remove(); }

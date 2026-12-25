@@ -62,6 +62,8 @@ export interface SaveData {
   racesDone?: { day: string; routes: string[] }; // the speed runs finished on that race day
   quests?: Record<string, QuestFacts>; // how far each quest got, by quest id; checked by readFacts
   social?: SocialSave; // which regulars the player has met, and who among them became friends; checked by readSocial
+  cash?: number; // Commodore Cash balance, kept on this computer only
+  cashDay?: string; // the race day the daily bonus was last paid
   newsSeen?: string; // id of the last NEW THIS WEEK popup shown
   newsCount?: number; // joins that have shown it; unset with newsSeen means one
   swingTipSeen?: boolean; // the first-time web swing tip has been shown
