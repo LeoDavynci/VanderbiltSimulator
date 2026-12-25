@@ -8,10 +8,10 @@ type Extra = NonNullable<Lot["extra"]>;
 type Spot = NonNullable<Extra["windows"]>[number];
 
 /** One wall of a building that is more than a plain front: p runs along it, a board fills from (the wall itself when left out) to out. Walls that look along the street are drawn on the left flank. */
-interface Wallside { win: (p: number, y: number, w: number, h: number, more?: Partial<Win>) => void; door: (p: number, w: number, h: number, name: string, y?: number) => void; op: (p: number, y: number, w: number, h: number, out: number, tone: Tone, from?: number) => void }
-interface Shell { front: (back?: number) => Wallside; back: (at: number) => Wallside; left: (x?: number) => Wallside; right: (x: number) => Wallside; ops: Op[]; side: Op[]; windows: Spot[]; doors: NonNullable<Extra["doors"]>[number][] }
+export interface Wallside { win: (p: number, y: number, w: number, h: number, more?: Partial<Win>) => void; door: (p: number, w: number, h: number, name: string, y?: number) => void; op: (p: number, y: number, w: number, h: number, out: number, tone: Tone, from?: number) => void }
+export interface Shell { front: (back?: number) => Wallside; back: (at: number) => Wallside; left: (x?: number) => Wallside; right: (x: number) => Wallside; ops: Op[]; side: Op[]; windows: Spot[]; doors: NonNullable<Extra["doors"]>[number][] }
 /** Lets every wall of a lot be written in lot coordinates: x from the left edge, back from the front wall (less than 0 is toward the street). */
-function shell(side: Side, u: P2, front: number): Shell {
+export function shell(side: Side, u: P2, front: number): Shell {
   const s = side === "S" ? 1 : -1, ops: Op[] = [], flank: Op[] = [], windows: Spot[] = [], doors: Shell["doors"] = [];
   const at = (x: number, back: number): { u: number; at: number } => ({ u: +(side === "S" ? u[1] - x : u[0] + x).toFixed(3), at: +(front + s * back).toFixed(3) });
   // A board between two planes, near and far, measured toward the viewer from the wall the list belongs to.
@@ -29,14 +29,14 @@ function shell(side: Side, u: P2, front: number): Shell {
   };
 }
 /** A flat roof with a raised edge, for lots that carry their own outline. e: which edges, front back left right. */
-function flatRoof(x0: number, x1: number, b0: number, b1: number, y: number, edge: Tone, e = "fblr", h = 0.55, cover: Tone = "concrete"): Op[] {
+export function flatRoof(x0: number, x1: number, b0: number, b1: number, y: number, edge: Tone, e = "fblr", h = 0.55, cover: Tone = "concrete"): Op[] {
   const u = (xa: number, xb: number, a: number, b: number, y0: number, up: number, tone: Tone): Op => ({ k: "unit", x: (xa + xb) / 2, y: y0, back: (a + b) / 2, w: xb - xa, h: up, d: b - a, tone }), t = 0.4, o = 0.1;
   return [u(x0 + 0.1, x1 - 0.1, b0 + 0.1, b1 - 0.1, y, 0.08, cover),
     ...(e.includes("f") ? [u(x0 - o, x1 + o, b0 - o, b0 + t, y, h, edge)] : []), ...(e.includes("b") ? [u(x0 - o, x1 + o, b1 - t, b1 + o, y, h, edge)] : []),
     ...(e.includes("l") ? [u(x0 - o, x0 + t, b0 - o, b1 + o, y, h, edge)] : []), ...(e.includes("r") ? [u(x1 - t, x1 + o, b0 - o, b1 + o, y, h, edge)] : [])];
 }
 const plant = (x: number, y: number, back: number, w = 2.2, h = 1.2, d = 1.8): Op => ({ k: "unit", x, y, back, w, h, d, tone: "roofTin" });
-const noRoofKit: Op = { k: "ridge", x0: 1, x1: 1.1, y: 0.6, from: 1, to: 1.1, h: 0.05, tone: "ink" }; // tells the trim that this roof is drawn here
+export const noRoofKit: Op = { k: "ridge", x0: 1, x1: 1.1, y: 0.6, from: 1, to: 1.1, h: 0.05, tone: "ink" }; // tells the trim that this roof is drawn here
 
 // ---- Roberts Academy and Dyslexia Center: the new building behind the Commons, between 18th, 17th and Edgehill. Two storeys of red brick round a
 // court that opens to Peabody. Opened July 27, 2026, so the 2025 pictures show only its steel; walls from the architect's drawing, outline from the plan.
@@ -191,11 +191,11 @@ function whiteCourt(): Lot {
 function awning2(x: number, tone: Tone): Op { return { k: "awning", x, y: 2.4, w: 2.0, h: 0.5, out: 1.1, tone, stripe: "trimWhite" }; }
 
 // ---- Houses, most of them offices of songwriters, publishers and the university now. Written from their mapped outline, roof and color.
-interface House {
+export interface House {
   id: string; name: string; /** What the plate says: the street number where the tenant is not known. */ plate: string | readonly string[]; side: Side; u: P2; /** Street edge and back edge, meters from the middle of the street. */ w: P2;
   eave: number; rise: number; roof: "hip" | "side" | "front" | "flat"; wall: Wall; tone: Tone; trim?: Tone; porch?: Tone; dormers?: number; dormerTone?: Tone; door?: number; chimney?: number; rear?: { x: P2; depth: number; top: number; roof?: Tone }; more?: readonly Op[]; note?: string;
 }
-function house(h: House): Lot {
+export function house(h: House): Lot {
   const W = h.u[1] - h.u[0], P = h.porch ? 2.2 : 0, D = h.w[1] - h.w[0] - P, s = h.side === "S" ? 1 : -1, front = s * (h.w[0] + P), k = shell(h.side, h.u, front), trim: Tone = h.trim ?? "trimWhite", E = h.eave, floors = Math.max(1, Math.round(E / 3)), F = E / floors;
   const sash: Partial<Win> = { panes: "sash", frame: "white", trim: 0.11, cols: 1 }, dx = +(W * (h.door ?? 0.5)).toFixed(2), sill = Math.min(1.0, F - 2.0), n = Math.max(2, Math.round((W - 1) / 2.9)), base = h.porch ? 0.3 : 0;
   const rows = Array.from({ length: floors }, (_, f) => row(0.5, W - 0.5, n, f * F + sill, Math.min(1.15, W / n - 0.7), Math.min(1.6, F - sill - 0.45), sash)), up = rows.slice(1).flat(), low = rows[0]!;
@@ -300,7 +300,7 @@ const daycare: Lot = {
 
 const box4 = (id: string, kind: Ground["kind"], u0: number, u1: number, w0: number, w1: number): Ground => ({ id, kind, ring: [[u0, w0], [u1, w0], [u1, w1], [u0, w1]] });
 /** The front walk of a house, from the sidewalk to its steps. */
-const walk = (h: House): Ground => { const x = (h.u[1] - h.u[0]) * (h.door ?? 0.5), u = h.side === "S" ? h.u[1] - x : h.u[0] + x, s = h.side === "S" ? 1 : -1; return { id: `walk-${h.id.replace(/\W+/g, "-")}`, kind: "plaza", ring: [[u - 0.65, s * 6.6], [u + 0.65, s * 6.6], [u + 0.65, s * (h.w[0] - 0.4)], [u - 0.65, s * (h.w[0] - 0.4)]] }; };
+export const walk = (h: House): Ground => { const x = (h.u[1] - h.u[0]) * (h.door ?? 0.5), u = h.side === "S" ? h.u[1] - x : h.u[0] + x, s = h.side === "S" ? 1 : -1; return { id: `walk-${h.id.replace(/\W+/g, "-")}`, kind: "plaza", ring: [[u - 0.65, s * 6.6], [u + 0.65, s * 6.6], [u + 0.65, s * (h.w[0] - 0.4)], [u - 0.65, s * (h.w[0] - 0.4)]] }; };
 const line = (u0: number, u1: number, w: number, skip: readonly number[] = []): CarRow => ({ from: [u0, w], to: [u1, w], turn: 90, skip });
 
 const ground18: readonly Ground[] = [

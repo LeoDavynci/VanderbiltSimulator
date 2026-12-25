@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-24",
+  "date": "2026-12-25",
   "places": [
     {
       "name": "Belmont United Methodist Church",
@@ -1349,6 +1349,926 @@
       "score": null,
       "pushes": [
         "Dec 24: 28th Avenue South"
+      ]
+    },
+    {
+      "name": "The Grilled Cheeserie",
+      "buildings": [
+        "way/544397688"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "Moxy Nashville Vanderbilt",
+      "buildings": [
+        "way/301635501"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "Belcourt parking deck",
+      "buildings": [
+        "way/1132353496"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "2004 Belcourt Avenue",
+      "buildings": [
+        "way/544811516"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "Supper Club on Belcourt",
+      "buildings": [
+        "way/544811506"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "1910 Belcourt Avenue",
+      "buildings": [
+        "way/544811509"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "1810 Belcourt",
+      "buildings": [
+        "way/544811507"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "Wedgewood row houses",
+      "buildings": [
+        "way/544811508"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "The court at 18th",
+      "buildings": [
+        "way/544811505"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "Belcourt Park",
+      "buildings": [
+        "way/837344411"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "The tower at Magnolia",
+      "buildings": [
+        "way/761541961"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "United States Post Office",
+      "buildings": [
+        "way/544397693"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Acklen Avenue at 20th"
+      ]
+    },
+    {
+      "name": "20th and Acklen",
+      "buildings": [
+        "way/1360937749"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Acklen Avenue at 20th"
+      ]
+    },
+    {
+      "name": "The Chloe, garden house",
+      "buildings": [
+        "way/1073612111"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Acklen Avenue at 20th"
+      ]
+    },
+    {
+      "name": "The Chloe Nashville",
+      "buildings": [
+        "way/1073612112"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Acklen Avenue at 20th"
+      ]
+    },
+    {
+      "name": "The Chloe, east house",
+      "buildings": [
+        "way/1073612110"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Acklen Avenue at 20th"
+      ]
+    },
+    {
+      "name": "Fifth Third Bank",
+      "buildings": [
+        "way/544658933"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Wedgewood Avenue at 20th"
+      ]
+    },
+    {
+      "name": "Wedgewood blue house",
+      "buildings": [
+        "way/544658934"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Wedgewood Avenue at 20th"
+      ]
+    },
+    {
+      "name": "1705 19th Avenue South",
+      "buildings": [
+        "way/544811514"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 19th Avenue South at Belcourt"
+      ]
+    },
+    {
+      "name": "1709 19th Avenue South",
+      "buildings": [
+        "way/544811512"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 19th Avenue South at Belcourt"
+      ]
+    },
+    {
+      "name": "1711 19th Avenue South",
+      "buildings": [
+        "way/544811511"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 19th Avenue South at Belcourt"
+      ]
+    },
+    {
+      "name": "901 18th Avenue South",
+      "buildings": [
+        "way/818000388"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "903 18th Avenue South",
+      "buildings": [
+        "way/818000398"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "South Square, 907 18th Avenue South",
+      "buildings": [
+        "way/742727371"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "909 18th Avenue South",
+      "buildings": [
+        "way/766475988"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "911 18th Avenue South",
+      "buildings": [
+        "way/818000397"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "913 18th Avenue South",
+      "buildings": [
+        "way/818000387"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "Gray house at Grand and 18th",
+      "buildings": [
+        "way/818000392"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "Grand Avenue studios",
+      "buildings": [
+        "way/818000385"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1001 18th Avenue South",
+      "buildings": [
+        "way/837307986"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1003 18th Avenue South",
+      "buildings": [
+        "way/837307989"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1005 18th Avenue South",
+      "buildings": [
+        "way/837307985"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1007 18th Avenue South",
+      "buildings": [
+        "way/837307987"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "Funhouse Studios",
+      "buildings": [
+        "way/573984088"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "Corner house at Grand and 18th",
+      "buildings": [
+        "way/830613551"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1000 18th Avenue South",
+      "buildings": [
+        "way/1073611395"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1002 18th Avenue South",
+      "buildings": [
+        "way/1073611396"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1004 18th Avenue South",
+      "buildings": [
+        "way/1073611397"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1006 18th Avenue South",
+      "buildings": [
+        "way/1073611398"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1008 18th Avenue South",
+      "buildings": [
+        "way/1073611399"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "18th Avenue parking deck",
+      "buildings": [
+        "way/592153801"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "917 18th Avenue South",
+      "buildings": [
+        "way/619186838"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1010 18th Avenue South",
+      "buildings": [
+        "way/1073611400"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1012 18th Avenue South",
+      "buildings": [
+        "way/1073611402"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "Apartments at 1016 18th",
+      "buildings": [
+        "relation/18699039"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1708 Grand Avenue",
+      "buildings": [
+        "way/617433641"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Grand Avenue on Music Row"
+      ]
+    },
+    {
+      "name": "1706 Grand Avenue",
+      "buildings": [
+        "way/617433254"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Grand Avenue on Music Row"
+      ]
+    },
+    {
+      "name": "1802 Grand Avenue",
+      "buildings": [
+        "way/837308943"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Grand Avenue on Music Row"
+      ]
+    },
+    {
+      "name": "914 19th Avenue South",
+      "buildings": [
+        "way/830613558"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 19th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "918 19th Avenue South",
+      "buildings": [
+        "way/830613553"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 19th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "920 19th Avenue South",
+      "buildings": [
+        "way/830613559"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 19th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "17th & Grand",
+      "buildings": [
+        "way/1153297098"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "1007 17th Avenue South",
+      "buildings": [
+        "way/1073611403"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "1009 17th Avenue South",
+      "buildings": [
+        "way/1073611404"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "1011 17th Avenue South",
+      "buildings": [
+        "way/1073611405"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "1013 17th Avenue South",
+      "buildings": [
+        "way/1073611406"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "1015 17th Avenue South",
+      "buildings": [
+        "way/1073611407"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "1017 17th Avenue South",
+      "buildings": [
+        "way/1073611408"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "1019 17th Avenue South",
+      "buildings": [
+        "way/1073611409"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "1021 17th Avenue South",
+      "buildings": [
+        "way/1073611410"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "1918 Capers Avenue",
+      "buildings": [
+        "way/544658936"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Capers Avenue"
+      ]
+    },
+    {
+      "name": "1916 Capers Avenue",
+      "buildings": [
+        "way/544658935"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Capers Avenue"
+      ]
+    },
+    {
+      "name": "The little chateau on Capers",
+      "buildings": [
+        "way/544658937"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Capers Avenue"
+      ]
+    },
+    {
+      "name": "1908 Capers Avenue",
+      "buildings": [
+        "way/544658939"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Capers Avenue"
+      ]
+    },
+    {
+      "name": "1904 Capers Avenue",
+      "buildings": [
+        "way/544658940"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Capers Avenue"
+      ]
+    },
+    {
+      "name": "1910 Capers Avenue",
+      "buildings": [
+        "way/544658938"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Capers Avenue"
+      ]
+    },
+    {
+      "name": "Capers row, west",
+      "buildings": [
+        "way/544658941"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Capers Avenue"
+      ]
+    },
+    {
+      "name": "Capers row, east",
+      "buildings": [
+        "way/544658942"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Capers Avenue"
+      ]
+    },
+    {
+      "name": "1610 19th Avenue South",
+      "buildings": [
+        "way/544658943"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 19th Avenue South below Capers"
+      ]
+    },
+    {
+      "name": "1614 19th Avenue South",
+      "buildings": [
+        "way/544658945"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 19th Avenue South below Capers"
+      ]
+    },
+    {
+      "name": "1608 18th Avenue South",
+      "buildings": [
+        "way/674081605"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1612 18th Avenue South",
+      "buildings": [
+        "way/674081604"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1614 18th Avenue South",
+      "buildings": [
+        "way/674081603"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1616 18th Avenue South",
+      "buildings": [
+        "way/674081602"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1611 18th Avenue South",
+      "buildings": [
+        "way/674081595"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1613 18th Avenue South",
+      "buildings": [
+        "way/674081596"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1615 18th Avenue South",
+      "buildings": [
+        "way/674081597"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1617 18th Avenue South",
+      "buildings": [
+        "way/674081598"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1619 18th Avenue South",
+      "buildings": [
+        "way/674081599"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1701 Wedgewood Avenue",
+      "buildings": [
+        "way/674081600"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1906 Wedgewood Avenue",
+      "buildings": [
+        "way/674123570"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Wedgewood Avenue at 19th"
+      ]
+    },
+    {
+      "name": "1904 Wedgewood Avenue",
+      "buildings": [
+        "way/674123569"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Wedgewood Avenue at 19th"
+      ]
+    },
+    {
+      "name": "1902 Wedgewood Avenue",
+      "buildings": [
+        "way/674123568"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Wedgewood Avenue at 19th"
+      ]
+    },
+    {
+      "name": "Flats at 19th and Wedgewood",
+      "buildings": [
+        "way/1315198087"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Wedgewood Avenue at 19th"
+      ]
+    },
+    {
+      "name": "Flats at 19th and Wedgewood, east",
+      "buildings": [
+        "way/1315198088"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Wedgewood Avenue at 19th"
+      ]
+    },
+    {
+      "name": "1912 Acklen Avenue",
+      "buildings": [
+        "way/837344410"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Acklen Avenue, south side"
+      ]
+    },
+    {
+      "name": "1910 Acklen Avenue",
+      "buildings": [
+        "way/837344407"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Acklen Avenue, south side"
+      ]
+    },
+    {
+      "name": "1908 Acklen Avenue",
+      "buildings": [
+        "way/837344406"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Acklen Avenue, south side"
+      ]
+    },
+    {
+      "name": "1906 Acklen Avenue",
+      "buildings": [
+        "way/837344405"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Acklen Avenue, south side"
+      ]
+    },
+    {
+      "name": "1901 Magnolia Boulevard",
+      "buildings": [
+        "way/544397673"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Magnolia Boulevard"
+      ]
+    },
+    {
+      "name": "Flats at Wedgewood and Magnolia",
+      "buildings": [
+        "way/544811504"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Wedgewood at Magnolia"
+      ]
+    },
+    {
+      "name": "Alpha School",
+      "buildings": [
+        "way/1073612122"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Magnolia at 21st"
       ]
     }
   ]
