@@ -96,13 +96,13 @@ export function drinkRail(kit: Kit, floor: FloorId, s: Sculpt, L: number, z: num
   for (const [i, x] of spread([-L / 2, L / 2], Math.floor(L / 0.85)).entries()) { stool(s, x, z + 0.48, 0.78, seat); kit.seat(floor, s, x, z + 0.48, 0.79, "chair", Math.PI); if (i % 2) drink(s, x, 1.09, z + 0.02, i); }
 }
 
-export interface StageLook { x: Span; b: Span; h: number; face: Face; floor: FloorId; boards: string; rug: string; skirt: Rgb; glow: Rgb; ceiling: number; lamps: readonly Rgb[]; /** Little rooms get a kick drum's worth of band. */ small?: boolean }
+export interface StageLook { x: Span; b: Span; h: number; face: Face; floor: FloorId; boards: string; rug: string; skirt: Rgb; glow: Rgb; ceiling: number; lamps: readonly Rgb[]; shells?: Rgb; /** Little rooms get a kick drum's worth of band. */ small?: boolean }
 /** A little stage with a band's worth of things on it, all of it borrowed. */
 export function honkyStage(kit: Kit, p: StageLook): Sculpt {
   const w = p.x[1] - p.x[0], d = p.b[1] - p.b[0], s = kit.at(p.floor, (p.x[0] + p.x[1]) / 2, (p.b[0] + p.b[1]) / 2, p.face), side = p.face === "left" || p.face === "right", W = side ? d : w, D = side ? w : d, X = W / 2, Z = D / 2;
   s.box(0, 0, 0, W - 0.06, p.h - 0.06, D - 0.06, shade(p.skirt, 0.5)); kit.sheet(s, p.boards, [[X, p.h, -Z], [-X, p.h, -Z], [-X, p.h, Z], [X, p.h, Z]], [0, 1, 0], WHITE, s.mesh, [0, 0, Math.min(1, W / 2.8), Math.min(1, D / 2.8)]); s.box(0, p.h - 0.06, 0, W, 0.055, D, C.walnut); kit.block(s, [-X, X], [-Z, Z], 0, p.h);
   for (const x of spread([-X, X], Math.round(W / 0.24))) s.box(x, 0.03, Z - 0.02, 0.21, p.h - 0.1, 0.03, p.skirt); kit.neon(s).box(0, p.h - 0.075, Z + 0.004, W, 0.02, 0.014, p.glow);
-  const up = s.part([0, p.h, 0]), k = p.small ? 0.92 : 1; drums(up.part([p.small ? X - 0.95 : 0.1, 0, -Z + 0.95], p.small ? -0.25 : 0, k));
+  const up = s.part([0, p.h, 0]), k = p.small ? 0.92 : 1; drums(up.part([p.small ? X - 0.95 : 0.1, 0, -Z + 0.95], p.small ? -0.25 : 0, k), p.shells ?? C.orchid, C.mustard);
   amp(kit, up.part([-X + 0.5, 0, -Z + 0.3], 0.2), 0.66, 0.52, C.tan); amp(kit, up.part([-X + 0.5, 0.52, -Z + 0.3], 0.2), 0.66, 0.2, C.ink); if (!p.small) amp(kit, up.part([X - 0.5, 0, -Z + 0.3], -0.2), 0.6, 0.85, C.ink);
   for (const [i, x] of (p.small ? [-X + 0.45] : [-X + 0.5, X - 0.45]).entries()) { const g = up.part([x, 0.05, 0.15], i ? -0.5 : 0.45); guitar(g.part([0, 0.05, 0]), [C.oak, C.red][i]!); g.limb([[-0.13, -0.04, 0.12, 0.012], [0, 0.32, -0.1, 0.012], [0.13, -0.04, 0.12, 0.012]], 5, C.iron); }
   for (const x of p.small ? [-0.35, 0.55] : [-1.0, 0, 1.0]) mic(up, x * Math.min(1, X / 1.5), Z - 0.45, 1.5); for (const x of p.small ? [0.1] : [-0.55, 0.55]) up.prism([[x - 0.24, 0, Z - 0.34], [x + 0.24, 0, Z - 0.34], [x + 0.24, 0, Z - 0.06], [x - 0.24, 0, Z - 0.06]], [[x - 0.24, 0.27, Z - 0.26], [x + 0.24, 0.27, Z - 0.26], [x + 0.24, 0.05, Z - 0.05], [x - 0.24, 0.05, Z - 0.05]], C.ink);

@@ -22,10 +22,10 @@ export function mic(s: Sculpt, x: number, z: number, h = 1.5): void {
 export function amp(kit: Kit, s: Sculpt, w: number, h: number, tone: Rgb): void {
   s.box(0, 0, 0, w, h, 0.3, tone); s.box(0, 0.05, 0.152, w - 0.1, h * 0.66, 0.01, T.ink); s.box(0, h * 0.78, 0.153, w - 0.1, h * 0.13, 0.01, T.gold); for (const i of range(5)) s.ball(-w / 2 + 0.12 + i * 0.07, h * 0.845, 0.165, 0.014, 0.014, 0.012, T.ink, 5); kit.neon(s).box(w / 2 - 0.1, h * 0.83, 0.16, 0.022, 0.022, 0.01, [1, 0.25, 0.2]);
 }
-export function drums(s: Sculpt): void {
-  const shell = (x: number, y: number, z: number, r: number, h: number): void => { s.lathe(x, y, z, [[r, 0], [r, h]], 16, T.hot); s.lathe(x, y + h, z, [[r + 0.01, -0.02], [r + 0.01, 0.01], [0, 0.012]], 16, T.cream); s.lathe(x, y, z, [[r + 0.012, 0], [r + 0.012, 0.03]], 16, T.gold); };
-  const side = (z: number): V[] => range(20).map((i) => [Math.sin((i / 20) * TAU) * 0.29, 0.31 + Math.cos((i / 20) * TAU) * 0.29, z]); s.prism(side(-0.2), side(0.22), T.hot); s.prism(side(0.22).map(([x, y, z]): V => [x * 0.93, 0.31 + (y - 0.31) * 0.93, z]), side(0.23).map(([x, y, z]): V => [x * 0.93, 0.31 + (y - 0.31) * 0.93, z]), T.cream);
-  bloom(s, 0, 0.31, 0.235, 0.17, T.rose); shell(-0.2, 0.66, 0.02, 0.15, 0.17); shell(0.2, 0.66, 0.02, 0.16, 0.18); shell(-0.5, 0.45, -0.34, 0.18, 0.14); shell(0.52, 0.1, -0.3, 0.21, 0.4);
+export function drums(s: Sculpt, shells: Rgb = T.hot, petals: Rgb = T.rose): void {
+  const shell = (x: number, y: number, z: number, r: number, h: number): void => { s.lathe(x, y, z, [[r, 0], [r, h]], 16, shells); s.lathe(x, y + h, z, [[r + 0.01, -0.02], [r + 0.01, 0.01], [0, 0.012]], 16, T.cream); s.lathe(x, y, z, [[r + 0.012, 0], [r + 0.012, 0.03]], 16, T.gold); };
+  const side = (z: number): V[] => range(20).map((i) => [Math.sin((i / 20) * TAU) * 0.29, 0.31 + Math.cos((i / 20) * TAU) * 0.29, z]); s.prism(side(-0.2), side(0.22), shells); s.prism(side(0.22).map(([x, y, z]): V => [x * 0.93, 0.31 + (y - 0.31) * 0.93, z]), side(0.23).map(([x, y, z]): V => [x * 0.93, 0.31 + (y - 0.31) * 0.93, z]), T.cream);
+  bloom(s, 0, 0.31, 0.235, 0.17, petals); shell(-0.2, 0.66, 0.02, 0.15, 0.17); shell(0.2, 0.66, 0.02, 0.16, 0.18); shell(-0.5, 0.45, -0.34, 0.18, 0.14); shell(0.52, 0.1, -0.3, 0.21, 0.4);
   for (const [x, z, y, r] of [[-0.72, -0.05, 0.94, 0.19], [0.68, 0.08, 1.12, 0.23], [-0.42, 0.2, 1.16, 0.2]] as const) { s.box(x, 0, z, 0.02, y, 0.02, T.frost); s.lathe(x, y, z, [[r, 0], [0.03, 0.03], [0, 0.035]], 16, T.gold); s.lathe(x, y - 0.004, z, [[0, 0], [r, 0.002]], 16, T.gold); }
   s.lathe(0, 0, -0.62, [[0.15, 0], [0.03, 0.02], [0.03, 0.44], [0.17, 0.46], [0.17, 0.52], [0, 0.53]], 12, T.ink);
 }

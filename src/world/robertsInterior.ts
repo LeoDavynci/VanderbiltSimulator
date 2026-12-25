@@ -62,7 +62,7 @@ function beers(kit: Kit, floor: FloorId, x: number, bs: readonly number[], face:
 
 function streetFloor(kit: Kit): void {
   const top = ROBERTS.ceiling[1];
-  honkyStage(kit, { floor: 1, x: [0.25, 4.15], b: [0.42, 3.8], h: 0.5, face: "back", boards: "stage", rug: "rug", skirt: C.oxblood, glow: C.amber, ceiling: top - 0.45, lamps: LAMPS });
+  honkyStage(kit, { floor: 1, x: [0.25, 4.15], b: [0.42, 3.8], h: 0.5, face: "back", boards: "stage", rug: "rug", skirt: C.oxblood, glow: C.amber, ceiling: top - 0.45, lamps: LAMPS, shells: C.red });
   neonBoard(kit, kit.at(1, 2.45, 0.3, "back"), "western", 0, 2.62, 3.1, 1.13, 0.05);
   // The bar on the left, its griddle toward the dance floor.
   const bar = kit.at(1, 0.25, 11.9, "right"), L = 12, end = bar.point([L / 2, 0, 0]), far = kit.place.fromWorld(end[0], end[2])[1] > 11.9 ? 1 : -1, gx = far * (L / 2 - 1.25);

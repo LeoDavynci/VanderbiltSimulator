@@ -110,7 +110,7 @@ function stairs(kit: Kit, plan: BarPlan, look: Look): void {
       slope(kit.walk, [at3(kit, f.x[0], b0, y - rise), at3(kit, f.x[1], b0, y - rise), at3(kit, f.x[1], b1, y), at3(kit, f.x[0], b1, y)]);
       kit.blockers.push({ x: f.x, b: [b0, b1], y0: f.from, y1: y });
       const { art, size, tint } = look.skirt, up = y - 0.02 - f.from, u = (b0 % size) / size, du = Math.min(run / size, 1 - u);
-      for (const side of [0, 1] as const) for (const [c0, c1, v0, v1] of cuts([0, up], size)) { const q = [[b0, c0], [b1, c0], [b1, c1], [b0, c1]].map(([b, h]) => at3(kit, f.x[side], b!, f.from + h!)) as [V, V, V, V], n: V = [q[0][0] - at3(kit, mid, b0, 0)[0], 0, q[0][2] - at3(kit, mid, b0, 0)[2]], k = Math.hypot(n[0], n[2]); if (art) kit.sheet(sd, art, q, [n[0] / k, 0, n[2] / k], tint, solid, [u, v0, u + du, v1]); else sd.face(q, at3(kit, mid, b0, f.from + c0), tint); }
+      for (const side of [0, 1] as const) for (const [c0, c1, v0, v1] of cuts([0, up], size)) { const q = [[b0, c0], [b1, c0], [b1, c1], [b0, c1]].map(([b, h]) => at3(kit, f.x[side], b!, f.from + h!)) as [V, V, V, V], n: V = [q[0][0] - at3(kit, mid, b0, 0)[0], 0, q[0][2] - at3(kit, mid, b0, 0)[2]], k = Math.hypot(n[0], n[2]); if (art) kit.sheet(sd, art, q, [n[0] / k, 0, n[2] / k], tint, solid, side ? [u, v0, u + du, v1] : [1 - u, v0, 1 - u - du, v1]); else sd.face(q, at3(kit, mid, b0, f.from + c0), tint); }
     }
     sd.face([at3(kit, f.x[0], f.head, f.from), at3(kit, f.x[1], f.head, f.from), at3(kit, f.x[1], f.head, f.to - 0.02), at3(kit, f.x[0], f.head, f.to - 0.02)], at3(kit, mid, f.foot, f.from), look.trim);
     for (const side of f.open) rail(kit, look, f.floor, at3(kit, f.x[side], f.foot, f.from), at3(kit, f.x[side], f.head, f.to), true);

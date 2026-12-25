@@ -50,7 +50,7 @@ function streetFloor(kit: Kit): void {
 function backRoom(kit: Kit): void {
   const top = TOOTSIES.ceiling[1];
   honkyStage(kit, { floor: 1, x: [5.3, 8.05], b: [20.4, 25.2], h: 0.5, face: "left", boards: "stage", rug: "rug", skirt: C.oxblood, glow: C.pink, ceiling: top - 0.2, lamps: [C.pink, C.amber, C.violet, C.pink] });
-  neonBoard(kit, kit.at(1, 8.05, 22.8, "left"), "orchidRoom", 0, 2.35, 2.9, 0.87);
+  neonBoard(kit, kit.at(1, 8.05, 22.8, "left"), "backroom", 0, 2.3, 2.6, 0.98);
   saloonBar(kit, 1, kit.at(1, 0.25, 24.2, "right"), 7.4, { ...BAR, top: C.pine, seat: [C.mustard, C.orchid], glow: [1, 0.5, 0.7], sign: "tootsies", signSize: [2.2, 0.76] }, top);
   for (const [i, [x, b]] of ([[4.4, 28.2], [6.9, 27.2], [6.6, 30.2], [4.3, 31.6], [7.1, 33.0]] as const).entries()) highTable(kit, 1, x, b, i, 3, C.oak, i % 2 ? C.orchid : C.oxblood);
   jukebox(kit, 1, 0.25, 30.2, "right"); photoBooth(kit, 0.25, 32.6); for (const b of [22.6, 27.2, 31.4]) fan(kit, 1, 4.6, b, 3.25, top, C.walnut, b * 2);
@@ -80,7 +80,7 @@ function upstairs(kit: Kit): void {
   const stair = kit.at(2, 6.6, 28.2, "left"); hang(kit, stair, "hatPrint", 1.3, 1.2, 0.95, 0.7, C.brass); hang(kit, stair, "guitarPrint", 0.3, 1.0, 0.68, 0.92); hang(kit, stair, "oval", -0.6, 1.3, 0.6, 0.75, C.brass); hang(kit, stair, "busPrint", -1.6, 1.5, 1.0, 0.63);
   // Restroom, and where the talent gets ready.
   restroom(kit, 2, { x: [0.25, 3.63], b: [37.7, 39.7] }, 2, C.orchid); sinks(kit, 2, 2.9, 39.7, "front", 1.1, "boots"); const doors = kit.at(2, 0, 35.12, "front"); hang(kit, doors, "anybody", -1.72, 2.32, 0.62, 0.27, C.brass, true); hang(kit, doors, "talent", -6.12, 2.32, 0.78, 0.3, C.brass, true); pendant(kit, kit.at(2, 1.9, 37, "front"), 0, 2.7, 0, top, C.cream);
-  const mirror = kit.at(2, 5.9, 39.7, "front"), lit = kit.neon(mirror); mirror.box(0, 0.72, 0.28, 3.0, 0.06, 0.56, C.oak); for (const e of [-1.42, 1.42]) mirror.box(e, 0, 0.28, 0.08, 0.72, 0.5, C.walnut); mirror.box(0, 0.95, 0.03, 2.7, 1.1, 0.03, C.glass); for (const x of spread([-1.35, 1.35], 11)) for (const y of [0.92, 2.08]) lit.ball(x, y, 0.06, 0.035, 0.035, 0.035, C.bulb, 6); kit.block(mirror, [-1.5, 1.5], [0, 0.56], 0, 0.78); for (const x of [-0.8, 0.7]) { stool(mirror, x, 0.95, 0.5, C.pink); kit.seat(2, mirror, x, 0.95, 0.5, "chair", Math.PI); }
+  const mirror = kit.at(2, 5.9, 39.7, "front"), lit = kit.neon(mirror); mirror.box(0, 0.72, 0.28, 3.0, 0.06, 0.56, C.oak); for (const e of [-1.42, 1.42]) mirror.box(e, 0, 0.28, 0.08, 0.72, 0.5, C.walnut); mirror.box(0, 0.95, 0.03, 2.7, 1.1, 0.03, shade(C.glass, 0.62)); mirror.box(0.3, 0.97, 0.047, 0.5, 1.06, 0.002, shade(C.glass, 0.74)); for (const x of spread([-1.35, 1.35], 11)) for (const y of [0.92, 2.08]) lit.ball(x, y, 0.06, 0.035, 0.035, 0.035, C.bulb, 6); kit.block(mirror, [-1.5, 1.5], [0, 0.56], 0, 0.78); for (const x of [-0.8, 0.7]) { stool(mirror, x, 0.95, 0.5, C.pink); kit.seat(2, mirror, x, 0.95, 0.5, "chair", Math.PI); }
   const rack = kit.at(2, 8.05, 36.9, "left"); rack.limb([[-1.1, 1.75, 0.35, 0.02], [1.1, 1.75, 0.35, 0.02]], 6, C.chrome); for (const e of [-1.1, 1.1]) rack.box(e, 0, 0.35, 0.05, 1.75, 0.4, C.chrome); for (const i of range(3)) outfit(rack.part([-0.75 + i * 0.75, 0, 0.4]), i + 1); kit.block(rack, [-1.15, 1.15], [0, 0.7], 0, 1.7); pendant(kit, kit.at(2, 5.9, 37.4, "front"), 0, 2.7, 0, top, C.pink);
 }
 

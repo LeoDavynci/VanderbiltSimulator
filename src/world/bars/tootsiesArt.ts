@@ -11,7 +11,7 @@ const flower = (g: Ctx, x: number, y: number, r: number, color: string, w: numbe
 const single = (w: number, h: number, seed: number, words: readonly string[], kind: Icon): Picture => ({ w, h, draw: (g) => { g.fillStyle = "#1b1512"; g.fillRect(0, 0, w, h); framedPrint(g, 0, 0, w, h, dice(seed), words, [kind]); } });
 
 export const TOOTSIES_SHEET = packSheet(CONFIG.barInteriors.sheet, {
-  boards: planks(8, [24, 34, 23]), stage: planks(7, [26, 40, 34], 6, 0.35, 9), brick: bricks([12, 34, 33], "#3a2f2c", 26),
+  boards: planks(8, [24, 34, 23]), stage: planks(7, [26, 40, 34], 6, 0.35, 9), brick: bricks([12, 34, 33], "#3a2f2c", 5),
   photos: pictureWall("#2c1838", 3, CAPTIONS), photos2: pictureWall("#23142d", 8, CAPTIONS, undefined, [0.22, 0.3, 0.25, 0.23]),
   bead: beadboard("#8a5fae", "#5b3a78", "#f2e6ff", SCRAWLS.slice(0, 15)), scribbles: scribbles("#1d1226", ["#d9b8f5", "#f4ead8", "#ff9ccd", "#9fd0ff"], SCRAWLS), tin: tin("#7b5a9a", "#4e3568"),
   checks: { w: 448, h: 448, draw: (g, w, h) => { const c = w / 4; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? "#e9ddec" : "#3a2347"; g.fillRect(i * c, j * c, c, c); } g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = 2; for (let i = 0; i <= 4; i++) { g.strokeRect(i * c, -5, 0.1, h + 10); g.strokeRect(-5, i * c, w + 10, 0.1); } } },

@@ -8,7 +8,7 @@ const single = (w: number, h: number, seed: number, words: readonly string[], ki
 const beer = (name: string, sub: string, color: string, edge: string): Picture => neonSign(520, 300, [{ t: name, size: 1.25 }, { t: sub, size: 0.55, color: edge, font: SANS }], color, edge);
 
 export const ROBERTS_SHEET = packSheet(CONFIG.barInteriors.sheet, {
-  boards: planks(7, [27, 36, 28], 8, 0.35, 13), stage: planks(6, [30, 42, 38], 6, 0.3, 19), wall: planks(6, [22, 38, 30], 6, 0.12, 23), under: planks(6, [22, 30, 15], 4, 0.1, 29), brick: bricks([14, 42, 34], "#4a3a32", 18),
+  boards: planks(7, [27, 36, 28], 8, 0.35, 13), stage: planks(6, [30, 42, 38], 6, 0.3, 19), wall: planks(6, [22, 38, 30], 6, 0.12, 23), under: planks(6, [22, 30, 15], 4, 0.1, 29), brick: bricks([14, 42, 34], "#4a3a32"),
   photos: pictureWall("#3a1c14", 12, CAPTIONS, KINDS), tin: tin("#d8c39a", "#a98d5e"), rug: rugPrint("#7a2620", "#e6b84a", "#1f3f5a"), exit: exitSign,
   checks: { w: 448, h: 448, draw: (g, w) => { const c = w / 4; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? "#ece2cc" : "#7a2620"; g.fillRect(i * c, j * c, c, c); } } },
   gingham: { w: 256, h: 256, draw: (g, w, h) => { g.fillStyle = "#f4ead8"; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(178,38,28,.55)"; for (let i = 0; i < 4; i++) { g.fillRect(i * 64, 0, 32, h); g.fillRect(0, i * 64, w, 32); } } },

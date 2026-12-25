@@ -90,11 +90,11 @@ export class Kit {
       this.sheet(s, art, [[x1, y0, z], [x0, y0, z], [x0, y1, z], [x1, y1, z]], [0, 0, 1], tint, mesh, [1 - u1, v0, 1 - u0, v1]);
     }
   }
-  /** A repeating picture laid flat over a plan rectangle, looking up or down. */
+  /** A repeating picture laid flat over a plan rectangle, looking up or down. Lettering reads right from the side it is seen from. */
   laid(r: Rect, y: number, art: string, size: number, tint: Rgb, mesh: MeshData, up = true): void {
     const n: V = [0, up ? 1 : -1, 0], c = [...tint, 1];
     for (const [x0, x1, u0, u1] of cuts(r.x, size)) for (const [b0, b1, v0, v1] of cuts(r.b, size)) {
-      const ids = ([[x0, b0, u0, v0], [x1, b0, u1, v0], [x1, b1, u1, v1], [x0, b1, u0, v1]] as const).map(([x, b, u, v]) => { const [wx, wz] = this.place.toWorld(x, b); return vert(mesh, [wx, y, wz], n, uvOf(this.place, art, u, v), c); });
+      const ids = ([[x0, b0, u0, v0], [x1, b0, u1, v0], [x1, b1, u1, v1], [x0, b1, u0, v1]] as const).map(([x, b, u, v]) => { const [wx, wz] = this.place.toWorld(x, b); return vert(mesh, [wx, y, wz], n, uvOf(this.place, art, up ? u : 1 - u, v), c); });
       tri(mesh, ids[0]!, ids[1]!, ids[2]!, n);
       tri(mesh, ids[0]!, ids[2]!, ids[3]!, n);
     }
