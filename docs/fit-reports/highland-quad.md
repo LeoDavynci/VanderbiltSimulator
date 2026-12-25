@@ -40,3 +40,38 @@ The denominator excludes the obscured Lewis far-side landing and east retaining 
 - All 332 unit tests and the production build passed. The build still reports the existing Vite chunk-size warning.
 - A Chromium walking probe used the normal terrain, building and prop collision systems. It started from existing sidewalks, reached all 13 fitted doors, verified each building name in the **B** prompt, entered its generated lobby, exited and returned to the original landing. It also walked up and down the Morgan east and Lewis north stairs and returned to the sidewalk. The final Mayfield court walk passed after two modeled trunks were shifted into the planting strips, for 16 collision-enabled checks in total.
 - The final `fit-highland` camera set includes clean comparison renders and ordinary gameplay views. Laptop frame rate requires the real-device performance check.
+
+## Chaffin refinement, December 25, 2026
+
+Two things made this round possible: a March 2026 Street View spot inside the Chaffin court (36.1410276, -86.8058447), which the earlier rounds had not matched, and the 2026 leaf-off city aerial. Four cameras (`fit-chaffin-place-photo1` to `photo4`) repeat that spot. Block B's corners in the photo land within 0.4 m of the model, so window, pier and concrete positions were measured from it.
+
+The score is rubric-only and **not independent**: the builder also did the checking. It uses the current 100 point rubric against closer references, so it cannot be compared with the 90.3 above. Both columns below use the same rubric and pictures.
+
+| Item | Points | Before | After |
+| --- | ---: | ---: | ---: |
+| Plan and silhouette | 20 | 14 | 14 |
+| Heights | 15 | 14 | 14 |
+| Roof shapes and colors | 10 | 6 | 9 |
+| Facade | 15 | 6 | 12 |
+| Site parts | 25 | 12 | 18 |
+| Colors and materials | 10 | 8 | 9 |
+| No visible defects | 5 | 1 | 5 |
+| **Total** | **100** | **61** | **81** |
+
+What changed:
+- Closed a 0.53 m open slot that ran around every end wall at the height of the concrete band.
+- Townhouses A, B, D and E: mirrored pairs of windows, sidelights and doors in place of an even grid, concrete bands 0.8 m deep that stop at the wide piers, lintels up to the roof edge, waist-high brick screens, and low concrete walls in front of the rear patios.
+- Flats C and F: stacks of recessed balconies with railings, solid brick beside them, and concrete bands that also cover the next window. F's court stair wall is closed brick.
+- Dark metal roof edges on all six, the white coping on F, roof hatches and pipes.
+- Concrete tie beams with arched undersides between A and B, B and C, and C and F.
+- Site: the short stair with timber posts and pipe rails between D and E, E's brick garden wall, the raised bed between A and B, air conditioners, two notice boards.
+
+Doors, storey heights and block positions did not move. With collision on, a headless player walked up to all six doors and got the right prompt.
+
+## Still open
+
+- **Chaffin block outlines, left alone because the interiors line up with them.** Coordinates are in each block's own grid. The model leaves out two pieces of the mapped outline: C's west stair bay (u -814.53 to -809.87, w -194.45 to -191.86) and F's inner step (u -842.47 to -839.36, w -157.69 to -154.06). The 2026 aerial also disagrees with the map itself: A's west end is about 2.7 m shorter, and its south step starts about 4.5 m further east. B's west wing reaches about 3 m further north, to u -796 on the plan's 6.8 degree grid.
+- **Chaffin site:** the brick planter and picnic table between C and F are left out because a mapped walk runs through that spot. The stair by D is shallower than the real one because the terrain is a smooth slope, and its upper flight is missing. The court is still one plain surface, without the concrete panels and joints.
+- **Chaffin ramps:** none were seen in the new court pictures. Still unconfirmed.
+- **Chaffin sides hidden by trees or shade in every picture:** the street sides of C and F, the garage sides of A and B, and the south fronts of A, D and E. Their openings follow the pattern of the visible walls.
+- **Chaffin small parts:** the beam from F to Lewis, the narrow stair slots in C's end walls, wall lights and cameras. The garage blocks the `u1` camera, and Morgan blocks most of `sw`.
