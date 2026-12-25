@@ -1,5 +1,6 @@
 import { worldJson } from "../core/worldJson";
 import { greekWalkTest } from "../props/greekRow";
+import { onShopLot } from "../props/shopLot";
 import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
 import type { Road } from "../props/roadMath";
 import { roadTest } from "../props/roadSurface";
@@ -564,7 +565,7 @@ export function drawnTrees(trees: readonly TreeRecord[], buildings: Buildings, r
 /** Pure: the street and park benches that get drawn, with their seats and colliders. Benches of a building's own fit are drawn with it. */
 export function drawnBenches(benches: TreesJson["benches"], roads: TreeRoads): TreesJson["benches"] {
   const onWalk = greekWalkTest(roads), onRoad = carRoads(roads), R = CONFIG.colliders.benchR;
-  return benches.filter((b) => inPlayZone(b.x, b.z) && !inParkClearing(b.x, b.z) && !inCornerClearing(b.x, b.z) && !onRoad(b.x, b.z, R)).concat(plantedBenches()).filter((b) => !onWalk(b.x, b.z, R) && !onCommonsPaving(b.x, b.z));
+  return benches.filter((b) => inPlayZone(b.x, b.z) && !inParkClearing(b.x, b.z) && !inCornerClearing(b.x, b.z) && !onShopLot(b.x, b.z) && !onRoad(b.x, b.z, R)).concat(plantedBenches()).filter((b) => !onWalk(b.x, b.z, R) && !onCommonsPaving(b.x, b.z));
 }
 
 /** Pure: trees by the mesh that draws them: one per kind for surveyed trees and one per crown shape for the rest, whose green the instances tint. Hyper has one per shape and autumn color. A tree's place in its list picks its turn, tilt and tint. */

@@ -76,6 +76,7 @@ import { loadBroadwaySigns } from "./world/broadwaySigns";
 import { loadBroadwayStreet } from "./world/broadwayStreet";
 import { loadStripYards } from "./world/stripYards";
 import { loadLamps } from "./world/lamps";
+import { loadShopLotCars } from "./world/shopLotCars";
 import { loadStreetProps } from "./world/streetProps";
 import { loadCylinderInPrism } from "./world/cylinderInPrism";
 import { loadAlumniBronze } from "./world/alumniBronze";
@@ -795,6 +796,7 @@ async function prepareWorld(): Promise<void> {
   if (terrain) loadAlumniBronze(scene, groundAt, colliders);
   if (terrain) loadButtrickStatue(scene, groundAt);
   if (terrain) loadAscensionStatue(scene);
+  if (terrain) loadShopLotCars(scene, groundAt, colliders);
   if (terrain) loadConditionOfMan(scene, groundAt, colliders);
   if (terrain) loadIngramStatue(scene, colliders);
   if (terrain) loadChristmasTree(scene, groundAt, colliders);
