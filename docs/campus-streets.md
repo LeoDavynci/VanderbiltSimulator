@@ -483,3 +483,73 @@ December 2026. Where a tenant or a front could not be confirmed, the sign is gen
 | Place | Size | Note |
 |---|---|---|
 | Alpha School | 51 m wide, 6 m high | Named on Google Earth. |
+
+## Sportsplex tennis halls
+
+| Place | Size | Note |
+|---|---|---|
+| Sportsplex tennis center | 39 m wide, 7 m high | The stands north of it are drawn as open benches; the map has them as five buildings |
+| Sportsplex indoor tennis | 40 m wide, 6 m high |  |
+
+## Park Plaza
+
+| Place | Size | Note |
+|---|---|---|
+| Park Plaza conference hall | 64 m wide, 7 m high |  |
+| Park Plaza, west block | 142 m wide, 18 m high |  |
+| Park Plaza garage | 94 m wide, 13 m high |  |
+| Park Plaza, east block | 149 m wide, 18 m high |  |
+
+## Burch Avenue and 30th
+
+| Place | Size | Note |
+|---|---|---|
+| 120 30th Avenue North | 15 m wide, 6 m high |  |
+| Poston Avenue offices | 18 m wide, 7 m high |  |
+| 124 30th Avenue North clinic | 11 m wide, 4 m high |  |
+| Poston Avenue house, 29th corner | 23 m wide, 4 m high |  |
+| Poston Avenue house | 22 m wide, 4 m high |  |
+| Poston Avenue apartments | 15 m wide, 6 m high |  |
+| 30th Avenue apartments | 43 m wide, 19 m high |  |
+| 2909 Burch Avenue | 22 m wide, 6 m high |  |
+| Burch Avenue walk-up | 17 m wide, 6 m high |  |
+| Burch Avenue flats, 31st Avenue | 25 m wide, 13 m high |  |
+| 31st Avenue green house | 10 m wide, 4 m high |  |
+| 31st Avenue white house | 11 m wide, 6 m high |  |
+
+## 29th Avenue by the park
+
+| Place | Size | Note |
+|---|---|---|
+| 29th Avenue gallery | 13 m wide, 7 m high | The map calls it a gallery, no name was found |
+| 29th Avenue white house | 10 m wide, 3 m high |  |
+| 29th Avenue cream house | 10 m wide, 4 m high |  |
+| 29th Avenue brick house | 14 m wide, 6 m high |  |
+| 213 30th Avenue | 9 m wide, 3 m high |  |
+| 29th Avenue hip-roof house | 11 m wide, 4 m high |  |
+| 31st Avenue twin houses | 22 m wide, 3 m high |  |
+| 29th Avenue house, Burch corner | 17 m wide, 4 m high |  |
+| Parthenon Towers | 56 m wide, 44 m high | Fourteen floors are counted off the scan; the word over the door is on the map, not on the wall |
+| Burch Avenue flats | 87 m wide, 13 m high | The name is ours; no listing was matched to the scan |
+
+## 25th Avenue North
+
+| Place | Size | Note |
+|---|---|---|
+| Hospitality House | 70 m wide, 11 m high |  |
+| Centennial Park flats | 59 m wide, 27 m high | The name is ours, no listing was matched to the scan |
+| Brandau Place office | 21 m wide, 4 m high |  |
+
+## Patterson Street
+
+| Place | Size | Note |
+|---|---|---|
+| TriStar Centennial garage | 141 m wide, 20 m high |  |
+
+## 28th Avenue South, behind West End
+
+| Place | Size | Note |
+|---|---|---|
+| Police Building | 43 m wide, 4 m high |  |
+| Blakemore House | 16 m wide, 7 m high | Most of the lawn side is behind trees in the scan: its windows are guesses |
+| 28th Avenue chapel | 13 m wide, 6 m high | A brick hall with a white columned porch in the scan and no name on the map. The little steeple is ours |
