@@ -67,9 +67,10 @@ function lettering(g: G, sign: Sign, w: number, h: number, color: (line: number)
     if (glow) { g.fillText(text, 0, 0); if (font === "script" || sign.neon! >= 1) { g.shadowBlur = 0; g.lineWidth = Math.max(0.8, size * 0.03); g.strokeStyle = "rgba(255,255,255,0.75)"; g.strokeText(text, 0, 0); } }
     g.restore();
   };
+  const GAP = 0.55; // between two words, as a share of a letter
   if (sign.stacked) { // one letter over another, words side by side when there are two
     const cols = sign.lines.length, cw = bw / cols;
-    sign.lines.forEach((line, c) => { const chars = [...line.replace(/\s/g, "")], step = bh / chars.length; chars.forEach((ch, i) => put(ch, x0 * w + cw * (c + 0.5), y0 * h + step * (i + 0.52), Math.min(step * 0.94, cw * 1.05), cw * 0.88, c, sign.font ?? "sans")); });
+    sign.lines.forEach((line, c) => { const words = line.trim().split(/\s+/), chars = [...words.join("")], step = bh / (chars.length + GAP * (words.length - 1)), gaps = words.flatMap((q, k) => [...q].map(() => k * GAP)); chars.forEach((ch, i) => put(ch, x0 * w + cw * (c + 0.5), y0 * h + step * (i + gaps[i]! + 0.52), Math.min(step * 0.94, cw * 1.05), cw * 0.88, c, sign.font ?? "sans")); });
     return;
   }
   const weight = sign.lines.map((l, i) => sign.sizes?.[i] ?? (i > 0 && /[a-z]/.test(l) ? 0.55 : 1)), sum = weight.reduce((a, b) => a + b, 0);
