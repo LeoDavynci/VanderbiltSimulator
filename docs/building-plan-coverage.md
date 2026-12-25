@@ -8,10 +8,10 @@ Excluded after demolition: Community Partnership House, University Club of Nashv
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 444 |
+| Existing landmark massing | 465 |
 | Individually reviewed LiDAR drafts | 46 |
-| Automatic LiDAR fit | 552 |
-| OSM footprint fallback | 375 |
+| Automatic LiDAR fit | 537 |
+| OSM footprint fallback | 369 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -25,18 +25,18 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | F4 | 5 |
 | F5 | 3 |
 | F6 | 35 |
-| F7 | 691 |
+| F7 | 679 |
 | F8 | 18 |
-| F9 | 436 |
+| F9 | 448 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 480 |
-| name | 183 |
+| landmark | 501 |
+| name | 175 |
 | type | 74 |
-| zone | 680 |
+| zone | 667 |
 
-Landmark recipes: 480. Buildings flagged needsPhoto: 289.
+Landmark recipes: 501. Buildings flagged needsPhoto: 280.
 
 ## Largest named footprint fallbacks
 
@@ -53,7 +53,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Pinnacle Building | way/130910796 | 2304 |
 | Commerce Center | way/267485081 | 2158 |
 | Cambria Hotel Nashville Downtown | way/592167612 | 2120 |
-| Moxy Nashville Vanderbilt Area | way/301635501 | 2080 |
 | University Square Condos | way/592153812 | 1942 |
 | Renaissance Nashville Hotel | way/465454856 | 1901 |
 | Hampton | way/544658959 | 1743 |
@@ -64,6 +63,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Moxy | way/1057069940 | 895 |
 | Heron Hall | way/543948939 | 876 |
 | The Johnny Cash Museum & Cafe | way/464661771 | 814 |
+| Potter Hall | way/543960019 | 798 |
 
 ## Named buildings that still need a reference photo before detailed modeling
 
@@ -92,7 +92,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Disciples Divinity House | way/837306581 | F9 | family default |
 | East House | way/370613542 | F2 | peabody-dorm |
 | Fidelity Hall | way/543948935 | F9 | family default |
-| Fifth Third Bank | way/544658933 | F9 | family default |
 | First Bank Stadium | way/187083441 | F8 | firstbank-stadium |
 | FISI Building | way/592153794 | F9 | family default |
 | Freeman Hall | way/543948937 | F9 | family default |
@@ -124,7 +123,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Memorial Gymnasium | way/544597209 | F3 | memorial-gym |
 | Memorial House | way/422239142 | F2 | peabody-dorm |
 | Moxy | way/1057069940 | F9 | family default |
-| Moxy Nashville Vanderbilt Area | way/301635501 | F9 | family default |
 | Murray House | way/544597174 | F2 | peabody-dorm |
 | Music City Star Train Depot (RTA Station) | way/130910786 | F9 | family default |
 | North House | way/307017789 | F2 | peabody-dorm |
@@ -155,12 +153,10 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | SunTrust Bank Building | way/130905923 | F9 | family default |
 | Sutherland House | way/544597176 | F2 | peabody-dorm |
 | Terrace Place Garage | way/402074282 | F6 | terrace-garage |
-| The Grilled Cheeserie | way/544397688 | F9 | family default |
 | The Johnny Cash Museum & Cafe | way/464661771 | F9 | family default |
 | The Palm | way/1343832627 | F9 | family default |
 | Tolman Hall | way/207111369 | F1 | tolman-hall |
 | TriStar Centennial Medical Center | way/633809100 | F6 | family default |
-| United States Post Office | way/544397693 | F9 | family default |
 | Universal Music Publishing Group Nashville | way/450607590 | F9 | family default |
 | University Catholic | way/543962488 | F11 | family default |
 | University School of Nashville | way/544413715 | F2 | university-school |
