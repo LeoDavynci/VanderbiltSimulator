@@ -12,7 +12,7 @@ const boxOf = (f: readonly number[]): Box => {
 
 /** Street widths in meters by road class (street, collector, main road, highway). */
 /** Zoomed out to this many pixels per meter or less, the whole area is drawn from one picture painted once, instead of thousands of shapes every frame. */
-const CACHE_PX_PER_M = 0.5;
+const CACHE_PX_PER_M = 0.35; // the picture of the 7 km box stays about 2500 px square
 
 /** Footprints per fill call. */
 const FILL_BATCH = 64;
@@ -24,7 +24,7 @@ export interface ContextTheme { park: string; water: string; building: string; r
 export const CONTEXT_NIGHT: ContextTheme = { park: "#26332a", water: "#1d2c3d", building: "#3b3e45", road: "#6f7279", roadEdge: "#43464c", rail: "#4a4d54" };
 
 /**
- * The wider area around campus (Centennial Park, Midtown, a bit of downtown): buildings, streets, parks and water from OSM, drawn faded
+ * The wider area around campus (Centennial Park, Midtown, downtown): buildings, streets, parks and water from OSM, drawn faded
  * behind the full map. It is not playable; the map darkens it and fades its edge into the blurred game.
  */
 export class MapContext {

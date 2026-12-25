@@ -118,6 +118,7 @@ import { buildPeabodyBridge } from "./world/peabodyBridge";
 import { loadPathChunks } from "./world/paths";
 import { campusLookup, SURFACE_NAMES } from "./world/surfaces";
 import { loadTerrain } from "./world/terrain";
+import { loadSkyline } from "./world/skyline";
 import { configuredHoles, holeAwareHeight } from "./world/terrainHoles";
 import { ChunkManager, updateChunkCollisions } from "./world/chunkManager";
 import { loadTrees } from "./world/trees";
@@ -774,7 +775,10 @@ async function prepareWorld(): Promise<void> {
   ]);
   backdrop.startVideo(); // the big downloads are in
   if (terrain) { // before the rest, so the workers build the starting chunks while the main thread plants trees and props
-    streamer = game.add(new ChunkManager(() => walker.body.position, terrain.available, [terrain.layer, buildings, paths].filter((layer) => layer !== null), () => !startupComplete));
+    // Only on tiers that can afford it (medium and high). It comes last, so a chunk's stand-in goes once the real one is in.
+    const skyline = tierCfg.post ? await loadSkyline(scene, terrain.heightAt, terrain.available, () => walker.indoors).catch((e: unknown) => { console.warn("no skyline:", e); return null; }) : null;
+    if (skyline) game.add(skyline);
+    streamer = game.add(new ChunkManager(() => walker.body.position, terrain.available, [terrain.layer, buildings, paths, skyline].filter((layer) => layer !== null), () => !startupComplete));
     streamer.loadRadius = save.settings.renderDistance ?? defaultRenderDist;
     streamer.update();
     const area = streamer;

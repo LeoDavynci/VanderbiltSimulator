@@ -20,6 +20,7 @@ data/*
 !/public/world/walks.json
 !/public/world/props.json
 !/public/world/map-context.json
+!/public/world/skyline.json
 !/public/world/roads.json
 !/public/world/terrain.json
 !/public/world/trees.json
