@@ -11,7 +11,7 @@ import { addQuestFound } from "./questHud";
 import { hintId, hintsFor, type Hint, type HintCtx } from "./hintMath";
 import { Minimap, type MapPose } from "./mapView";
 
-export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string; zoom?: () => number; hintCtx?: () => HintCtx; online?: () => number | null; notice?: () => string }
+export interface HudOptions { settings: SaveData["settings"]; pose: () => MapPose; weather: () => string; zoom?: () => number; hintCtx?: () => HintCtx; noToasts?: boolean /* a tour: nothing pops up but the guide's card */; online?: () => number | null; notice?: () => string }
 
 // Bottom right key hints follow the situation (on foot, indoors, riding, flying, fun mode): see hintMath.ts. Always shown in the world.
 
@@ -118,7 +118,7 @@ export class Hud implements System {
       events.on("timeChanged", ({ hour }) => { this.clock.textContent = formatClock(hour); }),
       events.on("hijackProgress", ({ t }) => { ringBox.hidden = !(t > 0); this.ring.style.setProperty("--t", String(Math.min(1, t))); }),
       events.on("landmarkFound", ({ name }) => this.showDiscovery(name)),
-      events.on("toast", ({ title, body }) => this.showToast(title, body, "")),
+      events.on("toast", ({ title, body }) => { if (!this.opts.noToasts) this.showToast(title, body, ""); }),
       events.on("modeStatus", ({ text }) => { this.status.textContent = text; this.status.hidden = text === ""; }),
       events.on("doorPrompt", ({ text, info: only }) => { door = text; info = only === true; showPrompt(); }),
       events.on("aboardTip", ({ text }) => { this.tip.replaceChildren(); this.tip.hidden = !text; if (text) { el("kbd", "", "E", this.tip); el("span", "", text, this.tip); } }),

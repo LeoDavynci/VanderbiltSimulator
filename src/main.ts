@@ -27,6 +27,11 @@ import { EventBus } from "./core/events";
 import { addRaceHud } from "./ui/raceHud";
 import { DailyRace, type RacePlace } from "./systems/dailyRace";
 import { QuestSystem } from "./systems/quests";
+import { TourSystem } from "./systems/tour";
+import { tourFor } from "./tour";
+import { faceTo, readTour, startSpot } from "./tour/tourMath";
+import { TourHud } from "./ui/tourHud";
+import { hideSportMarks } from "./ui/sportMarks";
 import { MOVE_IN } from "./quests/moveIn";
 import { addKickHud } from "./ui/kickHud";
 import { addDiscHud } from "./ui/discHud";
@@ -218,9 +223,14 @@ function lawnStart(): { x: number; z: number; yaw: number } {
   const { anchors, jitter } = CONFIG.startSpots, [ax, az] = anchors[Math.floor(Math.random() * anchors.length)]!;
   return { x: ax + (Math.random() * 2 - 1) * jitter, z: az + (Math.random() * 2 - 1) * jitter, yaw: PLAYER_SPAWN.yaw };
 }
+// A tour link (/?tour=day or /?tour=week, src/tour) opens the same campus as a calm place for visitors, many of them under 18. What it turns
+// off, all by this one constant: the room and its chat, talking to students and professors (jokes, headlines, real names), professors
+// themselves, chatter over heads, the Chancellor and Mr. C, races, quests and sport rings. TourSystem keeps the player on foot.
+const tour = tourFor(query);
+if (tour) hideSportMarks();
 const arrival = import.meta.env.DEV && query.get("start") === "rothschild"
-  ? CONFIG.rothschildInterior.courtStart : lawnStart();
-const resumeOn = !(import.meta.env.DEV && query.get("start")); // a review link starts where it says
+  ? CONFIG.rothschildInterior.courtStart : tour ? faceTo(startSpot(tour, readTour(tour, save.tours?.[tour.id])), CONFIG.tour.landM) : lawnStart();
+const resumeOn = !tour && !(import.meta.env.DEV && query.get("start")); // a review link starts where it says
 const walker = game.add(new Walker(scene, input, { x: arrival.x, y: 0, z: arrival.z }));
 walker.enabled = false;
 game.add(new DebugOverlay(game, input, {
@@ -298,9 +308,9 @@ const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x
 helicopter.attach(net);
 let cafe: Cafe | undefined;
 const hintCtx = (): HintCtx => ({ coffee: cafe?.hasDrink,
-  snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, kart: walker.kart !== null, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, ball: basketball?.ballAt, disc: discGolf?.playing || frisbeeOn(), lawn: lawnGames?.state, spike: spikeball?.playing, fun: funSettings(save), swingMode: walker.swingMode,
+  snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, kart: walker.kart !== null, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, ball: basketball?.ballAt, disc: discGolf?.playing || frisbeeOn(), lawn: tour ? undefined : lawnGames?.state, spike: spikeball?.playing, fun: funSettings(save), swingMode: walker.swingMode,
 });
-const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), notice: () => net.notice, zoom: () => walker.spy, hintCtx }));
+const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), notice: () => net.notice, zoom: () => walker.spy, hintCtx, noToasts: tour !== null }));
 hud.minimap.others = withSpecials;
 let fading = false;
 /** Our own line: our avatar mouths it and peeps it. */
@@ -308,7 +318,7 @@ const speakSelf = (text: string): void => {
   walker.avatarView.face.talk(text);
   game.events.emit("speech", { text, x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z, seed: 0 });
 };
-const chat = mobile ? null : new Chat({ send: (t) => { if (!net.online) return false; speakSelf(t); void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
+const chat = mobile || tour ? null : new Chat({ send: (t) => { if (!net.online) return false; speakSelf(t); void account.token().then((token) => net.say(t, token)); return true; }, setGameInput: (on) => input.setEnabled(on), name: () => net.name, menuOpen: () => fading || document.querySelector<HTMLElement>(".u-screen")?.hidden === false,
   pointer: { release: () => { if (document.pointerLockElement) document.exitPointerLock(); }, capture: () => { if (!document.pointerLockElement) safeRequestPointerLock(canvas); } } }); // a refused lock just waits for the next click
 if (chat) {
   net.onChat = (name, text, from) => {
@@ -421,7 +431,8 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   account,
   guestName,
   hyper,
-  multiplayer: {
+  quiet: tour !== null,
+  multiplayer: tour ? { state: () => "online", count: () => Promise.resolve(null), join: () => {}, leave: () => {} } : { // a tour is for one
     state: () => net.lobbyState,
     count: async () => {
       const status = await fetchStatus(netUrl, multiplayerRoom);
@@ -479,7 +490,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
   },
   pose: () => mapPose.pose,
   others: withSpecials,
-  race: { view: () => race.view, route: () => raceRoute.current, refresh: () => { race.refresh(); hoopBoard.refresh(); }, hoops: () => hoopBoard, me: () => (net.online ? net.name : null) },
+  race: { view: () => (tour ? null : race.view), route: () => raceRoute.current, refresh: () => { race.refresh(); hoopBoard.refresh(); }, hoops: () => hoopBoard, me: () => (net.online ? net.name : null) },
   quest: () => questMark(),
   kicks: { board: () => fieldGoal.board, top: () => fieldGoal.top, refresh: () => net.askKicks(), me: () => (net.online ? net.name : "You") },
   discs: { board: () => discGolf?.board ?? [], top: () => discGolf?.top ?? null, refresh: () => net.askDiscs() },
@@ -530,9 +541,9 @@ const hoopBoard = new HoopBoard(game.events, { me: () => (net.online ? net.name 
 net.onHoopBoard = (board, top, record) => hoopBoard.receive(board, top, record);
 game.add(new ShotMeter(scene, () => basketball?.shotView ?? null));
 net.onRaceBoard = (route, board, record) => race.receive(route, board, record);
-hud.minimap.race = () => ({ view: race.view, route: raceRoute.current });
+if (!tour) hud.minimap.race = () => ({ view: race.view, route: raceRoute.current });
 const raceRing = (get: () => RacePlace | null | undefined, style: typeof CONFIG.race.ring | typeof CONFIG.race.beam) =>
-  game.add(new WaypointBeacon(scene, { get current() { return get() ?? null; } }, (x, z) => groundAt(x, z), () => !walker.indoors, style));
+  tour ? null : game.add(new WaypointBeacon(scene, { get current() { return get() ?? null; } }, (x, z) => groundAt(x, z), () => !walker.indoors, style));
 for (let i = 0; i < RACE_COUNT; i++) raceRing(() => (race.running ? null : race.view?.races[i]?.from), CONFIG.race.ring); // the starts, until one is run
 raceRing(() => race.view?.active?.to, CONFIG.race.ring);
 raceRing(() => race.view?.active?.to, CONFIG.race.beam);
@@ -559,11 +570,11 @@ const dash: TrackDash = game.add(new TrackDash(game.events, input, walker, {
 net.onDashBoard = (board, record) => dash.receive(board, record);
 for (const d of DASHES) {
   const at = dashSpot(d);
-  game.add(new WaypointBeacon(scene, { get current() { const p = walker.pose; return !dash.running && Math.hypot(p.x - at.x, p.z - at.z) < CONFIG.dash.showM ? { ...at, name: null } : null; } }, (x, z) => net.floorAt(x, z), () => !walker.indoors, CONFIG.dash.ring));
+  game.add(new WaypointBeacon(scene, { get current() { const p = walker.pose; return !tour && !dash.running && Math.hypot(p.x - at.x, p.z - at.z) < CONFIG.dash.showM ? { ...at, name: null } : null; } }, (x, z) => net.floorAt(x, z), () => !walker.indoors, CONFIG.dash.ring));
 }
 const freeToPlay = (): boolean => onFoot() && !dash.running;
 // Quests: their own path and beam, separate from the player's waypoint and the race. The system itself starts with the world.
-let quests: QuestSystem | null = null;
+let quests: QuestSystem | TourSystem | null = null;
 const questBus = new EventBus();
 const questRoute = game.add(new Route(questBus, () => walker.body.position, () => !walker.indoors));
 const questMark = (): QuestMark => ({ target: quests?.target ?? null, route: quests?.target ? questRoute.current : null });
@@ -585,10 +596,10 @@ const fieldGoal = game.add(new FieldGoal(scene, game.events, input, walker, {
 }, save));
 walker.shielded = () => walker.kart !== null || sportPlaying() || dash.running || fieldGoal.playing || (basketball?.playing ?? false) || (discGolf?.playing ?? false) || lawnGames?.state === "playing";
 net.onKickBoard = (board, top) => fieldGoal.receive(board, top);
-for (const end of ENDS) game.add(new WaypointBeacon(scene, { get current() { const at = fieldGoal.halo(end); return at && { ...at, name: null }; } }, () => turfY(end), () => !walker.indoors, CONFIG.fieldGoal.halo));
+for (const end of ENDS) game.add(new WaypointBeacon(scene, { get current() { const at = tour ? null : fieldGoal.halo(end); return at && { ...at, name: null }; } }, () => turfY(end), () => !walker.indoors, CONFIG.fieldGoal.halo));
 /** The ring to walk into for a sport. A sport hides its own with `hidden` while it is on. */
 const sportRing = (spot: { x: number; z: number; ring: ConstructorParameters<typeof WaypointBeacon>[4] }, hidden: () => boolean = () => false): void => {
-  game.add(new WaypointBeacon(scene, { get current() { const p = walker.pose; return !hidden() && Math.hypot(p.x - spot.x, p.z - spot.z) < CONFIG.sportSpots.showM ? { x: spot.x, z: spot.z, name: null } : null; } }, (x, z) => net.floorAt(x, z), () => !walker.indoors, spot.ring));
+  game.add(new WaypointBeacon(scene, { get current() { const p = walker.pose; return !tour && !hidden() && Math.hypot(p.x - spot.x, p.z - spot.z) < CONFIG.sportSpots.showM ? { x: spot.x, z: spot.z, name: null } : null; } }, (x, z) => net.floorAt(x, z), () => !walker.indoors, spot.ring));
 };
 // Volleyball
 for (const { x, z } of VOLLEY_RINGS) sportRing({ x, z, ring: CONFIG.sportSpots.volleyball.ring }, () => lawnGames?.state === "playing");
@@ -639,12 +650,14 @@ const stats: StatsTracker = game.add(new StatsTracker(save, production ? account
 }), (ids) => discovery.restore(ids), game.events));
 /** Where to start again: the account's saved spot, else this browser's. A car or helicopter becomes the ground below; indoors becomes the doorstep. */
 const resume = game.add(new ResumePoint(save, production ? account : null, () => writeSave(save), () => menus.playing, () => {
+  if (tour) return null; // a tour never moves where the game itself starts again
   if (walker.indoors) { const d = buildingAccess?.doorstep; return d ? { x: d.x, y: d.y, z: d.z } : null; }
   const p = walker.pose;
   return { x: p.x, y: p.y, z: p.z };
 }));
 /** First time in the world this visit: stand on the closest open ground to the saved spot (a fresh player keeps the arrival lawn). */
 function resumeVisit(): void {
+  if (tour) { unstick?.land(arrival.x, arrival.z, arrival.yaw); return; }
   const s = resumeOn ? chooseSpot(account.spot, save.position) : null;
   const spot = s && mapInfo?.data.landing(s.x, s.z, (x, z) => chunkAvailable(mapInfo!.available, x, z));
   if (spot) unstick?.land(spot.x, spot.z, arrival.yaw);
@@ -919,8 +932,8 @@ async function prepareWorld(): Promise<void> {
   net.walkGraph = sidewalks; // players who leave stroll along them
   myNpc = game.add(new MyNpc(scene, peopleFloor, () => walker.body.position, () => time.hour, () => time.date.weekday,
     sidewalks, () => allBuildings));
-  const chancellor = game.add(new Chancellor(scene, game.events, peopleFloor, () => walker.body.position, () => menus.playing, sidewalks));
-  const mrC = game.add(new MrC(scene, game.events, peopleFloor, () => walker.body.position, () => menus.playing, sidewalks));
+  const chancellor = game.add(new Chancellor(scene, game.events, peopleFloor, () => walker.body.position, () => menus.playing && !tour, sidewalks));
+  const mrC = game.add(new MrC(scene, game.events, peopleFloor, () => walker.body.position, () => menus.playing && !tour, sidewalks));
   myNpc.aside = chancellor.aside = mrC.aside = aside;
   lawnGames = game.add(new LawnGames(scene, game.events, input, walker, { // before Talk, Furniture and Rides, which read E too
     heightAt: groundSurface, allowed: freeToPlay, hour: () => time.hour, playing: () => menus.playing, busyLawn: () => (discGolf?.lawn ?? null),
@@ -937,7 +950,7 @@ async function prepareWorld(): Promise<void> {
   syncNpc();
   const barks = game.add(new Barks(scene, crowd.headAt));
   barks.onShown = (text, head, npc) => { crowd.spoke(npc, text); game.events.emit("speech", { text, x: head.x, y: head.y, z: head.z, seed: npc + 100 }); };
-  crowd.onSpeak = (i, kind) => barks.say(i, kind);
+  crowd.onSpeak = (i, kind) => { if (!tour) barks.say(i, kind); };
   crowd.playerOdd = () => walker.squirrel !== null || walker.flying;
   crowd.playerOnWheels = () => walker.ridingTwoWheeler;
   crowd.onRideHit = () => game.events.emit("bop", { slap: false, mine: true });
@@ -989,7 +1002,7 @@ async function prepareWorld(): Promise<void> {
     if (count === CONFIG.crowd.regulars.nodAt) game.events.emit("toast", { title: `You keep running into ${REGULAR_NAMES[i]}`, body: "They have started to notice too." });
   };
   crowd.skyGazing = () => menus.playing && walker.enabled && !walker.indoors && !walker.riding && !walker.flying && walker.motion.speed < 0.2 && walker.camera.getDirection(Vector3.Forward()).y > Math.sin(CONFIG.crowd.social.sky.pitch);
-  const overheard = game.add(new Overheard(crowd, (i, text) => barks.sayText(i, text), () => walker.body.position, () => !menus.playing || walker.indoors || walker.talkingTo !== null, () => {
+  const overheard = game.add(new Overheard(crowd, (i, text) => barks.sayText(i, text), () => walker.body.position, () => tour !== null || !menus.playing || walker.indoors || walker.talkingTo !== null, () => {
     const h = time.hour, d = time.date.weekday, now: Mood[] = [];
     if (h >= 6 && h < 11) now.push("morning");
     if (h >= 20 || h < 4) now.push("night");
@@ -1062,20 +1075,34 @@ async function prepareWorld(): Promise<void> {
   ));
   professors.aside = aside;
   if (tier === "mobile") professors.maxVisible = CONFIG.professors.phoneMaxVisible;
+  if (tour) professors.off = true;
   if (import.meta.env.DEV) Object.assign(window, { roomPeople, standCrowd, professors }); // screenshot scripts count the sitters and professors
-  quests = game.add(new QuestSystem(scene, game.events, input, walker, MOVE_IN, { // before Talk and Rides, which read E too
+  const questHost = { // before Talk and Rides, which read E too
     playing: () => menus.playing,
     handsFree: () => onFoot() && !inGame() && !drone?.active && walker.funState === "none" && !walker.swimming && !walker.emoteKind,
     busy: () => inGame() || lawnGames?.state === "playing",
-    floorAt: (x, z) => net.floorAt(x, z),
-    guide: (goal) => questBus.emit("waypointChanged", { waypoint: goal && { ...goal, name: null } }),
-  }, save));
-  colliders.addDynamic(quests.solids, true);
-  if (import.meta.env.DEV) Object.assign(window, { quests, questRoute }); // screenshot scripts follow it
+    floorAt: (x: number, z: number) => net.floorAt(x, z),
+    guide: (goal: { x: number; z: number } | null) => questBus.emit("waypointChanged", { waypoint: goal && { ...goal, name: null } }),
+  };
+  const moveIn = tour ? null : game.add(new QuestSystem(scene, game.events, input, walker, MOVE_IN, questHost, save));
+  if (tour) {
+    const guided: TourSystem = game.add(new TourSystem(scene, input, walker, tour, {
+      playing: () => menus.playing && document.querySelector<HTMLElement>(".u-screen")?.hidden === true,
+      floorAt: questHost.floorAt, guide: questHost.guide, plan: (from, to) => questRoute.plan(from, to),
+      land: (x, z, yaw) => unstick?.land(x, z, yaw),
+      setHour: (hour) => time.set(hour),
+      inside: () => (walker.indoors ? buildingAccess.currentBuilding : null),
+      enter: (building) => buildingAccess.travelTo(building), leave: () => buildingAccess.leave(),
+    }, new TourHud(document.getElementById("ui")!, (id) => guided.act(id)), save));
+    quests = guided;
+    weather.setWeather("clear"); // so visitors see the place
+  } else quests = moveIn;
+  colliders.addDynamic(quests!.solids, true);
+  if (import.meta.env.DEV) Object.assign(window, { quests, questRoute, ...(tour ? { tour: quests } : {}) }); // screenshot scripts follow it
   // Loaded on its own, being mostly written lines. If it will not come, the game goes on without talking.
-  const talking = await Promise.all([import("./systems/talk"), import("./systems/talkPeople")]).catch((error: unknown) => { console.warn("No talking today", error); return null; });
-  if (talking) game.add(new talking[0].Talk({ // before Furniture, Rides and ModeSwitch, which read E and the numbers too: talking wins over a free seat and yields to rides
-    input, events: game.events, people: quests.people(talking[1].talkPeople(crowd, professors, () => walker.indoors)), instant: mobile, caption: new Caption(document.getElementById("ui")!), weather: () => weather.kind, hour: () => time.hour, digest: () => fetchDigest(netUrl),
+  const talking = tour ? null : await Promise.all([import("./systems/talk"), import("./systems/talkPeople")]).catch((error: unknown) => { console.warn("No talking today", error); return null; });
+  if (talking && moveIn) game.add(new talking[0].Talk({ // before Furniture, Rides and ModeSwitch, which read E and the numbers too: talking wins over a free seat and yields to rides
+    input, events: game.events, people: moveIn.people(talking[1].talkPeople(crowd, professors, () => walker.indoors)), instant: mobile, caption: new Caption(document.getElementById("ui")!), weather: () => weather.kind, hour: () => time.hour, digest: () => fetchDigest(netUrl),
     face: (at) => { walker.talkingTo = at; }, portrait,
     player: () => (!walker.enabled || walker.sport || document.querySelector<HTMLElement>(".u-screen")?.hidden === false ? null : {
       ...walker.pose, dancing: walker.netState.emote === "dance", flying: walker.flying, riding: walker.riding, swimming: walker.swimming, disguised: walker.disguised, squirrel: !!walker.squirrel, seated: !!walker.sitting,

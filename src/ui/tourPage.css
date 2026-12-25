@@ -1,0 +1,19 @@
+/* The /tour page: two links into the game. Its own entry, like /contribute. */
+@font-face { font-family: Barlow; font-weight: 400; src: url("/fonts/barlow-400-latin.woff2") format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 700; src: url("/fonts/barlow-700-latin.woff2") format("woff2"); }
+:root { color-scheme: light; --ink: #1d1812; --soft: #5e554a; --paper: #f6efdf; --gold: #b99a45; --r-in: 6px; --gap: 22px; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.5 Barlow, system-ui, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 28px 20px 56px; }
+h1 { font-size: clamp(34px, 7vw, 58px); line-height: 1.05; margin: 36px 0 12px; text-wrap: balance; }
+.notice { margin: 0; font-size: 15px; color: var(--soft); border-bottom: 1px solid #d9ccad; padding-bottom: 14px; }
+.draft { margin: 20px 0 0; padding: 10px 14px; border-radius: var(--r-in); border: 2px dashed var(--gold); font-size: 16px; }
+.lead { max-width: 34em; margin: 0 0 30px; }
+.routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.route { display: grid; gap: 8px; align-content: start; padding: var(--gap); border-radius: calc(var(--r-in) + var(--gap)); background: #fffaf0; border: 1px solid #d9ccad; color: inherit; text-decoration: none; }
+.route strong { font-size: 24px; line-height: 1.2; }
+.route span { color: var(--soft); }
+.route em { justify-self: start; margin-top: 8px; font-style: normal; font-weight: 700; background: var(--ink); color: var(--paper); padding: 10px 14px; border-radius: var(--r-in); }
+.route:hover, .route:focus-visible { border-color: var(--gold); outline: 2px solid var(--gold); outline-offset: 2px; }
+.small { margin-top: 28px; font-size: 16px; color: var(--soft); max-width: 40em; }
+.small a { color: inherit; }

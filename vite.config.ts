@@ -5,9 +5,9 @@ import { gzipSync } from "node:zlib";
 import { defineConfig } from "vitest/config";
 import { packSounds } from "./shared/soundPack";
 
-// buildings/index.html is served at /buildings/, and contribute the same way; also accept the URLs without the slash.
+// buildings/index.html is served at /buildings/, contribute and tour the same way; also accept the URLs without the slash.
 const pageRoutes = (req: IncomingMessage, _res: ServerResponse, next: () => void): void => {
-  const page = /^\/(buildings|contribute)(\?|$)/.exec(req.url ?? "");
+  const page = /^\/(buildings|contribute|tour)(\?|$)/.exec(req.url ?? "");
   if (page) req.url = `/${page[1]}/index.html`;
   next();
 };
@@ -69,7 +69,7 @@ export default defineConfig(({ command, mode }) => ({
     target: "es2022",
     chunkSizeWarningLimit: 4000,
     rolldownOptions: {
-      input: { main: "index.html", buildings: "buildings/index.html", contribute: "contribute/index.html" },
+      input: { main: "index.html", buildings: "buildings/index.html", contribute: "contribute/index.html", tour: "tour/index.html" },
       // Babylon loads each shader as its own file, and every file is a billed CDN request.
       output: { codeSplitting: { groups: [{ name: "shaders", test: /@babylonjs[\\/]core[\\/]Shaders[\\/]/ }] } },
     },

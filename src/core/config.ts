@@ -2492,6 +2492,13 @@ export const CONFIG = {
     thief: { build: 1, scale: 1.7, noticeM: 7, speed: 13, restSec: 0.1, stealSec: 1.6, grabM: 1.7, besideM: 0.75, hop: { at: 0.3, sec: 0.5, h: 0.75 } }, // it stops besideM from you and hops for the card
     outro: { sec: 16, stareSec: 6, hang: -0.36, hangRate: 8 }, // hang: how the lanyard swings clear of the chest when it sits up
   },
+  // Tours (src/tour, src/systems/tour.ts). Meters, seconds. The guide keeps leadM ahead at up to `speed`, stops once the player is waitM away
+  // and goes on when they are back within backM. arriveM: this near the stop counts as there. Skipping a walk lands the player landM short
+  // of the guide. paceMps: the walking speed the minutes on the card are worked out with.
+  tour: {
+    showM: 140, hideM: 20, leadM: 4.5, waitM: 18, backM: 8, speed: 6.5, arriveM: 5, landM: 2.4, paceMps: 1.4, beamOffM: 16, solidR: 0.35,
+    look: { female: true, hair: 4, hairStyle: 3, top: 1, cloth: 2, bottom: 1, bottomColor: 2, bag: 1, hat: 0 },
+  },
   // Dashes on the track (shared/track.ts, src/systems/trackDash.ts). Meters, seconds.
   dash: {
     ring: { color: [1, 0.36, 0.45], height: 0.9, radius: 2, farWidth: 0, sink: 0.2 }, showM: 250, // the start rings, this wide and drawn this near
