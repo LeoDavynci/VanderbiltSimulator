@@ -30,6 +30,7 @@ import { buildRobertsInterior, ROBERTS_DOORS } from "../world/robertsInterior";
 import { ROBERTS_LOT } from "../../shared/robertsPlan";
 import { buildTootsiesInterior, TOOTSIES_DOORS } from "../world/tootsiesInterior";
 import { TOOTSIES_LOT } from "../../shared/tootsiesPlan";
+import { steady } from "../world/steadyFaces";
 import { buildGarageInterior } from "../world/garageInterior";
 import { GARAGE_DOORS, GARAGE_LOT } from "../../shared/garagePlan";
 import { buildRothschildInterior } from "../world/rothschildInterior";
@@ -77,16 +78,16 @@ for (const id of CONFIG.mayfieldInterior.blocks) {
 }
 // Casa Rosa is entered from two lots: its own front door, and the candy shop's side door and roof deck.
 for (const [id, entranceNames] of Object.entries(CASA_ROSA_DOORS)) {
-  INTERIORS[id] = { name: "casaRosaInterior", elevation: CONFIG.casaRosa.elevation, build: buildCasaRosaInterior, lightColor: CONFIG.casaRosa.lightColor, entranceNames, shares: Object.keys(CASA_ROSA_DOORS) };
+  INTERIORS[id] = { name: "casaRosaInterior", elevation: CONFIG.casaRosa.elevation, build: steady(buildCasaRosaInterior), lightColor: CONFIG.casaRosa.lightColor, entranceNames, shares: Object.keys(CASA_ROSA_DOORS) };
 }
 // Jason Aldean's has an unfinished inside (docs/aldeans-club.md). Its door stays shut until that is done.
-for (const id of LUCKY_LOTS) INTERIORS[id] = { name: "luckyClubInterior", elevation: CONFIG.luckyClub.elevation, build: buildLuckyClubInterior, lightColor: CONFIG.luckyClub.lightColor, entranceNames: [LUCKY_DOOR], shares: LUCKY_LOTS };
+for (const id of LUCKY_LOTS) INTERIORS[id] = { name: "luckyClubInterior", elevation: CONFIG.luckyClub.elevation, build: steady(buildLuckyClubInterior), lightColor: CONFIG.luckyClub.lightColor, entranceNames: [LUCKY_DOOR], shares: LUCKY_LOTS };
 // Honky Tonk Central is two buildings side by side with a front door each.
-for (const [id, entranceNames] of Object.entries(HONKY_TONK_DOORS)) INTERIORS[id] = { name: "honkyTonkInterior", elevation: CONFIG.honkyTonk.elevation, build: buildHonkyTonkInterior, lightColor: CONFIG.honkyTonk.lightColor, entranceNames, shares: Object.keys(HONKY_TONK_DOORS) };
-INTERIORS[HALL_LOT] = { name: "foodHallInterior", elevation: CONFIG.foodHall.elevation, build: buildFoodHallInterior, lightColor: CONFIG.foodHall.lightColor, entranceNames: [HALL_DOOR] };
-INTERIORS[ROBERTS_LOT] = { name: "robertsInterior", elevation: CONFIG.barInteriors.roberts, build: buildRobertsInterior, lightColor: CONFIG.barInteriors.lightColor, entranceNames: ROBERTS_DOORS };
-INTERIORS[TOOTSIES_LOT] = { name: "tootsiesInterior", elevation: CONFIG.barInteriors.tootsies, build: buildTootsiesInterior, lightColor: CONFIG.barInteriors.lightColor, entranceNames: TOOTSIES_DOORS };
-INTERIORS[GARAGE_LOT] = { name: "garageInterior", elevation: CONFIG.garage.elevation, build: buildGarageInterior, lightColor: CONFIG.garage.lightColor, entranceNames: Object.values(GARAGE_DOORS) };
+for (const [id, entranceNames] of Object.entries(HONKY_TONK_DOORS)) INTERIORS[id] = { name: "honkyTonkInterior", elevation: CONFIG.honkyTonk.elevation, build: steady(buildHonkyTonkInterior), lightColor: CONFIG.honkyTonk.lightColor, entranceNames, shares: Object.keys(HONKY_TONK_DOORS) };
+INTERIORS[HALL_LOT] = { name: "foodHallInterior", elevation: CONFIG.foodHall.elevation, build: steady(buildFoodHallInterior), lightColor: CONFIG.foodHall.lightColor, entranceNames: [HALL_DOOR] };
+INTERIORS[ROBERTS_LOT] = { name: "robertsInterior", elevation: CONFIG.barInteriors.roberts, build: steady(buildRobertsInterior), lightColor: CONFIG.barInteriors.lightColor, entranceNames: ROBERTS_DOORS };
+INTERIORS[TOOTSIES_LOT] = { name: "tootsiesInterior", elevation: CONFIG.barInteriors.tootsies, build: steady(buildTootsiesInterior), lightColor: CONFIG.barInteriors.lightColor, entranceNames: TOOTSIES_DOORS };
+INTERIORS[GARAGE_LOT] = { name: "garageInterior", elevation: CONFIG.garage.elevation, build: steady(buildGarageInterior), lightColor: CONFIG.garage.lightColor, entranceNames: Object.values(GARAGE_DOORS) };
 // No campus door leads here: a ride does (travelTo).
 INTERIORS[CONFIG.kartRace.buildingId] = {
   networkRoom: "k1-speed", name: "k1Hall", elevation: K1_HALL.y, build: (_door, boards) => buildK1Hall(boards), lightColor: CONFIG.kartRace.lightColor,

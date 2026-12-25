@@ -78,16 +78,16 @@ export class Kit {
     this.card(s.part([0, 0, 0], Math.PI), art, -x, y, -z + 0.004, w, h, tint, mesh);
   }
   /** A picture on any four corners: foot left, foot right, head right, head left as the viewer sees them. */
-  sheet(s: Sculpt, art: string, q: readonly [V, V, V, V], normal: V, tint: Rgb, mesh: MeshData, uv: Uv = [0, 0, 1, 1]): void {
+  sheet(s: Sculpt, art: string, q: readonly [V, V, V, V], normal: V, tint: Rgb, mesh: MeshData, uv: Uv = [0, 0, 1, 1], lift: number = R.proud): void { // lift: this far off the board behind it, or the two flicker
     const o = s.point([0, 0, 0]), t = s.point(normal), n: V = [t[0] - o[0], t[1] - o[1], t[2] - o[2]], c = [...tint, 1];
-    const ids = ([[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]] as const).map(([a, b], i) => vert(mesh, s.point(q[i]!), n, uvOf(this.place, art, a, b), c));
+    const ids = ([[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]] as const).map(([a, b], i) => vert(mesh, s.point([q[i]![0] + normal[0] * lift, q[i]![1] + normal[1] * lift, q[i]![2] + normal[2] * lift]), n, uvOf(this.place, art, a, b), c));
     tri(mesh, ids[0]!, ids[1]!, ids[2]!, n);
     tri(mesh, ids[0]!, ids[2]!, ids[3]!, n);
   }
   /** A repeating picture over a wall face, x and y in the frame of the piece. */
   tiled(s: Sculpt, art: string, x: Span, y: Span, z: number, size: number, tint: Rgb, mesh: MeshData): void {
     for (const [x0, x1, u0, u1] of cuts(x, size)) for (const [y0, y1, v0, v1] of cuts(y, size)) {
-      this.sheet(s, art, [[x1, y0, z], [x0, y0, z], [x0, y1, z], [x1, y1, z]], [0, 0, 1], tint, mesh, [1 - u1, v0, 1 - u0, v1]);
+      this.sheet(s, art, [[x1, y0, z], [x0, y0, z], [x0, y1, z], [x1, y1, z]], [0, 0, 1], tint, mesh, [1 - u1, v0, 1 - u0, v1], 0);
     }
   }
   /** A repeating picture laid flat over a plan rectangle, looking up or down. Lettering reads right from the side it is seen from. */

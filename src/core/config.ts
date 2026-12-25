@@ -3898,8 +3898,9 @@ export const CONFIG = {
       bulb: [1, 0.86, 0.58] as const, amber: [1, 0.6, 0.22] as const, blue: [0.3, 0.55, 1] as const, lamplit: [0.94, 0.9, 0.87] as const,
     },
   },
+  interiorFaces: { gap: 0.012, minArea: 0.015, cellM: 0.8 }, // src/world/steadyFaces.ts: surfaces closer than gap (m) are moved apart, smaller ones than minArea (m2) are left
   casaRosa: {
-    elevation: 900, atlasSize: 4096, spawnStep: 1.1, lightColor: [1, 0.84, 0.74] as const,
+    elevation: 900, atlasSize: 4096, proud: 0.016, /* pictures this much further off their boards: closer than a centimeter flickers this far from the map origin */ spawnStep: 1.1, lightColor: [1, 0.84, 0.74] as const,
     dado: 1.02, rail: 1.05, arch: 0.8, // tile wainscot, stair and balcony rails, height of the curve over an arch
     repeat: { brick: 3.2, wood: 3.2, roses: 2.6, talavera: 1.2, harlequin: 1.6, damask: 1.4, tin: 1.8 }, // meters one picture covers
     // Tints of the printed floors. Each is its own color, which also tells the footsteps what they land on.
