@@ -272,13 +272,6 @@ export const CONFIG = {
       // round 2: warm industrial grey (about #B0ABA0) from the user photos (user-fins-and-pylons, user-sv-garland-fin-base), joints darker
       concrete_olin: { base: [0.69, 0.67, 0.63], line: [0.56, 0.54, 0.5] }, // blank precast panels on the pylons, tabs and bays
       concrete_olin_ribbon: { base: [0.69, 0.67, 0.63], line: [0.56, 0.54, 0.5] }, // west fin bays: four-pane ribbon windows, dark frames
-      // opt-in: Science and Engineering Building and The Wond'ry (data/reference/esb-wondry)
-      brick_esb: { base: [0.6, 0.33, 0.25], line: [0.74, 0.71, 0.65] }, // red brick, white-framed rectangular windows (south face)
-      brick_esb_north: { base: [0.6, 0.33, 0.25], line: [0.74, 0.71, 0.65] }, // red brick, tall narrow windows (curved north face)
-      stone_esb_podium: { base: [0.73, 0.72, 0.68], line: [0.63, 0.62, 0.59] }, // pale grey precast podium, square windows
-      concrete_esb_top: { base: [0.88, 0.86, 0.8], line: [0.8, 0.78, 0.72] }, // cream panel top storey
-      glass_esb: { base: [0.5, 0.56, 0.6], line: [0.42, 0.47, 0.5] }, // blue-grey curtain wall of the fin towers, corners and drum
-      glass_esb_pavilion: { base: [0.9, 0.9, 0.88], line: [0.84, 0.84, 0.82] }, // Wond'ry curved band, pale mullion grid
       // opt-in: FirstBank Stadium (data/reference/stadium, 2025/2026 Huber Center and South End Zone)
       stadium_charcoal: { base: [0.25, 0.27, 0.30], line: [0.18, 0.20, 0.23] },
       stadium_charcoal_plain: { base: [0.25, 0.27, 0.30], line: [0.18, 0.20, 0.23] },
@@ -489,7 +482,8 @@ export const CONFIG = {
       accents: [[0.75, 0.3, 0.2, 1], [0.86, 0.66, 0.25, 1], [0.36, 0.56, 0.72, 1], [0.8, 0.84, 0.86, 1]] as const,
       glass: { bronze: [0.32, 0.27, 0.27, 0.7] as const, dark: [0.17, 0.2, 0.25, 0.8] as const, teal: [0.36, 0.55, 0.62, 0.7] as const, blue: [0.4, 0.6, 0.74, 0.7] as const,
         // Wond'ry curtain wall, sky-facing lights and shaded panels beneath the overhang.
-        azure: [0.19, 0.49, 0.73, 0.86] as const, smoke: [0.075, 0.19, 0.25, 0.86] as const },
+        azure: [0.19, 0.49, 0.73, 0.86] as const, smoke: [0.075, 0.19, 0.25, 0.86] as const,
+        night: [0.02, 0.05, 0.055, 0.88] as const /* its shaded ground storey */ },
       frame: { iron: [0.2, 0.2, 0.22, 1] as const, pewter: [0.46, 0.48, 0.48, 1] as const, silver: [0.8, 0.84, 0.86, 1] as const, cream: [0.86, 0.83, 0.77, 1] as const } },
     tones: {
       // opt-in Garland rock garden ground (Massing.pavements, read by eye from the walking video): paver bed as seen from afar, pine
@@ -2126,7 +2120,7 @@ export const CONFIG = {
     "way/199423341", // old Owen service drive along 21st Ave, built over by the 21st Ave wing (lidar 2022, Earth 2025)
   ] as readonly string[],
   // Spiral stair part for photo-fit massing (src/world/spiralStair.ts).
-  spiralStair: { riser: 0.18, tread: 0.2, overlap: 1.15, parapet: 1.0, wall: 0.15, drumCap: 1.0, openTop: 3 },
+  spiralStair: { riser: 0.18, tread: 0.2, overlap: 1.15, parapet: 1.0, wall: 0.15, drumCap: 1.0, openTop: 3, lampEvery: 3, jointFraction: 0.07, jointShade: 0.72 },
   plantGate: { seconds: 0.75, closeDistance: 3, trackOffset: 0.11, overlap: 0.08 },
   entrances: {
     // opt-in Buttrick Hall door looks (FittedDoor.buttrick; web/east-entrance.jpg, web/south-courtyard.jpg, sv-west.png), meters
@@ -3126,8 +3120,7 @@ export const CONFIG = {
     pathGrade: {
       row: { grid: 58.6, u: [-514, -213], w: [-63, 146], feather: 12, rawWeight: 0.55 },
       kinds: ["sidewalk", "road", "steps"], sampleStep: 1, shoulder: 4, edgeMargin: 0.6, smoothWindow: 12, straightLen: 60, maxDev: 1.5 },
-    // Sunken courts leveled to world height y, in a building grid frame, later entries win. Stevenson library courtyard
-    // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
+    // Sunken courts leveled to world height y, in a building grid frame, later entries win.
     cuts: [
       // Benton Chapel: the lidar slope runs over the south steps. A level foot for the forecourt, both flights and the terrace.
       { grid: 5.4, u: [-213.4, -199], w: [207, 223], y: 0.49, ease: 1.6 },
@@ -3208,6 +3201,8 @@ export const CONFIG = {
       // Village pool terrace behind the clubhouse.
       { grid: 6.5, u: [-937, -916], w: [519, 532.5], y: 15.95, ease: 1.2 },
       { grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 },
+      // Extend only under the north reading bay, leaving the tree bed beside it at terrace grade.
+      { grid: 5.5, u: [-336, -333.8], w: [161, 179.4], y: 1.7 },
       // Rothschild public court. The baked slope spans both floors of the
       // covered walk. Set the lawn just below the paving and return to grade
       // under the passage floors. The main wing datum is -7.54 m.

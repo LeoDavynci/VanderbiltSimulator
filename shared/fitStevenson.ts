@@ -124,6 +124,37 @@ const EAST_PARTS: { u: Span; facade: string }[] = [
   { u: [-360.3, -334], facade: "brick_stevenson_plain" },
 ];
 
+// IMG_5734. Keep the bridge bearing and extend the 289 degree descent by half a turn to the underpass.
+// The ground walk is 0.17 m above the lawn. The statue sits on its own drum, shared by both turns.
+export const STV_SPIRAL = {
+  u: -350.8, w: 169, inner: 1.1, outer: 2.5, top: 1.5, foot: -2.9, from: 229, sweep: -469,
+  drum: false, smoothCheek: true, tone: "stvAggregate", treadTone: "stvPrecast",
+} as const;
+const spiralAt = (r: number, a: number): [number, number] => [STV_SPIRAL.u + r * Math.cos(a * RAD), STV_SPIRAL.w + r * Math.sin(a * RAD)];
+const bridge: [number, number][] = [
+  [-352.4, 159.2], [-349.2, 159.2], [-349.2, 166.4], [-350.1, 168.1],
+  spiralAt(STV_SPIRAL.inner, STV_SPIRAL.from), spiralAt(STV_SPIRAL.outer, STV_SPIRAL.from),
+];
+const footAngle = STV_SPIRAL.from + STV_SPIRAL.sweep;
+function spiralRail(): FittedBeam[] {
+  const rail: FittedBeam[] = [];
+  const { inner, top, foot, from, sweep } = STV_SPIRAL;
+  const railPoint = (f: number, r = inner + 0.13): [number, number, number] =>
+    [...spiralAt(r, from + sweep * f), top + 0.93 + (foot - top) * f];
+  const iron = (from: FittedBeam["from"], to: FittedBeam["to"]): void => {
+    rail.push({ from, to, width: 0.055, depth: 0.05, tone: "iron" });
+  };
+  // A short level lead-in from the bridge, then a handrail bolted to the drum.
+  iron([...spiralAt(inner + 0.13, from + 20), top + 0.93], railPoint(0));
+  const segments = Math.ceil(Math.abs(sweep) / 10);
+  for (let i = 0; i <= segments; i++) {
+    const point = railPoint(i / segments);
+    if (i < segments) iron(point, railPoint((i + 1) / segments));
+    if (i % 5 === 0 || i === segments) iron(point, railPoint(i / segments, inner - 0.02));
+  }
+  return rail;
+}
+
 export const STV_CHEM_VOLUMES: Volume[] = [
   // Chemistry: the ground storey stands 4 m back under the west overhang.
   ...HALL_VOLUMES,
@@ -160,7 +191,7 @@ export const STV_CHEM_VOLUMES: Volume[] = [
   prism(ring(-350.8, 169, 1.1, 24), -3.4, 2.62, { solidWall: "stvAggregate" }),
   prism(ring(-350.8, 169, 1.17, 24), 2.68, 2.85, { solidWall: "stvAggregate" }),
   prism(ring(-350.8, 169, 1.04, 24), 2.6, 2.7, { solidWall: "stadiumCharcoal" }), // shadow groove under the rim
-  prism([[-352.4, 159.2], [-349.2, 159.2], [-349.2, 166.4], [-350.1, 168.1], [-351.4, 168.2], [-352.35, 167]], 1.1, 1.47, { solidWall: "stvAggregate" }),
+  prism(bridge, 1.1, 1.47, { solidWall: "stvAggregate" }),
 ];
 
 export const STV_CHEM_DOORS: FittedDoor[] = [
@@ -180,7 +211,7 @@ export const STV_SIGNS: FittedSign[] = [
   { u: -350.5, w: 120.56, y0: 4.86, width: 1.94, height: 0.31, axis: "w", flip: true, text: "LECTURE HALL", bg: "transparent", fg: "#4a3416" },
   { u: -362.4, w: 136.79, y0: 4.2, width: 2, height: 0.26, axis: "w", flip: true, text: "CHEMISTRY BUILDING", bg: "#45443e", fg: "#f4f3ee" },
   { u: -352.18, w: 120.59, y0: 2.63, width: 0.32, height: 0.32, axis: "w", flip: true, text: "♿︎", bg: "#2269bc", fg: "#fff" },
-  { u: -352.95, w: 158.5, y0: 2.5, width: 0.95, height: 0.75, axis: "w", flip: true, text: "STEVENSON LIBRARY", subtitle: "Science and Engineering", bg: "#8d1420", fg: "#ffffff" },
+  { u: -352.95, w: 158.49, y0: 2.5, width: 0.55, height: 0.78, axis: "w", flip: true, text: "Stevenson\nScience\nand\nEngineering\nLibrary\n↓", bg: "#8d1420", fg: "#ffffff" },
   { u: -349.36, w: 165.6, y0: 1.95, width: 0.5, height: 0.3, axis: "u", flip: true, text: "ASCENSION", subtitle: "Cast bronze, 2000", bg: "#2b2119", fg: "#d9a86a" },
 ];
 
@@ -361,36 +392,54 @@ const slabNorth: Slab[] = steps(80.4, 140.4, 20).flatMap((w, i, all): Slab[] => 
   ];
 });
 
-// Library court and spiral stair. The stair makes one turn down round a concrete drum (OSM 764482809 and 764482810, and the tread angles in the video).
-export const STV_SPIRAL = { u: -350.8, w: 169, inner: 1.1, outer: 2.5, top: 1.5, from: 229, sweep: -289, drum: false, smoothCheek: true, tone: "stvAggregate", treadTone: "stvPrecast" } as const;
-const spiralAt = (r: number, a: number): [number, number] => [STV_SPIRAL.u + r * Math.cos(a * RAD), STV_SPIRAL.w + r * Math.sin(a * RAD)];
-const spiralRail: FittedBeam[] = steps(0, 1, 20).slice(1).map((t, i): FittedBeam => {
-  const at = (f: number): [number, number, number] => [...spiralAt(1.19, STV_SPIRAL.from + 20 + (STV_SPIRAL.sweep - 20) * f), 2.4 - 4.6 * f];
-  return { from: at(i / 20), to: at(t), width: 0.06, depth: 0.05, tone: "iron" };
-});
-
 export const STV_BEAMS: FittedBeam[] = [
-  ...spiralRail, ...WEST_BEAMS,
+  ...spiralRail(), ...WEST_BEAMS,
   // Carved leaves over the column at the turn into the pocket court and over the two beside the lecture hall doors.
   ...leafSprig(WEST_COLUMNS[0]!, -Math.PI / 2, 119.4), ...leafSprig(WEST_COLUMNS[1]!, Math.PI / 2, 119.4), ...leafSprig(WEST_COLUMNS[2]!, -Math.PI / 2, 119.4),
   ...westAprons,
 ];
 
 const LIBRARY_GLASS_Y = -3.1;
+// North reading bay, IMG_5734. The courtyard is on the -u side. Keep all eight
+// chairs in the recess, behind one continuous pane and between the jambs.
+function readingBay(): Slab[] {
+  const wall: Face = { axis: "u", at: -338, out: -1 };
+  const span: Span = [161, 178.7], floor = LIBRARY_GLASS_Y + 0.1;
+  const divisions = steps(...span, 8);
+  return [
+    pane(wall, span, 0, floor, 0.35 - floor, "stvGlass", 0.29, 0.45),
+    on(wall, span, -2, 0.08, 0.35, 1.1, "stvAggregate"),
+    on(wall, span, -2, -0.08, -3.5, floor + 3.5, "slate"),
+    on(wall, span, -0.08, 0.14, -3.5, floor + 3.53, "stvPrecast"),
+    on(wall, span, -2.12, -1.88, floor, 0.35 - floor, "libraryDarkGlass"),
+    on(wall, [159.4, 161], -2.12, -0.1, -3.5, 4.95, "towerConcrete"),
+    on(wall, [178.7, 181], -2.12, -0.1, -3.5, 4.95, "towerConcrete"),
+    ...divisions.map((w, i) => {
+      const half = i % 4 ? 0.025 : 0.2;
+      return on(wall, [Math.max(span[0], w - half), Math.min(span[1], w + half)], -0.12, i % 4 ? 0.06 : 0.4,
+        floor, 0.35 - floor, i % 4 ? "iron" : "stvPrecast");
+    }),
+    ...divisions.slice(1).flatMap((end, i): Slab[] => {
+      const c = (divisions[i]! + end) / 2, cushion: Span = [c - 0.4, c + 0.4];
+      return [
+        on(wall, cushion, -1.36, -1.22, floor + 0.36, 0.68, "recYellow"),
+        on(wall, cushion, -1.26, -0.62, floor + 0.31, 0.13, "recYellow"),
+        ...[-0.36, 0.36].map(d => on(wall, [c + d - 0.035, c + d + 0.035], -1.29, -0.66, floor, 0.58, "recYellow")),
+        on(wall, [c - 0.34, c + 0.34], -0.85, -0.56, floor + 0.58, 0.045, "stripDeck"),
+      ];
+    }),
+  ];
+}
 const libraryCourt: Slab[] = [
   // Bridge walls: straight on the south, turning in to the drum on the north.
   { u: [-352.65, -352.4], w: [159.2, 167.1], y0: 1.1, h: 1.45, tone: "stvAggregate" },
   { u: [-349.25, -349], w: [159.2, 166.35], y0: 1.1, h: 1.45, tone: "stvAggregate" },
   { u: [-349.72, -349.47], w: [166.15, 168.2], y0: 1.1, h: 1.45, turn: 22.8, tone: "stvAggregate" },
-  ...[160.6, 162.6, 164.6].flatMap((w): Slab[] => [-352.4, -349.3].map((u): Slab => ({ u: [u, u + 0.05], w: [w, w + 0.14], y0: 1.85, h: 0.32, tone: "copperGreen" }))), // step lights
+  ...[160.25, 162, 163.75, 165.5].flatMap((w): Slab[] => [-352.4, -349.3].map((u): Slab => ({ u: [u, u + 0.05], w: [w, w + 0.14], y0: 1.85, h: 0.32, tone: "iron" }))), // step lights
   // Red library sign at the head of the bridge.
   { u: [-353, -352.9], w: [158.55, 158.65], y0: 1, h: 2.35, tone: "iron" },
-  { u: [-353.42, -352.48], w: [158.53, 158.6], y0: 2.5, h: 0.75, tone: "cupRed" },
-  // Yellow reading chairs along the north glass, a drain in the lawn and the brick pier at the north east corner.
-  ...steps(162.3, 176.9, 7).flatMap((w): Slab[] => [
-    { u: [-338.14, -338.02], w: [w - 0.38, w + 0.38], y0: LIBRARY_GLASS_Y + 0.4, h: 0.55, tone: "recYellow" },
-    { u: [-338.4, -338.05], w: [w - 0.38, w + 0.38], y0: LIBRARY_GLASS_Y + 0.35, h: 0.1, tone: "recYellow" },
-  ]),
+  { u: [-353.21, -352.69], w: [158.53, 158.6], y0: 2.5, h: 0.76, tone: "cupRed" },
+  ...readingBay(),
   { u: [-346.6, -345.9], w: [166.6, 167.5], y0: LIBRARY_GLASS_Y, h: 0.05, tone: "iron" },
   { u: [-339.2, -337.6], w: [178.6, 180.6], y0: -3.4, h: 4.9, tone: "brick" },
 ];
@@ -478,14 +527,16 @@ export const STV_PAVEMENTS: Pavement[] = [
   { points: rect([-348.7, -338], [157.8, 159.2]), y: DECK, tone: "ivy" },
   { points: rect([-344.3, -338], [159.2, 160.7]), y: DECK, tone: "ivy" },
   { points: rect([-338, -329], [157.8, 161.4]), y: DECK, tone: "ivy" },
-  { points: [[-352.4, 159.2], [-349.25, 159.2], [-349.25, 166.4], [-350.1, 168], [-351.4, 168.1], [-352.35, 167]], y: DECK, tone: "plaza" }, // bridge floor
+  { points: bridge, y: DECK, tone: "plaza" }, // bridge floor
   // Red brick terrace before Mathematics.
   { points: [[-338, 161.4], [-329, 161.4], [-329, 157.8], [-319.5, 157.8], [-319.5, 170.6], [-305, 170.6], [-305, 180.6], [-338, 180.6]], y: DECK, tone: "redBrick" },
   { points: rect([-388, -372.5], [152.57, 154.6]), y: DECK, tone: "paving" },
   { points: rect([-372.5, -360.3], [153.3, 154.6]), y: DECK, tone: "paving" },
-  // From the foot of the spiral round to the underpass, across the lawn.
-  { points: [...steps(-85, 88, 12).map((a) => spiralAt(4.1, a)), ...steps(88, -85, 12).map((a) => spiralAt(2.68, a))], tone: "paving" },
-  { points: rect([-352.3, -349.9], [171.7, 181]), tone: "paving" },
+  // Splay the landing under the last riser, then run straight to the covered walk beneath Molecular Biology.
+  { points: [
+    spiralAt(STV_SPIRAL.outer, footAngle + 2), spiralAt(STV_SPIRAL.inner, footAngle + 2),
+    [-350.5, 170.1], [-349.9, 170.8], [-349.9, 181], [-352.3, 181], [-352.3, 171.7],
+  ], tone: "paving" },
   ...POCKET_PAVING, ...PLAZA_BEDS,
   // Mulch circles around the two plaza trees stand just above the paving.
   { points: ring(-352, 99, 1.65, 14), tone: "pineStraw", raise: [0.13, 0.13] },

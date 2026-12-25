@@ -37,7 +37,7 @@ export function addWallBands(roofs: MeshData, grid: number, bands: readonly Wall
           const lights = Math.max(1, Math.round((b - a) / band.pitch));
           if (Array.isArray(tint)) {
             const step = (b - a) / lights;
-            for (let k = 0; k < lights; k++) pane(glass, a + k * step, a + (k + 1) * step, y, top, B.proud * 2, B.glass[tint[k % tint.length]!]);
+            for (let k = 0; k < lights; k++) pane(glass, a + k * step, a + (k + 1) * step, y, top, B.proud * 2, B.glass[tint[(k + row * 2 + i) % tint.length]!]);
           } else pane(glass, a, b, y, top, B.proud * 2, B.glass[tint]);
           if (band.panels) for (let k = 0; k < lights; k += band.panels) {
             const from = a + (b - a) * k / lights;

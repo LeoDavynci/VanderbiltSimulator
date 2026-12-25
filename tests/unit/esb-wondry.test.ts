@@ -6,7 +6,7 @@ import { addWallBands } from "../../src/world/wallBands";
 const esb = CAMPUS_FITS_ACADEMIC["way/461630342"]!;
 
 it("keeps each of the 11 stacks of four windows inside one chord of the brick bow", () => {
-  const cuts = esb.windowCuts!;
+  const cuts = esb.windowCuts!.filter((c) => c.u > -604 && c.w < -176); // the Garland side only
   const stacks = new Set(cuts.map((c) => c.w));
   expect(stacks.size).toBe(11);
   for (const w of stacks) {
@@ -26,6 +26,16 @@ it("keeps each of the 11 stacks of four windows inside one chord of the brick bo
       expect(fits, `window at w ${w}, y ${c.y}`).toBe(true);
     }
   }
+});
+
+it("keeps every Highland window inside the wall it is cut from", () => {
+  const south = esb.windowCuts!.filter((c) => c.u < -634);
+  expect(south.length).toBeGreaterThan(60);
+  for (const c of south) expect(esb.volumes.some((v) => c.y > (v.y0 ?? 0) && c.y + c.height < v.eave && v.outline?.some(([u0, w0], i, ring) => {
+    const [u1, w1] = ring[(i + 1) % ring.length]!, du = u1 - u0, dw = w1 - w0, len = Math.hypot(du, dw);
+    const along = ((c.u - u0) * du + (c.w - w0) * dw) / len;
+    return Math.abs((c.u - u0) * dw - (c.w - w0) * du) / len < 0.001 && Math.min(along, len - along) > c.width / 2;
+  })), `window at w ${c.w}, y ${c.y}`).toBe(true);
 });
 
 it("alternates glazing across the Wond'ry while preserving the unmodified glass defaults", () => {

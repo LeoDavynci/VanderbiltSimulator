@@ -1,10 +1,8 @@
 // Starts a new building fit: writes the current massing (reviewed draft or lidar) into shared/fit<Name>.ts,
-// points the LANDMARKS entry at it, adds the standard views and prints the capture command.
+// points the LANDMARKS entry at it, adds the standard views (capture.ts photographs the real building from them) and prints the capture command.
 // Run: npx tsx tests/e2e/scaffold.ts <slug> "<Building Name>" [osmId]
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import type { BuildingSpec, Massing } from "../../shared/buildingSpecs";
-import { toLatLon } from "../../shared/coords";
-import { gridPoint } from "../../shared/grid";
 
 const SPECS = "shared/buildingSpecs.ts", VIEWS = "tests/e2e/views.ts";
 
@@ -69,7 +67,7 @@ export function addLandmark(source: string, name: string, slug: string, constant
 export function viewsSource(slug: string, constant: string, spot: ReturnType<typeof spotOf>): string {
   const { grid, u, w, reach, height } = spot;
   return `import { fitViews } from "./fitViews";\nimport type { View } from "./views";\n\n`
-    + `// Add two photo matches with photoView("${slug}", 1 | 2, lat, lon, heading, aimHeight) from ./fitViews.\n`
+    + `// Add two photo matches with streetView("${slug}", 1 | 2, "<Street View address>") or photoView from ./fitViews.\n`
     + `export const ${constant}_VIEWS: View[] = [\n  ...fitViews("${slug}", { grid: ${grid}, u: ${u}, w: ${w}, reach: ${reach}, height: ${height} }),\n];\n`;
 }
 
@@ -107,9 +105,7 @@ function main(): void {
     writeFileSync(file, text);
     console.log("wrote", file);
   }
-  const [x, z] = gridPoint(spot.grid, spot.u, spot.w);
-  const { lat, lon } = toLatLon({ x, z });
-  console.log(`next: npx tsx tests/e2e/capture.ts ${slug} ${lat.toFixed(6)} ${lon.toFixed(6)} ${spot.reach}`);
+  console.log(`next: npx tsx tests/e2e/capture.ts ${slug}`);
 }
 
 if (process.argv[1]?.endsWith("scaffold.ts")) main();

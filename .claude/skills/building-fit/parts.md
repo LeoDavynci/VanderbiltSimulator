@@ -24,6 +24,8 @@ can be hidden with a box in `CONFIG.ground.cover.removed`.
   bury a door or the bottom window row.
 - `public/world/lidar-massing.json` (keyed by OSM id) is the first draft. Its grid may differ from the one you
   pick by a degree or two, so convert. Lidar heights beat photo estimates.
+- `data/reference/<slug>/plan.png` and `heights.png` are drawn in the grid of the views file, so a position read off them goes straight
+  into the massing when both use the same `grid`.
 
 ## Massing fields
 | Field | Use |
@@ -78,6 +80,11 @@ an existing kind. A new door style is one more opt-in flag on `FittedDoor`, adde
 (spec field, `fittedEntrance`, a branch in `addEntranceDoor` or `addSitedEntranceDoor`, `CONFIG.entrances`).
 Redraw patterns yourself; never copy photo pixels.
 
+## Facades
+- Lay out openings against the actual wall faces and floor levels. Use repeated sash or mullion profiles where the building repeats them. Author the bay spacing, grouping, shapes, surrounds, and material variation where elevations differ. Replace the underlying stock window tile with plain masonry where an authored feature occupies it.
+- Give doors and portal mouths priority over windows and bands. Check the full opening and its surround, including the sill, projecting frame, arch, or hood. When two otherwise viable windows overlap on the same face, keep the larger one and leave the smaller bay as blank masonry. Reject any window whose width or projection crosses a corner, column, or perpendicular return.
+- Keep horizontal bands behind windows and doors by interrupting the run at the frame. At a passage mouth stop the exterior band at the jambs, then return it onto the inside walls where the reference shows it. Check exterior corners, courtyard corners, projecting bays, and lower levels at an oblique angle.
+
 ## Buildings that share a design
 Write one kit file (see `shared/branscombKit.ts`: brick blocks, eave slabs, roof railing, screen wall,
 canopy, covered walk) and keep each building's massing short.
@@ -93,6 +100,8 @@ canopy, covered walk) and keep each building's massing short.
   (usually the same kind as `facade`): it shows as hard edged olive patches. Stair `bare: true` drops the stepped cheek blocks.
 
 ## Views
-`tests/e2e/fitViews.ts`: `...fitViews(slug, { grid, u, w, reach, height })` gives the four corners and the top;
-add `photoView(slug, 1 | 2, lat, lon, heading, aimHeight)` for the two photo matches. Spread the seven into
-`VIEWS` (or a small `tests/e2e/views<Name>.ts` that `views.ts` spreads).
+`tests/e2e/fitViews.ts`: `...fitViews(slug, { grid, u, w, reach, height })` gives nine cameras: four corners (`ne`, `se`, `sw`, `nw`),
+four walls straight on (`u1`, `w1`, `u0`, `w0`) and `top`. `capture.ts <slug>` photographs the real building from the same nine, so
+after changing the spot, capture again. Add two eye-level matches with `streetView(slug, 1 to 4, address)`, which reads the camera from
+the Street View address, or `photoView(slug, 1 | 2, lat, lon, heading, aimHeight)` for any other photo. Spread them into `VIEWS` (or a
+small `tests/e2e/views<Name>.ts` that `views.ts` spreads). `--clean` renders draw full detail at any distance, without fog.

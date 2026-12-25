@@ -1,5 +1,6 @@
 // Contact sheets for building-fit: each reference photo next to its matching clean render, two pairs per
-// image, so a builder or validator reads a few sheets instead of dozens of full-size files.
+// image, so a builder or validator reads a few sheets instead of dozens of full-size files. 2576 wide is the most Claude reads
+// without shrinking it.
 // Run: npx tsx tests/e2e/sheet.ts <slug> [pairs.json]
 // pairs.json (default data/reference/<slug>/pairs.json): [{ "ref": "ge-ne.png", "view": "fit-<slug>-ne", "note": "..." }]
 // ref is relative to the pairs file. Leave out ref or view for an image with no partner, or give view2
@@ -31,13 +32,13 @@ for (const f of existsSync(OUT) ? readdirSync(OUT) : []) if (f.startsWith(`sheet
 
 const browser = await launchBrowser();
 try {
-  const page = await browser.newPage({ viewport: { width: 1568, height: 400 } });
+  const page = await browser.newPage({ viewport: { width: 2576, height: 400 } });
   for (let i = 0; i < pairs.length; i += PER_SHEET) {
     const rows = pairs.slice(i, i + PER_SHEET).map((p) =>
       (p.view2 ? cell(`${OUT}/${p.view2}-clean.png`, `RENDER ${p.view2}`) : cell(p.ref && resolve(dirname(pairsFile), p.ref), `REFERENCE ${p.ref ?? ""} ${p.note ?? ""}`))
       + cell(p.view && `${OUT}/${p.view}-clean.png`, `RENDER ${p.view ?? ""}`)).join("");
-    await page.setContent(`<style>body{margin:0;display:grid;grid-template-columns:784px 784px;background:#222;color:#ff0;font:14px sans-serif}
-      figure{margin:0;padding:2px}img{width:780px;height:440px;object-fit:contain;display:block}</style>${rows}`, { waitUntil: "load" });
+    await page.setContent(`<style>body{margin:0;display:grid;grid-template-columns:1288px 1288px;background:#222;color:#ff0;font:14px sans-serif}
+      figure{margin:0;padding:2px}img{width:1284px;height:704px;object-fit:contain;display:block}</style>${rows}`, { waitUntil: "load" });
     const file = `${OUT}/sheet-${slug}-${i / PER_SHEET + 1}.png`;
     await page.screenshot({ path: file, fullPage: true });
     console.log("wrote", file);
