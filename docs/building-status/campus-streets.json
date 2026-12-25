@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-24",
+  "date": "2026-12-25",
   "places": [
     {
       "name": "Belmont United Methodist Church",
@@ -2619,6 +2619,306 @@
       "score": null,
       "pushes": [
         "Dec 24: 28th Avenue South, behind West End"
+      ]
+    },
+    {
+      "name": "Cathedral of the Incarnation",
+      "buildings": [
+        "way/543962489"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: West End Avenue at the cathedral"
+      ]
+    },
+    {
+      "name": "St. Albert's Hall",
+      "buildings": [
+        "way/544053311"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: West End Avenue at the cathedral"
+      ]
+    },
+    {
+      "name": "Rev. William J. Fleming Center",
+      "buildings": [
+        "way/544053312"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: West End Avenue at the cathedral"
+      ]
+    },
+    {
+      "name": "Cathedral rectory",
+      "buildings": [
+        "way/544053313"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: West End Avenue at the cathedral"
+      ]
+    },
+    {
+      "name": "Hampton",
+      "buildings": [
+        "way/544658959"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: West End Avenue at the cathedral"
+      ]
+    },
+    {
+      "name": "University Catholic",
+      "buildings": [
+        "way/543962488"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Terrace Place, north side"
+      ]
+    },
+    {
+      "name": "Terrace Place shed",
+      "buildings": [
+        "way/544658973"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Terrace Place, north side"
+      ]
+    },
+    {
+      "name": "Qdoba",
+      "buildings": [
+        "way/544053310"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 21st Avenue at West End"
+      ]
+    },
+    {
+      "name": "Vanderbilt University Psychological & Counseling Center",
+      "buildings": [
+        "way/544658967"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Terrace Place, south side"
+      ]
+    },
+    {
+      "name": "Terrace Place house",
+      "buildings": [
+        "way/544658968"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Terrace Place, south side"
+      ]
+    },
+    {
+      "name": "Barbizon Apartments",
+      "buildings": [
+        "way/544658974"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Terrace Place, south side"
+      ]
+    },
+    {
+      "name": "American Economic Association",
+      "buildings": [
+        "way/544658975"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Terrace Place, south side"
+      ]
+    },
+    {
+      "name": "Center Garage",
+      "buildings": [
+        "way/723536872"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Terrace Place, south side"
+      ]
+    },
+    {
+      "name": "Solar parking roof",
+      "buildings": [
+        "way/771275339"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Terrace Place, south side"
+      ]
+    },
+    {
+      "name": "24th Avenue brick house",
+      "buildings": [
+        "way/662269001"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 24th Avenue North"
+      ]
+    },
+    {
+      "name": "24th Avenue cottage",
+      "buildings": [
+        "way/662268971"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 24th Avenue North"
+      ]
+    },
+    {
+      "name": "Patio pavilion on Elliston",
+      "buildings": [
+        "way/662268975"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 24th Avenue North"
+      ]
+    },
+    {
+      "name": "23rd Avenue stucco house",
+      "buildings": [
+        "way/770791896"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 23rd Avenue North, behind Elliston"
+      ]
+    },
+    {
+      "name": "23rd Avenue annex",
+      "buildings": [
+        "way/770804613"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 23rd Avenue North, behind Elliston"
+      ]
+    },
+    {
+      "name": "Hotel pool house",
+      "buildings": [
+        "way/770804616"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 23rd Avenue North, behind Elliston"
+      ]
+    },
+    {
+      "name": "Brandau Place offices",
+      "buildings": [
+        "way/770791890"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Brandau Place"
+      ]
+    },
+    {
+      "name": "2525 West End Garage",
+      "buildings": [
+        "way/544597247"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Kensington Place"
+      ]
+    },
+    {
+      "name": "Track Storage",
+      "buildings": [
+        "way/724135905"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Childrens Way by the Recreation Center"
+      ]
+    },
+    {
+      "name": "Canoe Storage",
+      "buildings": [
+        "way/724135899"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Childrens Way by the Recreation Center"
+      ]
+    },
+    {
+      "name": "Outdoor Recreation Center",
+      "buildings": [
+        "way/724135893"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Childrens Way by the Recreation Center"
+      ]
+    },
+    {
+      "name": "Lacrosse field tent",
+      "buildings": [
+        "way/724135901"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Childrens Way by the Recreation Center"
+      ]
+    },
+    {
+      "name": "Shed under the trees, north",
+      "buildings": [
+        "way/773568515"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Natchez Trace sheds"
+      ]
+    },
+    {
+      "name": "Shed under the trees, south",
+      "buildings": [
+        "way/773568514"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Natchez Trace sheds"
+      ]
+    },
+    {
+      "name": "Dayani Center",
+      "buildings": [
+        "way/370608825"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Medical Center Drive"
+      ]
+    },
+    {
+      "name": "Brick hut on the green",
+      "buildings": [
+        "way/724187557"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Peabody green"
       ]
     }
   ]

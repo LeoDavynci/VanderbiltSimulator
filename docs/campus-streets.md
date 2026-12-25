@@ -553,3 +553,93 @@ December 2026. Where a tenant or a front could not be confirmed, the sign is gen
 | Police Building | 43 m wide, 4 m high |  |
 | Blakemore House | 16 m wide, 7 m high | Most of the lawn side is behind trees in the scan: its windows are guesses |
 | 28th Avenue chapel | 13 m wide, 6 m high | A brick hall with a white columned porch in the scan and no name on the map. The little steeple is ours |
+
+## West End Avenue at the cathedral
+
+| Place | Size | Note |
+|---|---|---|
+| Cathedral of the Incarnation | 28 m wide, 10 m high | The three front doors are read off the scan; which of them is open on a given day is not known |
+| St. Albert's Hall | 21 m wide, 16 m high | Under scaffolding in the scan, built here without it: the windows are guesses from what shows between the poles |
+| Rev. William J. Fleming Center | 28 m wide, 5 m high |  |
+| Cathedral rectory | 18 m wide, 12 m high | The map calls it a church; the scan shows a house of three floors with garages. Its use is a guess from where it stands |
+| Hampton | 20 m wide, 17 m high |  |
+
+## Terrace Place, north side
+
+| Place | Size | Note |
+|---|---|---|
+| University Catholic | 12 m wide, 8 m high |  |
+| Terrace Place shed | 9 m wide, 3 m high | Seen from above only: its walls and the plate are ours |
+
+## 21st Avenue at West End
+
+| Place | Size | Note |
+|---|---|---|
+| Qdoba | 15 m wide, 4 m high | The map says Qdoba, the scan shows another name in red, half hidden: LITTLE BITES is ours |
+
+## Terrace Place, south side
+
+| Place | Size | Note |
+|---|---|---|
+| Vanderbilt University Psychological & Counseling Center | 16 m wide, 5 m high |  |
+| Terrace Place house | 14 m wide, 8 m high | No tenant found: the plate is ours |
+| Barbizon Apartments | 13 m wide, 15 m high | The end by Broadway is cut at an angle on the map and straight here |
+| American Economic Association | 27 m wide, 12 m high | The front door is on the Broadway end; its place there is a guess, the overpass wall hides it |
+| Center Garage | 19 m wide, 3 m high |  |
+| Solar parking roof | 2 m wide, 2 m high | Four car roof on two posts; the hut under it is ours, a building needs a door |
+
+## 24th Avenue North
+
+| Place | Size | Note |
+|---|---|---|
+| 24th Avenue brick house | 14 m wide, 7 m high | Its street front is behind trees in the scan; the plate is ours |
+| 24th Avenue cottage | 12 m wide, 3 m high | The shade cloth and the fence between the two houses are in the scan; the plate is ours |
+| Patio pavilion on Elliston | 3 m wide, 2 m high | Open under its umbrella in life; the counter in the middle is ours, a building needs a door |
+
+## 23rd Avenue North, behind Elliston
+
+| Place | Size | Note |
+|---|---|---|
+| 23rd Avenue stucco house | 17 m wide, 7 m high | No tenant found: the plate is ours |
+| 23rd Avenue annex | 11 m wide, 4 m high | In deep shade in every view, only its flat roof shows: the walls are a guess |
+| Hotel pool house | 10 m wide, 3 m high |  |
+
+## Brandau Place
+
+| Place | Size | Note |
+|---|---|---|
+| Brandau Place offices | 46 m wide, 7 m high | Its tenants could not be confirmed, so it has no sign |
+
+## Kensington Place
+
+| Place | Size | Note |
+|---|---|---|
+| 2525 West End Garage | 70 m wide, 12 m high |  |
+
+## Childrens Way by the Recreation Center
+
+| Place | Size | Note |
+|---|---|---|
+| Track Storage | 13 m wide, 4 m high |  |
+| Canoe Storage | 13 m wide, 4 m high |  |
+| Outdoor Recreation Center | 31 m wide, 5 m high |  |
+| Lacrosse field tent | 3 m wide, 2 m high |  |
+
+## Natchez Trace sheds
+
+| Place | Size | Note |
+|---|---|---|
+| Shed under the trees, north | 4 m wide, 2 m high | Under trees in the scan, the lidar measures their crowns: walls, doors and height are guesses |
+| Shed under the trees, south | 4 m wide, 2 m high | Under trees in the scan, the lidar measures their crowns: walls, doors and height are guesses |
+
+## Medical Center Drive
+
+| Place | Size | Note |
+|---|---|---|
+| Dayani Center | 75 m wide, 9 m high | The street side is behind trees in the scan: its slots repeat the ones on the parking side |
+
+## Peabody green
+
+| Place | Size | Note |
+|---|---|---|
+| Brick hut on the green | 6 m wide, 3 m high | What it is for is not on any map; the plate is ours |

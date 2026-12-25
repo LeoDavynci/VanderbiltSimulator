@@ -8,35 +8,35 @@ Excluded after demolition: Community Partnership House, University Club of Nashv
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 574 |
+| Existing landmark massing | 604 |
 | Individually reviewed LiDAR drafts | 46 |
-| Automatic LiDAR fit | 478 |
-| OSM footprint fallback | 304 |
+| Automatic LiDAR fit | 460 |
+| OSM footprint fallback | 292 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
 | Family | Count |
 |---|---|
 | F1 | 25 |
-| F10 | 67 |
-| F11 | 10 |
+| F10 | 61 |
+| F11 | 5 |
 | F2 | 35 |
-| F3 | 79 |
+| F3 | 78 |
 | F4 | 5 |
 | F5 | 3 |
-| F6 | 34 |
-| F7 | 595 |
-| F8 | 13 |
-| F9 | 536 |
+| F6 | 33 |
+| F7 | 583 |
+| F8 | 12 |
+| F9 | 562 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 610 |
-| name | 151 |
-| type | 65 |
-| zone | 576 |
+| landmark | 640 |
+| name | 143 |
+| type | 59 |
+| zone | 560 |
 
-Landmark recipes: 610. Buildings flagged needsPhoto: 249.
+Landmark recipes: 640. Buildings flagged needsPhoto: 233.
 
 ## Largest named footprint fallbacks
 
@@ -55,7 +55,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Cambria Hotel Nashville Downtown | way/592167612 | 2120 |
 | University Square Condos | way/592153812 | 1942 |
 | Renaissance Nashville Hotel | way/465454856 | 1901 |
-| Hampton | way/544658959 | 1743 |
 | The Palm | way/1343832627 | 1567 |
 | FISI Building | way/592153794 | 1503 |
 | Belmont Mansion | way/543948934 | 1235 |
@@ -64,13 +63,13 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Heron Hall | way/543948939 | 876 |
 | The Johnny Cash Museum & Cafe | way/464661771 | 814 |
 | Potter Hall | way/543960019 | 798 |
+| Freeman Hall | way/543948937 | 761 |
 
 ## Named buildings that still need a reference photo before detailed modeling
 
 | Name | OSM id | Family | Recipe |
 |---|---|---|---|
 | 19th & Grand | way/558056300 | F9 | nineteenth-and-grand |
-| American Economic Association | way/544658975 | F9 | family default |
 | Beaman Student Life Center/Curb Event Center | way/543960033 | F9 | family default |
 | Belmont Bell Tower | way/543948928 | F10 | family default |
 | Belmont Mansion | way/543948934 | F9 | family default |
@@ -79,7 +78,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Biological Sciences Building/Medical Research Building III | way/544597154 | F6 | family default |
 | Brenchmark | way/465278616 | F9 | family default |
 | Cambria Hotel Nashville Downtown | way/592167612 | F9 | family default |
-| Cathedral of the Incarnation | way/543962489 | F11 | family default |
 | Children's Hospital at Vanderbilt | way/370044426 | F6 | childrens |
 | Cole Hall | way/207111375 | F1 | cole-hall |
 | Commerce Center | way/267485081 | F9 | family default |
@@ -96,7 +94,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Gabhart Student Center | way/543948945 | F9 | family default |
 | Giovanni Ristorante | way/837306822 | F9 | giovanni-ristorante |
 | Hail Hall | way/543948930 | F9 | family default |
-| Hampton | way/544658959 | F9 | family default |
 | Hank Ingram House | way/544597172 | F2 | peabody-dorm |
 | Heron Hall | way/543948939 | F9 | family default |
 | Hill Center | way/370608815 | F4 | hill-center |
@@ -137,13 +134,11 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Pub 5 | way/464661785 | F9 | family default |
 | Rand Hall | way/1465205768 | F4 | rand |
 | Renaissance Nashville Hotel | way/465454856 | F9 | family default |
-| Rev. William J. Fleming Center | way/544053312 | F11 | family default |
 | Rothschild College | relation/14057334#0 | F1 | rothschild |
 | Rothschild College | relation/14057334#1 | F1 | rothschild |
 | Sarratt Student Center | way/1465205624 | F4 | sarratt |
 | Scarritt-Bennett Center | way/558056302 | F5 | scarritt |
 | Sportsman's Grille | way/544658929 | F3 | sportsmans-grille |
-| St. Albert's Hall | way/544053311 | F11 | family default |
 | Stambaugh House | way/544597173 | F2 | peabody-dorm |
 | Stevenson Center Complex | way/544597163 | F3 | stevenson |
 | Stevenson Center for Mathematics | way/544413713 | F3 | stevenson |
@@ -155,13 +150,11 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Tolman Hall | way/207111369 | F1 | tolman-hall |
 | TriStar Centennial Medical Center | way/633809100 | F6 | family default |
 | Universal Music Publishing Group Nashville | way/450607590 | F9 | family default |
-| University Catholic | way/543962488 | F11 | family default |
 | University School of Nashville | way/544413715 | F2 | university-school |
 | Vanderbilt Eye Institute | way/370044482 | F6 | family default |
 | Vanderbilt Law School | relation/7779786 | F3 | law-school |
 | Vanderbilt Psychiatric Hospital | way/544658951 | F6 | psychiatric-hospital |
 | Vanderbilt Stallworth Rehabilitation Hospital | way/544658950 | F6 | stallworth |
-| Vanderbilt University Psychological & Counseling Center | way/544658967 | F9 | family default |
 | Vanderbilt University Special Collections and Archives | way/463653434 | F9 | family default |
 | Vaughn Home | way/544597162 | F1 | vaughn-house |
 | Werthan Building | way/544597155 | F2 | werthan |
