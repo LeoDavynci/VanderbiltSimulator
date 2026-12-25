@@ -118,10 +118,10 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [Broadway / 19th Avenue South](https://www.openstreetmap.org/?mlat=36.15101&mlon=-86.79649#map=19/36.15101/-86.79649) | traffic light | NE 3 (1 left), SW 2 (1 left), NW 1, SE 1 | city, osm |  |
 | [Broadway / 1st Avenue South / 1st Avenue North](https://www.openstreetmap.org/?mlat=36.16222&mlon=-86.77441#map=19/36.16222/-86.77441) | traffic light | NE 3 (1 left), NW 2 (1 left), S 2 | osm |  |
 | [Broadway / 20th Avenue South](https://www.openstreetmap.org/?mlat=36.14963&mlon=-86.79802#map=19/36.14963/-86.79802) | nothing | NE 2 (1 left), SW 1 | rule |  |
-| [Broadway / 2nd Avenue South / 2nd Avenue North](https://www.openstreetmap.org/?mlat=36.16189&mlon=-86.77518#map=19/36.16189/-86.77518) | traffic light | NE 3, SW 3 (1 left), NW 2, SE 2 | osm |  |
+| [Broadway / 2nd Avenue South / 2nd Avenue North](https://www.openstreetmap.org/?mlat=36.16189&mlon=-86.77518#map=19/36.16189/-86.77518) | traffic light | NE 3, SW 3 (1 left), NW 2 | osm |  |
 | [Broadway / 3rd Avenue North / 3rd Avenue South](https://www.openstreetmap.org/?mlat=36.16154&mlon=-86.77596#map=19/36.16154/-86.77596) | traffic light | NE 3, SW 3, SE 1 (1 left), NW 1 (1 left) | osm |  |
 | [Broadway / 4th Avenue North / 4th Avenue South](https://www.openstreetmap.org/?mlat=36.16101&mlon=-86.77718#map=19/36.16101/-86.77718) | traffic light | NE 3, SW 3, SE 1, NW 1 (1 left) | osm |  |
-| [Broadway / 6th Avenue South](https://www.openstreetmap.org/?mlat=36.15987&mlon=-86.77985#map=19/36.15987/-86.77985) | traffic light | NE 3 (1 left), SW 3 (1 left), N 2 (1 left), SE 1 | osm |  |
+| [Broadway / 6th Avenue South](https://www.openstreetmap.org/?mlat=36.15987&mlon=-86.77985#map=19/36.15987/-86.77985) | traffic light | NE 3 (1 left), SW 3 (1 left), N 2 (1 left) | osm |  |
 | [Broadway / 7th Avenue South / 7th Avenue North](https://www.openstreetmap.org/?mlat=36.15940&mlon=-86.78094#map=19/36.15940/-86.78094) | traffic light | NE 3 (1 left), SW 3 (1 left), N 1 (1 left), S 1 (1 left) | osm |  |
 | [Broadway / Division Street](https://www.openstreetmap.org/?mlat=36.14905&mlon=-86.79867#map=19/36.14905/-86.79867) | traffic light | SW 2 (1 left), NE 1, NW 2 (1 left) | osm |  |
 | [Broadway / Lyle Avenue](https://www.openstreetmap.org/?mlat=36.15032&mlon=-86.79726#map=19/36.15032/-86.79726) | stop, side street | NE 2 (1 left), SW 2 (1 left), NW 1 stops, SE 1 stops | rule |  |
@@ -217,7 +217,7 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 ## Streets
 
 Lanes are each way. Limits marked * are the usual one for that kind of street, not a posted one, and get no sign. Cars a day is the state's count.
-The map also has 1018 unnamed roads (parking lanes, alleys and driveways), which have no controls or signs.
+The map also has 1013 unnamed roads (parking lanes, alleys and driveways), which have no controls or signs.
 
 | Street | Pieces | Lanes | Limit (mph) | Cars a day |
 |---|---|---|---|---|

@@ -1,4 +1,5 @@
 import { Mesh, type Scene, type StandardMaterial, VertexData } from "@babylonjs/core";
+import { vert, type MeshData } from "./buildingGeometry";
 
 // Low-poly mesh builder shared by the vehicle models: flat-shaded, vertex-colored triangles in one mesh.
 export type RGB = readonly [number, number, number];
@@ -82,6 +83,14 @@ export class Geo {
       return [add(shift(p, -halfW), e, -thick / 2), add(shift(p, halfW), e, -thick / 2), add(shift(p, halfW), e, thick / 2), add(shift(p, -halfW), e, thick / 2)];
     });
     this.loft(rings, rgb, { caps: true });
+  }
+
+  /** Adds the triangles to plain mesh data, moved by `put` (points) and `turn` (normals). */
+  into(m: MeshData, put: (p: V) => V, turn: (n: V) => V): void {
+    for (let i = 0; i < this.pos.length; i += 3) {
+      const p = put([this.pos[i]!, this.pos[i + 1]!, this.pos[i + 2]!]), n = turn([this.nrm[i]!, this.nrm[i + 1]!, this.nrm[i + 2]!]), c = (i / 3) * 4;
+      m.indices.push(vert(m, [...p], [...n], [0, 0], [this.col[c]!, this.col[c + 1]!, this.col[c + 2]!, 1]));
+    }
   }
 
   toMesh(name: string, scene: Scene, mat: StandardMaterial): Mesh {

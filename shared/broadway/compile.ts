@@ -26,7 +26,7 @@ export function compileLot(lot: Lot): Override {
     ...(w.panes ? { glazing: w.panes } : {}), ...(w.arch ? { arch: w.arch } : {}), ...(w.round ? { roundHead: true as const } : {}), ...(w.bar ? { transomFraction: w.bar } : {}),
   });
   const windows = lot.windows.map((w) => { const [u, z] = at(w.x, w.deep !== undefined && w.deep < 0 ? -w.deep : 0); return glass(w, u, z, w.y, onFront); });
-  const doors = lot.doors.map((d): FittedDoor => { const [u, w] = at(d.x, -0.12); return { name: d.name ?? lot.name, u, w, y: round(floor + (d.y ?? 0) + 0.06), width: d.w, height: d.h, ...onFront, glazed: true, storefront: "slim" }; });
+  const doors = lot.doors.map((d): FittedDoor => { const [u, w] = at(d.x, -0.12); return { name: d.name ?? lot.name, u, w, y: round(floor + (d.y ?? 0) + 0.06), width: d.w, height: d.h, ...onFront, glazed: true, storefront: "slim", ...(d.unseen ? { visual: false as const } : {}) }; });
   if (lot.flank) {
     const { at: side, windows: more, doors: ways = [] } = lot.flank, x = side === "left" ? 0 : W, face = flankFace(side);
     windows.push(...more.map((w) => { const [u, z] = at(x, w.x); return glass(w, u, z, w.y, face); }));

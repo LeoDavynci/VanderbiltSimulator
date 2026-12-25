@@ -946,6 +946,7 @@ export const CONFIG = {
       awningRed: [0.64, 0.13, 0.11], maroon: [0.34, 0.1, 0.1], green: [0.17, 0.36, 0.22], turf: [0.24, 0.46, 0.2], violet: [0.5, 0.33, 0.68], rose: [0.86, 0.45, 0.52], plank: [0.4, 0.31, 0.23], copperRed: [0.68, 0.3, 0.2], mint: [0.36, 0.66, 0.5], yellow: [0.93, 0.72, 0.2],
       roofTin: [0.62, 0.65, 0.67], brass: [0.72, 0.55, 0.25], orangePaint: [0.88, 0.45, 0.12], deckWood: [0.55, 0.4, 0.27],
     } as Readonly<Record<string, readonly [number, number, number]>>,
+    brickLane: { px: 1024, repeat: 3.2, cols: 16, rows: 32, gap: 1.6, lift: 0.085, joint: "#6b5a50", color: [158, 82, 66] as const }, // 20 by 10 cm pavers
     roofs: [[0.78, 0.77, 0.74], [0.27, 0.28, 0.3], [0.5, 0.47, 0.43], [0.72, 0.71, 0.69], [0.36, 0.33, 0.31]] as const, // white sheet, tar, gravel
     campusRoofs: [0, 0, 3, 0, 2, 0, 1], // which of them round campus, where most are white
     rail: { height: 1.05, pitch: 0.7 }, umbrella: { radius: 1.35, height: 2.5 }, drawDistance: 420, fineDistance: 120,
@@ -3632,6 +3633,16 @@ export const CONFIG = {
     },
   },
   // Casa Rosa, the pink cantina on Lower Broadway (src/world/casaRosaInterior.ts). Layout in shared/casaRosaPlan.ts, sources in docs/casa-rosa.md.
+  // The parking floor under Fifth + Broadway (src/world/garageInterior.ts). lights: plan x, plan b, strength.
+  garage: {
+    elevation: 940, spawnStep: 1.2, lightColor: [0.93, 0.97, 1] as const, lightRange: 24,
+    lights: [[8.7, 9, 1.12], [8.7, 30, 1.12], [8.7, 51, 1.12], [8.7, 72, 1.12], [25.5, 9, 1.26], [25.5, 30, 1.12], [25.5, 51, 1.12], [25.5, 72, 1.12], [38.5, 12, 1.08], [38.5, 27, 0.90]] as readonly (readonly [number, number, number])[],
+    tones: {
+      floor: [0.56, 0.58, 0.6] as const, ceiling: [0.86, 0.87, 0.88] as const, wall: [0.8, 0.81, 0.82] as const, column: [0.8, 0.79, 0.76] as const, band: [0.4, 0.42, 0.44] as const, stripe: [0.95, 0.72, 0.16] as const, line: [0.93, 0.92, 0.86] as const,
+      white: [0.93, 0.93, 0.92] as const, dark: [0.1, 0.1, 0.12] as const, steel: [0.55, 0.57, 0.6] as const, duct: [0.66, 0.68, 0.7] as const, glass: [0.16, 0.24, 0.28] as const, red: [0.72, 0.14, 0.12] as const, orange: [0.86, 0.36, 0.14] as const,
+      blue: [0.14, 0.42, 0.7] as const, green: [0.2, 0.48, 0.25] as const, yellow: [0.95, 0.76, 0.12] as const, tube: [0.95, 1, 1] as const, daylight: [0.78, 0.9, 1] as const,
+    },
+  },
   casaRosa: {
     elevation: 900, atlasSize: 4096, spawnStep: 1.1, lightColor: [1, 0.84, 0.74] as const,
     dado: 1.02, rail: 1.05, arch: 0.8, // tile wainscot, stair and balcony rails, height of the curve over an arch

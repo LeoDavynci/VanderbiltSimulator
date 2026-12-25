@@ -37,6 +37,7 @@ export function broadwayEls(els: readonly El[] = source()): El[] {
       return [{ ...e, tags: { ...t, width: "3" }, geometry: move(([u, w]) => { const [n, s] = curbsAt(u); return Math.abs(w) > 18 ? [u, w] : [u, w < 0 ? n - 2.2 : s + 1.9]; }) }];
     }
     if (t.highway === "service" && pts.every((p) => Math.abs(p[1]) < 15)) return []; // valet lanes painted in the street
+    if (t.highway === "service" && pts.every((p) => p[0] > -293 && p[0] < -270 && p[1] < 5)) return []; // the ways down to the garage, drawn as one drive (garage-drive)
     return [e];
   });
 }
@@ -93,6 +94,7 @@ function grounds(): PathOut[] {
   const edges = [EXTENT.u[0], ...CROSS.flatMap((c) => [c.u - c.half - 3.4, c.u + c.half + 3.4])], blocks = Array.from({ length: CROSS.length }, (_, i) => [edges[i * 2]!, edges[i * 2 + 1]!] as const);
   return [
     ...blocks.flatMap(([a, b], i) => [...(i === 2 ? [area("lots-n2w", "road", rect(a, -230.6, -152, -16.4)), area("lots-n2e", "road", rect(-215.2, b, -152, -16.4))] : [area(`lots-n${i}`, "road", rect(a, b, -152, i === 0 ? -29 : i === 6 ? -83 : -16.4))]), ...(i === 2 ? [] : [area(`lots-s${i}`, "road", rect(a, b, i === 0 ? 25 : i === 1 ? 21 : 16.4, 148))])]),
+    area("garage-drive", "road", rect(-285.6, -276.1, -95, -16.4)),
     area("arena-plaza", "plaza", [[-267, 12.4], [-135.5, 12.4], [-134.4, 148], [-150, 148], [-150, 30], [-267, 30]]),
     area("paseo", "plaza", rect(-230.4, -215.2, -90, -12)), area("apple-corner", "plaza", rect(-160, -135.5, -22, -11.2)),
     area("riverfront", "plaza", [[296, -100], [303, -100], [305, -44], [310, -29], [323.5, -21], [324, 0], [332, 38], [333.5, 60], [334, 88], [334, 148], [325, 148], [325, 74], [296, 74]]),
@@ -133,9 +135,10 @@ if (process.argv[1]?.endsWith("build/broadway.ts")) {
     if (Math.abs(w) < 16 && j.arms.some((a) => a.name === "Broadway")) Object.assign(j, { x: +x.toFixed(2), z: +z.toFixed(2) });; // on the street's middle line, not the mean of its map nodes
     for (const a of j.arms) Object.assign(a, realArm(j, a), { yaw: alongRoad(j, a, paths) });
   }
-  const old = read<RoadsJson>(W + "roads.json"), ids = new Set(paths.map((p) => p.id)), keep = <T extends { x: number }>(l: readonly T[]): T[] => l.filter((q) => !downtown(q.x)), spots = (l: readonly P[]): P[] => l.filter((q) => !downtown(q[0]));
+  for (const j of mine.junctions) if (/^Broadway /.test(j.name)) j.arms = j.arms.filter((a) => a.name); // a nameless arm is a way down to a garage
+  const old = read<RoadsJson>(W + "roads.json"), all = new Set(read<PathOut[]>(W + "paths.json").map((p) => p.id)), ids = new Set(paths.map((p) => p.id)), keep = <T extends { x: number }>(l: readonly T[]): T[] => l.filter((q) => !downtown(q.x)), spots = (l: readonly P[]): P[] => l.filter((q) => !downtown(q[0]));
   const drawn = new Set(paths.filter((p) => p.kind === "road" && !p.area).map((p) => p.id)); // no lanes for a way that is drawn as a square
-  write("roads.json", { ways: { ...Object.fromEntries(Object.entries(old.ways).filter(([id]) => !ids.has(id))), ...Object.fromEntries(Object.entries(mine.ways).filter(([id]) => drawn.has(id))) }, junctions: [...keep(old.junctions), ...mine.junctions], turns: [...keep(old.turns), ...mine.turns],
+  write("roads.json", { ways: { ...Object.fromEntries(Object.entries(old.ways).filter(([id]) => !ids.has(id) && all.has(id))), ...Object.fromEntries(Object.entries(mine.ways).filter(([id]) => drawn.has(id))) }, junctions: [...keep(old.junctions), ...mine.junctions], turns: [...keep(old.turns), ...mine.turns],
     crossings: [...spots(old.crossings), ...mine.crossings], unpainted: [...spots(old.unpainted), ...mine.unpainted], buses: [...spots(old.buses), ...mine.buses] } satisfies RoadsJson);
   console.log(`${buildings.length} buildings, ${paths.length} paths, ${mine.junctions.length} junctions: ${mine.junctions.map((j) => `${j.name} ${j.control}`).join("; ")}`);
 }

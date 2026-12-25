@@ -1,7 +1,7 @@
 // The shapes of Bridgestone Arena and Fifth + Broadway that boxes cannot say: the scanned roof, the leaning bowl, the glass cone and its mast,
 // the red gabled roofs over the food hall, decks and paving. Pure, no Babylon imports. Layout: shared/broadway/landmarks.ts.
 import { BROADWAY, street } from "../../shared/broadway/frame";
-import { ARENA, arenaAt, arenaEdge, arenaHeight, FIFTH } from "../../shared/broadway/landmarks";
+import { ARENA, arenaAt, arenaEdge, arenaHeight, FIFTH, LANE_END, LANE_SLABS, LANE_STRIP } from "../../shared/broadway/landmarks";
 import { CONFIG } from "../core/config";
 import { emptyMesh, type MeshData, type V } from "./buildingGeometry";
 import { mixRgb, Sculpt, shade, type Rgb } from "./sculptKit";
@@ -128,10 +128,18 @@ export function fifthMesh(groundAt: HeightAt): MeshData {
   for (let i = 0; i < 9; i++) slab(s, -154.6, -154.35, -18.6 - i * 1.5, -18.2 - i * 1.5, -23 + ((i * 3) % 4) * 0.7, -15.4 - ((i * 5) % 3) * 0.5, CLAY);
   // Brick lane between the towers and the food hall, with pale squares, planters, tables and strings of lamps
   const lay = (u0: number, u1: number, w0: number, w1: number, h: number, c: Rgb): void => s.face([[w0, ground(u0, w0) + h, u0], [w1, ground(u0, w1) + h, u0], [w1, ground(u1, w1) + h, u1], [w0, ground(u1, w0) + h, u1]], [w0, -99, u0], c);
-  const brick: Rgb = [0.6, 0.3, 0.23];
-  for (let i = 0; i < 48; i++) for (let k = 0; k < 10; k++) { const u = -230.2 + k * 1.5, w = -16.8 - i * 1.55, pale = u > -226.6 && u < -219.8 && (i + 1) % 5 > 1; lay(u, u + 1.5, w, w - 1.55, 0.12, pale ? [0.76, 0.68, 0.54] : (i + k) % 2 ? brick : shade(brick, 0.92)); }
-  for (let i = 0; i < 6; i++) { const w = -21 - i * 11.4, y = ground(-229, w); slab(s, -230, -228.2, w - 3.4, w + 3.4, y - 0.3, y + 0.62, STONE); for (let k = 0; k < 5; k++) s.lathe(w - 2.7 + k * 1.35, y + 0.55, -229.1, [[0.45, 0], [0.62, 0.35], [0.35, 0.85], [0, 0.95]], 7, mixRgb([0.18, 0.34, 0.15], [0.42, 0.52, 0.22], k / 5)); }
-  for (let i = 0; i < 5; i++) parasol(-217.6, -24.5 - i * 10.8, ground(-217.6, -24.5 - i * 10.8) + 0.07, i % 2 ? CLAY : [0.92, 0.88, 0.78]);
+  // A strip of poured concrete down the middle, broken by bands of brick (the brick itself: broadwayPaving.ts), with a slot drain along it
+  for (const [w0, w1] of LANE_SLABS) for (let k = 0; k < 4; k++) for (let j = 0; j < 4; j++) { const du = (LANE_STRIP[1] - LANE_STRIP[0]) / 4, dw = (w1 - w0) / 4, u = LANE_STRIP[0] + k * du, w = w0 + j * dw; lay(u + 0.012, u + du - 0.012, w - 0.012, w + dw + 0.012, 0.125, shade([0.66, 0.63, 0.57], 0.96 + 0.08 * (((k * 7 + j * 5 + Math.round(w0)) % 5) / 4))); }
+  for (let w = -17; w > -91; w -= 1.5) lay(LANE_STRIP[1] + 0.14, LANE_STRIP[1] + 0.36, w, w - 1.5, 0.13, [0.16, 0.15, 0.15]);
+  // Pots at the feet of the balcony, benches between them
+  for (let i = 0; i < 8; i++) { const w = -21.6 - i * 9.2, u = -227.9, y = ground(u, w); s.lathe(w, y, u, [[0.42, 0], [0.55, 0.62], [0.5, 0.64], [0, 0.6]], 12, [0.24, 0.25, 0.27]); for (const [a, h, r] of [[0, 1.5, 0.5], [0.22, 1.1, 0.42], [-0.2, 1.0, 0.4]] as const) s.lathe(w + a, y + 0.55, u + a, [[r * 0.5, 0], [r, h * 0.35], [r * 0.7, h * 0.75], [0, h]], 8, mixRgb([0.2, 0.36, 0.16], [0.42, 0.5, 0.2], ((i * 3) % 5) / 5)); }
+  // The end of the lane: a dark bridge of shops across it with a picture wall over the passage, and a warm ceiling under it
+  { const [w0, w1] = LANE_END, y = ground(-223, -88), low = y + 5.2, top = y + 14.6;
+    slab(s, -230.7, -214.9, w1, w0, low, top, [0.13, 0.13, 0.15]); slab(s, -230.8, -214.8, w1 - 0.1, w0 + 0.12, low - 0.35, low, STEEL); slab(s, -230.8, -214.8, w1 - 0.1, w0 + 0.1, top, top + 0.3, STEEL);
+    slab(s, -229.6, -216, w0, w0 + 0.3, y + 7.0, y + 13.9, INK); for (let k = 0; k < 7; k++) slab(s, -230 + k * 2.2, -228.1 + k * 2.2, w1 - 0.06, w1 - 0.02, low + 0.8, top - 0.8, GLASS);
+    for (const u of [-230.3, -215.3]) for (const w of [w0 - 0.4, w1 + 0.4]) slab(s, u - 0.3, u + 0.3, w - 0.3, w + 0.3, y - 0.5, low, [0.13, 0.13, 0.15]);
+    for (let k = 0; k < 13; k++) slab(s, -229.8 + k * 1.12, -229.6 + k * 1.12, w1 + 0.3, w0 - 0.3, low - 0.6, low - 0.35, [0.62, 0.42, 0.16]); }
+  for (let i = 0; i < 5; i++) parasol(-217.4, -24.5 - i * 10.8, ground(-217.4, -24.5 - i * 10.8) + 0.1, i % 2 ? CLAY : [0.92, 0.88, 0.78]);
   for (let i = 0; i < 9; i++) { const w = -20 - i * 7.6, y = ground(-223, w) + 6.6; s.limb([[w, y + 0.7, -230.4, 0.02], [w, y, -223, 0.02], [w, y + 0.7, -215.2, 0.02]], 3, INK); }
   return m;
 }
@@ -139,4 +147,6 @@ export function fifthMesh(groundAt: HeightAt): MeshData {
 export function laneLamps(groundAt: HeightAt, lit: MeshData): void {
   const s = frame(lit);
   for (let i = 0; i < 9; i++) for (let k = 1; k < 12; k++) { const w = -20 - i * 7.6, t = k / 12, y = groundAt(...street(-223, w)) + 6.6 + 0.7 * (2 * t - 1) ** 2; s.box(w, y - 0.16, -230.4 + 15.2 * t, 0.12, 0.14, 0.12, [1, 0.9, 0.7]); }
+  const y = groundAt(...street(-223, -88)) + 4.62; // under the bridge at the end
+  for (let k = 0; k < 12; k++) slab(s, -229.2 + k * 1.12, -229.0 + k * 1.12, LANE_END[1] + 0.5, LANE_END[0] - 0.5, y, y + 0.05, [1, 0.8, 0.45]);
 }

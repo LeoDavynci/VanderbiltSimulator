@@ -1,19 +1,37 @@
 import { ARENA } from "./landmarks";
-import { awning, box, cornice, hoods, row, type Lot, type Op, type Win } from "./kit";
+import { GARAGE_DOORS } from "../garagePlan";
+import { awning, box, cornice, hoods, row, type Lot, type Op, type Sign, type SignFont, type Win } from "./kit";
 
 // The block between 6th and Rep. John Lewis Way (5th): Fifth + Broadway on the north side, Bridgestone Arena on the south. Sources as in north.ts.
 
 const plMid = [10.4, 13.7, 17.0, 20.3, 23.5].flatMap((y): Win[] => [...row(4.6, 27.2, 4, y, 5.2, 2.6, { cols: 5, panes: "pane", frame: "iron", trim: 0.07, bar: 0.36 }), ...row(29, 44, 3, y, 4.6, 2.6, { cols: 4, panes: "pane", frame: "iron", trim: 0.07, bar: 0.36 })]);
-const plDoors = [{ x: 29.4, w: 2.6, h: 2.8, name: "Eddie V's" }, { x: 12.8, w: 1.4, h: 2.4, name: "Fifth + Broadway parking" }];
+const plDoors = [{ x: 29.4, w: 2.6, h: 2.8, name: "Eddie V's" }, { x: 12.8, w: 1.4, h: 2.4, name: GARAGE_DOORS.broadway }, { x: 6.4, w: 3.0, h: 2.5, name: GARAGE_DOORS.broadway, unseen: true as const }];
+// The lane side: shops under a steel balcony with more behind it, then flats. After a photo of February 2026; the shop names are ours.
+const LANE = Array.from({ length: 8 }, (_, i) => 4.9 + i * 9.2), laneShops: readonly (readonly [string, SignFont, string, string])[] = [
+  ["BOOTS WITH OPINIONS", "west", "#1d1a18", "#ffcf7a"], ["PARKING", "sans", "#1c4c8c", "#ffffff"], ["Hat Therapy", "script", "#1b2a3a", "#8fd0ff"], ["DENIM CONFESSIONAL", "slab", "#16324f", "#f4efe2"],
+  ["SNEAKERS, MOSTLY WHITE", "tall", "#f2efe6", "#17181a"], ["Pie Before Noon", "script", "#5a1f2a", "#ffe1b8"], ["RECORDS & REGRETS", "west", "#201426", "#ffb0dc"], ["LAST CHANCE SOCKS", "slab", "#24462f", "#f4efe2"]];
+const placeLane: NonNullable<Lot["flank"]> = {
+  at: "right",
+  windows: [...LANE.flatMap((c, i): Win[] => [...[-2.75, 2.75].map((d): Win => ({ x: +(c + d).toFixed(2), y: 0.45, w: 3.0, h: 3.2, cols: 2, panes: "pane", frame: "iron", trim: 0.08 })), ...(i % 2 === 1 && i !== 1 ? [{ x: c, y: 0.45, w: 1.7, h: 3.2, cols: 1, panes: "pane" as const, frame: "iron" as const, trim: 0.08 }] : [])]),
+    ...LANE.flatMap((c) => [-2.3, 2.3].map((d): Win => ({ x: +(c + d).toFixed(2), y: 5.5, w: 3.9, h: 2.7, cols: 3, panes: "pane", frame: "iron", trim: 0.07 }))), ...[10.4, 13.7, 17.0, 20.3, 23.5].flatMap((y) => row(2, 84, 12, y, 5.2, 2.6, { cols: 4, panes: "pane", frame: "iron", trim: 0.07, bar: 0.36 }))],
+  doors: LANE.flatMap((x, i) => (i === 1 ? [{ x, w: 1.6, h: 2.5, name: GARAGE_DOORS.lane }] : i % 2 === 0 ? [{ x, w: 1.7, h: 2.6, name: laneShops[i]![0].replace(/\b(\w)(\w*)/g, (_, a: string, b: string) => a + b.toLowerCase()) }] : [])),
+  ops: [box(37.4, 3.95, 74.8, 0.75, 0.3, "steel"), box(37.4, 4.7, 74.8, 0.12, 0.6, "ink"), box(37.4, 5.0, 74.8, 0.26, 1.75, "steel"), box(37.4, 8.5, 74.8, 0.3, 0.9, "steel"), box(37.4, 9.3, 75, 0.4, 0.24, "red"),
+    ...[5.75, 6.05, 6.35].map((y, i) => box(37.4, y, 74.8, i === 2 ? 0.08 : 0.04, 1.74, "ink", -1.68)), ...LANE.flatMap((c) => [c - 4.6, c]).map((x) => box(Math.max(0.2, x), 5.26, 0.06, 1.1, 1.74, "ink", -1.66)),
+    ...LANE.map((c) => box(Math.max(0.3, c - 4.6), 0, 0.26, 5.0, 1.62, "steel", -1.34)), ...LANE.filter((_, i) => i % 2 === 0).map((c): Op => ({ k: "awning", x: c, y: 3.5, w: 2.6, h: 0.4, out: 1.2, tone: "copperRed" })),
+    ...LANE.flatMap((c) => [-3.2, -1.1, 1.1, 3.2].map((d) => box(c + d, 5.26, 1.3, 0.62, 1.6, "green", -1.2))), ...LANE.map((c) => box(c, 9.9, 0.7, 16.2, 0.24, "red"))],
+  signs: LANE.map((c, i): Sign => ({ x: c, y: 4.0, w: i === 1 ? 3.6 : 5.4, h: 0.64, lines: [laneShops[i]![0]], font: laneShops[i]![1], bg: laneShops[i]![2], ink: laneShops[i]![3], out: 0.66, neon: 0.9 })),
+};
 const thePlace: Lot = {
+  flank: placeLane,
   follow: true, id: "way/828131426", name: "The Place at Fifth + Broadway", side: "N", u: [-275.8, -230.6], front: -16.8, depth: 86, frontDepth: 28, height: 26.8, wall: "red",
   blocks: [{ x: [1.5, 43.6], back: [30, 86], y0: 26.8, top: 113.5, wall: "tower" }, { x: [0, 45.2], back: [28, 86], top: 26.8, wall: "red" }],
   windows: [...plMid, ...row(16.4, 26, 2, 0.8, 4.2, 3.4, { cols: 3, panes: "pane" }), ...row(33, 43.6, 2, 0.8, 4.4, 3.4, { cols: 3, panes: "pane" })],
-  ops: [box(29.9, 0, 30.6, 9.2, 0.35, "cream"), box(29.9, 9.2, 30.6, 0.5, 0.6, "trimCream"), box(6.4, 0.1, 9.4, 4.4, 0.05, "ink"), box(6.4, 4.7, 9.4, 2.0, 0.16, "steel"), awning(21.2, 4.3, 9.8, "trimCream", 1.8, 0.7), awning(38.4, 4.3, 10.6, "trimCream", 1.8, 0.7), box(29.4, 0, 5.8, 6.8, 0.42, "wood"), ...[27.4, 28.4, 30.4, 31.4].map((x) => box(x, 3.0, 0.24, 3.6, 0.5, "ink")),
+  ops: [box(29.9, 0, 30.6, 9.2, 0.35, "cream"), box(29.9, 9.2, 30.6, 0.5, 0.6, "trimCream"), box(6.4, 4.35, 9.8, 0.4, 0.3, "yellow"), box(6.4, 4.75, 9.4, 2.0, 0.16, "steel"), ...[1.55, 11.25].map((x) => box(x, 0, 0.34, 4.45, 0.34, "yellow")), ...[0.5, 1.3, 2.1, 2.9, 3.7].flatMap((y) => [1.55, 11.25].map((x) => box(x, y, 0.36, 0.36, 0.35, "ink"))), awning(21.2, 4.3, 9.8, "trimCream", 1.8, 0.7), awning(38.4, 4.3, 10.6, "trimCream", 1.8, 0.7), box(29.4, 0, 5.8, 6.8, 0.42, "wood"), ...[27.4, 28.4, 30.4, 31.4].map((x) => box(x, 3.0, 0.24, 3.6, 0.5, "ink")),
     ...[3.6, 28.1, 44.6].map((x) => box(x, 9.7, 1.1, 16.6, 0.3, "red")), box(22.6, 26.0, 45.2, 1.3, 0.34, "red"), ...[13.2, 16.5, 19.8, 23.0].map((y) => box(24, y, 41, 0.34, 0.1, "ink")), ...[11.2, 14.5, 17.8, 21.1].flatMap((y) => [box(5.2, y, 3.4, 0.16, 1.5, "steel"), box(5.2, y + 1.1, 3.4, 0.06, 1.5, "steel"), box(34.4, y, 2.8, 0.16, 1.4, "steel"), box(34.4, y + 1.1, 2.8, 0.06, 1.4, "steel")]),
     { k: "deck", x0: 0.8, x1: 44.4, from: 1, to: 27, y: 26.8, tone: "deckWood", rail: "steel", umbrellas: { tone: "trimWhite", n: 6, rows: 2 }, tables: 10 }, { k: "unit", x: 26, y: 27.1, back: 8, w: 22, h: 0.12, d: 5, tone: "blue" }],
   doors: plDoors,
-  signs: [{ x: 1.4, y: 1.0, w: 1.5, h: 6.6, lines: ["5TH+B"], stacked: true, bg: "transparent", ink: "#ffffff", out: 0.2, neon: 0.7 }, { x: 12.8, y: 3.2, w: 3.4, h: 1.5, lines: ["PUBLIC", "PARKING"], bg: "transparent", ink: "#ffffff", out: 0.2, neon: 0.6 }, { x: 29.4, y: 7.1, w: 5.4, h: 1.4, lines: ["EDDIE V'S"], bg: "transparent", ink: "#5c4a34", tube: "#fff0c8", out: 0.5, neon: 0.8 }],
+  signs: [{ x: 6.4, y: -0.1, w: 9.3, h: 3.55, lines: ["PARKING"], art: "garageMouth", bg: "#101114", ink: "#f2c21b", tube: "#dff1ff", out: 0.02, neon: 1.2 }, { x: 6.4, y: 5.05, w: 7.4, h: 1.4, lines: ["CLEARANCE 8'2\"", "PUBLIC PARKING, $42 AND YOUR PATIENCE"], fonts: ["sans", "tall"], sizes: [1, 0.7], bg: "#17191c", ink: "#f2c21b", tube: "#f2c21b", out: 0.2, neon: 0.8 },
+    { x: 0.8, y: 1.0, w: 1.1, h: 6.6, lines: ["5TH+B"], stacked: true, bg: "transparent", ink: "#ffffff", out: 0.2, neon: 0.7 }, { x: 12.8, y: 3.2, w: 3.4, h: 1.5, lines: ["PUBLIC", "PARKING"], bg: "transparent", ink: "#ffffff", out: 0.2, neon: 0.6 }, { x: 29.4, y: 7.1, w: 5.4, h: 1.4, lines: ["EDDIE V'S"], bg: "transparent", ink: "#5c4a34", tube: "#fff0c8", out: 0.5, neon: 0.8 }],
 };
 
 // The front stands 13.6 m over the middle of its sidewalk; roofs, decks and the 5th Avenue side are in landmarks.ts.

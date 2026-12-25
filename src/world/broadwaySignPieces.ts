@@ -119,5 +119,18 @@ function laylaBlade(b: Brush): void {
   b.bulbs([[0.035, 0.045], [0.965, 0.045], [0.965, 0.955], [0.035, 0.955], [0.035, 0.045]], 0.075, 0.018);
 }
 
-const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { roberts, robertsBoot, laylaFront, laylaWing, laylaBlade };
+/** Looking down into the garage: ramp, kerbs, strip lights running away, somebody's brake lights. */
+function garageMouth(b: Brush): void {
+  const vx = 0.52, vy = 0.5, at = (x: number, y: number, t: number): P => [x + (vx - x) * t, y + (vy - y) * t], quad = (pts: readonly P[], c: string, lit = 0.6): void => { b.line(pts, true); b.fill(c, lit); };
+  quad([[0, 0], [1, 0], [1, 1], [0, 1]], "#1a1b1e", 0.6);
+  for (let k = 7; k >= 0; k--) { const t0 = 1 - 0.82 ** k, t1 = 1 - 0.82 ** (k + 1), d = 1 - k * 0.085, g = (v: number): string => `rgb(${Math.round(v * d)},${Math.round(v * d)},${Math.round((v + 3) * d)})`;
+    quad([at(0, 1, t0), at(1, 1, t0), at(1, 1, t1), at(0, 1, t1)], g(k % 2 ? 104 : 112)); quad([at(0, 0, t0), at(1, 0, t0), at(1, 0, t1), at(0, 0, t1)], g(74)); quad([at(0, 0, t0), at(0, 1, t0), at(0, 1, t1), at(0, 0, t1)], g(128)); quad([at(1, 0, t0), at(1, 1, t0), at(1, 1, t1), at(1, 0, t1)], g(116));
+    quad([at(0, 0.82, t0), at(0, 1, t0), at(0, 1, t1), at(0, 0.82, t1)], k % 2 ? "#e9b81c" : "#1b1b1d"); quad([at(1, 0.82, t0), at(1, 1, t0), at(1, 1, t1), at(1, 0.82, t1)], k % 2 ? "#1b1b1d" : "#e9b81c"); }
+  for (const x of [0.3, 0.72]) for (let k = 0; k < 6; k++) { const t0 = 1 - 0.8 ** (k + 0.15), t1 = 1 - 0.8 ** (k + 0.75); b.line([at(x, 0.02, t0), at(x, 0.02, t1)], false); b.tube("#eaf6ff", 0.02 * 0.8 ** k + 0.003); }
+  quad([at(0.485, 1, 0.08), at(0.515, 1, 0.08), at(0.515, 1, 0.82), at(0.485, 1, 0.82)], "#e6dfc8", 0.7);
+  quad([[0.6, 0.55], [0.7, 0.55], [0.71, 0.66], [0.59, 0.66]], "#35506e"); quad([[0.61, 0.5], [0.69, 0.5], [0.7, 0.55], [0.6, 0.55]], "#1d2a35"); for (const x of [0.605, 0.695]) { b.line([[x - 0.008, 0.595], [x + 0.008, 0.595]], false); b.tube("#ff3626", 0.018); }
+  b.text("SLOW", 0.3, 0.9, 0.1, 0.22, "sans", "#efe8d2"); b.text("SLOWER", 0.36, 0.76, 0.055, 0.14, "sans", "#efe8d2");
+}
+
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth };
 export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }

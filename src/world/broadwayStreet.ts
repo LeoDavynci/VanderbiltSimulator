@@ -11,6 +11,7 @@ import { writeMatrix } from "../props/instanceLod";
 import { InstanceSet, propFar } from "../props/instanceSet";
 import { arenaMesh, fifthMesh, laneLamps } from "./broadwayLandmarks";
 import { parkCars } from "./lotCars";
+import { loadBrickLane } from "./broadwayPaving";
 import { show } from "./broadwaySigns";
 import { emptyMesh, type MeshData } from "./buildingGeometry";
 import { mixRgb, Sculpt, shade, type Rgb } from "./sculptKit";
@@ -230,6 +231,7 @@ export function loadBroadwayStreet(scene: Scene, groundAt: HeightAt, colliders?:
   for (const [name, data] of [["arena", arenaMesh(groundAt, glow)], ["fifth", fifthMesh(groundAt)]] as const) for (const [key, part] of byChunk(data)) show(scene, `broadway_${name}_${key}`, part.data, mat, { x: part.x, z: part.z });
   laneLamps(groundAt, glow);
   show(scene, "broadway_landmark_lamps", glow, lit);
+  loadBrickLane(scene, groundAt);
   const water = new StandardMaterial("broadwayRiver", scene);
   water.specularColor = new Color3(0.4, 0.42, 0.45); water.specularPower = 48;
   show(scene, "broadway_river", riverMesh(), water);

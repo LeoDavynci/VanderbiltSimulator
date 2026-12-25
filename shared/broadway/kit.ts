@@ -9,7 +9,7 @@ export type Tone = Wall | "plum" | "ink" | "steel" | "trimWhite" | "trimCream" |
 export type P2 = readonly [number, number];
 
 export interface Win { x: number; y: number; w: number; h: number; arch?: number; round?: true; cols?: number; panes?: "sash" | "colonial" | "grid" | "pane" | "slim"; bar?: number; frame?: "white" | "limestone" | "iron" | "door" | "commonsRed" | "teal"; trim?: number; deep?: number }
-export interface Door { x: number; w: number; h: number; name?: string; y?: number }
+export interface Door { x: number; w: number; h: number; name?: string; y?: number; unseen?: true } // unseen: a way in with nothing drawn, for openings painted or modelled otherwise
 export type Op =
   | { k: "box"; x: number; y: number; w: number; h: number; out: number; tone: Tone; back?: number; ground?: boolean }
   | { k: "awning"; x: number; y: number; w: number; h: number; out: number; tone: Tone; stripe?: Tone; barrel?: true }
@@ -32,7 +32,7 @@ export interface Sign {
   x: number; y: number; w: number; h: number; lines: readonly string[]; shape?: SignShape;
   blade?: number; // meters from the wall to the near edge
   font?: SignFont; fonts?: readonly SignFont[]; inks?: readonly string[]; sizes?: readonly number[]; // per line: lettering, color and share of the height
-  art?: "roberts" | "robertsBoot" | "laylaFront" | "laylaWing" | "laylaBlade"; // painted by hand in src/world/broadwaySignPieces.ts; lines still say what it reads
+  art?: "roberts" | "robertsBoot" | "laylaFront" | "laylaWing" | "laylaBlade" | "garageMouth"; // painted by hand in src/world/broadwaySignPieces.ts; lines still say what it reads
   flip?: true; only?: 1 | -1; // art seen from the other side is a sign of its own: flip mirrors its shapes, only draws one face of a blade (1: seen from the viewer's left)
   body?: readonly [number, number, number, number]; // the solid part of a blade behind its art: from, to, bottom, top as shares of the box, from the wall outward
   cant?: number; // a wall sign turned round its middle, degrees, positive turns its face to the viewer's right
