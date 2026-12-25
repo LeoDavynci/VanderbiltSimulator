@@ -6,6 +6,8 @@ The blocks around Vanderbilt that are built with the storefront kit of Lower Bro
 Looks come from Google Earth imagery of October 2025 (looked at, never copied), heights from the lidar scan, tenants from web listings of
 December 2026. Where a tenant or a front could not be confirmed, the sign is generic and the lot's `note` says so.
 
+Still plain, and wanted later: `docs/plans/campus-streets-backlog.md`.
+
 ## Hillsboro Village
 
 | Place | Size | Note |
