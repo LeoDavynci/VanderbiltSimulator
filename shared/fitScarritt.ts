@@ -1,5 +1,5 @@
-import type { FeatureWindow, Fence, Massing, Pavement, Slab, Tube, Volume } from "./buildingSpecs";
-import { archway, block, board, buttress, chimney, course, door, downpipe, gable, hall, lancets, lawnWall, lot, onFace, oriel, panels, paved, PROUD, row, scarritt, slab, unit, type Face, type Span } from "./scarrittKit";
+import type { ArchHood, FeatureWindow, Fence, Massing, Pavement, Slab, Tube, Volume } from "./buildingSpecs";
+import { archway, block, board, buttress, chimney, course, door, downpipe, gable, hall, lancets, lawnWall, lot, onFace, onWall, oriel, panels, paved, PROUD, row, scarritt, slab, unit, type Face, type Span } from "./scarrittKit";
 
 // Scarritt-Bennett quad (way/558056302): west hall, tower, middle hall, Wightman Chapel, dining hall with its kitchen and the north dormitory range.
 // Plan from the 2026 aerial, heights from the 2022 lidar, windows and doors measured on Street View (January 2025) and Google Earth by casting
@@ -37,14 +37,18 @@ const westHall: Part = {
 // ---- Tower: stepped corner buttresses up to pinnacles and one tall traceried opening on each face
 const TU: Span = [-129.8, -124.4], TW: Span = [578.9, 585.2], TOP = 33.2;
 const towerFaces: [Face, number, Span][] = [["N", TU[1], TW], ["S", TU[0], TW], ["E", TW[1], TU], ["W", TW[0], TU]];
+const belfry = (face: Face, at: number, c: number): ArchHood => ({ ...onWall(face, at, c), y: 20, width: 2.7, height: 9.4, rise: 1.9, frame: 0.3, pointed: true, panel: "iron" });
 const tower: Part = {
-  volumes: [block(TU, TW, TOP, { roofColor: "verdigris" })],
+  volumes: [block(TU, TW, TOP, { roofColor: "slate" })],
+  hoods: towerFaces.map(([f, at, [a, b]]) => belfry(f, at, (a + b) / 2)),
   featureWindows: [
-    ...towerFaces.flatMap(([f, at, [a, b]]) => lancets(f, at, [(a + b) / 2], 20, 9.4, 2.7, 2, 1.9, { transomFraction: [0.3, 0.6], trim: 0.3 })),
     ...towerFaces.filter(([f]) => f !== "E").flatMap(([f, at, [a, b]]) => lancets(f, at, [(a + b) / 2], f === "S" ? 11.6 : 14.4, 2.2, 0.75, 1, 0.5)), ...lancets("W", TW[0], [-128.2], 6.2, 2, 0.7, 1, 0.45), ...row("W", TW[0], [-128.2], 2.4, 1.2, 0.55, 1),
   ],
   slabs: [
+    unit((TU[0] + TU[1]) / 2, 582, TOP, 2, 2.4, 0.4, "verdigris"),
     ...towerFaces.flatMap(([f, at, [a, b]]) => [
+      // Stone tracery over the dark louvres: one mullion, two transoms
+      onFace(f, at, [(a + b) / 2 - 0.12, (a + b) / 2 + 0.12], 20, 8.6, 0.24), ...[22.8, 25.6].map((y) => onFace(f, at, [(a + b) / 2 - 1.05, (a + b) / 2 + 1.05], y, 0.18, 0.22)), ...Array.from({ length: 12 }, (_, i) => onFace(f, at, [(a + b) / 2 - 1.05, (a + b) / 2 + 1.05], 20.35 + i * 0.62, 0.09, 0.18, "slate")),
       ...[a + 0.42, b - 0.42].flatMap((c) => buttress(S, f, at, c, 0.84, [[10.5, 0.75], [19.4, 0.55], [30.4, 0.38], [33.6, 0.22]])),
       // Blind tracery shafts beside and over the opening, band under it and the pierced parapet
       ...[-1.75, 1.75].map((d) => onFace(f, at, [(a + b) / 2 + d - 0.09, (a + b) / 2 + d + 0.09], 19.6, 12.6, 0.14)), ...[-0.9, -0.3, 0.3, 0.9].map((d) => onFace(f, at, [(a + b) / 2 + d - 0.06, (a + b) / 2 + d + 0.06], 30, 2.7, 0.1)),
@@ -144,7 +148,7 @@ const RW = 604.3, RE = 615.6, PAIRS = [-108.6, -105.8, -101.7, -99, -94.9, -92.2
 const head = oriel("N", -54, 611.5, [4.5, 7.6], 2.9, 0.75, { y: 5, h: 2.2, columns: 2 });
 const dormitory: Part = {
   volumes: [
-    hall([-111.2, -89.6], [RW, RE], 6.9, 3), hall([-84, -57.8], [RW, RE], 6.9, 3), block([-90.3, -83.6], [RW - 0.35, RE + 0.35], 11.2), hall([-61.3, -54.3], [RW - 0.2, RE + 0.2], 8.3, 1.9, { ridgeAlong: "w" }), hall([-58, -54], [607.4, RE + 0.2], 9.1, 1.5, { ridgeAlong: "u" }), ...head.volumes,
+    hall([-111.2, -89.6], [RW, RE], 6.9, 3), hall([-84, -57.8], [RW, RE], 6.9, 3), block([-90.3, -83.6], [RW - 0.35, RE + 0.35], 11.2, { roofColor: "slate" }), hall([-61.3, -54.3], [RW - 0.2, RE + 0.2], 8.3, 1.9, { ridgeAlong: "w" }), hall([-58, -54], [607.4, RE + 0.2], 9.1, 1.5, { ridgeAlong: "u" }), ...head.volumes,
   ],
   parapetGables: [gable(S, "N", -54, 611.5, 8.2, 9.1, 1.5, { kneeler: [2, 1] }), gable(S, "W", RW - 0.2, -57.8, 7, 8.3, 1.9, { kneeler: [1.3, 0.9] }), gable(S, "E", RE + 0.2, -57.8, 7, 8.3, 1.9, { kneeler: [1.3, 0.9] }), gable(S, "S", -111.2, 609.95, 11.3, 6.9, 3, { kneeler: [0.9, 0.5] })],
   featureWindows: [
@@ -156,7 +160,7 @@ const dormitory: Part = {
     ...row("S", -111.2, [606.2], 5.2, 1.3, 1.3, 2),
   ],
   slabs: [
-    ...head.slabs, ...([["W", RW], ["E", RE]] as const).flatMap(([f, at]) => [-110.6, -97, -90.7, -83.2, -76.1, -69.3, -62].flatMap((c) => downpipe(f, at, c, 6.8))), ...course([-90.3, -83.6], [RW - 0.35, RE + 0.35], 10.3, 0.22, 0.12),
+    ...head.slabs, ...[[-86, 605.6], [-85.8, 606.8], [-87, 608.3], [-88.5, 609.7], [-87, 614.2], [-88.6, 613.7]].map(([u, w], i) => unit(u!, w!, 11.2, 0.8, 0.8, i % 2 ? 0.5 : 0.75, "recPole")), ...([["W", RW], ["E", RE]] as const).flatMap(([f, at]) => [-110.6, -97, -90.7, -83.2, -76.1, -69.3, -62].flatMap((c) => downpipe(f, at, c, 6.8))), ...course([-90.3, -83.6], [RW - 0.35, RE + 0.35], 10.3, 0.22, 0.12),
     onFace("W", RW - 0.35, [-88.4, -85.4], 1, 3.7, 0.12), onFace("W", RW - 0.35, [-88.6, -85.2], 4.65, 0.22, 0.24), ...course([-58, -54], [607.4, RE + 0.2], 1.35, 0.18, 0.1, "N"),
     ...lawnWall([-69, 602.8], [-62.5, 602.8], 0.8, 0.4), ...lawnWall([-82, 602.8], [-73, 602.8], 0.6, 0.4),
     onFace("E", RE, [-64, -61.9], 3.6, 0.2, 0.5), slab([-64.2, -61.7], [RE, RE + 1.7], 0.2, 0.75, "patio", { facadeGrade: true }),
@@ -178,7 +182,7 @@ const LAWN = 533.7, walkRing = (u: number, w: number, ru: number, rw: number, n 
 const map = board(-131.6, 540.4, 90, 1.05, { text: "SCARRITT", subtitle: "BENNETT CENTER", bg: "#a9c83c", fg: "#1d2f4e", width: 1.05, height: 1.6, low: 0.25 }), east = board(-153.1, 697.7, 90, 0.9, { text: "SCARRITT-BENNETT", subtitle: "CENTER", bg: "#e9e7df", fg: "#1b1b1d", width: 2, height: 0.75, low: 0.65 });
 const drive = board(-69, 597, 0, 1.2, { text: "SCARRITT", subtitle: "BENNETT CENTER", bg: "#a9c83c", fg: "#1d2f4e", width: 0.9, height: 1.35, low: 0.25 });
 const siteSlabs: Slab[] = [
-  ...([[-131.9, -107.4], [-172.6, -135], [-179.4, -175.4], [-195, -187.6]] as Span[]).flatMap(([a, b]) => lawnWall([a, LAWN], [b, LAWN], 0.5)),
+  ...([[-131.9, -107.4], [-172.6, -135], [-179.4, -175.4], [-194.5, -187.6], [-208, -197.3]] as Span[]).flatMap(([a, b]) => lawnWall([a, LAWN], [b, LAWN], 0.5)),
   ...map.slabs, ...east.slabs, ...drive.slabs, unit(-107.2, 556.5, 1.2, 1.1, 1.6, 1.5, "limestone"),
 ];
 const sitePaving: Pavement[] = [
@@ -200,12 +204,13 @@ export const SCARRITT: Massing = scarritt(8.4, {
   featureWindows: all("featureWindows") as FeatureWindow[],
   slabs: [...(all("slabs") as Slab[]), ...siteSlabs],
   tubes: all("tubes") as Tube[],
-  spires: tower.spires, hoods: links.hoods, doors: all("doors") as Massing["doors"], signs: [...map.signs, ...east.signs, ...drive.signs],
+  spires: tower.spires, hoods: all("hoods") as Massing["hoods"], doors: all("doors") as Massing["doors"], signs: [...map.signs, ...east.signs, ...drive.signs],
   walks: [
     { points: walkRing(-85, 574.5, 12.6, 18.2), width: 1.6 }, ...[1.4, 2.7, 4, 5.3, 6.6, 7.9, 9.2].map((r) => ({ points: walkRing(-85, 581, r, r, 24), width: 0.28 })), // the oval walk and the grass labyrinth inside it
     { points: [[-97, 586], [-101, 590], [-106.5, 592.5]], width: 1.6 }, { points: [[-106.4, 535.5], [-108.2, 545], [-109.4, 551], [-109.2, 555.6], [-108.6, 575], [-109.6, 587]], width: 1.7 }, { points: [[-109.4, 554.6], [-111.2, 554.6]], width: 1.8 },
     { points: [[-86.9, 604], [-86.9, 599.5], [-86, 592.8]], width: 1.8 }, { points: [[-133.4, 553.1], [-124.2, 553.1]], width: 1.9 }, { points: [[-134.5, 617.8], [-140, 617.8], [-152, 606], [-172.6, 599]], width: 1.6 },
   ],
+  patioTables: [[-109.7, 595.2], [-110.4, 597.7], [-112, 596.4]].map(([u, w]) => ({ u: u!, w: w!, y: 1.6, tone: "recWhite" as const, cafe: true as const })),
   pavements: sitePaving, groundPaint: parking, fences: terraceRail,
   plants: [
     ...Array.from({ length: 7 }, (_, i) => ({ kind: "evergreen" as const, u: -137.2, w: 593.4 + i * 1.6, h: 1.4, r: 0.95, seed: i + 1 })), // hedge along the dining terrace

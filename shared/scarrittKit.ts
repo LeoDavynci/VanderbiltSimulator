@@ -13,7 +13,7 @@ const TRIM: SlabTone = "limestone";
 const alongW = (face: Face): boolean => face === "N" || face === "S";
 const out = (face: Face): 1 | -1 => (face === "N" || face === "E" ? 1 : -1);
 /** Place on a wall: `at` is the wall line, c runs along it. */
-const onWall = (face: Face, at: number, c: number) => ({ ...(alongW(face) ? { u: at, w: c } : { u: c, w: at, axis: "w" as const }), ...(out(face) < 0 ? { flip: true } : {}) });
+export const onWall = (face: Face, at: number, c: number) => ({ ...(alongW(face) ? { u: at, w: c } : { u: c, w: at, axis: "w" as const }), ...(out(face) < 0 ? { flip: true } : {}) });
 
 export const slab = (u: Span, w: Span, y0: number, h: number, tone: SlabTone, more: Partial<Slab> = {}): Slab => ({ u, w, y0, h, tone, ...more });
 /** A box from its middle and size. */

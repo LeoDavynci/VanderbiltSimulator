@@ -21,7 +21,7 @@ const archiveVolumes: Volume[] = [
   hall([-207, -198.7], NBAY, 10.5, 4, { ridgeAlong: "u", eaveOver: 0.05 }), hall([-237.6, -229.5], NBAY, 10.3, 3.9, { ridgeAlong: "u", eaveOver: 0.05 }),
   ...GABLES.map((c) => hall([c - 2.6, c + 2.6], [494.2, 500], 9.8, 2.7, { ridgeAlong: "w", eaveOver: 0 })),
   block([-225.4, -211.8], [482, 487.4], 12.4, { roofColor: "stadiumWhite" }), block([-214.7, -212], [485.1, 489.4], 15.2, { roofColor: "stadiumWhite" }),
-  hall([-207.7, -195.8], [499.9, 508.2], 5.5, 3.7, { ridgeAlong: "u", eaveOver: 0.15 }), // reading room wing toward 19th
+  hall([-207.7, -195.8], [499.9, 508.2], 5.5, 3.3, { ridgeAlong: "u", eaveOver: 0.15 }), // reading room wing toward 19th
   block([-205.6, -200.6], [508.1, 509.3], 5, { roofColor: "scarrittSlate" }),
   block([-230, -225], [499.9, 507.2], 6.7, { battlement: true, roofColor: "scarrittTin" }), // porch
 ];
@@ -33,10 +33,14 @@ const archiveSlabs: Slab[] = [
   // Buttresses: a tall pair each side of the triple window and a clasping pair at the corners of the gable bay.
   ...northAndSouth.flatMap(([f, at]) => [488.4, 495].flatMap((c) => buttress(A, f, at, c, 0.8, [[2.6, 0.75], [5.9, 0.55], [9.2, 0.35]])).concat([486.9, 496.7].flatMap((c) => buttress(A, f, at, c, 0.75, [[5.2, 0.4], [10.6, 0.18]])))),
   ...[-207.7, -213.15, -218.65, -224.15, -229.65].flatMap((c) => buttress(A, "E", 499.8, c, 0.62, [[3.1, 0.62], [7.6, 0.5], [9.9, 0.28]], 1)),
+  // Limestone shafts tie the two rows of three lights into one tall frame.
+  ...northAndSouth.flatMap(([f, at]) => [489.33, 490.9, 492.5, 494.07].map((c) => onFace(f, at, [c - 0.11, c + 0.11], 2.9, 7.4, 0.3))),
   // Quatrefoil panels between the two rows of the triple window, a figure in its niche above.
   ...northAndSouth.flatMap(([f, at]) => [490.1, MID, 493.3].flatMap((c) => [onFace(f, at, [c - 0.42, c + 0.42], 5.95, 1.3, 0.05), unit(f === "N" ? at + 0.1 : at - 0.1, c, 6.45, 0.14, 0.42, 0.42, "archivesStone", 45)])
     .concat([onFace(f, at, [MID - 0.12, MID + 0.12], 11.9, 1.5, 0.3), onFace(f, at, [MID - 0.3, MID + 0.3], 13.1, 0.55, 0.36)])),
   onFace("N", -195.8, [504.05, 504.3], 6, 1.5, 0.2), onFace("N", -195.8, [503.95, 504.4], 7.3, 0.6, 0.28),
+  // Green dumpster by the garage, historical marker at the corner of 19th.
+  unit(-222, 475, 0.2, 4, 2, 1.7, "umbrellaGreen"), unit(-222, 475, 1.9, 4.1, 2.1, 0.08, "iron"), unit(-198.8, 514.6, 1.1, 0.1, 0.1, 1.9, "recPole"), unit(-198.8, 514.6, 2.2, 1.1, 0.07, 0.8, "recPole"),
   // Rooftop plant on the flat service piece.
   unit(-219, 486.1, 12.4, 2.5, 1.7, 1.7, "stadiumWhite"), unit(-218.4, 486.1, 14.1, 0.8, 0.8, 0.08, "slate"), unit(-219.6, 486.1, 14.1, 0.8, 0.8, 0.08, "slate"), unit(-224.3, 485.2, 12.4, 0.9, 1.1, 0.6, "recPole"),
   // Porch front: stepped hood over the door, landing, ramp down to the south lawn.
@@ -100,9 +104,9 @@ const archives: Massing = scarritt(8.2, {
   parapetGables: [
     gable(A, "N", -198.7, MID, 9.9, 10.5, 4, { kneeler: [0.95, 0.6], foot: 3.6 }), gable(A, "S", -237.6, MID, 9.9, 10.3, 3.9, { kneeler: [0.95, 0.6], foot: 3.4 }),
     ...GABLES.map((c) => gable(A, "E", 500, c, 5.3, 9.8, 2.7, { above: 0.25, apex: 0.3, kneeler: [0.3, 0.1], foot: 3.5 })),
-    gable(A, "N", -195.8, 504.05, 8.4, 5.5, 3.7, { above: 0.3, apex: 0.35, kneeler: [0.3, 0.12] }), gable(A, "S", -207.7, 504.05, 8.4, 5.5, 3.7, { above: 0.3, apex: 0.35, kneeler: [0.3, 0.12] }),
+    gable(A, "N", -195.8, 504.05, 8.4, 5.5, 3.3, { above: 0.3, apex: 0.35, kneeler: [0.3, 0.12] }), gable(A, "S", -207.7, 504.05, 8.4, 5.5, 3.3, { above: 0.3, apex: 0.35, kneeler: [0.3, 0.12] }),
   ],
-  spires: [...GABLES.map((u) => ({ u, w: 499.9 })), { u: -198.8, w: MID, y: 15.2 }, { u: -237.5, w: MID, y: 14.9 }, { u: -196, w: 504.05, y: 9.6 }].map(({ y = 12.9, ...at }: { u: number; w: number; y?: number }) => ({ ...at, y, half: 0.17, h: 0.8, tone: "limestone" as const })),
+  spires: [...GABLES.map((u) => ({ u, w: 499.9 })), { u: -198.8, w: MID, y: 15.2 }, { u: -237.5, w: MID, y: 14.9 }, { u: -196, w: 504.05, y: 9.2 }].map(({ y = 12.9, ...at }: { u: number; w: number; y?: number }) => ({ ...at, y, half: 0.17, h: 0.8, tone: "limestone" as const })),
   roofStrips: [-215.6, -219.6, -222.2].map((u) => ({ u, width: 0.8, w: [488, 488.8] as Span, y: [14.2, 14.92] as Span, tone: "slate" as const })),
   featureWindows: [
     // Gable ends: three tall pointed lights over three square ones, slit windows beside them.
@@ -113,7 +117,7 @@ const archives: Massing = scarritt(8.2, {
     ...(["N", "S"] as const).flatMap((f) => { const at = f === "N" ? SU[1] : SU[0]; return [...lancets(f, at, [484.9, 498.5], 7, 2.3, 0.72, 1, 0.45), ...row(f, at, [484.9], 3.3, 1.65, 1.5, 2), ...row(f, at, [498.6], 3.3, 1.65, 0.7, 1)]; }),
     ...row("N", SU[1], [484.9], 0.45, 1.5, 0.8, 1),
     // Garden front.
-    ...GABLES.flatMap((c) => lancets("E", 500 + PROUD, [c], 6.55, 4.15, 2, 2, 0.95, { transomFraction: [0.31, 0.62] })),
+    ...GABLES.slice(0, 3).flatMap((c) => lancets("E", 500 + PROUD, [c], 6.55, 4.15, 2, 2, 0.95, { transomFraction: [0.31, 0.62] })), ...lancets("E", 500 + PROUD, [GABLES[3]!], 7.6, 3.1, 2, 2, 0.95, { transomFraction: 0.45 }), // the last one rises behind the porch parapet
     ...GABLES.slice(0, 3).flatMap((c) => row("E", 500, [c - 1.15, c + 1.15], 3.35, 1.7, 1.55, 2)),
     ...row("E", 499.8, [-203.6], 7, 1.7, 2.4, 4), ...row("E", 499.8, [-206.2], 7.3, 1.2, 0.6, 1), ...row("E", 499.8, [-233.2], 6.8, 1.9, 1.9, 3), ...row("E", 499.8, [-233.2], 3.35, 1.7, 1.9, 3),
     // Wing and porch.
@@ -175,13 +179,19 @@ const gym: Massing = scarritt(8.4, {
     onFace("N", -217.2, [WING - 1.5, WING + 1.5], 0.1, 3.7, 0.07), onFace("N", -229.1, [552.9, 555.1], 0.2, 3.1, 0.06),
     ...[-224.1 + 0.5, -228.4, -238.9, -245.4].flatMap((c) => downpipe("W", GW[0], c, 8.1, "slate")), ...[-223.2, -237.3, -244.2].flatMap((c) => downpipe("E", GW[1], c, 8.1, "slate")), ...[565, 574, 587, 596].flatMap((c) => downpipe("N", GU[1], c, 8.1, "slate")),
     // Battlemented car porch: two openings to the lot, dark flat roof.
-    ...([[-251.2, -247.3], [-244.35, -243.55], [-241.1, -240.4]] as Span[]).map((u) => slab(u, [608.1, 608.75], -0.3, 3.7, "scarrittStone", { facade: S })), slab([-240.95, -240.4], [605.3, 608.1], -0.3, 3.7, "scarrittStone", { facade: S }), slab([-251.2, -250.7], [605.3, 608.1], -0.3, 3.7, "scarrittStone", { facade: S }),
-    slab([-251.2, -240.4], [608.1, 608.75], 3.4, 0.75, "scarrittStone", { facade: S }), slab([-251, -240.5], [605.3, 608.2], 3.4, 0.35, "slate"), ...Array.from({ length: 10 }, (_, i) => slab([-251.1 + i * 1.1, -250.45 + i * 1.1], [608.1, 608.75], 4.15, 0.45, "limestone")), slab([-240.95, -240.4], [605.3, 608.1], 3.4, 0.9, "scarrittStone", { facade: S }),
+    ...([[-251.2, -247.3], [-244.45, -243.45], [-241.4, -240.4]] as Span[]).map((u) => slab(u, [608.1, 608.75], -0.3, 3.7, "scarrittStone", { facade: S })), slab([-240.95, -240.4], [605.3, 608.1], -0.3, 3.7, "scarrittStone", { facade: S }), slab([-251.2, -250.7], [605.3, 608.1], -0.3, 3.7, "scarrittStone", { facade: S }),
+    slab([-251.2, -240.4], [608.1, 608.75], 3.4, 0.75, "scarrittStone", { facade: S }), slab([-251, -240.5], [605.3, 608.2], 3.4, 0.35, "slate"),
+    // Areaways with railings on the south wall and by the porch (the ground cannot be cut, so a dark floor), bollards round the utility box
+    ...([[[-253.7, -252], [598, 602.8]], [[-250.6, -246.6], [608.9, 610.3]]] as [Span, Span][]).map(([u, w]): Slab => ({ u, w, onGround: true, h: 0.14, tone: "iron" })),
+    ...[[-252.7, 609.6], [-252.3, 611.6], [-251.7, 613.8], [-252.1, 616], [-252.7, 618], [-253.5, 619.6], [-255, 620.1], [-256.4, 619.8]].map(([u, w]): Slab => ({ u: [u! - 0.08, u! + 0.08], w: [w! - 0.08, w! + 0.08], onGround: true, h: 0.95, tone: "wesleyCream" })), unit(-255, 617.8, -0.2, 1, 1.7, 1.5, "zerfossUnit"),
+    // Roll-off container and the double headed light in the lot
+    unit(-235.4, 656.8, 0.35, 6.4, 2.4, 1.6, "calhounRust"), unit(-235.4, 656.8, 1.95, 6.1, 2.1, 0.06, "deck"), unit(-239.4, 657.8, 0.2, 0.16, 0.16, 8, "recPole"), unit(-239.4, 657.8, 8.1, 0.1, 2.4, 0.1, "recPole"), ...[656.7, 658.9].map((w) => unit(-239.4, w, 8, 0.3, 0.6, 0.14, "recPole")), ...Array.from({ length: 10 }, (_, i) => slab([-251.1 + i * 1.1, -250.45 + i * 1.1], [608.1, 608.75], 4.15, 0.45, "limestone")), slab([-240.95, -240.4], [605.3, 608.1], 3.4, 0.9, "scarrittStone", { facade: S }),
     // Roof units over the east range, condenser on the south side
     unit(-231.4, 599, 11.75, 0.8, 0.8, 0.6, "recPole"), unit(-235.4, 598.7, 11.75, 1.3, 0.8, 0.5, "recWhite"), unit(-239.4, 598.4, 11.75, 0.9, 0.9, 0.5, "recPole"), unit(-241.6, 598.6, 11.75, 0.6, 0.6, 0.7, "recWhite"), unit(-253.6, 590, 0.4, 1.6, 4, 1.7, "recPole"), ...[588.6, 589.9, 591.2].map((w) => unit(-253.6, w, 2.1, 1, 1, 0.06, "slate")),
     ...gymFlue.slabs, ...Array.from({ length: 4 }, (_, i): Slab => ({ u: [-228.5 - i * 2.7 - 0.9, -228.5 - i * 2.7 + 0.9], w: [609.6, 609.75], onGround: true, h: 0.12, tone: "limestone" })),
   ],
   doors: [door("N", -229.1, 554, 0.3, 1.35, 2.7), door("N", -217.2, WING, 0.4, 1.9, 3.1), door("E", GW[1], -238.3, 0.15, 1.2, 2.4, { arch: undefined, pointed: undefined })],
+  fences: [[[-252, 598], [-253.7, 598], [-253.7, 602.8], [-252, 602.8]], [[-250.6, 608.9], [-250.6, 610.3], [-246.6, 610.3], [-246.6, 608.9]]].map((points) => ({ points: points as [number, number][], height: 1, pitch: 0.16, tone: "iron" as const })),
   signs: [{ u: -230.1, w: GW[1] + 0.06, y0: 3.75, width: 3.3, height: 0.55, axis: "w", text: "PROJECT TRANSFORMATION", bg: "#26304f", fg: "#f3f1ea" }],
   pavements: [paved([-240.3, -219.6], [605.3, 609.2], "commonsWalk"), paved([-219.6, -216], [604, 614], "commonsWalk"), paved([-237.6, -235.6], [609.2, 620], "commonsWalk")],
   groundPaint: lot([[-216, 614], [-216, 625.6], [-231.5, 625.6], [-231.5, 664.6], [-271, 664.6], [-271, 628], [-257, 620], [-252, 620], [-252, 609.3], [-219.6, 609.3], [-219.6, 614]], [
@@ -195,6 +205,9 @@ const gym: Massing = scarritt(8.4, {
 // ---------------------------------------------------------------- The hall beside it with the flat stair tower (way/558056303)
 const LS = -207.4, LN = -194, SOUTH_LOW = [599.5, 602.9, 606.8, 610.8, 614.4], NORTH = [599.6, 603.4, 607.1, 610.8, 614.3], T: [Span, Span] = [[-208.2, -191.4], [616.3, 623.5]];
 const parapetRound = ([u, w]: [Span, Span], y: number): Slab[] => [...course(u, w, y, 0.8, 0.04, "NSEW", "scarrittStone"), ...course(u, w, y + 0.8, 0.22, 0.12)];
+/** New curved concrete ramp from the lot to the walk behind the stair tower, with a low wall on the lot side. */
+const RAMP: [number, number][] = [[-215.9, 612.9], [-214.2, 613.2], [-213, 614.4], [-212.3, 616.4], [-211.5, 618.6], [-211.1, 621]];
+const besideRamp = (off: number): [number, number][] => RAMP.map(([u, w], i) => { const [a, b] = RAMP[Math.max(0, i - 1)]!, [c, d] = RAMP[Math.min(RAMP.length - 1, i + 1)]!, l = Math.hypot(c - a, d - b); return [u - ((d - b) / l) * off, w + ((c - a) / l) * off]; });
 const library: Massing = scarritt(8.4, {
   volumes: [hall([LS, LN], [596.4, 616.5], 8.5, 3.3), hall([LS, LN], [594.3, 598.6], 8.9, 2.3, { ridgeAlong: "u" }), hall([-204.2, -197], [590.8, 596.5], 7.7, 2, { ridgeAlong: "w" }), block(...T, 11.6, { roofColor: "slate", coping: false })],
   parapetGables: [gable(S, "S", LS, 596.45, 4.4, 8.9, 2.3, { kneeler: [0.7, 0.7], foot: 0.4 }), gable(S, "N", LN, 596.45, 4.4, 8.9, 2.3, { kneeler: [0.7, 0.7] }), gable(S, "W", 590.8, -200.6, 7.3, 7.7, 2, { kneeler: [1, 0.8] })],
@@ -212,10 +225,11 @@ const library: Massing = scarritt(8.4, {
     onFace("S", LS, [594.95, 596.75], 0, 2.9, 0.06), onFace("S", T[0][0], [617.1, 618.6], 0.2, 2.6, 0.06),
     unit(-194, 619.4, 11.6, 1.4, 1.2, 0.8, "recPole"), unit(-198.5, 621.4, 11.6, 3.2, 3, 0.5, "slate"), unit(-206.6, 618, 11.6, 0.7, 0.7, 0.7, "recPole"),
     // Chiller yard behind the tower
-    unit(-202.1, 627.2, 0.4, 3.9, 2.3, 1.8, "recPole"), ...[-203.4, -202.1, -200.8].flatMap((u) => [626.6, 627.8].map((w) => unit(u, w, 2.2, 0.95, 0.95, 0.06, "slate"))), unit(-206.1, 627, 0.4, 1.1, 2, 1.1, "zerfossUnit"), slab([-207.6, -196.5], [623.5, 630.1], 0, 0.45, "patio"), ...boardFence([[-207.6, 623.8], [-207.6, 630.2], [-196.4, 630.2], [-196.4, 623.8]], 1.9),
+    unit(-202.1, 627.2, 0.4, 3.9, 2.3, 1.8, "recPole"), ...[-203.4, -202.1, -200.8].flatMap((u) => [626.6, 627.8].map((w) => unit(u, w, 2.2, 0.95, 0.95, 0.06, "slate"))), unit(-206.1, 627, 0.4, 1.1, 2, 1.1, "zerfossUnit"), ...besideRamp(1.05).slice(1).map(([u, w], i): Slab => { const [a, b] = besideRamp(1.05)[i]!; return { u: [(a + u - Math.hypot(u - a, w - b)) / 2, (a + u + Math.hypot(u - a, w - b)) / 2], w: [(b + w) / 2 - 0.1, (b + w) / 2 + 0.1], turn: Math.atan2(w - b, u - a) * 180 / Math.PI, onGround: true, h: 0.4, tone: "limestone" }; }), slab([-207.6, -196.5], [623.5, 630.1], 0, 0.45, "patio"), ...boardFence([[-207.6, 623.8], [-207.6, 630.2], [-196.4, 630.2], [-196.4, 623.8]], 1.9),
   ],
   doors: [door("S", LS, 595.85, 0.3, 1.15, 2.4), door("S", T[0][0] - 0.12, 617.85, 0.45, 1.05, 2.1, { arch: undefined, pointed: undefined })],
-  walks: [{ points: [[-215.6, 613], [-213.2, 613.8], [-212.1, 617], [-211.2, 620.4], [-210.9, 632], [-210, 636.5], [-206.6, 642.6]], width: 1.9 }],
+  pavements: [pave([...besideRamp(-0.95), ...besideRamp(0.95).reverse()], "gardenPaving")],
+  walks: [{ points: [[-211.1, 620.6], [-210.9, 632], [-210, 636.5], [-206.6, 642.6]], width: 1.9 }],
   plants: [[-208.6, 600.8], [-208.6, 604.8], [-208.6, 608.8]].map(([u, w], i) => ({ kind: "evergreen" as const, u: u!, w: w!, h: 0.6, r: 0.5, seed: i + 1 })),
 });
 
@@ -315,11 +329,12 @@ const house: Massing = scarritt(6.8, {
     ...[[-61.6, 574.1], [-64.5, 574.1]].map(([u, w]): Slab => ({ u: [u! - 0.9, u! + 0.9], w: [w! - 0.1, w! + 0.1], onGround: true, h: 0.13, tone: "limestone" })),
   ],
   doors: [door("W", FRONT - 0.05, -72.85, 0.4, 1.5, 2.15, { arch: undefined, pointed: undefined, paint: "black" }), door("E", 577.8, -72.4, 0.4, 1, 2.1, { arch: undefined, pointed: undefined, paint: undefined })],
-  pavements: [paved([-82.6, -65.1], [546.9, 550.4], "commonsWalk"), paved([-84.3, -77.4], [556.6, 562.4], "commonsWalk"), paved([-82.5, -81.2], [550.5, 554.8], "commonsWalk")],
+  tubes: [[-82.9, 551.4], [-84, 554.4], [-83.8, 562.9]].map(([u, w]) => ({ from: [u!, w!, 0.3] as [number, number, number], to: [u!, w!, 0.85] as [number, number, number], radius: 0.26, endRadius: 0.36, tone: "limestone" as const, mouth: "mulch" as const })),
+  pavements: [pave([[-84.8, 556.8], [-84.8, 562.4], [-85.2, 563.9], [-84.2, 569.9], [-85.4, 574], [-86.4, 572.4], [-87.1, 565.3], [-88.4, 561.2], [-88.6, 559.6], [-87, 558.1]], "mulch"), paved([-79.9, -77.5], [567.9, 571.3], "mulch"), paved([-82.6, -65.1], [546.9, 550.4], "commonsWalk"), paved([-84.3, -77.4], [556.6, 562.4], "commonsWalk"), paved([-82.5, -81.2], [550.5, 554.8], "commonsWalk")],
   walks: [{ points: [[-72.7, 532], [-72.7, 547]], width: 1.35 }, { points: [[-82.4, 555.7], [-85.2, 555.8], [-91.4, 558.8]], width: 1.6 }, { points: [[-72.4, 579], [-72.4, 584.4]], width: 1.1 }],
   groundPaint: lot([[-60.2, 573.2], [-59.5, 580], [-56.8, 587.6], [-53.5, 592.4], [-53.5, 602], [-60, 600.4], [-68, 597], [-73.2, 592], [-73.2, 584.4], [-67.4, 583.9], [-66, 581], [-65.9, 573.2]], []),
   patioTables: [{ u: -81.2, w: 559.4, y: 0.42, tone: "iron", cafe: true }],
-  plants: [[-63.6, 546.6, 1.5, 1], [-62.2, 546.4, 1.5, 1], [-60.8, 546.6, 1.4, 1], [-84, 547.6, 1, 0.9], [-85.6, 548, 1, 0.9], [-87.2, 548.2, 1, 0.9], [-69, 546, 0.4, 0.4], [-67, 546, 0.4, 0.4], [-76, 546, 0.4, 0.4], [-79, 546, 0.4, 0.4], [-85.6, 558, 0.7, 0.7], [-85.8, 560.4, 0.7, 0.7], [-70.4, 579, 0.8, 0.7], [-74.6, 579, 0.8, 0.7], [-79, 571, 1.4, 1.2]].map(([u, w, h, r], i) => ({ kind: "evergreen" as const, u: u!, w: w!, h: h!, r: r!, seed: i + 1 })),
+  plants: [[-63.6, 546.6, 1.5, 1], [-62.2, 546.4, 1.5, 1], [-60.8, 546.6, 1.4, 1], [-84, 547.6, 1, 0.9], [-85.6, 548, 1, 0.9], [-87.2, 548.2, 1, 0.9], [-69, 546, 0.4, 0.4], [-67, 546, 0.4, 0.4], [-76, 546, 0.4, 0.4], [-79, 546, 0.4, 0.4], [-85.7, 558, 0.7, 0.6], [-85.6, 559.7, 0.8, 0.6], [-85.6, 561.3, 0.6, 0.6], [-86.9, 562.8, 0.5, 0.4], [-86.5, 564.4, 0.5, 0.4], [-86.4, 565.6, 0.5, 0.4], [-85.4, 567.6, 0.5, 0.4], [-85.4, 569.8, 0.9, 0.7], [-85.6, 571.8, 0.9, 0.7], [-87.4, 560.8, 0.5, 0.4], [-78.9, 568.8, 1.2, 0.8], [-70.4, 579, 0.8, 0.7], [-74.6, 579, 0.8, 0.7], [-79, 571, 1.4, 1.2]].map(([u, w, h, r], i) => ({ kind: "evergreen" as const, u: u!, w: w!, h: h!, r: r!, seed: i + 1 })),
 });
 
 const stone = (recipe: string, levels: number, wall: Override["wall"], massing: Massing): Override =>

@@ -21,6 +21,9 @@ Score: 90/100 (rubric-only). Pass bar 90.
 6. Warm and lighten the wall stone about 8 percent.
 
 ## Still open
+- North gable: the shafts now tie the two rows of lights together, but the hood moldings and quatrefoil tracery over the lancets stay simple; the window kit has no traced heads. The buttresses were already there, 0.35 to 0.75 m deep.
+- Annex ridge lowered 0.4 m, not 1 m: measured on Street View, the gable top is 9.3 m above the building base.
+- Historical marker has no text: the lettering is not readable in the photo.
 
 ## Unusable angles
 ge-w0 render is blocked by the neighboring garage roofs; a lower west side view from the drive (w 480) would unblock it. Trees hide parts of the north and south ends in Google Earth.

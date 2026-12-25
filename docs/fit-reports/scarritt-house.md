@@ -19,6 +19,7 @@ Score: 91/100 (rubric-only). Pass bar 90.
 4. Lighten the front stone about 8 percent toward warm tan.
 
 ## Still open
+- Lamp posts were added by the front walk and on the south lawn, but the clean fit renders hide all lamps, so no sheet shows them.
 
 ## Unusable angles
 ge-w0, ge-w1 and ge-u1 are almost fully hidden by trees. sv-w is the only clear facade view; a south photo from the labyrinth would help.

@@ -22,6 +22,9 @@ Score: 89/100 (rubric-only). Pass bar 90.
 7. Check the low stone wall on 19th Ave (w 532) south of the chapel door walk: Street View shows a second segment of about 12 m.
 
 ## Still open
+- No buttresses added between the windows at u -110 to -125: that is the west hall, and Street View (sv-w, sv-tower) shows copper downpipes there, with buttresses only on the cross block, which are modeled. The real chapel has its buttresses.
+- Lamps on the quad: the game already puts posts along these walks, but the clean fit renders hide them. Two were added on the oval walk, where it had none.
+- Stone was made lighter and calmer, not greyer: the other Scarritt reports ask for warm tan, and a grey brown would dull it to match an overcast photo.
 
 ## Unusable angles
 Trees hide most ground floors in Google Earth and the tower base in sv-w. Far skyline and grass through asphalt are known and not deducted.

@@ -46,6 +46,8 @@ Group score: 92/100 (rubric-only), weighted by footprint. Pass bar 90.
 5. Slate on the long hall and dorm: about 10 percent darker.
 
 ## Still open
+- Bench on the 18th Avenue lawn stays: it comes from the mapped benches in public/world/trees.json, outside the building files, and stands clear of the building.
+- Lamp posts at w 648 and w 668: the game already has posts within 16 m on the diagonal walk (hidden in clean renders). The double headed light in the parking lot was added.
 
 ## Unusable angles
 Magnolia and street trees hide the long hall's north half from 18th Ave; the shed is hidden in every view but the top.

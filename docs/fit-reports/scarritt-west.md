@@ -35,6 +35,10 @@ Group score: 92/100 (rubric-only), weighted by footprint. Pass bar 90.
 6. Window glass about 20 percent darker.
 
 ## Still open
+- East sign stays dark navy: enlarged, the aerial shows a navy frame with white panels, not maroon.
+- Window glass not darkened: the pale look is sky reflection from the glass shared by every building with modeled windows.
+- Areaways have a dark floor at ground level inside the railings: the terrain cannot be cut.
+- South end of the car porch front keeps its wide pier: trees hide that end in every picture.
 
 ## Unusable angles
 Trees cover the gym north face and south face in Google Earth. A walk-level photo of the south side would settle the areaway.
