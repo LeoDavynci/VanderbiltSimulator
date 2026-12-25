@@ -43,6 +43,7 @@ export class SkyTraffic implements System {
   private sound = Object.assign(new Audio("/assets/audio/sfx/helicopter.mp3"), { preload: "none" }); // fetched when first heard, not on the loading screen
   private volume: number;
   private paused = false;
+  private indoors = false;
   private focused = isTabAudioActive();
   private readonly unwatch: () => void;
 
@@ -50,8 +51,9 @@ export class SkyTraffic implements System {
     this.volume = volume;
     this.sound.loop = true; this.sound.volume = 0;
     events.on("settingsChanged", (s) => { this.volume = s.volume * mixLevel(s.mix, "helicopters"); });
-    events.on("pauseChanged", ({ paused }) => { this.paused = paused; if (paused) { this.sound.volume = 0; if (!this.sound.paused) this.sound.pause(); } });
-    this.unwatch = watchTabAudio((on) => { this.focused = on; if (!on) { this.sound.volume = 0; if (!this.sound.paused) this.sound.pause(); } });
+    events.on("pauseChanged", ({ paused }) => { this.paused = paused; if (paused) this.silence(); });
+    events.on("indoorsChanged", ({ indoors }) => { this.indoors = indoors; if (indoors) this.silence(); });
+    this.unwatch = watchTabAudio((on) => { this.focused = on; if (!on) this.silence(); });
     // Bird: the same V of two wings the ambient birds use, flapped by scaling y.
     const bird = new Mesh("sky_bird", scene), vd = new VertexData();
     vd.positions = [0, 0, 0.2, 0, 0, -0.2, -0.6, 0.25, 0, 0.6, 0.25, 0]; vd.indices = [0, 1, 2, 0, 3, 1]; vd.normals = [];
@@ -85,6 +87,10 @@ export class SkyTraffic implements System {
     this.heliNode.scaling.setAll(K.heli.scale);
   }
 
+  private silence(): void { this.sound.volume = 0; if (!this.sound.paused) this.sound.pause(); }
+
+  private get audible(): boolean { return !this.paused && this.focused && !this.indoors; }
+
   update(dt: number): void {
     dt = Math.min(dt, 0.1);
     this.t += dt;
@@ -93,7 +99,7 @@ export class SkyTraffic implements System {
     // Scheduling: only count down in the right light, so a pass never starts into the dark.
     this.wait.birds -= day ? dt : 0; this.wait.heli -= bright ? dt : 0; this.wait.plane -= bright ? dt : 0;
     if (this.wait.birds <= 0 && day && this.flocks.length < MAX_FLOCKS) { this.spawnFlock(p); this.wait.birds = between(this.rng, K.birds.everySec); }
-    if (this.wait.heli <= 0 && bright && !this.heli) { this.heli = this.spawn(p, K.heli); this.wait.heli = between(this.rng, K.heli.everySec); this.heliNode.setEnabled(true); if (!this.paused && this.focused) void this.sound.play().catch(() => { /* needs a gesture first, try again next pass */ }); }
+    if (this.wait.heli <= 0 && bright && !this.heli) { this.heli = this.spawn(p, K.heli); this.wait.heli = between(this.rng, K.heli.everySec); this.heliNode.setEnabled(true); if (this.audible) void this.sound.play().catch(() => { /* needs a gesture first, try again next pass */ }); }
     if (this.wait.plane <= 0 && bright && !this.plane) { this.plane = this.spawn(p, K.plane); this.wait.plane = between(this.rng, K.plane.everySec); this.planeNode.setEnabled(true); }
     this.updateBirds(dt);
     this.updateHeli(dt, p);
@@ -127,7 +133,7 @@ export class SkyTraffic implements System {
 
   private updateHeli(dt: number, p: { x: number; z: number }): void {
     const h = this.heli;
-    if (!h) { this.sound.volume = 0; if (!this.sound.paused) this.sound.pause(); return; }
+    if (!h) { this.silence(); return; }
     h.s += h.speed * dt;
     if (h.s >= h.path.len) { this.heli = null; this.heliNode.setEnabled(false); return; }
     const pos = along(h.path, h.s);
@@ -135,7 +141,7 @@ export class SkyTraffic implements System {
     this.heliNode.rotation.set(0.12, headingYaw(h.path.dx, h.path.dz), 0); // nose slightly down
     this.rotor.rotation.y += K.heli.rotorSpin * dt; this.tailRotor.rotation.x += K.heli.rotorSpin * 1.6 * dt;
     const dist = Math.hypot(pos.x - p.x, h.alt - this.player().y, pos.z - p.z);
-    const active = !this.paused && this.focused;
+    const active = this.audible;
     this.sound.volume = active ? Math.min(1, earshot(dist, K.heli.audibleM[0], K.heli.audibleM[1]) * K.heli.soundGain * this.volume) : 0;
     if (active && this.sound.volume > 0 && this.sound.paused) void this.sound.play().catch(() => { /* wait for gesture */ });
     else if (!active && !this.sound.paused) this.sound.pause();

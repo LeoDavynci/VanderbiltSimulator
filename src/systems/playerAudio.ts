@@ -122,14 +122,16 @@ export class PlayerAudio implements System {
     this.mix = mix;
     events.on("settingsChanged", (s) => { this.volume = s.volume; this.mix = s.mix; this.setMaster(); });
     events.on("pauseChanged", ({ paused }) => { this.paused = paused; this.setMaster(); });
+    events.on("indoorsChanged", ({ indoors }) => { if (indoors) this.silenceOutdoor(); });
     this.unwatch = watchTabAudio((on) => { this.focused = on; this.setMaster(); });
     events.on("speech", (line) => this.babble(line));
     events.on("meteorApproach", ({ strength }) => this.meteorApproach(strength));
     events.on("meteorImpact", ({ strength }) => {
-      if (strength > 0) this.bop("boom", strength);
+      if (strength > 0 && !this.indoors()) this.bop("boom", strength);
     });
     events.on("bop", ({ slap }) => this.bop(slap ? "slap" : "punch"));
     events.on("ballHit", ({ x, z, hard }) => {
+      if (this.indoors()) return;
       const me = this.pos(), near = 1 - Math.hypot(x - me.x, z - me.z) / CONFIG.lawnGames.soundM;
       if (near > 0) this.bop("volley", near * (0.4 + 0.6 * hard));
     });
@@ -240,10 +242,18 @@ export class PlayerAudio implements System {
     if (dialogue && ctx.state === "running") dialogue.elapsed = () => ctx.currentTime - start;
   }
 
+  private silenceOutdoor(): void {
+    if (this.air && this.ctx) this.air.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+    if (this.meteorWind) {
+      this.meteorWind.src.stop();
+      this.meteorWind = null;
+    }
+  }
+
   private meteorApproach(strength: number): void {
     const ctx = this.ctx;
     if (!ctx) return;
-    if (strength <= 0) {
+    if (strength <= 0 || this.indoors()) {
       this.meteorWind?.src.stop();
       this.meteorWind = null;
       return;
@@ -292,7 +302,7 @@ export class PlayerAudio implements System {
   /** A car horn, or two sawtooth notes without the recording. Quieter the farther the horn is from you, above or below included. */
   private honk({ x, y, z }: GameEvents["honk"]): void {
     const ctx = this.ctx, H = K.honk, me = this.pos(), near = earGain(x - me.x, y - me.y, z - me.z, H.range, K.heightSlackM);
-    if (!ctx || this.paused || !this.focused || near <= 0 || this.play("honk", K.recorded.honk * near)) return;
+    if (!ctx || this.paused || !this.focused || this.indoors() || near <= 0 || this.play("honk", K.recorded.honk * near)) return;
     const t = ctx.currentTime, g = ctx.createGain(), lp = ctx.createBiquadFilter(), detune = 0.94 + Math.random() * 0.12;
     lp.type = "lowpass"; lp.frequency.value = 1800;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(H.gain * near, t + 0.02); g.gain.setValueAtTime(H.gain * near, t + H.sec - 0.06); g.gain.linearRampToValueAtTime(0, t + H.sec);
@@ -340,9 +350,10 @@ export class PlayerAudio implements System {
     } else if (!Number.isFinite(every)) this.stepT = 0.05;
     // Web shot.
     if (m.shots !== this.lastShots) { this.lastShots = m.shots; this.play("thwip", K.thwip.gain); }
-    // Wind rush while flying through the air, faster playback and louder with speed.
+    // Wind rush while flying through the air, faster playback and louder with speed. Silent indoors.
     if (this.air) {
-      this.air.gain.gain.setTargetAtTime(airGain(m.speed, !m.grounded || m.swinging, K.air.minSpeed, K.air.fullSpeed) * K.air.gain, t, 0.15);
+      const rush = this.indoors() ? 0 : airGain(m.speed, !m.grounded || m.swinging, K.air.minSpeed, K.air.fullSpeed) * K.air.gain;
+      this.air.gain.gain.setTargetAtTime(rush, t, 0.15);
       this.air.src.playbackRate.setTargetAtTime(0.9 + smooth(K.air.minSpeed, K.air.fullSpeed, m.speed) * 0.4, t, 0.3);
     }
     // Leaves: random rustles near trees, louder the closer the trunk.

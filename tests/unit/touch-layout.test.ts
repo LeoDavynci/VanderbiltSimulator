@@ -13,6 +13,9 @@ describe("touchLayout", () => {
     for (const c of [{ drone: true }, { heli: "pilot" as const }]) expect(labels(c)).toMatchObject({ jump: "ASCEND", down: "DESCEND" });
     expect(labels({ heli: "rider" })).toMatchObject({ use: "EXIT", jump: null, down: null });
   });
+  it("go-kart: leave and reset buttons", () => {
+    expect(touchLayout({ ...base, kart: true })).toMatchObject({ use: { label: "LEAVE", code: "KeyL" }, slide: { label: "RESET", code: "KeyK" } });
+  });
   it("swing mode turns ACT into WEB and DOWN into GLIDE on the glider key", () => {
     expect(labels({ swingMode: true })).toMatchObject({ act: "WEB", down: "GLIDE" });
     expect(touchLayout({ ...base, swingMode: true }).down!.code).toBe(base.fun.keys.glider);

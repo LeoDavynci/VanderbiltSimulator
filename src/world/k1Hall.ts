@@ -7,7 +7,7 @@ import { emptyMesh, tri, vert, type MeshData, type V } from "./buildingGeometry"
 import { addBox, addCylinder, addDome, seeded } from "./buildingParts";
 import { addWorldBeam } from "./interiorParts";
 import { addBarrierColliders, addBarriers, addKerbs, addSprings, clearOfTrack, frustum, K1_EDGE, tube, type Side } from "./k1Barriers";
-import { addLobby, paintPrints, PRINT_AT, screenPanel, sign, type LobbyMeshes, type PrintName } from "./k1Lobby";
+import { addLobby, buildGateDoor, paintPrints, PRINT_AT, screenPanel, sign, type LobbyMeshes, type PrintName } from "./k1Lobby";
 import type { LiveScreen } from "./liveScreen";
 import type { PlanInteriorBuild } from "./planInterior";
 
@@ -327,17 +327,19 @@ export interface K1Boards { live: LiveScreen["paint"]; top: LiveScreen["paint"] 
 
 export function buildK1Hall(boards: K1Boards): PlanInteriorBuild {
   const m: LobbyMeshes = { solid: emptyMesh(), detail: emptyMesh(), labels: emptyMesh(), walk: emptyMesh(), high: emptyMesh(), board: emptyMesh(), top: emptyMesh() };
+  const trackGuard = emptyMesh();
   addFloorAndDeck(m.solid); addWalls(m); addRoof(m); addGantry(m); addProps(m);
   addBarriers(m.detail); addSprings(m.detail); addKerbs(m.detail); addWarnings(m.labels);
-  addBarrierColliders(m.high);
+  addBarrierColliders(trackGuard);
   const seats = addLobby(m);
   screenPanel(m, -2, 4.05, HZ - 0.25, S, 4.6, false); // for the drivers, high on the north wall
-  for (const data of Object.values(m)) for (let i = 0; i < data.positions.length; i += 3) { data.positions[i]! += K1_HALL.x; data.positions[i + 2]! += K1_HALL.z; }
+  for (const data of [...Object.values(m), trackGuard]) for (let i = 0; i < data.positions.length; i += 3) { data.positions[i]! += K1_HALL.x; data.positions[i + 2]! += K1_HALL.z; }
 
   const door = k1World(K1_LOBBY.door), spawn = K1_LOBBY.spawn, L = K.lights;
   const exit: BuildingEntrance = { building: CONFIG.kartRace.buildingId, name: "Ride back to campus", x: door.x, y: K1_HALL.y, z: door.z, nx: 0, nz: 1, width: 2.4, height: 2.5 };
   return {
-    solid: m.solid, detail: m.detail, glow: emptyMesh(), glass: emptyMesh(), walk: m.walk, guardExtensions: m.high,
+    solid: m.solid, detail: m.detail, glow: emptyMesh(), glass: emptyMesh(), walk: m.walk, guardExtensions: m.high, trackGuard,
+    roomDoors: [buildGateDoor()],
     lights: L.x.flatMap((x) => L.z.map((z) => ({ ...k1World({ x, z }), y: K1_HALL.y + L.y, range: L.range, intensity: L.intensity }))),
     seats: seats.map((s) => ({ ...s, ...k1World(s) })),
     decals: { surfaceFinish: true, mesh: m.labels, size: K.sheet.size, paint: (g) => { paintPrints(g); paintFloor(g); } },

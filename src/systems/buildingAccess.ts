@@ -116,6 +116,8 @@ interface Lobby {
     angle: number;
     target: number;
   }>;
+  /** Track barrier collider kept solid while driving a kart, passable on foot for spectators. */
+  trackGuard?: Mesh;
   doors: LiftDoor[];
 }
 
@@ -276,6 +278,7 @@ export class BuildingAccess implements System {
     const pose = this.walker.pose;
     this.gallery?.update(pose,dt);
     if (this.room) {
+      if (this.room.trackGuard) this.room.trackGuard.checkCollisions = this.walker.kart !== null;
       this.lightFloor(this.room, pose.y);
       this.slideDoors(this.room, dt);
       const shutter = this.room.shutter;
@@ -553,6 +556,12 @@ export class BuildingAccess implements System {
       if (name === "GuardExtensions") collider.metadata = { cameraPassThrough: true };
       meshes.push(collider);
     }
+    const trackGuard = built.trackGuard && buildMesh(source.name + "TrackGuard", built.trackGuard, this.material, this.scene, y, this.walker.kart !== null) || undefined;
+    if (trackGuard) {
+      trackGuard.isVisible = false;
+      trackGuard.metadata = { cameraPassThrough: true };
+      meshes.push(trackGuard);
+    }
 
     const hinged = (built.roomDoors ?? []).map((door) => ({
       door, angle: 0, target: 0,
@@ -616,7 +625,7 @@ export class BuildingAccess implements System {
     const arrival = built.spawn(door);
     const outsideDoors = this.entrances.filter((e) => e.building === door.building && allowsEntrance(source, e));
     const seats = parts.flatMap((part) => (part.seats ?? []).map((seat) => ({ ...seat, y: seat.y + y })));
-    this.room = { hinged, shutter, seats, meshes, lights, doors, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
+    this.room = { hinged, shutter, seats, meshes, lights, doors, trackGuard, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
     this.walker.setIndoors(true);
     this.events.emit("indoorsChanged", { indoors: true, room: source.networkRoom });
     this.walker.placeAt(arrival.x, arrival.y, arrival.z, arrival.yaw);
