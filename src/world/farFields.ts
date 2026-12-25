@@ -5,20 +5,24 @@ import type { Massing } from "../../shared/buildingSpecs";
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import type { HeightAt } from "./buildingBase";
-import { signedArea, type MeshData } from "./buildingGeometry";
+import type { MeshData } from "./buildingGeometry";
 import { addGroundPavement } from "./buildingPaving";
-import { isLaid, laidStyle, onGround } from "./fittedPaving";
+import { isBase, isLaid, laidStyle, onGround } from "./fittedPaving";
 
 type Plain = { positions: Float32Array; normals: Float32Array; colors: Float32Array; indices: Uint32Array };
 
 export function addFarFields(mesh: MeshData, mass: Massing, groundAt: HeightAt): void {
-  const { minArea, lift } = CONFIG.massing.farFields;
-  const add = (points: readonly [number, number][], rgba: readonly number[], least = 0): void => {
+  const { lift } = CONFIG.massing.farFields;
+  const add = (points: readonly [number, number][], rgba: readonly number[]): void => {
     const ring = points.map(([u, w]) => gridPoint(mass.grid, u, w));
-    if (Math.abs(signedArea(ring)) >= least) addGroundPavement(mesh, ring, lift, rgba, groundAt);
+    addGroundPavement(mesh, ring, lift, rgba, groundAt);
   };
-  for (const paint of mass.groundPaint ?? []) if (paint.layer === 0) add(paint.points, CONFIG.massing.tones[paint.tone], minArea);
-  for (const p of mass.pavements ?? []) if (onGround(p) && isLaid(p)) add(p.points, laidStyle(p).color); // the ground layer leaves these spots empty
+  for (const paint of mass.groundPaint ?? []) if (isBase(paint)) add(paint.points, CONFIG.massing.tones[paint.tone]);
+  for (const p of mass.pavements ?? []) { // the ground layer leaves these spots empty
+    if (p.y !== undefined || p.foundation) continue;
+    if (isLaid(p)) add(p.points, laidStyle(p).color);
+    else if (!onGround(p)) add(p.points, CONFIG.massing.tones[p.tone as keyof typeof CONFIG.massing.tones]);
+  }
 }
 
 /** Two plain meshes as one. */

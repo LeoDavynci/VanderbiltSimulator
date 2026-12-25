@@ -41,7 +41,7 @@ export function engineBlend(hz: number, from: number, to: number): { idle: numbe
   return { idle: Math.cos(a), rev: Math.sin(a) };
 }
 
-export interface SurfacePath { brick?: true; pavers?: true; aggregate?: true; kind: string; width: number; points: readonly (readonly [number, number])[]; area?: boolean }
+export interface SurfacePath { brick?: true; pavers?: true; aggregate?: true; kind: string; width: number; points: readonly (readonly [number, number])[]; holes?: readonly (readonly (readonly [number, number])[])[]; area?: boolean }
 export type Surface = "grass" | "concrete" | "brick" | "gravel" | "wood" | "tile" | "carpet" | "metal" | "leaves" | "snow";
 
 /** A planting bed from ground.json: its outline, then any holes in it. */
@@ -97,7 +97,7 @@ export class SurfaceMap {
     let found: Surface = "grass";
     for (const it of this.items) {
       if (x < it.minX || x > it.maxX || z < it.minZ || z > it.maxZ) continue;
-      if (it.p.area ? inPolygon(x, z, it.p.points) : it.p.points.some((a, i) => i > 0 && segDist(x, z, it.p.points[i - 1]!, a) <= it.half)) {
+      if (it.p.area ? inPolygon(x, z, it.p.points) && !it.p.holes?.some((h) => inPolygon(x, z, h)) : it.p.points.some((a, i) => i > 0 && segDist(x, z, it.p.points[i - 1]!, a) <= it.half)) {
         if (it.made !== "concrete") return it.made; // laid over the plain paving it crosses
         found = it.made;
       }

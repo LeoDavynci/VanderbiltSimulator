@@ -17,6 +17,7 @@ data/*
 !/public/world/building-specs.json
 !/public/world/lidar-massing.json
 !/public/world/paths.json
+!/public/world/walks.json
 !/public/world/map-context.json
 !/public/world/roads.json
 !/public/world/terrain.json

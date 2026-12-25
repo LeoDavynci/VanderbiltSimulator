@@ -37,8 +37,8 @@ describe("fitted paving in the ground layer", () => {
     expect(inlay.get(`${FITTED}sidewalk`)).toBeCloseTo(384, 0);
   });
 
-  it("leaves raised decks and planted garden ground to the building", () => {
-    expect(fittedPaving([spec({ pavements: [{ ...plaza, y: 1 }, { ...plaza, y: 1, foundation: true }, { ...plaza, tone: "planterSoil" }] })])).toEqual([]);
+  it("leaves raised decks to the building and clears the ground under its garden beds", () => {
+    expect(fittedPaving([spec({ pavements: [{ ...plaza, y: 1 }, { ...plaza, y: 1, foundation: true }, { ...plaza, tone: "planterSoil" }] })]).map((p) => p.kind)).toEqual([LAID]);
   });
 
   it("has a color for every surface the campus ships", () => {

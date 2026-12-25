@@ -79,6 +79,10 @@ All of it is private reference in `data/reference/`. Nothing is copied into the 
 Code: `src/world/fittedPaving.ts`, `tools/build/restOnPaving.ts`. Still open: the hand check in step 5, cutting walks under raised
 decks (step 3), and the perf check on the laptop.
 
+Ground with its own surface keeps it. From the top: brick and painted ground a building lays, streets and the asphalt drives listed in
+`CONFIG.paths.asphaltDrives` (the Vanderbilt Clinic loop and five more, read off the 2026 aerial), a building's plain paving, then the
+public walks. So the brick walk at Medical Center North is no longer cut by the mapped sidewalk.
+
 Fixes most of the visible problems on the whole campus at once, before any hand work.
 
 1. Send every building pavement and walk that lies on the ground into `indexSurfaces` as a surface. `rowApproaches` in
@@ -96,17 +100,21 @@ the player can still walk every changed plaza, and draw calls stay under 500 on 
 
 ## Phase 1b: real walk shapes and beds from the GIS file
 
-1. Widen each mapped walk to the paving round it: the ground within a few meters of its center line that is not lawn, planting or
-   building. Where the file has no outlines (off campus), keep the mapped width.
-2. Export the ivy and ground cover outlines in `build:ground` as planted beds.
+1. Done 2026-12-25: `npm run build:walks` writes `public/world/walks.json`, the paving between the lawns, beds and walls round each mapped
+   walk, and follows footpaths the map leaves out. 1,010 of 1,366 walks are drawn from it. Along streets, across wide plazas, off
+   campus and where the file shows none, the mapped strip stays. Walks fitted by hand (Greek Row, Commons, Warren) are untouched.
+   Run it again after a change to `paths.json` or to a building's paving, then `npx tsx tools/build/settle.ts` for the trees.
+2. Open: export the ivy and ground cover outlines in `build:ground` as planted beds.
 3. The file is mostly from 2019 to 2024, so check each area against the 2026 aerial in phase 3.
+4. Open: people still walk the mapped lines. 0.7% of their length is more than 1.5 m off the paving.
 
 Accept when: walk edges in five squares are within 0.5 m of the aerial, and the frame rate holds with the extra planting.
 
 ## Phase 2: a checker that finds every spot
 
-`npm run audit:ground`, from the prototype in `data/reference/ground/audit-prototype.ts` (it runs in 2 seconds, no browser).
-It writes a list with coordinates, and one map picture with a dot per problem. Rules:
+Started: `npm run audit:ground` (`tools/validate/groundAudit.ts`, no browser) lists every place where a building draws just above a public
+walk or road, with coordinates. On 2026-12-25 it finds 110 places, 1,397 m2, mostly raised landings and ramps. Still to add: the map
+picture, and these rules:
 
 - the checks in the table above;
 - a building door with no walk leading to it;

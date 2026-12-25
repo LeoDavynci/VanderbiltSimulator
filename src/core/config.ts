@@ -547,7 +547,7 @@ export const CONFIG = {
     // opt-in ground paint (Recreation Center fields): lift of layer 0 above the terrain and the step per layer, meters. Above the
     // far terrain LOD error, under the plaza lift.
     groundPaint: { lift: 0.08, step: 0.03 },
-    farFields: { minArea: 90, lift: 0.3 }, // painted grounds kept in the distant shells (src/world/farFields.ts): smallest area in square meters, lift in meters
+    farFields: { lift: 0.3 }, // painted grounds kept in the distant shells (src/world/farFields.ts): lift in meters
     // opt-in Garland rock garden (Massing.pavingCourses in src/world/gardenPaving.ts, Massing.gardenWalls in src/world/gardenWall.ts).
     // Meters and vertex colours, read by eye from the walking video.
     garden: {
@@ -741,7 +741,7 @@ export const CONFIG = {
     [58.7,202.12,-70.04],[58.7,201.75,-86.67],[58.7,175.86,-80.15],[58.7,196.4,-55.46],
     [96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -113, 81.6], [58.8, -96, 107.3],
     [4.3, -429.8, -10]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
-    spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [150, 380], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
+    spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, maxShift: 5, height: 4.2, lodFar: [150, 380], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
     globeHeight: 0.93, local: { range: 30, intensity: 1.5, mapSize: 1024, color: [1, 0.72, 0.40] as const },
     // Garland rock garden: dark bronze fluted posts with an eight-sided lantern, in place of the globe posts inside `clear`
     // (building grid). Meters, read off the user's walking video. The last one, by the Divinity School corner, is estimated.
@@ -1024,7 +1024,7 @@ export const CONFIG = {
   streetProps: {
     seed: 4417, hedgeSpacing: 4.5, hedgeGap: 0.9, hedgeKeep: 0.4, hedgeReach: 7, flowerKeep: 0.05, flowerReach: 3.5,
     lewisApproach: { x: -277.6, z: -856.4, clearRadius: 3 },
-    binSpacing: 70, rackSpacing: 110, bollardSpacing: 5, sideGap: 0.7, pathMargin: 0.4, maxInstances: 3000,
+    binSpacing: 70, rackSpacing: 110, bollardSpacing: 5, sideGap: 0.7, maxShift: 5, pathMargin: 0.4, maxInstances: 3000,
     lodFar: [70, 150] as readonly number[], bushFar: [45, 150] as readonly number[], // bushes drop their leaf cards sooner than racks and bins drop detail
     hedgeSize: [1.8, 0.8, 0.9] as const, flowerSize: [1.1, 0.25, 0.7] as const,
     binSize: [0.5, 0.9, 0.5] as const, bollardSize: [0.16, 0.85, 0.16] as const, rackSize: [0.8, 0.8, 0.8] as const,
@@ -2926,6 +2926,8 @@ export const CONFIG = {
     drapeMargin: 0.004, // paving triangles the ground would come within this (m) of poking through are cut to follow it (src/world/drape.ts)
     maxSegment: 2, // path segments are split to this length (m) so the ribbon follows the terrain grid
     curbWidth: 0.25,
+    streetWidth: 6, // a road this wide (m) keeps its asphalt where a building's fitted paving reaches over it
+    asphaltDrives: ["way/776395716", "way/750465747", "way/1329167389", "way/467275322", "way/1474078465", "way/199423147"] as readonly string[], // narrower drives that do too, read off the 2026 aerial: clinic loop, Wesley Place, Featheringill, Baker, Stevenson
     maxMitre: 3, // mitre length cap as a multiple of half width, then the join is bevelled
     colors: {
       concrete: [0.80, 0.75, 0.67], joint: [0.57, 0.53, 0.47],

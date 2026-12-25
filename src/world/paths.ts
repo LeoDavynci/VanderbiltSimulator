@@ -9,7 +9,8 @@ import { pathGeometry, type Item, type PathGeometry } from "./pathGeometry";
 import type { SpecJson } from "./buildings";
 import { inGreekRow } from "../props/greekRow";
 import type { Terrain } from "./terrain";
-import { fittedPaving } from "./fittedPaving";
+import { fittedPaving, isStreet } from "./fittedPaving";
+import { NO_WALKS, outlines, strips, type Walks } from "./walkShapes";
 import { indexSurfaces, surfaceClearance } from "./surfaceLayout";
 import { roadTest } from "../props/roadSurface";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
@@ -218,7 +219,7 @@ function indexByChunk(data: PathJson[]): Map<string, Item[]> {
   for (const p of data) {
     if (!p.area && p.kind !== "lawn" && p.kind !== "plaza") for (const s of clipPolylineToChunks(p.points, CHUNK_SIZE)) {
       const { lanes, center, major, plain } = p;
-      put(s.cx, s.cz, { kind: p.kind, width: p.width, points: s.points, ...(lanes && { lanes }), ...(center && { center }), ...(major && { major }), ...(plain && { plain }) });
+      put(s.cx, s.cz, { kind: p.kind, width: p.width, points: s.points, ...(lanes && { lanes }), ...(center && { center }), ...(major && { major }), ...(plain && { plain }), ...(isStreet(p) && { street: true as const }) });
     }
   }
   return map;
@@ -227,6 +228,7 @@ function indexByChunk(data: PathJson[]): Map<string, Item[]> {
 export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpecs?: Promise<Map<string, SpecJson>>):
   Promise<(ChunkLayer & { grassClearance: HeightAt }) | null> {
   let fitted: PathJson[];
+  const walks = await worldJson<Walks>("walks.json").catch(() => NO_WALKS); // without it every walk is a plain strip
   let byChunk: Map<string, Item[]>;
   let roads: PathJson[];
   const stops = new Map<string, StopMark[]>(), unpainted = new Map<string, [number, number][]>();
@@ -259,9 +261,10 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   }
   const grassReach = CONFIG.grass.pavingSearchRadius;
   // Keep routing and crosswalk detection on the original centerlines.
-  const surfaces = fitted.map(p => p.kind === "sidewalk" && !p.pavers && !p.brick && !p.aggregate &&
+  const surfaces = strips(fitted, walks).map(p => p.kind === "sidewalk" && !p.pavers && !p.brick && !p.aggregate &&
     (p.id in COURT_WALKS || p.id.startsWith("park/promenade") || p.id.startsWith("court/pad") || p.id === "way/764482822" || p.points.some(([x,z]) => inGreekRow(x,z)))
     ? { ...p, kind: "concrete" } : p);
+  surfaces.push(...outlines(walks));
   if (sharedSpecs) surfaces.push(...fittedPaving((await sharedSpecs).values()));
   const ground = indexSurfaces(surfaces, beds, grassReach);
   // Distant terrain in these chunks must use the same triangles as the pavement.

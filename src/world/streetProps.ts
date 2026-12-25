@@ -59,6 +59,7 @@ import { pointInRing } from "./buildingParts";
 import { buildingBase } from "./buildingBase";
 import { terrainSurfaceAt } from "./buildingFacadeGrade";
 import { fittedTerracePaths, type PathJson } from "./paths";
+import { besideWalks, NO_WALKS, walkTest, type Walks } from "./walkShapes";
 import { bedPlants, type GroundArea } from "./groundCover";
 import { createFoliageMaterial } from "./foliageMaterial";
 import { leafMaps, leafMaterial } from "./hyperLeaves";
@@ -181,7 +182,11 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   } catch {
     return null; // optional data, no street props without it
   }
-  const raw = placeStreetProps(buildings.map((b) => b.footprint), paths.flatMap(fittedTerracePaths), S);
+  const walks = await worldJson<Walks>("walks.json").catch(() => NO_WALKS), onOutline = walkTest(walks);
+  const open = makeGroundTest(buildings.map((b) => b.footprint), paths.flatMap(fittedTerracePaths), S.pathMargin);
+  const placed = placeStreetProps(buildings.map((b) => b.footprint), paths.flatMap(fittedTerracePaths), S);
+  const offWalk = <T extends PropPoint>(list: readonly T[], r: number) => besideWalks(list, onOutline, open.free, r, S.maxShift);
+  const raw = { ...placed, bins: offWalk(placed.bins, CONFIG.colliders.binR), racks: offWalk(placed.racks, CONFIG.colliders.rackR), hedges: offWalk(placed.hedges, S.pathMargin), flowers: offWalk(placed.flowers, S.pathMargin) };
   const rand = CAMPUS_FITS_CORE["way/1465205768"];
   const sarratt = CAMPUS_FITS_CORE["way/1465205624"]; // same grid as Rand
   const deck = rand?.slabs?.filter((slab) => slab.facadeGrade) ?? [];
@@ -226,8 +231,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   let ground: GroundArea[] = [];
   try { ground = await worldJson("ground.json"); } catch { /* optional, beds then stay bare */ }
   const B = CONFIG.ground.cover.shrubs;
-  const open = makeGroundTest(buildings.map((b) => b.footprint), paths.flatMap(fittedTerracePaths), S.pathMargin);
-  const shrubs: Item[] = keep(bedPlants(ground, B.spacing, B.seed)).filter(ambient).filter((p) => open.free(p.x, p.z)).map((p) => {
+  const shrubs: Item[] = keep(bedPlants(ground, B.spacing, B.seed)).filter(ambient).filter((p) => open.free(p.x, p.z) && !onOutline(p.x, p.z, S.pathMargin)).map((p) => {
     const q = (p.t * 7.31) % 1; // second draw, so size and color vary independently of the kind
     return { p, size: vary(p.t > 1 - B.leafyFrac ? B.leafy : B.size, q), color: pick(LEAF, q) }; // the same greens as the trees
   });

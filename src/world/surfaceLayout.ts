@@ -2,7 +2,7 @@ import ClipperLib from "clipper-lib";
 import { CHUNK_SIZE } from "../../shared/world";
 import { CONFIG } from "../core/config";
 import { chunkKey } from "./chunkStreamer";
-import { FITTED, LAID } from "./fittedPaving";
+import { FITTED, isStreet, LAID, STREET } from "./fittedPaving";
 import { signedArea } from "./buildingGeometry";
 import { inArea, type GroundArea } from "./groundCover";
 import { buildSegIndex, clearance } from "../props/streetProps";
@@ -39,9 +39,9 @@ function panelJoints(walk: RoadRef, walks: RoadRef[]) {
   return joints;
 }
 
-const priority = ["road", "steps", "pavers", "brick", "aggregate", "concrete", "sidewalk", "plaza", "water", "rock", "gravel", "sand", "mulch", "dirt", "turf"];
+const priority = ["road", "steps", "pavers", "brick", "aggregate", "concrete", "walk", "sidewalk", "plaza", "water", "rock", "gravel", "sand", "mulch", "dirt", "turf"];
 
-export function indexSurfaces(paths: readonly { kind: string; points: Pt[]; holes?: Pt[][]; width: number; area?: boolean; brick?: boolean; pavers?: boolean; aggregate?: boolean }[], ground: GroundArea[], padding = layoutPad) {
+export function indexSurfaces(paths: readonly { id?: string; kind: string; points: Pt[]; holes?: Pt[][]; width: number; area?: boolean; brick?: boolean; pavers?: boolean; aggregate?: boolean }[], ground: GroundArea[], padding = layoutPad) {
   const pad = Math.max(padding, layoutPad);
   const chunks = new Map<string, Surface[]>();
   const walks = paths.filter(p => p.kind === "concrete" && !p.area);
@@ -58,7 +58,7 @@ export function indexSurfaces(paths: readonly { kind: string; points: Pt[]; hole
   }
   for (const p of paths) {
     if (p.kind === "lawn") continue; // The terrain already supplies the lawn.
-    const kind = p.pavers ? "pavers" : p.brick ? "brick" : p.aggregate ? "aggregate" : p.kind;
+    const kind = p.pavers ? "pavers" : p.brick ? "brick" : p.aggregate ? "aggregate" : isStreet(p) ? STREET : p.kind;
     if (p.area) put({ kind, rings: p.holes ? [p.points, ...p.holes] : [p.points] });
     else {
       const r = bufferPolyline(p.points, p.width, CONFIG.paths.maxMitre);
@@ -239,18 +239,20 @@ export function surfaceLayout(areas: Surface[], cx: number, cz: number) {
     for (const bounds of tiles) {
       const tree = clipTree(paths, bounds, ClipType.ctIntersection);
       for (const p of JS.PolyTreeToExPolygons(tree)) {
-        result.push({ kind, rings: [p.outer, ...p.holes].map(r => r.map(({X,Y}): Pt => [X/scale,Y/scale])) });
+        result.push({ kind: kind === "walk" ? "sidewalk" : kind, rings: [p.outer, ...p.holes].map(r => r.map(({X,Y}): Pt => [X/scale,Y/scale])) });
       }
     }
   }
-  // Fitted paving comes first, so the mapped walks and streets stop at its edge. Where two fits overlap, the smaller one is the inlay.
-  const rank = (a: Surface): number => a.kind === LAID ? -2 : a.kind === FITTED + "plaza" ? -1 : Math.abs(signedArea(a.rings[0]!));
+  // Brick a building lays, then streets, then its other paving, so the mapped walks and drives stop at its edge. Where two fits overlap, the
+  // smaller one is the inlay.
+  const rank = (a: Surface): number => a.kind === LAID ? -3 : a.kind === STREET ? -2 : a.kind === FITTED + "plaza" ? -1 : Math.abs(signedArea(a.rings[0]!));
   const plazas = new Map<string, ClipperLib.Paths>();
-  for (const a of areas.filter(a => a.kind === LAID || a.kind.startsWith(FITTED)).sort((a, b) => rank(a) - rank(b))) {
+  for (const a of areas.filter(a => a.kind === LAID || a.kind === STREET || a.kind.startsWith(FITTED)).sort((a, b) => rank(a) - rank(b))) {
     const inside = clipPaths(a.rings.map((r, i) => ring(r, i > 0)), padded, ClipType.ctIntersection);
     const visible = clipPaths(inside, occupied, ClipType.ctDifference);
     if (!visible.length) continue;
-    if (a.kind !== LAID) plazas.set(a.kind, [...plazas.get(a.kind) ?? [], ...visible]);
+    const kind = a.kind === STREET ? "road" : a.kind;
+    if (kind !== LAID) plazas.set(kind, [...plazas.get(kind) ?? [], ...visible]);
     occupied.push(...visible);
   }
   for (const [kind, visible] of plazas) {
@@ -282,7 +284,7 @@ export function surfaceLayout(areas: Surface[], cx: number, cz: number) {
       emit(kind, clipPaths(visible, cuts, ClipType.ctDifference));
     } else emit(kind, visible);
     occupied.push(...visible);
-    boundaries.set(kind, visible.map(outlineOf));
+    boundaries.set(kind, [...boundaries.get(kind) ?? [], ...visible.map(outlineOf)]);
   }
   // Expand the combined outline so internal joins and chunk cuts never get grass.
   const outline = clipPaths(occupied, [], ClipType.ctUnion);
