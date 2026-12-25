@@ -70,6 +70,7 @@ describe("uniform campus brick", () => {
       "brick_garage_tan",
       "brick_nphc_buff",
       "brick_ingram_buff",
+      "sportsplex_brick",
       "concrete",
       "limestone",
       "stone_garland",

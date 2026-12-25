@@ -349,10 +349,10 @@ export const CONFIG = {
       shutter_plant: { base: [0.31, 0.345, 0.31], line: [0.19, 0.215, 0.195] },
       louvre_plant: { base: [0.52, 0.59, 0.66], line: [0.3, 0.37, 0.44] },
       screen_plant_brick: { base: [0.66, 0.36, 0.28], line: [0.44, 0.22, 0.17] },
-      // opt-in Centennial Sportsplex (red-brown brick lower wall, slate-blue metal upper, pale sage barrel hall)
-      sportsplex_brick: { base: [0.60, 0.27, 0.21], line: [0.49, 0.22, 0.17] },
-      sportsplex_metal: { base: [0.44, 0.56, 0.64], line: [0.34, 0.45, 0.53] },
-      sportsplex_sage: { base: [0.72, 0.77, 0.75], line: [0.60, 0.65, 0.63] },
+      // opt-in Centennial Sportsplex (red brick, teal ribbed halls, silver louvre boxes lined by facadeStyles.plantWalls)
+      sportsplex_brick: { base: [0.84, 0.28, 0.18], line: [0.69, 0.23, 0.15] },
+      sportsplex_metal: { base: [0.61, 0.81, 0.84], line: [0.45, 0.62, 0.65] },
+      sportsplex_louvre: { base: [0.86, 0.88, 0.91], line: [0.52, 0.53, 0.58] },
       brick_zerfoss: { base: [0.71, 0.35, 0.27], line: [0.76, 0.66, 0.57] }, // opt-in Zerfoss Health Center red brick with light mortar (Street View N, Jan 2021)
       trim: { white: [0.93, 0.92, 0.88], stone: [0.8, 0.74, 0.62], glass: [0.22, 0.24, 0.27], cream: [0.9, 0.85, 0.75] }, // cream: opt-in Benson window surrounds
       glassDay: [0.35, 0.48, 0.6], glassIngram: [0.7, 0.8, 0.84], glassOwen: [0.36, 0.52, 0.52], glassCollege: [0.3, 0.37, 0.42], glassDivinity: [0.27, 0.333, 0.378], glassPale: [0.68, 0.66, 0.56], glassLaw: [0.52, 0.62, 0.68], glassStadium: [0.22, 0.31, 0.39], glassMcGugin: [0.56, 0.64, 0.72], glassBenson: [0.3, 0.12, 0.1], glassMcn: [0.55, 0.85, 0.87], glassCat: [0.25, 0.44, 0.66], glassDark: [0.14, 0.17, 0.22], // glassMcn = opt-in Medical Center North tower, pale green; glassCat = reflective sky-blue curtain glass; glassDark = dark architectural glazing
@@ -550,7 +550,8 @@ export const CONFIG = {
       homewoodBrick: [0.72, 0.41, 0.31, 1] as const, homewoodCream: [0.90, 0.87, 0.81, 1] as const, homewoodRoof: [0.91, 0.90, 0.88, 1] as const, homewoodCanopy: [0.7, 0.6, 0.5, 1] as const, homewoodTrim: [0.76, 0.7, 0.61, 1] as const, homewoodCourt: [0.66, 0.45, 0.39, 1] as const, homewoodWalk: [0.7, 0.62, 0.52, 1] as const, homewoodLime: [0.78, 0.95, 0.1, 1] as const,
       adeliciaStone: [0.78, 0.73, 0.65, 1] as const, adeliciaTan: [0.68, 0.59, 0.47, 1] as const, adeliciaDeck: [0.80, 0.77, 0.71, 1] as const, adeliciaBronze: [0.24, 0.24, 0.26, 1] as const, adeliciaGlass: [0.42, 0.62, 0.62, 1] as const, adeliciaRoof: [0.78, 0.79, 0.80, 1] as const, adeliciaRoofDark: [0.46, 0.48, 0.50, 1] as const,
       plantMaroon: [0.47, 0.34, 0.35, 1] as const, plantPink: [0.84, 0.785, 0.77, 1] as const, plantRust: [0.72, 0.48, 0.335, 1] as const, // opt-in Power House, plant and Bryan Building roofs, switchyard gravel
-      sportsplexBrick: [0.60, 0.27, 0.21, 1] as const, sportsplexBlue: [0.44, 0.56, 0.64, 1] as const, sportsplexSage: [0.72, 0.77, 0.75, 1] as const, sportsplexRoof: [0.88, 0.89, 0.87, 1] as const, sportsplexSkylight: [0.68, 0.64, 0.56, 1] as const },
+      sportsplexAsphalt: [0.64, 0.63, 0.60, 1] as const, sportsplexGrass: [0.51, 0.69, 0.35, 1] as const, sportsplexGravel: [0.58, 0.38, 0.27, 1] as const, sportsplexCream: [0.93, 0.90, 0.83, 1] as const, sportsplexTeal: [0.66, 0.84, 0.88, 1] as const, sportsplexJoint: [0.50, 0.16, 0.11, 1] as const, sportsplexRed: [0.76, 0.17, 0.20, 1] as const, sportsplexGlass: [0.17, 0.26, 0.35, 1] as const,
+      sportsplexBrick: [0.84, 0.28, 0.18, 1] as const, sportsplexBlue: [0.44, 0.56, 0.64, 1] as const, sportsplexSage: [0.72, 0.77, 0.75, 1] as const, sportsplexRoof: [0.88, 0.89, 0.87, 1] as const, sportsplexSkylight: [0.80, 0.77, 0.71, 1] as const },
     // opt-in ground paint (Recreation Center fields): lift of layer 0 above the terrain and the step per layer, meters. Above the
     // far terrain LOD error, under the plaza lift.
     groundPaint: { lift: 0.08, step: 0.03 },
@@ -1311,6 +1312,8 @@ export const CONFIG = {
       { grid: 6.1, u: [-1012.5, -1008.5], w: [-488, -484.5] },
       // Homewood Suites: the lidar read the walls as rows of 19 m trees. The street and court trees are planted below from the 2026 aerial.
       { grid: 58, u: [-389.5, -299], w: [-233.5, -154.5] },
+      // Centennial Sportsplex: the lidar read a flagpole, the gable of the south-east hall and the boxes on the south wall as trees.
+      { grid: 76.9, u: [-490, -488], w: [-354.4, -352.2] }, { grid: 76.9, u: [-475, -472.6], w: [-331.5, -317.5] }, { grid: 76.9, u: [-556, -550.6], w: [-297, -291] }, { grid: 76.9, u: [-527, -524.6], w: [-293.4, -291] },
       { grid: 6.1, u: [-936, -906], w: [-602, -588.4] }, // nothing in front of the track jumbotron
       { grid: 6.1, u: [-988, -972], w: [-572, -556] }, // the lidar read the throwing cage's net as a tree
       // Stevenson: the walk between Chemistry and Mathematics and on past the round building stays open (IMG_5732, IMG_5734).
@@ -1450,6 +1453,9 @@ export const CONFIG = {
       [5.5, -355.7, 164.4, 8.7, 1.9, "Ilex"], [5.5, -355.9, 171.6, 8, 1.75, "Ilex"],
       [5.5, -374.9, 173.1, 11, 1.6, "Quercus"], [5.5, -374.9, 168.25, 15, 2, "Cornus"], [5.5, -372.1, 163.5, 16, 2.1, "Cornus"],
       [5.5, -372.6, 160.9, 12, 1.7, "Cornus"],
+      // Centennial Sportsplex: hollies and small trees along the brick front (Street View N, 2026 aerial).
+      [76.9, -527.6, -356.6, 6.4, 2.1, "Ilex"], [76.9, -531.4, -356.6, 6.8, 2.2, "Ilex"], [76.9, -535.2, -356.7, 6.2, 2, "Ilex"], [76.9, -547.6, -356.4, 5.4, 2], [76.9, -560.4, -356.4, 5.2, 2],
+      [76.9, -576.2, -356.5, 5.8, 1.9, "Ilex"], [76.9, -580, -356.4, 6.2, 2, "Ilex"], [76.9, -583.8, -356.4, 6.2, 2, "Ilex"], [76.9, -589, -355, 5.6, 1.9, "Ilex"], [76.9, -511.5, -361, 4.2, 1],
       // Low evergreens in the same bed, by the last bench and the handrail.
       [5.5, -370.5, 169.2, 1.1, 0.75, "Ilex"], [5.5, -365.9, 158.5, 1.2, 0.35, "Ilex"], [5.5, -373.6, 165.4, 0.9, 0.6, "Ilex"],
       // The dawn redwoods in the chapel lawn, rust colored in autumn (photo from the walk, 2026-12). RustRedwood keeps them rust all year.
@@ -1768,6 +1774,7 @@ export const CONFIG = {
       board_plant_fence: { count: 24, width: 0.16, across: false }, panel_plant: { count: 3, width: 0.03, across: true },
       shutter_plant: { count: 26, width: 0.35, across: true }, louvre_plant: { count: 8, width: 0.42, across: true },
       screen_plant_brick: { count: 20, width: 0.45, across: true, dots: 14 },
+      sportsplex_louvre: { count: 9, width: 0.4, across: true },
     },
     schulmanSeams: 6, // opt-in Ben Schulman Center standing seams per bay cell (0.6 m apart in the 3.6 m cell), Street View W and S
     olinJoint: 0.012, // opt-in Olin Hall precast panel joints, width as a fraction of a bay cell
