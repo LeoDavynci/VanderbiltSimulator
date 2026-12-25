@@ -1,6 +1,7 @@
 import { inWarrenCourt } from "../../shared/warrenCourtFit";
 import { toGrid } from "../../shared/grid";
 import { onKsigSteps } from "../../shared/offcampus/kappa-sigma";
+import { onPhotoLawn } from "../../shared/offcampus/photoLawns";
 import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
 import type { Circle, Colliders } from "../props/colliders";
 import type { Scene, TransformNode } from "@babylonjs/core";
@@ -231,7 +232,7 @@ export class Crowd implements System {
           .filter(({ x, z }) => {
             // Keep generated benches clear of the ZTA stair rails and front walk.
             const [u, w] = toGrid(59.5, x, z);
-            return !inWarrenCourt(x, z) && !blocksBench(x, z) && !onCommonsPaving(x, z) && !onKsigSteps(x, z) && !(Math.abs(u + 389.2) < 2.2 && w > 10 && w < 21);
+            return !inWarrenCourt(x, z) && !blocksBench(x, z) && !onCommonsPaving(x, z) && !onKsigSteps(x, z) && !onPhotoLawn(x, z) && !(Math.abs(u + 389.2) < 2.2 && w > 10 && w < 21);
           })
       : [];
     this.seatOk = new Array<boolean | undefined>(this.seats.length).fill(undefined);

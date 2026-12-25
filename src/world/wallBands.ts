@@ -33,6 +33,7 @@ export function addWallBands(roofs: MeshData, grid: number, bands: readonly Wall
       band.y.forEach((y, row) => {
         for (const [a, b] of runs) {
           const top = y + band.h, m = B.mullion / 2, r = B.rail / 2;
+          if (band.surround) { const t = band.surround; pane(detail, a - t.side, b + t.side, y - t.sill, top + t.head, B.proud * 0.7, CONFIG.massing.tones[t.tone]); }
           pane(detail, a, b, y, top, B.proud, B.back);
           const lights = Math.max(1, Math.round((b - a) / band.pitch));
           if (Array.isArray(tint)) {

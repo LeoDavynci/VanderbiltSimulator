@@ -8,35 +8,35 @@ Excluded after demolition: Community Partnership House, University Club of Nashv
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 184 |
+| Existing landmark massing | 201 |
 | Individually reviewed LiDAR drafts | 46 |
-| Automatic LiDAR fit | 664 |
-| OSM footprint fallback | 381 |
+| Automatic LiDAR fit | 648 |
+| OSM footprint fallback | 380 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
 | Family | Count |
 |---|---|
 | F1 | 25 |
-| F10 | 78 |
-| F11 | 11 |
-| F2 | 39 |
+| F10 | 77 |
+| F11 | 10 |
+| F2 | 35 |
 | F3 | 97 |
 | F4 | 5 |
-| F5 | 3 |
+| F5 | 10 |
 | F6 | 38 |
-| F7 | 789 |
+| F7 | 786 |
 | F8 | 18 |
-| F9 | 172 |
+| F9 | 174 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 220 |
-| name | 174 |
-| type | 76 |
-| zone | 805 |
+| landmark | 237 |
+| name | 172 |
+| type | 75 |
+| zone | 791 |
 
-Landmark recipes: 220. Buildings flagged needsPhoto: 289.
+Landmark recipes: 237. Buildings flagged needsPhoto: 284.
 
 ## Largest named footprint fallbacks
 
@@ -139,7 +139,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Rothschild College | relation/14057334#0 | F1 | rothschild |
 | Rothschild College | relation/14057334#1 | F1 | rothschild |
 | Sarratt Student Center | way/1465205624 | F4 | sarratt |
-| Scarritt-Bennett Center | way/558056302 | F5 | scarritt |
 | Sportsman's Grille | way/544658929 | F3 | sportsmans-grille |
 | St. Albert's Hall | way/544053311 | F11 | family default |
 | Stambaugh House | way/544597173 | F2 | peabody-dorm |
@@ -155,7 +154,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | United States Post Office | way/544397693 | F9 | family default |
 | Universal Music Publishing Group Nashville | way/450607590 | F9 | family default |
 | University Catholic | way/543962488 | F11 | family default |
-| University School of Nashville | way/544413715 | F2 | university-school |
 | Vanderbilt Eye Institute | way/370044482 | F6 | family default |
 | Vanderbilt Home Care Services | way/734884685 | F9 | family default |
 | Vanderbilt Law School | relation/7779786 | F3 | law-school |
@@ -163,9 +161,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Vanderbilt Stallworth Rehabilitation Hospital | way/544658950 | F6 | stallworth |
 | Vanderbilt University Chancellor Emeritus | way/544662581 | F9 | family default |
 | Vanderbilt University Psychological & Counseling Center | way/544658967 | F9 | family default |
-| Vanderbilt University Special Collections and Archives | way/463653434 | F9 | family default |
 | Vaughn Home | way/544597162 | F1 | vaughn-house |
 | Werthan Building | way/544597155 | F2 | werthan |
-| Whiteman Chapel | way/558056306 | F11 | family default |
 | Wilson Hall | way/544413702 | F1 | wilson-hall |
 | Wilson Music Building | way/543948933 | F3 | wilson-music |
