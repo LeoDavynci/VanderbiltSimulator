@@ -9,7 +9,7 @@ import { NIGHT, type MapData, type MapPose, type QuestMark } from "./mapView";
 import type { Bounds } from "./mapMath";
 import type { RouteView } from "../systems/route";
 import { strokeRoute } from "./routeDraw";
-import { isShuttleMark } from "./shuttleMarks";
+import { isShuttleMark, mapShuttle } from "./shuttleMarks";
 import { SPORT_MARKS } from "./sportMarks";
 import type { RaceView } from "../systems/dailyRace";
 import { topScores, type HoopScore } from "../net/hoops";
@@ -57,6 +57,7 @@ export interface WorldMapHost {
   available: ReadonlySet<string>;
   pose: () => MapPose;
   others: () => readonly OtherPlayer[];
+  rideShuttle?: (to: { x: number; z: number; yaw: number }) => void;
   teleport?: (x: number, z: number) => void;
   waypoint: WaypointAccess;
   /** Field goals, under the races: the week's best. */
@@ -93,14 +94,20 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
 
   // ---- overlay: top right column (close, then legend and the online list, which Menus adds inside .u-map-panels), place name and scale bottom left, keys and the waypoint button bottom right
   const side = el("div", "u-map-side", "", wrap);
-  const close = el("button", "u-btn u-map-close", "CLOSE", side);
+  const actions = el("div", "u-map-actions", "", side);
+  const destination = mapShuttle(host.pose().x);
+  if (host.rideShuttle && !host.plan) {
+    const board = el("button", "u-btn primary u-map-shuttle", destination.id === "broadway" ? "GO TO BROADWAY" : "BACK TO CAMPUS", actions);
+    board.onclick = () => host.rideShuttle?.(destination.arrive);
+  }
+  const close = el("button", "u-btn u-map-close", "CLOSE", actions);
   close.setAttribute("aria-label", "Close the map");
   const xi = el("span", "u-map-xi", "\u2715", close); // the cross sits in the same button as the word
   xi.setAttribute("aria-hidden", "true");
   close.onclick = () => host.close();
   const panels = el("div", "u-map-panels", "", side);
   const key = el("div", "u-map-key u-panel", "", panels);
-  el("div", "u-lbl u-map-title", "Campus map", key);
+  el("div", "u-lbl u-map-title", destination.id === "campus" ? "Lower Broadway" : "Campus map", key);
   const legend = el("div", "u-map-legend", "", key);
   for (const [cls, label] of LEGEND) { const it = el("span", "u-lg", "", legend); el("i", `u-lg-i ${cls}`, "", it); it.append(label); }
   for (const [color, label] of [[CONFIG.race.color, "Speed run"], [CONFIG.quest.color, "Quest"], [U.shuttleColor, "Shuttle stop"], [U.sportColors.fieldGoal, "Field goals"], [U.sportColors.discGolf, "Disc golf"], [U.sportColors.basketball, "Basketball"], [U.sportColors.dash, "Track dash"], [U.sportColors.volleyball, "Volleyball"], [U.sportColors.frisbee, "Frisbee catch"], [U.sportColors.spikeball, "Spikeball"], [U.sportColors.karts, "Go karts"]] as const) {
@@ -276,7 +283,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     if (PAN[c]) { keys.add(c); sel = null; e.preventDefault(); }
     else if (c === "Equal" || c === "NumpadAdd") { e.preventDefault(); zoomBy(M.zoomKeyStep, view.w / 2, view.h / 2); }
     else if (c === "Minus" || c === "NumpadSubtract") { e.preventDefault(); zoomBy(1 / M.zoomKeyStep, view.w / 2, view.h / 2); }
-    else if ((c === "Enter" || c === "NumpadEnter") && e.target instanceof Element && e.target.closest(".u-online-row")) return; // Enter on a focused roster row presses it
+    else if ((c === "Enter" || c === "NumpadEnter") && e.target instanceof Element && e.target.closest(".u-online-row, .u-map-actions")) return; // Let Enter activate the focused control.
     else if (c === "Enter" || c === "NumpadEnter") { e.preventDefault(); if (!e.repeat) doAction(); } // preventDefault also stops a focused button from clicking a second time
   };
   const onKeyUp = (e: KeyboardEvent): void => { keys.delete(e.code); };

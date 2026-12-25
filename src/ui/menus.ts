@@ -54,13 +54,13 @@ export interface MenuHost {
   hyper: boolean; // the page is running the Hyper style, which only a reload turns on or off
   progress(): { found: number; total: number }; // places discovered, out of the named buildings
   syncState(): SyncState; // whether progress is reaching the account
-  map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
+  map(): { data: MapData; available: ReadonlySet<string>; hasShuttle?: boolean } | null; // null until the world has loaded
   admin?: boolean;
   /** Admins only: spawn a vehicle in front of you. */
   spawn?: (id: SpawnId) => void;
   pose(): MapPose;
   teleport?: (x: number, z: number) => void;
-  /** PLAY in What's New: go on foot to a game. Unset while tag, a speed run or the helicopter has hold of the player. */
+  /** Map shuttle and PLAY in What's New: go on foot to a game. Unset while tag, a speed run or the helicopter has hold of the player. */
   travel?: (to: { x: number; z: number; yaw: number }) => void;
   /** Admins only: the hour and held weather (null: the schedule), for the whole room when online. */
   sky?: { hour(): number; weather(): WeatherKind | null; setHour(h: number): void; setWeather(k: WeatherKind | null): void };
@@ -669,7 +669,10 @@ export class Menus implements System {
       this.btn(card, "CLOSE", () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)));
       return card;
     }
-    const view = buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, race: this.host.race, quest: this.host.quest, kicks: this.host.kicks, discs: this.host.discs, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
+    const travel = info.hasShuttle && !this.inTitle ? this.host.travel : undefined;
+    const view = buildWorldMap({
+      rideShuttle: travel && ((to) => { travel(to); this.resume(); }),
+      data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, race: this.host.race, quest: this.host.quest, kicks: this.host.kicks, discs: this.host.discs, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
     const you = this.host.me();
     if (you) { // who is online sits beside the map (below the legend on desktop, left of it on mobile), kept current while it is open
       const roster = buildRoster(you, this.host.others(), this.host.meId());

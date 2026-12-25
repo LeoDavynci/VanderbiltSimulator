@@ -463,7 +463,7 @@ const menus: Menus = game.add(new Menus(game.events, save, canvas, {
     walker.setSquirrel(build);
     game.events.emit("modeChanged", { mode: build === null ? "student" : "squirrel" });
   },
-  map: () => mapInfo,
+  map: () => mapInfo && { ...mapInfo, hasShuttle: districts.length > 1 },
   progress: () => discovery.progress(),
   syncState: () => stats.state,
   get disguise() { // admins can pose as the Chancellor or Mr. C (the relay verifies the token online)
