@@ -8,10 +8,10 @@ Excluded after demolition: Community Partnership House, University Club of Nashv
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 647 |
+| Existing landmark massing | 651 |
 | Individually reviewed LiDAR drafts | 46 |
-| Automatic LiDAR fit | 426 |
-| OSM footprint fallback | 283 |
+| Automatic LiDAR fit | 424 |
+| OSM footprint fallback | 281 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -21,22 +21,22 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | F10 | 56 |
 | F11 | 5 |
 | F2 | 29 |
-| F3 | 78 |
+| F3 | 79 |
 | F4 | 5 |
 | F5 | 3 |
-| F6 | 32 |
-| F7 | 558 |
+| F6 | 34 |
+| F7 | 557 |
 | F8 | 12 |
-| F9 | 599 |
+| F9 | 597 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 682 |
+| landmark | 686 |
 | name | 137 |
 | type | 54 |
-| zone | 529 |
+| zone | 525 |
 
-Landmark recipes: 682. Buildings flagged needsPhoto: 221.
+Landmark recipes: 686. Buildings flagged needsPhoto: 219.
 
 ## Largest named footprint fallbacks
 
@@ -107,7 +107,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Leu Center for the Visual Arts | way/723292108 | F9 | family default |
 | Lewis House | way/544413646 | F6 | lewis-house |
 | Lila D. Bunch Library | way/543960020 | F9 | family default |
-| Loews Vanderbilt Plaza Hotel | way/544658976 | F9 | loews-plaza |
 | Marriott | way/544397720 | F9 | marriott |
 | Martha River Ingram Center for the Performing Arts | way/256716252 | F1 | ingram-center |
 | Massey Performing Arts Center | way/543948932 | F9 | family default |

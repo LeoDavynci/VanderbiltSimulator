@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-25",
+  "places": [
+    {
+      "name": "Infinity apartments and Jet's Pizza shops, 25th Avenue North",
+      "buildings": ["way/662264299", "way/837512899"],
+      "score": 94,
+      "pushes": [
+        "Dec 25: building/west-end-north-overnight (first photo fit, 89, then 94 after fixes)"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-25",
+  "places": [
+    {
+      "name": "Loews Vanderbilt Plaza Hotel, office tower and garage",
+      "buildings": ["way/544658976", "way/544658977"],
+      "score": 97.5,
+      "pushes": [
+        "Dec 25: building/west-end-north-overnight (first photo fit, 90.5, then 97.5 after fixes)"
+      ]
+    }
+  ]
+}

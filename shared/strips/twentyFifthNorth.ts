@@ -1,11 +1,10 @@
 import { awning, box, type Lot, type Op, type Win } from "../broadway/kit";
-import { balconies, dark, decks, floors, letters, pitched, stand, steps, unit } from "./kitParts";
+import { dark, decks, floors, letters, pitched, stand, steps, unit } from "./kitParts";
 import type { Strip } from "./index";
 
 // 25th Avenue North beside Centennial Park: the tennis halls of the Sportsplex (the main building is shared/fitCentennialSportsplex.ts), the apartments and the eye
 // surgery center across Brandau Place, and TriStar Centennial with its garage on Patterson Street. Outlines are the map's, looks and heights Google
 // Earth's October 2025 scan (the lidar grid stops south of here). Names from the scan's own labels and the lettering on the walls.
-const join = (...parts: { windows?: readonly Win[]; ops?: readonly Op[] }[]): { windows: Win[]; ops: Op[] } => ({ windows: parts.flatMap((p) => [...(p.windows ?? [])]), ops: parts.flatMap((p) => [...(p.ops ?? [])]) });
 
 // ------------------------------------------------------------------- the Sportsplex tennis halls, seen from the park: x runs north to south
 const tennis: Lot = {
@@ -30,27 +29,6 @@ const club: Lot = {
 export const SPORTSPLEX: Strip = { id: "SportsplexTennis", name: "Sportsplex tennis halls", frame: { grid: 347, x: -678.97, z: 171, curb: () => 0, paved: false }, lots: [tennis, club], replaces: ["way/347331058", "way/347331059", "way/347331060", "way/347331061", "way/347331062"] };
 
 // --------------------------------------------------------------------------- 25th Avenue at Brandau Place, seen from the park: x runs north to south
-// The flats: eight floors of white panels with a stone middle, balconies with black rails, and a pool deck cut into the top of the front.
-const FL = [4.4, 7.7, 11.0, 14.3, 17.6, 20.9, 24.2], TALL = 27.4;
-const flats: Lot = (() => {
-  const W = 59.4, bal = [2.2, 9.6, 18.0, 36.4, 47.2, 57.2], wins = [5.4, 7.0, 12.6, 14.2, 22.4, 24.0, 29.0, 30.6, 40.0, 41.6, 51.0, 52.6, 54.4], mid = (x: number): boolean => x > 20.5 && x < 34;
-  const b = bal.map((x) => balconies(x, FL, 2.8, 1.1)), side = [6, 21, 36, 51, 66, 79].map((x) => balconies(x, FL, 4.6, 1.3));
-  return {
-    id: "way/662264299", name: "Centennial Park flats", side: "S", u: [71.6, 131], front: 8.2, depth: 45.6, height: 23.8, wall: "white",
-    outline: [[71.6, 8.2], [131, 8.2], [131, 91.4], [94.4, 91.4], [94.4, 77], [95.8, 71.7], [110.2, 71.6], [110.2, 53.8], [71.6, 53.8]],
-    blocks: [{ x: [0, 20.5], back: [0, 45.6], y0: 23.8, top: TALL, wall: "white" }, { x: [34, W], back: [0, 45.6], y0: 23.8, top: TALL, wall: "white" }, { x: [20.5, 34], back: [32, 45.6], y0: 23.8, top: TALL, wall: "white" }, { x: [0, 20.8], back: [45.6, 63.4], top: TALL, wall: "white" }, { x: [0, 36.6], back: [63.4, 83.2], top: TALL, wall: "white" }],
-    ...join(...b, { windows: [...floors(wins.filter((x) => !mid(x)), FL, 1.3, 1.9), ...floors(wins.filter(mid), FL.slice(0, -1), 1.3, 1.9), { x: 27.2, y: 0.5, w: 4.6, h: 3.0, cols: 4, ...dark }, ...floors([9, 13, 41, 45, 51], [0.8], 2.6, 2.4, { cols: 3 })],
-      ops: [...[[12.4, 9.4], [27.2, 13], [49.4, 7.4]].map(([x, w]) => box(x!, 4.0, w!, 16.6, 0.07, "tan")), box(W / 2, 0, W, 4.0, 0.1, "stone"), box(W / 2, 3.8, W, 0.3, 0.22, "trimWhite"), ...[10.2, 46.7].map((x, i) => box(x, TALL - 0.4, i ? 25.4 : 20.5, 0.55, 0.3, "trimWhite")), ...[[0.4, TALL], [20.2, TALL], [34.3, TALL], [59, TALL]].map(([x, h]) => box(x!, 0, 0.7, h!, 0.2, "white")),
-        // the pool deck on the seventh floor roof
-        unit(27.2, 23.8, 16, 13.2, 0.12, 31.6, "tan"), unit(27.2, 23.9, 21, 6.2, 0.12, 13, "trimWhite"), unit(27.2, 23.98, 21, 5.2, 0.12, 12, "teal"), box(27.2, 24.8, 13.2, 0.08, 0.06, "ink"), ...[22.4, 25.4, 29, 32].map((x): Op => ({ k: "umbrella", x, y: 23.9, back: 4.4, r: 1.1, tone: x > 27 ? "trimWhite" : "teal" })), ...[22.4, 32].flatMap((x) => [14, 17, 20, 23, 26].map((q) => unit(x, 23.95, q, 0.7, 0.4, 1.8, "trimCream"))),
-        ...steps(4, 2.4, 6).map((q) => unit(8, TALL, q + 8, 6, 0.9, 1.4, "steel")), ...steps(4, 2.4, 6).map((q) => unit(46, TALL, q + 8, 8, 0.9, 1.4, "steel")), unit(12, TALL, 36, 6, 2.6, 5, "trimWhite"), box(17.6, 2.8, 3.4, 0.3, 2.2, "ink")] }),
-    doors: [{ x: 17.6, w: 2.2, h: 2.5, name: "Centennial Park flats" }],
-    signs: [{ x: 22.6, y: 0.6, w: 1.9, h: 1.3, lines: ["POOL WITH", "PARTHENON", "VIEW"], bg: "#23333a", ink: "#f4f1e8", out: 0.16, neon: 0.3 }],
-    flank: { at: "left", ...join(...side, { windows: floors([11, 13.4, 16, 26, 28.4, 31, 41, 43.4, 46, 56, 58.4, 61, 71, 73.4], FL, 1.3, 1.9), ops: [box(41.6, 0, 83.2, 4.0, 0.1, "stone"), box(41.6, 3.8, 83.2, 0.3, 0.22, "trimWhite"), box(41.6, TALL - 0.4, 83.2, 0.55, 0.3, "trimWhite"), box(28.4, 0, 6.6, 3.6, 0.13, "ink"), box(41, 0, 8, 3.4, 0.13, "ink"), box(28.4, 3.6, 7.4, 0.4, 0.5, "trimWhite"), ...[23.6, 48.6].map((x) => box(x, 4, 7.6, 16.6, 0.06, "tan"))] }) },
-    extra: { windows: FL.flatMap((y) => steps(12, 3.5, 12).map((at) => ({ face: "W" as const, u: 71.6, at, x: 0, y, w: 1.3, h: 1.9, cols: 1, ...dark }))) },
-    note: "The name is ours, no listing was matched to the scan",
-  };
-})();
 // Hospitality House: brick and white panels, three floors, its name on the end wall by the parking lot.
 const HF = [0.9, 4.0, 7.1], hospitality: Lot = {
   id: "way/662268998", name: "Hospitality House", side: "S", u: [55.9, 125.8], front: 109.4, depth: 20.4, height: 9.9, wall: "red", outline: [[55.9, 109.4], [125.8, 109.4], [125.8, 129.8], [115.4, 129.8], [115.4, 122.6], [99.9, 122.6], [99.9, 127.6], [85.3, 127.6], [77.7, 135.3], [72.1, 135.3], [66.9, 129.8], [55.9, 129.8]],
@@ -66,7 +44,7 @@ const shingled: Lot = {
   ops: [...[0, 1, 2, 3].map((i) => unit(10.4, 4.1 + i * 0.75, 8.9, 22 - i * 1.7, 0.78, 19 - i * 1.7, "slate")), unit(10.4, 7.0, 8.9, 15.4, 0.35, 12.4, "trimWhite"), ...[5, 15.8].map((x) => unit(x, 4.9, 1.1, 1.9, 1.7, 2.6, "trimWhite")), box(10.4, 2.6, 4, 0.25, 1.4, "trimWhite"), unit(9, 7.3, 8, 1.6, 0.9, 1.6)],
   flank: { at: "left", windows: floors([3, 8.9, 14.8], [0.9], 1.4, 1.8, { panes: "sash", frame: "white", trim: 0.1, cols: 2 }) },
 };
-export const TWENTY_FIFTH: Strip = { id: "TwentyFifthNorth", name: "25th Avenue North", frame: { grid: 329, x: -550, z: -25, curb: () => 6, paved: false }, lots: [flats, hospitality, shingled], replaces: [],
+export const TWENTY_FIFTH: Strip = { id: "TwentyFifthNorth", name: "25th Avenue North", frame: { grid: 329, x: -550, z: -25, curb: () => 6, paved: false }, lots: [hospitality, shingled], replaces: [],
   cars: [{ from: [46, 112], to: [46, 128], every: 2.8, turn: 90, skip: [2] }, { from: [34, 112], to: [34, 128], every: 2.8, turn: 90, skip: [0, 4] }] };
 
 // ----------------------------------------------------------------------- TriStar Centennial's garage, seen from 23rd Avenue: x runs south to north

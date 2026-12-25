@@ -537,7 +537,6 @@ December 2026. Where a tenant or a front could not be confirmed, the sign is gen
 | Place | Size | Note |
 |---|---|---|
 | Hospitality House | 70 m wide, 11 m high |  |
-| Centennial Park flats | 59 m wide, 27 m high | The name is ours, no listing was matched to the scan |
 | Brandau Place office | 21 m wide, 4 m high |  |
 
 ## Patterson Street

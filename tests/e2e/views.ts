@@ -37,6 +37,7 @@ import { BUTTRICK_VIEWS } from "./viewsButtrick";
 import { PARTHENON_VIEWS } from "./viewsParthenon";
 import { BAKER_BUILDING_VIEWS } from "./viewsBakerBuilding";
 import { CATERPILLAR_VIEWS } from "./viewsCaterpillar";
+import { WEST_END_NORTH_VIEWS } from "./viewsWestEndNorth";
 import { WESLEY_PLACE_VIEWS } from "./viewsWesleyPlace";
 import { AERTSON_MIDTOWN_VIEWS } from "./viewsAertsonMidtown";
 import { KIMPTON_AERTSON_VIEWS } from "./viewsKimptonAertson";
@@ -778,9 +779,10 @@ const siteViews = Object.values(CAMPUS_SITES).flatMap(({ recipe, massing }) => {
   const u = volumes.flatMap(v => v.u), w = volumes.flatMap(v => v.w);
   const height = Math.max(...volumes.map(v => v.eave + (v.ridge ?? 0)));
   const span = Math.max(Math.max(...u) - Math.min(...u), Math.max(...w) - Math.min(...w), height);
-  const d = doors[0]!, distance = d.flip ? -9 : 9;
+  // The camera stands 9 m out along the door's own normal, which turn swings off the grid.
+  const d = doors[0]!, distance = d.flip ? -9 : 9, facing = ((d.axis === "w" ? 90 : 0) + (d.turn ?? 0)) * Math.PI / 180;
   return landmarkViews(recipe, grid, (Math.min(...u) + Math.max(...u)) / 2, (Math.min(...w) + Math.max(...w)) / 2,
-    span, height, [d.u, d.w, d.axis === "w" ? 0 : distance, d.axis === "w" ? distance : 0]);
+    span, height, [d.u, d.w, distance * Math.cos(facing), distance * Math.sin(facing)]);
 });
 
 // The FSAE car parked outside Featheringill's south doors (CONFIG.fsae.park): a close three quarter view and a wide one with the facade.
@@ -864,6 +866,7 @@ export const VIEWS: View[] = [
   ...PARTHENON_VIEWS,
   ...BAKER_BUILDING_VIEWS,
   ...CATERPILLAR_VIEWS,
+  ...WEST_END_NORTH_VIEWS,
   ...WESLEY_PLACE_VIEWS,
   ...AERTSON_MIDTOWN_VIEWS,
   ...KIMPTON_AERTSON_VIEWS,

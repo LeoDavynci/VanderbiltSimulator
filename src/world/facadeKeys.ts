@@ -40,13 +40,13 @@ export type WallKind = "brick_commons" | "stone_commons" | "brick_warren" | keyo
   | "grand_tan" | "grand_brown" | "grand_white" | "grand_plain" | "corner_blue"
   | "kimpton_greige" | "kimpton_glass" | "kimpton_white"
   | "we2525_stone" | "we2525_brick" | "we2525_retail" | "we2525_plain"
-  | "homewood_brick" | "homewood_cream" | "homewood_base"
+  | "homewood_brick" | "homewood_ashlar" | "brick_infinity"
   | "adelicia_podium" | "adelicia_glass" | "adelicia_plain"
   | keyof typeof FS.plantWalls | BroadwayWall
-  | "sportsplex_brick" | "sportsplex_metal" | "sportsplex_sage";
-type BroadwayWall = Extract<keyof typeof CONFIG.facade.palette, `brick_bw_${string}` | `plain_bw_${string}`>; // opt-in: Lower Broadway
+  | "sportsplex_brick" | "sportsplex_metal";
+type BroadwayWall = Extract<keyof typeof CONFIG.facade.palette, `brick_bw_${string}` | `plain_bw_${string}`>; // opt-in: Lower Broadway | "sportsplex_metal";
 export type TrimKind = "white" | "stone" | "glass" | "cream"; // cream: opt-in (Benson)
-export type WindowStyle = "commons" | "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameStrip" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen" | "recGroup" | "recRibbon" | "recBay" | "recGrid" | "branscomb" | "breeze" | "louver" | "bakerWin" | "bakerSlot" | "bakerTop" | "catRibbon" | "catGlass" | "catPodium" | "wesleyDeck" | "wesleyShop" | "wesleyApt" | "aertsonShop" | "aertsonWin" | "aertsonMansard" | "grandWin" | "kimptonWin" | "kimptonGlass" | "we2525Win" | "we2525Shop" | "homewoodWin" | "homewoodBay" | "adeliciaWin" | "adeliciaGlass";
+export type WindowStyle = "commons" | "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameStrip" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen" | "recGroup" | "recRibbon" | "recBay" | "recGrid" | "branscomb" | "breeze" | "louver" | "bakerWin" | "bakerSlot" | "bakerTop" | "catRibbon" | "catGlass" | "catPodium" | "wesleyDeck" | "wesleyShop" | "wesleyApt" | "aertsonShop" | "aertsonWin" | "aertsonMansard" | "grandWin" | "kimptonWin" | "kimptonGlass" | "we2525Win" | "we2525Shop" | "adeliciaWin" | "adeliciaGlass";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 const KEPT_BRICK_WALLS = new Set<WallKind>([
@@ -56,6 +56,7 @@ const KEPT_BRICK_WALLS = new Set<WallKind>([
   "brick_uclub_plain", // tan and rose blend, not campus red
   "brick_nphc_buff",
   "brick_ingram_buff",
+  "brick_infinity", // pale tan blend
 ]);
 const EXTRA_BRICK_WALLS = new Set<WallKind>([
   "var_house_brick",
@@ -65,8 +66,6 @@ const EXTRA_BRICK_WALLS = new Set<WallKind>([
   "wesley_retail",
   "aertson_brick",
   "we2525_brick",
-  "homewood_brick",
-  "sportsplex_brick",
 ]);
 
 const UNIFORM_BRICK_TONES = new Set([
@@ -88,8 +87,6 @@ const UNIFORM_BRICK_TONES = new Set([
   "wesleyBrick",
   "aertsonBrick",
   "we2525Brick",
-  "homewoodBrick",
-  "sportsplexBrick",
   "stadiumBrick",
   "stripBrick",
   "garlandGableBrick",
@@ -239,8 +236,8 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (wall === "we2525_retail") return { wall, trim: "glass", style: "we2525Shop" };
   if (wall === "we2525_plain") return { wall, trim: "stone", style: "none" };
   // opt-in Homewood Suites
-  if (wall === "homewood_brick") return { wall, trim: "stone", style: "homewoodWin" };
-  if (wall === "homewood_cream" || wall === "homewood_base") return { wall, trim: "glass", style: "homewoodBay" };
+  if (wall === "homewood_brick" || wall === "homewood_ashlar") return { wall, trim: "stone", style: "none" }; // openings are fitted
+  if (wall === "brick_infinity") return { wall, trim: "stone", style: "none" }; // opt-in: Infinity apartments, openings are fitted
   // opt-in The Adelicia
   if (wall === "adelicia_podium") return { wall, trim: "glass", style: "adeliciaWin" };
   if (wall === "adelicia_glass") return { wall, trim: "glass", style: "adeliciaGlass" };
@@ -248,7 +245,7 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (/^(brick|plain)_bw_/.test(wall)) return { wall: wall as BroadwayWall, trim: "stone", style: "none" }; // opt-in: Lower Broadway fronts, every window is modeled
   if (wall in FS.plantWalls) return { wall: wall as keyof typeof FS.plantWalls, trim: "stone", style: "none" }; // opt-in: power plant cluster, no windows (openings are fitted)
   // opt-in Centennial Sportsplex
-  if (wall === "sportsplex_brick" || wall === "sportsplex_metal" || wall === "sportsplex_sage") return { wall, trim: "stone", style: "none" };
+  if (wall === "sportsplex_brick" || wall === "sportsplex_metal") return { wall, trim: "stone", style: "none" };
   if (wall === "brick_zerfoss") return { wall, trim: "stone", style: "none" }; // opt-in: Zerfoss Health Center red brick, fitted openings only
   if (wall === "glass_mcgugin") return { wall, trim: "glass", style: "curtain" }; // entrance curtain wall, dark mullions on blue grey glass
   if (wall === "brick_stevenson_plain") return { wall, trim: "stone", style: "none" }; // opt-in: Stevenson Chemistry brick, windows are fitted
