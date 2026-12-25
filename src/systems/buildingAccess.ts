@@ -22,6 +22,10 @@ import { buildEbiInterior } from "../world/ebiInterior";
 import { buildKirklandInterior } from "../world/kirklandInterior";
 import type { InteriorBuild, InteriorElevator, InteriorStorey, RoomDoor } from "../world/interiorParts";
 import { buildCasaRosaInterior, CASA_ROSA_DOORS } from "../world/casaRosaInterior";
+import { buildRobertsInterior, ROBERTS_DOORS } from "../world/robertsInterior";
+import { ROBERTS_LOT } from "../../shared/robertsPlan";
+import { buildTootsiesInterior, TOOTSIES_DOORS } from "../world/tootsiesInterior";
+import { TOOTSIES_LOT } from "../../shared/tootsiesPlan";
 import { buildGarageInterior } from "../world/garageInterior";
 import { GARAGE_DOORS, GARAGE_LOT } from "../../shared/garagePlan";
 import { buildRothschildInterior } from "../world/rothschildInterior";
@@ -71,6 +75,8 @@ for (const id of CONFIG.mayfieldInterior.blocks) {
 for (const [id, entranceNames] of Object.entries(CASA_ROSA_DOORS)) {
   INTERIORS[id] = { name: "casaRosaInterior", elevation: CONFIG.casaRosa.elevation, build: buildCasaRosaInterior, lightColor: CONFIG.casaRosa.lightColor, entranceNames, shares: Object.keys(CASA_ROSA_DOORS) };
 }
+INTERIORS[ROBERTS_LOT] = { name: "robertsInterior", elevation: CONFIG.barInteriors.roberts, build: buildRobertsInterior, lightColor: CONFIG.barInteriors.lightColor, entranceNames: ROBERTS_DOORS };
+INTERIORS[TOOTSIES_LOT] = { name: "tootsiesInterior", elevation: CONFIG.barInteriors.tootsies, build: buildTootsiesInterior, lightColor: CONFIG.barInteriors.lightColor, entranceNames: TOOTSIES_DOORS };
 INTERIORS[GARAGE_LOT] = { name: "garageInterior", elevation: CONFIG.garage.elevation, build: buildGarageInterior, lightColor: CONFIG.garage.lightColor, entranceNames: Object.values(GARAGE_DOORS) };
 // No campus door leads here: a ride does (travelTo).
 INTERIORS[CONFIG.kartRace.buildingId] = {

@@ -18,6 +18,7 @@ Read in December 2026. What was open and closed is as of 24 December 2026.
 | Lanterns, bollards, carts, food trucks, river wall | `shared/broadway/street.ts`, `src/world/broadwayStreet.ts` |
 | Pedestrian bridge | `BRIDGE` in `street.ts`, `bridgeMesh` in `broadwayStreet.ts` |
 | Inside Casa Rosa, with its roof deck and bar | `shared/casaRosaPlan.ts`, `src/world/casaRosaInterior.ts` (see `docs/casa-rosa.md`) |
+| Inside Tootsies and Robert's | `shared/tootsiesPlan.ts`, `shared/robertsPlan.ts`, `src/world/bars/` (see `docs/honky-tonk-insides.md`) |
 | Shuttle | `src/systems/shuttle.ts` |
 | Streets, sidewalks, footprints, door levels | `npm run build:broadway`, then `npm run build:specs` |
 | Ground | `tools/python/broadway_terrain.py` |
