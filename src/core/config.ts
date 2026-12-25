@@ -451,8 +451,10 @@ export const CONFIG = {
     // wall, mullion and rail sizes, the shortest wall that gets a row, and the colours read by eye from the Google Earth frames of 10/2025
     wallBands: { proud: 0.04, mullion: 0.09, rail: 0.11, minRun: 0.8, back: [0.12, 0.15, 0.19, 1] as const, panel: [0.8, 0.84, 0.86, 1] as const,
       accents: [[0.75, 0.3, 0.2, 1], [0.86, 0.66, 0.25, 1], [0.36, 0.56, 0.72, 1], [0.8, 0.84, 0.86, 1]] as const,
-      glass: { bronze: [0.32, 0.27, 0.27, 0.7] as const, dark: [0.17, 0.2, 0.25, 0.8] as const, teal: [0.36, 0.55, 0.62, 0.7] as const, blue: [0.4, 0.6, 0.74, 0.7] as const },
-      frame: { iron: [0.2, 0.2, 0.22, 1] as const, silver: [0.8, 0.84, 0.86, 1] as const, cream: [0.86, 0.83, 0.77, 1] as const } },
+      glass: { bronze: [0.32, 0.27, 0.27, 0.7] as const, dark: [0.17, 0.2, 0.25, 0.8] as const, teal: [0.36, 0.55, 0.62, 0.7] as const, blue: [0.4, 0.6, 0.74, 0.7] as const,
+        // Wond'ry curtain wall, sky-facing lights and shaded panels beneath the overhang.
+        azure: [0.19, 0.49, 0.73, 0.86] as const, smoke: [0.075, 0.19, 0.25, 0.86] as const },
+      frame: { iron: [0.2, 0.2, 0.22, 1] as const, pewter: [0.46, 0.48, 0.48, 1] as const, silver: [0.8, 0.84, 0.86, 1] as const, cream: [0.86, 0.83, 0.77, 1] as const } },
     tones: {
       // opt-in Garland rock garden ground (Massing.pavements, read by eye from the walking video): paver bed as seen from afar, pine
       // straw, leaf litter over soil, sedge lawn, planter soil and the dark areaway grate
