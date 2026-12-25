@@ -1,5 +1,7 @@
 import type { Massing } from "../../shared/buildingSpecs";
-import { clinicLinks, eastArc, hospitalLinks, hospitalPiers, pierceArc } from "../../shared/fitMedicalDrive";
+import { clinicLinks, eastArc, hospitalLinks, hospitalPiers } from "../../shared/fitMedicalDrive";
+import { PIERCE_BRIDGE } from "../../shared/fitChildrensHospital";
+import { AYERS, AYERS_GLASS } from "../../shared/fitAyersTower";
 import { gridPoint } from "../../shared/grid";
 import { detailOf, emptyMesh, type MeshData, type Pt, type V } from "./buildingGeometry";
 import type { HeightAt } from "./buildingBase";
@@ -66,21 +68,24 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
     };
     if (back) pane(detail, depth - 0.034, blackGlass);
     pane(glass, depth, tint);
-    for (let i = 0; i < n; i++) {
-      const [u, w] = pt(i / n, depth + 0.02);
-      box(u, w, y, 0.066, 0.066, h, frame);
-    }
-    for (const top of [y, y + h]) beam([...pt(0, depth), top], [...pt(1, depth), top], 0.105, 0.075, frame);
+    // Bars are flat strips in front of the glass, on both sides where the glass is seen from inside a bridge.
+    const strip = (s0: number, s1: number, low: number, high: number, d: number) => {
+      const p = pt(s0, d), q = pt(s1, d), corners = [at(...p, low), at(...q, low), at(...q, high), at(...p, high)];
+      face(detail, corners, [nx, 0, nz], frame);
+      if (!back) face(detail, corners, [-nx, 0, -nz], frame);
+    };
+    const half = 0.036 / len;
+    for (let i = 0; i <= n; i++) strip(i / n - half, i / n + half, y, y + h, depth + 0.04);
+    for (const top of [y, y + h]) strip(0, 1, top - 0.052, top + 0.052, depth + 0.045);
   }
-  function crossing([u, bottom, width, w0, w1, kind]: Link) {
+  function crossing([u, bottom, width, w0, w1, kind, top]: Link) {
     const span = w1 - w0,
       w = (w0 + w1) / 2,
       truss = kind === "truss",
       garage = kind === "garage";
-    const layers = truss || garage ? 2 : 1,
-      pitch = truss ? 4.1 : garage ? 3.55 : 5.1;
-    const top = bottom + pitch * layers,
-      cover = truss ? 0.54 : garage ? 1.04 : 1.64;
+    const layers = truss || garage ? Math.max(2, Math.round((top - bottom) / 4.1)) : 1,
+      pitch = (top - bottom) / layers;
+    const cover = truss ? 0.54 : garage ? 1.04 : pitch * 0.32;
     const cladding = garage ? iron : kind === "ribbon" ? concrete : silver;
     for (const y of [bottom, top - cover]) box(u, w, y, width, span, cover, cladding, roofs);
     for (let j = 0; j < layers; j++) {
@@ -154,7 +159,7 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
     for (const link of hospitalLinks) crossing(link);
 
     crossingPaint(-593, 213.2);
-    box(-607.1, 199.3, -0.5, 1.1, 1.2, 8.6, brick, roofs);
+    box(-607.1, 199.3, -0.5, 1.1, 1.2, 5.1, brick, roofs);
     // Wrap the retaining wall over the drop at the edge of the planter.
     box(-603.93, 197.52, -0.6, 0.45, 1.62, 4.32, brick, roofs);
     box(-603.93, 197.52, 3.72, 0.52, 1.73, 0.15, cream);
@@ -164,21 +169,10 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
     box(-598.9, 196.68, 5.49, 10.55, 0.09, 0.09, iron);
     for (let i = 0; i < 49; i++) box(-604.12 + 0.217 * i, 196.68, 4.64, 0.048, 0.05, 0.88, iron);
     ribbon([-598, 192.5], [-604.9, 199.4], 5.44, 1.97, bronze, 1.38);
-    // The main block changes from bronze ribbon windows above the valet
-    // court to pale panels above the emergency wing.
-    for (const y of [9.1, 13.35, 17.6, 22.25, 26.48, 30.71, 34.94, 39.17, 43.4]) {
-      const high = y > 20;
-      ribbon([-609.6, 204.1], [-700.7, 204.1], y, 1.79, bronze, 1.38);
-      ribbon([-598, 192.5], [-609.6, 204.1], y, 1.79, bronze, 1.38);
-      ribbon([-598, 172.9], [-598, 192.5], y, 1.79, bronze, 1.38);
-      ribbon([-700.7, 204.1], [-764.4, 204.1], y, 1.82, high ? blue : clear, 1.48, silver);
-      if (!high) for (let j = 0; j < 10; j++) box(-648, 204.235, y + j * 0.17, 65, 0.093, 0.068, iron);
-      if (high) {
-        // Return the ribbon onto the exposed west shoulder of the 1211 block.
-        ribbon([-612, 172.9], [-598, 172.9], y, 1.79, bronze, 1.38);
-        box(-598.02, 183.05, y - 0.3, 0.12, 21.4, 0.12, trim);
-      }
-      if (high) for (let u = -760; u < -701; u += 5.1) box(u, 204.22, y - 0.18, 0.43, 0.24, 2.2, cream);
+    // The emergency wing has fine louvres across its lower window strips.
+    for (const y of [9.1, 13.35, 17.6]) {
+      box(-735, 204.33, y + 0.2, 62, 0.1, 0.07, iron);
+      box(-735, 204.33, y + 2, 62, 0.1, 0.07, iron);
     }
     for (let i = 1; i < hospitalPiers.length; i++) {
       const u = hospitalPiers[i]! - 4;
@@ -198,7 +192,7 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
     canopy(-756, -717, 204.12, 3.71, 5.53);
     box(-733, 207.85, 5.59, 14.05, 0.2, 1.01, cream);
     box(-748, 204.06, 4.55, 14.1, 0.31, 1.02, red);
-    for (const u of [-616, -680]) box(u, 204, 5.04, 7.1, 0.32, 1.23, cream);
+    for (const u of [-680]) box(u, 204, 5.04, 7.1, 0.32, 1.23, cream);
     for (const u of [-621, -629, -637, -661]) {
       box(u, 201.25, -0.32, 5.5, 2.4, 1.48, concrete, roofs);
       box(u, 202.41, 2.12, 5.6, 0.085, 0.08, iron);
@@ -248,44 +242,40 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
     box(-594, 247.5, -1, 17, 7, 4.8, blackGlass, roofs);
   }
   function eastSouth() {
-    for (const y of [4.6, 8.8, 13, 17.2, 21.4, 25.6, 29.8, 34, 38.2, 42.4]) {
-      const w = y < 42 ? 224.9 : 228.8;
-      ribbon([-718.9, w], [-682.5, w], y, 2.05, bronze, 1.5);
-      ribbon([-731.9, 224.9], [-718.9, 224.9], y, 2.05, bronze, 1.5);
-    }
-    for (let j = 0; j < 7; j++) box(-723.6, 224.68, 4.4 + j * 0.16, 8.6, 0.19, 0.07, iron);
+    // Louvred panel on the stair tower, clear glazing over the drive entrance.
+    for (let j = 0; j < 7; j++) box(-725, 219.8, 4.6 + j * 0.16, 8.6, 0.12, 0.07, iron);
+    ribbon([-691, 224.9], [-683, 224.9], 3.55, 0.75, clear, 1.4, silver);
   }
   function ayers() {
-    for (let j = 0; j < 10; j++) {
-      const y = 19.93 + j * 4.07;
-      ribbon([-804, 219.65], [-744, 219.65], y, 3.92, blue, 1.53, silver);
-      ribbon([-744, 219.65], [-744, 249.8], y, 3.92, blue, 1.53, silver);
-      ribbon([-804, 249.8], [-804, 219.65], y, 3.92, blue, 1.53, silver);
-      box(-774, 219.43, y, 60, 0.44, 0.26, silver);
-    }
+    for (const { a, b, y, floors } of AYERS_GLASS)
+      for (let j = 0; j < floors; j++) ribbon(a, b, y + j * AYERS.pitch, AYERS.pitch - 0.15, blue, 1.53, silver);
+    // Punched windows in the cream podium on the drive.
     for (let j = 0; j < 4; j++) {
-      const y = 2 + j * 4.65;
-      box(-774, 220.66, y - 0.48, 60, 0.12, 0.055, concrete);
-      for (let i = 0; i < 11; i++) {
-        const u = -801 + i * 5.42;
-        ribbon([u, 220.7], [u + 1.45, 220.7], y, 2.61, blue, 2, iron);
+      const y = 2 + j * 4.65, mid = (AYERS.south + AYERS.north) / 2, long = AYERS.north - AYERS.south;
+      box(mid, 220.66, y - 0.48, long, 0.12, 0.055, concrete);
+      for (let i = 0; i < 7; i++) {
+        const u = AYERS.south + 1.6 + i * 5.1;
+        if (j > 0 || Math.abs(u + 0.7 + 774.5) > 3) ribbon([u, 220.7], [u + 1.45, 220.7], y, 2.61, blue, 2, iron);
       }
     }
   }
   function clinic() {
     for (const link of clinicLinks) crossing(link);
     for (const y of [5.86, 10.14, 14.42]) {
-      ribbon([-767, 201.5], [-825.5, 201.5], y, 1.97, bronze, 1.49);
+      ribbon([-772.5, 201.5], [-825.5, 201.5], y, 1.97, bronze, 1.49);
       ribbon([-825.5, 202.4], [-852, 175.5], y, 1.97, clear, 1.55, silver);
-      ribbon([-870, 195.6], [-898.3, 195.6], y, 1.97, bronze, 1.41);
+      if (y < 12) ribbon([-870, 195.6], [-898.3, 195.6], y, 1.97, bronze, 1.41);
     }
-    for (let u = -820; u < -767; u += 7.4) box(u, 202, -0.3, 0.89, 1.3, 18.9, brick, roofs);
+    for (let u = -820; u < -772; u += 7.4) box(u, 202, -0.3, 0.89, 1.3, 18.1, brick, roofs);
     for (let i = 0; i <= 5; i++) {
       const u = -825.5 - i * 5.3,
         w = 202.4 - i * 5.38;
       box(u, w, -0.5, 0.85, 0.85, 17.9, brick, roofs);
     }
-    ribbon([-825.5, 202.4], [-852, 175.5], 0.8, 3.34, clear, 1.53, iron);
+    // Shopfront either side of the entrance, and the strip of glass over the door.
+    ribbon([-825.5, 202.4], [-837.45, 190.27], 0.8, 3.34, clear, 1.53, iron);
+    ribbon([-840.05, 187.63], [-852, 175.5], 0.8, 3.34, clear, 1.53, iron);
+    ribbon([-837.45, 190.27], [-840.05, 187.63], 3.1, 1.04, clear, 1.53, iron);
     // Recessed, paved drop-off. The existing mapped service road sits below
     // the original high sidewalk mesh, so trace its lane over the forecourt.
     const curb: Pt[] = [
@@ -307,60 +297,20 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
       addGroundPavement(detail, [edge(a, 2.62), edge(b, 2.62), edge(b, -2.62), edge(a, -2.62)], 0.19, [0.3, 0.3, 0.29, 1], grade);
     }
     // Return the glazing over the covered unloading lane.
-    for (const y of [6.1, 10.36, 14.62]) ribbon([-857.5, 175.6], [-857.5, 195.6], y, 1.86, bronze, 1.53);
+    for (const y of [6.1, 10.36]) ribbon([-857.5, 176.5], [-857.5, 195.6], y, 1.86, bronze, 1.53);
     for (let u = -868; u < -856; u += 4.6) box(u, 195, -0.4, 0.9, 0.94, 5.68, brick, roofs);
-    for (let u = -897; u < -870; u += 6) box(u, 195.85, -0.4, 0.88, 0.88, 18.25, brick, roofs);
+    for (let u = -897; u < -870; u += 6) box(u, 195.85, -0.4, 0.88, 0.88, 13.7, brick, roofs);
     crossingPaint(-855, 214.6);
     canopy(-822, -788, 201.6, 3.29, 4.73);
   }
   function pierce() {
-    const accents = [blue, red, yellow, [0.43, 0.66, 0.48, 1]];
-    // Glazed connection north to the clinic. Leave the Pierce carriageway open.
-    for (const y of [9.13, 15.7]) box(-920, 171, y, 30, 5.2, 0.35, silver, roofs);
+    // Enclosed bridge over Pierce Avenue. The carriageway below stays open.
+    const { w, half, from, to, low, top } = PIERCE_BRIDGE, mid = (from + to) / 2, long = to - from;
+    for (const y of [low, top - 0.55]) box(mid, w, y, long, half * 2, 0.55, silver, roofs);
     for (const side of [-1, 1]) {
-      const w = 171 + side * 2.6;
-      ribbon([-920 + side * 15, w], [-920 - side * 15, w], 9.48, 6.22, blue, 1.43, silver, 0.016, false);
-      for (const y of [11.7, 13.55]) box(-920, w, y, 30, 0.11, 0.1, silver);
+      const at = w + side * half;
+      ribbon(side > 0 ? [to, at] : [from, at], side > 0 ? [from, at] : [to, at], low + 0.55, top - low - 1.1, blue, 1.5, silver, 0.016, false);
     }
-    // Recessed banks of windows around the street-level limestone plinth.
-    for (const y of [3.1, 7.62, 12.14, 16.66]) {
-      for (let u = -933; u > -993; u -= 7.45) ribbon([u, 193.76], [u - 5.9, 193.76], y, 2.08, blue, 1.53, silver);
-      for (let w = 132; w < 190; w += 7.45) ribbon([-932.1, w], [-932.1, w + 5.9], y, 2.08, blue, 1.53, silver);
-    }
-    // Pairs of narrow white sashes above a recessed dark mechanical course.
-    for (let j = 0; j < 9; j++) {
-      const y = 21.85 + j * 4.48;
-      for (const u of [-944, -948, -950.3, -954.3, -973.8, -977, -979.3, -982.9, -986.6, -990, -992.3, -996.1]) {
-        const w = u > -956 ? 192.45 : 191.1;
-        ribbon([u + 0.79, w], [u - 0.79, w], y, 1.99, blue, 0.84, cream);
-        box(u, w + 0.13, y + 1.53, 1.66, 0.12, 0.09, cream);
-        if (j >= 6) box(u, w + 0.14, y - 0.38, 1.7, 0.14, 0.31, accents[j % 4]!);
-      }
-      for (const w of [134, 138, 140.2, 144, 178.4, 182.6, 185, 189.2]) {
-        const u = w > 176 ? -934.3 : -934.7;
-        ribbon([u, w - 0.84], [u, w + 0.84], y, 2.02, blue, 0.86, cream);
-        box(u + 0.12, w, y + 1.54, 0.12, 1.71, 0.09, cream);
-        if (j >= 6) box(u + 0.13, w, y - 0.38, 0.14, 1.72, 0.31, accents[j % 4]!);
-      }
-    }
-    for (const [u, w] of [
-      [-949, 192.51],
-      [-983, 191.17],
-    ] as const)
-      box(u, w, 45.91, u === -949 ? 13 : 21, 0.21, 1.49, iron);
-    for (let i = 1; i < pierceArc.length; i++) {
-      const a = pierceArc[i - 1]!,
-        b = pierceArc[i]!;
-      for (let j = 0; j < 6; j++) {
-        const y = 36.82 + j * 4.11;
-        ribbon(a, b, y, 4.04, blue, 1.38, silver, 0.12);
-        const tone = j > 1 && i > 3 && i < 10 ? accents[j % 4]! : iron;
-        beam([a[0] + 0.17, a[1], y + 0.22], [b[0] + 0.17, b[1], y + 0.22], 0.36, 0.35, tone);
-      }
-    }
-    ribbon([-960.4, 191.15], [-964, 191.15], 19.9, 40.8, blue, 1.28, silver);
-    box(-962.2, 187.78, 19.9, 3.6, 6.72, 40.8, concrete, roofs);
-    for (let j = 0; j < 9; j++) box(-962.2, 191.32, 20.1 + j * 4.49, 3.72, 0.21, 0.28, silver);
   }
 
   function plaza() {

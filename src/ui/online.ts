@@ -1,6 +1,6 @@
 import "./ui.css";
 import { el } from "./dom";
-import { playerColor, type OtherPlayer } from "./mapMath";
+import { playerColor, realAndBots, type OtherPlayer } from "./mapMath";
 import { isTouchDevice } from "./touch";
 
 // Small outlines, the same two shapes as the name plate icons.
@@ -15,6 +15,18 @@ function addDevice(row: HTMLElement, mobile: boolean | undefined): void {
   icon.innerHTML = mobile ? ICONS.phone : ICONS.laptop;
 }
 
+/** Admins only: the others split into real people and fake players. */
+export function fillRealOrBot(box: HTMLElement, others: readonly OtherPlayer[]): void {
+  const { real, bots } = realAndBots(others), key = JSON.stringify([real, bots]);
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  box.replaceChildren();
+  for (const [title, names] of [["REAL", real], ["BOTS", bots]] as const) {
+    el("div", "u-lbl u-online-head", `${title} · ${names.length}`, box);
+    for (const name of names) el("div", "", name, box);
+  }
+}
+
 /** Who is in the room, shown beside the full map: you first, then the others with their map dot colour. */
 export function buildRoster(you: string, others: readonly OtherPlayer[], youId = 0): HTMLElement {
   const box = el("div", "u-online");
@@ -22,18 +34,24 @@ export function buildRoster(you: string, others: readonly OtherPlayer[], youId =
   return box;
 }
 
-/** Refill a roster box in place, so the open map can keep it current as players join and leave. */
+/** Refill a roster box in place, so the open map can keep it current as players join and leave. Rows are buttons: a click asks the map (a "map-goto" event) to slide to that player. */
 export function fillRoster(box: HTMLElement, you: string, others: readonly OtherPlayer[], youId = 0): void {
+  const key = JSON.stringify([you, youId, isTouchDevice(), others.map((o) => [o.id, o.name, o.mobile])]);
+  if (box.dataset.key === key) return; // unchanged: keep the rows, so a click or keyboard focus is not swallowed by a refill
+  box.dataset.key = key;
+  const focused = box.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.id : undefined;
   box.replaceChildren();
-  el("div", "u-online-head", `ONLINE · ${others.length + 1}`, box);
-  const me = el("div", "u-online-row you", "", box);
-  el("i", "", "", me).style.background = youId ? playerColor(youId) : "#fff"; // the colour the others see you in
-  me.append(document.createTextNode(`${you} (you)`));
-  addDevice(me, isTouchDevice());
-  for (const o of others) {
-    const row = el("div", "u-online-row", "", box);
-    el("i", "", "", row).style.background = playerColor(o.id);
-    row.append(document.createTextNode(o.name));
-    addDevice(row, o.mobile);
-  }
+  el("div", "u-lbl u-map-title u-online-head", `ONLINE · ${others.length + 1}`, box);
+  const row = (id: number | null, name: string, cls: string, color: string, mobile: boolean | undefined): void => {
+    const b = el("button", `u-online-row ${cls}`, "", box);
+    b.type = "button"; b.dataset.id = String(id);
+    b.title = b.ariaLabel = `Show ${name} on the map`;
+    el("i", "", "", b).style.background = color;
+    b.append(document.createTextNode(id === null ? `${name} (you)` : name));
+    addDevice(b, mobile);
+    b.onclick = (e) => { b.dispatchEvent(new CustomEvent("map-goto", { bubbles: true, detail: { id, name } })); if (e.detail) b.blur(); }; // after a mouse click Enter goes back to being the waypoint key
+    if (focused === b.dataset.id) b.focus();
+  };
+  row(null, you, "you", youId ? playerColor(youId) : "#fff", isTouchDevice()); // the colour the others see you in
+  for (const o of others) row(o.id, o.name, "", playerColor(o.id), o.mobile);
 }

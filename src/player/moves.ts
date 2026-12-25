@@ -38,11 +38,16 @@ export const wallRight = (nx: number, nz: number): { x: number; z: number } => (
 /** Slide speed: current speed plus boost, never below the minimum that starts a slide. */
 export const slideSpeed = (speed: number): number => (speed >= M.slideMinSpeed ? speed + M.slideBoost : 0);
 
-export interface RideSpec { maxSpeed: number; accel: number; brake: number; turnRate: number; drag: number; hopHeight: number; reverse?: number; stallMin?: number; radius?: number; camDistance?: number; seated?: boolean }
+export interface RideSpec { maxSpeed: number; accel: number; brake: number; turnRate: number; drag: number; hopHeight: number; reverse?: number; stallMin?: number; radius?: number; camDistance?: number; seated?: boolean; carve?: number; leanAngle?: number; tip?: number;
+  offRoad?: number; climb?: number; land?: number; airTurn?: number; rattle?: number; kick?: { sec: number; from: number; to: number } }
 
 /** Forward speed of a ride. throttle +1 pushes, -1 brakes (then backs up if the ride can), 0 coasts. */
 export function rideSpeed(speed: number, throttle: number, spec: RideSpec, dt: number): number {
-  if (speed < 0) return throttle < 0 ? Math.max(speed - spec.accel * dt, -(spec.reverse ?? 0)) : Math.min(speed + (throttle > 0 ? spec.brake : spec.drag) * dt, 0);
+  if (speed < 0 && throttle > 0) { // stop rolling back, then pull away with the time left: stopping at 0 left it stuck on a hill, which pulls it back again
+    const left = dt + speed / spec.brake;
+    return left > 0 ? spec.accel * left : speed + spec.brake * dt;
+  }
+  if (speed < 0) return throttle < 0 ? Math.max(speed - spec.accel * dt, -(spec.reverse ?? 0)) : Math.min(speed + spec.drag * dt, 0);
   if (throttle < 0 && speed === 0 && spec.reverse) return -spec.accel * dt;
   if (throttle > 0) return Math.min(speed + spec.accel * dt, Math.max(spec.maxSpeed, speed - spec.drag * dt)); // faster than that only downhill, and it eases off
   const decel = throttle < 0 ? spec.brake : spec.drag;
@@ -52,3 +57,22 @@ export function rideSpeed(speed: number, throttle: number, spec: RideSpec, dt: n
 /** Heading change in radians. Steering needs motion: a parked ride does not pivot. steer +1 is right (clockwise). */
 export const rideTurn = (speed: number, steer: number, spec: RideSpec, dt: number): number =>
   steer * spec.turnRate * Math.max(-1, Math.min(speed / 3, 1)) * dt;
+
+/** How a ride at this speed handles on ground this soft (0 pavement, 1 grass): a lower top speed, and more drag until it is down to it. The throttle keeps its strength, so every bank can still be climbed. */
+export function onSoftGround(spec: RideSpec, soft: number, drag: number, speed: number): RideSpec {
+  const lost = (1 - (spec.offRoad ?? 1)) * soft, maxSpeed = spec.maxSpeed * (1 - lost);
+  return lost > 0 ? { ...spec, maxSpeed, drag: spec.drag + (speed > maxSpeed ? lost * drag : 0) } : spec;
+}
+
+const TURN = Math.PI * 2;
+/** A kick scooter's stroke, 0 to a full turn. It goes round while pushing, and once let go the foot still comes back up to the deck. */
+export function kickStep(phase: number, pushing: boolean, dt: number, sec: number): number {
+  if (phase === 0 && !pushing) return 0;
+  const next = phase + (TURN * dt) / sec;
+  return next < TURN ? next : pushing ? next - TURN : 0;
+}
+/** Whether the foot is on the ground, driving it. */
+export const kickOn = (phase: number, k: { from: number; to: number }): boolean => phase / TURN >= k.from && phase / TURN < k.to;
+
+/** Rolling speed after landing a spin, `off` radians away from the way it was flying: backward after a half turn, slowed only when it comes down well sideways. */
+export const landSpin = (speed: number, off: number): number => speed * Math.max(-1, Math.min(1, 2 * Math.cos(off)));

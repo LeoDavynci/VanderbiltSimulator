@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -17,14 +17,39 @@ const packTerrain = (): Buffer => {
   return gzipSync(Buffer.concat(chunks.map((c) => readFileSync(`public/world/${c.terrain}`))));
 };
 
-export default defineConfig({
+const cachedTerrainPack = (): (() => Buffer) => {
+  let key = "";
+  let packed: Buffer | undefined;
+  return () => {
+    const manifest = "public/world/terrain.json";
+    const { chunks } = JSON.parse(readFileSync(manifest, "utf8")) as { chunks: { terrain: string }[] };
+    const nextKey = [manifest, ...chunks.map((c) => `public/world/${c.terrain}`)]
+      .map((p) => { const s = statSync(p); return `${s.mtimeMs}:${s.size}`; })
+      .join("|");
+    if (!packed || nextKey !== key) {
+      packed = packTerrain();
+      key = nextKey;
+    }
+    return packed;
+  };
+};
+
+export default defineConfig(({ command, mode }) => ({
+  define: {
+    "import.meta.env.GAME_DEPLOYMENT": JSON.stringify(
+      command === "build" && mode === "production" ? process.env.VERCEL_ENV || "" : "development",
+    ),
+  },
   plugins: [{
     name: "extra-pages",
     configureServer(server) { server.middlewares.use(pageRoutes); },
     configurePreviewServer(server) { server.middlewares.use(pageRoutes); },
   }, {
     name: "terrain-pack",
-    configureServer(server) { server.middlewares.use("/world/terrain.bin", (_req, res) => { res.end(packTerrain()); }); },
+    configureServer(server) {
+      const getTerrain = cachedTerrainPack();
+      server.middlewares.use("/world/terrain.bin", (_req, res) => { res.end(getTerrain()); });
+    },
     generateBundle() { this.emitFile({ type: "asset", fileName: "world/terrain.bin", source: packTerrain() }); },
   }],
   resolve: { alias: [{ find: /^@babylonjs\/core$/, replacement: fileURLToPath(new URL("./src/core/babylon.ts", import.meta.url)) }] },
@@ -34,4 +59,4 @@ export default defineConfig({
     rolldownOptions: { input: { main: "index.html", buildings: "buildings/index.html", contribute: "contribute/index.html" } },
   },
   test: { include: ["tests/unit/**/*.test.ts"], testTimeout: 60_000 },
-});
+}));

@@ -1,6 +1,6 @@
 import { CONFIG } from "../core/config";
 import { addAshlarPlinth, addQuoins } from "./buildingCollegiate";
-import { addFlatRoof, addWalls, signedArea, type Earcut, type MeshData, type Pt, type V } from "./buildingGeometry";
+import { addFlatRoof, addWallFace, addWalls, signedArea, tri, vert, type Earcut, type MeshData, type Pt, type V, type WallFinish } from "./buildingGeometry";
 import { face, gothicArch } from "./buildingMasonry";
 import { addBand, addBox, addPyramid } from "./buildingParts";
 
@@ -25,7 +25,7 @@ interface Tier {
 }
 
 /** Two through openings on every face, with stone reveals from the outer face to the chamber. */
-function addPiercedTier(mesh: MeshData, outer: readonly Pt[], inner: readonly Pt[], tier: Tier): void {
+function addPiercedTier(mesh: MeshData, outer: readonly Pt[], inner: readonly Pt[], tier: Tier, finish?: WallFinish): void {
   const { bottom, spring, apex, top, opening, trim, tone } = tier;
   const sign = Math.sign(signedArea(outer));
   for (let i = 0; i < outer.length; i++) {
@@ -40,7 +40,9 @@ function addPiercedTier(mesh: MeshData, outer: readonly Pt[], inner: readonly Pt
     };
     const panel = (a: Pt, b: Pt): void => {
       for (const [ring, normal] of [[outer, n], [inner, back]] as const) {
-        face(mesh, [point(ring, ...a), point(ring, ...b), point(ring, b[0], top), point(ring, a[0], top)], normal, tone);
+        const pts = [point(ring, ...a), point(ring, ...b), point(ring, b[0], top), point(ring, a[0], top)];
+        if (finish) addWallFace(finish, pts, normal);
+        else face(mesh, pts, normal, tone);
       }
     };
     const half = opening / 4;
@@ -71,7 +73,7 @@ function addPiercedTier(mesh: MeshData, outer: readonly Pt[], inner: readonly Pt
 }
 
 /** The stone courses and ribs follow the transition from the shaft to the narrower crown. */
-function addBelfryCollar(mesh: MeshData, shaft: Pt[], neck: Pt[], base: number, top: number): void {
+function addBelfryCollar(mesh: MeshData, shaft: Pt[], neck: Pt[], base: number, top: number, finish?: WallFinish): void {
   const bottom = base + tower.belt, rise = top - bottom;
   const sign = Math.sign(signedArea(shaft));
   const span = (y: number): Pt[] => shaft.map(([x, z], i) => {
@@ -86,7 +88,12 @@ function addBelfryCollar(mesh: MeshData, shaft: Pt[], neck: Pt[], base: number, 
     const nx = sign * dz / length, nz = -sign * dx / length;
     const run = (x - tx) * nx + (z - tz) * nz, slope = Math.hypot(rise, run);
     const normal: V = [nx * rise / slope, run / slope, nz * rise / slope];
-    face(mesh, [[x, bottom, z], [ex, bottom, ez], [etx, top, etz], [tx, top, tz]], normal, S.brick);
+    const quad: V[] = [[x, bottom, z], [ex, bottom, ez], [etx, top, etz], [tx, top, tz]];
+    if (finish) {
+      const originY = finish.originY ?? 0;
+      const ids = quad.map((p) => vert(finish.data, p, normal, [(p[0] * nz - p[2] * nx) / finish.width, (p[1] - originY) / finish.height]));
+      for (let k = 2; k < ids.length; k++) tri(finish.data, ids[0]!, ids[k - 1]!, ids[k]!, normal);
+    } else face(mesh, quad, normal, S.brick);
     const half = lantern.pierWidth / (2 * length);
     const point = (t: number, upper: boolean, offset: number): V => upper
       ? [tx + (etx - tx) * t + nx * offset, top, tz + (etz - tz) * t + nz * offset]
@@ -107,26 +114,27 @@ function addBelfryCollar(mesh: MeshData, shaft: Pt[], neck: Pt[], base: number, 
 }
 
 /** Brick stage below the crown. The larger paired lights look into a second hollow chamber. */
-export function addBelfryShaft(mesh: MeshData, ring: Pt[], neck: Pt[], foot: number, base: number, top: number, earcut: Earcut): void {
+export function addBelfryShaft(mesh: MeshData, ring: Pt[], neck: Pt[], foot: number, base: number, top: number, earcut: Earcut, finish?: WallFinish): void {
   const floor = base + tower.chamberFloor;
   const ceiling = base + tower.belt;
-  addWalls(mesh, ring, foot, floor, CONFIG.facade.bayWidth, CONFIG.facade.floorHeight, false, { color: S.brick });
+  if (finish) addWalls(finish.data, ring, foot, floor, CONFIG.facade.bayWidth, CONFIG.facade.floorHeight, false, { textureMeters: finish });
+  else addWalls(mesh, ring, foot, floor, CONFIG.facade.bayWidth, CONFIG.facade.floorHeight, false, { color: S.brick });
   addAshlarPlinth(mesh, ring, foot, base + tower.plinth);
   addQuoins(mesh, ring, base + tower.plinth, base + tower.lights[0][1]);
   addFlatRoof(mesh, ring, [], floor, S.deck, earcut);
   addPiercedTier(mesh, ring, insetRing(ring, tower.inset), {
     bottom: floor, spring: base + tower.spring, apex: base + tower.apex, top: ceiling,
     opening: tower.opening, trim: lantern.archTrim * 2, tone: S.brick,
-  });
+  }, finish);
   addFlatRoof(mesh, ring, [], ceiling, S.patio, earcut, undefined, true);
-  addBelfryCollar(mesh, ring, neck, base, top);
+  addBelfryCollar(mesh, ring, neck, base, top, finish);
   addFlatRoof(mesh, neck, [], top, S.stone, earcut);
   addBand(mesh, ring, floor - 2 * lantern.band, floor, lantern.band, S.stone);
   addBand(mesh, ring, base + tower.plinth - lantern.band, base + tower.plinth, lantern.band, S.stone);
 }
 
 /** Roofed upper lantern and a second pierced stone ring above the roof. */
-export function addBelfryCrown(mesh: MeshData, ring: Pt[], base: number, top: number, earcut: Earcut): void {
+export function addBelfryCrown(mesh: MeshData, ring: Pt[], base: number, top: number, earcut: Earcut, finish?: WallFinish): void {
   const height = top - base, level = (fraction: number): number => base + height * fraction;
   const sill = level(lantern.sill), roof = level(lantern.roof), parapet = level(lantern.parapetSill);
   const inner = insetRing(ring, lantern.inset);
@@ -146,7 +154,7 @@ export function addBelfryCrown(mesh: MeshData, ring: Pt[], base: number, top: nu
   addFlatRoof(mesh, ring, [inner], top, S.stone, earcut);
   addBand(mesh, ring, top - lantern.band, top, lantern.band, S.stone);
   const hatch = insetRing(ring, 1 - lantern.hatch.offset).at(2)!;
-  addBox(mesh, hatch[0], roof, hatch[1], lantern.hatch.size, lantern.hatch.height, lantern.hatch.size, 0, S.brick);
+  addBox(mesh, hatch[0], roof, hatch[1], lantern.hatch.size, lantern.hatch.height, lantern.hatch.size, 0, S.brick, undefined, finish);
   for (let i = 0; i < ring.length; i++) {
     const [x, z] = ring[i]!, [ex, ez] = ring[(i + 1) % ring.length]!;
     const yaw = Math.atan2(ez - z, x - ex);

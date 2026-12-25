@@ -15,15 +15,20 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 | Title screen video and its poster (public/title/) | Project source, rendered from the game by tools/title-video. Map data © OpenStreetMap contributors, elevation and heights from USGS 3DEP, as above | ODbL attribution for the map data |
 | Player model, wardrobe details, walk, sprint and idle motion | Original procedural geometry and animation for this game | Project source |
 | Mode hotbar icons (src/ui/hotbarIcons.ts) | Original line art drawn for this game | Project source |
+| Move-In quest: mini-fridge, ID card, squirrel lanyard, quest marker and dialogue (src/world/questProps.ts, src/quests/moveIn.ts) | Original procedural geometry and text for this game | Project source |
 | Ingram Center, Langford, Scarritt-Bennett and Vaughn Home models and mesh preview | Original procedural geometry using the campus footprint and LiDAR above. [Metro Nashville aerials](https://maps.nashville.gov/arcgis/rest/services/Imagery/2026Imagery_WGS84/MapServer), [Vanderbilt Facilities](https://www.vanderbilt.edu/facilities/2026/08/31/raising-the-roof-on-history-vaughn-house-renovation-preserves-a-vanderbilt-treasure/), [Scarritt Bennett site plan](https://scarrittbennett.org/wp-content/uploads/2021/03/SBC_CampusMap_2021.pdf), [VUMC](https://news.vumc.org/reporter-archive/clear-path/) and [The Tennessean](https://www.tennessean.com/picture-gallery/entertainment/music/2014/03/14/blair-school-of-music-over-the-years/6419539/) as references. | Project source. External images and plans retain their original rights and are not shipped. |
+| Keck Laser Center, University Club, 24th Annex and Veterans Administration models | Original procedural geometry using the campus footprint and LiDAR above. Google Earth, Street View and Metro Nashville aerials (2022, 2023) were used for private study only | Project source |
 | Academic exterior fits and in-game comparison images | Original project geometry and screenshots. [Metro Nashville 2026 imagery](https://maps.nashville.gov/arcgis/rest/services/Imagery/2026Imagery_WGS84/MapServer), [Belmont facade photos](https://commons.wikimedia.org/wiki/Category:Belmont_University), and [Blair visitor information](https://blair.vanderbilt.edu/faq/) used for study. | Project source. Reference imagery belongs to its respective owners and is not distributed. |
 | Featheringill / Jacobs Hall interior | Original procedural model based on [Vanderbilt Ready](https://ready.app.vanderbilt.edu/ready), the [SmartComp map](https://smartcomp.isis.vanderbilt.edu/assets/SmartComp_FGH_firstfloor.pdf), owner-supplied plan of rooms 140 and 140A, photos and private videos (FGHSouthEntrance.MOV and FGHAtrium.MOV), [Hardaway Construction](https://www.hardaway.net/portfolio/vanderbilt-university-featheringill-hall), [ISORC venue photos](https://isorc.github.io/2023/html/resources/CFP/ConferenceVenue.pdf#page=2) and [Big Bend Studio interior photography](https://www.bigbendstudio.net/featheringill-jacobs). | Project source. Drawings, photographs and video remain with their owners and are excluded from the game. |
+| Memorial Gymnasium interior (shared/interiors/memorial*.ts, src/world/arena*.ts) | Original procedural geometry and canvas artwork, measured from published photos: [Vanderbilt Athletics](https://vucommodores.com/facilities/historic-memorial-gymnasium), [Stadium Journey](https://www.stadiumjourney.com), [RateYourSeats](https://www.rateyourseats.com), and Vanderbilt's [2023-24 gate and section map](https://storage.googleapis.com/vucommodores-prod/2023/11/EXTERNAL-Basketball-Map_Gates-23-24-scaled.jpg). Hallways also use two 2009 Flickr photos ([one](https://www.flickr.com/photos/39669102@N07/4086047091), [two](https://www.flickr.com/photos/39669102@N07/4086005993)) and [Jack Porter's portfolio page](https://jackporter.com/portfolio/vanderbilt-university) (2022 renovation), as visual reference only. No photos, maps or logos of others included. | Project source. References remain with their owners and are excluded from the game. |
+| Stevenson Center 7 (Chemistry) lobby, stair hall and comparison screenshots | Original in-game screenshots and procedural geometry, furnishings and painted view through the glass, based on the SC7 level 3 and level 5 drawings in [Vanderbilt Ready](https://ready.app.vanderbilt.edu/ready) and the owner's IMG_5733 walkthrough. | Project source. The drawings and video are kept as private references. |
 | Featheringill / Jacobs Hall exterior, tower and patios | Original procedural geometry using the campus footprint and LiDAR above. Visual references include the [Vanderbilt SmartComp first-floor plan](https://smartcomp.isis.vanderbilt.edu/assets/SmartComp_FGH_firstfloor.pdf), [Hardaway Construction photographs](https://www.hardaway.net/portfolio/vanderbilt-university-featheringill-hall), [Anton Grassl’s court photos](https://www.bigbendstudio.net/featheringill-jacobs), [ISORC 2023 venue guide](https://isorc.github.io/2023/html/resources/CFP/ConferenceVenue.pdf#page=5), Google Maps and owner-supplied views. | Project source. The drawings and images remain with their owners and are excluded from the game. |
 | David K. Wilson Hall exterior, masonry and glazing | Original game geometry and procedural materials. Exterior references include [Architectural Record, August 1990, pp. 88–89](https://www.usmodernist.org/AR/AR-1990-08.pdf#page=60), [World Architecture 61, pp. 74–75](https://www.usmodernist.org/WORLD/WA-1997-61.pdf#page=76), [Vanderbilt Psychology](https://as.vanderbilt.edu/psychology/news/), and [Metro Nashville aerial imagery](https://maps.nashville.gov/arcgis/rest/services/Imagery/2026Imagery_WGS84/MapServer). | Project source. Reference photography and published drawings retain their original rights. |
 | Rothschild College exterior model and procedural brick, slate and glazing | Original game geometry and materials, with Vanderbilt floor-plan sheets, OpenStreetMap, USGS LiDAR and exterior imagery used for study | Project source |
 | Rothschild College study imagery (local reference archive) | Google Maps, Vanderbilt University, David M. Schwarz Architects, HASTINGS Architecture, Hall + Merrick + McCaugherty, Layton Construction | Respective source rights |
 | Ingram Commons residence houses and Commons Center exteriors | Original game geometry and procedural masonry, with the supplied residence plans, OpenStreetMap and USGS LiDAR used for study | Project source |
-| Ingram Commons study imagery (local reference archive) | Vanderbilt University Housing, Vanderbilt University on YouTube, Google Maps and Street View, Hardaway Construction, SimmonsSTUDIO | Respective source rights |
+| Ingram Commons grounds and seated bronze (`src/world/ingramStatue.ts`) | Original procedural geometry, stylized with no likeness, after Bruce Wolfe's 2012 sculpture. Traced from aerials used for study | Project source |
+| Ingram Commons study imagery (local reference archive) | Vanderbilt University Housing, Vanderbilt News, VUMC News, Google Earth, Vanderbilt University on YouTube, Google Maps and Street View, Hardaway Construction, SimmonsSTUDIO | Respective source rights |
 | Wyatt Center, Commons Center west elevation and Peabody perimeter exteriors | Original game geometry and procedural brick, stone, glass and roof materials, with OpenStreetMap, USGS LiDAR and reference photography used for study | Project source |
 | Wyatt and Peabody perimeter study imagery (local reference archive) | Google Maps and Street View, Vanderbilt University, Hardaway Construction, BAUER ASKEW Architecture, Centric Architecture, cmh2315fl on Flickr, and Wikimedia Commons | Respective source rights |
 | Highland Quad exterior models and procedural materials (Morgan, Lewis, Chaffin A-F, Mayfield A-E) | Original game geometry and materials, fitted with Vanderbilt plans, OpenStreetMap, USGS LiDAR and exterior imagery | Project source |
@@ -56,12 +61,36 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 | Reference photos (not shipped, study only) | Wikimedia Commons, see data/reference/ATTRIBUTION.md | Public domain, CC0, CC BY, CC BY-SA per file |
 | Birds ambience loop (public/assets/audio/birds.ogg) | [isaiah658 on OpenGameArt, Ambient Bird Sounds](https://opengameart.org/content/ambient-bird-sounds) | CC0 |
 | Birds and wind ambience loop (public/assets/audio/wind-birds.ogg) | [OpenGameArt, Birds and Wind Ambient](https://opengameart.org/content/birds-and-wind-ambient-birds-wind-and-synth) | CC0 |
-| Footstep sounds (public/assets/audio/sfx/step-*.ogg Sand set for grass, stone-*.ogg Stone set for pavement) | [Fantozzi's Footsteps (Grass/Sand & Stone), OpenGameArt](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) | CC0 |
-| Web thwip sounds (thwip-3, 4, 5, converted to mp3) | [Swishes Sound Pack, OpenGameArt](https://opengameart.org/content/swishes-sound-pack) | CC0 |
-| Leaf rustle sounds (rustle-01 to 04, converted to mp3) | [20 Rustles (dry leaves), qubodup, OpenGameArt](https://opengameart.org/content/20-rustles-dry-leaves) | CC0 |
-| Wind rush loop (air.ogg) | wind.ogg from [Icy Heights, OpenGameArt](https://opengameart.org/content/icy-heights) | CC0 |
+| Footstep sounds (public/assets/audio/sfx/step-*.ogg Sand set for grass, sfx/stone-*.ogg Stone set for pavement) | [Fantozzi's Footsteps (Grass/Sand & Stone), OpenGameArt](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) | CC0 |
+| Web thwip sounds (public/assets/audio/sfx/thwip-*.mp3, takes 3, 4 and 5, converted to mp3) | [Swishes Sound Pack, OpenGameArt](https://opengameart.org/content/swishes-sound-pack) | CC0 |
+| Leaf rustle sounds (public/assets/audio/sfx/rustle-*.mp3, 01 to 04, converted to mp3) | [20 Rustles (dry leaves), qubodup, OpenGameArt](https://opengameart.org/content/20-rustles-dry-leaves) | CC0 |
+| Wind rush loop (public/assets/audio/sfx/air.ogg) | wind.ogg from [Icy Heights, OpenGameArt](https://opengameart.org/content/icy-heights) | CC0 |
 | Helicopter rotor loop (public/assets/audio/sfx/helicopter.mp3) | [Helicopter Sounds by aquinn, OpenGameArt](https://opengameart.org/content/helicopter-sounds) | CC0 |
-| Meteor approach and impact sounds | Original procedural synthesis in the game | Original project work |
+| Car horn (public/assets/audio/sfx/honk-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Vehicles](https://archive.org/details/Designers-Choice-Collection-Vehicles) | CC0 |
+| Car engine loops at idle and at high revs (public/assets/audio/sfx/engine-idle.ogg, sfx/engine-rev.ogg) | [Car Prinz NSU 1200 C, engine](https://commons.wikimedia.org/wiki/File:WWS_CarPrinzNSU1200Cengine.ogg) by Work With Sounds / Technical Museum of Slovenia. Changed: two steady stretches cut, filtered, leveled and made to loop | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Tire squeal loop (public/assets/audio/sfx/tires.ogg) | [Tires Squealing](https://soundbible.com/1178-Tires-Squealing.html) by Mike Koenig, SoundBible. Changed: cut into short grains, overlapped into a loop, filtered and leveled | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Bike (public/assets/audio/sfx/ride-bike.ogg) | Tires from [Riding My Rusty Bike To the Store and Back](https://archive.org/details/aporee_30897_35527) by kyle-hinton, radio aporee, under ratchet clicks by Nicholas A. Judy, The Designer's Choice UCS Collection: [Mechanical](https://archive.org/details/Designers-Choice-Collection-Mechanical) | Public domain; CC0 |
+| Scooter and onewheel (public/assets/audio/sfx/ride-scooter.ogg, sfx/ride-onewheel.ogg) | A car sunroof's motor by Nicholas A. Judy, The Designer's Choice UCS Collection: [Vehicles](https://archive.org/details/Designers-Choice-Collection-Vehicles), over the bike tires above. Changed: pitched, layered and made to loop | CC0; public domain |
+| Car crash and wall scrape, layered from metal and glass hits (public/assets/audio/sfx/crash-*.ogg, sfx/scrape-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Metal](https://archive.org/details/Designers-Choice-Collection-Metal), [Glass](https://archive.org/details/Designers-Choice-Collection-Glass) | CC0 |
+| Punch and slap (public/assets/audio/sfx/punch-*.ogg, sfx/slap-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Fight](https://archive.org/details/Designers-Choice-Collection-Fight) | CC0 |
+| Volleyball hit, basketball bounce and ball kick (public/assets/audio/sfx/volley-*.ogg, sfx/bounce-*.ogg, sfx/kick-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Sports](https://archive.org/details/Designers-Choice-Collection-Sports), [Fight](https://archive.org/details/Designers-Choice-Collection-Fight) | CC0 |
+| Rim clank, upright doink and trash can (public/assets/audio/sfx/rim-*.ogg, sfx/doink.ogg, sfx/tin-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Metal](https://archive.org/details/Designers-Choice-Collection-Metal) | CC0 |
+| Backboard thud (public/assets/audio/sfx/board-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Wood](https://archive.org/details/Designers-Choice-Collection-Wood) | CC0 |
+| Net swish and disc whoosh (public/assets/audio/sfx/net-*.ogg, sfx/whoosh-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Swooshes](https://archive.org/details/Designers-Choice-Collection-Swooshes) | CC0 |
+| Disc on turf (public/assets/audio/sfx/turf-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Fight](https://archive.org/details/Designers-Choice-Collection-Fight) | CC0 |
+| Disc golf chains (public/assets/audio/sfx/chains-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Chains](https://archive.org/details/Designers-Choice-Collection-Chains) | CC0 |
+| Dog barks, a large and a small dog (public/assets/audio/sfx/bark-big-*.ogg, sfx/bark-small-*.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Animals](https://archive.org/details/Designers-Choice-Collection-Animals) | CC0 |
+| Tower bell (public/assets/audio/sfx/bell.ogg) | [Bastendorf, church, bell](https://archive.org/details/aporee_14369_16722) by Frank Schulte, radio aporee. The last strike | Public domain |
+| Footsteps on brick, gravel, wood, carpet, metal, mulch and snow, and the splash on wet ground (public/assets/audio/sfx/brick-*.ogg, sfx/gravel-*.ogg, sfx/wood-*.ogg, sfx/carpet-*.ogg, sfx/metal-*.ogg, sfx/leaves-*.ogg, sfx/snow-*.ogg, sfx/wet-*.ogg) | Nicholas A. Judy, [The Complete Designer's Choice SFX Collection](https://archive.org/details/designers-choice-complete): Footsteps, Cloth, Metal | CC0 |
+| Footsteps on tile (public/assets/audio/sfx/tile-*.ogg) | The stone set above, in the hallway of Nicholas A. Judy, [The Complete Designer's Choice SFX Collection](https://archive.org/details/designers-choice-complete): Footsteps | CC0 |
+| A cappella singers (public/assets/audio/sfx/singers.ogg) | [Bright College Years](https://commons.wikimedia.org/wiki/File:Bright_College_Years.oga) by the 2006 Yale Whiffenpoofs, words by Henry Durand (1881), from the album Songs of Yale. Changed: first 30 seconds, mixed to mono, filtered and leveled | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Leaf blower loop (public/assets/audio/sfx/blower.ogg) | [Backpack leaf blower](https://commons.wikimedia.org/wiki/File:WWS_Backpackleafblower.ogg) by Work With Sounds / Werstas. Changed: cut, filtered, leveled and made to loop | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Party music (public/assets/audio/sfx/party.ogg) | "Cut and Dry" by Kevin MacLeod ([incompetech.com](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100852)). Changed: 32 beats cut to loop, muffled as if through a wall | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Night breeze with faint crickets (public/assets/audio/sfx/night.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Wind](https://archive.org/details/Designers-Choice-Collection-Wind), [Ambiences](https://archive.org/details/Designers-Choice-Collection-Ambiences) | CC0 |
+| Barred owl calls (public/assets/audio/sfx/owl-*.ogg) | [Barred Owl (Strix varia)](https://commons.wikimedia.org/wiki/File:Barred_Owl_(Strix_varia)_(W1CDR0000351_BD27).ogg) recorded by Tom Cosburn in Florida, 1979, copyright The British Library Board. Changed: three calls cut out, filtered and leveled | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Meteor rumble (public/assets/audio/sfx/rumble.ogg) | [Jet over Yosemite](https://www.nps.gov/subjects/sound/sounds-jet.htm), National Park Service sound gallery. Made to loop | Public domain (US government work) |
+| Meteor impact (public/assets/audio/sfx/boom.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Weather](https://archive.org/details/Designers-Choice-Collection-Weather) | CC0 |
+| Voices, chimes, the trash can squeak and the stand-ins for recordings that do not load | Original procedural synthesis in the game | Original project work |
 | Barlow font (public/fonts/barlow-*) | [Barlow, Google Fonts](https://fonts.google.com/specimen/Barlow) by The Barlow Project Authors | SIL OFL 1.1 (public/fonts/OFL-barlow.txt) |
 
 <!-- Add one row per model, texture, sound, and font. -->
@@ -79,7 +108,9 @@ Peabody bridge name band and V medallion are an original rendering of the instal
 Mayfield lodge interiors (all 20 lodges, two floors each) use original procedural geometry and drawn colors. The room layout, wall positions and room sizes are traced from the Mayfield C level 1 and level 2 floor plans supplied by the project owner, and the bedroom and stair furnishing follows two photographs the owner took inside a lodge. Room sizes are cross-checked against Vanderbilt's [Mayfield Place housing page](https://www.vanderbilt.edu/student-affairs/housing/) and an admissions blog post on Mayfield rooms. The plans and photographs remain with their owners and are not distributed in the game. Blocks A, B, D and E reuse the block C lodge layout, because no plans for them were available.
 
 - Cylinder in a Prism (src/world/cylinderInPrism.ts): original procedural geometry, no external asset. Inspired by the 1980 bronze sculpture by Virginio Ferrari at Vanderbilt. Approximate massing, not a scan.
+- Harold Stirling Vanderbilt statue (src/world/buttrickStatueGeometry.ts, src/world/buttrickStatue.ts): original procedural geometry and a drawn granite texture, no external asset. Inspired by the 1965 bronze by Joseph Kiselewski east of Buttrick Hall. An April 2024 Google Maps user photo was a private visual reference only and is not distributed. Generic face, not a scan.
 - Condition of Man (src/world/conditionOfManGeometry.ts, src/world/conditionOfManStatue.ts): original procedural geometry, no external asset. Inspired by the 1998 bronze sculpture between Calhoun, Garland and Benson at Vanderbilt. Stylized, faceless figures, not a scan.
+- Christmas tree on Alumni Lawn (src/world/christmasTree.ts): original procedural geometry, no external asset. Inspired by the tree at Rockefeller Center.
 
 Cuninggim Center, K.C. Potter Center, Cumberland House, 2304G and 2304I Vanderbilt Place use original geometry and drawn colors. Google Earth, Google Street View and one Vanderbilt library photograph were used as private visual reference only. Reference imagery is not distributed in the game.
 
@@ -121,7 +152,13 @@ Original procedural geometry and glass shader for the project. Campus map and he
 
 ## NEW THIS WEEK popup photos
 
-public/news/*.jpg are screenshots of this game, taken in the project's own build. The scenes use the project's original geometry. Meteor, Roth dining hall, Alumni Cafe and web swing, December 2026. No outside imagery.
+public/news/*.jpg are screenshots of this game, taken in the project's own build. The scenes use the project's original geometry. Field goals, basketball, disc golf, spikeball, frisbee catch, Warren and Moore interiors and Memorial Gymnasium, December 2026. No outside imagery.
+
+## Stevenson Center library court and Chemistry fronts
+
+Original procedural geometry and colors for this project, based on two owner-supplied walkthrough videos (December 2026) used with permission for this game. The source media remain private. The court includes a simplified study of Kasra Paydavousi's *Ascension*, a cast bronze from 2000 on the stair drum, with plain figures and no likeness.
+
+Medical center buildings (Vanderbilt University Hospital, The Vanderbilt Clinic, Light Hall, Robinson and Preston Research Buildings, Medical Center East, Medical Arts, the VA Medical Center, Children's Hospital and a brick office on the west edge) use original procedural geometry and existing game materials under the project license. Google Earth views of October 2025, VUMC Reporter photographs and USGS roof heights served as visual and dimensional references only. No reference imagery is embedded in the game. The labelled map in docs/images/medical-center-map.png is drawn from OpenStreetMap footprints (ODbL, OpenStreetMap contributors).
 
 ## Campus conversations
 
@@ -130,3 +167,56 @@ The branching dialogue is original project writing. Campus vocabulary and everyd
 Selected references for faculty dialogue include [Vanderbilt's conversation and memory project](https://news.vanderbilt.edu/2025/11/07/vanderbilt-peabody-faculty-receive-nsf-grant-to-study-how-conversation-shapes-memory-with-applications-for-ai-and-education/), [Peabody's child development research](https://news.vanderbilt.edu/2025/05/13/peabodys-federally-funded-research-building-knowledge-to-help-children-and-families-thrive/), [Vanderbilt's computational systems biology center](https://news.vanderbilt.edu/2025/01/16/new-center-at-vanderbilt-applies-advanced-technology-to-biological-research/), [Vanderbilt's native meadow and student research](https://news.vanderbilt.edu/2025/11/04/all-hands-on/), and [Vanderbilt Nursing's health equity initiative](https://news.vanderbilt.edu/2024/04/29/vusn-matching-program-to-inspire-philanthropy-drive-research-and-work-to-ease-health-inequities/).
 
 Other references include [the Mersenne prime announcement](https://www.mersenne.org/primes/press/M136279841.html), [Vanderbilt's recognition of mathematical work on relativity](https://news.vanderbilt.edu/2025/09/03/fall-faculty-assembly-reveals-grow-with-vanderbilt-as-guiding-theme-for-academic-year/), [MIT's research on Roman concrete](https://news.mit.edu/2023/roman-concrete-durability-lime-casts-0106), [the FDA's 2023 therapy approvals](https://www.fda.gov/news-events/press-announcements/fda-approves-first-gene-therapies-treat-patients-sickle-cell-disease), [the FTC's fake reviews rule](https://www.ftc.gov/news-events/news/press-releases/2024/08/federal-trade-commission-announces-final-rule-banning-fake-reviews-testimonials), [the National Archives' account of the Exeter Declaration](https://www.nationalarchives.gov.uk/explore-the-collection/stories/the-american-privateer-and-the-secret-copy-of-the-declaration-of-independence/), and [the American Folklife Center's 2024 review](https://blogs.loc.gov/folklife/2025/01/the-american-folklife-center-2024-year-in-review/).
+
+## Centennial Park
+
+Original procedural geometry, figures and materials under the project license. Google Maps photos and satellite view, Google Earth and OpenStreetMap served as visual and position reference and are not shipped. OpenStreetMap data is used under the license listed above. Sources by landmark: docs/centennial-park.md.
+
+## Field goal football and tee
+
+Original procedural geometry, colors and kick animation for this project, under the project license. No outside assets.
+
+## Disc golf
+
+Original procedural disc and targets, with original animation, flight physics and synthesized chimes, under the project license. No outside assets.
+
+## Basketball hoops and ball
+
+Original procedural hoop, net and ball, with original animation and physics, under the project license. Court outlines are from OpenStreetMap. Hoop positions at the park and the Rec Center were read from aerial photos, which are not shipped.
+
+## Bikes, scooters and onewheels
+
+Original procedural meshes, drawn in code (src/world/vehicleMeshes.ts) under the project license.
+
+## Traffic lights, road signs and lane markings
+
+Original procedural poles, lights, signs and paint, drawn in code under the project license. Where they stand and what they say (public/world/roads.json) comes from:
+
+- OpenStreetMap: lights, stop signs, lanes, limits, turn bans, crossings and bus stops, under the ODbL as above.
+- [Metro Nashville signal locations](https://services2.arcgis.com/HdTo6HJqh92wn4D8/arcgis/rest/services/Choose_How_You_Move_Data_Public_View/FeatureServer/1), a public city map layer. It states no license.
+- [Tennessee Department of Transportation traffic counts](https://services2.arcgis.com/nf3p7v7Zy4fTOh6M/arcgis/rest/services/Traffic_Lines/FeatureServer/0), a public state map layer. It states no license.
+- Metro Nashville's 2010 signal timing policy for the light timings, and the city's 2026 aerial photo to check corners by eye. Neither is shipped.
+
+## Laptops and their games
+
+Original procedural laptops, screens and interface under the project license. The wallpaper is drawn in code, and the squirrel, shrimp and flag are the player's own system emoji. No outside assets.
+
+- Commodordle follows the public rules of five letter word guessing games such as Wordle. Its word list (src/modes/wordGuess.ts) was written for this project.
+- Krillbilt follows the rules of [Krillion](https://krillion.io/), a daily trivia game, as described in [this guide](https://aiidelist.com/blog/krillion-game-guide-how-to-play-rare-answers) and [this article](https://en.everybodywiki.com/Krillion). Its prompts, answers, tiers and tier names (src/modes/rareAnswerBank.ts) were written for this project. No code, art, text or logo was taken, and it is not affiliated with Krillion.
+- Squirrel Sweeper is an original take on minesweeper.
+
+## Hyper style surface scans
+
+public/assets/surfaces/*.webp are made from photo scans by [Poly Haven](https://polyhaven.com/textures), license [CC0](https://polyhaven.com/license), repacked by tools/build/scans.ts: white_stucco, red_brick, rustic_stone_wall, granular_concrete, grey_roof_tiles_02, brushed_concrete, clean_asphalt, gravel_embedded_concrete, leafy_grass, dirt, dry_decay_leaves, bark_willow_02, weathered_planks, gravel_floor_02, plastered_wall_05, laminate_floor_02, terrazzo_tiles and dirty_carpet. Each page is polyhaven.com/a/ followed by the name.
+
+The water, sky and clouds of this style are original shader and canvas work for this project, under the project license.
+
+## Hyper style trees, leaves and grass
+
+public/assets/trees/*.bin are trunks and branches from tree models by [Poly Haven](https://polyhaven.com/models), license [CC0](https://polyhaven.com/license), made lighter by tools/build/treeModels.ts: tree_small_02 (round), fir_tree_01 (tall), searsia_burchellii (small), jacaranda_tree (broad), fir_sapling_medium (dense), othonna_cerarioides (shrub).
+
+public/assets/leaves/*.webp are cut from leaf and grass photo scans by [ambientCG](https://ambientcg.com), license [CC0](https://docs.ambientcg.com/license/), laid along twigs by tools/build/leafSprays.ts: LeafSet016 (oak), LeafSet010 (maple), LeafSet024 (beech), LeafSet004 (heart), LeafSet022 (magnolia), LeafSet007 (yellow), LeafSet028 (orange), LeafSet015 (red), Foliage001 (grass blades).
+
+## Hyper style people
+
+public/assets/people/people.bin and *.webp are made from [MakeHuman](https://static.makehumancommunity.org) bodies, clothes, hair and skins, license [CC0 1.0](https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md) (section C), posed, fitted and made lighter by tools/build/people.ts. Packs, each item marked CC0 on its page at static.makehumancommunity.org/assets/assetpacks: makehuman_system_assets, shirts01, pants01, shoes01, skirts01, glasses01, hair01, eyebrows01. The prints on the shirts and the photos of the sneakers are not used. Hats, bags, scarf, headphones, cup, sunglasses, hood, locs and the sneaker texture are our own (tools/build/wear.ts, peopleTextures.ts).

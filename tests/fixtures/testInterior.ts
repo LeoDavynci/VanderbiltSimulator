@@ -1,6 +1,6 @@
 // A made-up 20 x 16 m house that uses every feature of the plan format. It is never registered in the game.
 // 10 pixels per meter, top of the plan faces grid north.
-import type { InteriorPlan, PlanRect, PlanWall } from "../../shared/interiorPlan";
+import type { InteriorPlan, PlanRect, PlanStair, PlanWall } from "../../shared/interiorPlan";
 
 const atrium: PlanRect = [50, 70, 20, 60];
 const slabs: PlanRect[] = [[0, 200, 0, 160]];
@@ -65,7 +65,24 @@ export const TEST_PLAN: InteriorPlan = {
     { from: "B", to: "1", rect: [130, 190, 104, 126], up: "right", shape: "straight" },
     { from: "1", to: "2", rect: [150, 190, 10, 70], up: "top", shape: "switchback" },
   ],
+  // A small stand beside the house: a curved balcony of chairs with a tunnel, a divider and a back wall.
+  arena: {
+    centre: [60, 8], floor: 0,
+    tiers: [{ name: "stand", side: "north", seat: "chair", rows: 6, front: 8, tread: 0.8, z0: 4, rise: 0.4, half: 8, bow: [2, 2], back: 14, hang: 0.4,
+      aisles: [{ at: -4, width: 1.2 }, { at: 4, width: 1.2, from: 0, to: 3 }], dividers: [3], cut: { at: 4, width: 2, from: 3, to: 6, z: 5.2 }, backWall: { height: 3, doors: [-4] }, sections: [] }],
+  },
   elevators: [{ car: "T1", at: [120, 40], faces: "left", floors: ["B", "1", "2"] }],
+};
+
+/** An open stair for the same stair hall in place of the switchback: up the left side, a landing at the top wall, and a skewed flight back. */
+export const TURNING_STAIR: Extract<PlanStair, { shape: "turning" }> = {
+  from: "1", to: "2", rect: [150, 190, 10, 70], shape: "turning",
+  openSteel: { cap: [0.5, 0.3, 0.2, 1], post: [0.1, 0.1, 0.2, 1], band: [0.9, 0.9, 0.8, 1] },
+  runner: { color: [0.2, 0.2, 0.2, 1], riser: [0.1, 0.1, 0.1, 1], inset: 0.1, thickness: 0.01 },
+  runs: [
+    { start: [[152, 68], [165, 68]], end: [[152, 30], [165, 30]], steps: 14, landing: { outline: [[152, 12], [188, 12], [188, 28], [165, 30], [152, 30]], via: [[158, 20], [176, 20]] } },
+    { start: [[188, 28], [170, 30]], end: [[190, 69], [174, 70]], steps: 14 },
+  ],
 };
 
 /** Where its outside doors would be, one meter beyond each inside exit, as grid points. */

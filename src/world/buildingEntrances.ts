@@ -32,6 +32,7 @@ export interface BuildingEntrance {
   iron?: boolean;
   hood?: boolean;
   visual?: false;
+  openAir?: true; // you are already inside: no prompt
   buttrick?: ButtrickDoor;
   travel?: { x: number; y: number; z: number; yaw: number; prompt: string };
 }
@@ -59,7 +60,7 @@ function fittedEntrance(b: EntranceBuilding, grid: number, baseY: number, door: 
   const t = door.travel;
   const destination = t ? gridPoint(grid, t.u, t.w) : undefined;
   return { building: b.id, name: door.name ?? b.name, x, z, y: baseY + door.y, nx, nz, width: door.width, height: door.height,
-    paint: door.paint, arch: door.arch, pointed: door.pointed, glazed: door.glazed, storefront: door.storefront, painted: door.painted, fanlight: door.fanlight, iron: door.iron, hood: door.hood, visual: door.visual, buttrick: door.buttrick,
+    paint: door.paint, arch: door.arch, pointed: door.pointed, glazed: door.glazed, storefront: door.storefront, painted: door.painted, fanlight: door.fanlight, iron: door.iron, hood: door.hood, visual: door.visual, openAir: door.openAir, buttrick: door.buttrick,
     travel: t && destination ? { x: destination[0], y: baseY + t.y, z: destination[1], yaw: (grid + t.turn) * Math.PI / 180, prompt: t.prompt } : undefined };
 }
 
@@ -75,6 +76,14 @@ function inside(x: number, z: number, polygon: readonly Pt[]): boolean {
 export function entranceWallContains(wall: EntranceWall, x: number, z: number, y: number): boolean {
   return y >= wall.foot && y < wall.top + (wall.slope?.offset(x, z) ?? 0) &&
     inside(x, z, wall.ring) && !wall.holes?.some((hole) => inside(x, z, hole));
+}
+
+/** No other wall of the same building stands across the way for the length of a court. */
+function outward(walls: readonly EntranceWall[], own: EntranceWall, x: number, z: number, nx: number, nz: number, y: number): boolean {
+  for (let d = C.approachFar; d <= C.courtReach; d += 1) {
+    if (walls.some((other) => (other !== own || d > C.approachFar + 1) && entranceWallContains(other, x + nx * d, z + nz * d, y))) return false;
+  }
+  return true;
 }
 
 export interface EntranceApproach { x: number; z: number; nx: number; nz: number; y: number }
@@ -110,7 +119,7 @@ export function planBuildingEntrances(
 
   const house = doorStyle(b.family) === "house";
   const wanted = house ? E.door.houseW : E.door.w;
-  let best: { door: BuildingEntrance; score: number; clear: boolean } | undefined;
+  let best: { door: BuildingEntrance; score: number; rank: number } | undefined;
   for (const wall of walls) {
     const sign = signedArea(wall.ring) > 0 ? 1 : -1;
     for (let i = 0; i < wall.ring.length; i++) {
@@ -140,10 +149,12 @@ export function planBuildingEntrances(
           const px = x + nx * distance - nz * side, pz = z + nz * distance + nx * side, y = sill + height / 2;
           return !neighborAt?.(px, pz, y) && !walls.some((other) => other !== wall && entranceWallContains(other, px, pz, y));
         }));
+        // A wall that looks out past the rest of its own building beats one inside a closed court, where nobody could walk up to the door.
+        const rank = !clear ? 0 : outward(walls, wall, x, z, nx, nz, sill + height / 2) ? 2 : 1;
         const slope = Math.max(Math.abs(near - far), useStair ? 0 : Math.abs(near - sill));
         const score = width + height + Math.log1p(length) - C.slopeCost * slope + (useStair ? 10 : 0);
-        if (!best || (clear !== best.clear ? clear : score > best.score)) {
-          best = { score, clear, door: { building: b.id, name: b.name, x, z, y: sill, nx, nz, width, height } };
+        if (!best || (rank !== best.rank ? rank > best.rank : score > best.score)) {
+          best = { score, rank, door: { building: b.id, name: b.name, x, z, y: sill, nx, nz, width, height } };
         }
       }
     }
@@ -156,15 +167,16 @@ export function entranceApproach(plan: GablePlan, y: number): EntranceApproach {
   return { x, z, nx, nz, y };
 }
 
-export function walkingDoor(doors: readonly BuildingEntrance[], p: { x: number; y: number; z: number }): BuildingEntrance | undefined {
+export function walkingDoor(doors: readonly BuildingEntrance[], p: { x: number; y: number; z: number }, reach: number = E.interaction.reach): BuildingEntrance | undefined {
   const options = E.interaction;
   let best: BuildingEntrance | undefined, distance = Infinity;
   for (const door of doors) {
+    if (door.openAir) continue;
     if (Math.abs(p.y - door.y) > options.heightReach) continue;
     const x = p.x - door.x, z = p.z - door.z;
     const front = x * door.nx + z * door.nz;
     const side = Math.abs(x * door.nz - z * door.nx);
-    if (front < 0 || front > options.reach || side > door.width / 2 + options.sideReach) continue;
+    if (front < 0 || front > reach || side > door.width / 2 + options.sideReach) continue;
     const d = Math.hypot(x, z, p.y - door.y);
     if (d < distance) { best = door; distance = d; }
   }

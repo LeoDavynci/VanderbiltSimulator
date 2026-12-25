@@ -1,5 +1,5 @@
 import { CONFIG } from "../core/config";
-import { gridSeat } from "../props/furnitureSeats";
+import { gridSeat, tableSeat } from "../props/furnitureSeats";
 import { addBox, addCylinder } from "./buildingParts";
 import { addBeam, addPolygon, type GridPoint3, type InteriorLayer } from "./interiorParts";
 
@@ -256,7 +256,8 @@ export function addGreatRoom({ solid, detail, glow, lights, seats }: InteriorLay
     const r = fabric ? 0.392 : 0.219;
     const part = (u: number, v: number, y: number, a: number, b: number, h: number, c: number, m = detail) =>
       box(x + u * dw + dx * v, w - u * dx + dw * v, y, dx ? b : a, dx ? a : b, h, c, m);
-    seats?.push(gridSeat(90, x, w, 0, dx, dw, 0.463));
+    const spot = gridSeat(90, x, w, 0, dx, dw, 0.463);
+    seats?.push(fabric ? spot : tableSeat(spot, 0.4, 0.782)); // the plain chairs are the ones at the reading tables
     for (const k of [-1, 1]) {
       for (const t of [-1, 1]) part(k * (r - 0.045), t * (r - 0.045), 0, 0.05, 0.05, 0.39, mahogany);
       if (fabric) part(k * (r - 0.053), 0, 0.332, 0.096, r * 2, 0.28, fabric);

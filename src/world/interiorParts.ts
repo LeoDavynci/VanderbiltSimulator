@@ -3,7 +3,8 @@ import { gridPoint } from "../../shared/grid";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { tri, vert, type MeshData, type V } from "./buildingGeometry";
 import { addBox } from "./buildingParts";
-import type { ElevatorLeaf } from "./elevatorPart";
+import type { ElevatorCabin } from "./elevatorPart";
+import type { LiveScreen } from "./liveScreen";
 
 const RAD = Math.PI / 180;
 
@@ -50,13 +51,14 @@ export interface InteriorBuild extends InteriorLayer {
   clear?: MeshData; // see-through glass
   elevators?: InteriorElevator[];
   decals?: { surfaceFinish?:boolean; mesh: MeshData; size: number; paint: (ctx: CanvasRenderingContext2D) => void };
+  screens?: LiveScreen[]; // lit boards that move
   shutter?: { initiallyOpen?: boolean; target: BuildingEntrance; mesh: MeshData; lift: number; seconds: number };
 }
 
 export interface InteriorStorey extends InteriorLayer { id: string; /** Height above level 1; defaults to the Alumni level of this id. */ y?: number }
 
 export interface InteriorElevator extends BuildingEntrance {
-  leaves: ElevatorLeaf[];
+  cabin: ElevatorCabin;
   yaw: number;
   car: string;
   floor: string;

@@ -6,7 +6,8 @@ import { rand01 } from "../props/streetProps";
 import type { Lobe, P3 } from "./treeWood";
 
 const F = CONFIG.alumniFairyLights;
-class FairyBulbDistance extends MaterialPluginBase {
+/** Far bulbs are drawn bigger, so they do not shrink away to nothing. */
+export class FairyBulbDistance extends MaterialPluginBase {
   constructor(material: StandardMaterial) {
     super(material, "FairyBulbDistance", 200, {});
     this._enable(true);

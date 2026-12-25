@@ -1,3 +1,4 @@
+import { COMMONS_SITE_VIEWS } from "./viewsCommonsSite";
 import { MEDICAL_DRIVE_VIEWS } from "./viewsMedicalDrive";
 import { LANGFORD_VIEWS } from "./viewsLangford";
 import { ESKIND_VIEWS } from "./viewsEskindBiomedicalLibrary";
@@ -12,6 +13,7 @@ import { RAND_PATIO_VIEWS } from "./viewsRandPatio";
 import { STUDIO_ART_DOORS } from "../../shared/fitStudioArt";
 import { REC_CENTER_DOORS, REC_CENTER_GRID } from "../../shared/fitRecCenter";
 import { MCGUGIN_CENTER_VIEWS } from "./viewsMcGuginCenter";
+import { SPORTS_VIEWS } from "./viewsSports";
 import { STUDENT_LIFE_CENTER_VIEWS } from "./viewsStudentLifeCenter";
 import { BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE_VIEWS } from "./viewsBenSchulmanCenterForJewishLife";
 import { MARGARET_CUNINGGIM_WOMENS_CENTER_VIEWS } from "./viewsMargaretCuninggimWomensCenter";
@@ -41,6 +43,10 @@ import { WEST_END_2525_VIEWS } from "./views2525WestEnd";
 import { HOMEWOOD_SUITES_VIEWS } from "./viewsHomewoodSuites";
 import { ADELICIA_VIEWS } from "./viewsAdelicia";
 import { CENTENNIAL_SPORTSPLEX_VIEWS } from "./viewsCentennialSportsplex";
+import { KECK_FREE_ELECTRON_LASER_CENTER_VIEWS } from "./viewsKeckFreeElectronLaserCenter";
+import { UNIVERSITY_CLUB_OF_NASHVILLE_VIEWS } from "./viewsUniversityClubOfNashville";
+import { B_24TH_ANNEX_VIEWS } from "./viewsB24thAnnex";
+import { VETERANS_ADMINISTRATION_VIEWS } from "./viewsVeteransAdministration";
 
 // y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
 export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number; hfov?: number; eye?: number }
@@ -287,6 +293,10 @@ function divinityViews(): View[] {
     // Custom textures and doors, 7 m out at 1.8 m (the pierced screen and tower are high, so those look up from farther out).
     { name: "fit-divinity-door-north", pos: at(-138, 190.75, 1.8), target: at(-145, 190.75, 4), hour: 11 },
     { name: "fit-divinity-door-chapel", pos: at(-207, 216.25, 1.8), target: at(-199.9, 216.25, 6), hour: 14 },
+    // Matches for the 2026-12 photos taken on the walk to Central Library.
+    { name: "fit-divinity-chapel-front", pos: at(-244.6, 214.2, 1.65), target: at(-201.6, 216, 9.2), hour: 14 },
+    { name: "fit-divinity-library-walk", pos: at(-243, 212.4, 1.65), target: at(-203, 218.5, 4.6), hour: 14 },
+    { name: "fit-divinity-cloister", pos: at(-222, 190, 2), target: at(-198, 193, 4), hour: 14 },
     { name: "fit-divinity-door-east", pos: at(-162.35, 251.4, 1.8), target: at(-162.35, 244.4, 2), hour: 9 },
     { name: "fit-divinity-pierced", pos: at(-183, 242, 8), target: at(-180, 223, 15), hour: 9 },
     { name: "fit-divinity-tower", pos: at(-185, 190, 18), target: at(-171.6, 208.5, 28), hour: 11 },
@@ -515,6 +525,27 @@ function stevensonViews(): View[] {
     { name: "fit-stevenson-roofs-north", pos: at(-230, 230, 130), target: at(-375, 235, 25) },
     { name: "fit-stevenson-roofs-west", pos: at(-350, 90, 120), target: at(-370, 220, 25) },
     { name: "fit-stevenson-spiral", pos: at(-348, 179, 1.7), target: at(-351, 169, 2.5) },
+    // Stand where the user's walkthrough videos were filmed (IMG_5732, IMG_5734).
+    { name: "fit-stevenson-vid-statue", pos: at(-351, 164.6, 2.2), target: at(-350.8, 172, 6), hour: 12 },
+    { name: "fit-stevenson-vid-hall", pos: at(-344.8, 106.4, 1.65), target: at(-349.2, 120.8, 2.6), hour: 12, hfov: 98 },
+    { name: "fit-stevenson-vid-pocket", pos: at(-366, 117, 1.65), target: at(-366.5, 137, 6), hour: 12, hfov: 98 },
+    { name: "fit-stevenson-vid-plaza", pos: at(-340, 90, 1.65), target: at(-343.1, 100, 2.2), hour: 12, hfov: 98 },
+    { name: "fit-stevenson-vid-rocks", pos: at(-361.6, 126, 1.65), target: at(-372.5, 125.6, 1.2), hour: 12, hfov: 103 },
+    { name: "fit-stevenson-vid-corner", pos: at(-362.2, 113.4, 1.65), target: at(-368.6, 130, 4.6), hour: 12, hfov: 98 },
+    { name: "fit-stevenson-vid-bow", pos: at(-363.6, 130.4, 1.65), target: at(-365.2, 137, 5.6), hour: 12, hfov: 103 },
+    { name: "fit-stevenson-vid-soffit", pos: at(-350.4, 113.2, 1.65), target: at(-350.4, 120.8, 3.6), hour: 12, hfov: 103 },
+    { name: "fit-stevenson-vid-arcade", pos: at(-350.5, 114, 1.65), target: at(-350.5, 120.8, 2.1), hour: 12, hfov: 102 },
+    { name: "fit-stevenson-vid-entry", pos: at(-364.3, 130, 1.65), target: at(-364.3, 137, 2.8), hour: 12, hfov: 103 },
+    // East courtyard: cameras solved from the video frame named after each.
+    { name: "fit-stevenson-vid-terrace", pos: at(-362.58, 153.61, 1.52), target: at(-370.05, 187.80, 2.44), hour: 14.5, hfov: 93.4 }, // 5733-44
+    { name: "fit-stevenson-vid-benches", pos: at(-362.88, 154.88, 1.79), target: at(-346.02, 185.44, 3.74), hour: 14.5, hfov: 93.4 }, // 5733-45
+    { name: "fit-stevenson-vid-garden", pos: at(-363.07, 158.97, 4.80), target: at(-351.62, 191.39, 12.82), hour: 14.5, hfov: 93.4 }, // 5733-48
+    { name: "fit-stevenson-vid-bricks", pos: at(-362.58, 160.20, 5.56), target: at(-368.00, 193.97, 11.75), hour: 14.5, hfov: 93.4 }, // 5733-49
+    { name: "fit-stevenson-vid-lawn", pos: at(-363.19, 162.96, 5.40), target: at(-357.78, 197.52, 5.05), hour: 14.5, hfov: 93.4 }, // 5733-51
+    { name: "fit-stevenson-vid-steps", pos: at(-363.57, 164.26, 6.11), target: at(-376.33, 196.00, 11.79), hour: 14.5, hfov: 93.4 }, // 5733-52
+    { name: "fit-stevenson-vid-south", pos: at(-363.61, 164.35, 6.09), target: at(-396.61, 175.11, 8.30), hour: 14.5, hfov: 93.4 }, // 5733-53
+    { name: "fit-stevenson-vid-east", pos: at(-362.57, 162.14, 5.49), target: at(-362.39, 127.69, 7.62), hour: 12, hfov: 93.4 }, // 5733-59
+    { name: "fit-stevenson-vid-walk", pos: at(-323.8, 149, 1.65), target: at(-324, 125, 2.5), hour: 12, hfov: 98 },
     { name: "fit-stevenson-spiral-top", pos: at(-345, 177, 11), target: at(-350.8, 169, 0.5) },
   ];
 }
@@ -747,6 +778,10 @@ const fsaeAt = (du: number, dw: number, y: number): [number, number, number] => 
 const padAt = (grid: number, u: number, w: number, du: number, dw: number, y: number): [number, number, number] => { const [x, z] = gridPoint(grid, u + du, w + dw); return [x, y, z]; };
 
 export const VIEWS: View[] = [
+  ...VETERANS_ADMINISTRATION_VIEWS,
+  ...B_24TH_ANNEX_VIEWS,
+  ...UNIVERSITY_CLUB_OF_NASHVILLE_VIEWS,
+  ...KECK_FREE_ELECTRON_LASER_CENTER_VIEWS,
   ...BRICK_GARAGE_823263997_VIEWS,
   ...RAISED_DECK_682961621_VIEWS,
   ...KENSINGTON_GARAGE_VIEWS,
@@ -766,6 +801,7 @@ export const VIEWS: View[] = [
   ...BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE_VIEWS,
   ...STUDENT_LIFE_CENTER_VIEWS,
   ...MCGUGIN_CENTER_VIEWS,
+  ...SPORTS_VIEWS,
   { name: "heli-pad-va", pos: padAt(6, -782.6, -27.3, -40, -30, 55), target: padAt(6, -782.6, -27.3, 0, 0, 28), hour: 13 },
   { name: "heli-pad-mcn", pos: padAt(6.3, -526.5, 258, -45, -40, 85), target: padAt(6.3, -526.5, 258, 0, 0, 58), hour: 13 },
   { name: "vehicle-fsae", pos: fsaeAt(-4, 4, 2.2), target: fsaeAt(0, 0, 0.4), hour: 13 },
@@ -811,7 +847,7 @@ export const VIEWS: View[] = [
   ...furmanViews(),
   ...owenViews(),
   ...lawSchoolViews(),
-  ...commonsViews(),
+  ...commonsViews(), ...COMMONS_SITE_VIEWS,
   ...BUTTRICK_VIEWS,
   ...PARTHENON_VIEWS,
   ...BAKER_BUILDING_VIEWS,
@@ -1208,6 +1244,8 @@ function centralLibraryViews(): View[] {
     { name: "fit-central-library-bird-se", pos: at(-305, 345, 78), target: at(-252, 258, 10), hour: 14 },
     { name: "fit-central-library-bird-sw", pos: at(-305, 175, 78), target: at(-252, 258, 10), hour: 15 },
     { name: "fit-central-library-bird-nw", pos: at(-195, 175, 78), target: at(-252, 258, 10), hour: 10 },
+    { name: "fit-central-library-plaza", pos: at(-251, 212.1, 1.6), target: at(-251.5, 197, -0.6), hour: 14 }, // 2026-12 photo of the bistro plaza
+    { name: "fit-central-library-nw-arm", pos: at(-245.2, 208.9, 3), target: at(-227.2, 222.9, 5), hour: 16 },
     { name: "fit-central-library-west-lawn", pos: at(-251.5, 198, 2.2), target: at(-251.5, 232, 12), hour: 14 },
     { name: "fit-central-library-nw-lawn", pos: at(-214, 204, 2.2), target: at(-240, 232, 11), hour: 10 },
     { name: "fit-central-library-sw-lawn", pos: at(-288, 204, 2.2), target: at(-264, 232, 11), hour: 15 },

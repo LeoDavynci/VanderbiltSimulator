@@ -1,11 +1,13 @@
+import { makeNormal, normalOf } from "./proceduralNormals";
 import { isLite, uploadOnce } from "../core/gpuMemory";
 import { DynamicTexture, Scene, StandardMaterial, Texture, Color3 } from "@babylonjs/core";
 import { paintCourtBrick } from "./warrenBrick";
 import { CONFIG } from "../core/config";
 
 import { drawGarlandMasonry } from "./garlandMasonry";
-import { facadeId, masonryTexture, wallPalette, type FacadeKey, type WallKind, type WindowStyle } from "./facadeKeys";
-export { facadeId, facadeKey, masonryTexture, wallPalette, type FacadeKey, type TrimKind, type WallKind, type WindowStyle } from "./facadeKeys";
+import { hyperPlugin, isHyper } from "./hyperMaterial";
+import { facadeId, isUniformBrick, masonryTexture, wallPalette, type FacadeKey, type WallKind, type WindowStyle } from "./facadeKeys";
+export { facadeId, facadeKey, isUniformBrick, masonryTexture, wallPalette, type FacadeKey, type TrimKind, type WallKind, type WindowStyle } from "./facadeKeys";
 
 const F = CONFIG.facade;
 const FS = CONFIG.facadeStyles;
@@ -97,7 +99,29 @@ function drawGlow(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, sty
   });
 }
 
-function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: () => number): void {
+function drawUniformBrick(ctx: CanvasRenderingContext2D, size: number, r: () => number): void {
+  const pal = F.palette.brick_kirkland, cell = size / F.tileBays;
+  const { courses, bricksPerBay, mortarSize, shadeStart, shadeStep, shades: count } = F.uniformBrick;
+  const h = cell / courses, w = cell / bricksPerBay, joint = Math.max(1, h * mortarSize);
+  const shades = Array.from({ length: count }, (_, i) => css(pal.base, shadeStart + shadeStep * i));
+  ctx.fillStyle = css(pal.line);
+  ctx.fillRect(0, 0, size, size);
+  for (let row = 0; row < courses * F.tileBays; row++) {
+    const start = -(row % 2) * w / 2;
+    for (let col = 0; col < bricksPerBay * F.tileBays; col++) {
+      const x = start + w * col;
+      ctx.fillStyle = shades[Math.floor(r() * shades.length)]!;
+      ctx.fillRect(x, row * h, w - joint, h - joint);
+      if (x < 0) ctx.fillRect(x + size, row * h, w - joint, h - joint);
+    }
+  }
+}
+
+function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: () => number, flat: boolean): void {
+  if (isUniformBrick(k.wall)) {
+    drawUniformBrick(ctx, size, rng(F.uniformBrick.seed));
+    return;
+  }
   const pal = wallPalette(k.wall), cell = size / F.tileBays;
   // Shared substrate for glazed bays and their window-free counterparts.
   ctx.fillStyle = css(pal.base);
@@ -112,7 +136,7 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
     }
     return;
   }
-  if (k.wall === "brick_fgh" || k.wall === "brick_alumni_lawn" || k.wall === "brick_wilson_windows" || k.wall === "brick_ebi" || (!F.flat && (k.wall === "brick_rect" || k.wall === "brick_alumni_wing" || k.wall === "brick_alumni_core" || k.wall === "brick_calhoun" || k.wall === "brick_calhoun_plain"))) {
+  if (k.wall === "brick_fgh" || k.wall === "brick_alumni_lawn" || k.wall === "brick_wilson_windows" || k.wall === "brick_ebi" || (!flat && (k.wall === "brick_rect" || k.wall === "brick_alumni_wing" || k.wall === "brick_alumni_core" || k.wall === "brick_calhoun" || k.wall === "brick_calhoun_plain"))) {
     const masonry = k.wall === "brick_ebi" ? F.ebiMasonry : F.alumniMasonry;
     const course = cell / masonry.courses, brick = cell / masonry.bricksPerBay;
     const joint = Math.max(1, course * masonry.mortarSize);
@@ -147,16 +171,18 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
   if (k.wall.startsWith("brick_") || k.wall === "var_house_brick" || k.wall === "cat_podium" || k.wall === "cat_podium_plain" || k.wall === "wesley_brick" || k.wall === "wesley_retail" || k.wall === "aertson_brick" || k.wall === "we2525_brick" || k.wall === "homewood_brick" || k.wall === "sportsplex_brick") {
     // Keep each building's clay palette. A whole number of courses and
     // stretchers per bay keeps the joints aligned beside a masked window.
-    const { courses, bricksPerBay, mortarSize } = F.ebiMasonry;
+    const uclub = k.wall === "brick_uclub_plain" ? F.uclubMasonry : undefined;
+    const { courses, bricksPerBay, mortarSize } = uclub ?? F.ebiMasonry;
     const h = cell / courses, w = cell / bricksPerBay, joint = Math.max(1, h * mortarSize);
-    const shades = Array.from({length: 9}, (_, i) => css(pal.base, 0.91 + 0.019 * i));
+    const shades = Array.from({length: 9}, (_, i) => css(pal.base, uclub ? F.uclubShades[0]! + F.uclubShades[1]! * i : 0.91 + 0.019 * i));
     ctx.fillStyle = css(pal.line);
     ctx.fillRect(0, 0, size, size);
     for (let row = 0; row < courses * F.tileBays; row++) {
       const start = -(row % 2) * w / 2;
+      const share = uclub?.rowShare ?? 0, course = uclub ? r() * share : 0;
       for (let col = 0; col < bricksPerBay * F.tileBays; col++) {
         const x = start + w * col;
-        ctx.fillStyle = shades[Math.floor(r() * shades.length)]!;
+        ctx.fillStyle = shades[Math.floor((course + r() * (1 - share)) * shades.length)]!;
         ctx.fillRect(x, row*h, w-joint, h-joint);
         if (x < 0) ctx.fillRect(x+size, row*h, w-joint, h-joint);
       }
@@ -547,10 +573,11 @@ function drawCustomCell(ctx: CanvasRenderingContext2D, k: FacadeKey, ox: number,
 }
 
 /** Draw one tile: tileBays by tileBays cells, each one window bay on one floor (bayWidth by floorHeight meters). */
-function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles: BayStyle[]): void {
+const wallRng = (k: FacadeKey): (() => number) => rng(k.wall.length * 977 + k.trim.length * 131);
+function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles: BayStyle[], flat: boolean): void {
   const trim = F.palette.trim[k.trim];
   const n = F.tileBays, cell = size / n;
-  drawWall(ctx, k, size, rng(k.wall.length * 977 + k.trim.length * 131));
+  drawWall(ctx, k, size, wallRng(k), flat);
   if (k.style === "none") return;
   if (k.style === "pierced") { // opt-in: dark square holes in the brick, a lighter brick lip under each and a shadow down one side
     const pal = wallPalette(k.wall);
@@ -579,6 +606,13 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       ctx.fillRect(ox, oy, c, cell); ctx.fillRect(ox + cell - c, oy, c, cell);
       ctx.fillRect(ox, oy, cell, b); ctx.fillRect(ox, oy + cell - b, cell, b);
     }
+    if (k.style === "frameStrip") { // Stevenson slab: slim columns on the cell edges, a thin line at each floor and one under the window strip
+      const st = FS.frameStrip, c = cell * st.column / 2, b = cell * st.line;
+      ctx.fillStyle = css(trim, st.shade);
+      ctx.fillRect(ox, oy, c, cell); ctx.fillRect(ox + cell - c, oy, c, cell);
+      ctx.fillRect(ox, oy, cell, b / 2); ctx.fillRect(ox, oy + cell - b / 2, cell, b / 2);
+      ctx.fillRect(ox, oy + wy + wh, cell, b);
+    }
     if (k.style === "ribbon" && k.wall !== "stadium_charcoal") { // spandrel panel under the glass band
       ctx.fillStyle = css(FS.spandrel);
       ctx.fillRect(ox, oy + wy + wh, cell, cell - wy - wh);
@@ -591,7 +625,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     ctx.fillStyle = css(trim, arched ? 0.92 : 1);
     if (k.style === "wilson") {
       // The limestone key breaks up a brick lintel above a recessed bronze frame.
-      ctx.fillStyle = css(F.palette.brick_wilson.base, 0.84);
+      ctx.fillStyle = css(wallPalette(k.wall).base, 0.84);
       ctx.fillRect(ox + wx - fr, oy + wy - 2 * fr, ww + 2 * fr, wh + 3 * fr);
       ctx.fillStyle = css(trim);
       const center = ox + wx + ww / 2;
@@ -606,20 +640,20 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       const e = fr * 2.2;
       winPath(ctx, k.style, ox + wx - e, oy + wy - e, ww + e * 2, wh + e);
       ctx.fill();
-      if (!F.flat) { ctx.strokeStyle = css(trim, 0.6); ctx.lineWidth = e * 0.9; ctx.setLineDash([fr * 1.4, fr * 1.6]); ctx.stroke(); ctx.setLineDash([]); }
+      if (!flat) { ctx.strokeStyle = css(trim, 0.6); ctx.lineWidth = e * 0.9; ctx.setLineDash([fr * 1.4, fr * 1.6]); ctx.stroke(); ctx.setLineDash([]); }
     } else if (k.style === "tri") { ctx.fillStyle = css(FS.triTrim); ctx.fillRect(ox + wx - fr * 0.6, oy + wy - fr * 0.6, ww + fr * 1.2, wh + fr * 1.2); // thin buff frame
     } else { const sr = k.style === "rect" || k.style === "quad" || k.style === "rect3" ? fr * 2 : fr; ctx.fillRect(ox + wx - sr, oy + wy - sr, ww + sr * 2, wh + sr * 2); } // rect: wider cream surround
     const g = ctx.createLinearGradient(0, oy + wy, 0, oy + wy + wh);
     const gl = k.wall === "glass_mcn" ? F.palette.glassMcn : k.wall === "glass_mcgugin" ? F.palette.glassMcGugin : k.wall === "stadium_glass" || k.wall === "stadium_charcoal" ? F.palette.glassStadium : k.wall === "brick_mcgugin" || k.wall === "brick_mcgugin_hall" ? F.palette.glassCollege : k.wall === "glass_ingram" ? F.palette.glassIngram : k.wall === "brick_benson" || k.wall === "brick_benson_base" ? F.palette.glassBenson : k.wall === "brick_divinity_small" ? F.palette.glassDivinity : k.style === "lawBay" || k.style === "lawGrid" ? F.palette.glassLaw : k.style === "curtain" || k.style === "owenTall" || k.style === "owenGrid" ? F.palette.glassOwen : k.style === "casement" || k.style === "kirkPair" || k.style === "kirkTop" || k.wall === "brick_wilson_windows" || k.wall === "brick_college" || k.wall === "brick_peabody" || k.wall === "brick_rect" || k.wall === "brick_alumni_wing" || k.wall === "brick_alumni_core" || k.wall === "brick_calhoun" || k.wall === "brick_ebi" || k.wall === "brick_fgh" || k.wall === "brick_fgh_tower" || k.wall === "brick_fgh_ground" || k.wall === "brick_stevenson" || k.wall === "brick_stevenson_math" || k.wall === "brick_stevenson_chem" || k.wall === "concrete_stevenson_chem" || k.wall === "brick_stevenson_top" || k.wall === "concrete_stevenson_ground" || k.wall === "stone_stevenson_stair" || k.style === "lawTall" || k.style === "lawTower" || k.wall === "brick_divinity" || k.wall === "brick_divinity_aisle" || k.wall === "concrete_olin_ribbon" ? F.palette.glassCollege : s.dark ? F.palette.glassPale : F.palette.glassDay;
-    g.addColorStop(0, css(gl, F.flat ? 0.9 : 1.1));
-    g.addColorStop(1, css(gl, F.flat ? 0.9 : 0.75));
+    g.addColorStop(0, css(gl, flat ? 0.9 : 1.1));
+    g.addColorStop(1, css(gl, flat ? 0.9 : 0.75));
     ctx.fillStyle = g;
     winPath(ctx, k.style, ox + wx, oy + wy, ww, wh);
     ctx.fill();
     ctx.save();
     winPath(ctx, k.style, ox + wx, oy + wy, ww, wh);
     ctx.clip();
-    if (F.flat && k.style !== "wilson" && k.style !== "casement" && k.style !== "lawBay" && k.style !== "lawTall") { // storybook glass: a darker top band and one light diagonal glint, no gradient
+    if (flat && k.style !== "wilson" && k.style !== "casement" && k.style !== "lawBay" && k.style !== "lawTall") { // storybook glass: a darker top band and one light diagonal glint, no gradient
       ctx.fillStyle = "rgba(0,10,30,0.28)"; ctx.fillRect(ox + wx, oy + wy, ww, wh * 0.3);
       ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.beginPath(); ctx.moveTo(ox + wx + ww * 0.15, oy + wy + wh); ctx.lineTo(ox + wx + ww * 0.55, oy + wy + wh); ctx.lineTo(ox + wx + ww * 0.95, oy + wy + wh * 0.3); ctx.lineTo(ox + wx + ww * 0.55, oy + wy + wh * 0.3); ctx.closePath(); ctx.fill();
     }
@@ -636,7 +670,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       }
     } else if (k.style === "wilson") {
       const mid = ox + wx + ww / 2, top = oy + wy, apex = top + wh * 0.26;
-      ctx.strokeStyle = css(F.palette.brick_wilson.base, 0.63);
+      ctx.strokeStyle = css(wallPalette(k.wall).base, 0.63);
       ctx.lineWidth = Math.max(1, fr * 0.38);
       ctx.beginPath();
       ctx.moveTo(mid, top);
@@ -694,6 +728,9 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     } else if (k.style === "frame" || k.style === "frameTall") { // Stevenson: the band reads as a row of windows, drawn even in flat mode
       const mw = Math.max(2, cell * FS.frame.mullion);
       for (let m = 1; m < FS.frame.lights; m++) ctx.fillRect(ox + wx + (ww * m) / FS.frame.lights - mw / 2, oy + wy, mw, wh);
+    } else if (k.style === "frameStrip") {
+      const mw = Math.max(2, cell * FS.frame.mullion);
+      for (let m = 1; m < FS.frameStrip.lights; m++) ctx.fillRect(ox + wx + (ww * m) / FS.frameStrip.lights - mw / 2, oy + wy, mw, wh);
     } else if (k.style === "pair") { // Stevenson chemistry: two windows per bay split by a wide white mullion
       const mw = cell * FS.frame.pairMullion;
       ctx.fillRect(ox + wx + ww / 2 - mw / 2, oy + wy, mw, wh);
@@ -706,7 +743,21 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       ctx.fillRect(ox + wx - fr * 1.5, oy + wy - fr - cell * B.head, ww + fr * 3, cell * B.head);
       ctx.fillStyle = css(base, B.sillTone);
       ctx.fillRect(ox + wx - fr * 1.5, oy + wy + wh + fr, ww + fr * 3, cell * B.sill);
-    } else if (F.flat) { /* plain pane, no mullions */ } else if (k.style === "ribbon") for (let m = 1; m < 4; m++) ctx.fillRect(ox + wx + (ww * m) / 4 - 1.5, oy + wy, 3, wh);
+    } else if (k.style === "commons") { // opt-in Ingram Commons: six over six sash, splayed brick lintel with a stone keystone, stone sill
+      const B = FS.commons, bar = Math.max(1.4, fr * B.bar), rail = Math.max(2, fr * B.rail), mid = ox + wx + ww / 2;
+      for (let c = 1; c < B.columns; c++) ctx.fillRect(ox + wx + ww * c / B.columns - bar / 2, oy + wy, bar, wh);
+      for (let r = 1; r < B.rows; r++) { const t = r * 2 === B.rows ? rail : bar; ctx.fillRect(ox + wx, oy + wy + wh * r / B.rows - t / 2, ww, t); }
+      ctx.restore(); ctx.save();
+      const top = oy + wy - fr, h = cell * B.lintel, half = ww / 2 + fr, splay = cell * B.splay, key = cell * B.key / 2;
+      const wedge = (a: number, b: number, up: number, tone: string): void => {
+        ctx.fillStyle = tone; ctx.beginPath();
+        ctx.moveTo(mid - a, top); ctx.lineTo(mid + a, top); ctx.lineTo(mid + b, top - up); ctx.lineTo(mid - b, top - up); ctx.closePath(); ctx.fill();
+      };
+      wedge(half, half + splay, h, css(wallPalette(k.wall).base, B.lintelTone));
+      wedge(key * 0.7, key, h * 1.15, css(B.stone));
+      ctx.fillStyle = css(B.stone);
+      ctx.fillRect(ox + wx - fr * 1.8, oy + wy + wh + fr, ww + fr * 3.6, cell * B.sill);
+    } else if (flat) { /* plain pane, no mullions */ } else if (k.style === "ribbon") for (let m = 1; m < 4; m++) ctx.fillRect(ox + wx + (ww * m) / 4 - 1.5, oy + wy, 3, wh);
     else if (k.style === "rect") { // 3 columns by 4 rows of panes
       for (let m = 1; m < 3; m++) ctx.fillRect(ox + wx + (ww * m) / 3 - 1, oy + wy, 2, wh);
       for (let m = 1; m < 4; m++) ctx.fillRect(ox + wx, oy + wy + (wh * m) / 4 - 1, ww, 2);
@@ -716,39 +767,70 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
       if (k.style === "gothic") { ctx.fillRect(ox + wx + ww / 4 - 1, oy + wy + wh * 0.1, 2, wh * 0.3); ctx.fillRect(ox + wx + (ww * 3) / 4 - 1, oy + wy + wh * 0.1, 2, wh * 0.3); } // tracery lights
     }
     ctx.restore();
-    if (k.style === "tri" || (F.flat && k.style !== "sash" && k.style !== "triple" && k.style !== "lawTower")) return; // tri: no sill or lintel strips
+    if (k.style === "tri" || (flat && k.style !== "sash" && k.style !== "triple" && k.style !== "lawTower")) return; // tri: no sill or lintel strips
     if (k.style !== "ribbon") ctx.fillRect(ox + wx - fr * 1.6, oy + wy + wh + fr, ww + fr * 3.2, fr * 1.4); // sill
     if (k.style === "punched" || k.style === "house" || k.style === "rect" || k.style === "sash" || k.style === "triple" || k.style === "lawTower") ctx.fillRect(ox + wx - fr * 1.6, oy + wy - fr * 2.4, ww + fr * 3.2, fr * 1.4); // lintel
   });
 }
 
 /** One lit material per facade kind, created on first use. */
+/** Hyper: writes what each pixel is into alpha (1 bare wall, 0.8 trim, 0.6 glass), found by painting the bare wall again and comparing. */
+function markFacade(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number): void {
+  const bare = new OffscreenCanvas(size, size).getContext("2d", { willReadFrequently: true })!;
+  drawWall(bare as unknown as CanvasRenderingContext2D, k, size, wallRng(k), false);
+  const wall = bare.getImageData(0, 0, size, size).data, image = ctx.getImageData(0, 0, size, size), px = image.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i]!, g = px[i + 1]!, b = px[i + 2]!, off = Math.abs(r - wall[i]!) + Math.abs(g - wall[i + 1]!) + Math.abs(b - wall[i + 2]!);
+    if (off > 14) px[i + 3] = 0.3 * r + 0.59 * g + 0.11 * b < 115 ? 153 : 204;
+  }
+  ctx.putImageData(image, 0, 0);
+}
+
 export class FacadeMaterials {
   private cache = new Map<string, StandardMaterial>();
+  private uniformTexCache = new Map<string, DynamicTexture>();
   constructor(private scene: Scene) {}
 
   get(k: FacadeKey): StandardMaterial {
     const id = facadeId(k);
     let m = this.cache.get(id);
     if (m) return m;
+    const uniform = isUniformBrick(k.wall);
     const masonry = masonryTexture(k.wall);
-    const size = masonry?.size ?? F.texSize;
-    const tex = new DynamicTexture(`facade_${id}`, size, this.scene, true);
-    const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
+    const size = uniform ? F.texSize : (masonry?.size ?? (k.wall === "brick_uclub_plain" ? F.uclubMasonry.size : F.texSize));
+    const uScale = masonry ? (uniform ? masonry.width / (F.bayWidth * F.tileBays) : 1) : 1 / F.tileBays;
+    const vScale = masonry ? (uniform ? masonry.height / (F.floorHeight * F.tileBays) : 1) : 1 / F.tileBays;
+    const plainUniform = uniform && (!!masonry || k.style === "none");
     const styles = masonry || k.style === "none" ? [] : bayStyles(baySeed(id));
     if (k.wall === "stadium_glass" || k.wall === "stadium_charcoal" || k.wall === "cat_glass" || k.wall === "cat_tower" || k.wall === "wesley_garage" || k.wall === "kimpton_glass" || k.wall === "we2525_stone" || k.wall === "adelicia_glass") for (const s of styles) { s.blind = 0; s.curtain = false; s.dark = false; }
-    if (k.wall === "brick_warren") paintCourtBrick(ctx, false);
-    else if (masonry && k.wall !== "greek_west_stone") drawMasonry(ctx, k.wall);
-    else draw(ctx, k, size, styles);
-    uploadOnce(tex);
-    tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
-    tex.uScale = tex.vScale = masonry ? 1 : 1 / F.tileBays;
-    tex.anisotropicFilteringLevel = (this.scene.metadata as { maxAnisotropy?: number } | null)?.maxAnisotropy ?? 8;
+    const scaleKey = `${uScale}:${vScale}`;
+    const painted = isHyper(this.scene) && !plainUniform && !masonry && k.wall !== "brick_warren"; // has windows and trim to tell apart from the bare wall
+    let tex = plainUniform ? this.uniformTexCache.get(scaleKey) : undefined;
+    if (!tex) {
+      tex = new DynamicTexture(plainUniform ? `facade_uniform_brick_${scaleKey}` : `facade_${id}`, size, this.scene, true);
+      const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
+      if (plainUniform) drawUniformBrick(ctx, size, rng(F.uniformBrick.seed));
+      else if (k.wall === "brick_warren") paintCourtBrick(ctx, false);
+      else if (masonry && k.wall !== "greek_west_stone") drawMasonry(ctx, k.wall);
+      else draw(ctx, k, size, styles, F.flat && !this.scene.metadata?.realistic);
+      tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
+      tex.uScale = uScale;
+      tex.vScale = vScale;
+      tex.anisotropicFilteringLevel = (this.scene.metadata as { maxAnisotropy?: number } | null)?.maxAnisotropy ?? 8;
+      if (painted) markFacade(ctx, k, size);
+      if (plainUniform || (!masonry && k.style !== "none")) {
+        makeNormal(tex, CONFIG.realism.textures.brickBumpLevel, uniform || k.wall.startsWith("brick"));
+      }
+      uploadOnce(tex);
+      if (plainUniform) this.uniformTexCache.set(scaleKey, tex);
+    }
     m = new StandardMaterial(`facadeMat_${id}`, this.scene);
     m.diffuseTexture = tex;
+    m.bumpTexture = normalOf(tex);
+    hyperPlugin(m)?.paintedWall(wallPalette(k.wall).base, painted);
     m.specularColor = new Color3(0.05, 0.05, 0.05);
     this.cache.set(id, m);
-    if (k.wall === "brick_warren" && !isLite(this.scene) && this.scene.getEngine().getCaps().standardDerivatives) {
+    if (k.wall === "brick_warren" && !uniform && !isLite(this.scene) && this.scene.getEngine().getCaps().standardDerivatives) {
       const bump = new DynamicTexture("courtBrickNormal", size, this.scene, true);
       paintCourtBrick(bump.getContext() as unknown as CanvasRenderingContext2D, true);
       uploadOnce(bump);
@@ -758,8 +840,9 @@ export class FacadeMaterials {
       m.bumpTexture = bump;
     }
     if (masonry || k.style === "none") return m;
-    const glow = new DynamicTexture(`glow_${id}`, size, this.scene, true);
-    drawGlow(glow.getContext() as unknown as CanvasRenderingContext2D, k, size, styles);
+    const glowSize = this.scene.metadata?.realistic ? Math.min(size, CONFIG.realism.textures.glowSize) : size;
+    const glow = new DynamicTexture(`glow_${id}`, glowSize, this.scene, true);
+    drawGlow(glow.getContext() as unknown as CanvasRenderingContext2D, k, glowSize, styles);
     uploadOnce(glow);
     glow.wrapU = glow.wrapV = Texture.WRAP_ADDRESSMODE;
     glow.uScale = glow.vScale = 1 / F.tileBays;

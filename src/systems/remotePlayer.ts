@@ -1,22 +1,23 @@
-import { immersion } from "../../shared/villagePool";
+import { swimAt } from "../world/lake";
 import type { MountedAction } from "../player/mountedStrike";
 import { EmoteRelease, type PlayingEmote } from "../player/emotes";
-import { Color3, LinesMesh, Mesh, MeshBuilder, Vector3, type InstancedMesh, type Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
+import { Color3, LinesMesh, Mesh, MeshBuilder, Vector3, type InstancedMesh, type Scene, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import { speechBeats } from "./voiceMath";
 import { BODY_BACK } from "../vehicles/carPhysics";
-import { Avatar, vertexColorMaterial } from "../player/avatar";
+import { Avatar } from "../player/avatar";
 import { ragdollPose, restFor } from "../player/knock";
-import { advancePhase, avatarPose, poseKind, strideLen, wheelSpin, type AvatarState } from "../player/avatarAnim";
+import { advancePhase, avatarPose, poseKind, strideLen, wheelSpin, type AvatarPose, type AvatarState } from "../player/avatarAnim";
 import type { Look } from "../player/character";
 import { disguiseName, disguiseTagLift, type Disguise } from "../player/disguise";
 import { push, sample, type Snap } from "../net/interp";
 import { newWebTrack, remoteWebState } from "../player/remoteWebPose";
-import { hillPitch } from "../player/rideFit";
+import { BIKES, hillPitch, type RideModel, SCOOTERS, SPECS } from "../player/rideFit";
+import { kickStep } from "../player/moves";
 import { movingPitch } from "../vehicles/airtime";
 import type { NetPose, NetSkid, RideCode } from "../net/protocol";
 import { seatSpot } from "../net/seat";
-import { buildCarMesh, buildRideMeshes } from "../world/vehicleMeshes";
+import { buildCarMesh, buildRide, turnPedals } from "../world/vehicleMeshes";
 import { SquirrelRig } from "../world/squirrelMesh";
 import { npcName, standingPose } from "../net/leftBehind";
 import { disposeTag, makeNameTag, placeTag } from "./nameTag";
@@ -26,18 +27,14 @@ import { pilotFacing, pilotGaze, turnPilot } from "./remoteDroneMath";
 const A = CONFIG.avatar;
 const N = CONFIG.net;
 const TAU = Math.PI * 2;
-type RideName = "scooter" | "bike";
-const RIDES: Record<1 | 2, RideName> = { 1: "scooter", 2: "bike" };
+/** Which ride a pose shows, or null on foot and in a car. */
+const rideModel = (ride: RideCode, model: number): RideModel | null => (ride === 1 ? SCOOTERS[model] ?? "scooter" : ride === 2 ? BIKES[model] ?? "bike" : ride === 4 ? "onewheel" : null);
 
-/** Meshes every remote player shares: one frame and wheel per ride kind, one car. */
+/** Meshes every remote player shares: one car, one drone. */
 export class RemoteKit {
-  readonly mat: StandardMaterial;
-  readonly rides: Record<RideName, { frame: Mesh; wheel: Mesh }>;
   readonly car: Mesh;
   private droneKit: DroneKit | null = null;
   constructor(private scene: Scene) {
-    this.mat = vertexColorMaterial(scene, "remoteRides");
-    this.rides = { scooter: buildRideMeshes(scene, "scooter", this.mat), bike: buildRideMeshes(scene, "bike", this.mat) };
     this.car = buildCarMesh(scene, CONFIG.traffic.colors[0]);
   }
   /** The drone and pilot gear every remote pilot shares, built the first time someone flies. */
@@ -55,7 +52,9 @@ export class RemotePlayer {
   private phase = 0; private crank = 0; private time = 0; private spin = 0;
   private kind = ""; private blendT = 0;
   private gait = { speed: 0, yaw: NaN, accel: 0, yawRate: 0, grounded: true, airVy: 0, landT: Infinity, landVy: 0 }; // weight inputs, as the walker tracks its own
-  private ride: { code: RideCode; root: TransformNode; wheels: TransformNode[] } | null = null;
+  private ride: { what: RideModel | "car"; root: TransformNode; wheels: TransformNode[]; pedals: TransformNode[] } | null = null;
+  private model = 0; // which bike or scooter they ride, kept through a strike, which takes its place in the pose
+  private modelOf: RideCode = 0; // the ride that is one of
   private tag: Mesh;
   private readonly pilot: RemotePilot; // their drone, and the goggles and radio they fly it with, while they fly
   private faceYaw = 0; private facing = false; // how a pilot is turned toward their drone; facing: faceYaw is in use
@@ -88,7 +87,7 @@ export class RemotePlayer {
     const s = this.shown;
     if (!s) return null;
     const pose = standingPose(s, this.heightAt);
-    this.anchor = null;
+    this.anchor = this.sport = null;
     this.hidden = false;
     this.buf = [{ t: now, pose }];
     disposeTag(this.tag);
@@ -96,28 +95,19 @@ export class RemotePlayer {
     return pose;
   }
 
-  private setRide(code: RideCode): void {
-    if (this.ride?.code === code) return;
-    this.ride?.root.dispose(false, true);
+  private setRide(what: RideModel | "car" | null): void {
+    if ((this.ride?.what ?? null) === what) return;
+    this.ride?.root.dispose();
     this.ride = null;
-    if (code === 0) return;
-    const root = new TransformNode("remoteRide", this.scene), wheels: TransformNode[] = [];
-    if (code === 3) {
+    if (!what) return;
+    const rig = what === "car" ? { root: new TransformNode("remoteRide", this.scene), wheels: [], pedals: [] } : buildRide(this.scene, what);
+    if (what === "car") {
       const car = this.kit.car.createInstance("remoteCar") as InstancedMesh;
-      car.parent = root;
+      car.parent = rig.root;
       car.position.z = -BODY_BACK; // the pose is the center of mass; the model's middle sits behind it
-    } else {
-      const kind = RIDES[code], src = this.kit.rides[kind], M = CONFIG.rideModel[kind];
-      src.frame.createInstance(kind).parent = root;
-      for (const z of [M.frontZ, M.rearZ]) {
-        const n = new TransformNode("wheel", this.scene);
-        n.parent = root; n.position.set(0, M.wheelR, z);
-        src.wheel.createInstance("wheel").parent = n;
-        wheels.push(n);
-      }
     }
-    for (const m of root.getChildMeshes()) m.layerMask = CONFIG.render.sharedLayerMask;
-    this.ride = { code, root, wheels };
+    for (const m of rig.root.getChildMeshes()) m.layerMask = CONFIG.render.sharedLayerMask;
+    this.ride = { what, ...rig };
   }
 
   /** Inside the shared helicopter: not drawn, no name tag. */
@@ -128,6 +118,12 @@ export class RemotePlayer {
   /** Set while this player rides along with a driver: the driver's pose, which this player then sits on. */
   anchor: (() => { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode } | null) | null = null;
 
+  /** What a ball or disc in their hands adds to the pose, while they play with one. */
+  sport: ((pose: AvatarPose) => AvatarPose) | null = null;
+  get body(): Avatar { return this.avatar; }
+  /** Drawn, on their own two feet. */
+  get upright(): boolean { const s = this.shown; return !!s && !s.ride && !s.down && !s.squirrel && !s.seatHeight && !this.hidden && !this.anchor; }
+
   update(dt: number, now: number, delayMs: number): void {
     let s = sample(this.buf, now - delayMs, N.teleportM, N.stallMs);
     if (!s) return;
@@ -136,9 +132,12 @@ export class RemotePlayer {
     this.time += dt;
     const fsae = s.ride === 3 && !!s.fsae && !a; // the FSAE car is the shared one in the world, and its driver sits in view
     this.shown = { vy: s.vy, grounded: s.grounded, x: s.x, y: s.y, z: s.z, yaw: s.yaw, speed: s.speed, ride: s.ride, down: s.down, squirrel: s.squirrel, seatHeight: s.seatHeight, ...(s.skid && !a ? { skid: s.skid } : {}), ...(fsae ? { fsae } : {}) };
-    const onRide = s.ride !== 0, kind = s.ride === 0 || s.ride === 3 ? null : RIDES[s.ride];
-    this.setRide(s.squirrel || a || fsae || this.hidden ? 0 : s.ride); // the driver's screen-mate draws the ride; a passenger only sits on it
-    if (onRide) this.crank = (this.crank + (s.speed * dt) / CONFIG.rideModel.bike.metersPerCrank * TAU) % TAU;
+    if (s.ride !== this.modelOf || !s.mountedStrike) this.model = s.model ?? 0;
+    this.modelOf = s.ride;
+    const onRide = s.ride !== 0, kind = rideModel(s.ride, this.model), kick = kind ? SPECS[kind].kick : undefined;
+    this.setRide(s.squirrel || a || fsae || this.hidden ? null : s.ride === 3 ? "car" : kind); // the driver's screen-mate draws the ride; a passenger only sits on it
+    if (kick) this.crank = kickStep(this.crank, this.gait.accel > 0.3, dt, kick.sec); // speeding up is all we see of their pushing
+    else if (onRide) this.crank = (this.crank + (s.speed * dt) / CONFIG.rideModel.bike.metersPerCrank * TAU) % TAU;
     else this.phase = advancePhase(this.phase, s.speed, dt, strideLen(s.speed));
     const piloting = !!s.drone && !onRide && !a && !s.squirrel && !s.down && !s.seatHeight; // standing there flying it: the body is parked
     const emote = !onRide && !a && !s.squirrel && !s.down && !piloting ? s.emote : undefined;
@@ -162,7 +161,7 @@ export class RemotePlayer {
       mountedStrike: this.mountedAction,
       emote: this.emoteRelease.track(this.emote, dt),
       seat: fsae ? "racecar" : s.seatHeight ? "chair" : undefined, seatHeight: fsae ? CONFIG.fsae.rider.hipY : s.seatHeight,
-      swim: s.grounded && !s.ride && !s.squirrel ? immersion(s.x, s.y, s.z) : 0,
+      swim: s.grounded && !s.ride && !s.squirrel ? swimAt(s.x, s.y, s.z) : 0,
       mode: "walk", speed: s.speed, grounded: s.grounded, vy: s.vy, slide: s.slide, ride: kind,
       phase: onRide ? this.crank : this.phase, time: this.time, climbT: 0, glide: s.glide,
       stride: strideLen(s.speed), scale: this.avatar.root.scaling.y,
@@ -179,7 +178,7 @@ export class RemotePlayer {
     const k = poseKind(state);
     if (k !== this.kind) { this.kind = k; this.blendT = A.blendSec; }
     this.blendT = Math.max(0, this.blendT - dt);
-    this.avatar.apply(this.koT >= 0 ? ragdollPose(0, Math.max(0, this.koT), restFor(0.5)) : avatarPose(state), onRide || this.blendT <= 0 || this.koT >= 0 ? 0 : dt);
+    this.avatar.apply(this.koT >= 0 ? ragdollPose(0, Math.max(0, this.koT), restFor(0.5)) : this.sport ? this.sport(avatarPose(state)) : avatarPose(state), onRide || this.blendT <= 0 || this.koT >= 0 ? 0 : dt);
     this.avatar.setGlider(s.glide);
     this.avatar.setRiding(onRide);
     const back = fsae ? CONFIG.fsae.rider.back : 0; // in the FSAE seat, behind the driving point
@@ -203,7 +202,12 @@ export class RemotePlayer {
       this.ride.root.rotation.x = pitch;
       this.ride.root.rotation.y = s.yaw;
       this.avatar.root.rotation.x = kind ? pitch : 0;
-      if (kind) { this.spin = wheelSpin(this.spin, s.speed * dt, CONFIG.rideModel[kind].wheelR); for (const w of this.ride.wheels) w.rotation.x = this.spin; }
+      if (kind) { this.spin = wheelSpin(this.spin, s.speed * dt, CONFIG.rideModel[kind].wheelR); for (const w of this.ride.wheels) w.rotation.x = this.spin; turnPedals(this.ride.pedals, kind, this.crank); }
+      if (kind) { // lean into the turn, as far as their own screen does at that rate
+        const spec = SPECS[kind];
+        this.ride.root.rotation.z = -Math.max(-1, Math.min(1, g.yawRate / spec.turnRate)) * (spec.leanAngle ?? CONFIG.rides.leanAngle) * Math.min(1, s.speed / 3);
+        this.avatar.root.rotation.z += this.ride.root.rotation.z;
+      }
     } else {
       this.avatar.root.rotation.x = 0;
     }
@@ -253,7 +257,7 @@ export class RemotePlayer {
     this.squirrel?.rig.dispose();
     this.pilot.dispose(); // before the avatar: the goggles and radio hang from it
     this.avatar.dispose();
-    this.ride?.root.dispose(false, true);
+    this.ride?.root.dispose();
     disposeTag(this.tag);
   }
 }

@@ -1,13 +1,14 @@
 // Pure: neighbor rules for the crowd, on a spatial grid. No Babylon imports so Vitest can run it.
 import type { SpatialGrid } from "./grid";
 
-/** Same push as props/crowdMath separationPush (and the same numbers, in the same order), but only looks at the people near i. out receives it. */
-export function separationPushGrid(i: number, xs: ArrayLike<number>, zs: ArrayLike<number>, grid: SpatialGrid, radius: number, scratch: number[], out: { x: number; z: number }): void {
+/** Same push as props/crowdMath separationPush (and the same numbers, in the same order), but only looks at the people near i. out receives it. together: people with the same number there, other than 0, are in company and do not push each other. */
+export function separationPushGrid(i: number, xs: ArrayLike<number>, zs: ArrayLike<number>, grid: SpatialGrid, radius: number, scratch: number[], out: { x: number; z: number }, together?: ArrayLike<number>): void {
+  const mine = together?.[i] ?? 0;
   let px = 0, pz = 0;
   const n = grid.query(xs[i]!, zs[i]!, radius, scratch);
   for (let k = 0; k < n; k++) {
     const j = scratch[k]!;
-    if (j === i) continue;
+    if (j === i || (mine !== 0 && together![j] === mine)) continue;
     const dx = xs[i]! - xs[j]!, dz = zs[i]! - zs[j]!, d = Math.hypot(dx, dz);
     if (d >= radius) continue;
     const w = 1 - d / radius;

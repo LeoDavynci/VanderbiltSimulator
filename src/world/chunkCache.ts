@@ -23,9 +23,11 @@ export interface CachedBuildingChunk {
   tiles?: { near?: PackedMesh; far?: PackedMesh }[]; // planted sites, each tile in a close-up and a light version
   lamps?: PackedMesh;
   glass?: PackedMesh;
+  windows?: PackedMesh;
   roofAccent: PackedMesh | null;
   signs: PlacedSign[];
   casters: { positions: Float32Array; normals: Float32Array; colors: Float32Array; indices: Uint32Array } | null;
+  fields?: CachedBuildingChunk["casters"]; // large painted grounds (turf, courts), drawn with the distant shells
   entrances: BuildingEntrance[];
 }
 

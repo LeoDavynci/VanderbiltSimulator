@@ -1,70 +1,111 @@
-// Pure: road junctions and their traffic light timing. Derived from road geometry, since the map data has no signals.
+// Pure: what a junction shows a driver or walker at a moment. The junctions come from public/world/roads.json; the timing follows Metro Nashville's
+// signal timing policy (2010), since the real plan of each light is not public. Every light runs off the shared clock, so a room sees the same one.
+import type { Arm, Junction } from "../../shared/roads";
 import { CONFIG } from "../core/config";
-import type { Road } from "./roadMath";
 
 const J = CONFIG.junctions;
-export interface Junction {
-  x: number; z: number; radius: number; signal: boolean;
-  axis: number; // heading of the widest road, which gets the first green
-  arms: number[]; // headings a driver has when arriving
-}
+const FT = 3.28084, MPH = 1.46667; // feet in a meter, feet per second in a mile per hour
 export type Light = "green" | "yellow" | "red";
+export type Walk = "walk" | "hurry" | "stop";
 
+/** A stretch of the cycle that serves one street: its left turns alone, or its through traffic with the walkers beside it. Seconds. */
+export interface Phase { side: 0 | 1; left: boolean; start: number; green: number; yellow: number; red: number; walk: number }
+export interface Plan { cycle: number; offset: number; phases: Phase[] }
+/** A junction with its timing worked out. plan is null where there is no light. */
+export interface Crossing extends Junction { plan: Plan | null }
+
+const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+export const turnBetween = (from: number, to: number): number => wrap(to - from);
 /** Smallest angle between two lines (not directions). */
-const lineAngle = (a: number, b: number): number => Math.abs(Math.atan2(Math.sin(2 * (a - b)), Math.cos(2 * (a - b)))) / 2;
-const turn = (a: number, b: number): number => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+const lineAngle = (a: number, b: number): number => Math.abs(wrap(2 * (a - b))) / 2;
+/** 0 for the main street, 1 for the one across it. */
+export const sideOf = (j: Junction, yaw: number): 0 | 1 => (lineAngle(yaw, j.axis) < Math.PI / 4 ? 0 : 1);
+const clamp = (v: number, [lo, hi]: readonly [number, number]): number => Math.min(hi, Math.max(lo, v));
+const total = (p: Phase): number => p.green + p.yellow + p.red;
 
-export function findJunctions(roads: readonly Road[]): Junction[] {
-  const segs = roads.filter((r) => r.width >= J.minWidth).flatMap((r, road) =>
-    r.points.slice(1).map((b, i) => {
-      const a = r.points[i]!;
-      return { road, width: r.width, ax: a[0], az: a[1], bx: b[0], bz: b[1], yaw: Math.atan2(b[0] - a[0], b[1] - a[1]), len: Math.hypot(b[0] - a[0], b[1] - a[1]) };
-    }));
-  const hits: { x: number; z: number; a: (typeof segs)[number]; b: (typeof segs)[number] }[] = [];
-  for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
-    const a = segs[i]!, b = segs[j]!;
-    if (a.road === b.road) continue;
-    const rx = a.bx - a.ax, rz = a.bz - a.az, sx = b.bx - b.ax, sz = b.bz - b.az, d = rx * sz - rz * sx;
-    if (!d) continue;
-    const t = ((b.ax - a.ax) * sz - (b.az - a.az) * sx) / d, u = ((b.ax - a.ax) * rz - (b.az - a.az) * rx) / d;
-    const et = 0.5 / (a.len || 1), eu = 0.5 / (b.len || 1);
-    if (t >= -et && t <= 1 + et && u >= -eu && u <= 1 + eu && lineAngle(a.yaw, b.yaw) >= J.minAngle) hits.push({ x: a.ax + rx * t, z: a.az + rz * t, a, b });
+/** Yellow and all red for an approach: time to react and brake, then time to clear the junction, rounded up together to half a second. */
+export function clearance(mph: number, widthM: number): { yellow: number; red: number } {
+  const v = mph * MPH, yellow = clamp(J.reactSec + v / (2 * J.decelFt), J.yellowRange), red = clamp((widthM * FT + J.carFt) / v, J.redRange);
+  return { yellow, red: Math.ceil((yellow + red) * 2) / 2 - yellow };
+}
+
+/** Seconds a walker needs to cross a road this wide after the walk sign goes. */
+export const walkSec = (widthM: number): number => (widthM * FT) / J.walkFt;
+
+function planOf(j: Junction): Plan {
+  const phases: Phase[] = [];
+  let at = 0;
+  const push = (p: Omit<Phase, "start">): void => { phases.push({ ...p, start: at }); at += total({ ...p, start: 0 }); };
+  for (const side of [0, 1] as const) {
+    const arms = j.arms.filter((a) => sideOf(j, a.yaw) === side), across = j.arms.filter((a) => sideOf(j, a.yaw) !== side);
+    if (!arms.length) continue;
+    const { yellow, red } = clearance(Math.max(...arms.map((a) => a.mph)), Math.max(...arms.map((a) => a.line)) * 2);
+    // Turning left on its own green only helps against traffic coming the other way.
+    if (arms.length > 1 && arms.some((a) => a.left > 0)) push({ side, left: true, green: J.leftSec, yellow, red, walk: 0 });
+    // Walkers going this way cross the other street; when nobody drives in from it, its lanes are still there to cross.
+    const cross = walkSec(2 * Math.max(J.minCross, ...across.map((a) => a.half)));
+    const green = Math.max(side ? J.sideGreen : J.mainGreen, J.walkMin + cross);
+    push({ side, left: false, green, yellow, red, walk: green - cross });
   }
-  hits.sort((p, q) => Math.max(q.a.width, q.b.width) - Math.max(p.a.width, p.b.width));
-  const groups: (typeof hits)[] = [];
-  for (const h of hits) {
-    const g = groups.find((list) => Math.hypot(list[0]!.x - h.x, list[0]!.z - h.z) < J.merge);
-    if (g) g.push(h); else groups.push([h]);
-  }
-  return groups.map((g) => {
-    const x = g.reduce((s, h) => s + h.x, 0) / g.length, z = g.reduce((s, h) => s + h.z, 0) / g.length;
-    const used = [...new Set(g.flatMap((h) => [h.a, h.b]))].sort((a, b) => b.width - a.width);
-    const arms: number[] = [];
-    for (const s of used) for (const [px, pz, yaw] of [[s.ax, s.az, s.yaw + Math.PI], [s.bx, s.bz, s.yaw]] as const) {
-      // An arm exists where the segment reaches out past the junction; the driver heads back toward the middle.
-      const out = (px - x) * Math.sin(yaw) + (pz - z) * Math.cos(yaw);
-      const arrive = yaw + Math.PI;
-      if (out > J.armMin && !arms.some((a) => turn(a, arrive) < J.minAngle)) arms.push(arrive);
+  return { cycle: at, offset: 0, phases };
+}
+
+/** Works out every light. Lights along one street share a cycle and turn green one after another at the speed limit, so a driver keeps rolling.
+ * The city publishes no plan, so that wave is an estimate. */
+export function planJunctions(list: readonly Junction[]): Crossing[] {
+  const out = list.map((j): Crossing => ({ ...j, plan: j.control === "signal" ? planOf(j) : null }));
+  const streets = new Map<string, Crossing[]>();
+  for (const j of out) if (j.plan) { const main = j.arms.find((a) => sideOf(j, a.yaw) === 0)?.name ?? j.name; streets.set(main, [...streets.get(main) ?? [], j]); }
+  for (const group of streets.values()) {
+    const cycle = Math.max(...group.map((j) => j.plan!.cycle)), sx = Math.sin(group[0]!.axis), sz = Math.cos(group[0]!.axis);
+    for (const j of group) {
+      const p = j.plan!, spare = cycle - p.cycle, main = p.phases.find((q) => q.side === 0 && !q.left) ?? p.phases[0]!;
+      main.green += spare; // the main street keeps the time nobody else needs
+      main.walk += spare;
+      for (const q of p.phases) if (q.start > main.start) q.start += spare;
+      p.cycle = cycle;
+      const v = Math.max(...j.arms.map((a) => a.mph)) * MPH / FT;
+      p.offset = (j.x * sx + j.z * sz) / v - main.start;
     }
-    const wide = used[0]!.width;
-    const crossing = used.find((s) => lineAngle(s.yaw, used[0]!.yaw) >= J.minAngle);
-    return { x, z, radius: wide / 2 + J.setback, signal: (crossing?.width ?? 0) >= J.signalWidth, axis: used[0]!.yaw, arms };
-  }).filter((j) => j.arms.length >= 3);
+  }
+  return out;
 }
 
-/** The light a driver heading `yaw` sees at time t. The two road directions take turns. */
-export function lightFor(j: Junction, yaw: number, t: number): Light {
-  const half = J.greenSec + J.yellowSec + J.clearSec;
-  const phase = (t + (lineAngle(yaw, j.axis) < Math.PI / 4 ? 0 : half)) % (2 * half);
-  return phase < J.greenSec ? "green" : phase < J.greenSec + J.yellowSec ? "yellow" : "red";
+const phaseAt = (plan: Plan, t: number): { p: Phase; into: number } => {
+  const s = (((t - plan.offset) % plan.cycle) + plan.cycle) % plan.cycle, p = plan.phases.find((q) => s < q.start + total(q)) ?? plan.phases[plan.phases.length - 1]!;
+  return { p, into: s - p.start };
+};
+const shows = (p: Phase, into: number): Light => (into < p.green ? "green" : into < p.green + p.yellow ? "yellow" : "red");
+
+/** The light a driver on this arm sees at time t. left: the arrow over the left turn lane. */
+export function lightFor(j: Crossing, arm: Arm, t: number, left = false): Light {
+  if (!j.plan) return "green";
+  const { p, into } = phaseAt(j.plan, t);
+  if (p.side !== sideOf(j, arm.yaw)) return "red";
+  const alone = j.plan.phases.some((q) => q.side === p.side && q.left);
+  if (!left || !alone) return p.left ? "red" : shows(p, into);
+  if (p.left) return shows(p, into);
+  return arm.left > 1 ? "red" : shows(p, into); // two left lanes turn on the arrow only; one may also go when the way is clear
 }
 
-/** The junction whose stop line is just ahead of a car at (x, z) heading yaw, if any. */
-export function stopLine(list: readonly Junction[], car: { x: number; z: number; yaw: number }, reach: number): Junction | null {
+/** What the walk signal shows someone crossing with heading yaw. */
+export function walkFor(j: Crossing, yaw: number, t: number): Walk {
+  if (!j.plan) return "walk";
+  const { p, into } = phaseAt(j.plan, t);
+  if (p.left || p.side !== sideOf(j, yaw) || into >= p.green) return "stop";
+  return into < p.walk ? "walk" : "hurry";
+}
+
+/** The stop line just ahead of a car, if any: which junction and arm, and how far to it. A car up to a meter past still counts as at it. */
+export function stopLine<T extends Junction>(list: readonly T[], car: { x: number; z: number; yaw: number }, reach: number): { j: T; arm: Arm; gap: number } | null {
   for (const j of list) {
-    const dx = j.x - car.x, dz = j.z - car.z, s = Math.sin(car.yaw), c = Math.cos(car.yaw);
-    const gap = dx * s + dz * c - j.radius - J.nose;
-    if (gap > -1 && gap < reach && Math.abs(dx * c - dz * s) < j.radius) return j;
+    const dx = j.x - car.x, dz = j.z - car.z;
+    if (Math.abs(dx) > j.radius + reach + J.wander || Math.abs(dz) > j.radius + reach + J.wander) continue;
+    for (const arm of j.arms) {
+      if (Math.abs(turnBetween(arm.yaw, car.yaw)) > J.armAngle) continue;
+      const s = Math.sin(arm.yaw), c = Math.cos(arm.yaw), gap = dx * s + dz * c - arm.line - J.nose;
+      if (gap > -1 && gap < reach && Math.abs(dx * c - dz * s) < arm.half + J.wander) return { j, arm, gap };
+    }
   }
   return null;
 }

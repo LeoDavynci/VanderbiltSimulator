@@ -44,7 +44,13 @@ export function centroid(poly: readonly (readonly [number, number])[]): { x: num
   return { x: x / poly.length, z: z / poly.length };
 }
 
-export interface OtherPlayer { id: number; name: string; x: number; z: number; mobile?: boolean; tag?: boolean } // tag: in our tag game, drawn red. mobile: they play on a phone; unset for the Chancellor and Mr. C
+export interface OtherPlayer { id: number; name: string; x: number; z: number; mobile?: boolean; tag?: boolean; bot?: boolean } // tag: in our tag game, drawn red. mobile: they play on a phone; unset for the Chancellor and Mr. C, as is bot (a fake player the relay runs)
+
+/** Names of the real people and of the fake players. The Chancellor and Mr. C are neither. */
+export function realAndBots(others: readonly OtherPlayer[]): { real: string[]; bots: string[] } {
+  const named = (bot: boolean): string[] => others.filter((o) => o.bot === bot).map((o) => o.name);
+  return { real: named(false), bots: named(true) };
+}
 
 /** Where a point shows on the minimap of radius radiusM turned by rot: offset in the unit rounded square with corner radius `corner` (x right, y down, 1 is the rim; corner 1 is a circle), pinned to the rim with `far` set when it is out of range. */
 export function minimapOffset(dx: number, dz: number, rot: number, radiusM: number, corner = 1): { x: number; y: number; far: boolean } {

@@ -3,7 +3,7 @@ import { el, uiRoot } from "./dom";
 import { playerColor } from "./mapMath";
 
 const SHOWN_MS = 12000; // every line since the page loaded is kept for scrolling back; a reload starts empty
-const IDLE_TEXT = "Press ENTER to chat", LOCKED_TEXT = "Create an account to use chat", OPEN_TEXT = "Say something. Enter sends, Esc cancels";
+const IDLE_TEXT = "Press ENTER to chat", OPEN_TEXT = "Say something (saved 30 days). Enter sends, Esc cancels";
 
 export interface ChatOptions {
   /** Send a line to the room. False when we are not in one. */
@@ -11,15 +11,13 @@ export interface ChatOptions {
   /** Game keys are ignored while the box is open. */
   setGameInput: (on: boolean) => void;
   name: () => string;
-  /** Only signed in players may write; everyone can read. */
-  canSend: () => boolean;
   /** True while a full screen menu covers the world. */
   menuOpen: () => boolean;
   /** Free the mouse while typing, so Esc closes the box instead of the browser's pointer lock; take it back after. */
   pointer: { release(): void; capture(): void };
 }
 
-// Chat, bottom left. The box always shows, faded with a hint until Enter opens it (signed in players only). Enter sends (empty Enter closes), Esc cancels. Lines fade after a few seconds unless the box is open.
+// Chat, bottom left. The box always shows, faded with a hint until Enter opens it. Enter sends (empty Enter closes), Esc cancels. Lines fade after a few seconds unless the box is open.
 export class Chat {
   private readonly root = el("div", "u-chat", "", uiRoot());
   private readonly log = el("div", "u-chat-log", "", this.root);
@@ -28,12 +26,12 @@ export class Chat {
 
   constructor(private o: ChatOptions) {
     this.box.maxLength = CHAT_MAX;
-    this.refresh();
+    this.box.placeholder = IDLE_TEXT;
     this.box.readOnly = true; // the closed box is a faded hint; Enter opens it for typing
     this.box.tabIndex = -1;
     this.box.setAttribute("aria-label", "Chat message");
     window.addEventListener("keydown", (e) => {
-      if (e.code !== "Enter" || this.open || e.repeat || o.menuOpen() || !o.canSend() || e.target instanceof HTMLInputElement) return;
+      if (e.code !== "Enter" || this.open || e.repeat || o.menuOpen() || e.target instanceof HTMLInputElement) return;
       e.preventDefault();
       this.show(true);
     });
@@ -59,21 +57,16 @@ export class Chat {
   /** Close the box, and give game keys back. Safe to call when it is already closed. */
   close(): void { if (this.open) this.show(false); }
 
-  /** Signed in or out: close the box if it may no longer be used, and show the matching hint. */
-  refresh(): void {
-    if (!this.o.canSend()) this.close();
-    if (!this.open) this.box.placeholder = this.idleText();
-  }
-
-  private idleText(): string { return this.o.canSend() ? IDLE_TEXT : LOCKED_TEXT; }
-
   /** The relay could not record our last line, so nobody else saw it. */
   notSent(): void { this.line("", "Your last message was not sent.", undefined, true); }
 
   /** A line from someone else. */
   push(name: string, text: string, color?: string): void { this.line(name, text, color); }
 
-  joined(name: string): void { this.line("", `${name} joined the world`, undefined, true); }
+  joined(name: string): void { this.system(`${name} joined the world`); }
+
+  /** A line from the game itself. */
+  system(text: string): void { this.line("", text, undefined, true); }
 
   private say(text: string): void {
     if (this.o.send(text)) this.line(this.o.name(), text, "#fff");
@@ -88,7 +81,7 @@ export class Chat {
     this.root.classList.toggle("open", on);
     this.o.setGameInput(!on);
     this.box.readOnly = !on;
-    this.box.placeholder = on ? OPEN_TEXT : this.idleText();
+    this.box.placeholder = on ? OPEN_TEXT : IDLE_TEXT;
     if (on) this.box.focus(); else { this.box.value = ""; this.box.blur(); }
     this.toBottom();
   }

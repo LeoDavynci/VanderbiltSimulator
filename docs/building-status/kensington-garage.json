@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-16",
+  "date": "2026-12-22",
   "places": [
     {
       "name": "Kensington Garage",
@@ -8,7 +8,8 @@
       ],
       "score": null,
       "pushes": [
-        "Dec 16: fit/garages, round 1, fixes not applied"
+        "Dec 16: fit/garages, round 1, fixes not applied",
+        "Dec 22: claude/ecstatic-hawking-9gg891, reachable doors on both stair towers"
       ]
     }
   ]

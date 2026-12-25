@@ -1,6 +1,7 @@
 // A building interior as data, and the pure geometry that the renderer, the checks and the plan preview all read.
 // A plan is written in pixels of the floor plan screenshot; layoutInterior turns it into (u, w) grid meters.
 // Guide: .claude/skills/interior-fit/format.md
+import type { ArenaSpec } from "./arena";
 import { snapWalls, type WallLine } from "./snapWalls";
 
 /** A side of the floor plan screenshot. */
@@ -12,6 +13,8 @@ export interface UwRect { u: [number, number]; w: [number, number] }
 /** [x0, x1, y0, y1] in plan pixels. */
 export type PlanRect = readonly [number, number, number, number];
 export type PlanPoint = readonly [number, number];
+/** A plan point and a height in meters. */
+export type PlanPoint3 = readonly [number, number, number];
 type Color = readonly [number, number, number, number];
 
 /** Ties plan pixels to the grid: pixel `px` is grid point `uw`, and the top of the screenshot faces `top`. */
@@ -20,6 +23,8 @@ export interface PlanFrame { px: PlanPoint; uw: readonly [number, number]; pxPer
 export interface PlanOpening {
   /** "shut" is a closed door to a room nobody enters. */
   kind: "door" | "open" | "fullGlass" | "window" | "exteriorWindow" | "exit" | "shut";
+  /** Use the wall glazing for an exit leaf and its transom. */
+  glazed?: boolean;
   /** Start and end along the wall, in pixels. */
   a: number;
   b: number;
@@ -47,11 +52,11 @@ export interface PlanFixture {
   h: number;
   color: Color;
   /** The fixture top is a seat facing this side, with feet on the given rise. */
-  seat?: { faces: Side; rise: number };
+  seat?: { faces: Side; rise: number; table?: { ahead: number; top: number } }; // table: how far in front its desk is, and its top above the rise, in meters
   /** A solid sloping surface rising from y to y+h on this side. */
   uphill?: Side;
-  /** Platforms collide but form part of a walkable route between slopes. */
-  surface?: "solid" | "platform" | "exteriorWindow" | "glow" | "detail";
+  /** Platforms collide but form part of a walkable route between slopes. "glass" is a clear pane that collides. */
+  surface?: "solid" | "platform" | "exteriorWindow" | "glass" | "glow" | "detail";
 }
 
 /** Convex floor outlines, furniture and sloping rails. Points use the floor plan frame. */
@@ -61,19 +66,46 @@ export interface PlanPrism {
   h: number;
   color: Color;
   solid?: boolean;
+  /** A clear pane that collides. */
+  glass?: boolean;
+  /** A polygon slab that reaches the floor datum and continues the walkable surface. */
+  walkable?: boolean;
 }
 export interface GuardFinish {
   cap: Color;
   post: Color;
   band: Color;
-  apron: Color;
+  /** Deep fascia under a level run. */
+  apron?: Color;
+  /** Handrail width in meters, for a rail slimmer than the default. */
+  grip?: number;
+}
+/** A straight member between two points, for braces and leaning trim. Ends are [x, y, meters above the floor]. */
+export interface PlanBeam {
+  from: PlanPoint3;
+  to: PlanPoint3;
+  /** Meters: across the beam, then in its upright plane. */
+  size: readonly [number, number];
+  color: Color;
+}
+/** Unlit scenery outside clear glass, drawn as one mesh that goes dark at night. Uses the plan's frame and ground floor. */
+export interface PlanBackdrop {
+  boxes: readonly { rect: PlanRect; y: number; h: number; color: Color }[];
+  prisms?: readonly { points: readonly PlanPoint[]; y: number; h: number; color: Color }[];
+  beams?: readonly PlanBeam[];
+  /** Painted light: [right, down, up] on the plan toward the sun, and how bright a face turned away from it is. */
+  sun: PlanPoint3;
+  shade: number;
 }
 export interface PlanGuard extends GuardFinish {
   points: readonly PlanPoint[];
   y: number;
+  /** Lowers the band, to line up with a stringer that leaves the stone showing. */
+  drop?: number;
 }
 export interface PlanFloor {
   prisms?: readonly PlanPrism[];
+  beams?: readonly PlanBeam[];
   guards?: readonly PlanGuard[];
   /** Omit automatic ceilings here. Upper galleries still need their own slab outlines. */
   openAbove?: readonly PlanRect[];
@@ -90,21 +122,46 @@ export interface PlanFloor {
   walls: readonly PlanWall[];
   /** A point inside every room: the checks walk to each one. */
   rooms?: readonly PlanRoom[];
-  lights?: readonly PlanPoint[];
+  /** A third number hangs the lamp that many meters above the floor, for ceilings below the structure. */
+  lights?: readonly (PlanPoint | PlanPoint3)[];
+  /** The fixtures already draw the lamps, so the lights stay unseen. */
+  hideLamps?: boolean;
 }
 
-export interface PlanStair {
+type Edge<T> = readonly [T, T];
+/** A flight bounded by two tread edges, ordered consistently from one side to the other.
+ * Landings connect skewed flights. The route crosses the landing via its supplied waypoints. */
+export interface StairRun<T> {
+  start: Edge<T>;
+  end: Edge<T>;
+  steps: number;
+  landing?: { outline: readonly T[]; via: readonly T[] };
+}
+
+/** A covering on treads, risers and landings that leaves the ends of each step showing.
+ * `inset` is a fraction of the flight width on each side, `thickness` is meters. */
+export interface StairRunner { color: Color; riser: Color; inset: number; thickness: number }
+
+export type PlanStair = {
   from: string;
   to: string;
   /** The stair well, in the pixels of the `from` floor. */
   rect: PlanRect;
+} & ({
+  shape: "turning";
+  openSteel: GuardFinish;
+  runner?: StairRunner;
+  /** Meters of stone step showing above the stringer. */
+  cheek?: number;
+  runs: readonly StairRun<PlanPoint>[];
+} | {
   /** Which way you face while climbing the first flight. */
   up: Side;
   shape: "straight" | "switchback";
-  /** Switchbacks: the lane of the first flight, seen while facing `up`. Default left. */
   openSteel?: GuardFinish;
+  /** Switchbacks: the lane of the first flight, seen while facing `up`. Default left. */
   firstLane?: "left" | "right";
-}
+});
 
 export interface PlanElevator {
   car: string;
@@ -119,12 +176,15 @@ export interface PlanElevator {
 
 export interface InteriorPlan {
   networkRoom?: string;
+  /** Fitted door names that enter this interior. Omit to allow every entrance. */
+  entranceNames?: readonly string[];
   /** Short name: mesh names, preview files and data/reference/<slug>/. */
   slug: string;
   buildingId: string;
   /** Its LANDMARKS name, so the checks can match exits to its outside doors. */
   landmark?: string;
   grid: number;
+  backdrop?: PlanBackdrop;
   /** World height of the ground floor, clear of the city and of other interiors (100 m apart). */
   elevation: number;
   /** Floor to ceiling slab height of the top floor, meters. Lower floors use the next floor's y. */
@@ -133,8 +193,14 @@ export interface InteriorPlan {
   floors: readonly PlanFloor[];
   stairs?: readonly PlanStair[];
   elevators?: readonly PlanElevator[];
+  /** Raked stands round a court, joined to the floors by its back doors and tunnels. */
+  arena?: ArenaSpec;
   finish?: Partial<Record<"floor" | "ceiling" | "wall" | "door" | "stair" | "rail", Color>>;
   lightColor?: readonly [number, number, number];
+  /** Reach of each ceiling light, meters, for halls longer than usual. */
+  lightRange?: number;
+  /** Tint and opacity of see-through panes. Default: the blue glass of CONFIG.planInterior. */
+  glass?: { tint: readonly [number, number, number]; alpha: number };
 }
 
 /** Sizes shared by every plan interior (CONFIG.planInterior and CONFIG.elevator). */
@@ -168,6 +234,7 @@ export interface LayoutFloor {
   height: number;
   frame: PlanFrame;
   slabs: UwRect[];
+  slabPolygons: Uw[][];
   openAbove: UwRect[];
   canopy: UwRect[];
   trim: (PlanFixture & UwRect)[];
@@ -177,7 +244,8 @@ export interface LayoutFloor {
   doors: Uw[];
   /** Named door gaps get movable leaves. Unnamed gaps remain open. */
   hinged: { name: string; centre: Uw; axis: "u" | "w"; width: number; height: number }[];
-  lights: Uw[];
+  /** Lamps, with a height above the floor where one is given. */
+  lights: { at: Uw; height?: number }[];
 }
 
 export interface LayoutFlight { axis: "u" | "w"; a0: number; y0: number; a1: number; y1: number; across: [number, number] }
@@ -188,8 +256,11 @@ export interface LayoutStair {
   to: number;
   shape: PlanStair["shape"];
   openSteel?: GuardFinish;
+  runner?: StairRunner;
+  cheek?: number;
   well: UwRect;
   flights: LayoutFlight[];
+  runs?: (StairRun<Uw> & { y0: number; y1: number })[];
   landing?: { rect: UwRect; y: number };
   /** Nothing comes up from below, so the space under the first flight is shut off. */
   closed: boolean;
@@ -268,10 +339,10 @@ function wallPieces(wall: PlanWall & { meetFrom?: number; meetTo?: number }, flo
   const kind: Piece["kind"] = wall.style === "rail" ? "rail" : wall.style === "glass" ? "glass" : "wall";
   const low = wall.style === "half" || wall.style === "rail"; // nothing above an opening in these
 
-  const openings: { a: number; b: number; kind: PlanOpening["kind"] | "lift"; name?: string; head?: number; out?: Side }[] = (wall.openings ?? []).map((o) => {
+  const openings: { a: number; b: number; kind: PlanOpening["kind"] | "lift"; name?: string; head?: number; out?: Side; glazed?: boolean }[] = (wall.openings ?? []).map((o) => {
     const [a, b] = span(point(o.a)[i]!, point(o.b)[i]!);
     if (a < lo - 0.1 || b > hi + 0.1) problems.push(`floor ${floor.id}: a ${o.kind} at pixels ${o.a} to ${o.b} is off the end of its wall`);
-    return { a, b, kind: o.kind, name: o.name, head: o.head, out: o.out };
+    return { a, b, kind: o.kind, name: o.name, head: o.head, out: o.out, glazed: o.glazed };
   });
   for (const lift of lifts) {
     const along = lift.at[i]!;
@@ -302,10 +373,11 @@ function wallPieces(wall: PlanWall & { meetFrom?: number; meetTo?: number }, flo
     if (o.kind === "door" && o.name) {
       floor.hinged.push({ name: o.name, centre: floor.doors[floor.doors.length - 1]!, axis, width: o.b - o.a, height: head });
     }
-    put(o.a, o.b, head, top - head, "wall");
+    if (o.kind === "exit" && o.glazed) put(o.a, o.b, 0, top, "glass", thick / 4, true);
+    else put(o.a, o.b, head, top - head, "wall");
     if (o.kind === "shut") put(o.a, o.b, 0, dims.doorHeight, "door", thick / 3);
     if (o.kind !== "exit") continue;
-    put(o.a, o.b, 0, dims.doorHeight, "door", thick / 3);
+    if (!o.glazed) put(o.a, o.b, 0, dims.doorHeight, "door", thick / 3);
 
     const name = o.name ?? "Exit";
     const mid: Uw = axis === "u" ? [(o.a + o.b) / 2, at] : [at, (o.a + o.b) / 2];
@@ -327,7 +399,29 @@ function wallPieces(wall: PlanWall & { meetFrom?: number; meetTo?: number }, flo
 
 function layoutStair(stair: PlanStair, floors: LayoutFloor[], from: number, to: number, dims: InteriorDims): LayoutStair {
   const low = floors[from]!, high = floors[to]!;
-  const well = rectUw(low.frame, stair.rect), up = dirOf(low.frame, stair.up);
+  const well = rectUw(low.frame, stair.rect);
+  if (stair.shape === "turning") {
+    const total = stair.runs.reduce((sum, run) => sum + run.steps, 0);
+    const at = (p: PlanPoint) => toUw(low.frame, p);
+    const edge = ([a, b]: Edge<PlanPoint>): Edge<Uw> => [at(a), at(b)];
+    const middle = ([[u, w], [v, z]]: Edge<Uw>): Uw => [(u + v) / 2, (w + z) / 2];
+    const path: Uw[] = [];
+    let y = low.y;
+    const runs = stair.runs.map((r, i) => {
+      const start = edge(r.start), end = edge(r.end), y0 = y;
+      y += (high.y - low.y) * r.steps / total;
+      const a = middle(start), b = middle(end);
+      const du = b[0] - a[0], dw = b[1] - a[1], t = STAIR_STEP_OFF / Math.hypot(du, dw);
+      if (!i) path.push([a[0] - du*t, a[1] - dw*t]);
+      path.push(a, b);
+      const landing = r.landing && { outline: r.landing.outline.map(at), via: r.landing.via.map(at) };
+      if (landing) path.push(...landing.via);
+      if (i === stair.runs.length - 1) path.push([b[0] + du*t, b[1] + dw*t]);
+      return { start, end, steps: r.steps, y0, y1: y, landing };
+    });
+    return { from, to, shape: stair.shape, openSteel: stair.openSteel, runner: stair.runner, cheek: stair.cheek, well, closed: false, path, flights: [], runs };
+  }
+  const up = dirOf(low.frame, stair.up);
   const axis: "u" | "w" = up[0] !== 0 ? "u" : "w";
   const i = axis === "u" ? 0 : 1, sign = up[i]!;
   const along = well[axis], across = well[axis === "u" ? "w" : "u"];
@@ -364,6 +458,9 @@ function layoutStair(stair: PlanStair, floors: LayoutFloor[], from: number, to: 
   };
 }
 
+/** How far into a switchback the wall between its flights starts. */
+const WALL_START = 0.2;
+
 /** Rails around the hole a stair leaves in the floor it arrives at, and the walls under it. */
 function stairPieces(s: LayoutStair, floors: LayoutFloor[], all: readonly LayoutStair[], dims: InteriorDims): void {
   const low = floors[s.from]!, high = floors[s.to]!;
@@ -387,9 +484,11 @@ function stairPieces(s: LayoutStair, floors: LayoutFloor[], all: readonly Layout
   const second = s.flights[1]!, middle = (across[0] + across[1]) / 2, turn = flight.a1;
   if (!s.openSteel) rail(span(end, end + sign * t), across);
   if (!onward) rail(entryEdge, flight.across);
-  rail(span(entry, turn), [middle - t / 2, middle + t / 2]);
+  // The next flight up may put its own wall in the middle of this well: the rail stops where that starts.
+  const next = all.find((o) => o.from === s.to && !o.openSteel && o.shape === "switchback" && o.flights[0]!.axis === axis && o.flights[0]!.a0 === entry && o.flights[0]!.a1 === turn && o.well[other][0] === across[0] && o.well[other][1] === across[1]);
+  rail(span(entry, next ? entry + sign * WALL_START : turn), [middle - t / 2, middle + t / 2]);
   if (s.openSteel) return;
-  put(low, span(entry + sign * 0.2, turn), [middle - t / 2, middle + t / 2], low.height - UNDER_FLOOR, "wall");
+  put(low, span(entry + sign * WALL_START, turn), [middle - t / 2, middle + t / 2], low.height - UNDER_FLOOR, "wall");
   // Shut the cupboard under the second flight, where the landing is too low to walk.
   if (s.closed) put(low, span(entry, entry + sign * t), second.across, (second.y1 - low.y) * 0.75, "wall");
 }
@@ -411,6 +510,7 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
       height: sorted[i + 1] ? sorted[i + 1]!.y - f.y : plan.storey,
       frame,
       slabs: f.slabs.map((r) => rectUw(frame, r)),
+      slabPolygons: (f.prisms ?? []).filter((p) => p.walkable).map((p) => p.points.map((point) => toUw(frame, point))),
       openAbove: (f.openAbove ?? []).map((r) => rectUw(frame, r)),
       canopy: (f.canopy ?? []).map((r) => rectUw(frame, r)),
       trim: (f.fixtures ?? []).filter((p) => p.surface !== "solid").map((p) => ({ ...p, ...rectUw(frame, p.rect) })),
@@ -419,7 +519,7 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
       })),
       rooms,
       doors: [], hinged: [],
-      lights: f.lights ? f.lights.map((p) => toUw(frame, p)) : rooms.map((r) => r.at),
+      lights: f.lights ? f.lights.map((p) => ({ at: toUw(frame, [p[0], p[1]]), height: p[2] })) : rooms.map((r) => ({ at: r.at })),
     };
   });
 
@@ -443,7 +543,8 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
   }
 
   sorted.forEach((f, n) => {
-    for (const wall of snapWalls<PlanWall>(f.walls, dims.snapPx)) wallPieces(wall, floors[n]!, n, lifts[n]!, dims, exits, problems);
+    const floor = floors[n]!;
+    for (const wall of snapWalls<PlanWall>(f.walls, dims.snapPx)) wallPieces(wall, floor, n, lifts[n]!, dims, exits, problems);
     for (const lift of lifts[n]!) if (!lift.found) problems.push(`floor ${f.id}: elevator ${lift.label} has no wall at its doors`);
   });
 
@@ -451,10 +552,14 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
   for (const s of plan.stairs ?? []) {
     const from = indexOf(s.from), to = indexOf(s.to);
     if (from < 0 || to !== from + 1) problems.push(`stair ${s.from} to ${s.to}: must join one floor to the next one up`);
-    else stairs.push(layoutStair(s, floors, from, to, dims));
+    else if (s.shape === "turning" && (!s.runs.length || s.runs.some((r, i) =>
+      !Number.isInteger(r.steps) || r.steps < 1 || (i < s.runs.length - 1 && !r.landing)
+      || r.start.some((a, j) => a[0] === r.end[j]![0] && a[1] === r.end[j]![1])))) {
+      problems.push(`stair ${s.from} to ${s.to}: invalid flights or missing landing`);
+    } else stairs.push(layoutStair(s, floors, from, to, dims));
   }
-  for (const s of stairs) s.closed = !stairs.some((o) => o.to === s.from && overlaps(o.well, s.well));
-  for (const s of stairs) stairPieces(s, floors, stairs, dims);
+  for (const s of stairs) s.closed = !s.runs && !stairs.some((o) => o.to === s.from && overlaps(o.well, s.well));
+  for (const s of stairs) if (!s.runs) stairPieces(s, floors, stairs, dims);
 
   return { floors, stairs, elevators, exits, problems };
 }

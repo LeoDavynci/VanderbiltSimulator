@@ -1,4 +1,5 @@
 // What each phone button says and sends, from what the player is doing. Pure so it can be tested. Same situations as hintMath.ts.
+import { CONFIG } from "../core/config";
 import type { HintCtx } from "./hintMath";
 
 export interface TouchCtx extends HintCtx { aiming: boolean } // aiming: the meteor is lined up
@@ -18,8 +19,13 @@ export function touchLayout(c: TouchCtx): TouchLayout {
   if (c.squirrel) return { use: null, act: b("BITE", "Mouse0"), slide: b("SEARCH", "KeyX"), down: b("EAT", "KeyB"), jump: b("HOP", "Space") };
   if (c.seated) return { ...NONE, use: b("GET OFF", "KeyE") };
   if (c.ride === 3) return { ...NONE, use: b("EXIT", "KeyE"), act: b("HONK", "KeyN"), jump: b("DRIFT", "Space") };
+  if (c.ride === 4) return { ...NONE, use: b("GET OFF", "KeyE"), jump: b("HOP", "Space") };
   if (c.ride) return { ...NONE, use: b("GET OFF", "KeyE"), act: b("SLAP", "Mouse0"), slide: b("KICK", "Mouse2"), jump: b("HOP", "Space") };
+  if (c.lawn === "playing") return { ...NONE, use: b("LEAVE", CONFIG.lawnGames.leaveKey), act: b("HIT", "Mouse0"), slide: b("OVER", CONFIG.lawnGames.overKey), jump: b("JUMP", "Space") };
+  if (c.spike) return { ...NONE, use: b("LEAVE", CONFIG.spikeball.leaveKey), act: b("HIT", "Mouse0"), slide: b("SMASH", CONFIG.spikeball.nowKey), jump: b("JUMP", "Space") };
   if (c.flying) return { ...NONE, down: b("DOWN", "KeyC"), jump: b("UP", "Space") };
+  if (c.disc) return { ...NONE, act: b("THROW", "Mouse0"), slide: b("CANCEL", "Mouse2"), jump: b("JUMP", "Space") };
+  if (c.ball) return { ...NONE, use: b(c.ball === "held" ? "DROP" : "FETCH", "KeyE"), act: b("SHOOT", "Mouse0"), jump: b("JUMP", "Space") };
   const toy = (t: keyof HintCtx["fun"]["toys"]): boolean => c.swingMode && c.fun.toys[t];
   const act = c.aiming ? b("DROP", "Mouse0") : c.snowballs === "held" ? b("THROW", "Mouse0") : toy("swing") ? b("WEB", "Mouse0") : b("PUNCH", "Mouse0");
   const down = toy("glider") ? b("GLIDE", c.fun.keys.glider || "KeyZ") : c.swingMode ? null : b("ZOOM", "KeyC");

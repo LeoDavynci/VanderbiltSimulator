@@ -75,8 +75,69 @@
 ## 2026-12-22 NPCs pass on campus news and events
 Owner's call. An NPC you talk to may read a recent Vanderbilt Hustler headline, Vanderbilt News headline or public Anchor Link event title exactly as written, credited on the caption, even when it names a real person. This is an exception to "no real people" for those titles only. Hustler: sports, arts and campus life. Vanderbilt News: no health or politics. Events: public, confirmed, light categories. Grim words drop any of them (server/src/news.ts). Refreshed once a day by the relay.
 
+## 2026-12-22 Centennial Park rebuild
+- Asked for directly by the owner: real walkways, buildings, monuments and gardens, up to date, including the Taylor Swift Bench. Sources and positions: docs/centennial-park.md.
+- Real people's names appear only on the plaques and map labels of landmarks that carry them in real life. Figures are stylized with no faces or likenesses, and there are still no real people as NPCs.
+- The Civil War Memorial keeps Google Maps' plain name and is drawn without the rifle (no weapons).
+- The Event Pavilion opened after our OSM snapshot, so it is added by tools/build/additions.ts under a made up way id. Delete that entry when the real way is in the data.
+- The park keeps its five stunt ramps.
+
 ## 2026-12-22 Open to contributors
 - The repo stays public. Private would give every contributor write access and, on a free account, no protection for `main`.
 - Contributors work from forks with their own AI tools, starting at /contribute. The three maintainers approve everything (`.github/CODEOWNERS`).
 - No open source license. Contributors grant the maintainers rights to their work (CONTRIBUTING.md, Terms).
 - Only signed in players can chat, as decided on 2026-12-17. The relay had let guests through.
+
+## 2026-12-22 Modeled windows
+- Windows on fitted buildings move from the painted wall tile to geometry (`src/world/windowModels.ts`), one building at a time with `modeledWindows: true` on its massing. EBI, Warren, Moore and Kissam have it.
+- One look for all of them: dark bronze frames, neutral glass with a reflecting sheet in every pane, and white roller shades that only come down from the top. Large windows are lit more often than small ones (`litLarge`).
+- Rooms you can see into (Warren lounges, Kissam hall) use the same glass: neutral by day, always lit at night, and without a shade (`INTERIOR`).
+- Two volumes that share a wall plane do not both put a window in the same place.
+- Premade window types live in `shared/windowTypes.ts`. One named after a painted style replaces it, so a building keeps its own window sizes. The `new-windows` skill converts a building and adds the types it lacks.
+- Owner's call: roller shades only where people live (`windowShades`: residential colleges and halls). Everywhere else the glass has none.
+- Converting a building that only had painted windows makes it heavier, up close about five times its triangles. One with fitted windows stays about the same up close and gets lighter far away.
+- Glass, panes, shades and night light are one atlas (`windowAtlas.ts`): a new kind of window is a row in `CONFIG.windowModels.atlas.glazing`. Each window picks its room by position, so what is lit stays the same every night.
+
+## 2026-12-22 Lawn games
+- Asked for directly by the user: 3 on 3 grass volleyball the player can join, with a football beside it (`src/systems/lawnGames.ts`, rules in `src/sim/volleySim.ts`, spots in `CONFIG.lawnGames.venues`).
+- One set of games at a time, 8 people in all. The football goes on the lawn or the closest other one, and picnics keep off the marked grass.
+- J starts them on the closest lawn or clears them away. They also start by themselves 15 to 45 s into a visit, then 45 s to 2 minutes after the last ones ended, on a different lawn each time where another is in reach, between 8:30 and 19:00, and last 5 to 9 minutes. One more than 600 m from the player packs up, so the next is near them.
+- Good weather means clear or cloudy with no rain, fog or snow on the ground. The games end when it turns.
+- Disc golf has Alumni Lawn to itself: starting a round clears any games there, and none start there until it ends. In its ring E is for the disc. As in the other sports, nobody can knock down or push someone who is playing, but the net still stops them.
+- 2026-12-23, asked for by the user: while playing, the camera turns to the ball by itself (`ballGaze` in `src/sim/volleyView.ts`). It lets go for 0.8 s whenever the player moves the view, and stays off with Reduce camera motion on. While it steers, a hit goes deep and inside the lines, to the left or right corner with A or D held. Move the mouse and the hit goes where you look.
+- The match uses the same bar over the hotbar as disc golf, basketball and field goals: one instruction at a time, a serve meter whose green part is exactly the powers that land in, and the score. Points are called on the bar, not in toasts.
+- They replace the crowd's own decorative volleyball and frisbee on Alumni Lawn and Curry Field. Snowball fights there stay.
+- Local to each player, like the crowd: friends online do not see your match. Sharing one match needs the relay.
+- 2026-12-24: a ring at the south end of Alumni Lawn (`CONFIG.sportSpots.volleyball`) starts a match on its own court, with the ring at the end line so the player is in place to serve. It is hidden while playing. One match exists at a time, so starting there ends any other. Poses are in `src/player/volleyPose.ts`, with arms solved to where the ball is met. Serves have a toss, and a click waits up to 0.32 s for the ball to come to the hands.
+- 2026-12-24, asked for by the user: a volleyball ring on every lawn with disc golf (`VOLLEY_RINGS` in `src/props/lawnVenues.ts`), and no separate map dot for a match that is on. Peabody lawn and the Great Lawn got courts for it, and the Wilson and Library courts moved a few meters, clear of the tee and the trees. (The rings moved off the disc golf lawns again, see Spread out sports below.)
+
+## 2026-12-24 Spikeball
+- Asked for by the user: 2 on 2 spikeball the player can join (`src/systems/spikeball.ts`, rules in `src/sim/spikeballSim.ts`, spots in `CONFIG.sportSpots.spikeball`).
+- Asked for by the user later the same day: more spots. Six on campus (none on Alumni or Library Lawn, which would crowd volleyball and frisbee) and six in Centennial Park, four of them on the Great Lawn. A new spot is one line in the config, checked by `tests/unit/lawn-venues.test.ts`.
+- There are always four people at each ring, in any weather and at any hour. E takes one's place.
+- Serve down onto the net to the person opposite, with two tries. Up to three touches a side. Catching the rim or bouncing on the net twice loses the point. First to 11, win by 2. A server who wins the point keeps serving, to the other receiver.
+- It uses the same bar over the hotbar as volleyball: one instruction at a time, a serve meter and the score.
+- Local to each player: no networking.
+- It replaces the decorative spikeball beside the volleyball court. Picnics keep off its grass.
+
+## 2026-12-24 Frisbee catch
+- Asked for by the user: join 3 to 6 students at `CONFIG.sportSpots.frisbee` and throw with disc golf's own arm, controls, physics and panel (`src/systems/frisbeeCatch.ts`). It replaces the decorative frisbee beside the volleyball court. Local only.
+
+## 2026-12-24 Spread out sports
+- Asked for by the user, who saw rings bunched on the map: every volleyball, frisbee catch and spikeball ring is at least `CONFIG.sportSpots.apartM` (70 m) from every other sport ring, checked by `tests/unit/sport-marks.test.ts`. Disc golf, basketball, field goals and the dash did not move.
+- This replaces "a volleyball ring on every lawn with disc golf": only the Great Lawn holds both. Alumni, Wilson, Wyatt, Library and Peabody lawns have none; the other five rings are by the Parthenon, by the Croquet Cafe, in the west of Centennial Park, on the Scarritt-Bennett lawn and on the lawn by the Aertson. Each ring has its own court in `CONFIG.sportSpots.volleyball.courts`. The students' games keep their lawns.
+- Frisbee catch moved from Wilson Lawn to the Kissam lawn and from Library Lawn to Centennial Park south of the Parthenon. The Greek Row spikeball ring is gone: its spikeball went to Centennial Park, which now has seven.
+
+## 2026-12-24 Christmas tree
+- Asked for by the user: a massive Christmas tree on Alumni Lawn like the one at Rockefeller Center, lit in color at night (`src/world/christmasTree.ts`, `CONFIG.christmasTree`). 28 m tall with about 4,700 bulbs, always there, on with the campus lamps.
+- It stands on the south half of the lawn so the volleyball court, the disc golf targets and the spawn points stay where they are, checked by `tests/unit/christmas-tree.test.ts`.
+
+## 2026-12-24 Ride types
+- Asked for by the user: every bike and scooter rides its own way, two more scooters, and a way to pick the type. Numbers are in `CONFIG.bike`, `CONFIG.scooter`, `CONFIG.onewheel` and `CONFIG.rideTypes`, checked by `tests/unit/ride-types.test.ts`.
+- City bike: 10 m/s, a bit of everything. Road bike: 13 m/s, the fastest on pavement, but grass more than halves it. Mountain bike: 9.5 m/s everywhere, hardly slowed by hills. Cruiser: rolls on the longest. BMX: the highest hop, spins in the air and lands without losing speed, backward after a half turn.
+- Electric scooter: the quickest off the line. Kick scooter: pushed along by foot, 7.4 m/s at most, turns the tightest. Off-road scooter: 11 m/s on anything, the fastest ride on grass, wide turns and a rattle. The onewheel shares their slot.
+- Grass slows a ride by its `offRoad` share, and snow counts as half grass. The throttle keeps its strength on grass, so every bank can still be climbed.
+- Hold 2 or 5 to open the types, scroll to move through them, let go to take one. A tap on the key still gets on or off. The types only come up while the key is held. On a phone a tap on the slot gets on, and tapping it again shows the other types. The slot shows the type's icon, and its name comes up over the hotbar.
+- The key gives the type last picked for the rest of the visit. It is not saved.
+- Online, the scooter type travels in the byte the bike type already used, so the relay did not change. An older client sees a plain scooter.
+- Asked for by the user: running (Shift) went from 8.25 to 7 m/s, so every ride beats it on pavement. People who chase the player went from 6.5 to 5.5 m/s at most, the same share, so they are still outrun. Track dash times set before this are faster than anyone can run now.

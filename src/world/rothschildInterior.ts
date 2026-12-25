@@ -1,7 +1,7 @@
 import { addGreatRoom } from "./rothschildGreatRoom";
 import { toGrid } from "../../shared/grid";
 import { CONFIG } from "../core/config";
-import { gridSeat, type FurnitureSeat } from "../props/furnitureSeats";
+import { gridSeat, tableSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { emptyMesh, tri, vert } from "./buildingGeometry";
 import { addBox, addCylinder } from "./buildingParts";
@@ -180,7 +180,8 @@ export function buildRothschildInterior(door: BuildingEntrance): InteriorBuild {
     const a = fabric ? 0.86 : 0.48,
       b = fabric ? 0.8 : 0.46;
     box(x, w, 0.37, a, b, 0.105, fabric || wood, solid);
-    seats.push(gridSeat(90, x, w, 0, 0, -s, 0.475));
+    const seat = gridSeat(90, x, w, 0, 0, -s, 0.475);
+    seats.push(fabric ? seat : tableSeat(seat, 0.46, 0.772));
     for (const p of [-1, 1]) {
       for (const q of [-1, 1]) box(x + p * (a / 2 - 0.045), w + q * (b / 2 - 0.04), 0, 0.055, 0.055, 0.38, dark);
       if (fabric) box(x + p * 0.39, w, 0.32, 0.115, b, 0.36, fabric);

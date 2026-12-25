@@ -1,7 +1,9 @@
-/** In wheel order, clockwise from the top. The network codes them by this order, so only ever add to the end. */
-export const EMOTES = ["wave", "clap", "cheer", "dance", "point", "laugh", "crawl", "sixSeven"] as const;
+/** In wheel order, clockwise from the top. */
+export const WHEEL_EMOTES = ["wave", "clap", "cheer", "dance", "point", "laugh", "crawl", "sixSeven"] as const;
+/** The wheel's, then those the game plays itself. The network codes them by this order, so only ever add to the end. */
+export const EMOTES = [...WHEEL_EMOTES, "feedToss", "feedHand", "kick"] as const;
 export type Emote = typeof EMOTES[number];
-export const EMOTE_LABELS: Readonly<Record<Emote, string>> = {
+export const EMOTE_LABELS: Readonly<Record<typeof WHEEL_EMOTES[number], string>> = {
   wave: "Wave", clap: "Clap", cheer: "Cheer", dance: "Dance", point: "Point", laugh: "Laugh", crawl: "All fours", sixSeven: "6-7",
 };
 

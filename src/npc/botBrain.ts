@@ -92,7 +92,7 @@ export class BotBrain {
   private ignore = 0;
   private home: Pt | null = null; // where it turned up
   private met = false; // the first time it sees you it always comes over
-  private grudge: number;
+  private visitLeft = 0; // seconds left in a friendly visit to the player (approach + greet)
   private stuck = 0;
   private best = Infinity; // closest it has been to the goal
   private slow = 0; // seconds since it last got a meter closer
@@ -113,7 +113,7 @@ export class BotBrain {
 
   constructor(public yaw: number, private rnd: () => number = Math.random, persona: Persona = {}, private plan: Plan = () => null, private seeks = true) { // seeks: goes looking for real players, rather than minding its own business
     this.t = { ...B, ...persona };
-    this.aim = yaw; this.react = this.range(B.reactSec); this.grudge = this.range(this.t.pickFightSec);
+    this.aim = yaw; this.react = this.range(B.reactSec);
   }
 
   private range([a, b]: Range): number { return a + this.rnd() * (b - a); }
@@ -135,6 +135,7 @@ export class BotBrain {
     const end = this.path[this.path.length - 1]!;
     this.goal = { x: end[0], z: end[1] };
     this.onMate = false;
+    this.hostile = false;
     this.mode = "travel";
     this.walk = !this.far && this.rnd() < this.t.walkOdds;
     const far = Math.hypot(this.goal.x - s.x, this.goal.z - s.z);
@@ -153,6 +154,7 @@ export class BotBrain {
     this.hostile = hostile;
     this.ride = 0;
     this.left = B.chaseSec;
+    if (!mate && !hostile) this.visitLeft = B.visitSec;
     this.emote = undefined;
   }
 
@@ -190,17 +192,12 @@ export class BotBrain {
       this.ignore = this.range(B.ignoreSec);
       if (this.rnd() < B.offerOdds) this.stand(B.offerSec);
     }
-    // Now and then it simply decides to go and bother you.
-    if ((this.grudge -= dt) <= 0) {
-      this.grudge = this.range(this.t.pickFightSec);
-      if (seeking && !s.busy && pd < B.huntM && s.player.reachable && !s.player.down) this.approach(true);
-    }
-    // Noticing the player takes a moment, and not every time is worth a visit.
+    // Noticing the player takes a moment, and not every time is worth a visit. Visits are friendly unless the player hits first.
     if (pd < B.noticeM && !s.busy && this.ignore <= 0 && seeking) {
       if ((this.seen += dt) >= this.react) {
         this.seen = 0;
         this.react = this.range(B.reactSec);
-        if (!this.met || this.rnd() < B.visitOdds) { this.approach(this.met && this.rnd() < this.t.hostileOdds); this.met = true; }
+        if (!this.met || this.rnd() < B.visitOdds) { this.approach(false); this.met = true; }
         else this.ignore = this.range(B.ignoreSec);
       }
     } else this.seen = 0;
@@ -219,6 +216,8 @@ export class BotBrain {
       case "travel":
       case "approach": {
         const chasing = this.mode === "approach";
+        const visitingPlayer = chasing && !this.onMate && !this.hostile;
+        if (visitingPlayer && (this.visitLeft -= dt) <= 0) { this.ignore = this.range(B.ignoreSec); this.travel(s); break; }
         const lead = Math.max(B.leadM, s.speed * B.leadSec);
         for (let [a, b] = this.path; a && b; [a, b] = this.path) { // done with a corner once at it, or past it having cut it
           const dx = a[0] - s.x, dz = a[1] - s.z, near = Math.hypot(dx, dz);
@@ -265,7 +264,8 @@ export class BotBrain {
         break;
       case "greet":
         this.aim = toThem;
-        if ((this.left -= dt) <= 0) { this.ignore = this.range(B.ignoreSec); this.travel(s); }
+        if (!this.onMate && !this.hostile) this.visitLeft -= dt;
+        if ((this.left -= dt) <= 0 || (!this.onMate && !this.hostile && this.visitLeft <= 0)) { this.ignore = this.range(B.ignoreSec); this.travel(s); }
         break;
       case "fight":
         this.aim = toThem;

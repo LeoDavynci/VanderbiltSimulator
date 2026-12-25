@@ -1,8 +1,9 @@
+import { Matrix, NullEngine, Scene, StandardMaterial, Vector3 } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { treeWood } from "../../src/world/treeWood";
-import { treeInstances, treeLeafiness, woodPaths } from "../../src/world/trees";
-import { along } from "../../src/world/treeWood";
+import { treeGroups, treeInstances, treeLeafiness, treeLevels, treeTrunks, woodPaths } from "../../src/world/trees";
+import { along, barkPoint, barkSide } from "../../src/world/treeWood";
 
 const W = CONFIG.trees.wood, shapes = CONFIG.trees.shapes;
 
@@ -65,6 +66,41 @@ describe("treeWood", () => {
   it("gives different seeds different trunks", () => {
     const s = shapes[0]!, a = treeWood(s.trunkH, s.lobes, 1, false).top, b = treeWood(s.trunkH, s.lobes, 2, false).top;
     expect(Math.hypot(a[0] - b[0], a[2] - b[2])).toBeGreaterThan(0.01);
+  });
+});
+
+/** Distance from p to the triangle a, b, c, straight above or below it only. */
+function triangleGap(p: Vector3, a: Vector3, b: Vector3, c: Vector3): number {
+  const n = Vector3.Cross(b.subtract(a), c.subtract(a)).normalize(), q = p.subtract(n.scale(Vector3.Dot(p.subtract(a), n)));
+  const inside = [[a, b], [b, c], [c, a]].every(([u, v]) => Vector3.Dot(Vector3.Cross(v!.subtract(u!), q.subtract(u!)), n) >= -1e-4);
+  return inside ? Vector3.Distance(p, q) : Infinity;
+}
+
+describe("treeTrunks", () => {
+  it("puts bark points on the trunk of the very mesh that is drawn, at every height and side", () => {
+    const engine = new NullEngine(), scene = new Scene(engine), mat = new StandardMaterial("t", scene);
+    const trees = Array.from({ length: 60 }, (_, i) => ({ x: i * 7.3, z: i * 3.1, height: 8 + (i % 7), crownRadius: 3, ...(i % 2 ? { genus: ["Quercus", "Pinus", "Betula"][i % 3]! } : {}) })), ground = (x: number) => x * 0.05;
+    const trunks = treeTrunks(trees, ground), p = { x: 0, y: 0, z: 0 }, axis = { x: 0, y: 0, z: 0 };
+    let checked = 0, bend = 0;
+    for (const { list, variant, shape, tag } of treeGroups(trees).slice(0, 8)) {
+      const mesh = treeLevels(scene, mat, variant, tag, shape)[0]!, pos = mesh.getVerticesData("position")!, idx = mesh.getIndices()!;
+      const { matrices } = treeInstances(list, ground, "broad", variant), i = list.length - 1, trunk = trunks.get(list[i]!)!, m = Matrix.FromArray(matrices, i * 16);
+      const at = (k: number) => Vector3.TransformCoordinates(new Vector3(pos[idx[k]! * 3]!, pos[idx[k]! * 3 + 1]!, pos[idx[k]! * 3 + 2]!), m);
+      const faces = Array.from({ length: 7 * 7 * 2 }, (_, f) => [at(f * 3), at(f * 3 + 1), at(f * 3 + 2)] as const); // the trunk is the mesh's first tube: 7 sides, 7 segments
+      for (const share of [0.02, 0.15, 0.4, 0.65, 0.9]) for (const around of [0, 0.21, 0.5, 0.83]) {
+        barkPoint(trunk, trunk.height * share, around, p, axis);
+        const v = new Vector3(p.x, p.y, p.z);
+        expect(p.y - matrices[i * 16 + 13]!).toBeCloseTo(trunk.height * share, 3);
+        expect(Math.min(...faces.map(([a, b, c]) => triangleGap(v, a, b, c)))).toBeLessThan(0.002);
+        bend = Math.max(bend, Math.hypot(axis.x - list[i]!.x, axis.z - list[i]!.z));
+        checked++;
+      }
+      barkPoint(trunk, 0, barkSide(trunk, 0.6, 0.8), p, axis);
+      expect(Math.abs(Math.atan2(p.x - axis.x, p.z - axis.z) - Math.atan2(0.6, 0.8))).toBeLessThan(0.25);
+    }
+    expect(checked).toBeGreaterThan(100);
+    expect(bend).toBeGreaterThan(0.3); // these trunks do lean and bow
+    engine.dispose();
   });
 });
 

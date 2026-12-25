@@ -1,6 +1,4 @@
 import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, VertexBuffer, VertexData } from "@babylonjs/core";
-import { CONFIG } from "../core/config";
-import { squirrelRestMesh } from "./squirrelMesh";
 
 type Rgb = readonly [number, number, number];
 
@@ -22,7 +20,7 @@ function finish(m: Mesh, name: string, rgb: Rgb | null, scene: Scene): Mesh {
   return m;
 }
 
-/** One squirrel mesh per build in CONFIG.ambient.squirrelBuilds (one draw call each, see squirrelMesh.ts). Bird is a V of two wings, flapped by scaling y. */
+/** Everything ambient but the squirrels (squirrelMesh.ts). Bird is a V of two wings, flapped by scaling y. */
 export function buildAmbientMeshes(scene: Scene) {
   const bird = new Mesh("bird", scene);
   const vd = new VertexData();
@@ -42,7 +40,6 @@ export function buildAmbientMeshes(scene: Scene) {
   ld.applyToMesh(leaf);
   return {
     rabbit: animal(scene, "rabbit"), owl: animal(scene, "owl"), falcon: animal(scene, "falcon"),
-    squirrels: CONFIG.ambient.squirrelBuilds.map((b, i) => finish(squirrelRestMesh(scene, b, "s"), `ambientSquirrel${i}`, null, scene)),
     bird: finish(bird, "ambientBird", [0.12, 0.12, 0.15], scene),
     leaf: finish(leaf, "ambientLeaf", [1, 1, 1], scene),
   };

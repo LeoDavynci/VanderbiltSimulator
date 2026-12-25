@@ -6,13 +6,14 @@ type HeightAt = (x: number, z: number) => number;
 
 export interface Col { t: number; mul: number } // t: -1 left edge .. 1 right edge; mul: brightness factor
 export interface Strip { cols: readonly Col[]; step: number; joint: number; jointHalf: number; jointMul: number; tint: number }
-export interface RoadRef { points: Pt[]; width: number }
+/** lanes: along the points and against them. major: a through street with painted lines. plain: a driveway or alley, no paint. All from roads.json; without them the width decides. */
+export interface RoadRef { points: Pt[]; width: number; lanes?: readonly [number, number]; center?: true; major?: boolean; plain?: true }
 export interface Crossing { x: number; z: number; dx: number; dz: number; width: number } // (dx,dz): unit road direction
 export interface CrossOpts { minRoad: number; maxCos: number; tol: number; dedupe: number }
 export interface ZebraOpts { bar: number; pitch: number; depth: number; margin: number }
 export interface MarkOpts {
   edgeMinWidth: number; centerMinWidth: number; laneMinWidth: number; edgeInset: number;
-  dash: number; gap: number; edgeLen: number; clear: number; zebraDepth: number;
+  dash: number; gap: number; edgeLen: number; clear: number; zebraDepth: number; doubleGap: number;
 }
 export interface Markings { white: Pt[][]; yellow: Pt[][] }
 
@@ -178,7 +179,8 @@ export function styledStrip(points: Pt[], width: number, maxMitre: number, s: St
   return { mesh, colors };
 }
 
-// Center line (yellow dashes), lane lines (white dashes on wide roads) and edge lines (white). Pieces over side roads or crosswalks are dropped.
+// Known lanes: a double yellow line between directions (or a turn lane between two), white dashes between lanes, and nothing on small streets.
+// Otherwise by width: center line (yellow dashes), lane lines (white dashes) and edge lines (white). Pieces over side roads or crosswalks are dropped.
 export function roadMarkings(road: RoadRef, roads: RoadRef[], cross: Crossing[], o: MarkOpts): Markings {
   const out: Markings = { white: [], yellow: [] };
   const w = road.width;
@@ -192,6 +194,21 @@ export function roadMarkings(road: RoadRef, roads: RoadRef[], cross: Crossing[],
   const lay = (line: Pt[], dash: number, gap: number, noCross: boolean, into: Pt[][]) => {
     for (const seg of dashSegments(line, dash, gap)) if (free(seg, noCross)) into.push(seg);
   };
+  if (road.plain) return out;
+  if (road.lanes) {
+    const [f, b] = road.lanes, mid = road.center ? 1 : 0, lane = w / (f + b + mid);
+    /** The line this far to the right of the middle (negative: left). */
+    const at = (side: number): Pt[] => { if (Math.abs(side) < 0.01) return road.points; const r = bufferPolyline(road.points, 2 * Math.abs(side), 3); return r ? (side > 0 ? r.right : r.left) : []; };
+    if (f && b && !road.major) return out;
+    for (let k = 1; k < f; k++) lay(at(w / 2 - k * lane), o.dash, o.gap, true, out.white);
+    for (let k = 1; k < b; k++) lay(at(k * lane - w / 2), o.dash, o.gap, true, out.white);
+    if (!f || !b) return out;
+    const right = w / 2 - f * lane, left = b * lane - w / 2;
+    lay(at(right + o.doubleGap), o.edgeLen, 0, true, out.yellow);
+    lay(at(left - o.doubleGap), o.edgeLen, 0, true, out.yellow);
+    if (mid) { lay(at(right - o.doubleGap), o.dash, o.gap, true, out.yellow); lay(at(left + o.doubleGap), o.dash, o.gap, true, out.yellow); } // cross the broken line into the turn lane
+    return out;
+  }
   if (w >= o.edgeMinWidth) {
     const e = bufferPolyline(road.points, w - 2 * o.edgeInset, 3);
     if (e) { lay(e.left, o.edgeLen, 0, false, out.white); lay(e.right, o.edgeLen, 0, false, out.white); }
@@ -202,4 +219,23 @@ export function roadMarkings(road: RoadRef, roads: RoadRef[], cross: Crossing[],
     if (l) { lay(l.left, o.dash, o.gap, true, out.white); lay(l.right, o.dash, o.gap, true, out.white); }
   }
   return out;
+}
+
+/** Where one arm of a junction stops: x, z is the middle of the bar, (dx, dz) the way the driver goes, half its half width. left: its left turn lanes, as meters right of the bar's middle. */
+export interface StopMark { x: number; z: number; dx: number; dz: number; half: number; left: number[] }
+export interface BarOpts { depth: number; clear: number; arrowBack: number; arrow: number }
+
+/** Stop bars and left turn arrows, as polygons. A bar that would lie on a crosswalk moves back behind it. */
+export function stopMarks(marks: readonly StopMark[], cross: readonly Crossing[], o: BarOpts): Pt[][] {
+  return marks.flatMap(({ x, z, dx, dz, half, left }) => {
+    const at = (ahead: number, side: number): Pt => [x + dx * ahead + dz * side, z + dz * ahead - dx * side];
+    let back = 0;
+    for (const c of cross) {
+      const ahead = (c.x - x) * dx + (c.z - z) * dz, side = Math.abs((c.x - x) * dz - (c.z - z) * dx);
+      if (Math.abs(c.dx * dx + c.dz * dz) > 0.8 && side < c.width && Math.abs(ahead) < o.clear) back = Math.min(back, ahead - o.clear);
+    }
+    const d = o.depth / 2, tail = back - o.arrowBack, L = o.arrow;
+    return [[at(back - d, -half), at(back - d, half), at(back + d, half), at(back + d, -half)],
+      ...left.map((s) => [[0, 0.1], [L * 0.7, 0.1], [L * 0.7, -0.45], [L * 0.55, -0.45], [L * 0.8, -1], [L * 1.05, -0.45], [L * 0.9, -0.45], [L * 0.9, 0.3], [0, 0.3]].map(([a, b]) => at(tail + a!, s + b!)))];
+  });
 }

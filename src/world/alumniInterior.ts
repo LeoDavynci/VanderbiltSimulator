@@ -1,4 +1,4 @@
-import { gridSeat, type FurnitureSeat } from "../props/furnitureSeats";
+import { gridSeat, tableSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import {
   ALUMNI_INTERIOR_PLAN,
   type AlumniDoor,
@@ -12,10 +12,10 @@ import { gridPoint, toGrid } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import type { BuildingEntrance } from "./buildingEntrances";
 import { emptyMesh, type MeshData } from "./buildingGeometry";
-import { addCylinder } from "./buildingParts";
+import { addBox, addCylinder } from "./buildingParts";
 import { buildElevators, buildStairs, buildStoreys, holesAt, ramp, rectMinus, stairWell } from "./alumniFloors";
 import { cafePrint, paintLocalJava } from "./localJavaPrint";
-import { addBeam, uwAngledSpan, uwBox, type InteriorBuild } from "./interiorParts";
+import { addBeam, uwAngledSpan, uwBox, type InteriorBuild, type RoomDoor } from "./interiorParts";
 
 const A = CONFIG.alumniInterior;
 const RAD = Math.PI / 180;
@@ -96,6 +96,7 @@ class Builder {
   shutter?: InteriorBuild["shutter"];
   readonly print = emptyMesh();
   readonly seats: FurnitureSeat[] = [];
+  readonly doors: RoomDoor[] = [];
   readonly m: Meshes = { solid: emptyMesh(), detail: emptyMesh(), glass: emptyMesh(), glow: emptyMesh(), clear: emptyMesh() };
   readonly g: number;
   /** Footprints of colliding geometry at body height, for walkability checks. */
@@ -372,8 +373,9 @@ function chandelier(b: Builder, u: number, w: number, ceil: number, hang: number
   }
 }
 
-function chair(b: Builder, u: number, w: number, face: [number, number], c: readonly number[]): void {
-  b.seats.push(gridSeat(b.g, u, w, 0, ...face, CONFIG.furniture.chairHeight));
+function chair(b: Builder, u: number, w: number, face: [number, number], c: readonly number[], atTable = false): void {
+  const seat = gridSeat(b.g, u, w, 0, ...face, CONFIG.furniture.chairHeight);
+  b.seats.push(atTable ? tableSeat(seat, 0.47, 0.77) : seat);
   const m = b.m.detail;
   b.at(m, u, w, 0.44, 0.44, 0.42, 0.05, c);
   for (const du of [-0.18, 0.18]) for (const dw of [-0.18, 0.18]) b.at(m, u + du, w + dw, 0.04, 0.04, 0, 0.42, c);
@@ -478,8 +480,8 @@ function buildLounge(b: Builder): void {
       const u = lerp(z.u, t), w = lerp(z.w, s);
       table(b, u, w, 2.6, 1.0);
       for (const du of [-0.85, 0, 0.85]) {
-        chair(b, u + du, w - 0.78, [0, 1], chairC);
-        chair(b, u + du, w + 0.78, [0, -1], chairC);
+        chair(b, u + du, w - 0.78, [0, 1], chairC, true);
+        chair(b, u + du, w + 0.78, [0, -1], chairC, true);
       }
     }
   }
@@ -578,11 +580,13 @@ function cafeRun(b: Builder, u: number, w: number, du: number, dw: number, lengt
     part(solid, s, 0.98, width - 0.03, 0.71, 0.71, 0.018, tone("oakTrim"));
     part(solid, s, 0.98, width, 0.74, 0.728, 0.032, tone("cafeTop", 0.94 + 0.03 * (i % 3)));
     const count = width > 1.05 ? 2 : 1;
+    const study = (du === -1 && i === tables - 1) || (du === 1 && i === 2); // someone left their laptop here, on the bench side
     for (let j = 0; j < count; j++) {
       const at = s + (j - (count - 1) / 2) * 0.56;
-      b.seats.push(gridSeat(b.g, ...pos(at, 0.44), 0, du, dw, seat, "bench"));
+      b.seats.push(tableSeat(gridSeat(b.g, ...pos(at, 0.44), 0, du, dw, seat, "bench"), 0.38, 0.76, study ? Number(!j) : 0));
       if (dw && i === 0) continue; // inside corner is served by the adjoining bench
-      b.seats.push(gridSeat(b.g, ...pos(at, cafe.chairCenter), 0, -du, -dw, seat));
+      const chairSeat = gridSeat(b.g, ...pos(at, cafe.chairCenter), 0, -du, -dw, seat);
+      b.seats.push(study ? chairSeat : tableSeat(chairSeat, 0.41, 0.76));
       const d = cafe.chairCenter;
       part(detail, at, d, 0.43, 0.42, seat - 0.052, 0.052, black);
       for (const side of [-1, 1]) {
@@ -595,9 +599,7 @@ function cafeRun(b: Builder, u: number, w: number, du: number, dw: number, lengt
       }
     }
     // A few study spots, keeping the tabletops and sight lines mostly clear.
-    if ((du === -1 && i === tables - 1) || (du === 1 && i === 2)) {
-      part(detail, s - 0.1, 0.96, 0.34, 0.23, 0.76, 0.014, tone("steel", 0.7));
-      part(detail, s - 0.1, 1.075, 0.34, 0.012, 0.77, 0.21, tone("granite"));
+    if (study) {
       b.cyl(detail, ...pos(s + 0.21, 1.08), 0.76, 0.043, 0.13, 10, tone("cream"));
       b.cyl(detail, ...pos(s + 0.21, 1.08), 0.8, 0.044, 0.05, 10, tone("tableWood"));
       b.cyl(detail, ...pos(s + 0.21, 1.08), 0.89, 0.048, 0.014, 10, tone("plaster"));
@@ -661,11 +663,13 @@ function javaEntry(b: Builder, entry: AlumniDoor, inner: AlumniDoor): void {
   const { solid, detail: d, glow } = b.m;
   const w = entry.w[1], hinge = entry.u[1] - 0.04, u = entry.u[0] - 0.24;
   const steel = tone("steel", 0.83), trim = tone("stoneBorder"), ink = tone("iron");
-  const depth = len(entry.u) - 0.14;
-  b.at(solid, hinge, w + depth / 2, 0.05, depth, 0.02, entry.head - 0.12, steel);
-  b.at(d, hinge - 0.053, w + depth - 0.13, 0.1, 0.04, 1, 0.04, ink);
-  b.at(d, hinge - 0.097, w + depth - 0.19, 0.024, 0.15, 1, 0.036, steel);
-  addBeam(d, b.g, [hinge, w + 0.42, entry.head - 0.16], [hinge - 0.34, w, entry.head - 0.08], 0.025, 0.025, ink);
+  const P = CONFIG.planInterior, width = hinge - entry.u[0] - 0.04, height = entry.head - 0.12;
+  const data = emptyMesh(), cx = -width / 2; // side -1: hinged at the north jamb, as in the photos
+  addBox(data, cx, 0.02, 0, width, height, P.leafDepth, 0, steel);
+  for (const face of [-1, 1]) addBox(data, -(width - 0.13), P.handle, face * P.leafDepth, 0.16, 0.04, P.leafDepth, 0, ink);
+  const [x, z] = gridPoint(b.g, hinge - width / 2, mid(entry.w));
+  const [tx, tz] = gridPoint(b.g, 1, 0);
+  b.doors.push({ name: "staff door", x, y: A.elevation, z, tx, tz, width, height, leaves: [{ data, side: -1 }] });
   cafePrint(b.print, "staff", u, entry.w[0] - 0.009, 1.59, 0.18, 0.103);
   for (let i = 0; i < 4; i++) {
     b.at(d, u - i * 0.14, entry.w[0] - 0.017, 0.082, 0.032, 1.16, 0.126, tone("plaster"));
@@ -965,8 +969,9 @@ function buildBistro(b: Builder): void {
   if (hatch) {
     // Within the wall thickness so the raised panel disappears into the header.
     const u = mid(hatch.u), w = mid(hatch.w), width = len(hatch.u), lift = hatch.head - hatch.sill;
-    const [x, z] = gridPoint(b.g, u, hatch.w[0]);
-    const [nx, nz] = gridPoint(b.g, 0, -1);
+    // Staff side face: only someone inside the servery can work the hatch.
+    const [x, z] = gridPoint(b.g, u, hatch.w[1]);
+    const [nx, nz] = gridPoint(b.g, 0, 1);
     const mesh = emptyMesh();
     b.shutter = { mesh, initiallyOpen: true, lift, seconds: A.cafe.hatchSeconds,
       target: { building: A.buildingId, x, y: A.elevation, z, nx, nz, width, height: lift } };
@@ -1114,7 +1119,7 @@ export function buildAlumniInterior(plan: AlumniInteriorPlan = ALUMNI_INTERIOR_P
   const walk = emptyMesh();
   buildStairs(walk, b.m.detail, b.m.solid);
   const storeys = buildStoreys();
-  const elevators = buildElevators({ "1": { ...b.m, walk }, ...Object.fromEntries(storeys.map((s) => [s.id, { ...s, walk }])) });
+  const elevators = buildElevators({ "1": b.m, ...Object.fromEntries(storeys.map((s) => [s.id, s])) });
   // The grass is solid too, so a fall outside lands on it.
   const lawn = A.groundReach, y = A.levels.B - 0.3;
   ramp(walk, { axis: "u" }, -57 - lawn, y, -57 + lawn, y, [-lawn, lawn]);
@@ -1130,5 +1135,5 @@ export function buildAlumniInterior(plan: AlumniInteriorPlan = ALUMNI_INTERIOR_P
     return [...doors].sort((p, q) => distance(p) - distance(q))[0];
   };
 
-  return { ...b.m, decals: { mesh: b.print, size: A.cafe.atlasSize, paint: paintLocalJava }, shutter: b.shutter, seats: b.seats, exits, outsideFor, lights, spawn, storeys, walk, elevators };
+  return { ...b.m, decals: { mesh: b.print, size: A.cafe.atlasSize, paint: paintLocalJava }, shutter: b.shutter, roomDoors: b.doors, seats: b.seats, exits, outsideFor, lights, spawn, storeys, walk, elevators };
 }

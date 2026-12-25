@@ -1,8 +1,14 @@
 import { cleanTagGame, type TagGame } from "./tag";
 import type { V3 } from "../modes/snow";
+import { DASHES, isDash, type Dash, type DashRecords, type DashTime } from "./dashBoard";
+import { HOOP_MAX_POINTS, type HoopScore } from "./hoops";
+import type { Kick, KickScore } from "./kickBoard";
+import { cleanThrows, type DiscScore } from "./discBoard";
+import { cleanAgo, cleanSport, type SportEvent } from "./sports";
 import { RACE_MAX_SEC, RACE_MIN_SEC, type RaceTime } from "./race";
 import { MOUNTED_KICK, MOUNTED_STRIKES, type MountedStrike } from "../player/mountedStrike";
 import { EMOTES, type Emote } from "../player/emotes";
+import { BIKES, SCOOTERS } from "../player/rideFit";
 import { WEATHER_KINDS, type WeatherKind } from "../world/weatherKinds";
 import { heliIndex, type HeliPose, type HeliState } from "./heli";
 // Wire format shared by the game and the multiplayer server. No engine imports. Units are meters and seconds.
@@ -20,14 +26,17 @@ const ACTION_BYTES = 2; // seat height in centimeters, then an animation code (z
 const FIRST_EMOTES = 4;
 const SQUIRREL_ACTION = FIRST_EMOTES + MOUNTED_STRIKES.length, SQUIRREL_CODES = 64;
 const FSAE_ACTION = SQUIRREL_ACTION + SQUIRREL_CODES; // a car pose whose car is the one Formula SAE car
+const MODEL_ACTION = 240; // a bike other than the city bike, or a scooter other than the electric one: this plus its place in BIKES or SCOOTERS (src/player/rideFit.ts), as the ride bits say.
+// At the top, so new emotes do not reach it for a long time
 const emoteAction = (i: number): number => (i < FIRST_EMOTES ? i : FSAE_ACTION + 1 + i - FIRST_EMOTES);
 const emoteOf = (action: number): Emote | undefined =>
   action < FIRST_EMOTES ? EMOTES[action] : action > FSAE_ACTION ? EMOTES[FIRST_EMOTES + action - FSAE_ACTION - 1] : undefined;
 const poseSize = (bytes: number): boolean =>
   bytes === POSE_BYTES || bytes === WEB_BYTES || bytes === POSE_BYTES + ACTION_BYTES || bytes === WEB_BYTES + ACTION_BYTES;
 
-/** 0 on foot, 1 scooter, 2 bike, 3 car. */
-export type RideCode = 0 | 1 | 2 | 3;
+/** 0 on foot, 1 scooter, 2 bike, 3 car, 4 onewheel. Only two bits are free for it in a pose, so a onewheel goes out as a scooter with the slide
+ * bit set, which means nothing on a scooter: the relay and older clients take it for a plain scooter. */
+export type RideCode = 0 | 1 | 2 | 3 | 4;
 export interface NetPose {
   x: number; y: number; z: number; yaw: number; // feet position and facing
   speed: number; vy: number; // horizontal speed, vertical speed
@@ -41,6 +50,7 @@ export interface NetPose {
   skid?: NetSkid; // in a car: which axles are sliding, for skid marks and smoke
   squirrelBuild?: number; // playing as a squirrel: which build (SQUIRREL_BUILDS index)
   climb?: boolean; // a squirrel clinging to a trunk or wall
+  model?: number; // on a bike or scooter: which one (BIKES or SCOOTERS index), absent for the first
   fsae?: boolean; // in a car, and it is the FSAE car
   drone?: NetDrone; // flying a drone: where it is. The pose above is the pilot's parked body
 }
@@ -74,12 +84,13 @@ export function encodePose(p: NetPose): ArrayBuffer {
   const roll = p.roll ?? null, d = p.drone, drone = !p.web && roll === null && d && [d.x, d.y, d.z, d.yaw].every(Number.isFinite) ? d : null;
   const base = p.web || roll !== null || drone ? WEB_BYTES : POSE_BYTES;
   const squirrel = p.squirrel && p.squirrelBuild !== undefined ? clamp(Math.round(p.squirrelBuild), 0, SQUIRREL_CODES / 2 - 1) * 2 + +!!p.climb : -1;
-  const fsae = p.ride === 3 && !!p.fsae;
-  const b = new DataView(new ArrayBuffer(base + (p.seatHeight || p.emote || p.mountedStrike || squirrel >= 0 || fsae ? ACTION_BYTES : 0)));
+  const fsae = p.ride === 3 && !!p.fsae, model = p.ride === 1 || p.ride === 2 ? p.model ?? 0 : 0;
+  const b = new DataView(new ArrayBuffer(base + (p.seatHeight || p.emote || p.mountedStrike || squirrel >= 0 || fsae || model ? ACTION_BYTES : 0)));
   if (p.seatHeight) b.setUint8(base, Math.round(clamp(p.seatHeight * 100, 1, 255)));
   if (squirrel >= 0) b.setUint8(base + 1, SQUIRREL_ACTION + squirrel + 1);
   else if (fsae) b.setUint8(base + 1, FSAE_ACTION + 1);
   else if (p.mountedStrike) b.setUint8(base + 1, FIRST_EMOTES + MOUNTED_STRIKES.indexOf(p.mountedStrike) + 1);
+  else if (model) b.setUint8(base + 1, MODEL_ACTION + model + 1); // a strike takes the byte for a moment: receivers keep the one they last saw
   else if (p.emote) b.setUint8(base + 1, emoteAction(EMOTES.indexOf(p.emote)) + 1);
   if (base === WEB_BYTES) {
     const w = p.web, extra = roll !== null ? roll | 4 : w?.zip ? ZIP_BITS[w.zip] : 0;
@@ -96,8 +107,8 @@ export function encodePose(p: NetPose): ArrayBuffer {
   b.setFloat32(1, p.x); b.setFloat32(5, p.y); b.setFloat32(9, p.z); b.setFloat32(13, p.yaw);
   b.setUint8(17, Math.round(clamp(p.speed, 0, 31.9) * SPEED_SCALE));
   b.setInt8(18, Math.round(clamp(p.vy, -31, 31) * VY_SCALE));
-  const car = p.ride === 3, slide = car ? !!p.skid?.rear : p.slide, glide = car ? !!p.skid?.front : p.glide;
-  b.setUint8(19, +p.grounded | (+slide << 1) | (+glide << 2) | (+p.squirrel << 3) | (p.ride << 4) | (+p.down << 6) | (+p.punch << 7));
+  const car = p.ride === 3, slide = car ? !!p.skid?.rear : p.ride === 4 || (p.ride !== 1 && p.slide), glide = car ? !!p.skid?.front : p.glide;
+  b.setUint8(19, +p.grounded | (+slide << 1) | (+glide << 2) | (+p.squirrel << 3) | ((p.ride === 4 ? 1 : p.ride) << 4) | (+p.down << 6) | (+p.punch << 7));
   return b.buffer;
 }
 
@@ -111,6 +122,7 @@ function readPose(b: DataView, at: number): NetPose | null {
     grounded: !!(f & 1), slide: !!(f & 2), glide: !!(f & 4), squirrel: !!(f & 8), ride: ((f >> 4) & 3) as RideCode, down: !!(f & 64), punch: !!(f & 128),
   };
   if (p.ride === 3) { p.skid = { front: p.glide, rear: p.slide }; p.slide = p.glide = false; }
+  if (p.ride === 1 && p.slide) { p.ride = 4; p.slide = false; }
   const bytes = b.byteLength - at;
   const base = bytes >= WEB_BYTES ? WEB_BYTES : POSE_BYTES;
   if (bytes === base + ACTION_BYTES) {
@@ -124,6 +136,8 @@ function readPose(b: DataView, at: number): NetPose | null {
     const sq = action - SQUIRREL_ACTION;
     if (p.squirrel && sq >= 0 && sq < SQUIRREL_CODES) { p.squirrelBuild = sq >> 1; p.climb = !!(sq & 1); }
     if (p.ride === 3 && action === FSAE_ACTION) p.fsae = true;
+    const models = p.ride === 1 ? SCOOTERS.length : p.ride === 2 ? BIKES.length : 0;
+    if (action > MODEL_ACTION && action < MODEL_ACTION + models) p.model = action - MODEL_ACTION;
   }
   if (base === WEB_BYTES) {
     const w = b.getUint8(at + 20), mode = w & 3, rolling = !!(w & 64), low = (w >> 4) & 3;
@@ -167,7 +181,7 @@ export function decodeRelayed(buf: ArrayBuffer): { id: number; pose: NetPose } |
 
 // JSON messages
 export interface Hi { t: "hi"; name: string; look: unknown; social?: true; mobile?: true }
-export interface Hello { t: "hello"; id: number; social?: true; ping?: true } // ping: this relay answers PING with PONG
+export interface Hello { t: "hello"; id: number; social?: true; ping?: true; sports?: true } // ping: this relay answers PING with PONG. sports: it passes SportEvents on
 /** Whole messages: a client that has heard nothing for a while checks that the connection still works. */
 export const PING = "ping", PONG = "pong";
 /** The random key a client reconnects with, or null. It takes over that client's old connection, which the relay may not know is dead. */
@@ -219,7 +233,7 @@ export function parseTagOut(text: string): TagOut | null {
   } catch { return null; }
 }
 export type RaceOut = { t: "rask"; route: string } | { t: "rtime"; route: string; sec: number; token?: string };
-export interface RaceBoard { t: "rboard"; route: string; board: RaceTime[] }
+export interface RaceBoard { t: "rboard"; route: string; board: RaceTime[]; record?: true } // record: board[0] was set just now and is today's new fastest
 const ROUTE = /^[\w/-]{1,40}>[\w/-]{1,40}$/;
 export function parseRaceOut(text: string): RaceOut | null {
   try {
@@ -230,7 +244,69 @@ export function parseRaceOut(text: string): RaceOut | null {
   } catch { return null; }
 }
 
-export type ServerMsg = RaceBoard | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState;
+/** The sender's login token, when one of a sane length came along: the score history is kept under it. */
+const loginToken = (m: object): { token?: string } => { const t = (m as { token?: unknown }).token; return typeof t === "string" && t.length <= TOKEN_MAX ? { token: t } : {}; };
+
+/** Basketball: ask for the board, or report a streak that ended. */
+export type HoopOut = { t: "bask" } | { t: "bscore"; points: number; token?: string };
+export interface HoopBoardMsg { t: "bboard"; board: HoopScore[]; top: HoopScore | null; record?: true } // board: this week. top: the best ever. record: it was set just now
+export function parseHoopOut(text: string): HoopOut | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; points?: unknown; token?: unknown };
+    if (m.t === "bask") return { t: "bask" };
+    return m.t === "bscore" && Number.isInteger(m.points) && (m.points as number) >= 2 && (m.points as number) <= HOOP_MAX_POINTS ? { t: "bscore", points: m.points as number, ...loginToken(m) } : null;
+  } catch { return null; }
+}
+
+/** Field goals: ask for the week's best visits, or tell the relay about a kick. It works the points out itself. */
+export type DashOut = { t: "tdask" } | { t: "tdstart"; dist: Dash } | { t: "tdtime"; dist: Dash; sec: number; token?: string };
+export interface DashBoardMsg { t: "tdboard"; board: DashRecords; record?: Dash } // board: the best ever at each distance. record: the one just set
+export function parseDashOut(text: string): DashOut | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; dist?: unknown; sec?: unknown };
+    if (m.t === "tdask") return { t: "tdask" };
+    if (!isDash(m.dist)) return null;
+    if (m.t === "tdstart") return { t: "tdstart", dist: m.dist };
+    return m.t === "tdtime" && finite(m.sec) && m.sec > 0 ? { t: "tdtime", dist: m.dist, sec: m.sec, ...loginToken(m) } : null;
+  } catch { return null; }
+}
+
+export type KickOut = { t: "kask"; start?: true } | // start: a new visit, whose points count from zero
+  ({ t: "kick"; token?: string } & Kick);
+export interface KickBoard { t: "kboard"; board: KickScore[]; top: KickScore | null } // top: the most points anyone ever made in one visit
+export function parseKickOut(text: string): KickOut | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; end?: unknown; x?: unknown; z?: unknown; needle?: unknown; upright?: unknown; start?: unknown };
+    if (m.t === "kask") return { t: "kask", ...(m.start === true ? { start: true as const } : {}) };
+    return m.t === "kick" && (m.end === 1 || m.end === -1 || m.end === 2) && finite(m.x) && finite(m.z) && finite(m.needle) && Math.abs(m.needle) <= 1
+      ? { t: "kick", end: m.end, x: m.x, z: m.z, needle: m.needle, ...(m.upright === true ? { upright: true } : {}), ...loginToken(m) } : null;
+  } catch { return null; }
+}
+
+/** Disc golf: ask for today's board, or tell the relay a round began (start) or how many throws each target of a finished one took. It works out the points and the time itself. */
+export type DiscOut = { t: "dask"; start?: true } | { t: "disc"; throws: number[]; token?: string };
+export interface DiscBoard { t: "dboard"; board: DiscScore[]; top: DiscScore | null; record?: true } // top: the best round anyone ever threw. record: the first of the board was set just now
+export function parseDiscOut(text: string): DiscOut | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; start?: unknown; throws?: unknown };
+    if (m.t === "dask") return { t: "dask", ...(m.start === true ? { start: true as const } : {}) };
+    const throws = m.t === "disc" ? cleanThrows(m.throws) : null;
+    return throws && { t: "disc", throws, ...loginToken(m) };
+  } catch { return null; }
+}
+
+/** What someone's basketball, field goal or disc golf is doing (src/net/sports.ts). Client to server without the id. ago: how long since it happened, ms, when it is told late:
+ * the relay keeps the last one of each player for those who join after it. Older clients and relays ignore it. */
+export type SportOut = { t: "sport"; ago?: number } & SportEvent;
+export type Sport = SportOut & { id: number };
+export function parseSportOut(text: string): { event: SportEvent; ago: number } | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; ago?: unknown }, event = m.t === "sport" ? cleanSport(m) : null;
+    return event && { event, ago: cleanAgo(m.ago) };
+  } catch { return null; }
+}
+
+export type ServerMsg = DashBoardMsg | Sport | DiscBoard | KickBoard | RaceBoard | HoopBoardMsg | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState;
 export type SeatOut = { t: "board"; to: number } | { t: "unboard" };
 
 export function parseSeatOut(text: string): SeatOut | null {
@@ -339,7 +415,7 @@ export const NAME_MAX = 16, LOOK_MAX_CHARS = 1500;
 export const MAX_PLAYERS = 16;
 
 /** What the server says about a room without joining it. */
-export interface Status { online: number; max: number }
+export interface Status { online: number; productionOnline?: number; max: number }
 export function parseStatus(raw: unknown): Status | null {
   const m = raw as Partial<Status> | null;
   return m && Number.isInteger(m.online) && Number.isInteger(m.max) && m.online! >= 0 && m.max! > 0 ? { online: m.online!, max: m.max! } : null;
@@ -377,7 +453,25 @@ export function parseServerMsg(text: string): ServerMsg | null {
     if (m.t === "rboard") {
       const rows = m.board as Partial<RaceTime>[];
       return typeof m.route === "string" && Array.isArray(rows) && rows.every((e) => typeof e?.name === "string" && finite(e.sec))
-        ? { t: "rboard", route: m.route, board: rows.map((e) => ({ name: cleanName(e.name), sec: e.sec! })) } : null;
+        ? { t: "rboard", route: m.route, board: rows.map((e) => ({ name: cleanName(e.name), sec: e.sec! })), ...(m.record === true ? { record: true as const } : {}) } : null;
+    }
+    if (m.t === "bboard") {
+      const rows = m.board as Partial<HoopScore>[], top = m.top as Partial<HoopScore> | null, sound = (e: Partial<HoopScore> | null): boolean => typeof e?.name === "string" && finite(e.points);
+      return Array.isArray(rows) && rows.every(sound) && (top === null || sound(top))
+        ? { t: "bboard", board: rows.map((e) => ({ name: cleanName(e.name), points: e.points! })), top: top && { name: cleanName(top.name), points: top.points! }, ...(m.record === true ? { record: true as const } : {}) } : null;
+    }
+    if (m.t === "tdboard") {
+      const rows = m.board as (Partial<DashTime> | null)[], sound = (e: Partial<DashTime> | null): boolean => e === null || (typeof e?.name === "string" && finite(e.sec));
+      return Array.isArray(rows) && rows.length === DASHES.length && rows.every(sound)
+        ? { t: "tdboard", board: rows.map((e) => e && { name: cleanName(e.name), sec: e.sec! }), ...(isDash(m.record) ? { record: m.record } : {}) } : null;
+    }
+    if (m.t === "kboard") {
+      const rows = m.board as Partial<KickScore>[], score = (e: Partial<KickScore> | null | undefined): KickScore | null => (typeof e?.name === "string" && finite(e.pts) ? { name: cleanName(e.name), pts: e.pts } : null);
+      return Array.isArray(rows) && rows.every(score) ? { t: "kboard", board: rows.map((e) => score(e)!), top: score(m.top as Partial<KickScore> | null) } : null;
+    }
+    if (m.t === "dboard") {
+      const rows = m.board as Partial<DiscScore>[], score = (e: Partial<DiscScore> | null | undefined): DiscScore | null => (typeof e?.name === "string" && finite(e.pts) && finite(e.sec) ? { name: cleanName(e.name), pts: e.pts, sec: e.sec } : null);
+      return Array.isArray(rows) && rows.every(score) ? { t: "dboard", board: rows.map((e) => score(e)!), top: score(m.top as Partial<DiscScore> | null), ...(m.record === true ? { record: true as const } : {}) } : null;
     }
     if (m.t === "fsae") {
       const at = m.at as Partial<FsaeRest> | null;
@@ -393,11 +487,12 @@ export function parseServerMsg(text: string): ServerMsg | null {
     if (m.t === "tinvited") return Number.isInteger(m.from) ? { t: "tinvited", from: m.from as number } : null;
     if (m.t === "sky") { const sky = cleanSky(m); return sky && { t: "sky", ...sky }; }
     if (typeof m.id !== "number") return null;
+    if (m.t === "sport") { const event = cleanSport(m), ago = cleanAgo(m.ago); return event && { t: "sport", id: m.id, ...event, ...(ago ? { ago } : {}) }; }
     if (m.t === "snow") { const shot = snowThrow(m); return shot && { ...shot, id: m.id }; }
     if (m.t === "trefused") return { t: "trefused", id: m.id, busy: m.busy === true };
     if (m.t === "say") { const text = cleanSay(m.text); return text ? { t: "say", id: m.id, name: cleanName(m.name), text } : null; }
     if (m.t === "seat") return typeof m.on === "number" ? { t: "seat", id: m.id, on: m.on } : null;
-    if (m.t === "hello") return { t: "hello", id: m.id, ...(m.social === true ? { social: true as const } : {}), ...(m.ping === true ? { ping: true as const } : {}) };
+    if (m.t === "hello") return { t: "hello", id: m.id, ...(m.social === true ? { social: true as const } : {}), ...(m.ping === true ? { ping: true as const } : {}), ...(m.sports === true ? { sports: true as const } : {}) };
     if (m.t === "leave") return { t: "leave", id: m.id };
     if (m.t === "join") {
       const disguise = cleanDisguise(m.disguise);

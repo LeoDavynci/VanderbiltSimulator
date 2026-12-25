@@ -19,9 +19,9 @@ mkdirSync(OUT, { recursive: true });
 
 type Point = [number, number, number];
 /** A camera and where the player stands (which picks the lit floor). `cut` hides everything above that height. */
-interface Shot { name: string; stand: Point; pos: Point; target: Point; cut?: number; ref?: string }
-/** Where a photo was taken and what it looks at, in that floor's plan pixels. `rise` offsets the floor and `tilt` raises the aim, in meters. */
-interface Photo { file: string; floor: string; at: PlanPoint; look: PlanPoint; rise?: number; tilt?: number }
+interface Shot { name: string; stand: Point; pos: Point; target: Point; cut?: number; ref?: string; fov?: number }
+/** Where a photo was taken and what it looks at, in that floor's plan pixels. `rise` offsets the floor and `tilt` raises the aim, in meters. `fov` is the lens, in vertical degrees. */
+interface Photo { file: string; floor: string; at: PlanPoint; look: PlanPoint; rise?: number; tilt?: number; fov?: number }
 
 const arg = process.argv[2];
 if (!arg) throw new Error("usage: interiorShots.ts <slug | plan file.ts | buildingId> [name]");
@@ -88,7 +88,7 @@ try {
       const floor = layout.floors.find((f) => f.id === p.floor);
       if (!floor) throw new Error(`photos.json: ${p.file} is on floor ${p.floor}, which the plan does not have`);
       const here = at(toUw(floor.frame, p.at), floor.y + (p.rise ?? 0));
-      shots.push({ ...look(`photo${i + 1}`, here, ...pick(at(toUw(floor.frame, p.look), 0)), p.tilt), ref: resolve(folder, p.file) });
+      shots.push({ ...look(`photo${i + 1}`, here, ...pick(at(toUw(floor.frame, p.look), 0)), p.tilt), fov: p.fov, ref: resolve(folder, p.file) });
     }
     for (const [n, floor] of layout.floors.entries()) {
       const stand = floor.rooms[0]?.at ?? [floor.slabs[0]!.u[0] + 1, floor.slabs[0]!.w[0] + 1];
@@ -121,16 +121,26 @@ try {
     }
   }
 
+  await page.evaluate(() => {
+    // The game sets its lens and near plane every frame, so a shot's own have to go on last.
+    const w = window as unknown as { shotFov?: number; shotNear?: number; game: { scene: { activeCamera: { fov: number; minZ: number }; onBeforeRenderObservable: { add(f: () => void): void } } } };
+    w.game.scene.onBeforeRenderObservable.add(() => {
+      if (w.shotFov) w.game.scene.activeCamera.fov = w.shotFov;
+      if (w.shotNear) w.game.scene.activeCamera.minZ = w.shotNear;
+    });
+  });
   for (const shot of shots) {
     const frame = await page.evaluate((s) => {
       const w = window as unknown as {
-        game: { scene: { getFrameId(): number; activeCamera: { minZ: number } } };
+        shotFov?: number; shotNear?: number;
+        game: { scene: { getFrameId(): number } };
         walker: { placeAt(x: number, y: number, z: number, yaw: number): void; setFixedView(v: unknown): void };
       };
       w.walker.placeAt(s.stand[0], s.stand[1], s.stand[2], 0);
       w.walker.setFixedView({ pos: s.pos, target: s.target });
       // Looking straight down, the near plane slices off ceilings and upper floors.
-      w.game.scene.activeCamera.minZ = s.cut === undefined ? 0.1 : s.pos[1] - s.cut;
+      w.shotNear = s.cut === undefined ? 0.1 : s.pos[1] - s.cut;
+      w.shotFov = s.fov && (s.fov * Math.PI) / 180;
       return w.game.scene.getFrameId();
     }, shot);
     await page.waitForFunction((f) => (window as unknown as { game: { scene: { getFrameId(): number } } }).game.scene.getFrameId() >= f + 10, frame, { timeout: 60_000 });

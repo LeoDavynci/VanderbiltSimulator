@@ -1,8 +1,10 @@
-import { Color3, MaterialPluginBase, Mesh, Scene, StandardMaterial, TransformNode, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
+import { Color3, MaterialPluginBase, Matrix, Mesh, Quaternion, Scene, StandardMaterial, TransformNode, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 const A = CONFIG.avatar;
 import { blendPose, JOINT_REST, type AvatarPose } from "./avatarAnim";
+import { isHyper } from "../world/hyperMaterial";
 import { roundedBoxData } from "./roundedBox";
+import { smoothNormals } from "./smoothNormals";
 import { defaultLook, heightScale, normalizeLook, SKIN_TONES, TOPS, type Look } from "./character";
 import { lookPieces, pieceGeo, PLAYER_NECK, PLAYER_PALM, scaleGeo, slotColor, type Bone, type Geo } from "./bodyShapes";
 import { disguiseParts, disguiseScale, type Disguise } from "./disguise";
@@ -11,6 +13,9 @@ import { skinBody, type SkinGroup, type SkinRamp } from "./avatarSkin";
 import { FINGER_JOINTS, FINGERS, PALM, type Finger } from "./hand";
 import { faceRig, MOUTH_COLOR, MOUTH_GEO, TONGUE_COLOR, TONGUE_GEO, type FaceRig } from "./avatarFace";
 import { FACE_REST, FaceState, type FacePose } from "./facePose";
+import { realPeople } from "./realBody";
+import { realJoints, realRig, type RealJoints } from "./realAvatar";
+import { personTextures } from "../world/personLook";
 
 type RGB = readonly [number, number, number];
 const PACK: RGB = [0.72, 0.22, 0.15], GLIDER_A: RGB = [0.15, 0.6, 0.65], GLIDER_B: RGB = [0.95, 0.85, 0.3];
@@ -21,13 +26,13 @@ const THIGH = 0.43, SHIN = 0.34, UPPER_ARM = 0.3; // knee sits THIGH below the h
 const HAND = 0.36; // fingers below the elbow; the palm centers about riderBody.forearm down
 const CHEST_Y = 0.25, NECK_JOINT_Y = 0.54, CLAVICLE_X = 0.05, WRIST = 0.255, TOE_Y = -0.06, TOE_Z = 0.11;
 const clamp = (v: number, [lo, hi]: readonly [number, number]): number => Math.min(hi, Math.max(lo, v));
-const REST: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, outR: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: 0, elbowR: 0, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, spin: 0, pitch: 0, legIn: 0, flat: 0, footL: 0, footR: 0, sway: 0, look: 0, nod: 0, bank: 0, ...JOINT_REST };
-/** Mesh from body geometry (no colors yet), flat shaded: each triangle has its own corners and normal, so every face takes one shade. */
+const REST: AvatarPose = { legL: 0, legR: 0, armL: 0, armR: 0, armOut: 0, outR: 0, lean: 0, drop: 0, shiftZ: 0, kneeL: 0, kneeR: 0, elbowL: 0, elbowR: 0, twist: 0, roll: 0, hipX: 0, tilt: 0, tumble: 0, spin: 0, pitch: 0, legIn: 0, flat: 0, footL: 0, footR: 0, sway: 0, stance: 0, look: 0, nod: 0, bank: 0, ...JOINT_REST };
+/** Mesh from body geometry (no colors yet), flat shaded (the Hyper style rounds it off): each triangle has its own corners and normal, so every face takes one shade. */
 export function geoMesh(scene: Scene, name: string, g: Geo): Mesh {
   const m = new Mesh(name, scene), vd = new VertexData(), normals: number[] = [];
   const positions = g.indices.flatMap((i) => g.positions.slice(i * 3, i * 3 + 3)), indices = g.indices.map((_, i) => i);
   VertexData.ComputeNormals(positions, indices, normals);
-  vd.positions = positions; vd.indices = indices; vd.normals = normals;
+  vd.positions = positions; vd.indices = indices; vd.normals = isHyper(scene) ? smoothNormals(positions, normals, CONFIG.hyper.bodySmoothCos) : normals;
   vd.applyToMesh(m);
   return m;
 }
@@ -36,9 +41,10 @@ export function geoMesh(scene: Scene, name: string, g: Geo): Mesh {
 export const partShade = (nz: number, lo = CONFIG.foliage.charShadeLow, hi = CONFIG.foliage.charShadeHigh) => lo + (hi - lo) * Math.min(1, Math.max(0, (nz + 1) / 2));
 
 /** Paint a part one color and place it, ready to be merged. With shade, bakes a light from the front and a little from one side, then points
- * every normal up so the scene lights all parts alike: shading depends only on facing, so no seam shows where two parts meet. */
+ * every normal up so the scene lights all parts alike: shading depends only on facing, so no seam shows where two parts meet.
+ * The Hyper style lights bodies for real, so there it keeps the normals and bakes nothing. */
 export function paint(m: Mesh, c: RGB, x = 0, y = 0, z = 0, shade = false): Mesh {
-  const col: number[] = [], normals = shade ? m.getVerticesData(VertexBuffer.NormalKind)! : null;
+  const col: number[] = [], normals = shade && !isHyper(m.getScene()) ? m.getVerticesData(VertexBuffer.NormalKind)! : null;
   for (let i = 0, n = m.getTotalVertices(); i < n; i++) {
     let k = 1;
     if (normals) {
@@ -82,7 +88,7 @@ class UpLitPlugin extends MaterialPluginBase {
 /** The material for people, whose parts are all painted with shade. */
 export function personMaterial(scene: Scene, name: string): StandardMaterial {
   const mat = vertexColorMaterial(scene, name);
-  new UpLitPlugin(mat);
+  if (!isHyper(scene)) new UpLitPlugin(mat);
   return mat;
 }
 
@@ -112,6 +118,8 @@ export class Avatar {
   /** Only a skinned body has these (the crowd's posing rig has no fingers or toes). */
   private fingers: Record<Finger, readonly [TransformNode, TransformNode]>[] = [];
   private toes: TransformNode[] = [];
+  /** The realistic body of the Hyper style, in place of the pieces above. */
+  private real: RealJoints | null = null;
   /** Talk and express through this; the body pose (emotes) sets the face underneath. */
   readonly face = new FaceState(++faces);
   private faceRig: FaceRig | null = null;
@@ -119,14 +127,16 @@ export class Avatar {
   /** Set while a scene performance (actorCue.ts) has this character: lays its pose over the owner's, who should not walk them off. */
   acting: ((pose: AvatarPose) => AvatarPose) | null = null;
   private shown: AvatarPose = REST;
+  private headless = false;
+  private headSize = Vector3.One();
   private readonly glider: TransformNode;
   private readonly hands: TransformNode[] = []; // left then right, at the fingertips
   private readonly height: number;
 
   readonly player: boolean;
 
-  /** withMeshes false builds only the jointed rig, for posing (the crowd draws its own meshes). disguise replaces the meshes with a special NPC look. */
-  constructor(scene: Scene, look: Look = defaultLook(), withMeshes: boolean | "player" = true, disguise: Disguise = null) {
+  /** withMeshes false builds only the jointed rig, for posing; "crowd" adds the joints the Hyper style's crowd bodies have. disguise replaces the meshes with a special NPC look. */
+  constructor(scene: Scene, look: Look = defaultLook(), withMeshes: boolean | "player" | "crowd" = true, disguise: Disguise = null) {
     this.player = withMeshes === "player" && !disguise;
     look = normalizeLook(look); // the character screen passes merged looks that were never normalized
     const node = (name: string, parent: TransformNode, x = 0, y = 0): TransformNode => {
@@ -162,7 +172,9 @@ export class Avatar {
     this.glider.setEnabled(false);
     this.meshes = [];
     if (!withMeshes) return;
+    if (withMeshes === "crowd") { if (realPeople() && isHyper(scene)) { this.real = realJoints(scene, this.root, this.realNodes(), look); this.toes = this.real.toes; this.cup = this.real.cup; } return; }
 
+    if (!disguise && realPeople() && isHyper(scene)) { this.addReal(look); this.addGlider(personMaterial(scene, "avatar")); return; }
     const mat = personMaterial(scene, "avatar");
     // A full avatar wears the bare forearm and an articulated hand instead of the crowd's fixed hand.
     const custom = disguise ? disguiseParts(disguise).filter((p) => !/^(hand|glove)$/.test(p.key)) : null;
@@ -181,6 +193,27 @@ export class Avatar {
       for (const wrist of this.wrists) wrist.scaling.fromArray(fit.handScale);
     }
     if (disguise === "mrC") this.fitGloves();
+    this.addGlider(mat);
+  }
+
+  private realNodes(): Map<string, TransformNode> {
+    const sides = (name: string, two: readonly TransformNode[]) => [[`${name}L`, two[0]!], [`${name}R`, two[1]!]] as const;
+    return new Map<string, TransformNode>([["body", this.body], ["torso", this.torso], ["chest", this.chest], ["neck", this.neck], ["head", this.head],
+      ...sides("clavicle", this.clavicles), ...sides("arm", this.arms), ...sides("elbow", this.elbows), ...sides("wrist", this.wrists), ...sides("leg", this.legs), ...sides("knee", this.knees), ...sides("foot", this.feet)]);
+  }
+
+  private addReal(look: Look): void {
+    const scene = this.root.getScene(), mat = vertexColorMaterial(scene, "realAvatar");
+    personTextures(scene);
+    mat.backFaceCulling = false; // sleeves, hems and hair show their inside
+    const rig = this.real = realRig(scene, this.root, this.realNodes(), look, mat);
+    this.toes = rig.toes;
+    this.cup = rig.cup;
+    this.wearFace(rig.face, rig.mesh);
+  }
+
+  private addGlider(mat: StandardMaterial): void {
+    const scene = this.root.getScene();
     const RB = (w: number, h: number, d: number, r = 0.025): Mesh => { // rounded box: soft edges and corners
       const v = roundedBoxData(w, h, d, r);
       return geoMesh(scene, "rb", { positions: v.positions, indices: v.indices });
@@ -248,11 +281,17 @@ export class Avatar {
       ...this.fingers.flatMap((h) => FINGERS.flatMap((f) => [...h[f]])), ...this.legs, ...this.knees, ...this.feet, ...this.toes];
     if (this.cup) joints.push(this.cup);
     const headGroup = groups.find((g) => g.joint === this.head)!;
-    const face = this.faceRig = faceRig(scene, this.head, headGroup.parts);
+    const face = faceRig(scene, this.head, headGroup.parts);
     headGroup.bind = face.bindFor;
     joints.push(...face.joints);
     if (face.mouth) groups.push({ joint: face.mouth, parts: [paint(geoMesh(scene, "mouth", MOUTH_GEO), MOUTH_COLOR), paint(geoMesh(scene, "tongue", TONGUE_GEO), TONGUE_COLOR)] });
-    const m = skinBody(scene, "avatarBodyMesh", this.root, joints, groups, ramps, mat);
+    this.wearFace(face, skinBody(scene, "avatarBodyMesh", this.root, joints, groups, ramps, mat));
+  }
+
+  /** The finished body mesh and the face that moves on it. */
+  private wearFace(face: FaceRig, m: Mesh): void {
+    const scene = this.root.getScene();
+    this.faceRig = face;
     m.layerMask = CONFIG.render.sharedLayerMask;
     this.meshes.push(m);
     face.pose(FACE_REST); // closes the dark mouth, which is bound at full size
@@ -295,6 +334,47 @@ export class Avatar {
 
   get rightHand(): TransformNode { return this.hands[1]!; }
 
+  /**
+   * Put a hand (0 left, 1 right) on something: bends the arm so the wrist is at a point, with the palm facing one way and the fingers pointing another.
+   * pole is the way the elbow points. All in world space. weight blends from the pose shown. Call after apply, every frame: the next apply undoes it.
+   */
+  reach(side: 0 | 1, wrist: Vector3, palm: Vector3, fingers: Vector3, pole: Vector3, weight = 1): void {
+    if (weight <= 0) return;
+    const arm = this.arms[side], elbow = this.elbows[side], hand = this.wrists[side], shoulder = this.clavicles[side];
+    for (const n of [this.root, this.body, this.torso, this.chest, shoulder]) n.computeWorldMatrix(true);
+    const blend = (n: TransformNode, to: Quaternion): void => {
+      const from = Quaternion.FromEulerVector(n.rotation);
+      n.rotation.copyFrom(Quaternion.Slerp(from, to, weight).toEulerAngles());
+      n.computeWorldMatrix(true);
+    };
+    const inShoulder = Matrix.Invert(shoulder.getWorldMatrix());
+    const t = Vector3.TransformCoordinates(wrist, inShoulder).subtract(arm.position), p = Vector3.TransformNormal(pole, inShoulder);
+    const a = UPPER_ARM, b = WRIST, d = Math.min(a + b - 1e-3, Math.max(Math.abs(a - b) + 1e-3, t.length()));
+    const flex = Math.acos(clamp((d * d - a * a - b * b) / (2 * a * b), [-1, 1]));
+    // The bent arm has the wrist along f and the elbow off to g. Turn those onto the way to the target and the side the pole is on.
+    const f = new Vector3(0, -(a + b * Math.cos(flex)) / d, b * Math.sin(flex) / d), g = new Vector3(0, -f.z, f.y);
+    const F = t.normalizeToNew(), G = p.subtract(F.scale(Vector3.Dot(p, F))).normalize(), H = Vector3.Cross(F, G), h = Vector3.Cross(f, g);
+    const axis = (x: number, y: number, z: number): Vector3 => F.scale(f.x * x + f.y * y + f.z * z).addInPlace(G.scale(g.x * x + g.y * y + g.z * z)).addInPlace(H.scale(h.x * x + h.y * y + h.z * z));
+    blend(arm, Quaternion.RotationQuaternionFromAxis(axis(1, 0, 0), axis(0, 1, 0), axis(0, 0, 1)));
+    elbow.rotation.x += (-flex - elbow.rotation.x) * weight;
+    elbow.computeWorldMatrix(true);
+    const inElbow = Matrix.Invert(elbow.getWorldMatrix()), y = Vector3.TransformNormal(fingers, inElbow).normalize().scaleInPlace(-1); // fingers hang down -y
+    const x = Vector3.TransformNormal(palm, inElbow).scaleInPlace(side ? -1 : 1); // the palm faces the body
+    x.subtractInPlace(y.scale(Vector3.Dot(x, y))).normalize();
+    blend(hand, Quaternion.RotationQuaternionFromAxis(x, y, Vector3.Cross(x, y)));
+  }
+
+  /** First person with the body in view: no head around the camera. */
+  setHeadless(on: boolean): void {
+    if (this.headless === on) return;
+    this.headless = on;
+    if (on) this.headSize = this.head.scaling.clone();
+    this.head.scaling.copyFrom(on ? Vector3.Zero() : this.headSize);
+    this.neck.scaling.setAll(on ? 0 : 1);
+  }
+
+  /** What moves a resting realistic body onto these joints (realAvatar.ts). Only in the Hyper style. */
+  palette(out: Float32Array, at: number): void { this.real?.palette(out, at); }
   setGlider(on: boolean): void { this.glider.setEnabled(on); }
 
   dispose(): void { this.root.dispose(false, true); }
@@ -318,6 +398,7 @@ export class Avatar {
     this.body.position.set(p.hipX, HIP_Y + p.drop, p.shiftZ);
     this.body.rotation.z = p.tilt + target.spin; // spin and tumble come straight from the target so a finished flip does not unwind
     this.body.rotation.x = target.tumble + p.pitch;
+    this.body.rotation.y = p.stance;
     this.root.rotation.z = p.bank; // the caller may add its own roll (a ride's lean) after this
     this.torso.rotation.set(p.lean, p.twist, p.roll);
     // The head stays level and looks where the body goes: it cancels part of the lean and the shoulder twist.
@@ -344,10 +425,18 @@ export class Avatar {
     sides.forEach(([side, shrug, turn, twist, wrist, thumb, index, mitten, toe], i) => {
       this.clavicles[i]!.rotation.z = side * clamp(shrug, L.shrug);
       this.arms[i]!.rotation.y = side * clamp(turn, L.turn); // the raised arm swinging in or out across the chest
+      this.wrists[i]!.rotation.x = 0; // only reach() bends it this way
       this.wrists[i]!.rotation.y = side * clamp(twist, L.twist); // about the forearm: turns the palm
       this.wrists[i]!.rotation.z = -side * clamp(wrist, L.wrist); // the palm faces the body, so bending toward it turns inward
       const t = this.toes[i], h = this.fingers[i];
       if (t) t.rotation.x = -clamp(toe, L.toe);
+      if (this.real) {
+        this.real.twists[i]!.rotation.y = this.wrists[i]!.rotation.y / 2; // the forearm turns along its length
+        for (const k of this.real.knuckles[i]!) {
+          const a = -side * k.share * (k.thumb ? clamp(thumb, L.curl) * A.thumbBend : clamp(k.finger === "index" ? index : mitten, L.curl) * A.fingerBend);
+          k.node.rotation.z = a;
+        }
+      }
       if (!h) return;
       for (const [f, curl, bend] of [["thumb", thumb, A.thumbBend], ["index", index, A.fingerBend], ["mitten", mitten, A.fingerBend]] as const) {
         const a = -side * clamp(curl, L.curl) * bend;

@@ -23,10 +23,39 @@ describe("net protocol", () => {
   });
 
   it("clamps speeds that do not fit and keeps flags apart", () => {
-    const p = decodePose(encodePose({ ...pose, speed: 99, vy: -99, grounded: false, slide: true, squirrel: true, ride: 1 }))!;
+    const p = decodePose(encodePose({ ...pose, speed: 99, vy: -99, grounded: false, slide: true, squirrel: true, ride: 2 }))!;
     expect(p.speed).toBeCloseTo(31.875);
     expect(p.vy).toBe(-31);
-    expect(p).toMatchObject({ grounded: false, slide: true, glide: true, squirrel: true, ride: 1 });
+    expect(p).toMatchObject({ grounded: false, slide: true, glide: true, squirrel: true, ride: 2 });
+  });
+
+  it("sends a onewheel as a scooter with the slide bit, so the relay and older clients see a scooter", () => {
+    const one: NetPose = { ...pose, glide: false, ride: 4 }, buf = encodePose(one);
+    expect(buf.byteLength).toBe(POSE_BYTES);
+    expect(new Uint8Array(buf)[19]! >> 4 & 3).toBe(1); // what the relay reads
+    expect(decodeRelayed(relayPose(buf, 5)!)!.pose).toEqual(one);
+    expect(decodePose(encodePose({ ...one, ride: 1, slide: true }))).toMatchObject({ ride: 1, slide: false }); // a scooter never turns into one
+  });
+
+  it("sends which bike it is in the action byte, and nothing extra for the city bike", () => {
+    for (const model of [1, 2, 3, 4]) {
+      const bike: NetPose = { ...pose, model }, buf = encodePose(bike);
+      expect(decodeRelayed(relayPose(buf, 5)!)!.pose).toEqual(bike);
+      expect(decodeRelayed(legacyRelayedPose(relayPose(buf, 5)!))!.pose).toEqual(pose);
+    }
+    expect(encodePose({ ...pose, model: 0 }).byteLength).toBe(POSE_BYTES);
+    expect(decodePose(encodePose({ ...pose, model: 2, mountedStrike: "kickLeft" }))).toEqual({ ...pose, mountedStrike: "kickLeft" }); // the strike wins for its moment
+    expect(decodePose(encodePose({ ...pose, ride: 0, model: 2 }))!.model).toBeUndefined();
+  });
+
+  it("sends which scooter it is the same way, and a onewheel is still a onewheel", () => {
+    const { glide: _, ...rest } = pose;
+    for (const model of [1, 2]) {
+      const s: NetPose = { ...rest, glide: false, ride: 1, model };
+      expect(decodeRelayed(relayPose(encodePose(s), 5)!)!.pose).toEqual(s);
+    }
+    expect(decodePose(encodePose({ ...pose, ride: 1, model: 4 }))!.model).toBeUndefined(); // a bike's number on a scooter
+    expect(decodePose(encodePose({ ...pose, glide: false, ride: 4, model: 0 }))).toMatchObject({ ride: 4 });
   });
 
   it("sends a squirrel's build and climbing in the action byte, through the relay, leaving the ride bits alone", () => {

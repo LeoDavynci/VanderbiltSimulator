@@ -80,6 +80,18 @@ The GTA-style hook is stealing scooters and getting away with it, played for sla
 
 **Drone.** A flyable drone gives an aerial view of the whole campus, which is the most expensive camera in the game. Far chunks need a low-detail layer (simplified buildings, merged trees, impostors) and a height cap, and streaming must load by distance in all directions. Collision against buildings and trees stays simple (capsule against bounding volumes).
 
+## Basketball
+
+Every hoop on the map can be played, alone, on a laptop or a phone. Hoop positions are in `shared/basketballHoops.ts`: nine at fraternity and university houses, six in Fannie Mae Dees Park and one at the Rec Center.
+
+- **Start and stop.** A gold halo lies in front of every hoop. E in it puts a ball in the player's hands. E again puts it down. Riding, flying, web swing, tag, going indoors or walking far away ends it too.
+- **Shoot.** Face a hoop roughly and it is picked: a tag on it shows what the shot is worth. Hold the click (SHOOT on a phone) and a ring fills, to the right of the crosshair in third person and around it in first person. Let go in the green part and the ball goes in, from anywhere. Slightly off sometimes drops, further off misses short (early) or long (late). The green part is wide near the hoop and narrower all the way out to 100 m, on the run and in the air. All in `src/sim/shotMeter.ts`.
+- **On fire.** Three baskets in a row light the ball and widen the green part until a miss.
+- **Rebound.** Walking into the ball picks it up. E or a right click (FETCH on a phone) brings it back as soon as the shot has gone in or missed.
+- **Leaderboard.** Most points in a row without a miss: two a basket, three from 6.75 m or more, times a multiplier that grows by one for every 5 m from the ring (x1 up close, x8 at 39 m, x20 at 99 m). The relay keeps the room's best of the week, starting over on Mondays at midnight in Nashville, and the top score ever. The map shows the week's. The score, the streak and how each shot went sit in a bar on top of the hotbar. A streak counts when it ends, by a miss or by putting the ball down. Stopping shows the final score, the best streak of the visit, over the week's board. The player's own best is also kept on their computer.
+- **Reuse.** `src/sim/ballPhysics.ts` (ball, floor, ring, board) and `src/sim/hoopNet.ts` know nothing about the engine or the player, so a game with passing and several players can be built on them.
+- **Sound.** The `basketballHit` event reports each touch and its speed.
+
 ## Features by priority
 
 The MVP is one area with one mode working well, then modes and polish layered on.
@@ -90,6 +102,12 @@ The MVP is one area with one mode working well, then modes and polish layered on
 | v1 | Squirrel mode, tree climbing, campus safety chase system, time of day, ambient audio, crowd schedules, procedural facade generator for all campus buildings, place discovery on the map |
 | v2 | Weather, night lighting, photo mode, more NPC variety, minimap, expand to the full campus |
 | Later | A few building interiors, seasonal themes, multiplayer, mobile controls |
+
+**Field goals at FirstBank Stadium.** A gold halo lies in front of the posts at each end of the field. Press E in it to tee up a ball. A needle sweeps left and right across a quarter circle and E or a click kicks: in the colored zone the kick is good, outside it goes wide, off the upright or short. The zone runs red, orange, yellow, green from the edge in, with a thin perfect line in the middle. Walk back as far as the other end line for a longer kick. The needle speeds up and the zone shrinks with distance, up to 70 yards. On a phone held upright the zone is 1.2 times wider. The posts are scored at their modeled size. Points for a kick are the distance in yards squared (up to 70) / 10, times 1, 2, 3, 5 or 10 for the color, times a stack that grows by 0.25 for each green in a row up to 3 (a perfect counts as two, any other color starts it over). A perfect also gets confetti. Leaving shows the final score, the points of that visit. Each room keeps everyone's best visit of the week, starting over on Mondays at midnight in Nashville like basketball, and the best visit ever. The map shows the week's, under the speed runs. The relay works the points out itself from the tee and the needle. The longest kick is saved in the browser. L or Esc stops. Other players see the ball too, see Sports in multiplayer.
+
+**Disc golf.** Six courses: Alumni Lawn, the lawn west of Wilson Hall, the Commons lawn, the lawn by the library, the Peabody lawn by the Kennedy Center and the Great Lawn in Centennial Park. A gold halo on each starts it with E, alone, on a laptop or a phone. A target goes up 10 to 25 m away on open grass, under a beam of light: a chain basket, a giant donut to fly through, a trash can with a squirrel in it, a runaway office chair, or a teammate with their hands up who catches the disc. Aim with the view, hold the left button for power and let go to throw, A or D while holding to curve left or right, right click to cancel. While holding, a solid line shows the flight the throw will take, with a ring where it lands. The disc flies on real lift and drag: a hard throw turns right, a soft one fades left, and it skips, slides or rolls on landing. The disc flies back to the hand by itself, or sooner with E. On a phone THROW is held, dragging it aims and the stick curves. Nine targets make a round, and the nine, their order and their places are the same for everyone until midnight in Nashville. Every throw is made from the ring, and every course has the same targets at the same distances, so rounds compare fairly and share one board. A hit is worth the target's distance from the ring split over the throws taken. The map lists the room's best round of the day for the top three, and your own place below them; the quicker round wins a tie. The relay works out the points and the time. Alone, your best of the day is kept in the browser. L or walking well away from the tee stops; Esc only opens the menu. Other players see it all, see Sports in multiplayer.
+
+**Sports in multiplayer.** Everyone within 150 m sees a player's ball, football or disc, the poses that go with it, the swinging net and the target they throw at, and hears it within 60 m, quieter with distance. A player tells the room only what changes (`src/net/sports.ts`): picked up, winding up, let go of with this speed, hit. That is about three small messages a shot. Every screen works out the flight itself with the same physics (`src/systems/remoteSports.ts`), drawn as far behind as the player's pose. The relay checks each message, drops a flood of them and keeps the last one of each player for whoever joins next. It does not score from them. Players on the same disc golf target share it on screen. Older games ignore the messages, and fake players do not play.
 
 ## World and content pipeline
 
@@ -126,12 +144,14 @@ A 360 camera helps capture fast. Drone shots need campus permission first.
 
 The target is stylized realism: believable light, materials, and trees, without chasing photoreal detail that a browser cannot afford.
 
+Settings, Graphics, Style offers three looks. **Storybook** is the default. **Realistic** adds sharper light and shadows and aims for 60 fps. **Hyper** is the exception to the target above: it goes as close to photoreal as the browser allows, with photo scanned surfaces and physically based light, and has no frame rate target or draw budget. See [the Hyper plan](plans/hyper-realistic.md).
+
 - **Trees and foliage (highest priority).** The campus is an arboretum, so tree density, canopy shadows, and wind movement matter more than building detail. Use a few tree models with variants, instanced heavily.
 - **Lighting.** Real sun position by time of day, soft shadows, an HDRI sky, and baked ambient occlusion. Add light fog and warm golden hour as a signature look.
 - **Materials.** PBR red brick, limestone trim, slate roofs, wet pavement, and grass with subtle variation. Textures come from own facade photos.
 - **Clutter.** Benches, bike racks, lamp posts, signs, trash cans, and fallen leaves along paths.
 - **Post-processing.** Mild bloom, tone mapping, ambient occlusion, and optional depth of field in photo mode.
-- **Audio.** Birds, distant bells, footsteps by surface, crowd murmur that grows near busy areas, and wind through trees.
+- **Audio.** Birds, distant bells, footsteps by surface, and wind through trees.
 
 **Art rule.** When realism and performance conflict, keep silhouettes, color, and lighting accurate and cut fine detail.
 
@@ -224,13 +244,12 @@ Interiors are out of scope until the outdoor game is fun, stable, and shared. Th
 
 **Who can do what**
 
-- **Guests** play without signing in. Their progress stays in the browser. They cannot send chat messages.
+- **Guests** play without signing in. Their progress stays in the browser. They can chat under their nickname, with the same profanity filter and mute as everyone.
 - **Accounts** need a vanderbilt.edu email address. They save to the server.
 - **Admins** are accounts that have been granted abilities.
 
-**Where.** Sign up and sign in open from the Profile tab in settings, in place of the settings panel with a Back button, and return there once signed in. A signed-in player has Log out there, and renames themselves in the Name box, which saves to the account on leaving it. The title screen has no account button. A guest's chat box reads "Create an account to use chat".
-
-**Chat log.** The relay shows a chat line only after it is recorded in Supabase under a verified account: the account, its email, the name shown, the text and the time. The name on the line is the account's name, not one the browser claims. Lines are deleted after 30 days, players cannot read or change them, and the sign-up screen says chat is recorded. Name tags over heads are not verified or recorded.
+**Where.** Sign up and sign in open from the Profile tab in settings, in place of the settings panel with a Back button, and return there once signed in. A signed-in player has Log out there, and renames themselves in the Name box, which saves to the account on leaving it. The title screen has no account button.
+**Chat log.** Guest lines are not recorded. The relay shows a signed-in player's line only after it is recorded in Supabase under a verified account: the account, its email, the name shown, the text and the time. The name on the line is the account's name, not one the browser claims. Lines are deleted after 30 days, players cannot read or change them, and the sign-up screen says chat is recorded. Name tags over heads are not verified or recorded.
 
 **Sign-in.** To create an account the player enters a name (changeable later), a vanderbilt.edu address, and a password of at least 8 characters, then proves the address with a 6 digit emailed code. After that they sign in with email and password. A forgotten password is reset with another emailed code. The password is one made for the game: the screen tells players not to use their Vanderbilt password, and we never ask for a VUnetID. Supabase Auth stores passwords and creates the codes, and a database trigger rejects other email domains (compared in lowercase). Vanderbilt mail runs on Microsoft 365, so Google sign-in cannot prove the address. Sign in with Microsoft may be added later if Vanderbilt allows it.
 
@@ -539,7 +558,7 @@ All numbers are start values and live in `src/core/config.ts`.
 
 | Mode | Parameter | Start value |
 | --- | --- | --- |
-| Student | Run (default), walk (Left Alt toggles), sprint (Shift), slide (X) | 5.5 m/s, 2.0 m/s, 8.25 m/s; a stop is quicker than a start, turning around quicker still; slide gains speed downhill, bleeds uphill and flat, and keeps speed on a jump |
+| Student | Run (default), walk (Left Alt toggles), sprint (Shift), slide (X) | 5.5 m/s, 2.0 m/s, 7 m/s; a stop is quicker than a start, turning around quicker still; slide gains speed downhill, bleeds uphill and flat, and keeps speed on a jump |
 | Student | Jump height, step height, slope limit | 0.6 m tap to 1.3 m held, 0.35 m, 40 degrees; hang at the apex, faster fall, 30 m/s terminal; a hard landing rolls; auto mantle and bench vault |
 | Student | Capsule radius, height, eye height | 0.35 m, 1.75 m, 1.65 m |
 | Scooter | Max speed, acceleration, braking | 8 m/s, 5 m/s squared, 10 m/s squared |
@@ -661,7 +680,7 @@ Each task is one commit. Do not start a task until the previous one's acceptance
 - [ ] **P3-3 Heat and campus safety.** Witness, report, chase, escape, and busted.
 - [ ] **P3-4 Squirrel.** Controller, tree climbing, and low camera.
 - [ ] **P3-5 Drone.** Flight, far LOD layer, and streaming for the aerial view.
-- [ ] **P3-6 Audio.** Ambient birds, wind, footsteps, crowd murmur, and bells.
+- [ ] **P3-6 Audio.** Ambient birds, wind, footsteps, and bells.
 
 **Gate:** all modes are fun for 5 minutes without instructions.
 
@@ -679,7 +698,7 @@ Each task is one commit. Do not start a task until the previous one's acceptance
 - [ ] **A-1 Supabase and Gmail.** Create the project, the game's Gmail account, and custom SMTP. *Done when* a code reaches a vanderbilt.edu inbox, not junk.
 - [ ] **A-2 Sign in and sign out.** *Done when* only vanderbilt.edu addresses can make an account, a new account needs the emailed code, sign in and password reset work, the session survives a reload, and guests play as before.
 - [ ] **A-3 Cloud saves.** *Done when* signing in on a second laptop puts you where you were with your progress, and guest progress merges without loss.
-- [ ] **A-4 Accounts in multiplayer.** *Done when* the relay shows the account's name, ignores a name or permission claimed by the browser, and drops chat from guests.
+- [ ] **A-4 Accounts in multiplayer.** *Done when* the relay shows the account's name, ignores an account name or permission claimed by the browser, and filters chat from guests.
 - [ ] **A-5 Permissions and admin page.** Flight and teleport. *Done when* granting and revoking works, and guests and ordinary accounts have neither.
 - [ ] **A-6 My NPC.** *Done when* an entered schedule drives an NPC between buildings, hidden from others unless shared.
 

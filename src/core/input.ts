@@ -29,10 +29,6 @@ export class Input {
     window.addEventListener("keydown", (e) => {
       if (!this.enabled || e.repeat || this.down.has(e.code)) return;
       if (e.code === "Backspace" && e.target instanceof HTMLInputElement) return; // erasing a typed name must not queue a flight toggle
-      if (e.code === "KeyO") {
-        const target = e.target as HTMLElement | null;
-        if (e.ctrlKey || e.metaKey || e.altKey || target?.isContentEditable || target?.matches?.("input, textarea, select")) return;
-      }
       this.down.add(e.code);
       this.taps.add(e.code);
       if (e.code === "Space") {
@@ -48,7 +44,7 @@ export class Input {
     window.addEventListener("blur", () => this.reset());
     canvas.addEventListener("contextmenu", (e) => { if (document.pointerLockElement === canvas) e.preventDefault(); });
     canvas.addEventListener("click", () => { if (this.enabled && document.pointerLockElement !== canvas) safeRequestPointerLock(canvas); });
-    window.addEventListener("wheel", (e) => { if (this.enabled && document.pointerLockElement === canvas) this.wheelY += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1); }, { capture: true, passive: true }); // lines and pages from a notched wheel count as pixels
+    window.addEventListener("wheel", (e) => { if (this.enabled && document.pointerLockElement === canvas) { const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1); if (this.wheelTaker) this.wheelTaker(dy); else this.wheelY += dy; } }, { capture: true, passive: true }); // lines and pages from a notched wheel count as pixels
     window.addEventListener("mousemove", (e) => {
       if (this.enabled && document.pointerLockElement === canvas) { this.dx += e.movementX; this.dy += e.movementY; }
     });
@@ -88,18 +84,15 @@ export class Input {
   /** True once per key press (not while held). Call at most once per code per frame. */
   pressed(code: string): boolean { return this.taps.delete(code); }
 
-  /** One attack per tap, even if both bindings arrive together. Leave mouse holds independent for web swinging. */
-  attackPressed(): boolean {
-    const key = this.pressed("KeyO");
-    return this.pressed("Mouse0") || key;
-  }
-
   doubleSpace(maxMs: number): boolean {
     if (!this.taps.has("Space") || this.spaceInterval > maxMs) return false;
     this.spaceTap = undefined;
     this.spaceInterval = Infinity;
     return true;
   }
+
+  /** Set while something else has the mouse wheel (the ride picker), so the camera does not zoom. */
+  wheelTaker: ((dy: number) => void) | null = null;
 
   /** Mouse wheel scroll (positive is toward you) since the last call. */
   scroll(): number { const w = this.wheelY; this.wheelY = 0; return w; }

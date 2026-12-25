@@ -3,11 +3,11 @@ import { isShadowCaster, isShadowReceiver } from "../../src/systems/shadowRules"
 
 describe("shadow rules", () => {
   it("casts from tree proxies, buildings, and near props, but nothing that moves", () => {
-    for (const n of ["buildingShadow_0_0", "treeShadow_treeL0_12", "treeShadow_treeL1_13", "benchL0_1", "street_post_0", "street_rack_0", "lamp_sidewalk_0", "conditionOfMan", "conditionOfManStone"]) expect(isShadowCaster(n), n).toBe(true);
+    for (const n of ["buildingShadow_0_0", "treeShadow_treeL0_12", "treeShadow_treeL1_13", "benchL0_1", "street_post_0", "street_rack_0", "lamp_sidewalk_0", "conditionOfMan", "conditionOfManStone", "christmasTree"]) expect(isShadowCaster(n), n).toBe(true);
     expect(isShadowCaster("avatarBodyMesh")).toBe(false);
   });
   it("skips far LODs and ground", () => {
-    for (const n of ["treeL0_12", "treeL1_13", "treeL2_4", "coniferL1_3", "coniferL2_1", "street_rack_1", "lamp_sidewalk_1", "0_0_terrain", "paths_0_0", "playerBlob", "conditionOfManPlants"]) expect(isShadowCaster(n), n).toBe(false);
+    for (const n of ["treeL0_12", "treeL1_13", "treeL2_4", "coniferL1_3", "coniferL2_1", "street_rack_1", "lamp_sidewalk_1", "0_0_terrain", "paths_0_0", "playerBlob"]) expect(isShadowCaster(n), n).toBe(false);
   });
   it("receives on ground and buildings but not the avatar", () => {
     expect(isShadowReceiver("3_-1_terrain")).toBe(true);
@@ -24,5 +24,12 @@ describe("shadow rules", () => {
     expect(isShadowReceiver("buildings_-3_-1_roof")).toBe(true);
     expect(isShadowReceiver("buildingShadow_-3_-1")).toBe(false);
     expect(isShadowReceiver("buildings_-3_-1_roofdetail")).toBe(true);
+  });
+  it("lets people, cars and statues cast only in Hyper", () => {
+    for (const n of ["crowd_lod.torso", "sedanBody", "ascensionStatue", "park_thomas_0"]) {
+      expect(isShadowCaster(n), n).toBe(false);
+      expect(isShadowCaster(n, true), n).toBe(true);
+    }
+    expect(isShadowCaster("park_jet_1", true)).toBe(false);
   });
 });

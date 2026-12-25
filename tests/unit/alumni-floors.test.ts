@@ -109,7 +109,7 @@ describe("Alumni Hall floors, stairs and elevators", () => {
   });
 
   it("gives every elevator stop two sliding leaves", () => {
-    for (const e of built.elevators!) expect(e.leaves.map((l) => l.mesh.indices.length > 0), `${e.car} ${e.floor}`).toEqual([true, true]);
+    for (const e of built.elevators!) expect(e.cabin.leaves.map((l) => l.mesh.indices.length > 0), `${e.car} ${e.floor}`).toEqual([true, true]);
   });
 
   it("cuts stair openings out of slabs", () => {

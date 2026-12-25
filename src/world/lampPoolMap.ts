@@ -1,4 +1,5 @@
-import { MaterialPluginBase, RawTexture, Texture, type BaseTexture, type Scene, type StandardMaterial, type UniformBuffer } from "@babylonjs/core";
+import { RawTexture, Texture, type BaseTexture, type Scene, type StandardMaterial, type UniformBuffer } from "@babylonjs/core";
+import { LatePlugin, type PluginCode, type PluginUniforms } from "./latePlugin";
 import { CONFIG } from "../core/config";
 
 export interface LampPoolMap {
@@ -89,7 +90,7 @@ export function createLampPoolTexture(scene: Scene, map: LampPoolMap): RawTextur
 }
 
 /** Projects smooth streetlight ground pools onto terrain and paths by world position, and lifts characters in lamp pools or shadows, before fog. */
-export class LampPoolPlugin extends MaterialPluginBase {
+export class LampPoolPlugin extends LatePlugin {
   constructor(
     mat: StandardMaterial,
     private tex: RawTexture,
@@ -102,7 +103,7 @@ export class LampPoolPlugin extends MaterialPluginBase {
     this._enable(true);
   }
   getClassName(): string { return "LampPoolPlugin"; }
-  getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string } {
+  protected uniforms(): PluginUniforms {
     return {
       ubo: [
         { name: "lampPoolBounds", size: 4, type: "vec4" },
@@ -121,7 +122,7 @@ export class LampPoolPlugin extends MaterialPluginBase {
     ub.updateFloat4("lampPoolFeet", ...this.state.feet);
     ub.setTexture("lampPoolTex", this.tex);
   }
-  getCustomCode(shaderType: string): { [point: string]: string } | null {
+  protected code(shaderType: string): PluginCode {
     if (shaderType !== "fragment") return null;
     if (this.mode === "character") {
       const C = CONFIG.night.characters;
@@ -148,6 +149,7 @@ export class LampPoolPlugin extends MaterialPluginBase {
       CUSTOM_FRAGMENT_BEFORE_FOG: `
         float lpFeet = 1.0 - smoothstep(0.0, ${F.radius.toFixed(3)}, distance(vPositionW.xz, lampPoolFeet.xz));
         color.rgb *= 1.0 - lampPoolFeet.w * lpFeet * clamp(1.0 - abs(lampPoolFeet.y - vPositionW.y) / ${F.fadeHeight.toFixed(3)}, 0.0, 1.0);
+        #ifndef HYPER // LampLightPlugin lights the ground there, with a real angle and distance
         if (lampPoolColor.a > 0.001) {
           vec2 lpUv = (vPositionW.xz - lampPoolBounds.xy) * lampPoolBounds.zw;
           if (lpUv.x >= 0.0 && lpUv.x <= 1.0 && lpUv.y >= 0.0 && lpUv.y <= 1.0) {
@@ -155,7 +157,8 @@ export class LampPoolPlugin extends MaterialPluginBase {
             float lpUp = smoothstep(0.0, 0.35, max(normalW.y, 0.0));
             color.rgb += lampPoolColor.rgb * (lp * lpUp * lampPoolColor.a);
           }
-        }`,
+        }
+        #endif`,
     };
   }
 }
@@ -205,13 +208,13 @@ export function createLampLightTexture(scene: Scene, map: LampLightMap): RawText
 export const AFTER_LIGHTS = "aggShadow=aggShadow/numLights;";
 
 /** Lights walls, roofs and trees from the baked map of all streetlights. */
-export class LampLightPlugin extends MaterialPluginBase {
+export class LampLightPlugin extends LatePlugin {
   constructor(mat: StandardMaterial, private tex: RawTexture, private map: LampLightMap, private state: LampPoolState) {
     super(mat, "LampLight", 215, {});
     this._enable(true);
   }
   getClassName(): string { return "LampLightPlugin"; }
-  getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string } {
+  protected uniforms(): PluginUniforms {
     return {
       ubo: [{ name: "lampLightBounds", size: 4, type: "vec4" }, { name: "lampLightLevel", size: 4, type: "vec4" }],
       fragment: "uniform vec4 lampLightBounds; uniform vec4 lampLightLevel;",
@@ -225,7 +228,7 @@ export class LampLightPlugin extends MaterialPluginBase {
     ub.updateFloat4("lampLightLevel", this.map.minY, this.map.spanY, this.state.light, 0);
     ub.setTexture("lampLightTex", this.tex);
   }
-  getCustomCode(shaderType: string): { [point: string]: string } | null {
+  protected code(shaderType: string): PluginCode {
     if (shaderType !== "fragment") return null;
     const { range, intensity, color } = CONFIG.lamps.local;
     const R = range.toFixed(2);
@@ -244,6 +247,9 @@ export class LampLightPlugin extends MaterialPluginBase {
             float llFall = max(0.0, 1.0 - llDist / ${R});
             float llSpread = 0.5 * max(0.0, 1.0 - length(llDir)); // lamps on opposite sides light both faces
             float llFacing = (max(0.0, dot(normalW, vec3(llDir.x * llAcross, llUp, llDir.y * llAcross))) + llSpread * llAcross) / llDist;
+            #ifdef HYPER
+            hyLampDir = normalize(vec3(llDir.x * llAcross, llUp, llDir.y * llAcross)); // for the glint in hyperMaterial.ts
+            #endif
             diffuseBase += vec3(${color.map((c) => c.toFixed(3)).join(", ")}) * (${intensity.toFixed(3)} * lampLightLevel.z * llFall * llFacing);
           }
         }`,

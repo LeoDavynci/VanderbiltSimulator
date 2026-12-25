@@ -1,5 +1,6 @@
 import { worldJson } from "../core/worldJson";
 import { isPeabodyBridgeWay, repairPeabodyTerrainChunk } from "./peabodyBridgeLayout";
+import { normalOf } from "./proceduralNormals";
 import { grassTexture } from "./groundTextures";
 import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import { CHUNK_SIZE, TERRAIN_SPACING } from "../../shared/world";
@@ -9,6 +10,7 @@ import type { ChunkLayer } from "./chunkManager";
 import { chunkKey } from "./chunkStreamer";
 import { collisionTwin } from "./collisionTwin";
 import { gradeToPaths, type GradePath } from "./pathGrading";
+import { carveLake, type WaterArea } from "./lake";
 import { applyTerrainCuts, cutPaved } from "./terrainCuts";
 import { configuredHoles, cutHoles, type TerrainHole } from "./terrainHoles";
 import { CELLS, decodeChunk, lawnDirtNoise, lawnTint, TerrainHeights, VERTS } from "./terrainMath";
@@ -42,14 +44,19 @@ export async function loadTerrain(scene: Scene): Promise<Terrain | null> {
     console.warn("terrain missing, run npm run data:terrain", e); // missing data must never blank the screen
     return null;
   }
+  let ways: (GradePath & WaterArea)[] = [];
   try {
-    gradeToPaths(heights, await worldJson<GradePath[]>("paths.json"), { ...CONFIG.terrain.pathGrade, skip: isPeabodyBridgeWay });
+    ways = await worldJson<typeof ways>("paths.json");
+    gradeToPaths(heights, ways, { ...CONFIG.terrain.pathGrade, skip: isPeabodyBridgeWay });
   } catch (e) {
     console.warn("paths.json missing, terrain keeps its raw slopes", e);
   }
   applyTerrainCuts(heights); // after the path grading, so sunken courts and ramps win
+  carveLake(heights, ways);
   const mat = new StandardMaterial("terrainMat", scene);
-  mat.diffuseTexture = grassTexture(scene, CONFIG.terrain.color);
+  const grass = grassTexture(scene, CONFIG.terrain.color);
+  mat.diffuseTexture = grass;
+  mat.bumpTexture = normalOf(grass);
   mat.diffuseColor = Color3.White();
   mat.specularColor = Color3.Black();
   const meshes = new Map<string, Mesh>();

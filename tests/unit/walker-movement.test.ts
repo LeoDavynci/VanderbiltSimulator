@@ -20,8 +20,12 @@ function world() {
   const walker = new Walker(scene, input, { x: 0, y: 0.1, z: 0 });
   const key = (type: "keydown" | "keyup", code: string): void => { keyboard.dispatchEvent(Object.assign(new Event(type), { code, preventDefault: () => {} })); };
   const run = (sec: number, each?: () => void): void => { for (let i = 0; i < Math.round(sec / DT); i++) { scene.incrementRenderId(); walker.update(DT); each?.(); } };
+  const box = (x: number, y: number, z: number, width: number, height: number, depth: number): void => {
+    const b = MeshBuilder.CreateBox("wall", { width, height, depth }, scene);
+    b.position.set(x, y, z); b.material = ground.material; b.checkCollisions = true; b.computeWorldMatrix(true);
+  };
   run(0.5);
-  return { walker, key, run, end: () => { scene.dispose(); engine.dispose(); } };
+  return { walker, key, run, box, end: () => { scene.dispose(); engine.dispose(); } };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -87,6 +91,17 @@ describe("walker on foot", () => {
       expect(w.walker.motion.hs).toBeGreaterThan(S.sprint * 0.8);
     } finally { w.end(); }
   });
+  it("only crosses an indoor hurdle with a normal jump", () => {
+    const w = world();
+    try {
+      w.walker.setIndoors(true);
+      w.box(0, 0.47, 3, 5, 0.94, 0.3);
+      w.key("keydown", "KeyW"); w.key("keydown", "ShiftLeft"); w.run(1);
+      expect(w.walker.pose.z).toBeLessThan(3);
+      w.key("keydown", "Space"); w.run(1);
+      expect(w.walker.pose.z).toBeGreaterThan(3.5);
+    } finally { w.end(); }
+  });
   it("steps smoothly over a curb under stepHeight without getting stuck", () => {
     const w = world();
     try {
@@ -114,29 +129,40 @@ describe("walker on foot", () => {
       expect(w.walker.pose.y).toBeGreaterThan(0.5);
     } finally { w.end(); }
   });
+  it.each(["KeyW", "KeyS", "KeyA", "KeyD"])("gets out of a wall it is sunk into, holding %s", (code) => {
+    const w = world();
+    try {
+      w.box(0, 1.5, 3, 20, 3, 0.1); w.box(0, 1.5, -3, 20, 3, 0.1); w.box(3, 1.5, 0, 0.1, 3, 20); w.box(-3, 1.5, 0, 0.1, 3, 20);
+      const at = 2.95 - S.radius * 0.5; // half a body into the corner behind the way it walks
+      w.walker.placeAt(code === "KeyD" ? -at : at, 0.02, code === "KeyW" ? -at : at, 0);
+      const from = { ...w.walker.pose };
+      w.key("keydown", code); w.run(1);
+      expect(Math.hypot(w.walker.pose.x - from.x, w.walker.pose.z - from.z)).toBeGreaterThan(1);
+      expect(Math.max(Math.abs(w.walker.pose.x), Math.abs(w.walker.pose.z))).toBeLessThan(3);
+    } finally { w.end(); }
+  });
+  it("can drive off after getting into a car right beside a wall", () => {
+    const w = world();
+    try {
+      w.box(0, 1.5, 0.45, 40, 3, 0.1);
+      w.walker.placeAt(0, 0.02, 0, Math.PI / 2); // facing along the wall, closer to it than the car is wide
+      w.walker.mount(CONFIG.car);
+      w.key("keydown", "KeyW"); w.run(2);
+      expect(w.walker.pose.x).toBeGreaterThan(3);
+      expect(w.walker.pose.z).toBeLessThan(0.4 - CONFIG.car.radius * 0.95);
+    } finally { w.end(); }
+  });
 });
 
 describe("punch tracking", () => {
-  it("slaps once when O is held on a bike", () => {
-    const w = world();
-    try {
-      const hit = vi.fn();
-      w.walker.mount(CONFIG.bike);
-      w.walker.onMountedHit = hit;
-      w.key("keydown", "KeyO");
-      w.run(1.5);
-      expect(hit).toHaveBeenCalledTimes(1);
-    } finally { w.end(); }
-  });
-
-  it.each(["Mouse0", "KeyO"])("faces a crossing target at contact and hits once per %s press", (code) => {
+  it("faces a crossing target at contact and hits once per click", () => {
     const w = world();
     try {
       let crossing = false;
       w.walker.punchTarget = (x, y, z) => crossing ? { x: x + 0.8, y, z } : { x, y, z: z + 0.8 };
       const hit = vi.fn();
       w.walker.onPunch = hit;
-      w.key("keydown", code);
+      w.key("keydown", "Mouse0");
       w.run(0.17);
       expect(hit).not.toHaveBeenCalled();
       crossing = true;

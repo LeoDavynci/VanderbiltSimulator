@@ -9,9 +9,9 @@ import type { System } from "../core/game";
 import { buildCarBodyMesh, buildCarWheelMesh, type CarKind } from "../world/vehicleMeshes";
 import { buildFsaeMeshes } from "../world/fsaeMesh";
 import { buildFsaeDecals } from "../world/fsaeDecals";
-import type { Junction } from "../props/junctions";
+import type { Crossing } from "../props/junctions";
 import type { Circle } from "../props/colliders";
-import type { Road } from "../props/roadMath";
+import type { Road, Turns } from "../props/roadMath";
 import { type CarSpot, type Pt, type SimCar, TrafficSim } from "../sim/trafficSim";
 
 const T = CONFIG.traffic;
@@ -45,33 +45,57 @@ export class Traffic implements System {
   /** A stopped car leans on its horn. */
   /** Cruising speed multiplier, 1 on dry roads. */
   set speedMul(v: number) { this.sim.speedMul = v; }
-  onHonk: (x: number, z: number) => void = () => {};
+  onHonk: (x: number, y: number, z: number) => void = () => {};
   private clock = 0;
   private nextHonk = new Map<Car, number>(); // clock time each car may honk again
 
   constructor(
     scene: Scene, roads: readonly Road[], private heightAt: HeightAt, private player: () => Pt,
     private people: Visit, loaded: (x: number, z: number) => boolean = () => true,
-    junctions: readonly Junction[] = [], clock: () => number = () => 0,
-    count: number = T.count,
+    junctions: readonly Crossing[] = [], clock: () => number = () => 0,
+    count: number = T.count, turns: readonly Turns[] = [], shuttle = false,
   ) {
-    this.sim = new TrafficSim(roads, heightAt, loaded, junctions, clock, count);
+    this.sim = new TrafficSim(roads, heightAt, loaded, junctions, clock, count, turns, shuttle);
     for (const { x, z, yaw } of [...garageCars, ...townhouseCars]) this.sim.park(x, z, yaw);
     this.cars = this.sim.cars;
-    const mat = this.mat = vertexColorMaterial(scene, "car");
-    const bodies = new Map<string, Mesh>(), wheelSrc = new Map<CarKind, Mesh>();
-    this.cars.forEach((car, i) => {
-      const kind: CarKind = T.kinds[i % T.kinds.length]!, paint = (i * 3 + Math.floor(i / T.kinds.length)) % T.colors.length, key = kind + paint;
-      let body = bodies.get(key);
-      if (!body) bodies.set(key, (body = buildCarBodyMesh(scene, T.colors[paint]!, mat, kind)));
-      let wheel = wheelSrc.get(kind);
-      if (!wheel) wheelSrc.set(kind, (wheel = buildCarWheelMesh(scene, mat, T.models[kind].wheelR)));
-      this.addVis(car, body, wheel, null, { ...T.models[kind], colliderR: T.colliderR, colliderH: T.colliderH });
-    });
+    this.mat = vertexColorMaterial(scene, "car");
+    this.cars.forEach((car, i) => this.addBody(car, car.bus ? "shuttle" : T.kinds[i % T.kinds.length]!, (i * 3 + Math.floor(i / T.kinds.length)) % T.colors.length));
   }
 
   private mat: StandardMaterial;
   private fsae: Car | null = null;
+  private bodies = new Map<string, Mesh>();
+  private wheelSrc = new Map<CarKind, Mesh>();
+  private spawned = new Map<CarKind, Car>(); // one spare of each body an admin has asked for
+
+  private addBody(car: Car, kind: CarKind, paint: number): void {
+    const key = kind + paint, scene = this.mat.getScene();
+    let body = this.bodies.get(key);
+    if (!body) this.bodies.set(key, (body = buildCarBodyMesh(scene, kind === "shuttle" ? T.shuttle.color : T.colors[paint]!, this.mat, kind)));
+    let wheel = this.wheelSrc.get(kind);
+    if (!wheel) this.wheelSrc.set(kind, (wheel = buildCarWheelMesh(scene, this.mat, T.models[kind].wheelR)));
+    this.addVis(car, body, wheel, null, { ...T.models[kind], colliderR: T.colliderR, colliderH: T.colliderH });
+  }
+
+  /** Admin: put a parked car of this body at (x, z). Asking again moves the same one. False while someone is in it. */
+  spawn(kind: CarKind, x: number, z: number, yaw: number): boolean {
+    let car = this.spawned.get(kind);
+    if (!car) {
+      this.spawned.set(kind, (car = this.sim.park(x, z, yaw)));
+      this.addBody(car, kind, this.spawned.size % T.colors.length);
+    }
+    return this.moveParked(car, x, z, yaw);
+  }
+
+  /** Admin: fetch the FSAE car. False before it is built, or while someone is in it. */
+  bringFsae(x: number, z: number, yaw: number): boolean { return !!this.fsae && this.moveParked(this.fsae, x, z, yaw); }
+
+  private moveParked(car: Car, x: number, z: number, yaw: number): boolean {
+    if (car.driven) return false;
+    Object.assign(car, { x, z, yaw, y: this.heightAt(x, z) });
+    this.place(car);
+    return true;
+  }
 
   private addVis(car: Car, bodySrc: Mesh, wheelSrc: Mesh, decals: { body: Mesh; tire: Mesh } | null, layout: Layout): void {
     const scene = bodySrc.getScene(), root = new TransformNode("trafficCar", scene);
@@ -132,6 +156,10 @@ export class Traffic implements System {
 
   nearest(x: number, z: number, range: number, y?: number): Car | null { return this.sim.nearest(x, z, range, y); }
 
+  /** The shuttle pulled up at a stop or is leaving it: (x, z) is the ground outside its door. */
+  set onShuttle(f: (x: number, z: number, leaving: boolean) => void) {
+    this.sim.onStop = (c, leaving) => { const S = T.shuttle, s = Math.sin(c.yaw), k = Math.cos(c.yaw); f(c.x + k * S.doorSide + s * S.doorZ, c.z - s * S.doorSide + k * S.doorZ, leaving); };
+  }
   /** A driver was dragged out onto the road at (x, z). */
   get onEject(): TrafficSim["onEject"] { return this.sim.onEject; }
   set onEject(f: TrafficSim["onEject"]) { this.sim.onEject = f; }
@@ -179,7 +207,7 @@ export class Traffic implements System {
     for (const car of this.cars) {
       if (!car.active || car.driven || car.stopped < H.afterSec || this.clock < (this.nextHonk.get(car) ?? 0) || Math.hypot(car.x - me.x, car.z - me.z) > H.range) continue;
       this.nextHonk.set(car, this.clock + H.gapSec * (1 + Math.random()));
-      this.onHonk(car.x, car.z);
+      this.onHonk(car.x, car.y, car.z);
     }
   }
 

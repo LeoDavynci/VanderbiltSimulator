@@ -29,6 +29,9 @@ export class MyNpc implements System {
   private phase = 0; private time = 0; private speed = 0;
 
   /** buildings: every named building in the loaded map (called each time so it picks up data that arrives later). */
+  /** Moves the spot it is drawn at out of a wall its walk clips. Set from main. */
+  aside: (who: object, x: number, z: number, dt: number) => { x: number; z: number } = (_who, x, z) => ({ x, z });
+
   constructor(
     private scene: Scene, private heightAt: (x: number, z: number) => number, private player: () => { x: number; z: number }, private hour: () => number, private weekday: () => number,
     private graph: Graph, private buildings: () => readonly { name?: string; footprint: readonly Pt[] }[],
@@ -120,10 +123,10 @@ export class MyNpc implements System {
     this.last = at;
     this.time += dt;
     this.phase = advancePhase(this.phase, this.speed, dt, strideLen(this.speed));
-    const y = this.heightAt(at.x, at.z);
+    const spot = this.aside(this, at.x, at.z, dt), y = this.heightAt(spot.x, spot.z);
     av.apply(avatarPose({ mode: "walk", speed: this.speed, grounded: true, vy: 0, slide: false, ride: null, phase: this.phase, time: this.time, climbT: 0, stride: strideLen(this.speed), scale: av.restScale }), this.speed > 0.1 ? 0 : dt);
-    av.place(at.x, y, at.z, at.yaw);
+    av.place(spot.x, y, spot.z, at.yaw);
     av.setVisible(true);
-    if (this.tag) placeTag(this.scene, this.tag, at.x, y + CONFIG.student.height * av.restScale + K.tagLift, at.z);
+    if (this.tag) placeTag(this.scene, this.tag, spot.x, y + CONFIG.student.height * av.restScale + K.tagLift, spot.z);
   }
 }

@@ -1,3 +1,4 @@
+import { makeNormal } from "./proceduralNormals";
 import { uploadOnce } from "../core/gpuMemory";
 import { DynamicTexture, Scene, Texture } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
@@ -21,9 +22,11 @@ function make(scene: Scene, name: string, fill: (ctx: CanvasRenderingContext2D, 
   const size = G.texSize;
   const tex = new DynamicTexture(name, size, scene, true);
   fill(tex.getContext() as unknown as CanvasRenderingContext2D, size, rng(seed));
-  uploadOnce(tex);
   tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
   tex.anisotropicFilteringLevel = (scene.metadata as { maxAnisotropy?: number } | null)?.maxAnisotropy ?? 8;
+  const t = CONFIG.realism.textures;
+  makeNormal(tex, name === "grass" ? t.grassBumpLevel : t.pathBumpLevel, name === "brickWalk");
+  uploadOnce(tex);
   return tex;
 }
 
@@ -86,6 +89,20 @@ export function brickWalkTexture(scene: Scene, promenade = false): DynamicTextur
       wrapped(size, x * unit, y * unit, 2 * unit, (px, py) => {
         ctx.fillRect(px + 0.5, py + 0.5, unit * (diagonal === 0 ? 2 : 1) - 1, unit * (diagonal === 3 ? 2 : 1) - 1);
       });
+    }
+  }, p.seed);
+}
+
+/** Exposed pebble concrete: rounded stones in brown, tan and cream packed over a darker bed. */
+export function aggregateTexture(scene: Scene): DynamicTexture {
+  const p = G.aggregateWalk;
+  return make(scene, "aggregateWalk", (ctx, size, random) => {
+    ctx.fillStyle = p.bed;
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < p.stones; i++) {
+      const x = random() * size, y = random() * size, r = (p.stone[0] + random() * (p.stone[1] - p.stone[0])) * size / p.tile, squash = 0.6 + random() * 0.4, turn = random() * Math.PI;
+      ctx.fillStyle = p.colors[Math.floor(random() * p.colors.length)]!;
+      wrapped(size, x, y, r, (px, py) => { ctx.beginPath(); ctx.ellipse(px, py, r, r * squash, turn, 0, Math.PI * 2); ctx.fill(); });
     }
   }, p.seed);
 }

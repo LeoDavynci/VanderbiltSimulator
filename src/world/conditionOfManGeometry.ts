@@ -1,34 +1,34 @@
-// Pure geometry for the bronze "Condition of Man" (1998) and its wedge bed between Calhoun, Garland and Benson. No Babylon imports.
+// Pure geometry for the bronze "Condition of Man" (1998) and its wedge of lawn between Calhoun, Garland and Benson. No Babylon imports.
 // Sculpture frame: origin on the disc top under the post, meters, +y up, +z toward the east viewer, +x to that viewer's left (south).
 import { CONFIG } from "../core/config";
 import { icosphere, rng } from "./boulderGeometry";
 import { emptyMesh, tri, vert, type MeshData, type Pt, type V } from "./buildingGeometry";
 
-type Rgb = readonly [number, number, number];
+export type Rgb = readonly [number, number, number];
 type HeightAt = (x: number, z: number) => number;
 export type Paint = (p: V, n: V, i: number, j: number) => Rgb;
 const K = CONFIG.conditionOfMan;
 
-const add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+export const add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+export const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: V, b: V): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const unit = (a: V): V => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
-const mixV = (a: V, b: V, t: number): V => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-const blend = (a: Rgb, b: Rgb, t: number): Rgb => { const k = Math.min(1, Math.max(0, t)); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; };
-const scale = (c: Rgb, k: number): Rgb => [Math.min(1, c[0] * k), Math.min(1, c[1] * k), Math.min(1, c[2] * k)];
-const smooth = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const unit = (a: V): V => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+export const mixV = (a: V, b: V, t: number): V => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+export const blend = (a: Rgb, b: Rgb, t: number): Rgb => { const k = Math.min(1, Math.max(0, t)); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; };
+export const scale = (c: Rgb, k: number): Rgb => [Math.min(1, c[0] * k), Math.min(1, c[1] * k), Math.min(1, c[2] * k)];
+export const smooth = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const spline = (a: number, b: number, c: number, d: number, t: number): number =>
   0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 
 /** Cheap smooth noise in -1..1 for patina and casting unevenness. */
-function wander([x, y, z]: V, f: number): number {
+export function wander([x, y, z]: V, f: number): number {
   return (Math.sin(f * (x + 1.7 * y) + 1.3 * Math.sin(f * 1.31 * z)) + Math.sin(f * 1.73 * (y - 0.6 * z) + 1.7 * Math.sin(f * 0.83 * x + 2)) + Math.sin(f * 2.9 * (z + 0.8 * x - 0.5 * y))) / 3;
 }
 
 /** Skins rings of equal length with shared, averaged normals. A loop joins the last ring back to the first, turned by `shift` points. */
-function skin(m: MeshData, rings: V[][], paint: Paint, loopShift?: number): void {
+export function skin(m: MeshData, rings: V[][], paint: Paint, loopShift?: number): void {
   const n = rings.length, k = rings[0]!.length;
   const normals = rings.map((r) => r.map((): V => [0, 0, 0]));
   const quads: [number, number][][] = [];
@@ -57,7 +57,7 @@ function skin(m: MeshData, rings: V[][], paint: Paint, loopShift?: number): void
 }
 
 /** Flat face, split into a fan, facing along n. */
-function flat(m: MeshData, ring: readonly V[], n: V, rgb: Rgb): void {
+export function flat(m: MeshData, ring: readonly V[], n: V, rgb: Rgb): void {
   const ids = ring.map((p) => vert(m, p, n, [0, 0], [...rgb, 1]));
   for (let i = 1; i < ids.length - 1; i++) tri(m, ids[0]!, ids[i]!, ids[i + 1]!, n);
 }
@@ -131,10 +131,10 @@ export function addBand(m: MeshData): void {
   skin(m, rings, bandPaint(at), B.around / 2);
 }
 
-type Joint = readonly [number, number, number, number]; // x, y, z, radius
+export type Joint = readonly [number, number, number, number]; // x, y, z, radius
 
 /** A tapered limb through its joints: round sections on a spline, with closed round ends. */
-function addLimb(m: MeshData, joints: readonly Joint[], paint: Paint, sides: number, steps = 4): void {
+export function addLimb(m: MeshData, joints: readonly Joint[], paint: Paint, sides: number, steps = 4): void {
   const path: Joint[] = [];
   const g = (i: number): Joint => joints[Math.min(joints.length - 1, Math.max(0, i))]!;
   for (let i = 0; i < joints.length - 1; i++) for (let s = 0; s < steps; s++) path.push([0, 1, 2, 3].map((q) => spline(g(i - 1)[q]!, g(i)[q]!, g(i + 1)[q]!, g(i + 2)[q]!, s / steps)) as unknown as Joint);
@@ -159,7 +159,7 @@ function addTube(m: MeshData, path: readonly Joint[], paint: Paint, sides: numbe
 }
 
 /** An ellipsoid with half axes a, b and c (vectors at right angles). */
-function addOval(m: MeshData, at: V, a: V, b: V, c: V, paint: Paint, sides = 10, rows = 7): void {
+export function addOval(m: MeshData, at: V, a: V, b: V, c: V, paint: Paint, sides = 10, rows = 7): void {
   const rings = Array.from({ length: rows }, (_, i) => {
     const t = lerp(-1, 1, i / (rows - 1)) * (Math.PI / 2) * 0.998;
     return Array.from({ length: sides }, (_, j) => { const q = (j / sides) * Math.PI * 2; return add(add(add(at, b, Math.sin(t)), a, Math.cos(t) * Math.cos(q)), c, Math.cos(t) * Math.sin(q)); });
@@ -291,17 +291,6 @@ export function edgeDistance(x: number, z: number, ring: readonly Pt[]): number 
   return best;
 }
 
-/** Jittered points on a square grid, inside the ring and at least `inset` from its edge. */
-export function scatter(ring: readonly Pt[], step: number, inset: number, seed: number, jitter = 0.7): { x: number; z: number; r: number }[] {
-  const rand = rng(seed), out: { x: number; z: number; r: number }[] = [];
-  const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
-  for (let x = Math.min(...xs); x < Math.max(...xs); x += step) for (let z = Math.min(...zs); z < Math.max(...zs); z += step) {
-    const px = x + step * (0.5 + (rand() - 0.5) * jitter), pz = z + step * (0.5 + (rand() - 0.5) * jitter), r = rand();
-    if (inRing(px, pz, ring) && edgeDistance(px, pz, ring) >= inset) out.push({ x: px, z: pz, r });
-  }
-  return out;
-}
-
 export interface Cobble { x: number; z: number; r: number }
 
 /** Dart-thrown river cobbles, big ones first, packed toward the tip of the bed and clear of the plaque stone. */
@@ -311,7 +300,7 @@ export function packCobbles(ring: readonly Pt[], tip: Pt, stone: Pt): Cobble[] {
     const size = lerp(C.size[1], C.size[0], Math.min(1, (i / C.tries) * 1.6)) / 2, a = rand() * Math.PI * 2, d = C.reach * Math.sqrt(rand());
     const x = tip[0] + Math.cos(a) * d, z = tip[1] + Math.sin(a) * d;
     if (!inRing(x, z, ring) || edgeDistance(x, z, ring) < size * 0.55 || Math.hypot(x - stone[0], z - stone[1]) < K.plaque.stone[0] * 0.6 + size * 0.7) continue;
-    if (d > C.solid && rand() < (d - C.solid) / (C.reach - C.solid)) continue; // the pack thins out into the leaves
+    if (d > C.solid && rand() < (d - C.solid) / (C.reach - C.solid)) continue; // the pack thins out into the lawn
     if (out.some((o) => Math.hypot(o.x - x, o.z - z) < (o.r + size) * C.pack)) continue;
     out.push({ x, z, r: size });
   }
@@ -332,41 +321,9 @@ export function addCobble(m: MeshData, x: number, y: number, z: number, r: numbe
   }
 }
 
-/** Fallen leaves: small folded, tilted plates in tans and rusts. */
-export function addLeaf(m: MeshData, x: number, y: number, z: number, r: number, seed: number): void {
-  const L = K.leaves, rand = rng(seed), yaw = rand() * Math.PI * 2, rgb = scale(L.colors[Math.floor(rand() * L.colors.length)]!, 0.8 + rand() * 0.35);
-  const s = Math.sin(yaw), c = Math.cos(yaw), at = (u: number, h: number, w: number): V => [x + u * c + w * s, y + h, z - u * s + w * c];
-  const tilt = (rand() - 0.5) * r * 0.8, curl = r * (0.15 + rand() * 0.45), w = r * (0.55 + rand() * 0.3);
-  const stem = at(-r, 0.01 + Math.max(0, tilt), 0), tip = at(r, 0.01 + Math.max(0, -tilt), 0), left = at(r * 0.1, 0.012 + curl, w), right = at(-r * 0.05, 0.012 + curl * rand(), -w);
-  facet(m, stem, tip, left, [x, y - 9, z], rgb); facet(m, stem, tip, right, [x, y - 9, z], scale(rgb, 0.88));
-}
-
-/** A clump of arching strap leaves. Each blade is a single-sided strip in two bends; the material draws both sides. */
-export function addClump(m: MeshData, x: number, y: number, z: number, height: number, blades: number, width: number, colors: readonly Rgb[], seed: number): void {
-  const rand = rng(seed);
-  for (let i = 0; i < blades; i++) {
-    const a = rand() * Math.PI * 2, reach = height * (0.35 + rand() * 0.95), h = height * (0.6 + rand() * 0.4), d: V = [Math.cos(a), 0, Math.sin(a)], side: V = [-d[2] * width / 2, 0, d[0] * width / 2];
-    const root: V = [x + d[0] * height * 0.18 * rand(), y - 0.01, z + d[2] * height * 0.18 * rand()], mid = add(add(root, d, reach * 0.45), [0, h, 0], 0.92), tip = add(add(root, d, reach), [0, h * (0.55 + rand() * 0.35), 0]);
-    const n = unit([d[0] * 0.35, 1, d[2] * 0.35]), rgb = scale(colors[Math.floor(rand() * colors.length)]!, 0.82 + rand() * 0.36), foot = [...scale(rgb, 0.45), 1], full = [...rgb, 1], light = [...scale(rgb, 1.18), 1];
-    const p = [vert(m, add(root, side), n, [0, 0], foot), vert(m, sub(root, side), n, [0, 0], foot), vert(m, add(mid, side), n, [0, 0], full), vert(m, sub(mid, side), n, [0, 0], full), vert(m, tip, n, [0, 0], light)];
-    m.indices.push(p[0]!, p[1]!, p[2]!, p[1]!, p[3]!, p[2]!, p[2]!, p[3]!, p[4]!);
-  }
-}
-
-/** Ground cover, leaves and stones for the wedge bed, in the coordinates of `ring` (x east, z north). */
-export function addBed(stone: MeshData, plants: MeshData, ring: readonly Pt[], tip: Pt, slab: Pt, statue: Pt, groundAt: HeightAt): Cobble[] {
-  const cobbles = packCobbles(ring, tip, slab), lift = K.bed.lift, C = K.clumps, L = K.leaves;
-  cobbles.forEach((c, i) => addCobble(stone, c.x, groundAt(c.x, c.z) + lift, c.z, c.r, K.cobbles.seed + 31 * i));
-  scatter(ring, L.step, 0.02, L.seed, 1).forEach((p, i) => addLeaf(stone, p.x, groundAt(p.x, p.z) + lift, p.z, lerp(L.size[0], L.size[1], p.r), L.seed + 17 * i));
-  scatter(ring, C.step, 0.16, C.seed).forEach((p, i) => {
-    if (p.r > C.keep || Math.hypot(p.x - statue[0], p.z - statue[1]) < K.drum.radius + 0.1 || Math.hypot(p.x - tip[0], p.z - tip[1]) < K.cobbles.solid) return;
-    addClump(plants, p.x, groundAt(p.x, p.z) + lift, p.z, lerp(C.height[0], C.height[1], (p.r * 7) % 1), C.blades, C.width, C.colors, C.seed + 13 * i);
-  });
+/** The cobble apron at the tip of the bed, in the coordinates of `ring` (x east, z north). The rest of the bed is the campus lawn. */
+export function addApron(stone: MeshData, ring: readonly Pt[], tip: Pt, slab: Pt, groundAt: HeightAt): Cobble[] {
+  const cobbles = packCobbles(ring, tip, slab);
+  cobbles.forEach((c, i) => addCobble(stone, c.x, groundAt(c.x, c.z), c.z, c.r, K.cobbles.seed + 31 * i));
   return cobbles;
-}
-
-/** Dense liriope for the neighbouring islands. */
-export function addGroundcover(plants: MeshData, ring: readonly Pt[], seed: number, groundAt: HeightAt): void {
-  const G = K.liriope;
-  scatter(ring, G.step, 0.12, seed).forEach((p, i) => addClump(plants, p.x, groundAt(p.x, p.z) + K.bed.lift, p.z, lerp(G.height[0], G.height[1], p.r), G.blades, G.width, G.colors, seed + 13 * i));
 }

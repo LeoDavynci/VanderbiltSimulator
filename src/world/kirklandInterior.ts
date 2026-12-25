@@ -74,11 +74,11 @@ export function buildKirklandInterior(): InteriorBuild {
     K.elevator.yPx.forEach((yPx, car) => {
       const u = kirklandU(yPx);
       const width = (K.elevator.halfPx * 2) / K.pxPerM;
-      const leaves = addElevator({ ...m, walk }, liftGrid, -doorW, u, y, width);
+      const cabin = addElevator(m, liftGrid, -doorW, u, y, width);
       const [x, z] = gridPoint(K.grid, u, doorW + 0.1);
       const [nx, nz] = gridPoint(K.grid, 0, 1);
       elevators.push({
-        building: K.buildingId, name: `Elevator (floor ${i + 1})`, car: `K${car + 1}`, floor: String(i + 1), leaves, yaw: (liftGrid * Math.PI) / 180,
+        building: K.buildingId, name: `Elevator (floor ${i + 1})`, car: `K${car + 1}`, floor: String(i + 1), cabin, yaw: (liftGrid * Math.PI) / 180,
         x, y: K.elevation + y, z, nx, nz, width, height: K.doorHeight,
         arrive: { x: x + nx, y: K.elevation + y, z: z + nz, yaw: Math.atan2(nx, nz) },
       });

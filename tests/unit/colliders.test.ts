@@ -42,4 +42,12 @@ describe("Colliders", () => {
     back();
     expect(c.clear(0, 0, 0.35, 0)).toBe(false);
   });
+  it("stops a player nobody can push with things that are always solid, and lets people through", () => {
+    const c = new Colliders();
+    c.addDynamic((visit) => visit({ x: 0, z: 0, r: 0.3, y0: 0, h: 1.8 }));
+    c.addDynamic((visit) => visit({ x: 10, z: 0, r: 0.3, y0: 0, h: 2.3 }), true);
+    expect(c.resolve(0.2, 0, 0.3, 0, false)).toEqual({ x: 0.2, z: 0 });
+    expect(c.resolve(0.2, 0, 0.3, 0).x).toBeCloseTo(0.6);
+    expect(c.resolve(10.2, 0, 0.3, 0, false).x).toBeCloseTo(10.6);
+  });
 });

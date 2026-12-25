@@ -36,8 +36,8 @@ function arc(a: P3, b: P3, lift: number, swing: number, points: number, kink = 0
   });
 }
 
-/** Pure: the trunk, limbs, branches and twigs of one tree form, and the crown lobes moved over the trunk's leaning top. */
-export function treeWood(trunkH: number, rawLobes: readonly Lobe[], seed: number, bare: boolean): TreeWood {
+/** Pure: the trunk, limbs, branches and twigs of one tree form, and the crown lobes moved over the trunk's leaning top. ceiling: no branch grows above it. */
+export function treeWood(trunkH: number, rawLobes: readonly Lobe[], seed: number, bare: boolean, ceiling = Infinity): TreeWood {
   const W = CONFIG.trees.wood, T = CONFIG.trees.trunk, h = (k: number) => hash(seed * 7.31 + k);
   // Trunk: starts under the ground so slopes and tilt never lift its foot, flares into a root foot, then leans toward one side and bows toward another.
   const lean = lerp(W.lean[0], W.lean[1], h(1)), la = h(2) * Math.PI * 2, ba = la + (h(3) - 0.5) * 3, bow = W.bow * (0.5 + h(4));
@@ -77,15 +77,86 @@ export function treeWood(trunkH: number, rawLobes: readonly Lobe[], seed: number
       const side = (j % 2 ? 1 : -1) * lerp(0.5, 1.1, h(100 + i * 7 + j));
       const dir = Math.atan2(end[2] - start[2], end[0] - start[0]) + side, bl = len * lerp(0.3, 0.5, h(110 + i * 7 + j));
       const bi = grow(li, lerp(0.35, 0.85, (j + h(90 + i * 7 + j)) / nb), (s) => {
-        const be: P3 = [s[0] + Math.cos(dir) * bl * 0.8, s[1] + bl * lerp(0.15, 0.6, h(120 + i * 7 + j)), s[2] + Math.sin(dir) * bl * 0.8];
+        const be: P3 = [s[0] + Math.cos(dir) * bl * 0.8, Math.min(ceiling, s[1] + bl * lerp(0.15, 0.6, h(120 + i * 7 + j))), s[2] + Math.sin(dir) * bl * 0.8];
         return arc(s, be, bl * 0.12, 0, 3, W.kink, seed * 5.3 + i * 17 + j);
       }, d0 * 0.45, d0 * 0.14, 2);
       const twigs = bare ? W.twigs : W.leafyTwigs;
       for (let m = 0; m < twigs; m++) {
         const key = i * 11 + j * 3 + m, ta = dir + (m % 2 ? 0.7 : -0.7) + (h(140 + key) - 0.5), tl = bl * lerp(0.35, 0.6, h(150 + key));
-        grow(bi, lerp(0.45, 0.95, (m + h(130 + key)) / twigs), (s) => [s, [s[0] + Math.cos(ta) * tl * 0.8, s[1] + tl * 0.55, s[2] + Math.sin(ta) * tl * 0.8]], d0 * 0.18, d0 * 0.05, 3);
+        grow(bi, lerp(0.45, 0.95, (m + h(130 + key)) / twigs), (s) => [s, [s[0] + Math.cos(ta) * tl * 0.8, Math.min(ceiling, s[1] + tl * 0.55), s[2] + Math.sin(ta) * tl * 0.8]], d0 * 0.18, d0 * 0.05, 3);
       }
     }
   }
   return { boughs, top, lobes };
+}
+
+/**
+ * A drawn trunk standing in the world: m is its instance matrix, path its axis and rings its bark corners in unit-tree space.
+ * reach is the bark's distance from the axis at the ground and height where the limbs fork, in meters. leafy: the crown hides the fork.
+ */
+export interface Trunk { m: Float32Array; path: readonly P3[]; rings: readonly P3[][]; reach: number; height: number; leafy: boolean; yaw0: number; hand: 1 | -1 }
+type Out3 = { x: number; y: number; z: number };
+
+const unit = ([x, y, z]: P3): P3 => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
+const sub = (a: P3, b: P3): P3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a: P3, b: P3): P3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+/** Pure: the corners of each ring of a tube, placed as Babylon's CreateTube (Path3D frames) places them. */
+export function trunkRings(path: readonly P3[], d: readonly number[], sides: number): P3[][] {
+  let binormal: P3 = [0, 0, 0];
+  return path.map((p, i) => {
+    const t = unit(sub(path[i + 1] ?? p, path[i - 1] ?? p));
+    const n = unit(i > 0 ? cross(binormal, t) : cross(t, Math.abs(Math.abs(t[1]) - 1) > 0.001 ? [0, -1, 0] : [1, 0, 0]));
+    binormal = unit(cross(t, n));
+    return Array.from({ length: sides }, (_, k): P3 => {
+      const a = (k / sides) * Math.PI * 2, c = (Math.cos(a) * d[i]!) / 2, s = (Math.sin(a) * d[i]!) / 2;
+      return [p[0] + n[0] * c + binormal[0] * s, p[1] + n[1] * c + binormal[1] * s, p[2] + n[2] * c + binormal[2] * s];
+    });
+  });
+}
+
+const toWorld = (m: Float32Array, x: number, y: number, z: number, out: Out3): void => {
+  out.x = x * m[0]! + y * m[4]! + z * m[8]! + m[12]!; out.y = x * m[1]! + y * m[5]! + z * m[9]! + m[13]!; out.z = x * m[2]! + y * m[6]! + z * m[10]! + m[14]!;
+};
+
+const rise = (m: Float32Array, p: P3): number => p[0] * m[1]! + p[1] * m[5]! + p[2] * m[9]!; // world height of a unit-tree point over the instance's origin
+const toward = (a: P3, b: P3, c: P3, d: P3, g: number, f: number, e: 0 | 1 | 2): number => // on the face a b (below) c d (above), g across and f up: two flat triangles, cut from b to c
+  f + g <= 1 ? a[e] + g * (b[e] - a[e]) + f * (c[e] - a[e]) : d[e] + (1 - g) * (c[e] - d[e]) + (1 - f) * (b[e] - d[e]);
+
+/** The point on the bark h meters above the trunk's base and around turns (0 to 1) about it. axis gets the middle of the trunk at that height. */
+export function barkPoint(t: Trunk, h: number, around: number, out: Out3, axis?: Out3): void {
+  const { m, path, rings } = t, last = path.length - 2, n = rings[0]!.length;
+  const k = (around - Math.floor(around)) * n, j = Math.floor(k) % n, g = k - Math.floor(k), j1 = (j + 1) % n;
+  // The rings lean with the trunk, so one ring is much higher on one side: look for the height on this side only.
+  const up = (i: number): number => lerp(rise(m, rings[i]![j]!), rise(m, rings[i]![j1]!), g);
+  let i = 0;
+  while (i < last && up(i + 1) < h) i++;
+  const a = rings[i]![j]!, b = rings[i]![j1]!, c = rings[i + 1]![j]!, d = rings[i + 1]![j1]!;
+  const y0 = up(i), y1 = up(i + 1), cut = lerp(rise(m, c), rise(m, b), g); // heights on the lower ring, the upper ring and the cut between the triangles
+  const f = Math.min(1, Math.max(0, h < cut ? ((h - y0) / (cut - y0 || 1)) * (1 - g) : 1 - g + ((h - cut) / (y1 - cut || 1)) * g));
+  toWorld(m, toward(a, b, c, d, g, f, 0), toward(a, b, c, d, g, f, 1), toward(a, b, c, d, g, f, 2), out);
+  if (!axis) return;
+  let q = 0;
+  while (q < last && rise(m, path[q + 1]!) < h) q++;
+  const p = path[q]!, r = path[q + 1]!, w = Math.min(1, Math.max(0, (h - rise(m, p)) / (rise(m, r) - rise(m, p))));
+  toWorld(m, lerp(p[0], r[0], w), lerp(p[1], r[1], w), lerp(p[2], r[2], w), axis);
+}
+
+/** How far around the trunk (turns) the bark faces the world direction (dx, dz). */
+export const barkSide = (t: Trunk, dx: number, dz: number): number => {
+  const turns = (t.hand * (Math.atan2(dx, dz) - t.yaw0)) / (Math.PI * 2);
+  return turns - Math.floor(turns);
+};
+
+export function makeTrunk(m: Float32Array, path: readonly P3[], rings: readonly P3[][], leafy: boolean): Trunk {
+  const t: Trunk = { m, path, rings, reach: 0, height: path[path.length - 1]![1] * m[5]!, leafy, yaw0: 0, hand: 1 };
+  const yaw = (corner: number): number => {
+    const p = { x: 0, y: 0, z: 0 }, c = { x: 0, y: 0, z: 0 };
+    barkPoint(t, 0, corner / rings[0]!.length, p, c);
+    t.reach = Math.hypot(p.x - c.x, p.z - c.z);
+    return Math.atan2(p.x - c.x, p.z - c.z);
+  };
+  t.yaw0 = yaw(0);
+  t.hand = Math.sin(yaw(1) - t.yaw0) > 0 ? 1 : -1;
+  return t;
 }

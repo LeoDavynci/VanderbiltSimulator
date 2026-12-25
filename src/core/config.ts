@@ -1,7 +1,12 @@
 // All tunable numbers live here. Units: meters, seconds. Start values, tune by playtesting.
+import { commonsCuts } from "../../shared/commonsCuts";
 import { COURT_BENCHES } from "../../shared/warrenCourtFit";
 import { courtCut } from "../../shared/offcampus/mcsCourt";
 import { SUPABASE } from "../../shared/supabase";
+type Rgb3 = readonly [number, number, number];
+export interface TreeKind { genera: readonly string[]; shape: number; leaf?: string; green: Rgb3; autumn: readonly Rgb3[]; bark: Rgb3 }
+export interface LeafStyle { half: readonly (readonly [number, number])[]; leafLength: readonly [number, number]; leafWidthRatio: readonly [number, number]; leafTwist?: number; leavesPerSpoke?: number; coreLeaves?: number; rimLeaves?: number }
+
 export const CONFIG = {
   swim: { pace: 1.15, sprint: 2.15, drag: 7, strokeHz: 1.18, eye: .29 },
   flight: { doubleTapMs: 275, speed: 65, verticalSpeed: 20 }, // double tap Space to toggle, m/s
@@ -10,9 +15,16 @@ export const CONFIG = {
   // the campus, so 60 keeps the cost of the old one move a frame; the car does its tire math in 4 substeps of its own.
   // A body moved from outside by more than snapDist meters (doors, rescue) is placed there at once instead of blended.
   physics: { hz: 60, maxSteps: 4, snapDist: 0.5 },
-  student: { walk: 1.4, run: 5.5, sprint: 8.25, jumpHeight: 1.25, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20 },
+  // Getting out of walls (src/player/freeSpot.ts). A blocked push that lost more than lostM is checked for sinking in: more than slop (a share
+  // of the body) is pushed back out to gap, in at most pushes tries,
+  // against the triangles gathered padM past the body. The K key and teleports look for a floor (floorUp: 1 is level) where the
+  // body fits at one of lifts above it, not under a terrace (overheadM, sheetM), and from which it can walk roamM away on a gridM grid,
+  // hopping down at most dropM. Rings of ringM out to nearM, then farRingM out to maxM. K always moves at least moveM. cellM: triangle grid.
+  unstick: { cellM: 1, slop: 0.002, gap: 0.004, pushes: 8, lostM: 0.002, padM: 0.5, floorUp: 0.75, lifts: [0.03, 0.12, 0.3] as const, overheadM: 0.5, sheetM: 0.05,
+    gridM: 0.5, roamM: 5, dropM: 0.6, ringM: 1, nearM: 10, farRingM: 4, maxM: 80, maxAngles: 24, moveM: 1.5, solidsM: 9 },
+  student: { walk: 1.4, run: 5.5, sprint: 7, jumpHeight: 1.25, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20 },
   // On the ground (src/player/locomotion.ts), m/s^2: speeding up, stopping (or easing off a sprint) and turning around.
-  // WASD walks at student.walk and holding Shift runs at student.sprint. student.run is a jog pace where the running view starts to widen.
+  // WASD walks at student.walk and holding Shift runs at student.sprint. Every ride is faster than a sprint on pavement. student.run is a jog pace where the running view starts to widen.
   locomotion: { groundAccel: 55, groundDecel: 70, turnAccel: 110 },
   // Jump shape (src/player/jumpPhysics.ts). student.jumpHeight is a held jump before the apex float adds a little (about 1.3 m in
   // all). Releasing Space while rising (after cutMinSec) multiplies the climb by cutMul, for a tap of about 0.6 m. Gravity is
@@ -28,12 +40,12 @@ export const CONFIG = {
   // count: how many are online while nobody real is; each real player takes the place of one. 0 turns them off.
   // airMs: a player off the ground longer than this is flying or swinging, out of reach.
   // Once a second (aheadMs) the relay works out where they will be for the next second, in physics steps of 1/hz, and sends a pose every sampleMs.
-  bot: { count: 10, airMs: 800, aheadMs: 1000, sampleMs: 100, hz: 30, trappedSec: 4, campusM: 600, spawnTries: 6, wedgedM: 40, maxVisitors: 2, goalM: [8, 55] as const, arriveM: 1.5, leashM: 120, seekOdds: 0.33, seekM: 60, legM: 130, pathNodes: 500, turnStiff: 100, turnDamp: 18, turnMax: 9, cruiseTurn: 3.5, leadSec: 0.6, leadM: 3, goalTries: 4, feelSecs: 0.2, feelM: 8, aimDeg: 110, walkOdds: 0.05,
+  bot: { count: 10, airMs: 800, aheadMs: 1000, sampleMs: 100, hz: 30, trappedSec: 4, campusM: 600, spawnTries: 6, wedgedM: 40, maxVisitors: 2, goalM: [8, 55] as const, arriveM: 1.5, leashM: 120, seekOdds: 0.1, seekM: 60, legM: 130, pathNodes: 500, turnStiff: 100, turnDamp: 18, turnMax: 9, cruiseTurn: 3.5, leadSec: 0.6, leadM: 3, goalTries: 4, feelSecs: 0.2, feelM: 8, aimDeg: 110, walkOdds: 0.05,
     standOdds: 0.7, pressOnOdds: 0.6, standSec: [5, 45] as const, lookOdds: 0.3, lookSec: [0.6, 3] as const, flickSec: [0.25, 0.9] as const, shuffleOdds: 0.35, jumpEvery: [2, 8] as const, jumpHoldSec: [0.04, 0.4] as const, hopOdds: 0.3,
     sideOdds: 0.35, sideSec: [0.3, 1.1] as const, slideEvery: [3, 10] as const, rideMinM: 22, rideOdds: 0.55, dismountM: 4, parkOdds: 0.4, offerM: 12, offerOdds: 0.5, offerSec: [5, 12] as const,
     tagOdds: 0.65, tagAnswerSec: 2, tagFearM: 16, tagEdgeM: 10, tagRestEvery: [1.5, 5] as const, tagRestSec: 0.6,
-    noticeM: 18, reactSec: [0.25, 0.8] as const, visitOdds: 0.6, ignoreSec: [8, 25] as const, greetM: 2.5, greetSec: [1.5, 4] as const, emoteOdds: 0.5,
-    pickFightSec: [15, 40] as const, huntM: 45, chaseSec: 12, hostileOdds: 0.5, strikeM: 1.6, fightSec: [3, 9] as const, swingSec: [0.45, 1.3] as const,
+    noticeM: 18, reactSec: [0.25, 0.8] as const, visitOdds: 0.6, visitSec: 10, ignoreSec: [8, 25] as const, greetM: 2.5, greetSec: [1.5, 4] as const, emoteOdds: 0.5,
+    pickFightSec: [15, 40] as const, huntM: 45, chaseSec: 10, hostileOdds: 0.5, strikeM: 1.6, fightSec: [3, 9] as const, swingSec: [0.45, 1.3] as const,
     revengeOdds: 0.7, fleeSec: [2, 5] as const, stuckSec: 0.35, giveUpSec: 1.3,
     waypointM: 2.5, crumbM: 3, hopSpeed: 5, stuckSpeed: 0.8, unstickSec: 0.7, mateM: 14, mateOdds: 0.5, stareOdds: 0.45,
     // They come and go. Every blockSec a place in the lobby is held by one player until somewhere in cutSec and then by another, each turning up
@@ -55,14 +67,11 @@ export const CONFIG = {
     slideSec: 0.9, slideBoost: 4.5, slideMinSpeed: 4, slideFlatDecel: 7.5, slideSlopeAccel: 28, slideMaxSpeed: 18, slideStopSpeed: 2.2, slideSteerRate: 2.0, slideCooldownSec: 0.9, slideDownhillMinSin: 0.06 },
   warrenCourtyard: {
     brick: { size: 512, width: 4.8, height: 3.2, columns: 22, courses: 48, joint: 0.009, seed: 5722, relief: 0.29 },
-    lounge: [[1.05,0.745,0.095],[1.16,0.872,0.129],[1.13,0.834,0.12],[1.081,0.774,0.106]],
-    soffit: [0.685,0.361,0.103,1], bulb: [1.54,1.41,0.92,1], exit: [1.8,0.027,0.009,1],
+    soffit: [0.685,0.361,0.103,1], bulb: [1.3,1.28,1.2,1], exit: [1.8,0.027,0.009,1],
     galleryGlass: [0.225,0.257,0.249,0.207],
     trim: {
       light: [0.805,0.778,0.72,1], face: [0.698,0.675,0.641,1], shade: [0.513,0.477,0.426,1],
       dark: [0.116,0.085,0.079,1], bronze: [0.223,0.135,0.106,1], iron: [0.14,0.157,0.165,1],
-      glass: [[0.29,0.367,0.402,1],[0.243,0.277,0.285,1],[0.405,0.46,0.47,1],[0.37,0.422,0.463,1]],
-      lit: [[1,0.825,0.52,1],[0.88,0.735,0.58,1],[0.97,0.725,0.399,1]],
     },
     garden: {
       seed: 5722, lift: 0.013, tufts: 4.8, height: 0.164, leaves: 41,
@@ -73,8 +82,7 @@ export const CONFIG = {
       paleBark: [0.58,0.51,0.43,1], bark: [0.35,0.275,0.211,1],
     },
     frameFill: [0.63,0.59,0.52] as const, openDistance: 3.65, doorHeightReach: 2.7, swingSeconds: 0.46,
-    linkEave: 6.87, sash: [0.31,0.15,0.12,1], reflective: [0.32,0.45,0.49,0.28],
-    backing: [[0.92,0.64,0.31,1],[0.95,0.72,0.41,1],[0.77,0.61,0.34,1]],
+    linkEave: 6.87, sash: [0.31,0.15,0.12,1],
   } as const,
   exteriorLamps: { glow: [1.25, 0.83, 0.34] as const, fadeDegrees: 4 },
   alumniFairyLights: {
@@ -85,6 +93,20 @@ export const CONFIG = {
     diameter: 0.07, spacing: 0.29, trunkSpacing: 0.8, spacingJitter: 0.4, minHeight: 1.5, tipFraction: 0.95,
     distanceSize: { near: 22, far: 145, maxScale: 2.8 },
     canopy: { density: 7, reach: [0.72, 0.98] as const, height: [-0.85, 0.65] as const },
+    realBunch: 0.03, // Hyper trees: bulbs hang this near a bunch of leaves, in crown radii
+  },
+  // The big spruce on the south half of Alumni Lawn (src/world/christmasTree.ts), after the one at Rockefeller Center. Clear of the volleyball court, the disc golf
+  // targets and the walks, checked by tests/unit/christmas-tree.test.ts. Meters. skirt: height of the lowest tips. tier, spacing: between rows of boughs, and along a row.
+  // reach: how far each bough goes, as a share of the cone. inner: where it leaves the dark core. droop: drop from root to tip. spray: half width of a full bough. solid: how much of the cone stops people.
+  christmasTree: {
+    x: -95, z: -120, height: 28, radius: 7, clearM: 9, seed: 1225,
+    skirt: 1.1, tier: 0.42, spacing: 0.46, reach: [0.84, 1.06] as const, inner: 0.5, droop: 0.5, spray: 0.62, segments: 7, core: 0.74, trunkR: 0.55, solid: 0.82, solidSteps: 6,
+    needles: { inner: [0.14, 0.36, 0.18], outer: [0.34, 0.66, 0.32], vary: 0.35, core: [0.15, 0.38, 0.19], bark: [0.3, 0.2, 0.13] } as const,
+    // Bulbs hang at the tip of a bough and halfway in, with these odds. They read as ornaments by day and light up with the lamps.
+    bulbs: { size: 0.25, odds: [0.85, 0.65] as const, at: [1, 0.68] as const, lift: 0.06, colors: [[1, 0.2, 0.14], [0.25, 1, 0.3], [0.28, 0.5, 1], [1, 0.8, 0.25], [1, 0.35, 0.75], [0.3, 0.95, 1]] as const },
+    glow: [1, 1, 1] as const, needleGlow: [0.34, 0.34, 0.3] as const, // needles catch some of the light of the bulbs
+    star: { points: 5, radius: 1.5, waist: 0.42, depth: 0.32, color: [1, 0.86, 0.42] as const },
+    pool: { radius: 18, rings: 14, sides: 72, lift: 0.05, strength: 0.6, turns: 2, twist: 0.22, blend: 0.45 }, // colored light on the grass around it. turns: how many times the colors go around, twist: how far they lean per ring, blend: how much they run together
   },
   lighting: { shadowMapSize: 2048, shadowHalfExtent: 100, sunDistance: 300, shadowBias: 0.002, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1, applyIntervalSec: 0.25, applyTurnDot: 0.995 }, // fog start and end are fractions of the stream radius
   peabodyBridge: {
@@ -114,6 +136,9 @@ export const CONFIG = {
       brick_ebi: { base: [0.61, 0.36, 0.29], line: [0.72, 0.63, 0.53] },
       brick_rothschild: { base: [0.58, 0.32, 0.24], line: [0.52, 0.37, 0.29] },
       brick_peabody: { base: [0.58, 0.33, 0.27], line: [0.62, 0.55, 0.48] },
+      // opt-in: Ingram Commons houses and their pale stone lower storeys, read from the university's 2025 housing photos
+      brick_commons: { base: [0.7, 0.37, 0.28], line: [0.74, 0.62, 0.52] },
+      stone_commons: { base: [0.87, 0.83, 0.74], line: [0.74, 0.69, 0.6] },
       brick_mayfield: { base: [0.67, 0.43, 0.3], line: [0.62, 0.52, 0.42] },
       brick_alumni_lawn: { base: [0.55, 0.34, 0.27], line: [0.70, 0.61, 0.51] },
       brick_wilson: { base: [0.59, 0.36, 0.29], line: [0.64, 0.53, 0.45] },
@@ -128,6 +153,8 @@ export const CONFIG = {
       brick_fgh_ground: { base: [0.6, 0.32, 0.25], line: [0.7, 0.64, 0.55] },
       brick_fgh_tower: { base: [0.6, 0.32, 0.25], line: [0.7, 0.64, 0.55] },
       brick_stevenson: { base: [0.6, 0.33, 0.25], line: [0.74, 0.71, 0.65] }, // Stevenson Center towers: red brick infill in a pale concrete frame
+      brick_stevenson_strip: { base: [0.6, 0.33, 0.25], line: [0.74, 0.71, 0.65] }, // slab and Molecular Biology, low window strips
+      brick_stevenson_plain: { base: [0.6, 0.34, 0.26], line: [0.74, 0.71, 0.65] }, // Chemistry brick, windows are fitted
       brick_stevenson_math: { base: [0.56, 0.31, 0.24], line: [0.74, 0.71, 0.65] },
       brick_stevenson_chem: { base: [0.6, 0.34, 0.26], line: [0.74, 0.71, 0.65] },
       concrete_stevenson_chem: { base: [0.8, 0.79, 0.75], line: [0.66, 0.65, 0.62] },
@@ -152,12 +179,12 @@ export const CONFIG = {
       stone_garland: { base: [0.9, 0.85, 0.72], line: [0.74, 0.68, 0.56] }, // cream ashlar base course of the pavilion
       // opt-in: Divinity School and Benton Chapel (1959), dark red-brown brick with a purple cast, read by eye from the Google Earth
       // frames in the private reference folder (sunlit gable ends read warmer, shaded faces purple-grey; this sits between)
-      brick_divinity: { base: [0.6, 0.3, 0.245], line: [0.66, 0.6, 0.55] }, // punched windows
-      brick_divinity_plain: { base: [0.6, 0.3, 0.245], line: [0.66, 0.6, 0.55] }, // no windows (tower, gable ends, plain bays)
+      brick_divinity: { base: [0.61, 0.3, 0.205], line: [0.65, 0.57, 0.48] }, // punched windows
+      brick_divinity_plain: { base: [0.61, 0.3, 0.205], line: [0.65, 0.57, 0.48] }, // no windows (tower, gable ends, plain bays)
       // opt-in: Buttrick Hall, orange red brick read from the sunlit Street View and web photos (lighter and warmer than Divinity), no windows
       brick_buttrick_plain: { base: [0.75, 0.42, 0.33], line: [0.72, 0.66, 0.6] },
-      brick_divinity_aisle: { base: [0.6, 0.3, 0.245], line: [0.66, 0.6, 0.55] }, // chapel side aisles, tall narrow windows
-      brick_divinity_small: { base: [0.6, 0.3, 0.245], line: [0.66, 0.6, 0.55] }, // north range, smaller punched windows in tighter rows
+      brick_divinity_aisle: { base: [0.61, 0.3, 0.205], line: [0.65, 0.57, 0.48] }, // chapel side aisles, tall narrow windows
+      brick_divinity_small: { base: [0.61, 0.3, 0.205], line: [0.65, 0.57, 0.48] }, // north range, smaller punched windows in tighter rows
       brick_benton_pierced: { base: [0.62, 0.31, 0.255], line: [0.66, 0.6, 0.55] }, // chapel nave: pierced brick screen, a dense grid of small openings
       // opt-in: Benson Science Hall (1880 Second Empire) and Old Central (1859 house), read by eye from the Google Earth frames in
       // the private reference folder: Benson a bright orange-red brick, Old Central a slightly deeper red
@@ -258,6 +285,7 @@ export const CONFIG = {
       brick_branscomb_plain: { base: [0.7, 0.39, 0.31], line: [0.72, 0.66, 0.58] },
       breeze_branscomb: { base: [0.95, 0.94, 0.91], line: [0.3, 0.3, 0.3] },
       louver_branscomb: { base: [0.7, 0.62, 0.5], line: [0.45, 0.4, 0.33] },
+      brick_uclub_plain: { base: [0.62, 0.5, 0.425], line: [0.56, 0.47, 0.41] }, // opt-in University Club of Nashville tan and rose brown blend (Street View 2021, 2025)
       brick_schulman_plain: { base: [0.63, 0.45, 0.36], line: [0.62, 0.56, 0.5] }, // opt-in Ben Schulman Center medium tan-brown brick (Street View W, N, 2021 web photo)
       metal_schulman: { base: [0.57, 0.53, 0.49], line: [0.4, 0.37, 0.34] }, // opt-in Ben Schulman Center warm taupe standing-seam cladding
       // opt-in Medical Center North: 1920s red brick (Street View 2025) and the tower's pale curtain wall frame
@@ -324,7 +352,11 @@ export const CONFIG = {
       // glassBenson = opt-in Benson Science Hall, dark maroon (blinds behind the glass in every Earth frame); pale = sky reflection, glassOwen = Owen curtain walls, greener (Street View 2025), glassDivinity = Divinity north range, about 10% darker than glassCollege (opt-in)
     },
     alumniMasonry: { courses: 37, bricksPerBay: 15, mortarScale: 1.14, mortarSize: 0.13 },
+    uclubShades: [0.82, 0.035], // opt-in University Club brick blend: darkest shade and step, nine shades
+    uclubMasonry: { size: 1024, courses: 72, bricksPerBay: 12, mortarSize: 0.18, rowShare: 0.4 }, // opt-in University Club long thin bricks; rowShare: part of the shade a whole course shares
     ebiMasonry: { courses: 42, bricksPerBay: 16, mortarScale: 1.16, mortarSize: 0.14 },
+    // Shared Kirkland running-bond brick at 1.4x brick size (42 / 1.4 = 30 courses, 16 / 1.4 ~= 11 bricks per bay).
+    uniformBrick: { courses: 30, bricksPerBay: 11, mortarSize: 0.14, shadeStart: 0.91, shadeStep: 0.019, shades: 9, seed: 1103 },
     kirklandStone: { courses: 11, blocks: 5, joint: 3, variation: 0.26 },
     calhounAshlar: { courses: 6, blocks: 3, joint: 2, variation: 0.07 }, // opt-in limestone_calhoun: smooth coursed ashlar per window bay, joint in texture pixels
     lawStone: { courses: 16, blocks: 7, joint: 2, variation: 0.42 }, // Law School tower base: smaller, rougher bush hammered blocks (13-sv-north) // Kirkland ground storey stone, per window bay; joint in texture pixels
@@ -350,6 +382,7 @@ export const CONFIG = {
   },
   landmarkParts: {
     stone: [0.82, 0.77, 0.66, 1] as const, copper: [0.42, 0.56, 0.5, 1] as const, brick: [0.45, 0.2, 0.15, 1] as const, mechGray: [0.5, 0.5, 0.5, 1] as const, white: [0.94, 0.93, 0.9, 1] as const, slate: [0.25, 0.27, 0.3, 1] as const,
+    trimUnderside: { shade: 0.42, minBlue: 0.55, minDown: 0.5 },
     plinthH: 1.5, bandH: 0.25, bandOut: 0.07, merlon: { w: 0.5, h: 0.5, pitch: 0.9, band: 0.35 },
     tower: { size: 5, minShaft: 14, cap: 4.5, faceSize: 2.6, bandEvery: 4 },
     colonnade: { radius: 0.45, spacing: 3.5, depth: 2.4, stylobate: 1.0, maxHeight: 9, entablature: 0.9, pediment: 0.2 },
@@ -380,12 +413,13 @@ export const CONFIG = {
       centerLogoHalfU: 5.4, centerLogoHalfW: 4.6, centerLogoOutline: 0.38,
       turf: [0.22, 0.50, 0.21, 1] as const, turfAlt: [0.28, 0.57, 0.26, 1] as const,
       endzone: [0.68, 0.55, 0.25, 1] as const, markBorder: [0.08, 0.08, 0.09, 1] as const,
-      line: [0.95, 0.95, 0.93, 1] as const, goalPost: [0.92, 0.76, 0.18, 1] as const,
-      postY0: 0.60, postBaseOut: 1.8, crossbarH: 3.05, crossbarW: 5.64, uprightH: 7.6, postR: 0.13,
+      line: [0.95, 0.95, 0.93, 1] as const, goalPost: [0.92, 0.8, 0.18, 1] as const,
+      postY0: 0.60, postBaseOut: 1.8, crossbarH: 3.05, crossbarW: 5.64, uprightH: 7.6, postR: 0.13, postSides: 14,
+      neckBend: 1.1, neckSteps: 8, postPadR: 0.27, postPadTop: 1.85, postPad: [0.13, 0.13, 0.14, 1] as const, // gooseneck radius, and the pad around the ground post
     },
     bowl: {
       segments: 18, tiers: 16, innerWallH: 2.2, innerWallThick: 0.6, topParapetH: 1.35, topParapetThick: 0.6,
-      aisleCount: 5, aisleWidth: 1.35, portalCount: 5, portalWidth: 3.2, portalHeight: 2.5, portalTier: 0.42,
+      aisleCount: 5, aisleWidth: 1.35, aisleStep: { rise: 0.21, run: 0.29 }, portalCount: 5, portalWidth: 3.2, portalHeight: 2.5, portalTier: 0.42,
       concourseFrac: 0.58, concourseTop: 10.5, strutRadius: 0.2, braceRadius: 0.1,
       pierSpacing: 7.5, pierSize: 0.9, pierH: 3.2, wallH: 1.1, fenceH: 2.0, picketSpacing: 0.55,
       gateGap: [-561, -549] as const, towerZones: [[-579.5, -568.5], [-523.5, -512.5]] as const,
@@ -403,7 +437,8 @@ export const CONFIG = {
     },
   },
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.
-  massing: { slabOver: 0.02, // hand-fit slabs grow this much (m) on every side and on top, so a slab flush with a wall or roof never z fights it
+  massing: { paverBed: 0.012, // single paving stones lie this far (m) over their plain sheet (src/world/buildingPaving.ts)
+    slabOver: 0.02, // hand-fit slabs grow this much (m) on every side and on top, so a slab flush with a wall or roof never z fights it
     collisionTris: 100, // triangles per block in the collision copy of buildings and ground (src/world/collisionTwin.ts)
     // opt-in curved ramps (Massing.pathRamps, src/world/pathRamp.ts; Buttrick Hall north door): sides reach skirt under the
     // lowest point, curb height over the walk and width, railing height over the curb, post and top rail sizes, post spacing.
@@ -412,12 +447,19 @@ export const CONFIG = {
     // depth, deck seam pitch, rib width, lift and shade; dormer face proud of the wall line, roof overhang, frame and sill widths,
     // gap between lights, how far the glass stands proud and the arc samples. Meters, read by eye from the Google Earth frames.
     mansardFit: { overhang: 0.35, cornice: 0.55, seam: 0.9, seamRib: 0.06, seamLift: 0.02, seamDark: 0.82, dormerProud: 0.12, dormerEave: 0.15, frame: 0.18, sill: 0.25, lightGap: 0.14, glassProud: 0.02, arcSteps: 8 }, baseH: 3, baseStone: [0.58, 0.58, 0.56, 1] as const, flatRoof: [0.66, 0.66, 0.64, 1] as const, slate: [0.46, 0.48, 0.52, 1] as const, towerBrick: [0.8, 0.38, 0.27, 1] as const,
+    // opt-in glazing rows on fitted wall paths (Massing.wallBands, src/world/wallBands.ts, medical center): how far the panes stand proud of the
+    // wall, mullion and rail sizes, the shortest wall that gets a row, and the colours read by eye from the Google Earth frames of 10/2025
+    wallBands: { proud: 0.04, mullion: 0.09, rail: 0.11, minRun: 0.8, back: [0.12, 0.15, 0.19, 1] as const, panel: [0.8, 0.84, 0.86, 1] as const,
+      accents: [[0.75, 0.3, 0.2, 1], [0.86, 0.66, 0.25, 1], [0.36, 0.56, 0.72, 1], [0.8, 0.84, 0.86, 1]] as const,
+      glass: { bronze: [0.32, 0.27, 0.27, 0.7] as const, dark: [0.17, 0.2, 0.25, 0.8] as const, teal: [0.36, 0.55, 0.62, 0.7] as const, blue: [0.4, 0.6, 0.74, 0.7] as const },
+      frame: { iron: [0.2, 0.2, 0.22, 1] as const, silver: [0.8, 0.84, 0.86, 1] as const, cream: [0.86, 0.83, 0.77, 1] as const } },
     tones: {
       // opt-in Garland rock garden ground (Massing.pavements, read by eye from the walking video): paver bed as seen from afar, pine
       // straw, leaf litter over soil, sedge lawn, planter soil and the dark areaway grate
       gardenPaving: [0.7, 0.67, 0.62, 1] as const, pineStraw: [0.41, 0.26, 0.19, 1] as const, leafLitter: [0.4, 0.3, 0.22, 1] as const,
       sedgeLawn: [0.45, 0.45, 0.2, 1] as const, planterSoil: [0.38, 0.27, 0.2, 1] as const, gardenGrate: [0.13, 0.12, 0.12, 1] as const,
-      zerfossPrecast: [0.82, 0.68, 0.51, 1] as const, zerfossPrecastDeep: [0.54, 0.45, 0.34, 1] as const, zerfossBronze: [0.19, 0.14, 0.1, 1] as const, zerfossGlass: [0.36, 0.28, 0.22, 1] as const, zerfossGlassSky: [0.45, 0.47, 0.53, 1] as const, zerfossSail: [0.93, 0.91, 0.86, 1] as const, zerfossRust: [0.4, 0.19, 0.15, 1] as const, zerfossStone: [0.44, 0.4, 0.33, 1] as const, zerfossUnit: [0.56, 0.57, 0.58, 1] as const, /* zerfoss*: opt-in Zerfoss Health Center */ mcnCream: [0.98, 0.93, 0.81, 1] as const, mcnMint: [0.72, 0.9, 0.79, 1] as const, /* opt-in Medical Center North Round Wing */ ribConcrete: [0.46, 0.31, 0.24, 1] as const, mulch: [0.42, 0.30, 0.21, 1] as const, terracotta: [0.58, 0.30, 0.23, 1] as const, bronze: [0.45, 0.39, 0.35, 1] as const, deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, slateBlue: [0.31, 0.34, 0.41, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, umbrellaGreen: [0.14, 0.38, 0.24, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, limestone: [0.85, 0.82, 0.75, 1] as const, copperGreen: [0.435, 0.64, 0.56, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, sacBrick: [0.75, 0.41, 0.28, 1] as const /* opt-in: Studio Art Center brick, matches brick_sac */, brickDeep: [0.42, 0.2, 0.15, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, ivy: [0.24, 0.3, 0.21, 1] as const, groundcover: [0.58, 0.62, 0.2, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const, garlandPanel: [0.71, 0.33, 0.24, 1] as const, garlandGlass: [0.37, 0.56, 0.61, 1] as const, olinConcrete: [0.69, 0.67, 0.63, 1] as const, olinShade: [0.5, 0.48, 0.45, 1] as const, olinGlass: [0.2, 0.23, 0.26, 1] as const,
+      medTeal: [0.4, 0.58, 0.62, 1] as const, medPlant: [0.4, 0.38, 0.36, 1] as const, medSilver: [0.7, 0.74, 0.78, 1] as const, medCream: [0.84, 0.79, 0.7, 1] as const, medTan: [0.66, 0.6, 0.53, 1] as const,
+      zerfossPrecast: [0.82, 0.68, 0.51, 1] as const, zerfossPrecastDeep: [0.54, 0.45, 0.34, 1] as const, zerfossBronze: [0.19, 0.14, 0.1, 1] as const, zerfossGlass: [0.36, 0.28, 0.22, 1] as const, zerfossGlassSky: [0.45, 0.47, 0.53, 1] as const, zerfossSail: [0.93, 0.91, 0.86, 1] as const, zerfossRust: [0.4, 0.19, 0.15, 1] as const, zerfossStone: [0.44, 0.4, 0.33, 1] as const, zerfossUnit: [0.56, 0.57, 0.58, 1] as const, /* zerfoss*: opt-in Zerfoss Health Center */ mcnCream: [0.98, 0.93, 0.81, 1] as const, mcnMint: [0.72, 0.9, 0.79, 1] as const, /* opt-in Stevenson Center (shared/fitStevenson.ts): tan ashlar, pale precast, exposed aggregate, dark glazing, lowered blinds, grey green arcade panels */ stvAshlar: [0.80, 0.71, 0.55, 1] as const, stvPrecast: [0.83, 0.77, 0.66, 1] as const, stvAggregate: [0.74, 0.65, 0.52, 1] as const, stvGlass: [0.2, 0.25, 0.28, 1] as const, stvBlind: [0.84, 0.85, 0.83, 1] as const, stvSage: [0.45, 0.57, 0.53, 1] as const, /* opt-in Medical Center North Round Wing */ ribConcrete: [0.46, 0.31, 0.24, 1] as const, mulch: [0.42, 0.30, 0.21, 1] as const, terracotta: [0.58, 0.30, 0.23, 1] as const, bronze: [0.45, 0.39, 0.35, 1] as const, deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, slateBlue: [0.31, 0.34, 0.41, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, umbrellaGreen: [0.14, 0.38, 0.24, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, limestone: [0.85, 0.82, 0.75, 1] as const, copperGreen: [0.435, 0.64, 0.56, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, sacBrick: [0.75, 0.41, 0.28, 1] as const /* opt-in: Studio Art Center brick, matches brick_sac */, brickDeep: [0.42, 0.2, 0.15, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, ivy: [0.24, 0.3, 0.21, 1] as const, groundcover: [0.58, 0.62, 0.2, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const, garlandPanel: [0.71, 0.33, 0.24, 1] as const, garlandGlass: [0.37, 0.56, 0.61, 1] as const, olinConcrete: [0.69, 0.67, 0.63, 1] as const, olinShade: [0.5, 0.48, 0.45, 1] as const, olinGlass: [0.2, 0.23, 0.26, 1] as const,
       // opt-in 21st Ave strip tones: painted green and blue stucco, its blue awning, a lighter brick and a weathered deck
       stripGreen: [0.30, 0.62, 0.25, 1] as const, stripBlue: [0.60, 0.75, 0.90, 1] as const, stripAwning: [0.20, 0.35, 0.70, 1] as const, stripBrick: [0.62, 0.40, 0.30, 1] as const, stripDeck: [0.55, 0.42, 0.28, 1] as const, stripRoof: [0.2, 0.21, 0.22, 1] as const, pergolaYellow: [0.9, 0.78, 0.26, 1] as const, stuccoSalmon: [0.9, 0.74, 0.66, 1] as const, signBlue: [0.18, 0.42, 0.74, 1] as const, woodOrange: [0.64, 0.4, 0.21, 1] as const,
       // opt-in Garland Hall 2025 addition (round 4, read by eye from web IMG_0901 and img0897): coral fiber-cement cladding and
@@ -464,6 +506,10 @@ export const CONFIG = {
       villagePool: [0.31, 0.78, 0.85, 1] as const,
       recSlot: [0.36, 0.37, 0.38, 1] as const, recBrown: [0.50, 0.36, 0.27, 1] as const, recWhite: [0.86, 0.85, 0.82, 1] as const, recTeal: [0.45, 0.62, 0.58, 1] as const,
       // opt-in McGugin Center (shared/fitMcGuginCenter.ts): rust brown membrane roofs and the grey olive strip on the hall's south edge (Earth top 10/2025)
+      keckGlass: [0.02, 0.03, 0.05, 1] as const, keckSign: [0.62, 0.14, 0.13, 1] as const, // opt-in Keck Center near-black mirror glass and small red lawn sign (Street View 1/2025)
+      annex24Stucco: [1, 0.91, 0.72, 1] as const, // opt-in 24th Annex warm cream stucco (Street View 2021, 2025)
+      uclubFrame: [0.43, 0.41, 0.37, 1] as const, uclubHip: [0.3, 0.46, 0.4, 1] as const, // opt-in University Club ballroom window bars and copper hip caps
+      uclubGravel: [0.62, 0.53, 0.4, 1] as const, // opt-in University Club tan gravel roof (city aerials 2022, 2023)
       mcguginRust: [0.60, 0.42, 0.29, 1] as const, mcguginOlive: [0.56, 0.56, 0.49, 1] as const,
       recIron: [0.08, 0.08, 0.09, 1] as const, recPaving: [0.76, 0.62, 0.50, 1] as const, recMedallion: [0.58, 0.40, 0.33, 1] as const, recCourt: [0.82, 0.76, 0.56, 1] as const, recKey: [0.66, 0.36, 0.33, 1] as const, recUnit: [0.72, 0.73, 0.72, 1] as const,
       // opt-in Recreation Center fields (shared/fitRecFields.ts): artificial turf, grey track and apron, white lines, sand and tan runway,
@@ -471,8 +517,18 @@ export const CONFIG = {
       recTurf: [0.22, 0.42, 0.24, 1] as const, recTrack: [0.6, 0.6, 0.59, 1] as const, recApron: [0.66, 0.66, 0.64, 1] as const, recLine: [0.95, 0.95, 0.93, 1] as const,
       recSand: [0.80, 0.70, 0.60, 1] as const, recRunway: [0.76, 0.63, 0.44, 1] as const, recPole: [0.56, 0.57, 0.58, 1] as const, recLamp: [0.9, 0.9, 0.86, 1] as const,
       rowConcrete: [0.74, 0.69, 0.62, 1] as const, bcmGlass: [0.42, 0.39, 0.32, 1] as const, bcmAmber: [0.91, 0.69, 0.38, 1] as const,
+      // opt-in Ingram Commons (shared/commonsGrounds.ts, campusFitsCommons.ts, commonsCenterFit.ts), read by eye from the 2025 and 2026 photos.
+      // commonsWalk matches paths.colors.sidewalk, so fitted decks run into the draped walks.
+      commonsWalk: [0.86, 0.77, 0.6, 1] as const, commonsGranite: [0.7, 0.71, 0.71, 1] as const, commonsRed: [0.86, 0.27, 0.16, 1] as const,
+      commonsTrim: [0.93, 0.89, 0.8, 1] as const, commonsBrick: [0.7, 0.34, 0.25, 1] as const, commonsPane: [0.36, 0.44, 0.5, 1] as const,
       cupRed: [0.94, 0.075, 0.095, 1] as const, festoon: [0.67, 0.68, 0.67, 1] as const,
       recScreen: [0.12, 0.19, 0.16, 1] as const, recYellow: [0.93, 0.78, 0.22, 1] as const, recBench: [0.76, 0.77, 0.78, 1] as const,
+      // opt-in Hawkins Field, tennis and practice fields (shared/fitHawkinsField.ts, Earth October 2025): bright turf, maroon clay and track,
+      // dark padded wall, teal high wall, chairs and risers, gold V, hard court blue and green
+      hawkTurf: [0.29, 0.55, 0.30, 1] as const, hawkClay: [0.39, 0.23, 0.20, 1] as const, hawkTrack: [0.43, 0.27, 0.24, 1] as const,
+      hawkWall: [0.07, 0.15, 0.18, 1] as const, hawkTeal: [0.23, 0.40, 0.41, 1] as const, hawkSeat: [0.15, 0.18, 0.22, 1] as const,
+      hawkRiser: [0.50, 0.52, 0.55, 1] as const, hawkGold: [0.82, 0.72, 0.46, 1] as const,
+      courtBlue: [0.20, 0.33, 0.55, 1] as const, courtGreen: [0.25, 0.42, 0.33, 1] as const,
       // opt-in Baker Building, Caterpillar Financial Center, Wesley Place Retail
       bakerWhite: [0.91, 0.90, 0.87, 1] as const, bakerDark: [0.18, 0.19, 0.21, 1] as const, bakerGlass: [0.18, 0.24, 0.30, 1] as const, bakerRoof: [0.46, 0.31, 0.22, 1] as const, bakerMetal: [0.72, 0.74, 0.76, 1] as const,
       catWhite: [0.86, 0.86, 0.84, 1] as const, catBlueGlass: [0.20, 0.34, 0.52, 1] as const, catBrick: [0.58, 0.30, 0.22, 1] as const, catDark: [0.18, 0.19, 0.21, 1] as const, catRoof: [0.18, 0.19, 0.21, 1] as const, catWingRoof: [0.78, 0.71, 0.58, 1] as const, catPodiumRoof: [0.34, 0.35, 0.37, 1] as const,
@@ -489,6 +545,7 @@ export const CONFIG = {
     // opt-in ground paint (Recreation Center fields): lift of layer 0 above the terrain and the step per layer, meters. Above the
     // far terrain LOD error, under the plaza lift.
     groundPaint: { lift: 0.08, step: 0.03 },
+    farFields: { minArea: 90, lift: 0.3 }, // painted grounds kept in the distant shells (src/world/farFields.ts): smallest area in square meters, lift in meters
     // opt-in Garland rock garden (Massing.pavingCourses in src/world/gardenPaving.ts, Massing.gardenWalls in src/world/gardenWall.ts).
     // Meters and vertex colours, read by eye from the walking video.
     garden: {
@@ -499,12 +556,18 @@ export const CONFIG = {
       minArea: 0.0006, // cut blocks smaller than this are left out
       // length and width of a block, gap between blocks, nick in the middle of a long side, field angle off the grid in degrees
       bonds: {
+        // opt-in Ingram Commons statue terrace: red clay pavers with sandy joints
+        commons: { length: 0.22, width: 0.11, gap: 0.008, notch: 0.006, angle: 45, color: [0.62, 0.3, 0.24], joint: [0.5, 0.38, 0.32], variation: [0.92, 1.05, 0.98, 1.12, 0.86, 1, 1.08, 0.95] },
         herringbone: { length: 0.3, width: 0.15, gap: 0.009, notch: 0.008, angle: 0, color: [0.82, 0.77, 0.7], joint: [0.34, 0.3, 0.26], variation: [0.97, 1.01, 0.985, 1.025, 0.955, 1, 1.02, 0.99] },
         running: { length: 0.3, width: 0.15, gap: 0.009, notch: 0.008, angle: 0, color: [0.82, 0.77, 0.7], joint: [0.34, 0.3, 0.26], variation: [0.97, 1.02, 0.985, 1.025, 0.96, 1] },
         plank: { length: 0.42, width: 0.105, gap: 0.012, notch: 0, angle: 45, color: [0.8, 0.785, 0.76], joint: [0.24, 0.23, 0.22], variation: [0.965, 1.02, 0.98, 1.03, 0.95, 1] },
         edge: { length: 0.3, width: 0.15, gap: 0.011, notch: 0, angle: 0, color: [0.81, 0.76, 0.69], joint: [0.3, 0.27, 0.23], variation: [0.97, 1.02, 0.985, 1.02, 0.96] },
         band: { length: 1.5, width: 0.3, gap: 0.012, notch: 0, angle: 0, color: [0.79, 0.74, 0.63], joint: [0.42, 0.37, 0.29], variation: [0.98, 1.02, 0.96, 1.01] },
         slab: { length: 0.6, width: 0.45, gap: 0.012, notch: 0, angle: 0, color: [0.86, 0.85, 0.83], joint: [0.36, 0.34, 0.32], variation: [0.97, 1.02, 0.99, 1.03] },
+        flag: { length: 0.95, width: 0.62, gap: 0.02, notch: 0, angle: 0, color: [0.67, 0.635, 0.57], joint: [0.38, 0.35, 0.3], variation: [0.9, 1.06, 0.97, 1.1, 0.84, 1.02] }, // Benton Chapel forecourt
+        // Central Library plaza: each brick takes one of the palette colors, the odd one burnt nearly black.
+        plazaBrick: { length: 0.215, width: 0.108, gap: 0.007, notch: 0, angle: 90, color: [0.63, 0.29, 0.19], joint: [0.25, 0.15, 0.12], variation: [0.96, 1.04, 1],
+          palette: [[0.66, 0.24, 0.17], [0.7, 0.3, 0.18], [0.62, 0.21, 0.16], [0.72, 0.38, 0.2], [0.68, 0.27, 0.19], [0.58, 0.22, 0.17], [0.71, 0.33, 0.21], [0.64, 0.25, 0.2], [0.7, 0.42, 0.24], [0.34, 0.29, 0.26], [0.67, 0.28, 0.17]] },
         grate: { length: 1.2, width: 0.07, gap: 0.03, notch: 0, angle: 0, color: [0.27, 0.26, 0.25], joint: [0.07, 0.07, 0.07], variation: [0.95, 1.05, 1] },
       },
       // loose cover scattered on the beds: pieces per square meter, length, width and lift range in meters, colours
@@ -520,7 +583,10 @@ export const CONFIG = {
       walls: {
         ashlar: { oneSided: false, proud: 0.012, courses: [[0.13, 0.09], [0.16, 0.11], [0.1, 0.13]], stone: [0.24, 0.58], tall: 5, joint: 0.009, color: [0.89, 0.81, 0.68], body: [0.97, 0.92, 0.83], variation: [0.97, 1.04, 0.92, 1.01, 1.07, 0.95, 1], cap: { h: 0.09, over: 0.05, length: 1.2, joint: 0.012, color: [0.79, 0.73, 0.6], body: [0.55, 0.48, 0.38], variation: [0.98, 1.03, 1, 0.95] } },
         sill: { oneSided: true, proud: 0.012, courses: [[0.17, 0.17]], stone: [0.55, 0.95], tall: 9, joint: 0.008, color: [0.9, 0.88, 0.83], body: [0.8, 0.77, 0.71], variation: [0.98, 1.02, 0.96, 1], cap: { h: 0.08, over: 0.04, length: 1.5, joint: 0.01, color: [0.93, 0.91, 0.86], body: [0.66, 0.63, 0.57], variation: [1, 1.02, 0.98] } },
+        pebble: { oneSided: false, proud: 0.008, courses: [[0.7, 0]], stone: [2.2, 2.6], tall: 1, joint: 0.012, color: [0.62, 0.46, 0.24], body: [0.6, 0.44, 0.23], variation: [1, 0.95, 1.05], cap: { h: 0.13, over: 0.03, length: 1.55, joint: 0.01, color: [0.74, 0.72, 0.67], body: [0.7, 0.68, 0.63], variation: [0.97, 1.03, 1, 0.94] } }, // Central Library plaza
         ledge: { oneSided: false, proud: 0.01, courses: [[0.6, 0]], stone: [1.2, 1.6], tall: 1, joint: 0.01, color: [0.77, 0.69, 0.55], body: [0.56, 0.49, 0.39], variation: [1, 0.97, 1.03], cap: { h: 0.07, over: 0.01, length: 1.5, joint: 0.012, color: [0.74, 0.67, 0.54], body: [0.55, 0.48, 0.38], variation: [0.97, 1.03, 1, 0.94] } },
+        // opt-in Ingram Commons seat walls: red brick under a thick pale stone cap (move-in photo, August 2025)
+        commons: { oneSided: false, proud: 0.01, courses: [[0.067, 0.067]], stone: [0.2, 0.21], tall: 0, joint: 0.011, color: [0.62, 0.29, 0.21], body: [0.6, 0.4, 0.32], variation: [0.9, 1.08, 0.84, 1.02, 1.12, 0.95, 0.88], cap: { h: 0.12, over: 0.05, length: 1.2, joint: 0.01, color: [0.9, 0.86, 0.78], body: [0.84, 0.8, 0.72], variation: [1, 0.97, 1.03] } },
         brick: { oneSided: true, proud: 0.01, courses: [[0.067, 0.067]], stone: [0.2, 0.21], tall: 0, joint: 0.011, color: [0.43, 0.25, 0.2], body: [0.5, 0.44, 0.39], variation: [0.9, 1.08, 0.78, 1.02, 1.16, 0.95, 0.85], cap: { h: 0.1, over: 0.02, length: 0.077, joint: 0.011, color: [0.56, 0.3, 0.22], body: [0.55, 0.48, 0.42], variation: [0.92, 1.1, 0.82, 1.04, 0.97, 1.14] } },
       },
     },
@@ -531,11 +597,32 @@ export const CONFIG = {
     canted: { bar: 0.1, proud: 0.02 }, // frame bar width and how far the bars stand off the leaning glass, m
     // opt-in shade sails (Massing.sails): hem pull toward the middle as a share of the way there, hem segments per side, mast radius, sides and rise above the corner
     sail: { sag: 0.14, segments: 8, mast: 0.09, mastSegments: 8, mastOver: 0.2 },
+    // opt-in Benton Chapel south front and Divinity School cloister (Massing.gabledWalls in src/world/gabledWall.ts, Massing.chapelFront in
+    // src/world/chapelFront.ts): warm limestone trim, coping overhang, then depths and bar widths in meters and colors read off the photo.
+    gabledWall: { stone: [0.87, 0.79, 0.61, 1] as const, copingOver: 0.1 },
+    chapelFront: {
+      layer: 0.012, glassOut: 0.05, barOut: 0.05, bar: 0.055, frame: 0.09, lead: 0.016, ringSegments: 18, glassTint: [0.7, 1.5] as const,
+      screenFrame: 0.07, rib: 0.018, boss: 0.035, amberTint: [0.72, 1.18] as const,
+      doorOut: 0.08, bead: 0.045, paneBars: 5, pull: [0.13, 0.04, 0.34, 0.07] as const, pullAt: 1.0, // pull: off the middle, width, length, reach
+      colors: {
+        glass: [0.1, 0.115, 0.125, 1] as const, lead: [0.55, 0.57, 0.56, 1] as const, bronze: [0.15, 0.17, 0.155, 1] as const,
+        amber: [0.9, 0.6, 0.14, 1] as const, amberDeep: [0.46, 0.27, 0.06, 1] as const,
+        wood: [0.42, 0.22, 0.14, 1] as const, woodDark: [0.22, 0.12, 0.08, 1] as const, patina: [0.42, 0.6, 0.52, 1] as const,
+      },
+    },
+    // opt-in bronze tree (Massing.bronzeTrees in src/world/bronzeTree.ts, Central Library). fork: where the trunk opens, share of the height.
+    // strands twist round the trunk at the waist radius and flare at the foot. steps and forks go by branch level, turns are in radians.
+    bronzeTree: {
+      fork: 0.46, strands: 10, trunkSteps: 9, twist: 1.5, waist: 0.42, foot: 0.16, strand: 0.23, sink: 0.25,
+      limb: [0.7, 1.15] as const, rise: [0.5, 1.35] as const, shoot: [0.28, 0.5] as const, twig: 0.014, // lengths against the crown height, start angles in radians, thinnest twig in meters
+      steps: [9, 6, 4], forks: [6, 4], wander: 0.4, sway: 0.75, waves: 1.3, splay: 3, sides: [7, 5] as const,
+      color: [0.17, 0.19, 0.175, 1] as const, trunkColor: [0.2, 0.215, 0.2, 1] as const,
+    },
     tube: { mouth: 0.86, lip: 0.02 }, // opt-in Massing.tubes: size of the dark open end against the tube, and how far it stands proud
     // Lawn sculptures: bar facets, icosphere splits of the collar, how sharply its sleeves blend (higher is creasier), ground bite of a foot.
     sculpture: { segments: 18, collarLevel: 3, blend: 10, sink: 0.05 },
     signs: { batchSigns: 8, /* signs per atlas texture, one uploaded per frame */ cellW: 512, cellH: 256, maxCols: 4, borderPx: 8, padX: 20, padY: 16, defaultTiltDeg: 0, fontFamily: "Georgia, serif" },
-    gable: { endOver: 0.1, sideOver: 0.3, seam: 0.6, rib: 0.1, ribDark: 0.78, coping: 0.18, hipLift: 0.03, fineSeam: 0.45, fineRib: 0.06 }, // fineSeam, fineRib: opt-in tighter, thinner standing seams (Volume.fineSeams, Divinity School copper). // hipLift: opt-in standing seams on hip roofs (Volume.seamedHip) float this far above the slope. pitched massing roofs: overhangs, standing seam spacing and rib width, rib darkening, end coping
+    gable: { endOver: 0.1, sideOver: 0.3, seam: 0.6, rib: 0.1, ribDark: 0.78, uclubRibDark: 0.89, coping: 0.18, hipLift: 0.03, fineSeam: 0.45, fineRib: 0.06, vaAnnex: { seam: 0.8, rib: 0.25, ribDark: 0.88 }/* opt-in Volume.vaAnnexRibs */, annex24: { seam: 0.25, rib: 0.11, ribDark: 0.76 }/* opt-in Volume.annex24Tiles */ }, // fineSeam, fineRib: opt-in tighter, thinner standing seams (Volume.fineSeams, Divinity School copper). // hipLift: opt-in standing seams on hip roofs (Volume.seamedHip) float this far above the slope. pitched massing roofs: overhangs, standing seam spacing and rib width, rib darkening, end coping
     masonry: { capDepth: 0.35, copingHeight: 0.29, copingInset: 0.10, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, gateTrim: 0.56, arcadeOpening: 0.75, arcadeSpring: 0.72, cloisterSpring: 0.60, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.62, archTip: 0.9, gateWall: 0.95, walkLift: 0.08, walkStep: 1.0 },
     collegiate: {
       window: { trim: 0.18, depth: 0.12, mullion: 0.105, tallPaneH: 2.5, clearGlass: [0.42, 0.56, 0.57, 1] as const, reveal: 0.025, wallClearance: 0.72 },
@@ -611,6 +698,9 @@ export const CONFIG = {
     grassBlades: 0, speckles: 0, patchContrast: 0.25, slabJoints: false, // flat bright lawn with soft patches, plain pavement
     promenade: { grid: 58.6, border: 0.18, mortar: "#867f77", colors: ["#c8c5bf", "#bbb9b4", "#ccc8c1", "#c4c0b9", "#bfbbb5"] },
     rowConcrete: { jointWidth: 0.03, panelLength: 1.8, corner: 0.48, curveTolerance: 0.012 },
+    // Library Lawn's pebble walks: meters per texture tile, walk width, stones per tile and their radius range in meters.
+    aggregateWalk: { tile: 1.5, width: 3.2, bed: "#7c5026", stones: 9000, stone: [0.006, 0.013] as const, seed: 512,
+      colors: ["#bf7c36", "#d18f45", "#a2662d", "#e1a75a", "#b07132", "#cd883b", "#f4c678", "#905a29", "#c3833d", "#d9984c"] },
     brickWalk: { tile: 1.6, cells: 16, mortar: "#987869", colors: ["#a66e50", "#b17c5e", "#b88365", "#9f6853", "#8c6960"], seed: 224, courtWidth: 2.75 },
     cover: { // GIS planting areas: height above terrain, longest triangle edge, color by kind
       removed: [
@@ -620,6 +710,7 @@ export const CONFIG = {
         { grid: 58.9, u: [-342, -316.9], w: [-75, -55.9] },
         { grid: 58.6, u: [-490, -237], w: [-57, 122] },
         { grid: 5.5, u: [-303, -294], w: [174, 203] },
+        { grid: 5.5, u: [-448, -394], w: [71, 128] }, // gravel round the demolished Stevenson south tower, now lawn
         { grid: 96.5, u: [236, 268], w: [64, 96] },
         { grid: 96.5, u: [272, 290], w: [128, 157] },
         { grid: 96.5, u: [288, 306], w: [120, 143] },
@@ -627,21 +718,26 @@ export const CONFIG = {
         { grid: 9.2, u: [-614, -482], w: [-508, -428] },
         { grid: 9.2, u: [-655, -600], w: [-552, -400] },
         { grid: 6.1, u: [-817, -699], w: [-577, -459] },
+        { grid: 7, u: [-637, -516], w: [-414, -290] }, // Hawkins Field turf and construction dirt (painted by shared/fitHawkinsField.ts)
+        { grid: 7, u: [-730, -653], w: [-364, -266] }, // tennis court site gravel (shared/fitTennis.ts)
+        { grid: 7.2, u: [-555, -481], w: [-121, -21] }, // University Club demolition gravel: the club is modelled as it stood, on its lawn (stops short of the Garland Avenue tree rings)
         { grid: 59, u: [-436, -301], w: [137, 356] }, // Branscomb Quad demolition gravel: the quad is modelled as it stood, so its lawns stay green
       ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[], // under the Stevenson retaining wall; Owen court and south forecourt beds; FirstBank Stadium Huber plaza, Dudley Field, and South End Zone plaza; the two turf practice fields by the Recreation Center (painted by shared/fitRecFields.ts)
       round: { step: 0.5, reach: 4 }, // outline smoothing for mulch and dirt, applied by build:ground
       y: 0.02, maxEdge: 3, feather: 0.9, soft: ["mulch", "dirt"] as readonly string[], // soft kinds fade into the lawn over feather m
       shrubs: { spacing: 1.4, seed: 6203, size: [1.0, 0.8, 1.0] as const, leafy: [1.3, 0.45, 1.3] as const, leafyFrac: 0.35, bloomFrac: 0.08, clumps: 40, coreScale: 0.7,
-        flowers: { count: 22, size: 0.1, lift: 0.03 } }, // round flower heads on a blooming shrub, lift is how far past the leaf ellipsoid they sit, enough to peek out without floating
+        flowers: { count: 22, size: 0.1, lift: 0.03, segments: [2, 1] as readonly number[] } }, // round flower heads on a blooming shrub, segments per level (a 10 cm ball needs few), lift is how far past the leaf ellipsoid they sit, enough to peek out without floating
       colors: { mulch: [0.42, 0.28, 0.2], rock: [0.6, 0.59, 0.56], gravel: [0.68, 0.64, 0.56], dirt: [0.58, 0.45, 0.31], sand: [0.86, 0.77, 0.55], turf: [0.28, 0.55, 0.25] } as Record<string, readonly [number, number, number]>,
     },
   },
   sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
   lamps: { planted: [
+    [5.4, -233, 212.1], // west side of the walk to Benton Chapel
     // Warren court, from the arch to the glass walk and the two patio approaches.
     [58.7,171.85,-51.37],[58.7,181.47,-63.44],[58.7,187.27,-72.22],[58.7,184.91,-81.93],
     [58.7,202.12,-70.04],[58.7,201.75,-86.67],[58.7,175.86,-80.15],[58.7,196.4,-55.46],
-    [96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -113, 81.6], [58.8, -96, 107.3]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
+    [96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -113, 81.6], [58.8, -96, 107.3],
+    [4.3, -429.8, -10]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
     spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [150, 380], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
     globeHeight: 0.93, local: { range: 30, intensity: 1.5, mapSize: 1024, color: [1, 0.72, 0.40] as const },
     // Garland rock garden: dark bronze fluted posts with an eight-sided lantern, in place of the globe posts inside `clear`
@@ -659,6 +755,109 @@ export const CONFIG = {
     wisps: { stretch: [1.9, 4.6] as const, threshold: [0.49, 0.69] as const, opacity: 0.38, drift: 1.6 },
     volume: { base: 550, thickness: 150, steps: 10, extinction: 5.6, sunStep: 0.20, horizonFade: [0.035, 0.20] as const },
   },
+  realism: {
+    lighting: { sunSpecular: 0.42, sunMul: 1.08, ambientMul: 0.99, fogStartMul: 0.65 },
+    textures: { anisotropy: 16, brickBumpLevel: 0.35, pathBumpLevel: 0.26, grassBumpLevel: 0.16, normalSize: 192, glowSize: 128, relief: 3, drySpecular: 0.045, wetSpecularBoost: 0.42, dryPower: 24, wetPower: 96, grassSheen: 0.3 },
+    glass:{ fresnelPower: 5, glintPower: 320, glintStrength: 1.25, skyStrength: 1.08 },
+  },
+  // Hyper style: everything Realistic does, with photo scanned surfaces and physically based light. Numbers it does not name come from `realism`.
+  hyper: {
+    post: { fxaa: true, toneMap: true, exposure: 0.95, contrast: 1.06, bloom: { threshold: 1.0, weight: 0.22, kernel: 72, scale: 0.5 }, vignette: { weight: 0.2, stretch: 0.4 }, warmGrade: { enabled: false, globalHue: 0, globalDensity: 0, globalSaturation: 0 }, samples: 4 },
+    shadows: { cascades: 4, refreshSec: 0, mapSize: 2048, lambda: 0.82, maxZ: 220, bias: 0.0012, normalBias: 0.02, filteringQuality: 0, soft: { lightSize: 0.035 } }, // filteringQuality 0 is Babylon's 64 sample filter
+    ssao: { enabled: true, ratio: 1, samples: 16, radius: 1.1, totalStrength: 1.15, maxZ: 120 },
+    // Light in linear units: a white surface facing the sun reflects `sun` times the game's sun intensity.
+    light: { sun: 3, sky: 1.5, ground: [0.2, 0.22, 0.12] as const, groundLit: 0.34, moon: 4, lamps: 1.15, glow: 3.2, leak: 0.35, room: 1.5, polish: 1.6 },
+    // Clear air scatters blue (rayleigh), haze scatters white and toward the sun (mie, mieG), ozone absorbs orange. Per meter at sea level. sun: how bright it is above the air.
+    sky: { rayleigh: [5.8e-6, 13.5e-6, 33.1e-6] as const, mie: 7e-6, mieG: 0.78, ozone: [0.65e-6, 1.88e-6, 0.085e-6] as const, sun: 15, manyBounce: 0.022, night: 4, cloudSun: 1.7, cloudShade: 0.75, disc: 60, clouds: { steps: 28, detail: 0.16 } },
+    // Sun through leaves. shade: how much light still filters down to a leaf the shadow map calls dark. through: what a leaf lets pass against what it reflects, per color. glare: extra when you look toward the sun through it.
+    leaves: { shade: 0.3, through: [1.5, 1.45, 0.4] as const, glare: 1.6 },
+    // Weather and wear on buildings, read from Street View. brickShort: the scan's bricks over a real one's length. mortar sRGB. block: a piece of limestone in meters. ground: a terrain height map of `span` meters around the camera.
+    walls: { brickShort: 1.15, mortar: [0.66, 0.59, 0.5] as const, block: [0.62, 0.31] as const, streak: 0.3, wavy: 0.03, ground: { span: 420, size: 256, move: 60, rows: 12 } },
+    // Trees (src/world/hyperTrees.ts) from Poly Haven models (CC0, made light by tools/build/treeModels.ts), one per crown shape of trees.shapes. Levels: near, middle, far.
+    trees: {
+      models: {
+        round: { asset: "tree_small_02", node: "tree_small_02_LOD0", foliage: "leaves" }, tall: { asset: "fir_tree_01", node: "fir_tree_01_a_LOD0", foliage: "twig" }, small: { asset: "searsia_burchellii", node: "searsia_burchellii_medium_LOD0", foliage: "leaves" },
+        broad: { asset: "jacaranda_tree", node: "jacaranda_tree_LOD0", foliage: "leaves" }, dense: { asset: "fir_sapling_medium", node: "fir_sapling_medium_a_LOD0", foliage: "twigs" }, shrub: { asset: "othonna_cerarioides", node: "othonna_cerarioides_a", foliage: "leaves" },
+      },
+      forShape: ["round", "tall", "small", "broad", "dense"] as const,
+      woodTriangles: [9000, 1400, 160] as const, sprays: [4400, 1500, 300] as const, // per level
+      // half: half the length of a spray in meters on a tree with crown radius `at`; it grows with the radius to this power. clear: sprays this close to the camera shrink away. cast: share of the sprays that throw a shadow, sized for a crown radius of castAt.
+      spray: { half: 0.3, at: 4.5, power: 0.25, clear: [0.7, 1.6] as const, flutter: 0.03, farShrink: 0.92, cast: 0.5, castAt: 8 },
+      lodFar: [60, 190, 760] as const, shrubFar: [40, 170] as const, leastFull: 0.45, bark: [0.31, 0.285, 0.25] as const, shrubBark: [0.3, 0.24, 0.18] as const, solidTexel: [0.965, 0.402] as const,
+      genusLeaf: {
+        Quercus: "oak", Acer: "maple", Platanus: "maple", Liquidambar: "maple", Liriodendron: "maple", Magnolia: "magnolia", Ilex: "magnolia", Nyssa: "magnolia", Cercis: "heart", Tilia: "heart", Catalpa: "heart", Cornus: "heart", Pyrus: "heart",
+      },
+    },
+    // Leaf sprays and grass blades put together from photo scans of single leaves (ambientCG, CC0) by tools/build/leafSprays.ts, one texture layer each, in this order.
+    // stem: which way the stalk points in the scan. mean: the average color it is brought to (sRGB), the scans are lit very differently. long: leaf length as a share of the spray. skip: scan parts that are not single leaves.
+    foliage: {
+      size: 1024, normal: 0.7,
+      leaves: {
+        oak: { scan: "LeafSet016", stem: "down", mean: [0.33, 0.42, 0.17], long: 0.21 },
+        maple: { scan: "LeafSet010", stem: "down", mean: [0.34, 0.46, 0.15], long: 0.23 },
+        beech: { scan: "LeafSet024", stem: "down", mean: [0.31, 0.43, 0.17], long: 0.18 },
+        heart: { scan: "LeafSet004", stem: "down", mean: [0.33, 0.46, 0.18], long: 0.2 },
+        magnolia: { scan: "LeafSet022", stem: "down", mean: [0.21, 0.31, 0.13], long: 0.27 },
+        yellow: { scan: "LeafSet007", stem: "left", mean: [0.76, 0.58, 0.1], long: 0.19 },
+        orange: { scan: "LeafSet028", stem: "left", mean: [0.66, 0.32, 0.08], long: 0.22 },
+        red: { scan: "LeafSet015", stem: "down", mean: [0.5, 0.17, 0.12], long: 0.2, skip: 0.1 },
+      },
+      blades: { scan: "Foliage001", columns: 8 },
+    },
+    // Water (src/world/water.ts). Wave heights as slopes, meters otherwise. soak: how fast each color dies in the water. A pond's level lies above levelShare of its bed plus levelLift.
+    water: {
+      poolWave: 0.05, lakeWave: 0.09, poolDepth: 1.5, poolLift: 0.03, lakeDepth: 2.4, tile: 0.15, tileColor: [0.2, 0.42, 0.5] as const, grout: [0.5, 0.6, 0.62] as const, band: [0.03, 0.12, 0.25] as const, mud: [0.16, 0.13, 0.08] as const,
+      poolSoak: [0.42, 0.075, 0.035] as const, lakeSoak: [1.3, 0.75, 1.1] as const, poolScatter: [0.02, 0.16, 0.2] as const, lakeScatter: [0.035, 0.06, 0.035] as const,
+      mirrorSize: 1024, mirrorRange: 120, shoreBlur: 5, shoreSize: 2048, levelShare: 0.8, levelLift: 0.25,
+    },
+    // Sun shafts: haze is the share of light scattered per meter, lowHaze is added as the sun nears the horizon (below lowSun, sine of its height), forward how strongly it scatters ahead.
+    shafts: { steps: 40, reach: 110, haze: 0.01, lowHaze: 0.03, lowSun: 0.5, forward: 0.62, mistHeight: 25, mirrorSteps: 48, mirrorGrow: 1.12 },
+    // Overrides for `grass`: a lawn of fine blades around the camera in place of a few broad tufts.
+    grass: { cell: 6, spacing: 0.27, minGap: 0.17, keep: 0.95, radiusCells: 7, max: 64000, height: 0.085, width: 0.0085, lean: 0.06, frameBudgetMs: 10, cellsPerFrame: 4, taperNear: 14, taperFar: 44, denseDist: 9, denseOffset: 0.14, spotRadius: 0.02, spotAlpha: 0.02, tipShades: [0.86, 1.02, 1.12],
+      variants: [{ blades: 34, spread: 0.2, lean: 0.8, height: 0.9 }, { blades: 40, spread: 0.24, lean: 1.3, height: 0.8 }, { blades: 28, spread: 0.17, lean: 1.5, height: 1.15 }, { blades: 36, spread: 0.22, lean: 1, height: 0.7 }] },
+    bodySmoothCos: 0.45, // faces of a body that meet flatter than this blend into one round surface
+    fog: { clearEnd: [150, 340], startMul: [0.3, 0.6], power: [1.1, 2.2] }, // haze builds from startMul of the fog start, slowly at first. Each pair: thick fog, clear air, told apart by where the fog ends
+    probe: { size: 256, refreshSec: 4, hourStep: 0.04 },
+    // Photo scans (Poly Haven, CC0), one texture array layer each, in this order. size: meters one tile covers. relief: normal strength.
+    // rough: added to the scanned roughness. mix: how much of the scan's own color shows. Keep plaster first: meshes that do not say what they are get layer 0.
+    scans: {
+      plaster: { scan: "white_stucco", size: 2, relief: 0.5, rough: 0.05, mix: 0.7, blend: true },
+      brick: { scan: "red_brick", size: 1.4, relief: 1.25, rough: 0.05, mix: 1, blend: false },
+      ashlar: { scan: "rustic_stone_wall", size: 3.8, relief: 1, rough: 0, mix: 0.45, blend: false },
+      stone: { scan: "granular_concrete", size: 1.7, relief: 0.8, rough: 0, mix: 1, blend: true },
+      slate: { scan: "grey_roof_tiles_02", size: 2.4, relief: 1.1, rough: -0.08, mix: 0.9, blend: false },
+      concrete: { scan: "brushed_concrete", size: 2.5, relief: 0.8, rough: 0, mix: 0.9, blend: true },
+      asphalt: { scan: "clean_asphalt", size: 1.6, relief: 1.2, rough: 0, mix: 1, blend: true },
+      aggregate: { scan: "gravel_embedded_concrete", size: 1.5, relief: 1, rough: 0, mix: 1, blend: true },
+      grass: { scan: "leafy_grass", size: 2.2, relief: 1.1, rough: 0.05, mix: 1, blend: true },
+      soil: { scan: "dirt", size: 2, relief: 1, rough: 0, mix: 1, blend: true },
+      litter: { scan: "dry_decay_leaves", size: 2, relief: 1.1, rough: 0, mix: 1, blend: true },
+      bark: { scan: "bark_willow_02", size: 1.6, relief: 1.3, rough: 0, mix: 0.9, blend: false },
+      wood: { scan: "weathered_planks", size: 2, relief: 0.9, rough: -0.1, mix: 0.9, blend: false },
+      gravel: { scan: "gravel_floor_02", size: 1.6, relief: 1.2, rough: 0, mix: 1, blend: true },
+      metal: { scan: "plastered_wall_05", size: 2, relief: 0.25, rough: -0.35, mix: 0.4, blend: true },
+      glass: { scan: "plastered_wall_05", size: 3, relief: 0.03, rough: -1, mix: 0, blend: true },
+      planks: { scan: "laminate_floor_02", size: 2.4, relief: 0.7, rough: -0.12, mix: 0.9, blend: false }, // the last three are indoor floors
+      tile: { scan: "terrazzo_tiles", size: 2.4, relief: 0.6, rough: -0.1, mix: 0.7, blend: false },
+      carpet: { scan: "dirty_carpet", size: 1.6, relief: 1.2, rough: 0.1, mix: 0.6, blend: true },
+    },
+    scanSize: 1024,
+    // Real bodies (src/player/realBody.ts, files made by tools/build/people.ts). layers: the order of the texture array; the first normalLayers of them also have folds.
+    people: {
+      layers: ["plain", "teeM", "longM", "teeF", "polo", "sneaker", "boot", "brows", "short01", "short02", "short03", "short04", "afro01", "long01", "ponytail01", "bun", "bob", "braids"] as const,
+      normalLayers: 7, layerSize: 1024, skinSize: 2048,
+      skinMean: [[0.756, 0.414, 0.262], [0.631, 0.361, 0.239], [0.107, 0.043, 0.022], [0.132, 0.042, 0.02]], // average of each skin picture, linear: light man, light woman, dark man, dark woman
+      skinTone: [[0.64, 0.52, 0.45], [1.05, 0.98, 0.92]], cloth: 0.8, // how much of the picked color light and dark skin, and cloth, give back
+      skinDetail: 0.9, skinRough: 0.47, pores: [900, 0.16], folds: 1.7, creases: 0.13, sheen: 1.2, hairGain: 0.9, strands: [420, 2.5, 0.6], // strands across a hair picture, waves along it, depth
+       hairShine: [0.05, 0.9],
+      weave: { jersey: 0.0014, denim: 0.0011, knit: 0.0042, canvas: 0.0012 }, // meters per thread
+      // Shells of hair: how many and how far the last stands off, meters. strands: hair cells across the skin picture.
+      fur: { strands: 620, buzz: { layers: 6, length: 0.0045 }, fade: { layers: 9, side: 0.0022, top: 0.017 }, cover: { layers: 2, length: 0.0018 }, beard: { layers: 7, length: 0.007 } },
+      crowd: { near: 15, band: 3, bodies: 14, spare: 4, holdSec: 1.5 }, // full bodies for whoever is this near (m), how many at once, how many of them stay free for scenes
+      cached: 40, fingerShare: [0.8, 0.95, 0.6], thumbShare: [0.35, 0.8, 0.9], // cached: bodies kept ready; shares of a finger's curl per joint
+      face: { gaze: [0.4, 0.3], lid: 0.62, lidLow: 0.16, squint: 0.16, browLift: 0.007, browTilt: 0.35, smile: [0.0055, 0.0065, 0.004], wide: 0.0045, open: 0.24, lipLift: 0.002 },
+    },
+  },
   pixel: { enabled: true, level: 2 }, // low-res pixel look: render at 1/level of the screen size and upscale with nearest-neighbor, never finer than the tier's own scaling
   postProcess: { enabled: true, fxaa: false, toneMap: false, bloom: { threshold: 1.0, weight: 0.12, kernel: 48, scale: 0.5 }, exposure: 1.0, contrast: 1.03, vignette: { weight: 0.25, stretch: 0.4 }, warmGrade: { enabled: true, globalHue: 30, globalDensity: 0, globalSaturation: -20 } }, // storybook look: no filmic tone map, little vignette, muted color
   // Cylinder in a Prism (Virginio Ferrari, 1980, bronze). Centre is the round planting bed in front of Furman Hall.
@@ -668,11 +867,85 @@ export const CONFIG = {
     cylR: 0.33, cylH: 6.72,
     bronze: [0.32, 0.225, 0.19] as const, bronzeBright: [0.54, 0.33, 0.17] as const, stone: [0.29, 0.205, 0.16] as const,
   },
-  // Harold Stirling Vanderbilt statue east of Buttrick Hall (src/world/buttrickStatue.ts; user-statue-front.png). grid, u, w match
-  // the pedestal in shared/fitButtrick.ts. An original stylized robed figure, no likeness: meters, figure scale over its 2.1 m profile.
-  buttrickStatue: { grid: 5.7, u: -252.0, w: 98.3, pedestal: 2.3, scale: 1.08, color: [0.3, 0.22, 0.15] as const, specular: [0.35, 0.3, 0.24] as const, power: 18 },
-  // Bronze "Condition of Man" (1998) and its wedge bed between Calhoun, Garland and Benson (src/world/conditionOfManStatue.ts).
+  // "Ascension" on the drum of the Stevenson library stair (src/world/ascensionStatue.ts, IMG_5734). y is the top of the drum in world meters.
+  // Bronze ring, open dome on six legs with a figure crouched inside and one kneeling on top. Colours: bronze and its green patina.
+  ascensionStatue: { grid: 5.5, u: -350.8, w: 169, y: 7.63, turn: 0.6, ring: { inner: 0.86, outer: 1.2, height: 0.2 }, dome: { radius: 0.92, height: 0.72, legs: 6, arch: 0.58, open: 0.72, columns: 96, rows: 10 },
+    bronze: [0.3, 0.33, 0.31] as const, patina: [0.5, 0.6, 0.56] as const, specular: [0.3, 0.31, 0.3] as const, power: 20 },
+  // Seated bronze on the Ingram Commons lower quad (src/world/ingramStatue.ts); its place is in shared/commonsGrounds.ts.
+  ingramStatue: { scale: 1.22, sides: 14, base: [0.95, 0.08, 1.25] as const, collisionR: 0.95, color: [0.27, 0.22, 0.17] as const, specular: [0.34, 0.3, 0.25] as const, power: 20 },
+  // Harold Stirling Vanderbilt statue east of Buttrick Hall (src/world/buttrickStatue.ts, buttrickStatueGeometry.ts). Laid out from
+  // an April 2024 front photo on Google Maps, scaled to the 9 ft bronze (Joseph Kiselewski, 1965). grid, u, w match shared/fitButtrick.ts.
+  // Statue frame: meters from the plinth top, +y up, +z toward the plaza, +x to the viewer's left (the figure's right hand). The face
+  // is generic, no likeness. Sides and back are estimates: no photo shows them.
+  buttrickStatue: {
+    grid: 5.7, u: -252.0, w: 98.3, drawDistance: 260, specular: [0.13, 0.125, 0.115] as const, power: 14,
+    pedestal: { height: 2.23, top: 0.88, bottom: 0.93, sink: 0.25 }, plinth: { size: 0.72, height: 0.1 },
+    colors: {
+      bronze: [0.56, 0.525, 0.51], dark: [0.13, 0.115, 0.108], shine: [0.72, 0.7, 0.67], brown: [0.45, 0.345, 0.295], pale: [0.76, 0.72, 0.68],
+      green: [0.62, 0.71, 0.65], plinth: [0.52, 0.5, 0.485],
+    } as const,
+    // Gown rows from the hem up: y, half width, half depth, how far the front edge on the viewer's right is drawn aside, pleat depth.
+    gown: {
+      around: 216, inner: 24, hem: [0.235, 0.05] as const,
+      rows: [
+        [0, 0.4, 0.285, 0.25, 0.03], [0.12, 0.402, 0.283, 0.25, 0.031], [0.35, 0.402, 0.278, 0.244, 0.031], [0.6, 0.4, 0.272, 0.232, 0.03], [0.8, 0.398, 0.268, 0.215, 0.029],
+        [0.95, 0.395, 0.264, 0.18, 0.028], [1.06, 0.392, 0.262, 0.135, 0.027], [1.15, 0.39, 0.26, 0.075, 0.026], [1.23, 0.388, 0.258, 0.03, 0.025], [1.31, 0.386, 0.256, 0.006, 0.024],
+        [1.5, 0.38, 0.252, 0.004, 0.022], [1.7, 0.372, 0.246, 0.004, 0.019], [1.88, 0.362, 0.234, 0.004, 0.015], [2.0, 0.345, 0.214, 0.004, 0.011], [2.09, 0.3, 0.18, 0.004, 0.007], [2.16, 0.17, 0.12, 0.004, 0.003],
+      ] as readonly (readonly number[])[],
+    },
+    // Sleeve stations from the shoulder to the open mouth: centre x, y, z, then the two half widths (across, then front to back turning upright).
+    sleeves: {
+      around: 44, steps: 6,
+      right: [[0.3, 2.13, -0.01, 0.09, 0.13], [0.4, 2.04, -0.01, 0.125, 0.155], [0.49, 1.9, 0, 0.15, 0.17], [0.555, 1.75, 0.03, 0.175, 0.185], [0.575, 1.6, 0.09, 0.185, 0.2], [0.545, 1.525, 0.17, 0.165, 0.21], [0.505, 1.56, 0.255, 0.11, 0.15], [0.485, 1.615, 0.3, 0.062, 0.085]],
+      left: [[-0.3, 2.13, -0.01, 0.09, 0.13], [-0.39, 2.03, -0.01, 0.12, 0.155], [-0.47, 1.87, 0.01, 0.14, 0.17], [-0.52, 1.69, 0.03, 0.16, 0.185], [-0.54, 1.53, 0.08, 0.17, 0.2], [-0.525, 1.42, 0.16, 0.16, 0.205], [-0.475, 1.405, 0.245, 0.11, 0.14], [-0.44, 1.425, 0.29, 0.062, 0.075]],
+    } as { around: number; steps: number; right: readonly (readonly number[])[]; left: readonly (readonly number[])[] },
+    head: { at: [0.012, 2.545, 0.035] as const, half: [0.123, 0.187, 0.15] as const, around: 80, rows: 64 },
+    // Name cut in the granite: cap height, first line below the pedestal top, line spacing, widest line, all in meters.
+    letters: { lines: ["HAROLD", "STIRLING", "VANDERBILT"] as const, cap: 0.059, first: 0.35, step: 0.088, width: 0.53, ink: "#ffdc78", shade: "#6d5d39" },
+    granite: { texture: [1024, 1024] as const, seed: 1965, flecks: 42000, base: "#c9c4c0", colors: ["#e2ddd8", "#d2cbc5", "#a39b96", "#867e7a", "#c7b3a7", "#5d5754", "#f4f0eb"] as const },
+  },
+  // Bronze "Condition of Man" (1998) and its wedge of lawn between Calhoun, Garland and Benson (src/world/conditionOfManStatue.ts).
   // Sculpture frame: meters from the disc top, +y up, +z toward the east viewer (grid bearing `faces`), +x to that viewer's left (south).
+  // Centennial Park landmarks (src/world/centennialPark.ts, positions in shared/centennialPark.ts). Colors read by eye from the photos.
+  centennialPark: {
+    drawDistance: 260, fineDistance: 150, plateDistance: 45, specular: [0.16, 0.17, 0.15] as const, power: 24,
+    bedLift: 0.05, curb: { width: 0.14, height: 0.12 }, bedShrub: 0.95, annualSpacing: 0.62, massTint: 0.14, coverSpacing: 0.8, hedgeStep: 0.55,
+    jet: { height: 5.2, spread: 1.5, pulse: 0.09, rate: 2.1, alpha: 0.42, drawDistance: 420 },
+    // Lake Watauga (src/world/lake.ts, lakeWater.ts). level: world height of the water, under the lowest shore. The ground in it lies float below the
+    // surface. bank: how far and how steeply the shore is graded, its lip over the water, the dip under it, and how near a walk is left alone. wade then easeIn: meters
+    // out where swimming starts and is full. reach: feet within this of the level are in the water. ford: a ride is sink deep `over` meters out, and drag slows it.
+    // mud.creek: share of the mud by the small waters. creekDepth: how much deeper than their width they are tinted.
+    lake: {
+      id: "relation/3513690", level: -8.72, float: 0.06, wade: 1.2, easeIn: 2, reach: 0.4, pondLift: 0.05,
+      bank: { width: 4, slope: 0.35, lip: 0.06, dip: 0.32, walkGap: 0.6 },
+      ford: { over: 4, sink: { car: 0.42, bike: 0.3 }, drag: 1.3 },
+      mud: { width: 0.8, lift: 0.03, color: [0.42, 0.35, 0.24] as const, alpha: 0.85, creek: 0.4 }, creekDepth: 3,
+      deep: [0.075, 0.125, 0.095] as const, shallow: [0.27, 0.27, 0.16] as const,
+    },
+    plate: { size: 1024, cell: [512, 256] as const },
+    colors: {
+      verdigris: [0.42, 0.62, 0.53], verdigrisDeep: [0.15, 0.28, 0.24], bronze: [0.42, 0.32, 0.23], bronzeDeep: [0.15, 0.11, 0.08],
+      granite: [0.78, 0.77, 0.74], graniteDeep: [0.58, 0.57, 0.55], rough: [0.7, 0.67, 0.61], roughDeep: [0.45, 0.43, 0.39],
+      concrete: [0.72, 0.69, 0.62], concreteDeep: [0.42, 0.39, 0.34], limestone: [0.83, 0.78, 0.68], tan: [0.86, 0.74, 0.55], whiteStone: [0.92, 0.91, 0.87],
+      pinkGranite: [0.75, 0.57, 0.5], pinkGraniteDeep: [0.5, 0.35, 0.31], terrazzo: [0.83, 0.82, 0.78], aggregate: [0.62, 0.45, 0.33], fieldstone: [0.63, 0.56, 0.45],
+      teak: [0.78, 0.45, 0.17], teakDeep: [0.58, 0.29, 0.09], slab: [0.6, 0.6, 0.58], iron: [0.09, 0.09, 0.1], globe: [0.95, 0.93, 0.86], globeStone: [0.34, 0.33, 0.32], glow: [1, 0.8, 0.42],
+      plaqueBack: [0.2, 0.2, 0.18], bark: [0.6, 0.55, 0.47], barkDeep: [0.33, 0.29, 0.24], ivy: [0.2, 0.36, 0.16], leaf: [0.27, 0.48, 0.2], petalPink: [0.9, 0.5, 0.62],
+      umbrellas: [[0.42, 0.66, 0.78], [0.84, 0.2, 0.14], [0.55, 0.72, 0.28], [0.95, 0.74, 0.2]] as ReadonlyArray<readonly [number, number, number]>,
+      soil: [0.36, 0.26, 0.19], edging: [0.74, 0.7, 0.62], playBlue: [0.16, 0.36, 0.66], playGreen: [0.2, 0.46, 0.3], playYellow: [0.93, 0.72, 0.18], playTan: [0.72, 0.62, 0.45], water: [0.9, 0.95, 0.98],
+    } as const,
+    buildings: {
+      // Parthenon colonnade, from the 2024 and 2026 photos and the 1:1 plan of the original: floor over the base, corner column axes, column height
+      // and foot radius, then the entablature courses and the pediment rise.
+      doric: { floor: 2.64, endU: 33.4, endW: 14.2, height: 10.35, radius: 0.94, architrave: 1.3, frieze: 1.32, cornice: 0.62, rise: 3.5 },
+      parthenon: [0.98, 0.84, 0.6], parthenonDeep: [0.72, 0.58, 0.39], roofTile: [0.62, 0.57, 0.48],
+      pavilion: { half: [18.5, 8] as const, floor: 1.2 },
+      bandshell: { back: [6, -4.9], shoulder: [8.9, -0.4], prow: 4.9, low: 4.1, high: 7.4 },
+      brick: [0.58, 0.29, 0.21], white: [0.93, 0.92, 0.88], membrane: [0.84, 0.83, 0.8], fascia: [0.3, 0.38, 0.31], louver: [0.55, 0.57, 0.55], cedar: [1, 0.79, 0.52],
+      sandstone: [0.84, 0.69, 0.46], sandstoneRose: [0.72, 0.54, 0.46], steel: [0.2, 0.21, 0.23], metalRoof: [0.22, 0.24, 0.25], glass: [0.24, 0.33, 0.36], shingle: [0.33, 0.29, 0.26], picnic: [0.45, 0.36, 0.27],
+      stripes: [[0.8, 0.24, 0.16], [0.92, 0.55, 0.15], [0.96, 0.82, 0.35], [0.3, 0.52, 0.55]] as ReadonlyArray<readonly [number, number, number]>,
+    } as const,
+    annuals: [[0.86, 0.12, 0.16], [0.93, 0.36, 0.5], [0.95, 0.75, 0.16], [0.52, 0.28, 0.68], [0.95, 0.94, 0.9], [0.93, 0.45, 0.14]] as ReadonlyArray<readonly [number, number, number]>,
+  },
   conditionOfMan: {
     grid: 6.6, u: -127.4, w: 105.5, faces: 82, collisionR: 0.62,
     specular: [0.42, 0.42, 0.38] as const, power: 26, drawDistance: 140,
@@ -733,33 +1006,24 @@ export const CONFIG = {
         tone: [0.43, 0.35, 0.27],
       },
     ],
-    // Bed outline between the mapped walks and the fitted walk behind the statue (src/world/paths.ts), as grid u, w.
+    // Drawn outline of the wedge of lawn between the mapped walks and the fitted walk behind the statue (src/world/paths.ts), as grid u, w.
     bed: {
-      lift: 0.03, soil: [0.42, 0.29, 0.19] as const,
-      ring: [[-130.35, 102.55], [-129.3, 105.6], [-128.2, 108.4], [-121.3, 108.4], [-123.05, 107.22], [-126.62, 104.54], [-129.32, 102.86], [-130.12, 102.38]] as readonly (readonly [number, number])[],
+      ring: [[-130, 103.12], [-130, 103.64], [-129.7, 104.44], [-129, 106.32], [-128, 107.68], [-127, 108.2], [-126, 108.32], [-124, 108.32], [-123, 108.14], [-122.7, 107.88],
+        [-124, 106.8], [-126, 105.28], [-128, 103.92], [-129, 103.28], [-129.5, 102.98], [-129.75, 102.97]] as readonly (readonly [number, number])[],
       tip: [-130.3, 102.55] as const,
     },
     walk: { points: [[-116.5, 109.35], [-119.5, 108.4], [-122.6, 106.6], [-126.2, 103.85], [-129, 102.1], [-132.2, 100.5]] as readonly (readonly [number, number])[], width: 2 },
     cobbles: { seed: 71, size: [0.09, 0.2] as const, tries: 12000, max: 190, reach: 2.6, solid: 1.95, pack: 0.8,
       colors: [[0.86, 0.66, 0.4], [0.78, 0.54, 0.29], [0.68, 0.42, 0.24], [0.92, 0.76, 0.52], [0.74, 0.56, 0.35], [0.82, 0.69, 0.48], [0.62, 0.39, 0.25]] as const },
-    leaves: { seed: 5, step: 0.09, size: [0.045, 0.1] as const, colors: [[0.72, 0.56, 0.41], [0.62, 0.44, 0.31], [0.82, 0.68, 0.52], [0.54, 0.38, 0.27], [0.7, 0.46, 0.29], [0.5, 0.39, 0.31]] as const },
-    clumps: { seed: 12, step: 0.42, keep: 0.86, height: [0.17, 0.27] as const, blades: 60, width: 0.0105, colors: [[0.38, 0.59, 0.18], [0.46, 0.67, 0.23], [0.31, 0.5, 0.15], [0.54, 0.64, 0.27]] as const },
     plaque: { u: -129.5, w: 103.55, yaw: 128, stone: [0.4, 0.13, 0.36] as const, granite: [0.76, 0.73, 0.66] as const, plate: [0.27, 0.16] as const, rim: [0.68, 0.52, 0.26] as const,
       face: "#4a3f33", ink: "#cdbb93", texture: [512, 304] as const, lines: ["\u201cCondition of Man\u201d", "1998"] as const, readDistance: 30 },
-    // Liriope islands across the walk junction: under the lamp to the east and under the redbuds to the south-east.
-    liriope: {
-      step: 0.34, height: [0.26, 0.38] as const, blades: 15, width: 0.024, colors: [[0.29, 0.45, 0.19], [0.37, 0.54, 0.24], [0.23, 0.38, 0.15], [0.45, 0.58, 0.3]] as const, soil: [0.27, 0.29, 0.16] as const,
-      rings: [
-        [[-127.6, 110.75], [-127.2, 114.2], [-125.6, 115.6], [-123.4, 114.6], [-122.6, 112.2], [-123.8, 110.75]],
-        [[-130.1, 110.75], [-129.8, 114], [-129.55, 117.2], [-130.9, 117.4], [-132.6, 115.2], [-134.6, 112.6], [-135.4, 110.75]],
-      ] as readonly (readonly (readonly [number, number])[])[],
-    },
   },
   streetProps: {
     seed: 4417, hedgeSpacing: 4.5, hedgeGap: 0.9, hedgeKeep: 0.4, hedgeReach: 7, flowerKeep: 0.05, flowerReach: 3.5,
     lewisApproach: { x: -277.6, z: -856.4, clearRadius: 3 },
     binSpacing: 70, rackSpacing: 110, bollardSpacing: 5, sideGap: 0.7, pathMargin: 0.4, maxInstances: 3000,
-    lodFar: [70, 150] as readonly number[], hedgeSize: [1.8, 0.8, 0.9] as const, flowerSize: [1.1, 0.25, 0.7] as const,
+    lodFar: [70, 150] as readonly number[], bushFar: [45, 150] as readonly number[], // bushes drop their leaf cards sooner than racks and bins drop detail
+    hedgeSize: [1.8, 0.8, 0.9] as const, flowerSize: [1.1, 0.25, 0.7] as const,
     binSize: [0.5, 0.9, 0.5] as const, bollardSize: [0.16, 0.85, 0.16] as const, rackSize: [0.8, 0.8, 0.8] as const,
     kissamRack: {
       size: [0.085, 0.87, 0.085] as const, collarRadius: 0.018, collisionRadius: 0.25,
@@ -786,17 +1050,19 @@ export const CONFIG = {
     battlement: { band: 0.5, over: 0.15, wall: 0.9, thick: 0.45, merlonW: 1.0, merlonH: 0.75, pitch: 2.0 },
   },
   // Landscape boulders (opt-in Massing.boulders, src/world/boulderGeometry.ts). Shape amounts are fractions of the rock radius.
-  boulders: {
+  boulders: { core: 0.92, // size of the light rock inside each full one, drawn alone from afar
+   
     bumps: 7, bumpAmp: 0.2, bumpWidth: 0.25, minRadius: 0.45,
     karstFlute: 0.08, karstFlutes: 7, karstPits: 40, karstPitDepth: 0.16, karstPitWidth: 0.018,
     ledge: 0.05, ledges: 3, flatTop: 0.55, settle: 0.25, sink: 0.08,
     faceJitter: 0.18, baseDark: 0.7, bandDark: 0.12, karstCrevice: -0.35, karstCreviceDark: 0.78,
     lichen: 0.12, lichenTint: [0.92, 1.0, 0.86] as const,
     // Planar broken faces per kind, each plane cutMin..cutMax from the centre; karst pillars sway sideways up their height.
-    cuts: { granite: 5, karst: 0, dark: 2, sandstone: 3, limestone: 2, slab: 3 } as const, cutMin: 0.62, cutMax: 0.92, karstSway: 0.1,
+    cuts: { granite: 5, karst: 0, dark: 2, sandstone: 3, limestone: 2, slab: 3, cobbleMoss: 0, cobbleBrown: 0, cobbleGrey: 1 } as const, cutMin: 0.62, cutMax: 0.92, karstSway: 0.1,
     colors: {
       granite: [0.66, 0.66, 0.64] as const, karst: [0.78, 0.69, 0.54] as const, dark: [0.3, 0.29, 0.27] as const,
       sandstone: [0.7, 0.58, 0.44] as const, limestone: [0.85, 0.82, 0.75] as const, slab: [0.74, 0.72, 0.66] as const,
+      cobbleMoss: [0.5, 0.53, 0.29] as const, cobbleBrown: [0.66, 0.53, 0.38] as const, cobbleGrey: [0.55, 0.53, 0.47] as const,
     },
     // Hand shaped garden stones (kinds with their own mineral, src/world/carvedRock.ts and gardenStones.ts). Shape amounts are in
     // rock space (half the size box), sink and foot heights in meters, colours meant for noon sun.
@@ -898,9 +1164,13 @@ export const CONFIG = {
       layers: [0.007, 0.01, 0.0145, 0.018] as const }, // sheet, picture, hexagon, text: large faces keep more than coplanar.gap apart,
     bench: { depth: 0.6, height: 0.46, slatGap: 0.013, topSlats: 7, sideSlats: 7, slatThick: 0.022, frame: 0.03, recess: 0.09, tint: 0.16 },
     bollard: { size: 0.17, cap: 0.13, slot: 0.03 },
+    bandedPost: { radius: 0.065, height: 1.05, sides: 12, bands: [0.86, 0.96] as const, band: 0.03 },
     grate: { frame: 0.06, height: 0.035, pitch: 0.13, hole: 0.066 },
     table: { height: 0.74, radius: 0.4, top: 0.022, sides: 20, stem: [0.05, 0.034] as const, foot: 0.36 },
     chair: { width: 0.54, depth: 0.5, seat: 0.44, back: 0.82, lean: 0.11, tube: 0.026, arm: 0.65, seatSlats: 8, backSlats: 9, slat: 0.03, splay: 0.05 },
+    // Central Library plaza: folding steel tables and chairs in three paints. half and foot place the crossed legs, rests are the back slats.
+    bistroTable: { height: 0.72, radius: 0.34, top: 0.022, sides: 20, half: 0.24, foot: 0.26, tube: 0.024 },
+    foldingChair: { width: 0.42, depth: 0.36, seat: 0.45, back: 0.84, lean: 0.12, tube: 0.022, splay: 0.05, slats: 7, slat: 0.034, rests: [0.7, 0.8] as const, rest: 0.05 },
     tub: { radius: 0.34, seat: 0.4, back: 0.74, rods: 11, rod: 0.014 },
     bin: { radius: 0.27, height: 0.9, slats: 16 },
     wallLight: { white: [0.3, 0.26, 0.24] as const, dark: [0.16, 0.18, 0.12] as const }, // width, height, reach
@@ -911,7 +1181,8 @@ export const CONFIG = {
       rockLight: [0.72, 0.74, 0.77, 1] as const, rockDark: [0.36, 0.37, 0.41, 1] as const,
       wood: [0.62, 0.58, 0.53, 1] as const, gap: [0.2, 0.18, 0.165, 1] as const, bollard: [0.21, 0.19, 0.165, 1] as const,
       rust: [0.52, 0.27, 0.14, 1] as const, rustHole: [0.2, 0.1, 0.06, 1] as const, drain: [0.3, 0.31, 0.32, 1] as const, drainHole: [0.08, 0.08, 0.08, 1] as const,
-      cafe: [0.2, 0.31, 0.24, 1] as const, cafeChair: [0.33, 0.42, 0.37, 1] as const, dark: [0.14, 0.15, 0.15, 1] as const,
+      cafe: [0.2, 0.31, 0.24, 1] as const, cafeChair: [0.33, 0.42, 0.37, 1] as const, lawnChair: [0.12, 0.3, 0.24, 1] as const, dark: [0.14, 0.15, 0.15, 1] as const,
+      teal: [0.36, 0.72, 0.68, 1] as const, yellow: [0.95, 0.7, 0.1, 1] as const, red: [0.6, 0.1, 0.13, 1] as const, gold: [0.72, 0.52, 0.16, 1] as const, // painted steel of the library plaza
       silver: [0.62, 0.64, 0.64, 1] as const, bin: [0.075, 0.075, 0.085, 1] as const, white: [0.86, 0.87, 0.87, 1] as const,
     },
   },
@@ -1009,9 +1280,28 @@ export const CONFIG = {
     // Stevenson courtyard: the survey puts trees on the brick and hides the lower court.
     // Garland Hall (the three 6.6 boxes): the 2025 rock garden, plaza and terrace replaced everything the older survey has there.
     clearings: [
+      // The Rec Center half court: the lidar read its hoop as a 3.2 m tree (shared/basketballHoops.ts).
+      { grid: 6.1, u: [-1012.5, -1008.5], w: [-488, -484.5] },
+      { grid: 6.1, u: [-936, -906], w: [-602, -588.4] }, // nothing in front of the track jumbotron
+      { grid: 6.1, u: [-988, -972], w: [-572, -556] }, // the lidar read the throwing cage's net as a tree
+      // Stevenson: the walk between Chemistry and Mathematics and on past the round building stays open (IMG_5732, IMG_5734).
+      { grid: 5.5, u: [-332, -319.5], w: [113, 153.5] }, { grid: 5.5, u: [-326.6, -320.8], w: [76, 113] }, { grid: 5.5, u: [-372.5, -360.3], w: [116, 137] },
+      // Stevenson: map shrubs and surveyed spindles on the brick before the Lecture Hall. Its beds are planted by hand (IMG_5732).
+      { grid: 5.5, u: [-356, -333], w: [100, 121] },
+      // Hawkins Field, the Jess Neely greenway and the tennis courts as rebuilt: 2022 lidar and survey trees that stood on the old stands,
+      // the outfield lot, the drive and the old courts (Earth, October 2025). The greenway beds are planted in shared/fitHawkinsField.ts.
+      { grid: 7, u: [-632, -508], w: [-412, -267] }, { grid: 7, u: [-515, -500], w: [-396, -310] }, { grid: 7, u: [-622, -590], w: [-442, -412] },
+      { grid: 7, u: [-652, -632], w: [-428, -266] }, { grid: 7, u: [-733, -656], w: [-366, -268] },
+      // Benton Chapel steps and forecourt, the walk to Central Library, its round plaza and the bronze tree the lidar read as a maple.
+      { grid: 5.4, u: [-214.4, -201.6], w: [208.2, 223.2] }, { grid: 5.4, u: [-246, -213.5], w: [210, 217.4] },
+      { grid: 5.4, u: [-259, -243.6], w: [203.4, 229] }, { grid: 5.4, u: [-257, -248], w: [187.6, 199] },
       // Power House cluster: the lidar read stacks, pipes and switchgear as trees. The street trees outside the fence stay.
       { grid: 60, u: [-258, -179.4], w: [164, 231.2] }, { grid: 60, u: [-291, -253], w: [212, 266.4] },
       { grid: 60, u: [-287.6, -276], w: [178, 183] }, { grid: 60, u: [-277.4, -275], w: [170, 172] },
+      // FirstBank Stadium: a lidar tree between the south uprights.
+      { grid: 9.2, u: [-604, -599], w: [-472, -466] },
+      // Surveyed conifers under a roof or on a step of a fitted building.
+      { grid: 0, u: [-1055.0, -1053.0], w: [-286.1, -284.1] }, { grid: 0, u: [-1035.5, -1033.5], w: [-283.1, -281.1] }, { grid: 0, u: [-866.9, -864.9], w: [543.5, 545.5] }, { grid: 0, u: [-1095.5, -1093.5], w: [-56.9, -54.9] }, { grid: 0, u: [-913.5, -911.5], w: [-6.5, -4.5] }, { grid: 0, u: [-1008.3, -1006.3], w: [-244.4, -242.4] }, { grid: 0, u: [-1007.3, -1005.3], w: [-252.3, -250.3] },
       // Warren's two terraces and glazed gallery. Replace returns on roofs and paving.
       { grid: 58.7, u: [161.2,205.5], w: [-92,-43.8] },
       { grid: 6.6, u: [-135, -123.6], w: [101.6, 111.6] }, // "Condition of Man" and its bed: a lidar tree on the walk, and a survey redbud drawn as a shade tree (replanted below)
@@ -1125,8 +1415,16 @@ export const CONFIG = {
       { grid: 5.5, u: [-392, -300], w: [153, 190] }, { grid: 5.5, u: [-446, -392], w: [108, 156] }, { grid: 6.2, u: [-334, -295], w: [262, 299] }, { grid: 6.2, u: [-367.5, -326], w: [212, 246] }, { grid: 6.2, u: [-368, -357], w: [246, 296] }, { grid: 5.5, u: [-314, -291], w: [105, 200] }, { grid: 5.5, u: [-360, -336], w: [206, 215] }, { grid: 5.5, u: [-366, -338], w: [83, 112] }, { grid: 96.5, u: [238, 266.5], w: [66, 94] }, { grid: 96.5, u: [270, 292], w: [131, 156] }, { grid: 6.6, u: [-208, -134], w: [142, 167] }, { grid: 6.6, u: [-150, -137], w: [141, 142] }, { grid: 6.6, u: [-206, -196], w: [137, 142] }, { grid: 9.2, u: [-492, -415], w: [-536, -424] }, { grid: 9.2, u: [-665, -478], w: [-552, -402] }, { grid: 9.2, u: [-575, -528], w: [-385, -358] }, { grid: 60.7, u: [-575, -534], w: [200, 224] }, { grid: 60.7, u: [-506, -497], w: [135, 166] }, { grid: 5.6, u: [-281, -270], w: [215, 224] }, { grid: 59, u: [-88.5, -81.5], w: [54.0, 77.5] }] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[],
     // Hand placed trees and bushes, all on green: grid, u, w, height m, crown radius m.
     planted: [
-      // The tall stand in the middle patio bed.
-      [5.5, -379.5, 162.5, 28, 3.6], [5.5, -379.5, 169.5, 30, 3.8], [5.5, -375, 162, 26, 3.4], [5.5, -376, 167.5, 32, 3.8],
+      // Stevenson east court (IMG_5733): tall pines in the south bed, and behind the library railing a big dark evergreen and a
+      // lighter one. Hyper omits conifers, so use high flat crowns on long bare trunks for the pines.
+      [5.5, -379.5, 162.5, 14, 1.8, "Cornus"],
+      [5.5, -355.7, 164.4, 8.7, 1.9, "Ilex"], [5.5, -355.9, 171.6, 8, 1.75, "Ilex"],
+      [5.5, -374.9, 173.1, 11, 1.6, "Quercus"], [5.5, -374.9, 168.25, 15, 2, "Cornus"], [5.5, -372.1, 163.5, 16, 2.1, "Cornus"],
+      [5.5, -372.6, 160.9, 12, 1.7, "Cornus"],
+      // Low evergreens in the same bed, by the last bench and the handrail.
+      [5.5, -370.5, 169.2, 1.1, 0.75, "Ilex"], [5.5, -365.9, 158.5, 1.2, 0.35, "Ilex"], [5.5, -373.6, 165.4, 0.9, 0.6, "Ilex"],
+      // The dawn redwoods in the chapel lawn, rust colored in autumn (photo from the walk, 2026-12). RustRedwood keeps them rust all year.
+      [5.4, -218, 194.4, 22, 3.6, "RustRedwood"], [5.4, -218.2, 199.6, 22.3, 3.7, "RustRedwood"], [5.4, -217, 204, 20.5, 3.5, "RustRedwood"],
       [59, -236.5, 65.5, 6, 1.35], // 2304B terrace approach
       // KA lawn, rear walk and two trees inside the iron fence (5901–03, 5917–20).
       [59.4, -306, 13.9, 14, 3.2], [59.4, -312.7, 10.45, 11.4, 3.64],
@@ -1156,17 +1454,23 @@ export const CONFIG = {
       [58.8, -100, 110.5, 2.2, 1.1, "Ilex"],
       // Magnolia in the planter at the end of the lobby steps (0625), crape myrtle in the ivy bed (0626).
       [58.8, -100.3, 173.25, 5, 1.6, "Magnolia"], [58.8, -101.2, 178.1, 5.2, 1.5, "Lagerstroemia"],
-      // Small tree in the bed beside the court.
-      [5.5, -367, 177.5, 6, 2],
       // Keep the surveyed shade tree just outside Featheringill's south seating wall.
       [5.9, -415.25, 16.31, 14.4, 5.1],
-      // Small trees on the lower lawn, below the plaza so the patio stays in view.
-      [5.5, -359, 176, 3.8, 1.5], [5.5, -343, 175, 3.8, 1.5], [5.5, -341, 164, 3.5, 1.4], [5.5, -359, 163, 3.5, 1.4],
-      // Low planting in the two beds facing the underpass.
-      [5.5, -347, 174, 1.3, 0.9], [5.5, -344, 176.5, 1.5, 1], [5.5, -342, 173.5, 1.3, 0.9], [5.5, -345.5, 178.5, 1.2, 0.8], [5.5, -341, 178.5, 1.3, 0.9], [5.5, -355.5, 175, 1.3, 0.9], [5.5, -355, 178.5, 1.2, 0.8],
-      // Bushes: patio beds, lower lawn edges and the underpass planters.
-      [5.5, -373, 170.5, 1.3, 0.8], [5.5, -380.5, 166, 1.3, 0.8], [5.5, -365.5, 179, 1.2, 0.7], [5.5, -370, 178, 1.2, 0.7],
-      [5.5, -360, 172, 1.4, 0.9], [5.5, -360, 179, 1.4, 0.9], [5.5, -346, 177.5, 1.4, 0.9], [5.5, -340.5, 176.5, 1.4, 0.9], [5.5, -340, 169, 1.4, 0.9],
+      // Evergreens in three corners of the library court (IMG_5734).
+      [5.5, -340.6, 163.6, 8, 1.9, "Ilex"], [5.5, -341, 176.6, 9, 2, "Ilex"],
+      // Hedge between the lawn and the underpass, north of the path (IMG_5734).
+      ...Array.from({ length: 16 }, (_, i): [number, number, number, number, number, string] => [5.5, -348.2 + (i >> 1) * 1.05, i % 2 ? 178.9 : 177.6, 1.2 + (i % 3) * 0.15, 0.95, "Ilex"]),
+      // Crape myrtles in the ivy strip along Chemistry, the trees by the Mathematics walk.
+      [5.5, -343.4, 159.4, 5.5, 1.7, "Lagerstroemia"], [5.5, -335.4, 160, 4.5, 1.6, "Lagerstroemia"], [5.5, -331.2, 160.3, 4, 1.4],
+      [5.5, -327.2, 149, 1.7, 1.3], [5.5, -321, 144.4, 6, 1.5, "Betula"], [5.5, -327, 133, 7.5, 2.2],
+      // Low junipers along the long plaza wall, and the hemlock by the slab in the pocket court (IMG_5732).
+      ...Array.from({ length: 30 }, (_, i): [number, number, number, number, number, string] => { const b = ((-8 + (i >> 1) * 4.3 + (i % 2) * 2) * Math.PI) / 180, r = 11.5 + (i % 2) * 1.15; return [5.5, -352 + r * Math.cos(b), 98 + r * Math.sin(b), 0.42 + (i % 3) * 0.07, 0.68, "Ilex"]; }),
+      [5.5, -370.1, 120.3, 8.4, 1.9, "Ilex"],
+      // Island trees in the Jim Ayers Tower drop-off (VUMC view).
+      [6.5, -753.4, 268, 5, 1.6], [6.5, -753, 271.5, 5.4, 1.7], [6.5, -753.2, 275, 5, 1.6],
+      // Pine and magnolia on the west side of the round building (IMG_5732).
+      [5.5, -315.5, 80.5, 12, 2.8, "Pinus"], [5.5, -320, 83.5, 5.5, 1.6, "Magnolia"],
+      // Bushes along the lower lawn edges and the underpass planters.
       [5.5, -367.5, 200.5, 1.5, 0.9], [5.5, -364, 201.5, 1.5, 0.9], [5.5, -336.5, 200, 1.5, 0.9],
       // The two broad trees in the rear service yard.
       [5.5, -401.5, 132.5, 12, 4.5], [5.5, -433, 116, 13, 4.8],
@@ -1176,7 +1480,7 @@ export const CONFIG = {
       // Young tree in the rock bed, and trees below the retaining wall (user street views).
       [5.5, -295, 115.2, 5, 1.4], [5.5, -295, 164, 6, 2], [5.5, -295, 190, 6.5, 2.2], [5.5, -306, 202, 9, 2.8],
       // Shade trees standing on the round brick plaza, and the ivy and small trees behind its long wall.
-      [5.5, -352, 99, 15, 5], [5.5, -357, 105, 13, 4], [5.5, -348, 105.5, 12, 3.8],
+      [5.5, -352, 99, 15, 5], [5.5, -357, 105, 13, 4, "Magnolia"],
       [5.5, -352, 83.5, 13, 3.5], [5.5, -362, 87, 11, 3], [5.5, -343, 85, 10, 3],
       ...Array.from({ length: 22 }, (_, i): [number, number, number, number, number] => { const b = ((170 + i * 6.5) * Math.PI) / 180, r = 11.9 + (i % 2) * 1.4; return [5.5, -352 + r * Math.cos(b), 98 + r * Math.sin(b), 0.6 + (i % 3) * 0.2, 1.1]; }),
       // Low planting between the NMR drum and its garden fence.
@@ -1236,25 +1540,53 @@ export const CONFIG = {
       [58.7,192.04,-77.68,5.86,2.52,"Ulmus"], [58.7,189.11,-83.48,4.3,1.46,"Cornus"],
       [58.7,202.48,-66.96,4.9,1.44,"Lagerstroemia"], [58.7,201.5,-60.05,5.36,1.81,"Cornus"],
       [58.7,192.46,-56.36,5.05,1.85,"Lagerstroemia"], [58.7,201.83,-51.68,4.86,1.73,"Cercis"],
-      [6.6, -132, 111.9, 6.2, 2.1, "Cercis"], [6.6, -132.45, 112.25, 5.6, 1.9, "Cercis"], // forked redbud in the liriope south-east of "Condition of Man"
+      [6.6, -132, 111.9, 6.2, 2.1, "Cercis"], [6.6, -132.45, 112.25, 5.6, 1.9, "Cercis"], // forked redbud south-east of "Condition of Man"
     ] as readonly (readonly [number, number, number, number, number, string?])[],
     // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).
     benches: [
       ...COURT_BENCHES,
-      [59, 46.45, -16, 239], [59, 46.45, -13.1, 239], [96.5, 279.5, 126.3, 186.5], [96.5, 283, 126.3, 186.5], [96.5, 286.5, 126.3, 186.5], [59, -87.2, 59.5, 239], [59, -87.2, 70.8, 239], [59, -87.2, 74.2, 239],
+      [59, 46, -17.6, 239], [59, 46, -14.9, 239], [96.5, 279.5, 126.3, 186.5], [96.5, 283, 126.3, 186.5], [96.5, 286.5, 126.3, 186.5], [59, -87.2, 59.5, 239], [59, -87.2, 70.8, 239], [59, -87.2, 74.2, 239],
       [60, -198.7, 274.6, 240]] as readonly (readonly [number, number, number, number])[],
     flat: true, billboard: true,
     inventory: { // GIS tree inventory merge (tools/build/inventory.ts), DBH in inches
       matchRadius: 5, duplicateRadius: 1, maxHeightRatio: 2,
       height: { base: 3, perInch: 0.55, max: 20 }, crown: { base: 1, perInch: 0.2, max: 5.4 },
     },
-    // Index into shapes below: 0 round, 1 column, 2 umbrella, 3 lumpy, 4 layered. Unlisted genera are picked by position.
-    genusShape: { Acer: 0, Celtis: 0, Tilia: 0, Liriodendron: 1, Ginkgo: 1, Betula: 1, Carpinus: 1, Lagerstroemia: 2, Cornus: 2, Cercis: 2, Amelanchier: 2, Quercus: 3, Ulmus: 3, Platanus: 3, Magnolia: 4, Ilex: 4 } as Readonly<Record<string, number>>,
+    // Every surveyed tree of the Storybook and Realistic styles is drawn as one of these. Hyper has its own models. shape: index into shapes below.
+    // leaf: a style of clumps.atlas.styles, the plain oval when left out. green and autumn: crown colors, one of the autumn ones is picked by position. bark: trunk color.
+    kinds: {
+      maple: { genera: ["Acer"], shape: 0, leaf: "lobed", green: [0.22, 0.5, 0.17], autumn: [[0.68, 0.19, 0.1], [0.76, 0.38, 0.1]], bark: [0.38, 0.33, 0.28] },
+      oak: { genera: ["Quercus", "Willow oak"], shape: 3, leaf: "oak", green: [0.2, 0.44, 0.15], autumn: [[0.56, 0.27, 0.12], [0.62, 0.38, 0.14]], bark: [0.33, 0.28, 0.24] },
+      magnolia: { genera: ["Magnolia"], shape: 4, leaf: "long", green: [0.11, 0.33, 0.13], autumn: [], bark: [0.42, 0.39, 0.35] },
+      holly: { genera: ["Ilex", "Rhododendron"], shape: 10, green: [0.1, 0.3, 0.14], autumn: [], bark: [0.45, 0.43, 0.39] },
+      dogwood: { genera: ["Cornus", "Viburnum", "Chionanthus", "Halesia", "Styrax"], shape: 2, green: [0.25, 0.48, 0.21], autumn: [[0.55, 0.14, 0.15], [0.62, 0.24, 0.14]], bark: [0.4, 0.34, 0.29] },
+      redbud: { genera: ["Cercis", "Cercidiphyllum"], shape: 2, leaf: "heart", green: [0.27, 0.53, 0.2], autumn: [[0.76, 0.66, 0.19]], bark: [0.29, 0.22, 0.19] },
+      linden: { genera: ["Tilia", "Catalpa", "Morus", "Paulownia", "Asimina"], shape: 10, leaf: "heart", green: [0.21, 0.5, 0.2], autumn: [[0.75, 0.62, 0.18]], bark: [0.39, 0.34, 0.29] },
+      crapeMyrtle: { genera: ["Lagerstroemia"], shape: 8, green: [0.26, 0.5, 0.2], autumn: [[0.8, 0.36, 0.12], [0.66, 0.19, 0.12]], bark: [0.68, 0.53, 0.41] }, // smooth peeling stems
+      tulipTree: { genera: ["Liriodendron", "Populus"], shape: 1, leaf: "lobed", green: [0.28, 0.56, 0.19], autumn: [[0.82, 0.67, 0.16]], bark: [0.45, 0.4, 0.34] },
+      cherry: { genera: ["Prunus", "Malus", "Crataegus", "Pyrus", "Amelanchier", "Syringa", "Ligustrum", "Lonicera", "Euonymus", "Frangula", "Ptelea", "Diospyros"], shape: 0, green: [0.25, 0.47, 0.17], autumn: [[0.76, 0.39, 0.14], [0.63, 0.2, 0.14]], bark: [0.34, 0.21, 0.18] },
+      elm: { genera: ["Ulmus", "Zelkova", "Celtis"], shape: 8, green: [0.24, 0.5, 0.17], autumn: [[0.73, 0.61, 0.18]], bark: [0.42, 0.37, 0.32] },
+      ginkgo: { genera: ["Ginkgo"], shape: 1, leaf: "fan", green: [0.36, 0.58, 0.2], autumn: [[0.86, 0.71, 0.12]], bark: [0.47, 0.42, 0.35] },
+      birch: { genera: ["Betula"], shape: 9, green: [0.31, 0.56, 0.2], autumn: [[0.84, 0.69, 0.2]], bark: [0.86, 0.81, 0.73] },
+      walnut: { genera: ["Fraxinus", "Juglans", "Carya", "Koelreuteria", "Ailanthus", "Gleditsia", "Cladrastis", "Pistacia", "Gymnocladus", "Sophora", "Robina", "Aesculus", "Salix"], shape: 3, leaf: "leaflet", green: [0.3, 0.54, 0.18], autumn: [[0.77, 0.6, 0.16]], bark: [0.37, 0.32, 0.27] },
+      sycamore: { genera: ["Platanus"], shape: 3, leaf: "lobed", green: [0.31, 0.53, 0.2], autumn: [[0.63, 0.46, 0.2]], bark: [0.77, 0.74, 0.65] }, // white where the bark has peeled
+      beech: { genera: ["Fagus", "Carpinus", "Caprinus", "Ostrya", "Parrotia", "Hamamelis", "Hamamalis", "Castanea", "Maclura"], shape: 0, green: [0.2, 0.46, 0.16], autumn: [[0.67, 0.42, 0.15]], bark: [0.52, 0.5, 0.46] },
+      sweetgum: { genera: ["Liquidambar", "Nyssa", "Sassafras", "Cotinus"], shape: 10, leaf: "lobed", green: [0.21, 0.48, 0.16], autumn: [[0.55, 0.11, 0.15], [0.71, 0.27, 0.1]], bark: [0.4, 0.35, 0.3] },
+      pine: { genera: ["Pinus"], shape: 7, leaf: "needle", green: [0.21, 0.42, 0.16], autumn: [], bark: [0.5, 0.31, 0.21] },
+      redwood: { genera: ["Metasequoia", "Taxodium", "RustRedwood"], shape: 5, leaf: "spray", green: [0.28, 0.48, 0.18], autumn: [[0.62, 0.31, 0.12]], bark: [0.47, 0.3, 0.22] }, // the two conifers that turn and drop their needles
+      cedar: { genera: ["Juniperus", "Thuja", "xCupressocyparis", "Cupressus", "Chamaecyparis", "Cryptomeria"], shape: 6, leaf: "spray", green: [0.17, 0.37, 0.17], autumn: [], bark: [0.42, 0.28, 0.21] },
+      spruce: { genera: ["Picea", "Tsuga", "Abies", "Cedrus"], shape: 5, leaf: "needle", green: [0.16, 0.35, 0.22], autumn: [], bark: [0.36, 0.28, 0.23] },
+    } as Readonly<Record<string, TreeKind>>,
+    replantGap: 5, // m, a surveyed conifer this close to a hand planted tree is the same tree
+    // Hyper's crown shape for a genus. 0 round, 1 column, 2 umbrella, 3 lumpy, 4 layered. Unlisted genera are picked by position.
+    genusShape: { Acer: 0, Celtis: 0, Tilia: 0, Liriodendron: 1, Ginkgo: 1, Betula: 1, Carpinus: 1, RustRedwood: 1, Lagerstroemia: 2, Cornus: 2, Cercis: 2, Amelanchier: 2, Quercus: 3, Ulmus: 3, Platanus: 3, Magnolia: 4, Ilex: 4 } as Readonly<Record<string, number>>,
     evergreenGenera: ["Magnolia", "Ilex"] as readonly string[],
+    genusAutumn: { Ginkgo: "yellow", RustRedwood: "orange" } as Readonly<Record<string, "yellow" | "gold" | "orange" | "red">>, // always in autumn color
     coniferGenera: ["Pinus", "Thuja", "Juniperus", "Picea", "Abies", "Cedrus", "Tsuga", "Cupressus", "Cryptomeria", "Metasequoia", "Taxodium", "Chamaecyparis"] as readonly string[],
     maxHeight: 29, // m, tallest point of any tree including crown and leaf clumps
     lawn: { margin: 0.6, maxMove: 12, step: 0.75 }, // build time: a trunk on paving moves up to maxMove to lawn, margin in from its edge
+    settle: { edge: 0.25, gap: 0.45, maxMove: 8, wellMove: 1.5, step: 0.25, apart: 1.6 }, // build time (tools/build/settle.ts): a trunk or bench nearer than edge to a walk or road, or in a building or water, moves up to maxMove to ground gap clear of them. One surveyed on paving only moves wellMove. apart: least distance to the next trunk or bench
     sizeMul: 1.3, // scales every tree's height and crown radius from the OSM data
     crownWide: 1.35, crownTall: 1.2, // crown-only stretch on top of sizeMul: lobe width and half height (bottom edge fixed), trunks unchanged
     trunk: { bottom: 0.14, top: 0.07, limb: 0.055, lobeReach: 0.85 }, // unit-tree diameters: the trunk is thick and tapers, limbs start at its top
@@ -1275,6 +1607,13 @@ export const CONFIG = {
       { w: 0.18, trunkH: 0.5, lobes: [[0, 0.78, 0, 1.05, 0.2], [0.7, 0.7, 0.2, 0.5, 0.18], [-0.65, 0.72, -0.3, 0.5, 0.18], [0.1, 0.7, -0.75, 0.45, 0.18]] },
       { w: 0.22, trunkH: 0.32, lobes: [[0.5, 0.55, 0.15, 0.55, 0.34], [-0.45, 0.6, 0.3, 0.55, 0.34], [0.05, 0.62, -0.5, 0.5, 0.32], [0, 0.88, 0.05, 0.5, 0.3]] },
       { w: 0.18, trunkH: 0.25, lobes: [[0, 0.34, 0, 0.95, 0.2], [0, 0.56, 0, 0.7, 0.2], [0, 0.78, 0, 0.45, 0.2], [0, 0.95, 0, 0.22, 0.12]] },
+      // Only for kinds, never picked by position: 5 cone, 6 flame to the ground, 7 pine with tufts on a tall trunk, 8 vase of stems from low down, 9 slim clump of stems, 10 pyramid.
+      { w: 0, trunkH: 0.12, lobes: [[0, 0.25, 0, 0.78, 0.17], [0, 0.44, 0, 0.56, 0.19], [0, 0.64, 0, 0.34, 0.2], [0, 0.84, 0, 0.16, 0.19]] },
+      { w: 0, trunkH: 0.1, lobes: [[0, 0.28, 0, 0.55, 0.22], [0, 0.55, 0, 0.47, 0.25], [0, 0.82, 0, 0.26, 0.2]] },
+      { w: 0, trunkH: 0.52, lobes: [[0.3, 0.6, 0.1, 0.42, 0.08], [-0.38, 0.69, 0.2, 0.42, 0.09], [0.1, 0.78, -0.36, 0.42, 0.09], [0, 0.93, 0.05, 0.42, 0.12]] },
+      { w: 0, trunkH: 0.2, lobes: [[0.5, 0.72, 0, 0.48, 0.2], [-0.28, 0.75, 0.42, 0.48, 0.2], [-0.24, 0.7, -0.45, 0.48, 0.2], [0, 0.87, 0, 0.55, 0.18]] },
+      { w: 0, trunkH: 0.14, lobes: [[0.2, 0.5, 0.1, 0.38, 0.24], [-0.22, 0.63, -0.06, 0.38, 0.27], [0.04, 0.87, 0, 0.32, 0.2]] },
+      { w: 0, trunkH: 0.2, lobes: [[0, 0.36, 0, 0.8, 0.2], [0, 0.57, 0, 0.64, 0.22], [0, 0.8, 0, 0.4, 0.22]] },
     ] as readonly { w: number; trunkH: number; lobes: readonly (readonly [number, number, number, number, number])[] }[], clumps: {
       near: 300, mid: 90, midSizeMul: 1.36, rx: 1.0, ry: 0.55, cy: 0.62,
       groups: 19, minGroups: 2, groupReach: [0.4, 0.55], groupSpread: 0.3,
@@ -1290,6 +1629,18 @@ export const CONFIG = {
         widthScale: [0.82, 0.97], leafLength: [0.18, 0.30], leafWidthRatio: [0.55, 0.71], leafTwist: 1.46,
         alphaCut: 0.42, uvTilePadding: 0.05, overlapShade: 0.97, minOverlapShade: 0.91,
         outline: [[0, -0.48], [0.30, -0.32], [0.48, -0.03], [0.31, 0.13], [0.145, 0.45], [-0.145, 0.45], [-0.31, 0.13], [-0.48, -0.03], [-0.30, -0.32]],
+        // Leaf shapes of the tree kinds, styleTiles tiles each after the plain ones. half: the right side of the outline from the tip (y -0.5) to the stalk (y 0.5). The rest replaces the numbers above.
+        styleTiles: 2,
+        styles: {
+          lobed: { half: [[0, -0.5], [0.1, -0.25], [0.31, -0.35], [0.24, -0.12], [0.5, -0.08], [0.33, 0.08], [0.42, 0.28], [0.14, 0.26], [0.04, 0.5]], leafLength: [0.24, 0.36], leafWidthRatio: [0.9, 1.05] },
+          oak: { half: [[0, -0.5], [0.24, -0.42], [0.17, -0.27], [0.44, -0.2], [0.2, -0.05], [0.48, 0.07], [0.2, 0.17], [0.32, 0.3], [0.06, 0.36], [0.04, 0.5]], leafLength: [0.27, 0.38], leafWidthRatio: [0.6, 0.72] },
+          fan: { half: [[0, -0.28], [0.07, -0.46], [0.34, -0.42], [0.5, -0.18], [0.24, 0.05], [0.05, 0.25], [0.04, 0.5]], leafLength: [0.2, 0.28], leafWidthRatio: [1.05, 1.2] },
+          heart: { half: [[0, -0.5], [0.27, -0.22], [0.47, 0.1], [0.42, 0.33], [0.2, 0.42], [0, 0.3]], leafLength: [0.24, 0.34], leafWidthRatio: [0.85, 1] },
+          long: { half: [[0, -0.5], [0.3, -0.28], [0.48, 0], [0.32, 0.3], [0.05, 0.5]], leafLength: [0.28, 0.38], leafWidthRatio: [0.4, 0.48] },
+          leaflet: { half: [[0, -0.5], [0.4, -0.1], [0.42, 0.15], [0, 0.5]], leafLength: [0.2, 0.3], leafWidthRatio: [0.32, 0.4], leavesPerSpoke: 9, rimLeaves: 34 },
+          needle: { half: [[0, -0.5], [0.5, 0], [0.3, 0.5]], leafLength: [0.25, 0.35], leafWidthRatio: [0.14, 0.19], leafTwist: 0.7, leavesPerSpoke: 11, coreLeaves: 40, rimLeaves: 44 },
+          spray: { half: [[0, -0.5], [0.42, -0.15], [0.45, 0.15], [0.1, 0.5]], leafLength: [0.13, 0.22], leafWidthRatio: [0.34, 0.46], leafTwist: 0.9, leavesPerSpoke: 13, coreLeaves: 44, rimLeaves: 40 },
+        } as Readonly<Record<string, LeafStyle>>,
       },
     }, proxy: {
       reach: 0.77, radiusPad: 0.15, heightPad: 0.055, roughness: 0.09, lightLift: 0.11,
@@ -1303,6 +1654,36 @@ export const CONFIG = {
     // shrink below minScale of its size is left out.
     crownKeepOut: { ids: ["relation/10973063", "way/544597157"] as readonly string[], gap: 0.5, minScale: 0.4 },
     coniferAspect: 6, coniferMinHeight: 7, autumnFrac: 0.2, lightFrac: 0.1, darkFrac: 0.1, buildingClearFrac: 0.9 }, // conifer when height/crownRadius and height pass these; color variant fractions
+  // Modeled windows (src/world/windowModels.ts). The glass, frame, panes, blinds and night light of every window are painted once into an
+  // atlas: one row per glazing, one column per room light and shade position. Out distances are meters from the wall face (or from the front of an oriel).
+  windowModels: {
+    light: 0.035, reflection: 0.055, mullionOut: 0.085, rim: 0.115, // recessed glass, the sheet that reflects the street, stone bars, stone surround
+    sill: { drop: 0.03, over: 0.05, wide: 0.6 }, // lip under the surround, its reach past it, extra width as a share of the trim
+    projects: 0.3, // a window deeper than this is an oriel: a stone box with glass on its sides too
+    archSegments: 8, slimBelow: 0.62, tier: 2.6, // lights narrower than slimBelow (m) get slim panes; one taller than tier times its width is stacked
+    sashWidth: 1.3, sashTier: 4, // lights up to this wide are sashes, wider ones and oriels a grid of panes; meters of height per stacked sash
+    litFraction: 0.42, large: 5, litLarge: 0.8, glow: 1.2, // share of windows lit at night, and the share for those over large (square meters): lounges and stairs
+    sheet: [0.5, 0.5, 0.48] as const, sheetAlpha: { dark: 0.3, lit: 0.12 },
+    tints: [[1, 1, 1, 1], [0.94, 0.94, 0.93, 1], [0.98, 0.96, 0.92, 1], [0.88, 0.88, 0.87, 1]] as const,
+    auto: { clear: 0.45, slabHeight: 0.9, probe: 0.02 }, // probe: step in which a facing in front of a fitted window is measured. repeated windows (types in shared/windowTypes.ts): free wall kept beside another window, and the least height of trim that rules one out
+    atlas: {
+      cell: [128, 256] as const, inset: 1.5, // pixels, and the pixels kept clear of the neighboring cells
+      glass: { low: [0.36, 0.365, 0.36], high: [0.54, 0.545, 0.53] }, lamp: [1, 0.97, 0.86],
+      // White roller shades: how far down each one hangs, evenly spaced so a tall window can share one shade between its stacked lights.
+      shades: [0, 0.25, 0.5, 0.75, 1], shade: [0.93, 0.925, 0.9], hem: [0.7, 0.69, 0.66], shadeNight: 0.62,
+      frame: [0.2, 0.125, 0.1], // dark bronze, on every window
+      nightFloor: 0.72, // night light at the bottom of the glass
+      rooms: [undefined, [1, 0.72, 0.34], [1, 0.66, 0.28], [1, 0.78, 0.44]] as readonly (readonly [number, number, number] | undefined)[], // night light, none in a dark room
+      // Bars in shares of the cell: the frame around it, then columns and rows of panes. rail: the heavier meeting bar.
+      glazing: {
+        sash: { frame: [0.062, 0.032], cols: 1, rows: 2, bar: 0.03, rail: 0.042 },
+        colonial: { frame: [0.05, 0.03], cols: 2, rows: 4, bar: 0.03, rail: 0 }, // two panes wide, four high
+        grid: { frame: [0.045, 0.022], cols: 3, rows: 6, bar: 0.024, rail: 0 },
+        pane: { frame: [0.03, 0.02], cols: 1, rows: 1, bar: 0, rail: 0 },
+        slim: { frame: [0.06, 0.02], cols: 2, rows: 6, bar: 0.036, rail: 0 },
+      },
+    },
+  },
   // Window architecture per building family (src/world/facade.ts). Sizes in meters inside one bay by one floor cell.
   facadeStyles: {
     byFamily: { F1: "gothic", F5: "gothic", F11: "gothic", F2: "arch", F7: "house", F3: "ribbon", F4: "ribbon", F6: "ribbon" } as Readonly<Record<string, string>>,
@@ -1310,9 +1691,10 @@ export const CONFIG = {
       shopfront: { w: 3.2, h: 2.9, sill: 0.35 },
       punched: { w: 1.3, h: 1.9, sill: 0.9 }, gothic: { w: 1.3, h: 2.5, sill: 0.8 }, arch: { w: 1.4, h: 2.5, sill: 0.7 },
       casement: { w: 1.08, h: 1.77, sill: 0.86 },
+      commons: { w: 1.36, h: 2.24, sill: 0.82 },
       wilson: { w: 1.42, h: 1.88, sill: 0.92 },
       house: { w: 0.95, h: 1.6, sill: 0.9 }, ribbon: { w: 3.0, h: 1.4, sill: 1.1 }, rect: { w: 2.04, h: 2.2, sill: 0.9 }, tall: { w: 1.2, h: 2.6, sill: 0.8 }, tri: { w: 3.0, h: 2.2, sill: 0.9 }, trilight: { w: 1.5, h: 2.0, sill: 0.9 }, sash: { w: 1.48, h: 2.24, sill: 0.82 },
-      triple: { w: 3.0, h: 1.7, sill: 1.0 }, slot: { w: 1.8, h: 1.5, sill: 1.2 }, bigArch: { w: 2.2, h: 3.2, sill: 0.5 }, frame: { w: 2.9, h: 1.8, sill: 0.9 }, frameTall: { w: 2.9, h: 1.2, sill: 0.6 }, frameTop: { w: 2.64, h: 2.95, sill: 0.45 }, pair: { w: 3.0, h: 2.0, sill: 0.9 }, tiny: { w: 0.6, h: 1.2, sill: 1.3 }, panel: { w: 2.5, h: 2.6, sill: 0.4 }, quad: { w: 2.4, h: 2.2, sill: 0.9 }, rect3: { w: 2.04, h: 2.2, sill: 0.9 }, kirkPair: { w: 2.1, h: 2.25, sill: 0.9 }, kirkTop: { w: 1.9, h: 1.45, sill: 0.8 }, none: { w: 0, h: 0, sill: 0 }, pierced: { w: 0.67, h: 1.4, sill: 0 }, divinitySmall: { w: 1.05, h: 1.5, sill: 1.0 }, bensonArch: { w: 1.25, h: 2.35, sill: 0.8 }, bensonLow: { w: 1.25, h: 1.6, sill: 0.95 }, wide: { w: 2.5, h: 1.2, sill: 1.1 }, grid: { w: 2.4, h: 3.0, sill: 0.5 }, owenTall: { w: 2.1, h: 3.8, sill: 0.1 }, curtain: { w: 3.5, h: 3.5, sill: 0.3 }, owenLow: { w: 1.98, h: 0.89, sill: 2.22 }, owenSlit: { w: 1.08, h: 1.06, sill: 1.41 }, owenRibbon: { w: 3.3, h: 2.63, sill: 0.46 }, owenGrid: { w: 3.05, h: 3.7, sill: 0.14 }, band: { w: 1.92, h: 1.5, sill: 1.6 },
+      triple: { w: 3.0, h: 1.7, sill: 1.0 }, slot: { w: 1.8, h: 1.5, sill: 1.2 }, bigArch: { w: 2.2, h: 3.2, sill: 0.5 }, frame: { w: 2.9, h: 1.8, sill: 0.9 }, frameStrip: { w: 3.1, h: 0.95, sill: 1.5 }, frameTall: { w: 2.9, h: 1.2, sill: 0.6 }, frameTop: { w: 2.64, h: 2.95, sill: 0.45 }, pair: { w: 3.0, h: 2.0, sill: 0.9 }, tiny: { w: 0.6, h: 1.2, sill: 1.3 }, panel: { w: 2.5, h: 2.6, sill: 0.4 }, quad: { w: 2.4, h: 2.2, sill: 0.9 }, rect3: { w: 2.04, h: 2.2, sill: 0.9 }, kirkPair: { w: 2.1, h: 2.25, sill: 0.9 }, kirkTop: { w: 1.9, h: 1.45, sill: 0.8 }, none: { w: 0, h: 0, sill: 0 }, pierced: { w: 0.67, h: 1.4, sill: 0 }, divinitySmall: { w: 1.05, h: 1.5, sill: 1.0 }, bensonArch: { w: 1.25, h: 2.35, sill: 0.8 }, bensonLow: { w: 1.25, h: 1.6, sill: 0.95 }, wide: { w: 2.5, h: 1.2, sill: 1.1 }, grid: { w: 2.4, h: 3.0, sill: 0.5 }, owenTall: { w: 2.1, h: 3.8, sill: 0.1 }, curtain: { w: 3.5, h: 3.5, sill: 0.3 }, owenLow: { w: 1.98, h: 0.89, sill: 2.22 }, owenSlit: { w: 1.08, h: 1.06, sill: 1.41 }, owenRibbon: { w: 3.3, h: 2.63, sill: 0.46 }, owenGrid: { w: 3.05, h: 3.7, sill: 0.14 }, band: { w: 1.92, h: 1.5, sill: 1.6 },
       // opt-in Studio Art Center, sizes in the nominal 3.6 x 4 m cell. sacPair: a 2.4 x 2.4 m pair at bayWidth 4.3 and 4.8 m floors; sacLow: 2.4 x 1.0 m
       // set 1.2 m up; sacBand: a 2.4 x 2 m pair 0.6 m up a 4.4 m storey (the fitted fascia covers its top 1.6 m); sacTall: a 2 x 2.6 m pair at
       // bayWidth 2.9 and 4.3 m floors; sacOpen: a 2 x 3.3 m loggia opening
@@ -1342,6 +1724,8 @@ export const CONFIG = {
     // opt-in Branscomb Quad: dorm window meeting rail (fraction of pane height from the top; a centre mullion crosses it) and bar width (in frame widths), brick soldier head and
     // rowlock sill depth (fractions of a cell) and their tone multipliers; breeze block units per nominal cell and their hole tone; louvre slats per cell
     branscomb: { rail: 0.36, bar: 0.8, head: 0.055, sill: 0.03, headTone: 0.86, sillTone: 1.08, breezeCols: 7, breezeRows: 7, breezeHole: [0.64, 0.63, 0.6] as const, louvers: 14 },
+    // opt-in Ingram Commons sash: pane bars across and down, bar and rail width (frame widths), lintel height, splay and keystone (fractions of a cell)
+    commons: { columns: 3, rows: 4, bar: 0.32, rail: 0.75, lintel: 0.075, splay: 0.035, key: 0.05, sill: 0.03, stone: [0.9, 0.86, 0.77] as const, lintelTone: 0.88 },
     // opt-in power plant walls (Street View): evenly spaced lines per 3.6 x 4 m cell, their width in line spacings, and whether they run
     // across (panel joints, shutter and louvre slats) or up (ribs, boards). dots: rows of projecting brick headers instead.
     plantWalls: {
@@ -1352,6 +1736,7 @@ export const CONFIG = {
     },
     schulmanSeams: 6, // opt-in Ben Schulman Center standing seams per bay cell (0.6 m apart in the 3.6 m cell), Street View W and S
     olinJoint: 0.012, // opt-in Olin Hall precast panel joints, width as a fraction of a bay cell
+    frameStrip: { column: 0.1, line: 0.035, shade: 0.86, lights: 4 }, // Stevenson slab and Molecular Biology: column width, thin line depth (fractions of a cell), concrete tone multiplier and lights per strip
     frame: { column: 0.11, band: 0.13, mullion: 0.012, lights: 2, shade: 0.78, pairMullion: 0.08 }, // Stevenson concrete frame: column width and floor band height as fractions of a bay cell, mullion width as a fraction, lights per band, frame tone multiplier, paired-window mullion fraction
     // opt-in Benton Chapel pierced brick screen: per nominal 3.6 x 4 m cell, cols x rows small openings of w x h meters (scaled with
     // the cell like the window sizes above). At bayWidth 3.76 and 2.08 m floors this gives about 0.5 x 0.6 m holes at 1.9 x 1.04 m pitch.
@@ -1384,11 +1769,22 @@ export const CONFIG = {
     rabbitCount: 3, rabbitSpeed: 0.85, rabbitFlee: 6, rabbitBolt: 4, rabbitHopHz: 2.6, rabbitHopHeight: 0.17,
     huntFirst: 12, huntInterval: 65, huntDuration: 6, huntRange: 40, huntRun: 24, huntHeight: 19, huntLow: 1.4, huntAlarm: 5,
     radius: 60, treeSearch: 25, seed: 1851, // everything lives within radius of the player
-    squirrelCount: 12, speed: 1.2, fleeSpeed: 5.5, freezeDist: 6, boltDist: 2.5, trunkReach: 0.4, climbSpeed: 2.5, climbMax: 3.5,
-    respawnMin: 3, respawnMax: 8, spawnMin: 20, spawnMax: 55, leash: 70, idleMin: 1, idleMax: 3, forageMin: 1, forageMax: 3, noTreeFleeSec: 2,
-    hopHz: 6, hopHeight: 0.08, squirrelScale: 1, squirrelBuilds: [0, 1, 4, 5] as const, // SQUIRREL_BUILDS indices used for ambient squirrels, one draw call each
-    fleeLeapHeight: 0.35, fleeLeapSec: 0.85, fleeLeapFrac: 0.45, // while fleeing, every fleeLeapSec a leap of this height takes fleeLeapFrac of the cycle, with a small scamper in between
-    climbPitch: 1.45, climbPitchSec: 0.2, // nose-up angle on a trunk in radians (about 83 degrees), and seconds of climbing to reach it
+    squirrelCount: 12, speed: 1.2, fleeSpeed: 5.5, freezeDist: 6, boltDist: 2.5,
+    respawnMin: 3, respawnMax: 8, spawnMin: 20, spawnMax: 55, leash: 70, idleMin: 1.5, idleMax: 4.5, forageMin: 0.5, forageMax: 2.4, noTreeFleeSec: 2,
+    gaitMin: 0.6, gaitMax: 1.4, wanderTurn: 1.7, wanderCurve: 0.8, // seconds until a run becomes hops and back, new heading of a trip (rad either way) and how fast it bends (rad/s)
+    // Up a tree: m/s when scared and calm, m/s round to the far side, turning rad/s, radius of the bend from ground to bark, share of the trunk they go up, chance per trip and reach in m of a calm climb.
+    climbSpeed: 2.5, calmClimbSpeed: 0.9, spiralSpeed: 1.1, spinRate: 9, mountR: 0.24, climbTop: 0.92, minTrunk: 2 /* m, squirrels leave trees alone that fork lower */, climbChance: 0.3, calmTreeDist: 14,
+    anim: { // blend: pose changes per second. Strides in m: base plus per m/s. Heights in m, angles in rad.
+      blend: 13, yawRate: 11, runStride: [0.16, 0.1], hopStride: [0.2, 0.24], hopHeight: [0.045, 0.026], climbStride: [0.2, 0.08],
+      hopAir: 0.62, runSwing: [0.6, 0.07], maxSwing: 0.95, digHz: 7, nibbleHz: 6, sitPitch: 1, alertPitch: 0.8, lookYaw: 0.8, splay: 0.6, minLeg: 0.45,
+    },
+    // Feeding (props/squirrelFeed.ts), meters and seconds. minM keeps clear of boltDist. The open hand is handAhead, handRight and handUp from your feet. noseM: a squirrel's nose from its middle.
+    feed: {
+      minM: 2.7, maxM: 6, floorM: 1, giveUpM: 20, handAhead: 0.54, handRight: 0.2, handUp: 0.27, noseM: 0.25, tossM: [1.2, 2.2], leaveM: 4.5,
+      releaseSec: 0.58, flySec: 0.6, arcM: 0.5, trustSec: 1, takeSec: 0.6, eatSec: 4.5, afterSec: 1.5, standSec: 0.6, lingerSec: 0.5,
+      creepSpeed: 1.6, creepSec: 1.3, creepShare: 0.65, dashSpeed: 3, nutM: 0.045,
+    },
+    hopHz: 6, hopHeight: 0.08, squirrelScale: 1, squirrelBuilds: [0, 1, 4, 5] as const, // SQUIRREL_BUILDS indices used for ambient squirrels, one draw call each. hopHz and hopHeight are the golden squirrels' bob
     birdCount: 20, radiusMin: 25, radiusMax: 70, speedMin: 0.1, speedMax: 0.25, altMin: 35, altMax: 65, flapHz: 3, minElevDeg: 3, birdSize: 1.2,
     leafCount: 60, leafRefill: 2.5, leafRadius: 10, fallSpeed: 0.7, sway: 0.6, leafSize: 0.13,
   },
@@ -1479,7 +1875,7 @@ export const CONFIG = {
     // Cars: anyone within reach of the car's center on its leading side flies; slower cars (between minSpeed and fullSpeed) throw less far.
     ram: { launch: 3, minSpeed: 3, fullSpeed: 12, minPower: 0.4, reach: 2.6 },
     // Getting even: run after the player for sec seconds, swing within reach, otherwise give up.
-    chase: { sec: 5, speedMin: 3.5, speedMax: 6.5, reach: 1.2, carReach: 2.8, carGraceSec: 10, carShakeSpeed: 2, returnSpeed: 3, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run, all slower than the player's sprint of 8.25 and the slowest slower than a 5.5 run
+    chase: { sec: 5, speedMin: 3.5, speedMax: 5.5, reach: 1.2, carReach: 2.8, carGraceSec: 10, carShakeSpeed: 2, returnSpeed: 3, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run, all slower than the player's sprint of 7 and the slowest slower than a 5.5 run
     // At the player's car (center within carReach) they need carGraceSec with it slower than carShakeSpeed to pull the driver out, then pause grabSec, and keep at least afterPullSec of chase to land the hit.
     // Hand shapes: how far the thumb, index and three finger mitten are curled, 0 straight to 1 closed (bend radians per segment).
     hands: { open: { thumb: 0, index: 0, mitten: 0 }, relaxed: { thumb: 0.2, index: 0.15, mitten: 0.3 }, fist: { thumb: 0.8, index: 1, mitten: 1 },
@@ -1543,7 +1939,7 @@ export const CONFIG = {
         headScale: [1.22, 1.1, 1.14], handScale: [1.08, 1.04, 1.16], neckScale: [0.85, 1, 0.9],
         shoeScale: [0.91, 1, 0.94], sleeveScale: [0.87, 0.93],
       },
-      fittedSleeve: 0.85, teeLength: 0.82, poloLength: 1.35, hoodieWidth: 1.06, skirtBlend: 0.14, cupOut: 0.17,
+      fittedSleeve: 0.85, teeLength: 0.82, poloLength: 1.35, hoodieWidth: 1.06, skirtBlend: 0.14, cupOut: 0.17, sipSec: 1.7, sip: { arm: 1.23, elbow: 2.01, turn: -0.37, out: 0.04, shrug: 0.43, nod: -0.12 }, // solved so the rim of the tipped cup meets the lips
       bareHeadBand: 0.82, shortHeadBand: 0.93, hatBand: 1.26,
       // Each pair runs from a stroll to a sprint. Bounce is chest travel either side of rest in meters.
       swing: [0.62, 1.06], lean: [0.105, 0.39], elbow: [0.31, 1.15], pump: [0.4, 0.63],
@@ -1556,7 +1952,7 @@ export const CONFIG = {
     gait: {
       walkRef: 2.0, // m/s: the pace strideWalk belongs to, where the walk starts turning into a run (independent of student.walk)
       fullWalkAt: 0.9, // m/s: arm swing, foot lift and hip sway reach full walking size by this pace, so a slow stroll still reads as a walk
-      strideWalk: 1.15, strideSprint: 3.2, strideExp: 0.35, dutyWalk: 0.55, dutyRun: 0.26, runBack: 0.1, liftWalk: 0.1, liftRun: 0.42,
+      strideWalk: 1.15, strideSprint: 2.83, strideExp: 0.35, dutyWalk: 0.55, dutyRun: 0.26, runBack: 0.1, liftWalk: 0.1, liftRun: 0.42,
       runBlend: [2.2, 4.5] as const, // m/s where the walk shape (heel strike, long contact) turns into the run shape (ball strike, flight)
       heelUp: 0.3, toeOff: 0.55, runStrike: -0.15, heelPhase: 0.15, toePhase: 0.6, crouchWalk: 0.015, crouchRun: 0.06, reach: 0.995,
       swingPoint: 0.7, swingPointWalk: 0.3, // how far the toes point down while that foot is in the air: sprinting, and the share of it walking
@@ -1591,12 +1987,26 @@ export const CONFIG = {
   rideModel: {
     // grip: where each hand rests. hip and lean: where the rider's pelvis sits and how far the back tips forward.
     scooter: { wheelR: 0.1, frontZ: 0.5, rearZ: -0.5, deckY: 0.12, barY: 1.0, barZ: 0.45, gripX: 0.22, gripY: 1.0, gripZ: 0.45, hipY: 0.93, hipZ: -0.11, lean: 0.3, frontFootZ: 0.14, rearFootZ: -0.2 },
+    // reach: how far ahead and behind the kicking foot meets the ground, out: how far beside the deck, dip: how much the hips drop for it.
+    kickScooter: { wheelR: 0.085, frontZ: 0.42, rearZ: -0.42, deckY: 0.08, barY: 0.98, barZ: 0.36, gripX: 0.18, gripY: 0.98, gripZ: 0.36, hipY: 0.89, hipZ: -0.08, lean: 0.24, frontFootZ: 0.1, rearFootZ: -0.18,
+      kick: { reach: [0.2, -0.36] as const, out: 0.16, dip: 0.08 } },
+    trailScooter: { wheelR: 0.16, frontZ: 0.64, rearZ: -0.6, deckY: 0.24, barY: 1.16, barZ: 0.44, gripX: 0.3, gripY: 1.16, gripZ: 0.44, hipY: 1.02, hipZ: -0.16, lean: 0.28, frontFootZ: 0.2, rearFootZ: -0.26 },
     bike: { wheelR: 0.34, frontZ: 0.7, rearZ: -0.55, seatY: 0.8, seatZ: -0.15, barY: 0.98, barZ: 0.56, gripX: 0.245, gripY: 0.985, gripZ: 0.525, hipY: 0.92, hipZ: -0.19, lean: 0.6,
       bbY: 0.3, bbZ: -0.05, crankR: 0.16, pedalX: 0.135, metersPerCrank: 5 },
+    // The other bikes share the cranks, pedals and handling of the city bike above; only the frame and the way the rider sits differ.
+    roadBike: { wheelR: 0.34, frontZ: 0.66, rearZ: -0.52, seatY: 0.83, seatZ: -0.2, barY: 0.9, barZ: 0.5, gripX: 0.2, gripY: 0.925, gripZ: 0.585, hipY: 0.95, hipZ: -0.23, lean: 0.85, bbY: 0.28, bbZ: -0.05 },
+    mountainBike: { wheelR: 0.36, frontZ: 0.76, rearZ: -0.56, seatY: 0.8, seatZ: -0.17, barY: 1.0, barZ: 0.46, gripX: 0.31, gripY: 1.02, gripZ: 0.44, hipY: 0.92, hipZ: -0.21, lean: 0.5, bbY: 0.32, bbZ: -0.05 },
+    cruiser: { wheelR: 0.33, frontZ: 0.76, rearZ: -0.6, seatY: 0.74, seatZ: -0.26, barY: 1.0, barZ: 0.5, gripX: 0.3, gripY: 1.045, gripZ: 0.26, hipY: 0.86, hipZ: -0.3, lean: 0.12, bbY: 0.29, bbZ: 0.02 },
+    bmx: { wheelR: 0.255, frontZ: 0.52, rearZ: -0.42, seatY: 0.6, seatZ: -0.2, barY: 0.74, barZ: 0.36, gripX: 0.3, gripY: 0.955, gripZ: 0.32, hipY: 0.86, hipZ: -0.24, lean: 0.55, bbY: 0.28, bbZ: -0.02 }, // hips well over the low saddle: a BMX is ridden standing
+    // One wheel in the middle; frontZ and rearZ are where the board feels the slope. stance: how far the rider's body turns right of the way they roll
+    // (left foot in front). The rest is their balance: twist and look turn the chest and head back toward the front, arms go out.
+    onewheel: { wheelR: 0.145, tireHalf: 0.08, frontZ: 0.15, rearZ: -0.15, deckY: 0.17, footZ: 0.27, hipY: 0.87, hipX: -0.06, lean: 0.2,
+      stance: 1.3, twist: -0.45, gaze: 0.15, armFront: 0.25, armBack: -0.1, armOut: 0.75, elbow: 0.4 },
   },
   pathStyle: {
     markY: 0.035, crosswalkY: 0.045, // lines sit 2 cm over the road; zebra bars clear the footway ribbons that end on the centerline
-    marks: { edgeMinWidth: 5, centerMinWidth: 6, laneMinWidth: 12, edgeInset: 0.45, dash: 3, gap: 6, edgeLen: 3, clear: 0.5, zebraDepth: 3 },
+    marks: { edgeMinWidth: 5, centerMinWidth: 6, laneMinWidth: 12, edgeInset: 0.45, dash: 3, gap: 6, edgeLen: 3, clear: 0.5, zebraDepth: 3, doubleGap: 0.14 },
+    stopBar: { depth: 0.5, clear: 2.4, arrowBack: 6, arrow: 2.6 }, // clear: from the middle of a crosswalk; arrowBack: turn arrow behind the bar; arrow: its length
     lineWidth: 0.12,
     yellow: [0.9, 0.72, 0.15] as const, white: [0.9, 0.9, 0.88] as const,
     zebra: { bar: 0.5, pitch: 1, depth: 3, margin: 0.8 },
@@ -1640,7 +2050,7 @@ export const CONFIG = {
     wood: [0.36, 0.22, 0.12, 1] as const, glass: [0.45, 0.62, 0.7, 1] as const, steel: [0.22, 0.24, 0.27, 1] as const,
     houseDoor: [0.5, 0.18, 0.15, 1] as const, rollDoor: [0.62, 0.64, 0.66, 1] as const, bumper: [0.08, 0.08, 0.08, 1] as const,
     slab: [0.62, 0.6, 0.56, 1] as const, cap: [0.3, 0.42, 0.38, 1] as const,
-    siting: { approach: 0.85, approachFar: 1.65, minimumWidth: 0.68, minimumHeight: 1.1, minimumShellHeight: 2.35, jambMargin: 0.16, lintelMargin: 0.18, alignment: 0.3, slopeCost: 6 },
+    siting: { approach: 0.85, approachFar: 1.65, courtReach: 45, minimumWidth: 0.68, minimumHeight: 1.1, minimumShellHeight: 2.35, jambMargin: 0.16, lintelMargin: 0.18, alignment: 0.3, slopeCost: 6 },
     // Going through a door: seconds to push in, black hold and pull back; dolly is the camera distance multiplier at the door.
     transition: { inSec: 0.45, fadeSec: 0.25, holdSec: 0.1, outSec: 0.6, dolly: 0.4, maxStep: 0.05 },
     interaction: { arriveStep: 1.1, key: "KeyE", reach: 1.65, sideReach: 0.35, heightReach: 0.55 },
@@ -1679,7 +2089,31 @@ export const CONFIG = {
       at: ["Kirkland Hall", "Rand Hall", "Sarratt Student Center", "Buttrick Hall", "Wilson Hall"] as readonly string[] },
     avoid: { look: 0.9, turns: [0.5, 1.0, 1.5, 2.2] as const }, // meters probed ahead, and the angles tried to either side to get around something in the way
     phone: { perSec: 0.03, minSec: 6, maxSec: 20, seated: 0.55 }, // walkers look at a phone, take a call or stop to check one; share of sitters on a phone
-    party: { chance: 0.22, nightMul: 2.5, three: 0.3 }, // friends who come out of a door together and walk to the same place
+    // Walls and raised floors as people see them (world/footing.ts): cells and tiles in meters, height steps, how far below a tile's ground they start, how near a surface must be to level,
+    // what a leg steps over, headroom, the tallest thing people may stand on and how far it must go on around them, body radius, how far around the player it is kept, the share of a frame spent on it while there is something to fill in (at most maxMs milliseconds), and how long someone may take to step out of furniture. aside: how far those who follow a line on the map step around what it clips, and how fast (1/s).
+    footing: { cell: 0.25, tile: 16, voxel: 0.125, below: 4, level: 0.7, step: 0.4, head: 1.7, rise: 4, wideM: 0.45, r: 0.2, reach: 80, share: 0.045, maxMs: 2.5, preparingMs: 6, outSec: 2, asideM: 1.5, asideRate: 6 },
+    houseM: 9, // meters around a Greek house that count as its porch and lawn, where only its members hang out
+    party: { chance: 0.4, nightMul: 1.6 }, // friends who set out together and walk to the same place: chance per arrival, which puts about 6 in 10 walkers in company
+    // How people are together (npc/socialMath.ts, sources in docs/social-crowd.md). Decisions are made every tickSec, not every frame.
+    social: {
+      tickSec: 0.5,
+      // crew: friends walking. gap between shoulders and how far the middle hangs back (m), slower by slowPer for each extra friend, odds of 2, 3 and 4, share who fall into step and how fast (1/s).
+      // They go single file for fileSec where the way is narrow (looked at every probeSec), catch up at most rush m/s faster, and give up on each other when lostM apart or stuck for stuckSec.
+      crew: { gap: 0.72, bend: 0.38, slowPer: 0.05, sizes: [0.6, 0.28, 0.12] as const, inStep: 0.46, sync: 1.5, fileSec: 2, fileGap: 0.95, probeSec: 0.6, look: 1.6, pull: 1.5, rush: 1.6, lostM: 9, stuckSec: 1, gesture: 0.55 },
+      circle: { most: 4, splitSec: 9, apart: 0.75, joinOdds: 0.12, joinM: 6, max: 6, speed: 1.1 }, // one conversation holds most people; a passer by within joinM joins with joinOdds a tick, up to max
+      // Greeting: seen from far, they wave, and with stop odds walk up (at approach of their pace) and say hello up close with a hug or a fist bump, standing gap apart. mistake: the wave was for someone else.
+      greet: { range: 9, odds: 0.035, stop: 0.4, approach: 0.85, sec: 1.2, hug: 0.35, gap: { hug: 0.7, bump: 1.15 }, mistake: 0.12, mistakeSec: 1.1 },
+      bye: { odds: 0.4, most: 3, awaySec: 1.2, moreSec: [2.5, 4.5] as const, turn: 0.5, circleSec: 6 }, // goodbyes that do not take: how many share, up to how many times, seconds walking off and then talking again
+      laugh: { listener: 0.68 }, // people laugh most at their own lines; a listener laughs this much of that
+      notice: { phone: 0.25, alone: 0.51, music: 0.61, group: 0.71 }, // share who noticed a clown on a unicycle
+      // A player who stands still looking up (pitch, rad) for after seconds draws a crowd: share of passers by who look and who stop when 1 person is staring, and when full are.
+      sky: { pitch: 0.35, after: 2, range: 14, full: 15, look: [0.42, 0.86] as const, stop: [0.04, 0.4] as const, sec: [5, 11] as const, maxSec: 60, bark: 0.3 },
+      door: { near: 3, far: 14, least: 0.12, perExtra: 0.1, sec: 1.2, secPerExtra: 0.8, maxSec: 7, jogSpeed: 2.8, hurry: 1.7 }, // holding a door: meters to a follower, chance at the far end, seconds
+      gossip: { range: 4.5, odds: 0.8 }, // people who stopped for the same thing turn to each other after
+      overheard: { range: 13, lineSec: 2.4, gap: [2, 6] as const, recent: 8, laugh: 0.3 }, // meters to hear friends talk, seconds a line, pause between exchanges, and how often one ends in a laugh
+    },
+    // Regulars: the first count people in the pool. They come out of their haunt, wait respawnSec between walks, and know you after a few meetings (within meetM, at least meetSec apart).
+    regulars: { count: 20, firstPairs: 4, respawnSec: [40, 140] as const, meetM: 7, meetSec: 60, nodAt: 3, helloAt: 6, bondM: 2.6, bondSec: 60, bondAt: 3 },
     snow: { from: 0.3, fightWeight: 6, buildWeight: 3, slow: 0.25 }, // snow level that changes the lawn games, and how often lawn spots become snowball fights and snowmen (a volleyball spot is 3 in clear weather)
     rain: { slow: 0.35, quiet: 0.6, cover: 0.6, umbrella: 0.65, from: 0.3 }, // walkers speed up by this much in rain, the crowd thins by this much, share who shelter, share of those with an umbrella (the rest cover their heads with a hand), rain level that starts it
     notice: { speed: 4.5, range: 12, turn: 1.0, waveChance: 0.08, waveRange: 3.5, waveSec: 1.2, joggers: 0.22, jog: [3.4, 4.2] as const }, // heads turn to a fast player, people wave hello, and some jog late to class
@@ -1716,16 +2150,17 @@ export const CONFIG = {
       max: 8, edgeOdds: 0.35, baseDelay: 0.15, delayPerM: 0.03, jitter: 0.35, stopSec: [3, 5] as const, lookSec: [2, 4] as const,
       spread: { range: 5, odds: 0.5, delay: 0.6 }, // a neighbor this close to someone who stopped looks too, this much later
       kinds: {
+        clown: { range: 16, stop: 0.35, cooldown: 1.5 },
         bop: { range: 12, stop: 1, cooldown: 0 }, crash: { range: 30, stop: 0.7, cooldown: 1 }, scrape: { range: 18, stop: 0.15, cooldown: 3 },
         honk: { range: 22, stop: 0.1, cooldown: 4 }, bite: { range: 8, stop: 0.5, cooldown: 1 },
       },
     },
-    huddle: { chance: 0.14, sizes: [0.5, 0.25, 0.15, 0.1] as const, minSec: 15, maxSec: 45, radius: 0.6, radiusPerExtra: 0.2 },
+    huddle: { chance: 0.14, sizes: [0.5, 0.25, 0.15, 0.1] as const, minSec: 15, maxSec: 45, radius: 0.6, radiusPerExtra: 0.2, clearOfPlayer: 6 }, // nobody appears within clearOfPlayer m
     seats: { spacing: 55, offset: 2.3, odds: 0.5, range: 100, sitMinSec: 20, sitMaxSec: 70, hangRange: 70, groundTol: 0.15, fill: 0.5, residentMax: 70, perTick: 3 }, // groundTol: a patio chair within this many meters of the ground is one a student can sit in. fill: the chance a seat in range already has someone sitting in it (the same seats every time), residentMax: how many of those at once, perTick: how many are seated per half second
     ride: { pool: 40, chance: 0.3, minRoute: 45, banNear: 5, maxStep: 0.2, // no riding within banNear meters of steps and patios, or over a rise of maxStep in 2 m
        bike: [4.2, 5.8] as const, scooter: [3.2, 4.2] as const, bikeShare: 0.6 },
     lawn: { setupSec: 1.8, packSec: 2.4, arriveRange: 90, runMax: 5.5, leapSec: 0.5, leapHeight: 0.6, leapOdds: 0.35, holdSec: [1, 1.8] as const, minArea: 1500, range: 120, blanketArea: 600, chairArea: 1500, sitSec: [60, 240] as const, court: 6, hitSec: 0.35, volleySec: 1.3, throwSec: 1.0,
-      sports: [{ at: [-103, -73], games: ["volley", "throw"] }, { at: [150, 65], games: ["throw", "volley"] }] as readonly { at: readonly [number, number]; games: readonly ("volley" | "throw")[] }[], sportAt: 40 }, // Alumni Lawn and Curry Field
+      sports: [{ at: [-103, -73], games: ["throw"] }, { at: [150, 65], games: ["throw"] }] as readonly { at: readonly [number, number]; games: readonly ("volley" | "throw")[] }[], sportAt: 40 }, // snowball fights on Alumni Lawn and Curry Field; volleyball and the rest are lawnGames
     accel: 2.5, decel: 6, // m/s2: students ease into their pace and brake at curbs (feet stay planted because the gait follows the eased speed)
     // Each student gets a random look (player/character.ts randomLook). Chances: a skin tone and natural hair color typical of the heritage, a woman one height step shorter.
     lookOdds: { heritageTone: 0.85, naturalHair: 0.75, shorterWoman: 0.6 },
@@ -1741,6 +2176,8 @@ export const CONFIG = {
     spawnEvery: 0.25, rushEvery: 0.06, // seconds between arrivals, ordinary and at a class change
     doorShare: { base: 0.15, rush: 0.75, meal: 0.35 }, // chance a new student comes out of a door instead of walking in from out of sight
     enterReach: 0.9, fadeSec: 0.4, stuckSec: 3, // meters from the door point where they go inside, fade time, give-up time on a path (a walker who cannot move for this long goes inside, and nobody arrives within badSpot.radius of that spot again)
+    weekend: { sleepIn: 2, lawnFrom: 11.5, lawnFull: 13, study: 0.2 }, // hours later that people are up, lawns busy from noon, and how much of a weekday's pull class buildings keep
+    late: { rise: [21, 22.5] as const, fade: [1.5, 3] as const, quiet: 0.12, party: 0.3 }, // hours the night crowd comes and goes, and its share of the pool on an ordinary night and a party night
     bridge: 3.5, // meters: sidewalk ends this close count as joined
   },
   goldenSquirrels: { count: 15, seed: 4242, minSepM: 90, maxFromOriginM: 800, offset: 1, grabM: 2.5, hintM: 30, scale: 1, roamM: 8, freezeM: 4 }, // hidden at the foot of trees at least minSep apart, within maxFromOrigin of Kirkland; grabM to collect, hintM for the glint toast; they wander like ambient squirrels within roamM of their tree and freeze when you come within freezeM, never fleeing
@@ -1806,7 +2243,9 @@ export const CONFIG = {
     shrinkEdgeStart: 0.55, shrinkEdgeFull: 0.88, // normalized screen distance from center, with 1 at the edge
     shrinkEdgeRadius: 0.32, // maximum projected radius for foliage kept by the edge fade
     staticLeafAlpha: 0.98, // reserved vertex marker above billboard radii and below the bark threshold
+    ownBarkAlpha: 0.995, // marker for the bark of a tree kind, which the crown's instance color leaves alone
     proxyLeafAlpha: 0.985, // marker for the distant crown's leaf-shaped fringe
+    shrubGreen: [0.2, 0.47, 0.17] as const, // the middle of the shrub tints, which Hyper turns into a tint of real leaves
     windAmp: 0.02, windSpeed: 1.6, windStart: 0.4, windFull: 1.0, // sway as a fraction of tree height, rad/s, local height (0..1) where bending starts and peaks
     charShadeLow: 0.58, charShadeHigh: 1.12, // baked shade on people: facing back to facing front
     charShadeSide: 0.16, // extra on the +x side, taken from the other, so the two sides differ
@@ -1842,10 +2281,132 @@ export const CONFIG = {
   aerial: { lowSunMul: 0.78, fromDeg: 0, toDeg: 35 }, // aerial perspective: fog distances shrink to lowSunMul as the sun sinks (more air along the light path), full length above toDeg
   blueHour: { inDeg: [-12, -6] as const, outDeg: [-6, 1] as const, glowBoost: 0.3 }, // sun elevations where the blue hour rises and fades; lit windows and lamps glow this much brighter at its peak so they pop against the blue sky
   interiorLight: { nightMul: 0.72, dayMul: 1.08, skyTint: 0.25, leakFromDeg: -4, leakFullDeg: 24 }, // indoor fill follows the sky: dimmer after dark, brighter and tinted toward the sky color while daylight comes through the windows
-  contactAo: { width: 0.9, alpha: 0.34, lift: 0.04 }, // baked contact shadow on the ground around each building: strip width m, darkest alpha at the wall, lift over the ground m
+  adminSpawnAhead: 6, // meters in front of an admin that a spawned car or helicopter is put down
   modes: { checkpointRadiusM: 8, targetsHintM: 400 },
+  // Games on the lawns in good weather (src/systems/lawnGames.ts): 3 on 3 grass volleyball the player can join, with a football going around it.
+  // key starts one on the closest lawn or calls it off. One starts by itself firstSec into a visit and gapSec after the last ended, between the hours, on a lawn spawnM meters away (another one each time), for playSec.
+  // It packs up when the player is well out of reach of it, so the next one is on a lawn near them.
+  // wet: rain, snowfall or lying snow (0..1) that is too much. drawM: people and nets show this close. leaveM: walking this far off the court is leaving the match.
+  lawnGames: {
+    key: "Digit0", joinKey: "KeyE", leaveKey: "KeyL", overKey: "Mouse2",
+    firstSec: [15, 45] as const, gapSec: [45, 120] as const, playSec: [300, 540] as const, retrySec: 20, hours: [8.5, 19] as const, spawnM: [35, 450] as const,
+    wet: 0.15, drawM: 150, popSec: 0.5, leaveM: 9, soundM: 45, turn: 9, walk: 1.5, run: 5.2, looksSeed: 1873,
+    clear: { court: 13, football: 11 }, // meters around each that picnics leave free
+    // Where: [x, z, yaw in degrees] on open grass, checked against the trees, paths and buildings by tests/unit/lawn-venues.test.ts. sides: how many other games share the lawn with the court.
+    venues: [
+      { name: "Alumni Lawn", court: [-98, -72, 60], football: [-108, -58, 60], sides: 2 },
+      { name: "Wilson Lawn", court: [148, 70, 60], football: [130, 56, 150], sides: 1 },
+      { name: "Wyatt Lawn", court: [349, -855, 45], football: [363, -833, 90], sides: 1 },
+      { name: "Hank Ingram Lawn", court: [492, -841, 75], football: [512, -841, 165], sides: 1 },
+      { name: "Commons Lawn", court: [506, -763, 105], sides: 0 },
+      { name: "Peabody Esplanade", court: [362, -701, 60], football: [366, -679, 75], sides: 1 },
+      { name: "Library Lawn", court: [153, -267, 90], football: [133, -287, 90], sides: 1 },
+      { name: "Peabody lawn", court: [380, -525, 0], sides: 0 },
+      { name: "Great Lawn", court: [-852, 0, 0], sides: 0 },
+    ] as readonly { name: string; court: readonly [number, number, number]; football?: readonly [number, number, number]; sides: number }[],
+    // Built by src/world/lawnGameProps.ts, meters: painted lines (lineStep apart where they bend with the grass, lift above it), a net netDrop tall of mesh squares, posts postOut past the lines.
+    props: { lineW: 0.07, lineStep: 0.5, lift: 0.035, netDrop: 0.95, netPanel: 1.125, mesh: 0.16, tape: 0.07, stringW: 0.012, postOut: 0.5, postR: 0.04, guyOut: 1.1, ringR: 0.45, shadowAlpha: 0.35, spin: 14,
+      white: [0.95, 0.95, 0.92] as const, string: [0.13, 0.13, 0.14] as const, post: [0.2, 0.21, 0.23] as const, gold: [0.93, 0.74, 0.16] as const, blue: [0.16, 0.3, 0.62] as const, leather: [0.42, 0.22, 0.12] as const,
+      ring: { yours: [1, 0.78, 0.1], in: [0.95, 0.95, 0.95], out: [1, 0.22, 0.15] } as const },
+    cheerSec: 2, easeSec: 0.1, promptM: 2.5, ringBack: 0.6, benchOut: 1.8, bodyR: 0.3, netR: 0.16, serveFrom: 0.8, // seconds of cheering after a point; of easing into a swing or a jump; how close to the lines E joins; where whoever you replaced waits; how far inside the back line you may serve from; ringBack: how far behind the back line its ring is
+    // Catch: people on a circle of radius, who hold it for holdSec, throw at speed m/s (peak m above the hands), up to lead m off the catcher, who sets off breakSec before.
+    football: { people: 2, radius: 8.5, lead: 2.4, holdSec: [1.2, 2.6] as const, speed: 13, peak: 1.7, breakSec: 0.3 },
+    // The match. Gravity is a touch light so there is time to get under the ball. reach: heights the ball is met at (bump, set, spike), how far off a computer player still gets it,
+    // and the human's, sideways and up from the feet. swingSec: a click counts for this long, so early is fine. miss: odds of a computer player fluffing it (hardPace: a ball this fast is hard).
+    // overhead: a ball met higher than this over the feet is played with the hands. drawSec: the least time an arm takes to swing. cocked: how long before a spike the arm is all the way back, where it waits for the click. lunge: m/s the human is helped to the right spot for a swing. stand: how far from the feet each touch
+    // is met. loose: people do not step for less. room: how far they keep from a teammate going for the ball. square: seconds before and after a touch they face it. serve.held and met: the ball in the hands and where it is hit,
+    // tossSec after it goes up. backSec: it is thrown back to the server in an arc backUp high.
+    // apex: how high each lob peaks. react: seconds to read a hit. humanBias, wantBias: meters closer the human and whoever it was played to count as. aim: landing depths past the net and the camera tilt between them.
+    volley: { width: 8, length: 16, netH: 2.3, netClear: 0.18, ballR: 0.11, gravity: 8, bounce: 0.45, points: 11, cap: 15, deadSec: 2.4, winSec: 5,
+      walk: 2.6, run: 4.6, turn: 10, hop: 5.1, hopGravity: 20, react: [0.16, 0.46] as const, letGo: 0.85, humanBias: 0.8, wantBias: 2.5, setOdds: 0.8, looks: 3,
+      reach: { bump: 0.9, set: 1.96, spike: 2.68, npc: 0.8, human: 1.4, up: 2.85, overhead: 1.4 }, swingSec: 0.32, drawSec: 0.08, cocked: 0.1, lunge: 4.5, loose: 0.35, room: 1.5, square: 0.4,
+      stand: { bump: { ahead: 0.5, side: 0 }, set: { ahead: 0.16, side: 0 }, spike: { ahead: 0.28, side: 0.18 }, serve: { ahead: 0.24, side: 0.18 } }, spikeJump: 0.3, spikeFrom: 3.6, spikeSpeed: { human: 17, npc: 12.5 },
+      apex: { pass: 4.6, set: 4.6, setHuman: 5.4, over: 4.4 }, miss: { easy: 0.04, hard: 0.36, long: 0.08, net: 0.05 }, hardPace: 8,
+      serve: { npcSec: 1.4, waitSec: 15, apex: 4.4, short: 7, long: 20, error: 0.06, chargeSec: 1.1, tossSec: 0.55, backSec: 0.8, backUp: 1.6, held: { ahead: 0.34, side: -0.04, up: 1.08 }, met: { ahead: 0.24, side: 0.18, up: 2.06 }, zoneSteps: 50, clear: 0.28 }, aim: { deep: 7, short: 2.6, level: 0.05, range: 0.5, assist: 1.6 },
+      // The camera while playing (src/sim/volleyView.ts): it eases to the ball at rate per second, and waits holdSec after the mouse moves, then takes blendSec to get going again. Within leadFar m it looks up to
+      // lead m past the ball, over the net. pitchShare: how much of the way up to the ball it tilts, so the ring on the grass stays in view. serveSec: turning to the net to serve. aimInside: hits nobody aimed stay this far in.
+      cam: { rate: 4.5, holdSec: 0.8, blendSec: 0.4, lead: 3, leadFar: 5, pitchShare: 0.6, pitchMin: -0.25, pitchMax: 0.3, pitchRest: -0.08, serveSec: 1.2, aimInside: 0.8 } },
+  },
+  // Spikeball, 2 on 2 at its ring (src/systems/spikeball.ts, rules in src/sim/spikeballSim.ts). joinM: how far outside the ring E still joins. Meters, seconds, radians. Gravity is a touch light, as in volleyball, so there is time to get to the ball.
+  spikeball: {
+    joinKey: "KeyE", leaveKey: "KeyL", nowKey: "Mouse2", joinM: 0.5, drawM: 120, leaveM: 9, clearM: 6, looksSeed: 4177,
+    netH: 0.22, netR: 0.46, rimW: 0.035, ballR: 0.065, solidH: 0.3, // rimW: how far in from the edge a ball catches the rim
+    gravity: 8, bounce: 0.45, roll: 0.55, points: 11, postR: 2.1, // first to points, by two. postR: how far out everyone stands for a serve
+    run: 4.5, walk: 2.4, turn: 11, react: [0.14, 0.38] as const, npcReach: 0.35, settleSec: 0.06, faceSec: 0.32, strokeSec: 0.45, followSec: 0.2, // settleSec: feet are there this long before the hit. faceSec: turning to the net before it. followSec: hardly moving after it
+    // A serve: tossed from hold to meet (right, ahead, up from the feet), hit at speed. short and long: how far a tap and a full meter go. power: how it comes off the net.
+    serve: { hold: [-0.12, 0.36, 1.05] as const, meet: [0.2, 0.44, 1.35] as const, tossSec: 0.42, speed: 7.5, short: 0.7, long: 2.9, power: 0.25, npcSec: 1, waitSec: 20, spread: 0.12, error: 0.07, zoneSteps: 50, chargeSec: 1.2, fromM: 1.75 },
+    pop: { out: [2.3, 5.4] as const, up: [5, 4.2] as const }, // off the net, for the softest and the hardest hit: speed away from it and upward
+    meet: { low: 0.4, high: 1.9, soonest: 0.14, clear: 0.55, pass: 1.05, smash: 1.72 }, // heights a ball is played at, and the best ones. clear: not right over the net
+    stand: { back: 0.42, side: 0.2 }, // the ball is met this far ahead and to the right
+    pass: { netM: 1.1, apex: 2.5, human: 3, wild: 2.4 }, // netM: from the middle of the net. The rest are how high it goes, to a person too
+    smash: { low: 0.9, high: 2.1, speed: [6.5, 11.5] as const, npc: 0.95, human: 0.85, cut: 0.85, offM: 0.1, farM: 2, lob: 0.5, second: 0.55, steal: 0.2, looks: 3 }, // from a higher ball it is harder, all the way up at high. cut: how far off straight across it can leave the net. farM: further out than this it goes to the partner
+    miss: { easy: 0.07, hard: 0.5, smash: 0.1, wildM: 3.6, far: 1.6 }, // odds of a computer player fluffing it. far: a person's smash from farM out starts to miss, and always does this much further out
+    human: { run: 5.5, bias: 0.25, stretch: 1.5, swingSec: 0.35, windSec: 0.11, lookSec: 0.16, arm: 0.5, lunge: 6, low: 0.25, high: 1.88 }, // swingSec: a click counts for this long, so early is fine. windSec: the arm comes up before the hit. arm, lunge: reach, and the step into it
+    shape: { beside: 1.1, nearM: 1.6, apart: 0.6, backM: 2.5, room: 0.8, clear: 0.85 }, // where people stand in a rally: the partner beside the ball near the net, the other two opposite and further back
+    deadSec: 1.5, winSec: 4.5, fetchSec: 8, pickM: 0.55, pickSec: 0.35, backSpeed: 6, backSec: [0.3, 0.9] as const, cheerSec: 1.6, benchM: 3.6,
+    // How a body plays it (src/player/spikeballPose.ts). inSec, outSec: the hand comes in and goes away. back, on: how far it draws back and follows through.
+    pose: { inSec: 0.26, outSec: 0.3, palmOut: 0.012, palmUp: 0.06, smash: { back: 0.42, on: 0.3 }, serve: { back: 0.36, on: 0.3 }, pass: { back: 0.26, on: 0.22 }, pick: { back: 0.2, on: 0.55 },
+      fromH: 1.15, perM: 0.55, dropMax: 0.4, leanPerM: 1.05, smashLean: 0.22, twist: 0.35, ready: { drop: 0.06, lean: 0.14 } },
+    // The camera looks in over the net, nudged toward the ball, aside of the player's back by an angle, and holds still when the player is right by the net.
+    cam: { rate: 4, ballShare: 0.22, nearM: 0.7, farM: 1.7, aside: 0.2, pitch: -0.26, pitchPerM: 0.09, pitchMax: 0.12 },
+    ringR: 0.4, strings: 13, net: [0.95, 0.74, 0.1] as const, string: [0.1, 0.1, 0.11] as const, leg: [0.12, 0.12, 0.13] as const, ball: [1, 0.86, 0.1] as const,
+  },
+  // Where volleyball, frisbee catch and spikeball are walked up to: a ring in the world and on the maps, on open ground checked by tests/unit/lawn-venues.test.ts.
+  // apartM: how far any of their rings keeps from every other sport ring (src/ui/sportMarks.ts), one of the same sport too.
+  sportSpots: {
+    showM: 250, // the rings are drawn this near
+    apartM: 70,
+    // courts: where each ring is, at the end line of a court of its own. yaw: degrees the ring looks over that court. name: the lawn, which packs up for a disc golf round if it shares the course's name.
+    volleyball: { ring: { color: [1, 1, 1], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 }, courts: [
+      { name: "Great Lawn", x: -852.1, z: -69.1, yaw: 45 }, // Centennial Park
+      { name: "Parthenon lawn", x: -960.4, z: 109.7, yaw: 60 },
+      { name: "Croquet Cafe lawn", x: -1034.3, z: 263.8, yaw: 75 },
+      { name: "Centennial west lawn", x: -1199.9, z: 159.9, yaw: 315 },
+      { name: "Scarritt-Bennett lawn", x: 461.9, z: -226.1, yaw: 45 },
+      { name: "Aertson lawn", x: 445.9, z: 85.9, yaw: 45 },
+    ] },
+    // Frisbee catch with whoever is around, on each of frisbeeCatch.lawns.
+    frisbee: { ring: { color: [0.36, 0.48, 1], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 } },
+    // Roundnet: a game at every spot. The how-to-play page starts at the first.
+    spikeball: { ring: { color: [1, 0.31, 0.85], height: 1.1, radius: 2.5, farWidth: 0, sink: 0.2 }, spots: [
+      { x: 370, z: -656 }, // Peabody Esplanade, by Payne
+      { x: 452, z: -700 }, // by the Commons Center
+      { x: 282, z: -814 }, // by West House
+      { x: -192, z: -368 }, // by Vaughn House
+      { x: -142, z: -448 }, // by the University Club
+      { x: -876, z: 118 }, { x: -810, z: 80 }, // Centennial Park, the Great Lawn
+      { x: -920, z: -142 }, // Centennial Park, by the Pavilion
+      { x: -714, z: -46 }, // Centennial Park, east of the Great Lawn
+      { x: -1000, z: -104 }, // Centennial Park, south of the Great Lawn
+      { x: -740, z: 20 }, // Centennial Park, by the bandshell
+      { x: -760, z: -100 }, // Centennial Park, by Musicians Corner
+    ] },
+  },
+  // Frisbee catch (src/systems/frisbeeCatch.ts), one on each of the lawns, with disc golf's disc and throw. lawns: the middles of the circles they stand in, of this radius, checked for open grass by tests/unit/lawn-venues.test.ts. ringYaw: which way from the middle the ring is, the player's place. people: how many of them, at random.
+  // drawM: they are there this near. leaveM: this far from the middle ends it. strength: full power as a share of disc golf's, which would clear the lawn.
+  frisbeeCatch: {
+    lawns: [
+      { name: "Alumni Lawn", x: -156, z: -18 }, // the first one is where the guide sends people
+      { name: "Kissam lawn", x: 67, z: 105 }, { name: "Centennial Park, south of the Parthenon", x: -1038, z: 60 }, { name: "Peabody Esplanade", x: 354, z: -733 }, { name: "Commons Lawn", x: 495, z: -793 },
+      { name: "Centennial Park, Great Lawn", x: -907, z: 54 }, { name: "Centennial Park, west of the Parthenon", x: -1096, z: 150 }, { name: "Centennial Park, by the Croquet Cafe", x: -1153, z: 285 }, { name: "Centennial Park, south lawn", x: -985, z: -207 },
+    ] as readonly { name: string; x: number; z: number }[],
+    ringYaw: 1.89, radius: 6.3, people: [3, 6] as const, drawM: 110, leaveM: 32, clearM: 9, strength: 0.5, // clearM: around the middle, that picnics leave free
+    run: 5, walk: 1.7, turn: 9, bodyR: 0.3, reactSec: 0.3, holdSec: [0.7, 1.6] as const, windSec: 0.55, toMe: 0.4, waitThrows: 3, // toMe: odds the next throw is to the player, who gets it for sure after waitThrows
+    // toss: their own throws. loft: up from level. most: power. tries: halvings of the power until it arrives. wild: up to this far off, meters. wide: and now and then, by wideOdds, up to this far, for a friend to go after. lead: seconds of the player's run they throw ahead of, and the most meters.
+    toss: { loft: 0.2, most: 0.6, tries: 12, sec: 5, wild: 1.5, wide: 5, wideOdds: 0.35, leadSec: 0.8, leadM: 3 },
+    // reach: a disc is caught this many meters off, between low and high from the feet, or up to jump by leaping. best: the easiest height, fuss: what a meter off it is worth in meters of running.
+    // closeM: out in front of the chest, where the hand meets it.
+    // sec: the hand goes out this long before. blendSec: bringing it in.
+    reach: { m: 0.95, low: 0.2, high: 2.05, jump: 2.4, best: 1.15, fuss: 0.8, sec: 0.38, hopFrom: 1.75, ahead: 0.5, side: 0.16, closeM: 0.55, blendSec: 0.34 },
+    // dive: headlong for one that running does not reach. m: how much further than on foot that gets them, hopeM: they try it even when it falls this much short. low, high: of the disc. fuss: what it is worth in meters of running not to have to.
+    // sec: before the catch they take off. arm: from the hips to the disc in the hand. catchM: from there it still sticks. mps: top speed in the air. lieH: of the hips, on the belly. slide: how fast that stops. lieSec, riseSec: down there, and getting up.
+    dive: { m: 1.7, hopeM: 2.5, low: 0.12, high: 1.5, fuss: 3, sec: 0.42, arm: 1.12, catchM: 0.5, mps: 7, gravity: 9.8, hipMin: 0.3, hipMax: 1.05, lieH: 0.17, slide: 5, lieSec: 0.35, riseSec: 0.42, pitch: 1.48 },
+    fumble: { odds: 0.07, back: 0.18, up: 1.5 }, // a friend drops one now and then: how much of its speed it keeps, going back, and how it pops up
+    pick: { m: 0.95, friendM: 0.56, stopM: 0.44, side: 0.12, tilt: 0.4, lift: 0.05, stepMps: 2, sec: 0.45, blendSec: 0.55, speed: 1.5, regrabSec: 1.2, mineSec: 6, lostSec: 9 }, // picking up: how near (the player is walked the rest of the way, a friend walks it first), how long the hand goes down, up to what speed of the disc. stopM, side: where it lies from their feet. tilt, lift: the near edge comes up into the hand. mineSec: a friend leaves one meant for the player that long. lostSec: after that it comes back by itself
+    saySec: 2.2, smileSec: 1.6,
+  },
   // Tag (src/systems/tag.ts). outSec: seconds you may be outside the ring before you are out of the game. color marks the other players in the world and on the maps; markers grow past markerScaleM meters away. The wall follows the ground in `segments` steps.
-  tag: { inviteKey: "KeyJ", yesKey: "KeyY", noKey: "KeyN", quitKey: "KeyL", inviteRange: 3, radiusM: 40, outSec: 5, segments: 96, wallM: 1.2, wallAlpha: 0.35, markerLiftM: 2.5, markerScaleM: 15, highlightAlpha: 0.35, color: "#ff3326" },
+  tag: { inviteKey: "KeyO", yesKey: "KeyY", noKey: "KeyN", quitKey: "KeyL", inviteRange: 3, radiusM: 40, outSec: 5, segments: 96, wallM: 1.2, wallAlpha: 0.35, markerLiftM: 2.5, markerScaleM: 15, highlightAlpha: 0.35, color: "#ff3326" },
   race: {
     maxSpeed: 25, // m/s: faster than this is not running or pedalling, even downhill
     ringM: 4, // radius of the start and finish rings
@@ -1853,14 +2414,109 @@ export const CONFIG = {
     ring: { color: [0.24, 0.86, 0.52], height: 1.1, radius: 4, farWidth: 0, sink: 0.2 },
     beam: { color: [0.24, 0.86, 0.52], height: 220, radius: 2.2, farWidth: 0.004, sink: 2 },
   },
+  // Quests (src/systems/quests.ts, src/quests/). Meters, seconds, radians.
+  quest: {
+    color: "#d7ff3e",
+    ring: { color: [0.84, 1, 0.24], height: 1.1, radius: 2, farWidth: 0, sink: 0.2 },
+    beam: { color: [0.84, 1, 0.24], height: 220, radius: 1.6, farWidth: 0.004, sink: 2 },
+    showM: 120, hideM: 20, // the giver and the standing prop are built this near, and the giver goes that much further out
+    arriveM: 1.9, pickM: 2.8, // pickM is past a door's reach, so there is always a spot where E means the fridge
+    jumpM: 10, // moving this far in one frame is a teleport, which leaves the fridge behind
+    beamOffM: 14, // no beam this close
+    foundM: 100, foundSec: 6, // the first time the player is this near the giver, a call for help drops in for this long
+    mark: { overGiver: 2.3, overFridge: 0.3, overThief: 0.95, bob: 0.06, bobRate: 3, spin: 1.6 },
+    wave: { nearM: 4, farM: 30, everySec: 7, sec: 2.2 },
+    // The mini-fridge: its size, how solid it is, the fastest you can go with it (a sprint is student.sprint) and how much slower you turn.
+    // Carried, its back is gap clear of the hips so the knees have room, its foot is up above the ground, and it tips toward you. grip: where the
+    // hands hold its sides, up from its foot and in from the back edge, with pad between wrist and side. It is set down at the spot beside you.
+    fridge: { w: 0.8, h: 1.1, d: 0.7, r: 0.5, maxSpeed: 4.6, turn: 0.5, gap: 0.45, up: 0.34, tip: 0.15, aheadFirst: 0.95, upFirst: -0.3, maxLift: 0.45, liftRate: 10,
+      grip: { up: 0.8, in: 0.07, pad: 0.035 }, beside: { x: -0.95, z: 0.45 }, sameFloorM: 0.6,
+      // Picking up and setting down: seconds, more for each meter it has to come, a hop over whatever is between past hopFromM, and how far you bend.
+      move: { sec: 0.4, perM: 0.12, hopFromM: 1.3, hopPerM: 0.6, stoop: 0.5 },
+      pose: { armOut: 0.3, outR: 0, lean: -0.1, twist: 0, roll: 0, curlL: 0.2, curlR: 0.2, indexL: 0.2, indexR: 0.2 } },
+    give: { armL: 1.35, armR: 1.35, elbowL: 0.15, elbowR: 0.15, armOut: 0.2, lean: 0.22 }, giveSec: 1.1, giverTurn: 0.45, roomM: 1.95, stepMps: 1.3, // the volunteer shoves it over, and steps back to leave roomM for it
+    card: { sec: 0.4 }, // how long the ID card takes back to your hand
+    // The squirrel: far faster than a sprint, so it darts off, waits, and is caught by cutting it off or at its last stop. It lets you come noticeM near, rests restSec at each stop, and takes stealSec over the theft.
+    thief: { build: 1, scale: 1.7, noticeM: 7, speed: 13, restSec: 0.1, stealSec: 1.6, grabM: 1.7, besideM: 0.75, hop: { at: 0.3, sec: 0.5, h: 0.75 } }, // it stops besideM from you and hops for the card
+    outro: { sec: 16, stareSec: 6, hang: -0.36, hangRate: 8 }, // hang: how the lanyard swings clear of the chest when it sits up
+  },
+  // Dashes on the track (shared/track.ts, src/systems/trackDash.ts). Meters, seconds.
+  dash: {
+    ring: { color: [1, 0.36, 0.45], height: 0.9, radius: 2, farWidth: 0, sink: 0.2 }, showM: 250, // the start rings, this wide and drawn this near
+    ringLane: 4, // the lane the start rings are in
+    countSec: 3, backM: 0.3, stepSpeed: 6, steerRate: 6, gazeRate: 5, // the walk to the line during the count
+    maxAvgMps: 13, slackSec: 3, relayReachM: 30, // what the relay counts: fastest average, clock difference, and how near the line the runner must be
+  },
+  // Field goals at FirstBank Stadium (src/modes/kick.ts, src/systems/fieldGoal.ts). The posts themselves are stadium.field. Meters, seconds, radians.
+  fieldGoal: {
+    grid: 9.2, // bearing of the field, the same as STADIUM_MASSING.grid
+    turfY: -6.62, // world height of the turf, for the halos: the terrain under it is lower
+    practiceTurfY: -0.81, // the same on the John Rich practice field: its terrain, level within 0.2 m
+    haloM: 25, // how far out from the posts the halo lies
+    halo: { color: [1, 0.78, 0.2], height: 1.1, radius: 4, farWidth: 0, sink: 0.2 }, showM: 400, // the race's ring in gold, drawn this near
+    minM: 14, maxSlope: 1.2, leaveM: 12, // closest kick, sideways per meter out at the sharpest angle, and how far off the field ends it
+    hardestM: 64, // the meter gets harder up to here (70 yards) and stays that hard
+    // Shares of half the sector, and sweeps per second, from the closest kick to the hardest.
+    zone: { near: 0.5, far: 0.16, upright: 1.2 }, // upright: this many times wider on a phone held upright, where the meter is narrow
+    sweep: { near: 0.6, far: 1.5 },
+    // The colors of the zone from the edge in: how much of it each reaches out to, and its points. perfect is a share of half the sector, the same
+    // sliver from any distance. A kick is worth yards squared / perYard2 (up to hardestM) x ring points x the stack: more for each green in a row, a perfect counts as two.
+    rings: { red: { share: 1, points: 1 }, orange: { share: 0.78, points: 2 }, yellow: { share: 0.56, points: 3 }, green: { share: 0.34, points: 5 } },
+    perfect: { half: 0.02, points: 10 }, perYard2: 10, stack: { step: 0.25, max: 3 },
+    // The kick: launch angle, how far over the bar it aims, the gap left to the post at the edge of the zone, how far outside the upright's
+    // middle the nearest miss goes, how wide the worst one is, and how much speed it loses.
+    gravity: 9.81, loft: { near: 0.87, far: 0.75 }, over: { near: 2.6, far: 1.6 }, cleanM: 0.06, doinkM: 0.05, missRad: 0.42, softShare: 0.3,
+    ball: { radius: 0.085, halfLength: 0.14, teeY: 0.175, lean: -0.14, backspin: 15 },
+    bounce: { turf: 0.55, post: 0.5, keep: 0.62, scatter: 1.3, minUp: 0.7, drag: 3.2, lieSpeed: 0.8, lieRate: 7 },
+    stepSec: 1 / 240, liveSec: 10, // physics step, and how long a ball keeps moving at most
+    // The kicker, right footed: the ball goes down ahead of the feet, then steps back and to the left, then the run up to the plant beside it.
+    teeAhead: 0.6, stance: { back: 2.6, side: 1.5 }, plant: { back: 0.3, side: 0.14 }, stepSpeed: 2.4, stepMaxSec: 2.5,
+    runSec: 0.95, runPower: 1.5, steerRate: 6, followSec: 0.6, followDrag: 5, retryM: 2.5,
+    gazeRate: 5, gazeMaxPitch: 0.2, gazeRestPitch: -0.12, resultSec: 4,
+    trail: { width: 0.07, length: 45, color: [1, 0.95, 0.8], alpha: 0.35 }, shadow: { radius: 0.13, alpha: 0.4, fadeM: 14 },
+  },
   snow: { throwKey: "KeyF", pickupPitchDeg: 80, lookDownPitchDeg: -89, pickupReach: 2, pickupFloorTolerance: 0.3, pickupSnowMin: 0.15, projectileGravity: 9.81, projectileStepSec: 1 / 60, playerHitRadius: 0.37, seatedHitScale: 0.65, playerHitCenters: [0.37, 0.86, 1.35] as const, projectileSegments: 6, durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },
-  scooter: { maxSpeed: 8, reverse: 2, accel: 3.5, stallMin: 1.5, brake: 10, curbBump: 0.15, turnRate: 1.9, hopHeight: 0.5, drag: 1.5 },
-  bike: { maxSpeed: 10, reverse: 2, accel: 3.5, stallMin: 1.5, brake: 8, turnRate: 1.5, hopHeight: 0.3, drag: 1 },
+  // How each ride handles (RideSpec in src/player/moves.ts, SPECS in src/player/rideFit.ts). offRoad: share of its top speed it keeps on grass and dirt.
+  // climb: share of an uphill's pull it feels. land: share of the speed a hard landing takes. airTurn: how many times quicker it turns in the air.
+  // rattle: how far the frame shakes on rough ground at top speed, rad. kick: pushed along by foot, one push every sec, the foot on the ground from and to these shares of it.
+  scooter: { maxSpeed: 8, reverse: 2, accel: 5, stallMin: 1.5, brake: 12, curbBump: 0.15, turnRate: 1.9, hopHeight: 0.5, drag: 1.5, offRoad: 0.5, climb: 0.7 }, // electric: quick off the line and quick to stop
+  bike: { maxSpeed: 10, reverse: 2, accel: 3.5, stallMin: 1.5, brake: 8, turnRate: 1.5, hopHeight: 0.3, drag: 1, offRoad: 0.75 }, // the city bike, a bit of everything
+  rideTypes: {
+    roadBike: { maxSpeed: 13, reverse: 2, accel: 3.2, stallMin: 1.5, brake: 7, turnRate: 1.15, hopHeight: 0.15, drag: 0.6, offRoad: 0.4, climb: 0.85 },
+    mountainBike: { maxSpeed: 9.5, reverse: 2, accel: 3.8, stallMin: 1.5, brake: 9, turnRate: 1.6, hopHeight: 0.5, drag: 1.1, offRoad: 1, climb: 0.3, land: 0.4 },
+    cruiser: { maxSpeed: 9, reverse: 2, accel: 3.3, stallMin: 1.5, brake: 5, turnRate: 1.35, hopHeight: 0.15, drag: 0.15, offRoad: 0.65 },
+    bmx: { maxSpeed: 8.7, reverse: 3, accel: 5.5, stallMin: 1.5, brake: 10, turnRate: 2.3, hopHeight: 1, drag: 1.1, offRoad: 0.85, land: 0, airTurn: 3.2 },
+    kickScooter: { maxSpeed: 7.4, reverse: 1.5, accel: 8, stallMin: 1.5, brake: 12, turnRate: 2.8, hopHeight: 0.7, drag: 0.6, offRoad: 0.55, climb: 0.6, kick: { sec: 0.8, from: 0.25, to: 0.6 } },
+    trailScooter: { maxSpeed: 11, reverse: 3, accel: 3.6, stallMin: 1.5, brake: 6, turnRate: 1.2, hopHeight: 0.25, drag: 1.2, offRoad: 1, climb: 0.3, land: 0.5, rattle: 0.03 },
+  } as const,
+  // Soft ground under a ride: snow counts this much of what grass does, drag is m/s2 on something with no offRoad at all, a deck this far over the ground is not grass, and how often it looks.
+  softGround: { snow: 0.5, drag: 6, deckM: 0.5, everySec: 0.1, rattleHz: [23, 17] as const },
+  // Leaning is steering: the heading follows the lean, which eases in at carve per second. tip: how far the nose dips when pushed on, rad.
+  onewheel: { maxSpeed: 8.5, reverse: 4, accel: 3.4, stallMin: 1.5, brake: 5, turnRate: 2.5, hopHeight: 0.22, drag: 0.6, offRoad: 0.9, climb: 0.7, carve: 4, leanAngle: 0.34, tip: 0.1 },
   // Parked rides, meters east and north of the spawn point. Press E nearby to mount, E again to hop off.
   rides: { mountRange: 2, verticalReach: 2.2, callDistance: 1.6, dismountSide: 1.2, rackOffset: 0.8, steerAngle: 0.45, leanAngle: 0.2, steerRate: 8, clearR: 0.3, kissamEvery: 3, cullDist: 80, cullEverySec: 0.25, racks: [
-    { kind: "scooter", dx: 6, dz: 0 }, { kind: "scooter", dx: 7.2, dz: 0 }, { kind: "scooter", dx: 8.4, dz: 0 },
-    { kind: "bike", dx: -6, dz: 0 }, { kind: "bike", dx: -7.2, dz: 0 }, { kind: "bike", dx: -8.4, dz: 0 },
-  ] as ReadonlyArray<{ kind: "scooter" | "bike"; dx: number; dz: number }> },
+    { kind: "scooter", dx: 6, dz: 0 }, { kind: "kickScooter", dx: 7.2, dz: 0 }, { kind: "trailScooter", dx: 8.4, dz: 0 },
+    { kind: "roadBike", dx: -6, dz: 0 }, { kind: "mountainBike", dx: -7.2, dz: 0 }, { kind: "cruiser", dx: -8.4, dz: 0 }, { kind: "bmx", dx: -9.6, dz: 0 },
+  ] as ReadonlyArray<{ kind: "scooter" | "kickScooter" | "trailScooter" | "roadBike" | "mountainBike" | "cruiser" | "bmx"; dx: number; dz: number }>,
+    // Onewheels left beside a walk, in world meters (tests/unit/onewheel.test.ts checks each spot).
+    onewheels: [
+      { x: -72.6, z: -44, yaw: -2.13 }, // Alumni Hall, near where the player starts
+      { x: 25.4, z: -25.4, yaw: -2.1 }, // Kirkland Hall
+      { x: 37.4, z: -218, yaw: -1.44 }, // Buttrick Hall
+      { x: -107.2, z: -158, yaw: 0.45 }, // Sarratt Student Center
+      { x: 248.5, z: -240.2, yaw: 1.64 }, // Heard Library
+      { x: 32, z: -317.5, yaw: 2.17 }, // Featheringill Hall
+      { x: -216.2, z: -339.1, yaw: -2.11 }, // Branscomb Quad
+      { x: -365.8, z: -340.4, yaw: -0.54 }, // Memorial Gym
+      { x: -395.6, z: -164.4, yaw: -2.1 }, // Zeppos College
+      { x: 124.4, z: 151.6, yaw: -2.84 }, // Kissam Center
+      { x: 198.3, z: -117.3, yaw: 0.32 }, // Owen School of Management
+      { x: 341.2, z: -616.5, yaw: -3.04 }, // Peabody Library
+      { x: 455.3, z: -723.7, yaw: 0.78 }, // Commons Center
+      { x: 373.4, z: -883.8, yaw: 2.54 }, // Wyatt Center
+      { x: -520, z: -809.3, yaw: -1.46 }, // Recreation Center
+      { x: -326, z: -1015.5, yaw: -1.46 }, // Blair School of Music
+    ] as ReadonlyArray<{ x: number; z: number; yaw: number }> },
   // Slopes under cars, bikes and scooters (src/vehicles/slope.ts). gravity is a bit over real so rolling downhill feels quick.
   // deadGrade ignores lawn bumps, maxGrade caps cliff faces, climbCap is the most a hill holds back someone on the throttle.
   // rideTop is how far past their own top speed bikes and scooters can roll, contact how near the ground the wheels must be, and
@@ -1955,12 +2611,12 @@ export const CONFIG = {
     snow: {
       minCover: 0.1, minSpeed: 0.4, lifeSec: 5, maxQuads: 2400, minStep: 0.4, maxGap: 3, lift: 0.1, maxStep: 0.5,
       alpha: 0.42, color: [0.3, 0.36, 0.5] as const, fadeHz: 20, zUnits: 60,
-      width: { scooter: 0.07, bike: 0.1, car: 0.22 },
+      width: { scooter: 0.07, bike: 0.1, onewheel: 0.16, car: 0.22 },
     },
     splash: {
       minRain: 0.25, minSpeed: 1.5, fullSpeed: 12, max: 260, lifeSec: [0.3, 0.55] as const, size: [0.07, 0.15] as const,
       back: [1, 4] as const, up: [1.2, 2.8] as const, spread: 1.1, gravity: 9.8, height: 0.04, alpha: 0.8, color: [0.82, 0.92, 1] as const,
-      rate: { scooter: 26, bike: 38, car: 46 },
+      rate: { scooter: 26, bike: 38, onewheel: 42, car: 46 },
     },
   },
   // Round speedometer while driving a car (src/ui/speedometer.ts). mph per m/s. The needle reads 0 to maxMph, ticks every minorMph
@@ -1971,7 +2627,8 @@ export const CONFIG = {
   // Cars cruising roads at least minRoadWidth wide. Distances are meters from the player unless noted.
   traffic: {
     count: 16, seed: 777, minRoadWidth: 6, spotSpacing: 12, range: 140, recycleRange: 170, spawnMin: 60, warmSec: 2, spawnAttempts: 40, gap: 12,
-    speed: 7, accel: 3, brake: 12, brakeReach: 8, laneHalf: 1.6, patienceSec: 6, easeRate: 6,
+    speed: 7, limitShare: 0.65, minSpeed: 4, busy: 20000, quiet: 0.2, // limitShare of the posted limit is what cars drive, never under minSpeed; busy: cars a day that draws the most traffic, quiet the least share
+    accel: 3, brake: 12, turnAngle: 0.6, brakeReach: 8, laneHalf: 1.6, patienceSec: 6, easeRate: 6, steer: 0.7, // steer: most sideways meters per meter driven
     enterRange: 3, exitSide: 2.1, axle: 1.35, colliderR: 1, colliderH: 1.5,
     honk: { afterSec: 4, gapSec: 7, range: 45 }, // a car stopped this long honks, then again after the gap, when within range of you
     colors: [[0.72, 0.1, 0.1], [0.12, 0.25, 0.6], [0.88, 0.88, 0.86], [0.1, 0.1, 0.12], [0.9, 0.68, 0.1], [0.45, 0.47, 0.5], [0.16, 0.36, 0.22]] as const,
@@ -1983,8 +2640,10 @@ export const CONFIG = {
       suv: { axleF: 1.45, axleR: -1.45, wheelX: 0.84, wheelR: 0.38 },
       pickup: { axleF: 1.7, axleR: -1.6, wheelX: 0.86, wheelR: 0.39 },
       van: { axleF: 1.6, axleR: -1.55, wheelX: 0.86, wheelR: 0.36 },
+      shuttle: { axleF: 2.35, axleR: -2.1, wheelX: 0.98, wheelR: 0.42 },
     },
     kinds: ["sedan", "hatch", "suv", "sedan", "pickup", "hatch", "van", "suv"] as const,
+    shuttle: { color: [0.93, 0.92, 0.88] as const, everyM: 170, dwellSec: 8, clearM: 26, doorSide: 1.9, doorZ: 2.2, boardM: 16, board: 3, off: 2, missM: 30, missSec: 2.6 }, // the campus shuttle: meters between stops, seconds at one, and who gets on, off or misses it
   },
   // A drivable Formula SAE car after the Vanderbilt Motorsports photos, parked on the lawn south of Featheringill (src/world/fsaeMesh.ts).
   // Wheelbase 1.55 m and track 1.24 m like a typical student car. park: building grid frame (grid bearing, u, w) and yawDeg off the +w
@@ -2002,7 +2661,7 @@ export const CONFIG = {
   emotes: {
     key: "KeyG", deadZonePx: 18, cursorLimitPx: 110, easeSec: 0.22, releaseSec: 0.22,
     wheel: { inner: 78, outer: 160, margin: 6, gap: 0.035 }, // ring radii in the drawing's own units; the middle stays see-through
-    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5 },
+    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5, feedToss: 1.3, feedHand: 18, kick: 1.1 }, // feedHand is cut short when the squirrel is done
     // Radians, meters and seconds; rates are radians per second. palm: forearm turn that sets which way the palm faces.
     wave: { arm: 2.5, elbow: 0.6, out: 0.3, swing: 0.22, rate: 11, shrug: 0.3, palm: -1.5, flick: 0.45, lag: 1, lookIn: 0.15 },
     // arm, elbow, out, turn bring the palms together in front of the chest; open turns the arms back out between claps.
@@ -2015,10 +2674,37 @@ export const CONFIG = {
       belly: { arm: 0.35, elbow: 1.55, turn: -0.75, out: 0.14 }, arm: 0.2, elbow: 0.5, headBack: -0.25, bounce: 0.03, knee: 0.12, eyes: 0.85, mouth: 0.6 },
     crawl: { rate: 5, step: 0.18, lift: 0.35, pitch: 1.35, drop: -0.42, shiftZ: -0.15, knee: 1.65, elbow: 0.42, palm: -1.55, wrist: -1.2, nod: -0.35, lookAt: 6.2, lookSec: 0.6, lookUp: -0.45 },
     sixSeven: { rate: 9, lag: 0.9, arm: 0.35, swing: 0.2, elbow: 1.45, bend: 0.4, out: 0.2, palm: 1.45, flick: 0.35, shrug: 0.18, head: 0.2 },
+    // Place kick, keyed by time: thigh and knee of the kicking (right) and planted leg, arms, elbows and trunk. The foot meets the ball at contactSec.
+    kick: { contactSec: 0.4, armOut: 0.45, toe: -0.5, keys: {
+      t: [0, 0.14, 0.27, 0.4, 0.5, 0.62, 0.82, 1.1],
+      legR: [0, -0.45, -0.8, 0.2, 1.15, 1.6, 0.7, 0], kneeR: [0.1, 0.9, 1.55, 0.35, 0.08, 0.15, 0.6, 0.1],
+      legL: [0, 0.3, 0.5, 0.12, -0.15, -0.25, 0.1, 0], kneeL: [0.1, 0.35, 0.3, 0.3, 0.2, 0.15, 0.25, 0.1],
+      armL: [0, 0.6, 1.15, 0.7, 0.1, -0.3, -0.1, 0], armR: [0, -0.2, -0.6, -0.3, 0.5, 0.8, 0.3, 0],
+      lean: [0.05, 0, -0.12, 0.05, 0.16, 0.12, 0.05, 0], twist: [0, 0.15, 0.35, 0, -0.3, -0.35, -0.1, 0],
+    } },
+    feedToss: { backSec: 0.35, swingAt: 0.4, swingSec: 0.25, back: -0.7, through: 1.6, elbow: 0.25, lean: 0.12, nod: 0.15 },
+    // On the right knee, left foot ahead: hips lowered by drop, then thigh and knee angles that put both feet on the ground.
+    feedHand: { downSec: 0.6, drop: -0.42, legL: 1.36, kneeL: 2.06, legR: 0.52, kneeR: 2.3, lean: 0.5, arm: 0.88, elbow: 0.12, palm: 1.45, rest: { arm: 0, elbow: 1.6 }, nod: 0.25, sway: 0.02, swayRate: 1.7 },
   },
-  furniture: { reach: 1.15, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
+  furniture: { reach: 1.15, aimWeight: 0.6, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
+  // Laptops on tables. share: of the seats at a table that have one. inset: from the edge of a round table to its middle. base and lid are
+  // width, height or thickness, and depth in meters, leanDeg tips the lid back. The camera zooms in over zoomSec to fovDeg, until the screen
+  // fills fillH of the window's height or fillW of its width (laptop.css has the same two shares), hiding the player past hideAt of the way.
+  laptop: { key: "KeyL", share: 0.22, inset: 0.21, base: [0.34, 0.018, 0.23], lid: [0.34, 0.215, 0.009], screen: [0.32, 0.2], leanDeg: 18, zoomSec: 1.1, fovDeg: 30, fillH: 0.9, fillW: 0.96, hideAt: 0.12, loginMs: 1100 },
   // Accounts (Supabase).
   // Students sitting in the chairs and benches of the room the player is in: each seat has someone in it with chance fill (always the same seats), but only the nearest max within rangeM of the player (and floorM up or down) are drawn, none within clearM.
+  // Things that go on around campus by the wall clock (props/campusEvents.ts): a new one every everySec, on for lastSec, within the hours given. A venue is a rough place; the spot is the nearest open ground.
+  campusEvents: {
+    seed: 1873, everySec: 1200, lastSec: 900, range: 130, noticeM: 90, searchM: 26, clearM: 3.4, walkInM: 45, walkInSpeed: 2.4, giveUpSec: 3,
+    hours: { clubs: [[10, 16]], singers: [[11, 20]], truck: [[11, 14], [17, 22]], squirrels: [[8, 18]], clown: [[9, 19]] } as Readonly<Record<"clubs" | "singers" | "truck" | "squirrels" | "clown", readonly (readonly [number, number])[]>>,
+    venues: [{ name: "Alumni Lawn", x: -100, z: -72 }, { name: "Rand", x: 20, z: -185 }, { name: "the library", x: 185, z: -235 }, { name: "Kirkland", x: 0, z: -45 }, { name: "the Commons", x: 485, z: -665 }] as const,
+    party: { from: 21.5, to: 2, houses: 3, guests: 10 },
+    clown: { speed: 2.8, reach: 70, wheelR: 0.33, stirSec: 1.6 },
+    blower: { odds: 0.6, distM: 8, sec: 40, sweep: 0.7 }, // a groundskeeper starts up beside a tour
+    squirrels: 14,
+  },
+  // Dogs out for a walk: how many, how far the leash lets them, the pull of a squirrel (m), and the odds a tick that a passer by within petM stops to say hello.
+  dogs: { count: 4, leash: 2.3, heel: 0.8, speed: 5, ease: 4, squirrelM: 7, petM: 4, petOdds: 0.3, barkSec: [1.2, 5] as const, far: 95, stride: 0.55 },
   roomPeople: { fill: 0.5, max: 24, rangeM: 25, floorM: 3.5, clearM: 1.8, everySec: 0.5 },
   suggestion: { emailMax: 254, buildingMax: 80, messageMax: 1000 },
   myNpc: { calendar: { hourPx: 42 }, homeLeadMin: 2, homeStayMin: 5, walkMpm: 80, leadMin: 3, lingerMin: 3, walkMin: 15, showRange: 250, nodeMax: 60, runCap: 6, snapM: 8, tagLift: 0.35 }, // a player's own NPC (game minutes unless noted): shows up leadMin before a class and leaves lingerMin after the last, walks between buildings at walkMpm meters a minute (walkMin when a building has no walk), and from home at the start and back at the end (shows homeLeadMin before leaving, stays homeStayMin after arriving), is drawn within showRange meters, stands at the sidewalk node within nodeMax of the building, gaits no faster than runCap m/s, and jumps rather than glides when moved more than snapM in a frame
@@ -2041,7 +2727,24 @@ export const CONFIG = {
     // A dropped connection: retry at once if it had lasted steadySec, keep the others on screen for holdSec, and say so after warnSec. Silent for pingSec: ask the relay for a sign of life, warn at weakSec, give up at deadSec.
     steadySec: 5, holdSec: 10, warnSec: 1, pingSec: 2, weakSec: 4, deadSec: 10, stallMs: 1000,
     tagHeight: 0.35, squirrelTagLift: 1.6, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, teleportM: 30 },
-  junctions: { minWidth: 6, minAngle: 0.6, merge: 22, setback: 2, armMin: 6, signalWidth: 9, nose: 2.2, greenSec: 10, yellowSec: 3, clearSec: 2, stopSec: 1.5, brakeReach: 4 },
+  // tools/build/roads.ts. Meters and radians. signalMerge: signal nodes this close are one light; cityMatch: how far the city's point may be from
+  // the map's; signalReach: junction nodes a light controls; merge: street nodes this close are one junction; armLook: how far out an arm's heading is
+  // read; armMin: shorter is a stub; legAngle: roads leaving within this are one leg; minHalf and setback: the stop line is setback behind the crossing road's edge,
+  // taken as at least minHalf from its middle (small streets are mapped narrower than they are);
+  // countReach and countAngle: matching a road to a traffic count. mph: limits where none is mapped.
+  roadBuild: { signalMerge: 25, cityMatch: 60, signalReach: 22, merge: 18, armLook: 18, armMin: 8, legAngle: 0.6, minHalf: 5.5, setback: 6.5, maxLine: 36, countReach: 14, countAngle: 0.35,
+    mph: { motorway: 55, primary: 35, secondary: 30, tertiary: 30, residential: 25, unclassified: 25, service: 10 } as Record<string, number> },
+  // Traffic lights and stop signs. The timings are Metro Nashville's signal policy: reactSec, decelFt (ft/s2) and carFt give the yellow and all red, kept in
+  // their ranges; leftSec is the least left arrow, walkMin the least walk sign, walkFt a walker's speed in ft/s. mainGreen and sideGreen are above the
+  // policy's least (10 and 7 s). minCross: half the least width a walker is given time for. wander: how far to the side of an arm a car still counts.
+  // stopSec: wait at a stop sign; giveWay: a car this near on the other street has priority; patienceSec: then the driver goes anyway.
+  junctions: { reactSec: 1, decelFt: 10, carFt: 20, yellowRange: [3, 6] as const, redRange: [1, 6] as const, leftSec: 7, walkMin: 7, walkFt: 3.5, mainGreen: 22, sideGreen: 10,
+    minCross: 5, nose: 2.2, armAngle: 0.6, wander: 5, brakeReach: 4, stopSec: 1.5, giveWay: 24, patienceSec: 10,
+    // The model, in meters: a mast arm on the far side with a light over each lane, and walk signals at each end of a crosswalk (walkIn from the stop line).
+    pole: { height: 6.4, armY: 5.9, radius: 0.13, armRadius: 0.1, reach: 1.4, maxOut: 9 }, maxHeads: 4, headY: 5.6, farSide: 3.5, walkIn: 3, walkPost: 2.9, lampGap: 0.36,
+    sign: { post: 2.1, size: 0.76 } },
+  // Road signs. curb: from the road's edge; back: how far before a junction; every: meters between speed limits on a street; crossWidth: least road width that gets a crosswalk warning.
+  roadSigns: { curb: 0.9, back: 12, every: 220, minLength: 50, crossWidth: 9, crossFromLight: 30, busReach: 16, gap: 1.2, post: 2.1, cell: 128 },
   squirrel: { run: 7, jumpHeight: 1.5, jumpDist: 3, climbSpeed: 3, eyeHeight: 0.25,
     dash: 1.35, accel: 60, airAccel: 12, leapSpeed: 6, radius: 0.15, grabReach: 0.35, perchFrac: 0.65, camLift: 0.3 },
   drone: { maxSpeed: 14, boost: 2.5, verticalSpeed: 5, accel: 20, minAltitude: 0.05, maxAltitude: 120, range: 250, staticStart: 200, batterySec: 99, lostSec: 1.5, scale: 1.2, tiltDeg: 30, tiltEase: 7, propSpin: 90, radius: 0.4,
@@ -2075,21 +2778,21 @@ export const CONFIG = {
     // behind, rateAcross 1/s sideways and rateUp 1/s up and down (lower, so a swing visibly drops and rises on screen), never more
     // than maxLag m. A jump over cutMin + cutSpeed * dt m is a cut and snaps. shoulder m to the right (shoulderAim while zoomed in),
     // full from shoulderFullDist m of camera distance, eased at shoulderRate 1/s. Walls pull the camera straight in and it eases back
-    // out at wallOutRate 1/s.
-    rig: { rateAcross: 14, rateUp: 8, maxLag: 2.5, cutMin: 4, cutSpeed: 150, shoulder: 0.55, shoulderAim: 0.75, shoulderFullDist: 4, shoulderRate: 8, wallOutRate: 4,
+    // out at wallOutRate 1/s. A screen narrower than shoulderAspect (width / height) gets less shoulder, so a phone held
+    // upright keeps the player on screen.
+    rig: { rateAcross: 14, rateUp: 8, maxLag: 2.5, cutMin: 4, cutSpeed: 150, shoulder: 0.8, shoulderAim: 1, shoulderAspect: 1.6, shoulderFullDist: 4, shoulderRate: 8, wallOutRate: 4,
       shoulderKey: "KeyU", recenterDelay: 0.65, recenterMinSpeed: 1.5, recenterRate: 2.8 },
-    spy: { mag: 4, min: 2, max: 12, sec: 0.18, wheel: 0.0015 }, zoom: { min: 0.35, max: 2.5, speed: 0.0012, smooth: 10 }, distance: { indoor: 1.8, student: 3.8, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 62, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 ,
+    spy: { mag: 4, min: 2, max: 12, sec: 0.18, wheel: 0.0015 }, zoom: { min: 0.35, max: 2.5, speed: 0.0012, smooth: 10 }, distance: { indoor: 1.8, student: 2.4, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 62, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 ,
     // Speed field of view: wider with speed, the camera easing in a little as it widens (a gentle dolly zoom). See src/player/speedFov.ts.
-    // Sprint (8.25 m/s) adds about 7 degrees, a bike about 10, a car at full speed about 22. squirrelMul: a squirrel's run counts this many times over.
+    // Sprint (7 m/s) adds about 6 degrees, a bike about 10, a car at full speed about 22. squirrelMul: a squirrel's run counts this many times over.
     speedFov: { startSpeed: 3, scale: 14, maxDeg: 24, maxTotalDeg: 100, dolly: 0.4, sampleTau: 0.12, riseSec: 0.45, fallSec: 0.8, teleportSpeed: 150, verticalShare: 0.5, squirrelMul: 1.5, firstPersonGain: 0.6 },
-    // Swing and dive camera (src/player/speedFov.ts): extra FOV by state, release kick, subtle roll toward the anchor, pull back, look-ahead and speed lines.
+    // Swing and dive camera (src/player/speedFov.ts): extra FOV by state, release kick, subtle roll toward the anchor, pull back and look-ahead.
     swingCam: {
       swingMaxDeg: 18, swingStartSpeed: 10, swingFullSpeed: 40,
       sprintMaxDeg: 14, // on foot with Shift held: the view widens to this many extra degrees as speed climbs from a run to a full sprint
       diveMaxDeg: 22, diveStartSpeed: 12, diveFullSpeed: 45,
       releaseKickDeg: 6, releaseSec: 0.4,
       rollMaxDeg: 4, rollRate: 8, pullBackM: 1.4, lookAheadM: 0.7, lookAheadRate: 6, diveLiftM: 0.45,
-      speedLinesStart: 28, speedLinesFull: 45, speedLinesAlpha: 0.35,
     } },
   time: { dayLengthMinutes: 24, startHour: 10.5, zone: "America/Chicago" }, // the world's time is the real time in zone; dayLengthMinutes and startHour now only drive the weather schedule and the old shared clock
   // Budgets from CLAUDE.md, drawn as bars on the F3 overlay.
@@ -2111,6 +2814,7 @@ export const CONFIG = {
   stats: { saveSec: 30, syncSec: 60, maxSpeedMps: 80, crashGapSec: 1 }, // how often progress is saved here and to the account, and the fastest movement that still counts as travel
   features: { soloModes: false, flight: !!(import.meta as { env?: { DEV?: boolean } }).env?.DEV || (typeof location !== "undefined" && ["localhost", "127.0.0.1"].includes(location.hostname)) }, // flight (double tap Space) is for dev and localhost only; the drone and helicopter stay // speedrun (T), squirrel hunt (G) and snowballs (H): code kept, switched off for players for now
   audio: {
+    heightSlackM: 2.5, // a voice or horn this far above or below you still counts as level: feet, capsule center and head all differ by less
     // Animal Crossing style babble. Voice, jaw and caption share each word and the silence after it.
     voice: {
       gain: 0.15, talkGain: 0.45, hearM: 18, maxSec: 5.5, maxSyllables: 4, // talkGain: someone you are talking with, over the passing chatter
@@ -2132,23 +2836,45 @@ export const CONFIG = {
     },
     slap: { sec: 0.12, cutoff: 1800, gain: 1.2 }, // The punch stays above what laptop speakers drop: a mid crack over a falling thump.
     thud: { sec: 0.22, cutoff: 900, gain: 1.6, from: 260, to: 70, crackHz: 2200, crackSec: 0.05, crackGain: 1.4 },
-    birds: 0.4, wind: 0.3,
+    ball: { sec: 0.12, cutoff: 700, gain: 0.8, from: 210, to: 120, crackHz: 1500, crackSec: 0.03, crackGain: 0.7 }, // a volleyball hit
+    birds: 0.2, wind: 0.15,
+    // How loud each recording plays. The files are leveled alike, so these set the balance. The gains elsewhere in this block belong to the versions made in code, heard when a recording does not load.
+    recorded: {
+      punch: 1.5, slap: 1.4, volley: 1, boom: 1.4, rumble: 1.5, honk: 1.1, idle: 0.35, rev: 0.35, bike: 0.3, scooter: 0.22, onewheel: 0.25, tires: 0.25, crash: 1.4, scrape: 0.35,
+      bell: 0.8, bark: 0.35, singers: 0.35, blower: 0.55, music: 0.6, night: 0.27, owl: 0.23,
+      bounce: 0.57, rim: 0.47, board: 0.48, net: 0.6, kick: 1.2, doink: 1.1, whoosh: 0.3, turf: 0.3, chains: 0.56, tin: 0.75,
+    },
+    vary: { rate: 0.05, gain: 0.12 }, // each time a recording plays its pitch and loudness are off by up to this share
+    sport: {
+      minSpeed: 0.3, dribble: 0.6, // m/s, softer touches are silent; a dribble is this share of a full bounce
+      fullSpeed: { bounce: 8, rim: 9, board: 10, kick: 25, doink: 22, disc: 20, turf: 5 }, // m/s that plays at full level
+      gain: { bounce: 0.5, rim: 0.22, board: 0.5, swish: 0.3, kick: 0.7, doink: 0.3, fanfare: 0.21, whoosh: 0.28, turf: 0.3, chains: 0.13, tin: 0.4, pop: 0.16, chime: 0.12 },
+    },
+    // A tower bell, and what goes on at events. range: meters, gain: at its loudest.
+    bell: { range: 650, gain: 0.3, hz: 196, sec: 5, gapSec: 1.9, strikes: 3, hours: [8, 22] as const, x: 0, z: 0 }, // three strikes as class lets out, and the hour
+    singers: { range: 45, gain: 0.2, chordSec: 1.5, detune: 22 }, blower: { range: 55, gain: 0.22 }, music: { range: 80, gain: 0.35, bpm: 118 }, bark: { range: 40, gain: 0.4, gapSec: 0.42, gapVary: 0.25 }, // gapSec: between barks, give or take the share gapVary
     nightWind: { gain: 0.16, cutoffHz: 320, fadeSec: 1.5 }, // pure breeze at night when birds are silent
-    owl: { minGapSec: 6, maxGapSec: 15, hz: 400, gain: 0.12, cutoffHz: 900, panMax: 0.65 }, // synthesized owl hoots at night only
-    step: { walkLen: 0.8, runLen: 1.3, runSpeed: 3.6, gain: 0.25, runGain: 0.4, hardEdge: 0.4 }, // meters per footfall, speed that counts as running, extra meters past a path's half width that still counts as paved
+    owl: { minGapSec: 6, maxGapSec: 15, hz: 400, gain: 0.06, cutoffHz: 900, panMax: 0.65 }, // synthesized owl hoots at night only
+    step: { walkLen: 0.8, runLen: 1.3, runSpeed: 3.6, gain: 0.25, runGain: 0.4, hardEdge: 0.4, // meters per footfall, speed that counts as running, extra meters past a path's half width that still counts as paved
+      thunkHz: 700, // brick and concrete steps are cut above this, so they thud instead of slap
+      loud: { grass: 1, concrete: 0.7, brick: 0.7,gravel: 1.3, wood: 1.1, tile: 1.2, carpet: 0.7, metal: 1.1, leaves: 1.2, snow: 1.3 }, // each surface's share of gain
+      wet: 0.9, wetMin: 0.35, floorAbove: 0.1, floorBelow: 0.35 }, // wet: splash on soaked ground, from wetMin wetness. floorAbove, floorBelow: meters from the feet a floor is looked for, under the top of a baseboard
     rustle: { range: 16, gain: 0.6, minGapSec: 0.9, maxGapSec: 2.4 }, // meters from a trunk where leaves are heard, and the random pause between rustles
     air: { minSpeed: 8, fullSpeed: 34, gain: 0.6 }, // wind rush ramps in between these speeds while airborne or swinging
     thwip: { gain: 0.7 },
     honk: { sec: 0.4, hz: [392, 494] as const, gain: 0.35, range: 70 }, // two horn notes; heard up to range meters away
     crash: { sec: 0.55, cutoff: 1400, gain: 1.6, thumpFrom: 140, thumpTo: 35, clangHz: 850, clangGain: 0.9, minDrop: 6, fullDrop: 18 }, // minDrop: m/s lost in one frame that counts as a crash; fullDrop is the loudest
-    tire: { minSkid: 0.25, fullSkid: 0.9, minSpeed: 2, fullSpeed: 12, gain: 0.22, baseHz: 680, spanHz: 380, q: 3.5 },
-    engine: { gain: 0.09, baseHz: 28, spanHz: 75, cutoff: 320 },
+    tire: { minSkid: 0.25, fullSkid: 0.9, minSpeed: 2, fullSpeed: 12, gain: 0.22, baseHz: 680, spanHz: 380, q: 3.5, recordedHz: 1020 }, // recordedHz: the pitch of the recorded squeal
+    engine: { gain: 0.09, baseHz: 28, spanHz: 75, cutoff: 320, idleHz: 26, revHz: 79.5, blendHz: [36, 62] as const }, // idleHz, revHz: pulses a second in the two recordings; one gives way to the other across blendHz
+    ride: { pitch: [0.55, 1.45] as const, easeSec: 0.1 }, // bike, scooter and onewheel loops: playback rate at a crawl and at top speed
     scrape: { sec: 0.16, gain: 0.55, hz: 1900, q: 2.5, cooldownSec: 0.14 },
   }, // per-layer gain, multiplied by the Volume setting
   ui: { speakerSightSec: 0.2, discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4,
     discoverBanner: { inSec: 0.8, holdSec: 2.6, outSec: 1.2 }, // a newly found place's name fades in at the top center, holds, then fades out
     sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
-    minimapPx: 160, minimapRadiusM: 90, minimapMobileSec: 0.1, mapZoomMax: 14, mapLabelZoom: 3.6, mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, mobile redraw interval, full map resolution, how close counts as "at" a place
+    minimapPx: 160, minimapRadiusM: 90, minimapMobileSec: 0.1, mapZoomMax: 14, mapLabelZoom: 3.6, mapNamesBarM: 50, // building names show once the scale bar reads this or less
+    sportColors: { fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73", volleyball: "#ffffff", frisbee: "#5b7aff", spikeball: "#ff4fd8" }, // sport rings on the maps; speed runs use race.color
+     mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, mobile redraw interval, full map resolution, how close counts as "at" a place
     // HUD minimap: size multiplier (the view grows with it, so meters per pixel do not change), corner radius as a share of the half size (1 is a circle, 0 a square), zoom limits and the factor per key press (1 shows the base radius)
     minimapScale: 1.3, minimapCorner: 0.2, minimapZoom: { min: 0.5, max: 3, step: 1.25 },
     // Full map (M): start zoom as a multiple of the whole-map fit, reticle snap reach in screen pixels (capped in meters, pinned landmarks reach farther),
@@ -2201,7 +2927,7 @@ export const CONFIG = {
     colors: {
       concrete: [0.80, 0.75, 0.67], joint: [0.57, 0.53, 0.47],
       pavers: [0.82, 0.8, 0.77], edging: [0.73, 0.70, 0.65],
-      lawn: [0.49, 0.66, 0.29], plaza: [0.8, 0.7, 0.52], water: [0.13, 0.31, 0.41], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
+      lawn: [0.49, 0.66, 0.29], plaza: [0.8, 0.7, 0.52], water: [0.36, 0.32, 0.21], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
   },
   terrain: {
     // Terraforming: ground is levelled across every path so grass meets the paving. Meters.
@@ -2211,6 +2937,11 @@ export const CONFIG = {
     // Sunken courts leveled to world height y, in a building grid frame, later entries win. Stevenson library courtyard
     // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
     cuts: [
+      // Benton Chapel: the lidar slope runs over the south steps. A level foot for the forecourt, both flights and the terrace.
+      { grid: 5.4, u: [-213.4, -199], w: [207, 223], y: 0.49, ease: 1.6 },
+      // Central Library's west plaza (turned 90 degrees, so u runs east): level under the round end, then the brick arm climbs to the portal.
+      { grid: 95.4, u: [202.5, 217.5], w: [245.8, 258.6], y: 0.96, ease: 2 },
+      { grid: 95.4, u: [217.5, 228.6], w: [249, 255.6], y: 0.96, y1: 1.36, ease: 1.2 },
       // Garland rock garden walk: the lidar predates the 2025 garden and tilts a metre across it. Two even grades along the walk.
       { grid: 6.6, u: [-200, -178], w: [157.5, 165], y: 3.2, y1: 1.6, ease: 1.5 },
       { grid: 6.6, u: [-178, -150], w: [157.5, 165], y: 1.6, y1: 0.32, ease: 1.5 },
@@ -2353,6 +3084,9 @@ export const CONFIG = {
       { grid: 58.8, u: [-429, -424.5], w: [-55, -50], y: -7.7, y1: -6.76, ease: 2, lowerOnly: true }, // Sigma Nu
       { grid: 58, u: [-378, -372.5], w: [105, 111], y: -0.87, ease: 2, lowerOnly: true }, // BCM
       { grid: 58.6, u: [-246, -243], w: [107.5, 112], y: -0.65, ease: 1.5, lowerOnly: true }, // Beta
+      // The Ingram Commons lower quad (shared/commonsGrounds.ts): the ground stays under the junction plaza, the curved stairs, the
+      // switchback ramp, the main stair by Hank Ingram and Memorial's stair, so their own surfaces carry the walker.
+      ...commonsCuts(),
     ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number; y1?: number; lowerOnly?: true; paved?: true; polygon?: readonly (readonly [number, number])[]; ease?: number }[], pavedColor: [0.74, 0.71, 0.66], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
      buildingSkirt: 4,
     // Holes cut out of the terrain mesh (src/world/terrainHoles.ts), in a building grid frame: convex parts in (u, w), and the
@@ -2415,7 +3149,7 @@ export const CONFIG = {
     glider: { sinkSpeed: 2.5, forwardSpeed: 14, turnAccel: 8 }, // fall rate m/s, forward m/s, turn accel m/s^2
   },
   // Mode hotbar (keys 1 to 7). carRoadM: the car slot needs a road lane this close to the player. pollSec: how often the slots re-check what is allowed.
-  hotbar: { carRoadM: 14, pollSec: 0.25, warnSec: 2.2, splitSec: 0.28, captionSec: 3.2 }, // captionSec: how long the mode name above the bar takes to fade out; warnSec: how long a refusal message floats above the bar; splitSec: the bar parting around the speedometer
+  hotbar: { holdSec: 0.22, wheelPx: 40, wheelRestSec: 0.06, pickEdgePx: 8, carRoadM: 14, pollSec: 0.25, warnSec: 2.2, splitSec: 0.28, captionSec: 3.2 }, // holdSec: 2 or 5 held this long opens the ride picker; wheelPx: scroll per step in it, wheelRestSec: the least time between steps; captionSec: how long the mode name above the bar takes to fade out; warnSec: how long a refusal message floats above the bar; splitSec: the bar parting around the speedometer
   // Mode switch animations (src/systems/transitionPlan.ts). A press while one plays is ignored. *Sec are how long the runner waits at each step; the
   // drone steps are the same times the drone's own launch and landing take. Squash and stretch are scale factors (x and z, y); heights are meters.
   transition: {
@@ -2433,6 +3167,7 @@ export const CONFIG = {
     puff: { count: 14, size: [0.3, 1.0] as const, lifeSec: 0.7, color: [0.92, 0.9, 0.85] as const, alpha: 0.5, rise: 0.8, spread: 1.7 },
     sparkle: { count: 18, size: [0.12, 0.3] as const, lifeSec: 0.55, color: [1, 0.92, 0.55] as const, spread: 2.4 },
   },
+  news: { joins: 2 }, // how many joins show each NEW THIS WEEK popup, in case the first one is skipped past
   save: { key: "vandy-game-save-v1", intervalSec: 30 },
   // Where a player picks up again: noted in the save every noteSec (it reaches storage with the regular save every 30 s and when the tab hides), sent to the account every accountSec (only after moving minMoveM), never beyond maxM of the origin.
   resume: { noteSec: 2, accountSec: 60, minMoveM: 5, maxM: 20000 },
@@ -2495,7 +3230,8 @@ export const CONFIG = {
   },
   // Alumni Hall level 1 (way/544397714). Layout from shared/alumniInteriorPlan.ts; finishes from the 2013 renovation photos.
   elevator: {
-    doorHeight: 2.4, jamb: 0.12, carMargin: 0.15, depth: 1.7, slideSec: 0.5,
+    doorHeight: 2.4, jamb: 0.12, carMargin: 0.15, depth: 1.7, slideSec: 0.5, floorSec: 0.85,
+    doorHalfDepth: 0.03, floorHeight: 0.015,
     frame: [0.55, 0.38, 0.2, 1] as const, leaf: [0.66, 0.68, 0.7, 1] as const, seam: [0.3, 0.31, 0.33, 1] as const,
     carWall: [0.5, 0.34, 0.2, 1] as const, carFloor: [0.3, 0.3, 0.32, 1] as const, lamp: [1, 0.95, 0.8, 1] as const,
   },
@@ -2539,6 +3275,7 @@ export const CONFIG = {
     snapPx: 6, slab: 0.15, doorHeight: 2.3, windowSill: 0.9, windowHead: 2.4, halfWall: 1.1, rail: 1.05, railThickness: 0.08,
     landing: 1.5, riser: 0.18, elevatorWidth: 1.1,
     spawnStep: 1.2, // how far inside a door you appear
+    shellMargin: 1.5, // how far outside the walls the black box round an arena stands
     groundMargin: 40, groundDrop: 0.5, // an unseen floor under everything, so a fall lands on something
     lightDrop: 0.8, lightRange: 14, lightIntensity: 0.55, lampSize: 0.5,
     lightColor: [1.0, 0.93, 0.8] as const,
@@ -2548,6 +3285,30 @@ export const CONFIG = {
       glass: [0.7, 0.8, 0.86, 1] as const, lamp: [1, 0.95, 0.82, 1] as const,
     },
     check: { cell: 0.1, stepHeight: 0.3, maxSlopeDeg: 40, minStorey: 2.6, maxDoorGap: 12 },
+  },
+  // Raked stands round an indoor court (shared/arena.ts), drawn by src/world/arenaPart.ts and arenaFittings.ts. Sizes in meters.
+  arena: {
+    layer: 0.03, // the least distance between two faces that lie one over the other, so they do not flicker
+    // Moving screens: redraws a second, seconds a scene stays on, ribbon lengths a second, and where the two clocks start, seconds.
+    live: { fps: 12, sceneSec: 6, ribbonSpeed: 0.02, tipoff: 3600, shotClock: 30 },
+    // People in the stands (src/systems/standCrowd.ts): share of the seats taken, meters at which faces and details appear and at which they stop being drawn, how much of their color the dim house lights leave, and the share in school colors.
+    crowd: { fill: 0.35, far: [14, 160] as const, shade: 0.72, turn: 0.35, size: 0.05,
+      fans: 0.55, fanColors: [[0.08, 0.08, 0.09], [0.08, 0.08, 0.09], [0.78, 0.62, 0.28], [0.78, 0.62, 0.28], [0.9, 0.89, 0.86]] as readonly (readonly [number, number, number])[] },
+    chord: 3.4, // longest straight piece of a curved row
+    seatWidth: 0.56, benchSeat: 0.62, seatHeight: 0.45, seatBack: 0.86,
+    parapet: 0.55, rail: 1.05, railPost: 2.6, deck: 0.45, nosing: 0.13, divider: 0.75, door: { width: 1.9, height: 2.3 },
+    // House lights are low and the court is bright. Heights are over the court; at most ten in each list, the material's limit.
+    courtLights: [[-10, -9, 15], [10, -9, 15], [-10, 9, 15], [10, 9, 15], [0, 0, 7]] as const, courtRange: 34, courtIntensity: 0.55,
+    standLights: [[0, 0, 17], [0, -20, 13], [0, 20, 13], [-30, 0, 15], [30, 0, 15], [0, -29, 4], [0, 29, 4], [0, -30, 8], [0, 30, 8]] as const, standRange: 46, standIntensity: 0.46,
+    colors: {
+      black: [0.045, 0.045, 0.05, 1] as const, panel: [0.075, 0.075, 0.085, 1] as const, tread: [0.17, 0.165, 0.16, 1] as const, riser: [0.12, 0.118, 0.115, 1] as const,
+      nosing: [0.82, 0.62, 0.12, 1] as const, chair: [0.1, 0.1, 0.11, 1] as const, chairTrim: [0.3, 0.245, 0.13, 1] as const,
+      theatre: [0.2, 0.225, 0.21, 1] as const, armrest: [0.58, 0.35, 0.17, 1] as const, bench: [0.27, 0.15, 0.095, 1] as const,
+      hallWall: [0.83, 0.77, 0.65, 1] as const, hallBand: [0.72, 0.58, 0.27, 1] as const, soffit: [0.27, 0.265, 0.26, 1] as const, plaster: [0.5, 0.47, 0.42, 1] as const, rail: [0.1, 0.1, 0.11, 1] as const,
+      wood: [0.78, 0.6, 0.38, 1] as const, truss: [0.34, 0.31, 0.26, 1] as const, deck: [0.1, 0.1, 0.11, 1] as const,
+      steel: [0.62, 0.63, 0.65, 1] as const, orange: [0.9, 0.3, 0.08, 1] as const, glass: [0.8, 0.86, 0.9, 1] as const,
+      spot: [1, 0.98, 0.94, 1] as const, warm: [1, 0.86, 0.6, 1] as const, galleryWall: [0.9, 0.88, 0.82, 1] as const, gold: [0.85, 0.7, 0.36, 1] as const,
+    },
   },
   // Mayfield lodge interiors. Plan and room list: shared/mayfieldInteriorPlan.ts (traced from the Mayfield C level 1 and 2 plans).
   // Furniture tuples are [x0, x1, y0, y1, base, height, color, solid]; bedroom ones are room-local meters (x from the door wall, y from the door side wall).
@@ -2653,7 +3414,22 @@ export const CONFIG = {
     strapworkSpacing: 1.9,
     slatSoffitHeight: 3.15,
     pendantDrop: 0.73,
-    cafe: { atlasSize: 1024, hatchSeconds: 0.85, serviceCeiling: 2.76, tableWidth: 1.26, chairCenter: 1.55, endClearance: 2.54, ceilingBoards: 25, pendants: [0.23, 0.51, 0.77] },
+    // Ordering in front of the cafe hatch (systems/cafe.ts). Spots are plan (u, w) meters; face is the (du, dw) they look along.
+    // makeSec the wait, walkSec each way from the till to the machine, reach how far out from the hatch you can order,
+    // leaveM closes the menu, lookM baristas turn to you, rightName the chance your own name is on the cup.
+    cafeOrder: {
+      makeSec: 7, walkSec: 2, reach: 1.2, leaveM: 2.4, lookM: 4, rightName: 0.2, turnRate: 5, walkSpeed: 1.4, cupM: 0.16,
+      pickup: [-56.3, 2.25], sill: 1,
+      till: { at: [-56.13, 3.5], face: [0, -1] }, machine: { at: [-58.51, 5.05], face: [0, 1] }, window: { at: [-58.85, 4.19], face: [-1, 0] },
+      line: [[-58.75, 1.95], [-59.5, 1.9]],
+      sipKey: "KeyQ", sips: 5,
+      // Behind the counter and the room past the staff door. Walk in and the barista from the side window comes over and pushes you
+      // out along the way: to the corner inside the door, then out of it. warn: seconds you get at least, patience: seconds before the push even if they are not there
+      // yet, armM how close they stand, giveUp seconds of pushing after which you are simply put outside.
+      staff: [{ u: [-59.36, -54.78], w: [2.5, 6] }, { u: [-54.78, -52.75], w: [4.1, 8.65] }],
+      corner: [-53.64, 4.6], outside: [-53.64, 1.8], warn: 1.2, patience: 2.5, armM: 0.75, chaseSpeed: 2.6, pushSpeed: 2, giveUp: 5,
+    },
+    cafe: { atlasSize: 1024, hatchSeconds: 0.85, hatchReach: 1.2, serviceCeiling: 2.76, tableWidth: 1.26, chairCenter: 1.55, endClearance: 2.54, ceilingBoards: 25, pendants: [0.23, 0.51, 0.77] },
     banquetteSeat: 0.46,
     stairRiser: 0.17,
     basement: {
@@ -2694,7 +3470,6 @@ export const CONFIG = {
     ],
     elevatorFloors: ["B", "1", "2", "3"],
     elevatorWidth: 1.3,
-    elevatorFadeSec: 0.3,
     window: { sill: 0.75, head: 3.0, doorHead: 2.4 },
     // Level 2 heights measured in the Matterport tour.
     second: {
@@ -2934,6 +3709,95 @@ export const CONFIG = {
       screen: [0.72, 0.8, 0.95] as const,
       oven: [1.0, 0.5, 0.2] as const,
     },
+  },
+  // Basketball (src/systems/basketball.ts). Meters, seconds and radians.
+  basketball: {
+    // The one hoop model, regulation size. ringR is to the middle of the bar; boardGap is from the ring's inner edge to the glass; overhang is
+    // from the pole to the middle of the ring; the pole runs sunk below the court so it always meets the ground.
+    hoop: { height: 3.048, ringR: 0.2366, tube: 0.009, ringSides: 28, tubeSides: 8, boardGap: 0.151, boardW: 1.83, boardH: 1.07, boardT: 0.045, boardDrop: 0.15,
+      overhang: 1.28, poleR: 0.07, sunk: 0.6, squareW: 0.61, squareH: 0.46, line: 0.05, paint: 0.008, armR: 0.035, armLow: 0.0, armHigh: 0.62, bracketR: 0.02, drawM: 260, pollSec: 0.5, indoorUp: 60 }, // indoorUp: this close to the height of an indoor court is in that building
+    net: { cols: 12, rows: 6, drop: 0.43, bottomR: 0.135, cord: 0.0055, hz: 120, maxSteps: 8, passes: 3, damp: 2.2, stiffen: 26, restM: 0.0006, live: 4 }, // live: nets that can swing at the same time
+    // Bounce (0 to 1) and friction per surface. restSpeed: slower touches do not bounce. roll: how fast a rolling ball slows, per second.
+    // netSide, netFall: how hard the net brakes the ball, per second. stepShare: the furthest the ball moves between checks, in radii.
+    ball: { r: 0.119, gravity: 9.81, hz: 240, maxSteps: 24, stepShare: 0.4, restSpeed: 0.35, roll: 0.55, netSide: 32, netFall: 7,
+      bounce: { floor: 0.8, ring: 0.56, board: 0.68, pole: 0.55, wall: 0.6 }, grip: { floor: 0.6, ring: 0.45, board: 0.4, pole: 0.4, wall: 0.4 },
+      slopeProbe: 0.15, slopeMax: 0.6, solidPad: 2.5 },
+    // aimYaw, aimM: a shot goes to a hoop this near the view and this close; without one the ball goes freeM ahead. nearer: how much closer hoops are preferred to those in the middle of the view. loft: launch angle over the
+    // flattest arc that gets there, or lobM over the ring with the hands closer to it than closeM. underM: from this close the ball has to go up past the ring first.
+    shot: { aimYaw: 0.8, nearer: 0.1, aimM: 100, freeM: 6, loft: 0.09, closeM: 1.5, lobM: 0.45, underM: 0.85, maxSpeed: 36, spin: 13, loadSec: 0.22, releaseSec: 0.36, followSec: 0.5, lowerSec: 0.35 },
+    // Shot timing (src/sim/shotMeter.ts). The meter fills in sec. near, far: half width of the green at nearM and farM from the ring, as shares of the meter; beyond farM it goes on shrinking, faster the higher fade is;
+    // moving, air, fire multiply it. Out of the green by less than closeBy, and less than half of it, the shot still drops dropChance of the time, landing dropM long; otherwise it goes
+    // missM off plus perMeter for each whole meter of bad timing, up to maxM, and up to side of that sideways.
+    meter: { sec: 0.95, center: 0.72, near: 0.17, far: 0.075, fade: 0.7, nearM: 2, farM: 9, moving: 0.7, air: 0.8, fire: 1.4, closeBy: 0.07, dropChance: 0.35, dropM: 0.12, missM: 0.26, perMeter: 2.6, maxM: 1.4, side: 0.4, showSec: 0.9 },
+    // The ring by the crosshair: its radius as a share of the smaller side of the screen, and gapPx from the crosshair in third person. stroke: of a ring 100 wide. tagTopPx: the tag on the hoop stays this far below the top of the screen.
+    meterUi: { share: 0.12, gapPx: 40, stroke: 6, tagUp: 1.05, tagTopPx: 100 },
+    threeM: 6.75, timesM: 5, // the three point line, college distance; every timesM from the ring multiplies the points by one more
+    fire: { streak: 3, rate: 90, max: 80, lifeSec: 0.45, size: [0.2, 0.04] as const, up: 1.1, spread: 0.35, hot: [1, 0.62, 0.1] as const, cool: [0.85, 0.12, 0.02] as const, glow: [0.55, 0.16, 0.02] as const }, // baskets in a row that light the ball, and its flames
+    haloM: 4, halo: { color: [1, 0.78, 0.2], height: 1.1, radius: 1.8, farWidth: 0, sink: 0.2 }, // where a game starts, this far in front of the ring
+    promptUp: 1.5, aimUp: 15, scoopBelow: 1.6, grabM: 0.95, grabUp: 2.35, catchSec: 0.26, scoopSec: 0.55, lowBall: 0.65, regrabSec: 0.45, recallSec: 8, leaveM: 120, teleportM: 4,
+    ease: 11, // how fast crouch, lean and the other body values settle, per second
+    // Body: hips down, waist, toes and the like for each move. spots: where the ball goes, from the feet (x right, y up, z ahead); the First ones suit the first
+    // person camera. wrist angles: fingers from straight up, forward positive. palmOut, palmUp: from the wrist to the middle of the palm.
+    pose: { bodyBack: 0.17, stanceDrop: 0.05, loadDrop: 0.17, scoopDrop: 0.42, holdLean: 0.08, scoopLean: 0.95, shotLean: -0.05, shotTwist: -0.12, gaze: 0.55,
+      feet: 0.09, splay: 0.05, lowFoot: 0.2, lowHeel: 0.07, hipsBack: 0.22, toes: 0.045, toesSec: 0.3, toeOff: 9, dip: 0.05, moveFrom: 0.4, moveTo: 1.6, airSec: 0.08, velRate: 18, bob: 0.012, holdFollow: 0.75, holdFollowMin: -0.25, holdFollowMax: 0.7, bobHz: 0.9,
+      scoopAt: 0.45, scoopUp: 0.5, catchAt: 0.35, shadowUp: 0.025, shadowM: 5,
+      palmOut: 0.018, palmUp: 0.06, thumb: 0, curl: 0.16, wristBack: -0.95, wristRelease: -0.35, wristSnap: 2.15, snapSec: 0.07, guideSec: 0.12, followOut: [0, 0.03, 0.08],
+      guideRest: [-0.15, 1.62, 0.3], guideRestFirst: [-0.2, 1.62, 0.42],
+      spots: { hold: [0.04, 1.08, 0.34], load: [0.1, 1.66, 0.2], release: [0.12, 1.94, 0.3], holdFirst: [0.08, 1.3, 0.44], loadFirst: [0.2, 1.68, 0.46], releaseFirst: [0.22, 1.95, 0.48] } } as const,
+    paint: { w: 512, h: 256, curveAt: 0.66, seam: 0.022, soft: 0.02, pebble: 0.16 }, shadow: 0.45,
+    colors: { ball: "#c8642b", seam: "#1d1512", pole: [0.2, 0.21, 0.23], board: [0.93, 0.94, 0.95], line: [0.75, 0.14, 0.1], ring: [0.88, 0.3, 0.1], net: [0.94, 0.94, 0.92] } as const,
+  },
+  // Other players' basketball, field goals and disc golf (src/systems/remoteSports.ts): how near they are drawn and heard, meters, and how much of a throw already under way
+  // is worked out at once for someone who comes in halfway, seconds.
+  remoteSports: { drawM: 150, soundM: 60, catchUpSec: 5 },
+  // Disc golf, on Alumni Lawn and five more.
+  discGolf: {
+    // aero: push is air density times area over twice the mass. lift, drag and nose are the coefficients flat, and the Slope ones per radian of attack (the least drag is at
+    // dragLeast). nose is the push that tips the front up; precess turns it into lean, over the spin. ground: skips, slides, rolls and knocks.
+    disc: { r: 0.137, thick: 0.026, gravity: 9.81, hz: 240, maxSteps: 24,
+      aero: { push: 0.195, lift: 0.2, liftSlope: 1.9, drag: 0.085, dragSlope: 0.69, dragLeast: -0.07, nose: -0.0105, noseSlope: 0.2, precess: 14, minSpin: 12, spinDrag: 0.08, stall: 0.6 },
+      ground: { probe: 0.15, slopeMax: 0.7, rollLean: 0.95, rollSpeed: 3.5, restSpeed: 0.45, slideBelow: 3, skipKeep: 0.74, bounce: 0.5, skipKick: 0.12, flatten: 0.8, spinKeep: 0.75, friction: 5.5, settle: 7, spinDrag: 2.2,
+        rollFall: 1.6, rollTip: 0.35, rollTurn: 9, rollDrag: 2.4, rollOver: 1.05, rollStop: 1.1, liftOff: 0.05, wall: 0.25, graze: 0.7, tip: 0.06, tipMax: 0.6 } },
+    launch: { minSpeed: 6, maxSpeed: 20, spinPerSpeed: 3.9, nose: 0.02, loft: 0.09, maxTilt: 0.5 },
+    // Where rounds are played: each course's tee. lawn: the lawn games there pack up for a round (src/systems/lawnGames.ts). The first scatters its targets over spawn.field; the others
+    // pick from spots, each checked against the game's colliders (4 m of open ground, nothing between it and the tee).
+    venues: [
+      { lawn: "Alumni Lawn", x: -104, z: -83 },
+      { lawn: "Wilson Lawn", x: 150, z: 62, spots: [[133, 59], [142, 48], [143, 72], [161, 50], [162, 74], [136, 63], [145, 52], [154, 41], [146, 76], [164, 54], [129, 54], [138, 43], [139, 67], [157, 45], [149, 80], [158, 69], [167, 58], [170, 62], [151, 38], [129, 58], [138, 47], [139, 71], [157, 49], [158, 73], [132, 63], [141, 52], [160, 54], [134, 43], [161, 78], [155, 71], [147, 38], [150, 42], [148, 85], [142, 56], [170, 47], [167, 44], [134, 47], [153, 49], [156, 53], [131, 67], [162, 62], [164, 42], [150, 47], [151, 72], [165, 47], [140, 83], [173, 59]] },
+      { lawn: "Wyatt Lawn", x: 353.5, z: -827.5, spots: [[350.5, -803.5], [359.5, -814.5], [333.5, -825.5], [342.5, -836.5], [351.5, -847.5], [343.5, -812.5], [361.5, -834.5], [362.5, -810.5], [354.5, -843.5], [346.5, -808.5], [364.5, -830.5], [338.5, -841.5], [339.5, -817.5], [357.5, -839.5], [344.5, -833.5], [375.5, -838.5], [368.5, -847.5], [356.5, -817.5], [348.5, -850.5], [335.5, -844.5], [336.5, -819.5], [346.5, -804.5], [338.5, -837.5], [358.5, -810.5], [350.5, -843.5], [342.5, -808.5], [353.5, -839.5], [331.5, -822.5], [340.5, -833.5], [343.5, -829.5], [371.5, -838.5], [367.5, -843.5], [352.5, -817.5], [335.5, -839.5], [373.5, -835.5], [367.5, -820.5], [364.5, -822.5], [349.5, -839.5], [355.5, -808.5], [346.5, -842.5], [365.5, -836.5], [338.5, -825.5], [344.5, -839.5]] },
+      { lawn: "Library Lawn", x: 135, z: -265, spots: [[128, -242], [137, -253], [146, -264], [111, -264], [129, -286], [121, -251], [148, -284], [140, -249], [149, -260], [158, -271], [114, -260], [132, -282], [124, -247], [151, -280], [135, -278], [142, -246], [151, -257], [125, -268], [134, -255], [126, -288], [122, -270], [142, -289], [152, -276], [124, -243], [125, -264], [117, -251], [136, -249], [145, -260], [128, -282], [120, -247], [147, -280], [131, -278], [147, -257], [122, -266], [125, -284], [144, -282], [118, -270], [148, -276], [141, -285], [122, -262], [127, -278], [129, -275], [148, -272], [124, -280], [127, -272]] },
+      { lawn: "Peabody lawn", x: 390, z: -525, spots: [[379, -506], [371, -539], [398, -504], [407, -515], [372, -515], [390, -537], [382, -502], [391, -513], [400, -524], [409, -535], [374, -535], [383, -546], [410, -511], [375, -511], [394, -509], [403, -520], [368, -520], [377, -531], [386, -542], [380, -527], [401, -545], [388, -515], [375, -507], [394, -505], [403, -516], [386, -538], [379, -547], [390, -509], [373, -531], [382, -542], [396, -501], [407, -532], [408, -508], [409, -529], [381, -519], [410, -525], [384, -513], [399, -516], [382, -538], [402, -512], [381, -515], [395, -541], [384, -509], [398, -512], [401, -530]] },
+      { lawn: "Great Lawn", x: -840, z: 0, spots: [[-854, 4], [-836, -18], [-844, 17], [-826, -5], [-861, -5], [-852, -16], [-825, 19], [-851, 8], [-833, -14], [-841, 21], [-832, 10], [-823, -1], [-858, -1], [-849, -12], [-840, -23], [-848, 12], [-830, -10], [-829, 14], [-820, 3], [-846, -8], [-817, 7], [-839, 24], [-864, -7], [-840, -19], [-830, -6], [-829, 18], [-820, -15], [-855, 8], [-845, 21], [-836, 10], [-827, -1], [-862, -1], [-834, -10], [-833, 14], [-824, 3], [-850, -8], [-821, 7], [-818, 11], [-833, 18], [-850, -4], [-847, -22], [-840, 10], [-838, -10], [-828, 3], [-822, 11], [-833, 22], [-842, -11]] },
+    ] as readonly { lawn: string; x: number; z: number; spots?: readonly (readonly number[])[] }[],
+    ringR: 2.5, halo: { color: [1, 0.78, 0.2], height: 1.1, radius: 1.8, farWidth: 0, sink: 0.2 }, showM: 250, leaveM: 25, // ringR: how far from the middle of the tee still counts. leaveM: how far past the farthest target ends a round
+    beam: { color: [1, 0.85, 0.35], height: 9, radius: 0.22, farWidth: 0.004, sink: 0 }, beamUp: 3.4, // the light over the target
+    round: 9, // targets
+    // Where the day's targets go on the first course, and how far the others are (the same meters everywhere): this far from the tee and from the one before, inside field. Every spot in it was checked in the game: 5.7 m of open grass around it, enough for the chair to roll, and nothing between it and the tee.
+    spawn: { nearM: 10, farM: 25, apartM: 8, field: [[-133, -75], [-121, -99], [-109, -107], [-77, -107], [-77, -83], [-88, -66], [-101, -51], [-105, -43], [-121, -39], [-133, -51]] as [number, number][] },
+    // Sizes of the targets: what is drawn is what the disc meets. farM: no part is further out than this. track: how far the chair rolls either way, at speed.
+    targets: { farM: 3.2,
+      basket: { r: 0.4, trayR: 0.42, trayY: 0.92, trayH: 0.2, bandY: 1.5, topY: 1.66, poleR: 0.035, catchR: 0.36, chains: 14, links: 9, inner: 0.09 },
+      donut: { r: 1.0, tube: 0.3, y: 1.75 }, bin: { r: 0.34, h: 1.0 }, chair: { r: 0.4, h: 1.25, track: 3.5, speed: 1.7 },
+      catcher: { reach: 0.85, low: 0.25, high: 2.45, step: 1.4, pace: 2.2, noticeM: 16 } },
+    chargeSec: 1.15, tapSec: 0.12, tiltRate: 1.5, // seconds to full power, the shortest hold that counts, shares of full curve per second
+    regrabSec: 1.2, fetchSec: 0.32, liveSec: 25, hitSec: 2.4, saySec: 4, popSec: 0.45, goSec: 0.3, freeM: 30, aimYaw: 0.6,
+    back: { waitSec: 0.7, sec: 0.7, arc: 2.5, spin: 24 }, // the disc comes back by itself: how long it lies there, then its flight to the hand
+    // How the targets take it: seconds and springs of the chains, the donut, the lid, the squirrel and the chair.
+    react: { chainPush: 2.2, chainStiff: 130, chainDamp: 2.6, twirlSec: 1.8, lidSec: 0.85, petAt: 0.28, chairSpinSec: 2.1, chairRoll: 4.5, chairSlow: 2.4, glow: 0.14 },
+    shadowM: 7, preview: { points: 48, hz: 120, r: 0.018, perM: 0.0032, alpha: 0.9, ring: 0.9, ringThick: 0.22 }, trail: { width: 0.11, length: 40, color: [1, 0.9, 0.55], alpha: 0.4 },
+    // preview: the line a throw will take. r and perM: how thick it is at the hand and how much thicker per meter out, so it reads from the thrower. ring: radius of the mark where it lands.
+    // The backhand. Spots are for the middle of the disc from the feet, x to the right of the line of the throw, y up, z along it; the First ones suit the first person camera.
+    // blendSec: a disc settling into the hand. reachRate: how fast the arm goes out for one that comes. bendLow, bendHigh: right down for a disc this low, upright for one this high.
+    // hand: the bearing from the disc to the hand on its rim. face, twist: the body and the shoulders from the line of the throw, positive right.
+    pose: { releaseSec: 0.2, followSec: 0.34, lowerSec: 0.42, freeSec: 0.34, windRate: 9, ease: 12, blendSec: 0.22, reachRate: 16, bendLow: 0.2, bendHigh: 0.85, bendDrop: 0.52, bendLean: 1.15, palmOut: 0.012, palmUp: 0.055, under: 0.018, cup: 0.45, curl: 0.62, thumb: 0.35, nod: 0.5,
+      hold: { at: [0.3, 0.98, 0.26], hand: 2.1, lean: [-0.3, 0.1] }, holdFirst: { at: [0.3, 1.27, 0.5], hand: 2.2, lean: [-0.12, 0] }, bob: 0.018,
+      set: { at: [-0.12, 1.12, 0.34], hand: 1.5 }, setFirst: { at: [0.02, 1.34, 0.52], hand: 1.9 },
+      back: { at: [-0.46, 1.14, -0.42], hand: 0.5 }, backFirst: { at: [-0.36, 1.37, 0.36], hand: 1.25 },
+      through: { at: [-0.4, 1.16, 0.2], hand: 1.15 }, throughFirst: { at: [-0.12, 1.38, 0.5], hand: 1.7 },
+      out: { at: [0.1, 1.24, 0.7], hand: 2.5 }, outFirst: { at: [0.16, 1.42, 0.66], hand: 2.5 },
+      follow: [0.62, 1.52, 0.22], followFirst: [0.62, 1.5, 0.42], rest: [0.34, 0.86, 0.1],
+      face: { set: -0.75, back: -1.45, out: -0.7, follow: -0.05 }, faceFirst: { set: -0.4, back: -0.75, out: -0.4, follow: 0 }, twist: { back: -0.75, out: 0.3, follow: 0.5 },
+      wide: 0.2, shift: { back: -0.09, out: 0.11 }, drop: { back: 0.07, out: 0.04 }, leanBack: 0.1, leanOut: 0.14, off: { arm: 0.5, out: 0.55, elbow: 0.5 } },
   },
   // The /buildings status page (src/ui/buildingsPage.ts). Meters unless the name says pixels.
   buildingsPage: { fitPadM: 40, focusPadM: 70, zoomStep: 1.4, wheelStep: 1.2, tagRadiusPx: 9, tagFontPx: 10, tagMaxMPerPx: 1, tipOffsetPx: 12 },

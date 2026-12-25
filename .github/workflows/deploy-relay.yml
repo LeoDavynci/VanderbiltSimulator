@@ -51,5 +51,12 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      # The dashboard's database key, set from the GitHub secret of the same name. Skipped until it exists.
+      - name: Set dashboard key
+        run: if [ -n "$KEY" ]; then printf %s "$KEY" | npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY; fi
+        env:
+          KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       - name: Check live lobby status
         run: curl --fail --silent --show-error --retry 3 --max-time 10 "https://vandy-multiplayer.do-relay-experiment.workers.dev/status?room=lobby"

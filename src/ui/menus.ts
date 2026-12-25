@@ -11,8 +11,9 @@ import type { System } from "../core/game";
 import { keyLabel } from "../core/input";
 import { defaultFun, funSettings, writeSave, type FunSettings, type FunToy, type SaveData } from "../core/save";
 import { defaultLook, FACE_FIELDS, LOOK_FIELDS, LOOK_TOGGLES, normalizeLook, type Look, type RGB } from "../player/character";
-import { resolveTier, tierSettings } from "../systems/quality";
-import { defaultRenderDistance, renderScale, TIERS, type Tier } from "../systems/qualityMath";
+import { effectiveRenderScale, STYLES } from "../systems/realismMath";
+import { graphicsStyle, resolveTier, tierSettings } from "../systems/quality";
+import { defaultRenderDistance, TIERS, type Tier } from "../systems/qualityMath";
 import { DISGUISE_IDS, disguiseName, type Disguise } from "../player/disguise";
 import { isTouchDevice, safeRequestPointerLock } from "./touch";
 import { el, uiBox } from "./dom";
@@ -29,10 +30,11 @@ import { NAME_MAX, tidyName } from "../net/protocol";
 import type { OtherPlayer } from "./mapMath";
 import type { MapData, MapPose } from "./mapView";
 import { buildWorldMap, type WaypointAccess } from "./worldMap";
-import { buildRoster, fillRoster } from "./online";
+import { buildRoster, fillRealOrBot, fillRoster } from "./online";
+import { SPAWN_ROWS, type SpawnId } from "../systems/adminSpawn";
 import { sendSuggestion } from "../core/suggestions";
 import { buildGuide, type GuideView } from "./howToPlay";
-import { guideSteps, newsSteps, NEWS_ID } from "./howToPlayData";
+import { guideSteps, newsSteps, newsView, NEWS_ID } from "./howToPlayData";
 
 type Tab = "controls" | "graphics" | "sound" | "profile";
 const TABS: readonly (readonly [Tab, string])[] = [["controls", "CONTROLS"], ["graphics", "GRAPHICS"], ["sound", "SOUND"], ["profile", "PROFILE"]];
@@ -49,16 +51,25 @@ export interface MenuHost {
   preview(face: "smile" | "talk"): void; // the character screen's avatar acts, only here
   multiplayer: { state(): LobbyState; count(): Promise<number | null>; join(): void; leave(): void };
   squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
+  hyper: boolean; // the page is running the Hyper style, which only a reload turns on or off
   progress(): { found: number; total: number }; // places discovered, out of the named buildings
   syncState(): SyncState; // whether progress is reaching the account
   map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
+  admin?: boolean;
+  /** Admins only: spawn a vehicle in front of you. */
+  spawn?: (id: SpawnId) => void;
   pose(): MapPose;
   teleport?: (x: number, z: number) => void;
+  /** PLAY in What's New: go on foot to a game. Unset while tag, a speed run or the helicopter has hold of the player. */
+  travel?: (to: { x: number; z: number; yaw: number }) => void;
   /** Admins only: the hour and held weather (null: the schedule), for the whole room when online. */
   sky?: { hour(): number; weather(): WeatherKind | null; setHour(h: number): void; setWeather(k: WeatherKind | null): void };
   /** Admins only: pose as the Chancellor or Mr. C (null: your own look). */
   disguise?: { current(): Disguise; set(d: Disguise): void };
   race: NonNullable<Parameters<typeof buildWorldMap>[0]["race"]>;
+  quest?: Parameters<typeof buildWorldMap>[0]["quest"];
+  kicks: NonNullable<Parameters<typeof buildWorldMap>[0]["kicks"]>;
+  discs: NonNullable<Parameters<typeof buildWorldMap>[0]["discs"]>;
   waypoint: WaypointAccess; // the one waypoint the map places and removes
   /** Where My NPC stands for a building and how it walks between two, for the planner's map. Null until the world has loaded. */
   npcRoutes(): { stand(building: string): { x: number; z: number } | null; route(a: string, b: string): readonly (readonly [number, number])[] | null } | null;
@@ -69,10 +80,10 @@ export interface MenuHost {
 
 // Fixed bindings shown on the Controls tab. The web swing keys above them can be rebound.
 const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])[] = [
-  ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Run", "L Shift"], ["Click (same as left click)", "R Shift"], ["Jump", "Space"], ...(CONFIG.features.flight ? [["Fly (C goes down)", "Backspace or Space twice"] as const] : []), ["Slide", "X"], ["Zoom (hold, wheel adjusts)", "C"], ["Punch (near someone)", "Left click or O"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
-  ["Bike and scooter", [["Slap toward the camera side", "Left click or O"], ["Kick toward the camera side", "Right click"]]],
-  ["Social", [["Invite to tag", keyLabel(CONFIG.tag.inviteKey)], ["Sit or stand near a seat", "E"], ["Emote wheel", `Hold ${keyLabel(CONFIG.emotes.key)}`], ["Look down to pick up snow, then aim and throw", keyLabel(CONFIG.snow.throwKey)]]],
-  ["Get around", [["Switch mode: on foot, bike, squirrel, car (near a road), scooter, drone, web swing, meteor", "1 to 8"], ["Call a meteor", "Left click or O"], ["Restore buildings (in meteor mode)", "N"], ["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["First person", "V"], ["Swap shoulder", keyLabel(CONFIG.camera.rig.shoulderKey)]]],
+  ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Run", "L Shift"], ["Click (same as left click)", "J or R Shift"], ["Jump", "Space"], ...(CONFIG.features.flight ? [["Fly (C goes down)", "Backspace or Space twice"] as const] : []), ["Slide", "X"], ["Zoom (hold, wheel adjusts)", "C"], ["Punch (near someone)", "Left click or J"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
+  ["Bike and scooter", [["Slap toward the camera side", "Left click or J"], ["Kick toward the camera side", "Right click"]]],
+  ["Social", [["Invite someone near to tag", keyLabel(CONFIG.tag.inviteKey)], ["Sit or stand near a seat", "E"], ["Emote wheel", `Hold ${keyLabel(CONFIG.emotes.key)}`], ["Look down to pick up snow, then aim and throw", keyLabel(CONFIG.snow.throwKey)]]],
+  ["Get around", [["Switch mode: on foot, bike, squirrel, car (near a road), scooter, drone, web swing, meteor", "1 to 8"], ["Pick the type of bike or scooter", "Hold 2 or 5, scroll"], ["Restore buildings (in meteor mode)", "N"], ["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["First person", "V"], ["Swap shoulder", keyLabel(CONFIG.camera.rig.shoulderKey)]]],
   ["World", [["Open map (Enter sets or removes a waypoint)", "M"], ["Zoom the minimap", "= and -"], ["Copy a screenshot (without the HUD)", keyLabel(CONFIG.screenshot.key)]]],
 ];
 
@@ -80,6 +91,7 @@ const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])
 const SWING_KEYS: readonly (readonly [FunToy, string])[] = [["swing", "Web swing (left click works too)"], ["glider", "Glider (press in the air)"], ["dive", "Dive (hold in the air)"]];
 
 const SAVE_NOTES: Record<SyncState, string> = {
+  local: "Progress stays on this device outside production.",
   guest: "Saved on this device. Sign up to keep it.",
   saving: "Saving to your account...",
   saved: "Saved to your account.",
@@ -179,7 +191,7 @@ export class Menus implements System {
     // Browsers swallow Esc while pointer-locked and just release the lock, so open settings on release.
     document.addEventListener("pointerlockchange", () => {
       // The dev tuning panel frees the mouse on purpose, so it does not open settings.
-      if (!document.pointerLockElement && this.screen === "none" && !document.getElementById("tuning-panel") && !document.body.classList.contains("is-chatting")) {
+      if (!document.pointerLockElement && this.screen === "none" && !document.getElementById("tuning-panel") && !document.body.matches(".is-chatting, .is-laptop")) {
         if (performance.now() - this.escapeAt < 100 || this.escapeHook?.()) { this.escapeAt = performance.now(); return; } // the Esc that freed the mouse landed the drone, not a pause
         this.lockOpenedAt = performance.now(); this.show("settings");
       }
@@ -261,10 +273,12 @@ export class Menus implements System {
 
   private enterWorld(): void {
     this.joiningFromTitle = false;
+    const view = this.inTitle ? newsView(this.save.newsSeen, this.save.newsCount, CONFIG.news.joins) : null; // PLAY from the in-game character screen is not a join
     this.inTitle = false;
     this.host.backdrop(false);
-    if (this.save.newsSeen !== NEWS_ID) { // once per week's popup; Esc or DONE hands the mouse back
+    if (view) { // Esc or DONE hands the mouse back
       this.save.newsSeen = NEWS_ID;
+      this.save.newsCount = view;
       writeSave(this.save);
       this.back = "none";
       this.show("news");
@@ -350,9 +364,13 @@ export class Menus implements System {
 
   private newsScreen(): HTMLElement {
     const k = funSettings(this.save).keys, d = CONFIG.funMode.keys;
-    const steps = newsSteps({ swing: k.swing ? keyLabel(k.swing) : `${keyLabel(d.swing)}?`, glider: "", dive: "", map: "" });
+    const steps = newsSteps({ swing: k.swing ? keyLabel(k.swing) : `${keyLabel(d.swing)}?`, glider: "", dive: "", map: keyLabel("KeyM") }, isTouchDevice());
     for (const s of steps) for (const f of s.figures) if (f.kind === "photo") new Image().src = f.src; // so a page flip does not wait on the picture
-    this.guide = buildGuide(steps, { onClose: () => this.resume() }, "NEW THIS WEEK");
+    const travel = this.inTitle ? undefined : this.host.travel;
+    this.guide = buildGuide(steps, {
+      onClose: () => (this.back === "none" ? this.resume() : this.show(this.back)),
+      onPlay: travel && ((to) => { travel(to); this.resume(); }),
+    }, "NEW THIS WEEK");
     return this.guide.root;
   }
 
@@ -452,7 +470,8 @@ export class Menus implements System {
     else if (this.tab === "graphics") this.graphicsTab(body);
     else if (this.tab === "sound") this.soundTab(body);
     else this.profileTab(body);
-    const foot = el("div", "u-foot", "", card);
+    const foot = el("div", "u-foot u-setfoot", "", card);
+    this.btn(foot, "WHAT'S NEW", () => { this.back = "settings"; this.show("news"); }, "wide");
     this.btn(foot, "MAIN MENU", () => this.returnToTitle());
     this.btn(foot, "RESUME", () => this.resume(), "primary"); // the click is the user gesture pointer lock needs
     return card;
@@ -577,15 +596,40 @@ export class Menus implements System {
   private graphicsTab(body: HTMLElement): void {
     const s = this.save.settings;
     this.choice(body, "View", [["third", "Third person"], ["first", "First person"]], s.firstPerson ? "first" : "third", (v) => { s.firstPerson = v === "first"; });
-    this.choice(body, "Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(s.quality), (v) => { s.quality = v as Tier; });
+    this.choice(body, "Quality", TIERS.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)] as const), resolveTier(s.quality), (v) => { s.quality = v as Tier; applyStyle(); });
+    const applyStyle = (): void => {
+      if ((graphicsStyle(resolveTier(s.quality), s.style) === "hyper") === this.host.hyper) { refreshResolution(); return; }
+      const url = new URL(location.href);
+      for (const k of ["style", "q"]) url.searchParams.delete(k); // these beat the saved choice
+      queueMicrotask(() => { history.replaceState(null, "", url); location.reload(); }); // once the choice is saved
+    };
+    const refreshResolution = () => queueMicrotask(() => {
+      const tier = resolveTier(s.quality);
+      setResolution(s.resolution ?? 1 / effectiveRenderScale(tier, graphicsStyle(tier, s.style) !== "storybook"));
+    });
+    const style = graphicsStyle(resolveTier(s.quality), s.style);
+    this.choice(body, "Style", [["storybook", "Storybook"], ["hyper", "Realistic"]], style, (v) => {
+      s.style = STYLES.find((o) => o === v);
+      if (v === "hyper" && !tierSettings(resolveTier(s.quality)).post) s.quality = "medium"; // Realistic cannot run on Low
+      applyStyle();
+    });
     this.choice(body, "Render distance", [["1", "Short"], ["2", "Medium"], ["3", "Full"]], String(s.renderDistance ?? defaultRenderDistance(resolveTier(s.quality))), (v) => { s.renderDistance = Number(v); });
     const tier = resolveTier(s.quality);
-    const defaultRes = 1 / renderScale(tierSettings(tier).scaling, CONFIG.pixel);
+    const defaultRes = 1 / effectiveRenderScale(tier, style !== "storybook");
     const defaultCap = isTouchDevice() ? CONFIG.frame.mobileCapFps : CONFIG.frame.capFps;
     // the canvas holds exactly the pixels being drawn, and a change is applied before the readout is updated
-    this.slider(body, "Resolution", s.resolution ?? defaultRes, CONFIG.ui.resolutionRange, 0.05, (v) => { s.resolution = v; }, () => `${this.canvas.width} × ${this.canvas.height}`);
+    const setResolution = this.slider(body, "Resolution", s.resolution ?? defaultRes, CONFIG.ui.resolutionRange, 0.05, (v) => { s.resolution = v; }, () => `${this.canvas.width} × ${this.canvas.height}`);
     this.choice(body, "Frame cap", CONFIG.frame.capChoices.map((f) => [String(f), f ? `${f} fps` : "Uncapped"] as const), String(s.fpsCap ?? defaultCap), (v) => { s.fpsCap = Number(v); });
-    el("div", "u-sub", "Quality: shadows and crowd apply on reload.", body);
+    el("div", "u-sub", "Turning Realistic on or off restarts the game and brings you back to where you stood. Realistic is heavy and raises Low quality to Medium. Reload for shadow, facade detail, surface texture and crowd changes. Mobile uses Storybook.", body);
+    const spawn = this.host.spawn;
+    if (spawn) {
+      el("div", "u-lbl u-sect", "SPAWN (ADMIN)", body);
+      for (const [title, items] of SPAWN_ROWS) {
+        el("div", "u-choice-label", title, body);
+        const row = el("div", "u-choice", "", body);
+        for (const [id, text] of items) el("button", "u-choice-btn", text, row).onclick = () => { this.resume(); spawn(id); };
+      }
+    }
     const disguise = this.host.disguise;
     if (disguise) {
       el("div", "u-lbl u-sect", "DISGUISE (ADMIN)", body);
@@ -625,12 +669,20 @@ export class Menus implements System {
       this.btn(card, "CLOSE", () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)));
       return card;
     }
-    const view = buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, race: this.host.race, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
+    const view = buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, race: this.host.race, quest: this.host.quest, kicks: this.host.kicks, discs: this.host.discs, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
     const you = this.host.me();
     if (you) { // who is online sits beside the map (below the legend on desktop, left of it on mobile), kept current while it is open
       const roster = buildRoster(you, this.host.others(), this.host.meId());
-      (view.querySelector(".u-map-panels") ?? view.querySelector(".u-map-side") ?? view).append(roster);
-      const live = setInterval(() => { const me = this.host.me(); if (roster.isConnected && me) fillRoster(roster, me, this.host.others(), this.host.meId()); else clearInterval(live); }, 1000);
+      const panels = view.querySelector(".u-map-panels") ?? view.querySelector(".u-map-side") ?? view;
+      panels.append(roster);
+      const bots = this.host.admin ? el("div", "u-online u-admin-players", "", view.querySelector<HTMLElement>(".u-map-left") ?? view) : null; // admins only, under the leaderboards: which names are real people
+      if (bots) fillRealOrBot(bots, this.host.others());
+      const live = setInterval(() => {
+        const me = this.host.me();
+        if (!roster.isConnected || !me) return clearInterval(live);
+        fillRoster(roster, me, this.host.others(), this.host.meId());
+        if (bots) fillRealOrBot(bots, this.host.others());
+      }, 1000);
     }
     return view;
   }
@@ -733,7 +785,7 @@ export class Menus implements System {
     this.stopCapture = off; // show() calls this, so leaving the screen mid-capture never leaks listeners
   }
 
-  private slider(card: HTMLElement, label: string, value: number, range: readonly number[], step: number, set: (v: number) => void, format?: (v: number) => string): void {
+  private slider(card: HTMLElement, label: string, value: number, range: readonly number[], step: number, set: (v: number) => void, format?: (v: number) => string): (v: number) => void {
     const row = el("div", "u-row", "", card);
     el("span", "", label, row);
     const input = el("input", "", "", row);
@@ -741,6 +793,7 @@ export class Menus implements System {
     input.value = String(value); input.setAttribute("aria-label", label);
     const readout = format ? el("span", "u-readout", format(value), row) : null;
     input.oninput = () => { const v = Number(input.value); set(v); this.commit(); if (readout) readout.textContent = format!(v); };
+    return (v) => { input.value = String(v); if (readout) readout.textContent = format!(v); };
   }
 
   private commit(): void {

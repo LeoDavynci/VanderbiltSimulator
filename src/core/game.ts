@@ -40,11 +40,11 @@ export class Game {
   profile: Record<string, number> | null = null;
   private lastInputAt = performance.now();
 
-  constructor(canvas: HTMLCanvasElement, private readonly mobile = false) {
+  constructor(canvas: HTMLCanvasElement, private readonly mobile = false, fast = false) {
     // shortcut: WebGL2 only, swap to WebGPUEngine with fallback in Phase 2 after the perf baseline.
     // Opaque canvas: foliage writes its leaf marker into alpha, which made copied frames (title cross fade) flash bright.
-    // Phones skip MSAA and stencil and ask for the low-power GPU to save tile memory and battery.
-    this.engine = new Engine(canvas, !mobile, { stencil: !mobile, alpha: false, powerPreference: mobile ? "low-power" : "default", doNotHandleContextLost: true });
+    // Phones skip MSAA and stencil and ask for the low-power GPU to save tile memory and battery. fast (the Hyper style) asks a two GPU laptop for the strong one.
+    this.engine = new Engine(canvas, !mobile, { stencil: !mobile, alpha: false, powerPreference: mobile ? "low-power" : fast ? "high-performance" : "default", doNotHandleContextLost: true });
     canvas.addEventListener("webglcontextlost", () => this.recover());
     this.scene = new Scene(this.engine);
     this.scene.getActiveMeshCandidates = drawCandidates(this.scene);

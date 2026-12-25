@@ -9,7 +9,7 @@ import { EMPTY_DIGEST } from "../net/news";
 import { PROFESSOR_SMALL, STUDENT_SMALL } from "../npc/dialogue/small";
 import type { Activity } from "../npc/dialogue/types";
 import { lineFor, pick, toLine, type Line, type Speaker } from "../npc/dialogMath";
-import { play, type ActorRef, type ScenePlay } from "../player/actorCue";
+import { play, type ActorCue, type ActorRef, type ScenePlay } from "../player/actorCue";
 import { revealedLetters, speechBeats, type DialogueSpeech } from "./voiceMath";
 import type { Avatar } from "../player/avatar";
 import type { WeatherKind } from "../world/weatherKinds";
@@ -27,6 +27,12 @@ export interface TalkPeople {
   faceTo(i: number, x: number, z: number, sec: number): void;
   actor(i: number): ActorRef | null;
   who(i: number): Speaker;
+  /** The scripted line that opens a talk with them now, or null when they chat like anyone. */
+  script?(i: number): Line | null;
+  /** Gestures to go with a line that takes this long to say. */
+  gestures?(i: number, text: string, sec: number): ActorCue[];
+  /** They have just said this. */
+  heard?(i: number, text: string): void;
 }
 /** What the player is up to. null when they cannot talk at all (a menu, the camera elsewhere). */
 export interface TalkPlayer { x: number; y: number; z: number; yaw: number; dancing: boolean; flying: boolean; riding: boolean; swimming: boolean; disguised: boolean; squirrel: boolean; seated: boolean }
@@ -138,7 +144,9 @@ export class Talk implements System {
     const speaker = people.who(who), small = "department" in speaker ? PROFESSOR_SMALL : STUDENT_SMALL;
     let said = this.said.get(who);
     if (!said) this.said.set(who, said = new Set());
-    const line = next ?? lineFor(speaker, { hour: this.deps.hour(), weather: this.deps.weather(), activity: this.activity(me), now: (this.deps.now ?? Date.now)(), turn: this.turn, digest: this.digest },
+    const script = people.script?.(who) ?? null;
+    if (script && next && !next.replies.length) goodbye = true; // a scripted talk ends with its last line, no small talk after
+    const line = next ?? script ?? lineFor(speaker, { hour: this.deps.hour(), weather: this.deps.weather(), activity: this.activity(me), now: (this.deps.now ?? Date.now)(), turn: this.turn, digest: this.digest },
       D.newsEvery, this.rng, said);
     if (!next && !("department" in speaker)) this.turn++;
     const seed = who + 100, start = this.time, audio = new AbortController();
@@ -150,8 +158,9 @@ export class Talk implements System {
       { at: 0, duration, op: "lookAt", target: () => eyes },
       { at: 0, duration, op: "express", mood: "happy", weight: D.mood },
       { at: 0, duration: speech.sec, op: "talk", text: line.text, speech },
+      ...(people.gestures?.(who, line.text, speech.sec) ?? []),
     ], {
-      onTalk: (text) => events.emit("speech", { text, x: this.head.x, z: this.head.z, seed, dialogue: speech }),
+      onTalk: (text) => events.emit("speech", { text, x: this.head.x, y: this.head.y, z: this.head.z, seed, dialogue: speech }),
       onEnd: () => {
         audio.abort();
         if (this.current?.play === started) { this.current = null; caption.hide(); }
@@ -166,6 +175,7 @@ export class Talk implements System {
     caption.choices(choices);
     if (this.deps.instant || !speech.words.length) caption.reveal(line.text.length);
     this.picture(ref.avatar()!);
+    people.heard?.(who, line.text);
   }
 
   /** One picture per body, taken once: more lines from them reuse it. */

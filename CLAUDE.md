@@ -10,6 +10,11 @@ docs/PRD.md.
 - npm test: unit tests (Vitest)
 - Not yet wired: npm run e2e, data:osm, data:lidar, build:world, data:validate
 
+## E2E speed
+- Reuse one Vite dev server and warm cache while iterating instead of pointing `VITE_CACHE` at a fresh temp dir.
+- Run unit tests and `server/test.mjs` while iterating; save full headless browser e2e runs for the end.
+- Log stages early (`server up`, `browser up`, `player loaded`) and use short timeouts instead of 4 to 8 minute defaults.
+
 ## Conventions
 - TypeScript strict, no any. One system per file.
 - UI corners are concentric: a box's radius is the radius of what sits in its corner plus the gap (padding)
@@ -32,6 +37,10 @@ docs/PRD.md.
 - shared/: coordinates and world constants used by game and tools.
 
 ## Working agreement
+- First step of every major change, before reading or editing anything: pull from
+  `main` (`git fetch origin main`, then start the branch from `origin/main`, or
+  merge `origin/main` into the branch you are on). Commit or stash work in
+  progress first, never throw it away.
 - Work one task at a time from the PRD task list. Do not start the next task
   or phase until the acceptance test passes.
 - Before saying a task is done: run npm test and npm run build.
