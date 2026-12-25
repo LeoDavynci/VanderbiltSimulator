@@ -42,6 +42,13 @@ describe("skylineGeometry", () => {
     expect(at(far.solid, new Set(["15,10"])).some((p) => p.x === 1940)).toBe(false);
   });
 
+  it("cuts a road at the edge of the game's ground, so no long piece lies across the real one", () => {
+    const far = skylineGeometry({ ...input, context: { ...input.context, roads: [{ p: [100, 64, 400, 64], k: 1 }] } });
+    const road = at(far.solid, new Set(["0,0"])).filter((p) => Math.abs(p.z - 64) < 9);
+    expect(road.some((p) => p.x === 400)).toBe(true);
+    expect(Math.min(...road.map((p) => p.x))).toBeGreaterThan(110);
+  });
+
   it("leaves campus trees to the game", () => {
     expect(g.trees.some((t) => t.x >= 0 && t.x < 128 && t.z >= 0 && t.z < 128)).toBe(false);
   });

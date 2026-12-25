@@ -1,6 +1,6 @@
 # Road report
 
-Written by `npm run report:roads`. 237 junctions: 61 traffic lights, 29 all-way stops, 138 side-street stops, 9 with nothing.
+Written by `npm run report:roads`. 242 junctions: 81 traffic lights, 26 all-way stops, 126 side-street stops, 9 with nothing.
 
 Where it comes from: `city` is Metro Nashville's signal list, `osm` is OpenStreetMap, `aerial` was read off the city's 2026 aerial photo,
 `rule` is worked out from the road classes (the smaller street stops) and was compared with the aerial.
@@ -8,19 +8,17 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 
 | Junction | Control | Lanes arriving | Source | Notes |
 |---|---|---|---|---|
-| [10th Avenue North / Commerce Street](https://www.openstreetmap.org/?mlat=36.15922&mlon=-86.78494#map=19/36.15922/-86.78494) | stop, side street | NW 3, SW 3 stops, SE 3 | rule |  |
-| [10th Avenue South / 9th Avenue South / McGavock Street](https://www.openstreetmap.org/?mlat=36.15685&mlon=-86.78331#map=19/36.15685/-86.78331) | stop, side street | NW 3, E 3, SW 3, SE 3 stops | rule |  |
-| [11th Avenue North / Grundy Street](https://www.openstreetmap.org/?mlat=36.15852&mlon=-86.78752#map=19/36.15852/-86.78752) | stop, side street | SE 2, NW 3, NE 1 stops | rule |  |
-| [11th Avenue North / Porter Street](https://www.openstreetmap.org/?mlat=36.15812&mlon=-86.78702#map=19/36.15812/-86.78702) | stop, side street | SE 2, NW 2, NE 2 stops | rule |  |
-| [12th Avenue North / Grundy Street](https://www.openstreetmap.org/?mlat=36.15798&mlon=-86.78842#map=19/36.15798/-86.78842) | stop, side street | NW 3, SW 2, NE 3, SE 1 stops | rule |  |
-| [12th Avenue North / Porter Street](https://www.openstreetmap.org/?mlat=36.15764&mlon=-86.78811#map=19/36.15764/-86.78811) | stop, side street | SE 2, NW 2, SW 2 stops | rule |  |
-| [12th Avenue South / McGavock Street](https://www.openstreetmap.org/?mlat=36.15556&mlon=-86.78681#map=19/36.15556/-86.78681) | stop, side street | NW 4 (1 left), SE 4 (1 left), SW 3 stops, NE 3 stops | rule |  |
-| [12th Avenue South](https://www.openstreetmap.org/?mlat=36.15605&mlon=-86.78713#map=19/36.15605/-86.78713) | stop, side street | SE 4 (1 left), NW 4 (1 left), SW 1 stops, NE 1 stops | rule |  |
-| [13th Avenue South](https://www.openstreetmap.org/?mlat=36.15550&mlon=-86.78848#map=19/36.15550/-86.78848) | stop, side street | SE 1, NW 4, SW 1 stops | rule |  |
-| [14th Avenue North / Grundy Street](https://www.openstreetmap.org/?mlat=36.15660&mlon=-86.79042#map=19/36.15660/-86.79042) | stop, side street | SE 3, NE 1 stops | rule |  |
+| [10th Avenue North / Commerce Street](https://www.openstreetmap.org/?mlat=36.15923&mlon=-86.78496#map=19/36.15923/-86.78496) | stop, side street | NW 1, SW 1 stops, SE 1 | rule |  |
+| [11th Avenue North / Porter Street](https://www.openstreetmap.org/?mlat=36.15816&mlon=-86.78702#map=19/36.15816/-86.78702) | stop, side street | SE 1, NW 1, NE 1 stops | rule |  |
+| [12th Avenue North / Grundy Street](https://www.openstreetmap.org/?mlat=36.15800&mlon=-86.78840#map=19/36.15800/-86.78840) | stop, side street | NW 1 stops, NE 1, SW 1 | rule |  |
+| [12th Avenue North / Porter Street](https://www.openstreetmap.org/?mlat=36.15764&mlon=-86.78816#map=19/36.15764/-86.78816) | stop, side street | SE 1, NW 1, SW 1 stops | rule |  |
+| [12th Avenue South / McGavock Street](https://www.openstreetmap.org/?mlat=36.15556&mlon=-86.78681#map=19/36.15556/-86.78681) | stop, side street | SE 2 (1 left), NW 2 (1 left), NE 1 stops, SW 1 stops | rule |  |
+| [12th Avenue South](https://www.openstreetmap.org/?mlat=36.15606&mlon=-86.78713#map=19/36.15606/-86.78713) | stop, side street | SE 2 (1 left), NW 2 (1 left), SW 1 stops, NE 1 stops | rule |  |
+| [13th Avenue South](https://www.openstreetmap.org/?mlat=36.15548&mlon=-86.78853#map=19/36.15548/-86.78853) | stop, side street | NW 3, SW 1 stops | rule |  |
+| [14th Avenue North / Grundy Street](https://www.openstreetmap.org/?mlat=36.15660&mlon=-86.79042#map=19/36.15660/-86.79042) | traffic light | SE 3, NE 1 | osm |  |
 | [14th Avenue South / McGavock Street](https://www.openstreetmap.org/?mlat=36.15461&mlon=-86.78906#map=19/36.15461/-86.78906) | stop, side street | SE 3, NE 1 stops | rule |  |
-| [16th Avenue North / Hayes Street](https://www.openstreetmap.org/?mlat=36.15550&mlon=-86.79376#map=19/36.15550/-86.79376) | stop, all ways | NW 3, SW 3, NE 3, SE 3 | rule |  |
-| [16th Avenue South / McGavock Street](https://www.openstreetmap.org/?mlat=36.15324&mlon=-86.79222#map=19/36.15324/-86.79222) | stop, all ways | NW 5, SE 2, SW 3, NE 3 | rule |  |
+| [16th Avenue North / Hayes Street](https://www.openstreetmap.org/?mlat=36.15550&mlon=-86.79376#map=19/36.15550/-86.79376) | stop, all ways | NW 1, SW 1, NE 1, SE 1 | rule |  |
+| [16th Avenue South / McGavock Street](https://www.openstreetmap.org/?mlat=36.15324&mlon=-86.79222#map=19/36.15324/-86.79222) | stop, all ways | NW 3, SW 1, NE 1 | rule |  |
 | [16th Avenue South / Wedgewood Avenue](https://www.openstreetmap.org/?mlat=36.13633&mlon=-86.79448#map=19/36.13633/-86.79448) | nothing | E 2 (1 left), W 2 (1 left) | rule |  |
 | [17th Avenue South / Dorothy Place](https://www.openstreetmap.org/?mlat=36.13740&mlon=-86.79556#map=19/36.13740/-86.79556) | stop, side street | S 2, NW 1 stops | rule |  |
 | [17th Avenue South / Edgehill Avenue](https://www.openstreetmap.org/?mlat=36.14353&mlon=-86.79442#map=19/36.14353/-86.79442) | traffic light | S 2, E 1, W 1 | city, osm |  |
@@ -104,8 +102,12 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [4th Avenue North / Commerce Street](https://www.openstreetmap.org/?mlat=36.16237&mlon=-86.77807#map=19/36.16237/-86.77807) | traffic light | NW 2, SW 2 (1 left), E 1, W 1 | osm |  |
 | [4th Avenue South / Symphony Place](https://www.openstreetmap.org/?mlat=36.15993&mlon=-86.77647#map=19/36.15993/-86.77647) | stop, side street | SE 2, SW 1 stops, E 1, NW 1 | rule |  |
 | [7th Avenue South / McGavock Street](https://www.openstreetmap.org/?mlat=36.15835&mlon=-86.78034#map=19/36.15835/-86.78034) | traffic light | SE 2 (1 left), NW 2 (1 left), NE 1, SW 1 | osm |  |
-| [8th Avenue South](https://www.openstreetmap.org/?mlat=36.15785&mlon=-86.78146#map=19/36.15785/-86.78146) | stop, side street | NW 3 (1 left), S 3, NE 1 stops, SW 1 stops | rule |  |
-| [9th Avenue South / McGavock Street](https://www.openstreetmap.org/?mlat=36.15728&mlon=-86.78282#map=19/36.15728/-86.78282) | stop, all ways | SE 2, SW 3, N 1, NW 2 | rule |  |
+| [8th Avenue South](https://www.openstreetmap.org/?mlat=36.15759&mlon=-86.78127#map=19/36.15759/-86.78127) | traffic light | SE 2, NW 2 | osm |  |
+| [8th Avenue South](https://www.openstreetmap.org/?mlat=36.15798&mlon=-86.78151#map=19/36.15798/-86.78151) | traffic light | NW 2, SE 2 | osm |  |
+| [8th Avenue South](https://www.openstreetmap.org/?mlat=36.15874&mlon=-86.78199#map=19/36.15874/-86.78199) | traffic light | NW 2 (1 left), SE 2 (1 left) | osm |  |
+| [9th Avenue North](https://www.openstreetmap.org/?mlat=36.15966&mlon=-86.78344#map=19/36.15966/-86.78344) | traffic light | SE 1, NW 1 | osm |  |
+| [9th Avenue South / McGavock Street / 10th Avenue South](https://www.openstreetmap.org/?mlat=36.15684&mlon=-86.78330#map=19/36.15684/-86.78330) | stop, side street | E 1, SW 1, NW 1 stops | osm, rule |  |
+| [9th Avenue South / McGavock Street](https://www.openstreetmap.org/?mlat=36.15732&mlon=-86.78272#map=19/36.15732/-86.78272) | stop, all ways | SE 1, NW 1, NE 1, SW 2 | osm, rule |  |
 | [Acklen Avenue / 24th Avenue South](https://www.openstreetmap.org/?mlat=36.13605&mlon=-86.80534#map=19/36.13605/-86.80534) | stop, side street | W 1 stops, N 1, S 1 | rule | **not certain**: in shade |
 | [Acklen Avenue / 26th Avenue South](https://www.openstreetmap.org/?mlat=36.13589&mlon=-86.80828#map=19/36.13589/-86.80828) | stop, side street | E 1 stops, N 1, S 1 | rule |  |
 | [Acklen Circle](https://www.openstreetmap.org/?mlat=36.13425&mlon=-86.79459#map=19/36.13425/-86.79459) | nothing | NE 1, SW 1, W 1 | aerial | Acklen Circle: campus loop, no bars |
@@ -131,13 +133,13 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [Blakemore Avenue / Medical Center Drive](https://www.openstreetmap.org/?mlat=36.13762&mlon=-86.80112#map=19/36.13762/-86.80112) | nothing | E 3 (1 left), W 3 (1 left) | rule |  |
 | [Brandau Place / 24th Avenue North](https://www.openstreetmap.org/?mlat=36.14991&mlon=-86.80798#map=19/36.14991/-86.80798) | stop, side street | NE 1, SW 1, NW 1 stops | rule |  |
 | [Brandau Place / Reidhurst Avenue](https://www.openstreetmap.org/?mlat=36.14952&mlon=-86.80876#map=19/36.14952/-86.80876) | stop, side street | NE 1, SW 1, NW 1 stops | rule |  |
-| [Broadway / 10th Avenue North / 10th Avenue South](https://www.openstreetmap.org/?mlat=36.15798&mlon=-86.78429#map=19/36.15798/-86.78429) | stop, side street | NE 6 (1 left), SW 6 (1 left), S 4 stops, N 1 stops | rule |  |
-| [Broadway / 12th Avenue South / 12th Avenue North](https://www.openstreetmap.org/?mlat=36.15660&mlon=-86.78749#map=19/36.15660/-86.78749) | stop, side street | NE 6 (1 left), SW 6 (1 left), NW 4 (1 left) stops, SE 3 stops | rule |  |
-| [Broadway / 13th Avenue South / George L Davis Boulevard](https://www.openstreetmap.org/?mlat=36.15603&mlon=-86.78877#map=19/36.15603/-86.78877) | stop, all ways | SW 6, NE 5 (1 left), NW 5 (1 left), SE 1 | rule |  |
-| [Broadway / 14th Avenue North / 14th Avenue South](https://www.openstreetmap.org/?mlat=36.15560&mlon=-86.78979#map=19/36.15560/-86.78979) | stop, all ways | NE 5, SW 5 (1 left), SE 5 (1 left), NW 1 | rule |  |
-| [Broadway / 15th Avenue North](https://www.openstreetmap.org/?mlat=36.15533&mlon=-86.79069#map=19/36.15533/-86.79069) | stop, side street | NE 4, SW 4, SE 3 stops | rule |  |
-| [Broadway / 17th Avenue South](https://www.openstreetmap.org/?mlat=36.15328&mlon=-86.79400#map=19/36.15328/-86.79400) | stop, side street | SW 4, NE 3, NW 2 stops, SE 3 stops | rule |  |
-| [Broadway / 18th Avenue South](https://www.openstreetmap.org/?mlat=36.15212&mlon=-86.79533#map=19/36.15212/-86.79533) | stop, side street | SW 3, NE 3, SE 3 stops, NW 1 stops | rule |  |
+| [Broadway / 10th Avenue North / 10th Avenue South](https://www.openstreetmap.org/?mlat=36.15797&mlon=-86.78430#map=19/36.15797/-86.78430) | traffic light | NE 4 (1 left), SW 4 (1 left), S 2, N 1 | osm |  |
+| [Broadway / 12th Avenue South / 12th Avenue North](https://www.openstreetmap.org/?mlat=36.15661&mlon=-86.78750#map=19/36.15661/-86.78750) | traffic light | NE 4 (1 left), SW 4 (1 left), NW 2 (1 left), SE 1 | osm |  |
+| [Broadway / 13th Avenue South / George L Davis Boulevard](https://www.openstreetmap.org/?mlat=36.15601&mlon=-86.78885#map=19/36.15601/-86.78885) | traffic light | SW 4, NE 3 (1 left), NW 4 (1 left) | osm |  |
+| [Broadway / 14th Avenue South / 14th Avenue North](https://www.openstreetmap.org/?mlat=36.15564&mlon=-86.78974#map=19/36.15564/-86.78974) | traffic light | NE 3, SW 3 (1 left), SE 4 (1 left) | osm |  |
+| [Broadway / 15th Avenue North](https://www.openstreetmap.org/?mlat=36.15525&mlon=-86.79064#map=19/36.15525/-86.79064) | stop, side street | NE 3, SW 3, SE 1 stops | rule |  |
+| [Broadway / 17th Avenue South](https://www.openstreetmap.org/?mlat=36.15327&mlon=-86.79400#map=19/36.15327/-86.79400) | traffic light | NE 2, SW 2, SE 1 | osm |  |
+| [Broadway / 18th Avenue South](https://www.openstreetmap.org/?mlat=36.15210&mlon=-86.79529#map=19/36.15210/-86.79529) | traffic light | NE 2, SW 2, SE 1 | osm |  |
 | [Broadway / 19th Avenue South](https://www.openstreetmap.org/?mlat=36.15101&mlon=-86.79649#map=19/36.15101/-86.79649) | traffic light | NE 3 (1 left), SW 2 (1 left), NW 1, SE 1 | city, osm |  |
 | [Broadway / 1st Avenue South / 1st Avenue North](https://www.openstreetmap.org/?mlat=36.16222&mlon=-86.77441#map=19/36.16222/-86.77441) | traffic light | NE 3 (1 left), NW 2 (1 left), S 2 | osm |  |
 | [Broadway / 20th Avenue South](https://www.openstreetmap.org/?mlat=36.14963&mlon=-86.79802#map=19/36.14963/-86.79802) | nothing | NE 2 (1 left), SW 1 | rule |  |
@@ -146,13 +148,15 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [Broadway / 4th Avenue North / 4th Avenue South](https://www.openstreetmap.org/?mlat=36.16101&mlon=-86.77718#map=19/36.16101/-86.77718) | traffic light | NE 3, SW 3, SE 1, NW 1 (1 left) | osm |  |
 | [Broadway / 6th Avenue South](https://www.openstreetmap.org/?mlat=36.15987&mlon=-86.77985#map=19/36.15987/-86.77985) | traffic light | NE 3 (1 left), SW 3 (1 left), N 2 (1 left) | osm |  |
 | [Broadway / 7th Avenue South / 7th Avenue North](https://www.openstreetmap.org/?mlat=36.15940&mlon=-86.78094#map=19/36.15940/-86.78094) | traffic light | NE 3 (1 left), SW 3 (1 left), N 1 (1 left), S 1 (1 left) | osm |  |
-| [Broadway / 9th Avenue North](https://www.openstreetmap.org/?mlat=36.15862&mlon=-86.78273#map=19/36.15862/-86.78273) | stop, side street | NE 3 (1 left), SW 3, SE 2 (1 left) stops | rule |  |
-| [Broadway / 9th Avenue South](https://www.openstreetmap.org/?mlat=36.15826&mlon=-86.78333#map=19/36.15826/-86.78333) | stop, side street | NE 5, SW 4, NW 3 stops | rule |  |
+| [Broadway / 8th Avenue South / Rosa L Parks Boulevard](https://www.openstreetmap.org/?mlat=36.15890&mlon=-86.78209#map=19/36.15890/-86.78209) | traffic light | SW 3 (1 left), NE 3, NW 2 (1 left), SE 2 (1 left) | osm |  |
+| [Broadway / 9th Avenue North](https://www.openstreetmap.org/?mlat=36.15861&mlon=-86.78275#map=19/36.15861/-86.78275) | traffic light | NE 3 (1 left), SW 3, SE 1 (1 left) | osm |  |
+| [Broadway / 9th Avenue South](https://www.openstreetmap.org/?mlat=36.15835&mlon=-86.78340#map=19/36.15835/-86.78340) | stop, side street | NE 3, SW 3, NW 1 stops | rule |  |
 | [Broadway / Division Street](https://www.openstreetmap.org/?mlat=36.14905&mlon=-86.79867#map=19/36.14905/-86.79867) | traffic light | SW 2 (1 left), NE 1, NW 2 (1 left) | osm |  |
 | [Broadway / Lyle Avenue](https://www.openstreetmap.org/?mlat=36.15032&mlon=-86.79726#map=19/36.15032/-86.79726) | stop, side street | NE 2 (1 left), SW 2 (1 left), NW 1 stops, SE 1 stops | rule |  |
 | [Broadway / Rep. John Lewis Way North / Rep. John Lewis Way South](https://www.openstreetmap.org/?mlat=36.16048&mlon=-86.77843#map=19/36.16048/-86.77843) | traffic light | SW 3, NE 3 (1 left), SE 1, NW 1 | osm |  |
-| [Broadway / Rosa L Parks Boulevard / 8th Avenue South](https://www.openstreetmap.org/?mlat=36.15889&mlon=-86.78211#map=19/36.15889/-86.78211) | stop, all ways | SW 3 (1 left), NE 3, SE 3, NW 3 (1 left) | rule |  |
-| [Broadway / West End Avenue / 16th Avenue South / 16th Avenue North](https://www.openstreetmap.org/?mlat=36.15427&mlon=-86.79288#map=19/36.15427/-86.79288) | stop, side street | SW 6 (2 left), E 8 (1 left), NW 5 (2 left) stops, SE 3 stops | rule |  |
+| [Broadway / West End Avenue / 16th Avenue South / 16th Avenue North](https://www.openstreetmap.org/?mlat=36.15428&mlon=-86.79287#map=19/36.15428/-86.79287) | traffic light | SW 4 (2 left), E 3, NE 2, NW 3 (2 left), SE 1 | osm |  |
+| [Broadway](https://www.openstreetmap.org/?mlat=36.15881&mlon=-86.78229#map=19/36.15881/-86.78229) | traffic light | NE 3, SW 3 | osm |  |
+| [Broadway](https://www.openstreetmap.org/?mlat=36.15898&mlon=-86.78190#map=19/36.15898/-86.78190) | traffic light | NE 3, SW 3 | osm |  |
 | [Broadway](https://www.openstreetmap.org/?mlat=36.16008&mlon=-86.77935#map=19/36.16008/-86.77935) | stop, side street | NE 3 (1 left), SW 3 (1 left), SE 1 | rule |  |
 | [Calhoun Avenue / Portland Avenue](https://www.openstreetmap.org/?mlat=36.13337&mlon=-86.80289#map=19/36.13337/-86.80289) | stop, all ways | N 1, S 1, E 1, W 1 | rule | **not certain**: no stop bars to be seen |
 | [Charlotte Avenue / 26th Avenue North](https://www.openstreetmap.org/?mlat=36.15452&mlon=-86.81551#map=19/36.15452/-86.81551) | traffic light | W 3 (1 left), E 2, S 1 | city, osm |  |
@@ -161,17 +165,17 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [Chet Atkins Place / 19th Avenue South](https://www.openstreetmap.org/?mlat=36.14873&mlon=-86.79599#map=19/36.14873/-86.79599) | stop, all ways | E 1, W 1, N 1, S 1 | rule |  |
 | [Chet Atkins Place / 20th Avenue South](https://www.openstreetmap.org/?mlat=36.14865&mlon=-86.79793#map=19/36.14865/-86.79793) | stop, all ways | SW 1, N 1, SE 1 | rule | **not certain**: in shade |
 | [Childrens Way / 24th Avenue South](https://www.openstreetmap.org/?mlat=36.13906&mlon=-86.80508#map=19/36.13906/-86.80508) | traffic light | W 1, E 1, N 1, S 1 | osm |  |
-| [Comers Alley / Grundy Street](https://www.openstreetmap.org/?mlat=36.15824&mlon=-86.78810#map=19/36.15824/-86.78810) | stop, side street | SE 1 stops, NE 2, SW 2 | rule |  |
 | [Commerce Street / 7th Avenue North](https://www.openstreetmap.org/?mlat=36.16080&mlon=-86.78179#map=19/36.16080/-86.78179) | traffic light | SW 1, NW 1 (1 left) | osm |  |
 | [Commerce Street](https://www.openstreetmap.org/?mlat=36.16126&mlon=-86.78063#map=19/36.16126/-86.78063) | traffic light | E 1, SW 1 | osm |  |
 | [Commerce Street](https://www.openstreetmap.org/?mlat=36.16249&mlon=-86.77758#map=19/36.16249/-86.77758) | stop, side street | NE 2 (1 left), SW 2 (1 left), N 1, W 1, E 1 | rule |  |
 | [Convent Place / Portland Avenue](https://www.openstreetmap.org/?mlat=36.13347&mlon=-86.80382#map=19/36.13347/-86.80382) | stop, side street | N 2, S 2, W 1 stops | rule |  |
+| [Division Street / 17th Avenue South](https://www.openstreetmap.org/?mlat=36.15208&mlon=-86.79315#map=19/36.15208/-86.79315) | traffic light | NW 1, SE 3 (1 left) | osm |  |
 | [Division Street / 18th Avenue South](https://www.openstreetmap.org/?mlat=36.15137&mlon=-86.79428#map=19/36.15137/-86.79428) | stop, side street | NE 1, SW 1, N 1 stops | rule |  |
 | [Division Street / 19th Avenue South](https://www.openstreetmap.org/?mlat=36.15034&mlon=-86.79599#map=19/36.15034/-86.79599) | stop, side street | SW 1, NE 1, SE 1 stops | rule |  |
 | [Division Street / 19th Avenue South](https://www.openstreetmap.org/?mlat=36.15050&mlon=-86.79570#map=19/36.15050/-86.79570) | stop, side street | NE 1, SW 1, N 1 stops | rule |  |
 | [Division Street / 20th Avenue South](https://www.openstreetmap.org/?mlat=36.14903&mlon=-86.79828#map=19/36.14903/-86.79828) | stop, side street | NE 1, SW 1, NW 1 stops | rule |  |
 | [Division Street / Lyle Avenue](https://www.openstreetmap.org/?mlat=36.14990&mlon=-86.79676#map=19/36.14990/-86.79676) | stop, side street | NE 1, SW 1, SE 1 stops | rule |  |
-| [Division Street / Music Square West](https://www.openstreetmap.org/?mlat=36.15202&mlon=-86.79303#map=19/36.15202/-86.79303) | stop, side street | SW 4 (2 left), SE 7, N 1, NE 1 stops | rule |  |
+| [Division Street / Music Square West](https://www.openstreetmap.org/?mlat=36.15199&mlon=-86.79286#map=19/36.15199/-86.79286) | traffic light | SW 3 (2 left), E 2 | osm |  |
 | [Edgehill Avenue / 18th Avenue South](https://www.openstreetmap.org/?mlat=36.14366&mlon=-86.79569#map=19/36.14366/-86.79569) | stop, all ways | E 1, W 1, N 1, S 1 | aerial | Edgehill Avenue / 18th Avenue South: stop bars on all four arms |
 | [Edgehill Avenue / 19th Avenue South / Magnolia Circle](https://www.openstreetmap.org/?mlat=36.14387&mlon=-86.79767#map=19/36.14387/-86.79767) | stop, all ways | E 1, W 1, S 1, N 2 | aerial | Edgehill Avenue / 19th Avenue South / Magnolia Circle: stop bars on both sides of Edgehill |
 | [Edgehill Avenue / Appleton Place](https://www.openstreetmap.org/?mlat=36.14375&mlon=-86.79644#map=19/36.14375/-86.79644) | stop, side street | E 1, W 1, N 2 stops | rule |  |
@@ -189,9 +193,10 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [Garland Avenue / 24th Avenue South](https://www.openstreetmap.org/?mlat=36.14320&mlon=-86.80393#map=19/36.14320/-86.80393) | stop, side street | W 1, E 1, S 1 stops | rule |  |
 | [Garland Avenue / 24th Avenue South](https://www.openstreetmap.org/?mlat=36.14325&mlon=-86.80469#map=19/36.14325/-86.80469) | stop, side street | W 1, E 1, N 1 stops | rule | **not certain**: trees over the road |
 | [Garland Avenue](https://www.openstreetmap.org/?mlat=36.14340&mlon=-86.80218#map=19/36.14340/-86.80218) | nothing | E 1, W 2 | aerial | Garland Avenue: turning circle |
-| [George L Davis Boulevard / Grundy Street](https://www.openstreetmap.org/?mlat=36.15721&mlon=-86.78954#map=19/36.15721/-86.78954) | stop, side street | SE 1, NW 4, SW 3 stops | rule |  |
-| [Grundy Street / 15th Avenue North](https://www.openstreetmap.org/?mlat=36.15604&mlon=-86.79122#map=19/36.15604/-86.79122) | stop, side street | SW 3 stops, SE 2, NW 2 | rule |  |
-| [Hayes Street / 17th Avenue North](https://www.openstreetmap.org/?mlat=36.15481&mlon=-86.79515#map=19/36.15481/-86.79515) | stop, all ways | SW 3, NE 3, NW 3, SE 3 | rule |  |
+| [George L Davis Boulevard / Grundy Street](https://www.openstreetmap.org/?mlat=36.15717&mlon=-86.78961#map=19/36.15717/-86.78961) | stop, side street | NW 3, SW 1 stops | rule |  |
+| [Grundy Street / 15th Avenue North](https://www.openstreetmap.org/?mlat=36.15602&mlon=-86.79127#map=19/36.15602/-86.79127) | stop, side street | SW 1 stops, SE 1, NW 1 | rule |  |
+| [Grundy Street / Comers Alley](https://www.openstreetmap.org/?mlat=36.15821&mlon=-86.78808#map=19/36.15821/-86.78808) | stop, side street | NE 1, SW 1, SE 1 stops | rule |  |
+| [Hayes Street / 17th Avenue North](https://www.openstreetmap.org/?mlat=36.15480&mlon=-86.79515#map=19/36.15480/-86.79515) | stop, all ways | SW 1, NE 1, NW 1, SE 1 | rule |  |
 | [Highland Avenue / 24th Avenue South](https://www.openstreetmap.org/?mlat=36.14255&mlon=-86.80479#map=19/36.14255/-86.80479) | stop, all ways | E 1, N 1, S 1 | aerial | Highland Avenue / 24th Avenue South: stop bar on 24th as well, crosswalks on three sides; **not certain**: the bars are worn |
 | [Hillside Drive / Overlook Drive](https://www.openstreetmap.org/?mlat=36.13386&mlon=-86.81238#map=19/36.13386/-86.81238) | stop, side street | NE 1 stops, W 1, E 1 | aerial | Hillside Drive / Overlook Drive: a quiet bend, only the side street would stop; **not certain**: trees over the road |
 | [Louise Avenue / Hayes Street](https://www.openstreetmap.org/?mlat=36.15037&mlon=-86.80420#map=19/36.15037/-86.80420) | stop, side street | SE 1, NW 1, SW 1 stops | rule |  |
@@ -229,8 +234,8 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 | [Wedgewood Avenue / 17th Avenue South / Magnolia Boulevard](https://www.openstreetmap.org/?mlat=36.13687&mlon=-86.79575#map=19/36.13687/-86.79575) | traffic light | SE 2, NW 2 (1 left), S 2 | city, osm |  |
 | [Wedgewood Avenue / 18th Avenue South](https://www.openstreetmap.org/?mlat=36.13719&mlon=-86.79692#map=19/36.13719/-86.79692) | stop, side street | W 2, E 2, N 1 stops, S 1 stops | rule |  |
 | [Wedgewood Avenue / 19th Avenue South](https://www.openstreetmap.org/?mlat=36.13732&mlon=-86.79816#map=19/36.13732/-86.79816) | stop, side street | W 2, E 2, N 1 stops, S 1 stops | rule |  |
-| [West End Avenue / 17th Avenue South / 17th Avenue North](https://www.openstreetmap.org/?mlat=36.15380&mlon=-86.79440#map=19/36.15380/-86.79440) | stop, side street | SW 6 (1 left), NE 6 (1 left), NW 3 stops, SE 3 stops | rule |  |
-| [West End Avenue / 18th Avenue North / 18th Avenue South](https://www.openstreetmap.org/?mlat=36.15302&mlon=-86.79599#map=19/36.15302/-86.79599) | stop, side street | NE 5 (1 left), SW 5 (1 left), SE 4 (1 left) stops, NW 3 stops | rule |  |
+| [West End Avenue / 17th Avenue South / 17th Avenue North](https://www.openstreetmap.org/?mlat=36.15380&mlon=-86.79440#map=19/36.15380/-86.79440) | traffic light | SW 4 (1 left), NE 4 (1 left), NW 1, SE 1 | osm |  |
+| [West End Avenue / 18th Avenue North / 18th Avenue South](https://www.openstreetmap.org/?mlat=36.15302&mlon=-86.79599#map=19/36.15302/-86.79599) | traffic light | NE 3 (1 left), SW 3 (1 left), SE 2 (1 left), NW 1 | osm |  |
 | [West End Avenue / 20th Avenue North / 20th Avenue South](https://www.openstreetmap.org/?mlat=36.15138&mlon=-86.79934#map=19/36.15138/-86.79934) | traffic light | NE 4 (1 left), SW 2, NW 3 | city, osm |  |
 | [West End Avenue / 21st Avenue North](https://www.openstreetmap.org/?mlat=36.15046&mlon=-86.80120#map=19/36.15046/-86.80120) | traffic light | NE 3, SW 3 (1 left), SE 3 | city, osm |  |
 | [West End Avenue / 23rd Avenue North](https://www.openstreetmap.org/?mlat=36.14883&mlon=-86.80456#map=19/36.14883/-86.80456) | traffic light | SW 3 (1 left), NE 3 (1 left), SE 1 | city, osm |  |
@@ -249,7 +254,7 @@ Lanes are those arriving at the corner, with the direction the driver is heading
 ## Streets
 
 Lanes are each way. Limits marked * are the usual one for that kind of street, not a posted one, and get no sign. Cars a day is the state's count.
-The map also has 1197 unnamed roads (parking lanes, alleys and driveways), which have no controls or signs.
+The map also has 1206 unnamed roads (parking lanes, alleys and driveways), which have no controls or signs.
 
 | Street | Pieces | Lanes | Limit (mph) | Cars a day |
 |---|---|---|---|---|
@@ -331,6 +336,7 @@ The map also has 1197 unnamed roads (parking lanes, alleys and driveways), which
 | Convent Place | 2 | one-way 2 | 25* | 112 |
 | Division Street | 6 | 1+1+turn, 1+1, one-way 3, one-way 2, 1+2 | 30* | 7529 |
 | Dorothy Place | 1 | 1+1 | 25* | 20 |
+| Downtown Loop | 2 | one-way 3 | 55* |  |
 | Dudley Avenue | 1 | 1+1 | 10* |  |
 | Edgehill Avenue | 3 | 1+2, 1+1 | 30* | 4953 |
 | Elliston Place | 5 | 1+1+turn, one-way 2, 1+3 | 35 | 20974 |

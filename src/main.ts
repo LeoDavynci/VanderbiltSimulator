@@ -129,6 +129,9 @@ import { fetchSpecs, loadBuildingChunks } from "./world/buildings";
 import { terrainSurfaceAt } from "./world/buildingFacadeGrade";
 import { peabodyPedestrianFloor } from "./world/peabodyBridgeLayout";
 import { buildPeabodyBridge } from "./world/peabodyBridge";
+import { isDeckWay, onLevel, openAir, roadDeck } from "../shared/roadBridges";
+import { buildRailYard } from "./world/railYard";
+import { buildRoadBridges, type RoadLine } from "./world/roadBridges";
 import { loadPathChunks } from "./world/paths";
 import { campusLookup, SURFACE_NAMES } from "./world/surfaces";
 import { loadTerrain } from "./world/terrain";
@@ -792,6 +795,7 @@ async function prepareWorld(): Promise<void> {
     buildingAccess.plantGates = plantGateController(scene, heightAt, () => walker.clearWallStop());
     game.add(betaGateController(scene, colliders, heightAt, () => walker.body.position));
     buildPeabodyBridge(scene, heightAt);
+    void Promise.all([worldJson<RoadLine[]>("paths.json"), worldJson<RoadsJson>("roads.json")]).then(([lines, info]) => { buildRoadBridges(scene, heightAt, lines, info); buildRailYard(scene, heightAt, lines); }).catch((e: unknown) => console.warn("no road bridges:", e));
   }
   if (hyperState) game.add(new HyperWater(scene, hyperState, groundAt));
   if (import.meta.env.DEV) Object.assign(window, { heightAt: groundAt }); // screenshot cameras sit relative to ground
@@ -868,11 +872,13 @@ async function prepareWorld(): Promise<void> {
       game.add({ update: show });
     }
   }
-  const bridgeFloor = terrain ? peabodyPedestrianFloor(groundAt) : () => -Infinity;
+  const footbridge = terrain ? peabodyPedestrianFloor(groundAt) : () => -Infinity, deck = terrain ? roadDeck(groundAt) : () => -Infinity;
+  const bridgeFloor = (x: number, z: number): number => Math.max(footbridge(x, z), deck(x, z));
   const ways = await worldJson<(Road & { id: string; kind: string; area?: boolean })[]>("paths.json").catch(() => []);
   const walks = await worldJson<Walks>("walks.json").catch(() => NO_WALKS);
   const paved = pavedTop(ways, groundAt, walkTest(walks));
-  const groundSurface = (x: number, z: number): number => terrainSurfaceAt(groundAt, x, z), driveSurface = rampedHeight(groundSurface);
+  const groundSurface = (x: number, z: number): number => terrainSurfaceAt(groundAt, x, z), roadLevel = onLevel(deck, rampedHeight(groundSurface));
+  const driveSurface = (x: number, z: number): number => roadLevel(x, z, walker.body.position.y); // the street the player is on, over or under a bridge (not pose: riding, that asks for this height)
   if (terrain && !hyper) game.add(loadWater(scene, ways, groundSurface, (x, z) => chunkAvailable(terrain.available, x, z)));
   walker.paved = paved;
   const groundMade = new SurfaceMap([...ways, ...outlines(walks)], CONFIG.audio.step.hardEdge);
@@ -880,7 +886,7 @@ async function prepareWorld(): Promise<void> {
   walker.rideHeightAt = driveSurface;
   walker.terrainAt = groundSurface;
   buildRamps(scene, groundSurface);
-  net.heightAt = driveSurface;
+  net.heightAt = roadLevel;
   const builtFloor = (x: number, z: number): number => Math.max(bridgeFloor(x, z), fittedFloorAt(x, z), paved(x, z));
   net.floorAt = (x, z) => Math.max(groundSurface(x, z), builtFloor(x, z));
   if (terrain) {
@@ -944,7 +950,7 @@ async function prepareWorld(): Promise<void> {
   raceRoute.setWays(ways);
   questRoute.setWays(ways);
   const roadData = await worldJson<RoadsJson>("roads.json").catch((e: unknown): RoadsJson => { console.warn("roads.json did not load, so no traffic lights or lanes:", e); return { ways: {}, junctions: [], turns: [], crossings: [], unpainted: [], buses: [] }; });
-  const roads: Road[] = ways.filter((r) => r.kind === "road" && !r.area).map((r) => ({ ...r, ...roadData.ways[r.id ?? ""] }));
+  const roads: Road[] = ways.filter((r) => r.kind === "road" && !r.area).map((r) => ({ ...r, ...roadData.ways[r.id ?? ""], ...(isDeckWay(r.id) && { deck: true as const }) }));
   const onStreet = roadTest(roads, CONFIG.traffic.minRoadWidth);
   const junctions = planJunctions(roadData.junctions), lightClock = (): number => Date.now() / 1000; // the wall clock, so everyone in a room sees the same light
   const onAnyRoad = roadTest(roads), onMap = (x: number, z: number): boolean => { const { cx, cz } = chunkOf({ x, z }); return !terrain || terrain.available.has(chunkKey(cx, cz)); };
@@ -958,6 +964,7 @@ async function prepareWorld(): Promise<void> {
   const onPromenade = greekWalkTest(ways);
   const npcGround = holeAwareHeight(configuredHoles(), groundSurface), footing = new Footing(npcGround); // nobody stands on the air over a sunken stairwell
   game.add(new FootingFeed(scene, footing, () => walker.body.position, () => !startupComplete));
+  const footways = ways.filter((r) => r.kind === "sidewalk" && !r.area && r.points.length > 1).flatMap((r) => (isDeckWay(r.id) ? [r] : openAir(r.points).map((points) => ({ ...r, points }))));
   const peopleFloor = (x: number, z: number): number => footing.floor(x, z, Math.max(npcGround(x, z), builtFloor(x, z)));
   const stepAside = new StepAside(footing, peopleFloor), aside: StepAside["at"] = (who, x, z, dt) => stepAside.at(who, x, z, dt);
   const crowd = game.add(new Crowd(scene, npcGround, () => walker.body.position, colliders, (x, z) => {
@@ -965,7 +972,7 @@ async function prepareWorld(): Promise<void> {
     const { cx, cz } = chunkOf({ x, z });
     return terrain.available.has(chunkKey(cx, cz));
   }, blocked, builtFloor,
-  buildRoadNet(ways.filter((r) => r.kind === "sidewalk" && !r.area && r.points.length > 1)), (from, to) => {
+  buildRoadNet(footways), (from, to) => {
     if (!onStreet(to.x, to.z) || onStreet(from.x, from.z)) return true; // only stepping off the curb waits
     const j = junctions.find((q) => q.plan && Math.hypot(q.x - to.x, q.z - to.z) < q.radius + 6);
     return !j || walkFor(j, Math.atan2(to.x - from.x, to.z - from.z), lightClock()) === "walk";
@@ -976,7 +983,7 @@ async function prepareWorld(): Promise<void> {
   colliders.addDynamic(crowd.colliderSource);
   crowd.addSeats(buildingSeats); // students sit in the patio chairs too
   crowd.playerSeat = () => walker.sitting;
-  const sidewalks = buildGraph(ways.filter((r) => r.kind === "sidewalk" && !r.area && r.points.length > 1), CONFIG.schedule.bridge);
+  const sidewalks = buildGraph(footways, CONFIG.schedule.bridge);
   net.walkGraph = sidewalks; // players who leave stroll along them
   myNpc = game.add(new MyNpc(scene, peopleFloor, () => walker.body.position, () => time.hour, () => time.date.weekday,
     sidewalks, () => allBuildings));
@@ -1078,7 +1085,7 @@ async function prepareWorld(): Promise<void> {
   crowd.playerPunching = () => walker.punching;
   crowd.playerDown = () => walker.down;
   crowd.onHitBack = (yaw, move) => { if (walker.hit(yaw, move)) game.events.emit("bop", { slap: move === 2 }); };
-  const traffic = game.add(new Traffic(scene, roads.map(tourTrafficRoad), driveSurface, () => walker.body.position, (visit) => { crowd.colliderSource(visit); tours.colliders(visit); }, (x, z) => {
+  const traffic = game.add(new Traffic(scene, roads.map(tourTrafficRoad), roadLevel, () => walker.pose, (visit) => { crowd.colliderSource(visit); tours.colliders(visit); }, (x, z) => {
     const { cx, cz } = chunkOf({ x, z });
     return !terrain || terrain.available.has(chunkKey(cx, cz));
   }, junctions, lightClock, Math.round(CONFIG.traffic.count * tierCfg.trafficMul), roadData.turns, true));

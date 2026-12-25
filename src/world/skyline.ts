@@ -109,7 +109,10 @@ export function skylineGeometry({ context, skyline, buildings, chunks, heightAt,
     for (let i = 0; i < cut.length; i += 3) tri(solid, "", ...([0, 1, 2].map((k) => { const [x, z] = ring[cut[i + k]!]!; return [x, ground(x, z) + 0.3, z] as V3; }) as [V3, V3, V3]), K.water);
   }
   for (const road of context.roads) {
-    const line = points(road.p), half = K.roadM[road.k]! / 2;
+    const half = K.roadM[road.k]! / 2, line = points(road.p).flatMap(([x, z], i, all): [number, number][] => { // short pieces where it meets the baked ground, or one long flat piece lies across the real road
+      const next = all[i + 1], n = next && (isBaked(x, z) || isBaked(...next)) ? Math.ceil(Math.hypot(next[0] - x, next[1] - z) / K.roadPieceM) : 1;
+      return Array.from({ length: Math.max(1, n) }, (_, k) => (k ? [x + ((next![0] - x) * k) / n, z + ((next![1] - z) * k) / n] : [x, z]));
+    });
     for (let i = 1; i < line.length; i++) {
       const [ax, az] = line[i - 1]!, [bx, bz] = line[i]!;
       if (!near(ax, az)) continue;

@@ -115,7 +115,7 @@ export class Net implements System {
   private seats = new Map<number, number>(); // passenger id to driver id, for everyone in the room
   private boardWait = 0; // seconds until another board request may go out
   private retry: ReturnType<typeof setTimeout> | null = null;
-  heightAt: (x: number, z: number) => number = () => 0;
+  heightAt: (x: number, z: number, y?: number) => number = () => 0; // y: the height of whoever asks, for the level they are on
   /** Where feet go, patios and bridges included: the relay does not know how high the ground is under a fake player. */
   floorAt: (x: number, z: number) => number = () => 0;
   private struck = new Map<number, number>(); // when we last hit whom, ms
@@ -571,7 +571,7 @@ export class Net implements System {
     for (const l of this.left) if (l.who.name === m.name) l.age = Infinity; // they are back: the real one replaces the NPC they left (it goes on the next update)
     this.silentLeft.delete(m.name);
     this.kit ??= new RemoteKit(this.scene);
-    const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look, (x, z) => this.heightAt(x, z), m.disguise ?? null, m.mobile === true, m.bot === true);
+    const rp = new RemotePlayer(this.scene, this.kit, m.id, m.name, m.look, (x, z, y) => this.heightAt(x, z, y), m.disguise ?? null, m.mobile === true, m.bot === true);
     rp.hidden = aboardAny(this.helis, m.id) >= 0;
     const d = this.seats.get(m.id);
     if (d) rp.anchor = () => this.rideOf(d); // they were already riding along when we arrived
@@ -637,7 +637,7 @@ export class Net implements System {
       r.dispose();
       return;
     }
-    const ground = this.heightAt(pose.x, pose.z), L = CONFIG.leftBehind;
+    const ground = this.heightAt(pose.x, pose.z, pose.y), L = CONFIG.leftBehind;
     const walks = pose.seatHeight === undefined && Math.abs(pose.y - ground) < 0.6; // not in a chair, not on a roof or bridge
     this.left.push({ who: r, age: 0, walk: walks ? new Wanderer(pose.x, pose.z, pose.yaw, this.walkGraph, L) : null });
   }

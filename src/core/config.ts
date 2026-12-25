@@ -810,7 +810,7 @@ export const CONFIG = {
   // levelM: how far the campus edge's height takes to flatten out. cells: ground squares per chunk side near campus. campus: where the
   // game has its own buildings. fog: replaces the close fog while this is drawn, so it can be seen.
   skyline: {
-    reachM: 3600, levelM: 500, skirtM: 8, hillM: 170, treeM: 34, cells: 8, roadM: [8, 10, 14, 24] as const, fog: { start: 300, end: 5600 },
+    reachM: 3600, levelM: 500, skirtM: 8, hillM: 170, treeM: 34, cells: 8, roadPieceM: 12, roadM: [8, 10, 14, 24] as const, fog: { start: 300, end: 5600 },
     smallM: 20, smallBeyondM: 2000, // narrower mapped buildings farther than this from the origin are left out
     campus: { minX: -1454, maxX: 790, minZ: -1689, maxZ: 756 },
     water: [0.3, 0.45, 0.55] as const, road: [0.33, 0.33, 0.34] as const, hill: [0.22, 0.34, 0.24] as const, tree: [0.2, 0.33, 0.16] as const,
@@ -2208,6 +2208,18 @@ export const CONFIG = {
     onewheel: { wheelR: 0.145, tireHalf: 0.08, frontZ: 0.15, rearZ: -0.15, deckY: 0.17, footZ: 0.27, hipY: 0.87, hipX: -0.06, lean: 0.2,
       stance: 1.3, twist: -0.45, gaze: 0.15, armFront: 0.25, armBack: -0.1, armOut: 0.75, elbow: 0.4 },
   },
+  // The interstate under Broadway: lane and shoulder widths, meters.
+  freeway: { lane: 3.6, shoulder: 2 },
+  // The railroad through the Gulch (src/world/railYard.ts), meters. gauge: between the rails; cars: which mapped tracks have freight cars standing on them, as
+  // the 2026 aerial shows, with the gap between cars and the share of places taken.
+  railYard: { ballast: 6.5, gauge: 1.435, rail: 0.09, railTop: 0.2, tie: [2.6, 0.22] as const, tieEvery: 0.7, step: 4,
+    rust: [0.36, 0.25, 0.2] as const, tieColor: [0.3, 0.24, 0.2] as const,
+    cars: { tracks: ["588447838", "19476206", "19476439"], length: 18, gap: 1.4, width: 2.9, height: 4.1, floor: 1, clear: 3.4, share: 0.7,
+      colors: [[0.86, 0.85, 0.79], [0.8, 0.8, 0.76], [0.72, 0.62, 0.36], [0.5, 0.3, 0.24]] as const, dark: [0.15, 0.15, 0.16] as const } },
+  // Broadway's two bridges (src/world/roadBridges.ts), off Street View and the 2026 aerial. Heights over the deck's pavement, meters.
+  roadBridges: { slab: 0.3, beam: 1.05, beamW: 0.35, beams: 7, curb: 0.15, parapetW: 0.35, lineW: 0.14, column: 1.1, columns: 4, cap: 1.3, capH: 1.1, step: 8,
+    colors: { asphalt: [0.37, 0.37, 0.38], concrete: [0.78, 0.75, 0.69], pale: [0.9, 0.89, 0.85], green: [0.2, 0.42, 0.33], rust: [0.4, 0.23, 0.18], pier: [0.68, 0.65, 0.59], rock: [0.55, 0.53, 0.49], rail: [0.72, 0.74, 0.76],
+      dark: [0.16, 0.16, 0.18], planter: [0.5, 0.52, 0.51], leaf: [0.42, 0.5, 0.26], bloom: [0.92, 0.75, 0.24], sign: [0.05, 0.4, 0.27], barrier: [0.74, 0.7, 0.62] } as Record<string, readonly [number, number, number]> },
   pathStyle: {
     markY: 0.035, crosswalkY: 0.045, // lines sit 2 cm over the road; zebra bars clear the footway ribbons that end on the centerline
     marks: { edgeMinWidth: 5, centerMinWidth: 6, laneMinWidth: 12, edgeInset: 0.45, dash: 3, gap: 6, edgeLen: 3, clear: 0.5, zebraDepth: 3, doubleGap: 0.14 },
@@ -2906,7 +2918,7 @@ export const CONFIG = {
   car: { maxSpeed: 40.23, accel: 3.5, brake: 14, turnRate: 1.3, hopHeight: 0, stallMin: 2, drag: 2, reverse: 5, radius: 1.1, camDistance: 7.5, seated: true },
   // Cars cruising roads at least minRoadWidth wide. Distances are meters from the player unless noted.
   traffic: {
-    count: 16, seed: 777, minRoadWidth: 6, spotSpacing: 12, range: 140, recycleRange: 170, spawnMin: 60, warmSec: 2, spawnAttempts: 40, gap: 12,
+    count: 16, seed: 777, minRoadWidth: 6, spotSpacing: 12, range: 140, recycleRange: 170, spawnMin: 60, warmSec: 2, spawnAttempts: 40, gap: 12, levelM: 5, // levelM: a road this far above or below you is on another level
     speed: 7, limitShare: 0.65, minSpeed: 4, busy: 20000, quiet: 0.2, // limitShare of the posted limit is what cars drive, never under minSpeed; busy: cars a day that draws the most traffic, quiet the least share
     accel: 3, brake: 12, turnAngle: 0.6, brakeReach: 8, laneHalf: 1.6, patienceSec: 6, easeRate: 6, steer: 0.7, // steer: most sideways meters per meter driven
     enterRange: 3, exitSide: 2.1, axle: 1.35, colliderR: 1, colliderH: 1.5,
@@ -3295,7 +3307,7 @@ export const CONFIG = {
     colors: {
       concrete: [0.80, 0.75, 0.67], joint: [0.57, 0.53, 0.47],
       pavers: [0.82, 0.8, 0.77], edging: [0.73, 0.70, 0.65],
-      lawn: [0.49, 0.66, 0.29], plaza: [0.8, 0.7, 0.52], water: [0.36, 0.32, 0.21], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72] } as Record<string, readonly [number, number, number]>,
+      lawn: [0.49, 0.66, 0.29], plaza: [0.8, 0.7, 0.52], water: [0.36, 0.32, 0.21], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72], rail: [0.57, 0.53, 0.47] } as Record<string, readonly [number, number, number]>,
   },
   terrain: {
     // Terraforming: ground is levelled across every path so grass meets the paving. Meters.

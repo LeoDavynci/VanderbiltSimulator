@@ -14,11 +14,11 @@ CHUNK, SPACING, N = 128, 2, 64
 OUT = "public/world"
 URL = "/vsicurl/https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/TN_DavidsonCounty_D22/TIFF/USGS_1M_16_{}_TN_DavidsonCounty_D22.tif"
 BLEND_M = 60.0
-# The scan leaves out bridges, so Broadway would drop 7 m into the interstate cut and 8 m into the railroad gulch. The deck, as x, z and height off the
-# 2022 lidar, is filled in as a bank this wide each side of the line. shortcut: a solid bank, nothing passes under, until the road gets a bridge mesh.
-DECKS = [[(1176, 829, -21.5), (1193, 838, -22.4), (1210, 847, -23.6), (1228, 857, -24.6), (1246, 866, -25.5)],
-         [(1469, 985, -21.6), (1486, 994, -20.9), (1504, 1004, -20.4), (1539, 1022, -20.1), (1575, 1041, -20.2), (1628, 1069, -20.5)]]
+# The scan leaves out bridges, so Broadway would drop 7 m into the interstate cut and 8 m into the railroad gulch. The decks in
+# shared/roadBridges.ts are filled in as banks this wide each side of the line, and the game digs out what is open under them.
 DECK_HALF = 16.0
+
+DECKS = json.loads(re.sub(r",\s*\]", "]", re.search(r"DECK_POINTS.*?= (\[.*?\n\]);", open("shared/roadBridges.ts").read(), re.S).group(1)))
 
 src = open("shared/broadwayRoad.ts").read()
 line = [(float(a), float(b)) for a, b in re.findall(r"\[(-?\d+), (-?\d+)\]", src.split("ROAD_LINE")[1].split(";")[0])]

@@ -1,18 +1,21 @@
-// Map data round the road to Lower Broadway (shared/broadwayRoad.ts), fetched once from Overpass into data/osm/road.json.
-// Run: npx tsx tools/fetch/road.ts   (delete the file to refetch). Then: npm run build:road
+// Map data round the road to Lower Broadway (shared/broadwayRoad.ts), fetched once from Overpass: streets and buildings into data/osm/road.json,
+// the interstate, its ramps, the railroad, parking lots, lawns, traffic lights, stop signs, crossings and turn rules into data/osm/road-under.json.
+// Run: npx tsx tools/fetch/road.ts   (delete a file to refetch it). Then: npm run build:road
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 
-const OUT = "data/osm/road.json";
 const b = "36.149,-86.799,36.163,-86.779";
-const query = `[out:json][timeout:180];(way["building"](${b});relation["building"](${b});way["highway"~"footway|path|pedestrian|steps|service|residential|tertiary|secondary|primary|cycleway|living_street"](${b}););out body geom;`;
+const FILES = {
+  "data/osm/road.json": `way["building"](${b});relation["building"](${b});way["highway"~"footway|path|pedestrian|steps|service|residential|tertiary|secondary|primary|cycleway|living_street"](${b});`,
+  "data/osm/road-under.json": `way["highway"~"^motorway"](${b});way["railway"="rail"](${b});way["amenity"="parking"](${b});way["landuse"="grass"](${b});way["leisure"~"^(park|dog_park|garden)$"](${b});node["highway"~"^(traffic_signals|stop|crossing)$"](${b});relation["type"="restriction"](${b});`,
+};
 
-if (existsSync(OUT)) console.log(`${OUT} exists, delete it to refetch`);
-else {
-  mkdirSync("data/osm", { recursive: true });
-  const res = await fetch(process.env.OVERPASS_URL ?? "https://overpass-api.de/api/interpreter", { method: "POST", body: new URLSearchParams({ data: query }), headers: { "User-Agent": "campus-game-dev/0.1" } });
+mkdirSync("data/osm", { recursive: true });
+for (const [out, ways] of Object.entries(FILES)) {
+  if (existsSync(out)) { console.log(`${out} exists, delete it to refetch`); continue; }
+  const res = await fetch(process.env.OVERPASS_URL ?? "https://overpass-api.de/api/interpreter", { method: "POST", body: new URLSearchParams({ data: `[out:json][timeout:180];(${ways});out body geom;` }), headers: { "User-Agent": "campus-game-dev/0.1" } });
   if (!res.ok) throw new Error(`Overpass ${res.status}: ${(await res.text()).slice(0, 120)}`);
   const body = await res.text();
   JSON.parse(body); // never cache an HTML error page
-  writeFileSync(OUT, body);
-  console.log(`wrote ${OUT}, ${(body.length / 1e6).toFixed(1)} MB`);
+  writeFileSync(out, body);
+  console.log(`wrote ${out}, ${(body.length / 1e6).toFixed(1)} MB`);
 }
