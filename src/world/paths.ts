@@ -74,6 +74,21 @@ export function fittedTerracePaths(path: PathJson): PathJson[] {
     return [fitted(path.id),fitted("court/moore"),...pads];
   }
   switch (path.id) {
+    // The bookstore lot and arcade (shared/fitBookstore.ts) are paved by the fit: the mapped drive keeps its two ends, the arcade walk
+    // goes, and the crossing to 25th Avenue starts at the seat walls.
+    case "way/711603879":
+      return path.points.length === 11
+        ? [{ ...path, points: path.points.slice(0, 2) }, { ...path, id: path.id + "#25th", points: [gridPoint(58.7, -514, -104), path.points[10]!] }] : [path];
+    case "way/711603880": // the lane behind the shop is part of its paved rear lot
+      return path.points.length === 4 ? [{ ...path, points: path.points.slice(1) }] : [path];
+    case "way/722828048":
+      return [{ ...path, points: [gridPoint(58.7, -653.6, -111), path.points[path.points.length - 1]!] }];
+    case "way/722828049":
+    case "way/722828045":
+    case "way/1417142486":
+      return [];
+    case "way/722828046":
+      return [{ ...path, points: [gridPoint(58.7, -511.8, -104.8), path.points[path.points.length - 1]!] }];
     // Pi Beta Phi's raised terrace replaces the bend and front spur. End the east walk at its steps.
     case "way/1053160448":
       return path.kind === "sidewalk" && path.points.length === 11

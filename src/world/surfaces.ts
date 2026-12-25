@@ -43,7 +43,7 @@ export function indoorSurface(name: string, [r, , b]: Rgb): SurfaceName {
 
 /** The scan for a painted wall kind. */
 export function wallSurface(wall: string): SurfaceName {
-  if (/^(greek_west_stone|stone_kirkland|stone_owen|stone_law_base)/.test(wall)) return "ashlar";
+  if (/^(greek_west_stone|stone_kirkland|stone_owen|stone_law_base|stone_scarritt|stone_house)/.test(wall)) return "ashlar";
   if (/brick|sportsplex_brick|cat_podium/.test(wall)) return "brick";
   if (/stone|adelicia_podium/.test(wall)) return "stone";
   if (/concrete|garage/.test(wall)) return "concrete";
@@ -62,7 +62,7 @@ function named(block: unknown, out: [string, Rgb][] = [], name = ""): [string, R
 const key = (r: number, g: number, b: number): number => (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255);
 
 /** Names a vertex color by the palette it was picked from. Colors the palettes do not hold, such as shaded copies, go by the closest hue. */
-export function surfaceLookup(blocks: readonly unknown[], pick: (name: string, color: Rgb) => SurfaceName = surfaceNamed): (r: number, g: number, b: number) => number {
+export function surfaceLookup(blocks: readonly unknown[], pick: (name: string, color: Rgb) => SurfaceName = surfaceNamed, exact: Readonly<Record<string, Rgb>> = {}, exactPick = pick): (r: number, g: number, b: number) => number {
   const known = new Map<number, number>(), tones: { h: Rgb; lum: number; layer: number }[] = [];
   const hue = (r: number, g: number, b: number): { h: Rgb; lum: number } => { const lum = Math.max(1e-3, (r + g + b) / 3); return { h: [r / lum, g / lum, b / lum], lum }; };
   for (const block of blocks) for (const [name, c] of named(block)) {
@@ -72,6 +72,8 @@ export function surfaceLookup(blocks: readonly unknown[], pick: (name: string, c
     known.set(k, layer);
     tones.push({ ...hue(c[0]!, c[1]!, c[2]!), layer });
   }
+  // Exact colors only: these name themselves without drawing any other shade toward them.
+  for (const [name, c] of Object.entries(exact)) { const k = key(c[0]!, c[1]!, c[2]!); if (!known.has(k)) known.set(k, layerOf(exactPick(name, c))); }
   return (r, g, b) => {
     const k = key(r, g, b), hit = known.get(k);
     if (hit !== undefined) return hit;
@@ -86,11 +88,14 @@ export function surfaceLookup(blocks: readonly unknown[], pick: (name: string, c
   };
 }
 
+/** What the trim on Lower Broadway is made of, by the tone it is painted in (CONFIG.broadway.tones). */
+export const broadwaySurface = (tone: string): SurfaceName => /^(red|orange|brown|dark|gray|tan|purple|white|pink|cream|redPaint)$/.test(tone) ? "brick" : /wood|plank/i.test(tone) ? "wood" : /^(steel|roofTin|brass|copperRed)$/.test(tone) ? "metal" : tone === "turf" ? "grass" : tone === "stone" ? "stone" : tone === "concrete" ? "concrete" : "plaster";
+
 /** Names the vertex colors of buildings and everything built outdoors. */
-export const campusLookup = (): ReturnType<typeof surfaceLookup> => surfaceLookup([CONFIG.paths.colors, CONFIG.pathStyle, CONFIG.ground, CONFIG.massing, CONFIG.facade]);
+export const campusLookup = (): ReturnType<typeof surfaceLookup> => surfaceLookup([CONFIG.paths.colors, CONFIG.pathStyle, CONFIG.ground, CONFIG.massing, CONFIG.facade], surfaceNamed, CONFIG.broadway.tones, broadwaySurface);
 /** Names the vertex colors of every fitted interior. */
 export const indoorLookup = (): ReturnType<typeof surfaceLookup> =>
-  surfaceLookup([...Object.entries(CONFIG).filter(([k]) => k.endsWith("Interior")).map(([, v]) => v), CONFIG.residence, CONFIG.arena], indoorSurface);
+  surfaceLookup([...Object.entries(CONFIG).filter(([k]) => k.endsWith("Interior")).map(([, v]) => v), CONFIG.residence, CONFIG.arena], indoorSurface, { ...CONFIG.casaRosa.floors, ...CONFIG.honkyTonk.floors });
 
 /** One layer number per vertex, from its color. */
 export function tagVertices(colors: ArrayLike<number>, at: (r: number, g: number, b: number) => number): Float32Array {

@@ -146,7 +146,7 @@ export class TrackDash implements System {
     const dist = this.dist, best = this.save.dashBest?.[dist];
     this.stop();
     const mine = !best || sec < best;
-    if (mine) { this.save.dashBest = { ...this.save.dashBest, [dist]: sec }; writeSave(this.save); }
+    if (mine) { this.save.dashBest = { ...this.save.dashBest, [dist]: sec }; writeSave(this.save); this.events.emit("earn", { kind: "best" }); }
     this.events.emit("toast", { title: `${dist} m dash${dist >= LAP_M ? `, ${dist / LAP_M} ${dist === LAP_M ? "lap" : "laps"}` : ""}`, body: `${dashTime(sec)}${mine ? "\nYour best yet" : `\nYour best ${dashTime(best)}`}` });
     if (this.host.me()) this.host.post(dist, sec);
     else this.host.show(this.records);

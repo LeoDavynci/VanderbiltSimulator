@@ -17,7 +17,8 @@ export interface FacadeOpening {
 }
 
 export function doorOpening(door: BuildingEntrance): FacadeOpening {
-  const trim = CONFIG.entrances.door;
+  const trim = CONFIG.entrances.door, shop = CONFIG.entrances.storefront.frame;
+  if (door.storefront === "slim") return { ...door, width: door.width + 2 * shop, height: door.height + shop };
   const surround = door.arch ? CONFIG.massing.archDoor.frame : trim.surround;
   const hood = door.hood ? CONFIG.massing.collegiate.door.hoodOver : 0;
   const head = door.hood ? CONFIG.massing.collegiate.door.hoodRise : door.arch ? surround : trim.lintel;

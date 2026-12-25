@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-25",
+  "places": [
+    {
+      "name": "25th Avenue North office tower and parking podium",
+      "buildings": ["way/662264300"],
+      "score": 97,
+      "pushes": [
+        "Dec 25: building/west-end-north-overnight (first photo fit, 94, then 97 after fixes)"
+      ]
+    }
+  ]
+}

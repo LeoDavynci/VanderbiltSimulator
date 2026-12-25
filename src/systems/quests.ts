@@ -165,6 +165,7 @@ export class QuestSystem implements System {
     this.facts = advance(this.quest, this.facts);
     if (held) this.letGo();
     this.write();
+    if (!stepOf(this.quest, this.facts)) this.events.emit("earn", { kind: "quest" });
     this.stealing = stepOf(this.quest, this.facts)?.kind === "chase";
   }
 

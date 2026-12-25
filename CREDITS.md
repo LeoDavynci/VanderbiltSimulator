@@ -92,6 +92,10 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 | Meteor rumble (public/assets/audio/sfx/rumble.ogg) | [Jet over Yosemite](https://www.nps.gov/subjects/sound/sounds-jet.htm), National Park Service sound gallery. Made to loop | Public domain (US government work) |
 | Meteor impact (public/assets/audio/sfx/boom.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Weather](https://archive.org/details/Designers-Choice-Collection-Weather) | CC0 |
 | Voices, chimes, the trash can squeak and the stand-ins for recordings that do not load | Original procedural synthesis in the game | Original project work |
+| Sign lettering: Rye (public/fonts/sign-west.woff2) | [Rye, Google Fonts](https://fonts.google.com/specimen/Rye) by Nicole Fally | SIL OFL 1.1 (public/fonts/OFL-rye.txt) |
+| Sign lettering: Lobster (public/fonts/sign-script.woff2) | [Lobster, Google Fonts](https://fonts.google.com/specimen/Lobster) by The Lobster Project Authors | SIL OFL 1.1 (public/fonts/OFL-lobster.txt) |
+| Sign lettering: Alfa Slab One (public/fonts/sign-slab.woff2) | [Alfa Slab One, Google Fonts](https://fonts.google.com/specimen/Alfa+Slab+One) by JM Sole | SIL OFL 1.1 (public/fonts/OFL-alfa-slab-one.txt) |
+| Sign lettering: Oswald (public/fonts/sign-tall.woff2) | [Oswald, Google Fonts](https://fonts.google.com/specimen/Oswald) by The Oswald Project Authors | SIL OFL 1.1 (public/fonts/OFL-oswald.txt) |
 | Barlow font (public/fonts/barlow-*) | [Barlow, Google Fonts](https://fonts.google.com/specimen/Barlow) by The Barlow Project Authors | SIL OFL 1.1 (public/fonts/OFL-barlow.txt) |
 
 <!-- Add one row per model, texture, sound, and font. -->
@@ -154,7 +158,7 @@ Original procedural geometry and glass shader for the project. Campus map and he
 
 ## NEW THIS WEEK popup photos
 
-public/news/*.jpg are screenshots of this game, taken in the project's own build. The scenes use the project's original geometry. Field goals, basketball, disc golf, spikeball, frisbee catch, Warren and Moore interiors and Memorial Gymnasium, December 2026. No outside imagery.
+public/news/*.jpg are screenshots of this game, taken in the project's own build. The scenes use the project's original geometry. Field goals, basketball, volleyball, disc golf, spikeball, frisbee catch, track dash, K1 Speed go-karting, Warren and Moore interiors and Memorial Gymnasium, December 2026. No outside imagery.
 
 ## Stevenson Center library court and Chemistry fronts
 
@@ -175,6 +179,18 @@ Other references include [the Mersenne prime announcement](https://www.mersenne.
 ## Centennial Park
 
 Original procedural geometry, figures and materials under the project license. Google Maps photos and satellite view, Google Earth and OpenStreetMap served as visual and position reference and are not shipped. OpenStreetMap data is used under the license listed above. Sources by landmark: docs/centennial-park.md.
+
+## Lower Broadway
+
+Original procedural geometry, signs and materials under the project license. Ground from the USGS 3DEP 1 m elevation model and building heights from USGS 3DEP lidar (TN Davidson County 2022, public domain). Streets, sidewalks and footprints © OpenStreetMap contributors, ODbL. Google Maps photos, satellite view and Google Earth served as visual reference and are not shipped. Business names are used as plain text to identify real places; no logos. Sources by place: docs/broadway.md.
+
+## Streets round campus
+
+Original procedural geometry, signs and materials under the project license. Footprints, streets and sidewalks © OpenStreetMap contributors, ODbL. Building heights from USGS 3DEP lidar (public domain). Google Earth and Google Maps photos served as visual reference and are not shipped. Business names are used as plain text to name the places. Sources: docs/campus-streets.md.
+
+## 21st and Grand
+
+Original procedural geometry, sign lettering and billboard jokes under the project license. Google Maps photos and satellite view, Google Earth and OpenStreetMap served as visual and position reference and are not shipped. OpenStreetMap data is used under the license listed above. Store names belong to their owners and are plain lettering, no logos. Sources by place: docs/twenty-grand.md.
 
 ## Field goal football and tee
 
@@ -224,3 +240,7 @@ public/assets/leaves/*.webp are cut from leaf and grass photo scans by [ambientC
 ## Hyper style people
 
 public/assets/people/people.bin and *.webp are made from [MakeHuman](https://static.makehumancommunity.org) bodies, clothes, hair and skins, license [CC0 1.0](https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md) (section C), posed, fitted and made lighter by tools/build/people.ts. Packs, each item marked CC0 on its page at static.makehumancommunity.org/assets/assetpacks: makehuman_system_assets, shirts01, pants01, shoes01, skirts01, glasses01, hair01, eyebrows01. The prints on the shirts and the photos of the sneakers are not used. Hats, bags, scarf, headphones, cup, sunglasses, hood, locs and the sneaker texture are our own (tools/build/wear.ts, peopleTextures.ts).
+
+## Alumni cafe menu food and drinks
+
+Original low poly models in src/props/cafeModels.ts, and public/cafe/*.png rendered from them by tools/cafe/render.mjs. Photos on Wikimedia Commons were looked at for shapes only; none of their pixels are used or shipped. Project source.

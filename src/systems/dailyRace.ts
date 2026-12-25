@@ -150,6 +150,7 @@ export class DailyRace implements System {
 
   private finish({ day, races }: { day: string; races: readonly RaceRun[] }, run: RaceRun, sec: number): void {
     this.cancel();
+    if (!run.done) this.events.emit("earn", { kind: "speedRun" }); // once per route a day
     run.done = true;
     this.save.racesDone = { day, routes: races.filter((r) => r.done).map((r) => r.route) };
     writeSave(this.save);

@@ -37,6 +37,12 @@ export function dayPhase(hour: number, weekday = TUESDAY): Phase {
   return { target, rush, meal, lawn };
 }
 
+/** How full Lower Broadway is: slow mornings, lunch, and packed from sundown until the bars close. No classes, no lawns. */
+export function barPhase(hour: number): Phase {
+  const line = CONFIG.broadway.crowd, i = Math.max(1, line.findIndex(([h]) => h >= hour)), [h0, a] = line[i - 1]!, [h1, b] = line[i]!;
+  return { target: a + ((b - a) * (hour - h0)) / (h1 - h0), rush: 0, meal: 0, lawn: 0 };
+}
+
 /** Relative chance that a student heading somewhere is going to class, a meal, home to a residence or to hang out. */
 export function goalWeights(hour: number, weekday = TUESDAY): Record<GoalKind, number> {
   const p = dayPhase(hour, weekday), classTime = isWeekend(weekday) ? S.weekend.study : 1 - smooth(S.lawnFrom - 0.5, S.lawnFrom + 0.5, hour);

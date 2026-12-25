@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-25",
+  "places": [
+    {
+      "name": "VU ROTC",
+      "buildings": [
+        "way/792242791"
+      ],
+      "score": 93,
+      "pushes": [
+        "Dec 25: t3/overnight-building-fit-campus, fitted from measured references, re-scored"
+      ]
+    },
+    {
+      "name": "Childcare",
+      "buildings": [
+        "way/837307990"
+      ],
+      "score": 91,
+      "pushes": [
+        "Dec 25: t3/overnight-building-fit-campus, fitted from measured references, re-scored"
+      ]
+    },
+    {
+      "name": "1810 Edgehill Avenue",
+      "buildings": [
+        "way/837311161"
+      ],
+      "score": 93,
+      "pushes": [
+        "Dec 25: t3/overnight-building-fit-campus, fitted from measured references, re-scored"
+      ]
+    },
+    {
+      "name": "Grey house on Edgehill Avenue",
+      "buildings": [
+        "way/837311163"
+      ],
+      "score": 90,
+      "pushes": [
+        "Dec 25: t3/overnight-building-fit-campus, fitted from measured references, re-scored"
+      ]
+    }
+  ]
+}

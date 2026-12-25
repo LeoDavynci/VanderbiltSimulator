@@ -65,6 +65,7 @@ class GoldenSquirrels implements System {
         writeSave(this.save);
         done.add(i);
         this.events.emit("squirrelFound", { found: done.size, total: this.spots.length });
+        this.events.emit("earn", { kind: "squirrel" });
         this.events.emit("toast", { title: "Golden squirrel", body: `${done.size} of ${this.spots.length} found` });
       } else if (!done.has(i) && d < G.hintM && !this.hinted.has(i)) {
         this.hinted.add(i);

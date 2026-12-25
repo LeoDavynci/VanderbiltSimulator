@@ -18,6 +18,7 @@ export function touchLayout(c: TouchCtx): TouchLayout {
   if (c.heli === "pilot") return { ...NONE, use: b("EXIT", "KeyE"), slide: boost, down: b("DESCEND", "KeyC"), jump: b("ASCEND", "Space") };
   if (c.heli === "rider") return { ...NONE, use: b("EXIT", "KeyE") };
   if (c.squirrel) return { use: null, act: b("BITE", "Mouse0"), slide: b("SEARCH", "KeyX"), down: b("EAT", "KeyB"), jump: b("HOP", "Space") };
+  if (c.broadwaySeat) return { ...NONE, use: b(c.broadwaySeat === "bull" ? "BAIL" : c.broadwaySeat === "tour" ? "GET OFF" : "STAND", "KeyE") };
   if (c.seated) return { ...NONE, use: b("GET OFF", "KeyE") };
   if (c.ride === 3) return { ...NONE, use: b("EXIT", "KeyE"), act: b("HONK", "KeyN"), jump: b("DRIFT", "Space") };
   if (c.ride === 4) return { ...NONE, use: b("GET OFF", "KeyE"), jump: b("HOP", "Space") };

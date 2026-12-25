@@ -1,7 +1,13 @@
+import { BOOKSTORE, WEST_END_2525 } from "../../shared/fitBookstore";
 import type { Massing } from "../../shared/buildingSpecs";
 import { COURT_BEDS } from "../../shared/warrenCourtFit";
 import { worldJson } from "../core/worldJson";
 import { ZETA_TAU_ALPHA } from "../../shared/offcampus/zta";
+import { SCARRITT } from "../../shared/fitScarritt";
+import { SCARRITT_CAMPUS } from "../../shared/offcampus/scarritt";
+import { ROTC_BLOCK } from "../../shared/offcampus/rotc-block";
+import { SCARRITT_HOUSES } from "../../shared/offcampus/scarritt-houses";
+import { onPhotoLawn } from "../../shared/offcampus/photoLawns";
 import { ATO } from "../../shared/offcampus/alpha-tau-omega";
 import { SIGMA_NU } from "../../shared/offcampus/sigma-nu";
 import { PI_BETA_PHI } from "../../shared/offcampus/pi-beta-phi";
@@ -71,6 +77,7 @@ import { leafMaps, leafMaterial } from "./hyperLeaves";
 import { shrubMeshes } from "./hyperTrees";
 import { isHyper } from "./hyperMaterial";
 import { KECK_FREE_ELECTRON_LASER_CENTER } from "../../shared/fitKeckFreeElectronLaserCenter";
+import { UNIVERSITY_SCHOOL } from "../../shared/fitUniversitySchool";
 import { LANGFORD } from "../../shared/fitLangford";
 import { MCTYEIRE } from "../../shared/fitMcTyeire";
 import { STUDENT_WELLBEING } from "../../shared/fitStudentWellbeing";
@@ -80,15 +87,20 @@ import { GARLAND } from "../../shared/fitGarland";
 import { VETERANS_ADMINISTRATION } from "../../shared/fitVeteransAdministration";
 import { UNIVERSITY_CLUB_OF_NASHVILLE } from "../../shared/fitUniversityClubOfNashville";
 import { B_24TH_ANNEX } from "../../shared/fitB24thAnnex";
+import { LOEWS } from "../../shared/fitLoews";
+import { TWENTY_FIFTH_APARTMENTS, TWENTY_FIFTH_SHOPS } from "../../shared/fitTwentyFifthApartments";
+import { TWENTY_FIFTH_TOWER } from "../../shared/fitTwentyFifthTower";
+import { HOMEWOOD_SUITES } from "../../shared/fitHomewoodSuites";
 import { gardenBushes } from "./gardenBushes";
 import { inTreeClearing } from "../props/treeClearings";
 import { roadTest } from "../props/roadSurface";
 import { inParkClearing } from "../../shared/centennialPark";
+import { inCornerClearing } from "../../shared/midtownCorner";
 import { parkPlanting } from "../props/parkPlanting";
 
 const S = CONFIG.streetProps;
 // Fits whose shrubs are planted here, so they use the same leaf bundles as every other bush.
-const SHRUB_FITS = [ATO.massing!, SIGMA_NU.massing!, PI_BETA_PHI.massing!, SAE.massing!, PHI_DELTA_THETA.massing!, ZBT.massing!, AXO.massing!, ADPI.massing!, LANGFORD, MCTYEIRE, STUDENT_WELLBEING, ESKIND, BCM.massing!, LEADERSHIP_SERVICE.massing!, KKG.massing!, KAPPA_SIGMA.massing!, AEPI.massing!, NPHC.massing!, southTower.massing!, KA.massing, COMMUNITY_EVENT_SPACE.massing, THETA.massing, BETA.massing, LAMBDA_CHI.massing, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK, KECK_FREE_ELECTRON_LASER_CENTER];
+const SHRUB_FITS = [ATO.massing!, SIGMA_NU.massing!, PI_BETA_PHI.massing!, SAE.massing!, PHI_DELTA_THETA.massing!, ZBT.massing!, AXO.massing!, ADPI.massing!, LANGFORD, MCTYEIRE, STUDENT_WELLBEING, ESKIND, BCM.massing!, LEADERSHIP_SERVICE.massing!, KKG.massing!, KAPPA_SIGMA.massing!, AEPI.massing!, NPHC.massing!, southTower.massing!, KA.massing, COMMUNITY_EVENT_SPACE.massing, THETA.massing, BETA.massing, LAMBDA_CHI.massing, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK, KECK_FREE_ELECTRON_LASER_CENTER, BOOKSTORE.massing!, WEST_END_2525, UNIVERSITY_SCHOOL];
 type HeightAt = (x: number, z: number) => number;
 type Rgb = readonly [number, number, number];
 
@@ -210,10 +222,11 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const commonsDecks = commons.flatMap((fit) => fit?.slabs?.filter((slab) => slab.facadeGrade).map(({ u, w }) => ({
     minU: u[0], maxU: u[1], minW: w[0], maxW: w[1], grid: fit.grid,
   })) ?? []);
+  const lawns = specs.flatMap(({ massing: m }) => (m?.groundPaint ?? []).filter((g) => g.lawn).map((g) => g.points.map(([u, w]) => gridPoint(m!.grid, u, w))));
   const onRoad = roadTest(paths.filter((q) => q.kind === "road" && !q.area));
   const holes = configuredHoles(); // nothing grows in a sunken areaway or on its wall
   const keep = <T extends { x: number; z: number }>(list: readonly T[]) => list.filter((p) => {
-    if (!inPlayZone(p.x, p.z) || inParkClearing(p.x, p.z) || nearHole(holes, p.x, p.z) || onRoad(p.x, p.z) || distanceToPeabodyBridge(p.x, p.z) <= CONFIG.peabodyBridge.vegetationClearance || !zepposGround.free(p.x, p.z)) return false;
+    if (!inPlayZone(p.x, p.z) || inParkClearing(p.x, p.z) || inCornerClearing(p.x, p.z) || nearHole(holes, p.x, p.z) || onRoad(p.x, p.z) || distanceToPeabodyBridge(p.x, p.z) <= CONFIG.peabodyBridge.vegetationClearance || !zepposGround.free(p.x, p.z)) return false;
     const lewis = S.lewisApproach;
     if (Math.hypot(p.x - lewis.x, p.z - lewis.z) < lewis.clearRadius) return false;
     if (commonsPaving.some((ring) => pointInRing(p.x, p.z, ring))) return false;
@@ -232,12 +245,12 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     return u > -541 && u < -480 && w > 303 && w < 318;
   };
   const r = { ...raw, hedges: keep(raw.hedges).filter((p) => ambient(p) && !vaAnnexLawn(p)), flowers: keep(raw.flowers).filter(ambient), bins: keep(raw.bins).filter(({ x, z }) => {
-    if (vaAnnexLawn({ x, z })) return false;
+    if (vaAnnexLawn({ x, z }) || onPhotoLawn(x, z)) return false;
     const [entryU, entryW] = toGrid(LEADERSHIP_SERVICE.massing!.grid, x, z);
     if (Math.abs(entryU + 334.05) < 2.1 && entryW > 126 && entryW < 132.3) return false;
     const [u, w] = toGrid(NPHC.massing!.grid, x, z);
     return u < -360 || u > -351 || w < 20 || w > 44;
-  }), bollards: keep(raw.bollards), racks: keep(raw.racks).filter(({ x, z }) => !inKissamFront(x, z)) };
+  }), bollards: keep(raw.bollards).filter(({ x, z }) => !lawns.some((ring) => pointInRing(x, z, ring))), racks: keep(raw.racks).filter(({ x, z }) => !inKissamFront(x, z) && !onPhotoLawn(x, z)) };
   const CC = CONFIG.colliders;
   for (const [list, rad, h] of [[[...r.bins, ...realBins], CC.binR, S.binSize[1]], [r.bollards, CC.bollardR, S.bollardSize[1]], [r.racks, CC.rackR, S.rackSize[1]]] as const)
     for (const q of list) colliders?.add({ x: q.x, z: q.z, r: rad, y0: heightAt(q.x, q.z), h });
@@ -350,7 +363,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     planting.push(item);
     if (flower) asters.push({ ...item, color: flower });
   }
-  for (const [id, fit] of [["relation/10268615", VETERANS_ADMINISTRATION], ["way/544597160", UNIVERSITY_CLUB_OF_NASHVILLE], ["way/778186583", B_24TH_ANNEX]] as const) {
+  for (const [id, fit] of [["relation/10268615", VETERANS_ADMINISTRATION], ["way/544597160", UNIVERSITY_CLUB_OF_NASHVILLE], ["way/778186583", B_24TH_ANNEX], ["way/544658976", LOEWS], ["way/662260823", HOMEWOOD_SUITES], ["way/662264299", TWENTY_FIFTH_APARTMENTS], ["way/837512899", TWENTY_FIFTH_SHOPS], ["way/662264300", TWENTY_FIFTH_TOWER], ["way/558056302", SCARRITT], ...Object.entries({ ...SCARRITT_CAMPUS, ...ROTC_BLOCK, ...SCARRITT_HOUSES }).map(([id, spec]) => [id, spec.massing!] as const)] as const) {
     const building = buildings.find((b) => b.id === id);
     if (building) for (const { x, y, z, yaw, size, color } of gardenBushes(fit, buildingBase(building.footprint, heightAt).baseY, heightAt))
       planting.push({ p: { x, z, t: 0, yaw }, y, size, color });

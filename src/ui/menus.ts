@@ -35,6 +35,7 @@ import { SPAWN_ROWS, type SpawnId } from "../systems/adminSpawn";
 import { sendSuggestion } from "../core/suggestions";
 import { buildGuide, type GuideView } from "./howToPlay";
 import { guideSteps, newsSteps, newsView, NEWS_ID } from "./howToPlayData";
+import { markSportGuideSeen, shouldShowSportGuide, sportGuideForMode, sportGuideHeading, sportGuideSteps, type SportGuideId } from "./sportGuides";
 
 type Tab = "controls" | "graphics" | "sound" | "profile";
 const TABS: readonly (readonly [Tab, string])[] = [["controls", "CONTROLS"], ["graphics", "GRAPHICS"], ["sound", "SOUND"], ["profile", "PROFILE"]];
@@ -54,13 +55,13 @@ export interface MenuHost {
   hyper: boolean; // the page is running the Hyper style, which only a reload turns on or off
   progress(): { found: number; total: number }; // places discovered, out of the named buildings
   syncState(): SyncState; // whether progress is reaching the account
-  map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
+  map(): { data: MapData; available: ReadonlySet<string>; hasShuttle?: boolean } | null; // null until the world has loaded
   admin?: boolean;
   /** Admins only: spawn a vehicle in front of you. */
   spawn?: (id: SpawnId) => void;
   pose(): MapPose;
   teleport?: (x: number, z: number) => void;
-  /** PLAY in What's New: go on foot to a game. Unset while tag, a speed run or the helicopter has hold of the player. */
+  /** Map shuttle and PLAY in What's New: go on foot to a game. Unset while tag, a speed run or the helicopter has hold of the player. */
   travel?: (to: { x: number; z: number; yaw: number }) => void;
   /** Admins only: the hour and held weather (null: the schedule), for the whole room when online. */
   sky?: { hour(): number; weather(): WeatherKind | null; setHour(h: number): void; setWeather(k: WeatherKind | null): void };
@@ -80,9 +81,9 @@ export interface MenuHost {
 
 // Fixed bindings shown on the Controls tab. The web swing keys above them can be rebound.
 const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])[] = [
-  ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Run", "L Shift"], ["Click (same as left click)", "R Shift"], ["Jump", "Space"], ...(CONFIG.features.flight ? [["Fly (C goes down)", "Backspace or Space twice"] as const] : []), ["Slide", "X"], ["Zoom (hold, wheel adjusts)", "C"], ["Punch (near someone)", "Left click"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
-  ["Bike and scooter", [["Slap toward the camera side", "Left click"], ["Kick toward the camera side", "Right click"]]],
-  ["Social", [["Sit or stand near a seat", "E"], ["Emote wheel", `Hold ${keyLabel(CONFIG.emotes.key)}`], ["Look down to pick up snow, then aim and throw", keyLabel(CONFIG.snow.throwKey)]]],
+  ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Run", "L Shift"], ["Click (same as left click)", "J or R Shift"], ["Jump", "Space"], ...(CONFIG.features.flight ? [["Fly (C goes down)", "Backspace or Space twice"] as const] : []), ["Slide", "X"], ["Zoom (hold, wheel adjusts)", "C"], ["Punch (near someone)", "Left click or J"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
+  ["Bike and scooter", [["Slap toward the camera side", "Left click or J"], ["Kick toward the camera side", "Right click"]]],
+  ["Social", [["Invite someone near to tag", keyLabel(CONFIG.tag.inviteKey)], ["Sit or stand near a seat", "E"], ["Emote wheel", `Hold ${keyLabel(CONFIG.emotes.key)}`], ["Look down to pick up snow, then aim and throw", keyLabel(CONFIG.snow.throwKey)]]],
   ["Get around", [["Switch mode: on foot, bike, squirrel, car (near a road), scooter, drone, web swing, meteor", "1 to 8"], ["Pick the type of bike or scooter", "Hold 2 or 5, scroll"], ["Restore buildings (in meteor mode)", "N"], ["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["First person", "V"], ["Swap shoulder", keyLabel(CONFIG.camera.rig.shoulderKey)]]],
   ["World", [["Open map (Enter sets or removes a waypoint)", "M"], ["Zoom the minimap", "= and -"], ["Copy a screenshot (without the HUD)", keyLabel(CONFIG.screenshot.key)]]],
 ];
@@ -125,9 +126,18 @@ export class Menus implements System {
   private displayedConnection: LobbyState | null = null;
   private joiningFromTitle = false;
   private guide: GuideView | null = null;
+  private sportGuideId: SportGuideId | null = null;
+  private pendingSportGuide: SportGuideId | null = null;
 
   constructor(private readonly events: EventBus, private readonly save: SaveData, private readonly canvas: HTMLCanvasElement, private readonly host: MenuHost) {
-    events.on("fade", ({ on }) => { this.fading = on; });
+    events.on("fade", ({ on }) => {
+      this.fading = on;
+      if (!on && this.pendingSportGuide) {
+        const id = this.pendingSportGuide;
+        this.pendingSportGuide = null;
+        this.openSportGuide(id);
+      }
+    });
     this.look = { ...normalizeLook(save.look), build: defaultLook().build };
     this.root.hidden = true;
     document.body.classList.add("is-title"); // keep the HUD off until the title is dismissed, loading screen included
@@ -152,6 +162,14 @@ export class Menus implements System {
     });
     this.show("title");
     events.on("openScreen", ({ screen }) => { if (this.screen === "none") this.show(screen); else if (screen === this.screen) this.resume(); });
+    events.on("modeStarted", ({ kind }) => {
+      const id = sportGuideForMode(kind);
+      if (id) this.openSportGuide(id);
+    });
+    events.on("sportGuide", ({ id }) => {
+      const mapped = sportGuideForMode(id);
+      if (mapped) this.openSportGuide(mapped);
+    });
     // A click anywhere outside the settings panel (the game view, the gear) resumes.
     this.root.addEventListener("click", (e) => { if (this.screen === "settings" && e.target === this.root) this.resume(); });
     // Character screen camera: drags and scrolls on the world beside the panel move around the avatar.
@@ -191,7 +209,7 @@ export class Menus implements System {
     // Browsers swallow Esc while pointer-locked and just release the lock, so open settings on release.
     document.addEventListener("pointerlockchange", () => {
       // The dev tuning panel frees the mouse on purpose, so it does not open settings.
-      if (!document.pointerLockElement && this.screen === "none" && !document.getElementById("tuning-panel") && !document.body.matches(".is-chatting, .is-laptop")) {
+      if (!document.pointerLockElement && this.screen === "none" && !document.getElementById("tuning-panel") && !document.body.matches(".is-chatting, .is-laptop, .is-cafe")) {
         if (performance.now() - this.escapeAt < 100 || this.escapeHook?.()) { this.escapeAt = performance.now(); return; } // the Esc that freed the mouse landed the drone, not a pause
         this.lockOpenedAt = performance.now(); this.show("settings");
       }
@@ -199,7 +217,7 @@ export class Menus implements System {
     window.addEventListener("keydown", (e) => {
       if (e.repeat || this.screen === "title" || this.screen === "connecting" || (this.inTitle && this.screen === "none")) return;
       if (e.code === "Escape" && performance.now() - this.lockOpenedAt < 100) return; // same Esc press already handled
-      if ((this.screen === "howto" || this.screen === "news") && (e.code === "ArrowRight" || e.code === "ArrowLeft")) { this.guide?.go(e.code === "ArrowRight" ? 1 : -1); return; }
+      if ((this.screen === "howto" || this.screen === "news" || this.screen === "sport") && (e.code === "ArrowRight" || e.code === "ArrowLeft")) { this.guide?.go(e.code === "ArrowRight" ? 1 : -1); return; }
       if (e.code === "Escape" && this.screen === "none" && this.escapeHook?.()) { this.escapeAt = performance.now(); return; }
       let next: Screen | null = null;
       if (e.code === "Escape") next = escapeTarget(this.screen, this.back);
@@ -214,9 +232,9 @@ export class Menus implements System {
     });
   }
 
-  // The settings panel and map leave the world running (no one hangs in midair while reading the map); the character screen and credits freeze it.
+  // The settings panel and map leave the world running (no one hangs in midair while reading the map); the character screen, credits, and sport guide freeze it.
   // Game keys are off whenever any screen is open (main.ts, screenChanged).
-  get paused(): boolean { return (this.screen === "character" || this.screen === "credits") && !this.inTitle; }
+  get paused(): boolean { return (this.screen === "character" || this.screen === "credits" || this.screen === "sport") && !this.inTitle; }
 
   private show(next: Screen): void {
     if (this.fading && this.screen === "none" && !this.inTitle) return;
@@ -307,6 +325,7 @@ export class Menus implements System {
     if (s === "suggest") return this.suggestionScreen();
     if (s === "npc") return this.npcScreen();
     if (s === "news") return this.newsScreen();
+    if (s === "sport") return this.sportGuideScreen();
     const card = el("div", "u-panel u-card u-logcard u-creditcard");
     el("div", "u-lbl u-head", "Credits", card);
     card.appendChild(buildCredits(credits));
@@ -371,6 +390,27 @@ export class Menus implements System {
       onClose: () => (this.back === "none" ? this.resume() : this.show(this.back)),
       onPlay: travel && ((to) => { travel(to); this.resume(); }),
     }, "NEW THIS WEEK");
+    return this.guide.root;
+  }
+
+  private openSportGuide(id: SportGuideId): void {
+    if (this.inTitle || this.screen !== "none" || !shouldShowSportGuide(this.save.sportGuidesSeen, id)) return;
+    if (this.fading) {
+      this.pendingSportGuide = id;
+      return;
+    }
+    this.save.sportGuidesSeen = markSportGuideSeen(this.save.sportGuidesSeen, id);
+    writeSave(this.save);
+    this.sportGuideId = id;
+    this.back = "none";
+    this.show("sport");
+  }
+
+  private sportGuideScreen(): HTMLElement {
+    const id = this.sportGuideId ?? "kick";
+    const steps = sportGuideSteps(id, isTouchDevice());
+    for (const s of steps) for (const f of s.figures) if (f.kind === "photo") new Image().src = f.src;
+    this.guide = buildGuide(steps, { onClose: () => (this.back === "none" ? this.resume() : this.show(this.back)) }, sportGuideHeading(id));
     return this.guide.root;
   }
 
@@ -669,7 +709,10 @@ export class Menus implements System {
       this.btn(card, "CLOSE", () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)));
       return card;
     }
-    const view = buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, race: this.host.race, quest: this.host.quest, kicks: this.host.kicks, discs: this.host.discs, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
+    const travel = info.hasShuttle && !this.inTitle ? this.host.travel : undefined;
+    const view = buildWorldMap({
+      rideShuttle: travel && ((to) => { travel(to); this.resume(); }),
+      data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, race: this.host.race, quest: this.host.quest, kicks: this.host.kicks, discs: this.host.discs, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
     const you = this.host.me();
     if (you) { // who is online sits beside the map (below the legend on desktop, left of it on mobile), kept current while it is open
       const roster = buildRoster(you, this.host.others(), this.host.meId());

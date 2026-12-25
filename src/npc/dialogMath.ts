@@ -69,7 +69,10 @@ export function lineFor(who: Speaker, talk: Talk, every: number, rng: () => numb
     const news = fromDigest(talk, rng);
     if (news) return news;
   }
-  const pool = poolFor(who, talk, rng);
+  return freshTurn(poolFor(who, talk, rng), rng, said);
+}
+
+export function freshTurn(pool: readonly Turn[], rng: () => number, said: Set<string>): Line {
   let fresh = pool.filter((t) => !said.has(t[0]));
   if (!fresh.length) { for (const t of pool) said.delete(t[0]); fresh = [...pool]; }
   const turn = pick(fresh, rng);

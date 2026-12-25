@@ -1,5 +1,5 @@
 // Where Esc and Back lead from each screen. Pure, so the rules can be unit tested.
-export type Screen = "none" | "title" | "account" | "connecting" | "settings" | "character" | "map" | "credits" | "howto" | "suggest" | "npc" | "news";
+export type Screen = "none" | "title" | "account" | "connecting" | "settings" | "character" | "map" | "credits" | "howto" | "suggest" | "npc" | "news" | "sport";
 
 /** Screens that sit on top of another screen (or the world) and hand back to it. */
 export const isSubScreen = (s: Screen): boolean => s === "map" || s === "character" || s === "credits" || s === "howto";

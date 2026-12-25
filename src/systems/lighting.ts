@@ -121,6 +121,9 @@ export class Lighting implements System {
     }
   }
 
+  /** Something that casts a shadow has moved: draw the still shadow map once more. */
+  shadowsMoved(): void { this.shadowCache.dirty = true; }
+
   /** Streamed chunk meshes announce themselves by name. Casters leave the shadow map when they dispose. */
   private register(m: AbstractMesh): void {
     const sg = this.shadows;

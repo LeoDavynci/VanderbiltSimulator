@@ -1,3 +1,4 @@
+import { downtown, onLawn } from "../../shared/broadway/frame";
 import { worldJson } from "../core/worldJson";
 import { isPeabodyBridgeWay, repairPeabodyTerrainChunk } from "./peabodyBridgeLayout";
 import { normalOf } from "./proceduralNormals";
@@ -99,7 +100,8 @@ function* buildChunk(scene: Scene, heights: TerrainHeights, cx: number, cz: numb
     const nz = heights.heightAt(x, z - d) - heights.heightAt(x, z + d);
     const len = Math.hypot(nx, 2 * d, nz);
     const ny = Number.isNaN(len) ? 1 : (2 * d) / len;
-    const tint = cutPaved(x, z) ? CONFIG.terrain.pavedColor.map((c, i) => c / CONFIG.terrain.color[i]!) : lawnTint(x, z, ny, lawnDirtNoise(x, z));
+    const city = downtown(x) && ny > CONFIG.broadway.pavedSlope && !onLawn(x, z), bed = city && heights.heightAt(x, z) < CONFIG.broadway.waterLine; // no lawns downtown, only the river bank is green
+    const tint = city || cutPaved(x, z) ? (bed ? CONFIG.broadway.bedColor : CONFIG.terrain.pavedColor).map((c, i) => c / CONFIG.terrain.color[i]!) : lawnTint(x, z, ny, lawnDirtNoise(x, z));
     colors.set([...tint, 1], vi * 4);
     normals.set(Number.isNaN(len) ? [0, 1, 0] : [nx / len, ny, nz / len], o);
   }

@@ -21,6 +21,20 @@ import { buildAlumniInterior } from "../world/alumniInterior";
 import { buildEbiInterior } from "../world/ebiInterior";
 import { buildKirklandInterior } from "../world/kirklandInterior";
 import type { InteriorBuild, InteriorElevator, InteriorStorey, RoomDoor } from "../world/interiorParts";
+import { ALDEAN_STAIRS } from "../../shared/broadway/south";
+import { aldeanSeats, atAldeanLanding, buildAldean } from "../world/aldeanInterior";
+import { buildHonkyTonkInterior, HONKY_TONK_DOORS } from "../world/honkyTonkInterior";
+import { buildCasaRosaInterior, CASA_ROSA_DOORS } from "../world/casaRosaInterior";
+import { buildLuckyClubInterior, LUCKY_DOOR, LUCKY_LOTS } from "../world/luckyClubInterior";
+import { buildFoodHallInterior } from "../world/foodHallInterior";
+import { HALL_DOOR, HALL_LOT } from "../../shared/foodHallPlan";
+import { buildRobertsInterior, ROBERTS_DOORS } from "../world/robertsInterior";
+import { ROBERTS_LOT } from "../../shared/robertsPlan";
+import { buildTootsiesInterior, TOOTSIES_DOORS } from "../world/tootsiesInterior";
+import { TOOTSIES_LOT } from "../../shared/tootsiesPlan";
+import { steady } from "../world/steadyFaces";
+import { buildGarageInterior } from "../world/garageInterior";
+import { GARAGE_DOORS, GARAGE_LOT } from "../../shared/garagePlan";
 import { buildRothschildInterior } from "../world/rothschildInterior";
 import { buildResidence } from "../world/warrenInterior";
 import { buildKissamInterior } from "../world/kissamInterior";
@@ -38,10 +52,11 @@ const I = CONFIG.ebiInterior;
 const Lift = CONFIG.elevator;
 const NO_SEATS: readonly FurnitureSeat[] = [];
 
-interface InteriorSource { networkRoom?: string; entranceNames?: readonly string[]; name: string; elevation: number; build: (door: BuildingEntrance, boards: K1Boards) => PlanInteriorBuild; lightColor: readonly [number, number, number]; glass?: InteriorPlan["glass"] }
+interface InteriorSource { networkRoom?: string; entranceNames?: readonly string[]; /** Other buildings with doors into the same rooms. */ shares?: readonly string[]; name: string; elevation: number; build: (door: BuildingEntrance, boards: K1Boards) => PlanInteriorBuild; lightColor: readonly [number, number, number]; glass?: InteriorPlan["glass"] }
 
 /** Buildings with a fitted interior, keyed by building id. Every other door only says one is coming. */
 const INTERIORS: Record<string, InteriorSource> = {
+  [CONFIG.aldean.buildingId]: { name: "aldeanInterior", elevation: CONFIG.aldean.elevation, build: steady(buildAldean), lightColor: CONFIG.aldean.lightColor },
   [I.buildingId]: { name: "ebiInterior", elevation: I.elevation, build: () => buildEbiInterior(), lightColor: [1.0, 0.92, 0.78] },
   [CONFIG.alumniInterior.buildingId]: {
     name: "alumniInterior", elevation: CONFIG.alumniInterior.elevation, build: () => buildAlumniInterior(), lightColor: CONFIG.alumniInterior.pointLightColor,
@@ -64,6 +79,17 @@ INTERIORS[CONFIG.kirklandInterior.buildingId] = { name: "kirklandInterior", elev
 for (const id of CONFIG.mayfieldInterior.blocks) {
   INTERIORS[id] = { name: "mayfieldInterior", elevation: CONFIG.mayfieldInterior.elevation, build: buildMayfieldInterior, lightColor: CONFIG.mayfieldInterior.lightColor };
 }
+// Casa Rosa is entered from two lots: its own front door, and the candy shop's side door and roof deck.
+for (const [id, entranceNames] of Object.entries(CASA_ROSA_DOORS)) {
+  INTERIORS[id] = { name: "casaRosaInterior", elevation: CONFIG.casaRosa.elevation, build: steady(buildCasaRosaInterior), lightColor: CONFIG.casaRosa.lightColor, entranceNames, shares: Object.keys(CASA_ROSA_DOORS) };
+}
+for (const id of LUCKY_LOTS) INTERIORS[id] = { name: "luckyClubInterior", elevation: CONFIG.luckyClub.elevation, build: steady(buildLuckyClubInterior), lightColor: CONFIG.luckyClub.lightColor, entranceNames: [LUCKY_DOOR], shares: LUCKY_LOTS };
+// Honky Tonk Central is two buildings side by side with a front door each.
+for (const [id, entranceNames] of Object.entries(HONKY_TONK_DOORS)) INTERIORS[id] = { name: "honkyTonkInterior", elevation: CONFIG.honkyTonk.elevation, build: steady(buildHonkyTonkInterior), lightColor: CONFIG.honkyTonk.lightColor, entranceNames, shares: Object.keys(HONKY_TONK_DOORS) };
+INTERIORS[HALL_LOT] = { name: "foodHallInterior", elevation: CONFIG.foodHall.elevation, build: steady(buildFoodHallInterior), lightColor: CONFIG.foodHall.lightColor, entranceNames: [HALL_DOOR] };
+INTERIORS[ROBERTS_LOT] = { name: "robertsInterior", elevation: CONFIG.barInteriors.roberts, build: steady(buildRobertsInterior), lightColor: CONFIG.barInteriors.lightColor, entranceNames: ROBERTS_DOORS };
+INTERIORS[TOOTSIES_LOT] = { name: "tootsiesInterior", elevation: CONFIG.barInteriors.tootsies, build: steady(buildTootsiesInterior), lightColor: CONFIG.barInteriors.lightColor, entranceNames: TOOTSIES_DOORS };
+INTERIORS[GARAGE_LOT] = { name: "garageInterior", elevation: CONFIG.garage.elevation, build: steady(buildGarageInterior), lightColor: CONFIG.garage.lightColor, entranceNames: Object.values(GARAGE_DOORS) };
 // No campus door leads here: a ride does (travelTo).
 INTERIORS[CONFIG.kartRace.buildingId] = {
   networkRoom: "k1-speed", name: "k1Hall", elevation: K1_HALL.y, build: (_door, boards) => buildK1Hall(boards), lightColor: CONFIG.kartRace.lightColor,
@@ -74,6 +100,9 @@ const planSource = (plan: InteriorPlan): InteriorSource => ({
   entranceNames: plan.entranceNames,
 });
 for (const plan of INTERIOR_PLANS) INTERIORS[plan.buildingId] = planSource(plan);
+// Snapshot the playable buildings before any temporary editor previews register plans.
+export const interiorBuildingIds: ReadonlySet<string> = new Set(Object.keys(INTERIORS).filter(id => id !== CONFIG.kartRace.buildingId));
+
 const allowsEntrance = (source: InteriorSource | undefined, door: BuildingEntrance): boolean =>
   !!source && (!source.entranceNames || source.entranceNames.includes(door.name ?? ""));
 type Position = Pick<BuildingEntrance, "x" | "y" | "z">;
@@ -156,6 +185,7 @@ export class BuildingAccess implements System {
   private gallery?: ReturnType<typeof courtDoors>;
   private loaded = new Map<string, BuildingEntrance[]>();
   private entrances: BuildingEntrance[] = [];
+  rooftopSeats: readonly FurnitureSeat[] = NO_SEATS;
   private room: Lobby | undefined;
   private prompt = "";
   private readonly through: DoorTransition;
@@ -235,6 +265,12 @@ export class BuildingAccess implements System {
   /** The building id the player is currently inside, or null outdoors. */
   get currentBuilding(): string | null { return this.room?.outside.building ?? null; }
 
+  /** Lucky has its own live show. Only the other honky-tonks use the street band's indoor mix. */
+  get broadwayBar(): boolean {
+    const id = this.currentBuilding;
+    return !!id && (id === CONFIG.aldean.buildingId || id in CASA_ROSA_DOORS || id in HONKY_TONK_DOORS || id === ROBERTS_LOT || id === TOOTSIES_LOT);
+  }
+
   /** Whether the room's cafe hatch is open, or null when the room has none. */
   get hatchOpen(): boolean | null { return this.room?.shutter?.open ?? null; }
 
@@ -256,6 +292,8 @@ export class BuildingAccess implements System {
     if (entrances.length) this.loaded.set(key, entrances);
     else this.loaded.delete(key);
     this.entrances = [...this.loaded.values()].flat();
+    const deck = this.entrances.find(d => d.name === ALDEAN_STAIRS);
+    this.rooftopSeats = deck ? aldeanSeats(deck) : NO_SEATS;
     const [x,z]=gridPoint(KISSAM_GRID,ELLISTON_ENTRY.u,ELLISTON_ENTRY.w);
     const entry=this.entrances.find(e=>e.building===CONFIG.residence.warren&&Math.abs(e.x-x)<0.01&&Math.abs(e.z-z)<0.01);
     if(entry)this.gallery??=courtDoors(this.scene,entry.y);
@@ -295,6 +333,12 @@ export class BuildingAccess implements System {
     if (this.room?.doors.length && this.elevator(this.room, pose, dt)) return;
     if (this.room && this.roomDoors(this.room, pose, dt)) return;
     const walking = this.walker.enabled && !this.walker.riding && !this.walker.sitting && !this.walker.flying && !this.walker.squirrel;
+    if (walking && this.room && this.currentBuilding === CONFIG.aldean.buildingId && atAldeanLanding(pose)) {
+      const exit = this.room.exits[1]!;
+      this.setPrompt("");
+      this.through.start(() => this.leave(exit));
+      return;
+    }
     const gate = this.plantGates?.update(pose, dt, walking && !this.room && this.walker.motion.grounded, () => this.input.pressed(E.interaction.key));
     if (gate) {
       this.setPrompt(gate);
@@ -311,7 +355,8 @@ export class BuildingAccess implements System {
       this.setPrompt("Interior coming soon", true);
       return;
     }
-    const pressed = target ? this.input.pressed(E.interaction.key) : false; // with no door in reach the E tap is left for rides
+    const through = target?.walkIn && walkingDoor([target], pose, E.interaction.walkInReach);
+    const pressed = through ? true : target ? this.input.pressed(E.interaction.key) : false; // with no door in reach the E tap is left for rides
     if (target && pressed) {
       const { x, y, z } = pose;
       this.through.start(() => {
@@ -324,7 +369,7 @@ export class BuildingAccess implements System {
       this.setPrompt("");
       return;
     }
-    this.setPrompt(target ? (this.room ? (target.name ?? "Exit building") : target.travel?.prompt ?? `Enter ${target.name ?? "building"}`) : "");
+    this.setPrompt(target && !target.walkIn ? (this.room ? (target.name ?? "Exit building") : target.travel?.prompt ?? `Enter ${target.name ?? "building"}`) : "");
   }
 
   /** Only the floor the player is on keeps its lamps: the material can light ten at once. */
@@ -520,7 +565,8 @@ export class BuildingAccess implements System {
         const finish=this.material.clone(source.name+"Finish");
         finish.diffuseTexture=texture;
         doorMaterial=finish;
-        for(const group of partMeshes)for(const m of group)if(m.name.endsWith("Solid"))m.material=finish;
+        const lit=built.decals.surfaceFinish==="all"?/(Solid|Detail)$/:/Solid$/;
+        for(const group of partMeshes)for(const m of group)if(lit.test(m.name))m.material=finish;
         labels.onDisposeObservable.addOnce(()=>finish.dispose());
       }
       labels.onDisposeObservable.addOnce(() => print.dispose(false, true));
@@ -584,7 +630,7 @@ export class BuildingAccess implements System {
       y: y + ((part as Partial<InteriorStorey>).y ?? (floor && !isolate ? CONFIG.alumniInterior.levels[part.id as keyof typeof CONFIG.alumniInterior.levels] : 0)),
       lights: part.lights.map((l, idx) => {
         const pl = new PointLight(`${source.name}${part.id}Light_${idx}`, new Vector3(l.x, l.y, l.z), this.scene);
-        pl.diffuse = new Color3(...source.lightColor);
+        pl.diffuse = new Color3(...(l.color ?? source.lightColor));
         pl.specular = new Color3(0.25, 0.2, 0.15);
         pl.intensity = l.intensity;
         pl.range = l.range;
@@ -623,7 +669,7 @@ export class BuildingAccess implements System {
       shutter = { target, lift, seconds, panel, open, progress: Number(open) };
     }
     const arrival = built.spawn(door);
-    const outsideDoors = this.entrances.filter((e) => e.building === door.building && allowsEntrance(source, e));
+    const outsideDoors = this.entrances.filter((e) => (e.building === door.building || !!source.shares?.includes(e.building)) && allowsEntrance(INTERIORS[e.building], e));
     const seats = parts.flatMap((part) => (part.seats ?? []).map((seat) => ({ ...seat, y: seat.y + y })));
     this.room = { hinged, shutter, seats, meshes, lights, doors, trackGuard, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
     this.walker.setIndoors(true);
@@ -672,7 +718,7 @@ export class BuildingAccess implements System {
     const room = this.room;
     const matched = via && room.outsideFor?.(via, room.outsideDoors ?? []);
     const out = matched ?? room.outside;
-    const step = E.interaction.arriveStep;
+    const step = matched?.walkIn ? E.interaction.walkInStep : E.interaction.arriveStep;
     const { x, y, z } = matched ? { x: matched.x + matched.nx * step, y: matched.y, z: matched.z + matched.nz * step } : room.returnTo;
     this.room = undefined;
     this.closeLift();

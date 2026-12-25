@@ -8,10 +8,20 @@ const label = (c: string): string => c.replace("Key", "");
 const text = (c: Partial<HintCtx>): string => hintsFor({ ...base, ...c }, label).map(([k, t]) => `${k} ${t}`).join("\n");
 
 describe("key hints", () => {
-  it("offers a sip only with a cafe drink in hand", () => {
-    expect(text({ coffee: true })).toContain("Q Drink your coffee");
-    expect(text({ coffee: true, indoors: true })).toContain("Q Drink your coffee");
-    expect(text({ indoors: true })).not.toContain("coffee");
+  it("keeps walking controls out of Broadway seats and restores them on foot", () => {
+    for (const broadwaySeat of ["tour", "bull", "chair"] as const) {
+      expect(text({ broadwaySeat, swingMode: true, lawn: "off" })).not.toMatch(/Run|Slide|swing|lawn games|Doors/);
+      const buttons = touchLayout({ ...base, broadwaySeat, aiming: false });
+      expect(buttons.use?.code).toBe("KeyE");
+      expect(buttons.act).toBeNull();
+      expect(buttons.jump).toBeNull();
+    }
+    expect(text({})).toContain("Run");
+  });
+  it("offers a sip or a bite only with something from the cafe in hand", () => {
+    expect(text({ inHand: "drink" })).toContain("Mouse0 Sip your drink");
+    expect(text({ inHand: "food", indoors: true })).toContain("Mouse0 Take a bite");
+    expect(text({ indoors: true })).not.toMatch(/Sip|bite/);
   });
   it("changes with the situation", () => {
     const ids = [{}, { indoors: true }, { ride: 1 as const }, { ride: 3 as const }, { heli: "pilot" as const }, { heli: "rider" as const }, { drone: true }, { squirrel: true }, { swingMode: true }]
@@ -42,8 +52,8 @@ describe("key hints", () => {
   });
   it("says how to start, clear and play the lawn games", () => {
     expect(text({})).not.toContain("lawn games");
-    expect(text({ lawn: "off" })).toContain("J Start lawn games");
-    expect(text({ lawn: "on" })).toContain("J Clear the lawn games");
+    expect(text({ lawn: "off" })).toContain("Digit0 Start lawn games");
+    expect(text({ lawn: "on" })).toContain("Digit0 Clear the lawn games");
     expect(text({ lawn: "playing" })).toContain("L Leave the match");
     expect(text({ lawn: "off", ride: 3 })).not.toContain("lawn games");
   });

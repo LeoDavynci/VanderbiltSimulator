@@ -1,3 +1,5 @@
+import { downtown } from "../../shared/broadway/frame";
+import { broadwayLook } from "../player/broadwayLook";
 // Students sitting in the chairs and on the benches of the building the player walks into, so a room is not empty. Each seat has a fixed chance of someone in it,
 // and only the ones near the player are drawn. Local only: nothing here is networked.
 import type { Scene } from "@babylonjs/core";
@@ -56,7 +58,8 @@ export class RoomPeople implements System {
     for (const [key, s] of this.sitters) if (!want.has(key)) { s.avatar.dispose(); this.sitters.delete(key); }
     for (const [key, seat] of want) {
       if (this.sitters.has(key)) continue;
-      const seed = Math.floor(hash01(key) * 4294967295), rng = mulberry32(seed), avatar = new Avatar(this.scene, { ...randomLook(rng), ...faceVariety(seed) });
+      const seed = Math.floor(hash01(key) * 4294967295), rng = mulberry32(seed), look = { ...randomLook(rng), ...faceVariety(seed) };
+      const avatar = new Avatar(this.scene, downtown(seat.x) ? broadwayLook(look, seed) : look);
       avatar.place(seat.x, seat.y, seat.z, seat.yaw);
       avatar.setVisible(true);
       this.sitters.set(key, { avatar, seat, offset: rng() * 20 });

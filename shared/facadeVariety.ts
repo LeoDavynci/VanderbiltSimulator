@@ -1,12 +1,16 @@
 // Rule-based looks for buildings outside Vanderbilt with no hand fit, so they do not all repeat one window.
 // Picked from the OSM id, so a building looks the same on every load. Pure, no I/O.
-import type { BuildingSpec } from "./buildingSpecs";
+import type { BuildingSpec, RoofTone } from "./buildingSpecs";
 import { SEEN_WALLS } from "./seenWalls";
 import { VANDERBILT_IDS } from "./vanderbiltIds";
 
 const HOUSE = ["var_house_white", "var_house_blue", "var_house_brick", "var_house_sage"];
 const SHOP = ["var_shop_cream", "var_shop_charcoal", "var_mid_red"];
 const BLOCK = ["var_mid_buff", "var_mid_red", "var_office_grey"];
+// Roofs as seen from above round campus: about as many gray as brown and dark ones, a few tan. Undefined keeps the plain gravel of a flat roof.
+const PITCHED: readonly RoofTone[] = ["shingleGray", "shingleBrown", "shingleCharcoal", "shingleGray", "shingleTan", "slate", "shingleBrown"];
+const FLAT: readonly (RoofTone | undefined)[] = ["membrane", "membrane", undefined, "tarRoof", "gravel"];
+export const roofFor = (id: string, pitched: boolean): RoofTone | undefined => { const h = hashId(id) >>> 4; return pitched ? PITCHED[h % PITCHED.length] : FLAT[h % FLAT.length]; };
 const BAYS = [3, 3.6, 4.4]; // window spacing in meters, costs no extra draw calls
 export const HOUSE_MAX_AREA = 350; // m2
 

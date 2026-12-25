@@ -61,6 +61,7 @@ export class KartRace implements System {
   private raceAt = 0;
   private drive: Drive | null = null;
   private gone = false; // out of this race: no getting back in
+  private paid = false; // Commodore Cash for finishing this race
   private dist = new Map<number, number>();
   private where = new Map<number, Where>(); // where each kart is drawn, hall-local
   private order: KartRacer[] = [];
@@ -121,6 +122,7 @@ export class KartRace implements System {
     if (state !== this.seenState) this.took(state, now);
     if (!state) { this.hud!.show(null); return; }
     const me = state.racers.find((r) => r.id === this.id);
+    if (me?.done && !me.out && !this.paid) { this.paid = true; this.events.emit("earn", { kind: "kart" }); }
     if (!this.drive && me && !me.out && !me.done && !this.gone && (state.phase === "grid" || state.phase === "lights")) this.mount(me, now);
     if (this.drive) this.driveOn(dt, now, state, me);
     if (!this.relay) { const p = this.walker.pose; this.local!.seen(ALONE, p.x, p.z); }
@@ -172,6 +174,7 @@ export class KartRace implements System {
       return true;
     });
     this.hostBarks.onShown = (text, head, npc) => this.events.emit("speech", { text, ...head, seed: H.seed + npc });
+    this.events.emit("sportGuide", { id: "kart" });
   }
 
   private updateHost(dt: number): void {
@@ -256,7 +259,7 @@ export class KartRace implements System {
     this.stateAt = now;
     if (!phase || phase === was) return;
     this.parked.forEach((kart, i) => kart.root.setEnabled(!racingPhase(phase) || !state!.racers.some((r) => r.slot === i)));
-    if (phase === "grid") { this.dist.clear(); this.seenRaceBest = null; }
+    if (phase === "grid") { this.paid = false; this.dist.clear();this.seenRaceBest = null; }
     if (phase === "lights") this.lightsAt = now;
     if (phase === "race") { this.raceAt = now; if (this.drive) this.drive.lapAt = now; }
     if (!racingPhase(phase)) this.gone = false;

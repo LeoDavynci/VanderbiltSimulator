@@ -1,5 +1,6 @@
 // Daily race: the day's speed runs and their fastest times. Pure rules, no engine imports, used by the relay and the game.
 
+import { downtown } from "../../shared/broadway/frame";
 import { centroid } from "../../shared/centroid";
 import { RACE_STARTS } from "./raceStarts";
 
@@ -79,7 +80,7 @@ export interface RaceGround extends RaceSpot { radius: number } // radius: how f
 /** The named buildings a race can use, as the game and the relay both see them. */
 export function raceSpots(buildings: readonly { id?: string; name?: string; footprint: readonly (readonly [number, number])[] }[]): (RaceGround & { name: string; footprint: [number, number][] })[] {
   return buildings.flatMap((b) => {
-    if (!b.id || !b.name) return [];
+    if (!b.id || !b.name || downtown(b.footprint[0]![0])) return []; // nobody runs from campus to Lower Broadway: you ride there
     const footprint = b.footprint as [number, number][], { x, z } = centroid(footprint);
     return [{ id: b.id, name: b.name, footprint, x, z, start: RACE_STARTS.has(b.name), radius: Math.max(...footprint.map(([px, pz]) => Math.hypot(px - x, pz - z))) }];
   });

@@ -92,7 +92,7 @@ export class SoloModes implements System {
   private finishSpeed(t: number): void {
     const best = this.save.bestRunSec;
     const isBest = best === undefined || t < best;
-    if (isBest) { this.save.bestRunSec = t; writeSave(this.save); }
+    if (isBest) { this.save.bestRunSec = t; writeSave(this.save); this.events.emit("earn", { kind: "best" }); }
     this.events.emit("toast", { title: isBest ? "New best!" : "Speedrun done", body: formatTime(t) });
     this.stop();
   }
