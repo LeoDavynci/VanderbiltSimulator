@@ -95,7 +95,7 @@ export const broadwaySurface = (tone: string): SurfaceName => /^(red|orange|brow
 export const campusLookup = (): ReturnType<typeof surfaceLookup> => surfaceLookup([CONFIG.paths.colors, CONFIG.pathStyle, CONFIG.ground, CONFIG.massing, CONFIG.facade], surfaceNamed, CONFIG.broadway.tones, broadwaySurface);
 /** Names the vertex colors of every fitted interior. */
 export const indoorLookup = (): ReturnType<typeof surfaceLookup> =>
-  surfaceLookup([...Object.entries(CONFIG).filter(([k]) => k.endsWith("Interior")).map(([, v]) => v), CONFIG.residence, CONFIG.arena], indoorSurface);
+  surfaceLookup([...Object.entries(CONFIG).filter(([k]) => k.endsWith("Interior")).map(([, v]) => v), CONFIG.residence, CONFIG.arena], indoorSurface, CONFIG.casaRosa.floors);
 
 /** One layer number per vertex, from its color. */
 export function tagVertices(colors: ArrayLike<number>, at: (r: number, g: number, b: number) => number): Float32Array {

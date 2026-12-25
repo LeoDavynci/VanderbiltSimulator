@@ -48,7 +48,10 @@ describe.each(LOTS.map((l) => ({ name: `${l.name} (${l.id})`, l })))("$name", ({
   const doors = site(l.id).doors;
   it("has a door that opens onto the ground in front of it", () => {
     expect(doors.length).toBe(l.doors.length + (l.flank?.doors?.length ?? 0) + (l.extra?.doors?.length ?? 0));
+    const deck = l.ops.find((o): o is Extract<Op, { k: "deck" }> => o.k === "deck");
     for (const d of doors) {
+      const up = (l.extra?.doors ?? []).find((q) => q.name === d.name && (q.y ?? 0) > 4); // a door onto a roof deck
+      if (up) { expect(Math.abs(up.y! - deck!.y), `${d.name} above the deck`).toBeLessThan(0.3); continue; }
       const out: P = [d.x + d.nx * 0.9, d.z + d.nz * 0.9], step = d.y - groundAt(...out);
       expect(step, `${d.name} above the sidewalk`).toBeLessThan(0.45);
       expect(step, `${d.name} under the sidewalk`).toBeGreaterThan(-0.25);

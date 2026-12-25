@@ -3631,6 +3631,24 @@ export const CONFIG = {
       exit: [0.25, 0.95, 0.45] as const,
     },
   },
+  // Casa Rosa, the pink cantina on Lower Broadway (src/world/casaRosaInterior.ts). Layout in shared/casaRosaPlan.ts, sources in docs/casa-rosa.md.
+  casaRosa: {
+    elevation: 900, atlasSize: 4096, spawnStep: 1.1, lightColor: [1, 0.84, 0.74] as const,
+    dado: 1.02, rail: 1.05, arch: 0.8, // tile wainscot, stair and balcony rails, height of the curve over an arch
+    repeat: { brick: 3.2, wood: 3.2, roses: 2.6, talavera: 1.2, harlequin: 1.6, damask: 1.4, tin: 1.8 }, // meters one picture covers
+    // Tints of the printed floors. Each is its own color, which also tells the footsteps what they land on.
+    floors: { woodFloor: [1, 0.96, 0.94] as const, tileFloor: [0.94, 0.95, 0.97] as const, harlequinTile: [0.96, 0.92, 0.95] as const, velvetCarpet: [0.6, 0.62, 0.86] as const },
+    ceilings: { 1: [0.16, 0.09, 0.14] as const, 2: [0.86, 0.6, 0.68] as const },
+    ticker: { size: [2048, 96] as const, scroll: 0.03 }, ball: { radius: 0.46, scroll: 0.035, size: [512, 256] as const }, danceFloor: { px: 256, cells: 8, fps: 2.5 },
+    tones: {
+      hot: [0.95, 0.2, 0.5] as const, rose: [0.93, 0.48, 0.62] as const, blush: [0.97, 0.76, 0.8] as const, plum: [0.2, 0.09, 0.17] as const, cream: [0.98, 0.93, 0.85] as const, gold: [0.86, 0.64, 0.3] as const, teal: [0.13, 0.56, 0.56] as const,
+      navy: [0.06, 0.1, 0.26] as const, velvet: [0.2, 0.36, 0.8] as const, violet: [0.62, 0.3, 1] as const, ink: [0.07, 0.05, 0.08] as const, iron: [0.17, 0.13, 0.16] as const, trim: [0.96, 0.86, 0.84] as const, tileShade: [0.98, 0.98, 1] as const, oldBrick: [0.84, 0.76, 0.78] as const,
+      tread: [0.5, 0.29, 0.21] as const, treadLight: [0.55, 0.33, 0.24] as const, wood: [0.55, 0.34, 0.22] as const, marble: [0.95, 0.9, 0.9] as const, frost: [0.8, 0.86, 0.9] as const, crystal: [0.97, 0.9, 0.97] as const, mirror: [0.72, 0.8, 0.86] as const, steel: [0.6, 0.62, 0.65] as const, porcelain: [0.97, 0.96, 0.95] as const,
+      cactus: [0.27, 0.56, 0.36] as const, cactusDeep: [0.19, 0.44, 0.29] as const, agave: [0.42, 0.62, 0.55] as const, leafDeep: [0.1, 0.25, 0.14] as const, lime: [0.65, 0.85, 0.3] as const, yellowRose: [1, 0.8, 0.24] as const, bird: [0.28, 0.58, 0.95] as const, birdDeep: [0.16, 0.36, 0.7] as const,
+      salsa: [0.75, 0.16, 0.1] as const, chip: [0.93, 0.72, 0.33] as const, money: [0.45, 0.62, 0.42] as const, copper: [0.72, 0.4, 0.26] as const,
+      bulb: [1, 0.86, 0.58] as const, moon: [0.62, 0.8, 1] as const, paper: [0.92, 0.9, 0.92] as const, lamplit: [0.92, 0.88, 0.88] as const, // lights, and things drawn without light
+    },
+  },
   rothschildInterior: {
     buildingId: "relation/14057334#1",
     elevation: 600,
