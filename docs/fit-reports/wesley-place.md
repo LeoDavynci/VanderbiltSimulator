@@ -1,10 +1,10 @@
 # Wesley Place (`way/544597194`) fit report
 
-Score: **88 / 100** (pass bar 90). Rubric-only, judged from `sheet-wesley-place-1..7.png`, `plan.png` and `heights.png`. All items judgeable.
+Score: first **88 / 100**, final **91 / 100** (pass bar 90). Rubric-only, judged from `sheet-wesley-place-1..7.png`, `plan.png` and `heights.png`. All items judgeable.
 
 History:
 - 2026-12-22, older model: 51 / 100.
-- 2026-12-25, current model (this review): 88 / 100.
+- 2026-12-25, current model: first 88, final 91 / 100 after fixes.
 
 | Item | Max | Score | Status | Notes |
 |---|---:|---:|---|---|
@@ -39,7 +39,9 @@ History:
 7. North storefronts (w 336 to 385, u -207): add light framed mullions every 1.2 m and pale lower panels.
 8. West awning (w 333.5, u -207 to -244): remove the overlapping pieces that make light triangular patches.
 
-## Fixes applied (2026-12-25, not scored again yet)
+## Fixes applied (2026-12-25, scored in the second look)
+
+Final item scores: plan 19, heights 14, roofs 9, facade 12.8, site parts 23.5, colors 8.2, defects 4.5. The tables above are the first look.
 
 - 1: garage columns, slab edges and the drive-in frame are light concrete, the openings and stair slits are dark grey instead of black.
 - 2, in part: the walk reaches the curb north of the cabinet (u -219.6 and up), and low ground cover replaces the shrubs in front of the brick.
@@ -59,3 +61,5 @@ History:
 ## Unusable or limited angles
 
 - South face ground level: trees hide it in every `ge-` view. A leaf-off photo from the field facing north would settle it.
+
+Change log: 2026-12-25, refit from 2026 aerial, 2022 lidar, Google Earth and Street View, with one fix round (first 88, final 91).
