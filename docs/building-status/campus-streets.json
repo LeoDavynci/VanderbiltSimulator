@@ -1670,6 +1670,36 @@
       "pushes": [
         "Dec 24: Patterson Street"
       ]
+    },
+    {
+      "name": "Police Building",
+      "buildings": [
+        "way/773568511"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 28th Avenue South, behind West End"
+      ]
+    },
+    {
+      "name": "Blakemore House",
+      "buildings": [
+        "way/780388689"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 28th Avenue South, behind West End"
+      ]
+    },
+    {
+      "name": "28th Avenue chapel",
+      "buildings": [
+        "way/773568513"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 28th Avenue South, behind West End"
+      ]
     }
   ]
 }

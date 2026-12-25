@@ -370,3 +370,11 @@ December 2026. Where a tenant or a front could not be confirmed, the sign is gen
 | Place | Size | Note |
 |---|---|---|
 | TriStar Centennial garage | 141 m wide, 20 m high |  |
+
+## 28th Avenue South, behind West End
+
+| Place | Size | Note |
+|---|---|---|
+| Police Building | 43 m wide, 4 m high |  |
+| Blakemore House | 16 m wide, 7 m high | Most of the lawn side is behind trees in the scan: its windows are guesses |
+| 28th Avenue chapel | 13 m wide, 6 m high | A brick hall with a white columned porch in the scan and no name on the map. The little steeple is ours |
