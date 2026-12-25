@@ -8,7 +8,7 @@ import type { Strip } from "./index";
 // and Google Earth of October 2025. Frames: u runs north, w is east of the middle of the street.
 type P2 = readonly [number, number];
 const curb = (): number => 3.4;
-const EIGHTEENTH: StreetFrame = { grid: 8.2, x: 753, z: 259, curb, paved: false }, NINETEENTH: StreetFrame = { grid: 8.2, x: 612, z: 60, curb, paved: false }, SEVENTEENTH: StreetFrame = { grid: 8.5, x: 812, z: -146, curb, paved: false };
+const EIGHTEENTH: StreetFrame = { grid: 8.2, x: 753, z: 259, curb, paved: false }, GRAND: StreetFrame = { grid: 97.4, x: 692, z: -131, curb, paved: false }, NINETEENTH: StreetFrame = { grid: 8.2, x: 612, z: 60, curb, paved: false }, SEVENTEENTH: StreetFrame = { grid: 8.5, x: 812, z: -146, curb, paved: false };
 const NUMBER = "Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours.";
 
 const houses: readonly House[] = [
@@ -41,6 +41,26 @@ const on19: readonly House[] = [
   { id: "way/830613553", name: "918 19th Avenue South", plate: "918", side: "S", u: [-154.2, -141.6], w: [15.4, 30.2], eave: 6.4, rise: 3.0, roof: "hip", wall: "white", tone: "brown", door: 0.3, more: [...[1.9, 3.9].map((x): Op => ({ k: "arch", x, y: 1.6, w: 1.6, band: 0.22, out: 0.12, tone: "trimWhite" })), unit(6.3, 0, -2.6, 12.4, 1.0, 0.3, "white"), unit(6.3, 0, -1.4, 5, 0.2, 2.2, "concrete"), ...[1.4, 3.4, 9.2, 11.2].map((x) => unit(x, 0.2, -2.0, 1.4, 1.1, 0.8, "green")), unit(3.4, 3.1, -0.7, 5.6, 0.16, 1.4, "concrete"), unit(3.4, 3.26, -1.35, 5.6, 0.9, 0.08, "ink")] },
   { id: "way/830613559", name: "920 19th Avenue South", plate: "920", side: "S", u: [-168, -157], w: [15.2, 36.8], eave: 4.8, rise: 4.0, roof: "front", wall: "slate", tone: "dark", porch: "dark", dormers: 0, note: NUMBER },
 ];
+const on17: readonly House[] = [
+  { id: "way/1073611403", name: "1007 17th Avenue South", plate: "1007", side: "N", u: [-122.2, -112.2], w: [12.2, 41.2], eave: 5.8, rise: 2.6, roof: "front", wall: "slate", tone: "brown", note: NUMBER },
+  { id: "way/1073611404", name: "1009 17th Avenue South", plate: "1009", side: "N", u: [-138.9, -126.2], w: [18.5, 35.5], eave: 5.8, rise: 3.2, roof: "hip", wall: "white", tone: "steel", porch: "steel", note: NUMBER },
+  { id: "way/1073611405", name: "1011 17th Avenue South", plate: "1011", side: "N", u: [-154.1, -141.7], w: [18.5, 35.7], eave: 5.8, rise: 3.2, roof: "hip", wall: "gray", tone: "slate", porch: "slate", chimney: 0.3, note: NUMBER },
+  { id: "way/1073611406", name: "1013 17th Avenue South", plate: "1013", side: "N", u: [-168.3, -159], w: [19.9, 43.6], eave: 5.2, rise: 2.4, roof: "front", wall: "white", tone: "brown", note: NUMBER },
+  { id: "way/1073611407", name: "1015 17th Avenue South", plate: "1015", side: "N", u: [-183.6, -173.9], w: [11.6, 41.2], eave: 5.8, rise: 2.8, roof: "front", wall: "slate", tone: "brown", note: NUMBER },
+  { id: "way/1073611408", name: "1017 17th Avenue South", plate: "1017", side: "N", u: [-199.5, -187.2], w: [17.7, 33.8], eave: 6.0, rise: 3.4, roof: "hip", wall: "slate", tone: "slate", porch: "slate", dormers: 1, note: NUMBER },
+  { id: "way/1073611409", name: "1019 17th Avenue South", plate: "1019", side: "N", u: [-213.8, -203.7], w: [18.1, 35], eave: 5.0, rise: 3.8, roof: "side", wall: "brown", tone: "slate", porch: "slate", dormers: 1, chimney: 0.14, note: NUMBER },
+  { id: "way/1073611410", name: "1021 17th Avenue South", plate: "1021", side: "N", u: [-227.1, -219], w: [18.5, 35.5], eave: 3.6, rise: 3.4, roof: "front", wall: "cream", tone: "slate", porch: "slate", note: NUMBER },
+];
+const onGrand: readonly House[] = [
+  { id: "way/617433254", name: "1706 Grand Avenue", plate: ["1706"], side: "N", u: [47.0, 60.4], w: [13.9, 30.9], eave: 6.4, rise: 3.8, roof: "hip", wall: "white", tone: "gray", porch: "gray" },
+  { id: "way/837308943", name: "1802 Grand Avenue", plate: ["1802"], side: "S", u: [-65.6, -54.7], w: [14.7, 31.3], eave: 4.6, rise: 4.0, roof: "side", wall: "red", tone: "copperRed", porch: "copperRed", dormers: 1, note: `Mostly under trees. ${NUMBER}` },
+];
+// 1708 Grand: a small office of orange brick, tall slots of glass upstairs and a white roof.
+function slotOffice(): Lot {
+  const u: P2 = [30.0, 44.8], front = -11.7, W = u[1] - u[0], D = 21.7, H = 6.4, k = shell("N", u, front), f = k.front(), b = k.back(D), l = k.left(), r = k.right(W), n = Math.round(W / 1.7);
+  grid(f, parts(1, W - 1, n), [3.7], 0.8, 2.0, { ...dark, cols: 1 }); grid(f, parts(1, W - 1, n).filter((x) => Math.abs(x - W / 2) > 2), [0.9], 0.8, 1.4, { ...dark, cols: 1 }); for (const w of [l, r]) grid(w, parts(1, D - 1, 5), [0.9, 3.9], 0.9, 1.5, { ...dark, cols: 1 }); grid(b, parts(1, W - 1, 6), [0.9, 3.9], 1.4, 1.4);
+  return { id: "way/617433641", name: "1708 Grand Avenue", side: "N", u, front, depth: D, height: H, wall: "orange", cover: 0, windows: [], doors: [{ x: +(W / 2).toFixed(2), w: 1.8, h: 2.3, name: "1708 Grand Avenue" }], ops: [...k.ops, box(W / 2, 3.1, W + 0.1, 0.3, 0.14, "brown"), box(W / 2, H - 0.3, W + 0.1, 0.4, 0.16, "orange"), box(W / 2, 2.5, 4, 0.2, 1.3, "ink"), unit(W * 0.3, H, 6, 2, 1, 2), unit(W * 0.7, H, 10, 2, 1, 2)], signs: [{ x: W / 2, y: 2.75, w: 3.6, h: 0.5, lines: ["MARVELOUS NOISES"], bg: "#5a2a72", ink: "#ffe9a8", out: 0.2, neon: 0.6 }], ...walls(k), note: "A maker of music lessons is marked here on Google Earth; the sign is made up." };
+}
 // 1010 and 1012: rows of three tall narrow houses, dark boards with a tall slot of glass each, white roofs stepping back from the street.
 function trio(id: string, name: string, u: P2, front: number, D: number): Lot {
   const W = u[1] - u[0], n = 3, w = W / n, H = 12.8, k = shell("S", u, front), f = k.front(), b = k.back(D), l = k.left(), r = k.right(W), F = [0.6, 3.7, 6.8, 9.9];
@@ -89,6 +109,7 @@ function grandOffice(): Lot {
   for (const p of parts(2, 38, 4)) { f.win(p, 5.8, 7.2, 3.2, { ...dark, cols: 5 }); f.win(p, 0.5, 6.4, 3.8, { ...dark, cols: 3, bar: 0.72 }); f.op(p + 4.5, 0, 1.2, P, 0.4, "trimWhite"); } f.op(1.6, 0, 1.6, P, 0.4, "trimWhite"); for (const y of [4.6, 9.4]) f.op(20.5, y, 39, 0.8, 0.42, "trimWhite");
   f.win(52, 5.4, 24, 4.0, { ...dark, cols: 14 }); f.op(52, 9.6, 25, 0.5, 0.5, "steel"); f.op(52, 4.6, 25, 0.6, 0.5, "steel"); f.win(46, 0.5, 8, 3.6, { ...dark, cols: 4 }); f.op(57.5, 0, 8, 4.0, 0.04, "ink"); f.op(68.6, 0, 6.4, 15.4, 0.9, "slate"); f.win(77.5, 0.5, 9, 3.8, { ...dark, cols: 5 }); f.win(77.5, 5.4, 9, 4.0, { ...dark, cols: 5 });
   for (const w of [l, r]) { grid(w, [3.8], [0.6, 5.6], 5.4, 3.4, { ...dark, cols: 4 }); grid(w, parts(9, 33, 4), [0.6, 5.6], 5.0, 3.4, { ...dark, cols: 4 }); } for (const p of parts(2, 81, 13)) b.op(p, 0.9, 5, 2.2, 0.04, "ink"); for (const p of parts(2, 81, 13)) b.op(p, 4.6, 5, 2.2, 0.04, "ink");
+  for (const y of [1.2, 4.4, 7.6]) { l.op(20.4, y, 24, 2.2, 0.05, "ink"); l.op(20.4, y + 1.0, 24, 0.7, 0.09, "concrete"); } l.op(20.4, P, 27, T - P, 0.12, "slate"); for (let i = 0; i < 6; i++) for (const p of parts(8.6, 32.4, 5)) l.op(p, P + 1.0 + i * 3.4, i % 2 ? 3.4 : 3.0, 2.0, 0.2, "ink");
   return { id: "way/1153297098", name: "17th & Grand", side: "N", u, front, depth: D, height: P, wall: "concrete", cover: 2, blocks: [{ x: [0, 72], back: [D, B], top: T, wall: "tower" }, { x: [72, W], back: [D, B], top: P, wall: "concrete" }], outline: ring("N", u, front, [[0, 0], [W, 0], [W, B], [0, B]]), windows: [], doors: [{ x: 68.6, w: 2.2, h: 2.7, name: "17th & Grand" }].map((d) => ({ ...d, x: 64 })),
     ops: [...k.ops, unit(22, P, 3.6, 40, 0.3, 5.6, "concrete"), unit(54, P, 3.6, 22, 0.35, 5.8, "turf"), ...parts(4, 38, 7).flatMap((x, i) => [unit(x, P + 0.3, 2.6, 1.6, 0.6, 1.0, i % 2 ? "green" : "deckWood")]), ...[14, 30].map((x): Op => ({ k: "umbrella", x, y: P + 0.3, back: 4, r: 1.4, tone: "trimWhite" })), unit(30, T, 20, 34, 3, 12, "steel"), unit(68.6, P, 4, 6.4, 5.2, 7.4, "slate")],
     signs: [letters(68.6, 13.4, 5.6, 0.9, "17TH & GRAND", "#eef6f4", { out: 1.0, neon: 1 }), { x: 11, y: 4.7, w: 4.6, h: 0.6, lines: ["SALAD, PROBABLY"], bg: "#1d2326", ink: "#e8f2ea", out: 0.5, neon: 0.5 }, { x: 29, y: 4.7, w: 5, h: 0.6, lines: ["COFFEE AND CONTRACTS"], font: "tall", bg: "#20201f", ink: "#ffd98a", out: 0.5, neon: 0.6 }], ...walls(k), note: "Music publishers have the offices. The ground floor shops could not be confirmed, their signs are made up." };
@@ -99,6 +120,7 @@ export const MUSIC_ROW: readonly Strip[] = [
   { id: "MusicRow18", name: "18th Avenue South on Music Row", frame: EIGHTEENTH, lots: [...houses.map(house), ...east], replaces: ["way/1073611401"],
     ground: [...houses.map(walk), g("trio-drive", "road", -504.6, -486.8, 7, 49.4), g("lot-grand", "road", -356.8, -337, 9, 50), g("lot-909", "road", -312, -297, -48, -9), g("lot-913", "road", -358.6, -338, -50, -9), g("lot-church", "road", -494, -474, -52, -9)],
     cars: [{ from: [-352, 14], to: [-352, 46], turn: 0, every: 2.9, skip: [4] }, { from: [-342, 14], to: [-342, 46], turn: 0, every: 2.9, skip: [1, 7] }, { from: [-353, -14], to: [-353, -44], turn: 0, every: 2.9, skip: [2, 5] }, { from: [-490, -16], to: [-490, -46], turn: 0, every: 2.9, skip: [1, 3, 6, 7] }] },
+  { id: "Grand", name: "Grand Avenue on Music Row", frame: GRAND, lots: [slotOffice(), ...onGrand.map(house)], replaces: [], ground: onGrand.map(walk) },
   { id: "MusicRow19", name: "19th Avenue South at Grand", frame: NINETEENTH, lots: on19.map(house), replaces: [], ground: [...on19.map(walk), g("lot-918", "road", -124, -108, 14, 48)] },
-  { id: "MusicRow17", name: "17th Avenue South at Grand", frame: SEVENTEENTH, lots: [grandOffice()], replaces: [], ground: [g("grand-walk", "plaza", -104, -20, -18.6, -6.4)] },
+  { id: "MusicRow17", name: "17th Avenue South at Grand", frame: SEVENTEENTH, lots: [grandOffice(), ...on17.map(house)], replaces: [], ground: [...on17.map(walk), g("grand-walk", "plaza", -104, -20, -18.6, -6.4)] },
 ];
