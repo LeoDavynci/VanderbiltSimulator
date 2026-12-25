@@ -14,10 +14,4 @@ export const WEST_END_NORTH_VIEWS: View[] = [
     .map((v): View => /-w[01]$/.test(v.name) ? { ...v, pos: [v.pos[0], v.pos[1] + 18, v.pos[2]], target: [v.target[0], v.target[1] + 18, v.target[2]] } : v),
   streetView("twenty-fifth-tower", 1, "https://www.google.com/maps/@36.1482696,-86.8090928,157a,90y,40h,118t/data"), // 25th Avenue, salon door and entry
   streetView("twenty-fifth-tower", 2, "https://www.google.com/maps/@36.1487387,-86.8081907,158a,90y,250h,118t/data"), // Reidhurst, CrossFit
-  ...fitViews("twenty-fourth-shops", { grid: 58.1, u: -358.7, w: -358.4, reach: 70, height: 17 }),
-  ...fitViews("elliston-house-662268991", { grid: 58.1, u: -324.2, w: -388.6, reach: 30, height: 10 }),
-  ...fitViews("elliston-houses", { grid: 58.1, u: -322, w: -321.8, reach: 36, height: 10 }),
-  ...fitViews("elliston-townhouses", { grid: 58, u: -130.6, w: -436.4, reach: 46, height: 10 }),
-  ...fitViews("elliston-house-770791896", { grid: 58.8, u: -77.3, w: -412.6, reach: 30, height: 10 }),
-  ...fitViews("elliston-house-770804613", { grid: 58.8, u: -125.6, w: -260.2, reach: 30, height: 5 }),
 ];
