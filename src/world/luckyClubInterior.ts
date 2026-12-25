@@ -8,8 +8,8 @@ import { bottle, channels, margarita, stool } from "./casaRosa/bar";
 import { bead } from "./casaRosa/kit";
 import type { PlanInteriorBuild } from "./planInterior";
 import { shade, type Rgb, type Sculpt } from "./sculptKit";
-import { C, Kit, YAW, pick, picture, range, T, WHITE, type Blocker } from "./luckyClub/kit";
-import { paintRibbon, paintSigns, SHEET } from "./luckyClub/print";
+import { C, luckyKit, YAW, pick, picture, range, T, WHITE, type Blocker, type Kit } from "./luckyClub/kit";
+import { LUCKY_SHEET, paintRibbon } from "./luckyClub/print";
 
 const TAU = Math.PI * 2;
 const spread = (a: number, b: number, n: number): number[] => range(n).map((i) => a + ((i + 0.5) * (b - a)) / n);
@@ -65,8 +65,8 @@ function stairs(kit: Kit): void {
 }
 
 /** A bar with a wall of lit bottles, a counter that glows through its front, and stools. */
-function bar(kit: Kit, q: Bar): void {
-  const hot = q.id === "hall" ? T.cyan : q.id === "room" ? T.amber : T.hot, wood = q.id === "pony" ? T.plum : q.id === "room" ? T.wood : T.black, s = kit.at(q.x, q.b, q.face, q.y), lit = kit.lit(s), L = q.length, half = L / 2, top = 2.75;
+export function bar<K extends string>(kit: Kit<K>, q: Bar, hot: Rgb, wood: Rgb, ceiling: number): void {
+  const s = kit.at(q.x, q.b, q.face, q.y), lit = kit.lit(s), L = q.length, half = L / 2, top = 2.75;
   s.box(0, 0, 0.24, L, 0.94, 0.48, shade(wood, 0.9)); s.box(0, 0.94, 0.26, L + 0.04, 0.05, 0.54, T.gold); lit.face([[-half, 0.99, 0.015], [half, 0.99, 0.015], [half, top - 0.2, 0.015], [-half, top - 0.2, 0.015]], [0, 1, -1], shade(hot, 0.42));
   for (const [k, y] of [1.28, 1.68, 2.08].entries()) { s.box(0, y, 0.16, L, 0.025, 0.28, T.mirror); lit.box(0, y - 0.02, 0.3, L, 0.02, 0.015, hot); const n = Math.floor(L / 0.17); for (const i of range(n)) if ((i + k * 5) % 11) bottle(s, -half + 0.09 + (i * L) / n, y + 0.025, 0.1 + ((i * 7 + k) % 3) * 0.055, i + k * 100 + Math.round(q.b * 9)); }
   for (const i of range(Math.round(L / 2) + 1)) { const x = -half + (i * L) / Math.round(L / 2); s.box(x, 0, 0.26, 0.13, top, 0.42, wood); s.box(x, 0, 0.26, 0.18, 0.18, 0.47, T.gold); } s.box(0, top - 0.2, 0.26, L + 0.12, 0.24, 0.48, wood); s.box(0, top + 0.04, 0.26, L + 0.2, 0.05, 0.54, T.gold);
@@ -76,7 +76,7 @@ function bar(kit: Kit, q: Bar): void {
   kit.bump(s, [-half, half], [0, 0.52], 0, 2.6); kit.bump(s, [-half - 0.05, half + 0.05], [r - 0.05, f + 0.18], 0, 1.11);
   for (const [i, x] of spread(-half + 0.1, half - 0.1, Math.floor(L / 0.85)).entries()) { stool(s, x, f + 0.55, 0.78, i % 2 ? T.leather : T.tan); kit.seat(s, x, f + 0.55, 0.79, Math.PI); if (i % 3 === 0) margarita(s, lit, x + 0.1, 1.11, f - 0.02, i); }
   for (const x of [-L / 4, L / 4]) { s.lathe(x, 1.11, r + 0.12, [[0.07, 0], [0.04, 0.03], [0.04, 0.32], [0.09, 0.34], [0.09, 0.4], [0, 0.42]], 10, T.gold); for (const dx of [-0.09, 0, 0.09]) { s.box(x + dx, 1.38, r + 0.24, 0.022, 0.05, 0.1, T.gold); s.box(x + dx, 1.42, r + 0.28, 0.03, 0.14, 0.03, dx ? T.red : T.cream); } }
-  for (const x of spread(-half, half, Math.round(L / 1.6))) { s.box(x, 2.28, 1.86, 0.012, (q.y ? 3.3 : UNDER) - 2.28, 0.012, T.black); s.lathe(x, 2.0, 1.86, [[0.2, 0], [0.17, 0.12], [0.06, 0.24], [0, 0.26]], 14, T.leather); s.lathe(x, 1.985, 1.86, [[0.205, 0], [0.205, 0.03]], 14, T.gold); bead(lit, x, 1.99, 1.86, 0.055, 0.07, T.bulb); } // lamps cut like hats
+  for (const x of spread(-half, half, Math.round(L / 1.6))) { s.box(x, 2.28, 1.86, 0.012, ceiling - 2.28, 0.012, T.black); s.lathe(x, 2.0, 1.86, [[0.2, 0], [0.17, 0.12], [0.06, 0.24], [0, 0.26]], 14, T.leather); s.lathe(x, 1.985, 1.86, [[0.205, 0], [0.205, 0.03]], 14, T.gold); bead(lit, x, 1.99, 1.86, 0.055, 0.07, T.bulb); } // lamps cut like hats
 }
 
 /** A round-backed booth with a table, all buttoned leather. */
@@ -151,7 +151,7 @@ export function hat(s: Sculpt, size: number, tone: Rgb): void {
   for (const i of range(n)) { const j = (i + 1) % n; s.face([a[i]!, a[j]!, b[j]!, b[i]!], [0, -9, 0], tone); s.face([a[i]!, a[j]!, b[j]!, b[i]!], [0, 9, 0], shade(tone, 0.7)); }
   const crown = (r: number, y: number, dent = 0): V[] => range(n).map((i) => { const t = (i / n) * TAU, x = Math.sin(t), z = Math.cos(t); return [x * r * 0.86 * size, (y - dent * (1 - x * x)) * size, z * r * 1.1 * size]; }); s.loft([crown(0.38, 0.0), crown(0.375, 0.13), crown(0.35, 0.34), crown(0.29, 0.5, 0.05), crown(0.12, 0.5, 0.12)], tone); s.loft([crown(0.392, 0.03), crown(0.387, 0.12)], T.black, true);
 }
-function highTop(kit: Kit, x: number, b: number, y: number): void {
+export function highTop<K extends string>(kit: Kit<K>, x: number, b: number, y: number): void {
   const s = kit.at(x, b, "back", y), lit = kit.lit(s); s.lathe(0, 0, 0, [[0.26, 0], [0.24, 0.03], [0.04, 0.06], [0.04, 1.02], [0.36, 1.05], [0.36, 1.09], [0, 1.095]], 18, T.black); lit.lathe(0, 1.055, 0, [[0.364, 0], [0.364, 0.02]], 18, T.cyan); bottle(s, 0.1, 1.095, 0.05, Math.round(x * 9)); margarita(s, lit, -0.12, 1.095, -0.05, Math.round(b)); kit.block([x - 0.3, x + 0.3], [b - 0.3, b + 0.3], [y, y + 1.09]);
 }
 
@@ -178,7 +178,7 @@ function upstairs(kit: Kit): void {
   for (const b of spread(20.4, DEPTH - 0.6, 12)) { kit.slab(kit.detail, [0.3, 8.4], [b - 0.06, b + 0.06], [VIP_TOP - 0.2, VIP_TOP], T.woodDark); kit.slab(kit.glow, [1, 7.7], [b - 0.02, b + 0.02], [VIP_TOP - 0.22, VIP_TOP - 0.2], T.amber); }
 }
 /** A cartwheel full of bulbs, hung flat. */
-function wheel(kit: Kit, x: number, b: number, y: number, top: number, r: number): void {
+export function wheel<K extends string>(kit: Kit<K>, x: number, b: number, y: number, top: number, r: number): void {
   const s = kit.at(x, b, "back", y), lit = kit.lit(s); s.lathe(0, 0, 0, [[r - 0.07, 0], [r + 0.05, 0], [r + 0.05, 0.12], [r - 0.07, 0.12], [r - 0.07, 0]], 28, T.wood); s.lathe(0, -0.03, 0, [[0, 0], [0.14, 0], [0.14, 0.18], [0, 0.18]], 14, T.woodDark);
   for (const i of range(10)) { const a = (i / 10) * TAU; s.limb([[Math.sin(a) * 0.1, 0.06, Math.cos(a) * 0.1, 0.028], [Math.sin(a) * r, 0.06, Math.cos(a) * r, 0.028]], 6, T.wood); s.lathe(Math.sin(a) * r, 0.12, Math.cos(a) * r, [[0.045, 0], [0.045, 0.03], [0.02, 0.05], [0.02, 0.1]], 8, T.gold); bead(lit, Math.sin(a) * r, 0.29, Math.cos(a) * r, 0.05, 0.08, T.bulb); } for (const i of range(3)) { const a = (i / 3) * TAU; s.limb([[Math.sin(a) * r, 0.1, Math.cos(a) * r, 0.01], [0, Math.min(0.9, top - y), 0, 0.01]], 5, T.black); } s.box(0, Math.min(0.88, top - y - 0.02), 0, 0.02, Math.max(0.02, top - y - 0.88), 0.02, T.black);
 }
@@ -199,7 +199,7 @@ function pony(kit: Kit, x: number, b: number): void {
 
 export interface LuckyClubBuild extends PlanInteriorBuild { blockers: Blocker[] }
 export function buildLuckyClub(): LuckyClubBuild {
-  const kit = new Kit(); shell(kit); stairs(kit); lobby(kit); tunnel(kit); hall(kit); barRoom(kit); upstairs(kit); for (const b of BARS) bar(kit, b);
+  const kit = luckyKit(); shell(kit); stairs(kit); lobby(kit); tunnel(kit); hall(kit); barRoom(kit); upstairs(kit); for (const b of BARS) bar(kit, b, b.id === "hall" ? T.cyan : b.id === "room" ? T.amber : T.hot, b.id === "pony" ? T.plum : b.id === "room" ? T.wood : T.black, b.y ? 3.3 : UNDER);
   // The balcony's edge carries a line of moving words
   const ribbon = emptyMesh(), lip: Span = [UP - 0.36, UP + 0.02], path = [[5.42, 19.68], [5.42, 4.22], [18.1, 4.22]] as const; let along = 0;
   for (const i of [0, 1] as const) { const [x0, b0] = path[i], [x1, b1] = path[i + 1]!, len = Math.hypot(x1 - x0, b1 - b0), n: V = (([a, c], [d, e]) => [a - d, 0, c - e] as V)(toWorld(i ? 0 : 1, i ? 1 : 0), toWorld(0, 0)), P = (x: number, b: number, y: number): V => { const [wx, wz] = toWorld(x, b); return [wx, y, wz]; }, u: Span = [along / C.ribbon.meters, (along + len) / C.ribbon.meters]; along += len; picture(ribbon, [P(x0, b0, lip[0]), P(x1, b1, lip[0]), P(x1, b1, lip[1]), P(x0, b0, lip[1])], n, [-u[0], -u[1]]); }
@@ -208,7 +208,7 @@ export function buildLuckyClub(): LuckyClubBuild {
   const inside = (lot: string): BuildingEntrance => exits.find((e) => e.building === lot) ?? exits[0]!;
   return {
     solid: kit.solid, detail: kit.detail, glass: kit.glass, glow: kit.glow, clear: kit.clear, walk: kit.walk, lights: kit.lights, seats: kit.seats, exits, blockers: kit.blockers,
-    decals: { mesh: kit.signs, size: SHEET, paint: paintSigns }, screens: [{ id: "Ribbon", mesh: ribbon, width: C.ribbon.size[0], height: C.ribbon.size[1], scroll: C.ribbon.scroll, paint: paintRibbon }],
+    decals: { mesh: kit.signs, size: LUCKY_SHEET.size, paint: LUCKY_SHEET.paint }, screens: [{ id: "Ribbon", mesh: ribbon, width: C.ribbon.size[0], height: C.ribbon.size[1], scroll: C.ribbon.scroll, paint: paintRibbon }],
     outsideFor: (exit, doors) => doors.find((d) => d.building === exit.building),
     spawn: (outside) => { const e = inside(outside.building); return { x: e.x + e.nx * C.spawnStep, y: e.y, z: e.z + e.nz * C.spawnStep, yaw: Math.atan2(e.nx, e.nz) }; },
   };

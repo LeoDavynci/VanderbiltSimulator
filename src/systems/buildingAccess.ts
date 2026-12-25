@@ -73,6 +73,7 @@ for (const id of CONFIG.mayfieldInterior.blocks) {
 for (const [id, entranceNames] of Object.entries(CASA_ROSA_DOORS)) {
   INTERIORS[id] = { name: "casaRosaInterior", elevation: CONFIG.casaRosa.elevation, build: buildCasaRosaInterior, lightColor: CONFIG.casaRosa.lightColor, entranceNames, shares: Object.keys(CASA_ROSA_DOORS) };
 }
+// Jason Aldean's has an unfinished inside (docs/aldeans-club.md). Its door stays shut until that is done.
 for (const id of LUCKY_LOTS) INTERIORS[id] = { name: "luckyClubInterior", elevation: CONFIG.luckyClub.elevation, build: buildLuckyClubInterior, lightColor: CONFIG.luckyClub.lightColor, entranceNames: [LUCKY_DOOR], shares: LUCKY_LOTS };
 // Honky Tonk Central is two buildings side by side with a front door each.
 for (const [id, entranceNames] of Object.entries(HONKY_TONK_DOORS)) INTERIORS[id] = { name: "honkyTonkInterior", elevation: CONFIG.honkyTonk.elevation, build: buildHonkyTonkInterior, lightColor: CONFIG.honkyTonk.lightColor, entranceNames, shares: Object.keys(HONKY_TONK_DOORS) };

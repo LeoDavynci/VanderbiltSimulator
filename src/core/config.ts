@@ -3772,6 +3772,26 @@ export const CONFIG = {
       blue: [0.14, 0.42, 0.7] as const, green: [0.2, 0.48, 0.25] as const, yellow: [0.95, 0.76, 0.12] as const, tube: [0.95, 1, 1] as const, daylight: [0.78, 0.9, 1] as const,
     },
   },
+  // The barn inside Jason Aldean's Kitchen + Rooftop Bar (shared/barnClubPlan.ts, src/world/barnClub, src/systems/barnShow.ts).
+  barnClub: {
+    elevation: 1000, spawnStep: 1.3, lightColor: [1, 0.82, 0.55] as const, sheet: 2048,
+    // x, b, height, range, strength, color. The first four hang in the barn and follow the show.
+    lights: [
+      [4.6, 18.5, 8.4, 19, 1.0, [1, 0.62, 0.2]], [11.6, 18.5, 8.4, 19, 1.0, [0.5, 1, 0.4]], [4.6, 30.5, 8.4, 19, 1.0, [0.5, 1, 0.4]], [11.6, 30.5, 8.4, 19, 1.0, [1, 0.62, 0.2]],
+      [8.05, 2.4, 3.2, 11, 1.2, [1, 0.8, 0.5]], [2.6, 8.6, 3.2, 10, 1.1, [1, 0.72, 0.36]], [10.4, 9.2, 3.3, 10, 0.9, [0.55, 1, 0.42]], [8.05, 38.6, 6.4, 13, 0.9, [1, 0.75, 0.4]], [5.4, 12.8, 8.0, 14, 0.9, [1, 0.72, 0.4]], [14.2, 14.6, 8.0, 13, 0.8, [1, 0.6, 0.32]],
+    ] as readonly (readonly [number, number, number, number, number, readonly [number, number, number]])[],
+    ribbon: { size: [2048, 48] as const, scroll: 0.02, meters: 17 },
+    show: {
+      beast: { y: 8.7, dip: 1.7, reach: 4.3, scale: 1.12, lamp: 0.16 }, floor: { size: [512, 760] as const, fps: 12 }, gauge: { size: [512, 512] as const, fps: 12 },
+      beams: { length: 12, foot: 0.2, alpha: 0.4 }, crowd: { count: 46, seed: 77 }, fogJets: 8, corn: { gap: 0.62, seed: 5 },
+      chute: { seconds: 1.7, lie: 0.35, reach: 1.7 }, // the slide: how long it takes, and how high the rider sits off it
+    },
+    tones: {
+      black: [0.07, 0.06, 0.05] as const, plank: [0.36, 0.22, 0.13] as const, plankLight: [0.46, 0.29, 0.17] as const, plankDark: [0.22, 0.13, 0.08] as const, barnRed: [0.46, 0.11, 0.08] as const, dirt: [0.24, 0.17, 0.11] as const, dirtLight: [0.3, 0.215, 0.14] as const,
+      tin: [0.52, 0.54, 0.55] as const, tinDark: [0.36, 0.38, 0.39] as const, steel: [0.56, 0.58, 0.6] as const, iron: [0.13, 0.13, 0.14] as const, tire: [0.075, 0.075, 0.08] as const, paint: [0.78, 0.2, 0.08] as const, straw: [0.95, 0.78, 0.36] as const, hay: [0.84, 0.66, 0.3] as const, twine: [0.62, 0.2, 0.12] as const,
+      stalk: [0.35, 0.5, 0.2] as const, leaf: [0.2, 0.46, 0.16] as const, white: [0.94, 0.92, 0.86] as const, corn: [1, 0.8, 0.25] as const, amber: [1, 0.64, 0.18] as const, green: [0.42, 1, 0.36] as const, rust: [1, 0.36, 0.14] as const, bulb: [1, 0.86, 0.58] as const, sack: [0.8, 0.7, 0.5] as const, denim: [0.2, 0.3, 0.48] as const,
+    },
+  },
   // The club inside the Lucky Bastard Saloon (shared/luckyClubPlan.ts, src/world/luckyClub, src/systems/luckyShow.ts).
   luckyClub: {
     elevation: 970, spawnStep: 1.2, lightColor: [1, 0.8, 0.9] as const, sheet: 2048, rail: 1.06,
