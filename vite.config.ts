@@ -1,8 +1,9 @@
-import { readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { defineConfig } from "vitest/config";
+import { packSounds } from "./shared/soundPack";
 
 // buildings/index.html is served at /buildings/, and contribute the same way; also accept the URLs without the slash.
 const pageRoutes = (req: IncomingMessage, _res: ServerResponse, next: () => void): void => {
@@ -34,6 +35,12 @@ const cachedTerrainPack = (): (() => Buffer) => {
   };
 };
 
+// The recorded sounds, packed. The helicopter is left out: it plays through an Audio element, only when first heard.
+const SFX = "public/assets/audio/sfx";
+const soundPack = (): Uint8Array => packSounds(
+  readdirSync(SFX).filter((f) => f !== "helicopter.mp3").sort().map((f) => [f, readFileSync(`${SFX}/${f}`)] as const),
+);
+
 export default defineConfig(({ command, mode }) => ({
   define: {
     "import.meta.env.GAME_DEPLOYMENT": JSON.stringify(
@@ -51,6 +58,11 @@ export default defineConfig(({ command, mode }) => ({
       server.middlewares.use("/world/terrain.bin", (_req, res) => { res.end(getTerrain()); });
     },
     generateBundle() { this.emitFile({ type: "asset", fileName: "world/terrain.bin", source: packTerrain() }); },
+  }, {
+    name: "sound-pack",
+    configureServer(server) { server.middlewares.use("/sfx.bin", (_req, res) => { res.end(soundPack()); }); },
+    // At the root, outside the day-long cache in vercel.json, so a new deploy's sounds are never stale.
+    generateBundle() { this.emitFile({ type: "asset", fileName: "sfx.bin", source: soundPack() }); },
   }],
   resolve: { alias: [{ find: /^@babylonjs\/core$/, replacement: fileURLToPath(new URL("./src/core/babylon.ts", import.meta.url)) }] },
   build: {
