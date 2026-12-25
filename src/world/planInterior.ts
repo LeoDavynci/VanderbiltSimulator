@@ -53,6 +53,8 @@ export interface PlanInteriorBuild extends InteriorBuild {
   backdrop?: MeshData;
   /** Collision above the handrails for the player only. */
   guardExtensions?: MeshData;
+  /** Optional collision mesh kept solid only while driving a kart, so spectators can walk onto the track on foot. */
+  trackGuard?: MeshData;
 }
 
 /** Boxes and prisms outside the glass, with the daylight painted into their colors. */

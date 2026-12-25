@@ -2535,6 +2535,17 @@ export const CONFIG = {
     thudFrom: 0.3, // share of the speed going into a barrier that thuds rather than scrapes
     minGapMps: 5, blueM: 10, wrongM: 6, jumpShowSec: 5, lampM: 0.4,
     dial: { maxMph: 45, labelMph: 15 }, // the speedometer while in a kart
+    // The attendant behind the check-in counter (src/systems/kartRace.ts): distance behind the desk spot, look/greet ranges, pause between greetings, wave length, turn rate, look seed and lines.
+    deskHost: {
+      backM: 2.35, lookM: 6, greetM: 5, cooldownSec: 18, waveSec: 2, turnRate: 6, seed: 9401,
+      lines: [
+        "Welcome to K1 Speed! Check in right here.",
+        "Helmets provided, ego optional.",
+        "First lap is free. The wall is also free.",
+        "Press E at the desk to get on the next grid.",
+        "No bumping. Yes, we know what you're thinking.",
+      ] as const,
+    },
   },
   // Quests (src/systems/quests.ts, src/quests/). Meters, seconds, radians.
   quest: {
@@ -2726,21 +2737,21 @@ export const CONFIG = {
   // polished concrete, brakes on the rear.
   kartPhysics: {
     mass: 270, inertia: 80, cgToFront: 0.6, cgToRear: 0.47, cgHeight: 0.12, substeps: 4,
-    mu: 1.18, peakSlip: 0.12, slide: 0.85, slideDecay: 1.5,
+    mu: 1.18, peakSlip: 0.105, slide: 0.76, slideDecay: 1.5,
     surface: { road: 1, grass: 1, snow: 1 },
     torqueCurve: [[0, 46], [3200, 46], [5000, 30], [6500, 22]] as ReadonlyArray<readonly [number, number]>,
     idleRpm: 0, shiftUpRpm: 9000, shiftDownRpm: 0, shiftDownRpmLoaded: 0,
     ratios: [4] as readonly number[], reverseRatio: 2.5, finalDrive: 1, wheelRadius: 0.127, efficiency: 0.9,
     maxSpeed: 18, reverseSpeed: 3, limiterBand: 2, reverseBelow: 0.5,
     tractionControl: 0.95,
-    brakeForce: 1600, brakeFront: 0.35, handbrakeForce: 700, handbrakeGrip: 0.45, engineBrake: 220,
+    brakeForce: 1600, brakeFront: 0, handbrakeForce: 700, handbrakeGrip: 0.45, engineBrake: 220,
     donutYaw: 3.2, donutSpeed: 5, donutAccel: 4, donutSlip: 0.6, donutSettle: 4,
     donutRevs: 1.5, donutRevsBelow: 300,
     driftLatG: 0.85, stability: 6, stabilityFrom: 0.1,
     donutGrip: 0.3, powerSlideGrip: 0.75, powerSlideSpeed: 9, spinLateral: 0.5, looseCrawl: 0.6,
     rolling: 0.02, aero: 0.3,
-    maxSteer: 0.5, steerFalloff: 20, steerRate: 6, countersteer: 0.4,
-    limitSteer: 1.4, rearGrip: 1.4, frontGrip: 1.05, rearHold: 0.9, // held high: braking into a corner on a key must not spin it
+    maxSteer: 0.5, steerFalloff: 32, steerRate: 9, countersteer: 0.3,
+    limitSteer: 1.65, rearGrip: 1.55, frontGrip: 1.15, rearHold: 0.98, // sharper turn-in and rear-only brakes, still stable on a key
     lowSpeed: 1.2, accelFilter: 10,
     scrapeLoss: 0.1, hitYawKeep: 0.5,
     skidFrom: 0.85, skidMinSpeed: 3,

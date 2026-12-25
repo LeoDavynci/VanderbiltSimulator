@@ -25,17 +25,20 @@ interface Rig { ctx: AudioContext; master: GainNode; hits: GainNode; noise: Audi
 export class SportAudio {
   private rig: Rig | null = null;
   private paused = false;
+  private indoors = false;
   private level = 1; // of the sound being made now
   private focused = isTabAudioActive();
 
   constructor(events: EventBus, private volume: number, private mix?: Mix) {
     events.on("settingsChanged", (s) => { this.volume = s.volume; this.mix = s.mix; this.sync(); });
     events.on("pauseChanged", ({ paused }) => { this.paused = paused; this.sync(); });
+    events.on("indoorsChanged", ({ indoors }) => { this.indoors = indoors; });
     watchTabAudio((on) => { this.focused = on; this.sync(); });
   }
 
-  /** Whatever make plays, as loud as it is from so many meters away. */
+  /** Whatever make plays, as loud as it is from so many meters away. Silent indoors. */
   from(meters: number, make: () => void): void {
+    if (this.indoors) return;
     this.level = nearness(meters);
     if (this.level > 0) make();
     this.level = 1;

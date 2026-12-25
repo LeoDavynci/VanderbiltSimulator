@@ -13,6 +13,7 @@ const NONE: TouchLayout = { use: null, act: null, slide: null, down: null, jump:
 /** First match wins, like hintsFor. Slot positions never move, so a button keeps its place when its job changes. */
 export function touchLayout(c: TouchCtx): TouchLayout {
   const boost = b("BOOST", "ShiftLeft");
+  if (c.kart) return { ...NONE, use: b("LEAVE", "KeyL"), slide: b("RESET", "KeyK") };
   if (c.drone) return { ...NONE, use: b("LAND", "KeyP"), slide: boost, down: b("DESCEND", "KeyC"), jump: b("ASCEND", "Space") };
   if (c.heli === "pilot") return { ...NONE, use: b("EXIT", "KeyE"), slide: boost, down: b("DESCEND", "KeyC"), jump: b("ASCEND", "Space") };
   if (c.heli === "rider") return { ...NONE, use: b("EXIT", "KeyE") };

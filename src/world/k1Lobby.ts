@@ -3,9 +3,10 @@
 import { K1_HALL, K1_LOBBY } from "../../shared/k1Track";
 import { CONFIG } from "../core/config";
 import type { FurnitureSeat } from "../props/furnitureSeats";
-import { tri, vert, type MeshData, type V } from "./buildingGeometry";
+import { emptyMesh, tri, vert, type MeshData, type V } from "./buildingGeometry";
 import { addBox, addCylinder, addDome, seeded } from "./buildingParts";
 import { frustum, tube } from "./k1Barriers";
+import type { RoomDoor } from "./interiorParts";
 
 const K = CONFIG.k1Hall, C = K.colors, SIZE = K.sheet.size;
 type G = CanvasRenderingContext2D;
@@ -198,9 +199,9 @@ function showCar(m: LobbyMeshes, x: number, z: number, yaw: number): void {
 
 export function addLobby(m: LobbyMeshes): FurnitureSeat[] {
   const { solid, detail, labels, walk } = m, [x0, x1] = K1_LOBBY.x, [z0, z1] = K1_LOBBY.z, wallX = x1 + 1, wallZ = z0 - 1, seats: FurnitureSeat[] = [], dim: Rgba = [0.94, 0.94, 0.94, 1], D = K1_LOBBY.desk;
-  // The rail, from the south wall round the corner to the east wall, with the drivers' gate in it (shut: drivers appear on the grid).
-  rail(m, [x0, wallZ], [x0, z1]); rail(m, [x0, z1], [wallX, z1]);
-  addBox(detail, 35, 0.06, z1 - 0.045, 1.9, 0.94, 0.03, 0, C.yellow); sign(solid, "gate", 35, 0.55, z1 - 0.065, S, 1.8, 0.6);
+  // The rail, from the south wall round the corner to the east wall, with a swinging drivers' gate opening at x = 34..36.
+  rail(m, [x0, wallZ], [x0, z1]); rail(m, [x0, z1], [34, z1]); rail(m, [36, z1], [wallX, z1]);
+  sign(solid, "gate", 32.5, 0.55, z1 - 0.075, S, 1.8, 0.6);
   for (const x of [34, 36]) { addCylinder(detail, x, 0, z1 - 0.02, 0.05, 1.2, 10, C.yellow); addCylinder(detail, x, 1.2, z1 - 0.02, 0.055, 0.04, 10, C.black); }
 
   // The lower walls: black, a red line, a white one.
@@ -275,6 +276,16 @@ export function addLobby(m: LobbyMeshes): FurnitureSeat[] {
   screenPanel({ ...m, board: m.top }, 16.6, 4, -11.4, (Math.PI * 3) / 4, 5); // the all time board, straight ahead of the way in
   screenPanel(m, 7.6, 4, -28, E, 5); screenPanel(m, 34.5, 3.95, -9.2, S, 4.8);
   return seats;
+}
+
+/** The swinging yellow safety gate between the two posts at x = 34 and x = 36, opening north toward the track. */
+export function buildGateDoor(): RoomDoor {
+  const z1 = K1_LOBBY.z[1], width = 1.9, height = 1.16, data = emptyMesh();
+  addBox(data, -width / 2, 0.04, 0, width, 1.08, 0.05, 0, C.yellow);
+  for (const y of [0.02, 1.12]) addBox(data, -width / 2, y, 0, width + 0.04, 0.04, 0.07, 0, C.black);
+  addBox(data, -width + 0.14, 0.56, -0.045, 0.18, 0.05, 0.04, 0, C.black);
+  addBox(data, -width + 0.14, 0.56, 0.045, 0.18, 0.05, 0.04, 0, C.black);
+  return { x: K1_HALL.x + 35, y: K1_HALL.y, z: K1_HALL.z + z1 - 0.02, tx: 1, tz: 0, width, height, name: "drivers gate", leaves: [{ data, side: -1 }] };
 }
 
 /** One timing board in a black frame: every one shows the same picture. */

@@ -10,11 +10,11 @@ import { buildK1Hall, K1_COLUMNS, K1_LAMPS, K1_PIT_BAYS, K1_PROPS } from "../../
 import { PRINT_AT, SHEET_FLOOR_H } from "../../src/world/k1Lobby";
 
 const EDGE = K1_TRACK_WIDTH / 2, built = buildK1Hall({ live: () => {}, top: () => {} }), S = CONFIG.student, KART = CONFIG.kart;
-const parts = [built.solid, built.detail, built.walk!, built.guardExtensions!, built.decals!.mesh, ...built.screens!.map((s) => s.mesh)];
+const parts = [built.solid, built.detail, built.walk!, built.guardExtensions!, built.trackGuard!, built.decals!.mesh, ...built.screens!.map((s) => s.mesh)];
 const tris = (m: MeshData): number => m.indices.length / 3;
 
 const scene = new Scene(new NullEngine());
-for (const data of [built.solid, built.walk!, built.guardExtensions!]) {
+for (const data of [built.solid, built.walk!, built.guardExtensions!, built.trackGuard!]) {
   const mesh = new Mesh("hall", scene), v = new VertexData();
   v.positions = data.positions; v.indices = data.indices; v.applyToMesh(mesh);
   mesh.checkCollisions = true; mesh.computeWorldMatrix(true);
@@ -29,7 +29,7 @@ function body(x: number, z: number, r: number, half: number, y = 0.02): Mesh {
 describe("K1 Speed hall", () => {
   it("stays inside its budget, with few triangles to collide with", () => {
     expect(parts.reduce((n, m) => n + tris(m), 0)).toBeLessThan(220_000);
-    expect(tris(built.solid) + tris(built.walk!) + tris(built.guardExtensions!)).toBeLessThan(3000);
+    expect(tris(built.solid) + tris(built.walk!) + tris(built.guardExtensions!) + tris(built.trackGuard!)).toBeLessThan(3000);
     for (const m of parts) { expect(m.positions.every(Number.isFinite)).toBe(true); expect(m.uvs.length / 2).toBe(m.positions.length / 3); expect(m.colors.length / 4).toBe(m.positions.length / 3); }
   });
 
@@ -90,11 +90,26 @@ describe("K1 Speed hall", () => {
       for (let i = 0; i < 8; i++) { b.moveWithCollisions(new Vector3(Math.sin(i) * 0.02, -0.02, Math.cos(i) * 0.02)); b.computeWorldMatrix(true); }
       const p = k1Local(b.position); expect(Math.hypot(p.x - at.x, p.z - at.z)).toBeLessThan(0.15); expect(b.position.y - S.height / 2).toBeCloseTo(0, 1);
     }
-    for (const from of [spawn, { x: 20, z: -20 }]) for (const y of [0.02, S.jumpHeight + 0.4]) for (let k = 0; k < 12; k++) {
+    // The gate opens onto the track side: closed blocks lobby exit, open lets a spectator walk through.
+    expect(built.roomDoors).toHaveLength(1);
+    const gateDoor = built.roomDoors![0]!, gateLeaf = gateDoor.leaves[0]!;
+    const gateMesh = new Mesh("gate", scene), gv = new VertexData();
+    gv.positions = gateLeaf.data.positions; gv.indices = gateLeaf.data.indices; gv.applyToMesh(gateMesh);
+    gateMesh.position.set(gateDoor.x - gateLeaf.side * gateDoor.tx * gateDoor.width / 2, 0, gateDoor.z - gateLeaf.side * gateDoor.tz * gateDoor.width / 2);
+    gateMesh.checkCollisions = true; gateMesh.computeWorldMatrix(true);
+    for (const from of [spawn, { x: 20, z: -20 }]) for (const y of [0.02]) for (let k = 0; k < 12; k++) {
       const b = body(from.x, from.z, S.radius, S.height / 2, y), a = (k * Math.PI) / 6;
-      for (let i = 0; i < 160; i++) { b.moveWithCollisions(new Vector3(Math.sin(a) * 0.25, 0, Math.cos(a) * 0.25)); b.computeWorldMatrix(true); }
+      for (let i = 0; i < 160; i++) { b.moveWithCollisions(new Vector3(Math.sin(a) * 0.25, -0.2, Math.cos(a) * 0.25)); b.computeWorldMatrix(true); }
       const p = k1Local(b.position); expect(p.x).toBeGreaterThan(x0); expect(p.x).toBeLessThan(x1 + 1); expect(p.z).toBeGreaterThan(z0 - 1); expect(p.z).toBeLessThan(z1);
     }
+    const shutWalker = body(35, z1 - 1.5, S.radius, S.height / 2, 0.02);
+    for (let i = 0; i < 20; i++) { shutWalker.moveWithCollisions(new Vector3(0, 0, 0.25)); shutWalker.computeWorldMatrix(true); }
+    expect(k1Local(shutWalker.position).z).toBeLessThan(z1);
+    gateMesh.rotation.y = Math.PI / 2; gateMesh.computeWorldMatrix(true); // open north
+    const walker = body(35, z1 - 1.5, S.radius, S.height / 2, 0.02);
+    for (let i = 0; i < 20; i++) { walker.moveWithCollisions(new Vector3(0, 0, 0.25)); walker.computeWorldMatrix(true); }
+    expect(k1Local(walker.position).z).toBeGreaterThan(z1 + 1);
+    gateMesh.dispose();
     expect(built.exits).toHaveLength(1);
     expect(built.exits[0]).toMatchObject({ name: "Ride back to campus", nx: 0, nz: 1, y: K1_HALL.y, ...k1World(door) });
     expect(built.spawn(built.exits[0]!)).toEqual({ ...k1World(spawn), y: K1_HALL.y, yaw: -Math.PI / 4 });

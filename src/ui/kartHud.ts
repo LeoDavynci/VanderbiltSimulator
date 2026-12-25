@@ -1,5 +1,5 @@
 import { K1_HALL, K1_LAP_M, k1At } from "../../shared/k1Track";
-import { KART_LIGHTS, type KartRacer, type KartState } from "../net/kart";
+import { KART_LIGHTS, KART_TOP_SIZE, type KartRacer, type KartState } from "../net/kart";
 import { formatLap } from "../modes/kartRules";
 import type { RaceTime } from "../net/race";
 import { el, uiRoot } from "./dom";
@@ -27,9 +27,13 @@ const svg = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
   return e;
 };
 
+const PARTY = 36; // pieces of confetti, matching kickHud.ts
+
 /** The race screen: lobby and race panels and the leaderboard down the left, the track map top right, lights and flags in the middle. */
 export class KartHud {
   private readonly root = el("div", "u-kart", "", uiRoot());
+  private party: HTMLElement | null = null;
+  private partyTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly left = el("div", "u-kart-left", "", this.root);
   private readonly lobby = el("div", "u-panel u-kart-lobby", "", this.left);
   private readonly lobbyText = [el("b", "", "", this.lobby), el("div", "", "", this.lobby), el("div", "u-sub", "", this.lobby), el("div", "u-sub", "", this.lobby)] as const;
@@ -106,7 +110,33 @@ export class KartHud {
     if (flag) { text(this.flag, flag.text); this.flag.dataset.tone = flag.tone; }
   }
 
-  dispose(): void { this.root.remove(); }
+  /** Big stamp and confetti burst for a new personal best or all-time record, matching field goal's PERFECT! celebration. */
+  celebrate(title: string, subtitle: string, tone: "personal" | "record", calm: boolean): void {
+    this.clearParty();
+    const party = el("div", calm ? "u-kick-party u-kart-party calm" : "u-kick-party u-kart-party", "", uiRoot());
+    party.dataset.tone = tone;
+    party.setAttribute("aria-hidden", "true");
+    const box = el("div", "u-kart-party-box", "", party);
+    el("b", "", title, box);
+    if (subtitle) el("span", "", subtitle, box);
+    if (!calm) for (let i = 0; i < PARTY; i++) {
+      const a = Math.random() * Math.PI * 2, r = 12 + Math.random() * 30, s = el("i", "", "", party).style;
+      s.setProperty("--x", `${(Math.cos(a) * r).toFixed(1)}vw`);
+      s.setProperty("--y", `${(Math.sin(a) * r * 0.6 - 8).toFixed(1)}vh`);
+      s.setProperty("--spin", `${Math.round(Math.random() * 900 - 450)}deg`);
+      s.setProperty("--hue", String(Math.floor(Math.random() * 6) * 55));
+    }
+    this.party = party;
+    this.partyTimer = setTimeout(() => this.clearParty(), 2200);
+  }
+
+  private clearParty(): void {
+    if (this.partyTimer !== undefined) { clearTimeout(this.partyTimer); this.partyTimer = undefined; }
+    this.party?.remove();
+    this.party = null;
+  }
+
+  dispose(): void { this.clearParty(); this.root.remove(); }
 }
 
 type Write = (words: string, x: number, y: number, size: number, color: string, align?: CanvasTextAlign, max?: number) => void;
@@ -115,24 +145,26 @@ const writer = (g: CanvasRenderingContext2D): Write => {
   return (words, x, y, size, color, align = "left", max = g.canvas.width) => { g.font = `700 ${size}px Barlow, sans-serif`; g.fillStyle = color; g.textAlign = align; g.fillText(words, x, y, max); };
 };
 
-/** The hall's all time screen: the fastest lap ever driven, large, and the next few under it. */
+/** The hall's all time screen: the top ten fastest laps ever driven, best first. */
 export function paintRecords(g: CanvasRenderingContext2D, top: readonly RaceTime[]): void {
-  const { width: w, height: h } = g.canvas, unit = h / 15, first = top[0], write = writer(g), gold = "#ffd23f";
+  const { width: w, height: h } = g.canvas, unit = h / 15, write = writer(g), gold = "#ffd23f";
+  const headH = unit * 2, rowH = (h - headH - unit * 0.6) / KART_TOP_SIZE, pad = unit * 0.9;
   g.fillStyle = "#0b0b0e"; g.fillRect(0, 0, w, h);
-  g.fillStyle = gold; g.fillRect(0, 0, w, unit * 2.2);
-  write("FASTEST OF ALL TIME", w / 2, unit * 1.15, unit * 1.6, "#0b0b0e", "center");
-  if (!first) {
+  g.fillStyle = gold; g.fillRect(0, 0, w, headH);
+  write(`TOP ${KART_TOP_SIZE} OF ALL TIME`, w / 2, headH / 2 + unit * 0.05, unit * 1.45, "#0b0b0e", "center", w * 0.92);
+  if (!top.length) {
     write("Nobody yet.", w / 2, h * 0.48, unit * 1.8, "#fff", "center");
     write("Drive any lap and this is you.", w / 2, h * 0.66, unit * 0.9, "#b9b9c2", "center");
     return;
   }
-  write(formatLap(first.sec), w / 2, unit * 4.3, unit * 3, gold, "center");
-  write(first.name, w / 2, unit * 6.6, unit * 1.5, "#fff", "center", w * 0.9);
-  top.slice(1, 6).forEach((e, i) => {
-    const y = unit * (8.6 + i * 1.25);
-    write(String(i + 2), unit * 2, y, unit, gold);
-    write(e.name, unit * 4, y, unit, "#fff", "left", w * 0.52);
-    write(formatLap(e.sec), w - unit * 2, y, unit, "#c58cff", "right");
+  const size = rowH * 0.72, nameMax = w - unit * 9.5;
+  top.slice(0, KART_TOP_SIZE).forEach((e, i) => {
+    const y = headH + unit * 0.3 + (i + 0.5) * rowH;
+    if (i === 0) { g.fillStyle = "rgba(255, 210, 63, 0.16)"; g.fillRect(pad, y - rowH * 0.44, w - pad * 2, rowH * 0.88); }
+    else if (i % 2 === 0) { g.fillStyle = "rgba(255, 255, 255, 0.04)"; g.fillRect(pad, y - rowH * 0.44, w - pad * 2, rowH * 0.88); }
+    write(String(i + 1), unit * 2.3, y, size, gold, "right");
+    write(e.name, unit * 3.2, y, size, "#fff", "left", nameMax);
+    write(formatLap(e.sec), w - unit * 1.4, y, size, i === 0 ? gold : "#c58cff", "right");
   });
 }
 

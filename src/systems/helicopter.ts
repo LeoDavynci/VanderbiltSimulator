@@ -74,6 +74,7 @@ export class Helicopter implements System {
   private sound = Object.assign(new Audio("/assets/audio/sfx/helicopter.mp3"), { preload: "none" }); // fetched when first heard, not on the loading screen
   private volume: number;
   private paused = false;
+  private indoors = false;
   private focused = isTabAudioActive();
   private readonly unwatch: () => void;
   private net: Net | null = null;
@@ -83,11 +84,12 @@ export class Helicopter implements System {
     this.sound.loop = true;
     events.on("settingsChanged", (s) => { this.volume = s.volume * mixLevel(s.mix, "helicopters"); this.syncSound(); });
     events.on("pauseChanged", ({ paused }) => { this.paused = paused; this.syncSound(); });
+    events.on("indoorsChanged", ({ indoors }) => { this.indoors = indoors; this.syncSound(); });
     this.unwatch = watchTabAudio((on) => { this.focused = on; this.syncSound(); });
   }
 
   private syncSound(): void {
-    const active = this.role !== "none" && !this.paused && this.focused;
+    const active = this.role !== "none" && !this.paused && this.focused && !this.indoors;
     this.sound.volume = active ? Math.min(1, this.volume * H.soundGain * (0.25 + 0.75 * (this.cur?.rotor ?? 1))) : 0;
     if (active) { if (this.sound.paused) void this.sound.play().catch(() => { /* needs a gesture, E is one */ }); }
     else if (!this.sound.paused) this.sound.pause();
