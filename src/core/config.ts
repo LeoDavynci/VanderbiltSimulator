@@ -2394,7 +2394,7 @@ export const CONFIG = {
   // It packs up when the player is well out of reach of it, so the next one is on a lawn near them.
   // wet: rain, snowfall or lying snow (0..1) that is too much. drawM: people and nets show this close. leaveM: walking this far off the court is leaving the match.
   lawnGames: {
-    key: "KeyJ", joinKey: "KeyE", leaveKey: "KeyL", overKey: "Mouse2",
+    key: "Digit0", joinKey: "KeyE", leaveKey: "KeyL", overKey: "Mouse2",
     firstSec: [15, 45] as const, gapSec: [45, 120] as const, playSec: [300, 540] as const, retrySec: 20, hours: [8.5, 19] as const, spawnM: [35, 450] as const,
     wet: 0.15, drawM: 150, popSec: 0.5, leaveM: 9, soundM: 45, turn: 9, walk: 1.5, run: 5.2, looksSeed: 1873,
     clear: { court: 13, football: 11 }, // meters around each that picnics leave free

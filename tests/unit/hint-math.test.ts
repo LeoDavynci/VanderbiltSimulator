@@ -42,8 +42,8 @@ describe("key hints", () => {
   });
   it("says how to start, clear and play the lawn games", () => {
     expect(text({})).not.toContain("lawn games");
-    expect(text({ lawn: "off" })).toContain("J Start lawn games");
-    expect(text({ lawn: "on" })).toContain("J Clear the lawn games");
+    expect(text({ lawn: "off" })).toContain("Digit0 Start lawn games");
+    expect(text({ lawn: "on" })).toContain("Digit0 Clear the lawn games");
     expect(text({ lawn: "playing" })).toContain("L Leave the match");
     expect(text({ lawn: "off", ride: 3 })).not.toContain("lawn games");
   });
