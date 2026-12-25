@@ -3,14 +3,14 @@ import { awning, box, type Lot, type Op, type Tone, type Wall } from "../broadwa
 import { balcony, dark, g, grid, light, parts, ring, unit, walls } from "./belcourtEast";
 import { house, noRoofKit, shell, walk, type House, type Wallside } from "./commonsEdge";
 import type { Strip } from "./index";
-import { pitched } from "./kitParts";
+import { beside, pitched } from "./kitParts";
 
 // 18th Avenue South between Division Street and Chet Atkins Place: the corner market, the old houses turned into offices, the brick townhouses,
 // the flats behind them. Sources: the mapped outlines, heights from the lidar scan and Google Earth of October 2025. u runs north, w is east.
 type P2 = readonly [number, number];
 const curb = (): number => 3.4;
 const EIGHTEENTH: StreetFrame = { grid: 8.2, x: 753, z: 259, curb, paved: false }, ALLEY: StreetFrame = { grid: 8.2, x: 684, z: 160, curb: () => 1.8, paved: false };
-const SQUARE: StreetFrame = { grid: 53.2, x: 626, z: 2, curb, paved: false }, SHEDS: StreetFrame = { grid: 54.4, x: 560, z: 150, curb, paved: false };
+const SQUARE: StreetFrame = { grid: 53.2, x: 626, z: 2, curb, paved: false }, SHEDS = beside({ grid: 54.4, x: 560, z: 150, curb, paved: false }, -10);
 const TREES = "Partly under trees in every picture: the front is a guess.";
 
 const houses: readonly House[] = [
@@ -157,12 +157,12 @@ function universitySquare(): Lot {
 
 // Two sheds behind the bars at Division and 19th: a long lean-to and a tall narrow store of white sheet.
 function lowShed(): Lot {
-  const u: P2 = [-25, -19.8], front = -2.4, W = 5.2, D = 13.1, H = 3.0, k = shell("S", u, front), r = k.right(W);
+  const u: P2 = [-25, -19.8], front = 7.6, W = 5.2, D = 13.1, H = 3.0, k = shell("S", u, front), r = k.right(W);
   r.door(3, 1.1, 2.1, "Bar storage"); grid(r, [7, 10.4], [1.4], 1.2, 0.7, { ...dark, cols: 2 }); for (let i = 0; i < 9; i++) r.op(0.4 + i * 1.53, 0, 0.12, H, 0.05, "steel");
   return { id: "way/820346883", name: "Bar storage", side: "S", u, front, depth: D, height: H, wall: "white", cover: 1, windows: [], doors: [], ops: [...k.ops, unit(W / 2, H + 0.02, D / 2, W + 0.5, 0.14, D + 0.5, "steel"), unit(W / 2, H + 0.16, 4, 2.2, 0.5, 2.4, "steel")], signs: [], ...walls(k), note: "Only its roof and one long side can be seen." };
 }
 function tallShed(): Lot {
-  const u: P2 = [-16.1, -10.4], front = 0.4, W = 5.7, D = 10.3, H = 5.6, k = shell("S", u, front), l = k.left(), f = k.front(), r = k.right(W);
+  const u: P2 = [-16.1, -10.4], front = 10.4, W = 5.7, D = 10.3, H = 5.6, k = shell("S", u, front), l = k.left(), f = k.front(), r = k.right(W);
   r.door(2.4, 1.1, 2.1, "The tall shed"); for (const w of [l, r]) { grid(w, [5, 8], [3.6], 0.9, 1.2, { ...light, cols: 1 }); for (let i = 0; i < 7; i++) w.op(0.5 + i * 1.55, 0, 0.14, H, 0.06, "steel"); } f.win(W / 2, 3.4, 1.2, 1.4, light); f.op(W / 2, 0.05, 2.6, 2.5, 0.06, "steel"); r.op(2.4, 2.4, 2.2, 0.14, 1.0, "green");
   return { id: "way/820346887", name: "The tall shed", side: "S", u, front, depth: D, height: H, wall: "white", windows: [], doors: [], ops: [noRoofKit, ...k.ops, ...pitched(0, W, H, 1.3, 0, D, "steel", "white", 0.3)], signs: [], ...walls(k), note: "What it is used for is not known." };
 }
