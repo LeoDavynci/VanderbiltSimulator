@@ -5,7 +5,6 @@ import { LOEWS_GARAGE } from "../fitLoewsGarage";
 import { TWENTY_FIFTH_APARTMENTS, TWENTY_FIFTH_SHOPS } from "../fitTwentyFifthApartments";
 import { TWENTY_FIFTH_TOWER } from "../fitTwentyFifthTower";
 import { TWENTY_FOURTH_SHOPS } from "../fitTwentyFourthShops";
-import { TWENTY_THIRD_CORNER, TWENTY_THIRD_GARAGE } from "../fitTwentyThirdGarage";
 
 // The blocks between West End Avenue, Elliston Place and 25th Avenue North. Keyed by OSM id: these records carry no name.
 // Type imports only from buildingSpecs, a value import would be a cycle.
@@ -25,6 +24,4 @@ export const TOWERS_ELLISTON: Record<string, Override> = {
   "way/770791890": fit("elliston-townhouses", "F7", "var_mid_red", 3, TOWNHOUSES_770791890),
   "way/770791896": fit("elliston-house", "F7", "var_house_sage", 2, HOUSE_770791896),
   "way/770804613": fit("elliston-house", "F7", "var_house_sage", 1, HOUSE_770804613),
-  "way/730886700": fit("twenty-third-garage", "F6", "concrete", 6, TWENTY_THIRD_GARAGE),
-  "way/730886703": fit("elliston-23-corner", "F3", "var_office_grey", 7, TWENTY_THIRD_CORNER),
 };

@@ -458,7 +458,7 @@ export const CONFIG = {
       glass: { bronze: [0.32, 0.27, 0.27, 0.7] as const, dark: [0.17, 0.2, 0.25, 0.8] as const, teal: [0.36, 0.55, 0.62, 0.7] as const, blue: [0.4, 0.6, 0.74, 0.7] as const,
         // Wond'ry curtain wall, sky-facing lights and shaded panels beneath the overhang.
         azure: [0.19, 0.49, 0.73, 0.86] as const, smoke: [0.075, 0.19, 0.25, 0.86] as const,
-        night: [0.02, 0.05, 0.055, 0.88] as const /* its shaded ground storey */ },
+        night: [0.02, 0.05, 0.055, 0.88] as const /* its shaded ground storey */, cobalt: [0.03, 0.1, 0.24, 0.88] as const /* Caterpillar tower */ },
       frame: { iron: [0.2, 0.2, 0.22, 1] as const, pewter: [0.46, 0.48, 0.48, 1] as const, silver: [0.8, 0.84, 0.86, 1] as const, cream: [0.86, 0.83, 0.77, 1] as const } },
     tones: {
       // opt-in Garland rock garden ground (Massing.pavements, read by eye from the walking video): paver bed as seen from afar, pine
@@ -539,7 +539,7 @@ export const CONFIG = {
       // opt-in Baker Building, Caterpillar Financial Center, Wesley Place Retail
       bakerWhite: [0.91, 0.90, 0.87, 1] as const, bakerDark: [0.18, 0.19, 0.21, 1] as const, bakerGlass: [0.18, 0.24, 0.30, 1] as const, bakerRoof: [0.46, 0.31, 0.22, 1] as const, bakerMetal: [0.72, 0.74, 0.76, 1] as const,
       catWhite: [0.86, 0.86, 0.84, 1] as const, catBlueGlass: [0.20, 0.34, 0.52, 1] as const, catBrick: [0.58, 0.30, 0.22, 1] as const, catDark: [0.18, 0.19, 0.21, 1] as const, catRoof: [0.29, 0.295, 0.31, 1] as const, catWingRoof: [0.92, 0.85, 0.72, 1] as const, catPodiumRoof: [0.42, 0.41, 0.39, 1] as const,
-      catGranite: [0.47, 0.25, 0.2, 1] as const, catPrecast: [0.85, 0.77, 0.71, 1] as const, catFin: [0.72, 0.71, 0.65, 1] as const, catScreen: [0.58, 0.65, 0.69, 1] as const, catBeige: [0.83, 0.75, 0.65, 1] as const,
+      catGranite: [0.54, 0.285, 0.225, 1] as const, catPrecast: [0.85, 0.77, 0.71, 1] as const, catFin: [0.72, 0.71, 0.65, 1] as const, catScreen: [0.58, 0.65, 0.69, 1] as const, catBeige: [0.83, 0.75, 0.65, 1] as const,
       catDeck: [0.67, 0.63, 0.55, 1] as const, catPaver: [0.5, 0.51, 0.52, 1] as const, catBuff: [0.77, 0.7, 0.6, 1] as const, catRust: [0.65, 0.52, 0.4, 1] as const, catDrop: [0.68, 0.62, 0.53, 1] as const, catYellow: [0.9, 0.68, 0.2, 1] as const, loewsLouver: [0.31, 0.27, 0.31, 1] as const, loewsTeal: [0.24, 0.42, 0.45, 1] as const, loewsNavy: [0.1, 0.13, 0.22, 1] as const,
       wesleyBrick: [0.62, 0.29, 0.20, 1] as const, wesleyCream: [0.86, 0.81, 0.72, 1] as const, wesleyAwning: [0.19, 0.23, 0.28, 1] as const, wesleyApt: [0.92, 0.90, 0.86, 1] as const, wesleyRoof: [0.52, 0.47, 0.40, 1] as const,
       // opt-in Aertson Midtown, Kimpton Aertson Hotel, 2525 West End

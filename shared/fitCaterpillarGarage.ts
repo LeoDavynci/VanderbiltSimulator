@@ -33,7 +33,7 @@ slabs.push({ u: [LOW + 0.2, 33], w: [REAR, -256.8], y0: -0.5, h: 1, tone: "catDa
 for (let u = 53; u < 107; u += 7.75) slabs.push({ u: [u - 0.35, u + 0.35], w: [SPLIT - 0.35, SPLIT + 0.35], y0: 2, h: 5.3, tone: "catBeige" });
 
 // Long barred openings: they step down the street with the ramp, and run level on the lane side.
-const barred = { glass: "night", calm: 0.88, frame: "iron", pitch: 0.7 } as const;
+const barred = { glass: "night", open: true, frame: "pewter", pitch: 0.25, bar: 0.045 } as const;
 for (let u = 48.6; u < 124; u += 7.75) {
   const y = Math.min(rampY(u), TOP) - 1.95;
   wallBands.push({ path: [[u - 3.1, REAR - (u < RAMP[0] || u > RAMP[1] ? 0.2 : 0.25)], [u + 3.1, REAR - (u < RAMP[0] || u > RAMP[1] ? 0.2 : 0.25)]], y: [y], h: 1.35, ...barred });
@@ -97,8 +97,8 @@ box2([119, 119.1], [-206.8, -206.6], 2.7, 1.1, "catYellow");
 box2([124.3, 125.5], [-206.85, -206.72], 3, 2.5, "catDark"); box2([27.88, 28.02], [-254.9, -253.7], 0.8, 2.3, "catDark");
 const signs: FittedSign[] = [
   { u: 118.6, w: -206.68, axis: "w", y0: 5.75, width: 5, height: 1.25, text: "CATERPILLAR", bg: "transparent", fg: "#17181a", fontScale: 1.35 },
-  { u: 117, w: -206.66, axis: "w", y0: 5.2, width: 3, height: 0.5, text: "EXIT", bg: "#22262b", fg: "#f1efe8" },
-  { u: 121, w: -206.66, axis: "w", y0: 5.2, width: 3, height: 0.5, text: "ENTRANCE", bg: "#22262b", fg: "#f1efe8" },
+  { u: 117, w: -206.66, axis: "w", y0: 5.17, width: 3.4, height: 0.56, text: "\u25c4 EXIT", bg: "#1d3a5f", fg: "#f1efe8" },
+  { u: 121, w: -206.66, axis: "w", y0: 5.17, width: 3.4, height: 0.56, text: "ENTRANCE", bg: "#1d3a5f", fg: "#f1efe8" },
 ];
 
 // The mapped drives run on the decks, so the ground layer keeps clear of them down here.

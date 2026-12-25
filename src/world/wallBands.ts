@@ -35,10 +35,11 @@ export function addWallBands(roofs: MeshData, grid: number, bands: readonly Wall
         (band.bays?.at ?? [0]).map((off): [number, number] => [mid + off - width / 2, mid + off + width / 2]));
       band.y.forEach((y, row) => {
         for (const [a, b] of runs) {
-          const top = y + band.h, m = B.mullion / 2, r = B.rail / 2;
+          const top = y + band.h, m = (band.bar ?? B.mullion) / 2, r = (band.bar ?? B.rail) / 2;
           pane(detail, a, b, y, top, B.proud, B.back);
           const lights = Math.max(1, Math.round((b - a) / band.pitch));
-          if (Array.isArray(tint)) {
+          if (band.open) { /* the dark back shows */ }
+          else if (Array.isArray(tint)) {
             const step = (b - a) / lights;
             for (let k = 0; k < lights; k++) pane(glass, a + k * step, a + (k + 1) * step, y, top, B.proud * 2, B.glass[tint[(k + row * 2 + i) % tint.length]!]);
           } else pane(glass, a, b, y, top, B.proud * 2, B.glass[tint]);

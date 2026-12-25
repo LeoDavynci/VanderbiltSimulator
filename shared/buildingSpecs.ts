@@ -298,16 +298,17 @@ export interface WaveRoof {
   u: number; w: number; halfWidth: number; halfDepth: number;
   shoulder: number; rise: number; canopyHalfWidth: number; projection: number;
 }
-type WallTint = "bronze" | "dark" | "teal" | "blue" | "azure" | "smoke" | "night";
+type WallTint = "bronze" | "dark" | "teal" | "blue" | "azure" | "smoke" | "night" | "cobalt";
 /** Rows of glazing along a wall path (u, w) with outside on the left. y: sill heights, h: row height, pitch: mullion spacing. bays: separate
  *  windows of that width, one every so many metres, instead of a continuous ribbon (at: window centres measured from the middle of each bay). rails: extra bars above the sill. panels: every nth light is a
  *  pale solid panel, or one of the accent colours. plain: panes without bars, for long rows of small windows. lean: above foot the wall falls back
- *  by rate metres per metre of height. grade: every row climbs by this many metres per metre along the path (openings beside a ramp). */
+ *  by rate metres per metre of height. grade: every row climbs by this many metres per metre along the path (openings beside a ramp).
+ *  bar: width of every bar in metres. open: a dark hole behind the bars, no glass. */
 export interface WallBand {
   path: [number, number][]; closed?: true; y: number[]; h: number;
   // One tint or a repeating sequence across the lights, shifted two lights per row. calm reduces sky reflection as in Slab.mirror.
   glass: WallTint | [WallTint, ...WallTint[]]; calm?: number;
-  frame: "iron" | "silver" | "cream" | "pewter"; pitch: number; bays?: { width: number; every: number; at?: number[] }; rails?: number[]; panels?: number; accents?: true; plain?: true; lean?: { foot: number; rate: number }; grade?: number }
+  frame: "iron" | "silver" | "cream" | "pewter"; pitch: number; bays?: { width: number; every: number; at?: number[] }; rails?: number[]; panels?: number; accents?: true; plain?: true; lean?: { foot: number; rate: number }; grade?: number; bar?: number; open?: true }
 /** Park buildings with their own mesh code (src/world/centennialBuildings.ts), centred at (u, w) in the massing grid. */
 export interface CentennialPart { kind: "parthenon" | "bandshell" | "eventPavilion" | "picnicPavilion" | "croquetCafe" | "gazebo"; u: number; w: number }
 export interface Massing {

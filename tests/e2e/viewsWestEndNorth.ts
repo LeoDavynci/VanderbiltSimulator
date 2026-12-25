@@ -14,5 +14,4 @@ export const WEST_END_NORTH_VIEWS: View[] = [
   ...fitViews("elliston-townhouses", { grid: 58, u: -130.6, w: -436.4, reach: 46, height: 10 }),
   ...fitViews("elliston-house-770791896", { grid: 58.8, u: -77.3, w: -412.6, reach: 30, height: 10 }),
   ...fitViews("elliston-house-770804613", { grid: 58.8, u: -125.6, w: -260.2, reach: 30, height: 5 }),
-  ...fitViews("twenty-third-garage", { grid: 57.4, u: -187.9, w: -338.1, reach: 60, height: 27 }),
 ];
