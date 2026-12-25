@@ -4,7 +4,7 @@ export const WHEEL_EMOTES = ["wave", "tongue", "cheer", "dance", "point", "laugh
 export const EMOTES = [...WHEEL_EMOTES, "feedToss", "feedHand", "kick"] as const;
 export type Emote = typeof EMOTES[number];
 export const EMOTE_LABELS: Readonly<Record<typeof WHEEL_EMOTES[number], string>> = {
-  wave: "Wave", tongue: "Tongue", cheer: "Cheer", dance: "Dance", point: "Point", laugh: "Laugh", crawl: "All fours", sixSeven: "6-7",
+  wave: "Wave", tongue: "Pat", cheer: "Cheer", dance: "Dance", point: "Point", laugh: "Laugh", crawl: "All fours", sixSeven: "6-7",
 };
 
 export interface PlayingEmote {
