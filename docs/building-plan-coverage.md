@@ -36,7 +36,7 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | type | 76 |
 | zone | 792 |
 
-Landmark recipes: 234. Buildings flagged needsPhoto: 286.
+Landmark recipes: 234. Buildings flagged needsPhoto: 285.
 
 ## Largest named footprint fallbacks
 
@@ -110,7 +110,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Leu Center for the Visual Arts | way/723292108 | F9 | family default |
 | Lewis House | way/544413646 | F6 | lewis-house |
 | Lila D. Bunch Library | way/543960020 | F9 | family default |
-| Loews Vanderbilt Plaza Hotel | way/544658976 | F9 | loews-plaza |
 | Marriott | way/544397720 | F9 | marriott |
 | Martha River Ingram Center for the Performing Arts | way/256716252 | F1 | ingram-center |
 | Martin's Bar-B-Que Joint | way/347331057 | F9 | family default |

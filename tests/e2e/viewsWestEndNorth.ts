@@ -1,9 +1,11 @@
-import { fitViews } from "./fitViews";
+import { fitViews, streetView } from "./fitViews";
 import type { View } from "./views";
 
 // The blocks between West End Avenue, Elliston Place and 25th Avenue North.
 export const WEST_END_NORTH_VIEWS: View[] = [
   ...fitViews("loews", { grid: 58.8, u: 190, w: -208.5, reach: 107, height: 56 }),
+  streetView("loews", 1, "https://www.google.com/maps/@36.1501487,-86.8019859,159a,90y,325h,110t/data"), // West End Avenue
+  streetView("loews", 2, "https://www.google.com/maps/@36.1505271,-86.8012594,155a,90y,270h,110t/data"), // 21st Avenue corner
   ...fitViews("twenty-fifth-apartments", { grid: 58.6, u: -432.3, w: -361.5, reach: 84, height: 30 }),
   ...fitViews("twenty-fifth-tower", { grid: 58.7, u: -433.9, w: -313.8, reach: 81, height: 49 }),
   ...fitViews("twenty-fourth-shops", { grid: 58.1, u: -358.7, w: -358.4, reach: 70, height: 17 }),

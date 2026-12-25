@@ -10,7 +10,7 @@ const B = CONFIG.massing.wallBands;
 export function addWallBands(roofs: MeshData, grid: number, bands: readonly WallBand[], baseY: number): void {
   const detail = detailOf(roofs), glass = roofs.glass ??= emptyMesh();
   for (const band of bands) {
-    const frame = B.frame[band.frame], { calm, glass: tint } = band;
+    const frame = B.frame[band.frame], { calm, glass: tint, lean, grade = 0 } = band;
     const glassUV = calm ? (): [number, number] => [-calm, 0] : undefined;
     const last = band.closed ? band.path.length : band.path.length - 1;
     for (let i = 0; i < last; i++) {
@@ -19,12 +19,15 @@ export function addWallBands(roofs: MeshData, grid: number, bands: readonly Wall
       if (len < B.minRun) continue;
       const du = (u1 - u0) / len, dw = (w1 - w0) / len;
       const [nx, nz] = gridPoint(grid, dw, -du);
-      const at = (s: number, y: number, out: number): V => {
+      const at = (s: number, level: number, proud: number): V => {
+        const y = level + s * grade, out = lean ? proud - Math.max(0, y - lean.foot) * lean.rate : proud;
         const [x, z] = gridPoint(grid, u0 + du * s + dw * out, w0 + dw * s - du * out);
         return [x, baseY + y, z];
       };
-      const pane = (mesh: MeshData, a: number, b: number, low: number, high: number, out: number, color: readonly number[]): void =>
-        face(mesh, [at(a, low, out), at(b, low, out), at(b, high, out), at(a, high, out)], [nx, 0, nz], color, mesh === glass ? glassUV : undefined);
+      const pane = (mesh: MeshData, a: number, b: number, low: number, high: number, out: number, color: readonly number[]): void => {
+        const tilt = lean && low >= lean.foot ? lean.rate : 0, unit = Math.hypot(1, tilt);
+        face(mesh, [at(a, low, out), at(b, low, out), at(b, high, out), at(a, high, out)], [nx / unit, tilt / unit, nz / unit], color, mesh === glass ? glassUV : undefined);
+      };
       const count = band.bays ? Math.floor((len + B.minRun) / band.bays.every) : 1;
       const every = band.bays ? len / Math.max(1, count) : len;
       const width = band.bays ? Math.min(band.bays.width, every - 0.2) : len;
