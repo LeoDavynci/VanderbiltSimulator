@@ -2021,7 +2021,7 @@ export const CONFIG = {
     "way/199423341", // old Owen service drive along 21st Ave, built over by the 21st Ave wing (lidar 2022, Earth 2025)
   ] as readonly string[],
   // Spiral stair part for photo-fit massing (src/world/spiralStair.ts).
-  spiralStair: { riser: 0.18, tread: 0.2, overlap: 1.15, parapet: 1.0, wall: 0.15, drumCap: 1.0, openTop: 3 },
+  spiralStair: { riser: 0.18, tread: 0.2, overlap: 1.15, parapet: 1.0, wall: 0.15, drumCap: 1.0, openTop: 3, lampEvery: 3, jointFraction: 0.07, jointShade: 0.72 },
   plantGate: { seconds: 0.75, closeDistance: 3, trackOffset: 0.11, overlap: 0.08 },
   entrances: {
     // opt-in Buttrick Hall door looks (FittedDoor.buttrick; web/east-entrance.jpg, web/south-courtyard.jpg, sv-west.png), meters
@@ -2934,8 +2934,7 @@ export const CONFIG = {
     pathGrade: {
       row: { grid: 58.6, u: [-514, -213], w: [-63, 146], feather: 12, rawWeight: 0.55 },
       kinds: ["sidewalk", "road", "steps"], sampleStep: 1, shoulder: 4, edgeMargin: 0.6, smoothWindow: 12, straightLen: 60, maxDev: 1.5 },
-    // Sunken courts leveled to world height y, in a building grid frame, later entries win. Stevenson library courtyard
-    // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
+    // Sunken courts leveled to world height y, in a building grid frame, later entries win.
     cuts: [
       // Benton Chapel: the lidar slope runs over the south steps. A level foot for the forecourt, both flights and the terrace.
       { grid: 5.4, u: [-213.4, -199], w: [207, 223], y: 0.49, ease: 1.6 },
@@ -3016,6 +3015,8 @@ export const CONFIG = {
       // Village pool terrace behind the clubhouse.
       { grid: 6.5, u: [-937, -916], w: [519, 532.5], y: 15.95, ease: 1.2 },
       { grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 },
+      // Extend only under the north reading bay, leaving the tree bed beside it at terrace grade.
+      { grid: 5.5, u: [-336, -333.8], w: [161, 179.4], y: 1.7 },
       // Rothschild public court. The baked slope spans both floors of the
       // covered walk. Set the lawn just below the paving and return to grade
       // under the passage floors. The main wing datum is -7.54 m.
