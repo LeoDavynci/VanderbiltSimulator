@@ -1,0 +1,805 @@
+{
+  "date": "2026-12-24",
+  "places": [
+    {
+      "name": "Belmont United Methodist Church",
+      "buildings": [
+        "way/1132353495"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Hillsboro Village"
+      ]
+    },
+    {
+      "name": "Village Center",
+      "buildings": [
+        "way/683962486"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Hillsboro Village"
+      ]
+    },
+    {
+      "name": "Village 21",
+      "buildings": [
+        "way/544658931"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Hillsboro Village"
+      ]
+    },
+    {
+      "name": "Cornerstone Financial Credit Union",
+      "buildings": [
+        "way/544397702"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Hillsboro Village"
+      ]
+    },
+    {
+      "name": "Truist",
+      "buildings": [
+        "way/544658930"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Hillsboro Village"
+      ]
+    },
+    {
+      "name": "Belcourt Avenue cottage",
+      "buildings": [
+        "way/1132353501"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "2129 Belcourt",
+      "buildings": [
+        "way/1027124120"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "Only Chicken",
+      "buildings": [
+        "way/764679397"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "2125 Belcourt",
+      "buildings": [
+        "way/1027124119"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "Slice of Italy",
+      "buildings": [
+        "way/764679396"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "Meet Noodles",
+      "buildings": [
+        "way/764679395"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "Sushi & Pho 88",
+      "buildings": [
+        "way/764679394"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "Dumpling House",
+      "buildings": [
+        "way/764679393"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "The Salty Burrito",
+      "buildings": [
+        "way/764679392"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "2111 Belcourt",
+      "buildings": [
+        "way/683936770"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "Vanderbilt Medical Center Child Care",
+      "buildings": [
+        "way/830622037"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "Belcourt offices",
+      "buildings": [
+        "way/734884686"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "Vanderbilt Home Care Services",
+      "buildings": [
+        "way/734884685"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "Chili's",
+      "buildings": [
+        "way/778188935"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue"
+      ]
+    },
+    {
+      "name": "West End Building Apartments",
+      "buildings": [
+        "way/778188939"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue"
+      ]
+    },
+    {
+      "name": "2316 West End Avenue",
+      "buildings": [
+        "way/778188936"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue"
+      ]
+    },
+    {
+      "name": "Pinnacle Financial Partners",
+      "buildings": [
+        "way/837516258"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue"
+      ]
+    },
+    {
+      "name": "2010 West End",
+      "buildings": [
+        "way/1390779602"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue"
+      ]
+    },
+    {
+      "name": "Chabad at Vanderbilt University",
+      "buildings": [
+        "way/1390777181"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue"
+      ]
+    },
+    {
+      "name": "1400 18th Avenue South",
+      "buildings": [
+        "way/544662596"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1101 Condominium",
+      "buildings": [
+        "way/837307988"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "The courtyard apartments",
+      "buildings": [
+        "way/674081609"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "18th Avenue Childcare",
+      "buildings": [
+        "way/792244259"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1030 18th Avenue South",
+      "buildings": [
+        "way/1073611432"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1032 18th Avenue South",
+      "buildings": [
+        "way/1073611431"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1100 18th Avenue South",
+      "buildings": [
+        "way/1073611430"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1102 18th Avenue South",
+      "buildings": [
+        "way/1073611429"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1104 18th Avenue South",
+      "buildings": [
+        "way/1073611428"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1106 18th Avenue South",
+      "buildings": [
+        "way/1073611427"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1207 18th Avenue South",
+      "buildings": [
+        "way/792243682"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1420 18th Avenue South",
+      "buildings": [
+        "way/674123039"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1418 18th Avenue South",
+      "buildings": [
+        "way/674123040"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1602 18th Avenue South",
+      "buildings": [
+        "way/674081608"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1604 18th Avenue South",
+      "buildings": [
+        "way/674081607"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1606 18th Avenue South",
+      "buildings": [
+        "way/674081606"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1601 18th Avenue South",
+      "buildings": [
+        "way/674080373"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1603 18th Avenue South",
+      "buildings": [
+        "way/674080374"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "Foxden",
+      "buildings": [
+        "way/674080375"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1029 17th Avenue South",
+      "buildings": [
+        "way/1073611416"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1031 17th Avenue South",
+      "buildings": [
+        "way/1073611417"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1101 17th Avenue South",
+      "buildings": [
+        "way/1073611418"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1103 17th Avenue South",
+      "buildings": [
+        "way/1073611419"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1105 17th Avenue South",
+      "buildings": [
+        "way/1073611420"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1107 17th Avenue South",
+      "buildings": [
+        "way/1073611421"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1109 17th Avenue South",
+      "buildings": [
+        "way/1073611425"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1111 17th Avenue South",
+      "buildings": [
+        "way/1073611426"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1219 17th Avenue South",
+      "buildings": [
+        "way/1073611438"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1221 17th Avenue South",
+      "buildings": [
+        "way/1073612090"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1223 17th Avenue South",
+      "buildings": [
+        "way/1073612091"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1225 17th Avenue South",
+      "buildings": [
+        "way/1073612092"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1227 17th Avenue South",
+      "buildings": [
+        "way/1073612093"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1229 17th Avenue South",
+      "buildings": [
+        "way/1073612094"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1231 17th Avenue South",
+      "buildings": [
+        "way/1073612095"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "Offices at 17th and 18th",
+      "buildings": [
+        "way/674123041"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1505 17th Avenue South",
+      "buildings": [
+        "way/674123079"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1507 17th Avenue South",
+      "buildings": [
+        "way/674123078"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1509 17th Avenue South",
+      "buildings": [
+        "way/674123077"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1511 17th Avenue South",
+      "buildings": [
+        "way/674123076"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1513 17th Avenue South",
+      "buildings": [
+        "way/674123075"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1212 17th Avenue South",
+      "buildings": [
+        "way/1073611436"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1216 17th Avenue South",
+      "buildings": [
+        "way/1073611440"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1218 17th Avenue South",
+      "buildings": [
+        "way/1073611439"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1220 17th Avenue South",
+      "buildings": [
+        "way/1073611441"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1222 17th Avenue South",
+      "buildings": [
+        "way/1073611443"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1224 17th Avenue South",
+      "buildings": [
+        "way/1073611444"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1228 17th Avenue South",
+      "buildings": [
+        "way/1073612096"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1230 17th Avenue South",
+      "buildings": [
+        "way/1073612097"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1232 17th Avenue South",
+      "buildings": [
+        "way/1073612098"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1420 17th Avenue South",
+      "buildings": [
+        "way/674123048"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1422 17th Avenue South",
+      "buildings": [
+        "way/674123049"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1500 17th Avenue South",
+      "buildings": [
+        "way/674123050"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1502 17th Avenue South",
+      "buildings": [
+        "way/674123051"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1504 17th Avenue South",
+      "buildings": [
+        "way/674123052"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1506 17th Avenue South",
+      "buildings": [
+        "way/674123053"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1508 17th Avenue South",
+      "buildings": [
+        "way/674123054"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    }
+  ]
+}

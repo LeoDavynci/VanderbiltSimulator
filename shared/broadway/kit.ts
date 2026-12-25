@@ -34,6 +34,8 @@ export interface Sign {
 export interface Lot {
   /** The street it stands on, when that is not Broadway. */
   frame?: StreetFrame;
+  /** Which covering of CONFIG.broadway.roofs its flat roofs have, when the photos show it. */
+  cover?: number;
   id: string; name: string; side: Side; u: readonly [number, number]; /** Front wall, meters from the middle of the street. */ front?: number; depth: number;
   height: number; wall: Wall; floor?: number;
   /** Extra blocks behind the front one: x range, how far back they start and end, and their top. */

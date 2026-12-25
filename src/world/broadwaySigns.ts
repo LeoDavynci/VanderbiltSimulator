@@ -4,7 +4,7 @@ import { Color3, DynamicTexture, Mesh, StandardMaterial, VertexData, type Scene 
 import type { Lot, Sign } from "../../shared/broadway/kit";
 import { hungPose, HUNG_SIGNS } from "../../shared/broadway/landmarks";
 import { levelOf } from "../../shared/broadway/slope";
-import { STRIPS } from "../../shared/strips";
+import { nearStrip, STRIPS } from "../../shared/strips";
 import { BANNER, LANTERNS, PIECES, place, SIGN_AT, STOPS } from "../../shared/broadway/street";
 import { LOTS } from "../../shared/broadway/lots";
 import { downtown } from "../../shared/broadway/frame";
@@ -28,7 +28,7 @@ const signOnLot = (footprint: Outline) => (lot: Lot, face: Face, sign: Sign): Pl
   const f = wallFrame(lot, face), ring = footprint(lot.id);
   return { sign, at: f.at, yaw: f.yaw, m: f.sign, foot: (g) => (ring ? buildingBase(ring, g).baseY : g(...f.at)) + (levelOf(lot.id)?.floor ?? 0) };
 };
-const lotSigns = (lots: readonly Lot[], footprint: Outline): Placed[] => { const on = signOnLot(footprint); return lots.flatMap((lot) => [...lot.signs.map((s) => on(lot, "front", s)), ...(lot.flank?.signs ?? []).map((s) => on(lot, lot.flank!.at, s))]); };
+export const lotSigns = (lots: readonly Lot[], footprint: Outline): Placed[] => { const on = signOnLot(footprint); return lots.flatMap((lot) => [...lot.signs.map((s) => on(lot, "front", s)), ...(lot.flank?.signs ?? []).map((s) => on(lot, lot.flank!.at, s))]); };
 export function allSigns(footprint: Outline): Placed[] {
   const standing = (sign: Sign, p: { x: number; z: number; yaw: number }): Placed => ({ sign, at: [p.x, p.z], yaw: p.yaw, m: 1, foot: (g) => g(p.x, p.z) });
   return [
@@ -83,7 +83,7 @@ export function loadBroadwaySigns(scene: Scene, groundAt: HeightAt, footprint: O
   let waiting = true;
   const strips = new Set(STRIPS);
   return { runWhilePreparing: true, update: () => {
-    for (const q of strips) if (Math.hypot(q.frame.x - player().x, q.frame.z - player().z) < S.stripReach) { strips.delete(q); buildSigns(scene, groundAt, lotSigns(q.lots, footprint), q.atlas ?? S.atlas, q.id); break; }
+    for (const q of strips) if (nearStrip(q, player(), S.stripReach)) { strips.delete(q); buildSigns(scene, groundAt, lotSigns(q.lots, footprint), q.atlas ?? S.atlas, q.id); break; }
     if (waiting && downtown(player().x)) { waiting = false; buildSigns(scene, groundAt, all.filter((p) => downtown(p.at[0])), S.atlas, ""); } } };
 }
 

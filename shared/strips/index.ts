@@ -1,10 +1,32 @@
 // Streets round campus built with the storefront kit of Lower Broadway (shared/broadway/kit.ts). Each strip is one street with its lots;
 // tools/build/strips.ts puts their outlines on the map and reads their door levels off the ground.
-import type { StreetFrame } from "../broadway/frame";
+import { onFrame, type StreetFrame } from "../broadway/frame";
 import type { Lot } from "../broadway/kit";
+import { lotPoint } from "../broadway/lots";
 import { onSlope } from "../broadway/slope";
 import { tidy } from "../broadway/tidy";
+import { COMMONS_EDGE } from "./commonsEdge";
+import { BELCOURT, VILLAGE } from "./village";
+import { WEST_END } from "./westEnd";
 
+/** A stretch of ground beside the street, corners as [u, w]. */
+export interface Ground { id: string; kind: "road" | "plaza" | "lawn"; ring: readonly (readonly [number, number])[] }
+/** Rows of cars in a lot. from and to are [u, w] of the first and last place, every is the spacing, turn 0 parks along the street and 90 across it, skip leaves places empty. */
+export interface CarRow { from: readonly [number, number]; to: readonly [number, number]; every?: number; turn: number; skip?: readonly number[] }
 /** replaces: mapped outlines that several lots stand on, or that are gone. */
-export interface Strip { id: string; name: string; frame: StreetFrame; lots: readonly Lot[]; replaces: readonly string[]; atlas?: number }
-export const STRIPS: readonly Strip[] = ([] as Strip[]).map((s) => ({ ...s, lots: s.lots.map((l) => tidy(onSlope({ ...l, frame: s.frame }))) }));
+export interface Strip { id: string; name: string; frame: StreetFrame; lots: readonly Lot[]; replaces: readonly string[]; atlas?: number; ground?: readonly Ground[]; cars?: readonly CarRow[] }
+export const STRIPS: readonly Strip[] = [VILLAGE, BELCOURT, WEST_END, ...COMMONS_EDGE].map((s) => ({ ...s, lots: s.lots.map((l) => tidy(onSlope({ ...l, frame: s.frame }))) }));
+
+const KINDS = ["sedan", "suv", "sedan", "pickup", "suv", "sedan", "van"] as const;
+/** Every parked car of a strip in world meters. */
+export function stripCars(s: Strip): { x: number; z: number; yaw: number; kind: (typeof KINDS)[number]; paint: number }[] {
+  return (s.cars ?? []).flatMap((r, k) => {
+    const du = r.to[0] - r.from[0], dw = r.to[1] - r.from[1], n = Math.floor(Math.hypot(du, dw) / (r.every ?? 2.9) + 0.01), len = Math.hypot(du, dw) || 1;
+    return Array.from({ length: n + 1 }, (_, i) => i).filter((i) => !(r.skip ?? []).includes(i)).map((i) => {
+      const q = (i * (r.every ?? 2.9)) / len, [x, z] = onFrame(s.frame, r.from[0] + du * q, r.from[1] + dw * q);
+      return { x, z, yaw: ((s.frame.grid + r.turn + ((i * 7 + k) % 3 === 0 ? 180 : 0)) * Math.PI) / 180, kind: KINDS[(i * 5 + k * 3) % KINDS.length]!, paint: i * 3 + k * 2 };
+    });
+  });
+}
+/** Whether any lot of a strip lies within reach of a point. */
+export const nearStrip = (s: Strip, p: { x: number; z: number }, reach: number): boolean => s.lots.some((l) => { const [x, z] = onFrame(s.frame, ...lotPoint(l, (l.u[1] - l.u[0]) / 2)); return Math.hypot(x - p.x, z - p.z) < reach; });

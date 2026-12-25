@@ -26,7 +26,10 @@ export const stripReplaced = new Set(STRIPS.flatMap((s) => [...s.replaces, ...s.
 if (process.argv[1]?.endsWith("build/strips.ts")) {
   const mine = stripBuildings();
   writeFileSync(`${W}buildings.json`, JSON.stringify([...read<BuildingOut[]>(`${W}buildings.json`).filter((b) => !stripReplaced.has(b.id) && !b.id.startsWith("strip/")), ...mine]));
-  const h = new TerrainHeights(), paths = read<GradePath[]>(`${W}paths.json`);
+  const mineGround = STRIPS.flatMap((s) => (s.ground ?? []).map((g) => ({ id: `strip/${s.id}-${g.id}`, kind: g.kind, width: 0, area: true, points: ccw(g.ring.map(([u, w]) => onFrame(s.frame, u, w).map((v) => +v.toFixed(2)) as P)) })));
+  const paths = [...read<(GradePath & { id: string })[]>(`${W}paths.json`).filter((p) => !p.id.startsWith("strip/")), ...(mineGround as (GradePath & { id: string })[])];
+  writeFileSync(`${W}paths.json`, JSON.stringify(paths));
+  const h = new TerrainHeights();
   for (const { cx, cz, terrain } of read<{ chunks: { cx: number; cz: number; terrain: string }[] }>(`${W}terrain.json`).chunks) if (cx < 13) { const b = readFileSync(W + terrain); h.set(cx, cz, decodeChunk(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))); }
   gradeToPaths(h, paths.filter((p) => p.points[0]![0] < 1700), { ...CONFIG.terrain.pathGrade, skip: () => false });
   const ground = (x: number, z: number): number => terrainSurfaceAt((a, b) => h.heightAt(a, b), x, z), r = (v: number): number => +v.toFixed(2), step = 2;

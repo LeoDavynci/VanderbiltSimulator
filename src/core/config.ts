@@ -500,7 +500,8 @@ export const CONFIG = {
       parthenonStone: [0.87, 0.77, 0.56, 1] as const, parthenonDeep: [0.76, 0.66, 0.46, 1] as const, parthenonRoof: [0.72, 0.65, 0.50, 1] as const, parthenonPlaza: [0.80, 0.74, 0.62, 1] as const,
       // opt-in Benson Science Hall and Old Central: brick to match brick_benson, the grey-blue mansard slate, pale painted cornice
       // and dormers, Old Central's deeper brick and its pale grey standing-seam tin roof
-      bensonBrick: [0.79, 0.41, 0.29, 1] as const, bensonBase: [0.6, 0.31, 0.23, 1] as const, bensonSlate: [0.54, 0.57, 0.62, 1] as const, bensonSpire: [0.36, 0.4, 0.48, 1] as const,
+      bensonBrick: [0.79, 0.41, 0.29, 1] as const, bensonBase: [0.6, 0.31, 0.23, 1] as const, bensonSlate: [0.54, 0.57, 0.62, 1] as const,
+      shingleGray: [0.47, 0.47, 0.48, 1] as const, shingleBrown: [0.43, 0.34, 0.28, 1] as const, shingleCharcoal: [0.27, 0.28, 0.3, 1] as const, shingleTan: [0.58, 0.5, 0.41, 1] as const, tarRoof: [0.33, 0.33, 0.34, 1] as const, bensonSpire: [0.36, 0.4, 0.48, 1] as const,
       bensonTrim: [0.9, 0.85, 0.75, 1] as const, bensonDark: [0.15, 0.13, 0.12, 1] as const, bensonGlass: [0.3, 0.12, 0.1, 1] as const,
       oldCentralBrick: [0.66, 0.28, 0.22, 1] as const, oldCentralTin: [0.74, 0.76, 0.78, 1] as const, oldCentralRidge: [0.6, 0.62, 0.64, 1] as const,
       // opt-in: FirstBank Stadium (2025/2026 Huber Center and South End Zone)
@@ -935,6 +936,7 @@ export const CONFIG = {
       roofTin: [0.62, 0.65, 0.67], brass: [0.72, 0.55, 0.25], orangePaint: [0.88, 0.45, 0.12], deckWood: [0.55, 0.4, 0.27],
     } as Readonly<Record<string, readonly [number, number, number]>>,
     roofs: [[0.78, 0.77, 0.74], [0.27, 0.28, 0.3], [0.5, 0.47, 0.43], [0.72, 0.71, 0.69], [0.36, 0.33, 0.31]] as const, // white sheet, tar, gravel
+    campusRoofs: [0, 0, 3, 0, 2, 0, 1], // which of them round campus, where most are white
     rail: { height: 1.05, pitch: 0.7 }, umbrella: { radius: 1.35, height: 2.5 }, drawDistance: 420, fineDistance: 120,
     pavedSlope: 0.95, waterLine: -46.8, bedColor: [0.13, 0.27, 0.36], street: { lampLight: 4.3, lampFar: [70, 260] as const, bollardFar: [45, 170] as const, bannerEvery: 1, shuttleReach: 3.2 },
     crowd: [[0, 0.8], [2, 0.6], [3.5, 0.06], [8, 0.08], [11, 0.4], [14, 0.45], [17, 0.6], [20, 0.85], [24, 0.8]] as readonly (readonly [number, number])[], // hour, share of the crowd pool out on Lower Broadway

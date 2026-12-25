@@ -12,7 +12,7 @@ import { CAMPUS_FITS_SOUTH } from "../../shared/campusFitsSouth";
 import { CAMPUS_FITS_WEST } from "../../shared/campusFitsWest";
 import { WYATT_CENTER } from "../../shared/wyattCenterFit";
 import { COMMONS_CENTER } from "../../shared/commonsCenterFit";
-import { varietyFor } from "../../shared/facadeVariety";
+import { roofFor, varietyFor } from "../../shared/facadeVariety";
 import { broadwayBuildings } from "./broadway";
 import type { BuildingOut } from "./buildings";
 import { stripBuildings, stripReplaced } from "./strips";
@@ -151,9 +151,10 @@ if (process.argv[1]?.endsWith("specs.ts")) {
   specs.forEach((spec, i) => {
     const v = varietyFor(spec, inputs[i]!.area);
     if (!v || reviewed[spec.id]) return; // reviewed campus fits keep their look
-    Object.assign(spec, v);
+    const tone = roofFor(spec.id, spec.massing ? spec.massing.volumes.some((q) => q.roof !== "flat") : spec.roof !== "flat");
+    Object.assign(spec, v, tone && !spec.massing ? { roofTone: tone } : {});
     if (spec.massing) spec.massing = { ...spec.massing, bayWidth: v.bayWidth, baseH: 0, // no campus stone base, it hides the street storey
-      volumes: spec.massing.volumes.map((vol) => ({ ...vol,
+      volumes: spec.massing.volumes.map((vol) => ({ ...vol, ...(tone && !vol.roofColor ? { roofColor: tone } : {}),
         ...(v.groundWall && vol.y0 === undefined ? { groundFacade: v.groundWall } : {}),
         ...(v.wall !== "var_house_brick" && v.wall !== "var_mid_red" ? { gableTone: "white" as const } : {}) })) };
   });

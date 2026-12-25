@@ -73,6 +73,7 @@ import { SkyTraffic } from "./systems/skyTraffic";
 import { Weather } from "./systems/weather";
 import { loadBroadwaySigns } from "./world/broadwaySigns";
 import { loadBroadwayStreet } from "./world/broadwayStreet";
+import { loadStripYards } from "./world/stripYards";
 import { loadLamps } from "./world/lamps";
 import { loadStreetProps } from "./world/streetProps";
 import { loadCylinderInPrism } from "./world/cylinderInPrism";
@@ -786,6 +787,7 @@ async function prepareWorld(): Promise<void> {
   if (terrain) { // Lower Broadway: its street furniture and neon
     game.add(loadBroadwayStreet(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), colliders));
     game.add(loadBroadwaySigns(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), (id) => allBuildings.find((b) => b.id === id)?.footprint, () => walker.body.position));
+    game.add(loadStripYards(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, colliders));
   }
   if (terrain) loadCylinderInPrism(scene, groundAt, colliders);
   if (terrain) loadAlumniBronze(scene, groundAt, colliders);

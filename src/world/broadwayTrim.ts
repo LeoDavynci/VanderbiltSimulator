@@ -131,7 +131,7 @@ function roofDress(lot: Lot, roofs: MeshData, floor: number): void {
   const parts = [{ x: [0, W] as const, back: [0, lot.frontDepth ?? lot.depth] as const, top: lot.height, wall: lot.wall }, ...(lot.blocks ?? []).filter((b) => !b.roof || b.roof === "flat")];
   parts.forEach((b, i) => {
     if (b.wall === "tower" || b.wall === "glass" || b.top > 60) return;
-    const w = b.x[1] - b.x[0], d = b.back[1] - b.back[0], cx = sign * (b.x[0] + w / 2), cz = -(b.back[0] + d / 2), wall = toneOf((b.wall === "mural" ? "blue" : b.wall) as Tone), cover = B.roofs[Math.floor(rnd(i) * B.roofs.length)]!, hidden = deck && Math.abs(deck.y - b.top) < 0.4;
+    const w = b.x[1] - b.x[0], d = b.back[1] - b.back[0], cx = sign * (b.x[0] + w / 2), cz = -(b.back[0] + d / 2), wall = toneOf((b.wall === "mural" ? "blue" : b.wall) as Tone), some = B.roofs[(lot.frame ? B.campusRoofs : B.roofs.map((_, q) => q))[Math.floor(rnd(i) * (lot.frame ? B.campusRoofs.length : B.roofs.length))]!]!, cover = B.roofs[lot.cover ?? -1] ?? some, hidden = deck && Math.abs(deck.y - b.top) < 0.4;
     if (!hidden) s.box(cx, b.top, cz, w - 0.3, 0.07, d - 0.3, cover);
     for (const e of [-1, 1]) { f.box(cx + (e * (w - 0.3)) / 2, b.top - 0.02, cz, 0.3, 0.5, d, shade(wall, 0.92)); if (e < 0 || i > 0) f.box(cx, b.top - 0.02, cz + (e * (d - 0.3)) / 2, w, 0.5, 0.3, shade(wall, 0.92)); }
     if (hidden) return;
