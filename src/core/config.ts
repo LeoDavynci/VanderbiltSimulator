@@ -2949,7 +2949,7 @@ export const CONFIG = {
   emotes: {
     key: "KeyG", deadZonePx: 18, cursorLimitPx: 110, easeSec: 0.22, releaseSec: 0.22,
     wheel: { inner: 78, outer: 160, margin: 6, gap: 0.035 }, // ring radii in the drawing's own units; the middle stays see-through
-    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5, feedToss: 1.3, feedHand: 18, kick: 1.1 }, // feedHand is cut short when the squirrel is done
+    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5, feedToss: 1.3, feedHand: 18, kick: 1.1, aura: Infinity }, // feedHand is cut short when the squirrel is done, aura holds until the player moves
     // Radians, meters and seconds; rates are radians per second. palm: forearm turn that sets which way the palm faces.
     wave: { arm: 2.5, elbow: 0.6, out: 0.3, swing: 0.22, rate: 11, shrug: 0.3, palm: -1.5, flick: 0.45, lag: 1, lookIn: 0.15 },
     // arm, elbow, out, turn bring the palms together in front of the chest; open turns the arms back out between claps.
@@ -2970,9 +2970,27 @@ export const CONFIG = {
       armL: [0, 0.6, 1.15, 0.7, 0.1, -0.3, -0.1, 0], armR: [0, -0.2, -0.6, -0.3, 0.5, 0.8, 0.3, 0],
       lean: [0.05, 0, -0.12, 0.05, 0.16, 0.12, 0.05, 0], twist: [0, 0.15, 0.35, 0, -0.3, -0.35, -0.1, 0],
     } },
+    // Arms crossed, then the cape bursts out at capeAt. The sky, moon and camera around it are CONFIG.auraFarm.
+    aura: { crossSec: 0.5, capeAt: 0.95, burstSec: 0.3, breath: 0.02, breathRate: 1.6, stance: 0.1, drop: -0.004, chest: -0.08, chin: 0.12,
+      left: { arm: 0.23, elbow: 1.45, turn: -1.2, out: 0.31, wrist: 0.75 }, right: { arm: 0.31, elbow: 1.58, turn: -1.19, out: 0.51, wrist: 0.8 },
+      // Meters in the space of the chest joint, x to their right. length and angle (radians from straight down, out to their left) run from the right edge of the cloth to the left.
+      cape: { color: [0.97, 0.95, 0.92] as const, light: [0.6, 0.35, 0.72] as const, shade: 0.62, cols: 44, rows: 20, shoulder: 0.23, collarY: 0.4, dropY: 0.06, back: -0.19, bag: -0.17, front: 0.05,
+        length: [1.08, 1.75] as const, angle: [-0.14, 1.36] as const, lift: 0.55, folds: 7, foldDepth: 0.055, ripple: 0.11, rippleRate: 7, flap: 0.09, flapRate: 2.3 } },
     feedToss: { backSec: 0.35, swingAt: 0.4, swingSec: 0.25, back: -0.7, through: 1.6, elbow: 0.25, lean: 0.12, nod: 0.15 },
     // On the right knee, left foot ahead: hips lowered by drop, then thigh and knee angles that put both feet on the ground.
     feedHand: { downSec: 0.6, drop: -0.42, legL: 1.36, kneeL: 2.06, legR: 0.52, kneeR: 2.3, lean: 0.5, arm: 0.88, elbow: 0.12, palm: 1.45, rest: { arm: 0, elbow: 1.6 }, nod: 0.25, sway: 0.02, swayRate: 1.7 },
+  },
+  // What surrounds the aura farm emote for the one doing it (systems/auraFarm.ts). Meters, seconds and hours of the day.
+  // The camera swings to face the player from the front, starts at closeM and pulls back to holdM, camUp over the feet, or as near as leastM so the
+  // head clears the skyline; the mouse orbits it. With less than frontM of room in front it starts from the nearest of `bearings` directions that has it.
+  // skylineDeg: the elevations tried behind the player, treeSideM the half width of a crown.
+  auraFarm: {
+    swingSec: 0.7, backSec: 0.45, jumpM: 3, closeM: 4, holdM: 13, leastM: 4.5, frontM: 3, pullAt: 1.2, pullSec: 2, chestM: 1.2, headM: 1.55, camUp: 0.5, gapM: 0.4, fovDeg: 55, tiltUp: 0.1, lowM: 0.2, // lowM: the least height over the feet, so zooming out or looking up never runs into the ground
+    bearings: 16, skylineDeg: [2, 5, 8, 11, 14, 18, 24, 32], skylineM: 220, treeSideM: 5,
+    // It starts at `at`: plain daylight goes by in rushSec, then the hours from sunset to night in sec. Night is from `to` until dawn. step: hours.
+    sky: { at: 1, from: 17.9, to: 21.4, dawn: 4.25, rushSec: 0.4, sec: 3, step: 0.05, backSec: 1.5 },
+    moon: { radiusM: 1.5, maxDeg: 16, riseFrom: 0.2, riseSec: 1.3, overHead: 0.5, overSkyline: 0.35, color: [0.86, 0.87, 0.84] as const }, // overHead and overSkyline are shares of its radius. radiusM: its size measured at the player. riseFrom: share of the way to night
+    music: { at: 0.45, gain: 0.7, inSec: 0.15, outSec: 0.6 },
   },
   furniture: { reach: 1.15, aimWeight: 0.6, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.46, crowdBenchHeight: 0.46, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
   // Laptops on tables. share: of the seats at a table that have one. inset: from the edge of a round table to its middle. base and lid are

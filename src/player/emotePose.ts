@@ -95,6 +95,15 @@ const POSES: Readonly<Record<Emote, (p: AvatarPose, t: number) => AvatarPose>> =
     return face({ ...hands, armL: q.arm + s * q.swing, armR: q.arm - s * q.swing, elbowL: q.elbow + s * q.bend, elbowR: q.elbow - s * q.bend, armOut: q.out, outR: 0,
       twistL: q.palm, twistR: q.palm, wristL: lag * q.flick, wristR: -lag * q.flick, shrugL: q.shrug + s * q.shrug, shrugR: q.shrug - s * q.shrug, neckY: q.head * s }, "skeptical");
   },
+  // Feet apart, arms crossed with the right over the left, a slow breath, and a cape out of nowhere.
+  aura: (p, t) => {
+    const a = E.aura, up = smooth(t / (a.crossSec * 0.7)), across = smooth((t - a.crossSec * 0.3) / (a.crossSec * 0.7)), breath = Math.sin(t * a.breathRate) * a.breath;
+    const hands = setHand(setHand(p, 0, "relaxed"), 1, "relaxed"), L = a.left, R = a.right;
+    return face({ ...hands, armL: lerp(p.armL, L.arm, up), armR: lerp(p.armR, R.arm, up), elbowL: lerp(p.elbowL, L.elbow, up), elbowR: lerp(p.elbowR, R.elbow, up),
+      armOut: lerp(p.armOut, L.out, up), outR: lerp(p.outR, R.out - L.out, up), turnL: L.turn * across, turnR: R.turn * across,
+      wristL: L.wrist * across, wristR: R.wrist * across, legL: 0, legR: 0, kneeL: 0, kneeR: 0, legIn: -a.stance, drop: a.drop, lean: 0, chestX: a.chest * up + breath, nod: a.chin * up,
+      cape: smooth((t - a.capeAt) / a.burstSec) }, "annoyed");
+  },
   // Underhand: the arm swings back, comes through and lets go.
   feedToss: (p, t) => {
     const q = E.feedToss, back = smooth(t / q.backSec), swing = smooth((t - q.swingAt) / q.swingSec);

@@ -12,6 +12,7 @@ import { disguiseParts, disguiseScale, type Disguise } from "./disguise";
 import { MR_C_COLORS } from "./mrCShape";
 import { skinBody, type SkinGroup, type SkinRamp } from "./avatarSkin";
 import { FINGER_JOINTS, FINGERS, PALM, type Finger } from "./hand";
+import { Cape } from "./cape";
 import { faceRig, MOUTH_COLOR, MOUTH_GEO, TONGUE_COLOR, TONGUE_GEO, type FaceRig } from "./avatarFace";
 import { FACE_REST, FaceState, type FacePose } from "./facePose";
 import { realPeople } from "./realBody";
@@ -100,7 +101,8 @@ let faces = 0; // each face gets its own blink timing
 export class Avatar {
   readonly skinTone: RGB;
   readonly root: TransformNode; // at the feet, rotation.y is the facing
-  readonly meshes: Mesh[];
+  meshes: readonly Mesh[] = []; // a new array when a mesh joins, so the shadows notice
+  private cape: Cape | null = null;
   /** Joint nodes per bone: one for torso and head, left then right for limbs and feet. */
   readonly bones: Readonly<Record<Bone, readonly TransformNode[]>>;
   private body: TransformNode;
@@ -172,7 +174,6 @@ export class Avatar {
     this.bones = { torso: [this.torso], head: [this.head], upperArm: this.arms, forearm: this.elbows, thigh: this.legs, shin: this.knees, foot: this.feet };
     this.glider = node("avatarGlider", this.torso, 0, 0.95); // a wing held overhead, shown only while gliding
     this.glider.setEnabled(false);
-    this.meshes = [];
     if (!withMeshes) return;
     if (withMeshes === "crowd") { if (realPeople() && isHyper(scene)) { this.real = realJoints(scene, this.root, this.realNodes(), look); this.toes = this.real.toes; this.cup = this.real.cup; } return; }
 
@@ -231,7 +232,7 @@ export class Avatar {
     ], "avatarGliderMesh", mat);
     glider.parent = this.glider;
     glider.layerMask = CONFIG.render.sharedLayerMask;
-    this.meshes.push(glider);
+    this.meshes = [...this.meshes, glider];
   }
 
   /** Mr. C's mascot gloves are bigger than a hand. Call after addBody. */
@@ -297,7 +298,7 @@ export class Avatar {
     const scene = this.root.getScene();
     this.faceRig = face;
     m.layerMask = CONFIG.render.sharedLayerMask;
-    this.meshes.push(m);
+    this.meshes = [...this.meshes, m];
     face.pose(FACE_REST); // closes the dark mouth, which is bound at full size
     const tick = scene.onBeforeRenderObservable.add(() => this.updateFace(scene.getEngine().getDeltaTime() / 1000));
     m.onDisposeObservable.add(() => scene.onBeforeRenderObservable.remove(tick));
@@ -433,6 +434,11 @@ export class Avatar {
       this.elbows[i]!.rotation.x = -elbow;
     });
     this.applyJoints(p);
+    if (p.cape > 0 && !this.cape && this.meshes.length) {
+      this.cape = new Cape(this.chest);
+      this.meshes = [...this.meshes, this.cape.mesh];
+    }
+    this.cape?.show(this.headless ? 0 : p.cape, performance.now() / 1000);
   }
 
   private applyJoints(p: AvatarPose): void {

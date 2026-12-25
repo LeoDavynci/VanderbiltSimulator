@@ -228,6 +228,8 @@ export class Walker implements System {
   dolly = 1; // third person distance multiplier for door transitions
   private firstPerson = false;
   private blend = 0; // 0 third person, 1 first person
+  /** A scene's own shot of us standing still: where to put the camera, given it where the player has it. */
+  shot: ((camera: UniversalCamera) => void) | null = null;
   private fixedView: { pos: Vector3; target: Vector3 } | null = null;
   private avatar: Avatar;
   private lastLook?: Look;
@@ -1468,11 +1470,19 @@ export class Walker implements System {
   }
 
   playEmote(kind: Emote): void {
-    if (!this.canSit || this.punchT > 0 || this.emote?.kind === kind || ((kind === "dance" || kind === "crawl") && this.sitting)) return;
+    if (!this.canSit || this.punchT > 0 || this.emote?.kind === kind || ((kind === "dance" || kind === "crawl" || kind === "aura") && this.sitting)) return;
     this.emote = { kind, elapsed: 0 };
   }
 
   get emoteKind(): Emote | undefined { return this.emote?.kind; }
+  stopEmote(): void { this.emote = undefined; }
+  /** The way the body faces, whatever the camera does. */
+  get facing(): number { return this.avatarYaw; }
+  /** Where the mouse has the camera: radians, and the wheel's distance multiplier. Set without zoom to leave the wheel alone. */
+  get view(): { yaw: number; pitch: number; zoom: number } { return { yaw: this.yaw, pitch: this.pitch, zoom: this.camZoom }; }
+  set view(v: { yaw: number; pitch: number; zoom?: number }) { this.yaw = v.yaw; this.pitch = v.pitch; if (v.zoom !== undefined) this.camZoom = this.zoomTarget = v.zoom; }
+  /** A field of view (radians) as narrowed by the hold-to-zoom key. */
+  spyFov(fov: number): number { return 2 * Math.atan(Math.tan(fov / 2) / (1 + (this.spyMag - 1) * this.spy)); }
   /** Skip to the last sec seconds of the emote playing, its way back to standing. */
   finishEmote(sec: number): void {
     if (this.emote) this.emote.elapsed = Math.max(this.emote.elapsed, CONFIG.emotes.duration[this.emote.kind] - sec);
@@ -2104,6 +2114,12 @@ export class Walker implements System {
   /** Forget the chased thing's last spot (call when a chase camera starts or ends). */
   resetChaseView(): void { this.chaseFov.reset(true); }
 
+  /** Meters from a point along a unit direction to the first solid thing or tree, up to max. side: how wide of its trunk a tree still counts. */
+  openDistance(from: Vector3, dir: Vector3, max: number, side = 0): number {
+    const wall = this.solids.pick(new Ray(from, dir, max), this.solid), tree = this.colliders?.rayHit(from, dir, max, side, 2);
+    return Math.min(max, wall?.hit ? wall.distance : max, tree?.t ?? max);
+  }
+
   /** Pin the camera to a fixed view (screenshot harness). Pass null to hand control back to the player. */
   setFixedView(view: { pos: [number, number, number]; target: [number, number, number] } | null): void {
     this.fixedView = view && { pos: new Vector3(...view.pos), target: new Vector3(...view.target) };
@@ -2194,7 +2210,7 @@ export class Walker implements System {
     }
     dist = this.camRig.distance(dist, this.camDt);
     this.camera.position.copyFrom(pivot.subtract(look.scale(dist)));
-    this.camera.fov = 2 * Math.atan(Math.tan((fov * DEG) / 2) / (1 + (this.spyMag - 1) * this.spy));
+    this.camera.fov = this.spyFov(fov * DEG);
     // Hide the avatar once the camera is inside it, so it never fills the screen.
     const inside = dist <= S.radius + 0.3, holding = inside && (!!this.ballAct || this.heldUp); // with a ball, food or a drink our own arms stay in view, the body a little behind the eye
     this.avatar.setVisible(!this.squirrel && (!this.ride?.seated || (!!this.carRider && !this.seatFollow)) && (!inside || holding));
@@ -2214,6 +2230,10 @@ export class Walker implements System {
     if (!this.reduceMotion && this.meteorRumble) {
       this.camera.rotation.x += this.meteorRumble;
       this.camera.rotation.z += this.meteorRumble * CONFIG.meteor.shakeRoll;
+    }
+    if (this.shot) {
+      this.shot(this.camera);
+      if (Vector3.Distance(this.camera.position, head) > S.radius + 0.3) { this.avatar.setVisible(true); this.avatar.setHeadless(false); }
     }
     this.poseHeld(holding && this.firstPerson);
   }

@@ -11,15 +11,15 @@ const pose: NetPose = { x: 1, y: 2, z: 3, yaw: 0, speed: 0, vy: 0, grounded: tru
 const standing: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0 };
 
 describe("emotes", () => {
-  it("has eight on the wheel, and every one has a duration", () => {
-    expect(WHEEL_EMOTES).toHaveLength(8);
+  it("has nine on the wheel, and every one has a duration", () => {
+    expect(WHEEL_EMOTES).toHaveLength(9);
     for (const emote of EMOTES) expect(CONFIG.emotes.duration[emote]).toBeGreaterThan(0);
   });
 
   it("sends every one over the network, keeping the codes older clients know", () => {
     const code = (emote: typeof EMOTES[number]) => new Uint8Array(encodePose({ ...pose, emote })).at(-1);
     for (const emote of EMOTES) expect(decodePose(encodePose({ ...pose, emote }))!.emote).toBe(emote);
-    expect(EMOTES.map(code)).toEqual([1, 2, 3, 4, 74, 75, 76, 77, 78, 79, 80]); // wire bytes older clients know, never renumber
+    expect(EMOTES.map(code)).toEqual([1, 2, 3, 4, 74, 75, 76, 77, 78, 79, 80, 81]); // wire bytes older clients know, never renumber
     expect(decodePose(encodePose({ ...pose, ride: 3, fsae: true }))!.emote).toBeUndefined();
   });
 
@@ -34,10 +34,10 @@ describe("emotes", () => {
   it("starts and ends each one in the standing pose, without jumps in between", () => {
     const rest = avatarPose(standing);
     for (const kind of EMOTES) {
-      const sec = CONFIG.emotes.duration[kind];
+      const endless = CONFIG.emotes.duration[kind] === Infinity, sec = endless ? 10 : CONFIG.emotes.duration[kind];
       let last = at(kind, 0);
       expect(last.armR, kind).toBeCloseTo(rest.armR, 5);
-      expect(at(kind, sec).armR, kind).toBeCloseTo(rest.armR, 5);
+      if (!endless) expect(at(kind, sec).armR, kind).toBeCloseTo(rest.armR, 5);
       for (let t = 1 / 60; t <= sec; t += 1 / 60) {
         const now = at(kind, t);
         for (const key of ["armL", "armR", "elbowL", "elbowR", "drop", "pitch"] as const) expect(Math.abs(now[key] - last[key]), `${kind} ${key} at ${t}`).toBeLessThan(0.35);
