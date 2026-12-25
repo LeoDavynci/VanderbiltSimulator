@@ -122,9 +122,9 @@ function levels(paths: readonly PathOut[], buildings: readonly BuildingOut[]): s
 
 if (process.argv[1]?.endsWith("build/broadway.ts")) {
   const W = "public/world/", write = (f: string, v: unknown): void => writeFileSync(W + f, JSON.stringify(v));
-  const buildings = broadwayBuildings(), paths = broadwayPaths(), far = (p: readonly (readonly [number, number])[]): boolean => downtown(p[0]![0]);
-  write("buildings.json", [...read<BuildingOut[]>(W + "buildings.json").filter((b) => !far(b.footprint)), ...buildings]);
-  write("paths.json", [...read<PathOut[]>(W + "paths.json").filter((p) => !far(p.points)), ...paths]);
+  const buildings = broadwayBuildings(), paths = broadwayPaths(), far = (e: { id: string }, p: readonly (readonly [number, number])[]): boolean => !e.id.startsWith("road/") && downtown(p[0]![0]); // build:road keeps its own
+  write("buildings.json", [...read<BuildingOut[]>(W + "buildings.json").filter((b) => !far(b, b.footprint)), ...buildings]);
+  write("paths.json", [...read<PathOut[]>(W + "paths.json").filter((p) => !far(p, p.points)), ...paths]);
   const head = readFileSync("shared/broadway/levels.ts", "utf8").split("export const LEVELS")[0]!;
   writeFileSync("shared/broadway/levels.ts", `${head}export const LEVELS: Readonly<Record<string, Level>> = {\n${levels(paths, buildings)}\n};\n`);
   const empty = { features: [] }, mine = buildRoads(broadwayEls().filter((e) => e.type !== "way" || (e.tags?.highway && e.nodes)), empty, empty, new Set(paths.map((p) => p.id)), []);

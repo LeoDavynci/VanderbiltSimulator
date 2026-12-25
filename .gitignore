@@ -6,6 +6,7 @@ data/*
 /data/osm/*
 !/data/osm/campus.json
 !/data/osm/broadway.json
+!/data/osm/road.json
 !/data/lidar/
 /data/lidar/*
 !/data/lidar/out/

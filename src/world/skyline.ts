@@ -2,6 +2,8 @@
 // for campus chunks that are not loaded (ground and blocks). The stand-in for a chunk is dropped from the draw while it is loaded.
 import { Color3, Mesh, type Scene, StandardMaterial, VertexData } from "@babylonjs/core";
 import earcut from "earcut";
+import { downtown } from "../../shared/broadway/frame";
+import { fromRoad, ROAD_MARGIN } from "../../shared/broadwayRoad";
 import { chunkOf } from "../../shared/coords";
 import { CHUNK_SIZE } from "../../shared/world";
 import { CONFIG } from "../core/config";
@@ -50,20 +52,13 @@ export function skylineGeometry({ context, skyline, buildings, chunks, heightAt,
     }
   };
 
-  // The terrain comes in separate areas (campus, and Lower Broadway far to the north east): a box round each.
-  const areas: { minX: number; maxX: number; minZ: number; maxZ: number; campus: boolean }[] = [];
-  const left = new Set(baked);
-  for (const start of baked) {
-    if (!left.delete(start)) continue;
-    const queue = [start], box = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, campus: false };
-    for (const key of queue) {
-      const [cx, cz] = key.split(",").map(Number) as [number, number];
-      box.minX = Math.min(box.minX, cx * CHUNK_SIZE); box.maxX = Math.max(box.maxX, (cx + 1) * CHUNK_SIZE);
-      box.minZ = Math.min(box.minZ, cz * CHUNK_SIZE); box.maxZ = Math.max(box.maxZ, (cz + 1) * CHUNK_SIZE);
-      if (cx === 0 && cz === 0) box.campus = true; // the origin is on campus
-      for (const next of [`${cx + 1},${cz}`, `${cx - 1},${cz}`, `${cx},${cz + 1}`, `${cx},${cz - 1}`]) if (left.delete(next)) queue.push(next);
-    }
-    areas.push(box);
+  // The baked ground, as one box for each unbroken west to east run of chunks: campus, the road, Lower Broadway.
+  const areas: { minX: number; maxX: number; minZ: number; maxZ: number }[] = [];
+  for (const { cx, cz } of chunks) {
+    if (baked.has(`${cx - 1},${cz}`)) continue;
+    let end = cx;
+    while (baked.has(`${end},${cz}`)) end++;
+    areas.push({ minX: cx * CHUNK_SIZE, maxX: end * CHUNK_SIZE, minZ: cz * CHUNK_SIZE, maxZ: (cz + 1) * CHUNK_SIZE });
   }
   type Area = (typeof areas)[number];
   const away = (r: Area, x: number, z: number): number => Math.hypot(Math.max(r.minX - x, 0, x - r.maxX), Math.max(r.minZ - z, 0, z - r.maxZ));
@@ -96,10 +91,14 @@ export function skylineGeometry({ context, skyline, buildings, chunks, heightAt,
   }
 
   const points = (flat: number[]): [number, number][] => Array.from({ length: flat.length / 2 }, (_, i) => [flat[2 * i]!, flat[2 * i + 1]!]);
-  // Where the game has its own buildings and roads: all of an area away from campus, and on campus the box they cover.
+  // Where the game has its own buildings and roads: downtown, along the road, and the box round campus.
   // That box has corners with no baked chunk, where nothing else draws them.
-  const onCampus = (x: number, z: number): boolean => isBaked(x, z)
-    && (!nearest(x, z).campus || (x > campus.minX && x < campus.maxX && z > campus.minZ && z < campus.maxZ));
+  const onCampus = (x: number, z: number): boolean => {
+    if (!isBaked(x, z)) return false;
+    const c = chunkOf({ x, z });
+    return downtown(x) || (x > campus.minX && x < campus.maxX && z > campus.minZ && z < campus.maxZ)
+      || fromRoad((c.cx + 0.5) * CHUNK_SIZE, (c.cz + 0.5) * CHUNK_SIZE) < ROAD_MARGIN + CHUNK_SIZE * Math.SQRT1_2; // every chunk the road bake covers
+  };
   /** A thing on campus stands in for the real one and goes when its chunk loads. Anything else is always drawn. */
   const group = (x: number, z: number): string => (onCampus(x, z) ? chunkKeyAt(x, z) : "");
   const near = (x: number, z: number): boolean => Math.abs(x) < K.reachM && Math.abs(z) < K.reachM;
