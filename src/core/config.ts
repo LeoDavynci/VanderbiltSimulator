@@ -3009,6 +3009,25 @@ export const CONFIG = {
   time: { dayLengthMinutes: 24, startHour: 10.5, zone: "America/Chicago" }, // the world's time is the real time in zone; dayLengthMinutes and startHour now only drive the weather schedule and the old shared clock
   // Budgets from CLAUDE.md, drawn as bars on the F3 overlay.
   budgets: { drawCalls: 500, triangles: 2_000_000, textureMB: 512, fps: 60, floorFps: 30 },
+  // The demolition lot (src/systems/testLot.ts, src/props/breakSite.ts): three buildings in pieces. Only there a fireball is small and breaks what it hits.
+  testLot: {
+    range: 90, throwSpeed: 46, throwFrom: [0.45, 1.5] as const, minSec: 0.25, cooldownSec: 1.1, ball: 0.24, strength: 0.55, scare: 5, // ball: share of the big meteor's size
+    // blast: meters it reaches, push at its middle in newton seconds per square meter, how much of the throw it keeps, how far up it turns, fastest it throws anything
+    blast: { radius: 3.1, power: 3300, along: 0.55, lift: 0.35, maxSpeed: 14, core: 1.7 }, // core: pieces this close come apart as well
+    step: 1 / 90, maxSteps: 3, creak: [0.12, 0.55] as const, perStorey: 0.09, sag: 0.09, sagEase: 3, chunks: 800, // creak: seconds a piece hangs on before it lets go
+    solver: { gravity: 9.8, bounce: 0.12, friction: 0.62, spinDrag: 0.5, sleepSpeed: 0.42, sleepSec: 0.35, wake: 1.1, calm: 1.2, settle: 5, tired: 5, air: 0.1, cell: 1.6, maxSpeed: 30, push: 0.35, slop: 0.012 },
+    // density in kg per cubic meter, cracks: a landing this fast (m/s) breaks it in four, and so does the middle of a blast; tough: how hard a knock breaks it loose (rubble.ts), slack: extra meters of strain it takes (supportGraph.ts), reach: its share of the blast's radius
+    matter: {
+      brick: { density: 1900, cracks: 6.2, tough: 5.2, slack: 2, reach: 1, tint: [0.66, 0.31, 0.24] as const, vary: 0.07 }, concrete: { density: 2400, cracks: 7, tough: 7.5, slack: 1.2, reach: 0.72, tint: [0.68, 0.67, 0.64] as const, vary: 0.06 },
+      glass: { density: 2500, cracks: 0.6, tough: 1.4, slack: 0.7, reach: 1.7, tint: [0.42, 0.6, 0.66] as const, vary: 0.05 }, wood: { density: 640, cracks: 6.5, tough: 4.6, slack: 1.1, reach: 1.1, tint: [0.56, 0.37, 0.21] as const, vary: 0.1 },
+      steel: { density: 7800, cracks: 99, tough: 9, slack: 1.5, reach: 0.6, tint: [0.32, 0.34, 0.38] as const, vary: 0.03 }, roof: { density: 1300, cracks: 7, tough: 5.5, slack: 1.2, reach: 1, tint: [0.36, 0.35, 0.37] as const, vary: 0.05 },
+      sign: { density: 500, cracks: 99, tough: 3, slack: 1.4, reach: 1.2, tint: [1, 1, 1] as const, vary: 0 }, crate: { density: 300, cracks: 4, tough: 1.2, slack: 0.4, reach: 1.3, tint: [0.74, 0.56, 0.32] as const, vary: 0.14 },
+      tank: { density: 420, cracks: 7, tough: 6, slack: 0.9, reach: 0.9, tint: [0.5, 0.31, 0.19] as const, vary: 0.05 },
+    },
+    slab: { rise: 0.14, margin: 0.9, skirt: 1.2, tone: [0.4, 0.4, 0.39] as const }, dust: { most: 90, thick: 0.62, sec: 2.6, size: 1.5, minSpeed: 3.2, dust: [0.74, 0.68, 0.6] as const, smoke: [0.13, 0.115, 0.105] as const, fire: [1, 0.42, 0.08] as const },
+    burst: { size: 4.4, count: 7, flashSec: 0.28, fireSec: 0.55, smokeSec: 2.8, climb: 3.2, thick: 0.75 },
+    solidFrom: 0.16, rebuildSec: 1.3, far: 330, soot: 0.8, creakSec: 0.22, tileM: 2, texture: 512, thudGapSec: 0.13, thudRange: 70, // solidFrom: half size of the smallest rubble that stops a player
+  },
   meteor: {
     cooldownSec: 10, rebuildSec: 10, rebuildRiseSec: 1.7, escapeStep: 2, escapeRings: 80, escapeAngles: 24, escapeLift: 0.25, npcPower: 1.45, scenerySkirt: 0.3, treeBreakSpan: 0.66, poleBreakSpan: 0.28, shakeSec: 0.82, shakeRad: 0.058, shakeRange: 440, shakeHz: 11, shakeRoll: 0.42, approachShakeMin: 0.08, approachShakeMax: 0.74,
     flameCount: 7, flameSpacing: 2.7, skyHeight: 310, skyOffset: 120, descentSec: 3.6, smokeSize: 24, smokeRise: 29,

@@ -48,6 +48,7 @@ export interface GameEvents {
   indoorsChanged: { indoors: boolean; room?: string };
   modeStarted: { kind: string }; // solo modes are exclusive: starting one stops the others
   meteorApproach: { strength: number };
+  rubble: { force: number }; // something heavy landed at the demolition lot
   meteorImpact: { strength: number; x: number; z: number; y: number; radius: number };
   bop: { slap: boolean; mine?: boolean }; // a punch or slap connected; mine: the player landed it on someone
   talkPrompt: { text: string; talking?: boolean }; // E talks to someone in reach, empty hides it; talking: a conversation has E
