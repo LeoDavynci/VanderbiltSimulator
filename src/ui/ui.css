@@ -1034,3 +1034,37 @@ body.is-touch #ui:has(> .s-character:not([hidden])) :is(.u-touch, .u-hud) { disp
 .u-cafe .u-lbl { padding: 4px 6px 0; }
 .u-cafe .u-btn { pointer-events: auto; display: flex; align-items: center; gap: 10px; margin-top: var(--gap); padding: 8px 10px; text-align: left; font-size: 13px; border-radius: var(--r-in); }
 .u-cafe kbd { min-width: 22px; text-align: center; }
+
+/* Karting at K1 Speed (src/ui/kartHud.ts). The campus map is no use in the hall, and the hotbar none in a kart. */
+body.in-k1 .u-mini-box, body.in-kart .u-hotbar-root { display: none; }
+.u-kart { position: absolute; inset: 0; z-index: 2; pointer-events: none; font-variant-numeric: tabular-nums; }
+body.is-title .u-kart { display: none; }
+.u-kart .u-panel { --r-in: 8px; --gap: 10px; padding: var(--gap); border-radius: calc(var(--r-in) + var(--gap)); }
+.u-kart-left { position: absolute; top: 18px; left: 18px; width: 250px; display: grid; gap: 10px; }
+.u-kart-lobby { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.u-kart-race { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; }
+.u-kart-pos { font-size: 28px; font-weight: 900; line-height: 1.1; }
+.u-kart-lap { font-size: 14px; }
+.u-kart-time { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; }
+.u-kart [data-tone=purple] { color: #c58cff; }
+.u-kart [data-tone=green] { color: #3ddc84; }
+.u-kart [data-tone=out] { color: var(--muted); }
+.u-kart-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 6px; padding: 1px 6px; border-radius: var(--r-in); font-size: 13px; }
+.u-kart-row.me { background: rgba(255, 255, 255, .14); }
+.u-kart-row span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-panel.u-kart-board.results { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 340px; }
+.u-kart-board.results .u-kart-row { font-size: 15px; padding: 3px 8px; }
+.u-kart-map { position: absolute; top: 70px; right: 18px; width: 180px; }
+.u-kart-map svg { display: block; width: 100%; }
+.u-kart-map .track { fill: none; stroke: rgba(255, 255, 255, .45); stroke-width: 3; stroke-linejoin: round; }
+.u-kart-map .line { fill: #fff; }
+.u-kart-map circle { fill: #f0303c; }
+.u-kart-map circle.me { fill: #ffd23f; }
+.u-kart .u-panel.u-kart-lamps { --r-in: 22px; position: absolute; top: 20%; left: 50%; transform: translateX(-50%); display: flex; gap: var(--gap); }
+.u-kart-lamps i { width: 44px; height: 44px; border-radius: 50%; background: #3a0c10; }
+.u-kart-lamps i.on { background: #ff2b2b; box-shadow: 0 0 18px #ff2b2b; }
+.u-panel.u-kart-flag { position: absolute; top: 13%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 18px; font-weight: 900; letter-spacing: .06em; }
+.u-kart .u-panel.u-kart-flag[data-tone=yellow] { background: #ffd23f; color: #111; }
+.u-kart .u-panel.u-kart-flag[data-tone=blue] { background: #1f5fe0; color: #fff; }
+.u-kart .u-panel.u-kart-flag[data-tone=red] { background: #c81e2b; color: #fff; }
+.u-kart .u-panel.u-kart-flag[data-tone=checker] { background: repeating-conic-gradient(#111 0 25%, #555 0 50%) 0 0 / 16px 16px; color: #fff; text-shadow: 0 1px 4px #000; }

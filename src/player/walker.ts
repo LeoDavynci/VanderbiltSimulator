@@ -24,7 +24,9 @@ import { fordAt, lakeOut, swimAt } from "../world/lake";
 import { PoolWake } from "./poolWake";
 import { approachVel, groundStep, paceSpeed } from "./locomotion";
 import type { NetRoll, NetSkid, NetWeb, RideCode } from "../net/protocol";
-import { carAfterHit, carAir, carAt, carChaseYaw, carStep, type CarState } from "../vehicles/carPhysics";
+import { carAfterHit, carAir, carAt, carChaseYaw, carStep, type CarState, type CarTuning } from "../vehicles/carPhysics";
+import { type KartAt, kartContact, kartGlance } from "../vehicles/kartContact";
+import { KartView } from "../systems/kartView";
 import { airAfter, airFall, airHop, airNew, landKeep, movingPitch } from "../vehicles/airtime";
 import { rampContact } from "../vehicles/ramps";
 import { canStartSlide, slideStep, type SlopeNormal } from "./slide";
@@ -65,6 +67,12 @@ export class Walker implements System {
   private heading = 0; // where the ride points
   private carS: CarState | null = null; // the car's physics state while driving it
   private carScrape = 0;
+  private kartNo: number | null = null; // the plate of the go-kart we are in: the car ride with the kart's numbers
+  private kartView: KartView | null = null;
+  /** 0 to 1: scales the kart's throttle. At 0 the brakes hold it too, parked on the grid. */
+  kartPower = 1;
+  /** The karts we can bump into. */
+  kartOthers: () => readonly KartAt[] = () => [];
   /** 0 to 1: how much snow lies on the ground, for car grip. Set by main from the weather. */
   snowCover: () => number = () => 0;
   squirrel: SquirrelRig | null = null; // set while playing as a squirrel
@@ -486,8 +494,10 @@ export class Walker implements System {
         || this.emote.elapsed >= CONFIG.emotes.duration[this.emote.kind]) this.emote = undefined;
     }
     if (this.ride && !this.firstPerson && !this.seatFollow && !this.fixedView) {
-      const targetYaw = this.carS ? carChaseYaw(this.heading, this.carS.vLong, this.carS.vLat, this.carS.yawRate) : this.heading;
-      this.yaw = recenterYaw(this.yaw, targetYaw, Math.abs(this.rideV), this.mouseIdleT, dt);
+      const targetYaw = this.carS ? carChaseYaw(this.heading, this.carS.vLong, this.carS.vLat, this.carS.yawRate, this.tuning) : this.heading;
+      const K = CONFIG.kart;
+      if (this.kartNo === null) this.yaw = recenterYaw(this.yaw, targetYaw, Math.abs(this.rideV), this.mouseIdleT, dt);
+      else if (this.mouseIdleT >= K.camRestSec) this.yaw = lerpAngle(this.yaw, targetYaw, 1 - Math.exp(-K.camRate * dt)); // racing is all keys: the camera stays on the tail, at any speed
     }
     this.updateAvatar(dt);
     this.drawRope();
@@ -748,7 +758,11 @@ export class Walker implements System {
       this.avatar.root.position.x -= Math.sin(this.avatarYaw) * b;
       this.avatar.root.position.z -= Math.cos(this.avatarYaw) * b;
     }
-    if (this.ride) {
+    if (this.kartView) {
+      const p = this.body.position;
+      this.kartView.wear(this.avatar);
+      this.kartView.update(p.x, this.feetY(), p.z, this.drawnHeading, this.steer, this.rideV, dt);
+    } else if (this.ride) { // a kart's floor is flat: nothing to pitch to
       const car = this.ride === CONFIG.car, rm = CONFIG.rideModel[this.rideModel];
       const want = movingPitch(this.air.vy, this.rideV, this.air.airborne)
         ?? hillPitch(this.body.position.x, this.body.position.z, this.avatarYaw, car ? CONFIG.traffic.axle : rm.frontZ, car ? -CONFIG.traffic.axle : rm.rearZ, this.rideHeightAt) + (this.ride.tip ?? 0) * (+this.input.held("KeyW") - +this.input.held("KeyS"));
@@ -1328,7 +1342,7 @@ export class Walker implements System {
   private pushOffProps(): void {
     if (!this.colliders) return; // thin-instanced props and the crowd are not meshes, so resolve via collide() to never push into a wall
     const px = this.body.position.x, pz = this.body.position.z;
-    const r = this.colliders.resolve(px, pz, this.squirrel ? Q.radius : this.ride?.radius ?? S.radius, this.feetY(), !this.shielded()); // shielded: walls still stop us, people and traffic do not push
+    const r = this.colliders.resolve(px, pz, this.squirrel ? Q.radius : this.kartNo !== null ? CONFIG.kart.radius : this.ride?.radius ?? S.radius, this.feetY(), !this.shielded()); // shielded: walls still stop us, people and traffic do not push
     if (r.x !== px || r.z !== pz) this.collide(new Vector3(r.x - px, 0, r.z - pz));
   }
 
@@ -1396,6 +1410,7 @@ export class Walker implements System {
   placeAt(x: number, y: number, z: number, yaw: number): void {
     this.rescue(x, y, z);
     this.yaw = this.heading = this.avatarYaw = yaw;
+    if (this.kartNo !== null) this.carS = carAt(yaw, 0, CONFIG.kartPhysics); // set down anew: the old way of going is gone
     this.pitch = -10 * DEG;
     this.coyote = this.buffer = this.slideT = 0;
     this.grounded = false;
@@ -1520,6 +1535,7 @@ export class Walker implements System {
 
   mount(spec: RideSpec, model: RideModel = spec === CONFIG.bike ? "bike" : spec === CONFIG.onewheel ? "onewheel" : "scooter"): void {
     this.stand();
+    this.leaveKart();
     this.ride = spec;
     this.rideModel = model;
     this.crank = 0;
@@ -1536,6 +1552,34 @@ export class Walker implements System {
     this.lastZ = this.body.position.z;
   }
 
+  /** Into go-kart `number` (1 to 12) where we stand, facing the way we look. It ends with dismount(). */
+  mountKart(number: number): void {
+    const K = CONFIG.kart;
+    this.mount(CONFIG.car);
+    this.kartNo = number;
+    this.kartPower = 1;
+    this.kartView = new KartView(this.scene, number);
+    this.carRider = CONFIG.kartModel.rider;
+    this.rideV = this.vx = this.vz = 0;
+    this.carS = carAt(this.heading, 0, CONFIG.kartPhysics);
+    this.body.ellipsoid.set(K.radius, K.colliderY, K.radius);
+    this.body.ellipsoidOffset.y = K.colliderY + K.clearance - S.height / 2; // low, so it is widest at barrier height and clear of the floor
+    this.wall.clear();
+    this.updateAvatar(0);
+  }
+
+  /** The number of the go-kart we are in, or null. */
+  get kart(): number | null { return this.kartNo; }
+
+  private leaveKart(): void {
+    if (this.kartNo === null) return;
+    this.kartNo = null;
+    this.kartView?.dispose();
+    this.kartView = null;
+    this.body.ellipsoid.y = S.height / 2;
+    this.body.ellipsoidOffset.y = 0;
+  }
+
   /** Another bike or scooter under the player, rolling on as they were. */
   swapRide(spec: RideSpec, model: RideModel): void {
     this.ride = spec;
@@ -1546,6 +1590,7 @@ export class Walker implements System {
 
   dismount(): void {
     this.mountedAction = undefined;
+    this.leaveKart();
     this.carRider = null;
     const car = this.carS;
     this.ride = null;
@@ -1561,19 +1606,20 @@ export class Walker implements System {
   get carState(): Readonly<CarState> | null { return this.seatFollow ? null : this.carS; } // a passenger is not driving
   consumeCarScrape(): number { const v = this.carScrape; this.carScrape = 0; return v; }
 
-  /** Motion summary for sound: horizontal and total speed, whether feet are down, swinging, the bike, scooter or onewheel under us, and a counter that ticks each time a web is fired. */
+  /** Motion summary for sound: horizontal and total speed, whether feet are down, swinging, the bike, scooter or onewheel under us (a go-kart hums like the electric scooter), and a counter that ticks each time a web is fired. */
   get motion(): { hs: number; speed: number; grounded: boolean; swinging: boolean; riding: boolean; wheels: RideKind | null; shots: number } {
-    return { hs: Math.hypot(this.vx, this.vz), speed: Math.hypot(this.vx, this.vy, this.vz), grounded: this.grounded && !this.swimDepth, swinging: this.swinging, riding: !!this.ride, wheels: this.ridingTwoWheeler && !this.ride?.kick ? kindOf(this.rideModel) : null, shots: this.shots };
+    return { hs: Math.hypot(this.vx, this.vz), speed: Math.hypot(this.vx, this.vy, this.vz), grounded: this.grounded && !this.swimDepth, swinging: this.swinging, riding: !!this.ride, wheels: this.kartNo !== null ? "scooter" : this.ridingTwoWheeler && !this.ride?.kick ? kindOf(this.rideModel) : null, shots: this.shots };
   }
 
   /** What other players need to draw us: facing, speeds and the flags the pose depends on. ride: a RideCode (src/net/protocol.ts). */
-  get netState(): { yaw: number; speed: number; vy: number; grounded: boolean; slide: boolean; glide: boolean; squirrel: boolean; squirrelBuild?: number; climb?: boolean; ride: RideCode; bikeModel?: number; down: boolean; punch: boolean; web: NetWeb | null; roll?: NetRoll; seatHeight?: number; emote?: Emote; mountedStrike?: MountedStrike; skid?: NetSkid } {
+  get netState(): { kart?: number; yaw: number; speed: number; vy: number; grounded: boolean; slide: boolean; glide: boolean; squirrel: boolean; squirrelBuild?: number; climb?: boolean; ride: RideCode; bikeModel?: number; down: boolean; punch: boolean; web: NetWeb | null; roll?: NetRoll; seatHeight?: number; emote?: Emote; mountedStrike?: MountedStrike; skid?: NetSkid } {
     const r = this.ride, car = this.seatFollow ? null : this.carS;
     return {
       yaw: this.heliYaw ?? this.avatarYaw, speed: this.mode === "walk" ? (r ? this.rideV : Math.hypot(this.vx, this.vz)) : 0, vy: this.vy,
       grounded: this.grounded, slide: this.slideT > 0, glide: this.gliding && !this.swinging, squirrel: !!this.squirrel,
       ...(this.squirrel ? { squirrelBuild: this.squirrelBuild, climb: !!this.trunk } : {}),
       ride: r === null || this.seatFollow ? 0 : r === CONFIG.car ? 3 : isBike(this.rideModel) ? 2 : this.rideModel === "onewheel" ? 4 : 1, // a passenger is drawn by the others on the driver's ride, not on a ride of their own
+      ...(this.kartNo !== null ? { kart: this.kartNo } : {}),
       ...(r && r !== CONFIG.car && !this.seatFollow ? { model: isBike(this.rideModel) ? BIKES.indexOf(this.rideModel) : isScooter(this.rideModel) ? SCOOTERS.indexOf(this.rideModel) : 0 } : {}),
       seatHeight: this.furniture?.seat.height, emote: this.emote?.kind, mountedStrike: this.mountedAction?.kind,
       down: this.ko >= 0, punch: this.punchT > 0,
@@ -1662,37 +1708,91 @@ export class Walker implements System {
     return true;
   }
 
-  /** The car: tire model step, then move with collisions, and a wall takes away only the motion into it. */
+  private get tuning(): CarTuning { return this.kartNo === null ? CONFIG.carPhysics : CONFIG.kartPhysics; }
+
+  /** The car or go-kart: tire model step, then move with collisions, and a wall takes away only the motion into it. */
   private updateCar(dt: number): void {
-    const i = this.input, steerIn = +i.held("KeyD") - +i.held("KeyA");
-    if (!this.carS) this.carS = carAt(this.heading, this.rideV);
+    const i = this.input, steerIn = +i.held("KeyD") - +i.held("KeyA"), kart = this.kartNo !== null, T = this.tuning;
+    if (!this.carS) this.carS = carAt(this.heading, this.rideV, T);
     const before = this.carS.heading, p = this.body.position;
-    const res = this.air.airborne ? carAir(this.carS, steerIn, dt)
-      : carStep(this.carS, { throttle: +i.held("KeyW"), brake: +i.held("KeyS"), steer: steerIn, handbrake: i.held("Space"), grip: this.surfaceGrip(p.x, p.z),
-        hill: this.hillAt(this.carS.heading, CONFIG.traffic.axle), camber: this.hillAt(this.carS.heading + Math.PI / 2, CONFIG.traffic.axle) }, dt);
+    const res = kart && this.kartPower <= 0 ? this.holdKart(steerIn, dt)
+      : this.air.airborne ? carAir(this.carS, steerIn, dt)
+      : carStep(this.carS, { throttle: +i.held("KeyW") * (kart ? this.kartPower : 1), brake: +i.held("KeyS"), steer: steerIn, handbrake: i.held("Space"), grip: kart ? 1 : this.surfaceGrip(p.x, p.z),
+        hill: this.hillAt(this.carS.heading, CONFIG.traffic.axle), camber: this.hillAt(this.carS.heading + Math.PI / 2, CONFIG.traffic.axle) }, dt, T);
     const keep = this.fordKeep(dt);
     this.carS = keep < 1 ? { ...res.s, vLong: res.s.vLong * keep, vLat: res.s.vLat * keep } : res.s;
     this.heading = res.s.heading;
     if (this.firstPerson) this.yaw += res.s.heading - before; // seen from the seat the view turns with the car
     this.rideV = res.s.vLong;
-    this.steer = res.s.steer / CONFIG.carPhysics.maxSteer; // for the wheel and the HUD, -1 to 1 at full lock
+    this.steer = res.s.steer / T.maxSteer; // for the wheel and the HUD, -1 to 1 at full lock
     this.lean = 0;
     this.vx = res.vx; this.vz = res.vz;
-    const speed = Math.hypot(res.vx, res.vz);
-    if (speed > CONFIG.avatar.ram.minSpeed && !this.air.airborne) this.onRam(p.x, p.z, Math.atan2(res.vx, res.vz), speed); // before moving, so the car does not stop against them
+    const bump = kart && this.kartPower > 0 ? kartContact({ x: p.x, z: p.z, yaw: this.heading, vx: this.vx, vz: this.vz }, this.kartOthers()) : null;
+    if (bump) this.setCarVelocity(this.vx + bump.dvx, this.vz + bump.dvz);
+    const vx = this.vx, vz = this.vz, speed = Math.hypot(vx, vz);
+    if (!kart && speed > CONFIG.avatar.ram.minSpeed && !this.air.airborne) this.onRam(p.x, p.z, Math.atan2(vx, vz), speed); // before moving, so the car does not stop against them
     const x0 = p.x, z0 = p.z;
-    this.moveRide(dt);
+    if (kart) this.moveKart(dt); else this.moveRide(dt);
     // Only at speed: creeping away from a stop, a prop circle pushing back every frame must not pin the car.
-    const gx = (p.x - x0) / dt, gz = (p.z - z0) / dt, lost = Math.hypot(gx - res.vx, gz - res.vz);
-    if (speed > (CONFIG.car.stallMin ?? 0) && lost > Math.max(0.5, speed * 0.1)) {
+    const gx = (p.x - x0) / dt, gz = (p.z - z0) / dt, lost = Math.hypot(gx - vx, gz - vz);
+    if (kart) {
+      const g = kartGlance(this.carS, vx, vz, gx, gz);
+      if (g.hit > 0) {
+        if (this.firstPerson) this.yaw += g.s.heading - this.heading;
+        this.carS = g.s;
+        this.heading = g.s.heading;
+        this.rideV = g.s.vLong;
+        this.vx = Math.sin(this.heading) * g.s.vLong + Math.cos(this.heading) * g.s.vLat;
+        this.vz = Math.cos(this.heading) * g.s.vLong - Math.sin(this.heading) * g.s.vLat;
+        this.carScrape = Math.max(this.carScrape, Math.min(1, g.hit / Math.max(speed, 4)));
+      }
+      if (bump) this.shiftKart(new Vector3(bump.dx, 0, bump.dz)); // after the wall check, which must not take a shove for a barrier
+    } else if (speed > (CONFIG.car.stallMin ?? 0) && lost > Math.max(0.5, speed * 0.1)) {
       this.carS = carAfterHit(this.carS, gx, gz);
       this.carScrape = Math.max(this.carScrape, Math.min(1, lost / Math.max(speed, 4)));
     }
   }
 
+  private setCarVelocity(vx: number, vz: number): void {
+    const s = this.carS!, fx = Math.sin(s.heading), fz = Math.cos(s.heading);
+    this.carS = { ...s, vLong: vx * fx + vz * fz, vLat: vx * fz - vz * fx };
+    this.vx = vx; this.vz = vz; this.rideV = this.carS.vLong;
+  }
+
+  /** No power: brake to a stop and stay. Not through carStep, where a held brake key turns into reverse. */
+  private holdKart(steerIn: number, dt: number): { s: CarState; vx: number; vz: number } {
+    const s = this.carS!, T = CONFIG.kartPhysics, speed = Math.hypot(s.vLong, s.vLat);
+    const k = speed > 0 ? Math.max(0, 1 - (T.brakeForce / T.mass) * dt / speed) : 0;
+    const next = { ...carAt(s.heading, s.vLong * k, T), vLat: s.vLat * k, steer: steerIn * T.maxSteer };
+    const fx = Math.sin(s.heading), fz = Math.cos(s.heading);
+    return { s: next, vx: fx * next.vLong + fz * next.vLat, vz: fz * next.vLong - fx * next.vLat };
+  }
+
+  /** A kart's floor is flat and it never leaves it, so it only moves across. Nothing of the campus far below applies. */
+  private moveKart(dt: number): void {
+    const p = this.body.position, from = { x: p.x, y: p.y, z: p.z }, d = new Vector3(this.vx * dt, 0, this.vz * dt);
+    if (this.wall.holds(p, d.x, d.z)) d.x = d.z = 0;
+    this.collided = false;
+    this.shiftKart(d);
+    this.wall.check(p, from, d.x, d.z, this.collided, () => this.wallAhead(d));
+    this.pushOffProps();
+    p.y = from.y;
+    this.air = airNew();
+    this.grounded = true;
+    this.vy = 0;
+    this.wallBlocked = false;
+  }
+
+  private shiftKart(d: Vector3): void {
+    const y = this.body.position.y;
+    this.collide(d);
+    this.body.position.y = y;
+  }
+
   /** Gravity's pull on the ride along a bearing: none unless its wheels are on the ground (a deck or bridge above a slope is flat). */
   private hillAt(yaw: number, half: number): number {
     const p = this.body.position;
+    if (this.kartNo !== null) return 0;
     // A wide vehicle rests on the uphill side of its body, so on a steep bank its middle stands well clear of the ground.
     if (Math.abs(this.feetY() - this.rideHeightAt(p.x, p.z)) > CONFIG.hills.contact + (this.ride?.radius ?? 0)) return 0;
     return hillPull(gradeAlong(this.rideHeightAt, p.x, p.z, yaw, half));
@@ -1796,7 +1896,7 @@ export class Walker implements System {
   /** How deep the ride stands in the lake, 0 to 1. */
   private get ford(): number {
     const p = this.body.position;
-    return this.air.airborne ? 0 : fordAt(p.x, this.feetY(), p.z);
+    return this.air.airborne || this.kartNo !== null ? 0 : fordAt(p.x, this.feetY(), p.z);
   }
 
   /** Share of a ride's speed the water leaves it this step. */
@@ -1809,7 +1909,7 @@ export class Walker implements System {
   /** The bottom of the wheels, for drawing and for other players. */
   private rideFeetY(): number {
     const p = this.body.position;
-    if (this.air.airborne) return this.feetY();
+    if (this.air.airborne || this.kartNo !== null) return this.feetY();
     return wheelY(this.rideHeightAt, p.x, p.z, this.feetY(), this.body.ellipsoid.x, this.body.ellipsoid.y) - this.ford * CONFIG.centennialPark.lake.ford.sink[this.ride === CONFIG.car ? "car" : "bike"];
   }
 
@@ -1994,15 +2094,21 @@ export class Walker implements System {
       return;
     }
     const seat = this.furniture?.seat;
-    const eye = seat ? seat.height + CONFIG.furniture.seatedEyeLift : this.squirrel ? Q.eyeHeight + Q.camLift : S.eyeHeight - this.swimDepth * (S.eyeHeight - CONFIG.swim.eye);
+    const kart = this.kartNo === null ? null : CONFIG.kart;
+    const eye = kart ? kart.camHeight + (kart.eye - kart.camHeight) * this.blend : seat ? seat.height + CONFIG.furniture.seatedEyeLift : this.squirrel ? Q.eyeHeight + Q.camLift : S.eyeHeight - this.swimDepth * (S.eyeHeight - CONFIG.swim.eye);
     const head = this.body.position.add(new Vector3(0, eye - S.height / 2, 0));
+    if (kart) { // first person: at the driver's eyes, behind the point the physics drives
+      const back = CONFIG.kartModel.rider.back * this.blend, h = this.drawnHeading;
+      head.x -= Math.sin(h) * back;
+      head.z -= Math.cos(h) * back;
+    }
     const cp = Math.cos(this.pitch);
     const look = new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
     const speed = Math.hypot(this.vx, this.vy, this.vz);
     const baseFov = blendedFov(this.fovDeg, this.fovDeg + C.fovFirstDeg - C.fovThirdDeg, this.blend);
     const fov = widenedFov(baseFov, this.speedExtra, C.speedFov); // speed widens the view and the camera eases in to match (dolly zoom)
     const pull = swingPullBack(this.swinging, speed);
-    let dist = blendedDistance(((this.squirrel ? C.distance.squirrel : this.ride ? this.ride.camDistance ?? C.distance.scooter : this.indoors ? C.distance.indoor : C.distance.student) + pull) * this.camZoom * this.dolly * (1 - this.spy) * dollyScale(baseFov, fov, C.speedFov.dolly), this.blend);
+    let dist = blendedDistance(((this.squirrel ? C.distance.squirrel : kart ? kart.camDistance : this.ride ? this.ride.camDistance ?? C.distance.scooter : this.indoors ? C.distance.indoor : C.distance.student) + pull) * this.camZoom * this.dolly * (1 - this.spy) * dollyScale(baseFov, fov, C.speedFov.dolly), this.blend);
     // The camera orbits a point that trails the head (so motion shows on screen) and sits off the right shoulder (so the player
     // stands left of the crosshair). Neither in first person or zoomed in, where the aim has to be exact.
     const walls = (m: AbstractMesh) => m.checkCollisions && m !== this.body && !m.name.includes("roof")

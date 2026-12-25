@@ -14,6 +14,7 @@ import { aboardAny, HELI_COUNT, padHeli, type HeliPose, type HeliState } from ".
 import type { WeatherKind } from "../world/weatherMath";
 import { clockGap, decodeBots, type BotNews, type BotSwing } from "../net/botWire";
 import { BITE_HIT, decodeRelayed, encodePose, parseServerMsg, PING, PONG, type Disguise, type FsaeRest, type NetDrone, type NetPose, type RideCode, type SnowThrow, type SnowThrown, type TagInvited, type TagOut, type TagRefused } from "../net/protocol";
+import type { KartOut, KartState } from "../net/kart";
 import type { TagGame } from "../net/tag";
 import { leftBehindDone } from "../net/leftBehind";
 import type { HoopScore } from "../net/hoops";
@@ -61,6 +62,8 @@ export class Net implements System {
   /** Tag: the room's game (null when none), and invites to us or answers to ours. */
   onTag: (game: TagGame | null, left: number, loser: number | undefined) => void = () => {};
   /** The other players in our tag game, marked on the maps. */
+  /** The karting room's races. null: not in a room that has them. */
+  onKart: (state: KartState | null) => void = () => {};
   tagged: ReadonlySet<number> = new Set();
   onTagNote: (note: TagInvited | TagRefused) => void = () => {};
   onKickBoard: (board: KickScore[], top: KickScore | null) => void = () => {};
@@ -242,7 +245,7 @@ export class Net implements System {
     let best = 0, near: number = CONFIG.rides.mountRange;
     for (const [id, r] of this.remotes) {
       const s = r.shown;
-      if (!s || !s.ride || s.fsae || this.seats.has(id) || !hasRoom(s.ride, this.seatedWith(id))) continue;
+      if (!s || !s.ride || s.fsae || s.kart !== undefined || this.seats.has(id) || !hasRoom(s.ride, this.seatedWith(id))) continue;
       const d = Math.hypot(s.x - p.x, s.z - p.z);
       if (d < near && Math.abs(s.y - p.y) < 2) { best = id; near = d; }
     }
@@ -309,6 +312,10 @@ export class Net implements System {
     if (!t) return false;
     this.sendHit(t.id, yaw, BITE_HIT);
     return true;
+  }
+
+  sendKart(msg: KartOut): void {
+    if (this.online) this.ws!.send(JSON.stringify(msg));
   }
 
   sendTag(msg: TagOut): void {
@@ -522,6 +529,7 @@ export class Net implements System {
     if (m.t === "tdboard") { this.onDashBoard(m.board, m.record); return; }
     if (m.t === "bboard") { this.onHoopBoard(m.board, m.top, m.record === true); return; }
     if (m.t === "unsent") { this.onUnsent(); return; }
+    if (m.t === "kart") { this.onKart(m.state); return; }
     if (m.t === "tag") { this.onTag(m.game, m.left ?? 0, m.loser); return; }
     if (m.t === "tinvited" || m.t === "trefused") { this.onTagNote(m); return; }
     if (m.t === "sky") { this.onSky(m.offset, m.weather); return; }
@@ -633,6 +641,7 @@ export class Net implements System {
     this.botGap = Infinity;
     this.swings = [];
     this.onTag(null, 0, undefined);
+    this.onKart(null);
     this.selfId = 0;
     this.fsaeRest = undefined;
     this.fsaeHooks?.follow(null, 0);
@@ -673,7 +682,7 @@ export class Net implements System {
     if (!this.online) return;
     this.sendT += dt;
     const p = this.walker.pose, s = this.walker.netState, pose: NetPose = { x: p.x, y: p.y, z: p.z, ...s };
-    if (s.ride === 3 && this.fsaeHooks?.mine()) pose.fsae = true;
+    if (s.ride === 3 && s.kart === undefined && this.fsaeHooks?.mine()) pose.fsae = true;
     const drone = this.droneSource();
     if (drone) { // the body stands parked while the drone flies: no gait, no fall
       pose.drone = drone;
@@ -681,14 +690,16 @@ export class Net implements System {
     }
     if (!this.social) {
       pose.fsae = undefined;
+      pose.kart = undefined;
       pose.seatHeight = undefined;
       pose.emote = undefined;
       pose.mountedStrike = undefined;
     }
-    const flags = `${+s.down}${+s.punch}${s.ride}:${pose.seatHeight ?? 0}:${pose.emote ?? ""}:${pose.mountedStrike ?? ""}:${s.web?.mode ?? 0}${s.web?.hand ?? 0}${s.web?.zip ?? ""}:${s.roll ?? ""}:${drone ? 1 : 0}`; // a swing or a fall is shorter than a send interval, so a change goes out at once
-    if (this.sendT < sendInterval && flags === this.lastFlags) return;
+    const flags = `${+s.down}${+s.punch}${s.ride}:${pose.seatHeight ?? 0}:${pose.emote ?? ""}:${pose.mountedStrike ?? ""}:${s.web?.mode ?? 0}${s.web?.hand ?? 0}${s.web?.zip ?? ""}:${s.roll ?? ""}:${drone ? 1 : 0}:${s.kart ?? ""}`; // a swing or a fall is shorter than a send interval, so a change goes out at once
+    const every = s.kart !== undefined ? 1 / CONFIG.kart.sendHz : sendInterval; // wheel to wheel, five a second is too coarse
+    if (this.sendT < every && flags === this.lastFlags) return;
     this.lastFlags = flags;
-    this.sendT = this.sendT >= sendInterval ? this.sendT - sendInterval : 0;
+    this.sendT = this.sendT >= every ? this.sendT - every : 0;
     this.ws!.send(encodePose(pose));
   }
 

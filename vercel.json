@@ -4,6 +4,10 @@
     {
       "source": "/assets/(.*)\\.(js|mjs|css)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/(assets/audio|assets/leaves|assets/people|assets/surfaces|assets/trees|fonts|title)/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
     }
   ]
 }

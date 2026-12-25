@@ -2491,6 +2491,27 @@ export const CONFIG = {
     ring: { color: [0.24, 0.86, 0.52], height: 1.1, radius: 4, farWidth: 0, sink: 0.2 },
     beam: { color: [0.24, 0.86, 0.52], height: 220, radius: 2.2, farWidth: 0.004, sink: 2 },
   },
+  // Calling a ride to K1 Speed from EBI Circle (src/systems/rideHail.ts). Meters, seconds.
+  rideHail: {
+    spot: { x: -142, z: 0.8 }, // the ring, where the sidewalk meets the turnaround
+    inM: 2.2, showM: 120, cancelM: 30, boardM: 4, // in the ring, how near it is drawn, walking off this far cancels, and how near the car you can get in
+    ring: { color: [0.95, 0.19, 0.24], height: 1.1, radius: 2.2, farWidth: 0, sink: 0.2 },
+    // In from West End on the drive (way/259811262), round the turnaround and back out. The car pulls up at point stopAt.
+    path: [[-158.23, 69.07], [-151.65, 58.58], [-145.44, 47.49], [-130.53, 22.4], [-122.69, 9.45], [-122.69, 6.32], [-123.48, 3.98], [-124.95, 1.97], [-126.92, 0.49], [-129.23, -0.54], [-131.55, -0.77], [-133.93, -0.22], [-136.01, 0.82], [-137.6, 2.76], [-138.49, 4.91], [-138.76, 7.28], [-137.93, 10.44], [-135.58, 14.93], [-130.53, 22.4], [-145.44, 47.49], [-151.65, 58.58], [-158.23, 69.07]],
+    stopAt: 13,
+    speed: 17, brake: 6, creep: 0.6, // m/s, m/s^2, and the least it rolls while braking to the stop
+    lookM: 3.5, clearM: 2.4, // it waits while the player is this near the spot that far ahead of it
+    solidR: 1.1, color: [0.72, 0.7, 0.62],
+  },
+  // K1 Speed: the hall, its lobby desk and the race screen (src/systems/kartRace.ts). The race's own rules are in src/net/kart.ts.
+  kartRace: {
+    buildingId: "k1-speed", indoorY: 500, // higher than any hill: we are in an interior
+    lightColor: [0.93, 0.96, 1], color: "#f0303c",
+    holdSec: 2, coastSec: 2, // a marshal putting you back, and the roll after the flag
+    thudFrom: 0.3, // share of the speed going into a barrier that thuds rather than scrapes
+    minGapMps: 5, blueM: 10, wrongM: 6, jumpShowSec: 5, lampM: 0.4,
+    dial: { maxMph: 45, labelMph: 15 }, // the speedometer while in a kart
+  },
   // Quests (src/systems/quests.ts, src/quests/). Meters, seconds, radians.
   quest: {
     color: "#d7ff3e",
@@ -2654,11 +2675,53 @@ export const CONFIG = {
     // At speed full lock is also held to limitSteer times the angle the grip can just hold (so a held key turns as tight as the
     // road allows, washing a little wide rather than spinning). frontGrip and rearGrip scale each axle's grip.
     limitSteer: 1.7, rearGrip: 1.4, frontGrip: 1.15,
+    rearHold: 0, // share of its sideways grip the rear keeps however hard it brakes or drives (off the handbrake)
     lowSpeed: 1.5, accelFilter: 8, // below lowSpeed m/s the car rolls without slip; accelFilter 1/s smooths the load shift
     scrapeLoss: 0.15, hitYawKeep: 0.3, // a wall hit keeps the motion along the wall less this share, and this share of the spin
     skidFrom: 0.8, skidMinSpeed: 3, // marks start at skidFrom times peakSlip, full strength by skidMinSpeed m/s
     bodyRollPerAcc: 0.0045, maxBodyRoll: 0.07, bodyPitchPerAcc: 0.003, maxBodyPitch: 0.05, // rad per m/s^2 of smoothed acceleration, capped
     chaseDriftShare: 0.55, chaseTurnAhead: 0.14, chaseShakeFrom: 30, chaseShakeAmp: 0.035, chaseShakePerSpeed: 0.003, // car chase camera v2
+  },
+  // The K1 Speed go-kart you drive (src/player/walker.ts mountKart, src/vehicles/kartContact.ts). radius: its collision circle.
+  // colliderY: half height of the collider, kept low so it is widest at barrier height; clearance: how far it floats over the floor.
+  // eye and camHeight: heights of the first and third person view; the chase camera turns to the kart's heading at camRate 1/s once
+  // the mouse has rested camRestSec. A wall takes wallScrape of the speed into it and gives wallBounce back, and the nose swings
+  // along the wall by wallAlign of the way each step. The driver's seat is kartModel.rider.
+  // While in one, poses go out sendHz times a second and others are drawn delayMs in the past.
+  kart: {
+    radius: 0.65, colliderY: 0.35, clearance: 0.04, camDistance: 4.2, camHeight: 1.4, eye: 0.95, camRate: 7, camRestSec: 0.65,
+    wallScrape: 0.25, wallBounce: 0.15, wallAlign: 0.25, wallMinSpeed: 0.3,
+    tagHeight: 1.6, sendHz: 20, delayMs: 130,
+    // Karts touch as two circles each, offset meters ahead of and behind the middle. We move share of the overlap ourselves and
+    // trade speed like equal weights with bounce springiness, never more than maxKick m/s at once.
+    contact: { offset: 0.42, radius: 0.55, share: 0.5, bounce: 0.2, maxKick: 4 },
+    helmets: [[0.85, 0.08, 0.08], [0.08, 0.3, 0.85], [0.95, 0.75, 0.05], [0.1, 0.6, 0.2], [0.95, 0.4, 0.05], [0.55, 0.15, 0.75],
+      [0.05, 0.7, 0.75], [0.95, 0.3, 0.6], [0.9, 0.9, 0.9], [0.55, 0.8, 0.1], [0.08, 0.08, 0.1], [0.45, 0.05, 0.12]] as const,
+  },
+  // The kart's handling, same shape as carPhysics: 270 kg with the driver, electric (flat torque, one ratio), slicks on dusty
+  // polished concrete, brakes on the rear.
+  kartPhysics: {
+    mass: 270, inertia: 80, cgToFront: 0.6, cgToRear: 0.47, cgHeight: 0.12, substeps: 4,
+    mu: 1.18, peakSlip: 0.12, slide: 0.85, slideDecay: 1.5,
+    surface: { road: 1, grass: 1, snow: 1 },
+    torqueCurve: [[0, 46], [3200, 46], [5000, 30], [6500, 22]] as ReadonlyArray<readonly [number, number]>,
+    idleRpm: 0, shiftUpRpm: 9000, shiftDownRpm: 0, shiftDownRpmLoaded: 0,
+    ratios: [4] as readonly number[], reverseRatio: 2.5, finalDrive: 1, wheelRadius: 0.127, efficiency: 0.9,
+    maxSpeed: 18, reverseSpeed: 3, limiterBand: 2, reverseBelow: 0.5,
+    tractionControl: 0.95,
+    brakeForce: 1600, brakeFront: 0.35, handbrakeForce: 700, handbrakeGrip: 0.45, engineBrake: 220,
+    donutYaw: 3.2, donutSpeed: 5, donutAccel: 4, donutSlip: 0.6, donutSettle: 4,
+    donutRevs: 1.5, donutRevsBelow: 300,
+    driftLatG: 0.85, stability: 6, stabilityFrom: 0.1,
+    donutGrip: 0.3, powerSlideGrip: 0.75, powerSlideSpeed: 9, spinLateral: 0.5, looseCrawl: 0.6,
+    rolling: 0.02, aero: 0.3,
+    maxSteer: 0.5, steerFalloff: 20, steerRate: 6, countersteer: 0.4,
+    limitSteer: 1.4, rearGrip: 1.4, frontGrip: 1.05, rearHold: 0.9, // held high: braking into a corner on a key must not spin it
+    lowSpeed: 1.2, accelFilter: 10,
+    scrapeLoss: 0.1, hitYawKeep: 0.5,
+    skidFrom: 0.85, skidMinSpeed: 3,
+    bodyRollPerAcc: 0.001, maxBodyRoll: 0.015, bodyPitchPerAcc: 0.001, maxBodyPitch: 0.012,
+    chaseDriftShare: 0.4, chaseTurnAhead: 0.08, chaseShakeFrom: 99, chaseShakeAmp: 0, chaseShakePerSpeed: 0,
   },
   // The player's car (top speed 90 mph). radius is the collision radius, reverse the top backing speed, seated hides the rider.
   // Tire marks behind the player's car (src/vehicles/skidMarks.ts). A wheel marks while its skid amount is at least from;
@@ -2739,6 +2802,19 @@ export const CONFIG = {
     decals: { name: "VANDERBILT", nickname: "SHAKE AND BAKE", number: "83", tire: "RACING SLICK" },
     park: { grid: 5.9, u: -421, w: 0, yawDeg: 0 }, label: "Drive FSAE car",
     rider: { back: 0.35, hipY: 0.24 }, // the driver's hips: meters behind the car physics point and above the ground
+  },
+  // The electric rental kart and helmet of the K1 Speed hall (src/world/kartMesh.ts, src/world/kartDecals.ts), after photos of the OTL Superleggero.
+  // The origin is the center of mass, comBack meters behind the middle of the wheelbase; everything else here is measured from the origin.
+  // rearWide: how much wider the rear tires are. steer: the steering wheel's middle, tiltDeg its top leans forward. maxSteer and wheelTurn: radians
+  // the front tires and the steering wheel turn at full lock. rider: the driver's hips, back behind the origin and hipY above the ground.
+  // helmetUp: the middle of the head (the helmet's origin) above the avatar's head joint, in the joint's own units.
+  kartModel: {
+    comBack: 0.065, axleF: 0.6, axleR: -0.47, wheelFX: 0.5, wheelRX: 0.52, wheelR: 0.13, wheelW: 0.125, rearWide: 1.4,
+    length: 2.03, width: 1.4, maxSteer: 0.45, wheelTurn: 0.7,
+    steer: { y: 0.53, z: 0.345, halfW: 0.195, tiltDeg: 32 },
+    rider: { back: 0.1, hipY: 0.165 }, helmetUp: 0.18,
+    gloss: 0.3, glossPower: 28, visorAlpha: 0.5, smoothCos: 0.78, // shine of the plastic, the visor's tint, and the cosine past which an edge stays sharp
+    decals: { mark: "K1", word: "SPEED" }, // plain lettering, not the company's logo
   },
   // Junctions of roads at least minWidth wide. Both crossing roads at signalWidth or more get lights, others stop signs.
   // Multiplayer: the game joins the shared lobby. npcBase: share of the normal crowd kept in a room, and npcStep: each other player takes this much more off, down to npcMin. dayMinutes: a game day in a room lasts this many real minutes (solo it is time.dayLengthMinutes). url is the relay server; ?mp=ws://localhost:8788/ws points the game at a local one.
@@ -3350,6 +3426,30 @@ export const CONFIG = {
     doorColor: [0.34, 0.22, 0.14, 1],
     stairColor: [0.62, 0.6, 0.56, 1],
     lampColor: [1, 0.95, 0.82, 1],
+  },
+  // K1 Speed Nashville (shared/k1Track.ts has the track). Sizes from the venue's videos and gallery, heights are estimates.
+  k1Hall: {
+    barrier: {
+      colliderStep: 0.7, colliderHeight: 2.2, colliderSink: 0.3, // karts slide along this, the drawn rail is 0.55 m
+      drawStep: 0.42, piece: 3, seam: 0.014, tongue: 0.085,
+      springEvery: 3.1, springY: 0.3, springR: 0.05, postOut: 0.82, foot: 0.1,
+      kerbTick: 0.36, kerbWidth: 0.24, kerbHeight: 0.03,
+    },
+    wallThickness: 0.4, // white is a shade blue throughout: the ambient light of every interior is warm, this hall's lamps are not
+    columns: { x0: -40.5, stepX: 10, nx: 9, z0: -33.5, stepZ: 11.25, nz: 7, size: 0.26, clear: 0.55 }, // the spacing that keeps most of the grid off the track
+    roof: { girderY: 5.36, girderH: 0.4, joistEvery: 2, joistH: 0.4, web: 0.9, deckBay: 10.75 },
+    lamps: { nx: 9, nz: 8, y: 5.12, radius: 0.22 },
+    lights: { x: [-29, 0, 29], z: [-25, 0, 25], y: 5, range: 34, intensity: 0.42 }, // nine: the tenth slot of the material is the ambient light
+    gantry: { s: 5, post: 3.65, lampY: 3.05, lampGap: 0.62, lampRadius: 0.19 }, // stands a little past the line so pole position can still see its lamps
+    sheet: { size: 4096, pxPerM: 44 }, // the floor and everything printed, on one texture
+    screens: { fps: 4, width: 1024, height: 576 },
+    rail: { height: 1.05, thickness: 0.1, post: 1.5 },
+    colors: {
+      white: [0.86, 0.9, 0.93, 1], red: [0.84, 0.13, 0.125, 1], black: [0.09, 0.092, 0.105, 1], seam: [0.3, 0.29, 0.28, 1], spring: [0.13, 0.13, 0.14, 1],
+      steel: [0.62, 0.67, 0.73, 1], steelDark: [0.23, 0.25, 0.275, 1], panel: [0.47, 0.52, 0.58, 1], print: [0.9, 0.95, 1, 1], wall: [0.86, 0.92, 0.99, 1], wallSeam: [0.68, 0.73, 0.79, 1],
+      column: [0.85, 0.91, 0.98, 1], joist: [0.55, 0.585, 0.62, 1], girder: [0.82, 0.88, 0.95, 1], rubber: [0.1, 0.1, 0.105, 1], yellow: [0.95, 0.76, 0.1, 1], blue: [0.05, 0.42, 0.72, 1],
+      lampOn: [1, 1, 0.98, 1], lampOff: [0.2, 0.03, 0.03, 1], wood: [0.62, 0.45, 0.28, 1], green: [0.1, 0.5, 0.25, 1], gold: [0.83, 0.68, 0.3, 1],
+    },
   },
   // Interiors written as plan data (shared/interiors), drawn by src/world/planInterior.ts. Sizes in meters.
   planInterior: {

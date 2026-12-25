@@ -382,7 +382,7 @@ export class PlayerAudio implements System {
         const eng = engineTone(cs.rpm, CONFIG.carPhysics.idleRpm, CONFIG.speedo.maxRpm, K.engine.baseHz, K.engine.spanHz, sp);
         const share = rev ? engineBlend(eng.hz, K.engine.blendHz[0], K.engine.blendHz[1]) : { idle: 1, rev: 0 };
         for (const [tone, part] of [[idle, share.idle], [rev, share.rev]] as const) {
-          tone?.gain.gain.setTargetAtTime(eng.gain * part * tone.level, t, 0.08);
+          tone?.gain.gain.setTargetAtTime(m.wheels ? 0 : eng.gain * part * tone.level, t, 0.08); // a go-kart is electric: only its wheels hum
           tone?.pitch.setTargetAtTime(eng.hz / tone.hz, t, 0.06);
         }
       } else {
