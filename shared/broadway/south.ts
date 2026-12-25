@@ -151,7 +151,8 @@ const honkyTonkCentral: Lot = {
   flank: { at: "right", windows: [4.9, 9.0].flatMap((y) => row(1, 24, 6, y, 2.8, 3.1, { cols: 2, panes: "pane", frame: "iron", bar: 0.4 })).concat(row(1, 24, 6, 0.7, 2.6, 2.6, { cols: 2, panes: "pane" })), ops: [box(12.5, 4.0, 24, 0.7, 0.16, "ink"), box(17.5, 12.7, 35, 0.8, 0.4, "ink")], signs: [{ x: 29.4, y: 6.2, w: 9.6, h: 5.6, lines: ["HONKY", "TONK", "CENTRAL"], shape: "letters", bg: "transparent", ink: "#1d1512", out: 0.04, neon: 0 }] },
 };
 
-const hxWin = row(0.6, 6.9, 3, 9.0, 1.05, 2.3, { arch: 0.5, round: true, cols: 1, panes: "sash", frame: "iron" }), hxLow = row(0.6, 6.9, 3, 5.3, 1.15, 2.1, { cols: 1, panes: "sash", frame: "iron" });
+// two pairs of tall windows on each floor, after Google Earth
+const hxWin = [2.05, 5.45].map((x): Win => ({ x, y: 9.0, w: 2.3, h: 2.5, arch: 0.4, round: true, cols: 2, panes: "slim", frame: "iron", trim: 0.12 })), hxLow = [2.05, 5.45].map((x): Win => ({ x, y: 5.4, w: 2.3, h: 2.3, cols: 2, panes: "sash", frame: "iron", trim: 0.12 }));
 const hxDoors = [{ x: 3.75, w: 1.8, h: 2.7, name: "Honky Tonk Central" }];
 const centralAnnex: Lot = {
   id: "way/464661805", name: "Honky Tonk Central (east)", side: "S", u: [26.3, 33.8], front: 15.6, depth: 28, height: 13.2, wall: "brown",
@@ -212,15 +213,17 @@ const lukes: Lot = {
   flank: { at: "left", windows: row(1.4, 15.4, 4, 1.3, 2.2, 4.6, { cols: 2, panes: "pane", frame: "iron", bar: 0.62 }), ops: [box(8, 0, 16, 1.1, 0.2, "stone"), box(8, 6.3, 16, 1.0, 0.3, "stone"), box(8, 7.3, 16, 0.6, 0.6, "stone")], doors: [{ x: 8.4, w: 1.4, h: 2.5, name: "Luke's 32 Bridge" }] },
 };
 
-const krWin = [4.7, 8.7, 12.5].flatMap((y) => row(0.9, 15.7, 4, y, 3.1, 3.2, { cols: 3, panes: "pane", frame: "iron", trim: 0.08, bar: 0.5 }));
+// Kid Rock's, after Google Earth: a brick loft building, pale piers dividing the front into a narrow, a wide and a narrow bay, brick between the
+// floors, a striped awning round the roof and violet umbrellas over it.
+const krPiers = [0.3, 4.2, 12.4, 16.3], krWin = [4.8, 8.8, 12.4].flatMap((y): Win[] => [[2.25, 3.0], [6.3, 3.6], [10.3, 3.6], [14.35, 3.0]].map(([x, w]) => ({ x: x!, y, w: w!, h: 2.9, cols: 3, panes: "grid", frame: "iron", trim: 0.08 })));
 const krDoors = [{ x: 8.3, w: 2.6, h: 2.8, name: "Kid Rock's Big Honky Tonk" }];
 const kidRock: Lot = {
-  id: "way/1343827098", name: "Kid Rock's Big Honky Tonk & Steakhouse", side: "S", u: [131.9, 148.5], front: 15.8, depth: 37, frontDepth: 9, height: 16.6, wall: "black",
+  id: "way/1343827098", name: "Kid Rock's Big Honky Tonk & Steakhouse", side: "S", u: [131.9, 148.5], front: 15.8, depth: 37, frontDepth: 9, height: 16.6, wall: "red",
   blocks: [{ x: [0.4, 16.2], back: [9, 37], top: 20.4, wall: "white" }],
-  ...join(shopfront(16.6, 4.0, "ink", 5, krDoors, { base: 0.35 }), { windows: krWin, ops: [...[0.3, 4.55, 8.3, 12.05, 16.3].map((x) => box(x, 0, 0.6, 16.2, 0.3, "trimWhite")), box(8.3, 4.0, 16.6, 0.65, 0.34, "ink"), ...[8.05, 12.0].map((y) => box(8.3, y, 16.6, 0.5, 0.2, "ink")), { k: "awning", x: 8.3, y: 15.4, w: 17, h: 1.2, out: 1.3, tone: "ink", stripe: "trimWhite" }, { k: "deck", x0: 0.4, x1: 16.2, from: 0.6, to: 8.6, y: 16.6, tone: "deckWood", rail: "ink", umbrellas: { tone: "violet", n: 6 }, tables: 6 }, plant(8, 20.4, 18, 5, 1.8, 6), plant(12, 20.4, 28, 3, 1.4, 3)] }),
+  ...join(shopfront(16.6, 4.0, "ink", 5, krDoors, { base: 0.35 }), { windows: krWin, ops: [...krPiers.map((x) => box(x, 0, 0.55, 15.6, 0.34, "stone")), ...[8.3].map((x) => box(x, 4.65, 0.4, 10.9, 0.16, "red")), box(8.3, 4.0, 16.6, 0.65, 0.3, "ink"), ...sills(krWin, "stone", 0.12, 0.14), box(8.3, 15.3, 16.6, 0.3, 0.24, "ink"), { k: "awning", x: 8.3, y: 15.5, w: 17, h: 1.1, out: 1.3, tone: "ink", stripe: "trimWhite" }, { k: "deck", x0: 0.4, x1: 16.2, from: 0.6, to: 8.6, y: 16.6, tone: "deckWood", rail: "ink", umbrellas: { tone: "violet", n: 6 }, tables: 6 }, plant(8, 20.4, 18, 5, 1.8, 6), plant(12, 20.4, 28, 3, 1.4, 3)] }),
   doors: krDoors,
   signs: [{ x: 8.3, y: 4.04, w: 11, h: 0.58, lines: ["KID ROCK'S BIG HONKY TONK & STEAKHOUSE"], font: "west", bg: "#101010", ink: "#ffffff", tube: "#ff2f2f", out: 0.38, neon: 1.1 }, { x: 15.6, y: 5.0, w: 2.4, h: 8.0, lines: ["KID", "ROCK'S"], blade: 0.5, shape: "guitar", bg: "#1b1b1d", ink: "#ff4038", tube: "#ff2f2f", bulbs: true, neon: 1.4 }],
-  flank: { at: "right", windows: [4.7, 8.7, 12.5].flatMap((y) => row(1, 36, 9, y, 3.0, 3.2, { cols: 3, panes: "grid", frame: "iron", trim: 0.08 })), ops: [...row(1, 36, 9, 0, 1, 1).flatMap((w): Op[] => [box(w.x - 1.95, 0, 0.5, 16, 0.24, "orange")]), box(18.5, 0, 37, 4.0, 0.09, "ink"), box(18.5, 4.0, 37, 0.6, 0.2, "ink"), { k: "awning", x: 18.5, y: 15.4, w: 37, h: 1.2, out: 1.2, tone: "ink", stripe: "trimWhite" }], doors: [{ x: 21, w: 2, h: 2.6, name: "Kid Rock's Big Honky Tonk" }] },
+  flank: { at: "right", windows: [4.7, 8.7, 12.5].flatMap((y) => row(1, 36, 9, y, 3.0, 3.2, { cols: 3, panes: "grid", frame: "iron", trim: 0.08 })), ops: [...row(1, 36, 9, 0, 1, 1).flatMap((w): Op[] => [box(w.x - 1.95, 0, 0.42, 15.6, 0.26, "stone")]), box(36.7, 0, 0.42, 15.6, 0.26, "stone"), box(18.5, 0, 37, 4.0, 0.09, "ink"), box(18.5, 4.0, 37, 0.6, 0.2, "ink"), { k: "awning", x: 18.5, y: 15.4, w: 37, h: 1.2, out: 1.2, tone: "ink", stripe: "trimWhite" }], doors: [{ x: 21, w: 2, h: 2.6, name: "Kid Rock's Big Honky Tonk" }] },
 };
 
 const stWin = [4.8, 8.2, 11.6].flatMap((y) => row(0.7, 7.5, 3, y, 1.05, 1.9, { cols: 1, panes: "sash", frame: "iron" }));
