@@ -174,6 +174,7 @@ export class KartRace implements System {
       return true;
     });
     this.hostBarks.onShown = (text, head, npc) => this.events.emit("speech", { text, ...head, seed: H.seed + npc });
+    this.events.emit("sportGuide", { id: "kart" });
   }
 
   private updateHost(dt: number): void {

@@ -35,6 +35,7 @@ import { SPAWN_ROWS, type SpawnId } from "../systems/adminSpawn";
 import { sendSuggestion } from "../core/suggestions";
 import { buildGuide, type GuideView } from "./howToPlay";
 import { guideSteps, newsSteps, newsView, NEWS_ID } from "./howToPlayData";
+import { markSportGuideSeen, shouldShowSportGuide, sportGuideForMode, sportGuideHeading, sportGuideSteps, type SportGuideId } from "./sportGuides";
 
 type Tab = "controls" | "graphics" | "sound" | "profile";
 const TABS: readonly (readonly [Tab, string])[] = [["controls", "CONTROLS"], ["graphics", "GRAPHICS"], ["sound", "SOUND"], ["profile", "PROFILE"]];
@@ -125,9 +126,18 @@ export class Menus implements System {
   private displayedConnection: LobbyState | null = null;
   private joiningFromTitle = false;
   private guide: GuideView | null = null;
+  private sportGuideId: SportGuideId | null = null;
+  private pendingSportGuide: SportGuideId | null = null;
 
   constructor(private readonly events: EventBus, private readonly save: SaveData, private readonly canvas: HTMLCanvasElement, private readonly host: MenuHost) {
-    events.on("fade", ({ on }) => { this.fading = on; });
+    events.on("fade", ({ on }) => {
+      this.fading = on;
+      if (!on && this.pendingSportGuide) {
+        const id = this.pendingSportGuide;
+        this.pendingSportGuide = null;
+        this.openSportGuide(id);
+      }
+    });
     this.look = { ...normalizeLook(save.look), build: defaultLook().build };
     this.root.hidden = true;
     document.body.classList.add("is-title"); // keep the HUD off until the title is dismissed, loading screen included
@@ -152,6 +162,14 @@ export class Menus implements System {
     });
     this.show("title");
     events.on("openScreen", ({ screen }) => { if (this.screen === "none") this.show(screen); else if (screen === this.screen) this.resume(); });
+    events.on("modeStarted", ({ kind }) => {
+      const id = sportGuideForMode(kind);
+      if (id) this.openSportGuide(id);
+    });
+    events.on("sportGuide", ({ id }) => {
+      const mapped = sportGuideForMode(id);
+      if (mapped) this.openSportGuide(mapped);
+    });
     // A click anywhere outside the settings panel (the game view, the gear) resumes.
     this.root.addEventListener("click", (e) => { if (this.screen === "settings" && e.target === this.root) this.resume(); });
     // Character screen camera: drags and scrolls on the world beside the panel move around the avatar.
@@ -199,7 +217,7 @@ export class Menus implements System {
     window.addEventListener("keydown", (e) => {
       if (e.repeat || this.screen === "title" || this.screen === "connecting" || (this.inTitle && this.screen === "none")) return;
       if (e.code === "Escape" && performance.now() - this.lockOpenedAt < 100) return; // same Esc press already handled
-      if ((this.screen === "howto" || this.screen === "news") && (e.code === "ArrowRight" || e.code === "ArrowLeft")) { this.guide?.go(e.code === "ArrowRight" ? 1 : -1); return; }
+      if ((this.screen === "howto" || this.screen === "news" || this.screen === "sport") && (e.code === "ArrowRight" || e.code === "ArrowLeft")) { this.guide?.go(e.code === "ArrowRight" ? 1 : -1); return; }
       if (e.code === "Escape" && this.screen === "none" && this.escapeHook?.()) { this.escapeAt = performance.now(); return; }
       let next: Screen | null = null;
       if (e.code === "Escape") next = escapeTarget(this.screen, this.back);
@@ -214,9 +232,9 @@ export class Menus implements System {
     });
   }
 
-  // The settings panel and map leave the world running (no one hangs in midair while reading the map); the character screen and credits freeze it.
+  // The settings panel and map leave the world running (no one hangs in midair while reading the map); the character screen, credits, and sport guide freeze it.
   // Game keys are off whenever any screen is open (main.ts, screenChanged).
-  get paused(): boolean { return (this.screen === "character" || this.screen === "credits") && !this.inTitle; }
+  get paused(): boolean { return (this.screen === "character" || this.screen === "credits" || this.screen === "sport") && !this.inTitle; }
 
   private show(next: Screen): void {
     if (this.fading && this.screen === "none" && !this.inTitle) return;
@@ -307,6 +325,7 @@ export class Menus implements System {
     if (s === "suggest") return this.suggestionScreen();
     if (s === "npc") return this.npcScreen();
     if (s === "news") return this.newsScreen();
+    if (s === "sport") return this.sportGuideScreen();
     const card = el("div", "u-panel u-card u-logcard u-creditcard");
     el("div", "u-lbl u-head", "Credits", card);
     card.appendChild(buildCredits(credits));
@@ -371,6 +390,27 @@ export class Menus implements System {
       onClose: () => (this.back === "none" ? this.resume() : this.show(this.back)),
       onPlay: travel && ((to) => { travel(to); this.resume(); }),
     }, "NEW THIS WEEK");
+    return this.guide.root;
+  }
+
+  private openSportGuide(id: SportGuideId): void {
+    if (this.inTitle || this.screen !== "none" || !shouldShowSportGuide(this.save.sportGuidesSeen, id)) return;
+    if (this.fading) {
+      this.pendingSportGuide = id;
+      return;
+    }
+    this.save.sportGuidesSeen = markSportGuideSeen(this.save.sportGuidesSeen, id);
+    writeSave(this.save);
+    this.sportGuideId = id;
+    this.back = "none";
+    this.show("sport");
+  }
+
+  private sportGuideScreen(): HTMLElement {
+    const id = this.sportGuideId ?? "kick";
+    const steps = sportGuideSteps(id, isTouchDevice());
+    for (const s of steps) for (const f of s.figures) if (f.kind === "photo") new Image().src = f.src;
+    this.guide = buildGuide(steps, { onClose: () => (this.back === "none" ? this.resume() : this.show(this.back)) }, sportGuideHeading(id));
     return this.guide.root;
   }
 
