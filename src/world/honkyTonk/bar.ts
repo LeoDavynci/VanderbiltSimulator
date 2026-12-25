@@ -2,7 +2,7 @@
 import type { FloorId, StageFace } from "../../../shared/honkyTonkPlan";
 import { bottle } from "../casaRosa/bar";
 import { shade, type Rgb, type Sculpt } from "../sculptKit";
-import { bar, bead, range, spread, T, WHITE, type Kit } from "./kit";
+import { bar, bead, R, range, spread, T, WHITE, type Kit } from "./kit";
 import type { ArtName, NeonName } from "./print";
 
 export type BarFront = "planks" | "carriage" | "barn";
@@ -35,8 +35,8 @@ export function buildBar(kit: Kit, spec: BarSpec, ceiling: number): void {
   for (const [k, y] of [1.26, 1.66, 2.06].entries()) { s.box(0, y, 0.17, L, 0.03, 0.28, k === 1 ? wood : T.oak); lit.box(0, y - 0.016, 0.3, L, 0.014, 0.02, glow); const n = Math.floor(L / 0.165); for (const i of range(n)) if ((i + k * 5) % 14) bottle(s, -half + 0.08 + i * (L / n), y + 0.03, 0.1 + ((i * 7 + k) % 3) * 0.055, i + k * 100 + Math.round(spec.b * 7) + spec.floor * 31); }
   const posts = Math.max(2, Math.round(L / 2.7)); for (const i of range(posts + 1)) { const x = -half + (i * L) / posts; s.box(x, 0.94, 0.2, 0.15, 1.6, 0.34, wood); s.box(x, 2.34, 0.22, 0.22, 0.1, 0.4, T.brass); s.box(x, 0.99, 0.22, 0.22, 0.12, 0.4, T.brass); }
   s.box(0, 2.5, 0.27, L + 0.12, 0.26, 0.5, wood); s.box(0, 2.76, 0.28, L + 0.24, 0.05, 0.6, spec.front === "barn" ? T.walnut : T.brass); for (const x of spread([-half, half], Math.round(L / 0.24))) bead(lit, x, 2.63, 0.54, 0.028, 0.028, T.bulb); // a line of bulbs along the crown
-  const [sw, sh] = spec.signSize; s.box(0, spec.signUp - 0.04, 0.24, sw + 0.1, sh + 0.08, 0.1, T.ink); kit.card(s, spec.sign, 0, spec.signUp, 0.295, sw, sh);
-  for (const [i, x] of spread([-half, half], spec.neons.length).entries()) if (Math.abs(x) > sw / 2 + 0.45) { s.box(x, spec.signUp + 0.03, 0.24, 0.86, 0.46, 0.06, T.ink); kit.card(s, spec.neons[i]!, x, spec.signUp + 0.05, 0.275, 0.82, 0.4); }
+  const [sw, sh] = spec.signSize; s.box(0, spec.signUp - 0.04, 0.24, sw + 0.1, sh + 0.08, 0.1, T.ink); kit.card(s, spec.sign, 0, spec.signUp, R.proud + 0.29, sw, sh);
+  for (const [i, x] of spread([-half, half], spec.neons.length).entries()) if (Math.abs(x) > sw / 2 + 0.45) { s.box(x, spec.signUp + 0.03, 0.24, 0.86, 0.46, 0.06, T.ink); kit.card(s, spec.neons[i]!, x, spec.signUp + 0.05, R.proud + 0.27, 0.82, 0.4); }
   // Bottles on the back counter, tills with a screen each, a tower of glasses.
   for (const x of spread([-half, half], Math.max(2, Math.round(L / 4)))) { s.box(x, 0.99, 0.42, 0.3, 0.03, 0.24, T.ink); s.prism([[x - 0.18, 1.06, 0.46], [x + 0.18, 1.06, 0.46], [x + 0.18, 1.08, 0.48], [x - 0.18, 1.08, 0.48]], [[x - 0.18, 1.3, 0.36], [x + 0.18, 1.3, 0.36], [x + 0.18, 1.32, 0.38], [x - 0.18, 1.32, 0.38]], T.ink); lit.face([[x - 0.16, 1.085, 0.4805], [x + 0.16, 1.085, 0.4805], [x + 0.16, 1.305, 0.3885], [x - 0.16, 1.305, 0.3885]], [x, 1.1, 0], [0.3, 0.55, 0.62]); s.box(x, 0.99, 0.42, 0.05, 0.12, 0.05, T.ink); for (const k of range(9)) s.lathe(x + 0.45 + (k % 3) * 0.085, 0.99 + Math.floor(k / 3) * 0.12, 0.42, [[0.028, 0], [0.036, 0.115]], 7, T.frost); }
   // The counter.

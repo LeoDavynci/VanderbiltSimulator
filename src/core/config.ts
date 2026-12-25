@@ -3778,7 +3778,7 @@ export const CONFIG = {
   },
   // The inside of Honky Tonk Central (src/world/honkyTonkInterior.ts), planned in shared/honkyTonkPlan.ts.
   honkyTonk: {
-    elevation: 980, atlasSize: 4096, spawnStep: 1.1, lightColor: [1, 0.86, 0.7] as const,
+    elevation: 980, atlasSize: 4096, proud: 0.02, /* pictures this far in front of their boards: closer than a centimeter flickers this far from the map origin */ spawnStep: 1.1, lightColor: [1, 0.86, 0.7] as const,
     rail: 1.05, arch: 0.5, dado: 1.08, // guard rails, height of the curve over an arch, plank wainscot
     repeat: { brick: 3.4, wood: 3.4, barn: 3.0, tin: 1.8, checker: 1.8, hex: 1.5, subway: 1.8 }, // meters one picture covers
     // Tints of the printed floors. Each is its own color, which also tells the footsteps what they land on.

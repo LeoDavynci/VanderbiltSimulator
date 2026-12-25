@@ -59,7 +59,7 @@ function opening(kit: Kit, w: Wall, o: Opening): void {
   if (o.kind === "exit") { // a pair of glazed doors, shut
     for (const i of range(2)) { const c = -wide / 2 + ((i + 0.5) * wide) / 2, lw = wide / 2 - 0.02; for (const x of [-1, 1]) s.box(c + (x * (lw - 0.1)) / 2, 0, 0, 0.1, o.head, 0.06, T.oak); for (const [y, h] of [[0, 0.32], [1.0, 0.1], [o.head - 0.12, 0.12]] as const) s.box(c, y, 0, lw, h, 0.06, T.oak); s.limb([[c + (i ? -1 : 1) * (lw / 2 - 0.17), 0.95, 0.09, 0.018], [c + (i ? -1 : 1) * (lw / 2 - 0.17), 1.45, 0.09, 0.018]], 6, T.brass); }
     glass.face([[-wide / 2, 0.02, 0], [wide / 2, 0.02, 0], [wide / 2, o.head, 0], [-wide / 2, o.head, 0]], [0, 1, -1], WHITE); kit.block(s, [-wide / 2, wide / 2], [-0.1, 0.1], 0, o.head);
-    const over = o.transom?.[1] ?? o.head; kit.neon(s).box(0, over + 0.17, d + 0.05, 0.56, 0.28, 0.06, T.ink); kit.card(s, "exit", 0, over + 0.19, d + 0.085, 0.48, 0.24);
+    const over = o.transom?.[1] ?? o.head; kit.neon(s).box(0, over + 0.17, d + 0.05, 0.56, 0.28, 0.06, T.ink); kit.card(s, "exit", 0, over + 0.19, d + 0.1, 0.48, 0.24);
     if (o.transom) { const [t0, t1] = o.transom; glass.face([[-wide / 2, t0, 0], [wide / 2, t0, 0], [wide / 2, t1, 0], [-wide / 2, t1, 0]], [0, t0, -1], WHITE); for (const y of [t0, t1]) s.box(0, y - 0.03, 0, wide, 0.06, w.t + 0.05, trim); s.box(0, t0, 0, 0.06, t1 - t0, 0.07, trim); kit.block(s, [-wide / 2, wide / 2], [-0.1, 0.1], t0, t1); }
   }
 }
@@ -125,6 +125,6 @@ export function buildShell(kit: Kit): void {
     kit.blockers.push({ x: [Math.min(x0, x1) - 0.05, Math.max(x0, x1) + 0.05], b: [Math.min(b0, b1) - 0.05, Math.max(b0, b1) + 0.05], y0: LEVEL[floor], y1: LEVEL[floor] + R.rail });
   }
   // Pressed tin over the street floor's bar and front, and steel posts down the middle of the big room on every floor.
-  for (const r of [{ x: [7.7, 11.6], b: [5.4, 20] }, { x: [7.7, 21.05], b: [0.3, 5.4] }] as const) kit.laid(r as Rect, CEILING[1] - 0.01, "tin", R.repeat.tin, WHITE, kit.floors[1].detail, false);
+  for (const r of [{ x: [7.7, 11.6], b: [5.4, 20] }, { x: [7.7, 21.05], b: [0.3, 5.4] }] as const) kit.laid(r as Rect, CEILING[1] - 0.025, "tin", R.repeat.tin, WHITE, kit.floors[1].detail, false);
   for (const floor of FLOORS) for (const [x, b] of [[13.05, 8.4], [13.05, 16.3], [13.05, 24.2]] as const) { const s = kit.at(floor, x, b, "front"), h = CEILING[floor] - LEVEL[floor]; s.lathe(0, 0, 0, [[0.16, 0], [0.16, 0.1], [0.1, 0.16], [0.085, 0.3], [0.085, h - 0.34], [0.12, h - 0.2], [0.2, h - 0.06], [0.2, h]], 12, floor === 2 ? T.teal : T.oxblood); kit.block(s, [-0.13, 0.13], [-0.13, 0.13], 0, h); }
 }

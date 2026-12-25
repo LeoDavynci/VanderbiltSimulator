@@ -37,7 +37,7 @@ function streetFloor(kit: Kit): void {
   const top = clear(1);
   buildStage(kit, { ...STAGES[0]!, ceiling: 4.95, glow: T.amber, drum: T.red, front: "planks", lamps: [T.hot, T.amber, T.ice, T.amber] });
   // The name in lights hangs in the well over the band, on chains from the ceiling two floors up.
-  const sign = kit.at(1, 17.7, 12.35, "left", 5.35); sign.box(0, -0.06, -0.06, 4.8, 2.0, 0.12, T.ink); sign.box(0, -0.1, -0.06, 4.9, 0.05, 0.16, T.brass); sign.box(0, 1.93, -0.06, 4.9, 0.05, 0.16, T.brass); kit.card(sign, "central", 0, 0, 0.005, 4.7, 1.88); for (const e of [-1.9, 1.9]) sign.box(e, 1.95, -0.06, 0.03, CEILING[2] - 7.3, 0.03, T.iron); const truss = kit.at(1, 17.5, 12.35, "left"); for (const e of [-2.7, 2.7]) truss.box(e, 4.65, 0, 0.03, CEILING[2] - 4.65, 0.03, T.iron);
+  const sign = kit.at(1, 17.7, 12.35, "left", 5.35); sign.box(0, -0.06, -0.06, 4.8, 2.0, 0.12, T.ink); sign.box(0, -0.1, -0.06, 4.9, 0.05, 0.16, T.brass); sign.box(0, 1.93, -0.06, 4.9, 0.05, 0.16, T.brass); kit.card(sign, "central", 0, 0, 0.02, 4.7, 1.88); for (const e of [-1.9, 1.9]) sign.box(e, 1.95, -0.06, 0.03, CEILING[2] - 7.3, 0.03, T.iron); const truss = kit.at(1, 17.5, 12.35, "left"); for (const e of [-2.7, 2.7]) truss.box(e, 4.65, 0, 0.03, CEILING[2] - 4.65, 0.03, T.iron);
   ticketBooth(kit, 1, 16.7, 4.7, "left"); luggageCart(kit, 1, 11.1, 4.9, "right");
   windowCounter(kit, 1, kit.at(1, 9.5, 0.3, "back"), 2.9, 0, T.red); windowCounter(kit, 1, kit.at(1, 17.7, 0.3, "back"), 6.1, 1, T.red); windowCounter(kit, 1, kit.at(1, 21.05, 6.6, "left"), 2.6, 3, T.red); windowCounter(kit, 1, kit.at(1, 21.05, 18.3, "left"), 2.8, 0, T.red); windowCounter(kit, 1, kit.at(1, 21.05, 22.1, "left"), 2.6, 1, T.red);
   windows(kit, 1, AVENUE, [9.5, 16.0, 19.7, 1.25, 6.25], 0, 2.35);
@@ -62,7 +62,7 @@ function streetFloor(kit: Kit): void {
 function diningFloor(kit: Kit): void {
   const top = clear(2);
   buildStage(kit, { ...STAGES[1]!, ceiling: top + 0.1, glow: T.ice, drum: T.teal, front: "steel", lamps: [T.ice, T.violet, T.amber, T.ice] });
-  const back = kit.at(2, 11.2, 34.7, "front"); for (const i of range(33)) back.box(-3.1 + i * 0.194, 0.5, 0.07 + (i % 2) * 0.05, 0.13, 2.9, 0.07, i % 2 ? T.oxblood : [0.36, 0.08, 0.08]); back.box(0, 3.4, 0.12, 6.4, 0.1, 0.16, T.brass); back.box(0, 1.98, 0.2, 2.1, 1.08, 0.06, T.ink); kit.card(back, "music", 0, 2.02, 0.235, 2.0, 0.98);
+  const back = kit.at(2, 11.2, 34.7, "front"); for (const i of range(33)) back.box(-3.1 + i * 0.194, 0.5, 0.07 + (i % 2) * 0.05, 0.13, 2.9, 0.07, i % 2 ? T.oxblood : [0.36, 0.08, 0.08]); back.box(0, 3.4, 0.12, 6.4, 0.1, 0.16, T.brass); back.box(0, 1.98, 0.2, 2.1, 1.08, 0.06, T.ink); kit.card(back, "music", 0, 2.02, 0.25, 2.0, 0.98);
   diningCar(kit, 2, 21.05, 0.75, 3, 2.45); diningCar(kit, 2, 21.05, 16.55, 3, 2.4);
   for (const b of [AVENUE[2], AVENUE[3]]) windowNeon(kit, kit.at(2, 21.05, b, "left"), b === AVENUE[2] ? "howdy" : "regret", 0.5, 2.1); for (const [i, x] of [2.05, 5.45].entries()) windowNeon(kit, kit.at(2, x, 0.3, "back"), i ? "bootwater" : "mule", 0.3, 2.0, 0.95);
   windowCounter(kit, 2, kit.at(2, 13.2, 12.35, "left"), 6.2, 1, T.teal); // a ledge along the rail, for watching the band from above
@@ -86,7 +86,7 @@ function loftFloor(kit: Kit): void {
   const top = clear(3);
   buildStage(kit, { ...STAGES[2]!, ceiling: top - 0.35, glow: T.violet, drum: T.plum, front: "hay", lamps: [T.violet, T.hot, T.amber, T.violet] });
   windows(kit, 3, AVENUE, [2.05, 5.45], 3, 2.15);
-  const steps = kit.at(3, 13.2, 11.1, "right"); kit.sheet(steps, "steps", [[-3.2, 0.006, 0], [3.2, 0.006, 0], [3.2, 0.006, 3.56], [-3.2, 0.006, 3.56]], [0, 1, 0], WHITE, kit.floors[3].detail);
+  const steps = kit.at(3, 13.2, 11.1, "right"); kit.sheet(steps, "steps", [[-3.2, 0.018, 0], [3.2, 0.018, 0], [3.2, 0.018, 3.56], [-3.2, 0.018, 3.56]], [0, 1, 0], WHITE, kit.floors[3].detail);
   // Bales in two steps under the painted night, facing the band.
   for (const i of range(9)) { const b = 7.0 + i * 1.06; hayBale(kit, 3, 8.05, b, "right", i, 0, false); hayBale(kit, 3, 8.05, b + 0.05, "right", i + 20, 0.44); hayBale(kit, 3, 8.95, b + 0.1, "right", i + 9); }
   framed(kit, kit.at(3, 7.7, 11.3, "right"), "moon", 0, 1.42, 5.0, 2.48, false, T.walnut);
@@ -134,7 +134,7 @@ export const buildHonkyTonkInterior = (): PlanInteriorBuild => buildHonkyTonk();
 type Screens = NonNullable<PlanInteriorBuild["screens"]>[number];
 function quad(m: MeshData, q: readonly V[], n: V, u: readonly [number, number]): void { const uv = [[u[0], 0], [u[1], 0], [u[1], 1], [u[0], 1]] as const, ids = q.map((p, i) => vert(m, p, n, [...uv[i]!], [1, 1, 1, 1])); tri(m, ids[0]!, ids[1]!, ids[2]!, n); tri(m, ids[0]!, ids[2]!, ids[3]!, n); }
 /** A lit rectangle on a wall: foot at y, looking along +z of the piece. */
-function panel(kit: Kit, floor: FloorId, x: number, b: number, face: "left" | "right" | "front", y: number, w: number, h: number): MeshData { const mesh = emptyMesh(), s = kit.at(floor, x, b, face), o = s.point([0, 0, 0]), t = s.point([0, 0, 1]); s.box(0, y - 0.08, 0.05, w + 0.16, h + 0.16, 0.1, T.ink); s.box(0, y + h + 0.08, 0.06, w + 0.26, 0.05, 0.16, T.brass); quad(mesh, ([[w / 2, y], [-w / 2, y], [-w / 2, y + h], [w / 2, y + h]] as const).map(([px, py]) => s.point([px, py, 0.106])), [t[0] - o[0], 0, t[2] - o[2]], [0, 1]); return mesh; }
+function panel(kit: Kit, floor: FloorId, x: number, b: number, face: "left" | "right" | "front", y: number, w: number, h: number): MeshData { const mesh = emptyMesh(), s = kit.at(floor, x, b, face), o = s.point([0, 0, 0]), t = s.point([0, 0, 1]); s.box(0, y - 0.08, 0.05, w + 0.16, h + 0.16, 0.1, T.ink); s.box(0, y + h + 0.08, 0.06, w + 0.26, 0.05, 0.16, T.brass); quad(mesh, ([[w / 2, y], [-w / 2, y], [-w / 2, y + h], [w / 2, y + h]] as const).map(([px, py]) => s.point([px, py, 0.12])), [t[0] - o[0], 0, t[2] - o[2]], [0, 1]); return mesh; }
 const departures = (kit: Kit): Screens => ({ id: "Departures", mesh: panel(kit, 2, 7.7, 17.5, "right", 1.25, 3.9, 1.95), width: R.departures.size[0], height: R.departures.size[1], fps: R.departures.fps, paint: paintDepartures });
 const kick = (kit: Kit): Screens => ({ id: "Kick", mesh: panel(kit, 3, 7.7, 25.4, "right", 1.15, 1.9, 1.9), width: R.kick.size[0], height: R.kick.size[1], fps: R.kick.fps, paint: paintKick });
 /** The toy train: its strip runs along the edge of the well on three sides, and the picture slides round it. */

@@ -4,7 +4,7 @@ import type { FloorId, Span } from "../../../shared/honkyTonkPlan";
 import type { V } from "../buildingGeometry";
 import { shade, type Rgb, type Sculpt } from "../sculptKit";
 import { bucket, drink, stool } from "./bar";
-import { bar, bead, range, spread, T, WHITE, type Face, type Kit } from "./kit";
+import { bar, bead, R, range, spread, T, WHITE, type Face, type Kit } from "./kit";
 import type { ArtName, NeonName } from "./print";
 
 const TAU = Math.PI * 2;
@@ -36,7 +36,7 @@ export function trunk(kit: Kit, floor: FloorId, x: number, b: number, face: Face
 /** A bale of hay with a blanket on it. */
 export function hayBale(kit: Kit, floor: FloorId, x: number, b: number, face: Face, k: number, up = 0, seated = true): void {
   const s = kit.at(floor, x, b, face, up); s.box(0, 0, 0, 0.99, 0.43, 0.49, T.straw); for (const [len, turn, off] of [[1, 0, 0.25], [1, Math.PI, 0.25], [0.5, Math.PI / 2, 0.5], [0.5, -Math.PI / 2, 0.5]] as const) kit.card(s.part([0, 0, 0], turn), "hay", 0, 0, off, len, 0.44, WHITE, s.mesh, len < 1 ? [0.3, 0, 0.7, 1] : [0, 0, 1, 1]); kit.sheet(s, "hay", [[0.5, 0.44, -0.25], [-0.5, 0.44, -0.25], [-0.5, 0.44, 0.25], [0.5, 0.44, 0.25]], [0, 1, 0], WHITE, s.mesh); for (const i of range(26)) { const a = Math.sin(i * 12.9 + k) * 43758.5, r = a - Math.floor(a), e = Math.sin(i * 7.7 + k * 3); s.box(e * 0.47, 0.06 + r * 0.34, (i % 2 ? 1 : -1) * 0.255, 0.012, 0.09, 0.012, i % 3 ? T.straw : T.hay, 0); }
-  if (seated) { kit.sheet(s, "quilt", [[0.32, 0.447, -0.24], [-0.32, 0.447, -0.24], [-0.32, 0.447, 0.262], [0.32, 0.447, 0.262]], [0, 1, 0], WHITE, s.mesh, [0, 0, 0.5, 0.5]); kit.sheet(s, "quilt", [[0.32, 0.16, 0.262], [-0.32, 0.16, 0.262], [-0.32, 0.447, 0.262], [0.32, 0.447, 0.262]], [0, 0, 1], WHITE, s.mesh, [0, 0.5, 0.5, 0.75]); kit.seat(floor, s, 0, 0.03, 0.46 + up, "bench"); } kit.block(s, [-0.5, 0.5], [-0.25, 0.25], 0, 0.45);
+  if (seated) { kit.sheet(s, "quilt", [[0.32, 0.455, -0.24], [-0.32, 0.455, -0.24], [-0.32, 0.455, 0.262], [0.32, 0.455, 0.262]], [0, 1, 0], WHITE, s.mesh, [0, 0, 0.5, 0.5]); kit.sheet(s, "quilt", [[0.32, 0.16, 0.262], [-0.32, 0.16, 0.262], [-0.32, 0.455, 0.262], [0.32, 0.455, 0.262]], [0, 0, 1], WHITE, s.mesh, [0, 0.5, 0.5, 0.75]); kit.seat(floor, s, 0, 0.03, 0.46 + up, "bench"); } kit.block(s, [-0.5, 0.5], [-0.25, 0.25], 0, 0.45);
 }
 /** A shelf along a window with stools at it, for people who came to watch the street. */
 export function windowCounter(kit: Kit, floor: FloorId, s: Sculpt, len: number, k: number, seat: Rgb = T.leather, seats = true): void {
@@ -44,11 +44,11 @@ export function windowCounter(kit: Kit, floor: FloorId, s: Sculpt, len: number, 
   for (const [i, x] of spread([-h, h], Math.max(1, Math.round(len / 0.8))).entries()) { stool(s, x, 0.72, 0.76, seat); kit.seat(floor, s, x, 0.72, 0.77, "chair", Math.PI); if ((i + k) % 2) drink(s, x + 0.12, 1.06, 0.2, i + k); }
 }
 /** A frame with a picture in it, on the wall behind the piece. */
-export function framed(kit: Kit, s: Sculpt, art: ArtName, x: number, y: number, w: number, h: number, lit = false, frame: Rgb = T.walnut): void { s.box(x, y - 0.05, 0.02, w + 0.1, h + 0.1, 0.045, frame); kit.card(s, art, x, y, 0.047, w, h, lit ? WHITE : T.lamplit, lit ? kit.bright : s.mesh); }
+export function framed(kit: Kit, s: Sculpt, art: ArtName, x: number, y: number, w: number, h: number, lit = false, frame: Rgb = T.walnut): void { s.box(x, y - 0.05, 0.02, w + 0.1, h + 0.1, 0.045, frame); kit.card(s, art, x, y, R.proud + 0.0425, w, h, lit ? WHITE : T.lamplit, lit ? kit.bright : s.mesh); }
 /** Neon hung in a window, read from the room; its back is a black can with a transformer. */
-export function windowNeon(kit: Kit, s: Sculpt, name: NeonName, x: number, y: number, w = 1.05): void { const h = w * 0.487; s.box(x, y - 0.02, 0.02, w + 0.05, h + 0.04, 0.05, T.ink); kit.card(s, name, x, y, 0.05, w, h); for (const e of [-1, 1]) s.box(x + e * w * 0.36, y + h, 0.02, 0.006, 0.5, 0.006, T.ink); }
+export function windowNeon(kit: Kit, s: Sculpt, name: NeonName, x: number, y: number, w = 1.05): void { const h = w * 0.487; s.box(x, y - 0.02, 0.02, w + 0.05, h + 0.04, 0.05, T.ink); kit.card(s, name, x, y, R.proud + 0.045, w, h); for (const e of [-1, 1]) s.box(x + e * w * 0.36, y + h, 0.02, 0.006, 0.5, 0.006, T.ink); }
 /** A television nobody can hear, on an arm. */
-export function television(kit: Kit, s: Sculpt, y: number, art: ArtName, w = 1.15): void { const h = w * 0.56, t = s.part([0, y, 0.16]); s.box(0, y + h / 2, 0.06, 0.08, 0.08, 0.14, T.iron); t.box(0, 0, 0, w + 0.05, h + 0.05, 0.05, T.ink); kit.card(t, art, 0, 0.025, 0.028, w, h); }
+export function television(kit: Kit, s: Sculpt, y: number, art: ArtName, w = 1.15): void { const h = w * 0.56, t = s.part([0, y, 0.16]); s.box(0, y + h / 2, 0.06, 0.08, 0.08, 0.14, T.iron); t.box(0, 0, 0, w + 0.05, h + 0.05, 0.05, T.ink); kit.card(t, art, 0, 0.025, R.proud + 0.025, w, h); }
 /** A string of bulbs that sags between two plan points. */
 export function stringLights(kit: Kit, floor: FloorId, from: readonly [number, number, number], to: readonly [number, number, number], sag = 0.3, tones: readonly Rgb[] = [T.bulb], step = 0.45): void {
   const a = kit.at(floor, from[0], from[1], "front").at, b = kit.at(floor, to[0], to[1], "front").at, s = kit.at(floor, from[0], from[1], "front"), len = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(3, Math.round(len / step)), out = kit.neon(s);
