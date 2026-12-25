@@ -39,7 +39,7 @@ export interface Sign {
   body?: readonly [number, number, number, number]; // the solid part of a blade behind its art: from, to, bottom, top as shares of the box, from the wall outward
   cant?: number; // a wall sign turned round its middle, degrees, positive turns its face to the viewer's right
   spin?: number; // a blade that turns on its middle: seconds for one turn
-  bg: string; ink: string; tube?: string; bulbs?: true; stacked?: true; out?: number; neon?: number; // neon: how bright at night, 0 to 1.4
+  bg: string; ink: string; tube?: string; bulbs?: true; stacked?: true; out?: number; /** Pixels per meter, less than usual for big plain lettering that would crowd the sheets. */ px?: number; neon?: number; // neon: how bright at night, 0 to 1.4
 }
 
 export interface Lot {

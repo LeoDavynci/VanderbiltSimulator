@@ -1,7 +1,7 @@
 // The walkways behind Fifth + Broadway: tubs, strings of lamps, two gates, the food hall's back wall made into shop windows, green walls and
 // posters, the folded band and the roof garden. Pure, no Babylon imports. Layout: shared/broadway/fifthBack.ts.
 import { BROADWAY, street } from "../../shared/broadway/frame";
-import { ARCADE, ARCADE_STRIP, BACK_WALL, bayAt, GATES, OFFICE, PASSAGE, PASSAGE_STRIP, STRINGS, TUBS } from "../../shared/broadway/fifthBack";
+import { ARCADE, ARCADE_STRIP, BACK_WALL, bayAt, COMMERCE_AWNINGS, GATES, OFFICE, PASSAGE, PASSAGE_STRIP, STRINGS, TUBS } from "../../shared/broadway/fifthBack";
 import { CONFIG } from "../core/config";
 import { emptyMesh, type MeshData, type V } from "./buildingGeometry";
 import { mixRgb, Sculpt, shade, type Rgb } from "./sculptKit";
@@ -18,10 +18,10 @@ const rnd = (i: number, j: number): number => { const v = Math.sin(i * 91.7 + j 
 export const poured = (from: number, to: number): [number, number][] => { const d = Math.sign(to - from), n = Math.floor(Math.abs(to - from) / F.slabStep); return Array.from({ length: n }, (_, i) => [from + d * (i * F.slabStep + 0.75), from + d * (i * F.slabStep + F.slabStep - 0.75)]); };
 export const ARCADE_SLABS = poured(ARCADE.w[0] - 8, ARCADE.w[1]), PASSAGE_SLABS = poured(PASSAGE.u[0] + 0.5, PASSAGE.u[1]);
 
-/** `lit` holds what glows after dark. */
-export function fifthBackMesh(groundAt: HeightAt, lit: MeshData): MeshData {
-  const m = emptyMesh(), s = frame(m), g = frame(lit), ground = (u: number, w: number): number => groundAt(...street(u, w));
-  const lay = (u0: number, u1: number, w0: number, w1: number, c: Rgb): void => s.face([[w0, ground(u0, w0) + F.slabLift, u0], [w1, ground(u0, w1) + F.slabLift, u0], [w1, ground(u1, w1) + F.slabLift, u1], [w0, ground(u1, w0) + F.slabLift, u1]], [w0, -99, u0], c);
+/** `lit` holds what glows after dark, `flat` the thin paving. */
+export function fifthBackMesh(groundAt: HeightAt, lit: MeshData, flat: MeshData): MeshData {
+  const m = emptyMesh(), s = frame(m), g = frame(lit), p = frame(flat), ground = (u: number, w: number): number => groundAt(...street(u, w));
+  const lay = (u0: number, u1: number, w0: number, w1: number, c: Rgb): void => p.face([[w0, ground(u0, w0) + F.slabLift, u0], [w1, ground(u0, w1) + F.slabLift, u0], [w1, ground(u1, w1) + F.slabLift, u1], [w0, ground(u1, w0) + F.slabLift, u1]], [w0, -99, u0], c);
   const pour = (u0: number, u1: number, w0: number, w1: number, k: number): void => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const du = (u1 - u0) / 4, dw = (w1 - w0) / 4; lay(u0 + i * du + 0.012, u0 + (i + 1) * du - 0.012, w0 + j * dw + Math.sign(dw) * 0.012, w0 + (j + 1) * dw - Math.sign(dw) * 0.012, shade([0.66, 0.63, 0.57], 0.95 + 0.09 * rnd(i + k * 5, j))); } };
   ARCADE_SLABS.forEach(([a, b], k) => pour(ARCADE_STRIP[0], ARCADE_STRIP[1], a, b, k)); PASSAGE_SLABS.forEach(([a, b], k) => pour(a, b, PASSAGE_STRIP[0], PASSAGE_STRIP[1], k + 9));
 
@@ -66,6 +66,11 @@ export function fifthBackMesh(groundAt: HeightAt, lit: MeshData): MeshData {
 
   // The folded pale band along Commerce Street, over the glass
   const f = F.fold; for (let i = 0; i + 1 < f.at.length; i++) { const [ua, da] = f.at[i]!, [ub, db] = f.at[i + 1]!; s.prism([[f.w, f.low, ua], [f.w, f.low, ub], [f.w - db, f.low + 0.7, ub], [f.w - da, f.low + 0.7, ua]], [[f.w, f.top, ua], [f.w, f.top, ub], [f.w - db * 0.6, f.top - 0.3, ub], [f.w - da * 0.6, f.top - 0.3, ua]], shade([0.72, 0.78, 0.83], i % 2 ? 1 : 0.93)); }
+  // Awnings over the shop windows on Commerce Street and on 5th Avenue
+  for (const [u, half] of COMMERCE_AWNINGS) { const y = ground(u, -157) + 3.75, w = -155.6; s.prism([[w, y, u - half], [w, y, u + half], [w - 1.3, y - 0.45, u + half], [w - 1.3, y - 0.45, u - half]], [[w, y + 0.12, u - half], [w, y + 0.12, u + half], [w - 1.3, y - 0.33, u + half], [w - 1.3, y - 0.33, u - half]], u % 2 ? tone("teal") : tone("awningRed")); }
+  // The wall beside the end of the lane: climbing green round a poster
+  { const u = ARCADE.u[0], y = ground(u + 1, -96.6); slab(s, u, u + 0.2, -102.2, -91.4, y - 0.6, y + 8.6, LEAF[0]!); slab(s, u, u + 0.26, -100.7, -92.9, y + 1.3, y + 5.6, INK);
+    for (let k = 0; k < 130; k++) { const w = -91.8 - rnd(k, 71) * 10, h = y + 0.3 + rnd(72, k) * 7.9, r = 0.2 + 0.2 * rnd(k, 4); if (w > -101.1 && w < -92.5 && h > y + 0.9 && h < y + 6) continue; s.prism([[w - r, h - r, u + 0.15], [w + r, h - r, u + 0.15], [w + r, h + r, u + 0.15], [w - r, h + r, u + 0.15]], [[w, h - r * 1.1, u + 0.38], [w + r * 0.7, h - r * 0.2, u + 0.42], [w, h + r * 0.5, u + 0.35], [w - r * 0.7, h - r * 0.2, u + 0.42]], LEAF[k % 4]!); } }
   // A garden on the roof of the offices: lawn, a curved path, small trees, a rail
   const G = OFFICE.garden, y = F.roof; slab(s, G.u[0], G.u[1], G.w[1], G.w[0], y, y + 0.3, tone("turf"));
   const path = (t: number): [number, number] => [(G.u[0] + G.u[1]) / 2 + Math.sin(t * 6) * 7, G.w[0] - 2 - t * (G.w[0] - G.w[1] - 4)];

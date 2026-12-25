@@ -22,7 +22,7 @@ function shop([name, font, bg, ink, tone]: Shop, x: number, y: number, w: number
     doors: door ? [{ x, y, w: 1.7, h: 2.6, name: title }] : [],
     ops: [...[-half + 0.2, half - 0.2].map((d) => box(x + d, y - 0.6, 0.4, 5.6, 0.26, tone)), box(x, y + 3.62, w, 1.34, 0.2, tone), box(x, y + 3.5, w - 0.5, 0.14, 1.35, "ink"), ...[-half + 0.7, half - 0.7].map((d) => box(x + d, y + 3.64, 0.07, 0.07, 1.3, "steel")),
       ...[-at, at].map((d) => box(x + d, y - 0.6, side + 0.2, 0.96, 0.12, "ink"))],
-    signs: [{ x, y: y + 3.94, w: Math.min(w - 1.2, 1.6 + name.length * 0.36), h: 0.74, lines: [name], font, bg, ink, out: 0.24, neon: 0.9 }],
+    signs: [{ x, y: y + 3.94, w: Math.min(w - 1.2, 1.6 + name.length * 0.36), h: 0.74, lines: [name], font, bg, ink, out: 0.24, neon: 0.9, px: 60 }],
   };
 }
 const joined = (bays: readonly Bay[]): Bay => ({ windows: bays.flatMap((b) => b.windows), doors: bays.flatMap((b) => b.doors), ops: bays.flatMap((b) => b.ops), signs: bays.flatMap((b) => b.signs) });
@@ -32,6 +32,10 @@ const upTheHill = (id: string, side: "left" | "right", shops: readonly Shop[], f
 const HALL_SHOPS: readonly Shop[] = [["FRINGE BENEFITS", "west", "#2a1712", "#ffcf7a", "wood"], ["SHAKE SHACK", "sans", "#1f2321", "#f4f6f1", "ink"], ["Second Breakfast", "script", "#f3e6cf", "#7a2a1a", "trimCream"], ["GUITARS WE CAN'T PLAY", "slab", "#1a1d33", "#ffd9a0", "navy"], ["MAGNETS & MORE MAGNETS", "tall", "#7d1f1b", "#fff0d2", "maroon"], ["THE LAST RESTROOM", "sans", "#e9e6dc", "#22313f", "steel"]];
 const LEFT_SHOPS: readonly Shop[] = [["FREE PEOPLE", "tall", "#efe7d8", "#3a2b22", "trimCream"], ["HATS, MOSTLY", "west", "#3b2416", "#ffe0a8", "wood"], ["Candles That Smell Like Trucks", "script", "#20302a", "#ffd9b0", "green"], ["SOUP, BRIEFLY", "slab", "#8a2c1c", "#fff1d8", "copperRed"], ["VERY SMALL BOOTS", "west", "#1e2b45", "#f7e3b0", "navy"]];
 const FRONT_SHOPS: readonly Shop[] = [["SEPHORA", "tall", "#121212", "#ffffff", "ink"], ["ARIAT", "slab", "#2b1d14", "#f6e7c8", "wood"], ["Denim Therapy", "script", "#1c2c48", "#cfe2ff", "navy"], ["RHINESTONE REPAIR", "west", "#5b1a4a", "#ffc8ea", "plum"], ["COFFEE, LOUDLY", "slab", "#23301f", "#f3f0d8", "green"], ["TINY COWBOY", "west", "#7d2a18", "#ffe6b0", "copperRed"]];
+
+const plain = { x: 0, cols: 4, panes: "pane", frame: "iron", trim: 0.08 } as const;
+/** Shop windows of the hall on Commerce Street: middle, and half the width of the awning. */
+export const COMMERCE_AWNINGS: readonly (readonly [number, number])[] = [[-268, 4.4], [-253, 5.4], [-237, 4.6]];
 
 // ---- the broad low hall west of the walkway
 const HW = 86.4, hallSide = upTheHill(HALL_ID, "right", HALL_SHOPS, 0.8, 8.55), dock = (x: number): number => drop(HALL_ID, x);
@@ -45,13 +49,18 @@ const hall: Lot = {
   signs: [{ x: 20.5, y: dock(20.5) + 3.1, w: 5.6, h: 0.8, lines: ["DELIVERIES", "and people who are lost"], font: "tall", bg: "#22262a", ink: "#ffd35a", out: 0.16, neon: 0.5 }],
   flank: { at: "right", ...hallSide, windows: [...hallSide.windows, ...row(1, 52, 6, 10.2, 6.4, 3.2, { cols: 5, panes: "pane", frame: "iron", trim: 0.08 })],
     ops: [...hallSide.ops, box(26.2, 9.4, 52.4, 0.3, 0.5, "steel"), box(26.2, 14.4, 52.4, 2.5, 0.9, "trimWhite"), ...Array.from({ length: 7 }, (_, i) => box(0.4 + i * 8.6, 9.7, 0.5, 4.7, 0.34, "stone"))] },
-  extra: { windows: [-268, -258, -248, -238].map((u) => ({ x: 0, y: 5.6, w: 6.6, h: 3.4, cols: 4, panes: "pane" as const, frame: "iron" as const, trim: 0.08, u, at: -155.5, face: "N" as const })) },
+  extra: {
+    windows: [...COMMERCE_AWNINGS.map(([u, half]) => ({ ...plain, y: 3.05 - (u + 253) * 0.024, w: half * 2 - 0.6, h: 2.6, u, at: -155.5, face: "N" as const })), ...[-268, -258, -248, -238].map((u) => ({ ...plain, y: 8.3, w: 7.4, h: 3.0, cols: 5, u, at: -155.5, face: "N" as const }))],
+    doors: [[-261, "Postcards From Here", 2.72], [-245, "Mild Sauce Museum", 2.3]].map(([u, name, y]) => ({ x: 0, y: y as number, w: 2.0, h: 2.7, name: name as string, u: u as number, at: -155.5, face: "N" as const })),
+  },
 };
 
 // ---- the base of the office tower: shops on the passage and up the hill, offices over them, a garden on the roof
 const OW = OFFICE_W(), portal = 16, officeSide = upTheHill(OFFICE_ID, "left", LEFT_SHOPS, 9.2, 9.6);
 function OFFICE_W(): number { return -137 - ARCADE.u[1]; }
 const pitch = (OW - 25) / FRONT_SHOPS.length, frontShops = joined(FRONT_SHOPS.map((s, i) => { const x = 24.6 + (i + 0.5) * pitch; return shop(s, x, drop(OFFICE_ID, x), pitch - 0.6); }));
+/** The end of the base on 5th Avenue: shop windows that climb with the sidewalk, offices over them. */
+const FIFTH_WINDOWS = [...[[-104.5, 0.35], [-113, 0.8], [-121.5, 1.35], [-134.5, 2.4], [-143, 3.05], [-151.5, 3.75]].map(([at, y]) => ({ ...plain, u: -137, at: at!, face: "E" as const, y: y!, w: at! < -140 ? 6.6 : 7, h: 2.9 })), ...[-104.5, -113, -121.5, -130, -138.5, -147].map((at) => ({ ...plain, u: -137, at, face: "E" as const, y: 8.6, w: 7.2, h: 3.6 }))];
 const corner = shop(["SEND BOOTS", "slab", "#20242a", "#ffb35a", "ink"], 3.9, drop(OFFICE_ID, 3.9), 6.6);
 const office: Lot = {
   id: OFFICE_ID, name: "501 Commerce", side: "N", u: [ARCADE.u[1], -137], front: OFFICE.front, depth: 58.3, height: OFFICE.top, wall: "stone", cover: 1,
@@ -65,8 +74,8 @@ const office: Lot = {
   flank: { at: "left", ...officeSide, windows: [...officeSide.windows, { x: 4.6, y: 0.7, w: 6.4, h: 3.0, cols: 3, panes: "pane", frame: "iron", trim: 0.08 }, ...row(0.8, 57.6, 8, 11.0, 5.2, 2.8, { cols: 4, panes: "pane", frame: "iron", trim: 0.07 })],
     ops: [...officeSide.ops, box(29, 10.3, 58, 0.3, 0.3, "trimWhite"), box(29, 14.7, 58, 1.8, 0.5, "trimCream"), box(4.6, 3.86, 7.6, 0.6, 0.24, "ink")] },
   extra: {
-    windows: Array.from({ length: 7 }, (_, i) => -208.5 + i * 10.9).filter((u) => Math.abs(u + 176) > 3).flatMap((u) => [4.5, 11.2].map((y) => ({ x: 0, y, w: 7.6, h: y > 9 ? 2.8 : 4.6, cols: 4, panes: "pane" as const, frame: "iron" as const, trim: 0.08, u, at: -157.3, face: "N" as const }))),
-    doors: [{ u: -175.8, at: -157.3, face: "N", x: 0, w: 2.8, h: 3.2, y: 3.62, name: "501 Commerce lobby" }],
+    windows: [...FIFTH_WINDOWS, ...Array.from({ length: 7 }, (_, i) => -208.5 + i * 10.9).filter((u) => Math.abs(u + 176) > 3).flatMap((u) => [4.5, 11.2].map((y) => ({ x: 0, y, w: 7.6, h: y > 9 ? 2.8 : 4.6, cols: 4, panes: "pane" as const, frame: "iron" as const, trim: 0.08, u, at: -157.3, face: "N" as const })))],
+    doors: [{ u: -137, at: -128, face: "E", x: 0, w: 2.0, h: 2.7, y: 1.24, name: "Office Party Supplies" }, { u: -175.8, at: -157.3, face: "N", x: 0, w: 2.8, h: 3.2, y: 3.62, name: "501 Commerce lobby" }],
   },
 };
 
@@ -92,9 +101,9 @@ export const STRINGS: readonly { a: readonly [number, number]; b: readonly [numb
   ...Array.from({ length: 12 }, (_, i) => ({ a: [-213 + i * 6.4, -92.4] as const, b: [-209.8 + i * 6.4, -98.7] as const, h: 5.7 })),
 ];
 
-const letters = (text: string, w: number, h: number, ink: string, font: SignFont = "sans"): Sign => ({ x: 0, y: 0, w, h, lines: [text], font, shape: "letters", bg: "transparent", ink, tube: ink, neon: 1.1 });
-const poster = (lines: string[], fonts: SignFont[], bg: string, inks: string[], sizes: number[]): Sign => ({ x: 0, y: 0, w: 7.6, h: 3.9, lines, fonts, sizes, inks, bg, ink: inks[0]!, neon: 0.7 });
-const shopName = (text: string, font: SignFont, bg: string, ink: string): Sign => ({ x: 0, y: 0, w: 5.6, h: 0.62, lines: [text], font, bg, ink, neon: 0.9 });
+const letters = (text: string, w: number, h: number, ink: string, font: SignFont = "sans"): Sign => ({ x: 0, y: 0, w, h, lines: [text], font, shape: "letters", bg: "transparent", ink, tube: ink, neon: 1.1, px: Math.min(56, 520 / w) });
+const poster = (lines: string[], fonts: SignFont[], bg: string, inks: string[], sizes: number[]): Sign => ({ x: 0, y: 0, w: 7.6, h: 3.9, lines, fonts, sizes, inks, bg, ink: inks[0]!, neon: 0.7, px: 52 });
+const shopName = (text: string, font: SignFont, bg: string, ink: string): Sign => ({ x: 0, y: 0, w: 5.6, h: 0.62, lines: [text], font, bg, ink, neon: 0.9, px: 60 });
 const wall = BACK_WALL.w;
 export const FIFTH_BACK_SIGNS: readonly { sign: Sign; u: number; w: number; turn: number; y: number }[] = [
   { sign: letters("THE BACK IS ALSO THE FRONT", 26, 1.7, "#ffd9a0", "slab"), u: -200, w: wall - 0.42, turn: -90, y: -20.4 },
@@ -104,6 +113,11 @@ export const FIFTH_BACK_SIGNS: readonly { sign: Sign; u: number; w: number; turn
   { sign: shopName("NASHVILLE, IN A MUG", "sans", "#f0e6d2", "#30241c"), u: bayAt(0), w: wall - 0.42, turn: -90, y: -24.62 },
   { sign: shopName("HATS FOR INDOORS", "west", "#38210f", "#ffdf9c"), u: bayAt(3), w: wall - 0.42, turn: -90, y: -24.62 },
   { sign: shopName("Boots, Seasonal", "script", "#231a2e", "#ffc9e6"), u: bayAt(5), w: wall - 0.42, turn: -90, y: -24.62 },
+  { sign: shopName("POSTCARDS FROM HERE", "slab", "#22403c", "#ffe9c0"), u: -268, w: -155.8, turn: -90, y: -18.9 },
+  { sign: shopName("THE HAT WAREHOUSE OUTLET ANNEX", "west", "#3a2112", "#ffd98a"), u: -253, w: -155.8, turn: -90, y: -19.3 },
+  { sign: shopName("MILD SAUCE MUSEUM", "tall", "#7d1f1b", "#fff0d2"), u: -237, w: -155.8, turn: -90, y: -19.6 },
+  { sign: shopName("OFFICE PARTY SUPPLIES", "sans", "#1c2c48", "#f3ecd8"), u: -136.7, w: -128, turn: 0, y: -23.9 },
+  { sign: poster(["PLEASE HUG", "the wall, not the band"], ["slab", "script"], "#5b1a4a", ["#ffd9ea", "#ffe6b0"], [1, 0.42]), u: ARCADE.u[0] + 0.32, w: -96.8, turn: 0, y: -27.05 },
   { sign: letters("501 COMMERCE", 13, 1.5, "#ffffff"), u: -175.8, w: -157.75, turn: -90, y: -19.4 },
   { sign: letters("FIFTH + BROADWAY", 10.4, 1.05, "#ffe2b0", "tall"), u: -222.85, w: -155.95, turn: -90, y: -17.75 },
   { sign: letters("COMMERCE STREET, UP THE HILL", 11.6, 0.7, "#ffe2b0", "tall"), u: -222.85, w: -102.4, turn: 90, y: -21.3 },

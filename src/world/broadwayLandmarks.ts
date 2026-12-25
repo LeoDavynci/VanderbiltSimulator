@@ -74,8 +74,9 @@ export function arenaMesh(groundAt: HeightAt, lit: MeshData): MeshData {
   return m;
 }
 
-export function fifthMesh(groundAt: HeightAt): MeshData {
-  const m = emptyMesh(), s = frame(m), F = FIFTH, T = F.terrace, ground = (u: number, w: number): number => groundAt(...street(u, w)), DARK: Rgb = [0.1, 0.13, 0.17], BROWN: Rgb = [0.35, 0.25, 0.21], CLAY: Rgb = [0.74, 0.33, 0.2], STONE = tone("stone");
+/** `flat` holds the thin paving, which shares the depth offset of the paths it lies on. */
+export function fifthMesh(groundAt: HeightAt, flat?: MeshData): MeshData {
+  const m = emptyMesh(), s = frame(m), f = frame(flat ?? m), F = FIFTH, T = F.terrace, ground = (u: number, w: number): number => groundAt(...street(u, w)), DARK: Rgb = [0.1, 0.13, 0.17], BROWN: Rgb = [0.35, 0.25, 0.21], CLAY: Rgb = [0.74, 0.33, 0.2], STONE = tone("stone");
   /** A folded roof over a span, with standing seams, and the walls under its two ends. */
   const folded = (u0: number, u1: number, prof: readonly (readonly [number, number])[], ends: readonly number[], foot: number): void => {
     for (let i = 0; i + 1 < prof.length; i++) {
@@ -127,7 +128,7 @@ export function fifthMesh(groundAt: HeightAt): MeshData {
   slab(s, -160.4, -154.6, -32, -17.2, ground(-157, -16) - 0.6, -14.8, [0.14, 0.17, 0.21]); slab(s, -160.5, -154.5, -32.1, -17.1, -14.8, -14.6, STEEL);
   for (let i = 0; i < 9; i++) slab(s, -154.6, -154.35, -18.6 - i * 1.5, -18.2 - i * 1.5, -23 + ((i * 3) % 4) * 0.7, -15.4 - ((i * 5) % 3) * 0.5, CLAY);
   // Brick lane between the towers and the food hall, with pale squares, planters, tables and strings of lamps
-  const lay = (u0: number, u1: number, w0: number, w1: number, h: number, c: Rgb): void => s.face([[w0, ground(u0, w0) + h, u0], [w1, ground(u0, w1) + h, u0], [w1, ground(u1, w1) + h, u1], [w0, ground(u1, w0) + h, u1]], [w0, -99, u0], c);
+  const lay = (u0: number, u1: number, w0: number, w1: number, h: number, c: Rgb): void => f.face([[w0, ground(u0, w0) + h, u0], [w1, ground(u0, w1) + h, u0], [w1, ground(u1, w1) + h, u1], [w0, ground(u1, w0) + h, u1]], [w0, -99, u0], c);
   // A strip of poured concrete down the middle, broken by bands of brick (the brick itself: broadwayPaving.ts), with a slot drain along it
   for (const [w0, w1] of LANE_SLABS) for (let k = 0; k < 4; k++) for (let j = 0; j < 4; j++) { const du = (LANE_STRIP[1] - LANE_STRIP[0]) / 4, dw = (w1 - w0) / 4, u = LANE_STRIP[0] + k * du, w = w0 + j * dw; lay(u + 0.012, u + du - 0.012, w - 0.012, w + dw + 0.012, 0.125, shade([0.66, 0.63, 0.57], 0.96 + 0.08 * (((k * 7 + j * 5 + Math.round(w0)) % 5) / 4))); }
   for (let w = -17; w > -91; w -= 1.5) lay(LANE_STRIP[1] + 0.14, LANE_STRIP[1] + 0.36, w, w - 1.5, 0.13, [0.16, 0.15, 0.15]);
