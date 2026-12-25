@@ -2620,6 +2620,416 @@
       "pushes": [
         "Dec 24: 28th Avenue South, behind West End"
       ]
+    },
+    {
+      "name": "Virginia's Market",
+      "buildings": [
+        "way/573984102"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South below Division"
+      ]
+    },
+    {
+      "name": "803 18th Avenue South, back rooms",
+      "buildings": [
+        "way/683936778"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South below Division"
+      ]
+    },
+    {
+      "name": "The Wax Pot Studio",
+      "buildings": [
+        "way/573984100"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South below Division"
+      ]
+    },
+    {
+      "name": "803 18th Avenue South",
+      "buildings": [
+        "way/683936777"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South below Division"
+      ]
+    },
+    {
+      "name": "CHORD Real Estate",
+      "buildings": [
+        "way/573984091"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South below Division"
+      ]
+    },
+    {
+      "name": "G7 Entertainment Marketing",
+      "buildings": [
+        "way/573984090"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South below Division"
+      ]
+    },
+    {
+      "name": "Gordon Law Group",
+      "buildings": [
+        "way/573984089"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South below Division"
+      ]
+    },
+    {
+      "name": "Brick townhouses, north row",
+      "buildings": [
+        "way/683962465"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South below Division"
+      ]
+    },
+    {
+      "name": "Brick townhouses, south row",
+      "buildings": [
+        "way/683962466"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South below Division"
+      ]
+    },
+    {
+      "name": "807 18th Avenue South",
+      "buildings": [
+        "way/818000396"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: The alley west of 18th"
+      ]
+    },
+    {
+      "name": "807 18th Avenue South, stair",
+      "buildings": [
+        "way/818000395"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: The alley west of 18th"
+      ]
+    },
+    {
+      "name": "Artison on 18th",
+      "buildings": [
+        "way/592153809"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South at Chet Atkins Place"
+      ]
+    },
+    {
+      "name": "18th & Chet Offices",
+      "buildings": [
+        "way/771221833"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South at Chet Atkins Place"
+      ]
+    },
+    {
+      "name": "University Square Condos",
+      "buildings": [
+        "way/592153812"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: University Square"
+      ]
+    },
+    {
+      "name": "Bar storage",
+      "buildings": [
+        "way/820346883"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Behind the bars of 19th"
+      ]
+    },
+    {
+      "name": "The tall shed",
+      "buildings": [
+        "way/820346887"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Behind the bars of 19th"
+      ]
+    },
+    {
+      "name": "1206 17th Avenue South",
+      "buildings": [
+        "way/1132393240"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1208 17th Avenue South",
+      "buildings": [
+        "way/1073611434"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1214 17th Avenue South",
+      "buildings": [
+        "way/1073870767"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1226 17th Avenue South",
+      "buildings": [
+        "way/1073611445"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1400 17th Avenue South",
+      "buildings": [
+        "way/674123042"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1402 17th Avenue South",
+      "buildings": [
+        "way/674123043"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1404 17th Avenue South",
+      "buildings": [
+        "way/674123044"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1406 17th Avenue South",
+      "buildings": [
+        "way/674123045"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1408 17th Avenue South",
+      "buildings": [
+        "way/674123046"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1410 17th Avenue South",
+      "buildings": [
+        "way/674123047"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1210 17th Avenue South",
+      "buildings": [
+        "way/1073611435"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1220 17th Avenue South, loft",
+      "buildings": [
+        "way/1073611442"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1100 18th Avenue South, rear",
+      "buildings": [
+        "way/1118732870"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Behind 18th Avenue South"
+      ]
+    },
+    {
+      "name": "Home Economics Building",
+      "buildings": [
+        "way/544597166"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Peabody, Home Economics"
+      ]
+    },
+    {
+      "name": "Stallworth Child Care",
+      "buildings": [
+        "relation/8765588"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Peabody, child care"
+      ]
+    },
+    {
+      "name": "Peabody store hut",
+      "buildings": [
+        "way/1073870764"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Behind the maintenance shop"
+      ]
+    },
+    {
+      "name": "Peabody mower shed",
+      "buildings": [
+        "way/1073870765"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South, Peabody side"
+      ]
+    },
+    {
+      "name": "Stone parking deck",
+      "buildings": [
+        "way/823263996"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South, Peabody side"
+      ]
+    },
+    {
+      "name": "The arched house",
+      "buildings": [
+        "way/544662601"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South, Peabody side"
+      ]
+    },
+    {
+      "name": "Stone hut",
+      "buildings": [
+        "way/837311162"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South, Peabody side"
+      ]
+    },
+    {
+      "name": "Garden store",
+      "buildings": [
+        "way/544597171"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Peabody, by the Dean's Residence"
+      ]
+    },
+    {
+      "name": "Hobbs yard hut",
+      "buildings": [
+        "way/544597183"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Peabody, behind Hobbs"
+      ]
+    },
+    {
+      "name": "Disciples Divinity House",
+      "buildings": [
+        "way/837306581"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 20th Avenue South at Adelicia"
+      ]
+    },
+    {
+      "name": "Adelicia Street house",
+      "buildings": [
+        "way/837306580"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Adelicia Street"
+      ]
+    },
+    {
+      "name": "Universal Music Publishing Group Nashville",
+      "buildings": [
+        "way/450607590"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Adelicia Street"
+      ]
     }
   ]
 }

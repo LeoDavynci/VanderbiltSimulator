@@ -144,14 +144,15 @@ function universitySquare(): Lot {
   for (const p of [-15.4, -19.2, -24.6, -28.4]) strip(inner, p, T, 2.2, true); shaft(inner, -21.9, T); shaft(inner, -31.2, T); for (const p of [-34.4, -38.4, -42.6]) strip(inner, p, A, 2.2, true);
   for (const p of [-16.6, -9.4, -4]) strip(nose, p, A, 2.2, true); shaft(nose, -13, A); shaft(nose, -6.7, A, 1.4);
   for (const p of [-12, -20, -28]) strip(outer, p, T, 1.6); shaft(outer, -16, T, 4, 1.2); shaft(outer, -24, T, 4, 1.2); strip(outer, -38, A); strip(k.left(-12.6), -4.4, T, 1.6); strip(k.left(-7), 3, T, 1.6);
+  const step = k.front(-35.6); for (const p of [-16.6, -10, -3.6]) for (let y = 0.7 + F * 10; y < T - 1.5; y += F) step.win(p, y, 1.9, 2.3, { ...dark, cols: 2 });
   // the way in, at the foot of the shaft where the arms meet
   const hall = k.front(-11.4); strip(hall, 6.1, T + 1, 1.6); for (const p of [2.6, 9.6]) shaft(hall, p, T + 1, 1.8, 0.5); hall.op(6.1, 3.0, 9.2, 0.4, 3.4, "white"); for (const p of [2.2, 10]) hall.op(p, 0, 0.4, 3.0, 3.2, "white", 2.8); hall.door(4.2, 1.8, 2.3, "University Square");
-  const roof = (x0: number, x1: number, b0: number, b1: number, y: number): Op => unit((x0 + x1) / 2, y + 0.05, (b0 + b1) / 2, x1 - x0 - 1, 0.12, b1 - b0 - 1, "copperRed");
+  const roof = (x0: number, x1: number, b0: number, b1: number, y: number): Op => unit((x0 + x1) / 2, y + 0.05, (b0 + b1) / 2, x1 - x0 - 1, 0.12, b1 - b0 - 1, "brown");
   return { id: "way/592153812", name: "University Square Condos", side: "S", u, front, depth: D, height: C, wall: "white", cover: 2,
     blocks: [{ x: [0, 25.2], back: [0, D], y0: C, top: T, wall: "white" }, { x: [25.2, 35.2], back: [0, D], y0: C, top: B, wall: "white" }, { x: [-20, 0], back: [-35.6, -8.8], top: T, wall: "white" }, { x: [-20, 0], back: [E, -35.6], top: A, wall: "white" }, { x: [-12.6, 0], back: [-8.8, 0], top: T, wall: "white" }, { x: [-7, 0], back: [0, 6], top: T, wall: "white" }, { x: [1.4, 11], back: [-11.4, 0], top: T + 2.4, wall: "white" }],
     outline: ring("S", u, front, [[-20, E], [0, E], [0, -11.4], [11, -11.4], [11, 0], [W, 0], [W, D], [0, D], [0, 6], [-7, 6], [-7, 0], [-12.6, 0], [-12.6, -8.8], [-20, -8.8]]), windows: [], doors: [],
     ops: [...k.ops, roof(0, 25.2, 0, D, T), roof(25.2, 35.2, 0, D, B), roof(-20, 0, -35.6, -8.8, T), roof(-20, 0, E, -35.6, A), roof(35.2, W, 0, D, C), unit(8, T, 12, 6, 2.6, 6, "white"), unit(-10, T, -20, 6, 2.6, 7, "white"), ...[[38, 5], [42, 12], [39, 16]].map(([x, z]) => unit(x!, C, z!, 1.6, 0.9, 1.6, "green")),
-      unit(W + 7, -2.2, 10, 11, 2.5, 17, "concrete"), unit(W + 7, 0.3, 10, 5, 0.06, 12, "blue"), ...[1.7, 18.3].map((z) => unit(W + 7, 0.3, z, 11, 1.1, 0.08, "ink")), unit(W + 12.4, 0.3, 10, 0.08, 1.1, 16.6, "ink")],
+      unit(W + 3.3, -2.2, 15.5, 5.2, 2.5, 13, "concrete"), unit(W + 3.3, 0.3, 15.5, 3.2, 0.06, 10.4, "blue"), ...[9.1, 21.9].map((z) => unit(W + 3.3, 0.3, z, 5.2, 1.1, 0.08, "ink")), unit(W + 5.8, 0.3, 15.5, 0.08, 1.1, 12.8, "ink")],
     signs: [{ x: 6.1, y: 3.02, w: 6.4, h: 0.36, lines: ["UNIVERSITY SQUARE"], font: "tall", bg: "#e9e7e0", ink: "#2b2f33", out: 14.86, neon: 0.5 }], ...walls(k), note: "Its height is read off the pictures against its neighbours: fifteen floors, give or take one." };
 }
 
