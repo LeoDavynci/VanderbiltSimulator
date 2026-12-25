@@ -1477,7 +1477,7 @@ export class Walker implements System {
 
   stand(): void {
     const p = this.furniture?.seat.tour?.exit ?? this.furniture?.returnTo;
-    if (p) this.placeAt(p.x, p.y, p.z, this.yaw);
+    if (p) this.placeAt(p.x, p.y, p.z, this.furniture?.seat.ride ? this.furniture.returnTo.yaw : this.yaw);
   }
 
   /** Riding along with another player on their ride: no steering, the body follows `follow` until leaveSeat(). */

@@ -191,6 +191,7 @@ import { distToFootprint, LandmarkDiscovery } from "./systems/landmarks";
 import { houseWomen } from "./props/campusPlaces";
 import { StatsTracker } from "./systems/stats";
 import { ResumePoint } from "./systems/resumePoint";
+import { BullGame } from "./systems/bullGame";
 import { LuckyShow } from "./systems/luckyShow";
 import { LUCKY_LOTS } from "./world/luckyClubInterior";
 import { RoomPeople } from "./systems/roomPeople";
@@ -378,7 +379,7 @@ const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.ev
 ));
 if (import.meta.env.DEV) Object.assign(window, { buildingAccess }); // interior screenshots enter through it
 const stillPlease = window.matchMedia("(prefers-reduced-motion: reduce)");
-const luckyShow = game.add(new LuckyShow(scene, game.events, save.settings.volume * mixLevel(save.settings.mix, "crowd"), input, walker, { inside: () => (LUCKY_LOTS as readonly string[]).includes(buildingAccess.currentBuilding ?? ""), calm: () => walker.reduceMotion || stillPlease.matches })); // the club downtown
+const luckyShow = game.add(new LuckyShow(scene, game.events, save.settings.volume * mixLevel(save.settings.mix, "crowd"), walker, { inside: () => (LUCKY_LOTS as readonly string[]).includes(buildingAccess.currentBuilding ?? ""), calm: () => walker.reduceMotion || stillPlease.matches })); // the club downtown
 if (import.meta.env.DEV) Object.assign(window, { luckyShow });
 const shuttle = game.add(new Shuttle(input, walker, game.events, (x, z) => groundAt(x, z), () => streamer?.areaReady ?? true)); // before Rides, which reads E too
 if (import.meta.env.DEV) Object.assign(window, { shuttle });
@@ -1126,6 +1127,7 @@ async function prepareWorld(): Promise<void> {
     () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...(siteProps?.seats ?? []), ...(park?.seats ?? []), ...crowd.furnitureSeats, ...buildingAccess.rooftopSeats, ...buildingSeats],
     (x, y, z) => net.furnitureOccupied(x, y, z) || roomPeople.occupies(x, y, z) || standCrowd.occupies(x, y, z) || professors.occupies(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
   ));
+  game.add(new BullGame(scene, game.events, input, walker, () => buildingAccess.furnitureSeats, () => walker.reduceMotion || stillPlease.matches));
   const laptops = game.add(new Laptops(scene, input, game.events, walker, () => walker.indoors ? buildingAccess.furnitureSeats : buildingSeats,
     { name: () => net.name, capture: () => { if (!document.pointerLockElement) safeRequestPointerLock(canvas); } })); // after the walker, whose camera it borrows
   if (import.meta.env.DEV) Object.assign(window, { laptops });

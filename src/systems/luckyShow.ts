@@ -1,9 +1,9 @@
 // Everything that moves in the club at the Lucky Bastard Saloon: rings, the ball in its hat, beams, lasers, fog, the lit floor, the big screen,
-// the tunnel, the bull, the crowd and the song. It is built when the player walks in and thrown away when they leave. The numbers come from
+// the tunnel, the crowd and the song. It is built when the player walks in and thrown away when they leave. The numbers come from
 // src/world/luckyClub/show.ts; the "Reduce camera motion" setting and the system's own switch slow all of it down.
 import { Color3, Constants, DynamicTexture, Matrix, Mesh, Quaternion, StandardMaterial, TransformNode, Vector3, VertexData, type Scene } from "@babylonjs/core";
 import type { Light } from "@babylonjs/core/Lights/light";
-import { BULL, PIT, SCREEN, STAGE, toWorld, TUNNEL } from "../../shared/luckyClubPlan";
+import { PIT, SCREEN, STAGE, toWorld, TUNNEL } from "../../shared/luckyClubPlan";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
@@ -12,12 +12,10 @@ import { avatarPose, strideLen } from "../player/avatarAnim";
 import { randomLook, type Look } from "../player/character";
 import { mulberry32 } from "../props/ambientMath";
 import type { Walker } from "../player/walker";
-import type { Input } from "../core/input";
 import { emptyMesh, type MeshData, type V } from "../world/buildingGeometry";
 import { YAW } from "../world/casaRosa/kit";
 import { picture } from "../world/luckyClub/kit";
-import { ballHat, ballMesh, beamMesh, bullMesh, cardMesh, hoopMesh, laserMesh, ringBody, ringLamps } from "../world/luckyClub/moving";
-import { mount, rail, rideOn, verdict, type BullRide } from "../world/luckyClub/bull";
+import { ballHat, ballMesh, beamMesh, cardMesh, hoopMesh, laserMesh, ringBody, ringLamps } from "../world/luckyClub/moving";
 import { beamAt, beatsAt, colorsAt, dancerAt, dancers, energyAt, fogAt, laserAt, paintFloor, paintTunnel, paintWall, partAt, pulse, ringAt, type Hue } from "../world/luckyClub/show";
 import { LuckyMusic } from "./luckyMusic";
 import { PeopleRenderer } from "./peopleRenderer";
@@ -32,39 +30,26 @@ interface Swarm { mesh: Mesh; matrices: Float32Array; colors: Float32Array; n: n
 export class LuckyShow implements System {
   private room: Room | null = null;
   private readonly music: LuckyMusic;
-  private riding: BullRide | null = null; private best = 0; private seed = 1; private told = 0;
-  constructor(private scene: Scene, private events: EventBus, volume: number, private input: Input, private walker: Walker, private world: { inside: () => boolean; calm: () => boolean }) { this.music = new LuckyMusic(events, volume); }
+  constructor(private scene: Scene, events: EventBus, volume: number, private walker: Walker, private world: { inside: () => boolean; calm: () => boolean }) { this.music = new LuckyMusic(events, volume); }
   /** For screenshots and measurements: jump to a moment of the song. */
   skipTo(beat: number): void { if (this.room) this.room.skip = (beat * 60) / S.bpm; }
   get drawn(): { people: number; meshes: number } | null { return this.room ? { people: this.room.people.triangles, meshes: this.room.count } : null; }
   update(dt: number): void {
     const inside = this.world.inside();
-    if (!inside) { if (this.room) { this.room.dispose(); this.room = null; this.music.leave(); if (this.riding) { this.riding = null; this.say(""); } } return; }
+    if (!inside) { if (this.room) { this.room.dispose(); this.room = null; this.music.leave(); } return; }
     if (!this.room) { this.room = new Room(this.scene); this.music.enter(); }
     const p = this.walker.body.position, [cx, cz] = toWorld(PIT.x, PIT.b), near = 1 - Math.min(1, Math.max(0, (Math.hypot(p.x - cx, p.z - cz) - 10) / 14)), seconds = this.music.update(dt, near);
-    this.ride(dt); this.room.update(dt, seconds, this.world.calm(), this.riding);
-    if (this.riding) { const at = this.room.saddle(); this.walker.body.position.set(at.x, at.y - S.ride.seat + CONFIG.student.height / 2, at.z); } // the seat goes where he goes
+    this.room.update(dt, seconds, this.world.calm());
   }
-  private say(text: string): void { this.events.emit("activityPrompt", { text }); }
-  /** Eight seconds on Sir Loin. Getting on and off is the seat's business (furniture.ts); staying on is this. */
-  private ride(dt: number): void {
-    const on = !!this.walker.sitting?.ride;
-    if (!on) { if (this.riding) { this.finish(this.riding.seconds); } return; }
-    if (!this.riding) { this.riding = mount(); this.seed = this.seed * 1.7 + 2.3; this.told = 0; }
-    this.riding = rideOn(this.riding, dt, Number(this.input.held("KeyD")) - Number(this.input.held("KeyA")), this.seed % 6.28, this.world.calm());
-    if ((this.told -= dt) <= 0) { this.told = S.ride.tellEvery; this.say(`Bail out, or balance with A and D   ${rail(this.riding.lean)}   ${this.riding.seconds.toFixed(1)} s`); }
-    if (this.riding.off || this.riding.seconds >= S.ride.win) { const s = this.riding.seconds; this.walker.stand(); this.finish(s); }
-  }
-  private finish(seconds: number): void { this.riding = null; this.say(""); this.events.emit("toast", verdict(seconds, this.best)); this.best = Math.max(this.best, seconds); }
   dispose(): void { this.room?.dispose(); this.music.dispose(); }
 }
 
 class Room {
   skip = 0;
   private readonly root: TransformNode; private readonly meshes: Mesh[] = []; private readonly materials: StandardMaterial[] = []; private readonly textures: DynamicTexture[] = [];
-  private readonly rings: { node: TransformNode; lamps: StandardMaterial }[]; private readonly ball: TransformNode; private readonly ballLight: StandardMaterial; private readonly bull: TransformNode;
+  private readonly rings: { node: TransformNode; lamps: StandardMaterial }[]; private readonly ball: TransformNode; private readonly ballLight: StandardMaterial;
   private readonly beams: Swarm; private readonly lasers: Swarm; private readonly fog: Swarm; private readonly specks: Swarm; private readonly hoops: Swarm; private readonly panels: Panel[];
-  private readonly spots = dancers(S.crowd.count); private readonly looks: Look[]; readonly people: PeopleRenderer; private readonly rig: Avatar; private readonly nodes: TransformNode[]; private spin = 0; private lean = 0; private frame = 0; private readonly paper: Swarm; private fell = -1;
+  private readonly spots = dancers(S.crowd.count); private readonly looks: Look[]; readonly people: PeopleRenderer; private readonly rig: Avatar; private readonly nodes: TransformNode[]; private spin = 0; private frame = 0; private readonly paper: Swarm; private fell = -1;
   private readonly lamps: { light: Light; power: number }[];
   private readonly m = new Matrix(); private readonly q = new Quaternion(); private readonly v = new Vector3(); private readonly one = new Vector3(1, 1, 1);
 
@@ -75,7 +60,6 @@ class Room {
     this.rings = S.rings.map((r, i) => { const node = new TransformNode(`luckyRing${i}`, scene), lamps = glow(`luckyRing${i}`); node.parent = this.root; this.mesh("ringBody", ringBody(r), dark, node); this.mesh("ringLamps", ringLamps(r), lamps, node); return { node, lamps }; });
     this.ball = new TransformNode("luckyBall", scene); this.ball.parent = this.root; this.ball.position.y = S.ball.y; this.ballLight = glow("luckyBall"); this.mesh("ball", ballMesh(), this.ballLight, this.ball); this.mesh("ballHat", ballHat(), floor, this.ball);
     const wire = emptyMesh(); for (const x of [-0.02, 0.02]) picture(wire, [[x, S.ball.y + 2, 0], [-x, S.ball.y + 2, 0], [-x, 11.2, 0], [x, 11.2, 0]], [0, 0, Math.sign(x)] as V); this.mesh("ballWire", wire, dark, this.root);
-    const [bx, bz] = toWorld(BULL.x, BULL.b); this.bull = new TransformNode("luckyBull", scene); this.bull.position.set(bx, Y + 1.28, bz); this.mesh("bull", bullMesh(), floor, this.bull);
     const add = this.unlit("luckyBeam", true); this.beams = this.swarm("beams", beamMesh(), add, S.beams.count); this.lasers = this.swarm("lasers", laserMesh(), add, S.lasers.count * 2);
     const puff = this.unlit("luckyPuff"); puff.opacityTexture = this.soft(); puff.backFaceCulling = false; puff.disableDepthWrite = true; this.fog = this.swarm("fog", cardMesh(), puff, S.fog.jets * S.fog.puffs);
     const speck = this.unlit("luckySpeck", true); speck.opacityTexture = this.soft(0.55); this.specks = this.swarm("specks", cardMesh(), speck, S.spots.count);
@@ -86,8 +70,6 @@ class Room {
     this.people = new PeopleRenderer(scene, this.looks, () => false); this.rig = new Avatar(scene, undefined, "crowd"); this.nodes = this.rig.root.getDescendants(false) as TransformNode[];
     this.lamps = [0, 1, 2, 3].flatMap((i) => { const light = scene.getLightByName(`luckyClubInteriorLight_${i}`); return light ? [{ light, power: light.intensity }] : []; });
   }
-  /** Where whoever is on the bull sits. */
-  saddle(): Vector3 { return Vector3.TransformCoordinates(new Vector3(0, 0.4, -0.02), this.bull.computeWorldMatrix(true)); }
   get count(): number { return this.meshes.length + this.people.drawCalls; }
 
   // ------------------------------------------------------------ building
@@ -122,13 +104,10 @@ class Room {
   private put(s: Swarm, i: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, q: Quaternion, c: Hue, a: number): void { this.v.set(x, y, z); this.one.set(sx, sy, sz); Matrix.ComposeToRef(this.one, q, this.v, this.m); this.m.copyToArray(s.matrices, i * 16); s.colors.set([c[0], c[1], c[2], a], i * 4); }
   private send(s: Swarm): void { s.mesh.thinInstanceBufferUpdated("matrix"); s.mesh.thinInstanceBufferUpdated("color"); }
 
-  update(dt: number, seconds: number, calm: boolean, rider: BullRide | null): void {
+  update(dt: number, seconds: number, calm: boolean): void {
     const beat = beatsAt(seconds + this.skip), e = energyAt(beat), hit = pulse(beat, calm), [p, q] = colorsAt(beat), tint = (c: Hue, k: number): Color3 => new Color3(c[0] * k, c[1] * k, c[2] * k); this.frame++;
     this.rings.forEach(({ node, lamps }, i) => { const r = ringAt(i, S.rings.length, beat, calm); node.position.y = r.y; node.rotation.set(r.tiltX, beat * (i % 2 ? 0.02 : -0.02), r.tiltZ); lamps.emissiveColor = tint(i % 2 ? q : p, 0.72 + 0.28 * hit).scale(0.7).add(new Color3(0.3, 0.3, 0.3).scale(0.6 + 0.4 * e)); });
     this.spin += dt * S.ball.turn * (calm ? 0.4 : 1); this.ball.rotation.y = this.spin; this.ballLight.emissiveColor = new Color3(0.72 + 0.28 * p[0], 0.72 + 0.28 * p[1], 0.72 + 0.28 * p[2]);
-    // Sir Loin bucks in bursts and sulks in between
-    const wild = rider ? Math.min(1, 0.4 + rider.seconds / S.ride.win) : 0.25 + 0.75 * Math.max(0, Math.sin((beat * TAU) / 24)), mood = wild * (calm ? 0.3 : 1), B = S.bull; this.lean += ((rider ? -rider.lean * S.ride.tilt : 0) - this.lean) * Math.min(1, dt * 8);
-    this.bull.position.y = Y + 1.28 + B.lift * mood * Math.abs(Math.sin((beat * Math.PI) / 2)); this.bull.rotation.set(B.pitch * mood * Math.sin(beat * Math.PI), YAW.front + (rider ? 0.12 : 1.8 * B.yaw) * Math.sin((beat * TAU) / 32), this.lean + B.roll * mood * Math.sin(beat * 2.1));
     this.light(beat, e, p, q, calm); this.haze(beat, p, calm); this.confetti(beat, dt, calm);
     for (const s of this.panels) if ((s.left -= dt) <= 0) { s.left = s.every; s.paint(s.texture.getContext() as unknown as CanvasRenderingContext2D, beat, calm); s.texture.update(); }
     this.lamps.forEach(({ light, power }, i) => { const c = i % 3 === 1 ? q : p; light.diffuse = new Color3(0.35 + 0.65 * c[0], 0.35 + 0.65 * c[1], 0.35 + 0.65 * c[2]); light.intensity = power * (0.55 + 0.45 * e) * (1 - S.lightSwell / 2 + S.lightSwell * hit); });
@@ -164,5 +143,5 @@ class Room {
       rig.root.computeWorldMatrix(true); for (const n of this.nodes) n.computeWorldMatrix(true); this.people.write(i, level, rig, { phone: false, umbrella: false });
     }); this.people.flush();
   }
-  dispose(): void { this.people.dispose(); this.rig.dispose(); for (const m of this.meshes) m.dispose(); for (const m of this.materials) m.dispose(); for (const t of this.textures) t.dispose(); for (const r of this.rings) r.node.dispose(); this.ball.dispose(); this.bull.dispose(); this.root.dispose(); }
+  dispose(): void { this.people.dispose(); this.rig.dispose(); for (const m of this.meshes) m.dispose(); for (const m of this.materials) m.dispose(); for (const t of this.textures) t.dispose(); for (const r of this.rings) r.node.dispose(); this.ball.dispose(); this.root.dispose(); }
 }
