@@ -1,4 +1,5 @@
 // All tunable numbers live here. Units: meters, seconds. Start values, tune by playtesting.
+import { CHAFFIN_CUTS } from "../../shared/chaffinSite";
 import { commonsCuts } from "../../shared/commonsCuts";
 import { COURT_BENCHES } from "../../shared/warrenCourtFit";
 import { courtCut } from "../../shared/offcampus/mcsCourt";
@@ -3301,6 +3302,8 @@ export const CONFIG = {
     // Terraforming: ground is levelled across every path so grass meets the paving. Meters.
     pathGrade: {
       row: { grid: 58.6, u: [-514, -213], w: [-63, 146], feather: 12, rawWeight: 0.55 },
+      // Chaffin Place: flights and retaining walls between level walks, which the grading would melt into slopes.
+      surveyed: [{ grid: 6.8, u: [-868, -786], w: [-216, -128], feather: 6 }],
       kinds: ["sidewalk", "road", "steps"], sampleStep: 1, shoulder: 4, edgeMargin: 0.6, smoothWindow: 12, straightLen: 60, maxDev: 1.5 },
     // Sunken courts leveled to world height y, in a building grid frame, later entries win.
     cuts: [
@@ -3456,6 +3459,7 @@ export const CONFIG = {
       // The Ingram Commons lower quad (shared/commonsGrounds.ts): the ground stays under the junction plaza, the curved stairs, the
       // switchback ramp, the main stair by Hank Ingram and Memorial's stair, so their own surfaces carry the walker.
       ...commonsCuts(),
+      ...CHAFFIN_CUTS, // flights and walls between the Chaffin Place blocks
     ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number]; y: number; y1?: number; lowerOnly?: true; paved?: true; polygon?: readonly (readonly [number, number])[]; ease?: number }[], pavedColor: [0.74, 0.71, 0.66], lodFarM: 170, manifest: "/world/terrain.json", color: [0.47, 0.64, 0.28], brown: [0.50, 0.61, 0.30], brownMix: 0.36, // warm lawn green and the softer worn patches it blends into
      buildingSkirt: 4,
     // Holes cut out of the terrain mesh (src/world/terrainHoles.ts), in a building grid frame: convex parts in (u, w), and the
