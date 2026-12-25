@@ -212,7 +212,7 @@ glazing(AVENUE, [-308.85, -306.4], [2.3], 2.75, { ...silver, pitch: 1.2, rails: 
 for (const x of [[-286.2, -282.9], [-281.4, -278.2], [-276.9, -273.8]] as Span[]) { slabs.push(quad(AVENUE, [x[0] - 0.14, x[1] + 0.14], 0.03, 2.05, 3.05, "bakerMetal")); glazing(AVENUE, x, [2.2], 2.8, { ...silver, pitch: 0.65, rails: [0.56, 1.12, 1.68, 2.24] }); }
 for (const x of [-310, -305.9, -301.5, -297.2, -282.1, -277.5]) slabs.push(onWall(AVENUE, [x - 0.17, x + 0.17], [0, 0.35], 5.15, 0.32, { tone: "bakerMetal" }));
 const ave = { axis: "u", u: -468.78, flip: true, bg: "transparent" } as const;
-signs.push({ ...ave, w: -307.85, y0: 5.65, width: 0.75, height: 0.62, text: "by", fg: "#4b4a48", fontScale: 1.15 }, { ...ave, w: -307.1, y0: 5.6, width: 0.72, height: 0.72, text: "jc", bg: "#ecc531", fg: "#2f2e2b", fontScale: 1.2 }, { ...ave, w: -308.15, y0: 4.52, width: 0.8, height: 0.42, text: "100", fg: "#f1f3f4" }); // the word before "by" is hidden behind the pole, so it is left out
+signs.push({ ...ave, w: -308.5, y0: 5.65, width: 2.1, height: 0.62, text: "Salons by", fg: "#4b4a48", fontScale: 1.15 }, { ...ave, w: -307.1, y0: 5.6, width: 0.72, height: 0.72, text: "jc", bg: "#ecc531", fg: "#2f2e2b", fontScale: 1.2 }, { ...ave, w: -308.15, y0: 4.52, width: 0.8, height: 0.42, text: "100", fg: "#f1f3f4" }); // Street View shows "ons by jc", the pole hides the start: the Salons by JC chain
 slabs.push(quad(AVENUE, [-310.4, -296], 0.02, 6.2, 0.05, "infinityJoint"));
 // Entry portal: a taller white panel, steel fins, canopy with a glass light.
 slabs.push(onWall(AVENUE, [-296, -287.5], [0, 0.35], -0.5, 8.3, { tone: "infinityStucco" }), quad(AVENUE, [-296, -287.5], 0.38, 6.35, 0.05, "infinityJoint"), quad(AVENUE, [-296, -294.4], 0.38, 4.2, 0.05, "infinityJoint"));
