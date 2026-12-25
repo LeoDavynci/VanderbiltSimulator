@@ -23,6 +23,26 @@
       ]
     },
     {
+      "name": "Fifth + Broadway, west shops",
+      "buildings": [
+        "way/1153297112"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Shops behind Fifth + Broadway"
+      ]
+    },
+    {
+      "name": "501 Commerce",
+      "buildings": [
+        "way/828131425"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Shops behind Fifth + Broadway"
+      ]
+    },
+    {
       "name": "Apple Downtown Nashville",
       "buildings": [
         "way/959201343"

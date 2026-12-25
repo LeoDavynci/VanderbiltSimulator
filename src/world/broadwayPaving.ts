@@ -50,5 +50,6 @@ export function loadBrickLane(scene: Scene, groundAt: HeightAt): void {
   const tex = new DynamicTexture("brickLane", { width: P.px, height: P.px }, scene, true), mat = new StandardMaterial("brickLane", scene);
   paintBrick(tex.getContext() as unknown as CanvasRenderingContext2D, P.px); uploadOnce(tex); tex.wrapU = tex.wrapV = 1; tex.anisotropicFilteringLevel = 8;
   mat.diffuseTexture = tex; mat.specularColor = new Color3(0.05, 0.05, 0.05);
+  mat.zOffset = -1; mat.zOffsetUnits = -CONFIG.paths.zOffsetUnits; // as the paths it lies on (paths.ts), or they show through it from afar
   show(scene, "broadway_brick_lane", brickField(groundAt), mat);
 }

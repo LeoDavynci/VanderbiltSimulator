@@ -42,6 +42,17 @@ window, blade signs hang clear of heads and the sidewalks are open two abreast.
 
 Signs are plain lettering drawn by the game. No logos, no likenesses. Small print on carts and closed doors is ours.
 
+## Behind Fifth + Broadway
+
+At the end of the brick lane two walkways carry on: one climbs four meters to Commerce Street, one runs behind the food hall to 5th Avenue.
+Code: `shared/broadway/fifthBack.ts` (layout, shops, signs) and `src/world/fifthBackMesh.ts` (paving, planters, lamps, back wall, roof garden).
+
+- From the map: the outlines, the two walkways and the 501 Commerce name. The way through to Commerce Street is narrower and less certain than the rest: the map
+  shows a notch in the building there, not a walkway.
+- From Google Earth: the long pale base with a framed entry, the garden on its roof, the dark tower, the low hall's folded pale band on Commerce Street.
+- From news and the center's own listing: Shake Shack, Sephora, Free People and Ariat are tenants. **Where in the center each one stands is a guess.**
+- Ours: every other shop name, the posters, and the shop windows and green walls on the back of the food hall. No street level photo of these walls was found.
+
 ## Every front
 
 | Side | Place | Kind | Size | Status |
@@ -50,6 +61,8 @@ Signs are plain lettering drawn by the game. No logos, no likenesses. Small prin
 | North | Free Mason's Lodge | Landmark | 49 m wide, 14.6 m high | open |
 | North | The Place at Fifth + Broadway | Landmark | 45 m wide, 26.8 m high | open |
 | North | Fifth + Broadway | Landmark | 56 m wide, 13.6 m high | open |
+| North | Fifth + Broadway, west shops | Shops | 86 m wide, 16.8 m high | open |
+| North | 501 Commerce | Shops and offices | 78 m wide, 16.4 m high, tower 91 m | open |
 | North | Apple Downtown Nashville | Shop | 24 m wide, 8.6 m high | open |
 | North | Legends Corner | Bar and live music | 21 m wide, 4.6 m high | open |
 | North | Ryman Auditorium | Bar and live music | 50 m wide, 13.6 m high | open |

@@ -43,7 +43,7 @@ export function allSigns(footprint: Outline): Placed[] {
 export interface Slot { x: number; y: number; w: number; h: number; sheet: number }
 /** Pure: signs onto square sheets, tallest first, each in the first row that still has room for it. Pixels per meter drop a little for the very large ones. */
 export function packSigns(signs: readonly Sign[], sheet: number = S.atlas): Slot[] {
-  const size = signs.map((s) => { const k = Math.min(S.pxPerM, (s.shape === "curtain" ? S.glassPx : S.largest) / Math.max(s.w, s.h)); return [Math.max(24, Math.round(s.w * k)), Math.max(24, Math.round(s.h * k))] as const; });
+  const size = signs.map((s) => { const k = Math.min(s.px ?? S.pxPerM, (s.shape === "curtain" ? S.glassPx : S.largest) / Math.max(s.w, s.h)); return [Math.max(24, Math.round(s.w * k)), Math.max(24, Math.round(s.h * k))] as const; });
   const out: Slot[] = [];
   const rows: { sheet: number; y: number; x: number; h: number }[] = [];
   let y = 0, page = 0;

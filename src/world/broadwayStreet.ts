@@ -229,8 +229,10 @@ export function loadBroadwayStreet(scene: Scene, groundAt: HeightAt, colliders?:
   const mat = new StandardMaterial("broadwayStreet", scene), lit = new StandardMaterial("broadwayLantern", scene);
   mat.specularColor = new Color3(0.14, 0.14, 0.14); lit.specularColor = Color3.Black(); lit.emissiveColor = Color3.Black(); lit.metadata = { glow: [...CONFIG.lamps.glow] };
   for (const [key, { data, x, z }] of streetMeshes(groundAt)) show(scene, `broadway_street_${key}`, data, mat, { x, z });
-  const glow = emptyMesh();
-  for (const [name, data] of [["arena", arenaMesh(groundAt, glow)], ["fifth", fifthMesh(groundAt)], ["fifth_back", fifthBackMesh(groundAt, glow)]] as const) for (const [key, part] of byChunk(data)) show(scene, `broadway_${name}_${key}`, part.data, mat, { x: part.x, z: part.z });
+  const glow = emptyMesh(), flat = emptyMesh(), paving = mat.clone("broadwayPaving");
+  paving.zOffset = -1; paving.zOffsetUnits = -CONFIG.paths.zOffsetUnits;
+  for (const [name, data] of [["arena", arenaMesh(groundAt, glow)], ["fifth", fifthMesh(groundAt, flat)], ["fifth_back", fifthBackMesh(groundAt, glow, flat)]] as const) for (const [key, part] of byChunk(data)) show(scene, `broadway_${name}_${key}`, part.data, mat, { x: part.x, z: part.z });
+  show(scene, "broadway_lane_slabs", flat, paving);
   laneLamps(groundAt, glow);
   show(scene, "broadway_landmark_lamps", glow, lit);
   loadBrickLane(scene, groundAt);
