@@ -567,6 +567,8 @@ export class Professors implements System {
   private view = new ViewCone();
   /** The most professors drawn at once. */
   maxVisible: number = K.maxVisible;
+  /** Nobody comes, outdoors or in. Set before the first update: a tour shows no real names. */
+  off = false;
 
   private createVisual(sim: ProfSim): ProfVisual {
     const avatar = new Avatar(this.scene, professorLook(sim.entry.id));
@@ -663,6 +665,7 @@ export class Professors implements System {
   }
 
   update(dt: number): void {
+    if (this.off) return;
     this.time += dt;
     this.ensureAnchors();
     const p = this.player();

@@ -1068,3 +1068,21 @@ body.is-title .u-kart { display: none; }
 .u-kart .u-panel.u-kart-flag[data-tone=blue] { background: #1f5fe0; color: #fff; }
 .u-kart .u-panel.u-kart-flag[data-tone=red] { background: #c81e2b; color: #fff; }
 .u-kart .u-panel.u-kart-flag[data-tone=checker] { background: repeating-conic-gradient(#111 0 25%, #555 0 50%) 0 0 / 16px 16px; color: #fff; text-shadow: 0 1px 4px #000; }
+
+/* Tours (src/ui/tourHud.ts). The buttons sit in the card's corners, so its radius is theirs plus the gap. The hotbar has nothing to offer on a tour. */
+body.is-tour .u-hotbar { display: none; }
+.u-tourcard { --r-in: 6px; --gap: 14px; position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; width: min(560px, calc(100vw - 32px)); padding: var(--gap); border-radius: calc(var(--r-in) + var(--gap)); display: grid; gap: 8px; pointer-events: auto; }
+.u-tourcard[hidden] { display: none; }
+.u-tourcard-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.u-tourcard-draft { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #171310; background: var(--warn); padding: 2px 8px; border-radius: 99px; }
+.u-tourcard-text { margin: 0; font-size: 18px; line-height: 1.4; text-wrap: pretty; }
+/* A student's own words: paper, ink and a signature. Used nowhere else, so it can be trusted. */
+.u-tourcard-tip { margin: 0; padding: 14px 16px; border-radius: var(--r-in); background: #f6efdf; color: #1d1812; text-shadow: none; border-left: 5px solid #b99a45; }
+.u-tourcard-tip p { margin: 0 0 8px; font-size: 18px; line-height: 1.4; }
+.u-tourcard-tip cite { font-style: normal; font-weight: 700; font-size: 14px; }
+.u-tourcard-tip.todo { background: transparent; color: inherit; border: 2px dashed var(--border-soft); }
+.u-tourcard-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.u-tourcard-btn { font: inherit; font-size: 15px; color: inherit; text-decoration: none; background: rgba(255, 255, 255, .1); border: 1px solid var(--border-soft); border-radius: var(--r-in); padding: 9px 12px; min-height: 40px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.u-tourcard-btn:hover, .u-tourcard-btn:focus-visible { background: rgba(255, 255, 255, .2); }
+body.is-touch .u-tourcard { bottom: auto; top: calc(64px + env(safe-area-inset-top)); }
+body.is-touch .u-tourcard kbd { display: none; }

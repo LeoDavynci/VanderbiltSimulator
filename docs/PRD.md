@@ -92,6 +92,12 @@ Every hoop on the map can be played, alone, on a laptop or a phone. Hoop positio
 - **Reuse.** `src/sim/ballPhysics.ts` (ball, floor, ring, board) and `src/sim/hoopNet.ts` know nothing about the engine or the player, so a game with passing and several players can be built on them.
 - **Sound.** The `basketballHit` event reports each touch and its speed.
 
+## Tours
+
+A calm version for prospective and incoming students at `/tour/`: a guide leads, the player can wander off, and real students' tips are on
+signed cards. No other players, chat, professors, rides or games. The skeleton plays through; its tips and the invented day are placeholders.
+What is left, how it is built and what it turns off: [plans/tour-mode.md](plans/tour-mode.md).
+
 ## Features by priority
 
 The MVP is one area with one mode working well, then modes and polish layered on.

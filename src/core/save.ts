@@ -5,6 +5,7 @@ import type { Mix } from "./mixer";
 import type { Look } from "../player/character";
 import type { SocialSave } from "../npc/regulars";
 import type { QuestFacts } from "../quests/questMath";
+import type { TourState } from "../tour/tourMath";
 
 export type FunToy = "swing" | "doubleJump" | "glider" | "ledgeGrab" | "dive";
 export interface FunSettings { toys: Record<FunToy, boolean>; keys: Record<FunToy, string | null> }
@@ -60,6 +61,7 @@ export interface SaveData {
   bestKickScore?: number; // most field goal points in one visit
   kickWeek?: { week: string; pts: number }; // the most in one visit in that race week, kept here for playing alone
   racesDone?: { day: string; routes: string[] }; // the speed runs finished on that race day
+  tours?: Record<string, TourState>; // how far each tour got, by tour id; checked by readTour
   quests?: Record<string, QuestFacts>; // how far each quest got, by quest id; checked by readFacts
   social?: SocialSave; // which regulars the player has met, and who among them became friends; checked by readSocial
   newsSeen?: string; // id of the last NEW THIS WEEK popup shown

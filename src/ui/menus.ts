@@ -49,6 +49,7 @@ export interface MenuHost {
   frame(x: number, y: number, h: number): void; // Walker.frameFront
   look(l: Look): void;
   preview(face: "smile" | "talk"): void; // the character screen's avatar acts, only here
+  quiet?: boolean; // a tour: straight into the world, without the news
   multiplayer: { state(): LobbyState; count(): Promise<number | null>; join(): void; leave(): void };
   squirrel(build: number | null): void; // play as a squirrel of this build, or null for the student
   hyper: boolean; // the page is running the Hyper style, which only a reload turns on or off
@@ -273,7 +274,7 @@ export class Menus implements System {
 
   private enterWorld(): void {
     this.joiningFromTitle = false;
-    const view = this.inTitle ? newsView(this.save.newsSeen, this.save.newsCount, CONFIG.news.joins) : null; // PLAY from the in-game character screen is not a join
+    const view = this.inTitle && !this.host.quiet ? newsView(this.save.newsSeen, this.save.newsCount, CONFIG.news.joins) : null; // PLAY from the in-game character screen is not a join
     this.inTitle = false;
     this.host.backdrop(false);
     if (view) { // Esc or DONE hands the mouse back
