@@ -957,6 +957,10 @@ export const CONFIG = {
       roofTin: [0.62, 0.65, 0.67], brass: [0.72, 0.55, 0.25], orangePaint: [0.88, 0.45, 0.12], deckWood: [0.55, 0.4, 0.27],
     } as Readonly<Record<string, readonly [number, number, number]>>,
     brickLane: { px: 1024, repeat: 3.2, cols: 16, rows: 32, gap: 1.6, lift: 0.085, joint: "#6b5a50", color: [158, 82, 66] as const }, // 20 by 10 cm pavers
+    fifthBack: { // the walkways of shops behind Fifth + Broadway. Heights are world meters; the fold is u and how far it leans out
+      slabStep: 8.1, slabLift: 0.125, brick: [0.46, 0.24, 0.18] as const, window: [0.95, 0.8, 0.56] as const, roof: -12.08,
+      fold: { w: -155.45, low: -13.4, top: -9.4, at: [[-275.6, 0.5], [-266, 2.1], [-257, 0.8], [-247, 2.4], [-239, 0.9], [-230.7, 1.8]] as const },
+    },
     roofs: [[0.78, 0.77, 0.74], [0.27, 0.28, 0.3], [0.5, 0.47, 0.43], [0.72, 0.71, 0.69], [0.36, 0.33, 0.31]] as const, // white sheet, tar, gravel
     campusRoofs: [0, 0, 3, 0, 2, 0, 1], // which of them round campus, where most are white
     rail: { height: 1.05, pitch: 0.7 }, umbrella: { radius: 1.35, height: 2.5 }, drawDistance: 420, fineDistance: 120,

@@ -1,5 +1,6 @@
 // The two big ones at 5th Avenue, laid out in street coordinates with heights in world meters: Bridgestone Arena (roof from the laser scan,
 // arenaRoof.ts) and Fifth + Broadway with the Assembly Food Hall. Drawn by src/world/broadwayLandmarks.ts. Sources: docs/broadway.md.
+import { FIFTH_BACK_SIGNS } from "./fifthBack";
 import { ARENA_EDGE, ARENA_HEIGHTS, ARENA_MIDDLE } from "./arenaRoof";
 import { BROADWAY, street } from "./frame";
 import type { Sign } from "./kit";
@@ -71,4 +72,4 @@ export const FIFTH_SIGNS: readonly HungSign[] = [
   { sign: { x: 0, y: 0, w: 2.7, h: 6.75, lines: ["MUSIC", "LIVES", "UPSTAIRS"], shape: "guitar", bg: "#1f4bb0", ink: "#e6eeff", tube: "#8fb4ff", neon: 0.9 }, u: -157.4, w: -17.05, turn: 90, y: -30.4 }, // under the roof of the glass store
   { sign: { x: 0, y: 0, w: 9, h: 1.1, lines: ["MUSIC MUSEUM"], bg: "#17191c", ink: "#f3efe6", tube: "#8fb4ff", neon: 1 }, u: FIFTH.street5 + 0.24, w: -67.5, turn: 0, y: -23.8 },
 ];
-export const HUNG_SIGNS: readonly HungSign[] = [...ARENA_SIGNS, ...FIFTH_SIGNS];
+export const HUNG_SIGNS: readonly HungSign[] = [...ARENA_SIGNS, ...FIFTH_SIGNS, ...FIFTH_BACK_SIGNS];

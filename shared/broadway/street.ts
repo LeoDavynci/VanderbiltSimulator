@@ -1,5 +1,6 @@
 // What stands on the sidewalks of Lower Broadway and around it: lanterns, bollards, trees, carts, the food truck lots, the shuttle stops and
 // the river wall. Pure positions; shapes are drawn by src/world/broadwayStreet.ts. Sources: docs/broadway.md.
+import { FIFTH_BACK_BENCHES, FIFTH_BACK_TREES } from "./fifthBack";
 import type { Sign } from "./kit";
 import { BROADWAY, CROSS, curbsAt, street, toStreet } from "./frame";
 import { LOTS, lotPoint } from "./lots";
@@ -37,7 +38,7 @@ export const CLOSURE: readonly StreetSpot[] = range(0, 8, 1).map((i) => ({ u: -1
 /** Street trees: the arena side, Fifth + Broadway and the last block before the river. Broadway between 5th and 2nd has none. */
 const TREES: readonly (readonly [number, number, number])[] = [
   [-363, -10.95, 6], [-349, -10.95, 6.4], [-335, -10.95, 6], [-302, -10.95, 5.6], [-255, 16.4, 6.2], [-242, 16.4, 6], [-229, 16.4, 6.4], [-218.5, 16.4, 6], [-203, 16.4, 6.2], [-190, 16.4, 6], [-226.5, -21, 6.6], [-226.5, -33, 6.4], [-226.5, -46, 6.6],
-  [303, -24, 7], [304, -52, 7.4], [302, 26, 7], [303, 52, 7.2], [322, 82, 7], [322, 92, 7.4], [319, 128, 7.2],
+  [303, -24, 7], [304, -52, 7.4], [302, 26, 7], [303, 52, 7.2], ...FIFTH_BACK_TREES, [322, 82, 7], [322, 92, 7.4], [319, 128, 7.2],
 ];
 export const broadwayTrees = (): { x: number; z: number; height: number; crownRadius: number; genus: string }[] => TREES.map(([u, w, height]) => { const [x, z] = street(u, w); return { x, z, height, crownRadius: height * 0.3, genus: "Quercus" }; });
 
@@ -68,6 +69,7 @@ export const PIECES: readonly Piece[] = ([
   ...([[-128 + 10.5, "S"], [-11, "S"], [129 + 4, "N"]] as const).map(([u, side]): Piece => ({ kind: "newsBoxes", u, w: near(u, side, 1.0), turn: side === "N" ? 90 : -90 })),
   { kind: "mailbox", u: 40, w: near(40, "S", 0.95), turn: -90 },
   ...([[-206, "S"], [-249, "S"], [-340, "N"], [-200, "N"]] as const).map(([u, side]): Piece => ({ kind: "bench", u, w: near(u, side, 1.0), turn: side === "N" ? -90 : 90 })),
+  ...FIFTH_BACK_BENCHES.map(([u, w, turn]): Piece => ({ kind: "bench", u, w, turn })),
   { kind: "bikeRack", u: -262, w: near(-262, "S", 1.1), turn: 90 },
   // The arena corner and the paseo by Fifth + Broadway
   { kind: "planter", u: -152, w: 23, turn: 0 }, { kind: "planter", u: -141, w: 29, turn: 20 }, { kind: "planter", u: -146, w: 18.6, turn: -8 }, { kind: "guitarStatue", u: -148, w: 36, turn: -120 },

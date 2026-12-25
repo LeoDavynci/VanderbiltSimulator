@@ -8,10 +8,10 @@ Excluded after demolition: Community Partnership House, University Club of Nashv
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 574 |
+| Existing landmark massing | 576 |
 | Individually reviewed LiDAR drafts | 46 |
 | Automatic LiDAR fit | 478 |
-| OSM footprint fallback | 304 |
+| OSM footprint fallback | 302 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -31,12 +31,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 610 |
-| name | 151 |
+| landmark | 612 |
+| name | 149 |
 | type | 65 |
 | zone | 576 |
 
-Landmark recipes: 610. Buildings flagged needsPhoto: 249.
+Landmark recipes: 612. Buildings flagged needsPhoto: 247.
 
 ## Largest named footprint fallbacks
 
@@ -46,7 +46,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 |---|---|---|
 | TriStar Centennial Medical Center | way/633809100 | 18268 |
 | Beaman Student Life Center/Curb Event Center | way/543960033 | 11413 |
-| Office Building | way/828131425 | 4201 |
 | Hilton Nashville Downtown | way/289310655 | 4049 |
 | SunTrust Bank Building | way/130905923 | 2830 |
 | Jack C. Massey College of Business | way/543948936 | 2821 |
@@ -64,6 +63,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Heron Hall | way/543948939 | 876 |
 | The Johnny Cash Museum & Cafe | way/464661771 | 814 |
 | Potter Hall | way/543960019 | 798 |
+| Freeman Hall | way/543948937 | 761 |
 
 ## Named buildings that still need a reference photo before detailed modeling
 
@@ -124,7 +124,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Murray House | way/544597174 | F2 | peabody-dorm |
 | Music City Star Train Depot (RTA Station) | way/130910786 | F9 | family default |
 | North House | way/307017789 | F2 | peabody-dorm |
-| Office Building | way/828131425 | F9 | family default |
 | Oliver C. Carmichael College | relation/19167610 | F1 | carmichael |
 | Parmer Field House | way/544597255 | F8 | ne-gatehouse-pavilion |
 | Parthenon | way/130913355 | F1 | parthenon |

@@ -10,6 +10,8 @@ import type { Colliders } from "../props/colliders";
 import { writeMatrix } from "../props/instanceLod";
 import { InstanceSet, propFar } from "../props/instanceSet";
 import { arenaMesh, fifthMesh, laneLamps } from "./broadwayLandmarks";
+import { fifthBackMesh } from "./fifthBackMesh";
+import { TUBS } from "../../shared/broadway/fifthBack";
 import { parkCars } from "./lotCars";
 import { loadBrickLane } from "./broadwayPaving";
 import { show } from "./broadwaySigns";
@@ -228,7 +230,7 @@ export function loadBroadwayStreet(scene: Scene, groundAt: HeightAt, colliders?:
   mat.specularColor = new Color3(0.14, 0.14, 0.14); lit.specularColor = Color3.Black(); lit.emissiveColor = Color3.Black(); lit.metadata = { glow: [...CONFIG.lamps.glow] };
   for (const [key, { data, x, z }] of streetMeshes(groundAt)) show(scene, `broadway_street_${key}`, data, mat, { x, z });
   const glow = emptyMesh();
-  for (const [name, data] of [["arena", arenaMesh(groundAt, glow)], ["fifth", fifthMesh(groundAt)]] as const) for (const [key, part] of byChunk(data)) show(scene, `broadway_${name}_${key}`, part.data, mat, { x: part.x, z: part.z });
+  for (const [name, data] of [["arena", arenaMesh(groundAt, glow)], ["fifth", fifthMesh(groundAt)], ["fifth_back", fifthBackMesh(groundAt, glow)]] as const) for (const [key, part] of byChunk(data)) show(scene, `broadway_${name}_${key}`, part.data, mat, { x: part.x, z: part.z });
   laneLamps(groundAt, glow);
   show(scene, "broadway_landmark_lamps", glow, lit);
   loadBrickLane(scene, groundAt);
@@ -239,6 +241,7 @@ export function loadBroadwayStreet(scene: Scene, groundAt: HeightAt, colliders?:
   for (const [key, { data, x, z }] of byChunk(bridgeMesh(groundAt))) show(scene, `broadway_bridge_${key}`, data, mat, { x, z });
   parkCars(scene, groundAt, PARKED.map((c) => ({ ...place(c), kind: c.kind, paint: c.paint })), "broadway", colliders);
   for (const p of PIECES) { const r = REACH[p.kind], at = place(p); if (r) colliders?.add({ x: at.x, z: at.z, r, y0: groundAt(at.x, at.z), h: 1.1 }); }
+  for (const t of TUBS) for (const e of [-1, 0, 1]) { const d = Math.max(t.a, t.b) - 0.5, [x, z] = street(t.u + (t.a > t.b ? e * d : 0), t.w + (t.b > t.a ? e * d : 0)); colliders?.add({ x, z, r: 0.6, y0: groundAt(x, z), h: 1.1 }); }
   const P = CONFIG.props, opts = (far: readonly number[]) => ({ farDist: propFar(scene, far), nearRadius: P.nearRadius, cosHalf: P.cosHalf, refillSec: P.refillSec });
   const mesh = (name: string, data: MeshData, m: StandardMaterial): Mesh => {
     const out = new Mesh(name, scene), v = new VertexData();
