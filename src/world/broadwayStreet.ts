@@ -10,7 +10,7 @@ import type { Colliders } from "../props/colliders";
 import { writeMatrix } from "../props/instanceLod";
 import { InstanceSet, propFar } from "../props/instanceSet";
 import { arenaMesh, fifthMesh, laneLamps } from "./broadwayLandmarks";
-import { parkCars } from "./parkedCars";
+import { parkCars } from "./lotCars";
 import { show } from "./broadwaySigns";
 import { emptyMesh, type MeshData } from "./buildingGeometry";
 import { mixRgb, Sculpt, shade, type Rgb } from "./sculptKit";

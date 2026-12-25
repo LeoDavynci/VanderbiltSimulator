@@ -4,7 +4,7 @@ import { STRIPS, stripCars } from "../../shared/strips";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import type { Colliders } from "../props/colliders";
-import { parkCars } from "./parkedCars";
+import { parkCars } from "./lotCars";
 
 export function loadStripYards(scene: Scene, groundAt: (x: number, z: number) => number, player: () => { x: number; z: number }, colliders?: Colliders): System {
   const waiting = new Set(STRIPS.filter((s) => s.cars?.length)), R = CONFIG.broadway.signs.stripReach;
