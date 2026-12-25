@@ -5,7 +5,7 @@ import { awning, box, cornice, hoods, row, type Lot, type Op, type Sign, type Si
 // The block between 6th and Rep. John Lewis Way (5th): Fifth + Broadway on the north side, Bridgestone Arena on the south. Sources as in north.ts.
 
 const plMid = [10.4, 13.7, 17.0, 20.3, 23.5].flatMap((y): Win[] => [...row(4.6, 27.2, 4, y, 5.2, 2.6, { cols: 5, panes: "pane", frame: "iron", trim: 0.07, bar: 0.36 }), ...row(29, 44, 3, y, 4.6, 2.6, { cols: 4, panes: "pane", frame: "iron", trim: 0.07, bar: 0.36 })]);
-const plDoors = [{ x: 29.4, w: 2.6, h: 2.8, name: "Eddie V's" }, { x: 12.8, w: 1.4, h: 2.4, name: GARAGE_DOORS.broadway }, { x: 6.4, w: 8.6, h: 2.9, name: GARAGE_DOORS.mouth, unseen: true as const, y: 0.93, back: 5, walkIn: true as const }];
+const plDoors = [{ x: 29.4, w: 2.6, h: 2.8, name: "Eddie V's" }, { x: 12.8, w: 1.4, h: 2.4, name: GARAGE_DOORS.broadway }, { x: 6.4, w: 8.6, h: 2.9, name: GARAGE_DOORS.mouth, unseen: true as const, y: 0.9, back: 5, walkIn: true as const }];
 // The lane side: shops under a steel balcony with more behind it, then flats. After a photo of February 2026; the shop names are ours.
 const LANE = Array.from({ length: 8 }, (_, i) => 4.9 + i * 9.2), laneShops: readonly (readonly [string, SignFont, string, string])[] = [
   ["BOOTS WITH OPINIONS", "west", "#1d1a18", "#ffcf7a"], ["PARKING", "sans", "#1c4c8c", "#ffffff"], ["Hat Therapy", "script", "#1b2a3a", "#8fd0ff"], ["DENIM CONFESSIONAL", "slab", "#16324f", "#f4efe2"],
