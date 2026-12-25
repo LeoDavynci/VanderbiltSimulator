@@ -41,17 +41,18 @@ export function allSigns(footprint: Outline): Placed[] {
 }
 
 export interface Slot { x: number; y: number; w: number; h: number; sheet: number }
-/** Pure: signs onto square sheets, tallest first in rows. Pixels per meter drop a little for the very large ones. */
+/** Pure: signs onto square sheets, tallest first, each in the first row that still has room for it. Pixels per meter drop a little for the very large ones. */
 export function packSigns(signs: readonly Sign[], sheet: number = S.atlas): Slot[] {
   const size = signs.map((s) => { const k = Math.min(S.pxPerM, (s.shape === "curtain" ? S.glassPx : S.largest) / Math.max(s.w, s.h)); return [Math.max(24, Math.round(s.w * k)), Math.max(24, Math.round(s.h * k))] as const; });
   const out: Slot[] = [];
-  let x = 0, y = 0, tall = 0, page = 0;
+  const rows: { sheet: number; y: number; x: number; h: number }[] = [];
+  let y = 0, page = 0;
   for (const i of size.map((_, k) => k).sort((a, b) => size[b]![1] - size[a]![1])) {
     const [w, h] = size[i]!, p = S.pad;
-    if (x + w + p > sheet) { x = 0; y += tall + p; tall = 0; }
-    if (y + h + p > sheet) { page++; x = 0; y = 0; tall = 0; }
-    out[i] = { x, y, w, h, sheet: page };
-    x += w + p; tall = Math.max(tall, h);
+    let row = rows.find((r) => h <= r.h && r.x + w + p <= sheet);
+    if (!row) { if (y + h + p > sheet) { page++; y = 0; } row = { sheet: page, y, x: 0, h }; rows.push(row); y += h + p; }
+    out[i] = { x: row.x, y: row.y, w, h, sheet: row.sheet };
+    row.x += w + p;
   }
   return out;
 }
@@ -71,8 +72,11 @@ export function signGeometry(p: Placed, floor: number, slot: Slot, faces: MeshDa
   if (sign.body) { const [a, b, lo, hi] = sign.body; if (sign.only !== -1) s.box(cx, y + sign.h * lo, near + (sign.w * (a + b)) / 2, S.thick - 0.02, sign.h * (hi - lo), sign.w * (b - a), CONFIG.broadway.tones.ink!); }
   else if (square) s.box(cx, y + 0.01, (near + far) / 2, S.thick - 0.02, sign.h - 0.02, sign.w - 0.02, CONFIG.broadway.tones.ink!);
   else s.box(cx, y + sign.h * 0.4, (near + far) / 2, 0.05, sign.h * 0.3, sign.w * 0.3, CONFIG.broadway.tones.ink!);
-  if (arms) for (const up of [0.16, 0.84]) s.box(cx, y + sign.h * up, far / 2 - sign.w * 0.2, 0.07, 0.07, near + sign.w * 0.6, CONFIG.broadway.tones.ink!); // arms back to the wall
+  const [lo, hi] = sign.body ? [sign.body[2], sign.body[3]] : [0, 1];
+  if (arms) for (const up of [lo + 0.16 * (hi - lo), lo + 0.84 * (hi - lo)]) s.box(cx, y + sign.h * up, far / 2 - sign.w * 0.2, 0.07, 0.07, near + sign.w * 0.6, CONFIG.broadway.tones.ink!); // arms back to the wall
   const e = (square || sign.body ? t : 0.02) + S.proud;
+  // a turning sign is seen edge on too, so its picture is repeated through its thickness: cut-outs that read as one solid shape
+  if (sign.spin) for (let k = 1; k < S.spinLayers; k++) { const q = -e + (2 * e * k) / S.spinLayers; quad([[cx + q, y, near], [cx + q, y, far], [cx + q, y + sign.h, far], [cx + q, y + sign.h, near]], dir(1, 0)); quad([[cx + q, y, far], [cx + q, y, near], [cx + q, y + sign.h, near], [cx + q, y + sign.h, far]], dir(-1, 0)); }
   if (sign.only !== -1) quad([[cx + e, y, near], [cx + e, y, far], [cx + e, y + sign.h, far], [cx + e, y + sign.h, near]], dir(1, 0));
   if (sign.only !== 1) quad([[cx - e, y, far], [cx - e, y, near], [cx - e, y + sign.h, near], [cx - e, y + sign.h, far]], dir(-1, 0));
 }

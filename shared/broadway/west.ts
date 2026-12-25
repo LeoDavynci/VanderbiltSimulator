@@ -47,8 +47,8 @@ const fifthBroadway: Lot = {
     ...[22, 28.5, 40.5, 46.5, 52].map((x): Op => ({ k: "umbrella", x, y: 0.05, back: -1.9, r: 1.15, tone: x > 35 ? "awningRed" : "trimCream" }))],
   doors: fbDoors,
   signs: [
-    { x: 7.4, y: 5.6, w: 6.4, h: 2.1, lines: ["HATTIE B'S", "HOT CHICKEN"], shape: "script", bg: "#1b1613", ink: "#ff4a36", tube: "#ff4a36", out: 0.36, neon: 1.2 },
-    { x: 34, y: 5.2, w: 1.3, h: 6.4, lines: ["TWELVE", "THIRTY", "CLUB"], blade: 2.8, shape: "arrow", bg: "#14342e", ink: "#f2e3bb", tube: "#ffe2a0", neon: 1 },
+    { x: 7.4, y: 5.6, w: 6.6, h: 2.1, lines: ["Hattie B's"], font: "script", bg: "#1b1613", ink: "#ff4a36", tube: "#ff4a36", out: 0.36, neon: 1.3 },
+    { x: 34, y: 4.2, w: 1.35, h: 6.8, lines: ["THE TWELVE THIRTY CLUB"], art: "twelveThirty", blade: 2.8, body: [0.13, 0.87, 0.06, 0.94], bg: "#17302b", ink: "#f2e7c6", tube: "#ffe2a0", neon: 1 },
     { x: 45, y: 13.0, w: 8.4, h: 1.0, lines: ["FIFTH + BROADWAY"], bg: "transparent", ink: "#1d2126", tube: "#ffffff", out: 1.66, neon: 1 },
   ],
   flank: { at: "left", windows: [...row(1.5, 26, 4, 0.7, 4.6, 3.4, { cols: 3, panes: "pane", frame: "iron" }), ...row(34, 49, 3, 0.7, 4.0, 3.4, { cols: 3, panes: "pane", frame: "iron" }), ...row(56, 74, 4, 0.7, 3.6, 3.4, { cols: 3, panes: "pane", frame: "iron" }), ...row(2, 73, 11, 7.6, 4.2, 3.0, { cols: 3, panes: "pane", frame: "iron", trim: 0.08 })],
