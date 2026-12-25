@@ -1329,6 +1329,8 @@ export const CONFIG = {
       { grid: 58.7, u: [-431.5, -386.8], w: [-355.8, -271] }, { grid: 58.7, u: [-478.5, -431], w: [-315.5, -270.5] },
       // Hospitality House: the lidar read its walls as rows of trees. Replanted below.
       { grid: 58.1, u: [-376.5, -341], w: [-401, -302] },
+      // Houses on 24th Avenue North and the lot between them: the same, replanted below.
+      { grid: 58.1, u: [-341, -300.5], w: [-401, -303] },
       { grid: 6.1, u: [-936, -906], w: [-602, -588.4] }, // nothing in front of the track jumbotron
       { grid: 6.1, u: [-988, -972], w: [-572, -556] }, // the lidar read the throwing cage's net as a tree
       // Stevenson: the walk between Chemistry and Mathematics and on past the round building stays open (IMG_5732, IMG_5734).
@@ -1603,6 +1605,8 @@ export const CONFIG = {
       // Hospitality House: street trees and corner oak from the 2026 aerial, the slim one at the south lot and the two in the court.
       ...[-396.5, -388, -381.4, -376.6, -371.7, -366.2, -361.4, -355.7].map((w) => [58.1, -371.3, w, 6.4, 2.3, "Prunus"] as const), [58.1, -371.6, -345.5, 4.6, 1.5, "Prunus"], [58.1, -357, -397.8, 17, 5.4, "Quercus"], [58.1, -346.9, -388, 5, 2.2, "Acer"],
       [58.1, -345.4, -323.7, 5.4, 0.8, "Lagerstroemia"], [58.1, -353.2, -380.2, 3.8, 1.3, "Lagerstroemia"], [58.1, -353.2, -371.2, 3.8, 1.2, "Lagerstroemia"], [58.1, -348.8, -399.7, 3.4, 0.9],
+      // Houses on 24th Avenue North: the holly before the bungalow, the bare trees at both houses and behind the bungalow.
+      [58.1, -311.6, -335.6, 8.3, 3.4, "Ilex"], [58.1, -309.3, -322.6, 15, 4.6, "Quercus"], [58.1, -307.2, -307.1, 19, 5.4, "Quercus"], [58.1, -329.2, -336.2, 7.6, 3, "Acer"],
       [58.7, -392.2, -335.3, 4, 0.9], [58.7, -392.3, -331.1, 4.2, 1], [58.7, -391.6, -290, 6.2, 2.3, "Lagerstroemia"], [58.7, -391.9, -275.6, 6.4, 2.4, "Lagerstroemia"], [58.7, -392.4, -304, 3.6, 0.8],
     ] as readonly (readonly [number, number, number, number, number, string?])[],
     // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).

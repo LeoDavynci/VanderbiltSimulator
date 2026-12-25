@@ -21,7 +21,7 @@ function normalOf(pts: readonly V[], cx: number, cz: number): V {
   return out < 0 ? [-n[0], -n[1], -n[2]] : n;
 }
 
-export interface MansardStyle { rise: number; run: number; slope: readonly number[]; deck: readonly number[]; ends: boolean; end: readonly number[]; trim: readonly number[] }
+export interface MansardStyle { rise: number; run: number; slope: readonly number[]; deck: readonly number[]; ends: boolean; end: readonly number[]; trim: readonly number[]; over?: number; cornice?: number }
 
 /** Piecewise sloped turret cap with the same polygon as the supporting walls. */
 export function addTurretRoof(m: MeshData, ring: readonly Pt[], eaveY: number, tiers: TurretRoof): void {
@@ -48,13 +48,13 @@ export function addTurretRoof(m: MeshData, ring: readonly Pt[], eaveY: number, t
  * (Benson's west end against Old Central).
  */
 export function addMansardRoof(m: MeshData, p: GablePlan, eaveY: number, s: MansardStyle, finish?: WallFinish): void {
-  const px = -p.az, pz = p.ax, over = K.overhang;
+  const px = -p.az, pz = p.ax, over = s.over ?? K.overhang;
   const at = (along: number, across: number, y: number): V => [p.cx + p.ax * along + px * across, y, p.cz + p.az * along + pz * across];
   const L = s.ends ? p.half + over : p.half, W = p.halfAcross + over;
   const Lt = s.ends ? L - s.run : p.half, Wt = W - s.run, top = eaveY + s.rise;
   const put = (pts: V[], color: readonly number[]): void => face(m, pts, normalOf(pts, p.cx, p.cz), color);
   // Cornice: fascia round the overhang edge and the soffit back to the wall.
-  const fy = eaveY - K.cornice;
+  const fy = eaveY - (s.cornice ?? K.cornice);
   for (const t of [-1, 1]) {
     put([at(-L, t * W, fy), at(L, t * W, fy), at(L, t * W, eaveY), at(-L, t * W, eaveY)], s.trim);
     face(m, [at(-L, t * W, fy), at(L, t * W, fy), at(L, t * p.halfAcross, fy), at(-L, t * p.halfAcross, fy)], DOWN, s.trim);

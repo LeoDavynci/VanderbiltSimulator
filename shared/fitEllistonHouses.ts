@@ -1,30 +1,5 @@
 import type { Massing } from "./buildingSpecs";
 
-// Starter massing for way/662268991, not fitted yet: replace with the fitted model.
-export const HOUSE_662268991: Massing = {
-  grid: 58.1,
-  volumes: [
-    {"u":[-333,-315],"w":[-399,-378],"eave":10.2,"roof":"hip","ridge":2.7,"ridgeAlong":"w"},
-  ],
-};
-
-// Starter massing for way/662269001, not fitted yet: replace with the fitted model.
-export const HOUSE_662269001: Massing = {
-  grid: 58.4,
-  volumes: [
-    {"u":[-329,-318],"w":[-316,-306],"eave":9.8,"roof":"hip","ridge":0.8,"ridgeAlong":"u"},
-  ],
-};
-
-// Starter massing for way/662268971, not fitted yet: replace with the fitted model.
-export const HOUSE_662268971: Massing = {
-  grid: 58.1,
-  volumes: [
-    {"u":[-329,-315],"w":[-336,-325],"eave":5.2,"roof":"hip","ridge":2.4,"ridgeAlong":"u"},
-    {"u":[-315,-311],"w":[-332,-325],"eave":6.6,"roof":"gable","ridge":1.3,"ridgeAlong":"u","smoothRoof":true},
-  ],
-};
-
 // Starter massing for way/770791890, not fitted yet: replace with the fitted model.
 export const TOWNHOUSES_770791890: Massing = {
   grid: 58,
