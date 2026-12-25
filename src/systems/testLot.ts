@@ -34,6 +34,20 @@ export function paintMatter(g: G, matter: Matter, n: number): void {
   if (matter === "glass") { g.fillStyle = gray(1); g.fillRect(0, 0, n, n); g.fillStyle = gray(0.35); g.fillRect(0, 0, n, n * 0.05); g.fillRect(0, 0, n * 0.04, n); g.fillStyle = gray(0.85); g.beginPath(); g.moveTo(n * 0.2, n); g.lineTo(n * 0.6, 0); g.lineTo(n * 0.75, 0); g.lineTo(n * 0.35, n); g.fill(); }
 }
 
+/** Pure: the sides of everything that stands or lies still and is big enough to stop somebody, facing out. */
+export function solidMesh(boxes: readonly Box[]): { positions: number[]; indices: number[]; normals: number[] } {
+  const positions: number[] = [], indices: number[] = [], normals: number[] = [];
+  for (const b of boxes) {
+    if ((b.phase !== "stands" && b.phase !== "asleep") || (b.phase === "asleep" && [...b.h].sort((p, q) => p - q)[1]! < C.solidFrom)) continue;
+    for (let k = 0; k < 3; k++) for (const s of [-1, 1]) {
+      const u = (k + 1) % 3, v = (k + 2) % 3, o = positions.length / 3;
+      for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) for (let q = 0; q < 3; q++) { positions.push(b.p[q]! + b.r[q * 3 + k]! * s * b.h[k]! + b.r[q * 3 + u]! * a * b.h[u]! + b.r[q * 3 + v]! * c * b.h[v]!); normals.push(b.r[q * 3 + k]! * s); }
+      indices.push(...(s > 0 ? [o, o + 2, o + 1, o, o + 3, o + 2] : [o, o + 1, o + 2, o, o + 2, o + 3]));
+    }
+  }
+  return { positions, indices, normals };
+}
+
 interface Group { mesh: Mesh; members: number[]; matrices: Float32Array; colors: Float32Array }
 type Cloud = "dust" | "smoke" | "fire";
 type Pose = { p: [number, number, number]; q: [number, number, number, number] };
@@ -66,7 +80,8 @@ export class TestLot implements System, LocalBlast {
     const ground = (x: number, z: number): number => { const k = BUILDINGS.findIndex((b) => Math.abs(x - b.x) < b.hx && Math.abs(z - b.z) < b.hz); return k >= 0 ? this.bases[k]! : high(x, z); };
     this.site = new BreakSite(PIECES, (b) => this.bases[b]!, ground, (i, speed) => this.landed(i, speed));
     this.root = new TransformNode("testLot", scene); this.root.position.set(LOT_AT[0], 0, LOT_AT[1]); this.root.rotation.y = LOT_YAW;
-    this.solid = new Mesh("testLot_solid", scene); this.solid.parent = this.root; this.solid.isVisible = false; this.solid.isPickable = false;
+    this.solid = new Mesh("testLot_solid", scene); this.solid.parent = this.root; this.solid.isVisible = false; this.solid.isPickable = false; this.solid.material = this.material("brick"); // never drawn, but the engine only stops a walker on both sides of a mesh that has a material
+    this.solid.checkCollisions = true; // from the start: the walker lists what is solid when a mesh is added (MeshList)
     this.slabs(high);
     void loadSignFonts().finally(() => this.boards());
     this.sort(); this.pose();
@@ -217,16 +232,8 @@ export class TestLot implements System, LocalBlast {
   /** What stands and what has come to rest, as one mesh to walk into. */
   private rebuildSolid(): void {
     this.solidRevision = this.site.revision; this.solidAge = 0;
-    const positions: number[] = [], indices: number[] = [], normals: number[] = [];
-    for (const b of this.site.boxes) {
-      if ((b.phase !== "stands" && b.phase !== "asleep") || (b.phase === "asleep" && [...b.h].sort((p, q) => p - q)[1]! < C.solidFrom)) continue;
-      for (let k = 0; k < 3; k++) for (const s of [-1, 1]) {
-        const n = [b.r[k]! * s, b.r[k + 3]! * s, b.r[k + 6]! * s], u = (k + 1) % 3, v = (k + 2) % 3, o = positions.length / 3;
-        for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) { for (let q = 0; q < 3; q++) positions.push(b.p[q]! + b.r[q * 3 + k]! * s * b.h[k]! + b.r[q * 3 + u]! * a * b.h[u]! + b.r[q * 3 + v]! * c * b.h[v]!); normals.push(...(n as [number, number, number])); }
-        indices.push(...(s > 0 ? [o, o + 2, o + 1, o, o + 3, o + 2] : [o, o + 1, o + 2, o, o + 2, o + 3]));
-      }
-    }
-    const data = new VertexData(); data.positions = positions; data.indices = indices; data.normals = normals; data.applyToMesh(this.solid, true); this.solid.checkCollisions = true; this.shadowsMoved();
+    const { positions, indices, normals } = solidMesh(this.site.boxes);
+    const data = new VertexData(); data.positions = positions; data.indices = indices; data.normals = normals; data.applyToMesh(this.solid, true); this.shadowsMoved();
   }
 
   update(dt: number): void {

@@ -157,34 +157,34 @@ export class Rubble {
     }
     for (const i of loose) {
       const b = boxes[i]!; if (b.phase !== "loose") continue;
-      corners(b, MINE); let held = false, hard = 0;
+      corners(b, MINE); let held = false, hard = 0; this.feet = 0;
       for (let c = 0; c < 8; c++) {
         const x = MINE[c * 3]!, y = MINE[c * 3 + 1]!, z = MINE[c * 3 + 2]!, g = ground(x, z);
-        if (y < g) { held = true; hard = Math.max(hard, solve(b, null, x, y, z, 0, 1, 0, C)); b.p[1] += Math.max(0, g - y - C.slop) * C.push; }
+        if (y < g) { this.feet++; hard = Math.max(hard, solve(b, null, x, y, z, 0, 1, 0, C)); b.p[1] += Math.max(0, g - y - C.slop) * C.push; }
         if (b.light) continue;
         const k = this.key(x, y, z), still = this.fixed.get(k), moving = this.cells.get(k);
         if (still) for (let n = still.length - 1; n >= 0; n--) hard = Math.max(hard, this.touch(b, still[n]!, x, y, z));
         if (moving) for (let n = 0; n < moving.length; n++) if (moving[n] !== i) hard = Math.max(hard, this.touch(b, moving[n]!, x, y, z));
       }
       if (!b.light) this.pokes(b);
-      held = held || this.rests; this.rests = false; // leaning counts: a piece that hangs still between others is at rest
       if (hard > 1.5) this.world.landed(i, hard);
       if (b.phase !== "loose") continue;
-      const v = len(b.v), s = len(b.w);
-      if (held && v < C.calm) { const soft = 1 - C.settle * dt; for (let k = 0; k < 3; k++) { b.v[k]! *= soft; b.w[k]! *= soft * soft; } } // rubble grinds to a stop
-      b.still = held && v < C.sleepSpeed && s < C.sleepSpeed * 1.6 ? b.still + dt : Math.max(0, b.still - dt / 2);
+      const v = len(b.v), s = len(b.w); held = this.feet > 0; const firm = this.feet >= 3; // on one corner or an edge it still has to tip over
+      if (held && v < C.calm) { const soft = 1 - (firm ? C.settle : C.settle / 8) * dt; for (let k = 0; k < 3; k++) { b.v[k]! *= soft; b.w[k]! *= soft * soft; } } // rubble grinds to a stop
+      b.still = firm && v < C.sleepSpeed && s < C.sleepSpeed * 1.6 ? b.still + dt : Math.max(0, b.still - dt / 2);
       b.age += dt; if (held && b.age > C.tired && v < C.calm) b.still += dt * 2; // whatever still trembles by now is wedged
       if (b.p[1] < -400) { this.drop(i); continue; }
       if (b.still > C.sleepSec) { b.phase = "asleep"; b.v = [0, 0, 0]; b.w = [0, 0, 0]; this.keep(i); }
     }
     this.loose = this.loose.filter((i) => boxes[i]!.phase === "loose");
   }
-  private rests = false;
+  /** How many corners met something this step. */
+  private feet = 0;
   /** A corner of b at a point, against box j. Returns how fast they met. */
   private touch(b: Box, j: number, x: number, y: number, z: number): number {
     const o = this.world.boxes[j]!; if (o.phase === "gone" || !inside(o, x, y, z)) return 0;
     const nx = HIT[0]!, ny = HIT[1]!, nz = HIT[2]!, out = Math.max(0, HIT[3]! - this.C.slop) * this.C.push, moves = o.phase === "loose", share = moves ? o.mass / (o.mass + b.mass) : 1;
-    this.rests = true;
+    this.feet++;
     const v = solve(b, o, x, y, z, nx, ny, nz, this.C);
     b.p[0] += nx * out * share; b.p[1] += ny * out * share; b.p[2] += nz * out * share;
     if (moves) { const back = out * (1 - share); o.p[0] -= nx * back; o.p[1] -= ny * back; o.p[2] -= nz * back; } else this.jolt(o, j, (v * b.mass) / (o.mass + b.mass));
@@ -201,7 +201,7 @@ export class Rubble {
       corners(o, THEIRS);
       for (let q = 0; q < 8 && o.phase !== "loose"; q++) {
         const x = THEIRS[q * 3]!, y = THEIRS[q * 3 + 1]!, z = THEIRS[q * 3 + 2]!; if (!inside(b, x, y, z)) continue;
-        this.rests = true;
+        this.feet++;
         const nx = -HIT[0]!, ny = -HIT[1]!, nz = -HIT[2]!, out = Math.max(0, HIT[3]! - this.C.slop) * this.C.push, v = solve(b, o, x, y, z, nx, ny, nz, this.C);
         b.p[0] += nx * out; b.p[1] += ny * out; b.p[2] += nz * out; this.jolt(o, j, (v * b.mass) / (o.mass + b.mass));
       }

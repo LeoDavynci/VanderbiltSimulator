@@ -1,5 +1,6 @@
 // The demolition lot: buildings that stand until something is taken out of them, fall the way they should, and leave the rest alone.
 import { readFileSync } from "node:fs";
+import { VertexData } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { BUILDINGS, fromLot, inLot, LOT, PIECES, toLot, WAGONS } from "../../shared/broadway/testLot";
 import { chunks } from "../support/broadwayScene";
@@ -8,6 +9,7 @@ import { BreakSite } from "../../src/props/breakSite";
 import { blast, makeBox, rayBox, Rubble, split } from "../../src/props/rubble";
 import { failing, strain, supportGraph, type Block } from "../../src/props/supportGraph";
 import { stopNear } from "../../src/systems/shuttle";
+import { solidMesh } from "../../src/systems/testLot";
 import { groundUse } from "../../src/props/placement";
 import { fittedTerracePaths, type PathJson } from "../../src/world/paths";
 
@@ -89,6 +91,14 @@ describe("the three buildings", () => {
   it("go back up as they were", () => {
     const s = site(), was = s.boxes.map((b) => [...b.p]); s.hit([4, 1.2, -24], [-1, 0, 0]); run(s, 3); s.reset(); s.update(1 / 60);
     expect(s.boxes.map((b) => [...b.p])).toEqual(was); expect(s.standing(0)).toBe(1); expect(s.touched).toBe(false);
+  });
+});
+
+describe("what a player walks into", () => {
+  it("faces out on every side, the way the engine reads it", () => {
+    const { positions, indices, normals } = solidMesh([makeBox([0, 1, 0], [0.2, 0.5, 1], 1, 1, 0.7)]), made: number[] = [];
+    VertexData.ComputeNormals(positions, indices, made);
+    expect(indices).toHaveLength(36); made.forEach((v, i) => expect(v).toBeCloseTo(normals[i]!, 4));
   });
 });
 
