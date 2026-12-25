@@ -18,6 +18,8 @@ Read in December 2026. What was open and closed is as of 24 December 2026.
 | Lanterns, bollards, carts, food trucks, river wall | `shared/broadway/street.ts`, `src/world/broadwayStreet.ts` |
 | Pedestrian bridge | `BRIDGE` in `street.ts`, `bridgeMesh` in `broadwayStreet.ts` |
 | Inside Casa Rosa, with its roof deck and bar | `shared/casaRosaPlan.ts`, `src/world/casaRosaInterior.ts` (see `docs/casa-rosa.md`) |
+| Inside the Lucky Bastard Saloon: the club, its light show and its song | `shared/luckyClubPlan.ts`, `src/world/luckyClubInterior.ts`, `src/systems/luckyShow.ts` (see `docs/lucky-club.md`) |
+| Inside Honky Tonk Central, three floors and four balconies | `shared/honkyTonkPlan.ts`, `src/world/honkyTonkInterior.ts` (see `docs/honky-tonk-central.md`) |
 | Shuttle | `src/systems/shuttle.ts` |
 | Streets, sidewalks, footprints, door levels | `npm run build:broadway`, then `npm run build:specs` |
 | Ground | `tools/python/broadway_terrain.py` |
@@ -115,5 +117,5 @@ Pedestrian Bridge as far as the barrier. The sidewalks are busiest from sundown 
 
 - Streets behind Broadway use mapped outlines and lidar heights with the game's stock walls.
 - The buildings from 6th to 8th, the Schermerhorn and the AT&T tower are plain. The bars are 1st to 5th.
-- The bars cannot be entered yet.
+- Only some bars can be entered: Casa Rosa and Honky Tonk Central.
 - The retractable bollards by Rep. John Lewis Way are lowered: the street never closes to cars.

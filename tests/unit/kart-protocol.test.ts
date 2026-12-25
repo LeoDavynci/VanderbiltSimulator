@@ -36,4 +36,10 @@ describe("kart messages", () => {
     for (const s of [null, { ...state, phase: "x" }, { ...state, mode: "x" }, { ...state, left: -1 }, { ...state, next: Array(17).fill(state.next[0]) }, { ...state, next: [{ id: 1.5, name: "A", vote: null }] },
       { ...state, racers: Array(13).fill(r) }, { ...state, racers: [{ ...r, laps: 99 }] }, { ...state, racers: [{ ...r, best: "fast" }] }, { ...state, racers: [null] }]) expect(msg(s)).toBeNull();
   });
+
+  it("reads the all time board, and drops a broken one", () => {
+    const board = [{ name: "Kay", sec: 25.91 }, { name: "Lee", sec: 26.2 }];
+    expect(parseServerMsg(JSON.stringify({ t: "ktop", board, record: true }))).toEqual({ t: "ktop", board, record: true });
+    expect(parseServerMsg(JSON.stringify({ t: "ktop", board: [{ name: "Kay" }] }))).toBeNull();
+  });
 });

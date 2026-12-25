@@ -18,6 +18,7 @@ import { kickStep } from "../player/moves";
 import { movingPitch } from "../vehicles/airtime";
 import type { NetPose, NetSkid, RideCode } from "../net/protocol";
 import { seatSpot } from "../net/seat";
+import { kartLead } from "../vehicles/kartContact";
 import { buildCarMesh, buildRide, turnPedals } from "../world/vehicleMeshes";
 import { SquirrelRig } from "../world/squirrelMesh";
 import { npcName, standingPose } from "../net/leftBehind";
@@ -140,6 +141,7 @@ export class RemotePlayer {
     this.time += dt;
     const fsae = s.ride === 3 && !!s.fsae && !a; // the FSAE car is the shared one in the world, and its driver sits in view
     const kart = s.ride === 3 && !a ? s.kart : undefined;
+    if (kart !== undefined) { const m = kartLead(s.yaw, this.gait.yawRate, s.speed, late / 1000 + CONFIG.kart.netSec); s = { ...s, x: s.x + m.dx, z: s.z + m.dz }; }
     const rider = kart !== undefined ? CONFIG.kartModel.rider : fsae ? CONFIG.fsae.rider : null; // sitting in an open cockpit
     this.shown = { vy: s.vy, grounded: s.grounded, x: s.x, y: s.y, z: s.z, yaw: s.yaw, speed: s.speed, ride: s.ride, down: s.down, squirrel: s.squirrel, seatHeight: s.seatHeight, ...(s.skid && !a ? { skid: s.skid } : {}), ...(fsae ? { fsae } : {}), ...(kart !== undefined ? { kart } : {}) };
     if (s.ride !== this.modelOf || !s.mountedStrike) this.model = s.model ?? 0;

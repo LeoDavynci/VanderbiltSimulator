@@ -308,3 +308,248 @@ December 2026. Where a tenant or a front could not be confirmed, the sign is gen
 |---|---|---|
 | Vanderbilt University Police Department | 23 m wide, 4 m high |  |
 | 111 28th Avenue South | 26 m wide, 8 m high |  |
+
+## Belcourt Avenue, 20th to 17th
+
+| Place | Size | Note |
+|---|---|---|
+| The Grilled Cheeserie | 42 m wide, 5 m high | The Grilled Cheeserie is mapped here and listed at 2003. The shops on either side could not be confirmed and the north front stands in shadow in every picture: its openings are guesses. |
+| 2004 Belcourt Avenue | 15 m wide, 4 m high | Tenant not confirmed. The wall along the lot is painted in red, white and teal; what it shows is made up. |
+| Supper Club on Belcourt | 15 m wide, 5 m high | Opened 2023 at 2000 Belcourt, the map still calls it a hookah lounge. |
+| Moxy Nashville Vanderbilt | 67 m wide, 22 m high | The ground floor shops could not be confirmed, their signs are made up. |
+| 1910 Belcourt Avenue | 17 m wide, 5 m high | Tenant not confirmed. |
+| Belcourt parking deck | 41 m wide, 6 m high |  |
+| 1810 Belcourt | 36 m wide, 14 m high |  |
+| Wedgewood row houses | 32 m wide, 6 m high |  |
+| The tower at Magnolia | 42 m wide, 49 m high | The name of these flats could not be confirmed. |
+| The court at 18th | 42 m wide, 9 m high | Stands behind trees in every picture: the windows are guesses. |
+| Belcourt Park | 48 m wide, 14 m high |  |
+
+## Acklen Avenue at 20th
+
+| Place | Size | Note |
+|---|---|---|
+| United States Post Office | 30 m wide, 6 m high |  |
+| 20th and Acklen | 19 m wide, 12 m high | New in the pictures of October 2025; what it is could not be confirmed. |
+| The Chloe, garden house | 13 m wide, 10 m high |  |
+| The Chloe Nashville | 13 m wide, 7 m high | A hotel of 19 rooms in two old houses, open since January 2026. |
+| The Chloe, east house | 12 m wide, 7 m high |  |
+
+## Wedgewood Avenue at 20th
+
+| Place | Size | Note |
+|---|---|---|
+| Wedgewood blue house | 10 m wide, 6 m high | Tenant and number not confirmed. |
+| Fifth Third Bank | 23 m wide, 6 m high |  |
+
+## 19th Avenue South at Belcourt
+
+| Place | Size | Note |
+|---|---|---|
+| 1711 19th Avenue South | 14 m wide, 6 m high |  |
+| 1709 19th Avenue South | 15 m wide, 5 m high |  |
+| 1705 19th Avenue South | 17 m wide, 6 m high |  |
+
+## 18th Avenue South on Music Row
+
+| Place | Size | Note |
+|---|---|---|
+| Apartments at 1016 18th | 44 m wide, 16 m high | Name not confirmed, the number is counted from its neighbours. |
+| 1012 18th Avenue South | 11 m wide, 13 m high |  |
+| 1012 18th Avenue South, back row | 11 m wide, 13 m high |  |
+| 1010 18th Avenue South | 11 m wide, 13 m high |  |
+| 1010 18th Avenue South, back row | 11 m wide, 13 m high |  |
+| 1007 18th Avenue South | 11 m wide, 5 m high |  |
+| 1008 18th Avenue South | 10 m wide, 9 m high |  |
+| 1005 18th Avenue South | 18 m wide, 5 m high |  |
+| 1006 18th Avenue South | 12 m wide, 6 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1004 18th Avenue South | 12 m wide, 6 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1003 18th Avenue South | 13 m wide, 5 m high | Under a tree in every picture: roof and color are guesses. Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1002 18th Avenue South | 10 m wide, 4 m high |  |
+| 1001 18th Avenue South | 13 m wide, 5 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1000 18th Avenue South | 13 m wide, 6 m high | Mostly under a tree. Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| Grand Avenue studios | 23 m wide, 6 m high | Two old houses joined under pink shingles. What is in them could not be confirmed, the name is made up. |
+| Gray house at Grand and 18th | 18 m wide, 5 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| Corner house at Grand and 18th | 17 m wide, 5 m high | Tenant not confirmed, the plate is made up. |
+| 913 18th Avenue South | 11 m wide, 6 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 917 18th Avenue South | 10 m wide, 7 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 911 18th Avenue South | 10 m wide, 5 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 18th Avenue parking deck | 78 m wide, 8 m high |  |
+| 909 18th Avenue South | 15 m wide, 4 m high | Listed for lease in 2026. |
+| South Square, 907 18th Avenue South | 30 m wide, 6 m high |  |
+| 903 18th Avenue South | 14 m wide, 4 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 901 18th Avenue South | 12 m wide, 6 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| Funhouse Studios | 12 m wide, 4 m high |  |
+
+## Grand Avenue on Music Row
+
+| Place | Size | Note |
+|---|---|---|
+| 1802 Grand Avenue | 11 m wide, 5 m high | Mostly under trees. Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1708 Grand Avenue | 15 m wide, 6 m high | A maker of music lessons is marked here on Google Earth; the sign is made up. |
+| 1706 Grand Avenue | 13 m wide, 6 m high |  |
+
+## 19th Avenue South at Grand
+
+| Place | Size | Note |
+|---|---|---|
+| 920 19th Avenue South | 11 m wide, 5 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 918 19th Avenue South | 13 m wide, 6 m high |  |
+| 914 19th Avenue South | 13 m wide, 6 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+
+## 17th Avenue South at Grand
+
+| Place | Size | Note |
+|---|---|---|
+| 1021 17th Avenue South | 8 m wide, 4 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1019 17th Avenue South | 10 m wide, 5 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1017 17th Avenue South | 12 m wide, 6 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1015 17th Avenue South | 10 m wide, 6 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1013 17th Avenue South | 9 m wide, 5 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1011 17th Avenue South | 12 m wide, 6 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1009 17th Avenue South | 13 m wide, 6 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1007 17th Avenue South | 10 m wide, 6 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 17th & Grand | 83 m wide, 31 m high | Music publishers have the offices. The ground floor shops could not be confirmed, their signs are made up. |
+
+## Capers Avenue
+
+| Place | Size | Note |
+|---|---|---|
+| 1918 Capers Avenue | 18 m wide, 7 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1916 Capers Avenue | 12 m wide, 6 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| The little chateau on Capers | 15 m wide, 7 m high | Cream stone with chimneys at both ends and green awnings. Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1910 Capers Avenue | 10 m wide, 6 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1908 Capers Avenue | 19 m wide, 5 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1904 Capers Avenue | 18 m wide, 6 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| Capers row, west | 19 m wide, 10 m high |  |
+| Capers row, east | 21 m wide, 10 m high |  |
+
+## 19th Avenue South below Capers
+
+| Place | Size | Note |
+|---|---|---|
+| 1614 19th Avenue South | 17 m wide, 5 m high |  |
+| 1610 19th Avenue South | 15 m wide, 6 m high | Hidden by trees in every picture: walls and roof are guesses. |
+
+## 18th Avenue South to Wedgewood
+
+| Place | Size | Note |
+|---|---|---|
+| 1701 Wedgewood Avenue | 9 m wide, 6 m high |  |
+| 1619 18th Avenue South | 11 m wide, 6 m high |  |
+| 1617 18th Avenue South | 14 m wide, 4 m high |  |
+| 1616 18th Avenue South | 14 m wide, 6 m high | Hidden by trees in every picture: walls and roof are guesses. |
+| 1615 18th Avenue South | 12 m wide, 5 m high |  |
+| 1613 18th Avenue South | 16 m wide, 5 m high |  |
+| 1614 18th Avenue South | 12 m wide, 5 m high | Hidden by trees in every picture: walls and roof are guesses. |
+| 1612 18th Avenue South | 14 m wide, 6 m high | Hidden by trees in every picture: walls and roof are guesses. |
+| 1611 18th Avenue South | 17 m wide, 5 m high |  |
+| 1608 18th Avenue South | 11 m wide, 5 m high | Hidden by trees in every picture: walls and roof are guesses. |
+
+## Wedgewood Avenue at 19th
+
+| Place | Size | Note |
+|---|---|---|
+| 1906 Wedgewood Avenue | 20 m wide, 6 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1904 Wedgewood Avenue | 13 m wide, 6 m high | Hidden by trees in every picture: walls and roof are guesses. |
+| 1902 Wedgewood Avenue | 15 m wide, 6 m high | Hidden by trees in every picture: walls and roof are guesses. |
+| Flats at 19th and Wedgewood | 10 m wide, 13 m high | New; the name could not be confirmed. |
+| Flats at 19th and Wedgewood, east | 13 m wide, 13 m high | New; the name could not be confirmed. |
+| Flats at 19th and Wedgewood, front | 11 m wide, 13 m high | New; the name could not be confirmed. |
+
+## Acklen Avenue, south side
+
+| Place | Size | Note |
+|---|---|---|
+| 1912 Acklen Avenue | 20 m wide, 5 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1910 Acklen Avenue | 13 m wide, 3 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1908 Acklen Avenue | 24 m wide, 4 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+| 1906 Acklen Avenue | 17 m wide, 4 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
+
+## Magnolia Boulevard
+
+| Place | Size | Note |
+|---|---|---|
+| 1901 Magnolia Boulevard | 41 m wide, 6 m high |  |
+
+## Wedgewood at Magnolia
+
+| Place | Size | Note |
+|---|---|---|
+| Flats at Wedgewood and Magnolia | 34 m wide, 13 m high | Its real plan steps round the corner in small bays; here it is two straight blocks. |
+
+## Magnolia at 21st
+
+| Place | Size | Note |
+|---|---|---|
+| Alpha School | 51 m wide, 6 m high | Named on Google Earth. |
+
+## Sportsplex tennis halls
+
+| Place | Size | Note |
+|---|---|---|
+| Sportsplex tennis center | 39 m wide, 7 m high | The stands north of it are drawn as open benches; the map has them as five buildings |
+| Sportsplex indoor tennis | 40 m wide, 6 m high |  |
+
+## Park Plaza
+
+| Place | Size | Note |
+|---|---|---|
+| Park Plaza conference hall | 64 m wide, 7 m high |  |
+| Park Plaza, west block | 142 m wide, 18 m high |  |
+| Park Plaza garage | 94 m wide, 13 m high |  |
+| Park Plaza, east block | 149 m wide, 18 m high |  |
+
+## Burch Avenue and 30th
+
+| Place | Size | Note |
+|---|---|---|
+| 120 30th Avenue North | 15 m wide, 6 m high |  |
+| Poston Avenue offices | 18 m wide, 7 m high |  |
+| 124 30th Avenue North clinic | 11 m wide, 4 m high |  |
+| Poston Avenue house, 29th corner | 23 m wide, 4 m high |  |
+| Poston Avenue house | 22 m wide, 4 m high |  |
+| Poston Avenue apartments | 15 m wide, 6 m high |  |
+| 30th Avenue apartments | 43 m wide, 19 m high |  |
+| 2909 Burch Avenue | 22 m wide, 6 m high |  |
+| Burch Avenue walk-up | 17 m wide, 6 m high |  |
+| Burch Avenue flats, 31st Avenue | 25 m wide, 13 m high |  |
+| 31st Avenue green house | 10 m wide, 4 m high |  |
+| 31st Avenue white house | 11 m wide, 6 m high |  |
+
+## 29th Avenue by the park
+
+| Place | Size | Note |
+|---|---|---|
+| 29th Avenue gallery | 13 m wide, 7 m high | The map calls it a gallery, no name was found |
+| 29th Avenue white house | 10 m wide, 3 m high |  |
+| 29th Avenue cream house | 10 m wide, 4 m high |  |
+| 29th Avenue brick house | 14 m wide, 6 m high |  |
+| 213 30th Avenue | 9 m wide, 3 m high |  |
+| 29th Avenue hip-roof house | 11 m wide, 4 m high |  |
+| 31st Avenue twin houses | 22 m wide, 3 m high |  |
+| 29th Avenue house, Burch corner | 17 m wide, 4 m high |  |
+| Parthenon Towers | 56 m wide, 44 m high | Fourteen floors are counted off the scan; the word over the door is on the map, not on the wall |
+| Burch Avenue flats | 87 m wide, 13 m high | The name is ours; no listing was matched to the scan |
+
+## 25th Avenue North
+
+| Place | Size | Note |
+|---|---|---|
+| Hospitality House | 70 m wide, 11 m high |  |
+| Centennial Park flats | 59 m wide, 27 m high | The name is ours, no listing was matched to the scan |
+| Brandau Place office | 21 m wide, 4 m high |  |
+
+## Patterson Street
+
+| Place | Size | Note |
+|---|---|---|
+| TriStar Centennial garage | 141 m wide, 20 m high |  |
+
+## 28th Avenue South, behind West End
+
+| Place | Size | Note |
+|---|---|---|
+| Police Building | 43 m wide, 4 m high |  |
+| Blakemore House | 16 m wide, 7 m high | Most of the lawn side is behind trees in the scan: its windows are guesses |
+| 28th Avenue chapel | 13 m wide, 6 m high | A brick hall with a white columned porch in the scan and no name on the map. The little steeple is ours |

@@ -6,13 +6,15 @@ import { CONFIG } from "../../src/core/config";
 import { groundUse } from "../../src/props/placement";
 import { plantedTrees } from "../../src/props/treeClearings";
 import { fittedTerracePaths, type PathJson } from "../../src/world/paths";
+import { outlines, type Walks } from "../../src/world/walkShapes";
 import { drawnBenches, treeTest, type TreesJson } from "../../src/world/trees";
+import type { SiteProps } from "../../src/world/sitePropsData";
 import { moveOntoLawn } from "./lawn";
 
 const read = <T>(file: string): T => JSON.parse(readFileSync(`public/world/${file}`, "utf8")) as T;
 export const worldSite = () => {
-  const buildings = read<{ id: string; footprint: [number, number][] }[]>("buildings.json"), paths = read<PathJson[]>("paths.json");
-  return { buildings, paths, use: groundUse({ buildings, fits: read("building-specs.json"), ways: paths.flatMap(fittedTerracePaths) }) };
+  const buildings = read<{ id: string; footprint: [number, number][] }[]>("buildings.json"), paths = read<PathJson[]>("paths.json"), walks = read<Walks>("walks.json");
+  return { buildings, paths, use: groundUse({ buildings, fits: read("building-specs.json"), ways: [...paths.flatMap(fittedTerracePaths), ...outlines(walks)] }) };
 };
 export type Site = ReturnType<typeof worldSite>;
 
@@ -44,7 +46,30 @@ export function settle({ trees, benches }: TreesJson, { buildings, paths, use }:
   return { ...out, moved, dropped };
 }
 
+/** Street furniture and fences placed before a block was rebuilt: what now stands in a building or road moves beside it or goes, and fences open there. */
+export function settleProps({ props, fences }: SiteProps, { use }: Pick<Site, "use">): SiteProps & { moved: number; dropped: number } {
+  const { maxMove, step } = CONFIG.trees.settle, blocked = (x: number, z: number): boolean => ["building", "road", "water", "wall"].includes(use(x, z) ?? "");
+  let moved = 0, dropped = 0;
+  const placed = props.flatMap((p) => {
+    if (!blocked(p.x, p.z)) return [p];
+    const to = moveOntoLawn([p], (x, z) => use(+x.toFixed(2), +z.toFixed(2), 0.4) === null, 0, maxMove, step)[0]!;
+    if (to === p) { dropped++; return []; }
+    moved++; return [{ ...p, x: +to.x.toFixed(2), z: +to.z.toFixed(2) }];
+  });
+  const open = fences.flatMap((f) => {
+    const parts: (typeof f.points[number])[][] = [[]];
+    for (const q of f.points) if (["building", "wall"].includes(use(q[0], q[1]) ?? "")) parts.push([]); else parts.at(-1)!.push(q);
+    return parts.length === 1 ? [f] : parts.filter((q) => q.length > 1).map((points) => ({ ...f, points }));
+  });
+  return { props: placed, fences: open, moved, dropped };
+}
+
 if (process.argv[1]?.endsWith("settle.ts")) {
+  const walks = read<Walks>("walks.json"), ids = new Set(read<PathJson[]>("paths.json").map((p) => p.id)), lines = Object.fromEntries(Object.entries(walks.lines).filter(([id]) => ids.has(id)));
+  if (Object.keys(lines).length < Object.keys(walks.lines).length) writeFileSync("public/world/walks.json", JSON.stringify({ ...walks, lines })); // walks a rebuilt block has replaced
+  const site = settleProps(read<SiteProps>("props.json"), worldSite());
+  console.log(`street furniture: ${site.moved} moved, ${site.dropped} dropped`);
+  writeFileSync("public/world/props.json", JSON.stringify({ props: site.props, fences: site.fences }));
   const { moved, dropped, ...data } = settle(read<TreesJson>("trees.json"), worldSite());
   console.log(`${moved} moved to open ground, ${dropped} dropped with none near`);
   writeFileSync("public/world/trees.json", JSON.stringify(data));

@@ -84,7 +84,7 @@ export type SlabTone = "towerRose" | "shopCream" | "shopTerra" | "shopPale" | "s
   | "zerfossPrecast" | "zerfossPrecastDeep" | "zerfossBronze" | "zerfossGlass" | "zerfossGlassSky" | "zerfossSail" | "zerfossRust" | "zerfossStone" | "zerfossUnit" | "mcnCream" | "mcnMint" | "stvAshlar" | "stvPrecast" | "stvAggregate" | "stvGlass" | "stvBlind" | "stvSage" | "medTeal" | "medPlant" | "medSilver" | "medCream" | "medTan" // med*: opt-in medical center teal spandrel glass, roof plant, metal panel and cream precast; stv*: opt-in Stevenson Center
   | "garlandMaroon" | "garlandMaroonDeep" | "garlandBlack" | "garlandInside" | "garlandLobby" | "garlandGreen" | "garlandGlow" | "garlandShade" | "garlandDim" | "garlandCarved" | "garlandOak" | "garlandRedBrick" | "garlandDarkGlass"; // garland*: opt-in Garland Hall 2025 addition and refit windows (user video, December 2026); zerfoss*: opt-in Zerfoss Health Center precast, bronze glazing, shade sails, sculpture and roof plant
 /** Round stair: centre (u, w), tread band inner..outer radius, top tread height above the base at grid angle from (0 is +u, 90 is +w), winding sweep degrees down to the ground. */
-export interface SpiralStair { u: number; w: number; inner: number; outer: number; top: number; from: number; sweep: number; drum?: false; smoothCheek?: true; innerCheek?: true; tone?: SlabTone; treadTone?: SlabTone } // tone, treadTone (opt-in, Stevenson library court): concrete and tread colours; drum false: an open curved flight with no central drum; smoothCheek: one sloped outer wall instead of per-step parapets; innerCheek: a matching wall on the inner edge
+export interface SpiralStair { u: number; w: number; inner: number; outer: number; top: number; foot?: number; from: number; sweep: number; drum?: false; smoothCheek?: true; innerCheek?: true; tone?: SlabTone; treadTone?: SlabTone } // foot: paved landing height relative to the base (defaults to terrain); tone, treadTone (opt-in, Stevenson library court): concrete and tread colours; drum false: an open curved flight with no central drum; smoothCheek: one sloped outer wall instead of per-step parapets; innerCheek: a matching wall on the inner edge
 // onGround (opt-in, Garland rock garden): the box stands on the terrain at its centre instead of rising to the building base.
 // rise (opt-in with onGround, Recreation Center fields): the box floats this far above the terrain at its centre (crossbars, rails, lamp heads).
 /** A slab people can sit on. face is the way the sitter looks in the slab's own (turned) frame; seats run along the other axis.
@@ -296,13 +296,13 @@ export interface WaveRoof {
   u: number; w: number; halfWidth: number; halfDepth: number;
   shoulder: number; rise: number; canopyHalfWidth: number; projection: number;
 }
-type WallTint = "bronze" | "dark" | "teal" | "blue" | "azure" | "smoke";
+type WallTint = "bronze" | "dark" | "teal" | "blue" | "azure" | "smoke" | "night";
 /** Rows of glazing along a wall path (u, w) with outside on the left. y: sill heights, h: row height, pitch: mullion spacing. bays: separate
  *  windows of that width, one every so many metres, instead of a continuous ribbon (at: window centres measured from the middle of each bay). rails: extra bars above the sill. panels: every nth light is a
  *  pale solid panel, or one of the accent colours. plain: panes without bars, for long rows of small windows. */
 export interface WallBand {
   path: [number, number][]; closed?: true; y: number[]; h: number;
-  // One tint or a repeating sequence across the lights. calm reduces sky reflection as in Slab.mirror.
+  // One tint or a repeating sequence across the lights, shifted two lights per row. calm reduces sky reflection as in Slab.mirror.
   glass: WallTint | [WallTint, ...WallTint[]]; calm?: number;
   frame: "iron" | "silver" | "cream" | "pewter"; pitch: number; bays?: { width: number; every: number; at?: number[] }; rails?: number[]; panels?: number; accents?: true; plain?: true }
 /** Park buildings with their own mesh code (src/world/centennialBuildings.ts), centred at (u, w) in the massing grid. */

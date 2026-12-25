@@ -2,7 +2,7 @@
 // Runs on the GPU (see browser.ts), but headless frame rates still say nothing about the laptop: these check layout and appearance.
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { openGame } from "./openGame";
+import { openGame, PORT } from "./openGame";
 import { readFileSync } from "node:fs";
 import { VIEWS as PRESET_VIEWS, type View } from "./views";
 
@@ -12,10 +12,11 @@ const viewsArg = process.argv.find((a) => a.startsWith("--views="))?.slice(8);
 const VIEWS: View[] = viewsArg ? (JSON.parse(readFileSync(resolve(viewsArg), "utf8")) as View[]) : PRESET_VIEWS;
 mkdirSync(OUT, { recursive: true });
 
-const { page, errors, close } = await openGame();
+const args = process.argv.slice(2);
+// Clean shots are twice the size: the game's pixel look halves the detail, and at 1280 wide a window bar is under one pixel.
+const { page, errors, close } = await openGame(undefined, args.includes("--clean") ? { port: PORT, width: 2560, height: 1440, args: [] } : undefined);
 let failed = false;
 try {
-  const args = process.argv.slice(2);
   const only = args.find((a) => !a.startsWith("--")); // optional name prefix, e.g. fit-kirkland
   const clean = args.includes("--clean"); // hide trees, props, people, weather and the HUD so only buildings, ground and sky show
   const suffix = clean ? "-clean" : "";
@@ -30,7 +31,10 @@ try {
     (window as unknown as { snapWeather?: (k: "clear") => void }).snapWeather?.("clear");
   });
   if (clean) {
+    // Full detail at any distance, or small parts a player sees up close would look missing from the corner cameras.
+    await page.evaluate("import('/src/core/config.ts').then(({ CONFIG }) => { CONFIG.buildingLod.detailM = CONFIG.buildingLod.shellM = 1e4; })");
     await page.evaluate(() => {
+      (window as unknown as { game: { scene: { fogEnabled: boolean } } }).game.scene.fogEnabled = false;
       const hide = /^(treeL|coniferL|benchL|lamp|crowd|ambient|rain|player|avatar|scooter|bike|wheel)/;
       const g = (window as unknown as { game: { scene: { meshes: { name: string; setEnabled(b: boolean): void }[] } } }).game;
       for (const m of g.scene.meshes) if (hide.test(m.name)) m.setEnabled(false);
@@ -53,7 +57,8 @@ try {
     const frame = await page.evaluate(
       (view) => {
         const w = window as unknown as { game: { scene: { getFrameId(): number; activeCamera: unknown }; systems: { hour?: number }[] }; walker: { setFixedView(v: unknown): void; rescue(x: number, y: number, z: number): void }; heightAt?: (x: number, z: number) => number };
-        const up = (p: number[]): number[] => [p[0]!, p[1]! + (w.heightAt?.(p[0]!, p[2]!) ?? 0), p[2]!];
+        const base = view.level === "camera" ? view.pos : view.target;
+        const up = (p: number[]): number[] => { const at = view.level ? base : p; return [p[0]!, p[1]! + (w.heightAt?.(at[0]!, at[2]!) ?? 0), p[2]!]; };
         const clock = w.game.systems.find((system) => Object.hasOwn(system, "hour"));
         if (clock && view.hour !== undefined) clock.hour = view.hour;
         const t = up(view.target);
@@ -68,7 +73,7 @@ try {
         }
         return w.game.scene.getFrameId();
       },
-      { pos: v.pos, target: v.target, hour: v.hour, hfov: v.hfov },
+      { pos: v.pos, target: v.target, hour: v.hour, hfov: v.hfov, level: v.level },
     );
     // Time alone does not guarantee a rendered frame after a long jump on software WebGL.
     await page.waitForFunction(({ x, z, frame }) => {
@@ -79,6 +84,12 @@ try {
       const scene = w.game.scene, camera = scene.activeCamera;
       return camera && Math.hypot(camera.position.x - x, camera.position.z - z) < 0.01 && scene.getFrameId() >= frame + 8;
     }, { x: v.pos[0], z: v.pos[2], frame }, { timeout: 60000 });
+    // Ground and buildings stream in over several frames: a clean shot waits until no mesh has been added for half a second.
+    if (clean) for (let i = 0, before = -1, now = 0; i < 20 && before !== now; i++) {
+      before = now;
+      await page.waitForTimeout(500);
+      now = await page.evaluate(() => (window as unknown as { game: { scene: { meshes: unknown[] } } }).game.scene.meshes.length);
+    }
     // SETTLE_MS (optional): extra time for terrain and pavement chunks to stream in on slow software rendering.
     if (process.env.SETTLE_MS) await page.waitForTimeout(Number(process.env.SETTLE_MS));
     if (v.eye !== undefined) {

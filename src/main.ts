@@ -81,6 +81,8 @@ import { loadBroadwayStreet } from "./world/broadwayStreet";
 import { loadStripYards } from "./world/stripYards";
 import { loadLamps } from "./world/lamps";
 import { loadShopLotCars } from "./world/shopLotCars";
+import { loadFloodlights } from "./world/floodlights";
+import { loadSiteProps } from "./world/siteProps";
 import { loadStreetProps } from "./world/streetProps";
 import { loadCylinderInPrism } from "./world/cylinderInPrism";
 import { loadAlumniBronze } from "./world/alumniBronze";
@@ -102,6 +104,7 @@ import { fetchStatus, npcScale } from "./net/lobby";
 import { buildRoadNet, type Road } from "./props/roadMath";
 import { greekWalkTest } from "./props/greekRow";
 import { roadTest, pavedTop } from "./props/roadSurface";
+import { NO_WALKS, outlines, walkTest, type Walks } from "./world/walkShapes";
 import { planJunctions, walkFor } from "./props/junctions";
 import type { RoadsJson } from "../shared/roads";
 import { Signals } from "./world/signals";
@@ -188,6 +191,8 @@ import { distToFootprint, LandmarkDiscovery } from "./systems/landmarks";
 import { houseWomen } from "./props/campusPlaces";
 import { StatsTracker } from "./systems/stats";
 import { ResumePoint } from "./systems/resumePoint";
+import { LuckyShow } from "./systems/luckyShow";
+import { LUCKY_LOTS } from "./world/luckyClubInterior";
 import { RoomPeople } from "./systems/roomPeople";
 import { StandCrowd } from "./systems/standCrowd";
 import { TimeOfDay } from "./systems/timeOfDay";
@@ -253,6 +258,7 @@ for (const face of ["400 1em Barlow", "700 1em Barlow", "900 1em Barlow"]) void 
 const production = productionGame(import.meta.env.PROD, import.meta.env.GAME_DEPLOYMENT,
   location.origin, import.meta.env.VITE_PRODUCTION_ORIGIN) && !query.has("mp");
 if (production) void import("@vercel/analytics").then(({ inject }) => inject()); // page views on Vercel; nothing in dev, and loaded after the game starts
+if (production) void import("@vercel/speed-insights").then(({ injectSpeedInsights }) => injectSpeedInsights()); // load and input timings, same gate
 const graphicsReset = mobile && crashedLastTime() && resetGraphics(save.settings); // a phone that crashed on heavier settings would crash on every visit
 const guestName = rememberGuestName();
 const account = new Account();
@@ -371,6 +377,9 @@ const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.ev
   net.roomSettled && (walker.indoors || (streamer?.areaReady ?? true)),
 ));
 if (import.meta.env.DEV) Object.assign(window, { buildingAccess }); // interior screenshots enter through it
+const stillPlease = window.matchMedia("(prefers-reduced-motion: reduce)");
+const luckyShow = game.add(new LuckyShow(scene, game.events, save.settings.volume * mixLevel(save.settings.mix, "crowd"), input, walker, { inside: () => (LUCKY_LOTS as readonly string[]).includes(buildingAccess.currentBuilding ?? ""), calm: () => walker.reduceMotion || stillPlease.matches })); // the club downtown
+if (import.meta.env.DEV) Object.assign(window, { luckyShow });
 const shuttle = game.add(new Shuttle(input, walker, game.events, (x, z) => groundAt(x, z), () => streamer?.areaReady ?? true)); // before Rides, which reads E too
 if (import.meta.env.DEV) Object.assign(window, { shuttle });
 let unstick: Unstick | undefined; // needs the terrain and buildings
@@ -521,7 +530,7 @@ const kartRace = game.add(new KartRace(scene, game.events, input, walker, net, {
   inside: kartHall,
   playing: () => menus.playing,
 }));
-buildingAccess.kartBoard = kartRace.paint;
+buildingAccess.kartBoards = { live: kartRace.paint, top: kartRace.paintTop };
 if (import.meta.env.DEV) Object.assign(window, { kartRace });
 // The daily race: its own green path along the walkways, separate from the player's waypoint, and a ring at the start then the finish.
 const raceBus = new EventBus();
@@ -797,9 +806,10 @@ async function prepareWorld(): Promise<void> {
     const area = streamer;
     game.add({ runWhilePreparing: true, update: () => { if (!startupComplete) game.events.emit("areaLoaded", { part: area.areaPart }); } });
   }
-  const [lamps, props, trees, grass, ambient, map, squirrels] = await Promise.all([
+  const [lamps, props, siteProps, trees, grass, ambient, map, squirrels] = await Promise.all([
     startupAsset("lamps", () => loadLamps(scene, heightAt, colliders, () => !walker.indoors, lighting.cascaded ? undefined : () => walker.body.position, tierCfg.lampLights, tierCfg.lampPoolSize, () => walker.body.position)),
     startupAsset("props", () => loadStreetProps(scene, heightAt, colliders, tierCfg.simpleFoliage)),
+    loadSiteProps(scene, heightAt, colliders).catch((error) => { console.warn("Could not load the street furniture", error); return null; }),
     startupAsset("trees", () => loadTrees(scene, heightAt, tierCfg.lodMul, colliders, tierCfg.shadows, tierCfg.simpleFoliage)),
     mobile ? skipTask("grass") : startupAsset("grass", async () => loadGrass(scene, terrain?.meshHeightAt, paths?.grassClearance, () => !startupComplete)),
     mobile ? skipTask("ambient") : startupAsset("ambient", () => loadAmbientLife(scene, groundAt, () => walker.body.position, () => time.hour)),
@@ -812,6 +822,7 @@ async function prepareWorld(): Promise<void> {
     game.add(loadBroadwaySigns(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), (id) => allBuildings.find((b) => b.id === id)?.footprint, () => walker.body.position));
     game.add(loadStripYards(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), () => walker.body.position, colliders));
   }
+  const floods = heightAt ? loadFloodlights(scene, heightAt, colliders, () => !walker.indoors, tierCfg.lampLights) : null;
   if (terrain) loadCylinderInPrism(scene, groundAt, colliders);
   if (terrain) loadAlumniBronze(scene, groundAt, colliders);
   if (terrain) loadButtrickStatue(scene, groundAt);
@@ -823,7 +834,7 @@ async function prepareWorld(): Promise<void> {
   const park = terrain ? game.add(loadCentennialPark(scene, groundAt, colliders)) : null;
   if (terrain) game.add(loadParkedCars(scene, (x, z) => terrainSurfaceAt(groundAt, x, z), colliders));
   if (terrain) {
-    if (buildings) meteor = game.add(new MeteorSandbox(scene, game.events, walker, buildings, () => { if (streamer) streamer.revision++; }, groundAt, () => game.paused, colliders, [...(trees?.sets ?? []), ...(props?.sets ?? []), ...(lamps?.sets ?? [])], (x, z) => chunkAvailable(terrain.available, x, z), input));
+    if (buildings) meteor = game.add(new MeteorSandbox(scene, game.events, walker, buildings, () => { if (streamer) streamer.revision++; }, groundAt, () => game.paused, colliders, [...(trees?.sets ?? []), ...(props?.sets ?? []), ...(siteProps?.sets ?? []), ...(lamps?.sets ?? []), ...(floods?.sets ?? [])], (x, z) => chunkAvailable(terrain.available, x, z), input));
     let colScope = "";
     game.add({ update: () => {
       const c = chunkOf(walker.body.position), r = drone?.active ? 2 : 1, k = `${c.cx},${c.cz},${r},${streamer!.revision}`;
@@ -841,11 +852,12 @@ async function prepareWorld(): Promise<void> {
   }
   const bridgeFloor = terrain ? peabodyPedestrianFloor(groundAt) : () => -Infinity;
   const ways = await worldJson<(Road & { id: string; kind: string; area?: boolean })[]>("paths.json").catch(() => []);
-  const paved = pavedTop(ways, groundAt);
+  const walks = await worldJson<Walks>("walks.json").catch(() => NO_WALKS);
+  const paved = pavedTop(ways, groundAt, walkTest(walks));
   const groundSurface = (x: number, z: number): number => terrainSurfaceAt(groundAt, x, z), driveSurface = rampedHeight(groundSurface);
   if (terrain && !hyper) game.add(loadWater(scene, ways, groundSurface, (x, z) => chunkAvailable(terrain.available, x, z)));
   walker.paved = paved;
-  const groundMade = new SurfaceMap(ways, CONFIG.audio.step.hardEdge);
+  const groundMade = new SurfaceMap([...ways, ...outlines(walks)], CONFIG.audio.step.hardEdge);
   walker.softAt = (x, z) => bridgeFloor(x, z) === -Infinity && fittedFloorAt(x, z) === -Infinity && groundMade.at(x, z) === "grass"; // slows the rides that hate it
   walker.rideHeightAt = driveSurface;
   walker.terrainAt = groundSurface;
@@ -1109,7 +1121,7 @@ async function prepareWorld(): Promise<void> {
     }),
   }));
   game.add(new Furniture(scene, input, game.events, walker,
-    () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...(park?.seats ?? []), ...crowd.furnitureSeats, ...buildingSeats],
+    () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...(siteProps?.seats ?? []), ...(park?.seats ?? []), ...crowd.furnitureSeats, ...buildingSeats],
     (x, y, z) => net.furnitureOccupied(x, y, z) || roomPeople.occupies(x, y, z) || standCrowd.occupies(x, y, z) || professors.occupies(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
   ));
   const laptops = game.add(new Laptops(scene, input, game.events, walker, () => walker.indoors ? buildingAccess.furnitureSeats : buildingSeats,
@@ -1144,7 +1156,7 @@ async function prepareWorld(): Promise<void> {
   addVolleyHud(game.events, modeSwitch.dock);
   menus.escapeHook = () => modeSwitch.escape(); // Esc lands the drone instead of pausing; the sports games stay on behind the pause menu
   task("crowd", "done");
-  for (const system of [lamps?.system, buildings?.visibility, props, trees, grass, ambient, squirrels]) if (system) game.add(system);
+  for (const system of [lamps?.system, floods?.system, buildings?.visibility, props, siteProps, trees, grass, ambient, squirrels]) if (system) game.add(system);
   progress(2);
 
   task("area", "start");

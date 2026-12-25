@@ -2,7 +2,8 @@
 
 The pink Tex-Mex cantina at 308 Broadway, opened 2021. Outside: `shared/broadway/north.ts`. Inside: plan in
 `shared/casaRosaPlan.ts`, placement in `src/world/casaRosaInterior.ts`, pieces in `src/world/casaRosa/`, tunables in
-`CONFIG.casaRosa`. The game's signs say only "Casa Rosa": no owner's name, no likeness, no brands.
+`CONFIG.casaRosa`. The sign over the street floor stage says "Miranda's
+Casa Rosa Live!" after the real one; no surname, no likeness, no brands.
 
 ## What the sources show
 
@@ -32,7 +33,10 @@ that comes to about 16,000 square feet. The join between the lots is a guess tha
 
 ## Real, read, invented
 
-- **From the photo:** the stage corner, its brick, lattice, purple glow, painting, speakers, ceiling, floor, barrels, and the arch beside it.
+- **From the photo (street floor, rebuilt to match it 25 December 2026):** the corner stage with its weathered frame and black lattice over violet
+  light on two sides, plank top, drums, black guitar cases, white slatted crate with a box on it, red and white oil drum, pink bulb letters and a
+  tube "Live!" on a black curtain, two big hung speaker stacks, the blue "honky tonk" painting, plank rail along the whitewashed brick, steel dome
+  lamps, black drum tables and black stools with backs, open dark ceiling, and the whitewashed arch with its ring of brick.
 - **From text:** the curved tiled stair, the dining floor with cactus and booths, fringe lamps on three bars, mirrored saddle, birdcage in a blue room, rose wall, outfits on show, five bars, two stages, roof bar.
 - **Matches the outside model:** footprint, party wall, doors, window positions, floor heights (set from the window rows), the deck.
 - **Invented:** every room's exact place and size, all of the top floor's layout, the disco floor and mirror ball, pool table, shop, kitchen,

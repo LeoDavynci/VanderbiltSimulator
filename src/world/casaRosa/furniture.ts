@@ -48,12 +48,19 @@ export function fourTop(kit: Kit, floor: FloorId, x: number, b: number, k: numbe
   for (const [i, dx, dz] of [[0, 0, 0.7], [1, 0.7, 0], [2, 0, -0.7], [3, -0.7, 0]] as const) chair(kit, floor, s.part([dx, 0, dz], Math.PI + (i * Math.PI) / 2), tone);
 }
 
+/** A tall black bar chair on four legs with a curved back, facing +z. */
+export function backStool(s: Sculpt): void {
+  for (const x of [-1, 1]) for (const z of [-1, 1]) s.limb([[x * 0.21, 0, z * 0.2, 0.013], [x * 0.16, 0.7, z * 0.15, 0.013]], 5, T.ink);
+  s.limb([[-0.19, 0.28, 0.18, 0.011], [0.19, 0.28, 0.18, 0.011], [0.19, 0.28, -0.18, 0.011], [-0.19, 0.28, -0.18, 0.011], [-0.19, 0.28, 0.18, 0.011]], 5, T.frost);
+  s.taper(0, 0.69, 0, [0.36, 0.34], [0.42, 0.4], 0.07, T.ink); for (const x of [-0.17, 0, 0.17]) s.box(x, 0.76, -0.18 - (x ? 0 : 0.03), x ? 0.03 : 0.16, 0.36, 0.025, T.ink); s.limb([[-0.19, 1.12, -0.17, 0.028], [0, 1.13, -0.215, 0.03], [0.19, 1.12, -0.17, 0.028]], 6, T.ink);
+}
+
 /** An oil drum with a plank top, and stools round it. */
-export function barrel(kit: Kit, floor: FloorId, x: number, b: number, k: number, stools = 3): void {
-  const s = kit.at(floor, x, b, "front"), lit = kit.neon(s), tone = [T.hot, T.teal, T.plum, T.gold][k % 4]!;
+export function barrel(kit: Kit, floor: FloorId, x: number, b: number, k: number, stools = 3, plain = false): void { // plain: a black drum and black stools with backs, as on the street floor
+  const s = kit.at(floor, x, b, "front"), lit = kit.neon(s), tone = plain ? T.ink : [T.hot, T.teal, T.plum, T.gold][k % 4]!;
   s.lathe(0, 0, 0, [[0.29, 0], [0.3, 0.02], [0.3, 0.3], [0.315, 0.32], [0.3, 0.34], [0.3, 0.62], [0.315, 0.64], [0.3, 0.66], [0.3, 0.98]], 16, tone); s.lathe(0, 0.98, 0, [[0.38, 0], [0.38, 0.05], [0, 0.052]], 18, T.wood);
   s.ball(0, 0.5, 0.29, 0.13, 0.13, 0.03, T.cream, 10); s.ball(0, 0.5, 0.31, 0.08, 0.08, 0.025, T.rose, 8);
-  for (const i of range(stools)) { const a = (i / stools) * Math.PI * 2 + k, px = Math.sin(a) * 0.72, pz = Math.cos(a) * 0.72; stool(s, px, pz, 0.76, i % 2 ? T.hot : T.ink); kit.seat(floor, s, px, pz, 0.77, "chair", a + Math.PI); }
+  for (const i of range(stools)) { const a = (i / stools) * Math.PI * 2 + k, px = Math.sin(a) * 0.72, pz = Math.cos(a) * 0.72; if (plain) backStool(s.part([px, 0, pz], a + Math.PI)); else stool(s, px, pz, 0.76, i % 2 ? T.hot : T.ink); kit.seat(floor, s, px, pz, 0.77, "chair", a + Math.PI); }
   margarita(s, lit, 0.14, 1.03, 0.1, k); if (k % 2) margarita(s, lit, -0.16, 1.03, -0.06, k + 2);
   kit.block(s, [-0.3, 0.3], [-0.3, 0.3], 0, 1.03);
 }

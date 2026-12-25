@@ -39,7 +39,7 @@ function piece(kit: Kit, w: Wall, from: number, to: number, y0: number, y1: numb
     const shift = mid * sign, span: Span = [-len / 2 + shift, len / 2 + shift], g = f.part([-shift, 0, 0]);
     let y = y0;
     if (p.dado) { const top = Math.min(y1, R.dado); if (top > y0) { kit.tiled(g, p.dado, span, [y0, top], half, R.repeat.talavera, T.tileShade, mesh); y = top; } }
-    if (y < y1) { if (p.art) kit.tiled(g, p.art, span, [y, y1], half, p.size, p.tint, mesh); else f.face([[-len / 2, y, half], [len / 2, y, half], [len / 2, y1, half], [-len / 2, y1, half]], [0, y, 0], p.tint); }
+    if (y < y1) { if (p.art) kit.tiled(g, p.art, span, [y, y1], half, p.size, finish === "brick" && w.floor === 1 ? T.violetBrick : p.tint, mesh); else f.face([[-len / 2, y, half], [len / 2, y, half], [len / 2, y1, half], [-len / 2, y1, half]], [0, y, 0], p.tint); }
     if (p.dado && y0 < R.dado && y1 >= R.dado) kit.into(kit.floors[w.floor].detail, f).box(0, R.dado - 0.03, half + 0.02, len, 0.07, 0.05, T.rose);
   }
   const edge = w.high === "dark" || w.low === "dark" ? T.plum : T.trim;
@@ -54,7 +54,7 @@ const FRAME = 0.09;
 function opening(kit: Kit, w: Wall, o: Opening): void {
   const mid = (o.from + o.to) / 2, along = w.dir === "x", wide = o.to - o.from, sill = o.sill ?? 0, d = w.t / 2;
   const s = along ? kit.at(w.floor, mid, w.at, "back") : kit.at(w.floor, w.at, mid, "right");
-  const trim = o.kind === "door" ? T.teal : o.kind === "arch" ? T.rose : o.kind === "gap" ? T.gold : T.trim;
+  const trim = o.kind === "door" ? T.teal : o.kind === "arch" ? (w.floor === 1 && along ? T.whitewash : T.rose) : o.kind === "gap" ? T.gold : T.trim;
   if (o.kind === "arch" || o.kind === "gap") { // a round head made of thin slices, faced with tile
     const rise = Math.min(R.arch, wide / 2), n = 10, y = (k: number): number => o.head - rise + rise * Math.sqrt(Math.max(0, 1 - (2 * k - 1) ** 2));
     for (const i of range(n)) {
@@ -62,6 +62,13 @@ function opening(kit: Kit, w: Wall, o: Opening): void {
 for (const z of [-d - 0.02, d + 0.02]) s.face([[a, ya, z], [b, yb, z], [b, o.head + 0.001, z], [a, o.head + 0.001, z]], [a, ya, 0], trim);
       s.face([[a, ya, -d - 0.02], [b, yb, -d - 0.02], [b, yb, d + 0.02], [a, ya, d + 0.02]], [a, o.head + 1, 0], shade(trim, 0.86));
     }
+  }
+  if (o.kind === "arch" && w.floor === 1 && along) { // the arch beside the stage: a ring of old brick on edge round whitewashed plaster, no trim
+    const rise = Math.min(R.arch, wide / 2), n = 19;
+    const ring = (k: number, out: number, z: number): V => { const a = (Math.PI * k) / n; return [-Math.cos(a) * (wide / 2 + out), o.head - rise + Math.sin(a) * (rise + out), z]; };
+    for (const i of range(n)) for (const z of [-d - 0.03, d + 0.03]) s.face([ring(i + 0.06, 0, z), ring(i + 0.94, 0, z), ring(i + 0.94, 0.24, z), ring(i + 0.06, 0.24, z)], [0, o.head - rise, 0], i % 3 === 1 ? T.whitewash : T.brickRed);
+    for (const e of [-1, 1]) for (const i of range(Math.floor((o.head - rise) / 0.2))) for (const z of [-d - 0.03, d + 0.03]) s.box(e * (wide / 2 + (i % 2 ? 0.12 : 0.08)), i * 0.2 + 0.01, z, i % 2 ? 0.24 : 0.16, 0.18, 0.015, (i * 7) % 5 < 2 ? T.brickRed : T.whitewash);
+    return;
   }
   for (const x of [-1, 1]) s.box(x * (wide / 2 + FRAME / 2 - 0.02), sill, 0, FRAME, o.head - sill, w.t + 0.07, trim);
   s.box(0, o.head, 0, wide + 2 * FRAME, FRAME, w.t + 0.07, trim);

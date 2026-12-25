@@ -37,6 +37,14 @@ function laps(plan: [id: number, sec: number][], from = 1, to = KART_LAPS): void
 }
 
 describe("kart session", () => {
+  it("reports each lap that counts, and not the ones it refuses", () => {
+    const seen: [number, string, number][] = [];
+    session.onLap = (...lap) => { seen.push(lap); };
+    grid([1], "trial"); go();
+    pass(26); drive(1); session.lap(1, 1, 26); session.lap(1, 2, 26);
+    expect(seen).toEqual([[1, "P1", 26]]);
+  });
+
   it("imports no engine, so the relay can run it", () => {
     expect(readFileSync("src/net/kartSession.ts", "utf8")).not.toMatch(/@babylonjs/);
   });

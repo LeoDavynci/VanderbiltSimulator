@@ -12,12 +12,24 @@ const complex = CAMPUS_FITS_ACADEMIC["way/544597163"]!;
 const inside = (points: readonly [number, number][], u: number, w: number) => pointInRing(u, w, points.map(([a, b]) => [a, b]));
 
 describe("Stevenson Center fit from the walkthrough videos", () => {
-  it("winds the library stair less than one full turn, so no tread hangs over another", () => {
-    const steps = spiralSteps(STV_SPIRAL.top, -3.1, STV_SPIRAL.from, STV_SPIRAL.sweep);
-    expect(Math.abs(STV_SPIRAL.sweep)).toBeLessThan(360);
-    expect(steps[0]!.y).toBe(STV_SPIRAL.top);
+  it("extends the library spiral half a turn and opens onto the paved underpass walk", () => {
+    const { from, sweep, top, foot, u, w, inner, outer } = STV_SPIRAL;
+    const steps = spiralSteps(top, foot, from, sweep);
+    expect(sweep).toBe(-289 - 180);
+    expect(steps[0]!.y).toBe(top);
     const rise = steps[0]!.y - steps[1]!.y;
     expect(rise).toBeLessThan(CONFIG.student.stepHeight);
+    expect(steps.at(-1)!.y - foot).toBeCloseTo(rise);
+    const clearance = (top - foot) * 360 / Math.abs(sweep) - 2 * CONFIG.spiralStair.tread - rise;
+    expect(clearance).toBeGreaterThan(CONFIG.student.height);
+
+    const angle = (from + sweep) * Math.PI / 180;
+    const exitU = u + Math.cos(angle) * (inner + outer) / 2, exitW = w + Math.sin(angle) * (inner + outer) / 2;
+    expect(exitW).toBeGreaterThan(w);
+    const path = STV_PAVEMENTS.filter(p => p.tone === "paving" && p.y === undefined);
+    for (let east = exitW; east < 181; east += 0.2) {
+      expect(path.some(p => inside(p.points, exitU, east)), `exit at w=${east}`).toBe(true);
+    }
   });
 
   it("stands the statue on the stair drum", () => {
@@ -25,6 +37,20 @@ describe("Stevenson Center fit from the walkthrough videos", () => {
     expect([A.grid, A.u, A.w]).toEqual([complex.grid, STV_SPIRAL.u, STV_SPIRAL.w]);
     const drum = Math.max(...STV_CHEM_VOLUMES.filter((v) => v.outline && Math.abs((v.u[0] + v.u[1]) / 2 - A.u) < 0.01 && Math.abs((v.w[0] + v.w[1]) / 2 - A.w) < 0.01).map((v) => v.eave));
     expect(A.y).toBeCloseTo(4.78 + drum, 2); // 4.78 is the base of the complex
+  });
+
+  it("keeps all eight library chairs behind the north glass, including slab overhang", () => {
+    const glass = complex.slabs!.find(s => s.mirror && s.only === "-u" && s.u[0] === -338)!;
+    const chairs = complex.slabs!.filter(s => s.tone === "recYellow" && s.y0! < 0);
+    const backs = chairs.filter(s => s.w[1] - s.w[0] > 0.5 && s.h > 0.4);
+    expect(backs).toHaveLength(8);
+    for (const s of chairs) {
+      expect(s.u[0] - CONFIG.massing.slabOver).toBeGreaterThan(glass.u[0]);
+      expect(s.w[0] - CONFIG.massing.slabOver).toBeGreaterThan(glass.w[0]);
+      expect(s.w[1] + CONFIG.massing.slabOver).toBeLessThan(glass.w[1]);
+      expect(s.y0!).toBeGreaterThanOrEqual(glass.y0!);
+      expect(s.y0! + s.h + CONFIG.massing.slabOver).toBeLessThan(glass.y0! + glass.h);
+    }
   });
 
   it("opens an arch of the dome toward the bridge and rests its legs on the ring", () => {

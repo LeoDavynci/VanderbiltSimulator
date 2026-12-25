@@ -3,7 +3,7 @@ import type { Page, WebSocketRoute } from "playwright-core";
 import { createServer } from "vite";
 import { checkRenderer, launchBrowser } from "./browser";
 
-const PORT = Number(process.env.FIT_PORT ?? 5199);
+export const PORT = Number(process.env.FIT_PORT ?? 5199);
 
 export interface OpenGame { page: Page; errors: string[]; close: () => Promise<void> }
 

@@ -1,5 +1,5 @@
 import type { Fence, GroundPaint, Massing, Slab } from "./buildingSpecs";
-import { block, box, floodlight, frame, letters, paintLine, paintRect, pane, stand, type Frame, type Pt } from "./sportsKit";
+import { block, box, frame, letters, paintLine, paintRect, pane, stand, type Frame, type Pt } from "./sportsKit";
 import { gridPoint } from "./grid";
 import { veeSign } from "./veeMark";
 
@@ -85,7 +85,6 @@ export const TENNIS_CENTER: Massing = {
   ],
   slabs: [
     ...hall, ...[-1, 1].flatMap((s) => cols.flatMap((b) => net(s * ROW, b))), ...screens, ...viewing, ...board,
-    ...[-1, 1].flatMap((s) => [-46.4, -15.4, 15.4, 46.4].flatMap((b) => floodlight(C, s * 5.0, b, 11.5, -3, 0.1))),
     ...[-1, 1].flatMap((s) => cols.slice(1).map((b) => ground(C, [s * ROW - 0.9, s * ROW + 0.9], [b - PITCH / 2 - 0.2, b - PITCH / 2 + 0.2], 0.45, "woodOrange"))),
   ],
   featureWindows: [

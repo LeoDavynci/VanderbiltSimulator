@@ -64,6 +64,8 @@ export class Net implements System {
   /** The other players in our tag game, marked on the maps. */
   /** The karting room's races. null: not in a room that has them. */
   onKart: (state: KartState | null) => void = () => {};
+  /** The fastest go-kart laps of all time, on coming in and after every change. record: the first was set just now. */
+  onKartTop: (board: readonly RaceTime[], record: boolean) => void = () => {};
   tagged: ReadonlySet<number> = new Set();
   onTagNote: (note: TagInvited | TagRefused) => void = () => {};
   onKickBoard: (board: KickScore[], top: KickScore | null) => void = () => {};
@@ -535,6 +537,7 @@ export class Net implements System {
     if (m.t === "bboard") { this.onHoopBoard(m.board, m.top, m.record === true); return; }
     if (m.t === "unsent") { this.onUnsent(); return; }
     if (m.t === "kart") { this.onKart(m.state); return; }
+    if (m.t === "ktop") { this.onKartTop(m.board, m.record === true); return; }
     if (m.t === "tag") { this.onTag(m.game, m.left ?? 0, m.loser); return; }
     if (m.t === "tinvited" || m.t === "trefused") { this.onTagNote(m); return; }
     if (m.t === "sky") { this.onSky(m.offset, m.weather); return; }

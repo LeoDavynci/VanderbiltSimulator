@@ -14,6 +14,8 @@ export interface FurnitureSeat {
   /** One of thousands: the people in it are drawn by standCrowd.ts, not one by one. */
   crowd?: boolean;
   kind: "bench" | "chair" | "toilet";
+  /** For a seat that is more than a seat: what E says, and how far off it works, with nothing checked in between. */
+  ride?: { prompt: string; reach: number };
   /** A laptop on the table in front: meters ahead of the seat to its middle, and the height of the tabletop above the seat's floor. */
   laptop?: { ahead: number; top: number };
 }

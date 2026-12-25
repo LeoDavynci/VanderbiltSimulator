@@ -172,7 +172,7 @@ export class MeteorSandbox implements System {
     this.restoreBtn.hidden = !this.touch || (!this.scars.length && !this.rebuildAt);
     const cooldown = Math.ceil((this.readyAt - now) / 1000);
     const ready = cooldown > 0 ? `Meteor ready in ${cooldown}s` : "Meteor ready";
-    let message = `${ready} · ${this.touch ? "Aim and tap ACT" : "Aim and click"}`;
+    let message = `${ready} · ${this.touch ? "Aim and tap ACT" : "Aim and click or press J"}`;
     if (this.meteor) message = "Meteor incoming";
     else if (cooldown > 0) message = ready;
     else if (now < this.missUntil) message = "Aim at the ground or a building to cast";

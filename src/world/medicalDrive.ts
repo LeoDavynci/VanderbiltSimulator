@@ -278,24 +278,6 @@ export function addMedicalDrive(roofs: MeshData, mass: Massing, base: number, gr
     ribbon([-837.45, 190.27], [-840.05, 187.63], 3.1, 1.04, clear, 1.53, iron);
     // Recessed, paved drop-off. The existing mapped service road sits below
     // the original high sidewalk mesh, so trace its lane over the forecourt.
-    const curb: Pt[] = [
-      [-836, 210],
-      [-840, 202],
-      [-846, 195],
-      [-852, 191],
-      [-857, 192],
-      [-860, 198],
-      [-861, 210],
-    ];
-    for (let i = 1; i < curb.length; i++) {
-      const a = curb[i - 1]!,
-        b = curb[i]!,
-        v = b[0] - a[0],
-        d = b[1] - a[1],
-        len = Math.hypot(v, d);
-      const edge = (p: Pt, f: number) => gridPoint(grid, p[0] + (f * d) / len, p[1] - (f * v) / len);
-      addGroundPavement(detail, [edge(a, 2.62), edge(b, 2.62), edge(b, -2.62), edge(a, -2.62)], 0.19, [0.3, 0.3, 0.29, 1], grade);
-    }
     // Return the glazing over the covered unloading lane.
     for (const y of [6.1, 10.36]) ribbon([-857.5, 176.5], [-857.5, 195.6], y, 1.86, bronze, 1.53);
     for (let u = -868; u < -856; u += 4.6) box(u, 195, -0.4, 0.9, 0.94, 5.68, brick, roofs);

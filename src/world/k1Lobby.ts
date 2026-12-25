@@ -146,7 +146,7 @@ export function sign(m: MeshData, print: PrintName | "whole", x: number, y: numb
   tri(m, ids[0]!, ids[1]!, ids[2]!, f); tri(m, ids[0]!, ids[2]!, ids[3]!, f);
 }
 
-export interface LobbyMeshes { solid: MeshData; detail: MeshData; labels: MeshData; walk: MeshData; high: MeshData; board: MeshData }
+export interface LobbyMeshes { solid: MeshData; detail: MeshData; labels: MeshData; walk: MeshData; high: MeshData; board: MeshData; top: MeshData }
 const N = 0, E = Math.PI / 2, S = Math.PI, W = -Math.PI / 2;
 
 /** One straight run of the spectator rail: grey panels, steel posts and a tube on top. Bodies and the camera stop at it; above it only bodies do. */
@@ -272,6 +272,7 @@ export function addLobby(m: LobbyMeshes): FurnitureSeat[] {
   const ty = 41.3, tz = -34.6; addBox(solid, ty, 0, tz, 0.9, 0.75, 0.9, 0, C.black); tube(detail, [ty, 1.1, tz - 0.17], [ty, 1.1, tz + 0.17], 0.34, 20, C.rubber); tube(detail, [ty, 1.1, tz - 0.18], [ty, 1.1, tz + 0.18], 0.19, 14, C.gold); sign(solid, "club", ty, 0.4, tz + 0.455, N, 0.8, 0.2);
 
   // The boards people at the rail look up at, hung out over the bare floor and never over the karts' line of sight.
+  screenPanel({ ...m, board: m.top }, 16.6, 4, -11.4, (Math.PI * 3) / 4, 5); // the all time board, straight ahead of the way in
   screenPanel(m, 7.6, 4, -28, E, 5); screenPanel(m, 34.5, 3.95, -9.2, S, 4.8);
   return seats;
 }

@@ -21,6 +21,9 @@ export class KartSession {
   private until: number | null = null; // when the phase ends, if we say
   private startAt = 0; // lights out
 
+  /** A lap that counts was driven. */
+  onLap: (id: number, name: string, sec: number) => void = () => {};
+
   constructor(private tell: (state: KartState) => void, private random: () => number = Math.random, private now: () => number = Date.now) {}
 
   get state(): KartState {
@@ -57,6 +60,7 @@ export class KartSession {
     if (!(this.mode === "trial" && d.jumped && lap === 1)) { // a jumped start does not count in a trial
       r.best = Math.min(sec, r.best ?? Infinity);
       this.bests.set(id, Math.min(sec, this.bests.get(id) ?? Infinity));
+      this.onLap(id, r.name, sec);
     }
     const won = this.racers.some((o) => o.done);
     if (r.laps >= KART_LAPS || (this.mode === "grid" && won)) {

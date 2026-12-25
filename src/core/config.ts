@@ -85,6 +85,20 @@ export const CONFIG = {
     linkEave: 6.87, sash: [0.31,0.15,0.12,1],
   } as const,
   exteriorLamps: { glow: [1.25, 0.83, 0.34] as const, fadeDegrees: 4 },
+  // Sports floodlights (shared/floodlights.ts has the towers and fields). Meters.
+  floodlights: {
+    color: [0.97, 1, 1] as const, intensity: 1.15, paleMul: 0.5, hyper: { tint: [1.2, 1.12, 0.84] as const, paleMul: 0.6 }, glow: [1.6, 1.68, 1.75] as const, // cool white, as on the Hawkins Field night photo
+    // The baked map: meters per texel, the brightest spot over a field's level, how much the towers shade it (0 dead even, 1 bare lamps),
+    // how far in from the edge the heads aim (share of the field), and the cosine off the aim where a beam starts and is full.
+    // falloff: how fast the light dies outside a field. paleMul: white lines and roofs take this much of it, or the night bloom turns them to neon.
+    texel: 1, peak: 1.25, evenness: 0.4, aimCore: 0.45, beam: [0.2, 0.9] as const, falloff: 1.5, maxFacing: 1.3,
+    far: 900,
+    mast: { r: 0.17, tallR: 0.26, tallFrom: 20, sink: 0.6 },
+    // One LED fixture: gap between lamps and rows, size, spread of the bank in radians per meter, and where it hangs on its cross arm.
+    lamp: { gap: 0.95, rowGap: 1.0, size: [0.74, 0.62, 0.3] as const, fan: 0.12, out: 0.42, lift: 0.02, arm: 0.12 },
+    halo: { size: 13, ahead: 0.5, stops: [[0, 0.75], [0.1, 0.42], [0.3, 0.13], [0.65, 0.03], [1, 0]] as const },
+    steel: [0.62, 0.64, 0.66] as const, housing: [0.34, 0.36, 0.38] as const, lens: [0.86, 0.9, 0.93] as const,
+  },
   alumniFairyLights: {
     // Tree beds along the lawn paths, from the Alumni Hall end to the Rand patio approach.
     perimeter: [[-166, -59], [-129, -19], [-100, -16], [-78, -48], [-64, -67], [-48, -99],
@@ -142,6 +156,7 @@ export const CONFIG = {
       plain_bw_cream: { base: [0.87, 0.8, 0.62], line: [0.818, 0.752, 0.583] },
       plain_bw_redPaint: { base: [0.63, 0.17, 0.15], line: [0.592, 0.160, 0.141] },
       plain_bw_black: { base: [0.13, 0.13, 0.14], line: [0.114, 0.114, 0.123] },
+      plain_bw_sky: { base: [0.44, 0.57, 0.64], line: [0.35, 0.47, 0.54] }, // ribbed blue metal and paint
       plain_bw_slate: { base: [0.33, 0.39, 0.43], line: [0.29, 0.343, 0.378] },
       plain_bw_wood: { base: [0.55, 0.45, 0.35], line: [0.484, 0.396, 0.308] },
       plain_bw_stone: { base: [0.79, 0.76, 0.7], line: [0.695, 0.669, 0.616] },
@@ -258,13 +273,6 @@ export const CONFIG = {
       // round 2: warm industrial grey (about #B0ABA0) from the user photos (user-fins-and-pylons, user-sv-garland-fin-base), joints darker
       concrete_olin: { base: [0.69, 0.67, 0.63], line: [0.56, 0.54, 0.5] }, // blank precast panels on the pylons, tabs and bays
       concrete_olin_ribbon: { base: [0.69, 0.67, 0.63], line: [0.56, 0.54, 0.5] }, // west fin bays: four-pane ribbon windows, dark frames
-      // opt-in: Science and Engineering Building and The Wond'ry (data/reference/esb-wondry)
-      brick_esb: { base: [0.6, 0.33, 0.25], line: [0.74, 0.71, 0.65] }, // red brick, white-framed rectangular windows (south face)
-      brick_esb_north: { base: [0.6, 0.33, 0.25], line: [0.74, 0.71, 0.65] }, // red brick, tall narrow windows (curved north face)
-      stone_esb_podium: { base: [0.73, 0.72, 0.68], line: [0.63, 0.62, 0.59] }, // pale grey precast podium, square windows
-      concrete_esb_top: { base: [0.88, 0.86, 0.8], line: [0.8, 0.78, 0.72] }, // cream panel top storey
-      glass_esb: { base: [0.5, 0.56, 0.6], line: [0.42, 0.47, 0.5] }, // blue-grey curtain wall of the fin towers, corners and drum
-      glass_esb_pavilion: { base: [0.9, 0.9, 0.88], line: [0.84, 0.84, 0.82] }, // Wond'ry curved band, pale mullion grid
       // opt-in: FirstBank Stadium (data/reference/stadium, 2025/2026 Huber Center and South End Zone)
       stadium_charcoal: { base: [0.25, 0.27, 0.30], line: [0.18, 0.20, 0.23] },
       stadium_charcoal_plain: { base: [0.25, 0.27, 0.30], line: [0.18, 0.20, 0.23] },
@@ -448,17 +456,14 @@ export const CONFIG = {
       concourseFrac: 0.58, concourseTop: 10.5, strutRadius: 0.2, braceRadius: 0.1,
       pierSpacing: 7.5, pierSize: 0.9, pierH: 3.2, wallH: 1.1, fenceH: 2.0, picketSpacing: 0.55,
       gateGap: [-561, -549] as const, towerZones: [[-579.5, -568.5], [-523.5, -512.5]] as const,
-      poleRadius: 0.26, poleBankW: 4.0, poleBankH: 2.0, poleBankD: 0.65,
       concrete: [0.74, 0.72, 0.68, 1] as const, soffit: [0.65, 0.63, 0.60, 1] as const,
       treadStripe: [0.46, 0.46, 0.48, 1] as const, stair: [0.85, 0.83, 0.79, 1] as const,
       portalDark: [0.12, 0.13, 0.15, 1] as const, steel: [0.85, 0.85, 0.83, 1] as const,
       eastSeatStripe: [0.27, 0.28, 0.31, 1] as const,
       brick: [0.58, 0.28, 0.21, 1] as const, cap: [0.82, 0.79, 0.72, 1] as const,
-      iron: [0.14, 0.14, 0.15, 1] as const, lampHead: [0.92, 0.93, 0.95, 1] as const,
+      iron: [0.14, 0.14, 0.15, 1] as const,
       southTop: 12.8, southTiers: 10,
-      eastTop: 22.6, westTop: 21.5, eastPoleTop: 39.7, westPoleTop: 39.8,
-      eastPoles: [-594, -580, -563, -531, -515, -499] as const,
-      westPoles: [-592, -574, -518, -499] as const,
+      eastTop: 22.6, westTop: 21.5,
     },
   },
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.
@@ -478,7 +483,8 @@ export const CONFIG = {
       accents: [[0.75, 0.3, 0.2, 1], [0.86, 0.66, 0.25, 1], [0.36, 0.56, 0.72, 1], [0.8, 0.84, 0.86, 1]] as const,
       glass: { bronze: [0.32, 0.27, 0.27, 0.7] as const, dark: [0.17, 0.2, 0.25, 0.8] as const, teal: [0.36, 0.55, 0.62, 0.7] as const, blue: [0.4, 0.6, 0.74, 0.7] as const,
         // Wond'ry curtain wall, sky-facing lights and shaded panels beneath the overhang.
-        azure: [0.19, 0.49, 0.73, 0.86] as const, smoke: [0.075, 0.19, 0.25, 0.86] as const },
+        azure: [0.19, 0.49, 0.73, 0.86] as const, smoke: [0.075, 0.19, 0.25, 0.86] as const,
+        night: [0.02, 0.05, 0.055, 0.88] as const /* its shaded ground storey */ },
       frame: { iron: [0.2, 0.2, 0.22, 1] as const, pewter: [0.46, 0.48, 0.48, 1] as const, silver: [0.8, 0.84, 0.86, 1] as const, cream: [0.86, 0.83, 0.77, 1] as const } },
     tones: {
       // opt-in Garland rock garden ground (Massing.pavements, read by eye from the walking video): paver bed as seen from afar, pine
@@ -578,7 +584,7 @@ export const CONFIG = {
     // opt-in ground paint (Recreation Center fields): lift of layer 0 above the terrain and the step per layer, meters. Above the
     // far terrain LOD error, under the plaza lift.
     groundPaint: { lift: 0.08, step: 0.03 },
-    farFields: { minArea: 90, lift: 0.3 }, // painted grounds kept in the distant shells (src/world/farFields.ts): smallest area in square meters, lift in meters
+    farFields: { lift: 0.3 }, // painted grounds kept in the distant shells (src/world/farFields.ts): lift in meters
     // opt-in Garland rock garden (Massing.pavingCourses in src/world/gardenPaving.ts, Massing.gardenWalls in src/world/gardenWall.ts).
     // Meters and vertex colours, read by eye from the walking video.
     garden: {
@@ -656,7 +662,7 @@ export const CONFIG = {
     sculpture: { segments: 18, collarLevel: 3, blend: 10, sink: 0.05 },
     signs: { batchSigns: 8, /* signs per atlas texture, one uploaded per frame */ cellW: 512, cellH: 256, maxCols: 4, borderPx: 8, padX: 20, padY: 16, defaultTiltDeg: 0, fontFamily: "Georgia, serif" },
     gable: { endOver: 0.1, sideOver: 0.3, seam: 0.6, rib: 0.1, ribDark: 0.78, uclubRibDark: 0.89, coping: 0.18, hipLift: 0.03, fineSeam: 0.45, fineRib: 0.06, vaAnnex: { seam: 0.8, rib: 0.25, ribDark: 0.88 }/* opt-in Volume.vaAnnexRibs */, annex24: { seam: 0.25, rib: 0.11, ribDark: 0.76 }/* opt-in Volume.annex24Tiles */ }, // fineSeam, fineRib: opt-in tighter, thinner standing seams (Volume.fineSeams, Divinity School copper). // hipLift: opt-in standing seams on hip roofs (Volume.seamedHip) float this far above the slope. pitched massing roofs: overhangs, standing seam spacing and rib width, rib darkening, end coping
-    masonry: { capDepth: 0.35, copingHeight: 0.29, copingInset: 0.10, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, gateTrim: 0.56, arcadeOpening: 0.75, arcadeSpring: 0.72, cloisterSpring: 0.60, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.62, archTip: 0.9, gateWall: 0.95, walkLift: 0.08, walkStep: 1.0 },
+    masonry: { capDepth: 0.35, copingHeight: 0.29, copingInset: 0.10, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, gateTrim: 0.56, arcadeOpening: 0.75, arcadeSpring: 0.72, cloisterSpring: 0.60, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.62, archTip: 0.9, gateWall: 0.95, walkLift: 0.08 },
     collegiate: {
       window: { trim: 0.18, depth: 0.12, mullion: 0.105, tallPaneH: 2.5, clearGlass: [0.42, 0.56, 0.57, 1] as const, reveal: 0.025, wallClearance: 0.72 },
       passage: {
@@ -705,6 +711,7 @@ export const CONFIG = {
     parapetGable: { thick: 0.55, out: 0.14, foot: 0.6, coping: 0.2, copingOver: 0.06, skin: 0.008 }, // opt-in masonry parapet gable (Massing.parapetGables): wall depth, proud of the face, overlap below the shoulder, stone coping height and overhang, meters
     hood: { samples: 12, frame: 0.28, projection: 0.12, panelOver: 0.03, panelFoot: 0.3 }, // stone arch hood over a recessed panel, meters
     archDoor: { fanlight: { margin: 0.095, spokes: 8, rows: 3, columns: 4 }, samples: 10, frame: 0.23, projection: 0.08, leafOffset: 0.025, glazing: { span: 0.6, sill: 0.38, paneH: 0.13, gap: 0.035, rows: 3, columns: 2, depth: 0.01 } },
+    laidLift: 0.04, // brick and stone paving on the ground: just proud of the walks it meets
     plazaLift: 0.18, plazaSegs: 14, // brick plaza half disc: lift over terrain (above the 0.16 curb so roads never cover it), arc segments
     planting: [0.12, 0.28, 0.12, 1] as const, gableBrick: [0.5, 0.27, 0.21, 1] as const,  // brick gable ends, 90 percent of the brick tone so they sit with the lit wall brick
     checkerH: 0.012,
@@ -758,9 +765,10 @@ export const CONFIG = {
       ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[], // under the Stevenson retaining wall; Owen court and south forecourt beds; FirstBank Stadium Huber plaza, Dudley Field, and South End Zone plaza; the two turf practice fields by the Recreation Center (painted by shared/fitRecFields.ts)
       round: { step: 0.5, reach: 4 }, // outline smoothing for mulch and dirt, applied by build:ground
       y: 0.02, maxEdge: 3, feather: 0.9, soft: ["mulch", "dirt"] as readonly string[], // soft kinds fade into the lawn over feather m
-      shrubs: { spacing: 1.4, seed: 6203, size: [1.0, 0.8, 1.0] as const, leafy: [1.3, 0.45, 1.3] as const, leafyFrac: 0.35, bloomFrac: 0.08, clumps: 40, coreScale: 0.7,
+      shrubs: { spacing: 1.4, openSpacing: 1.9, openLeafyFrac: 0.6, seed: 6203, size: [1.0, 0.8, 1.0] as const, leafy: [1.3, 0.45, 1.3] as const, leafyFrac: 0.35, bloomFrac: 0.08, clumps: 40, coreScale: 0.7,
+        far: [28, 110] as readonly number[], farTall: 1.4, solidTint: [0.55, 0.68, 0.8] as const, // the far level is a solid shape: it stands lower and catches more sun than the leaves of the near level
         flowers: { count: 22, size: 0.1, lift: 0.03, segments: [2, 1] as readonly number[] } }, // round flower heads on a blooming shrub, segments per level (a 10 cm ball needs few), lift is how far past the leaf ellipsoid they sit, enough to peek out without floating
-      colors: { mulch: [0.42, 0.28, 0.2], rock: [0.6, 0.59, 0.56], gravel: [0.68, 0.64, 0.56], dirt: [0.58, 0.45, 0.31], sand: [0.86, 0.77, 0.55], turf: [0.28, 0.55, 0.25] } as Record<string, readonly [number, number, number]>,
+      colors: { mulch: [0.42, 0.28, 0.2], ivy: [0.2, 0.36, 0.17], rock: [0.6, 0.59, 0.56], gravel: [0.68, 0.64, 0.56], dirt: [0.58, 0.45, 0.31], sand: [0.86, 0.77, 0.55], turf: [0.28, 0.55, 0.25] } as Record<string, readonly [number, number, number]>,
     },
   },
   sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
@@ -771,7 +779,7 @@ export const CONFIG = {
     [58.7,202.12,-70.04],[58.7,201.75,-86.67],[58.7,175.86,-80.15],[58.7,196.4,-55.46],
     [96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -113, 81.6], [58.8, -96, 107.3],
     [4.3, -429.8, -10]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
-    spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [150, 380], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
+    spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, maxShift: 5, furnitureGap: 1.2, height: 4.2, lodFar: [150, 380], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
     globeHeight: 0.93, local: { range: 30, intensity: 1.5, mapSize: 1024, color: [1, 0.72, 0.40] as const },
     // Garland rock garden: dark bronze fluted posts with an eight-sided lantern, in place of the globe posts inside `clear`
     // (building grid). Meters, read off the user's walking video. The last one, by the Divinity School corner, is estimated.
@@ -951,7 +959,7 @@ export const CONFIG = {
     },
     outfits: { chapter: 0.24, nightOut: 0.36, western: 0.32, tank: 0.7, match: 0.5, boots: 0.35 }, // chapter share among men, other chances conditional on outfit
     tones: {
-      red: [0.6, 0.27, 0.2], orange: [0.7, 0.38, 0.25], brown: [0.43, 0.28, 0.22], dark: [0.25, 0.2, 0.19], gray: [0.44, 0.44, 0.45], tan: [0.71, 0.6, 0.46], purple: [0.78, 0.68, 0.84], plum: [0.36, 0.18, 0.33], white: [0.89, 0.88, 0.85], pink: [0.85, 0.64, 0.61], cream: [0.87, 0.8, 0.62], redPaint: [0.63, 0.16, 0.14], black: [0.13, 0.13, 0.14], slate: [0.33, 0.39, 0.43], wood: [0.55, 0.45, 0.35], stone: [0.79, 0.76, 0.7], concrete: [0.66, 0.65, 0.62], glass: [0.2, 0.27, 0.32], mural: [0.2, 0.35, 0.6],
+      red: [0.6, 0.27, 0.2], orange: [0.7, 0.38, 0.25], brown: [0.43, 0.28, 0.22], dark: [0.25, 0.2, 0.19], gray: [0.44, 0.44, 0.45], tan: [0.71, 0.6, 0.46], purple: [0.78, 0.68, 0.84], plum: [0.36, 0.18, 0.33], white: [0.89, 0.88, 0.85], pink: [0.85, 0.64, 0.61], cream: [0.87, 0.8, 0.62], redPaint: [0.63, 0.16, 0.14], black: [0.13, 0.13, 0.14], slate: [0.33, 0.39, 0.43], wood: [0.55, 0.45, 0.35], stone: [0.79, 0.76, 0.7], concrete: [0.66, 0.65, 0.62], glass: [0.2, 0.27, 0.32], mural: [0.2, 0.35, 0.6], sky: [0.44, 0.57, 0.64],
       ink: [0.075, 0.075, 0.082], steel: [0.42, 0.44, 0.46], trimWhite: [0.92, 0.91, 0.87], trimCream: [0.86, 0.79, 0.63], gold: [0.83, 0.62, 0.22], teal: [0.16, 0.5, 0.52], blue: [0.13, 0.38, 0.7], navy: [0.08, 0.17, 0.36],
       awningRed: [0.64, 0.13, 0.11], maroon: [0.34, 0.1, 0.1], green: [0.17, 0.36, 0.22], turf: [0.24, 0.46, 0.2], violet: [0.5, 0.33, 0.68], rose: [0.86, 0.45, 0.52], plank: [0.4, 0.31, 0.23], copperRed: [0.68, 0.3, 0.2], mint: [0.36, 0.66, 0.5], yellow: [0.93, 0.72, 0.2],
       roofTin: [0.62, 0.65, 0.67], brass: [0.72, 0.55, 0.25], orangePaint: [0.88, 0.45, 0.12], deckWood: [0.55, 0.4, 0.27],
@@ -1098,14 +1106,30 @@ export const CONFIG = {
   streetProps: {
     seed: 4417, hedgeSpacing: 4.5, hedgeGap: 0.9, hedgeKeep: 0.4, hedgeReach: 7, flowerKeep: 0.05, flowerReach: 3.5,
     lewisApproach: { x: -277.6, z: -856.4, clearRadius: 3 },
-    binSpacing: 70, rackSpacing: 110, bollardSpacing: 5, sideGap: 0.7, pathMargin: 0.4, maxInstances: 3000,
-    lodFar: [70, 150] as readonly number[], bushFar: [45, 150] as readonly number[], // bushes drop their leaf cards sooner than racks and bins drop detail
+    binSpacing: 70, rackSpacing: 110, bollardSpacing: 5, sideGap: 0.7, maxShift: 5, pathMargin: 0.4, maxInstances: 3000,
+    lodFar: [70, 150] as readonly number[], bushFar: [25, 110] as readonly number[], // bushes drop their leaf cards sooner than racks and bins drop detail
     hedgeSize: [1.8, 0.8, 0.9] as const, flowerSize: [1.1, 0.25, 0.7] as const,
-    binSize: [0.5, 0.9, 0.5] as const, bollardSize: [0.16, 0.85, 0.16] as const, rackSize: [0.8, 0.8, 0.8] as const,
+    binSize: [1.6, 1, 0.8] as const, bollardSize: [0.16, 0.85, 0.16] as const, rackSize: [0.8, 0.8, 0.8] as const,
     kissamRack: {
       size: [0.085, 0.87, 0.085] as const, collarRadius: 0.018, collisionRadius: 0.25,
       collar: [[0.035, 0.33], [0.14, 0.33], [0.21, 0.38], [0.21, 0.57], [0.14, 0.62], [0.035, 0.62]] as const,
     },
+  },
+  // Street furniture at its real places (public/world/props.json, src/world/siteProps.ts). r and h: what one bumps into. far: how far each detail level is drawn.
+  siteProps: {
+    kinds: {
+      rack: { r: 0.18, h: 0.8, far: [45, 130] }, table: { r: 0.75, h: 0.75, far: [60, 160] }, chair: { r: 0.32, h: 0.5, far: [50, 140] }, hydrant: { r: 0.18, h: 0.78, far: [40, 130] },
+      stop: { r: 0.08, h: 2.7, far: [50, 180] }, pole: { r: 0.18, h: 10, far: [70, 320] }, phone: { r: 0.2, h: 2.7, far: [60, 220] }, repair: { r: 0.15, h: 1.4, far: [40, 120] },
+      flagpole: { r: 0.1, h: 10, far: [80, 400] },
+    } as Record<"rack" | "table" | "chair" | "hydrant" | "stop" | "pole" | "phone" | "repair" | "flagpole", { r: number; h: number; far: readonly number[] }>,
+    hoopGap: 0.76, tableBench: 0.68, tableSeat: 0.45, chairTints: [[0.95, 0.94, 0.9, 1], [0.72, 0.13, 0.12, 1], [0.25, 0.26, 0.28, 1]] as const, // white, red, charcoal
+    realRackGap: 150, realBinGap: 30, bedGap: 25, hedgeStep: 0.8, hedgeSize: [1.1, 1.25, 1.1] as const, // guessed racks, bins and hedges give way to real ones within these
+    fence: { iron: { height: 1.5, pitch: 0.13, color: [0.1, 0.1, 0.11] }, chain: { height: 1.5, pitch: 0.4, color: [0.62, 0.64, 0.66] }, stone: { height: 0.8, pitch: 0, color: [0.66, 0.62, 0.55] } } as const,
+    fenceStep: 2.4, fenceFar: 220, fenceBlock: { every: 0.4, r: 0.22 }, wallStep: 1, wallThick: 0.42, wallFoot: 0.4, wallCap: [0.76, 0.72, 0.65, 1] as const,
+    colors: {
+      black: [0.09, 0.09, 0.1], liner: [0.2, 0.2, 0.21], recycling: [0.16, 0.36, 0.6], concrete: [0.72, 0.7, 0.66], wood: [0.52, 0.38, 0.24], hydrant: [0.74, 0.16, 0.13], steel: [0.6, 0.62, 0.64],
+      busStop: [0.13, 0.24, 0.5], paper: [0.95, 0.95, 0.93], pole: [0.36, 0.28, 0.21], insulator: [0.6, 0.58, 0.54], blueLight: [0.12, 0.36, 0.95],
+    } as Record<"black" | "liner" | "recycling" | "concrete" | "wood" | "hydrant" | "steel" | "busStop" | "paper" | "pole" | "insulator" | "blueLight", readonly [number, number, number]>,
   },
   // Extra landmark parts (src/world/buildingParts2.ts): P01 stair, P03 porch, P21 mansard, P22 bell tower, P23 Gothic tower.
   landmarkParts2: {
@@ -2105,7 +2129,7 @@ export const CONFIG = {
     "way/199423341", // old Owen service drive along 21st Ave, built over by the 21st Ave wing (lidar 2022, Earth 2025)
   ] as readonly string[],
   // Spiral stair part for photo-fit massing (src/world/spiralStair.ts).
-  spiralStair: { riser: 0.18, tread: 0.2, overlap: 1.15, parapet: 1.0, wall: 0.15, drumCap: 1.0, openTop: 3 },
+  spiralStair: { riser: 0.18, tread: 0.2, overlap: 1.15, parapet: 1.0, wall: 0.15, drumCap: 1.0, openTop: 3, lampEvery: 3, jointFraction: 0.07, jointShade: 0.72 },
   plantGate: { seconds: 0.75, closeDistance: 3, trackOffset: 0.11, overlap: 0.08 },
   entrances: {
     // opt-in Buttrick Hall door looks (FittedDoor.buttrick; web/east-entrance.jpg, web/south-courtyard.jpg, sv-west.png), meters
@@ -2336,7 +2360,7 @@ export const CONFIG = {
     charShadeSide: 0.16, // extra on the +x side, taken from the other, so the two sides differ
   },
   // Hand-made circle colliders (meters). Trunk radius is a fraction of crown radius, clamped.
-  colliders: { trunkFrac: 0.06, trunkMin: 0.15, trunkMax: 0.5, lampR: 0.15, benchR: 0.55, binR: 0.3, bollardR: 0.12, rackR: 0.45, personR: 0.3, personH: 1.8, benchH: 0.5 },
+  colliders: { trunkFrac: 0.06, trunkMin: 0.15, trunkMax: 0.5, lampR: 0.15, benchR: 0.55, binR: 0.6, bollardR: 0.12, rackR: 0.45, personR: 0.3, personH: 1.8, benchH: 0.5 },
   // Grass tufts around the camera (src/world/grass.ts): grid cell and spacing in meters, kept fraction, cells loaded each way, instance cap, blade size.
   grass: { cell: 12, spacing: 0.75, keep: 0.8, minGap: 0.6, seed: 9117, radiusCells: 4, max: 30000, pathMargin: 0.5, height: 0.095, width: 0.028, lean: 0.085, rootDepth: 0.012, cellsPerFrame: 2, frameBudgetMs: 4, fillRebuildMs: 150, dryAt: 0.56, dryTall: 0.12, bareGain: 3, tuftJitter: 0.035,
     // Tuft variants (blade count, spread radius, lean and height multipliers), each blade inside also has its own random angle, length, lean and width.
@@ -2373,7 +2397,7 @@ export const CONFIG = {
   // It packs up when the player is well out of reach of it, so the next one is on a lawn near them.
   // wet: rain, snowfall or lying snow (0..1) that is too much. drawM: people and nets show this close. leaveM: walking this far off the court is leaving the match.
   lawnGames: {
-    key: "KeyJ", joinKey: "KeyE", leaveKey: "KeyL", overKey: "Mouse2",
+    key: "Digit0", joinKey: "KeyE", leaveKey: "KeyL", overKey: "Mouse2",
     firstSec: [15, 45] as const, gapSec: [45, 120] as const, playSec: [300, 540] as const, retrySec: 20, hours: [8.5, 19] as const, spawnM: [35, 450] as const,
     wet: 0.15, drawM: 150, popSec: 0.5, leaveM: 9, soundM: 45, turn: 9, walk: 1.5, run: 5.2, looksSeed: 1873,
     clear: { court: 13, football: 11 }, // meters around each that picnics leave free
@@ -2699,7 +2723,7 @@ export const CONFIG = {
   kart: {
     radius: 0.65, colliderY: 0.35, clearance: 0.04, camDistance: 4.2, camHeight: 1.4, eye: 0.95, camRate: 7, camRestSec: 0.65,
     wallScrape: 0.25, wallBounce: 0.15, wallAlign: 0.25, wallMinSpeed: 0.3,
-    tagHeight: 1.6, sendHz: 20, delayMs: 130,
+    tagHeight: 1.6, sendHz: 30, delayMs: 90, netSec: 0.05, // netSec: a typical trip through the relay. Others are drawn this and the delay ahead of what we last heard, so a bump happens to both at once
     // Karts touch as two circles each, offset meters ahead of and behind the middle. We move share of the overlap ourselves and
     // trade speed like equal weights with bounce springiness, never more than maxKick m/s at once.
     contact: { offset: 0.42, radius: 0.55, share: 0.5, bounce: 0.2, maxKick: 4 },
@@ -2854,7 +2878,7 @@ export const CONFIG = {
     // On the right knee, left foot ahead: hips lowered by drop, then thigh and knee angles that put both feet on the ground.
     feedHand: { downSec: 0.6, drop: -0.42, legL: 1.36, kneeL: 2.06, legR: 0.52, kneeR: 2.3, lean: 0.5, arm: 0.88, elbow: 0.12, palm: 1.45, rest: { arm: 0, elbow: 1.6 }, nod: 0.25, sway: 0.02, swayRate: 1.7 },
   },
-  furniture: { reach: 1.15, aimWeight: 0.6, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
+  furniture: { reach: 1.15, aimWeight: 0.6, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.46, crowdBenchHeight: 0.46, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
   // Laptops on tables. share: of the seats at a table that have one. inset: from the edge of a round table to its middle. base and lid are
   // width, height or thickness, and depth in meters, leanDeg tips the lid back. The camera zooms in over zoomSec to fovDeg, until the screen
   // fills fillH of the window's height or fillW of its width (laptop.css has the same two shares), hiding the player past hideAt of the way.
@@ -3008,7 +3032,7 @@ export const CONFIG = {
     birds: 0.2, wind: 0.15,
     // How loud each recording plays. The files are leveled alike, so these set the balance. The gains elsewhere in this block belong to the versions made in code, heard when a recording does not load.
     recorded: {
-      punch: 1.5, slap: 1.4, volley: 1, boom: 1.4, rumble: 1.5, honk: 1.1, idle: 0.35, rev: 0.35, bike: 0.3, scooter: 0.22, onewheel: 0.25, tires: 0.25, crash: 1.4, scrape: 0.35,
+      punch: 1.5, slap: 1.4, volley: 1, boom: 1.4, rumble: 1.5, honk: 1.1, idle: 0.35, rev: 0.35, bike: 0.3, scooter: 0.22, onewheel: 0.25, tires: 0.25,
       bell: 0.8, bark: 0.35, singers: 0.35, blower: 0.55, music: 0.6, night: 0.27, owl: 0.23,
       bounce: 0.57, rim: 0.47, board: 0.48, net: 0.6, kick: 1.2, doink: 1.1, whoosh: 0.3, turf: 0.3, chains: 0.56, tin: 0.75,
     },
@@ -3031,17 +3055,17 @@ export const CONFIG = {
     air: { minSpeed: 8, fullSpeed: 34, gain: 0.6 }, // wind rush ramps in between these speeds while airborne or swinging
     thwip: { gain: 0.7 },
     honk: { sec: 0.4, hz: [392, 494] as const, gain: 0.35, range: 70 }, // two horn notes; heard up to range meters away
-    crash: { sec: 0.55, cutoff: 1400, gain: 1.6, thumpFrom: 140, thumpTo: 35, clangHz: 850, clangGain: 0.9, minDrop: 6, fullDrop: 18 }, // minDrop: m/s lost in one frame that counts as a crash; fullDrop is the loudest
+    // Any knock in a car or kart is one low thud. brush: a glancing one's share of the loudness. gapSec: touches closer than this are one knock, unless harder times as loud. minDrop: m/s lost in one frame that counts as a hard one; fullDrop is the loudest.
+    crash: { sec: 0.28, cutoff: 600, gain: 1.6, thumpFrom: 190, thumpTo: 60, brush: 0.6, gapSec: 0.3, harder: 1.5, minDrop: 6, fullDrop: 18 },
     tire: { minSkid: 0.25, fullSkid: 0.9, minSpeed: 2, fullSpeed: 12, gain: 0.22, baseHz: 680, spanHz: 380, q: 3.5, recordedHz: 1020 }, // recordedHz: the pitch of the recorded squeal
     engine: { gain: 0.09, baseHz: 28, spanHz: 75, cutoff: 320, idleHz: 26, revHz: 79.5, blendHz: [36, 62] as const }, // idleHz, revHz: pulses a second in the two recordings; one gives way to the other across blendHz
     ride: { pitch: [0.55, 1.45] as const, easeSec: 0.1 }, // bike, scooter and onewheel loops: playback rate at a crawl and at top speed
-    scrape: { sec: 0.16, gain: 0.55, hz: 1900, q: 2.5, cooldownSec: 0.14 },
   }, // per-layer gain, multiplied by the Volume setting
   ui: { speakerSightSec: 0.2, discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4,
     discoverBanner: { inSec: 0.8, holdSec: 2.6, outSec: 1.2 }, // a newly found place's name fades in at the top center, holds, then fades out
     sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
     minimapPx: 160, minimapRadiusM: 90, minimapMobileSec: 0.1, mapZoomMax: 14, mapLabelZoom: 3.6, mapNamesBarM: 50, // building names show once the scale bar reads this or less
-    sportColors: { fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73", volleyball: "#ffffff", frisbee: "#5b7aff", spikeball: "#ff4fd8" }, // sport rings on the maps; speed runs use race.color
+    sportColors: { fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73", volleyball: "#ffffff", frisbee: "#5b7aff", spikeball: "#ff4fd8", karts: "#f0303c" }, // sport rings on the maps; speed runs use race.color
     shuttleColor: "#ffd36b", // the shuttle stops on the maps: the gold of their signs
      mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, mobile redraw interval, full map resolution, how close counts as "at" a place
     // HUD minimap: size multiplier (the view grows with it, so meters per pixel do not change), corner radius as a share of the half size (1 is a circle, 0 a square), zoom limits and the factor per key press (1 shows the base radius)
@@ -3087,11 +3111,13 @@ export const CONFIG = {
       curveTolerance: 0.05, // max arc chord error (m)
       overlap: 0.02, // tuck wedge base inside the sidewalk (m) to prevent rounding slits
     },
-    grassEdge: { width: 0.01, wave: 0.18, frequency: 4 },
+    grassEdge: { width: 0.01, wave: 0.18, frequency: 4, colorStep: 0.5 },
     tierLift: 0.008, // vertical lift (m) per path tier so merged layers stack without z-fighting
     drapeMargin: 0.004, // paving triangles the ground would come within this (m) of poking through are cut to follow it (src/world/drape.ts)
     maxSegment: 2, // path segments are split to this length (m) so the ribbon follows the terrain grid
     curbWidth: 0.25,
+    streetWidth: 6, // a road this wide (m) keeps its asphalt where a building's fitted paving reaches over it
+    asphaltDrives: ["way/776395716", "way/750465747", "way/1329167389", "way/467275322", "way/1474078465", "way/199423147"] as readonly string[], // narrower drives that do too, read off the 2026 aerial: clinic loop, Wesley Place, Featheringill, Baker, Stevenson
     maxMitre: 3, // mitre length cap as a multiple of half width, then the join is bevelled
     colors: {
       concrete: [0.80, 0.75, 0.67], joint: [0.57, 0.53, 0.47],
@@ -3103,8 +3129,7 @@ export const CONFIG = {
     pathGrade: {
       row: { grid: 58.6, u: [-514, -213], w: [-63, 146], feather: 12, rawWeight: 0.55 },
       kinds: ["sidewalk", "road", "steps"], sampleStep: 1, shoulder: 4, edgeMargin: 0.6, smoothWindow: 12, straightLen: 60, maxDev: 1.5 },
-    // Sunken courts leveled to world height y, in a building grid frame, later entries win. Stevenson library courtyard
-    // is last and reaches one terrain cell past its glass so the bank hides under the plaza.
+    // Sunken courts leveled to world height y, in a building grid frame, later entries win.
     cuts: [
       // Benton Chapel: the lidar slope runs over the south steps. A level foot for the forecourt, both flights and the terrace.
       { grid: 5.4, u: [-213.4, -199], w: [207, 223], y: 0.49, ease: 1.6 },
@@ -3185,6 +3210,8 @@ export const CONFIG = {
       // Village pool terrace behind the clubhouse.
       { grid: 6.5, u: [-937, -916], w: [519, 532.5], y: 15.95, ease: 1.2 },
       { grid: 5.5, u: [-359, -339], w: [179, 199], y: 1.55 }, { grid: 5.5, u: [-388, -363], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-388, -372], w: [180.5, 189], y: 5.9 }, { grid: 5.5, u: [-364, -339.5], w: [153.5, 159], y: 5.9 }, { grid: 5.5, u: [-337.4, -320.2], w: [153.5, 180.5], y: 5.9 }, { grid: 5.5, u: [-320.2, -305], w: [171.3, 180.5], y: 5.9 }, { grid: 5.5, u: [-364, -336], w: [157, 181], y: 1.7 }, { grid: 5.5, u: [-302.8, -299.4], w: [170, 186.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [172, 180.5], y: 3.2 }, { grid: 5.5, u: [-299.6, -295.5], w: [180.5, 186], y: 3.1 }, { grid: 5.5, u: [-299.6, -295.5], w: [186, 192], y: 2.6 }, { grid: 5.5, u: [-299.6, -295.5], w: [192, 197], y: 2 },
+      // Extend only under the north reading bay, leaving the tree bed beside it at terrace grade.
+      { grid: 5.5, u: [-336, -333.8], w: [161, 179.4], y: 1.7 },
       // Rothschild public court. The baked slope spans both floors of the
       // covered walk. Set the lawn just below the paving and return to grade
       // under the passage floors. The main wing datum is -7.54 m.
@@ -3753,6 +3780,51 @@ export const CONFIG = {
       blue: [0.14, 0.42, 0.7] as const, green: [0.2, 0.48, 0.25] as const, yellow: [0.95, 0.76, 0.12] as const, tube: [0.95, 1, 1] as const, daylight: [0.78, 0.9, 1] as const,
     },
   },
+  // The club inside the Lucky Bastard Saloon (shared/luckyClubPlan.ts, src/world/luckyClub, src/systems/luckyShow.ts).
+  luckyClub: {
+    elevation: 970, spawnStep: 1.2, lightColor: [1, 0.8, 0.9] as const, sheet: 2048, rail: 1.06,
+    // x, b, height, range, strength, color. The first four hang in the hall and follow the show; the material lights ten at most.
+    lights: [
+      [8.6, 7.4, 6.6, 17, 1.0, [1, 0.35, 0.75]], [16.4, 7.4, 6.6, 17, 1.0, [1, 0.6, 0.3]], [8.6, 14.2, 6.6, 17, 1.0, [0.35, 0.6, 1]], [16.4, 14.2, 6.6, 17, 1.0, [1, 0.35, 0.75]],
+      [4.6, 1.9, 2.9, 12, 1.25, [1, 0.72, 0.5]], [14.6, 2.0, 2.9, 12, 1.15, [1, 0.6, 0.75]], [3.2, 24.4, 3.0, 11, 0.95, [1, 0.62, 0.34]], [4.8, 32.4, 3.1, 11, 0.95, [1, 0.45, 0.5]], [4.2, 25.6, 6.6, 12, 0.85, [1, 0.7, 0.42]], [4.2, 34.0, 6.6, 12, 0.85, [0.8, 0.45, 1]],
+    ] as readonly (readonly [number, number, number, number, number, readonly [number, number, number]])[],
+    ribbon: { size: [2048, 48] as const, scroll: 0.022, meters: 17 },
+    show: {
+      bpm: 124, song: 128, parts: [["groove", 48], ["break", 16], ["build", 16], ["drop", 48]] as const, colorBeats: 16, ringBeats: 16,
+      rings: [4.5, 3.6, 2.7, 1.85] as const, ringHigh: 9.6, ringLow: 4.7, ringDrop: 3.6, // meters: radii, and heights over the hall floor
+      floor: { px: 512, cells: 22, fps: 12 }, wall: { size: [768, 536] as const, fps: 20 }, tunnel: { size: [512, 128] as const, fps: 15 },
+      ball: { radius: 0.95, y: 7.0, turn: 0.22 }, // radians a second
+      beams: { count: 14, r: 5.3, y: 10.35, length: 13, foot: 0.62, alpha: 0.06 }, lasers: { count: 16, length: 17, width: 0.018, alpha: 0.5 },
+      ride: { win: 8, start: 0.35, tip: 2.6, shove: 5.2, steer: 6.4, drag: 1.1, reach: 2.9, seat: 0.5, tellEvery: 0.08, tilt: 0.5, bob: 0.2 }, // the bull: seconds to win, and pushes in leans a second squared
+      confetti: { count: 260, fall: 0.85, size: 0.075, spread: 6.6 }, // paper that comes down at the drop
+      fog: { jets: 8, puffs: 12, height: 5.2, size: 2.1, alpha: 0.42 }, spots: { count: 90, size: 0.16, turn: 0.1, alpha: 0.5 },
+      crowd: { count: 44, seed: 408, updateEvery: 2, near: 9 }, bull: { yaw: 0.9, pitch: 0.24, roll: 0.14, lift: 0.16 }, lightSwell: 0.22,
+      music: { gain: 0.34, lookahead: 0.25, muffledHz: 420, openHz: 15000 },
+    },
+    tones: {
+      black: [0.055, 0.045, 0.07] as const, wall: [0.2, 0.15, 0.24] as const, wallLight: [0.29, 0.21, 0.34] as const, floor: [0.17, 0.15, 0.2] as const, floorLight: [0.24, 0.21, 0.28] as const, carpet: [0.34, 0.1, 0.2] as const, ceiling: [0.09, 0.075, 0.11] as const,
+      brick: [0.42, 0.2, 0.16] as const, wood: [0.4, 0.24, 0.15] as const, woodDark: [0.24, 0.14, 0.1] as const, gold: [0.88, 0.66, 0.3] as const, steel: [0.55, 0.56, 0.62] as const, cream: [0.94, 0.88, 0.76] as const, red: [0.74, 0.12, 0.13] as const,
+      leather: [0.62, 0.08, 0.12] as const, plum: [0.36, 0.1, 0.34] as const, hay: [0.86, 0.68, 0.32] as const, tan: [0.72, 0.5, 0.3] as const, white: [0.95, 0.95, 0.96] as const, mirror: [0.62, 0.68, 0.78] as const,
+      hot: [1, 0.24, 0.62] as const, amber: [1, 0.64, 0.2] as const, cyan: [0.3, 0.88, 1] as const, violet: [0.62, 0.36, 1] as const, bulb: [1, 0.86, 0.6] as const,
+    },
+  },
+  // The inside of Honky Tonk Central (src/world/honkyTonkInterior.ts), planned in shared/honkyTonkPlan.ts.
+  honkyTonk: {
+    elevation: 980, atlasSize: 4096, proud: 0.02, /* pictures this far in front of their boards: closer than a centimeter flickers this far from the map origin */ spawnStep: 1.1, lightColor: [1, 0.86, 0.7] as const,
+    rail: 1.05, arch: 0.5, dado: 1.08, // guard rails, height of the curve over an arch, plank wainscot
+    repeat: { brick: 3.4, wood: 3.4, barn: 3.0, tin: 1.8, checker: 1.8, hex: 1.5, subway: 1.8 }, // meters one picture covers
+    // Tints of the printed floors. Each is its own color, which also tells the footsteps what they land on.
+    floors: { woodFloor: [0.98, 0.93, 0.9] as const, tileFloor: [0.96, 0.95, 0.94] as const, hexTile: [0.95, 0.94, 0.95] as const, barnBoardFloor: [0.86, 0.76, 0.7] as const },
+    ceilings: { 1: [0.13, 0.1, 0.09] as const, 2: [0.16, 0.13, 0.12] as const },
+    departures: { size: [1024, 512] as const, fps: 4, turn: 6, rows: 7 }, train: { size: [2048, 128] as const, scroll: -0.035, repeat: 9 }, kick: { size: [512, 512] as const, fps: 2 }, // seconds a line stays on the board; meters one train picture covers
+    tones: {
+      brick: [0.62, 0.29, 0.21] as const, oldBrick: [0.94, 0.88, 0.86] as const, rust: [0.7, 0.27, 0.16] as const, red: [0.74, 0.17, 0.13] as const, oak: [0.56, 0.35, 0.2] as const, walnut: [0.3, 0.18, 0.11] as const, pine: [0.74, 0.54, 0.33] as const, hay: [0.86, 0.7, 0.34] as const, straw: [0.76, 0.58, 0.26] as const,
+      cream: [0.96, 0.91, 0.8] as const, brass: [0.83, 0.62, 0.28] as const, copper: [0.74, 0.42, 0.26] as const, steel: [0.62, 0.65, 0.68] as const, railcar: [0.7, 0.74, 0.77] as const, teal: [0.13, 0.45, 0.5] as const, denim: [0.22, 0.34, 0.52] as const, plum: [0.42, 0.2, 0.46] as const, green: [0.2, 0.4, 0.26] as const,
+      ink: [0.07, 0.06, 0.06] as const, iron: [0.15, 0.14, 0.14] as const, dark: [0.17, 0.13, 0.11] as const, plaster: [0.86, 0.82, 0.72] as const, frost: [0.8, 0.86, 0.9] as const, chrome: [0.86, 0.88, 0.9] as const, leather: [0.42, 0.2, 0.12] as const, oxblood: [0.46, 0.1, 0.1] as const, canvas: [0.9, 0.85, 0.73] as const, felt: [0.12, 0.42, 0.3] as const, mat: [0.8, 0.25, 0.16] as const,
+      porcelain: [0.97, 0.96, 0.95] as const, paper: [0.93, 0.92, 0.88] as const, money: [0.45, 0.62, 0.42] as const, lemon: [0.98, 0.85, 0.25] as const, beer: [0.93, 0.62, 0.16] as const,
+      bulb: [1, 0.84, 0.52] as const, amber: [1, 0.55, 0.16] as const, hot: [1, 0.24, 0.18] as const, ice: [0.36, 0.8, 1] as const, violet: [0.68, 0.36, 1] as const, lamplit: [0.95, 0.92, 0.88] as const, // lights, and things drawn without light
+    },
+  },
   casaRosa: {
     elevation: 900, atlasSize: 4096, spawnStep: 1.1, lightColor: [1, 0.84, 0.74] as const,
     dado: 1.02, rail: 1.05, arch: 0.8, // tile wainscot, stair and balcony rails, height of the curve over an arch
@@ -3762,6 +3834,8 @@ export const CONFIG = {
     ceilings: { 1: [0.16, 0.09, 0.14] as const, 2: [0.86, 0.6, 0.68] as const },
     ticker: { size: [2048, 96] as const, scroll: 0.03 }, ball: { radius: 0.46, scroll: 0.035, size: [512, 256] as const }, danceFloor: { px: 256, cells: 8, fps: 2.5 },
     tones: {
+      violetBrick: [0.66, 0.46, 0.8] as const, // the street floor is washed in violet, as in the photo
+      whitewash: [0.8, 0.77, 0.75] as const, brickRed: [0.52, 0.26, 0.21] as const, weathered: [0.62, 0.6, 0.57] as const, aluminum: [0.62, 0.6, 0.55] as const,
       hot: [0.95, 0.2, 0.5] as const, rose: [0.93, 0.48, 0.62] as const, blush: [0.97, 0.76, 0.8] as const, plum: [0.2, 0.09, 0.17] as const, cream: [0.98, 0.93, 0.85] as const, gold: [0.86, 0.64, 0.3] as const, teal: [0.13, 0.56, 0.56] as const,
       navy: [0.06, 0.1, 0.26] as const, velvet: [0.2, 0.36, 0.8] as const, violet: [0.62, 0.3, 1] as const, ink: [0.07, 0.05, 0.08] as const, iron: [0.17, 0.13, 0.16] as const, trim: [0.96, 0.86, 0.84] as const, tileShade: [0.98, 0.98, 1] as const, oldBrick: [0.84, 0.76, 0.78] as const,
       tread: [0.5, 0.29, 0.21] as const, treadLight: [0.55, 0.33, 0.24] as const, wood: [0.55, 0.34, 0.22] as const, marble: [0.95, 0.9, 0.9] as const, frost: [0.8, 0.86, 0.9] as const, crystal: [0.97, 0.9, 0.97] as const, mirror: [0.72, 0.8, 0.86] as const, steel: [0.6, 0.62, 0.65] as const, porcelain: [0.97, 0.96, 0.95] as const,

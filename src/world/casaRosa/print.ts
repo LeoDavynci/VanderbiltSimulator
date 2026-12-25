@@ -45,6 +45,12 @@ function neon(g: Ctx, words: string, x: number, y: number, size: number, max: nu
   g.shadowBlur = 0; g.strokeStyle = "#fff4fa"; g.lineWidth = size * 0.026; g.strokeText(words, x, y, max);
   g.restore();
 }
+/** Marquee letters: a pink face, a bright edge, and a bulb every few centimeters along it. */
+function bulbs(g: Ctx, words: string, x: number, y: number, size: number, max: number): void {
+  g.save(); g.font = `900 ${size}px 'Arial Black', 'Liberation Sans', ${SANS}`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineCap = "round";
+  g.shadowColor = "#ff4fb4"; g.shadowBlur = size * 0.3; g.fillStyle = "#d6308f"; g.fillText(words, x, y, max); g.shadowBlur = 0; g.strokeStyle = "#ff9ad6"; g.lineWidth = size * 0.05; g.strokeText(words, x, y, max);
+  g.strokeStyle = "#fff2fb"; g.lineWidth = size * 0.055; g.setLineDash([0.1, size * 0.13]); g.strokeText(words, x, y, max); g.restore();
+}
 /** A line of tube. */
 function tube(g: Ctx, path: () => void, color: string, width: number): void {
   g.save(); g.lineCap = g.lineJoin = "round"; g.shadowColor = color; g.shadowBlur = width * 3.4; g.strokeStyle = color; g.lineWidth = width;
@@ -195,9 +201,11 @@ const PAINT: Partial<Record<ArtName, Painter>> = {
     rows.forEach(([a, b], i) => { const y = 168 + i * 54; g.font = `600 37px ${SANS}`; g.textBaseline = "middle"; g.fillStyle = CREAM; g.textAlign = "left"; g.fillText(a, 56, y, 460); g.fillStyle = GOLD; g.textAlign = "right"; g.fillText(b, w - 56, y); });
     text(g, "* salsa is $14. Guac costs extra. So does everything.", w / 2, 890, 25, w - 80, "#e6b6c9", SANS, "500"); text(g, "A party of 8 or more is a problem. A sash counts as a guest.", w / 2, 926, 25, w - 80, "#e6b6c9", SANS, "500"); text(g, "The kitchen closes when the kitchen feels like it.", w / 2, 962, 25, w - 80, "#e6b6c9", SANS, "500");
   },
-  honky(g, w, h) { board(g, w, h, "#1b2f9e", "#e9e2d2", 26); g.fillStyle = "#12206f"; for (let i = 0; i < 26; i++) g.fillRect(30 + i * 34, 30, 12, h - 60); text(g, "HONKY", w / 2, h * 0.34, 190, w - 130, "#ff5a8d"); text(g, "TONK", w / 2, h * 0.7, 190, w - 130, "#ff5a8d"); },
+  honky(g, w, h) { board(g, w, h, "#1b2f9e", "#e9e2d2", 26); g.fillStyle = "#12206f"; for (let i = 0; i < 26; i++) g.fillRect(30 + i * 34, 30, 12, h - 60); g.strokeStyle = "#ff5a8d"; g.lineWidth = 9; for (const k of [0.12, 0.88]) for (const q of [0.12, 0.88]) for (const e of [-1, 1]) { g.beginPath(); g.moveTo(w * k - 34, h * q - 24 * e); g.lineTo(w * k + 34, h * q + 24 * e); g.stroke(); } text(g, "HONKY", w / 2, h * 0.34, 190, w - 130, "#ff5a8d"); text(g, "TONK", w / 2, h * 0.7, 190, w - 130, "#ff5a8d"); },
   rosa(g, w, h) { board(g, w, h, "#1c0a1a", "#5d2146", 12); neon(g, "Casa Rosa", w * 0.5, h * 0.47, 250, w * 0.8, HOT); tube(g, () => { g.moveTo(w * 0.16, h * 0.86); g.quadraticCurveTo(w * 0.5, h * 0.76, w * 0.84, h * 0.86); }, TEAL, 11); for (const x of [0.07, 0.93]) tube(g, () => { g.arc(w * x, h * 0.48, 36, 0, 7); g.moveTo(w * x + 18, h * 0.48); g.arc(w * x, h * 0.48, 18, 0, 5); g.moveTo(w * x, h * 0.57); g.lineTo(w * x, h * 0.8); }, "#ffcf4a", 9); },
-  live(g, w, h) { board(g, w, h, "#180918", "#4a1c3c", 10); neon(g, "En Vivo", w / 2, h * 0.33, 170, w * 0.84, "#ff3f9d"); neon(g, "LIVE!", w / 2, h * 0.73, 150, w * 0.7, "#ff7a3a", SLAB); },
+  live(g, w, h) { // two rows of fat letters set with bulbs and one word in tube, on the black of the curtain
+    g.fillStyle = "#0d060f"; g.fillRect(0, 0, w, h); bulbs(g, "MIRANDA'S", w / 2, h * 0.2, 128, w * 0.9); bulbs(g, "CASA ROSA", w / 2, h * 0.5, 128, w * 0.9); g.save(); g.translate(w * 0.54, h * 0.82); g.rotate(-0.07); neon(g, "Live!", 0, 0, 150, w * 0.6, "#ff5a6e"); g.restore();
+  },
   margarita(g, w, h) { board(g, w, h, "#180918", "#4a1c3c", 10); neon(g, "stop and smell", w * 0.42, h * 0.32, 120, w * 0.7, "#ffd24d"); neon(g, "the margaritas", w * 0.42, h * 0.68, 120, w * 0.7, "#ff4fa3"); tube(g, () => { g.moveTo(w * 0.83, h * 0.24); g.lineTo(w * 0.96, h * 0.24); g.quadraticCurveTo(w * 0.95, h * 0.46, w * 0.895, h * 0.52); g.quadraticCurveTo(w * 0.84, h * 0.46, w * 0.83, h * 0.24); g.moveTo(w * 0.895, h * 0.52); g.lineTo(w * 0.895, h * 0.8); g.moveTo(w * 0.86, h * 0.8); g.lineTo(w * 0.93, h * 0.8); }, "#3fe0c0", 10); },
   tequila(g, w, h) { board(g, w, h, "#180918", "#4a1c3c", 10); neon(g, "TACOS", w / 2, h * 0.22, 118, w * 0.8, "#ffb13d", SLAB); neon(g, "TEQUILA", w / 2, h * 0.5, 118, w * 0.8, "#ff4fa3", SLAB); neon(g, "TROUBLE", w / 2, h * 0.78, 118, w * 0.8, "#3fd6e0", SLAB); },
   nest(g, w, h) { board(g, w, h, "#081634", "#c79a4a", 10); neon(g, "The Nest", w / 2, h * 0.42, 190, w * 0.84, "#58b6ff"); text(g, "please do not text your ex from the birdcage", w / 2, h * 0.82, 30, w * 0.84, "#cfe4ff", SANS, "600"); },

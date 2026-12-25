@@ -3,6 +3,7 @@
 // STAGES=outside,doors,... runs a part of it. WALK_TRACE=1 prints every sample. Screenshots go to tests/e2e/out/stv-walk-*.png.
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
+import { STV_SPIRAL } from "../../shared/fitStevenson";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { toUw, type PlanPoint, type Uw } from "../../shared/interiorPlan";
 import { FEATHERINGILL_INTERIOR } from "../../shared/interiors/featheringill";
@@ -149,6 +150,23 @@ try {
   });
   await page.waitForTimeout(2500);
   say(`complex datum ${datum.toFixed(3)}`);
+
+  await run("spiral", async () => {
+    const { u, w, from, sweep, top, foot, inner, outer } = STV_SPIRAL;
+    const radius = (inner + outer) / 2, n = Math.ceil(Math.abs(sweep) / 12);
+    const arc = Array.from({ length: n + 1 }, (_, i): Uw => {
+      const a = (from + sweep * i / n) * Math.PI / 180;
+      return [u + radius * Math.cos(a), w + radius * Math.sin(a)];
+    });
+    const route: Uw[] = [[u, 161], [-351.25, 166], ...arc, [-351.1, 171.15], [-351.1, 173], [-351.1, 184]];
+    await place(route[0]!, datum + top + 0.1, route[1]!);
+    const down = await follow("library bridge to the underpass", route.slice(1), datum, 75);
+    assert.ok(down.arrived && Math.abs(down.end.y - foot) < 0.3, "walks out beneath Molecular Biology");
+    assert.ok(down.path.slice(1).every((p, i) => down.path[i]!.y - p.y < CONFIG.student.stepHeight), "no drops between treads");
+    await look("spiral", [u, w]);
+    const up = await follow("underpass to the library bridge", route.slice(0, -1).reverse(), datum, 75);
+    assert.ok(up.arrived && Math.abs(up.end.y - top) < 0.1, "reaches the bridge from the lower lawn");
+  });
 
   await run("outside", async () => {
     await place([-349, 112.4], datum + 2, [-356, 114.5]);
