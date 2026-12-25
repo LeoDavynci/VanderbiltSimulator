@@ -1,3 +1,5 @@
+import { renderStreet, streetMix } from "../../src/systems/broadwayStreetMusic";
+import { street } from "../../shared/broadway/frame";
 import { expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { background } from "../../src/systems/ambientAudioMath";
@@ -21,4 +23,26 @@ it("renders 32 bars of finite, audible audio with headroom", () => {
   }
   expect(peak).toBeLessThan(1);
   expect(Math.sqrt(energy/track.length)).toBeGreaterThan(0.03);
+});
+
+it("opens up the club sound at Aldean's door and fades away from the block", () => {
+  const mix = (w: number) => {
+    const [x,z] = street(83.55,w);
+    return streetMix({ x,z });
+  };
+  const entrance = mix(15.5), road = mix(0), away = mix(160);
+  expect(entrance.gain).toBeGreaterThan(road.gain);
+  expect(entrance.hz).toBeGreaterThan(road.hz);
+  expect(away.gain).toBeLessThan(road.gain/5);
+});
+
+it("renders a clean club loop with a downbeat on every beat", () => {
+  const track = renderStreet(), { sampleRate, clubBpm } = CONFIG.audio.broadway;
+  const beat = Math.round(sampleRate*60/clubBpm);
+  expect(track.length).toBe(64*beat);
+  for (let i = 0; i < track.length; i += beat) {
+    const peak = track.subarray(i,i+beat).reduce((p,v) => Math.max(p,Math.abs(v)),0);
+    expect(peak).toBeGreaterThan(0.25);
+    expect(peak).toBeLessThan(1);
+  }
 });
