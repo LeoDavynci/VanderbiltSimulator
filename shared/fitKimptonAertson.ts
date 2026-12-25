@@ -82,7 +82,17 @@ const pavements: Pavement[] = [
   { points: [[315.5, 154.0], [320.2, 154.0], [320.2, 208.0], [315.5, 208.0]], tone: "paving" },
 ];
 
+// The hotel door under its canopy on Broadway (Google Maps pin, December 2026).
+const onBroadway = { axis: "w", flip: true } as const;
+
 export const KIMPTON_AERTSON: Massing = {
+  doors: [
+    { name: "Kimpton Aertson Hotel", u: 340, w: 153.66, y: 0.36, width: 2.2, height: 2.7, ...onBroadway, glazed: true },
+  ],
+  signs: [
+    { u: 340.5, w: 149.7, y0: 4.42, width: 9, height: 0.66, ...onBroadway, text: "KIMPTON AERTSON HOTEL", bg: "#22252a", fg: "#f2ead8" },
+    { u: 346, w: 153.6, y0: 2.1, width: 1.7, height: 0.8, ...onBroadway, text: "WOODHOUSE", subtitle: "Spa, inside the hotel", bg: "#2d2a28", fg: "#e9dcc3" },
+  ],
   grid: 55.1,
   baseH: 0,
   bayWidth: 4.0,

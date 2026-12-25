@@ -2,6 +2,7 @@ import { downtown } from "../../shared/broadway/frame";
 import { STOPS } from "../../shared/broadway/street";
 import { CHUNK_SIZE } from "../../shared/world";
 import { parkPlaces } from "../../shared/centennialPark";
+import { cornerPlaces } from "../../shared/midtownCorner";
 import { REC_FIELD_LABELS } from "../../shared/fitRecFields";
 import { gridPoint } from "../../shared/grid";
 import { TRACK_WIDTH, trackOutline } from "../../shared/track";
@@ -98,7 +99,7 @@ export class MapData {
       if (b.name) this.names.push({ name: b.name, ...centroid(b.footprint) });
     }
     for (const s of STOPS) if (downtown(s.at.x) === downtown(bounds.minX + 1)) this.names.push({ name: s.name, x: s.at.x, z: s.at.z });
-    for (const p of parkPlaces()) this.names.push({ name: p.name, ...centroid(p.footprint) });
+    for (const p of [...parkPlaces(), ...cornerPlaces()]) this.names.push({ name: p.name, ...centroid(p.footprint) });
     for (const b of buildings) this.snaps.push({ id: b.id, name: b.name ?? null, ...centroid(b.footprint), landmark: !!b.name && WELL_KNOWN.has(b.name), footprint: b.footprint });
   }
 

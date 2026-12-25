@@ -336,6 +336,12 @@ export const CONFIG = {
       aertson_cream: { base: [0.87, 0.82, 0.72], line: [0.77, 0.72, 0.63] },
       aertson_plain: { base: [0.87, 0.82, 0.72], line: [0.77, 0.72, 0.63] },
       aertson_slate: { base: [0.30, 0.33, 0.37], line: [0.22, 0.24, 0.28] },
+      // opt-in Twenty & Grand Apartments (tan end blocks, dark brown middle, white entrance tower) and the blue corner storefront
+      grand_tan: { base: [0.62, 0.54, 0.45], line: [0.52, 0.45, 0.37] },
+      grand_brown: { base: [0.36, 0.28, 0.25], line: [0.28, 0.215, 0.19] },
+      grand_white: { base: [0.87, 0.86, 0.84], line: [0.74, 0.73, 0.71] },
+      grand_plain: { base: [0.62, 0.54, 0.45], line: [0.52, 0.45, 0.37] },
+      corner_blue: { base: [0.2, 0.54, 0.72], line: [0.16, 0.45, 0.61] },
       // opt-in Kimpton Aertson Hotel (warm greige precast panel grid, crisp white piers, dark-mullioned vertical glass)
       kimpton_greige: { base: [0.70, 0.65, 0.59], line: [0.58, 0.54, 0.49] },
       kimpton_glass: { base: [0.22, 0.29, 0.36], line: [0.14, 0.18, 0.22] },
@@ -480,6 +486,7 @@ export const CONFIG = {
       medTeal: [0.4, 0.58, 0.62, 1] as const, medPlant: [0.4, 0.38, 0.36, 1] as const, medSilver: [0.7, 0.74, 0.78, 1] as const, medCream: [0.84, 0.79, 0.7, 1] as const, medTan: [0.66, 0.6, 0.53, 1] as const,
       zerfossPrecast: [0.82, 0.68, 0.51, 1] as const, zerfossPrecastDeep: [0.54, 0.45, 0.34, 1] as const, zerfossBronze: [0.19, 0.14, 0.1, 1] as const, zerfossGlass: [0.36, 0.28, 0.22, 1] as const, zerfossGlassSky: [0.45, 0.47, 0.53, 1] as const, zerfossSail: [0.93, 0.91, 0.86, 1] as const, zerfossRust: [0.4, 0.19, 0.15, 1] as const, zerfossStone: [0.44, 0.4, 0.33, 1] as const, zerfossUnit: [0.56, 0.57, 0.58, 1] as const, /* zerfoss*: opt-in Zerfoss Health Center */ mcnCream: [0.98, 0.93, 0.81, 1] as const, mcnMint: [0.72, 0.9, 0.79, 1] as const, /* opt-in Stevenson Center (shared/fitStevenson.ts): tan ashlar, pale precast, exposed aggregate, dark glazing, lowered blinds, grey green arcade panels */ stvAshlar: [0.80, 0.71, 0.55, 1] as const, stvPrecast: [0.83, 0.77, 0.66, 1] as const, stvAggregate: [0.74, 0.65, 0.52, 1] as const, stvGlass: [0.2, 0.25, 0.28, 1] as const, stvBlind: [0.84, 0.85, 0.83, 1] as const, stvSage: [0.45, 0.57, 0.53, 1] as const, /* opt-in Medical Center North Round Wing */ ribConcrete: [0.46, 0.31, 0.24, 1] as const, mulch: [0.42, 0.30, 0.21, 1] as const, terracotta: [0.58, 0.30, 0.23, 1] as const, bronze: [0.45, 0.39, 0.35, 1] as const, deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, slateBlue: [0.31, 0.34, 0.41, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, umbrellaGreen: [0.14, 0.38, 0.24, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, limestone: [0.85, 0.82, 0.75, 1] as const, copperGreen: [0.435, 0.64, 0.56, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, sacBrick: [0.75, 0.41, 0.28, 1] as const /* opt-in: Studio Art Center brick, matches brick_sac */, brickDeep: [0.42, 0.2, 0.15, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, ivy: [0.24, 0.3, 0.21, 1] as const, groundcover: [0.58, 0.62, 0.2, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const, garlandPanel: [0.71, 0.33, 0.24, 1] as const, garlandGlass: [0.37, 0.56, 0.61, 1] as const, olinConcrete: [0.69, 0.67, 0.63, 1] as const, olinShade: [0.5, 0.48, 0.45, 1] as const, olinGlass: [0.2, 0.23, 0.26, 1] as const,
       // opt-in 21st Ave strip tones: painted green and blue stucco, its blue awning, a lighter brick and a weathered deck
+      grandTan: [0.62, 0.54, 0.45, 1] as const, grandBrown: [0.36, 0.28, 0.25, 1] as const, cornerBlue: [0.2, 0.54, 0.72, 1] as const, signGreen: [0.05, 0.38, 0.25, 1] as const, // 21st and Grand
       stripGreen: [0.30, 0.62, 0.25, 1] as const, stripBlue: [0.60, 0.75, 0.90, 1] as const, stripAwning: [0.20, 0.35, 0.70, 1] as const, stripBrick: [0.62, 0.40, 0.30, 1] as const, stripDeck: [0.55, 0.42, 0.28, 1] as const, stripRoof: [0.2, 0.21, 0.22, 1] as const, pergolaYellow: [0.9, 0.78, 0.26, 1] as const, stuccoSalmon: [0.9, 0.74, 0.66, 1] as const, signBlue: [0.18, 0.42, 0.74, 1] as const, woodOrange: [0.64, 0.4, 0.21, 1] as const,
       // opt-in Garland Hall 2025 addition (round 4, read by eye from web IMG_0901 and img0897): coral fiber-cement cladding and
       // its joint shadow, reflective blue-teal curtain wall (mid, sky-lit upper rows, dark ground floor), dark bronze frames,
@@ -941,6 +948,26 @@ export const CONFIG = {
     pavedSlope: 0.95, waterLine: -46.8, bedColor: [0.13, 0.27, 0.36], street: { lampLight: 4.3, lampFar: [70, 260] as const, bollardFar: [45, 170] as const, bannerEvery: 1, shuttleReach: 3.2 },
     crowd: [[0, 0.8], [2, 0.6], [3.5, 0.06], [8, 0.08], [11, 0.4], [14, 0.45], [17, 0.6], [20, 0.85], [24, 0.8]] as readonly (readonly [number, number])[], // hour, share of the crowd pool out on Lower Broadway
     signs: { atlas: 2048, stopAtlas: 256, stripReach: 420, pxPerM: 80, largest: 640, glassPx: 300, thick: 0.2, proud: 0.05, glow: 1.35, pad: 6 } /* proud: this far from the map origin, faces closer than a few cm flicker */,
+  },
+  // 21st and Grand (src/world/midtownBuildings.ts, src/world/parkedCars.ts). Heights are meters above the part's building base, positions are
+  // [u, w] or z = u, x = w in the building's grid unless noted. Read by eye from the photos in docs/twenty-grand.md.
+  midtown: {
+    corner: { cornice: 3.75, band: 4.12, top: 5.9, rise: 1.35 },
+    poles: [[-53.4, 327.6], [-88, 327.8], [-121, 327.9], [-153, 328]] as ReadonlyArray<readonly [number, number]>, poleHeight: 10.6,
+    shelter: { z: -61, x: 329.5, long: 3.2, deep: 1.3 }, billboard: { z: -79.7, x: 338.4, low: 8.6, wide: 13.6, high: 4.1 }, poleSign: { z: -93.4, x: 332.2 },
+    bunting: { from: -66.2, to: -50.4, x: 359.75, y: 7.75 },
+    grand: { floor: 2.42, gate: { u: -6.8, w: 415, half: 3.5, width: 2.7, height: 4.3 }, sails: [{ u: -35.4, w: 381.6, width: 2.6, height: 3 }, { u: -35.3, w: 390.4, width: 3, height: 6.6 }, { u: -35.2, w: 400.2, width: 2.6, height: 2.6 }] },
+    chapel: { floor: 4.55, radius: 2.5, columns: [0.05, 0.19, 0.34, 0.66, 0.81, 0.95], height: 3.1, fountain: { x: -48.5, z: 13.3 } },
+    helens: { half: 5.2, low: 4.3, crown: 6.2, door: -1.9, sign: { x: 1.2, y: 5.17, w: 0.86, h: 0.42 } },
+    parked: { share: 0.52, drawDistance: 170, detail: 38, colliderR: 0.86, colliderAt: 1.25, height: 1.5,
+      variants: [["sedan", [0.78, 0.79, 0.8]], ["suv", [0.12, 0.13, 0.15]], ["hatch", [0.62, 0.12, 0.13]], ["sedan", [0.16, 0.24, 0.38]], ["suv", [0.9, 0.9, 0.88]], ["pickup", [0.36, 0.38, 0.4]]] as const },
+    colors: {
+      paint: [0.2, 0.54, 0.72], paintDeep: [0.15, 0.42, 0.58], darkGlass: [0.09, 0.12, 0.15], muralYellow: [0.93, 0.75, 0.3], cream: [0.97, 0.9, 0.74], sunOrange: [0.94, 0.62, 0.32],
+      mosaic: [[0.8, 0.24, 0.2], [0.95, 0.72, 0.24], [0.25, 0.42, 0.7], [0.92, 0.5, 0.2], [0.62, 0.32, 0.5], [0.95, 0.86, 0.6], [0.4, 0.62, 0.74], [0.72, 0.16, 0.28]] as ReadonlyArray<readonly [number, number, number]>,
+      pole: [0.42, 0.33, 0.25], insulator: [0.72, 0.74, 0.76], wire: [0.1, 0.1, 0.11], steel: [0.5, 0.52, 0.54], steelDark: [0.13, 0.13, 0.14], rust: [0.4, 0.21, 0.15], white: [0.94, 0.93, 0.9],
+      shelterGlass: [0.68, 0.76, 0.8], busBlue: [0.14, 0.24, 0.52], coffeeGreen: [0.03, 0.38, 0.25], flags: [[0.9, 0.3, 0.45], [0.95, 0.75, 0.2], [0.3, 0.7, 0.55], [0.5, 0.35, 0.75], [0.95, 0.5, 0.2]] as ReadonlyArray<readonly [number, number, number]>,
+      shingle: [0.47, 0.38, 0.29], shingleLine: [0.34, 0.27, 0.2], precast: [0.86, 0.84, 0.81], limestone: [0.86, 0.82, 0.73], brickPale: [0.7, 0.42, 0.33], pool: [0.35, 0.66, 0.74], stucco: [0.82, 0.68, 0.5], neonRed: [1, 0.2, 0.16],
+    } as const,
   },
   centennialPark: {
     drawDistance: 260, fineDistance: 150, plateDistance: 45, specular: [0.16, 0.17, 0.15] as const, power: 24,
@@ -1744,6 +1771,7 @@ export const CONFIG = {
       wesleyDeck: { w: 3.15, h: 2.35, sill: 1.2 }, wesleyShop: { w: 2.85, h: 3.0, sill: 0.1 }, wesleyApt: { w: 1.9, h: 2.1, sill: 0.8 },
       // opt-in Aertson Midtown, Kimpton Aertson Hotel, 2525 West End
       aertsonShop: { w: 3.1, h: 3.2, sill: 0.15 }, aertsonWin: { w: 2.25, h: 2.35, sill: 0.7 }, aertsonMansard: { w: 1.9, h: 1.95, sill: 0.85 },
+      grandWin: { w: 1.75, h: 1.75, sill: 1.15 },
       kimptonWin: { w: 1.85, h: 1.95, sill: 0.95 }, kimptonGlass: { w: 3.6, h: 4.0, sill: 0 },
       we2525Win: { w: 3.15, h: 2.75, sill: 0.65 }, we2525Shop: { w: 3.0, h: 3.1, sill: 0.15 },
       // opt-in Homewood Suites, The Adelicia, Centennial Sportsplex

@@ -5,6 +5,7 @@ import { chunkName, chunkOf, toLocal } from "../../shared/coords";
 import { CONFIG } from "../../src/core/config";
 import { fitGreekRow } from "./greekRowPaths";
 import { PARK_PATHS, RETIRED_PATHS } from "../../shared/centennialPark";
+import { CORNER_PATHS, CORNER_RETIRED_PATHS } from "../../shared/midtownCorner";
 import { correctPath } from "./pathCorrections";
 
 export type PathKind = "road" | "sidewalk" | "steps" | "lawn" | "plaza" | "water";
@@ -76,7 +77,7 @@ export function osmToPaths(els: OsmWay[]): PathOut[] {
       continue;
     }
     if (e.type !== "way" || !e.geometry || e.geometry.length < 2) continue;
-    if (CONFIG.replacedPaths.includes(`way/${e.id}`) || RETIRED_PATHS.has(`way/${e.id}`)) continue; // replaced by fitted paving
+    if (CONFIG.replacedPaths.includes(`way/${e.id}`) || RETIRED_PATHS.has(`way/${e.id}`) || CORNER_RETIRED_PATHS.has(`way/${e.id}`)) continue; // replaced by fitted paving
     const g = e.geometry;
     const closed = g.length >= 4 && g[0]!.lat === g[g.length - 1]!.lat && g[0]!.lon === g[g.length - 1]!.lon;
     const c = classify(e.tags, closed);
@@ -104,7 +105,7 @@ if (process.argv[1]?.endsWith("paths.ts")) {
   if (!existsSync("data/roads/osm.json")) throw new Error("No road data yet, run npm run data:roads"); // without it the map would lose streets
   const roads = JSON.parse(readFileSync("data/roads/osm.json", "utf8")).elements as OsmWay[], mapped = osmToPaths(els);
   const streets = missingStreets(roads, new Set(mapped.map((p) => p.id)), (x, z) => existsSync(`public/world/${chunkName(chunkOf({ x, z }))}.terrain.bin`));
-  const paths = [...mapped, ...streets, ...PARK_PATHS.map((p) => ({ ...p, points: p.points.map(([x, z]): [number, number] => [+x.toFixed(2), +z.toFixed(2)]) }))];
+  const paths = [...mapped, ...streets, ...[...PARK_PATHS, ...CORNER_PATHS].map((p) => ({ ...p, points: p.points.map(([x, z]): [number, number] => [+x.toFixed(2), +z.toFixed(2)]) }))];
   mkdirSync("public/world", { recursive: true });
   writeFileSync("public/world/paths.json", JSON.stringify(paths));
   const counts: Record<string, number> = {};
