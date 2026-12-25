@@ -2645,7 +2645,7 @@ export const CONFIG = {
   kart: {
     radius: 0.65, colliderY: 0.35, clearance: 0.04, camDistance: 4.2, camHeight: 1.4, eye: 0.95, camRate: 7, camRestSec: 0.65,
     wallScrape: 0.25, wallBounce: 0.15, wallAlign: 0.25, wallMinSpeed: 0.3,
-    tagHeight: 1.6, sendHz: 20, delayMs: 130,
+    tagHeight: 1.6, sendHz: 30, delayMs: 90, netSec: 0.05, // netSec: a typical trip through the relay. Others are drawn this and the delay ahead of what we last heard, so a bump happens to both at once
     // Karts touch as two circles each, offset meters ahead of and behind the middle. We move share of the overlap ourselves and
     // trade speed like equal weights with bounce springiness, never more than maxKick m/s at once.
     contact: { offset: 0.42, radius: 0.55, share: 0.5, bounce: 0.2, maxKick: 4 },
@@ -2947,7 +2947,7 @@ export const CONFIG = {
     birds: 0.2, wind: 0.15,
     // How loud each recording plays. The files are leveled alike, so these set the balance. The gains elsewhere in this block belong to the versions made in code, heard when a recording does not load.
     recorded: {
-      punch: 1.5, slap: 1.4, volley: 1, boom: 1.4, rumble: 1.5, honk: 1.1, idle: 0.35, rev: 0.35, bike: 0.3, scooter: 0.22, onewheel: 0.25, tires: 0.25, crash: 1.4, scrape: 0.35,
+      punch: 1.5, slap: 1.4, volley: 1, boom: 1.4, rumble: 1.5, honk: 1.1, idle: 0.35, rev: 0.35, bike: 0.3, scooter: 0.22, onewheel: 0.25, tires: 0.25,
       bell: 0.8, bark: 0.35, singers: 0.35, blower: 0.55, music: 0.6, night: 0.27, owl: 0.23,
       bounce: 0.57, rim: 0.47, board: 0.48, net: 0.6, kick: 1.2, doink: 1.1, whoosh: 0.3, turf: 0.3, chains: 0.56, tin: 0.75,
     },
@@ -2970,17 +2970,17 @@ export const CONFIG = {
     air: { minSpeed: 8, fullSpeed: 34, gain: 0.6 }, // wind rush ramps in between these speeds while airborne or swinging
     thwip: { gain: 0.7 },
     honk: { sec: 0.4, hz: [392, 494] as const, gain: 0.35, range: 70 }, // two horn notes; heard up to range meters away
-    crash: { sec: 0.55, cutoff: 1400, gain: 1.6, thumpFrom: 140, thumpTo: 35, clangHz: 850, clangGain: 0.9, minDrop: 6, fullDrop: 18 }, // minDrop: m/s lost in one frame that counts as a crash; fullDrop is the loudest
+    // Any knock in a car or kart is one low thud. brush: a glancing one's share of the loudness. gapSec: touches closer than this are one knock, unless harder times as loud. minDrop: m/s lost in one frame that counts as a hard one; fullDrop is the loudest.
+    crash: { sec: 0.28, cutoff: 600, gain: 1.6, thumpFrom: 190, thumpTo: 60, brush: 0.6, gapSec: 0.3, harder: 1.5, minDrop: 6, fullDrop: 18 },
     tire: { minSkid: 0.25, fullSkid: 0.9, minSpeed: 2, fullSpeed: 12, gain: 0.22, baseHz: 680, spanHz: 380, q: 3.5, recordedHz: 1020 }, // recordedHz: the pitch of the recorded squeal
     engine: { gain: 0.09, baseHz: 28, spanHz: 75, cutoff: 320, idleHz: 26, revHz: 79.5, blendHz: [36, 62] as const }, // idleHz, revHz: pulses a second in the two recordings; one gives way to the other across blendHz
     ride: { pitch: [0.55, 1.45] as const, easeSec: 0.1 }, // bike, scooter and onewheel loops: playback rate at a crawl and at top speed
-    scrape: { sec: 0.16, gain: 0.55, hz: 1900, q: 2.5, cooldownSec: 0.14 },
   }, // per-layer gain, multiplied by the Volume setting
   ui: { speakerSightSec: 0.2, discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4,
     discoverBanner: { inSec: 0.8, holdSec: 2.6, outSec: 1.2 }, // a newly found place's name fades in at the top center, holds, then fades out
     sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
     minimapPx: 160, minimapRadiusM: 90, minimapMobileSec: 0.1, mapZoomMax: 14, mapLabelZoom: 3.6, mapNamesBarM: 50, // building names show once the scale bar reads this or less
-    sportColors: { fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73", volleyball: "#ffffff", frisbee: "#5b7aff", spikeball: "#ff4fd8" }, // sport rings on the maps; speed runs use race.color
+    sportColors: { fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73", volleyball: "#ffffff", frisbee: "#5b7aff", spikeball: "#ff4fd8", karts: "#f0303c" }, // sport rings on the maps; speed runs use race.color
      mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, mobile redraw interval, full map resolution, how close counts as "at" a place
     // HUD minimap: size multiplier (the view grows with it, so meters per pixel do not change), corner radius as a share of the half size (1 is a circle, 0 a square), zoom limits and the factor per key press (1 shows the base radius)
     minimapScale: 1.3, minimapCorner: 0.2, minimapZoom: { min: 0.5, max: 3, step: 1.25 },

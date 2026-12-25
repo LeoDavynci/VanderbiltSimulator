@@ -7,8 +7,9 @@ import type { Input } from "../core/input";
 import { blueFlag, formatLap, gapSec, lapStep, liveOrder, raceDist, startTrack, type LapTrack } from "../modes/kartRules";
 import { KART_LIGHTS, type KartMode, type KartRacer, type KartState } from "../net/kart";
 import { KartSession } from "../net/kartSession";
+import type { RaceTime } from "../net/race";
 import type { Walker } from "../player/walker";
-import { KartHud, modeName, paintBoard, type KartRow, type KartTone, type KartView } from "../ui/kartHud";
+import { KartHud, modeName, paintBoard, paintRecords, type KartRow, type KartTone, type KartView } from "../ui/kartHud";
 import { K1_LAMPS, K1_PIT_BAYS } from "../world/k1Hall";
 import { buildKart, type KartRig } from "../world/kartMesh";
 import type { Net } from "./net";
@@ -20,7 +21,7 @@ export interface KartHost {
   inside: () => boolean; // in the K1 hall
   playing: () => boolean; // not back at the title
 }
-export type KartNet = Pick<Net, "online" | "id" | "name" | "playerOf" | "sendKart" | "onKart">;
+export type KartNet = Pick<Net, "online" | "id" | "name" | "playerOf" | "sendKart" | "onKart" | "onKartTop">;
 
 interface Drive {
   track: LapTrack;
@@ -43,6 +44,7 @@ export class KartRace implements System {
   private inHall = false;
   private relay: boolean | null = null; // which session we follow, null before the first look
   private relayState: KartState | null = null;
+  private top: readonly RaceTime[] = []; // the fastest laps of all time, as last heard
   private local: KartSession | null = null;
   private localState: KartState | null = null;
   private seenState: KartState | null = null;
@@ -61,6 +63,10 @@ export class KartRace implements System {
   constructor(private readonly scene: Scene, private readonly events: EventBus, private readonly input: Input,
     private readonly walker: Walker, private readonly net: KartNet, private readonly host: KartHost) {
     net.onKart = (state) => { this.relayState = state; };
+    net.onKartTop = (board, record) => {
+      this.top = board;
+      if (record && host.inside()) events.emit("toast", { title: "Fastest lap of all time", body: `${board[0]!.name}: ${formatLap(board[0]!.sec)}` });
+    };
     walker.kartOthers = () => this.others;
     this.off = events.on("indoorsChanged", () => { if (!host.inside()) this.exit(); });
   }
@@ -71,6 +77,9 @@ export class KartRace implements System {
 
   /** For the hall's timing boards. */
   readonly paint = (g: CanvasRenderingContext2D): void => paintBoard(g, this.state, this.order);
+
+  /** For the hall's all time screen. */
+  readonly paintTop = (g: CanvasRenderingContext2D): void => paintRecords(g, this.top);
 
   update(dt: number): void {
     if (!this.host.inside()) { this.exit(); return; }
@@ -242,7 +251,7 @@ export class KartRace implements System {
       const mine = r.id === this.id;
       const shown = mine ? (this.drive ? { ...this.walker.pose, speed: this.walker.carState?.vLong ?? 0, kart: this.walker.kart } : null) : this.relay ? this.net.playerOf(r.id)?.shown : null;
       if (!shown || (!mine && !shown.kart)) continue;
-      if (!mine && this.drive && state.mode === "grid") this.others.push({ x: shown.x, z: shown.z, yaw: shown.yaw, speed: shown.speed });
+      if (!mine && this.drive) this.others.push({ x: shown.x, z: shown.z, yaw: shown.yaw, speed: shown.speed });
       const p = k1Local(shown), prev = this.dist.get(r.id);
       this.where.set(r.id, { ...p, speed: shown.speed });
       this.dist.set(r.id, raceDist(prev, k1Project(p.x, p.z, prev).s, r.laps));

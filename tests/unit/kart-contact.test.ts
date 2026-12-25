@@ -1,13 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
 import { carAt } from "../../src/vehicles/carPhysics";
-import { kartContact, kartGlance } from "../../src/vehicles/kartContact";
+import { kartContact, kartGlance, kartLead } from "../../src/vehicles/kartContact";
 
 const C = CONFIG.kart.contact;
 const me = (x: number, z: number, vx = 0, vz = 0) => ({ x, z, yaw: 0, vx, vz });
 const other = (x: number, z: number, speed = 0) => ({ x, z, yaw: 0, speed });
 
 describe("karts touching", () => {
+  it("brings a kart we hear of late up to where it is now", () => {
+    // Round a bend of radius 8 m at 9 m/s, last heard of 0.18 s ago.
+    const R = 8, v = 9, late = 0.18, a = (v / R) * late, m = kartLead(0, v / R, v, late);
+    expect(Math.hypot(m.dx - R * (1 - Math.cos(a)), m.dz - R * Math.sin(a))).toBeLessThan(0.02);
+    expect(Math.hypot(...Object.values(kartLead(1, 0, 0, late)))).toBe(0);
+  });
+
   it("does nothing apart from each other", () => {
     expect(kartContact(me(0, 0, 0, 10), [other(3, 0)])).toBeNull();
     expect(kartContact(me(0, 0), [])).toBeNull();

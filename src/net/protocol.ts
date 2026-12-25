@@ -12,7 +12,7 @@ import { BIKES, SCOOTERS } from "../player/rideFit";
 import { WEATHER_KINDS, type WeatherKind } from "../world/weatherKinds";
 import { heliIndex, type HeliPose, type HeliState } from "./heli";
 import { K1_GRID_SLOTS } from "../../shared/k1Track";
-import { KART_LAPS, KART_MIN_LAP_SEC, KART_RACE_MAX_SEC, type KartEntry, type KartMode, type KartMsg, type KartOut, type KartRacer, type KartState } from "./kart";
+import { KART_LAPS, KART_MIN_LAP_SEC, KART_RACE_MAX_SEC, type KartEntry, type KartMode, type KartMsg, type KartOut, type KartRacer, type KartState, type KartTopMsg } from "./kart";
 // Wire format shared by the game and the multiplayer server. No engine imports. Units are meters and seconds.
 // Poses are binary and sent about 10 times a second; everything else is a small JSON message.
 
@@ -341,7 +341,7 @@ export function parseSportOut(text: string): { event: SportEvent; ago: number } 
   } catch { return null; }
 }
 
-export type ServerMsg = DashBoardMsg | Sport | DiscBoard | KickBoard | RaceBoard | HoopBoardMsg | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState | KartMsg;
+export type ServerMsg = DashBoardMsg | Sport | DiscBoard | KickBoard | RaceBoard | HoopBoardMsg | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState | KartMsg | KartTopMsg;
 export type SeatOut = { t: "board"; to: number } | { t: "unboard" };
 
 export function parseSeatOut(text: string): SeatOut | null {
@@ -489,6 +489,11 @@ export function parseServerMsg(text: string): ServerMsg | null {
       const rows = m.board as Partial<RaceTime>[];
       return typeof m.route === "string" && Array.isArray(rows) && rows.every((e) => typeof e?.name === "string" && finite(e.sec))
         ? { t: "rboard", route: m.route, board: rows.map((e) => ({ name: cleanName(e.name), sec: e.sec! })), ...(m.record === true ? { record: true as const } : {}) } : null;
+    }
+    if (m.t === "ktop") {
+      const rows = m.board as Partial<RaceTime>[];
+      return Array.isArray(rows) && rows.every((e) => typeof e?.name === "string" && finite(e.sec))
+        ? { t: "ktop", board: rows.map((e) => ({ name: cleanName(e.name), sec: e.sec! })), ...(m.record === true ? { record: true as const } : {}) } : null;
     }
     if (m.t === "bboard") {
       const rows = m.board as Partial<HoopScore>[], top = m.top as Partial<HoopScore> | null, sound = (e: Partial<HoopScore> | null): boolean => typeof e?.name === "string" && finite(e.points);

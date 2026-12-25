@@ -1728,7 +1728,10 @@ export class Walker implements System {
     this.lean = 0;
     this.vx = res.vx; this.vz = res.vz;
     const bump = kart && this.kartPower > 0 ? kartContact({ x: p.x, z: p.z, yaw: this.heading, vx: this.vx, vz: this.vz }, this.kartOthers()) : null;
-    if (bump) this.setCarVelocity(this.vx + bump.dvx, this.vz + bump.dvz);
+    if (bump) {
+      this.setCarVelocity(this.vx + bump.dvx, this.vz + bump.dvz);
+      this.carScrape = Math.max(this.carScrape, Math.hypot(bump.dvx, bump.dvz) / CONFIG.kart.contact.maxKick);
+    }
     const vx = this.vx, vz = this.vz, speed = Math.hypot(vx, vz);
     if (!kart && speed > CONFIG.avatar.ram.minSpeed && !this.air.airborne) this.onRam(p.x, p.z, Math.atan2(vx, vz), speed); // before moving, so the car does not stop against them
     const x0 = p.x, z0 = p.z;

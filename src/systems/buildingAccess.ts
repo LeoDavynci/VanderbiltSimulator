@@ -25,8 +25,8 @@ import { buildRothschildInterior } from "../world/rothschildInterior";
 import { buildResidence } from "../world/warrenInterior";
 import { buildKissamInterior } from "../world/kissamInterior";
 import { buildMayfieldInterior } from "../world/mayfieldInterior";
-import { runLiveScreen, type LiveScreen } from "../world/liveScreen";
-import { buildK1Hall } from "../world/k1Hall";
+import { runLiveScreen } from "../world/liveScreen";
+import { buildK1Hall, type K1Boards } from "../world/k1Hall";
 import { K1_HALL } from "../../shared/k1Track";
 import { buildPlanInterior, type PlanInteriorBuild } from "../world/planInterior";
 import { tagSurface } from "../world/hyperMaterial";
@@ -38,7 +38,7 @@ const I = CONFIG.ebiInterior;
 const Lift = CONFIG.elevator;
 const NO_SEATS: readonly FurnitureSeat[] = [];
 
-interface InteriorSource { networkRoom?: string; entranceNames?: readonly string[]; name: string; elevation: number; build: (door: BuildingEntrance, board: LiveScreen["paint"]) => PlanInteriorBuild; lightColor: readonly [number, number, number]; glass?: InteriorPlan["glass"] }
+interface InteriorSource { networkRoom?: string; entranceNames?: readonly string[]; name: string; elevation: number; build: (door: BuildingEntrance, boards: K1Boards) => PlanInteriorBuild; lightColor: readonly [number, number, number]; glass?: InteriorPlan["glass"] }
 
 /** Buildings with a fitted interior, keyed by building id. Every other door only says one is coming. */
 const INTERIORS: Record<string, InteriorSource> = {
@@ -66,7 +66,7 @@ for (const id of CONFIG.mayfieldInterior.blocks) {
 }
 // No campus door leads here: a ride does (travelTo).
 INTERIORS[CONFIG.kartRace.buildingId] = {
-  networkRoom: "k1-speed", name: "k1Hall", elevation: K1_HALL.y, build: (_door, board) => buildK1Hall(board), lightColor: CONFIG.kartRace.lightColor,
+  networkRoom: "k1-speed", name: "k1Hall", elevation: K1_HALL.y, build: (_door, boards) => buildK1Hall(boards), lightColor: CONFIG.kartRace.lightColor,
 };
 /** Interiors written as data (shared/interiors) need no code of their own. */
 const planSource = (plan: InteriorPlan): InteriorSource => ({
@@ -150,7 +150,7 @@ function buildMesh(
 export class BuildingAccess implements System {
   plantGates?: ReturnType<typeof plantGateController>;
   /** Draws the timing boards in the K1 hall: main hands over the race system's painter. */
-  kartBoard: LiveScreen["paint"] = () => {};
+  kartBoards: K1Boards = { live: () => {}, top: () => {} };
   private gallery?: ReturnType<typeof courtDoors>;
   private loaded = new Map<string, BuildingEntrance[]>();
   private entrances: BuildingEntrance[] = [];
@@ -485,7 +485,7 @@ export class BuildingAccess implements System {
   }
 
   private enterFitted(source: InteriorSource, door: BuildingEntrance, approach: Position): void {
-    const built = source.build(door, (g, seconds) => this.kartBoard(g, seconds));
+    const built = source.build(door, this.kartBoards);
     const y = source.elevation;
     const parts = [{ id: "", ...built }, ...(built.storeys ?? [])];
     const partMeshes = parts.map((part) => [

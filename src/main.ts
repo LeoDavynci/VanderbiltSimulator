@@ -241,6 +241,7 @@ for (const face of ["400 1em Barlow", "700 1em Barlow", "900 1em Barlow"]) void 
 const production = productionGame(import.meta.env.PROD, import.meta.env.GAME_DEPLOYMENT,
   location.origin, import.meta.env.VITE_PRODUCTION_ORIGIN) && !query.has("mp");
 if (production) void import("@vercel/analytics").then(({ inject }) => inject()); // page views on Vercel; nothing in dev, and loaded after the game starts
+if (production) void import("@vercel/speed-insights").then(({ injectSpeedInsights }) => injectSpeedInsights()); // load and input timings, same gate
 const graphicsReset = mobile && crashedLastTime() && resetGraphics(save.settings); // a phone that crashed on heavier settings would crash on every visit
 const guestName = rememberGuestName();
 const account = new Account();
@@ -504,7 +505,7 @@ const kartRace = game.add(new KartRace(scene, game.events, input, walker, net, {
   inside: kartHall,
   playing: () => menus.playing,
 }));
-buildingAccess.kartBoard = kartRace.paint;
+buildingAccess.kartBoards = { live: kartRace.paint, top: kartRace.paintTop };
 if (import.meta.env.DEV) Object.assign(window, { kartRace });
 // The daily race: its own green path along the walkways, separate from the player's waypoint, and a ring at the start then the finish.
 const raceBus = new EventBus();

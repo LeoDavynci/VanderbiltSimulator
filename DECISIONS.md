@@ -23,3 +23,4 @@ Format: date | decision | reason
 2026-12-17 | Chat is recorded in Supabase under the sender's account and kept 30 days; the relay shows a line only once it is recorded | user decision, so a defamatory message can be traced
 2026-12-17 | The title screen plays a video of the campus rendered offline at full detail (tools/title-video) and the world is not drawn behind it; the menu appears at once and Play waits for loading | user decision, the live camera tour lagged
 2026-12-20 | Vercel Web Analytics (@vercel/analytics, page views only, no cookies) is loaded in production builds | user request; needs Analytics turned on for the project in the Vercel dashboard
+2026-12-25 | Vercel Speed Insights (@vercel/speed-insights) is loaded in production builds, same gate as analytics | user request; real visitors' load and input timings, not game frame rate

@@ -1,5 +1,6 @@
 // Go-kart races at K1 Speed: what the relay and the game tell each other, and the rules that need no clock. No engine imports.
 import { K1_LAPS } from "../../shared/k1Track";
+import type { RaceTime } from "./race";
 
 /** trial: the fastest single lap wins. grid: lined up on the grid, the first over the line wins. */
 export type KartMode = "trial" | "grid";
@@ -30,6 +31,8 @@ export type KartOut =
   | { t: "klap"; lap: number; sec: number } // we finished lap `lap` (1 first), in sec
   | { t: "kquit" }; // retire from the race
 export interface KartMsg { t: "kart"; state: KartState }
+/** The fastest laps ever driven, one a player, best first. record: board[0] was set just now. */
+export interface KartTopMsg { t: "ktop"; board: RaceTime[]; record?: true }
 
 export const KART_COUNTDOWN_SEC = 25; // from the first check in, or the end of the last race
 export const KART_GRID_SEC = 6;
@@ -42,6 +45,7 @@ export const KART_JUMP_SEC = 5;
 export const KART_JUMP_M = 0.6; // farther than this out of the box at lights out is a jump start
 export const KART_MIN_LAP_SEC = 15; // the real record is about 25 s
 export const KART_LAPS = K1_LAPS;
+export const KART_TOP_SIZE = 10; // laps kept for all time
 
 /** Finishing order, best first. Trial: by best lap, which stands even if they retired later. Grid: more laps first, then less time with penalties, and those who are out last. */
 export function classify(racers: readonly KartRacer[], mode: KartMode): KartRacer[] {
