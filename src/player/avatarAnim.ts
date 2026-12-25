@@ -284,7 +284,7 @@ function mountedStrikePose(p: AvatarPose, action: MountedAction): AvatarPose {
 }
 
 /** Emotes that need the cup arm too. */
-const TWO_HANDED: ReadonlySet<string> = new Set(["cheer", "dance", "laugh", "crawl", "sixSeven"]);
+const TWO_HANDED: ReadonlySet<string> = new Set(["clap", "cheer", "dance", "laugh", "crawl", "sixSeven", "scuba"]);
 
 /** Pure: the hand shapes that suit what the body is doing. */
 function handShapes(p: AvatarPose, s: AvatarState): AvatarPose {

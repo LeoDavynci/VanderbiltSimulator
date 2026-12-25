@@ -43,15 +43,21 @@ export function hillPitch(x: number, z: number, yaw: number, frontZ: number, rea
   return -Math.atan2(rise, span);
 }
 
+/** One leg to an ankle that is out to the side by lat, ahead by fwd and down from the hip joint. The leg rolls out about the hip, then swings,
+ * so the reach is solved in the rolled plane. */
+export function legTo(lat: number, fwd: number, down: number): { angle: number; bend: number; out: number } {
+  const r = Math.min(Math.hypot(lat, down, fwd), B.thigh + B.shin - 1e-4), bend = Math.PI - Math.acos((B.thigh ** 2 + B.shin ** 2 - r * r) / (2 * B.thigh * B.shin));
+  const long = B.thigh + B.shin * Math.cos(bend), out = Math.asin(lat / long);
+  return { angle: Math.atan2(fwd, down) + Math.atan2(B.shin * Math.sin(bend), long * Math.cos(out)), bend, out };
+}
+
 /** Standing sideways on a onewheel. The whole body is turned by stance, so each foot's spot on the board is turned back into the body's own
- * frame: out to its side by lat, ahead by fwd. The leg rolls out about the hip, then swings, so the reach is solved in the rolled plane. */
+ * frame. */
 function onewheelPose() {
   const sin = Math.sin(ONE.stance), cos = Math.cos(ONE.stance), down = ONE.hipY - ONE.deckY - B.ankle;
   const leg = (side: 1 | -1) => { // the left foot is the front one
-    const x = -ONE.hipX, z = -side * ONE.footZ, lat = side * (x * cos - z * sin) - B.hipX, fwd = x * sin + z * cos - B.footAhead;
-    const r = Math.min(Math.hypot(lat, down, fwd), B.thigh + B.shin - 1e-4), bend = Math.PI - Math.acos((B.thigh ** 2 + B.shin ** 2 - r * r) / (2 * B.thigh * B.shin));
-    const long = B.thigh + B.shin * Math.cos(bend), out = Math.asin(lat / long);
-    return { angle: Math.atan2(fwd, down) + Math.atan2(B.shin * Math.sin(bend), long * Math.cos(out)), bend, out };
+    const x = -ONE.hipX, z = -side * ONE.footZ;
+    return legTo(side * (x * cos - z * sin) - B.hipX, x * sin + z * cos - B.footAhead, down);
   };
   const left = leg(-1), right = leg(1);
   return {

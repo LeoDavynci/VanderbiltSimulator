@@ -2789,9 +2789,11 @@ export const CONFIG = {
   emotes: {
     key: "KeyG", deadZonePx: 18, cursorLimitPx: 110, easeSec: 0.22, releaseSec: 0.22,
     wheel: { inner: 78, outer: 160, margin: 6, gap: 0.035 }, // ring radii in the drawing's own units; the middle stays see-through
-    duration: { wave: 2, tongue: 3.8, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5, feedToss: 1.3, feedHand: 18, kick: 1.1 }, // feedHand is cut short when the squirrel is done
+    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5, feedToss: 1.3, feedHand: 18, kick: 1.1, scuba: 5, tongue: 3.8 }, // feedHand is cut short when the squirrel is done
     // Radians, meters and seconds; rates are radians per second. palm: forearm turn that sets which way the palm faces.
     wave: { arm: 2.5, elbow: 0.6, out: 0.3, swing: 0.22, rate: 11, shrug: 0.3, palm: -1.5, flick: 0.45, lag: 1, lookIn: 0.15 },
+    // arm, elbow, out, turn bring the palms together in front of the chest; open turns the arms back out between claps.
+    clap: { arm: 0.8, elbow: 0.9, out: 0.2, turn: -0.55, open: 0.4, rate: 15, uneven: 0.6, unevenRate: 3.1 },
     // A sidelong grin until outAt, then the face opens up and the tongue wags side to side while the eyes roll up from rollAt.
     // The head shakes slower than the tongue: the body's easing would swallow anything as quick.
     tongue: { outAt: 0.6, outSec: 0.18, rate: 42, rollAt: 1.1, rollSec: 0.5, glance: 0.8, lean: 0.2, neck: -0.15, shrug: 0.2, shake: 0.45, shakeRate: 17, mouth: 1, wide: 0.4, eyes: -0.35, brows: [0, 1] as const, scowl: -0.7 },
@@ -2803,6 +2805,13 @@ export const CONFIG = {
       belly: { arm: 0.35, elbow: 1.55, turn: -0.75, out: 0.14 }, arm: 0.2, elbow: 0.5, headBack: -0.25, bounce: 0.03, knee: 0.12, eyes: 0.85, mouth: 0.6 },
     crawl: { rate: 5, step: 0.18, lift: 0.35, pitch: 1.35, drop: -0.42, shiftZ: -0.15, knee: 1.65, elbow: 0.42, palm: -1.55, wrist: -1.2, nod: -0.35, lookAt: 6.2, lookSec: 0.6, lookUp: -0.45 },
     sixSeven: { rate: 9, lag: 0.9, arm: 0.35, swing: 0.2, elbow: 1.45, bend: 0.4, out: 0.2, palm: 1.45, flick: 0.35, shrug: 0.18, head: 0.2 },
+    // One loop is four beats: the hips cross low over wide feet, then settle on one side while the other foot steps in and back out.
+    scuba: { loopSec: 44 / 30, startAt: 0.45, settleSec: 0.35, // startAt: how far into the loop it starts, so both feet are out before the first low beat
+      hip: 0.17, roll: 0.26, drop: 0.14, dip: 0.03, bob: 0.035, // roll: the trunk leans back over the feet, so the head stays put
+      wide: 0.29, narrow: 0.01, lift: 0.05, toe: 0.35, in: [0.04, 0.46] as const, inSec: 0.1, outSec: 0.16, // meters from the middle to each ankle; when a foot is in, in loops
+      stepSec: 0.16, feet: [[0.51, 4.7], [0.24, 4.6]] as const, // when the left and right foot leave the standing pose and are back in it
+      nose: { arm: 0.96, out: 1.46, turn: -1.2, elbow: 2.24, palm: 1.6, wrist: -0.3, shrug: 0.37 }, rollOut: -0.06, rollShrug: 0.08, // the hand over nose and mouth; roll*: what keeps it there as the trunk leans
+      fan: { arm: 1.37, out: 0.81, turn: -0.5, elbow: 1.7, palm: 1, wrist: 0.35 }, waves: 9, wave: 0.45, waveTurn: 0.12, wavePalm: 0.3 }, // the other hand waves nine times a loop
     // Place kick, keyed by time: thigh and knee of the kicking (right) and planted leg, arms, elbows and trunk. The foot meets the ball at contactSec.
     kick: { contactSec: 0.4, armOut: 0.45, toe: -0.5, keys: {
       t: [0, 0.14, 0.27, 0.4, 0.5, 0.62, 0.82, 1.1],

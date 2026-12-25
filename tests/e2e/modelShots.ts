@@ -6,7 +6,7 @@ import type * as Things from "./modelStage";
 import { openGame } from "./openGame";
 
 const style = process.argv[2] ?? "hyper", out = process.argv[3] ?? `tests/e2e/out/models-${style}`, only = process.argv[4]?.split(",");
-const PEOPLE = ["female-standing", "female-walking", "gait-side", "run-side", "looks", "specials", "hands", "joints", "bends", "faces", "faces-shapes", "mouths", "levels", "levels-near", "faces-tongue", "wardrobe-male-front-1", "wardrobe-male-rear-1", "wardrobe-female-front-2", "wardrobe-female-front-3", "wardrobe-male-front-3", "wardrobe-female-rear-3", "fit-female-run"];
+const PEOPLE = ["female-standing", "female-walking", "gait-side", "run-side", "looks", "specials", "hands", "joints", "bends", "faces", "faces-shapes", "mouths", "levels", "levels-near", "clap", "faces-tongue", "wardrobe-male-front-1", "wardrobe-male-rear-1", "wardrobe-female-front-2", "wardrobe-female-front-3", "wardrobe-male-front-3", "wardrobe-female-rear-3", "fit-female-run"];
 type P3 = [number, number, number];
 /** at: the spot the people gather round. car: stand by the nearest car on the road instead. */
 const LIVE: { name: string; hour: number; weather?: string; car?: boolean; at: P3 }[] = [

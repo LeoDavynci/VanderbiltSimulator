@@ -4,6 +4,7 @@ import type { AvatarPose } from "./avatarAnim";
 import type { Emote, PlayingEmote } from "./emotes";
 import { addMood, type Mood } from "./facePose";
 import { setHand } from "./hand";
+import { legTo } from "./rideFit";
 
 const E = CONFIG.emotes;
 const smooth = (x: number): number => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
@@ -28,6 +29,8 @@ function alongKeys(ts: readonly number[], v: readonly number[], t: number): numb
   return (2 * k3 - 3 * k2 + 1) * v[i - 1]! + (k3 - 2 * k2 + k) * h * slope(i - 1) + (3 * k2 - 2 * k3) * v[i]! + (k3 - k2) * h * slope(i);
 }
 
+/** Both arms at once, the same on each side. */
+const arms = (p: AvatarPose, arm: number, elbow: number, out: number): AvatarPose => ({ ...p, armL: arm, armR: arm, elbowL: elbow, elbowR: elbow, armOut: out, outR: 0 });
 const face = (p: AvatarPose, mood: Mood): AvatarPose => addMood(p, mood);
 
 /** The wave on its own, shared with the crowd's greetings. */
@@ -38,6 +41,12 @@ export function waveArm(p: AvatarPose, t: number): AvatarPose {
 
 const POSES: Readonly<Record<Emote, (p: AvatarPose, t: number) => AvatarPose>> = {
   wave: (p, t) => face({ ...waveArm(p, t), neckY: E.wave.lookIn }, "happy"),
+  // Palms face each other in front of the chest and meet; the gaps between claps are a little uneven.
+  clap: (p, t) => {
+    const c = E.clap, open = (1 + Math.cos(t * c.rate + c.uneven * Math.sin(t * c.unevenRate))) / 2, turn = c.turn + c.open * open;
+    const both = setHand(setHand(arms(p, c.arm, c.elbow, c.out), 0, "open"), 1, "open");
+    return face({ ...both, turnL: turn, turnR: turn, twistL: 0, twistR: 0, wristL: 0, wristR: 0 }, "happy");
+  },
   // A sidelong grin, then a lean in with the mouth wide open, eyes rolled up and the tongue whipping side to side.
   tongue: (p, t) => {
     const q = E.tongue, out = span(t, q.outAt, E.duration.tongue, q.outSec), s = Math.sin((t - q.outAt) * q.rate) * out;
@@ -93,6 +102,25 @@ const POSES: Readonly<Record<Emote, (p: AvatarPose, t: number) => AvatarPose>> =
     const hands = setHand(setHand(p, 0, "open"), 1, "open");
     return face({ ...hands, armL: q.arm + s * q.swing, armR: q.arm - s * q.swing, elbowL: q.elbow + s * q.bend, elbowR: q.elbow - s * q.bend, armOut: q.out, outR: 0,
       twistL: q.palm, twistR: q.palm, wristL: lag * q.flick, wristR: -lag * q.flick, shrugL: q.shrug + s * q.shrug, shrugR: q.shrug - s * q.shrug, neckY: q.head * s }, "skeptical");
+  },
+  // Holding the nose with one hand, fanning with the other: the hips swing low from foot to foot while the head stays put.
+  scuba: (p, t) => {
+    const q = E.scuba, B = CONFIG.riderBody, u = q.startAt + t / q.loopSec, TAU = Math.PI * 2;
+    const on = span(t, E.easeSec, E.duration.scuba - E.easeSec, q.settleSec), side = -Math.sin(u * TAU) * on, fan = Math.sin(u * TAU * q.waves);
+    const hipX = q.hip * side, drop = -on * (q.drop + q.dip * Math.cos(2 * u * TAU) + q.bob * Math.cos(4 * u * TAU));
+    // Each ankle has a place on the floor and only leaves it to step, so the feet never slide.
+    const leg = (i: 0 | 1) => {
+      const s = i ? 1 : -1, v = u + (i ? 0 : 0.5), [from, to] = q.feet[i];
+      const inside = span(v - Math.floor(v), q.in[0], q.in[1], q.inSec, q.outSec), dancing = span(t, from, to, q.stepSec);
+      const step = 4 * Math.max(inside * (1 - inside) * dancing, dancing * (1 - dancing));
+      return { ...legTo(lerp(B.hipX, lerp(q.wide, q.narrow, inside), dancing) - s * hipX - B.hipX, 0, B.hipY + drop - B.ankle - q.lift * step), toe: -q.toe * step };
+    };
+    const l = leg(0), r = leg(1), out = q.nose.out + side * q.rollOut;
+    return { ...setHand(setHand(p, 0, "open"), 1, "relaxed"), hipX, drop, roll: q.roll * side, legIn: -(l.out + r.out) / 2, sway: (r.out - l.out) / 2, flat: 1,
+      legL: l.angle, legR: r.angle, kneeL: l.bend, kneeR: r.bend, footL: l.toe, footR: r.toe, toeL: 0, toeR: 0,
+      lean: 0, tilt: 0, twist: 0, look: 0, nod: 0, chestX: 0, chestY: 0, neckX: 0, neckY: 0,
+      armL: q.nose.arm, elbowL: q.nose.elbow, armOut: out, turnL: q.nose.turn, twistL: q.nose.palm, wristL: q.nose.wrist, shrugL: q.nose.shrug + side * q.rollShrug,
+      armR: q.fan.arm, elbowR: q.fan.elbow, outR: q.fan.out - out, turnR: q.fan.turn - fan * q.waveTurn, twistR: q.fan.palm - fan * q.wavePalm, wristR: q.fan.wrist + fan * q.wave, shrugR: 0 };
   },
   // Underhand: the arm swings back, comes through and lets go.
   feedToss: (p, t) => {

@@ -36,7 +36,7 @@ export class EmoteWheel implements System {
       svg("path", group, { d: slicePath(i, WHEEL_EMOTES.length, W.inner, W.outer, W.gap) });
       const [x, y] = wheelPoint((W.inner + W.outer) / 2, (i * Math.PI * 2) / WHEEL_EMOTES.length);
       svg("text", group, { x: String(x), y: String(y - 3), class: "u-emote-name" }).textContent = EMOTE_LABELS[emote];
-      svg("text", group, { x: String(x), y: String(y + 11), class: "u-emote-digit" }).textContent = String(i + 1);
+      svg("text", group, { x: String(x), y: String(y + 11), class: "u-emote-digit" }).textContent = String((i + 1) % 10); // the tenth is 0
       return group;
     });
     this.name = svg("text", picture, { x: "0", y: "-4", class: "u-emote-current" });
@@ -55,8 +55,8 @@ export class EmoteWheel implements System {
         return;
       }
       const arrow = DIRECTIONS.indexOf(event.code);
-      const digit = WHEEL_EMOTES.findIndex((_, i) => event.code === `Digit${i + 1}`);
-      const choice = arrow >= 0 ? (arrow * WHEEL_EMOTES.length) / DIRECTIONS.length : digit;
+      const digit = WHEEL_EMOTES.findIndex((_, i) => event.code === `Digit${(i + 1) % 10}`);
+      const choice = arrow >= 0 ? Math.round((arrow * WHEEL_EMOTES.length) / DIRECTIONS.length) : digit;
       if (choice < 0) return;
       event.stopImmediatePropagation();
       event.preventDefault();
