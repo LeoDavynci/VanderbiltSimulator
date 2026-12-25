@@ -8,35 +8,35 @@ Excluded after demolition: Community Partnership House, University Club of Nashv
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 576 |
+| Existing landmark massing | 617 |
 | Individually reviewed LiDAR drafts | 46 |
-| Automatic LiDAR fit | 478 |
-| OSM footprint fallback | 302 |
+| Automatic LiDAR fit | 444 |
+| OSM footprint fallback | 295 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
 | Family | Count |
 |---|---|
 | F1 | 25 |
-| F10 | 67 |
+| F10 | 62 |
 | F11 | 10 |
-| F2 | 35 |
+| F2 | 29 |
 | F3 | 79 |
 | F4 | 5 |
 | F5 | 3 |
-| F6 | 34 |
-| F7 | 595 |
+| F6 | 33 |
+| F7 | 570 |
 | F8 | 13 |
-| F9 | 536 |
+| F9 | 573 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 612 |
-| name | 149 |
-| type | 65 |
-| zone | 576 |
+| landmark | 652 |
+| name | 145 |
+| type | 60 |
+| zone | 545 |
 
-Landmark recipes: 612. Buildings flagged needsPhoto: 247.
+Landmark recipes: 652. Buildings flagged needsPhoto: 237.
 
 ## Largest named footprint fallbacks
 
@@ -52,7 +52,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Pinnacle Building | way/130910796 | 2304 |
 | Commerce Center | way/267485081 | 2158 |
 | Cambria Hotel Nashville Downtown | way/592167612 | 2120 |
-| University Square Condos | way/592153812 | 1942 |
 | Renaissance Nashville Hotel | way/465454856 | 1901 |
 | Hampton | way/544658959 | 1743 |
 | The Palm | way/1343832627 | 1567 |
@@ -64,6 +63,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | The Johnny Cash Museum & Cafe | way/464661771 | 814 |
 | Potter Hall | way/543960019 | 798 |
 | Freeman Hall | way/543948937 | 761 |
+| Fidelity Hall | way/543948935 | 705 |
 
 ## Named buildings that still need a reference photo before detailed modeling
 
@@ -87,7 +87,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Crawford House | way/544597175 | F2 | peabody-dorm |
 | Curb Center/John Seigenthaler Center | way/544597169 | F2 | curb-center |
 | Dean's Residence | way/544597170 | F2 | commons-dean |
-| Disciples Divinity House | way/837306581 | F9 | family default |
 | East House | way/370613542 | F2 | peabody-dorm |
 | Fidelity Hall | way/543948935 | F9 | family default |
 | First Bank Stadium | way/187083441 | F8 | firstbank-stadium |
@@ -153,7 +152,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | The Palm | way/1343832627 | F9 | family default |
 | Tolman Hall | way/207111369 | F1 | tolman-hall |
 | TriStar Centennial Medical Center | way/633809100 | F6 | family default |
-| Universal Music Publishing Group Nashville | way/450607590 | F9 | family default |
 | University Catholic | way/543962488 | F11 | family default |
 | University School of Nashville | way/544413715 | F2 | university-school |
 | Vanderbilt Eye Institute | way/370044482 | F6 | family default |

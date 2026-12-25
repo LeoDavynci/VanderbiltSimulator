@@ -1,5 +1,9 @@
 // Pieces for the large plain buildings north and west of campus: arched and gabled halls, garage decks, balconies, ribbon windows.
+import type { StreetFrame } from "../broadway/frame";
 import { box, type Op, type Sign, type Tone, type Win } from "../broadway/kit";
+
+/** A frame moved w meters to its right. A lot on side S must stand right of its frame's line and one on side N left of it. */
+export const beside = (f: StreetFrame, w: number): StreetFrame => { const a = (f.grid * Math.PI) / 180; return { ...f, x: f.x + w * Math.cos(a), z: f.z - w * Math.sin(a) }; };
 
 /** Something standing free of the wall, back meters behind it. */
 export const unit = (x: number, y: number, back: number, w: number, h: number, d: number, tone: Tone = "roofTin"): Op => ({ k: "unit", x, y, back, w, h, d, tone });
