@@ -120,7 +120,7 @@ function draw(op: Op, s: Sculpt, f: Sculpt, m: 1 | -1, wide: number): void {
 function umbrella(s: Sculpt, f: Sculpt, x: number, y: number, z: number, r: number, a: Rgb, b: Rgb = shade(a, 0.86)): void {
   const h = B.umbrella.height, n = 8, at = (i: number, q: number, up: number): V => { const t = (i / n) * Math.PI * 2; return [x + Math.sin(t) * q, y + up, z + Math.cos(t) * q]; };
   f.box(x, y, z, 0.06, h, 0.06, toneOf("steel"));
-  for (let i = 0; i < n; i++) { s.face([at(i, r, h - 0.42), at(i + 1, r, h - 0.42), [x, y + h, z]], [x, y, z], i % 2 ? b : a); s.face([at(i, r, h - 0.44), at(i + 1, r, h - 0.44), [x, y + h - 0.03, z]], [x, y + 9, z], shade(a, 1.3)); } // cloth lets the light through
+  for (let i = 0; i < n; i++) { s.face([at(i, r, h - 0.42), at(i + 1, r, h - 0.42), [x, y + h, z]], [x, y, z], i % 2 ? b : a); s.face([at(i, r, h - 0.44), at(i + 1, r, h - 0.44), [x, y + h - 0.03, z]], [x, y + 9, z], a); } // cloth lets the light through
 }
 
 /** What flat roofs carry: a low parapet, a covering of its own color and the machines that keep a honky tonk cool. */
