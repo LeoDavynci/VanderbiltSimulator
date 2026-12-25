@@ -336,6 +336,19 @@ export class Avatar {
     return h.getAbsolutePosition().clone();
   }
 
+  /** World position of the middle of the lips, for the pose shown. */
+  mouthPos(): Vector3 {
+    for (const n of [this.root, this.body, this.torso, this.chest, this.neck, this.head]) n.computeWorldMatrix(true);
+    const at = (n: TransformNode): Vector3 => { n.computeWorldMatrix(true); return n.getAbsolutePosition(); };
+    return this.real ? Vector3.Center(at(this.real.get("cornerL")), at(this.real.get("cornerR"))) : at(this.faceRig!.mouth!).clone();
+  }
+
+  /** World position of the chest joint, which leans and rides with the body. */
+  chestPos(): Vector3 {
+    for (const n of [this.root, this.body, this.torso, this.chest]) n.computeWorldMatrix(true);
+    return this.chest.getAbsolutePosition();
+  }
+
   get rightHand(): TransformNode { return this.hands[1]!; }
 
   /**

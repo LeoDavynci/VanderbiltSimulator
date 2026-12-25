@@ -15,6 +15,7 @@ export class HoopBoard {
   private roomTop: HoopScore | null = null;
   private announce = false; // show the board once it arrives
   private final = ""; // shown over the board once the player has stopped
+  private beaten = false; // this streak passed your best
 
   constructor(private events: EventBus, private host: HoopBoardHost, private save: SaveData, private store: (save: SaveData) => void = writeSave) {}
 
@@ -27,12 +28,15 @@ export class HoopBoard {
   /** Points of the streak so far. A new best is saved at once, so closing the tab does not lose it. */
   streak(points: number): void {
     if (points <= this.best) return;
+    this.beaten = true;
     this.save.bestBasketball = points;
     this.store(this.save);
   }
 
   /** The streak is over. The relay decides whether it counts: the board here may be last week's. */
   finish(points: number): void {
+    if (this.beaten) this.events.emit("earn", { kind: "best" }); // once a streak, not once a basket
+    this.beaten = false;
     const me = this.host.me();
     if (!me) return;
     this.announce = points > (this.board.find((e) => e.name === me)?.points ?? 0);

@@ -2059,7 +2059,7 @@ export const CONFIG = {
         headScale: [1.22, 1.1, 1.14], handScale: [1.08, 1.04, 1.16], neckScale: [0.85, 1, 0.9],
         shoeScale: [0.91, 1, 0.94], sleeveScale: [0.87, 0.93],
       },
-      fittedSleeve: 0.85, teeLength: 0.82, poloLength: 1.35, hoodieWidth: 1.06, skirtBlend: 0.14, cupOut: 0.17, sipSec: 1.7, sip: { arm: 1.23, elbow: 2.01, turn: -0.37, out: 0.04, shrug: 0.43, nod: -0.12 }, // solved so the rim of the tipped cup meets the lips
+      fittedSleeve: 0.85, teeLength: 0.82, poloLength: 1.35, hoodieWidth: 1.06, skirtBlend: 0.14, cupOut: 0.17, sip: { arm: 1.23, elbow: 2.01, turn: -0.37, out: 0.04, shrug: 0.43, nod: -0.12 }, // solved so the rim of the tipped cup meets the lips
       bareHeadBand: 0.82, shortHeadBand: 0.93, hatBand: 1.26,
       // Each pair runs from a stroll to a sprint. Bounce is chest travel either side of rest in meters.
       swing: [0.62, 1.06], lean: [0.105, 0.39], elbow: [0.31, 1.15], pump: [0.4, 0.63],
@@ -2067,6 +2067,21 @@ export const CONFIG = {
       armBack: 0.13, armOut: 0.16, driveOut: 0.12, elbowOut: [0.2, 0.53], armLag: 0.18, follow: 0.8,
       idleShift: 0.034, idleSec: 5.6, idleRoll: 0.0425, idleTurn: 0.13, breathe: 0.012,
       glanceAfter: 0.8, glanceSec: 2.1, glanceYaw: 0.9, glancePitch: 0.14, relaxArm: 0.16,
+    } as const,
+    // Food and drink from the cafe in hand (player/heldMath.ts, heldFood.ts). Spots are meters right, up and ahead of the chest joint; the
+    // base of the cup or plate goes there. Directions are right, up, ahead. seatUp clears a table. fp: the same from the first person eye.
+    held: {
+      seatUp: 0.17, keep: 0.03, empty: 0.06, mouthOut: 0.004, palmOut: 0.02, palmUp: 0.075, follow: 0.6, fpTurn: 0.8,
+      drink: { lift: [0, 0.24, 0.8, 1], flow: [0.26, 0.78], pulls: 4 },
+      mug: { sec: 2, at: [-0.15, -0.1, 0.33], fp: [-0.17, -0.27, 0.42], lips: [0, -0.1, 0.13], grip: 0.5, tilt: [0.45, 0.95], nod: -0.12, bob: 0.03, curl: 0.62, mouth: 0.25, pucker: -0.3, suck: 0.2, eyes: 0.4,
+        palm: [0.9, 0, 0.3], fingers: [-0.1, 0.1, 1], palmUp: [0.75, 0, 0.6], fingersUp: [0.35, 0.75, 0.5] },
+      straw: { sec: 2.6, at: [-0.15, -0.16, 0.33], fp: [-0.17, -0.34, 0.42], lips: [0, -0.08, 0.26], grip: 0.5, tilt: [0.3, 0.3], nod: 0.1, bob: 0.07, curl: 0.5, mouth: 0.3, pucker: -1, suck: 0.6, eyes: 0.35,
+        palm: [0.95, 0, 0.2], fingers: [-0.1, 0.1, 1], palmUp: [0.8, 0, 0.5], fingersUp: [0.2, 0.5, 0.8] },
+      plate: { sec: 2.4, at: [-0.07, -0.12, 0.33], fp: [-0.06, -0.3, 0.46], lips: [0, -0.1, 0.15], under: [-0.03, -0.022, -0.02], palm: [0, 1, 0], fingers: [0.6, 0, 0.8] },
+      pearls: { count: 4, sizeM: 0.0152 }, // going up the straw, wide enough to show through it
+      bite: { lipM: 0.012, lift: [0.16, 0.42, 0.62, 0.86], hand: [0, 0.14, 0.88, 1], at: 0.52, open: [0.36, 0.46, 0.5, 0.56], chew: 0.3, chewRate: 34, nod: 0.12, round: 7, tooth: 0.0022, toothM: 0.009, crumb: 1.3, pinch: { thumb: 0.3, curl: 0.35 },
+        grip: [0.8, 0.3], tilt: 0.25, palm: [-0.9, -0.2, 0], fingers: [-0.3, -0.3, 0.9], palmUp: [0, 0.8, -0.5], fingersUp: [-0.85, 0.4, 0.1] },
+      under: { thumb: 0.1, curl: 0.12 },
     } as const,
     skinReach: { side: 1.6, low: -0.6, high: 2.8 }, // culling box around the feet, meters at scale 1
     gait: {
@@ -3424,6 +3439,11 @@ export const CONFIG = {
     sparkle: { count: 18, size: [0.12, 0.3] as const, lifeSec: 0.55, color: [1, 0.92, 0.55] as const, spread: 2.4 },
   },
   news: { joins: 2 }, // how many joins show each NEW THIS WEEK popup, in case the first one is skipped past
+  foodBoostCap: { speed: 2.5, jump: 2.5 }, // the most that stacked food boosts can multiply running speed and jump strength. Items are in shared/foodDatabase.ts
+  cash: {
+    pay: { daily: 20, quest: 100, kart: 25, speedRun: 15, best: 30, squirrel: 25, minute: 1 }, // Commodore Cash paid for each way of earning it
+    minuteSec: 60, // play time that pays `minute`, menus and the title screen not counted
+  },
   save: { key: "vandy-game-save-v1", intervalSec: 30 },
   // Where a player picks up again: noted in the save every noteSec (it reaches storage with the regular save every 30 s and when the tab hides), sent to the account every accountSec (only after moving minMoveM), never beyond maxM of the origin.
   resume: { noteSec: 2, accountSec: 60, minMoveM: 5, maxM: 20000 },
@@ -3698,11 +3718,12 @@ export const CONFIG = {
     // makeSec the wait, walkSec each way from the till to the machine, reach how far out from the hatch you can order,
     // leaveM closes the menu, lookM baristas turn to you, rightName the chance your own name is on the cup.
     cafeOrder: {
-      makeSec: 7, walkSec: 2, reach: 1.2, leaveM: 2.4, lookM: 4, rightName: 0.2, turnRate: 5, walkSpeed: 1.4, cupM: 0.16,
-      pickup: [-56.3, 2.25], sill: 1,
-      till: { at: [-56.13, 3.5], face: [0, -1] }, machine: { at: [-58.51, 5.05], face: [0, 1] }, window: { at: [-58.85, 4.19], face: [-1, 0] },
-      line: [[-58.75, 1.95], [-59.5, 1.9]],
-      sipKey: "KeyQ", sips: 5,
+      makeSec: 7, walkSec: 2, reach: 1.2, leaveM: 2.4, lookM: 4, rightName: 0.2, turnRate: 5, walkSpeed: 1.4,
+      // Facing the counter, you order on the left (+u) and pick up on the right (-u). side: how far along the counter each spot reaches
+      orderAt: [-55.8, 2], pickup: [-58.35, 2.3], serveAt: [-58.35, 3.5], side: 1.2, sill: 1, arrowM: 0.45,
+      till: { at: [-55.8, 3.5], face: [0, -1] }, machine: { at: [-58.51, 5.05], face: [0, 1] }, window: { at: [-58.85, 4.19], face: [-1, 0] },
+      line: [[-54.3, 1.55], [-54.3, 0.6], [-54.3, -0.35]], // back along the white felt screens of the booths
+      sipKey: "Mouse0", sips: 5,
       // Behind the counter and the room past the staff door. Walk in and the barista from the side window comes over and pushes you
       // out along the way: to the corner inside the door, then out of it. warn: seconds you get at least, patience: seconds before the push even if they are not there
       // yet, armM how close they stand, giveUp seconds of pushing after which you are simply put outside.

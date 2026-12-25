@@ -1,6 +1,6 @@
 // The Alumni Hall cafe: two baristas behind the servery, a couple of people waiting in line, ordering a drink at the front of the
-// hatch and drinking it, and getting thrown out from behind the counter. The order itself is props/cafeOrderMath.ts; this draws it. Local only: nothing here is networked.
-import { Color3, type Mesh, MeshBuilder, type Scene, StandardMaterial } from "@babylonjs/core";
+// hatch and eating or drinking it anywhere, and getting thrown out from behind the counter. The order itself is props/cafeOrderMath.ts; this draws it. Local only: nothing here is networked.
+import { Color3, Mesh, MeshBuilder, type Scene, StandardMaterial, type TransformNode } from "@babylonjs/core";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { ALUMNI_INTERIOR_PLAN } from "../../shared/alumniInteriorPlan";
 import { CONFIG } from "../core/config";
@@ -15,13 +15,14 @@ import type { Walker } from "../player/walker";
 import { mulberry32 } from "../props/ambientMath";
 import { cupName, DRINKS, GET_OUT, hatchGap, makerBlend, NO_ORDER, staffOnly, stepOrder, wayOut, type CafeAction, type CafeOrder } from "../props/cafeOrderMath";
 import type { BuildingAccess } from "./buildingAccess";
-import { el, uiRoot } from "../ui/dom";
+import { buildFood } from "../props/cafeModels";
+import { CafeMenu, menuKey } from "../ui/cafeMenu";
 
 const C = CONFIG.alumniInterior.cafeOrder, Y = CONFIG.alumniInterior.elevation, KEY = CONFIG.entrances.interaction.key;
 type UW = readonly [number, number] | readonly number[];
 const at = (p: UW): { x: number; z: number } => { const [x, z] = gridPoint(ALUMNI_INTERIOR_PLAN.grid, p[0]!, p[1]!); return { x, z }; };
 const yawOf = (d: UW): number => { const p = at(d); return Math.atan2(p.x, p.z); };
-const PICKUP = at(C.pickup), HATCH = ALUMNI_INTERIOR_PLAN.passes.find((p) => p.u[1] - p.u[0] > p.w[1] - p.w[0])!;
+const PICKUP = at(C.pickup), ORDER = at(C.orderAt), HATCH = ALUMNI_INTERIOR_PLAN.passes.find((p) => p.u[1] - p.u[0] > p.w[1] - p.w[0])!;
 
 interface Person { avatar: Avatar; x: number; z: number; yaw: number; rest: number; speed: number; phase: number; offset: number }
 
@@ -31,52 +32,29 @@ export class Cafe implements System {
   private time = 0;
   private prompted = "";
   private pending: { npc: number; text: string }[] = []; // lines still waiting for a free plate
-  private holding = false; // the player has a cup from here in hand
-  private sips = 0; // left in it
-  private ownCup = false; // the player's look has a cup of its own, to go back to
+  private holding = -1; // the item from here in the player's hand, -1 for none
+  private sips = 0; // or bites, left in it
   private intruder = 0; // seconds the player has been behind the counter
   private pushing = 0; // seconds the barista has been pushing them out
   private rng = mulberry32(CONFIG.crowd.seed + 101);
   private readonly barks: Barks;
-  private readonly cup: Mesh;
-  private readonly menu = el("div", "u-panel u-cafe", "", uiRoot());
+  private served: TransformNode | null = null; // the order waiting on the counter
+  private arrow: Mesh | null = null; // points down at it
+  private readonly menu = new CafeMenu((drink) => this.act({ kind: "pick", drink }), () => this.act({ kind: "cancel" }));
 
   constructor(
     private scene: Scene, private events: EventBus, private input: Input, private walker: Walker,
     private rooms: Pick<BuildingAccess, "currentBuilding" | "hatchOpen" | "openHatch" | "swingDoor">, private playerName: () => string | null,
+    private wallet: { readonly balance: number; spend(price: number): boolean },
+    private pointer: { release(): void; capture(): void }, private consume: (item: number) => void,
   ) {
     this.barks = new Barks(scene, (i, out) => this.headAt(i, out));
     this.barks.onShown = (text, head, npc) => events.emit("speech", { text, ...head, seed: 300 + npc });
-    this.cup = MeshBuilder.CreateCylinder("cafeCup", { height: C.cupM, diameterTop: C.cupM * 0.62, diameterBottom: C.cupM * 0.45, tessellation: 10 }, scene);
-    const paper = new StandardMaterial("cafeCup", scene);
-    paper.diffuseColor = new Color3(0.93, 0.9, 0.84);
-    paper.emissiveColor = new Color3(0.25, 0.24, 0.22); // readable in the dim aisle
-    this.cup.material = paper;
-    this.cup.isPickable = false;
-    this.cup.layerMask = CONFIG.render.interiorLayerMask;
-    paper.fogEnabled = false;
-    this.cup.position.set(PICKUP.x, Y + C.sill + C.cupM / 2, PICKUP.z);
-    this.cup.setEnabled(false);
-    el("div", "u-lbl", "Order a drink", this.menu);
-    DRINKS.forEach((d, i) => {
-      const b = el("button", "u-btn", "", this.menu);
-      b.type = "button";
-      el("kbd", "", String(i + 1), b);
-      el("span", "", d.name, b);
-      b.onpointerdown = (e) => e.stopPropagation();
-      b.onclick = () => this.act({ kind: "pick", drink: i });
-    });
-    const close = el("button", "u-btn", "", this.menu);
-    close.type = "button";
-    el("kbd", "", keyLabel(KEY), close);
-    el("span", "", "Never mind", close);
-    close.onclick = () => this.act({ kind: "cancel" });
-    this.menu.hidden = true;
     window.addEventListener("keydown", this.onKey, true);
   }
 
   update(dt: number): void {
-    this.drink();
+    this.eat();
     const p = this.walker.pose;
     const here = this.rooms.currentBuilding === CONFIG.alumniInterior.buildingId && Math.abs(p.y - Y) < CONFIG.roomPeople.floorM;
     if (!here) { this.leave(); return; }
@@ -85,10 +63,15 @@ export class Cafe implements System {
     this.act({ kind: "tick", dt });
     const [u, w] = toGrid(ALUMNI_INTERIOR_PLAN.grid, p.x, p.z), gap = hatchGap(HATCH, u, w);
     const near = gap < C.reach && Math.abs(p.y - Y) < CONFIG.entrances.interaction.heightReach;
+    const spot = this.order.phase === "ready" ? C.pickup : C.orderAt, atSpot = near && Math.abs(u - spot[0]!) < C.side;
+    if (this.arrow) {
+      this.arrow.position.y = Y + C.sill + C.arrowM + Math.sin(this.time * 4) * 0.05;
+      this.arrow.rotation.y = this.time * 2;
+    }
     if (this.order.phase === "menu" && gap > C.leaveM) this.act({ kind: "cancel" });
     const open = this.rooms.hatchOpen !== false, free = this.input.active && !this.walker.sitting && !this.walker.talkingTo;
-    const offer = !near || !free ? "" : this.order.phase === "ready" ? `Grab the ${DRINKS[this.order.drink]!.name}`
-      : this.order.phase === "idle" ? (open ? "Order a drink" : "") : "";
+    const offer = !atSpot || !free ? "" :this.order.phase === "ready" ? `Grab the ${DRINKS[this.order.drink]!.name}`
+      : this.order.phase === "idle" ? (open ? "Order food or a drink" : "") : "";
     this.prompt(offer);
     const ph = this.order.phase;
     if ((offer || ph === "menu") && this.input.pressed(KEY)) this.act(ph === "ready" ? { kind: "pickup" } : ph === "menu" ? { kind: "cancel" } : { kind: "open" });
@@ -102,35 +85,82 @@ export class Cafe implements System {
   /** Every change of the order goes through here, so the lines and the cup follow it. */
   private act(a: CafeAction): void {
     const was = this.order;
+    // Checked when ordering, paid on pickup, so walking out on an order costs nothing.
+    if (a.kind === "pick" && (DRINKS[a.drink]?.price ?? 0) > this.wallet.balance) {
+      this.menu.say("Not enough Commodore Cash for that one.");
+      return;
+    }
+    if (a.kind === "pickup" && was.phase === "ready" && !this.wallet.spend(DRINKS[was.drink]!.price)) return;
     this.order = stepOrder(was, a, C.makeSec);
     const now = this.order.phase;
     if (now === was.phase) return; // the timer ticks every frame while it is being made
-    this.menu.hidden = now !== "menu";
-    this.cup.setEnabled(now === "ready");
+    this.showMenu(now === "menu");
+    this.serve(now === "ready" ? this.order.drink : -1);
     if (now === "making") this.say(0, DRINKS[this.order.drink]!.line);
-    if (now === "ready") this.say(0, `${DRINKS[this.order.drink]!.name} for ${cupName(this.playerName(), this.rng(), C.rightName)}!`);
+    if (now === "ready") {
+      this.say(0, `${DRINKS[this.order.drink]!.name} for ${cupName(this.playerName(), this.rng(), C.rightName)}!`);
+      this.events.emit("toast", { title: "Alumni Cafe", body: "Order up! Pick it up at the right end of the counter, under the arrow." });
+    }
     if (was.phase === "ready" && now === "idle") {
-      if (!this.holding) this.ownCup = this.walker.hasCup;
-      this.holding = true;
+      const { name, kind } = DRINKS[was.drink]!;
+      this.holding = was.drink;
       this.sips = C.sips;
-      this.walker.holdCup(true);
-      this.events.emit("toast", { title: "Alumni Cafe", body: `Got the ${DRINKS[was.drink]!.name}. Probably yours. ${keyLabel(C.sipKey)} to drink it.` });
+      this.walker.hold(was.drink, C.sips);
+      this.events.emit("toast", { title: "Alumni Cafe", body: `Got the ${name}. Probably yours. ${keyLabel(C.sipKey)} to ${kind === "food" ? "take a bite" : "drink it"}.` });
     }
   }
 
   private say(npc: number, text: string): void { this.pending.push({ npc, text }); }
 
-  /** The player has a drink left, wherever they have gone with it. */
-  get hasDrink(): boolean { return this.sips > 0; }
+  /** Open or close the full screen menu. While it is open the mouse is free and the game gets no keys. */
+  private showMenu(open: boolean): void {
+    if (open === this.menu.open) return;
+    if (open) this.menu.show(this.wallet.balance); else this.menu.hide();
+    document.body.classList.toggle("is-cafe", open); // the menus ignore the mouse coming free
+    this.input.setEnabled(!open);
+    if (open) this.pointer.release(); else this.pointer.capture();
+  }
 
-  private drink(): void {
-    if (!this.holding) return;
-    if (!this.walker.hasCup) { this.holding = false; this.sips = 0; return; } // a new outfit has no cup
-    if (this.sips && this.input.active && this.input.pressed(C.sipKey) && this.walker.sip()) this.sips--;
-    else if (!this.sips && !this.walker.sipping) {
-      this.holding = false;
-      this.walker.holdCup(this.ownCup);
-      this.events.emit("toast", { title: "Alumni Cafe", body: "Cup empty. The deadline is still there." });
+  /** Put the ordered item's model on the counter, or clear it with -1. */
+  private serve(item: number): void {
+    this.served?.dispose(false, true);
+    this.served = null;
+    this.arrow?.dispose(false, true);
+    this.arrow = null;
+    if (item < 0) return;
+    const head = MeshBuilder.CreateCylinder("cafeArrow", { height: 0.14, diameterTop: 0.15, diameterBottom: 0, tessellation: 4 }, this.scene);
+    const shaft = MeshBuilder.CreateCylinder("cafeArrow", { height: 0.12, diameter: 0.055, tessellation: 4 }, this.scene);
+    shaft.position.y = 0.13;
+    this.arrow = Mesh.MergeMeshes([head, shaft], true)!;
+    const gold = new StandardMaterial("cafeArrow", this.scene);
+    gold.emissiveColor = new Color3(1, 0.8, 0.15);
+    gold.disableLighting = true;
+    gold.fogEnabled = false;
+    this.arrow.material = gold;
+    this.arrow.isPickable = false;
+    this.arrow.layerMask = CONFIG.render.interiorLayerMask;
+    this.arrow.position.set(PICKUP.x, Y + C.sill + C.arrowM, PICKUP.z);
+    this.served = buildFood(this.scene, item);
+    this.served.position.set(PICKUP.x, Y + C.sill, PICKUP.z);
+    for (const m of this.served.getChildMeshes()) {
+      m.layerMask = CONFIG.render.interiorLayerMask;
+      (m.material as StandardMaterial).fogEnabled = false;
+    }
+  }
+
+  /** What the player has left in hand, wherever they have gone with it. */
+  get inHand(): "food" | "drink" | undefined { return this.sips > 0 ? (DRINKS[this.holding]!.kind === "food" ? "food" : "drink") : undefined; }
+
+  private eat(): void {
+    if (this.holding < 0) return;
+    if (this.sips && this.input.active && this.walker.clickEats && this.input.pressed(C.sipKey) && this.walker.sip()) {
+      this.sips--;
+      this.consume(this.holding);
+    } else if (!this.sips && !this.walker.sipping) {
+      const { name, kind } = DRINKS[this.holding]!;
+      this.holding = -1;
+      this.walker.hold(null);
+      this.events.emit("toast", { title: "Alumni Cafe", body: kind === "food" ? `That was the ${name}. No crumbs, no regrets.` : "Cup empty. The deadline is still there." });
     }
   }
 
@@ -187,14 +217,16 @@ export class Cafe implements System {
     this.events.emit("cafePrompt", { text });
   }
 
-  /** Digits pick a drink while the menu is open, and the hotbar never hears them. E or walking off closes it. */
+  /** While the menu is open no key reaches the game: digits pick an item, E or Esc closes. Browser shortcuts still work. */
   private readonly onKey = (e: KeyboardEvent): void => {
-    if (this.order.phase !== "menu" || e.ctrlKey || e.metaKey || e.altKey) return;
-    const n = /^Digit([1-9])$/.exec(e.code)?.[1];
-    if (!n) return;
-    e.preventDefault();
+    if (this.order.phase !== "menu") return;
     e.stopImmediatePropagation();
-    this.act({ kind: "pick", drink: Number(n) - 1 });
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (e.code === KEY || e.code === "Escape") { e.preventDefault(); this.act({ kind: "cancel" }); return; }
+    const item = DRINKS.findIndex((_, i) => e.code === `Digit${menuKey(i)}`);
+    if (item < 0) return; // Tab and Enter still move around the menu
+    e.preventDefault();
+    this.act({ kind: "pick", drink: item });
   };
 
   private spawn(): void {
@@ -205,21 +237,21 @@ export class Cafe implements System {
       avatar.setVisible(true);
       this.people.push({ avatar, x, z, yaw, rest: yaw, speed: 0, phase: 0, offset: rng() * 20 });
     };
-    add(C.till.at, yawOf(C.till.face), 9101, 1); // holds your drink when it is ready
+    add(C.till.at, yawOf(C.till.face), 9101, 0); // takes the order, makes it and sets it on the counter
     add(C.window.at, yawOf(C.window.face), 9102, 0);
-    C.line.forEach((spot, i) => { const s = at(spot); add(spot, Math.atan2(PICKUP.x - s.x, PICKUP.z - s.z), 9110 + i, 0, 1); });
+    C.line.forEach((spot, i) => { const s = at(spot), ahead = i ? at(C.line[i - 1]!) : ORDER; add(spot, Math.atan2(ahead.x - s.x, ahead.z - s.z), 9110 + i, 0, 1); });
   }
 
   private pose(dt: number, p: { x: number; z: number }): void {
     const maker = this.people[0]!;
     if (this.order.phase === "making") {
-      const { k, walking } = makerBlend(this.order.t, C.makeSec, C.walkSec), a = at(C.till.at), b = at(C.machine.at);
-      const out = this.order.t < C.makeSec / 2;
+      const { k, walking } = makerBlend(this.order.t, C.makeSec, C.walkSec), out = this.order.t < C.makeSec / 2;
+      const a = at(out ? C.till.at : C.serveAt), b = at(C.machine.at); // out from the till, back to set it down at the pickup end
       maker.x = a.x + (b.x - a.x) * k;
       maker.z = a.z + (b.z - a.z) * k;
       maker.speed = walking ? C.walkSpeed : 0;
       maker.rest = walking ? Math.atan2((b.x - a.x) * (out ? 1 : -1), (b.z - a.z) * (out ? 1 : -1)) : yawOf(C.machine.face);
-    } else { maker.speed = 0; maker.rest = yawOf(C.till.face); }
+    } else { this.walkTo(maker, C.till.at, C.walkSpeed, dt); maker.rest = yawOf(C.till.face); }
     this.people.forEach((s, i) => {
       const watch = i < 2 && s.speed === 0 && this.order.phase !== "making" && Math.hypot(p.x - s.x, p.z - s.z) < C.lookM;
       if (i !== 1 || !s.speed && !this.pushing) s.yaw = smoothYaw(s.yaw, watch ? Math.atan2(p.x - s.x, p.z - s.z) : s.rest, dt * C.turnRate);
@@ -227,8 +259,8 @@ export class Cafe implements System {
       s.avatar.place(s.x, Y, s.z, s.yaw);
       const t = this.time + s.offset;
       const pose = avatarPose({ mode: "walk", speed: s.speed, grounded: true, vy: 0, slide: false, ride: null, phase: s.phase, time: t, climbT: 0, idleT: t,
-        stride: strideLen(s.speed), scale: s.avatar.root.scaling.y, cup: i === 0 && this.order.phase === "ready" });
-      s.avatar.apply(i === 1 && this.pushing ? { ...pose, armL: 1.35, armR: 1.35, elbowL: 0.2, elbowR: 0.2, lean: pose.lean + 0.15 } : pose, dt, i === 0 && this.order.phase === "ready");
+        stride: strideLen(s.speed), scale: s.avatar.root.scaling.y });
+      s.avatar.apply(i === 1 && this.pushing ? { ...pose, armL: 1.35, armR: 1.35, elbowL: 0.2, elbowR: 0.2, lean: pose.lean + 0.15 } : pose, dt);
     });
   }
 
@@ -244,8 +276,8 @@ export class Cafe implements System {
     for (const s of this.people) s.avatar.dispose();
     this.people = [];
     this.order = NO_ORDER; // walking out abandons the order
-    this.menu.hidden = true;
-    this.cup.setEnabled(false);
+    this.showMenu(false);
+    this.serve(-1);
     this.pending = [];
     this.intruder = 0;
     if (this.pushing) { this.pushing = 0; this.walker.drive = this.walker.gaze = null; }
@@ -256,7 +288,6 @@ export class Cafe implements System {
     this.leave();
     window.removeEventListener("keydown", this.onKey, true);
     this.barks.dispose();
-    this.cup.dispose(false, true);
-    this.menu.remove();
+    this.menu.dispose();
   }
 }
