@@ -32,6 +32,7 @@ export const EAST_SOUTH_SLABS: Slab[] = [
   // Cream corner blocks at the top of the brick.
   ...[-740, -724, -708].map((u): Slab => ({ u: [u, u + 1.4], w: [262, 262.12], y0: 42.2, h: 1.6, tone: "medCream" })),
   ...[-744.4, -702.6].map((u): Slab => ({ u: [u, u + 1.4], w: [279, 279.12], y0: 33.2, h: 1.6, tone: "medCream" })),
+  { u: [-688.6, -685.4], w: [223.7, 224.95], y0: 0, h: 0.45, tone: "patio", facadeGrade: true, foundation: true }, // step up to the drive door
   // Drop-off canopy over the loop road, 12.7 m in the laser survey. Two columns stand on the island and two by the lobby, clear of the road.
   { u: [-675.4, -660.5], w: [262, 273.2], y0: 12.1, h: 0.6, tone: "medSilver" },
   ...[-671.2, -663.4].flatMap((u) => [262.9, 270.4].map((w): Slab => ({ u: [u - 0.35, u + 0.35], w: [w - 0.35, w + 0.35], y0: 3, h: 9.1, tone: "medCream" }))),

@@ -41,7 +41,7 @@ export function engineBlend(hz: number, from: number, to: number): { idle: numbe
   return { idle: Math.cos(a), rev: Math.sin(a) };
 }
 
-export interface SurfacePath { brick?: true; pavers?: true; aggregate?: true; kind: string; width: number; points: readonly (readonly [number, number])[]; area?: boolean }
+export interface SurfacePath { brick?: true; pavers?: true; aggregate?: true; kind: string; width: number; points: readonly (readonly [number, number])[]; holes?: readonly (readonly (readonly [number, number])[])[]; area?: boolean }
 export type Surface = "grass" | "concrete" | "brick" | "gravel" | "wood" | "tile" | "carpet" | "metal" | "leaves" | "snow";
 
 /** A planting bed from ground.json: its outline, then any holes in it. */
@@ -66,7 +66,7 @@ const inPolygon = (px: number, pz: number, ring: readonly (readonly [number, num
 const FLOORS: Readonly<Record<string, Surface>> = { planks: "wood", wood: "wood", carpet: "carpet", brick: "brick", concrete: "concrete" };
 /** The same for porches, decks, roofs and fields, where the rest sounds like concrete. */
 const BUILT: Readonly<Record<string, Surface>> = { ...FLOORS, metal: "metal", glass: "tile", tile: "tile", grass: "grass", soil: "grass", litter: "leaves", gravel: "gravel", aggregate: "gravel" };
-const BEDS: Readonly<Record<string, Surface>> = { mulch: "leaves", gravel: "gravel", rock: "gravel" }; // dirt, sand and turf sound like grass
+const BEDS: Readonly<Record<string, Surface>> = { mulch: "leaves", ivy: "leaves", gravel: "gravel", rock: "gravel" }; // dirt, sand and turf sound like grass
 
 /** What a footstep lands on. floor: the material underfoot, null outdoors on the ground itself. */
 export function stepSurface(at: { indoors: boolean; floor: string | null; snow: boolean }, ground: Surface): Surface {
@@ -89,7 +89,7 @@ export class SurfaceMap {
     for (const p of paths) {
       if (p.kind === "lawn" || p.kind === "water" || p.points.length < 2) continue;
       const half = p.area ? 0 : Math.max(p.width / 2, 1) + edge, xs = p.points.map((q) => q[0]), zs = p.points.map((q) => q[1]);
-      this.items.push({ p, made: p.brick || p.pavers ? "brick" : p.aggregate ? "gravel" : "concrete", half, minX: Math.min(...xs) - half, maxX: Math.max(...xs) + half, minZ: Math.min(...zs) - half, maxZ: Math.max(...zs) + half });
+      this.items.push({ p, made: p.brick || p.pavers || p.kind === "laid" ? "brick" : p.aggregate ? "gravel" : "concrete", half, minX: Math.min(...xs) - half, maxX: Math.max(...xs) + half, minZ: Math.min(...zs) - half, maxZ: Math.max(...zs) + half });
     }
   }
 
@@ -97,7 +97,7 @@ export class SurfaceMap {
     let found: Surface = "grass";
     for (const it of this.items) {
       if (x < it.minX || x > it.maxX || z < it.minZ || z > it.maxZ) continue;
-      if (it.p.area ? inPolygon(x, z, it.p.points) : it.p.points.some((a, i) => i > 0 && segDist(x, z, it.p.points[i - 1]!, a) <= it.half)) {
+      if (it.p.area ? inPolygon(x, z, it.p.points) && !it.p.holes?.some((h) => inPolygon(x, z, h)) : it.p.points.some((a, i) => i > 0 && segDist(x, z, it.p.points[i - 1]!, a) <= it.half)) {
         if (it.made !== "concrete") return it.made; // laid over the plain paving it crosses
         found = it.made;
       }

@@ -52,13 +52,13 @@ export function groundUse({ buildings, fits, ways }: Site): (x: number, z: numbe
   for (const b of buildings) if (!modelled.has(b.id)) solid.push({ ring: b.footprint });
   const areas = (kind: string) => areaTest(ways.filter((p) => p.area && p.kind === kind).map((p) => ({ ring: p.points, holes: p.holes })));
   const lines = (list: readonly PathLike[], kinds: readonly string[]) => buildSegIndex(list.filter((p) => !p.area && kinds.includes(p.kind)).map((p) => ({ points: p.points, half: p.width / 2 })));
-  const inSolid = areaTest(solid), inWater = areas("water"), inLot = areas("road"), onPlaza = areas("plaza"), onPaved = areaTest(paved), inWall = areaTest(walls), onSoft = areaTest(soft);
+  const inSolid = areaTest(solid), inWater = areas("water"), inLot = areas("road"), onPlaza = areas("plaza"), onWalk = areas("walk"), onPaved = areaTest(paved), inWall = areaTest(walls), onSoft = areaTest(soft);
   const roads = lines(ways, ["road"]), walks = lines([...ways, ...fitWalks], ["sidewalk", "steps"]);
   return (x, z, r = 0) => {
     if (inSolid(x, z)) return "building";
     if (inWater(x, z)) return "water";
     if (clearance(roads, x, z) < r || inLot(x, z)) return "road";
-    if (clearance(walks, x, z) < r) return "path";
+    if (clearance(walks, x, z) < r || onWalk(x, z) || (r > 0 && [[r, 0], [-r, 0], [0, r], [0, -r]].some(([dx, dz]) => onWalk(x + dx!, z + dz!)))) return "path";
     if (onSoft(x, z)) return null; // before the slabs: a planter is a bed of soil in a box
     return inWall(x, z) ? "wall" : onPlaza(x, z) || onPaved(x, z) ? "paving" : null;
   };
