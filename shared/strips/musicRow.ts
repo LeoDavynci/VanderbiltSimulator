@@ -8,7 +8,7 @@ import type { Strip } from "./index";
 // and Google Earth of October 2025. Frames: u runs north, w is east of the middle of the street.
 type P2 = readonly [number, number];
 const curb = (): number => 3.4;
-const EIGHTEENTH: StreetFrame = { grid: 8.2, x: 753, z: 259, curb, paved: false }, SEVENTEENTH: StreetFrame = { grid: 8.5, x: 812, z: -146, curb, paved: false };
+const EIGHTEENTH: StreetFrame = { grid: 8.2, x: 753, z: 259, curb, paved: false }, NINETEENTH: StreetFrame = { grid: 8.2, x: 612, z: 60, curb, paved: false }, SEVENTEENTH: StreetFrame = { grid: 8.5, x: 812, z: -146, curb, paved: false };
 const NUMBER = "Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours.";
 
 const houses: readonly House[] = [
@@ -27,6 +27,7 @@ const houses: readonly House[] = [
   { id: "way/837307985", name: "1005 18th Avenue South", plate: "1005", side: "N", u: [-456.8, -439.2], w: [18.6, 34], eave: 4.8, rise: 4.2, roof: "side", wall: "cream", tone: "copperRed", porch: "copperRed", dormers: 2 },
   { id: "way/837307987", name: "1007 18th Avenue South", plate: "1007", side: "N", u: [-471.4, -460.6], w: [18.2, 35.8], eave: 4.8, rise: 4.2, roof: "side", wall: "cream", tone: "copperRed", porch: "copperRed", dormers: 1 },
   // East side
+  { id: "way/573984088", name: "Funhouse Studios", plate: ["FUNHOUSE", "STUDIOS"], side: "S", u: [-65.2, -53.4], w: [17.2, 38.6], eave: 4.4, rise: 3.8, roof: "front", wall: "brown", tone: "brown", door: 0.62 },
   { id: "way/830613551", name: "Corner house at Grand and 18th", plate: ["SONGS", "WANTED"], side: "S", u: [-375.2, -357.8], w: [9.2, 23.6], eave: 4.8, rise: 4.4, roof: "hip", wall: "slate", tone: "dark", porch: "dark", dormers: 2, note: "Tenant not confirmed, the plate is made up." },
   { id: "way/1073611395", name: "1000 18th Avenue South", plate: "1000", side: "S", u: [-414.9, -402.1], w: [13.9, 32.6], eave: 5.6, rise: 4.0, roof: "side", wall: "brown", tone: "tan", porch: "tan", dormers: 1, note: `Mostly under a tree. ${NUMBER}` },
   { id: "way/1073611396", name: "1002 18th Avenue South", plate: "1002", side: "S", u: [-427.2, -416.9], w: [17.4, 31.4], eave: 3.8, rise: 4.4, roof: "side", wall: "brown", tone: "slate", more: [{ k: "poly", pts: [[0.2, 2.6], [5.4, 2.6], [2.8, 7.4]], out: 1.2, thick: 5, tone: "slate" }, { k: "poly", pts: [[0.6, 2.4], [5.0, 2.4], [2.8, 6.6]], out: 1.26, thick: 0.1, tone: "brown" }, box(2.8, 0, 4.4, 2.6, 1.2, "brown"), box(2.8, 0.8, 1.4, 1.6, 1.26, "ink"), { k: "poly", pts: [[5.6, 2.6], [9.6, 2.6], [7.6, 6.4]], out: 0.7, thick: 4.4, tone: "slate" }, { k: "poly", pts: [[6, 2.5], [9.2, 2.5], [7.6, 5.6]], out: 0.76, thick: 0.1, tone: "cream" }], door: 0.74 },
@@ -35,6 +36,11 @@ const houses: readonly House[] = [
   { id: "way/1073611399", name: "1008 18th Avenue South", plate: "1008", side: "S", u: [-470.4, -460], w: [17.4, 36], eave: 8.8, rise: 0, roof: "flat", wall: "dark", tone: "dark", trim: "ink", door: 0.7 },
 ];
 
+const on19: readonly House[] = [
+  { id: "way/830613558", name: "914 19th Avenue South", plate: "914", side: "S", u: [-138.6, -125.2], w: [15.6, 31], eave: 6.0, rise: 3.6, roof: "hip", wall: "white", tone: "slate", porch: "slate", dormers: 1, rear: { x: [0.4, 13], depth: 8.6, top: 3.4, roof: "trimWhite" }, note: NUMBER },
+  { id: "way/830613553", name: "918 19th Avenue South", plate: "918", side: "S", u: [-154.2, -141.6], w: [15.4, 30.2], eave: 6.4, rise: 3.0, roof: "hip", wall: "white", tone: "brown", door: 0.3, more: [...[1.9, 3.9].map((x): Op => ({ k: "arch", x, y: 1.6, w: 1.6, band: 0.22, out: 0.12, tone: "trimWhite" })), unit(6.3, 0, -2.6, 12.4, 1.0, 0.3, "white"), unit(6.3, 0, -1.4, 5, 0.2, 2.2, "concrete"), ...[1.4, 3.4, 9.2, 11.2].map((x) => unit(x, 0.2, -2.0, 1.4, 1.1, 0.8, "green")), unit(3.4, 3.1, -0.7, 5.6, 0.16, 1.4, "concrete"), unit(3.4, 3.26, -1.35, 5.6, 0.9, 0.08, "ink")] },
+  { id: "way/830613559", name: "920 19th Avenue South", plate: "920", side: "S", u: [-168, -157], w: [15.2, 36.8], eave: 4.8, rise: 4.0, roof: "front", wall: "slate", tone: "dark", porch: "dark", dormers: 0, note: NUMBER },
+];
 // 1010 and 1012: rows of three tall narrow houses, dark boards with a tall slot of glass each, white roofs stepping back from the street.
 function trio(id: string, name: string, u: P2, front: number, D: number): Lot {
   const W = u[1] - u[0], n = 3, w = W / n, H = 12.8, k = shell("S", u, front), f = k.front(), b = k.back(D), l = k.left(), r = k.right(W), F = [0.6, 3.7, 6.8, 9.9];
@@ -93,5 +99,6 @@ export const MUSIC_ROW: readonly Strip[] = [
   { id: "MusicRow18", name: "18th Avenue South on Music Row", frame: EIGHTEENTH, lots: [...houses.map(house), ...east], replaces: ["way/1073611401"],
     ground: [...houses.map(walk), g("trio-drive", "road", -504.6, -486.8, 7, 49.4), g("lot-grand", "road", -356.8, -337, 9, 50), g("lot-909", "road", -312, -297, -48, -9), g("lot-913", "road", -358.6, -338, -50, -9), g("lot-church", "road", -494, -474, -52, -9)],
     cars: [{ from: [-352, 14], to: [-352, 46], turn: 0, every: 2.9, skip: [4] }, { from: [-342, 14], to: [-342, 46], turn: 0, every: 2.9, skip: [1, 7] }, { from: [-353, -14], to: [-353, -44], turn: 0, every: 2.9, skip: [2, 5] }, { from: [-490, -16], to: [-490, -46], turn: 0, every: 2.9, skip: [1, 3, 6, 7] }] },
+  { id: "MusicRow19", name: "19th Avenue South at Grand", frame: NINETEENTH, lots: on19.map(house), replaces: [], ground: [...on19.map(walk), g("lot-918", "road", -124, -108, 14, 48)] },
   { id: "MusicRow17", name: "17th Avenue South at Grand", frame: SEVENTEENTH, lots: [grandOffice()], replaces: [], ground: [g("grand-walk", "plaza", -104, -20, -18.6, -6.4)] },
 ];
