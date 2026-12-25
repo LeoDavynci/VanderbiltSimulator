@@ -50,13 +50,28 @@ export function skylineGeometry({ context, skyline, buildings, chunks, heightAt,
     }
   };
 
-  const xs = chunks.map((c) => c.cx), zs = chunks.map((c) => c.cz);
-  const rect = { minX: Math.min(...xs) * CHUNK_SIZE, maxX: (Math.max(...xs) + 1) * CHUNK_SIZE, minZ: Math.min(...zs) * CHUNK_SIZE, maxZ: (Math.max(...zs) + 1) * CHUNK_SIZE };
-  const fromRect = (x: number, z: number): number => Math.hypot(Math.max(rect.minX - x, 0, x - rect.maxX), Math.max(rect.minZ - z, 0, z - rect.maxZ));
+  // The terrain comes in separate areas (campus, and Lower Broadway far to the north east): a box round each.
+  const areas: { minX: number; maxX: number; minZ: number; maxZ: number; campus: boolean }[] = [];
+  const left = new Set(baked);
+  for (const start of baked) {
+    if (!left.delete(start)) continue;
+    const queue = [start], box = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, campus: false };
+    for (const key of queue) {
+      const [cx, cz] = key.split(",").map(Number) as [number, number];
+      box.minX = Math.min(box.minX, cx * CHUNK_SIZE); box.maxX = Math.max(box.maxX, (cx + 1) * CHUNK_SIZE);
+      box.minZ = Math.min(box.minZ, cz * CHUNK_SIZE); box.maxZ = Math.max(box.maxZ, (cz + 1) * CHUNK_SIZE);
+      if (cx === 0 && cz === 0) box.campus = true; // the origin is on campus
+      for (const next of [`${cx + 1},${cz}`, `${cx - 1},${cz}`, `${cx},${cz + 1}`, `${cx},${cz - 1}`]) if (left.delete(next)) queue.push(next);
+    }
+    areas.push(box);
+  }
+  type Area = (typeof areas)[number];
+  const away = (r: Area, x: number, z: number): number => Math.hypot(Math.max(r.minX - x, 0, x - r.maxX), Math.max(r.minZ - z, 0, z - r.maxZ));
+  const nearest = (x: number, z: number): Area => areas.reduce((best, r) => (away(r, x, z) < away(best, x, z) ? r : best));
   /** Ground height: the campus edge carried outward, levelling off to zero over K.levelM. */
   const ground = (x: number, z: number): number => {
-    const cx = Math.min(rect.maxX, Math.max(rect.minX, x)), cz = Math.min(rect.maxZ, Math.max(rect.minZ, z));
-    for (const [dx, dz] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]] as const) if (isBaked(cx + dx, cz + dz)) return heightAt(cx + dx, cz + dz) * Math.max(0, 1 - fromRect(x, z) / K.levelM);
+    const r = nearest(x, z), cx = Math.min(r.maxX, Math.max(r.minX, x)), cz = Math.min(r.maxZ, Math.max(r.minZ, z));
+    for (const [dx, dz] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]] as const) if (isBaked(cx + dx, cz + dz)) return heightAt(cx + dx, cz + dz) * Math.max(0, 1 - away(r, x, z) / K.levelM);
     return 0;
   };
   const lawn = (p: V3): Rgb => lawnTint(p[0], p[2], 1, lawnDirtNoise(p[0], p[2])); // the same tint the terrain's grass gets
@@ -65,7 +80,7 @@ export function skylineGeometry({ context, skyline, buildings, chunks, heightAt,
   const reach = Math.ceil(K.reachM / CHUNK_SIZE);
   for (let cx = -reach; cx < reach; cx++) for (let cz = -reach; cz < reach; cz++) {
     const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE, own = baked.has(`${cx},${cz}`), key = own ? `${cx},${cz}` : "";
-    const n = own || fromRect(x0 + CHUNK_SIZE / 2, z0 + CHUNK_SIZE / 2) < K.levelM + CHUNK_SIZE ? K.cells : 1, s = CHUNK_SIZE / n;
+    const mx = x0 + CHUNK_SIZE / 2, mz = z0 + CHUNK_SIZE / 2, n = own || away(nearest(mx, mz), mx, mz) < K.levelM + CHUNK_SIZE ? K.cells : 1, s = CHUNK_SIZE / n;
     const at = (i: number, j: number): V3 => [x0 + i * s, ground(x0 + i * s, z0 + j * s), z0 + j * s];
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
       tri(grass, key, at(i, j), at(i + 1, j), at(i + 1, j + 1), lawn); tri(grass, key, at(i, j), at(i + 1, j + 1), at(i, j + 1), lawn);
@@ -81,8 +96,10 @@ export function skylineGeometry({ context, skyline, buildings, chunks, heightAt,
   }
 
   const points = (flat: number[]): [number, number][] => Array.from({ length: flat.length / 2 }, (_, i) => [flat[2 * i]!, flat[2 * i + 1]!]);
-  // Where the game has its own buildings and roads. The campus box has corners with no baked chunk, where nothing else draws them.
-  const onCampus = (x: number, z: number): boolean => x > campus.minX && x < campus.maxX && z > campus.minZ && z < campus.maxZ && isBaked(x, z);
+  // Where the game has its own buildings and roads: all of an area away from campus, and on campus the box they cover.
+  // That box has corners with no baked chunk, where nothing else draws them.
+  const onCampus = (x: number, z: number): boolean => isBaked(x, z)
+    && (!nearest(x, z).campus || (x > campus.minX && x < campus.maxX && z > campus.minZ && z < campus.maxZ));
   /** A thing on campus stands in for the real one and goes when its chunk loads. Anything else is always drawn. */
   const group = (x: number, z: number): string => (onCampus(x, z) ? chunkKeyAt(x, z) : "");
   const near = (x: number, z: number): boolean => Math.abs(x) < K.reachM && Math.abs(z) < K.reachM;
@@ -119,13 +136,35 @@ export function skylineGeometry({ context, skyline, buildings, chunks, heightAt,
     const cut = earcut(ring.flat()), roof = rgb.map((v) => v * 0.75);
     for (let i = 0; i < cut.length; i += 3) tri(solid, key, ...([0, 1, 2].map((k) => { const [x, z] = ring[cut[i + k]!]!; return [x, top, z] as V3; }) as [V3, V3, V3]), roof);
   };
-  for (const b of buildings) block(b.footprint as [number, number][], b.height, K.walls, true);
+  // A mapped building or tower the game has modelled itself is left to the stand-in of the real one.
+  const inside = (x: number, z: number, ring: number[][]): boolean => {
+    let hit = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [ax, az] = ring[i] as [number, number], [bx, bz] = ring[j] as [number, number];
+      if (az > z !== bz > z && x < ax + ((z - az) / (bz - az)) * (bx - ax)) hit = !hit;
+    }
+    return hit;
+  };
+  const middle = (ring: number[][]): [number, number] => [ring.reduce((a, p) => a + p[0]!, 0) / ring.length, ring.reduce((a, p) => a + p[1]!, 0) / ring.length];
+  const ours = new Map<string, number[][][]>(); // game footprints by the chunk of their middle
+  for (const b of buildings) {
+    const key = chunkKeyAt(...middle(b.footprint));
+    const list = ours.get(key);
+    if (list) list.push(b.footprint); else ours.set(key, [b.footprint]);
+    block(b.footprint as [number, number][], b.height, K.walls, true);
+  }
+  const modelled = (ring: [number, number][]): boolean => {
+    const [x, z] = middle(ring), c = chunkOf({ x, z });
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const f of ours.get(`${c.cx + dx},${c.cz + dz}`) ?? []) if (inside(x, z, f) || inside(...middle(f), ring)) return true;
+    return false;
+  };
   for (const b of context.buildings) { // no heights in the map data: a repeatable guess, taller for big footprints
     const r = hash(b[0]!, b[1]!), w = Math.max(...b.filter((_, i) => i % 2 === 0)) - Math.min(...b.filter((_, i) => i % 2 === 0));
     if (w < K.smallM && Math.hypot(b[0]!, b[1]!) > K.smallBeyondM) continue; // a distant house is under a pixel or two, the trees cover it
-    block(points(b), w > 45 ? 9 + r * 10 : 4.5 + r * 6, K.walls);
+    const ring = points(b);
+    if (!modelled(ring)) block(ring, w > 45 ? 9 + r * 10 : 4.5 + r * 6, K.walls);
   }
-  for (const t of skyline.towers) block(points(t.p), t.h, K.glass);
+  for (const t of skyline.towers) if (!modelled(points(t.p))) block(points(t.p), t.h, K.glass);
 
   // Hills all round, rising from the edge of the ground.
   const N = 180;
@@ -158,7 +197,7 @@ export function shownIndices(part: Part, loaded: ReadonlySet<string>): Uint32Arr
 }
 
 /** Loads the map data and builds the far city. The terrain must already be loaded: its grass material is shared. */
-export async function loadSkyline(scene: Scene, heightAt: (x: number, z: number) => number, available: ReadonlySet<string>, indoors: () => boolean): Promise<ChunkLayer & System> {
+export async function loadSkyline(scene: Scene, heightAt: (x: number, z: number) => number, available: ReadonlySet<string>, away: () => boolean): Promise<ChunkLayer & System> {
   const load = async <T>(name: string): Promise<T> => (await fetch(`/world/${name}.json`)).json() as Promise<T>;
   const [context, skyline, buildings] = await Promise.all([load<MapContextJson>("map-context"), load<SkylineJson>("skyline"), load<SkylineInput["buildings"]>("buildings")]);
   const chunks = [...available].map((k) => { const [cx, cz] = k.split(",").map(Number); return { cx: cx!, cz: cz! }; });
@@ -187,7 +226,8 @@ export async function loadSkyline(scene: Scene, heightAt: (x: number, z: number)
   const matrices = new Float32Array(g.trees.length * 16);
   g.trees.forEach((t, i) => matrices.set([t.size, 0, 0, 0, 0, t.size, 0, 0, 0, 0, t.size, 0, t.x, t.y + t.size * 0.6, t.z, 1], i * 16));
   crown.thinInstanceSetBuffer("matrix", matrices, 16, true);
-  scene.metadata = { ...(scene.metadata as object | null), skyline: true }; // Lighting moves the haze out to match
+  const shown = (on: boolean): void => { scene.metadata = { ...(scene.metadata as object | null), skyline: on }; }; // Lighting moves the haze out to match
+  shown(true);
 
   let dirty = false, hidden = false;
   const set = (cx: number, cz: number, on: boolean): void => { if (on) loaded.add(`${cx},${cz}`); else loaded.delete(`${cx},${cz}`); dirty = true; };
@@ -197,7 +237,7 @@ export async function loadSkyline(scene: Scene, heightAt: (x: number, z: number)
     unload: (cx, cz) => set(cx, cz, false),
     update: () => {
       if (dirty) { dirty = false; for (const p of parts) p.mesh.setIndices(shownIndices(p.part, loaded)); }
-      if (indoors() !== hidden) { hidden = indoors(); for (const m of [crown, ...parts.map((p) => p.mesh)]) m.setEnabled(!hidden); }
+      if (away() !== hidden) { hidden = away(); shown(!hidden); for (const m of [crown, ...parts.map((p) => p.mesh)]) m.setEnabled(!hidden); }
     },
   };
 }

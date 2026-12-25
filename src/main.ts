@@ -812,8 +812,8 @@ async function prepareWorld(): Promise<void> {
   ]);
   backdrop.startVideo(); // the big downloads are in
   if (terrain) { // before the rest, so the workers build the starting chunks while the main thread plants trees and props
-    // Only on tiers that can afford it (medium and high). It comes last, so a chunk's stand-in goes once the real one is in.
-    const skyline = tierCfg.post ? await loadSkyline(scene, terrain.heightAt, terrain.available, () => walker.indoors).catch((e: unknown) => { console.warn("no skyline:", e); return null; }) : null;
+    // Indoors and on Lower Broadway, which keeps its own look, it is off. Only on tiers that can afford it (medium and high). It comes last, so a chunk's stand-in goes once the real one is in.
+    const skyline = tierCfg.post ? await loadSkyline(scene, terrain.heightAt, terrain.available, () => walker.indoors || downtown(walker.body.position.x)).catch((e: unknown) => { console.warn("no skyline:", e); return null; }) : null;
     if (skyline) game.add(skyline);
     streamer = game.add(new ChunkManager(() => walker.body.position, terrain.available, [terrain.layer, buildings, paths, skyline].filter((layer) => layer !== null), () => !startupComplete));
     streamer.loadRadius = save.settings.renderDistance ?? defaultRenderDist;
