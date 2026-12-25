@@ -90,6 +90,8 @@ const stairFinish = { cap: silver, post: zinc, band: metal, apron: metal };
 const rows = [600.3, 613.7, 625.9, 638.1, 650.3, 662.4, 674.7, 686.9];
 const widths = [31, 45, 54, 57, 59, 62, 65, 67];
 const rise = 0.155;
+/** Lecture Hall 134 on the first floor's plan, in plan pixels: the white of the projection screen on the front wall, and the floor its 120 chairs stand on. */
+export const LECTURE_HALL_134 = { screen: { a: [495, 561], b: 550.5, y: 0.94, h: 2.62 }, chairs: { a: [445, 618], b: [590, 716], top: 1.3 } } as const;
 const bow = (row: number, x: number) => rows[row]! - (x * x) / 380;
 
 function architecture(level: number) {
@@ -732,7 +734,8 @@ function fittings(level: number): PlanFixture[] {
   block([446, 617, 549, 716], 0.005, 0.012, fabric);
   block([446, 617, 548.1, 549], 0, 3.8, oak);
   block([494, 562, 549, 550], 0.86, 2.81, metal);
-  block([495, 561, 550, 550.5], 0.94, 2.62, projection, "glow");
+  const { screen } = LECTURE_HALL_134;
+  block([...screen.a, 550, screen.b], screen.y, screen.h, projection, "glow");
   block([558, 571, 563, 571], 0, 1.12, oak, "solid");
   block([558, 571, 563, 571], 1.12, 0.06, walnut);
   for (const a of [478, 563]) {
