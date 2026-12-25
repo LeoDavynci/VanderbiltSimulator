@@ -1,3 +1,4 @@
+import { broadwayLook } from "../player/broadwayLook";
 import { downtown } from "../../shared/broadway/frame";
 import { inWarrenCourt } from "../../shared/warrenCourtFit";
 import { toGrid } from "../../shared/grid";
@@ -142,6 +143,7 @@ export class Crowd implements System {
   private wary = { x: 0, z: 0 };
   private liveFlags: boolean[];
   private freeFlags: boolean[];
+  private readonly campusLooks: Look[];
   private looks: Look[];
   private rig: Avatar;
   private rigNodes: TransformNode[];
@@ -251,7 +253,7 @@ export class Crowd implements System {
     }));
     this.st.forEach((s, i) => { s.style = gaitStyle(i + 1); });
     const deck = new Map<string, number[]>();
-    this.looks = Array.from({ length: cap }, () => randomLook(this.rng, deck));
+    this.campusLooks = this.looks = Array.from({ length: cap }, () => randomLook(this.rng, deck));
     this.rig = new Avatar(scene, undefined, "crowd"); // one bare rig, posed for each student in turn
     this.rigNodes = this.rig.root.getDescendants(false) as TransformNode[]; // parents come first
     this.scene = scene;
@@ -1186,7 +1188,18 @@ export class Crowd implements System {
     }
     this.prev = { x: p.x, z: p.z };
 
-    const SC = CONFIG.schedule, wet = Math.min(1, this.rain()), base = downtown(p.x) ? barPhase(this.hour()) : dayPhase(this.hour(), this.weekday());
+    // Clothing is baked into the thin instance batches. Refit only on the trip between islands.
+    const onBroadway = downtown(p.x), wearingCampus = this.looks === this.campusLooks;
+    if (onBroadway === wearingCampus) {
+      for (const { body } of this.promoted.values()) body.dispose();
+      this.promoted.clear();
+      this.people.dispose();
+      this.looks = onBroadway ? this.campusLooks.map((l, i) => broadwayLook(l, K.seed + i)) : this.campusLooks;
+      this.people = new PeopleRenderer(this.scene, this.looks, hasUmbrella);
+      this.cleared.fill(0);
+      this.doorTimer = 0;
+    }
+    const SC = CONFIG.schedule, wet = Math.min(1, this.rain()), base = onBroadway ? barPhase(this.hour()) : dayPhase(this.hour(), this.weekday());
     const ph = (this.phase = { ...base, lawn: base.lawn * (1 - wet), target: base.target * (1 - K.rain.quiet * wet) });
     this.doorTimer -= dt; this.spawnCool -= dt;
     if (this.doorTimer <= 0) { this.doorTimer = 1; this.refreshDoors(p); this.refreshStarts(p); }

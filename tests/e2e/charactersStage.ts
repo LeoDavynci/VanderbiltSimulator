@@ -1,3 +1,4 @@
+import { broadwayLook } from "../../src/player/broadwayLook";
 // Runs in the page (served by Vite), so these are the classes and config the game itself runs. Posed rows at fixed animation
 // times on a plain floor high above campus, so trees, weather props and terrain never get between two captures.
 import { Color3, MeshBuilder, StandardMaterial, type Scene, type TransformNode } from "@babylonjs/core";
@@ -107,6 +108,14 @@ for (const female of [false, true]) {
   ROWS[`fit-${body}-emotes`] = { dist: 6.5, spots: EMOTES.map((kind, i) => ({
     state: { ...stand, emote: { kind, elapsed: CONFIG.emotes.duration[kind] / 2 } }, x: (i - 3.5) * 1.05, yaw: -0.65, look: looks(i),
   })) };
+}
+// Keep the same visitors on both sides of the shuttle ride.
+for (const name of ["campus", "night", "close"]) {
+  ROWS["broadway-" + name] = { dist: 4.3, spots: eight.map((i) => {
+    const seed = [15, 7, 6, 20, 2, 25, 13, 10][i]!, base = randomLook(mulberry32(seed));
+    return { seed, state: stand, x: (i - 3.5) * 0.79, level: name === "close" ? undefined : 1,
+      look: name === "campus" ? base : broadwayLook(base, seed + 500) };
+  }) };
 }
 export const SHOTS = Object.keys(ROWS);
 /** Only the floor, for modelStage.ts. */
