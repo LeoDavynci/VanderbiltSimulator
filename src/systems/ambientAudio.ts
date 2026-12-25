@@ -21,6 +21,7 @@ export class AmbientAudio implements System {
   private started = false;
   private focused = isTabAudioActive();
   private indoors = false;
+  private onCampus: boolean;
   private day: boolean;
   private dayMix: number;
   private ctx: AudioContext | null = null;
@@ -32,7 +33,8 @@ export class AmbientAudio implements System {
   private owlT = 1.5;
   private readonly unwatch: () => void;
 
-  constructor(events: EventBus, volume: number, private hour: () => number = () => 12) {
+  constructor(events: EventBus, volume: number, private hour: () => number = () => 12, private campus = () => true) {
+    this.onCampus = this.campus();
     this.volume = volume;
     this.day = isAmbientDay(this.hour());
     this.dayMix = this.day ? 1 : 0;
@@ -51,7 +53,7 @@ export class AmbientAudio implements System {
     window.addEventListener("pointerdown", start); window.addEventListener("keydown", start);
   }
 
-  private get audible(): boolean { return ambientAudible(this.focused, this.indoors); }
+  private get audible(): boolean { return this.onCampus && ambientAudible(this.focused, this.indoors); }
 
   private buildNightSynth(): void {
     if (this.ctx) return;
@@ -149,7 +151,9 @@ export class AmbientAudio implements System {
 
   update(dt: number): void {
     const day = isAmbientDay(this.hour()), next = stepFade(this.dayMix, day ? 1 : 0, K.nightWind.fadeSec, dt);
-    if (day !== this.day || next !== this.dayMix) {
+    const onCampus = this.campus();
+    if (onCampus !== this.onCampus || day !== this.day || next !== this.dayMix) {
+      this.onCampus = onCampus;
       this.day = day;
       this.dayMix = next;
       this.syncFocus();

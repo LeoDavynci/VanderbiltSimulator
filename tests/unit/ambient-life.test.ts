@@ -46,3 +46,20 @@ it("draws every ambient squirrel in one mesh per build and moves their limbs and
     engine.dispose();
   }
 });
+
+it("hides animals on Broadway, keeps leaves, and restores wildlife on the return trip", () => {
+  const engine = new NullEngine(), scene = new Scene(engine);
+  const p = { x: 0, z: 0 };
+  const life = new AmbientLife(scene, [], () => 0, () => p, () => 12);
+  try {
+    const animals = scene.meshes.filter(m => m.name.startsWith("ambientSquirrel") || ["ambientBird", "owl", "falcon", "rabbit"].includes(m.name));
+    expect(animals.length).toBe(CONFIG.ambient.squirrelBuilds.length + 4);
+    for (const x of [2300, 0, 2300, 0]) {
+      p.x = x;
+      life.update(0.1);
+      for (const m of animals) expect(m.isEnabled(), m.name).toBe(x === 0);
+      expect(scene.getMeshByName("ambientLeaf")?.isEnabled()).toBe(true);
+      if (x) expect(life.feedable({ ...p, y: 0 })).toBe(-1);
+    }
+  } finally { life.dispose(); engine.dispose(); }
+});
