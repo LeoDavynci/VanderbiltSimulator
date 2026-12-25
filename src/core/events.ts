@@ -47,6 +47,7 @@ export interface GameEvents {
   fade: { on: boolean };
   indoorsChanged: { indoors: boolean; room?: string };
   modeStarted: { kind: string }; // solo modes are exclusive: starting one stops the others
+  sportGuide: { id: string }; // first-time play popup for a sport
   meteorApproach: { strength: number };
   rubble: { force: number }; // something heavy landed at the demolition lot
   meteorImpact: { strength: number; x: number; z: number; y: number; radius: number };

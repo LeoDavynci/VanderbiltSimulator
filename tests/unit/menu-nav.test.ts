@@ -27,4 +27,7 @@ describe("menu navigation", () => {
     expect(escapeTarget("none", "none")).toBe("settings");
     expect(escapeTarget("settings", "none")).toBe("none");
   });
+  it("closes the first-time sport guide back to the game", () => {
+    expect(escapeTarget("sport", "none")).toBe("none");
+  });
 });
