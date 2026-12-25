@@ -231,7 +231,8 @@ export interface CurtainGable { u: number; w: number; axis?: "u" | "w"; flip?: b
 export interface RoofStrip { u: number; width: number; w: [number, number]; y: [number, number]; tone?: SlabTone }
 // Opt-in ground paint (Recreation Center fields): a flat polygon in the grid draped on the terrain, layer stacks paint over paint
 // (CONFIG.massing.groundPaint lift and step), tone picks the colour. paved keeps grass tufts off the polygon (asphalt lots).
-export interface GroundPaint { points: [number, number][]; tone: SlabTone; layer: number; paved?: boolean }
+// lawn (opt-in, layer 0, University School field): draws nothing and keeps the mapped paving and its bollards off, so the grass shows.
+export interface GroundPaint { points: [number, number][]; tone: SlabTone; layer: number; paved?: boolean; lawn?: true }
 export interface Spire { u: number; w: number; y: number; half: number; h: number; tone?: SlabTone }
 // Readable architectural sign, hanging banner, plaque, or display poster placed in the building grid.
 // (u, w) is the horizontal center on the sign face and y0 is its bottom elevation above the baked building base.

@@ -1,10 +1,14 @@
-import { fitViews } from "../fitViews";
+import { fitViews, streetView } from "../fitViews";
 import type { View } from "../views";
 
 // 21st to 18th Avenue South, Edgehill to Broadway. Slugs that cover a block frame several buildings at once.
 // Add photo matches next to the group with streetView("<slug>", 1 to 4, "<Street View address>") from ../fitViews.
 export const MIDTOWN_SOUTH_VIEWS: View[] = [
   ...fitViews("usn", { grid: 6.4, u: -359.3, w: 417.8, reach: 169, height: 23 }),
+  streetView("usn", 1, "https://www.google.com/maps/@36.1439566,-86.7983383,168a,90y,333h,100t"),
+  streetView("usn", 2, "https://www.google.com/maps/@36.1440573,-86.7994578,165a,90y,51h,100t"),
+  streetView("usn", 3, "https://www.google.com/maps/@36.1444288,-86.7998029,163a,90y,96h,100t"),
+  streetView("usn", 4, "https://www.google.com/maps/@36.1439026,-86.7977768,166a,90y,321h,100t"),
   ...fitViews("usn-west", { grid: 6.4, u: -360, w: 367, reach: 104, height: 18 }),
   ...fitViews("usn-east", { grid: 6.4, u: -385, w: 452, reach: 104, height: 18 }),
   ...fitViews("special-collections", { grid: 8.2, u: -218.2, w: 491.2, reach: 44, height: 12 }),

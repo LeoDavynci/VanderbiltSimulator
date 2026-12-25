@@ -932,6 +932,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   }
   for (const paint of mass.groundPaint ?? []) { // opt-in field paint (Recreation Center), draped on the terrain in layers
     yield;
+    if (paint.lawn) continue;
     const ring = paint.points.map(([u, w]) => gridPoint(mass.grid, u, w));
     addGroundPavement(roofs, ring, M.groundPaint.lift + paint.layer * M.groundPaint.step, M.tones[paint.tone], groundAt);
   }

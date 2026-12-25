@@ -71,6 +71,7 @@ import { leafMaps, leafMaterial } from "./hyperLeaves";
 import { shrubMeshes } from "./hyperTrees";
 import { isHyper } from "./hyperMaterial";
 import { KECK_FREE_ELECTRON_LASER_CENTER } from "../../shared/fitKeckFreeElectronLaserCenter";
+import { UNIVERSITY_SCHOOL } from "../../shared/fitUniversitySchool";
 import { LANGFORD } from "../../shared/fitLangford";
 import { MCTYEIRE } from "../../shared/fitMcTyeire";
 import { STUDENT_WELLBEING } from "../../shared/fitStudentWellbeing";
@@ -88,7 +89,7 @@ import { parkPlanting } from "../props/parkPlanting";
 
 const S = CONFIG.streetProps;
 // Fits whose shrubs are planted here, so they use the same leaf bundles as every other bush.
-const SHRUB_FITS = [ATO.massing!, SIGMA_NU.massing!, PI_BETA_PHI.massing!, SAE.massing!, PHI_DELTA_THETA.massing!, ZBT.massing!, AXO.massing!, ADPI.massing!, LANGFORD, MCTYEIRE, STUDENT_WELLBEING, ESKIND, BCM.massing!, LEADERSHIP_SERVICE.massing!, KKG.massing!, KAPPA_SIGMA.massing!, AEPI.massing!, NPHC.massing!, southTower.massing!, KA.massing, COMMUNITY_EVENT_SPACE.massing, THETA.massing, BETA.massing, LAMBDA_CHI.massing, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK, KECK_FREE_ELECTRON_LASER_CENTER];
+const SHRUB_FITS = [ATO.massing!, SIGMA_NU.massing!, PI_BETA_PHI.massing!, SAE.massing!, PHI_DELTA_THETA.massing!, ZBT.massing!, AXO.massing!, ADPI.massing!, LANGFORD, MCTYEIRE, STUDENT_WELLBEING, ESKIND, BCM.massing!, LEADERSHIP_SERVICE.massing!, KKG.massing!, KAPPA_SIGMA.massing!, AEPI.massing!, NPHC.massing!, southTower.massing!, KA.massing, COMMUNITY_EVENT_SPACE.massing, THETA.massing, BETA.massing, LAMBDA_CHI.massing, KD.massing, ST_AUGUSTINE.massing, TRI_DELTA.massing, PHI_PSI.massing, CAMPUS_FITS_CORE["way/1465205768"]!, CAMPUS_FITS_CORE["way/1465205624"]!, BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE, ZERFOSS_HEALTH_CENTER, MEDICAL_CENTER_NORTH, BUTTRICK, KECK_FREE_ELECTRON_LASER_CENTER, UNIVERSITY_SCHOOL];
 type HeightAt = (x: number, z: number) => number;
 type Rgb = readonly [number, number, number];
 
@@ -210,6 +211,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const commonsDecks = commons.flatMap((fit) => fit?.slabs?.filter((slab) => slab.facadeGrade).map(({ u, w }) => ({
     minU: u[0], maxU: u[1], minW: w[0], maxW: w[1], grid: fit.grid,
   })) ?? []);
+  const lawns = specs.flatMap(({ massing: m }) => (m?.groundPaint ?? []).filter((g) => g.lawn).map((g) => g.points.map(([u, w]) => gridPoint(m!.grid, u, w))));
   const onRoad = roadTest(paths.filter((q) => q.kind === "road" && !q.area));
   const holes = configuredHoles(); // nothing grows in a sunken areaway or on its wall
   const keep = <T extends { x: number; z: number }>(list: readonly T[]) => list.filter((p) => {
@@ -237,7 +239,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     if (Math.abs(entryU + 334.05) < 2.1 && entryW > 126 && entryW < 132.3) return false;
     const [u, w] = toGrid(NPHC.massing!.grid, x, z);
     return u < -360 || u > -351 || w < 20 || w > 44;
-  }), bollards: keep(raw.bollards), racks: keep(raw.racks).filter(({ x, z }) => !inKissamFront(x, z)) };
+  }), bollards: keep(raw.bollards).filter(({ x, z }) => !lawns.some((ring) => pointInRing(x, z, ring))), racks: keep(raw.racks).filter(({ x, z }) => !inKissamFront(x, z)) };
   const CC = CONFIG.colliders;
   for (const [list, rad, h] of [[[...r.bins, ...realBins], CC.binR, S.binSize[1]], [r.bollards, CC.bollardR, S.bollardSize[1]], [r.racks, CC.rackR, S.rackSize[1]]] as const)
     for (const q of list) colliders?.add({ x: q.x, z: q.z, r: rad, y0: heightAt(q.x, q.z), h });

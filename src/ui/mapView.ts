@@ -45,6 +45,7 @@ export const NIGHT: MapTheme = { land: "#23262b", lawn: "#2d3b2c", plaza: "#2c2f
 const GREEN_PITCHES = new Set([
   "647890100", "544597211", "544658955", "544658954", "544658952", "544658953", "544597214", // track infield, practice, soccer, recreation fields
   "133565762", "1291882248", // Hawkins Field
+  "807424862", "807424863", // University School field
   ...Array.from({ length: 10 }, (_, i) => String(1011040836 + i)), // tennis courts
 ].map((id) => `way/${id}`));
 

@@ -8,9 +8,9 @@ Excluded after demolition: Community Partnership House, University Club of Nashv
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 184 |
+| Existing landmark massing | 185 |
 | Individually reviewed LiDAR drafts | 46 |
-| Automatic LiDAR fit | 664 |
+| Automatic LiDAR fit | 663 |
 | OSM footprint fallback | 381 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
@@ -31,12 +31,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 220 |
+| landmark | 221 |
 | name | 174 |
 | type | 76 |
-| zone | 805 |
+| zone | 804 |
 
-Landmark recipes: 220. Buildings flagged needsPhoto: 289.
+Landmark recipes: 221. Buildings flagged needsPhoto: 288.
 
 ## Largest named footprint fallbacks
 
@@ -155,7 +155,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | United States Post Office | way/544397693 | F9 | family default |
 | Universal Music Publishing Group Nashville | way/450607590 | F9 | family default |
 | University Catholic | way/543962488 | F11 | family default |
-| University School of Nashville | way/544413715 | F2 | university-school |
 | Vanderbilt Eye Institute | way/370044482 | F6 | family default |
 | Vanderbilt Home Care Services | way/734884685 | F9 | family default |
 | Vanderbilt Law School | relation/7779786 | F3 | law-school |

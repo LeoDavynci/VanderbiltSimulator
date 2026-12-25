@@ -14,12 +14,12 @@ import { HOMEWOOD_SUITES } from "./fitHomewoodSuites";
 import { ADELICIA } from "./fitAdelicia";
 import { CENTENNIAL_SPORTSPLEX } from "./fitCentennialSportsplex";
 import { VILLAGE_SITES } from "./fitVillageSites";
+import { UNIVERSITY_SCHOOL_SITES } from "./fitUniversitySchool";
 import { exterior, site } from "./siteFit";
 
 const curb = site(8, -472, 664);
 const kennedy = site(6.3, -520, 359);
 const werthan = site(6.5, -473, 284);
-const school = site(6.4, -359, 428);
 
 export const CAMPUS_SITES: Record<string, Override> = {
   ...COMMERCIAL_SITES,
@@ -65,19 +65,7 @@ export const CAMPUS_SITES: Record<string, Override> = {
       werthan.plant(13, 22, -1, 2, 47.8, 49.5),
     ],
   }),
-  "way/544413715": exterior("university-school", "F2", "brick_peabody", 4, {
-    ...school.entry("south", [-37, 3], 6.06, [[-57.1, -0.2], [-43, 3]], 3, 3, 2.8),
-    volumes: [
-      school.flat(-37, -15, 0, 21, 20.5, { parapet: true }), school.flat(-15, 9, 1, 21, 19.8),
-      school.flat(-34, -15, -17, 0, 20.5), school.flat(-31, -17, -26, -17, 17.5),
-      school.flat(-30, 2, -59, -26, 16.1, { parapet: true }),
-      school.flat(-52, -40, -75, -34, 19.2), school.roof(-52, -30, -34, -25, 16.6, 2.7, "gable"),
-      school.flat(2, 8, -63, -56, 16.1), school.flat(8, 35, -67, -50, 16.1), school.flat(35, 53, -67, -53, 16.1),
-      school.roof(-32, -19, 21, 51, 20.4, 2.2, "gable"),
-      school.roof(-54, -14, 51, 72, 19.6, 2.9),
-      school.flat(-54, -32, 48, 51, 17), school.plant(-27, -24, 15, 21, 20.5, 23.1),
-    ],
-  }),
+  ...UNIVERSITY_SCHOOL_SITES,
   "way/130913355": PARTHENON_FIT,
   "way/544413699": { recipe: "baker-building", family: "F3", wall: "baker_tower", levels: 12, floorHeight: 3.6, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: BAKER_BUILDING },
   "way/592153817": { recipe: "caterpillar", family: "F3", wall: "cat_tower", levels: 13, floorHeight: 3.9, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: CATERPILLAR },
