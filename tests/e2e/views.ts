@@ -531,6 +531,12 @@ function stevensonViews(): View[] {
     { name: "fit-stevenson-mrb-face", pos: at(-320, 262, 35), target: at(-372, 255, 28) },
     { name: "fit-stevenson-roofs-north", pos: at(-230, 230, 130), target: at(-375, 235, 25) },
     { name: "fit-stevenson-roofs-west", pos: at(-350, 90, 120), target: at(-370, 220, 25) },
+    // IMG_5734. Camera heights here include the drop from the bridge deck to the sunken lawn.
+    { name: "fit-stevenson-spiral-bridge", pos: at(-350.8, 155.8, 1.65), target: at(-350.8, 169, 6.12), eye: 1.65, hfov: 89, hour: 13 },
+    { name: "fit-stevenson-spiral-descent", pos: at(-352.55, 169, 5.83), target: at(-349.5, 173, 2.1), hfov: 99, hour: 13 },
+    { name: "fit-stevenson-spiral-exit", pos: at(-351.75, 170.43, 2.2), target: at(-351, 184, 1.5), hfov: 88, hour: 13 },
+    { name: "fit-stevenson-spiral-library", pos: at(-349.5, 165.5, 6.22), target: at(-338, 170, 1.7), hfov: 94, hour: 13 },
+    { name: "fit-stevenson-spiral-glass", pos: at(-339.5, 163, 1.65), target: at(-338, 172, 1.1), hfov: 87, hour: 13 },
     { name: "fit-stevenson-spiral", pos: at(-348, 179, 1.7), target: at(-351, 169, 2.5) },
     // Stand where the user's walkthrough videos were filmed (IMG_5732, IMG_5734).
     { name: "fit-stevenson-vid-statue", pos: at(-351, 164.6, 2.2), target: at(-350.8, 172, 6), hour: 12 },

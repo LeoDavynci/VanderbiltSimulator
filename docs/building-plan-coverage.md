@@ -8,10 +8,10 @@ Excluded after demolition: Community Partnership House, University Club of Nashv
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 196 |
+| Existing landmark massing | 189 |
 | Individually reviewed LiDAR drafts | 46 |
-| Automatic LiDAR fit | 656 |
-| OSM footprint fallback | 377 |
+| Automatic LiDAR fit | 661 |
+| OSM footprint fallback | 379 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -25,18 +25,18 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | F4 | 5 |
 | F5 | 3 |
 | F6 | 40 |
-| F7 | 789 |
+| F7 | 788 |
 | F8 | 18 |
-| F9 | 170 |
+| F9 | 171 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 232 |
+| landmark | 225 |
 | name | 174 |
 | type | 76 |
-| zone | 793 |
+| zone | 800 |
 
-Landmark recipes: 232. Buildings flagged needsPhoto: 286.
+Landmark recipes: 225. Buildings flagged needsPhoto: 287.
 
 ## Largest named footprint fallbacks
 
