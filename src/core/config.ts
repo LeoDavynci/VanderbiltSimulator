@@ -336,6 +336,7 @@ export const CONFIG = {
       // opt-in Homewood Suites (cream limestone base, warm terracotta brick mid-floors, cream top frieze)
       homewood_brick: { base: [0.95, 0.46, 0.34], line: [0.8, 0.5, 0.4] },
       homewood_ashlar: { base: [0.96, 0.93, 0.87], line: [0.8, 0.75, 0.68] },
+      brick_infinity: { base: [0.84, 0.77, 0.67], line: [0.88, 0.85, 0.8] }, // opt-in Infinity apartments: pale tan, white and grey brown blend
       // opt-in The Adelicia (warm tan/taupe limestone podium + seafoam blue-green curtain-glass tower)
       adelicia_podium: { base: [0.76, 0.70, 0.60], line: [0.64, 0.58, 0.49] },
       adelicia_glass: { base: [0.40, 0.58, 0.59], line: [0.22, 0.26, 0.28] },
@@ -360,6 +361,8 @@ export const CONFIG = {
     alumniMasonry: { courses: 37, bricksPerBay: 15, mortarScale: 1.14, mortarSize: 0.13 },
     uclubShades: [0.82, 0.035], // opt-in University Club brick blend: darkest shade and step, nine shades
     uclubMasonry: { size: 1024, courses: 72, bricksPerBay: 12, mortarSize: 0.18, rowShare: 0.4 }, // opt-in University Club long thin bricks; rowShare: part of the shade a whole course shares
+    infinityShades: [0.8, 0.045], // opt-in Infinity apartments brick blend: darkest shade and step
+    infinityMasonry: { size: 1024, courses: 50, bricksPerBay: 16, mortarSize: 0.16, rowShare: 0 }, // about 80 mm courses
     ebiMasonry: { courses: 42, bricksPerBay: 16, mortarScale: 1.16, mortarSize: 0.14 },
     // Shared Kirkland running-bond brick at 1.4x brick size (42 / 1.4 = 30 courses, 16 / 1.4 ~= 11 bricks per bay).
     uniformBrick: { courses: 30, bricksPerBay: 11, mortarSize: 0.14, shadeStart: 0.91, shadeStep: 0.019, shades: 9, seed: 1103 },
@@ -457,7 +460,7 @@ export const CONFIG = {
       glass: { bronze: [0.32, 0.27, 0.27, 0.7] as const, dark: [0.17, 0.2, 0.25, 0.8] as const, teal: [0.36, 0.55, 0.62, 0.7] as const, blue: [0.4, 0.6, 0.74, 0.7] as const,
         // Wond'ry curtain wall, sky-facing lights and shaded panels beneath the overhang.
         azure: [0.19, 0.49, 0.73, 0.86] as const, smoke: [0.075, 0.19, 0.25, 0.86] as const,
-        night: [0.02, 0.05, 0.055, 0.88] as const /* its shaded ground storey */, cobalt: [0.03, 0.1, 0.24, 0.88] as const /* Caterpillar tower */, onyx: [0.02, 0.025, 0.05, 0.97] as const /* Loews smoked glass */ },
+        night: [0.02, 0.05, 0.055, 0.88] as const /* its shaded ground storey */, cobalt: [0.03, 0.1, 0.24, 0.88] as const /* Caterpillar tower */, onyx: [0.02, 0.025, 0.05, 0.97] as const /* Loews smoked glass */, mint: [0.36, 0.5, 0.49, 0.8] as const /* Infinity apartments, pale blinds behind green glass */ },
       frame: { iron: [0.2, 0.2, 0.22, 1] as const, pewter: [0.46, 0.48, 0.48, 1] as const, silver: [0.8, 0.84, 0.86, 1] as const, cream: [0.86, 0.83, 0.77, 1] as const } },
     tones: {
       // opt-in Garland rock garden ground (Massing.pavements, read by eye from the walking video): paver bed as seen from afar, pine
@@ -547,6 +550,8 @@ export const CONFIG = {
       we2525Stone: [0.76, 0.70, 0.60, 1] as const, we2525Brick: [0.68, 0.35, 0.26, 1] as const, we2525Glass: [0.36, 0.47, 0.58, 1] as const, we2525Roof: [0.81, 0.77, 0.71, 1] as const, we2525Dark: [0.17, 0.18, 0.20, 1] as const, we2525Charcoal: [0.24, 0.26, 0.29, 1] as const,
       // opt-in Homewood Suites, The Adelicia, Centennial Sportsplex
       homewoodCream: [0.90, 0.87, 0.81, 1] as const, homewoodRoof: [0.91, 0.90, 0.88, 1] as const, homewoodStucco: [0.97, 0.94, 0.9, 1] as const, homewoodCanopy: [0.74, 0.68, 0.59, 1] as const, homewoodTrim: [0.76, 0.7, 0.61, 1] as const, homewoodCourt: [0.66, 0.45, 0.39, 1] as const, homewoodWalk: [0.7, 0.62, 0.52, 1] as const, homewoodLime: [0.78, 0.95, 0.1, 1] as const,
+      // opt-in Infinity apartments and Jet's Pizza on 25th Avenue
+      infinityStucco: [1, 0.985, 0.96, 1] as const, infinityTaupe: [0.9, 0.86, 0.81, 1] as const, infinityJoint: [0.84, 0.82, 0.79, 1] as const, infinityStrip: [0.6, 0.6, 0.59, 1] as const, infinityWalk: [0.79, 0.77, 0.73, 1] as const, infinityRoad: [0.26, 0.27, 0.3, 1] as const, infinityDeck: [0.56, 0.45, 0.37, 1] as const, infinityMint: [0.72, 0.82, 0.78, 1] as const, infinityNavy: [0.2, 0.23, 0.34, 1] as const, infinitySage: [0.66, 0.75, 0.7, 1] as const,
       adeliciaStone: [0.78, 0.73, 0.65, 1] as const, adeliciaTan: [0.68, 0.59, 0.47, 1] as const, adeliciaDeck: [0.80, 0.77, 0.71, 1] as const, adeliciaBronze: [0.24, 0.24, 0.26, 1] as const, adeliciaGlass: [0.42, 0.62, 0.62, 1] as const, adeliciaRoof: [0.78, 0.79, 0.80, 1] as const, adeliciaRoofDark: [0.46, 0.48, 0.50, 1] as const,
       plantMaroon: [0.47, 0.34, 0.35, 1] as const, plantPink: [0.84, 0.785, 0.77, 1] as const, plantRust: [0.72, 0.48, 0.335, 1] as const, // opt-in Power House, plant and Bryan Building roofs, switchyard gravel
       sportsplexAsphalt: [0.64, 0.63, 0.60, 1] as const, sportsplexGrass: [0.51, 0.69, 0.35, 1] as const, sportsplexChalk: [0.68, 0.79, 0.54, 1] as const, sportsplexPane: [0.34, 0.43, 0.48, 1] as const, sportsplexSeam: [0.62, 0.21, 0.14, 1] as const, sportsplexGravel: [0.58, 0.43, 0.31, 1] as const, sportsplexCream: [0.93, 0.90, 0.83, 1] as const, sportsplexTeal: [0.72, 0.90, 0.97, 1] as const, sportsplexJoint: [0.50, 0.16, 0.11, 1] as const, sportsplexRed: [1, 0.32, 0.35, 1] as const, sportsplexGlass: [0.17, 0.26, 0.35, 1] as const,
@@ -1313,6 +1318,8 @@ export const CONFIG = {
       { grid: 58, u: [-389.5, -299], w: [-233.5, -154.5] },
       // Centennial Sportsplex: the lidar read a flagpole, the gable of the south-east hall and the boxes on the south wall as trees.
       { grid: 76.9, u: [-490, -488], w: [-354.4, -352.2] }, { grid: 76.9, u: [-475, -472.6], w: [-331.5, -317.5] }, { grid: 76.9, u: [-556, -550.6], w: [-297, -291] }, { grid: 76.9, u: [-527, -524.6], w: [-293.4, -291] },
+      // Infinity apartments: the lidar read the walls and the 25th Avenue wires as rows of trees. Street trees are planted below.
+      { grid: 58.6, u: [-478.5, -386.5], w: [-399, -335.2] }, { grid: 58.6, u: [-478.5, -475], w: [-335.2, -312] }, { grid: 58.6, u: [-424.5, -422], w: [-355.2, -314] },
       { grid: 6.1, u: [-936, -906], w: [-602, -588.4] }, // nothing in front of the track jumbotron
       { grid: 6.1, u: [-988, -972], w: [-572, -556] }, // the lidar read the throwing cage's net as a tree
       // Stevenson: the walk between Chemistry and Mathematics and on past the round building stays open (IMG_5732, IMG_5734).
@@ -1581,6 +1588,8 @@ export const CONFIG = {
       [58, -325.2, -230.6, 5.5, 1.7], [58, -337.6, -228, 5.8, 1.7], [58, -348.5, -225, 5.7, 1.8], [58, -360.7, -222, 5.2, 1.8], [58, -372.3, -219.2, 5.5, 1.8],
       [58, -350.2, -164.9, 4.6, 1.5, "Lagerstroemia"], [58, -353.7, -164.9, 4.8, 1.6, "Lagerstroemia"], [58, -357, -164.7, 4.4, 1.5, "Lagerstroemia"], [58, -335.6, -164.2, 5.6, 2.3, "Lagerstroemia"], [58, -368.2, -162, 4.2, 1.6, "Lagerstroemia"],
       [58, -356.7, -190.3, 3.6, 1.2, "Lagerstroemia"], [58, -309, -228.8, 5.5, 1.8],
+      // Infinity apartments: crape myrtles in the 25th Avenue pits and the Reidhurst grass strip (Street View 2025, 2026 aerial).
+      ...[-385.1, -378.8, -373.1, -366.7, -360.4, -354.5, -348.4, -342.4].map((w) => [58.6, -476.8, w, 5.2, 1.7, "Lagerstroemia"] as const), ...[-389.6, -383.2, -377.4, -371.3, -364.9].map((w) => [58.6, -388.1, w, 6.4, 2, "Lagerstroemia"] as const),
     ] as readonly (readonly [number, number, number, number, number, string?])[],
     // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).

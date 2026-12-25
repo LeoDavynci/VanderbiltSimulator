@@ -171,10 +171,11 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
   if (k.wall.startsWith("brick_") || k.wall === "var_house_brick" || k.wall === "cat_podium" || k.wall === "cat_podium_plain" || k.wall === "wesley_brick" || k.wall === "wesley_retail" || k.wall === "aertson_brick" || k.wall === "we2525_brick" || k.wall === "homewood_brick" || k.wall === "sportsplex_brick") {
     // Keep each building's clay palette. A whole number of courses and
     // stretchers per bay keeps the joints aligned beside a masked window.
-    const uclub = k.wall === "brick_uclub_plain" ? F.uclubMasonry : undefined;
+    const uclub = k.wall === "brick_uclub_plain" ? F.uclubMasonry : k.wall === "brick_infinity" ? F.infinityMasonry : undefined;
     const { courses, bricksPerBay, mortarSize } = uclub ?? F.ebiMasonry;
     const h = cell / courses, w = cell / bricksPerBay, joint = Math.max(1, h * mortarSize);
-    const shades = Array.from({length: 9}, (_, i) => css(pal.base, uclub ? F.uclubShades[0]! + F.uclubShades[1]! * i : 0.91 + 0.019 * i));
+    const blend = k.wall === "brick_infinity" ? F.infinityShades : F.uclubShades;
+    const shades = Array.from({length: 9}, (_, i) => css(pal.base, uclub ? blend[0]! + blend[1]! * i : 0.91 + 0.019 * i));
     ctx.fillStyle = css(pal.line);
     ctx.fillRect(0, 0, size, size);
     for (let row = 0; row < courses * F.tileBays; row++) {
@@ -772,7 +773,7 @@ export class FacadeMaterials {
     if (m) return m;
     const uniform = isUniformBrick(k.wall);
     const masonry = masonryTexture(k.wall);
-    const size = uniform ? F.texSize : (masonry?.size ?? (k.wall === "brick_uclub_plain" ? F.uclubMasonry.size : F.texSize));
+    const size = uniform ? F.texSize : (masonry?.size ?? (k.wall === "brick_uclub_plain" ? F.uclubMasonry.size : k.wall === "brick_infinity" ? F.infinityMasonry.size : F.texSize));
     const uScale = masonry ? (uniform ? masonry.width / (F.bayWidth * F.tileBays) : 1) : 1 / F.tileBays;
     const vScale = masonry ? (uniform ? masonry.height / (F.floorHeight * F.tileBays) : 1) : 1 / F.tileBays;
     const plainUniform = uniform && (!!masonry || k.style === "none");

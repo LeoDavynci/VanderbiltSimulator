@@ -39,7 +39,7 @@ export type WallKind = "brick_commons" | "stone_commons" | "brick_warren" | keyo
   | "aertson_base" | "aertson_brick" | "aertson_cream" | "aertson_plain" | "aertson_slate"
   | "kimpton_greige" | "kimpton_glass" | "kimpton_white"
   | "we2525_stone" | "we2525_brick" | "we2525_retail" | "we2525_plain"
-  | "homewood_brick" | "homewood_ashlar"
+  | "homewood_brick" | "homewood_ashlar" | "brick_infinity"
   | "adelicia_podium" | "adelicia_glass" | "adelicia_plain"
   | keyof typeof FS.plantWalls
   | "sportsplex_brick" | "sportsplex_metal";
@@ -54,6 +54,7 @@ const KEPT_BRICK_WALLS = new Set<WallKind>([
   "brick_uclub_plain", // tan and rose blend, not campus red
   "brick_nphc_buff",
   "brick_ingram_buff",
+  "brick_infinity", // pale tan blend
 ]);
 const EXTRA_BRICK_WALLS = new Set<WallKind>([
   "var_house_brick",
@@ -231,6 +232,7 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (wall === "we2525_plain") return { wall, trim: "stone", style: "none" };
   // opt-in Homewood Suites
   if (wall === "homewood_brick" || wall === "homewood_ashlar") return { wall, trim: "stone", style: "none" }; // openings are fitted
+  if (wall === "brick_infinity") return { wall, trim: "stone", style: "none" }; // opt-in: Infinity apartments, openings are fitted
   // opt-in The Adelicia
   if (wall === "adelicia_podium") return { wall, trim: "glass", style: "adeliciaWin" };
   if (wall === "adelicia_glass") return { wall, trim: "glass", style: "adeliciaGlass" };

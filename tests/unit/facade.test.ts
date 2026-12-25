@@ -71,6 +71,7 @@ describe("uniform campus brick", () => {
       "brick_ingram_buff",
       "sportsplex_brick",
       "homewood_brick",
+      "brick_infinity",
       "concrete",
       "limestone",
       "stone_garland",
