@@ -4,7 +4,7 @@
 import { street } from "./broadway/frame";
 
 export const GARAGE_LOT = "way/828131426";
-export const GARAGE_DOORS = { broadway: "Fifth + Broadway parking", lane: "Fifth + Broadway parking, lane stairs" } as const;
+export const GARAGE_DOORS = { broadway: "Fifth + Broadway parking", lane: "Fifth + Broadway parking, lane stairs", mouth: "Fifth + Broadway parking, drive in" } as const;
 export type GarageDoor = keyof typeof GARAGE_DOORS;
 type Span = readonly [number, number];
 
@@ -29,11 +29,14 @@ export const COLUMN = 0.62;
 /** The way up to Broadway and down to the next floor, both behind a gate. */
 export const RAMP = { x: [35.6, 41.4], b: [30, 70] } as const;
 /** The stair lobbies: inside doors on their walls. face: the way the door looks. */
-export const EXITS: readonly { id: GarageDoor; x: number; b: number; face: "back" | "left"; width: number; height: number }[] = [
+export const EXITS: readonly { id: GarageDoor; x: number; b: number; face: "back" | "left"; width: number; height: number; /** Steps into the room on arrival, when more than usual. */ step?: number; walkIn?: true }[] = [
   { id: "broadway", x: 25.5, b: 2.95, face: "back", width: 1.8, height: 2.3 }, { id: "lane", x: 38.4, b: 20.6, face: "left", width: 1.6, height: 2.3 },
+  { id: "mouth", x: 8.7, b: -4.6, face: "back", width: 6.2, height: 2.6, step: 5.4, walkIn: true },
 ];
+/** The drive from Broadway: a short tunnel in front of the first aisle, with daylight at its end. */
+export const MOUTH = { x: [5.6, 11.8], b: [-6, 0] } as const;
 /** Solid blocks of the plan: outer walls, the two stair cores and the ramp's parapets. */
 export const WALLS: readonly { x: Span; b: Span }[] = [
-  { x: [-0.3, 0], b: [-0.3, 82.3] }, { x: [42, 42.3], b: [-0.3, 82.3] }, { x: [0, 42], b: [-0.3, 0] }, { x: [0, 42], b: [82, 82.3] },
+  { x: [-0.3, 0], b: [-0.3, 82.3] }, { x: [42, 42.3], b: [-0.3, 82.3] }, { x: [0, MOUTH.x[0]], b: [-0.3, 0] }, { x: [MOUTH.x[1], 42], b: [-0.3, 0] }, { x: [MOUTH.x[0] - 0.3, MOUTH.x[0]], b: [-6, -0.3] }, { x: [MOUTH.x[1], MOUTH.x[1] + 0.3], b: [-6, -0.3] }, { x: [MOUTH.x[0] - 0.3, MOUTH.x[1] + 0.3], b: [-6.3, -6] }, { x: [0, 42], b: [82, 82.3] },
   { x: [21.5, 29.5], b: [0, 2.9] }, { x: [38.45, 42], b: [16.4, 25] }, { x: [35.4, 35.6], b: [30, 70] }, { x: [41.4, 42], b: [30, 70] },
 ];

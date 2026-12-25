@@ -2154,7 +2154,7 @@ export const CONFIG = {
     siting: { approach: 0.85, approachFar: 1.65, courtReach: 45, minimumWidth: 0.68, minimumHeight: 1.1, minimumShellHeight: 2.35, jambMargin: 0.16, lintelMargin: 0.18, alignment: 0.3, slopeCost: 6 },
     // Going through a door: seconds to push in, black hold and pull back; dolly is the camera distance multiplier at the door.
     transition: { inSec: 0.45, fadeSec: 0.25, holdSec: 0.1, outSec: 0.6, dolly: 0.4, maxStep: 0.05 },
-    interaction: { arriveStep: 1.1, key: "KeyE", reach: 1.65, sideReach: 0.35, heightReach: 0.55 },
+    interaction: { arriveStep: 1.1, walkInReach: 1, walkInStep: 4.2, key: "KeyE", reach: 1.65, sideReach: 0.35, heightReach: 0.55 },
   },
   // Terrain look: normalY above grassNy is pure grass, below rockNy full rock. Dirt noise above dirtThreshold ramps in worn bare patches. Tints are target colors.
   terrainLook: { grassNy: 0.94, rockNy: 0.78, rockColor: [0.6, 0.52, 0.38] as const, patchVariation: 0.22, dirtScale: 0.11, dirtOffset: [37.5, -91.25] as const, dirtThreshold: 0.68, dirtMax: 0.5, dirtColor: [0.72, 0.58, 0.38] as const },

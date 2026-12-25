@@ -9,16 +9,17 @@ export type Tone = Wall | "plum" | "ink" | "steel" | "trimWhite" | "trimCream" |
 export type P2 = readonly [number, number];
 
 export interface Win { x: number; y: number; w: number; h: number; arch?: number; round?: true; cols?: number; panes?: "sash" | "colonial" | "grid" | "pane" | "slim"; bar?: number; frame?: "white" | "limestone" | "iron" | "door" | "commonsRed" | "teal"; trim?: number; deep?: number }
-export interface Door { x: number; w: number; h: number; name?: string; y?: number; unseen?: true } // unseen: a way in with nothing drawn, for openings painted or modelled otherwise
+export interface Door { x: number; w: number; h: number; name?: string; y?: number; unseen?: true; /** This far in from the wall, at the end of a notch. */ back?: number; /** Walking into it is enough, no key. */ walkIn?: true } // unseen: a way in with nothing drawn, for openings painted or modelled otherwise
 export type Op =
   | { k: "box"; x: number; y: number; w: number; h: number; out: number; tone: Tone; back?: number; ground?: boolean }
   | { k: "awning"; x: number; y: number; w: number; h: number; out: number; tone: Tone; stripe?: Tone; barrel?: true }
   | { k: "arch"; x: number; y: number; w: number; band: number; out: number; tone: Tone; flat?: number }
   | { k: "poly"; pts: readonly P2[]; out: number; thick: number; tone: Tone }
   | { k: "cornice"; y: number; h: number; out: number; tone: Tone; teeth?: number; x0?: number; x1?: number }
-  | { k: "deck"; x0: number; x1: number; from: number; to: number; y: number; tone: Tone; rail?: Tone; umbrellas?: { tone: Tone; tone2?: Tone; n: number; rows?: number }; turf?: true; tables?: number }
+  | { k: "deck"; open?: "right"; /* no rail on that side */ x0: number; x1: number; from: number; to: number; y: number; tone: Tone; rail?: Tone; umbrellas?: { tone: Tone; tone2?: Tone; n: number; rows?: number }; turf?: true; tables?: number }
   | { k: "gable"; x: number; y: number; w: number; h: number; depth: number; tone: Tone; back?: number }
   | { k: "umbrella"; x: number; y: number; back: number; r: number; tone: Tone }
+  | { k: "ramp"; pts: readonly P2[]; tops: readonly number[]; deep: number; tone: Tone } // a solid with a sloping top: the height of each corner, from the floor of the lot
   | { k: "wedge"; pts: readonly P2[]; y: number; h: number; tone: Tone } // a flat-topped solid on the wall, its plan as [x, out] points
   | { k: "ridge"; x0: number; x1: number; y: number; from: number; to: number; h: number; tone: Tone } // a gable roof with its ridge along the front, from the wall back
   | { k: "tank"; x: number; y: number; back: number; r: number; h: number; tone: Tone; /** Radius at the top, for a cone. */ top?: number; /** A domed top of this height. */ dome?: number; /** Rings around it. */ bands?: number }
@@ -50,6 +51,8 @@ export interface Lot {
   height: number; wall: Wall; floor?: number;
   /** Extra blocks behind the front one: x range, how far back they start and end, and their top. */
   blocks?: readonly { x: readonly [number, number]; back: readonly [number, number]; y0?: number; top: number; wall: Wall; roof?: "flat" | "gable" | "shed"; }[];
+  /** A piece cut out of the front of the ground floor, under the floors above: from where to where, how far back, how high. */
+  notch?: { x: readonly [number, number]; back: number; h: number };
   frontDepth?: number; // where the front block ends when a taller or lower one follows
   windows: readonly Win[]; doors: readonly Door[]; ops: readonly Op[]; signs: readonly Sign[];
   /** The other street wall of a corner lot: windows on the left or right side. x there runs from the front corner back. */

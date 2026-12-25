@@ -68,7 +68,7 @@ export const FIFTH_SIGNS: readonly HungSign[] = [
   { sign: { ...big("FIFTH + BROADWAY", 9.4, 1.0, "#ffe2b0"), font: "tall" }, u: -222.8, w: LANE_END[0] + 0.36, turn: 90, y: -22.95 },
   { sign: big("SKYDECK", 5.4, 1.5, "#f3efe6"), u: FIFTH.street5 + 0.12, w: -47.6, turn: 0, y: -13.4 },
   { sign: { x: 0, y: 0, w: 4.6, h: 9.4, lines: ["NASHVILLE", "PLAYS", "HERE"], shape: "guitar", bg: "#2350b8", ink: "#dfe9ff", tube: "#8fb4ff", neon: 0.9 }, u: FIFTH.street5 + 0.16, w: -55.9, turn: 0, y: -23.4 },
-  { sign: { x: 0, y: 0, w: 4.4, h: 11, lines: ["MUSIC", "LIVES", "UPSTAIRS"], shape: "guitar", bg: "#1f4bb0", ink: "#e6eeff", tube: "#8fb4ff", neon: 0.9 }, u: -157.4, w: -17.05, turn: 90, y: -27.6 },
+  { sign: { x: 0, y: 0, w: 2.7, h: 6.75, lines: ["MUSIC", "LIVES", "UPSTAIRS"], shape: "guitar", bg: "#1f4bb0", ink: "#e6eeff", tube: "#8fb4ff", neon: 0.9 }, u: -157.4, w: -17.05, turn: 90, y: -30.4 }, // under the roof of the glass store
   { sign: { x: 0, y: 0, w: 9, h: 1.1, lines: ["MUSIC MUSEUM"], bg: "#17191c", ink: "#f3efe6", tube: "#8fb4ff", neon: 1 }, u: FIFTH.street5 + 0.24, w: -67.5, turn: 0, y: -23.8 },
 ];
 export const HUNG_SIGNS: readonly HungSign[] = [...ARENA_SIGNS, ...FIFTH_SIGNS];

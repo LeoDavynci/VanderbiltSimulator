@@ -71,7 +71,7 @@ export const PIECES: readonly Piece[] = ([
   { kind: "bikeRack", u: -262, w: near(-262, "S", 1.1), turn: 90 },
   // The arena corner and the paseo by Fifth + Broadway
   { kind: "planter", u: -152, w: 23, turn: 0 }, { kind: "planter", u: -141, w: 29, turn: 20 }, { kind: "planter", u: -146, w: 18.6, turn: -8 }, { kind: "guitarStatue", u: -148, w: 36, turn: -120 },
-  { kind: "bench", u: -219, w: -27, turn: -90 }, { kind: "bench", u: -219, w: -40, turn: -90 },
+  { kind: "bench", u: -219, w: -33, turn: -90 }, { kind: "bench", u: -219, w: -40, turn: -90 },
   // 315 Broadway: the gap with the food trucks
   { kind: "foodTruck", u: 65.2, w: 22.5, turn: -90, tone: "yellow", sign: board(["CORN DOGS", "bigger than advised"], "#f6c21c", "#a11a16", 4.4, 0.9, "#ff5a36") },
   { kind: "foodTruck", u: 71.6, w: 22.5, turn: -90, tone: "blue", sign: board(["THE CITY'S GYRO", "napkins cost extra"], "#1d4f9c", "#ffffff", 4.4, 0.9, "#7cc4ff") },

@@ -28,7 +28,7 @@ describe("the garage under Fifth + Broadway", () => {
   it("leads back out of the door you came in by, and has both of them outside", () => {
     const names = BROADWAY_FITS[GARAGE_LOT]!.massing!.doors!.map((d) => d.name);
     for (const e of built.exits) {
-      expect(names).toContain(e.name); const at = built.spawn(e); expect(Math.hypot(at.x - e.x, at.z - e.z)).toBeCloseTo(CONFIG.garage.spawnStep, 3); expect(Math.hypot(e.nx, e.nz)).toBeCloseTo(1, 3);
+      expect(names).toContain(e.name); const at = built.spawn(e); expect(Math.hypot(at.x - e.x, at.z - e.z)).toBeCloseTo(EXITS.find((q) => GARAGE_DOORS[q.id] === e.name)!.step ?? CONFIG.garage.spawnStep, 3); expect(Math.hypot(e.nx, e.nz)).toBeCloseTo(1, 3);
     }
     expect(built.exits.map((e) => e.name).sort()).toEqual(Object.values(GARAGE_DOORS).sort());
     const [x, z] = toWorld(EXITS[0]!.x, EXITS[0]!.b); expect(built.exits[0]!.x).toBeCloseTo(x, 3); expect(built.exits[0]!.z).toBeCloseTo(z, 3);

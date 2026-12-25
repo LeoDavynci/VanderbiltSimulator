@@ -26,7 +26,7 @@ export function compileLot(lot: Lot): Override {
     ...(w.panes ? { glazing: w.panes } : {}), ...(w.arch ? { arch: w.arch } : {}), ...(w.round ? { roundHead: true as const } : {}), ...(w.bar ? { transomFraction: w.bar } : {}),
   });
   const windows = lot.windows.map((w) => { const [u, z] = at(w.x, w.deep !== undefined && w.deep < 0 ? -w.deep : 0); return glass(w, u, z, w.y, onFront); });
-  const doors = lot.doors.map((d): FittedDoor => { const [u, w] = at(d.x, -0.12); return { name: d.name ?? lot.name, u, w, y: round(floor + (d.y ?? 0) + 0.06), width: d.w, height: d.h, ...onFront, glazed: true, storefront: "slim", ...(d.unseen ? { visual: false as const } : {}) }; });
+  const doors = lot.doors.map((d): FittedDoor => { const [u, w] = at(d.x, (d.back ?? 0) - 0.12); return { name: d.name ?? lot.name, ...(d.walkIn ? { walkIn: true as const } : {}), u, w, y: round(floor + (d.y ?? 0) + 0.06), width: d.w, height: d.h, ...onFront, glazed: true, storefront: "slim", ...(d.unseen ? { visual: false as const } : {}) }; });
   if (lot.flank) {
     const { at: side, windows: more, doors: ways = [] } = lot.flank, x = side === "left" ? 0 : W, face = flankFace(side);
     windows.push(...more.map((w) => { const [u, z] = at(x, w.x); return glass(w, u, z, w.y, face); }));
@@ -37,11 +37,16 @@ export function compileLot(lot: Lot): Override {
   for (const d of lot.extra?.doors ?? []) doors.push({ name: d.name ?? lot.name, u: round(d.u + out[d.face][0] + GRID_U), w: round(d.at + out[d.face][1] + GRID_W), y: round(floor + (d.y ?? 0) + 0.06), width: d.w, height: d.h, ...wallOf[d.face], glazed: true, storefront: "slim" });
   const mass: Massing = {
     grid: frameGrid(lot.frame), baseH: 0, broadway: lot.id, modeledWindows: true, ...(lot.closed ? {} : { windowsLit: true as const }),
-    volumes: [block([0, W], [0, lot.frontDepth ?? lot.depth], 0, lot.height, lot.wall), ...(lot.blocks ?? []).map((b) => block(b.x, b.back, b.y0 === undefined ? 0 : round(floor + b.y0), b.top, b.wall, b.roof))],
+    volumes: [...main(), ...(lot.blocks ?? []).map((b) => block(b.x, b.back, b.y0 === undefined ? 0 : round(floor + b.y0), b.top, b.wall, b.roof))],
     featureWindows: windows, doors, groundPaint: paving(lot),
   };
   return { family: "F9", recipe: `broadway-${lot.id.replace(/\W+/g, "-")}`, wall: wallKind(lot.wall), levels: Math.max(1, Math.round(lot.height / 4)), floorHeight: 4, roof: "flat", parapet: false, parts: [], confidence: "high", needsPhoto: false, massing: mass };
 
+  /** The front block, in pieces when something is cut out of its ground floor. */
+  function main(): Volume[] {
+    const deep = lot.frontDepth ?? lot.depth, n = lot.notch;
+    return n ? [...(n.x[0] > 0 ? [block([0, n.x[0]], [0, n.back], 0, n.h, lot.wall)] : []), block([n.x[1], W], [0, n.back], 0, n.h, lot.wall), block([0, W], [n.back, deep], 0, n.h, lot.wall), block([0, W], [0, deep], round(floor + n.h), lot.height, lot.wall)] : [block([0, W], [0, deep], 0, lot.height, lot.wall)];
+  }
   /** Concrete from the curb to the wall with the brick panels of the sidewalk. */
   function paving(l: Lot): GroundPaint[] {
     if (front > 24 || l.frame?.paved === false) return [];
@@ -49,7 +54,7 @@ export function compileLot(lot: Lot): Override {
     const rect = (x0: number, x1: number, a: number, b: number): P[] => [at(x0, -b), at(x1, -b), at(x1, -a), at(x0, -a)];
     const panels: GroundPaint[] = [];
     if (!l.frame && l.id !== "way/959201343") for (let x = 1.1; x < W - 1; x += 4.6) panels.push({ tone: "brick", layer: 1, points: rect(x, Math.min(W - 0.5, x + 2.9), out - 2.3, out - 0.75) });
-    return [{ tone: "rowConcrete", layer: 0, points: rect(-0.02, W + 0.02, -0.1, out) }, ...panels];
+    return [{ tone: "rowConcrete", layer: 0, points: rect(-0.02, W + 0.02, -0.1, out) }, ...(l.notch ? [{ tone: "rowConcrete" as const, layer: 0 as const, points: rect(l.notch.x[0] - 0.3, l.notch.x[1] + 0.1, -l.notch.back - 0.1, 0) }] : []), ...panels];
   }
 }
 export const BROADWAY_FITS: Record<string, Override> = Object.fromEntries([...LOTS, ...STRIPS.flatMap((q) => q.lots)].map((l) => [l.id, compileLot(l)]));

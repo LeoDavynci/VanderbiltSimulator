@@ -83,7 +83,7 @@ function draw(op: Op, s: Sculpt, f: Sculpt, m: 1 | -1, wide: number): void {
       s.box(mid, op.y + 0.02, z, w, 0.1, d, toneOf(op.tone));
       if (op.rail) {
         const tone = toneOf(op.rail), h = B.rail.height, n = Math.max(2, Math.round(w / B.rail.pitch / 2));
-        for (const [ax, az, bx, bz] of [[op.x0, -op.from, op.x1, -op.from], [op.x0, -op.from, op.x0, -op.to], [op.x1, -op.from, op.x1, -op.to]] as const) {
+        for (const [ax, az, bx, bz] of ([[op.x0, -op.from, op.x1, -op.from], [op.x0, -op.from, op.x0, -op.to], [op.x1, -op.from, op.x1, -op.to]] as const).slice(0, op.open ? 2 : 3)) {
           const len = Math.hypot(bx - ax, bz - az), cx = X((ax + bx) / 2), cz = (az + bz) / 2, along = ax === bx;
           for (const up of [0.38, 0.72, h]) f.box(cx, op.y + up, cz, along ? 0.05 : len, 0.05, along ? len : 0.05, tone);
           const k = along ? Math.max(1, Math.round(len / 2.4)) : n;
@@ -100,6 +100,7 @@ function draw(op: Op, s: Sculpt, f: Sculpt, m: 1 | -1, wide: number): void {
       const t = toneOf(op.tone), at = (y1: number): V[] => op.pts.map(([px, out]): V => [X(px), y1, out]), low = at(op.y), high = at(op.y + op.h);
       s.prism(low, high, t); return;
     }
+    case "ramp": { const at = (down: number): V[] => op.pts.map(([px, out], i): V => [X(px), op.tops[i]! - down, out]); s.prism(at(op.deep), at(0), toneOf(op.tone)); return; }
     case "ridge": {
       const a = X(op.x0), b = X(op.x1), z0 = -op.from, z1 = -op.to, zm = (z0 + z1) / 2, t = toneOf(op.tone), top = op.y + op.h;
       for (const z of [z0, z1]) { s.prism([[a, op.y - 0.35, z], [b, op.y - 0.35, z], [b, top - 0.35, zm], [a, top - 0.35, zm]], [[a, op.y, z], [b, op.y, z], [b, top, zm], [a, top, zm]], t); for (let k = 1; k < 9; k++) { const q = k / 9, y1 = op.y + op.h * q, zz = z + (zm - z) * q; f.box((a + b) / 2, y1, zz, Math.abs(b - a), 0.05, 0.1, shade(t, 0.8)); } }

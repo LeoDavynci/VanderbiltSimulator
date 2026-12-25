@@ -55,6 +55,8 @@ describe.each(LOTS.map((l) => ({ name: `${l.name} (${l.id})`, l })))("$name", ({
       const out: P = [d.x + d.nx * 0.9, d.z + d.nz * 0.9], step = d.y - groundAt(...out);
       expect(step, `${d.name} above the sidewalk`).toBeLessThan(0.45);
       expect(step, `${d.name} under the sidewalk`).toBeGreaterThan(-0.25);
+      const n = l.notch, cut = n && [lotAt(l, n.x[0], 0), lotAt(l, n.x[1], 0), lotAt(l, n.x[1], n.back), lotAt(l, n.x[0], n.back)];
+      if (cut && pointInPolygon(...out, cut)) continue; // under the floors above, in the piece cut out of the ground floor
       expect(buildings.filter((b) => pointInPolygon(...out, b.footprint)).map((b) => b.name ?? b.id), `${d.name} is walled in`).toEqual([]);
     }
   });

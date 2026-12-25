@@ -335,7 +335,8 @@ export class BuildingAccess implements System {
       this.setPrompt("Interior coming soon", true);
       return;
     }
-    const pressed = target ? this.input.pressed(E.interaction.key) : false; // with no door in reach the E tap is left for rides
+    const through = target?.walkIn && walkingDoor([target], pose, E.interaction.walkInReach);
+    const pressed = through ? true : target ? this.input.pressed(E.interaction.key) : false; // with no door in reach the E tap is left for rides
     if (target && pressed) {
       const { x, y, z } = pose;
       this.through.start(() => {
@@ -348,7 +349,7 @@ export class BuildingAccess implements System {
       this.setPrompt("");
       return;
     }
-    this.setPrompt(target ? (this.room ? (target.name ?? "Exit building") : target.travel?.prompt ?? `Enter ${target.name ?? "building"}`) : "");
+    this.setPrompt(target && !target.walkIn ? (this.room ? (target.name ?? "Exit building") : target.travel?.prompt ?? `Enter ${target.name ?? "building"}`) : "");
   }
 
   /** Only the floor the player is on keeps its lamps: the material can light ten at once. */
@@ -697,7 +698,7 @@ export class BuildingAccess implements System {
     const room = this.room;
     const matched = via && room.outsideFor?.(via, room.outsideDoors ?? []);
     const out = matched ?? room.outside;
-    const step = E.interaction.arriveStep;
+    const step = matched?.walkIn ? E.interaction.walkInStep : E.interaction.arriveStep;
     const { x, y, z } = matched ? { x: matched.x + matched.nx * step, y: matched.y, z: matched.z + matched.nz * step } : room.returnTo;
     this.room = undefined;
     this.closeLift();

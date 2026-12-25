@@ -111,7 +111,7 @@ export function fifthMesh(groundAt: HeightAt): MeshData {
   slab(s, D.u[0], D.u[1], D.w[0], D.w[1], -23.9, D.y, STONE); slab(s, D.u[0], D.u[1], D.w[1] - 1.8, D.w[1], D.y, D.y + 0.3, tone("turf")); slab(s, D.u[1] - 1.9, D.u[1], D.w[0], D.w[1] - 1.8, D.y, D.y + 0.3, tone("turf"));
   rail(D.u[0], D.w[1] + 0.1, D.u[1], D.w[1] + 0.1, D.y); rail(D.u[1] + 0.1, D.w[1], D.u[1] + 0.1, D.w[0], D.y);
   for (let i = 0; i < 3; i++) { const w = -28.6 - i * 4.7, u0 = -156.6, u1 = -145.6; for (const u of [u0, (u0 + u1) / 2, u1]) for (const e of [0, -4.5]) s.box(w + e, D.y, u, 0.12, 2.5, 0.12, WHITE); s.prism([[w, D.y + 2.5, u0], [w - 4.6, D.y + 2.5, u0], [w - 4.6, D.y + 2.5, u1], [w, D.y + 2.5, u1]], [[w - 2.25, D.y + 3.7, u0], [w - 2.35, D.y + 3.7, u0], [w - 2.35, D.y + 3.7, u1], [w - 2.25, D.y + 3.7, u1]], [0.93, 0.9, 0.84]); slab(s, u0 + 1, u1 - 1, w - 3.6, w - 1.2, D.y, D.y + 0.45, WHITE); }
-  for (let i = 0; i < 5; i++) parasol(-142.3, -28.6 - i * 3.3, D.y, [0.92, 0.88, 0.78]);
+  for (let i = 1; i < 5; i++) parasol(-142.3, -28.6 - i * 3.3, D.y, [0.92, 0.88, 0.78]);
   // Weathered steel panels, the dark sign tower and the bays along 5th Avenue
   const e5 = F.street5;
   slab(s, -157.6, -143, -50.5, -44.2, -20.5, -12.6, INK); slab(s, -157.6, -143, -50.5, -44.4, -12.6, -12.4, PALE);

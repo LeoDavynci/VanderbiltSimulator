@@ -1,6 +1,6 @@
 // The parking floor under Fifth + Broadway: a hundred bays in four rows, columns with their numbers, strip lights, a ramp behind gates and two
 // stair lobbies. Layout: shared/garagePlan.ts. Pure, no Babylon imports.
-import { BAY_SIZE, BAYS, COLUMN, COLUMNS, EXITS, GARAGE_LOT, GARAGE_DOORS, RAMP, ROWS, SIZE, taken, toWorld, WALLS } from "../../shared/garagePlan";
+import { BAY_SIZE, BAYS, COLUMN, COLUMNS, EXITS, MOUTH, GARAGE_LOT, GARAGE_DOORS, RAMP, ROWS, SIZE, taken, toWorld, WALLS } from "../../shared/garagePlan";
 import { BROADWAY } from "../../shared/broadway/frame";
 import { CONFIG } from "../core/config";
 import type { BuildingEntrance } from "./buildingEntrances";
@@ -24,7 +24,7 @@ const SIGNS: Readonly<Record<string, Art>> = {
   remember: { size: [640, 420], bg: "#1c4c8c", ink: "#ffffff", lines: ["REMEMBER", "WHERE YOU PARKED", "take a photo of this sign", "you will lose the photo"] },
   pay: { size: [260, 420], bg: "#1f2a33", ink: "#ffd35a", lines: ["PAY", "HERE", "$42", "coins are adorable"] }, full: { size: [620, 150], bg: "#141414", ink: "#ff5a3c", lines: ["P2   FULL   P3   FULLER"] },
   slow: { size: [320, 320], bg: "#f2c21b", ink: "#17181a", lines: ["5", "MPH", "even you"] }, ramp: { size: [620, 150], bg: "#a5161a", ink: "#ffffff", lines: ["RAMP CLOSED TO FEET"] },
-  van: { size: [360, 240], bg: "#f4f0e4", ink: "#2a1a12", lines: ["BAND LOAD-IN", "please do not", "sit on the amp"] }, tow: { size: [420, 240], bg: "#ffffff", ink: "#a5161a", lines: ["TOW ZONE", "we have a truck", "and a grudge"] }, wheel: { size: [200, 200], bg: "#1c4c8c", ink: "#ffffff", lines: ["♿"] },
+  van: { size: [360, 240], bg: "#f4f0e4", ink: "#2a1a12", lines: ["BAND LOAD-IN", "please do not", "sit on the amp"] }, tow: { size: [420, 240], bg: "#ffffff", ink: "#a5161a", lines: ["TOW ZONE", "we have a truck", "and a grudge"] }, toStreet: { size: [900, 150], bg: "#0f5f4c", ink: "#ffffff", lines: ["WAY OUT TO BROADWAY"] }, street: { size: [940, 470], bg: "#a9cbe0", ink: "#a9cbe0", lines: [] }, wheel: { size: [200, 200], bg: "#1c4c8c", ink: "#ffffff", lines: ["♿"] },
 };
 const SHEET = 2048, TAG = 96;
 const PLACE: Record<string, readonly [number, number, number, number]> = {};
@@ -41,7 +41,19 @@ export function paintGarage(g: CanvasRenderingContext2D): void {
     let at = y + h * 0.1; a.lines.forEach((l, i) => { const lh = (h * 0.8 * small[i]!) / sum; words(l, x + left + (w - left) / 2, at + lh * 0.54, lh * 0.82, (w - left) * 0.88); at += lh; });
     if (a.arrow) { g.beginPath(); const c = x + h * 0.5, m = y + h / 2, r = h * 0.28; g.moveTo(c, m - r); g.lineTo(c + r, m); g.lineTo(c + r * 0.4, m); g.lineTo(c + r * 0.4, m + r); g.lineTo(c - r * 0.4, m + r); g.lineTo(c - r * 0.4, m); g.lineTo(c - r, m); g.fill(); }
   }
+  street(g, PLACE["street"]!);
   for (const c of COLUMNS) { const [x, y, w, h] = PLACE[c.tag]!; g.fillStyle = rowTone(c.tag[0]!); g.fillRect(x, y, w, h); g.fillStyle = "#fff"; words(c.tag, x + w / 2, y + h * 0.54, h * 0.86, w * 0.9); }
+}
+
+/** What you see at the end of the drive: the far side of Broadway, a little overexposed. */
+function street(g: CanvasRenderingContext2D, [x, y, w, h]: readonly [number, number, number, number]): void {
+  const rect = (a: number, b: number, c: number, d: number, tone: string): void => { g.fillStyle = tone; g.fillRect(x + a * w, y + b * h, c * w, d * h); };
+  for (const [i, tone] of ["#cfe4ef", "#dcebf2", "#e9f2f4"].entries()) rect(0, i * 0.1, 1, 0.12, tone);
+  for (const [a, top, c, tone, trim] of [[0, 0.1, 0.24, "#b8664e", "#e9d8b8"], [0.24, 0.2, 0.2, "#d9c49c", "#8c3b2c"], [0.44, 0.06, 0.26, "#a9523f", "#efe2c6"], [0.7, 0.24, 0.14, "#8f9aa3", "#f3efe4"], [0.84, 0.14, 0.16, "#c07a58", "#f0e2c4"]] as const) {
+    rect(a, top, c, 0.66 - top, tone); rect(a, top, c, 0.025, trim); rect(a, 0.47, c, 0.03, trim); rect(a + 0.02, 0.52, c - 0.04, 0.14, "#4b5560");
+    for (let k = 0; k < 3; k++) rect(a + c * (0.14 + k * 0.28), top + 0.09, c * 0.16, 0.15, "#5d6b78");
+  }
+  rect(0, 0.66, 1, 0.07, "#d6d0c2"); rect(0, 0.73, 1, 0.19, "#6b7076"); for (let k = 0; k < 7; k++) rect(0.03 + k * 0.15, 0.82, 0.08, 0.012, "#f1d65a"); rect(0, 0.92, 1, 0.08, "#cfc9ba");
 }
 
 export function buildGarageInterior(): PlanInteriorBuild {
@@ -61,6 +73,11 @@ export function buildGarageInterior(): PlanInteriorBuild {
   // Floor in poured fields with a little difference between them, ceiling, walls with a painted band
   for (let i = 0; i < 7; i++) for (let j = 0; j < 12; j++) { const x = i * 6, b = (j * SIZE.b) / 12, k = 0.94 + 0.12 * pick(i, j); block(S, x, x + 6, b, b + SIZE.b / 12, -0.2, 0, shade(T.floor, k)); }
   block(S, 0, SIZE.x, 0, SIZE.b, SIZE.ceiling, SIZE.ceiling + 0.3, T.ceiling);
+  // The drive in from Broadway
+  block(S, MOUTH.x[0], MOUTH.x[1], MOUTH.b[0], 0, -0.2, 0, shade(T.floor, 0.96)); block(S, MOUTH.x[0], MOUTH.x[1], MOUTH.b[0], 0, SIZE.ceiling, SIZE.ceiling + 0.3, T.ceiling);
+  card("street", 8.7, -5.97, 0, "back", SIZE.ceiling); card("toStreet", 8.7, 0.27, SIZE.beam + 0.02, "back", 0.52); block(D, MOUTH.x[0], MOUTH.x[1], 0, 0.24, SIZE.beam, SIZE.ceiling, T.stripe);
+  for (const x of [MOUTH.x[0] + 0.12, MOUTH.x[1] - 0.12]) for (let k = 0; k < 5; k++) block(D, x - 0.12, x + 0.12, 0, 0.24, k * 0.5, k * 0.5 + 0.5, k % 2 ? T.stripe : T.dark);
+  for (const x of [7.4, 10]) block(L, x - 0.06, x + 0.06, -5.4, -0.6, SIZE.ceiling - 0.05, SIZE.ceiling, T.tube);
   for (const { x, b } of WALLS) { block(S, x[0], x[1], b[0], b[1], 0, SIZE.ceiling, T.wall); block(D, x[0] - 0.012, x[1] + 0.012, b[0] - 0.012, b[1] + 0.012, 0, 0.9, T.band); block(D, x[0] - 0.014, x[1] + 0.014, b[0] - 0.014, b[1] + 0.014, 0.9, 1.02, T.stripe); }
   for (let b = 9; b < SIZE.b; b += 8.25) block(S, 0, SIZE.x, b - 0.25, b + 0.25, SIZE.beam, SIZE.ceiling, shade(T.ceiling, 0.92)); // beams at the posted clearance
   // Pipes: the red sprinkler main with its branches, gray conduit, a duct that somebody has dented
@@ -127,11 +144,11 @@ export function buildGarageInterior(): PlanInteriorBuild {
   for (const [x, b] of [[29.9, 78], [32.2, 78.2], [31, 79.6]] as const) { D.box(-b, 0, x, 0.36, 0.03, 0.36, T.orange); D.lathe(-b, 0.03, x, [[0.13, 0], [0.085, 0.22], [0.075, 0.27], [0.03, 0.52], [0, 0.53]], 10, T.orange); D.lathe(-b, 0.25, x, [[0.088, 0], [0.068, 0.11]], 10, T.white); }
 
   const lights: InteriorLight[] = G.lights.map(([x, b, intensity]) => { const [wx, wz] = toWorld(x, b); return { x: wx, y: 2.3, z: wz, range: G.lightRange, intensity }; });
-  const exits = EXITS.map((e): BuildingEntrance => { const [x, z] = toWorld(e.x, e.b), [x2, z2] = toWorld(e.x + AHEAD[e.face][0], e.b + AHEAD[e.face][1]); return { building: GARAGE_LOT, name: GARAGE_DOORS[e.id], x, y: G.elevation, z, nx: x2 - x, nz: z2 - z, width: e.width, height: e.height }; });
+  const exits = EXITS.map((e): BuildingEntrance => { const [x, z] = toWorld(e.x, e.b), [x2, z2] = toWorld(e.x + AHEAD[e.face][0], e.b + AHEAD[e.face][1]); return { building: GARAGE_LOT, name: GARAGE_DOORS[e.id], x, y: G.elevation, z, nx: x2 - x, nz: z2 - z, width: e.width, height: e.height, ...(e.walkIn ? { walkIn: true as const } : {}) }; });
   const inside = (d: Pick<BuildingEntrance, "name">): BuildingEntrance => exits.find((e) => e.name === d.name) ?? exits[0]!;
   return {
     solid, detail, glass, glow, walk, lights, exits, decals: { mesh: print, size: SHEET, paint: paintGarage },
     outsideFor: (exit, doors) => doors.find((d) => d.name === exit.name),
-    spawn: (outside) => { const e = inside(outside); return { x: e.x + e.nx * G.spawnStep, y: e.y, z: e.z + e.nz * G.spawnStep, yaw: Math.atan2(e.nx, e.nz) }; },
+    spawn: (outside) => { const e = inside(outside), step = EXITS.find((q) => GARAGE_DOORS[q.id] === e.name)?.step ?? G.spawnStep; return { x: e.x + e.nx * step, y: e.y, z: e.z + e.nz * step, yaw: Math.atan2(e.nx, e.nz) }; },
   };
 }
