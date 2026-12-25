@@ -1,4 +1,4 @@
-import type { FeatureWindow, Fence, FittedBeam, FittedDoor, GroundPaint, Massing, Override, Pavement, Slab, SlabTone, Stair, Tube, Volume, WallBand } from "./buildingSpecs";
+import type { FeatureWindow, Fence, FittedBeam, FittedDoor, GroundPaint, Massing, Override, Pavement, Slab, SlabTone, Spire, Stair, Tube, Volume, WallBand } from "./buildingSpecs";
 import { arc, box, clockwise, planVolume, type Plan } from "./wallBands";
 
 // University School of Nashville (way/544413715) and the Tibbot Art Center (way/544413714) on Edgehill Avenue between 21st and 19th.
@@ -36,12 +36,12 @@ function rim([u0, u1]: Span, [w0, w1]: Span, y0: number, top: number, sides = "N
   });
 }
 
-/** Windows of one row on one wall. `at` holds the wall line, centers run along it. */
+/** Windows of one row on one wall. The bars are real ones in the white of the frame, the panes painted into the glass have dark bars. `at` holds the wall line, centers run along it. */
 function row(face: Face, at: number, centers: readonly number[], y: number, height: number, width: number, more: Partial<FeatureWindow> = {}): FeatureWindow[] {
   const alongW = face === "N" || face === "S";
   return centers.map((c) => ({
     ...(alongW ? { u: at, w: c } : { u: c, w: at, axis: "w" as const }), ...(face === "S" || face === "W" ? { flip: true } : {}),
-    y, height, width, columns: 1, profile: "sash", glazing: width > 1.35 ? "grid" : "colonial", trimTone: "white", trim: 0.11, ...more,
+    y, height, width, columns: width > 1.35 ? 3 : 2, transomFraction: [0.27, 0.5, 0.74], profile: "sash", glazing: "pane", trimTone: "white", trim: 0.11, ...more,
   }));
 }
 /** Stone panels in the brick between two rows of windows. */
@@ -129,7 +129,7 @@ const medallions: Tube[] = [431.6, 446].flatMap((w): Tube[] => [
 
 // ---------------------------------------------------------------- Rear wing with the round headed hall windows
 const RU: Span = [-374.2, -350.1], RW: Span = [428.6, 449], PU: Span = [-370.1, -353.3], PW: Span = [431.2, 446.4];
-const HALL = { arch: 1.1, roundHead: true as const, columns: 2, trim: 0.2, glazing: "colonial" as const };
+const HALL = { arch: 1.1, roundHead: true as const, columns: 3, trim: 0.2 };
 const wingVolumes: Volume[] = [
   brick(RU, RW, 16, { roofColor: "membrane" }), brick(PU, PW, 19.8, { roofColor: "slate" }),
   brick([-374.2, -370.1], [429.2, 434.2], 20.2), brick([-374.2, -370.1], [440.6, 448.5], 20.2),
@@ -166,18 +166,22 @@ const pavilionVolumes: Volume[] = [
   box([-367.9, -362], [457.3, 461.6], 12, { solidWall: "stadiumWhite", roofColor: "stripRoof" }), planVolume(clockwise(CANOPY), 8.3, { y0: 7.95, solidWall: "stadiumWhite" }),
 ];
 const pavilionBands: WallBand[] = [
-  { path: [[-362.4, 449.5], [-362.4, 457]], y: [12.6], h: 2.7, glass: "dark", calm: 0.6, frame: "silver", pitch: 1, rails: [0.9, 1.8] },
-  { path: [[-362.4, 449.5], [-362.4, 457]], y: [8.7], h: 3, glass: "dark", calm: 0.6, frame: "silver", pitch: 0.75, rails: [2.2] },
-  { path: [[-362.4, 449.5], [-362.4, 457]], y: [4.5], h: 3.3, glass: "night", frame: "silver", pitch: 1.5, rails: [2.4] },
-  { path: [[-362, 457.8], [-362, 461.2]], y: [4.4, 8.4], h: 3.2, glass: "dark", calm: 0.6, frame: "silver", pitch: 1.7 },
-  { path: [[-362.3, 461.6], [-363.9, 461.6]], y: [4.4], h: 3.2, glass: "dark", calm: 0.6, frame: "silver", pitch: 1.6 },
-  { path: [[-362.3, 461.6], [-367.6, 461.6]], y: [8.4], h: 3.2, glass: "dark", calm: 0.6, frame: "silver", pitch: 1.7 },
-  { path: [[-368.2, 463.2], [-374, 463.4]], y: [5.2, 8.8, 12.4], h: 2.6, glass: "dark", calm: 0.6, frame: "silver", pitch: 1.4 },
+  { path: [[-362.7, 457.3], [-367, 457.3]], y: [12.4], h: 3.1, glass: "night", calm: 0.8, frame: "silver", pitch: 1.4 },
+  { path: [[-362.4, 449.5], [-362.4, 457]], y: [12.6], h: 2.7, glass: "night", calm: 0.8, frame: "silver", pitch: 1, rails: [0.9, 1.8] },
+  { path: [[-362.4, 449.5], [-362.4, 457]], y: [8.7], h: 3, glass: "night", calm: 0.8, frame: "silver", pitch: 0.75, rails: [2.2] },
+  { path: [[-362.4, 449.5], [-362.4, 457]], y: [4.5], h: 3.3, glass: "night", calm: 0.8, frame: "silver", pitch: 1.5, rails: [2.4] },
+  { path: [[-362, 457.8], [-362, 461.2]], y: [4.4, 8.4], h: 3.2, glass: "night", calm: 0.8, frame: "silver", pitch: 1.7 },
+  { path: [[-362.3, 461.6], [-363.9, 461.6]], y: [4.4], h: 3.2, glass: "night", calm: 0.8, frame: "silver", pitch: 1.6 },
+  { path: [[-362.3, 461.6], [-367.6, 461.6]], y: [8.4], h: 3.2, glass: "night", calm: 0.8, frame: "silver", pitch: 1.7 },
+  { path: [[-368.2, 463.2], [-374, 463.4]], y: [5.2, 8.8, 12.4], h: 2.6, glass: "night", calm: 0.8, frame: "silver", pitch: 1.4 },
 ];
 const pavilionSlabs: Slab[] = [
   ...unitOnRoof(-367.4, 451.8, 15.9, 3.3, 1.8, 1.4), ...rim([-367.9, -362], [457.3, 461.6], 12, 12.35, "NES", "white"),
   ...[7.9, 11.9].map((y): Slab => slab([-362.6, -362.25], [449, 457.3], y, 0.6, "stadiumWhite")),
-  ...[12.7, 13.6, 14.5].map((y): Slab => slab([-367, -362.6], [457.3, 457.75], y, 0.25, "stadiumWhite")), // fins on the stair hall
+  // Sunshades round the top floor, 0.6 out, and a white band over each lower floor.
+  ...[12.75, 13.6, 14.45].flatMap((y): Slab[] => [slab([-366.8, -361.8], [457.3, 457.9], y, 0.16, "stadiumWhite"), slab([-362.4, -361.8], [449.6, 457.9], y, 0.16, "stadiumWhite")]),
+  slab([-362.05, -361.8], [457.2, 461.75], 7.7, 0.55, "stadiumWhite"), slab([-367.9, -361.8], [461.55, 461.75], 7.7, 0.55, "stadiumWhite"),
+  ...[8, 11.6].map((y): Slab => slab([-374.1, -368], [463.2, 463.55], y, 0.6, "stadiumWhite")),
   unit(-363.9, 466.9, 3.8, 0.2, 0.2, 4.2, "recPole"), unit(-367.8, 467.5, 3.8, 0.2, 0.2, 4.2, "recPole"),
 ];
 
@@ -324,7 +328,7 @@ const fieldVolumes: Volume[] = [
   brick(FN, FNW, 12.9), brick(FS, FSW, 12.9), brick([-324.8, -319.2], [358.8, 361.9], 12.9), brick(...NT, 16.9), brick(...ET, 13.6, { roofColor: "stripRoof" }), brick(...ST, 16.8, { roofColor: "stripRoof" }),
   brick([-355.2, -349.9], [361.5, 366.7], 12.8), brick([-361.4, -355], [365.2, 369.3], 12.8),
 ];
-const GROUP = { columns: 3, glazing: "colonial" as const, trim: 0.14 };
+const GROUP = { columns: 6, trim: 0.14 };
 const fieldWindows: FeatureWindow[] = [
   ...row("E", FSW[1], PORTALS.slice(2), 9.4, 1.9, 3.6, GROUP), ...row("E", FSW[1], [PORTALS[0]!, PORTALS[1]!, PORTALS[3]!], 4.9, 2.4, 3.5, { ...GROUP, transomFraction: 0.72, depth: 0.3 }),
   ...row("E", FNW[1], [-308.7], 9.3, 2.1, 2.9, GROUP), ...row("E", FNW[1], [-308.7], 5.4, 2.5, 2.9, GROUP), ...row("E", FNW[1], [-313.6], 10.4, 1, 2.6, { columns: 3, glazing: "pane" }), ...row("E", FNW[1], [-313.6], 6.8, 1, 2.6, { columns: 3, glazing: "pane" }),
@@ -364,14 +368,14 @@ const goal = (u: number, w: number, width: number, back: number): FittedBeam[] =
 const paint = (points: Plan, tone: SlabTone, layer: number): GroundPaint => ({ points: clockwise(points), tone, layer, ...(layer === 0 ? { paved: true as const } : {}) });
 const rect = ([u0, u1]: Span, [w0, w1]: Span): Plan => [[u0, w0], [u0, w1], [u1, w1], [u1, w0]];
 const stalls = (us: readonly number[], w: Span, tone: SlabTone = "recLine"): GroundPaint[] => us.map((u) => paint(rect([u - 0.06, u + 0.06], w), tone, 1));
-const pyramidTent = (u: Span, w: Span, eave: number, rise: number, foot: number, tone: "white" | "medSilver", roofColor: Volume["roofColor"]): { volumes: Volume[]; slabs: Slab[] } => ({
-  volumes: [{ u, w, y0: eave - 0.25, eave, roof: "hip", ridge: rise, ridgeAlong: "u", solidWall: tone, roofColor, bands: [], smoothRoof: true }],
-  slabs: u.flatMap((a, i) => w.map((b, j): Slab => unit(a + (i ? -0.2 : 0.2), b + (j ? -0.2 : 0.2), foot - 1, 0.14, 0.14, eave - foot + 0.8, tone))),
+const pyramidTent = (u: number, w: number, half: number, eave: number, rise: number, foot: number, tone: "white" | "medSilver"): { spire: Spire; edge: Volume; slabs: Slab[] } => ({
+  edge: box([u - half, u + half], [w - half, w + half], eave, { y0: eave - 0.25, solidWall: tone, roofColor: tone === "white" ? "stadiumWhite" : "membrane" }), // a volume, so the roof is still there from far off
+  spire: { u, w, y: eave, half, h: rise, tone },
+  slabs: [-1, 1].flatMap((a) => [-1, 1].map((b): Slab => unit(u + a * (half - 0.2), w + b * (half - 0.2), foot - 1, 0.14, 0.14, eave - foot + 0.8, tone))),
 });
-const tents = [
-  pyramidTent([-369.2, -360], [404.7, 413.8], 6.3, 1.8, 3.8, "white", "stadiumWhite"), pyramidTent([-365.7, -359.6], [418, 424.2], 6, 1.5, 3.6, "medSilver", "membrane"),
-  pyramidTent([-405.8, -396.7], [337.3, 346.6], 6.2, 1.7, 3.6, "white", "stadiumWhite"),
-];
+const tents = [pyramidTent(-364.6, 409.2, 4.6, 6.1, 1.7, 3.8, "white"), pyramidTent(-362.6, 421.1, 3.05, 5.6, 1.3, 3.6, "medSilver"), pyramidTent(-401.2, 341.9, 4.6, 6, 1.6, 3.6, "white")];
+/** Seams up the four hips of each roof. */
+const tentRibs: FittedBeam[] = tents.flatMap(({ spire: { u, w, y, half, h } }) => [-1, 1].flatMap((a) => [-1, 1].map((b): FittedBeam => ({ from: [u + a * half, w + b * half, y], to: [u, w, y + h], width: 0.1, depth: 0.06, tone: "recPole" }))));
 const DRIVE_EDGE: Plan = [[-344.8, 471.4], [-356.5, 471.8], [-361, 473.2], [-364.6, 476], [-366.4, 480], [-366.8, 498]];
 const LOT_WEST = 456.2, LOT_MID = 473.4, LOT_EAST = 505.3;
 const lot: GroundPaint[] = [
@@ -385,15 +389,15 @@ const lot: GroundPaint[] = [
   ...arc(-336.6, 443.2, 4, 100, 260, 8).slice(1).map((p, i, all) => paint([i ? all[i - 1]! : [-336.9, 439.3], p, [p[0] + 0.12, p[1]], [(i ? all[i - 1]![0] : -336.9) + 0.12, i ? all[i - 1]![1] : 439.3]], "recLine", 1)),
 ];
 // The practice field runs from the court to the fence and the north trees. The map has two bare pitches in it, which are grass here.
-const FIELD: Plan = [[-324, 383.6], [-347, 383.6], [-352.6, 405], [-352.6, 415.6], [-341, 427], [-334.4, 427.2], [-334.4, 447], [-332, 451], [-329.6, 453.6], [-289, 453.8], [-285.2, 441.2], [-281, 439.2], [-257.6, 440], [-257.6, 385], [-279, 361], [-304.6, 361], [-304.6, 377], [-312, 384]];
+const FIELD: Plan = [[-324, 383.6], [-347, 383.6], [-352.6, 405], [-352.6, 415.6], [-341, 427], [-334.4, 427.2], [-334.4, 447], [-332, 451], [-329.6, 453.6], [-289, 453.8], [-285.2, 441.2], [-281, 439.2], [-257.6, 440], [-257.6, 386], [-249, 386], [-249, 329], [-255.2, 329], [-255.2, 359], [-304.6, 359], [-304.6, 377], [-312, 384]];
 /** Parked cars in the school lot: body, cabin and a dark line of tires. */
 const parked: Slab[] = ([[-298.8, 459, "white"], [-301.5, 459, "slate"], [-306.9, 459, "white"], [-312.4, 459, "cupRed"], [-317.8, 459, "medSilver"], [-320.5, 459, "slate"], [-311, 470, "white"], [-303, 470, "recPole"], [-306, 484.6, "medSilver"], [-314.1, 484.6, "slate"], [-327.6, 489.8, "white"], [-333, 489.8, "stripBlue"], [-338.4, 484.6, "white"], [-343.8, 489.8, "slate"], [-318, 502.2, "white"], [-329.5, 502.2, "recPole"]] as const).flatMap(([u, w, tone]): Slab[] => [
   { u: [u - 0.8, u + 0.8], w: [w - 1.7, w + 1.7], onGround: true, h: 0.4, tone: "iron" }, { u: [u - 0.92, u + 0.92], w: [w - 2.2, w + 2.2], onGround: true, h: 0.62, rise: 0.32, tone },
   { u: [u - 0.8, u + 0.8], w: [w - 1.1, w + 1.4], onGround: true, h: 0.5, rise: 0.94, tone: "towerGlass" }, { u: [u - 0.74, u + 0.74], w: [w - 0.8, w + 1.1], onGround: true, h: 0.05, rise: 1.44, tone },
 ]);
 const northCourt: GroundPaint[] = [
-  paint([[-324.6, 328.3], [-324.6, 358], [-279, 358], [-279, 328.3]], ASPHALT, 0), paint([[-324.4, 328.4], [-324.4, 357.6], [-305.6, 357.6], [-305.6, 328.4]], "patio", 1),
-  ...stalls(steps(-281, -302, 8), [329.4, 333.6], "recYellow"), ...stalls(steps(-281, -304, 9), [342, 347.4], "recYellow"), ...stalls(steps(-281, -302, 8), [353, 357.8], "recYellow"), paint(rect([-304.4, -279], [341.9, 342.05]), "recYellow", 2),
+  paint([[-324.6, 328.3], [-324.6, 358], [-255.4, 358], [-255.4, 328.8]], ASPHALT, 0), paint([[-324.4, 328.4], [-324.4, 357.6], [-305.6, 357.6], [-305.6, 328.4]], "patio", 1),
+  ...stalls(steps(-259, -302, 17), [329.4, 333.6], "recYellow"), ...stalls(steps(-263.5, -304, 16), [339.2, 344.6], "recYellow"), ...stalls(steps(-264, -302, 15), [353, 357.8], "recYellow"), paint(rect([-304.4, -263.5], [341.85, 342]), "recYellow", 2),
 ];
 const PLAY: Plan = [[-257.4, 441], [-257.4, 470], [-262, 474.3], [-289, 474], [-288, 455.6], [-285, 441.6], [-281, 440.4]];
 const TOWERS: [number, number, number][] = [[-275.2, 444.7, 6.2], [-282.8, 444.7, 5.6], [-283.1, 453, 5.2]];
@@ -445,10 +449,11 @@ const siteSlabs: Slab[] = [
   // Field patio kerb, areaway walls and the utility box by the field house.
   ...kerb(PATIO, 0.35, 0.3, STONE),
   slab([-317, -316.75], [382.4, 385], 2, 1.6, STONE), slab([-313.6, -313.35], [376.4, 383], 2, 1.5, STONE), slab([-316.8, -313.4], [382.8, 383.05], 2, 1.5, STONE), unit(-308.2, 377.5, 2, 3, 1.6, 1.8, "umbrellaGreen"),
+  ...[350.4, 352.7, 355].map((w): Slab => ({ u: [-258.2, -256.6], w: [w, w + 1.9], onGround: true, h: 1.4, tone: "slate" })), // dumpsters at the north end of the lot
   // Retaining wall between the north court and the field.
-  slab([-305, -279], [358.2, 358.7], -1, 3.3, "limestone"),
+  slab([-305, -255.4], [358.2, 358.7], -1, 3.3, "limestone"),
   // Front lawn: two benches, two bins and the flagpole.
-  ...[[-403.6, 412.9, 25], [-401.2, 462, 8]].flatMap(([u, w, turn]): Slab[] => [unit(u!, w!, 6.25, 0.5, 1.8, 0.35, "door", turn), unit(u! + 0.28, w!, 6.55, 0.08, 1.8, 0.5, "door", turn)]), ...[433.9, 443.7].map((w): Slab => unit(-398.6, w, 5.9, 0.55, 0.55, 1.1, "iron")),
+  ...[[-403.6, 412.9, 25], [-402.6, 455, 8], [-401.2, 462, 8]].flatMap(([u, w, turn]): Slab[] => [unit(u!, w!, 6.6, 0.5, 1.8, 0.07, "deck", turn), unit(u! + 0.28, w!, 6.72, 0.06, 1.8, 0.4, "deck", turn), unit(u!, w!, 5.9, 0.35, 0.1, 0.7, "iron", turn)]), ...[433.9, 443.7].map((w): Slab => unit(-398.6, w, 5.9, 0.55, 0.55, 1.1, "iron")),
   // Rounded rock beds beside the court path.
   ...[[403.8, 409], [411.2, 415.8]].flatMap(([a, b]): Slab[] => [{ u: [-355.2, -353.6], w: [a!, b!], onGround: true, h: 0.12, tone: "cobble" }]),
 ];
@@ -490,15 +495,15 @@ const doors: FittedDoor[] = [
 
 export const UNIVERSITY_SCHOOL: Massing = {
   grid: GRID, baseH: 0, modeledWindows: true,
-  volumes: [...mainVolumes, ...wingVolumes, ...pavilionVolumes, ...eastVolumes, ...westVolumes, ...fieldVolumes, ...tents.flatMap((t) => t.volumes)],
+  volumes: [...mainVolumes, ...wingVolumes, ...pavilionVolumes, ...eastVolumes, ...westVolumes, ...fieldVolumes, ...tents.map((t) => t.edge)],
   featureWindows: [...mainWindows, ...wingWindows, ...eastWindows, ...westWindows, ...fieldWindows],
   wallBands: [...pavilionBands, ...eastBands, ...westBands, ...fieldBands],
   slabs: [...portico.slabs, ...frontSteps, ...mainSlabs, ...wingSlabs, ...pavilionSlabs, ...eastSlabs, ...westSlabs, ...walkSlabs, ...fieldSlabs, ...siteSlabs, ...parked, ...flag],
   tubes: [...portico.tubes, ...medallions, ...eastTubes, ...siteTubes],
-  ramps: walkRamps, spires: westSpires, doors, stairs: siteStairs, pavements: sitePavements,
+  ramps: walkRamps, spires: [...westSpires, ...tents.map((t) => t.spire)], doors, stairs: siteStairs, pavements: sitePavements,
   fences: [...siteFences, { points: [[-395.35, 428.4], [-395.35, 449.2]], y: 17.05, height: 0.7, pitch: 0.28, tone: STONE }],
   groundPaint: [...ISLANDS.flatMap(([u, w]) => [paint(rect([u[0] - 0.2, u[1] + 0.2], [w[0] - 0.2, w[1] + 0.2]), "patio", 2), paint(rect(u, w), "mulch", 3)]), { points: clockwise(FIELD), tone: "hawkTurf", layer: 0, lawn: true }, ...lot, ...northCourt, ...playground.paint],
-  beams: [...playground.beams, ...goal(-316, 411, 8, 3.8), ...goal(-330.6, 435.2, 7.6, 3.8), ...goal(-295, 438, 8, 2.6), ...goal(-277.6, 414.6, 6.6, 1.8)],
+  beams: [...tentRibs, ...playground.beams, ...goal(-316, 411, 8, 3.8), ...goal(-330.6, 435.2, 7.6, 3.8), ...goal(-295, 438, 8, 2.6), ...goal(-277.6, 414.6, 6.6, 1.8)],
   shrubs,
   signs: [
     { u: -395.56, w: AXIS, y0: 15.55, width: 9, height: 0.62, flip: true, text: "UNIVERSITY SCHOOL", bg: "#d9d1bf", fg: "#5d564a", fontScale: 1 },
@@ -516,7 +521,7 @@ const westAt = (u: number): { w: number; turn: number } => {
   const i = Math.max(1, WEST_WALL.findIndex(([v]) => v <= u)), [a, b] = WEST_WALL[i - 1]!, [c, d] = WEST_WALL[i]!;
   return { w: b + (d - b) * (u - a) / (c - a), turn: Math.atan2(d - b, c - a) * 180 / Math.PI + 180 };
 };
-const PANE = { glazing: "pane" as const, trimTone: "garlandBronze" as const, trim: 0.09, depth: 0.22 };
+const PANE = { columns: 1, transomFraction: [],  trimTone: "garlandBronze" as const, trim: 0.09, depth: 0.22 };
 const westWindow = (u: number, y: number): FeatureWindow => { const { w, turn } = westAt(u); return { ...row("W", w, [u], y, 2.35, 2.2, PANE)[0]!, turn }; };
 const tibbotWindows: FeatureWindow[] = [
   ...[-391, -388, -383.7, -378, -374.2].map((u) => westWindow(u, 9.05)), ...[-391, -388, -383.7, -378, -370.4, -359.7, -356.4].map((u) => westWindow(u, 4.6)),
@@ -526,7 +531,7 @@ const tibbotWindows: FeatureWindow[] = [
 const BAND = 0.1;
 const tibbotSlabs: Slab[] = [
   // Tan stone courses in the brick, and the dark metal roof edge.
-  ...line(ringOf(TIBBOT_PLAN), DECK, 1.95, BAND, "stadiumTan"), ...line(ringOf(TIBBOT_PLAN), 6.98, 0.24, BAND, "stadiumTan"), ...line(ringOf(TIBBOT_PLAN), 8.6, 0.34, BAND, "stadiumTan"), ...line(ringOf(TIBBOT_PLAN), 11.42, 0.5, BAND, "stadiumTan"),
+  ...line(ringOf(TIBBOT_PLAN), DECK, 1.95, BAND, "catWingRoof"), ...line(ringOf(TIBBOT_PLAN), 6.98, 0.24, BAND, "catWingRoof"), ...line(ringOf(TIBBOT_PLAN), 8.6, 0.34, BAND, "catWingRoof"), ...line(ringOf(TIBBOT_PLAN), 11.42, 0.5, BAND, "catWingRoof"),
   ...line(ringOf(TIBBOT_PLAN), 14.55, TOP - 14.55, 0.3, "slate"), ...line(ringOf(TIBBOT_PLAN), DECK - 0.12, 0.14, 0.5, "slate"),
   // White sills under the west and south windows.
   ...tibbotWindows.filter((w) => w.y !== 7.15).map((w): Slab => {
@@ -534,8 +539,8 @@ const tibbotSlabs: Slab[] = [
     return { ...unit(west ? w.u : w.u - 0.14, west ? w.w - 0.14 : w.w, w.y + 0.02, west ? 2.2 : 0.16, west ? 0.16 : 2.3, 0.16, "white"), turn: west ? (w.turn ?? 180) - 180 : 0 };
   }),
   // Open parking level: white columns, a dark back wall and the cars.
-  ...[-386.5, -379.8, -373, -366.3, -359.5, -352.7, -346, -339.2, -332.4].map((u): Slab => unit(u, westAt(u).w + 0.5, -0.8, 0.5, 0.5, DECK + 0.8, "towerConcrete")),
-  ...[334.6, 340.8, 348.6, 355.6].map((w): Slab => unit(-325.5, w, -0.8, 0.5, 0.5, DECK + 0.8, "towerConcrete")), unit(-392.2, 337.6, -0.6, 0.6, 0.6, DECK + 0.6, "towerConcrete"),
+  ...[-386.5, -379.8, -373, -366.3, -359.5, -352.7, -346, -339.2, -332.4].map((u): Slab => unit(u, westAt(u).w + 0.5, -0.8, 0.42, 0.42, DECK + 0.8, "white")),
+  ...[334.6, 340.8, 348.6, 355.6].map((w): Slab => unit(-325.5, w, -0.8, 0.42, 0.42, DECK + 0.8, "white")), unit(-392.2, 337.6, -0.6, 0.6, 0.6, DECK + 0.6, "towerConcrete"),
   ...([[-330.5, "white"], [-335.4, "slate"], [-342.6, "recPole"], [-349, "white"], [-355.8, "medSilver"], [-362.6, "stripBlue"], [-369.4, "white"], [-376, "recPole"], [-382.8, "slate"]] as const).flatMap(([u, tone]): Slab[] => [
     unit(u, 337.6, 0.45, 1.85, 4.3, 0.75, tone), unit(u, 337.9, 1.2, 1.65, 2.3, 0.55, "towerGlass"), unit(u - 0.6, 335.7, 0.1, 0.25, 0.65, 0.6, "iron"), unit(u + 0.6, 335.7, 0.1, 0.25, 0.65, 0.6, "iron"),
   ]),

@@ -59,6 +59,17 @@ East (courtyard) face of Tibbot: could not judge, hidden by trees and neighbors 
 
 ## Still open
 
+Applied after this score: fixes 1, 2, 3, 5, 6, 7, 9 and the columns of 4. Not re-scored yet. The rest, checked against the pictures:
+
+- Fix 4, cars: nine cars already stand under Tibbot, in the shade behind the low wall. No change.
+- Fix 8, hedge: already continuous and 1.25 m tall, with a gap only at the walks. The aerial puts it at u -413 to -416, behind the sidewalk, not at u -418 on the street side.
+- Fix 10, apron: left light grey. The aerial and ge-u1 show one concrete slab, dark only where Tibbot's shadow falls; the lot asphalt starts at u -303.
+- Fix 11, planting: those shrubs come from the shared campus bed planting, not from this fit, so thinning them would change every bed on campus.
+- Fix 3, tone: the band is now a warm tan, but still looks olive in photo3 because the game's sun leaves that wall in shade.
+- Terrain cannot be cut, so the sunken plaza stair and the strip behind the mural are walls with a dark floor.
+- From about 250 m up, grass shows through the painted asphalt because the distant terrain is coarser. This is shared engine behavior.
+- In the far top renders the two court tent roofs are missing: from that height the ground paving draws over them. They are correct in every oblique view. The cause looks to be in the shared ground layer and was not traced.
+
 ## Unusable angles
 
 - ge-u0: trees hide most of both buildings' Edgehill side (Street View sv-s covers the centre).
