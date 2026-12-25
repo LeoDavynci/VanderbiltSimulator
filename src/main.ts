@@ -21,7 +21,7 @@ import { cameraYaw, chunkAvailable } from "./ui/mapMath";
 import { Unstick } from "./systems/unstick";
 import { tourTrafficRoad } from "./props/broadwayTours";
 import { PartyTours } from "./systems/partyTours";
-import { Shuttle } from "./systems/shuttle";
+import { campusStops, Shuttle } from "./systems/shuttle";
 import { downtown } from "../shared/broadway/frame";
 import { onRamp } from "../shared/broadway/street";
 import { SafeGround } from "./systems/safeGround";
@@ -934,7 +934,11 @@ async function prepareWorld(): Promise<void> {
   const onAnyRoad = roadTest(roads), onMap = (x: number, z: number): boolean => { const { cx, cz } = chunkOf({ x, z }); return !terrain || terrain.available.has(chunkKey(cx, cz)); };
   const noPole = (x: number, z: number): boolean => !onMap(x, z) || onRamp(x, z) || onAnyRoad(x, z, 0.3) || blocked(x, z, groundSurface(x, z));
   game.add(new Signals(scene, junctions, lightClock, (x, z) => terrainSurfaceAt(groundAt, x, z), noPole, colliders));
-  game.add(new RoadSigns(scene, planRoadSigns(roadData, roads, layoutSignals(junctions, noPole), noPole), groundSurface, colliders));
+  const signPlan = planRoadSigns(roadData, roads, layoutSignals(junctions, noPole), noPole);
+  game.add(new RoadSigns(scene, signPlan, groundSurface, colliders));
+  shuttle.stops = campusStops(siteProps?.stops ?? [], signPlan.faces).filter(p => onMap(p.x, p.z));
+  districts.find(d => !d.far)?.data.addBusStops(shuttle.stops);
+  shuttle.allowed = () => !inGame() && helicopter.seat === "none";
   const onPromenade = greekWalkTest(ways);
   const npcGround = holeAwareHeight(configuredHoles(), groundSurface), footing = new Footing(npcGround); // nobody stands on the air over a sunken stairwell
   game.add(new FootingFeed(scene, footing, () => walker.body.position, () => !startupComplete));
@@ -1063,6 +1067,7 @@ async function prepareWorld(): Promise<void> {
     return !terrain || terrain.available.has(chunkKey(cx, cz));
   }, junctions, lightClock, Math.round(CONFIG.traffic.count * tierCfg.trafficMul), roadData.turns, true));
   traffic.onShuttle = (x, z, leaving) => {
+    shuttle.waitingBus = leaving || downtown(x) ? undefined : { x, z };
     const S = CONFIG.traffic.shuttle;
     if (leaving) crowd.missed(x, z, S.missM, S.missSec);
     else { crowd.board(x, z, S.board, S.boardM); for (let k = 0; k < S.off; k++) crowd.alight(x + k * 0.8, z); }
@@ -1137,6 +1142,7 @@ async function prepareWorld(): Promise<void> {
     const q = colliders.resolve(x, z, CONFIG.rides.clearR, y, false);
     return q.x === x && q.z === z;
   }, game.events));
+  shuttle.releaseRide = () => !!rides.release();
   spawnTargets = { traffic, rides, helicopter };
   if (lighting.cascaded) game.add({ update: () => lighting.setCasters(walker.avatarView.meshes, rides.shadowRoot) });
   traffic.onEject = (x, z, car) => crowd.recruit(x, z, { door: () => traffic.door(car), enter: () => traffic.resume(car) });

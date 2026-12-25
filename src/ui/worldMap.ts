@@ -277,6 +277,8 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     follow = { id, place, x: at0.x, z: at0.z };
   });
   const zoomBy = (factor: number, sx: number, sy: number): void => { goal = Math.min(maxScale(), Math.max(fitAll, goal * factor)); anchorX = sx; anchorY = sy; ease = null; idle = 0; };
+  // Local stops become selectable at the same zoom where their rings appear.
+  const localStops = () => view.scale >= CONFIG.broadway.street.stopMapScale ? data.busStops : [];
   const onKey = (e: KeyboardEvent): void => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const c = e.code;
@@ -346,7 +348,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     if (host.teleport && u.shiftKey) { travel(x, z); return; }
     const rv = host.plan ? null : host.race?.view();
     // The closest ring within reach of the click, else whatever building is there.
-    const rings = host.plan ? [] : [...(rv && !rv.active ? rv.races.map((r, i) => ({ id: `race${i}`, name: raceName(i), x: r.from.x, z: r.from.z })) : []), ...SPORT_MARKS.map((m, i) => ({ id: `sport${i}`, name: m.name, x: m.x, z: m.z })), ...data.shuttles];
+    const rings = host.plan ? [] : [...(rv && !rv.active ? rv.races.map((r, i) => ({ id: `race${i}`, name: raceName(i), x: r.from.x, z: r.from.z })) : []), ...SPORT_MARKS.map((m, i) => ({ id: `sport${i}`, name: m.name, x: m.x, z: m.z })), ...data.shuttles, ...localStops()];
     const off = (m: { x: number; z: number }): number => Math.hypot(x - m.x, z - m.z) * view.scale;
     const near = rings.filter((m) => off(m) <= RACE_TAP_PX).sort((a, b) => off(a) - off(b))[0];
     const hit = near ? { ...near, landmark: true, footprint: [] } : data.snap(x, z, snapRadius());
@@ -487,6 +489,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
         if (lock?.name !== label) ringName(label, x, y); // the reticle already names it
       }
     }
+    if (!host.plan) for (const m of localStops()) { const [x, y] = at(m.x, m.z); ring(x, y, U.shuttleColor); }
     if (!host.plan) for (const m of data.shuttles) { const [x, y] = at(m.x, m.z); ring(x, y, U.shuttleColor); if (lock?.id !== m.id) ringName(m.name, x, y); }
     if (!host.plan) SPORT_MARKS.forEach((m, i) => { const [x, y] = at(m.x, m.z); ring(x, y, m.color); if (lock?.id !== `sport${i}`) ringName(m.name, x, y); });
     const w = wp.get();

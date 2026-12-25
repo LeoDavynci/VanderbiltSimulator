@@ -82,6 +82,15 @@ export class MapData {
   readonly fieldLabels = FIELD_LABELS;
   /** The shuttle stops in this district, ringed on both maps. */
   readonly shuttles: readonly ShuttleMark[];
+  busStops: ShuttleMark[] = [];
+  addBusStops(stops: readonly { x: number; z: number }[]): void {
+    const marks: ShuttleMark[] = [];
+    for (const { x, z } of stops) {
+      if ([...this.shuttles, ...marks].some(m => Math.hypot(m.x - x, m.z - z) < CONFIG.broadway.street.shuttleReach)) continue;
+      marks.push({ id: `shuttle:bus:${x},${z}`, name: "Broadway shuttle", x, z });
+    }
+    this.busStops = marks;
+  }
   private readonly names: Named[] = [];
   private readonly footprints: Pt[][] = [];
   /** Every building as a target for the full map reticle, and its bounding box for a quick reject. */
@@ -299,6 +308,7 @@ export class Minimap implements System {
       if (edge) { g.lineWidth = W * 0.028; g.strokeStyle = "#3b3a36"; g.stroke(); } // a dark edge, for a color close to the land's
       g.lineWidth = W * 0.014; g.strokeStyle = color; g.stroke();
     }, 0.035);
+    for (const m of d.busStops) if (Math.hypot(m.x - p.x, m.z - p.z) < radiusM) ring(m.x, m.z, U.shuttleColor, true);
     for (const m of d.shuttles) if (Math.hypot(m.x - p.x, m.z - p.z) < radiusM) ring(m.x, m.z, U.shuttleColor, true);
     for (const m of SPORT_MARKS) if (Math.hypot(m.x - p.x, m.z - p.z) < radiusM) ring(m.x, m.z, m.color); // only nearby ones: none are pinned to the edge
     for (const goal of goals) ring(goal.x, goal.z, CONFIG.race.color);
