@@ -11,15 +11,15 @@ const pose: NetPose = { x: 1, y: 2, z: 3, yaw: 0, speed: 0, vy: 0, grounded: tru
 const standing: AvatarState = { mode: "walk", speed: 0, grounded: true, vy: 0, slide: false, ride: null, phase: 0, time: 0, climbT: 0 };
 
 describe("emotes", () => {
-  it("has nine on the wheel, and every one has a duration", () => {
-    expect(WHEEL_EMOTES).toHaveLength(9);
+  it("has ten on the wheel, no repeats, and every one has a duration", () => {
+    expect(new Set(WHEEL_EMOTES).size).toBe(10);
     for (const emote of EMOTES) expect(CONFIG.emotes.duration[emote]).toBeGreaterThan(0);
   });
 
   it("sends every one over the network, keeping the codes older clients know", () => {
     const code = (emote: typeof EMOTES[number]) => new Uint8Array(encodePose({ ...pose, emote })).at(-1);
     for (const emote of EMOTES) expect(decodePose(encodePose({ ...pose, emote }))!.emote).toBe(emote);
-    expect(EMOTES.map(code)).toEqual([1, 2, 3, 4, 74, 75, 76, 77, 78, 79, 80, 81]); // wire bytes older clients know, never renumber
+    expect(EMOTES.map(code)).toEqual([1, 2, 3, 4, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83]); // wire bytes older clients know, never renumber
     expect(decodePose(encodePose({ ...pose, ride: 3, fsae: true }))!.emote).toBeUndefined();
   });
 
@@ -48,7 +48,7 @@ describe("emotes", () => {
 
   it("leaves the legs alone when seated", () => {
     const sitting = avatarPose({ ...standing, seat: "chair" });
-    for (const kind of ["wave", "clap", "cheer", "point", "laugh", "sixSeven"] as const) {
+    for (const kind of ["wave", "clap", "tongue", "cheer", "point", "laugh", "sixSeven"] as const) {
       const p = at(kind, 1, { seat: "chair" });
       for (const key of ["legL", "legR", "kneeL", "kneeR", "drop"] as const) expect(p[key], `${kind} ${key}`).toBe(sitting[key]);
     }
@@ -89,6 +89,25 @@ describe.each([true, "player"] as const)("emotes on the body (%s)", (model) => {
     expect(facing).toBeLessThan(-0.6);
   });
 
+  it("whips the tongue to both sides at full speed, eased or not, then puts it away", () => {
+    const tongue = () => a.root.getChildMeshes().find((m) => m.name === "avatarTongue"), angles: number[] = [], turns: number[] = [];
+    const neck = a.root.getChildTransformNodes().find((n) => n.name === "avatarNeck")!;
+    for (let t = 0, dt = 1 / 60; t < CONFIG.emotes.duration.tongue; t += dt) {
+      a.apply(avatarPose({ ...standing, player: a.player, emote: { kind: "tongue", elapsed: t } }), dt);
+      a.updateFace(dt);
+      if (t < CONFIG.emotes.tongue.outAt) expect(tongue()?.isEnabled() ?? false).toBe(false);
+      else { angles.push(tongue()?.rotation.z ?? 0); turns.push(neck.rotation.y); }
+    }
+    const swing = CONFIG.avatar.face.tongueSwing;
+    expect(Math.max(...angles)).toBeGreaterThan(swing * 0.9);
+    expect(Math.min(...angles)).toBeLessThan(-swing * 0.9);
+    expect(Math.max(...turns)).toBeGreaterThan(0.2); // the head shakes too
+    expect(Math.min(...turns)).toBeLessThan(-0.2);
+    a.apply(avatarPose(standing));
+    a.updateFace(1 / 60);
+    expect(tongue()!.isEnabled()).toBe(false);
+  });
+
   it("waves a forward palm and shows palms up for 6-7", () => {
     expect(body("wave", 1).facing(1).z).toBeGreaterThan(0.7);
     expect(body("sixSeven", 1).facing(1).y).toBeGreaterThan(0.7);
@@ -100,6 +119,44 @@ describe.each([true, "player"] as const)("emotes on the body (%s)", (model) => {
     expect(lowest).toBeGreaterThan(-0.01);
     expect(lowest).toBeLessThan(0.06);
     expect(Math.min(b.facing(0).y, b.facing(1).y)).toBeLessThan(-0.7);
+  });
+});
+
+describe.each([true, "player"] as const)("the scuba dance on the body (%s)", (model) => {
+  const a = new Avatar(new Scene(new NullEngine()), undefined, model), S = CONFIG.emotes.scuba, D = CONFIG.emotes.duration.scuba;
+  const nodes = a.root.getChildTransformNodes(), named = (name: string) => nodes.filter((n) => n.name === name);
+  const [head] = named("avatarHead"), wrists = named("avatarWrist"), ankles = named("avatarFoot");
+  const frames = Array.from({ length: Math.round(D * 60) + 1 }, (_, i) => {
+    a.apply(avatarPose({ ...standing, player: a.player, emote: { kind: "scuba", elapsed: i / 60 } }));
+    for (const n of nodes) n.computeWorldMatrix(true);
+    return { t: i / 60, head: head!.getAbsolutePosition().clone(), feet: ankles.map((n) => n.getAbsolutePosition().clone()),
+      mouth: Vector3.TransformCoordinates(new Vector3(0, 0.13, 0.1), head!.getWorldMatrix()),
+      hand: Vector3.TransformCoordinates(new Vector3(0.014, -0.075, 0.004), wrists[0]!.getWorldMatrix()), // where the left palm meets the fingers
+      fan: Vector3.TransformCoordinates(new Vector3(0, -0.09, 0), wrists[1]!.getWorldMatrix()) };
+  });
+  const dancing = frames.filter((f) => f.t > 0.6 && f.t < D - 0.6);
+
+  it("keeps the left hand on the mouth and the head in place while the right hand waves beside it", () => {
+    for (const f of dancing) {
+      expect(Math.hypot(f.hand.x - f.mouth.x, f.hand.y - f.mouth.y), `beside the mouth at ${f.t}`).toBeLessThan(0.035);
+      expect(f.hand.z - f.mouth.z, `in front at ${f.t}`).toBeGreaterThan(0.01);
+      expect(f.hand.z - f.mouth.z, `in front at ${f.t}`).toBeLessThan(0.07);
+      expect(Math.abs(f.head.x)).toBeLessThan(0.04);
+      expect(f.fan.x - f.mouth.x).toBeGreaterThan(0.1);
+    }
+  });
+
+  it("never slides or sinks a foot: one moves only while it is off the ground", () => {
+    const ground = CONFIG.riderBody.ankle;
+    frames.slice(1).forEach((f, i) => f.feet.forEach((now, side) => {
+      const before = frames[i]!.feet[side]!, moved = Math.hypot(now.x - before.x, now.z - before.z), up = Math.max(now.y, before.y) - ground;
+      expect(now.y, `foot ${side} at ${f.t}`).toBeGreaterThan(ground - 0.006);
+      if (up < 0.004) expect(moved, `foot ${side} at ${f.t}`).toBeLessThan(0.006);
+    }));
+    for (const side of [0, 1] as const) {
+      const steps = dancing.filter((f, i) => i > 0 && f.feet[side]!.y > ground + S.lift * 0.5 && dancing[i - 1]!.feet[side]!.y <= ground + S.lift * 0.5);
+      expect(steps.length).toBeGreaterThanOrEqual(4); // in and out again, each loop
+    }
   });
 });
 

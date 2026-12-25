@@ -1,10 +1,10 @@
 /** In wheel order, clockwise from the top. */
-export const WHEEL_EMOTES = ["wave", "clap", "cheer", "dance", "point", "laugh", "crawl", "sixSeven", "aura"] as const;
+export const WHEEL_EMOTES = ["wave", "tongue", "cheer", "dance", "point", "laugh", "crawl", "sixSeven", "scuba", "aura"] as const;
 /** The wheel's and those the game plays itself. The network codes them by this order, so only ever add to the end. */
-export const EMOTES = ["wave", "clap", "cheer", "dance", "point", "laugh", "crawl", "sixSeven", "feedToss", "feedHand", "kick", "aura"] as const;
+export const EMOTES = ["wave", "clap", "cheer", "dance", "point", "laugh", "crawl", "sixSeven", "feedToss", "feedHand", "kick", "scuba", "tongue", "aura"] as const;
 export type Emote = typeof EMOTES[number];
 export const EMOTE_LABELS: Readonly<Record<typeof WHEEL_EMOTES[number], string>> = {
-  wave: "Wave", clap: "Clap", cheer: "Cheer", dance: "Dance", point: "Point", laugh: "Laugh", crawl: "All fours", sixSeven: "6-7", aura: "Aura farm",
+  wave: "Wave", tongue: "Pat", cheer: "Cheer", dance: "Dance", point: "Point", laugh: "Laugh", crawl: "All fours", sixSeven: "6-7", scuba: "Scuba", aura: "Aura farm",
 };
 
 export interface PlayingEmote {

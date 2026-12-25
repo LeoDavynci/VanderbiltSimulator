@@ -1470,7 +1470,7 @@ export class Walker implements System {
   }
 
   playEmote(kind: Emote): void {
-    if (!this.canSit || this.punchT > 0 || this.emote?.kind === kind || ((kind === "dance" || kind === "crawl" || kind === "aura") && this.sitting)) return;
+    if (!this.canSit || this.punchT > 0 || this.emote?.kind === kind || ((kind === "dance" || kind === "crawl" || kind === "scuba" || kind === "aura") && this.sitting)) return;
     this.emote = { kind, elapsed: 0 };
   }
 
