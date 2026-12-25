@@ -1,5 +1,6 @@
 import { worldJson } from "../core/worldJson";
 import { greekWalkTest } from "../props/greekRow";
+import { propLevels } from "./sitePropModels";
 import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
 import type { Road } from "../props/roadMath";
 import { roadTest } from "../props/roadSurface";
@@ -402,7 +403,8 @@ export function shrubLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
     return m;
   };
   const near = [core(), billboardCrown(scene, S.seed, white, shape, volume, false, S.clumps)];
-  const far = solidCrown(scene, shape, volume, CONFIG.trees.proxy.farSubdivisions, S.seed, white, true);
+  const far = solidCrown(scene, shape, volume, CONFIG.trees.proxy.farSubdivisions, S.seed, [...S.solidTint], true);
+  far.scaling.y = S.farTall; far.bakeCurrentTransformIntoVertices(); // as tall as the leaves of the near level stand
   return [merged(near, "street_shrub_0_", mat, near[1]), merged([far], "street_shrub_1_", mat, far)];
 }
 
@@ -451,16 +453,6 @@ function courtBenchLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
   block(0,seat+0.25,-0.24,1.86,0.39,0.06,WOOD,-0.2);
   for(const x of [-0.86,0.86]) block(x,seat/2,0,0.074,seat+0.09,0.33,iron);
   return [near,merged(parts,"benchL1_court",mat)];
-}
-
-function benchLevels(scene: Scene, mat: StandardMaterial): Mesh[] {
-  const box = (w: number, h: number, d: number, y: number, z: number) => {
-    const b = MeshBuilder.CreateBox("b", { width: w, height: h, depth: d }, scene);
-    b.position.set(0, y, z); b.bakeCurrentTransformIntoVertices();
-    return paint(b, WOOD);
-  };
-  const full = [box(1.6, 0.06, 0.5, 0.45, 0), box(1.6, 0.35, 0.05, 0.7, -0.22), box(0.08, 0.43, 0.45, 0.22, 0)];
-  return [merged(full, "benchL0_", mat), merged([box(1.6, 0.9, 0.5, 0.45, 0)], "benchL1_", mat)];
 }
 
 
@@ -669,7 +661,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
     if (!benches.length) continue;
     const m = new Float32Array(benches.length * 16), c = new Float32Array(benches.length * 4).fill(1);
     benches.forEach((b, i) => writeMatrix(m, i, b.x, benchGround(b), b.z, b.yaw, 1, 1, 1));
-    sets.push(new InstanceSet(scene, court ? courtBenchLevels(scene, benchMat) : benchLevels(scene, benchMat), m, c, { farDist: p.benchLodFar.map((d) => d * lodMul), nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec }));
+    sets.push(new InstanceSet(scene, court ? courtBenchLevels(scene, benchMat) : propLevels(scene, "bench", benchMat), m, c, { farDist: p.benchLodFar.map((d) => d * lodMul), nearRadius: p.nearRadius, cosHalf: p.cosHalf, refillSec: p.refillSec }));
   }
   const seats = data.benches.flatMap((b) => benchSeats({ ...b, y: benchGround(b) }, CONFIG.furniture.streetBenchHeight));
   const lights = createAlumniFairyLights(scene, litTrees);

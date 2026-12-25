@@ -11,7 +11,7 @@ describe("far fields", () => {
     addFarFields(mesh, HAWKINS_GRANDSTAND, () => 0);
     expect(mesh.indices.length).toBeGreaterThan(3000);
     const all = emptyMesh();
-    addFarFields(all, { ...HAWKINS_GRANDSTAND, groundPaint: HAWKINS_GRANDSTAND.groundPaint!.filter((p) => p.layer > 0) }, () => 0);
+    addFarFields(all, { ...HAWKINS_GRANDSTAND, pavements: [], groundPaint: HAWKINS_GRANDSTAND.groundPaint!.filter((p) => p.layer > 0) }, () => 0);
     expect(all.indices).toHaveLength(0);
   });
 

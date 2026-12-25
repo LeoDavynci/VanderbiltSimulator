@@ -145,7 +145,7 @@ export function placeStreetProps(footprints: readonly (readonly Pt[])[], paths: 
     lines.forEach((p, i) => {
       if (p.kind !== kind) return;
       for (const q of lampPoints(p.points, spacing, p.width / 2 + c.sideGap, (i % 2 === 0) === flip))
-        if (free(q.x, q.z)) out.push({ x: q.x, z: q.z, yaw: rand01(c.seed + 2, out.length) * Math.PI * 2, t: rand01(c.seed + 3, out.length) });
+        if (free(q.x, q.z)) out.push({ x: q.x, z: q.z, yaw: q.yaw, t: rand01(c.seed + 3, out.length) });
     });
     return out;
   };

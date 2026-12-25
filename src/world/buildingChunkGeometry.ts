@@ -23,12 +23,11 @@ import { addFarFields } from "./farFields";
 import { blankColumn } from "../../shared/facadeVariety";
 
 export interface BuildingJson { id: string; name?: string; footprint: [number, number][]; holes?: [number, number][][]; height: number }
-// Terrain-level walks, including those without an explicit tone, belong to
-// surfaceLayout. Raised landings and ramps retain their fitted elevations.
+// Terrain-level walks and paving belong to surfaceLayout. Raised landings and ramps retain their fitted elevations.
 function rowShell(mass: Massing): Massing {
   const concrete = <T extends { tone?: string }>(part: T) =>
     part.tone === "paving" ? { ...part, tone: "rowConcrete" as const } : part;
-  return { ...mass, walks: [], ramps: mass.ramps?.map(concrete), slabs: mass.slabs?.map(concrete),
+  return { ...mass, ramps: mass.ramps?.map(concrete), slabs: mass.slabs?.map(concrete),
     stairs: mass.stairs?.map(concrete), pathRamps: mass.pathRamps?.map(concrete),
     pavements: mass.pavements?.map(p => p.foundation && !p.finish ? concrete(p) : p) };
 }

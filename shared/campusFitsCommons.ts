@@ -269,7 +269,7 @@ const HOUSES: Readonly<Record<string, Massing>> = {
       { u: [-813.7, -807.7], w: [574.5, 596.34], eave: 5.54, roof: "flat", solidWall: "stone", roofColor: "membrane", bands: [] },
       mechanical([-825.7, -821.0], [588, 595], 17.65, 18.68),
     ],
-    ...join(stambaughApproach, surround(stambaugh), { doors: [STAMBAUGH_GARDEN], slabs: [{ ...entranceRect(STAMBAUGH_GARDEN, -0.08, 0.6, 3), y0: STAMBAUGH_GARDEN.y - 0.3, h: 0.3, tone: "commonsTrim", facadeGrade: true }] }, surround(STAMBAUGH_GARDEN), patio({ door: STAMBAUGH_GARDEN, start: 0.12, width: 9.4, straight: 7.5, depth: 10.6 })),
+    ...join(stambaughApproach, surround(stambaugh), { doors: [STAMBAUGH_GARDEN], slabs: [{ ...entranceRect(STAMBAUGH_GARDEN, 0.6, 1.05, 3), y0: STAMBAUGH_GARDEN.y - 0.45, h: 0.3, tone: "commonsTrim", facadeGrade: true }, { ...entranceRect(STAMBAUGH_GARDEN, -0.08, 0.6, 3), y0: STAMBAUGH_GARDEN.y - 0.3, h: 0.3, tone: "commonsTrim", facadeGrade: true }] }, surround(STAMBAUGH_GARDEN), patio({ door: STAMBAUGH_GARDEN, start: 0.12, width: 9.4, straight: 7.5, depth: 10.6 })),
     featureWindows: [...baseWindows(stambaugh, [-8.4, -5.1, 5.1, 8.4], 1.3, 2.1)],
     porticos: [{ ...columns({ ...stambaugh, u: -813.58 }, 22.1, 5.85, 18.5, 2.55, 6, 6.1), roofColor: "slateBlue" }],
   },

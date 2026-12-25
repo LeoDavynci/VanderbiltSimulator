@@ -7,7 +7,7 @@ import { pointInPolygon, rand01, type PropPoint } from "../props/streetProps";
 
 type Rgba = readonly [number, number, number, number];
 
-export interface GroundArea { kind: string; rings: Pt[][]; planted?: true } // outer ring first, then holes
+export interface GroundArea { kind: string; rings: Pt[][]; planted?: true; open?: true } // outer ring first, then holes. open: shrubs stand further apart
 export interface RemovedGroundBox { readonly grid: number; readonly u: readonly [number, number]; readonly w: readonly [number, number] }
 
 /** True if every vertex of a planting ring falls inside one of the suppressed ground-cover grid boxes. */
@@ -49,11 +49,11 @@ export function areaMesh(rings: readonly Pt[][], y: number, maxEdge: number, hei
   return out;
 }
 
-/** One jittered shrub per grid step inside each planted bed. Same inputs always give the same plants. */
-export function bedPlants(areas: readonly GroundArea[], spacing: number, seed: number): PropPoint[] {
+/** One jittered shrub per grid step inside each planted bed. `open`: only the beds with that mark, or only those without. Same inputs always give the same plants. */
+export function bedPlants(areas: readonly GroundArea[], spacing: number, seed: number, open = false): PropPoint[] {
   const out: PropPoint[] = [], taken = new Set<string>(); // beds overlap in the source, one plant per grid step
   for (const a of areas) {
-    if (!a.planted) continue;
+    if (!a.planted || !!a.open !== open) continue;
     const xs = a.rings[0]!.map((p) => p[0]), zs = a.rings[0]!.map((p) => p[1]);
     for (let i = Math.floor(Math.min(...xs) / spacing); i * spacing <= Math.max(...xs); i++)
       for (let j = Math.floor(Math.min(...zs) / spacing); j * spacing <= Math.max(...zs); j++) {

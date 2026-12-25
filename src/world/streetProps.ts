@@ -1,3 +1,4 @@
+import type { Massing } from "../../shared/buildingSpecs";
 import { COURT_BEDS } from "../../shared/warrenCourtFit";
 import { worldJson } from "../core/worldJson";
 import { ZETA_TAU_ALPHA } from "../../shared/offcampus/zta";
@@ -43,7 +44,8 @@ import { BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE } from "../../shared/fitBenSchulman
 import { MEDICAL_CENTER_NORTH } from "../../shared/fitMedicalCenterNorth";
 import { ZERFOSS_HEALTH_CENTER } from "../../shared/fitZerfossHealthCenter";
 import { BUTTRICK } from "../../shared/fitButtrick";
-import { KISSAM_GRID, KISSAM_BIKE_RACKS, inKissamFront } from "../../shared/kissamFrontFit";
+import { pavementLift } from "./buildingPaving";
+import { KISSAM_GRID, KISSAM_BIKE_RACKS, KISSAM_FRONT_PAVING, inKissamFront } from "../../shared/kissamFrontFit";
 import { inPlayZone } from "../../shared/playZone";
 import { ZEPPOS } from "../../shared/zepposFit";
 import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, Vector3, VertexBuffer } from "@babylonjs/core";
@@ -58,6 +60,11 @@ import { pointInRing } from "./buildingParts";
 import { buildingBase } from "./buildingBase";
 import { terrainSurfaceAt } from "./buildingFacadeGrade";
 import { fittedTerracePaths, type PathJson } from "./paths";
+import { propLevels } from "./sitePropModels";
+import { along, rackHoops } from "./siteProps";
+import { NO_PROPS, type SiteProps } from "./sitePropsData";
+import { groundUse } from "../props/placement";
+import { besideWalks, NO_WALKS, strips, walkTest, type Walks } from "./walkShapes";
 import { bedPlants, type GroundArea } from "./groundCover";
 import { createFoliageMaterial } from "./foliageMaterial";
 import { leafMaps, leafMaterial } from "./hyperLeaves";
@@ -152,7 +159,7 @@ function kissamRackLevels(scene: Scene): Mesh[] {
 }
 
 const FLOWER: readonly Rgb[] = [[0.9, 0.2, 0.3], [0.95, 0.8, 0.2], [0.95, 0.95, 0.9]];
-const BIN: Rgb = [0.12, 0.25, 0.18], BOLLARD: Rgb = [0.35, 0.36, 0.38];
+const BOLLARD: Rgb = [0.35, 0.36, 0.38];
 
 interface Item { p: PropPoint; y?: number; size: readonly number[]; color: Rgb }
 
@@ -180,7 +187,19 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   } catch {
     return null; // optional data, no street props without it
   }
-  const raw = placeStreetProps(buildings.map((b) => b.footprint), paths.flatMap(fittedTerracePaths), S);
+  let ground: GroundArea[] = [];
+  try { ground = await worldJson("ground.json"); } catch { /* optional, beds then stay bare */ }
+  const specs = await worldJson<{ id: string; massing?: Massing }[]>("building-specs.json").catch(() => []);
+  const walks = await worldJson<Walks>("walks.json").catch(() => NO_WALKS), onOutline = walkTest(walks);
+  const open = makeGroundTest(buildings.map((b) => b.footprint), paths.flatMap(fittedTerracePaths), S.pathMargin);
+  const site = await worldJson<SiteProps>("props.json").catch(() => NO_PROPS), realRacks = site.props.filter((p) => p.kind === "rack"), realBins = site.props.filter((p) => p.kind === "bin");
+  const P = CONFIG.siteProps, clearOf = (real: readonly { x: number; z: number }[], gap: number) => (p: PropPoint): boolean => !real.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < gap);
+  // Where the beds are mapped, bushes stand in them and not in a guessed row along every wall.
+  const bedCells = new Set(ground.filter((a) => a.open).flatMap((a) => a.rings[0]!.map(([x, z]) => `${Math.floor(x / P.bedGap)},${Math.floor(z / P.bedGap)}`)));
+  const byBed = ({ x, z }: PropPoint): boolean => [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => bedCells.has(`${Math.floor(x / P.bedGap) + i},${Math.floor(z / P.bedGap) + j}`)));
+  const placed = placeStreetProps(buildings.map((b) => b.footprint), paths.flatMap(fittedTerracePaths), S);
+  const offWalk = <T extends PropPoint>(list: readonly T[], r: number) => besideWalks(list, onOutline, open.free, r, S.maxShift);
+  const raw = { ...placed, bins: offWalk(placed.bins.filter(clearOf(realBins, P.realBinGap)), CONFIG.colliders.binR), racks: offWalk(placed.racks.filter(clearOf(realRacks, P.realRackGap)), CONFIG.colliders.rackR), hedges: offWalk(placed.hedges.filter((p) => !byBed(p)), S.pathMargin), flowers: offWalk(placed.flowers, S.pathMargin) };
   const rand = CAMPUS_FITS_CORE["way/1465205768"];
   const sarratt = CAMPUS_FITS_CORE["way/1465205624"]; // same grid as Rand
   const deck = rand?.slabs?.filter((slab) => slab.facadeGrade) ?? [];
@@ -220,15 +239,13 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     return u < -360 || u > -351 || w < 20 || w > 44;
   }), bollards: keep(raw.bollards), racks: keep(raw.racks).filter(({ x, z }) => !inKissamFront(x, z)) };
   const CC = CONFIG.colliders;
-  for (const [list, rad, h] of [[r.bins, CC.binR, S.binSize[1]], [r.bollards, CC.bollardR, S.bollardSize[1]], [r.racks, CC.rackR, S.rackSize[1]]] as const)
+  for (const [list, rad, h] of [[[...r.bins, ...realBins], CC.binR, S.binSize[1]], [r.bollards, CC.bollardR, S.bollardSize[1]], [r.racks, CC.rackR, S.rackSize[1]]] as const)
     for (const q of list) colliders?.add({ x: q.x, z: q.z, r: rad, y0: heightAt(q.x, q.z), h });
-  let ground: GroundArea[] = [];
-  try { ground = await worldJson("ground.json"); } catch { /* optional, beds then stay bare */ }
-  const B = CONFIG.ground.cover.shrubs;
-  const open = makeGroundTest(buildings.map((b) => b.footprint), paths.flatMap(fittedTerracePaths), S.pathMargin);
-  const shrubs: Item[] = keep(bedPlants(ground, B.spacing, B.seed)).filter(ambient).filter((p) => open.free(p.x, p.z)).map((p) => {
+  const B = CONFIG.ground.cover.shrubs, use = groundUse({ buildings, fits: specs, ways: strips(paths.flatMap(fittedTerracePaths), walks) });
+  const plants = [...bedPlants(ground, B.spacing, B.seed).map((p) => ({ ...p, leafyFrac: B.leafyFrac })), ...bedPlants(ground, B.openSpacing, B.seed, true).map((p) => ({ ...p, leafyFrac: B.openLeafyFrac }))];
+  const shrubs: Item[] = keep(plants).filter(ambient).filter((p) => use(p.x, p.z, S.pathMargin) === null && !onOutline(p.x, p.z, S.pathMargin)).map((p) => {
     const q = (p.t * 7.31) % 1; // second draw, so size and color vary independently of the kind
-    return { p, size: vary(p.t > 1 - B.leafyFrac ? B.leafy : B.size, q), color: pick(LEAF, q) }; // the same greens as the trees
+    return { p, size: vary(p.t > 1 - p.leafyFrac ? B.leafy : B.size, q), color: pick(LEAF, q) }; // the same greens as the trees
   });
   const hyper = isHyper(scene), foliage = hyper ? leafMaterial(scene, "shrubFoliage", await leafMaps(scene)) : createFoliageMaterial(scene, "shrubFoliage", false, simpleFoliage); // the camera is never inside a bush
   let clock = 0;
@@ -271,6 +288,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const hedges: Item[] = [
     ...campusShrubs,
     ...r.hedges.map((p) => ({ p, size: vary(S.hedgeSize, p.t), color: pick(LEAF, p.t) })),
+    ...site.fences.filter((f) => f.kind === "hedge").flatMap((f) => along(f.points, P.hedgeStep)).map((p, i) => ({ p: { ...p, t: rand01(S.seed, i) }, size: P.hedgeSize, color: pick(LEAF, rand01(S.seed, i)) })),
     ...r.flowers.map((p) => ({ p, size: B.size, color: pick(LEAF, p.t) })), // full bush shape: a flattened one buries its flowers
   ];
   // Blooming shrubs are ordinary green ones with flower heads in the same transform.
@@ -279,13 +297,13 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     ...shrubs.filter(({ p }) => p.t < B.bloomFrac),
   ].map((item) => ({ ...item, color: pick(FLOWER, (item.p.t * 13.7) % 1) }));
   const posts: Item[] = [
-    ...r.bins.map((p) => ({ p, size: S.binSize, color: BIN })),
     ...r.bollards.map((p) => ({ p, size: S.bollardSize, color: BOLLARD })),
   ];
+  const binItems: Item[] = [...r.bins, ...realBins.map((p) => ({ ...p, t: 0 }))].map((p) => ({ p, size: [1, 1, 1], color: [1, 1, 1] }));
   const racks: Item[] = r.racks.map((p) => ({ p, size: S.rackSize, color: [1, 1, 1] as Rgb }));
   const kissamRacks: Item[] = KISSAM_BIKE_RACKS.map((p) => {
     const { x, z } = p;
-    const y = terrainSurfaceAt(heightAt, x, z) + CONFIG.massing.plazaLift - CONFIG.massing.checkerH;
+    const y = terrainSurfaceAt(heightAt, x, z) + pavementLift(KISSAM_FRONT_PAVING[0]!);
     colliders?.add({ x, z, r: S.kissamRack.collisionRadius, y0: y, h: S.kissamRack.size[1] });
     return { p, y, size: [1, 1, 1], color: [1, 1, 1] };
   });
@@ -348,14 +366,16 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     });
   }
   const sets = [
-    makeSet(scene, hyper ? await shrubMeshes(scene, foliage.mat) : shrubLevels(scene, foliage.mat), planting, heightAt, foliage.mat, hyper ? CONFIG.hyper.trees.shrubFar : S.bushFar),
+    makeSet(scene, hyper ? await shrubMeshes(scene, foliage.mat) : shrubLevels(scene, foliage.mat), planting, heightAt, foliage.mat, hyper ? CONFIG.hyper.trees.shrubFar : B.far),
     makeSet(scene, flowerLevels(scene), blooms.filter(({ p }) => Math.hypot(p.x - CONFIG.sculpture.x, p.z - CONFIG.sculpture.z) > CONFIG.sculpture.clearR), heightAt, mat, S.bushFar),
     makeSet(scene, flowerLevels(scene, "aster", CONFIG.gardenPlants.bushFlowers), asters, heightAt, mat, S.bushFar),
     makeSet(scene, postLevels(scene), posts, heightAt, mat),
+    makeSet(scene, propLevels(scene, "bin", mat), binItems, heightAt, mat),
     makeSet(scene, rackLevels(scene), racks, heightAt, mat),
     makeSet(scene, kissamRackLevels(scene), kissamRacks, heightAt, mat),
   ].filter((s): s is InstanceSet => s !== null);
-  const rideRacks: Rack[] = [...r.racks, ...kissamRacks.filter((_, i) => i % CONFIG.rides.kissamEvery === 0).map(({ p, y }) => ({ ...p, y }))];
-  const bins = r.bins.map(({ x, z }) => ({ x, y: heightAt(x, z), z }));
+  const rideRacks: Rack[] = [...r.racks, ...realRacks.map((p) => rackHoops(p).at(-1)!), // beside the end of the row
+     ...kissamRacks.filter((_, i) => i % CONFIG.rides.kissamEvery === 0).map(({ p, y }) => ({ ...p, y }))];
+  const bins = [...r.bins, ...realBins].map(({ x, z }) => ({ x, y: heightAt(x, z), z }));
   return { bins, racks: rideRacks, sets, update: (dt) => { clock += dt; foliage.setTime(clock); sets.forEach((s) => s.update(dt)); }, dispose: () => { sets.forEach((s) => s.dispose()); mat.dispose(); foliage.mat.dispose(); } };
 }

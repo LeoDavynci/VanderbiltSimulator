@@ -45,7 +45,7 @@ export const SITE: Part = {
     { points: [[-541.25, 136.65], [-515, 136.65], [-515, 142.4], [-541.25, 142.4]], tone: "paving" },
     // South court: the walk down the west side, the cross walk and the diagonal brick plaza.
     { points: [[-571, 133], [-537, 133], [-537, 136.65], [-541.25, 136.65], [-541.25, 142.4], [-571, 144]], tone: "terraceBrick" },
-    { points: [[-569.5, 144], [-562.5, 144], [-562.5, 197], [-567, 199]], tone: "terraceBrick" },
+    { points: [[-569.5, 143.9], [-562.5, 143.5], [-562.5, 197], [-567, 199]], tone: "terraceBrick" },
     { points: [[-567, 197], [-541.5, 203], [-541.5, 210], [-548, 224], [-556, 224], [-565, 212]], tone: "redBrick" },
   ],
   shrubs: [
