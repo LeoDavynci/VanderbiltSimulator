@@ -24,7 +24,7 @@ try {
   let walked = false, wandered = false, named = 0;
   for (let i = 0; i < 140; i++) {
     const s = await state(), text = (await card()).text;
-    named += await page.evaluate(() => (window as unknown as Hooks).game.scene.meshes.filter((m) => m.name.startsWith("prof_")).length);
+    named += await page.evaluate(() => (window as unknown as Hooks).game.scene.meshes.filter((m) => m.name.includes("prof_")).length);
     if (s.phase === "end") break;
     if (s.phase === "walk") {
       if (!walked && s.stop > 0 && s.target) { // a stretch on foot behind the guide
