@@ -68,10 +68,19 @@ What changed:
 
 Doors, storey heights and block positions did not move. With collision on, a headless player walked up to all six doors and got the right prompt.
 
+## Chaffin outlines and grounds, December 25, 2026
+
+- **Outlines.** All six blocks now stand on the Vanderbilt GIS survey (`tools/build/demolished.ts`), within 0.2 m at every corner; the roofs match the city aerials and 92 percent of the lidar roof points fall inside. OpenStreetMap had them up to 4 m off and each at its own angle. C has its west stair bay, F its two stair bays and its inner step. Roof heights are lidar medians, and doors and interiors moved with the walls.
+- **Ground.** Walk grading used to melt every flight into a slope. The surveyed ground now stays inside this block (`terrain.pathGrade.surveyed`), and `CHAFFIN_CUTS` keeps it under every tread.
+- **Flights, ramp, walls, rails** (`shared/chaffinSite.ts`): eleven flights, each placed from the 2017 and 2022 aerials with heights from the 2022 lidar, plus the ramp under the B to C beam, retaining walls, raised beds, garden wall, landing, timber posts and pipe rails, picnic table, air conditioners, wall lights, cameras and the scored paving of the court. Morgan's lawn stair moved 10 m south to its real place and Lewis's 4 m west.
+- **Walks.** The mapped lines cut through beds and walls. They now follow the real paving over the flights (`tools/build/pathCorrections.ts`), so people do too.
+- **Trees** (`tools/build/chaffinTrees.ts`): 26 lidar echoes removed and one sugarberry felled since 2022; every other surveyed trunk is on its surveyed spot.
+- **Checks.** `tests/unit/chaffin-fit.test.ts` pins base heights, outlines, doors and every flight. `npx tsx tests/e2e/chaffinWalk.ts` walks the real player up and down all eleven flights and the ramp and to all six doors: 30 of 30.
+- Not re-scored: the 81 above describes the model before this round.
+
 ## Still open
 
-- **Chaffin block outlines, left alone because the interiors line up with them.** Coordinates are in each block's own grid. The model leaves out two pieces of the mapped outline: C's west stair bay (u -814.53 to -809.87, w -194.45 to -191.86) and F's inner step (u -842.47 to -839.36, w -157.69 to -154.06). The 2026 aerial also disagrees with the map itself: A's west end is about 2.7 m shorter, and its south step starts about 4.5 m further east. B's west wing reaches about 3 m further north, to u -796 on the plan's 6.8 degree grid.
-- **Chaffin site:** the brick planter and picnic table between C and F are left out because a mapped walk runs through that spot. The stair by D is shallower than the real one because the terrain is a smooth slope, and its upper flight is missing. The court is still one plain surface, without the concrete panels and joints.
-- **Chaffin ramps:** none were seen in the new court pictures. Still unconfirmed.
+- **Chaffin site:** the riser counts are read from aerials, good to about one step. The brick or concrete of the walls by Morgan and Lewis, the rails outside the court and the west ends of the two raised beds are estimates: only the court has a photo from the ground.
+- **Chaffin ramps:** one built ramp, between B and C. The other step free ways are plain sloped walks, and no switchback shows in any aerial.
 - **Chaffin sides hidden by trees or shade in every picture:** the street sides of C and F, the garage sides of A and B, and the south fronts of A, D and E. Their openings follow the pattern of the visible walls.
-- **Chaffin small parts:** the beam from F to Lewis, the narrow stair slots in C's end walls, wall lights and cameras. The garage blocks the `u1` camera, and Morgan blocks most of `sw`.
+- **Chaffin small parts:** the stair slots of F and of C's east end follow the two seen in the court. The garage blocks the `u1` camera, and Morgan blocks most of `sw`.

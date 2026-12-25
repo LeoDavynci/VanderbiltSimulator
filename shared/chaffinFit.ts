@@ -1,4 +1,5 @@
 import type { Fence, FittedDoor, Massing, Pavement, Slab, Tube, Volume } from "./buildingSpecs";
+import { CHAFFIN_GRID, CHAFFIN_SITE, joined, onBase } from "./chaffinSite";
 
 type Span = [number, number];
 type Axis = "u" | "w";
@@ -28,7 +29,7 @@ function span(center: number, width: number): Span {
 }
 
 // The low decks sit behind masonry piers and deep concrete fascia. The upper
-// houses keep the stepped OSM perimeter and the two flat roof terraces seen in LiDAR.
+// houses keep the stepped surveyed perimeter and the two flat roof terraces seen in LiDAR.
 // Sizes measured on the March 2026 Street View of block B, whose corners line up with the model within 0.4 m.
 const recess = 0.94;
 const fasciaHeight = 0.8;
@@ -67,7 +68,7 @@ function sidelight(axis: Axis, face: number, center: number, y: number, height: 
 /** Neighboring townhouses are mirrored: their windows and sidelights sit in pairs beside the shared wall. */
 const mirror = (bay: number): -1 | 1 => bay % 2 === 0 ? -1 : 1;
 
-function townhouseParts(axis: Axis, wing: Wing, entryBay?: number): { volumes: Volume[]; slabs: Slab[] } {
+function townhouseParts(axis: Axis, wing: Wing, entryBay: number | undefined, low: number): { volumes: Volume[]; slabs: Slab[] } {
   const { run, depth: [front, rear], eave, grade, bays } = wing;
   const firstCeiling = eave - floorHeight, fasciaBottom = firstCeiling - fasciaHeight;
   const pitch = (run[1] - run[0]) / bays, edge = (i: number): number => run[0] + pitch * i;
@@ -86,7 +87,7 @@ function townhouseParts(axis: Axis, wing: Wing, entryBay?: number): { volumes: V
     slabs.push(slab(axis, proud(face, sign, 0.06, fasciaDepth), band, fasciaBottom, fasciaHeight, "patio"));
   }
 
-  const patio = Math.max(0.31, grade - 0.52), wall = front + recess;
+  const patio = Math.max(low, grade - 0.52), wall = front + recess;
   const head = Math.min(2.1, fasciaBottom - grade - 0.13);
   for (let i = 0; i < bays; i++) {
     const side = mirror(i), shared = side < 0 ? i : i + 1;
@@ -116,7 +117,7 @@ function townhouseParts(axis: Axis, wing: Wing, entryBay?: number): { volumes: V
   return { volumes, slabs };
 }
 
-function flatParts(axis: Axis, wing: Wing, flat: NonNullable<Wing["flat"]>, entry: boolean): { volumes: Volume[]; slabs: Slab[]; fences: Fence[] } {
+function flatParts(axis: Axis, wing: Wing, flat: NonNullable<Wing["flat"]>, entry: boolean, low: number): { volumes: Volume[]; slabs: Slab[]; fences: Fence[] } {
   const { run, depth: [front, rear], levels, eave, grade, bays } = wing;
   const { balcony, windows: [near, far] } = flat;
   const firstCeiling = eave - (levels - 1) * floorHeight, fasciaBottom = firstCeiling - fasciaHeight;
@@ -150,7 +151,7 @@ function flatParts(axis: Axis, wing: Wing, flat: NonNullable<Wing["flat"]>, entr
   for (let i = 0; i <= bays; i++) volumes.push(block([rear - recess - 0.02, rear], [Math.max(run[0], run[0] + pitch * i - 0.235), Math.min(run[1], run[0] + pitch * i + 0.235)], { eave: fasciaBottom }));
   slabs.push(slab(axis, [rear - fasciaDepth, rear + 0.06], run, fasciaBottom, fasciaHeight, "patio"));
   for (let i = 0; i < bays; i++) {
-    const center = run[0] + pitch * (i + 0.5), patio = Math.max(0.31, grade - 0.52);
+    const center = run[0] + pitch * (i + 0.5), patio = Math.max(low, grade - 0.52);
     slabs.push(...window(axis, rear - recess, 1, center, patio, 4.16, Math.min(2.31, fasciaBottom - patio - 0.05)));
     for (let level = 1; level < levels; level++) for (const station of [center - pitch * 0.23, center + pitch * 0.23]) {
       const top = firstCeiling + level * floorHeight;
@@ -161,11 +162,12 @@ function flatParts(axis: Axis, wing: Wing, flat: NonNullable<Wing["flat"]>, entr
   return { volumes, slabs, fences };
 }
 
-function wingParts(axis: Axis, wing: Wing, entryBay?: number): { volumes: Volume[]; slabs: Slab[]; fences: Fence[]; pavements: Pavement[] } {
+/** `low`: the least height of a rear patio floor. */
+function wingParts(axis: Axis, wing: Wing, entryBay: number | undefined, low: number): { volumes: Volume[]; slabs: Slab[]; fences: Fence[]; pavements: Pavement[] } {
   const { run, depth: [front, rear], flat } = wing;
   const pavement = (d: Span, along: Span): Pavement => ({ points: [position(axis, d[0], along[0]), position(axis, d[1], along[0]), position(axis, d[1], along[1]), position(axis, d[0], along[1])], tone: "patio" });
   return {
-    fences: [], ...(flat ? flatParts(axis, wing, flat, entryBay !== undefined) : townhouseParts(axis, wing, entryBay)),
+    fences: [], ...(flat ? flatParts(axis, wing, flat, entryBay !== undefined, low) : townhouseParts(axis, wing, entryBay, low)),
     pavements: [pavement([front - (wing.apronOutside ?? 0.38), front + recess], flat ? flat.balcony : run), pavement([rear - recess, rear + 0.95], run)],
   };
 }
@@ -212,118 +214,55 @@ function roofVents(blocks: readonly Block[], hatches: readonly [number, number][
   };
 }
 
-const condensers = (at: readonly [number, number][]): Slab[] => at.map(([u, w]) => ({ u: span(u, 0.74), w: span(w, 0.74), onGround: true, h: 0.78, tone: "zerfossUnit", cap: true, capTone: "stadiumCharcoal" }));
+interface Slot { axis: Axis; front: number; rear: number; run: Span; out: -1 | 1; eave: number; tops: readonly number[] }
 
+/** Stair bay at the end of a flat block: solid brick with a narrow open slot beside its front corner, a concrete band and an iron rail at each landing (`tops`). */
+function stairSlot({ axis, front, rear, run, out, eave, tops }: Slot): { volumes: Volume[]; slabs: Slab[] } {
+  const face = out < 0 ? run[0] : run[1], back = face - out * 1.1, open: Span = [front + 0.21, front + 1.11];
+  const recess: Span = out < 0 ? [face, back] : [back, face], rest: Span = out < 0 ? [back, run[1]] : [run[0], back];
+  const block = (depth: Span, along: Span, extra: Partial<Volume> = {}): Volume => ({ ...rectangularPart(axis, depth, along), eave, roof: "flat", roofColor: "gravel", bands: [], ...extra });
+  const across = proud(face, out, 0.06, 0.3), wrap: Span = out < 0 ? [face - 0.06, face + 0.35] : [face - 0.35, face + 0.06];
+  const band = (top: number, h: number): Slab[] => [slab(axis, [front - 0.06, front + 1.45], across, top - h, h, "patio"), slab(axis, [front - 0.06, front + 0.025], wrap, top - h, h, "patio")];
+  const slabs = [slab(axis, open, proud(back, out, 0.04), tops[0]! - 1.5, eave - tops[0]! + 0.7, "stadiumCharcoal"), ...band(eave, lintelHeight)];
+  for (const top of tops) {
+    slabs.push(...band(top, fasciaHeight), slab(axis, open, recess, top - 0.2, 0.2, "patio"));
+    for (const y of [0.08, 1]) slabs.push(slab(axis, open, span(face - out * 0.06, 0.05), top + y, 0.05, "iron"));
+    for (let i = 1; i < 7; i++) slabs.push(slab(axis, span(open[0] + i * 0.9 / 7, 0.025), span(face - out * 0.06, 0.025), top + 0.08, 0.95, "iron"));
+  }
+  return { volumes: [block([front, rear], rest), block([front, open[0]], recess), block([open[1], rear], recess), block(open, recess, { y0: eave - lintelHeight })], slabs };
+}
+
+interface Extra { volumes?: Volume[]; slabs?: Slab[]; slots?: Slot[] }
+
+/** All heights are game heights; `base` is where the game stands this outline on the ground (checked by tests/unit/chaffin-fit.test.ts). */
 function chaffin(
-  grid: number, axis: Axis, wings: readonly [Wing, Wing], entry: { wing: 0 | 1; bay: number; threshold: number; walkDepth: number },
-  roof: { hatches: readonly [number, number][]; pipes: readonly [number, number][]; white?: true },
-  extra: Pick<Massing, "volumes" | "slabs" | "beams"> = { volumes: [] },
+  base: number, axis: Axis, wings: readonly [Wing, Wing], entry: { wing: 0 | 1; bay: number; threshold: number },
+  roof: { hatches: readonly [number, number][]; pipes: readonly [number, number][]; white?: true }, extra: Extra = {},
 ): Massing {
-  const parts = wings.map((wing, index) => wingParts(axis, wing, index === entry.wing ? entry.bay : undefined));
+  const parts = wings.map((wing, index) => wingParts(axis, wing, index === entry.wing ? entry.bay : undefined, base + 0.31));
   const wing = wings[entry.wing];
   const center = wing.run[0] + (entry.bay + 0.5) * (wing.run[1] - wing.run[0]) / wing.bays;
   const front = wing.depth[0];
   const wall = front + recess;
   const [u, w] = position(axis, wall, center);
   const door: FittedDoor = { u, w, y: entry.threshold, width: 1.44, height: 2.08, axis, flip: true, visual: false };
-  const landing = {
-    ...slab(axis, [front - 0.4, wall + 0.025], span(center, 2.08), entry.threshold - landingThickness, landingThickness, "patio"),
-    facadeGrade: true,
-  };
+  const landing = { ...slab(axis, [front - 0.4, wall + 0.025], span(center, 2.08), entry.threshold - landingThickness, landingThickness, "patio"), facadeGrade: true };
   // Keep the dark leaf aligned with the game entrance at the recessed wall.
   const leaf = slab(axis, [wall - 0.15, wall - 0.071], span(center, door.width), entry.threshold, door.height, "iron");
+  const slots = extra.slots ?? [], built = slots.map(stairSlot);
   const blocks: Block[] = [
     ...wings.map((w) => ({ ...rectangularPart(axis, w.depth, w.run), eave: w.eave })),
-    ...extra.volumes.filter((v) => Math.min(v.u[1] - v.u[0], v.w[1] - v.w[0]) > 1), // not the stair piers
+    ...slots.map((s) => ({ ...rectangularPart(s.axis, [s.front, s.rear], s.run), eave: s.eave })),
   ];
   const vents = roofVents(blocks, roof.hatches, roof.pipes);
-  return {
-    grid, baseH: 0,
-    volumes: [...parts.flatMap((part) => part.volumes), ...extra.volumes],
-    slabs: [...parts.flatMap((part) => part.slabs), ...(extra.slabs ?? []), ...roofEdges(blocks, !!roof.white), ...vents.slabs, landing, leaf],
-    tubes: vents.tubes, beams: extra.beams ?? [], fences: parts.flatMap((part) => part.fences),
-    pavements: parts.flatMap((part) => part.pavements),
-    walks: [{ points: [position(axis, entry.walkDepth, center), position(axis, front - 0.26, center)], width: 1.62 }],
+  return onBase(base, {
+    grid: CHAFFIN_GRID, baseH: 0,
+    volumes: [...parts.flatMap((part) => part.volumes), ...built.flatMap((b) => b.volumes), ...(extra.volumes ?? [])],
+    slabs: [...parts.flatMap((part) => part.slabs), ...built.flatMap((b) => b.slabs), ...(extra.slabs ?? []), ...roofEdges(blocks, !!roof.white), ...vents.slabs, landing, leaf],
+    tubes: vents.tubes, fences: parts.flatMap((part) => part.fences), pavements: parts.flatMap((part) => part.pavements),
     doors: [door],
-  };
+  });
 }
-
-// The concrete landings, flights and iron rails remain visible through Chaffin F's open stair recess.
-const fStair: Slab[] = [];
-const fLandingHeights = [1.13, 4.13, 7.17];
-for (const [index, y] of fLandingHeights.entries()) {
-  fStair.push(
-    { u: [-826.49, -823.96], w: [-154.03, -153.27], y0: y, h: 0.22, tone: "patio" },
-    { u: [-824.92, -823.96], w: [-153.27, -150.3], y0: y, h: 0.22, tone: "patio" },
-    { u: [-824.035, -823.96], w: [-153.9, -150.5], y0: y + 1.14, h: 0.075, tone: "iron" },
-  );
-  for (const w of [-153.85, -152.75, -151.65, -150.55]) {
-    fStair.push({ u: [-824.06, -823.98], w: span(w, 0.065), y0: y + 0.22, h: 0.94, tone: "iron" });
-  }
-  const next = fLandingHeights[index + 1];
-  if (next === undefined) continue;
-  const risers = 9;
-  const rise = (next - y) / (risers * 2);
-  const going = 0.254;
-  const flightRun = going * (risers - 1);
-  const start = -153.27;
-  for (let step = 0; step < risers - 1; step++) {
-    const w = start + step * going;
-    const reverse = start + flightRun - (step + 1) * going;
-    fStair.push(
-      { u: [-826.49, -825.73], w: [w, w + going], y0: y + 0.22 + rise * (step + 1) - 0.13, h: 0.13, tone: "patio" },
-      { u: [-825.73, -824.92], w: [reverse, reverse + going], y0: y + 0.22 + rise * (step + risers + 1) - 0.13, h: 0.13, tone: "patio" },
-    );
-  }
-  fStair.push({ u: [-826.49, -824.92], w: [start + flightRun, -150.3], y0: y + 0.22 + rise * risers - 0.2, h: 0.2, tone: "patio" });
-}
-
-// Chaffin C keeps a blank end wall north of the smaller open stair stack.
-const cStair: Slab[] = [
-  { u: [-817.85, -815.60], w: [-159.49, -158.09], y0: 0.72, h: 0.23, tone: "patio" },
-];
-for (const y of [3.95, 7.01]) {
-  cStair.push(
-    { u: [-817.85, -815.60], w: [-159.49, -158.09], y0: y, h: 0.23, tone: "patio" },
-    { u: [-817.78, -815.60], w: [-158.20, -158.13], y0: y + 1.16, h: 0.07, tone: "iron" },
-    { u: [-817.78, -817.71], w: [-159.47, -158.13], y0: y + 1.16, h: 0.07, tone: "iron" },
-  );
-  for (const u of [-817.74, -817.05, -816.36, -815.67]) {
-    cStair.push({ u: span(u, 0.06), w: [-158.2, -158.14], y0: y + 0.23, h: 0.94, tone: "iron" });
-  }
-  cStair.push({ u: [-817.78, -817.72], w: [-158.89, -158.83], y0: y + 0.23, h: 0.94, tone: "iron" });
-}
-
-// The March 2026 view shows two dark pipes on square wood posts along the high walk.
-// Match the baked grade at each post and leave the sidewalk junctions open at both ends.
-const courtRailPosts: readonly [number, number][] = [
-  [-198.6, 3.45], [-195.8, 3.48], [-193.0, 3.52], [-190.2, 3.58],
-  [-187.4, 3.66], [-184.6, 3.72], [-181.8, 3.78], [-179.0, 3.86],
-];
-const courtRail: Slab[] = courtRailPosts.flatMap(([w, grade], i) => {
-  const depth = -863.72;
-  const post = slab("u", span(depth, 0.21), span(w, 0.21), grade - 0.15, 1.18, "door");
-  const next = courtRailPosts[i + 1];
-  if (!next) return [post];
-  const railBase = (grade + next[1]) / 2;
-  const rails = [0.49, 0.92].map((height) => slab("u", span(depth, 0.065), [w, next[0]], railBase + height, 0.069, "iron"));
-  return [post, ...rails];
-});
-
-// Short flight from the court up beside D's end wall: worn concrete treads between timber posts with two pipe rails.
-// The terrain here is one smooth slope, so the treads are shallower than the real ones. Post grades are the baked terrain.
-const stairPosts = { footE: [-828.58, -173.25, 0.57], footW: [-826.89, -175.28, 0.31], topE: [-830.24, -174.32, 0.71], topW: [-828.55, -176.38, 0.55], wall: [-829.35, -177.53, 0.65] } as const;
-const courtStair: Slab[] = [
-  ...Array.from({ length: 5 }, (_, i): Slab => {
-    const u = -827.8 - 0.318 * i, w = -174.39 - 0.208 * i;
-    return { u: span(u, 0.4), w: span(w, 2.4), turn: 33.1, onGround: true, h: 0.1, tone: "patio" };
-  }),
-  ...Object.values(stairPosts).map(([u, w, grade]): Slab => ({ u: span(u, 0.22), w: span(w, 0.22), y0: grade - 0.2, h: 1.25, tone: "door" })),
-];
-const courtStairRails: NonNullable<Massing["beams"]> = ([["footE", "topE"], ["footW", "topW"], ["topW", "wall"]] as const).flatMap(([a, b]) => [0.45, 0.88].map((height) => {
-  const at = (post: keyof typeof stairPosts): [number, number, number] => [stairPosts[post][0], stairPosts[post][1], stairPosts[post][2] + height];
-  return { from: at(a), to: at(b), width: 0.06, depth: 0.06, tone: "zerfossUnit" as const };
-}));
 
 /** Glazed notice board on an end wall that faces +w. */
 const noticeBoard = (u: Span, wall: number, y0: number): Slab[] => [
@@ -331,75 +270,58 @@ const noticeBoard = (u: Span, wall: number, y0: number): Slab[] => [
   { u: [u[0] + 0.07, u[1] - 0.07], w: [wall + 0.02, wall + 0.09], y0: y0 + 0.07, h: 0.81, tone: "stvAggregate" },
 ];
 
-// Raised brick bed in the gap between A and B.
-const bedU: Span = [-813.4, -810.4], bedW: Span = [-201.2, -197.1], bedTop = 1.4;
-const brickBed: Slab[] = [
-  ...bedU.map((u, i): Slab => ({ u: i ? [u - 0.3, u] : [u, u + 0.3], w: bedW, y0: 0, h: bedTop, brick: true, brickTop: true })),
-  ...bedW.map((w, i): Slab => ({ u: [bedU[0] + 0.3, bedU[1] - 0.3], w: i ? [w - 0.3, w] : [w, w + 0.3], y0: 0, h: bedTop, brick: true, brickTop: true })),
-  { u: [bedU[0] + 0.3, bedU[1] - 0.3], w: [bedW[0] + 0.3, bedW[1] - 0.3], y0: 0, h: bedTop - 0.12, tone: "mulch" },
-];
+const COURT_BASE = -0.349; // block D, which also carries the grounds
 
-// OSM supplies the independent bearings and surveyed wall extents. The two- and
-// four-bay plans distinguish the townhouse terraces from the stepped flat blocks.
+// Outlines, corner by corner, from the Vanderbilt GIS survey (they match the 2017 to 2026 city aerials and the roofs in the lidar; the
+// OpenStreetMap ones are up to 4 m off). tools/build/demolished.ts puts them on the map. Roof heights are lidar medians.
 export const CHAFFIN_FITS: Readonly<Partial<Record<string, Massing>>> = {
   // A
-  "way/544413654": chaffin(6.84, "u", [
-    { run: [-228.97, -217.87], depth: [-807.20, -796.17], bays: 2, levels: 2, eave: 7.6, grade: 1.08 },
-    { run: [-217.87, -202.60], depth: [-813.22, -800.73], bays: 4, levels: 2, eave: 7.6, grade: 1.24 },
-  ], { wing: 1, bay: 1, threshold: 1.31, walkDepth: -815.75 }, { hatches: [[-807.3, -216.2], [-807.3, -212], [-807.3, -208.6], [-807.4, -204.2]], pipes: [[-802.6, -220.1], [-802.7, -224.6], [-806.6, -209.6]] }, {
-    volumes: [{ u: [-813.22, -807.2], w: [-222.91, -217.87], eave: 7.6, roof: "flat", roofColor: "gravel", bands: [] }],
-    slabs: [...tieBeam("u", [-807.64, -806.84], [-202.6, -198.7], 7.55, 1.25), ...noticeBoard([-812.05, -810.85], -202.6, 2.1), ...brickBed, ...condensers([[-797.05, -216.74], [-798.25, -216.74]])],
+  "way/544413654": chaffin(-1.239, "u", [
+    { run: [-226.71, -218.76], depth: [-808.09, -795.89], bays: 2, levels: 2, eave: 6.38, grade: -0.02 },
+    { run: [-218.76, -202.94], depth: [-812.38, -800.12], bays: 4, levels: 2, eave: 6.38, grade: 0.05 },
+  ], { wing: 1, bay: 1, threshold: 0.12 }, { hatches: [[-807.15, -216.76], [-807.15, -212.56], [-807.15, -209.16], [-807.26, -204.76]], pipes: [[-802.45, -220.66], [-802.54, -225.16], [-806.45, -210.16]] }, {
+    slabs: [...tieBeam("u", [-807.5, -806.7], [-202.94, -199.05], 6.35, 1.25), ...noticeBoard([-811.91, -810.71], -202.94, 0.95)],
   }),
   // B
-  "way/544413652": chaffin(8.16, "u", [
-    { run: [-180.31, -172.49], depth: [-813.37, -803.77], bays: 2, levels: 2, eave: 7.4, grade: 1.05 },
-    { run: [-172.49, -156.08], depth: [-817.31, -805.4], bays: 4, levels: 2, eave: 7.4, grade: 1.08 },
-  ], { wing: 1, bay: 1, threshold: 1.13, walkDepth: -819.99 }, { hatches: [[-811.3, -168.6], [-811, -160.6]], pipes: [[-807, -176.6], [-811.5, -167.6], [-811.2, -169.6], [-811.3, -161.6], [-810.9, -159.7]] }, {
-    volumes: [],
-    slabs: [...tieBeam("u", [-815.8, -815.02], [-156.07, -151.9], 7.4, 1.35), ...condensers([[-805.5, -155.45], [-807.5, -155.45]])],
+  "way/544413652": chaffin(-1.78, "u", [
+    { run: [-199.05, -191.1], depth: [-808.1, -795.91], bays: 2, levels: 2, eave: 5.69, grade: -0.63 },
+    { run: [-191.1, -175.25], depth: [-812.4, -800.14], bays: 4, levels: 2, eave: 5.69, grade: -0.61 },
+  ], { wing: 1, bay: 1, threshold: -0.56 }, { hatches: [[-807.07, -187.81], [-806.96, -179.8]], pipes: [[-802.58, -195.7], [-807.29, -186.81], [-806.95, -188.81], [-807.24, -180.81], [-806.88, -178.9]] }, {
+    slabs: tieBeam("u", [-811.95, -811.15], [-175.25, -170.82], 5.69, 1.35),
   }),
   // C
-  "way/544413651": chaffin(5.36, "u", [
-    { run: [-191.86, -175.66], depth: [-814.52, -802.65], bays: 2, levels: 3, eave: 12.2, grade: 2.82, flat: { balcony: [-191.35, -188], windows: [-187, -180.6] } },
-    { run: [-175.66, -159.49], depth: [-817.85, -806.33], bays: 2, levels: 3, eave: 10.6, grade: 1.36, flat: { balcony: [-174.3, -170.3], windows: [-169.2, -161.6] } },
-  ], { wing: 1, bay: 0, threshold: 1.49, walkDepth: -820.27 }, { hatches: [[-807.3, -183.8], [-811, -168.5]], pipes: [[-809.3, -183.9], [-809.7, -183.4], [-813.2, -168.6]] }, {
-    volumes: [
-      { u: [-817.85, -814.52], w: [-178.38, -175.66], eave: 12.2, roof: "flat", roofColor: "gravel", bands: [] },
-      { u: [-815.60, -806.33], w: [-159.49, -158.09], eave: 10.6, roof: "flat", roofColor: "gravel", bands: [] },
-      { u: [-817.85, -815.60], w: [-159.49, -158.09], y0: 10.34, eave: 10.6, roof: "flat", roofColor: "gravel", bands: [] },
+  "way/544413651": chaffin(-3.335, "u", [
+    { run: [-170.82, -155.12], depth: [-818.51, -806.83], bays: 2, levels: 3, eave: 8.75, grade: -0.5, flat: { balcony: [-170.3, -166.75], windows: [-165.4, -159.4] } },
+    { run: [-155.12, -139.86], depth: [-821.55, -809.95], bays: 2, levels: 3, eave: 7.22, grade: -2, flat: { balcony: [-153.8, -149.8], windows: [-148.7, -141.6] } },
+  ], { wing: 1, bay: 0, threshold: -1.88 }, { hatches: [[-811.66, -163.45], [-814.98, -148.07]], pipes: [[-813.67, -163.5], [-814.05, -162.99], [-817.18, -148.11]] }, {
+    slots: [
+      { axis: "u", front: -818.51, rear: -814.27, run: [-173.33, -170.82], out: -1, eave: 8.75, tops: [-0.43, 2.63, 5.69] },
+      { axis: "u", front: -821.55, rear: -818.51, run: [-157.93, -155.12], out: -1, eave: 8.75, tops: [1.1, 4.16] }, // its landings are half a storey off
+      { axis: "u", front: -821.55, rear: -817.42, run: [-139.86, -137.35], out: 1, eave: 7.22, tops: [-1.96, 1.1, 4.16] },
     ],
-    slabs: [...cStair, ...condensers([[-801.11, -184.59], [-801.15, -183.29], [-801.18, -181.89]])],
   }),
   // D
-  "way/544413653": chaffin(7.04, "u", [
-    { run: [-202.37, -194.03], depth: [-832.57, -820.02], bays: 2, levels: 2, eave: 8.1, grade: 1.72, apronOutside: 2.06 },
-    { run: [-194.03, -177.76], depth: [-836.9, -824.05], bays: 4, levels: 2, eave: 8.1, grade: 1.73, apronOutside: 2.06 },
-  ], { wing: 1, bay: 1, threshold: 1.76, walkDepth: -839.92 }, { hatches: [[-826, -198.2], [-830.3, -190.3], [-830.4, -182.5]], pipes: [[-826.2, -197.3], [-830.8, -189.5], [-830.9, -181.6]] }, {
-    volumes: [{ u: [-836.9, -832.57], w: [-194.48, -194.03], eave: 8.1, roof: "flat", roofColor: "gravel", bands: [] }],
-    slabs: [...courtRail, ...courtStair, ...noticeBoard([-836.1, -834.9], -177.76, 2.4), ...condensers([[-822.46, -190.76], [-822.45, -189.56], [-822.32, -182.86], [-822.32, -181.66]])],
-    beams: courtStairRails,
-  }),
+  "way/544413653": joined(chaffin(COURT_BASE, "u", [
+    { run: [-205.47, -197.45], depth: [-831.04, -818.76], bays: 2, levels: 2, eave: 7.69, grade: 1.37, apronOutside: 2.06 },
+    { run: [-197.45, -181.67], depth: [-835.25, -822.98], bays: 4, levels: 2, eave: 7.69, grade: 1.38, apronOutside: 2.06 },
+  ], { wing: 1, bay: 1, threshold: 1.41 }, { hatches: [[-825.16, -201.66], [-829.5, -193.78], [-829.63, -185.98]], pipes: [[-825.37, -200.76], [-830, -192.98], [-830.13, -185.08]] }, {
+    slabs: noticeBoard([-830.4, -829.2], -181.67, 1.75),
+  }), onBase(COURT_BASE, CHAFFIN_SITE)), // the grounds of the whole block
   // E
-  "way/544413650": chaffin(6.27, "w", [
-    { run: [-853.66, -837.61], depth: [-184.78, -171.79], bays: 4, levels: 2, eave: 8.15, grade: 1.87 },
-    { run: [-837.61, -829.88], depth: [-181.11, -168.42], bays: 2, levels: 2, eave: 8.15, grade: 1.79 },
-  ], { wing: 0, bay: 2, threshold: 1.87, walkDepth: -185.31 }, { hatches: [[-840.3, -178.6], [-848.2, -178.5]], pipes: [[-832.7, -174.9], [-833.2, -174.4], [-841, -178]] }, {
-    volumes: [{ u: [-838.26, -837.61], w: [-171.79, -168.42], eave: 8.15, roof: "flat", roofColor: "gravel", bands: [] }],
-    // Tall brick garden wall off the court corner. It stops short of the walk that passes between D and E.
-    slabs: [{ u: [-830.14, -829.86], w: [-183.75, -181.1], y0: 0, h: 3.1, brick: true, brickTop: true, foundation: true }, ...condensers([[-833.19, -166.81], [-834.34, -166.82], [-840.76, -170.48], [-848.66, -170.46], [-849.96, -170.47]])],
-  }),
+  "way/544413650": chaffin(-0.457, "w", [
+    { run: [-855.1, -839.2], depth: [-177, -164.55], bays: 4, levels: 2, eave: 7.7, grade: 1.41 },
+    { run: [-839.2, -831.1], depth: [-172.85, -160.42], bays: 2, levels: 2, eave: 7.7, grade: 1.36 },
+  ], { wing: 0, bay: 2, threshold: 1.41 }, { hatches: [[-841.92, -170.82], [-849.81, -170.65]], pipes: [[-834.28, -167.19], [-834.78, -166.69], [-842.61, -170.21]] }),
   // F
-  "way/544413649": chaffin(6.29, "w", [
-    { run: [-857.41, -842.47], depth: [-157.69, -145.91], bays: 2, levels: 3, eave: 12.26, grade: 2.96, flat: { balcony: [-848, -843.9], windows: [-849.1, -855.7] } },
-    { run: [-842.47, -826.49], depth: [-154.06, -141.55], bays: 2, levels: 3, eave: 10.76, grade: 1.52, flat: { balcony: [-829.9, -826.95], windows: [-831.1, -838.4] } },
-  ], { wing: 0, bay: 1, threshold: 2.94, walkDepth: -159.50 }, { white: true, hatches: [[-834, -147], [-849.6, -150.5]], pipes: [[-834.1, -149.8], [-849.5, -153.3]] }, {
-    volumes: [
-      { u: [-859.12, -857.41], w: [-157.69, -153.57], eave: 12.26, roof: "flat", roofColor: "gravel", bands: [] },
-      { u: [-826.49, -823.85], w: [-154.06, -153.86], eave: 10.5, roof: "flat", roofColor: "gravel", bands: [] }, // the court side of the stair is closed brick
-      { u: [-826.49, -823.85], w: [-154.06, -150.29], y0: 10.5, eave: 10.76, roof: "flat", roofColor: "gravel", bands: [] },
-      { u: [-824.2, -823.85], w: [-154.06, -153.68], eave: 10.76, roof: "flat", roofColor: "gravel", bands: [] },
-      { u: [-824.2, -823.85], w: [-150.66, -150.29], eave: 10.76, roof: "flat", roofColor: "gravel", bands: [] },
+  "way/544413649": chaffin(-2.614, "w", [
+    { run: [-858.25, -842.95], depth: [-149.84, -138.1], bays: 2, levels: 3, eave: 9.68, grade: 0.32, flat: { balcony: [-849.36, -845.26], windows: [-850.46, -857.06] } },
+    { run: [-842.95, -827.22], depth: [-146.7, -134.86], bays: 2, levels: 3, eave: 8.13, grade: -1.12, flat: { balcony: [-831.1, -827.75], windows: [-832.25, -839] } },
+  ], { wing: 0, bay: 1, threshold: 0.31 }, { white: true, hatches: [[-835.28, -139.57], [-850.91, -142.93]], pipes: [[-835.4, -142.37], [-850.83, -145.73]] }, {
+    slabs: [...tieBeam("w", [-145.4, -144.5], [-824.83, -821.55], 8.05, 1.6), ...tieBeam("w", [-149.7, -148.9], [-863.2, -860.82], 4.4, 1)],
+    slots: [ // no picture shows these ends: the slots follow block C
+      { axis: "w", front: -146.7, rear: -142.38, run: [-827.22, -824.83], out: 1, eave: 8.13, tops: [-1.05, 2.01, 5.07] },
+      { axis: "w", front: -149.84, rear: -146.7, run: [-842.95, -840.22], out: 1, eave: 9.68, tops: [2.03, 5.09] },
+      { axis: "w", front: -149.84, rear: -145.64, run: [-860.82, -858.25], out: -1, eave: 9.68, tops: [0.5, 3.56, 6.62] },
     ],
-    slabs: [...fStair, ...tieBeam("w", [-152.71, -151.79], [-823.85, -820.35], 10.7, 1.6)],
   }),
 };
