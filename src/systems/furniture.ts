@@ -23,6 +23,7 @@ export class Furniture implements System {
   update(): void {
     const seats = this.seats();
     const sitting = this.walker.sitting;
+    if (sitting?.tour) { this.show(""); return; }
     if (sitting) {
       const present = seats.some((s) => s.x === sitting.x && s.y === sitting.y && s.z === sitting.z);
       if (!present || this.input.pressed(CONFIG.entrances.interaction.key) || this.input.pressed("Space")) this.walker.stand();

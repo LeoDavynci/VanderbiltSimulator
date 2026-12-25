@@ -1,3 +1,4 @@
+import type { FurnitureSeat } from "../props/furnitureSeats";
 import { swimAt } from "../world/lake";
 import type { MountedAction } from "../player/mountedStrike";
 import { EmoteRelease, type PlayingEmote } from "../player/emotes";
@@ -49,6 +50,7 @@ export class RemotePlayer {
   private mountedAction: MountedAction | undefined;
   private avatar: Avatar;
   private buf: Snap[] = [];
+  get tourSeat(): number | undefined { return this.buf.at(-1)?.pose.tourSeat; }
   private koT = -1; private punchT = -1; // seconds into a knockdown / a swing, -1 when not
   private phase = 0; private crank = 0; private time = 0; private spin = 0;
   private kind = ""; private blendT = 0;
@@ -126,11 +128,14 @@ export class RemotePlayer {
   /** Drawn, on their own two feet. */
   get upright(): boolean { const s = this.shown; return !!s && !s.ride && !s.down && !s.squirrel && !s.seatHeight && !this.hidden && !this.anchor; }
 
-  update(dt: number, now: number, delayMs: number): void {
+  update(dt: number, now: number, delayMs: number, tourSeat?: (id: number) => FurnitureSeat | undefined): void {
     const late = this.buf[this.buf.length - 1]?.pose.kart === undefined ? delayMs : Math.min(delayMs, CONFIG.kart.delayMs); // karts send often enough to be drawn nearer now
     let s = sample(this.buf, now - late, N.teleportM, N.stallMs);
     if (!s) return;
     const a = this.anchor?.() ?? null; // riding along: take the driver's pose, sit behind them
+    // Resolve the seat against the local vehicle so interpolation delay never drags a rider behind it.
+    const chair = !a && s.tourSeat !== undefined ? tourSeat?.(s.tourSeat) : undefined;
+    if (chair) s = { ...s, x: chair.x, y: chair.y, z: chair.z, yaw: chair.yaw, seatHeight: chair.height };
     if (a) s = { ...s, ...seatSpot(a.x, a.z, a.yaw, a.ride), y: a.y, yaw: a.yaw, speed: a.speed, ride: a.ride, grounded: true, slide: false, glide: false, squirrel: false };
     this.time += dt;
     const fsae = s.ride === 3 && !!s.fsae && !a; // the FSAE car is the shared one in the world, and its driver sits in view
@@ -165,6 +170,7 @@ export class RemotePlayer {
       accel: g.accel, yawRate: g.yawRate, landT: g.landT, landVy: g.landVy,
       mountedStrike: this.mountedAction,
       emote: this.emoteRelease.track(this.emote, dt),
+      pedalAngle: chair?.tour?.crank,
       seat: rider ? "racecar" : s.seatHeight ? "chair" : undefined, seatHeight: rider?.hipY ?? s.seatHeight,
       swim: s.grounded && !s.ride && !s.squirrel ? swimAt(s.x, s.y, s.z) : 0,
       mode: "walk", speed: s.speed, grounded: s.grounded, vy: s.vy, slide: s.slide, ride: kind,

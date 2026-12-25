@@ -19,6 +19,8 @@ import { Input } from "./core/input";
 import { Walker } from "./player/walker";
 import { cameraYaw, chunkAvailable } from "./ui/mapMath";
 import { Unstick } from "./systems/unstick";
+import { tourTrafficRoad } from "./props/broadwayTours";
+import { PartyTours } from "./systems/partyTours";
 import { Shuttle } from "./systems/shuttle";
 import { downtown } from "../shared/broadway/frame";
 import { onRamp } from "../shared/broadway/street";
@@ -227,7 +229,11 @@ function lawnStart(): { x: number; z: number; yaw: number } {
 const arrival = import.meta.env.DEV && query.get("start") === "rothschild"
   ? CONFIG.rothschildInterior.courtStart : lawnStart();
 const resumeOn = !(import.meta.env.DEV && query.get("start")); // a review link starts where it says
-const walker = game.add(new Walker(scene, input, { x: arrival.x, y: 0, z: arrival.z }));
+const walker = new Walker(scene, input, { x: arrival.x, y: 0, z: arrival.z });
+// Publish moving seats before the walker poses and the network samples the player.
+const tours = game.add(new PartyTours(scene, walker, input, game.events, (x, z) => terrainSurfaceAt(groundAt, x, z),
+  (id) => net.tourOccupied(id)));
+game.add(walker);
 walker.enabled = false;
 game.add(new DebugOverlay(game, input, {
   chunks: () => streamer?.loadedCount ?? 0,
@@ -255,6 +261,7 @@ void account.start(); // guests carry on; a saved session is restored in the bac
 const netUrl = query.get("mp") ?? CONFIG.net.url;
 let multiplayerRoom: string = CONFIG.net.lobby;
 const net = game.add(new Net(scene, walker, { url: netUrl, production, name: guestName, look: save.look, mobile }));
+net.tourSeat = tours.seat;
 let snowballs: Snowballs | undefined;
 let basketball: Basketball | undefined;
 let discGolf: DiscGolf | undefined;
@@ -694,6 +701,7 @@ game.events.on("indoorsChanged", ({ indoors, room }) => {
   net.transfer(multiplayerRoom);
 });
 const colliders = new Colliders();
+colliders.addDynamic(tours.colliders);
 if (!mobile) game.add(new SkyTraffic(scene, game.events, save.settings.volume * mixLevel(save.settings.mix, "helicopters"), () => ({ x: walker.body.position.x, y: walker.body.position.y, z: walker.body.position.z }), () => time.hour));
 walker.colliders = colliders;
 let campusSurface: ReturnType<typeof campusLookup> | undefined;
@@ -1036,7 +1044,7 @@ async function prepareWorld(): Promise<void> {
   crowd.playerPunching = () => walker.punching;
   crowd.playerDown = () => walker.down;
   crowd.onHitBack = (yaw, move) => { if (walker.hit(yaw, move)) game.events.emit("bop", { slap: move === 2 }); };
-  const traffic = game.add(new Traffic(scene, roads, driveSurface, () => walker.body.position, crowd.colliderSource, (x, z) => {
+  const traffic = game.add(new Traffic(scene, roads.map(tourTrafficRoad), driveSurface, () => walker.body.position, (visit) => { crowd.colliderSource(visit); tours.colliders(visit); }, (x, z) => {
     const { cx, cz } = chunkOf({ x, z });
     return !terrain || terrain.available.has(chunkKey(cx, cz));
   }, junctions, lightClock, Math.round(CONFIG.traffic.count * tierCfg.trafficMul), roadData.turns, true));

@@ -9,6 +9,8 @@ export interface FurnitureSeat {
   height: number;
   /** Keep private seats available to the player without spawning ambient students. */
   playerOnly?: boolean;
+  /** A moving seat supplies its current sidewalk exit and, for pedal seats, crank angle. */
+  tour?: { id: number; exit: { x: number; y: number; z: number }; crank?: number };
   /** One of thousands: the people in it are drawn by standCrowd.ts, not one by one. */
   crowd?: boolean;
   kind: "bench" | "chair" | "toilet";

@@ -481,6 +481,14 @@ export class Walker implements System {
     this.physicsMs = performance.now() - t0;
     this.physicsSteps = steps;
     this.showBlended();
+    const moving = this.furniture?.seat;
+    if (moving?.tour) {
+      this.body.position.set(moving.x, moving.y + S.height / 2, moving.z);
+      this.simPos.copyFrom(this.body.position);
+      this.prevPos.copyFrom(this.body.position);
+      this.shownPos.copyFrom(this.body.position);
+      this.avatarYaw = moving.yaw;
+    }
     if (this.seatFollow && this.ride && this.ko < 0 && !this.flying && !this.squirrel && this.mode === "walk") { // the driver is already smoothed: sit exactly there
       this.updateSeat();
       this.simPos.copyFrom(this.body.position); this.prevPos.copyFrom(this.body.position); this.shownPos.copyFrom(this.body.position);
@@ -726,6 +734,7 @@ export class Walker implements System {
     }
     const state: AvatarState = {
       player: this.avatar.player && !this.avatar.acting,
+      pedalAngle: this.furniture?.seat.tour?.crank,
       mountedStrike: this.mountedAction, emote: this.emoteRelease.track(this.emote, dt), seat: this.furniture ? (this.furniture.seat.kind === "bench" ? "bench" : "chair") : this.carRider && this.ride ? "racecar" : undefined, seatHeight: this.furniture?.seat.height ?? (this.carRider && this.ride ? this.carRider.hipY : undefined),
       swim: this.swimDepth, mode: this.mode, speed: hs, grounded: this.grounded, vy: this.vy, slide: this.slideT > 0, slideP: this.slideT > 0 ? 1 - this.slideT / M.slideSec : undefined,
       ride: this.ride ? this.rideModel : null,
@@ -1467,7 +1476,7 @@ export class Walker implements System {
   }
 
   stand(): void {
-    const p = this.furniture?.returnTo;
+    const p = this.furniture?.seat.tour?.exit ?? this.furniture?.returnTo;
     if (p) this.placeAt(p.x, p.y, p.z, this.yaw);
   }
 
