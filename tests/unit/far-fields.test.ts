@@ -15,6 +15,12 @@ describe("far fields", () => {
     expect(all.indices).toHaveLength(0);
   });
 
+  it("draws nothing for ground kept as lawn", () => {
+    const mesh = emptyMesh();
+    addFarFields(mesh, { grid: 0, volumes: [], groundPaint: [{ points: [[0, 0], [0, 20], [20, 20], [20, 0]], tone: "hawkTurf", layer: 0, lawn: true }] }, () => 0);
+    expect(mesh.indices).toHaveLength(0);
+  });
+
   it("joins two meshes with the second one's indices shifted", () => {
     const joined = joinPlain(plain(3), plain(4));
     expect(joined.positions).toHaveLength(21);

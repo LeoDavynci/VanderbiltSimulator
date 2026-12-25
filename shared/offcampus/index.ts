@@ -14,6 +14,9 @@ import { GREEK_MID } from "./greek-mid";
 import { GREEK_VANDY } from "./greek-vandy";
 import { GREEK_NORTH } from "./greek-north";
 import { GREEK_EAST } from "./greek-east";
+import { SCARRITT_CAMPUS } from "./scarritt";
+import { ROTC_BLOCK } from "./rotc-block";
+import { SCARRITT_HOUSES } from "./scarritt-houses";
 import { OFFCAMPUS_GARAGES } from "./garages";
 
-export const OFFCAMPUS: Record<string, Override> = { ...BROADWAY_FITS, ...GREEK_WEST, ...GREEK_MID, ...GREEK_VANDY, ...GREEK_NORTH, ...GREEK_EAST, ...TOWERS_WESTEND, ...TOWERS_ELLISTON, ...TOWERS_LOEWS, ...TOWERS_MIDTOWN, ...HILLSBORO_ROW, ...PANCAKE_BELCOURT, ...MIDTOWN_STRIP, ...TWENTY_GRAND, ...WESTEND_STRIP, ...OFFCAMPUS_GARAGES };
+export const OFFCAMPUS: Record<string, Override> = { ...BROADWAY_FITS, ...GREEK_WEST, ...GREEK_MID, ...GREEK_VANDY, ...GREEK_NORTH, ...GREEK_EAST, ...TOWERS_WESTEND, ...TOWERS_ELLISTON, ...TOWERS_LOEWS, ...TOWERS_MIDTOWN, ...HILLSBORO_ROW, ...PANCAKE_BELCOURT, ...MIDTOWN_STRIP, ...TWENTY_GRAND, ...WESTEND_STRIP, ...SCARRITT_CAMPUS, ...ROTC_BLOCK, ...SCARRITT_HOUSES, ...OFFCAMPUS_GARAGES };

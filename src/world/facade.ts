@@ -78,7 +78,7 @@ function drawGlow(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, sty
   const n = F.tileBays, cell = size / n;
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, size, size);
-  if (k.style === "none" || k.style === "breeze" || k.style === "louver" || k.style === "wesleyDeck" || k.style === "bakerSlot") return;
+  if (k.style === "none" || k.style === "breeze" || k.style === "louver" || k.style === "bakerSlot") return;
   if (k.style === "pierced") { // the chapel screen glows evenly, every opening lit
     ctx.fillStyle = "rgb(255,214,150)";
     for (const [x, y, w, h] of piercedHoles(size)) ctx.fillRect(x, y, w, h);
@@ -136,6 +136,18 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
     }
     return;
   }
+  if (k.wall in F.scarrittStone) { // opt-in: Scarritt campus and stone houses, courses of uneven block length and tint that wrap at the tile edge
+    const s = F.scarrittStone[k.wall as "stone_scarritt" | "stone_archives" | "stone_house_brown" | "stone_house_pale"], course = size / (F.tileBays * s.courses), wide = size / (F.tileBays * s.blocks);
+    ctx.fillStyle = css(pal.line);
+    ctx.fillRect(0, 0, size, size);
+    for (let row = 0; row < F.tileBays * s.courses; row++) for (let x = r() * wide, end = x + size; x < end;) {
+      const w = end - x < 1.6 * wide ? end - x : wide * (0.55 + r()), tint = s.tints[Math.floor(r() * s.tints.length)]!, shade = 1 + (r() - 0.5) * s.variation;
+      ctx.fillStyle = css([pal.base[0] * tint[0], pal.base[1] * tint[1], pal.base[2] * tint[2]], shade);
+      for (const left of [x, x - size]) ctx.fillRect(left, row * course, w - s.joint, course - s.joint);
+      x += w;
+    }
+    return;
+  }
   if (k.wall === "brick_fgh" || k.wall === "brick_alumni_lawn" || k.wall === "brick_wilson_windows" || k.wall === "brick_ebi" || (!flat && (k.wall === "brick_rect" || k.wall === "brick_alumni_wing" || k.wall === "brick_alumni_core" || k.wall === "brick_calhoun" || k.wall === "brick_calhoun_plain"))) {
     const masonry = k.wall === "brick_ebi" ? F.ebiMasonry : F.alumniMasonry;
     const course = cell / masonry.courses, brick = cell / masonry.bricksPerBay;
@@ -168,14 +180,14 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
     }
     return;
   }
-  if (k.wall.startsWith("brick_") || k.wall === "var_house_brick" || k.wall === "cat_podium" || k.wall === "cat_podium_plain" || k.wall === "wesley_brick" || k.wall === "wesley_retail" || k.wall === "aertson_brick" || k.wall === "we2525_brick" || k.wall === "homewood_brick" || k.wall === "sportsplex_brick") {
+  if (k.wall.startsWith("brick_") || k.wall === "var_house_brick" || k.wall === "cat_podium" || k.wall === "cat_podium_plain" || k.wall === "wesley_brick" || k.wall === "aertson_brick" || k.wall === "we2525_brick" || k.wall === "homewood_brick" || k.wall === "sportsplex_brick") {
     // Keep each building's clay palette. A whole number of courses and
     // stretchers per bay keeps the joints aligned beside a masked window.
     const uclub = k.wall === "brick_uclub_plain" ? F.uclubMasonry : k.wall === "brick_infinity" ? F.infinityMasonry : undefined;
     const { courses, bricksPerBay, mortarSize } = uclub ?? F.ebiMasonry;
     const h = cell / courses, w = cell / bricksPerBay, joint = Math.max(1, h * mortarSize);
     const blend = k.wall === "brick_infinity" ? F.infinityShades : F.uclubShades;
-    const shades = Array.from({length: 9}, (_, i) => css(pal.base, uclub ? blend[0]! + blend[1]! * i : 0.91 + 0.019 * i));
+    const shades = Array.from({length: 9}, (_, i) => css(pal.base, uclub ? blend[0]! + blend[1]! * i : k.wall === "brick_house_cream" ? 1 + 0.019 * (i - 4) * F.paintedVariation : 0.91 + 0.019 * i));
     ctx.fillStyle = css(pal.line);
     ctx.fillRect(0, 0, size, size);
     for (let row = 0; row < courses * F.tileBays; row++) {
@@ -226,14 +238,14 @@ function drawMasonry(ctx: CanvasRenderingContext2D, wall: WallKind): void {
   const m = F.rothschildMasonry, pal = wallPalette(wall);
   if (wall === "brick_garland_pavilion" || wall === "brick_garland_hall" || wall === "stone_garland") { drawGarlandMasonry(ctx, wall, pal, rng(F.garlandMasonry.seed)); return; }
   const random = rng(m.seed);
-  const clinker = wall === "brick_mayfield" ? F.palette.brick_rect.base : wall === "brick_paint_pink" || wall === "brick_garage_paint" || wall === "brick_nphc_buff" ? pal.base : m.clinker; // painted brick has no dark clinkers
+  const clinker = wall === "brick_mayfield" ? F.palette.brick_rect.base : wall === "brick_paint_pink" || wall === "brick_garage_paint" || wall === "brick_nphc_buff" || wall.startsWith("brick_house_") ? pal.base : m.clinker; // painted brick has no dark clinkers
   const width = m.size / m.columns, height = m.size / m.courses;
   ctx.fillStyle = css(pal.line);
   ctx.fillRect(0, 0, m.size, m.size);
   for (let row = 0; row < m.courses; row++) for (let col = 0; col < m.columns; col++) {
     const x = (col - row % 2 * 0.5) * width, y = row * height;
     const brick = random() < m.clinkerFraction ? clinker : pal.base;
-    ctx.fillStyle = css(brick, 1 + (random() - 0.5) * m.variation);
+    ctx.fillStyle = css(brick, 1 + (random() - 0.5) * m.variation * (wall === "brick_house_cream" ? F.paintedVariation : 1));
     ctx.fillRect(x, y, width - m.joint, height - m.joint);
     if (x < 0) ctx.fillRect(x + m.size, y, width - m.joint, height - m.joint);
   }
@@ -336,7 +348,7 @@ function drawRecCell(ctx: CanvasRenderingContext2D, k: FacadeKey, ox: number, oy
   ctx.fillRect(x - fr * 2, y + r.wh + fr, r.ww + fr * 4, fr * 2);
 }
 
-/** Opt-in wall cells for Baker Building, Caterpillar Financial Center, and Wesley Place Retail. */
+/** Opt-in wall cells for Baker Building and Caterpillar Financial Center. */
 function drawCustomCell(ctx: CanvasRenderingContext2D, k: FacadeKey, ox: number, oy: number, cell: number, r: { wx: number; wy: number; ww: number; wh: number }): void {
   const x = ox + r.wx, y = oy + r.wy, fr = Math.max(2, cell * 0.012);
   if (k.style === "bakerWin") {
@@ -406,45 +418,6 @@ function drawCustomCell(ctx: CanvasRenderingContext2D, k: FacadeKey, ox: number,
     ctx.fillStyle = "rgb(30,28,28)";
     for (let i = 1; i < 3; i++) ctx.fillRect(x + (r.ww * i) / 3 - fr * 0.5, y, fr, r.wh);
     ctx.fillRect(x, y + r.wh * 0.42 - fr * 0.4, r.ww, fr * 0.8);
-    return;
-  }
-  if (k.style === "wesleyDeck") {
-    // Open-air precast concrete parking deck bay: deep shadowed opening + dark horizontal safety cables/guardrails.
-    ctx.fillStyle = "rgb(34,35,38)";
-    ctx.fillRect(x, y, r.ww, r.wh);
-    ctx.fillStyle = "rgb(20,21,23)";
-    ctx.fillRect(x, y, r.ww, r.wh * 0.28); // recessed ceiling shadow
-    ctx.fillStyle = "rgb(168,158,142)";
-    ctx.fillRect(x, y + r.wh, r.ww, fr * 2.5); // slab edge ledge
-    ctx.fillStyle = "rgb(48,54,58)";
-    ctx.fillRect(x, y + r.wh * 0.62, r.ww, fr * 1.4); // mid deck barrier rail
-    ctx.fillRect(x, y + r.wh * 0.82, r.ww, fr * 1.1);
-    return;
-  }
-  if (k.style === "wesleyShop") {
-    // Ground-floor red brick retail storefront: tall dark-framed glass bays with white door mullions.
-    ctx.fillStyle = "rgb(28,30,33)";
-    ctx.fillRect(x - fr, y - fr, r.ww + 2 * fr, r.wh + 2 * fr);
-    ctx.fillStyle = "rgb(44,58,68)";
-    ctx.fillRect(x, y, r.ww, r.wh);
-    ctx.fillStyle = "rgba(255,255,255,0.12)";
-    ctx.fillRect(x, y, r.ww, r.wh * 0.3);
-    ctx.fillStyle = "rgb(225,222,216)";
-    for (let i = 1; i < 3; i++) ctx.fillRect(x + (r.ww * i) / 3 - fr * 0.5, y, fr, r.wh);
-    ctx.fillRect(x, y + r.wh * 0.24 - fr * 0.4, r.ww, fr * 0.8);
-    return;
-  }
-  if (k.style === "wesleyApt") {
-    // wesleyApt: crisp off-white siding apartment window, grouped white-framed vertical pair
-    ctx.fillStyle = "rgb(240,238,232)";
-    ctx.fillRect(x - fr * 1.6, y - fr * 1.6, r.ww + fr * 3.2, r.wh + fr * 3.2);
-    ctx.fillStyle = "rgb(42,54,68)";
-    ctx.fillRect(x, y, r.ww, r.wh);
-    ctx.fillStyle = "rgba(255,255,255,0.14)";
-    ctx.fillRect(x, y, r.ww, r.wh * 0.28);
-    ctx.fillStyle = "rgb(240,238,232)";
-    ctx.fillRect(x + r.ww / 2 - fr * 0.9, y, fr * 1.8, r.wh);
-    ctx.fillRect(x, y + r.wh * 0.52 - fr * 0.45, r.ww, fr * 0.9);
     return;
   }
   if (k.style === "aertsonShop" || k.style === "we2525Shop") {
@@ -588,7 +561,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     const ox = (i % n) * cell, oy = Math.floor(i / n) * cell;
     if (k.style === "sacPair" || k.style === "sacLow" || k.style === "sacBand" || k.style === "sacTall" || k.style === "sacOpen") { drawSacBay(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
     if (k.style === "recGroup" || k.style === "recRibbon" || k.style === "recBay" || k.style === "recGrid") { drawRecCell(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
-    if (k.style === "bakerWin" || k.style === "bakerSlot" || k.style === "bakerTop" || k.style === "catRibbon" || k.style === "catGlass" || k.style === "catPodium" || k.style === "wesleyDeck" || k.style === "wesleyShop" || k.style === "wesleyApt" || k.style === "aertsonShop" || k.style === "aertsonWin" || k.style === "aertsonMansard" || k.style === "grandWin" || k.style === "kimptonWin" || k.style === "kimptonGlass" || k.style === "we2525Win" || k.style === "we2525Shop" || k.style === "adeliciaWin" || k.style === "adeliciaGlass") { drawCustomCell(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
+    if (k.style === "bakerWin" || k.style === "bakerSlot" || k.style === "bakerTop" || k.style === "catRibbon" || k.style === "catGlass" || k.style === "catPodium" || k.style === "aertsonShop" || k.style === "aertsonWin" || k.style === "aertsonMansard" || k.style === "grandWin" || k.style === "kimptonWin" || k.style === "kimptonGlass" || k.style === "we2525Win" || k.style === "we2525Shop" || k.style === "adeliciaWin" || k.style === "adeliciaGlass") { drawCustomCell(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
     const arched = k.style === "gothic" || k.style === "arch" || k.style === "bigArch" || k.style === "kirkPair" || k.style === "kirkTop" || k.style === "bensonArch" || k.style === "bensonLow";
     if (k.style === "frame" || k.style === "frameTall" || k.style === "frameTop") { // exposed concrete frame: half columns on both cell edges and half floor bands top and bottom, so walls cut at whole bays keep the grid
       const c = cell * FS.frame.column / 2, b = cell * FS.frame.band / 2;
@@ -792,7 +765,7 @@ export class FacadeMaterials {
     const vScale = masonry ? (uniform ? masonry.height / (F.floorHeight * F.tileBays) : 1) : 1 / F.tileBays;
     const plainUniform = uniform && (!!masonry || k.style === "none");
     const styles = masonry || k.style === "none" ? [] : bayStyles(baySeed(id));
-    if (k.wall === "stadium_glass" || k.wall === "stadium_charcoal" || k.wall === "cat_glass" || k.wall === "cat_tower" || k.wall === "wesley_garage" || k.wall === "kimpton_glass" || k.wall === "we2525_stone" || k.wall === "adelicia_glass") for (const s of styles) { s.blind = 0; s.curtain = false; s.dark = false; }
+    if (k.wall === "stadium_glass" || k.wall === "stadium_charcoal" || k.wall === "cat_glass" || k.wall === "cat_tower" || k.wall === "kimpton_glass" || k.wall === "we2525_stone" || k.wall === "adelicia_glass") for (const s of styles) { s.blind = 0; s.curtain = false; s.dark = false; }
     const scaleKey = `${uScale}:${vScale}`;
     const painted = isHyper(this.scene) && !plainUniform && !masonry && k.wall !== "brick_warren"; // has windows and trim to tell apart from the bare wall
     let tex = plainUniform ? this.uniformTexCache.get(scaleKey) : undefined;
@@ -801,7 +774,7 @@ export class FacadeMaterials {
       const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
       if (plainUniform) drawUniformBrick(ctx, size, rng(F.uniformBrick.seed));
       else if (k.wall === "brick_warren") paintCourtBrick(ctx, false);
-      else if (masonry && k.wall !== "greek_west_stone") drawMasonry(ctx, k.wall);
+      else if (masonry && k.wall !== "greek_west_stone" && !(k.wall in F.scarrittStone)) drawMasonry(ctx, k.wall);
       else draw(ctx, k, size, styles, F.flat && !this.scene.metadata?.realistic);
       tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
       tex.uScale = uScale;

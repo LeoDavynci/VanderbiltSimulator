@@ -1,13 +1,14 @@
 {
-  "date": "2026-12-22",
+  "date": "2026-12-25",
   "places": [
     {
-      "name": "Wesley Place Retail",
-      "buildings": ["way/544597194"],
-      "score": 51,
-      "done": false,
+      "name": "Wesley Place",
+      "buildings": [
+        "way/544597194"
+      ],
+      "score": 91,
       "pushes": [
-        "Dec 22: feat/expand-play-area-and-fits (round 1 51/100 rubric-only; round 2 trimmed corner stair towers, taupe shingle roofs, taller grouped apt windows, twin cross-gables, flush west sidewalk, cafe tables, signs, east end wall, SW lot; fixes applied, not re-scored)"
+        "Dec 25: t3/overnight-building-fit-campus, fitted from measured references, re-scored"
       ]
     }
   ]

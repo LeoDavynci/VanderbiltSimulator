@@ -246,6 +246,20 @@ export const CONFIG = {
       siding_tan_grid: { base: [0.78, 0.69, 0.53], line: [0.66, 0.58, 0.44] },
       siding_tan_band: { base: [0.78, 0.69, 0.53], line: [0.66, 0.58, 0.44] },
       siding_red: { base: [0.66, 0.2, 0.15], line: [0.55, 0.16, 0.12] }, // West End strip: red board siding
+      // opt-in: plain walls of small buildings and old houses (shared/houseKit.ts), windows are fitted
+      brick_house_orange: { base: [0.84, 0.49, 0.34], line: [0.75, 0.55, 0.44] },
+      brick_house_salmon: { base: [0.9, 0.61, 0.46], line: [0.78, 0.6, 0.5] }, // shop band of Wesley Place
+      brick_house_buff: { base: [0.94, 0.82, 0.57], line: [0.82, 0.71, 0.49] },
+      brick_house_tan: { base: [0.87, 0.78, 0.57], line: [0.77, 0.69, 0.5] },
+      siding_house_grey: { base: [0.68, 0.67, 0.63], line: [0.62, 0.61, 0.57] },
+      brick_house_brown: { base: [0.42, 0.26, 0.21], line: [0.5, 0.39, 0.33] },
+      brick_house_taupe: { base: [0.81, 0.7, 0.6], line: [0.76, 0.67, 0.58] }, // The Adelicia
+      brick_house_red: { base: [0.68, 0.36, 0.28], line: [0.68, 0.51, 0.44] }, brick_house_crimson: { base: [0.65, 0.26, 0.2], line: [0.54, 0.23, 0.19] }, // Disciples Divinity House and the old house beside it
+      brick_house_cream: { base: [0.93, 0.89, 0.83], line: [0.9, 0.86, 0.8] }, // painted brick, 1904 Adelicia Street
+      stone_house_brown: { base: [0.63, 0.47, 0.36], line: [0.52, 0.44, 0.37] },
+      stone_house_pale: { base: [0.78, 0.75, 0.68], line: [0.6, 0.57, 0.51] },
+      siding_house_white: { base: [0.93, 0.92, 0.89], line: [0.8, 0.79, 0.76] },
+      siding_house_blue: { base: [0.46, 0.6, 0.8], line: [0.4, 0.53, 0.72] }, siding_house_shingle: { base: [0.4, 0.27, 0.21], line: [0.3, 0.2, 0.16] },
       greek_west_stone: { base: [0.76, 0.74, 0.69], line: [0.62, 0.6, 0.56] }, // opt-in: Greek row west, pale grey rough-faced stone house
       greek_west_buff: { base: [0.76, 0.67, 0.53], line: [0.62, 0.54, 0.42] }, // opt-in: Greek row west, buff brick ranch house
       greek_vandy_paint: { base: [0.85, 0.84, 0.8], line: [0.8, 0.79, 0.75] }, // opt-in: greek-vandy light painted walls (KA, KD, Street View 2019)
@@ -258,6 +272,8 @@ export const CONFIG = {
       stone_owen: { base: [0.83, 0.67, 0.46], line: [0.9, 0.82, 0.68] }, // opt-in: Owen 21st Ave wing, warm buff rough stone blocks of uneven shade between pale joints (u2, u4)
       glass_owen: { base: [0.5, 0.53, 0.55], line: [0.42, 0.45, 0.47] }, // opt-in: Owen curtain wall, grey spandrel band between one glass tone
       brick_owen_plain: { base: [0.76, 0.37, 0.19], line: [0.64, 0.31, 0.16] }, // Owen blank bays, same colours without windows
+      stone_scarritt: { base: [0.83, 0.72, 0.57], line: [0.66, 0.56, 0.44] }, // opt-in: Scarritt campus, brown and tan sandstone in thin ledges
+      stone_archives: { base: [0.89, 0.83, 0.72], line: [0.75, 0.69, 0.59] }, // opt-in: Special Collections, pale limestone ashlar
       stone_owen_plain: { base: [0.83, 0.67, 0.46], line: [0.9, 0.82, 0.68] },
       glass_owen_white: { base: [0.98, 0.98, 0.97], line: [0.95, 0.95, 0.94] }, // opt-in: Owen white mullion grid (court, turret, stair bay, links)
       glass_owen_plain: { base: [0.36, 0.42, 0.46], line: [0.3, 0.35, 0.38] },
@@ -332,12 +348,9 @@ export const CONFIG = {
       cat_tower: { base: [0.86, 0.86, 0.84], line: [0.76, 0.76, 0.74] },
       cat_glass: { base: [0.18, 0.31, 0.47], line: [0.12, 0.22, 0.34] },
       cat_plain: { base: [0.86, 0.86, 0.84], line: [0.76, 0.76, 0.74] },
-      // opt-in Wesley Place Retail (red brick retail podium + warm cream precast open parking decks + off-white apartment rooftop)
-      wesley_brick: { base: [0.62, 0.29, 0.20], line: [0.70, 0.62, 0.54] },
-      wesley_retail: { base: [0.62, 0.29, 0.20], line: [0.70, 0.62, 0.54] },
-      wesley_garage: { base: [0.86, 0.81, 0.72], line: [0.76, 0.71, 0.62] },
+      // opt-in Wesley Place (red brick base; the smooth cream wall is also the 24th Annex)
+      wesley_brick: { base: [0.69, 0.27, 0.18], line: [0.62, 0.40, 0.32] },
       wesley_cream_plain: { base: [0.86, 0.81, 0.72], line: [0.76, 0.71, 0.62] },
-      wesley_apt: { base: [0.92, 0.90, 0.86], line: [0.82, 0.80, 0.76] },
       // opt-in Aertson Midtown (limestone storefront podium, red-brown brick lower wings, warm cream upper towers, slate mansard)
       aertson_base: { base: [0.86, 0.83, 0.76], line: [0.76, 0.73, 0.66] },
       aertson_brick: { base: [0.58, 0.30, 0.22], line: [0.68, 0.60, 0.52] },
@@ -351,6 +364,7 @@ export const CONFIG = {
       grand_plain: { base: [0.62, 0.54, 0.45], line: [0.52, 0.45, 0.37] },
       corner_blue: { base: [0.2, 0.54, 0.72], line: [0.16, 0.45, 0.61] },
       // opt-in Kimpton Aertson Hotel (warm greige precast panel grid, crisp white piers, dark-mullioned vertical glass)
+      // opt-in Kimpton Aertson Hotel stucco panels and base bricks
       kimpton_greige: { base: [0.70, 0.65, 0.59], line: [0.58, 0.54, 0.49] },
       kimpton_glass: { base: [0.22, 0.29, 0.36], line: [0.14, 0.18, 0.22] },
       kimpton_white: { base: [0.92, 0.91, 0.88], line: [0.82, 0.81, 0.78] },
@@ -363,7 +377,7 @@ export const CONFIG = {
       homewood_brick: { base: [0.95, 0.46, 0.34], line: [0.8, 0.5, 0.4] },
       homewood_ashlar: { base: [0.96, 0.93, 0.87], line: [0.8, 0.75, 0.68] },
       brick_infinity: { base: [1, 0.88, 0.75], line: [0.98, 0.93, 0.86] }, // opt-in Infinity apartments: pale tan, white and grey brown blend
-      // opt-in The Adelicia (warm tan/taupe limestone podium + seafoam blue-green curtain-glass tower)
+      // opt-in The Adelicia (limestone panels; its brick is brick_house_taupe, its glass Massing.wallBands)
       adelicia_podium: { base: [0.76, 0.70, 0.60], line: [0.64, 0.58, 0.49] },
       adelicia_glass: { base: [0.40, 0.58, 0.59], line: [0.22, 0.26, 0.28] },
       adelicia_plain: { base: [0.76, 0.70, 0.60], line: [0.64, 0.58, 0.49] },
@@ -389,11 +403,18 @@ export const CONFIG = {
     uclubMasonry: { size: 1024, courses: 72, bricksPerBay: 12, mortarSize: 0.18, rowShare: 0.4 }, // opt-in University Club long thin bricks; rowShare: part of the shade a whole course shares
     infinityShades: [0.82, 0.04], // opt-in Infinity apartments brick blend: darkest shade and step
     infinityMasonry: { size: 1024, courses: 50, bricksPerBay: 16, mortarSize: 0.16, rowShare: 0 }, // about 80 mm courses
+    paintedVariation: 0.2, // opt-in brick_house_cream: paint evens out the shades of the bricks
     ebiMasonry: { courses: 42, bricksPerBay: 16, mortarScale: 1.16, mortarSize: 0.14 },
     // Shared Kirkland running-bond brick at 1.4x brick size (42 / 1.4 = 30 courses, 16 / 1.4 ~= 11 bricks per bay).
     uniformBrick: { courses: 30, bricksPerBay: 11, mortarSize: 0.14, shadeStart: 0.91, shadeStep: 0.019, shades: 9, seed: 1103 },
     kirklandStone: { courses: 11, blocks: 5, joint: 3, variation: 0.26 },
     calhounAshlar: { courses: 6, blocks: 3, joint: 2, variation: 0.07 }, // opt-in limestone_calhoun: smooth coursed ashlar per window bay, joint in texture pixels
+    scarrittStone: { size: 512, width: 7.2, height: 8, // opt-in: tile size in pixels and meters, courses and mean blocks per window bay, joint in texture pixels, tints picked per block
+      stone_scarritt: { courses: 20, blocks: 4, joint: 1, variation: 0.13, tints: [[1, 1, 1], [1.03, 1.01, 0.97], [0.96, 0.94, 0.92], [1.05, 1.04, 1.02], [0.9, 0.91, 0.93], [1.01, 0.95, 0.88]] as const },
+      stone_archives: { courses: 11, blocks: 4, joint: 1, variation: 0.09, tints: [[1, 1, 1], [1.03, 1.02, 1], [0.95, 0.95, 0.96]] as const },
+      stone_house_brown: { courses: 14, blocks: 5, joint: 2, variation: 0.2, tints: [[1, 1, 1], [1.18, 1.16, 1.12], [0.78, 0.76, 0.76], [1.1, 0.98, 0.86], [0.92, 0.94, 0.98]] as const },
+      stone_house_pale: { courses: 14, blocks: 5, joint: 2, variation: 0.16, tints: [[1, 1, 1], [1.05, 1.04, 1.02], [0.9, 0.9, 0.9], [0.98, 0.95, 0.9]] as const },
+    },
     lawStone: { courses: 16, blocks: 7, joint: 2, variation: 0.42 }, // Law School tower base: smaller, rougher bush hammered blocks (13-sv-north) // Kirkland ground storey stone, per window bay; joint in texture pixels
     // Garland Hall masonry tile (src/world/garlandMasonry.ts): size in pixels, width and height in meters. Brick: courses and Flemish
     // bond periods per tile, stretcher share of a period, joint in meters, shades with their share of the bricks. Ashlar: course
@@ -478,7 +499,7 @@ export const CONFIG = {
     // opt-in mansard roofs and mansard dormers (src/world/buildingMansard.ts, Benson Science Hall): eave overhang and cornice
     // depth, deck seam pitch, rib width, lift and shade; dormer face proud of the wall line, roof overhang, frame and sill widths,
     // gap between lights, how far the glass stands proud and the arc samples. Meters, read by eye from the Google Earth frames.
-    mansardFit: { overhang: 0.35, cornice: 0.55, seam: 0.9, seamRib: 0.06, seamLift: 0.02, seamDark: 0.82, dormerProud: 0.12, dormerEave: 0.15, frame: 0.18, sill: 0.25, lightGap: 0.14, glassProud: 0.02, arcSteps: 8 }, baseH: 3, baseStone: [0.58, 0.58, 0.56, 1] as const, flatRoof: [0.66, 0.66, 0.64, 1] as const, slate: [0.46, 0.48, 0.52, 1] as const, towerBrick: [0.8, 0.38, 0.27, 1] as const,
+    mansardFit: { overhang: 0.35, tileLift: 0.04 /* opt-in slate tiles, over the slope */, cornice: 0.55, seam: 0.9, seamRib: 0.06, seamLift: 0.02, seamDark: 0.82, dormerProud: 0.12, dormerEave: 0.15, frame: 0.18, sill: 0.25, lightGap: 0.14, glassProud: 0.02, arcSteps: 8 }, baseH: 3, baseStone: [0.58, 0.58, 0.56, 1] as const, flatRoof: [0.66, 0.66, 0.64, 1] as const, slate: [0.46, 0.48, 0.52, 1] as const, towerBrick: [0.8, 0.38, 0.27, 1] as const,
     // opt-in precast panels with funnel windows (Massing.panelWalls, src/world/facetedPanels.ts, 25th Avenue office tower): rib width at the
     // foot of the funnel, how far the funnel reaches over the window head and under the sill, joint width. Meters, by eye from Street View.
     panelWalls: { rib: 0.1, head: 0.1, drop: 1.15, line: 0.03, proud: 0.04, calm: 0.93, face: [0.97, 0.96, 0.945, 1] as const, joint: [0.8, 0.8, 0.79, 1] as const,
@@ -487,7 +508,7 @@ export const CONFIG = {
     // wall, mullion and rail sizes, the shortest wall that gets a row, and the colours read by eye from the Google Earth frames of 10/2025
     wallBands: { proud: 0.04, mullion: 0.09, rail: 0.11, minRun: 0.8, ribs: { sheet: [0.94, 0.935, 0.92, 1] as const, line: [0.87, 0.865, 0.855, 1] as const }, back: [0.12, 0.15, 0.19, 1] as const, panel: [0.8, 0.84, 0.86, 1] as const,
       accents: [[0.75, 0.3, 0.2, 1], [0.86, 0.66, 0.25, 1], [0.36, 0.56, 0.72, 1], [0.8, 0.84, 0.86, 1]] as const,
-      glass: { bronze: [0.32, 0.27, 0.27, 0.7] as const, dark: [0.17, 0.2, 0.25, 0.8] as const, teal: [0.36, 0.55, 0.62, 0.7] as const, blue: [0.4, 0.6, 0.74, 0.7] as const,
+      glass: { bronze: [0.32, 0.27, 0.27, 0.7] as const, dark: [0.17, 0.2, 0.25, 0.8] as const, teal: [0.36, 0.55, 0.62, 0.7] as const, seafoam: [0.15, 0.45, 0.38, 0.94] as const, seagreen: [0.05, 0.25, 0.225, 0.92] as const /* The Adelicia, curtains drawn and open */, blue: [0.4, 0.6, 0.74, 0.7] as const,
         // Wond'ry curtain wall, sky-facing lights and shaded panels beneath the overhang.
         azure: [0.19, 0.49, 0.73, 0.86] as const, smoke: [0.075, 0.19, 0.25, 0.86] as const,
         night: [0.02, 0.05, 0.055, 0.88] as const /* its shaded ground storey */, cobalt: [0.03, 0.1, 0.24, 0.88] as const /* Caterpillar tower */, onyx: [0.02, 0.025, 0.05, 0.97] as const /* Loews smoked glass */, mint: [0.3, 0.49, 0.46, 0.82] as const /* Infinity apartments, pale blinds behind green glass */ },
@@ -497,6 +518,8 @@ export const CONFIG = {
       // straw, leaf litter over soil, sedge lawn, planter soil and the dark areaway grate
       gardenPaving: [0.7, 0.67, 0.62, 1] as const, pineStraw: [0.41, 0.26, 0.19, 1] as const, leafLitter: [0.4, 0.3, 0.22, 1] as const,
       sedgeLawn: [0.45, 0.45, 0.2, 1] as const, planterSoil: [0.38, 0.27, 0.2, 1] as const, gardenGrate: [0.13, 0.12, 0.12, 1] as const,
+      houseShingle: [0.45, 0.33, 0.28, 1] as const, houseShingleGrey: [0.47, 0.46, 0.42, 1] as const, houseShingleSlate: [0.53, 0.535, 0.525, 1] as const, houseTar: [0.31, 0.275, 0.24, 1] as const, houseLawn: [0.49, 0.63, 0.31, 1] as const, rotcTile: [0.47, 0.57, 0.53, 1] as const, rotcTileDark: [0.41, 0.5, 0.47, 1] as const,
+      scarrittStone: [0.81, 0.7, 0.55, 1] as const, archivesStone: [0.88, 0.82, 0.71, 1] as const, scarrittSlate: [0.61, 0.62, 0.59, 1] as const, scarrittTin: [0.6, 0.67, 0.71, 1] as const, scarrittShingle: [0.5, 0.41, 0.38, 1] as const, scarrittBronze: [0.27, 0.22, 0.17, 1] as const, // opt-in Scarritt campus: wall stones, speckled slate, lead roof deck, brown shingles, bronze plaques
       medTeal: [0.4, 0.58, 0.62, 1] as const, medPlant: [0.4, 0.38, 0.36, 1] as const, medSilver: [0.7, 0.74, 0.78, 1] as const, medCream: [0.84, 0.79, 0.7, 1] as const, medTan: [0.66, 0.6, 0.53, 1] as const,
       zerfossPrecast: [0.82, 0.68, 0.51, 1] as const, zerfossPrecastDeep: [0.54, 0.45, 0.34, 1] as const, zerfossBronze: [0.19, 0.14, 0.1, 1] as const, zerfossGlass: [0.36, 0.28, 0.22, 1] as const, zerfossGlassSky: [0.45, 0.47, 0.53, 1] as const, zerfossSail: [0.93, 0.91, 0.86, 1] as const, zerfossRust: [0.4, 0.19, 0.15, 1] as const, zerfossStone: [0.44, 0.4, 0.33, 1] as const, zerfossUnit: [0.56, 0.57, 0.58, 1] as const, /* zerfoss*: opt-in Zerfoss Health Center */ mcnCream: [0.98, 0.93, 0.81, 1] as const, mcnMint: [0.72, 0.9, 0.79, 1] as const, /* opt-in Stevenson Center (shared/fitStevenson.ts): tan ashlar, pale precast, exposed aggregate, dark glazing, lowered blinds, grey green arcade panels */ stvAshlar: [0.80, 0.71, 0.55, 1] as const, stvPrecast: [0.83, 0.77, 0.66, 1] as const, stvAggregate: [0.74, 0.65, 0.52, 1] as const, stvGlass: [0.2, 0.25, 0.28, 1] as const, stvBlind: [0.84, 0.85, 0.83, 1] as const, stvSage: [0.45, 0.57, 0.53, 1] as const, /* opt-in Medical Center North Round Wing */ ribConcrete: [0.46, 0.31, 0.24, 1] as const, mulch: [0.42, 0.30, 0.21, 1] as const, terracotta: [0.58, 0.30, 0.23, 1] as const, bronze: [0.45, 0.39, 0.35, 1] as const, deck: [0.31, 0.33, 0.31, 1] as const, alumniBrick: [0.53, 0.32, 0.26, 1] as const, copper: [0.43, 0.65, 0.66, 1] as const, helipad: [0.81, 0.36, 0.30, 1] as const, gravel: [0.59, 0.40, 0.27, 1] as const, slate: [0.42, 0.44, 0.48, 1] as const, slateBlue: [0.31, 0.34, 0.41, 1] as const, teal: [0.3, 0.52, 0.49, 1] as const, umbrellaGreen: [0.14, 0.38, 0.24, 1] as const, sage: [0.62, 0.68, 0.64, 1] as const, membrane: [0.8, 0.8, 0.77, 1] as const, iron: [0.1, 0.1, 0.11, 1] as const, patio: [0.72, 0.71, 0.67, 1] as const, stone: [0.8, 0.77, 0.68, 1] as const, limestone: [0.85, 0.82, 0.75, 1] as const, copperGreen: [0.435, 0.64, 0.56, 1] as const, door: [0.4, 0.22, 0.12, 1] as const, glass: [0.3, 0.36, 0.42, 1] as const, towerGlass: [0.56, 0.60, 0.61, 1] as const, towerGlassPale: [0.71, 0.73, 0.71, 1] as const, towerConcrete: [0.73, 0.72, 0.68, 1] as const, brick: [0.66, 0.31, 0.22, 1] as const, sacBrick: [0.75, 0.41, 0.28, 1] as const /* opt-in: Studio Art Center brick, matches brick_sac */, brickDeep: [0.42, 0.2, 0.15, 1] as const, cobble: [0.5, 0.48, 0.47, 1] as const, cobble2: [0.57, 0.55, 0.53, 1] as const, sky: [0.55, 0.7, 0.8, 1] as const, white: [0.93, 0.93, 0.9, 1] as const, paving: [0.74, 0.62, 0.45, 1] as const, ivy: [0.24, 0.3, 0.21, 1] as const, groundcover: [0.58, 0.62, 0.2, 1] as const, plaza: [0.55, 0.37, 0.32, 1] as const, garlandPanel: [0.71, 0.33, 0.24, 1] as const, garlandGlass: [0.37, 0.56, 0.61, 1] as const, olinConcrete: [0.69, 0.67, 0.63, 1] as const, olinShade: [0.5, 0.48, 0.45, 1] as const, olinGlass: [0.2, 0.23, 0.26, 1] as const,
       // opt-in Vanderbilt Bookstore and 2525 West End: cream and terracotta shop fronts, their tan window film and dark soffit (visitor
@@ -574,12 +597,12 @@ export const CONFIG = {
       hawkWall: [0.07, 0.15, 0.18, 1] as const, hawkTeal: [0.23, 0.40, 0.41, 1] as const, hawkSeat: [0.15, 0.18, 0.22, 1] as const,
       hawkRiser: [0.50, 0.52, 0.55, 1] as const, hawkGold: [0.82, 0.72, 0.46, 1] as const,
       courtBlue: [0.20, 0.33, 0.55, 1] as const, courtGreen: [0.25, 0.42, 0.33, 1] as const,
-      // opt-in Baker Building, Caterpillar Financial Center, Wesley Place Retail
+      // opt-in Baker Building, Caterpillar Financial Center, Wesley Place
       bakerWhite: [0.91, 0.90, 0.87, 1] as const, bakerDark: [0.18, 0.19, 0.21, 1] as const, bakerGlass: [0.18, 0.24, 0.30, 1] as const, bakerRoof: [0.46, 0.31, 0.22, 1] as const, bakerMetal: [0.72, 0.74, 0.76, 1] as const,
       catWhite: [0.86, 0.86, 0.84, 1] as const, catBlueGlass: [0.20, 0.34, 0.52, 1] as const, catBrick: [0.58, 0.30, 0.22, 1] as const, catDark: [0.18, 0.19, 0.21, 1] as const, catRoof: [0.29, 0.295, 0.31, 1] as const, catWingRoof: [0.92, 0.85, 0.72, 1] as const, catPodiumRoof: [0.42, 0.41, 0.39, 1] as const,
       catGranite: [0.54, 0.285, 0.225, 1] as const, catPrecast: [0.85, 0.77, 0.71, 1] as const, catFin: [0.72, 0.71, 0.65, 1] as const, catScreen: [0.58, 0.65, 0.69, 1] as const, catBeige: [0.83, 0.75, 0.65, 1] as const,
+      wesleyCream: [0.86, 0.81, 0.72, 1] as const, wesleyAwning: [0.19, 0.23, 0.28, 1] as const, wesleyPrecast: [0.93, 0.84, 0.76, 1] as const, wesleyConcrete: [0.89, 0.87, 0.81, 1] as const, wesleyInside: [0.27, 0.255, 0.24, 1] as const, wesleyRoof: [0.52, 0.47, 0.40, 1] as const, wesleyShingle: [0.62, 0.55, 0.485, 1] as const,
       catDeck: [0.67, 0.63, 0.55, 1] as const, catPaver: [0.5, 0.51, 0.52, 1] as const, catBuff: [0.77, 0.7, 0.6, 1] as const, catRust: [0.65, 0.52, 0.4, 1] as const, catDrop: [0.68, 0.62, 0.53, 1] as const, deckStain: [0.49, 0.465, 0.43, 1] as const, deckMembrane: [0.8, 0.8, 0.77, 1] as const, deckWorn: [0.59, 0.56, 0.515, 1] as const, gravelDark: [0.54, 0.37, 0.25, 1] as const, catYellow: [0.9, 0.68, 0.2, 1] as const, loewsLouver: [0.31, 0.27, 0.31, 1] as const, loewsTeal: [0.24, 0.42, 0.45, 1] as const, loewsNavy: [0.1, 0.13, 0.22, 1] as const, loewsRoof: [0.7, 0.47, 0.28, 1] as const, loewsDeck: [0.55, 0.52, 0.48, 1] as const,
-      wesleyBrick: [0.62, 0.29, 0.20, 1] as const, wesleyCream: [0.86, 0.81, 0.72, 1] as const, wesleyAwning: [0.19, 0.23, 0.28, 1] as const, wesleyApt: [0.92, 0.90, 0.86, 1] as const, wesleyRoof: [0.52, 0.47, 0.40, 1] as const,
       // opt-in Aertson Midtown, Kimpton Aertson Hotel, 2525 West End
       aertsonStone: [0.86, 0.83, 0.76, 1] as const, aertsonBrick: [0.64, 0.32, 0.23, 1] as const, aertsonCream: [0.88, 0.84, 0.76, 1] as const, aertsonSlate: [0.30, 0.33, 0.37, 1] as const, aertsonDark: [0.18, 0.19, 0.21, 1] as const, aertsonRoof: [0.88, 0.89, 0.90, 1] as const, aertsonPool: [0.24, 0.68, 0.84, 1] as const,
       kimptonGreige: [0.62, 0.61, 0.59, 1] as const, kimptonWhite: [0.91, 0.91, 0.90, 1] as const, kimptonDark: [0.16, 0.17, 0.19, 1] as const, kimptonGlass: [0.24, 0.32, 0.40, 1] as const, kimptonRoof: [0.85, 0.86, 0.87, 1] as const,
@@ -789,6 +812,7 @@ export const CONFIG = {
     [58.7,171.85,-51.37],[58.7,181.47,-63.44],[58.7,187.27,-72.22],[58.7,184.91,-81.93],
     [58.7,202.12,-70.04],[58.7,201.75,-86.67],[58.7,175.86,-80.15],[58.7,196.4,-55.46],
     [96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -113, 81.6], [58.8, -96, 107.3],
+    [6.8, -75.4, 541], [6.8, -89.1, 556.2], [8.4, -86.1, 592.2], [8.4, -100.9, 587.9], // stone house at 19th and Grand and the oval walk (aerial 2026, Street View January 2025)
     [4.3, -429.8, -10]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
     spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, maxShift: 5, furnitureGap: 1.2, height: 4.2, lodFar: [150, 380], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
     globeHeight: 0.93, local: { range: 30, intensity: 1.5, mapSize: 1024, color: [1, 0.72, 0.40] as const },
@@ -1855,18 +1879,18 @@ export const CONFIG = {
       // recGrid: wall-to-wall curtain glass.
       // opt-in Branscomb Quad dorm window, sizes in the nominal 3.6 x 4 m cell: about 1.2 x 1.7 m, 0.85 m up a 3.05 m storey at bayWidth 4
       branscomb: { w: 1.08, h: 2.23, sill: 1.12 }, breeze: { w: 0, h: 0, sill: 0 }, louver: { w: 0, h: 0, sill: 0 },
-      // opt-in Baker Building, Caterpillar Financial Center, Wesley Place Retail
+      // opt-in Baker Building, Caterpillar Financial Center, Wesley Place
       bakerWin: { w: 1.85, h: 1.95, sill: 1.05 }, bakerSlot: { w: 1.85, h: 4.0, sill: 0 }, bakerTop: { w: 3.6, h: 2.35, sill: 0.75 },
       catRibbon: { w: 3.6, h: 2.15, sill: 0.95 }, catGlass: { w: 3.6, h: 4.0, sill: 0 }, catPodium: { w: 2.9, h: 2.5, sill: 0.65 },
-      wesleyDeck: { w: 3.15, h: 2.35, sill: 1.2 }, wesleyShop: { w: 2.85, h: 3.0, sill: 0.1 }, wesleyApt: { w: 1.9, h: 2.1, sill: 0.8 },
       // opt-in Aertson Midtown, Kimpton Aertson Hotel, 2525 West End
+      
       aertsonShop: { w: 3.1, h: 3.2, sill: 0.15 }, aertsonWin: { w: 2.25, h: 2.35, sill: 0.7 }, aertsonMansard: { w: 1.9, h: 1.95, sill: 0.85 },
       grandWin: { w: 1.75, h: 1.75, sill: 1.15 },
       kimptonWin: { w: 1.85, h: 1.95, sill: 0.95 }, kimptonGlass: { w: 3.6, h: 4.0, sill: 0 },
+      adeliciaWin: { w: 1.9, h: 2.1, sill: 0.8 }, adeliciaGlass: { w: 3.6, h: 4.0, sill: 0 },
       we2525Win: { w: 3.15, h: 2.75, sill: 0.65 }, we2525Shop: { w: 3.0, h: 3.1, sill: 0.15 },
       // opt-in Homewood Suites, The Adelicia, Centennial Sportsplex
-      
-      adeliciaWin: { w: 1.9, h: 2.1, sill: 0.8 }, adeliciaGlass: { w: 3.6, h: 4.0, sill: 0 },
+     
       recGroup: { w: 2.62, h: 1.65, sill: 0.82 }, recRibbon: { w: 3.6, h: 0.7, sill: 3.22 }, recBay: { w: 3.6, h: 0.41, sill: 2.32 }, recGrid: { w: 3.6, h: 4.0, sill: 0 },
       sacPair: { w: 2.0, h: 2.0, sill: 0.83 }, sacLow: { w: 2.0, h: 0.83, sill: 1.0 }, sacBand: { w: 2.0, h: 1.82, sill: 0.55 }, sacTall: { w: 2.48, h: 2.42, sill: 0.65 }, sacOpen: { w: 2.48, h: 3.07, sill: 0.05 },
       // Law School, sizes scaled to the 3.6 x 4 m reference cell. lawBay: one tile per 8.3 m stone storey at bayWidth 5.3, a 4.1 x 5.8 m two-storey glazed bay
@@ -2216,7 +2240,7 @@ export const CONFIG = {
     steeple: { minH: 3, maxH: 8, hFrac: 0.4, maxRadius: 1.5, radiusFrac: 0.3, drumFrac: 0.35, seg: 8 },
     green: [0.16, 0.29, 0.24, 1] as const,
     // opt-in West Side Row cottage doors (shared/westSideRowKit.ts): black painted leaves and cream glazed leaves (Street View Mar 2026)
-    black: [0.07, 0.07, 0.08, 1] as const, cream: [0.86, 0.82, 0.72, 1] as const,
+    black: [0.07, 0.07, 0.08, 1] as const, cream: [0.86, 0.82, 0.72, 1] as const, cedar: [0.68, 0.34, 0.18, 1] as const, // cedar: opt-in Scarritt campus plank doors
     wood: [0.36, 0.22, 0.12, 1] as const, glass: [0.45, 0.62, 0.7, 1] as const, steel: [0.22, 0.24, 0.27, 1] as const,
     houseDoor: [0.5, 0.18, 0.15, 1] as const, rollDoor: [0.62, 0.64, 0.66, 1] as const, bumper: [0.08, 0.08, 0.08, 1] as const,
     slab: [0.62, 0.6, 0.56, 1] as const, cap: [0.3, 0.42, 0.38, 1] as const,

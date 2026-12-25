@@ -821,7 +821,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     else if (v.roof === "hip" && v.mansard) { // opt-in mansard (Benson Science Hall)
       const mr = v.mansard;
       addMansardRoof(roofs, volumePlan(mass.grid, v), eaveY, { rise: v.ridge ?? 3, run: mr.run, slope: rc, deck: M.tones[mr.deck ?? "verdigris"],
-        ends: mr.ends !== false, end: M.tones[mr.endTone ?? "bensonBrick"], trim: M.tones[mr.trim ?? "bensonTrim"] },
+        ends: mr.ends !== false, end: M.tones[mr.endTone ?? "bensonBrick"], trim: M.tones[mr.trim ?? "bensonTrim"], tiles: mr.tiles },
         isUniformBrickTone(mr.endTone ?? "bensonBrick") ? brickFinish : undefined);
     }
     else if (v.roof === "hip") addHipRoof(roofs, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, rc, v.glazedHip ? 0 : undefined, v.glazedHip,
@@ -942,6 +942,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   }
   for (const paint of mass.groundPaint ?? []) { // opt-in field paint (Recreation Center), draped on the terrain in layers
     yield;
+    if (paint.lawn) continue;
     const ring = paint.points.map(([u, w]) => gridPoint(mass.grid, u, w));
     addGroundPavement(roofs, ring, M.groundPaint.lift + paint.layer * M.groundPaint.step, M.tones[paint.tone], groundAt);
   }

@@ -8,9 +8,9 @@ Excluded after demolition: Community Partnership House, University Club of Nashv
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 651 |
+| Existing landmark massing | 663 |
 | Individually reviewed LiDAR drafts | 46 |
-| Automatic LiDAR fit | 424 |
+| Automatic LiDAR fit | 412 |
 | OSM footprint fallback | 281 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
@@ -18,25 +18,25 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | Family | Count |
 |---|---|
 | F1 | 25 |
-| F10 | 56 |
-| F11 | 5 |
-| F2 | 29 |
+| F10 | 55 |
+| F11 | 4 |
+| F2 | 25 |
 | F3 | 79 |
 | F4 | 5 |
-| F5 | 3 |
+| F5 | 10 |
 | F6 | 34 |
-| F7 | 557 |
+| F7 | 559 |
 | F8 | 12 |
-| F9 | 597 |
+| F9 | 594 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 686 |
-| name | 137 |
-| type | 54 |
-| zone | 525 |
+| landmark | 698 |
+| name | 135 |
+| type | 53 |
+| zone | 516 |
 
-Landmark recipes: 686. Buildings flagged needsPhoto: 219.
+Landmark recipes: 698. Buildings flagged needsPhoto: 214.
 
 ## Largest named footprint fallbacks
 
@@ -134,7 +134,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Rothschild College | relation/14057334#0 | F1 | rothschild |
 | Rothschild College | relation/14057334#1 | F1 | rothschild |
 | Sarratt Student Center | way/1465205624 | F4 | sarratt |
-| Scarritt-Bennett Center | way/558056302 | F5 | scarritt |
 | Sportsman's Grille | way/544658929 | F3 | sportsmans-grille |
 | Stambaugh House | way/544597173 | F2 | peabody-dorm |
 | Stevenson Center Complex | way/544597163 | F3 | stevenson |
@@ -146,14 +145,11 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | The Palm | way/1343832627 | F9 | family default |
 | Tolman Hall | way/207111369 | F1 | tolman-hall |
 | TriStar Centennial Medical Center | way/633809100 | F6 | family default |
-| University School of Nashville | way/544413715 | F2 | university-school |
 | Vanderbilt Eye Institute | way/370044482 | F6 | family default |
 | Vanderbilt Law School | relation/7779786 | F3 | law-school |
 | Vanderbilt Psychiatric Hospital | way/544658951 | F6 | psychiatric-hospital |
 | Vanderbilt Stallworth Rehabilitation Hospital | way/544658950 | F6 | stallworth |
-| Vanderbilt University Special Collections and Archives | way/463653434 | F9 | family default |
 | Vaughn Home | way/544597162 | F1 | vaughn-house |
 | Werthan Building | way/544597155 | F2 | werthan |
-| Whiteman Chapel | way/558056306 | F11 | family default |
 | Wilson Hall | way/544413702 | F1 | wilson-hall |
 | Wilson Music Building | way/543948933 | F3 | wilson-music |

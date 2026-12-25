@@ -21,11 +21,6 @@ const houses: readonly House[] = [
   { id: "way/818000387", name: "913 18th Avenue South", plate: "913", side: "N", u: [-336.2, -325.6], w: [8.7, 31], eave: 6.2, rise: 3.0, roof: "front", wall: "orange", tone: "slate", note: NUMBER },
   { id: "way/818000392", name: "Gray house at Grand and 18th", plate: "919", side: "N", u: [-378, -359.6], w: [8.6, 17.4], eave: 5.4, rise: 3.2, roof: "side", wall: "gray", tone: "tan", dormers: 1, door: 0.32, note: NUMBER },
   { id: "way/818000385", name: "Grand Avenue studios", plate: ["GRAND AVENUE", "STUDIOS"], side: "N", u: [-383, -360.4], w: [24.2, 50], eave: 6.0, rise: 5.0, roof: "hip", wall: "gray", tone: "orange", dormers: 2, note: "Two old houses joined under pink shingles. What is in them could not be confirmed, the name is made up." },
-  // West side below Grand
-  { id: "way/837307986", name: "1001 18th Avenue South", plate: "1001", side: "N", u: [-417.6, -404.8], w: [18, 33], eave: 5.4, rise: 3.6, roof: "hip", wall: "white", tone: "tan", porch: "tan", dormers: 1, note: NUMBER },
-  { id: "way/837307989", name: "1003 18th Avenue South", plate: "1003", side: "N", u: [-435.6, -422.8], w: [18.2, 33], eave: 5.4, rise: 3.6, roof: "hip", wall: "gray", tone: "steel", porch: "steel", dormers: 1, note: `Under a tree in every picture: roof and color are guesses. ${NUMBER}` },
-  { id: "way/837307985", name: "1005 18th Avenue South", plate: "1005", side: "N", u: [-456.8, -439.2], w: [18.6, 34], eave: 4.8, rise: 4.2, roof: "side", wall: "cream", tone: "copperRed", porch: "copperRed", dormers: 2 },
-  { id: "way/837307987", name: "1007 18th Avenue South", plate: "1007", side: "N", u: [-471.4, -460.6], w: [18.2, 35.8], eave: 4.8, rise: 4.2, roof: "side", wall: "cream", tone: "copperRed", porch: "copperRed", dormers: 1 },
   // East side
   { id: "way/573984088", name: "Funhouse Studios", plate: ["FUNHOUSE", "STUDIOS"], side: "S", u: [-65.2, -53.4], w: [17.2, 38.6], eave: 4.4, rise: 3.8, roof: "front", wall: "brown", tone: "brown", door: 0.62 },
   { id: "way/830613551", name: "Corner house at Grand and 18th", plate: ["SONGS", "WANTED"], side: "S", u: [-375.2, -357.8], w: [9.2, 23.6], eave: 4.8, rise: 4.4, roof: "hip", wall: "slate", tone: "dark", porch: "dark", dormers: 2, note: "Tenant not confirmed, the plate is made up." },
@@ -53,7 +48,6 @@ const on17: readonly House[] = [
 ];
 const onGrand: readonly House[] = [
   { id: "way/617433254", name: "1706 Grand Avenue", plate: ["1706"], side: "N", u: [47.0, 60.4], w: [13.9, 30.9], eave: 6.4, rise: 3.8, roof: "hip", wall: "white", tone: "gray", porch: "gray" },
-  { id: "way/837308943", name: "1802 Grand Avenue", plate: ["1802"], side: "S", u: [-65.6, -54.7], w: [14.7, 31.3], eave: 4.6, rise: 4.0, roof: "side", wall: "red", tone: "copperRed", porch: "copperRed", dormers: 1, note: `Mostly under trees. ${NUMBER}` },
 ];
 // 1708 Grand: a small office of orange brick, tall slots of glass upstairs and a white roof.
 function slotOffice(): Lot {

@@ -43,7 +43,7 @@ export function indoorSurface(name: string, [r, , b]: Rgb): SurfaceName {
 
 /** The scan for a painted wall kind. */
 export function wallSurface(wall: string): SurfaceName {
-  if (/^(greek_west_stone|stone_kirkland|stone_owen|stone_law_base)/.test(wall)) return "ashlar";
+  if (/^(greek_west_stone|stone_kirkland|stone_owen|stone_law_base|stone_scarritt|stone_house)/.test(wall)) return "ashlar";
   if (/brick|sportsplex_brick|cat_podium/.test(wall)) return "brick";
   if (/stone|adelicia_podium/.test(wall)) return "stone";
   if (/concrete|garage/.test(wall)) return "concrete";

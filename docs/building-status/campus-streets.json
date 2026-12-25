@@ -1642,46 +1642,6 @@
       ]
     },
     {
-      "name": "1001 18th Avenue South",
-      "buildings": [
-        "way/837307986"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 18th Avenue South on Music Row"
-      ]
-    },
-    {
-      "name": "1003 18th Avenue South",
-      "buildings": [
-        "way/837307989"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 18th Avenue South on Music Row"
-      ]
-    },
-    {
-      "name": "1005 18th Avenue South",
-      "buildings": [
-        "way/837307985"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 18th Avenue South on Music Row"
-      ]
-    },
-    {
-      "name": "1007 18th Avenue South",
-      "buildings": [
-        "way/837307987"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 18th Avenue South on Music Row"
-      ]
-    },
-    {
       "name": "Funhouse Studios",
       "buildings": [
         "way/573984088"
@@ -1815,16 +1775,6 @@
       "name": "1706 Grand Avenue",
       "buildings": [
         "way/617433254"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Grand Avenue on Music Row"
-      ]
-    },
-    {
-      "name": "1802 Grand Avenue",
-      "buildings": [
-        "way/837308943"
       ],
       "score": null,
       "pushes": [

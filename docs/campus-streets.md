@@ -359,14 +359,10 @@ December 2026. Where a tenant or a front could not be confirmed, the sign is gen
 | 1012 18th Avenue South, back row | 11 m wide, 13 m high |  |
 | 1010 18th Avenue South | 11 m wide, 13 m high |  |
 | 1010 18th Avenue South, back row | 11 m wide, 13 m high |  |
-| 1007 18th Avenue South | 11 m wide, 5 m high |  |
 | 1008 18th Avenue South | 10 m wide, 9 m high |  |
-| 1005 18th Avenue South | 18 m wide, 5 m high |  |
 | 1006 18th Avenue South | 12 m wide, 6 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
 | 1004 18th Avenue South | 12 m wide, 6 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
-| 1003 18th Avenue South | 13 m wide, 5 m high | Under a tree in every picture: roof and color are guesses. Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
 | 1002 18th Avenue South | 10 m wide, 4 m high |  |
-| 1001 18th Avenue South | 13 m wide, 5 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
 | 1000 18th Avenue South | 13 m wide, 6 m high | Mostly under a tree. Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
 | Grand Avenue studios | 23 m wide, 6 m high | Two old houses joined under pink shingles. What is in them could not be confirmed, the name is made up. |
 | Gray house at Grand and 18th | 18 m wide, 5 m high | Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
@@ -385,7 +381,6 @@ December 2026. Where a tenant or a front could not be confirmed, the sign is gen
 
 | Place | Size | Note |
 |---|---|---|
-| 1802 Grand Avenue | 11 m wide, 5 m high | Mostly under trees. Tenant not confirmed: the plate gives the street number, on the map or counted from neighbours. |
 | 1708 Grand Avenue | 15 m wide, 6 m high | A maker of music lessons is marked here on Google Earth; the sign is made up. |
 | 1706 Grand Avenue | 13 m wide, 6 m high |  |
 
