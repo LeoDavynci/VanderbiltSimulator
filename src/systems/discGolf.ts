@@ -212,7 +212,7 @@ export class DiscGolf implements System {
     const sec = (performance.now() - this.begunAt) / 1000, best = this.best, mine = { pts: this.score, sec }, throws = this.card.reduce((a, b) => a + b, 0);
     this.bettered = beats(mine, best);
     if (this.bettered && this.day === raceDay(new Date())) { this.save.discDay = { day: this.day, ...mine }; writeSave(this.save); }
-    if (beats(mine, this.save.discTop25)) { this.save.discTop25 = mine; writeSave(this.save); }
+    if (beats(mine, this.save.discTop25)) { this.save.discTop25 = mine; writeSave(this.save); this.events.emit("earn", { kind: "best" }); }
     this.events.emit("toast", { title: this.bettered ? "Your best round today" : "Round over", body: `${this.score} points, ${throws} throws, ${formatTime(sec)}.${this.bettered ? "" : ` Your best today is ${best!.pts} in ${formatTime(best!.sec)}.`}${this.host.me() ? "" : " Join a room to post scores."}` });
     if (this.host.me()) this.announce = `You: ${this.score} in ${formatTime(sec)}, ${throws} throws`;
     this.host.post(this.card);

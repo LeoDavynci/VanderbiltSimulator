@@ -1028,12 +1028,29 @@ body.is-touch #ui:has(> .s-character:not([hidden])) :is(.u-touch, .u-hud) { disp
   .u-gart { min-height: 0; overflow: hidden; }
   .u-gcopy { min-height: 0; overflow-y: auto; }
 }
-/* Alumni cafe menu. Corners: the buttons sit in the panel's corners, so its radius is theirs plus the gap. */
-.u-panel.u-cafe { --r-in: 10px; --gap: 8px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 280px; padding: var(--gap); border-radius: calc(var(--r-in) + var(--gap)); }
-.u-panel.u-cafe[hidden] { display: none; }
-.u-cafe .u-lbl { padding: 4px 6px 0; }
-.u-cafe .u-btn { pointer-events: auto; display: flex; align-items: center; gap: 10px; margin-top: var(--gap); padding: 8px 10px; text-align: left; font-size: 13px; border-radius: var(--r-in); }
+/* Alumni cafe menu. Corners: a card's radius is its picture's plus the card's padding, and the panel's is the card's plus the gap. */
+.u-cafe-back { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: auto; }
+.u-cafe-back[hidden] { display: none; }
+.u-panel.u-cafe { --r-img: 6px; --pad: 6px; --r-in: calc(var(--r-img) + var(--pad)); --gap: 10px; box-sizing: border-box; width: min(760px, 96vw); max-height: 94vh; overflow: auto; display: grid; gap: var(--gap); padding: var(--gap); border-radius: calc(var(--r-in) + var(--gap)); background: rgba(30, 24, 20, .48); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+.u-effects { position: fixed; right: 16px; top: 38%; display: grid; gap: 8px; width: 220px; pointer-events: none; }
+.u-panel.u-effect { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 8px 12px; border-radius: 12px; font-size: 12px; }
+.u-effect b { grid-column: 1 / -1; }
+.u-effect i { font-style: normal; font-variant-numeric: tabular-nums; }
+.u-cafe-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); padding: 0 6px; }
+.u-cafe-title { font-size: 20px; font-weight: 700; }
+.u-cafe-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--gap); }
+.u-cafe-card { display: flex; flex-direction: column; gap: 4px; padding: var(--pad); border: 1px solid var(--border-soft); border-radius: var(--r-in); background: rgba(255, 255, 255, .06); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.u-cafe-card:hover, .u-cafe-card:focus-visible { background: rgba(255, 255, 255, .14); }
+.u-cafe-card img { width: 100%; aspect-ratio: 1; border-radius: var(--r-img); background: radial-gradient(circle at 50% 40%, #8a7563, #3d3129); }
+.u-cafe-card.poor img { filter: grayscale(.8) brightness(.7); }
+.u-cafe-card.poor b { color: #ff9b8a; }
+.u-cafe-tag { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; opacity: .65; }
+.u-cafe-name { flex: 1; font-size: 13px; line-height: 1.25; }
+.u-cafe-foot { display: flex; align-items: center; justify-content: space-between; }
 .u-cafe kbd { min-width: 22px; text-align: center; }
+.u-cafe-head .u-btn { width: auto; margin: 0; padding: 8px 12px; font-size: 13px; border-radius: var(--r-in); }
+.u-cafe-note { font-size: 13px; color: #ff9b8a; }
+@media (max-width: 700px) { .u-cafe-grid { grid-template-columns: repeat(2, 1fr); } }
 
 /* Karting at K1 Speed (src/ui/kartHud.ts). The campus map is no use in the hall, and the hotbar none in a kart. */
 body.in-k1 .u-mini-box, body.in-kart .u-hotbar-root { display: none; }

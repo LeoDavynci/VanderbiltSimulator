@@ -223,3 +223,7 @@ public/assets/leaves/*.webp are cut from leaf and grass photo scans by [ambientC
 ## Hyper style people
 
 public/assets/people/people.bin and *.webp are made from [MakeHuman](https://static.makehumancommunity.org) bodies, clothes, hair and skins, license [CC0 1.0](https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md) (section C), posed, fitted and made lighter by tools/build/people.ts. Packs, each item marked CC0 on its page at static.makehumancommunity.org/assets/assetpacks: makehuman_system_assets, shirts01, pants01, shoes01, skirts01, glasses01, hair01, eyebrows01. The prints on the shirts and the photos of the sneakers are not used. Hats, bags, scarf, headphones, cup, sunglasses, hood, locs and the sneaker texture are our own (tools/build/wear.ts, peopleTextures.ts).
+
+## Alumni cafe menu food and drinks
+
+Original low poly models in src/props/cafeModels.ts, and public/cafe/*.png rendered from them by tools/cafe/render.mjs. Photos on Wikimedia Commons were looked at for shapes only; none of their pixels are used or shipped. Project source.

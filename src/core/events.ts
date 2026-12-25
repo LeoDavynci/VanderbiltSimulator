@@ -1,4 +1,5 @@
 import type { SportEvent } from "../net/sports";
+import type { CONFIG } from "./config";
 import type { LoadTaskId, LoadTaskState } from "./loadTasks";
 import type { Mix } from "./mixer";
 import type { FunSettings } from "./save";
@@ -58,6 +59,8 @@ export interface GameEvents {
   /** The basketball touched something, at speed m/s: for sound. net is a basket. */
   basketballHit: { what: "floor" | "ring" | "board" | "pole" | "wall" | "net"; speed: number; x: number; y: number; z: number };
   toast: { title: string; body: string };
+  earn: { kind: keyof typeof CONFIG.cash.pay }; // something worth Commodore Cash happened
+  cash: { balance: number; gained: number }; // the balance to show; gained is 0 when nothing was just paid
   pauseChanged: { paused: boolean };
   settingsChanged: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; renderDistance?: number; fun?: FunSettings };
   openScreen: { screen: "settings" | "map" }; // HUD buttons ask the menus to open

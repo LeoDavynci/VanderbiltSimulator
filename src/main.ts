@@ -164,6 +164,8 @@ import type { HintCtx } from "./ui/hintMath";
 import { mixLevel } from "./core/mixer";
 import { Crosshair } from "./ui/crosshair";
 import { SwingTip } from "./systems/swingTip";
+import { Wallet } from "./systems/wallet";
+import { FoodEffects } from "./systems/foodEffects";
 import { isTouchDevice, safeRequestPointerLock, TouchControls } from "./ui/touch";
 import { Menus, type MenuHost } from "./ui/menus";
 import { Backdrop } from "./ui/backdrop";
@@ -297,7 +299,7 @@ const mapPose = game.add(new MapPoser(() => ({ x: walker.body.position.x, z: wal
 const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x, z) => groundAt(x, z), save.settings.volume * mixLevel(save.settings.mix, "helicopters")));
 helicopter.attach(net);
 let cafe: Cafe | undefined;
-const hintCtx = (): HintCtx => ({ coffee: cafe?.hasDrink,
+const hintCtx = (): HintCtx => ({ inHand: cafe?.inHand,
   snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, kart: walker.kart !== null, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, ball: basketball?.ballAt, disc: discGolf?.playing || frisbeeOn(), lawn: lawnGames?.state, spike: spikeball?.playing, fun: funSettings(save), swingMode: walker.swingMode,
 });
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), notice: () => net.notice, zoom: () => walker.spy, hintCtx }));
@@ -545,6 +547,7 @@ game.events.on("sport", (e) => net.tellSport(e));
 /** On foot outdoors with nothing else going on. */
 const onFoot = (): boolean => walker.enabled && !walker.riding && !walker.squirrel && !walker.flying && !walker.seated && !walker.sitting && !walker.down && !walker.indoors && !walker.onFootOnly && !race.running && (helicopter?.seat ?? "none") === "none";
 let dashScreen: ((records: DashRecords) => void) | null = null; // the jumbotron, once the terrain is in
+const foodEffects = game.add(new FoodEffects(game.events, walker, () => race.running || dash.running));
 const dash: TrackDash = game.add(new TrackDash(game.events, input, walker, {
   allowed: onFoot,
   talking: () => walker.talkingTo !== null,
@@ -651,6 +654,7 @@ function resumeVisit(): void {
 }
 walker.onViewChange = (first) => { save.settings.firstPerson = first; writeSave(save); }; // the V key and the View setting are one choice
 account.beforeSignOut = () => Promise.all([stats.flush(), resume.flush()]).then(() => {});
+const wallet = game.add(new Wallet(game.events, save, () => menus.playing));
 /** Show the signed in player's NPC, in the look their character has now, while they have added it. */
 function syncNpc(): void {
   const n = account.npc;
@@ -1037,7 +1041,8 @@ async function prepareWorld(): Promise<void> {
   };
   const standCrowd = game.add(new StandCrowd(scene, () => buildingAccess.furnitureSeats));
   const roomPeople = game.add(new RoomPeople(scene, () => buildingAccess.furnitureSeats, () => walker.indoors, () => walker.body.position));
-  cafe = game.add(new Cafe(scene, game.events, input, walker, buildingAccess, () => net.name || null));
+  cafe = game.add(new Cafe(scene, game.events, input, walker, buildingAccess, () => net.name || null, wallet,
+    { release: () => { if (document.pointerLockElement) document.exitPointerLock(); }, capture: () => { if (!document.pointerLockElement) safeRequestPointerLock(canvas); } }, (item) => foodEffects.consume(item)));
   let lastBuildingSeats: readonly FurnitureSeat[] | undefined;
   let lastCrowdSeats: readonly FurnitureSeat[] | undefined;
   let professorSeats: FurnitureSeat[] = [];

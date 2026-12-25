@@ -68,7 +68,7 @@ export class SnowFight implements System {
     if (!report) return;
     const best = this.save.bestSnowScore ?? 0;
     const isBest = this.score > best;
-    if (isBest) { this.save.bestSnowScore = this.score; writeSave(this.save); }
+    if (isBest) { this.save.bestSnowScore = this.score; writeSave(this.save); this.events.emit("earn", { kind: "best" }); }
     this.events.emit("toast", { title: isBest ? "New best!" : "Time!", body: `${this.score} students tagged` });
   }
 
