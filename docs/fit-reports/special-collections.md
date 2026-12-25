@@ -1,6 +1,6 @@
 # Special Collections fit report (way/463653434)
 
-Score: 90/100 (rubric-only). Pass bar 90.
+Score: first 90, final 93/100 (rubric-only). Pass bar 90. The table below is the first look.
 
 | Item | Points | Result |
 |---|---|---|
@@ -20,6 +20,9 @@ Score: 90/100 (rubric-only). Pass bar 90.
 5. Annex (w 500-508, north end u -197): lower ridge about 1 m, to about 10 m.
 6. Warm and lighten the wall stone about 8 percent.
 
+## Second look (rubric-only)
+Heights 14.5, facade 13.5, site parts 23.5, other items unchanged. Fourth window, gable shafts, annex ridge, dumpster and marker confirmed. Nothing got worse.
+
 ## Still open
 - North gable: the shafts now tie the two rows of lights together, but the hood moldings and quatrefoil tracery over the lancets stay simple; the window kit has no traced heads. The buttresses were already there, 0.35 to 0.75 m deep.
 - Annex ridge lowered 0.4 m, not 1 m: measured on Street View, the gable top is 9.3 m above the building base.
@@ -27,3 +30,5 @@ Score: 90/100 (rubric-only). Pass bar 90.
 
 ## Unusable angles
 ge-w0 render is blocked by the neighboring garage roofs; a lower west side view from the drive (w 480) would unblock it. Trees hide parts of the north and south ends in Google Earth.
+
+Change log: 2026-12-25, first full fit from the 2026 aerial, 2022 lidar, Google Earth and Street View, with one fix round.

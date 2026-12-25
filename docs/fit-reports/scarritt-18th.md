@@ -1,6 +1,6 @@
 # Scarritt 18th Avenue buildings fit report (way/558056304, way/558056305, way/778145234)
 
-Group score: 92/100 (rubric-only), weighted by footprint. Pass bar 90.
+Group score: first 92, final 94/100 (rubric-only), weighted by footprint. Long hall first 92, final 94. Dorm first 93, final 95. Shed first 94, final 95 (80.5/85). The tables below are the first look.
 
 ## Long hall on 18th (u -178 to -232, w 670-686), about 560 m2: 92
 
@@ -45,9 +45,14 @@ Group score: 92/100 (rubric-only), weighted by footprint. Pass bar 90.
 4. Remove the black bench on the 18th Ave lawn in front of the polygonal bay (Street View shows none).
 5. Slate on the long hall and dorm: about 10 percent darker.
 
+## Second look (rubric-only)
+Container and double light confirmed; stone and slate colors improved; lamps no longer deducted. Nothing got worse on these buildings.
+
 ## Still open
 - Bench on the 18th Avenue lawn stays: it comes from the mapped benches in public/world/trees.json, outside the building files, and stands clear of the building.
 - Lamp posts at w 648 and w 668: the game already has posts within 16 m on the diagonal walk (hidden in clean renders). The double headed light in the parking lot was added.
 
 ## Unusable angles
 Magnolia and street trees hide the long hall's north half from 18th Ave; the shed is hidden in every view but the top.
+
+Change log: 2026-12-25, first full fit from the 2026 aerial, 2022 lidar, Google Earth and Street View, with one fix round.

@@ -1,6 +1,6 @@
 # Scarritt-Bennett quad and tower fit report (way/558056302)
 
-Score: 89/100 (rubric-only). Pass bar 90.
+Score: first 89, final 93/100 (rubric-only). Pass bar 90. The table below is the first look.
 
 | Item | Points | Result |
 |---|---|---|
@@ -21,6 +21,9 @@ Score: 89/100 (rubric-only). Pass bar 90.
 6. North wing flat roof (w 600-612, u -84 to -92): dark grey, not white, with 4 small units.
 7. Check the low stone wall on 19th Ave (w 532) south of the chapel door walk: Street View shows a second segment of about 12 m.
 
+## Second look (rubric-only)
+Roof 10, facade 13, site parts 22.5, colors 8.5, other items unchanged. Louvres, dark roofs, terrace tables and wall segment confirmed; lamps no longer deducted. Nothing got worse.
+
 ## Still open
 - No buttresses added between the windows at u -110 to -125: that is the west hall, and Street View (sv-w, sv-tower) shows copper downpipes there, with buttresses only on the cross block, which are modeled. The real chapel has its buttresses.
 - Lamps on the quad: the game already puts posts along these walks, but the clean fit renders hide them. Two were added on the oval walk, where it had none.
@@ -28,3 +31,5 @@ Score: 89/100 (rubric-only). Pass bar 90.
 
 ## Unusable angles
 Trees hide most ground floors in Google Earth and the tower base in sv-w. Far skyline and grass through asphalt are known and not deducted.
+
+Change log: 2026-12-25, first full fit from the 2026 aerial, 2022 lidar, Google Earth and Street View, with one fix round.

@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-25",
+  "places": [
+    {
+      "name": "Scarritt-Bennett gym hall (Whiteman Chapel on the map)",
+      "buildings": [
+        "way/558056306"
+      ],
+      "score": 95,
+      "pushes": [
+        "Dec 25: t3/overnight-building-fit-campus, fitted from measured references, re-scored"
+      ]
+    },
+    {
+      "name": "Scarritt-Bennett hall with the stair tower",
+      "buildings": [
+        "way/558056303"
+      ],
+      "score": 96,
+      "pushes": [
+        "Dec 25: t3/overnight-building-fit-campus, fitted from measured references, re-scored"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-25",
+  "places": [
+    {
+      "name": "Scarritt-Bennett cross walk dormitory",
+      "buildings": [
+        "way/558056304"
+      ],
+      "score": 95,
+      "pushes": [
+        "Dec 25: t3/overnight-building-fit-campus, fitted from measured references, re-scored"
+      ]
+    },
+    {
+      "name": "Scarritt-Bennett 18th Avenue dormitory",
+      "buildings": [
+        "way/558056305"
+      ],
+      "score": 94,
+      "pushes": [
+        "Dec 25: t3/overnight-building-fit-campus, fitted from measured references, re-scored"
+      ]
+    },
+    {
+      "name": "Scarritt-Bennett shed",
+      "buildings": [
+        "way/778145234"
+      ],
+      "score": 95,
+      "pushes": [
+        "Dec 25: t3/overnight-building-fit-campus, fitted from measured references, re-scored"
+      ]
+    }
+  ]
+}
