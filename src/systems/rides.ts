@@ -293,6 +293,7 @@ export class Rides implements System {
   /** What E would do right now, shown like the door prompt. */
   private offer(): string {
     const w = this.walker, p = w.pose;
+    if (w.sitting?.tour) return "";
     if (w.seated) return this.seats?.offer() ?? "";
     if (this.car || this.current || this.stagedRide || this.stagedCar || w.squirrel || w.indoors || w.flying || !w.enabled) return "";
     const ride = this.nearestRide(p);

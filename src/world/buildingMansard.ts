@@ -2,7 +2,7 @@
 import { CONFIG } from "../core/config";
 import type { MansardDormer, TurretRoof } from "../../shared/buildingSpecs";
 import { featureWindowFace } from "./buildingCollegiate";
-import { addWallFace, type GablePlan, type MeshData, type Pt, type V, type WallFinish } from "./buildingGeometry";
+import { addWallFace, detailOf, type GablePlan, type MeshData, type Pt, type V, type WallFinish } from "./buildingGeometry";
 import { face } from "./buildingMasonry";
 
 const M = CONFIG.massing;
@@ -21,7 +21,27 @@ function normalOf(pts: readonly V[], cx: number, cz: number): V {
   return out < 0 ? [-n[0], -n[1], -n[2]] : n;
 }
 
-export interface MansardStyle { rise: number; run: number; slope: readonly number[]; deck: readonly number[]; ends: boolean; end: readonly number[]; trim: readonly number[] }
+export interface MansardStyle { rise: number; run: number; slope: readonly number[]; deck: readonly number[]; ends: boolean; end: readonly number[]; trim: readonly number[]; tiles?: boolean }
+
+/** Rows of slate tiles of uneven shade over a roof plane with a level foot a-b and head d-c. A close-up layer, the plain plane stays under it. */
+function addSlateRows(m: MeshData, [a, b, c, d]: readonly [V, V, V, V], n: V, color: readonly number[]): void {
+  const S = CONFIG.facade.rothschildMasonry.slate, det = detailOf(m);
+  const width = Math.hypot(b[0] - a[0], b[2] - a[2]), slope = Math.hypot((d[0] + c[0] - a[0] - b[0]) / 2, d[1] - a[1], (d[2] + c[2] - a[2] - b[2]) / 2);
+  const dir: V = [(b[0] - a[0]) / width, 0, (b[2] - a[2]) / width], along = (p: V): number => (p[0] - a[0]) * dir[0] + (p[2] - a[2]) * dir[2];
+  const rows = Math.ceil(slope / S.course), mix = (p: V, q: V, t: number): V => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+  for (let row = 0; row < rows; row++) {
+    const [l0, l1] = [mix(a, d, row / rows), mix(a, d, (row + 1) / rows)], [r0, r1] = [mix(b, c, row / rows), mix(b, c, (row + 1) / rows)];
+    const from = Math.max(along(l0), along(l1)), to = Math.min(along(r0), along(r1)), cuts: number[] = [];
+    for (let x = (row % 2 ? 0.5 : 1) * S.tile; x < to - S.seam; x += S.tile) if (x > from + S.seam) cuts.push(x);
+    const line = (left: V) => (x: number): V => { const s = x - along(left); return [left[0] + dir[0] * s, left[1], left[2] + dir[2] * s]; };
+    const low = [l0, ...cuts.map(line(l0)), r0], high = [l1, ...cuts.map(line(l1)), r1];
+    for (let i = 0; i < low.length - 1; i++) {
+      const shade = S.variation[(row * 7 + i * 13) % S.variation.length]!;
+      const quad = [low[i]!, low[i + 1]!, high[i + 1]!, high[i]!].map((p): V => [p[0] + n[0] * K.tileLift, p[1] + n[1] * K.tileLift, p[2] + n[2] * K.tileLift]);
+      face(det, quad, n, [color[0]! * shade, color[1]! * shade, color[2]! * shade, 1]);
+    }
+  }
+}
 
 /** Piecewise sloped turret cap with the same polygon as the supporting walls. */
 export function addTurretRoof(m: MeshData, ring: readonly Pt[], eaveY: number, tiers: TurretRoof): void {
@@ -64,9 +84,10 @@ export function addMansardRoof(m: MeshData, p: GablePlan, eaveY: number, s: Mans
     }
   }
   // Slopes.
-  for (const t of [-1, 1]) put([at(-L, t * W, eaveY), at(L, t * W, eaveY), at(Lt, t * Wt, top), at(-Lt, t * Wt, top)], s.slope);
+  const slope = (pts: [V, V, V, V]): void => { put(pts, s.slope); if (s.tiles) addSlateRows(m, pts, normalOf(pts, p.cx, p.cz), s.slope); };
+  for (const t of [-1, 1]) slope([at(-L, t * W, eaveY), at(L, t * W, eaveY), at(Lt, t * Wt, top), at(-Lt, t * Wt, top)]);
   for (const e of [-1, 1]) {
-    if (s.ends) put([at(e * L, -W, eaveY), at(e * L, W, eaveY), at(e * Lt, Wt, top), at(e * Lt, -Wt, top)], s.slope);
+    if (s.ends) slope([at(e * L, -W, eaveY), at(e * L, W, eaveY), at(e * Lt, Wt, top), at(e * Lt, -Wt, top)]);
     else {
       const points = [at(e * L, -W, eaveY), at(e * L, W, eaveY), at(e * L, Wt, top), at(e * L, -Wt, top)];
       if (finish) addWallFace(finish, points, normalOf(points, p.cx, p.cz));

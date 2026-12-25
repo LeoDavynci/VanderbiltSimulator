@@ -1,13 +1,13 @@
 {
-  "date": "2026-12-22",
+  "date": "2026-12-25",
   "places": [
     {
       "name": "Centennial Sportsplex",
       "buildings": ["way/544658961"],
-      "score": 49,
-      "done": false,
+      "score": 95,
       "pushes": [
-        "Dec 22: feat/expand-play-area-and-fits (round 1 49/100 rubric-only; round 2 reshaped central seamed pyramidal skylight roof with warm bronze-tan tone and glazed cap, lightened barrel roofs and upper block roofs to sportsplexRoof, added vertical corrugated ribbing to metal walls, 5.5 m framed north entrance storefront with canopy, north park pavilion/planter/benches/tables/bollards, lowered south stair balconies with railings, east steel stair and loading pad, rooftop HVAC units; fixes applied, not re-scored)"
+        "Dec 22: feat/expand-play-area-and-fits (first fit, 49)",
+        "Dec 25: building/west-end-north-overnight (rebuilt from measured photos, 88, then 95 after fixes)"
       ]
     }
   ]

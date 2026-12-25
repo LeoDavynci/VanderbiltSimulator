@@ -1,0 +1,3275 @@
+{
+  "date": "2026-12-24",
+  "places": [
+    {
+      "name": "Belmont United Methodist Church",
+      "buildings": [
+        "way/1132353495"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Hillsboro Village"
+      ]
+    },
+    {
+      "name": "Village Center",
+      "buildings": [
+        "way/683962486"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Hillsboro Village"
+      ]
+    },
+    {
+      "name": "Village 21",
+      "buildings": [
+        "way/544658931"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Hillsboro Village"
+      ]
+    },
+    {
+      "name": "Cornerstone Financial Credit Union",
+      "buildings": [
+        "way/544397702"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Hillsboro Village"
+      ]
+    },
+    {
+      "name": "Truist",
+      "buildings": [
+        "way/544658930"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Hillsboro Village"
+      ]
+    },
+    {
+      "name": "Belcourt Avenue cottage",
+      "buildings": [
+        "way/1132353501"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "2129 Belcourt",
+      "buildings": [
+        "way/1027124120"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "Only Chicken",
+      "buildings": [
+        "way/764679397"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "2125 Belcourt",
+      "buildings": [
+        "way/1027124119"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "Slice of Italy",
+      "buildings": [
+        "way/764679396"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "Meet Noodles",
+      "buildings": [
+        "way/764679395"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "Sushi & Pho 88",
+      "buildings": [
+        "way/764679394"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "Dumpling House",
+      "buildings": [
+        "way/764679393"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "The Salty Burrito",
+      "buildings": [
+        "way/764679392"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "2111 Belcourt",
+      "buildings": [
+        "way/683936770"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "Vanderbilt Medical Center Child Care",
+      "buildings": [
+        "way/830622037"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "Belcourt offices",
+      "buildings": [
+        "way/734884686"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "Vanderbilt Home Care Services",
+      "buildings": [
+        "way/734884685"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue"
+      ]
+    },
+    {
+      "name": "Chili's",
+      "buildings": [
+        "way/778188935"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue"
+      ]
+    },
+    {
+      "name": "West End Building Apartments",
+      "buildings": [
+        "way/778188939"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue"
+      ]
+    },
+    {
+      "name": "2316 West End Avenue",
+      "buildings": [
+        "way/778188936"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue"
+      ]
+    },
+    {
+      "name": "Pinnacle Financial Partners",
+      "buildings": [
+        "way/837516258"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue"
+      ]
+    },
+    {
+      "name": "2010 West End",
+      "buildings": [
+        "way/1390779602"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue"
+      ]
+    },
+    {
+      "name": "Chabad at Vanderbilt University",
+      "buildings": [
+        "way/1390777181"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue"
+      ]
+    },
+    {
+      "name": "1400 18th Avenue South",
+      "buildings": [
+        "way/544662596"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1101 Condominium",
+      "buildings": [
+        "way/837307988"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "The courtyard apartments",
+      "buildings": [
+        "way/674081609"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "18th Avenue Childcare",
+      "buildings": [
+        "way/792244259"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1030 18th Avenue South",
+      "buildings": [
+        "way/1073611432"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1032 18th Avenue South",
+      "buildings": [
+        "way/1073611431"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1100 18th Avenue South",
+      "buildings": [
+        "way/1073611430"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1102 18th Avenue South",
+      "buildings": [
+        "way/1073611429"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1104 18th Avenue South",
+      "buildings": [
+        "way/1073611428"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1106 18th Avenue South",
+      "buildings": [
+        "way/1073611427"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1207 18th Avenue South",
+      "buildings": [
+        "way/792243682"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1420 18th Avenue South",
+      "buildings": [
+        "way/674123039"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1418 18th Avenue South",
+      "buildings": [
+        "way/674123040"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1602 18th Avenue South",
+      "buildings": [
+        "way/674081608"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1604 18th Avenue South",
+      "buildings": [
+        "way/674081607"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1606 18th Avenue South",
+      "buildings": [
+        "way/674081606"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1601 18th Avenue South",
+      "buildings": [
+        "way/674080373"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1603 18th Avenue South",
+      "buildings": [
+        "way/674080374"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "Foxden",
+      "buildings": [
+        "way/674080375"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South"
+      ]
+    },
+    {
+      "name": "1029 17th Avenue South",
+      "buildings": [
+        "way/1073611416"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1031 17th Avenue South",
+      "buildings": [
+        "way/1073611417"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1101 17th Avenue South",
+      "buildings": [
+        "way/1073611418"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1103 17th Avenue South",
+      "buildings": [
+        "way/1073611419"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1105 17th Avenue South",
+      "buildings": [
+        "way/1073611420"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1107 17th Avenue South",
+      "buildings": [
+        "way/1073611421"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1109 17th Avenue South",
+      "buildings": [
+        "way/1073611425"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1111 17th Avenue South",
+      "buildings": [
+        "way/1073611426"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1219 17th Avenue South",
+      "buildings": [
+        "way/1073611438"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1221 17th Avenue South",
+      "buildings": [
+        "way/1073612090"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1223 17th Avenue South",
+      "buildings": [
+        "way/1073612091"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1225 17th Avenue South",
+      "buildings": [
+        "way/1073612092"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1227 17th Avenue South",
+      "buildings": [
+        "way/1073612093"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1229 17th Avenue South",
+      "buildings": [
+        "way/1073612094"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1231 17th Avenue South",
+      "buildings": [
+        "way/1073612095"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "Offices at 17th and 18th",
+      "buildings": [
+        "way/674123041"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1505 17th Avenue South",
+      "buildings": [
+        "way/674123079"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1507 17th Avenue South",
+      "buildings": [
+        "way/674123078"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1509 17th Avenue South",
+      "buildings": [
+        "way/674123077"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1511 17th Avenue South",
+      "buildings": [
+        "way/674123076"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1513 17th Avenue South",
+      "buildings": [
+        "way/674123075"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1212 17th Avenue South",
+      "buildings": [
+        "way/1073611436"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1216 17th Avenue South",
+      "buildings": [
+        "way/1073611440"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1218 17th Avenue South",
+      "buildings": [
+        "way/1073611439"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1220 17th Avenue South",
+      "buildings": [
+        "way/1073611441"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1222 17th Avenue South",
+      "buildings": [
+        "way/1073611443"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1224 17th Avenue South",
+      "buildings": [
+        "way/1073611444"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1228 17th Avenue South",
+      "buildings": [
+        "way/1073612096"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1230 17th Avenue South",
+      "buildings": [
+        "way/1073612097"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1232 17th Avenue South",
+      "buildings": [
+        "way/1073612098"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1420 17th Avenue South",
+      "buildings": [
+        "way/674123048"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1422 17th Avenue South",
+      "buildings": [
+        "way/674123049"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1500 17th Avenue South",
+      "buildings": [
+        "way/674123050"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1502 17th Avenue South",
+      "buildings": [
+        "way/674123051"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1504 17th Avenue South",
+      "buildings": [
+        "way/674123052"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1506 17th Avenue South",
+      "buildings": [
+        "way/674123053"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "1508 17th Avenue South",
+      "buildings": [
+        "way/674123054"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South"
+      ]
+    },
+    {
+      "name": "Elliston 23",
+      "buildings": [
+        "relation/10691763"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Elliston Place"
+      ]
+    },
+    {
+      "name": "Elliston Point",
+      "buildings": [
+        "way/662264297"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Elliston Place, 58.5 grid"
+      ]
+    },
+    {
+      "name": "Martin's Bar-B-Que Joint",
+      "buildings": [
+        "way/347331057"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Elliston Place, 58.5 grid"
+      ]
+    },
+    {
+      "name": "Hampton Inn & Suites Nashville Vanderbilt Elliston Place",
+      "buildings": [
+        "way/770804615"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Elliston Place, 58.5 grid"
+      ]
+    },
+    {
+      "name": "2214 Elliston Place",
+      "buildings": [
+        "way/662615015"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Elliston Place, 58.5 grid"
+      ]
+    },
+    {
+      "name": "2325 Elliston Place",
+      "buildings": [
+        "way/766335462"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 2325 Elliston Place"
+      ]
+    },
+    {
+      "name": "F45 Training and shops",
+      "buildings": [
+        "way/766335464"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 2317 Elliston Place"
+      ]
+    },
+    {
+      "name": "107 23rd Avenue North",
+      "buildings": [
+        "way/770804610"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 23rd Avenue North"
+      ]
+    },
+    {
+      "name": "2305 Elliston Place",
+      "buildings": [
+        "way/770804611"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 23rd Avenue North"
+      ]
+    },
+    {
+      "name": "Hayes Street townhouses",
+      "buildings": [
+        "way/662618641"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Hayes Street"
+      ]
+    },
+    {
+      "name": "Hayes Street apartments",
+      "buildings": [
+        "way/662618644"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Hayes Street"
+      ]
+    },
+    {
+      "name": "1900 Broadway (closed)",
+      "buildings": [
+        "way/683936788"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Broadway"
+      ]
+    },
+    {
+      "name": "1915 Broadway",
+      "buildings": [
+        "way/683962451"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Broadway"
+      ]
+    },
+    {
+      "name": "1909 Broadway Apartments",
+      "buildings": [
+        "way/683962462"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Broadway"
+      ]
+    },
+    {
+      "name": "Urban Cookhouse (closed)",
+      "buildings": [
+        "way/683936790"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Broadway"
+      ]
+    },
+    {
+      "name": "Double house, Broadway at Lyle",
+      "buildings": [
+        "way/683936806"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lyle Avenue and 19th"
+      ]
+    },
+    {
+      "name": "122 Lyle Avenue",
+      "buildings": [
+        "way/683936807"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lyle Avenue and 19th"
+      ]
+    },
+    {
+      "name": "Embassy Suites by Hilton Nashville at Vanderbilt",
+      "buildings": [
+        "way/592153795"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lyle Avenue and 19th"
+      ]
+    },
+    {
+      "name": "Happy Does",
+      "buildings": [
+        "way/683962461"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Division Street"
+      ]
+    },
+    {
+      "name": "Odie's",
+      "buildings": [
+        "way/683962457"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Division Street"
+      ]
+    },
+    {
+      "name": "1907 Division Street",
+      "buildings": [
+        "way/683936771"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Division Street"
+      ]
+    },
+    {
+      "name": "Heartbreaker's Hideaway",
+      "buildings": [
+        "way/683936786"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Division Street"
+      ]
+    },
+    {
+      "name": "Red Door Saloon",
+      "buildings": [
+        "way/683936779"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Division Street"
+      ]
+    },
+    {
+      "name": "Brick apartments on Division",
+      "buildings": [
+        "way/683936791"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Division Street"
+      ]
+    },
+    {
+      "name": "19th Avenue offices",
+      "buildings": [
+        "way/683962487"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 19th Avenue South"
+      ]
+    },
+    {
+      "name": "The Moore Building",
+      "buildings": [
+        "way/1115328363"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 19th Avenue South"
+      ]
+    },
+    {
+      "name": "Americana Apartments",
+      "buildings": [
+        "way/450607577"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 19th Avenue South"
+      ]
+    },
+    {
+      "name": "The Morris Apartments",
+      "buildings": [
+        "way/575904277"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 19th Avenue South"
+      ]
+    },
+    {
+      "name": "19th and Division",
+      "buildings": [
+        "way/683936767"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 19th Avenue South"
+      ]
+    },
+    {
+      "name": "West End Discount Liquors & Wines",
+      "buildings": [
+        "way/704700702"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "Kwik Sak",
+      "buildings": [
+        "way/704700694"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "Daddy's Gyro",
+      "buildings": [
+        "way/1392200196"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "28th Avenue office",
+      "buildings": [
+        "way/771352753"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "2714 West End Avenue",
+      "buildings": [
+        "way/766403576"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "Carl Wood's Garage",
+      "buildings": [
+        "way/771279712"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "McDonald's",
+      "buildings": [
+        "way/633818717"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "Jiffy Lube",
+      "buildings": [
+        "way/662269007"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "Park Place, east arcade",
+      "buildings": [
+        "way/446534683"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "Park Place east wing",
+      "buildings": [
+        "way/446534673"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "2807 West End Avenue",
+      "buildings": [
+        "way/446534679"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "Begonia Labs",
+      "buildings": [
+        "way/446534674"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "2801 West End Avenue",
+      "buildings": [
+        "way/446534677"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "Vanderbilt Primary Care West End",
+      "buildings": [
+        "way/662567312"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "J. Alexander's",
+      "buildings": [
+        "way/765336721"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "Wendy's",
+      "buildings": [
+        "way/544597253"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue at Natchez Trace"
+      ]
+    },
+    {
+      "name": "Marshall-Donnelly-Combs Funeral Home",
+      "buildings": [
+        "way/544658966"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue at 25th"
+      ]
+    },
+    {
+      "name": "Springwater Supper Club",
+      "buildings": [
+        "way/633672434"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 27th Avenue North"
+      ]
+    },
+    {
+      "name": "28th Avenue hall",
+      "buildings": [
+        "way/771352752"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 28th Avenue North"
+      ]
+    },
+    {
+      "name": "28th Avenue house",
+      "buildings": [
+        "way/771400605"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 28th Avenue North"
+      ]
+    },
+    {
+      "name": "28th Avenue house, blue",
+      "buildings": [
+        "way/771400607"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 28th Avenue North"
+      ]
+    },
+    {
+      "name": "Indian Cuisine",
+      "buildings": [
+        "way/771400613"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue North"
+      ]
+    },
+    {
+      "name": "29th Avenue medical offices",
+      "buildings": [
+        "way/771400608"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue North"
+      ]
+    },
+    {
+      "name": "29th Avenue North residences",
+      "buildings": [
+        "way/704700706"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue North"
+      ]
+    },
+    {
+      "name": "111 28th Avenue South",
+      "buildings": [
+        "way/446534675"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 28th Avenue South"
+      ]
+    },
+    {
+      "name": "Vanderbilt University Police Department",
+      "buildings": [
+        "way/771280089"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 28th Avenue South"
+      ]
+    },
+    {
+      "name": "The Grilled Cheeserie",
+      "buildings": [
+        "way/544397688"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "Moxy Nashville Vanderbilt",
+      "buildings": [
+        "way/301635501"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "Belcourt parking deck",
+      "buildings": [
+        "way/1132353496"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "2004 Belcourt Avenue",
+      "buildings": [
+        "way/544811516"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "Supper Club on Belcourt",
+      "buildings": [
+        "way/544811506"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "1910 Belcourt Avenue",
+      "buildings": [
+        "way/544811509"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "1810 Belcourt",
+      "buildings": [
+        "way/544811507"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "Wedgewood row houses",
+      "buildings": [
+        "way/544811508"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "The court at 18th",
+      "buildings": [
+        "way/544811505"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "Belcourt Park",
+      "buildings": [
+        "way/837344411"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "The tower at Magnolia",
+      "buildings": [
+        "way/761541961"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Belcourt Avenue, 20th to 17th"
+      ]
+    },
+    {
+      "name": "United States Post Office",
+      "buildings": [
+        "way/544397693"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Acklen Avenue at 20th"
+      ]
+    },
+    {
+      "name": "20th and Acklen",
+      "buildings": [
+        "way/1360937749"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Acklen Avenue at 20th"
+      ]
+    },
+    {
+      "name": "The Chloe, garden house",
+      "buildings": [
+        "way/1073612111"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Acklen Avenue at 20th"
+      ]
+    },
+    {
+      "name": "The Chloe Nashville",
+      "buildings": [
+        "way/1073612112"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Acklen Avenue at 20th"
+      ]
+    },
+    {
+      "name": "The Chloe, east house",
+      "buildings": [
+        "way/1073612110"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Acklen Avenue at 20th"
+      ]
+    },
+    {
+      "name": "Fifth Third Bank",
+      "buildings": [
+        "way/544658933"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Wedgewood Avenue at 20th"
+      ]
+    },
+    {
+      "name": "Wedgewood blue house",
+      "buildings": [
+        "way/544658934"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Wedgewood Avenue at 20th"
+      ]
+    },
+    {
+      "name": "1705 19th Avenue South",
+      "buildings": [
+        "way/544811514"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 19th Avenue South at Belcourt"
+      ]
+    },
+    {
+      "name": "1709 19th Avenue South",
+      "buildings": [
+        "way/544811512"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 19th Avenue South at Belcourt"
+      ]
+    },
+    {
+      "name": "1711 19th Avenue South",
+      "buildings": [
+        "way/544811511"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 19th Avenue South at Belcourt"
+      ]
+    },
+    {
+      "name": "901 18th Avenue South",
+      "buildings": [
+        "way/818000388"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "903 18th Avenue South",
+      "buildings": [
+        "way/818000398"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "South Square, 907 18th Avenue South",
+      "buildings": [
+        "way/742727371"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "909 18th Avenue South",
+      "buildings": [
+        "way/766475988"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "911 18th Avenue South",
+      "buildings": [
+        "way/818000397"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "913 18th Avenue South",
+      "buildings": [
+        "way/818000387"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "Gray house at Grand and 18th",
+      "buildings": [
+        "way/818000392"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "Grand Avenue studios",
+      "buildings": [
+        "way/818000385"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "Funhouse Studios",
+      "buildings": [
+        "way/573984088"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "Corner house at Grand and 18th",
+      "buildings": [
+        "way/830613551"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1000 18th Avenue South",
+      "buildings": [
+        "way/1073611395"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1002 18th Avenue South",
+      "buildings": [
+        "way/1073611396"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1004 18th Avenue South",
+      "buildings": [
+        "way/1073611397"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1006 18th Avenue South",
+      "buildings": [
+        "way/1073611398"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1008 18th Avenue South",
+      "buildings": [
+        "way/1073611399"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "18th Avenue parking deck",
+      "buildings": [
+        "way/592153801"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "917 18th Avenue South",
+      "buildings": [
+        "way/619186838"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1010 18th Avenue South",
+      "buildings": [
+        "way/1073611400"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1012 18th Avenue South",
+      "buildings": [
+        "way/1073611402"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "Apartments at 1016 18th",
+      "buildings": [
+        "relation/18699039"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South on Music Row"
+      ]
+    },
+    {
+      "name": "1708 Grand Avenue",
+      "buildings": [
+        "way/617433641"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Grand Avenue on Music Row"
+      ]
+    },
+    {
+      "name": "1706 Grand Avenue",
+      "buildings": [
+        "way/617433254"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Grand Avenue on Music Row"
+      ]
+    },
+    {
+      "name": "914 19th Avenue South",
+      "buildings": [
+        "way/830613558"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 19th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "918 19th Avenue South",
+      "buildings": [
+        "way/830613553"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 19th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "920 19th Avenue South",
+      "buildings": [
+        "way/830613559"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 19th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "17th & Grand",
+      "buildings": [
+        "way/1153297098"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "1007 17th Avenue South",
+      "buildings": [
+        "way/1073611403"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "1009 17th Avenue South",
+      "buildings": [
+        "way/1073611404"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "1011 17th Avenue South",
+      "buildings": [
+        "way/1073611405"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "1013 17th Avenue South",
+      "buildings": [
+        "way/1073611406"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "1015 17th Avenue South",
+      "buildings": [
+        "way/1073611407"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "1017 17th Avenue South",
+      "buildings": [
+        "way/1073611408"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "1019 17th Avenue South",
+      "buildings": [
+        "way/1073611409"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "1021 17th Avenue South",
+      "buildings": [
+        "way/1073611410"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 17th Avenue South at Grand"
+      ]
+    },
+    {
+      "name": "1918 Capers Avenue",
+      "buildings": [
+        "way/544658936"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Capers Avenue"
+      ]
+    },
+    {
+      "name": "1916 Capers Avenue",
+      "buildings": [
+        "way/544658935"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Capers Avenue"
+      ]
+    },
+    {
+      "name": "The little chateau on Capers",
+      "buildings": [
+        "way/544658937"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Capers Avenue"
+      ]
+    },
+    {
+      "name": "1908 Capers Avenue",
+      "buildings": [
+        "way/544658939"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Capers Avenue"
+      ]
+    },
+    {
+      "name": "1904 Capers Avenue",
+      "buildings": [
+        "way/544658940"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Capers Avenue"
+      ]
+    },
+    {
+      "name": "1910 Capers Avenue",
+      "buildings": [
+        "way/544658938"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Capers Avenue"
+      ]
+    },
+    {
+      "name": "Capers row, west",
+      "buildings": [
+        "way/544658941"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Capers Avenue"
+      ]
+    },
+    {
+      "name": "Capers row, east",
+      "buildings": [
+        "way/544658942"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Capers Avenue"
+      ]
+    },
+    {
+      "name": "1610 19th Avenue South",
+      "buildings": [
+        "way/544658943"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 19th Avenue South below Capers"
+      ]
+    },
+    {
+      "name": "1614 19th Avenue South",
+      "buildings": [
+        "way/544658945"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 19th Avenue South below Capers"
+      ]
+    },
+    {
+      "name": "1608 18th Avenue South",
+      "buildings": [
+        "way/674081605"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1612 18th Avenue South",
+      "buildings": [
+        "way/674081604"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1614 18th Avenue South",
+      "buildings": [
+        "way/674081603"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1616 18th Avenue South",
+      "buildings": [
+        "way/674081602"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1611 18th Avenue South",
+      "buildings": [
+        "way/674081595"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1613 18th Avenue South",
+      "buildings": [
+        "way/674081596"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1615 18th Avenue South",
+      "buildings": [
+        "way/674081597"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1617 18th Avenue South",
+      "buildings": [
+        "way/674081598"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1619 18th Avenue South",
+      "buildings": [
+        "way/674081599"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1701 Wedgewood Avenue",
+      "buildings": [
+        "way/674081600"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 18th Avenue South to Wedgewood"
+      ]
+    },
+    {
+      "name": "1906 Wedgewood Avenue",
+      "buildings": [
+        "way/674123570"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Wedgewood Avenue at 19th"
+      ]
+    },
+    {
+      "name": "1904 Wedgewood Avenue",
+      "buildings": [
+        "way/674123569"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Wedgewood Avenue at 19th"
+      ]
+    },
+    {
+      "name": "1902 Wedgewood Avenue",
+      "buildings": [
+        "way/674123568"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Wedgewood Avenue at 19th"
+      ]
+    },
+    {
+      "name": "Flats at 19th and Wedgewood",
+      "buildings": [
+        "way/1315198087"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Wedgewood Avenue at 19th"
+      ]
+    },
+    {
+      "name": "Flats at 19th and Wedgewood, east",
+      "buildings": [
+        "way/1315198088"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Wedgewood Avenue at 19th"
+      ]
+    },
+    {
+      "name": "1912 Acklen Avenue",
+      "buildings": [
+        "way/837344410"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Acklen Avenue, south side"
+      ]
+    },
+    {
+      "name": "1910 Acklen Avenue",
+      "buildings": [
+        "way/837344407"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Acklen Avenue, south side"
+      ]
+    },
+    {
+      "name": "1908 Acklen Avenue",
+      "buildings": [
+        "way/837344406"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Acklen Avenue, south side"
+      ]
+    },
+    {
+      "name": "1906 Acklen Avenue",
+      "buildings": [
+        "way/837344405"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Acklen Avenue, south side"
+      ]
+    },
+    {
+      "name": "1901 Magnolia Boulevard",
+      "buildings": [
+        "way/544397673"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Magnolia Boulevard"
+      ]
+    },
+    {
+      "name": "Flats at Wedgewood and Magnolia",
+      "buildings": [
+        "way/544811504"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Wedgewood at Magnolia"
+      ]
+    },
+    {
+      "name": "Alpha School",
+      "buildings": [
+        "way/1073612122"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Magnolia at 21st"
+      ]
+    },
+    {
+      "name": "Sportsplex indoor tennis",
+      "buildings": [
+        "way/347331064"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Sportsplex tennis halls"
+      ]
+    },
+    {
+      "name": "Sportsplex tennis center",
+      "buildings": [
+        "way/347331063"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Sportsplex tennis halls"
+      ]
+    },
+    {
+      "name": "Park Plaza conference hall",
+      "buildings": [
+        "way/340808725"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Park Plaza"
+      ]
+    },
+    {
+      "name": "Park Plaza, west block",
+      "buildings": [
+        "way/340808722"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Park Plaza"
+      ]
+    },
+    {
+      "name": "Park Plaza, east block",
+      "buildings": [
+        "way/770808683"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Park Plaza"
+      ]
+    },
+    {
+      "name": "Park Plaza garage",
+      "buildings": [
+        "way/771292911"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Park Plaza"
+      ]
+    },
+    {
+      "name": "Burch Avenue flats, 31st Avenue",
+      "buildings": [
+        "way/778415509"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "30th Avenue apartments",
+      "buildings": [
+        "way/778416309"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "Poston Avenue apartments",
+      "buildings": [
+        "way/778486823"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "Burch Avenue walk-up",
+      "buildings": [
+        "way/778486804"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "Poston Avenue house",
+      "buildings": [
+        "way/778486829"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "Poston Avenue house, 29th corner",
+      "buildings": [
+        "way/778486815"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "2909 Burch Avenue",
+      "buildings": [
+        "way/778486801"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "31st Avenue white house",
+      "buildings": [
+        "way/778415497"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "31st Avenue green house",
+      "buildings": [
+        "way/778415504"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "Poston Avenue offices",
+      "buildings": [
+        "way/778415505"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "120 30th Avenue North",
+      "buildings": [
+        "way/778415490"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "124 30th Avenue North clinic",
+      "buildings": [
+        "way/778415493"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "Parthenon Towers",
+      "buildings": [
+        "way/633674380"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "Burch Avenue flats",
+      "buildings": [
+        "way/778415510"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "31st Avenue twin houses",
+      "buildings": [
+        "way/778416298"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "29th Avenue house, Burch corner",
+      "buildings": [
+        "way/778416300"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "29th Avenue hip-roof house",
+      "buildings": [
+        "way/778416306"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "29th Avenue brick house",
+      "buildings": [
+        "way/778416310"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "29th Avenue cream house",
+      "buildings": [
+        "way/778416301"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "29th Avenue white house",
+      "buildings": [
+        "way/778416302"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "213 30th Avenue",
+      "buildings": [
+        "way/778486817"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "29th Avenue gallery",
+      "buildings": [
+        "way/704700696"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "Hospitality House",
+      "buildings": [
+        "way/662268998"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 25th Avenue North"
+      ]
+    },
+    {
+      "name": "Brandau Place office",
+      "buildings": [
+        "way/662268991"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 25th Avenue North"
+      ]
+    },
+    {
+      "name": "TriStar Centennial garage",
+      "buildings": [
+        "way/770792262"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Patterson Street"
+      ]
+    },
+    {
+      "name": "Police Building",
+      "buildings": [
+        "way/773568511"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 28th Avenue South, behind West End"
+      ]
+    },
+    {
+      "name": "Blakemore House",
+      "buildings": [
+        "way/780388689"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 28th Avenue South, behind West End"
+      ]
+    },
+    {
+      "name": "28th Avenue chapel",
+      "buildings": [
+        "way/773568513"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 28th Avenue South, behind West End"
+      ]
+    },
+    {
+      "name": "Virginia's Market",
+      "buildings": [
+        "way/573984102"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South below Division"
+      ]
+    },
+    {
+      "name": "803 18th Avenue South, back rooms",
+      "buildings": [
+        "way/683936778"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South below Division"
+      ]
+    },
+    {
+      "name": "The Wax Pot Studio",
+      "buildings": [
+        "way/573984100"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South below Division"
+      ]
+    },
+    {
+      "name": "803 18th Avenue South",
+      "buildings": [
+        "way/683936777"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South below Division"
+      ]
+    },
+    {
+      "name": "CHORD Real Estate",
+      "buildings": [
+        "way/573984091"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South below Division"
+      ]
+    },
+    {
+      "name": "G7 Entertainment Marketing",
+      "buildings": [
+        "way/573984090"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South below Division"
+      ]
+    },
+    {
+      "name": "Gordon Law Group",
+      "buildings": [
+        "way/573984089"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South below Division"
+      ]
+    },
+    {
+      "name": "Brick townhouses, north row",
+      "buildings": [
+        "way/683962465"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South below Division"
+      ]
+    },
+    {
+      "name": "Brick townhouses, south row",
+      "buildings": [
+        "way/683962466"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South below Division"
+      ]
+    },
+    {
+      "name": "807 18th Avenue South",
+      "buildings": [
+        "way/818000396"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: The alley west of 18th"
+      ]
+    },
+    {
+      "name": "807 18th Avenue South, stair",
+      "buildings": [
+        "way/818000395"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: The alley west of 18th"
+      ]
+    },
+    {
+      "name": "Artison on 18th",
+      "buildings": [
+        "way/592153809"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South at Chet Atkins Place"
+      ]
+    },
+    {
+      "name": "18th & Chet Offices",
+      "buildings": [
+        "way/771221833"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South at Chet Atkins Place"
+      ]
+    },
+    {
+      "name": "University Square Condos",
+      "buildings": [
+        "way/592153812"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: University Square"
+      ]
+    },
+    {
+      "name": "Bar storage",
+      "buildings": [
+        "way/820346883"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Behind the bars of 19th"
+      ]
+    },
+    {
+      "name": "The tall shed",
+      "buildings": [
+        "way/820346887"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Behind the bars of 19th"
+      ]
+    },
+    {
+      "name": "1206 17th Avenue South",
+      "buildings": [
+        "way/1132393240"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1208 17th Avenue South",
+      "buildings": [
+        "way/1073611434"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1214 17th Avenue South",
+      "buildings": [
+        "way/1073870767"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1226 17th Avenue South",
+      "buildings": [
+        "way/1073611445"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1400 17th Avenue South",
+      "buildings": [
+        "way/674123042"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1402 17th Avenue South",
+      "buildings": [
+        "way/674123043"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1404 17th Avenue South",
+      "buildings": [
+        "way/674123044"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1406 17th Avenue South",
+      "buildings": [
+        "way/674123045"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1408 17th Avenue South",
+      "buildings": [
+        "way/674123046"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1410 17th Avenue South",
+      "buildings": [
+        "way/674123047"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1210 17th Avenue South",
+      "buildings": [
+        "way/1073611435"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1220 17th Avenue South, loft",
+      "buildings": [
+        "way/1073611442"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 17th Avenue South, east side"
+      ]
+    },
+    {
+      "name": "1100 18th Avenue South, rear",
+      "buildings": [
+        "way/1118732870"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Behind 18th Avenue South"
+      ]
+    },
+    {
+      "name": "Home Economics Building",
+      "buildings": [
+        "way/544597166"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Peabody, Home Economics"
+      ]
+    },
+    {
+      "name": "Stallworth Child Care",
+      "buildings": [
+        "relation/8765588"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Peabody, child care"
+      ]
+    },
+    {
+      "name": "Peabody store hut",
+      "buildings": [
+        "way/1073870764"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Behind the maintenance shop"
+      ]
+    },
+    {
+      "name": "Peabody mower shed",
+      "buildings": [
+        "way/1073870765"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South, Peabody side"
+      ]
+    },
+    {
+      "name": "Stone parking deck",
+      "buildings": [
+        "way/823263996"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South, Peabody side"
+      ]
+    },
+    {
+      "name": "The arched house",
+      "buildings": [
+        "way/544662601"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South, Peabody side"
+      ]
+    },
+    {
+      "name": "Stone hut",
+      "buildings": [
+        "way/837311162"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 18th Avenue South, Peabody side"
+      ]
+    },
+    {
+      "name": "Garden store",
+      "buildings": [
+        "way/544597171"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Peabody, by the Dean's Residence"
+      ]
+    },
+    {
+      "name": "Hobbs yard hut",
+      "buildings": [
+        "way/544597183"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Peabody, behind Hobbs"
+      ]
+    },
+    {
+      "name": "Disciples Divinity House",
+      "buildings": [
+        "way/837306581"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 20th Avenue South at Adelicia"
+      ]
+    },
+    {
+      "name": "Adelicia Street house",
+      "buildings": [
+        "way/837306580"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Adelicia Street"
+      ]
+    },
+    {
+      "name": "Universal Music Publishing Group Nashville",
+      "buildings": [
+        "way/450607590"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Adelicia Street"
+      ]
+    },
+    {
+      "name": "Cathedral of the Incarnation",
+      "buildings": [
+        "way/543962489"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: West End Avenue at the cathedral"
+      ]
+    },
+    {
+      "name": "St. Albert's Hall",
+      "buildings": [
+        "way/544053311"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: West End Avenue at the cathedral"
+      ]
+    },
+    {
+      "name": "Rev. William J. Fleming Center",
+      "buildings": [
+        "way/544053312"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: West End Avenue at the cathedral"
+      ]
+    },
+    {
+      "name": "Cathedral rectory",
+      "buildings": [
+        "way/544053313"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: West End Avenue at the cathedral"
+      ]
+    },
+    {
+      "name": "Hampton",
+      "buildings": [
+        "way/544658959"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: West End Avenue at the cathedral"
+      ]
+    },
+    {
+      "name": "University Catholic",
+      "buildings": [
+        "way/543962488"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Terrace Place, north side"
+      ]
+    },
+    {
+      "name": "Terrace Place shed",
+      "buildings": [
+        "way/544658973"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Terrace Place, north side"
+      ]
+    },
+    {
+      "name": "Qdoba",
+      "buildings": [
+        "way/544053310"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 21st Avenue at West End"
+      ]
+    },
+    {
+      "name": "Vanderbilt University Psychological & Counseling Center",
+      "buildings": [
+        "way/544658967"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Terrace Place, south side"
+      ]
+    },
+    {
+      "name": "Terrace Place house",
+      "buildings": [
+        "way/544658968"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Terrace Place, south side"
+      ]
+    },
+    {
+      "name": "Barbizon Apartments",
+      "buildings": [
+        "way/544658974"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Terrace Place, south side"
+      ]
+    },
+    {
+      "name": "American Economic Association",
+      "buildings": [
+        "way/544658975"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Terrace Place, south side"
+      ]
+    },
+    {
+      "name": "Center Garage",
+      "buildings": [
+        "way/723536872"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Terrace Place, south side"
+      ]
+    },
+    {
+      "name": "Solar parking roof",
+      "buildings": [
+        "way/771275339"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Terrace Place, south side"
+      ]
+    },
+    {
+      "name": "24th Avenue brick house",
+      "buildings": [
+        "way/662269001"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 24th Avenue North"
+      ]
+    },
+    {
+      "name": "24th Avenue cottage",
+      "buildings": [
+        "way/662268971"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 24th Avenue North"
+      ]
+    },
+    {
+      "name": "Patio pavilion on Elliston",
+      "buildings": [
+        "way/662268975"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 24th Avenue North"
+      ]
+    },
+    {
+      "name": "23rd Avenue stucco house",
+      "buildings": [
+        "way/770791896"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 23rd Avenue North, behind Elliston"
+      ]
+    },
+    {
+      "name": "23rd Avenue annex",
+      "buildings": [
+        "way/770804613"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 23rd Avenue North, behind Elliston"
+      ]
+    },
+    {
+      "name": "Hotel pool house",
+      "buildings": [
+        "way/770804616"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: 23rd Avenue North, behind Elliston"
+      ]
+    },
+    {
+      "name": "Brandau Place offices",
+      "buildings": [
+        "way/770791890"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Brandau Place"
+      ]
+    },
+    {
+      "name": "2525 West End Garage",
+      "buildings": [
+        "way/544597247"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Kensington Place"
+      ]
+    },
+    {
+      "name": "Track Storage",
+      "buildings": [
+        "way/724135905"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Childrens Way by the Recreation Center"
+      ]
+    },
+    {
+      "name": "Canoe Storage",
+      "buildings": [
+        "way/724135899"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Childrens Way by the Recreation Center"
+      ]
+    },
+    {
+      "name": "Outdoor Recreation Center",
+      "buildings": [
+        "way/724135893"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Childrens Way by the Recreation Center"
+      ]
+    },
+    {
+      "name": "Lacrosse field tent",
+      "buildings": [
+        "way/724135901"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Childrens Way by the Recreation Center"
+      ]
+    },
+    {
+      "name": "Shed under the trees, north",
+      "buildings": [
+        "way/773568515"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Natchez Trace sheds"
+      ]
+    },
+    {
+      "name": "Shed under the trees, south",
+      "buildings": [
+        "way/773568514"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Natchez Trace sheds"
+      ]
+    },
+    {
+      "name": "Dayani Center",
+      "buildings": [
+        "way/370608825"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Medical Center Drive"
+      ]
+    },
+    {
+      "name": "Brick hut on the green",
+      "buildings": [
+        "way/724187557"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Peabody green"
+      ]
+    }
+  ]
+}

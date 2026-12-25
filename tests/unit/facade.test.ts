@@ -56,7 +56,6 @@ describe("uniform campus brick", () => {
       "brick_divinity",
       "brick_nphc_brown",
       "var_house_brick",
-      "homewood_brick",
     ] as const) {
       expect(isUniformBrick(wall)).toBe(true);
       expect(wallPalette(wall)).toBe(kirkland);
@@ -70,6 +69,9 @@ describe("uniform campus brick", () => {
       "brick_garage_tan",
       "brick_nphc_buff",
       "brick_ingram_buff",
+      "sportsplex_brick",
+      "homewood_brick",
+      "brick_infinity",
       "concrete",
       "limestone",
       "stone_garland",

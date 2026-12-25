@@ -17,7 +17,7 @@ export function addFarFields(mesh: MeshData, mass: Massing, groundAt: HeightAt):
     const ring = points.map(([u, w]) => gridPoint(mass.grid, u, w));
     addGroundPavement(mesh, ring, lift, rgba, groundAt);
   };
-  for (const paint of mass.groundPaint ?? []) if (isBase(paint)) add(paint.points, CONFIG.massing.tones[paint.tone]);
+  for (const paint of mass.groundPaint ?? []) if (isBase(paint) && !paint.lawn) add(paint.points, CONFIG.massing.tones[paint.tone]);
   for (const p of mass.pavements ?? []) { // the ground layer leaves these spots empty
     if (p.y !== undefined || p.foundation) continue;
     if (isLaid(p)) add(p.points, laidStyle(p).color);

@@ -1,5 +1,6 @@
 import { type Mesh, type Scene, type StandardMaterial, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
+import type { MeshData } from "./buildingGeometry";
 import { vertexColorMaterial } from "../player/avatar";
 import { axles, type BikeModel, isBike, isScooter, pedalAt, type RideModel, type ScooterModel } from "../player/rideFit";
 import { add, deg, Geo, mix, type RGB, shift, type V } from "./meshGeo";
@@ -383,6 +384,24 @@ export function buildCarMesh(scene: Scene, color: RGB, kind: CarKind = "sedan"):
   const g = new Geo();
   buildCarGeo(g, kind, color, true);
   return g.toMesh("carMesh", scene, vertexColorMaterial(scene, "car"));
+}
+
+/** One standing car written into plain mesh data, for rooms that are built as one mesh. Yaw 0 faces north, like everything else. */
+export function addCar(m: MeshData, kind: CarKind, color: RGB, x: number, y: number, z: number, yaw: number): void {
+  const g = carGeos.get(kind + color.join()) ?? new Geo(), s = Math.sin(yaw), c = Math.cos(yaw), turn = ([a, b, d]: V): V => [a * c + d * s, b, d * c - a * s];
+  if (!g.triangles) { buildCarGeo(g, kind, color, true); carGeos.set(kind + color.join(), g); }
+  g.into(m, (p) => { const q = turn(p); return [q[0] + x, q[1] + y, q[2] + z]; }, turn);
+}
+const carGeos = new Map<string, Geo>();
+
+/** A stand-in for cars seen from afar: about 60 triangles, the paint left white so instances can tint it. */
+export function buildFarCarMesh(scene: Scene): Mesh {
+  const g = new Geo(), white: RGB = [1, 1, 1];
+  g.box([0, 0.66, 0], 1.78, 0.62, 4.4, white);
+  g.box([0, 1.16, -0.25], 1.5, 0.42, 2.3, GLASS);
+  g.box([0, 1.4, -0.25], 1.42, 0.08, 2.1, white);
+  for (const z of [1.35, -1.35]) g.box([0, 0.33, z], 1.8, 0.6, 0.62, TIRE);
+  return g.toMesh("carFar", scene, vertexColorMaterial(scene, "car"));
 }
 
 /** Car chassis without wheels so wheels can steer and spin independently while the body pitches and rolls. */

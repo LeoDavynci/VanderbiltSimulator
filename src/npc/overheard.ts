@@ -40,13 +40,33 @@ export const EXCHANGES: readonly Exchange[] = [
   on("snow", [0, "Do you know how to drive in this?"], [1, "I'm from Florida."]),
 ];
 
+export const BROADWAY_EXCHANGES: readonly Exchange[] = [
+  on("any", [0, "Which bar was it?"], [1, "The one with live music."], [0, "That narrows it down to Broadway."]),
+  on("any", [0, "I lost my hat on the party bus."], [1, "Look up. The drummer's wearing it."]),
+  on("any", [0, "I love your boots."], [1, "Wanna buy them? Right now?"]),
+  on("any", [0, "Is that our pedal tavern?"], [1, "Ours had a guy with a tambourine."]),
+  on("any", [0, "You said one song."], [1, "It's still the fiddle solo."]),
+  on("any", [0, "Meet me by the tractor."], [1, "We're downtown."], [0, "Inside Aldean's!"]),
+  on("any", [0, "Did you tip the band?"], [1, "Twice. They learned my song."]),
+  on("any", [0, "Where's the bride?"], [1, "On the dance floor."], [2, "Which bride?"]),
+  on("any", [0, "How hot was the chicken?"], [1, "I can hear colors."]),
+  on("morning", [0, "Breakfast on Broadway?"], [1, "Biscuits and a sound check."]),
+  on("morning", [0, "Who's playing this early?"], [1, "Same guy from last night."]),
+  on("night", [0, "See that rooftop?"], [1, "The one with all the lights?"], [0, "Okay, fair."]),
+  on("night", [0, "My ears are ringing."], [1, "What?"], [0, "Exactly."]),
+  on("weekend", [0, "How long's the line at Tootsie's?"], [1, "We're in it."]),
+  on("weekend", [0, "Another bachelorette party?"], [1, "That's us in the window."]),
+  on("rain", [0, "My boots are soaked."], [1, "Indoor line dancing it is."]),
+  on("snow", [0, "Snow on Broadway!"], [1, "How's the traction on those boots?"]),
+];
+
 /** The exchanges a group of n could have now. */
-export const fitting = (n: number, moods: readonly Mood[]): readonly Exchange[] =>
-  EXCHANGES.filter((e) => (e.mood === "any" || moods.includes(e.mood)) && e.lines.every(([who]) => who < n));
+export const fitting = (n: number, moods: readonly Mood[], exchanges = EXCHANGES): readonly Exchange[] =>
+  exchanges.filter((e) => (e.mood === "any" || moods.includes(e.mood)) && e.lines.every(([who]) => who < n));
 
 /** The next exchange: one that suits the moment half the time when there is one, never a recent one again while another is left. */
-export function pickExchange(n: number, moods: readonly Mood[], rnd: () => number, recent: readonly Exchange[] = []): Exchange | null {
-  const all = fitting(n, moods), fresh = all.filter((e) => !recent.includes(e)), pool = fresh.length ? fresh : all;
+export function pickExchange(n: number, moods: readonly Mood[], rnd: () => number, recent: readonly Exchange[] = [], exchanges = EXCHANGES): Exchange | null {
+  const all = fitting(n, moods, exchanges), fresh = all.filter((e) => !recent.includes(e)), pool = fresh.length ? fresh : all;
   const special = pool.filter((e) => e.mood !== "any"), from = special.length && rnd() < 0.5 ? special : pool;
   return from[Math.floor(rnd() * from.length)] ?? null;
 }

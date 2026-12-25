@@ -55,13 +55,13 @@ export interface MenuHost {
   hyper: boolean; // the page is running the Hyper style, which only a reload turns on or off
   progress(): { found: number; total: number }; // places discovered, out of the named buildings
   syncState(): SyncState; // whether progress is reaching the account
-  map(): { data: MapData; available: ReadonlySet<string> } | null; // null until the world has loaded
+  map(): { data: MapData; available: ReadonlySet<string>; hasShuttle?: boolean } | null; // null until the world has loaded
   admin?: boolean;
   /** Admins only: spawn a vehicle in front of you. */
   spawn?: (id: SpawnId) => void;
   pose(): MapPose;
   teleport?: (x: number, z: number) => void;
-  /** PLAY in What's New: go on foot to a game. Unset while tag, a speed run or the helicopter has hold of the player. */
+  /** Map shuttle and PLAY in What's New: go on foot to a game. Unset while tag, a speed run or the helicopter has hold of the player. */
   travel?: (to: { x: number; z: number; yaw: number }) => void;
   /** Admins only: the hour and held weather (null: the schedule), for the whole room when online. */
   sky?: { hour(): number; weather(): WeatherKind | null; setHour(h: number): void; setWeather(k: WeatherKind | null): void };
@@ -81,9 +81,9 @@ export interface MenuHost {
 
 // Fixed bindings shown on the Controls tab. The web swing keys above them can be rebound.
 const KEYS: readonly (readonly [string, readonly (readonly [string, string])[]])[] = [
-  ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Run", "L Shift"], ["Click (same as left click)", "R Shift"], ["Jump", "Space"], ...(CONFIG.features.flight ? [["Fly (C goes down)", "Backspace or Space twice"] as const] : []), ["Slide", "X"], ["Zoom (hold, wheel adjusts)", "C"], ["Punch (near someone)", "Left click"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
-  ["Bike and scooter", [["Slap toward the camera side", "Left click"], ["Kick toward the camera side", "Right click"]]],
-  ["Social", [["Sit or stand near a seat", "E"], ["Emote wheel", `Hold ${keyLabel(CONFIG.emotes.key)}`], ["Look down to pick up snow, then aim and throw", keyLabel(CONFIG.snow.throwKey)]]],
+  ["Move", [["Forward", "W"], ["Back", "S"], ["Left", "A"], ["Right", "D"], ["Run", "L Shift"], ["Click (same as left click)", "J or R Shift"], ["Jump", "Space"], ...(CONFIG.features.flight ? [["Fly (C goes down)", "Backspace or Space twice"] as const] : []), ["Slide", "X"], ["Zoom (hold, wheel adjusts)", "C"], ["Punch (near someone)", "Left click or J"], ["Drift (in a car)", "Space"], ["Reset if stuck", "K"]]],
+  ["Bike and scooter", [["Slap toward the camera side", "Left click or J"], ["Kick toward the camera side", "Right click"]]],
+  ["Social", [["Invite someone near to tag", keyLabel(CONFIG.tag.inviteKey)], ["Sit or stand near a seat", "E"], ["Emote wheel", `Hold ${keyLabel(CONFIG.emotes.key)}`], ["Look down to pick up snow, then aim and throw", keyLabel(CONFIG.snow.throwKey)]]],
   ["Get around", [["Switch mode: on foot, bike, squirrel, car (near a road), scooter, drone, web swing, meteor", "1 to 8"], ["Pick the type of bike or scooter", "Hold 2 or 5, scroll"], ["Restore buildings (in meteor mode)", "N"], ["Door, ride, car, or helicopter", "E"], ["Call your bike", "B"], ["Honk (in a car)", "N"], ["Drone", "P"], ["First person", "V"], ["Swap shoulder", keyLabel(CONFIG.camera.rig.shoulderKey)]]],
   ["World", [["Open map (Enter sets or removes a waypoint)", "M"], ["Zoom the minimap", "= and -"], ["Copy a screenshot (without the HUD)", keyLabel(CONFIG.screenshot.key)]]],
 ];
@@ -709,7 +709,10 @@ export class Menus implements System {
       this.btn(card, "CLOSE", () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)));
       return card;
     }
-    const view = buildWorldMap({ data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, race: this.host.race, quest: this.host.quest, kicks: this.host.kicks, discs: this.host.discs, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
+    const travel = info.hasShuttle && !this.inTitle ? this.host.travel : undefined;
+    const view = buildWorldMap({
+      rideShuttle: travel && ((to) => { travel(to); this.resume(); }),
+      data: info.data, available: info.available, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, race: this.host.race, quest: this.host.quest, kicks: this.host.kicks, discs: this.host.discs, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
     const you = this.host.me();
     if (you) { // who is online sits beside the map (below the legend on desktop, left of it on mobile), kept current while it is open
       const roster = buildRoster(you, this.host.others(), this.host.meId());

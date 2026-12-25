@@ -10,6 +10,7 @@ import { toLine, type Speaker } from "../../src/npc/dialogMath";
 import { Avatar } from "../../src/player/avatar";
 import { Talk, type TalkPeople, type TalkPlayer } from "../../src/systems/talk";
 import { PROFESSOR_FROM, talkPeople } from "../../src/systems/talkPeople";
+import { BROADWAY_SMALL, BROADWAY_TOPICS } from "../../src/npc/dialogue/broadway";
 import { EMPTY_DIGEST } from "../../src/net/news";
 
 const D = CONFIG.npc.dialog;
@@ -19,14 +20,14 @@ function setup(instant = false, speaker: Speaker = { label: "Student", persona: 
   const events = new EventBus(), shown: string[] = [], heard: string[] = [], prompts: string[] = [];
   const me: TalkPlayer = { x: 0, y: 0, z: 0, yaw: 0, dancing: true, flying: false, riding: false, swimming: false, disguised: false, squirrel: false, seated: false };
   const pictures: string[] = [], revealed: number[] = [], lines: GameEvents["speech"][] = [];
-  const replies: string[][] = [], names: string[] = [], credits: (string | undefined)[] = [], view = { other: -1 };
+  const replies: string[][] = [], names: string[] = [], credits: (string | undefined)[] = [], view = { other: -1, x: 0 };
   let pressed = "", open = false, taken = 0, taken2 = 0, facing = false;
   events.on("speech", line => { heard.push(line.text); lines.push(line); });
   events.on("talkPrompt", ({ text }) => prompts.push(text));
   const talk = new Talk({
     input: { pressed: (code) => { if (code !== pressed) return false; pressed = ""; taken++; return true; } },
     events, instant, player: () => me, weather: () => "clear", hour: () => 12, digest: async () => EMPTY_DIGEST, rng: () => 0, now: () => 0,
-    people: { talkTarget: (_x, _y, _z, _r, cone, skip) => (cone && skip !== undefined ? view.other : 0), headAt: (_i, out) => { Object.assign(out, { x: 0, y: 1.6, z: 1 }); return true; }, faceTo: () => {}, actor: () => ({ avatar: () => body }), who: () => speaker, ...scripted },
+    people: { talkTarget: (_x, _y, _z, _r, cone, skip) => (cone && skip !== undefined ? view.other : 0), headAt: (_i, out) => { Object.assign(out, { x: view.x, y: 1.6, z: 1 }); return true; }, faceTo: () => {}, actor: () => ({ avatar: () => body }), who: () => speaker, ...scripted },
     caption: { show: (t, name, credit) => { shown.push(t); names.push(name); credits.push(credit); open = true; }, choices: (options) => replies.push(options.map(({ text }) => text)), portrait: (u) => pictures.push(u), reveal: count => revealed.push(count), hide: () => { open = false; } },
     face: (at) => { facing = at !== null; }, portrait: async () => { taken2++; return "data:face"; },
   });
@@ -35,6 +36,24 @@ function setup(instant = false, speaker: Speaker = { label: "Student", persona: 
 }
 
 describe("talking", () => {
+  it("uses Broadway topics, choices and exits, even when a crowd slot is reused after travel", () => {
+    const t = setup();
+    t.step(true);
+    t.me.x = t.view.x = 2300;
+    t.step();
+    expect(t.open()).toBe(false);
+    t.step(true);
+    expect(t.names.at(-1)).toBe("Broadway local");
+    expect(t.shown.at(-1)).toBe(BROADWAY_TOPICS[0]![0]);
+    t.step("Digit1");
+    expect(t.replies.at(-1)).toEqual([BROADWAY_SMALL.moveOn[0], BROADWAY_SMALL.bye[0]]);
+    t.step("Digit1");
+    expect(t.shown.at(-1)).toBe(BROADWAY_TOPICS[1]![0]);
+    t.step("Digit2");
+    t.step("Digit2");
+    expect(t.shown.at(-1)).toBe(BROADWAY_SMALL.farewell[0]);
+  });
+
   it("offers a talk on E and follows either numbered branch to its own outcome", () => {
     const first = ACTIVITY_LINES.dancing[0]!;
     const t = setup();

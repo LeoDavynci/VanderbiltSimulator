@@ -1,5 +1,7 @@
 // Talking to someone: E starts it, they turn, peep and are captioned, 1 or 2 says one of your two replies (E is the first), walking
 // away ends it. Looking at someone else nearby offers them instead.
+import { downtown } from "../../shared/broadway/frame";
+import { BROADWAY_SMALL, BROADWAY_TOPICS } from "../npc/dialogue/broadway";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
@@ -8,7 +10,7 @@ import type { Digest } from "../net/news";
 import { EMPTY_DIGEST } from "../net/news";
 import { PROFESSOR_SMALL, STUDENT_SMALL } from "../npc/dialogue/small";
 import type { Activity } from "../npc/dialogue/types";
-import { lineFor, pick, toLine, type Line, type Speaker } from "../npc/dialogMath";
+import { freshTurn, lineFor, pick, toLine, type Line, type Speaker } from "../npc/dialogMath";
 import { play, type ActorCue, type ActorRef, type ScenePlay } from "../player/actorCue";
 import { revealedLetters, speechBeats, type DialogueSpeech } from "./voiceMath";
 import type { Avatar } from "../player/avatar";
@@ -57,7 +59,7 @@ export interface TalkDeps {
 }
 
 export class Talk implements System {
-  private current: { who: number; play: ScenePlay; speech: DialogueSpeech; line: Line; choices: readonly Choice[]; other: number; yaw: number } | null = null;
+  private current: { who: number; broadway: boolean; play: ScenePlay; speech: DialogueSpeech; line: Line; choices: readonly Choice[]; other: number; yaw: number } | null = null;
   private said = new Map<number, Set<string>>();
   private prompted = "";
   private turn = 0;
@@ -83,7 +85,7 @@ export class Talk implements System {
     const me = this.deps.player(), c = this.current;
     if (me?.riding) this.rodeAt = this.time;
     if (me?.flying) this.flewAt = this.time;
-    if (c && (!me || !this.deps.people.headAt(c.who, this.head) || Math.hypot(this.head.x - me.x, this.head.z - me.z) > D.breakM
+    if (c && (!me || !this.deps.people.headAt(c.who, this.head) || c.broadway !== downtown(this.head.x) || Math.hypot(this.head.x - me.x, this.head.z - me.z) > D.breakM
       || Math.abs(this.head.y - me.y - D.eyeY) >= CONFIG.colliders.personH)) this.close();
     const now = this.current;
     if (now && !this.deps.instant && now.speech.words.length) this.deps.caption.reveal(revealedLetters(now.speech, now.speech.elapsed()));
@@ -113,11 +115,14 @@ export class Talk implements System {
     const reply = line.replies[i];
     if (reply) this.say(who, me, toLine(reply[1]));
     else if (i === 0) this.say(who, me);
-    else this.say(who, me, toLine(pick(this.small(who).farewell, this.rng)), true);
+    else this.say(who, me, toLine(pick(this.small(this.deps.people.who(who)).farewell, this.rng)), true);
   }
 
   private rng = (): number => (this.deps.rng ?? Math.random)();
-  private small(who: number): typeof STUDENT_SMALL | typeof PROFESSOR_SMALL { return "department" in this.deps.people.who(who) ? PROFESSOR_SMALL : STUDENT_SMALL; }
+  private small(speaker: Speaker) {
+    if (downtown(this.head.x)) return BROADWAY_SMALL;
+    return "department" in speaker ? PROFESSOR_SMALL : STUDENT_SMALL;
+  }
 
   /** Whoever you are looking at in reach, else the nearest. */
   private pickTarget(me: TalkPlayer): number {
@@ -137,18 +142,19 @@ export class Talk implements System {
   private say(who: number, me: TalkPlayer, next?: Line, goodbye = false): void {
     const { people, events, caption } = this.deps, ref = people.actor(who);
     if (!ref || !people.headAt(who, this.head)) return;
-    if (!this.asked) { this.asked = true; void this.deps.digest().then((d) => { this.digest = d; }); }
+    const broadway = downtown(this.head.x);
+    if (!broadway && !this.asked) { this.asked = true; void this.deps.digest().then((d) => { this.digest = d; }); }
     const before = this.current;
     this.current = null;
     before?.play.cancel();
-    const speaker = people.who(who), small = "department" in speaker ? PROFESSOR_SMALL : STUDENT_SMALL;
+    const speaker = people.who(who), small = this.small(speaker);
     let said = this.said.get(who);
     if (!said) this.said.set(who, said = new Set());
     const script = people.script?.(who) ?? null;
     if (script && next && !next.replies.length) goodbye = true; // a scripted talk ends with its last line, no small talk after
-    const line = next ?? script ?? lineFor(speaker, { hour: this.deps.hour(), weather: this.deps.weather(), activity: this.activity(me), now: (this.deps.now ?? Date.now)(), turn: this.turn, digest: this.digest },
-      D.newsEvery, this.rng, said);
-    if (!next && !("department" in speaker)) this.turn++;
+    const line = next ?? script ?? (broadway ? freshTurn(BROADWAY_TOPICS, this.rng, said) : lineFor(speaker, { hour: this.deps.hour(), weather: this.deps.weather(), activity: this.activity(me), now: (this.deps.now ?? Date.now)(), turn: this.turn, digest: this.digest },
+      D.newsEvery, this.rng, said));
+    if (!broadway && !next && !("department" in speaker)) this.turn++;
     const seed = who + 100, start = this.time, audio = new AbortController();
     const speech = { ...speechBeats(line.text, seed), elapsed: () => this.time - start, signal: audio.signal };
     const duration = speech.sec + (goodbye ? D.goodbyeSec : D.lingerSec);
@@ -169,9 +175,9 @@ export class Talk implements System {
     if (!started) { caption.hide(); return; } // already in a scene, or gone
     const answers = goodbye ? [] : line.replies.length ? line.replies.map(([you]) => you) : [pick(small.moveOn, this.rng), pick(small.bye, this.rng)];
     const choices = answers.map((text, i) => ({ key: KEYS[i]!, text }));
-    this.current = { who, play: started, speech, line, choices, other: -1, yaw: me.yaw };
+    this.current = { who, broadway, play: started, speech, line, choices, other: -1, yaw: me.yaw };
     people.faceTo(who, me.x, me.z, duration);
-    caption.show(line.text, speaker.label, "department" in speaker ? "Fictional dialogue" : line.credit);
+    caption.show(line.text, broadway && !script ? "Broadway local" : speaker.label, "department" in speaker ? "Fictional dialogue" : line.credit);
     caption.choices(choices);
     if (this.deps.instant || !speech.words.length) caption.reveal(line.text.length);
     this.picture(ref.avatar()!);

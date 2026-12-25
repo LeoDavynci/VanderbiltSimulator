@@ -13,10 +13,20 @@ import { debrisHeight, approachShake, scatter } from "./meteorEffects";
 import type { Walker } from "../player/walker";
 import type { DestructibleBuildings, RisingBuildings } from "../world/buildings";
 
+/** A place where the fireball is a small one, thrown straight, and only breaks what it hits (src/systems/testLot.ts). */
+export interface LocalBlast {
+  /** Meters along the ray to what the lot has standing there, or Infinity. */ aim(o: Vector3, d: Vector3, range: number): number;
+  inside(x: number, z: number): boolean;
+  hit(at: Vector3, dir: Vector3): void;
+  restore(): void;
+  readonly broken: boolean;
+}
+
 export class MeteorSandbox implements System {
   readonly runWhenPaused = true;
   readonly active = true;
   selected = false;
+  local: LocalBlast | null = null;
   private notice = el("div", "u-meteor-notice u-hud", "", uiRoot());
   private noticeText = el("span", "u-meteor-msg", "", this.notice);
   private restoreBtn = el("button", "u-meteor-restore", "RESTORE", this.notice);
@@ -30,7 +40,7 @@ export class MeteorSandbox implements System {
   private strength = 0;
   private wizard: MeteorWizard;
   private rock: StandardMaterial;
-  private meteor: { mesh: Mesh; target: Vector3; start: Vector3; flames: Mesh[]; age: number } | null = null;
+  private meteor: { mesh: Mesh; target: Vector3; start: Vector3; flames: Mesh[]; age: number; sec: number; scale: number; local: LocalBlast | null } | null = null;
   private material: StandardMaterial;
   private debrisMaterial: StandardMaterial;
   private fragments: { mesh: Mesh; origin: Vector3; velocity: Vector3; spin: Vector3; age: number; landing: { y: number; depth: number; age: number } | null }[] = [];
@@ -90,6 +100,8 @@ export class MeteorSandbox implements System {
     const camera = this.walker.camera;
     const ray = new Ray(camera.globalPosition, camera.getDirection(Vector3.Forward()), CONFIG.meteor.range);
     const hit = this.scene.pickWithRay(ray, (m) => m.checkCollisions && (m.name.endsWith("_pick_terrain") || (m.name.startsWith("buildings_") && m.name.endsWith("pick"))));
+    const local = this.throwLocal(ray, hit?.pickedPoint ?? null);
+    if (local) return;
     if (!hit?.pickedPoint) { this.missUntil = performance.now() + 1500; return; }
     const c = CONFIG.meteor;
     const mesh = MeshBuilder.CreateIcoSphere("meteor", { radius: c.size / 2, subdivisions: 2 }, this.scene);
@@ -109,7 +121,26 @@ export class MeteorSandbox implements System {
       return flame;
     });
     this.readyAt = performance.now() + c.cooldownSec * 1000;
-    this.meteor = { mesh, target, start, flames, age: 0 };
+    this.meteor = { mesh, target, start, flames, age: 0, sec: c.descentSec, scale: 1, local: null };
+  }
+
+  /** At the demolition lot: a small fireball from the hand, straight at what is under the crosshair. */
+  private throwLocal(ray: Ray, ground: Vector3 | null): boolean {
+    const L = CONFIG.testLot, local = this.local; if (!local) return false;
+    const far = local.aim(ray.origin, ray.direction, L.range), near = ground ? Vector3.Distance(ray.origin, ground) : Infinity;
+    if (far > near ? !ground || !local.inside(ground.x, ground.z) || near > L.range : far === Infinity) return false;
+    const target = far <= near ? ray.origin.add(ray.direction.scale(far)) : ground!.clone(), c = CONFIG.meteor, ahead = ray.direction, p = this.walker.pose;
+    const start = new Vector3(p.x + ahead.x * L.throwFrom[0], p.y + L.throwFrom[1], p.z + ahead.z * L.throwFrom[0]);
+    const mesh = MeshBuilder.CreateIcoSphere("meteor", { radius: (c.size / 2) * L.ball, subdivisions: 2 }, this.scene);
+    mesh.material = this.rock; mesh.isPickable = false; mesh.position.copyFrom(start);
+    const flames = Array.from({ length: c.flameCount }, (_, i) => {
+      const flame = MeshBuilder.CreateIcoSphere("meteorFlame", { radius: c.size * L.ball * (0.6 - i * 0.06) }, this.scene);
+      flame.material = this.material; flame.isPickable = false; flame.position.copyFrom(start);
+      return flame;
+    });
+    this.readyAt = performance.now() + L.cooldownSec * 1000;
+    this.meteor = { mesh, target, start, flames, age: 0, sec: Math.max(L.minSec, Vector3.Distance(start, target) / L.throwSpeed), scale: L.ball, local };
+    return true;
   }
 
   private clearMeteor(): void {
@@ -120,7 +151,7 @@ export class MeteorSandbox implements System {
   }
 
   private restore(cancelCast = true, animate = true): void {
-    if (cancelCast) this.clearMeteor();
+    if (cancelCast) { this.clearMeteor(); this.local?.restore(); }
     this.rebuildAt = 0;
     for (const effect of [...this.fragments, ...this.puffs]) effect.mesh.dispose();
     this.fragments = []; this.puffs = [];
@@ -169,13 +200,14 @@ export class MeteorSandbox implements System {
     this.wizard.update(this.aiming);
     if (this.aiming && this.input?.pressed("Mouse0")) this.drop();
     this.notice.hidden = !this.aiming;
-    this.restoreBtn.hidden = !this.touch || (!this.scars.length && !this.rebuildAt);
+    this.restoreBtn.hidden = !this.touch || (!this.scars.length && !this.rebuildAt && !this.local?.broken);
     const cooldown = Math.ceil((this.readyAt - now) / 1000);
     const ready = cooldown > 0 ? `Meteor ready in ${cooldown}s` : "Meteor ready";
-    let message = `${ready} · ${this.touch ? "Aim and tap ACT" : "Aim and click"}`;
+    let message = `${ready} · ${this.touch ? "Aim and tap ACT" : "Aim and click or press J"}`;
     if (this.meteor) message = "Meteor incoming";
     else if (cooldown > 0) message = ready;
     else if (now < this.missUntil) message = "Aim at the ground or a building to cast";
+    else if (this.local?.broken && !this.touch && cooldown <= 0) message += " · N rebuilds";
     if (this.noticeText.textContent !== message) this.noticeText.textContent = message;
     if (this.paused()) { this.walker.meteorRumble = 0; return; }
     this.rumble = Math.max(0, this.rumble - dt);
@@ -192,30 +224,37 @@ export class MeteorSandbox implements System {
     }
     this.animateEffects(dt);
     if (!this.meteor) return;
-    const { mesh, target, start, flames } = this.meteor;
+    const { mesh, target, start, flames, sec, scale, local } = this.meteor;
     this.meteor.age += dt;
-    const t = Math.min(1, this.meteor.age / c.descentSec);
-    const travel = t * (0.35 + 0.65 * t);
+    const t = Math.min(1, this.meteor.age / sec);
+    const travel = local ? t : t * (0.35 + 0.65 * t);
     const proximity = Math.max(0, 1 - Vector3.Distance(target, this.walker.camera.globalPosition) / c.shakeRange);
-    const approaching = approachShake(travel, proximity, c.approachShakeMin, c.approachShakeMax);
+    const approaching = local ? 0 : approachShake(travel, proximity, c.approachShakeMin, c.approachShakeMax);
     this.events.emit("meteorApproach", { strength: approaching });
     this.walker.meteorRumble += c.shakeRad * approaching * Math.sin(this.meteor.age * c.shakeHz * 2 * Math.PI);
     Vector3.LerpToRef(start, target, travel, mesh.position);
     mesh.rotation.z += dt * c.fragmentSpin;
-    const trailStep = c.flameSpacing / Vector3.Distance(start, target);
+    const trailStep = (c.flameSpacing * scale) / Vector3.Distance(start, target);
     flames.forEach((flame, i) => {
       const trail = travel - i * trailStep;
       flame.setEnabled(trail >= 0);
       if (trail < 0) return;
       Vector3.LerpToRef(start, target, trail, flame.position);
-      flame.position.x += Math.sin(t * 37 + i) * c.size * 0.17;
-      flame.position.z += Math.cos(t * 29 + i) * c.size * 0.17;
+      flame.position.x += Math.sin(t * 37 + i) * c.size * scale * 0.17;
+      flame.position.z += Math.cos(t * 29 + i) * c.size * scale * 0.17;
       flame.scaling.setAll(0.85 + 0.22 * Math.sin(t * 51 + i * 3));
       flame.visibility = 0.56 - i * 0.052;
     });
     if (t < 1) return;
     const { x, y, z } = target;
     this.clearMeteor();
+    if (local) {
+      const L = CONFIG.testLot, dir = target.subtract(start).normalize();
+      this.rumble = c.shakeSec; this.strength = proximity * L.strength;
+      local.hit(target, dir);
+      this.events.emit("meteorImpact", { strength: proximity * L.strength, x, y, z, radius: L.scare });
+      return;
+    }
     this.rumble = c.shakeSec;
     this.strength = proximity;
 

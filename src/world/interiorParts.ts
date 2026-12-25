@@ -8,7 +8,7 @@ import type { LiveScreen } from "./liveScreen";
 
 const RAD = Math.PI / 180;
 
-export interface InteriorLight { x: number; y: number; z: number; range: number; intensity: number }
+export interface InteriorLight { x: number; y: number; z: number; range: number; intensity: number; /** Its own color, where a room is not lit in the building's one lamp color. */ color?: readonly [number, number, number] }
 
 /** One lighting group of an interior: its meshes are lit only by its own lights when there are several groups. */
 export interface InteriorLayer {
@@ -50,7 +50,7 @@ export interface InteriorBuild extends InteriorLayer {
   tintedWindows?: MeshData;
   clear?: MeshData; // see-through glass
   elevators?: InteriorElevator[];
-  decals?: { surfaceFinish?:boolean; mesh: MeshData; size: number; paint: (ctx: CanvasRenderingContext2D) => void };
+  decals?: { /** Light the walls and floors with the sheet too; "all" does the furniture as well. */ surfaceFinish?: boolean | "all"; mesh: MeshData; size: number; paint: (ctx: CanvasRenderingContext2D) => void };
   screens?: LiveScreen[]; // lit boards that move
   shutter?: { initiallyOpen?: boolean; target: BuildingEntrance; mesh: MeshData; lift: number; seconds: number };
 }

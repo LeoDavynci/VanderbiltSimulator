@@ -1,5 +1,6 @@
 // Games on the lawns in good weather: 3 on 3 grass volleyball the player can join, and people with a football beside it.
-// J starts them on the closest lawn or clears them away, and E in the volleyball ring starts a match there. They also turn up by themselves, on another lawn each time. Local only: nothing here is networked.
+// The lawn shortcut starts them on the closest lawn or clears them away, and E in the volleyball ring starts a match there. They also turn up by themselves, on another lawn each time. Local only: nothing here is networked.
+import { downtown } from "../../shared/broadway/frame";
 import type { Scene, TransformNode } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
@@ -75,9 +76,11 @@ export class LawnGames implements System {
 
   /** Middle of the court while a match is on. */
   get position(): { x: number; z: number } | null { return this.now && !this.now.closing ? this.now.frame : null; }
+  private get onCampus(): boolean { return !downtown(this.walker.body.position.x); }
   /** For the key hints: could start, going on, or the player is in it. Nothing in bad weather or indoors. */
   get state(): "off" | "on" | "playing" | undefined {
     if (this.me >= 0) return "playing";
+    if (!this.onCampus) return undefined;
     if (this.position) return "on";
     return goodWeather(this.world.sky()) ? "off" : undefined;
   }
@@ -118,10 +121,10 @@ export class LawnGames implements System {
   update(dt: number): void {
     this.time += dt;
     const playing = this.world.playing();
-    if (playing && this.input.pressed(G.key)) this.toggle();
+    if (playing && this.onCampus && this.input.pressed(G.key)) this.toggle();
     if (playing) this.ring();
     if (!this.now) {
-      if (playing && (this.wait -= dt) <= 0) this.startByItself();
+      if (playing && this.onCampus && (this.wait -= dt) <= 0) this.startByItself();
       return;
     }
     const s = this.now;

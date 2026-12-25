@@ -1,3 +1,4 @@
+import { downtown } from "../../shared/broadway/frame";
 import type { Mesh, Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
@@ -43,6 +44,14 @@ export class Dogs implements System {
   get count(): number { return this.dogs.length; }
 
   update(dt: number): void {
+    if (downtown(this.player().x)) {
+      if (this.dogs.length) {
+        this.dogs.length = 0;
+        this.t = 0;
+        for (const [m] of this.owns) { m.thinInstanceCount = 0; m.isVisible = false; }
+      }
+      return;
+    }
     if ((this.t -= dt) <= 0) { this.t = CONFIG.crowd.social.tickSec; this.tick(); }
     if (!this.dogs.length) return;
     this.dogs.forEach((d, i) => {

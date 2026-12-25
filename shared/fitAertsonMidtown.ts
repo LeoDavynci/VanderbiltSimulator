@@ -47,8 +47,9 @@ const slabs: Slab[] = [
   { u: [-54.8, -5.8], w: [326.9, 327.7], y0: LOWER_EAVE - 0.4, h: 0.85, tone: "aertsonStone" },
   { u: [23.8, 45.2], w: [336.2, 337.0], y0: LOWER_EAVE - 0.4, h: 0.85, tone: "aertsonStone" },
   // Individual dark-metal retail awnings along the 21st Ave S storefront (sv-w.png).
-  ...[-46, -34, -22, -10, 4, 16, 30, 40].map((u): Slab => ({
-    u: [u - 3.6, u + 3.6], w: [324.9, 327.1], y0: 4.3, h: 0.32, tone: "aertsonDark",
+  // Each hangs 2.6 m over the sidewalk, which climbs 2 m toward Grand.
+  ...([[-46, 5.05], [-34, 4.85], [-22, 4.6], [-10, 4.4], [4, 4.3], [16, 4.3], [30, 4.3], [40, 4.3]] as const).map(([u, y0]): Slab => ({
+    u: [u - 3.6, u + 3.6], w: [324.9, 327.1], y0, h: 0.32, tone: "aertsonDark",
   })),
   // Subtle dark balcony strips along the west brick wing (sv-w.png).
   ...[-40, -28, -16].flatMap((u): Slab[] =>
@@ -75,10 +76,21 @@ const fences: Fence[] = [
 
 const pavements: Pavement[] = [
   // Flush wide concrete storefront plaza along 21st Ave S.
+  { points: [[44.1, 333], [44.1, 346], [60, 346], [60, 343]], tone: "paving" }, // court in front of Henley
   { points: [[-57.5, 321.5], [46.0, 321.5], [46.0, 327.2], [-57.5, 327.2]], tone: "paving" },
 ];
 
+// Street doors and tenants on 21st, where the Google Maps pins stand (December 2026, docs/twenty-grand.md).
+const TENANTS: readonly (readonly [string, string, number, number, number, string, string])[] = [
+  ["Milano Nails Spa", "MILANO NAILS SPA", -46, 2.52, 5.05, "#f4eee6", "#8a4b5f"], ["Cortland Aertson", "CORTLAND AERTSON", -22, 2.1, 4.6, "#23262b", "#e9dfc8"], ["Five Iron Golf", "FIVE IRON GOLF", -10, 1.88, 4.4, "#15171a", "#ffffff"],
+];
+const street = { axis: "w", flip: true } as const;
+
 export const AERTSON_MIDTOWN: Massing = {
+  // Henley, the hotel restaurant, opens on the court between the two buildings.
+  doors: [...TENANTS.map(([name, , u, y]) => ({ name, u, w: 326.98, y, width: 1.8, height: 2.4, ...street, glazed: true })), { name: "Henley", u: 50, w: 345.96, y: 0.72, width: 1.8, height: 2.5, ...street, glazed: true }],
+  patioTables: ([[46.3, 342.4, 0.68], [55.8, 343.8, 0.36]] as const).map(([u, w, y]) => ({ u, w, y, tone: "garlandOak" as const, square: true as const })),
+  signs: [...TENANTS.map(([, text, u, , awning, bg, fg]) => ({ u, w: 324.84, y0: awning - 0.12, width: 5.6, height: 0.62, ...street, text, bg, fg })), { u: 50, w: 345.9, y0: 3.55, width: 3.8, height: 0.9, ...street, text: "HENLEY", bg: "#1e2b33", fg: "#e7c98d" }],
   grid: 1.3,
   baseH: 0,
   bayWidth: 4.2,

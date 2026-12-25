@@ -23,4 +23,8 @@ Format: date | decision | reason
 2026-12-17 | Chat is recorded in Supabase under the sender's account and kept 30 days; the relay shows a line only once it is recorded | user decision, so a defamatory message can be traced
 2026-12-17 | The title screen plays a video of the campus rendered offline at full detail (tools/title-video) and the world is not drawn behind it; the menu appears at once and Play waits for loading | user decision, the live camera tour lagged
 2026-12-20 | Vercel Web Analytics (@vercel/analytics, page views only, no cookies) is loaded in production builds | user request; needs Analytics turned on for the project in the Vercel dashboard
+2026-12-25 | The lecture in Featheringill 134 is a file under public/lectures that is only downloaded when somebody sits down there; each player sees their own playback | user request, the video itself, syncing and captions are still to be decided
+2026-12-25 | A second kind of lecture is a live class with an invented professor in Featheringill 136, run from the wall clock | user request; no real professor teaches it
 2026-12-25 | Vercel Speed Insights (@vercel/speed-insights) is loaded in production builds, same gate as analytics | user request; real visitors' load and input timings, not game frame rate
+2026-12-24 | Lower Broadway is a second area at its true place, joined to campus by a shuttle, with its own map | user decision, the bar strip matters most and it may be disconnected
+2026-12-23 | Shops round 21st and Grand carry their real names in plain lettering, no logos; empty or closed ones say so | user asked for the restaurants and stores, up to date; replaces the plain sign bands of the midtown strip

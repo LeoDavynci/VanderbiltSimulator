@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-25",
+  "places": [
+    {
+      "name": "Campbell Sohl House",
+      "buildings": [
+        "way/837307986"
+      ],
+      "score": 93,
+      "pushes": [
+        "Dec 25: t3/overnight-building-fit-campus, fitted from measured references, re-scored"
+      ]
+    },
+    {
+      "name": "Second foursquare on 18th Avenue",
+      "buildings": [
+        "way/837307989"
+      ],
+      "score": 93,
+      "pushes": [
+        "Dec 25: t3/overnight-building-fit-campus, fitted from measured references, re-scored"
+      ]
+    },
+    {
+      "name": "Stone bungalow on 18th Avenue",
+      "buildings": [
+        "way/837307985"
+      ],
+      "score": 93,
+      "pushes": [
+        "Dec 25: t3/overnight-building-fit-campus, fitted from measured references, re-scored"
+      ]
+    },
+    {
+      "name": "Tan bungalow on 18th Avenue",
+      "buildings": [
+        "way/837307987"
+      ],
+      "score": 92,
+      "pushes": [
+        "Dec 25: t3/overnight-building-fit-campus, fitted from measured references, re-scored"
+      ]
+    },
+    {
+      "name": "1807 Grand Avenue",
+      "buildings": [
+        "way/837308943"
+      ],
+      "score": 94,
+      "pushes": [
+        "Dec 25: t3/overnight-building-fit-campus, fitted from measured references, re-scored"
+      ]
+    }
+  ]
+}

@@ -12,8 +12,11 @@ import { CAMPUS_FITS_SOUTH } from "../../shared/campusFitsSouth";
 import { CAMPUS_FITS_WEST } from "../../shared/campusFitsWest";
 import { WYATT_CENTER } from "../../shared/wyattCenterFit";
 import { COMMONS_CENTER } from "../../shared/commonsCenterFit";
-import { varietyFor } from "../../shared/facadeVariety";
-import { toLocal } from "../../shared/coords";
+import { roofFor, varietyFor } from "../../shared/facadeVariety";
+import { broadwayBuildings } from "./broadway";
+import type { BuildingOut } from "./buildings";
+import { stripBuildings, stripReplaced } from "./strips";
+import { toLatLon, toLocal } from "../../shared/coords";
 import { gameTerrain } from "../gameTerrain";
 import { buildingBase } from "../../src/world/buildingBase";
 import { withAdditions } from "./additions";
@@ -55,6 +58,15 @@ export function osmToInputs(els: OsmWay[]): BuildingInput[] {
   }
   return out;
 }
+
+/** Lower Broadway, which has its own map file: its outlines come from tools/build/broadway.ts. */
+export const broadwayInputs = (): BuildingInput[] => broadwayBuildings().map(inputOf);
+/** The storefront streets round campus (tools/build/strips.ts). */
+export const stripInputs = (): BuildingInput[] => stripBuildings().map(inputOf);
+const inputOf = (b: BuildingOut): BuildingInput => {
+  const middle = b.footprint.reduce((s, p) => [s[0]! + p[0] / b.footprint.length, s[1]! + p[1] / b.footprint.length], [0, 0]), at = toLatLon({ x: middle[0]!, z: middle[1]! });
+  return { id: b.id, ...(b.name ? { name: b.name } : {}), type: "commercial", area: polyArea(b.footprint.map(([x, z]) => ({ x, z }))), lat: at.lat, lon: at.lon };
+};
 
 interface FitCounts { existing: number; reviewed: number; automatic: number; fallback: number }
 
@@ -106,7 +118,7 @@ function report(specs: BuildingSpec[], cov: ReturnType<typeof coverage>, fits: F
 
 if (process.argv[1]?.endsWith("specs.ts")) {
   const els = withAdditions(JSON.parse(readFileSync("data/osm/campus.json", "utf8")).elements as OsmWay[]);
-  const inputs = osmToInputs(els);
+  const inputs = [...osmToInputs(els).filter((b) => !stripReplaced.has(b.id)), ...stripInputs(), ...broadwayInputs()];
   const specs = inputs.map(specFor);
   const fits: FitCounts = { existing: specs.filter((spec) => spec.massing).length, reviewed: 0, automatic: 0, fallback: 0 };
   const lidarFile = "public/world/lidar-massing.json";
@@ -142,9 +154,10 @@ if (process.argv[1]?.endsWith("specs.ts")) {
   specs.forEach((spec, i) => {
     const v = varietyFor(spec, inputs[i]!.area);
     if (!v || reviewed[spec.id]) return; // reviewed campus fits keep their look
-    Object.assign(spec, v);
+    const tone = roofFor(spec.id, spec.massing ? spec.massing.volumes.some((q) => q.roof !== "flat") : spec.roof !== "flat");
+    Object.assign(spec, v, tone && !spec.massing ? { roofTone: tone } : {});
     if (spec.massing) spec.massing = { ...spec.massing, bayWidth: v.bayWidth, baseH: 0, // no campus stone base, it hides the street storey
-      volumes: spec.massing.volumes.map((vol) => ({ ...vol,
+      volumes: spec.massing.volumes.map((vol) => ({ ...vol, ...(tone && !vol.roofColor ? { roofColor: tone } : {}),
         ...(v.groundWall && vol.y0 === undefined ? { groundFacade: v.groundWall } : {}),
         ...(v.wall !== "var_house_brick" && v.wall !== "var_mid_red" ? { gableTone: "white" as const } : {}) })) };
   });

@@ -32,6 +32,8 @@ const MODEL_ACTION = 240; // a bike other than the city bike, or a scooter other
 // At the top, so new emotes do not reach it for a long time
 // A car pose that is a go-kart: this plus its number, 1 to 12 (220 to 231). Far above the emotes counting up from FSAE_ACTION, and under the models.
 const KART_ACTION = 220, KART_CODES = 12;
+// The 4 passenger seats per Broadway vehicle use spare actions. Old clients still see seated players.
+const TOUR_ACTION = 200, TOUR_CODES = 12;
 const emoteAction = (i: number): number => (i < FIRST_EMOTES ? i : FSAE_ACTION + 1 + i - FIRST_EMOTES);
 const emoteOf = (action: number): Emote | undefined =>
   action < FIRST_EMOTES ? EMOTES[action] : action > FSAE_ACTION ? EMOTES[FIRST_EMOTES + action - FSAE_ACTION - 1] : undefined;
@@ -48,6 +50,7 @@ export interface NetPose {
   down: boolean; punch: boolean; // knocked down, mid-swing
   emote?: Emote;
   mountedStrike?: MountedStrike;
+  tourSeat?: number;
   seatHeight?: number; // sitting on furniture, measured from the floor
   web?: NetWeb | null; // webbing right now
   roll?: NetRoll; // flipping right now
@@ -98,6 +101,8 @@ export function encodePose(p: NetPose): ArrayBuffer {
   else if (fsae) b.setUint8(base + 1, FSAE_ACTION + 1);
   else if (p.mountedStrike) b.setUint8(base + 1, FIRST_EMOTES + MOUNTED_STRIKES.indexOf(p.mountedStrike) + 1);
   else if (model) b.setUint8(base + 1, MODEL_ACTION + model + 1); // a strike takes the byte for a moment: receivers keep the one they last saw
+  else if (p.seatHeight && !p.ride && p.tourSeat !== undefined && Number.isInteger(p.tourSeat) && p.tourSeat >= 0 && p.tourSeat < TOUR_CODES)
+    b.setUint8(base + 1, TOUR_ACTION + p.tourSeat + 1);
   else if (p.emote) b.setUint8(base + 1, emoteAction(EMOTES.indexOf(p.emote)) + 1);
   if (base === WEB_BYTES) {
     const w = p.web, extra = roll !== null ? roll | 4 : w?.zip ? ZIP_BITS[w.zip] : 0;
@@ -136,6 +141,7 @@ function readPose(b: DataView, at: number): NetPose | null {
     const height = b.getUint8(at + base);
     if (height) p.seatHeight = height / 100;
     const action = b.getUint8(at + base + 1) - 1;
+    if (height && !p.ride && action >= TOUR_ACTION && action < TOUR_ACTION + TOUR_CODES) p.tourSeat = action - TOUR_ACTION;
     const emote = emoteOf(action);
     if (emote) p.emote = emote;
     const mounted = MOUNTED_STRIKES[action - FIRST_EMOTES];

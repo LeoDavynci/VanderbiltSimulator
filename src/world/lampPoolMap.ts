@@ -15,11 +15,14 @@ export interface LampPoolMap {
 /** alpha is the ground pool opacity, light the strength of lamp light on walls, roofs and trees (0 by day), feet the player's x, y, z and shadow strength. */
 export interface LampPoolState { alpha: number; light: number; feet: [number, number, number, number] }
 
+/** One map per district the player can be in (campus, Lower Broadway), so neither loses detail to the empty miles between them. */
+export interface DistrictMap<M extends LampPoolMap> { map: M; tex: RawTexture }
+
 export interface LampLightMap extends LampPoolMap { minY: number; spanY: number }
 
 export const isLampPoolMaterial = (name: string): boolean => /^(terrainMat|paths\d*|promenadePaths|brickPaths)$/.test(name);
 export const isCharacterLampMaterial = (name: string): boolean => /^(avatar|crowd)$/.test(name);
-export const isLampSurfaceMaterial = (name: string): boolean => /^(roofs|roofDetail|siteDetail|westEndTowerStone|foliage|facadeMat_.+)$/.test(name);
+export const isLampSurfaceMaterial = (name: string): boolean => /^(roofs|roofDetail|siteDetail|westEndTowerStone|foliage|broadway(Street|Blades|Signs)\w*|facadeMat_.+)$/.test(name);
 
 /** Linear interpolation across normalized [distance, strength] falloff stops. */
 export function poolFalloffAt(t: number, stops: readonly (readonly [number, number])[]): number {
@@ -93,8 +96,8 @@ export function createLampPoolTexture(scene: Scene, map: LampPoolMap): RawTextur
 export class LampPoolPlugin extends LatePlugin {
   constructor(
     mat: StandardMaterial,
-    private tex: RawTexture,
-    private map: LampPoolMap,
+    private maps: readonly DistrictMap<LampPoolMap>[],
+    private here: () => number,
     private color: readonly [number, number, number],
     private state: LampPoolState,
     private mode: "ground" | "character" = "ground",
@@ -114,13 +117,14 @@ export class LampPoolPlugin extends LatePlugin {
     };
   }
   getSamplers(samplers: string[]): void { samplers.push("lampPoolTex"); }
-  getActiveTextures(textures: BaseTexture[]): void { textures.push(this.tex); }
-  hasTexture(texture: BaseTexture): boolean { return texture === this.tex; }
+  getActiveTextures(textures: BaseTexture[]): void { textures.push(...this.maps.map((m) => m.tex)); }
+  hasTexture(texture: BaseTexture): boolean { return this.maps.some((m) => m.tex === texture); }
   bindForSubMesh(ub: UniformBuffer): void {
-    ub.updateFloat4("lampPoolBounds", this.map.minX, this.map.minZ, this.map.invSpanX, this.map.invSpanZ);
+    const { map, tex } = this.maps[this.here()] ?? this.maps[0]!;
+    ub.updateFloat4("lampPoolBounds", map.minX, map.minZ, map.invSpanX, map.invSpanZ);
     ub.updateFloat4("lampPoolColor", this.color[0], this.color[1], this.color[2], this.state.alpha);
     ub.updateFloat4("lampPoolFeet", ...this.state.feet);
-    ub.setTexture("lampPoolTex", this.tex);
+    ub.setTexture("lampPoolTex", tex);
   }
   protected code(shaderType: string): PluginCode {
     if (shaderType !== "fragment") return null;
@@ -209,7 +213,7 @@ export const AFTER_LIGHTS = "aggShadow=aggShadow/numLights;";
 
 /** Lights walls, roofs and trees from the baked map of all streetlights. */
 export class LampLightPlugin extends LatePlugin {
-  constructor(mat: StandardMaterial, private tex: RawTexture, private map: LampLightMap, private state: LampPoolState) {
+  constructor(mat: StandardMaterial, private maps: readonly DistrictMap<LampLightMap>[], private here: () => number, private state: LampPoolState) {
     super(mat, "LampLight", 215, {});
     this._enable(true);
   }
@@ -221,12 +225,13 @@ export class LampLightPlugin extends LatePlugin {
     };
   }
   getSamplers(samplers: string[]): void { samplers.push("lampLightTex"); }
-  getActiveTextures(textures: BaseTexture[]): void { textures.push(this.tex); }
-  hasTexture(texture: BaseTexture): boolean { return texture === this.tex; }
+  getActiveTextures(textures: BaseTexture[]): void { textures.push(...this.maps.map((m) => m.tex)); }
+  hasTexture(texture: BaseTexture): boolean { return this.maps.some((m) => m.tex === texture); }
   bindForSubMesh(ub: UniformBuffer): void {
-    ub.updateFloat4("lampLightBounds", this.map.minX, this.map.minZ, this.map.invSpanX, this.map.invSpanZ);
-    ub.updateFloat4("lampLightLevel", this.map.minY, this.map.spanY, this.state.light, 0);
-    ub.setTexture("lampLightTex", this.tex);
+    const { map, tex } = this.maps[this.here()] ?? this.maps[0]!;
+    ub.updateFloat4("lampLightBounds", map.minX, map.minZ, map.invSpanX, map.invSpanZ);
+    ub.updateFloat4("lampLightLevel", map.minY, map.spanY, this.state.light, 0);
+    ub.setTexture("lampLightTex", tex);
   }
   protected code(shaderType: string): PluginCode {
     if (shaderType !== "fragment") return null;

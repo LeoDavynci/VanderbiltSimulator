@@ -18,12 +18,17 @@ describe("room people", () => {
     expect(hash01("a")).toBe(hash01("a"));
   });
   it("never takes a toilet", () => expect(taken(seat(3, "toilet"))).toBe(false));
-  it("shows only taken seats in range, on this floor, not on top of the player, nearest first, within the cap", () => {
+  it("shows only taken seats in range, on this floor, nearest first, within the cap", () => {
     const close = Array.from({ length: 200 }, (_, i) => seat(2 + i * 0.12)), got = seatsToShow([...close, seat(500), ...close.map((s) => ({ ...s, y: 10 }))], me);
     expect(got.length).toBe(CONFIG.roomPeople.max);
-    expect(got.every((s) => s.y === 0 && Math.hypot(s.x, s.z) >= CONFIG.roomPeople.clearM && Math.hypot(s.x, s.z) <= CONFIG.roomPeople.rangeM && taken(s))).toBe(true);
+    expect(got.every((s) => s.y === 0 && Math.hypot(s.x, s.z) <= CONFIG.roomPeople.rangeM && taken(s))).toBe(true);
     expect(got.map((s) => s.x)).toEqual([...got.map((s) => s.x)].sort((a, b) => a - b));
-    expect(seatsToShow([seat(0.5)], me)).toEqual([]);
+  });
+  it("keeps an occupied chair occupied as you approach", () => {
+    const chair = many.find(taken)!;
+    for (const offset of [3, 1.8, 1, 0.5, 0]) {
+      expect(seatsToShow([chair], { ...me, x: chair.x + offset })).toEqual([chair]);
+    }
   });
 });
 

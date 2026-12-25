@@ -1,6 +1,9 @@
+import { broadwayLook } from "../player/broadwayLook";
+import { downtown } from "../../shared/broadway/frame";
 import { inWarrenCourt } from "../../shared/warrenCourtFit";
 import { toGrid } from "../../shared/grid";
 import { onKsigSteps } from "../../shared/offcampus/kappa-sigma";
+import { onPhotoLawn } from "../../shared/offcampus/photoLawns";
 import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
 import type { Circle, Colliders } from "../props/colliders";
 import type { Scene, TransformNode } from "@babylonjs/core";
@@ -30,10 +33,11 @@ import type { Role, StageSpot } from "../props/campusEvents";
 import { findChatPairsGrid, keepRightPush, separationPushGrid } from "../npc/flowMath";
 import { advance, lanePose, type RoadNet, type Spot } from "../props/roadMath";
 import { mulberry32 } from "../props/ambientMath";
-import { dayPhase, goalWeights, pickWeighted, type Phase } from "../props/campusSchedule";
+import { barPhase, dayPhase, goalWeights, pickWeighted, type Phase } from "../props/campusSchedule";
 import { houseWomen, placeKinds, placeWeight, type PlaceKind } from "../props/campusPlaces";
 import { onGameLawn } from "../props/lawnVenues";
 import { onCommonsPaving } from "../props/commonsClear";
+import { onShopLot } from "../props/shopLot";
 import { distToLine, flight, huddleSlots, inPoly, lawnScene, polyArea, polyCenter, seatsAlong, type LawnScene, type Pt as Pt2, type Seat, type SpotKind } from "../props/crowdScenes";
 import { buildCrowdProps, RidePool, type Prop } from "./crowdProps";
 import { rand01 } from "../props/streetProps";
@@ -140,6 +144,7 @@ export class Crowd implements System {
   private wary = { x: 0, z: 0 };
   private liveFlags: boolean[];
   private freeFlags: boolean[];
+  private readonly campusLooks: Look[];
   private looks: Look[];
   private rig: Avatar;
   private rigNodes: TransformNode[];
@@ -150,6 +155,7 @@ export class Crowd implements System {
   private scene: Scene;
   private time = 0;
   private starts: Spot[] = [];
+  private nearStarts: Spot[] = []; // downtown only: its few sidewalks are a needle in the campus haystack
   private prev: { x: number; z: number } | null = null;
   private vel = { x: 0, z: 0 };
   private graph: Graph | null = null;
@@ -231,7 +237,7 @@ export class Crowd implements System {
           .filter(({ x, z }) => {
             // Keep generated benches clear of the ZTA stair rails and front walk.
             const [u, w] = toGrid(59.5, x, z);
-            return !inWarrenCourt(x, z) && !blocksBench(x, z) && !onCommonsPaving(x, z) && !onKsigSteps(x, z) && !(Math.abs(u + 389.2) < 2.2 && w > 10 && w < 21);
+            return !inWarrenCourt(x, z) && !blocksBench(x, z) && !onCommonsPaving(x, z) && !onShopLot(x, z) && !onKsigSteps(x, z) && !onPhotoLawn(x, z) && !(Math.abs(u + 389.2) < 2.2 && w > 10 && w < 21);
           })
       : [];
     this.seatOk = new Array<boolean | undefined>(this.seats.length).fill(undefined);
@@ -248,7 +254,7 @@ export class Crowd implements System {
     }));
     this.st.forEach((s, i) => { s.style = gaitStyle(i + 1); });
     const deck = new Map<string, number[]>();
-    this.looks = Array.from({ length: cap }, () => randomLook(this.rng, deck));
+    this.campusLooks = this.looks = Array.from({ length: cap }, () => randomLook(this.rng, deck));
     this.rig = new Avatar(scene, undefined, "crowd"); // one bare rig, posed for each student in turn
     this.rigNodes = this.rig.root.getDescendants(false) as TransformNode[]; // parents come first
     this.scene = scene;
@@ -895,7 +901,7 @@ export class Crowd implements System {
       const radius = K.spawnMin + this.rng() * (K.range - K.spawnMin);
       let x = p.x + Math.sin(angle) * radius, z = p.z + Math.cos(angle) * radius, spot: Spot | null = null;
       if (this.walks) {
-        const start = this.starts[Math.floor(this.rng() * this.starts.length)];
+        const pool = this.nearStarts.length ? this.nearStarts : this.starts, start = pool[Math.floor(this.rng() * pool.length)];
         if (!start) return null;
         spot = { ...start, dir: this.rng() < 0.5 ? 1 : -1 };
         const q = lanePose(this.walks, spot), d = Math.hypot(q.x - p.x, q.z - p.z);
@@ -906,6 +912,11 @@ export class Crowd implements System {
       return { x, z, spot };
     }
     return null;
+  }
+
+  private refreshStarts(p: { x: number; z: number }): void {
+    const walks = this.walks;
+    this.nearStarts = walks && downtown(p.x) ? this.starts.filter((s) => { const q = lanePose(walks, s); return Math.hypot(q.x - p.x, q.z - p.z) < K.range; }) : [];
   }
 
   private turn(s: Student): void {
@@ -1178,10 +1189,21 @@ export class Crowd implements System {
     }
     this.prev = { x: p.x, z: p.z };
 
-    const SC = CONFIG.schedule, wet = Math.min(1, this.rain()), base = dayPhase(this.hour(), this.weekday());
+    // Clothing is baked into the thin instance batches. Refit only on the trip between islands.
+    const onBroadway = downtown(p.x), wearingCampus = this.looks === this.campusLooks;
+    if (onBroadway === wearingCampus) {
+      for (const { body } of this.promoted.values()) body.dispose();
+      this.promoted.clear();
+      this.people.dispose();
+      this.looks = onBroadway ? this.campusLooks.map((l, i) => broadwayLook(l, K.seed + i)) : this.campusLooks;
+      this.people = new PeopleRenderer(this.scene, this.looks, hasUmbrella);
+      this.cleared.fill(0);
+      this.doorTimer = 0;
+    }
+    const SC = CONFIG.schedule, wet = Math.min(1, this.rain()), base = onBroadway ? barPhase(this.hour()) : dayPhase(this.hour(), this.weekday());
     const ph = (this.phase = { ...base, lawn: base.lawn * (1 - wet), target: base.target * (1 - K.rain.quiet * wet) });
     this.doorTimer -= dt; this.spawnCool -= dt;
-    if (this.doorTimer <= 0) { this.doorTimer = 1; this.refreshDoors(p); }
+    if (this.doorTimer <= 0) { this.doorTimer = 1; this.refreshDoors(p); this.refreshStarts(p); }
     this.propTimer -= dt;
     if (this.propTimer <= 0) { this.propTimer = 0.5; this.refreshScenes(p); }
     const nearDining = this.doorList.some((d) => d.kinds.some((k) => k.kind === "dine") && Math.hypot(d.x - p.x, d.z - p.z) < SC.mealBoostRange);
@@ -1192,7 +1214,7 @@ export class Crowd implements System {
       if (s.live && Math.hypot(s.x - p.x, s.z - p.z) > K.recycleRange) { if (s.partner >= 0) this.endChat(i); if (walking(s)) alive--; s.live = false; }
       if (!s.live && (!this.graph || (alive < target && this.spawnCool <= 0))) {
         this.spawn(i, p, this.graph ? ph : null);
-        if (s.live && this.graph) { alive = this.st.reduce((n, q) => n + (walking(q) ? 1 : 0), 0); this.spawnCool = SC.spawnEvery + (SC.rushEvery - SC.spawnEvery) * ph.rush; }
+        if (s.live && this.graph) { alive = this.st.reduce((n, q) => n + (walking(q) ? 1 : 0), 0); this.spawnCool = this.nearStarts.length && alive < target * 0.7 ? SC.rushEvery : SC.spawnEvery + (SC.rushEvery - SC.spawnEvery) * ph.rush; }
       } else if (this.graph && walking(s) && alive > target + 2 && s.fadeDir === 0 && s.ko < 0 && s.chase <= 0 && Math.hypot(s.x - p.x, s.z - p.z) > K.spawnMin) { s.fadeDir = -1; alive--; } // too many: the farthest strollers drift off
       this.xs[i] = s.x + s.offX; this.zs[i] = s.z + s.offZ; this.liveFlags[i] = s.live; this.yaws[i] = s.yaw; this.speeds[i] = s.moving;
       this.company[i] = s.crew ? s.crew.id : s.partner >= 0 ? -1 - Math.min(i, s.partner) : 0;

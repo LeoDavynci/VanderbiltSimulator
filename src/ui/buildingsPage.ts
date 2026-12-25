@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 // The /buildings page: a map and lists of which buildings have been worked on.
 // It is its own Vite entry (buildings/index.html) and does not load the game.
+import { downtown } from "../../shared/broadway/frame";
 import { mergeStatus, parseStatusFile, scoreText, type StatusPlace } from "../../shared/buildingStatus";
 import { CONFIG } from "../core/config";
 
@@ -103,7 +104,7 @@ async function main(): Promise<void> {
     }
   };
   const fit = (b: Box, pad: number): void => set(b[0] - pad, b[1] - pad, b[2] - b[0] + 2 * pad, b[3] - b[1] + 2 * pad);
-  const green = [...byBuilding.keys()];
+  const green = [...byBuilding.keys()].filter((id) => !downtown(boxes.get(id)?.[0] ?? 0)); // opens on campus: Lower Broadway is 2 km off
   const home = (): void => fit(union(green), P.fitPadM);
   const at = (e: MouseEvent): DOMPoint => new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()?.inverse());
   const zoom = (f: number, c = { x: view[0] + view[2] / 2, y: view[1] + view[3] / 2 }): void =>

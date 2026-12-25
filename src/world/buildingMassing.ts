@@ -15,9 +15,12 @@ import { addGardenStone, isGardenStone } from "./gardenStones";
 import { addGrassTuft } from "./grassTufts";
 import { addGardenKit } from "./gardenFurniture";
 import { addGardenPatch, addGardenPlant } from "./gardenPlants";
+import { addBroadwayTrim } from "./broadwayTrim";
 import { addCentennialBuilding } from "./centennialBuildings";
+import { addMidtownPart } from "./midtownBuildings";
 import { addMedicalDrive } from "./medicalDrive";
 import { addWallBands } from "./wallBands";
+import { addPanelWalls } from "./facetedPanels";
 import { addCourtWall } from "./warrenFacade";
 import { addWarrenGarden } from "./warrenGarden";
 import { addWarrenCourt } from "./warrenCourt";
@@ -384,7 +387,11 @@ function addRamp(mesh: MeshData, grid: number, ramp: Ramp, baseY: number, earcut
     }
     band(cursor, end, color);
   } else addFlatRoof(mesh, surface, [], top, color, earcut, slope);
-  if (thickness !== undefined) addFlatRoof(mesh, surface, [], foot, color, earcut, slope, true);
+  if (thickness !== undefined) {
+    const from = mesh.normals.length;
+    addFlatRoof(mesh, surface, [], foot, color, earcut, slope, true);
+    if (ramp.paleSoffit) for (let i = from; i < mesh.normals.length; i++) mesh.normals[i]! *= -1;
+  }
   if (ramp.boards) {
     const [u0, u1] = ramp.u, [w0, w1] = ramp.w;
     addCourtFinish(mesh, grid, { foundation: true, y: ramp.y[0], tone: "patio", finish: "boards",
@@ -419,7 +426,7 @@ function twoCenteredRise(half: number, point: number, inset: number, drop = 0): 
 }
 
 function addArchHood(mesh: MeshData, grid: number, hood: ArchHood, baseY: number, finish?: WallFinish): void {
-  const p = featureWindowFace(grid, { u: hood.u, w: hood.w, axis: hood.axis, flip: hood.flip, y: hood.y, width: hood.width, height: hood.height }, baseY);
+  const p = featureWindowFace(grid, { u: hood.u, w: hood.w, turn: hood.turn, axis: hood.axis, flip: hood.flip, y: hood.y, width: hood.width, height: hood.height }, baseY);
   const normal: V = [p.nx, 0, p.nz], d = M.hood;
   // Opt-in two-centered ring head (ArchHood.point): every inset shares the outer arc's centres, so the ring stays even.
   const point = hood.ring === true && hood.point !== undefined ? hood.point : undefined;
@@ -814,7 +821,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     else if (v.roof === "hip" && v.mansard) { // opt-in mansard (Benson Science Hall)
       const mr = v.mansard;
       addMansardRoof(roofs, volumePlan(mass.grid, v), eaveY, { rise: v.ridge ?? 3, run: mr.run, slope: rc, deck: M.tones[mr.deck ?? "verdigris"],
-        ends: mr.ends !== false, end: M.tones[mr.endTone ?? "bensonBrick"], trim: M.tones[mr.trim ?? "bensonTrim"] },
+        ends: mr.ends !== false, end: M.tones[mr.endTone ?? "bensonBrick"], trim: M.tones[mr.trim ?? "bensonTrim"], tiles: mr.tiles },
         isUniformBrickTone(mr.endTone ?? "bensonBrick") ? brickFinish : undefined);
     }
     else if (v.roof === "hip") addHipRoof(roofs, volumePlan(mass.grid, v), eaveY, v.ridge ?? 4, rc, v.glazedHip ? 0 : undefined, v.glazedHip,
@@ -851,10 +858,13 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   for (const loggia of mass.loggias ?? []) addLoggia(roofs, mass.grid, loggia, baseY, groundAt, earcut);
   for (const portico of mass.porticos ?? []) addFittedPortico(roofs, mass.grid, portico, baseY);
   if (mass.wallBands) addWallBands(roofs, mass.grid, mass.wallBands, baseY);
+  if (mass.panelWalls) addPanelWalls(roofs, mass.grid, mass.panelWalls, baseY);
   if (mass.medicalDrive) addMedicalDrive(roofs, mass, baseY, groundAt);
   if (mass.warrenCourt === "warren") addWarrenGarden(detailOf(roofs), mass.grid, groundAt);
   if (mass.warrenCourt) addWarrenCourt(roofs, mass.grid, baseY, mass.warrenCourt);
+  if (mass.broadway) addBroadwayTrim(roofs, mass.broadway, baseY);
   if (mass.centennial) addCentennialBuilding(roofs, mass.grid, mass.centennial, baseY, groundAt);
+  if (mass.midtown) addMidtownPart(roofs, mass.grid, mass.midtown, baseY, groundAt);
   if (mass.eskind) addEskind(roofs, mass.grid, baseY, groundAt, earcut);
   if (mass.langford) addLangford(roofs, mass.grid, baseY, groundAt, earcut);
   if (mass.westEndTower) addWestEndTower(roofs, mass.grid, baseY, earcut);
@@ -932,6 +942,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   }
   for (const paint of mass.groundPaint ?? []) { // opt-in field paint (Recreation Center), draped on the terrain in layers
     yield;
+    if (paint.lawn) continue;
     const ring = paint.points.map(([u, w]) => gridPoint(mass.grid, u, w));
     addGroundPavement(roofs, ring, M.groundPaint.lift + paint.layer * M.groundPaint.step, M.tones[paint.tone], groundAt);
   }

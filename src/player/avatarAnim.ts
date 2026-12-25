@@ -57,6 +57,7 @@ export interface AvatarState {
   punchMove?: number; // index into CONFIG.avatar.punch.moves
   emote?: PlayingEmote;
   mountedStrike?: MountedAction;
+  pedalAngle?: number;
   seatHeight?: number; // hip height above the floor when sitting on furniture
   seat?: SeatKind | null; // sitting on a bench, a lawn chair or the grass
   play?: { kind: PlayKind; k: number } | null; // 0..1 pulse while hitting, throwing or catching in a game
@@ -200,8 +201,14 @@ function seatPose(p: AvatarPose, s: AvatarState): AvatarPose {
   if (s.seat === "racecar") return racecarPose(p, s);
   const kind = s.seat!, grass = kind === "ground", hipY = s.seatHeight === undefined ? (grass ? 0.12 : kind === "chair" ? 0.4 : 0.46) : s.seatHeight / (s.scale ?? 1);
   const leg = reach(grass ? 0.72 : 0.4, hipY - (grass ? 0.04 : 0) - B.ankle, B.thigh, B.shin, false);
+  const pedal = (side: number) => {
+    if (s.pedalAngle === undefined) return leg;
+    const r = CONFIG.broadway.tours.crankRadius * side;
+    return reach(0.31 + r * Math.sin(s.pedalAngle), hipY - B.ankle - 0.14 - r * Math.cos(s.pedalAngle), B.thigh, B.shin, false);
+  };
+  const left = pedal(-1), right = pedal(1);
   const seed = s.seed ?? 0, sway = Math.sin(s.time * 0.5 + seed) * 0.25;
-  return { ...p, drop: hipY - B.hipY, legL: leg.angle, legR: leg.angle, kneeL: leg.bend, kneeR: leg.bend, flat: 1,
+  return { ...p, drop: hipY - B.hipY, legL: left.angle, legR: right.angle, kneeL: left.bend, kneeR: right.bend, flat: 1,
     armL: grass ? -0.5 : 0.5, armR: grass ? -0.5 : 0.5, elbowL: grass ? 0.1 : 1.1, elbowR: grass ? 0.1 : 1.1, armOut: grass ? 0.25 : 0,
     lean: grass ? -0.12 : 0.06, look: sway, nod: 0.05 };
 }

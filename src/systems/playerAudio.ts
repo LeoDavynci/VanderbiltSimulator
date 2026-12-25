@@ -137,6 +137,7 @@ export class PlayerAudio implements System {
     });
     events.on("honk", (at) => this.honk(at));
     events.on("crash", ({ force }) => this.thump(0.4 + 0.6 * force));
+    events.on("rubble", ({ force }) => this.thump(force));
     events.on("scrape", ({ force }) => this.thump(K.crash.brush * Math.min(1, Math.max(0.25, force))));
     const start = () => {
       window.removeEventListener("pointerdown", start); window.removeEventListener("keydown", start);

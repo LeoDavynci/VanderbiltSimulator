@@ -8,7 +8,7 @@ import { addFlatRoof, addGableRoof, addWalls, emptyMesh, planGable, signedArea, 
 import { addChimney, addClockTower, addColonnade, addDomeOnDrum, addMechanical, addParapet, addPlinthAndBands } from "./buildingParts";
 import { addBellTower, addEntranceStair, addGothicTower, addMansard, addPorch, stairProfile } from "./buildingParts2";
 import { addEntranceCanopy, addLoadingDock, addSitedEntranceDoor, addSteeple, doorPlan } from "./buildingParts3";
-import type { Massing } from "../../shared/buildingSpecs";
+import type { Massing, RoofTone } from "../../shared/buildingSpecs";
 import { addSculpture, addTube } from "./buildingSculpture";
 import { addHipRoof, massingSteps, volumePlan, volumeRing, volumeWallSlope } from "./buildingMassing";
 import { entranceApproach, entranceWallContains, planBuildingEntrances, type BuildingEntrance, type EntranceWall } from "./buildingEntrances";
@@ -32,7 +32,7 @@ function rowShell(mass: Massing): Massing {
     pavements: mass.pavements?.map(p => p.foundation && !p.finish ? concrete(p) : p) };
 }
 
-export interface SpecJson { id: string; recipe?: string; family?: string; wall: string; trim: string; roof: string; floorHeight: number; parts?: string[]; massing?: Massing; lidarMassing?: true; groundWall?: string; bayWidth?: number }
+export interface SpecJson { id: string; recipe?: string; family?: string; wall: string; trim: string; roof: string; roofTone?: RoofTone; floorHeight: number; parts?: string[]; massing?: Massing; lidarMassing?: true; groundWall?: string; bayWidth?: number }
 
 const F = CONFIG.facade;
 const K = CONFIG.landmarkParts;
@@ -192,11 +192,12 @@ function* buildingSteps(walls: MeshData, roofs: MeshData, b: BuildingJson, spec:
   if (!mass && spec?.parts?.includes("P05")) surface.groundAt = (x, z) => Math.max(groundAt(x, z), baseY + K.plinthH);
   addSitedWalls(walls, roofs, b.footprint, surface);
   b.holes?.forEach((h) => addSitedWalls(walls, roofs, h, { ...surface, hole: true }));
-  if (gable && plan && spec?.roof === "hip") addHipRoof(roofs, plan, eaveY, ridge, F.roofSlate);
-  else if (gable && plan) addGableRoof(roofs, plan, eaveY, ridge, F.roofSlate, undefined, upper && {
+  const roofTone = spec?.roofTone && CONFIG.massing.tones[spec.roofTone];
+  if (gable && plan && spec?.roof === "hip") addHipRoof(roofs, plan, eaveY, ridge, roofTone ?? F.roofSlate);
+  else if (gable && plan) addGableRoof(roofs, plan, eaveY, ridge, roofTone ?? F.roofSlate, undefined, upper && {
     data: upper, width: surface.bayWidth, height: (eaveY-baseY)/floors,
   });
-  else addFlatRoof(roofs, b.footprint, b.holes ?? [], eaveY, F.roofFlat, earcut);
+  else addFlatRoof(roofs, b.footprint, b.holes ?? [], eaveY, roofTone ?? F.roofFlat, earcut);
   if (shellHeight === undefined && spec?.parts?.length) {
     const brick = spec.parts.some((part) => part === "P20" || part === "P23" || part === "P34") && blankFor?.("brick_kirkland");
     addParts(roofs, b, spec.parts, { baseY, topY, eaveY, floorH, gable }, entrances[0], openings,

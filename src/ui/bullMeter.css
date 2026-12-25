@@ -1,0 +1,41 @@
+.bull-meter {
+  position: absolute;
+  bottom: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(390px, 82vw);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 22px;
+  background: #16100ff2;
+  color: #ffe2ac;
+  border: 1px solid #cb9750;
+  border-radius: 16px;
+  box-shadow: 0 6px 24px #0005;
+  font: 600 15px system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
+.bull-meter strong { font-size: 21px; color: white; }
+.bull-meter div {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #eb5843 10%, #e4ab52 30%, #63c594 43% 57%, #e4ab52 70%, #eb5843 90%);
+}
+.bull-meter i {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 16px;
+  height: 16px;
+  background: white;
+  border: 3px solid #251810;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px white;
+}
+.bull-meter small { grid-column: 1 / -1; color: #f4e8da; font-weight: 400; }

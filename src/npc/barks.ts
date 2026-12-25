@@ -1,8 +1,9 @@
+import { downtown } from "../../shared/broadway/frame";
 import { Color3, DynamicTexture, Mesh, MeshBuilder, StandardMaterial, VertexBuffer, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { mulberry32 } from "../props/ambientMath";
-import { LINES, pickLine, type BarkKind } from "./barkLines";
+import { BROADWAY, CAMPUS, pickLine, type BarkKind } from "./barkLines";
 import { atlasCell, atlasRows, barkAlpha, chooseSlot, plateWidth } from "./barkMath";
 
 const B = CONFIG.crowd.barks;
@@ -59,17 +60,22 @@ export class Barks implements System {
 
   /** Person npc says something fitting kind. Dropped when it is too soon after the last, too far to read, or every plate is showing someone nearer. */
   say(npc: number, kind: BarkKind): boolean {
-    const line = pickLine(kind, this.rng, this.lastLine);
-    if (!this.sayText(npc, LINES[line]!.text)) return false;
+    if (this.t - this.last < B.gap || !this.anchor(npc, this.tmp)) return false;
+    const source = downtown(this.tmp.x) ? BROADWAY : CAMPUS;
+    const line = pickLine(kind, this.rng, this.lastLine, source);
+    if (!this.show(npc, source.list[line]!.text)) return false;
     this.lastLine = line;
     return true;
   }
 
   /** Person npc says exactly this, under the same rules. False when it was dropped. */
   sayText(npc: number, text: string): boolean {
-    if (this.t - this.last < B.gap) return false;
+    return this.t - this.last >= B.gap && this.anchor(npc, this.tmp) && this.show(npc, text);
+  }
+
+  private show(npc: number, text: string): boolean {
     const head = this.tmp, cam = this.scene.activeCamera;
-    if (!cam || !this.anchor(npc, head)) return false;
+    if (!cam) return false;
     const d = Math.hypot(head.x - cam.globalPosition.x, head.y - cam.globalPosition.y, head.z - cam.globalPosition.z);
     if (d > B.maxDist || this.slots.some((s) => s.busy && s.npc === npc)) return false;
     const k = chooseSlot(this.slots.map((s) => s.busy), this.slots.map((s) => s.dist), d);

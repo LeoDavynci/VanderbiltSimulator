@@ -2,7 +2,7 @@ import type { Dash, DashRecords } from "../net/dashBoard";
 import { mayReceiveToken } from "../core/relayTrust";
 import { sphereContact, type V3 } from "../modes/snow";
 import { isMountedHit, isSlapHit } from "../player/mountedStrike";
-import { sameSeat } from "../props/furnitureSeats";
+import { sameSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import type { Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
@@ -161,6 +161,11 @@ export class Net implements System {
   /** Where each other player is drawn now, for the maps. */
   get positions(): { id: number; name: string; x: number; z: number; mobile: boolean; tag: boolean; bot: boolean }[] {
     return [...this.remotes].flatMap(([id, r]) => (r.shown ? [{ id, name: r.name, x: r.shown.x, z: r.shown.z, mobile: r.mobile, tag: this.tagged.has(id), bot: r.bot }] : []));
+  }
+  tourSeat: (id: number) => FurnitureSeat | undefined = () => undefined;
+  tourOccupied(id: number): boolean {
+    for (const player of this.remotes.values()) if (player.tourSeat === id) return true;
+    return false;
   }
   furnitureOccupied(x: number, y: number, z: number): boolean {
     for (const player of this.remotes.values()) {
@@ -515,7 +520,7 @@ export class Net implements System {
       remote.push(m.pose, now);
       const sitting = this.walker.sitting;
       // Resolve simultaneous arrivals consistently, even before either client has drawn the other sitting.
-      if (sitting && m.id < this.selfId && m.pose.seatHeight && sameSeat(sitting, m.pose)) this.walker.stand();
+      if (sitting && m.id < this.selfId && m.pose.seatHeight && (sitting.tour ? sitting.tour.id === m.pose.tourSeat : sameSeat(sitting, m.pose))) this.walker.stand();
       return;
     }
     const m = parseServerMsg(data);
@@ -666,7 +671,7 @@ export class Net implements System {
     const sendHz = Math.max(N.minSendHz, N.sendHz - Math.floor(this.people.length / N.playersPerRateStep));
     const sendInterval = 1 / sendHz;
     const delayMs = this.delayMs = N.delayMs + (sendInterval - 1 / N.sendHz) * 1000;
-    for (const r of this.remotes.values()) r.update(dt, now, delayMs);
+    for (const r of this.remotes.values()) r.update(dt, now, delayMs, this.tourSeat);
     this.takeSwings(now - delayMs);
     const me = this.walker.body.position;
     this.left = this.left.filter((l) => {
@@ -685,6 +690,7 @@ export class Net implements System {
     if (!this.online) return;
     this.sendT += dt;
     const p = this.walker.pose, s = this.walker.netState, pose: NetPose = { x: p.x, y: p.y, z: p.z, ...s };
+    if (this.social && this.walker.sitting?.tour) pose.tourSeat = this.walker.sitting.tour.id;
     if (s.ride === 3 && s.kart === undefined && this.fsaeHooks?.mine()) pose.fsae = true;
     const drone = this.droneSource();
     if (drone) { // the body stands parked while the drone flies: no gait, no fall
@@ -698,7 +704,7 @@ export class Net implements System {
       pose.emote = undefined;
       pose.mountedStrike = undefined;
     }
-    const flags = `${+s.down}${+s.punch}${s.ride}:${pose.seatHeight ?? 0}:${pose.emote ?? ""}:${pose.mountedStrike ?? ""}:${s.web?.mode ?? 0}${s.web?.hand ?? 0}${s.web?.zip ?? ""}:${s.roll ?? ""}:${drone ? 1 : 0}:${s.kart ?? ""}`; // a swing or a fall is shorter than a send interval, so a change goes out at once
+    const flags = `${+s.down}${+s.punch}${s.ride}:${pose.seatHeight ?? 0}:${pose.tourSeat ?? -1}:${pose.emote ?? ""}:${pose.mountedStrike ?? ""}:${s.web?.mode ?? 0}${s.web?.hand ?? 0}${s.web?.zip ?? ""}:${s.roll ?? ""}:${drone ? 1 : 0}:${s.kart ?? ""}`; // a swing or a fall is shorter than a send interval, so a change goes out at once
     const every = s.kart !== undefined ? 1 / CONFIG.kart.sendHz : sendInterval; // wheel to wheel, five a second is too coarse
     if (this.sendT < every && flags === this.lastFlags) return;
     this.lastFlags = flags;

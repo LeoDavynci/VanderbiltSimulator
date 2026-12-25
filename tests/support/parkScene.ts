@@ -19,7 +19,8 @@ for (const { cx, cz, terrain: file } of json<{ chunks: { cx: number; cz: number;
 export const groundAt = (x: number, z: number): number => terrainSurfaceAt((a, b) => { const y = terrain.heightAt(a, b); return Number.isFinite(y) ? y : 0; }, x, z);
 
 const buildings = json<BuildingJson[]>("buildings.json"), specs = new Map(json<SpecJson[]>("building-specs.json").map((s) => [s.id, s]));
-const near = entranceObstacles(buildings, specs, groundAt);
+/** Whether another building fills a point in the air. */
+export const near = entranceObstacles(buildings, specs, groundAt);
 
 export interface Site { meshes: MeshData[]; doors: BuildingEntrance[] }
 /** Collision meshes and doors of one building: walls, roofs and glass, never the draw-only layers. */

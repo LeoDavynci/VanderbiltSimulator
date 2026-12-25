@@ -47,7 +47,7 @@ function fenceMesh(scene: Scene, { kind, points }: SiteFence, i: number, heightA
 }
 
 /** Street furniture and free-standing fences at their mapped places. */
-export async function loadSiteProps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders): Promise<System & { sets: InstanceSet[]; seats: FurnitureSeat[] }> {
+export async function loadSiteProps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders): Promise<System & { sets: InstanceSet[]; seats: FurnitureSeat[]; stops: SiteProp[] }> {
   const { props, fences } = await worldJson<SiteProps>("props.json").catch(() => NO_PROPS);
   const mat = new StandardMaterial("siteProps", scene);
   mat.specularColor = Color3.Black();
@@ -62,6 +62,7 @@ export async function loadSiteProps(scene: Scene, heightAt: HeightAt = () => 0, 
       const y = heightAt(p.x, p.z);
       writeMatrix(m, i, p.x, y, p.z, p.yaw, 1, 1, 1);
       if (kind === "chair") c.set(S.chairTints[(p as SiteProp).n ?? 0]!, i * 4);
+      if (kind === "pole" && S.steelPoles.at.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 1)) c.set(S.steelPoles.tint, i * 4);
       colliders?.add({ x: p.x, z: p.z, r, y0: y, h });
     });
     if (kind === "chair") seats.push(...list.map(({ x, z, yaw }) => ({ x, y: heightAt(x, z), z, yaw, height: CONFIG.furniture.lawnChairHeight, kind: "chair" as const })));
@@ -72,5 +73,5 @@ export async function loadSiteProps(scene: Scene, heightAt: HeightAt = () => 0, 
     sets.push(new InstanceSet(scene, propLevels(scene, kind, mat), m, c, { farDist: propFar(scene, far), nearRadius: CONFIG.props.nearRadius, cosHalf: CONFIG.props.cosHalf, refillSec: CONFIG.props.refillSec }));
   }
   fences.forEach((f, i) => { if (f.kind !== "hedge") fenceMesh(scene, f, i, heightAt, mat, colliders); }); // hedges are bushes: streetProps.ts
-  return { sets, seats, update: (dt) => sets.forEach((s) => s.update(dt)), dispose: () => { sets.forEach((s) => s.dispose()); mat.dispose(); } };
+  return { sets, seats, stops: props.filter(p => p.kind === "stop"), update: (dt) => sets.forEach((s) => s.update(dt)), dispose: () => { sets.forEach((s) => s.dispose()); mat.dispose(); } };
 }

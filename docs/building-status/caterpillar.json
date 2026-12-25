@@ -1,13 +1,13 @@
 {
-  "date": "2026-12-22",
+  "date": "2026-12-25",
   "places": [
     {
-      "name": "Caterpillar Financial Center",
-      "buildings": ["way/592153817"],
-      "score": 42,
-      "done": false,
+      "name": "Caterpillar Financial Center and parking deck",
+      "buildings": ["way/592153817", "way/770802842"],
+      "score": 94,
       "pushes": [
-        "Dec 22: feat/expand-play-area-and-fits (round 1 42/100 rubric-only; round 2 narrowed SE glass atrium, CATERPILLAR sign, charcoal tower roof & penthouse, tan SW wing roof, entry canopy, front plaza, NE fountain & flagpoles; fixes applied, not re-scored)"
+        "Dec 22: feat/expand-play-area-and-fits (first fit, 42)",
+        "Dec 25: building/west-end-north-overnight (rebuilt from measured photos with its deck and plaza, 88, then 94 after fixes)"
       ]
     }
   ]

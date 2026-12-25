@@ -1,4 +1,5 @@
 import type { Override } from "./buildingSpecs";
+import { LOEWS } from "./fitLoews";
 import { PLANT_WEST } from "./fitPlantWest";
 import { POWER_HOUSE } from "./fitPowerHouse";
 import { exterior, site } from "./siteFit";
@@ -7,7 +8,6 @@ import { villageMain } from "./villageMain";
 const garage = site(59.1, 351, -52);
 const maintenance = site(7, -547, 608);
 const marriott = site(59.4, -660, -18);
-const loews = site(58.8, 190, -199);
 const holiday = site(58.7, -827, -68);
 const grille = site(4.3, -1059, 250);
 
@@ -49,18 +49,7 @@ export const COMMERCIAL_SITES: Record<string, Override> = {
       marriott.plant(-14, -1, -11, -6, 36, 40.8),
     ],
   }),
-  "way/544658976": exterior("loews-plaza", "F9", "var_office_grey", 12, {
-    ...loews.entry("south", [-17, 12], 4.94, [[-34.1, 8.7], [-24, 12]], 2.65, 3.15, 2.5),
-    volumes: [
-      loews.flat(-52, -10, -44, -2, 45.2, { parapet: true }),
-      loews.flat(-10, 52, -18, 2, 44.9, { parapet: true }),
-      loews.polygon([[-17, 2], [52, 2], [52, 34], [49, 37], [32, 38], [-9, 38], [-15, 33], [-17, 28]], 14.5, { groundFacade: "var_storefront" }),
-      loews.flat(-12, 8, 6, 29, 44.8, { y0: 14.5, floors: 9 }),
-      loews.plant(-37, -10, -30, -10, 45.2, 56.2),
-      loews.plant(-37, -11, -37, -31, 45.2, 53.4),
-      loews.plant(-9, 19, -18, 2, 44.9, 50),
-    ],
-  }),
+  "way/544658976": { ...exterior("loews-plaza", "F9", "var_office_grey", 12, LOEWS), confidence: "medium", needsPhoto: false },
   "way/765336722": exterior("holiday-inn", "F9", "var_mid_buff", 10, {
     ...holiday.entry("west", [0, -16], 0.42, [[0, -21]], 2.75, 3, 2.4),
     volumes: [

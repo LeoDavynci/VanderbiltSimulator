@@ -11,6 +11,7 @@ import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
 import { writeMatrix } from "../props/instanceLod";
 import { InstanceSet, propFar } from "../props/instanceSet";
+import { cornerLamps, inCornerClearing } from "../../shared/midtownCorner";
 import { lampPoints, type LampPoint } from "../props/lampPoints";
 import { lakeOut } from "./lake";
 import type { PathJson } from "./paths";
@@ -22,6 +23,8 @@ import { besideWalks, NO_WALKS, walkTest, type Walks } from "./walkShapes";
 import { poolAlpha } from "./nightMath";
 import { bakeLampLightMap, bakeLampPoolMap, createLampLightTexture, createLampPoolTexture, isCharacterLampMaterial, isLampPoolMaterial, isLampSurfaceMaterial, LampLightPlugin, LampPoolPlugin, type LampPoolState } from "./lampPoolMap";
 import type { Colliders } from "../props/colliders";
+import { downtown } from "../../shared/broadway/frame";
+import { broadwayLamps } from "../../shared/broadway/street";
 import { inPlayZone } from "../../shared/playZone";
 import { gridPoint, toGrid } from "../../shared/grid";
 import { lanternMesh } from "./lanternGeometry";
@@ -97,7 +100,7 @@ export function allLamps(paths: readonly PathJson[]): LampPoint[] {
   return out;
 }
 
-export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders, outdoors = () => true, player?: () => Vector3, surfaceLights = true, poolMapSize = 2048): Promise<{ system: System; sets: InstanceSet[]; glow: StandardMaterial } | null> {
+export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders, outdoors = () => true, player?: () => Vector3, surfaceLights = true, poolMapSize = 2048, at?: () => Vector3): Promise<{ system: System; sets: InstanceSet[]; glow: StandardMaterial } | null> {
   let paths: PathJson[];
   try {
     paths = await worldJson("paths.json");
@@ -112,8 +115,9 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
   const onWalk = greekWalkTest(paths);
   const commonsGap = commonsWayGap(paths, COMMONS_WALK_KINDS); // where walks meet, one walk's lamps can land on another
   const globes = [
-    ...besideWalks(allLamps(paths), walkTest(walks), open, CONFIG.colliders.lampR, L.maxShift).filter((l) => !onRoad(l.x, l.z, CONFIG.colliders.lampR + 0.2) && lakeOut(l.x, l.z) === 0 && !inKissamFront(l.x, l.z) && !inTreeClearing(l.x, l.z) && !onCommonsPaving(l.x, l.z) && !furniture.some((f) => Math.hypot(f.x - l.x, f.z - l.z) < L.furnitureGap) && !(inCommons(l.x, l.z) && commonsGap(l.x, l.z) < CONFIG.colliders.lampR)).map((l) => ({ ...l, height: L.height })),
+    ...besideWalks(allLamps(paths), walkTest(walks), open, CONFIG.colliders.lampR, L.maxShift).filter((l) => !onRoad(l.x, l.z, CONFIG.colliders.lampR + 0.2) && lakeOut(l.x, l.z) === 0 && !inKissamFront(l.x, l.z) && !inTreeClearing(l.x, l.z) && !inCornerClearing(l.x, l.z) && !onCommonsPaving(l.x, l.z) && !furniture.some((f) => Math.hypot(f.x - l.x, f.z - l.z) < L.furnitureGap) && !(inCommons(l.x, l.z) && commonsGap(l.x, l.z) < CONFIG.colliders.lampR)).map((l) => ({ ...l, height: L.height })),
     ...COMMONS_LAMPS.map(([x, z]) => ({ x, z, height: L.height })),
+    ...cornerLamps().map((l) => ({ ...l, height: L.height })),
     ...KISSAM_FRONT_LAMPS.map((l) => ({ ...l, height: L.height })),
     ...ROTHSCHILD_COURT_LAMPS.map((l) => ({ ...l, height: L.rothschildHeight })),
     ...L.planted.map(([grid, u, w]) => { const [x, z] = gridPoint(grid, u, w); return { x, z, height: L.height }; }),
@@ -138,27 +142,28 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
   heads.forEach((h) => (h.material = glow));
   // World-space ground lightmap projected onto terrain and paths so pools follow slopes smoothly with no flat-disc clipping.
   const poolState: LampPoolState = { alpha: 0, light: 0, feet: [0, 0, 0, 0] };
-  const poolMap = bakeLampPoolMap(lamps, N.poolRadius, N.poolFalloff, poolMapSize);
-  const poolTex = poolMap ? createLampPoolTexture(scene, poolMap) : null;
+  // Campus and Lower Broadway each get their own pair of maps, and the one the player stands in is bound.
+  const strip = broadwayLamps().map((l) => ({ ...l, y: heightAt(l.x, l.z) + CONFIG.broadway.street.lampLight })), districts = [lamps.map((l) => ({ x: l.x, y: heightAt(l.x, l.z) + l.height * L.globeHeight, z: l.z })), strip].filter((d) => d.length > 0);
+  const here = (): number => (at && downtown(at().x) ? districts.length - 1 : 0);
+  const pools = districts.flatMap((d) => { const map = bakeLampPoolMap(d, N.poolRadius, N.poolFalloff, poolMapSize); return map ? [{ map, tex: createLampPoolTexture(scene, map) }] : []; });
   // Walls, roofs and trees take their lamp light from a second map of every lamp, so it never depends on where the camera looks.
-  const lightMap = surfaceLights ? bakeLampLightMap(lamps.map((l) => ({ x: l.x, y: heightAt(l.x, l.z) + l.height * L.globeHeight, z: l.z })), L.local.range, L.local.mapSize) : null;
-  const lightTex = lightMap ? createLampLightTexture(scene, lightMap) : null;
+  const lights = surfaceLights ? districts.flatMap((d) => { const map = bakeLampLightMap(d, L.local.range, L.local.mapSize); return map ? [{ map, tex: createLampLightTexture(scene, map) }] : []; }) : [];
   let poolObserver: ReturnType<typeof scene.onNewMaterialAddedObservable.add> = null;
-  if (poolMap && poolTex) {
+  if (pools.length) {
     const attached = new Set<StandardMaterial>();
     const attach = (mat: unknown): void => {
       if (!(mat instanceof StandardMaterial) || attached.has(mat)) return;
-      if (lightMap && lightTex && (isLampSurfaceMaterial(mat.name) || isHyper(scene))) { // Hyper lights everything from the lamps, not only walls and trees
+      if (lights.length && (isLampSurfaceMaterial(mat.name) || isHyper(scene))) { // Hyper lights everything from the lamps, not only walls and trees
         attached.add(mat);
-        new LampLightPlugin(mat, lightTex, lightMap, poolState);
+        new LampLightPlugin(mat, lights, here, poolState);
       }
       if (isHyper(scene) && !isLampPoolMaterial(mat.name)) return;
       if (isLampPoolMaterial(mat.name)) {
         attached.add(mat);
-        new LampPoolPlugin(mat, poolTex, poolMap, N.poolColor, poolState, "ground");
+        new LampPoolPlugin(mat, pools, here, N.poolColor, poolState, "ground");
       } else if (isCharacterLampMaterial(mat.name)) {
         attached.add(mat);
-        new LampPoolPlugin(mat, poolTex, poolMap, N.poolColor, poolState, "character");
+        new LampPoolPlugin(mat, pools, here, N.poolColor, poolState, "character");
       }
     };
     for (const mat of scene.materials) attach(mat);
@@ -186,5 +191,5 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
     if (p) poolState.feet = [p.x, p.y - CONFIG.student.height / 2, p.z, out ? CONFIG.shadowFx.feet.strength : 0];
     poolState.light = out ? glow.emissiveColor.r / L.glow[0] : 0;
   };
-  return { sets, system: { update, dispose: () => { sets.forEach((s) => s.dispose()); if (poolObserver) scene.onNewMaterialAddedObservable.remove(poolObserver); poolTex?.dispose(); lightTex?.dispose(); } }, glow };
+  return { sets, system: { update, dispose: () => { sets.forEach((s) => s.dispose()); if (poolObserver) scene.onNewMaterialAddedObservable.remove(poolObserver); for (const m of [...pools, ...lights]) m.tex.dispose(); } }, glow };
 }

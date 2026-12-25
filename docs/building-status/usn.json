@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-25",
+  "places": [
+    {
+      "name": "University School of Nashville",
+      "buildings": [
+        "way/544413715"
+      ],
+      "score": 94.5,
+      "pushes": [
+        "Dec 25: t3/overnight-building-fit-campus, fitted from measured references, re-scored"
+      ]
+    },
+    {
+      "name": "Tibbot Art Center",
+      "buildings": [
+        "way/544413714"
+      ],
+      "score": 95,
+      "pushes": [
+        "Dec 25: t3/overnight-building-fit-campus, fitted from measured references, re-scored"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,614 @@
+{
+  "date": "2026-12-24",
+  "places": [
+    {
+      "name": "The Place at Fifth + Broadway",
+      "buildings": [
+        "way/828131426"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Fifth + Broadway",
+      "buildings": [
+        "way/828131424"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway",
+        "Dec 25: Assembly Food Hall inside"
+      ]
+    },
+    {
+      "name": "Fifth + Broadway, west shops",
+      "buildings": [
+        "way/1153297112"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Shops behind Fifth + Broadway"
+      ]
+    },
+    {
+      "name": "501 Commerce",
+      "buildings": [
+        "way/828131425"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: Shops behind Fifth + Broadway"
+      ]
+    },
+    {
+      "name": "Apple Downtown Nashville",
+      "buildings": [
+        "way/959201343"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "AT&T Building",
+      "buildings": [
+        "way/130910785"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Ryman Auditorium",
+      "buildings": [
+        "way/130905906"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Free Mason's Lodge",
+      "buildings": [
+        "way/402072582"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "US Customs House",
+      "buildings": [
+        "way/130905910"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Nashville First Baptist Church",
+      "buildings": [
+        "way/464659519"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Legends Corner",
+      "buildings": [
+        "way/464661822"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Tootsies Orchid Lounge",
+      "buildings": [
+        "way/464661786"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway",
+        "Dec 25: Tootsies inside"
+      ]
+    },
+    {
+      "name": "The Second Fiddle",
+      "buildings": [
+        "way/464661799"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Layla's Honky Tonk",
+      "buildings": [
+        "way/464661768"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Robert's Western World",
+      "buildings": [
+        "way/464661782"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway",
+        "Dec 25: Robert's inside"
+      ]
+    },
+    {
+      "name": "416 Broadway",
+      "buildings": [
+        "way/464661765"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "The Stage on Broadway",
+      "buildings": [
+        "way/464661803"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Big Time Boots",
+      "buildings": [
+        "way/464661778"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Lucky Bastard Saloon",
+      "buildings": [
+        "way/464661816"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway",
+        "Dec 25: the club inside"
+      ]
+    },
+    {
+      "name": "Lucky Bastard Saloon annex",
+      "buildings": [
+        "way/464661770"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway",
+        "Dec 25: the club inside"
+      ]
+    },
+    {
+      "name": "Dierks Bentley's Whiskey Row",
+      "buildings": [
+        "way/464661811"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Margaritaville",
+      "buildings": [
+        "way/267480813"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Boot Barn",
+      "buildings": [
+        "way/465276089"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Boot Barn (318)",
+      "buildings": [
+        "way/465276083"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Tin Roof",
+      "buildings": [
+        "way/465276085"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Kane Brown's on Broadway",
+      "buildings": [
+        "way/465276072"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Savannah's Candy Kitchen",
+      "buildings": [
+        "way/465276098"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Miranda Lambert's Casa Rosa",
+      "buildings": [
+        "way/465276092"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway",
+        "Dec 24: Casa Rosa inside"
+      ]
+    },
+    {
+      "name": "Whiskey Bent Saloon",
+      "buildings": [
+        "way/465276108"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Boot Country",
+      "buildings": [
+        "way/465276088"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Ole Red",
+      "buildings": [
+        "way/465276096"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Raising Cane's",
+      "buildings": [
+        "way/464661046"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Redneck Riviera (210)",
+      "buildings": [
+        "way/464661037"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Redneck Riviera",
+      "buildings": [
+        "way/464661052"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Chief's on Broadway",
+      "buildings": [
+        "way/465276079"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Silver Dollar building",
+      "buildings": [
+        "way/465276080"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Rippy's Honky Tonk",
+      "buildings": [
+        "way/464661795"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Rippy's Smokin' Bar",
+      "buildings": [
+        "way/464661773"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Mellow Mushroom",
+      "buildings": [
+        "way/464661772"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "AJ's Good Time Bar",
+      "buildings": [
+        "way/464661793"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Nashville Crossroads",
+      "buildings": [
+        "way/464661827"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Adcock's Honky Tonk",
+      "buildings": [
+        "way/464661779"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Friends in Low Places",
+      "buildings": [
+        "way/289308915"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Nudie's Honky Tonk",
+      "buildings": [
+        "way/471355064"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Merchants",
+      "buildings": [
+        "way/289308914"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Honky Tonk Central",
+      "buildings": [
+        "way/464661797"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway",
+        "Dec 25: Honky Tonk Central inside"
+      ]
+    },
+    {
+      "name": "Honky Tonk Central (east)",
+      "buildings": [
+        "way/464661805"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway",
+        "Dec 25: Honky Tonk Central inside"
+      ]
+    },
+    {
+      "name": "Nashville Gifts",
+      "buildings": [
+        "way/464661801"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Betty Boots",
+      "buildings": [
+        "way/464661809"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Broadway Brewhouse & Mojo Grill",
+      "buildings": [
+        "way/464661783"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Broadway Brewhouse",
+      "buildings": [
+        "way/464661774"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Jason Aldean's Kitchen + Rooftop Bar",
+      "buildings": [
+        "way/464661784"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway",
+        "Dec 25: Jason Aldean's inside and rooftop"
+      ]
+    },
+    {
+      "name": "Posty's",
+      "buildings": [
+        "way/1343832629"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Luke's 32 Bridge",
+      "buildings": [
+        "way/464661828"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Kid Rock's Big Honky Tonk & Steakhouse",
+      "buildings": [
+        "way/1343827098"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "219 Broadway",
+      "buildings": [
+        "way/1343827097"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Jelly Roll's Goodnight Nashville",
+      "buildings": [
+        "way/464661807"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Bootleggers Inn",
+      "buildings": [
+        "way/464661769"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Whiskey River Saloon",
+      "buildings": [
+        "way/267480814"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    },
+    {
+      "name": "Acme Feed & Seed",
+      "buildings": [
+        "way/267485084"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lower Broadway"
+      ]
+    }
+  ]
+}

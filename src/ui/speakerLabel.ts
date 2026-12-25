@@ -29,6 +29,8 @@ export class SpeakerLabel {
   }
 
   hush(): void { this.bubble.hidden = true; }
+  /** Name and all, until the next place(). */
+  hide(): void { this.root.hidden = true; }
 
   /** Puts the bottom of the name at a spot in the world. Fades with distance and hides behind buildings and hills. */
   place(scene: Scene, x: number, y: number, z: number, dt: number): void {

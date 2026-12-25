@@ -1,4 +1,7 @@
+import { downtown } from "../../shared/broadway/frame";
+import { CHUNK_SIZE } from "../../shared/world";
 import { parkPlaces } from "../../shared/centennialPark";
+import { cornerPlaces } from "../../shared/midtownCorner";
 import { REC_FIELD_LABELS } from "../../shared/fitRecFields";
 import { gridPoint } from "../../shared/grid";
 import { TRACK_WIDTH, trackOutline } from "../../shared/track";
@@ -14,6 +17,7 @@ import { el } from "./dom";
 import { isTouchDevice } from "./touch";
 import { MapContext } from "./mapContext";
 import { strokeRoute } from "./routeDraw";
+import { shuttleMarks, wagonMarks, type ShuttleMark } from "./shuttleMarks";
 import { SPORT_MARKS } from "./sportMarks";
 import { boundsOfChunks, centroid, minimapOffset, nearestNamed, playerColor, snapPlace, rrectEdge, stepZoom, worldToMap, type Bounds, type Named, type OtherPlayer, type SnapPlace } from "./mapMath";
 
@@ -37,14 +41,15 @@ const WELL_KNOWN = new Map<string, string>([
 ]);
 
 /** Colors of the vector map. The HUD minimap uses WARM; the full map uses NIGHT, a dark GTA style where the game shows through around the land. */
-export interface MapTheme { land: string; lawn: string; plaza: string; sidewalk: string; roadEdge: string; road: string; building: string; buildingEdge: string; text: string; halo: string }
-export const WARM: MapTheme = { land: "#d2ba82", lawn: "#9db463", plaza: "#e9dbb2", sidewalk: "#f1e7c8", roadEdge: "#a39f94", road: "#ece6d4", building: "#f2e5bf", buildingEdge: "#b09c66", text: "#3b3a36", halo: "rgba(255,248,225,0.9)" };
-export const NIGHT: MapTheme = { land: "#23262b", lawn: "#2d3b2c", plaza: "#2c2f35", sidewalk: "#33373d", roadEdge: "#55595f", road: "#a4a7ad", building: "#4a4e56", buildingEdge: "#80858e", text: "#f2f2ee", halo: "rgba(14,16,20,0.9)" };
+export interface MapTheme { land: string; lawn: string; plaza: string; sidewalk: string; roadEdge: string; road: string; building: string; buildingEdge: string; interior: string; interiorEdge: string; text: string; halo: string }
+export const WARM: MapTheme = { land: "#d2ba82", lawn: "#9db463", plaza: "#e9dbb2", sidewalk: "#f1e7c8", roadEdge: "#a39f94", road: "#ece6d4", building: "#f2e5bf", buildingEdge: "#b09c66", interior: "#68cebf", interiorEdge: "#145e5a", text: "#3b3a36", halo: "rgba(255,248,225,0.9)" };
+export const NIGHT: MapTheme = { land: "#23262b", lawn: "#2d3b2c", plaza: "#2c2f35", sidewalk: "#33373d", roadEdge: "#55595f", road: "#a4a7ad", building: "#4a4e56", buildingEdge: "#80858e", interior: "#176763", interiorEdge: "#70eddb", text: "#f2f2ee", halo: "rgba(14,16,20,0.9)" };
 
 // Playing fields OSM maps as pitches (paved plaza in paths.json) that are really grass or turf: drawn green.
 const GREEN_PITCHES = new Set([
   "647890100", "544597211", "544658955", "544658954", "544658952", "544658953", "544597214", // track infield, practice, soccer, recreation fields
   "133565762", "1291882248", // Hawkins Field
+  "807424862", "807424863", // University School field
   ...Array.from({ length: 10 }, (_, i) => String(1011040836 + i)), // tennis courts
 ].map((id) => `way/${id}`));
 
@@ -69,10 +74,24 @@ export class MapData {
   /** The wider area behind the full map (Centennial Park, downtown), fetched the first time the map opens. Null until then, or if it is missing. */
   context: MapContext | null = null;
   private contextLoad: Promise<MapContext | null> | null = null;
-  loadContext(): Promise<MapContext | null> { return (this.contextLoad ??= MapContext.load().then((c) => (this.context = c))); }
+  loadContext(): Promise<MapContext | null> {
+    if (downtown(this.bounds.minX + 1)) return Promise.resolve(null); // that picture is of the land round campus, and its edge would cut Lower Broadway away
+    return (this.contextLoad ??= MapContext.load().then((c) => (this.context = c)));
+  }
   /** Every named building, for the labels on the full map. */
   get labels(): readonly Named[] { return this.names; }
   readonly fieldLabels = FIELD_LABELS;
+  /** The shuttle stops in this district, ringed on both maps. */
+  readonly shuttles: readonly ShuttleMark[];
+  busStops: ShuttleMark[] = [];
+  addBusStops(stops: readonly { x: number; z: number }[]): void {
+    const marks: ShuttleMark[] = [];
+    for (const { x, z } of stops) {
+      if ([...this.shuttles, ...marks].some(m => Math.hypot(m.x - x, m.z - z) < CONFIG.broadway.street.shuttleReach)) continue;
+      marks.push({ id: `shuttle:bus:${x},${z}`, name: "Broadway shuttle", x, z });
+    }
+    this.busStops = marks;
+  }
   private readonly names: Named[] = [];
   private readonly footprints: Pt[][] = [];
   /** Every building as a target for the full map reticle, and its bounding box for a quick reject. */
@@ -80,7 +99,7 @@ export class MapData {
   private readonly pathBoxes: Box[];
   private readonly buildingBoxes: Box[];
 
-  constructor(readonly bounds: Bounds, private readonly buildings: readonly BuildingJson[], private readonly paths: readonly PathJson[]) {
+  constructor(readonly bounds: Bounds, private readonly buildings: readonly BuildingJson[], private readonly paths: readonly PathJson[], readonly interiors: ReadonlySet<string>) {
     const { minX, maxX, minZ, maxZ } = bounds, s = this.pxPerM;
     this.canvas.width = Math.max(1, Math.round((maxX - minX) * s));
     this.canvas.height = Math.max(1, Math.round((maxZ - minZ) * s));
@@ -91,7 +110,8 @@ export class MapData {
       this.footprints.push(b.footprint);
       if (b.name) this.names.push({ name: b.name, ...centroid(b.footprint) });
     }
-    for (const p of parkPlaces()) this.names.push({ name: p.name, ...centroid(p.footprint) });
+    { const far = downtown(bounds.minX + 1); this.shuttles = [...shuttleMarks(far), ...wagonMarks(far)]; }
+    for (const p of [...parkPlaces(), ...cornerPlaces()]) this.names.push({ name: p.name, ...centroid(p.footprint) });
     for (const b of buildings) this.snaps.push({ id: b.id, name: b.name ?? null, ...centroid(b.footprint), landmark: !!b.name && WELL_KNOWN.has(b.name), footprint: b.footprint });
   }
 
@@ -123,12 +143,35 @@ export class MapData {
     stroke("sidewalk", t.sidewalk, 1, 0.8);
     stroke("road", t.roadEdge, 1.5, 1.4);
     stroke("road", t.road, 0.9, 0.8);
-    g.fillStyle = t.building; g.strokeStyle = t.buildingEdge; g.lineWidth = 0.8;
-    this.buildings.forEach((b, i) => { if (seen(this.buildingBoxes[i]!)) { g.beginPath(); trace(b.footprint, true); g.fill(); g.stroke(); } });
+    let highlighted: boolean | undefined;
+    this.buildings.forEach((b, i) => {
+      if (!seen(this.buildingBoxes[i]!)) return;
+      const inside = this.interiors.has(b.id);
+      if (inside !== highlighted) {
+        g.fillStyle = inside ? t.interior : t.building;
+        g.strokeStyle = inside ? t.interiorEdge : t.buildingEdge;
+        g.lineWidth = inside ? 1.6 : 0.8;
+        highlighted = inside;
+      }
+      g.beginPath(); trace(b.footprint, true); g.fill(); g.stroke();
+    });
   }
 
   /** Name of the building at or near (x, z), or null out in the open. */
-  nameAt(x: number, z: number): string | null { return nearestNamed(this.names, x, z, U.placeNameM)?.name ?? null; }
+  nameAt(x: number, z: number): string | null {
+    // Deep, irregular Broadway lots can put the next bar's center closer than our own.
+    if (downtown(x)) {
+      let best: number = U.placeNameM, name: string | null = null;
+      for (const b of this.buildings) {
+        if (!b.name) continue;
+        const d = distToFootprint(x, z, b.footprint);
+        if (d === 0) return b.name;
+        if (d < best) { best = d; name = b.name; }
+      }
+      return name;
+    }
+    return nearestNamed(this.names, x, z, U.placeNameM)?.name ?? null;
+  }
 
   insideBuilding(x: number, z: number): boolean { return this.footprints.some((f) => distToFootprint(x, z, f) === 0); }
 
@@ -142,14 +185,20 @@ export class MapData {
     return null;
   }
 
-  static async load(available: ReadonlySet<string>): Promise<MapData | null> {
+  /** One map per district: campus, then Lower Broadway. Each covers its own ground, so neither shows the empty miles between them. */
+  static async load(available: ReadonlySet<string>, interiors: ReadonlySet<string>): Promise<DistrictMap[] | null> {
     try {
       if (available.size === 0) return null;
       const [b, p] = await Promise.all([worldJson<BuildingJson[]>("buildings.json"), worldJson<PathJson[]>("paths.json")]);
-      return new MapData(boundsOfChunks(available), b, p);
+      return [false, true].flatMap((far) => {
+        const chunks = new Set([...available].filter((k) => downtown((Number(k.split(",")[0]) + 0.5) * CHUNK_SIZE) === far));
+        return chunks.size ? [{ far, available: chunks, data: new MapData(boundsOfChunks(chunks), b.filter((q) => downtown(q.footprint[0]![0]) === far), p.filter((q) => downtown(q.points[0]![0]) === far), interiors) }] : [];
+      });
     } catch { return null; }
   }
 }
+
+export interface DistrictMap { far: boolean; available: ReadonlySet<string>; data: MapData }
 
 /** yaw: which way the player faces. camYaw: which way the camera looks, which turns the heading-up minimap. */
 export interface MapPose { x: number; z: number; yaw: number; camYaw: number }
@@ -211,7 +260,7 @@ export class Minimap implements System {
     this.shape.roundRect(R - half, R - half, half * 2, half * 2, half * U.minimapCorner);
   }
 
-  setData(d: MapData | null): void { this.data = d; }
+  setData(d: MapData | null): void { this.data = d; this.sub.textContent = d && downtown(d.bounds.minX + 1) ? "Lower Broadway" : "Central Campus"; }
 
   /** Current zoom: 1 shows the base view radius, 2 shows half of it. */
   get zoom(): number { return this.zoomLevel; }
@@ -265,7 +314,13 @@ export class Minimap implements System {
         g.fillStyle = WAYPOINT_COLOR; g.fill(); g.lineWidth = W * 0.014; g.strokeStyle = "#3b3a36"; g.stroke();
       }, 0.05);
     }
-    const ring = (x: number, z: number, color: string): void => mark(x - p.x, z - p.z, (r) => { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.lineWidth = W * 0.014; g.strokeStyle = color; g.stroke(); }, 0.035);
+    const ring = (x: number, z: number, color: string, edge = false): void => mark(x - p.x, z - p.z, (r) => {
+      g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2);
+      if (edge) { g.lineWidth = W * 0.028; g.strokeStyle = "#3b3a36"; g.stroke(); } // a dark edge, for a color close to the land's
+      g.lineWidth = W * 0.014; g.strokeStyle = color; g.stroke();
+    }, 0.035);
+    for (const m of d.busStops) if (Math.hypot(m.x - p.x, m.z - p.z) < radiusM) ring(m.x, m.z, U.shuttleColor, true);
+    for (const m of d.shuttles) if (Math.hypot(m.x - p.x, m.z - p.z) < radiusM) ring(m.x, m.z, U.shuttleColor, true);
     for (const m of SPORT_MARKS) if (Math.hypot(m.x - p.x, m.z - p.z) < radiusM) ring(m.x, m.z, m.color); // only nearby ones: none are pinned to the edge
     for (const goal of goals) ring(goal.x, goal.z, CONFIG.race.color);
     if (quest.target) mark(quest.target.x - p.x, quest.target.z - p.z, (r) => { g.lineWidth = W * 0.014; g.strokeStyle = CONFIG.quest.color; g.strokeRect(-r, -r, r * 2, r * 2); }, 0.035); // a square, apart from the race and sport rings

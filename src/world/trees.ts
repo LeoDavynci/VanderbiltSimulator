@@ -1,5 +1,6 @@
 import { worldJson } from "../core/worldJson";
 import { greekWalkTest } from "../props/greekRow";
+import { onShopLot } from "../props/shopLot";
 import { propLevels } from "./sitePropModels";
 import { benchSeats, type FurnitureSeat } from "../props/furnitureSeats";
 import type { Road } from "../props/roadMath";
@@ -12,6 +13,7 @@ import { isLite } from "../core/gpuMemory";
 import { InstanceSet } from "../props/instanceSet";
 import { writeMatrix } from "../props/instanceLod";
 import { inParkClearing } from "../../shared/centennialPark";
+import { inCornerClearing } from "../../shared/midtownCorner";
 import { inTreeClearing, plantedBenches, plantedTrees } from "../props/treeClearings";
 import { treeHitsBuilding } from "../props/treeClearance";
 import { onCommonsPaving } from "../props/commonsClear";
@@ -541,7 +543,7 @@ const carRoads = (roads: TreeRoads) => roadTest(roads.filter((q) => q.kind === "
 export function treeTest(buildings: Buildings, roads: TreeRoads, hyper = false): (t: TreeRecord) => boolean {
   const footprints = buildings.map((b) => b.footprint), onWalk = greekWalkTest(roads), onRoad = carRoads(roads), planted = plantedTrees(), gap = CONFIG.trees.replantGap;
   const drawn = (t: TreeRecord): boolean => treeSpecies(t) === "broad" || (!hyper && !!treeKind(t) && !planted.some((p) => Math.hypot(p.x - t.x, p.z - t.z) < gap));
-  return (t) => inPlayZone(t.x, t.z) && drawn(t) && !onWalk(t.x, t.z, CONFIG.colliders.trunkMax) && !inTreeClearing(t.x, t.z) && !inParkClearing(t.x, t.z) && !onCommonsPaving(t.x, t.z) && !onRoad(t.x, t.z, CONFIG.colliders.trunkMax)
+  return (t) => inPlayZone(t.x, t.z) && drawn(t) && !onWalk(t.x, t.z, CONFIG.colliders.trunkMax) && !inTreeClearing(t.x, t.z) && !inParkClearing(t.x, t.z) && !inCornerClearing(t.x, t.z) && !onCommonsPaving(t.x, t.z) && !onRoad(t.x, t.z, CONFIG.colliders.trunkMax)
     && distanceToPeabodyBridge(t.x, t.z) > CONFIG.peabodyBridge.vegetationClearance
     && !treeHitsBuilding(t.x, t.z, t.crownRadius, footprints, t.genus ? 0 : CONFIG.trees.buildingClearFrac);
 }
@@ -555,7 +557,7 @@ export function drawnTrees(trees: readonly TreeRecord[], buildings: Buildings, r
 /** Pure: the street and park benches that get drawn, with their seats and colliders. Benches of a building's own fit are drawn with it. */
 export function drawnBenches(benches: TreesJson["benches"], roads: TreeRoads): TreesJson["benches"] {
   const onWalk = greekWalkTest(roads), onRoad = carRoads(roads), R = CONFIG.colliders.benchR;
-  return benches.filter((b) => inPlayZone(b.x, b.z) && !inParkClearing(b.x, b.z) && !onRoad(b.x, b.z, R)).concat(plantedBenches()).filter((b) => !onWalk(b.x, b.z, R) && !onCommonsPaving(b.x, b.z));
+  return benches.filter((b) => inPlayZone(b.x, b.z) && !inParkClearing(b.x, b.z) && !inCornerClearing(b.x, b.z) && !onShopLot(b.x, b.z) && !onRoad(b.x, b.z, R)).concat(plantedBenches()).filter((b) => !onWalk(b.x, b.z, R) && !onCommonsPaving(b.x, b.z));
 }
 
 /** Pure: trees by the mesh that draws them: one per kind for surveyed trees and one per crown shape for the rest, whose green the instances tint. Hyper has one per shape and autumn color. A tree's place in its list picks its turn, tilt and tint. */

@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-08",
+  "date": "2026-12-23",
   "places": [
     {
       "name": "San Antonio Taco Co.",
@@ -8,7 +8,8 @@
       ],
       "score": 84,
       "pushes": [
-        "Dec 8: PR #28 greek-row"
+        "Dec 8: PR #28 greek-row",
+        "Dec 23: 21st and Grand"
       ]
     },
     {
@@ -18,7 +19,8 @@
       ],
       "score": 88,
       "pushes": [
-        "Dec 8: PR #28 greek-row"
+        "Dec 8: PR #28 greek-row",
+        "Dec 23: 21st and Grand"
       ]
     },
     {
@@ -28,7 +30,8 @@
       ],
       "score": 87,
       "pushes": [
-        "Dec 8: PR #28 greek-row"
+        "Dec 8: PR #28 greek-row",
+        "Dec 23: 21st and Grand"
       ]
     },
     {
@@ -38,17 +41,19 @@
       ],
       "score": 90,
       "pushes": [
-        "Dec 8: PR #28 greek-row"
+        "Dec 8: PR #28 greek-row",
+        "Dec 23: 21st and Grand"
       ]
     },
     {
-      "name": "Subway",
+      "name": "Subway and Dunkin'",
       "buildings": [
         "way/558056295"
       ],
-      "score": 83,
+      "score": null,
       "pushes": [
-        "Dec 8: PR #28 greek-row"
+        "Dec 8: PR #28 greek-row",
+        "Dec 23: 21st and Grand"
       ]
     }
   ]

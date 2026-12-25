@@ -1,0 +1,237 @@
+// Broadway's one-off signs, painted by hand after photos: outline, colors and lettering of each. Two passes like every sign (broadwaySignArt.ts):
+// paint by day, light on black at night. Coordinates are shares of the sign's box, y down. flip mirrors the shapes but not the words.
+import type { Sign, SignFont } from "../../shared/broadway/kit";
+import { FAMILY } from "./broadwaySignArt";
+
+type G = CanvasRenderingContext2D;
+type P = readonly [number, number];
+export type SignPiece = NonNullable<Sign["art"]>;
+
+/** What a piece draws with: everything in shares of the box, mirrored when the sign is seen from the other side. */
+class Brush {
+  constructor(readonly g: G, readonly w: number, readonly h: number, readonly night: boolean, readonly flip: boolean) { g.lineJoin = "round"; g.lineCap = "round"; }
+  x(x: number): number { return (this.flip ? 1 - x : x) * this.w; }
+  /** A line through points, rounded at the corners when smooth. */
+  line(pts: readonly P[], closed: boolean, smooth = false): void {
+    const { g, h } = this, q = pts.map(([x, y]): P => [this.x(x), y * h]);
+    g.beginPath();
+    if (!smooth) q.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    else {
+      const mid = (a: P, b: P): P => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], n = q.length, start = closed ? mid(q[n - 1]!, q[0]!) : q[0]!;
+      g.moveTo(...start);
+      for (let i = closed ? 0 : 1; i < (closed ? n : n - 1); i++) g.quadraticCurveTo(...q[i]!, ...mid(q[i]!, q[(i + 1) % n]!));
+      if (!closed) g.lineTo(...q[n - 1]!);
+    }
+    if (closed) g.closePath();
+  }
+  /** Fills the last line. At night paint only shows as far as the light around it reaches. */
+  fill(color: string, lit = 0.16): void { const { g } = this; g.save(); if (this.night) g.globalAlpha *= lit; g.fillStyle = color; g.fill(); g.restore(); }
+  /** A neon tube along the last line, width as a share of the box's smaller side. */
+  tube(color: string, width = 0.016): void {
+    const { g } = this, lw = Math.max(1.6, Math.min(this.w, this.h) * width);
+    g.save(); g.strokeStyle = color; g.lineWidth = lw;
+    if (this.night) { g.shadowColor = color; g.shadowBlur = lw * 7; g.stroke(); g.stroke(); g.shadowBlur = 0; g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = lw * 0.36; }
+    g.stroke(); g.restore();
+  }
+  /** Words centred on (x, y), at most `room` wide and `size` high. glow lights them at night; without it they stay painted. */
+  text(words: string, x: number, y: number, size: number, room: number, font: SignFont, color: string, o: { glow?: string; slant?: number; edge?: string } = {}): void {
+    const { g } = this, set = (px: number): number => { g.font = FAMILY[font].replace("PX", px.toFixed(1)); return Math.max(1, g.measureText(words).width); };
+    let px = size * this.h; const wide = set(px); if (wide > room * this.w) { px *= (room * this.w) / wide; set(px); }
+    g.save(); g.translate(this.x(x), y * this.h); if (o.slant) g.rotate(o.slant); g.textAlign = "center"; g.textBaseline = "middle";
+    if (this.night) {
+      if (!o.glow) { g.globalAlpha *= 0.28; g.fillStyle = color; g.fillText(words, 0, 0); g.restore(); return; }
+      g.shadowColor = o.glow; g.shadowBlur = px * 0.4; g.fillStyle = o.glow; g.fillText(words, 0, 0); g.fillText(words, 0, 0);
+      g.shadowBlur = 0; g.lineWidth = Math.max(0.9, px * 0.045); g.strokeStyle = "rgba(255,255,255,0.72)"; g.strokeText(words, 0, 0);
+    } else {
+      g.fillStyle = "rgba(0,0,0,0.55)"; g.fillText(words, px * 0.05, px * 0.07);
+      if (o.edge) { g.strokeStyle = o.edge; g.lineWidth = px * 0.12; g.strokeText(words, 0, 0); }
+      g.fillStyle = color; g.fillText(words, 0, 0);
+    }
+    g.restore();
+  }
+  /** Bulbs along a line, one every `pitch` of the box's width. */
+  bulbs(pts: readonly P[], pitch: number, r: number): void {
+    const { g } = this, q = pts.map(([x, y]): P => [this.x(x), y * this.h]);
+    for (let i = 1; i < q.length; i++) {
+      const [a, b] = [q[i - 1]!, q[i]!], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / (pitch * this.w)));
+      for (let k = i === 1 ? 0 : 1; k <= n; k++) {
+        g.save(); if (this.night) { g.shadowColor = "#ffcf73"; g.shadowBlur = r * this.w * 5; } g.fillStyle = this.night ? "#fff1c9" : "#f8e4b0";
+        g.beginPath(); g.arc(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n, r * this.w, 0, Math.PI * 2); g.fill(); g.restore();
+      }
+    }
+  }
+}
+
+/** Robert's: a dark board whose street edge follows a leaning guitar, blue neon round it, eight lines in five colors. */
+function roberts(b: Brush): void {
+  const edge: P[] = [[0.13, 0.012], [0.03, 0.06], [0.02, 0.17], [0.11, 0.41], [0.045, 0.47], [0.05, 0.62], [0.1, 0.76], [0.2, 0.81], [0.205, 0.93], [0.26, 0.985], [0.985, 0.985], [0.985, 0.03]];
+  b.line(edge, true); b.fill("#17131f", 0.5);
+  b.line([[0.13, 0.012], [0.985, 0.03], [0.985, 0.265], [0.155, 0.24], [0.05, 0.1]], true); b.fill("#8f93bd", 0.3);
+  b.line(edge.slice(0, 11), false); b.tube("#2f8dff", 0.02);
+  b.text("Robert's", 0.585, 0.135, 0.21, 0.78, "script", "#2a4fd0", { glow: "#3f7bff", slant: -0.05, edge: "#d9e2ff" });
+  b.text("WESTERN", 0.62, 0.35, 0.105, 0.7, "slab", "#c9772c", {}); b.text("WORLD", 0.62, 0.448, 0.105, 0.56, "slab", "#c9772c", {});
+  b.text("HOME", 0.62, 0.562, 0.095, 0.42, "slab", "#d9443c", { glow: "#ff5a4a" }); b.text("of", 0.92, 0.565, 0.075, 0.1, "script", "#e8a08a", {});
+  b.text("STEEL GUITARS", 0.68, 0.643, 0.052, 0.5, "tall", "#e23a30", { glow: "#ff3a2e" }); b.text("& FRIED BOLOGNA", 0.68, 0.7, 0.052, 0.54, "tall", "#e23a30", { glow: "#ff3a2e" });
+  b.text("Honky Tonk Heaven", 0.68, 0.768, 0.06, 0.6, "west", "#dd8a2f", { glow: "#ff9a35" });
+  b.text("Honky Tonk", 0.7, 0.848, 0.075, 0.54, "west", "#f1f0f6", { glow: "#cfd8ff" }); b.text("GRILL", 0.7, 0.928, 0.07, 0.34, "west", "#f1f0f6", { glow: "#cfd8ff" });
+  // the burger
+  b.line([[0.29, 0.875], [0.295, 0.835], [0.355, 0.815], [0.415, 0.835], [0.42, 0.875]], true, true); b.fill("#d98a35", 0.8); b.line([[0.285, 0.885], [0.425, 0.885]], false); b.tube("#7fc24a", 0.016); b.line([[0.29, 0.905], [0.42, 0.905]], false); b.tube("#ffa53a", 0.02);
+  // the guitar, leaning out over the street
+  const body: P[] = [[0.135, 0.44], [0.24, 0.41], [0.32, 0.45], [0.34, 0.53], [0.41, 0.6], [0.44, 0.7], [0.36, 0.77], [0.22, 0.775], [0.12, 0.72], [0.1, 0.62], [0.13, 0.54], [0.1, 0.48]];
+  b.line(body, true, true); b.fill("#d69a36", 0.62);
+  b.line([[0.13, 0.66], [0.25, 0.625], [0.42, 0.62], [0.425, 0.7], [0.35, 0.765], [0.22, 0.77], [0.13, 0.72]], true, true); b.fill("#c72b1e", 0.85);
+  b.line(body, true, true); b.tube("#ffc23a", 0.017);
+  b.line([[0.045, 0.085], [0.085, 0.075], [0.285, 0.6], [0.245, 0.61]], true); b.fill("#6b4a22", 0.5); b.line([[0.035, 0.07], [0.1, 0.065], [0.115, 0.13], [0.06, 0.145]], true); b.fill("#b57a2c", 0.7); b.tube("#ffc23a", 0.012);
+  for (const d of [-0.012, 0, 0.012]) { b.line([[0.075 + d, 0.1], [0.27 + d, 0.62]], false); b.tube("#fff0c0", 0.007); }
+  b.line([[0.2, 0.5], [0.225, 0.485], [0.255, 0.5], [0.245, 0.53], [0.215, 0.535]], true, true); b.fill("#2b1a10", 1);
+  b.text("Twang", 0.285, 0.705, 0.055, 0.2, "script", "#ffe1c4", { glow: "#ffd9b0", slant: b.flip ? 0.18 : -0.18 });
+}
+
+/** The red boot over the sign, toe to the street, with an inlay of stitching. */
+function robertsBoot(b: Brush): void {
+  const boot: P[] = [[0.44, 0.02], [0.72, 0.06], [0.985, 0.015], [0.975, 0.4], [0.95, 0.7], [0.965, 0.985], [0.76, 0.985], [0.74, 0.9], [0.5, 0.96], [0.12, 0.965], [0.02, 0.9], [0.05, 0.8], [0.25, 0.73], [0.42, 0.62], [0.47, 0.42]];
+  b.line(boot, true); b.fill("#a3191a", 0.42);
+  b.line([[0.5, 0.1], [0.72, 0.13], [0.92, 0.095], [0.915, 0.42], [0.89, 0.6], [0.55, 0.58], [0.535, 0.4]], true); b.fill("#d5a572", 0.5);
+  for (const k of [0, 1, 2]) { const y = 0.17 + k * 0.13; b.line([[0.56, y + 0.05], [0.64, y], [0.72, y + 0.07], [0.8, y], [0.88, y + 0.05]], false, true); b.tube(k % 2 ? "#ff9a35" : "#c8321f", 0.012); }
+  b.line([[0.56, 0.68], [0.36, 0.76], [0.16, 0.83]], false, true); b.tube("#ffb347", 0.01); b.line([[0.04, 0.92], [0.5, 0.925], [0.74, 0.86], [0.95, 0.86]], false); b.fill("#3a1410", 1); b.tube("#5a1a14", 0.02);
+  b.line(boot, true); b.tube("#ff2c22", 0.02);
+}
+
+/** Layla's marquee front: a lit white letter board, the name in red script across it, bulbs all round. */
+function laylaFront(b: Brush): void {
+  b.line([[0, 0], [1, 0], [1, 1], [0, 1]], true); b.fill("#1d2430", 0.4); b.line([[0.025, 0.09], [0.975, 0.09], [0.975, 0.91], [0.025, 0.91]], true); b.fill(b.night ? "#d9b8ff" : "#eef3f6", 0.62);
+  for (const y of [0.2, 0.34, 0.48, 0.62, 0.76]) { b.line([[0.03, y], [0.97, y]], false); b.fill("#fff"); b.g.save(); b.g.globalAlpha *= 0.55; b.g.strokeStyle = "#58a9c4"; b.g.lineWidth = Math.max(1, b.h * 0.022); b.g.stroke(); b.g.restore(); }
+  b.text("Layla's", 0.44, 0.36, 0.56, 0.62, "script", "#c8371f", { glow: "#ff5a30", slant: -0.06, edge: "#5b1410" }); b.line([[0.64, 0.46], [0.78, 0.42], [0.92, 0.26]], false, true); b.tube(b.night ? "#ff5a30" : "#c8371f", 0.045);
+  b.text("NASHVILLE HILLBILLY MUSIC", 0.5, 0.79, 0.17, 0.8, "tall", "#8d1d1a", { glow: "#ff6a4a" });
+  b.bulbs([[0.012, 0.045], [0.988, 0.045], [0.988, 0.955], [0.012, 0.955], [0.012, 0.045]], 0.027, 0.0068);
+}
+/** Its slanted ends: a letter board somebody climbs up to change. */
+function laylaWing(b: Brush): void {
+  b.line([[0, 0], [1, 0], [1, 1], [0, 1]], true); b.fill("#1d2430", 0.4); b.line([[0.07, 0.09], [0.93, 0.09], [0.93, 0.91], [0.07, 0.91]], true); b.fill(b.night ? "#c9a4ff" : "#f1f0ea", 0.8);
+  for (const y of [0.29, 0.5, 0.71]) { b.line([[0.07, y], [0.93, y]], false); b.g.save(); b.g.globalAlpha *= 0.4; b.g.strokeStyle = "#6a6f78"; b.g.lineWidth = Math.max(1, b.h * 0.012); b.g.stroke(); b.g.restore(); }
+  ["NO COVER", "TIP JAR IS", "NOT DECOR", "21 & UP"].forEach((t, i) => b.text(t, 0.5, 0.2 + i * 0.205, 0.17, 0.8, "tall", "#17181c", {}));
+  b.bulbs([[0.03, 0.045], [0.97, 0.045], [0.97, 0.955], [0.03, 0.955], [0.03, 0.045]], 0.078, 0.02);
+}
+/** The small board that swings under the marquee. */
+function laylaBlade(b: Brush): void {
+  b.line([[0, 0], [1, 0], [1, 1], [0, 1]], true); b.fill("#0d2f38", 0.5); b.line([[0.09, 0.1], [0.91, 0.1], [0.91, 0.9], [0.09, 0.9]], true); b.fill(b.night ? "#8fe6ff" : "#e9f3f3", 0.55);
+  b.line([[0.09, 0.36], [0.91, 0.36], [0.91, 0.5], [0.09, 0.5]], true); b.fill("#1b95a8", 0.8); b.text("Layla's", 0.5, 0.3, 0.32, 0.74, "script", "#c8371f", { glow: "#ff5a30", edge: "#fff4e0" }); b.text("HONKY TONK", 0.5, 0.66, 0.15, 0.72, "tall", "#8d1d1a", { glow: "#ff6a4a" }); b.text("est. loudly", 0.5, 0.8, 0.1, 0.6, "tall", "#1b4a55");
+  b.bulbs([[0.035, 0.045], [0.965, 0.045], [0.965, 0.955], [0.035, 0.955], [0.035, 0.045]], 0.075, 0.018);
+}
+
+/** Looking down into the garage: ramp, kerbs, strip lights running away, somebody's brake lights. */
+function garageMouth(b: Brush): void {
+  const vx = 0.52, vy = 0.5, at = (x: number, y: number, t: number): P => [x + (vx - x) * t, y + (vy - y) * t], quad = (pts: readonly P[], c: string, lit = 0.6): void => { b.line(pts, true); b.fill(c, lit); };
+  quad([[0, 0], [1, 0], [1, 1], [0, 1]], "#1a1b1e", 0.6);
+  for (let k = 7; k >= 0; k--) { const t0 = 1 - 0.82 ** k, t1 = 1 - 0.82 ** (k + 1), d = 1 - k * 0.085, g = (v: number): string => `rgb(${Math.round(v * d)},${Math.round(v * d)},${Math.round((v + 3) * d)})`;
+    quad([at(0, 1, t0), at(1, 1, t0), at(1, 1, t1), at(0, 1, t1)], g(k % 2 ? 104 : 112)); quad([at(0, 0, t0), at(1, 0, t0), at(1, 0, t1), at(0, 0, t1)], g(74)); quad([at(0, 0, t0), at(0, 1, t0), at(0, 1, t1), at(0, 0, t1)], g(128)); quad([at(1, 0, t0), at(1, 1, t0), at(1, 1, t1), at(1, 0, t1)], g(116));
+    quad([at(0, 0.82, t0), at(0, 1, t0), at(0, 1, t1), at(0, 0.82, t1)], k % 2 ? "#e9b81c" : "#1b1b1d"); quad([at(1, 0.82, t0), at(1, 1, t0), at(1, 1, t1), at(1, 0.82, t1)], k % 2 ? "#1b1b1d" : "#e9b81c"); }
+  for (const x of [0.3, 0.72]) for (let k = 0; k < 6; k++) { const t0 = 1 - 0.8 ** (k + 0.15), t1 = 1 - 0.8 ** (k + 0.75); b.line([at(x, 0.02, t0), at(x, 0.02, t1)], false); b.tube("#eaf6ff", 0.02 * 0.8 ** k + 0.003); }
+  quad([at(0.485, 1, 0.08), at(0.515, 1, 0.08), at(0.515, 1, 0.82), at(0.485, 1, 0.82)], "#e6dfc8", 0.7);
+  quad([[0.6, 0.55], [0.7, 0.55], [0.71, 0.66], [0.59, 0.66]], "#35506e"); quad([[0.61, 0.5], [0.69, 0.5], [0.7, 0.55], [0.6, 0.55]], "#1d2a35"); for (const x of [0.605, 0.695]) { b.line([[x - 0.008, 0.595], [x + 0.008, 0.595]], false); b.tube("#ff3626", 0.018); }
+  b.text("SLOW", 0.3, 0.9, 0.1, 0.22, "sans", "#efe8d2"); b.text("SLOWER", 0.36, 0.76, 0.055, 0.14, "sans", "#efe8d2");
+}
+
+/** A guitar in its own small frame: x and y of the middle of its body, `s` the height of the whole, `lean` how far the neck tips over. */
+function guitar(b: Brush, x: number, y: number, s: number, lean: number, wood: string, neck: string, glow: string): void {
+  const k = b.h / b.w, at = (p: number, q: number): P => [x + (p + (0.0 - q) * lean) * s * k, y + q * s];
+  const body: P[] = [at(-0.11, -0.17), at(0, -0.15), at(0.11, -0.17), at(0.155, -0.08), at(0.115, 0.0), at(0.19, 0.1), at(0.15, 0.24), at(0, 0.27), at(-0.15, 0.24), at(-0.19, 0.1), at(-0.115, 0.0), at(-0.155, -0.08)];
+  b.line(body, true, true); b.fill(wood, 0.6); b.tube(glow, 0.012); b.line([at(-0.026, -0.68), at(0.026, -0.68), at(0.026, 0.02), at(-0.026, 0.02)], true); b.fill(neck, 0.7); b.line([at(-0.055, -0.82), at(0.055, -0.82), at(0.045, -0.67), at(-0.045, -0.67)], true); b.fill(wood, 0.7); b.tube(glow, 0.008);
+  b.line([at(-0.05, 0.02), at(0, -0.03), at(0.05, 0.02), at(0, 0.07)], true, true); b.fill("#1a100a", 1); b.line([at(-0.07, 0.15), at(0.07, 0.15)], false); b.tube("#2a1a10", 0.014); for (const d of [-0.012, 0, 0.012]) { b.line([at(d, -0.7), at(d, 0.15)], false); b.tube("#f6ecd2", 0.004); }
+}
+/** A cowboy boot, toe toward x = 0, in a box of its own. */
+function boot(b: Brush, x0: number, y0: number, w: number, h: number, leather: string, trim: string, glow: string): void {
+  const at = (p: number, q: number): P => [x0 + p * w, y0 + q * h];
+  b.line([at(0.45, 0.02), at(0.72, 0.07), at(0.99, 0.0), at(0.97, 0.45), at(0.95, 0.72), at(0.97, 0.98), at(0.76, 0.98), at(0.74, 0.9), at(0.48, 0.96), at(0.1, 0.96), at(0.01, 0.89), at(0.06, 0.78), at(0.27, 0.71), at(0.43, 0.6), at(0.48, 0.42)], true); b.fill(leather, 0.55); b.tube(glow, 0.014);
+  b.line([at(0.54, 0.12), at(0.72, 0.16), at(0.92, 0.1), at(0.9, 0.52), at(0.72, 0.6), at(0.56, 0.5)], true, true); b.fill(trim, 0.6); for (const k of [0.2, 0.32, 0.44]) { b.line([at(0.6, k + 0.04), at(0.66, k), at(0.73, k + 0.05), at(0.8, k), at(0.87, k + 0.04)], false, true); b.tube(leather, 0.008); }
+  b.line([at(0.02, 0.92), at(0.48, 0.925), at(0.74, 0.86), at(0.96, 0.86)], false); b.tube("#2a120c", 0.014);
+}
+
+/** The Stage: a guitar in a cowboy hat on top of a brown oval, "on Broadway" on a second one hung below. */
+function stage(b: Brush): void {
+  guitar(b, 0.5, 0.31, 0.36, 0.12, "#d8b06a", "#7a1d16", "#ffb14a");
+  b.line([[0.36, 0.055], [0.45, 0.035], [0.47, 0.0], [0.56, 0.012], [0.63, 0.004], [0.64, 0.05], [0.76, 0.07], [0.66, 0.095], [0.5, 0.09]], true, true); b.fill("#cbb48a", 0.5); b.line([[0.45, 0.056], [0.64, 0.062]], false); b.tube("#5a3a1e", 0.012);
+  const oval = (cx: number, cy: number, rx: number, ry: number): P[] => Array.from({ length: 40 }, (_, i): P => [cx + rx * Math.cos((i / 40) * Math.PI * 2), cy + ry * Math.sin((i / 40) * Math.PI * 2)]);
+  b.line([[0.14, 0.76], [0.86, 0.76], [0.93, 0.84], [0.84, 0.95], [0.5, 0.985], [0.16, 0.95], [0.07, 0.84]], true, true); b.fill("#3b2a1f", 0.6); b.tube("#e2b85c", 0.012); b.text("ON BROADWAY", 0.5, 0.895, 0.075, 0.7, "tall", "#f0d596", { glow: "#ffcf70" });
+  b.line(oval(0.5, 0.6, 0.485, 0.225), true); b.fill("#4a3426", 0.6); b.tube("#e2b85c", 0.018); b.line(oval(0.5, 0.6, 0.45, 0.2), true); b.fill("#1f1712", 0.7); b.tube("#8d6a35", 0.007);
+  b.text("THE", 0.5, 0.465, 0.055, 0.22, "west", "#f3dfa8", { glow: "#ffd98a" }); b.text("STAGE", 0.5, 0.595, 0.19, 0.8, "west", "#f7e6b4", { glow: "#ffd26a", edge: "#7a4a1c" });
+  for (const y of [0.72, 0.735]) { b.line(Array.from({ length: 15 }, (_, i): P => [0.24 + i * 0.037, y + (i % 2 ? 0.006 : -0.006)]), false); b.tube("#b9b3a4", 0.006); }
+}
+/** Legends Corner's cream board: tall show letters running from red to gold, the second word on a ribbon. */
+function legendsSign(b: Brush): void {
+  b.line([[0.02, 0.1], [0.2, 0.02], [0.8, 0.02], [0.98, 0.1], [0.97, 0.94], [0.03, 0.94]], true); b.fill("#5b1a14", 0.5); b.line([[0.05, 0.14], [0.21, 0.07], [0.79, 0.07], [0.95, 0.14], [0.94, 0.89], [0.06, 0.89]], true); b.fill("#f3e4bd", 0.6); b.tube("#ff5a3c", 0.018);
+  b.text("where legends pay full price", 0.5, 0.16, 0.085, 0.62, "script", "#7a2a1a"); b.text("LEGENDS", 0.5, 0.42, 0.4, 0.86, "west", "#c8281c", { glow: "#ff5a30", edge: "#f0b63a" });
+  b.line([[0.18, 0.64], [0.82, 0.64], [0.88, 0.74], [0.82, 0.84], [0.18, 0.84], [0.12, 0.74]], true); b.fill("#1b1614", 0.6); b.text("CORNER", 0.5, 0.745, 0.17, 0.5, "slab", "#fff6e0", { glow: "#ffe2a8" });
+}
+/** The mural on the 5th Avenue wall: a red frame, a tan wall, and a bench full of hats and guitars. Everybody stepped out. */
+function legendsMural(b: Brush): void {
+  b.line([[0, 0], [1, 0], [1, 1], [0, 1]], true); b.fill("#b3201b", 0.25); b.line([[0.014, 0.06], [0.986, 0.06], [0.986, 0.94], [0.014, 0.94]], true); b.fill("#b58a5e", 0.22); b.line([[0.014, 0.72], [0.986, 0.72], [0.986, 0.94], [0.014, 0.94]], true); b.fill("#5a3a26", 0.22);
+  for (let i = 0; i < 26; i++) { b.line([[0.03 + i * 0.037, 0.08], [0.03 + i * 0.037, 0.72]], false); b.g.save(); b.g.globalAlpha *= b.night ? 0.05 : 0.16; b.g.strokeStyle = "#4a2c18"; b.g.lineWidth = 2; b.g.stroke(); b.g.restore(); }
+  const hat = (x: number, y: number, c: string): void => { b.line([[x - 0.034, y + 0.02], [x - 0.018, y], [x - 0.014, y - 0.1], [x, y - 0.08], [x + 0.014, y - 0.1], [x + 0.018, y], [x + 0.034, y + 0.02], [x, y + 0.05]], true, true); b.fill(c, 0.3); };
+  for (let i = 0; i < 13; i++) { const x = 0.055 + i * 0.074, c = ["#6b3f24", "#8f2f24", "#2f4a63", "#d8c39a"][i % 4]!; // chairs with something left on each
+    b.line([[x - 0.022, 0.42], [x + 0.022, 0.42], [x + 0.022, 0.66], [x - 0.022, 0.66]], true); b.fill(["#7a4a2a", "#4f3322"][i % 2]!, 0.26); b.line([[x - 0.026, 0.66], [x + 0.026, 0.66], [x + 0.026, 0.7], [x - 0.026, 0.7]], true); b.fill("#2f1d12", 0.3); for (const e of [-0.022, 0.022]) { b.line([[x + e, 0.7], [x + e, 0.86]], false); b.tube("#2f1d12", b.night ? 0.002 : 0.012); }
+    if (i % 3 === 1) guitar(b, x, 0.56, 0.42, 0.08, ["#c98434", "#a3261c", "#d9b45a"][i % 3]!, "#3a2416", "#e8b45a"); else hat(x, i % 2 ? 0.4 : 0.63, c); }
+  b.text("LEGENDS CORNER", 0.5, 0.17, 0.15, 0.36, "west", "#2a1510", { edge: "#f3e4bd" }); b.text("the legends are on break", 0.5, 0.29, 0.07, 0.24, "script", "#2a1510");
+}
+/** Nudie's: a black blade in a loop of yellow rope, letters one over another. */
+function nudiesBlade(b: Brush): void {
+  const rope: P[] = [[0.1, 0.05], [0.5, 0.015], [0.9, 0.05], [0.94, 0.4], [0.9, 0.8], [0.72, 0.9], [0.5, 0.92], [0.28, 0.9], [0.1, 0.8], [0.06, 0.4]];
+  b.line([[0.02, 0.02], [0.98, 0.02], [0.98, 0.84], [0.8, 0.9], [0.98, 0.92], [0.98, 0.995], [0.02, 0.995], [0.02, 0.92], [0.2, 0.9], [0.02, 0.84]], true); b.fill("#15161a", 0.6); b.line(rope, true, true); b.tube("#f2c230", 0.03); b.line(rope, true, true); b.tube("#8a6414", 0.008);
+  ["N", "U", "D", "I", "E", "S"].forEach((c, i) => b.text(c, 0.5, 0.115 + i * 0.128, 0.14, 0.6, "slab", "#f3f0e6", { glow: "#ffffff" })); b.text("HONKY TONK", 0.5, 0.957, 0.055, 0.86, "tall", "#f2c230", { glow: "#ffd24a" });
+}
+/** Betty Boots: a blue and cream boot as tall as a person with a guitar leaning on it, over red outlined letters. */
+function bettyBoots(b: Brush): void {
+  boot(b, 0.1, 0.01, 0.88, 0.66, "#2b66b0", "#f0dcae", "#4aa3ff"); for (const [x, y] of [[0.68, 0.2], [0.82, 0.28], [0.72, 0.33]] as const) { b.line([[x - 0.05, y], [x, y - 0.035], [x + 0.05, y], [x, y + 0.035]], true, true); b.fill("#c8281c", 0.8); }
+  guitar(b, 0.31, 0.42, 0.42, -0.32, "#e2a23a", "#f6efe0", "#ffd24a");
+  b.line([[0.04, 0.68], [0.5, 0.72], [0.97, 0.66], [0.95, 0.97], [0.5, 0.995], [0.07, 0.96]], true, true); b.fill("#14181f", 0.7); b.tube("#ff3b30", 0.012);
+  b.text("BETTY", 0.5, 0.775, 0.11, 0.74, "west", "#e8302a", { glow: "#ff3b30", edge: "#fff0dc" }); b.text("BOOTS", 0.5, 0.895, 0.11, 0.78, "west", "#e8302a", { glow: "#ff3b30", edge: "#fff0dc" });
+}
+/** Rippy's: a black blade with a red edge, a pig in a red moon, three words in white outline. */
+function rippysBlade(b: Brush): void {
+  b.line([[0.02, 0.01], [0.98, 0.01], [0.98, 0.99], [0.02, 0.99]], true); b.fill("#131316", 0.6); b.tube("#ff2f2a", 0.022); b.text("Rippy's", 0.5, 0.075, 0.09, 0.8, "script", "#fff2ea", { glow: "#ff6a5a" });
+  b.line(Array.from({ length: 28 }, (_, i): P => [0.5 + 0.34 * Math.cos((i / 28) * Math.PI * 2), 0.25 + 0.115 * Math.sin((i / 28) * Math.PI * 2)]), true); b.fill("#c4241d", 0.7); b.tube("#ff3a30", 0.012);
+  b.line([[0.24, 0.255], [0.3, 0.215], [0.46, 0.2], [0.6, 0.205], [0.63, 0.18], [0.67, 0.21], [0.75, 0.225], [0.77, 0.25], [0.72, 0.268], [0.68, 0.28], [0.67, 0.325], [0.62, 0.325], [0.6, 0.29], [0.4, 0.29], [0.38, 0.325], [0.33, 0.325], [0.31, 0.285]], true); b.fill("#1a0f10", 1); b.line([[0.24, 0.255], [0.19, 0.235], [0.215, 0.22]], false, true); b.tube("#1a0f10", 0.02);
+  b.text("BARBEQUE", 0.5, 0.42, 0.085, 0.82, "slab", "#f4f1ea", { glow: "#ffffff" }); b.text("HONKY", 0.5, 0.56, 0.15, 0.84, "slab", "#f4f1ea", { glow: "#ffffff" }); b.text("TONK", 0.5, 0.71, 0.15, 0.8, "slab", "#f4f1ea", { glow: "#ffffff" }); b.line([[0.08, 0.83], [0.92, 0.83], [0.92, 0.94], [0.08, 0.94]], true); b.fill("#c4241d", 0.7); b.text("NASHVILLE", 0.5, 0.888, 0.075, 0.74, "tall", "#fff2ea", { glow: "#ffd9d0" });
+}
+/** Big Time Boots: a clock that is always five o'clock, held up by two boots. */
+function bootClock(b: Brush): void {
+  boot(b, 0.0, 0.16, 0.34, 0.56, "#e8dcc0", "#2b66b0", "#ffd98a"); const m = new Brush(b.g, b.w, b.h, b.night, !b.flip); boot(m, 0.0, 0.16, 0.34, 0.56, "#e8dcc0", "#2b66b0", "#ffd98a");
+  const ring = (r: number): P[] => Array.from({ length: 36 }, (_, i): P => [0.5 + r * Math.cos((i / 36) * Math.PI * 2), 0.4 + ((r * b.w) / b.h) * Math.sin((i / 36) * Math.PI * 2)]);
+  b.line(ring(0.31), true); b.fill("#b3231c", 0.6); b.tube("#ff3a30", 0.02); b.line(ring(0.255), true); b.fill("#f6f1e2", 0.75); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, k = b.w / b.h; b.line([[0.5 + 0.2 * Math.sin(a), 0.4 - 0.2 * k * Math.cos(a)], [0.5 + 0.235 * Math.sin(a), 0.4 - 0.235 * k * Math.cos(a)]], false); b.tube("#1b1614", 0.014); }
+  { const k = b.w / b.h, f = b.flip ? -1 : 1; b.line([[0.5, 0.4], [0.5, 0.4 - 0.2 * k]], false); b.tube("#1b1614", 0.016); b.line([[0.5, 0.4], [0.5 + f * 0.13 * Math.sin((5 / 12) * Math.PI * 2), 0.4 - 0.13 * k * Math.cos((5 / 12) * Math.PI * 2)]], false); b.tube("#1b1614", 0.024); }
+  b.line([[0.06, 0.76], [0.94, 0.76], [0.94, 0.98], [0.06, 0.98]], true); b.fill("#17130f", 0.7); b.tube("#ffb347", 0.012); b.text("BIG TIME", 0.5, 0.07, 0.12, 0.7, "west", "#e8302a", { glow: "#ff3b30" }); b.text("BOOTS", 0.5, 0.875, 0.17, 0.78, "west", "#ffd35a", { glow: "#ffcf5a" });
+}
+/** Boot Country: a red and tan boot on a bracket with the offer on a white card under it. */
+function bootCountry(b: Brush): void {
+  boot(b, 0.04, 0.0, 0.92, 0.58, "#b3281c", "#e8cf9a", "#ff5a3c"); b.line([[0.1, 0.62], [0.9, 0.62], [0.9, 0.99], [0.1, 0.99]], true); b.fill("#1b1614", 0.6); b.line([[0.13, 0.635], [0.87, 0.635], [0.87, 0.975], [0.13, 0.975]], true); b.fill("#f5f0e2", 0.7);
+  b.text("BOOTS", 0.5, 0.695, 0.085, 0.6, "west", "#b3281c", { glow: "#ff5a3c" }); b.text("BUY ONE PAIR", 0.5, 0.775, 0.045, 0.6, "tall", "#1b1614"); b.text("GET TWO PAIR", 0.5, 0.83, 0.045, 0.6, "tall", "#1b1614"); b.text("FREE", 0.5, 0.91, 0.085, 0.5, "west", "#b3281c", { glow: "#ff5a3c" });
+}
+/** Adcock's kept the old record shop's sign: a yellow name board, a red guitar behind a lit picture box, a letter board under it. The picture is a record. */
+function recordShop(b: Brush): void {
+  guitar(b, 0.68, 0.54, 0.5, 0.12, "#c4201b", "#f4e6c4", "#ff2f28");
+  b.line([[0.04, 0.02], [0.96, 0.02], [0.96, 0.17], [0.04, 0.17]], true); b.fill("#f1c229", 0.75); b.tube("#ff3a2e", 0.012); b.text("ADCOCK'S", 0.5, 0.068, 0.058, 0.8, "slab", "#c0221b", { glow: "#ff4236" }); b.text("HONKY TONK", 0.5, 0.13, 0.044, 0.8, "slab", "#c0221b", { glow: "#ff4236" });
+  b.line([[0.04, 0.24], [0.47, 0.24], [0.47, 0.67], [0.04, 0.67]], true); b.fill("#17130f", 0.7); b.line([[0.07, 0.255], [0.44, 0.255], [0.44, 0.655], [0.07, 0.655]], true); b.fill("#f4efdf", 0.9);
+  const k = b.w / b.h, disc = (r: number): P[] => Array.from({ length: 30 }, (_, i): P => [0.255 + r * Math.cos((i / 30) * Math.PI * 2), 0.43 + r * k * Math.sin((i / 30) * Math.PI * 2)]);
+  b.line(disc(0.165), true); b.fill("#141416", 1); for (const r of [0.14, 0.115, 0.09]) { b.line(disc(r), true); b.tube("#3a3a40", 0.004); } b.line(disc(0.06), true); b.fill("#c0221b", 1); b.line(disc(0.01), true); b.fill("#f4efdf", 1); b.text("since 1951, sort of", 0.255, 0.62, 0.035, 0.34, "script", "#5a1a14");
+  b.line([[0.02, 0.74], [0.98, 0.74], [0.98, 0.985], [0.02, 0.985]], true); b.fill("#17130f", 0.7); b.line([[0.05, 0.755], [0.95, 0.755], [0.95, 0.97], [0.05, 0.97]], true); b.fill("#f6f3e6", 0.95);
+  b.text("OPENING DEC 30", 0.5, 0.795, 0.052, 0.82, "tall", "#b01d18"); b.text("RECORDS STILL ROUND", 0.5, 0.862, 0.052, 0.84, "tall", "#1b1614"); b.text("BEER STILL COLD", 0.5, 0.93, 0.052, 0.82, "tall", "#b01d18");
+}
+/** The Twelve Thirty Club: a tall dark green blade with a rounded head and foot, cream letters one over another. */
+function twelveThirty(b: Brush): void {
+  const edge = (i: number): P[] => [[0.12 + i, 0.05 + i * 0.12], [0.3, 0.045 + i * 0.12], [0.36, 0.012 + i * 0.16], [0.64, 0.012 + i * 0.16], [0.7, 0.045 + i * 0.12], [0.88 - i, 0.05 + i * 0.12], [0.88 - i, 0.95 - i * 0.12], [0.7, 0.955 - i * 0.12], [0.64, 0.988 - i * 0.16], [0.36, 0.988 - i * 0.16], [0.3, 0.955 - i * 0.12], [0.12 + i, 0.95 - i * 0.12]];
+  b.line(edge(0), true); b.fill("#17302b", 0.6); b.line(edge(0.06), true); b.tube("#e8dcb8", 0.016); b.text("the", 0.5, 0.052, 0.045, 0.4, "script", "#f2e7c6", { glow: "#ffe2a0" }); b.text("club", 0.5, 0.945, 0.045, 0.4, "script", "#f2e7c6", { glow: "#ffe2a0" });
+  [..."TWELVE"].forEach((c, i) => b.text(c, 0.5, 0.115 + i * 0.066, 0.066, 0.5, "slab", "#f2e7c6", { glow: "#ffe2a0" })); [..."THIRTY"].forEach((c, i) => b.text(c, 0.5, 0.545 + i * 0.066, 0.066, 0.5, "slab", "#f2e7c6", { glow: "#ffe2a0" }));
+}
+/** Ole Red: red neon letters above and below a white card with a hound that has heard the song before. */
+function oleRed(b: Brush): void {
+  b.line([[0.02, 0.005], [0.98, 0.005], [0.98, 0.995], [0.02, 0.995]], true); b.fill("#141416", 0.7); b.tube("#ff3b2c", 0.024);
+  ["O", "L", "E"].forEach((c, i) => b.text(c, 0.5, 0.075 + i * 0.118, 0.13, 0.66, "slab", "#ff4433", { glow: "#ff3b2c", edge: "#ffd9d0" })); ["R", "E", "D"].forEach((c, i) => b.text(c, 0.5, 0.69 + i * 0.118, 0.13, 0.66, "slab", "#ff4433", { glow: "#ff3b2c", edge: "#ffd9d0" }));
+  b.line([[0.1, 0.385], [0.9, 0.385], [0.9, 0.62], [0.1, 0.62]], true); b.fill("#f4f1e6", 0.95);
+  b.line([[0.3, 0.42], [0.5, 0.405], [0.7, 0.42], [0.68, 0.5], [0.64, 0.575], [0.5, 0.605], [0.36, 0.575], [0.32, 0.5]], true, true); b.fill("#a5552e", 1); for (const s of [-1, 1]) { b.line([[0.5 + s * 0.2, 0.42], [0.5 + s * 0.33, 0.45], [0.5 + s * 0.35, 0.545], [0.5 + s * 0.24, 0.55], [0.5 + s * 0.2, 0.48]], true, true); b.fill("#6b3018", 1); b.line([[0.5 + s * 0.07, 0.485], [0.5 + s * 0.16, 0.495]], false); b.tube("#1a100c", 0.03); }
+  b.line([[0.42, 0.535], [0.58, 0.535], [0.5, 0.57]], true, true); b.fill("#1a100c", 1);
+}
+/** The big red guitar that turns in front of the Hard Rock. */
+function redGuitar(b: Brush): void { guitar(b, 0.5, 0.7, 0.92, 0, "#c8201c", "#e8dcc0", "#ff3a2e"); b.text("HARD ROCK", 0.5, 0.845, 0.05, 0.42, "slab", "#ffe9b0", { glow: "#ffd35a" }); }
+
+const PIECES: Readonly<Record<SignPiece, (b: Brush) => void>> = { roberts, robertsBoot, laylaFront, laylaWing, laylaBlade, garageMouth, stage, legendsSign, legendsMural, nudiesBlade, bettyBoots, rippysBlade, bootClock, bootCountry, redGuitar, recordShop, twelveThirty, oleRed };
+export function paintPiece(g: G, art: SignPiece, w: number, h: number, night: boolean, flip: boolean): void { g.save(); PIECES[art](new Brush(g, w, h, night, flip)); g.restore(); }
