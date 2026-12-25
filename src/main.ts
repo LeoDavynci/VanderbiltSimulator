@@ -69,6 +69,7 @@ import { Speedometer } from "./ui/speedometer";
 import { SkyTraffic } from "./systems/skyTraffic";
 import { Weather } from "./systems/weather";
 import { loadLamps } from "./world/lamps";
+import { loadSiteProps } from "./world/siteProps";
 import { loadStreetProps } from "./world/streetProps";
 import { loadCylinderInPrism } from "./world/cylinderInPrism";
 import { loadAlumniBronze } from "./world/alumniBronze";
@@ -765,9 +766,10 @@ async function prepareWorld(): Promise<void> {
     const area = streamer;
     game.add({ runWhilePreparing: true, update: () => { if (!startupComplete) game.events.emit("areaLoaded", { part: area.areaPart }); } });
   }
-  const [lamps, props, trees, grass, ambient, map, squirrels] = await Promise.all([
+  const [lamps, props, siteProps, trees, grass, ambient, map, squirrels] = await Promise.all([
     startupAsset("lamps", () => loadLamps(scene, heightAt, colliders, () => !walker.indoors, lighting.cascaded ? undefined : () => walker.body.position, tierCfg.lampLights, tierCfg.lampPoolSize)),
     startupAsset("props", () => loadStreetProps(scene, heightAt, colliders, tierCfg.simpleFoliage)),
+    loadSiteProps(scene, heightAt, colliders).catch((error) => { console.warn("Could not load the street furniture", error); return null; }),
     startupAsset("trees", () => loadTrees(scene, heightAt, tierCfg.lodMul, colliders, tierCfg.shadows, tierCfg.simpleFoliage)),
     mobile ? skipTask("grass") : startupAsset("grass", async () => loadGrass(scene, terrain?.meshHeightAt, paths?.grassClearance, () => !startupComplete)),
     mobile ? skipTask("ambient") : startupAsset("ambient", () => loadAmbientLife(scene, groundAt, () => walker.body.position, () => time.hour)),
@@ -784,7 +786,7 @@ async function prepareWorld(): Promise<void> {
   if (terrain) loadChristmasTree(scene, groundAt, colliders);
   const park = terrain ? game.add(loadCentennialPark(scene, groundAt, colliders)) : null;
   if (terrain) {
-    if (buildings) meteor = game.add(new MeteorSandbox(scene, game.events, walker, buildings, () => { if (streamer) streamer.revision++; }, groundAt, () => game.paused, colliders, [...(trees?.sets ?? []), ...(props?.sets ?? []), ...(lamps?.sets ?? [])], (x, z) => chunkAvailable(terrain.available, x, z), input));
+    if (buildings) meteor = game.add(new MeteorSandbox(scene, game.events, walker, buildings, () => { if (streamer) streamer.revision++; }, groundAt, () => game.paused, colliders, [...(trees?.sets ?? []), ...(props?.sets ?? []), ...(siteProps?.sets ?? []), ...(lamps?.sets ?? [])], (x, z) => chunkAvailable(terrain.available, x, z), input));
     let colScope = "";
     game.add({ update: () => {
       const c = chunkOf(walker.body.position), r = drone?.active ? 2 : 1, k = `${c.cx},${c.cz},${r},${streamer!.revision}`;
@@ -1057,7 +1059,7 @@ async function prepareWorld(): Promise<void> {
     }),
   }));
   game.add(new Furniture(scene, input, game.events, walker,
-    () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...(park?.seats ?? []), ...crowd.furnitureSeats, ...buildingSeats],
+    () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...(siteProps?.seats ?? []), ...(park?.seats ?? []), ...crowd.furnitureSeats, ...buildingSeats],
     (x, y, z) => net.furnitureOccupied(x, y, z) || roomPeople.occupies(x, y, z) || standCrowd.occupies(x, y, z) || professors.occupies(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
   ));
   const laptops = game.add(new Laptops(scene, input, game.events, walker, () => walker.indoors ? buildingAccess.furnitureSeats : buildingSeats,
@@ -1092,7 +1094,7 @@ async function prepareWorld(): Promise<void> {
   addVolleyHud(game.events, modeSwitch.dock);
   menus.escapeHook = () => modeSwitch.escape(); // Esc lands the drone instead of pausing; the sports games stay on behind the pause menu
   task("crowd", "done");
-  for (const system of [lamps?.system, buildings?.visibility, props, trees, grass, ambient, squirrels]) if (system) game.add(system);
+  for (const system of [lamps?.system, buildings?.visibility, props, siteProps, trees, grass, ambient, squirrels]) if (system) game.add(system);
   progress(2);
 
   task("area", "start");

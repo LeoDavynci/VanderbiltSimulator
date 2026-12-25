@@ -41,9 +41,16 @@ export function pathGeometry({ items, ground, cx, cz, stops = [], unpainted = []
     return !!st;
   };
   const cover = CONFIG.ground.cover;
-  const lawn = (x: number, z: number): [number, number, number] => {
-    const tint = lawnTint(x, z, 1, lawnDirtNoise(x, z));
-    return [0, 1, 2].map((i) => CONFIG.terrain.color[i]! * tint[i]!) as [number, number, number];
+  // The grass edge is a hair wide and has many points, so points close together share one lawn color.
+  const lawns = new Map<number, [number, number, number]>();
+  const lawn = (px: number, pz: number): [number, number, number] => {
+    const i = Math.round(px / C.grassEdge.colorStep), j = Math.round(pz / C.grassEdge.colorStep), key = i * 65536 + j;
+    let color = lawns.get(key);
+    if (!color) {
+      const x = i * C.grassEdge.colorStep, z = j * C.grassEdge.colorStep, tint = lawnTint(x, z, 1, lawnDirtNoise(x, z));
+      lawns.set(key, color = [0, 1, 2].map((k) => CONFIG.terrain.color[k]! * tint[k]!) as [number, number, number]);
+    }
+    return color;
   };
   const { result, boundaries } = surfaceLayout(ground, cx, cz);
   const edge = C.grassEdge;

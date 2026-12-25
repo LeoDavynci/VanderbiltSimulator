@@ -728,9 +728,10 @@ export const CONFIG = {
       ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[], // under the Stevenson retaining wall; Owen court and south forecourt beds; FirstBank Stadium Huber plaza, Dudley Field, and South End Zone plaza; the two turf practice fields by the Recreation Center (painted by shared/fitRecFields.ts)
       round: { step: 0.5, reach: 4 }, // outline smoothing for mulch and dirt, applied by build:ground
       y: 0.02, maxEdge: 3, feather: 0.9, soft: ["mulch", "dirt"] as readonly string[], // soft kinds fade into the lawn over feather m
-      shrubs: { spacing: 1.4, seed: 6203, size: [1.0, 0.8, 1.0] as const, leafy: [1.3, 0.45, 1.3] as const, leafyFrac: 0.35, bloomFrac: 0.08, clumps: 40, coreScale: 0.7,
+      shrubs: { spacing: 1.4, openSpacing: 1.9, openLeafyFrac: 0.6, seed: 6203, size: [1.0, 0.8, 1.0] as const, leafy: [1.3, 0.45, 1.3] as const, leafyFrac: 0.35, bloomFrac: 0.08, clumps: 40, coreScale: 0.7,
+        far: [28, 110] as readonly number[], farTall: 1.4, solidTint: [0.55, 0.68, 0.8] as const, // the far level is a solid shape: it stands lower and catches more sun than the leaves of the near level
         flowers: { count: 22, size: 0.1, lift: 0.03, segments: [2, 1] as readonly number[] } }, // round flower heads on a blooming shrub, segments per level (a 10 cm ball needs few), lift is how far past the leaf ellipsoid they sit, enough to peek out without floating
-      colors: { mulch: [0.42, 0.28, 0.2], rock: [0.6, 0.59, 0.56], gravel: [0.68, 0.64, 0.56], dirt: [0.58, 0.45, 0.31], sand: [0.86, 0.77, 0.55], turf: [0.28, 0.55, 0.25] } as Record<string, readonly [number, number, number]>,
+      colors: { mulch: [0.42, 0.28, 0.2], ivy: [0.2, 0.36, 0.17], rock: [0.6, 0.59, 0.56], gravel: [0.68, 0.64, 0.56], dirt: [0.58, 0.45, 0.31], sand: [0.86, 0.77, 0.55], turf: [0.28, 0.55, 0.25] } as Record<string, readonly [number, number, number]>,
     },
   },
   sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
@@ -741,7 +742,7 @@ export const CONFIG = {
     [58.7,202.12,-70.04],[58.7,201.75,-86.67],[58.7,175.86,-80.15],[58.7,196.4,-55.46],
     [96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -113, 81.6], [58.8, -96, 107.3],
     [4.3, -429.8, -10]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
-    spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, maxShift: 5, height: 4.2, lodFar: [150, 380], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
+    spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, maxShift: 5, furnitureGap: 1.2, height: 4.2, lodFar: [150, 380], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
     globeHeight: 0.93, local: { range: 30, intensity: 1.5, mapSize: 1024, color: [1, 0.72, 0.40] as const },
     // Garland rock garden: dark bronze fluted posts with an eight-sided lantern, in place of the globe posts inside `clear`
     // (building grid). Meters, read off the user's walking video. The last one, by the Divinity School corner, is estimated.
@@ -1025,13 +1026,29 @@ export const CONFIG = {
     seed: 4417, hedgeSpacing: 4.5, hedgeGap: 0.9, hedgeKeep: 0.4, hedgeReach: 7, flowerKeep: 0.05, flowerReach: 3.5,
     lewisApproach: { x: -277.6, z: -856.4, clearRadius: 3 },
     binSpacing: 70, rackSpacing: 110, bollardSpacing: 5, sideGap: 0.7, maxShift: 5, pathMargin: 0.4, maxInstances: 3000,
-    lodFar: [70, 150] as readonly number[], bushFar: [45, 150] as readonly number[], // bushes drop their leaf cards sooner than racks and bins drop detail
+    lodFar: [70, 150] as readonly number[], bushFar: [25, 110] as readonly number[], // bushes drop their leaf cards sooner than racks and bins drop detail
     hedgeSize: [1.8, 0.8, 0.9] as const, flowerSize: [1.1, 0.25, 0.7] as const,
-    binSize: [0.5, 0.9, 0.5] as const, bollardSize: [0.16, 0.85, 0.16] as const, rackSize: [0.8, 0.8, 0.8] as const,
+    binSize: [1.6, 1, 0.8] as const, bollardSize: [0.16, 0.85, 0.16] as const, rackSize: [0.8, 0.8, 0.8] as const,
     kissamRack: {
       size: [0.085, 0.87, 0.085] as const, collarRadius: 0.018, collisionRadius: 0.25,
       collar: [[0.035, 0.33], [0.14, 0.33], [0.21, 0.38], [0.21, 0.57], [0.14, 0.62], [0.035, 0.62]] as const,
     },
+  },
+  // Street furniture at its real places (public/world/props.json, src/world/siteProps.ts). r and h: what one bumps into. far: how far each detail level is drawn.
+  siteProps: {
+    kinds: {
+      rack: { r: 0.18, h: 0.8, far: [45, 130] }, table: { r: 0.75, h: 0.75, far: [60, 160] }, chair: { r: 0.32, h: 0.5, far: [50, 140] }, hydrant: { r: 0.18, h: 0.78, far: [40, 130] },
+      stop: { r: 0.08, h: 2.7, far: [50, 180] }, pole: { r: 0.18, h: 10, far: [70, 320] }, phone: { r: 0.2, h: 2.7, far: [60, 220] }, repair: { r: 0.15, h: 1.4, far: [40, 120] },
+      flagpole: { r: 0.1, h: 10, far: [80, 400] },
+    } as Record<"rack" | "table" | "chair" | "hydrant" | "stop" | "pole" | "phone" | "repair" | "flagpole", { r: number; h: number; far: readonly number[] }>,
+    hoopGap: 0.76, tableBench: 0.68, tableSeat: 0.45, chairTints: [[0.95, 0.94, 0.9, 1], [0.72, 0.13, 0.12, 1], [0.25, 0.26, 0.28, 1]] as const, // white, red, charcoal
+    realRackGap: 150, realBinGap: 30, bedGap: 25, hedgeStep: 0.8, hedgeSize: [1.1, 1.25, 1.1] as const, // guessed racks, bins and hedges give way to real ones within these
+    fence: { iron: { height: 1.5, pitch: 0.13, color: [0.1, 0.1, 0.11] }, chain: { height: 1.5, pitch: 0.4, color: [0.62, 0.64, 0.66] }, stone: { height: 0.8, pitch: 0, color: [0.66, 0.62, 0.55] } } as const,
+    fenceStep: 2.4, fenceFar: 220, fenceBlock: { every: 0.4, r: 0.22 }, wallStep: 1, wallThick: 0.42, wallFoot: 0.4, wallCap: [0.76, 0.72, 0.65, 1] as const,
+    colors: {
+      black: [0.09, 0.09, 0.1], liner: [0.2, 0.2, 0.21], recycling: [0.16, 0.36, 0.6], concrete: [0.72, 0.7, 0.66], wood: [0.52, 0.38, 0.24], hydrant: [0.74, 0.16, 0.13], steel: [0.6, 0.62, 0.64],
+      busStop: [0.13, 0.24, 0.5], paper: [0.95, 0.95, 0.93], pole: [0.36, 0.28, 0.21], insulator: [0.6, 0.58, 0.54], blueLight: [0.12, 0.36, 0.95],
+    } as Record<"black" | "liner" | "recycling" | "concrete" | "wood" | "hydrant" | "steel" | "busStop" | "paper" | "pole" | "insulator" | "blueLight", readonly [number, number, number]>,
   },
   // Extra landmark parts (src/world/buildingParts2.ts): P01 stair, P03 porch, P21 mansard, P22 bell tower, P23 Gothic tower.
   landmarkParts2: {
@@ -2254,7 +2271,7 @@ export const CONFIG = {
     charShadeSide: 0.16, // extra on the +x side, taken from the other, so the two sides differ
   },
   // Hand-made circle colliders (meters). Trunk radius is a fraction of crown radius, clamped.
-  colliders: { trunkFrac: 0.06, trunkMin: 0.15, trunkMax: 0.5, lampR: 0.15, benchR: 0.55, binR: 0.3, bollardR: 0.12, rackR: 0.45, personR: 0.3, personH: 1.8, benchH: 0.5 },
+  colliders: { trunkFrac: 0.06, trunkMin: 0.15, trunkMax: 0.5, lampR: 0.15, benchR: 0.55, binR: 0.6, bollardR: 0.12, rackR: 0.45, personR: 0.3, personH: 1.8, benchH: 0.5 },
   // Grass tufts around the camera (src/world/grass.ts): grid cell and spacing in meters, kept fraction, cells loaded each way, instance cap, blade size.
   grass: { cell: 12, spacing: 0.75, keep: 0.8, minGap: 0.6, seed: 9117, radiusCells: 4, max: 30000, pathMargin: 0.5, height: 0.095, width: 0.028, lean: 0.085, rootDepth: 0.012, cellsPerFrame: 2, frameBudgetMs: 4, fillRebuildMs: 150, dryAt: 0.56, dryTall: 0.12, bareGain: 3, tuftJitter: 0.035,
     // Tuft variants (blade count, spread radius, lean and height multipliers), each blade inside also has its own random angle, length, lean and width.
@@ -2689,7 +2706,7 @@ export const CONFIG = {
     // On the right knee, left foot ahead: hips lowered by drop, then thigh and knee angles that put both feet on the ground.
     feedHand: { downSec: 0.6, drop: -0.42, legL: 1.36, kneeL: 2.06, legR: 0.52, kneeR: 2.3, lean: 0.5, arm: 0.88, elbow: 0.12, palm: 1.45, rest: { arm: 0, elbow: 1.6 }, nod: 0.25, sway: 0.02, swayRate: 1.7 },
   },
-  furniture: { reach: 1.15, aimWeight: 0.6, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
+  furniture: { reach: 1.15, aimWeight: 0.6, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.46, crowdBenchHeight: 0.46, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
   // Laptops on tables. share: of the seats at a table that have one. inset: from the edge of a round table to its middle. base and lid are
   // width, height or thickness, and depth in meters, leanDeg tips the lid back. The camera zooms in over zoomSec to fovDeg, until the screen
   // fills fillH of the window's height or fillW of its width (laptop.css has the same two shares), hiding the player past hideAt of the way.
@@ -2921,7 +2938,7 @@ export const CONFIG = {
       curveTolerance: 0.05, // max arc chord error (m)
       overlap: 0.02, // tuck wedge base inside the sidewalk (m) to prevent rounding slits
     },
-    grassEdge: { width: 0.01, wave: 0.18, frequency: 4 },
+    grassEdge: { width: 0.01, wave: 0.18, frequency: 4, colorStep: 0.5 },
     tierLift: 0.008, // vertical lift (m) per path tier so merged layers stack without z-fighting
     drapeMargin: 0.004, // paving triangles the ground would come within this (m) of poking through are cut to follow it (src/world/drape.ts)
     maxSegment: 2, // path segments are split to this length (m) so the ribbon follows the terrain grid

@@ -66,7 +66,7 @@ const inPolygon = (px: number, pz: number, ring: readonly (readonly [number, num
 const FLOORS: Readonly<Record<string, Surface>> = { planks: "wood", wood: "wood", carpet: "carpet", brick: "brick", concrete: "concrete" };
 /** The same for porches, decks, roofs and fields, where the rest sounds like concrete. */
 const BUILT: Readonly<Record<string, Surface>> = { ...FLOORS, metal: "metal", glass: "tile", tile: "tile", grass: "grass", soil: "grass", litter: "leaves", gravel: "gravel", aggregate: "gravel" };
-const BEDS: Readonly<Record<string, Surface>> = { mulch: "leaves", gravel: "gravel", rock: "gravel" }; // dirt, sand and turf sound like grass
+const BEDS: Readonly<Record<string, Surface>> = { mulch: "leaves", ivy: "leaves", gravel: "gravel", rock: "gravel" }; // dirt, sand and turf sound like grass
 
 /** What a footstep lands on. floor: the material underfoot, null outdoors on the ground itself. */
 export function stepSurface(at: { indoors: boolean; floor: string | null; snow: boolean }, ground: Surface): Surface {

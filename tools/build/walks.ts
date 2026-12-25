@@ -16,6 +16,7 @@ import { isPeabodyBridgeWay } from "../../src/world/peabodyBridgeLayout";
 import { sampleLine } from "../../src/world/pathGrading";
 import type { Walks } from "../../src/world/walkShapes";
 import type { Pt } from "../../src/world/pathsGeometry";
+import { thin } from "./thin";
 
 const { Clipper, ClipType, PolyType, PolyFillType, PolyTree, JS } = ClipperLib;
 type Paths = ClipperLib.Paths;
@@ -97,16 +98,6 @@ function inside(paths: Paths): (x: number, z: number) => boolean {
   };
 }
 
-/** Drops points that lie within W.smooth of the line through their neighbors. */
-function thin(points: Pt[]): Pt[] {
-  const [a, b] = [points[0]!, points.at(-1)!], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
-  let far = 0, at = 0;
-  for (let i = 1; i < points.length - 1; i++) {
-    const p = points[i]!, d = len ? Math.abs((p[0] - a[0]) * dz - (p[1] - a[1]) * dx) / len : Math.hypot(p[0] - a[0], p[1] - a[1]);
-    if (d > far) { far = d; at = i; }
-  }
-  return far > W.smooth ? [...thin(points.slice(0, at + 1)), ...thin(points.slice(at)).slice(1)] : [a, b];
-}
 const cm = (points: readonly Pt[]): Pt[] => points.map(([x, z]) => [+x.toFixed(2), +z.toFixed(2)]);
 /** The same for a closed ring. Points on a chunk's edge stay, so pieces cut there still meet. */
 function thinRing(ring: ClipperLib.Path): Pt[] {
@@ -115,7 +106,7 @@ function thinRing(ring: ClipperLib.Path): Pt[] {
     const [x, z] = p[0]!, away = p.map((q) => Math.hypot(q[0] - x, q[1] - z));
     fixed.splice(0, 1, 0, away.indexOf(Math.max(...away)));
   }
-  return cm(fixed.flatMap((from, i) => { const to = fixed[i + 1]; return thin(to === undefined ? [...p.slice(from), ...p.slice(0, fixed[0]! + 1)] : p.slice(from, to + 1)).slice(0, -1); }));
+  return cm(fixed.flatMap((from, i) => { const to = fixed[i + 1]; return thin(to === undefined ? [...p.slice(from), ...p.slice(0, fixed[0]! + 1)] : p.slice(from, to + 1), W.smooth).slice(0, -1); }));
 }
 
 /** fitted: the patios, decks and steps of the building models, which cover the ground themselves. */
@@ -163,7 +154,7 @@ export function traceWalks({ planted, built, streets, fitted = [], walks }: Walk
     for (let i = 0, j = 0; i < line.length; i = j) {
       while (j < line.length && covered[j] === covered[i]) j++;
       const piece = line.slice(Math.max(0, i - 1), j + 1); // one step into the paving at each end
-      if (!covered[i] && piece.length > W.gapLine + 1) left.push(cm(thin(piece)));
+      if (!covered[i] && piece.length > W.gapLine + 1) left.push(cm(thin(piece, W.smooth)));
     }
     if (covered.some(Boolean)) kept[id] = left;
   }

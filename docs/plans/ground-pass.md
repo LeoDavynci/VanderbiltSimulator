@@ -104,7 +104,9 @@ the player can still walk every changed plaza, and draw calls stay under 500 on 
    walk, and follows footpaths the map leaves out. 1,010 of 1,366 walks are drawn from it. Along streets, across wide plazas, off
    campus and where the file shows none, the mapped strip stays. Walks fitted by hand (Greek Row, Commons, Warren) are untouched.
    Run it again after a change to `paths.json` or to a building's paving, then `npx tsx tools/build/settle.ts` for the trees.
-2. Open: export the ivy and ground cover outlines in `build:ground` as planted beds.
+2. Done 2026-12-25: `build:ground` exports the ivy and ground cover outlines as 1,418 planted beds. `npm run data:aerial` fetches the 2026
+   aerial, taken with the leaves off, and its color tells evergreen ground cover (91 beds) from mulch with shrubs. Reading the pictures
+   needs ffmpeg on the path or in `FFMPEG`. Bushes stand in the mapped beds, never on paving, and no longer in a guessed row along walls near them.
 3. The file is mostly from 2019 to 2024, so check each area against the 2026 aerial in phase 3.
 4. Open: people still walk the mapped lines. 0.7% of their length is more than 1.5 m off the paving.
 
@@ -163,6 +165,16 @@ the user has walked it.
 Build once, reuse everywhere, as thin instances. Reuse the bench, lamp, fence, bin, rack, table and rock garden furniture that
 exist. The pilot shows which are really missing. Likely ones: blue light emergency phone, lawn chairs, picnic table, low chain
 or post fence, wayfinding sign, hydrant, utility box, bus shelter.
+
+Done 2026-12-25: `npm run build:props` writes `public/world/props.json` from OpenStreetMap (`npm run data:props`), Vanderbilt's public bike
+rack map and the aerial: 127 rack rows, 5 repair stands, 17 bin pairs, 8 picnic tables, 8 lawn chairs, 8 hydrants, 41 bus stops, 637 utility
+poles, 2 flagpoles, 1 emergency phone, and the mapped stone walls, chain link fences and hedges. Benches and bins follow the campus design
+standards: black slatted steel. Guessed bins and racks stay only where no real one is near. A fence opens where a walk or road crosses it.
+
+Build order after a data change: paths, walks, settle, ground, props.
+
+Open, because no source shows them: the black steel fences, the other emergency phones, most lawn chairs and outdoor seating.
+They need photos or a walk with a phone. Poles carry no wires yet. Also open: wayfinding signs, utility boxes, bus shelters.
 
 ## Limits
 
