@@ -1,3 +1,4 @@
+import { EMOTES } from "../../src/player/emotes";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BITE_HIT, DRONE_FLAG, DRONE_Y_MIN, DRONE_Y_STEP, cleanLook, cleanName, randomGuestName, tidyName, decodePose, decodeRelayed, encodePose, LOOK_MAX_CHARS, NAME_MAX, parseHi, parseHitOut, parseServerMsg, parseSnowThrow, POSE_BYTES, RELAYED_BYTES, RELAYED_WEB_BYTES, WEB_BYTES, relayPose, legacyRelayedPose, type NetPose } from "../../src/net/protocol";
@@ -67,6 +68,18 @@ describe("net protocol", () => {
     const relayed = decodeRelayed(relayPose(encodePose({ ...sq, squirrelBuild: 0, climb: false }), 9)!)!;
     expect(relayed.pose).toMatchObject({ squirrel: true, squirrelBuild: 0, climb: false });
     expect(decodePose(encodePose({ ...pose, squirrel: false, squirrelBuild: 3 }))!.squirrelBuild).toBeUndefined(); // only a squirrel carries one
+  });
+
+  it("sends a go-kart's number, through the relay, never as the FSAE car or an emote", () => {
+    const car = { ...pose, ride: 3 as const, squirrel: false };
+    for (const kart of [1, 12]) {
+      const got = decodeRelayed(relayPose(encodePose({ ...car, kart, fsae: true, emote: "wave" }), 4)!)!.pose;
+      expect(got.kart).toBe(kart);
+      expect(got.fsae).toBeUndefined();
+      expect(got.emote).toBeUndefined();
+    }
+    for (const emote of EMOTES) expect(decodePose(encodePose({ ...car, emote }))!.kart).toBeUndefined();
+    expect(decodePose(encodePose({ ...car, fsae: true }))!.kart).toBeUndefined();
   });
 
   it("says when the car is the FSAE car, through the relay", () => {

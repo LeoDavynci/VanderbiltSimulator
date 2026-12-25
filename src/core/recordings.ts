@@ -1,7 +1,16 @@
 // Loads recorded sounds for any audio system. A file that does not load is left out, so its caller falls back to the sound made in code.
+import { unpackSounds } from "../../shared/soundPack";
 import { CONFIG } from "./config";
 
-const DIR = "/assets/audio/sfx/";
+let pack: Promise<Map<string, () => ArrayBuffer>> | undefined;
+
+/** The pack is downloaded once. A failed download is forgotten, so the next bank asked for tries again. */
+const sounds = (): Promise<Map<string, () => ArrayBuffer>> => pack ??= fetch("/sfx.bin")
+  .then(async (r) => {
+    if (!r.ok) throw new Error(`sfx.bin: ${r.status}`);
+    return unpackSounds(await r.arrayBuffer());
+  })
+  .catch((e: unknown) => { pack = undefined; throw e; });
 
 /** File names for a bank of variations: takes("punch", 4) is punch-1.ogg to punch-4.ogg. */
 export const takes = (name: string, count: number): readonly string[] => Array.from({ length: count }, (_, i) => `${name}-${i + 1}.ogg`);
@@ -12,7 +21,7 @@ export type Banks<K extends string> = Partial<Record<K, AudioBuffer[]>>;
 export async function loadBanks<K extends string>(ctx: BaseAudioContext, files: Readonly<Record<K, readonly string[]>>, into: Banks<NoInfer<K>>, only: readonly NoInfer<K>[] = Object.keys(files) as K[]): Promise<void> {
   await Promise.all(only.map(async (k) => {
     const list = await Promise.all(files[k].map(async (f) => {
-      try { return await ctx.decodeAudioData(await (await fetch(DIR + f)).arrayBuffer()); } catch { return null; }
+      try { return await ctx.decodeAudioData((await sounds()).get(f)!()); } catch { return null; }
     }));
     into[k] = list.filter((b): b is AudioBuffer => b !== null);
   }));

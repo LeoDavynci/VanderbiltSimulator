@@ -4,6 +4,7 @@ import { toWorld } from "../src/modes/kick.ts";
 import { scoreKick } from "../src/net/kickBoard.ts";
 import { CONFIG } from "../src/core/config.ts";
 import { roundPoints } from "../src/net/discBoard.ts";
+import { K1_LAP_M, k1At, k1World } from "../shared/k1Track.ts";
 import { dailyRoutes, raceDay, raceSpots } from "../src/net/race.ts";
 const base = process.env.URL ?? "ws://localhost:8788/ws";
 const room = "t" + Date.now();
@@ -21,6 +22,19 @@ const pose = (x) => { const b = new DataView(new ArrayBuffer(20)); b.setUint8(0,
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let ok = true;
 const check = (cond, msg) => { console.log((cond ? "PASS " : "FAIL ") + msg); ok &&= cond; };
+
+// Karting: its clocks run for 40 s, so the race starts here and is checked at the end.
+const hall = "k1" + Date.now(), driver = async (name) => {
+  const c = await open(name, hall); c.kart = []; c.tops = [];
+  c.ws.addEventListener("message", (e) => { if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "kart") { c.kart.push(m.state); if (m.state.phase === "race") c.lit ??= Date.now(); } if (m.t === "ktop") c.tops.push(m.board); } });
+  c.ws.send(JSON.stringify({ t: "hi", name, look: null, social: true }));
+  return c;
+};
+const k1 = await driver("Kay"), k2 = await driver("Lee"); await wait(200);
+const kart = (c, m) => c.ws.send(JSON.stringify(m)), race = () => k1.kart.at(-1);
+check(race()?.phase === "open" && !race().next.length, "whoever comes into the karting room is told where the races stand");
+kart(k1, { t: "kjoin" }); kart(k2, { t: "kjoin" }); await wait(100); kart(k2, { t: "kvote", mode: "trial" }); kart(k1, { t: "kvote", mode: "grid" }); await wait(150);
+check(race().phase === "countdown" && race().next.map((e) => e.name).join() === "Kay,Lee" && race().next[1].vote === "trial" && k2.kart.at(-1).phase === "countdown", "checking in starts the countdown, and everyone hears");
 
 const a = await open("A"); await wait(200);
 a.ws.send(pose(1)); await wait(100); // before hi
@@ -327,6 +341,29 @@ if (!process.env.URL) {
   clearInterval(feet); me.ws.close(); old.ws.close(); await wait(300);
   const after = (await status("lobby")).online;
   check(after >= 5 && after <= 10, "back to the fake players alone when everyone has gone");
+}
+
+{ // karting: the race started at the top
+  for (let i = 0; i < 400 && race().phase !== "race"; i++) await wait(100);
+  check(race().phase === "race" && race().mode === "grid" && race().racers.length === 2, "the countdown, the grid and the lights lead to a race, a tied vote for position");
+  check(k1.kart.some((s) => s.phase === "lights" && s.left === null), "the lights never say when they go out");
+  kart(k1, { t: "klap", lap: 1, sec: 20 }); kart(k1, { t: "hit", to: k2.id, yaw: 0, move: 0 }); await wait(200);
+  check(race().racers.every((r) => r.laps === 0), "a lap nobody was seen to drive is refused");
+  check(!k2.hits.length, "a punch does nothing to someone in a race");
+  { // Lee drives round, which goes on the all time board
+    const at = (p) => { const w = k1World(p), b = new DataView(new ArrayBuffer(20)); b.setUint8(0, 1); b.setFloat32(1, w.x); b.setFloat32(5, 900); b.setFloat32(9, w.z); return b.buffer; };
+    for (let s = -5; s < K1_LAP_M; s += 5) { k2.ws.send(at(k1At(s))); await wait(260); }
+    const sec = (Date.now() - k2.lit) / 1000;
+    kart(k2, { t: "klap", lap: 1, sec }); await wait(300);
+    const late = await driver("Moe"); await wait(300);
+    check(k1.tops.at(0)?.length === 0 && k1.tops.at(-1)?.[0]?.name === "Lee" && k1.tops.at(-1)[0].sec === sec, "a lap that counts goes on the all time board, and everyone hears");
+    check(late.tops.at(-1)?.[0]?.name === "Lee", "whoever comes in later is told the all time board");
+    late.ws.close();
+  }
+  kart(k1, { t: "kquit" }); await wait(100);
+  k2.ws.close(); await wait(300);
+  check(race().phase === "results" && race().racers.every((r) => r.out), "quitting and leaving end the race");
+  k1.ws.close();
 }
 
 process.exit(ok ? 0 : 1);

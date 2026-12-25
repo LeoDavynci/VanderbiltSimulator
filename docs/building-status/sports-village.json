@@ -1,8 +1,8 @@
 {
-  "date": "2026-12-22",
+  "date": "2026-12-24",
   "places": [
-    { "name": "Hawkins Field", "buildings": ["way/649567381", "way/649567378"], "score": null, "pushes": ["Dec 22: claude/ecstatic-hawking-9gg891, one pass, not validated"] },
-    { "name": "Tennis Center and courts", "buildings": ["way/544413697"], "score": null, "pushes": ["Dec 22: claude/ecstatic-hawking-9gg891, one pass, not validated"] },
+    { "name": "Hawkins Field", "buildings": ["way/649567381", "way/649567378"], "score": null, "pushes": ["Dec 22: claude/ecstatic-hawking-9gg891, one pass, not validated", "Dec 24: feat/sports-floodlights, floodlights, not validated"] },
+    { "name": "Tennis Center and courts", "buildings": ["way/544413697"], "score": null, "pushes": ["Dec 22: claude/ecstatic-hawking-9gg891, one pass, not validated", "Dec 24: feat/sports-floodlights, floodlights, not validated"] },
     { "name": "Soccer and lacrosse stand", "buildings": ["way/544597212"], "score": null, "pushes": ["Dec 22: claude/ecstatic-hawking-9gg891, one pass, not validated"] }
   ]
 }

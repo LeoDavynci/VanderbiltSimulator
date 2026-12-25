@@ -17,9 +17,12 @@ import { broadwayBuildings } from "./broadway";
 import type { BuildingOut } from "./buildings";
 import { stripBuildings, stripReplaced } from "./strips";
 import { toLatLon, toLocal } from "../../shared/coords";
+import { gameTerrain } from "../gameTerrain";
+import { buildingBase } from "../../src/world/buildingBase";
 import { withAdditions } from "./additions";
 import { DEMOLISHED } from "./demolished";
 import { trusted, type LidarEntry } from "./lidarMassing";
+import { restOnPaving } from "./restOnPaving";
 import { coverage, specFor, type BuildingInput, type BuildingSpec, type Massing } from "../../shared/buildingSpecs";
 
 interface Pt { lat: number; lon: number }
@@ -158,6 +161,12 @@ if (process.argv[1]?.endsWith("specs.ts")) {
         ...(v.groundWall && vol.y0 === undefined ? { groundFacade: v.groundWall } : {}),
         ...(v.wall !== "var_house_brick" && v.wall !== "var_mid_red" ? { gableTone: "white" as const } : {}) })) };
   });
+  const terrain = gameTerrain(), heightAt = (x: number, z: number): number => terrain.heightAt(x, z) || 0;
+  const footprints = new Map((JSON.parse(readFileSync("public/world/buildings.json", "utf8")) as { id: string; footprint: [number, number][] }[]).map((b) => [b.id, b.footprint]));
+  for (const spec of specs) {
+    const ring = footprints.get(spec.id);
+    if (spec.massing && ring) spec.massing = restOnPaving(spec.massing, buildingBase(ring, heightAt).baseY, heightAt);
+  }
   console.log("Building geometry sources", fits);
   const cov = coverage(inputs, specs);
   mkdirSync("public/world", { recursive: true });

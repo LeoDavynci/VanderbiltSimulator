@@ -33,6 +33,7 @@ import { addSlabSide } from "./slabSide";
 import { addLight, addModeledWindow, addReflection, canModel, windowLook, type WallFrame } from "./windowModels";
 import { addAshlarPlinth, addFeatureWindow, addGableDormers, addOpenLantern, addQuoins, featureWindowFace, towerWindows } from "./buildingCollegiate";
 import { addBelfryCrown, addBelfryShaft } from "./buildingBelfry";
+import { isLaid, laidStyle, onGround } from "./fittedPaving";
 import { addGroundPavement, addPaverField, addPavingBase, pavementLift, raisedGround } from "./buildingPaving";
 import { addBedLitter, addPavingCourse, bedPatch, isBedTone, plantingGround } from "./gardenPaving";
 import { addGardenWall } from "./gardenWall";
@@ -889,37 +890,8 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     addPassage(roofs, mass.grid + 90, w, [-u[1], -u[1] + d], threshold, baseY + top);
     addPassage(roofs, mass.grid, [u[0] + d, u[1] - d], [w[1] - d, w[1]], threshold, baseY + top);
   }
-  const sidewalkRgb = CONFIG.paths.colors["sidewalk"];
-  for (const walk of mass.walks ?? []) {
-    yield;
-    const points = walk.points.map(([u, w]) => gridPoint(mass.grid, u, w));
-    const walkTone = walk.tone === "sidewalk" && sidewalkRgb ? [...sidewalkRgb, 1] : M.tones.paving; // opt-in: campus sidewalk colour
-    // Sample the terrain within long paving runs so they follow dips and crests.
-    const sampled = points.flatMap((a, i): [number, number][] => {
-      const b = points[i + 1];
-      if (!b) return [a];
-      const dx = b[0] - a[0], dz = b[1] - a[1];
-      const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / M.masonry.walkStep));
-      return Array.from({ length: steps }, (_, j) => [a[0] + dx * j / steps, a[1] + dz * j / steps]);
-    });
-    const ribbon = bufferPolyline(sampled, walk.width);
-    if (!ribbon) continue;
-    const normal: V = [0, 1, 0];
-    const across = Math.max(1, Math.ceil(walk.width / M.masonry.walkStep));
-    const row = across + 1;
-    for (let i = 0; i < ribbon.left.length; i++) {
-      const [lx, lz] = ribbon.left[i]!, [rx, rz] = ribbon.right[i]!;
-      for (let j = 0; j <= across; j++) {
-        const t = j / across, x = lx + (rx - lx) * t, z = lz + (rz - lz) * t;
-        const v = vert(roofs, [x, groundAt(x, z) + M.masonry.walkLift, z], normal, [0, 0], walkTone);
-        if (i > 0 && j > 0) {
-          tri(roofs, v - row - 1, v - row, v, normal);
-          tri(roofs, v - row - 1, v, v - 1, normal);
-        }
-      }
-    }
-  }
   for (const pavement of mass.pavements ?? []) {
+    if (onGround(pavement) && !isLaid(pavement)) continue; // drawn by the ground layer, src/world/fittedPaving.ts
     yield;
     const ring = pavement.points.map(([u, w]) => gridPoint(mass.grid, u, w));
     if (pavement.foundation) {
@@ -941,22 +913,19 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
     if (elevation === undefined && (pavement.tone === "promenade" || pavement.tone === "promenadeBorder" || pavement.tone === "flagstone")) {
       addPavingBase(roofs, ring, lift, groundAt);
     }
-    if (pavement.tone === "promenade" || pavement.tone === "promenadeBorder" || pavement.tone === "terraceBrick" || pavement.tone === "yardBrick" || pavement.tone === "redBrick" || pavement.tone === "whiteBrick") {
-      const pavers = M.collegiate[pavement.tone];
-      addPaverField(roofs, ring, lift, pavers.color, surface, pavers, mass.grid);
-    } else if (pavement.tone === "flagstone") {
-      const pavers = M.collegiate.pavers;
-      addPaverField(roofs, ring, lift, pavers.color, surface, pavers);
+    if (isLaid(pavement)) {
+      const pavers = laidStyle(pavement);
+      addPaverField(roofs, ring, lift, pavers.color, surface, pavers, pavement.tone === "flagstone" ? undefined : mass.grid);
     }
     else if (pavement.tone in M.garden.lift) { // opt-in Garland rock garden ground
       const ground = raisedGround(mass.grid, pavement, baseY, groundAt);
       const [dark, light] = M.garden.patch.range;
       const shade = isBedTone(pavement.tone) ? (x: number, z: number) => dark! + (light! - dark!) * bedPatch(...toGrid(mass.grid, x, z)) : undefined;
       if (pavement.tone === "gardenPaving" && elevation === undefined) addPavingBase(roofs, ring, lift, ground);
-      addGroundPavement(roofs, ring, lift, M.tones[pavement.tone], ground, undefined, undefined, shade);
+      addGroundPavement(roofs, ring, lift, M.tones[pavement.tone as keyof typeof M.tones], ground, undefined, undefined, shade);
       addBedLitter(levelsOf(roofs).near, mass.grid, pavement, baseY, groundAt);
     }
-    else addGroundPavement(roofs, ring, lift, M.tones[pavement.tone], surface);
+    else addGroundPavement(roofs, ring, lift, M.tones[pavement.tone as keyof typeof M.tones], surface);
   }
   for (const course of mass.pavingCourses ?? []) { // opt-in paving blocks (Garland rock garden)
     yield;

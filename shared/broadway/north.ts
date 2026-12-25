@@ -224,7 +224,7 @@ const mgDoors = [{ x: 10.9, w: 1.9, h: 2.6, name: "Margaritaville" }];
 const margaritaville: Lot = {
   id: "way/267480813", name: "Margaritaville", side: "N", u: [5.6, 26.4], front: -15.8, depth: 39, height: 15, wall: "orange",
   ...join({ windows: [...mgA, ...mgB, ...mgLow],
-    ops: [...sills(mgA, "trimWhite", 0.12, 0.12), ...mgBays.flatMap(([x, w]): Op[] => [awning(x, 1.95, w + 0.1, "blue", 0.95, 0.75), box(x, 3.4, w + 0.1, 0.72, 0.14, "blue"), box(x, 0, w + 0.1, 0.62, 0.14, "blue"), ...[x - w / 2 - 0.14, x + w / 2 + 0.14].map((e) => box(e, 0, 0.18, 4.15, 0.2, "trimWhite"))]),
+    ops: [...sills(mgA, "trimWhite", 0.12, 0.12), ...mgBays.flatMap(([x, w]): Op[] => [awning(x, 2.05, w + 0.1, "blue", 0.95, 0.7), box(x, 3.4, w + 0.1, 0.72, 0.14, "blue"), box(x, 0, w + 0.1, 0.62, 0.14, "blue"), ...[x - w / 2 - 0.14, x + w / 2 + 0.14].map((e) => box(e, 0, 0.18, 4.15, 0.2, "trimWhite"))]),
       box(10.4, 4.15, 20.8, 0.34, 0.28, "trimWhite"), box(4.55, 0.6, 8.3, 0.08, 0.2, "trimWhite"), box(16.95, 0.6, 6.7, 0.08, 0.2, "trimWhite"), box(10.95, 0, 3.7, 4.15, 0.1, "orange"), ...[9.75, 12.05].map((x) => box(x, 0, 0.3, 2.85, 0.22, "trimCream")), box(10.9, 2.66, 2.6, 0.24, 0.26, "trimCream"),
       box(17.1, 8.25, 7.3, 0.5, 0.34, "trimCream"), box(17.1, 12.3, 7.3, 0.55, 0.4, "trimCream"), ...[13.75, 16, 18.2, 20.45].flatMap((x) => [box(x, 4.7, 0.42, 3.5, 0.24, "trimCream"), box(x, 8.8, 0.42, 3.5, 0.24, "trimCream"), box(x, 7.9, 0.6, 0.35, 0.36, "trimCream"), box(x, 12.0, 0.6, 0.3, 0.38, "trimCream")]), cornice(14.3, "orange", 0.7, 0.34, 24), plant(4, 15, 8, 2.4, 1.4), plant(8, 15, 14, 2.4, 1.4), plant(14, 15, 10, 3, 1.6, 2), plant(12, 15, 26, 3, 1.4, 2)] }),
   doors: mgDoors,

@@ -1,6 +1,6 @@
 import type { Fence, FittedDoor, FittedSign, GroundPaint, Massing, Pavement, Slab, Stair, Volume, FeatureWindow } from "./buildingSpecs";
 import {
-  arc, block, box, cutOut, floodlight, frame, letters, offsetLine, onGrid, paint, paintLine, paintRect, paintVee, pane, runs, stand, standCore, wallAlong, type Pt,
+  arc, block, box, cutOut, frame, letters, offsetLine, onGrid, paint, paintLine, paintRect, paintVee, pane, runs, stand, standCore, wallAlong, type Pt,
 } from "./sportsKit";
 import { veeSign } from "./veeMark";
 
@@ -32,7 +32,7 @@ const GRASS_EDGE: readonly Pt[] = [
 const TURF_FOUL: readonly Pt[] = [[-458.0, -514.2], [-482.4, -553.8], [-482.6, -560.0], [-478.8, -566.4], [-470.2, -570.8], [-421.4, -575.6]];
 const TURF: readonly Pt[] = [...GRASS_EDGE, ...[...TURF_FOUL].reverse()];
 /** Front of the seats, from the left field end round the plate to the right field end (world, OSM). */
-const BOWL: readonly Pt[] = [[-459.7, -511.4], [-485.6, -553.4], [-486.0, -562.1], [-481.9, -569.0], [-475.9, -573.3], [-470.6, -574.0], [-421.1, -578.8]];
+export const HAWKINS_SEATS: readonly Pt[] = [[-459.7, -511.4], [-485.6, -553.4], [-486.0, -562.1], [-481.9, -569.0], [-475.9, -573.3], [-470.6, -574.0], [-421.1, -578.8]];
 
 const edge = MOUND + Math.sqrt(SKIN ** 2 - (MOUND + 1.2) ** 2); // where the skinned arc meets the foul lines
 const from = Math.atan2(-1.2 - MOUND, edge - MOUND) * 180 / Math.PI;
@@ -43,7 +43,7 @@ const infield: GroundPaint[] = [
   paint(D, cutOut(inD(TURF), SKINNED), "hawkTurf", 0),
   paint(D, SKINNED, "hawkClay", 0),
   paint(D, inD([...HAWKINS_WALL, ...[...GRASS_EDGE].reverse()]), "hawkTrack", 0),
-  paint(D, inD([...BOWL, ...[...TURF_FOUL].reverse()]), "hawkTrack", 0),
+  paint(D, inD([...HAWKINS_SEATS, ...[...TURF_FOUL].reverse()]), "hawkTrack", 0),
   paint(D, arc(0, 0, 4.0, 0, 360, 28).slice(0, -1), "hawkClay", 1),
   paint(D, arc(MOUND, MOUND, 2.75, 0, 360, 24).slice(0, -1), "hawkClay", 1),
   paintRect(D, [3.5, 19.5], [-0.7, 0.9], "hawkClay", 1),
@@ -63,12 +63,12 @@ const infield: GroundPaint[] = [
 
 // Seats: thirteen rows of dark chairs. The end wall by left field stops short of the stadium's east stand.
 const ROWS = 12, TREAD = 0.85, RISE = 0.42, FRONT = 1.15, TOP = FRONT + (ROWS - 1) * RISE;
-const bowl = stand(G, BOWL, { rows: ROWS, tread: TREAD, rise: RISE, front: FRONT, step: "hawkRiser", seat: "hawkSeat", seatHeight: 0.42, seatDepth: 0.4, aisle: 1.2, section: 9 });
-const bowlCore = standCore(G, BOWL, { rows: ROWS, tread: TREAD, rise: RISE, front: FRONT }, 4, { solidWall: "stadiumCharcoal", roofColor: "stadiumCharcoal" });
-const FIRST = runs(G, BOWL)[5]!, THIRD = runs(G, BOWL)[0]!;
+const bowl = stand(G, HAWKINS_SEATS, { rows: ROWS, tread: TREAD, rise: RISE, front: FRONT, step: "hawkRiser", seat: "hawkSeat", seatHeight: 0.42, seatDepth: 0.4, aisle: 1.2, section: 9 });
+const bowlCore = standCore(G, HAWKINS_SEATS, { rows: ROWS, tread: TREAD, rise: RISE, front: FRONT }, 4, { solidWall: "stadiumCharcoal", roofColor: "stadiumCharcoal" });
+const FIRST = runs(G, HAWKINS_SEATS)[5]!, THIRD = runs(G, HAWKINS_SEATS)[0]!;
 const back = ROWS * TREAD; // 10.2 m from the first row to the rear walk
 const deckLine = (b0: number, b1: number) => { // flat rear walk behind the last row, level with it
-  const mid = offsetLine(BOWL, (b0 + b1) / 2);
+  const mid = offsetLine(HAWKINS_SEATS, (b0 + b1) / 2);
   return runs(G, mid).map(({ f, length }) => box(f, [-length / 2 - 0.5, length / 2 + 0.5], [-(b1 - b0) / 2, (b1 - b0) / 2], 0, TOP, "rowConcrete"));
 };
 
@@ -91,7 +91,7 @@ const streetWall: Slab[] = [
   ...[-5.6, -3.0, -0.4].map((da) => box(JN, [-jn + da - 0.95, -jn + da + 0.95], [WALL + 0.1, WALL + 0.2], 0.6, 3.4, "hawkSeat")),
 ];
 // Brick outside wall round the corner behind the plate, where the rear walk meets the clubhouse.
-const cornerWall = wallAlong(G, offsetLine(BOWL, WALL + 0.1).slice(1, 6), 0.4, -0.8, TOP + 1.05, "recBrick").concat(wallAlong(G, offsetLine(BOWL, WALL + 0.1).slice(1, 6), 0.5, TOP + 1.05, TOP + 1.2, "recStone"));
+const cornerWall = wallAlong(G, offsetLine(HAWKINS_SEATS, WALL + 0.1).slice(1, 6), 0.4, -0.8, TOP + 1.05, "recBrick").concat(wallAlong(G, offsetLine(HAWKINS_SEATS, WALL + 0.1).slice(1, 6), 0.5, TOP + 1.05, TOP + 1.2, "recStone"));
 // Rail along the rear walk on the third base side.
 const thirdRail: Slab[] = [box(THIRD.f, [-THIRD.length / 2, THIRD.length / 2], [WALL - 0.12, WALL], TOP, TOP + 1.1, "recIron")];
 
@@ -108,7 +108,7 @@ const bowlStairs: Stair[] = [
 ];
 
 // Padded wall in front of the seats with the dugouts let into it.
-const padding = wallAlong(G, offsetLine(BOWL, -0.12), 0.2, 0, FRONT + 0.05, "hawkWall");
+const padding = wallAlong(G, offsetLine(HAWKINS_SEATS, -0.12), 0.2, 0, FRONT + 0.05, "hawkWall");
 const dugout = ({ f, length }: typeof FIRST, at: number): Slab[] => {
   const a: Pt = [-length / 2 + at, -length / 2 + at + 17];
   return [
@@ -120,7 +120,7 @@ const dugout = ({ f, length }: typeof FIRST, at: number): Slab[] => {
   ];
 };
 // Tall poles that carry the netting round the plate.
-const netPoles = offsetLine(BOWL, 0.1).flatMap((p) => { const f = frame(G, p[0], p[1], G); return [box(f, [-0.09, 0.09], [-0.09, 0.09], 0, 11, "recIron")]; });
+const netPoles = offsetLine(HAWKINS_SEATS, 0.1).flatMap((p) => { const f = frame(G, p[0], p[1], G); return [box(f, [-0.09, 0.09], [-0.09, 0.09], 0, 11, "recIron")]; });
 
 // Clubhouse and main gate at the corner of the grandstand: brick, two storeys, arched mouths, a white barrel canopy (Earth, October 2025).
 const C = frame(G, -503.2, -569.6, 158); // a runs south along the front, +b faces the plaza
@@ -163,7 +163,6 @@ const grandSigns: FittedSign[] = [
   letters(THIRD.f, 4, 0.75, "-b", FRONT + 0.5, 17, 3.3, "VandyBoys", { tiltDeg: -63.7 }),
 ];
 
-const LAMPS = [frame(G, -484.5, -528.5, 118), frame(G, -474.5, -600.2, 5), frame(G, -420.0, -606.4, 5), frame(G, -371.0, -610.2, 340)];
 
 // Batting tunnels: turf between the seats and each foul pole.
 const cages: GroundPaint[] = [
@@ -189,7 +188,7 @@ export const HAWKINS_GRANDSTAND: Massing = {
   volumes: [...club, ...bowlCore],
   slabs: [
     ...bowl, ...deckLine(back, WALL), ...streetWall, ...cornerWall, ...thirdRail, ...endLanding, ...padding, ...dugout(FIRST, 8), ...dugout(THIRD, 18), ...netPoles, ...clubSlabs,
-    ...LAMPS.flatMap((f) => floodlight(f, 0, 0, 30)), ...BEDS.flatMap(([x, z, half]) => seatWall(x, z, half)),
+    ...BEDS.flatMap(([x, z, half]) => seatWall(x, z, half)),
     // low padded wall along the right field foul ground with the yellow line on top, and the foul poles
     // both start a gate's width short of the seats, so players and visitors can walk onto the field
     ...wallAlong(G, [[-417.4, -580.3], [-374.6, -590.4]], 0.3, 0, 1.5, "hawkWall"),
@@ -355,7 +354,7 @@ const railing = (points: Pt[], y: number): Fence => ({ points, height: 1.0, pitc
 export const HAWKINS_OUTFIELD: Massing = {
   grid: O, baseH: 0,
   volumes: rfVolumes,
-  slabs: [...rfSlabs, ...wall, ...bleachers, ...eye, ...board, ...floodlight(frame(O, -345.2, -508.5, 175), 0, 0, 32), ...floodlight(frame(O, -375.5, -473.5, 140), 0, 0, 32), ...floodlight(frame(O, -410.5, -463.5, 100), 0, 0, 32)],
+  slabs: [...rfSlabs, ...wall, ...bleachers, ...eye, ...board],
   stairs: [
     // the grand stair up to the patio, in two flights with a landing, and the outside stair on the Jess Neely side
     { u: N.at((S1 + STAIR) / 2, -5.6)[0], w: N.at((S1 + STAIR) / 2, -5.6)[1], turn: N.turn, axis: "w", width: 9.3, minW: 9.3, y0: STREET, rise: 3.75, tread: 0.27, risers: 21, landing: 1.2, bare: true, rails: true, tone: "patio" },

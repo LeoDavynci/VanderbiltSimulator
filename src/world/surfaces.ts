@@ -123,7 +123,7 @@ export function hyperLook(name: string): HyperLook {
   if (/^grass\w*Mat$/.test(name)) return look("blade", null, 0.6);
   if (/^real(Avatar|Crowd)$/.test(name)) return look("person", null, 0.8); // realistic bodies, see personLook.ts
   if (/^(avatar|crowd|standCrowd|chancellorMat|mrCMat)$/.test(name)) return look("person", null, 0.62);
-  if (/^(car|rides|remoteRides|crowdRides|playerHeli|heli|fsae\w*)$/i.test(name)) return look("plain", null, 0.28);
+  if (/^(car|rides|remoteRides|crowdRides|playerHeli|heli|fsae\w*|kart\w*)$/i.test(name)) return look("plain", null, 0.28);
   if (/bronze|statue|sculpture|cylinder/i.test(name)) return look("plain", null, 0.38, 1);
   if (name === "windows") return look("plain", null, 0.08);
   return look("plain", null);

@@ -9,6 +9,8 @@ Guests and signed in players can chat, and every line is filtered. Guest lines a
 
 A room also remembers two shared things: the helicopters, and where the one FSAE car was left.
 
+The `k1-speed` room also runs go-kart races (`src/net/kartSession.ts`, messages in `src/net/kart.ts`): check in, vote, grid, lights, laps and results. Punches do nothing to anyone in a race.
+
 The lobby also has fake players (`CONFIG.bot`, `src/npc/botLobby.ts`). There are up to `count` of them however
 many real players are in, and they take nobody's place. Who is online comes from the clock, so an empty lobby does no work. While somebody is in, the relay works out a
 second of movement at a time and sends it as one message a second (`src/net/botWire.ts`), to games that join with `&bots=1`. Set `count` to 0 and
@@ -32,6 +34,7 @@ Set in `src/limits.ts`, `wrangler.toml` and `ROOMS` in `src/net/lobby.ts`:
 - Each address may join 120 times and ask for the status or news 600 times a minute. Campus wifi shares addresses, so keep these generous.
 - A mute follows the account, not the connection.
 - What a player's ball or disc does (`src/net/sports.ts`) is passed on up to 8 times a second, only from someone on foot and near where the throw starts. The last one is kept for whoever joins next. Scores never come from it.
+- A kart lap counts only from a racer whose poses went round the track, in a time that fits the relay's clock. The ten fastest ever, one a player, stay in the room's storage for the hall's all time screen.
 - A race time counts only on the day's route, from someone the relay saw on foot at the start and then the finish, in a time that fits its own clock.
 - A basketball streak counts only from someone the relay saw on foot near a hoop for long enough to score it.
 - A round of disc golf counts only from the ring on Alumni Lawn, and the relay times it from the first target and scores it from the throws the player reports. It does not see the disc fly.

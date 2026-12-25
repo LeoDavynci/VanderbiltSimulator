@@ -25,6 +25,16 @@ Every door, seating bank and sidewalk in the area is now reached, with no crossi
 - Tennis: twelve outdoor courts with seating and a videoboard, where the aerials show a cleared site.
 - South End Zone plaza and Jess Neely Drive: paved, with planted beds.
 
+## Floodlights (December 24, 2026)
+Towers, lamps and lit fields are one list, `shared/floodlights.ts`, drawn and lit by `src/world/floodlights.ts`. They come on after dark.
+- Hawkins Field: eight towers from the Esri aerial, 98 LED lamps (Vanderbilt News, April 28, 2016). How the 98 split over the towers is an
+  estimate. The two right field towers stand behind the 2027 building, since the aerial still shows the old bleachers there.
+- FirstBank Stadium: six towers east and four west, from the aerial and a Wikimedia Commons drone photo.
+- Football practice and soccer fields: nine towers from the aerial. South recreation fields: eight at their earlier spots.
+- Tennis: fourteen poles, one row of lamps each. The spots are estimates; no photo or aerial of the rebuilt courts' lights was found.
+- Basketball: one pole at the Recreation and Wellness Center half court, from the aerial. No poles show at the Fannie Mae Dees Park court,
+  so it stays dark.
+
 ## Still open
 - McGugin Center: the north-west door has a 1.3 m gap to the ramp fence. Passable, but tight (it was so before).
 - Outdoor tennis: the count (twelve) is from Vanderbilt's announcement. Court layout, shade roofs and board position are estimates; no finished photo was found.

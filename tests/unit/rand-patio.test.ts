@@ -13,6 +13,9 @@ import { planBuildingEntrances } from "../../src/world/buildingEntrances";
 import { buildingWalkSurfaces } from "../../src/world/buildingWalkSurfaces";
 import { gradeToPaths, type GradePath } from "../../src/world/pathGrading";
 import { applyTerrainCuts } from "../../src/world/terrainCuts";
+import { addGroundPavement, pavementLift } from "../../src/world/buildingPaving";
+import { onGround } from "../../src/world/fittedPaving";
+import { restOnPaving } from "../../tools/build/restOnPaving";
 import { decodeChunk, TerrainHeights } from "../../src/world/terrainMath";
 
 function randSite(id = "way/1465205768") {
@@ -57,7 +60,7 @@ const sarratt = randSite("way/1465205624");
 const { base, massing, ground, floor, doors, building, spec } = randSite();
 
 it("keeps the lower Rand doors clear of the surrounding slope", () => {
-  expect(spec.massing).toEqual(massing);
+  expect(spec.massing).toEqual(restOnPaving(massing, base, ground));
   expect(doors).toHaveLength(8);
   for (const door of doors) {
     const x = door.x + door.nx * 0.9, z = door.z + door.nz * 0.9;
@@ -108,6 +111,9 @@ function walkRoutes({ base, massing, ground, floor, building, spec }: ReturnType
   try {
     addCollider(scene, "walls", walls);
     addCollider(scene, "roofs", roofs);
+    const paving = emptyMesh(); // flat paving is drawn by the ground layer, src/world/fittedPaving.ts
+    for (const p of (massing.pavements ?? []).filter(onGround)) addGroundPavement(paving, p.points.map(([u, w]) => gridPoint(massing.grid, u, w)), pavementLift(p), [1, 1, 1, 1], ground);
+    addCollider(scene, "paving", paving);
     const body = new Mesh("player", scene);
     body.ellipsoid = new Vector3(S.radius, S.height / 2, S.radius);
 

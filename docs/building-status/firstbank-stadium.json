@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-11",
+  "date": "2026-12-24",
   "places": [
     {
       "name": "FirstBank Stadium, Parmer, east annex",
@@ -10,7 +10,8 @@
       ],
       "score": 88,
       "pushes": [
-        "Dec 11: branch stadium_building_fit"
+        "Dec 11: branch stadium_building_fit",
+        "Dec 24: feat/sports-floodlights, floodlights, not validated"
       ]
     }
   ]

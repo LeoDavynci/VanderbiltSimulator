@@ -85,6 +85,20 @@ export const CONFIG = {
     linkEave: 6.87, sash: [0.31,0.15,0.12,1],
   } as const,
   exteriorLamps: { glow: [1.25, 0.83, 0.34] as const, fadeDegrees: 4 },
+  // Sports floodlights (shared/floodlights.ts has the towers and fields). Meters.
+  floodlights: {
+    color: [0.97, 1, 1] as const, intensity: 1.15, paleMul: 0.5, hyper: { tint: [1.2, 1.12, 0.84] as const, paleMul: 0.6 }, glow: [1.6, 1.68, 1.75] as const, // cool white, as on the Hawkins Field night photo
+    // The baked map: meters per texel, the brightest spot over a field's level, how much the towers shade it (0 dead even, 1 bare lamps),
+    // how far in from the edge the heads aim (share of the field), and the cosine off the aim where a beam starts and is full.
+    // falloff: how fast the light dies outside a field. paleMul: white lines and roofs take this much of it, or the night bloom turns them to neon.
+    texel: 1, peak: 1.25, evenness: 0.4, aimCore: 0.45, beam: [0.2, 0.9] as const, falloff: 1.5, maxFacing: 1.3,
+    far: 900,
+    mast: { r: 0.17, tallR: 0.26, tallFrom: 20, sink: 0.6 },
+    // One LED fixture: gap between lamps and rows, size, spread of the bank in radians per meter, and where it hangs on its cross arm.
+    lamp: { gap: 0.95, rowGap: 1.0, size: [0.74, 0.62, 0.3] as const, fan: 0.12, out: 0.42, lift: 0.02, arm: 0.12 },
+    halo: { size: 13, ahead: 0.5, stops: [[0, 0.75], [0.1, 0.42], [0.3, 0.13], [0.65, 0.03], [1, 0]] as const },
+    steel: [0.62, 0.64, 0.66] as const, housing: [0.34, 0.36, 0.38] as const, lens: [0.86, 0.9, 0.93] as const,
+  },
   alumniFairyLights: {
     // Tree beds along the lawn paths, from the Alumni Hall end to the Rand patio approach.
     perimeter: [[-166, -59], [-129, -19], [-100, -16], [-78, -48], [-64, -67], [-48, -99],
@@ -448,17 +462,14 @@ export const CONFIG = {
       concourseFrac: 0.58, concourseTop: 10.5, strutRadius: 0.2, braceRadius: 0.1,
       pierSpacing: 7.5, pierSize: 0.9, pierH: 3.2, wallH: 1.1, fenceH: 2.0, picketSpacing: 0.55,
       gateGap: [-561, -549] as const, towerZones: [[-579.5, -568.5], [-523.5, -512.5]] as const,
-      poleRadius: 0.26, poleBankW: 4.0, poleBankH: 2.0, poleBankD: 0.65,
       concrete: [0.74, 0.72, 0.68, 1] as const, soffit: [0.65, 0.63, 0.60, 1] as const,
       treadStripe: [0.46, 0.46, 0.48, 1] as const, stair: [0.85, 0.83, 0.79, 1] as const,
       portalDark: [0.12, 0.13, 0.15, 1] as const, steel: [0.85, 0.85, 0.83, 1] as const,
       eastSeatStripe: [0.27, 0.28, 0.31, 1] as const,
       brick: [0.58, 0.28, 0.21, 1] as const, cap: [0.82, 0.79, 0.72, 1] as const,
-      iron: [0.14, 0.14, 0.15, 1] as const, lampHead: [0.92, 0.93, 0.95, 1] as const,
+      iron: [0.14, 0.14, 0.15, 1] as const,
       southTop: 12.8, southTiers: 10,
-      eastTop: 22.6, westTop: 21.5, eastPoleTop: 39.7, westPoleTop: 39.8,
-      eastPoles: [-594, -580, -563, -531, -515, -499] as const,
-      westPoles: [-592, -574, -518, -499] as const,
+      eastTop: 22.6, westTop: 21.5,
     },
   },
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.
@@ -578,7 +589,7 @@ export const CONFIG = {
     // opt-in ground paint (Recreation Center fields): lift of layer 0 above the terrain and the step per layer, meters. Above the
     // far terrain LOD error, under the plaza lift.
     groundPaint: { lift: 0.08, step: 0.03 },
-    farFields: { minArea: 90, lift: 0.3 }, // painted grounds kept in the distant shells (src/world/farFields.ts): smallest area in square meters, lift in meters
+    farFields: { lift: 0.3 }, // painted grounds kept in the distant shells (src/world/farFields.ts): lift in meters
     // opt-in Garland rock garden (Massing.pavingCourses in src/world/gardenPaving.ts, Massing.gardenWalls in src/world/gardenWall.ts).
     // Meters and vertex colours, read by eye from the walking video.
     garden: {
@@ -656,7 +667,7 @@ export const CONFIG = {
     sculpture: { segments: 18, collarLevel: 3, blend: 10, sink: 0.05 },
     signs: { batchSigns: 8, /* signs per atlas texture, one uploaded per frame */ cellW: 512, cellH: 256, maxCols: 4, borderPx: 8, padX: 20, padY: 16, defaultTiltDeg: 0, fontFamily: "Georgia, serif" },
     gable: { endOver: 0.1, sideOver: 0.3, seam: 0.6, rib: 0.1, ribDark: 0.78, uclubRibDark: 0.89, coping: 0.18, hipLift: 0.03, fineSeam: 0.45, fineRib: 0.06, vaAnnex: { seam: 0.8, rib: 0.25, ribDark: 0.88 }/* opt-in Volume.vaAnnexRibs */, annex24: { seam: 0.25, rib: 0.11, ribDark: 0.76 }/* opt-in Volume.annex24Tiles */ }, // fineSeam, fineRib: opt-in tighter, thinner standing seams (Volume.fineSeams, Divinity School copper). // hipLift: opt-in standing seams on hip roofs (Volume.seamedHip) float this far above the slope. pitched massing roofs: overhangs, standing seam spacing and rib width, rib darkening, end coping
-    masonry: { capDepth: 0.35, copingHeight: 0.29, copingInset: 0.10, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, gateTrim: 0.56, arcadeOpening: 0.75, arcadeSpring: 0.72, cloisterSpring: 0.60, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.62, archTip: 0.9, gateWall: 0.95, walkLift: 0.08, walkStep: 1.0 },
+    masonry: { capDepth: 0.35, copingHeight: 0.29, copingInset: 0.10, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, gateTrim: 0.56, arcadeOpening: 0.75, arcadeSpring: 0.72, cloisterSpring: 0.60, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.62, archTip: 0.9, gateWall: 0.95, walkLift: 0.08 },
     collegiate: {
       window: { trim: 0.18, depth: 0.12, mullion: 0.105, tallPaneH: 2.5, clearGlass: [0.42, 0.56, 0.57, 1] as const, reveal: 0.025, wallClearance: 0.72 },
       passage: {
@@ -705,6 +716,7 @@ export const CONFIG = {
     parapetGable: { thick: 0.55, out: 0.14, foot: 0.6, coping: 0.2, copingOver: 0.06, skin: 0.008 }, // opt-in masonry parapet gable (Massing.parapetGables): wall depth, proud of the face, overlap below the shoulder, stone coping height and overhang, meters
     hood: { samples: 12, frame: 0.28, projection: 0.12, panelOver: 0.03, panelFoot: 0.3 }, // stone arch hood over a recessed panel, meters
     archDoor: { fanlight: { margin: 0.095, spokes: 8, rows: 3, columns: 4 }, samples: 10, frame: 0.23, projection: 0.08, leafOffset: 0.025, glazing: { span: 0.6, sill: 0.38, paneH: 0.13, gap: 0.035, rows: 3, columns: 2, depth: 0.01 } },
+    laidLift: 0.04, // brick and stone paving on the ground: just proud of the walks it meets
     plazaLift: 0.18, plazaSegs: 14, // brick plaza half disc: lift over terrain (above the 0.16 curb so roads never cover it), arc segments
     planting: [0.12, 0.28, 0.12, 1] as const, gableBrick: [0.5, 0.27, 0.21, 1] as const,  // brick gable ends, 90 percent of the brick tone so they sit with the lit wall brick
     checkerH: 0.012,
@@ -758,9 +770,10 @@ export const CONFIG = {
       ] as readonly { grid: number; u: readonly [number, number]; w: readonly [number, number] }[], // under the Stevenson retaining wall; Owen court and south forecourt beds; FirstBank Stadium Huber plaza, Dudley Field, and South End Zone plaza; the two turf practice fields by the Recreation Center (painted by shared/fitRecFields.ts)
       round: { step: 0.5, reach: 4 }, // outline smoothing for mulch and dirt, applied by build:ground
       y: 0.02, maxEdge: 3, feather: 0.9, soft: ["mulch", "dirt"] as readonly string[], // soft kinds fade into the lawn over feather m
-      shrubs: { spacing: 1.4, seed: 6203, size: [1.0, 0.8, 1.0] as const, leafy: [1.3, 0.45, 1.3] as const, leafyFrac: 0.35, bloomFrac: 0.08, clumps: 40, coreScale: 0.7,
+      shrubs: { spacing: 1.4, openSpacing: 1.9, openLeafyFrac: 0.6, seed: 6203, size: [1.0, 0.8, 1.0] as const, leafy: [1.3, 0.45, 1.3] as const, leafyFrac: 0.35, bloomFrac: 0.08, clumps: 40, coreScale: 0.7,
+        far: [28, 110] as readonly number[], farTall: 1.4, solidTint: [0.55, 0.68, 0.8] as const, // the far level is a solid shape: it stands lower and catches more sun than the leaves of the near level
         flowers: { count: 22, size: 0.1, lift: 0.03, segments: [2, 1] as readonly number[] } }, // round flower heads on a blooming shrub, segments per level (a 10 cm ball needs few), lift is how far past the leaf ellipsoid they sit, enough to peek out without floating
-      colors: { mulch: [0.42, 0.28, 0.2], rock: [0.6, 0.59, 0.56], gravel: [0.68, 0.64, 0.56], dirt: [0.58, 0.45, 0.31], sand: [0.86, 0.77, 0.55], turf: [0.28, 0.55, 0.25] } as Record<string, readonly [number, number, number]>,
+      colors: { mulch: [0.42, 0.28, 0.2], ivy: [0.2, 0.36, 0.17], rock: [0.6, 0.59, 0.56], gravel: [0.68, 0.64, 0.56], dirt: [0.58, 0.45, 0.31], sand: [0.86, 0.77, 0.55], turf: [0.28, 0.55, 0.25] } as Record<string, readonly [number, number, number]>,
     },
   },
   sky: { domeRadius: 3000, sunDiscPower: 900, sunHaloPower: 10, sunHaloStrength: 0.04 },
@@ -771,7 +784,7 @@ export const CONFIG = {
     [58.7,202.12,-70.04],[58.7,201.75,-86.67],[58.7,175.86,-80.15],[58.7,196.4,-55.46],
     [96.5, 278.3, 36.6], [96.5, 266.8, 35.4], [96.5, 263.3, 45.7], [96.5, 253.5, 52.7], [96.5, 270.5, 137.5], [96.5, 292.5, 137.2], [58.6, 208, 213], [58.6, 199, 206], [58.8, -113, 81.6], [58.8, -96, 107.3],
     [4.3, -429.8, -10]] as readonly (readonly [number, number, number])[], // grid, u, w: globe posts on the Owen north walk ivy slope (u8) and the south forecourt walks (u7)
-    spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, height: 4.2, lodFar: [150, 380], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
+    spacing: 28, kinds: ["sidewalk"] as readonly string[], sideGap: 0.6, maxShift: 5, furnitureGap: 1.2, height: 4.2, lodFar: [150, 380], rothschildHeight: 3.0, glow: [1.45, 1.1, 0.63] as const,
     globeHeight: 0.93, local: { range: 30, intensity: 1.5, mapSize: 1024, color: [1, 0.72, 0.40] as const },
     // Garland rock garden: dark bronze fluted posts with an eight-sided lantern, in place of the globe posts inside `clear`
     // (building grid). Meters, read off the user's walking video. The last one, by the Divinity School corner, is estimated.
@@ -1090,14 +1103,30 @@ export const CONFIG = {
   streetProps: {
     seed: 4417, hedgeSpacing: 4.5, hedgeGap: 0.9, hedgeKeep: 0.4, hedgeReach: 7, flowerKeep: 0.05, flowerReach: 3.5,
     lewisApproach: { x: -277.6, z: -856.4, clearRadius: 3 },
-    binSpacing: 70, rackSpacing: 110, bollardSpacing: 5, sideGap: 0.7, pathMargin: 0.4, maxInstances: 3000,
-    lodFar: [70, 150] as readonly number[], bushFar: [45, 150] as readonly number[], // bushes drop their leaf cards sooner than racks and bins drop detail
+    binSpacing: 70, rackSpacing: 110, bollardSpacing: 5, sideGap: 0.7, maxShift: 5, pathMargin: 0.4, maxInstances: 3000,
+    lodFar: [70, 150] as readonly number[], bushFar: [25, 110] as readonly number[], // bushes drop their leaf cards sooner than racks and bins drop detail
     hedgeSize: [1.8, 0.8, 0.9] as const, flowerSize: [1.1, 0.25, 0.7] as const,
-    binSize: [0.5, 0.9, 0.5] as const, bollardSize: [0.16, 0.85, 0.16] as const, rackSize: [0.8, 0.8, 0.8] as const,
+    binSize: [1.6, 1, 0.8] as const, bollardSize: [0.16, 0.85, 0.16] as const, rackSize: [0.8, 0.8, 0.8] as const,
     kissamRack: {
       size: [0.085, 0.87, 0.085] as const, collarRadius: 0.018, collisionRadius: 0.25,
       collar: [[0.035, 0.33], [0.14, 0.33], [0.21, 0.38], [0.21, 0.57], [0.14, 0.62], [0.035, 0.62]] as const,
     },
+  },
+  // Street furniture at its real places (public/world/props.json, src/world/siteProps.ts). r and h: what one bumps into. far: how far each detail level is drawn.
+  siteProps: {
+    kinds: {
+      rack: { r: 0.18, h: 0.8, far: [45, 130] }, table: { r: 0.75, h: 0.75, far: [60, 160] }, chair: { r: 0.32, h: 0.5, far: [50, 140] }, hydrant: { r: 0.18, h: 0.78, far: [40, 130] },
+      stop: { r: 0.08, h: 2.7, far: [50, 180] }, pole: { r: 0.18, h: 10, far: [70, 320] }, phone: { r: 0.2, h: 2.7, far: [60, 220] }, repair: { r: 0.15, h: 1.4, far: [40, 120] },
+      flagpole: { r: 0.1, h: 10, far: [80, 400] },
+    } as Record<"rack" | "table" | "chair" | "hydrant" | "stop" | "pole" | "phone" | "repair" | "flagpole", { r: number; h: number; far: readonly number[] }>,
+    hoopGap: 0.76, tableBench: 0.68, tableSeat: 0.45, chairTints: [[0.95, 0.94, 0.9, 1], [0.72, 0.13, 0.12, 1], [0.25, 0.26, 0.28, 1]] as const, // white, red, charcoal
+    realRackGap: 150, realBinGap: 30, bedGap: 25, hedgeStep: 0.8, hedgeSize: [1.1, 1.25, 1.1] as const, // guessed racks, bins and hedges give way to real ones within these
+    fence: { iron: { height: 1.5, pitch: 0.13, color: [0.1, 0.1, 0.11] }, chain: { height: 1.5, pitch: 0.4, color: [0.62, 0.64, 0.66] }, stone: { height: 0.8, pitch: 0, color: [0.66, 0.62, 0.55] } } as const,
+    fenceStep: 2.4, fenceFar: 220, fenceBlock: { every: 0.4, r: 0.22 }, wallStep: 1, wallThick: 0.42, wallFoot: 0.4, wallCap: [0.76, 0.72, 0.65, 1] as const,
+    colors: {
+      black: [0.09, 0.09, 0.1], liner: [0.2, 0.2, 0.21], recycling: [0.16, 0.36, 0.6], concrete: [0.72, 0.7, 0.66], wood: [0.52, 0.38, 0.24], hydrant: [0.74, 0.16, 0.13], steel: [0.6, 0.62, 0.64],
+      busStop: [0.13, 0.24, 0.5], paper: [0.95, 0.95, 0.93], pole: [0.36, 0.28, 0.21], insulator: [0.6, 0.58, 0.54], blueLight: [0.12, 0.36, 0.95],
+    } as Record<"black" | "liner" | "recycling" | "concrete" | "wood" | "hydrant" | "steel" | "busStop" | "paper" | "pole" | "insulator" | "blueLight", readonly [number, number, number]>,
   },
   // Extra landmark parts (src/world/buildingParts2.ts): P01 stair, P03 porch, P21 mansard, P22 bell tower, P23 Gothic tower.
   landmarkParts2: {
@@ -2328,7 +2357,7 @@ export const CONFIG = {
     charShadeSide: 0.16, // extra on the +x side, taken from the other, so the two sides differ
   },
   // Hand-made circle colliders (meters). Trunk radius is a fraction of crown radius, clamped.
-  colliders: { trunkFrac: 0.06, trunkMin: 0.15, trunkMax: 0.5, lampR: 0.15, benchR: 0.55, binR: 0.3, bollardR: 0.12, rackR: 0.45, personR: 0.3, personH: 1.8, benchH: 0.5 },
+  colliders: { trunkFrac: 0.06, trunkMin: 0.15, trunkMax: 0.5, lampR: 0.15, benchR: 0.55, binR: 0.6, bollardR: 0.12, rackR: 0.45, personR: 0.3, personH: 1.8, benchH: 0.5 },
   // Grass tufts around the camera (src/world/grass.ts): grid cell and spacing in meters, kept fraction, cells loaded each way, instance cap, blade size.
   grass: { cell: 12, spacing: 0.75, keep: 0.8, minGap: 0.6, seed: 9117, radiusCells: 4, max: 30000, pathMargin: 0.5, height: 0.095, width: 0.028, lean: 0.085, rootDepth: 0.012, cellsPerFrame: 2, frameBudgetMs: 4, fillRebuildMs: 150, dryAt: 0.56, dryTall: 0.12, bareGain: 3, tuftJitter: 0.035,
     // Tuft variants (blade count, spread radius, lean and height multipliers), each blade inside also has its own random angle, length, lean and width.
@@ -2490,6 +2519,27 @@ export const CONFIG = {
     color: "#3ddc84",
     ring: { color: [0.24, 0.86, 0.52], height: 1.1, radius: 4, farWidth: 0, sink: 0.2 },
     beam: { color: [0.24, 0.86, 0.52], height: 220, radius: 2.2, farWidth: 0.004, sink: 2 },
+  },
+  // Calling a ride to K1 Speed from EBI Circle (src/systems/rideHail.ts). Meters, seconds.
+  rideHail: {
+    spot: { x: -142, z: 0.8 }, // the ring, where the sidewalk meets the turnaround
+    inM: 2.2, showM: 120, cancelM: 30, boardM: 4, // in the ring, how near it is drawn, walking off this far cancels, and how near the car you can get in
+    ring: { color: [0.95, 0.19, 0.24], height: 1.1, radius: 2.2, farWidth: 0, sink: 0.2 },
+    // In from West End on the drive (way/259811262), round the turnaround and back out. The car pulls up at point stopAt.
+    path: [[-158.23, 69.07], [-151.65, 58.58], [-145.44, 47.49], [-130.53, 22.4], [-122.69, 9.45], [-122.69, 6.32], [-123.48, 3.98], [-124.95, 1.97], [-126.92, 0.49], [-129.23, -0.54], [-131.55, -0.77], [-133.93, -0.22], [-136.01, 0.82], [-137.6, 2.76], [-138.49, 4.91], [-138.76, 7.28], [-137.93, 10.44], [-135.58, 14.93], [-130.53, 22.4], [-145.44, 47.49], [-151.65, 58.58], [-158.23, 69.07]],
+    stopAt: 13,
+    speed: 17, brake: 6, creep: 0.6, // m/s, m/s^2, and the least it rolls while braking to the stop
+    lookM: 3.5, clearM: 2.4, // it waits while the player is this near the spot that far ahead of it
+    solidR: 1.1, color: [0.72, 0.7, 0.62],
+  },
+  // K1 Speed: the hall, its lobby desk and the race screen (src/systems/kartRace.ts). The race's own rules are in src/net/kart.ts.
+  kartRace: {
+    buildingId: "k1-speed", indoorY: 500, // higher than any hill: we are in an interior
+    lightColor: [0.93, 0.96, 1], color: "#f0303c",
+    holdSec: 2, coastSec: 2, // a marshal putting you back, and the roll after the flag
+    thudFrom: 0.3, // share of the speed going into a barrier that thuds rather than scrapes
+    minGapMps: 5, blueM: 10, wrongM: 6, jumpShowSec: 5, lampM: 0.4,
+    dial: { maxMph: 45, labelMph: 15 }, // the speedometer while in a kart
   },
   // Quests (src/systems/quests.ts, src/quests/). Meters, seconds, radians.
   quest: {
@@ -2654,11 +2704,53 @@ export const CONFIG = {
     // At speed full lock is also held to limitSteer times the angle the grip can just hold (so a held key turns as tight as the
     // road allows, washing a little wide rather than spinning). frontGrip and rearGrip scale each axle's grip.
     limitSteer: 1.7, rearGrip: 1.4, frontGrip: 1.15,
+    rearHold: 0, // share of its sideways grip the rear keeps however hard it brakes or drives (off the handbrake)
     lowSpeed: 1.5, accelFilter: 8, // below lowSpeed m/s the car rolls without slip; accelFilter 1/s smooths the load shift
     scrapeLoss: 0.15, hitYawKeep: 0.3, // a wall hit keeps the motion along the wall less this share, and this share of the spin
     skidFrom: 0.8, skidMinSpeed: 3, // marks start at skidFrom times peakSlip, full strength by skidMinSpeed m/s
     bodyRollPerAcc: 0.0045, maxBodyRoll: 0.07, bodyPitchPerAcc: 0.003, maxBodyPitch: 0.05, // rad per m/s^2 of smoothed acceleration, capped
     chaseDriftShare: 0.55, chaseTurnAhead: 0.14, chaseShakeFrom: 30, chaseShakeAmp: 0.035, chaseShakePerSpeed: 0.003, // car chase camera v2
+  },
+  // The K1 Speed go-kart you drive (src/player/walker.ts mountKart, src/vehicles/kartContact.ts). radius: its collision circle.
+  // colliderY: half height of the collider, kept low so it is widest at barrier height; clearance: how far it floats over the floor.
+  // eye and camHeight: heights of the first and third person view; the chase camera turns to the kart's heading at camRate 1/s once
+  // the mouse has rested camRestSec. A wall takes wallScrape of the speed into it and gives wallBounce back, and the nose swings
+  // along the wall by wallAlign of the way each step. The driver's seat is kartModel.rider.
+  // While in one, poses go out sendHz times a second and others are drawn delayMs in the past.
+  kart: {
+    radius: 0.65, colliderY: 0.35, clearance: 0.04, camDistance: 4.2, camHeight: 1.4, eye: 0.95, camRate: 7, camRestSec: 0.65,
+    wallScrape: 0.25, wallBounce: 0.15, wallAlign: 0.25, wallMinSpeed: 0.3,
+    tagHeight: 1.6, sendHz: 30, delayMs: 90, netSec: 0.05, // netSec: a typical trip through the relay. Others are drawn this and the delay ahead of what we last heard, so a bump happens to both at once
+    // Karts touch as two circles each, offset meters ahead of and behind the middle. We move share of the overlap ourselves and
+    // trade speed like equal weights with bounce springiness, never more than maxKick m/s at once.
+    contact: { offset: 0.42, radius: 0.55, share: 0.5, bounce: 0.2, maxKick: 4 },
+    helmets: [[0.85, 0.08, 0.08], [0.08, 0.3, 0.85], [0.95, 0.75, 0.05], [0.1, 0.6, 0.2], [0.95, 0.4, 0.05], [0.55, 0.15, 0.75],
+      [0.05, 0.7, 0.75], [0.95, 0.3, 0.6], [0.9, 0.9, 0.9], [0.55, 0.8, 0.1], [0.08, 0.08, 0.1], [0.45, 0.05, 0.12]] as const,
+  },
+  // The kart's handling, same shape as carPhysics: 270 kg with the driver, electric (flat torque, one ratio), slicks on dusty
+  // polished concrete, brakes on the rear.
+  kartPhysics: {
+    mass: 270, inertia: 80, cgToFront: 0.6, cgToRear: 0.47, cgHeight: 0.12, substeps: 4,
+    mu: 1.18, peakSlip: 0.12, slide: 0.85, slideDecay: 1.5,
+    surface: { road: 1, grass: 1, snow: 1 },
+    torqueCurve: [[0, 46], [3200, 46], [5000, 30], [6500, 22]] as ReadonlyArray<readonly [number, number]>,
+    idleRpm: 0, shiftUpRpm: 9000, shiftDownRpm: 0, shiftDownRpmLoaded: 0,
+    ratios: [4] as readonly number[], reverseRatio: 2.5, finalDrive: 1, wheelRadius: 0.127, efficiency: 0.9,
+    maxSpeed: 18, reverseSpeed: 3, limiterBand: 2, reverseBelow: 0.5,
+    tractionControl: 0.95,
+    brakeForce: 1600, brakeFront: 0.35, handbrakeForce: 700, handbrakeGrip: 0.45, engineBrake: 220,
+    donutYaw: 3.2, donutSpeed: 5, donutAccel: 4, donutSlip: 0.6, donutSettle: 4,
+    donutRevs: 1.5, donutRevsBelow: 300,
+    driftLatG: 0.85, stability: 6, stabilityFrom: 0.1,
+    donutGrip: 0.3, powerSlideGrip: 0.75, powerSlideSpeed: 9, spinLateral: 0.5, looseCrawl: 0.6,
+    rolling: 0.02, aero: 0.3,
+    maxSteer: 0.5, steerFalloff: 20, steerRate: 6, countersteer: 0.4,
+    limitSteer: 1.4, rearGrip: 1.4, frontGrip: 1.05, rearHold: 0.9, // held high: braking into a corner on a key must not spin it
+    lowSpeed: 1.2, accelFilter: 10,
+    scrapeLoss: 0.1, hitYawKeep: 0.5,
+    skidFrom: 0.85, skidMinSpeed: 3,
+    bodyRollPerAcc: 0.001, maxBodyRoll: 0.015, bodyPitchPerAcc: 0.001, maxBodyPitch: 0.012,
+    chaseDriftShare: 0.4, chaseTurnAhead: 0.08, chaseShakeFrom: 99, chaseShakeAmp: 0, chaseShakePerSpeed: 0,
   },
   // The player's car (top speed 90 mph). radius is the collision radius, reverse the top backing speed, seated hides the rider.
   // Tire marks behind the player's car (src/vehicles/skidMarks.ts). A wheel marks while its skid amount is at least from;
@@ -2740,6 +2832,19 @@ export const CONFIG = {
     park: { grid: 5.9, u: -421, w: 0, yawDeg: 0 }, label: "Drive FSAE car",
     rider: { back: 0.35, hipY: 0.24 }, // the driver's hips: meters behind the car physics point and above the ground
   },
+  // The electric rental kart and helmet of the K1 Speed hall (src/world/kartMesh.ts, src/world/kartDecals.ts), after photos of the OTL Superleggero.
+  // The origin is the center of mass, comBack meters behind the middle of the wheelbase; everything else here is measured from the origin.
+  // rearWide: how much wider the rear tires are. steer: the steering wheel's middle, tiltDeg its top leans forward. maxSteer and wheelTurn: radians
+  // the front tires and the steering wheel turn at full lock. rider: the driver's hips, back behind the origin and hipY above the ground.
+  // helmetUp: the middle of the head (the helmet's origin) above the avatar's head joint, in the joint's own units.
+  kartModel: {
+    comBack: 0.065, axleF: 0.6, axleR: -0.47, wheelFX: 0.5, wheelRX: 0.52, wheelR: 0.13, wheelW: 0.125, rearWide: 1.4,
+    length: 2.03, width: 1.4, maxSteer: 0.45, wheelTurn: 0.7,
+    steer: { y: 0.53, z: 0.345, halfW: 0.195, tiltDeg: 32 },
+    rider: { back: 0.1, hipY: 0.165 }, helmetUp: 0.18,
+    gloss: 0.3, glossPower: 28, visorAlpha: 0.5, smoothCos: 0.78, // shine of the plastic, the visor's tint, and the cosine past which an edge stays sharp
+    decals: { mark: "K1", word: "SPEED" }, // plain lettering, not the company's logo
+  },
   // Junctions of roads at least minWidth wide. Both crossing roads at signalWidth or more get lights, others stop signs.
   // Multiplayer: the game joins the shared lobby. npcBase: share of the normal crowd kept in a room, and npcStep: each other player takes this much more off, down to npcMin. dayMinutes: a game day in a room lasts this many real minutes (solo it is time.dayLengthMinutes). url is the relay server; ?mp=ws://localhost:8788/ws points the game at a local one.
   emotes: {
@@ -2770,7 +2875,7 @@ export const CONFIG = {
     // On the right knee, left foot ahead: hips lowered by drop, then thigh and knee angles that put both feet on the ground.
     feedHand: { downSec: 0.6, drop: -0.42, legL: 1.36, kneeL: 2.06, legR: 0.52, kneeR: 2.3, lean: 0.5, arm: 0.88, elbow: 0.12, palm: 1.45, rest: { arm: 0, elbow: 1.6 }, nod: 0.25, sway: 0.02, swayRate: 1.7 },
   },
-  furniture: { reach: 1.15, aimWeight: 0.6, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.48, crowdBenchHeight: 0.42, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
+  furniture: { reach: 1.15, aimWeight: 0.6, floorTolerance: 0.35, occupiedRadius: 0.36, seatedTagLift: 0.65, seatedEyeLift: 0.61, benchSlot: 0.48, streetBenchHeight: 0.46, crowdBenchHeight: 0.46, lawnChairHeight: 0.28, chairHeight: 0.47, loungeHeight: 0.44, alumniBenchHeight: 0.51, boothSeatSpacing: 0.8, tubChair: { height: 0.46, radius: 0.31, rim: 0.09, back: 0.32 }, kissamBenchHeight: 0.46, ebiDiningHeight: 0.49, ebiLoungeHeight: 0.46, outdoorSeatHeight: 0.45, outdoorSeatSpacing: 0.7, sightHeight: 1.05 },
   // Laptops on tables. share: of the seats at a table that have one. inset: from the edge of a round table to its middle. base and lid are
   // width, height or thickness, and depth in meters, leanDeg tips the lid back. The camera zooms in over zoomSec to fovDeg, until the screen
   // fills fillH of the window's height or fillW of its width (laptop.css has the same two shares), hiding the player past hideAt of the way.
@@ -2924,7 +3029,7 @@ export const CONFIG = {
     birds: 0.2, wind: 0.15,
     // How loud each recording plays. The files are leveled alike, so these set the balance. The gains elsewhere in this block belong to the versions made in code, heard when a recording does not load.
     recorded: {
-      punch: 1.5, slap: 1.4, volley: 1, boom: 1.4, rumble: 1.5, honk: 1.1, idle: 0.35, rev: 0.35, bike: 0.3, scooter: 0.22, onewheel: 0.25, tires: 0.25, crash: 1.4, scrape: 0.35,
+      punch: 1.5, slap: 1.4, volley: 1, boom: 1.4, rumble: 1.5, honk: 1.1, idle: 0.35, rev: 0.35, bike: 0.3, scooter: 0.22, onewheel: 0.25, tires: 0.25,
       bell: 0.8, bark: 0.35, singers: 0.35, blower: 0.55, music: 0.6, night: 0.27, owl: 0.23,
       bounce: 0.57, rim: 0.47, board: 0.48, net: 0.6, kick: 1.2, doink: 1.1, whoosh: 0.3, turf: 0.3, chains: 0.56, tin: 0.75,
     },
@@ -2947,17 +3052,17 @@ export const CONFIG = {
     air: { minSpeed: 8, fullSpeed: 34, gain: 0.6 }, // wind rush ramps in between these speeds while airborne or swinging
     thwip: { gain: 0.7 },
     honk: { sec: 0.4, hz: [392, 494] as const, gain: 0.35, range: 70 }, // two horn notes; heard up to range meters away
-    crash: { sec: 0.55, cutoff: 1400, gain: 1.6, thumpFrom: 140, thumpTo: 35, clangHz: 850, clangGain: 0.9, minDrop: 6, fullDrop: 18 }, // minDrop: m/s lost in one frame that counts as a crash; fullDrop is the loudest
+    // Any knock in a car or kart is one low thud. brush: a glancing one's share of the loudness. gapSec: touches closer than this are one knock, unless harder times as loud. minDrop: m/s lost in one frame that counts as a hard one; fullDrop is the loudest.
+    crash: { sec: 0.28, cutoff: 600, gain: 1.6, thumpFrom: 190, thumpTo: 60, brush: 0.6, gapSec: 0.3, harder: 1.5, minDrop: 6, fullDrop: 18 },
     tire: { minSkid: 0.25, fullSkid: 0.9, minSpeed: 2, fullSpeed: 12, gain: 0.22, baseHz: 680, spanHz: 380, q: 3.5, recordedHz: 1020 }, // recordedHz: the pitch of the recorded squeal
     engine: { gain: 0.09, baseHz: 28, spanHz: 75, cutoff: 320, idleHz: 26, revHz: 79.5, blendHz: [36, 62] as const }, // idleHz, revHz: pulses a second in the two recordings; one gives way to the other across blendHz
     ride: { pitch: [0.55, 1.45] as const, easeSec: 0.1 }, // bike, scooter and onewheel loops: playback rate at a crawl and at top speed
-    scrape: { sec: 0.16, gain: 0.55, hz: 1900, q: 2.5, cooldownSec: 0.14 },
   }, // per-layer gain, multiplied by the Volume setting
   ui: { speakerSightSec: 0.2, discoverRadiusM: 15, discoverCheckSec: 0.25, toastSec: 4, fadeSec: 0.4,
     discoverBanner: { inSec: 0.8, holdSec: 2.6, outSec: 1.2 }, // a newly found place's name fades in at the top center, holds, then fades out
     sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
     minimapPx: 160, minimapRadiusM: 90, minimapMobileSec: 0.1, mapZoomMax: 14, mapLabelZoom: 3.6, mapNamesBarM: 50, // building names show once the scale bar reads this or less
-    sportColors: { fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73", volleyball: "#ffffff", frisbee: "#5b7aff", spikeball: "#ff4fd8" }, // sport rings on the maps; speed runs use race.color
+    sportColors: { fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73", volleyball: "#ffffff", frisbee: "#5b7aff", spikeball: "#ff4fd8", karts: "#f0303c" }, // sport rings on the maps; speed runs use race.color
     shuttleColor: "#ffd36b", // the shuttle stops on the maps: the gold of their signs
      mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, mobile redraw interval, full map resolution, how close counts as "at" a place
     // HUD minimap: size multiplier (the view grows with it, so meters per pixel do not change), corner radius as a share of the half size (1 is a circle, 0 a square), zoom limits and the factor per key press (1 shows the base radius)
@@ -3003,11 +3108,13 @@ export const CONFIG = {
       curveTolerance: 0.05, // max arc chord error (m)
       overlap: 0.02, // tuck wedge base inside the sidewalk (m) to prevent rounding slits
     },
-    grassEdge: { width: 0.01, wave: 0.18, frequency: 4 },
+    grassEdge: { width: 0.01, wave: 0.18, frequency: 4, colorStep: 0.5 },
     tierLift: 0.008, // vertical lift (m) per path tier so merged layers stack without z-fighting
     drapeMargin: 0.004, // paving triangles the ground would come within this (m) of poking through are cut to follow it (src/world/drape.ts)
     maxSegment: 2, // path segments are split to this length (m) so the ribbon follows the terrain grid
     curbWidth: 0.25,
+    streetWidth: 6, // a road this wide (m) keeps its asphalt where a building's fitted paving reaches over it
+    asphaltDrives: ["way/776395716", "way/750465747", "way/1329167389", "way/467275322", "way/1474078465", "way/199423147"] as readonly string[], // narrower drives that do too, read off the 2026 aerial: clinic loop, Wesley Place, Featheringill, Baker, Stevenson
     maxMitre: 3, // mitre length cap as a multiple of half width, then the join is bevelled
     colors: {
       concrete: [0.80, 0.75, 0.67], joint: [0.57, 0.53, 0.47],
@@ -3350,6 +3457,30 @@ export const CONFIG = {
     doorColor: [0.34, 0.22, 0.14, 1],
     stairColor: [0.62, 0.6, 0.56, 1],
     lampColor: [1, 0.95, 0.82, 1],
+  },
+  // K1 Speed Nashville (shared/k1Track.ts has the track). Sizes from the venue's videos and gallery, heights are estimates.
+  k1Hall: {
+    barrier: {
+      colliderStep: 0.7, colliderHeight: 2.2, colliderSink: 0.3, // karts slide along this, the drawn rail is 0.55 m
+      drawStep: 0.42, piece: 3, seam: 0.014, tongue: 0.085,
+      springEvery: 3.1, springY: 0.3, springR: 0.05, postOut: 0.82, foot: 0.1,
+      kerbTick: 0.36, kerbWidth: 0.24, kerbHeight: 0.03,
+    },
+    wallThickness: 0.4, // white is a shade blue throughout: the ambient light of every interior is warm, this hall's lamps are not
+    columns: { x0: -40.5, stepX: 10, nx: 9, z0: -33.5, stepZ: 11.25, nz: 7, size: 0.26, clear: 0.55 }, // the spacing that keeps most of the grid off the track
+    roof: { girderY: 5.36, girderH: 0.4, joistEvery: 2, joistH: 0.4, web: 0.9, deckBay: 10.75 },
+    lamps: { nx: 9, nz: 8, y: 5.12, radius: 0.22 },
+    lights: { x: [-29, 0, 29], z: [-25, 0, 25], y: 5, range: 34, intensity: 0.42 }, // nine: the tenth slot of the material is the ambient light
+    gantry: { s: 5, post: 3.65, lampY: 3.05, lampGap: 0.62, lampRadius: 0.19 }, // stands a little past the line so pole position can still see its lamps
+    sheet: { size: 4096, pxPerM: 44 }, // the floor and everything printed, on one texture
+    screens: { fps: 4, width: 1024, height: 576 },
+    rail: { height: 1.05, thickness: 0.1, post: 1.5 },
+    colors: {
+      white: [0.86, 0.9, 0.93, 1], red: [0.84, 0.13, 0.125, 1], black: [0.09, 0.092, 0.105, 1], seam: [0.3, 0.29, 0.28, 1], spring: [0.13, 0.13, 0.14, 1],
+      steel: [0.62, 0.67, 0.73, 1], steelDark: [0.23, 0.25, 0.275, 1], panel: [0.47, 0.52, 0.58, 1], print: [0.9, 0.95, 1, 1], wall: [0.86, 0.92, 0.99, 1], wallSeam: [0.68, 0.73, 0.79, 1],
+      column: [0.85, 0.91, 0.98, 1], joist: [0.55, 0.585, 0.62, 1], girder: [0.82, 0.88, 0.95, 1], rubber: [0.1, 0.1, 0.105, 1], yellow: [0.95, 0.76, 0.1, 1], blue: [0.05, 0.42, 0.72, 1],
+      lampOn: [1, 1, 0.98, 1], lampOff: [0.2, 0.03, 0.03, 1], wood: [0.62, 0.45, 0.28, 1], green: [0.1, 0.5, 0.25, 1], gold: [0.83, 0.68, 0.3, 1],
+    },
   },
   // Interiors written as plan data (shared/interiors), drawn by src/world/planInterior.ts. Sizes in meters.
   planInterior: {

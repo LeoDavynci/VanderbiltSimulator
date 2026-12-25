@@ -1,6 +1,6 @@
 // What one connection may cost the relay. Pure rules, no Workers imports, so they are unit tested with the game.
 
-export const MESSAGE_RATE = 40, MESSAGE_BURST = 120; // per second and at once: a player sends about 5 poses a second plus the odd action
+export const MESSAGE_RATE = 60, MESSAGE_BURST = 120; // per second and at once: a player sends about 5 poses a second, 30 in a go-kart, plus the odd action
 export const SPORT_RATE = 8, SPORT_BURST = 16; // sport events passed on: a shot is three in about two seconds. More are dropped, not punished
 export const MESSAGE_MAX = 8192; // characters or bytes: the longest honest one is a chat line with its login token
 export const HI_MS = 10_000; // a connection that has not introduced itself by then is closed

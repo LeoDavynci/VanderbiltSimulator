@@ -17,11 +17,13 @@ import { kickStep } from "../player/moves";
 import { movingPitch } from "../vehicles/airtime";
 import type { NetPose, NetSkid, RideCode } from "../net/protocol";
 import { seatSpot } from "../net/seat";
+import { kartLead } from "../vehicles/kartContact";
 import { buildCarMesh, buildRide, turnPedals } from "../world/vehicleMeshes";
 import { SquirrelRig } from "../world/squirrelMesh";
 import { npcName, standingPose } from "../net/leftBehind";
 import { disposeTag, makeNameTag, placeTag } from "./nameTag";
 import { DroneKit, RemotePilot } from "./remoteDrone";
+import { KartView } from "./kartView";
 import { pilotFacing, pilotGaze, turnPilot } from "./remoteDroneMath";
 
 const A = CONFIG.avatar;
@@ -53,6 +55,7 @@ export class RemotePlayer {
   private kind = ""; private blendT = 0;
   private gait = { speed: 0, yaw: NaN, accel: 0, yawRate: 0, grounded: true, airVy: 0, landT: Infinity, landVy: 0 }; // weight inputs, as the walker tracks its own
   private ride: { what: RideModel | "car"; root: TransformNode; wheels: TransformNode[]; pedals: TransformNode[] } | null = null;
+  private kart: { number: number; view: KartView; yaw: number } | null = null; // their go-kart, and the way it faced last frame, for the front wheels
   private model = 0; // which bike or scooter they ride, kept through a strike, which takes its place in the pose
   private modelOf: RideCode = 0; // the ride that is one of
   private tag: Mesh;
@@ -114,7 +117,7 @@ export class RemotePlayer {
   hidden = false;
 
   /** Where this player is drawn right now, and whether they are down (nothing to hit then). Null before their first update. */
-  shown: { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode; down: boolean; squirrel: boolean; seatHeight?: number; skid?: NetSkid; fsae?: boolean; vy: number; grounded: boolean } | null = null;
+  shown: { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode; down: boolean; squirrel: boolean; seatHeight?: number; skid?: NetSkid; fsae?: boolean; kart?: number; vy: number; grounded: boolean } | null = null;
   /** Set while this player rides along with a driver: the driver's pose, which this player then sits on. */
   anchor: (() => { x: number; y: number; z: number; yaw: number; speed: number; ride: RideCode } | null) | null = null;
 
@@ -125,17 +128,21 @@ export class RemotePlayer {
   get upright(): boolean { const s = this.shown; return !!s && !s.ride && !s.down && !s.squirrel && !s.seatHeight && !this.hidden && !this.anchor; }
 
   update(dt: number, now: number, delayMs: number): void {
-    let s = sample(this.buf, now - delayMs, N.teleportM, N.stallMs);
+    const late = this.buf[this.buf.length - 1]?.pose.kart === undefined ? delayMs : Math.min(delayMs, CONFIG.kart.delayMs); // karts send often enough to be drawn nearer now
+    let s = sample(this.buf, now - late, N.teleportM, N.stallMs);
     if (!s) return;
     const a = this.anchor?.() ?? null; // riding along: take the driver's pose, sit behind them
     if (a) s = { ...s, ...seatSpot(a.x, a.z, a.yaw, a.ride), y: a.y, yaw: a.yaw, speed: a.speed, ride: a.ride, grounded: true, slide: false, glide: false, squirrel: false };
     this.time += dt;
     const fsae = s.ride === 3 && !!s.fsae && !a; // the FSAE car is the shared one in the world, and its driver sits in view
-    this.shown = { vy: s.vy, grounded: s.grounded, x: s.x, y: s.y, z: s.z, yaw: s.yaw, speed: s.speed, ride: s.ride, down: s.down, squirrel: s.squirrel, seatHeight: s.seatHeight, ...(s.skid && !a ? { skid: s.skid } : {}), ...(fsae ? { fsae } : {}) };
+    const kart = s.ride === 3 && !a ? s.kart : undefined;
+    if (kart !== undefined) { const m = kartLead(s.yaw, this.gait.yawRate, s.speed, late / 1000 + CONFIG.kart.netSec); s = { ...s, x: s.x + m.dx, z: s.z + m.dz }; }
+    const rider = kart !== undefined ? CONFIG.kartModel.rider : fsae ? CONFIG.fsae.rider : null; // sitting in an open cockpit
+    this.shown = { vy: s.vy, grounded: s.grounded, x: s.x, y: s.y, z: s.z, yaw: s.yaw, speed: s.speed, ride: s.ride, down: s.down, squirrel: s.squirrel, seatHeight: s.seatHeight, ...(s.skid && !a ? { skid: s.skid } : {}), ...(fsae ? { fsae } : {}), ...(kart !== undefined ? { kart } : {}) };
     if (s.ride !== this.modelOf || !s.mountedStrike) this.model = s.model ?? 0;
     this.modelOf = s.ride;
     const onRide = s.ride !== 0, kind = rideModel(s.ride, this.model), kick = kind ? SPECS[kind].kick : undefined;
-    this.setRide(s.squirrel || a || fsae || this.hidden ? null : s.ride === 3 ? "car" : kind); // the driver's screen-mate draws the ride; a passenger only sits on it
+    this.setRide(s.squirrel || a || fsae || kart !== undefined || this.hidden ? null : s.ride === 3 ? "car" : kind); // the driver's screen-mate draws the ride; a passenger only sits on it
     if (kick) this.crank = kickStep(this.crank, this.gait.accel > 0.3, dt, kick.sec); // speeding up is all we see of their pushing
     else if (onRide) this.crank = (this.crank + (s.speed * dt) / CONFIG.rideModel.bike.metersPerCrank * TAU) % TAU;
     else this.phase = advancePhase(this.phase, s.speed, dt, strideLen(s.speed));
@@ -160,7 +167,7 @@ export class RemotePlayer {
       accel: g.accel, yawRate: g.yawRate, landT: g.landT, landVy: g.landVy,
       mountedStrike: this.mountedAction,
       emote: this.emoteRelease.track(this.emote, dt),
-      seat: fsae ? "racecar" : s.seatHeight ? "chair" : undefined, seatHeight: fsae ? CONFIG.fsae.rider.hipY : s.seatHeight,
+      seat: rider ? "racecar" : s.seatHeight ? "chair" : undefined, seatHeight: rider?.hipY ?? s.seatHeight,
       swim: s.grounded && !s.ride && !s.squirrel ? swimAt(s.x, s.y, s.z) : 0,
       mode: "walk", speed: s.speed, grounded: s.grounded, vy: s.vy, slide: s.slide, ride: kind,
       phase: onRide ? this.crank : this.phase, time: this.time, climbT: 0, glide: s.glide,
@@ -181,7 +188,7 @@ export class RemotePlayer {
     this.avatar.apply(this.koT >= 0 ? ragdollPose(0, Math.max(0, this.koT), restFor(0.5)) : this.sport ? this.sport(avatarPose(state)) : avatarPose(state), onRide || this.blendT <= 0 || this.koT >= 0 ? 0 : dt);
     this.avatar.setGlider(s.glide);
     this.avatar.setRiding(onRide);
-    const back = fsae ? CONFIG.fsae.rider.back : 0; // in the FSAE seat, behind the driving point
+    const back = rider?.back ?? 0; // in the seat, behind the driving point
     let yaw = s.yaw;
     if (piloting || this.facing) { // a pilot turns toward their drone, and back to the body's own facing once it lands
       if (!this.facing) this.faceYaw = s.yaw;
@@ -191,7 +198,8 @@ export class RemotePlayer {
     }
     this.avatar.place(s.x - Math.sin(s.yaw) * back, s.y, s.z - Math.cos(s.yaw) * back, yaw);
     this.pilot.update(s.drone, dt, this.hidden, piloting);
-    this.avatar.setVisible(!s.squirrel && (s.ride !== 3 || fsae) && !this.hidden); // a driver is hidden inside a closed car
+    this.avatar.setVisible(!s.squirrel && (s.ride !== 3 || !!rider) && !this.hidden); // a driver is hidden inside a closed car
+    this.drawKart(kart, s, dt);
     this.drawRope(web, rm);
     this.drawSquirrel(s.squirrel && !a && !this.hidden ? s : null, dt);
     if (this.ride) {
@@ -212,9 +220,26 @@ export class RemotePlayer {
       this.avatar.root.rotation.x = 0;
     }
     const head = s.squirrel && !a ? CONFIG.squirrel.eyeHeight * N.squirrelTagLift // a squirrel's tag floats just over it
+      : kart !== undefined ? CONFIG.kart.tagHeight
       : (s.seatHeight ?? CONFIG.student.height) * this.avatar.root.scaling.y + (s.seatHeight ? CONFIG.furniture.seatedTagLift : 0);
     const tagLift = this.disguise && !s.squirrel && !s.seatHeight ? disguiseTagLift(this.disguise) : N.tagHeight;
     placeTag(this.scene, this.tag, s.x, s.y + head + tagLift, s.z, this.hidden);
+  }
+
+  /** Their go-kart and helmet. The pose carries no steering, so the front wheels follow how fast they turn. */
+  private drawKart(number: number | undefined, s: NetPose, dt: number): void {
+    if (number !== this.kart?.number) {
+      this.kart?.view.dispose();
+      this.kart = number === undefined ? null : { number, view: new KartView(this.scene, number), yaw: s.yaw };
+    }
+    const k = this.kart;
+    if (!k) return;
+    const P = CONFIG.kartPhysics, turn = Math.atan2(Math.sin(s.yaw - k.yaw), Math.cos(s.yaw - k.yaw));
+    const angle = dt > 0 && s.speed > 1 ? Math.atan((turn / dt) * (P.cgToFront + P.cgToRear) / s.speed) : 0;
+    k.yaw = s.yaw;
+    k.view.setVisible(!this.hidden);
+    k.view.wear(this.avatar);
+    k.view.update(s.x, s.y, s.z, s.yaw, Math.max(-1, Math.min(1, angle / P.maxSteer)), s.speed, dt);
   }
 
   /** Their squirrel, built for their build on first sight and rebuilt if it changes. Climbing speed comes from how fast they rise. */
@@ -253,6 +278,7 @@ export class RemotePlayer {
   }
 
   dispose(): void {
+    this.kart?.view.dispose(); // before the avatar: the helmet hangs from it
     this.rope?.dispose();
     this.squirrel?.rig.dispose();
     this.pilot.dispose(); // before the avatar: the goggles and radio hang from it

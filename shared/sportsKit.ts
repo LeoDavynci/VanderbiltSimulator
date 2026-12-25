@@ -124,17 +124,6 @@ export function standCore(grid: number, line: readonly Pt[], s: Pick<StandSpec, 
   });
 }
 
-/** Slender light tower: mast, cross arms and lamp banks turned along the frame. */
-export function floodlight(f: Frame, a: number, b: number, height: number, foot = 0, half = 0.24): Slab[] {
-  return [
-    box(f, [a - half, a + half], [b - half, b + half], foot - 0.5, height, "recPole"),
-    ...[0, 1.1, 2.2].flatMap((dy) => [
-      box(f, [a - 2.6, a + 2.6], [b - 0.12, b + 0.12], height - 2.6 + dy, height - 2.45 + dy, "recPole"),
-      box(f, [a - 2.5, a + 2.5], [b - 0.45, b + 0.2], height - 2.45 + dy, height - 1.85 + dy, "recLamp"),
-    ]),
-  ];
-}
-
 // Ground paint -----------------------------------------------------------------------------------------------------------------
 
 /** Base layers are marked paved: these are turf, clay and hard courts, so no loose grass grows through them. */

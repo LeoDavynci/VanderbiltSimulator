@@ -15,6 +15,8 @@ import { hasRoom } from "../../src/net/seat";
 import { acceptInvite, canInvite, leaveTag, passIt, TAG_IMMUNE_SEC, TAG_INVITE_SEC, TAG_ROUND_SEC, type TagGame } from "../../src/net/tag";
 import buildings from "../../public/world/buildings.json";
 import { ROOMS } from "../../src/net/lobby";
+import { KartSession } from "../../src/net/kartSession";
+import { KART_TOP_SIZE, type KartMsg, type KartOut, type KartState, type KartTopMsg } from "../../src/net/kart";
 import { accountOf, isAdmin, logChat, logRace, logScore } from "./chatLog";
 import { ADMIN_TRIES, expired, newBudget, REFUSED_MS, spend, SPORT_BURST, SPORT_RATE, SWEEP_MS, type Budget } from "./limits";
 import { DASHES, dashCounts, nearStart, noRecords, type Dash, type DashRecords } from "../../src/net/dashBoard";
@@ -30,7 +32,7 @@ import { BotLobby, idleCount } from "../../src/npc/botLobby";
 import { readFlatMap, type FlatMap } from "../../src/npc/flatMap";
 import campusBin from "./campus.bin";
 import { aboard, aboardAny, board, HELI_COUNT, HELI_RESPAWN_SEC, leave as heliLeave, padHeli, respawn, type HeliState } from "../../src/net/heli";
-import { BITE_HIT, cleanKey, cleanLook, cleanName, MAX_PLAYERS, PING, PONG, parseDiscOut, parseDisguiseOut, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseSayOut, parseSkyOut, parseSeatOut, parseRaceOut, parseDashOut, type DashOut, type DashBoardMsg, parseHoopOut, type HoopOut, type HoopBoardMsg, parseKickOut, type KickOut, type KickBoard, parseTagOut, type TagOut, type TagState, type TagInvited, type TagRefused, type RaceOut, type RaceBoard, parseSportOut, type Sport, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type DiscBoard, type DiscOut, type Disguise, type Fsae, type FsaeRest, type Heli, type Say, type Sky, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
+import { BITE_HIT, cleanKey, cleanLook, cleanName, MAX_PLAYERS, PING, PONG, parseDiscOut, parseDisguiseOut, parseHi, parseHitOut, parseHeliBoard, parseHeliLeave, parseKartOut, parseSayOut, parseSkyOut, parseSeatOut, parseRaceOut, parseDashOut, type DashOut, type DashBoardMsg, parseHoopOut, type HoopOut, type HoopBoardMsg, parseKickOut, type KickOut, type KickBoard, parseTagOut, type TagOut, type TagState, type TagInvited, type TagRefused, type RaceOut, type RaceBoard, parseSportOut, type Sport, parseSnowThrow, SNOW_RELAY_MIN_MS, relayPose, decodePose, legacyRelayedPose, type DiscBoard, type DiscOut, type Disguise, type Fsae, type FsaeRest, type Heli, type Say, type Sky, type Seat, type Join, type Leave, type Hello, type Hit, type Status, type SnowThrown, type SayOut, type Unsent } from "../../src/net/protocol";
 
 // ANY_ROOM is set only by `npm run dev`, so the tests can each have a room of their own.
 export interface Env { ROOM: DurableObjectNamespace; FEEDS: DurableObjectNamespace; JOINS: RateLimit; READS: RateLimit; ANY_ROOM?: string; ADMIN_ORIGIN?: string; SUPABASE_SERVICE_ROLE_KEY?: string }
@@ -135,6 +137,7 @@ export class Room implements DurableObject {
   private fsaeDriver = 0; // id of who is in it, or 0
   private wreckTimers: (ReturnType<typeof setTimeout> | null)[] = Array.from({ length: HELI_COUNT }, () => null);
 
+  private kart: KartSession | null = null; // the karting room's races, while anyone is in
   private tag: TagGame | null = null;
   private tagImmuneUntil = 0;
   private tagEndsAt = 0;
@@ -177,6 +180,8 @@ export class Room implements DurableObject {
     server.send(JSON.stringify({ t: "fsae", at: this.fsaeAt } satisfies Fsae));
     server.send(JSON.stringify(this.sky));
     if (this.tag) server.send(JSON.stringify(this.tagState()));
+    const kart = this.karting();
+    if (kart) { server.send(JSON.stringify({ t: "kart", state: kart.state } satisfies KartMsg)); void this.kartTop(server); }
     for (const other of this.players.values()) if (other.hi && other.seat) server.send(JSON.stringify({ t: "seat", id: other.id, on: other.seat } satisfies Seat));
     for (const other of this.players.values()) if (other.hi && other.sport) server.send(sportMsg(other.id, other.sport));
     server.addEventListener("message", (e) => this.onMessage(server, player, e.data));
@@ -204,6 +209,7 @@ export class Room implements DurableObject {
       }
       const hit = parseHitOut(data);
       if (hit) { // a punch lands on one player: only they hear about it
+        if (this.driving(me.id) || this.driving(hit.to)) return; // nobody gets knocked out of a kart
         const mounted = isMountedHit(hit.move);
         if (!me.hi || hit.to === me.id || (mounted && me.ride !== 1 && me.ride !== 2) || (hit.move === BITE_HIT && !me.squirrel)) return;
         if (this.bots?.has(hit.to)) {
@@ -223,6 +229,8 @@ export class Room implements DurableObject {
         }
         return;
       }
+      const kart = parseKartOut(data);
+      if (kart) { if (me.hi) this.onKart(me, kart); return; }
       const tag = parseTagOut(data);
       if (tag) { if (me.hi) this.onTag(from, me, tag); return; }
       const race = parseRaceOut(data);
@@ -289,6 +297,7 @@ export class Room implements DurableObject {
     const pose = out ? decodePose(data) : null;
     if (pose) {
       this.trackRun(me, pose);
+      this.kart?.seen(me.id, pose.x, pose.z);
       if (Math.abs(pose.x) <= 3000 && Math.abs(pose.z) <= 3000)
         me.pos = { x: Math.round(pose.x), z: Math.round(pose.z) };
     }
@@ -318,6 +327,49 @@ export class Room implements DurableObject {
     const ok = await me.admin.ok;
     if (ok) me.adminTries = 0;
     return ok;
+  }
+
+  /** The races, in the karting room only. ANY_ROOM: each test has a room of its own. */
+  private karting(): KartSession | null {
+    if (this.room !== "k1-speed" && !(this.env?.ANY_ROOM && this.room.startsWith("k1"))) return null;
+    if (!this.kart) {
+      this.kart = new KartSession((state: KartState) => this.tell({ t: "kart", state }));
+      this.kart.onLap = (id, name, sec) => void this.onKartLap(id, name, sec);
+    }
+    return this.kart;
+  }
+
+  /** The fastest laps of all time, kept in the room's storage, for someone who just came in. */
+  private async kartTop(to: WebSocket): Promise<void> {
+    const board = (await this.state.storage.get<RaceTime[]>("karttop")) ?? [];
+    try { to.send(JSON.stringify({ t: "ktop", board } satisfies KartTopMsg)); } catch { /* closing */ }
+  }
+
+  /** A lap that counts: onto the all time board if it is quick enough, and everyone sees the new board. */
+  private async onKartLap(id: number, name: string, sec: number): Promise<void> {
+    const old = (await this.state.storage.get<RaceTime[]>("karttop")) ?? []; // two laps at once are safe: no message is delivered while storage is awaited
+    const board = addTime(old, name, sec).slice(0, KART_TOP_SIZE);
+    if (!board.some((e) => e.name === name && e.sec === sec) || old.some((e) => e.name === name && e.sec <= sec)) return;
+    await this.state.storage.put("karttop", board);
+    const record = sec < (old[0]?.sec ?? Infinity);
+    this.tell({ t: "ktop", board, ...(record ? { record } : {}) } satisfies KartTopMsg);
+    const me = [...this.players.values()].find((p) => p.id === id);
+    if (record && me) this.note(me, "", `${name} set the fastest go-kart lap of all time: ${sec.toFixed(2)} s`);
+  }
+
+  private driving(id: number): boolean {
+    const s = this.kart?.state;
+    return !!s && (s.phase === "grid" || s.phase === "lights" || s.phase === "race") && s.racers.some((r) => r.id === id && !r.out);
+  }
+
+  private onKart(me: Player, m: KartOut): void {
+    const kart = this.karting();
+    if (!kart) return;
+    if (m.t === "kjoin") kart.join(me.id, me.name);
+    else if (m.t === "kleave") kart.leave(me.id);
+    else if (m.t === "kvote") kart.vote(me.id, m.mode);
+    else if (m.t === "klap") kart.lap(me.id, m.lap, m.sec);
+    else kart.quit(me.id);
   }
 
   private onTag(from: WebSocket, me: Player, m: TagOut): void {
@@ -584,7 +636,7 @@ export class Room implements DurableObject {
     this.wreckTimers[h] = state.phase === "wreck" ? setTimeout(() => { this.wreckTimers[h] = null; this.setHeli(h, respawn(this.helis[h]!), 0); }, HELI_RESPAWN_SEC * 1000) : null;
   }
 
-  private tell(msg: Seat | Heli | Fsae | Sky | TagState): void {
+  private tell(msg: Seat | Heli | Fsae | Sky | TagState | KartMsg | KartTopMsg): void {
     const text = JSON.stringify(msg);
     for (const s of this.players.keys()) { try { s.send(text); } catch { /* closing */ } }
   }
@@ -628,6 +680,8 @@ export class Room implements DurableObject {
     this.clearSeats(p.id);
     for (const key of this.invites.keys()) if (key.split(":").includes(String(p.id))) this.invites.delete(key); // the id gets reused
     this.leaveGame(p.id);
+    if (this.players.size) this.kart?.drop(p.id);
+    else { this.kart?.dispose(); this.kart = null; }
     const h = aboardAny(this.helis, p.id);
     if (h >= 0) this.heliOut(h, p, false, null); // dropped off the network: no pose, so it carries on from where it was last known
     if (p.hi) this.broadcast(JSON.stringify({ t: "leave", id: p.id } satisfies Leave), ws);

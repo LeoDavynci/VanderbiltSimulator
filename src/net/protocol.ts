@@ -11,6 +11,8 @@ import { EMOTES, type Emote } from "../player/emotes";
 import { BIKES, SCOOTERS } from "../player/rideFit";
 import { WEATHER_KINDS, type WeatherKind } from "../world/weatherKinds";
 import { heliIndex, type HeliPose, type HeliState } from "./heli";
+import { K1_GRID_SLOTS } from "../../shared/k1Track";
+import { KART_LAPS, KART_MIN_LAP_SEC, KART_RACE_MAX_SEC, type KartEntry, type KartMode, type KartMsg, type KartOut, type KartRacer, type KartState, type KartTopMsg } from "./kart";
 // Wire format shared by the game and the multiplayer server. No engine imports. Units are meters and seconds.
 // Poses are binary and sent about 10 times a second; everything else is a small JSON message.
 
@@ -28,6 +30,8 @@ const SQUIRREL_ACTION = FIRST_EMOTES + MOUNTED_STRIKES.length, SQUIRREL_CODES = 
 const FSAE_ACTION = SQUIRREL_ACTION + SQUIRREL_CODES; // a car pose whose car is the one Formula SAE car
 const MODEL_ACTION = 240; // a bike other than the city bike, or a scooter other than the electric one: this plus its place in BIKES or SCOOTERS (src/player/rideFit.ts), as the ride bits say.
 // At the top, so new emotes do not reach it for a long time
+// A car pose that is a go-kart: this plus its number, 1 to 12 (220 to 231). Far above the emotes counting up from FSAE_ACTION, and under the models.
+const KART_ACTION = 220, KART_CODES = 12;
 const emoteAction = (i: number): number => (i < FIRST_EMOTES ? i : FSAE_ACTION + 1 + i - FIRST_EMOTES);
 const emoteOf = (action: number): Emote | undefined =>
   action < FIRST_EMOTES ? EMOTES[action] : action > FSAE_ACTION ? EMOTES[FIRST_EMOTES + action - FSAE_ACTION - 1] : undefined;
@@ -52,6 +56,7 @@ export interface NetPose {
   climb?: boolean; // a squirrel clinging to a trunk or wall
   model?: number; // on a bike or scooter: which one (BIKES or SCOOTERS index), absent for the first
   fsae?: boolean; // in a car, and it is the FSAE car
+  kart?: number; // in a car that is a K1 go-kart: its number, 1 to 12
   drone?: NetDrone; // flying a drone: where it is. The pose above is the pilot's parked body
 }
 
@@ -84,10 +89,12 @@ export function encodePose(p: NetPose): ArrayBuffer {
   const roll = p.roll ?? null, d = p.drone, drone = !p.web && roll === null && d && [d.x, d.y, d.z, d.yaw].every(Number.isFinite) ? d : null;
   const base = p.web || roll !== null || drone ? WEB_BYTES : POSE_BYTES;
   const squirrel = p.squirrel && p.squirrelBuild !== undefined ? clamp(Math.round(p.squirrelBuild), 0, SQUIRREL_CODES / 2 - 1) * 2 + +!!p.climb : -1;
-  const fsae = p.ride === 3 && !!p.fsae, model = p.ride === 1 || p.ride === 2 ? p.model ?? 0 : 0;
-  const b = new DataView(new ArrayBuffer(base + (p.seatHeight || p.emote || p.mountedStrike || squirrel >= 0 || fsae || model ? ACTION_BYTES : 0)));
+  const kart = p.ride === 3 && p.kart !== undefined ? clamp(Math.round(p.kart), 1, KART_CODES) : 0;
+  const fsae = !kart && p.ride === 3 && !!p.fsae, model = p.ride === 1 || p.ride === 2 ? p.model ?? 0 : 0;
+  const b = new DataView(new ArrayBuffer(base + (p.seatHeight || p.emote || p.mountedStrike || squirrel >= 0 || kart || fsae || model ? ACTION_BYTES : 0)));
   if (p.seatHeight) b.setUint8(base, Math.round(clamp(p.seatHeight * 100, 1, 255)));
   if (squirrel >= 0) b.setUint8(base + 1, SQUIRREL_ACTION + squirrel + 1);
+  else if (kart) b.setUint8(base + 1, KART_ACTION + kart); // the number counts from 1, which is the byte's own offset
   else if (fsae) b.setUint8(base + 1, FSAE_ACTION + 1);
   else if (p.mountedStrike) b.setUint8(base + 1, FIRST_EMOTES + MOUNTED_STRIKES.indexOf(p.mountedStrike) + 1);
   else if (model) b.setUint8(base + 1, MODEL_ACTION + model + 1); // a strike takes the byte for a moment: receivers keep the one they last saw
@@ -136,6 +143,7 @@ function readPose(b: DataView, at: number): NetPose | null {
     const sq = action - SQUIRREL_ACTION;
     if (p.squirrel && sq >= 0 && sq < SQUIRREL_CODES) { p.squirrelBuild = sq >> 1; p.climb = !!(sq & 1); }
     if (p.ride === 3 && action === FSAE_ACTION) p.fsae = true;
+    if (p.ride === 3 && action >= KART_ACTION && action < KART_ACTION + KART_CODES) p.kart = action - KART_ACTION + 1;
     const models = p.ride === 1 ? SCOOTERS.length : p.ride === 2 ? BIKES.length : 0;
     if (action > MODEL_ACTION && action < MODEL_ACTION + models) p.model = action - MODEL_ACTION;
   }
@@ -232,6 +240,33 @@ export function parseTagOut(text: string): TagOut | null {
     return m.t === "tinvite" && Number.isInteger(m.to) && finite(m.x) && finite(m.z) ? { t: "tinvite", to: m.to as number, x: m.x, z: m.z } : null;
   } catch { return null; }
 }
+const kartMode = (v: unknown): v is KartMode => v === "trial" || v === "grid";
+export function parseKartOut(text: string): KartOut | null {
+  try {
+    const m = JSON.parse(text) as { t?: unknown; mode?: unknown; lap?: unknown; sec?: unknown };
+    if (m.t === "kjoin" || m.t === "kleave" || m.t === "kquit") return { t: m.t };
+    if (m.t === "kvote") return kartMode(m.mode) ? { t: "kvote", mode: m.mode } : null;
+    return m.t === "klap" && Number.isInteger(m.lap) && (m.lap as number) >= 1 && (m.lap as number) <= KART_LAPS && finite(m.sec) && m.sec >= KART_MIN_LAP_SEC && m.sec <= KART_RACE_MAX_SEC
+      ? { t: "klap", lap: m.lap as number, sec: m.sec } : null;
+  } catch { return null; }
+}
+const KART_PHASES: readonly string[] = ["open", "countdown", "grid", "lights", "race", "results"];
+function cleanKartState(raw: unknown): KartState | null {
+  const m = raw as Partial<KartState> | null;
+  const count = (v: unknown, max: number): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max;
+  const sec = (v: unknown): v is number => finite(v) && v >= 0, time = (v: unknown): boolean => v === null || sec(v);
+  if (!m || !KART_PHASES.includes(m.phase as string) || !kartMode(m.mode) || !time(m.left) || !Array.isArray(m.next) || m.next.length > MAX_PLAYERS || !Array.isArray(m.racers) || m.racers.length > K1_GRID_SLOTS) return null;
+  const who = (e: Partial<KartEntry> | null): boolean => !!e && Number.isInteger(e.id) && typeof e.name === "string";
+  const next = m.next as Partial<KartEntry>[], racers = m.racers as Partial<KartRacer>[];
+  if (!next.every((e) => who(e) && (e.vote === null || kartMode(e.vote)))) return null;
+  if (!racers.every((r) => who(r) && count(r.slot, K1_GRID_SLOTS - 1) && count(r.laps, KART_LAPS) && time(r.last) && time(r.best) && sec(r.total) && sec(r.penalty) && typeof r.done === "boolean" && typeof r.out === "boolean")) return null;
+  return {
+    phase: m.phase!, mode: m.mode, left: m.left!,
+    next: (next as KartEntry[]).map((e) => ({ id: e.id, name: cleanName(e.name), vote: e.vote })),
+    racers: (racers as KartRacer[]).map((r) => ({ id: r.id, name: cleanName(r.name), slot: r.slot, laps: r.laps, last: r.last, best: r.best, total: r.total, penalty: r.penalty, done: r.done, out: r.out })),
+  };
+}
+
 export type RaceOut = { t: "rask"; route: string } | { t: "rtime"; route: string; sec: number; token?: string };
 export interface RaceBoard { t: "rboard"; route: string; board: RaceTime[]; record?: true } // record: board[0] was set just now and is today's new fastest
 const ROUTE = /^[\w/-]{1,40}>[\w/-]{1,40}$/;
@@ -306,7 +341,7 @@ export function parseSportOut(text: string): { event: SportEvent; ago: number } 
   } catch { return null; }
 }
 
-export type ServerMsg = DashBoardMsg | Sport | DiscBoard | KickBoard | RaceBoard | HoopBoardMsg | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState;
+export type ServerMsg = DashBoardMsg | Sport | DiscBoard | KickBoard | RaceBoard | HoopBoardMsg | Hello | Join | Leave | Hit | Seat | Say | Heli | SnowThrown | Fsae | Unsent | Sky | TagInvited | TagRefused | TagState | KartMsg | KartTopMsg;
 export type SeatOut = { t: "board"; to: number } | { t: "unboard" };
 
 export function parseSeatOut(text: string): SeatOut | null {
@@ -455,6 +490,11 @@ export function parseServerMsg(text: string): ServerMsg | null {
       return typeof m.route === "string" && Array.isArray(rows) && rows.every((e) => typeof e?.name === "string" && finite(e.sec))
         ? { t: "rboard", route: m.route, board: rows.map((e) => ({ name: cleanName(e.name), sec: e.sec! })), ...(m.record === true ? { record: true as const } : {}) } : null;
     }
+    if (m.t === "ktop") {
+      const rows = m.board as Partial<RaceTime>[];
+      return Array.isArray(rows) && rows.every((e) => typeof e?.name === "string" && finite(e.sec))
+        ? { t: "ktop", board: rows.map((e) => ({ name: cleanName(e.name), sec: e.sec! })), ...(m.record === true ? { record: true as const } : {}) } : null;
+    }
     if (m.t === "bboard") {
       const rows = m.board as Partial<HoopScore>[], top = m.top as Partial<HoopScore> | null, sound = (e: Partial<HoopScore> | null): boolean => typeof e?.name === "string" && finite(e.points);
       return Array.isArray(rows) && rows.every(sound) && (top === null || sound(top))
@@ -484,6 +524,7 @@ export function parseServerMsg(text: string): ServerMsg | null {
       const game = cleanTagGame(m.game);
       return game && { t: "tag", game, ...(finite(m.left) ? { left: m.left } : {}) };
     }
+    if (m.t === "kart") { const state = cleanKartState(m.state); return state && { t: "kart", state }; }
     if (m.t === "tinvited") return Number.isInteger(m.from) ? { t: "tinvited", from: m.from as number } : null;
     if (m.t === "sky") { const sky = cleanSky(m); return sky && { t: "sky", ...sky }; }
     if (typeof m.id !== "number") return null;
