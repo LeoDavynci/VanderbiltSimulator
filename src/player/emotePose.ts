@@ -28,8 +28,6 @@ function alongKeys(ts: readonly number[], v: readonly number[], t: number): numb
   return (2 * k3 - 3 * k2 + 1) * v[i - 1]! + (k3 - 2 * k2 + k) * h * slope(i - 1) + (3 * k2 - 2 * k3) * v[i]! + (k3 - k2) * h * slope(i);
 }
 
-/** Both arms at once, the same on each side. */
-const arms = (p: AvatarPose, arm: number, elbow: number, out: number): AvatarPose => ({ ...p, armL: arm, armR: arm, elbowL: elbow, elbowR: elbow, armOut: out, outR: 0 });
 const face = (p: AvatarPose, mood: Mood): AvatarPose => addMood(p, mood);
 
 /** The wave on its own, shared with the crowd's greetings. */
@@ -40,11 +38,12 @@ export function waveArm(p: AvatarPose, t: number): AvatarPose {
 
 const POSES: Readonly<Record<Emote, (p: AvatarPose, t: number) => AvatarPose>> = {
   wave: (p, t) => face({ ...waveArm(p, t), neckY: E.wave.lookIn }, "happy"),
-  // Palms face each other in front of the chest and meet; the gaps between claps are a little uneven.
-  clap: (p, t) => {
-    const c = E.clap, open = (1 + Math.cos(t * c.rate + c.uneven * Math.sin(t * c.unevenRate))) / 2, turn = c.turn + c.open * open;
-    const both = setHand(setHand(arms(p, c.arm, c.elbow, c.out), 0, "open"), 1, "open");
-    return face({ ...both, turnL: turn, turnR: turn, twistL: 0, twistR: 0, wristL: 0, wristR: 0 }, "happy");
+  // A sidelong grin, then a lean in with the mouth wide open, eyes rolled up and the tongue whipping side to side.
+  tongue: (p, t) => {
+    const q = E.tongue, out = span(t, q.outAt, E.duration.tongue, q.outSec), s = Math.sin((t - q.outAt) * q.rate) * out;
+    return { ...p, lean: p.lean + q.lean * out, neckX: p.neckX + q.neck * out, neckY: p.neckY + q.bob * s, shrugL: q.shrug * out, shrugR: q.shrug * out,
+      smile: 1, mouthOpen: q.mouth * out, mouthWide: q.wide * out, gazeX: q.glance * (1 - out), gazeY: smooth((t - q.rollAt) / q.rollSec), eyeClose: q.eyes * out,
+      browL: q.brows[0] * out, browR: q.brows[1] * out, browInner: q.scowl * out, tongueOut: out, tongueSide: s };
   },
   // A crouch to load, then fists punch the sky on staggered beats.
   cheer: (p, t) => {

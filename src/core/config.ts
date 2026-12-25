@@ -1946,6 +1946,7 @@ export const CONFIG = {
       previewSec: 2.5, previewLine: "Hey, good to see you! How was class?", // the character screen's smile and talk buttons
       nearbyM: 8, blinkEvery: 3.4, blinkSec: 0.16, browLift: 0.012, browTilt: 0.55, gaze: 0.004, widen: 0.45, upperLift: 0.003, jawDrop: 0.013, smileAngle: 0.75, expressBold: 0.7,
       jawFront: 0.06, jawBand: 0.035, // a big character's chin: skin in front of jawFront follows the jaw, fully from jawBand below the mouth
+      tongueSwing: 0.6, // rad the tongue swings to each side
       shapes: { mid: [0.6, 0], wide: [0.45, 0.8], round: [0.75, -0.8] } as const, // [open, wide]
       moods: {
         neutral: {},
@@ -2788,11 +2789,11 @@ export const CONFIG = {
   emotes: {
     key: "KeyG", deadZonePx: 18, cursorLimitPx: 110, easeSec: 0.22, releaseSec: 0.22,
     wheel: { inner: 78, outer: 160, margin: 6, gap: 0.035 }, // ring radii in the drawing's own units; the middle stays see-through
-    duration: { wave: 2, clap: 2.4, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5, feedToss: 1.3, feedHand: 18, kick: 1.1 }, // feedHand is cut short when the squirrel is done
+    duration: { wave: 2, tongue: 3.8, cheer: 2, dance: 4, point: 2.5, laugh: 3.2, crawl: 8, sixSeven: 3.5, feedToss: 1.3, feedHand: 18, kick: 1.1 }, // feedHand is cut short when the squirrel is done
     // Radians, meters and seconds; rates are radians per second. palm: forearm turn that sets which way the palm faces.
     wave: { arm: 2.5, elbow: 0.6, out: 0.3, swing: 0.22, rate: 11, shrug: 0.3, palm: -1.5, flick: 0.45, lag: 1, lookIn: 0.15 },
-    // arm, elbow, out, turn bring the palms together in front of the chest; open turns the arms back out between claps.
-    clap: { arm: 0.8, elbow: 0.9, out: 0.2, turn: -0.55, open: 0.4, rate: 15, uneven: 0.6, unevenRate: 3.1 },
+    // A sidelong grin until outAt, then the face opens up and the tongue wags side to side while the eyes roll up from rollAt.
+    tongue: { outAt: 0.6, outSec: 0.18, rate: 42, rollAt: 1.1, rollSec: 0.5, glance: 0.8, lean: 0.2, neck: -0.15, shrug: 0.2, bob: 0.04, mouth: 1, wide: 0.4, eyes: -0.35, brows: [0, 1] as const, scowl: -0.7 },
     cheer: { loadSec: 0.22, riseSec: 0.28, drop: 0.09, knee: 0.35, lean: 0.14, arm: 2.75, swing: 0.3, elbow: 0.35, out: 0.3, rate: 9, stagger: 1.8, shrug: 0.3, chest: -0.15, mouth: 0.8 },
     dance: { rate: 7, lag: 0.7, arm: 1.1, swing: 0.8, elbow: 1.2, out: 0.35, twist: 0.3, flick: 0.5, hip: 0.08, drop: 0.05, tap: 0.25, knee: 0.35, toe: 0.5, look: 0.3 },
     point: { lookSec: 0.3, rigSec: 0.3, arm: 1.55, elbow: 0.05, neck: 0.25, chest: -0.25, lean: 0.06, shrug: 0.15, rate: 7, jab: 0.12 },

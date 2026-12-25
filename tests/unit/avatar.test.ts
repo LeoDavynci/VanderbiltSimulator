@@ -190,7 +190,7 @@ describe("avatar mesh", () => {
       a.apply(p, 0, true);
       expect(Vector3.TransformNormal(Vector3.Forward(), cup.computeWorldMatrix(true)).y).toBeGreaterThan(0.9);
     }
-    a.apply(avatarPose({ ...base, player: true, emote: { kind: "clap", elapsed: 0.6 } }));
+    a.apply(avatarPose({ ...base, player: true, emote: { kind: "cheer", elapsed: 0.6 } }));
     expect(cup.scaling.length()).toBe(0);
     a.dispose();
   });

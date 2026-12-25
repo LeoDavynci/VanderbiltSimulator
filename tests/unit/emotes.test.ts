@@ -48,7 +48,7 @@ describe("emotes", () => {
 
   it("leaves the legs alone when seated", () => {
     const sitting = avatarPose({ ...standing, seat: "chair" });
-    for (const kind of ["wave", "clap", "cheer", "point", "laugh", "sixSeven"] as const) {
+    for (const kind of ["wave", "tongue", "cheer", "point", "laugh", "sixSeven"] as const) {
       const p = at(kind, 1, { seat: "chair" });
       for (const key of ["legL", "legR", "kneeL", "kneeR", "drop"] as const) expect(p[key], `${kind} ${key}`).toBe(sitting[key]);
     }
@@ -77,16 +77,20 @@ describe.each([true, "player"] as const)("emotes on the body (%s)", (model) => {
       facing: (i: 0 | 1) => Vector3.TransformNormal(new Vector3(i ? -1 : 1, 0, 0), wrists[i]!.getWorldMatrix()).normalize() };
   };
 
-  it("claps palm on palm in front of the chest", () => {
-    let gap = Infinity, facing = 0;
-    const thickness = a.player ? 0.029 * CONFIG.avatar.player.handScale[0] : 0.028;
-    for (let t = 0.3; t < 2.1; t += 0.005) {
-      const b = body("clap", t), d = Vector3.Distance(b.palm(0), b.palm(1)) - thickness;
-      if (d < gap) { gap = d; facing = Vector3.Dot(b.facing(0), b.facing(1)); expect(b.palm(0).z).toBeGreaterThan(0.25); }
+  it("whips the tongue to both sides at full speed, eased or not, then puts it away", () => {
+    const tongue = () => a.root.getChildMeshes().find((m) => m.name === "avatarTongue"), angles: number[] = [];
+    for (let t = 0, dt = 1 / 60; t < CONFIG.emotes.duration.tongue; t += dt) {
+      a.apply(avatarPose({ ...standing, player: a.player, emote: { kind: "tongue", elapsed: t } }), dt);
+      a.updateFace(dt);
+      if (t < CONFIG.emotes.tongue.outAt) expect(tongue()?.isEnabled() ?? false).toBe(false);
+      else angles.push(tongue()?.rotation.z ?? 0);
     }
-    expect(gap).toBeGreaterThan(-0.005);
-    expect(gap).toBeLessThan(0.01);
-    expect(facing).toBeLessThan(-0.6);
+    const swing = CONFIG.avatar.face.tongueSwing;
+    expect(Math.max(...angles)).toBeGreaterThan(swing * 0.9);
+    expect(Math.min(...angles)).toBeLessThan(-swing * 0.9);
+    a.apply(avatarPose(standing));
+    a.updateFace(1 / 60);
+    expect(tongue()!.isEnabled()).toBe(false);
   });
 
   it("waves a forward palm and shows palms up for 6-7", () => {

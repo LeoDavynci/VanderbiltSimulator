@@ -47,7 +47,11 @@ const ROWS: Record<string, { dist: number; spots: Spot[] }> = {
   // Every ride with a rider from the side and the front, then parked (the avatar is hidden).
   ...Object.fromEntries((["scooter", ...BIKES, "onewheel"] as RideModel[]).flatMap((ride) => ([["side", Math.PI / 2], ["front", 0], ["back", 2.6]] as const).map(([from, yaw]) =>
     [`rides-${ride}-${from}`, { dist: 3.6, spots: [{ state: { ...stand, speed: 5, ride, phase: 1.2 }, x: from === "side" ? -1 : -0.6, yaw }, { state: stand, x: from === "side" ? 1 : 0.6, yaw, parked: ride }] }]))),
-  "clap": { dist: 6, spots: eight.map((i) => ({ state: { ...stand, emote: { kind: "clap", elapsed: 0.6 + (i * TAU) / (8 * CONFIG.emotes.clap.rate) } }, x: (i - 3.5) * 0.9 })) },
+  // Close up: the grin, the tongue to each side, then both special characters.
+  "faces-tongue": { dist: 1.7, spots: ([[0.45], [1.7, 0.25], [1.7, 0.5], [1.7, 0.75], ...DISGUISE_IDS.map((id) => [1.7, 0.25, id] as const)] as const).map(([from, turn = 0, disguise], i) => {
+    const { rate, outAt } = CONFIG.emotes.tongue; // turn: how far into a full wag
+    return { state: { ...stand, emote: { kind: "tongue", elapsed: turn ? outAt + (Math.round((from - outAt) * rate / TAU) + turn) * TAU / rate : from } }, x: (i - 2.5) * 0.42, scale: 1, disguise };
+  }) },
   // Each emote over its length, one row per shot, three quarters on.
   ...Object.fromEntries(EMOTES.map((kind) => [`emote-${kind}`, { dist: 6.5, spots: [0.08, 0.2, 0.32, 0.45, 0.58, 0.7, 0.93].map((u, i) => ({ state: { ...stand, emote: { kind, elapsed: CONFIG.emotes.duration[kind] * u } }, x: (i - 3) * 1.1, yaw: kind === "crawl" ? 1.1 : 0.5 })) }])),
   "pair": { dist: 2.4, spots: [{ state: stand, x: -0.6, yaw: Math.PI / 2 }, { state: { ...stand, emote: { kind: "wave", elapsed: 0.8 } }, x: 0.6, yaw: -Math.PI / 2, seed: 7 }] },

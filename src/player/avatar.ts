@@ -11,7 +11,7 @@ import { disguiseParts, disguiseScale, type Disguise } from "./disguise";
 import { MR_C_COLORS } from "./mrCShape";
 import { skinBody, type SkinGroup, type SkinRamp } from "./avatarSkin";
 import { FINGER_JOINTS, FINGERS, PALM, type Finger } from "./hand";
-import { faceRig, MOUTH_COLOR, MOUTH_GEO, TONGUE_COLOR, TONGUE_GEO, type FaceRig } from "./avatarFace";
+import { faceRig, MOUTH_COLOR, MOUTH_GEO, TONGUE_COLOR, TONGUE_GEO, TONGUE_GROOVE_GEO, TONGUE_OUT_COLOR, TONGUE_OUT_GEO, type FaceRig } from "./avatarFace";
 import { FACE_REST, FaceState, type FacePose } from "./facePose";
 import { realPeople } from "./realBody";
 import { realJoints, realRig, type RealJoints } from "./realAvatar";
@@ -125,6 +125,7 @@ export class Avatar {
   readonly face = new FaceState(++faces);
   private faceRig: FaceRig | null = null;
   private faceMoved = false;
+  private tongue?: Mesh; // built the first time it is stuck out
   /** Set while a scene performance (actorCue.ts) has this character: lays its pose over the owner's, who should not walk them off. */
   acting: ((pose: AvatarPose) => AvatarPose) | null = null;
   private shown: AvatarPose = REST;
@@ -313,7 +314,24 @@ export class Avatar {
     const moving = near && keys.some((k) => acting[k] !== 0);
     if (!moving && !this.faceMoved) return; // nothing to do for a still face
     this.faceRig.pose(moving ? acting : FACE_REST);
+    this.poseTongue(moving ? acting : FACE_REST);
     this.faceMoved = moving;
+  }
+
+  private poseTongue(f: FacePose): void {
+    const out = f.tongueOut > 0.02; // an easing pose only creeps toward zero
+    if (out && !this.tongue) {
+      const scene = this.root.getScene();
+      this.tongue = merge([paint(geoMesh(scene, "tongue", TONGUE_OUT_GEO), TONGUE_OUT_COLOR, 0, 0, 0, true), paint(geoMesh(scene, "groove", TONGUE_GROOVE_GEO), TONGUE_COLOR, 0, 0, 0, true)], "avatarTongue", this.meshes[0]!.material as StandardMaterial);
+      this.tongue.parent = this.head;
+      this.tongue.layerMask = CONFIG.render.sharedLayerMask;
+    }
+    if (!this.tongue) return;
+    this.tongue.setEnabled(out);
+    const mouth = this.faceRig!.mouth, size = (mouth?.scaling.x ?? 1) * f.tongueOut; // a mascot's bigger mouth gets a bigger tongue
+    this.tongue.position.copyFrom(mouth?.position ?? this.real!.get("lipUp").position);
+    this.tongue.scaling.setAll(size);
+    this.tongue.rotation.z = f.tongueSide * A.face.tongueSwing;
   }
 
   /** Riding a bike or scooter needs scale 1, the scale CONFIG.riderBody is measured at. Call with true while seated, false after. */
@@ -413,6 +431,7 @@ export class Avatar {
     this.cup?.scaling.setAll(carrying && !this.acting ? 1 : 0);
     if (this.acting) target = this.acting(target);
     const p = this.shown = dt > 0 ? blendPose(this.shown, target, 1 - Math.exp(-A.blendRate * dt)) : target;
+    p.tongueSide = target.tongueSide; // too quick to ease
     this.body.position.set(p.hipX, HIP_Y + p.drop, p.shiftZ);
     this.body.rotation.z = p.tilt + target.spin; // spin and tumble come straight from the target so a finished flip does not unwind
     this.body.rotation.x = target.tumble + p.pitch;

@@ -8,8 +8,8 @@ export { speechBeats };
 const F = CONFIG.avatar.face;
 
 /** Every channel is neutral at zero. brows: up positive, browInner: inner ends up (worried) or down (angry), eyeClose: 1 shut,
- * negative wide, smile: corners up or down, mouthWide: spread positive, rounded negative. */
-export const FACE_REST = { browL: 0, browR: 0, browInner: 0, eyeClose: 0, gazeX: 0, gazeY: 0, smile: 0, mouthOpen: 0, mouthWide: 0 };
+ * negative wide, smile: corners up or down, mouthWide: spread positive, rounded negative, tongueOut: 1 all the way, tongueSide: -1 left to 1 right. */
+export const FACE_REST = { browL: 0, browR: 0, browInner: 0, eyeClose: 0, gazeX: 0, gazeY: 0, smile: 0, mouthOpen: 0, mouthWide: 0, tongueOut: 0, tongueSide: 0 };
 export type FacePose = typeof FACE_REST;
 export type Mood = keyof typeof F.moods;
 const KEYS = Object.keys(FACE_REST) as (keyof FacePose)[];
