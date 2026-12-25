@@ -503,7 +503,7 @@ const kartRace = game.add(new KartRace(scene, game.events, input, walker, net, {
   inside: kartHall,
   playing: () => menus.playing,
 }));
-buildingAccess.kartBoard = kartRace.paint;
+buildingAccess.kartBoards = { live: kartRace.paint, top: kartRace.paintTop };
 if (import.meta.env.DEV) Object.assign(window, { kartRace });
 // The daily race: its own green path along the walkways, separate from the player's waypoint, and a ring at the start then the finish.
 const raceBus = new EventBus();

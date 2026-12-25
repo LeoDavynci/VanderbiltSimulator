@@ -4,6 +4,7 @@ import { toWorld } from "../src/modes/kick.ts";
 import { scoreKick } from "../src/net/kickBoard.ts";
 import { CONFIG } from "../src/core/config.ts";
 import { roundPoints } from "../src/net/discBoard.ts";
+import { K1_LAP_M, k1At, k1World } from "../shared/k1Track.ts";
 import { dailyRoutes, raceDay, raceSpots } from "../src/net/race.ts";
 const base = process.env.URL ?? "ws://localhost:8788/ws";
 const room = "t" + Date.now();
@@ -24,8 +25,8 @@ const check = (cond, msg) => { console.log((cond ? "PASS " : "FAIL ") + msg); ok
 
 // Karting: its clocks run for 40 s, so the race starts here and is checked at the end.
 const hall = "k1" + Date.now(), driver = async (name) => {
-  const c = await open(name, hall); c.kart = [];
-  c.ws.addEventListener("message", (e) => { if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "kart") c.kart.push(m.state); } });
+  const c = await open(name, hall); c.kart = []; c.tops = [];
+  c.ws.addEventListener("message", (e) => { if (typeof e.data === "string") { const m = JSON.parse(e.data); if (m.t === "kart") { c.kart.push(m.state); if (m.state.phase === "race") c.lit ??= Date.now(); } if (m.t === "ktop") c.tops.push(m.board); } });
   c.ws.send(JSON.stringify({ t: "hi", name, look: null, social: true }));
   return c;
 };
@@ -349,6 +350,16 @@ if (!process.env.URL) {
   kart(k1, { t: "klap", lap: 1, sec: 20 }); kart(k1, { t: "hit", to: k2.id, yaw: 0, move: 0 }); await wait(200);
   check(race().racers.every((r) => r.laps === 0), "a lap nobody was seen to drive is refused");
   check(!k2.hits.length, "a punch does nothing to someone in a race");
+  { // Lee drives round, which goes on the all time board
+    const at = (p) => { const w = k1World(p), b = new DataView(new ArrayBuffer(20)); b.setUint8(0, 1); b.setFloat32(1, w.x); b.setFloat32(5, 900); b.setFloat32(9, w.z); return b.buffer; };
+    for (let s = -5; s < K1_LAP_M; s += 5) { k2.ws.send(at(k1At(s))); await wait(260); }
+    const sec = (Date.now() - k2.lit) / 1000;
+    kart(k2, { t: "klap", lap: 1, sec }); await wait(300);
+    const late = await driver("Moe"); await wait(300);
+    check(k1.tops.at(0)?.length === 0 && k1.tops.at(-1)?.[0]?.name === "Lee" && k1.tops.at(-1)[0].sec === sec, "a lap that counts goes on the all time board, and everyone hears");
+    check(late.tops.at(-1)?.[0]?.name === "Lee", "whoever comes in later is told the all time board");
+    late.ws.close();
+  }
   kart(k1, { t: "kquit" }); await wait(100);
   k2.ws.close(); await wait(300);
   check(race().phase === "results" && race().racers.every((r) => r.out), "quitting and leaving end the race");

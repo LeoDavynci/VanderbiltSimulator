@@ -26,6 +26,12 @@ export function kartContact(me: { x: number; z: number; yaw: number; vx: number;
   return { dx: nx * deep * C.share, dz: nz * deep * C.share, dvx: nx * kick, dvz: nz * kick };
 }
 
+/** How far a kart gets in sec, keeping its speed and turn: brings one we hear of late up to now. */
+export function kartLead(yaw: number, yawRate: number, speed: number, sec: number): { dx: number; dz: number } {
+  const mid = yaw + (yawRate * sec) / 2;
+  return { dx: Math.sin(mid) * speed * sec, dz: Math.cos(mid) * speed * sec };
+}
+
 /**
  * A barrier: the kart wanted to move at (vx, vz) and only got (gx, gz). It glances off, losing speed by how squarely it hit, and the end that
  * ran in swings along the wall, so it slides off instead of driving back into it. hit: the speed that went into the wall (m/s).

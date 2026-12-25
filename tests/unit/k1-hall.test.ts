@@ -9,7 +9,7 @@ import { emptyMesh } from "../../src/world/buildingGeometry";
 import { buildK1Hall, K1_COLUMNS, K1_LAMPS, K1_PIT_BAYS, K1_PROPS } from "../../src/world/k1Hall";
 import { PRINT_AT, SHEET_FLOOR_H } from "../../src/world/k1Lobby";
 
-const EDGE = K1_TRACK_WIDTH / 2, built = buildK1Hall(() => {}), S = CONFIG.student, KART = CONFIG.kart;
+const EDGE = K1_TRACK_WIDTH / 2, built = buildK1Hall({ live: () => {}, top: () => {} }), S = CONFIG.student, KART = CONFIG.kart;
 const parts = [built.solid, built.detail, built.walk!, built.guardExtensions!, built.decals!.mesh, ...built.screens!.map((s) => s.mesh)];
 const tris = (m: MeshData): number => m.indices.length / 3;
 
