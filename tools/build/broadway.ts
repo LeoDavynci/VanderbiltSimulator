@@ -43,6 +43,7 @@ export function broadwayEls(els: readonly El[] = source()): El[] {
 
 /** The outline of a lot: its front block and whatever stands behind it on the same ground. */
 const outline = (l: Lot): P[] => {
+  if (l.outline) return l.outline.map(([u, w]): P => [u, w]);
   const xs = [0, width(l), ...(l.blocks ?? []).filter((b) => b.y0 === undefined).flatMap((b) => b.x)], backs = [l.frontDepth ?? l.depth, ...(l.blocks ?? []).filter((b) => b.y0 === undefined).map((b) => b.back[1])];
   const wide = Math.min(...xs) < 0 || Math.max(...xs) > width(l), W = width(l), D = Math.max(...backs), side = (l.blocks ?? []).find((b) => b.x[0] < 0 || b.x[1] > W);
   if (!wide || !side) return [lotPoint(l, 0), lotPoint(l, W), lotPoint(l, W, D), lotPoint(l, 0, D)];
@@ -92,10 +93,10 @@ function grounds(): PathOut[] {
   const edges = [EXTENT.u[0], ...CROSS.flatMap((c) => [c.u - c.half - 3.4, c.u + c.half + 3.4])], blocks = Array.from({ length: CROSS.length }, (_, i) => [edges[i * 2]!, edges[i * 2 + 1]!] as const);
   return [
     ...blocks.flatMap(([a, b], i) => [...(i === 2 ? [area("lots-n2w", "road", rect(a, -230.6, -152, -16.4)), area("lots-n2e", "road", rect(-215.2, b, -152, -16.4))] : [area(`lots-n${i}`, "road", rect(a, b, -152, i === 0 ? -29 : i === 6 ? -83 : -16.4))]), ...(i === 2 ? [] : [area(`lots-s${i}`, "road", rect(a, b, i === 0 ? 25 : i === 1 ? 21 : 16.4, 148))])]),
-    area("arena-plaza", "plaza", rect(-267, -135.5, 12.4, 30)), area("arena-lot", "road", rect(-267, -135.5, 30, 148)),
+    area("arena-plaza", "plaza", [[-267, 12.4], [-135.5, 12.4], [-134.4, 148], [-150, 148], [-150, 30], [-267, 30]]),
     area("paseo", "plaza", rect(-230.4, -215.2, -90, -12)), area("apple-corner", "plaza", rect(-160, -135.5, -22, -11.2)),
     area("riverfront", "plaza", [[296, -100], [303, -100], [305, -44], [310, -29], [323.5, -21], [324, 0], [332, 38], [333.5, 60], [334, 88], [334, 148], [325, 148], [325, 74], [296, 74]]),
-    area("hard-rock-plaza", "plaza", rect(228.6, 281, -37, -12)), 
+    area("hard-rock-lot", "road", rect(228.8, 281, -30, -15.6)), area("hard-rock-walk", "plaza", rect(228.6, 281, -37.6, -30)),
     ...DOOR_WALKS.map(([u, w0, w1], i) => area(`door-walk${i}`, "plaza", rect(u - 2, u + 2, w0, w1))),
   ];
 }

@@ -1,12 +1,14 @@
 // Sets a storefront on its sloping sidewalk: doors stand on the ground in front of them, and on the long fronts and the side streets everything
 // near the sidewalk steps down with it while the upper floors stay level.
 import { type Lot, type Op, type Sign, type Win } from "./kit";
-import { LEVELS } from "./levels";
+import { LEVELS, type Level } from "./levels";
+import { STRIP_LEVELS } from "../strips/levels";
 
 export type Side = "front" | "left" | "right";
+export const levelOf = (id: string): Level | undefined => LEVELS[id] ?? STRIP_LEVELS[id];
 /** Ground along a wall minus the ground at the middle of the front, at x. */
 export function drop(id: string, x: number, side: Side = "front"): number {
-  const l = LEVELS[id];
+  const l = levelOf(id);
   if (!l) return 0;
   const line = l[side] ?? [], i = Math.min(line.length - 1, Math.max(0, x / l.step)), a = Math.floor(i), b = Math.min(line.length - 1, a + 1);
   return line.length ? line[a]! + (line[b]! - line[a]!) * (i - a) : 0;

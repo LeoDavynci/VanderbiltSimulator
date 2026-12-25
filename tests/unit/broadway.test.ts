@@ -46,7 +46,7 @@ describe("Lower Broadway on the map", () => {
 describe.each(LOTS.map((l) => ({ name: `${l.name} (${l.id})`, l })))("$name", ({ l }) => {
   const doors = site(l.id).doors;
   it("has a door that opens onto the ground in front of it", () => {
-    expect(doors.length).toBe(l.doors.length + (l.flank?.doors?.length ?? 0));
+    expect(doors.length).toBe(l.doors.length + (l.flank?.doors?.length ?? 0) + (l.extra?.doors?.length ?? 0));
     for (const d of doors) {
       const out: P = [d.x + d.nx * 0.9, d.z + d.nz * 0.9], step = d.y - groundAt(...out);
       expect(step, `${d.name} above the sidewalk`).toBeLessThan(0.45);

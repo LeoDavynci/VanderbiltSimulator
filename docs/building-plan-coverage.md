@@ -8,10 +8,10 @@ Excluded after demolition: Community Partnership House, University Club of Nashv
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 248 |
+| Existing landmark massing | 249 |
 | Individually reviewed LiDAR drafts | 46 |
 | Automatic LiDAR fit | 664 |
-| OSM footprint fallback | 433 |
+| OSM footprint fallback | 432 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -31,12 +31,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 284 |
-| name | 226 |
+| landmark | 285 |
+| name | 225 |
 | type | 76 |
 | zone | 805 |
 
-Landmark recipes: 284. Buildings flagged needsPhoto: 341.
+Landmark recipes: 285. Buildings flagged needsPhoto: 340.
 
 ## Largest named footprint fallbacks
 
@@ -60,10 +60,10 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | University Square Condos | way/592153812 | 1942 |
 | Renaissance Nashville Hotel | way/465454856 | 1901 |
 | Hampton | way/544658959 | 1743 |
-| Ryman Auditorium | way/130905906 | 1724 |
 | Hampton Inn & Suites Nashville - Vanderbilt - Elliston Place | way/770804615 | 1653 |
 | The Palm | way/1343832627 | 1567 |
 | FISI Building | way/592153794 | 1503 |
+| Belmont Mansion | way/543948934 | 1235 |
 
 ## Named buildings that still need a reference photo before detailed modeling
 
@@ -150,7 +150,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Rev. William J. Fleming Center | way/544053312 | F11 | family default |
 | Rothschild College | relation/14057334#0 | F1 | rothschild |
 | Rothschild College | relation/14057334#1 | F1 | rothschild |
-| Ryman Auditorium | way/130905906 | F9 | family default |
 | Sarratt Student Center | way/1465205624 | F4 | sarratt |
 | Scarritt-Bennett Center | way/558056302 | F5 | scarritt |
 | Sportsman's Grille | way/544658929 | F3 | sportsmans-grille |

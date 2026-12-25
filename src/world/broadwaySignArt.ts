@@ -27,6 +27,7 @@ function trace(g: G, shape: Sign["shape"], w: number, h: number): void {
       g.lineTo(...P(0.88, 0.55)); g.bezierCurveTo(...P(0.86, 0.68), ...P(0.8, 0.74), ...P(0.78, 0.76)); g.lineTo(...P(0.78, 0.96)); g.lineTo(...P(0.66, 0.96)); g.lineTo(...P(0.64, 0.8)); g.lineTo(...P(0.34, 0.8)); g.lineTo(...P(0.32, 0.96)); g.lineTo(...P(0.2, 0.96)); g.lineTo(...P(0.18, 0.76)); g.bezierCurveTo(...P(0.08, 0.7), ...P(0.05, 0.55), ...P(0.06, 0.42)); break;
     case "bird":
       g.moveTo(...P(0.3, 0.12)); g.bezierCurveTo(...P(0.45, 0.0), ...P(0.8, 0.02), ...P(0.82, 0.18)); g.lineTo(...P(0.98, 0.26)); g.quadraticCurveTo(...P(0.94, 0.36), ...P(0.8, 0.32)); g.bezierCurveTo(...P(0.94, 0.5), ...P(0.9, 0.7), ...P(0.66, 0.78)); g.lineTo(...P(0.54, 0.99)); g.lineTo(...P(0.34, 0.97)); g.lineTo(...P(0.4, 0.78)); g.bezierCurveTo(...P(0.04, 0.7), ...P(0.06, 0.3), ...P(0.3, 0.12)); break;
+    case "pick": g.moveTo(...P(0.5, 0.99)); g.bezierCurveTo(...P(0.3, 0.9), ...P(-0.06, 0.42), ...P(0.04, 0.16)); g.bezierCurveTo(...P(0.12, 0.0), ...P(0.88, 0.0), ...P(0.96, 0.16)); g.bezierCurveTo(...P(1.06, 0.42), ...P(0.7, 0.9), ...P(0.5, 0.99)); break;
     case "record": g.arc(w / 2, h / 2, Math.min(w, h) * 0.49, 0, Math.PI * 2); break;
     default: { const r = Math.min(w, h) * (shape === "marquee" ? 0.02 : 0.07); g.roundRect(w * 0.01, h * 0.01, w * 0.98, h * 0.98, r); }
   }
@@ -34,7 +35,7 @@ function trace(g: G, shape: Sign["shape"], w: number, h: number): void {
 }
 
 /** Where the lettering goes, as shares of the box. */
-const ROOM: Partial<Record<NonNullable<Sign["shape"]>, readonly [number, number, number, number]>> = { guitar: [0.1, 0.42, 0.9, 0.95], boot: [0.2, 0.16, 0.66, 0.62], pig: [0.14, 0.3, 0.86, 0.74], bird: [0.2, 0.3, 0.84, 0.7], arrow: [0.1, 0.05, 0.9, 0.84], oval: [0.12, 0.2, 0.88, 0.8], bigG: [0.3, 0.05, 0.97, 0.96] };
+const ROOM: Partial<Record<NonNullable<Sign["shape"]>, readonly [number, number, number, number]>> = { guitar: [0.1, 0.42, 0.9, 0.95], boot: [0.2, 0.16, 0.66, 0.62], pig: [0.14, 0.3, 0.86, 0.74], bird: [0.2, 0.3, 0.84, 0.7], arrow: [0.1, 0.05, 0.9, 0.84], oval: [0.12, 0.2, 0.88, 0.8], pick: [0.16, 0.12, 0.84, 0.62], bigG: [0.3, 0.05, 0.97, 0.96] };
 
 function lettering(g: G, sign: Sign, w: number, h: number, color: (line: number) => string, glow: string | null): void {
   const [x0, y0, x1, y1] = ROOM[sign.shape ?? "board"] ?? [0.05, 0.07, 0.95, 0.93], bw = (x1 - x0) * w, bh = (y1 - y0) * h;
@@ -74,8 +75,24 @@ function extras(g: G, sign: Sign, w: number, h: number, color: string, lw: numbe
   if (sign.shape === "pig" || sign.shape === "bird") { g.beginPath(); g.arc(w * (sign.shape === "pig" ? 0.82 : 0.62), h * (sign.shape === "pig" ? 0.34 : 0.17), Math.max(2, w * 0.018), 0, Math.PI * 2); g.fillStyle = color; g.fill(); }
 }
 
+/** A facet of curtain wall: panes in cool blues by day, some of them lit at night. */
+function curtain(g: G, sign: Sign, w: number, h: number, night: boolean): void {
+  const cols = 5, rows = 9, cw = w / cols, rh = h / rows, r = (i: number, j: number): number => { const v = Math.sin(i * 12.9 + j * 78.2) * 43758.5; return v - Math.floor(v); };
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const k = r(i, j), band = j % 3 === 2; // every third row is the floor between two storeys
+    if (night) { g.fillStyle = band ? "#0b1420" : k > 0.42 ? `rgba(255,${200 + Math.round(30 * k)},${130 + Math.round(40 * k)},${0.35 + 0.5 * k})` : "#142436"; }
+    else g.fillStyle = band ? "#31475a" : `rgb(${30 + Math.round(26 * k)},${62 + Math.round(34 * k)},${96 + Math.round(42 * k)})`;
+    g.fillRect(i * cw, j * rh, cw + 1, rh + 1);
+    if (!night && !band && k > 0.55) { g.fillStyle = "rgba(190,215,235,0.16)"; g.beginPath(); g.moveTo(i * cw, j * rh); g.lineTo(i * cw + cw * 0.7, j * rh); g.lineTo(i * cw, j * rh + rh * 0.9); g.fill(); }
+  }
+  g.strokeStyle = night ? "rgba(120,140,160,0.25)" : sign.ink; g.lineWidth = Math.max(1.5, w * 0.012);
+  g.beginPath(); for (let i = 0; i <= cols; i++) { g.moveTo(i * cw, 0); g.lineTo(i * cw, h); } g.stroke();
+  g.globalAlpha = 0.55; g.beginPath(); for (let j = 0; j <= rows; j++) { g.moveTo(0, j * rh); g.lineTo(w, j * rh); } g.stroke(); g.globalAlpha = 1;
+}
+
 export function paintSign(g: G, sign: Sign, w: number, h: number, night: boolean): void {
   const clear = sign.bg === "transparent", tube = sign.tube, power = sign.neon ?? 0, lw = Math.max(2, Math.min(w, h) * 0.028);
+  if (sign.shape === "curtain") return curtain(g, sign, w, h, night);
   g.save();
   if (!night) {
     if (!clear) { trace(g, sign.shape, w, h); g.fillStyle = sign.bg; g.fill(); g.save(); g.clip(); const sheen = g.createLinearGradient(0, 0, 0, h); sheen.addColorStop(0, "rgba(255,255,255,0.13)"); sheen.addColorStop(0.5, "rgba(255,255,255,0)"); sheen.addColorStop(1, "rgba(0,0,0,0.18)"); g.fillStyle = sheen; g.fillRect(0, 0, w, h); g.restore(); }

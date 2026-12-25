@@ -83,9 +83,7 @@ export const PIECES: readonly Piece[] = ([
   { kind: "foodTruck", u: 193.6, w: 34.5, turn: -90, tone: "white", sign: board(["LEMONADE", "nine dollars"], "#fff8dc", "#c33a1c", 4.4, 0.9) },
   { kind: "picnic", u: 182.5, w: 23.5, turn: 90 }, { kind: "picnic", u: 190.4, w: 23.5, turn: 90 }, { kind: "pedalTavern", u: 187, w: 45, turn: 90, tone: "awningRed", sign: board(["PEDAL TAVERN", "legs sold separately"], "#7a1714", "#ffe9b8", 4.2, 0.55, "#ffcf5a") },
   { kind: "barrels", u: 180, w: 18.4, turn: 0 }, { kind: "barrels", u: 194.4, w: 18.4, turn: 0 },
-  // The plaza in front of the Hard Rock
-  { kind: "guitarStatue", u: 251, w: -19.5, turn: 90 }, { kind: "planter", u: 238, w: -17.5, turn: 90 }, { kind: "planter", u: 265, w: -17.5, turn: 90 },
-  ...([[236, -26], [243, -28.5], [259, -28.5], [266, -26]] as const).map(([u, w]): Piece => ({ kind: "picnic", u, w, turn: 90 })), { kind: "barrels", u: 232, w: -33, turn: 0 },
+  { kind: "barrels", u: 232, w: -33, turn: 0 }, { kind: "picnic", u: 238, w: -34, turn: 0 }, { kind: "picnic", u: 262, w: -34, turn: 0 },
   // Riverfront Park
   { kind: "bench", u: 314, w: -8, turn: 0 }, { kind: "bench", u: 314, w: 8, turn: 0 }, { kind: "bench", u: 319, w: 15, turn: 0 }, { kind: "trash", u: 312, w: 1, turn: 0 },
 ] as readonly Piece[]).map(settled);
@@ -125,3 +123,9 @@ export const FAR_BANK = { u: [462, 640], w: [-330, 330], y: [-47.9, -40.5], wate
 export const BANNER: Sign = { x: 0, y: 2.35, w: 0.62, h: 1.35, lines: ["MUSIC", "CITY"], blade: 0.1, stacked: true, bg: "#1d3f74", ink: "#fdf3d6" };
 /** Where a piece carries its sign: height, and how far out from its middle. */
 export const SIGN_AT: Partial<Record<PieceKind, readonly [number, number]>> = { hotdogCart: [0.42, 0.46], foodTruck: [2.62, 1.2], canopy: [3.5, 3.05], pedalTavern: [2.55, 1.3], partyWagon: [0.55, 1.28], busker: [0.42, 0.78] };
+
+/** Cars in the Hard Rock's little lot and the gap at 315. None at the kerbs, where traffic drives. turn as for pieces. */
+export const PARKED: readonly (StreetSpot & { kind: "sedan" | "suv" | "pickup" | "van"; paint: number })[] = [
+  ...[230.5, 233.6, 239.9, 243, 249.3, 252.4, 255.6, 262, 265.1, 271.4].map((u, i) => ({ u, w: -22.6, turn: 90, kind: (["sedan", "suv", "pickup", "sedan", "suv"] as const)[i % 5]!, paint: i })),
+  ...[40, 46.4, 53].map((w, i) => ({ u: 73, w, turn: 0, kind: (["suv", "sedan", "pickup"] as const)[i]!, paint: i + 5 })),
+];

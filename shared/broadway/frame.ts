@@ -14,6 +14,13 @@ export const toStreet = (x: number, z: number): P => { const [u, w] = toGrid(BRO
 /** Offsets from street coordinates to the absolute grid the building fits use. */
 export const GRID_U = U0, GRID_W = W0;
 
+/** A street the storefront kit can build along: u runs along it from (x, z) on the grid's heading, w to its right. curb: meters from the middle line. */
+export interface StreetFrame { grid: number; x: number; z: number; curb: (u: number, side: "N" | "S") => number; paved?: false }
+export const onFrame = (f: StreetFrame | undefined, u: number, w: number): P => { if (!f) return street(u, w); const [a, b] = toGrid(f.grid, f.x, f.z); return gridPoint(f.grid, u + a, w + b); };
+/** What to add to street coordinates to get the absolute grid the building fits use. */
+export const frameOffset = (f: StreetFrame | undefined): P => (f ? toGrid(f.grid, f.x, f.z) : [U0, W0]);
+export const frameGrid = (f: StreetFrame | undefined): number => f?.grid ?? BROADWAY.grid;
+
 /** The area that is mapped and built. */
 export const EXTENT = { u: [-470, 372], w: [-178, 178] } as const;
 export const onBroadway = (x: number, z: number): boolean => { const [u, w] = toStreet(x, z); return u > EXTENT.u[0] - 40 && u < EXTENT.u[1] + 60 && w > EXTENT.w[0] - 40 && w < EXTENT.w[1] + 40; };

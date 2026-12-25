@@ -921,10 +921,11 @@ export const CONFIG = {
       awningRed: [0.64, 0.13, 0.11], maroon: [0.34, 0.1, 0.1], green: [0.17, 0.36, 0.22], turf: [0.24, 0.46, 0.2], violet: [0.5, 0.33, 0.68], rose: [0.86, 0.45, 0.52], plank: [0.4, 0.31, 0.23], copperRed: [0.68, 0.3, 0.2], mint: [0.36, 0.66, 0.5], yellow: [0.93, 0.72, 0.2],
       roofTin: [0.62, 0.65, 0.67], brass: [0.72, 0.55, 0.25], orangePaint: [0.88, 0.45, 0.12], deckWood: [0.55, 0.4, 0.27],
     } as Readonly<Record<string, readonly [number, number, number]>>,
+    roofs: [[0.78, 0.77, 0.74], [0.27, 0.28, 0.3], [0.5, 0.47, 0.43], [0.72, 0.71, 0.69], [0.36, 0.33, 0.31]] as const, // white sheet, tar, gravel
     rail: { height: 1.05, pitch: 0.7 }, umbrella: { radius: 1.35, height: 2.5 }, drawDistance: 420, fineDistance: 120,
     pavedSlope: 0.95, waterLine: -46.8, bedColor: [0.13, 0.27, 0.36], street: { lampLight: 4.3, lampFar: [70, 260] as const, bollardFar: [45, 170] as const, bannerEvery: 1, shuttleReach: 3.2 },
     crowd: [[0, 0.8], [2, 0.6], [3.5, 0.06], [8, 0.08], [11, 0.4], [14, 0.45], [17, 0.6], [20, 0.85], [24, 0.8]] as readonly (readonly [number, number])[], // hour, share of the crowd pool out on Lower Broadway
-    signs: { atlas: 2048, stopAtlas: 256, pxPerM: 92, thick: 0.2, proud: 0.05, glow: 1.35, pad: 6 } /* proud: this far from the map origin, faces closer than a few cm flicker */,
+    signs: { atlas: 2048, stopAtlas: 256, stripReach: 420, pxPerM: 80, largest: 640, glassPx: 300, thick: 0.2, proud: 0.05, glow: 1.35, pad: 6 } /* proud: this far from the map origin, faces closer than a few cm flicker */,
   },
   centennialPark: {
     drawDistance: 260, fineDistance: 150, plateDistance: 45, specular: [0.16, 0.17, 0.15] as const, power: 24,

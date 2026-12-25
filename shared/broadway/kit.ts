@@ -1,6 +1,8 @@
 // Words for describing a storefront on Broadway. A lot is written the way you see it from the street: x runs from its left edge to the right
 // in meters, y is up from the sidewalk at its door, and out is how far something stands off the wall toward you. Pure data: compile.ts turns
 // walls, windows and doors into a building fit, src/world/broadwayTrim.ts draws the rest, src/world/broadwaySigns.ts the neon.
+import type { StreetFrame } from "./frame";
+
 export type Side = "N" | "S";
 export type Wall = "red" | "orange" | "brown" | "dark" | "gray" | "tan" | "purple" | "white" | "pink" | "cream" | "redPaint" | "black" | "slate" | "wood" | "stone" | "concrete" | "glass" | "mural" | "tower"; // tower: curtain wall for the high-rises behind the street
 export type Tone = Wall | "ink" | "steel" | "trimWhite" | "trimCream" | "gold" | "teal" | "blue" | "navy" | "awningRed" | "maroon" | "green" | "turf" | "violet" | "rose" | "plank" | "copperRed" | "mint" | "yellow" | "roofTin" | "brass" | "orangePaint" | "deckWood";
@@ -17,10 +19,11 @@ export type Op =
   | { k: "deck"; x0: number; x1: number; from: number; to: number; y: number; tone: Tone; rail?: Tone; umbrellas?: { tone: Tone; tone2?: Tone; n: number; rows?: number }; turf?: true; tables?: number }
   | { k: "gable"; x: number; y: number; w: number; h: number; depth: number; tone: Tone; back?: number }
   | { k: "umbrella"; x: number; y: number; back: number; r: number; tone: Tone }
+  | { k: "ridge"; x0: number; x1: number; y: number; from: number; to: number; h: number; tone: Tone } // a gable roof with its ridge along the front, from the wall back
   | { k: "tank"; x: number; y: number; back: number; r: number; h: number; tone: Tone; /** Radius at the top, for a cone. */ top?: number; /** A domed top of this height. */ dome?: number; /** Rings around it. */ bands?: number }
   | { k: "unit"; x: number; y: number; back: number; w: number; h: number; d: number; tone: Tone };
 
-export type SignShape = "board" | "oval" | "guitar" | "boot" | "arrow" | "marquee" | "script" | "letters" | "bigG" | "pig" | "bird" | "record";
+export type SignShape = "board" | "oval" | "guitar" | "boot" | "arrow" | "marquee" | "script" | "letters" | "bigG" | "pig" | "bird" | "record" | "curtain" | "pick"; // curtain: a facet of glass wall, lit at night. pick: a guitar pick
 /** A sign: flat on the wall, or a blade standing out from it with a face each way. Lines are plain lettering in the shop's colors, no logos. */
 export interface Sign {
   x: number; y: number; w: number; h: number; lines: readonly string[]; shape?: SignShape;
@@ -29,6 +32,8 @@ export interface Sign {
 }
 
 export interface Lot {
+  /** The street it stands on, when that is not Broadway. */
+  frame?: StreetFrame;
   id: string; name: string; side: Side; u: readonly [number, number]; /** Front wall, meters from the middle of the street. */ front?: number; depth: number;
   height: number; wall: Wall; floor?: number;
   /** Extra blocks behind the front one: x range, how far back they start and end, and their top. */
@@ -38,6 +43,9 @@ export interface Lot {
   /** The other street wall of a corner lot: windows on the left or right side. x there runs from the front corner back. */
   flank?: { at: "left" | "right"; windows: readonly Win[]; doors?: readonly Door[]; ops?: readonly Op[]; signs?: readonly Sign[] };
   note?: string;
+  /** Doors and windows on walls the front and flank do not cover, by street position. face: E the river, W uphill, N and S across the street. y from the front sidewalk. */
+  extra?: { windows?: readonly (Win & { u: number; at: number; face: "N" | "S" | "E" | "W" })[]; doors?: readonly (Door & { u: number; at: number; face: "N" | "S" | "E" | "W" })[] };
+  outline?: readonly (readonly [number, number])[]; // its ground in street coordinates, when the blocks do not say it
   closed?: true; // dark at night
   follow?: true; // a long front on a slope: what stands on the sidewalk follows it down
 }

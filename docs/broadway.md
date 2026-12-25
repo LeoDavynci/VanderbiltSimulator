@@ -44,9 +44,10 @@ Signs are plain lettering drawn by the game. No logos, no likenesses. Small prin
 | North | Hume-Fogg Academic Magnet High School | Landmark | 70 m wide, 17.2 m high | open |
 | North | Free Mason's Lodge | Landmark | 49 m wide, 14.6 m high | open |
 | North | The Place at Fifth + Broadway | Landmark | 45 m wide, 26.8 m high | open |
-| North | Fifth + Broadway | Landmark | 56 m wide, 9.4 m high | open |
+| North | Fifth + Broadway | Landmark | 56 m wide, 13.6 m high | open |
 | North | Apple Downtown Nashville | Shop | 24 m wide, 8.6 m high | open |
 | North | Legends Corner | Bar and live music | 21 m wide, 4.6 m high | open |
+| North | Ryman Auditorium | Bar and live music | 50 m wide, 13.6 m high | open |
 | North | Tootsies Orchid Lounge | Bar and live music | 8 m wide, 9.2 m high | open |
 | North | The Second Fiddle | Bar and live music | 8 m wide, 9.7 m high | closed 1 January 2026, sign still up |
 | North | Layla's Honky Tonk | Bar and live music | 6 m wide, 9.8 m high | open |
@@ -75,7 +76,7 @@ Signs are plain lettering drawn by the game. No logos, no likenesses. Small prin
 | North | Hard Rock Cafe | Food and drink | 35 m wide, 6.2 m high | open |
 | South | US Customs House | Landmark | 93 m wide, 13.4 m high | open |
 | South | Nashville First Baptist Church | Landmark | 45 m wide, 11.5 m high | open |
-| South | Bridgestone Arena | Landmark | 83 m wide, 9.6 m high | open |
+| South | Bridgestone Arena | Landmark | 86 m wide, 9.3 m high | open |
 | South | Rippy's Honky Tonk | Bar and live music | 13 m wide, 9.4 m high | open |
 | South | Rippy's Smokin' Bar | Bar and live music | 6 m wide, 9.6 m high | 427 Broadway, used with Rippy's |
 | South | Mellow Mushroom | Food and drink | 9 m wide, 9.5 m high | open |

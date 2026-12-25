@@ -1,7 +1,7 @@
 // Draws what stands on Lower Broadway's sidewalks: lanterns and bollards as instances, then carts, food trucks, the pedal tavern, benches,
 // the shuttle shelters and the river railing baked per chunk. Positions: shared/broadway/street.ts.
 import { Color3, Mesh, StandardMaterial, VertexData, type Scene } from "@babylonjs/core";
-import { BOLLARDS, BRIDGE, bridgeDeck, CLOSURE, FAR_BANK, LANTERNS, PIECES, place, RIVER_WALL, STOPS, type Piece, type PieceKind, type StreetSpot } from "../../shared/broadway/street";
+import { BOLLARDS, BRIDGE, bridgeDeck, CLOSURE, FAR_BANK, LANTERNS, PARKED, PIECES, place, RIVER_WALL, STOPS, type Piece, type PieceKind, type StreetSpot } from "../../shared/broadway/street";
 import { BROADWAY, street } from "../../shared/broadway/frame";
 import { chunkOf } from "../../shared/coords";
 import { CONFIG } from "../core/config";
@@ -9,12 +9,14 @@ import type { System } from "../core/game";
 import type { Colliders } from "../props/colliders";
 import { writeMatrix } from "../props/instanceLod";
 import { InstanceSet, propFar } from "../props/instanceSet";
+import { arenaMesh, fifthMesh, laneLamps } from "./broadwayLandmarks";
+import { buildCarMesh, type CarKind } from "./vehicleMeshes";
 import { show } from "./broadwaySigns";
 import { emptyMesh, type MeshData } from "./buildingGeometry";
 import { mixRgb, Sculpt, shade, type Rgb } from "./sculptKit";
 
 type HeightAt = (x: number, z: number) => number;
-const B = CONFIG.broadway, tone = (k: string): Rgb => B.tones[k]!;
+const B = CONFIG.broadway, T = CONFIG.traffic, tone = (k: string): Rgb => B.tones[k]!;
 const INK = tone("ink"), STEEL = tone("steel"), WOOD = tone("wood"), WHITE = tone("trimWhite"), TIRE: Rgb = [0.09, 0.09, 0.095], GLASS: Rgb = [0.2, 0.26, 0.31], RED = tone("awningRed");
 
 /** A wheel standing in the plane across x. */
@@ -224,11 +226,23 @@ export function loadBroadwayStreet(scene: Scene, groundAt: HeightAt, colliders?:
   const mat = new StandardMaterial("broadwayStreet", scene), lit = new StandardMaterial("broadwayLantern", scene);
   mat.specularColor = new Color3(0.14, 0.14, 0.14); lit.specularColor = Color3.Black(); lit.emissiveColor = Color3.Black(); lit.metadata = { glow: [...CONFIG.lamps.glow] };
   for (const [key, { data, x, z }] of streetMeshes(groundAt)) show(scene, `broadway_street_${key}`, data, mat, { x, z });
+  const glow = emptyMesh();
+  for (const [name, data] of [["arena", arenaMesh(groundAt, glow)], ["fifth", fifthMesh(groundAt)]] as const) for (const [key, part] of byChunk(data)) show(scene, `broadway_${name}_${key}`, part.data, mat, { x: part.x, z: part.z });
+  laneLamps(groundAt, glow);
+  show(scene, "broadway_landmark_lamps", glow, lit);
   const water = new StandardMaterial("broadwayRiver", scene);
   water.specularColor = new Color3(0.4, 0.42, 0.45); water.specularPower = 48;
   show(scene, "broadway_river", riverMesh(), water);
   show(scene, "broadway_east_bank", farBank(), mat);
   for (const [key, { data, x, z }] of byChunk(bridgeMesh(groundAt))) show(scene, `broadway_bridge_${key}`, data, mat, { x, z });
+  // Parked cars: one body per kind and paint, stamped where they stand
+  const paints = T.colors, groups = new Map<string, { kind: CarKind; color: number; at: ReturnType<typeof place>[] }>();
+  for (const c of PARKED) { const color = c.paint % paints.length, key = `${c.kind}${color}`, g = groups.get(key) ?? groups.set(key, { kind: c.kind, color, at: [] }).get(key)!; g.at.push(place(c)); }
+  for (const { kind, color, at } of groups.values()) {
+    const body = buildCarMesh(scene, paints[color]!, kind), m = new Float32Array(at.length * 16);
+    at.forEach((q, i) => { writeMatrix(m, i, q.x, groundAt(q.x, q.z) + 0.06, q.z, q.yaw, 1, 1, 1); for (const e of [-1.4, 0, 1.4]) colliders?.add({ x: q.x + Math.sin(q.yaw) * e, z: q.z + Math.cos(q.yaw) * e, r: 0.95, y0: groundAt(q.x, q.z), h: 1.5 }); });
+    body.name = `broadwayParked_${kind}${color}`; body.isVisible = true; body.isPickable = false; body.thinInstanceSetBuffer("matrix", m, 16, true); body.freezeWorldMatrix();
+  }
   for (const p of PIECES) { const r = REACH[p.kind], at = place(p); if (r) colliders?.add({ x: at.x, z: at.z, r, y0: groundAt(at.x, at.z), h: 1.1 }); }
   const P = CONFIG.props, opts = (far: readonly number[]) => ({ farDist: propFar(scene, far), nearRadius: P.nearRadius, cosHalf: P.cosHalf, refillSec: P.refillSec });
   const mesh = (name: string, data: MeshData, m: StandardMaterial): Mesh => {

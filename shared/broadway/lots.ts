@@ -7,7 +7,6 @@ import { WEST } from "./west";
 
 /** Every fitted building on Lower Broadway. */
 export const LOTS: readonly Lot[] = [...WEST, ...NORTH, ...SOUTH].map((l) => tidy(onSlope(l)));
-export const lotById = new Map(LOTS.map((l) => [l.id, l]));
 /** Front wall, meters from the middle of the street, positive on both sides. */
 export const frontOf = (l: Lot): number => Math.abs(l.front ?? 16.1);
 export const sideSign = (l: Lot): 1 | -1 => (l.side === "S" ? 1 : -1);

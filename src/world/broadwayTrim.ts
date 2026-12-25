@@ -1,26 +1,28 @@
 // What stands on the fronts of Lower Broadway beyond walls and windows: awnings, cornices, arched hoods, painted beams, roof decks with their
 // rails and umbrellas. Drawn from the descriptions in shared/broadway (Massing.broadway names the lot). Pure, no Babylon imports.
 import { width, type Lot, type Op, type Tone } from "../../shared/broadway/kit";
-import { LEVELS } from "../../shared/broadway/levels";
-import { lotById, lotPoint } from "../../shared/broadway/lots";
-import { BROADWAY, street } from "../../shared/broadway/frame";
+import { frameGrid, onFrame } from "../../shared/broadway/frame";
+import { lotPoint, LOTS } from "../../shared/broadway/lots";
+import { levelOf } from "../../shared/broadway/slope";
+import { STRIPS } from "../../shared/strips";
 import { CONFIG } from "../core/config";
 import { detailOf, type MeshData, type V } from "./buildingGeometry";
 import { Sculpt, shade, type Rgb } from "./sculptKit";
 
 const B = CONFIG.broadway, RAD = Math.PI / 180;
+const lotById = new Map([...LOTS, ...STRIPS.flatMap((q) => q.lots)].map((l) => [l.id, l]));
 export type Face = "front" | "left" | "right";
 export const toneOf = (t: Tone): Rgb => B.tones[t]!;
 
 /** Compass heading a wall of a lot looks toward, in radians. */
 export function facing(lot: Lot, face: Face): number {
   const deg = face === "front" ? (lot.side === "N" ? 90 : -90) : (face === "right") === (lot.side === "N") ? 0 : 180;
-  return (BROADWAY.grid + deg) * RAD;
+  return (frameGrid(lot.frame) + deg) * RAD;
 }
 /** Origin of a wall: its street corner, x = 0. On the right flank and the front the sculpt axis runs against x. */
 export function wallFrame(lot: Lot, face: Face): { at: [number, number]; yaw: number; sign: 1 | -1 } {
   const [u, w] = lotPoint(lot, face === "right" ? width(lot) : 0);
-  return { at: street(u, w), yaw: facing(lot, face), sign: face === "left" ? 1 : -1 };
+  return { at: onFrame(lot.frame, u, w), yaw: facing(lot, face), sign: face === "left" ? 1 : -1 };
 }
 
 function draw(op: Op, s: Sculpt, f: Sculpt, m: 1 | -1, wide: number): void {
@@ -94,6 +96,11 @@ function draw(op: Op, s: Sculpt, f: Sculpt, m: 1 | -1, wide: number): void {
       if (u) for (let r = 0; r < (u.rows ?? 1); r++) for (let i = 0; i < u.n; i++) umbrella(s, f, X(op.x0 + (w * (i + 0.5)) / u.n), op.y + 0.1, -op.from - 1.6 - r * 3.1, B.umbrella.radius, toneOf(u.tone), u.tone2 ? toneOf(u.tone2) : undefined);
       return;
     }
+    case "ridge": {
+      const a = X(op.x0), b = X(op.x1), z0 = -op.from, z1 = -op.to, zm = (z0 + z1) / 2, t = toneOf(op.tone), top = op.y + op.h;
+      for (const z of [z0, z1]) { s.prism([[a, op.y - 0.35, z], [b, op.y - 0.35, z], [b, top - 0.35, zm], [a, top - 0.35, zm]], [[a, op.y, z], [b, op.y, z], [b, top, zm], [a, top, zm]], t); for (let k = 1; k < 9; k++) { const q = k / 9, y1 = op.y + op.h * q, zz = z + (zm - z) * q; f.box((a + b) / 2, y1, zz, Math.abs(b - a), 0.05, 0.1, shade(t, 0.8)); } }
+      return;
+    }
     case "gable": {
       const x = X(op.x), t = toneOf(op.tone), h = op.w / 2, z = 0.2 - (op.back ?? 0), base: V[] = [[x - h, op.y, z], [x + h, op.y, z], [x + h, op.y, z - op.depth], [x - h, op.y, z - op.depth]], tip: V = [x, op.y + op.h, z - op.depth / 2];
       base.forEach((p, i) => s.face([p, base[(i + 1) % 4]!, tip], [x, op.y, z - op.depth / 2], t));
@@ -116,10 +123,33 @@ function umbrella(s: Sculpt, f: Sculpt, x: number, y: number, z: number, r: numb
   for (let i = 0; i < n; i++) { s.face([at(i, r, h - 0.42), at(i + 1, r, h - 0.42), [x, y + h, z]], [x, y, z], i % 2 ? b : a); s.face([at(i, r, h - 0.44), at(i + 1, r, h - 0.44), [x, y + h - 0.03, z]], [x, y + 9, z], shade(a, 0.62)); }
 }
 
+/** What flat roofs carry: a low parapet, a covering of its own color and the machines that keep a honky tonk cool. */
+function roofDress(lot: Lot, roofs: MeshData, floor: number): void {
+  if (lot.outline || lot.id === "way/828131424" || lot.ops.some((o) => o.k === "ridge")) return; // drawn on their own
+  const { at: [x, z], yaw, sign } = wallFrame(lot, "front"), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw), W = width(lot), seed = [...lot.id].reduce((q, c) => (q * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const rnd = (k: number): number => { const v = Math.sin(seed * 0.0013 + k * 78.233) * 43758.5453; return v - Math.floor(v); }, deck = lot.ops.find((o): o is Extract<Op, { k: "deck" }> => o.k === "deck");
+  const parts = [{ x: [0, W] as const, back: [0, lot.frontDepth ?? lot.depth] as const, top: lot.height, wall: lot.wall }, ...(lot.blocks ?? []).filter((b) => !b.roof || b.roof === "flat")];
+  parts.forEach((b, i) => {
+    if (b.wall === "tower" || b.wall === "glass" || b.top > 60) return;
+    const w = b.x[1] - b.x[0], d = b.back[1] - b.back[0], cx = sign * (b.x[0] + w / 2), cz = -(b.back[0] + d / 2), wall = toneOf((b.wall === "mural" ? "blue" : b.wall) as Tone), cover = B.roofs[Math.floor(rnd(i) * B.roofs.length)]!, hidden = deck && Math.abs(deck.y - b.top) < 0.4;
+    if (!hidden) s.box(cx, b.top, cz, w - 0.3, 0.07, d - 0.3, cover);
+    for (const e of [-1, 1]) { f.box(cx + (e * (w - 0.3)) / 2, b.top - 0.02, cz, 0.3, 0.5, d, shade(wall, 0.92)); if (e < 0 || i > 0) f.box(cx, b.top - 0.02, cz + (e * (d - 0.3)) / 2, w, 0.5, 0.3, shade(wall, 0.92)); }
+    if (hidden) return;
+    const n = Math.min(9, Math.max(2, Math.round((w * d) / 85)));
+    for (let k = 0; k < n; k++) {
+      const q = 10 * i + k * 4 + 20, px = cx + (rnd(q) - 0.5) * (w - 3.4), pz = cz + (rnd(q + 1) - 0.5) * (d - 3.4), kind = rnd(q + 2);
+      if (kind < 0.55) { const uw = 1.3 + 1.2 * rnd(q + 3); s.box(px, b.top + 0.3, pz, uw, 0.95, 1.2, toneOf("roofTin")); f.box(px, b.top + 0.07, pz, uw - 0.2, 0.25, 1, toneOf("ink")); f.lathe(px, b.top + 1.25, pz, [[0.42, 0], [0.42, 0.1], [0, 0.1]], 10, toneOf("ink")); }
+      else if (kind < 0.8) { f.lathe(px, b.top, pz, [[0.2, 0], [0.2, 0.9], [0.34, 0.95], [0.34, 1.15], [0, 1.3]], 8, toneOf("steel")); }
+      else f.limb([[px - 1.4, b.top + 0.3, pz, 0.16], [px + 1.2, b.top + 0.3, pz, 0.16], [px + 1.2, b.top + 0.05, pz, 0.16]], 6, toneOf("roofTin"));
+    }
+  });
+}
+
 export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): void {
   const lot = lotById.get(id);
   if (!lot) return;
-  const floor = baseY + (LEVELS[id]?.floor ?? 0);
+  const floor = baseY + (levelOf(id)?.floor ?? 0);
+  roofDress(lot, roofs, floor);
   for (const face of ["front", "left", "right"] as const) {
     const ops = face === "front" ? lot.ops : lot.flank?.at === face ? lot.flank.ops ?? [] : [];
     if (!ops.length) continue;

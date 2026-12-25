@@ -1,7 +1,7 @@
+import { ARENA } from "./landmarks";
 import { awning, box, cornice, hoods, row, type Lot, type Op, type Win } from "./kit";
 
 // The block between 6th and Rep. John Lewis Way (5th): Fifth + Broadway on the north side, Bridgestone Arena on the south. Sources as in north.ts.
-const plant = (x: number, y: number, back: number, w: number, h: number, d: number, tone: "roofTin" | "brown" = "roofTin"): Op => ({ k: "unit", x, y, back, w, h, d, tone });
 
 const plMid = [10.4, 13.7, 17.0, 20.3, 23.5].flatMap((y): Win[] => [...row(4.6, 27.2, 4, y, 5.2, 2.6, { cols: 5, panes: "pane", frame: "iron", trim: 0.07, bar: 0.36 }), ...row(29, 44, 3, y, 4.6, 2.6, { cols: 4, panes: "pane", frame: "iron", trim: 0.07, bar: 0.36 })]);
 const plDoors = [{ x: 29.4, w: 2.6, h: 2.8, name: "Eddie V's" }, { x: 12.8, w: 1.4, h: 2.4, name: "Fifth + Broadway parking" }];
@@ -16,19 +16,27 @@ const thePlace: Lot = {
   signs: [{ x: 1.4, y: 1.0, w: 1.5, h: 6.6, lines: ["5TH+B"], stacked: true, bg: "transparent", ink: "#ffffff", out: 0.2, neon: 0.7 }, { x: 12.8, y: 3.2, w: 3.4, h: 1.5, lines: ["PUBLIC", "PARKING"], bg: "transparent", ink: "#ffffff", out: 0.2, neon: 0.6 }, { x: 29.4, y: 7.1, w: 5.4, h: 1.4, lines: ["EDDIE V'S"], bg: "transparent", ink: "#5c4a34", tube: "#fff0c8", out: 0.5, neon: 0.8 }],
 };
 
+// The front stands 13.6 m over the middle of its sidewalk; roofs, decks and the 5th Avenue side are in landmarks.ts.
 const fbDoors = [{ x: 8.2, w: 2.2, h: 2.7, name: "Hattie B's Hot Chicken" }, { x: 34, w: 2.4, h: 3.0, name: "The Twelve Thirty Club" }];
+const laneDoors = [{ x: 30, w: 3.0, h: 3.0, name: "Assembly Food Hall" }, { x: 52, w: 2.0, h: 2.7, name: "Assembly Food Hall" }];
 const fifthBroadway: Lot = {
-  follow: true, id: "way/828131424", name: "Fifth + Broadway", side: "N", u: [-215, -159.4], front: -16.8, depth: 69, frontDepth: 16, height: 9.4, wall: "cream",
-  blocks: [{ x: [0, 50], back: [16, 69], top: 15, wall: "dark" }, { x: [50, 55.6], back: [1, 16], top: 16.2, wall: "orange" }, { x: [10, 17], back: [24, 34], top: 22, wall: "brown" }, { x: [20, 34], back: [24, 36], top: 21, wall: "brown" }],
-  windows: [...row(1, 6.6, 2, 0.7, 2.4, 2.7, { cols: 2, panes: "pane" }), ...row(9.8, 17.6, 2, 0.7, 3.0, 2.7, { cols: 2, panes: "pane" }), ...row(1, 17.6, 5, 5.4, 1.9, 2.6, { cols: 2, panes: "pane" }), ...row(20, 31.8, 3, 0.6, 3.2, 3.4, { cols: 3, panes: "pane", frame: "iron" }), ...row(36.2, 48.4, 3, 0.6, 3.2, 3.4, { cols: 3, panes: "pane", frame: "iron" }), ...row(19.6, 48.6, 5, 5.2, 5.0, 3.0, { cols: 4, panes: "pane" })],
-  ops: [box(9.2, 4.2, 18.4, 0.6, 0.3, "ink"), awning(4, 3.3, 7, "copperRed", 1.6, 0.4), awning(13.8, 3.3, 7.4, "copperRed", 1.6, 0.4), box(34.2, 0, 31.4, 4.6, 0.12, "ink"), box(34.2, 4.6, 31.8, 0.3, 2.6, "steel"), ...[19.2, 26.6, 34.2, 41.8, 49.2].map((x) => box(x, 4.9, 0.26, 3.6, 2.5, "steel", -2.24)), box(34.2, 8.5, 31.8, 0.26, 2.7, "steel"), box(34.2, 5.9, 31.8, 0.08, 2.5, "steel"), box(27.8, 9.0, 55.6, 0.5, 0.3, "trimCream"),
-    { k: "deck", x0: 0.6, x1: 49.4, from: 0.8, to: 15.6, y: 9.4, tone: "stone", rail: "steel", tables: 14 }, ...[8, 17.5, 27, 36.5, 46].map((x) => box(x, 9.4, 0.5, 5.4, -2.6, "copperRed", 3.1)), { k: "awning", x: 27, y: 14.8, w: 42, h: 2.6, out: -2.2, tone: "copperRed" }, { k: "unit", x: 27, y: 17.2, back: 8, w: 40, h: 0.3, d: 15, tone: "copperRed" }, box(52.8, 6.5, 3.6, 8.8, -0.8, "blue", 1.1), plant(44, 15, 30, 5, 2, 5)],
+  follow: true, id: "way/828131424", name: "Fifth + Broadway", side: "N", u: [-215, -159.4], front: -16.8, depth: 75.2, frontDepth: 21.6, height: 13.6, wall: "stone",
+  blocks: [{ x: [0, 78], back: [21.6, 75.2], top: 13.6, wall: "black" }],
+  windows: [...row(1, 6.6, 2, 0.7, 2.4, 3.0, { cols: 2, panes: "pane", frame: "iron" }), ...row(9.8, 17.6, 2, 0.7, 3.0, 3.0, { cols: 2, panes: "pane", frame: "iron" }), ...[[1.6, 1.1], [3.4, 1.1], [7.4, 4.0], [12.6, 1.1], [14.4, 1.1], [16.2, 1.1]].map(([x, w]): Win => ({ x: x!, y: 8.4, w: w!, h: 3.0, cols: w! > 2 ? 3 : 1, panes: "pane", frame: "iron", trim: 0.1 })),
+    ...row(20, 31.8, 3, 0.6, 3.2, 3.5, { cols: 3, panes: "pane", frame: "iron" }), ...row(36.2, 48.4, 3, 0.6, 3.2, 3.5, { cols: 3, panes: "pane", frame: "iron" }), ...[5.6, 9.6].flatMap((y) => row(19.4, 54.4, 7, y, 4.4, 2.9, { cols: 4, panes: "pane", frame: "iron", trim: 0.07 }))],
+  ops: [box(9.2, 4.6, 18.4, 0.7, 0.3, "ink"), awning(4, 3.7, 7, "copperRed", 1.6, 0.4), awning(13.8, 3.7, 7.4, "copperRed", 1.6, 0.4), box(9.2, 12.9, 18.4, 0.7, 0.24, "trimWhite"), box(18.5, 0, 0.5, 13.6, 0.3, "ink"),
+    box(37, 0, 36.4, 4.9, 0.12, "ink"), ...[4.9, 8.9, 12.9].map((y, i) => box(37, y, 36.8, 0.34, i === 2 ? 1.6 : 2.7, "steel")), ...[19.2, 25.2, 31.2, 37.2, 43.2, 49.2, 55].map((x) => box(x, 4.9, 0.24, 8.3, 2.6, "steel", -2.36)), ...[5.24, 9.24].flatMap((y) => [box(37, y + 0.95, 36.4, 0.07, 2.62, "steel", -2.5), box(37, y + 0.5, 36.4, 0.05, 2.62, "steel", -2.5)]),
+    ...[22, 28.5, 40.5, 46.5, 52].map((x): Op => ({ k: "umbrella", x, y: 0.05, back: -1.9, r: 1.15, tone: x > 35 ? "awningRed" : "trimCream" }))],
   doors: fbDoors,
   signs: [
-    { x: 8.6, y: 4.9, w: 6.4, h: 1.9, lines: ["HATTIE B'S", "HOT CHICKEN"], shape: "script", bg: "#1b1613", ink: "#ff4a36", tube: "#ff4a36", out: 0.36, neon: 1.2 },
-    { x: 31.2, y: 5.4, w: 1.2, h: 5.0, lines: ["TWELVE", "THIRTY", "CLUB"], blade: 2.8, shape: "arrow", bg: "#14342e", ink: "#f2e3bb", tube: "#ffe2a0", neon: 1 },
-    { x: 44.4, y: 6.6, w: 7.2, h: 0.9, lines: ["FIFTH + BROADWAY"], bg: "transparent", ink: "#ffffff", tube: "#ffffff", out: 2.74, neon: 1 },
+    { x: 7.4, y: 5.6, w: 6.4, h: 2.1, lines: ["HATTIE B'S", "HOT CHICKEN"], shape: "script", bg: "#1b1613", ink: "#ff4a36", tube: "#ff4a36", out: 0.36, neon: 1.2 },
+    { x: 34, y: 5.2, w: 1.3, h: 6.4, lines: ["TWELVE", "THIRTY", "CLUB"], blade: 2.8, shape: "arrow", bg: "#14342e", ink: "#f2e3bb", tube: "#ffe2a0", neon: 1 },
+    { x: 45, y: 13.0, w: 8.4, h: 1.0, lines: ["FIFTH + BROADWAY"], bg: "transparent", ink: "#1d2126", tube: "#ffffff", out: 1.66, neon: 1 },
   ],
+  flank: { at: "left", windows: [...row(1.5, 26, 4, 0.7, 4.6, 3.4, { cols: 3, panes: "pane", frame: "iron" }), ...row(34, 49, 3, 0.7, 4.0, 3.4, { cols: 3, panes: "pane", frame: "iron" }), ...row(56, 74, 4, 0.7, 3.6, 3.4, { cols: 3, panes: "pane", frame: "iron" }), ...row(2, 73, 11, 7.6, 4.2, 3.0, { cols: 3, panes: "pane", frame: "iron", trim: 0.08 })],
+    ops: [box(37.6, 4.6, 75.2, 0.5, 0.3, "steel"), ...[4.6, 10.7, 16.8, 22.9, 37, 42, 60, 69].map((x, i) => awning(x, 3.5, 4.6, i % 3 ? "ink" : "copperRed", 1.3, 0.8)), box(30, 5.1, 9, 8.4, 0.5, "copperRed"), ...[26.6, 33.4].map((x) => box(x, 0, 0.8, 5.1, 0.6, "copperRed"))],
+    doors: laneDoors, signs: [{ x: 30, y: 6.2, w: 8, h: 3.4, lines: ["ASSEMBLY", "FOOD HALL"], bg: "#17191c", ink: "#f7f1e4", tube: "#ff9a4a", bulbs: true, out: 0.62, neon: 1.3 }, { x: 10.7, y: 4.62, w: 4.4, h: 0.46, lines: ["BOOTS & RECORDS"], bg: "#1b1b1b", ink: "#f0e4c8", out: 0.34, neon: 0.8 }, { x: 65, y: 4.62, w: 5, h: 0.46, lines: ["COFFEE THAT KNOWS YOU"], bg: "#1b1b1b", ink: "#f0e4c8", out: 0.34, neon: 0.8 }] },
+  extra: { doors: [{ u: -137.4, at: -47.6, face: "E", x: 0, w: 2.6, h: 2.9, y: -1.7, name: "Assembly Food Hall" }] },
 };
 
 const apDoors = [{ x: 11.75, w: 2.8, h: 3.0, name: "Apple Downtown Nashville" }];
@@ -40,16 +48,17 @@ const apple: Lot = {
   flank: { at: "right", windows: row(0.4, 18.6, 4, 0.15, 4.2, 7.6, { cols: 2, panes: "pane", frame: "limestone", trim: 0.05 }) },
 };
 
-const baDoors = [{ x: 12, w: 3.2, h: 3.0, name: "Bridgestone Arena" }, { x: 44, w: 3.2, h: 3.0, name: "Bridgestone Arena" }];
+// The bowl, roof and tower are in landmarks.ts; this is the block wall along Broadway with its banners, the glass lobby and the back of house.
+const baDoors = [{ x: 16, w: 3.2, h: 3.0, name: "Bridgestone Arena" }, { x: 46.5, w: 3.2, h: 3.0, name: "Bridgestone Arena" }], bays = [6.4, 25.5, 35.6, 57, 66.8, 77.4];
 const arena: Lot = {
-  follow: true, id: "broadway/arena-hall", name: "Bridgestone Arena", side: "S", u: [-257, -174], front: 20.4, depth: 122, frontDepth: 30, height: 9.6, wall: "concrete",
-  blocks: [{ x: [-34, 83], back: [30, 122], top: 9.6, wall: "concrete" }],
-  windows: [...[3.2, 20.6, 29.4, 38.2, 52.8, 61.4, 70, 78.4].map((x): Win => ({ x, y: 1.2, w: 6.2, h: 5.0, cols: 4, panes: "pane", frame: "iron", trim: 0.08, bar: 0.5 }))],
-  ops: [...[7.4, 16.4, 25, 33.8, 42.4 - 3, 48.6, 57.1, 65.7, 74.2].map((x) => box(x, 2.6, 1.3, 6.0, 0.4, "yellow")), box(41.5, 8.7, 83, 0.9, 0.36, "concrete"), box(41.5, 0, 83, 1.0, 0.2, "concrete"), awning(12, 3.4, 6, "steel", 2.4, 0.4), awning(44, 3.4, 6, "steel", 2.4, 0.4), plant(20, 9.6, 6, 6, 1.6, 3), plant(44, 9.6, 6, 6, 1.6, 3), plant(66, 9.6, 8, 5, 1.6, 3),
-    { k: "unit", x: 41.5, y: 9.62, back: 15, w: 82, h: 0.12, d: 29, tone: "copperRed" }, { k: "tank", x: 16, y: 9.6, back: 73, r: 50, h: 9, tone: "steel", dome: 13 }, { k: "tank", x: 16, y: 18.6, back: 73, r: 48.6, h: 0.6, tone: "trimWhite", dome: 13 },
-    { k: "tank", x: -9, y: -1.5, back: 13.6, r: 6.8, h: 12.6, tone: "slate", bands: 5 }, { k: "tank", x: -9, y: 11.1, back: 13.6, r: 7.3, h: 1.6, tone: "awningRed" }, { k: "tank", x: -9, y: 12.7, back: 13.6, r: 5.2, h: 17, tone: "roofTin", top: 2.4, bands: 9 }, { k: "tank", x: -9, y: 29.7, back: 13.6, r: 1.1, h: 20, tone: "steel", top: 0.15, bands: 6 }],
-  doors: baDoors,
-  signs: [{ x: 29.4, y: 6.5, w: 6.2, h: 1.9, lines: ["HOCKEY TONIGHT"], bg: "#12284b", ink: "#ffc72c", tube: "#ffc72c", out: 0.1, neon: 1 }, { x: 70, y: 6.5, w: 6.2, h: 1.9, lines: ["GO PREDS"], bg: "#ffb81c", ink: "#12284b", out: 0.1, neon: 0.8 }, { x: 52.8, y: 6.5, w: 6.2, h: 1.9, lines: ["TICKETS"], bg: "#a31c22", ink: "#ffffff", out: 0.1, neon: 0.9 }],
+  follow: true, id: "broadway/arena-hall", name: "Bridgestone Arena", side: "S", u: [-257, -171], front: 20.4, depth: 34, height: 9.3, wall: "concrete", outline: ARENA.outline,
+  blocks: [{ x: [54, 86], back: [31, 71.6], top: 9.3, wall: "concrete" }, { x: [-14, 11], back: [20.6, 37.6], top: 12.3, wall: "glass" }, { x: [-32, -11], back: [165, 221.4], top: 15.2, wall: "concrete" }, { x: [24, 95], back: [192, 221.4], top: 8.4, wall: "concrete" }],
+  windows: bays.map((x): Win => ({ x, y: 1.0, w: 7.2, h: 5.6, cols: 4, panes: "pane", frame: "iron", trim: 0.16, bar: 0.6 })),
+  ops: [...[1.2, 11.4, 20.6, 30.5, 41, 52, 61.9, 72.2, 82.6].flatMap((x): Op[] => [box(x, 0, 1.7, 9.3, 0.34, "concrete"), box(x, 2.2, 1.1, 6.2, 0.42, "yellow"), box(x, 8.7, 0.5, 0.35, 0.9, "ink")]), box(43, 8.7, 86, 0.75, 0.44, "concrete"), ...Array.from({ length: 5 }, (_, i) => box(43, 1.6 + i * 1.6, 86, 0.05, 0.03, "slate")), awning(16, 3.4, 6, "steel", 2.4, 0.4), awning(46.5, 3.4, 6, "steel", 2.4, 0.4)],
+  doors: baDoors, signs: [{ x: 46.5, y: 5.0, w: 6.6, h: 1.9, lines: ["TICKETS", "and overpriced nachos"], bg: "#12284b", ink: "#ffc72c", tube: "#ffc72c", out: 0.2, neon: 1 }, { x: 16, y: 5.0, w: 6.2, h: 1.7, lines: ["HOCKEY TONIGHT"], bg: "#12284b", ink: "#ffc72c", tube: "#ffc72c", out: 0.2, neon: 1 },
+    { x: 6.4, y: 1.3, w: 7.6, h: 5.4, lines: ["LOUDEST", "BUILDING", "IN TOWN", "bring earplugs"], bg: "#e9a91c", ink: "#14294d", out: 0.24, neon: 0.5 }, { x: 57, y: 1.3, w: 7.6, h: 5.4, lines: ["KEEP", "THE NOISE", "UP"], bg: "#14294d", ink: "#ffc72c", out: 0.24, neon: 0.5 }],
+  flank: { at: "right", windows: row(2, 33, 3, 1.0, 6.6, 5.2, { cols: 4, panes: "pane", frame: "iron", trim: 0.16 }), ops: [box(17, 8.7, 34, 0.75, 0.3, "concrete"), ...[0.9, 12, 23, 33].map((x) => box(x, 2.4, 1.0, 6, 0.2, "yellow"))] },
+  extra: { doors: [45, 49.5, 54].map((at) => ({ u: -157, at, face: "E" as const, x: 0, w: 2.6, h: 3.0, y: -4.4, name: "Bridgestone Arena" })) },
 };
 
 // 6th to 8th, where Broadway climbs away from the bars: four old stone and brick landmarks, simply drawn.
@@ -79,6 +88,19 @@ const church: Lot = {
   signs: [{ x: 17, y: 9.6, w: 9, h: 0.8, lines: ["FIRST BAPTIST CHURCH"], bg: "#d2c9b4", ink: "#4a3a30", out: 0.2, neon: 0 }],
 };
 
+// The Ryman stands right behind the bars: red brick, two rows of tall pointed-arch windows with pale bands, a big plain gable to 5th Avenue.
+const ryLow = row(2, 48, 11, 1.4, 1.5, 3.4, { arch: 0.8, cols: 2, panes: "sash", frame: "limestone", trim: 0.18 }), ryHigh = row(2, 48, 11, 6.4, 1.7, 5.6, { arch: 1.0, cols: 2, panes: "sash", frame: "limestone", trim: 0.2 });
+const ryman: Lot = {
+  follow: true, id: "way/130905906", name: "Ryman Auditorium", side: "N", u: [-117, -67], front: -60.5, depth: 34, height: 13.6, wall: "red",
+  windows: [...ryLow.filter((_, i) => i !== 5), ...ryHigh], doors: [{ x: 25, w: 2.4, h: 2.8, name: "Ryman Auditorium" }],
+  ops: [...Array.from({ length: 12 }, (_, i): Op[] => [box(1.1 + i * 4.18, 0, 0.9, 13.0, 0.42, "red"), box(1.1 + i * 4.18, 12.4, 1.1, 0.35, 0.5, "trimCream")]).flat(), box(25, 5.4, 50, 0.4, 0.3, "trimCream"), box(25, 12.7, 50, 0.6, 0.6, "trimCream"), cornice(13.0, "red", 0.7, 0.5, 40),
+    { k: "ridge", x0: -0.7, x1: 50.7, y: 13.5, from: -0.8, to: 34.8, h: 13.8, tone: "slate" }],
+  signs: [],
+  flank: { at: "left", windows: [...[6, 11.5, 22.5, 28].map((x): Win => ({ x, y: 6.4, w: 1.9, h: 5.6, arch: 1.1, cols: 2, panes: "sash", frame: "limestone", trim: 0.2 })), { x: 17, y: 6.6, w: 5.4, h: 8.6, arch: 3, cols: 4, panes: "sash", frame: "limestone", trim: 0.26 }, ...[5, 11, 23, 29].map((x): Win => ({ x, y: 1.2, w: 1.7, h: 3.4, arch: 0.8, cols: 2, panes: "sash", frame: "limestone" }))], doors: [{ x: 17, w: 2.6, h: 3.0, name: "Ryman Auditorium" }],
+    ops: [...[1, 8.7, 14, 20, 25.3, 33].map((x) => box(x, 0, 0.9, 13.4, 0.4, "red")), box(17, 5.4, 34, 0.4, 0.26, "trimCream"), box(17, 13.2, 34, 0.5, 0.4, "trimCream"), { k: "poly", pts: [[0, 13.4], [34, 13.4], [17, 27.2]], out: 0.1, thick: 0.6, tone: "red" }, { k: "poly", pts: [[-0.8, 13.1], [17, 26.9], [17, 27.9], [-0.8, 14.1]], out: 0.42, thick: 0.5, tone: "trimCream" }, { k: "poly", pts: [[34.8, 13.1], [34.8, 14.1], [17, 27.9], [17, 26.9]], out: 0.42, thick: 0.5, tone: "trimCream" }, { k: "arch", x: 17, y: 18.2, w: 5, band: 0.5, out: 0.4, tone: "trimCream" }],
+    signs: [{ x: 17, y: 3.7, w: 9, h: 1.0, lines: ["RYMAN AUDITORIUM"], bg: "#2b1b16", ink: "#f1dfb8", tube: "#ffcf7a", out: 0.5, neon: 1 }] },
+};
+
 // Behind the street, and only as shapes: the AT&T tower that everyone calls the Batman building.
 const att: Lot = {
   id: "way/130910785", name: "AT&T Building", side: "N", u: [9, 117], front: -58, depth: 95, height: 17, wall: "stone", windows: [], signs: [], doors: [{ x: 54, w: 3, h: 3, name: "AT&T Building" }],
@@ -95,4 +117,4 @@ const symphony: Lot = {
   signs: [{ x: 42, y: 12.9, w: 14, h: 0.9, lines: ["SCHERMERHORN SYMPHONY CENTER"], bg: "#cbc3b0", ink: "#4a4337", out: 3.24, neon: 0 }],
 };
 
-export const WEST: readonly Lot[] = [thePlace, fifthBroadway, apple, arena, att, humeFogg, lodge, customs, church, symphony];
+export const WEST: readonly Lot[] = [thePlace, fifthBroadway, apple, arena, att, ryman, humeFogg, lodge, customs, church, symphony];
