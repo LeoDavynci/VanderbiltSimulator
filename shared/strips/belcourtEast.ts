@@ -9,30 +9,30 @@ type P2 = readonly [number, number];
 const curb = (): number => 3.4;
 const BELCOURT_E: StreetFrame = { grid: 96.7, x: 239, z: -1261, curb, paved: false }, ACKLEN: StreetFrame = { grid: 96.3, x: 209, z: -1386, curb, paved: false };
 const WEDGEWOOD: StreetFrame = { grid: 97.2, x: 228, z: -1183, curb: () => 6.6, paved: false }, NINETEENTH: StreetFrame = { grid: 8.8, x: 433, z: -1118, curb, paved: false };
-const unit = (x: number, y: number, back: number, w: number, h: number, d: number, tone: Tone = "roofTin"): Op => ({ k: "unit", x, y, back, w, h, d, tone });
-const dark: Partial<Win> = { panes: "pane", frame: "iron", trim: 0.08 }, light: Partial<Win> = { panes: "sash", frame: "white", trim: 0.1, cols: 1 };
-const letters = (x: number, y: number, w: number, h: number, line: string, ink: string, more: Partial<Sign> = {}): Sign => ({ x, y, w, h, lines: [line], shape: "letters", bg: "transparent", ink, tube: ink, out: 0.14, neon: 0.8, ...more });
-const ring = (side: Side, u: P2, front: number, pts: readonly P2[]): P2[] => pts.map(([x, b]) => [side === "S" ? u[1] - x : u[0] + x, front + (side === "S" ? b : -b)]);
+export const unit = (x: number, y: number, back: number, w: number, h: number, d: number, tone: Tone = "roofTin"): Op => ({ k: "unit", x, y, back, w, h, d, tone });
+export const dark: Partial<Win> = { panes: "pane", frame: "iron", trim: 0.08 }, light: Partial<Win> = { panes: "sash", frame: "white", trim: 0.1, cols: 1 };
+export const letters = (x: number, y: number, w: number, h: number, line: string, ink: string, more: Partial<Sign> = {}): Sign => ({ x, y, w, h, lines: [line], shape: "letters", bg: "transparent", ink, tube: ink, out: 0.14, neon: 0.8, ...more });
+export const ring = (side: Side, u: P2, front: number, pts: readonly P2[]): P2[] => pts.map(([x, b]) => [side === "S" ? u[1] - x : u[0] + x, front + (side === "S" ? b : -b)]);
 /** Middles of n equal parts of a wall. */
-const parts = (a: number, b: number, n: number): number[] => Array.from({ length: n }, (_, i) => +(a + ((i + 0.5) * (b - a)) / n).toFixed(2));
+export const parts = (a: number, b: number, n: number): number[] => Array.from({ length: n }, (_, i) => +(a + ((i + 0.5) * (b - a)) / n).toFixed(2));
 /** A grid of windows. */
-const grid = (w: Wallside, ps: readonly number[], ys: readonly number[], wide: number, high: number, more: Partial<Win> = dark): void => { for (const y of ys) for (const p of ps) w.win(p, y, wide, high, more); };
+export const grid = (w: Wallside, ps: readonly number[], ys: readonly number[], wide: number, high: number, more: Partial<Win> = dark): void => { for (const y of ys) for (const p of ps) w.win(p, y, wide, high, more); };
 /** Cladding of one color on part of a wall, cut round the windows that stand in it. */
-function skin(w: Wallside, a: number, b: number, y0: number, y1: number, ps: readonly number[], ys: readonly number[], wide: number, high: number, tone: Tone, out = 0.1): void {
+export function skin(w: Wallside, a: number, b: number, y0: number, y1: number, ps: readonly number[], ys: readonly number[], wide: number, high: number, tone: Tone, out = 0.1): void {
   const g = wide / 2 + 0.1, edges = [a, ...ps.flatMap((p) => [p - g, p + g]), b];
   for (let i = 0; i < edges.length; i += 2) if (edges[i + 1]! - edges[i]! > 0.05) w.op((edges[i]! + edges[i + 1]!) / 2, y0, edges[i + 1]! - edges[i]!, y1 - y0, out, tone);
   const gaps = [y0, ...ys.flatMap((y) => [y - 0.1, y + high + 0.1]), y1];
   for (const p of ps) for (let i = 0; i < gaps.length; i += 2) if (gaps[i + 1]! - gaps[i]! > 0.05) w.op(p, gaps[i]!, g * 2, gaps[i + 1]! - gaps[i]!, out, tone);
 }
 /** A balcony with a rail before a glass door. */
-function balcony(w: Wallside, p: number, y: number, wide = 2.8, out = 1.3, tone: Tone = "concrete", rail: Tone = "ink"): void {
+export function balcony(w: Wallside, p: number, y: number, wide = 2.8, out = 1.3, tone: Tone = "concrete", rail: Tone = "ink"): void {
   w.op(p, y - 0.2, wide, 0.18, out, tone); for (const r of [0.35, 0.65, 0.98]) w.op(p, y + r, wide, 0.05, out, rail, out - 0.05); for (const e of [-1, 1]) for (const r of [0.35, 0.98]) w.op(p + e * (wide / 2 - 0.03), y + r, 0.05, 0.05, out, rail);
 }
-const walls = (k: Shell): Pick<Lot, "flank" | "extra"> => ({ flank: { at: "left", windows: [], ops: k.side }, extra: { windows: k.windows, doors: k.doors } });
+export const walls = (k: Shell): Pick<Lot, "flank" | "extra"> => ({ flank: { at: "left", windows: [], ops: k.side }, extra: { windows: k.windows, doors: k.doors } });
 /** A roof with four slopes over a rectangle of a lot. */
-const hipRoof = (x0: number, x1: number, b0: number, b1: number, y: number, h: number, tone: Tone, eave: Tone = "trimWhite", over = 0.5): Op[] => [unit((x0 + x1) / 2, y - 0.1, (b0 + b1) / 2, x1 - x0 + over * 2, 0.22, b1 - b0 + over * 2, eave), { k: "gable", x: (x0 + x1) / 2, y: y + 0.12, back: b0 - over * 0.8, w: x1 - x0 + over * 2, h, depth: b1 - b0 + over * 1.6, tone }];
+export const hipRoof = (x0: number, x1: number, b0: number, b1: number, y: number, h: number, tone: Tone, eave: Tone = "trimWhite", over = 0.5): Op[] => [unit((x0 + x1) / 2, y - 0.1, (b0 + b1) / 2, x1 - x0 + over * 2, 0.22, b1 - b0 + over * 2, eave), { k: "gable", x: (x0 + x1) / 2, y: y + 0.12, back: b0 - over * 0.8, w: x1 - x0 + over * 2, h, depth: b1 - b0 + over * 1.6, tone }];
 /** The sloping edge of a roof that is flat in the middle: a low roof on each side of a block. */
-const cap = (x0: number, x1: number, b0: number, b1: number, y: number, tone: Tone, o = 0.7): Op[] => [0, 1, 2].map((i): Op => unit((x0 + x1) / 2, y + i * 0.45, (b0 + b1) / 2, x1 - x0 + 2 * (o - i * 0.75), 0.46, b1 - b0 + 2 * (o - i * 0.75), tone));
+export const cap = (x0: number, x1: number, b0: number, b1: number, y: number, tone: Tone, o = 0.7): Op[] => [0, 1, 2].map((i): Op => unit((x0 + x1) / 2, y + i * 0.45, (b0 + b1) / 2, x1 - x0 + 2 * (o - i * 0.75), 0.46, b1 - b0 + 2 * (o - i * 0.75), tone));
 
 // ------------------------------------------------------------------------------------------------------------------------- Belcourt Avenue, south side
 
@@ -69,7 +69,7 @@ function moxy(): Lot {
   const down = (p: number): number => +(-1.62 + 0.023 * p).toFixed(2);
   for (const [w, ps] of [[north, [5, 12, 19, 33, 40, 47, 62]], [west, [4, 16, 23, 37, 44, 51]]] as const) for (const p of ps) { const y = w === west ? down(p) : 0; w.win(p, y + 0.4, 4.4, 3.3, { ...dark, cols: 3, bar: 0.72 }); w.op(p, y + 3.85, 5.2, 0.12, 1.5, "steel"); }
   for (const [w, len] of [[north, W], [west, B]] as const) { w.op(len / 2, 4.45, len, 0.3, 0.22, "concrete"); w.op(len / 2, H - 0.4, len, 0.4, 0.2, "trimWhite"); }
-  west.door(9.9, 2.0, 2.6, "Moxy Nashville Vanderbilt", down(9.9)); west.door(30, 1.6, 2.5, "20th Avenue shops", down(30)); inner.door(40, 1.4, 2.3, "To the parking deck");
+  west.door(9.9, 2.0, 2.6, "Moxy Nashville Vanderbilt", down(9.9)); west.door(30, 1.6, 2.5, "20th Avenue shops", down(30));
   return {
     id: "way/301635501", name: "Moxy Nashville Vanderbilt", side: "S", u, front, depth: D, height: H, wall: "white", cover: 0, blocks: [{ x: [L, W], back: [D, B], top: H, wall: "white" }],
     outline: ring("S", u, front, [[0, 0], [W, 0], [W, B], [L, B], [L, D], [0, D]]), windows: [], doors: [{ x: 26, w: 2.0, h: 2.6, name: "Moxy Nashville Vanderbilt" }],
@@ -82,7 +82,7 @@ function moxy(): Lot {
 function deck(): Lot {
   const u: P2 = [95.4, 135.9], front = 28.6, W = 40.5, D = 35.7, k = shell("S", u, front), south = k.back(D), east = k.left();
   for (const p of parts(1, 39.5, 6)) { south.op(p, 0.9, 5.4, 1.6, 0.03, "ink"); south.op(p, 3.6, 5.4, 1.5, 0.03, "ink"); } for (const p of parts(1, 34.7, 5)) { east.op(p, p > 15 && p < 20 ? 0 : 0.9, 5.4, p > 15 && p < 20 ? 2.5 : 1.6, 0.03, "ink"); east.op(p, 3.6, 5.4, 1.5, 0.03, "ink"); }
-  east.door(33.4, 1.1, 2.2, "Parking stairs");
+  east.door(33.4, 1.1, 2.2, "Parking stairs"); grid(east, [31.2, 33.4], [2.9, 4.4], 1.0, 0.9); grid(south, [1.4, 20.2, 39.1], [2.6, 4.2], 0.6, 0.9);
   return { id: "way/1132353496", name: "Belcourt parking deck", side: "S", u, front, depth: D, height: 6.0, wall: "concrete", cover: 2, windows: [], doors: [],
     ops: [...k.ops, ...flatRoof(0, W, 0, D, 6.0, "concrete", "blr", 1.0, "tan"), unit(4.4, 6, D - 4, 5, 2.2, 2.6, "steel"), unit(11.5, 6, D - 4, 5, 2.2, 2.6, "steel"), ...parts(2, W - 2, 13).map((x) => unit(x, 6.1, 9, 0.12, 0.02, 5, "trimWhite"))], signs: [], ...walls(k) };
 }
@@ -225,7 +225,7 @@ const on19: readonly House[] = [
   { id: "way/544811511", name: "1711 19th Avenue South", plate: "1711", side: "N", u: [-153.5, -139.6], w: [17, 39.2], eave: 5.8, rise: 4.0, roof: "side", wall: "slate", tone: "slate", porch: "slate", dormers: 1, chimney: 0.3 },
 ];
 
-const g = (id: string, kind: Ground["kind"], u0: number, u1: number, w0: number, w1: number): Ground => ({ id, kind, ring: [[u0, w0], [u1, w0], [u1, w1], [u0, w1]] });
+export const g = (id: string, kind: Ground["kind"], u0: number, u1: number, w0: number, w1: number): Ground => ({ id, kind, ring: [[u0, w0], [u1, w0], [u1, w1], [u0, w1]] });
 export const BELCOURT_EAST: readonly Strip[] = [
   { id: "BelcourtEast", name: "Belcourt Avenue, 20th to 17th", frame: BELCOURT_E, lots: [cheeserie(), moxy(), deck(), flatShed(), supperClub(), tiled(), flats1810(), brickRow(), court1711(), belcourtPark(), tower()], replaces: [],
     ground: [g("terrace", "plaza", 2, 12.2, 6, 20.6), g("yard", "plaza", 57.8, 72.4, -53, -38.2), g("park-lot", "road", 309.6, 339, -36, -6.6)], cars: [{ from: [333, -11], to: [333, -31], turn: 0, every: 3 }, { from: [316, -20], to: [316, -32], turn: 0, every: 3, skip: [2] }] },
