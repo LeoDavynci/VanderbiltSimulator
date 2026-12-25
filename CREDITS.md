@@ -176,6 +176,10 @@ Original procedural geometry, figures and materials under the project license. G
 
 Original procedural geometry, signs and materials under the project license. Ground from the USGS 3DEP 1 m elevation model and building heights from USGS 3DEP lidar (TN Davidson County 2022, public domain). Streets, sidewalks and footprints © OpenStreetMap contributors, ODbL. Google Maps photos, satellite view and Google Earth served as visual reference and are not shipped. Business names are used as plain text to identify real places; no logos. Sources by place: docs/broadway.md.
 
+## Streets round campus
+
+Original procedural geometry, signs and materials under the project license. Footprints, streets and sidewalks © OpenStreetMap contributors, ODbL. Building heights from USGS 3DEP lidar (public domain). Google Earth and Google Maps photos served as visual reference and are not shipped. Business names are used as plain text to name the places. Sources: docs/campus-streets.md.
+
 ## 21st and Grand
 
 Original procedural geometry, sign lettering and billboard jokes under the project license. Google Maps photos and satellite view, Google Earth and OpenStreetMap served as visual and position reference and are not shipped. OpenStreetMap data is used under the license listed above. Store names belong to their owners and are plain lettering, no logos. Sources by place: docs/twenty-grand.md.
