@@ -553,3 +553,119 @@ December 2026. Where a tenant or a front could not be confirmed, the sign is gen
 | Police Building | 43 m wide, 4 m high |  |
 | Blakemore House | 16 m wide, 7 m high | Most of the lawn side is behind trees in the scan: its windows are guesses |
 | 28th Avenue chapel | 13 m wide, 6 m high | A brick hall with a white columned porch in the scan and no name on the map. The little steeple is ours |
+
+## 18th Avenue South below Division
+
+| Place | Size | Note |
+|---|---|---|
+| Virginia's Market | 9 m wide, 4 m high | The billboard's text is made up. |
+| 803 18th Avenue South, back rooms | 17 m wide, 6 m high | Seen from the back only. |
+| The Wax Pot Studio | 11 m wide, 7 m high |  |
+| 803 18th Avenue South | 11 m wide, 6 m high | Tenant not confirmed and the number counted from its neighbours. |
+| CHORD Real Estate | 12 m wide, 6 m high | Partly under trees in every picture: the front is a guess. |
+| G7 Entertainment Marketing | 12 m wide, 7 m high |  |
+| Gordon Law Group | 13 m wide, 4 m high | The name is on the map, the plate is plain. |
+| Brick townhouses, north row | 24 m wide, 16 m high | The door numbers are made up. |
+| Brick townhouses, south row | 18 m wide, 16 m high | The door numbers are made up. |
+
+## The alley west of 18th
+
+| Place | Size | Note |
+|---|---|---|
+| 807 18th Avenue South | 44 m wide, 19 m high | The number is on the map, a name is not. The alley side stands in shadow in the pictures: its windows are guesses. |
+| 807 18th Avenue South, stair | 8 m wide, 16 m high | Its glass and door are guesses. |
+
+## 18th Avenue South at Chet Atkins Place
+
+| Place | Size | Note |
+|---|---|---|
+| Artison on 18th | 83 m wide, 22 m high | The street floor is behind trees: its glass and the door's place are guesses. |
+| 18th & Chet Offices | 88 m wide, 31 m high | The name is ours: nothing on the map says who is in it. The street floor on 18th stands in shadow in the pictures. |
+
+## University Square
+
+| Place | Size | Note |
+|---|---|---|
+| University Square Condos | 65 m wide, 49 m high | Its height is read off the pictures against its neighbours: fifteen floors, give or take one. |
+
+## Behind the bars of 19th
+
+| Place | Size | Note |
+|---|---|---|
+| Bar storage | 5 m wide, 3 m high | Only its roof and one long side can be seen. |
+| The tall shed | 6 m wide, 6 m high | What it is used for is not known. |
+
+## 17th Avenue South, east side
+
+| Place | Size | Note |
+|---|---|---|
+| 1206 17th Avenue South | 13 m wide, 8 m high | Tenant not confirmed: the plate gives the likely street number, counted from numbered neighbours. |
+| 1208 17th Avenue South | 11 m wide, 4 m high | Tenant not confirmed: the plate gives the likely street number, counted from numbered neighbours. |
+| 1214 17th Avenue South | 10 m wide, 4 m high | Under trees in every picture: roof and color are partly guesses. Tenant not confirmed: the plate gives the likely street number, counted from numbered neighbours. |
+| 1226 17th Avenue South | 10 m wide, 5 m high | Under trees in every picture: roof and color are partly guesses. Tenant not confirmed: the plate gives the likely street number, counted from numbered neighbours. |
+| 1400 17th Avenue South | 14 m wide, 6 m high | Under trees in every picture: roof and color are partly guesses. Tenant not confirmed: the plate gives the likely street number, counted from numbered neighbours. |
+| 1402 17th Avenue South | 13 m wide, 6 m high | The number is on the map. The street side is under trees: its porch is a guess. |
+| 1404 17th Avenue South | 11 m wide, 4 m high | Tenant not confirmed: the plate gives the likely street number, counted from numbered neighbours. |
+| 1406 17th Avenue South | 13 m wide, 5 m high | Tenant not confirmed: the plate gives the likely street number, counted from numbered neighbours. |
+| 1408 17th Avenue South | 11 m wide, 6 m high | Under trees in every picture: roof and color are partly guesses. Tenant not confirmed: the plate gives the likely street number, counted from numbered neighbours. |
+| 1410 17th Avenue South | 13 m wide, 6 m high | Under trees in every picture: roof and color are partly guesses. Tenant not confirmed: the plate gives the likely street number, counted from numbered neighbours. |
+| 1210 17th Avenue South | 15 m wide, 6 m high | The street wall is in the shade of its porch: a guess. Tenant not confirmed: the plate gives the likely street number, counted from numbered neighbours. |
+| 1220 17th Avenue South, loft | 15 m wide, 10 m high | The map has only its taller half. |
+
+## Behind 18th Avenue South
+
+| Place | Size | Note |
+|---|---|---|
+| 1100 18th Avenue South, rear | 29 m wide, 9 m high | Two coach houses drawn as one on the map. |
+
+## Peabody, Home Economics
+
+| Place | Size | Note |
+|---|---|---|
+| Home Economics Building | 55 m wide, 12 m high | Trees hide the ground floor: its door and windows are guesses. |
+
+## Peabody, child care
+
+| Place | Size | Note |
+|---|---|---|
+| Stallworth Child Care | 35 m wide, 4 m high | The walls to the court are guesses, the court is closed. |
+
+## Behind the maintenance shop
+
+| Place | Size | Note |
+|---|---|---|
+| Peabody store hut | 14 m wide, 3 m high |  |
+
+## 18th Avenue South, Peabody side
+
+| Place | Size | Note |
+|---|---|---|
+| Peabody mower shed | 17 m wide, 3 m high | Only its black roof can be seen, in part: walls and use are guesses. |
+| Stone parking deck | 18 m wide, 4 m high | The 18th Avenue end stands in shade: the mouth and the door are guesses. Cars cannot drive up. |
+| The arched house | 12 m wide, 11 m high | No name on the map; the name is ours. Its street end is a guess. |
+| Stone hut | 3 m wide, 3 m high | Too small to read in the pictures: a hut of the deck's stone, a guess. |
+
+## Peabody, by the Dean's Residence
+
+| Place | Size | Note |
+|---|---|---|
+| Garden store | 8 m wide, 4 m high | Seen over a hedge; what it holds is a guess. |
+
+## Peabody, behind Hobbs
+
+| Place | Size | Note |
+|---|---|---|
+| Hobbs yard hut | 5 m wide, 4 m high | Half under trees; its door is a guess. |
+
+## 20th Avenue South at Adelicia
+
+| Place | Size | Note |
+|---|---|---|
+| Disciples Divinity House | 30 m wide, 11 m high | Read at an angle in the pictures; the ground floor behind the shrubs is a guess. |
+
+## Adelicia Street
+
+| Place | Size | Note |
+|---|---|---|
+| Adelicia Street house | 11 m wide, 7 m high | Its street side is only seen from above. No number could be confirmed. |
+| Universal Music Publishing Group Nashville | 26 m wide, 7 m high | The sign's words are made up. |

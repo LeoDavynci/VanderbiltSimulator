@@ -42,7 +42,7 @@ function garageLoft(): Lot {
   for (const x of [3.6, 10.9]) { b.op(x, 0, 5.2, 2.5, 0.05, "ink"); for (const y of [0.6, 1.2, 1.8]) b.op(x, y, 5.2, 0.05, 0.08, "slate"); } grid(b, [2.4, 5.4, 9.2, 12.4], [3.9], 0.9, 1.5, { ...dark, cols: 1 }); grid(f, [3, 6.6], [4], 1.4, 1.4, dark); grid(l, [4], [1, 4], 1.2, 1.4, dark); f.win(11, 7.4, 3.4, 1.7, { ...dark, cols: 3 });
   r.door(3.6, 1.1, 2.1, "1220 17th Avenue South, loft"); r.op(3.6, 2.4, 1.8, 0.14, 0.9, "ink");
   return { id: "way/1073611442", name: "1220 17th Avenue South, loft", side: "S", u, front, depth: D, height: H, wall: "white", cover: 0, blocks: [{ x: [7.4, W], back: [0, 6.4], y0: H, top: 9.8, wall: "white" }], windows: [], doors: [],
-    ops: [...k.ops, box(3.6, H - 0.1, 7.4, 0.3, 0.1, "trimWhite"), { k: "poly", pts: [[7.0, 10.9], [14.9, 9.7], [14.9, 9.95], [7.0, 11.15]], out: 0.4, thick: 7.2, tone: "slate" }, { k: "poly", pts: [[7.4, 9.7], [14.5, 9.7], [7.4, 10.9]], out: 0.02, thick: 6.3, tone: "white" }, { k: "deck", x0: 0.3, x1: 7.2, from: 0.3, to: 7.9, y: H + 0.05, tone: "deckWood", rail: "ink" }], signs: [], ...walls(k), note: "The map has only its taller half." };
+    ops: [noRoofKit, ...k.ops, box(3.6, H - 0.1, 7.4, 0.3, 0.1, "trimWhite"), { k: "poly", pts: [[7.0, 10.9], [14.9, 9.7], [14.9, 9.95], [7.0, 11.15]], out: 0.4, thick: 7.2, tone: "slate" }, { k: "poly", pts: [[7.4, 9.7], [14.5, 9.7], [7.4, 10.9]], out: 0.02, thick: 6.3, tone: "white" }, { k: "deck", x0: 0.3, x1: 7.2, from: 0.3, to: 7.9, y: H + 0.05, tone: "deckWood", rail: "ink" }], signs: [], ...walls(k), note: "The map has only its taller half." };
 }
 
 // Behind 1100 and 1102 18th: a low coach house with parapet gables, and a cream house of three floors with four dormers over glass garage doors.

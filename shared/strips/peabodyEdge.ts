@@ -40,7 +40,7 @@ function homeEconomics(): Lot {
     signs: [{ x: 27.5, y: 10.3, w: 9.6, h: 0.62, lines: ["HOME ECONOMICS"], font: "tall", shape: "letters", bg: "transparent", ink: "#4b443a", out: 2.98, neon: 0 }], ...walls(k), note: "Trees hide the ground floor: its door and windows are guesses." };
 }
 
-// The child care center: one storey of red brick under four navy hipped roofs, a pale porch round a green play court in the middle.
+// The child care center: one storey of red brick under four slate hipped roofs, a pale porch round a green play court in the middle.
 function childCare(): Lot {
   const u: P2 = [-18.4, 16.4], front = -0.3, W = 34.8, D = 35.3, E = 3.7, k = shell("N", u, front), f = k.front(), l = k.left(), r = k.right(W), b = k.back(D);
   const sash = { ...lattice, cols: 2 }; grid(f, [2.6, 14.2, 17.8, 26.4, 29.4, 32.4], [0.9], 1.6, 1.7, sash); f.win(23.2, 0.9, 1.2, 1.7, sash); for (const w of [l, r]) grid(w, parts(1.5, D - 1.5, 8), [0.9], 1.6, 1.7, sash); grid(b, parts(1.5, W - 1.5, 8), [0.9], 1.6, 1.7, sash);
@@ -48,10 +48,10 @@ function childCare(): Lot {
   const porch = (x0: number, x1: number, b0: number, b1: number): Op => unit((x0 + x1) / 2, 2.95, (b0 + b1) / 2, x1 - x0, 0.2, b1 - b0, "trimCream");
   return { id: "relation/8765588", name: "Stallworth Child Care", side: "N", u, front, depth: 13, height: E, wall: "red", blocks: [{ x: [0, W], back: [24, D], top: E, wall: "red" }, { x: [0, 12], back: [13, 24], top: E, wall: "red" }, { x: [22.6, W], back: [13, 24], top: E, wall: "red" }], outline: ring("N", u, front, [[0, 0], [W, 0], [W, D], [0, D]]),
     windows: [], doors: [{ x: 21.2, w: 1.6, h: 2.2, name: "Stallworth Child Care" }, { x: 8.4, w: 1.4, h: 2.2, name: "Stallworth Child Care, south door" }],
-    ops: [noRoofKit, ...k.ops, ...hipRoof(0, W, 0, 13, E, 3.2, "navy"), ...hipRoof(0, W, 24, D, E, 3.0, "navy"), ...hipRoof(0, 12, 0, D, E, 3.0, "navy"), ...hipRoof(22.6, W, 0, D, E, 3.0, "navy"),
+    ops: [noRoofKit, ...k.ops, ...hipRoof(0, W, 0, 13, E, 3.2, "slate"), ...hipRoof(0, W, 24, D, E, 3.0, "slate"), ...hipRoof(0, 12, 0, D, E, 3.0, "slate"), ...hipRoof(22.6, W, 0, D, E, 3.0, "slate"),
       porch(12, 22.6, 13, 15), porch(12, 22.6, 22, 24), porch(12, 14, 15, 22), porch(20.6, 22.6, 15, 22), ...[14, 20.6].flatMap((x) => [15, 22].map((z) => unit(x, 0, z, 0.2, 2.95, 0.2, "trimWhite"))), unit(17.3, 0, 18.5, 10.4, 0.1, 10.8, "turf"), unit(16.2, 0.1, 18, 1.8, 0.5, 1.8, "yellow"), unit(18.6, 0.1, 19.6, 0.9, 1.1, 2.4, "awningRed"), { k: "tank", x: 15.4, y: 0.1, back: 20.4, r: 0.7, h: 0.35, tone: "blue" },
       // the south door's own gable on two posts
-      { k: "poly", pts: [[5.0, 3.1], [11.8, 3.1], [8.4, 5.5]], out: 2.4, thick: 6, tone: "navy" }, { k: "poly", pts: [[5.4, 3.12], [11.4, 3.12], [8.4, 5.2]], out: 2.46, thick: 0.1, tone: "trimWhite" }, box(8.4, 2.85, 6.4, 0.3, 2.3, "trimWhite", -0.1), ...[5.4, 11.4].map((x) => unit(x, 0, -2.1, 0.3, 2.9, 0.3, "trimWhite")), box(21.2, 2.5, 2.6, 0.16, 1.2, "trimWhite"), ...[[4, 7], [30, 8], [6, 28], [29, 29]].map(([x, z]) => unit(x!, E + 1.8, z!, 0.7, 0.9, 0.7, "steel"))],
+      { k: "poly", pts: [[5.0, 3.1], [11.8, 3.1], [8.4, 5.5]], out: 2.4, thick: 6, tone: "slate" }, { k: "poly", pts: [[5.4, 3.12], [11.4, 3.12], [8.4, 5.2]], out: 2.46, thick: 0.1, tone: "trimWhite" }, box(8.4, 2.85, 6.4, 0.3, 2.3, "trimWhite", -0.1), ...[5.4, 11.4].map((x) => unit(x, 0, -2.1, 0.3, 2.9, 0.3, "trimWhite")), box(21.2, 2.5, 2.6, 0.16, 1.2, "trimWhite"), ...[[4, 7], [30, 8], [6, 28], [29, 29]].map(([x, z]) => unit(x!, E + 1.8, z!, 0.7, 0.9, 0.7, "steel"))],
     signs: [{ x: 21.2, y: 2.72, w: 3.0, h: 0.42, lines: ["CHILD CARE"], bg: "#1f2c4a", ink: "#ffffff", out: 0.2, neon: 0.3 }], ...walls(k), note: "The walls to the court are guesses, the court is closed." };
 }
 
