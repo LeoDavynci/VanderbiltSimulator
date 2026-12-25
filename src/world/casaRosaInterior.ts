@@ -47,7 +47,7 @@ function streetFloor(kit: Kit): void {
   framed(kit, kit.at(1, 16.85, 18.6, "left"), "menu", 0, 0.95, 1.75, 2.5, true); framed(kit, kit.at(1, 16.85, 3.2, "left"), "capacity", 0, 1.5, 0.7, 0.43, true);
   const end = kit.at(1, 9.75, 6.3, "front"); end.box(0, 0.86, 0.02, 1.4, 2.9, 0.045, T.gold); kit.card(end, "desert", 0, 0.91, 0.047, 1.3, 2.8, T.lamplit, end.mesh, [0, 0, 0.235, 1]); // painted on the end of the stair
   // Overhead: joists, a duct, cut paper and bulbs.
-  for (const b of range(23)) kit.at(1, 15.35, 0.9 + b * 0.92, "front", top - 0.17).box(0, 0, 0, 3.0, 0.17, 0.07, T.iron); for (const b of range(9)) kit.at(1, 11.2, 0.9 + b * 0.62, "front", top - 0.17).box(0, 0, 0, 5.2, 0.17, 0.07, T.iron);
+  for (const b of range(23)) kit.at(1, 15.35, 0.9 + b * 0.92, "front", top - 0.17).box(0, 0, 0, 3.0, 0.17, 0.07, T.iron); for (const b of [...range(9).map((i) => 0.9 + i * 0.62), ...range(7).map((i) => 17.3 + i * 0.6)]) kit.at(1, 11.2, b, "front", top - 0.17).box(0, 0, 0, 5.2, 0.17, 0.07, T.iron);
   kit.at(1, 14.35, 0, "back").limb([[0, top - 0.42, 0.4, 0.2], [0, top - 0.42, 20.9, 0.2]], 14, T.plum); for (const b of range(10)) kit.at(1, 14.35, 0.8 + b * 2.1, "back", top - 0.42).limb([[0, 0, 0, 0.215], [0, 0, 0.05, 0.215]], 14, T.iron);
   for (const [i, b] of [1.3, 3.0, 4.7].entries()) papelLine(kit, 1, [8.85, b], [16.8, b], top - 0.25, i * 2, 0.44, 0.35);
   for (const b of [2.2, 5.8, 9.3]) wagonWheel(kit, 1, 11.9, b, 3.35, top, 0.62);
@@ -82,8 +82,8 @@ function diningFloor(kit: Kit): void {
   wagonWheel(kit, 2, 12.2, 5.0, H, top, 0.95, T.gold);
   // The balcony, with the garden mural behind it and the saddle out over the well.
   const wall = kit.at(2, 16.85, 16, "left"); banquette(kit, 2, wall, 7.6, T.hot, 1.25); for (const [i, x] of [-2.8, -0.95, 0.95, 2.8].entries()) tileTable(kit, wall.part([x, 0, 1.05]), 0.75, 0.6, 0.76, (i % 3) + 1); framed(kit, wall, "garden", -2.3, 1.75, 2.3, 2.3); framed(kit, wall, "skull", 2.3, 1.75, 2.3, 2.3); framed(kit, wall, "honky", 0, 2.1, 1.7, 0.9, true, T.cream);
-  mirrorSaddle(kit, 2, 11.4, 15.0, 1.7, top); stringLights(kit, 2, [8.9, 11.2, 3.9], [13.8, 20.8, 3.9], 0.6, [T.bulb, T.hot]); stringLights(kit, 2, [13.8, 11.2, 3.9], [8.9, 20.8, 3.9], 0.6, [T.bulb, T.gold]);
-  for (const [i, x] of spread([8.9, 13.7], 5).entries()) potted(kit, 2, x, 21.35, i, 0.8);
+  mirrorSaddle(kit, 2, 11.4, 15.0, 1.7, top); stringLights(kit, 2, [8.9, 11.2, 3.9], [13.8, 16.8, 3.9], 0.6, [T.bulb, T.hot]); stringLights(kit, 2, [13.8, 11.2, 3.9], [8.9, 16.8, 3.9], 0.6, [T.bulb, T.gold]);
+  for (const [i, x] of spread([8.9, 13.7], 5).entries()) potted(kit, 2, x, 17.45, i, 0.8); for (const [i, x] of [10.4, 12.6].entries()) fourTop(kit, 2, x, 19.7, i + 3, T.teal);
   // Rose wall, and the foot of the next stair.
   roseWall(kit, 2, 11.6, 32.7, "front", 4.4, 2.75, top); potted(kit, 2, 14.7, 32.2, 1, 1.4); potted(kit, 2, 9.1, 29.4, 0, 1.3); banquette(kit, 2, kit.at(2, 8.8, 28.6, "right"), 0.9, T.rose, 1.1); wagonWheel(kit, 2, 11.7, 26.2, H, top, 0.9);
   for (const [i, x] of [10.4, 12.9].entries()) fourTop(kit, 2, x, 24.4, i + 6, T.rose);
@@ -112,9 +112,9 @@ function topFloor(kit: Kit): void {
 }
 
 function lights(kit: Kit): void {
-  const warm = [1, 0.8, 0.62] as const, pink = [1, 0.42, 0.66] as const, violet = [0.72, 0.38, 1] as const, blue = [0.45, 0.62, 1] as const;
+  const warm = [1, 0.8, 0.62] as const, pink = [1, 0.42, 0.66] as const, violet = [0.72, 0.38, 1] as const, deep = [0.66, 0.22, 1] as const, blue = [0.45, 0.62, 1] as const;
   for (const [f, x, b, up, c, r, i] of [
-    [1, 11.2, 19.0, 3.0, violet, 9, 1.5], [1, 11.4, 15.2, 3.4, violet, 11, 1.25], [1, 14.6, 7.6, 3.3, pink, 9, 0.75], [1, 14.6, 13.4, 3.3, warm, 9, 0.75], [1, 12.4, 2.8, 3.4, warm, 9, 0.9], [1, 15.2, 25.4, 3.3, warm, 9, 0.75], [1, 11.2, 26.9, 3.7, warm, 9, 0.8], [1, 14.9, 30.6, 3.4, pink, 7, 0.7], [1, 7.7, 3.4, 3.2, pink, 8, 0.8],
+    [1, 11.2, 18.6, 2.6, deep, 9, 2.3], [1, 11.4, 14.8, 3.4, deep, 12, 2.0], [1, 14.6, 7.6, 3.3, pink, 9, 0.75], [1, 14.9, 15.0, 3.3, deep, 8, 0.9], [1, 12.4, 2.8, 3.4, warm, 9, 0.9], [1, 15.2, 25.4, 3.3, warm, 9, 0.75], [1, 11.2, 26.9, 3.7, warm, 9, 0.8], [1, 14.9, 30.6, 3.4, pink, 7, 0.7], [1, 7.7, 3.4, 3.2, pink, 8, 0.8],
     [2, 4.4, 4.0, 3.3, warm, 11, 0.8], [2, 4.4, 11.6, 3.9, warm, 11, 0.7], [2, 4.6, 18.4, 3.9, pink, 11, 0.7], [2, 4.4, 25.2, 3.3, warm, 11, 0.8], [2, 13.2, 5.6, 3.4, pink, 11, 0.8], [2, 13.6, 16.0, 3.7, warm, 11, 0.8], [2, 12.0, 27.4, 3.4, warm, 11, 0.95], [2, 4.4, 30.8, 3.2, warm, 8, 0.8],
     [3, 11.4, 2.6, 2.9, pink, 9, 0.9], [3, 11.7, 7.2, 2.5, violet, 9, 1.0], [3, 15.0, 9.8, 2.8, pink, 8, 0.7], [3, 12.6, 17.6, 2.8, pink, 10, 0.75], [3, 12.6, 27.4, 2.8, warm, 11, 0.8], [3, 4.6, 14.6, 2.9, warm, 10, 0.95], [3, 4.4, 24.0, 1.9, blue, 10, 1.0], [3, 4.4, 30.2, 2.7, blue, 9, 1.0],
   ] as const) kit.light(f as FloorId, x, b, up, c, r, i);
@@ -146,9 +146,9 @@ export function buildCasaRosa(): CasaRosaBuild {
 export const buildCasaRosaInterior = (): PlanInteriorBuild => buildCasaRosa();
 
 type Screens = NonNullable<PlanInteriorBuild["screens"]>[number];
-/** The moving line of lights over the band. */
+/** The moving line of lights over the way out. */
 function ticker(kit: Kit): Screens {
-  const mesh = emptyMesh(), s = kit.at(1, 11.2, 17.25, "front"), w = 4.7, y = CEILING[1] - 0.32, n: V = [s.point([0, 0, 1])[0] - s.at[0], 0, s.point([0, 0, 1])[2] - s.at[2]];
+  const mesh = emptyMesh(), s = kit.at(1, 12.85, 0.42, "back"), w = 4.7, y = CEILING[1] - 0.32, n: V = [s.point([0, 0, 1])[0] - s.at[0], 0, s.point([0, 0, 1])[2] - s.at[2]];
   s.box(0, y - 0.03, -0.04, w + 0.08, 0.3, 0.07, T.ink); quad(mesh, ([[w / 2, y], [-w / 2, y], [-w / 2, y + 0.24], [w / 2, y + 0.24]] as const).map(([x, h]) => s.point([x, h, 0.01])), n, [0, 0.55]);
   return { id: "Ticker", mesh, width: R.ticker.size[0], height: R.ticker.size[1], scroll: R.ticker.scroll, paint: paintTicker };
 }

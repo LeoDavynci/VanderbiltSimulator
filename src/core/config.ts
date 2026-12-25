@@ -3785,6 +3785,7 @@ export const CONFIG = {
     ceilings: { 1: [0.16, 0.09, 0.14] as const, 2: [0.86, 0.6, 0.68] as const },
     ticker: { size: [2048, 96] as const, scroll: 0.03 }, ball: { radius: 0.46, scroll: 0.035, size: [512, 256] as const }, danceFloor: { px: 256, cells: 8, fps: 2.5 },
     tones: {
+      violetBrick: [0.66, 0.46, 0.8] as const, // the street floor is washed in violet, as in the photo
       whitewash: [0.8, 0.77, 0.75] as const, brickRed: [0.52, 0.26, 0.21] as const, weathered: [0.62, 0.6, 0.57] as const, aluminum: [0.62, 0.6, 0.55] as const,
       hot: [0.95, 0.2, 0.5] as const, rose: [0.93, 0.48, 0.62] as const, blush: [0.97, 0.76, 0.8] as const, plum: [0.2, 0.09, 0.17] as const, cream: [0.98, 0.93, 0.85] as const, gold: [0.86, 0.64, 0.3] as const, teal: [0.13, 0.56, 0.56] as const,
       navy: [0.06, 0.1, 0.26] as const, velvet: [0.2, 0.36, 0.8] as const, violet: [0.62, 0.3, 1] as const, ink: [0.07, 0.05, 0.08] as const, iron: [0.17, 0.13, 0.16] as const, trim: [0.96, 0.86, 0.84] as const, tileShade: [0.98, 0.98, 1] as const, oldBrick: [0.84, 0.76, 0.78] as const,

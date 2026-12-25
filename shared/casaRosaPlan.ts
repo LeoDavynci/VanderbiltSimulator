@@ -109,14 +109,14 @@ export const FLIGHTS = [
   { id: "side", x: [6.95, 8.4] as Span, foot: 3.0, head: 10.3, from: LEVEL[1], to: LEVEL[2], risers: 26, floor: 1 as FloorId },
   { id: "upper", x: [15.35, 16.85] as Span, foot: 22.5, head: 30.4, from: LEVEL[2], to: LEVEL[3], risers: 28, floor: 2 as FloorId },
 ] as const;
-/** Openings in the floor of a level: over the stairs, and the well over the stage. */
+/** Openings in the floor of a level: over the stairs, and the well over the dance floor. The stage itself is under a closed ceiling, as in the photo. */
 export const HOLES: readonly { floor: FloorId; rect: Rect }[] = [
-  { floor: 2, rect: { x: [8.8, 10.85], b: [CURVE.top, 20.9] } }, { floor: 2, rect: { x: [10.85, 13.8], b: [10.8, 20.9] } },
+  { floor: 2, rect: { x: [8.8, 10.85], b: [CURVE.top, 17] } }, { floor: 2, rect: { x: [10.85, 13.8], b: [10.8, 17] } },
   { floor: 2, rect: { x: [6.95, 8.4], b: [5.6, 10.3] } }, { floor: 3, rect: { x: [15.35, 16.85], b: [25.2, 30.4] } },
 ];
 /** Guard rails round them, each a line of plan points. */
 export const RAILS: readonly { floor: FloorId; path: readonly (readonly [number, number])[] }[] = [
-  { floor: 2, path: [[10.88, 6.3], [10.88, 10.8], [13.83, 10.8], [13.83, 20.93], [8.8, 20.93]] },
+  { floor: 2, path: [[10.88, 6.3], [10.88, 10.8], [13.83, 10.8], [13.83, 17.03], [8.8, 17.03]] },
   { floor: 2, path: [[8.4, 5.57], [6.92, 5.57], [6.92, 10.3]] },
   { floor: 3, path: [[16.85, 25.17], [15.32, 25.17], [15.32, 30.4]] },
 ];
