@@ -11,7 +11,7 @@ const DEEP = 1.2; // how far the garage openings are cut in
 const BRICK = 6.5, DECK = 17, CURB = 17.35, LINTEL = 16.1;
 const FLOORS = [2.2, 5.2, 8.1, 10.9, 13.75], EDGE = 0.5; // garage floors, the first only on the east half, and their slab edges
 const EAVE = 22.5, RIDGE = 3.35;
-const PRECAST: SlabTone = "wesleyPrecast", SLATE: SlabTone = "wesleyAwning", CONCRETE: SlabTone = "patio", SIDING = "siding_house_white";
+const PRECAST: SlabTone = "wesleyPrecast", SLATE: SlabTone = "wesleyAwning", CONCRETE: SlabTone = "patio", FRAMES: SlabTone = "wesleyConcrete", SIDING = "siding_house_white";
 const every = (from: number, pitch: number, count: number): number[] => Array.from({ length: count }, (_, i) => from + pitch * i);
 
 const brick = (face: Face, at: number, c: Span, out: Span, y: number, h: number): Slab => outBox(face, at, c, out, y, h, "stone", { facade: "wesley_brick" });
@@ -43,8 +43,8 @@ function garageWall(face: Face, at: number, span: Span, bays: readonly Bay[], cu
       outBox(face, at, inset, [-0.35, 0.03], DECK, CURB - DECK, PRECAST),
       // Joints of the precast panels
       ...[9.65, 12.85, LINTEL + 0.1].flatMap((y) => pierced(inset, [y, y + 0.05], holes, (c, y0, h) => outBox(face, at, c, [0, 0.03], y0, h, "stvAggregate"))),
-      ...bays.flatMap((b) => [outBox(face, at, b.c, [-0.4, 0.06], foot(b) - 0.12, 0.14, SLATE), ...(b.piers ?? []).map((p) => outBox(face, at, [p - 0.27, p + 0.27], [-0.45, -0.08], foot(b), LINTEL - foot(b), CONCRETE))]),
-      ...levels.flatMap(({ c, y, edge }) => [...(edge ? [outBox(face, at, c, [-DEEP, -0.12], y - EDGE, EDGE, CONCRETE)] : []), outBox(face, at, c, [-0.95, -0.8], y + 0.82, 0.14, SLATE), outBox(face, at, c, [-0.95, -0.85], y + 0.12, 0.1, SLATE)]),
+      ...bays.flatMap((b) => [outBox(face, at, b.c, [-0.4, 0.06], foot(b) - 0.12, 0.14, SLATE), ...(b.piers ?? []).map((p) => outBox(face, at, [p - 0.27, p + 0.27], [-0.45, -0.08], foot(b), LINTEL - foot(b), FRAMES))]),
+      ...levels.flatMap(({ c, y, edge }) => [...(edge ? [outBox(face, at, c, [-DEEP, -0.12], y - EDGE, EDGE, FRAMES)] : []), outBox(face, at, c, [-0.95, -0.8], y + 0.82, 0.14, SLATE), outBox(face, at, c, [-0.95, -0.85], y + 0.12, 0.1, SLATE)]),
     ],
     beams: levels.flatMap(({ c: [a, b], y }) => [0.38, 0.55, 0.7].map((d): FittedBeam => ({ from: [...inFront(face, at, -0.87, a), y + d], to: [...inFront(face, at, -0.87, b), y + d], width: 0.03, depth: 0.03, tone: SLATE }))),
   };
@@ -83,7 +83,7 @@ const sash2 = (face: Face, at: number, centers: readonly number[], y = 20.55, he
 const stairHead = (w: Span): Volume => gableRoof([S, -238.6], w, 19.5, 1.75, "w", ROOF, { y0: DECK, solidWall: "wesleyPrecast", gableTone: "wesleyPrecast", smoothRoof: true, eaveOver: 0.15 });
 const TOWER: Span = [386.5, 395.9], GLASS: Span = [386.5, 392];
 const volumes: Volume[] = [
-  { u: [S + DEEP, N - DEEP], w: [W + DEEP, E - DEEP], y0: -0.5, eave: DECK - 0.3, roof: "flat", solidWall: "garlandInside", bands: [] },
+  { u: [S + DEEP, N - DEEP], w: [W + DEEP, E - DEEP], y0: -0.5, eave: DECK - 0.3, roof: "flat", solidWall: "wesleyInside", bands: [] },
   ...WINGS.map((g) => gableRoof(g.u, g.w, EAVE, RIDGE, "w", ROOF, { ...plain, y0: DECK, eaveOver: 0.25 })),
   ...WINGS.map((g): Volume => g.out === "N" ? { u: [g.u[1], N + 0.3], w: g.gallery, y0: 19.3, eave: 20.3, slopeU: -0.85, roof: "flat", roofColor: ROOF, solidWall: "white", bands: [] }
     : { u: [S - 0.3, g.u[0]], w: g.gallery, y0: 19.3, eave: 19.45, slopeU: 0.85, roof: "flat", roofColor: ROOF, solidWall: "white", bands: [] }),
@@ -121,6 +121,8 @@ const WHITE_GLASS_N: Span[] = [[340.9, 343.4], [344.2, 347.9], [348.7, 352.5], [
 const pier = (face: Face, at: number, c: Span): Slab => outBox(face, at, c, [-0.9, 0.02], -0.5, 3.05, "white");
 const shops: Slab[] = [
   ...[...WHITE_GLASS_N, ...BRICK_SHOPS].flatMap((c) => shopfront("N", N, c)), ...WHITE_GLASS_W.flatMap((c) => shopfront("W", W, c)),
+  // The two shops by the apartment door have their blinds down over white lower panes
+  ...BRICK_SHOPS.slice(2).flatMap((c) => [outBox("N", N - 0.4, c, [0, 0.06], 0.2, 0.65, "white"), outBox("N", N - 0.4, c, [0, 0.06], 0.95, 1.55, "stadiumFrosted")]),
   pier("N", N, [W, 340.9]), ...WHITE_GLASS_N.map(([, b], i) => pier("N", N, [b, WHITE_GLASS_N[i + 1]?.[0] ?? 357.8])), pier("W", W, [-209.9, N]), ...WHITE_GLASS_W.map(([a], i) => pier("W", W, [WHITE_GLASS_W[i + 1]?.[1] ?? WHITE_W[0], a])),
   // Blind brick panels between the shops and the drug store door
   ...[-222.2, -226.2, -230.6, -234.6].map((u) => brick("W", W, [u - 0.35, u + 0.35], [0, 0.12], -0.4, 2.95)), ...[0.75, 1.15].map((y) => outBox("W", W, [-234.3, -222.5], [0, 0.02], y, 0.06, SLATE)),
@@ -138,13 +140,13 @@ const bay: Slab[] = [ // glass stair with its spandrels, and the roof on bracket
 ];
 const entry: Slab[] = [
   // Open stairs behind the slits at the south corners
-  ...([["W", W], ["E", E]] as const).flatMap(([face, at]) => [outBox(face, at, SLIT.c, [-DEEP - 0.1, -0.22], 0.6, 15.4, "garlandInside"), ...every(1.9, 1.45, 10).map((y) => outBox(face, at, SLIT.c, [-0.22, -0.08], y, 0.09, "umbrellaGreen"))]),
+  ...([["W", W], ["E", E]] as const).flatMap(([face, at]) => [outBox(face, at, SLIT.c, [-DEEP - 0.1, -0.22], 0.6, 15.4, "wesleyInside"), ...every(1.9, 1.45, 10).map((y) => outBox(face, at, SLIT.c, [-0.22, -0.08], y, 0.09, "umbrellaGreen"))]),
   outBox("N", N, APT_DOOR, [-1, -0.9], -0.2, 2.8, "garlandBronze"), outBox("N", N, APT_DOOR, [-DEEP, 0.03], 2.55, 0.12, "garlandBronze"),
   // Arched green canopy in short straight lengths
   ...Array.from({ length: 21 }, (_, i): Slab => { const w = 382.4 + i * 0.24, t = (i - 10) / 10.5; return outBox("N", N, [w - 0.12, w + 0.12], [0, 1.9], 4.4 + 0.95 * (1 - t * t), 0.24, "umbrellaGreen"); }),
   onFace("N", N, [379.7, 381.7], 1.05, 1.2, 0.05, "recPole"), ...[0.7, 1.05, 2.35].map((y) => onFace("N", N, [378.2, 382.6], y, 0.06, 0.03, SLATE)),
   // Drive-in beside the glass stair, and the pay entries at the east end
-  outBox("N", N, DRIVE_IN, [-DEEP, 0.04], 4.2, 0.75, CONCRETE), outBox("N", N, DRIVE_IN, [0, 0.07], 4.3, 0.3, "umbrellaGreen"), ...DRIVE_IN.map((w, i) => outBox("N", N, i ? [w - 0.35, w] : [w, w + 0.35], [-DEEP, 0.02], -0.4, 4.7, CONCRETE)),
+  outBox("N", N, DRIVE_IN, [-DEEP, 0.04], 4.2, 0.75, FRAMES), outBox("N", N, DRIVE_IN, [0, 0.07], 4.3, 0.3, "umbrellaGreen"), ...DRIVE_IN.map((w, i) => outBox("N", N, i ? [w - 0.35, w] : [w, w + 0.35], [-DEEP, 0.02], -0.4, 4.7, FRAMES)),
   ...DRIVES.flatMap((c) => [outBox("N", N, c, [-DEEP, 0.05], 4.05, 0.22, "garlandBronze"), outBox("N", N, c, [-DEEP, 0], 0.7, 0.45, "paving")]),
   ...DRIVES.slice(1).map(([a, b]) => outBox("N", N, [a + 0.2, b - 0.2], [0.1, 0.25], 3.15, 0.14, "white")),
   ...[462.6, 457.75].flatMap((w) => [outBox("N", N, [w - 0.45, w + 0.45], [0, 2.8], 0.7, 0.5, CONCRETE), unit(N + 2.3, w, 1.1, 0.16, 0.16, 1.25, "recYellow"), unit(N + 1.1, w, 1.2, 0.5, 0.4, 1.2, "recYellow")]),
@@ -183,6 +185,7 @@ const fences: Fence[] = [
   rail([[N - 0.25, 339.4], [N - 0.25, 386.4]]), rail([[N - 0.25, 402.2], [N - 0.25, 461.2]]), rail([[S + 0.25, 339.6], [S + 0.25, 391]]), rail([[S + 0.25, 402.6], [S + 0.25, 463.3]]),
   // Ramp rail by the drug store door, and the rail of the steps on Scarritt Place
   { points: [[-239.8, 332.6], [-244.8, 332.6]], height: 0.95, pitch: 0.7 }, { points: [[-201.2, 377.8], [-201.2, 380.4]], height: 0.9, pitch: 0.7 },
+  { points: [[-250.7, 361], [-250.7, 465]], height: 1.8, pitch: 0.3 }, // between the strip behind the garage and the school field
 ];
 
 // ---------------------------------------------------------------- Signs, sidewalks and yards
@@ -204,7 +207,7 @@ const signs: FittedSign[] = [
 ];
 const parkingBoard = board(-245.6, 326.4, 0, 0.35, { text: "PARKING", subtitle: "Bring a small fortune", bg: "#23262b", fg: "#f1ece2", width: 1.25, height: 1.35, low: 2.3 });
 const leasing = board(-203.6, 391.6, 90, -0.2, { text: "WESLEY PLACE", subtitle: "Garage entrance", bg: "#f1ece2", fg: "#26262a", width: 1.6, height: 0.9, low: 0.5 });
-const planter = (u: Span, w: Span, y: number, h = 0.45): Slab[] => [slab(u, w, y - 0.4, h + 0.4, CONCRETE), slab([u[0] + 0.15, u[1] - 0.15], [w[0] + 0.15, w[1] - 0.15], y + h - 0.05, 0.08, "mulch")];
+const planter = (u: Span, w: Span, y: number, h = 0.45, fill: SlabTone = "mulch"): Slab[] => [slab(u, w, y - 0.4, h + 0.4, CONCRETE), slab([u[0] + 0.15, u[1] - 0.15], [w[0] + 0.15, w[1] - 0.15], y + h - 0.05, 0.08, fill)];
 const BED_U: Span = [-234.2, -218.2], BED_W = 331.4; // the street trees of 21st Avenue stand in it
 const street: Slab[] = [
   // Scarritt Place: tree rings, the brick piers, planters and steps before the apartment door
@@ -214,7 +217,7 @@ const street: Slab[] = [
   unit(-200.6, 374.3, -0.4, 0.07, 0.07, 2.9, "recPole"), unit(-200.6, 374.3, 1.6, 0.42, 0.05, 0.85, "white"),
   // 21st Avenue: totem, beds, seat walls, cabinet, menu board, bench, hydrant
   unit(-209.6, 331.5, -0.2, 1.1, 0.45, 2.7, SLATE), ...[0.75, 1.1, 1.45, 1.8].map((y) => unit(-209.6, 331.5, y, 0.85, 0.5, 0.18, "white")),
-  ...planter([-212.9, -208.6], [330, 332.4], 0, 0.25), unit(-213.5, 331.3, -0.2, 0.6, 1.9, 0.65, "limestone"), ...planter(BED_U, [BED_W, W - 0.05], 0.1, 0.17),
+  ...planter([-212.9, -208.6], [330, 332.4], 0, 0.25), unit(-213.5, 331.3, -0.2, 0.6, 1.9, 0.65, "limestone"), ...planter(BED_U, [BED_W, W - 0.05], 0.1, 0.17, LAWN),
   ...[-234.6, -239.3].map((u) => unit(u, 332.5, -0.2, 0.45, 2.6, 0.75, "limestone")), unit(-220.4, 327.3, -0.2, 1.2, 1, 0.6, CONCRETE), unit(-220.4, 327.3, 0.4, 1, 0.75, 1.25, "stadiumCharcoal"),
   unit(-217.2, 331.4, 0.1, 0.65, 0.5, 1.15, "limestone"), unit(-241.6, 333.9, 0.75, 1.7, 0.45, 0.08, "white"), ...[-242.2, -241].map((u) => unit(u, 333.9, 0.1, 0.1, 0.4, 0.65, "white")),
   unit(-247.2, 327.6, 0.2, 0.25, 0.25, 0.75, "cupRed"), unit(-247.2, 327.6, 0.6, 0.45, 0.16, 0.16, "cupRed"),
@@ -227,9 +230,11 @@ const street: Slab[] = [
 ];
 const quad = ([u0, u1]: Span, [w0, w1]: Span): [number, number][] => [[u0, w0], [u1, w0], [u1, w1], [u0, w1]];
 const paint = (u: Span, w: Span, tone: SlabTone, layer = 0): GroundPaint => ({ points: quad(u, w), tone, layer, paved: true });
-const CURB_N = -199.5; // curb line of Scarritt Place
+const CURB_N = -199.05; // curb line of Scarritt Place
 const groundPaint: GroundPaint[] = [
   paint([N, CURB_N], [W, 401.9], "commonsWalk"), paint([S - 1, N + 6.4], [326.6, BED_W], "commonsWalk"), paint([S - 1, BED_U[0]], [BED_W, W], "commonsWalk"), paint([BED_U[1], N + 6.4], [BED_W, W], "commonsWalk"),
+  paint([-219.6, N + 6.4], [325.3, 326.6], "commonsWalk"), // the walk meets the curb north of the cabinet, grass keeps them apart south of it
+  { points: quad([-252.4, -250], [361.2, 442]), tone: "mulch", layer: 1 }, paint([-261.4, -255.3], [400.3, 406.4], "limestone"), // bare earth under the back fence, and the pad on the school field
   ...[343.8, 348.3, 352.9, 357.4, 362.5, 366.7, 371.2].map((w) => paint([N, CURB_N], [w - 0.3, w + 0.3], "stvAggregate", 1)), ...[-209.6, -214, -217, -234.6, -239.3].map((u) => paint([u - 0.35, u + 0.35], [326.6, W], "stvAggregate", 1)),
   paint([N, -204.4], [402.2, 449.2], "mulch"), paint([N, CURB_N], [449.6, E], "paving"), paint([-222.5, CURB_N], [E, 472.4], "slate"), paint([N, CURB_N], [395.6, 401.7], "stvAggregate", 1),
 ];
@@ -249,5 +254,5 @@ export const WESLEY_PLACE: Massing = fitted(GRID,
   { featureWindows: windows, fences, signs: [...signs, ...parkingBoard.signs, ...leasing.signs], groundPaint,
     patioTables: [[-204.6, 336.4], [-204.6, 338.4], [-204.7, 340.6], [-205.5, 364], [-205.5, 365.6]].map(([u, w]) => ({ u: u!, w: w!, y: 0, tone: "iron" as const, cafe: true as const })),
     plants: [...PLANTERS.flatMap(([a, b], p) => every(a + 1.4, (b - a - 2.8) / 2, 3).map((w, i) => evergreen(-226.2 + (i % 2 ? 1.2 : -1), w, DECK + 0.5, 0.9 + 0.25 * i, 0.45, p * 3 + i))), evergreen(-236.6, 400.6, DECK + 0.5, 3, 1.4, 20), evergreen(-233.4, 400.7, DECK + 0.5, 2.2, 1.1, 21),
-      ...every(404, 4.4, 11).map((w, i) => evergreen(-205.6, w, -0.2 + Math.max(0, (w - 402) * 0.024), 0.7, 0.5, 30 + i)), ...every(-233, 2.4, 7).map((u, i) => evergreen(u, 333.5, 0.3, 0.5, 0.35, 50 + i)), ...[374, 375, 381, 382.4, 383.8].map((w, i) => evergreen(-201.6, w, 0.05, 0.4, 0.3, 60 + i))] },
+      ...every(404, 4.4, 11).map((w, i) => evergreen(-205.6, w, -0.2 + Math.max(0, (w - 402) * 0.024), 0.7, 0.5, 30 + i)), ...[374, 375, 381, 382.4, 383.8].map((w, i) => evergreen(-201.6, w, 0.05, 0.4, 0.3, 60 + i))] },
 );

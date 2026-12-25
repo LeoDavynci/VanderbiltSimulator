@@ -1,6 +1,6 @@
 # Scarritt houses fit report
 
-**Score: 89.2 / 100** (footprint weighted). Rubric-only, from contact sheets, plan and lidar heights.
+**Score: first 89.2, final 93.0 / 100** (footprint weighted). Rubric-only, from contact sheets, plan and lidar heights.
 
 | Building | u, w | Footprint m2 (approx) | Score |
 |---|---|---|---|
@@ -34,6 +34,17 @@
 10. 943 dormer windows: white frames and light panes, not black.
 11. Move the bike rack off the 943 lawn and the bench off the 987 lawn.
 
+## Second look
+| Building | First | Final | Changed items |
+|---|---|---|---|
+| 986 | 88 | 93 | Roof 9, site 23, colors 9 |
+| 989 | 88 | 93 | Roof 9, site 24, colors 9 |
+| 985 | 91 | 93 | Facade 14, site 24 |
+| 987 | 88 | 92 | Site 23, colors 9 |
+| 943 | 91 | 94 | Site 24, defects 5 |
+
+Worse: nothing seen. The island curb could not be judged (raised after the render).
+
 ## Still open
 Checked against the pictures and applied: all eleven ranked fixes, with these differences.
 - Fix 2: the drive is 2.1 m wide, as measured on the aerial, not 3 m.
@@ -43,3 +54,5 @@ Checked against the pictures and applied: all eleven ranked fixes, with these di
 
 ## Unusable angles
 The ge obliques are mostly tree canopy (u1 also has mesh smears), so rear and side faces were barely judged. Street View covers the front faces only. The ne render has an unloaded strip of ground (known, not deducted).
+
+Change log: 2026-12-25, first full fit from the 2026 aerial, 2022 lidar, Google Earth and Street View, with one fix round.

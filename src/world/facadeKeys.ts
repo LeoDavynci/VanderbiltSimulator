@@ -38,15 +38,15 @@ export type WallKind = "brick_commons" | "stone_commons" | "brick_warren" | keyo
   | "baker_tower" | "baker_lower" | "baker_top" | "baker_plain" | "baker_ground"
   | "cat_podium" | "cat_podium_plain" | "cat_tower" | "cat_glass" | "cat_plain"
   | "wesley_brick" | "wesley_cream_plain"
-  | "aertson_base" | "aertson_brick" | "aertson_cream" | "aertson_plain" | "aertson_slate"
-  | "kimpton_greige" | "kimpton_glass" | "kimpton_white"
+  | "aertson_base" | "aertson_brick" | "aertson_cream" | "aertson_metal"
+  | "kimpton_greige" | "kimpton_grey" | "kimpton_white" | "brick_kimpton_dark" | "brick_kimpton_cream"
   | "we2525_stone" | "we2525_brick" | "we2525_retail" | "we2525_plain"
   | "homewood_brick" | "homewood_cream" | "homewood_base"
   | "adelicia_plain"
   | keyof typeof FS.plantWalls
   | "sportsplex_brick" | "sportsplex_metal" | "sportsplex_sage";
 export type TrimKind = "white" | "stone" | "glass" | "cream"; // cream: opt-in (Benson)
-export type WindowStyle = "commons" | "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameStrip" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen" | "recGroup" | "recRibbon" | "recBay" | "recGrid" | "branscomb" | "breeze" | "louver" | "bakerWin" | "bakerSlot" | "bakerTop" | "catRibbon" | "catGlass" | "catPodium" | "aertsonShop" | "aertsonWin" | "aertsonMansard" | "kimptonWin" | "kimptonGlass" | "we2525Win" | "we2525Shop" | "homewoodWin" | "homewoodBay";
+export type WindowStyle = "commons" | "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameStrip" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen" | "recGroup" | "recRibbon" | "recBay" | "recGrid" | "branscomb" | "breeze" | "louver" | "bakerWin" | "bakerSlot" | "bakerTop" | "catRibbon" | "catGlass" | "catPodium" | "we2525Win" | "we2525Shop" | "homewoodWin" | "homewoodBay";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 const KEPT_BRICK_WALLS = new Set<WallKind>([
@@ -55,6 +55,7 @@ const KEPT_BRICK_WALLS = new Set<WallKind>([
   "brick_garage_tan",
   "brick_uclub_plain", // tan and rose blend, not campus red
   "brick_nphc_buff",
+  "brick_kimpton_dark", "brick_kimpton_cream", // near-black and cream brick of the Kimpton Aertson base
   "brick_ingram_buff",
   "brick_house_orange", "brick_house_salmon", "brick_house_buff", "brick_house_tan", "brick_house_taupe", "brick_house_cream", "brick_house_red", "brick_house_crimson", "brick_house_brown",
 ]);
@@ -222,15 +223,8 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   // opt-in Wesley Place Retail (red brick base, smooth cream walls)
   if (wall === "wesley_brick") return { wall, trim: "stone", style: "none" };
   if (wall === "wesley_cream_plain") return { wall, trim: "stone", style: "none" };
-  // opt-in Aertson Midtown
-  if (wall === "aertson_base") return { wall, trim: "glass", style: "aertsonShop" };
-  if (wall === "aertson_brick" || wall === "aertson_cream") return { wall, trim: "glass", style: "aertsonWin" };
-  if (wall === "aertson_slate") return { wall, trim: "white", style: "aertsonMansard" };
-  if (wall === "aertson_plain") return { wall, trim: "stone", style: "none" };
-  // opt-in Kimpton Aertson Hotel
-  if (wall === "kimpton_greige") return { wall, trim: "glass", style: "kimptonWin" };
-  if (wall === "kimpton_glass") return { wall, trim: "glass", style: "kimptonGlass" };
-  if (wall === "kimpton_white") return { wall, trim: "stone", style: "none" };
+  // opt-in Aertson Midtown and Kimpton Aertson Hotel: plain walls, every window is fitted (Massing.wallBands)
+  if (wall.startsWith("aertson_") || wall.startsWith("kimpton_") || wall.startsWith("brick_kimpton_")) return { wall: wall as WallKind, trim: "stone", style: "none" };
   // opt-in 2525 West End
   if (wall === "we2525_stone" || wall === "we2525_brick") return { wall, trim: "glass", style: "we2525Win" };
   if (wall === "we2525_retail") return { wall, trim: "glass", style: "we2525Shop" };

@@ -419,7 +419,7 @@ function drawCustomCell(ctx: CanvasRenderingContext2D, k: FacadeKey, ox: number,
     ctx.fillRect(x, y + r.wh * 0.42 - fr * 0.4, r.ww, fr * 0.8);
     return;
   }
-  if (k.style === "aertsonShop" || k.style === "we2525Shop") {
+  if (k.style === "we2525Shop") {
     // Tall dark-framed retail glazing set into pale limestone piers.
     ctx.fillStyle = "rgb(32,34,38)";
     ctx.fillRect(x - fr, y - fr, r.ww + 2 * fr, r.wh + 2 * fr);
@@ -430,58 +430,6 @@ function drawCustomCell(ctx: CanvasRenderingContext2D, k: FacadeKey, ox: number,
     ctx.fillStyle = "rgb(205,205,200)";
     for (let i = 1; i < 3; i++) ctx.fillRect(x + (r.ww * i) / 3 - fr * 0.45, y, fr * 0.9, r.wh);
     ctx.fillRect(x, y + r.wh * 0.28 - fr * 0.4, r.ww, fr * 0.8);
-    return;
-  }
-  if (k.style === "aertsonWin") {
-    // Aertson Midtown paired tall windows with slim dark frames and a subtle sill ledge.
-    ctx.fillStyle = "rgb(225,218,204)";
-    ctx.fillRect(x - fr * 1.5, y + r.wh, r.ww + fr * 3, fr * 1.8);
-    ctx.fillStyle = "rgb(38,40,44)";
-    ctx.fillRect(x - fr, y - fr, r.ww + 2 * fr, r.wh + 2 * fr);
-    ctx.fillStyle = "rgb(48,62,74)";
-    ctx.fillRect(x, y, r.ww, r.wh);
-    ctx.fillStyle = "rgba(255,255,255,0.12)";
-    ctx.fillRect(x, y, r.ww, r.wh * 0.3);
-    ctx.fillStyle = "rgb(218,214,205)";
-    ctx.fillRect(x + r.ww / 2 - fr * 0.65, y, fr * 1.3, r.wh);
-    ctx.fillRect(x, y + r.wh * 0.56 - fr * 0.4, r.ww, fr * 0.8);
-    return;
-  }
-  if (k.style === "aertsonMansard") {
-    // Slate mansard top storey: dormered white-trimmed tall windows against dark charcoal slate.
-    ctx.fillStyle = "rgb(232,229,222)";
-    ctx.fillRect(x - fr * 1.6, y - fr * 1.6, r.ww + fr * 3.2, r.wh + fr * 3.2);
-    ctx.fillStyle = "rgb(38,48,60)";
-    ctx.fillRect(x, y, r.ww, r.wh);
-    ctx.fillStyle = "rgb(232,229,222)";
-    ctx.fillRect(x + r.ww / 2 - fr * 0.5, y, fr, r.wh);
-    ctx.fillRect(x, y + r.wh * 0.5 - fr * 0.4, r.ww, fr * 0.8);
-    return;
-  }
-  if (k.style === "kimptonWin") {
-    // Kimpton Aertson Hotel: crisp dark-mullioned square window grid in warm greige precast panels.
-    ctx.fillStyle = "rgb(32,35,40)";
-    ctx.fillRect(x - fr, y - fr, r.ww + 2 * fr, r.wh + 2 * fr);
-    ctx.fillStyle = "rgb(52,66,78)";
-    ctx.fillRect(x, y, r.ww, r.wh);
-    ctx.fillStyle = "rgba(255,255,255,0.16)";
-    ctx.fillRect(x, y, r.ww, r.wh * 0.3);
-    ctx.fillStyle = "rgb(32,35,40)";
-    ctx.fillRect(x + r.ww / 2 - fr * 0.55, y, fr * 1.1, r.wh);
-    ctx.fillRect(x, y + r.wh * 0.55 - fr * 0.45, r.ww, fr * 0.9);
-    return;
-  }
-  if (k.style === "kimptonGlass") {
-    // Kimpton Aertson Hotel: dark-mullioned floor-to-ceiling reflective slate-blue curtain glass.
-    ctx.fillStyle = "rgb(62,80,96)";
-    ctx.fillRect(ox, oy, cell, cell);
-    ctx.fillStyle = "rgba(255,255,255,0.15)";
-    ctx.fillRect(ox, oy, cell, cell * 0.32);
-    ctx.fillStyle = "rgba(18,24,30,0.3)";
-    ctx.fillRect(ox, oy + cell * 0.72, cell, cell * 0.28);
-    ctx.fillStyle = "rgb(30,34,40)";
-    for (let i = 0; i < 3; i++) ctx.fillRect(ox + (cell * i) / 3 - fr * 0.65, oy, fr * 1.3, cell);
-    for (let j = 0; j < 2; j++) ctx.fillRect(ox, oy + (cell * j) / 2 - fr * 0.6, cell, fr * 1.2);
     return;
   }
   if (k.style === "we2525Win") {
@@ -550,7 +498,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     const ox = (i % n) * cell, oy = Math.floor(i / n) * cell;
     if (k.style === "sacPair" || k.style === "sacLow" || k.style === "sacBand" || k.style === "sacTall" || k.style === "sacOpen") { drawSacBay(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
     if (k.style === "recGroup" || k.style === "recRibbon" || k.style === "recBay" || k.style === "recGrid") { drawRecCell(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
-    if (k.style === "bakerWin" || k.style === "bakerSlot" || k.style === "bakerTop" || k.style === "catRibbon" || k.style === "catGlass" || k.style === "catPodium" || k.style === "aertsonShop" || k.style === "aertsonWin" || k.style === "aertsonMansard" || k.style === "kimptonWin" || k.style === "kimptonGlass" || k.style === "we2525Win" || k.style === "we2525Shop" || k.style === "homewoodWin" || k.style === "homewoodBay") { drawCustomCell(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
+    if (k.style === "bakerWin" || k.style === "bakerSlot" || k.style === "bakerTop" || k.style === "catRibbon" || k.style === "catGlass" || k.style === "catPodium" || k.style === "we2525Win" || k.style === "we2525Shop" || k.style === "homewoodWin" || k.style === "homewoodBay") { drawCustomCell(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
     const arched = k.style === "gothic" || k.style === "arch" || k.style === "bigArch" || k.style === "kirkPair" || k.style === "kirkTop" || k.style === "bensonArch" || k.style === "bensonLow";
     if (k.style === "frame" || k.style === "frameTall" || k.style === "frameTop") { // exposed concrete frame: half columns on both cell edges and half floor bands top and bottom, so walls cut at whole bays keep the grid
       const c = cell * FS.frame.column / 2, b = cell * FS.frame.band / 2;
@@ -754,7 +702,7 @@ export class FacadeMaterials {
     const vScale = masonry ? (uniform ? masonry.height / (F.floorHeight * F.tileBays) : 1) : 1 / F.tileBays;
     const plainUniform = uniform && (!!masonry || k.style === "none");
     const styles = masonry || k.style === "none" ? [] : bayStyles(baySeed(id));
-    if (k.wall === "stadium_glass" || k.wall === "stadium_charcoal" || k.wall === "cat_glass" || k.wall === "cat_tower" || k.wall === "kimpton_glass" || k.wall === "we2525_stone") for (const s of styles) { s.blind = 0; s.curtain = false; s.dark = false; }
+    if (k.wall === "stadium_glass" || k.wall === "stadium_charcoal" || k.wall === "cat_glass" || k.wall === "cat_tower" || k.wall === "we2525_stone") for (const s of styles) { s.blind = 0; s.curtain = false; s.dark = false; }
     const scaleKey = `${uScale}:${vScale}`;
     const painted = isHyper(this.scene) && !plainUniform && !masonry && k.wall !== "brick_warren"; // has windows and trim to tell apart from the bare wall
     let tex = plainUniform ? this.uniformTexCache.get(scaleKey) : undefined;

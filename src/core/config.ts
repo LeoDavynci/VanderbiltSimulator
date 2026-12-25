@@ -329,18 +329,19 @@ export const CONFIG = {
       cat_glass: { base: [0.18, 0.31, 0.47], line: [0.12, 0.22, 0.34] },
       cat_plain: { base: [0.86, 0.86, 0.84], line: [0.76, 0.76, 0.74] },
       // opt-in Wesley Place (red brick base; the smooth cream wall is also the 24th Annex)
-      wesley_brick: { base: [0.62, 0.29, 0.20], line: [0.70, 0.62, 0.54] },
+      wesley_brick: { base: [0.69, 0.27, 0.18], line: [0.62, 0.40, 0.32] },
       wesley_cream_plain: { base: [0.86, 0.81, 0.72], line: [0.76, 0.71, 0.62] },
       // opt-in Aertson Midtown (limestone storefront podium, red-brown brick lower wings, warm cream upper towers, slate mansard)
-      aertson_base: { base: [0.86, 0.83, 0.76], line: [0.76, 0.73, 0.66] },
+      aertson_base: { base: [0.93, 0.85, 0.7], line: [0.8, 0.72, 0.58] }, // cream cast stone
       aertson_brick: { base: [0.58, 0.30, 0.22], line: [0.68, 0.60, 0.52] },
-      aertson_cream: { base: [0.87, 0.82, 0.72], line: [0.77, 0.72, 0.63] },
-      aertson_plain: { base: [0.87, 0.82, 0.72], line: [0.77, 0.72, 0.63] },
-      aertson_slate: { base: [0.30, 0.33, 0.37], line: [0.22, 0.24, 0.28] },
-      // opt-in Kimpton Aertson Hotel (warm greige precast panel grid, crisp white piers, dark-mullioned vertical glass)
-      kimpton_greige: { base: [0.70, 0.65, 0.59], line: [0.58, 0.54, 0.49] },
-      kimpton_glass: { base: [0.22, 0.29, 0.36], line: [0.14, 0.18, 0.22] },
-      kimpton_white: { base: [0.92, 0.91, 0.88], line: [0.82, 0.81, 0.78] },
+      aertson_cream: { base: [0.88, 0.78, 0.65], line: [0.83, 0.73, 0.6] }, // tan stucco
+      aertson_metal: { base: [0.36, 0.41, 0.48], line: [0.27, 0.31, 0.37] }, // top storey cladding
+      // opt-in Kimpton Aertson Hotel stucco panels and base bricks
+      kimpton_greige: { base: [0.83, 0.74, 0.63], line: [0.76, 0.67, 0.57] },
+      kimpton_grey: { base: [0.57, 0.565, 0.565], line: [0.51, 0.505, 0.505] },
+      kimpton_white: { base: [0.97, 0.96, 0.94], line: [0.91, 0.9, 0.88] },
+      brick_kimpton_dark: { base: [0.35, 0.3, 0.3], line: [0.42, 0.37, 0.36] },
+      brick_kimpton_cream: { base: [0.9, 0.8, 0.6], line: [0.76, 0.67, 0.5] },
       // opt-in 2525 West End (warm buff stone grid + reflective blue-grey glass, red-brown brick side wings)
       we2525_stone: { base: [0.74, 0.67, 0.56], line: [0.63, 0.57, 0.47] },
       we2525_brick: { base: [0.56, 0.29, 0.22], line: [0.66, 0.58, 0.50] },
@@ -559,9 +560,9 @@ export const CONFIG = {
       // opt-in Baker Building, Caterpillar Financial Center, Wesley Place
       bakerWhite: [0.91, 0.90, 0.87, 1] as const, bakerDark: [0.18, 0.19, 0.21, 1] as const, bakerGlass: [0.18, 0.24, 0.30, 1] as const, bakerRoof: [0.46, 0.31, 0.22, 1] as const, bakerMetal: [0.72, 0.74, 0.76, 1] as const,
       catWhite: [0.86, 0.86, 0.84, 1] as const, catBlueGlass: [0.20, 0.34, 0.52, 1] as const, catBrick: [0.58, 0.30, 0.22, 1] as const, catDark: [0.18, 0.19, 0.21, 1] as const, catRoof: [0.18, 0.19, 0.21, 1] as const, catWingRoof: [0.78, 0.71, 0.58, 1] as const, catPodiumRoof: [0.34, 0.35, 0.37, 1] as const,
-      wesleyCream: [0.86, 0.81, 0.72, 1] as const, wesleyAwning: [0.19, 0.23, 0.28, 1] as const, wesleyPrecast: [0.93, 0.84, 0.76, 1] as const, wesleyRoof: [0.52, 0.47, 0.40, 1] as const, wesleyShingle: [0.62, 0.55, 0.485, 1] as const,
+      wesleyCream: [0.86, 0.81, 0.72, 1] as const, wesleyAwning: [0.19, 0.23, 0.28, 1] as const, wesleyPrecast: [0.93, 0.84, 0.76, 1] as const, wesleyConcrete: [0.89, 0.87, 0.81, 1] as const, wesleyInside: [0.27, 0.255, 0.24, 1] as const, wesleyRoof: [0.52, 0.47, 0.40, 1] as const, wesleyShingle: [0.62, 0.55, 0.485, 1] as const,
       // opt-in Aertson Midtown, Kimpton Aertson Hotel, 2525 West End
-      aertsonStone: [0.86, 0.83, 0.76, 1] as const, aertsonBrick: [0.64, 0.32, 0.23, 1] as const, aertsonCream: [0.88, 0.84, 0.76, 1] as const, aertsonSlate: [0.30, 0.33, 0.37, 1] as const, aertsonDark: [0.18, 0.19, 0.21, 1] as const, aertsonRoof: [0.88, 0.89, 0.90, 1] as const, aertsonPool: [0.24, 0.68, 0.84, 1] as const,
+      aertsonStone: [0.98, 0.91, 0.78, 1] as const, aertsonSeam: [0.44, 0.51, 0.6, 1] as const, aertsonBrick: [0.64, 0.32, 0.23, 1] as const, aertsonCream: [0.88, 0.84, 0.76, 1] as const, aertsonSlate: [0.30, 0.33, 0.37, 1] as const, aertsonDark: [0.18, 0.19, 0.21, 1] as const, aertsonRoof: [0.88, 0.89, 0.90, 1] as const, aertsonPool: [0.24, 0.68, 0.84, 1] as const,
       kimptonGreige: [0.62, 0.61, 0.59, 1] as const, kimptonWhite: [0.91, 0.91, 0.90, 1] as const, kimptonDark: [0.16, 0.17, 0.19, 1] as const, kimptonGlass: [0.24, 0.32, 0.40, 1] as const, kimptonRoof: [0.85, 0.86, 0.87, 1] as const,
       we2525Stone: [0.76, 0.70, 0.60, 1] as const, we2525Brick: [0.68, 0.35, 0.26, 1] as const, we2525Glass: [0.36, 0.47, 0.58, 1] as const, we2525Roof: [0.81, 0.77, 0.71, 1] as const, we2525Dark: [0.17, 0.18, 0.20, 1] as const, we2525Charcoal: [0.24, 0.26, 0.29, 1] as const,
       // opt-in Homewood Suites, The Adelicia, Centennial Sportsplex
@@ -1753,8 +1754,7 @@ export const CONFIG = {
       bakerWin: { w: 1.85, h: 1.95, sill: 1.05 }, bakerSlot: { w: 1.85, h: 4.0, sill: 0 }, bakerTop: { w: 3.6, h: 2.35, sill: 0.75 },
       catRibbon: { w: 3.6, h: 2.15, sill: 0.95 }, catGlass: { w: 3.6, h: 4.0, sill: 0 }, catPodium: { w: 2.9, h: 2.5, sill: 0.65 },
       // opt-in Aertson Midtown, Kimpton Aertson Hotel, 2525 West End
-      aertsonShop: { w: 3.1, h: 3.2, sill: 0.15 }, aertsonWin: { w: 2.25, h: 2.35, sill: 0.7 }, aertsonMansard: { w: 1.9, h: 1.95, sill: 0.85 },
-      kimptonWin: { w: 1.85, h: 1.95, sill: 0.95 }, kimptonGlass: { w: 3.6, h: 4.0, sill: 0 },
+      
       we2525Win: { w: 3.15, h: 2.75, sill: 0.65 }, we2525Shop: { w: 3.0, h: 3.1, sill: 0.15 },
       // opt-in Homewood Suites, The Adelicia, Centennial Sportsplex
       homewoodWin: { w: 1.55, h: 1.9, sill: 0.9 }, homewoodBay: { w: 2.7, h: 2.8, sill: 0.5 },

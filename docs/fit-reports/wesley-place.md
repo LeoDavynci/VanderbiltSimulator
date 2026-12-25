@@ -39,7 +39,22 @@ History:
 7. North storefronts (w 336 to 385, u -207): add light framed mullions every 1.2 m and pale lower panels.
 8. West awning (w 333.5, u -207 to -244): remove the overlapping pieces that make light triangular patches.
 
+## Fixes applied (2026-12-25, not scored again yet)
+
+- 1: garage columns, slab edges and the drive-in frame are light concrete, the openings and stair slits are dark grey instead of black.
+- 2, in part: the walk reaches the curb north of the cabinet (u -219.6 and up), and low ground cover replaces the shrubs in front of the brick.
+- 4: fence at u -250.7 from w 361 to 465 over a continuous strip of bare earth, and the pad at w 400.3 to 406.4, u -261.4 to -255.3 (measured on `plan.png`).
+- 5: redder brick with darker mortar.
+- 7, in part: pale lower panes and blinds in the two shops next to the apartment door.
+
 ## Still open
+
+- 2, grass strip south of the cabinet: kept. `sv-shops-w.png` shows grass at the curb there, and a planted bed along the brick.
+- 3, grey gable ends: not changed. They have the same near white siding as the long walls and read grey because they are in shade in these views.
+- 6, dark strip at the southwest corner: kept, now dark grey. It is the open stair slit, visible in `sv-shops-w.png` and `ge-w0.jpg`.
+- 7, light mullions: not done. The frames are black in `sv-shops-n.png`, and the mullions already stand about 1.1 m apart.
+- 8, light patches on the west awning: still there. The awning slope is one piece where they appear, so they look like sunlight on a shaded slope, but the cause was not traced.
+- Wall signs are flat panels, so the CAVA and Poki letters read dim in shade. The Poki fish is left out (no logos).
 
 ## Unusable or limited angles
 

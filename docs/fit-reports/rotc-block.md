@@ -1,6 +1,6 @@
 # ROTC block fit report
 
-**Score: 87.4 / 100** (footprint weighted). Rubric-only, from contact sheets, plan and lidar heights.
+**Score: first 87.4, final 92.2 / 100** (footprint weighted). Rubric-only, from contact sheets, plan and lidar heights.
 
 | Building | Footprint m2 (approx) | Score |
 |---|---|---|
@@ -66,6 +66,16 @@
 10. Childcare west front windows: panes about 20 percent larger.
 11. Move the two black bins off the Edgehill frontage (about w 630, u -408).
 
+## Second look
+| Building | First | Final | Changed items |
+|---|---|---|---|
+| VU ROTC | 89 | 93 | Roof 9, site 24 (anchor), colors 9 |
+| Childcare | 84 | 91 | Heights 14, roof 9, facade 13, site 24 |
+| Brick house 1810 | 89 | 93 | Roof 9, facade 14, colors 9 |
+| Grey house | 87 | 90 | Facade 14, colors 9, defects 3 |
+
+Worse: the banded shading on the grey house south gable shows more clearly on the smooth paint. From straight above, the new childcare roof tones taper into thin dark wedges. The ROTC west front brick still looks the same dark tone.
+
 ## Still open
 Checked against the pictures and applied: ranked fixes 1 to 6 and 8 to 11. The three childcare gables were already modeled; their slopes and valleys now differ in tone so they show from above.
 - Fix 7, banded shading on the grey house south gable: unfinished. The bands remain with smooth paint and with a plain roof, so the wall and roof finish are not the cause. They look like shadow map steps under the short gable overhang, which is shared engine code (not confirmed).
@@ -74,3 +84,5 @@ Checked against the pictures and applied: ranked fixes 1 to 6 and 8 to 11. The t
 
 ## Unusable angles
 The ge u and w views are too distant and tree covered for facades. No ground photo of the ROTC north and east faces or the Childcare north and east faces.
+
+Change log: 2026-12-25, first full fit from the 2026 aerial, 2022 lidar, Google Earth and Street View, with one fix round.
