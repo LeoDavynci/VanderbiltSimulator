@@ -2798,6 +2798,14 @@ export const CONFIG = {
   // width, height or thickness, and depth in meters, leanDeg tips the lid back. The camera zooms in over zoomSec to fovDeg, until the screen
   // fills fillH of the window's height or fillW of its width (laptop.css has the same two shares), hiding the player past hideAt of the way.
   laptop: { key: "KeyL", share: 0.22, inset: 0.21, base: [0.34, 0.018, 0.23], lid: [0.34, 0.215, 0.009], screen: [0.32, 0.2], leanDeg: 18, zoomSec: 1.1, fovDeg: 30, fillH: 0.9, fillW: 0.96, hideAt: 0.12, loginMs: 1100 },
+  // The lecture that plays in Featheringill 134 (src/systems/lectureHall.ts). video: a file under public/, an .mp4 (H.264 and AAC) or a .webm; until
+  // it is there the hall shows its waiting slide. aspect: of the picture, fitted to the height of the screen. level: loudness at full volume settings,
+  // full up to nearM from the screen and falling off beyond. gap: how far the picture and its dark surround stand off the white, meters.
+  lecture: {
+    video: "lectures/fgh-134.mp4", title: "FGH 134", aspect: 16 / 9, level: 1, nearM: 7, gap: [0.02, 0.035] as const, surround: "#0b0b0d",
+    keys: { play: "KeyR", restart: "KeyB", quieter: "Comma", louder: "Period" }, volumeStep: 0.1, volume: 0.8, hintSec: 6,
+    slide: { width: 1280, everySec: 0.2, lineSec: 4.5, dots: 4 },
+  },
   // Accounts (Supabase).
   // Students sitting in the chairs and benches of the room the player is in: each seat has someone in it with chance fill (always the same seats), but only the nearest max within rangeM of the player (and floorM up or down) are drawn, none within clearM.
   // Things that go on around campus by the wall clock (props/campusEvents.ts): a new one every everySec, on for lastSec, within the hours given. A venue is a rough place; the spot is the nearest open ground.

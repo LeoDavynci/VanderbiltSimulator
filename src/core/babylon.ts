@@ -38,6 +38,7 @@ export { RawTexture2DArray } from "@babylonjs/core/Materials/Textures/rawTexture
 export { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
 export { RenderTargetTexture } from "@babylonjs/core/Materials/Textures/renderTargetTexture.js";
 export { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
+export { VideoTexture } from "@babylonjs/core/Materials/Textures/videoTexture.js";
 export { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
 export { Frustum } from "@babylonjs/core/Maths/math.frustum.js";
 export { Matrix, Quaternion, Vector2, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector.js";
@@ -62,6 +63,7 @@ import "@babylonjs/core/Collisions/collisionCoordinator.js"; // moveWithCollisio
 import "@babylonjs/core/Engines/AbstractEngine/abstractEngine.query.js";
 import "@babylonjs/core/Engines/AbstractEngine/abstractEngine.timeQuery.js"; // GPU time on the F3 overlay
 import "@babylonjs/core/Engines/Extensions/engine.dynamicTexture.js";
+import "@babylonjs/core/Engines/Extensions/engine.videoTexture.js";
 import "@babylonjs/core/Engines/Extensions/engine.multiRender.js";
 import "@babylonjs/core/Engines/Extensions/engine.query.js";
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js";
