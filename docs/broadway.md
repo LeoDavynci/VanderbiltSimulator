@@ -119,5 +119,8 @@ Pedestrian Bridge as far as the barrier. The sidewalks are busiest from sundown 
 
 - Streets behind Broadway use mapped outlines and lidar heights with the game's stock walls.
 - The buildings from 6th to 8th, the Schermerhorn and the AT&T tower are plain. The bars are 1st to 5th.
-- Only some bars can be entered: Casa Rosa and Honky Tonk Central.
+- Only some places can be entered: Casa Rosa, Honky Tonk Central, Lucky Bastard Saloon, Tootsies, Robert's Western World, Assembly Food Hall
+  and the garage under Fifth + Broadway. The drive into the garage on Broadway is an opening: walk in, no key.
+- Jason Aldean's has an unfinished inside behind a shut door: `docs/aldeans-club.md` says what is there and what is left.
+- Ole Red is a bar in the old Broadway National Bank. The bank's name is still cut in the stone, as on the real building.
 - The retractable bollards by Rep. John Lewis Way are lowered: the street never closes to cars.
