@@ -136,8 +136,8 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
     }
     return;
   }
-  if (k.wall === "stone_scarritt" || k.wall === "stone_archives") { // opt-in: Scarritt campus, courses of uneven block length and tint that wrap at the tile edge
-    const s = F.scarrittStone[k.wall], course = size / (F.tileBays * s.courses), wide = size / (F.tileBays * s.blocks);
+  if (k.wall in F.scarrittStone) { // opt-in: Scarritt campus and stone houses, courses of uneven block length and tint that wrap at the tile edge
+    const s = F.scarrittStone[k.wall as "stone_scarritt" | "stone_archives" | "stone_house_brown" | "stone_house_pale"], course = size / (F.tileBays * s.courses), wide = size / (F.tileBays * s.blocks);
     ctx.fillStyle = css(pal.line);
     ctx.fillRect(0, 0, size, size);
     for (let row = 0; row < F.tileBays * s.courses; row++) for (let x = r() * wide, end = x + size; x < end;) {
@@ -237,7 +237,7 @@ function drawMasonry(ctx: CanvasRenderingContext2D, wall: WallKind): void {
   const m = F.rothschildMasonry, pal = wallPalette(wall);
   if (wall === "brick_garland_pavilion" || wall === "brick_garland_hall" || wall === "stone_garland") { drawGarlandMasonry(ctx, wall, pal, rng(F.garlandMasonry.seed)); return; }
   const random = rng(m.seed);
-  const clinker = wall === "brick_mayfield" ? F.palette.brick_rect.base : wall === "brick_paint_pink" || wall === "brick_garage_paint" || wall === "brick_nphc_buff" ? pal.base : m.clinker; // painted brick has no dark clinkers
+  const clinker = wall === "brick_mayfield" ? F.palette.brick_rect.base : wall === "brick_paint_pink" || wall === "brick_garage_paint" || wall === "brick_nphc_buff" || wall.startsWith("brick_house_") ? pal.base : m.clinker; // painted brick has no dark clinkers
   const width = m.size / m.columns, height = m.size / m.courses;
   ctx.fillStyle = css(pal.line);
   ctx.fillRect(0, 0, m.size, m.size);
@@ -823,7 +823,7 @@ export class FacadeMaterials {
       const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
       if (plainUniform) drawUniformBrick(ctx, size, rng(F.uniformBrick.seed));
       else if (k.wall === "brick_warren") paintCourtBrick(ctx, false);
-      else if (masonry && k.wall !== "greek_west_stone" && k.wall !== "stone_scarritt" && k.wall !== "stone_archives") drawMasonry(ctx, k.wall);
+      else if (masonry && k.wall !== "greek_west_stone" && !(k.wall in F.scarrittStone)) drawMasonry(ctx, k.wall);
       else draw(ctx, k, size, styles, F.flat && !this.scene.metadata?.realistic);
       tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
       tex.uScale = uScale;

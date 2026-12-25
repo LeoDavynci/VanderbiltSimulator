@@ -4,6 +4,8 @@ import { worldJson } from "../core/worldJson";
 import { ZETA_TAU_ALPHA } from "../../shared/offcampus/zta";
 import { SCARRITT } from "../../shared/fitScarritt";
 import { SCARRITT_CAMPUS } from "../../shared/offcampus/scarritt";
+import { ROTC_BLOCK } from "../../shared/offcampus/rotc-block";
+import { SCARRITT_HOUSES } from "../../shared/offcampus/scarritt-houses";
 import { ATO } from "../../shared/offcampus/alpha-tau-omega";
 import { SIGMA_NU } from "../../shared/offcampus/sigma-nu";
 import { PI_BETA_PHI } from "../../shared/offcampus/pi-beta-phi";
@@ -354,7 +356,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     planting.push(item);
     if (flower) asters.push({ ...item, color: flower });
   }
-  for (const [id, fit] of [["relation/10268615", VETERANS_ADMINISTRATION], ["way/544597160", UNIVERSITY_CLUB_OF_NASHVILLE], ["way/778186583", B_24TH_ANNEX], ["way/558056302", SCARRITT], ...Object.entries(SCARRITT_CAMPUS).map(([id, spec]) => [id, spec.massing!] as const)] as const) {
+  for (const [id, fit] of [["relation/10268615", VETERANS_ADMINISTRATION], ["way/544597160", UNIVERSITY_CLUB_OF_NASHVILLE], ["way/778186583", B_24TH_ANNEX], ["way/558056302", SCARRITT], ...Object.entries({ ...SCARRITT_CAMPUS, ...ROTC_BLOCK, ...SCARRITT_HOUSES }).map(([id, spec]) => [id, spec.massing!] as const)] as const) {
     const building = buildings.find((b) => b.id === id);
     if (building) for (const { x, y, z, yaw, size, color } of gardenBushes(fit, buildingBase(building.footprint, heightAt).baseY, heightAt))
       planting.push({ p: { x, z, t: 0, yaw }, y, size, color });
