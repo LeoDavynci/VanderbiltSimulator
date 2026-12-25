@@ -52,6 +52,18 @@ try {
     await page.locator("#game").screenshot({ path: "tests/e2e/out/" + kind + "-tour.png" });
     if (!await page.evaluate(() => !!(window as unknown as Page).walker.sitting?.tour)) throw Error("Boarding failed");
     if (latest()?.tourSeat === undefined || latest()?.tourSeat === id) throw Error("Shared or missing seat");
+    if (kind === "tavern") {
+      // Inspect the full deck behind the seated player at a shallow angle and from above.
+      for (const height of [1.9, 3.5]) {
+        const eye = tourPoint(p, 3.4, -0.9), aim = tourPoint(p, 0.7, -0.9);
+        await page.evaluate(({ eye, aim, height, p }) => {
+          const w = window as unknown as Page, y = w.heightAt(p.x, p.z);
+          w.walker.setFixedView({ pos: [eye[0], y + height, eye[1]], target: [aim[0], y + 0.78, aim[1]] });
+        }, { eye, aim, height, p });
+        await page.waitForTimeout(350);
+        await page.locator("#game").screenshot({ path: "tests/e2e/out/tavern-deck-" + height + ".png" });
+      }
+    }
     const before = await page.evaluate(() => (window as unknown as Page).walker.pose);
     await page.evaluate((sec) => { (window as unknown as Page).game.systems.find((s) => s.fleet instanceof Map)!.clock = () => sec; }, t + 17.5);
     await page.waitForTimeout(800);

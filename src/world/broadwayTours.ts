@@ -139,7 +139,8 @@ export function buildTour(scene: Scene, kind: Tour) {
 
 function buildSmallTour(g: Geo, lights: Geo, kind: "bus" | "tavern") {
   const bus = kind === "bus", spec = T[kind], half = spec.length / 2, body = bus ? pink : teal, y = spec.floor;
-  g.box([0, y - 0.11, 0], 2.38, 0.22, spec.length, ink);
+  // The chassis ends under the 6 cm deck so only the finish occupies the floor plane.
+  g.box([0, y - 0.14, 0], 2.38, 0.16, spec.length, ink);
   g.box([0, y - 0.03, 0], 2.4, 0.06, spec.length, bus ? ink : oak);
   for (const side of [-1, 1]) {
     g.box([0, y + 0.18, side * half], 2.36, 0.38, 0.1, body);
@@ -161,7 +162,6 @@ function buildSmallTour(g: Geo, lights: Geo, kind: "bus" | "tavern") {
       g.box([x, 2.57, 0], 0.2, 0.42, 5.72, teal);
       for (let i = 0; i < 18; i++) {
         const z = -2.72 + i * 0.32;
-        g.box([0, 2.82, z], 2.6, 0.09, 0.32, i % 2 ? teal : ivory);
         lights.box([x, 2.32, z], 0.085, 0.1, 0.085, gold);
       }
     }
@@ -179,6 +179,8 @@ function buildSmallTour(g: Geo, lights: Geo, kind: "bus" | "tavern") {
     }
     for (let i = 0; i < 12; i++) for (let j = 0; j < 3; j++) lights.box([(j - 1) * 0.38, y + 0.008, -3.36 + i * 0.41], 0.36, 0.016, 0.39, (i + j) % 2 ? [0.45, 0.07, 0.85] : pink);
   } else {
+    // Each stripe spans both sides of the canopy.
+    for (let i = 0; i < 18; i++) g.box([0, 2.82, -2.72 + i * 0.32], 2.6, 0.09, 0.32, i % 2 ? teal : ivory);
     g.box([0, 0.83, -0.5], 0.32, 0.91, 4.22, teal);
     g.box([0, 1.34, -0.5], 0.85, 0.12, 4.35, oak);
     for (const { x, z } of tourSeats(kind)) {
