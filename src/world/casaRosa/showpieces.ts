@@ -33,18 +33,19 @@ function can(kit: Kit, s: Sculpt, x: number, y: number, z: number, tone: Rgb): v
   s.limb([[x, y, z, 0.085], [x, y - 0.16, z + 0.17, 0.095]], 10, T.ink); kit.neon(s).limb([[x, y - 0.162, z + 0.172, 0.08], [x, y - 0.168, z + 0.178, 0.078]], 10, tone); s.box(x, y, z, 0.02, 0.16, 0.02, T.iron);
 }
 
-export interface StageSpec { floor: FloorId; x: Span; b: Span; h: number; face: Face; ceiling: number; glow: Rgb }
+export interface StageSpec { floor: FloorId; x: Span; b: Span; h: number; face: Face; ceiling: number; glow: Rgb; /** As in the photo of the street floor: weathered frame, plank top, black gear, crates and cases. */ rustic?: boolean }
 /** A stage with a glowing lattice front, a full backline and lamps on a pipe. */
 export function buildStage(kit: Kit, p: StageSpec): void {
   const w = p.x[1] - p.x[0], d = p.b[1] - p.b[0], s = kit.at(p.floor, (p.x[0] + p.x[1]) / 2, (p.b[0] + p.b[1]) / 2, p.face), Z = d / 2, X = w / 2;
-  s.box(0, 0, 0, w - 0.1, p.h - 0.06, d - 0.1, T.ink); kit.sheet(s, "wood", [[X, p.h, -Z], [-X, p.h, -Z], [-X, p.h, Z], [X, p.h, Z]], [0, 1, 0], WHITE, s.mesh); s.box(0, p.h - 0.07, 0, w, 0.065, d, T.gold); kit.block(s, [-X, X], [-Z, Z], 0, p.h);
+  s.box(0, 0, 0, w - 0.1, p.h - 0.06, d - 0.1, T.ink); kit.sheet(s, "wood", [[X, p.h, -Z], [-X, p.h, -Z], [-X, p.h, Z], [X, p.h, Z]], [0, 1, 0], WHITE, s.mesh); s.box(0, p.h - 0.07, 0, w, 0.065, d, p.rustic ? T.weathered : T.gold); kit.block(s, [-X, X], [-Z, Z], 0, p.h);
   // Lattice over a glow, on the front and both ends.
   for (const [len, turn, off] of [[w, 0, Z], [d, Math.PI / 2, X], [d, -Math.PI / 2, X]] as const) {
     const f = s.part([0, 0, 0], turn), g = kit.neon(f), t = p.h - 0.1; g.face([[-len / 2, 0.04, off - 0.03], [len / 2, 0.04, off - 0.03], [len / 2, t, off - 0.03], [-len / 2, t, off - 0.03]], [0, 0.1, 0], shade(p.glow, 0.7));
     const n = Math.round(len / 0.12); for (const i of range(n)) for (const e of [0, 1]) { const x = -len / 2 + (i * len) / n; f.limb([[x + (e ? len / n : 0), 0.05, off, 0.008], [x + (e ? 0 : len / n), 0.05 + (t - 0.05) / 2, off, 0.008], [x + (e ? len / n : 0), t, off, 0.008]], 3, T.iron); }
-    for (const x of spread([-len / 2, len / 2], Math.round(len / 1.2) + 1)) f.box(x, 0, off, 0.07, p.h, 0.05, T.rose);
+    for (const x of spread([-len / 2, len / 2], Math.round(len / 1.2) + 1)) f.box(x, 0, off, p.rustic && Math.abs(Math.abs(x) - len / 2) < 0.7 ? 0.13 : 0.07, p.h, p.rustic ? 0.07 : 0.05, p.rustic ? T.weathered : T.rose);
   }
   const up = s.part([0, p.h, 0]); // everything on the boards
+  if (p.rustic) { rusticGear(kit, s, up, X, Z, p); return; }
   drums(up.part([0.2, 0, -Z + 1.1]));
   amp(kit, up.part([-X + 0.75, 0, -Z + 0.45], 0.25), 0.72, 0.56, T.hot); amp(kit, up.part([-X + 0.75, 0.56, -Z + 0.45], 0.25), 0.72, 0.22, T.cream); amp(kit, up.part([X - 0.8, 0, -Z + 0.45], -0.25), 0.62, 0.92, T.teal);
   for (const [i, x, z, turn] of [[0, -X + 0.7, 0.1, 0.5], [1, X - 0.6, 0.0, -0.5], [2, X - 1.05, -0.25, -0.35]] as const) { const g = up.part([x, 0.05, z], turn); guitar(g.part([0, 0.05, 0]), [T.gold, T.hot, T.teal][i]!); g.limb([[-0.13, -0.04, 0.12, 0.012], [0, 0.32, -0.1, 0.012], [0.13, -0.04, 0.12, 0.012]], 5, T.iron); g.limb([[0, -0.04, -0.24, 0.012], [0, 0.6, -0.08, 0.012]], 5, T.iron); }
@@ -54,6 +55,26 @@ export function buildStage(kit: Kit, p: StageSpec): void {
   kit.sheet(up, "harlequin", [[1.5, 0.006, -0.9], [-1.5, 0.006, -0.9], [-1.5, 0.006, 0.6], [1.5, 0.006, 0.6]], [0, 1, 0], T.lamplit, up.mesh, [0, 0, 1, 0.5]);
   const pipe = p.ceiling - 0.55; s.limb([[-X, pipe, Z - 0.1, 0.03], [X, pipe, Z - 0.1, 0.03]], 8, T.iron); for (const [i, x] of spread([-X, X], 7).entries()) can(kit, s.part([x, pipe - 0.05, Z - 0.1], Math.PI + (i - 3) * -0.12), 0, 0, 0, [T.hot, T.violet, T.gold, T.hot, T.violet, T.teal, T.hot][i]!);
   for (const e of [-1, 1]) for (const k of range(3)) { const q = s.part([e * (X - 0.35), p.ceiling - 0.85 - k * 0.32, Z - 0.35], e * -0.2); q.taper(0, 0, 0, [0.6, 0.38], [0.6, 0.42], 0.3, T.ink); q.box(0, 0.04, 0.2, 0.52, 0.22, 0.02, T.iron); }
+}
+
+/** The corner stage downstairs: drums at the back, a pair of guitars and their black cases, two microphones, a white crate up front with the tip box on
+ * it, a red and white oil drum, two big hung stacks, moving lamps on a pipe and a black curtain with the sign on it. */
+function rusticGear(kit: Kit, s: Sculpt, up: Sculpt, X: number, Z: number, p: StageSpec): void {
+  drums(up.part([0.55, 0, -Z + 1.05], -0.3));
+  for (const [x, z, turn, lean] of [[-X + 0.75, -Z + 0.35, 0.35, 0.1], [X - 0.55, -Z + 0.75, -0.7, 0.12]] as const) { const c = up.part([x, 0, z], turn); c.prism([[-0.21, 0, 0.12], [0.21, 0, 0.12], [0.21, 0, -0.06], [-0.21, 0, -0.06]], [[-0.13, 0.62, 0.06 - lean], [0.13, 0.62, 0.06 - lean], [0.13, 0.62, -0.1 - lean], [-0.13, 0.62, -0.1 - lean]], T.ink); c.prism([[-0.13, 0.62, 0.06 - lean], [0.13, 0.62, 0.06 - lean], [0.13, 0.62, -0.1 - lean], [-0.13, 0.62, -0.1 - lean]], [[-0.07, 1.22, -0.02 - lean], [0.07, 1.22, -0.02 - lean], [0.07, 1.22, -0.14 - lean], [-0.07, 1.22, -0.14 - lean]], T.ink); }
+  const oil = up.part([-X + 0.32, 0, -Z + 0.95]); oil.lathe(0, 0, 0, [[0.27, 0], [0.28, 0.02], [0.28, 0.42]], 16, T.cream); oil.lathe(0, 0.42, 0, [[0.29, 0], [0.28, 0.03], [0.28, 0.42], [0.29, 0.44], [0, 0.445]], 16, T.salsa); kit.block(oil, [-0.28, 0.28], [-0.28, 0.28], 0, 0.9);
+  for (const [i, x, z, turn] of [[0, -0.75, -0.25, 0.4], [1, X - 1.0, -0.2, -0.5]] as const) { const g = up.part([x, 0.05, z], turn); guitar(g.part([0, 0.05, 0]), [T.ink, T.wood][i]!); g.limb([[-0.13, -0.04, 0.12, 0.012], [0, 0.32, -0.1, 0.012], [0.13, -0.04, 0.12, 0.012]], 5, T.ink); g.limb([[0, -0.04, -0.24, 0.012], [0, 0.6, -0.08, 0.012]], 5, T.ink); }
+  mic(up, -0.95, Z - 1.1, 1.5); mic(up, 1.05, Z - 1.0, 1.42);
+  // Slatted crate with a painted box on it, a second box by the pedals
+  const crate = up.part([0.1, 0, Z - 0.95], 0.12); crate.box(0, 0.02, 0, 0.5, 0.52, 0.4, T.ink); for (const y of [0, 0.19, 0.38]) for (const z of [-0.21, 0.21]) crate.box(0, y, z, 0.56, 0.15, 0.025, T.trim); for (const y of [0, 0.19, 0.38]) for (const x of [-0.27, 0.27]) crate.box(x, y, 0, 0.025, 0.15, 0.42, T.trim); for (const x of [-0.26, 0.26]) for (const z of [-0.2, 0.2]) crate.box(x, 0, z, 0.06, 0.56, 0.06, T.trim); crate.box(0, 0.55, 0, 0.6, 0.03, 0.46, T.trim);
+  crate.box(0, 0.58, 0, 0.34, 0.26, 0.24, T.weathered); crate.box(0, 0.63, 0.122, 0.26, 0.14, 0.004, T.ink); for (const [i, x] of [-0.07, 0, 0.07].entries()) crate.box(x, 0.8, 0, 0.07, 0.07, 0.004, T.money, i - 1);
+  const box = up.part([X - 1.15, 0, Z - 0.45], -0.2); box.box(0, 0, 0, 0.34, 0.27, 0.24, T.trim); box.box(0, 0.07, 0.122, 0.26, 0.1, 0.004, T.ink); up.box(X - 0.62, 0, Z - 0.6, 0.42, 0.06, 0.22, T.ink); for (const [i, c] of [T.salsa, T.gold, T.teal].entries()) up.box(X - 0.76 + i * 0.13, 0.06, Z - 0.6, 0.09, 0.035, 0.15, c);
+  up.limb([[X - 0.5, 0.012, Z - 0.7, 0.011], [X - 0.25, 0.012, -0.2, 0.011], [0.8, 0.012, 0.1, 0.011], [0.3, 0.012, -Z + 1.6, 0.011]], 4, T.ink);
+  // Curtain in folds across the back and round the river end, from the ceiling down to head height over the boards
+  const top = p.ceiling, low = 2.45; for (const i of range(38)) s.box(-X + 0.06 + (i * (2 * X - 0.1)) / 37, low, -Z + 0.07 + (i % 2) * 0.05, 0.13, top - low, 0.05, i % 2 ? T.ink : T.plum); for (const i of range(9)) s.box(X - 0.1 - (i % 2) * 0.05, low, -Z + 0.15 + i * 0.13, 0.05, top - low, 0.13, i % 2 ? T.ink : T.plum);
+  // Stacks: three deep black cabinets each, tipping down, chains to the ceiling
+  for (const [e, wide, z] of [[-1, 0.95, -Z + 0.75], [1, 1.15, -Z + 1.35]] as const) for (const k of range(3)) { const q = s.part([e * (X - (e < 0 ? 0.62 : 0.5)), top - 0.62 - k * 0.5, z + k * 0.05], e * -0.35); q.taper(0, 0, 0, [wide, 0.6], [wide, 0.68], 0.47, T.ink); q.box(0, 0.05, 0.33, wide - 0.1, 0.36, 0.02, T.iron); q.box(0, 0.2, 0.345, wide - 0.2, 0.04, 0.01, T.ink); if (!k) for (const x of [-0.3, 0.3]) q.limb([[x, 0.47, 0, 0.012], [x, 0.62, 0, 0.012]], 4, T.steel); }
+  const pipe = top - 0.42; s.limb([[-X, pipe, Z + 0.35, 0.03], [X, pipe, Z + 0.35, 0.03]], 8, T.iron); for (const [i, x] of spread([-X, X], 7).entries()) can(kit, s.part([x, pipe - 0.05, Z + 0.35], Math.PI + (i - 3) * -0.12), 0, 0, 0, [T.violet, T.hot, T.violet, T.violet, T.hot, T.violet, T.violet][i]!);
 }
 
 /** Twelve feet of saguaro in a tiled planter, with a round tufted sofa about it. */
