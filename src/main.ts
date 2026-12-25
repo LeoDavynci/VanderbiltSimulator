@@ -189,6 +189,8 @@ import { distToFootprint, LandmarkDiscovery } from "./systems/landmarks";
 import { houseWomen } from "./props/campusPlaces";
 import { StatsTracker } from "./systems/stats";
 import { ResumePoint } from "./systems/resumePoint";
+import { LuckyShow } from "./systems/luckyShow";
+import { LUCKY_LOTS } from "./world/luckyClubInterior";
 import { RoomPeople } from "./systems/roomPeople";
 import { StandCrowd } from "./systems/standCrowd";
 import { TimeOfDay } from "./systems/timeOfDay";
@@ -368,6 +370,9 @@ const buildingAccess = game.add(new BuildingAccess(scene, input, walker, game.ev
   net.roomSettled && (walker.indoors || (streamer?.areaReady ?? true)),
 ));
 if (import.meta.env.DEV) Object.assign(window, { buildingAccess }); // interior screenshots enter through it
+const stillPlease = window.matchMedia("(prefers-reduced-motion: reduce)");
+const luckyShow = game.add(new LuckyShow(scene, game.events, save.settings.volume * mixLevel(save.settings.mix, "crowd"), input, walker, { inside: () => (LUCKY_LOTS as readonly string[]).includes(buildingAccess.currentBuilding ?? ""), calm: () => walker.reduceMotion || stillPlease.matches })); // the club downtown
+if (import.meta.env.DEV) Object.assign(window, { luckyShow });
 const shuttle = game.add(new Shuttle(input, walker, game.events, (x, z) => groundAt(x, z), () => streamer?.areaReady ?? true)); // before Rides, which reads E too
 if (import.meta.env.DEV) Object.assign(window, { shuttle });
 let unstick: Unstick | undefined; // needs the terrain and buildings

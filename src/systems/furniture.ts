@@ -26,12 +26,12 @@ export class Furniture implements System {
     if (sitting) {
       const present = seats.some((s) => s.x === sitting.x && s.y === sitting.y && s.z === sitting.z);
       if (!present || this.input.pressed(CONFIG.entrances.interaction.key) || this.input.pressed("Space")) this.walker.stand();
-      this.show(this.walker.sitting ? "Stand up" : "");
+      this.show(this.walker.sitting && !this.walker.sitting.ride ? "Stand up" : "");
       return;
     }
     const seat = this.walker.canSit ? this.nearest(seats) : undefined;
     if (seat && this.input.pressed(CONFIG.entrances.interaction.key)) this.walker.sit(seat);
-    this.show(this.walker.sitting ? "Stand up" : seat ? `Sit on ${seat.kind}` : "");
+    this.show(this.walker.sitting ? (seat?.ride ? "" : "Stand up") : seat ? seat.ride?.prompt ?? `Sit on ${seat.kind}` : "");
   }
 
   private nearest(seats: readonly FurnitureSeat[]): FurnitureSeat | undefined {
@@ -40,8 +40,8 @@ export class Furniture implements System {
     let nearest: FurnitureSeat | undefined;
     for (const seat of seats) {
       const dist = Math.hypot(seat.x - p.x, seat.z - p.z), score = seatScore(seat, p);
-      if (dist >= F.reach || score >= best || Math.abs(seat.y - p.y) > F.floorTolerance || this.occupied(seat.x, seat.y, seat.z)) continue;
-      if (dist > 0) {
+      if (dist >= (seat.ride?.reach ?? F.reach) || score >= best || Math.abs(seat.y - p.y) > F.floorTolerance || this.occupied(seat.x, seat.y, seat.z)) continue;
+      if (dist > 0 && !seat.ride) {
         const start = new Vector3(p.x, p.y + F.sightHeight, p.z);
         const end = new Vector3(seat.x, seat.y + F.sightHeight, seat.z);
         const ray = Ray.CreateNewFromTo(start, end);
