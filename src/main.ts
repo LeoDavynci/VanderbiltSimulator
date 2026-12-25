@@ -70,6 +70,7 @@ import { WheelTrails } from "./systems/wheelTrails";
 import { Speedometer } from "./ui/speedometer";
 import { SkyTraffic } from "./systems/skyTraffic";
 import { Weather } from "./systems/weather";
+import { loadFloodlights } from "./world/floodlights";
 import { loadLamps } from "./world/lamps";
 import { loadSiteProps } from "./world/siteProps";
 import { loadStreetProps } from "./world/streetProps";
@@ -789,6 +790,7 @@ async function prepareWorld(): Promise<void> {
     mobile ? Promise.resolve(null) : loadGoldenSquirrels(scene, game.events, save, groundAt, () => walker.body.position),
   ]);
 
+  const floods = heightAt ? loadFloodlights(scene, heightAt, colliders, () => !walker.indoors, tierCfg.lampLights) : null;
   if (terrain) loadCylinderInPrism(scene, groundAt, colliders);
   if (terrain) loadAlumniBronze(scene, groundAt, colliders);
   if (terrain) loadButtrickStatue(scene, groundAt);
@@ -798,7 +800,7 @@ async function prepareWorld(): Promise<void> {
   if (terrain) loadChristmasTree(scene, groundAt, colliders);
   const park = terrain ? game.add(loadCentennialPark(scene, groundAt, colliders)) : null;
   if (terrain) {
-    if (buildings) meteor = game.add(new MeteorSandbox(scene, game.events, walker, buildings, () => { if (streamer) streamer.revision++; }, groundAt, () => game.paused, colliders, [...(trees?.sets ?? []), ...(props?.sets ?? []), ...(siteProps?.sets ?? []), ...(lamps?.sets ?? [])], (x, z) => chunkAvailable(terrain.available, x, z), input));
+    if (buildings) meteor = game.add(new MeteorSandbox(scene, game.events, walker, buildings, () => { if (streamer) streamer.revision++; }, groundAt, () => game.paused, colliders, [...(trees?.sets ?? []), ...(props?.sets ?? []), ...(siteProps?.sets ?? []), ...(lamps?.sets ?? []), ...(floods?.sets ?? [])], (x, z) => chunkAvailable(terrain.available, x, z), input));
     let colScope = "";
     game.add({ update: () => {
       const c = chunkOf(walker.body.position), r = drone?.active ? 2 : 1, k = `${c.cx},${c.cz},${r},${streamer!.revision}`;
@@ -1114,7 +1116,7 @@ async function prepareWorld(): Promise<void> {
   addVolleyHud(game.events, modeSwitch.dock);
   menus.escapeHook = () => modeSwitch.escape(); // Esc lands the drone instead of pausing; the sports games stay on behind the pause menu
   task("crowd", "done");
-  for (const system of [lamps?.system, buildings?.visibility, props, siteProps, trees, grass, ambient, squirrels]) if (system) game.add(system);
+  for (const system of [lamps?.system, floods?.system, buildings?.visibility, props, siteProps, trees, grass, ambient, squirrels]) if (system) game.add(system);
   progress(2);
 
   task("area", "start");

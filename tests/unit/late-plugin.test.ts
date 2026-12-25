@@ -1,6 +1,7 @@
 import { NullEngine, RawTexture, Scene, ShaderStore, StandardMaterial, type UniformBuffer } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import "@babylonjs/core/Shaders/default.fragment";
+import { FloodlightPlugin } from "../../src/world/floodlights";
 import { LampLightPlugin, LampPoolPlugin } from "../../src/world/lampPoolMap";
 import { SnowPlugin } from "../../src/world/snowPlugin";
 
@@ -25,6 +26,7 @@ const source = (): string => ShaderStore.ShadersStore["defaultPixelShader"]!;
 describe("plugins that join a material already in use", () => {
   const cases: [string, string, (mat: StandardMaterial) => void][] = [
     ["lamp light", "lampLightLevel", (mat) => new LampLightPlugin(mat, tex, { ...map, minY: 0, spanY: 1 }, state)],
+    ["floodlights", "floodLevel", (mat) => new FloodlightPlugin(mat, tex, map, { level: 1 })],
     ["lamp pools", "lampPoolColor", (mat) => new LampPoolPlugin(mat, tex, map, [1, 1, 1], state)],
     ["snow", "snowCover", (mat) => new SnowPlugin(mat, { cover: 1, light: 1 }, { flatFrom: 0.4, flatTo: 0.8, patch: 0, strength: 1, lift: 0.1 })],
   ];
@@ -48,5 +50,8 @@ describe("plugins that join a material already in use", () => {
     inner.buildUniformLayout();
     const code = prepare(mat).customCode!("fragment", source());
     for (const [, value] of cases) expect(code).toContain(value);
+    // Street lamps and floodlights hook the same line of Babylon's shader: it must still run once.
+    const line = "vec3 finalDiffuse=clamp(";
+    expect(code.split(line).length).toBe(source().split(line).length);
   });
 });

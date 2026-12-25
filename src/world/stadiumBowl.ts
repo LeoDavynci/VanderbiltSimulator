@@ -1,15 +1,14 @@
 // Pure geometry for FirstBank Stadium's curved concrete seating grandstands, South End Zone bowl, steel framing,
-// Natchez Trace brick-and-iron fence, light towers, and Dudley Field markings. Writes into roofs (and roofs.detail).
+// Natchez Trace brick-and-iron fence, and Dudley Field markings. Writes into roofs (and roofs.detail).
 import { gridPoint } from "../../shared/grid";
 import { CONFIG } from "../core/config";
 import { emptyMesh, tri, vert, type MeshData, type V } from "./buildingGeometry";
 import { face } from "./buildingMasonry";
-import { addBox, addCylinder } from "./buildingParts";
+import { addBox } from "./buildingParts";
 
 const S = CONFIG.stadium;
 const F = S.field;
 const B = S.bowl;
-const RAD = Math.PI / 180;
 
 function sub(a: V, b: V): V { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
 function cross(a: V, b: V): V { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
@@ -282,7 +281,6 @@ function addGrandstand(roofs: MeshData, grid: number, baseY: number, groundAt: (
   const detail = roofs.detail ?? (roofs.detail = { positions: [], normals: [], uvs: [], colors: [], indices: [] });
   const isEast = side === "east";
   const sign = isEast ? 1 : -1;
-  const yaw = grid * RAD;
   const uInner0 = -600, uInner1 = isEast ? -490 : -488;
   const uOuter0 = isEast ? -610 : -606, uOuter1 = -482;
   const wInner = isEast ? -434.5 : -501.0;
@@ -450,19 +448,6 @@ function addGrandstand(roofs: MeshData, grid: number, baseY: number, groundAt: (
       }
     }
   }
-
-  // Stadium light towers along the outer rim with horizontal LED floodlight banks.
-  const poles = isEast ? B.eastPoles : B.westPoles;
-  const poleTop = isEast ? B.eastPoleTop : B.westPoleTop;
-  for (const uPole of poles) {
-    const s = Math.max(-1, Math.min(1, (2 * (uPole - uOuter0)) / (uOuter1 - uOuter0) - 1));
-    const wPole = wOuter(s) - sign * (isEast ? 1.5 : -2.2);
-    const [px, pz] = gridPoint(grid, uPole, wPole);
-    const yStart = baseY + topH - 1.0;
-    addCylinder(roofs, px, yStart, pz, B.poleRadius, poleTop - (topH - 1.0), 8, B.steel);
-    const [lx, lz] = gridPoint(grid, uPole, wPole - sign * 0.45);
-    addBox(roofs, lx, baseY + poleTop - B.poleBankH / 2, lz, B.poleBankD, B.poleBankH, B.poleBankW, yaw, B.lampHead);
-  }
 }
 
 /**
@@ -554,7 +539,7 @@ function addSouthBowl(roofs: MeshData, grid: number, baseY: number): void {
   }
 }
 
-/** Build FirstBank Stadium's curved grandstands, South End Zone seating bowl, Natchez Trace fence, light towers, and Dudley Field markings. */
+/** Build FirstBank Stadium's curved grandstands, South End Zone seating bowl, Natchez Trace fence, and Dudley Field markings. */
 export function addStadiumBowl(roofs: MeshData, grid: number, baseY: number, groundAt: (x: number, z: number) => number): void {
   addFieldDetails(roofs, grid, baseY);
   addGrandstand(roofs, grid, baseY, groundAt, "east");
