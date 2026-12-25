@@ -3776,6 +3776,34 @@ export const CONFIG = {
       blue: [0.14, 0.42, 0.7] as const, green: [0.2, 0.48, 0.25] as const, yellow: [0.95, 0.76, 0.12] as const, tube: [0.95, 1, 1] as const, daylight: [0.78, 0.9, 1] as const,
     },
   },
+  // The club inside the Lucky Bastard Saloon (shared/luckyClubPlan.ts, src/world/luckyClub, src/systems/luckyShow.ts).
+  luckyClub: {
+    elevation: 970, spawnStep: 1.2, lightColor: [1, 0.8, 0.9] as const, sheet: 2048, rail: 1.06,
+    // x, b, height, range, strength, color. The first four hang in the hall and follow the show; the material lights ten at most.
+    lights: [
+      [8.6, 7.4, 6.6, 17, 1.0, [1, 0.35, 0.75]], [16.4, 7.4, 6.6, 17, 1.0, [1, 0.6, 0.3]], [8.6, 14.2, 6.6, 17, 1.0, [0.35, 0.6, 1]], [16.4, 14.2, 6.6, 17, 1.0, [1, 0.35, 0.75]],
+      [4.6, 1.9, 2.9, 12, 1.25, [1, 0.72, 0.5]], [14.6, 2.0, 2.9, 12, 1.15, [1, 0.6, 0.75]], [3.2, 24.4, 3.0, 11, 0.95, [1, 0.62, 0.34]], [4.8, 32.4, 3.1, 11, 0.95, [1, 0.45, 0.5]], [4.2, 25.6, 6.6, 12, 0.85, [1, 0.7, 0.42]], [4.2, 34.0, 6.6, 12, 0.85, [0.8, 0.45, 1]],
+    ] as readonly (readonly [number, number, number, number, number, readonly [number, number, number]])[],
+    ribbon: { size: [2048, 48] as const, scroll: 0.022, meters: 17 },
+    show: {
+      bpm: 124, song: 128, parts: [["groove", 48], ["break", 16], ["build", 16], ["drop", 48]] as const, colorBeats: 16, ringBeats: 16,
+      rings: [4.5, 3.6, 2.7, 1.85] as const, ringHigh: 9.6, ringLow: 4.7, ringDrop: 3.6, // meters: radii, and heights over the hall floor
+      floor: { px: 512, cells: 22, fps: 12 }, wall: { size: [768, 536] as const, fps: 20 }, tunnel: { size: [512, 128] as const, fps: 15 },
+      ball: { radius: 0.95, y: 7.0, turn: 0.22 }, // radians a second
+      beams: { count: 14, r: 5.3, y: 10.35, length: 13, foot: 0.62, alpha: 0.06 }, lasers: { count: 16, length: 17, width: 0.018, alpha: 0.5 },
+      ride: { win: 8, start: 0.35, tip: 2.6, shove: 5.2, steer: 6.4, drag: 1.1, reach: 2.9, seat: 0.5, tellEvery: 0.08, tilt: 0.5, bob: 0.2 }, // the bull: seconds to win, and pushes in leans a second squared
+      confetti: { count: 260, fall: 0.85, size: 0.075, spread: 6.6 }, // paper that comes down at the drop
+      fog: { jets: 8, puffs: 12, height: 5.2, size: 2.1, alpha: 0.42 }, spots: { count: 90, size: 0.16, turn: 0.1, alpha: 0.5 },
+      crowd: { count: 44, seed: 408, updateEvery: 2, near: 9 }, bull: { yaw: 0.9, pitch: 0.24, roll: 0.14, lift: 0.16 }, lightSwell: 0.22,
+      music: { gain: 0.34, lookahead: 0.25, muffledHz: 420, openHz: 15000 },
+    },
+    tones: {
+      black: [0.055, 0.045, 0.07] as const, wall: [0.2, 0.15, 0.24] as const, wallLight: [0.29, 0.21, 0.34] as const, floor: [0.17, 0.15, 0.2] as const, floorLight: [0.24, 0.21, 0.28] as const, carpet: [0.34, 0.1, 0.2] as const, ceiling: [0.09, 0.075, 0.11] as const,
+      brick: [0.42, 0.2, 0.16] as const, wood: [0.4, 0.24, 0.15] as const, woodDark: [0.24, 0.14, 0.1] as const, gold: [0.88, 0.66, 0.3] as const, steel: [0.55, 0.56, 0.62] as const, cream: [0.94, 0.88, 0.76] as const, red: [0.74, 0.12, 0.13] as const,
+      leather: [0.62, 0.08, 0.12] as const, plum: [0.36, 0.1, 0.34] as const, hay: [0.86, 0.68, 0.32] as const, tan: [0.72, 0.5, 0.3] as const, white: [0.95, 0.95, 0.96] as const, mirror: [0.62, 0.68, 0.78] as const,
+      hot: [1, 0.24, 0.62] as const, amber: [1, 0.64, 0.2] as const, cyan: [0.3, 0.88, 1] as const, violet: [0.62, 0.36, 1] as const, bulb: [1, 0.86, 0.6] as const,
+    },
+  },
   casaRosa: {
     elevation: 900, atlasSize: 4096, spawnStep: 1.1, lightColor: [1, 0.84, 0.74] as const,
     dado: 1.02, rail: 1.05, arch: 0.8, // tile wainscot, stair and balcony rails, height of the curve over an arch
