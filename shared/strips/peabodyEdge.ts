@@ -1,6 +1,6 @@
 import type { StreetFrame } from "../broadway/frame";
 import { box, type Lot, type Op, type Wall, type Win } from "../broadway/kit";
-import { dark, g, grid, hipRoof, light, parts, ring, unit, walls } from "./belcourtEast";
+import { dark, g, grid, hipRoof, light, parts, ring, skin, unit, walls } from "./belcourtEast";
 import { flatRoof, noRoofKit, shell, type Wallside } from "./commonsEdge";
 import type { Strip } from "./index";
 import { beside } from "./kitParts";
@@ -20,7 +20,7 @@ function homeEconomics(): Lot {
   const trim = (w: Wallside, a: number, e: number): void => { w.op((a + e) / 2, H - 1.0, e - a + 0.1, 0.4, 0.16, "trimWhite"); w.op((a + e) / 2, H - 0.6, e - a + 0.3, 0.3, 0.34, "trimWhite"); w.op((a + e) / 2, H - 0.3, e - a + 0.1, 1.0, 0.1, "trimWhite"); w.op((a + e) / 2, 0, e - a, 0.6, 0.08, "stone"); };
   const rows = (w: Wallside, ps: readonly number[], wide = 1.5): void => { grid(w, ps, FY, wide, 2.1, lattice); for (const y of FY) for (const p of ps) w.op(p, y - 0.16, wide + 0.4, 0.14, 0.12, "trimWhite"); };
   // the portico: stone wall, dark glass behind the columns, entablature and attic
-  for (const x of [17.4, 37.6]) { f.op(x, 0.6, 3.4, 11.8, 0.5, "trimCream", 0.02); f.win(x, 1.6, 1.3, 3.2, { ...lattice, cols: 2 }); f.win(x, 6.6, 1.3, 2.6, { ...lattice, cols: 2 }); }
+  for (const x of [17.4, 37.6]) { grid(f, [x], [1.6, 6.2], 1.3, 3.0, { ...lattice, cols: 2 }); skin(f, x - 1.7, x + 1.7, 0.6, 12.4, [x], [1.6, 6.2], 1.3, 3.0, "trimCream", 0.3); }
   for (const p of parts(19.6, 35.4, 5)) { if (p !== 27.5) f.win(p, 0.9, 2.2, 3.4, lattice); f.win(p, 5.4, 2.2, 3.4, lattice); }
   for (const p of parts(19.6 - 1.58, 35.4 + 1.58, 6)) f.op(p, 0.3, 0.9, 0.3, 2.95, "trimCream", 2.05);
   f.op(27.5, 9.9, 19.2, 1.5, 2.9, "trimCream"); f.op(27.5, 11.4, 19.6, 0.35, 3.2, "trimWhite"); f.op(27.5, 11.75, 17.6, 1.7, 2.4, "trimCream"); f.op(27.5, 13.45, 18, 0.25, 2.6, "trimWhite"); f.op(27.5, 4.5, 16.4, 0.5, 0.2, "trimCream");
