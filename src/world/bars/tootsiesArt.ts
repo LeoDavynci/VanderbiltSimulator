@@ -1,6 +1,6 @@
 // What is printed inside Tootsies: orchid paint, dark boards, walls of framed things, neon and house rules. Every word is made up.
 import { CONFIG } from "../../core/config";
-import { beadboard, board, bricks, dice, exitSign, framedPrint, icon, neonSign, packSheet, pictureWall, planks, rugPrint, SANS, scribbles, SCRIPT, text, tin, tube, type Ctx, type Picture } from "./print";
+import { beadboard, board, bricks, dice, exitSign, framedPrint, icon, neonSign, packSheet, pictureWall, planks, rugPrint, SANS, scribbles, SCRIPT, tin, tube, type Ctx, type Icon, type Picture } from "./print";
 
 const CAPTIONS = ["LEFT BOOT", "BEST HAT, 1961", "WORST HAT, 1962", "THE BUS (DEAD)", "OWES US $4", "STILL SINGING", "NO REQUESTS", "LOUD, FLAT, LOVED", "RESERVED FOR NOBODY", "HE FOUND THE KEY", "SHE WROTE IT HERE", "IT WAS LIKE THAT", "TUNED ONCE", "FIRST ENCORE", "LAST CALL, 3 AM", "NOT FOR SALE", "SOLD", "THE GOOD CHAIR", "BORROWED", "RETURNED, 1974"];
 const SCRAWLS = ["Bobby was here", "so was Darlene", "play it again", "don't", "call your mother", "tip the drummer", "Ruth + Earl", "I wrote a song!", "it was bad", "honky tonk 4ever", "2 beers left", "we met here", "we met here too", "y'all", "bus leaves at 4", "bus left"];
@@ -8,7 +8,7 @@ const flower = (g: Ctx, x: number, y: number, r: number, color: string, w: numbe
   for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i / 5) * Math.PI * 2, c = [Math.cos(a), Math.sin(a)] as const, wide = i === 0 || i === 2 || i === 3 ? 0.3 : 0.42; tube(g, [[x, y], [x + c[0] * r * 0.55 - c[1] * r * wide, y + c[1] * r * 0.55 + c[0] * r * wide], [x + c[0] * r, y + c[1] * r], [x + c[0] * r * 0.55 + c[1] * r * wide, y + c[1] * r * 0.55 - c[0] * r * wide]], color, w, true, true); }
   tube(g, [[x - r * 0.12, y + r * 0.02], [x, y + r * 0.26], [x + r * 0.12, y + r * 0.02]], "#ffd34d", w, true, true);
 };
-const single = (w: number, h: number, seed: number, words: readonly string[]): Picture => ({ w, h, draw: (g) => { g.fillStyle = "#1b1512"; g.fillRect(0, 0, w, h); framedPrint(g, 0, 0, w, h, dice(seed), words); } });
+const single = (w: number, h: number, seed: number, words: readonly string[], kind: Icon): Picture => ({ w, h, draw: (g) => { g.fillStyle = "#1b1512"; g.fillRect(0, 0, w, h); framedPrint(g, 0, 0, w, h, dice(seed), words, [kind]); } });
 
 export const TOOTSIES_SHEET = packSheet(CONFIG.barInteriors.sheet, {
   boards: planks(8, [24, 34, 23]), stage: planks(7, [26, 40, 34], 6, 0.35, 9), brick: bricks([12, 34, 33], "#3a2f2c", 26),
@@ -32,7 +32,6 @@ export const TOOTSIES_SHEET = packSheet(CONFIG.barInteriors.sheet, {
   talent: board(520, 200, "#e6b84a", "#3a1b4a", [{ t: "TALENT", size: 1.2 }, { t: "(alleged)", size: 0.7, font: SCRIPT }], "#3a1b4a", { kind: "star", ink: "#b3261c", second: "#fff" }), capacity: board(420, 260, "#f4efe4", "#b3261c", [{ t: "CAPACITY 299", size: 1.1 }, { t: "KNEES NOT INCLUDED", size: 0.7 }], "#b3261c"),
   deck: board(620, 240, "#2f6b4a", "#e6b84a", [{ t: "ROOF DECK", size: 1.2 }, { t: "MIND THE UMBRELLAS", size: 0.7 }], "#f4efe4"), deckShut: board(620, 300, "#8d2c22", "#f4efe4", [{ t: "ROOF DECK", size: 1 }, { t: "CLOSED FOR A SPILL", size: 0.8 }, { t: "WE FOUND THE HAT", size: 0.6 }], "#f8ead0"),
   boots: board(420, 260, "#5a3578", "#e6b84a", [{ t: "WASH YOUR HANDS", size: 1 }, { t: "THE GUITAR IS SHARED", size: 0.75 }], "#f7ecff"),
-  guitarPrint: single(520, 700, 31, ["TUNED ONCE"]), hatPrint: single(700, 520, 44, ["BEST HAT, 1961"]), bootPrint: single(520, 640, 57, ["LEFT BOOT"]), busPrint: single(820, 520, 73, ["THE BUS (DEAD)"]), oval: single(420, 520, 91, ["STILL SINGING"]),
+  guitarPrint: single(520, 700, 31, ["TUNED ONCE"], "guitar"), hatPrint: single(700, 520, 44, ["BEST HAT, 1961"], "hat"), bootPrint: single(520, 640, 57, ["LEFT BOOT"], "boot"), busPrint: single(820, 520, 73, ["THE BUS (DEAD)"], "bus"), oval: single(420, 520, 91, ["STILL SINGING"], "mic"),
   strip: { w: 180, h: 560, draw: (g, w, h) => { g.fillStyle = "#f4f0ea"; g.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) { g.fillStyle = "#2c2433"; g.fillRect(14, 14 + i * 134, w - 28, 122); icon(g, (["hat", "boot", "moon", "orchid"] as const)[i]!, w / 2, 75 + i * 134, 92, ["#c9a06a", "#a5552e", "#e6d08a", "#c07bff"][i]!, "#f4efe4"); } } },
-  tube: { w: 512, h: 64, draw: (g, w, h) => { g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); text(g, "PLEASE SING OUTSIDE", w / 2, h / 2, 40, w * 0.9, "#7a2620", SANS); } },
 });

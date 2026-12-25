@@ -93,12 +93,12 @@ export const beadboard = (paint: string, groove: string, scratch: string, words:
 } });
 export const tin = (light: string, dark: string): Picture => ({ w: 448, h: 448, draw: (g, w, h) => { g.fillStyle = light; g.fillRect(0, 0, w, h); g.strokeStyle = dark; for (const [q, lw] of [[6, 8], [34, 4], [52, 3]] as const) { g.lineWidth = lw; g.strokeRect(q, q, w - 2 * q, h - 2 * q); } g.lineWidth = 6; for (const r of [130, 92, 40]) { g.beginPath(); g.arc(w / 2, h / 2, r, 0, 7); g.stroke(); } for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; g.beginPath(); g.ellipse(w / 2 + Math.cos(a) * 66, h / 2 + Math.sin(a) * 66, 24, 11, a, 0, 7); g.stroke(); } } });
 
-const PAPERS = ["#efe4cb", "#d8c3a0", "#c9b9a6", "#e8dccb", "#b9a58c", "#f3ead9"] as const, FRAMES = ["#1b1512", "#3a2416", "#6b4a24", "#8a6a2f", "#241b2b", "#c7a24a"] as const, INKS = ["#3d2a1f", "#5a2f22", "#2d3a44", "#4a3558", "#6b4a2a", "#7a2620"] as const;
+const PAPERS = ["#d9cbb0", "#c4ad88", "#b0a596", "#cfc6bb", "#a08c72", "#8f8f92", "#7d5a86", "#4f7478", "#b98a3c", "#a8564a"] as const, FRAMES = ["#1b1512", "#3a2416", "#6b4a24", "#8a6a2f", "#241b2b", "#c7a24a"] as const, INKS = ["#3d2a1f", "#5a2f22", "#2d3a44", "#4a3558", "#6b4a2a", "#7a2620"] as const;
 /** One framed picture: a sepia print of a thing, a line under it, and somebody's name across it in marker. */
 export function framedPrint(g: Ctx, x: number, y: number, w: number, h: number, r: () => number, words: readonly string[], kinds: readonly Icon[] = ICONS): void {
   const pick = <T,>(l: readonly T[]): T => l[Math.floor(r() * l.length)]!, e = Math.max(5, Math.min(w, h) * 0.05), paper = pick(PAPERS), ink = pick(INKS);
-  g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(x + 5, y + 6, w, h); g.fillStyle = pick(FRAMES); g.fillRect(x, y, w, h); g.fillStyle = "#f4efe4"; g.fillRect(x + e, y + e, w - 2 * e, h - 2 * e); const m = e * (1.4 + r()), px = x + e + m, py = y + e + m, pw = w - 2 * (e + m), ph = h - 2 * (e + m);
-  const sky = g.createLinearGradient(0, py, 0, py + ph); sky.addColorStop(0, paper); sky.addColorStop(1, "#a08a70"); g.fillStyle = sky; g.fillRect(px, py, pw, ph); g.save(); g.beginPath(); g.rect(px, py, pw, ph); g.clip();
+  g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(x + 5, y + 6, w, h); g.fillStyle = pick(FRAMES); g.fillRect(x, y, w, h); g.fillStyle = pick(["#e6dfd0", "#d8cdb8", "#e6dfd0", "#2a2226", "#c9b48c", "#4a2f58"]); g.fillRect(x + e, y + e, w - 2 * e, h - 2 * e); const m = e * (1.4 + r()), px = x + e + m, py = y + e + m, pw = w - 2 * (e + m), ph = h - 2 * (e + m);
+  const sky = g.createLinearGradient(0, py, 0, py + ph); sky.addColorStop(0, paper); sky.addColorStop(1, r() > 0.5 ? "#6f5d4a" : "#4d4650"); g.fillStyle = sky; g.fillRect(px, py, pw, ph); g.save(); g.beginPath(); g.rect(px, py, pw, ph); g.clip();
   const s = Math.min(pw, ph) * 0.72; if (r() > 0.2) { g.fillStyle = "rgba(60,40,25,.35)"; g.fillRect(px, py + ph * 0.8, pw, ph * 0.2); } icon(g, pick(kinds), px + pw / 2, py + ph * 0.45, s, ink, paper);
   if (r() > 0.35 && pw > 60) { const ty = py + ph - Math.min(ph * 0.11, 16); text(g, pick(words), px + pw / 2, ty, Math.min(ph * 0.12, 21), pw * 0.94, "#2a1d15", SANS); }
   if (r() > 0.4) { g.strokeStyle = pick(["#1f2f6b", "#17130f", "#6b1f5a"]); g.lineWidth = Math.max(1.4, s * 0.014); g.beginPath(); let sx = px + pw * 0.14, sy = py + ph * (0.55 + r() * 0.15); g.moveTo(sx, sy); for (let i = 0; i < 9; i++) { const nx = sx + pw * 0.08, ny = sy - (r() - 0.4) * ph * 0.07; g.quadraticCurveTo(sx + pw * 0.02, sy - ph * (r() * 0.16), nx, ny); sx = nx; sy = ny; } g.stroke(); }
@@ -107,7 +107,7 @@ export function framedPrint(g: Ctx, x: number, y: number, w: number, h: number, 
 /** A wall nobody can see any more: frames edge to edge in rows, repeating sideways and upward without a seam. */
 export const pictureWall = (back: string, seed: number, words: readonly string[], kinds: readonly Icon[] = ICONS, rows: readonly number[] = [0.27, 0.21, 0.29, 0.23]): Picture => ({ w: 1024, h: 1024, draw: (g, w, h) => {
   const r = dice(seed); g.fillStyle = back; g.fillRect(0, 0, w, h); let y = 0;
-  for (const share of rows) { const rh = share * h; let x = 0; while (x < w - 1) { let fw = rh * ([0.72, 0.8, 1.05, 1.32, 0.9][Math.floor(r() * 5)]!); if (w - x - fw < rh * 0.6) fw = w - x; const fh = rh * (0.86 + r() * 0.1), gap = 5 + r() * 5; framedPrint(g, x + gap, y + (rh - fh) / 2, fw - 2 * gap, fh, r, words, kinds); x += fw; } y += rh; }
+  for (const share of rows) { const rh = share * h; let x = 0; while (x < w - 1) { let fw = rh * ([0.72, 0.8, 1.05, 1.32, 0.9][Math.floor(r() * 5)]!); if (w - x - fw < rh * 0.6) fw = w - x; const fh = rh * (0.86 + r() * 0.1), gap = 5 + r() * 5; if (r() > 0.62) { const up = 0.42 + r() * 0.2; framedPrint(g, x + gap, y + (rh - fh) / 2, fw - 2 * gap, fh * up - gap, r, words, kinds); framedPrint(g, x + gap, y + (rh - fh) / 2 + fh * up + gap, fw - 2 * gap, fh * (1 - up) - gap, r, words, kinds); } else framedPrint(g, x + gap, y + (rh - fh) / 2, fw - 2 * gap, fh, r, words, kinds); x += fw; } y += rh; }
 } });
 /** Lines of marker on a dark ceiling. */
 export const scribbles = (back: string, inks: readonly string[], words: readonly string[]): Picture => ({ w: 768, h: 768, draw: (g, w, h) => {
@@ -119,8 +119,8 @@ export const scribbles = (back: string, inks: readonly string[], words: readonly
 export interface SignLine { t: string; size?: number; color?: string; font?: string }
 /** A painted board with lines of lettering and perhaps a picture beside them. */
 export const board = (w: number, h: number, bg: string, edge: string, lines: readonly SignLine[], ink: string, pic?: { kind: Icon; ink: string; second: string }): Picture => ({ w, h, draw: (g) => {
-  g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = edge; g.lineWidth = Math.max(4, h * 0.025); g.strokeRect(h * 0.035, h * 0.035, w - h * 0.07, h * 0.93); const left = pic ? h * 0.78 : 0; if (pic) icon(g, pic.kind, h * 0.46, h / 2, h * 0.68, pic.ink, pic.second);
-  const sum = lines.reduce((n, l) => n + (l.size ?? 1), 0); let y = h * 0.09; for (const l of lines) { const lh = ((l.size ?? 1) / sum) * h * 0.82; text(g, l.t, left + (w - left) / 2, y + lh * 0.54, lh * 0.8, (w - left) * 0.88, l.color ?? ink, l.font ?? SLAB); y += lh; }
+  const m = Math.min(w, h); g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = edge; g.lineWidth = Math.max(4, m * 0.022); g.strokeRect(m * 0.035, m * 0.035, w - m * 0.07, h - m * 0.07); const left = pic ? h * 0.78 : 0; if (pic) icon(g, pic.kind, h * 0.46, h / 2, h * 0.68, pic.ink, pic.second);
+  const sum = lines.reduce((n, l) => n + (l.size ?? 1), 0); let y = h * 0.09; for (const l of lines) { const lh = ((l.size ?? 1) / sum) * h * 0.82; text(g, l.t, left + (w - left) / 2, y + lh * 0.54, lh * 0.8, (w - left) * 0.82, l.color ?? ink, l.font ?? SLAB); y += lh; }
 } });
 /** Neon lettering on black, with a border tube. */
 export const neonSign = (w: number, h: number, lines: readonly SignLine[], color: string, border?: string, pic?: (g: Ctx, w: number, h: number) => void): Picture => ({ w, h, draw: (g) => {

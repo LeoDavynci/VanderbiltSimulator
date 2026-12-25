@@ -13,15 +13,15 @@ export const hash = (i: number): number => { const v = Math.sin(i * 91.7 + 3.1) 
 
 /** A picture on the wall in a real frame. lit: glows on its own. */
 export function hang(kit: Kit, s: Sculpt, art: string, x: number, y: number, w: number, h: number, frame: Rgb = C.walnut, lit = false, z = 0): void {
-  s.box(x, y - 0.045, z + 0.02, w + 0.09, h + 0.09, 0.05, frame); kit.card(s, art, x, y, z + 0.05, w, h, lit ? WHITE : C.lamplit, lit ? kit.bright : s.mesh);
+  s.box(x, y - 0.045, z + 0.02, w + 0.09, h + 0.09, 0.05, frame); kit.card(s, art, x, y, z + 0.063, w, h, lit ? WHITE : C.lamplit, lit ? kit.bright : s.mesh);
 }
 /** Neon on a black panel a hand off the wall, with its cable. */
 export function neonBoard(kit: Kit, s: Sculpt, art: string, x: number, y: number, w: number, h: number, z = 0.04): void {
-  s.box(x, y - 0.03, z, w + 0.06, h + 0.06, 0.07, C.ink); kit.card(s, art, x, y, z + 0.04, w, h); s.limb([[x + w / 2 - 0.05, y, z, 0.01], [x + w / 2 + 0.02, y - 0.35, 0.02, 0.01]], 4, C.ink);
+  s.box(x, y - 0.03, z, w + 0.06, h + 0.06, 0.07, C.ink); kit.card(s, art, x, y, z + 0.055, w, h); s.limb([[x + w / 2 - 0.05, y, z, 0.01], [x + w / 2 + 0.02, y - 0.35, 0.02, 0.01]], 4, C.ink);
 }
 /** A chrome bar stool with a round vinyl seat. */
 export function stool(s: Sculpt, x: number, z: number, h: number, seat: Rgb): void {
-  s.lathe(x, 0, z, [[0.21, 0], [0.21, 0.02], [0.05, 0.045], [0.028, 0.07], [0.028, h - 0.1]], 8, C.chrome); s.lathe(x, h * 0.34, z, [[0.16, 0.012], [0.178, 0], [0.178, 0.022], [0.16, 0.012]], 8, C.chrome);
+  s.lathe(x, 0, z, [[0.19, 0], [0.19, 0.015], [0.05, 0.04], [0.028, 0.06], [0.028, h - 0.1]], 10, C.steel); s.lathe(x, h * 0.34, z, [[0.16, 0.012], [0.178, 0], [0.178, 0.022], [0.16, 0.012]], 8, C.chrome);
   s.lathe(x, h - 0.1, z, [[0.17, 0], [0.18, 0.02], [0.18, 0.035]], 10, C.chrome); s.lathe(x, h - 0.065, z, [[0.175, 0], [0.185, 0.03], [0.15, 0.065], [0, 0.07]], 10, seat);
 }
 /** A long neck or a mug, by number. */

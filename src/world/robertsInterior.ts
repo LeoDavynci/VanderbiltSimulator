@@ -19,7 +19,7 @@ const B = CONFIG.barInteriors, lot = LOTS.find((l) => l.id === ROBERTS_LOT)!;
 export const ROBERTS_DOORS: readonly string[] = [...new Set(lot.doors.map((d) => d.name ?? lot.name))];
 
 const PINE = { art: "wall", size: 2.4, tint: [0.92, 0.78, 0.7] as Rgb }, LOOK: Look = {
-  trim: C.oxblood, door: C.red, tread: C.oak, rail: C.oak, post: C.walnut, joist: { tone: [0.2, 0.12, 0.08], every: 1.1 },
+  trim: C.oxblood, door: C.red, tread: C.oak, rail: C.oak, post: C.walnut, skirt: { art: "wall", size: 2.4, tint: [0.86, 0.72, 0.62] }, joist: { tone: [0.2, 0.12, 0.08], every: 1.1 },
   papers: {
     brick: { art: "brick", size: 2.6, tint: [0.98, 0.9, 0.86], dado: PINE }, planks: { art: "wall", size: 2.4, tint: WHITE, dado: { ...PINE, tint: [0.78, 0.5, 0.42] } }, photos: { art: "photos", size: 2.2, tint: [0.98, 0.94, 0.9], dado: PINE }, tile: { size: 1, tint: [0.9, 0.84, 0.72], dado: { art: "checks", size: 0.9, tint: WHITE } },
     boards: { art: "boards", size: 2.6, tint: WHITE }, checks: { art: "checks", size: 1.3, tint: WHITE }, under: { art: "under", size: 2.6, tint: [0.9, 0.84, 0.8] }, tin: { art: "tin", size: 1.2, tint: [0.92, 0.84, 0.72] },

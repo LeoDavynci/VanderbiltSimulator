@@ -2,7 +2,7 @@
 import { SLAB, planToWorld, worldToPlan, type BarOpening, type BarPlan, type BarWall, type FloorId, type Rect, type Span } from "../../../shared/barPlan";
 import { CONFIG } from "../../core/config";
 import { tri, vert, type MeshData, type V } from "../buildingGeometry";
-import { bar, Kit, range, WHITE } from "../casaRosa/kit";
+import { bar, cuts, Kit, range, WHITE } from "../casaRosa/kit";
 import { cutRect } from "../casaRosa/shell";
 import { Sculpt, shade, type Rgb } from "../sculptKit";
 import type { Sheet } from "./print";
@@ -10,7 +10,7 @@ import type { Sheet } from "./print";
 export const B = CONFIG.barInteriors;
 export const C = B.tones;
 export interface Paper { art?: string; size: number; tint: Rgb; /** A second covering below the rail. */ dado?: { art?: string; size: number; tint: Rgb } }
-export interface Look { papers: Readonly<Record<string, Paper>>; trim: Rgb; door: Rgb; tread: Rgb; rail: Rgb; post: Rgb; joist?: { tone: Rgb; every: number } }
+export interface Look { papers: Readonly<Record<string, Paper>>; trim: Rgb; door: Rgb; tread: Rgb; rail: Rgb; post: Rgb; /** What closes the sides of a stair. */ skirt: Paper; joist?: { tone: Rgb; every: number } }
 
 export const barKit = (plan: BarPlan, sheet: Sheet, elevation: number): Kit => new Kit({ level: plan.level, elevation, art: sheet.art, sheet: sheet.size, toWorld: planToWorld(plan), fromWorld: worldToPlan(plan) });
 const at3 = (kit: Kit, x: number, b: number, y: number): V => { const [wx, wz] = kit.place.toWorld(x, b); return [wx, y, wz]; };
@@ -109,7 +109,8 @@ function stairs(kit: Kit, plan: BarPlan, look: Look): void {
       s.box(0, -0.045, 0.02, wide, 0.045, run + 0.04, i % 2 ? look.tread : shade(look.tread, 1.08)); s.box(0, -rise, -run / 2 + run - 0.02, wide, rise - 0.045, 0.02, shade(look.tread, 0.72)); s.box(0, -0.012, run / 2 + 0.02, wide * 0.94, 0.013, 0.03, C.brass);
       slope(kit.walk, [at3(kit, f.x[0], b0, y - rise), at3(kit, f.x[1], b0, y - rise), at3(kit, f.x[1], b1, y), at3(kit, f.x[0], b1, y)]);
       kit.blockers.push({ x: f.x, b: [b0, b1], y0: f.from, y1: y });
-      for (const side of [0, 1] as const) sd.face([at3(kit, f.x[side], b0, f.from), at3(kit, f.x[side], b1, f.from), at3(kit, f.x[side], b1, y - 0.02), at3(kit, f.x[side], b0, y - 0.02)], at3(kit, mid, b0, f.from + 0.1), look.trim);
+      const { art, size, tint } = look.skirt, up = y - 0.02 - f.from, u = (b0 % size) / size, du = Math.min(run / size, 1 - u);
+      for (const side of [0, 1] as const) for (const [c0, c1, v0, v1] of cuts([0, up], size)) { const q = [[b0, c0], [b1, c0], [b1, c1], [b0, c1]].map(([b, h]) => at3(kit, f.x[side], b!, f.from + h!)) as [V, V, V, V], n: V = [q[0][0] - at3(kit, mid, b0, 0)[0], 0, q[0][2] - at3(kit, mid, b0, 0)[2]], k = Math.hypot(n[0], n[2]); if (art) kit.sheet(sd, art, q, [n[0] / k, 0, n[2] / k], tint, solid, [u, v0, u + du, v1]); else sd.face(q, at3(kit, mid, b0, f.from + c0), tint); }
     }
     sd.face([at3(kit, f.x[0], f.head, f.from), at3(kit, f.x[1], f.head, f.from), at3(kit, f.x[1], f.head, f.to - 0.02), at3(kit, f.x[0], f.head, f.to - 0.02)], at3(kit, mid, f.foot, f.from), look.trim);
     for (const side of f.open) rail(kit, look, f.floor, at3(kit, f.x[side], f.foot, f.from), at3(kit, f.x[side], f.head, f.to), true);
