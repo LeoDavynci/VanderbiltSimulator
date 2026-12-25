@@ -19,6 +19,8 @@ try {
   await shot("intro");
   const quiet = await page.evaluate(() => { const h = window as unknown as Hooks; return { foot: h.walker.onFootOnly, professors: h.professors.off, online: h.net.online, chat: !!document.querySelector(".u-chat") }; });
   assert.deepEqual(quiet, { foot: true, professors: true, online: false, chat: false });
+  await page.evaluate(() => (window as unknown as { game: { events: { emit(n: string, d: unknown): void } } }).game.events.emit("toast", { title: "Volleyball on the lawn", body: "x" }));
+  assert.ok(!(await page.evaluate(() => document.getElementById("ui")!.innerText)).includes("Volleyball on the lawn"), "no game news pops up on a tour");
   await key("Enter");
   const seen = new Set<string>();
   let walked = false, wandered = false, named = 0;

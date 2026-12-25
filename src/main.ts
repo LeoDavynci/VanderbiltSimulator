@@ -310,7 +310,7 @@ let cafe: Cafe | undefined;
 const hintCtx = (): HintCtx => ({ coffee: cafe?.hasDrink,
   snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, kart: walker.kart !== null, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, ball: basketball?.ballAt, disc: discGolf?.playing || frisbeeOn(), lawn: tour ? undefined : lawnGames?.state, spike: spikeball?.playing, fun: funSettings(save), swingMode: walker.swingMode,
 });
-const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), notice: () => net.notice, zoom: () => walker.spy, hintCtx }));
+const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), notice: () => net.notice, zoom: () => walker.spy, hintCtx, noToasts: tour !== null }));
 hud.minimap.others = withSpecials;
 let fading = false;
 /** Our own line: our avatar mouths it and peeps it. */
@@ -1013,7 +1013,7 @@ async function prepareWorld(): Promise<void> {
   }));
   overheard.onLaugh = (i) => { const at = { x: 0, y: 0, z: 0 }; if (crowd.headAt(i, at)) game.events.emit("speech", { text: "ha ha ha ha", ...at, seed: i + 100 }); };
   const events = game.add(new CampusEvents(scene, crowd, sidewalks, peopleFloor, () => walker.body.position, () => ({ unix: Date.now() / 1000, hour: time.hour, weekday: time.date.weekday }), (x, z, r) => onAnyRoad(x, z, r), () => weather.rainAmount > 0.3));
-  events.onNear = (title, body) => { if (menus.playing && !tour) game.events.emit("toast", { title, body }); };
+  events.onNear = (title, body) => { if (menus.playing) game.events.emit("toast", { title, body }); };
   colliders.addDynamic(events.colliderSource, true);
   const campusAudio = game.add(new CampusAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "crowd"), { sounds: () => events.sounds, pos: () => walker.body.position, time: () => ({ hour: time.hour, weekday: time.date.weekday }) }));
   const dogs = game.add(new Dogs(scene, crowd, peopleFloor, () => walker.body.position, (x, z, r) => {

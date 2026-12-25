@@ -49,7 +49,7 @@ A stop is: lines on the walk, lines on arrival, a thing to do (look, sit, go in)
 ## What a tour turns off
 
 Many visitors are under 18. One constant, `tour` in `src/main.ts`, turns off other players and chat, talking to students and professors,
-professors themselves (they carry real names), chatter over heads, the Chancellor and Mr. C, races, quests and sport rings. The player stays
+professors themselves (they carry real names), chatter over heads, the Chancellor and Mr. C, races, quests, sport rings and game pop-ups. The player stays
 on foot: no rides, powers, punches or games. The weather is clear and the clock follows the story. A tour does not move the spot where the
 ordinary game starts again.
 
