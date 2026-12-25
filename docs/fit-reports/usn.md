@@ -1,14 +1,31 @@
 # University School of Nashville and Tibbot Art Center fit report
 
-## Score: 91.2 / 100 (rubric-only)
+## Score: 94.6 / 100 (rubric-only, second look)
 
-| Building | Footprint | Score |
-|---|---|---|
-| University School of Nashville (way/544413715) | 5300 m2 | 92 |
-| Tibbot Art Center (way/544413714) | 1960 m2 | 89 |
-| Group, weighted by footprint | 7260 m2 | 91.2 |
+| Building | Footprint | First | Final |
+|---|---|---|---|
+| University School of Nashville (way/544413715) | 5300 m2 | 92 | 94.5 |
+| Tibbot Art Center (way/544413714) | 1960 m2 | 89 | 95 |
+| Group, weighted by footprint | 7260 m2 | 91.2 | 94.6 |
 
-Judged from the usn, usn-west and usn-east sheets. Not deducted: grass through asphalt in the far top render, season colors, trees (the clean renders have none).
+Judged from the usn, usn-west and usn-east sheets. Not deducted: grass through asphalt and missing court tents in the far top render, season colors, trees (the clean renders have none).
+
+Second look, items that changed (the tables below are the first look):
+
+| Item | First | Final | Note |
+|---|---|---|---|
+| School roof | 9 | 9.5/10 | Court pyramid roofs are real |
+| School facade | 13.5 | 14.5/15 | White frames and bars, glazed entry tower with sunshades |
+| School site parts | 22 | 22.5/25 | Hedge accepted as built. Benches added but read as dark boards on one post |
+| School colors | 9 | 9.5/10 | White sash |
+| Tibbot roof | 9 | 10/10 | Pyramid corner tent |
+| Tibbot facade | 12.5 | 13.5/15 | Thin off-white columns, warmer band (still olive in shade) |
+| Tibbot site parts | 20 | 23.5/25 | West lot complete, cars visible |
+| Tibbot colors | 8.5 | 9/10 | Band tone |
+
+Got worse: nothing. Still weak: the new benches (u -406, w 452 and 462) should be brown, with a leg at each end and a seat 0.45 m high.
+
+The apron fix (first-look fix 10) is withdrawn: the aerial supports a concrete slab.
 
 ## University School of Nashville
 
@@ -59,7 +76,7 @@ East (courtyard) face of Tibbot: could not judge, hidden by trees and neighbors 
 
 ## Still open
 
-Applied after this score: fixes 1, 2, 3, 5, 6, 7, 9 and the columns of 4. Not re-scored yet. The rest, checked against the pictures:
+Applied after this score: fixes 1, 2, 3, 5, 6, 7, 9 and the columns of 4. Re-scored on 2026-12-25 (second look above). The rest, checked against the pictures:
 
 - Fix 4, cars: nine cars already stand under Tibbot, in the shade behind the low wall. No change.
 - Fix 8, hedge: already continuous and 1.25 m tall, with a gap only at the walks. The aerial puts it at u -413 to -416, behind the sidewalk, not at u -418 on the street side.
@@ -69,6 +86,10 @@ Applied after this score: fixes 1, 2, 3, 5, 6, 7, 9 and the columns of 4. Not re
 - Terrain cannot be cut, so the sunken plaza stair and the strip behind the mural are walls with a dark floor.
 - From about 250 m up, grass shows through the painted asphalt because the distant terrain is coarser. This is shared engine behavior.
 - In the far top renders the two court tent roofs are missing: from that height the ground paving draws over them. They are correct in every oblique view. The cause looks to be in the shared ground layer and was not traced.
+
+- Lawn benches read as dark boards on one post from the street: give them brown slats and a leg at each end.
+
+Change log: 2026-12-25, first full fit from the 2026 aerial, 2022 lidar, Google Earth and Street View, with one fix round.
 
 ## Unusable angles
 
