@@ -8,9 +8,9 @@ Excluded after demolition: Community Partnership House, University Club of Nashv
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 612 |
+| Existing landmark massing | 615 |
 | Individually reviewed LiDAR drafts | 46 |
-| Automatic LiDAR fit | 447 |
+| Automatic LiDAR fit | 444 |
 | OSM footprint fallback | 297 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
@@ -25,18 +25,18 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 | F4 | 5 |
 | F5 | 3 |
 | F6 | 33 |
-| F7 | 571 |
+| F7 | 570 |
 | F8 | 13 |
-| F9 | 572 |
+| F9 | 573 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 647 |
-| name | 148 |
+| landmark | 650 |
+| name | 147 |
 | type | 60 |
-| zone | 547 |
+| zone | 545 |
 
-Landmark recipes: 647. Buildings flagged needsPhoto: 241.
+Landmark recipes: 650. Buildings flagged needsPhoto: 239.
 
 ## Largest named footprint fallbacks
 
@@ -87,7 +87,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Crawford House | way/544597175 | F2 | peabody-dorm |
 | Curb Center/John Seigenthaler Center | way/544597169 | F2 | curb-center |
 | Dean's Residence | way/544597170 | F2 | commons-dean |
-| Disciples Divinity House | way/837306581 | F9 | family default |
 | East House | way/370613542 | F2 | peabody-dorm |
 | Fidelity Hall | way/543948935 | F9 | family default |
 | First Bank Stadium | way/187083441 | F8 | firstbank-stadium |
@@ -154,7 +153,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | The Palm | way/1343832627 | F9 | family default |
 | Tolman Hall | way/207111369 | F1 | tolman-hall |
 | TriStar Centennial Medical Center | way/633809100 | F6 | family default |
-| Universal Music Publishing Group Nashville | way/450607590 | F9 | family default |
 | University Catholic | way/543962488 | F11 | family default |
 | University School of Nashville | way/544413715 | F2 | university-school |
 | Vanderbilt Eye Institute | way/370044482 | F6 | family default |
