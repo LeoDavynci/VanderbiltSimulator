@@ -25,15 +25,16 @@ const strip = (f: Wall, x: Span, depth: Span, ya: number, yb: number, h: number,
   const at = onWall(f, x, depth, ya, h, { tone });
   if (slopes(ya, yb)) ramps.push({ u: at.u, w: at.w, axis: f.axis === "u" ? "w" : "u", y: [ya + h, yb + h], canopyThickness: h, paleSoffit: true, tone }); else slabs.push(at);
 };
-/** Ribbed panel over a smooth lip, with the floor behind it, whose underside is the ceiling of the level below. */
-const spandrel = (f: Wall, x: Span, ya: number, yb: number, h: number): void => {
+/** Ribbed panel over a smooth foot, with the floor behind it, whose underside is the ceiling of the level below. */
+const spandrel = (f: Wall, x: Span, ya: number, yb: number, h: number, thick = 0.05): void => { // a slim sill, or it hides the dark slot from above
   const LIP = 0.5, grade = (yb - ya) / (x[1] - x[0]), ahead = (f.axis === "u") === (f.out > 0);
-  strip(f, x, [-0.35, 0], ya, yb, h, "infinityStucco"); strip(f, x, [0, 0.08], ya, yb, LIP, "infinityStucco");
-  glazing(f, x, [(ahead ? ya : yb) + LIP + 0.06], h - LIP - 0.12, { ribs: true, pitch: 0.3, bar: 0.05, grade: ahead ? grade : -grade });
-  const at = onWall(f, x, [-DEEP, 0.06], 0, 0, {});
-  ramps.push({ u: at.u, w: at.w, axis: f.axis === "u" ? "w" : "u", y: [ya, yb], canopyThickness: 0.03, paleSoffit: true, tone: "catPodiumRoof" });
+  strip(f, x, [-thick, 0], ya, yb, h, "infinityStucco");
+  glazing(f, x, [(ahead ? ya : yb) + LIP + 0.02], h - LIP - 0.1, { ribs: true, pitch: 0.3, bar: 0.05, grade: ahead ? grade : -grade });
+  const at = onWall(f, x, [-DEEP, 0], 0, 0, {});
+  const plate = { u: at.u, w: at.w, axis: f.axis === "u" ? "w" : "u" } as const;
+  ramps.push({ ...plate, y: [ya, yb], canopyThickness: 0.01, paleSoffit: true, tone: "catPodiumRoof" }, { ...plate, y: [ya + 0.04, yb + 0.04], canopyThickness: 0.02, tone: "loewsLouver" }); // pale ceiling, shaded floor
 };
-const columns = (f: Wall, xs: number[], y0: number, top: number, width = 0.62): void => { for (const x of xs) slabs.push(onWall(f, [x - width / 2, x + width / 2], [-1.4, -0.36], y0, top - y0, { tone: "infinityStucco" })); };
+const columns = (f: Wall, xs: number[], y0: number, top: number, width = 0.62): void => { for (const x of xs) slabs.push(onWall(f, [x - width / 2, x + width / 2], [-1.4, -0.13], y0, top - y0, { tone: "infinityStucco" })); };
 
 const AVENUE: Wall = { axis: "u", at: -468.6, out: -1 }, SOUTH: Wall = { axis: "w", at: -273.4, out: 1 }, YARD: Wall = { axis: "w", at: -310.5, out: -1 };
 const REID: Wall = { axis: "u", at: -394.6, out: 1 }, REID_LOW: Wall = { axis: "u", at: -395.4, out: 1 }; // the front steps back beside the ramp
@@ -46,7 +47,7 @@ const FALL = -1.6, TOP_OF_FALL = -432.5, FOOT_OF_FALL = -404.5, CLIMB = 1.15; //
 volumes.push(
   box([-468.6, TOP_OF_FALL], [-310.5, -273.4], 7.25, podium), box([TOP_OF_FALL, -414.2], [-310.5, -290], 7.25, podium), box([TOP_OF_FALL, -414.2], [-290, -273.4], 7.5, { ...podium, slopeU: -1.05 }),
   box([-414.2, -394.6], [-310.5, -296], 7.55, podium), box([-414.2, -395.4], [-296, -287.6], 7.55, { ...podium, slopeW: CLIMB }), box([-414.2, -398.4], [-287.6, -273.4], 8.7, podium), box([-398.4, -395.4], [-287.6, -273.4], 5.95, podium),
-  box([-424.2, -394.6], [-353.7, -310.5], 9.1, podium), box([-424.2, -421.2], [-320.8, -310.5], 16.2, white), box([-398, -394.5], [-313.1, -310.4], 16.25, white),
+  box([-424.2, -394.6], [-353.7, -310.5], 9.1, podium), box([-424.2, -423.7], [-320.8, -310.5], 16.2, white), box([-395.2, -394.5], [-313.1, -310.4], 16.25, white),
   // Dark cores behind the open levels, each ending just under the deck above it.
   ...([[-465.6, -420, -307.5, -276.4, 14.07], [-420, -398.4, -307.5, -295.8, 14.07], [-420, -398.4, -285, -276.4, 12.5], [-420, -404.5, -295.8, -285, 12.5], [-404.5, -398.4, -295.8, -285, 11.7], [-421.2, -397.6, -350.7, -313.1, 14.77]] as const)
     .map(([u0, u1, w0, w1, top]) => box([u0, u1], [w0, w1], top, { ...podium, solidWall: "loewsLouver" })),
@@ -55,28 +56,29 @@ part([-398.4, -395.4], [-273.85, -273.4], 5.9, 8.7);
 
 const level = [[-468.6, TOP_OF_FALL, 0, 0], [TOP_OF_FALL, FOOT_OF_FALL, 0, FALL], [FOOT_OF_FALL, -395.4, FALL, FALL]] as const;
 ROWS.forEach((sill, k) => {
-  const foot = sill + OPEN, h = k ? 1.75 : 1.45;
-  spandrel(AVENUE, [-310.5, -273.4], foot, foot, h); spandrel(YARD, [-468.6, -424.2], foot, foot, h); spandrel(REID, [-310.4, -295.5], foot, foot, k ? 1.75 : 1.65);
-  for (const [a, b, ya, yb] of level) spandrel(SOUTH, [a, b], foot + ya, foot + yb, h);
-  if (k) for (const [a, b, ya, yb] of [[-295.5, -287.6, 0, CLIMB], [-287.6, -273.4, CLIMB, CLIMB]] as const) spandrel(REID_LOW, [a, b], foot + ya, foot + yb, k === 1 ? 1.65 : 1.75);
+  const foot = sill + OPEN, h = k ? 1.55 : 1.45, thick = k ? undefined : 0.35; // the top one is the deck parapet, the rows below it open 1.2 m
+  spandrel(AVENUE, [-310.5, -273.4], foot, foot, h, thick); spandrel(YARD, [-468.6, -424.2], foot, foot, h, thick); spandrel(REID, [-310.4, -295.5], foot, foot, k ? 1.55 : 1.65, thick);
+  for (const [a, b, ya, yb] of level) spandrel(SOUTH, [a, b], foot + ya, foot + yb, h, thick);
+  if (k) for (const [a, b, ya, yb] of [[-295.5, -287.6, 0, CLIMB], [-287.6, -273.4, CLIMB, CLIMB]] as const) spandrel(REID_LOW, [a, b], foot + ya, foot + yb, k === 1 ? 1.65 : 1.55, k === 1 ? 0.35 : undefined);
 });
 spandrel(REID_LOW, [-287.6, -273.4], 6.95, 6.95, 1.75); part([-398.4, -395.75], [-287.6, -273.85], 8.6, 8.69, "loewsLouver");
-columns(AVENUE, [-310.1, -305.5, -296.3, -287.25, -278, -273.8], 7.2, 14.07); columns(SOUTH, [-468.2, -459.5, -450.3, -441.1, -432], 7.2, 14.07); for (const [x, top] of [[-422.8, 13.5], [-413.5, 12.97], [-404.3, 12.47], [-395.8, 12.47]] as const) columns(SOUTH, [x], 6.4, top);
+columns(AVENUE, [-310.1, -305.5, -296.3, -287.25, -278, -273.8], 7.2, 14.07); columns(SOUTH, [-468.2, -460, -450.8, -441.6, -432.5], 7.2, 14.07); for (const [x, top] of [[-423.3, 13.53], [-414, 13], [-404.8, 12.48], [-395.8, 12.47]] as const) columns(SOUTH, [x], 6.4, top);
 columns(YARD, [-468.2, -459.5, -450.3, -441.1, -432], 7.2, 14.07); columns(REID, [-310, -305.6, -296.7], 7.5, 14.07); columns(REID_LOW, [-287.6, -278.6, -274], 5.9, 12.47); columns(REID_LOW, [-296.3], 7.5, 11.6);
 slabs.push(onWall(YARD, [-444.5, -441.2], [-0.4, 0], 7.2, 1.4, { tone: "infinityStucco" })); // one bay beside the annex is walled up
 
 // North-west block: two high rows.
 for (const [f, x, piers] of [[REID, [-353.7, -313.1], [-344.65, -336.45, -328.4, -320.25]], [COURT, [-353.7, -320.8], [-344.65, -336.45, -328.4]], [END, [-424.2, -394.6], [-415.5, -406.6, -398]]] as [Wall, Span, number[]][]) { // end wall bays are estimated, neighbours hide most of it
-  spandrel(f, x, 14.75, 14.75, 1.45); spandrel(f, x, 11.1, 11.1, 1.65);
+  spandrel(f, x, 14.75, 14.75, 1.45, 0.35); spandrel(f, x, 11.1, 11.1, 1.65);
   columns(f, [...piers, x[1] - 0.5], 9, 14.77, 0.8); slabs.push(onWall(f, [x[0], x[0] + 1.4], [-1.4, 0], 9, 6, { tone: "infinityStucco" }));
 }
 
 // Decks and roofs ----------------------------------------------------------------------------------------------------------------------------
 const deck = (u: Span, w: Span, top: number, roofColor: Volume["roofColor"], more: Partial<Volume> = {}): void => { volumes.push(box(u, w, top, { solidWall: "infinityStucco", floors: 1, y0: Math.min(top, top + (more.slopeU ?? 0)) - 0.3, roofColor, ...more })); };
 deck([-468.3, -420], [-310.2, -273.7], DECK, "loewsDeck"); deck([-420, -403.7], [-310.2, -291.2], DECK, "catDeck"); deck([-403.7, -394.9], [-310.2, -295.6], DECK, "catDeck");
-deck([-403.7, -395.7], [-285, -273.7], 13.2, "membrane"); deck([-403.7, -395.7], [-295.6, -285], 12.35, "membrane", { slopeW: 0.85, y0: 12.3 });
-// The falling deck is a plate, so that its underside follows the open row.
-ramps.push({ u: [-420, -403.7], w: [-291.2, -273.7], y: [DECK, 13.2], canopyThickness: 0.3, paleSoffit: true, tone: "catDeck" });
+
+// The falling decks are plates, so that their undersides follow the open rows.
+const plates = { canopyThickness: 0.3, paleSoffit: true } as const;
+ramps.push({ ...plates, u: [-420, -403.7], w: [-291.2, -273.7], y: [DECK, 13.2], tone: "catDeck" }, { ...plates, u: [-403.7, -395.7], w: [-285, -273.7], y: [13.2, 13.2], tone: "deckMembrane" }, { ...plates, u: [-403.7, -395.7], w: [-295.6, -285], y: [12.35, 13.2], axis: "w", tone: "deckMembrane" });
 ramps.push({ u: [-407.2, -403.7], w: [-285, -273.8], y: [13.6, 13.26], canopyThickness: 0.02, tone: "recUnit" });
 deck([-423.9, -394.9], [-353.4, -310.6], HIGH, "loewsDeck");
 const rail = (u: Span, w: Span, y0: number, top: number): void => part(u, w, y0, top);
@@ -89,7 +91,20 @@ ramps.push({ u: [-410.4, -406.6], w: [-310.6, -305.8], y: [HIGH + 0.02, DECK + 0
 for (let w = -351; w < -314; w += 2.68) { part([-423.6, -418.9], [w - 0.05, w + 0.05], HIGH, HIGH + 0.02, "limestone"); part([-399.7, -395.1], [w - 0.05, w + 0.05], HIGH, HIGH + 0.02, "limestone"); }
 for (let i = 0; i < 5; i++) beams.push({ from: [-413.2 - i * 0.95, -312.9, HIGH + 0.03], to: [-414.1 - i * 0.95, -311, HIGH + 0.03], width: 0.1, depth: 0.02, tone: "limestone" });
 part([-417.8, -413], [-313, -312.9], HIGH, HIGH + 0.02, "limestone"); part([-413.1, -413], [-313, -311], HIGH, HIGH + 0.02, "limestone");
-for (const [u, w, r] of [[-417.2, -301.9, 1.3], [-417.4, -299.8, 1.25], [-409, -301.8, 1.05], [-400.5, -276.3, 1.1]] as const) tubes.push({ from: [u, w, u > -405 ? 13.1 : DECK], to: [u, w, u > -405 ? 13.23 : DECK + 0.03], radius: r, tone: "catDrop" }); // puddle stains
+/** Weathered patch: overlapping flat discs along its longer side. */
+const stain = (u: number, w: number, du: number, dw: number, top: number, tone: SlabTone): void => {
+  const r = Math.min(du, dw) / 2, reach = Math.max(du, dw) / 2 - r, n = 1 + Math.ceil(reach / r * 1.6);
+  for (let i = 0; i < n; i++) { const t = n > 1 ? (i / (n - 1) * 2 - 1) * reach : 0, side = (i % 2 ? 1 : -1) * r * 0.18, size = r * (0.8 + (i * 7 % 4) * 0.07), a = u + (du > dw ? t : side), b = w + (du > dw ? side : t); tubes.push({ from: [a, b, top - 0.05], to: [a, b, top + 0.02], radius: size, tone }); }
+};
+// Read off the 2026 aerial: dark puddle marks on the pale deck, tyre-black and worn lanes on the high deck, soot on the 25th side, grey on the gravel.
+for (const [u, w, du, dw] of [[-417, -302.4, 2.4, 3.6], [-417.1, -299.2, 1.9, 4.2], [-408.6, -301.3, 2.4, 2.1], [-404.5, -300.8, 0.4, 0.4]] as const) stain(u, w, du, dw, DECK, "deckStain");
+for (const [u, w, du, dw] of [[-400, -276.3, 3.6, 1.6], [-400.8, -282.1, 0.6, 0.9], [-400.6, -278.9, 0.8, 0.5]] as const) stain(u, w, du, dw, 13.2, "deckStain");
+for (const [u, w, du, dw] of [[-398.2, -304.5, 3.4, 5], [-411.5, -306.3, 3, 4.5], [-405.8, -297.8, 2.6, 3]] as const) stain(u, w, du, dw, DECK, "deckWorn");
+for (const [u, w, du, dw] of [[-408.8, -346, 1.7, 7], [-408, -337.5, 1.5, 5.5], [-399.7, -344.5, 1.8, 1.4], [-413, -349.5, 3.4, 2.6], [-416.5, -339, 2.2, 6], [-402, -323, 3.6, 7], [-398.4, -317.2, 2, 4.4], [-416.3, -322.5, 2.2, 5]] as const) stain(u, w, du, dw, HIGH, "deckStain");
+for (const [u, w, du, dw] of [[-404, -334, 3.2, 8], [-412.2, -332, 2.6, 8.5], [-408.5, -318.5, 3.4, 6], [-404.8, -348, 2.4, 5]] as const) stain(u, w, du, dw, HIGH, "deckWorn");
+for (const [u, w, du, dw] of [[-464.6, -303, 3.6, 7], [-464.2, -293.5, 2.6, 6.5], [-465.6, -283.5, 2, 5]] as const) stain(u, w, du, dw, DECK, "deckStain");
+stain(-464.9, -278, 3, 4.4, DECK, "deckWorn");
+for (const [u, w, du, dw] of [[-455.2, -291, 3, 6], [-458.6, -297, 2, 5], [-425.4, -293.5, 4, 5.5], [-423, -302.5, 2.2, 3.4]] as const) stain(u, w, du, dw, 44.2, "gravelDark");
 // Light poles.
 for (const [u, w, y] of [[-410.6, -331, HIGH], [-413.4, -286.9, 14.3]] as const) { tubes.push({ from: [u, w, y], to: [u, w, y + 7], radius: 0.1, endRadius: 0.07, tone: "catDark" }); part([u - 0.2, u + 0.2], [w - 0.5, w + 0.5], y + 6.95, y + 7.15, "catDark"); }
 // Stair box.
@@ -99,8 +114,7 @@ part([-422.2, -421], [-311.8, -310.9], 17.3, 18.1, "bakerWhite"); part([-420.3, 
 // At the tower door: brick pad, pipe frame, crates; two condensers on the parapet, two meter boxes lower on the wall.
 part([-427.8, -423.8], [-276.9, -274.1], DECK, DECK + 0.1, "homewoodCourt");
 for (const [a, b] of [[[-431.2, -276.3, 14.8], [-431.2, -276.3, 17.2]], [[-431.2, -276.3, 17.2], [-424.6, -276.3, 17.2]], [[-424.6, -276.3, 17.2], [-424.6, -276.3, 14.8]]] as const) tubes.push({ from: [...a], to: [...b], radius: 0.06, tone: "catDark" });
-for (const [u, w, du, dw, h, tone] of [[-438.2, -274.8, 1.2, 0.8, 0.7, "zerfossUnit"], [-428.6, -274.9, 0.9, 0.9, 0.8, "medSilver"], [-423.2, -275.4, 0.7, 1.2, 1, "catDark"], [-450.6, -275.2, 2.6, 0.25, 0.12, "catFin"], [-450.9, -274.7, 2.6, 0.25, 0.12, "catFin"]] as const) part([u - du / 2, u + du / 2], [w - dw / 2, w + dw / 2], DECK, DECK + h, tone);
-for (const u of [-425.5, -423.7]) part([u - 0.65, u + 0.65], [-274.7, -273.5], 15.5, 16.4, "bakerWhite");
+for (const [u, w, du, dw, h, tone] of [[-438.2, -274.8, 1.2, 0.8, 0.7, "zerfossUnit"], [-428.6, -274.9, 0.9, 0.9, 0.8, "medSilver"], [-426, -274.8, 1, 0.7, 0.85, "medSilver"], [-423.4, -274.8, 1, 0.7, 0.85, "medSilver"], [-450.6, -275.2, 2.6, 0.25, 0.12, "catFin"], [-450.9, -274.7, 2.6, 0.25, 0.12, "catFin"]] as const) part([u - du / 2, u + du / 2], [w - dw / 2, w + dw / 2], DECK, DECK + h, tone);
 for (const u of [-413.9, -412.2]) part([u - 0.55, u + 0.55], [-273.4, -272.75], 4.8, 6.7, "bakerWhite"); tubes.push({ from: [-413, -273.2, 3], to: [-413, -273.2, 4.9], radius: 0.07, tone: "zerfossUnit" });
 
 // Tower ----------------------------------------------------------------------------------------------------------------------------------------
@@ -165,7 +179,7 @@ for (const [u, w, r] of [[-444.9, -313.9, 0.65], [-445.4, -311.3, 0.45], [-466.1
 // Yard walls: dark service bay, doors and small windows, roll-up doors under the stair corner.
 hole(YARD, [-428.1, -424.3], [0.5], 4.7); glazing(YARD, [-430.4, -429.2], [0.6], 2.6, { frame: "pewter", pitch: 0.6 }); for (const [x, w] of [[-436, 1], [-439.2, 0.8]] as const) glazing(YARD, [x - w / 2, x + w / 2], [2.6], 1.9);
 for (const [a, b] of [[[-428.4, -310.8, 0.4], [-428.4, -310.8, 5.3]], [[-428.4, -310.8, 5.3], [-430.8, -310.8, 5.3]], [[-430.8, -310.8, 5.3], [-430.8, -310.8, 0.4]]] as const) tubes.push({ from: [...a], to: [...b], radius: 0.08, tone: "zerfossUnit" }); tubes.push({ from: [-434.5, -310.4, 4.6], to: [-434.5, -311.1, 4.6], radius: 0.5, tone: "zerfossUnit", mouth: "catDark" });
-const SMALL = [-350.85, -346.75, -342.7, -338.65, -334.6, -330.5, -326.4, -322.4, -318.3, -314.25], pane = (f: Wall, x: number, y: number): void => glazing(f, [x - 1.05, x + 1.05], [y], 1.08, { glass: "night", pitch: 2.1 });
+const SMALL = [-350.85, -346.75, -342.7, -338.65, -334.6, -330.5, -326.4, -322.4, -318.3, -314.25], pane = (f: Wall, x: number, y: number): void => glazing(f, [x - 1.05, x + 1.05], [y], 1.08, { glass: "onyx", pitch: 2.1 });
 for (const x of SMALL.slice(0, 9)) pane(COURT, x, 5.35); for (const x of SMALL.slice(0, 7)) pane(COURT, x, 2.75); slabs.push(quad(COURT, [-323.4, -321.4], 0.03, 2.75, 1.08, "medSilver"));
 for (const [a, b] of [[-319.6, -315.3], [-314.5, -313.2], [-312.6, -311]] as Span[]) slabs.push(quad(COURT, [a, b], 0.03, 0.4, 2.6, "zerfossUnit"), quad(COURT, [a + 0.08, b - 0.08], 0.05, 0.4, 2.5, "slate"));
 tubes.push({ from: [-424.35, -314.6, 6.9], to: [-424.65, -314.6, 6.9], radius: 0.16, tone: "catDark" });
@@ -180,7 +194,8 @@ tubes.push({ from: [-394.45, -310.6, 2.2], to: [-394.45, -310.6, 14], radius: 0.
 const GYM: Span = [-304.75, -294.6]; // the last metre lies past the step in the front
 part([-395.4, -394.6], [-295.6, -294.3], 2, 7.4);
 glazing(REID, GYM, [3.2], 2.8, { glass: ["onyx", "night", "onyx"], pitch: 1.015, calm: 0.92 }); glazing(REID, [-309.4, -306.5], [3.2], 2.8, { glass: "onyx", pitch: 0.97, calm: 0.92 });
-slabs.push(quad(REID, [-298.6, -294.65], 0.2, 4.45, 0.88, "signBlue"), quad(REID, [-304.7, -299.75], 0.2, 4.45, 0.88, "signBlue"), quad(REID, [-299.62, -298.75], 0.2, 2.75, 2.5, "garlandInside"), quad(REID, [-305, -294.3], 0.05, 6, 0.16, "bakerWhite"), quad(REID, [-305, -294.3], 0.05, 3.03, 0.16, "bakerWhite"));
+slabs.push(quad(REID, [-298.6, -294.65], 0.2, 4.45, 0.88, "signBlue"), quad(REID, [-304.7, -299.75], 0.2, 4.45, 0.88, "signBlue"), quad(REID, [-305, -294.3], 0.05, 6, 0.16, "bakerWhite"), quad(REID, [-305, -294.3], 0.05, 3.03, 0.16, "bakerWhite"));
+glazing(REID, [-299.66, -298.72], [2.75], 2.55, { glass: "onyx", pitch: 0.94, bar: 0.13, rails: [0.95] }, 0.05); slabs.push(quad(REID, [-298.98, -298.92], 0.22, 3.6, 0.5, "medSilver")); // glazed door with its pull
 const reid = { axis: "u", u: -394.36, bg: "transparent", fg: "#f3f5f8" } as const;
 signs.push({ ...reid, w: -297.15, y0: 4.47, width: 2.9, height: 0.84, text: "ON THE END", fontScale: 1.1 }, { ...reid, w: -301.7, y0: 4.47, width: 3.9, height: 0.84, text: "CROSSFIT", fontScale: 1.2 }, { ...reid, w: -299.2, y0: 5.4, width: 0.8, height: 0.42, text: "203" }, { ...reid, w: -307.95, y0: 3.6, width: 2.7, height: 0.95, text: "CrossFit", fg: "#b9b3ac" }, { ...reid, w: -307.95, y0: 4.5, width: 2.5, height: 0.35, text: "ON THE END", fg: "#b9b3ac" });
 for (const x of [-295.1, -304.25]) { slabs.push(quad(REID, [x - 0.04, x + 0.04], 0.22, 4.55, 0.68, "bakerWhite"), quad(REID, [x - 0.26, x + 0.26], 0.23, 5.02, 0.13, "bakerWhite"), quad(REID, [x - 0.2, x + 0.24], 0.23, 4.82, 0.13, "bakerWhite")); } // signpost badge
@@ -197,7 +212,7 @@ glazing(AVENUE, [-308.85, -306.4], [2.3], 2.75, { ...silver, pitch: 1.2, rails: 
 for (const x of [[-286.2, -282.9], [-281.4, -278.2], [-276.9, -273.8]] as Span[]) { slabs.push(quad(AVENUE, [x[0] - 0.14, x[1] + 0.14], 0.03, 2.05, 3.05, "bakerMetal")); glazing(AVENUE, x, [2.2], 2.8, { ...silver, pitch: 0.65, rails: [0.56, 1.12, 1.68, 2.24] }); }
 for (const x of [-310, -305.9, -301.5, -297.2, -282.1, -277.5]) slabs.push(onWall(AVENUE, [x - 0.17, x + 0.17], [0, 0.35], 5.15, 0.32, { tone: "bakerMetal" }));
 const ave = { axis: "u", u: -468.78, flip: true, bg: "transparent" } as const;
-signs.push({ ...ave, w: -308.5, y0: 5.65, width: 2.1, height: 0.62, text: "Salons by", fg: "#4b4a48", fontScale: 1.15 }, { ...ave, w: -307.1, y0: 5.6, width: 0.72, height: 0.72, text: "jc", bg: "#ecc531", fg: "#2f2e2b", fontScale: 1.2 }, { ...ave, w: -307.6, y0: 4.55, width: 0.7, height: 0.35, text: "100", fg: "#f1f3f4", fontScale: 1.5 }); // the pole hides the start of the first word
+signs.push({ ...ave, w: -307.85, y0: 5.65, width: 0.75, height: 0.62, text: "by", fg: "#4b4a48", fontScale: 1.15 }, { ...ave, w: -307.1, y0: 5.6, width: 0.72, height: 0.72, text: "jc", bg: "#ecc531", fg: "#2f2e2b", fontScale: 1.2 }, { ...ave, w: -308.15, y0: 4.52, width: 0.8, height: 0.42, text: "100", fg: "#f1f3f4" }); // the word before "by" is hidden behind the pole, so it is left out
 slabs.push(quad(AVENUE, [-310.4, -296], 0.02, 6.2, 0.05, "infinityJoint"));
 // Entry portal: a taller white panel, steel fins, canopy with a glass light.
 slabs.push(onWall(AVENUE, [-296, -287.5], [0, 0.35], -0.5, 8.3, { tone: "infinityStucco" }), quad(AVENUE, [-296, -287.5], 0.38, 6.35, 0.05, "infinityJoint"), quad(AVENUE, [-296, -294.4], 0.38, 4.2, 0.05, "infinityJoint"));

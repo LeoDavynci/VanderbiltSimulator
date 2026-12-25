@@ -62,6 +62,7 @@ export async function loadSiteProps(scene: Scene, heightAt: HeightAt = () => 0, 
       const y = heightAt(p.x, p.z);
       writeMatrix(m, i, p.x, y, p.z, p.yaw, 1, 1, 1);
       if (kind === "chair") c.set(S.chairTints[(p as SiteProp).n ?? 0]!, i * 4);
+      if (kind === "pole" && S.steelPoles.at.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 1)) c.set(S.steelPoles.tint, i * 4);
       colliders?.add({ x: p.x, z: p.z, r, y0: y, h });
     });
     if (kind === "chair") seats.push(...list.map(({ x, z, yaw }) => ({ x, y: heightAt(x, z), z, yaw, height: CONFIG.furniture.lawnChairHeight, kind: "chair" as const })));

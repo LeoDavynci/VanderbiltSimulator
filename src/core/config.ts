@@ -456,7 +456,7 @@ export const CONFIG = {
     // opt-in precast panels with funnel windows (Massing.panelWalls, src/world/facetedPanels.ts, 25th Avenue office tower): rib width at the
     // foot of the funnel, how far the funnel reaches over the window head and under the sill, joint width. Meters, by eye from Street View.
     panelWalls: { rib: 0.1, head: 0.1, drop: 1.15, line: 0.03, proud: 0.04, calm: 0.93, face: [0.97, 0.96, 0.945, 1] as const, joint: [0.8, 0.8, 0.79, 1] as const,
-      blind: [0.76, 0.78, 0.81, 1] as const, back: [0.09, 0.09, 0.12, 1] as const, glass: [[0.05, 0.055, 0.09, 0.93], [0.07, 0.08, 0.12, 0.93], [0.04, 0.045, 0.08, 0.93], [0.09, 0.1, 0.14, 0.93]] as const },
+      blind: [0.76, 0.78, 0.81, 1] as const, back: [0.05, 0.05, 0.07, 1] as const, glass: [[0.025, 0.028, 0.045, 0.95], [0.035, 0.04, 0.06, 0.95], [0.02, 0.022, 0.038, 0.95], [0.045, 0.05, 0.07, 0.95]] as const },
     // opt-in glazing rows on fitted wall paths (Massing.wallBands, src/world/wallBands.ts, medical center): how far the panes stand proud of the
     // wall, mullion and rail sizes, the shortest wall that gets a row, and the colours read by eye from the Google Earth frames of 10/2025
     wallBands: { proud: 0.04, mullion: 0.09, rail: 0.11, minRun: 0.8, ribs: { sheet: [0.94, 0.935, 0.92, 1] as const, line: [0.87, 0.865, 0.855, 1] as const }, back: [0.12, 0.15, 0.19, 1] as const, panel: [0.8, 0.84, 0.86, 1] as const,
@@ -546,7 +546,7 @@ export const CONFIG = {
       bakerWhite: [0.91, 0.90, 0.87, 1] as const, bakerDark: [0.18, 0.19, 0.21, 1] as const, bakerGlass: [0.18, 0.24, 0.30, 1] as const, bakerRoof: [0.46, 0.31, 0.22, 1] as const, bakerMetal: [0.72, 0.74, 0.76, 1] as const,
       catWhite: [0.86, 0.86, 0.84, 1] as const, catBlueGlass: [0.20, 0.34, 0.52, 1] as const, catBrick: [0.58, 0.30, 0.22, 1] as const, catDark: [0.18, 0.19, 0.21, 1] as const, catRoof: [0.29, 0.295, 0.31, 1] as const, catWingRoof: [0.92, 0.85, 0.72, 1] as const, catPodiumRoof: [0.42, 0.41, 0.39, 1] as const,
       catGranite: [0.54, 0.285, 0.225, 1] as const, catPrecast: [0.85, 0.77, 0.71, 1] as const, catFin: [0.72, 0.71, 0.65, 1] as const, catScreen: [0.58, 0.65, 0.69, 1] as const, catBeige: [0.83, 0.75, 0.65, 1] as const,
-      catDeck: [0.67, 0.63, 0.55, 1] as const, catPaver: [0.5, 0.51, 0.52, 1] as const, catBuff: [0.77, 0.7, 0.6, 1] as const, catRust: [0.65, 0.52, 0.4, 1] as const, catDrop: [0.68, 0.62, 0.53, 1] as const, catYellow: [0.9, 0.68, 0.2, 1] as const, loewsLouver: [0.31, 0.27, 0.31, 1] as const, loewsTeal: [0.24, 0.42, 0.45, 1] as const, loewsNavy: [0.1, 0.13, 0.22, 1] as const, loewsRoof: [0.7, 0.47, 0.28, 1] as const, loewsDeck: [0.55, 0.52, 0.48, 1] as const,
+      catDeck: [0.67, 0.63, 0.55, 1] as const, catPaver: [0.5, 0.51, 0.52, 1] as const, catBuff: [0.77, 0.7, 0.6, 1] as const, catRust: [0.65, 0.52, 0.4, 1] as const, catDrop: [0.68, 0.62, 0.53, 1] as const, deckStain: [0.49, 0.465, 0.43, 1] as const, deckMembrane: [0.8, 0.8, 0.77, 1] as const, deckWorn: [0.59, 0.56, 0.515, 1] as const, gravelDark: [0.54, 0.37, 0.25, 1] as const, catYellow: [0.9, 0.68, 0.2, 1] as const, loewsLouver: [0.31, 0.27, 0.31, 1] as const, loewsTeal: [0.24, 0.42, 0.45, 1] as const, loewsNavy: [0.1, 0.13, 0.22, 1] as const, loewsRoof: [0.7, 0.47, 0.28, 1] as const, loewsDeck: [0.55, 0.52, 0.48, 1] as const,
       wesleyBrick: [0.62, 0.29, 0.20, 1] as const, wesleyCream: [0.86, 0.81, 0.72, 1] as const, wesleyAwning: [0.19, 0.23, 0.28, 1] as const, wesleyApt: [0.92, 0.90, 0.86, 1] as const, wesleyRoof: [0.52, 0.47, 0.40, 1] as const,
       // opt-in Aertson Midtown, Kimpton Aertson Hotel, 2525 West End
       aertsonStone: [0.86, 0.83, 0.76, 1] as const, aertsonBrick: [0.64, 0.32, 0.23, 1] as const, aertsonCream: [0.88, 0.84, 0.76, 1] as const, aertsonSlate: [0.30, 0.33, 0.37, 1] as const, aertsonDark: [0.18, 0.19, 0.21, 1] as const, aertsonRoof: [0.88, 0.89, 0.90, 1] as const, aertsonPool: [0.24, 0.68, 0.84, 1] as const,
@@ -1057,6 +1057,7 @@ export const CONFIG = {
       stop: { r: 0.08, h: 2.7, far: [50, 180] }, pole: { r: 0.18, h: 10, far: [70, 320] }, phone: { r: 0.2, h: 2.7, far: [60, 220] }, repair: { r: 0.15, h: 1.4, far: [40, 120] },
       flagpole: { r: 0.1, h: 10, far: [80, 400] },
     } as Record<"rack" | "table" | "chair" | "hydrant" | "stop" | "pole" | "phone" | "repair" | "flagpole", { r: number; h: number; far: readonly number[] }>,
+    steelPoles: { at: [[-565.66, 11.13]] as readonly (readonly [number, number])[], tint: [1.8, 2.35, 3.2, 1] as const }, // mapped poles that are galvanized steel in Street View, and what turns the timber color grey
     hoopGap: 0.76, tableBench: 0.68, tableSeat: 0.45, chairTints: [[0.95, 0.94, 0.9, 1], [0.72, 0.13, 0.12, 1], [0.25, 0.26, 0.28, 1]] as const, // white, red, charcoal
     realRackGap: 150, realBinGap: 30, bedGap: 25, hedgeStep: 0.8, hedgeSize: [1.1, 1.25, 1.1] as const, // guessed racks, bins and hedges give way to real ones within these
     fence: { iron: { height: 1.5, pitch: 0.13, color: [0.1, 0.1, 0.11] }, chain: { height: 1.5, pitch: 0.4, color: [0.62, 0.64, 0.66] }, stone: { height: 0.8, pitch: 0, color: [0.66, 0.62, 0.55] } } as const,

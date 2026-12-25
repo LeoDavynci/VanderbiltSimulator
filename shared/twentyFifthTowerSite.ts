@@ -13,9 +13,9 @@ const low = (h: number, tone: SlabTone = "infinityStucco", rise?: number): Omit<
 const part = (u: Span, w: Span, y0: number, top: number, tone: SlabTone): void => { slabs.push({ u, w, y0, h: top - y0, tone }); };
 const ground = (u: number, w: number, du: number, dw: number, h: number, tone: SlabTone, rise?: number, turn = 0): void => { slabs.push({ u: [u - du / 2, u + du / 2], w: [w - dw / 2, w + dw / 2], ...low(h, tone, rise), ...(turn && { turn }) }); };
 const plant = (kind: GardenPlant["kind"], u: number, w: number, h: number, r: number, y?: number): void => { plants.push({ kind, u, w, h, r, seed: 700 + plants.length, ...(y !== undefined && { y }) }); };
-const pipe = (path: Point[], tone: SlabTone = "catDark", radius = 0.035): void => { for (let i = 1; i < path.length; i++) tubes.push({ from: path[i - 1]!, to: path[i]!, radius, tone }); };
+const pipe = (path: Point[], tone: SlabTone = "catDark", radius = 0.045): void => { for (let i = 1; i < path.length; i++) tubes.push({ from: path[i - 1]!, to: path[i]!, radius, tone }); };
 /** Two-bar railing: posts at the points, a top and a middle rail. */
-const railing = (path: Point[], height = 0.95): void => {
+const railing = (path: Point[], height = 1.1): void => {
   for (const f of [1, 0.5]) pipe(path.map(([u, w, y]): Point => [u, w, y + height * f]));
   for (const [u, w, y] of path) pipe([[u, w, y - 0.1], [u, w, y + height]]);
 };
@@ -36,7 +36,7 @@ const pavements: Pavement[] = [
   paved([[-395.3, -286.9], [-388.15, -286.9], [-388.15, -272], [-390.4, -272], [-390.4, -278.4], [-395.3, -278.4]], "infinityWalk"),
   paved(rect(-394.5, -390.35, -299.95, -298.4), "infinityStrip"), paved(rect(-394.5, -390.35, -351, -349.8), "infinityWalk"), paved(rect(-393, -390.35, -337.7, -334.2), "sportsplexCream"), paved(rect(-393, -390.35, -334.2, -331.4), "homewoodCourt"),
   paved([...arc(-394.4, -305.05, 1, -90, 90, 14).map(([u, w]): [number, number] => [-394.4 + (u + 394.4) * 2.5, -305.05 + (w + 305.05) * 4.65])], "mulch"),
-  paved([[-394.5, -327.4], [-390.4, -327.4], [-390.4, -325.4], [-391.4, -324.6], [-394.5, -324]], "mulch"), paved(rect(-395.4, -390.4, -298.4, -286.9), "leafLitter"), paved(rect(-394.4, -390.6, -353.4, -351), "groundcover"), paved(rect(-395.3, -390.5, -278.4, -272.6), "leafLitter"),
+  paved([[-394.5, -327.4], [-390.4, -327.4], [-390.4, -325.4], [-391.4, -324.6], [-394.5, -324]], "mulch"), paved(rect(-395.4, -390.4, -298.4, -286.9), "leafLitter"), paved(rect(-394.4, -390.6, -353.4, -351), "mulch"), paved(rect(-395.3, -390.5, -278.4, -272.6), "leafLitter"),
 ];
 slabs.push(...run([[-477.35, -272.2], [-477.35, -309.3], [-476.85, -310.4], [-476.85, -315.77]], 0.18, low(0.14, "infinityWalk"), 6), ...run([[-388.2, -353], [-388.2, -334.4]], 0.18, low(0.14, "infinityWalk"), 6), ...run([[-388.2, -331.2], [-388.2, -287]], 0.18, low(0.14, "infinityWalk"), 6));
 
