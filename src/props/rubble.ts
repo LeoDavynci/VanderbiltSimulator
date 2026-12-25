@@ -3,16 +3,16 @@
 export type Phase = "gone" | "stands" | "loose" | "asleep";
 export interface Box {
   p: [number, number, number]; q: [number, number, number, number]; v: [number, number, number]; w: [number, number, number];
-  h: readonly [number, number, number]; mass: number; phase: Phase; still: number;
+  h: readonly [number, number, number]; mass: number; phase: Phase; still: number; /** Seconds it has been moving. */ age: number;
   /** Speed of a knock, in m/s times the hitter's share of its mass, that breaks it loose while it stands. */ tough: number;
   /** Light bits that only meet the ground. */ light: boolean;
   /** Rotation matrix by rows, kept up to date by turn(). */ r: Float64Array; reach: number;
 }
-export interface RubbleConfig { gravity: number; bounce: number; friction: number; spinDrag: number; sleepSpeed: number; sleepSec: number; wake: number; calm: number; settle: number; cell: number; maxSpeed: number; push: number; slop: number }
+export interface RubbleConfig { gravity: number; bounce: number; friction: number; spinDrag: number; sleepSpeed: number; sleepSec: number; wake: number; calm: number; settle: number; tired: number; air: number; cell: number; maxSpeed: number; push: number; slop: number }
 export interface World { boxes: Box[]; ground: (x: number, z: number) => number; /** A standing box was knocked loose. */ knocked: (i: number) => void; /** A box landed, at this speed. */ landed: (i: number, speed: number) => void }
 
 export function makeBox(p: readonly [number, number, number], h: readonly [number, number, number], density: number, tough: number, yaw = 0, light = false): Box {
-  const b: Box = { p: [...p], q: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)], v: [0, 0, 0], w: [0, 0, 0], h, mass: 8 * h[0] * h[1] * h[2] * density, phase: "stands", still: 0, tough, light, r: new Float64Array(9), reach: Math.hypot(...h) };
+  const b: Box = { p: [...p], q: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)], v: [0, 0, 0], w: [0, 0, 0], h, mass: 8 * h[0] * h[1] * h[2] * density, phase: "stands", still: 0, age: 0, tough, light, r: new Float64Array(9), reach: Math.hypot(...h) };
   turn(b); return b;
 }
 export function turn(b: Box): void {
@@ -123,7 +123,7 @@ export class Rubble {
   /** Sets a box moving, or adds one that already does. */
   free(i: number): void {
     const b = this.world.boxes[i]!; if (this.loose.includes(i)) return;
-    b.phase = "loose"; b.still = 0; this.loose.push(i);
+    b.phase = "loose"; b.still = b.age = 0; this.loose.push(i);
     for (const k of this.kept.get(i) ?? []) { const l = this.fixed.get(k)!; l.splice(l.indexOf(i), 1); }
     this.kept.delete(i);
   }
@@ -148,7 +148,7 @@ export class Rubble {
     for (const l of this.cells.values()) l.length = 0;
     for (const i of loose) {
       const b = boxes[i]!, { p, q, v, w: s } = b; v[1] -= C.gravity * dt;
-      const fast = len(v), cut = fast > C.maxSpeed ? C.maxSpeed / fast : 1;
+      const fast = len(v), cut = (fast > C.maxSpeed ? C.maxSpeed / fast : 1) * (1 - Math.min(0.5, (b.light ? C.air : C.air / 10) * fast * dt));
       for (let k = 0; k < 3; k++) { v[k]! *= cut; p[k]! += v[k]! * dt; s[k]! *= drag; }
       const x = q[0], y = q[1], z = q[2], w = q[3], wx = s[0], wy = s[1], wz = s[2];
       q[0] = x + h * (wx * w + wy * z - wz * y); q[1] = y + h * (wy * w + wz * x - wx * z); q[2] = z + h * (wz * w + wx * y - wy * x); q[3] = w - h * (wx * x + wy * y + wz * z);
@@ -165,14 +165,15 @@ export class Rubble {
         const k = this.key(x, y, z), still = this.fixed.get(k), moving = this.cells.get(k);
         if (still) for (let n = still.length - 1; n >= 0; n--) hard = Math.max(hard, this.touch(b, still[n]!, x, y, z));
         if (moving) for (let n = 0; n < moving.length; n++) if (moving[n] !== i) hard = Math.max(hard, this.touch(b, moving[n]!, x, y, z));
-        held = held || this.rests; this.rests = false;
       }
       if (!b.light) this.pokes(b);
+      held = held || this.rests; this.rests = false; // leaning counts: a piece that hangs still between others is at rest
       if (hard > 1.5) this.world.landed(i, hard);
       if (b.phase !== "loose") continue;
       const v = len(b.v), s = len(b.w);
       if (held && v < C.calm) { const soft = 1 - C.settle * dt; for (let k = 0; k < 3; k++) { b.v[k]! *= soft; b.w[k]! *= soft * soft; } } // rubble grinds to a stop
       b.still = held && v < C.sleepSpeed && s < C.sleepSpeed * 1.6 ? b.still + dt : Math.max(0, b.still - dt / 2);
+      b.age += dt; if (held && b.age > C.tired && v < C.calm) b.still += dt * 2; // whatever still trembles by now is wedged
       if (b.p[1] < -400) { this.drop(i); continue; }
       if (b.still > C.sleepSec) { b.phase = "asleep"; b.v = [0, 0, 0]; b.w = [0, 0, 0]; this.keep(i); }
     }
@@ -183,7 +184,7 @@ export class Rubble {
   private touch(b: Box, j: number, x: number, y: number, z: number): number {
     const o = this.world.boxes[j]!; if (o.phase === "gone" || !inside(o, x, y, z)) return 0;
     const nx = HIT[0]!, ny = HIT[1]!, nz = HIT[2]!, out = Math.max(0, HIT[3]! - this.C.slop) * this.C.push, moves = o.phase === "loose", share = moves ? o.mass / (o.mass + b.mass) : 1;
-    if (ny > 0.5) this.rests = true;
+    this.rests = true;
     const v = solve(b, o, x, y, z, nx, ny, nz, this.C);
     b.p[0] += nx * out * share; b.p[1] += ny * out * share; b.p[2] += nz * out * share;
     if (moves) { const back = out * (1 - share); o.p[0] -= nx * back; o.p[1] -= ny * back; o.p[2] -= nz * back; } else this.jolt(o, j, (v * b.mass) / (o.mass + b.mass));
@@ -200,6 +201,7 @@ export class Rubble {
       corners(o, THEIRS);
       for (let q = 0; q < 8 && o.phase !== "loose"; q++) {
         const x = THEIRS[q * 3]!, y = THEIRS[q * 3 + 1]!, z = THEIRS[q * 3 + 2]!; if (!inside(b, x, y, z)) continue;
+        this.rests = true;
         const nx = -HIT[0]!, ny = -HIT[1]!, nz = -HIT[2]!, out = Math.max(0, HIT[3]! - this.C.slop) * this.C.push, v = solve(b, o, x, y, z, nx, ny, nz, this.C);
         b.p[0] += nx * out; b.p[1] += ny * out; b.p[2] += nz * out; this.jolt(o, j, (v * b.mass) / (o.mass + b.mass));
       }

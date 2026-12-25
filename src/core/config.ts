@@ -2990,9 +2990,9 @@ export const CONFIG = {
   testLot: {
     range: 90, throwSpeed: 46, throwFrom: [0.45, 1.5] as const, minSec: 0.25, cooldownSec: 1.1, ball: 0.24, strength: 0.55, scare: 5, // ball: share of the big meteor's size
     // blast: meters it reaches, push at its middle in newton seconds per square meter, how much of the throw it keeps, how far up it turns, fastest it throws anything
-    blast: { radius: 3.1, power: 3300, along: 0.55, lift: 0.35, maxSpeed: 17, core: 1.7 }, // core: pieces this close come apart as well
-    step: 1 / 90, maxSteps: 3, creak: [0.12, 0.55] as const, perStorey: 0.09, sag: 0.09, sagEase: 3, chunks: 520, // creak: seconds a piece hangs on before it lets go
-    solver: { gravity: 9.8, bounce: 0.12, friction: 0.62, spinDrag: 0.5, sleepSpeed: 0.42, sleepSec: 0.35, wake: 1.1, calm: 1.2, settle: 5, cell: 1.6, maxSpeed: 30, push: 0.35, slop: 0.012 },
+    blast: { radius: 3.1, power: 3300, along: 0.55, lift: 0.35, maxSpeed: 14, core: 1.7 }, // core: pieces this close come apart as well
+    step: 1 / 90, maxSteps: 3, creak: [0.12, 0.55] as const, perStorey: 0.09, sag: 0.09, sagEase: 3, chunks: 800, // creak: seconds a piece hangs on before it lets go
+    solver: { gravity: 9.8, bounce: 0.12, friction: 0.62, spinDrag: 0.5, sleepSpeed: 0.42, sleepSec: 0.35, wake: 1.1, calm: 1.2, settle: 5, tired: 5, air: 0.1, cell: 1.6, maxSpeed: 30, push: 0.35, slop: 0.012 },
     // density in kg per cubic meter, cracks: a landing this fast (m/s) breaks it in four, and so does the middle of a blast; tough: how hard a knock breaks it loose (rubble.ts), slack: extra meters of strain it takes (supportGraph.ts), reach: its share of the blast's radius
     matter: {
       brick: { density: 1900, cracks: 6.2, tough: 5.2, slack: 2, reach: 1, tint: [0.66, 0.31, 0.24] as const, vary: 0.07 }, concrete: { density: 2400, cracks: 7, tough: 7.5, slack: 1.2, reach: 0.72, tint: [0.68, 0.67, 0.64] as const, vary: 0.06 },

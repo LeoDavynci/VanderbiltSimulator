@@ -48,7 +48,7 @@ describe("loose boxes", () => {
   it("fall at the speed things fall", () => {
     const b = makeBox([0, 100, 0], [0.3, 0.3, 0.3], 1000, 5); b.phase = "loose"; const r = world([b]);
     for (let i = 0; i < 90; i++) r.step(1 / 90);
-    expect(100 - b.p[1]).toBeCloseTo(C.gravity / 2, 0); expect(b.v[1]).toBeCloseTo(-C.gravity, 1);
+    expect(100 - b.p[1]).toBeCloseTo(C.gravity / 2, 0); expect(b.v[1]).toBeCloseTo(-C.gravity, 0); // less a little for the air
   });
   it("rest on each other instead of passing through", () => {
     const low = makeBox([0, 0.5, 0], [1, 0.5, 1], 1900, 99), b = makeBox([0.1, 3, 0], [0.4, 0.4, 0.4], 600, 5); b.phase = "loose"; const r = world([low, b]);
