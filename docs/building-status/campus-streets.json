@@ -1350,6 +1350,326 @@
       "pushes": [
         "Dec 24: 28th Avenue South"
       ]
+    },
+    {
+      "name": "Sportsplex indoor tennis",
+      "buildings": [
+        "way/347331064"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Sportsplex tennis halls"
+      ]
+    },
+    {
+      "name": "Sportsplex tennis center",
+      "buildings": [
+        "way/347331063"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Sportsplex tennis halls"
+      ]
+    },
+    {
+      "name": "Park Plaza conference hall",
+      "buildings": [
+        "way/340808725"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Park Plaza"
+      ]
+    },
+    {
+      "name": "Park Plaza, west block",
+      "buildings": [
+        "way/340808722"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Park Plaza"
+      ]
+    },
+    {
+      "name": "Park Plaza, east block",
+      "buildings": [
+        "way/770808683"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Park Plaza"
+      ]
+    },
+    {
+      "name": "Park Plaza garage",
+      "buildings": [
+        "way/771292911"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Park Plaza"
+      ]
+    },
+    {
+      "name": "Burch Avenue flats, 31st Avenue",
+      "buildings": [
+        "way/778415509"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "30th Avenue apartments",
+      "buildings": [
+        "way/778416309"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "Poston Avenue apartments",
+      "buildings": [
+        "way/778486823"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "Burch Avenue walk-up",
+      "buildings": [
+        "way/778486804"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "Poston Avenue house",
+      "buildings": [
+        "way/778486829"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "Poston Avenue house, 29th corner",
+      "buildings": [
+        "way/778486815"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "2909 Burch Avenue",
+      "buildings": [
+        "way/778486801"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "31st Avenue white house",
+      "buildings": [
+        "way/778415497"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "31st Avenue green house",
+      "buildings": [
+        "way/778415504"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "Poston Avenue offices",
+      "buildings": [
+        "way/778415505"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "120 30th Avenue North",
+      "buildings": [
+        "way/778415490"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "124 30th Avenue North clinic",
+      "buildings": [
+        "way/778415493"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Burch Avenue and 30th"
+      ]
+    },
+    {
+      "name": "Parthenon Towers",
+      "buildings": [
+        "way/633674380"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "Burch Avenue flats",
+      "buildings": [
+        "way/778415510"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "31st Avenue twin houses",
+      "buildings": [
+        "way/778416298"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "29th Avenue house, Burch corner",
+      "buildings": [
+        "way/778416300"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "29th Avenue hip-roof house",
+      "buildings": [
+        "way/778416306"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "29th Avenue brick house",
+      "buildings": [
+        "way/778416310"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "29th Avenue cream house",
+      "buildings": [
+        "way/778416301"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "29th Avenue white house",
+      "buildings": [
+        "way/778416302"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "213 30th Avenue",
+      "buildings": [
+        "way/778486817"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "29th Avenue gallery",
+      "buildings": [
+        "way/704700696"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue by the park"
+      ]
+    },
+    {
+      "name": "Centennial Park flats",
+      "buildings": [
+        "way/662264299"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 25th Avenue North"
+      ]
+    },
+    {
+      "name": "Hospitality House",
+      "buildings": [
+        "way/662268998"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 25th Avenue North"
+      ]
+    },
+    {
+      "name": "Brandau Place office",
+      "buildings": [
+        "way/662268991"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 25th Avenue North"
+      ]
+    },
+    {
+      "name": "TriStar Centennial garage",
+      "buildings": [
+        "way/770792262"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Patterson Street"
+      ]
     }
   ]
 }

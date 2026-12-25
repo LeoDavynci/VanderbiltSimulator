@@ -44,7 +44,9 @@ const hall: Lot = {
 const garage: Lot = {
   id: "way/771292911", name: "Park Plaza garage", side: "N", u: [44.1, 138.2], front: 130.2, depth: 37.5, height: 12.6, wall: "concrete",
   windows: [{ x: 88.4, y: 3.6, w: 5.6, h: 8.2, cols: 4, ...dark }], doors: [{ x: 88.4, w: 1.8, h: 2.4, name: "Park Plaza garage" }],
-  ops: [...decks(0.4, 83, [1.6, 4.9, 8.2, 11.0], 9.2), cornice(12.3, "concrete", 0.4, 0.2), box(88.4, 12.4, 9.6, 2.4, 0.5, "concrete"), ...steps(8, 13, 6).map((x) => unit(x, 12.6, 18, 0.16, 5, 0.16, "steel"))],
+  ops: [...decks(0.4, 83, [1.6, 4.9, 8.2, 11.0], 9.2), cornice(12.3, "concrete", 0.4, 0.2), box(88.4, 12.4, 9.6, 2.4, 0.5, "concrete"), ...steps(8, 13, 6).map((x) => unit(x, 12.6, 18, 0.16, 5, 0.16, "steel")),
+    // the lift tower in the parking lot, and the covered bridge from it over the railway
+    unit(83.6, 0, -52, 6.2, 13.2, 7.4, "trimWhite"), unit(90.4, 0, -52, 5.6, 14.2, 7.6, "trimWhite"), ...[88.6, 90.4, 92.2].map((x) => unit(x, 0.8, -55.85, 1.2, 12.2, 0.12, "slate")), unit(82.6, 8.6, -55.75, 1.0, 1.8, 0.12, "ink"), unit(86.8, 8.4, -24, 3.6, 0.35, 49, "concrete"), unit(86.8, 11.4, -24, 4.0, 0.3, 49, "steel"), ...[-1.7, 1.7].map((d) => unit(86.8 + d, 8.7, -24, 0.12, 1.1, 49, "steel")), ...steps(-46, 6, 8).flatMap((b) => [-1.7, 1.7].map((d) => unit(86.8 + d, 8.7, b, 0.16, 2.8, 0.16, "steel"))), ...[-34, -14].map((b) => unit(86.8, 0, b, 1.0, 8.4, 1.0, "concrete"))],
   signs: [{ x: 41, y: 9.75, w: 9, h: 0.95, lines: ["PARKING FOR PEOPLE WITH BADGES"], bg: "#2b4a5c", ink: "#ffffff", out: 0.36, neon: 0.3 }],
   flank: { at: "right", windows: [], ops: decks(0.5, 37, [1.6, 4.9, 8.2, 11.0], 9.2) },
 };
