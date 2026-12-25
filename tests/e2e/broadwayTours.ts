@@ -2,7 +2,7 @@
 import { encodePose, relayPose, decodePose, type NetPose } from "../../src/net/protocol";
 import type { WebSocketRoute } from "playwright-core";
 import { openGame } from "./openGame";
-import { tourAt, tourPoint, tourPeriod } from "../../src/props/broadwayTours";
+import { tours, tourAt, tourPoint, tourPeriod } from "../../src/props/broadwayTours";
 import { CONFIG } from "../../src/core/config";
 import type { Walker } from "../../src/player/walker";
 
@@ -24,10 +24,10 @@ const { page, errors, close } = await openGame((ws) => {
 });
 const latest = (): NetPose | null => sent;
 try {
-  for (const kind of ["bus", "tavern"] as const) {
-    const t = tourPeriod * 2 - CONFIG.broadway.tours.travel - CONFIG.broadway.tours.dwell + 3 - (kind === "bus" ? 0 : CONFIG.broadway.tours.stagger);
-    const p = tourAt(kind, t), at = tourPoint(p, 4.85, 0), camera = tourPoint(p, 6.1, 6.4);
-    await page.evaluate(({ p, t, at, camera }) => {
+  for (const kind of tours) {
+    const t = tourPeriod * 2 - CONFIG.broadway.tours.travel - CONFIG.broadway.tours.dwell + 3 - tours.indexOf(kind) * CONFIG.broadway.tours.stagger;
+    const p = tourAt(kind, t), at = tourPoint(p, 4.85, 0), camera = kind === "express" ? tourPoint(p, 4.7, 8.9) : tourPoint(p, 6.1, 6.4);
+    await page.evaluate(({ p, t, at, camera, kind }) => {
       const w = window as unknown as Page;
       w.game.systems.find((s) => s.fleet instanceof Map)!.clock = () => t;
       w.game.systems.find((s) => Object.hasOwn(s, "hour"))!.hour = 17;
@@ -35,11 +35,13 @@ try {
       document.getElementById("ui")!.style.display = "none";
       w.walker.placeAt(at[0], w.heightAt(...at), at[1], p.yaw - Math.PI / 2);
       const y = w.heightAt(p.x, p.z);
-      w.walker.setFixedView({ pos: [camera[0], y + 3.1, camera[1]], target: [p.x, y + 1.45, p.z] });
-    }, { p, t, at, camera });
+      const express = kind === "express";
+      if (express) w.walker.camera.fov = 0.82;
+      w.walker.setFixedView({ pos: [camera[0], y + (express ? 1.62 : 3.1), camera[1]], target: [p.x, y + 1.45, p.z] });
+    }, { p, t, at, camera, kind });
     await page.waitForTimeout(3500);
     if (kind === "bus") socket!.send(JSON.stringify({ t: "join", id: 2, name: "Rider", look: null }));
-    const id = kind === "bus" ? 3 : 7;
+    const id = 4 * tours.indexOf(kind) + 3;
     const friend = { ...latest()!, x: p.x, z: p.z, seatHeight: CONFIG.broadway.tours[kind].seat, tourSeat: id };
     for (let i = 0; i < 6; i++) {
       socket!.send(Buffer.from(relayPose(encodePose(friend), 2)!));

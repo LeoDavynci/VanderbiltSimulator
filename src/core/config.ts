@@ -943,8 +943,9 @@ export const CONFIG = {
   // Lower Broadway (shared/broadway, src/world/broadway*.ts). Tones color what is drawn on the fronts; read by eye from the photos in docs/broadway.md.
   broadway: {
     tours: {
-      first: -158, spacing: 104, stopsPerSide: 4, lane: 7.85, dwell: 8, travel: 25, stagger: 132,
+      first: -158, spacing: 104, stopsPerSide: 4, lane: 7.85, dwell: 8, travel: 25, stagger: 88,
       reach: 5.8, heightTolerance: 1.5, draw: 185, actors: 65, crankRadius: 0.105, pedalTurns: 19,
+      express: { name: "Honky Tonk Party Express", length: 11.6, floor: 1.08, seat: 0.51, radius: 0.55 },
       bus: { name: "Neon Rodeo party bus", length: 7.6, floor: 0.79, seat: 0.51, radius: 0.43 },
       tavern: { name: "Pedal Tavern", length: 5.6, floor: 0.37, seat: 0.72, radius: 0.34 },
     },

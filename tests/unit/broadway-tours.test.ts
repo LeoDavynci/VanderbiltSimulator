@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
 import { CROSS, curbsAt, street, toStreet } from "../../shared/broadway/frame";
 import { CONFIG } from "../../src/core/config";
-import { tourAt, tourExit, tourPeriod, tourPoint, tourSeats, tourTrafficRoad } from "../../src/props/broadwayTours";
+import { tours, tourAt, tourExit, tourPeriod, tourPoint, tourSeats, tourTrafficRoad } from "../../src/props/broadwayTours";
 
-for (const kind of ["bus", "tavern"] as const) {
+for (const kind of tours) {
   it(kind + " stays on the road, with a continuous loop and sidewalk exits", () => {
     let step = 0, edge = Infinity, clearance = Infinity, corner = Infinity;
     for (let i = 0; i < tourPeriod * 10; i++) {
@@ -22,7 +22,7 @@ for (const kind of ["bus", "tavern"] as const) {
   });
 
   it(kind + " stops near the shuttle with accessible curbside seats", () => {
-    const t = tourPeriod - (kind === "bus" ? 0 : CONFIG.broadway.tours.stagger) + 1;
+    const t = tourPeriod - tours.indexOf(kind) * CONFIG.broadway.tours.stagger + 1;
     const p = tourAt(kind, t), q = tourAt(kind, t + 4);
     expect(p.stopped).toBe(true);
     expect(p.x).toBe(q.x);

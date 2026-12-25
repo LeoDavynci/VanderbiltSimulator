@@ -10,7 +10,7 @@ import { broadwayLook } from "../player/broadwayLook";
 import { randomLook } from "../player/character";
 import type { Walker } from "../player/walker";
 import { mulberry32 } from "../props/ambientMath";
-import { tourAt, tourExit, tourPoint, tourSeats, type Tour, type TourPose, type TourSeat } from "../props/broadwayTours";
+import { tours, tourAt, tourExit, tourPoint, tourSeats, type Tour, type TourPose, type TourSeat } from "../props/broadwayTours";
 import type { Circle } from "../props/colliders";
 import type { FurnitureSeat } from "../props/furnitureSeats";
 import { buildTour } from "../world/broadwayTours";
@@ -31,9 +31,9 @@ class TourVehicle {
     this.spots = tourSeats(kind);
     // Leave an open pair on either side for friends. Other seats are always occupied.
     for (const local of this.spots.filter((s) => Math.abs(s.z + 0.5) < 0.8)) {
-      this.free.push({ local, seat: { ...local, y: 0, height: T[kind].seat, kind: "bench", tour: { id: (kind === "bus" ? 0 : 4) + this.free.length, exit: { x: 0, y: 0, z: 0 } } } });
+      this.free.push({ local, seat: { ...local, y: 0, height: T[kind].seat, kind: "bench", tour: { id: tours.indexOf(kind) * 4 + this.free.length, exit: { x: 0, y: 0, z: 0 } } } });
     }
-    for (let i = 0; i < 5; i++) this.circles.push({ x: 0, z: 0, y0: 0, h: 2.8, r: 1.25 });
+    for (let i = 0; i < (kind === "express" ? 8 : 5); i++) this.circles.push({ x: 0, z: 0, y0: 0, h: 2.8, r: 1.25 });
   }
 
   private fill(): void {
@@ -47,7 +47,10 @@ class TourVehicle {
     };
     for (const s of this.spots) if (!this.free.some((q) => q.local === s)) add(s, "guest");
     if (this.kind === "tavern") add({ x: 0, z: 2, yaw: 0 }, "driver");
-    else for (const side of [-1, 1]) add({ x: 0, z: -0.9 + side, yaw: -side * 0.55 }, "dance");
+    else {
+      const positions = this.kind === "express" ? [-4.6, -3.15, -1.7, -0.25, 1.15] : [-1.9, 0.1];
+      positions.forEach((z, i) => add({ x: 0, z, yaw: i % 2 ? -0.55 : 0.55 }, "dance"));
+    }
   }
 
   move(p: TourPose, floor: Floor, seconds: number, distance: number): void {
@@ -66,7 +69,7 @@ class TourVehicle {
     }
     const pulse = 0.82 + Math.sin(seconds * 5) * 0.17;
     glow.emissiveColor.set(pulse, pulse, pulse);
-    this.circles.forEach((c, i) => { [c.x, c.z] = tourPoint(p, 0, (i - 2) * (spec.length / 2 - 1) / 2); c.y0 = y; });
+    this.circles.forEach((c, i) => { [c.x, c.z] = tourPoint(p, 0, (i / (this.circles.length - 1) - 0.5) * (spec.length - 2)); c.y0 = y; });
     const [x, z] = tourExit(p), exit = { x, y: floor(x, z), z };
     for (const { seat, local } of this.free) {
       [seat.x, seat.z] = tourPoint(p, local.x, local.z * Math.cos(pitch) + spec.floor * Math.sin(pitch));
@@ -102,7 +105,7 @@ export class PartyTours implements System {
     private floor: Floor, private occupied: (id: number) => boolean, private clock = () => Date.now() / 1000) {}
 
   seat = (id: number): FurnitureSeat | undefined => {
-    const v = this.fleet.get(id < 4 ? "bus" : "tavern");
+    const v = this.fleet.get(tours[Math.floor(id / 4)]!);
     return v?.model.root.isEnabled() ? v.free[id % 4]?.seat : undefined;
   };
 
@@ -114,7 +117,7 @@ export class PartyTours implements System {
     const w = this.walker, at = w.pose, seconds = this.clock(), key = CONFIG.entrances.interaction.key;
     if (!downtown(at.x) && !this.fleet.size) return;
     let nearest: FurnitureSeat | undefined, best: number = T.reach, name = "";
-    for (const kind of ["bus", "tavern"] as const) {
+    for (const kind of tours) {
       let v = this.fleet.get(kind);
       const p = tourAt(kind, seconds), d = Math.hypot(at.x - p.x, at.z - p.z);
       const riding = !!w.sitting && v?.free.some((q) => q.seat === w.sitting);

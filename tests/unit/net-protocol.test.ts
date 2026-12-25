@@ -335,11 +335,11 @@ describe("web in a pose", () => {
 
 it("relays all Broadway seat IDs without growing the seated pose or changing ordinary chairs", () => {
   const chair = { ...pose, ride: 0 as const, seatHeight: 0.51 };
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 12; i++) {
     const packet = encodePose({ ...chair, tourSeat: i });
     expect(packet.byteLength).toBe(encodePose(chair).byteLength);
     expect(decodeRelayed(relayPose(packet, 2)!)?.pose.tourSeat).toBe(i);
   }
   expect(decodePose(encodePose(chair))?.tourSeat).toBeUndefined();
-  expect(decodePose(encodePose({ ...chair, tourSeat: 8 }))?.tourSeat).toBeUndefined();
+  expect(decodePose(encodePose({ ...chair, tourSeat: 12 }))?.tourSeat).toBeUndefined();
 });

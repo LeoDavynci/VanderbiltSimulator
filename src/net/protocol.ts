@@ -33,7 +33,7 @@ const MODEL_ACTION = 240; // a bike other than the city bike, or a scooter other
 // A car pose that is a go-kart: this plus its number, 1 to 12 (220 to 231). Far above the emotes counting up from FSAE_ACTION, and under the models.
 const KART_ACTION = 220, KART_CODES = 12;
 // The 4 passenger seats per Broadway vehicle use spare actions. Old clients still see seated players.
-const TOUR_ACTION = 200, TOUR_CODES = 8;
+const TOUR_ACTION = 200, TOUR_CODES = 12;
 const emoteAction = (i: number): number => (i < FIRST_EMOTES ? i : FSAE_ACTION + 1 + i - FIRST_EMOTES);
 const emoteOf = (action: number): Emote | undefined =>
   action < FIRST_EMOTES ? EMOTES[action] : action > FSAE_ACTION ? EMOTES[FIRST_EMOTES + action - FSAE_ACTION - 1] : undefined;

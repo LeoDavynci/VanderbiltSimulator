@@ -2,7 +2,7 @@ import { Color3, DynamicTexture, MeshBuilder, type Scene, StandardMaterial, Tran
 import { CONFIG } from "../core/config";
 import { vertexColorMaterial } from "../player/avatar";
 import { tourSeats, type Tour } from "../props/broadwayTours";
-import { Geo, type RGB } from "./meshGeo";
+import { Geo, type RGB, type V } from "./meshGeo";
 import { buildCarWheelMesh } from "./vehicleMeshes";
 
 const T = CONFIG.broadway.tours;
@@ -10,30 +10,129 @@ const ink: RGB = [0.065, 0.045, 0.1], chrome: RGB = [0.72, 0.75, 0.8], glass: RG
 const pink: RGB = [1, 0.06, 0.42], cyan: RGB = [0.08, 0.96, 1], gold: RGB = [1, 0.63, 0.12];
 const oak: RGB = [0.54, 0.24, 0.08], teal: RGB = [0.015, 0.35, 0.34], ivory: RGB = [1, 0.91, 0.67];
 
-function marquee(scene: Scene, root: TransformNode, bus: boolean): void {
+function expressBody(g: Geo, lights: Geo) {
+  const black: RGB = [0.095, 0.116, 0.13], trim: RGB = [0.21, 0.24, 0.26], amber: RGB = [1, 0.34, 0.02];
+  const red: RGB = [0.9, 0.05, 0.02];
+  // Raised school bus body, open behind the folding door.
+  g.box([0, 0.94, -0.88], 1.94, 0.29, 9.82, black);
+  g.box([0, 1.29, 2.96], 2.46, 0.99, 2.16, black);
+  g.box([0, 1.45, -5.71], 2.46, 0.97, 0.16, black);
+  g.box([0, 2.25, 3], 2.38, 0.95, 2, glass);
+  for (const x of [-1.19, 0, 1.19]) g.box([x, 2.25, 4], 0.065, 1, 0.07, black);
+  for (const [a,b] of [[1.87,4.07],[-5.8,-5.15]] as const) {
+    g.loft([a,b].map((z): V[] => [[-1.25,2.7,z],[-1.24,2.96,z],[-1.08,3.15,z],[-0.8,3.23,z],[0.8,3.23,z],[1.08,3.15,z],[1.24,2.96,z],[1.25,2.7,z]]),black,{caps:true});
+  }
+  // Chamfered engine hood and inset grille.
+  g.loft([3.98,5.74].map((z): V[] => [[-0.77,0.65,z],[-0.77,1.48,z],[-0.61,1.65,z],[0.61,1.65,z],[0.77,1.48,z],[0.77,0.65,z]]),black,{caps:true});
+  g.box([0,0.6,5.8],2.48,0.34,0.2,black);
+  for (let i=0;i<11;i++) g.box([0,0.83+i*0.064,5.75],1.22,0.025,0.035,trim);
+  g.rod([0,1.17,5.77],[0,1.17,5.8],0.325,chrome,24,true);
+  g.rod([0,1.17,5.8],[0,1.17,5.81],0.29,black,24,true);
+  const tip = (i: number): V => {
+    const r = i % 2 ? 0.12 : 0.265;
+    return [r*Math.sin(i*Math.PI/5),1.17+r*Math.cos(i*Math.PI/5),5.82];
+  };
+  for (let i=0;i<10;i++) lights.tri([0,1.17,5.82], tip(i), tip(i+1), gold);
+  for (const x of [-0.16,0,0.16]) lights.box([x,3.22,4.07],0.09,0.08,0.09,amber);
+  for (const s of [-1,1]) {
+    const x = s*1.21;
+    g.box([x,1.43,-1.93],0.09,0.82,7.7,black);
+    g.box([s*0.88,1.5,-1.92],0.5,0.18,7.27,black);
+    for (const h of [1.1,1.16,1.76,1.83]) g.box([x,h,-1.93],0.12,0.028,7.7,trim);
+    g.box([x,1.91,-1.93],0.11,0.13,7.7,oak);
+    for (const h of [2.15,2.52]) g.rod([x,h,-5.73],[x,h,2],0.029,trim);
+    for (const z of [-5.72,-5.17,-3.5,-1.7,0.1,1.92]) g.rod([x,1.94,z],[x,z < -5 || z > 1 ? 2.75 : 2.52,z],0.044,black);
+    for (const z of [2.03,2.46,2.89,3.96]) g.box([x,1.68,z],0.09,2.1,0.06,black);
+    for (const z of [2.25,2.68]) g.box([x,1.21,z],0.085,1.1,0.36,glass);
+    g.box([x,0.65,2.46],0.15,0.09,0.92,trim);
+    g.rod([x,2.64,3.91],[1.45*s,2.56,4.19],0.036,trim);
+    g.box([1.45*s,2.32,4.19],0.24,0.51,0.13,black);
+    for (const z of [-5,5]) {
+      // Wrap the wheel openings with curved sheet metal.
+      g.loft(Array.from({length:13},(_,i): V[] => {
+        const a=i*Math.PI/12;
+        return [[0.8,0.59],[1.28,0.59],[1.28,0.68],[0.8,0.68]].map(([w,r]): V => [s*w!,0.55+r!*Math.sin(a),z+r!*Math.cos(a)]);
+      }),black,{caps:true});
+    }
+    g.box([s*0.98,0.97,5.58],0.47,0.47,0.36,black);
+    lights.box([s*0.91,1.05,5.77],0.23,0.15,0.04,ivory);
+    lights.box([s*1.12,1.05,5.77],0.15,0.15,0.04,amber);
+    for (const h of [1.32,1.61]) lights.box([s*1.04,h,-5.81],0.2,0.13,0.04,red);
+    for (const u of [0.76,1]) lights.rod([s*u,2.93,4.07],[s*u,2.93,4.12],0.103,u===1?red:amber,10,true);
+    // Taper each horn to a fine raised tip.
+    g.loft(Array.from({length:13},(_,i) => {
+      const t=i/12, r=0.112*(1-t)+0.004;
+      return Array.from({length:8},(_,j): V => [s*1.19*t,1.76+0.31*t*t+r*Math.sin(j*Math.PI/4),5.28+0.13*t+r*Math.cos(j*Math.PI/4)]);
+    }), (i) => i<2 ? oak : ivory);
+    for (let i=0;i<16;i++) lights.box([s*0.5,1.093,-5.3+i*0.45],0.06,0.02,0.38,i%2?gold:pink);
+  }
+}
+
+function marquee(scene: Scene, root: TransformNode, kind: Tour): void {
+  const bus = kind === "bus", express = kind === "express";
   const mat = new StandardMaterial("tourLettering", scene);
-  const tex = new DynamicTexture("tourSign", { width: 1024, height: 96 }, scene, true);
-  tex.drawText(bus ? "★   N E O N   R O D E O   ★" : "★   P E D A L   T A V E R N   ★", null, 73, "bold 64px sans-serif", bus ? "#ffdeff" : "#ffdd80", bus ? "#6b0c48" : "#073c39", true);
+  const tex = new DynamicTexture("tourSign", { width: 1024, height: express ? 170 : 96 }, scene, true);
+  if (express) {
+    tex.drawText("H O N K Y   T O N K", null, 99, "900 100px Georgia", "#ffab30", "#15191b", true);
+    tex.drawText("Party Express", null, 155, "italic bold 56px Georgia", "#ffdda2", null, true);
+  } else {
+    tex.drawText(bus ? "★   N E O N   R O D E O   ★" : "★   P E D A L   T A V E R N   ★", null, 73, "bold 64px sans-serif", bus ? "#ffdeff" : "#ffdd80", bus ? "#6b0c48" : "#073c39", true);
+  }
   mat.disableLighting = true;
   mat.emissiveTexture = tex;
   mat.emissiveColor = Color3.Black();
   for (const side of [-1, 1]) {
-    const sign = MeshBuilder.CreatePlane("tourSign", { width: bus ? 4.6 : 4.1, height: bus ? 0.43 : 0.38 }, scene);
+    const sign = MeshBuilder.CreatePlane("tourSign", { width: express ? 5.9 : bus ? 4.6 : 4.1, height: express ? 0.82 : bus ? 0.43 : 0.38 }, scene);
     sign.material = mat;
     sign.isPickable = false;
     sign.parent = root;
     sign.position.set(side * (bus ? 1.243 : 1.284), bus ? 1.24 : 2.56, bus ? -0.88 : 0);
+    if (express) sign.position.set(side * 1.276, 1.45, -1.68);
     sign.rotation.y = -side * Math.PI / 2;
   }
 }
 
 /** Local +z is forward, x is across the deck. Only the lights and lettering are self-lit. */
 export function buildTour(scene: Scene, kind: Tour) {
-  const root = new TransformNode(kind, scene), bus = kind === "bus", spec = T[kind], half = spec.length / 2;
+  const root = new TransformNode(kind, scene), spec = T[kind], half = spec.length / 2;
   const paint = vertexColorMaterial(scene, kind), glow = vertexColorMaterial(scene, kind + "Lights");
   glow.disableLighting = true;
   glow.emissiveColor = Color3.White();
-  const g = new Geo(), lights = new Geo(), body = bus ? pink : teal, y = spec.floor;
+  const g = new Geo(), lights = new Geo();
+  if (kind === "express") expressBody(g, lights);
+  else buildSmallTour(g, lights, kind);
+  for (const mesh of [g.toMesh(kind, scene, paint), lights.toMesh(kind + "LED", scene, glow)]) {
+    mesh.parent = root;
+    mesh.isVisible = true;
+  }
+  marquee(scene, root, kind);
+  const wheel = buildCarWheelMesh(scene, paint, spec.radius);
+  wheel.parent = root;
+  const wheels = [-1, 1].flatMap((side) => [-1, 1].map((end) => {
+    const m = wheel.createInstance("tourWheel");
+    m.parent = root;
+    m.position.set(side * 1.11, spec.radius, end * (half - 0.8));
+    m.rotation.y = side < 0 ? Math.PI : 0;
+    return m;
+  }));
+  const pedal = kind !== "tavern" ? null : MeshBuilder.CreateBox("pedalSource", { width: 0.16, height: 0.025, depth: 0.1 }, scene);
+  if (pedal) {
+    pedal.parent = root;
+    pedal.material = paint;
+    pedal.isVisible = false;
+  }
+  const pedals = !pedal ? [] : tourSeats(kind).flatMap(({ x, z }) => [-1, 1].map((leg) => {
+    const side = Math.sign(x), mesh = pedal.createInstance("pedal");
+    mesh.parent = root;
+    mesh.isPickable = false;
+    mesh.position.z = z + side * leg * 0.1;
+    return { mesh, side, leg };
+  }));
+  return { root, wheels, glow, pedals };
+}
+
+function buildSmallTour(g: Geo, lights: Geo, kind: "bus" | "tavern") {
+  const bus = kind === "bus", spec = T[kind], half = spec.length / 2, body = bus ? pink : teal, y = spec.floor;
   g.box([0, y - 0.11, 0], 2.38, 0.22, spec.length, ink);
   g.box([0, y - 0.03, 0], 2.4, 0.06, spec.length, bus ? ink : oak);
   for (const side of [-1, 1]) {
@@ -84,32 +183,4 @@ export function buildTour(scene: Scene, kind: Tour) {
     g.box([0, 0.63, 2], 0.52, 0.48, 0.45, ink);
     g.box([0, 1.09, 2.54], 0.72, 0.09, 0.18, chrome);
   }
-  for (const mesh of [g.toMesh(kind, scene, paint), lights.toMesh(kind + "LED", scene, glow)]) {
-    mesh.parent = root;
-    mesh.isVisible = true;
-  }
-  marquee(scene, root, bus);
-  const wheel = buildCarWheelMesh(scene, paint, spec.radius);
-  wheel.parent = root;
-  const wheels = [-1, 1].flatMap((side) => [-1, 1].map((end) => {
-    const m = wheel.createInstance("tourWheel");
-    m.parent = root;
-    m.position.set(side * 1.11, spec.radius, end * (half - 0.8));
-    m.rotation.y = side < 0 ? Math.PI : 0;
-    return m;
-  }));
-  const pedal = bus ? null : MeshBuilder.CreateBox("pedalSource", { width: 0.16, height: 0.025, depth: 0.1 }, scene);
-  if (pedal) {
-    pedal.parent = root;
-    pedal.material = paint;
-    pedal.isVisible = false;
-  }
-  const pedals = !pedal ? [] : tourSeats(kind).flatMap(({ x, z }) => [-1, 1].map((leg) => {
-    const side = Math.sign(x), mesh = pedal.createInstance("pedal");
-    mesh.parent = root;
-    mesh.isPickable = false;
-    mesh.position.z = z + side * leg * 0.1;
-    return { mesh, side, leg };
-  }));
-  return { root, wheels, glow, pedals };
 }

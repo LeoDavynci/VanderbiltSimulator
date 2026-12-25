@@ -13,14 +13,16 @@ export function tourTrafficRoad(road: Road): Road {
 }
 
 const T = CONFIG.broadway.tours;
-export type Tour = "bus" | "tavern";
+// Order also determines blocks of four network seats. Append new vehicles last.
+export const tours = ["bus", "tavern", "express"] as const;
+export type Tour = typeof tours[number];
 export const tourPeriod = (T.dwell + T.travel) * 2 * T.stopsPerSide;
 export interface TourPose { x: number; z: number; yaw: number; u: number; w: number; distance: number; stopped: boolean }
 
 /** Equal length legs on a stadium loop. Each end spends half a semicircle on each side.
- * The wall clock keeps both vehicles in the same place for everyone in the lobby. */
+ * The wall clock keeps all vehicles in the same place for everyone in the lobby. */
 export function tourAt(kind: Tour, seconds: number): TourPose {
-  const t = (seconds + (kind === "bus" ? 0 : T.stagger)) % tourPeriod;
+  const t = (seconds + tours.indexOf(kind) * T.stagger) % tourPeriod;
   const leg = Math.floor(t / (T.dwell + T.travel)), elapsed = t % (T.dwell + T.travel);
   const f = Math.max(0, (elapsed - T.dwell) / T.travel);
   // Accelerate for the first tenth, cruise, then brake into the next pickup.
@@ -47,8 +49,8 @@ export function tourExit(p: TourPose): [number, number] {
 
 export interface TourSeat { x: number; z: number; yaw: number }
 export const tourSeats = (kind: Tour): TourSeat[] => [-1, 1].flatMap((side) =>
-  (kind === "bus" ? [-2.9, -1.9, -0.9, 0.1, 1.1] : [-2, -1, 0, 1]).map((z) =>
-    ({ x: side * (kind === "bus" ? 0.9 : 0.94), z, yaw: -side * Math.PI / 2 })));
+  (kind === "express" ? [-4.9, -3.9, -2.9, -1.9, -0.9, 0.1, 1.1] : kind === "bus" ? [-2.9, -1.9, -0.9, 0.1, 1.1] : [-2, -1, 0, 1]).map((z) =>
+    ({ x: side * (kind === "tavern" ? 0.94 : 0.9), z, yaw: -side * Math.PI / 2 })));
 
 export function tourPoint(p: TourPose, x: number, z: number): [number, number] {
   const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
