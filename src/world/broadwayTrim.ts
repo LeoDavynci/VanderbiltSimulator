@@ -109,10 +109,16 @@ function draw(op: Op, s: Sculpt, f: Sculpt, m: 1 | -1, wide: number): void {
     }
     case "gable": {
       const x = X(op.x), t = toneOf(op.tone), h = op.w / 2, z = 0.2 - (op.back ?? 0), base: V[] = [[x - h, op.y, z], [x + h, op.y, z], [x + h, op.y, z - op.depth], [x - h, op.y, z - op.depth]], tip: V = [x, op.y + op.h, z - op.depth / 2];
+      if (op.flat) {
+        const [a, b] = op.flat, zm = z - op.depth / 2, top = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([i, j]): V => [x + (i! * a) / 2, op.y + op.h, zm + (j! * b) / 2]), low: V = [x, op.y, zm];
+        base.forEach((p, i) => { const j = (i + 1) % 4, long = i % 2 ? b : a; s.face(long > 0.01 ? [p, base[j]!, top[j]!, top[i]!] : [p, base[j]!, top[i]!], low, t); });
+        if (a > 0.01 && b > 0.01) s.face(top, low, toneOf("steel"));
+        return;
+      }
       base.forEach((p, i) => s.face([p, base[(i + 1) % 4]!, tip], [x, op.y, z - op.depth / 2], t));
       return;
     }
-    case "umbrella": umbrella(s, f, X(op.x), y, -op.back, op.r, toneOf(op.tone)); return;
+    case "umbrella": umbrella(s, f, X(op.x), y, -op.back, op.r, toneOf(op.tone), op.tone2 ? toneOf(op.tone2) : undefined); return;
     case "tank": {
       const top = op.top ?? op.r, seg = op.r > 20 ? 48 : op.r > 2 ? 28 : 10, cap: [number, number][] = op.dome ? Array.from({ length: 9 }, (_, i): [number, number] => { const a = ((i + 1) / 9) * (Math.PI / 2); return [top * Math.cos(a), op.h + op.dome! * Math.sin(a)]; }) : [[0, op.h]];
       s.lathe(X(op.x), y, -op.back, [[op.r, 0], [top, op.h], ...cap], seg, toneOf(op.tone));

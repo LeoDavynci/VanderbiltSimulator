@@ -5,7 +5,7 @@ import type { StreetFrame } from "./frame";
 
 export type Side = "N" | "S";
 export type Wall = "red" | "orange" | "brown" | "dark" | "gray" | "tan" | "purple" | "white" | "pink" | "cream" | "redPaint" | "black" | "slate" | "wood" | "stone" | "concrete" | "glass" | "mural" | "sky" | "tower"; // tower: curtain wall for the high-rises behind the street
-export type Tone = Wall | "plum" | "ink" | "steel" | "trimWhite" | "trimCream" | "gold" | "teal" | "blue" | "navy" | "awningRed" | "maroon" | "green" | "turf" | "violet" | "rose" | "plank" | "copperRed" | "mint" | "yellow" | "roofTin" | "brass" | "orangePaint" | "deckWood";
+export type Tone = Wall | "plum" | "ink" | "steel" | "trimWhite" | "trimCream" | "gold" | "teal" | "blue" | "navy" | "awningRed" | "maroon" | "green" | "turf" | "violet" | "rose" | "plank" | "copperRed" | "mint" | "yellow" | "roofTin" | "brass" | "orangePaint" | "deckWood" | "sage";
 export type P2 = readonly [number, number];
 
 export interface Win { x: number; y: number; w: number; h: number; arch?: number; round?: true; cols?: number; panes?: "sash" | "colonial" | "grid" | "pane" | "slim"; bar?: number; frame?: "white" | "limestone" | "iron" | "door" | "commonsRed" | "teal"; trim?: number; deep?: number }
@@ -17,8 +17,8 @@ export type Op =
   | { k: "poly"; pts: readonly P2[]; out: number; thick: number; tone: Tone }
   | { k: "cornice"; y: number; h: number; out: number; tone: Tone; teeth?: number; x0?: number; x1?: number }
   | { k: "deck"; open?: "right"; /* no rail on that side */ x0: number; x1: number; from: number; to: number; y: number; tone: Tone; rail?: Tone; umbrellas?: { tone: Tone; tone2?: Tone; n: number; rows?: number }; turf?: true; tables?: number }
-  | { k: "gable"; x: number; y: number; w: number; h: number; depth: number; tone: Tone; back?: number }
-  | { k: "umbrella"; x: number; y: number; back: number; r: number; tone: Tone }
+  | { k: "gable"; x: number; y: number; w: number; h: number; depth: number; tone: Tone; back?: number; /** Its top, [along the front, back] in meters: [6, 0] is a ridge, [6, 4] a flat. */ flat?: P2 }
+  | { k: "umbrella"; x: number; y: number; back: number; r: number; tone: Tone; tone2?: Tone }
   | { k: "ramp"; pts: readonly P2[]; tops: readonly number[]; deep: number; tone: Tone } // a solid with a sloping top: the height of each corner, from the floor of the lot
   | { k: "wedge"; pts: readonly P2[]; y: number; h: number; tone: Tone } // a flat-topped solid on the wall, its plan as [x, out] points
   | { k: "ridge"; x0: number; x1: number; y: number; from: number; to: number; h: number; tone: Tone } // a gable roof with its ridge along the front, from the wall back
