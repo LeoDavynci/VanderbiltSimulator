@@ -103,7 +103,7 @@ function artison(): Lot {
   grid(f, [8.2, 10.4], AY, 1.3, 1.7, plain); for (const p of [16.4, 23.4, 30.4, 37.4, 44.4, 51.4]) stack(f, p); grid(f, [19.9, 26.9, 33.9, 40.9, 47.9, 55], AY.slice(1), 1.4, 1.7, plain);
   const dk = [69.2, 71.8, 81.6]; grid(f, dk, AY.slice(1), 1.3, 1.7, plain); for (const [a, e, ps] of [[56.4, 58, []], [67.6, 73.8, [69.2, 71.8]], [79.8, W, [81.6]]] as const) { let from: number = a; for (const p of [...ps, 99]) { const to = Math.min(e, p - 0.75); if (to > from) f.op((from + to) / 2, 3.4, to - from, H - 3.4, 0.08, "slate"); from = p + 0.75; } }
   // the street floor: shop glass between the frames, a tall entry with a canopy
-  for (const p of [3.5, 60.4, 65, 70.6, 76.8]) f.win(p, 0.5, 3.6, 2.5, { ...dark, cols: 3 }); f.op(12.4, 0, 2.0, H + 1.4, 0.5, "white");
+  for (const p of [3.5, 60.4, 65, 70.6, 76.8]) f.win(p, 0.5, 3.6, 2.5, { ...dark, cols: 3 }); f.op(12.4, 0, 2.0, H + 1.4, 0.5, "gray");
   for (const p of [19.9, 26.9, 40.9, 47.9]) f.win(p, 0.6, 1.8, 2.2, plain);
   { const ps = parts(1.5, D - 1.5, 9); ps.forEach((p, i) => { if (i % 3 === 1) stack(r, p); else grid(r, [p], AY, 1.4, 1.7, plain); }); }
   // Chet Atkins Place: a red corner, paired balconies, a wide red frame over the mouth of the garage
@@ -111,7 +111,7 @@ function artison(): Lot {
   for (const w of [l, r]) w.op(D / 2, H - 0.3, D, 0.4, 0.12, "trimWhite");
   for (const [a, e] of wings) grid(k.back(D), parts(a + 0.6, e - 0.6, 4), AY, 1.5, 1.7, plain);
   for (const [a, e] of [[19, 36], [54, 72]] as const) { grid(k.back(M), parts(a + 1, e - 1, 4), AY, 1.5, 1.7, plain); for (const w of [k.right(a), k.left(e)]) { grid(w, [21, 31.5], AY, 1.5, 1.7, plain); stack(w, 26); } }
-  return { id: "way/592153809", name: "Artison on 18th", side: "N", u, front, depth: M, height: H, wall: "gray", cover: 0, blocks: wings.map((x) => ({ x, back: [M, D] as const, top: H, wall: "gray" as Wall })), outline: ring("N", u, front, [[0, 0], [W, 0], [W, D], [72, D], [72, M], [54, M], [54, D], [36, D], [36, M], [19, M], [19, D], [0, D]]),
+  return { id: "way/592153809", name: "Artison on 18th", side: "N", u, front, depth: M, height: H, wall: "white", cover: 0, blocks: wings.map((x) => ({ x, back: [M, D] as const, top: H, wall: "white" as Wall })), outline: ring("N", u, front, [[0, 0], [W, 0], [W, D], [72, D], [72, M], [54, M], [54, D], [36, D], [36, M], [19, M], [19, D], [0, D]]),
     windows: [], doors: [{ x: 33.9, w: 2.0, h: 2.5, name: "Artison on 18th" }], ops: [...k.ops, box(33.9, 2.95, 5, 0.3, 1.2, "ink"), box(W / 2, H - 0.2, W + 0.1, 0.4, 0.14, "trimWhite"), unit(12.4, H, 2, 3, 2.4, 3.6, "white"), ...Array.from({ length: 22 }, (_, i) => unit(9 + i * 3.1, H + 0.05, i % 2 ? 11 : 12.4, 2.2, 0.8, 0.8, "steel")), ...wings.flatMap(([a, e]) => [20, 24, 28, 32].map((z) => unit((a + e) / 2, H + 0.05, z, 0.8, 0.8, 2.4, "steel")))],
     signs: [{ x: 33.9, y: 3.3, w: 4.4, h: 0.62, lines: ["ARTISON"], font: "tall", bg: "#23282c", ink: "#f4efe4", out: 0.3, neon: 0.7 }, { x: 62.7, y: 3.42, w: 6, h: 0.52, lines: ["GYM YOU WILL JOIN IN JANUARY"], font: "sans", bg: "#8f1f1c", ink: "#ffffff", out: 1.56, neon: 0.5 }], ...walls(k), note: "The street floor is behind trees: its glass and the door's place are guesses." };
 }
