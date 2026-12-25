@@ -10,7 +10,7 @@ import type { MeshData } from "../../src/world/buildingGeometry";
 import { buildLuckyClub, LUCKY_DOOR, LUCKY_LOTS } from "../../src/world/luckyClubInterior";
 import { ballHat, ballMesh, beamMesh, bullMesh, hoopMesh, ringBody, ringLamps } from "../../src/world/luckyClub/moving";
 import { mount, rail, rideOn, verdict, type BullRide } from "../../src/world/luckyClub/bull";
-import { PLACE, SHEET } from "../../src/world/luckyClub/print";
+import { LUCKY_SHEET } from "../../src/world/luckyClub/print";
 import { beamAt, colorsAt, dancers, energyAt, fogAt, laserAt, partAt, pulse, ringAt } from "../../src/world/luckyClub/show";
 
 const S = CONFIG.student, show = CONFIG.luckyClub.show, built = buildLuckyClub(), CELL = 0.1, PAD = 1;
@@ -38,7 +38,7 @@ describe("the club plan", () => {
     }
     expect([...LUCKY_LOTS].sort()).toEqual([SALOON, ANNEX].sort()); expect(LOTS.find((l) => l.id === ANNEX)!.height).toBeGreaterThan(ROOF);
   });
-  it("puts no sign on top of another on the sheet", () => { const all = Object.entries(PLACE); for (const [i, [n, a]] of all.entries()) { expect(a[1] + a[3], n).toBeLessThanOrEqual(SHEET); for (const [m, b] of all.slice(i + 1)) expect(a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3], `${n} ${m}`).toBe(false); } });
+  it("puts no sign on top of another on the sheet", () => { const all = Object.entries(LUCKY_SHEET.place); for (const [i, [n, a]] of all.entries()) { expect(a[1] + a[3], n).toBeLessThanOrEqual(LUCKY_SHEET.size); for (const [m, b] of all.slice(i + 1)) expect(a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3], `${n} ${m}`).toBe(false); } });
 });
 
 describe("the club's rooms", () => {

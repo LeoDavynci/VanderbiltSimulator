@@ -3,7 +3,7 @@
 The saloon at 408 Broadway and its annex, joined into one over-the-top club. The outside follows the real building
 (`shared/broadway/north.ts`). **The inside is invented**: no plan or indoor photo of the real place was found, and it does not claim to look
 like it. Plan in `shared/luckyClubPlan.ts`, still parts in `src/world/luckyClubInterior.ts`, moving shapes and the show in
-`src/world/luckyClub/`, the systems in `src/systems/luckyShow.ts` and `src/systems/luckyMusic.ts`, tunables in `CONFIG.luckyClub`.
+`src/world/luckyClub/`, the systems in `src/systems/luckyShow.ts`, `clubRoom.ts` and `clubMusic.ts`, tunables in `CONFIG.luckyClub`.
 
 ## Where the ideas come from
 
