@@ -21,6 +21,7 @@ import { buildAlumniInterior } from "../world/alumniInterior";
 import { buildEbiInterior } from "../world/ebiInterior";
 import { buildKirklandInterior } from "../world/kirklandInterior";
 import type { InteriorBuild, InteriorElevator, InteriorStorey, RoomDoor } from "../world/interiorParts";
+import { buildHonkyTonkInterior, HONKY_TONK_DOORS } from "../world/honkyTonkInterior";
 import { buildCasaRosaInterior, CASA_ROSA_DOORS } from "../world/casaRosaInterior";
 import { buildGarageInterior } from "../world/garageInterior";
 import { GARAGE_DOORS, GARAGE_LOT } from "../../shared/garagePlan";
@@ -71,6 +72,8 @@ for (const id of CONFIG.mayfieldInterior.blocks) {
 for (const [id, entranceNames] of Object.entries(CASA_ROSA_DOORS)) {
   INTERIORS[id] = { name: "casaRosaInterior", elevation: CONFIG.casaRosa.elevation, build: buildCasaRosaInterior, lightColor: CONFIG.casaRosa.lightColor, entranceNames, shares: Object.keys(CASA_ROSA_DOORS) };
 }
+// Honky Tonk Central is two buildings side by side with a front door each.
+for (const [id, entranceNames] of Object.entries(HONKY_TONK_DOORS)) INTERIORS[id] = { name: "honkyTonkInterior", elevation: CONFIG.honkyTonk.elevation, build: buildHonkyTonkInterior, lightColor: CONFIG.honkyTonk.lightColor, entranceNames, shares: Object.keys(HONKY_TONK_DOORS) };
 INTERIORS[GARAGE_LOT] = { name: "garageInterior", elevation: CONFIG.garage.elevation, build: buildGarageInterior, lightColor: CONFIG.garage.lightColor, entranceNames: Object.values(GARAGE_DOORS) };
 // No campus door leads here: a ride does (travelTo).
 INTERIORS[CONFIG.kartRace.buildingId] = {

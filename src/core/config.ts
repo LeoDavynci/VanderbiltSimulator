@@ -3776,6 +3776,23 @@ export const CONFIG = {
       blue: [0.14, 0.42, 0.7] as const, green: [0.2, 0.48, 0.25] as const, yellow: [0.95, 0.76, 0.12] as const, tube: [0.95, 1, 1] as const, daylight: [0.78, 0.9, 1] as const,
     },
   },
+  // The inside of Honky Tonk Central (src/world/honkyTonkInterior.ts), planned in shared/honkyTonkPlan.ts.
+  honkyTonk: {
+    elevation: 980, atlasSize: 4096, spawnStep: 1.1, lightColor: [1, 0.86, 0.7] as const,
+    rail: 1.05, arch: 0.5, dado: 1.08, // guard rails, height of the curve over an arch, plank wainscot
+    repeat: { brick: 3.4, wood: 3.4, barn: 3.0, tin: 1.8, checker: 1.8, hex: 1.5, subway: 1.8 }, // meters one picture covers
+    // Tints of the printed floors. Each is its own color, which also tells the footsteps what they land on.
+    floors: { woodFloor: [0.98, 0.93, 0.9] as const, tileFloor: [0.96, 0.95, 0.94] as const, hexTile: [0.95, 0.94, 0.95] as const, barnBoardFloor: [0.86, 0.76, 0.7] as const },
+    ceilings: { 1: [0.13, 0.1, 0.09] as const, 2: [0.16, 0.13, 0.12] as const },
+    departures: { size: [1024, 512] as const, fps: 4, turn: 6, rows: 7 }, train: { size: [2048, 128] as const, scroll: -0.035, repeat: 9 }, kick: { size: [512, 512] as const, fps: 2 }, // seconds a line stays on the board; meters one train picture covers
+    tones: {
+      brick: [0.62, 0.29, 0.21] as const, oldBrick: [0.94, 0.88, 0.86] as const, rust: [0.7, 0.27, 0.16] as const, red: [0.74, 0.17, 0.13] as const, oak: [0.56, 0.35, 0.2] as const, walnut: [0.3, 0.18, 0.11] as const, pine: [0.74, 0.54, 0.33] as const, hay: [0.86, 0.7, 0.34] as const, straw: [0.76, 0.58, 0.26] as const,
+      cream: [0.96, 0.91, 0.8] as const, brass: [0.83, 0.62, 0.28] as const, copper: [0.74, 0.42, 0.26] as const, steel: [0.62, 0.65, 0.68] as const, railcar: [0.7, 0.74, 0.77] as const, teal: [0.13, 0.45, 0.5] as const, denim: [0.22, 0.34, 0.52] as const, plum: [0.42, 0.2, 0.46] as const, green: [0.2, 0.4, 0.26] as const,
+      ink: [0.07, 0.06, 0.06] as const, iron: [0.15, 0.14, 0.14] as const, dark: [0.17, 0.13, 0.11] as const, plaster: [0.86, 0.82, 0.72] as const, frost: [0.8, 0.86, 0.9] as const, chrome: [0.86, 0.88, 0.9] as const, leather: [0.42, 0.2, 0.12] as const, oxblood: [0.46, 0.1, 0.1] as const, canvas: [0.9, 0.85, 0.73] as const, felt: [0.12, 0.42, 0.3] as const, mat: [0.8, 0.25, 0.16] as const,
+      porcelain: [0.97, 0.96, 0.95] as const, paper: [0.93, 0.92, 0.88] as const, money: [0.45, 0.62, 0.42] as const, lemon: [0.98, 0.85, 0.25] as const, beer: [0.93, 0.62, 0.16] as const,
+      bulb: [1, 0.84, 0.52] as const, amber: [1, 0.55, 0.16] as const, hot: [1, 0.24, 0.18] as const, ice: [0.36, 0.8, 1] as const, violet: [0.68, 0.36, 1] as const, lamplit: [0.95, 0.92, 0.88] as const, // lights, and things drawn without light
+    },
+  },
   casaRosa: {
     elevation: 900, atlasSize: 4096, spawnStep: 1.1, lightColor: [1, 0.84, 0.74] as const,
     dado: 1.02, rail: 1.05, arch: 0.8, // tile wainscot, stair and balcony rails, height of the curve over an arch
