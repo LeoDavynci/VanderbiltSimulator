@@ -5,6 +5,8 @@ import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import type { Walker } from "../player/walker";
 import type { FurnitureSeat } from "../props/furnitureSeats";
+import { smoothstep01 } from "../player/avatarAnim";
+import { buckPose, fallFrame } from "../player/bullPose";
 import { BullMeter } from "../ui/bullMeter";
 import { kevinMesh } from "../world/honkyTonk/showpieces";
 import { mount, rideOn, verdict, type BullRide } from "../world/luckyClub/bull";
@@ -20,6 +22,7 @@ export class BullGame implements System {
   private bull?: Mesh;
   private ride?: BullRide;
   private meter?: BullMeter;
+  private fall?: { time: number; from: Vector3; yaw: number; roll: number; pitch: number };
   private ready = 0;
   private phase = 0;
   private seed = 0;
@@ -39,7 +42,7 @@ export class BullGame implements System {
     const seat = this.seat, bull = this.bull;
     if (!seat?.ride || !bull) return;
     const name = seat.ride.name, calm = this.calm();
-    if (this.walker.sitting === seat) {
+    if (this.walker.sitting === seat && !this.fall) {
       if (!this.ride) {
         this.ride = mount();
         this.ready = B.ready;
@@ -51,20 +54,46 @@ export class BullGame implements System {
       const steer = +this.input.held("KeyD") - +this.input.held("KeyA");
       this.ride = rideOn(this.ride, elapsed, steer, this.seed, calm);
       this.meter?.update(this.ride, this.ready);
-      if (this.ride.off || this.ride.seconds >= B.win) {
+      if (this.ride.seconds >= B.win) {
         this.walker.stand();
         this.finish(name);
       }
-    } else if (this.ride) this.finish(name);
+    } else if (this.ride && this.walker.sitting !== seat) this.finish(name);
 
     this.phase += dt * Math.PI * S.bpm / 60;
-    const r = this.ride, t = this.phase, motion = (calm ? 0.3 : 1) * (r ? Math.min(1, 0.4 + r.seconds / B.win) : 0.25);
+    const fall = this.fall, r = this.ride, t = this.phase;
+    // Let the motor ease back to its idle swing as the rider separates.
+    const load = fall ? 1 - smoothstep01(fall.time / B.fall.flight) : r ? 1 : 0;
+    const buck = r ? Math.min(1, 0.4 + r.seconds / B.win) : 0.25;
+    const motion = (calm ? 0.3 : 1) * (0.25 + (buck - 0.25) * load);
     bull.position.set(seat.x, seat.y + B.pivot[name] + S.bull.lift * motion * Math.abs(Math.sin(t / 2)), seat.z);
-    bull.rotation.set(S.bull.pitch * motion * Math.sin(t), seat.yaw + (r ? 0.12 : S.bull.yaw) * Math.sin(t / 16),
-      S.bull.roll * motion * Math.sin(t * 0.67) - (r?.lean ?? 0) * B.tilt);
+    bull.rotation.set(S.bull.pitch * motion * Math.sin(t), seat.yaw + (S.bull.yaw + (0.12 - S.bull.yaw) * load) * Math.sin(t / 16),
+      S.bull.roll * motion * Math.sin(t * 0.67) - (r?.lean ?? 0) * B.tilt * load * (calm ? 0.55 : 1));
+    if (fall) {
+      fall.time += dt;
+      const frame = fallFrame(fall.time, fall.from.y - seat.y, fall.roll, fall.pitch, calm);
+      const dx = Math.cos(fall.yaw) * frame.side, dz = -Math.sin(fall.yaw) * frame.side;
+      this.walker.body.position.set(
+        fall.from.x + (seat.x + dx - fall.from.x) * frame.travel,
+        seat.y + frame.hip - seat.height + CONFIG.student.height / 2,
+        fall.from.z + (seat.z + dz - fall.from.z) * frame.travel);
+      this.walker.setBullPose(fall.yaw, frame.pose);
+      if (frame.done) {
+        this.walker.stand();
+        this.finish(name);
+      }
+      return;
+    }
     if (r) {
       const at = Vector3.TransformCoordinates(new Vector3(0, 0.41, -0.02), bull.computeWorldMatrix(true));
       this.walker.body.position.set(at.x, at.y - seat.height + CONFIG.student.height / 2, at.z);
+      const pose = buckPose(r.lean, bull.rotation.z, bull.rotation.x, calm);
+      this.walker.setBullPose(bull.rotation.y, pose);
+      if (r.off) {
+        this.meter?.remove();
+        this.meter = undefined;
+        this.fall = { time: 0, from: at, yaw: bull.rotation.y, roll: pose.tilt, pitch: pose.pitch };
+      }
     }
   }
 
@@ -97,6 +126,7 @@ export class BullGame implements System {
   }
 
   private clear(): void {
+    this.fall = undefined;
     this.ride = undefined;
     this.meter?.remove();
     this.meter = undefined;

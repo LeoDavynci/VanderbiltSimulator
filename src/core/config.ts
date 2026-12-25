@@ -3804,7 +3804,10 @@ export const CONFIG = {
       floor: { px: 512, cells: 22, fps: 12 }, wall: { size: [768, 536] as const, fps: 20 }, tunnel: { size: [512, 128] as const, fps: 15 },
       ball: { radius: 0.95, y: 7.0, turn: 0.22 }, // radians a second
       beams: { count: 14, r: 5.3, y: 10.35, length: 13, foot: 0.62, alpha: 0.06 }, lasers: { count: 16, length: 17, width: 0.018, alpha: 0.5 },
-      ride: { win: 8, start: 0.35, tip: 2.6, shove: 5.2, steer: 6.4, drag: 1.1, reach: 2.9, seat: 0.5, ready: 2, tilt: 0.5, anticipate: 0.25, deadZone: 0.1, pivot: { Kevin: 1.18, "Sir Loin": 1.28 } }, // the bull: seconds to win, and pushes in leans a second squared
+      ride: { win: 8, start: 0.35, tip: 2.6, shove: 5.2, steer: 6.4, drag: 1.1, reach: 2.9, seat: 0.5, ready: 2,
+        tilt: 0.82, riderTilt: 0.32, armLift: 1.55, legSpread: 0.68,
+        fall: { flight: 0.63, settle: 0.44, sideM: 1.03, matHip: 0.35, gravity: 9.81, rebound: 0.09, roll: 1.39 },
+        anticipate: 0.25, deadZone: 0.1, pivot: { Kevin: 1.18, "Sir Loin": 1.28 } }, // the bull: seconds to win, and pushes in leans a second squared
       confetti: { count: 260, fall: 0.85, size: 0.075, spread: 6.6 }, // paper that comes down at the drop
       fog: { jets: 8, puffs: 12, height: 5.2, size: 2.1, alpha: 0.42 }, spots: { count: 90, size: 0.16, turn: 0.1, alpha: 0.5 },
       crowd: { count: 44, seed: 408, updateEvery: 2, near: 9 }, bull: { yaw: 0.9, pitch: 0.24, roll: 0.14, lift: 0.16 }, lightSwell: 0.22,

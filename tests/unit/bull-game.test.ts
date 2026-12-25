@@ -1,5 +1,7 @@
 import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { expect, it, vi } from "vitest";
+import { CONFIG } from "../../src/core/config";
+import { buckPose, fallFrame } from "../../src/player/bullPose";
 import { EventBus } from "../../src/core/events";
 import type { Input } from "../../src/core/input";
 import type { Walker } from "../../src/player/walker";
@@ -22,7 +24,7 @@ it.each([["Kevin", buildHonkyTonk], ["Sir Loin", buildLuckyClub]] as const)("rid
   let key = "KeyE";
   const input = { pressed: (code: string) => code === key, held: (code: string) => code === key } as Input;
   const player = {
-    canSit: true, sitting: null as FurnitureSeat | null, body: { position: Vector3.Zero() },
+    setBullPose: vi.fn(), canSit: true, sitting: null as FurnitureSeat | null, body: { position: Vector3.Zero() },
     pose: { x: seat.x, y: seat.y, z: seat.z - 2.6, yaw: 0 },
     sit(s: FurnitureSeat) { this.sitting = s; },
     stand() { this.sitting = null; },
@@ -39,7 +41,15 @@ it.each([["Kevin", buildHonkyTonk], ["Sir Loin", buildLuckyClub]] as const)("rid
     key = "KeyD";
     for (let i = 0; i < 90; i++) frame();
     expect(player.sitting).toBe(seat);
-    for (let i = 0; i < 150; i++) frame();
+    for (let i = 0; i < 150 && Math.abs(player.setBullPose.mock.lastCall?.[1].tilt) < 1; i++) frame();
+    expect(player.setBullPose.mock.lastCall?.[1].tilt).toBeLessThanOrEqual(-1);
+    for (let i = 0; i < 42; i++) frame();
+    expect(player.sitting).toBe(seat);
+    expect(score).not.toHaveBeenCalled();
+    const at = player.body.position;
+    expect(Math.hypot(at.x - seat.x, at.z - seat.z)).toBeCloseTo(CONFIG.luckyClub.show.ride.fall.sideM);
+    expect(at.y - seat.y).toBeLessThan(CONFIG.student.height / 2);
+    for (let i = 0; i < 35; i++) frame();
     expect(player.sitting).toBeNull();
     expect(score).toHaveBeenCalledOnce();
     key = "KeyE"; frame();
@@ -50,4 +60,19 @@ it.each([["Kevin", buildHonkyTonk], ["Sir Loin", buildLuckyClub]] as const)("rid
     seats = []; frame();
     expect(scene.getMeshByName(name)).toBeNull();
   } finally { game.dispose(); scene.dispose(); engine.dispose(); }
+});
+
+it.each([-1, 1])("keeps the hip path continuous and lands on the lost side %i", side => {
+  const b = CONFIG.luckyClub.show.ride;
+  const pose = buckPose(side, -side * b.tilt, 0.2, false);
+  const frame = (time: number) => fallFrame(time, 1.6, pose.tilt, pose.pitch, false);
+  expect(frame(0).hip).toBeCloseTo(1.6);
+  expect(frame(0).pose).toEqual(pose);
+  expect(frame(0.1).hip).toBeGreaterThan(1.6);
+  const impact = frame(b.fall.flight);
+  expect(impact.side).toBe(side * b.fall.sideM);
+  expect(impact.hip).toBeCloseTo(b.fall.matHip);
+  expect(impact.pose.tilt).toBeCloseTo(-side * b.fall.roll);
+  expect(impact.done).toBe(false);
+  expect(frame(b.fall.flight + b.fall.settle).done).toBe(true);
 });

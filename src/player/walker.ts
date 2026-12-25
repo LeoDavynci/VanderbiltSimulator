@@ -125,7 +125,7 @@ export class Walker implements System {
   private rideModel: RideModel = "scooter"; // which one it is, for the pose and the others' screens
   private emote: PlayingEmote | undefined;
   private readonly emoteRelease = new EmoteRelease(CONFIG.emotes.releaseSec);
-  private furniture: { seat: FurnitureSeat; returnTo: Walker["pose"] } | null = null;
+  private furniture: { seat: FurnitureSeat; returnTo: Walker["pose"]; bullPose?: Partial<AvatarPose> } | null = null;
   private seatFollow: (() => { x: number; y: number; z: number; yaw: number; speed: number } | null) | null = null; // riding along: where the driver's seat spot is
   private rideV = 0;
   private sprinting = false; // Shift held on foot on the ground, for the sprint field of view
@@ -450,10 +450,11 @@ export class Walker implements System {
     }
     if (this.input.pressed("KeyV")) { this.firstPerson = !this.firstPerson; this.onViewChange(this.firstPerson); }
     if (this.input.pressed(C.rig.shoulderKey)) this.shoulderSign = this.shoulderSign > 0 ? -1 : 1;
-    this.blend = stepBlend(this.blend, this.firstPerson ? 1 : 0, dt, C.blendSec);
+    // Keep the whole rider visible through the buck and landing, then restore the chosen view.
+    this.blend = stepBlend(this.blend, this.firstPerson && !this.sitting?.ride ? 1 : 0, dt, C.blendSec);
     const { dx, dy } = this.input.look();
     this.mouseIdleT = dx !== 0 || dy !== 0 ? 0 : this.mouseIdleT + dt;
-    const spying = this.input.held("KeyC") && !this.flying; // C is also fly down, so zoom waits until you land
+    const spying = this.input.held("KeyC") && !this.flying && !this.sitting?.ride; // C is also fly down, so zoom waits until you land
     this.spy = stepBlend(this.spy, spying ? 1 : 0, dt, C.spy.sec);
     const wheel = this.input.scroll();
     if (spying) this.spyMag = Math.min(C.spy.max, Math.max(C.spy.min, this.spyMag * Math.exp(-wheel * C.spy.wheel))); // while zoomed the wheel changes magnification
@@ -758,6 +759,7 @@ export class Walker implements System {
     g.blendT = Math.max(0, g.blendT - dt);
     // Ease only across a change of state; no easing on a ride (the feet would trail the pedals) or while walking (they would skate).
     const pose = avatarPose(state);
+    if (this.furniture?.bullPose) Object.assign(pose, this.furniture.bullPose);
     this.avatar.apply(this.ko >= 0 ? ragdollPose(this.koMove, this.ko, this.koRest) : this.ballAct ? this.ballAct.pose(pose) : this.load ? this.load.pose(pose) : pose, this.ride || g.blendT <= 0 || this.ko >= 0 ? 0 : dt, state.cup);
     this.avatar.setGlider(this.gliding && !this.swinging);
     this.avatar.setRiding(!!this.ride);
@@ -1446,6 +1448,12 @@ export class Walker implements System {
       origin: this.body.position.add(new Vector3(0, S.eyeHeight - S.height / 2, 0)),
       dir: new Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp),
     };
+  }
+
+  setBullPose(yaw: number, pose: Partial<AvatarPose>): void {
+    if (!this.furniture?.seat.ride) return;
+    this.avatarYaw = yaw;
+    this.furniture.bullPose = pose;
   }
 
   get sitting(): FurnitureSeat | null { return this.furniture?.seat ?? null; }
