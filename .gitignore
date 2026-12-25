@@ -14,6 +14,7 @@ data/*
 !/data/lidar/out/building-chm.json
 !/data/lidar/out/building-heights.json
 !/data/lidar/out/broadway-heights.json
+!/data/lidar/out/road-heights.json
 /public/world/*
 !/public/world/.gitkeep
 !/public/world/buildings.json

@@ -97,7 +97,7 @@ export function skylineGeometry({ context, skyline, buildings, chunks, heightAt,
     if (!isBaked(x, z)) return false;
     const c = chunkOf({ x, z });
     return downtown(x) || (x > campus.minX && x < campus.maxX && z > campus.minZ && z < campus.maxZ)
-      || fromRoad((c.cx + 0.5) * CHUNK_SIZE, (c.cz + 0.5) * CHUNK_SIZE) < ROAD_MARGIN + CHUNK_SIZE * Math.SQRT1_2; // every chunk the road bake covers
+      || fromRoad((c.cx + 0.5) * CHUNK_SIZE, (c.cz + 0.5) * CHUNK_SIZE) < ROAD_MARGIN * Math.SQRT2 + CHUNK_SIZE * Math.SQRT1_2; // every chunk the road bake covers: it takes a square of ROAD_MARGIN round the line
   };
   /** A thing on campus stands in for the real one and goes when its chunk loads. Anything else is always drawn. */
   const group = (x: number, z: number): string => (onCampus(x, z) ? chunkKeyAt(x, z) : "");

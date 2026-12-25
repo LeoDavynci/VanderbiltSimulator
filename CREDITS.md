@@ -185,6 +185,10 @@ Original procedural geometry, figures and materials under the project license. G
 
 Original procedural geometry, signs and materials under the project license. Ground from the USGS 3DEP 1 m elevation model and building heights from USGS 3DEP lidar (TN Davidson County 2022, public domain). Streets, sidewalks and footprints © OpenStreetMap contributors, ODbL. Google Maps photos, satellite view and Google Earth served as visual reference and are not shipped. Business names are used as plain text to identify real places; no logos. Sources by place: docs/broadway.md.
 
+## The road from campus to Lower Broadway
+
+Original procedural geometry, signs and materials under the project license. Streets, sidewalks and footprints © OpenStreetMap contributors, ODbL. Ground, bridge decks and roof heights from USGS 3DEP elevation and lidar (TN Davidson County 2022, public domain; the lidar is read from the USGS Entwine copy on AWS Open Data). The Metro Nashville 2026 aerial served as visual reference and is not shipped. Business names are used as plain text to identify real places; no logos. Sources and guesses: docs/broadway-road.md.
+
 ## Streets round campus
 
 Original procedural geometry, signs and materials under the project license. Footprints, streets and sidewalks © OpenStreetMap contributors, ODbL. Building heights from USGS 3DEP lidar (public domain). Google Earth and Google Maps photos served as visual reference and are not shipped. Business names are used as plain text to name the places. Sources: docs/campus-streets.md.

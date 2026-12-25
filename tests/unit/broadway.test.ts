@@ -6,7 +6,7 @@ import type { RoadsJson } from "../../shared/roads";
 import { roadTest } from "../../src/props/roadSurface";
 import { stopBars } from "../../src/props/signalLayout";
 import { BROADWAY_FITS } from "../../shared/broadway/compile";
-import { CROSS, curbsAt, downtown, street, toStreet } from "../../shared/broadway/frame";
+import { EXTENT, CROSS, curbsAt, downtown, street, toStreet } from "../../shared/broadway/frame";
 import { type Op } from "../../shared/broadway/kit";
 import { BOLLARDS, BRIDGE, bridgeDeck, broadwayLamps, broadwayTrees, clearOfDoor, LANTERNS, PIECES, place, RIVER_WALL, STOPS } from "../../shared/broadway/street";
 import { covered, cut, tidyFace } from "../../shared/broadway/tidy";
@@ -204,7 +204,7 @@ describe("the corners", () => {
   const roads = JSON.parse(readFileSync("public/world/roads.json", "utf8")) as RoadsJson, here = roads.junctions.filter((j) => downtown(j.x));
   it("paint every stop line on Broadway between the middle line and the curb", () => {
     let seen = 0;
-    for (const j of here) for (const a of j.arms) if (a.name === "Broadway") {
+    for (const j of here) for (const a of j.arms) if (a.name === "Broadway" && toStreet(j.x, j.z)[0] > EXTENT.u[0]) { // the curb scan starts there, the corner before it is in road-buildings.test.ts
       const bar = stopBars([{ ...j, arms: [a] } as never])[0];
       if (!bar) continue;
       const ends = [-1, 1].map((k) => toStreet(bar.x + bar.dz * bar.half * k, bar.z - bar.dx * bar.half * k)[1]), [n, s] = curbsAt(toStreet(bar.x, bar.z)[0]);
