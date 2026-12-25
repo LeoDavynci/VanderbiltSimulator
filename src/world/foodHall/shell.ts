@@ -95,7 +95,7 @@ function stair(kit: Kit, f: Flight, rails: readonly (0 | 1)[]): void {
   }
   for (const side of rails) {
     const a = edgeOf(f, 0, side), c = edgeOf(f, len, side), o = edgeOf(f, len / 2, side ? 0 : 1); rail(kit, 1, at3(a.x, a.b, 0), at3(c.x, c.b, LEVEL[2]));
-    solid.face([at3(a.x, a.b, 0), at3(c.x, c.b, 0), at3(c.x, c.b, LEVEL[2] - 0.05)], at3(o.x, o.b, 0.1), T.night);
+    solid.face([at3(a.x, a.b, 0), at3(c.x, c.b, 0), at3(c.x, c.b, LEVEL[2] - 0.05)], at3(o.x, o.b, 0.1), shade(T.teal, 0.85));
   }
 }
 

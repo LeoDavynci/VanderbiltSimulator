@@ -24,7 +24,7 @@ function band(kit: Kit): void {
   for (const [x, tone] of [[-3.4, T.red], [3.4, T.teal], [2.1, T.mustard]] as const) guitar(s.part([x, 0, 0.6], x > 0 ? -0.3 : 0.3), tone);
   for (const x of [-3.6, 3.7]) { s.box(x, 0, -1.2, 0.9, 0.85, 0.42, T.night); s.box(x, 0.1, -0.985, 0.78, 0.6, 0.015, T.soffit); for (const e of [-0.24, 0, 0.24]) lit.box(x + e, 0.77, -0.98, 0.03, 0.03, 0.02, T.hot); }
   const k = s.part([-2.2, 0, -0.4], 0.35); k.box(0, 0.82, 0, 1.3, 0.1, 0.34, T.night); for (const e of range(16)) k.box(-0.56 + e * 0.075, 0.92, 0.05, 0.068, 0.012, 0.2, T.white); for (const e of range(11)) k.box(-0.52 + e * 0.105, 0.932, -0.01, 0.036, 0.016, 0.1, T.night); for (const e of [-1, 1]) k.limb([[e * 0.5, 0, 0.2, 0.018], [-e * 0.3, 0.82, -0.1, 0.018]], 5, T.steel);
-  for (const e of [-1, 1]) { const p = s.part([e * 5.35, 0, 2.2]); for (const i of range(4)) { p.box(0, 0.1 + i * 0.86, 0, 0.95, 0.84, 0.8, T.night); p.box(0, 0.16 + i * 0.86, 0.405, 0.84, 0.72, 0.012, T.soffit); } }
+  for (const e of [-1, 1]) { const p = s.part([e * 5.35, 0, 3.25]); for (const i of range(4)) { p.box(0, 0.1 + i * 0.86, 0, 0.95, 0.84, 0.8, T.night); p.box(0, 0.16 + i * 0.86, 0.405, 0.84, 0.72, 0.012, T.soffit); } }
 }
 
 export function buildStage(kit: Kit): void {
