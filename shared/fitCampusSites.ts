@@ -69,7 +69,7 @@ export const CAMPUS_SITES: Record<string, Override> = {
   "way/130913355": PARTHENON_FIT,
   "way/544413699": { recipe: "baker-building", family: "F3", wall: "baker_tower", levels: 12, floorHeight: 3.6, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: BAKER_BUILDING },
   "way/592153817": { recipe: "caterpillar", family: "F3", wall: "cat_tower", levels: 13, floorHeight: 3.9, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: CATERPILLAR },
-  "way/544597194": { recipe: "wesley-place", family: "F9", wall: "wesley_garage", levels: 6, floorHeight: 3.4, roof: "gable", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: WESLEY_PLACE },
+  "way/544597194": { recipe: "wesley-place", family: "F9", wall: "wesley_brick", levels: 6, floorHeight: 3.4, roof: "gable", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: WESLEY_PLACE },
   "way/558056308": { recipe: "aertson-midtown", family: "F7", wall: "aertson_cream", levels: 12, floorHeight: 3.6, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: AERTSON_MIDTOWN },
   "way/558056309": { recipe: "kimpton-aertson", family: "F9", wall: "kimpton_greige", levels: 15, floorHeight: 3.7, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: KIMPTON_AERTSON },
   // The tower and the bookstore wing share one arcade, so both come from shared/fitBookstore.ts. shared/fit2525WestEnd.ts holds the earlier

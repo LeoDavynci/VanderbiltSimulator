@@ -8,7 +8,7 @@ import { onFace, onWall, slab, unit, type Face, type Span } from "./scarrittKit"
 
 export { onFace, onWall, slab, unit, type Face, type Span };
 /** Plain walls made for these houses (CONFIG.facade.palette). Give a slab one as `facade` and it takes the same brick or stone. */
-export type HouseWall = "brick_house_orange" | "brick_house_buff" | "brick_house_tan" | "brick_house_grey" | "brick_house_brown" | "stone_house_brown" | "stone_house_pale" | "siding_house_white" | "siding_house_blue" | "siding_house_shingle";
+export type HouseWall = "brick_house_orange" | "brick_house_salmon" | "brick_house_buff" | "brick_house_tan" | "brick_house_grey" | "brick_house_brown" | "stone_house_brown" | "stone_house_pale" | "siding_house_white" | "siding_house_blue" | "siding_house_shingle";
 type Part = Partial<Massing>;
 /** Massing of one building from its parts: no plinth, real windows, closed eaves. */
 export const fitted = (grid: number, ...parts: Part[]): Massing => {

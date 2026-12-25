@@ -228,6 +228,7 @@ export const CONFIG = {
       siding_red: { base: [0.66, 0.2, 0.15], line: [0.55, 0.16, 0.12] }, // West End strip: red board siding
       // opt-in: plain walls of small buildings and old houses (shared/houseKit.ts), windows are fitted
       brick_house_orange: { base: [0.74, 0.42, 0.29], line: [0.67, 0.49, 0.39] },
+      brick_house_salmon: { base: [0.9, 0.61, 0.46], line: [0.78, 0.6, 0.5] }, // shop band of Wesley Place
       brick_house_buff: { base: [0.84, 0.69, 0.44], line: [0.73, 0.59, 0.38] },
       brick_house_tan: { base: [0.79, 0.69, 0.47], line: [0.7, 0.61, 0.42] },
       brick_house_grey: { base: [0.66, 0.65, 0.62], line: [0.58, 0.57, 0.54] },
@@ -324,12 +325,9 @@ export const CONFIG = {
       cat_tower: { base: [0.86, 0.86, 0.84], line: [0.76, 0.76, 0.74] },
       cat_glass: { base: [0.18, 0.31, 0.47], line: [0.12, 0.22, 0.34] },
       cat_plain: { base: [0.86, 0.86, 0.84], line: [0.76, 0.76, 0.74] },
-      // opt-in Wesley Place Retail (red brick retail podium + warm cream precast open parking decks + off-white apartment rooftop)
+      // opt-in Wesley Place (red brick base; the smooth cream wall is also the 24th Annex)
       wesley_brick: { base: [0.62, 0.29, 0.20], line: [0.70, 0.62, 0.54] },
-      wesley_retail: { base: [0.62, 0.29, 0.20], line: [0.70, 0.62, 0.54] },
-      wesley_garage: { base: [0.86, 0.81, 0.72], line: [0.76, 0.71, 0.62] },
       wesley_cream_plain: { base: [0.86, 0.81, 0.72], line: [0.76, 0.71, 0.62] },
-      wesley_apt: { base: [0.92, 0.90, 0.86], line: [0.82, 0.80, 0.76] },
       // opt-in Aertson Midtown (limestone storefront podium, red-brown brick lower wings, warm cream upper towers, slate mansard)
       aertson_base: { base: [0.86, 0.83, 0.76], line: [0.76, 0.73, 0.66] },
       aertson_brick: { base: [0.58, 0.30, 0.22], line: [0.68, 0.60, 0.52] },
@@ -556,10 +554,10 @@ export const CONFIG = {
       hawkWall: [0.07, 0.15, 0.18, 1] as const, hawkTeal: [0.23, 0.40, 0.41, 1] as const, hawkSeat: [0.15, 0.18, 0.22, 1] as const,
       hawkRiser: [0.50, 0.52, 0.55, 1] as const, hawkGold: [0.82, 0.72, 0.46, 1] as const,
       courtBlue: [0.20, 0.33, 0.55, 1] as const, courtGreen: [0.25, 0.42, 0.33, 1] as const,
-      // opt-in Baker Building, Caterpillar Financial Center, Wesley Place Retail
+      // opt-in Baker Building, Caterpillar Financial Center, Wesley Place
       bakerWhite: [0.91, 0.90, 0.87, 1] as const, bakerDark: [0.18, 0.19, 0.21, 1] as const, bakerGlass: [0.18, 0.24, 0.30, 1] as const, bakerRoof: [0.46, 0.31, 0.22, 1] as const, bakerMetal: [0.72, 0.74, 0.76, 1] as const,
       catWhite: [0.86, 0.86, 0.84, 1] as const, catBlueGlass: [0.20, 0.34, 0.52, 1] as const, catBrick: [0.58, 0.30, 0.22, 1] as const, catDark: [0.18, 0.19, 0.21, 1] as const, catRoof: [0.18, 0.19, 0.21, 1] as const, catWingRoof: [0.78, 0.71, 0.58, 1] as const, catPodiumRoof: [0.34, 0.35, 0.37, 1] as const,
-      wesleyBrick: [0.62, 0.29, 0.20, 1] as const, wesleyCream: [0.86, 0.81, 0.72, 1] as const, wesleyAwning: [0.19, 0.23, 0.28, 1] as const, wesleyApt: [0.92, 0.90, 0.86, 1] as const, wesleyRoof: [0.52, 0.47, 0.40, 1] as const,
+      wesleyCream: [0.86, 0.81, 0.72, 1] as const, wesleyAwning: [0.19, 0.23, 0.28, 1] as const, wesleyPrecast: [0.93, 0.84, 0.76, 1] as const, wesleyRoof: [0.52, 0.47, 0.40, 1] as const, wesleyShingle: [0.62, 0.55, 0.485, 1] as const,
       // opt-in Aertson Midtown, Kimpton Aertson Hotel, 2525 West End
       aertsonStone: [0.86, 0.83, 0.76, 1] as const, aertsonBrick: [0.64, 0.32, 0.23, 1] as const, aertsonCream: [0.88, 0.84, 0.76, 1] as const, aertsonSlate: [0.30, 0.33, 0.37, 1] as const, aertsonDark: [0.18, 0.19, 0.21, 1] as const, aertsonRoof: [0.88, 0.89, 0.90, 1] as const, aertsonPool: [0.24, 0.68, 0.84, 1] as const,
       kimptonGreige: [0.62, 0.61, 0.59, 1] as const, kimptonWhite: [0.91, 0.91, 0.90, 1] as const, kimptonDark: [0.16, 0.17, 0.19, 1] as const, kimptonGlass: [0.24, 0.32, 0.40, 1] as const, kimptonRoof: [0.85, 0.86, 0.87, 1] as const,
@@ -1749,10 +1747,9 @@ export const CONFIG = {
       // recGrid: wall-to-wall curtain glass.
       // opt-in Branscomb Quad dorm window, sizes in the nominal 3.6 x 4 m cell: about 1.2 x 1.7 m, 0.85 m up a 3.05 m storey at bayWidth 4
       branscomb: { w: 1.08, h: 2.23, sill: 1.12 }, breeze: { w: 0, h: 0, sill: 0 }, louver: { w: 0, h: 0, sill: 0 },
-      // opt-in Baker Building, Caterpillar Financial Center, Wesley Place Retail
+      // opt-in Baker Building, Caterpillar Financial Center, Wesley Place
       bakerWin: { w: 1.85, h: 1.95, sill: 1.05 }, bakerSlot: { w: 1.85, h: 4.0, sill: 0 }, bakerTop: { w: 3.6, h: 2.35, sill: 0.75 },
       catRibbon: { w: 3.6, h: 2.15, sill: 0.95 }, catGlass: { w: 3.6, h: 4.0, sill: 0 }, catPodium: { w: 2.9, h: 2.5, sill: 0.65 },
-      wesleyDeck: { w: 3.15, h: 2.35, sill: 1.2 }, wesleyShop: { w: 2.85, h: 3.0, sill: 0.1 }, wesleyApt: { w: 1.9, h: 2.1, sill: 0.8 },
       // opt-in Aertson Midtown, Kimpton Aertson Hotel, 2525 West End
       aertsonShop: { w: 3.1, h: 3.2, sill: 0.15 }, aertsonWin: { w: 2.25, h: 2.35, sill: 0.7 }, aertsonMansard: { w: 1.9, h: 1.95, sill: 0.85 },
       kimptonWin: { w: 1.85, h: 1.95, sill: 0.95 }, kimptonGlass: { w: 3.6, h: 4.0, sill: 0 },

@@ -19,7 +19,7 @@ const VARIETY = {
 export type WallKind = "brick_commons" | "stone_commons" | "brick_warren" | keyof typeof VARIETY | "brick_alumni_lawn_plain" | "brick_alumni_lawn" | "brick_student_center" | "brick_wilson" | "brick_wilson_windows" | "brick_red" | "brick_warm" | "brick_peabody" | "brick_peabody_plain" | "brick_rect" | "brick_alumni_wing" | "brick_alumni_core" | "brick_calhoun" | "brick_calhoun_plain" | "limestone_calhoun" | "brick_fgh" | "brick_fgh_tower" | "brick_fgh_ground" | "brick_college" | "brick_ebi" | "brick_rothschild" | "brick_mayfield" | "brick_red_dark" | "brick_buttrick" | "concrete" | "limestone" | "brick_stevenson" | "brick_stevenson_math" | "brick_stevenson_chem" | "concrete_stevenson_chem" | "brick_stevenson_top" | "brick_stevenson_strip" | "brick_stevenson_plain" | "concrete_stevenson_ground" | "concrete_mrb" | "stone_stevenson_stair" | "brick_paint_pink" | "brick_garage_paint" | "brick_garage_tan" | "siding_grey" | "siding_tan" | "siding_tan_black" | "siding_tan_grid" | "siding_tan_band" | "siding_red" | "stucco_salmon" | "greek_west_stone" | "greek_west_buff"
   | "greek_vandy_paint" | "brick_owen" | "brick_owen_slit" | "brick_owen_top" | "brick_owen_ribbon" | "brick_owen_hall" | "stone_owen" | "glass_owen" | "glass_owen_white" | "brick_owen_plain" | "stone_owen_plain" | "glass_owen_plain" | "brick_kirkland" | "brick_kirkland_top" | "stone_kirkland" | "brick_kirkland_plain" | "stone_kirkland_plain" | "brick_garland_plain" | "brick_garland_pavilion" | "brick_garland_hall" | "stone_garland"
   | "stone_scarritt" | "stone_archives"
-  | "brick_house_orange" | "brick_house_buff" | "brick_house_tan" | "brick_house_grey" | "brick_house_brown" | "stone_house_brown" | "stone_house_pale" | "siding_house_white" | "siding_house_blue" | "siding_house_shingle"
+  | "brick_house_orange" | "brick_house_salmon" | "brick_house_buff" | "brick_house_tan" | "brick_house_grey" | "brick_house_brown" | "stone_house_brown" | "stone_house_pale" | "siding_house_white" | "siding_house_blue" | "siding_house_shingle"
   | "stone_law" | "stone_law_north" | "brick_law" | "brick_law_plain" | "brick_law_tower" | "stone_law_base"
   | "brick_divinity" | "brick_divinity_plain" | "brick_buttrick_plain" | "brick_divinity_aisle" | "brick_divinity_small" | "brick_benton_pierced"
   | "brick_benson" | "brick_benson_base" | "brick_benson_plain" | "brick_oldcentral"
@@ -37,7 +37,7 @@ export type WallKind = "brick_commons" | "stone_commons" | "brick_warren" | keyo
   | "brick_mcn" | "brick_mcn_pair" | "brick_mcn_plain" | "glass_mcn"
   | "baker_tower" | "baker_lower" | "baker_top" | "baker_plain" | "baker_ground"
   | "cat_podium" | "cat_podium_plain" | "cat_tower" | "cat_glass" | "cat_plain"
-  | "wesley_brick" | "wesley_retail" | "wesley_garage" | "wesley_cream_plain" | "wesley_apt"
+  | "wesley_brick" | "wesley_cream_plain"
   | "aertson_base" | "aertson_brick" | "aertson_cream" | "aertson_plain" | "aertson_slate"
   | "kimpton_greige" | "kimpton_glass" | "kimpton_white"
   | "we2525_stone" | "we2525_brick" | "we2525_retail" | "we2525_plain"
@@ -46,7 +46,7 @@ export type WallKind = "brick_commons" | "stone_commons" | "brick_warren" | keyo
   | keyof typeof FS.plantWalls
   | "sportsplex_brick" | "sportsplex_metal" | "sportsplex_sage";
 export type TrimKind = "white" | "stone" | "glass" | "cream"; // cream: opt-in (Benson)
-export type WindowStyle = "commons" | "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameStrip" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen" | "recGroup" | "recRibbon" | "recBay" | "recGrid" | "branscomb" | "breeze" | "louver" | "bakerWin" | "bakerSlot" | "bakerTop" | "catRibbon" | "catGlass" | "catPodium" | "wesleyDeck" | "wesleyShop" | "wesleyApt" | "aertsonShop" | "aertsonWin" | "aertsonMansard" | "kimptonWin" | "kimptonGlass" | "we2525Win" | "we2525Shop" | "homewoodWin" | "homewoodBay" | "adeliciaWin" | "adeliciaGlass";
+export type WindowStyle = "commons" | "casement" | "punched" | "gothic" | "arch" | "house" | "ribbon" | "rect" | "tall" | "sash" | "tri" | "trilight" | "triple" | "slot" | "bigArch" | "wilson" | "frame" | "frameStrip" | "frameTall" | "frameTop" | "pair" | "tiny" | "panel" | "quad" | "rect3" | "wide" | "grid" | "band" | "kirkPair" | "kirkTop" | "none" | "shopfront" | "owenTall" | "curtain" | "owenLow" | "owenSlit" | "owenRibbon" | "owenGrid" | "lawBay" | "lawGrid" | "lawTall" | "lawTower" | "pierced" | "divinitySmall" | "bensonArch" | "bensonLow" | "sacPair" | "sacLow" | "sacBand" | "sacTall" | "sacOpen" | "recGroup" | "recRibbon" | "recBay" | "recGrid" | "branscomb" | "breeze" | "louver" | "bakerWin" | "bakerSlot" | "bakerTop" | "catRibbon" | "catGlass" | "catPodium" | "aertsonShop" | "aertsonWin" | "aertsonMansard" | "kimptonWin" | "kimptonGlass" | "we2525Win" | "we2525Shop" | "homewoodWin" | "homewoodBay" | "adeliciaWin" | "adeliciaGlass";
 export interface FacadeKey { wall: WallKind; trim: TrimKind; style: WindowStyle }
 
 const KEPT_BRICK_WALLS = new Set<WallKind>([
@@ -56,14 +56,13 @@ const KEPT_BRICK_WALLS = new Set<WallKind>([
   "brick_uclub_plain", // tan and rose blend, not campus red
   "brick_nphc_buff",
   "brick_ingram_buff",
-  "brick_house_orange", "brick_house_buff", "brick_house_tan", "brick_house_grey", "brick_house_brown",
+  "brick_house_orange", "brick_house_salmon", "brick_house_buff", "brick_house_tan", "brick_house_grey", "brick_house_brown",
 ]);
 const EXTRA_BRICK_WALLS = new Set<WallKind>([
   "var_house_brick",
   "cat_podium",
   "cat_podium_plain",
   "wesley_brick",
-  "wesley_retail",
   "aertson_brick",
   "we2525_brick",
   "homewood_brick",
@@ -86,7 +85,6 @@ const UNIFORM_BRICK_TONES = new Set([
   "sacBrick",
   "recBrick",
   "catBrick",
-  "wesleyBrick",
   "aertsonBrick",
   "we2525Brick",
   "homewoodBrick",
@@ -221,12 +219,9 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   if (wall === "cat_tower") return { wall, trim: "glass", style: "catRibbon" };
   if (wall === "cat_glass") return { wall, trim: "glass", style: "catGlass" };
   if (wall === "cat_plain") return { wall, trim: "stone", style: "none" };
-  // opt-in Wesley Place Retail (red brick retail podium, cream open-air garage decks, pale rooftop apartments)
+  // opt-in Wesley Place Retail (red brick base, smooth cream walls)
   if (wall === "wesley_brick") return { wall, trim: "stone", style: "none" };
-  if (wall === "wesley_retail") return { wall, trim: "glass", style: "wesleyShop" };
-  if (wall === "wesley_garage") return { wall, trim: "glass", style: "wesleyDeck" };
   if (wall === "wesley_cream_plain") return { wall, trim: "stone", style: "none" };
-  if (wall === "wesley_apt") return { wall, trim: "glass", style: "wesleyApt" };
   // opt-in Aertson Midtown
   if (wall === "aertson_base") return { wall, trim: "glass", style: "aertsonShop" };
   if (wall === "aertson_brick" || wall === "aertson_cream") return { wall, trim: "glass", style: "aertsonWin" };
