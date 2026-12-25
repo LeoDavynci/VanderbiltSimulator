@@ -46,6 +46,10 @@ export function plant(kit: Kit, floor: FloorId, x: number, b: number, h: number,
   const s = kit.at(floor, x, b, "back"); s.lathe(0, 0, 0, [[0.24, 0], [0.33, 0.5], [0.3, 0.52], [0, 0.48]], 14, [T.bronze, T.teal, T.cream][seed % 3]!); s.limb([[0, 0.45, 0, 0.035], [0.03, h * 0.6, 0.02, 0.025]], 5, T.walnut);
   for (const i of range(13)) { const a = i * 2.4 + seed, up = 0.62 + (i / 13) * (h - 0.7), out = 0.24 + roll(i, seed) * 0.26; s.limb([[0.02, up - 0.12, 0.01, 0.012], [Math.sin(a) * out * 0.6, up + 0.12, Math.cos(a) * out * 0.6, 0.055], [Math.sin(a) * out * 1.15, up - 0.02, Math.cos(a) * out * 1.15, 0.008]], 5, mixRgb(T.leaf, T.leafPale, roll(i, seed + 1)), 0.35); } if (block) kit.block(s, [-0.28, 0.28], [-0.28, 0.28], 0, 0.9);
 }
+/** Counters under the lane's windows, for eating alone and looking busy. */
+function windowBar(kit: Kit): void {
+  for (const b of [36.5, 41.5, 46.5]) { const s = kit.at(1, 0.3, b, "right"); s.box(0, 1.02, 0.3, 3.9, 0.05, 0.56, T.oak); for (const e of [-1.7, 0, 1.7]) s.box(e, 0, 0.3, 0.06, 1.02, 0.4, T.bronze); for (const k of range(5)) { const x = -1.5 + k * 0.75; stool(kit, 1, s, x, 0.86, 0.74, SEAT_TONES[k % 4]!, Math.PI); if (roll(k, b) > 0.45) tray(s, x, 1.072, 0.32, k + Math.round(b)); } kit.block(s, [-1.95, 1.95], [0, 0.58], 0, 1.07); }
+}
 function lounge(kit: Kit): void {
   LOUNGE.forEach((b, i) => {
     const s = kit.at(2, 0.35, b, "right"), tone = [T.teal, T.orange, T.navy, T.mustard, T.green][i % 5]!, L = 3; s.box(0, 0.08, 0.48, L, 0.2, 0.86, T.walnut); s.box(0, 0.28, 0.12, L, 0.6, 0.2, tone); for (const e of [-1, 1]) s.box(e * (L / 2 - 0.1), 0.28, 0.5, 0.2, 0.36, 0.86, tone); for (const x of [-0.93, 0, 0.93]) { s.box(x, 0.28, 0.56, 0.9, 0.16, 0.7, shade(tone, 1.1)); s.box(x, 0.46, 0.3, 0.8, 0.36, 0.16, shade(tone, 1.05)); kit.seat(2, s, x, 0.62, 0.46, "bench"); } s.box(-1.05, 0.5, 0.42, 0.36, 0.34, 0.12, T.yellow, 0.3);
@@ -98,7 +102,7 @@ function restrooms(kit: Kit): void {
 }
 
 export function furnish(kit: Kit): void {
-  longTables(kit); highTables(kit); rails(kit); lounge(kit); for (const b of BARS) longBar(kit, b); signs(kit); restrooms(kit);
+  longTables(kit); highTables(kit); rails(kit); windowBar(kit); lounge(kit); for (const b of BARS) longBar(kit, b); signs(kit); restrooms(kit);
   for (const [i, [f, x, b]] of ([[1, 0.9, 26.6], [1, 0.9, 33.4], [1, 0.9, 49.6], [1, 0.9, 54.4], [1, 49.4, 26.6], [1, 46.6, 34.9], [1, 46.6, 49.2], [2, 29.4, 24.2], [2, 46.6, 26], [2, 49.3, 24], [2, 49.3, 30], [2, 12.9, 52.4], [2, 45.8, 62.8]] as const).entries()) plant(kit, f, x, b, 2 + (i % 3) * 0.3, i + 11);
   kit.tiled(kit.at(1, 49.98, 57.2, "left"), "subway", [-4.4, 4.4], [0, 1.2], 0.02, F.repeat.subway, WHITE);
 }

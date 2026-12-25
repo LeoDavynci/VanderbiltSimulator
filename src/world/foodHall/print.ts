@@ -64,6 +64,8 @@ function outlined(g: Ctx, line: string, x: number, y: number, size: number, room
   g.shadowColor = face; g.shadowBlur = size * 0.22; g.lineWidth = size * 0.11; g.strokeStyle = edge; g.strokeText(line, x, y, room); g.shadowBlur = 0; g.fillStyle = face; g.fillText(line, x, y, room);
   g.lineWidth = size * 0.022; g.strokeStyle = edge; g.save(); g.translate(x, y); g.scale(0.985, 0.8); g.strokeText(line, 0, 0, room); g.restore(); g.restore();
 }
+/** Light enough to read on a black board. */
+const bright = (hex: string): boolean => [1, 3, 5].reduce((n, i, k) => n + parseInt(hex.slice(i, i + 2), 16) * [0.3, 0.59, 0.11][k]!, 0) > 125;
 const plate = (g: Ctx, w: number, h: number, bg: string, edge: string, line = 6): void => { g.fillStyle = edge; g.fillRect(0, 0, w, h); g.fillStyle = bg; g.fillRect(line, line, w - 2 * line, h - 2 * line); };
 /** A way sign: an arrow and where it goes. */
 const way = (line: string, arrow: string, bg = "#26211e", ink = "#ffffff"): Painter => (g, w, h) => {
@@ -76,7 +78,7 @@ const PAINT: Record<string, Painter> = {
   // Polished concrete with saw cuts and the ghosts of many spills
   concrete(g, w, h) {
     const rnd = dice(41); g.fillStyle = "#cbc7c0"; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 420; i++) { const r = 12 + rnd() * 90, x = rnd() * w, y = rnd() * h; g.fillStyle = rnd() > 0.5 ? "rgba(255,252,245,.05)" : "rgba(80,72,64,.05)"; for (const dx of [0, w, -w]) for (const dy of [0, h, -h]) { g.beginPath(); g.ellipse(x + dx, y + dy, r, r * 0.6, 1, 0, 7); g.fill(); } }
+    for (let i = 0; i < 420; i++) { const r = 12 + rnd() * 90, x = rnd() * w, y = rnd() * h; g.fillStyle = rnd() > 0.5 ? "rgba(255,252,245,.022)" : "rgba(80,72,64,.022)"; for (const dx of [0, w, -w]) for (const dy of [0, h, -h]) { g.beginPath(); g.ellipse(x + dx, y + dy, r, r * 0.6, 1, 0, 7); g.fill(); } }
     for (let i = 0; i < 5000; i++) { g.fillStyle = rnd() > 0.6 ? "rgba(255,255,255,.22)" : "rgba(70,64,58,.2)"; g.fillRect(rnd() * w, rnd() * h, 1.6, 1.6); }
     g.fillStyle = "rgba(60,54,48,.55)"; g.fillRect(0, 0, 2, h); g.fillRect(0, 0, w, 2); g.fillRect(w / 2, 0, 1.6, h); g.fillRect(0, h / 2, w, 1.6);
   },
@@ -103,7 +105,7 @@ const PAINT: Record<string, Painter> = {
   greetings(g, w, h) {
     g.fillStyle = "#f4c25a"; g.fillRect(0, 0, w, h); g.fillStyle = "#e8713a"; for (let i = 0; i < 24; i += 2) { g.beginPath(); g.moveTo(w / 2, h * 1.1); g.arc(w / 2, h * 1.1, w, Math.PI + (i * Math.PI) / 24, Math.PI + ((i + 1) * Math.PI) / 24); g.fill(); }
     words(g, "Greetings from", w * 0.3, h * 0.17, h * 0.15, w * 0.5, "#3a1a12", "script"); outlined(g, "LUNCH", w / 2, h * 0.52, h * 0.5, w * 0.84, "#b3221c", "#fff3da", "west"); words(g, "population: you, and the line behind you", w / 2, h * 0.88, h * 0.09, w * 0.84, "#3a1a12", "tall");
-    for (const [i, f] of (["pizza", "donuts", "tacos", "burgers"] as const).entries()) paintIcon(g, f, w * (0.08 + i * 0.28), h * (i % 2 ? 0.2 : 0.78), h * 0.13);
+    for (const [f, x, y] of [["pizza", 0.07, 0.8], ["donuts", 0.62, 0.15], ["tacos", 0.93, 0.8], ["burgers", 0.9, 0.17]] as const) paintIcon(g, f, w * x, h * y, h * 0.12);
   },
   map(g, w, h) {
     plate(g, w, h, "#f5efe0", "#2b2420", 8); words(g, "YOU ARE HERE", w / 2, h * 0.1, h * 0.09, w * 0.8, "#b3221c", "slab"); g.strokeStyle = "#2b2420"; g.lineWidth = 4; g.strokeRect(w * 0.1, h * 0.2, w * 0.56, h * 0.5); g.strokeRect(w * 0.66, h * 0.27, w * 0.24, h * 0.08);
@@ -127,7 +129,7 @@ STALLS.forEach((s, i) => {
   };
   PAINT[`menu${i}`] = (g, w, h) => {
     plate(g, w, h, "#1b1a1a", "#0d0c0c", 4); g.fillStyle = bg; g.fillRect(4, 4, h * 0.98, h - 8); paintIcon(g, s.food, h * 0.5, h * 0.5, h * 0.32);
-    MENUS[s.food].forEach(([what, cost], k) => { const col = k % 2, row = k >> 1, x = h * 1.1 + col * (w - h * 1.1) * 0.5, y = h * (0.3 + row * 0.42), wide = (w - h * 1.2) * 0.47; words(g, what, x, y, h * 0.2, wide * 0.72, "#f7efdc", "tall", "left"); words(g, cost, x + wide, y, h * 0.2, wide * 0.3, pop === "#1a1a1a" ? "#ffd23b" : pop, "tall", "right"); g.fillStyle = "rgba(255,255,255,.14)"; g.fillRect(x, y + h * 0.15, wide, 2); });
+    MENUS[s.food].forEach(([what, cost], k) => { const col = k % 2, row = k >> 1, x = h * 1.1 + col * (w - h * 1.1) * 0.5, y = h * (0.3 + row * 0.42), wide = (w - h * 1.2) * 0.47; words(g, what, x, y, h * 0.2, wide * 0.72, "#f7efdc", "tall", "left"); words(g, cost, x + wide, y, h * 0.2, wide * 0.3, bright(pop) ? pop : "#ffd23b", "tall", "right"); g.fillStyle = "rgba(255,255,255,.14)"; g.fillRect(x, y + h * 0.15, wide, 2); });
   };
 });
 POSTERS.forEach(([bg, ink, [a, b, c]], i) => { PAINT[`poster${i}`] = (g, w, h) => { plate(g, w, h, bg, ink, 6); words(g, a, w / 2, h * 0.17, h * 0.12, w * 0.84, ink, "slab"); words(g, b, w / 2, h * 0.3, h * 0.12, w * 0.84, ink, "slab"); words(g, c, w / 2, h * 0.9, h * 0.075, w * 0.84, ink, "tall"); paintIcon(g, (["pizza", "noodles", "burgers", "coffee", "donuts", "salad"] as const)[i]!, w / 2, h * 0.6, h * 0.17); }; });
