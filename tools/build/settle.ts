@@ -6,13 +6,14 @@ import { CONFIG } from "../../src/core/config";
 import { groundUse } from "../../src/props/placement";
 import { plantedTrees } from "../../src/props/treeClearings";
 import { fittedTerracePaths, type PathJson } from "../../src/world/paths";
+import { outlines, type Walks } from "../../src/world/walkShapes";
 import { drawnBenches, treeTest, type TreesJson } from "../../src/world/trees";
 import { moveOntoLawn } from "./lawn";
 
 const read = <T>(file: string): T => JSON.parse(readFileSync(`public/world/${file}`, "utf8")) as T;
 export const worldSite = () => {
-  const buildings = read<{ id: string; footprint: [number, number][] }[]>("buildings.json"), paths = read<PathJson[]>("paths.json");
-  return { buildings, paths, use: groundUse({ buildings, fits: read("building-specs.json"), ways: paths.flatMap(fittedTerracePaths) }) };
+  const buildings = read<{ id: string; footprint: [number, number][] }[]>("buildings.json"), paths = read<PathJson[]>("paths.json"), walks = read<Walks>("walks.json");
+  return { buildings, paths, use: groundUse({ buildings, fits: read("building-specs.json"), ways: [...paths.flatMap(fittedTerracePaths), ...outlines(walks)] }) };
 };
 export type Site = ReturnType<typeof worldSite>;
 

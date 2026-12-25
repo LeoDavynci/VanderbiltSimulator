@@ -14,6 +14,11 @@ import { InstanceSet, propFar } from "../props/instanceSet";
 import { lampPoints, type LampPoint } from "../props/lampPoints";
 import { lakeOut } from "./lake";
 import type { PathJson } from "./paths";
+import { rackHoops } from "./siteProps";
+import { NO_PROPS, type SiteProps } from "./sitePropsData";
+import { makeGroundTest } from "../props/streetProps";
+import type { Pt } from "./pathsGeometry";
+import { besideWalks, NO_WALKS, walkTest, type Walks } from "./walkShapes";
 import { poolAlpha } from "./nightMath";
 import { bakeLampLightMap, bakeLampPoolMap, createLampLightTexture, createLampPoolTexture, isCharacterLampMaterial, isLampPoolMaterial, isLampSurfaceMaterial, LampLightPlugin, LampPoolPlugin, type LampPoolState } from "./lampPoolMap";
 import type { Colliders } from "../props/colliders";
@@ -99,11 +104,15 @@ export async function loadLamps(scene: Scene, heightAt: HeightAt = () => 0, coll
   } catch {
     return null; // paths.json is optional, no lamps without it
   }
+  const walks = await worldJson<Walks>("walks.json").catch(() => NO_WALKS), buildings = await worldJson<{ footprint: Pt[] }[]>("buildings.json").catch(() => []);
+  const open = makeGroundTest(buildings.map((b) => b.footprint), paths, CONFIG.colliders.lampR).free;
+  const [{ benches }, { props }] = await Promise.all([worldJson<{ benches: { x: number; z: number }[] }>("trees.json").catch(() => ({ benches: [] })), worldJson<SiteProps>("props.json").catch(() => NO_PROPS)]);
+  const furniture = [...benches, ...props.flatMap((p) => p.kind === "rack" ? rackHoops(p) : [p])]; // real things, where the lamps along a walk are only guessed
   const onRoad = roadTest(paths.filter((q) => q.kind === "road" && !q.area));
   const onWalk = greekWalkTest(paths);
   const commonsGap = commonsWayGap(paths, COMMONS_WALK_KINDS); // where walks meet, one walk's lamps can land on another
   const globes = [
-    ...allLamps(paths).filter((l) => !onRoad(l.x, l.z, CONFIG.colliders.lampR + 0.2) && lakeOut(l.x, l.z) === 0 && !inKissamFront(l.x, l.z) && !inTreeClearing(l.x, l.z) && !onCommonsPaving(l.x, l.z) && !(inCommons(l.x, l.z) && commonsGap(l.x, l.z) < CONFIG.colliders.lampR)).map((l) => ({ ...l, height: L.height })),
+    ...besideWalks(allLamps(paths), walkTest(walks), open, CONFIG.colliders.lampR, L.maxShift).filter((l) => !onRoad(l.x, l.z, CONFIG.colliders.lampR + 0.2) && lakeOut(l.x, l.z) === 0 && !inKissamFront(l.x, l.z) && !inTreeClearing(l.x, l.z) && !onCommonsPaving(l.x, l.z) && !furniture.some((f) => Math.hypot(f.x - l.x, f.z - l.z) < L.furnitureGap) && !(inCommons(l.x, l.z) && commonsGap(l.x, l.z) < CONFIG.colliders.lampR)).map((l) => ({ ...l, height: L.height })),
     ...COMMONS_LAMPS.map(([x, z]) => ({ x, z, height: L.height })),
     ...KISSAM_FRONT_LAMPS.map((l) => ({ ...l, height: L.height })),
     ...ROTHSCHILD_COURT_LAMPS.map((l) => ({ ...l, height: L.rothschildHeight })),

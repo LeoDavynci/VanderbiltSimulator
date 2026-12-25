@@ -4,6 +4,7 @@ import { LANGFORD_VIEWS } from "./viewsLangford";
 import { ESKIND_VIEWS } from "./viewsEskindBiomedicalLibrary";
 import { MCTYEIRE_VIEWS } from "./viewsMcTyeire";
 import { STUDENT_WELLBEING_VIEWS } from "./viewsStudentWellbeing";
+import { fitViews, streetView, type FitSpot } from "./fitViews";
 import { gridPoint } from "../../shared/grid";
 import { toLocal } from "../../shared/coords";
 import { CAMPUS_SITES } from "../../shared/fitCampusSites";
@@ -48,8 +49,8 @@ import { UNIVERSITY_CLUB_OF_NASHVILLE_VIEWS } from "./viewsUniversityClubOfNashv
 import { B_24TH_ANNEX_VIEWS } from "./viewsB24thAnnex";
 import { VETERANS_ADMINISTRATION_VIEWS } from "./viewsVeteransAdministration";
 
-// y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
-export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number; hfov?: number; eye?: number }
+// y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). level: both count from the ground under the target, or under the camera. Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
+export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number; hfov?: number; eye?: number; level?: true | "camera"; fit?: FitSpot }
 
 // Building centers and outward bearings in the individual Commons fit grids.
 const COMMONS: { slug: string; grid: number; u: number; w: number; bearing: number; span: number; height: number }[] = [
@@ -406,13 +407,15 @@ function esbViews(): View[] {
     { name: "fit-esb-wondry-bird-south-west", pos: at(cu - 75, cw - 75, 85), target: at(cu, cw, 10) },
     { name: "fit-esb-wondry-bird-overhead", pos: ((p) => [p[0], 180, p[2] - 1.5] as [number, number, number])(at(cu, cw, 0)), target: at(cu, cw, 0) },
     // Close-ups of the custom facades and doors.
-    { name: "fit-esb-wondry-door-wondry", pos: at(-575.8, -186, 1.8), target: at(-582.8, -186, 3), hour: 12 },
-    { name: "fit-esb-wondry-door-east-arch", pos: at(-585.2, -158.3, 1.8), target: at(-592.2, -158.3, 4), hour: 12 },
+    { name: "fit-esb-wondry-door-wondry", pos: at(-582.5, -162.5, 1.8), target: at(-592.9, -160, 3.5), hour: 12 },
+    { name: "fit-esb-wondry-door-patio", pos: at(-610.5, -234, 4.5), target: at(-609.2, -225.5, 4.5), hour: 12 },
     { name: "fit-esb-wondry-west-fins", pos: at(-600, -245, 3), target: at(-615, -226, 14), hour: 15 },
     { name: "fit-esb-wondry-south-podium", pos: at(-652, -205, 1.8), target: at(-637, -207, 6), hour: 12 },
-    ...earthViews("fit-esb-wondry", grid, cu, cw, [0, 90, 135, 180, 270], 85),
-    // ge-wondry-pavilion-low-h180: tilt 72, close on the band from the north.
-    ...earthViews("fit-esb-wondry-pavilion", grid, -590, -186, [180], 40, 18),
+    ...fitViews("esb-wondry", { grid, u: -611, w: -195, reach: 80, height: 43.8 }),
+    streetView("esb-wondry", 1, "@36.1426597,-86.8059849,167a,90y,348h,105t"), // south wall from Highland
+    streetView("esb-wondry", 2, "@36.1430808,-86.8065202,166a,90y,98h,105t"), // 25th Avenue
+    streetView("esb-wondry", 3, "@36.1433971,-86.8058587,167a,90y,173h,105t"), // Garland
+    streetView("esb-wondry", 4, "@36.1426947,-86.8064128,165a,90y,50h,105t"), // Highland and 25th
     // IMG_5375, looking across Garland at the pavilion and the glass corner above the columns.
     { name: "fit-esb-wondry-garland-start", pos: at(-543.2, -256.5, 1.8), target: at(-591, -210.8, 16.3), hfov: 60, hour: 13 },
     { name: "fit-esb-wondry-garland-end", pos: at(-547.1, -260.1, 1.8), target: at(-579.4, -215.6, 14.6), hfov: 57.6, hour: 13 },

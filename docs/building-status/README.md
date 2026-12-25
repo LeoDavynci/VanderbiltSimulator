@@ -27,7 +27,8 @@ Add the file in the same branch as the work, only once the work is done.
 ```
 
 - `buildings`: OSM ids, as in `public/world/buildings.json`.
-- `score`: the last validator score, or `null` if there is none. Add `outOf` if
+- `score`: the validator's score of the finished model, after its fixes, or `null` if there is none. A push line
+  that ends in "not re-scored" means the score is from before that push. Add `outOf` if
   the report did not score out of 100.
 - `pushes`: one short line per push, with the date and branch or PR.
 - `done`: optional boolean (defaults to `true`). Set `false` for initial/unfinished

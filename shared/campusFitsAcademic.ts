@@ -2,7 +2,7 @@ import type { Pavement, Massing, Ramp, Slab, Volume } from "./buildingSpecs";
 import { STV_BEAMS, STV_BOULDERS, STV_CHEM_DOORS, STV_CHEM_SLABS, STV_CHEM_VOLUMES, STV_FENCES, STV_LIGHT_WIRES, STV_MATH_DECK, STV_MATH_DOOR, STV_MATH_SLABS, STV_MATH_VOLUMES, STV_PAVEMENTS, STV_SIGNS, STV_SLAB_PIER, STV_SPIRAL, STV_TABLES } from "./fitStevenson";
 import { STV_PLANTS } from "./fitStevensonPlants";
 import { BIOLOGY_SCREEN, COURT_BEAMS, COURT_COURSES, COURT_PAVING, COURT_RAIL, COURT_ROCKS, COURT_SIGNS, COURT_SLABS, COURT_TUBES, EAST_RAMP, RESEARCH_STAIR, chemistryHardware } from "./fitStevensonCourt";
-import { esbGarland, WONDRY_ROOF } from "./esbGarland";
+import { SCIENCE_ENGINEERING } from "./fitEsb";
 import { BRYAN_BUILDING } from "./fitBryanBuilding";
 
 const flat = (u: Volume["u"], w: Volume["w"], eave: number, y0?: number): Volume =>
@@ -429,16 +429,6 @@ const LAW_SCHOOL: Massing = {
     { u: 202, w: 109.6, width: 3, axis: "w", flip: true, y0: 1.62, rise: 0.88, risers: 6, light: true, bare: true, rails: true }],
 };
 
-// Outline in the winding the renderer uses for plain boxes (counterclockwise with u across and w up).
-const ccw = (pts: [number, number][]): [number, number][] =>
-  pts.reduce((a, [u, w], i) => { const [u2, w2] = pts[(i + 1) % pts.length]!; return a + u * w2 - u2 * w; }, 0) >= 0 ? pts : [...pts].reverse();
-const outlineVolume = (outline: [number, number][], eave: number, y0?: number): Volume => {
-  const us = outline.map(([u]) => u), ws = outline.map(([, w]) => w);
-  return { ...flat([Math.min(...us), Math.max(...us)], [Math.min(...ws), Math.max(...ws)], eave, y0), outline: ccw(outline) };
-};
-const circle = (u: number, w: number, r: number, n = 20): [number, number][] =>
-  Array.from({ length: n }, (_, i): [number, number] => [u + r * Math.cos((2 * Math.PI * i) / n), w + r * Math.sin((2 * Math.PI * i) / n)]);
-
 // Olin Hall (way/461630341), grid 6.4: u runs north, w runs east. Plan from the OSM footprint. Heights from the USGS class 6 lidar:
 // main roof 34 to 35 m on the west half and 32 to 33 m on the east, a sunken plant well at 29 m, a 7 m base strip along the east bays,
 // 7 to 9 m over the south base and annex. The lidar grid reads about 1.5 m east of the footprint here, so its edges are moved onto the
@@ -483,27 +473,6 @@ const olinLedge = (u: Slab["u"], y: number): Ramp[] => {
 const OLIN_LEDGES = OLIN_FINS.slice(0, -1).flatMap((u0, i) => Array.from({ length: 7 }, (_, k) => olinLedge([u0 + 0.3, OLIN_FINS[i + 1]! - 0.3], OLIN_FLOOR * (k + 1))));
 // East pylons [u0, u1, top, outer face]: the two corners stand a little proud of the roof, every pylon cap falls 3 m to its face.
 const OLIN_PYLONS: [number, number, number, number][] = [[-622.3, -619.1, 35, -141], [-608.4, -605.1, 34.3, OLIN_E_EDGE], [-602.9, -599.6, 34.3, OLIN_E_EDGE], [-587.4, -584.4, 35, -140.3]];
-
-// Science and Engineering Building with The Wond'ry (way/461630342), grid 8: u runs north, w runs east. Plan from the OSM footprint and
-// the floor plan read (plans.md). Heights from the USGS class 6 lidar above the base at the south-west corner: main roof 43.8 m, the north
-// band 40.2 m, west fin towers 36 and 40 m with 35 m concrete fins, plant 44 to 48 m, the Wond'ry band 18.6 m, the drum 21 to 22 m, the
-// east wing 13.4 m, the west terrace 3 to 5 m and the south dock 5.8 m. Storey splits, window types and the north face curve are photo
-// estimates (sv-south-h000, ge-obl-h000, ge-obl-h180, sv-northwest-h130, sv-west-25th-h090, sv-north-garland-h200).
-const ESB_PODIUM = 10.5; // estimate: two precast storeys under the brick, grade about 2 m over the base on Highland
-const ESB_TOP = 43.8;
-const ESB_NORTH_TOP = 40.2;
-// Precast podium, brick storeys, then one cream panel storey under the roof.
-const esbStack = (u: Volume["u"], w: Volume["w"], top: number, brick: string, outline?: [number, number][]): Volume[] => {
-  const shape = (eave: number, y0?: number): Volume => (outline ? outlineVolume(outline, eave, y0) : flat(u, w, eave, y0));
-  return [
-    { ...shape(ESB_PODIUM), facade: "stone_esb_podium", floors: 2, bands: [] },
-    { ...shape(top - 4.2, ESB_PODIUM), facade: brick, floors: Math.round((top - 4.2 - ESB_PODIUM) / 4.7), bands: [] },
-    { ...shape(top, top - 4.2), facade: "concrete_esb_top", floors: 1, bands: [], roofColor: "membrane" },
-  ];
-};
-const ESB_GARLAND = esbGarland(ESB_PODIUM, ESB_NORTH_TOP);
-const ESB_DRUM = { u: -593.8, w: -168.4, r: 5.5 }; // lidar ring of 22 m around a 21 m centre, about 11 m across (plans.md: about 12 m)
-const esbPlant = (u: Volume["u"], w: Volume["w"], top: number, y0: number): Volume => ({ ...flat(u, w, top, y0), solidWall: "white", roofColor: "membrane" });
 
 export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = {
   "relation/7779786": LAW_SCHOOL,
@@ -1063,77 +1032,7 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
 
   "way/261715431": BRYAN_BUILDING,
 
-  "way/461630342": { // Science and Engineering Building and The Wond'ry
-    grid: 8,
-    baseH: 0,
-    bayWidth: 3,
-    volumes: [
-      // South and middle block: precast podium, red brick with white-framed windows, cream top storey (sv-south-h000, ge-obl-h000).
-      ...esbStack([-636.1, -625.5], [-226.3, -214.1], ESB_TOP, "brick_esb"),
-      ...esbStack([-625.5, -611], [-221, -214.1], ESB_TOP, "brick_esb"),
-      ...esbStack([-637.1, -611], [-214.1, -195.8], ESB_TOP, "brick_esb"),
-      ...esbStack([-635, -611], [-195.8, -162.5], ESB_TOP, "brick_esb"),
-      ...ESB_GARLAND.volumes,
-      // North-east corner: curved curtain wall from the podium to the roof (ge-wondry-pavilion-low-h180).
-      { ...outlineVolume([[-611, -170], [-600.5, -170], [-601.2, -165], [-602.6, -162.5], [-611, -162.5]], ESB_NORTH_TOP, ESB_PODIUM), facade: "glass_esb", floors: 7, bands: [], roofColor: "membrane" },
-      { ...flat([-611, -602.6], [-170, -162.5], ESB_PODIUM), facade: "stone_esb_podium", floors: 2, bands: [] },
-      // East wing toward Olin, pale precast, with the arched entry on its north end (sv-north-garland-h200, lidar 13.4 m).
-      { ...flat([-626.7, -592.2], [-162.5, -154], 13.4), facade: "stone_esb_podium", floors: 3, bands: [], roofColor: "membrane" },
-      // Concrete block joining the drum to the tower (lidar 22 m).
-      { ...flat([-601, -596.5], [-174.5, -162.5], 21.8), solidWall: "towerConcrete", roofColor: "membrane" },
-      // Round stair drum at the east end of the band: glazed shaft, concrete top band, shallow cap (dome below).
-      { ...outlineVolume(circle(ESB_DRUM.u, ESB_DRUM.w, ESB_DRUM.r), 16.8), facade: "glass_esb", floors: 3, bands: [] },
-      { ...outlineVolume(circle(ESB_DRUM.u, ESB_DRUM.w, ESB_DRUM.r), 20.6, 16.8), solidWall: "towerConcrete", roofColor: "membrane" },
-      // West terrace behind the 25th Ave retaining wall (lidar 4 to 5 m north, 2 to 3 m south).
-      { ...flat([-627, -604.5], [-234.5, -226.3], 4.2), solidWall: "stone", roofColor: "membrane" },
-      { ...flat([-640, -627], [-233, -226.3], 2.8), solidWall: "stone", roofColor: "membrane" },
-      // South loading dock with two roller doors (sv-south-h000, lidar 5.8 m).
-      { ...flat([-641.1, -636.1], [-214, -195.6], 5.8), facade: "stone_esb_podium", floors: 1, bands: [], roofColor: "membrane" },
-      // Rooftop plant (lidar 44 to 48 m; ge-top, ge-roof-close-h090).
-      esbPlant([-633.6, -626.8], [-211.4, -184], 46.8, ESB_TOP),
-      esbPlant([-623.2, -616], [-219.3, -215.5], 46.7, ESB_TOP),
-      esbPlant([-622.3, -616.6], [-193.7, -177.7], 46, ESB_TOP),
-      esbPlant([-629.5, -624.5], [-182.5, -177.5], 48, ESB_TOP),
-      esbPlant([-610.6, -606.5], [-223, -211], 46, ESB_NORTH_TOP),
-      esbPlant([-610.6, -604], [-208, -197], 46, ESB_NORTH_TOP),
-      esbPlant([-610.6, -605], [-196, -178], 44.2, ESB_NORTH_TOP),
-    ],
-    dome: { u: ESB_DRUM.u, w: ESB_DRUM.w, base: 20.6, radius: 5.3, drum: 0.4, rise: 0.8 },
-    windowCuts: ESB_GARLAND.windowCuts,
-    wallBands: ESB_GARLAND.wallBands,
-    tubes: ESB_GARLAND.tubes,
-    slabs: [
-      ...ESB_GARLAND.slabs,
-      // The tall concrete fins stand behind the projecting glass corner on 25th.
-      ...[-625.8, -619.5, -613.4].map((u): Slab => ({ u: [u - 0.35, u + 0.35], w: [-228.4, -226.8], y0: 4.2, h: 32.3, tone: "towerConcrete" })),
-      // Roller doors in the dock face.
-      ...[[-211, -206.5], [-205.5, -201]].map((w): Slab => ({ u: [-641.25, -641.1], w: w as [number, number], y0: 2, h: 4.2, tone: "cobble2" })),
-      // Wond'ry roof: four skylight frames along the curve.
-      ...([[-588.5, -199.5, 18], [-587.4, -193.5, 8], [-587, -187.5, 0], [-587.4, -181.5, -8]] as const).map(([u, w, turn]): Slab => ({ u: [u - 2, u + 2], w: [w - 2.4, w + 2.4], y0: WONDRY_ROOF, h: 0.5, turn, tone: "towerGlass" })),
-      // Roof: cooling fans on the north-west plant, silver duct runs and exhaust stacks (ge-top, ge-roof-close-h090).
-      ...[-609, -606].flatMap((u) => [-206.3, -203, -199.7].map((w): Slab => ({ u: [u - 1.2, u + 1.2], w: [w - 1.2, w + 1.2], y0: 46, h: 0.5, tone: "iron" }))),
-      { u: [-619.2, -618], w: [-213, -180], y0: ESB_TOP, h: 1.4, tone: "towerGlassPale" },
-      { u: [-627.5, -619.2], w: [-190.8, -189.6], y0: ESB_TOP, h: 1.4, tone: "towerGlassPale" },
-      { u: [-614.5, -613.3], w: [-210, -176], y0: ESB_TOP, h: 1.2, tone: "towerGlassPale" },
-      ...([[-614, -200], [-614, -195.5], [-620.5, -205.5], [-628, -175]] as const).map(([u, w]): Slab => ({ u: [u - 0.5, u + 0.5], w: [w - 0.5, w + 0.5], y0: ESB_TOP, h: 3.6, tone: "white" })),
-    ],
-    hoods: [
-      // Big concrete arch over the glazed east entry (sv-north-garland-h200; size estimated).
-      { u: -592.2, w: -158.3, y: 3.4, width: 6.6, height: 7.4, rise: 3.3, frame: 0.6, panel: "towerGlass", frameTone: "towerConcrete" },
-    ],
-    doors: [
-      { name: "wondry", u: -582.8, w: -186, y: 2.65, width: 3.2, height: 3, glazed: true, storefront: true },
-      { name: "east-arch", u: -592.2, w: -158.3, y: 3.4, width: 3.4, height: 3.3, arch: 1, glazed: true },
-      { name: "south", u: -636.1, w: -218.5, flip: true, y: 0.7, width: 1.2, height: 2.4 },
-    ],
-    // Ramp up the face of the 25th Ave retaining wall and a short flight onto the terrace near the north corner (sv-west-25th-h090).
-    ramps: [{ u: [-640, -615], w: [-236.3, -234.6], y: [0.3, 4.2], axis: "u", rails: true, tone: "paving" }],
-    stairs: [{ u: -606, w: -234.5, axis: "w", flip: true, width: 3, y0: 1.1, rise: 3.1, light: true, rails: true }],
-    pavements: [
-      { points: [[-626.5, -234.2], [-604.8, -234.2], [-604.8, -226.6], [-626.5, -226.6]], y: 4.22, tone: "mulch" }, // planted terrace top
-      { points: [[-585.5, -208], [-578.5, -208], [-577.5, -186], [-578.5, -168], [-587.5, -160], [-590.6, -171.5]], tone: "paving" }, // apron off Garland
-    ],
-  },
+  "way/461630342": SCIENCE_ENGINEERING,
 
   "way/461630341": { // Olin Hall
     grid: 6.4,

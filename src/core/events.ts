@@ -54,7 +54,7 @@ export interface GameEvents {
   speech: { text: string; x: number; y: number; z: number; seed: number; dialogue?: DialogueSpeech }; // someone says a line at a place; seed picks their voice
   honk: { x: number; y: number; z: number }; // a car horn at a place; the player's own, or a traffic car
   crash: { x: number; z: number; force: number }; // the player's car hit something hard; force is 0..1
-  scrape: { x: number; z: number; force: number }; // the player's car scraped a wall; force is 0..1
+  scrape: { x: number; z: number; force: number }; // the player's car brushed a wall or a kart; force is 0..1
   /** The basketball touched something, at speed m/s: for sound. net is a basket. */
   basketballHit: { what: "floor" | "ring" | "board" | "pole" | "wall" | "net"; speed: number; x: number; y: number; z: number };
   toast: { title: string; body: string };

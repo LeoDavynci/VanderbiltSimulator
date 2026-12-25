@@ -2,6 +2,7 @@ import { Mesh, MeshBuilder, StandardMaterial, Color3, type Scene } from "@babylo
 import { CONFIG } from "../core/config";
 import { writeMatrix } from "../props/instanceLod";
 import { buildRide, type RideRig, turnPedals } from "../world/vehicleMeshes";
+import { propLevels } from "../world/sitePropModels";
 import { BIKES, kindOf, type RideKind, type RideModel, SCOOTERS } from "../player/rideFit";
 
 const FAR = -1000;
@@ -31,7 +32,6 @@ export class PropSet {
 }
 
 export const BLANKETS: readonly (readonly [number, number, number])[] = [[0.85, 0.25, 0.25], [0.25, 0.45, 0.8], [0.95, 0.75, 0.2], [0.3, 0.65, 0.4], [0.7, 0.4, 0.75], [0.95, 0.5, 0.2]];
-export const WOOD: readonly [number, number, number] = [0.55, 0.38, 0.22];
 
 /** A box of size w x h x d with its base center at (x, y, z), for merging into one prop. */
 function box(scene: Scene, w: number, h: number, d: number, x: number, y: number, z: number, rx = 0): Mesh {
@@ -44,8 +44,9 @@ const merged = (name: string, parts: Mesh[], mat: StandardMaterial): Mesh => { c
 /** Benches, lawn chairs, blankets (one set per color), volleyball nets, balls, discs and snowmen. Each set is one draw call. Local +z is the way the seat faces. */
 export function buildCrowdProps(scene: Scene): { benches: PropSet; chairs: PropSet; blankets: PropSet[]; signs: PropSet[]; nets: PropSet; balls: PropSet; discs: PropSet; snowmen: PropSet } {
   const paint = (name: string, c: readonly [number, number, number]): StandardMaterial => { const m = new StandardMaterial(name, scene); m.diffuseColor = new Color3(...c); m.specularColor = Color3.Black(); return m; };
-  const wood = paint("propWood", WOOD), white = paint("propWhite", [0.92, 0.92, 0.9]);
-  const bench = merged("bench", [box(scene, 1.6, 0.06, 0.45, 0, 0.42, 0), box(scene, 1.6, 0.4, 0.05, 0, 0.5, -0.22, -0.15), box(scene, 0.08, 0.42, 0.4, -0.7, 0, 0), box(scene, 0.08, 0.42, 0.4, 0.7, 0, 0)], wood);
+  const white = paint("propWhite", [0.92, 0.92, 0.9]);
+  const [bench, farBench] = propLevels(scene, "bench", paint("propBench", [1, 1, 1])) as [Mesh, Mesh]; // the campus's own black bench, painted per vertex
+  farBench.dispose();
   const chair = merged("lawnChair", [box(scene, 0.55, 0.04, 0.5, 0, 0.28, 0), box(scene, 0.55, 0.5, 0.04, 0, 0.3, -0.27, -0.35), box(scene, 0.04, 0.28, 0.04, -0.25, 0, 0.2), box(scene, 0.04, 0.28, 0.04, 0.25, 0, 0.2), box(scene, 0.04, 0.28, 0.04, -0.25, 0, -0.2), box(scene, 0.04, 0.28, 0.04, 0.25, 0, -0.2)], paint("propChair", [0.25, 0.5, 0.75]));
   const blankets = BLANKETS.map((c, k) => new PropSet(merged(`blanket${k}`, [box(scene, 2.1, 0.02, 1.7, 0, 0, 0)], paint(`blanket${k}`, c)), 8));
   // A protest sign: a pole with a board on top, one set per board color. Local +z is the way the board faces, held a step in front of its holder.
