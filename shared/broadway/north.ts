@@ -1,22 +1,33 @@
-import { awning, bothWays, box, cornice, hoods, row, shopfront, sills, type Lot, type Op, type Sign, type Win } from "./kit";
+import { awning, bothWays, box, cornice, hoods, row, shopfront, sills, type Lot, type Op, type Sign, type Tone, type Win } from "./kit";
 
 // North side of Broadway, from Rep. John Lewis Way (5th) down to 1st. Widths are the mapped lot lines, heights the 2022 lidar, window counts,
 // colors and signs Google Earth's October 2025 scan and the Maps photos listed in docs/broadway.md.
 const join = (...parts: { windows?: readonly Win[]; ops?: readonly Op[] }[]): { windows: Win[]; ops: Op[] } => ({ windows: parts.flatMap((p) => [...(p.windows ?? [])]), ops: parts.flatMap((p) => [...(p.ops ?? [])]) });
 const plant = (x: number, y: number, back: number, w = 1.8, h = 1.1, d = 1.4): Op => ({ k: "unit", x, y, back, w, h, d, tone: "roofTin" });
 
-const legendsDoors = [{ x: 12.6, w: 1.7, h: 2.4, name: "Legends Corner" }];
+// Legends Corner, after Google Earth of October 2025 and a photo from 5th Avenue: the bar behind red panels at the corner, its cream board and the
+// mural round on 5th, and a gift shop on the rest of the Broadway side with half its stock hung outside.
+const legendsDoors = [{ x: 4.5, w: 1.5, h: 2.4, name: "Legends Corner" }, { x: 14.6, w: 1.6, h: 2.4, name: "Legends Gifts" }];
+const TEES: readonly Tone[] = ["awningRed", "navy", "trimWhite", "gold", "teal", "ink", "rose", "orangePaint"];
+const shirts = (x: number, y: number, n: number, k: number): Op[] => Array.from({ length: n }, (_, i): Op[] => { const c = TEES[(i * 3 + k) % TEES.length]!, at = x + i * 0.56; return [box(at, y, 0.34, 0.5, 0.2, c, -0.08), box(at, y + 0.34, 0.5, 0.16, 0.2, c, -0.08)]; }).flat();
+const redPanels = (a: number, b: number): Op[] => [box((a + b) / 2, 0, b - a, 1.25, 0.12, "awningRed"), box((a + b) / 2, 2.72, b - a, 0.4, 0.14, "awningRed"), ...[a + 0.1, b - 0.1].map((x) => box(x, 0, 0.2, 3.1, 0.18, "awningRed")), ...Array.from({ length: Math.round((b - a) / 0.9) }, (_, i, l = Math.round((b - a) / 0.9)) => box(a + ((i + 0.5) * (b - a)) / l, 0.25, 0.55, 0.75, 0.16, "maroon"))];
 const legends: Lot = {
-  id: "way/464661822", name: "Legends Corner", side: "N", u: [-119.2, -98.3], depth: 34, height: 4.6, wall: "red",
-  ...join(shopfront(20.9, 3.3, "awningRed", 3, [], { x0: 0.5, x1: 8.6, base: 0.7 }), shopfront(20.9, 3.1, "ink", 4, legendsDoors, { x0: 9.6, x1: 20.5 }),
-    { ops: [box(10.45, 4.35, 20.9, 0.35, 0.16, "trimCream"), awning(15.1, 2.55, 10.9, "ink", 1.3, 0.85), box(10.45, 3.55, 20.9, 0.12, 0.08, "brown"), plant(5, 4.6, 8), plant(13, 4.6, 14, 2.4), plant(9, 4.6, 22)] }),
+  id: "way/464661822", name: "Legends Corner", side: "N", u: [-119.2, -98.3], depth: 34, height: 4.6, wall: "red", cover: 0,
+  windows: [{ x: 2.1, y: 1.36, w: 2.6, h: 1.3, cols: 2, panes: "pane", frame: "iron", trim: 0.08 }, { x: 6.95, y: 1.36, w: 2.6, h: 1.3, cols: 2, panes: "pane", frame: "iron", trim: 0.08 }, { x: 12.2, y: 0.6, w: 2.2, h: 2.1, cols: 2, panes: "pane", frame: "iron" }, { x: 17.0, y: 0.6, w: 2.2, h: 2.1, cols: 2, panes: "pane", frame: "iron" }],
+  ops: [box(10.45, 4.35, 20.9, 0.35, 0.16, "trimCream"), box(10.45, 3.2, 20.9, 0.1, 0.1, "brown"), ...redPanels(0.5, 3.6), ...redPanels(5.4, 8.5), box(4.5, 2.55, 1.6, 0.55, 0.1, "ink"),
+    ...[9.35, 10.4, 13.6, 15.65, 18.55, 20.4].map((x) => box(x, 0, 0.24, 2.85, 0.16, "ink")), box(14.9, 2.72, 11.6, 0.2, 0.2, "ink"), box(12.2, 0, 2.4, 0.5, 0.14, "ink"), box(17.0, 0, 2.4, 0.5, 0.14, "ink"),
+    // shirts on rails either side of the glass, a rack of hats and a bin of magnets on the sidewalk
+    ...shirts(9.62, 1.95, 1, 1), ...shirts(9.88, 1.2, 1, 4), ...shirts(9.88, 0.5, 1, 6), ...shirts(18.85, 1.95, 3, 2), ...shirts(18.85, 1.2, 3, 5), ...shirts(18.85, 0.5, 3, 0),
+    box(12.2, 0, 1.6, 0.62, 0.75, "brown", -0.2), ...[11.6, 12.0, 12.4, 12.8].map((x, i): Op => ({ k: "tank", x, y: 0.62, back: -0.5, r: 0.15, h: 0.13, tone: TEES[i]! })), box(17.2, 0, 1.4, 0.7, 0.7, "steel", -0.2), box(17.2, 0.7, 1.3, 0.1, 0.62, "gold", -0.25),
+    plant(5, 4.6, 24, 2.2, 1.0, 1.8), plant(7, 4.6, 18, 2.0), plant(13, 4.6, 14, 1.6, 0.7), plant(16, 4.6, 26, 1.8)],
   doors: legendsDoors,
   signs: [
-    { x: 15.1, y: 2.62, w: 7.6, h: 0.62, lines: ["LEGENDS CORNER"], font: "west", bg: "#141212", ink: "#f0d48a", out: 1.36, neon: 0.5 },
-    { x: 17.6, y: 4.75, w: 4.4, h: 2.3, lines: ["LEGENDS", "CORNER"], art: "legendsSign", bg: "#f3e4bd", ink: "#c8281c", tube: "#ff5a3c", out: 0.35, neon: 1 },
+    { x: 14.6, y: 2.98, w: 7.6, h: 1.1, lines: ["LEGENDS GIFTS"], font: "west", bg: "#141212", ink: "#e23a2c", out: 0.24, neon: 0.9 },
+    { x: 2.1, y: 1.7, w: 1.15, h: 0.5, lines: ["COLD BEER"], font: "script", bg: "#160d0d", ink: "#ff8a4c", tube: "#ff5a2e", out: 0.06, neon: 1.3 }, { x: 6.95, y: 1.7, w: 1.2, h: 0.5, lines: ["LIVE MUSIC"], font: "tall", bg: "#0f1418", ink: "#8fd0ff", tube: "#4aa3ff", out: 0.06, neon: 1.3 },
+    { x: 17.0, y: 1.3, w: 1.1, h: 0.6, lines: ["3 SHIRTS", "1 REGRET"], font: "slab", bg: "#f3e23c", ink: "#17120e", out: 0.06, neon: 0 },
   ],
-  flank: { at: "left", windows: [], ops: [box(9.2, 0.9, 14.6, 3.1, 0.12, "awningRed"), box(9.2, 1.15, 14.1, 2.6, 0.18, "trimCream")],
-    signs: [{ x: 9.2, y: 0.95, w: 13.9, h: 3.0, lines: ["LEGENDS CORNER", "the legends are on break"], art: "legendsMural", bg: "#b58a5e", ink: "#2a1510", out: 0.2, neon: 0.5 }] },
+  flank: { at: "left", windows: [{ x: 2.7, y: 1.36, w: 3.0, h: 1.3, cols: 2, panes: "pane", frame: "iron", trim: 0.08 }], ops: [...redPanels(0.7, 4.7), box(17, 4.35, 34, 0.35, 0.14, "trimCream"), box(13.2, 0.72, 14.6, 3.3, 0.12, "awningRed"), box(29, 0.8, 0.8, 2.2, 0.1, "steel"), box(29, 3.1, 1.0, 0.3, 0.3, "ink")],
+    signs: [{ x: 13.2, y: 0.87, w: 13.9, h: 3.0, lines: ["LEGENDS CORNER", "the legends are on break"], art: "legendsMural", bg: "#b58a5e", ink: "#2a1510", out: 0.2, neon: 0.5 }, { x: 2.7, y: 3.0, w: 3.7, h: 1.95, lines: ["LEGENDS", "CORNER"], art: "legendsSign", bg: "#f3e4bd", ink: "#c8281c", tube: "#ff5a3c", out: 0.3, neon: 1 }] },
 };
 
 const tootsWin = row(0.35, 7.95, 4, 4.75, 1.0, 2.5, { arch: 0.5, round: true, cols: 1, panes: "sash", frame: "white" });
@@ -43,24 +54,25 @@ const tootsies: Lot = {
   ],
 };
 
-const fiddleDoors = [{ x: 3.85, w: 1.5, h: 2.35, name: "The Second Fiddle (closed)" }];
+// The Second Fiddle, closed: two upstairs windows boarded black, a white one between them, a wide navy board with its badge still up.
+const fiddleDoors = [{ x: 1.75, w: 1.5, h: 2.35, name: "The Second Fiddle (closed)" }];
 const secondFiddle: Lot = {
   closed: true, id: "way/464661799", name: "The Second Fiddle", side: "N", u: [-90, -82.3], depth: 34, frontDepth: 16, height: 9.7, wall: "brown",
   blocks: [{ x: [0, 7.7], back: [16, 34], top: 14.1, wall: "gray" }],
-  ...join(shopfront(7.7, 3.1, "maroon", 3, fiddleDoors, { base: 0.7 }), {
-    windows: [{ x: 2.15, y: 5.5, w: 1.7, h: 1.9, cols: 2, panes: "sash" }, { x: 5.55, y: 5.5, w: 1.7, h: 1.9, cols: 2, panes: "sash" }],
-    ops: [box(3.85, 5.5, 1.5, 1.9, 0.05, "tan"), box(3.85, 5.3, 5.4, 0.16, 0.14, "trimCream"), box(3.85, 7.4, 5.4, 0.2, 0.14, "trimCream"), awning(3.85, 3.05, 7.3, "ink", 1.35, 1.25), cornice(9.0, "brown", 0.7, 0.28, 10),
-      { k: "deck", x0: 0.3, x1: 7.4, from: 0.8, to: 15.6, y: 9.7, tone: "deckWood", rail: "ink", tables: 4 }, { k: "awning", x: 3.85, y: 13.2, w: 7.6, h: 1.3, out: -8.5, tone: "maroon" }, plant(3.8, 14.1, 26)] }),
+  windows: [{ x: 3.85, y: 5.6, w: 1.6, h: 2.0, cols: 2, panes: "colonial", frame: "white" }, { x: 5.1, y: 1.0, w: 3.2, h: 1.65, cols: 3, panes: "pane", frame: "white", trim: 0.14 }],
+  ops: [...[1.6, 6.1].flatMap((x) => [box(x, 5.6, 1.6, 2.0, 0.05, "ink"), box(x, 5.42, 1.9, 0.18, 0.16, "trimCream"), box(x, 7.6, 1.9, 0.2, 0.12, "brown")]), box(3.85, 5.42, 1.9, 0.18, 0.18, "trimCream"), box(3.85, 7.6, 1.9, 0.2, 0.12, "brown"),
+    box(3.85, 3.05, 7.6, 1.6, 0.3, "navy"), box(3.85, 4.65, 7.7, 0.1, 0.38, "ink"), box(3.85, 2.95, 7.7, 0.1, 0.36, "ink"), box(5.1, 0, 3.5, 0.9, 0.12, "trimWhite"), ...[4.1, 5.1, 6.1].map((x) => box(x, 0.2, 0.8, 0.5, 0.15, "red")),
+    ...[0.3, 3.0, 7.4].map((x) => box(x, 0, 0.45, 2.95, 0.12, "brown")), box(1.75, 0.9, 0.9, 0.14, 0.05, "tan"), cornice(9.0, "brown", 0.7, 0.28, 10),
+    { k: "deck", x0: 0.3, x1: 7.4, from: 0.8, to: 15.6, y: 9.7, tone: "deckWood", rail: "ink", tables: 4 }, { k: "awning", x: 3.85, y: 13.2, w: 7.6, h: 1.3, out: -8.5, tone: "maroon" }, plant(3.8, 14.1, 26)],
   doors: fiddleDoors,
   signs: [
-    { x: 3.85, y: 3.3, w: 4.4, h: 0.95, lines: ["THE SECOND FIDDLE"], font: "west", shape: "oval", bg: "#151414", ink: "#e9d9a8", out: 1.05, neon: 0.25 },
-    { x: 3.85, y: 1.5, w: 1.3, h: 0.5, lines: ["LAST CALL WAS", "NEW YEAR'S 2026"], bg: "#f4efe2", ink: "#7a1f1c", out: 0.24, neon: 0 },
-    { x: 1.3, y: 4.6, w: 1.1, h: 2.6, lines: ["2ND", "FIDDLE"], blade: 0.35, shape: "guitar", bg: "#6d2a20", ink: "#f7e3b2", neon: 0.2 },
+    { x: 3.85, y: 3.14, w: 3.5, h: 1.42, lines: ["THE SECOND", "FIDDLE"], font: "west", shape: "oval", bg: "#1a2230", ink: "#f2efe6", tube: "#f2efe6", out: 0.32, neon: 0.2 },
+    { x: 5.1, y: 1.5, w: 1.3, h: 0.5, lines: ["LAST CALL WAS", "NEW YEAR'S 2026"], bg: "#f4efe2", ink: "#7a1f1c", out: 0.06, neon: 0 },
+    { x: 2.75, y: 4.9, w: 1.1, h: 2.9, lines: ["2ND", "FIDDLE"], blade: 0.35, shape: "guitar", bg: "#8d241c", ink: "#f7e3b2", neon: 0.2 },
   ],
   note: "Closed 1 January 2026",
 };
 
-// Layla's: one long band of dark windows over a theater marquee with slanted ends, teal timber below. Measured on Google Earth and a street photo.
 const laylaDoors = [{ x: 2.0, w: 1.15, h: 2.35, name: "Layla's Honky Tonk" }], laylaBand = row(0.6, 5.7, 5, 5.95, 0.92, 1.65, { cols: 1, panes: "pane", frame: "iron" });
 const laylas: Lot = {
   id: "way/464661768", name: "Layla's Honky Tonk", side: "N", u: [-82.3, -76], depth: 36, height: 9.8, wall: "brown",
@@ -167,32 +179,36 @@ const luckyDoors = [{ x: 4.35, w: 1.9, h: 2.6, name: "Lucky Bastard Saloon" }];
 const lucky: Lot = {
   id: "way/464661816", name: "Lucky Bastard Saloon", side: "N", u: [-44.1, -35.4], depth: 38, height: 16.8, wall: "brown",
   ...join(shopfront(8.7, 3.8, "ink", 3, luckyDoors, { base: 0.6 }), { windows: [...lbA, ...lbB, ...lbC],
-    ops: [...hoods([...lbA, ...lbB, ...lbC], "trimCream", 0.2, 0.16), ...sills([...lbA, ...lbB, ...lbC], "trimCream", 0.12, 0.14), box(4.35, 3.8, 8.7, 0.85, 0.24, "ink"),
+    ops: [...hoods([...lbA, ...lbB, ...lbC], "trimCream", 0.2, 0.16), ...sills([...lbA, ...lbB, ...lbC], "trimCream", 0.12, 0.14), box(4.35, 3.8, 8.7, 0.3, 0.24, "ink"), box(4.35, 4.06, 8.8, 0.14, 0.55, "ink"), ...[0.25, 8.45].map((x) => box(x, 3.3, 0.32, 0.8, 0.45, "ink")),
       { k: "poly", pts: [[0, 15.6], [8.7, 15.6], [8.7, 16.5], [7.2, 17.05], [6, 16.6], [4.35, 17.5], [2.7, 16.6], [1.5, 17.05], [0, 16.5]], out: 0.3, thick: 0.5, tone: "brown" }, cornice(15.45, "trimCream", 0.16, 0.36), plant(3, 16.6, 12), plant(6, 16.4, 20)] }),
   doors: luckyDoors,
-  signs: [{ x: 4.35, y: 3.85, w: 8.0, h: 0.75, lines: ["LUCKY BASTARD SALOON"], font: "west", bg: "#121212", ink: "#f4f1e8", tube: "#ff3b30", out: 0.28, neon: 1 }],
+  signs: [{ x: 4.35, y: 4.2, w: 8.3, h: 0.72, lines: ["LUCKY BASTARD SALOON"], font: "west", shape: "letters", bg: "#121212", ink: "#efe6c8", out: 0.42, neon: 1 }, { x: 4.35, y: 2.72, w: 1.5, h: 0.34, lines: ["LUCK NOT INCLUDED"], font: "tall", bg: "#101010", ink: "#d8d2c0", out: 0.16, neon: 0.6 }],
 };
-const lb2Win = row(0.8, 10.4, 4, 5.3, 1.05, 2.0, { arch: 0.5, round: true, cols: 1, panes: "sash", frame: "iron" });
-const lb2Doors = [{ x: 8.9, w: 1.5, h: 2.5, name: "Lucky Bastard Saloon" }];
+// The annex: two floors over a black front of tall arched panels, a stepped parapet, a blade edged in bulbs.
+const lb2Low = row(0.8, 10.4, 4, 5.0, 1.25, 2.0, { cols: 1, panes: "sash", frame: "iron" }), lb2Up: Win[] = [1.5, 4.5, 6.7, 9.7].map((x, i) => ({ x, y: 8.5, w: i % 3 === 0 ? 0.95 : 1.2, h: 2.2, arch: 0.55, round: true, cols: 1, panes: "sash", frame: "iron" }));
+const lb2Doors = [{ x: 5.6, w: 1.7, h: 2.5, name: "Lucky Bastard Saloon" }];
 const luckyEast: Lot = {
-  id: "way/464661770", name: "Lucky Bastard Saloon annex", side: "N", u: [-35.4, -24.2], depth: 20, height: 8.8, wall: "brown",
-  ...join(shopfront(11.2, 3.7, "ink", 4, lb2Doors, { base: 0.5 }), { windows: lb2Win, ops: [...hoods(lb2Win, "brown", 0.24, 0.12), ...sills(lb2Win, "trimCream"), box(5.6, 3.7, 11.2, 0.6, 0.22, "ink"), cornice(8.0, "brown", 0.8, 0.3, 14), plant(4, 8.2, 7), plant(8, 8.2, 12)] }),
+  id: "way/464661770", name: "Lucky Bastard Saloon annex", side: "N", u: [-35.4, -24.2], depth: 20, height: 12.0, wall: "brown",
+  windows: [...lb2Low, ...lb2Up, ...[1.35, 3.45, 7.75, 9.85].map((x): Win => ({ x, y: 0.6, w: 1.55, h: 2.75, arch: 0.6, round: true, cols: 2, panes: "pane", frame: "iron", trim: 0.1 }))],
+  ops: [...hoods(lb2Up, "brown", 0.24, 0.12), ...sills([...lb2Low, ...lb2Up], "trimCream"), ...lb2Low.map((w) => box(w.x, w.y + w.h, w.w + 0.3, 0.24, 0.1, "trimCream")), box(5.6, 7.8, 11.2, 0.14, 0.12, "brown"),
+    box(5.6, 3.6, 11.2, 0.55, 0.26, "ink"), box(5.6, 4.12, 11.3, 0.14, 0.5, "ink"), ...[0.2, 2.4, 4.5, 6.7, 8.8, 11.0].map((x) => box(x, 0, 0.34, 3.6, 0.2, "ink")), ...[1.35, 3.45, 7.75, 9.85].map((x) => box(x, 0, 1.8, 0.52, 0.13, "ink")), ...[0.2, 11.0].map((x) => box(x, 4.2, 0.4, 7.6, 0.14, "brown")),
+    { k: "poly", pts: [[0, 11.3], [11.2, 11.3], [11.2, 12.3], [9.6, 12.3], [9.2, 12.75], [6.9, 12.75], [6.5, 13.1], [4.7, 13.1], [4.3, 12.75], [2.0, 12.75], [1.6, 12.3], [0, 12.3]], out: 0.16, thick: 0.4, tone: "brown" }, box(5.6, 13.08, 1.9, 0.12, 0.24, "trimCream"), ...[3.1, 8.1].map((x) => box(x, 12.73, 2.3, 0.12, 0.24, "trimCream")), ...[0.8, 10.4].map((x) => box(x, 12.28, 1.6, 0.12, 0.24, "trimCream")), plant(4, 12, 7), plant(8, 12, 12)],
   doors: lb2Doors,
-  signs: [{ x: 3.6, y: 4.2, w: 1.3, h: 3.6, lines: ["LUCKY", "BASTARD", "SALOON"], font: "west", blade: 0.4, stacked: true, bg: "#161616", ink: "#ff5140", tube: "#ff5140", neon: 1.2 }],
+  signs: [{ x: 3.0, y: 4.5, w: 1.25, h: 4.8, lines: ["LUCKY", "BASTARD"], font: "slab", blade: 0.4, stacked: true, bg: "#131313", ink: "#f4efe0", tube: "#ffd98a", bulbs: true, neon: 1.2 }],
 };
 
 const drFar = [4.6, 8.6, 12.6].flatMap((y) => row(0.7, 7.1, 2, y, 2.3, 2.6, { cols: 2, panes: "grid", trim: 0.1, frame: "iron" }));
-const drNear = [4.9, 8.9, 12.7].flatMap((y) => row(7.7, 14.7, 3, y, 1.25, 2.4, { arch: 0.6, round: true, cols: 1, panes: "sash", frame: "white" }));
+const drNear = [4.9, 8.9, 12.7].flatMap((y) => row(7.9, 14.6, 3, y, 1.15, 2.5, { arch: 0.6, round: true, cols: 1, panes: "sash", frame: "iron", trim: 0.12 }));
 const drDoors = [{ x: 7.4, w: 2.0, h: 2.6, name: "Dierks Bentley's Whiskey Row" }];
 const whiskeyRow: Lot = {
   id: "way/464661811", name: "Dierks Bentley's Whiskey Row", side: "N", u: [-24.2, -8.9], depth: 23.5, height: 17, wall: "red",
   blocks: [{ x: [2.4, 9.8], back: [8.5, 21], y0: 17, top: 21.2, wall: "white" }],
   ...join(shopfront(15.3, 3.6, "ink", 5, drDoors, { base: 0.55 }), { windows: [...drFar, ...drNear],
-    ops: [...hoods(drNear, "trimCream", 0.24, 0.18), ...sills(drNear, "trimCream"), ...[8.3, 12.2].map((y) => box(11.2, y, 7.6, 0.16, 0.14, "trimCream")), ...drFar.map((w) => box(w.x, w.y - 0.16, w.w + 0.3, 0.16, 0.12, "trimCream")), box(7.65, 3.6, 15.3, 0.85, 0.24, "ink"), box(7.35, 4.4, 0.45, 12.2, 0.2, "red"), box(0.22, 4.4, 0.45, 12.2, 0.2, "red"), box(15.08, 4.4, 0.45, 12.2, 0.2, "red"), cornice(16.4, "trimWhite", 0.6, 0.4, 0),
+    ops: [...hoods(drNear, "red", 0.26, 0.14), ...sills(drNear, "trimCream"), ...[10.1, 12.4].map((x) => box(x, 4.4, 0.42, 12, 0.2, "red")), ...drNear.map((w) => box(w.x, w.y + w.h - 0.06, 0.22, 0.34, 0.2, "trimCream")), ...[8.3, 12.2].map((y) => box(11.2, y, 7.6, 0.16, 0.14, "trimCream")), ...drFar.map((w) => box(w.x, w.y - 0.16, w.w + 0.3, 0.16, 0.12, "trimCream")), box(7.65, 3.6, 15.3, 0.4, 0.26, "ink"), box(7.65, 3.96, 15.5, 0.14, 0.6, "ink"), ...[1.6, 4.6, 10.7, 13.8].map((x) => box(x, 0, 0.12, 3.05, 0.2, "gold")), box(7.65, 3.02, 15.2, 0.07, 0.24, "gold"), box(7.35, 4.4, 0.45, 12.2, 0.2, "red"), box(0.22, 4.4, 0.45, 12.2, 0.2, "red"), box(15.08, 4.4, 0.45, 12.2, 0.2, "red"), cornice(16.4, "trimWhite", 0.6, 0.4, 0),
       { k: "deck", x0: 0.4, x1: 14.9, from: 0.8, to: 8.2, y: 17, tone: "turf", rail: "ink", turf: true, tables: 6 }, { k: "awning", x: 6, y: 20.4, w: 8.4, h: 1.0, out: -5.6, tone: "ink" }] }),
   doors: drDoors,
   signs: [
-    { x: 7.65, y: 3.66, w: 9.4, h: 0.74, lines: ["DIERKS BENTLEY'S WHISKEY ROW"], font: "slab", bg: "#141414", ink: "#f3eee2", tube: "#ffb84d", out: 0.28, neon: 0.9 },
+    { x: 3.5, y: 4.1, w: 6.4, h: 0.72, lines: ["DIERKS BENTLEY'S"], font: "slab", shape: "letters", bg: "#141414", ink: "#efe6d2", out: 0.46, neon: 0.9 }, { x: 11.4, y: 4.1, w: 6.4, h: 0.72, lines: ["WHISKEY ROW"], font: "slab", shape: "letters", bg: "#141414", ink: "#efe6d2", out: 0.46, neon: 0.9 },
     { x: 7.0, y: 4.6, w: 1.25, h: 6.4, lines: ["WHISKEY ROW"], font: "slab", blade: 0.4, stacked: true, bg: "#17120e", ink: "#ffcf7a", tube: "#ff9d2e", bulbs: true, neon: 1.3 },
   ],
   flank: { at: "right", windows: [5.4, 9.2, 13].flatMap((y) => row(1, 22.4, 6, y, 1.15, 2.2, { arch: 0.5, round: true, cols: 1, panes: "sash", frame: "iron" })), ops: [box(6, 0, 10, 3.5, 0.12, "ink"), box(11.5, 3.6, 22.6, 0.7, 0.18, "ink")], doors: [{ x: 16, w: 1.7, h: 2.4, name: "Dierks Bentley's Whiskey Row" }] },
