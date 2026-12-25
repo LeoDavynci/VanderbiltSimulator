@@ -11,7 +11,7 @@ import { AHEAD, Kit, R, range, spread, T, WHITE } from "./honkyTonk/kit";
 import { paintDepartures, paintKick, paintTrain } from "./honkyTonk/live";
 import { NEONS, paintHonkyTonk, POSTERS, SHEET } from "./honkyTonk/print";
 import { buildShell } from "./honkyTonk/shell";
-import { bullRing, cornhole, coveredWagon, diningCar, greenRoom, jukebox, kitchen, lostLuggage, poolTable, restroom, ticketBooth } from "./honkyTonk/showpieces";
+import { bullRing, cornhole, coveredWagon, diningCar, greenRoom, jukebox, kitchen, lostLuggage, luggageCart, poolTable, restroom, ticketBooth } from "./honkyTonk/showpieces";
 import { buildStage } from "./honkyTonk/stage";
 import { buildStreetView } from "./honkyTonk/streetView";
 import type { PlanInteriorBuild } from "./planInterior";
@@ -22,9 +22,9 @@ export const HONKY_TONK_DOORS: Readonly<Record<string, readonly string[]>> = Obj
 export const exitFor = (door: Pick<BuildingEntrance, "building">): ExitId => (door.building === ANNEX_LOT ? "side" : "front");
 
 const BAR_LOOKS: Readonly<Record<string, Omit<BarSpec, "floor" | "x" | "b" | "face" | "length">>> = {
-  main: { front: "planks", sign: "track1", signSize: [2.7, 0.9], signUp: 2.92, neons: ["pickup", "regret", "howdy", "cold", "banjo", "gravy"], tone: T.oxblood, glow: [1, 0.55, 0.2], top: T.oak, seat: T.red },
-  diner: { front: "carriage", sign: "track2", signSize: [2.4, 0.8], signUp: 2.88, neons: ["mule", "bootwater", "open", "pickup", "cold"], tone: T.teal, glow: [0.3, 0.8, 1], top: T.cream, seat: T.teal },
-  loft: { front: "barn", sign: "track3", signSize: [2.4, 0.8], signUp: 2.9, neons: ["gravy", "banjo", "music", "mule"], tone: T.walnut, glow: [0.72, 0.4, 1], top: T.pine, seat: T.leather },
+  main: { front: "planks", sign: "track1", signSize: [2.7, 0.9], signUp: 3.05, neons: ["pickup", "regret", "howdy", "cold", "banjo", "gravy"], tone: T.oxblood, glow: [1, 0.55, 0.2], top: T.oak, seat: T.red },
+  diner: { front: "carriage", sign: "track2", signSize: [2.4, 0.8], signUp: 2.96, neons: ["mule", "bootwater", "open", "pickup", "cold"], tone: T.teal, glow: [0.3, 0.8, 1], top: T.cream, seat: T.teal },
+  loft: { front: "barn", sign: "track3", signSize: [2.4, 0.8], signUp: 2.98, neons: ["gravy", "banjo", "music", "mule"], tone: T.walnut, glow: [0.72, 0.4, 1], top: T.pine, seat: T.leather },
 };
 const clear = (f: FloorId): number => CEILING[f] - LEVEL[f];
 
@@ -38,7 +38,7 @@ function streetFloor(kit: Kit): void {
   buildStage(kit, { ...STAGES[0]!, ceiling: 4.95, glow: T.amber, drum: T.red, front: "planks", lamps: [T.hot, T.amber, T.ice, T.amber] });
   // The name in lights hangs in the well over the band, on chains from the ceiling two floors up.
   const sign = kit.at(1, 17.7, 12.35, "left", 5.35); sign.box(0, -0.06, -0.06, 4.8, 2.0, 0.12, T.ink); sign.box(0, -0.1, -0.06, 4.9, 0.05, 0.16, T.brass); sign.box(0, 1.93, -0.06, 4.9, 0.05, 0.16, T.brass); kit.card(sign, "central", 0, 0, 0.005, 4.7, 1.88); for (const e of [-1.9, 1.9]) sign.box(e, 1.95, -0.06, 0.03, CEILING[2] - 7.3, 0.03, T.iron); const truss = kit.at(1, 17.5, 12.35, "left"); for (const e of [-2.7, 2.7]) truss.box(e, 4.65, 0, 0.03, CEILING[2] - 4.65, 0.03, T.iron);
-  ticketBooth(kit, 1, 16.7, 4.7, "left");
+  ticketBooth(kit, 1, 16.7, 4.7, "left"); luggageCart(kit, 1, 11.1, 4.9, "right");
   windowCounter(kit, 1, kit.at(1, 9.5, 0.3, "back"), 2.9, 0, T.red); windowCounter(kit, 1, kit.at(1, 17.7, 0.3, "back"), 6.1, 1, T.red); windowCounter(kit, 1, kit.at(1, 21.05, 6.6, "left"), 2.6, 3, T.red); windowCounter(kit, 1, kit.at(1, 21.05, 18.3, "left"), 2.8, 0, T.red); windowCounter(kit, 1, kit.at(1, 21.05, 22.1, "left"), 2.6, 1, T.red);
   windows(kit, 1, AVENUE, [9.5, 16.0, 19.7, 1.25, 6.25], 0, 2.35);
   for (const [i, [x, b, n]] of ([[14.6, 7.0, 3], [12.3, 18.3, 4], [15.1, 18.2, 3], [17.9, 18.9, 4], [12.0, 21.6, 3], [15.4, 21.6, 4], [18.4, 21.9, 3]] as const).entries()) highTable(kit, 1, x, b, i, n, i % 2 ? T.red : T.leather);
@@ -67,7 +67,7 @@ function diningFloor(kit: Kit): void {
   for (const b of [AVENUE[2], AVENUE[3]]) windowNeon(kit, kit.at(2, 21.05, b, "left"), b === AVENUE[2] ? "howdy" : "regret", 0.5, 2.1); for (const [i, x] of [2.05, 5.45].entries()) windowNeon(kit, kit.at(2, x, 0.3, "back"), i ? "bootwater" : "mule", 0.3, 2.0, 0.95);
   windowCounter(kit, 2, kit.at(2, 13.2, 12.35, "left"), 6.2, 1, T.teal); // a ledge along the rail, for watching the band from above
   for (const [i, [x, b]] of ([[9.8, 6.5], [15.9, 6.3], [10.1, 18.2], [13.0, 20.3], [16.4, 18.4], [16.2, 21.9], [10.0, 24.6], [15.4, 25.2]] as const).entries()) fourTop(kit, 2, x, b, i, i % 2 ? T.teal : T.oak);
-  for (const [i, [x, b, n]] of ([[5.4, 5.7, 3], [5.5, 11.0, 2], [5.2, 16.2, 3], [4.6, 19.4, 3], [12.9, 23.4, 3]] as const).entries()) highTable(kit, 2, x, b, i + 2, n, T.teal, T.chrome);
+  for (const [i, [x, b, n]] of ([[5.4, 5.7, 3], [5.5, 11.0, 2], [5.2, 16.2, 3], [4.6, 19.4, 3], [12.9, 23.4, 3], [9.0, 27.6, 3], [15.9, 28.0, 3], [18.4, 23.6, 2]] as const).entries()) highTable(kit, 2, x, b, i + 2, n, T.teal, T.chrome);
   for (const [i, [x, b]] of ([[12.2, 2.0], [13.3, 2.0]] as const).entries()) trunk(kit, 2, x, b, "front", i); framed(kit, kit.at(2, 13.05, 0.3, "back"), "menu2", 0, 0.9, 1.0, 1.4);
   for (const x of BAYS) { const s = kit.at(2, x, -0.42, "front"); for (const e of [-1.3, 1.3]) { stool(s, e, 0, 0.76, T.teal); kit.seat(2, s, e, 0, 0.77, "chair"); } }
   restroom(kit, 2, { x: [0.25, 3.73], b: [23.48, 27.7] }, 3, T.teal, "right"); restroom(kit, 2, { x: [3.87, 7.3], b: [23.48, 27.7] }, 3, T.oxblood, "left"); for (const [x, a] of [[2.75, "windowSeat"], [4.85, "aisleSeat"]] as const) framed(kit, kit.at(2, x, 23.32, "front"), a, 0, 2.42, 1.0, 0.6, true, T.chrome); posters(kit, 2, 6.4, 23.32, "front", 1, 3, 1.3); posters(kit, 2, 1.2, 23.32, "front", 1, 10, 1.3);
@@ -75,6 +75,9 @@ function diningFloor(kit: Kit): void {
   television(kit, kit.at(2, 7.3, 6.1, "left"), 2.2, "moon", 1.3); television(kit, kit.at(2, 7.3, 17.6, "left"), 2.2, "map", 1.3); posters(kit, 2, 7.3, 17.4, "left", 3, 6, 1.0, 0.62);
   for (const [i, [x, b]] of ([[10.2, 3.4], [15.4, 3.6], [10.4, 11.2], [11.4, 19.2], [15.6, 20.2], [12.4, 26.6], [4.9, 8.5], [4.9, 13.4], [4.6, 20]] as const).entries()) fan(kit, 2, x, b, 3.0, top, i * 0.7);
   for (const [i, b] of [17.2, 19.6, 22, 24.4, 27].entries()) stringLights(kit, 2, [7.8, b, top - 0.2], [i < 3 ? 18.6 : 20.9, b, top - 0.2], 0.35, [T.bulb, T.ice]);
+  luggageCart(kit, 2, 16.0, 31.6, "right"); for (const [i, [x, b]] of ([[8.2, 26.9], [20.5, 25.6]] as const).entries()) trunk(kit, 2, x, b, i ? "left" : "right", i + 1);
+  // Iron beams and a duct over the main room, for the bulbs to hang from.
+  for (const b of spread([0.6, 34.4], 11)) if (b < 8.6 || b > 16.1) kit.at(2, 14.35, b, "front", top - 0.24).box(0, 0, 0, 13.3, 0.24, 0.12, T.iron); const duct = kit.at(2, 9.0, 0, "back"); duct.limb([[0, top - 0.52, 1, 0.23], [0, top - 0.52, 30, 0.23]], 14, T.steel); for (const b of range(13)) duct.limb([[0, top - 0.52, 1.6 + b * 2.3, 0.245], [0, top - 0.52, 1.66 + b * 2.3, 0.245]], 14, T.iron);
   // A roof of carriage ribs over the bar side.
   for (const b of spread([0.4, 23.2], 12)) { const s = kit.at(2, 3.78, b, "front"); s.limb(range(11).map((i): [number, number, number, number] => { const a = (i / 10) * Math.PI; return [-Math.cos(a) * 3.5, 2.85 + Math.sin(a) * 0.98, 0, 0.045]; }), 5, T.railcar); } for (const x of [1.9, 3.78, 5.65]) kit.at(2, x, 11.8, "front").box(0, x === 3.78 ? 3.8 : 3.62, 0, 0.05, 0.05, 22.8, T.brass);
 }

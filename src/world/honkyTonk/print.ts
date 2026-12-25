@@ -32,7 +32,7 @@ export const ART = {
   loco: [16, 1040, 1600, 800], map: [1648, 1040, 1600, 800], quilt: [3280, 1040, 800, 800],
   central: [16, 1872, 1400, 560], menu: [1448, 1872, 640, 900], menu2: [2120, 1872, 640, 900], moon: [2792, 1872, 1288, 640],
   track1: [16, 2464, 690, 230], track2: [726, 2464, 690, 230], track3: [16, 2726, 690, 230], ticket: [726, 2726, 690, 230],
-  steps: [2792, 2544, 900, 500], bull: [3724, 2544, 356, 500],
+  hay: [1448, 2796, 520, 250], steps: [2792, 2544, 900, 500], bull: [3724, 2544, 356, 500],
   ...Object.fromEntries(NEONS.map((n, i) => [n, [16 + i * 406, 3076, 390, 190] as Region])) as Record<NeonName, Region>,
   ...Object.fromEntries(POSTERS.map((n, i) => [n, [16 + i * 338, 3298, 300, 430] as Region])) as Record<PosterName, Region>,
   ...smallAt(),
@@ -79,6 +79,7 @@ export function bootPath(g: Ctx, x: number, y: number, s: number): void {
 }
 
 const PAINT: Partial<Record<ArtName, (g: Ctx, w: number, h: number) => void>> = {
+  hay(g, w, h) { const rnd = dice(61); g.fillStyle = "#8a6a34"; g.fillRect(0, 0, w, h); g.lineCap = "round"; for (let i = 0; i < 2600; i++) { const x = rnd() * w, y = rnd() * h, a = (rnd() - 0.5) * 1.3, l = 10 + rnd() * 26, k = 0.6 + rnd() * 0.55; g.strokeStyle = `rgb(${(204 * k) | 0},${(164 * k) | 0},${(86 * k) | 0})`; g.lineWidth = 1 + rnd() * 1.8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } g.fillStyle = "rgba(60,38,14,.35)"; g.fillRect(0, h - 14, w, 14); g.strokeStyle = "#4a2a16"; g.lineWidth = 7; for (const k of [0.26, 0.74]) { g.beginPath(); g.moveTo(w * k, 0); g.lineTo(w * k, h); g.stroke(); } },
   brick(g, w, h) {
     const rnd = dice(41), rows = 42, bh = h / rows, bw = w / 14; g.fillStyle = "#5c4a42"; g.fillRect(0, 0, w, h);
     for (let j = 0; j < rows; j++) for (let i = -1; i < 14; i++) { const k = 0.78 + rnd() * 0.36, d = rnd() > 0.93 ? 0.55 : 1, x = (i + (j % 2) / 2) * bw; g.fillStyle = `rgb(${(168 * k * d) | 0},${(74 * k * d) | 0},${(54 * k * d) | 0})`; g.fillRect(x + 2, j * bh + 2, bw - 4, bh - 4); g.fillStyle = "rgba(255,220,190,.07)"; g.fillRect(x + 2, j * bh + 2, bw - 4, 3); }

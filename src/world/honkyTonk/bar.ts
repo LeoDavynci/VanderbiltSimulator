@@ -57,7 +57,8 @@ export function buildBar(kit: Kit, spec: BarSpec, ceiling: number): void {
     if (i % 2 === 0) { s.box(x + 0.1, 1.112, front - 0.04, 0.1, 0.004, 0.1, T.cream); drink(s, x + 0.1, 1.116, front - 0.04, i / 2 + spec.floor); } if (i % 5 === 3) { s.box(x - 0.1, 1.11, front - 0.2, 0.17, 0.1, 0.13, T.ink); s.box(x - 0.1, 1.13, front - 0.2, 0.13, 0.14, 0.06, WHITE); } if (i % 7 === 5) bucket(s, x + 0.12, 1.11, front - 0.12);
   }
   // Glasses hung by their feet from a rack over the counter, with a lamp every so often.
-  const rack = Math.min(2.62, ceiling - 0.9); s.box(0, rack, 1.62, L * 0.84, 0.05, 0.5, wood); for (const x of spread([-L * 0.42, L * 0.42], Math.round(L / 2.4) + 1)) for (const z of [1.42, 1.82]) s.box(x, rack, z, 0.03, ceiling - rack, 0.03, T.iron);
-  for (const x of spread([-L * 0.41, L * 0.41], Math.round(L / 0.19))) for (const z of [1.48, 1.7]) s.lathe(x, rack - 0.19, z, [[0.036, 0], [0.034, 0.07], [0.008, 0.1], [0.006, 0.17], [0.034, 0.19]], 6, T.frost);
+  const rack = Math.min(2.62, ceiling - 0.9), gap = sw / 2 + 0.55, arm = L * 0.44 - gap; // two racks, so the name of the bar shows between them
+  for (const e of [-1, 1]) { s.box(e * (gap + arm / 2), rack, 1.62, arm, 0.05, 0.5, wood); for (const x of [gap + 0.1, gap + arm - 0.1]) for (const z of [1.42, 1.82]) s.box(e * x, rack, z, 0.03, ceiling - rack, 0.03, T.iron); }
+  for (const e of [-1, 1]) for (const x of spread([gap + 0.05, gap + arm - 0.05], Math.round(arm / 0.17)).map((q) => q * e)) for (const z of [1.48, 1.7]) s.lathe(x, rack - 0.19, z, [[0.036, 0], [0.034, 0.07], [0.008, 0.1], [0.006, 0.17], [0.034, 0.19]], 6, T.frost);
   for (const x of spread([-L * 0.42, L * 0.42], Math.round(L / 1.6))) { s.lathe(x, rack - 0.36, 2.02, [[0.15, 0], [0.13, 0.06], [0.05, 0.15], [0.03, 0.2]], 12, spec.front === "carriage" ? T.teal : T.oxblood); bead(lit, x, rack - 0.33, 2.02, 0.06, 0.06, T.bulb); s.box(x, rack - 0.16, 2.02, 0.012, ceiling - rack + 0.16, 0.012, T.ink); }
 }
