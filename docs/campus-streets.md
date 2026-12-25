@@ -141,3 +141,170 @@ December 2026. Where a tenant or a front could not be confirmed, the sign is gen
 | 1101 17th Avenue South | 14 m wide, 5 m high | Tenant not confirmed: the plate gives the likely street number, counted from numbered neighbours. |
 | 1031 17th Avenue South | 13 m wide, 5 m high | Tenant from a leasing flyer; which house is 1031 is counted from numbered neighbours. |
 | 1029 17th Avenue South | 12 m wide, 6 m high | Tenant from a leasing flyer; which house is 1029 is counted from numbered neighbours. |
+
+## Elliston Place
+
+| Place | Size | Note |
+|---|---|---|
+| Elliston 23 | 99 m wide, 21 m high | The sushi sign is in the photo. The other shops are from leasing sheets, which one has which bay is a guess |
+| Holiday Inn Express | 42 m wide, 27 m high |  |
+| Exit/In | 16 m wide, 6 m high | Address 2208 confirmed. Earth shows a low black building with a white box on its roof here, but not its front: size and front are a guess |
+| The End | 10 m wide, 5 m high | Address 2219 confirmed. Front not in any photo, outline from its roof: a guess |
+| Samurai Sushi | 9 m wide, 5 m high | Listings disagree on its number (2209 or 2215) and no photo shows the front |
+
+## Elliston Place, 58.5 grid
+
+| Place | Size | Note |
+|---|---|---|
+| Elliston Point | 50 m wide, 5 m high | Three tenants come from the map. The other five signs cannot be read in the photo and are generic |
+| Martin's Bar-B-Que Joint | 28 m wide, 6 m high | Trees and a wire hide most of the front in the photos: the window count is a guess |
+| Hampton Inn & Suites Nashville Vanderbilt Elliston Place | 25 m wide, 25 m high |  |
+| 2222 Elliston Place | 28 m wide, 8 m high | The wall carries a round logo and a word that cannot be read in the photo, and no tenant was found: a plain address instead |
+| 2222 Elliston Place | 18 m wide, 8 m high |  |
+| 2214 Elliston Place | 28 m wide, 13 m high | The banner on the front says the offices are for lease. Shop tenants on the ground floor could not be confirmed |
+
+## 2325 Elliston Place
+
+| Place | Size | Note |
+|---|---|---|
+| 2325 Elliston Place | 47 m wide, 13 m high |  |
+
+## 2317 Elliston Place
+
+| Place | Size | Note |
+|---|---|---|
+| F45 Training and shops | 40 m wide, 5 m high | F45 at 2317 is confirmed. The sandwich shop is read from a blurred sign in the photo, the third shop is not known |
+
+## 23rd Avenue North
+
+| Place | Size | Note |
+|---|---|---|
+| 107 23rd Avenue North | 7 m wide, 3 m high | A flat white canopy over a drive at the back of a small car park. The booth under it is a guess |
+| 2305 Elliston Place | 16 m wide, 9 m high | The address is from an apartment listing on this side of the street, the front on 23rd stands behind trees: door and porch are a guess |
+| Elliston 23, 23rd Avenue side | 66 m wide, 21 m high | Seen only in shade: the rhythm of the windows follows the Elliston front |
+
+## Louise Avenue
+
+| Place | Size | Note |
+|---|---|---|
+| Holiday Inn Express, Louise Avenue side | 34 m wide, 27 m high |  |
+
+## Hayes Street
+
+| Place | Size | Note |
+|---|---|---|
+| Hayes Street townhouses | 31 m wide, 8 m high | The photo shows the back: the Hayes Street front is built from the same bays and is a guess |
+| Hayes Street apartments | 70 m wide, 21 m high | Its real name was not found. The back is in the photos, on the street side only the wings and the pale crown can be made out |
+
+## Broadway
+
+| Place | Size | Note |
+|---|---|---|
+| 2007 Broadway | 26 m wide, 6 m high | Tenant not confirmed: a generic sign |
+| 2005 Broadway | 11 m wide, 10 m high | The painted walls are real, their words cannot be read in the photo |
+| Broadway at Division, corner bar | 11 m wide, 5 m high | Tenant not confirmed: a generic sign |
+| The Broadview at Vanderbilt | 83 m wide, 26 m high | The shops under it could not be read in the photos, so they are for lease |
+| 1915 Broadway | 16 m wide, 5 m high | Listings name a pizza chain and a bar here; neither could be confirmed for 2026, so the sign is generic |
+| 1909 Broadway Apartments | 13 m wide, 12 m high |  |
+| Urban Cookhouse (closed) | 14 m wide, 5 m high | closed |
+| 1900 Broadway (closed) | 9 m wide, 5 m high | closed |
+| Raising Cane's | 11 m wide, 5 m high | Opened September 2026, after the photos: place and shape on the lot are a guess |
+
+## Lyle Avenue and 19th
+
+| Place | Size | Note |
+|---|---|---|
+| The Broadview at Vanderbilt, Lyle Avenue | 25 m wide, 26 m high | The scan was flown while it was being built: storeys and the shape round the court are read from the photos |
+| 122 Lyle Avenue | 15 m wide, 7 m high |  |
+| Double house, Broadway at Lyle | 15 m wide, 10 m high |  |
+| Bar Roka | 9 m wide, 6 m high | Announced for the old Tavern at 1904; whether it has opened could not be confirmed |
+| Bar Roka side room | 9 m wide, 5 m high |  |
+| Embassy Suites by Hilton Nashville at Vanderbilt | 40 m wide, 36 m high | The Division Street front stands behind trees and towers in every photo: it follows the 19th Avenue side, the entrance is a guess |
+
+## Division Street
+
+| Place | Size | Note |
+|---|---|---|
+| Happy Does | 25 m wide, 5 m high |  |
+| Odie's | 14 m wide, 5 m high |  |
+| Brick apartments on Division | 12 m wide, 11 m high |  |
+| 1907 Division Street | 22 m wide, 8 m high | Named after a real golfer and listed both as open and closed, so the sign is generic |
+| Heartbreaker's Hideaway | 9 m wide, 9 m high |  |
+| Red Door Saloon | 38 m wide, 6 m high | A tower and a sign hide most of this front in the photos: windows are a guess |
+
+## 19th Avenue South
+
+| Place | Size | Note |
+|---|---|---|
+| 19th Avenue offices | 43 m wide, 11 m high | Seen from above only: wall color and windows are a guess, tenant unknown |
+| The Moore Building | 57 m wide, 70 m high | Taller than the scan, which caught it under construction: sixteen storeys from its owner's pages, 70 m read from the photos |
+| Americana Apartments | 40 m wide, 23 m high |  |
+| The Morris Apartments | 91 m wide, 66 m high |  |
+| 19th and Division | 82 m wide, 70 m high | Name and shops could not be confirmed, so it is called after its corner |
+
+## West End Avenue, 26th to 29th
+
+| Place | Size | Note |
+|---|---|---|
+| Park Place west wing | 44 m wide, 5 m high | Not on the map: measured in the scan, the west end beyond the picture is a guess and the round corner is square. HoneyBaked Ham is read off the wall; Chipotle is named as a tenant of the center in 2024, its door here is a guess |
+| Park Place, west arcade | 31 m wide, 9 m high | All four names are read off the signs in the scan; Blood Assurance is also in a 2026 listing, the others could not be confirmed |
+| West End Discount Liquors & Wines | 21 m wide, 5 m high |  |
+| Park Place | 20 m wide, 13 m high |  |
+| 2816 West End Avenue | 19 m wide, 5 m high | The fascia sign is too coarse to read in the scan and no listing names a tenant: it shows the number |
+| Park Place, east arcade | 30 m wide, 9 m high | The map has only this half of the center: the portal, the west arcade and the west wing are measured in the scan |
+| Kwik Sak | 20 m wide, 5 m high | The pump price is made up |
+| Park Place east wing | 15 m wide, 6 m high | Hair Blue Salon is read off the wall, the bridal shop's first word and the restaurant sign over the terrace cannot be read. Ted's Montana Grill was here, a listing marks it closed |
+| 28th Avenue office | 12 m wide, 3 m high | Two painted words on the gable cannot be read in the scan and no tenant was found |
+| Three Brothers Coffee | 18 m wide, 5 m high | This building is missing on the map: its outline is measured in the scan. The coffee shop is listed at 2813, its place in the row is a guess |
+| Daddy's Gyro | 7 m wide, 3 m high |  |
+| 2807 West End Avenue | 17 m wide, 5 m high | No readable sign and no listing: number only, the number itself is inferred from its neighbours |
+| 2714 West End Avenue | 33 m wide, 6 m high | Listed for lease since 2024, the old sign has been taken off the portal |
+| Carl Wood's Garage | 18 m wide, 5 m high | The scan shows a red band with two short words, the name comes from the listing at this address |
+| Begonia Labs | 13 m wide, 5 m high | Vanderbilt's art space, read off the sign in the scan |
+| 2801 West End Avenue | 8 m wide, 9 m high | 2801 is listed for lease since May 2026. The 150 on the 28th Avenue wall is in the scan. The real corner is cut off, here it is square |
+| Garage annex | 11 m wide, 4 m high |  |
+| McDonald's | 15 m wide, 5 m high |  |
+| Vanderbilt Primary Care West End | 20 m wide, 13 m high | The street wall and the east wall have no windows in the scan. The windows on the parking side are a guess |
+| J. Alexander's | 31 m wide, 5 m high |  |
+| Jiffy Lube | 19 m wide, 5 m high |  |
+
+## West End Avenue at Natchez Trace
+
+| Place | Size | Note |
+|---|---|---|
+| Wendy's | 11 m wide, 5 m high |  |
+
+## West End Avenue at 25th
+
+| Place | Size | Note |
+|---|---|---|
+| Marshall-Donnelly-Combs Funeral Home | 37 m wide, 8 m high |  |
+
+## 27th Avenue North
+
+| Place | Size | Note |
+|---|---|---|
+| Springwater Supper Club | 19 m wide, 3 m high |  |
+
+## 28th Avenue North
+
+| Place | Size | Note |
+|---|---|---|
+| 28th Avenue hall | 39 m wide, 6 m high | No sign to read and no listing found: the name is generic |
+| 28th Avenue house | 13 m wide, 9 m high | House numbers are inferred, the porch side is mirrored to the street |
+| 28th Avenue house, blue | 13 m wide, 9 m high | House numbers are inferred, the porch side is mirrored to the street |
+
+## 29th Avenue North
+
+| Place | Size | Note |
+|---|---|---|
+| Indian Cuisine | 16 m wide, 4 m high | The tower sign reads Indian Cuisine in the scan, the restaurant's own name cannot be read or confirmed |
+| 29th Avenue medical offices | 47 m wide, 15 m high | The scan labels two doctors here. Four storeys with ribbon windows and open stairs are seen, the glass between them is simplified |
+| 29th Avenue North residences | 39 m wide, 24 m high | Seven storeys are seen, the name could not be found: street name only |
+
+## 28th Avenue South
+
+| Place | Size | Note |
+|---|---|---|
+| Vanderbilt University Police Department | 23 m wide, 4 m high |  |
+| 111 28th Avenue South | 26 m wide, 8 m high |  |

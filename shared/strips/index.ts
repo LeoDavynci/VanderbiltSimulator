@@ -6,8 +6,11 @@ import { lotPoint } from "../broadway/lots";
 import { onSlope } from "../broadway/slope";
 import { tidy } from "../broadway/tidy";
 import { COMMONS_EDGE } from "./commonsEdge";
+import { ELLISTON } from "./elliston";
+import { MIDTOWN } from "./midtown";
 import { BELCOURT, VILLAGE } from "./village";
 import { WEST_END } from "./westEnd";
+import { WEST_END_WEST } from "./westEndWest";
 
 /** A stretch of ground beside the street, corners as [u, w]. */
 export interface Ground { id: string; kind: "road" | "plaza" | "lawn"; ring: readonly (readonly [number, number])[] }
@@ -15,7 +18,7 @@ export interface Ground { id: string; kind: "road" | "plaza" | "lawn"; ring: rea
 export interface CarRow { from: readonly [number, number]; to: readonly [number, number]; every?: number; turn: number; skip?: readonly number[] }
 /** replaces: mapped outlines that several lots stand on, or that are gone. */
 export interface Strip { id: string; name: string; frame: StreetFrame; lots: readonly Lot[]; replaces: readonly string[]; atlas?: number; ground?: readonly Ground[]; cars?: readonly CarRow[] }
-export const STRIPS: readonly Strip[] = [VILLAGE, BELCOURT, WEST_END, ...COMMONS_EDGE].map((s) => ({ ...s, lots: s.lots.map((l) => tidy(onSlope({ ...l, frame: s.frame }))) }));
+export const STRIPS: readonly Strip[] = [VILLAGE, BELCOURT, WEST_END, ...COMMONS_EDGE, ...ELLISTON, ...MIDTOWN, ...WEST_END_WEST].map((s) => ({ ...s, lots: s.lots.map((l) => tidy(onSlope({ ...l, frame: s.frame }))) }));
 
 const KINDS = ["sedan", "suv", "sedan", "pickup", "suv", "sedan", "van"] as const;
 /** Every parked car of a strip in world meters. */

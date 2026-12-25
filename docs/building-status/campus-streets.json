@@ -800,6 +800,546 @@
       "pushes": [
         "Dec 24: 17th Avenue South"
       ]
+    },
+    {
+      "name": "Elliston Point",
+      "buildings": [
+        "way/662264297"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Elliston Place, 58.5 grid"
+      ]
+    },
+    {
+      "name": "Martin's Bar-B-Que Joint",
+      "buildings": [
+        "way/347331057"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Elliston Place, 58.5 grid"
+      ]
+    },
+    {
+      "name": "Hampton Inn & Suites Nashville Vanderbilt Elliston Place",
+      "buildings": [
+        "way/770804615"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Elliston Place, 58.5 grid"
+      ]
+    },
+    {
+      "name": "2214 Elliston Place",
+      "buildings": [
+        "way/662615015"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Elliston Place, 58.5 grid"
+      ]
+    },
+    {
+      "name": "2325 Elliston Place",
+      "buildings": [
+        "way/766335462"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 2325 Elliston Place"
+      ]
+    },
+    {
+      "name": "F45 Training and shops",
+      "buildings": [
+        "way/766335464"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 2317 Elliston Place"
+      ]
+    },
+    {
+      "name": "107 23rd Avenue North",
+      "buildings": [
+        "way/770804610"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 23rd Avenue North"
+      ]
+    },
+    {
+      "name": "2305 Elliston Place",
+      "buildings": [
+        "way/770804611"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 23rd Avenue North"
+      ]
+    },
+    {
+      "name": "Hayes Street townhouses",
+      "buildings": [
+        "way/662618641"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Hayes Street"
+      ]
+    },
+    {
+      "name": "Hayes Street apartments",
+      "buildings": [
+        "way/662618644"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Hayes Street"
+      ]
+    },
+    {
+      "name": "1900 Broadway (closed)",
+      "buildings": [
+        "way/683936788"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Broadway"
+      ]
+    },
+    {
+      "name": "1915 Broadway",
+      "buildings": [
+        "way/683962451"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Broadway"
+      ]
+    },
+    {
+      "name": "1909 Broadway Apartments",
+      "buildings": [
+        "way/683962462"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Broadway"
+      ]
+    },
+    {
+      "name": "Urban Cookhouse (closed)",
+      "buildings": [
+        "way/683936790"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Broadway"
+      ]
+    },
+    {
+      "name": "Double house, Broadway at Lyle",
+      "buildings": [
+        "way/683936806"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lyle Avenue and 19th"
+      ]
+    },
+    {
+      "name": "122 Lyle Avenue",
+      "buildings": [
+        "way/683936807"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lyle Avenue and 19th"
+      ]
+    },
+    {
+      "name": "Embassy Suites by Hilton Nashville at Vanderbilt",
+      "buildings": [
+        "way/592153795"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Lyle Avenue and 19th"
+      ]
+    },
+    {
+      "name": "Happy Does",
+      "buildings": [
+        "way/683962461"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Division Street"
+      ]
+    },
+    {
+      "name": "Odie's",
+      "buildings": [
+        "way/683962457"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Division Street"
+      ]
+    },
+    {
+      "name": "1907 Division Street",
+      "buildings": [
+        "way/683936771"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Division Street"
+      ]
+    },
+    {
+      "name": "Heartbreaker's Hideaway",
+      "buildings": [
+        "way/683936786"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Division Street"
+      ]
+    },
+    {
+      "name": "Red Door Saloon",
+      "buildings": [
+        "way/683936779"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Division Street"
+      ]
+    },
+    {
+      "name": "Brick apartments on Division",
+      "buildings": [
+        "way/683936791"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: Division Street"
+      ]
+    },
+    {
+      "name": "19th Avenue offices",
+      "buildings": [
+        "way/683962487"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 19th Avenue South"
+      ]
+    },
+    {
+      "name": "The Moore Building",
+      "buildings": [
+        "way/1115328363"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 19th Avenue South"
+      ]
+    },
+    {
+      "name": "Americana Apartments",
+      "buildings": [
+        "way/450607577"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 19th Avenue South"
+      ]
+    },
+    {
+      "name": "The Morris Apartments",
+      "buildings": [
+        "way/575904277"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 19th Avenue South"
+      ]
+    },
+    {
+      "name": "19th and Division",
+      "buildings": [
+        "way/683936767"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 19th Avenue South"
+      ]
+    },
+    {
+      "name": "West End Discount Liquors & Wines",
+      "buildings": [
+        "way/704700702"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "Kwik Sak",
+      "buildings": [
+        "way/704700694"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "Daddy's Gyro",
+      "buildings": [
+        "way/1392200196"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "28th Avenue office",
+      "buildings": [
+        "way/771352753"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "2714 West End Avenue",
+      "buildings": [
+        "way/766403576"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "Carl Wood's Garage",
+      "buildings": [
+        "way/771279712"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "McDonald's",
+      "buildings": [
+        "way/633818717"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "Jiffy Lube",
+      "buildings": [
+        "way/662269007"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "Park Place, east arcade",
+      "buildings": [
+        "way/446534683"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "Park Place east wing",
+      "buildings": [
+        "way/446534673"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "2807 West End Avenue",
+      "buildings": [
+        "way/446534679"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "Begonia Labs",
+      "buildings": [
+        "way/446534674"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "2801 West End Avenue",
+      "buildings": [
+        "way/446534677"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "Vanderbilt Primary Care West End",
+      "buildings": [
+        "way/662567312"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "J. Alexander's",
+      "buildings": [
+        "way/765336721"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue, 26th to 29th"
+      ]
+    },
+    {
+      "name": "Wendy's",
+      "buildings": [
+        "way/544597253"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue at Natchez Trace"
+      ]
+    },
+    {
+      "name": "Marshall-Donnelly-Combs Funeral Home",
+      "buildings": [
+        "way/544658966"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: West End Avenue at 25th"
+      ]
+    },
+    {
+      "name": "Springwater Supper Club",
+      "buildings": [
+        "way/633672434"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 27th Avenue North"
+      ]
+    },
+    {
+      "name": "28th Avenue hall",
+      "buildings": [
+        "way/771352752"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 28th Avenue North"
+      ]
+    },
+    {
+      "name": "28th Avenue house",
+      "buildings": [
+        "way/771400605"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 28th Avenue North"
+      ]
+    },
+    {
+      "name": "28th Avenue house, blue",
+      "buildings": [
+        "way/771400607"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 28th Avenue North"
+      ]
+    },
+    {
+      "name": "Indian Cuisine",
+      "buildings": [
+        "way/771400613"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue North"
+      ]
+    },
+    {
+      "name": "29th Avenue medical offices",
+      "buildings": [
+        "way/771400608"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue North"
+      ]
+    },
+    {
+      "name": "29th Avenue North residences",
+      "buildings": [
+        "way/704700706"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 29th Avenue North"
+      ]
+    },
+    {
+      "name": "111 28th Avenue South",
+      "buildings": [
+        "way/446534675"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 28th Avenue South"
+      ]
+    },
+    {
+      "name": "Vanderbilt University Police Department",
+      "buildings": [
+        "way/771280089"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24: 28th Avenue South"
+      ]
     }
   ]
 }
