@@ -26,7 +26,7 @@ export function buildStall(kit: Kit, stall: Stall, n: number): void {
   // Shell: side walls, tiled back, floor mat
   for (const e of [-1, 1]) { s.box(e * (half - 0.05), 0, 1.4, 0.1, head, 2.8, mixRgb(main, T.night, 0.35)); s.box(e * (half - 0.05), head, 1.75, 0.1, 0.86, 3.5, main); }
   kit.tiled(s, "subway", [-half + 0.1, half - 0.1], [0, 1.62], 0.03, F.repeat.subway, mixRgb(pop, WHITE, 0.55)); s.box(0, 1.62, 0.04, W - 0.2, 1.86, 0.06, mixRgb(main, T.night, 0.2));
-  kit.card(s, `menu${n}`, 0, 1.66, 0.085, 4.0, 0.94);
+  kit.card(s, `menu${n}`, 0, 1.66, 0.11, 4.0, 0.94);
   // Back counter and what cooks on it
   s.box(0, 0, 0.42, W - 0.2, 0.9, 0.72, shade(T.steel, 0.72)); s.box(0, 0.9, 0.44, W - 0.2, 0.04, 0.78, T.steel); for (const x of spread([-half + 0.2, half - 0.2], 5)) { s.box(x, 0.14, 0.785, 0.78, 0.66, 0.02, T.steel); s.box(x, 0.68, 0.81, 0.4, 0.025, 0.03, T.iron); } machine(kit, s, stall.food);
   // Counter
@@ -39,7 +39,7 @@ export function buildStall(kit: Kit, stall: Stall, n: number): void {
   s.box(1.5, h, zc - 0.05, 0.3, 0.02, 0.24, T.iron); s.prism([[1.36, h + 0.02, zc - 0.1], [1.64, h + 0.02, zc - 0.1], [1.64, h + 0.02, zc - 0.07], [1.36, h + 0.02, zc - 0.07]], [[1.36, h + 0.24, zc - 0.02], [1.64, h + 0.24, zc - 0.02], [1.64, h + 0.24, zc + 0.01], [1.36, h + 0.24, zc + 0.01]], T.iron); lit.face([[1.38, h + 0.04, zc - 0.115], [1.62, h + 0.04, zc - 0.115], [1.62, h + 0.22, zc - 0.04], [1.38, h + 0.22, zc - 0.04]], [1.5, h, zc + 1], [0.7, 0.86, 1]);
   s.lathe(2.05, h, zc, [[0.06, 0], [0.065, 0.16], [0.06, 0.17]], 10, T.glass); for (const i of range(4)) s.box(2.04 + 0.02 * (i % 2), h + 0.02 + i * 0.03, zc, 0.07, 0.01, 0.04, [0.45, 0.62, 0.42], i); for (const [i, x] of [1.1, 1.2].entries()) s.lathe(x, h, zc + 0.08, [[0.025, 0], [0.025, 0.13], [0.008, 0.18]], 7, i ? T.yellow : T.red);
   // The sign, its striped valance, lamps under it, and the big one on top
-  s.box(0, head, D - 0.34, W, 0.92, 0.3, main); kit.card(s, `sign${n}`, 0, head + 0.03, D - 0.185, W - 0.14, 0.86); s.box(0, head + 0.92, D - 0.34, W + 0.04, 0.05, 0.36, T.bronze); s.box(0, head, 1.6, W - 0.2, 0.06, 2.6, mixRgb(main, T.night, 0.55));
+  s.box(0, head, D - 0.34, W, 0.92, 0.3, main); kit.card(s, `sign${n}`, 0, head + 0.03, D - 0.16, W - 0.14, 0.86); s.box(0, head + 0.92, D - 0.34, W + 0.04, 0.05, 0.36, T.bronze); s.box(0, head, 1.6, W - 0.2, 0.06, 2.6, mixRgb(main, T.night, 0.55));
   const cuts = 14, cw = W / cuts; for (const i of range(cuts)) { const x = -half + (i + 0.5) * cw, foot = range(5).map((k): V => [x + (Math.cos((k / 4) * Math.PI) * cw) / 2, head - 0.2 - Math.sin((k / 4) * Math.PI) * 0.09, D - 0.08]); for (const e of [-1, 1]) s.face([[x - cw / 2, head + 0.02, D - 0.17], [x + cw / 2, head + 0.02, D - 0.17], ...foot], [x, head - 0.1, D - 0.1 - e], i % 2 ? T.white : main); }
   for (const x of [-1.6, 0, 1.6]) { s.lathe(x, head - 0.24, zc - 0.2, [[0.13, 0], [0.05, 0.12], [0.02, 0.24]], 10, T.iron); bead(lit, x, head - 0.235, zc - 0.2, 0.06, 0.05, T.bulb); }
   const big = tall ? 7 : 5.2, base = s.part([0, head + 0.97, D - 0.36], 0, big); s.box(0, head + 0.97, D - 0.36, 1.0, 0.05, 0.34, T.iron);
