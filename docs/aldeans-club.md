@@ -1,6 +1,7 @@
 # Handover: a club inside Jason Aldean's Kitchen + Rooftop Bar
 
-State on 25 December 2026: built and walkable, **not finished and not on the door**. In the game the door still says "Interior coming soon".
+State on 25 December 2026: built and walkable, **not finished and not on the door**. The inside you walk
+into is another one: `src/world/aldeanInterior.ts`, four levels with a rooftop.
 
 ## The idea
 

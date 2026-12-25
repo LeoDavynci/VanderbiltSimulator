@@ -30,14 +30,44 @@ export const BARK_LINES: Record<BarkKind, readonly string[]> = {
   grudge: ["You again?", "Oh, it's you.", "Keep your distance.", "I remember you.", "Don't even think about it.", "Nope. Nope nope nope."],
 };
 
-/** Every line once, in a fixed order, so a bark can name its line by index. */
-export const LINES: readonly { kind: BarkKind; text: string }[] = (Object.keys(BARK_LINES) as BarkKind[]).flatMap((kind) => BARK_LINES[kind].map((text) => ({ kind, text })));
+export const BROADWAY_BARKS: Record<BarkKind, readonly string[]> = {
+  bop: ["Hey! My hat!", "Easy there, cowboy!", "Save it for the dance floor!"],
+  crash: ["Broadway traffic, y'all.", "Watch the party bus!", "That drowned out the band!"],
+  scrape: ["There goes the chrome.", "Tight squeeze on Broadway!", "That ain't a fiddle."],
+  honk: ["Honk if you love Nashville!", "Wrong key!", "Play it again!"],
+  bite: ["Hey! These boots are new!", "What just bit me?", "Get off my fringe!"],
+  bump: ["Watch the boots!", "Easy, rhinestones!", "That's my good hat!"],
+  dodge: ["Whoa there, cowboy!", "Clear the sidewalk!", "Hold on to your hats!"],
+  flee: ["I'm outta here!", "Back to the bus!", "Run, y'all!"],
+  chant: ["One more song!", "Let's go Preds!", "Nashville! Nashville!"],
+  clown: ["Is that part of the show?", "Broadway gets weird.", "Nice stage outfit!"],
+  sky: ["Look above the neon!", "Can you see from the roof?", "Up past the signs!"],
+  gossip: ["Did the band see that?", "Only on Broadway.", "Tell the group chat!"],
+  mistake: ["Wrong pink hat.", "Thought you were with the band.", "Wrong bride!"],
+  bye: ["See y'all at Tootsie's!", "Gotta catch the bus!", "Next stop, Casa Rosa!"],
+  holdDoor: ["Come on in, y'all!", "Band's starting!", "After you, cowboy!"],
+  thanks: ["Thanks, y'all!", "Much obliged!", "Save you a spot up front!"],
+  dog: ["Tiny cowboy!", "Who's your roadie?", "Get that pup a hat!"],
+  regular: ["Back for another set?", "My dance partner!", "Saw you at Aldean's!"],
+  hail: ["Over here, y'all!", "Found the bride!", "Hey, rock star!"],
+  missed: ["Wait for me, y'all!", "Don't leave without me!", "Right here by the neon!"],
+  tour: ["Stay together on Broadway!", "Next stop, the river!", "Follow the pink hat!"],
+  party: ["Turn up the fiddle!", "Hit the dance floor!", "Who's going up to the roof?"],
+  grudge: ["Stay off my boots.", "You again, cowboy?", "Find another dance partner."],
+};
 
-const BY_KIND = Object.fromEntries(Object.keys(BARK_LINES).map((k) => [k, [] as number[]])) as Record<BarkKind, number[]>;
-LINES.forEach((l, i) => BY_KIND[l.kind].push(i));
 
-/** Index into LINES for something that just happened. avoid is the line said last, kept out of the draw when there is any other choice. */
-export function pickLine(kind: BarkKind, rnd: () => number, avoid = -1): number {
-  const all = BY_KIND[kind], pool = all.length > 1 ? all.filter((i) => i !== avoid) : all;
+function indexLines(lines: typeof BARK_LINES) {
+  const list = (Object.keys(lines) as BarkKind[]).flatMap((kind) => lines[kind].map((text) => ({ kind, text })));
+  const byKind = Object.fromEntries(Object.keys(lines).map((k) => [k, [] as number[]])) as Record<BarkKind, number[]>;
+  list.forEach((l, i) => byKind[l.kind].push(i));
+  return { list, byKind };
+}
+
+export const CAMPUS = indexLines(BARK_LINES), BROADWAY = indexLines(BROADWAY_BARKS);
+export const LINES = CAMPUS.list;
+
+export function pickLine(kind: BarkKind, rnd: () => number, avoid = -1, source = CAMPUS): number {
+  const all = source.byKind[kind], pool = all.length > 1 ? all.filter((i) => i !== avoid) : all;
   return pool[Math.min(pool.length - 1, Math.floor(rnd() * pool.length))]!;
 }

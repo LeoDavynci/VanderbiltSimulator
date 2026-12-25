@@ -5,6 +5,7 @@ import type { FunSettings } from "../core/save";
 export type Hint = readonly [string, string];
 
 export interface HintCtx {
+  broadwaySeat?: "tour" | "bull" | "chair";
   squirrel: boolean;
   kart?: boolean; // racing a go-kart at K1 Speed
   indoors: boolean;
@@ -33,6 +34,8 @@ export function hintsFor(c: HintCtx, label: (code: string) => string): Hint[] {
   if (c.heli === "pilot") return [["W A S D", "Fly"], ["Mouse", "Turn"], ["Space", "Spin up, climb"], ["C", "Down"], ["Shift", "Fast"], ["E", "Climb out, or jump in the air"]];
   if (c.heli === "rider") return [["E", "Climb out, or jump in the air"], ["Mouse", "Look around"]];
   if (c.squirrel) return [...SQUIRREL];
+  // The tour tip, bull meter and stand-up prompt already show how to leave.
+  if (c.broadwaySeat) return c.broadwaySeat === "bull" ? [] : [["Mouse", "Look around"]];
   if (c.seated) return [["E", "Get off"], ["Mouse", "Look around"]];
   if (c.ride === 3) return [["W S", "Gas, brake"], ["A D", "Steer"], ["Space", "Drift"], ["N", "Honk"], ["E", "Get out"], ["K", "Reset if stuck"]];
   const type: Hint = [`Hold ${c.ride === 2 ? 2 : 5}`, "Scroll to change type"];

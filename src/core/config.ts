@@ -950,6 +950,14 @@ export const CONFIG = {
   // Centennial Park landmarks (src/world/centennialPark.ts, positions in shared/centennialPark.ts). Colors read by eye from the photos.
   // Lower Broadway (shared/broadway, src/world/broadway*.ts). Tones color what is drawn on the fronts; read by eye from the photos in docs/broadway.md.
   broadway: {
+    tours: {
+      first: -158, spacing: 104, stopsPerSide: 4, lane: 7.85, dwell: 8, travel: 25, stagger: 88,
+      reach: 5.8, heightTolerance: 1.5, draw: 185, actors: 65, crankRadius: 0.105, pedalTurns: 19,
+      express: { name: "Honky Tonk Party Express", length: 12.3, floor: 1.23, seat: 0.51, radius: 0.615, height: 3.72 },
+      bus: { name: "Neon Rodeo party bus", length: 7.6, floor: 0.79, seat: 0.51, radius: 0.43 },
+      tavern: { name: "Pedal Tavern", length: 5.6, floor: 0.37, seat: 0.72, radius: 0.34 },
+    },
+    outfits: { chapter: 0.24, nightOut: 0.36, western: 0.32, tank: 0.7, match: 0.5, boots: 0.35 }, // chapter share among men, other chances conditional on outfit
     tones: {
       red: [0.6, 0.27, 0.2], orange: [0.7, 0.38, 0.25], brown: [0.43, 0.28, 0.22], dark: [0.25, 0.2, 0.19], gray: [0.44, 0.44, 0.45], tan: [0.71, 0.6, 0.46], purple: [0.78, 0.68, 0.84], plum: [0.36, 0.18, 0.33], white: [0.89, 0.88, 0.85], pink: [0.85, 0.64, 0.61], cream: [0.87, 0.8, 0.62], redPaint: [0.63, 0.16, 0.14], black: [0.13, 0.13, 0.14], slate: [0.33, 0.39, 0.43], wood: [0.55, 0.45, 0.35], stone: [0.79, 0.76, 0.7], concrete: [0.66, 0.65, 0.62], glass: [0.2, 0.27, 0.32], mural: [0.2, 0.35, 0.6], sky: [0.44, 0.57, 0.64],
       ink: [0.075, 0.075, 0.082], steel: [0.42, 0.44, 0.46], trimWhite: [0.92, 0.91, 0.87], trimCream: [0.86, 0.79, 0.63], gold: [0.83, 0.62, 0.22], teal: [0.16, 0.5, 0.52], blue: [0.13, 0.38, 0.7], navy: [0.08, 0.17, 0.36],
@@ -964,7 +972,15 @@ export const CONFIG = {
     roofs: [[0.78, 0.77, 0.74], [0.27, 0.28, 0.3], [0.5, 0.47, 0.43], [0.72, 0.71, 0.69], [0.36, 0.33, 0.31]] as const, // white sheet, tar, gravel
     campusRoofs: [0, 0, 3, 0, 2, 0, 1], // which of them round campus, where most are white
     rail: { height: 1.05, pitch: 0.7 }, umbrella: { radius: 1.35, height: 2.5 }, drawDistance: 420, fineDistance: 120,
-    pavedSlope: 0.95, waterLine: -46.8, bedColor: [0.13, 0.27, 0.36], street: { lampLight: 4.3, lampFar: [70, 260] as const, bollardFar: [45, 170] as const, bannerEvery: 1, shuttleReach: 3.2 },
+    pavedSlope: 0.95, waterLine: -46.8, bedColor: [0.13, 0.27, 0.36], street: { lampLight: 4.3, lampFar: [70, 260] as const, bollardFar: [45, 170] as const, bannerEvery: 1, shuttleReach: 3.2,
+      shuttleHeight: 3, stopMapScale: 1.4,
+      // Endpoints and outward unit vectors from paths.json. Start before terrain cuts off at z=384 or x=-1024.
+      exits: [
+        { x: 365.65, z: 386.5, dx: 0.854, dz: 0.52, width: 32, approach: 36 },
+        { x: -1043.36, z: -520.82, dx: -0.693, dz: -0.721, width: 32, approach: 58 },
+        { x: 633.08, z: 388.19, dx: 0.66, dz: 0.751, width: 24, approach: 35 },
+      ],
+    },
     crowd: [[0, 0.8], [2, 0.6], [3.5, 0.06], [8, 0.08], [11, 0.4], [14, 0.45], [17, 0.6], [20, 0.85], [24, 0.8]] as readonly (readonly [number, number])[], // hour, share of the crowd pool out on Lower Broadway
     signs: { atlas: 2048, stopAtlas: 256, stripReach: 420, pxPerM: 80, largest: 640, glassPx: 300, thick: 0.2, spinLayers: 9, proud: 0.05, glow: 1.8, pad: 6 } /* proud: this far from the map origin, faces closer than a few cm flicker */,
   },
@@ -2908,7 +2924,7 @@ export const CONFIG = {
     board: { px: 1536, gap: 0.04, steps: 40, smears: 14, frame: 0.02, line: 0.011, font: '"Comic Neue", "Chalkboard SE", "Segoe Print", "Bradley Hand", Barlow, sans-serif', wobble: 0.09, green: "#23423a", chalk: "#eef2ea", wood: "#7a5232" },
   },
   // Accounts (Supabase).
-  // Students sitting in the chairs and benches of the room the player is in: each seat has someone in it with chance fill (always the same seats), but only the nearest max within rangeM of the player (and floorM up or down) are drawn, none within clearM.
+  // Students sitting in the chairs and benches of the room the player is in: each seat has someone in it with chance fill (always the same seats), but only the nearest max within rangeM of the player (and floorM up or down) are drawn.
   // Things that go on around campus by the wall clock (props/campusEvents.ts): a new one every everySec, on for lastSec, within the hours given. A venue is a rough place; the spot is the nearest open ground.
   campusEvents: {
     seed: 1873, everySec: 1200, lastSec: 900, range: 130, noticeM: 90, searchM: 26, clearM: 3.4, walkInM: 45, walkInSpeed: 2.4, giveUpSec: 3,
@@ -2921,7 +2937,7 @@ export const CONFIG = {
   },
   // Dogs out for a walk: how many, how far the leash lets them, the pull of a squirrel (m), and the odds a tick that a passer by within petM stops to say hello.
   dogs: { count: 4, leash: 2.3, heel: 0.8, speed: 5, ease: 4, squirrelM: 7, petM: 4, petOdds: 0.3, barkSec: [1.2, 5] as const, far: 95, stride: 0.55 },
-  roomPeople: { fill: 0.5, max: 24, rangeM: 25, floorM: 3.5, clearM: 1.8, everySec: 0.5 },
+  roomPeople: { fill: 0.5, max: 24, rangeM: 25, floorM: 3.5, everySec: 0.5 },
   suggestion: { emailMax: 254, buildingMax: 80, messageMax: 1000 },
   myNpc: { calendar: { hourPx: 42 }, homeLeadMin: 2, homeStayMin: 5, walkMpm: 80, leadMin: 3, lingerMin: 3, walkMin: 15, showRange: 250, nodeMax: 60, runCap: 6, snapM: 8, tagLift: 0.35 }, // a player's own NPC (game minutes unless noted): shows up leadMin before a class and leaves lingerMin after the last, walks between buildings at walkMpm meters a minute (walkMin when a building has no walk), and from home at the start and back at the end (shows homeLeadMin before leaving, stays homeStayMin after arriving), is drawn within showRange meters, stands at the sidewalk node within nodeMax of the building, gaits no faster than runCap m/s, and jumps rather than glides when moved more than snapM in a frame
   startSpots: { jitter: 4, anchors: [[-75.5, -43.6], [-90, -58], [-103, -73], [-85, -72]] as readonly (readonly [number, number])[] }, // fresh players appear near a random anchor on Alumni Lawn (meters), then jitter by +/- this many m. Anchors are estimates, check them in game.
@@ -3073,6 +3089,7 @@ export const CONFIG = {
     thud: { sec: 0.22, cutoff: 900, gain: 1.6, from: 260, to: 70, crackHz: 2200, crackSec: 0.05, crackGain: 1.4 },
     ball: { sec: 0.12, cutoff: 700, gain: 0.8, from: 210, to: 120, crackHz: 1500, crackSec: 0.03, crackGain: 0.7 }, // a volleyball hit
     birds: 0.2, wind: 0.15,
+    broadway: { bpm: 116, sampleRate: 22050, seed: 307, clubBpm: 122, doorM: 6, blockM: 42, streetGain: 0.19, barGain: 0.45, streetHz: 275, doorHz: 920, barHz: 8000, easeSec: 0.18 },
     // How loud each recording plays. The files are leveled alike, so these set the balance. The gains elsewhere in this block belong to the versions made in code, heard when a recording does not load.
     recorded: {
       punch: 1.5, slap: 1.4, volley: 1, boom: 1.4, rumble: 1.5, honk: 1.1, idle: 0.35, rev: 0.35, bike: 0.3, scooter: 0.22, onewheel: 0.25, tires: 0.25,
@@ -3858,7 +3875,10 @@ export const CONFIG = {
       floor: { px: 512, cells: 22, fps: 12 }, wall: { size: [768, 536] as const, fps: 20 }, tunnel: { size: [512, 128] as const, fps: 15 },
       ball: { radius: 0.95, y: 7.0, turn: 0.22 }, // radians a second
       beams: { count: 14, r: 5.3, y: 10.35, length: 13, foot: 0.62, alpha: 0.06 }, lasers: { count: 16, length: 17, width: 0.018, alpha: 0.5 },
-      ride: { win: 8, start: 0.35, tip: 2.6, shove: 5.2, steer: 6.4, drag: 1.1, reach: 2.9, seat: 0.5, tellEvery: 0.08, tilt: 0.5, bob: 0.2 }, // the bull: seconds to win, and pushes in leans a second squared
+      ride: { win: 8, start: 0.35, tip: 2.6, shove: 5.2, steer: 6.4, drag: 1.1, reach: 2.9, seat: 0.5, ready: 2,
+        tilt: 0.82, riderTilt: 0.32, armLift: 1.55, legSpread: 0.68,
+        fall: { flight: 0.63, settle: 0.44, sideM: 1.03, matHip: 0.35, gravity: 9.81, rebound: 0.09, roll: 1.39 },
+        anticipate: 0.25, deadZone: 0.1, pivot: { Kevin: 1.18, "Sir Loin": 1.28 } }, // the bull: seconds to win, and pushes in leans a second squared
       confetti: { count: 260, fall: 0.85, size: 0.075, spread: 6.6 }, // paper that comes down at the drop
       fog: { jets: 8, puffs: 12, height: 5.2, size: 2.1, alpha: 0.42 }, spots: { count: 90, size: 0.16, turn: 0.1, alpha: 0.5 },
       crowd: { count: 44, seed: 408, updateEvery: 2, near: 9 }, bull: { yaw: 0.9, pitch: 0.24, roll: 0.14, lift: 0.16 }, lightSwell: 0.22,
@@ -3871,6 +3891,7 @@ export const CONFIG = {
       hot: [1, 0.24, 0.62] as const, amber: [1, 0.64, 0.2] as const, cyan: [0.3, 0.88, 1] as const, violet: [0.62, 0.36, 1] as const, bulb: [1, 0.86, 0.6] as const,
     },
   },
+  aldean: { buildingId: "way/464661784", elevation: 1040, lightColor: [1, 0.82, 0.68] as const },
   // The inside of Honky Tonk Central (src/world/honkyTonkInterior.ts), planned in shared/honkyTonkPlan.ts.
   honkyTonk: {
     elevation: 980, atlasSize: 4096, proud: 0.02, /* pictures this far in front of their boards: closer than a centimeter flickers this far from the map origin */ spawnStep: 1.1, lightColor: [1, 0.86, 0.7] as const,

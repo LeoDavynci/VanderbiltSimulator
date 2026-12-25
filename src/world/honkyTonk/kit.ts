@@ -31,6 +31,9 @@ export function uvOf(art: ArtName, a: number, b: number): [number, number] {
 }
 
 export class Kit {
+  constructor(readonly world = toWorld, private readonly local = fromWorld,
+    private readonly levels: typeof LEVEL = LEVEL, private readonly elevation: number = R.elevation) {}
+  point(x: number, b: number, y: number): V { const [wx, wz] = this.world(x, b); return [wx, y, wz]; }
   readonly floors: Record<FloorId, InteriorLayer> = { 1: layer(), 2: layer(), 3: layer() };
   /** Unlit: neon, lamps, cut paper. One mesh for the whole bar. */
   readonly bright = emptyMesh();
@@ -43,8 +46,8 @@ export class Kit {
 
   /** A piece standing at a plan point of a floor, facing a way. */
   at(floor: FloorId, x: number, b: number, face: Face, up = 0, mesh: MeshData = this.floors[floor].detail): Sculpt {
-    const [wx, wz] = toWorld(x, b);
-    return new Sculpt(mesh, [wx, LEVEL[floor] + up, wz], YAW[face]);
+    const [wx, wz] = this.world(x, b);
+    return new Sculpt(mesh, [wx, this.levels[floor] + up, wz], YAW[face]);
   }
   /** The same spot in another mesh. */
   into(mesh: MeshData, s: Sculpt): Sculpt { return new Sculpt(mesh, s.at, s.yaw, s.size); }
@@ -53,7 +56,7 @@ export class Kit {
   /** An invisible box to bump into, in the frame of a piece. */
   block(s: Sculpt, x: Span, z: Span, y0: number, y1: number): void {
     this.into(this.walk, s).box((x[0] + x[1]) / 2, y0, (z[0] + z[1]) / 2, x[1] - x[0], y1 - y0, z[1] - z[0], WHITE);
-    const pts = [[x[0], z[0]], [x[1], z[0]], [x[1], z[1]], [x[0], z[1]]].map(([a, c]) => planOf(s.point([a!, 0, c!])));
+    const pts = [[x[0], z[0]], [x[1], z[0]], [x[1], z[1]], [x[0], z[1]]].map(([a, c]) => { const [wx, , wz] = s.point([a!, 0, c!]); return this.local(wx, wz); });
     const xs = pts.map((p) => p[0]), bs = pts.map((p) => p[1]);
     this.blockers.push({ x: [Math.min(...xs), Math.max(...xs)], b: [Math.min(...bs), Math.max(...bs)], y0: s.at[1] + y0, y1: s.at[1] + y1 });
   }
@@ -84,7 +87,7 @@ export class Kit {
   laid(r: Rect, y: number, art: ArtName, size: number, tint: Rgb, mesh: MeshData, up = true): void {
     const n: V = [0, up ? 1 : -1, 0], c = [...tint, 1];
     for (const [x0, x1, u0, u1] of cuts(r.x, size)) for (const [b0, b1, v0, v1] of cuts(r.b, size)) {
-      const ids = ([[x0, b0, u0, v0], [x1, b0, u1, v0], [x1, b1, u1, v1], [x0, b1, u0, v1]] as const).map(([x, b, u, v]) => { const [wx, wz] = toWorld(x, b); return vert(mesh, [wx, y, wz], n, uvOf(art, u, v), c); });
+      const ids = ([[x0, b0, u0, v0], [x1, b0, u1, v0], [x1, b1, u1, v1], [x0, b1, u0, v1]] as const).map(([x, b, u, v]) => { const [wx, wz] = this.world(x, b); return vert(mesh, [wx, y, wz], n, uvOf(art, u, v), c); });
       tri(mesh, ids[0]!, ids[1]!, ids[2]!, n);
       tri(mesh, ids[0]!, ids[2]!, ids[3]!, n);
     }
@@ -96,12 +99,11 @@ export class Kit {
   }
 
   light(floor: FloorId, x: number, b: number, up: number, color: InteriorLight["color"], range: number, intensity: number): void {
-    const [wx, wz] = toWorld(x, b);
-    this.floors[floor].lights.push({ x: wx, y: R.elevation + LEVEL[floor] + up, z: wz, range, intensity, color });
+    const [wx, wz] = this.world(x, b);
+    this.floors[floor].lights.push({ x: wx, y: this.elevation + this.levels[floor] + up, z: wz, range, intensity, color });
   }
 }
 
 function layer(): InteriorLayer { return { solid: emptyMesh(), detail: emptyMesh(), glass: emptyMesh(), glow: emptyMesh(), lights: [], seats: [] }; }
-/** Plan coordinates of a world point. */
-const planOf = ([x, , z]: V): [number, number] => fromWorld(x, z);
+
 export { bar, bead, range, spread, WHITE };

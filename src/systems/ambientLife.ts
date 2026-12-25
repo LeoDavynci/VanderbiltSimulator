@@ -1,3 +1,4 @@
+import { downtown } from "../../shared/broadway/frame";
 import { worldJson } from "../core/worldJson";
 import type { Mesh, Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
@@ -48,6 +49,7 @@ export class AmbientLife implements System {
   private cBuf = new Float32Array(4 * A.leafCount).fill(1);
   private center = { x: 0, z: 0 };
   private started = false;
+  private offCampus = false;
   /** True inside a building. Defaults to open ground until footprints load. */
   private blocked: (x: number, z: number) => boolean = () => false;
   setBuildings(inBuilding: (x: number, z: number) => boolean): void { this.blocked = inBuilding; }
@@ -63,6 +65,7 @@ export class AmbientLife implements System {
   }
   /** The nearest squirrel that is close enough to feed but not so close it runs, or -1. */
   feedable(p: { x: number; y: number; z: number }): number {
+    if (downtown(p.x)) return -1;
     const F = A.feed;
     let best = -1, reach: number = F.maxM;
     this.squirrels.forEach((s, i) => {
@@ -74,6 +77,7 @@ export class AmbientLife implements System {
   }
   /** The nearest squirrel out in the open within r of (x, z), for a dog to take an interest in. */
   squirrelNear(x: number, z: number, r: number): { x: number; z: number } | null {
+    if (downtown(x)) return null;
     let best: Squirrel | null = null;
     for (const s of this.squirrels) { const d = Math.hypot(s.x - x, s.z - z); if (s.state !== "gone" && d < r) { best = s; r = d; } }
     return best;
@@ -116,9 +120,18 @@ export class AmbientLife implements System {
     dt = Math.min(dt, 0.1);
     this.t += dt;
     const p = this.player();
-    if (!this.started) { this.started = true; this.center = { ...p }; }
+    const away = downtown(p.x);
+    if (away !== this.offCampus) {
+      this.offCampus = away;
+      this.nearTimer = 1;
+      this.hunt = this.feed = null;
+      this.fed = -1;
+      for (const m of [...this.squirrelMeshes, this.meshes.rabbit, this.meshes.owl, this.meshes.falcon, this.meshes.bird]) m.setEnabled(!away);
+    }
     this.nearTimer += dt;
     if (this.nearTimer >= 1) { this.nearTimer = 0; this.near = nearbyTrees(this.trees, p.x, p.z, A.radius); }
+    if (away) { this.updateLeaves(dt); return; }
+    if (!this.started) { this.started = true; this.center = { ...p }; }
     this.updateHunt(p);
     this.updateSquirrels(dt, p);
     this.updateRabbits(dt, p);

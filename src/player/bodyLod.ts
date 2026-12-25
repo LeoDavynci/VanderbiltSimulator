@@ -1,7 +1,8 @@
+import type { CrowdLook } from "./broadwayLook";
 // The crowd's two distance levels: the same outfit as bodyShapes.lookPieces, built from a few shared shapes (mostly a tapered tube
 // and a block, sized per piece) so both levels together cost far fewer draw calls and triangles. Pure data, no Babylon.
 import { box, ellipsoid, HEAD, join, loft, pieceGeo, shell, type Bone, type Geo, type Slot } from "./bodyShapes";
-import { BAGS, BOTTOMS, BUILDS, GLASSES, HAIR_STYLES, HATS, SHOES, TOPS, type Look } from "./character";
+import { BAGS, BOTTOMS, BUILDS, GLASSES, HAIR_STYLES, HATS, SHOES, TOPS } from "./character";
 
 export type V3 = readonly [number, number, number];
 export type Level = 1 | 2;
@@ -49,7 +50,7 @@ const TALL: ReadonlySet<string> = new Set(["curly", "bun", "afro", "sidepart"]);
 
 /** What a crowd student wears at a level, with their phone and umbrella (shown only when held up). Level 2 keeps head, hair, trunk,
  * limbs, feet and the big things. */
-export function lodPieces(l: Look, level: Level): LodPiece[] {
+export function lodPieces(l: CrowdLook, level: Level): LodPiece[] {
   const near = level === 1, build = BUILDS[l.build]!, top = TOPS[l.top]!, bottom = BOTTOMS[l.bottom]!.id, shoes = SHOES[l.shoes]!;
   const limb = build.limb * (l.female ? 0.93 : 1), [tx, tz] = build.torso, wide: V3 = [tx, 1, tz];
   const out: LodPiece[] = [];
@@ -70,10 +71,17 @@ export function lodPieces(l: Look, level: Level): LodPiece[] {
       if (HAIR[worn] === "lod.hairLong") block("head", slot, [0.17, 0.26, 0.05], [0, 0.08, -0.095]);
     }
   }
-  if (hat !== "none") add("head", near ? `head.hat.${hat}` : "lod.hair2", "hat", near ? [1.04, 1.04, 1.04] : [1.1, 1.1, 1.1], [0, -0.008, 0]);
-  add("torso", near ? (l.female ? "lod.torsoF" : "lod.torso") : "lod.torso2", "top", wide);
-  trunk("torso", "bottom", [0.178 * (l.female ? 1.1 : 1), 0.19, 0.1], 0.04);
-  if (bottom === "skirt") {
+  if (l.western) {
+    add("head", "head.western", "hat");
+    if (near) add("head", "head.band", "frame");
+  } else if (hat !== "none") add("head", near ? `head.hat.${hat}` : "lod.hair2", "hat", near ? [1.04, 1.04, 1.04] : [1.1, 1.1, 1.1], [0, -0.008, 0]);
+  if (l.nightOut && near) {
+    add("torso", "torso.bare", "skin", wide);
+    add("torso", "torso." + l.nightOut, "top", wide);
+  } else add("torso", near ? (l.female ? "lod.torsoF" : "lod.torso") : "lod.torso2", "top", wide);
+  trunk("torso", l.nightOut === "mini" ? "top" : "bottom", [0.178 * (l.female ? 1.1 : 1), 0.19, 0.1], 0.04);
+  if (!near && l.nightOut === "mini") trunk("torso", "top", [0.22, 0.29, 0.15], 0.06);
+  if (bottom === "skirt" && !l.nightOut) {
     if (near) add("torso", "torso.skirt", "bottom", wide);
     else trunk("torso", "bottom", [0.2, 0.4, 0.16], 0.06);
   }
@@ -89,13 +97,16 @@ export function lodPieces(l: Look, level: Level): LodPiece[] {
     if (near) block("torso", "bag", [0.02, 0.4, 0.03], [0.3 * tx, 0.4, 0]);
   }
 
+  if (near && l.chapter) add("torso", "torso." + l.chapter, "print", wide);
+  if (l.tallBoots) add("shin", "shin.boot", "shoe", [limb, 1, limb]);
   const sleeve = top.longSleeve;
-  if (sleeve || !near) tube("upperArm", sleeve ? "top" : "skin", sleeve ? 0.056 : 0.048, 0.03, 0.35);
+  if (l.sleeveless) tube("upperArm", "skin", 0.055, 0.012, 0.33);
+  else if (sleeve || !near) tube("upperArm", sleeve ? "top" : "skin", sleeve ? 0.056 : 0.048, 0.03, 0.35);
   else {
     tube("upperArm", "skin", 0.047, -0.02, 0.31);
     tube("upperArm", "top", 0.06, 0.03, 0.17);
   }
-  if (!sleeve && !near) tube("upperArm", "top", 0.06, 0.03, 0.15);
+  if (!sleeve && !near && !l.sleeveless) tube("upperArm", "top", 0.06, 0.03, 0.15);
   tube("forearm", sleeve ? "top" : "skin", 0.046, 0.03, 0.28);
   if (near) {
     block("forearm", "skin", [0.03, 0.14, 0.074], [0, -0.33, 0.004]);
@@ -107,7 +118,8 @@ export function lodPieces(l: Look, level: Level): LodPiece[] {
   if (bottom === "pants") tube("thigh", "bottom", 0.09, 0.05, 0.52);
   else {
     tube("thigh", "skin", 0.07, 0, 0.47);
-    if (bottom === "shorts") tube("thigh", "bottom", 0.092, 0.04, 0.35);
+    if (l.nightOut) tube("thigh", l.nightOut === "mini" ? "top" : "bottom", 0.092, 0.04, 0.215);
+    else if (bottom === "shorts") tube("thigh", "bottom", 0.092, 0.04, 0.35);
   }
   tube("shin", bottom === "pants" ? "bottom" : "skin", bottom === "pants" ? 0.074 : 0.048, 0.04, 0.4);
   if (near) {

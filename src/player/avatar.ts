@@ -1,3 +1,4 @@
+import type { CrowdLook } from "./broadwayLook";
 import { Color3, MaterialPluginBase, Matrix, Mesh, Quaternion, Scene, StandardMaterial, TransformNode, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 const A = CONFIG.avatar;
@@ -137,9 +138,9 @@ export class Avatar {
   readonly player: boolean;
 
   /** withMeshes false builds only the jointed rig, for posing; "crowd" adds the joints the Hyper style's crowd bodies have. disguise replaces the meshes with a special NPC look. */
-  constructor(scene: Scene, look: Look = defaultLook(), withMeshes: boolean | "player" | "crowd" = true, disguise: Disguise = null) {
+  constructor(scene: Scene, look: CrowdLook = defaultLook(), withMeshes: boolean | "player" | "crowd" = true, disguise: Disguise = null) {
     this.player = withMeshes === "player" && !disguise;
-    look = normalizeLook(look); // the character screen passes merged looks that were never normalized
+    look = { ...look, ...normalizeLook(look) }; // the character screen passes merged looks that were never normalized
     const node = (name: string, parent: TransformNode, x = 0, y = 0): TransformNode => {
       const n = new TransformNode(name, scene);
       n.parent = parent;

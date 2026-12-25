@@ -38,3 +38,9 @@ export function owlCallNotes(baseHz: number, gain: number): readonly OwlNote[] {
     { delaySec: 0.98, durSec: 0.52, startHz: baseHz, endHz: baseHz * 0.84, gain },
   ];
 }
+
+/** One background at a time. Clubs that run their own show leave the shared channel quiet. */
+export function background(campus: boolean, indoors: boolean, bar: boolean): "nature" | "street" | "bar" | "quiet" {
+  if (indoors) return bar ? "bar" : "quiet";
+  return campus ? "nature" : "street";
+}

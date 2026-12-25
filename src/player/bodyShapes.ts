@@ -1,3 +1,4 @@
+import type { CrowdLook } from "./broadwayLook";
 // Pure low-poly body geometry and the list of pieces a look wears. Each piece hangs off one joint of the avatar rig and is
 // painted one color slot, so the player can merge its pieces per joint and the crowd can thin-instance each piece shape once.
 import { CONFIG } from "../core/config";
@@ -5,7 +6,7 @@ import { BAG_COLORS, BAGS, BOTTOM_COLORS, BOTTOMS, BUILDS, CLOTH_COLORS, GLASSES
 
 export interface Geo { positions: number[]; indices: number[] }
 export type Bone = "torso" | "head" | "upperArm" | "forearm" | "thigh" | "shin" | "foot";
-export type Slot = "skin" | "nose" | "lip" | "eye" | "brow" | "hair" | "stubble" | "top" | "bottom" | "shoe" | "sole" | "bag" | "frame" | "hat" | "scarf" | "cup" | "phone" | "umbrella";
+export type Slot = "print" | "skin" | "nose" | "lip" | "eye" | "brow" | "hair" | "stubble" | "top" | "bottom" | "shoe" | "sole" | "bag" | "frame" | "hat" | "scarf" | "cup" | "phone" | "umbrella";
 type V3 = readonly [number, number, number];
 /** key names a shape shared by everyone who wears it; scale (about pivot, in joint space) is per look. */
 /** side: 0 left, 1 right for a piece worn on only one of a sided bone's two; omitted means both. */
@@ -258,10 +259,59 @@ const hex = (rings: readonly Ring[], capBottom = true, capTop = true): Geo => mo
 const FOREARM: readonly Ring[] = [{ y: -0.255, rx: 0.022, rz: 0.028 }, { y: -0.16, rx: 0.032, rz: 0.036 }, { y: -0.05, rx: 0.04, rz: 0.042 }, { y: 0.035, rx: 0.036, rz: 0.036 }];
 const SOFT = [1.45, 1.22, 1.16, 1.05], ANGULAR = [1.6, 1.26, 0.98, 0.91];
 const FACIAL_HAIR = CONFIG.avatar.facialHair;
+// Two-sided varsity prints. The strokes curve around the chest and back of the shirt.
+function letters(pike: boolean): Geo {
+  const bars: Geo[] = [];
+  for (const side of [-1, 1]) {
+    const stroke = (x: number, y: number, u: number, v: number) => {
+      const cx = (x + u) / 2, cy = (y + v) / 2;
+      bars.push(move(box(Math.hypot(u - x, v - y) + 0.014, 0.024, 0.032, cx, cy),
+        (p) => {
+          const [a, b] = rotZ(Math.atan2(v - y, u - x), cx, cy)(p);
+          return [-side * a, 0.36 + b, side * (0.112 - 1.4 * a * a - p[2])];
+        }));
+    };
+    const triangle = (x: number, alpha = false) => {
+      stroke(x - 0.037, -0.05, x, 0.05);
+      stroke(x, 0.05, x + 0.037, -0.05);
+      const w = alpha ? 0.024 : 0.037, y = alpha ? -0.016 : -0.05;
+      stroke(x - w, y, x + w, y);
+    };
+    if (pike) {
+      for (const x of [-0.132, -0.068, -0.03]) stroke(x, -0.05, x, 0.05);
+      stroke(-0.132, 0.05, -0.068, 0.05);
+      for (const y of [-0.05, 0.05]) stroke(-0.03, 0, 0.033, y);
+      triangle(0.1, true);
+    } else {
+      triangle(-0.1); triangle(0.1);
+      stroke(-0.032, 0.05, 0.032, 0.05);
+      stroke(0, 0.05, 0, -0.05);
+    }
+  }
+  return join(...bars);
+}
+
 const GEO: Record<string, () => Geo> = {
   "head.glasses.round": () => join(frames(), pair(rim(6, 0.021))),
   "head.glasses.square": () => join(frames(), pair(rim(4, 0.019))),
   "head.glasses.shades": () => join(frames(), pair(box(0.044, 0.028, 0.005, EYE_X, EYE_Y, LENS_Z))),
+  "head.western": () => join(
+    move(loft([{ y: 0.246, rx: 0.216, rz: 0.205 }, { y: 0.258, rx: 0.216, rz: 0.205 }], 16), ([x, y, z]) => [x, y + 1.35 * x * x - 0.35 * z * z, z]),
+    loft([{ y: 0.25, rx: 0.11, rz: 0.131 }, { y: 0.365, rx: 0.09, rz: 0.111 }, { y: 0.388, rx: 0.079, rz: 0.092 }, { y: 0.368, rx: 0.05, rz: 0.07 }], 12)),
+  "head.band": () => loft([{ y: 0.276, rx: 0.11, rz: 0.131 }, { y: 0.298, rx: 0.106, rz: 0.127 }], 12, false, false),
+  // A fitted shell sits just outside the body. Leave shoulders bare on both cuts.
+  "torso.bare": () => loft([{ y: 0, rx: 0.14, rz: 0.078 }, ...TORSO_F.slice(1)], 10),
+  "torso.crop": () => loft([
+    { y: 0.185, rx: 0.181, rz: 0.111 }, ...scaleRings(TORSO_F.slice(2, 4), 1.07),
+    { y: 0.415, rx: 0.228, rz: 0.12, z: 0.011 },
+  ], 10),
+  "torso.mini": () => loft([
+    { y: -0.235, rx: 0.225, rz: 0.16 }, { y: -0.055, rx: 0.216, rz: 0.135 },
+    ...scaleRings(TORSO_F.slice(0, 4), 1.07), { y: 0.415, rx: 0.228, rz: 0.12, z: 0.011 },
+  ], 10),
+  "torso.delta": () => letters(false),
+  "torso.pike": () => letters(true),
+  "shin.boot": () => loft([{ y: -0.397, rx: 0.057, rz: 0.063 }, { y: -0.32, rx: 0.062, rz: 0.066 }, { y: -0.145, rx: 0.085, rz: 0.091 }], 8),
   "head.hat.cap": () => join(shell(1.15, 0.24, 0.15), box(0.11, 0.008, 0.08, 0, 0.262, 0.14)),
   "head.hat.beanie": () => join(shell(1.17, 0.2, 0.36), ellipsoid(0, 0.35, -0.04, 0.028, 0.028, 0.028, 6)),
   "head.hat.bucket": () => join(shell(1.15, 0.24, 0.1), loft([{ y: 0.225, rx: 0.14, rz: 0.155 }, { y: 0.262, rx: 0.088, rz: 0.11 }], 10, false, false)),
@@ -592,7 +642,7 @@ const TALL_HAIR: ReadonlySet<string> = new Set(["curly", "bun", "afro", "sidepar
 const HAT_OVER_HAIR = 1.06, HAT_PIVOT: V3 = [0, 0.19, -0.01];
 
 /** The pieces a look wears, each once (limbs and feet are worn on both sides). `phone` is for the crowd, whose people also carry a phone and an umbrella they show only when needed. */
-export function lookPieces(l: Look, phone = false, player = false): Piece[] {
+export function lookPieces(l: CrowdLook, phone = false, player = false): Piece[] {
   const face = HERITAGES[l.heritage]!.face, build = BUILDS[l.build]!, top = TOPS[l.top]!, bottom = BOTTOMS[l.bottom]!.id, shoes = SHOES[l.shoes]!;
   const longSleeve = top.longSleeve, limb = build.limb * (l.female ? 0.93 : 1);
   const tx = build.torso[0], tz = build.torso[1], hips: V3 = [tx * (l.female ? 1.1 : 1), 1, tz * (l.female ? 1.03 : 1)];
@@ -611,7 +661,10 @@ export function lookPieces(l: Look, phone = false, player = false): Piece[] {
   const hair = hat !== "none" && TALL_HAIR.has(style) ? "short" : style; // tall hair would poke through a hat
   if (hair === "buzz" || hair === "fade") add("head", "hair.buzz", "stubble", head);
   if (hair !== "buzz" && hair !== "bald") add("head", `hair.${hair}`, "hair", head);
-  if (hat !== "none") add("head", `hat.${hat}`, "hat", hair === "bald" || hair === "buzz" ? head : [face.headW * HAT_OVER_HAIR, HAT_OVER_HAIR, HAT_OVER_HAIR], HAT_PIVOT);
+  if (l.western) {
+    add("head", "western", "hat", head);
+    add("head", "band", "frame", head);
+  } else if (hat !== "none") add("head", `hat.${hat}`, "hat", hair === "bald" || hair === "buzz" ? head : [face.headW * HAT_OVER_HAIR, HAT_OVER_HAIR, HAT_OVER_HAIR], HAT_PIVOT);
   const glasses = GLASSES[l.glasses]!.id;
   if (glasses !== "none") add("head", `glasses.${glasses}`, "frame", head);
   if (l.headphones) {
@@ -620,11 +673,14 @@ export function lookPieces(l: Look, phone = false, player = false): Piece[] {
   }
   if (l.scarf) add("torso", "scarf", "scarf", [tx, 1, tz]);
   const loose = player && top.id === "hoodie" ? fit.hoodieWidth : 1;
-  add("torso", l.female ? "female" : "male", "top", [tx * loose, 1, tz]);
-  add("torso", "pelvis", "bottom", hips);
+  if (l.nightOut) {
+    add("torso", "bare", "skin", [tx, 1, tz]);
+    add("torso", l.nightOut, "top", [tx, 1, tz]);
+  } else add("torso", l.female ? "female" : "male", "top", [tx * loose, 1, tz]);
+  add("torso", "pelvis", l.nightOut === "mini" ? "top" : "bottom", hips);
   if (top.id === "hoodie") add("torso", "hood", "top", [tx, 1, tz]);
   else if (top.collar) add("torso", "collar", "top", [tx, 1, tz]);
-  if (bottom === "skirt") add("torso", "skirt", "bottom", hips);
+  if (bottom === "skirt" && !l.nightOut) add("torso", "skirt", "bottom", hips);
   const bag = BAGS[l.bag]!.id;
   if (bag !== "none") add("torso", `bag.${bag}`, "bag", [tx, 1, tz]);
   const thick: V3 = [limb, 1, limb];
@@ -632,14 +688,17 @@ export function lookPieces(l: Look, phone = false, player = false): Piece[] {
   const sleeve: V3 = [width, 1, width];
   const [sx, sz] = female ? fit.female.sleeveScale : ONE;
   if (!longSleeve) add("upperArm", "skin", "skin", thick);
+  if (l.chapter) add("torso", l.chapter, "print", [tx, 1, tz]);
+  if (l.tallBoots) add("shin", "boot", "shoe", thick);
   if (player && !longSleeve) add("upperArm", "short", "top", [width * sx, top.collar ? fit.poloLength : fit.teeLength, width * sz]);
-  else add("upperArm", "sleeve", "top", longSleeve ? [width * sx, 1, width * sz] : [limb, 0.42, limb]);
+  else if (!l.sleeveless) add("upperArm", "sleeve", "top", longSleeve ? [width * sx, 1, width * sz] : [limb, 0.42, limb]);
   add("forearm", "skin", "skin", thick);
   if (longSleeve) add("forearm", "sleeve", "top", sleeve);
   if (l.cup) add("forearm", "cup", "cup", ONE, ORIGIN, 0);
   if (phone) { add("forearm", "phone", "phone", ONE, ORIGIN, 1); add("forearm", "umbrella", "umbrella", ONE, ORIGIN, 1); }
   if (bottom !== "pants") add("thigh", "skin", "skin", thick);
-  if (player && bottom === "skirt") add("thigh", "lining", "bottom", thick);
+  if (l.nightOut) add("thigh", "shorts", l.nightOut === "mini" ? "top" : "bottom", [limb, 0.56, limb]);
+  else if (player && bottom === "skirt") add("thigh", "lining", "bottom", thick);
   else if (bottom !== "skirt") add("thigh", bottom === "shorts" ? "shorts" : "cloth", "bottom", thick);
   add("shin", bottom === "pants" ? "cloth" : "skin", bottom === "pants" ? "bottom" : "skin", thick);
   const foot = female ? fit.female.shoeScale : ONE;
@@ -656,6 +715,7 @@ const CUP: RGB = [0.93, 0.9, 0.85], FRAME = [0.09, 0.09, 0.1] as const, LIGHT_SO
 export function slotColor(l: Look, slot: Slot): RGB {
   const skin = SKIN_TONES[l.skin]!, hair = HAIR_COLORS[l.hair]!, tint = (c: RGB, k: V3): RGB => [c[0] * k[0], c[1] * k[1], c[2] * k[2]];
   switch (slot) {
+    case "print": return CLOTH_COLORS[1]!;
     case "skin": return skin;
     case "nose": return tint(skin, [0.96, 0.95, 0.95]);
     case "lip": return tint(skin, [0.84, 0.66, 0.64]);

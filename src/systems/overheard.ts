@@ -1,6 +1,7 @@
+import { downtown } from "../../shared/broadway/frame";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
-import { pickExchange, type Exchange, type Mood } from "../npc/overheard";
+import { BROADWAY_EXCHANGES, EXCHANGES, pickExchange, type Exchange, type Mood } from "../npc/overheard";
 import { mulberry32 } from "../props/ambientMath";
 
 const O = CONFIG.crowd.social.overheard;
@@ -12,7 +13,7 @@ export class Overheard implements System {
   private rng = mulberry32(CONFIG.crowd.seed + 301);
   private t = 3;
   private at = 0;
-  private now: { group: number[]; ex: Exchange } | null = null;
+  private now: { group: number[]; ex: Exchange; broadway: boolean } | null = null;
   private recent: Exchange[] = [];
   /** The last speaker laughs. */
   onLaugh: (npc: number) => void = () => {};
@@ -22,10 +23,12 @@ export class Overheard implements System {
   update(dt: number): void {
     if ((this.t -= dt) > 0) return;
     if (this.quiet()) { this.now = null; this.t = 1; return; }
+    const p = this.player(), broadway = downtown(p.x);
+    if (this.now?.broadway !== broadway) this.now = null;
     if (!this.now) {
-      const p = this.player(), groups = this.crowd.talkers(p.x, p.z, O.range), group = groups[Math.floor(this.rng() * groups.length)], ex = group && pickExchange(group.length, this.moods(), this.rng, this.recent);
+      const groups = this.crowd.talkers(p.x, p.z, O.range), group = groups[Math.floor(this.rng() * groups.length)], ex = group && pickExchange(group.length, this.moods(), this.rng, this.recent, broadway ? BROADWAY_EXCHANGES : EXCHANGES);
       if (!group || !ex) { this.t = 1; return; }
-      this.now = { group, ex }; this.at = 0;
+      this.now = { group, ex, broadway }; this.at = 0;
       this.recent.push(ex);
       if (this.recent.length > O.recent) this.recent.shift();
     }

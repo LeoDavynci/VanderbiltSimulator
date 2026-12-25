@@ -23,6 +23,7 @@ export class Furniture implements System {
   update(): void {
     const seats = this.seats();
     const sitting = this.walker.sitting;
+    if (sitting?.tour) { this.show(""); return; }
     if (sitting) {
       const present = seats.some((s) => s.x === sitting.x && s.y === sitting.y && s.z === sitting.z);
       if (!present || this.input.pressed(CONFIG.entrances.interaction.key) || this.input.pressed("Space")) this.walker.stand();
@@ -39,7 +40,9 @@ export class Furniture implements System {
     let best = Infinity;
     let nearest: FurnitureSeat | undefined;
     for (const seat of seats) {
-      const dist = Math.hypot(seat.x - p.x, seat.z - p.z), score = seatScore(seat, p);
+      const dist = Math.hypot(seat.x - p.x, seat.z - p.z);
+      // Score from the accessible edge of a ride so a stool behind you cannot steal E.
+      const score = seatScore(seat, p) - (seat.ride ? seat.ride.reach - F.reach : 0);
       if (dist >= (seat.ride?.reach ?? F.reach) || score >= best || Math.abs(seat.y - p.y) > F.floorTolerance || this.occupied(seat.x, seat.y, seat.z)) continue;
       if (dist > 0 && !seat.ride) {
         const start = new Vector3(p.x, p.y + F.sightHeight, p.z);

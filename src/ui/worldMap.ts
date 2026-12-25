@@ -9,7 +9,7 @@ import { NIGHT, type MapData, type MapPose, type QuestMark } from "./mapView";
 import type { Bounds } from "./mapMath";
 import type { RouteView } from "../systems/route";
 import { strokeRoute } from "./routeDraw";
-import { isShuttleMark } from "./shuttleMarks";
+import { isShuttleMark, mapShuttle } from "./shuttleMarks";
 import { SPORT_MARKS } from "./sportMarks";
 import type { RaceView } from "../systems/dailyRace";
 import { topScores, type HoopScore } from "../net/hoops";
@@ -57,6 +57,7 @@ export interface WorldMapHost {
   available: ReadonlySet<string>;
   pose: () => MapPose;
   others: () => readonly OtherPlayer[];
+  rideShuttle?: (to: { x: number; z: number; yaw: number }) => void;
   teleport?: (x: number, z: number) => void;
   waypoint: WaypointAccess;
   /** Field goals, under the races: the week's best. */
@@ -93,14 +94,20 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
 
   // ---- overlay: top right column (close, then legend and the online list, which Menus adds inside .u-map-panels), place name and scale bottom left, keys and the waypoint button bottom right
   const side = el("div", "u-map-side", "", wrap);
-  const close = el("button", "u-btn u-map-close", "CLOSE", side);
+  const actions = el("div", "u-map-actions", "", side);
+  const destination = mapShuttle(host.pose().x);
+  if (host.rideShuttle && !host.plan) {
+    const board = el("button", "u-btn primary u-map-shuttle", destination.id === "broadway" ? "GO TO BROADWAY" : "BACK TO CAMPUS", actions);
+    board.onclick = () => host.rideShuttle?.(destination.arrive);
+  }
+  const close = el("button", "u-btn u-map-close", "CLOSE", actions);
   close.setAttribute("aria-label", "Close the map");
   const xi = el("span", "u-map-xi", "\u2715", close); // the cross sits in the same button as the word
   xi.setAttribute("aria-hidden", "true");
   close.onclick = () => host.close();
   const panels = el("div", "u-map-panels", "", side);
   const key = el("div", "u-map-key u-panel", "", panels);
-  el("div", "u-lbl u-map-title", "Campus map", key);
+  el("div", "u-lbl u-map-title", destination.id === "campus" ? "Lower Broadway" : "Campus map", key);
   const legend = el("div", "u-map-legend", "", key);
   for (const [cls, label] of LEGEND) { const it = el("span", "u-lg", "", legend); el("i", `u-lg-i ${cls}`, "", it); it.append(label); }
   for (const [color, label] of [[CONFIG.race.color, "Speed run"], [CONFIG.quest.color, "Quest"], [U.shuttleColor, "Shuttle stop"], [U.sportColors.fieldGoal, "Field goals"], [U.sportColors.discGolf, "Disc golf"], [U.sportColors.basketball, "Basketball"], [U.sportColors.dash, "Track dash"], [U.sportColors.volleyball, "Volleyball"], [U.sportColors.frisbee, "Frisbee catch"], [U.sportColors.spikeball, "Spikeball"], [U.sportColors.karts, "Go karts"]] as const) {
@@ -270,13 +277,15 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     follow = { id, place, x: at0.x, z: at0.z };
   });
   const zoomBy = (factor: number, sx: number, sy: number): void => { goal = Math.min(maxScale(), Math.max(fitAll, goal * factor)); anchorX = sx; anchorY = sy; ease = null; idle = 0; };
+  // Local stops become selectable at the same zoom where their rings appear.
+  const localStops = () => view.scale >= CONFIG.broadway.street.stopMapScale ? data.busStops : [];
   const onKey = (e: KeyboardEvent): void => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const c = e.code;
     if (PAN[c]) { keys.add(c); sel = null; e.preventDefault(); }
     else if (c === "Equal" || c === "NumpadAdd") { e.preventDefault(); zoomBy(M.zoomKeyStep, view.w / 2, view.h / 2); }
     else if (c === "Minus" || c === "NumpadSubtract") { e.preventDefault(); zoomBy(1 / M.zoomKeyStep, view.w / 2, view.h / 2); }
-    else if ((c === "Enter" || c === "NumpadEnter") && e.target instanceof Element && e.target.closest(".u-online-row")) return; // Enter on a focused roster row presses it
+    else if ((c === "Enter" || c === "NumpadEnter") && e.target instanceof Element && e.target.closest(".u-online-row, .u-map-actions")) return; // Let Enter activate the focused control.
     else if (c === "Enter" || c === "NumpadEnter") { e.preventDefault(); if (!e.repeat) doAction(); } // preventDefault also stops a focused button from clicking a second time
   };
   const onKeyUp = (e: KeyboardEvent): void => { keys.delete(e.code); };
@@ -339,7 +348,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     if (host.teleport && u.shiftKey) { travel(x, z); return; }
     const rv = host.plan ? null : host.race?.view();
     // The closest ring within reach of the click, else whatever building is there.
-    const rings = host.plan ? [] : [...(rv && !rv.active ? rv.races.map((r, i) => ({ id: `race${i}`, name: raceName(i), x: r.from.x, z: r.from.z })) : []), ...SPORT_MARKS.map((m, i) => ({ id: `sport${i}`, name: m.name, x: m.x, z: m.z })), ...data.shuttles];
+    const rings = host.plan ? [] : [...(rv && !rv.active ? rv.races.map((r, i) => ({ id: `race${i}`, name: raceName(i), x: r.from.x, z: r.from.z })) : []), ...SPORT_MARKS.map((m, i) => ({ id: `sport${i}`, name: m.name, x: m.x, z: m.z })), ...data.shuttles, ...localStops()];
     const off = (m: { x: number; z: number }): number => Math.hypot(x - m.x, z - m.z) * view.scale;
     const near = rings.filter((m) => off(m) <= RACE_TAP_PX).sort((a, b) => off(a) - off(b))[0];
     const hit = near ? { ...near, landmark: true, footprint: [] } : data.snap(x, z, snapRadius());
@@ -480,6 +489,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
         if (lock?.name !== label) ringName(label, x, y); // the reticle already names it
       }
     }
+    if (!host.plan) for (const m of localStops()) { const [x, y] = at(m.x, m.z); ring(x, y, U.shuttleColor); }
     if (!host.plan) for (const m of data.shuttles) { const [x, y] = at(m.x, m.z); ring(x, y, U.shuttleColor); if (lock?.id !== m.id) ringName(m.name, x, y); }
     if (!host.plan) SPORT_MARKS.forEach((m, i) => { const [x, y] = at(m.x, m.z); ring(x, y, m.color); if (lock?.id !== `sport${i}`) ringName(m.name, x, y); });
     const w = wp.get();

@@ -8,6 +8,16 @@ const label = (c: string): string => c.replace("Key", "");
 const text = (c: Partial<HintCtx>): string => hintsFor({ ...base, ...c }, label).map(([k, t]) => `${k} ${t}`).join("\n");
 
 describe("key hints", () => {
+  it("keeps walking controls out of Broadway seats and restores them on foot", () => {
+    for (const broadwaySeat of ["tour", "bull", "chair"] as const) {
+      expect(text({ broadwaySeat, swingMode: true, lawn: "off" })).not.toMatch(/Run|Slide|swing|lawn games|Doors/);
+      const buttons = touchLayout({ ...base, broadwaySeat, aiming: false });
+      expect(buttons.use?.code).toBe("KeyE");
+      expect(buttons.act).toBeNull();
+      expect(buttons.jump).toBeNull();
+    }
+    expect(text({})).toContain("Run");
+  });
   it("offers a sip only with a cafe drink in hand", () => {
     expect(text({ coffee: true })).toContain("Q Drink your coffee");
     expect(text({ coffee: true, indoors: true })).toContain("Q Drink your coffee");

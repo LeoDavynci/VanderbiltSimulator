@@ -18,7 +18,7 @@ Settings > Sound has a master volume and these (`src/core/mixer.ts`). Each multi
 
 | Key | Label | Controls |
 |---|---|---|
-| `ambience` | Wind and birds | Day birds and wind, night breeze, owls |
+| `ambience` | Nature and Broadway music | Campus birds and wind, night breeze, owls, and Broadway music |
 | `steps` | Footsteps and leaves | Footsteps, rustling leaves |
 | `web` | Web and air rush | Web shot, wind rush in the air |
 | `impacts` | Punches and crashes | Punches, slaps, crashes, scrapes, tire squeal, meteors, every sport and lawn game |
@@ -84,7 +84,9 @@ Made in code, no files. `scheduleVoice` in `src/systems/playerAudio.ts` turns ea
 
 | Sound | When | Slider | Files |
 |---|---|---|---|
-| Birds and wind | Day. No stand-in | `ambience` | `wind-birds.ogg`, `birds.ogg` |
+| Club ambience | Outside Broadway venues, clearer near doors | `ambience` | Generated in code by `broadwayStreetMusic.ts` |
+| Broadway two-step | Inside honky-tonks | `ambience` | Generated in code by `broadwayMusic.ts` |
+| Birds and wind | Campus by day. No stand-in | `ambience` | `wind-birds.ogg`, `birds.ogg` |
 | Night breeze | Night | `ambience` | `night.ogg` |
 | Owls | Night, every 6 to 15 seconds, from a random side | `ambience` | `owl-*.ogg` |
 

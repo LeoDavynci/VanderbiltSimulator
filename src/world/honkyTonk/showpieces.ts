@@ -1,8 +1,9 @@
 // The one of a kind things in Honky Tonk Central: Kevin the mechanical bull in his ring, the ticket booth, the lost luggage counter, the dining car
 // booths, the departures frame, the covered wagon, the games, the kitchen, the restrooms and the green room.
 import type { FloorId, Rect } from "../../../shared/honkyTonkPlan";
-import type { V } from "../buildingGeometry";
-import { shade, type Rgb } from "../sculptKit";
+import { CONFIG } from "../../core/config";
+import { emptyMesh, type MeshData, type V } from "../buildingGeometry";
+import { Sculpt, shade, type Rgb } from "../sculptKit";
 import { drink } from "./bar";
 import { bench, framed, shadeLamp } from "./furniture";
 import { bead, range, spread, T, WHITE, type Face, type Kit } from "./kit";
@@ -13,11 +14,22 @@ export function bullRing(kit: Kit, floor: FloorId, x: number, b: number, r: numb
   const s = kit.at(floor, x, b, "front"), n = 20; const ring = (rad: number, y: number): V[] => range(n).map((i) => [Math.sin((i / n) * TAU) * rad, y, Math.cos((i / n) * TAU) * rad]);
   s.prism(ring(r - 0.3, 0), ring(r - 0.3, 0.16), T.denim); for (const i of range(n)) { const a = ((i + 0.5) / n) * TAU, w = 2 * r * Math.sin(Math.PI / n), q = s.part([Math.sin(a) * (r - 0.17), 0, Math.cos(a) * (r - 0.17)], a); q.box(0, 0, 0, w + 0.02, 0.4, 0.34, i % 2 ? T.red : T.cream); q.limb([[-w / 2, 0.4, 0, 0.17], [w / 2, 0.4, 0, 0.17]], 10, i % 2 ? shade(T.red, 1.08) : WHITE); }
   for (const i of range(4)) { const k = Math.sin(((i + 0.5) / 4) * (Math.PI / 2)) * r, m = Math.cos(((i + 0.5) / 4) * (Math.PI / 2)) * r; kit.block(s, [-k, k], [-m, m], 0, 0.56); }
-  s.lathe(0, 0.16, 0, [[0.4, 0], [0.4, 0.05], [0.22, 0.12], [0.16, 0.2], [0.16, 0.72], [0.24, 0.8]], 16, T.iron); const k = s.part([0, 1.18, 0], 0.7), hide: Rgb = [0.34, 0.19, 0.12]; // turned a little, caught mid thought
+  s.lathe(0, 0.16, 0, [[0.4, 0], [0.4, 0.05], [0.22, 0.12], [0.16, 0.2], [0.16, 0.72], [0.24, 0.8]], 16, T.iron);
+  const [wx, wy, wz] = s.at, ride = CONFIG.luckyClub.show.ride;
+  (kit.floors[floor].seats ??= []).push({
+    x: wx, y: wy, z: wz, yaw: s.yaw + 0.7, height: ride.seat, kind: "chair", playerOnly: true,
+    ride: { name: "Kevin", prompt: "Ride Kevin", reach: ride.reach },
+  });
+  const panel = kit.at(floor, x + r + 0.32, b - r + 0.35, "left"); panel.taper(0, 0, 0, [0.4, 0.3], [0.46, 0.4], 1.0, T.ink); kit.neon(panel).box(-0.1, 1.0, 0.02, 0.07, 0.03, 0.07, T.hot); kit.neon(panel).box(0.02, 1.0, 0.02, 0.05, 0.02, 0.05, T.amber); panel.lathe(0.13, 1.0, 0.02, [[0.02, 0], [0.02, 0.09], [0.035, 0.1], [0.035, 0.14], [0, 0.15]], 8, T.red); kit.block(panel, [-0.23, 0.23], [-0.2, 0.2], 0, 1.05); // go, stop, and the other one
+}
+
+/** The body moves around the top of the fixed hydraulic post. */
+export function kevinMesh(): MeshData {
+  const mesh = emptyMesh(), k = new Sculpt(mesh, [0, 0, 0]), hide: Rgb = [0.34, 0.19, 0.12]; // turned a little, caught mid thought
   k.limb([[0, -0.02, -0.72, 0.2], [0, 0.0, -0.6, 0.31], [0, 0.02, -0.2, 0.36], [0, 0.03, 0.25, 0.36], [0, 0.06, 0.55, 0.31], [0, 0.1, 0.7, 0.24]], 16, hide); k.limb([[0, 0.12, 0.62, 0.23], [0, 0.26, 0.86, 0.19], [0, 0.24, 1.04, 0.17]], 14, hide); k.limb([[0, 0.2, 1.0, 0.165], [0, 0.12, 1.2, 0.13], [0, 0.09, 1.27, 0.12]], 12, [0.72, 0.52, 0.42]); for (const e of [-1, 1]) { k.limb([[e * 0.12, 0.36, 0.95, 0.045], [e * 0.34, 0.4, 0.97, 0.042], [e * 0.45, 0.54, 1.02, 0.028], [e * 0.44, 0.7, 1.08, 0.006]], 8, T.cream); k.ball(e * 0.2, 0.26, 0.93, 0.1, 0.045, 0.03, hide, 8); k.ball(e * 0.13, 0.28, 1.08, 0.03, 0.035, 0.025, T.ink, 8); k.ball(e * 0.05, 0.12, 1.31, 0.022, 0.018, 0.02, T.ink, 6); k.limb([[e * 0.17, 0.335, 1.03, 0.014], [e * 0.08, 0.32, 1.115, 0.014]], 4, T.ink); }
   k.limb([[0, 0.02, 1.37, 0.012], [-0.05, -0.04, 1.37, 0.012], [0, -0.09, 1.37, 0.012], [0.05, -0.04, 1.37, 0.012], [0, 0.02, 1.37, 0.012]], 5, T.brass); k.limb([[0, 0.1, -0.74, 0.03], [0.08, 0.02, -0.95, 0.022], [0.14, -0.3, -1.0, 0.018], [0.14, -0.42, -1.0, 0.045]], 6, hide);
   const strap = (z: number, rr: number, tone: Rgb, t: number): void => k.limb(range(17).map((i): [number, number, number, number] => [Math.sin((i / 16) * TAU) * rr, 0.02 + Math.cos((i / 16) * TAU) * rr, z, t]), 4, tone); strap(0.1, 0.372, T.leather, 0.03); strap(-0.05, 0.372, T.leather, 0.03); k.box(0, 0.36, 0.03, 0.3, 0.06, 0.5, T.oxblood); k.limb([[-0.09, 0.4, 0.2, 0.018], [-0.06, 0.49, 0.22, 0.018], [0.06, 0.49, 0.22, 0.018], [0.09, 0.4, 0.2, 0.018]], 6, T.pine);
-  const panel = kit.at(floor, x + r + 0.32, b - r + 0.35, "left"); panel.taper(0, 0, 0, [0.4, 0.3], [0.46, 0.4], 1.0, T.ink); kit.neon(panel).box(-0.1, 1.0, 0.02, 0.07, 0.03, 0.07, T.hot); kit.neon(panel).box(0.02, 1.0, 0.02, 0.05, 0.02, 0.05, T.amber); panel.lathe(0.13, 1.0, 0.02, [[0.02, 0], [0.02, 0.09], [0.035, 0.1], [0.035, 0.14], [0, 0.15]], 8, T.red); kit.block(panel, [-0.23, 0.23], [-0.2, 0.2], 0, 1.05); // go, stop, and the other one
+  return mesh;
 }
 /** The ticket window by the front door, with a brass grille and a roof like a small station. */
 export function ticketBooth(kit: Kit, floor: FloorId, x: number, b: number, face: Face): void {

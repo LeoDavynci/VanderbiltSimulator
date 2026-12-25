@@ -22,6 +22,8 @@ Read in December 2026. What was open and closed is as of 24 December 2026.
 | Inside Honky Tonk Central, three floors and four balconies | `shared/honkyTonkPlan.ts`, `src/world/honkyTonkInterior.ts` (see `docs/honky-tonk-central.md`) |
 | Inside Assembly Food Hall, two levels and the passage to 5th Avenue | `shared/foodHallPlan.ts`, `src/world/foodHallInterior.ts` (see `docs/food-hall.md`) |
 | Inside Tootsies and Robert's | `shared/tootsiesPlan.ts`, `shared/robertsPlan.ts`, `src/world/bars/` (see `docs/honky-tonk-insides.md`) |
+| Jason Aldean’s, four levels including a rooftop deck | `src/world/aldeanInterior.ts` |
+| Rideable party buses and pedal tavern | `src/props/broadwayTours.ts`, `src/world/broadwayTours.ts`, `src/systems/partyTours.ts` |
 | Shuttle | `src/systems/shuttle.ts` |
 | Streets, sidewalks, footprints, door levels | `npm run build:broadway`, then `npm run build:specs` |
 | Ground | `tools/python/broadway_terrain.py` |
@@ -132,8 +134,13 @@ Pedestrian Bridge as far as the barrier. The sidewalks are busiest from sundown 
 
 - Streets behind Broadway use mapped outlines and lidar heights with the game's stock walls.
 - The buildings from 6th to 8th, the Schermerhorn and the AT&T tower are plain. The bars are 1st to 5th.
-- Only some places can be entered: Casa Rosa, Honky Tonk Central, Lucky Bastard Saloon, Tootsies, Robert's Western World, Assembly Food Hall
+- Only some places can be entered: Casa Rosa, Honky Tonk Central, Lucky Bastard Saloon, Tootsies, Robert's Western World, Jason Aldean's,
+  Assembly Food Hall
   and the garage under Fifth + Broadway. The drive into the garage on Broadway is an opening: walk in, no key.
-- Jason Aldean's has an unfinished inside behind a shut door: `docs/aldeans-club.md` says what is there and what is left.
+- An earlier, unfinished club for Jason Aldean's (`docs/aldeans-club.md`) is still in the code but has no door.
 - Ole Red is a bar in the old Broadway National Bank. The bank's name is still cut in the stone, as on the real building.
 - The retractable bollards by Rep. John Lewis Way are lowered: the street never closes to cars.
+
+### Jason Aldean’s Kitchen + Rooftop Bar
+
+The [opening announcement](https://jasonaldeansbar.com/nashville/nashville-opening-announcement/) describes four stories, the tractor and the outdoor patio. [The Infatuation](https://www.theinfatuation.com/nashville/reviews/jason-aldean-s-kitchen-rooftop-bar) describes the red booths, bottle display, Food Basket and bigger rooftop stage. The front door, street width and deck elevation follow the exterior lot. The stairs, floor assignments, playable depth, fittings and painted view are approximations. The rear service areas are omitted.

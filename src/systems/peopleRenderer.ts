@@ -27,13 +27,15 @@ export function levelAt(d: number, was: Level, near: number = CONFIG.crowd.lod.n
 export class PeopleRenderer {
   readonly parts: Part[] = [];
   private people: Person[];
+  private readonly material: ReturnType<typeof personMaterial>;
   /** The Hyper style draws bodies its own way and leaves only phones and umbrellas to this class. */
   private real: RealCrowd | null;
 
   /** umbrella says who owns one; the others are built without. */
   constructor(scene: Scene, looks: readonly Look[], umbrella: (i: number) => boolean) {
     this.real = realPeople() && isHyper(scene) ? new RealCrowd(scene, looks) : null;
-    const material = personMaterial(scene, "crowd"), byKey = new Map<string, Part>(), room = new Map<string, number>();
+    this.material = personMaterial(scene, "crowd");
+    const byKey = new Map<string, Part>(), room = new Map<string, number>();
     const built = looks.map((look, i) => ([1, 2] as const).map((level) => lodPieces(look, level)
       .filter((p) => (p.slot !== "umbrella" || umbrella(i)) && (!this.real || p.slot === "phone" || p.slot === "umbrella"))
       .flatMap((p) => (p.side !== undefined ? [p.side] : SIDED.has(p.bone) ? [0, 1] : [0]).map((side) => ({ p, side, color: slotColor(look, p.slot) })))));
@@ -48,7 +50,7 @@ export class PeopleRenderer {
     }
     for (const [key, n] of room) {
       const mesh = paint(geoMesh(scene, `crowd_${key}`, lodGeo(key)), [1, 1, 1], 0, 0, 0, true);
-      mesh.material = material;
+      mesh.material = this.material;
       mesh.isPickable = false;
       mesh.layerMask = CONFIG.render.sharedLayerMask;
       const part: Part = { mesh, buf: new Float32Array(n * 16), colors: new Float32Array(n * 4), count: 0 };
@@ -113,5 +115,5 @@ export class PeopleRenderer {
   get triangles(): number { return this.drawn.reduce((n, p) => n + (p.mesh.getTotalIndices() / 3) * p.count, 0); }
   get drawCalls(): number { return this.drawn.filter((p) => p.count > 0).length; }
 
-  dispose(): void { this.real?.dispose(); for (const { mesh } of this.parts) mesh.dispose(); }
+  dispose(): void { this.real?.dispose(); for (const { mesh } of this.parts) mesh.dispose(); this.material.dispose(); }
 }

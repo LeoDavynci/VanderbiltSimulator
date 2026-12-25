@@ -12,7 +12,7 @@ import { BOLLARDS, BRIDGE, bridgeDeck, broadwayLamps, broadwayTrees, clearOfDoor
 import { covered, cut, tidyFace } from "../../shared/broadway/tidy";
 import { CONFIG } from "../../src/core/config";
 import { stopNear } from "../../src/systems/shuttle";
-import { isShuttleMark, shuttleMarks } from "../../src/ui/shuttleMarks";
+import { isShuttleMark, mapShuttle, shuttleMarks } from "../../src/ui/shuttleMarks";
 import { allSigns, packSigns } from "../../src/world/broadwaySigns";
 import { bridgeMesh } from "../../src/world/broadwayStreet";
 import { WalkGrid, crossings, type Area } from "../../tools/validate/walkAudit";
@@ -115,6 +115,13 @@ describe("street furniture", () => {
 });
 
 describe("the shuttle", () => {
+  it("offers the other district on the map and lands at its shuttle exit in both directions", () => {
+    for (const from of STOPS) {
+      const to = mapShuttle(from.at.x);
+      expect(to.id).toBe(from.to);
+      expect(mapShuttle(to.arrive.x)).toBe(from);
+    }
+  });
   it("has each stop on its own district's map, by name and where it stands", () => {
     for (const s of STOPS) {
       expect(shuttleMarks(s.id === "broadway")).toEqual([{ id: `shuttle:${s.id}`, name: s.name, x: s.at.x, z: s.at.z }]);
