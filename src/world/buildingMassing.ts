@@ -18,6 +18,7 @@ import { addGardenPatch, addGardenPlant } from "./gardenPlants";
 import { addCentennialBuilding } from "./centennialBuildings";
 import { addMedicalDrive } from "./medicalDrive";
 import { addWallBands } from "./wallBands";
+import { addPanelWalls } from "./facetedPanels";
 import { addCourtWall } from "./warrenFacade";
 import { addWarrenGarden } from "./warrenGarden";
 import { addWarrenCourt } from "./warrenCourt";
@@ -855,6 +856,7 @@ export function* massingSteps(walls: MeshData, roofs: MeshData, mass: Massing, b
   for (const loggia of mass.loggias ?? []) addLoggia(roofs, mass.grid, loggia, baseY, groundAt, earcut);
   for (const portico of mass.porticos ?? []) addFittedPortico(roofs, mass.grid, portico, baseY);
   if (mass.wallBands) addWallBands(roofs, mass.grid, mass.wallBands, baseY);
+  if (mass.panelWalls) addPanelWalls(roofs, mass.grid, mass.panelWalls, baseY);
   if (mass.medicalDrive) addMedicalDrive(roofs, mass, baseY, groundAt);
   if (mass.warrenCourt === "warren") addWarrenGarden(detailOf(roofs), mass.grid, groundAt);
   if (mass.warrenCourt) addWarrenCourt(roofs, mass.grid, baseY, mass.warrenCourt);

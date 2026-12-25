@@ -453,9 +453,13 @@ export const CONFIG = {
     // depth, deck seam pitch, rib width, lift and shade; dormer face proud of the wall line, roof overhang, frame and sill widths,
     // gap between lights, how far the glass stands proud and the arc samples. Meters, read by eye from the Google Earth frames.
     mansardFit: { overhang: 0.35, cornice: 0.55, seam: 0.9, seamRib: 0.06, seamLift: 0.02, seamDark: 0.82, dormerProud: 0.12, dormerEave: 0.15, frame: 0.18, sill: 0.25, lightGap: 0.14, glassProud: 0.02, arcSteps: 8 }, baseH: 3, baseStone: [0.58, 0.58, 0.56, 1] as const, flatRoof: [0.66, 0.66, 0.64, 1] as const, slate: [0.46, 0.48, 0.52, 1] as const, towerBrick: [0.8, 0.38, 0.27, 1] as const,
+    // opt-in precast panels with funnel windows (Massing.panelWalls, src/world/facetedPanels.ts, 25th Avenue office tower): rib width at the
+    // foot of the funnel, how far the funnel reaches over the window head and under the sill, joint width. Meters, by eye from Street View.
+    panelWalls: { rib: 0.1, head: 0.1, drop: 1.15, line: 0.03, proud: 0.04, calm: 0.93, face: [0.97, 0.96, 0.945, 1] as const, joint: [0.8, 0.8, 0.79, 1] as const,
+      blind: [0.76, 0.78, 0.81, 1] as const, back: [0.09, 0.09, 0.12, 1] as const, glass: [[0.05, 0.055, 0.09, 0.93], [0.07, 0.08, 0.12, 0.93], [0.04, 0.045, 0.08, 0.93], [0.09, 0.1, 0.14, 0.93]] as const },
     // opt-in glazing rows on fitted wall paths (Massing.wallBands, src/world/wallBands.ts, medical center): how far the panes stand proud of the
     // wall, mullion and rail sizes, the shortest wall that gets a row, and the colours read by eye from the Google Earth frames of 10/2025
-    wallBands: { proud: 0.04, mullion: 0.09, rail: 0.11, minRun: 0.8, back: [0.12, 0.15, 0.19, 1] as const, panel: [0.8, 0.84, 0.86, 1] as const,
+    wallBands: { proud: 0.04, mullion: 0.09, rail: 0.11, minRun: 0.8, ribs: { sheet: [0.94, 0.935, 0.92, 1] as const, line: [0.87, 0.865, 0.855, 1] as const }, back: [0.12, 0.15, 0.19, 1] as const, panel: [0.8, 0.84, 0.86, 1] as const,
       accents: [[0.75, 0.3, 0.2, 1], [0.86, 0.66, 0.25, 1], [0.36, 0.56, 0.72, 1], [0.8, 0.84, 0.86, 1]] as const,
       glass: { bronze: [0.32, 0.27, 0.27, 0.7] as const, dark: [0.17, 0.2, 0.25, 0.8] as const, teal: [0.36, 0.55, 0.62, 0.7] as const, blue: [0.4, 0.6, 0.74, 0.7] as const,
         // Wond'ry curtain wall, sky-facing lights and shaded panels beneath the overhang.
@@ -1320,6 +1324,8 @@ export const CONFIG = {
       { grid: 76.9, u: [-490, -488], w: [-354.4, -352.2] }, { grid: 76.9, u: [-475, -472.6], w: [-331.5, -317.5] }, { grid: 76.9, u: [-556, -550.6], w: [-297, -291] }, { grid: 76.9, u: [-527, -524.6], w: [-293.4, -291] },
       // Infinity apartments: the lidar read the walls and the 25th Avenue wires as rows of trees. Street trees are planted below.
       { grid: 58.6, u: [-478.5, -386.5], w: [-399, -335.2] }, { grid: 58.6, u: [-478.5, -475], w: [-335.2, -312] }, { grid: 58.6, u: [-424.5, -422], w: [-355.2, -314] },
+      // 25th Avenue office tower: the lidar read the parking podium and the tower walls as rows of trees. Replanted below.
+      { grid: 58.7, u: [-431.5, -386.8], w: [-355.8, -271] }, { grid: 58.7, u: [-478.5, -431], w: [-315.5, -270.5] },
       { grid: 6.1, u: [-936, -906], w: [-602, -588.4] }, // nothing in front of the track jumbotron
       { grid: 6.1, u: [-988, -972], w: [-572, -556] }, // the lidar read the throwing cage's net as a tree
       // Stevenson: the walk between Chemistry and Mathematics and on past the round building stays open (IMG_5732, IMG_5734).
@@ -1590,6 +1596,8 @@ export const CONFIG = {
       [58, -356.7, -190.3, 3.6, 1.2, "Lagerstroemia"], [58, -309, -228.8, 5.5, 1.8],
       // Infinity apartments: crape myrtles in the 25th Avenue pits and the Reidhurst grass strip (Street View 2025, 2026 aerial).
       ...[-385.1, -378.8, -373.1, -366.7, -360.4, -354.5, -348.4, -342.4].map((w) => [58.6, -476.8, w, 5.2, 1.7, "Lagerstroemia"] as const), ...[-389.6, -383.2, -377.4, -371.3, -364.9].map((w) => [58.6, -388.1, w, 6.4, 2, "Lagerstroemia"] as const),
+      // 25th Avenue office tower: two small trees by the canopy, crape myrtles beside the garage drive on Reidhurst.
+      [58.7, -392.2, -335.3, 4, 0.9], [58.7, -392.3, -331.1, 4.2, 1], [58.7, -391.6, -290, 6.2, 2.3, "Lagerstroemia"], [58.7, -391.9, -275.6, 6.4, 2.4, "Lagerstroemia"], [58.7, -392.4, -304, 3.6, 0.8],
     ] as readonly (readonly [number, number, number, number, number, string?])[],
     // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).

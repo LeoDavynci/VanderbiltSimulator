@@ -36,9 +36,9 @@ export function addWallBands(roofs: MeshData, grid: number, bands: readonly Wall
       band.y.forEach((y, row) => {
         for (const [a, b] of runs) {
           const top = y + band.h, m = (band.bar ?? B.mullion) / 2, r = (band.bar ?? B.rail) / 2;
-          pane(detail, a, b, y, top, B.proud, B.back);
+          pane(detail, a, b, y, top, B.proud, band.ribs ? B.ribs.sheet : B.back);
           const lights = Math.max(1, Math.round((b - a) / band.pitch));
-          if (band.open) { /* the dark back shows */ }
+          if (band.open || band.ribs) { /* the back shows */ }
           else if (Array.isArray(tint)) {
             const step = (b - a) / lights;
             for (let k = 0; k < lights; k++) pane(glass, a + k * step, a + (k + 1) * step, y, top, B.proud * 2, B.glass[tint[(k + row * 2 + i) % tint.length]!]);
@@ -51,8 +51,9 @@ export function addWallBands(roofs: MeshData, grid: number, bands: readonly Wall
           // Bars are flat strips in front of the glass. A box for each one cost six times as much and looked the same from the street.
           for (let k = 0; k <= lights; k++) {
             const s = a + (b - a) * k / lights;
-            pane(detail, s - m, s + m, y, top, B.proud * 3, frame);
+            pane(detail, s - m, s + m, y, top, B.proud * 3, band.ribs ? B.ribs.line : frame);
           }
+          if (band.ribs) continue;
           for (const h of [0, ...(band.rails ?? []), band.h]) pane(detail, a - m, b + m, y + h - r, y + h + r, B.proud * 3.2, frame);
         }
       });

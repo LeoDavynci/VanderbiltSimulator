@@ -315,7 +315,11 @@ export interface WallBand {
   path: [number, number][]; closed?: true; y: number[]; h: number;
   // One tint or a repeating sequence across the lights, shifted two lights per row. calm reduces sky reflection as in Slab.mirror.
   glass: WallTint | [WallTint, ...WallTint[]]; calm?: number;
-  frame: "iron" | "silver" | "cream" | "pewter"; pitch: number; bays?: { width: number; every: number; at?: number[] }; rails?: number[]; panels?: number; accents?: true; plain?: true; lean?: { foot: number; rate: number }; grade?: number; bar?: number; open?: true }
+  frame: "iron" | "silver" | "cream" | "pewter"; pitch: number; bays?: { width: number; every: number; at?: number[] }; rails?: number[]; panels?: number; accents?: true; plain?: true; lean?: { foot: number; rate: number }; grade?: number; bar?: number; open?: true; /** Pale ribbed sheet instead of glass. */ ribs?: true }
+/** Precast panels with windows set back at the bottom of a faceted funnel (src/world/facetedPanels.ts, opt-in, 25th Avenue office tower). Outside is
+ *  on the left of the path. foot and top bound the wall, first is the distance of the first window centre from the start, window its width and
+ *  height, depth how far the glass lies behind the face. The windows at the blind places are filled in. */
+export interface PanelWall { path: [[number, number], [number, number]]; foot: number; top: number; sills: number[]; first: number; pitch: number; count: number; window: [number, number]; depth: number; blind?: number[] }
 /** Park buildings with their own mesh code (src/world/centennialBuildings.ts), centred at (u, w) in the massing grid. */
 export interface CentennialPart { kind: "parthenon" | "bandshell" | "eventPavilion" | "picnicPavilion" | "croquetCafe" | "gazebo"; u: number; w: number }
 export interface Massing {
@@ -323,6 +327,7 @@ export interface Massing {
   // Rectangular wall cuts for fitted frames in building coordinates.
   windowCuts?: { u: number; w: number; y: number; width: number; height: number }[];
   wallBands?: WallBand[];
+  panelWalls?: PanelWall[];
   gabledWalls?: GabledWall[]; // masonry walls with angular pointed openings (opt-in, Benton Chapel and the Divinity cloister)
   chapelFront?: ChapelFront; // leaded window, amber screen and doors in the chapel portal (opt-in, Benton Chapel)
   bronzeTrees?: BronzeTree[]; // bare cast trees on a lawn (opt-in, Central Library)
