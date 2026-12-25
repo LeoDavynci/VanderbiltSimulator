@@ -1,6 +1,7 @@
 import { HOOP_SITES } from "../../shared/basketballHoops";
 import { CONFIG } from "../core/config";
 import { ENDS, goalYaw, toWorld } from "../modes/kick";
+import { frameAt, VOLLEY_RINGS } from "../props/lawnVenues";
 import { ringOf } from "../sim/frisbeeCatch";
 import { SLOTS, slotNumber, type HotbarId } from "./hotbarMath";
 
@@ -103,12 +104,14 @@ export function newsView(seenId: string | undefined, count: number | undefined, 
 }
 
 // PLAY lands a few steps short of each game's gold ring, facing it.
-function playSpots(): Record<"kick" | "basketball" | "disc" | "spikeball" | "frisbee" | "kart", GuideSpot> {
+function playSpots(): Record<"kick" | "basketball" | "volleyball" | "disc" | "spikeball" | "frisbee" | "kart", GuideSpot> {
   const kick = toWorld(ENDS[0]!, { x: 0, z: -CONFIG.fieldGoal.haloM - 4 });
   const hoop = HOOP_SITES.find((h) => h.place === "Recreation and Wellness Center")!, frisbee = ringOf(CONFIG.frisbeeCatch.lawns[0]!);
+  const volley = VOLLEY_RINGS[0]!, vf = frameAt(volley.venue.court);
   return {
     kick: { ...kick, yaw: goalYaw(ENDS[0]!) },
     basketball: { x: hoop.x + Math.sin(hoop.yaw) * 8, z: hoop.z + Math.cos(hoop.yaw) * 8, yaw: hoop.yaw + Math.PI },
+    volleyball: { x: volley.x - vf.sin * 4, z: volley.z - vf.cos * 4, yaw: vf.yaw },
     disc: { x: CONFIG.discGolf.venues[0]!.x, z: CONFIG.discGolf.venues[0]!.z - 4, yaw: 0 },
     spikeball: { x: CONFIG.sportSpots.spikeball.spots[0]!.x, z: CONFIG.sportSpots.spikeball.spots[0]!.z - 5, yaw: 0 },
     frisbee: { x: frisbee.x, z: frisbee.z - 4, yaw: 0 },
@@ -134,6 +137,11 @@ export function newsSteps(k: GuideKeys, touch = false): readonly GuideStep[] { /
       figures: photos("basketball", "Filling the shot meter", "The ball arcing to the hoop"),
     },
     {
+      id: "volleyball", title: "Volleyball", color: color.volleyball, play: spots.volleyball,
+      body: [`${map} and look for the {white rings} at Centennial Park, Scarritt-Bennett and Aertson lawn.`, `Walk into a ring and ${use} for a 3 on 3. ${touch ? "Hold [HIT] to serve, tap it to hit" : "Hold [Click] to serve, click to hit"}.${stop}`],
+      figures: photos("volleyball", "Holding to serve until the bar hits green", "Returning the ball over the net"),
+    },
+    {
       id: "disc", title: "Frisbee golf", color: color.discGolf, play: spots.disc,
       body: [`${map} and look for the {blue rings}: six lawns to play, from Alumni Lawn to Centennial Park.`, `Stand in the gold ring and ${use}. ${touch ? "Hold [THROW]" : "Hold [Click]"} to power up and let go to throw.${stop}`],
       figures: photos("disc", "Winding up, with the path and target ring", "The disc flying at the ring"),
@@ -151,7 +159,7 @@ export function newsSteps(k: GuideKeys, touch = false): readonly GuideStep[] { /
     {
       id: "kart", title: "Go-karting at K1 Speed", color: CONFIG.kartRace.color, play: spots.kart,
       body: [`Walk into the {red ring} at EBI Circle and ${use} to call a ride, then ${use} again to get in.`, touch ? "Racing needs a laptop keyboard." : "At the desk press [E] to check in, then vote with [1] time trial or [2] grid race. [K] puts you back on the track and [L] retires."],
-      figures: [{ kind: "keys", keys: ["W", "A", "S", "D"], caption: "Drive", layout: "wasd" }, { kind: "keys", keys: ["1", "2"], caption: "Vote" }],
+      figures: photos("kart", "Waiting for the five red lights on the grid", "Racing around the K1 Speed track"),
     },
     {
       id: "warren-moore", title: "Inside Warren and Moore",
