@@ -625,7 +625,7 @@ export const CONFIG = {
     sculpture: { segments: 18, collarLevel: 3, blend: 10, sink: 0.05 },
     signs: { batchSigns: 8, /* signs per atlas texture, one uploaded per frame */ cellW: 512, cellH: 256, maxCols: 4, borderPx: 8, padX: 20, padY: 16, defaultTiltDeg: 0, fontFamily: "Georgia, serif" },
     gable: { endOver: 0.1, sideOver: 0.3, seam: 0.6, rib: 0.1, ribDark: 0.78, uclubRibDark: 0.89, coping: 0.18, hipLift: 0.03, fineSeam: 0.45, fineRib: 0.06, vaAnnex: { seam: 0.8, rib: 0.25, ribDark: 0.88 }/* opt-in Volume.vaAnnexRibs */, annex24: { seam: 0.25, rib: 0.11, ribDark: 0.76 }/* opt-in Volume.annex24Tiles */ }, // fineSeam, fineRib: opt-in tighter, thinner standing seams (Volume.fineSeams, Divinity School copper). // hipLift: opt-in standing seams on hip roofs (Volume.seamedHip) float this far above the slope. pitched massing roofs: overhangs, standing seam spacing and rib width, rib darkening, end coping
-    masonry: { capDepth: 0.35, copingHeight: 0.29, copingInset: 0.10, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, gateTrim: 0.56, arcadeOpening: 0.75, arcadeSpring: 0.72, cloisterSpring: 0.60, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.62, archTip: 0.9, gateWall: 0.95, walkLift: 0.08, walkStep: 1.0 },
+    masonry: { capDepth: 0.35, copingHeight: 0.29, copingInset: 0.10, trimOut: 0.045, pinnacleInset: 0.07, pinnacleScale: 0.094, crownInset: 0.14, crownRecess: 0.95, ribWidth: 0.52, ribDepth: 0.38, gateOpening: 0.52, gateTrim: 0.56, arcadeOpening: 0.75, arcadeSpring: 0.72, cloisterSpring: 0.60, arcadeTrim: 0.13, archSegments: 12, archSpring: 0.62, archTip: 0.9, gateWall: 0.95, walkLift: 0.08 },
     collegiate: {
       window: { trim: 0.18, depth: 0.12, mullion: 0.105, tallPaneH: 2.5, clearGlass: [0.42, 0.56, 0.57, 1] as const, reveal: 0.025, wallClearance: 0.72 },
       passage: {
@@ -674,6 +674,7 @@ export const CONFIG = {
     parapetGable: { thick: 0.55, out: 0.14, foot: 0.6, coping: 0.2, copingOver: 0.06, skin: 0.008 }, // opt-in masonry parapet gable (Massing.parapetGables): wall depth, proud of the face, overlap below the shoulder, stone coping height and overhang, meters
     hood: { samples: 12, frame: 0.28, projection: 0.12, panelOver: 0.03, panelFoot: 0.3 }, // stone arch hood over a recessed panel, meters
     archDoor: { fanlight: { margin: 0.095, spokes: 8, rows: 3, columns: 4 }, samples: 10, frame: 0.23, projection: 0.08, leafOffset: 0.025, glazing: { span: 0.6, sill: 0.38, paneH: 0.13, gap: 0.035, rows: 3, columns: 2, depth: 0.01 } },
+    laidLift: 0.04, // brick and stone paving on the ground: just proud of the walks it meets
     plazaLift: 0.18, plazaSegs: 14, // brick plaza half disc: lift over terrain (above the 0.16 curb so roads never cover it), arc segments
     planting: [0.12, 0.28, 0.12, 1] as const, gableBrick: [0.5, 0.27, 0.21, 1] as const,  // brick gable ends, 90 percent of the brick tone so they sit with the lit wall brick
     checkerH: 0.012,

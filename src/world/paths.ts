@@ -9,6 +9,7 @@ import { pathGeometry, type Item, type PathGeometry } from "./pathGeometry";
 import type { SpecJson } from "./buildings";
 import { inGreekRow } from "../props/greekRow";
 import type { Terrain } from "./terrain";
+import { fittedPaving } from "./fittedPaving";
 import { indexSurfaces, surfaceClearance } from "./surfaceLayout";
 import { roadTest } from "../props/roadSurface";
 import { isPeabodyBridgeWay } from "./peabodyBridgeLayout";
@@ -223,18 +224,6 @@ function indexByChunk(data: PathJson[]): Map<string, Item[]> {
   return map;
 }
 
-export function rowApproaches(specs: Iterable<SpecJson>): PathJson[] {
-  const walks: PathJson[] = [];
-  for (const { id, recipe, massing } of specs) {
-    if (!recipe?.startsWith("greek-") || !massing?.walks) continue;
-    for (const walk of massing.walks) {
-      walks.push({ id: id + "#walk" + walks.length, kind: "concrete", width: walk.width,
-        points: walk.points.map(([u,w]) => gridPoint(massing.grid, u, w)) });
-    }
-  }
-  return walks;
-}
-
 export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpecs?: Promise<Map<string, SpecJson>>):
   Promise<(ChunkLayer & { grassClearance: HeightAt }) | null> {
   let fitted: PathJson[];
@@ -273,7 +262,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   const surfaces = fitted.map(p => p.kind === "sidewalk" && !p.pavers && !p.brick && !p.aggregate &&
     (p.id in COURT_WALKS || p.id.startsWith("park/promenade") || p.id.startsWith("court/pad") || p.id === "way/764482822" || p.points.some(([x,z]) => inGreekRow(x,z)))
     ? { ...p, kind: "concrete" } : p);
-  if (sharedSpecs) surfaces.push(...rowApproaches((await sharedSpecs).values()));
+  if (sharedSpecs) surfaces.push(...fittedPaving((await sharedSpecs).values()));
   const ground = indexSurfaces(surfaces, beds, grassReach);
   // Distant terrain in these chunks must use the same triangles as the pavement.
   for (const key of ground.keys()) terrain?.keepFullDetail(key);

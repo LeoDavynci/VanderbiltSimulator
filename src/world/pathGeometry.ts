@@ -5,7 +5,8 @@ import { surfaceLayout } from "./surfaceLayout";
 import { buildSegIndex, clearance } from "../props/streetProps";
 import { offRoad, roadTest } from "../props/roadSurface";
 import { drapeOnTerrain } from "./drape";
-import { type GroundArea } from "./groundCover";
+import { FITTED, fittedColor, LAID } from "./fittedPaving";
+import { inArea, type GroundArea } from "./groundCover";
 import { lawnDirtNoise, lawnTint } from "./terrainMath";
 import { toGrid } from "../../shared/grid";
 import { CONFIG } from "../core/config";
@@ -46,8 +47,9 @@ export function pathGeometry({ items, ground, cx, cz, stops = [], unpainted = []
   };
   const { result, boundaries } = surfaceLayout(ground, cx, cz);
   const edge = C.grassEdge;
+  const colorOf = (kind: string) => kind.startsWith(FITTED) ? fittedColor(kind) : cover.colors[kind] ?? C.colors[kind];
   const borders = Array.from(boundaries, ([kind, rings]) => ({
-    color: kind === "pavers" ? C.colors.edging! : cover.colors[kind] ?? C.colors[kind] ?? C.colors.sidewalk!,
+    color: kind === "pavers" ? C.colors.edging! : colorOf(kind) ?? C.colors.sidewalk!,
     index: buildSegIndex(rings.map(points => ({ points, half: 0 })), edge.width),
   }));
   for (const a of result) {
@@ -73,9 +75,11 @@ export function pathGeometry({ items, ground, cx, cz, stops = [], unpainted = []
         colors.push(1);
       }
       addColors(m, colors);
-    } else flat(m, cover.colors[a.kind] ?? C.colors[a.kind]!);
+    } else flat(m, colorOf(a.kind)!);
   }
   const roads = items.filter(p => p.kind === "road");
+  const plazas = ground.filter(a => a.kind === LAID || a.kind.startsWith(FITTED));
+  const onFitted = (x: number, z: number): boolean => plazas.some(a => inArea(x, z, a)); // street curbs and paint stop at a fitted plaza
   const foot = items.filter(p => p.kind === "sidewalk").map(p => p.points);
   const cross = findCrossings(foot, roads, S.cross);
   const atCrossing = (x: number, z: number) => cross.some(c =>
@@ -94,7 +98,7 @@ export function pathGeometry({ items, ground, cx, cz, stops = [], unpainted = []
       continue;
     }
     for (const edge of [r.left, r.right]) {
-      for (const run of offRoad(edge, (x, z) => onRoad(x, z, -0.3) || atCrossing(x, z))) { // no curb across a junction or crosswalk
+      for (const run of offRoad(edge, (x, z) => onRoad(x, z, -0.3) || atCrossing(x, z) || onFitted(x, z))) { // no curb across a junction or crosswalk
         const c = bufferPolyline(run, C.curbWidth, C.maxMitre);
         if (c) { tier = TIER_OF.curb!; add("curb", ribbonMesh(c, C.heights.curb, heightAt)); tier = TIER_OF.road!; }
       }
@@ -108,7 +112,7 @@ export function pathGeometry({ items, ground, cx, cz, stops = [], unpainted = []
   for (const road of roads) {
     const m = roadMarkings(road, roads, painted, S.marks);
     for (const [pieces, col] of [[m.white, S.white], [m.yellow, S.yellow]] as const)
-      for (const seg of pieces) { const b = bufferPolyline(seg, S.lineWidth, C.maxMitre); if (b) flat(ribbonMesh(b, S.markY, heightAt), col); }
+      for (const seg of pieces.flatMap((piece) => offRoad(piece, onFitted))) { const b = bufferPolyline(seg, S.lineWidth, C.maxMitre); if (b) flat(ribbonMesh(b, S.markY, heightAt), col); }
   }
   const merged: MeshData = { positions: [], indices: [] };
   const mergedColors: number[] = [];

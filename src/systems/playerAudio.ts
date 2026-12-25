@@ -11,7 +11,8 @@ import { airGain, earGain, engineBlend, engineTone, rideTone, rustleGain, smooth
 import type { RideKind } from "../player/rideFit";
 import type { CarState } from "../vehicles/carPhysics";
 import { fetchSpecs } from "../world/buildings";
-import { fittedTerracePaths, rowApproaches, type PathJson } from "../world/paths";
+import { fittedPaving } from "../world/fittedPaving";
+import { fittedTerracePaths, type PathJson } from "../world/paths";
 
 const K = CONFIG.audio;
 const FILES = {
@@ -171,7 +172,7 @@ export class PlayerAudio implements System {
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     try { 
       const [paths, beds, specs] = await Promise.all([worldJson<PathJson[]>("paths.json"), worldJson<SurfaceBed[]>("ground.json").catch(() => []), fetchSpecs()]);
-      this.surface = new SurfaceMap([...paths.flatMap(fittedTerracePaths), ...rowApproaches(specs.values())], K.step.hardEdge, beds);
+      this.surface = new SurfaceMap([...paths.flatMap(fittedTerracePaths), ...fittedPaving(specs.values())], K.step.hardEdge, beds);
      } catch { /* no paths: everything is grass */ }
     void loadBanks(ctx, FLOOR_FILES, this.banks);
     this.ctx = ctx; // update() starts once everything is decoded

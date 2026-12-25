@@ -146,7 +146,7 @@ export const CAMPUS_FITS_SOUTH: Readonly<Partial<Record<string, Massing>>> = {
     slabs: [{
       u: [HOBBS_ENTRY - 0.025, HOBBS_ENTRY + 1.7], w: [519.9, 523.04],
       y0: HOBBS_DOOR.y - 0.2, h: 0.2, tone: "patio", facadeGrade: true, foundation: true,
-    }],
+    }, { u: [HOBBS_ENTRY + 1.7, HOBBS_ENTRY + 2.1], w: [519.9, 523.04], y0: -0.2, h: 0.42, tone: "patio", facadeGrade: true, foundation: true }], // step down to the walk
     pavements: [{ tone: "patio", points: [[-688.28, 519.91], [-675.2, 519.91], [-675.2, 523.03], [-688.28, 523.03]] }],
   },
   // Hill Center adjoins Commons Center. Its broad roof and low service-height wing read as a single block from 18th Avenue.

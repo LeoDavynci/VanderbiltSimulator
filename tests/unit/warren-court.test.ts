@@ -31,6 +31,9 @@ import { fittedTerracePaths, type PathJson } from "../../src/world/paths";
 import { pointInRing } from "../../src/world/buildingParts";
 import { addWarrenGarden } from "../../src/world/warrenGarden";
 import { addWarrenCourt } from "../../src/world/warrenCourt";
+import { buildingBase } from "../../src/world/buildingBase";
+import { gameTerrain } from "../../tools/gameTerrain";
+import { restOnPaving } from "../../tools/build/restOnPaving";
 
 const id = "way/782304968";
 const specs = JSON.parse(readFileSync("public/world/building-specs.json", "utf8")) as SpecJson[];
@@ -111,7 +114,9 @@ describe("Warren courtyard", () => {
   it("ships the fitted site data used by the mesh and entrance builders", () => {
     expect(byId.get(id)?.massing).toEqual(WARREN);
     expect(byId.get("way/1050096509")?.massing).toEqual(MOORE);
-    expect(byId.get("way/1050096510")?.massing).toEqual(KISSAM);
+    const terrain = gameTerrain(), heightAt = (x: number, z: number): number => terrain.heightAt(x, z) || 0;
+    const { baseY } = buildingBase(buildings.find((b) => b.id === "way/1050096510")!.footprint, heightAt);
+    expect(byId.get("way/1050096510")?.massing).toEqual(restOnPaving(KISSAM, baseY, heightAt));
   });
 
   it("places both Elliston approaches on a walkable surface within the correct door prompt", () => {

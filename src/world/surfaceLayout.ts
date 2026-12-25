@@ -2,6 +2,8 @@ import ClipperLib from "clipper-lib";
 import { CHUNK_SIZE } from "../../shared/world";
 import { CONFIG } from "../core/config";
 import { chunkKey } from "./chunkStreamer";
+import { FITTED, LAID } from "./fittedPaving";
+import { signedArea } from "./buildingGeometry";
 import { inArea, type GroundArea } from "./groundCover";
 import { buildSegIndex, clearance } from "../props/streetProps";
 import { bufferPolyline, type Pt } from "./pathsGeometry";
@@ -91,8 +93,8 @@ export function surfaceClearance(chunks: ReadonlyMap<string, GroundArea[]>, reac
     const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE, pad = Math.max(layoutPad, reach);
     const bounds = [ring([[x0 - pad, z0 - pad], [x0 + CHUNK_SIZE + pad, z0 - pad], [x0 + CHUNK_SIZE + pad, z0 + CHUNK_SIZE + pad], [x0 - pad, z0 + CHUNK_SIZE + pad]])];
     const walkPaths = walks.flatMap(a => a.rings.map((r, i) => ring(r, i > 0)));
-    const rounded = filletSidewalks(Clipper.PolyTreeToPaths(clip(walkPaths, bounds, ClipType.ctIntersection)));
-    const tree = clip(rounded, [], ClipType.ctUnion);
+    const rounded = filletSidewalks(clipPaths(walkPaths, bounds, ClipType.ctIntersection));
+    const tree = clipTree(rounded, [], ClipType.ctUnion);
     const out = [
       ...raw.filter(a => a.kind !== "sidewalk"),
       ...JS.PolyTreeToExPolygons(tree).map(p => ({ kind: "sidewalk", rings: [p.outer, ...p.holes].map(r => r.map(({ X, Y }): Pt => [X / scale, Y / scale])) })),
@@ -122,14 +124,17 @@ function ring(points: Pt[], hole = false) {
   return Clipper.Orientation(path) === hole ? path.reverse() : path;
 }
 
-function clip(subject: ClipperLib.Paths, mask: ClipperLib.Paths, op: ClipperLib.ClipType) {
-  const c = new Clipper(), tree = new PolyTree();
+function clip<T extends ClipperLib.PolyTree | ClipperLib.Paths>(out: T, subject: ClipperLib.Paths, mask: ClipperLib.Paths, op: ClipperLib.ClipType): T {
+  const c = new Clipper();
   c.StrictlySimple = true;
   c.AddPaths(subject, PolyType.ptSubject, true);
   c.AddPaths(mask, PolyType.ptClip, true);
-  c.Execute(op, tree, PolyFillType.pftNonZero, PolyFillType.pftNonZero);
-  return tree;
+  c.Execute(op, out as ClipperLib.Paths, PolyFillType.pftNonZero, PolyFillType.pftNonZero);
+  return out;
 }
+/** Which ring is a hole of which. Clipper works this out very slowly where many shapes share edges, so take clipPaths unless it is needed. */
+const clipTree = (subject: ClipperLib.Paths, mask: ClipperLib.Paths, op: ClipperLib.ClipType) => clip(new PolyTree(), subject, mask, op);
+const clipPaths = (subject: ClipperLib.Paths, mask: ClipperLib.Paths, op: ClipperLib.ClipType) => clip([] as ClipperLib.Paths, subject, mask, op);
 
 function offset(paths: ClipperLib.Paths, metres: number, round = false, tol: number = concrete.curveTolerance) {
   const tool = new ClipperLib.ClipperOffset();
@@ -213,6 +218,8 @@ function filletSidewalks(merged: ClipperLib.Paths): ClipperLib.Paths {
   return out;
 }
 
+const outlineOf = (r: ClipperLib.Path): Pt[] => [...r, r[0]!].map(({ X, Y }): Pt => [X / scale, Y / scale]);
+
 export function surfaceLayout(areas: Surface[], cx: number, cz: number) {
   const x = cx * CHUNK_SIZE, z = cz * CHUNK_SIZE;
   const box = (pad: number) => [ring([[x-pad,z-pad],[x+CHUNK_SIZE+pad,z-pad],[x+CHUNK_SIZE+pad,z+CHUNK_SIZE+pad],[x-pad,z+CHUNK_SIZE+pad]])];
@@ -230,16 +237,30 @@ export function surfaceLayout(areas: Surface[], cx: number, cz: number) {
   const boundaries = new Map<string, Pt[][]>();
   function emit(kind: string, paths: ClipperLib.Paths) {
     for (const bounds of tiles) {
-      const tree = clip(paths, bounds, ClipType.ctIntersection);
+      const tree = clipTree(paths, bounds, ClipType.ctIntersection);
       for (const p of JS.PolyTreeToExPolygons(tree)) {
         result.push({ kind, rings: [p.outer, ...p.holes].map(r => r.map(({X,Y}): Pt => [X/scale,Y/scale])) });
       }
     }
   }
+  // Fitted paving comes first, so the mapped walks and streets stop at its edge. Where two fits overlap, the smaller one is the inlay.
+  const rank = (a: Surface): number => a.kind === LAID ? -2 : a.kind === FITTED + "plaza" ? -1 : Math.abs(signedArea(a.rings[0]!));
+  const plazas = new Map<string, ClipperLib.Paths>();
+  for (const a of areas.filter(a => a.kind === LAID || a.kind.startsWith(FITTED)).sort((a, b) => rank(a) - rank(b))) {
+    const inside = clipPaths(a.rings.map((r, i) => ring(r, i > 0)), padded, ClipType.ctIntersection);
+    const visible = clipPaths(inside, occupied, ClipType.ctDifference);
+    if (!visible.length) continue;
+    if (a.kind !== LAID) plazas.set(a.kind, [...plazas.get(a.kind) ?? [], ...visible]);
+    occupied.push(...visible);
+  }
+  for (const [kind, visible] of plazas) {
+    emit(kind, visible); // once per color: cutting to tiles is the slow part
+    boundaries.set(kind, visible.map(outlineOf));
+  }
   for (const kind of priority) {
     const raw = areas.filter(a => a.kind === kind).flatMap(a => a.rings.map((r,i) => ring(r, i > 0)));
     if (!raw.length) continue;
-    let merged = Clipper.PolyTreeToPaths(clip(raw, padded, ClipType.ctIntersection));
+    let merged = clipPaths(raw, padded, ClipType.ctIntersection);
     if (kind === "concrete") {
       merged = roundClose(merged, concrete.corner, concrete.curveTolerance);
     } else if (kind === "sidewalk") {
@@ -249,23 +270,23 @@ export function surfaceLayout(areas: Surface[], cx: number, cz: number) {
       // Close sharp inside corners before clipping against the road.
       merged = offset(offset(merged, bevel), -bevel);
     }
-    const visible = Clipper.PolyTreeToPaths(clip(merged, occupied, ClipType.ctDifference));
+    const visible = clipPaths(merged, occupied, ClipType.ctDifference);
     // Split finishes only after union, so no internal borders or grass seams appear.
     if (kind === "pavers") {
       const inner = offset(visible, -CONFIG.ground.promenade.border);
       emit(kind, inner);
-      emit("edging", Clipper.PolyTreeToPaths(clip(visible, inner, ClipType.ctDifference)));
+      emit("edging", clipPaths(visible, inner, ClipType.ctDifference));
     } else if (kind === "concrete") {
       const cuts = areas.flatMap(a => a.joints?.map(points => ring(points)) ?? []);
-      emit("joint", Clipper.PolyTreeToPaths(clip(visible, cuts, ClipType.ctIntersection)));
-      emit(kind, Clipper.PolyTreeToPaths(clip(visible, cuts, ClipType.ctDifference)));
+      emit("joint", clipPaths(visible, cuts, ClipType.ctIntersection));
+      emit(kind, clipPaths(visible, cuts, ClipType.ctDifference));
     } else emit(kind, visible);
     occupied.push(...visible);
-    boundaries.set(kind, visible.map(r => [...r, r[0]!].map(({ X, Y }): Pt => [X / scale, Y / scale])));
+    boundaries.set(kind, visible.map(outlineOf));
   }
   // Expand the combined outline so internal joins and chunk cuts never get grass.
-  const outline = Clipper.PolyTreeToPaths(clip(occupied, [], ClipType.ctUnion));
+  const outline = clipPaths(occupied, [], ClipType.ctUnion);
   const expanded = offset(outline, edge.width);
-  emit("edge", Clipper.PolyTreeToPaths(clip(expanded, outline, ClipType.ctDifference)));
+  emit("edge", clipPaths(expanded, outline, ClipType.ctDifference));
   return { result, boundaries };
 }

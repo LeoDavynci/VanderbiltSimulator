@@ -1,6 +1,7 @@
 import { terrainStations, terrainSurfaceAt } from "./buildingFacadeGrade";
 import { gridPoint, toGrid } from "../../shared/grid";
 import type { Pavement } from "../../shared/buildingSpecs";
+import { isLaid } from "./fittedPaving";
 import type { HeightAt } from "./buildingBase";
 import { TERRAIN_SPACING } from "../../shared/world";
 import { CONFIG } from "../core/config";
@@ -9,11 +10,13 @@ import { clipPolygonToChunk, polygonMesh, type Pt } from "./pathsGeometry";
 
 interface Pavers { length: number; width: number; variation: readonly number[] }
 
-export function pavementLift({ y, tone, foundation }: Pavement): number {
+export function pavementLift(pavement: Pavement): number {
+  const { y, tone, foundation } = pavement;
   if (foundation) return 0;
-  const { plazaLift, checkerH, garden } = CONFIG.massing;
+  const { laidLift, checkerH, garden } = CONFIG.massing;
   if (y === undefined && tone in garden.lift) return garden.lift[tone as keyof typeof garden.lift];
-  return y === undefined ? plazaLift - (tone === "plaza" ? 0 : checkerH) : checkerH;
+  if (y !== undefined) return checkerH;
+  return isLaid(pavement) ? laidLift : CONFIG.paths.heights.sidewalk;
 }
 
 /** Height a pavement is draped on: the terrain plus its opt-in raise along u, or its level deck. */

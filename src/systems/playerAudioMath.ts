@@ -89,7 +89,7 @@ export class SurfaceMap {
     for (const p of paths) {
       if (p.kind === "lawn" || p.kind === "water" || p.points.length < 2) continue;
       const half = p.area ? 0 : Math.max(p.width / 2, 1) + edge, xs = p.points.map((q) => q[0]), zs = p.points.map((q) => q[1]);
-      this.items.push({ p, made: p.brick || p.pavers ? "brick" : p.aggregate ? "gravel" : "concrete", half, minX: Math.min(...xs) - half, maxX: Math.max(...xs) + half, minZ: Math.min(...zs) - half, maxZ: Math.max(...zs) + half });
+      this.items.push({ p, made: p.brick || p.pavers || p.kind === "laid" ? "brick" : p.aggregate ? "gravel" : "concrete", half, minX: Math.min(...xs) - half, maxX: Math.max(...xs) + half, minZ: Math.min(...zs) - half, maxZ: Math.max(...zs) + half });
     }
   }
 

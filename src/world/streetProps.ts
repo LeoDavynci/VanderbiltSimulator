@@ -43,7 +43,8 @@ import { BEN_SCHULMAN_CENTER_FOR_JEWISH_LIFE } from "../../shared/fitBenSchulman
 import { MEDICAL_CENTER_NORTH } from "../../shared/fitMedicalCenterNorth";
 import { ZERFOSS_HEALTH_CENTER } from "../../shared/fitZerfossHealthCenter";
 import { BUTTRICK } from "../../shared/fitButtrick";
-import { KISSAM_GRID, KISSAM_BIKE_RACKS, inKissamFront } from "../../shared/kissamFrontFit";
+import { pavementLift } from "./buildingPaving";
+import { KISSAM_GRID, KISSAM_BIKE_RACKS, KISSAM_FRONT_PAVING, inKissamFront } from "../../shared/kissamFrontFit";
 import { inPlayZone } from "../../shared/playZone";
 import { ZEPPOS } from "../../shared/zepposFit";
 import { Color3, Mesh, MeshBuilder, Scene, StandardMaterial, Vector3, VertexBuffer } from "@babylonjs/core";
@@ -285,7 +286,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   const racks: Item[] = r.racks.map((p) => ({ p, size: S.rackSize, color: [1, 1, 1] as Rgb }));
   const kissamRacks: Item[] = KISSAM_BIKE_RACKS.map((p) => {
     const { x, z } = p;
-    const y = terrainSurfaceAt(heightAt, x, z) + CONFIG.massing.plazaLift - CONFIG.massing.checkerH;
+    const y = terrainSurfaceAt(heightAt, x, z) + pavementLift(KISSAM_FRONT_PAVING[0]!);
     colliders?.add({ x, z, r: S.kissamRack.collisionRadius, y0: y, h: S.kissamRack.size[1] });
     return { p, y, size: [1, 1, 1], color: [1, 1, 1] };
   });
