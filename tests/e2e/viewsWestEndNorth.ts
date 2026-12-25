@@ -1,0 +1,16 @@
+import { fitViews } from "./fitViews";
+import type { View } from "./views";
+
+// The blocks between West End Avenue, Elliston Place and 25th Avenue North.
+export const WEST_END_NORTH_VIEWS: View[] = [
+  ...fitViews("loews", { grid: 58.8, u: 190, w: -208.5, reach: 107, height: 56 }),
+  ...fitViews("twenty-fifth-apartments", { grid: 58.6, u: -432.3, w: -361.5, reach: 84, height: 30 }),
+  ...fitViews("twenty-fifth-tower", { grid: 58.7, u: -433.9, w: -313.8, reach: 81, height: 49 }),
+  ...fitViews("twenty-fourth-shops", { grid: 58.1, u: -358.7, w: -358.4, reach: 70, height: 17 }),
+  ...fitViews("elliston-house-662268991", { grid: 58.1, u: -324.2, w: -388.6, reach: 30, height: 10 }),
+  ...fitViews("elliston-houses", { grid: 58.1, u: -322, w: -321.8, reach: 36, height: 10 }),
+  ...fitViews("elliston-townhouses", { grid: 58, u: -130.6, w: -436.4, reach: 46, height: 10 }),
+  ...fitViews("elliston-house-770791896", { grid: 58.8, u: -77.3, w: -412.6, reach: 30, height: 10 }),
+  ...fitViews("elliston-house-770804613", { grid: 58.8, u: -125.6, w: -260.2, reach: 30, height: 5 }),
+  ...fitViews("twenty-third-garage", { grid: 57.4, u: -187.9, w: -338.1, reach: 60, height: 27 }),
+];
