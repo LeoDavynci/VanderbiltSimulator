@@ -56,7 +56,7 @@ export function timetable(lecture: LiveLecture): Timetable {
 }
 
 export function momentAt(plan: Timetable, clock: number, tall: number): Moment {
-  const t = ((clock % plan.sec) + plan.sec) % plan.sec, index = Math.max(0, plan.stretches.findLastIndex((s) => s.from <= t)), s = plan.stretches[index]!, part = Math.min(1, (t - s.from) / s.sec);
+  const t = ((clock % plan.sec) + plan.sec) % plan.sec, after = plan.stretches.findIndex((q) => q.from > t), index = after < 0 ? plan.stretches.length - 1 : Math.max(0, after - 1), s = plan.stretches[index]!, part = Math.min(1, (t - s.from) / s.sec);
   const wipeAt = plan.stretches.findIndex((q) => q.kind === "wipe"), x = s.x[0] + (s.x[1] - s.x[0]) * part, off = s.off[0] + (s.off[1] - s.off[0]) * part;
   const across = Math.abs(s.x[1] - s.x[0]) * plan.wide, face: Facing = s.kind === "write" ? "board" : s.kind === "talk" || s.kind === "rest" ? "class" : s.kind === "wipe" || across > Math.abs(s.off[1] - s.off[0]) ? (s.x[1] > s.x[0] ? "right" : "left") : s.off[1] < s.off[0] ? "board" : "class";
   return {

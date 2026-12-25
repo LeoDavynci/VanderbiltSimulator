@@ -135,6 +135,8 @@ import { buildingBase } from "./world/buildingBase";
 import { Furniture } from "./systems/furniture";
 import { sameSeat, type FurnitureSeat } from "./props/furnitureSeats";
 import { LectureHall } from "./systems/lectureHall";
+import { LiveClass } from "./systems/liveClass";
+import { LECTURES } from "../shared/lectures";
 import { CampusAudio } from "./systems/campusAudio";
 import { CampusEvents } from "./systems/campusEvents";
 import { Footing, StepAside } from "./world/footing";
@@ -1086,8 +1088,10 @@ async function prepareWorld(): Promise<void> {
     () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...(siteProps?.seats ?? []), ...(park?.seats ?? []), ...crowd.furnitureSeats, ...buildingSeats],
     (x, y, z) => net.furnitureOccupied(x, y, z) || roomPeople.occupies(x, y, z) || standCrowd.occupies(x, y, z) || professors.occupies(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
   ));
-  const lecture = game.add(new LectureHall(scene, input, game.events, walker, save.settings, () => game.paused)); // before Rides, whose keys it uses while you sit
-  if (import.meta.env.DEV) Object.assign(window, { lecture });
+  for (const q of LECTURES) { // before Rides, whose keys a video uses while you sit
+    const room = game.add(q.format === "video" ? new LectureHall(scene, input, game.events, walker, save.settings, () => game.paused, q) : new LiveClass(scene, game.events, () => walker.pose, q));
+    if (import.meta.env.DEV) Object.assign(window, { [q.format === "video" ? "lecture" : "liveClass"]: room });
+  }
   const laptops = game.add(new Laptops(scene, input, game.events, walker, () => walker.indoors ? buildingAccess.furnitureSeats : buildingSeats,
     { name: () => net.name, capture: () => { if (!document.pointerLockElement) safeRequestPointerLock(canvas); } })); // after the walker, whose camera it borrows
   if (import.meta.env.DEV) Object.assign(window, { laptops });

@@ -1,6 +1,7 @@
-// The lecture in Featheringill 134: it plays while you sit in one of the hall's chairs, for you alone, with a few controls at the foot of the screen.
+// A lecture on video (shared/lectures.ts), such as the one in Featheringill 134: it plays while you sit in one of the room's chairs, for you alone, with
+// a few controls at the foot of the screen.
 import { type Scene } from "@babylonjs/core";
-import { FEATHERINGILL_INTERIOR } from "../../shared/interiors/featheringill";
+import type { VideoLecture } from "../../shared/lectures";
 import { isTabAudioActive } from "../core/audioFocus";
 import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
@@ -8,7 +9,7 @@ import type { System } from "../core/game";
 import { keyLabel, type Input } from "../core/input";
 import type { Mix } from "../core/mixer";
 import type { Walker } from "../player/walker";
-import { inHall, lectureRuns, lectureStep, lectureVolume, NO_LECTURE, SCREEN_MIDDLE, stepVolume, type Lecture, type LectureEvent } from "../props/lecture";
+import { inRoom, lectureRuns, lectureStep, lectureVolume, NOT_WATCHING, stepVolume, wallMiddle, type LectureEvent, type Watching } from "../props/lecture";
 import { el, uiRoot } from "../ui/dom";
 import { LectureScreen } from "../world/lectureScreen";
 
@@ -17,7 +18,7 @@ type Action = keyof typeof L.keys;
 
 export class LectureHall implements System {
   readonly runWhenPaused = true; // a pause or a menu has to reach the video
-  state: Lecture = NO_LECTURE;
+  state: Watching = NOT_WATCHING;
   screen: LectureScreen | null = null;
   own: number = L.volume;
   private at = 0; // where the lecture was when we last left the building
@@ -29,10 +30,10 @@ export class LectureHall implements System {
   private readonly bar = el("div", "u-abs u-prompt u-tag-prompt u-lecture out", "", uiRoot());
   private readonly text = {} as Record<Action, HTMLElement>;
 
-  constructor(private readonly scene: Scene, private readonly input: Input, events: EventBus, private readonly walker: Walker, settings: { volume: number; mix?: Mix }, private readonly paused: () => boolean) {
+  constructor(private readonly scene: Scene, private readonly input: Input, events: EventBus, private readonly walker: Walker, settings: { volume: number; mix?: Mix }, private readonly paused: () => boolean, private readonly lecture: VideoLecture) {
     this.settings = settings;
     events.on("settingsChanged", (s) => { this.settings = s; });
-    events.on("indoorsChanged", ({ indoors, room }) => { if (indoors && room === FEATHERINGILL_INTERIOR.networkRoom) this.enter(); else this.leave(); });
+    events.on("indoorsChanged", ({ indoors, room }) => { if (indoors && room === lecture.plan.networkRoom) this.enter(); else this.leave(); });
     events.on("screenChanged", ({ screen }) => { this.menu = screen !== "none"; });
     for (const action of ["play", "restart", "quieter", "louder"] as const) {
       const button = el("button", "u-tag-btn", "", this.bar), key = L.keys[action];
@@ -44,7 +45,7 @@ export class LectureHall implements System {
 
   private enter(): void {
     this.leave();
-    this.screen = new LectureScreen(this.scene, { ready: () => this.step("loaded"), failed: () => this.step("failed"), stuck: () => this.step("stuck") });
+    this.screen = new LectureScreen(this.scene, this.lecture, { ready: () => this.step("loaded"), failed: () => this.step("failed"), stuck: () => this.step("stuck") });
   }
 
   private leave(): void {
@@ -82,15 +83,15 @@ export class LectureHall implements System {
     const screen = this.screen;
     if (!screen) return;
     this.step(this.paused() || this.menu || !isTabAudioActive() ? "hold" : "release");
-    const seat = this.walker.sitting, here = !!seat && inHall(seat);
+    const seat = this.walker.sitting, here = !!seat && inRoom(this.lecture, seat);
     if (here !== this.state.seated) {
       this.step(here ? "sit" : "stand");
       if (here && !this.walker.inFirstPerson) { this.walker.setFirstPerson(true); this.lent = true; }
       else if (!here) this.giveBack();
     }
     if (here && this.input.active) for (const action of Object.keys(L.keys) as Action[]) if (this.input.pressed(L.keys[action])) this.act(action);
-    const runs = lectureRuns(this.state), { x, y, z } = this.walker.pose;
-    if (this.state.clip !== "missing") screen.play(runs && !screen.ended, lectureVolume(this.settings, this.own, Math.hypot(x - SCREEN_MIDDLE[0], y - SCREEN_MIDDLE[1], z - SCREEN_MIDDLE[2])), this.at);
+    const runs = lectureRuns(this.state), { x, y, z } = this.walker.pose, [sx, sy, sz] = wallMiddle(this.lecture.plan, this.lecture.screen);
+    if (this.state.clip !== "missing") screen.play(runs && !screen.ended, lectureVolume(this.settings, this.own, Math.hypot(x - sx, y - sy, z - sz)), this.at);
     if (this.state.clip !== "ready") { if (runs) this.waited += dt; screen.wait(this.waited ? this.waited : null); }
     if (screen.ended && this.state.on) this.step("stuck"); // over: Play starts it again
     if (runs) this.hint = Math.max(0, this.hint - dt);
