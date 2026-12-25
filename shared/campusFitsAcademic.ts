@@ -621,13 +621,12 @@ export const CAMPUS_FITS_ACADEMIC: Readonly<Partial<Record<string, Massing>>> = 
       ...stvGlass("w", 159.5, [-352.65, -344.3], 1),
       ...stvGlass("u", -344.3, [159.5, 161], 1),
       ...stvGlass("w", 161, [-344.3, -338], 1),
-      ...stvGlass("u", -338, [161, 178.7], -1),
+      // The north wall, glass and chairs are built together in fitStevenson.readingBay.
       ...stvGlass("u", -357.6, [161.5, 181], 1),
       // Solid fill behind the glass, the deck over it, and the covered notches at the north end.
       { u: [-362, -338], w: [157.5, 159.4], y0: -3.5, h: 4.95, tone: "towerConcrete" },
       { u: [-362.6, -357.7], w: [159.4, 180.5], y0: -3.5, h: 4.9, tone: "towerConcrete" },
       { u: [-357.7, -352.7], w: [159.4, 161.4], y0: -3.5, h: 4.95, tone: "towerConcrete" },
-      { u: [-337.9, -337.4], w: [159.4, 181], y0: -3.5, h: 5, tone: "towerConcrete" },
       { u: [-344.2, -338], w: [159.4, 160.9], y0: -3.5, h: 5, tone: "towerConcrete" },
       { u: [-344.3, -338], w: [178.7, 181], y0: 1.15, h: 0.35, tone: "towerConcrete" }, // deck only, open underneath toward the underpass
       // Low concrete curb round the opening. The railings on it are STV_FENCES (IMG_5734), the stair bridge is in STV_CHEM_VOLUMES.

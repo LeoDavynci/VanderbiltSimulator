@@ -7,6 +7,14 @@ const plant = (kind: GardenPlantKind, u: number, w: number, h: number, r: number
   ({ kind, u, w, h, r, seed, y });
 
 export const STV_PLANTS: (GardenPlant | GardenPatch)[] = [
+  // IMG_5734. The hedge turns down the edge of the spiral walk. A lower bed sits opposite at the underpass.
+  plant("evergreen", -349.05, 177.6, 1.05, 0.78, 810),
+  plant("juniper", -349.22, 176.6, 0.64, 0.58, 811),
+  plant("evergreen", -348.42, 176.95, 0.92, 0.83, 812),
+  plant("juniper", -354.3, 179.9, 0.58, 0.86, 813),
+  plant("juniper", -353.3, 180.2, 0.39, 0.65, 814),
+  { kind: "groundcover", seed: 815, density: 0.65, y: -0.09,
+    points: [[-357, 178], [-355.6, 178.4], [-352.7, 179.6], [-352.7, 180.5], [-357, 180.5]] },
   // IMG_5732 00:10 to 00:30. The bed behind the curved plaza wall: a shagbark trunk in the ivy, the bare dawn redwoods
   // of the tree survey, pink-red shrubs toward Chemistry and the small forked tree in the octagonal planter. Junipers: CONFIG.trees.planted.
   plant("bareTree", -336.8, 94.7, 15.5, 5, 712, 0.03),
