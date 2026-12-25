@@ -65,7 +65,8 @@ export class LiveClass implements System {
     });
     professor.apply(now.reach === null ? pose : this.writing(pose, now.reach, spot[1]), dt);
     professor.place(spot[0], spot[1], spot[2], this.yaw);
-    this.label!.place(this.scene, spot[0], spot[1] + CONFIG.student.height * professor.restScale + C.labelLift, spot[2], dt);
+    if (!now.line) this.label!.hide(); // a name over the back of a head would only hide what is being written
+    else this.label!.place(this.scene, spot[0], spot[1] + CONFIG.student.height * professor.restScale + C.labelLift, spot[2], dt);
   }
 
   /** The right arm out to the board at the height of the chalk, with the small quick strokes of writing. */
