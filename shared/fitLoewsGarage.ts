@@ -11,7 +11,7 @@ const TOP = 15.4, FOOT = 145, FALL = -0.029, H = 1.15; // FALL: meters per meter
 const deckY = (u: number, w: number): number => w < SPLIT && u > FOOT ? TOP + (u - FOOT) * FALL : TOP;
 const RUN = STREET - FOOT;
 
-const white = { solidWall: "white", roofColor: "catDeck" } as const, trim = { solidWall: "white", roofColor: "recWhite" } as const;
+const white = { solidWall: "white", roofColor: "loewsDeck" } as const, trim = { solidWall: "white", roofColor: "recWhite" } as const;
 const volumes: Volume[] = [
   box([FOOT, STREET], [HAYES, SPLIT], TOP, { ...white, slopeU: RUN * FALL }), box([LANE, FOOT], [-257, SPLIT], TOP, white), box([LANE, HOTEL], [SPLIT, -243.1], TOP, white),
   box([HOTEL, STREET], [SPLIT, BACK], TOP, white),
@@ -37,7 +37,9 @@ bays(street, [[-237.5, -229.9, [0.1]], [-242.4, -239.2, [0.1]]], 3.4); bays(stre
 bays(lane, [[-258.8, -257.1, [13.75, 11.2, 8.6, 6]], [-255.8, -248.3, [13.75, 11.2, 8.6, 6]], [-247, -243.2, [13.75, 11.2, 8.6, 6]], [-241.9, -237.4, [13.6, 11.1, 8.5, 6]], [-236.1, -230.1, [13.6, 11.1, 8.5, 6.2]], [-228.7, -224.4, [13.6, 11.1, 8.5, 5.9]]]);
 // Hayes Street: four long openings beside the ramp, columns set back, and the way in near 21st.
 for (const k of [0, 1, 2, 3]) wallBands.push({ path: [[FOOT + 0.2, HAYES - 0.1], [235.6, HAYES - 0.1]], y: [14.15 - 2.63 * k], h: H + 0.1, plain: true, pitch: 9, grade: FALL, ...open });
-wallBands.push({ path: [[226.4, HAYES - 0.1], [235.5, HAYES - 0.1]], y: [0.7], h: 2.7, plain: true, pitch: 9, ...open });
+// The way in is two levels high: it runs up into the lowest long opening. Its floor edge and column show in the dark.
+wallBands.push({ path: [[226.4, HAYES - 0.1], [235.5, HAYES - 0.1]], y: [0.75], h: 3.2, plain: true, pitch: 9, grade: FALL, ...open });
+slabs.push(quad({ axis: "w", at: HAYES - 0.1, out: -1 }, [226.4, 235.5], 0.13, 2.5, 0.28, "catPodiumRoof"), quad({ axis: "w", at: HAYES - 0.1, out: -1 }, [234.2, 234.7], 0.14, 0.7, 3.1, "catPodiumRoof"));
 for (let u = 153; u < 235; u += 9) for (const k of [0, 1, 2, 3]) slabs.push(quad({ axis: "w", at: HAYES - 0.1, out: -1 }, [u - 0.3, u + 0.3], 0.14, 14.15 - 2.63 * k + (u - FOOT) * FALL, H + 0.1, "catPodiumRoof"));
 // Fine grooves of the spandrels.
 for (const k of [0, 1, 2]) for (const d of [0.5, 0.95]) wallBands.push({ path: [[FOOT + 0.2, HAYES - 0.05], [235.6, HAYES - 0.05]], y: [14.15 - 2.63 * k - 1.42 + d], h: 0.06, plain: true, pitch: 9, grade: FALL, glass: "dark", calm: 0.9, frame: "pewter" });
@@ -74,6 +76,6 @@ slabs.push({ u: [235.7, 236], w: [-262.9, -262.3], y0: 0, h: 1.7, tone: "white" 
 slabs.push(...run([[138.1, -258.6], [138.1, -243]], 0.9, { onGround: true, h: 1.2, tone: "ivy" }, 3), ...run([[138.8, -240.4], [137.3, -240.4], [137.3, -236], [138.8, -236]], 0.2, { onGround: true, h: 0.7, tone: "catFin" }), { u: [137.5, 138.8], w: [-240.2, -236.2], onGround: true, h: 0.4, tone: "catDark" });
 ramps.push({ u: [137.5, LANE], w: [-236, -230.2], y: [5.1, 6], canopyThickness: 0.1, tone: "bakerMetal" });
 
-const pavements: Pavement[] = [{ points: clockwise(rect(234.4, 242, -266, -262.2)), tone: "mulch" }];
+const pavements: Pavement[] = [{ points: clockwise(rect(236.8, 242, -265.4, -262.2)), tone: "mulch" }, { points: clockwise(rect(225.4, 236.8, -269.5, -262.1)), tone: "catDeck" }];
 
 export const LOEWS_GARAGE: Massing = { grid: 58.8, baseH: 0, volumes, slabs, wallBands, roofStrips, beams, tubes, ramps, pavements };

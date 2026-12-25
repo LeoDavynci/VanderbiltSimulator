@@ -15,6 +15,9 @@ const SEAT_WALL: Plan = [[151.7, -188.3], [151.7, -175.4], [150.9, -173.1], [149
 const SHRUBS: Plan = [[154.6, -197.4], [154.6, -193.6], [151.4, -193.5], [148.9, -195.1], [145.4, -195.1], [142.7, -193.3], [141.9, -193.1], [138.5, -195.1], [138.5, -197.4]];
 const CORNER: Plan = [[137, -160.8], [140.1, -160.6], [141.9, -159.9], [142.7, -158.6], [142.7, -154.3], [137, -154.3]]; // the rest of the sign island
 const TERRACE: Plan = [[244.8, -169.6], [245.1, -161.2], [244.6, -159.5], [243.2, -157.5], [240.2, -155.5], [236.7, -154.4], [226, -154.4], [226, -158.6]];
+// Lay-by on West End, concrete like the walk, and its curb line; the raised island lies between it and the avenue.
+const BAY: Plan = [[225.9, -151.9], [222.4, -152.6], [220.2, -155], [217.5, -156.9], [215.3, -158.1], [211.8, -158.7], [207.3, -158.7], [204.7, -158.1], [202.5, -156.9], [200.3, -154.5], [197.6, -153], [193.2, -151.9]];
+const ISLE: Plan = [...arc(214.6, -153.35, 1.5, 90, -90, 6), ...arc(205.3, -153.35, 1.5, 270, 90, 6)];
 const FOUNTAIN = { u: 147.1, w: [-190.1, -175.5], r: 2.05 } as const, SMALL: [number, number] = [169.8, -163.4];
 
 /** Long basin with half round ends. */
@@ -36,7 +39,7 @@ export function loewsPlaza() {
     paved([[173.6, -163.9], [172.2, -165.7], [170.2, -167.3], [168.3, -167.8], [166.2, -165.7], [164.9, -163], [166.7, -161.2], [168, -164.6], [169.6, -165.8], [171.4, -165], [172.4, -162.6]], "calhounOlive"),
     paved([[176, -161.5], [184.8, -160.6], [184.8, -155.8], [170.6, -155.8], [171.6, -158.4]], "mulch"), paved([[155.1, -155.8], [152, -157.4], [156, -159.3], [159.6, -161], [161.2, -160.8], [164.5, -157.8], [170.3, -157.2], [170.3, -155.8]], "mulch"), paved(rect(152.2, 185, -155.5, -154.3), "mulch"),
     // West End frontage, bus bay, corner terrace.
-    paved([[185.2, -160.7], [203.4, -160.7], [203.4, -159.5], [202.1, -157.7], [198.6, -155.6], [186.8, -155.6]], "mulch"), paved([[186.8, -155.4], [198.6, -155.4], [202.1, -157.5], [203.4, -159.3], [203.4, -160.7], [225.6, -160.7], [225.6, -152], [186.8, -152]], "paving"),
+    paved([[185.2, -160.7], [203.4, -160.7], [203.4, -159.5], [202.1, -157.7], [198.6, -155.6], [186.8, -155.6]], "mulch"), paved([[186.8, -155.4], [198.6, -155.4], [202.1, -157.5], [203.4, -159.3], [203.4, -160.7], [225.6, -160.7], [225.6, -152], [186.8, -152]], "paving"), paved([...BAY, [193.2, -149.8], [225.9, -149.8]], "catDrop"), paved(strip(BAY, 0.35), "catPaver"), paved(ISLE, "catBuff"),
     paved([...TERRACE, [226, -160.7], [236.9, -160.7], ...arc(236.9, -165.6, 4.85, 78, 0, 5), [241.8, -169.6]], "patio"),
     ...([[-227.5, -219], [-216, -207], [-203.5, -195.5]] as const).map(([a, b]) => paved(rect(242.6, 245, a, b), "calhounOlive")),
   ];
@@ -57,7 +60,7 @@ export function loewsPlaza() {
     ...run([[173.9, -163.7], [172.4, -166.1], [170.2, -167.6], [168.3, -168.1]], 0.3, low(0.5)), ...run(arc(SMALL[0], SMALL[1], 1.9, 150, 300, 6), 0.28, low(0.45)), ...run(closed(disc(SMALL, 0.95)), 0.3, low(0.6, "limestone")),
     // West End frontage: ramp wall, planter walls, bus bay island.
     ...run([[220.7, -159.5], [203.4, -159.5]], 0.3, low(1.1), 3), ...run([[203.4, -159.5], [202.1, -157.7], [198.6, -155.5], [186.8, -155.5], [185.1, -160.2]], 0.3, low(0.8), 3),
-    ...run(closed([[214.5, -154.1], [215.8, -153.6], [216.3, -152.4], [215.8, -151.7], [205.7, -151.7], [204.3, -152.2], [204.1, -153.1], [205.2, -154]]), 0.16, low(0.15, "limestone"), 4),
+    ...run(BAY, 0.16, low(0.15, "limestone"), 3), ...run([[214.8, -153.35], [205.1, -153.35]], 2.9, low(0.17, "limestone"), 1.4), ...[[215.1, 2.3], [215.7, 1.4], [204.8, 2.3], [204.2, 1.4]].map(([u, wide]): Slab => ({ u: [u! - 0.35, u! + 0.35], w: [-153.35 - wide! / 2, -153.35 + wide! / 2], ...low(0.17, "limestone") })),
     ...run(TERRACE, 0.32, low(0.5), 3),
     // Street sign: black panel in a white curved wall, on both sides of the edge between the two fits.
     ...run([[126.9, -157.1], [130, -156.4], [136.8, -156.3], [140.7, -156.9]], 0.4, low(1.25), 4), { u: [130.1, 136.6], w: [-156.45, -156.05], onGround: true, rise: 0.1, h: 1.75, tone: "garlandBlack" },
@@ -68,9 +71,11 @@ export function loewsPlaza() {
   tubes.push({ from: [147.1, -181.2, 5.8], to: [147.1, -181.2, 6.9], radius: 0.4, endRadius: 0.1, tone: "bakerMetal" }, { from: [SMALL[0], SMALL[1], 4.9], to: [SMALL[0], SMALL[1], 5.55], radius: 0.85, tone: "catDark" }, { from: [SMALL[0], SMALL[1], 5.5], to: [SMALL[0], SMALL[1], 6], radius: 0.18, tone: "limestone" });
   // Flagpoles behind the street sign, lamp posts, bollards and planters by the porch.
   for (const [u, w, h] of [[131.3, -158.6, 8.2], [133.7, -160.2, 9.4], [136.1, -158.6, 8.2]] as const) tubes.push({ from: [u, w, 5.8], to: [u, w, 6 + h], radius: 0.07, endRadius: 0.04, tone: "bakerMetal" });
-  for (const [u, w, y] of [[158.6, -152.6, 5], [168.6, -153.3, 4.4], [212.9, -152.8, 2.2], [240, -153.4, 0.8], [231.8, -152.9, 1]] as const) tubes.push({ from: [u, w, y], to: [u, w, y + 4.4], radius: 0.09, endRadius: 0.06, tone: "catDark" }, { from: [u, w, y + 4.4], to: [u, w, y + 5], radius: 0.24, endRadius: 0.16, tone: "catWhite" });
+  for (const [u, w, y] of [[158.6, -152.6, 5], [168.6, -153.3, 4.4], [214.7, -153.3, 2.2], [240, -153.4, 0.8], [231.8, -152.9, 1]] as const) tubes.push({ from: [u, w, y], to: [u, w, y + 4.4], radius: 0.09, endRadius: 0.06, tone: "catDark" }, { from: [u, w, y + 4.4], to: [u, w, y + 5], radius: 0.24, endRadius: 0.16, tone: "catWhite" });
   for (const [u, w] of [[162.6, -180], [161.4, -179.7], [161.9, -181]] as const) tubes.push({ from: [u, w, 4.8], to: [u, w, 5.8], radius: 0.13, tone: "catDark" });
   for (const [u, w] of [[171.3, -177.6], [171, -175.9]] as const) tubes.push({ from: [u, w, 4.8], to: [u, w, 5.5], radius: 0.35, endRadius: 0.45, tone: "catDark", mouth: "ivy" });
+  // Crossing sign beside the path through the island and the no parking board on its lawn.
+  slabs.push({ u: [138.06, 138.14], w: [-184.34, -184.26], onGround: true, h: 2.3, tone: "catDark" }, { u: [138, 138.6], w: [-179.35, -179.25], onGround: true, h: 1.45, tone: "catDark" }, { u: [138.04, 138.56], w: [-179.25, -179.22], onGround: true, rise: 0.12, h: 0.85, tone: "cupRed" }, { u: [138.04, 138.56], w: [-179.25, -179.22], onGround: true, rise: 0.97, h: 0.32, tone: "white" });
   // Bus shelter on 21st: frame, glass back, curved roof.
   for (const w of [-193.4, -190]) slabs.push({ u: [244.2, 245.9], w: [w - 0.05, w + 0.05], onGround: true, rise: 0.15, h: 2.1, tone: "bakerMetal" });
   slabs.push({ u: [244.15, 244.25], w: [-193.4, -190], onGround: true, rise: 0.2, h: 2, tone: "stripGreen" }, { u: [244, 246.1], w: [-193.6, -189.8], onGround: true, rise: 2.3, h: 0.12, tone: "catDark" }, { u: [244.5, 244.9], w: [-193, -190.4], onGround: true, h: 0.45, tone: "bakerMetal" });
@@ -90,6 +95,7 @@ export function loewsPlaza() {
   patioTables.push({ u: 176, w: -166.6, y: 5, tone: "stadiumTan" }, { u: 178.6, w: -165, y: 5, tone: "stadiumTan" });
   const signs: FittedSign[] = [
     { u: 133.35, w: -156.02, axis: "w", y0: 7.4, width: 5.4, height: 0.95, text: "LOEWS", bg: "transparent", fg: "#f1efe8", fontScale: 1.4 }, { u: 133.35, w: -156.02, axis: "w", y0: 6.95, width: 4.6, height: 0.42, text: "VANDERBILT HOTEL", bg: "transparent", fg: "#f1efe8", fontScale: 1.2 },
+    { u: 138.1, w: -184.24, axis: "w", y0: 7.75, width: 1.5, height: 1.5, text: "\u25c6", bg: "transparent", fg: "#f2b21c", fontScale: 1.5 }, { u: 138.3, w: -179.2, axis: "w", y0: 6.15, width: 0.5, height: 0.75, text: "NO\nPARKING\nTOW AWAY\nZONE", bg: "transparent", fg: "#ffffff" },
   ];
   return { pavements, groundPaint, volumes, slabs, tubes, plants, fences, patioTables, signs };
 }

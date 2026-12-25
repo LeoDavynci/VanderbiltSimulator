@@ -12,25 +12,26 @@ type Look = Partial<Omit<WallBand, "path" | "y" | "h">>;
 const ROOF = 44.3, HIGH = 51.2, PODIUM = 14.4;
 const LOW_U = 179.05, REAR = -217.6, FRONT = -199.2, END_A = 239.2, FACE_B = 196.7, END_B = -165.1;
 const FLOOR = 2.925, SILL = 15.4, PUNCH = 1.05; // hotel windows
-const KINK_A = 18.26, RATE_A = 0.699, KINK_B = 33, RATE_B = 0.646; // where the end walls start to lean back, and meters back per meter up
+const KINK_A = 18.26, RATE_A = 0.699, KINK_B = 32.4, RATE_B = 0.72; // where the end walls start to lean back, and meters back per meter up
 const OFFICE = 3.66, OFFICE_SILL = 41.35; // office storeys, counted down from the top row
 
 const white = { solidWall: "white", roofColor: "membrane" } as const, trim = { solidWall: "white", roofColor: "recWhite" } as const;
-const glass: Look = { glass: "night", calm: 0.6, frame: "iron" };
+const glass: Look = { glass: "onyx", calm: 0.8, frame: "iron" };
 /** A run along a wall, laid so that outside is on its left. */
 const along = (wall: Wall, [a, b]: Span): Plan => {
   const [p, q] = (wall.axis === "w") === (wall.out > 0) ? [b, a] : [a, b];
   return wall.axis === "w" ? [[p, wall.at], [q, wall.at]] : [[wall.at, p], [wall.at, q]];
 };
-const row = (wall: Wall, span: Span, y: number[], h: number, look: Look = {}): WallBand => ({ path: along(wall, span), y, h, glass: "night", frame: "iron", pitch: 1.4, ...glass, ...look });
+const row = (wall: Wall, span: Span, y: number[], h: number, look: Look = {}): WallBand => ({ path: along(wall, span), y, h, glass: "onyx", frame: "iron", pitch: 1.4, ...glass, ...look });
 /** Rows on an end wall that leans back above `foot`. A row across the bend is two rows, or its pane would cut through the wall. */
 const bent = (wall: Wall, span: Span, y: number[], h: number, look: Look, lean: { foot: number; rate: number }): WallBand[] => y.flatMap((at) => {
   const cuts = at < lean.foot && at + h > lean.foot ? [[at, lean.foot], [lean.foot, at + h]] as const : [[at, at + h]] as const;
-  return cuts.map(([a, b]) => row(wall, span, [a], b - a, { calm: 0.78, ...look, lean }));
+  // Leaning panes sit almost flush: from the street their frames would show over the bend.
+  return cuts.map(([a, b]) => row(a < lean.foot ? wall : { ...wall, at: wall.at - 0.03 * wall.out }, span, [a], b - a, { calm: 0.78, ...look, lean }));
 });
 const range = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
-/** Hotel ribbons are a mix of pale and dark panes. */
-const RIBBON: Look = { glass: ["night", "night", "dark", "night", "smoke", "dark"], pitch: 2.05 };
+/** Hotel ribbons are one smoked glass; on the leaning ends every fourth pane or so is paler. */
+const RIBBON: Look = { calm: 0.9, pitch: 2.05 }, SLOPED: Look = { glass: ["onyx", "onyx", "smoke", "onyx"], calm: 0.9, pitch: 2.05, bar: 0.05 };
 
 function hotel(): { volumes: Volume[]; bands: WallBand[]; slabs: Slab[]; tubes: Tube[]; beams: FittedBeam[]; signs: FittedSign[] } {
   const bands: WallBand[] = [], slabs: Slab[] = [], tubes: Tube[] = [], beams: FittedBeam[] = [], louver = { solidWall: "loewsLouver", roofColor: "loewsLouver", y0: 44 } as const;
@@ -72,8 +73,8 @@ function hotel(): { volumes: Volume[]; bands: WallBand[]; slabs: Slab[]; tubes: 
   const rows = range(10).map((r) => ({ y: r < 9 ? 15.05 + FLOOR * r : 41.45, h: r < 9 ? 1.15 : 1.75 }));
   for (const { y, h } of rows) {
     bands.push(row(front, [FACE_B + 0.1, END_A - Math.max(0, y + h - KINK_A) * RATE_A - 0.15], [y], h, RIBBON), row(inner, [FRONT + 0.1, END_B - Math.max(0, y + h - KINK_B) * RATE_B - 0.15], [y], h, RIBBON));
-    bands.push(...bent({ axis: "u", at: END_A, out: 1 }, [REAR + 1.05, FRONT - 0.15], [y], h, RIBBON, { foot: KINK_A, rate: RATE_A }),
-      ...bent({ axis: "w", at: END_B, out: 1 }, [LOW_U + 1.05, FACE_B - 0.15], [y], h, { ...RIBBON, glass: ["dark", "smoke", "night", "dark", "teal"] }, { foot: KINK_B, rate: RATE_B }));
+    bands.push(...bent({ axis: "u", at: END_A, out: 1 }, [REAR + 1.05, FRONT - 0.15], [y], h, y > KINK_A ? SLOPED : RIBBON, { foot: KINK_A, rate: RATE_A }),
+      ...bent({ axis: "w", at: END_B, out: 1 }, [LOW_U + 1.05, FACE_B - 0.15], [y], h, y > KINK_B ? { ...SLOPED, plain: true } : RIBBON, { foot: KINK_B, rate: RATE_B }));
   }
   for (const s of [[-216, -212.2], [-210.9, -206], [-204.7, -200]] as const) bands.push(row({ axis: "u", at: END_A, out: 1 }, s, [23.3], 0.55, { plain: true, lean: { foot: KINK_A, rate: RATE_A } }));
   for (const s of [[181, 185.2], [186.6, 191], [192.4, 196]] as const) bands.push(row({ axis: "w", at: END_B, out: 1 }, s, [34.5], 0.5, { plain: true, lean: { foot: KINK_B, rate: RATE_B } }));
@@ -115,7 +116,7 @@ function office(): { volumes: Volume[]; bands: WallBand[]; slabs: Slab[]; tubes:
     // Cooling tower box, open on top.
     box([152.4, 164.1], [-240.1, -230.1], 50.9, { solidWall: "stadiumCharcoal", roofColor: "stadiumWhite", y0: 47 }),
   ];
-  const lane: Wall = { axis: "u", at: LOW, out: -1 }, rear: Wall = { axis: "w", at: -243.1, out: -1 }, high: Wall = { axis: "u", at: HI, out: 1 }, step: Wall = { axis: "u", at: STEP, out: 1 }, front: Wall = { axis: "w", at: FACE, out: 1 };
+  const lane: Wall = { axis: "u", at: LOW, out: -1 }, rear: Wall = { axis: "w", at: -243.1, out: -1 }, high: Wall = { axis: "u", at: HI, out: 1 }, pentHigh: Wall = { axis: "u", at: HI + 0.11, out: 1 }, step: Wall = { axis: "u", at: STEP, out: 1 }, front: Wall = { axis: "w", at: FACE, out: 1 };
   const pent: Wall = { axis: "u", at: 152.8, out: -1 }, down = (from: number, n: number): number[] => range(n).map((k) => OFFICE_SILL - OFFICE * (from + k));
   const slot: Look = { pitch: 1.15 };
   const bands: WallBand[] = [
@@ -126,14 +127,14 @@ function office(): { volumes: Volume[]; bands: WallBand[]; slabs: Slab[]; tubes:
     row(lane, [-216.8, -212], [4.9], 4.4, { pitch: 1.6, calm: 0.88 }),
     ...([[170.3, 177.2], [162.1, 169], [153.9, 160.8], [145.7, 152.6], [139.9, 144.3]] as const).map((s, k) => row(rear, s, [...down(0, 7), ...(k < 3 ? [16.6] : [])], PUNCH, slot)),
     ...([[146, 152.7], [139.6, 144.4]] as const).map((s) => row(rear, s, [15.5], 2.6, { plain: true, calm: 0.88 })),
-    row(high, [-237.5, -218.9], [OFFICE_SILL + OFFICE], PUNCH, slot), row(high, [-242.3, -218.9], down(0, 7), PUNCH, slot), row(high, [-223.6, -219.4], [49.1], 2.3, { plain: true }),
-    ...bent(front, [139.95, 153.5], down(1, 6), 1.1, { glass: ["night", "dark", "night"], pitch: 2.2 }, { foot: KINK, rate: RATE }), row(step, [-205.7, FACE - 0.6], down(1, 7), 1.1, slot), row(step, [-205.7, -202.6], down(0, 1), PUNCH, slot),
+    row({ ...high, at: HI + 0.06 }, [-237.5, -230.1], [OFFICE_SILL + OFFICE], PUNCH, slot), row(pentHigh, [-230.1, -218.9], [OFFICE_SILL + OFFICE], PUNCH, slot), row(high, [-242.3, -218.9], down(0, 7), PUNCH, slot), row(pentHigh, [-223.6, -219.4], [49.1], 2.3, { plain: true }),
+    ...bent(front, [139.95, 153.5], down(1, 6), 1.1, { glass: "onyx", calm: 0.9, pitch: 2.2 }, { foot: KINK, rate: RATE }), row(step, [-205.7, FACE - 0.6], down(1, 7), 1.1, slot), row(step, [-205.7, -202.6], down(0, 1), PUNCH, slot),
     // Top storey behind the leaning front: blue glass at the corner, a deep framed window beside it.
     row(front, [139.95, 144.6], [41], 3.2, { glass: "smoke", calm: 0.7, pitch: 1.2, lean: { foot: KINK, rate: RATE } }), row(front, [145.3, 152.5], [41.3], 2.9, { glass: ["teal", "smoke"], pitch: 1.8, lean: { foot: KINK, rate: RATE } }),
-    { path: along({ axis: "w", at: WALL, out: 1 }, [STEP, HI]), y: range(9).map((k) => 44.45 - OFFICE * (k + 1)), h: OFFICE, glass: "night", calm: 0.78, frame: "pewter", pitch: 1.1, rails: [1.22, 2.44] },
+    { path: along({ axis: "w", at: WALL, out: 1 }, [STEP, HI]), y: range(9).map((k) => 44.45 - OFFICE * (k + 1)), h: OFFICE, glass: "onyx", calm: 0.88, frame: "pewter", pitch: 1.1, rails: [1.22, 2.44] },
     // Lit office rows behind the dark glass, estimated.
-    ...([[42.2, 158, 178], [38.6, 155, 163], [35, 156, 178], [31.3, 154.5, 165], [31.3, 172, 178], [27.6, 154.5, 162]] as const).map(([y, a, b]): WallBand => ({ path: along({ axis: "w", at: WALL + 0.1, out: 1 }, [a, b]), y: [y], h: 0.9, glass: ["smoke", "night", "smoke"], calm: 0.5, frame: "pewter", pitch: 1.1 })),
-    { path: along({ axis: "w", at: -205.65, out: 1 }, [STEP, HI - 0.9]), y: [46.4], h: 8.8, glass: "night", calm: 0.9, frame: "pewter", pitch: 1.1, rails: range(7).map((k) => 1.1 * (k + 1)), lean: { foot: 46.4, rate: 0.6 } },
+    ...([[42.2, 158, 178], [38.6, 155, 163], [35, 156, 178], [31.3, 154.5, 165], [31.3, 172, 178], [27.6, 154.5, 162]] as const).map(([y, a, b]): WallBand => ({ path: along({ axis: "w", at: WALL + 0.1, out: 1 }, [a, b]), y: [y], h: 0.9, glass: ["smoke", "onyx", "smoke"], calm: 0.7, frame: "pewter", pitch: 1.1 })),
+    { path: along({ axis: "w", at: -205.65, out: 1 }, [STEP, HI - 0.9]), y: [46.4], h: 8.8, glass: "onyx", calm: 0.9, frame: "pewter", pitch: 1.1, rails: range(7).map((k) => 1.1 * (k + 1)), lean: { foot: 46.4, rate: 0.6 } },
     // Penthouse end wall and the strip under the plant.
     ...([[-223.2, -222.3, 44.7, 1.6], [-215.6, -214.6, 44.5, 2.1], [-211, -210.1, 44.5, 2.1], [-223.2, -222.35, 51.5, 0.7], [-223.2, -222.35, 49.4, 0.7]] as const).map(([a, b, y, h]) => row(pent, [a, b], [y], h, { plain: true })),
     row({ axis: "w", at: -238.3, out: -1 }, [169.8, 176.2], [45.8], 1.15, slot), row({ axis: "w", at: -238.3, out: -1 }, [153.6, 168.6], [45.8], 1.15, slot), row(pent, [-236.8, -231], [45.2], 1.2, slot),
@@ -175,10 +176,10 @@ const cornerOf = (from: number, to: number, steps: number): Plan => arc(236.9, -
 const CURVE: Plan = [[172.8, -171.4], [173.4, -168.4], [174.7, -166], [176.5, -164], [178.8, -162.4], [181.6, -161.3], [184.8, -160.8]];
 const STREET_FACE: Plan = [[172.8, -182], ...CURVE, ...cornerOf(90, 0, 6), [241.7, -218]];
 
-function podium(): { volumes: Volume[]; bands: WallBand[]; slabs: Slab[]; tubes: Tube[]; signs: FittedSign[] } {
+function podium(): { volumes: Volume[]; bands: WallBand[]; slabs: Slab[]; tubes: Tube[]; beams: FittedBeam[]; signs: FittedSign[] } {
   const PORCH: Plan = [[172.8, -182.1], [159.2, -182.1], [158, -182.6], [157.6, -183.8], [157.6, -197.8], [158, -199], [159.2, -199.4], [172.8, -199.4]], LIP = 15.1;
   const volumes: Volume[] = [
-    planVolume(clockwise([...STREET_FACE, [179, -218], [179, -205.9], [170.6, -205.9], [172.3, -202.8], [172.8, -199.4]]), PODIUM, { solidWall: "white", roofColor: "mcguginRust" }),
+    planVolume(clockwise([...STREET_FACE, [179, -218], [179, -205.9], [170.6, -205.9], [172.3, -202.8], [172.8, -199.4]]), PODIUM, { solidWall: "white", roofColor: "loewsRoof" }),
     planVolume(clockwise(PORCH), 12.5, { solidWall: "white", roofColor: "recBrown", y0: 9.6 }),
     // The lip of the porch climbs to the podium's, and drops behind it as a curved screen.
     box([168, 171.6], [-182.45, -182.05], 13.2, { ...trim, y0: 12, slopeU: 1.9 }), box([171.6, 173.1], [-182.45, -182.05], LIP, { ...trim, y0: 12 }),
@@ -200,10 +201,10 @@ function podium(): { volumes: Volume[]; bands: WallBand[]; slabs: Slab[]; tubes:
     return out.reverse();
   };
   const bands: WallBand[] = [
-    ...[0.2, 2.5, 4.8, 7.1, 9.4, 14.4].map((s): WallBand => ({ path: onCurve(s, s + 1.25), y: [10.4], h: 2.5, glass: "night", calm: 0.6, frame: "iron", pitch: 3 })),
-    { path: onCurve(0.6, 10.8), y: [5.2], h: 2.5, glass: "night", calm: 0.6, frame: "iron", pitch: 1.6 },
+    ...[0.2, 2.5, 4.8, 7.1, 9.4, 14.4].map((s): WallBand => ({ path: onCurve(s, s + 1.25), y: [10.4], h: 2.5, glass: "onyx", calm: 0.6, frame: "iron", pitch: 3 })),
+    { path: onCurve(0.6, 10.8), y: [5.2], h: 2.5, glass: "onyx", calm: 0.6, frame: "iron", pitch: 1.6 },
     row(west, [199.5, 233.9], [5.9], 2.7, { pitch: 1.15, calm: 0.75 }), row(west, [209.2, 212.6], [2.7], 2.3, shop), row(west, [213.2, 220.8], [2.6], 2.3, shop), row(west, [222.3, 225.5], [1.6], 3.3, shop), row(west, [226.6, 231.2], [1.2], 3.7, shop), row(west, [232.4, 236.6], [1], 3.9, shop),
-    { path: cornerOf(28, 62, 2), y: [0.7], h: 4.2, glass: "night", ...shop, frame: "iron", pitch: 1.05 }, row(avenue, [-169.6, -165.9], [0.6], 4.3, shop), row(avenue, [-174.2, -170.6], [0.6], 4.3, shop),
+    { path: cornerOf(28, 62, 2), y: [0.7], h: 4.2, glass: "onyx", ...shop, frame: "iron", pitch: 1.05 }, row(avenue, [-169.6, -165.9], [0.6], 4.3, shop), row(avenue, [-174.2, -170.6], [0.6], 4.3, shop),
     row(avenue, [-198.2, -180.1], [6.6], 1.35, { ...shop, pitch: 0.9 }), row(avenue, [-182.9, -181.5], [1.2], 3.7, { plain: true, calm: 0.85 }), row(avenue, [-186.7, -185], [1.2], 3.7, { plain: true, calm: 0.85 }), row(avenue, [-190.2, -187.6], [1.2], 3.9, { plain: true, calm: 0.85 }), row(avenue, [-192.7, -191.7], [4], 1, { plain: true }), row(avenue, [-177.7, -176.8], [3.8], 0.9, { plain: true }), row(avenue, [-208.3, -206.9], [1.4], 2.6, { plain: true, calm: 0.85 }),
     // Lobby glass at the back of the porch.
     row({ axis: "u", at: 172.8, out: -1 }, [-199, -182.4], [5], 4.4, { glass: "dark", pitch: 1.5, rails: [2.6], calm: 0.7 }),
@@ -230,6 +231,10 @@ function podium(): { volumes: Volume[]; bands: WallBand[]; slabs: Slab[]; tubes:
   const tubes: Tube[] = [];
   const stack = (u: number, w: number, r: number, h: number, tone: SlabTone = "bakerWhite"): void => { tubes.push({ from: [u, w, PODIUM], to: [u, w, PODIUM + h], radius: r, tone, mouth: "garlandInside" }); };
   for (const u of [223.5, 224.7, 226, 227.6, 229]) stack(u, -193.1, 0.48, 1); for (const [u, w] of [[208.6, -193.4], [210.4, -193], [234.6, -174.8], [235.8, -173.4], [237.2, -175.8]] as const) stack(u, w, 0.6, 1.3); stack(200.4, -167, 0.35, 0.6);
+  // Bars of the pale glazed slope between porch and hotel.
+  const beams: FittedBeam[] = [], slope = (u: number, w: number): [number, number, number] => [u, w, 13.03 + (u - 173.6) * 2.2 / 5.3];
+  for (let k = 0; k <= 7; k++) { const w = -196.45 + k * 12.2 / 7; beams.push({ from: slope(173.6, w), to: slope(178.9, w), width: 0.09, depth: 0.06, tone: "catFin" }); }
+  for (const u of [173.65, 175.4, 177.15, 178.85]) beams.push({ from: slope(u, -196.5), to: slope(u, -184.2), width: 0.09, depth: 0.06, tone: "catFin" });
   // Fenced unit beside the hotel on the curve.
   slabs.push({ u: [174.6, 177.4], w: [-177.2, -173], y0: PODIUM, h: 1.1, tone: "catWhite" }, { u: [174.9, 177.1], w: [-176.8, -173.4], y0: PODIUM + 1.1, h: 0.5, tone: "catFin" });
   // Ceilings of the porch and the arcade, in a cool tone: warm pale ones are darkened to near black under a roof.
@@ -240,7 +245,7 @@ function podium(): { volumes: Volume[]; bands: WallBand[]; slabs: Slab[]; tubes:
   const signs: FittedSign[] = [
     { u: 162.8, w: -182.02, axis: "w", y0: 9.95, width: 4.4, height: 1.1, text: "LOEWS", bg: "transparent", fg: "#2c2f36", fontScale: 1.5 }, { u: 162.8, w: -182.02, axis: "w", y0: 9.7, width: 4.2, height: 0.4, text: "VANDERBILT HOTEL", bg: "transparent", fg: "#2c2f36", fontScale: 1.2 },
   ];
-  return { volumes, bands, slabs, tubes, signs };
+  return { volumes, bands, slabs, tubes, beams, signs };
 }
 
 const rooms = hotel(), offices = office(), base = podium(), plaza = loewsPlaza();
@@ -253,7 +258,7 @@ export const LOEWS: Massing = {
   wallBands: [...rooms.bands, ...offices.bands, ...base.bands],
   slabs: [...rooms.slabs, ...offices.slabs, ...base.slabs, ...plaza.slabs],
   tubes: [...rooms.tubes, ...offices.tubes, ...base.tubes, ...plaza.tubes],
-  beams: [...rooms.beams, ...offices.beams],
+  beams: [...rooms.beams, ...offices.beams, ...base.beams],
   doors: [
     { name: "main", u: 172.7, w: -190.6, axis: "u", flip: true, y: 4.95, width: 3.4, height: 2.6, glazed: true, storefront: true },
     { name: "office", u: 164, w: -205.8, axis: "w", y: 4.9, width: 2.4, height: 2.6, glazed: true, storefront: true },
