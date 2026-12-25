@@ -317,6 +317,7 @@ const helicopter = game.add(new Helicopter(scene, game.events, input, walker, (x
 helicopter.attach(net);
 let cafe: Cafe | undefined;
 const hintCtx = (): HintCtx => ({ coffee: cafe?.hasDrink,
+  broadwaySeat: walker.sitting && downtown(walker.body.position.x) ? (walker.sitting.ride ? "bull" : walker.sitting.tour ? "tour" : "chair") : undefined,
   snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, kart: walker.kart !== null, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, ball: basketball?.ballAt, disc: discGolf?.playing || frisbeeOn(), lawn: lawnGames?.state, spike: spikeball?.playing, fun: funSettings(save), swingMode: walker.swingMode,
 });
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), notice: () => net.notice, zoom: () => walker.spy, hintCtx }));
