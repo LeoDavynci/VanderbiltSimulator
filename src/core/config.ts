@@ -547,7 +547,7 @@ export const CONFIG = {
       kimptonGreige: [0.62, 0.61, 0.59, 1] as const, kimptonWhite: [0.91, 0.91, 0.90, 1] as const, kimptonDark: [0.16, 0.17, 0.19, 1] as const, kimptonGlass: [0.24, 0.32, 0.40, 1] as const, kimptonRoof: [0.85, 0.86, 0.87, 1] as const,
       we2525Stone: [0.76, 0.70, 0.60, 1] as const, we2525Brick: [0.68, 0.35, 0.26, 1] as const, we2525Glass: [0.36, 0.47, 0.58, 1] as const, we2525Roof: [0.81, 0.77, 0.71, 1] as const, we2525Dark: [0.17, 0.18, 0.20, 1] as const, we2525Charcoal: [0.24, 0.26, 0.29, 1] as const,
       // opt-in Homewood Suites, The Adelicia, Centennial Sportsplex
-      homewoodBrick: [0.72, 0.41, 0.31, 1] as const, homewoodCream: [0.90, 0.87, 0.81, 1] as const, homewoodRoof: [0.91, 0.90, 0.88, 1] as const, homewoodCanopy: [0.66, 0.61, 0.54, 1] as const,
+      homewoodBrick: [0.72, 0.41, 0.31, 1] as const, homewoodCream: [0.90, 0.87, 0.81, 1] as const, homewoodRoof: [0.91, 0.90, 0.88, 1] as const, homewoodCanopy: [0.7, 0.6, 0.5, 1] as const, homewoodTrim: [0.76, 0.7, 0.61, 1] as const, homewoodCourt: [0.66, 0.45, 0.39, 1] as const, homewoodWalk: [0.7, 0.62, 0.52, 1] as const, homewoodLime: [0.78, 0.95, 0.1, 1] as const,
       adeliciaStone: [0.78, 0.73, 0.65, 1] as const, adeliciaTan: [0.68, 0.59, 0.47, 1] as const, adeliciaDeck: [0.80, 0.77, 0.71, 1] as const, adeliciaBronze: [0.24, 0.24, 0.26, 1] as const, adeliciaGlass: [0.42, 0.62, 0.62, 1] as const, adeliciaRoof: [0.78, 0.79, 0.80, 1] as const, adeliciaRoofDark: [0.46, 0.48, 0.50, 1] as const,
       plantMaroon: [0.47, 0.34, 0.35, 1] as const, plantPink: [0.84, 0.785, 0.77, 1] as const, plantRust: [0.72, 0.48, 0.335, 1] as const, // opt-in Power House, plant and Bryan Building roofs, switchyard gravel
       sportsplexBrick: [0.60, 0.27, 0.21, 1] as const, sportsplexBlue: [0.44, 0.56, 0.64, 1] as const, sportsplexSage: [0.72, 0.77, 0.75, 1] as const, sportsplexRoof: [0.88, 0.89, 0.87, 1] as const, sportsplexSkylight: [0.68, 0.64, 0.56, 1] as const },
@@ -1309,6 +1309,8 @@ export const CONFIG = {
     clearings: [
       // The Rec Center half court: the lidar read its hoop as a 3.2 m tree (shared/basketballHoops.ts).
       { grid: 6.1, u: [-1012.5, -1008.5], w: [-488, -484.5] },
+      // Homewood Suites: the lidar read the walls as rows of 19 m trees. The street and court trees are planted below from the 2026 aerial.
+      { grid: 58, u: [-389.5, -299], w: [-233.5, -154.5] },
       { grid: 6.1, u: [-936, -906], w: [-602, -588.4] }, // nothing in front of the track jumbotron
       { grid: 6.1, u: [-988, -972], w: [-572, -556] }, // the lidar read the throwing cage's net as a tree
       // Stevenson: the walk between Chemistry and Mathematics and on past the round building stays open (IMG_5732, IMG_5734).
@@ -1567,7 +1569,13 @@ export const CONFIG = {
       [58.7,192.04,-77.68,5.86,2.52,"Ulmus"], [58.7,189.11,-83.48,4.3,1.46,"Cornus"],
       [58.7,202.48,-66.96,4.9,1.44,"Lagerstroemia"], [58.7,201.5,-60.05,5.36,1.81,"Cornus"],
       [58.7,192.46,-56.36,5.05,1.85,"Lagerstroemia"], [58.7,201.83,-51.68,4.86,1.73,"Cercis"],
-      [6.6, -132, 111.9, 6.2, 2.1, "Cercis"], [6.6, -132.45, 112.25, 5.6, 1.9, "Cercis"], // forked redbud south-east of "Condition of Man"
+      [6.6, -132, 111.9, 6.2, 2.1, "Cercis"], [6.6, -132.45, 112.25, 5.6, 1.9, "Cercis"], // forked redbud south-east of "Condition of Man",
+      // Homewood Suites: West End, 24th Avenue and Elliston Place, then the crape myrtles and small trees round the motor court.
+      [58, -312.5, -158.1, 6.5, 2], [58, -322.4, -156.3, 6.8, 2.1], [58, -333.3, -156.7, 6.5, 2], [58, -351.8, -156.6, 6.8, 2.1], [58, -362.8, -157.3, 6.2, 1.9], [58, -373.8, -157.3, 6, 1.9],
+      [58, -301.2, -225, 6, 2], [58, -301.4, -195.5, 7, 2.6], [58, -301.4, -181.5, 7.2, 2.7], [58, -301.4, -167, 6.8, 2.6],
+      [58, -325.2, -230.6, 5.5, 1.7], [58, -337.6, -228, 5.8, 1.7], [58, -348.5, -225, 5.7, 1.8], [58, -360.7, -222, 5.2, 1.8], [58, -372.3, -219.2, 5.5, 1.8],
+      [58, -350.2, -164.9, 4.6, 1.5, "Lagerstroemia"], [58, -353.7, -164.9, 4.8, 1.6, "Lagerstroemia"], [58, -357, -164.7, 4.4, 1.5, "Lagerstroemia"], [58, -335.6, -164.2, 5.6, 2.3, "Lagerstroemia"], [58, -368.2, -162, 4.2, 1.6, "Lagerstroemia"],
+      [58, -356.7, -190.3, 3.6, 1.2, "Lagerstroemia"], [58, -309, -228.8, 5.5, 1.8],
     ] as readonly (readonly [number, number, number, number, number, string?])[],
     // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).
     // The pair in the Kirkland garden faces back towards the main walk (IMG_5613).

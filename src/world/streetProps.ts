@@ -81,6 +81,7 @@ import { VETERANS_ADMINISTRATION } from "../../shared/fitVeteransAdministration"
 import { UNIVERSITY_CLUB_OF_NASHVILLE } from "../../shared/fitUniversityClubOfNashville";
 import { B_24TH_ANNEX } from "../../shared/fitB24thAnnex";
 import { LOEWS } from "../../shared/fitLoews";
+import { HOMEWOOD_SUITES } from "../../shared/fitHomewoodSuites";
 import { gardenBushes } from "./gardenBushes";
 import { inTreeClearing } from "../props/treeClearings";
 import { roadTest } from "../props/roadSurface";
@@ -351,7 +352,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     planting.push(item);
     if (flower) asters.push({ ...item, color: flower });
   }
-  for (const [id, fit] of [["relation/10268615", VETERANS_ADMINISTRATION], ["way/544597160", UNIVERSITY_CLUB_OF_NASHVILLE], ["way/778186583", B_24TH_ANNEX], ["way/544658976", LOEWS]] as const) {
+  for (const [id, fit] of [["relation/10268615", VETERANS_ADMINISTRATION], ["way/544597160", UNIVERSITY_CLUB_OF_NASHVILLE], ["way/778186583", B_24TH_ANNEX], ["way/544658976", LOEWS], ["way/662260823", HOMEWOOD_SUITES]] as const) {
     const building = buildings.find((b) => b.id === id);
     if (building) for (const { x, y, z, yaw, size, color } of gardenBushes(fit, buildingBase(building.footprint, heightAt).baseY, heightAt))
       planting.push({ p: { x, z, t: 0, yaw }, y, size, color });

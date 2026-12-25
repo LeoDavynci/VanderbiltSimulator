@@ -419,7 +419,7 @@ function twoCenteredRise(half: number, point: number, inset: number, drop = 0): 
 }
 
 function addArchHood(mesh: MeshData, grid: number, hood: ArchHood, baseY: number, finish?: WallFinish): void {
-  const p = featureWindowFace(grid, { u: hood.u, w: hood.w, axis: hood.axis, flip: hood.flip, y: hood.y, width: hood.width, height: hood.height }, baseY);
+  const p = featureWindowFace(grid, { u: hood.u, w: hood.w, turn: hood.turn, axis: hood.axis, flip: hood.flip, y: hood.y, width: hood.width, height: hood.height }, baseY);
   const normal: V = [p.nx, 0, p.nz], d = M.hood;
   // Opt-in two-centered ring head (ArchHood.point): every inset shares the outer arc's centres, so the ring stays even.
   const point = hood.ring === true && hood.point !== undefined ? hood.point : undefined;
