@@ -91,6 +91,10 @@ Unofficial fan project. Not affiliated with Vanderbilt University.
 | Meteor rumble (public/assets/audio/sfx/rumble.ogg) | [Jet over Yosemite](https://www.nps.gov/subjects/sound/sounds-jet.htm), National Park Service sound gallery. Made to loop | Public domain (US government work) |
 | Meteor impact (public/assets/audio/sfx/boom.ogg) | Nicholas A. Judy, The Designer's Choice UCS Collection: [Weather](https://archive.org/details/Designers-Choice-Collection-Weather) | CC0 |
 | Voices, chimes, the trash can squeak and the stand-ins for recordings that do not load | Original procedural synthesis in the game | Original project work |
+| Sign lettering: Rye (public/fonts/sign-west.woff2) | [Rye, Google Fonts](https://fonts.google.com/specimen/Rye) by Nicole Fally | SIL OFL 1.1 (public/fonts/OFL-rye.txt) |
+| Sign lettering: Lobster (public/fonts/sign-script.woff2) | [Lobster, Google Fonts](https://fonts.google.com/specimen/Lobster) by The Lobster Project Authors | SIL OFL 1.1 (public/fonts/OFL-lobster.txt) |
+| Sign lettering: Alfa Slab One (public/fonts/sign-slab.woff2) | [Alfa Slab One, Google Fonts](https://fonts.google.com/specimen/Alfa+Slab+One) by JM Sole | SIL OFL 1.1 (public/fonts/OFL-alfa-slab-one.txt) |
+| Sign lettering: Oswald (public/fonts/sign-tall.woff2) | [Oswald, Google Fonts](https://fonts.google.com/specimen/Oswald) by The Oswald Project Authors | SIL OFL 1.1 (public/fonts/OFL-oswald.txt) |
 | Barlow font (public/fonts/barlow-*) | [Barlow, Google Fonts](https://fonts.google.com/specimen/Barlow) by The Barlow Project Authors | SIL OFL 1.1 (public/fonts/OFL-barlow.txt) |
 
 <!-- Add one row per model, texture, sound, and font. -->

@@ -951,7 +951,7 @@ export const CONFIG = {
     rail: { height: 1.05, pitch: 0.7 }, umbrella: { radius: 1.35, height: 2.5 }, drawDistance: 420, fineDistance: 120,
     pavedSlope: 0.95, waterLine: -46.8, bedColor: [0.13, 0.27, 0.36], street: { lampLight: 4.3, lampFar: [70, 260] as const, bollardFar: [45, 170] as const, bannerEvery: 1, shuttleReach: 3.2 },
     crowd: [[0, 0.8], [2, 0.6], [3.5, 0.06], [8, 0.08], [11, 0.4], [14, 0.45], [17, 0.6], [20, 0.85], [24, 0.8]] as readonly (readonly [number, number])[], // hour, share of the crowd pool out on Lower Broadway
-    signs: { atlas: 2048, stopAtlas: 256, stripReach: 420, pxPerM: 80, largest: 640, glassPx: 300, thick: 0.2, proud: 0.05, glow: 1.35, pad: 6 } /* proud: this far from the map origin, faces closer than a few cm flicker */,
+    signs: { atlas: 2048, stopAtlas: 256, stripReach: 420, pxPerM: 80, largest: 640, glassPx: 300, thick: 0.2, proud: 0.05, glow: 1.8, pad: 6 } /* proud: this far from the map origin, faces closer than a few cm flicker */,
   },
   // 21st and Grand (src/world/midtownBuildings.ts, src/world/parkedCars.ts). Heights are meters above the part's building base, positions are
   // [u, w] or z = u, x = w in the building's grid unless noted. Read by eye from the photos in docs/twenty-grand.md.

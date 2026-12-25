@@ -1,9 +1,19 @@
 // Paints one Broadway sign on a canvas: a board or a shape (guitar, boot, bird, pig, arrow, oval), its lettering and its neon. Called twice per
 // sign, once in paint for the day texture and once in light on black for the night one. Plain lettering, no logos.
-import type { Sign } from "../../shared/broadway/kit";
+import type { Sign, SignFont } from "../../shared/broadway/kit";
+import { paintPiece } from "./broadwaySignPieces";
 
 type G = CanvasRenderingContext2D;
-const SANS = '"Arial Black", Impact, "Helvetica Neue", sans-serif', SLAB = 'Rockwell, Georgia, "Times New Roman", serif', SCRIPT = '"Brush Script MT", "Segoe Script", Georgia, cursive';
+export const FAMILY: Readonly<Record<SignFont, string>> = {
+  west: '400 PXpx "Sign west", Rockwell, Georgia, serif', script: '400 PXpx "Sign script", "Brush Script MT", cursive', slab: '400 PXpx "Sign slab", Rockwell, Georgia, serif',
+  tall: '700 PXpx "Sign tall", Impact, sans-serif', sans: '900 PXpx Barlow, "Arial Black", Impact, sans-serif',
+};
+/** The sign lettering, loaded before the first sign is painted. Without it the fallbacks above are used. */
+export async function loadSignFonts(): Promise<void> {
+  if (typeof FontFace === "undefined") return;
+  await Promise.allSettled((["west", "script", "slab", "tall"] as const).map(async (f) => { document.fonts.add(await new FontFace(`Sign ${f}`, `url("/fonts/sign-${f}.woff2")`).load()); }));
+  await document.fonts.load('900 20px "Barlow"').catch(() => undefined);
+}
 
 /** Outline of a shape in a unit box, x and y from 0 to 1, y down. */
 function trace(g: G, shape: Sign["shape"], w: number, h: number): void {
@@ -37,26 +47,34 @@ function trace(g: G, shape: Sign["shape"], w: number, h: number): void {
 /** Where the lettering goes, as shares of the box. */
 const ROOM: Partial<Record<NonNullable<Sign["shape"]>, readonly [number, number, number, number]>> = { guitar: [0.1, 0.42, 0.9, 0.95], boot: [0.2, 0.16, 0.66, 0.62], pig: [0.14, 0.3, 0.86, 0.74], bird: [0.2, 0.3, 0.84, 0.7], arrow: [0.1, 0.05, 0.9, 0.84], oval: [0.12, 0.2, 0.88, 0.8], pick: [0.16, 0.12, 0.84, 0.62], bigG: [0.3, 0.05, 0.97, 0.96] };
 
+/** The lettering of line i: the sign's own choice, else handwriting for script boards and names in small letters, narrow type for small print. */
+export function fontOf(sign: Sign, i: number): SignFont {
+  const line = sign.lines[i] ?? "";
+  return sign.fonts?.[i] ?? (i > 0 && /[a-z]/.test(line) && !sign.font ? "tall" : sign.font ?? (sign.shape === "script" || /^[A-Z][a-z]/.test(line) ? "script" : "sans"));
+}
+
 function lettering(g: G, sign: Sign, w: number, h: number, color: (line: number) => string, glow: string | null): void {
   const [x0, y0, x1, y1] = ROOM[sign.shape ?? "board"] ?? [0.05, 0.07, 0.95, 0.93], bw = (x1 - x0) * w, bh = (y1 - y0) * h;
   g.textAlign = "center"; g.textBaseline = "middle";
-  const put = (text: string, x: number, y: number, px: number, room: number, i: number, family: string): void => {
-    g.font = `900 ${px}px ${family}`;
-    const wide = g.measureText(text).width, k = Math.min(1, room / Math.max(1, wide));
-    g.save(); g.translate(x, y); g.scale(k, 1);
-    if (glow) { g.shadowColor = glow; g.shadowBlur = px * 0.35; }
+  const put = (text: string, x: number, y: number, px: number, room: number, i: number, font: SignFont): void => {
+    const set = (size: number): number => { g.font = FAMILY[font].replace("PX", size.toFixed(1)); return Math.max(1, g.measureText(text).width); };
+    let size = px, wide = set(size);
+    if (room / wide < 0.8) { size *= room / wide / 0.8; wide = set(size); } // squeeze a line a little, then make it smaller rather than thin
+    g.save(); g.translate(x, y); g.scale(Math.min(1, room / wide), 1);
+    if (glow) { g.shadowColor = sign.inks?.[i] ?? glow; g.shadowBlur = size * 0.35; }
+    else if (size > 9) { g.fillStyle = "rgba(0,0,0,0.5)"; g.fillText(text, size * 0.045, size * 0.06); } // letters stand off the board
     g.fillStyle = color(i); g.fillText(text, 0, 0);
-    if (glow) g.fillText(text, 0, 0);
+    if (glow) { g.fillText(text, 0, 0); if (font === "script" || sign.neon! >= 1) { g.shadowBlur = 0; g.lineWidth = Math.max(0.8, size * 0.03); g.strokeStyle = "rgba(255,255,255,0.75)"; g.strokeText(text, 0, 0); } }
     g.restore();
   };
   if (sign.stacked) { // one letter over another, words side by side when there are two
     const cols = sign.lines.length, cw = bw / cols;
-    sign.lines.forEach((line, c) => { const chars = [...line.replace(/\s/g, "")], step = bh / chars.length; chars.forEach((ch, i) => put(ch, x0 * w + cw * (c + 0.5), y0 * h + step * (i + 0.52), Math.min(step * 0.94, cw * 1.05), cw * 0.88, c, SANS)); });
+    sign.lines.forEach((line, c) => { const chars = [...line.replace(/\s/g, "")], step = bh / chars.length; chars.forEach((ch, i) => put(ch, x0 * w + cw * (c + 0.5), y0 * h + step * (i + 0.52), Math.min(step * 0.94, cw * 1.05), cw * 0.88, c, sign.font ?? "sans")); });
     return;
   }
-  const small = sign.lines.map((l, i) => i > 0 && /[a-z]/.test(l)), weight = small.map((s) => (s ? 0.55 : 1)), sum = weight.reduce((a, b) => a + b, 0);
+  const weight = sign.lines.map((l, i) => sign.sizes?.[i] ?? (i > 0 && /[a-z]/.test(l) ? 0.55 : 1)), sum = weight.reduce((a, b) => a + b, 0);
   let y = y0 * h;
-  sign.lines.forEach((line, i) => { const lh = (bh * weight[i]!) / sum; put(line, (x0 + (x1 - x0) / 2) * w, y + lh * 0.53, lh * (sign.shape === "letters" ? 1.05 : 0.86), bw, i, sign.shape === "script" ? SCRIPT : small[i] ? SLAB : /^[A-Z][a-z]/.test(line) ? SCRIPT : SANS); y += lh; });
+  sign.lines.forEach((line, i) => { const lh = (bh * weight[i]!) / sum; put(line, (x0 + (x1 - x0) / 2) * w, y + lh * 0.53, lh * (sign.shape === "letters" ? 1.05 : 0.88), bw, i, fontOf(sign, i)); y += lh; });
 }
 
 function bulbs(g: G, w: number, h: number, lit: boolean): void {
@@ -69,7 +87,7 @@ function bulbs(g: G, w: number, h: number, lit: boolean): void {
 /** Neon outline of a guitar beside the words, and the strings on one that is a guitar. */
 function extras(g: G, sign: Sign, w: number, h: number, color: string, lw: number): void {
   g.strokeStyle = color; g.lineWidth = lw; g.lineJoin = "round";
-  if (sign.shape === "bigG") { g.save(); g.translate(w * 0.02, h * 0.3); trace(g, "guitar", w * 0.27, h * 0.68); g.stroke(); g.restore(); }
+  if (sign.shape === "bigG") { g.save(); g.translate(w * 0.015, h * 0.12); trace(g, "guitar", w * 0.31, h * 0.84); const wood = g.createLinearGradient(0, 0, 0, h * 0.84); wood.addColorStop(0.3, "#f0b23a"); wood.addColorStop(1, "#c8321f"); g.fillStyle = wood; g.fill(); g.strokeStyle = "#ffd76a"; g.stroke(); g.restore(); g.strokeStyle = color; }
   if (sign.shape === "guitar") { for (const x of [0.475, 0.5, 0.525]) { g.beginPath(); g.moveTo(w * x, h * 0.03); g.lineTo(w * x, h * 0.4); g.lineWidth = lw * 0.4; g.stroke(); } }
   if (sign.shape === "boot") { g.lineWidth = lw * 0.7; g.beginPath(); g.moveTo(w * 0.24, h * 0.66); g.quadraticCurveTo(w * 0.42, h * 0.74, w * 0.6, h * 0.64); g.stroke(); }
   if (sign.shape === "pig" || sign.shape === "bird") { g.beginPath(); g.arc(w * (sign.shape === "pig" ? 0.82 : 0.62), h * (sign.shape === "pig" ? 0.34 : 0.17), Math.max(2, w * 0.018), 0, Math.PI * 2); g.fillStyle = color; g.fill(); }
@@ -92,20 +110,21 @@ function curtain(g: G, sign: Sign, w: number, h: number, night: boolean): void {
 
 export function paintSign(g: G, sign: Sign, w: number, h: number, night: boolean): void {
   const clear = sign.bg === "transparent", tube = sign.tube, power = sign.neon ?? 0, lw = Math.max(2, Math.min(w, h) * 0.028);
+  if (sign.art) return paintPiece(g, sign.art, w, h, night, !!sign.flip);
   if (sign.shape === "curtain") return curtain(g, sign, w, h, night);
   g.save();
   if (!night) {
     if (!clear) { trace(g, sign.shape, w, h); g.fillStyle = sign.bg; g.fill(); g.save(); g.clip(); const sheen = g.createLinearGradient(0, 0, 0, h); sheen.addColorStop(0, "rgba(255,255,255,0.13)"); sheen.addColorStop(0.5, "rgba(255,255,255,0)"); sheen.addColorStop(1, "rgba(0,0,0,0.18)"); g.fillStyle = sheen; g.fillRect(0, 0, w, h); g.restore(); }
     if (!clear) { trace(g, sign.shape, w, h); g.strokeStyle = tube ?? sign.ink; g.globalAlpha = tube ? 0.9 : 0.5; g.lineWidth = lw; g.save(); g.clip(); g.lineWidth = lw * 2.4; g.stroke(); g.restore(); g.globalAlpha = 1; }
     extras(g, sign, w, h, tube ?? sign.ink, lw);
-    lettering(g, sign, w, h, () => sign.ink, null);
+    lettering(g, sign, w, h, (i) => sign.inks?.[i] ?? sign.ink, null);
     if (sign.bulbs) bulbs(g, w, h, false);
   } else if (power > 0) {
     g.globalAlpha = Math.min(1, power);
     if (!clear) { trace(g, sign.shape, w, h); g.fillStyle = sign.bg; g.globalAlpha = 0.22 * Math.min(1, power); g.fill(); g.globalAlpha = Math.min(1, power); }
     if (tube && !clear) { g.save(); trace(g, sign.shape, w, h); g.clip(); trace(g, sign.shape, w, h); g.shadowColor = tube; g.shadowBlur = lw * 5; g.strokeStyle = tube; g.lineWidth = lw * 2.6; g.stroke(); g.stroke(); g.strokeStyle = "rgba(255,255,255,0.65)"; g.lineWidth = lw * 0.8; g.shadowBlur = 0; g.stroke(); g.restore(); }
     if (tube) extras(g, sign, w, h, tube, lw);
-    lettering(g, sign, w, h, (i) => (tube && i === 1 && !sign.stacked ? tube : sign.ink), tube ?? sign.ink);
+    lettering(g, sign, w, h, (i) => sign.inks?.[i] ?? (tube && i === 1 && !sign.stacked ? tube : sign.ink), tube ?? sign.ink);
     if (sign.bulbs) bulbs(g, w, h, true);
   }
   g.restore();

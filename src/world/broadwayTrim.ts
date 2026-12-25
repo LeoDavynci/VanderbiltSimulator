@@ -96,6 +96,10 @@ function draw(op: Op, s: Sculpt, f: Sculpt, m: 1 | -1, wide: number): void {
       if (u) for (let r = 0; r < (u.rows ?? 1); r++) for (let i = 0; i < u.n; i++) umbrella(s, f, X(op.x0 + (w * (i + 0.5)) / u.n), op.y + 0.1, -op.from - 1.6 - r * 3.1, B.umbrella.radius, toneOf(u.tone), u.tone2 ? toneOf(u.tone2) : undefined);
       return;
     }
+    case "wedge": {
+      const t = toneOf(op.tone), at = (y1: number): V[] => op.pts.map(([px, out]): V => [X(px), y1, out]), low = at(op.y), high = at(op.y + op.h);
+      s.prism(low, high, t); return;
+    }
     case "ridge": {
       const a = X(op.x0), b = X(op.x1), z0 = -op.from, z1 = -op.to, zm = (z0 + z1) / 2, t = toneOf(op.tone), top = op.y + op.h;
       for (const z of [z0, z1]) { s.prism([[a, op.y - 0.35, z], [b, op.y - 0.35, z], [b, top - 0.35, zm], [a, top - 0.35, zm]], [[a, op.y, z], [b, op.y, z], [b, top, zm], [a, top, zm]], t); for (let k = 1; k < 9; k++) { const q = k / 9, y1 = op.y + op.h * q, zz = z + (zm - z) * q; f.box((a + b) / 2, y1, zz, Math.abs(b - a), 0.05, 0.1, shade(t, 0.8)); } }

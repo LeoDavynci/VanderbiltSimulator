@@ -19,15 +19,24 @@ export type Op =
   | { k: "deck"; x0: number; x1: number; from: number; to: number; y: number; tone: Tone; rail?: Tone; umbrellas?: { tone: Tone; tone2?: Tone; n: number; rows?: number }; turf?: true; tables?: number }
   | { k: "gable"; x: number; y: number; w: number; h: number; depth: number; tone: Tone; back?: number }
   | { k: "umbrella"; x: number; y: number; back: number; r: number; tone: Tone }
+  | { k: "wedge"; pts: readonly P2[]; y: number; h: number; tone: Tone } // a flat-topped solid on the wall, its plan as [x, out] points
   | { k: "ridge"; x0: number; x1: number; y: number; from: number; to: number; h: number; tone: Tone } // a gable roof with its ridge along the front, from the wall back
   | { k: "tank"; x: number; y: number; back: number; r: number; h: number; tone: Tone; /** Radius at the top, for a cone. */ top?: number; /** A domed top of this height. */ dome?: number; /** Rings around it. */ bands?: number }
   | { k: "unit"; x: number; y: number; back: number; w: number; h: number; d: number; tone: Tone };
 
 export type SignShape = "board" | "oval" | "guitar" | "boot" | "arrow" | "marquee" | "script" | "letters" | "bigG" | "pig" | "bird" | "record" | "curtain" | "pick"; // curtain: a facet of glass wall, lit at night. pick: a guitar pick
+/** Lettering: west is saloon type, script handwriting in neon, slab heavy show card, tall narrow, sans plain. */
+export type SignFont = "west" | "script" | "slab" | "tall" | "sans";
 /** A sign: flat on the wall, or a blade standing out from it with a face each way. Lines are plain lettering in the shop's colors, no logos. */
 export interface Sign {
   x: number; y: number; w: number; h: number; lines: readonly string[]; shape?: SignShape;
   blade?: number; // meters from the wall to the near edge
+  font?: SignFont; fonts?: readonly SignFont[]; inks?: readonly string[]; sizes?: readonly number[]; // per line: lettering, color and share of the height
+  art?: "roberts" | "robertsBoot" | "laylaFront" | "laylaWing" | "laylaBlade"; // painted by hand in src/world/broadwaySignPieces.ts; lines still say what it reads
+  flip?: true; only?: 1 | -1; // art seen from the other side is a sign of its own: flip mirrors its shapes, only draws one face of a blade (1: seen from the viewer's left)
+  body?: readonly [number, number, number, number]; // the solid part of a blade behind its art: from, to, bottom, top as shares of the box, from the wall outward
+  cant?: number; // a wall sign turned round its middle, degrees, positive turns its face to the viewer's right
+  spin?: number; // a blade that turns on its middle: seconds for one turn
   bg: string; ink: string; tube?: string; bulbs?: true; stacked?: true; out?: number; neon?: number; // neon: how bright at night, 0 to 1.4
 }
 

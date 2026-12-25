@@ -15,7 +15,7 @@ import { uploadOnce } from "../core/gpuMemory";
 import { buildingBase } from "./buildingBase";
 import { emptyMesh, tri, vert, type MeshData, type V } from "./buildingGeometry";
 import { type Face, wallFrame } from "./broadwayTrim";
-import { paintSign } from "./broadwaySignArt";
+import { loadSignFonts, paintSign } from "./broadwaySignArt";
 import { tagSurface } from "./hyperMaterial";
 import { Sculpt } from "./sculptKit";
 
@@ -57,7 +57,7 @@ export function packSigns(signs: readonly Sign[], sheet: number = S.atlas): Slot
 }
 
 /** The face or faces of a sign as quads, and the box of a blade. */
-export function signGeometry(p: Placed, floor: number, slot: Slot, faces: MeshData, bodies: MeshData, sheet: number = S.atlas): void {
+export function signGeometry(p: Placed, floor: number, slot: Slot, faces: MeshData, bodies: MeshData, sheet: number = S.atlas, arms = true): void {
   const { sign, at: [x, z], yaw, m } = p, s = new Sculpt(bodies, [x, floor, z], yaw), y = sign.y;
   const inset = 0.5, u0 = (slot.x + inset) / sheet, u1 = (slot.x + slot.w - inset) / sheet, v1 = 1 - (slot.y + inset) / sheet, v0 = 1 - (slot.y + slot.h - inset) / sheet;
   const quad = (corners: readonly V[], normal: V): void => { // corners: lower left, lower right, upper right, upper left as read
@@ -66,49 +66,70 @@ export function signGeometry(p: Placed, floor: number, slot: Slot, faces: MeshDa
   };
   const dir = (lx: number, lz: number): V => { const a = s.point([0, 0, 0]), b = s.point([lx, 0, lz]); return [b[0] - a[0], 0, b[2] - a[2]]; };
   const cx = m * sign.x, w = sign.w / 2;
-  if (sign.blade === undefined) { const out = (sign.out ?? 0.14) + S.proud; quad([[cx + w, y, out], [cx - w, y, out], [cx - w, y + sign.h, out], [cx + w, y + sign.h, out]], dir(0, 1)); return; } // the reader's left is the wall's +x
+  if (sign.blade === undefined) { const out = (sign.out ?? 0.14) + S.proud, c = ((sign.cant ?? 0) * Math.PI) / 180, ex = w * Math.cos(c), ez = w * Math.sin(c); quad([[cx + ex, y, out + ez], [cx - ex, y, out - ez], [cx - ex, y + sign.h, out - ez], [cx + ex, y + sign.h, out + ez]], dir(-Math.sin(c), Math.cos(c))); return; } // the reader's left is the wall's +x
   const near = sign.blade, far = near + sign.w, t = S.thick / 2, square = !sign.shape || ["board", "marquee", "bigG"].includes(sign.shape);
-  if (square) s.box(cx, y + 0.01, (near + far) / 2, S.thick - 0.02, sign.h - 0.02, sign.w - 0.02, CONFIG.broadway.tones.ink!);
+  if (sign.body) { const [a, b, lo, hi] = sign.body; if (sign.only !== -1) s.box(cx, y + sign.h * lo, near + (sign.w * (a + b)) / 2, S.thick - 0.02, sign.h * (hi - lo), sign.w * (b - a), CONFIG.broadway.tones.ink!); }
+  else if (square) s.box(cx, y + 0.01, (near + far) / 2, S.thick - 0.02, sign.h - 0.02, sign.w - 0.02, CONFIG.broadway.tones.ink!);
   else s.box(cx, y + sign.h * 0.4, (near + far) / 2, 0.05, sign.h * 0.3, sign.w * 0.3, CONFIG.broadway.tones.ink!);
-  for (const up of [0.16, 0.84]) s.box(cx, y + sign.h * up, far / 2 - sign.w * 0.2, 0.07, 0.07, near + sign.w * 0.6, CONFIG.broadway.tones.ink!); // arms back to the wall
-  const e = (square ? t : 0.02) + S.proud;
-  quad([[cx + e, y, near], [cx + e, y, far], [cx + e, y + sign.h, far], [cx + e, y + sign.h, near]], dir(1, 0));
-  quad([[cx - e, y, far], [cx - e, y, near], [cx - e, y + sign.h, near], [cx - e, y + sign.h, far]], dir(-1, 0));
+  if (arms) for (const up of [0.16, 0.84]) s.box(cx, y + sign.h * up, far / 2 - sign.w * 0.2, 0.07, 0.07, near + sign.w * 0.6, CONFIG.broadway.tones.ink!); // arms back to the wall
+  const e = (square || sign.body ? t : 0.02) + S.proud;
+  if (sign.only !== -1) quad([[cx + e, y, near], [cx + e, y, far], [cx + e, y + sign.h, far], [cx + e, y + sign.h, near]], dir(1, 0));
+  if (sign.only !== 1) quad([[cx - e, y, far], [cx - e, y, near], [cx - e, y + sign.h, near], [cx - e, y + sign.h, far]], dir(-1, 0));
 }
 
 /** The campus stop's sign at once, and the hundred and more downtown the first time the player gets there: their textures are not small. */
 export function loadBroadwaySigns(scene: Scene, groundAt: HeightAt, footprint: Outline, player: () => { x: number; z: number }): System {
   const all = allSigns(footprint);
-  buildSigns(scene, groundAt, all.filter((p) => !downtown(p.at[0])), S.stopAtlas, "Stop");
-  let waiting = true;
+  const turning: Turning[] = [];
+  let ready = false, stop = true, waiting = true;
+  void loadSignFonts().finally(() => { ready = true; }); // signs are painted once, so the lettering has to be there first
   const strips = new Set(STRIPS);
-  return { runWhilePreparing: true, update: () => {
-    for (const q of strips) if (nearStrip(q, player(), S.stripReach)) { strips.delete(q); buildSigns(scene, groundAt, lotSigns(q.lots, footprint), q.atlas ?? S.atlas, q.id); break; }
-    if (waiting && downtown(player().x)) { waiting = false; buildSigns(scene, groundAt, all.filter((p) => downtown(p.at[0])), S.atlas, ""); } } };
+  return { runWhilePreparing: true, update: (dt) => {
+    for (const q of turning) if (Math.hypot(q.x - player().x, q.z - player().z) < CONFIG.broadway.drawDistance) for (const mesh of q.meshes) mesh.rotation.y += (dt * Math.PI * 2) / q.seconds;
+    if (!ready) return;
+    if (stop) { stop = false; buildSigns(scene, groundAt, all.filter((p) => !downtown(p.at[0])), S.stopAtlas, "Stop", turning); }
+    for (const q of strips) if (nearStrip(q, player(), S.stripReach)) { strips.delete(q); buildSigns(scene, groundAt, lotSigns(q.lots, footprint), q.atlas ?? S.atlas, q.id, turning); break; }
+    if (waiting && downtown(player().x)) { waiting = false; buildSigns(scene, groundAt, all.filter((p) => downtown(p.at[0])), S.atlas, "", turning); } } };
 }
 
-function buildSigns(scene: Scene, groundAt: HeightAt, placed: readonly Placed[], atlas: number, tag: string): void {
+/** A sign that turns on its middle, with its own meshes. */
+interface Turning { x: number; z: number; seconds: number; meshes: Mesh[] }
+
+function buildSigns(scene: Scene, groundAt: HeightAt, placed: readonly Placed[], atlas: number, tag: string, turning: Turning[]): void {
+  const iron = new StandardMaterial(`broadwayBlades${tag}`, scene);
+  iron.specularColor = new Color3(0.1, 0.1, 0.1);
   const designs = [...new Set(placed.map((p) => p.sign))], packed = packSigns(designs, atlas), slots = placed.map((p) => packed[designs.indexOf(p.sign)]!), painted = new Set<Slot>(), sheets = Math.max(...slots.map((s) => s.sheet)) + 1, bodies = emptyMesh();
   for (let k = 0; k < sheets; k++) {
     const day = new DynamicTexture(`broadwaySigns${tag}${k}`, { width: atlas, height: atlas }, scene, true), night = new DynamicTexture(`broadwayNeon${tag}${k}`, { width: atlas / 2, height: atlas / 2 }, scene, true);
-    const a = day.getContext() as unknown as CanvasRenderingContext2D, b = night.getContext() as unknown as CanvasRenderingContext2D, faces = emptyMesh();
+    const a = day.getContext() as unknown as CanvasRenderingContext2D, b = night.getContext() as unknown as CanvasRenderingContext2D, faces = emptyMesh(), spinners: { p: Placed; slot: Slot }[] = [];
     b.fillStyle = "#000"; b.fillRect(0, 0, atlas, atlas); b.scale(0.5, 0.5);
     placed.forEach((p, i) => {
       const slot = slots[i]!;
       if (slot.sheet !== k) return;
       if (!painted.has(slot)) for (const [g, dark] of [[a, false], [b, true]] as const) { g.save(); g.beginPath(); g.rect(slot.x, slot.y, slot.w, slot.h); g.clip(); g.translate(slot.x, slot.y); paintSign(g, p.sign, slot.w, slot.h, dark); g.restore(); }
       painted.add(slot);
-      signGeometry(p, p.foot(groundAt), slot, faces, bodies, atlas);
+      if (p.sign.spin) spinners.push({ p, slot }); else signGeometry(p, p.foot(groundAt), slot, faces, bodies, atlas);
     });
     uploadOnce(day); uploadOnce(night);
     day.hasAlpha = true;
     const mat = new StandardMaterial(`broadwaySigns${tag}${k}`, scene);
     mat.diffuseTexture = day; mat.emissiveTexture = night; mat.specularColor = new Color3(0.08, 0.08, 0.08); mat.metadata = { glow: [1, 1, 1], glowTextureLevel: S.glow };
     show(scene, `broadway_signs_${tag}${k}`, faces, mat);
+    for (const { p, slot } of spinners) turning.push(spinner(scene, p, p.foot(groundAt), slot, atlas, mat, iron, bodies));
   }
-  const iron = new StandardMaterial(`broadwayBlades${tag}`, scene);
-  iron.specularColor = new Color3(0.1, 0.1, 0.1);
   show(scene, `broadway_blades${tag}`, bodies, iron);
+}
+
+/** The turning part of a sign round its own middle, and the bracket that holds it top and bottom, which stays put with the other blades. */
+function spinner(scene: Scene, p: Placed, floor: number, slot: Slot, atlas: number, mat: StandardMaterial, iron: StandardMaterial, bodies: MeshData): Turning {
+  const { sign } = p, s = new Sculpt(bodies, [p.at[0], floor, p.at[1]], p.yaw), mid = sign.blade! + sign.w / 2, cx = p.m * sign.x, ink = CONFIG.broadway.tones.ink!;
+  for (const y of [sign.y - 0.12, sign.y + sign.h + 0.04]) s.box(cx, y, mid / 2, 0.08, 0.08, mid, ink);
+  s.box(cx, sign.y - 0.12, mid, 0.09, sign.h + 0.24, 0.09, ink);
+  const face = emptyMesh(), body = emptyMesh(), [x, , z] = s.point([cx, 0, mid]);
+  signGeometry({ ...p, at: [0, 0], yaw: p.yaw, m: 1, sign: { ...sign, x: 0, y: 0, blade: -sign.w / 2 } }, 0, slot, face, body, atlas, false);
+  const meshes = [show(scene, `broadway_turning_${sign.lines[0]}`, face, mat), show(scene, `broadway_turning_body_${sign.lines[0]}`, body, iron)].filter((q): q is Mesh => q !== null);
+  for (const mesh of meshes) { mesh.unfreezeWorldMatrix(); mesh.position.set(x, floor + sign.y, z); }
+  return { x, z, seconds: sign.spin!, meshes };
 }
 
 export function show(scene: Scene, name: string, data: MeshData, mat: StandardMaterial, solidAt?: { x: number; z: number }): Mesh | null {
