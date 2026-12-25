@@ -1075,7 +1075,9 @@ async function prepareWorld(): Promise<void> {
     return (seat?.kind === "chair" && sameSeat(seat, { x, y, z })) || net.furnitureOccupied(x, y, z);
   };
   const standCrowd = game.add(new StandCrowd(scene, () => buildingAccess.furnitureSeats));
-  const roomPeople = game.add(new RoomPeople(scene, () => buildingAccess.furnitureSeats, () => walker.indoors, () => walker.body.position));
+  const roomPeople = game.add(new RoomPeople(scene,
+    () => walker.indoors ? buildingAccess.furnitureSeats : buildingAccess.rooftopSeats,
+    () => walker.indoors || buildingAccess.rooftopSeats.length > 0, () => walker.body.position));
   cafe = game.add(new Cafe(scene, game.events, input, walker, buildingAccess, () => net.name || null));
   let lastBuildingSeats: readonly FurnitureSeat[] | undefined;
   let lastCrowdSeats: readonly FurnitureSeat[] | undefined;
@@ -1121,7 +1123,7 @@ async function prepareWorld(): Promise<void> {
     }),
   }));
   game.add(new Furniture(scene, input, game.events, walker,
-    () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...(siteProps?.seats ?? []), ...(park?.seats ?? []), ...crowd.furnitureSeats, ...buildingSeats],
+    () => walker.indoors ? buildingAccess.furnitureSeats : [...(trees?.seats ?? []), ...(siteProps?.seats ?? []), ...(park?.seats ?? []), ...crowd.furnitureSeats, ...buildingAccess.rooftopSeats, ...buildingSeats],
     (x, y, z) => net.furnitureOccupied(x, y, z) || roomPeople.occupies(x, y, z) || standCrowd.occupies(x, y, z) || professors.occupies(x, y, z) || (!walker.indoors && (crowd.chairReserved(x, y, z) || crowd.seatTaken(x, z))),
   ));
   const laptops = game.add(new Laptops(scene, input, game.events, walker, () => walker.indoors ? buildingAccess.furnitureSeats : buildingSeats,

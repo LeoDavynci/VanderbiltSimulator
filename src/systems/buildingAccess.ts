@@ -21,7 +21,8 @@ import { buildAlumniInterior } from "../world/alumniInterior";
 import { buildEbiInterior } from "../world/ebiInterior";
 import { buildKirklandInterior } from "../world/kirklandInterior";
 import type { InteriorBuild, InteriorElevator, InteriorStorey, RoomDoor } from "../world/interiorParts";
-import { buildAldean } from "../world/aldeanInterior";
+import { ALDEAN_STAIRS } from "../../shared/broadway/south";
+import { aldeanSeats, atAldeanLanding, buildAldean } from "../world/aldeanInterior";
 import { buildHonkyTonkInterior, HONKY_TONK_DOORS } from "../world/honkyTonkInterior";
 import { buildCasaRosaInterior, CASA_ROSA_DOORS } from "../world/casaRosaInterior";
 import { buildLuckyClubInterior, LUCKY_DOOR, LUCKY_LOTS } from "../world/luckyClubInterior";
@@ -169,6 +170,7 @@ export class BuildingAccess implements System {
   private gallery?: ReturnType<typeof courtDoors>;
   private loaded = new Map<string, BuildingEntrance[]>();
   private entrances: BuildingEntrance[] = [];
+  rooftopSeats: readonly FurnitureSeat[] = NO_SEATS;
   private room: Lobby | undefined;
   private prompt = "";
   private readonly through: DoorTransition;
@@ -269,6 +271,8 @@ export class BuildingAccess implements System {
     if (entrances.length) this.loaded.set(key, entrances);
     else this.loaded.delete(key);
     this.entrances = [...this.loaded.values()].flat();
+    const deck = this.entrances.find(d => d.name === ALDEAN_STAIRS);
+    this.rooftopSeats = deck ? aldeanSeats(deck) : NO_SEATS;
     const [x,z]=gridPoint(KISSAM_GRID,ELLISTON_ENTRY.u,ELLISTON_ENTRY.w);
     const entry=this.entrances.find(e=>e.building===CONFIG.residence.warren&&Math.abs(e.x-x)<0.01&&Math.abs(e.z-z)<0.01);
     if(entry)this.gallery??=courtDoors(this.scene,entry.y);
@@ -307,6 +311,12 @@ export class BuildingAccess implements System {
     if (this.room?.doors.length && this.elevator(this.room, pose, dt)) return;
     if (this.room && this.roomDoors(this.room, pose, dt)) return;
     const walking = this.walker.enabled && !this.walker.riding && !this.walker.sitting && !this.walker.flying && !this.walker.squirrel;
+    if (walking && this.room && this.currentBuilding === CONFIG.aldean.buildingId && atAldeanLanding(pose)) {
+      const exit = this.room.exits[1]!;
+      this.setPrompt("");
+      this.through.start(() => this.leave(exit));
+      return;
+    }
     const gate = this.plantGates?.update(pose, dt, walking && !this.room && this.walker.motion.grounded, () => this.input.pressed(E.interaction.key));
     if (gate) {
       this.setPrompt(gate);

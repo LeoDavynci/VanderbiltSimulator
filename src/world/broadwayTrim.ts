@@ -1,5 +1,6 @@
 // What stands on the fronts of Lower Broadway beyond walls and windows: awnings, cornices, arched hoods, painted beams, roof decks with their
 // rails and umbrellas. Drawn from the descriptions in shared/broadway (Massing.broadway names the lot). Pure, no Babylon imports.
+import { ALDEAN_STOOLS } from "../../shared/broadway/south";
 import { width, type Lot, type Op, type Tone } from "../../shared/broadway/kit";
 import { frameGrid, onFrame } from "../../shared/broadway/frame";
 import { lotPoint, LOTS } from "../../shared/broadway/lots";
@@ -149,6 +150,47 @@ function roofDress(lot: Lot, roofs: MeshData, floor: number): void {
   });
 }
 
+// The open deck faces Broadway. Leave the right aisle clear from the stairs to the street rail.
+function aldeanDeck(s: Sculpt, f: Sculpt): void {
+  const iron = toneOf("ink"), brass = toneOf("brass"), oak = toneOf("plank"), red = toneOf("awningRed");
+  // The standard deck rails are visual trim. Add a solid kickboard beneath them on this playable deck.
+  for (const x of [-0.4,-15.7]) s.box(x,0,-11.875,0.1,0.56,22.15,iron);
+  s.box(-8.05,0,-0.8,15.3,0.56,0.1,iron);
+  for (const b of [1, 6.5, 12, 17.5]) {
+    for (const x of [-0.46, -15.64]) s.box(x, 0, -b, 0.085, 3.9, 0.085, iron);
+    const strand = Array.from({ length: 29 }, (_, i) => {
+      const t = i / 28, x = -0.46 - 15.18*t, y = 3.9 - 2.4*t*(1-t);
+      if (i && i < 28) f.lathe(x, y-0.15, -b, [[0,0],[0.062,0.045],[0.035,0.11],[0.025,0.15]], 6, i%5 ? [1,0.85,0.5] : [1,0.18,0.09]);
+      return [x,y,-b,0.014] as const;
+    });
+    f.limb(strand, 4, iron);
+  }
+  // Oak bar, foot rail, red swivel stools and bottle shelves.
+  s.box(-6,0,-20.35,9.8,1,0.72,oak);
+  s.box(-6,1,-20.35,10,0.1,0.94,iron);
+  f.box(-6,0.22,-19.83,9.8,0.05,0.05,brass);
+  for (const a of ALDEAN_STOOLS) {
+    f.box(-a,0.22,-19.91,0.045,0.045,0.18,brass);
+    f.lathe(-a,0,-19.25,[[0.25,0],[0.25,0.04],[0.055,0.1],[0.055,0.67]],10,iron);
+    f.lathe(-a,0.66,-19.25,[[0.2,0],[0.21,0.065],[0,0.08]],12,red);
+    f.lathe(-a,1.1,-20.35,[[0.045,0],[0.06,0.15],[0,0.15]],8,toneOf("trimCream"));
+  }
+  for (const y of [0.9,1.55,2.2]) {
+    s.box(-6,y,-22.7,10,0.08,0.5,oak);
+    for (let i=0;i<32;i++) {
+      const color = i%3 ? toneOf("green") : toneOf("gold");
+      f.lathe(-1.4-i*0.3,y+0.08,-22.64,[[0.073,0],[0.073,0.24],[0.034,0.28],[0.034,0.38],[0,0.38]],6,color);
+    }
+  }
+  // A low DJ riser and speakers along the side, with the dance floor open in the middle.
+  s.box(-1.9,0,-11.9,2.7,0.24,6,iron);
+  s.box(-2.6,0.24,-11.9,0.72,1,3,oak);
+  for (const b of [9.6,14.2]) {
+    s.box(-1.5,0.24,-b,0.8,1.7,0.88,iron);
+    for (const y of [0.68,1.48]) f.box(-1.08,y,-b,0.055,0.52,0.52,toneOf("steel"));
+  }
+}
+
 export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): void {
   const lot = lotById.get(id);
   if (!lot) return;
@@ -158,6 +200,10 @@ export function addBroadwayTrim(roofs: MeshData, id: string, baseY: number): voi
     const ops = face === "front" ? lot.ops : lot.flank?.at === face ? lot.flank.ops ?? [] : [];
     if (!ops.length) continue;
     const { at: [x, z], yaw, sign } = wallFrame(lot, face), at: V = [x, floor, z], s = new Sculpt(roofs, at, yaw), f = new Sculpt(detailOf(roofs), at, yaw);
+    if (face === "front" && id === CONFIG.aldean.buildingId) {
+      const origin: V = [0, lot.height + 0.12, 0];
+      aldeanDeck(s.part(origin), f.part(origin));
+    }
     for (const op of ops) draw(op, s, f, sign, face === "front" ? width(lot) : lot.depth);
   }
 }

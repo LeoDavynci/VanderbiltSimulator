@@ -1,5 +1,8 @@
 // Aldean's at 307 Broadway. The street door, lot width and front deck follow the exterior.
 // The partitioning, switchback stairs and placement of the furniture are estimates.
+import { ALDEAN_STAIRS, ALDEAN_STOOLS } from "../../shared/broadway/south";
+import type { BuildingEntrance } from "./buildingEntrances";
+import type { FurnitureSeat } from "../props/furnitureSeats";
 import { street, toStreet } from "../../shared/broadway/frame";
 import { LOTS, lotPoint } from "../../shared/broadway/lots";
 import type { Span } from "../../shared/honkyTonkPlan";
@@ -27,6 +30,23 @@ export const flights = levels.slice(0, -1).map((from, i) => ({
   foot: i === 1 ? 20 : 12, head: i === 1 ? 12 : 20,
   floor: 1 as const, risers: 28, open: [0, 1] as const,
 }));
+
+const top = flights[flights.length - 1]!;
+const stairX = (top.x[0] + top.x[1]) / 2;
+const [ax, az] = aldeanPoint(stairX, top.head), [bx, bz] = aldeanPoint(stairX, top.head - 1);
+const down = Math.atan2(bx - ax, bz - az);
+
+export function atAldeanLanding(p: { x: number; y: number; z: number }): boolean {
+  const [x, b] = local(p.x, p.z);
+  return p.y >= A.elevation + top.to - 0.2 && x >= top.x[0] && x <= top.x[1] && b >= top.head;
+}
+
+export function aldeanSeats(entry: BuildingEntrance): FurnitureSeat[] {
+  return ALDEAN_STOOLS.map(a => {
+    const [x, z] = aldeanPoint(a, 19.25);
+    return { x, z, y: entry.y, yaw: down + Math.PI, kind: "chair", height: 0.74 };
+  });
+}
 
 function paint(ctx: CanvasRenderingContext2D) {
   paintHonkyTonk(ctx);
@@ -68,19 +88,20 @@ function shell(k: Kit, i: number) {
     framed(k, sign, i === 2 ? "track3" : "steps", 0, 3.01, 1.95, 0.75, true);
     for (const x of [-0.87,0.87]) sign.box(x,3.76,0,0.02,height-3.76,0.02,T.iron);
   }
-  const start = roof ? 11 : 0;
-  for (const [x, b, face, len] of [[0.12,(depth+start)/2,"right",depth-start],[width-0.12,(depth+start)/2,"left",depth-start],[mid,depth-0.12,"front",width]] as const) {
+  // The final landing is a transition to the outdoor deck. Only the loft ceiling and stair guards remain here.
+  if (roof) {
+    for (const x of top.x) guard(x, top.head, 0, 2.5);
+    guard(top.x[0], top.head + 2.5, top.x[1] - top.x[0], 0);
+    return;
+  }
+  for (const [x, b, face, len] of [[0.12,depth/2,"right",depth],[width-0.12,depth/2,"left",depth],[mid,depth-0.12,"front",width]] as const) {
     const wall = k.at(1,x,b,face,0,solid);
     wall.box(0,0,0,len,height,0.22,T.walnut);
     k.tiled(wall, "brick", [-len/2,len/2], [0,height], 0.12, 3.4, WHITE, solid);
     wall.box(0,0,0.13,len,0.74,0.06,T.walnut);
     wall.box(0,0.74,0.14,len,0.06,0.1,T.brass);
   }
-  if (roof) {
-    guard(0.2,0.25,width-0.4,0);
-    for (const x of [0.2,width-0.2]) guard(x,0.25,0,10.8);
-    k.at(1,mid,21.5,"front",0,solid).box(0,4.27,0,width,0.22,21,T.ink);
-  } else {
+  {
     const front = k.at(1,mid,0.16,"back",0,solid);
     front.box(0,3.25,0,width,height-3.25,0.24,T.walnut);
     for (const x of [-7.9,-5.25,-2.6,-1.2,1.2,2.6,5.25,7.9]) front.box(x,0,0,0.13,3.25,0.23,T.ink);
@@ -94,7 +115,6 @@ function shell(k: Kit, i: number) {
     }
   }
   for (const b of [2,6,10,14,18,22,26,30]) {
-    if (roof && b<11) continue;
     const beam = k.at(1,mid,b,"front");
     if (b<12 || b>20) beam.box(0,height-0.46,0,width,0.22,0.23,T.walnut);
     if (b<24) stringLights(k,1,[0.3,b,height-0.5],[b>11 && b<21 ? 11 : width-0.3,b,height-0.5],0.42,[T.bulb,T.hot,T.bulb]);
@@ -154,10 +174,10 @@ function tractor(k: Kit) {
 }
 
 function furnish(k: Kit, i: number) {
-  const roof = i === 3, dining = i === 1, loft = i === 2;
+  const dining = i === 1, loft = i === 2;
   if (dining) tractor(k);
-  if (!i || roof) {
-    buildStage(k,{ floor:1, x:roof?[2,14]:[4,12], b:[27.5,31.6], h:0.58, face:"front", ceiling:4.1,
+  if (!i) {
+    buildStage(k,{ floor:1, x:[4,12], b:[27.5,31.6], h:0.58, face:"front", ceiling:4.1,
       glow:T.hot, drum:T.red, front:"planks", lamps:[T.hot,T.amber,T.ice,T.hot] });
     framed(k,k.at(1,8,31.66,"front"),"central",0,2,4.7,1.82,true);
     for (const x of [3,13]) highTable(k,1,x,24,1,3,T.red);
@@ -174,24 +194,13 @@ function furnish(k: Kit, i: number) {
       jukebox(k,1,8,31.6,"front");
     }
   }
-  buildBar(k,{ floor:1,x:0.26,b:16,face:"right",length:9.7,front:"planks",sign:roof?"track3":dining?"track2":"track1",
+  buildBar(k,{ floor:1,x:0.26,b:16,face:"right",length:9.7,front:"planks",sign:dining?"track2":"track1",
     signSize:[3.1,1],signUp:2.99,neons:["cold","howdy","banjo","open"],tone:T.oxblood,glow:T.hot,top:T.oak,seat:T.red },4.2);
   for (const b of [15,18.5]) {
     highTable(k,1,6.1,b,i,3,T.red);
     wagonWheel(k,1,6.1,b,3.05,4.2,0.73);
   }
-  if (roof) {
-    for (const [j,x] of [2,5,8,11,14].entries()) {
-      const s = k.at(1,x,3,"front");
-      highTable(k,1,x,3,j,3,T.red);
-      s.lathe(0,1,0,[[0.03,0],[0.03,1.68],[1.29,1.32],[1.29,1.39],[0,1.86]],10,T.cream);
-      if (j%2 === 0) highTable(k,1,x,7,j,3,T.red);
-    }
-    for (const b of [1,5.5,10]) {
-      for (const x of [0.3,15.8]) k.at(1,x,b,"front").box(0,0,0,0.09,3.55,0.09,T.ink);
-      stringLights(k,1,[0.3,b,3.55],[15.8,b,3.55],0.47);
-    }
-  } else {
+  {
     for (const b of [2.5,6,9.5]) {
       for (const side of [-1,1]) {
         const s = k.at(1,side<0?0.35:15.75,b,side<0?"right":"left");
@@ -212,7 +221,7 @@ export function buildAldean(): PlanInteriorBuild {
   const kits = levels.map((y,i) => {
     const k = new Kit(aldeanPoint,local,{1:y,2:y,3:y},A.elevation);
     shell(k,i);
-    furnish(k,i);
+    if (i < flights.length) furnish(k,i);
     return k;
   });
   const ground = kits[0]!;
@@ -226,6 +235,12 @@ export function buildAldean(): PlanInteriorBuild {
   return { ...ground.floors[1], walk:ground.walk, clear:ground.clear, backdrop:ground.street,
     storeys:kits.slice(1).map((k,i)=>({ ...k.floors[1], id:String(i+2), y:levels[i+1]! })),
     decals:{ mesh:ground.bright, size:SHEET, paint, surfaceFinish:"all" },
-    exits:[{ building:A.buildingId, name:"Step out to Broadway", x,y:A.elevation,z,nx:sx-x,nz:sz-z,width:door.w,height:door.h }],
-    spawn:()=>({ x:sx,y:A.elevation,z:sz,yaw:Math.atan2(sx-x,sz-z) }) };
+    exits:[
+      { building:A.buildingId, name:"Step out to Broadway", x,y:A.elevation,z,nx:sx-x,nz:sz-z,width:door.w,height:door.h },
+      { building:A.buildingId, name:"Step onto the rooftop", x:ax, y:A.elevation+top.to, z:az, nx:ax-bx, nz:az-bz, width:2, height:2.5 },
+    ],
+    outsideFor: (exit, doors) => doors.find(d => (d.name === ALDEAN_STAIRS) === (exit.y > A.elevation)),
+    spawn:entry => entry.name === ALDEAN_STAIRS
+      ? { x:bx, y:A.elevation + top.to - (top.to-top.from)/(top.head-top.foot) + 0.1, z:bz, yaw:down }
+      : ({ x:sx,y:A.elevation,z:sz,yaw:Math.atan2(sx-x,sz-z) }) };
 }
