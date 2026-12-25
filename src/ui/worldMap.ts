@@ -116,20 +116,26 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   const act = el("button", "u-btn primary u-map-act", "", foot);
   const actText = el("span", "", "SET WAYPOINT", act);
 
-  let placeRace = (): void => {};
+  // The left column: leaderboards, then the admin's list of real and fake players, which Menus adds inside.
+  const column = el("div", "u-map-left", "", wrap);
+  // Level with the panels on the right, or under them where they reach across a narrow screen. It stops above the place readout.
+  const placeColumn = (): void => {
+    const left = side.offsetLeft + panels.offsetLeft, top = side.offsetTop + panels.offsetTop;
+    const wide = Math.max(0, ...Array.from(column.children, (c) => (c as HTMLElement).offsetWidth));
+    const y = left < column.offsetLeft + wide ? top + panels.offsetHeight + 8 : top;
+    const floor = column.offsetLeft + wide > foot.offsetLeft ? Math.min(place.offsetTop, foot.offsetTop) : place.offsetTop, room = floor - y - 8; // a phone upright: the keys box reaches under the column
+    column.style.top = `${y}px`;
+    column.style.maxHeight = `${room}px`;
+    column.style.setProperty("--room", `${room}px`);
+    const roster = panels.querySelector<HTMLElement>(".u-online"); // the online list stops above the keys and buttons
+    if (roster) side.style.setProperty("--above-foot", `${Math.max(80, foot.offsetTop - side.offsetTop - roster.offsetTop - 8)}px`);
+  };
   if (host.race && !host.plan) {
-    const panel = el("div", "u-map-race u-panel", "", wrap);
+    const panel = el("div", "u-map-race u-panel", "", column);
     const head = el("button", "u-lbl u-map-title u-race-head", "Leaderboards", panel), list = el("div", "", "", panel);
     const open = (on: boolean): void => { list.hidden = !on; panel.classList.toggle("shut", !on); head.setAttribute("aria-expanded", String(on)); };
     open(raceOpen ?? !isTouchDevice());
     head.onclick = (e) => { open((raceOpen = !!list.hidden)); if (e.detail) head.blur(); }; // so Enter stays the waypoint key
-    // Level with the panels on the right, or under them where they reach across a narrow screen.
-    placeRace = () => {
-      const left = side.offsetLeft + panels.offsetLeft, top = side.offsetTop + panels.offsetTop;
-      const y = left < panel.offsetLeft + panel.offsetWidth ? top + panels.offsetHeight + 8 : top;
-      panel.style.top = `${y}px`;
-      panel.style.maxHeight = `${wrap.clientHeight - y - 14}px`;
-    };
     let shown = "";
     const fill = (): void => {
       const r = host.race!.view(), hoops = host.race!.hoops().board, me = host.race!.me(), kicks = host.kicks?.board(), discs = host.discs?.board() ?? [], text = JSON.stringify([r, hoops, me, kicks, discs]);
@@ -494,7 +500,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   let last = performance.now(), prevText = "", prevAct = "", prevBar = "", prevFocus = "", prevStamp = "";
   const tick = (now: number): void => {
     if (!wrap.isConnected) { window.removeEventListener("keydown", onKey); window.removeEventListener("keyup", onKeyUp); window.removeEventListener("blur", onBlur); return; }
-    placeRace();
+    placeColumn();
     requestAnimationFrame(tick);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;

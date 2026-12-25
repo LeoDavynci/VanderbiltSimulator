@@ -144,7 +144,7 @@ describe("picking", () => {
   it("turns court meters into world meters and back, and keeps picnics off", () => {
     const f = frameAt([10, -20, 75]), p = toWorld(f, 3, -5), q = toLocal(f, p.x, p.z);
     expect(q.u).toBeCloseTo(3); expect(q.v).toBeCloseTo(-5);
-    expect(onGameLawn(-98, -72)).toBe(true); expect(onGameLawn(-98, -120)).toBe(false);
+    expect(onGameLawn(-98, -72)).toBe(true); expect(onGameLawn(-98, -104)).toBe(false); expect(onGameLawn(CONFIG.christmasTree.x, CONFIG.christmasTree.z)).toBe(true);
     for (const s of CONFIG.sportSpots.spikeball.spots) expect(onGameLawn(s.x, s.z)).toBe(true);
   });
 });

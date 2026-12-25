@@ -1,7 +1,7 @@
 import { MeshBuilder, NullEngine, Scene, StandardMaterial, VertexBuffer, Mesh } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { CONFIG } from "../../src/core/config";
-import { BIKES } from "../../src/player/rideFit";
+import { BIKES, SCOOTERS } from "../../src/player/rideFit";
 import { buildCarBodyMesh, buildCarMesh, buildCarWheelMesh, buildRide, buildRideMeshes } from "../../src/world/vehicleMeshes";
 
 const scene = new Scene(new NullEngine());
@@ -50,7 +50,7 @@ describe("vehicle meshes", () => {
     expect(tris(body) + 4 * tris(wheel)).toBe(tris(car));
   });
 
-  for (const kind of [...BIKES, "scooter"] as const) {
+  for (const kind of [...BIKES, ...SCOOTERS]) {
     it(`${kind} frame and wheel are invisible sources with round wheels, under budget`, () => {
       const { frame, wheel } = buildRideMeshes(scene, kind, mat);
       const M = CONFIG.rideModel[kind];

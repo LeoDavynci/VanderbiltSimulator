@@ -22,9 +22,9 @@ export const CONFIG = {
   // hopping down at most dropM. Rings of ringM out to nearM, then farRingM out to maxM. K always moves at least moveM. cellM: triangle grid.
   unstick: { cellM: 1, slop: 0.002, gap: 0.004, pushes: 8, lostM: 0.002, padM: 0.5, floorUp: 0.75, lifts: [0.03, 0.12, 0.3] as const, overheadM: 0.5, sheetM: 0.05,
     gridM: 0.5, roamM: 5, dropM: 0.6, ringM: 1, nearM: 10, farRingM: 4, maxM: 80, maxAngles: 24, moveM: 1.5, solidsM: 9 },
-  student: { walk: 1.4, run: 5.5, sprint: 8.25, jumpHeight: 1.25, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20 },
+  student: { walk: 1.4, run: 5.5, sprint: 7, jumpHeight: 1.25, stepHeight: 0.35, slopeLimitDeg: 40, radius: 0.35, height: 1.75, eyeHeight: 1.65, gravity: 20 },
   // On the ground (src/player/locomotion.ts), m/s^2: speeding up, stopping (or easing off a sprint) and turning around.
-  // WASD walks at student.walk and holding Shift runs at student.sprint. student.run is a jog pace where the running view starts to widen.
+  // WASD walks at student.walk and holding Shift runs at student.sprint. Every ride is faster than a sprint on pavement. student.run is a jog pace where the running view starts to widen.
   locomotion: { groundAccel: 55, groundDecel: 70, turnAccel: 110 },
   // Jump shape (src/player/jumpPhysics.ts). student.jumpHeight is a held jump before the apex float adds a little (about 1.3 m in
   // all). Releasing Space while rising (after cutMinSec) multiplies the climb by cutMul, for a tap of about 0.6 m. Gravity is
@@ -94,6 +94,19 @@ export const CONFIG = {
     distanceSize: { near: 22, far: 145, maxScale: 2.8 },
     canopy: { density: 7, reach: [0.72, 0.98] as const, height: [-0.85, 0.65] as const },
     realBunch: 0.03, // Hyper trees: bulbs hang this near a bunch of leaves, in crown radii
+  },
+  // The big spruce on the south half of Alumni Lawn (src/world/christmasTree.ts), after the one at Rockefeller Center. Clear of the volleyball court, the disc golf
+  // targets and the walks, checked by tests/unit/christmas-tree.test.ts. Meters. skirt: height of the lowest tips. tier, spacing: between rows of boughs, and along a row.
+  // reach: how far each bough goes, as a share of the cone. inner: where it leaves the dark core. droop: drop from root to tip. spray: half width of a full bough. solid: how much of the cone stops people.
+  christmasTree: {
+    x: -95, z: -120, height: 28, radius: 7, clearM: 9, seed: 1225,
+    skirt: 1.1, tier: 0.42, spacing: 0.46, reach: [0.84, 1.06] as const, inner: 0.5, droop: 0.5, spray: 0.62, segments: 7, core: 0.74, trunkR: 0.55, solid: 0.82, solidSteps: 6,
+    needles: { inner: [0.14, 0.36, 0.18], outer: [0.34, 0.66, 0.32], vary: 0.35, core: [0.15, 0.38, 0.19], bark: [0.3, 0.2, 0.13] } as const,
+    // Bulbs hang at the tip of a bough and halfway in, with these odds. They read as ornaments by day and light up with the lamps.
+    bulbs: { size: 0.25, odds: [0.85, 0.65] as const, at: [1, 0.68] as const, lift: 0.06, colors: [[1, 0.2, 0.14], [0.25, 1, 0.3], [0.28, 0.5, 1], [1, 0.8, 0.25], [1, 0.35, 0.75], [0.3, 0.95, 1]] as const },
+    glow: [1, 1, 1] as const, needleGlow: [0.34, 0.34, 0.3] as const, // needles catch some of the light of the bulbs
+    star: { points: 5, radius: 1.5, waist: 0.42, depth: 0.32, color: [1, 0.86, 0.42] as const },
+    pool: { radius: 18, rings: 14, sides: 72, lift: 0.05, strength: 0.6, turns: 2, twist: 0.22, blend: 0.45 }, // colored light on the grass around it. turns: how many times the colors go around, twist: how far they lean per ring, blend: how much they run together
   },
   lighting: { shadowMapSize: 2048, shadowHalfExtent: 100, sunDistance: 300, shadowBias: 0.002, normalBias: 0.02, groundColor: [0.5, 0.48, 0.4] as const, fogStart: 0.38, fogEnd: 1, applyIntervalSec: 0.25, applyTurnDot: 0.995 }, // fog start and end are fractions of the stream radius
   peabodyBridge: {
@@ -1895,7 +1908,7 @@ export const CONFIG = {
     // Cars: anyone within reach of the car's center on its leading side flies; slower cars (between minSpeed and fullSpeed) throw less far.
     ram: { launch: 3, minSpeed: 3, fullSpeed: 12, minPower: 0.4, reach: 2.6 },
     // Getting even: run after the player for sec seconds, swing within reach, otherwise give up.
-    chase: { sec: 5, speedMin: 3.5, speedMax: 6.5, reach: 1.2, carReach: 2.8, carGraceSec: 10, carShakeSpeed: 2, returnSpeed: 3, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run, all slower than the player's sprint of 8.25 and the slowest slower than a 5.5 run
+    chase: { sec: 5, speedMin: 3.5, speedMax: 5.5, reach: 1.2, carReach: 2.8, carGraceSec: 10, carShakeSpeed: 2, returnSpeed: 3, grabSec: 0.4, afterPullSec: 2 }, // each person has their own run, all slower than the player's sprint of 7 and the slowest slower than a 5.5 run
     // At the player's car (center within carReach) they need carGraceSec with it slower than carShakeSpeed to pull the driver out, then pause grabSec, and keep at least afterPullSec of chase to land the hit.
     // Hand shapes: how far the thumb, index and three finger mitten are curled, 0 straight to 1 closed (bend radians per segment).
     hands: { open: { thumb: 0, index: 0, mitten: 0 }, relaxed: { thumb: 0.2, index: 0.15, mitten: 0.3 }, fist: { thumb: 0.8, index: 1, mitten: 1 },
@@ -1972,7 +1985,7 @@ export const CONFIG = {
     gait: {
       walkRef: 2.0, // m/s: the pace strideWalk belongs to, where the walk starts turning into a run (independent of student.walk)
       fullWalkAt: 0.9, // m/s: arm swing, foot lift and hip sway reach full walking size by this pace, so a slow stroll still reads as a walk
-      strideWalk: 1.15, strideSprint: 3.2, strideExp: 0.35, dutyWalk: 0.55, dutyRun: 0.26, runBack: 0.1, liftWalk: 0.1, liftRun: 0.42,
+      strideWalk: 1.15, strideSprint: 2.83, strideExp: 0.35, dutyWalk: 0.55, dutyRun: 0.26, runBack: 0.1, liftWalk: 0.1, liftRun: 0.42,
       runBlend: [2.2, 4.5] as const, // m/s where the walk shape (heel strike, long contact) turns into the run shape (ball strike, flight)
       heelUp: 0.3, toeOff: 0.55, runStrike: -0.15, heelPhase: 0.15, toePhase: 0.6, crouchWalk: 0.015, crouchRun: 0.06, reach: 0.995,
       swingPoint: 0.7, swingPointWalk: 0.3, // how far the toes point down while that foot is in the air: sprinting, and the share of it walking
@@ -2007,6 +2020,10 @@ export const CONFIG = {
   rideModel: {
     // grip: where each hand rests. hip and lean: where the rider's pelvis sits and how far the back tips forward.
     scooter: { wheelR: 0.1, frontZ: 0.5, rearZ: -0.5, deckY: 0.12, barY: 1.0, barZ: 0.45, gripX: 0.22, gripY: 1.0, gripZ: 0.45, hipY: 0.93, hipZ: -0.11, lean: 0.3, frontFootZ: 0.14, rearFootZ: -0.2 },
+    // reach: how far ahead and behind the kicking foot meets the ground, out: how far beside the deck, dip: how much the hips drop for it.
+    kickScooter: { wheelR: 0.085, frontZ: 0.42, rearZ: -0.42, deckY: 0.08, barY: 0.98, barZ: 0.36, gripX: 0.18, gripY: 0.98, gripZ: 0.36, hipY: 0.89, hipZ: -0.08, lean: 0.24, frontFootZ: 0.1, rearFootZ: -0.18,
+      kick: { reach: [0.2, -0.36] as const, out: 0.16, dip: 0.08 } },
+    trailScooter: { wheelR: 0.16, frontZ: 0.64, rearZ: -0.6, deckY: 0.24, barY: 1.16, barZ: 0.44, gripX: 0.3, gripY: 1.16, gripZ: 0.44, hipY: 1.02, hipZ: -0.16, lean: 0.28, frontFootZ: 0.2, rearFootZ: -0.26 },
     bike: { wheelR: 0.34, frontZ: 0.7, rearZ: -0.55, seatY: 0.8, seatZ: -0.15, barY: 0.98, barZ: 0.56, gripX: 0.245, gripY: 0.985, gripZ: 0.525, hipY: 0.92, hipZ: -0.19, lean: 0.6,
       bbY: 0.3, bbZ: -0.05, crankR: 0.16, pedalX: 0.135, metersPerCrank: 5 },
     // The other bikes share the cranks, pedals and handling of the city bike above; only the frame and the way the rider sits differ.
@@ -2492,15 +2509,28 @@ export const CONFIG = {
     trail: { width: 0.07, length: 45, color: [1, 0.95, 0.8], alpha: 0.35 }, shadow: { radius: 0.13, alpha: 0.4, fadeM: 14 },
   },
   snow: { throwKey: "KeyF", pickupPitchDeg: 80, lookDownPitchDeg: -89, pickupReach: 2, pickupFloorTolerance: 0.3, pickupSnowMin: 0.15, projectileGravity: 9.81, projectileStepSec: 1 / 60, playerHitRadius: 0.37, seatedHitScale: 0.65, playerHitCenters: [0.37, 0.86, 1.35] as const, projectileSegments: 6, durationSec: 60, npcCount: 12, npcSpeed: 1.4, npcTurn: 1.2, npcHitRadius: 0.9, stunSec: 1.5, ringMin: 12, ringMax: 45, leash: 70, ballSpeed: 18, ballGravity: 9, ballRadius: 0.12, cooldownSec: 0.35, maxBalls: 12, ballLifeSec: 4 },
-  scooter: { maxSpeed: 8, reverse: 2, accel: 3.5, stallMin: 1.5, brake: 10, curbBump: 0.15, turnRate: 1.9, hopHeight: 0.5, drag: 1.5 },
-  bike: { maxSpeed: 10, reverse: 2, accel: 3.5, stallMin: 1.5, brake: 8, turnRate: 1.5, hopHeight: 0.3, drag: 1 },
+  // How each ride handles (RideSpec in src/player/moves.ts, SPECS in src/player/rideFit.ts). offRoad: share of its top speed it keeps on grass and dirt.
+  // climb: share of an uphill's pull it feels. land: share of the speed a hard landing takes. airTurn: how many times quicker it turns in the air.
+  // rattle: how far the frame shakes on rough ground at top speed, rad. kick: pushed along by foot, one push every sec, the foot on the ground from and to these shares of it.
+  scooter: { maxSpeed: 8, reverse: 2, accel: 5, stallMin: 1.5, brake: 12, curbBump: 0.15, turnRate: 1.9, hopHeight: 0.5, drag: 1.5, offRoad: 0.5, climb: 0.7 }, // electric: quick off the line and quick to stop
+  bike: { maxSpeed: 10, reverse: 2, accel: 3.5, stallMin: 1.5, brake: 8, turnRate: 1.5, hopHeight: 0.3, drag: 1, offRoad: 0.75 }, // the city bike, a bit of everything
+  rideTypes: {
+    roadBike: { maxSpeed: 13, reverse: 2, accel: 3.2, stallMin: 1.5, brake: 7, turnRate: 1.15, hopHeight: 0.15, drag: 0.6, offRoad: 0.4, climb: 0.85 },
+    mountainBike: { maxSpeed: 9.5, reverse: 2, accel: 3.8, stallMin: 1.5, brake: 9, turnRate: 1.6, hopHeight: 0.5, drag: 1.1, offRoad: 1, climb: 0.3, land: 0.4 },
+    cruiser: { maxSpeed: 9, reverse: 2, accel: 3.3, stallMin: 1.5, brake: 5, turnRate: 1.35, hopHeight: 0.15, drag: 0.15, offRoad: 0.65 },
+    bmx: { maxSpeed: 8.7, reverse: 3, accel: 5.5, stallMin: 1.5, brake: 10, turnRate: 2.3, hopHeight: 1, drag: 1.1, offRoad: 0.85, land: 0, airTurn: 3.2 },
+    kickScooter: { maxSpeed: 7.4, reverse: 1.5, accel: 8, stallMin: 1.5, brake: 12, turnRate: 2.8, hopHeight: 0.7, drag: 0.6, offRoad: 0.55, climb: 0.6, kick: { sec: 0.8, from: 0.25, to: 0.6 } },
+    trailScooter: { maxSpeed: 11, reverse: 3, accel: 3.6, stallMin: 1.5, brake: 6, turnRate: 1.2, hopHeight: 0.25, drag: 1.2, offRoad: 1, climb: 0.3, land: 0.5, rattle: 0.03 },
+  } as const,
+  // Soft ground under a ride: snow counts this much of what grass does, drag is m/s2 on something with no offRoad at all, a deck this far over the ground is not grass, and how often it looks.
+  softGround: { snow: 0.5, drag: 6, deckM: 0.5, everySec: 0.1, rattleHz: [23, 17] as const },
   // Leaning is steering: the heading follows the lean, which eases in at carve per second. tip: how far the nose dips when pushed on, rad.
-  onewheel: { maxSpeed: 8.5, reverse: 4, accel: 3.4, stallMin: 1.5, brake: 5, turnRate: 2.5, hopHeight: 0.22, drag: 0.6, carve: 4, leanAngle: 0.34, tip: 0.1 },
+  onewheel: { maxSpeed: 8.5, reverse: 4, accel: 3.4, stallMin: 1.5, brake: 5, turnRate: 2.5, hopHeight: 0.22, drag: 0.6, offRoad: 0.9, climb: 0.7, carve: 4, leanAngle: 0.34, tip: 0.1 },
   // Parked rides, meters east and north of the spawn point. Press E nearby to mount, E again to hop off.
   rides: { mountRange: 2, verticalReach: 2.2, callDistance: 1.6, dismountSide: 1.2, rackOffset: 0.8, steerAngle: 0.45, leanAngle: 0.2, steerRate: 8, clearR: 0.3, kissamEvery: 3, cullDist: 80, cullEverySec: 0.25, racks: [
-    { kind: "scooter", dx: 6, dz: 0 }, { kind: "scooter", dx: 7.2, dz: 0 }, { kind: "scooter", dx: 8.4, dz: 0 },
+    { kind: "scooter", dx: 6, dz: 0 }, { kind: "kickScooter", dx: 7.2, dz: 0 }, { kind: "trailScooter", dx: 8.4, dz: 0 },
     { kind: "roadBike", dx: -6, dz: 0 }, { kind: "mountainBike", dx: -7.2, dz: 0 }, { kind: "cruiser", dx: -8.4, dz: 0 }, { kind: "bmx", dx: -9.6, dz: 0 },
-  ] as ReadonlyArray<{ kind: "scooter" | "roadBike" | "mountainBike" | "cruiser" | "bmx"; dx: number; dz: number }>,
+  ] as ReadonlyArray<{ kind: "scooter" | "kickScooter" | "trailScooter" | "roadBike" | "mountainBike" | "cruiser" | "bmx"; dx: number; dz: number }>,
     // Onewheels left beside a walk, in world meters (tests/unit/onewheel.test.ts checks each spot).
     onewheels: [
       { x: -72.6, z: -44, yaw: -2.13 }, // Alumni Hall, near where the player starts
@@ -2787,7 +2817,7 @@ export const CONFIG = {
       shoulderKey: "KeyU", recenterDelay: 0.65, recenterMinSpeed: 1.5, recenterRate: 2.8 },
     spy: { mag: 4, min: 2, max: 12, sec: 0.18, wheel: 0.0015 }, zoom: { min: 0.35, max: 2.5, speed: 0.0012, smooth: 10 }, distance: { indoor: 1.8, student: 2.4, squirrel: 1.8, scooter: 4.5, drone: 6.0 }, pitchMinDeg: -60, pitchMaxDeg: 70, fovThirdDeg: 62, fovFirstDeg: 80, blendSec: 0.2, sensitivity: 0.0025 ,
     // Speed field of view: wider with speed, the camera easing in a little as it widens (a gentle dolly zoom). See src/player/speedFov.ts.
-    // Sprint (8.25 m/s) adds about 7 degrees, a bike about 10, a car at full speed about 22. squirrelMul: a squirrel's run counts this many times over.
+    // Sprint (7 m/s) adds about 6 degrees, a bike about 10, a car at full speed about 22. squirrelMul: a squirrel's run counts this many times over.
     speedFov: { startSpeed: 3, scale: 14, maxDeg: 24, maxTotalDeg: 100, dolly: 0.4, sampleTau: 0.12, riseSec: 0.45, fallSec: 0.8, teleportSpeed: 150, verticalShare: 0.5, squirrelMul: 1.5, firstPersonGain: 0.6 },
     // Swing and dive camera (src/player/speedFov.ts): extra FOV by state, release kick, subtle roll toward the anchor, pull back and look-ahead.
     swingCam: {
@@ -3152,7 +3182,7 @@ export const CONFIG = {
     glider: { sinkSpeed: 2.5, forwardSpeed: 14, turnAccel: 8 }, // fall rate m/s, forward m/s, turn accel m/s^2
   },
   // Mode hotbar (keys 1 to 7). carRoadM: the car slot needs a road lane this close to the player. pollSec: how often the slots re-check what is allowed.
-  hotbar: { carRoadM: 14, pollSec: 0.25, warnSec: 2.2, splitSec: 0.28, captionSec: 3.2 }, // captionSec: how long the mode name above the bar takes to fade out; warnSec: how long a refusal message floats above the bar; splitSec: the bar parting around the speedometer
+  hotbar: { holdSec: 0.22, wheelPx: 40, wheelRestSec: 0.06, pickEdgePx: 8, carRoadM: 14, pollSec: 0.25, warnSec: 2.2, splitSec: 0.28, captionSec: 3.2 }, // holdSec: 2 or 5 held this long opens the ride picker; wheelPx: scroll per step in it, wheelRestSec: the least time between steps; captionSec: how long the mode name above the bar takes to fade out; warnSec: how long a refusal message floats above the bar; splitSec: the bar parting around the speedometer
   // Mode switch animations (src/systems/transitionPlan.ts). A press while one plays is ignored. *Sec are how long the runner waits at each step; the
   // drone steps are the same times the drone's own launch and landing take. Squash and stretch are scale factors (x and z, y); heights are meters.
   transition: {

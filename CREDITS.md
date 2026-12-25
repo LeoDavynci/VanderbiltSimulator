@@ -110,6 +110,7 @@ Mayfield lodge interiors (all 20 lodges, two floors each) use original procedura
 - Cylinder in a Prism (src/world/cylinderInPrism.ts): original procedural geometry, no external asset. Inspired by the 1980 bronze sculpture by Virginio Ferrari at Vanderbilt. Approximate massing, not a scan.
 - Harold Stirling Vanderbilt statue (src/world/buttrickStatueGeometry.ts, src/world/buttrickStatue.ts): original procedural geometry and a drawn granite texture, no external asset. Inspired by the 1965 bronze by Joseph Kiselewski east of Buttrick Hall. An April 2024 Google Maps user photo was a private visual reference only and is not distributed. Generic face, not a scan.
 - Condition of Man (src/world/conditionOfManGeometry.ts, src/world/conditionOfManStatue.ts): original procedural geometry, no external asset. Inspired by the 1998 bronze sculpture between Calhoun, Garland and Benson at Vanderbilt. Stylized, faceless figures, not a scan.
+- Christmas tree on Alumni Lawn (src/world/christmasTree.ts): original procedural geometry, no external asset. Inspired by the tree at Rockefeller Center.
 
 Cuninggim Center, K.C. Potter Center, Cumberland House, 2304G and 2304I Vanderbilt Place use original geometry and drawn colors. Google Earth, Google Street View and one Vanderbilt library photograph were used as private visual reference only. Reference imagery is not distributed in the game.
 

@@ -56,7 +56,7 @@ export function guideSteps(k: GuideKeys): readonly GuideStep[] {
     },
     {
       id: "modes", title: "Pick how you get around",
-      body: ["Press [1] to [8] to switch: on foot, bike, squirrel, car, scooter, drone, web swing or meteor.", "The car needs a road beside you. Press the same number again to go back on foot.", "Look beside the walks for parked bikes and onewheels: [E] gets you on. On a onewheel [A] and [D] lean you into the turn."],
+      body: ["Press [1] to [8] to switch: on foot, bike, squirrel, car, scooter, drone, web swing or meteor.", "The car needs a road beside you. Press the same number again to go back on foot.", "Hold [2] or [5] and scroll to pick the type of bike or scooter. On a phone, tap its slot again. They all ride differently: some like grass, some jump, some are just fast.", "Look beside the walks for parked ones: [E] gets you on. On a onewheel [A] and [D] lean you into the turn."],
       figures: [...SLOTS.map((s) => ({ kind: "slot" as const, mode: s.id, number: slotNumber(s), caption: s.name })), { kind: "slot", mode: "meteor", number: "8", caption: "Meteor" }],
     },
     {
