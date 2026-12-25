@@ -1,4 +1,4 @@
-import type { FittedBeam, Fence, Massing, Ramp, Slab, SlabTone, Tube, Volume, WallBand } from "./buildingSpecs";
+import type { FittedBeam, Fence, Massing, Ramp, RoofStrip, Slab, SlabTone, Tube, Volume, WallBand } from "./buildingSpecs";
 import { run } from "./caterpillarPlaza";
 import { sportsplexSite } from "./centennialSportsplexSite";
 import { onWall, quad, type Wall } from "./garlandKit";
@@ -16,22 +16,25 @@ const brick = (u: Span, w: Span, top = ROOF, more: Partial<Volume> = {}): Volume
 const coping = (path: Plan): Slab[] => run(path, 0.4, { y0: ROOF - 0.05, h: COPING - ROOF + 0.05, tone: "homewoodCream" });
 
 /** A hall with a barrel roof of flat sheets, as built. arc: where the curve starts and ends, the rest is a gutter ledge. */
-function hall(u: Span, w: Span, arc: Span, eave: number, rise: number, sheets: number, roofColor: "sportsplexRoof" | "sportsplexCream"): { volumes: Volume[]; ramps: Ramp[]; slabs: Slab[] } {
+function hall(u: Span, w: Span, arc: Span, eave: number, rise: number, sheets: number, roofColor: "sportsplexRoof" | "sportsplexCream"): { volumes: Volume[]; ramps: Ramp[]; slabs: Slab[]; skin: RoofStrip[] } {
   const half = (arc[1] - arc[0]) / 2, mid = (arc[0] + arc[1]) / 2, r = (half * half + rise * rise) / (2 * rise);
   const top = (x: number): number => eave + rise - r + Math.sqrt(Math.max(0, r * r - (x - mid) ** 2));
   const metal = { facade: "sportsplex_metal", blankFacade: "sportsplex_metal" } as const;
-  const volumes = [box(u, w, eave, { ...metal, floors: 2, roofColor: "catPodiumRoof" })], ramps: Ramp[] = [];
+  const volumes = [box(u, w, eave, { ...metal, floors: 2, roofColor: arc[0] - w[0] > 1 ? "catPodiumRoof" : roofColor })], ramps: Ramp[] = [], skin: RoofStrip[] = [];
   const at = Array.from({ length: sheets + 1 }, (_, i) => arc[0] + (arc[1] - arc[0]) * i / sheets);
   const ends: Span[] = [[u[0] - 0.04, u[0] + 0.3], [u[1] - 0.3, u[1] + 0.04]];
   for (let i = 0; i < sheets; i++) {
     const a = at[i]!, b = at[i + 1]!, ya = top(a), yb = top(b);
-    volumes.push(box(u, [a, b], ya, { ...metal, y0: eave, slopeW: yb - ya, floors: 1, roofColor }));
-    for (const end of ends) ramps.push({ u: end, w: [a, b], y: [ya + 0.75, yb + 0.75], axis: "w", canopyThickness: 0.9, tone: "sportsplexTeal" });
+    // The volume sits under two coats of sheets with staggered joints: walls of touching volumes would show as specks from the air.
+    volumes.push(box(u, [a, b], ya - 0.35, { ...metal, y0: eave - 0.4, slopeW: yb - ya, floors: 1, roofColor }));
+    const sheet = (from: number, to: number): RoofStrip => ({ u: (u[0] + u[1]) / 2, width: u[1] - u[0], w: [from, to], y: [top(from), top(to)], tone: roofColor });
+    skin.push(sheet(a, b)); if (i) skin.push({ ...sheet(at[i - 1]!, b), w: [(at[i - 1]! + a) / 2, (a + b) / 2], y: [(top(at[i - 1]!) + ya) / 2, (ya + yb) / 2] });
+    for (const end of ends) ramps.push({ u: end, w: [a, b], y: [ya + 0.75, yb + 0.75], axis: "w", canopyThickness: 1.25, tone: "sportsplexTeal" });
   }
   const slabs: Slab[] = [];
   for (const end of ends) for (const s of [[w[0] - 0.02, arc[0]], [arc[1], w[1] + 0.02]] as Span[]) slabs.push({ u: end, w: s, y0: eave - 0.1, h: 0.85, tone: "sportsplexTeal" });
   for (const s of [w[0], w[1]]) slabs.push({ u, w: [s - 0.1, s + 0.1], y0: eave - 0.15, h: 0.35, tone: "sportsplexTeal" });
-  return { volumes, ramps, slabs };
+  return { volumes, ramps, slabs, skin };
 }
 
 /** Silver ribbed box with a gravel roof and a red rim. */
@@ -43,12 +46,12 @@ const well = (u: Span, w: Span): Volume[] => [louvre(u, [w[0], w[0] + 0.25]), lo
 /** Sunk diamond joints in the brick: rows of 45 degree lines that cross at the top of the wall every pitch metres. */
 const PITCH = 4.27;
 function diamonds(wall: Wall, along: Span, low: number, from: number): FittedBeam[] {
-  const TOP = 7, out: FittedBeam[] = [], d = wall.at + wall.out * 0.01;
+  const TOP = 7, out: FittedBeam[] = [], d = wall.at + wall.out * 0.025;
   const reach = TOP - low, point = (x: number, y: number): [number, number, number] => wall.axis === "w" ? [x, d, y] : [d, x, y];
   for (let c = from + Math.ceil((along[0] - reach - from) / PITCH) * PITCH; c < along[1] + reach; c += PITCH) for (const s of [-1, 1]) {
     // x = c + s * (TOP - y), cut to the wall
     const t0 = Math.max(0, s > 0 ? along[0] - c : c - along[1]), t1 = Math.min(reach, s > 0 ? along[1] - c : c - along[0]);
-    if (t1 - t0 > 0.4) out.push({ from: point(c + s * t0, TOP - t0), to: point(c + s * t1, TOP - t1), width: 0.07, depth: 0.07, tone: "sportsplexJoint" });
+    if (t1 - t0 > 0.4) out.push({ from: point(c + s * t0, TOP - t0), to: point(c + s * t1, TOP - t1), width: 0.09, depth: 0.05, tone: "sportsplexSeam" });
   }
   return out;
 }
@@ -125,15 +128,14 @@ function strip(): { volumes: Volume[]; slabs: Slab[]; tubes: Tube[] } {
 function hallRoofs(): { slabs: Slab[]; tubes: Tube[]; ramps: Ramp[] } {
   const slabs: Slab[] = [], tubes: Tube[] = [], ramps: Ramp[] = [];
   for (const u of [-508.9, -525.3, -540.5, -557, -573.4]) tubes.push({ from: [u, -315.9, 17.6], to: [u, -315.9, 18.6], radius: 0.42, tone: "bakerWhite" }, { from: [u, -315.9, 18.55], to: [u, -315.9, 18.85], radius: 0.6, tone: "bakerMetal" });
-  tubes.push({ from: [-508, -315.9, 18], to: [-573, -315.9, 18], radius: 0.05, tone: "catPodiumRoof" });
   for (const u of [-413.3, -429.8, -454.3, -470.8]) slabs.push({ u: [u - 0.55, u + 0.55], w: [-325, -323.8], turn: 12, y0: 16.7, h: 0.75, tone: "bakerMetal" });
   // Sheets 5 to 9 of the west roof carry the grey strip.
-  for (const v of west.volumes.slice(6)) for (const u of [[-585.8, -584.2], [-506.1, -504.7]] as Span[]) ramps.push({ u, w: v.w, y: [v.eave + 0.06, v.eave + 0.06 + (v.slopeW ?? 0)], axis: "w", canopyThickness: 0.05, tone: "catPodiumRoof" });
+  for (const v of west.volumes.slice(6)) for (const u of [[-585.8, -584.2], [-506.1, -504.7]] as Span[]) ramps.push({ u, w: v.w, y: [v.eave + 0.55, v.eave + 0.55 + (v.slopeW ?? 0)], axis: "w", canopyThickness: 0.05, tone: "catPodiumRoof" });
   return { slabs, tubes, ramps };
 }
 
 /** Main entrance on the north front. */
-function entrance(): { volumes: Volume[]; slabs: Slab[]; ramps: Ramp[]; bands: WallBand[]; fences: Fence[]; beams: FittedBeam[]; tubes: Tube[] } {
+function entrance(): { volumes: Volume[]; slabs: Slab[]; ramps: Ramp[]; fences: Fence[]; beams: FittedBeam[]; tubes: Tube[] } {
   const PORCH = 1.6, HEAD = 5.55, slabs: Slab[] = [], beams: FittedBeam[] = [], tubes: Tube[] = [], fences: Fence[] = [];
   const PIERS = [-497, -492.8, -488.6, -484.4, -480.2];
   slabs.push({ u: [-497.5, -480.2], w: [STRIP, STRIP + 0.75], y0: HEAD, h: ROOF - HEAD + 0.05, tone: "sportsplexBrick" });
@@ -145,11 +147,14 @@ function entrance(): { volumes: Volume[]; slabs: Slab[]; ramps: Ramp[]; bands: W
   // Sloping glass between the storefront and the louvre box.
   const ramps: Ramp[] = [{ u: [-497.4, -480.3], w: [-349, -344.6], y: [5.45, 6.75], axis: "w", canopyThickness: 0.18, tone: "sportsplexGlass" }];
   for (let u = -497.3; u < -480; u += 2.12) beams.push({ from: [u, -349, 5.5], to: [u, -344.7, 6.8], width: 0.08, depth: 0.08, tone: "zerfossUnit" });
-  const pane = { glass: "night", open: true, frame: "iron", bar: 0.08 } as const;
-  const bands: WallBand[] = [
-    { path: [[-497.4, -348.75], [-480.3, -348.75]], y: [PORCH], h: 3.7, ...pane, pitch: 1.43, rails: [2.4] },
-    ...([[-501.1, -497.7], [-479.6, -476.2]] as Span[]).map(([a, b]): WallBand => ({ path: [[a, STRIP - 0.08], [b, STRIP - 0.08]], y: [2.5], h: 3.1, ...pane, pitch: 0.68, rails: [0.52, 1.04, 1.56, 2.08, 2.6] })),
-  ];
+  // Grey panes behind deep dark bars, not wall bands: reflective glass turns pale in the haze and thin layers flicker from far off.
+  const glazing = (wall: Wall, [from, to]: Span, d: number, y: number, h: number, cols: number, rows: number[], door?: Span): void => {
+    slabs.push(quad(wall, [from, to], d, y, h, "sportsplexPane"));
+    for (let i = 0; i <= cols; i++) { const at = from + (to - from) * i / cols, low = door && at > door[0] && at < door[1] ? 2.4 : 0; slabs.push(onWall(wall, [at - 0.035, at + 0.035], [d, 0.25], y + low, h - low, { tone: "bakerDark" })); }
+    for (const r of rows) slabs.push(onWall(wall, [from, to], [d, 0.25], y + r - 0.035, 0.07, { tone: "bakerDark" }));
+  };
+  glazing({ axis: "w", at: -348.75, out: -1 }, [-497.4, -480.3], 0.09, PORCH, 3.7, 12, [2.4, 3.65], [-490.3, -487.5]);
+  for (const span of [[-501.1, -497.7], [-479.6, -476.2]] as Span[]) glazing(NORTH, span, 0.12, 2.5, 3.1, 5, [0, 0.52, 1.04, 1.56, 2.08, 2.6, 3.1]);
   // Steps between five mesh rails with red caps.
   for (let i = 0; i < 6; i++) slabs.push({ u: [-493.7, -486.6], w: [-359.5 + i * 0.35, -357.3], y0: 0, h: 0.75 + i * 0.15, tone: i % 2 ? "limestone" : "towerConcrete" });
   const rail = (a: [number, number, number], b: [number, number, number], h = 0.85): void => {
@@ -163,12 +168,12 @@ function entrance(): { volumes: Volume[]; slabs: Slab[]; ramps: Ramp[]; bands: W
   rail([-508, -359.4, 1.15], [-506, -359.4, 1.15]); rail([-506, -359.4, 1.15], [-495, -359.4, 0.72]); rail([-486.4, -357.3, PORCH], [-480.4, -357.3, PORCH]);
   // Flagpoles on red fins.
   for (const u of [-493, -488.7, -484.5]) {
-    slabs.push({ u: [u - 0.32, u + 0.32], w: [STRIP - 0.5, STRIP], y0: 5.4, h: 1.4, tone: "sportsplexRed" }, { u: [u - 0.24, u + 0.24], w: [STRIP - 0.42, STRIP], y0: 4.5, h: 0.95, tone: "sportsplexRed" }, { u: [u - 0.44, u - 0.32], w: [STRIP - 0.34, STRIP], y0: 4.7, h: 1.9, tone: "bakerMetal" });
+    slabs.push({ u: [u - 0.32, u + 0.32], w: [STRIP - 0.5, STRIP], y0: 5.4, h: 1.4, tone: "sportsplexRed" }, { u: [u - 0.24, u + 0.24], w: [STRIP - 0.42, STRIP], y0: 4.5, h: 0.95, tone: "sportsplexRed" }, { u: [u - 0.4, u - 0.32], w: [STRIP - 0.3, STRIP], y0: 4.8, h: 1.6, tone: "zerfossUnit" });
     tubes.push({ from: [u, STRIP - 0.3, 6.7], to: [u, STRIP - 0.3, 15.8], radius: 0.09, endRadius: 0.05, tone: "stadiumCharcoal" }, { from: [u, STRIP - 0.3, 15.8], to: [u, STRIP - 0.3, 16.05], radius: 0.12, tone: "white" });
   }
-  slabs.push(quad(NORTH, [-503.75, -503.3], 0.18, 6.25, 0.25, "white"), quad({ axis: "w", at: STRIP, out: -1 }, [-489, -488.4], 0.06, 2.4, 0.5, "signBlue"));
+  slabs.push(quad(NORTH, [-503.75, -503.3], 0.18, 6.25, 0.25, "white"), quad({ axis: "w", at: -349.8, out: -1 }, [-522.3, -520.4], 0.08, 8, 0.85, "white"), quad({ axis: "w", at: STRIP, out: -1 }, [-489, -488.4], 0.06, 2.4, 0.5, "signBlue"));
   for (const u of [-496.4, -501.4, -509.9]) slabs.push(quad(NORTH, [u - 0.09, u + 0.09], 0.05, u < -505 ? 1.2 : 5.6, u < -505 ? 5.8 : 1.4, "sportsplexJoint"));
-  return { volumes, slabs, ramps, bands, fences, beams, tubes };
+  return { volumes, slabs, ramps, fences, beams, tubes };
 }
 
 /** Raised boxes on the south walls, the open court between the halls and the doors at both ends. */
@@ -205,7 +210,7 @@ function backAndEnds(): { volumes: Volume[]; slabs: Slab[]; bands: WallBand[]; b
   };
   doors(GABLE, [-338.6, -333.8], 1.65, 3.15); doors(GABLE, [-312.2, -307.4], 1.65, 3.15);
   slabs.push(onWall(GABLE, [-340.25, -339.8], [0, 0.3], 2.4, 1, { tone: "bakerMetal" }), onWall(GABLE, [-339.6, -339.1], [0, 0.25], 2.2, 0.5, { tone: "bakerMetal" }), onWall(GABLE, [-341.4, -341.1], [0, 0.2], 12.3, 0.25, { tone: "catDark" }), onWall(GABLE, [-298.4, -298.1], [0, 0.2], 12.3, 0.25, { tone: "catDark" }));
-  tubes.push({ from: [-586.2, -341.6, 5.1], to: [-586.2, -330, 5.1], radius: 0.05, tone: "sportsplexTeal" });
+  slabs.push(onWall(GABLE, [-341.6, -330], [-0.02, 0.05], 5.05, 0.1, { tone: "sportsplexBlue" }));
   // End of the strip: ribbed roll-up door, blue door, glazed link, two exhaust pipes.
   const end: Wall = { axis: "u", at: -587.3, out: -1 }, link: Wall = { axis: "u", at: -585.6, out: -1 };
   slabs.push(onWall(end, [-348.4, -344.6], [0, 0.06], 1.6, 4, { tone: "catDark" })); for (let i = 0; i < 9; i++) slabs.push(quad(end, [-348.4, -344.6], 0.1, 1.9 + i * 0.42, 0.07, "zerfossUnit"));
@@ -217,6 +222,17 @@ function backAndEnds(): { volumes: Volume[]; slabs: Slab[]; bands: WallBand[]; b
   const load: Wall = { axis: "u", at: -408, out: 1 }, bay: Wall = { axis: "u", at: -409, out: 1 };
   slabs.push(onWall(load, [-351.4, -345.4], [0, 0.06], 1.5, 3.1, { tone: "zerfossUnit" }), quad(load, [-352.9, -351.8], 0.08, 1.5, 2.6, "catDark")); for (let i = 0; i < 7; i++) slabs.push(quad(load, [-351.4, -345.4], 0.09, 1.9 + i * 0.4, 0.05, "bakerMetal"));
   slabs.push(onWall(bay, [-359.4, -354.2], [0, 0.06], 1.4, 5.2, { tone: "catScreen" }), quad(bay, [-357.9, -355.9], 0.1, 1.4, 2.6, "catDark"), quad(bay, [-357.3, -356.5], 0.13, 3, 0.5, "white"));
+  // Steel stair along the annex wall, from the roof of the link down to the drive, on two pairs of posts.
+  const STAIR = { u: [-405, -396.2] as Span, w: [-359.55, -358.35] as Span, top: 6.9, foot: 1.35 };
+  slabs.push({ u: [-407.8, STAIR.u[0]], w: STAIR.w, y0: 6.75, h: 0.15, tone: "bakerMetal" }, { u: [-396.2, -394.2], w: [-359.6, -358.2], onGround: true, h: 0.12, tone: "limestone" });
+  for (let i = 0; i < 28; i++) { const at = STAIR.u[0] + (i + 0.5) * (STAIR.u[1] - STAIR.u[0]) / 28; slabs.push({ u: [at - 0.17, at + 0.17], w: STAIR.w, y0: STAIR.top - (i + 1) * (STAIR.top - STAIR.foot) / 29 - 0.05, h: 0.06, tone: "bakerMetal" }); }
+  for (const w of STAIR.w) {
+    beams.push({ from: [STAIR.u[0], w, STAIR.top - 0.15], to: [STAIR.u[1], w, STAIR.foot - 0.1], width: 0.08, depth: 0.3, tone: "zerfossUnit" }, { from: [STAIR.u[0], w, STAIR.top + 1], to: [STAIR.u[1], w, STAIR.foot + 1], width: 0.09, depth: 0.09, tone: "zerfossUnit" });
+    fences.push({ points: [[STAIR.u[0], w], [STAIR.u[1], w]], y: [STAIR.top, STAIR.foot], height: 0.95, pitch: 1.1, tone: "zerfossUnit" });
+    for (const at of [-407.6, -404.8, -400.8]) slabs.push({ u: [at - 0.06, at + 0.06], w: [w - 0.06, w + 0.06], y0: 0.8, h: (at > -402 ? 4.1 : 6.8) - 0.8, tone: "zerfossUnit" });
+  }
+  fences.push({ points: [[-405, STAIR.w[1]], [-407.8, STAIR.w[1]]], y: 6.9, height: 1, pitch: 0.9, tone: "zerfossUnit" });
+
   // Annex: dark bays with two round fans toward the fenced lot.
   const annex: Wall = { axis: "u", at: -384.4, out: 1 };
   for (const [a, b] of [[-363.9, -360.6], [-368.4, -364.9], [-385.4, -381.9], [-389.8, -386.8]] as Span[]) slabs.push(onWall(annex, [a, b], [0, 0.05], 2, 3.4, { tone: "catDark" }), quad(annex, [a, b], 0.08, 5.35, 0.12, "sportsplexJoint"));
@@ -242,17 +258,19 @@ export const CENTENNIAL_SPORTSPLEX: Massing = {
   volumes: [...west.volumes, ...south.volumes, ...north.volumes, ...low.volumes, ...front.volumes, ...back.volumes, ...site.volumes],
   slabs: [...west.slabs, ...south.slabs, ...north.slabs, ...low.slabs, ...roofs.slabs, ...front.slabs, ...back.slabs, ...site.slabs],
   ramps: [...west.ramps, ...south.ramps, ...north.ramps, ...roofs.ramps, ...front.ramps, ...back.ramps, ...site.ramps],
-  wallBands: [...front.bands, ...back.bands],
+  wallBands: back.bands,
   // The last four are the hip battens of the pyramid.
-  beams: [...front.beams, ...back.beams, ...site.beams, ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]): FittedBeam => ({ from: [-489.3 + s! * 6.35, -325.3 + t! * 6.35, ROOF], to: [-489.3, -325.3, ROOF + 5.6], width: 0.22, depth: 0.12, tone: "zerfossUnit" }))],
+  beams: [...front.beams, ...back.beams, ...site.beams, ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]): FittedBeam => ({ from: [-489.3 + s! * 6.35, -325.3 + t! * 6.35, ROOF], to: [-489.3, -325.3, ROOF + 5.6], width: 0.26, depth: 0.4, tone: "medPlant" }))],
   tubes: [...low.tubes, ...roofs.tubes, ...front.tubes, ...back.tubes, ...site.tubes],
   fences: [...front.fences, ...back.fences, ...site.fences],
+  roofStrips: [...west.skin, ...south.skin, ...north.skin],
   doors: [
     { name: "main", u: -488.9, w: -348.8, axis: "w", flip: true, y: 1.6, width: 2.6, height: 2.4, glazed: true, storefront: true },
     { name: "court", u: -488.8, w: -303.7, axis: "w", y: 2.15, width: 2.2, height: 2.3, glazed: true, storefront: true },
   ],
   signs: site.signs,
-  spires: [{ u: -489.3, w: -325.3, y: ROOF, half: 6.35, h: 5.6, tone: "sportsplexSkylight" }],
+  // The pyramid is pale to the south and west, weathered to the north and east: two more, moved a hand's width out and down, show one side each.
+  spires: [{ u: -489.3, w: -325.3, y: ROOF, half: 6.35, h: 5.6, tone: "sportsplexSkylight" }, { u: -489.3, w: -325.7, y: ROOF - 0.1, half: 6.35, h: 5.6, tone: "zerfossUnit" }, { u: -488.9, w: -325.3, y: ROOF - 0.1, half: 6.35, h: 5.6, tone: "medTan" }],
   // Mapped footways end at the steps and at the court, not on top of them.
   groundPaint: ([[-497.5, -480.2, -359.6, -353], [-497.7, -481.5, -304, -295.2]] as const).map(([a, b, c, d]) => ({ points: [[a, c], [b, c], [b, d], [a, d]], tone: "commonsWalk", layer: 0 })),
   pavements: site.pavements,

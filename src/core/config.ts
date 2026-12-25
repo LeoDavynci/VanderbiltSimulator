@@ -350,7 +350,7 @@ export const CONFIG = {
       screen_plant_brick: { base: [0.66, 0.36, 0.28], line: [0.44, 0.22, 0.17] },
       // opt-in Centennial Sportsplex (red brick, teal ribbed halls, silver louvre boxes lined by facadeStyles.plantWalls)
       sportsplex_brick: { base: [0.84, 0.28, 0.18], line: [0.69, 0.23, 0.15] },
-      sportsplex_metal: { base: [0.61, 0.81, 0.84], line: [0.45, 0.62, 0.65] },
+      sportsplex_metal: { base: [0.67, 0.89, 0.97], line: [0.50, 0.68, 0.76] },
       sportsplex_louvre: { base: [0.86, 0.88, 0.91], line: [0.52, 0.53, 0.58] },
       brick_zerfoss: { base: [0.71, 0.35, 0.27], line: [0.76, 0.66, 0.57] }, // opt-in Zerfoss Health Center red brick with light mortar (Street View N, Jan 2021)
       trim: { white: [0.93, 0.92, 0.88], stone: [0.8, 0.74, 0.62], glass: [0.22, 0.24, 0.27], cream: [0.9, 0.85, 0.75] }, // cream: opt-in Benson window surrounds
@@ -549,7 +549,7 @@ export const CONFIG = {
       homewoodCream: [0.90, 0.87, 0.81, 1] as const, homewoodRoof: [0.91, 0.90, 0.88, 1] as const, homewoodStucco: [0.97, 0.94, 0.9, 1] as const, homewoodCanopy: [0.74, 0.68, 0.59, 1] as const, homewoodTrim: [0.76, 0.7, 0.61, 1] as const, homewoodCourt: [0.66, 0.45, 0.39, 1] as const, homewoodWalk: [0.7, 0.62, 0.52, 1] as const, homewoodLime: [0.78, 0.95, 0.1, 1] as const,
       adeliciaStone: [0.78, 0.73, 0.65, 1] as const, adeliciaTan: [0.68, 0.59, 0.47, 1] as const, adeliciaDeck: [0.80, 0.77, 0.71, 1] as const, adeliciaBronze: [0.24, 0.24, 0.26, 1] as const, adeliciaGlass: [0.42, 0.62, 0.62, 1] as const, adeliciaRoof: [0.78, 0.79, 0.80, 1] as const, adeliciaRoofDark: [0.46, 0.48, 0.50, 1] as const,
       plantMaroon: [0.47, 0.34, 0.35, 1] as const, plantPink: [0.84, 0.785, 0.77, 1] as const, plantRust: [0.72, 0.48, 0.335, 1] as const, // opt-in Power House, plant and Bryan Building roofs, switchyard gravel
-      sportsplexAsphalt: [0.64, 0.63, 0.60, 1] as const, sportsplexGrass: [0.51, 0.69, 0.35, 1] as const, sportsplexGravel: [0.58, 0.38, 0.27, 1] as const, sportsplexCream: [0.93, 0.90, 0.83, 1] as const, sportsplexTeal: [0.66, 0.84, 0.88, 1] as const, sportsplexJoint: [0.50, 0.16, 0.11, 1] as const, sportsplexRed: [0.76, 0.17, 0.20, 1] as const, sportsplexGlass: [0.17, 0.26, 0.35, 1] as const,
+      sportsplexAsphalt: [0.64, 0.63, 0.60, 1] as const, sportsplexGrass: [0.51, 0.69, 0.35, 1] as const, sportsplexChalk: [0.68, 0.79, 0.54, 1] as const, sportsplexPane: [0.34, 0.43, 0.48, 1] as const, sportsplexSeam: [0.62, 0.21, 0.14, 1] as const, sportsplexGravel: [0.58, 0.43, 0.31, 1] as const, sportsplexCream: [0.93, 0.90, 0.83, 1] as const, sportsplexTeal: [0.72, 0.90, 0.97, 1] as const, sportsplexJoint: [0.50, 0.16, 0.11, 1] as const, sportsplexRed: [1, 0.32, 0.35, 1] as const, sportsplexGlass: [0.17, 0.26, 0.35, 1] as const,
       sportsplexBrick: [0.84, 0.28, 0.18, 1] as const, sportsplexBlue: [0.44, 0.56, 0.64, 1] as const, sportsplexSage: [0.72, 0.77, 0.75, 1] as const, sportsplexRoof: [0.88, 0.89, 0.87, 1] as const, sportsplexSkylight: [0.80, 0.77, 0.71, 1] as const },
     // opt-in ground paint (Recreation Center fields): lift of layer 0 above the terrain and the step per layer, meters. Above the
     // far terrain LOD error, under the plaza lift.

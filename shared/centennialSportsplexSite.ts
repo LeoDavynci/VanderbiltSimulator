@@ -22,7 +22,7 @@ const FAR_ROAD: Plan = [
   [-317.4, -409.8], [-323.4, -408], [-329.6, -415.7], [-329.6, -418.6], [-325.4, -419.9], [-320.4, -432.9], [-324, -437], [-329, -462],
 ];
 const FENCED: Plan = [
-  [-365.6, -394.6], [-363.7, -388.7], [-384.4, -388.5], [-384.4, -380.6], [-377.4, -380.3], [-375.4, -378.7], [-374, -371.2], [-371.6, -367.9], [-368.4, -365.6], [-365, -364.6], [-363.2, -361.3], [-326, -358.8], [-327.1, -361.4],
+  [-365.6, -394.6], [-363.7, -388.7], [-384.4, -388.5], [-384.4, -380.6], [-377.4, -380.3], [-375.4, -378.7], [-374, -371.2], [-371.6, -367.9], [-368.4, -365.6], [-365, -364.6], [-363.2, -358.6], [-326, -358.5], [-327.1, -361.4],
   [-327.1, -364], [-325.5, -366], [-325.5, -375], [-329.1, -376.1], [-334.5, -375.4], [-330.2, -382.8], [-332.2, -388.2], [-337.8, -388.8], [-340.1, -394.2],
 ];
 const SERVICE: Plan = [[-324.6, -358], [-325.5, -348.3], [-352, -349.1], [-399.6, -349.1], [-399.6, -358.3], [-380, -358.3]];
@@ -31,7 +31,7 @@ const YARD: Plan = [[-399.6, -359.7], [-399.6, -332.4], [-408.6, -332.4], [-408.
 /** Openings under the wind screen, where the fenced lot meets the road. */
 const GAPS: Plan[] = [[[-332.4, -389], [-327.4, -388.6], [-325.2, -383.2], [-330.6, -380.4]], [[-326, -370], [-319.6, -370], [-321.6, -362], [-327.6, -363.4]], [[-334.8, -375.8], [-325.1, -376.2], [-325.1, -373.4], [-334.2, -373.6]]];
 /** Lawn over leftovers of the mapped drives, and the marked field south of the west hall. */
-const GRASS: Plan[] = [[[-519.5, -362.2], [-515.4, -363], [-515.4, -357.2], [-523.6, -357.2], [-523.6, -358.7], [-519.5, -358.7]], [[-582.6, -278], [-535.4, -290.9], [-528.4, -266.3], [-575.5, -252.9]]];
+const GRASS: Plan[] = [[[-588, -358.9], [-523.6, -358.9], [-523.6, -357.8], [-588, -357.8]], [[-519.5, -362.2], [-515.4, -363], [-515.4, -357.2], [-523.6, -357.2], [-523.6, -358.7], [-519.5, -358.7]], [[-582.6, -278], [-535.4, -290.9], [-528.4, -266.3], [-575.5, -252.9]]];
 
 /** Raised lawns in the asphalt, each with a kerb. */
 const ISLANDS: Plan[] = [
@@ -74,8 +74,8 @@ export function sportsplexSite() {
     ...[LOTS, FAR_ROAD, FENCED, SERVICE, ...GAPS].map((p) => paved(p, "sportsplexAsphalt")), ...GRASS.map((p) => paved(p, "sportsplexGrass")), ...ISLANDS.flatMap((p) => [paved(inset(p, -0.12), "commonsWalk"), paved(p, "sportsplexGrass")]),
     paved(YARD, "paving"), ...WALKS.map((p) => paved(p, "paving")), paved([[-347, -349], [-347, -340.5], [-357, -340.5], [-357, -349]], "paving"), // the last one is the dumpster pad
     paved([[-483.3, -408.8], [-483.3, -400], [-490.6, -399.4], [-490.6, -406.4], [-485.2, -408.8]], "paving"), // raised crossing
-    // Field: a line at the end, then pairs a metre apart. Only the first seven pairs show between the trees, the rest follow the same step.
-    ...[1.2, ...Array.from({ length: 10 }, (_, i) => [4.6 + i * 4.3, 5.6 + i * 4.3]).flat()].map((d) => line([-529 - d * 0.963, -266.6 + d * 0.273], [-535.4 - d * 0.963, -289.6 + d * 0.273])), line([-530, -267.6], [-575.4, -254.7]), line([-536, -289.4], [-581.6, -276.6]),
+    // Field: ten chalked lanes side by side, each cut by three lines (Google Earth SW). Nine show, the far end lies behind the street wires.
+    ...Array.from({ length: 10 }, (_, i) => i).flatMap((i) => { const at = (along: number, down: number): Point => [-530.2 - i * 4.4 - along * 0.965 + down * 0.207, -284.6 + i * 1.44 + along * 0.262 + down * 0.978]; const chalk = (a: Point, b: Point): Pavement => line(a, b, 0.1, "sportsplexChalk"); return [chalk(at(0, 0), at(0, 18.5)), chalk(at(3.5, 0), at(3.5, 18.5)), ...[0, 3.1, 9.2, 15.4, 18.5].map((d) => chalk(at(0, d), at(3.5, d)))]; }),
     // West lot: outer row, two middle rows nose to nose, row by the building.
     ...stalls([-594.5, -530], [-394.4, -389.2], 3.8), ...stalls([-582, -524], [-382, -376.7], -4.1), ...stalls([-579, -528], [-376.5, -371.2], -4.1), line([-586, -376.6], [-525, -376.6]), ...stalls([-590, -527], [-364, -359.1], 3.5),
     // North lot, the near and the far block.
@@ -106,15 +106,15 @@ export function sportsplexSite() {
     ...kerb([[-343.5, -437], [-385.6, -437]], "limestone", 7), ...kerb(FENCED.slice(5, 11)), ...kerb([[-335, -375.6], [-330.2, -382.8], [-332.2, -388.2], [-337.8, -388.8], [-340.1, -394.2]]), ...kerb([[-326, -358.6], [-383, -358.6]], "limestone", 7),
     ...kerb([[-340.9, -406], [-334.6, -405.2], [-331.9, -403.3], [-327.2, -391.2], [-328.1, -388.8], [-330.9, -388.2]]), ...kerb([[-325.7, -382.5], [-322.7, -381.4], [-320.8, -372.9], [-322, -370.6], [-324.1, -370.1]]), ...kerb([[-325.6, -348.1], [-320.9, -347.7], [-316.1, -346], [-311.6, -337.8], [-311.4, -331.3]]));
   // Low walls of the drive and of the ramp walk from 25th.
-  slabs.push(...run([[-592, -334.6], [-609, -334.6]], 0.3, { onGround: true, h: 0.3, tone: "limestone" }, 5), ...run([[-594, -339.3], [-608, -339.3]], 0.25, { onGround: true, h: 0.18, tone: "limestone" }, 5));
-  for (const w of [-309.6, -306]) slabs.push(...run([[-587, w], [-604, w]], 0.3, { onGround: true, h: w < -308 ? 0.45 : 0.3, tone: "limestone" }, 4));
+  slabs.push(...run([[-592, -334.6], [-609, -334.6]], 0.3, { onGround: true, h: 0.4, tone: "libraryAggregate" }, 5), ...run([[-594, -339.3], [-608, -339.3]], 0.25, { onGround: true, h: 0.18, tone: "limestone" }, 5));
+  for (const w of [-309.6, -306]) slabs.push(...run([[-587, w], [-605, w]], 0.35, { onGround: true, h: w < -308 ? 0.8 : 0.4, tone: "libraryAggregate" }, 4));
   fences.push({ points: [[-588.2, -309.4], [-590.6, -309.4]], height: 1.05, pitch: 0.4, tone: "bakerMetal" }); beams.push({ from: [-588.1, -309.4, 2.55], to: [-590.7, -309.4, 2.55], width: 0.12, depth: 0.08, tone: "sportsplexRed" });
 
   // Containers: ribbed boxes with a frame.
   const container = (u: Span, w: Span, y0: number, h: number, tone: SlabTone, roof: SlabTone = tone): void => {
     slabs.push({ u, w, y0, h, tone }, { u: [u[0] - 0.04, u[1] + 0.04], w: [w[0] - 0.04, w[1] + 0.04], y0: y0 + h - 0.12, h: 0.16, tone: roof }, { u: [u[0] - 0.03, u[1] + 0.03], w: [w[0] - 0.03, w[1] + 0.03], y0, h: 0.14, tone: "zerfossUnit" });
     const n = Math.floor((w[1] - w[0]) / 0.75);
-    for (let i = 1; i < n; i++) for (const side of [u[0] - 0.03, u[1]]) slabs.push({ u: [side, side + 0.03], w: [w[0] + i * 0.75 - 0.12, w[0] + i * 0.75 + 0.12], y0: y0 + 0.14, h: h - 0.3, tone: "bakerMetal" });
+    for (let i = 1; i < n; i++) for (const side of [u[0] - 0.03, u[1]]) slabs.push({ u: [side, side + 0.03], w: [w[0] + i * 0.75 - 0.12, w[0] + i * 0.75 + 0.12], y0: y0 + 0.14, h: h - 0.3, tone: tone === "catScreen" ? "bakerMetal" : tone === "umbrellaGreen" ? "stripGreen" : "limestone" });
   };
   container([-589.3, -586.9], [-332.8, -326.9], 1.65, 2.55, "bakerWhite"); container([-589.3, -586.9], [-319.6, -313.4], 1.65, 2.5, "homewoodCream");
   slabs.push({ u: [-589.38, -589.3], w: [-330.4, -329], y0: 1.75, h: 2.1, tone: "zerfossUnit" }, { u: [-588.6, -587.8], w: [-328.6, -327.8], y0: 4.2, h: 0.65, tone: "homewoodCream" });
@@ -124,13 +124,17 @@ export function sportsplexSite() {
 
   // Loading yard: retaining wall with a rail, grey shed, bins.
   slabs.push({ u: [-399.8, -399.4], w: [-349.2, -332.2], y0: 0, h: 4.3, tone: "towerConcrete" }, { u: [-401.2, -399.4], w: [-332.4, -332], y0: 0, h: 4.8, tone: "towerConcrete" });
-  fences.push({ points: [[-399.6, -349], [-399.6, -332.3]], y: 4.3, height: 1.1, pitch: 0.6, tone: "zerfossUnit" });
+  fences.push({ points: [[-399.6, -349], [-399.6, -332.3]], y: 4.3, height: 1.1, pitch: 3, tone: "zerfossUnit" });
   volumes.push(box([-408.5, -401.1], [-337.4, -332.4], 4.9, { solidWall: "medSilver", roofColor: "catPodiumRoof" }));
   slabs.push({ u: [-406, -403.8], w: [-341, -338.6], y0: 1.3, h: 1.6, tone: "catDark" }, { u: [-402.8, -400.6], w: [-346.6, -344.6], y0: 1.4, h: 1.2, tone: "zerfossUnit" }, { u: [-407.4, -406], w: [-356.6, -354.8], y0: 1.3, h: 1.4, tone: "bakerMetal" });
   // Dark wind screen round the fenced lot, chain fence along the service drive with its gate.
   slabs.push(...run([[-384, -394.8], [-332.3, -394.8], [-328.7, -376.7], [-324.6, -376.4], [-324.8, -358.4], [-379, -358.9]], 0.08, { onGround: true, h: 2.3, tone: "catDark" }, 5));
-  fences.push({ points: [[-399.4, -349.1], [-376, -349], [-352, -348.9]], height: 1.9, pitch: 0.7, tone: "zerfossUnit" }, { points: [[-345.3, -345.6], [-337, -347], [-325.4, -348.2]], height: 1.9, pitch: 0.7, tone: "zerfossUnit" });
-  fences.push({ points: [[-352, -348.9], [-358.3, -345.4], [-351.7, -337.4], [-345.3, -345.6]], height: 1.7, pitch: 0.35, tone: "iron" });
+  // Posts and a top rail only: the wire of the mesh breaks up into dots from the air.
+  const chain = (path: Plan, h: number): void => {
+    slabs.push(...run(path, 0.12, { onGround: true, rise: h - 0.12, h: 0.12, tone: "zerfossUnit" }, 3));
+    path.slice(1).forEach((b, i) => { const a = path[i]!, n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3); for (let k = 0; k <= n; k++) { const u = a[0] + (b[0] - a[0]) * k / n, w = a[1] + (b[1] - a[1]) * k / n; ground([u - 0.07, u + 0.07], [w - 0.07, w + 0.07], h, "zerfossUnit"); } });
+  };
+  chain([[-399.4, -349.1], [-376, -349], [-352, -348.9]], 1.9); chain([[-345.3, -345.6], [-337, -347], [-325.4, -348.2]], 1.9); chain([[-352, -348.9], [-358.3, -345.4], [-351.7, -337.4], [-345.3, -345.6]], 1.7);
   for (const [u, w] of [[-351.2, -343.2], [-353.4, -345.6], [-352, -340.2], [-354.8, -342.6]] as const) { ground([u - 0.9, u + 0.9], [w - 1.2, w + 1.2], 1.5, "catDark", undefined, -40); ground([u - 0.95, u + 0.95], [w - 1.25, w + 1.25], 0.08, "stadiumCharcoal", 1.5, -40); }
 
   // Trailer in two halves with its doors, stoops and skirt, the caged steps and a unit in a pen.
@@ -142,13 +146,18 @@ export function sportsplexSite() {
   }
   for (let i = 0; i < 5; i++) slabs.push({ u: [-384.2, -379.6 + i * 0.35], w: [-367.9, -365], y0: 1.5, h: 1.6 - i * 0.24, tone: "towerConcrete" });
   for (const w of [-368, -364.9]) { slabs.push({ u: [-384.2, -377.8], w: [w - 0.12, w + 0.12], y0: 1.4, h: 1.9, tone: "homewoodCream" }); fences.push({ points: [[-384, w], [-378, w]], y: 3.3, height: 0.95, pitch: 0.4, tone: "bakerMetal" }); }
-  ground([-380.4, -378.6], [-361.3, -360], 1.3, "zerfossUnit"); fences.push({ points: [[-377.8, -358.9], [-377.8, -362], [-383.6, -362]], height: 1.8, pitch: 0.4, tone: "iron" });
+  ground([-380.4, -378.6], [-361.3, -360], 1.3, "zerfossUnit"); chain([[-377.8, -358.9], [-377.8, -362], [-383.6, -362]], 1.8);
   for (const [u, w] of [[-392.4, -359], [-394.8, -359.1], [-397.6, -359], [-404.4, -358.9]] as const) ground([u - 0.5, u + 0.5], [w - 0.4, w + 0.4], 1.1, u < -404 ? "umbrellaGreen" : "zerfossUnit");
 
   // Entrance lawn: shelter with a red roof on braced posts, picnic tables, benches, bikes, bin, round planter.
-  for (const u of [-500, -497.8]) for (const w of [-382, -379.7]) { slabs.push({ u: [u - 0.09, u + 0.09], w: [w - 0.09, w + 0.09], y0: -0.3, h: 2.9, tone: "bensonBrick" }); beams.push({ from: [u, w, 1.5], to: [u + (u < -499 ? 0.8 : -0.8), w, 2.55], width: 0.1, depth: 0.1, tone: "bensonBrick" }); }
+  for (const u of [-500, -497.8]) for (const w of [-382, -379.7]) { slabs.push({ u: [u - 0.09, u + 0.09], w: [w - 0.09, w + 0.09], y0: -0.3, h: 2.9, tone: "sportsplexBrick" }); beams.push({ from: [u, w, 1.5], to: [u + (u < -499 ? 0.8 : -0.8), w, 2.55], width: 0.1, depth: 0.1, tone: "sportsplexBrick" }); }
   volumes.push(box([-500.6, -497.2], [-382.5, -379.2], 2.6, { y0: 2.45, roof: "gable", ridge: 1.15, ridgeAlong: "w", solidWall: "brick", roofColor: "terracotta", plainRoof: true }));
-  const table = (u: number, w: number, turn = 0): void => { ground([u - 0.38, u + 0.38], [w - 0.95, w + 0.95], 0.07, "woodOrange", 0.7, turn); for (const s of [-0.75, 0.75]) { const a = turn * Math.PI / 180; ground([u + s * Math.cos(a) - 0.14, u + s * Math.cos(a) + 0.14], [w + s * Math.sin(a) - 0.95, w + s * Math.sin(a) + 0.95], 0.06, "woodOrange", 0.42, turn); } ground([u - 0.5, u + 0.5], [w - 0.7, w - 0.6], 0.7, "bensonBrick", undefined, turn); ground([u - 0.5, u + 0.5], [w + 0.6, w + 0.7], 0.7, "bensonBrick", undefined, turn); };
+  /** Picnic table of weathered boards: top and two seats along w, a leg frame near each end. */
+  const table = (u: number, w: number, turn = 0): void => {
+    const a = turn * Math.PI / 180, part = (across: number, along: number, half: Span, h: number, tone: SlabTone, rise?: number): void => { const cu = u + across * Math.cos(a) - along * Math.sin(a), cw = w + across * Math.sin(a) + along * Math.cos(a); ground([cu - half[0], cu + half[0]], [cw - half[1], cw + half[1]], h, tone, rise, turn); };
+    part(0, 0, [0.38, 0.95], 0.07, "homewoodWalk", 0.7); for (const x of [-0.7, 0.7]) part(x, 0, [0.14, 0.95], 0.06, "homewoodWalk", 0.42);
+    for (const end of [-0.65, 0.65]) { part(0, end, [0.8, 0.04], 0.09, "libraryAggregate", 0.33); for (const x of [-0.42, 0.42]) part(x, end, [0.05, 0.04], 0.7, "libraryAggregate"); }
+  };
   table(-499.4, -372.9); table(-495.5, -373); table(-496.4, -387.4, 30); table(-498.6, -390.8, 20); table(-482.4, -380.6); table(-498.9, -380.8, 90);
   for (const [u, w, turn] of [[-485.2, -376.4, 0], [-491.4, -376.2, 0], [-485.4, -370.8, 0], [-491.4, -371.2, 0]] as const) { ground([u - 0.22, u + 0.22], [w - 0.9, w + 0.9], 0.08, "umbrellaGreen", 0.4, turn); ground([u + (u > -488 ? 0.2 : -0.26), u + (u > -488 ? 0.26 : -0.2)], [w - 0.9, w + 0.9], 0.45, "umbrellaGreen", 0.45, turn); for (const s of [-0.8, 0.8]) ground([u - 0.22, u + 0.22], [w + s - 0.04, w + s + 0.04], 0.42, "umbrellaGreen"); }
   tubes.push({ from: [-488.3, -373.6, 0], to: [-488.3, -373.6, 0.75], radius: 0.95, tone: "limestone", mouth: "mulch" });
@@ -164,6 +173,7 @@ export function sportsplexSite() {
   for (const [u, w] of [[-613, -361.2], [-615.8, -360.2]] as const) ground([u - 0.07, u + 0.07], [w - 0.07, w + 0.07], 2.1, "bakerMetal");
   slabs.push({ u: [-616, -612.8], w: [-360.8, -360.6], turn: 18, onGround: true, rise: 0.7, h: 1.5, tone: "sportsplexTeal" });
   const signs: FittedSign[] = [
+    { u: -508.3, w: -377.6, axis: "u", flip: true, tiltDeg: -90, y0: 0.14, width: 3.6, height: 0.6, text: "LOADING ZONE", bg: "transparent", fg: "#ffcf55" }, // lies on the asphalt
     { u: -594.44, w: -373.35, axis: "u", flip: true, y0: 2.6, width: 2.3, height: 0.55, text: "CENTENNIAL\nSPORTSPLEX", bg: "#b8242e", fg: "#ffffff" }, { u: -594.44, w: -373.35, axis: "u", flip: true, y0: 1.75, width: 2, height: 0.6, text: "PARKING FOR\nGUESTS ONLY", bg: "transparent", fg: "#b8242e" },
     { u: -594.16, w: -373.35, axis: "u", y0: 2.6, width: 2.3, height: 0.55, text: "CENTENNIAL\nSPORTSPLEX", bg: "#b8242e", fg: "#ffffff" },
   ];
@@ -175,7 +185,7 @@ export function sportsplexSite() {
   }
 
   // Players' benches of the field.
-  for (const [u, w] of [[-534.3, -262.8], [-545.4, -259.4]] as const) { ground([u - 2, u + 2], [w - 0.2, w + 0.2], 0.06, "bakerMetal", 0.42, -16); ground([u - 2, u + 2], [w + 0.2, w + 0.26], 0.35, "bakerMetal", 0.5, -16); for (const s of [-1.6, 1.6]) ground([u + s * 0.96 - 0.05, u + s * 0.96 + 0.05], [w - s * 0.276 - 0.18, w - s * 0.276 + 0.18], 0.44, "zerfossUnit"); }
+  for (const [u, w] of [[-540.6, -284.6], [-549.9, -281.2]] as const) { ground([u - 2, u + 2], [w - 0.2, w + 0.2], 0.06, "bakerMetal", 0.42, -16); ground([u - 2, u + 2], [w + 0.2, w + 0.26], 0.35, "bakerMetal", 0.5, -16); for (const s of [-1.6, 1.6]) ground([u + s * 0.96 - 0.05, u + s * 0.96 + 0.05], [w - s * 0.276 - 0.18, w - s * 0.276 + 0.18], 0.44, "zerfossUnit"); }
 
   // Shrubs: the hedge by the steps, the round bush, planting at the porch and the crossing.
   const plants: GardenPlant[] = [];
