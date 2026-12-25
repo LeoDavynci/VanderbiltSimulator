@@ -546,7 +546,7 @@ export const CONFIG = {
       bakerWhite: [0.91, 0.90, 0.87, 1] as const, bakerDark: [0.18, 0.19, 0.21, 1] as const, bakerGlass: [0.18, 0.24, 0.30, 1] as const, bakerRoof: [0.46, 0.31, 0.22, 1] as const, bakerMetal: [0.72, 0.74, 0.76, 1] as const,
       catWhite: [0.86, 0.86, 0.84, 1] as const, catBlueGlass: [0.20, 0.34, 0.52, 1] as const, catBrick: [0.58, 0.30, 0.22, 1] as const, catDark: [0.18, 0.19, 0.21, 1] as const, catRoof: [0.29, 0.295, 0.31, 1] as const, catWingRoof: [0.92, 0.85, 0.72, 1] as const, catPodiumRoof: [0.42, 0.41, 0.39, 1] as const,
       catGranite: [0.54, 0.285, 0.225, 1] as const, catPrecast: [0.85, 0.77, 0.71, 1] as const, catFin: [0.72, 0.71, 0.65, 1] as const, catScreen: [0.58, 0.65, 0.69, 1] as const, catBeige: [0.83, 0.75, 0.65, 1] as const,
-      catDeck: [0.67, 0.63, 0.55, 1] as const, catPaver: [0.5, 0.51, 0.52, 1] as const, catBuff: [0.77, 0.7, 0.6, 1] as const, catRust: [0.65, 0.52, 0.4, 1] as const, catDrop: [0.68, 0.62, 0.53, 1] as const, deckStain: [0.49, 0.465, 0.43, 1] as const, deckMembrane: [0.8, 0.8, 0.77, 1] as const, deckWorn: [0.59, 0.56, 0.515, 1] as const, gravelDark: [0.54, 0.37, 0.25, 1] as const, catYellow: [0.9, 0.68, 0.2, 1] as const, loewsLouver: [0.31, 0.27, 0.31, 1] as const, loewsTeal: [0.24, 0.42, 0.45, 1] as const, loewsNavy: [0.1, 0.13, 0.22, 1] as const, loewsRoof: [0.7, 0.47, 0.28, 1] as const, loewsDeck: [0.55, 0.52, 0.48, 1] as const,
+      catDeck: [0.67, 0.63, 0.55, 1] as const, catPaver: [0.5, 0.51, 0.52, 1] as const, catBuff: [0.77, 0.7, 0.6, 1] as const, catRust: [0.65, 0.52, 0.4, 1] as const, catDrop: [0.68, 0.62, 0.53, 1] as const, deckStain: [0.49, 0.465, 0.43, 1] as const, deckMembrane: [0.8, 0.8, 0.77, 1] as const, deckWorn: [0.59, 0.56, 0.515, 1] as const, gravelDark: [0.54, 0.37, 0.25, 1] as const, catYellow: [0.9, 0.68, 0.2, 1] as const, hospUmber: [0.53, 0.4, 0.33, 1] as const, hospRidge: [0.82, 0.72, 0.67, 1] as const, hospShingle: [0.72, 0.62, 0.55, 1] as const, loewsLouver: [0.31, 0.27, 0.31, 1] as const, loewsTeal: [0.24, 0.42, 0.45, 1] as const, loewsNavy: [0.1, 0.13, 0.22, 1] as const, loewsRoof: [0.7, 0.47, 0.28, 1] as const, loewsDeck: [0.55, 0.52, 0.48, 1] as const,
       wesleyBrick: [0.62, 0.29, 0.20, 1] as const, wesleyCream: [0.86, 0.81, 0.72, 1] as const, wesleyAwning: [0.19, 0.23, 0.28, 1] as const, wesleyApt: [0.92, 0.90, 0.86, 1] as const, wesleyRoof: [0.52, 0.47, 0.40, 1] as const,
       // opt-in Aertson Midtown, Kimpton Aertson Hotel, 2525 West End
       aertsonStone: [0.86, 0.83, 0.76, 1] as const, aertsonBrick: [0.64, 0.32, 0.23, 1] as const, aertsonCream: [0.88, 0.84, 0.76, 1] as const, aertsonSlate: [0.30, 0.33, 0.37, 1] as const, aertsonDark: [0.18, 0.19, 0.21, 1] as const, aertsonRoof: [0.88, 0.89, 0.90, 1] as const, aertsonPool: [0.24, 0.68, 0.84, 1] as const,
@@ -1327,6 +1327,8 @@ export const CONFIG = {
       { grid: 58.6, u: [-478.5, -386.5], w: [-399, -335.2] }, { grid: 58.6, u: [-478.5, -475], w: [-335.2, -312] }, { grid: 58.6, u: [-424.5, -422], w: [-355.2, -314] },
       // 25th Avenue office tower: the lidar read the parking podium and the tower walls as rows of trees. Replanted below.
       { grid: 58.7, u: [-431.5, -386.8], w: [-355.8, -271] }, { grid: 58.7, u: [-478.5, -431], w: [-315.5, -270.5] },
+      // Hospitality House: the lidar read its walls as rows of trees. Replanted below.
+      { grid: 58.1, u: [-376.5, -341], w: [-401, -302] },
       { grid: 6.1, u: [-936, -906], w: [-602, -588.4] }, // nothing in front of the track jumbotron
       { grid: 6.1, u: [-988, -972], w: [-572, -556] }, // the lidar read the throwing cage's net as a tree
       // Stevenson: the walk between Chemistry and Mathematics and on past the round building stays open (IMG_5732, IMG_5734).
@@ -1598,6 +1600,9 @@ export const CONFIG = {
       // Infinity apartments: crape myrtles in the 25th Avenue pits and the Reidhurst grass strip (Street View 2025, 2026 aerial).
       ...[-385.1, -378.8, -373.1, -366.7, -360.4, -354.5, -348.4, -342.4].map((w) => [58.6, -476.8, w, 5.2, 1.7, "Lagerstroemia"] as const), ...[-389.6, -383.2, -377.4, -371.3, -364.9].map((w) => [58.6, -388.1, w, 6.4, 2, "Lagerstroemia"] as const),
       // 25th Avenue office tower: two small trees by the canopy, crape myrtles beside the garage drive on Reidhurst.
+      // Hospitality House: street trees and corner oak from the 2026 aerial, the slim one at the south lot and the two in the court.
+      ...[-396.5, -388, -381.4, -376.6, -371.7, -366.2, -361.4, -355.7].map((w) => [58.1, -371.3, w, 6.4, 2.3, "Prunus"] as const), [58.1, -371.6, -345.5, 4.6, 1.5, "Prunus"], [58.1, -357, -397.8, 17, 5.4, "Quercus"], [58.1, -346.9, -388, 5, 2.2, "Acer"],
+      [58.1, -345.4, -323.7, 5.4, 0.8, "Lagerstroemia"], [58.1, -353.2, -380.2, 3.8, 1.3, "Lagerstroemia"], [58.1, -353.2, -371.2, 3.8, 1.2, "Lagerstroemia"], [58.1, -348.8, -399.7, 3.4, 0.9],
       [58.7, -392.2, -335.3, 4, 0.9], [58.7, -392.3, -331.1, 4.2, 1], [58.7, -391.6, -290, 6.2, 2.3, "Lagerstroemia"], [58.7, -391.9, -275.6, 6.4, 2.4, "Lagerstroemia"], [58.7, -392.4, -304, 3.6, 0.8],
     ] as readonly (readonly [number, number, number, number, number, string?])[],
     // Hand placed benches: grid, u, w, facing degrees. Owen south forecourt, east of the doors, facing the lawn (u2, u7).

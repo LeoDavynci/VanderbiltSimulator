@@ -1,6 +1,8 @@
 import { fitViews, streetView } from "./fitViews";
 import type { View } from "./views";
 
+const HOSPITALITY_LIFT: Record<string, number> = { u1: 7.7, w1: 9.4, u0: 9.9, w0: 8.1, sw: 13.9, nw: 1.7, ne: 1.1, se: 0.8 }; // m, measured on roof corners
+
 // The blocks between West End Avenue, Elliston Place and 25th Avenue North.
 export const WEST_END_NORTH_VIEWS: View[] = [
   ...fitViews("loews", { grid: 58.8, u: 190, w: -208.5, reach: 107, height: 56 }),
@@ -14,7 +16,13 @@ export const WEST_END_NORTH_VIEWS: View[] = [
     .map((v): View => /-w[01]$/.test(v.name) ? { ...v, pos: [v.pos[0], v.pos[1] + 18, v.pos[2]], target: [v.target[0], v.target[1] + 18, v.target[2]] } : v),
   streetView("twenty-fifth-tower", 1, "https://www.google.com/maps/@36.1482696,-86.8090928,157a,90y,40h,118t/data"), // 25th Avenue, salon door and entry
   streetView("twenty-fifth-tower", 2, "https://www.google.com/maps/@36.1487387,-86.8081907,158a,90y,250h,118t/data"), // Reidhurst, CrossFit
-  ...fitViews("twenty-fourth-shops", { grid: 58.1, u: -358.7, w: -358.4, reach: 70, height: 17 }),
+  // The same here, by an amount that differs from view to view.
+  ...fitViews("twenty-fourth-shops", { grid: 58.1, u: -358.7, w: -358.4, reach: 70, height: 17 }).map((v): View => {
+    const up = HOSPITALITY_LIFT[v.name.split("-").pop()!] ?? 0;
+    return { ...v, pos: [v.pos[0], v.pos[1] + up, v.pos[2]], target: [v.target[0], v.target[1] + up, v.target[2]] };
+  }),
+  streetView("twenty-fourth-shops", 1, "https://www.google.com/maps/@36.1491297,-86.8084797,157a,90y,60h,98t/data"), // Reidhurst
+  streetView("twenty-fourth-shops", 2, "https://www.google.com/maps/@36.1493564,-86.8075395,161a,90y,245h,100t/data"), // 24th Avenue across the lot
   ...fitViews("elliston-house-662268991", { grid: 58.1, u: -324.2, w: -388.6, reach: 30, height: 10 }),
   ...fitViews("elliston-houses", { grid: 58.1, u: -322, w: -321.8, reach: 36, height: 10 }),
   ...fitViews("elliston-townhouses", { grid: 58, u: -130.6, w: -436.4, reach: 46, height: 10 }),
