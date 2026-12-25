@@ -21,6 +21,7 @@ Read in December 2026. What was open and closed is as of 24 December 2026.
 | Inside the Lucky Bastard Saloon: the club, its light show and its song | `shared/luckyClubPlan.ts`, `src/world/luckyClubInterior.ts`, `src/systems/luckyShow.ts` (see `docs/lucky-club.md`) |
 | Inside Honky Tonk Central, three floors and four balconies | `shared/honkyTonkPlan.ts`, `src/world/honkyTonkInterior.ts` (see `docs/honky-tonk-central.md`) |
 | Inside Assembly Food Hall, two levels and the passage to 5th Avenue | `shared/foodHallPlan.ts`, `src/world/foodHallInterior.ts` (see `docs/food-hall.md`) |
+| Inside Tootsies and Robert's | `shared/tootsiesPlan.ts`, `shared/robertsPlan.ts`, `src/world/bars/` (see `docs/honky-tonk-insides.md`) |
 | Shuttle | `src/systems/shuttle.ts` |
 | Streets, sidewalks, footprints, door levels | `npm run build:broadway`, then `npm run build:specs` |
 | Ground | `tools/python/broadway_terrain.py` |

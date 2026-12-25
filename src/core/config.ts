@@ -3856,6 +3856,20 @@ export const CONFIG = {
       bulb: [1, 0.87, 0.6] as const, tube: [1, 0.96, 0.9] as const, neonBlue: [0.35, 0.62, 1] as const, neonRed: [1, 0.32, 0.22] as const, hot: [1, 0.62, 0.25] as const,
     },
   },
+  // The other bars on Broadway you can walk into: Tootsies (src/world/tootsiesInterior.ts) and Robert's (src/world/robertsInterior.ts). Parts in src/world/bars.
+  barInteriors: {
+    tootsies: 960, roberts: 980, // how high over the real building each one floats
+    sheet: 4096, spawnStep: 1.1, lightColor: [1, 0.86, 0.74] as const, dado: 1.05, rail: 1.05,
+    ticker: { size: [2048, 96] as const, scroll: 0.03 },
+    tones: {
+      ink: [0.07, 0.055, 0.06] as const, iron: [0.17, 0.15, 0.15] as const, brass: [0.8, 0.6, 0.28] as const, chrome: [0.72, 0.75, 0.78] as const, glass: [0.8, 0.86, 0.9] as const, steel: [0.62, 0.64, 0.66] as const,
+      oak: [0.5, 0.31, 0.18] as const, walnut: [0.31, 0.18, 0.12] as const, pine: [0.66, 0.46, 0.28] as const, cream: [0.96, 0.9, 0.78] as const, white: [0.95, 0.94, 0.91] as const,
+      orchid: [0.62, 0.4, 0.78] as const, orchidDeep: [0.32, 0.16, 0.42] as const, orchidPale: [0.8, 0.66, 0.9] as const, violet: [0.6, 0.3, 1] as const, pink: [1, 0.42, 0.72] as const,
+      red: [0.7, 0.13, 0.1] as const, oxblood: [0.36, 0.08, 0.08] as const, mustard: [0.92, 0.7, 0.22] as const, teal: [0.14, 0.5, 0.5] as const, denim: [0.2, 0.3, 0.5] as const, green: [0.18, 0.42, 0.26] as const,
+      tan: [0.72, 0.5, 0.3] as const, sand: [0.86, 0.72, 0.5] as const, bologna: [0.86, 0.5, 0.48] as const, cheese: [0.98, 0.78, 0.24] as const, bread: [0.86, 0.64, 0.36] as const, beer: [0.93, 0.62, 0.16] as const, foam: [0.98, 0.95, 0.88] as const, money: [0.45, 0.62, 0.42] as const,
+      bulb: [1, 0.86, 0.58] as const, amber: [1, 0.6, 0.22] as const, blue: [0.3, 0.55, 1] as const, lamplit: [0.94, 0.9, 0.87] as const,
+    },
+  },
   casaRosa: {
     elevation: 900, atlasSize: 4096, spawnStep: 1.1, lightColor: [1, 0.84, 0.74] as const,
     dado: 1.02, rail: 1.05, arch: 0.8, // tile wainscot, stair and balcony rails, height of the curve over an arch

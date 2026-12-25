@@ -26,6 +26,10 @@ import { buildCasaRosaInterior, CASA_ROSA_DOORS } from "../world/casaRosaInterio
 import { buildLuckyClubInterior, LUCKY_DOOR, LUCKY_LOTS } from "../world/luckyClubInterior";
 import { buildFoodHallInterior } from "../world/foodHallInterior";
 import { HALL_DOOR, HALL_LOT } from "../../shared/foodHallPlan";
+import { buildRobertsInterior, ROBERTS_DOORS } from "../world/robertsInterior";
+import { ROBERTS_LOT } from "../../shared/robertsPlan";
+import { buildTootsiesInterior, TOOTSIES_DOORS } from "../world/tootsiesInterior";
+import { TOOTSIES_LOT } from "../../shared/tootsiesPlan";
 import { buildGarageInterior } from "../world/garageInterior";
 import { GARAGE_DOORS, GARAGE_LOT } from "../../shared/garagePlan";
 import { buildRothschildInterior } from "../world/rothschildInterior";
@@ -80,6 +84,8 @@ for (const id of LUCKY_LOTS) INTERIORS[id] = { name: "luckyClubInterior", elevat
 // Honky Tonk Central is two buildings side by side with a front door each.
 for (const [id, entranceNames] of Object.entries(HONKY_TONK_DOORS)) INTERIORS[id] = { name: "honkyTonkInterior", elevation: CONFIG.honkyTonk.elevation, build: buildHonkyTonkInterior, lightColor: CONFIG.honkyTonk.lightColor, entranceNames, shares: Object.keys(HONKY_TONK_DOORS) };
 INTERIORS[HALL_LOT] = { name: "foodHallInterior", elevation: CONFIG.foodHall.elevation, build: buildFoodHallInterior, lightColor: CONFIG.foodHall.lightColor, entranceNames: [HALL_DOOR] };
+INTERIORS[ROBERTS_LOT] = { name: "robertsInterior", elevation: CONFIG.barInteriors.roberts, build: buildRobertsInterior, lightColor: CONFIG.barInteriors.lightColor, entranceNames: ROBERTS_DOORS };
+INTERIORS[TOOTSIES_LOT] = { name: "tootsiesInterior", elevation: CONFIG.barInteriors.tootsies, build: buildTootsiesInterior, lightColor: CONFIG.barInteriors.lightColor, entranceNames: TOOTSIES_DOORS };
 INTERIORS[GARAGE_LOT] = { name: "garageInterior", elevation: CONFIG.garage.elevation, build: buildGarageInterior, lightColor: CONFIG.garage.lightColor, entranceNames: Object.values(GARAGE_DOORS) };
 // No campus door leads here: a ride does (travelTo).
 INTERIORS[CONFIG.kartRace.buildingId] = {

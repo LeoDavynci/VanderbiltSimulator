@@ -16,20 +16,20 @@ export function guitar(s: Sculpt, body: Rgb, neck: Rgb = T.wood): void { // stan
   s.ball(0, 0.29, 0.046, 0.05, 0.05, 0.006, T.ink, 10); s.box(0, 0.12, 0.05, 0.12, 0.025, 0.014, T.ink); s.box(0, 0.4, 0.035, 0.045, 0.5, 0.025, neck); s.box(0, 0.9, 0.03, 0.075, 0.15, 0.02, body);
   for (const x of [-0.014, 0, 0.014]) s.box(x, 0.13, 0.056, 0.003, 0.84, 0.002, T.frost); for (const e of [-1, 1]) for (const y of [0.93, 0.97, 1.01]) bead(s, e * 0.046, y, 0.03, 0.012, 0.012, T.gold);
 }
-function mic(s: Sculpt, x: number, z: number, h = 1.5): void {
+export function mic(s: Sculpt, x: number, z: number, h = 1.5): void {
   s.lathe(x, 0, z, [[0.14, 0], [0.14, 0.02], [0.02, 0.04], [0.012, 0.05], [0.012, h]], 10, T.iron); s.limb([[x, h, z, 0.013], [x, h + 0.04, z + 0.16, 0.017], [x, h + 0.05, z + 0.21, 0.02]], 6, T.ink); s.ball(x, h + 0.055, z + 0.23, 0.032, 0.032, 0.032, T.frost, 7);
 }
-function amp(kit: Kit, s: Sculpt, w: number, h: number, tone: Rgb): void {
+export function amp(kit: Kit, s: Sculpt, w: number, h: number, tone: Rgb): void {
   s.box(0, 0, 0, w, h, 0.3, tone); s.box(0, 0.05, 0.152, w - 0.1, h * 0.66, 0.01, T.ink); s.box(0, h * 0.78, 0.153, w - 0.1, h * 0.13, 0.01, T.gold); for (const i of range(5)) s.ball(-w / 2 + 0.12 + i * 0.07, h * 0.845, 0.165, 0.014, 0.014, 0.012, T.ink, 5); kit.neon(s).box(w / 2 - 0.1, h * 0.83, 0.16, 0.022, 0.022, 0.01, [1, 0.25, 0.2]);
 }
-function drums(s: Sculpt): void {
-  const shell = (x: number, y: number, z: number, r: number, h: number): void => { s.lathe(x, y, z, [[r, 0], [r, h]], 16, T.hot); s.lathe(x, y + h, z, [[r + 0.01, -0.02], [r + 0.01, 0.01], [0, 0.012]], 16, T.cream); s.lathe(x, y, z, [[r + 0.012, 0], [r + 0.012, 0.03]], 16, T.gold); };
-  const side = (z: number): V[] => range(20).map((i) => [Math.sin((i / 20) * TAU) * 0.29, 0.31 + Math.cos((i / 20) * TAU) * 0.29, z]); s.prism(side(-0.2), side(0.22), T.hot); s.prism(side(0.22).map(([x, y, z]): V => [x * 0.93, 0.31 + (y - 0.31) * 0.93, z]), side(0.23).map(([x, y, z]): V => [x * 0.93, 0.31 + (y - 0.31) * 0.93, z]), T.cream);
-  bloom(s, 0, 0.31, 0.235, 0.17, T.rose); shell(-0.2, 0.66, 0.02, 0.15, 0.17); shell(0.2, 0.66, 0.02, 0.16, 0.18); shell(-0.5, 0.45, -0.34, 0.18, 0.14); shell(0.52, 0.1, -0.3, 0.21, 0.4);
+export function drums(s: Sculpt, shells: Rgb = T.hot, petals: Rgb = T.rose): void {
+  const shell = (x: number, y: number, z: number, r: number, h: number): void => { s.lathe(x, y, z, [[r, 0], [r, h]], 16, shells); s.lathe(x, y + h, z, [[r + 0.01, -0.02], [r + 0.01, 0.01], [0, 0.012]], 16, T.cream); s.lathe(x, y, z, [[r + 0.012, 0], [r + 0.012, 0.03]], 16, T.gold); };
+  const side = (z: number): V[] => range(20).map((i) => [Math.sin((i / 20) * TAU) * 0.29, 0.31 + Math.cos((i / 20) * TAU) * 0.29, z]); s.prism(side(-0.2), side(0.22), shells); s.prism(side(0.22).map(([x, y, z]): V => [x * 0.93, 0.31 + (y - 0.31) * 0.93, z]), side(0.23).map(([x, y, z]): V => [x * 0.93, 0.31 + (y - 0.31) * 0.93, z]), T.cream);
+  bloom(s, 0, 0.31, 0.235, 0.17, petals); shell(-0.2, 0.66, 0.02, 0.15, 0.17); shell(0.2, 0.66, 0.02, 0.16, 0.18); shell(-0.5, 0.45, -0.34, 0.18, 0.14); shell(0.52, 0.1, -0.3, 0.21, 0.4);
   for (const [x, z, y, r] of [[-0.72, -0.05, 0.94, 0.19], [0.68, 0.08, 1.12, 0.23], [-0.42, 0.2, 1.16, 0.2]] as const) { s.box(x, 0, z, 0.02, y, 0.02, T.frost); s.lathe(x, y, z, [[r, 0], [0.03, 0.03], [0, 0.035]], 16, T.gold); s.lathe(x, y - 0.004, z, [[0, 0], [r, 0.002]], 16, T.gold); }
   s.lathe(0, 0, -0.62, [[0.15, 0], [0.03, 0.02], [0.03, 0.44], [0.17, 0.46], [0.17, 0.52], [0, 0.53]], 12, T.ink);
 }
-function can(kit: Kit, s: Sculpt, x: number, y: number, z: number, tone: Rgb): void { // a stage lamp pointing down and out
+export function can(kit: Kit, s: Sculpt, x: number, y: number, z: number, tone: Rgb): void { // a stage lamp pointing down and out
   s.limb([[x, y, z, 0.085], [x, y - 0.16, z + 0.17, 0.095]], 10, T.ink); kit.neon(s).limb([[x, y - 0.162, z + 0.172, 0.08], [x, y - 0.168, z + 0.178, 0.078]], 10, tone); s.box(x, y, z, 0.02, 0.16, 0.02, T.iron);
 }
 
@@ -184,8 +184,9 @@ export function shop(kit: Kit, floor: FloorId): void {
 }
 
 /** Restroom: a tiled room with stalls on one side and sinks under a lit mirror on the other. */
-export function restroom(kit: Kit, floor: FloorId, r: Rect, stalls: number, tone: Rgb): void {
-  const s = kit.at(floor, r.x[0], (r.b[0] + r.b[1]) / 2, "right"), len = r.b[1] - r.b[0], w = Math.min(1.0, len / stalls), start = -(stalls * w) / 2;
+/** Stalls along one wall of a room: its low x side, or the other when they face left. */
+export function restroom(kit: Kit, floor: FloorId, r: Rect, stalls: number, tone: Rgb, face: "left" | "right" = "right"): void {
+  const s = kit.at(floor, r.x[face === "right" ? 0 : 1], (r.b[0] + r.b[1]) / 2, face), len = r.b[1] - r.b[0], w = Math.min(1.0, len / stalls), start = -(stalls * w) / 2;
   for (const i of range(stalls)) { const x = start + (i + 0.5) * w; s.lathe(x, 0, 0.45, [[0.13, 0], [0.11, 0.1], [0.19, 0.36], [0.2, 0.41], [0.12, 0.42], [0.08, 0.2]], 14, T.porcelain); s.box(x, 0.36, 0.14, 0.4, 0.42, 0.2, T.porcelain); kit.seat(floor, s, x, 0.45, 0.42, "toilet", 0, true); kit.block(s, [x - 0.2, x + 0.2], [0, 0.62], 0, 0.42); }
   for (const i of range(stalls + 1)) { const x = start + i * w; s.box(x, 0.15, 0.7, 0.04, 1.9, 1.4, tone); kit.block(s, [x - 0.03, x + 0.03], [0, 1.4], 0, 2.05); } s.box(0, 2.05, 1.38, stalls * w, 0.06, 0.05, T.gold);
   for (const i of range(stalls)) { const door = s.part([start + i * w + 0.04, 0, 1.4], -0.9 - (i % 2) * 0.35); door.box(0.42, 0.2, 0, 0.8, 1.75, 0.03, shade(tone, 1.15)); door.ball(0.72, 1.05, 0.03, 0.025, 0.025, 0.025, T.gold, 6); } // left ajar, so you can walk in
