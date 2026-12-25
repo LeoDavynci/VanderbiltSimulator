@@ -4,6 +4,7 @@ import { LANGFORD_VIEWS } from "./viewsLangford";
 import { ESKIND_VIEWS } from "./viewsEskindBiomedicalLibrary";
 import { MCTYEIRE_VIEWS } from "./viewsMcTyeire";
 import { STUDENT_WELLBEING_VIEWS } from "./viewsStudentWellbeing";
+import type { FitSpot } from "./fitViews";
 import { gridPoint } from "../../shared/grid";
 import { toLocal } from "../../shared/coords";
 import { CAMPUS_SITES } from "../../shared/fitCampusSites";
@@ -48,8 +49,8 @@ import { UNIVERSITY_CLUB_OF_NASHVILLE_VIEWS } from "./viewsUniversityClubOfNashv
 import { B_24TH_ANNEX_VIEWS } from "./viewsB24thAnnex";
 import { VETERANS_ADMINISTRATION_VIEWS } from "./viewsVeteransAdministration";
 
-// y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
-export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number; hfov?: number; eye?: number }
+// y values are meters ABOVE THE TERRAIN at that x,z (the harness adds terrain height). level: both count from the ground under the target, or under the camera. Named camera presets for the screenshot harness. Meters, +x east, +y up, +z north, origin at Kirkland Hall.
+export interface View { name: string; pos: [number, number, number]; target: [number, number, number]; hour?: number; hfov?: number; eye?: number; level?: true | "camera"; fit?: FitSpot }
 
 // Building centers and outward bearings in the individual Commons fit grids.
 const COMMONS: { slug: string; grid: number; u: number; w: number; bearing: number; span: number; height: number }[] = [
