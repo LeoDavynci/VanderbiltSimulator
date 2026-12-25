@@ -1,5 +1,4 @@
 import { downtown } from "../../shared/broadway/frame";
-import { STOPS } from "../../shared/broadway/street";
 import { CHUNK_SIZE } from "../../shared/world";
 import { parkPlaces } from "../../shared/centennialPark";
 import { REC_FIELD_LABELS } from "../../shared/fitRecFields";
@@ -17,6 +16,7 @@ import { el } from "./dom";
 import { isTouchDevice } from "./touch";
 import { MapContext } from "./mapContext";
 import { strokeRoute } from "./routeDraw";
+import { shuttleMarks, type ShuttleMark } from "./shuttleMarks";
 import { SPORT_MARKS } from "./sportMarks";
 import { boundsOfChunks, centroid, minimapOffset, nearestNamed, playerColor, snapPlace, rrectEdge, stepZoom, worldToMap, type Bounds, type Named, type OtherPlayer, type SnapPlace } from "./mapMath";
 
@@ -79,6 +79,8 @@ export class MapData {
   /** Every named building, for the labels on the full map. */
   get labels(): readonly Named[] { return this.names; }
   readonly fieldLabels = FIELD_LABELS;
+  /** The shuttle stops in this district, ringed on both maps. */
+  readonly shuttles: readonly ShuttleMark[];
   private readonly names: Named[] = [];
   private readonly footprints: Pt[][] = [];
   /** Every building as a target for the full map reticle, and its bounding box for a quick reject. */
@@ -97,7 +99,7 @@ export class MapData {
       this.footprints.push(b.footprint);
       if (b.name) this.names.push({ name: b.name, ...centroid(b.footprint) });
     }
-    for (const s of STOPS) if (downtown(s.at.x) === downtown(bounds.minX + 1)) this.names.push({ name: s.name, x: s.at.x, z: s.at.z });
+    this.shuttles = shuttleMarks(downtown(bounds.minX + 1));
     for (const p of parkPlaces()) this.names.push({ name: p.name, ...centroid(p.footprint) });
     for (const b of buildings) this.snaps.push({ id: b.id, name: b.name ?? null, ...centroid(b.footprint), landmark: !!b.name && WELL_KNOWN.has(b.name), footprint: b.footprint });
   }
@@ -278,7 +280,12 @@ export class Minimap implements System {
         g.fillStyle = WAYPOINT_COLOR; g.fill(); g.lineWidth = W * 0.014; g.strokeStyle = "#3b3a36"; g.stroke();
       }, 0.05);
     }
-    const ring = (x: number, z: number, color: string): void => mark(x - p.x, z - p.z, (r) => { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.lineWidth = W * 0.014; g.strokeStyle = color; g.stroke(); }, 0.035);
+    const ring = (x: number, z: number, color: string, edge = false): void => mark(x - p.x, z - p.z, (r) => {
+      g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2);
+      if (edge) { g.lineWidth = W * 0.028; g.strokeStyle = "#3b3a36"; g.stroke(); } // a dark edge, for a color close to the land's
+      g.lineWidth = W * 0.014; g.strokeStyle = color; g.stroke();
+    }, 0.035);
+    for (const m of d.shuttles) if (Math.hypot(m.x - p.x, m.z - p.z) < radiusM) ring(m.x, m.z, U.shuttleColor, true);
     for (const m of SPORT_MARKS) if (Math.hypot(m.x - p.x, m.z - p.z) < radiusM) ring(m.x, m.z, m.color); // only nearby ones: none are pinned to the edge
     for (const goal of goals) ring(goal.x, goal.z, CONFIG.race.color);
     if (quest.target) mark(quest.target.x - p.x, quest.target.z - p.z, (r) => { g.lineWidth = W * 0.014; g.strokeStyle = CONFIG.quest.color; g.strokeRect(-r, -r, r * 2, r * 2); }, 0.035); // a square, apart from the race and sport rings

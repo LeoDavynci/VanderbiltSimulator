@@ -9,6 +9,7 @@ import { NIGHT, type MapData, type MapPose, type QuestMark } from "./mapView";
 import type { Bounds } from "./mapMath";
 import type { RouteView } from "../systems/route";
 import { strokeRoute } from "./routeDraw";
+import { isShuttleMark } from "./shuttleMarks";
 import { SPORT_MARKS } from "./sportMarks";
 import type { RaceView } from "../systems/dailyRace";
 import { topScores, type HoopScore } from "../net/hoops";
@@ -23,7 +24,7 @@ const M = CONFIG.ui.map, U = CONFIG.ui;
 const barPx = (viewW: number): number => (viewW <= 680 ? Math.min(M.scaleBarPx, Math.max(72, Math.floor(viewW * 0.3))) : M.scaleBarPx);
 const GOLD = "#ffd75a", WAYPOINT = "#ffc933";
 let raceOpen: boolean | undefined; // the leaderboard as you last left it; a phone starts with it shut
-const RACE_TAP_PX = 22, isActivity = (name: string | null): boolean => !!name && (/^Speed run \d$/.test(name) || SPORT_MARKS.some((m) => m.name === name)); // a speed run start or a sport ring wins a click over the buildings around it
+const RACE_TAP_PX = 22, isActivity = (name: string | null): boolean => !!name && (/^Speed run \d$/.test(name) || SPORT_MARKS.some((m) => m.name === name) || isShuttleMark(name)); // a speed run start, a sport ring or a shuttle stop wins a click over the buildings around it
 const PLAYER_ID = "player:"; // a roster click puts a place with this id under the reticle
 const PAN: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, 1], KeyS: [0, -1] };
 
@@ -102,7 +103,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
   el("div", "u-lbl u-map-title", "Campus map", key);
   const legend = el("div", "u-map-legend", "", key);
   for (const [cls, label] of LEGEND) { const it = el("span", "u-lg", "", legend); el("i", `u-lg-i ${cls}`, "", it); it.append(label); }
-  for (const [color, label] of [[CONFIG.race.color, "Speed run"], [CONFIG.quest.color, "Quest"], [U.sportColors.fieldGoal, "Field goals"], [U.sportColors.discGolf, "Disc golf"], [U.sportColors.basketball, "Basketball"], [U.sportColors.dash, "Track dash"], [U.sportColors.volleyball, "Volleyball"], [U.sportColors.frisbee, "Frisbee catch"], [U.sportColors.spikeball, "Spikeball"]] as const) {
+  for (const [color, label] of [[CONFIG.race.color, "Speed run"], [CONFIG.quest.color, "Quest"], [U.shuttleColor, "Shuttle stop"], [U.sportColors.fieldGoal, "Field goals"], [U.sportColors.discGolf, "Disc golf"], [U.sportColors.basketball, "Basketball"], [U.sportColors.dash, "Track dash"], [U.sportColors.volleyball, "Volleyball"], [U.sportColors.frisbee, "Frisbee catch"], [U.sportColors.spikeball, "Spikeball"]] as const) {
     const it = el("span", "u-lg", "", legend); const dot = el("i", "u-lg-i ring", "", it); dot.style.borderColor = color; if (label === "Quest") dot.style.borderRadius = "0"; it.append(label);
   }
   const place = el("div", "u-map-place", "", wrap), placeName = el("div", "u-map-name", "", place), placeSub = el("div", "u-map-sub", "", place);
@@ -338,7 +339,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     if (host.teleport && u.shiftKey) { travel(x, z); return; }
     const rv = host.plan ? null : host.race?.view();
     // The closest ring within reach of the click, else whatever building is there.
-    const rings = host.plan ? [] : [...(rv && !rv.active ? rv.races.map((r, i) => ({ id: `race${i}`, name: raceName(i), x: r.from.x, z: r.from.z })) : []), ...SPORT_MARKS.map((m, i) => ({ id: `sport${i}`, name: m.name, x: m.x, z: m.z }))];
+    const rings = host.plan ? [] : [...(rv && !rv.active ? rv.races.map((r, i) => ({ id: `race${i}`, name: raceName(i), x: r.from.x, z: r.from.z })) : []), ...SPORT_MARKS.map((m, i) => ({ id: `sport${i}`, name: m.name, x: m.x, z: m.z })), ...data.shuttles];
     const off = (m: { x: number; z: number }): number => Math.hypot(x - m.x, z - m.z) * view.scale;
     const near = rings.filter((m) => off(m) <= RACE_TAP_PX).sort((a, b) => off(a) - off(b))[0];
     const hit = near ? { ...near, landmark: true, footprint: [] } : data.snap(x, z, snapRadius());
@@ -479,6 +480,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
         if (lock?.name !== label) ringName(label, x, y); // the reticle already names it
       }
     }
+    if (!host.plan) for (const m of data.shuttles) { const [x, y] = at(m.x, m.z); ring(x, y, U.shuttleColor); if (lock?.id !== m.id) ringName(m.name, x, y); }
     if (!host.plan) SPORT_MARKS.forEach((m, i) => { const [x, y] = at(m.x, m.z); ring(x, y, m.color); if (lock?.id !== `sport${i}`) ringName(m.name, x, y); });
     const w = wp.get();
     if (w) { const [x, y] = at(w.x, w.z); pin(x, y); }
