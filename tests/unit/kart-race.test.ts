@@ -21,8 +21,13 @@ vi.mock("../../src/npc/barks", () => ({
 }));
 const views: (KartView | null)[] = [];
 let lastTop: { name: string; sec: number }[] = [];
+const parties: Array<{ title: string; subtitle: string; tone: "personal" | "record" }> = [];
 vi.mock("../../src/ui/kartHud", () => ({
-  KartHud: class { show(v: KartView | null) { views.push(v); } dispose() {} },
+  KartHud: class {
+    show(v: KartView | null) { views.push(v); }
+    celebrate(title: string, subtitle: string, tone: "personal" | "record") { parties.push({ title, subtitle, tone }); }
+    dispose() {}
+  },
   modeName: (m: string) => m,
   paintBoard: () => {},
   paintRecords: (_g: CanvasRenderingContext2D, top: { name: string; sec: number }[]) => { lastTop = top; },
@@ -56,12 +61,17 @@ it("solo: check in, vote, race twelve laps, back to the lobby", () => {
   expect(race.state!.phase).toBe("grid");
   expect(walker.kart).toBe(1);
   expect(walker.kartPower).toBe(0);
+  parties.length = 0;
+  keyboard.dispatchEvent(Object.assign(new Event("keydown"), { code: "KeyW", preventDefault() {} }));
   run(6.2);
   expect(race.state!.phase).toBe("lights");
-  expect(walker.kartPower).toBe(1);
+  expect(walker.kartPower).toBe(0);
   expect(views.at(-1)!.lamps).toBeGreaterThan(0);
   let guard = 0;
-  while (race.state!.phase === "lights" && guard++ < 400) step();
+  while (race.state!.phase === "lights" && guard++ < 400) { step(); if (race.state!.phase === "lights") expect(walker.kartPower).toBe(0); }
+  keyboard.dispatchEvent(Object.assign(new Event("keyup"), { code: "KeyW", preventDefault() {} }));
+  expect(race.state!.phase).toBe("race");
+  expect(walker.kartPower).toBe(1);
   let s = -2.2;
   while (walker.kart !== null && guard++ < 20000) {
     s += 11 * 0.05;
@@ -72,6 +82,7 @@ it("solo: check in, vote, race twelve laps, back to the lobby", () => {
   expect(me.laps).toBe(K1_LAPS);
   expect(me.done).toBe(true);
   expect(me.best).toBeCloseTo(K1_LAP_M / 11, 0);
+  expect(parties.some((p) => p.tone === "record" && p.title === "NEW ALL-TIME RECORD!")).toBe(true);
   expect(walker.kart).toBeNull();
   expect(walker.pose.z).toBeCloseTo(k1World(K1_LOBBY.spawn).z, 1);
   expect(race.state!.phase).toBe("results");
@@ -122,5 +133,34 @@ it("solo: check in, vote, race twelve laps, back to the lobby", () => {
   inside = false; events.emit("indoorsChanged", { indoors: false });
   expect(walker.kart).toBeNull();
   expect(race.state).toBeNull();
+  vi.useRealTimers();
+});
+
+it("online: celebrates a personal best and upgrades to all-time record", () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
+  vi.stubGlobal("window", new EventTarget());
+  vi.stubGlobal("document", { body: { classList: { add() {}, remove() {} } } });
+  const scene = new Scene(new NullEngine()), input = new Input(new EventTarget() as HTMLCanvasElement), events = new EventBus();
+  const walker = new Walker(scene, input, { x: 0, y: 0, z: 0 });
+  const net = {
+    online: true, id: 7, name: "Me", playerOf: () => undefined, sendKart: () => {},
+    onKart: (_s: import("../../src/net/kart").KartState | null) => {},
+    onKartTop: (_b: readonly { name: string; sec: number }[], _r: boolean) => {},
+  };
+  const race = new KartRace(scene, events, input, walker, net, { inside: () => true, playing: () => true });
+  parties.length = 0;
+  const base = { slot: 0, laps: 1, last: 28, total: 28, penalty: 0, done: false, out: false, id: 7, name: "Me" };
+  net.onKartTop([{ name: "Fast", sec: 25 }], false);
+  net.onKart({ phase: "grid", mode: "grid", left: 6, next: [], racers: [{ ...base, laps: 0, last: null, best: null, total: 0 }] });
+  race.update(0.05);
+  net.onKart({ phase: "race", mode: "grid", left: null, next: [], racers: [{ ...base, best: 28 }] });
+  race.update(0.05);
+  expect(parties.at(-1)).toMatchObject({ title: "NEW PERSONAL BEST!", tone: "personal" });
+  net.onKart({ phase: "race", mode: "grid", left: null, next: [], racers: [{ ...base, laps: 2, last: 29, best: 28 }] });
+  race.update(0.05);
+  expect(parties).toHaveLength(1);
+  net.onKartTop([{ name: "Me", sec: 24.5 }], true);
+  expect(parties.at(-1)).toMatchObject({ title: "NEW ALL-TIME RECORD!", tone: "record" });
+  race.dispose();
   vi.useRealTimers();
 });

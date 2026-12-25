@@ -51,6 +51,8 @@ export class KartRace implements System {
   private relayState: KartState | null = null;
   private top: readonly RaceTime[] = []; // the fastest laps of all time, as last heard
   private localTop: RaceTime[] = []; // offline session bests, saved on every completed lap
+  private personalBest: number | null = null; // our fastest lap known so far, across races
+  private seenRaceBest: number | null = null; // our best lap already celebrated in the current race
   private local: KartSession | null = null;
   private localState: KartState | null = null;
   private seenState: KartState | null = null;
@@ -79,7 +81,16 @@ export class KartRace implements System {
     net.onKart = (state) => { this.relayState = state; };
     net.onKartTop = (board, record) => {
       this.top = board;
-      if (record && host.inside()) events.emit("toast", { title: "Fastest lap of all time", body: `${board[0]!.name}: ${formatLap(board[0]!.sec)}` });
+      if (this.personalBest === null && !record) {
+        const mine = board.find((e) => e.name === net.name);
+        if (mine) this.personalBest = mine.sec;
+      }
+      if (record && host.inside()) {
+        const best = board[0]!;
+        if (best.name === net.name && (this.personalBest === null || best.sec < this.personalBest)) this.personalBest = best.sec;
+        events.emit("toast", { title: "Fastest lap of all time", body: `${best.name}: ${formatLap(best.sec)}` });
+        this.hud?.celebrate("NEW ALL-TIME RECORD!", `${best.name}: ${formatLap(best.sec)}`, "record", walker.reduceMotion);
+      }
     };
     walker.kartOthers = () => this.others;
     this.off = events.on("indoorsChanged", () => { if (!host.inside()) this.exit(); });
@@ -221,9 +232,18 @@ export class KartRace implements System {
     this.local = relay ? null : new KartSession((s) => { this.localState = s; });
     if (this.local) {
       this.local.onLap = (_id, name, sec) => {
-        const record = sec < (this.localTop[0]?.sec ?? Infinity);
+        const prevTop = this.localTop[0]?.sec ?? Infinity;
+        const record = sec < prevTop;
+        const pr = !record && (this.personalBest === null || sec < this.personalBest);
         this.localTop = addTime(this.localTop, name, sec).slice(0, KART_TOP_SIZE);
-        if (record && this.host.inside()) this.events.emit("toast", { title: "Fastest lap of all time", body: `${name}: ${formatLap(sec)}` });
+        if (this.personalBest === null || sec < this.personalBest) this.personalBest = sec;
+        if (!this.host.inside()) return;
+        if (record) {
+          this.events.emit("toast", { title: "Fastest lap of all time", body: `${name}: ${formatLap(sec)}` });
+          this.hud?.celebrate("NEW ALL-TIME RECORD!", `${name}: ${formatLap(sec)}`, "record", this.walker.reduceMotion);
+        } else if (pr) {
+          this.hud?.celebrate("NEW PERSONAL BEST!", formatLap(sec), "personal", this.walker.reduceMotion);
+        }
       };
     }
     this.localState = this.local?.state ?? null;
@@ -236,7 +256,7 @@ export class KartRace implements System {
     this.stateAt = now;
     if (!phase || phase === was) return;
     this.parked.forEach((kart, i) => kart.root.setEnabled(!racingPhase(phase) || !state!.racers.some((r) => r.slot === i)));
-    if (phase === "grid") this.dist.clear();
+    if (phase === "grid") { this.dist.clear(); this.seenRaceBest = null; }
     if (phase === "lights") this.lightsAt = now;
     if (phase === "race") { this.raceAt = now; if (this.drive) this.drive.lapAt = now; }
     if (!racingPhase(phase)) this.gone = false;
@@ -272,6 +292,13 @@ export class KartRace implements System {
       if (this.relay) this.net.sendKart({ t: "klap", lap, sec });
       else { const at = this.walker.pose; this.local!.seen(ALONE, at.x, at.z); this.local!.lap(ALONE, lap, sec); }
     }
+    if (this.relay && me && me.best !== null && me.best !== this.seenRaceBest) {
+      this.seenRaceBest = me.best;
+      if (this.personalBest === null || me.best < this.personalBest) {
+        this.personalBest = me.best;
+        if (this.host.inside()) this.hud?.celebrate("NEW PERSONAL BEST!", formatLap(me.best), "personal", this.walker.reduceMotion);
+      }
+    }
     if (racingPhase(state.phase) && this.input.pressed("KeyL")) {
       this.quit();
       if (state.phase === "race") { d.coast = K.coastSec; this.walker.kartPower = 0; }
@@ -279,7 +306,7 @@ export class KartRace implements System {
       return;
     }
     if (state.phase === "race" && this.input.pressed("KeyK")) this.reset(d);
-    this.walker.kartPower = state.phase === "grid" || d.hold > 0 ? 0 : 1; // live under the red lights, so a jump start can happen
+    this.walker.kartPower = state.phase === "grid" || state.phase === "lights" || d.hold > 0 ? 0 : 1; // held on the grid through the five red lights; launches the instant they go out
   }
 
   /** A marshal drags the kart back to the middle of the track, facing the right way. */
