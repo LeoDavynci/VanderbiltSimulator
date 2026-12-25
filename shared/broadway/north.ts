@@ -211,15 +211,25 @@ const kaneBrown: Lot = {
   ],
 };
 
+/** The roof deck's way in and out of Casa Rosa (src/world/casaRosaInterior.ts). */
+export const CASA_DECK_DOOR = "Casa Rosa upstairs";
+/** The bar on that deck: a pink counter against 308's brick, bottles behind it, stools, and a tin roof on posts. */
+const roofBar: Op[] = ([
+  [6.55, 9.7, 6.2, 0.55, 1.05, 3.6, "rose"], [6.5, 10.75, 6.2, 0.78, 0.07, 3.75, "trimWhite"], [6.24, 9.8, 6.2, 0.08, 0.14, 3.6, "gold"], [8.05, 9.7, 6.2, 0.4, 0.95, 3.4, "rose"], [8.16, 10.65, 6.2, 0.1, 1.5, 3.4, "teal"], [8.02, 11.1, 6.2, 0.26, 0.04, 3.3, "trimWhite"], [8.02, 11.6, 6.2, 0.26, 0.04, 3.3, "trimWhite"],
+  [7.15, 12.3, 6.2, 2.3, 0.1, 4.1, "rose"], [7.15, 12.4, 6.2, 2.4, 0.05, 4.2, "trimWhite"], ...[4.25, 8.15].map((b) => [6.1, 9.7, b, 0.09, 2.6, 0.09, "gold"] as const),
+  ...Array.from({ length: 5 }, (_, i) => [[5.75, 10.4, 4.75 + i * 0.72, 0.34, 0.08, 0.34, "rose"], [5.75, 9.7, 4.75 + i * 0.72, 0.06, 0.7, 0.06, "gold"]] as const).flat(),
+  ...[11.14, 11.64].flatMap((y, j) => Array.from({ length: 11 }, (_, i) => [8.02, y, 4.72 + i * 0.295, 0.08, 0.2 + ((i * 3 + j) % 4) * 0.03, 0.08, (["gold", "mint", "rose", "copperRed", "trimCream"] as const)[(i * 2 + j) % 5]!] as const)),
+] as const).map(([x, y, back, w, h, d, tone]): Op => ({ k: "unit", x, y, back, w, h, d, tone }));
 const candyWin = row(0.5, 8.1, 3, 5.0, 1.9, 2.1, { cols: 2, panes: "pane", frame: "iron" });
 const candyDoors = [{ x: 2.4, w: 1.5, h: 2.4, name: "Savannah's Candy Kitchen" }, { x: 7.7, w: 1.05, h: 2.35, name: "Miranda Lambert's Casa Rosa" }];
 const candy: Lot = {
   id: "way/465276098", name: "Savannah's Candy Kitchen", side: "N", u: [64.1, 72.7], depth: 33, frontDepth: 9.5, height: 9.6, wall: "orange",
   blocks: [{ x: [0, 8.6], back: [9.5, 33], top: 14.7, wall: "white" }],
-  ...join(shopfront(8.6, 3.3, "maroon", 3, candyDoors, { base: 0.5, frame: "commonsRed" }), { windows: [...candyWin, ...row(0.6, 8, 2, 11, 2.9, 2.0, { cols: 4, panes: "grid", deep: -9.5, frame: "iron" })],
-    ops: [...sills(candyWin, "brown"), awning(4.3, 2.75, 8.2, "awningRed", 1.4, 1.15), box(4.3, 3.9, 8.5, 0.75, 0.3, "awningRed"), cornice(8.9, "trimWhite", 0.22, 0.2), cornice(9.12, "orange", 0.5, 0.26, 10), { k: "deck", x0: 0.3, x1: 8.3, from: 0.7, to: 9.2, y: 9.6, tone: "deckWood", rail: "ink", umbrellas: { tone: "rose", n: 3 }, tables: 3 }] }),
+  ...join(shopfront(8.6, 3.3, "maroon", 3, candyDoors, { base: 0.5, frame: "commonsRed" }), { windows: [...candyWin, ...[1.6, 7].map((x): Win => ({ x, y: 11, w: 2.2, h: 2.0, cols: 3, panes: "grid", deep: -9.5, frame: "iron" }))],
+    ops: [...sills(candyWin, "brown"), awning(4.3, 2.75, 8.2, "awningRed", 1.4, 1.15), box(4.3, 3.9, 8.5, 0.75, 0.3, "awningRed"), cornice(8.9, "trimWhite", 0.22, 0.2), cornice(9.12, "orange", 0.5, 0.26, 10), { k: "deck", x0: 0.3, x1: 8.3, from: 0.7, to: 9.2, y: 9.6, tone: "deckWood", rail: "ink", umbrellas: { tone: "rose", n: 3 }, tables: 3 }, ...roofBar] }),
   doors: candyDoors,
-  signs: [{ x: 4.3, y: 3.94, w: 6.4, h: 0.66, lines: ["CANDY KITCHEN"], bg: "#9d211c", ink: "#fff3df", out: 0.34, neon: 0.6 }, { x: 4.3, y: 13.3, w: 5.4, h: 1.0, lines: ["CASA ROSA"], bg: "#efe6e2", ink: "#e0458c", tube: "#ff5fae", out: -9.36, neon: 1.3 }],
+  extra: { doors: [{ u: 68.4, at: -25.6, face: "S", x: 0, y: 9.7, w: 1.5, h: 2.3, name: CASA_DECK_DOOR }] }, // from the deck into the bar's top floor
+  signs: [{ x: 4.3, y: 3.94, w: 6.4, h: 0.66, lines: ["CANDY KITCHEN"], bg: "#9d211c", ink: "#fff3df", out: 0.34, neon: 0.6 }, { x: 7.15, y: 12.44, w: 2.2, h: 0.5, lines: ["BARRA DEL CIELO", "last call is a suggestion"], bg: "#2a1426", ink: "#ff9ccc", tube: "#ff4fa0", out: -4.2, neon: 1.2 }, { x: 4.3, y: 13.3, w: 5.4, h: 1.0, lines: ["CASA ROSA"], bg: "#efe6e2", ink: "#e0458c", tube: "#ff5fae", out: -9.36, neon: 1.3 }],
 };
 
 /** The three matching brick fronts of 304 to 308: stepped cream hoods, a corbelled cornice. */

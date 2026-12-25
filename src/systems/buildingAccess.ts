@@ -21,6 +21,7 @@ import { buildAlumniInterior } from "../world/alumniInterior";
 import { buildEbiInterior } from "../world/ebiInterior";
 import { buildKirklandInterior } from "../world/kirklandInterior";
 import type { InteriorBuild, InteriorElevator, InteriorStorey, RoomDoor } from "../world/interiorParts";
+import { buildCasaRosaInterior, CASA_ROSA_DOORS } from "../world/casaRosaInterior";
 import { buildRothschildInterior } from "../world/rothschildInterior";
 import { buildResidence } from "../world/warrenInterior";
 import { buildKissamInterior } from "../world/kissamInterior";
@@ -36,7 +37,7 @@ const I = CONFIG.ebiInterior;
 const Lift = CONFIG.elevator;
 const NO_SEATS: readonly FurnitureSeat[] = [];
 
-interface InteriorSource { networkRoom?: string; entranceNames?: readonly string[]; name: string; elevation: number; build: (door: BuildingEntrance) => PlanInteriorBuild; lightColor: readonly [number, number, number]; glass?: InteriorPlan["glass"] }
+interface InteriorSource { networkRoom?: string; entranceNames?: readonly string[]; /** Other buildings with doors into the same rooms. */ shares?: readonly string[]; name: string; elevation: number; build: (door: BuildingEntrance) => PlanInteriorBuild; lightColor: readonly [number, number, number]; glass?: InteriorPlan["glass"] }
 
 /** Buildings with a fitted interior, keyed by building id. Every other door only says one is coming. */
 const INTERIORS: Record<string, InteriorSource> = {
@@ -61,6 +62,10 @@ for (const id of [CONFIG.residence.warren, CONFIG.residence.moore]) {
 INTERIORS[CONFIG.kirklandInterior.buildingId] = { name: "kirklandInterior", elevation: CONFIG.kirklandInterior.elevation, build: buildKirklandInterior, lightColor: [1.0, 0.93, 0.8] };
 for (const id of CONFIG.mayfieldInterior.blocks) {
   INTERIORS[id] = { name: "mayfieldInterior", elevation: CONFIG.mayfieldInterior.elevation, build: buildMayfieldInterior, lightColor: CONFIG.mayfieldInterior.lightColor };
+}
+// Casa Rosa is entered from two lots: its own front door, and the candy shop's side door and roof deck.
+for (const [id, entranceNames] of Object.entries(CASA_ROSA_DOORS)) {
+  INTERIORS[id] = { name: "casaRosaInterior", elevation: CONFIG.casaRosa.elevation, build: buildCasaRosaInterior, lightColor: CONFIG.casaRosa.lightColor, entranceNames, shares: Object.keys(CASA_ROSA_DOORS) };
 }
 /** Interiors written as data (shared/interiors) need no code of their own. */
 const planSource = (plan: InteriorPlan): InteriorSource => ({
@@ -509,7 +514,8 @@ export class BuildingAccess implements System {
         const finish=this.material.clone(source.name+"Finish");
         finish.diffuseTexture=texture;
         doorMaterial=finish;
-        for(const group of partMeshes)for(const m of group)if(m.name.endsWith("Solid"))m.material=finish;
+        const lit=built.decals.surfaceFinish==="all"?/(Solid|Detail)$/:/Solid$/;
+        for(const group of partMeshes)for(const m of group)if(lit.test(m.name))m.material=finish;
         labels.onDisposeObservable.addOnce(()=>finish.dispose());
       }
       labels.onDisposeObservable.addOnce(() => print.dispose(false, true));
@@ -567,7 +573,7 @@ export class BuildingAccess implements System {
       y: y + ((part as Partial<InteriorStorey>).y ?? (floor && !isolate ? CONFIG.alumniInterior.levels[part.id as keyof typeof CONFIG.alumniInterior.levels] : 0)),
       lights: part.lights.map((l, idx) => {
         const pl = new PointLight(`${source.name}${part.id}Light_${idx}`, new Vector3(l.x, l.y, l.z), this.scene);
-        pl.diffuse = new Color3(...source.lightColor);
+        pl.diffuse = new Color3(...(l.color ?? source.lightColor));
         pl.specular = new Color3(0.25, 0.2, 0.15);
         pl.intensity = l.intensity;
         pl.range = l.range;
@@ -606,7 +612,7 @@ export class BuildingAccess implements System {
       shutter = { target, lift, seconds, panel, open, progress: Number(open) };
     }
     const arrival = built.spawn(door);
-    const outsideDoors = this.entrances.filter((e) => e.building === door.building && allowsEntrance(source, e));
+    const outsideDoors = this.entrances.filter((e) => (e.building === door.building || !!source.shares?.includes(e.building)) && allowsEntrance(INTERIORS[e.building], e));
     const seats = parts.flatMap((part) => (part.seats ?? []).map((seat) => ({ ...seat, y: seat.y + y })));
     this.room = { hinged, shutter, seats, meshes, lights, doors, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
     this.walker.setIndoors(true);
