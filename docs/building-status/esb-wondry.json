@@ -1,15 +1,16 @@
 {
-  "date": "2026-12-24",
+  "date": "2026-12-25",
   "places": [
     {
       "name": "Science and Engineering Building",
       "buildings": [
         "way/461630342"
       ],
-      "score": 79,
+      "score": 86,
       "pushes": [
         "Dec 10: PR #52 fit-olin-wondry",
-        "Dec 24: building/wondry-exterior, Garland facade and glass pavilion fixes applied, not re-scored"
+        "Dec 24: building/wondry-exterior, Garland facade and glass pavilion fixes applied, not re-scored",
+        "Dec 25: building/esb-refine, all sides, terrace, roof and service yard rebuilt from measured photos, re-scored 86"
       ]
     }
   ]
