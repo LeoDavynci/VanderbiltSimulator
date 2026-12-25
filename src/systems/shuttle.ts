@@ -8,26 +8,26 @@ import type { Walker } from "../player/walker";
 import { DoorTransition } from "./doorTransition";
 
 /** Pure: the stop within reach of (x, z), if any. */
-export const stopNear = (x: number, z: number, reach: number = CONFIG.broadway.street.shuttleReach): Stop | undefined => STOPS.find((s) => Math.hypot(s.at.x - x, s.at.z - z) < reach);
+export const stopNear = <Id extends string = Stop["id"]>(x: number, z: number, reach: number = CONFIG.broadway.street.shuttleReach, stops: readonly Stop<Id>[] = STOPS as unknown as readonly Stop<Id>[]): Stop<Id> | undefined => stops.find((s) => Math.hypot(s.at.x - x, s.at.z - z) < reach);
 
-export class Shuttle implements System {
+export class Shuttle<Id extends string = Stop["id"]> implements System {
   private readonly through: DoorTransition;
   private prompt = "";
 
-  constructor(private input: Input, private walker: Walker, private events: EventBus, private heightAt: (x: number, z: number) => number, ready: () => boolean) {
+  constructor(private input: Input, private walker: Walker, private events: EventBus, private heightAt: (x: number, z: number) => number, ready: () => boolean, private stops: readonly Stop<Id>[] = STOPS as unknown as readonly Stop<Id>[]) {
     this.through = new DoorTransition({ dolly: (s) => { walker.dolly = s; }, fade: (on) => events.emit("fade", { on }), ready });
   }
 
   update(dt: number): void {
     if (this.through.busy) return this.through.update(dt);
     const w = this.walker, p = w.pose, free = w.enabled && !w.riding && !w.sitting && !w.flying && !w.squirrel && !w.indoors && w.talkingTo === null;
-    const stop = free ? stopNear(p.x, p.z) : undefined;
+    const stop = free ? stopNear(p.x, p.z, undefined, this.stops) : undefined;
     this.say(stop?.prompt ?? "");
     if (stop && this.input.pressed(CONFIG.entrances.interaction.key)) { this.say(""); this.ride(stop); }
   }
 
-  ride(from: Stop): void {
-    const to = STOPS.find((s) => s.id === from.to)!.arrive;
+  ride(from: Stop<Id>): void {
+    const to = this.stops.find((s) => s.id === from.to)!.arrive;
     this.through.start(() => this.walker.placeAt(to.x, this.heightAt(to.x, to.z), to.z, to.yaw));
   }
 

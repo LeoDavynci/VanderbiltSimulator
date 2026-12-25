@@ -17,7 +17,7 @@ import { el } from "./dom";
 import { isTouchDevice } from "./touch";
 import { MapContext } from "./mapContext";
 import { strokeRoute } from "./routeDraw";
-import { shuttleMarks, type ShuttleMark } from "./shuttleMarks";
+import { shuttleMarks, wagonMarks, type ShuttleMark } from "./shuttleMarks";
 import { SPORT_MARKS } from "./sportMarks";
 import { boundsOfChunks, centroid, minimapOffset, nearestNamed, playerColor, snapPlace, rrectEdge, stepZoom, worldToMap, type Bounds, type Named, type OtherPlayer, type SnapPlace } from "./mapMath";
 
@@ -100,7 +100,7 @@ export class MapData {
       this.footprints.push(b.footprint);
       if (b.name) this.names.push({ name: b.name, ...centroid(b.footprint) });
     }
-    this.shuttles = shuttleMarks(downtown(bounds.minX + 1));
+    { const far = downtown(bounds.minX + 1); this.shuttles = [...shuttleMarks(far), ...wagonMarks(far)]; }
     for (const p of [...parkPlaces(), ...cornerPlaces()]) this.names.push({ name: p.name, ...centroid(p.footprint) });
     for (const b of buildings) this.snaps.push({ id: b.id, name: b.name ?? null, ...centroid(b.footprint), landmark: !!b.name && WELL_KNOWN.has(b.name), footprint: b.footprint });
   }

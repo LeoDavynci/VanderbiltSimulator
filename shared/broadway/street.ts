@@ -89,7 +89,7 @@ export const PIECES: readonly Piece[] = ([
 ] as readonly Piece[]).map(settled);
 
 /** Shuttle between campus and Broadway: where the shelters stand, and where you step off. x and z are world meters. */
-export interface Stop { id: "campus" | "broadway"; name: string; at: Post; arrive: Post; prompt: string; to: "campus" | "broadway" }
+export interface Stop<Id extends string = "campus" | "broadway"> { id: Id; name: string; at: Post; arrive: Post; prompt: string; to: Id }
 const stopAt = place({ u: -162.6, w: -15.4, turn: 90 }), off = place({ u: -158, w: -13, turn: 0 });
 export const STOPS: readonly Stop[] = [
   { id: "campus", name: "Broadway shuttle", at: { x: 374.2, z: 118.2, yaw: 2.3 }, arrive: { x: 372.2, z: 114.6, yaw: 2.3 }, prompt: "Ride the shuttle to Broadway", to: "broadway" },
