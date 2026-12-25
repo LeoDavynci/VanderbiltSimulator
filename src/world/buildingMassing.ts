@@ -384,7 +384,11 @@ function addRamp(mesh: MeshData, grid: number, ramp: Ramp, baseY: number, earcut
     }
     band(cursor, end, color);
   } else addFlatRoof(mesh, surface, [], top, color, earcut, slope);
-  if (thickness !== undefined) addFlatRoof(mesh, surface, [], foot, color, earcut, slope, true);
+  if (thickness !== undefined) {
+    const from = mesh.normals.length;
+    addFlatRoof(mesh, surface, [], foot, color, earcut, slope, true);
+    if (ramp.paleSoffit) for (let i = from; i < mesh.normals.length; i++) mesh.normals[i]! *= -1;
+  }
   if (ramp.boards) {
     const [u0, u1] = ramp.u, [w0, w1] = ramp.w;
     addCourtFinish(mesh, grid, { foundation: true, y: ramp.y[0], tone: "patio", finish: "boards",

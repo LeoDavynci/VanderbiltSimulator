@@ -334,9 +334,8 @@ export const CONFIG = {
       we2525_retail: { base: [0.80, 0.77, 0.71], line: [0.69, 0.66, 0.60] },
       we2525_plain: { base: [0.74, 0.67, 0.56], line: [0.63, 0.57, 0.47] },
       // opt-in Homewood Suites (cream limestone base, warm terracotta brick mid-floors, cream top frieze)
-      homewood_brick: { base: [0.72, 0.41, 0.31], line: [0.78, 0.70, 0.62] },
-      homewood_cream: { base: [0.90, 0.87, 0.81], line: [0.78, 0.74, 0.66] },
-      homewood_base: { base: [0.87, 0.84, 0.78], line: [0.74, 0.70, 0.63] },
+      homewood_brick: { base: [0.95, 0.46, 0.34], line: [0.8, 0.5, 0.4] },
+      homewood_ashlar: { base: [0.96, 0.93, 0.87], line: [0.8, 0.75, 0.68] },
       // opt-in The Adelicia (warm tan/taupe limestone podium + seafoam blue-green curtain-glass tower)
       adelicia_podium: { base: [0.76, 0.70, 0.60], line: [0.64, 0.58, 0.49] },
       adelicia_glass: { base: [0.40, 0.58, 0.59], line: [0.22, 0.26, 0.28] },
@@ -547,7 +546,7 @@ export const CONFIG = {
       kimptonGreige: [0.62, 0.61, 0.59, 1] as const, kimptonWhite: [0.91, 0.91, 0.90, 1] as const, kimptonDark: [0.16, 0.17, 0.19, 1] as const, kimptonGlass: [0.24, 0.32, 0.40, 1] as const, kimptonRoof: [0.85, 0.86, 0.87, 1] as const,
       we2525Stone: [0.76, 0.70, 0.60, 1] as const, we2525Brick: [0.68, 0.35, 0.26, 1] as const, we2525Glass: [0.36, 0.47, 0.58, 1] as const, we2525Roof: [0.81, 0.77, 0.71, 1] as const, we2525Dark: [0.17, 0.18, 0.20, 1] as const, we2525Charcoal: [0.24, 0.26, 0.29, 1] as const,
       // opt-in Homewood Suites, The Adelicia, Centennial Sportsplex
-      homewoodBrick: [0.72, 0.41, 0.31, 1] as const, homewoodCream: [0.90, 0.87, 0.81, 1] as const, homewoodRoof: [0.91, 0.90, 0.88, 1] as const, homewoodCanopy: [0.7, 0.6, 0.5, 1] as const, homewoodTrim: [0.76, 0.7, 0.61, 1] as const, homewoodCourt: [0.66, 0.45, 0.39, 1] as const, homewoodWalk: [0.7, 0.62, 0.52, 1] as const, homewoodLime: [0.78, 0.95, 0.1, 1] as const,
+      homewoodCream: [0.90, 0.87, 0.81, 1] as const, homewoodRoof: [0.91, 0.90, 0.88, 1] as const, homewoodStucco: [0.97, 0.94, 0.9, 1] as const, homewoodCanopy: [0.74, 0.68, 0.59, 1] as const, homewoodTrim: [0.76, 0.7, 0.61, 1] as const, homewoodCourt: [0.66, 0.45, 0.39, 1] as const, homewoodWalk: [0.7, 0.62, 0.52, 1] as const, homewoodLime: [0.78, 0.95, 0.1, 1] as const,
       adeliciaStone: [0.78, 0.73, 0.65, 1] as const, adeliciaTan: [0.68, 0.59, 0.47, 1] as const, adeliciaDeck: [0.80, 0.77, 0.71, 1] as const, adeliciaBronze: [0.24, 0.24, 0.26, 1] as const, adeliciaGlass: [0.42, 0.62, 0.62, 1] as const, adeliciaRoof: [0.78, 0.79, 0.80, 1] as const, adeliciaRoofDark: [0.46, 0.48, 0.50, 1] as const,
       plantMaroon: [0.47, 0.34, 0.35, 1] as const, plantPink: [0.84, 0.785, 0.77, 1] as const, plantRust: [0.72, 0.48, 0.335, 1] as const, // opt-in Power House, plant and Bryan Building roofs, switchyard gravel
       sportsplexAsphalt: [0.64, 0.63, 0.60, 1] as const, sportsplexGrass: [0.51, 0.69, 0.35, 1] as const, sportsplexGravel: [0.58, 0.38, 0.27, 1] as const, sportsplexCream: [0.93, 0.90, 0.83, 1] as const, sportsplexTeal: [0.66, 0.84, 0.88, 1] as const, sportsplexJoint: [0.50, 0.16, 0.11, 1] as const, sportsplexRed: [0.76, 0.17, 0.20, 1] as const, sportsplexGlass: [0.17, 0.26, 0.35, 1] as const,
@@ -1753,7 +1752,7 @@ export const CONFIG = {
       kimptonWin: { w: 1.85, h: 1.95, sill: 0.95 }, kimptonGlass: { w: 3.6, h: 4.0, sill: 0 },
       we2525Win: { w: 3.15, h: 2.75, sill: 0.65 }, we2525Shop: { w: 3.0, h: 3.1, sill: 0.15 },
       // opt-in Homewood Suites, The Adelicia, Centennial Sportsplex
-      homewoodWin: { w: 1.55, h: 1.9, sill: 0.9 }, homewoodBay: { w: 2.7, h: 2.8, sill: 0.5 },
+      
       adeliciaWin: { w: 1.9, h: 2.1, sill: 0.8 }, adeliciaGlass: { w: 3.6, h: 4.0, sill: 0 },
       recGroup: { w: 2.62, h: 1.65, sill: 0.82 }, recRibbon: { w: 3.6, h: 0.7, sill: 3.22 }, recBay: { w: 3.6, h: 0.41, sill: 2.32 }, recGrid: { w: 3.6, h: 4.0, sill: 0 },
       sacPair: { w: 2.0, h: 2.0, sill: 0.83 }, sacLow: { w: 2.0, h: 0.83, sill: 1.0 }, sacBand: { w: 2.0, h: 1.82, sill: 0.55 }, sacTall: { w: 2.48, h: 2.42, sill: 0.65 }, sacOpen: { w: 2.48, h: 3.07, sill: 0.05 },

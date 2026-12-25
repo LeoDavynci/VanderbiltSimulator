@@ -189,7 +189,7 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
     }
     return;
   }
-  if (k.wall === "limestone_calhoun") { // opt-in: Calhoun Hall ground storey, smooth coursed ashlar in running bond with fine joints
+  if (k.wall === "limestone_calhoun" || k.wall === "homewood_ashlar") { // opt-in: Calhoun Hall ground storey, smooth coursed ashlar in running bond with fine joints
     const s = F.calhounAshlar, course = cell / s.courses, block = cell / s.blocks;
     ctx.fillStyle = css(pal.line);
     ctx.fillRect(0, 0, size, size);
@@ -524,31 +524,6 @@ function drawCustomCell(ctx: CanvasRenderingContext2D, k: FacadeKey, ox: number,
     ctx.fillRect(x, y + r.wh * 0.48 - fr * 0.4, r.ww, fr * 0.8);
     return;
   }
-  if (k.style === "homewoodWin") {
-    ctx.fillStyle = "rgb(232,226,214)";
-    ctx.fillRect(x - fr * 1.6, y - fr * 1.8, r.ww + fr * 3.2, fr * 1.8);
-    ctx.fillRect(x - fr * 1.6, y + r.wh, r.ww + fr * 3.2, fr * 1.9);
-    ctx.fillStyle = "rgb(66,86,106)";
-    ctx.fillRect(x, y, r.ww, r.wh);
-    ctx.fillStyle = "rgba(255,255,255,0.16)";
-    ctx.fillRect(x, y, r.ww, r.wh * 0.3);
-    ctx.fillStyle = "rgb(232,226,214)";
-    ctx.fillRect(x + r.ww / 2 - fr * 0.4, y, fr * 0.8, r.wh);
-    ctx.fillRect(x, y + r.wh * 0.5 - fr * 0.4, r.ww, fr * 0.8);
-    return;
-  }
-  if (k.style === "homewoodBay") {
-    ctx.fillStyle = "rgb(46,52,50)";
-    ctx.fillRect(x - fr, y - fr, r.ww + 2 * fr, r.wh + 2 * fr);
-    ctx.fillStyle = "rgb(68,94,88)";
-    ctx.fillRect(x, y, r.ww, r.wh);
-    ctx.fillStyle = "rgba(255,255,255,0.16)";
-    ctx.fillRect(x, y, r.ww, r.wh * 0.3);
-    ctx.fillStyle = "rgb(46,52,50)";
-    for (let i = 1; i < 3; i++) ctx.fillRect(x + (r.ww * i) / 3 - fr * 0.45, y, fr * 0.9, r.wh);
-    ctx.fillRect(x, y + r.wh * 0.36 - fr * 0.4, r.ww, fr * 0.8);
-    return;
-  }
   if (k.style === "adeliciaWin") {
     ctx.fillStyle = "rgb(46,48,50)";
     ctx.fillRect(x - fr, y - fr, r.ww + 2 * fr, r.wh + 2 * fr);
@@ -598,7 +573,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     const ox = (i % n) * cell, oy = Math.floor(i / n) * cell;
     if (k.style === "sacPair" || k.style === "sacLow" || k.style === "sacBand" || k.style === "sacTall" || k.style === "sacOpen") { drawSacBay(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
     if (k.style === "recGroup" || k.style === "recRibbon" || k.style === "recBay" || k.style === "recGrid") { drawRecCell(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
-    if (k.style === "bakerWin" || k.style === "bakerSlot" || k.style === "bakerTop" || k.style === "catRibbon" || k.style === "catGlass" || k.style === "catPodium" || k.style === "wesleyDeck" || k.style === "wesleyShop" || k.style === "wesleyApt" || k.style === "aertsonShop" || k.style === "aertsonWin" || k.style === "aertsonMansard" || k.style === "kimptonWin" || k.style === "kimptonGlass" || k.style === "we2525Win" || k.style === "we2525Shop" || k.style === "homewoodWin" || k.style === "homewoodBay" || k.style === "adeliciaWin" || k.style === "adeliciaGlass") { drawCustomCell(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
+    if (k.style === "bakerWin" || k.style === "bakerSlot" || k.style === "bakerTop" || k.style === "catRibbon" || k.style === "catGlass" || k.style === "catPodium" || k.style === "wesleyDeck" || k.style === "wesleyShop" || k.style === "wesleyApt" || k.style === "aertsonShop" || k.style === "aertsonWin" || k.style === "aertsonMansard" || k.style === "kimptonWin" || k.style === "kimptonGlass" || k.style === "we2525Win" || k.style === "we2525Shop" || k.style === "adeliciaWin" || k.style === "adeliciaGlass") { drawCustomCell(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
     const arched = k.style === "gothic" || k.style === "arch" || k.style === "bigArch" || k.style === "kirkPair" || k.style === "kirkTop" || k.style === "bensonArch" || k.style === "bensonLow";
     if (k.style === "frame" || k.style === "frameTall" || k.style === "frameTop") { // exposed concrete frame: half columns on both cell edges and half floor bands top and bottom, so walls cut at whole bays keep the grid
       const c = cell * FS.frame.column / 2, b = cell * FS.frame.band / 2;
