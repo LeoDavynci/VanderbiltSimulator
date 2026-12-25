@@ -80,7 +80,7 @@ describe("the stairs of the food hall", () => {
   /** Walks a line of plan points with gravity and reports how high the feet end up. */
   function walk(y: number, route: readonly (readonly [number, number])[]): number {
     const [sx, sz] = toWorld(...route[0]!); body.position.set(sx, y + S.height / 2 + 0.05, sz); body.computeWorldMatrix(true); let vy = 0;
-    for (const [i, p] of route.entries()) { const [x, z] = toWorld(...p); let left = 1200; while (Math.hypot(x - body.position.x, z - body.position.z) > 0.15) { if (!left--) throw new Error(`stuck before point ${i}, feet at ${(body.position.y - S.height / 2).toFixed(2)}`); const dx = x - body.position.x, dz = z - body.position.z, k = 0.045 / Math.hypot(dx, dz), before = body.position.y; vy = Math.max(-3, vy - 0.3); body.moveWithCollisions(new Vector3(dx * k, vy / 60, dz * k)); if (body.position.y - before > -0.004) vy = 0; } }
+    for (const [i, p] of route.entries()) { const [x, z] = toWorld(...p); let left = 2600; while (Math.hypot(x - body.position.x, z - body.position.z) > 0.15) { if (!left--) throw new Error(`stuck before point ${i}, feet at ${(body.position.y - S.height / 2).toFixed(2)}`); const dx = x - body.position.x, dz = z - body.position.z, d = Math.hypot(dx, dz); vy -= S.gravity / 60; const before = body.position.y; body.moveWithCollisions(new Vector3((dx / d) * 2.2 / 60, vy / 60, (dz / d) * 2.2 / 60)); if (body.position.y - before > vy / 60 + 1e-4) vy = 0; body.computeWorldMatrix(true); } }
     return body.position.y - S.height / 2;
   }
   for (const f of FLIGHTS) it(`climbs the ${f.id} stair and comes back down`, () => {
