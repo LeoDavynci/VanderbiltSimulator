@@ -27,9 +27,13 @@ const svg = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
   return e;
 };
 
+const PARTY = 36; // pieces of confetti, matching kickHud.ts
+
 /** The race screen: lobby and race panels and the leaderboard down the left, the track map top right, lights and flags in the middle. */
 export class KartHud {
   private readonly root = el("div", "u-kart", "", uiRoot());
+  private party: HTMLElement | null = null;
+  private partyTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly left = el("div", "u-kart-left", "", this.root);
   private readonly lobby = el("div", "u-panel u-kart-lobby", "", this.left);
   private readonly lobbyText = [el("b", "", "", this.lobby), el("div", "", "", this.lobby), el("div", "u-sub", "", this.lobby), el("div", "u-sub", "", this.lobby)] as const;
@@ -106,7 +110,33 @@ export class KartHud {
     if (flag) { text(this.flag, flag.text); this.flag.dataset.tone = flag.tone; }
   }
 
-  dispose(): void { this.root.remove(); }
+  /** Big stamp and confetti burst for a new personal best or all-time record, matching field goal's PERFECT! celebration. */
+  celebrate(title: string, subtitle: string, tone: "personal" | "record", calm: boolean): void {
+    this.clearParty();
+    const party = el("div", calm ? "u-kick-party u-kart-party calm" : "u-kick-party u-kart-party", "", uiRoot());
+    party.dataset.tone = tone;
+    party.setAttribute("aria-hidden", "true");
+    const box = el("div", "u-kart-party-box", "", party);
+    el("b", "", title, box);
+    if (subtitle) el("span", "", subtitle, box);
+    if (!calm) for (let i = 0; i < PARTY; i++) {
+      const a = Math.random() * Math.PI * 2, r = 12 + Math.random() * 30, s = el("i", "", "", party).style;
+      s.setProperty("--x", `${(Math.cos(a) * r).toFixed(1)}vw`);
+      s.setProperty("--y", `${(Math.sin(a) * r * 0.6 - 8).toFixed(1)}vh`);
+      s.setProperty("--spin", `${Math.round(Math.random() * 900 - 450)}deg`);
+      s.setProperty("--hue", String(Math.floor(Math.random() * 6) * 55));
+    }
+    this.party = party;
+    this.partyTimer = setTimeout(() => this.clearParty(), 2200);
+  }
+
+  private clearParty(): void {
+    if (this.partyTimer !== undefined) { clearTimeout(this.partyTimer); this.partyTimer = undefined; }
+    this.party?.remove();
+    this.party = null;
+  }
+
+  dispose(): void { this.clearParty(); this.root.remove(); }
 }
 
 type Write = (words: string, x: number, y: number, size: number, color: string, align?: CanvasTextAlign, max?: number) => void;

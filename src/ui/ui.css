@@ -1068,3 +1068,9 @@ body.is-title .u-kart { display: none; }
 .u-kart .u-panel.u-kart-flag[data-tone=blue] { background: #1f5fe0; color: #fff; }
 .u-kart .u-panel.u-kart-flag[data-tone=red] { background: #c81e2b; color: #fff; }
 .u-kart .u-panel.u-kart-flag[data-tone=checker] { background: repeating-conic-gradient(#111 0 25%, #555 0 50%) 0 0 / 16px 16px; color: #fff; text-shadow: 0 1px 4px #000; }
+.u-kart-party-box { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; white-space: nowrap; animation: u-kick-stamp 2.1s cubic-bezier(.2, 1.4, .4, 1) forwards; }
+.u-kart-party.calm .u-kart-party-box { animation-name: u-kick-fade; }
+.u-kart-party .u-kart-party-box b { position: static; transform: none; animation: none; font-size: clamp(32px, 5.6vw, 84px); }
+.u-kart-party[data-tone=personal] .u-kart-party-box b { color: #3ddc84; }
+.u-kart-party[data-tone=record] .u-kart-party-box b { color: var(--yellow); }
+.u-kart-party-box span { font-size: clamp(18px, 2.4vw, 32px); font-weight: 800; color: #fff; text-shadow: 0 0 4px #000, 0 3px 14px rgba(0, 0, 0, .8); font-variant-numeric: tabular-nums; }
