@@ -102,6 +102,6 @@ canopy, covered walk) and keep each building's massing short.
 ## Views
 `tests/e2e/fitViews.ts`: `...fitViews(slug, { grid, u, w, reach, height })` gives nine cameras: four corners (`ne`, `se`, `sw`, `nw`),
 four walls straight on (`u1`, `w1`, `u0`, `w0`) and `top`. `capture.ts <slug>` photographs the real building from the same nine, so
-after changing the spot, capture again. Add two eye-level matches with `streetView(slug, 1 | 2, address)`, which reads the camera from
+after changing the spot, capture again. Add two eye-level matches with `streetView(slug, 1 to 4, address)`, which reads the camera from
 the Street View address, or `photoView(slug, 1 | 2, lat, lon, heading, aimHeight)` for any other photo. Spread them into `VIEWS` (or a
 small `tests/e2e/views<Name>.ts` that `views.ts` spreads). `--clean` renders draw full detail at any distance, without fog.

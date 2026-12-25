@@ -1,6 +1,21 @@
 # Fit report: Science and Engineering Building with The Wond'ry (way/461630342)
 
-Last score **79 / 100** from the December 10 review. The December 24 changes have not been re-scored.
+Last score **86 / 100**, given on December 25, 2026 by a separate checker to the model as it stands. The pass mark is 90.
+
+## December 25, 2026
+
+Refined against nine measured Google Earth and aerial pictures, the lidar roof heights and four Street View pictures (Highland, 25th, Garland and the south-west corner).
+
+- **Highland wall:** 13 window columns at their real spacing, tall strips and pale panels above, a precast base with its service doors and ducts. The invented window grid is gone.
+- **25th Avenue:** hanging glass corner, deep rounded fins, glass strips between them and the blank brick wall.
+- **Terrace:** angled retaining wall, raised patio, two-flight stair, rails and planted bed. The wrong ramp and stair are gone.
+- **The Wond'ry:** recessed ground storey between piers, garden wall, plaza bands, planted roof with three skylights. Its door moved to the east end, under the link to Olin.
+- **Roof and yard:** four fans, air handlers, ducts and penthouse in place of plain boxes, a flat drum roof, and an open service yard with a louvre screen in place of the solid dock.
+- **East side:** glass slot, corner notch, north-east glass bay and the wing roof.
+
+The Garland brick bow keeps its eleven window stacks from December 24. The player was walked up the 25th stair and to the three doors, and all of them can be reached. All 2,546 tests passed and the production build succeeded. Slabs went from 703 to 2,266 and the building from about 10,200 to 28,600 triangles, so the frame rate needs a check on the laptop.
+
+Score: plan 18/20, heights 15/15, roof 9/10, facade 12/15, site 21/25, colors 7/10, no visible defects 4/5.
 
 ## December 24, 2026
 
@@ -12,8 +27,16 @@ Both camera views were checked in clear weather and rain. All 2,434 tests passed
 
 ## Still open
 
-- A closer unobstructed view would help verify the entrance, the underside of the pavilion and the lobby setback. The west stair return and the screened roof equipment are estimates.
-- The south wing windows, loading dock, west terrace planting and rooftop equipment detail remain as described in the original review below.
+Ranked by the points the checker gave them.
+
+1. The concrete reads darker and greener than the warm light grey in the photos, and the curtain walls show too much contrast between light and dark panes.
+2. The low strip at the west end, between the terrace and the 25th Avenue sidewalk, is a light deck. The plan shows a darker lower level with a long sloped, walled run to the south corner. A level photo would settle it.
+3. The building name and crest on the 25th Avenue wall are left out.
+4. The curving gravel band in the west planting bed is missing.
+5. The east wing roof should be grey gravel, not tan.
+6. The Wond'ry mullions should be thinner and closer together, and the round columns under the glass corner hardly show from 25th.
+7. Small marks: a pale line down one west pier, a dotted dark line on the glass corner, and a dark gap under the louvre screen.
+8. The entry under the link to Olin is simplified. A close photo of it and of the pavilion underside would help.
 
 ## December 10, 2026 review
 

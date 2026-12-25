@@ -22,7 +22,6 @@ export type WallKind = "brick_commons" | "stone_commons" | "brick_warren" | keyo
   | "brick_divinity" | "brick_divinity_plain" | "brick_buttrick_plain" | "brick_divinity_aisle" | "brick_divinity_small" | "brick_benton_pierced"
   | "brick_benson" | "brick_benson_base" | "brick_benson_plain" | "brick_oldcentral"
   | "concrete_olin" | "concrete_olin_ribbon"
-  | "brick_esb" | "brick_esb_north" | "stone_esb_podium" | "concrete_esb_top" | "glass_esb" | "glass_esb_pavilion"
   | "stadium_charcoal" | "stadium_charcoal_plain" | "stadium_glass" | "stadium_frosted" | "stadium_tan" | "stadium_white"
   | "brick_library_plain" | "concrete_library_plain"
   | "brick_sac" | "brick_sac_ground" | "brick_sac_top" | "brick_sac_rotunda" | "brick_sac_loggia" | "brick_sac_plain" | "brick_sac_dark"
@@ -163,13 +162,6 @@ export function facadeKey(wall: string, trim: string, family?: string): FacadeKe
   // opt-in: Olin Hall raw concrete (blank, west face glass bands, low glazed base)
   if (wall === "concrete_olin") return { wall, trim: "stone", style: "none" };
   if (wall === "concrete_olin_ribbon") return { wall, trim: "glass", style: "quad" };
-  // opt-in: Science and Engineering Building zones (south brick, north brick, precast podium, cream top storey, curtain glass, Wond'ry band)
-  if (wall === "brick_esb") return { wall, trim: "white", style: "rect" };
-  if (wall === "brick_esb_north") return { wall, trim: "white", style: "tall" };
-  if (wall === "stone_esb_podium") return { wall, trim: "stone", style: "slot" };
-  if (wall === "concrete_esb_top") return { wall, trim: "stone", style: "none" };
-  if (wall === "glass_esb") return { wall, trim: "glass", style: "curtain" };
-  if (wall === "glass_esb_pavilion") return { wall, trim: "white", style: "owenGrid" };
   if (wall === "stadium_charcoal") return { wall, trim: "glass", style: "ribbon" };
   if (wall === "stadium_charcoal_plain" || wall === "stadium_frosted" || wall === "stadium_tan") return { wall, trim: "stone", style: "none" };
   if (wall === "stadium_glass") return { wall, trim: "glass", style: "curtain" };

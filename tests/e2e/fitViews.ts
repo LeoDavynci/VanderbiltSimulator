@@ -40,7 +40,7 @@ export function photoView(slug: string, which: 1 | 2, lat: number, lon: number, 
 }
 
 /** The camera of a Street View picture, read from the address bar: `.../@36.146,-86.8028,3a,75y,120h,100t/...` (90t is level). */
-export function streetView(slug: string, which: 1 | 2, url: string): View {
+export function streetView(slug: string, which: 1 | 2 | 3 | 4, url: string): View {
   const m = /@(-?[\d.]+),(-?[\d.]+),[\d.]+a,([\d.]+)y,(?:([\d.]+)h,)?([\d.]+)t/.exec(url);
   if (!m) throw new Error(`no Street View camera in "${url}": copy the address after the picture has loaded`);
   const [lat, lon, tall, heading, tilt] = m.slice(1).map((n) => Number(n ?? 0)) as [number, number, number, number, number];

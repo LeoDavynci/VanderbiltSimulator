@@ -253,13 +253,6 @@ export const CONFIG = {
       // round 2: warm industrial grey (about #B0ABA0) from the user photos (user-fins-and-pylons, user-sv-garland-fin-base), joints darker
       concrete_olin: { base: [0.69, 0.67, 0.63], line: [0.56, 0.54, 0.5] }, // blank precast panels on the pylons, tabs and bays
       concrete_olin_ribbon: { base: [0.69, 0.67, 0.63], line: [0.56, 0.54, 0.5] }, // west fin bays: four-pane ribbon windows, dark frames
-      // opt-in: Science and Engineering Building and The Wond'ry (data/reference/esb-wondry)
-      brick_esb: { base: [0.6, 0.33, 0.25], line: [0.74, 0.71, 0.65] }, // red brick, white-framed rectangular windows (south face)
-      brick_esb_north: { base: [0.6, 0.33, 0.25], line: [0.74, 0.71, 0.65] }, // red brick, tall narrow windows (curved north face)
-      stone_esb_podium: { base: [0.73, 0.72, 0.68], line: [0.63, 0.62, 0.59] }, // pale grey precast podium, square windows
-      concrete_esb_top: { base: [0.88, 0.86, 0.8], line: [0.8, 0.78, 0.72] }, // cream panel top storey
-      glass_esb: { base: [0.5, 0.56, 0.6], line: [0.42, 0.47, 0.5] }, // blue-grey curtain wall of the fin towers, corners and drum
-      glass_esb_pavilion: { base: [0.9, 0.9, 0.88], line: [0.84, 0.84, 0.82] }, // Wond'ry curved band, pale mullion grid
       // opt-in: FirstBank Stadium (data/reference/stadium, 2025/2026 Huber Center and South End Zone)
       stadium_charcoal: { base: [0.25, 0.27, 0.30], line: [0.18, 0.20, 0.23] },
       stadium_charcoal_plain: { base: [0.25, 0.27, 0.30], line: [0.18, 0.20, 0.23] },
@@ -464,7 +457,8 @@ export const CONFIG = {
       accents: [[0.75, 0.3, 0.2, 1], [0.86, 0.66, 0.25, 1], [0.36, 0.56, 0.72, 1], [0.8, 0.84, 0.86, 1]] as const,
       glass: { bronze: [0.32, 0.27, 0.27, 0.7] as const, dark: [0.17, 0.2, 0.25, 0.8] as const, teal: [0.36, 0.55, 0.62, 0.7] as const, blue: [0.4, 0.6, 0.74, 0.7] as const,
         // Wond'ry curtain wall, sky-facing lights and shaded panels beneath the overhang.
-        azure: [0.19, 0.49, 0.73, 0.86] as const, smoke: [0.075, 0.19, 0.25, 0.86] as const },
+        azure: [0.19, 0.49, 0.73, 0.86] as const, smoke: [0.075, 0.19, 0.25, 0.86] as const,
+        night: [0.02, 0.05, 0.055, 0.88] as const /* its shaded ground storey */ },
       frame: { iron: [0.2, 0.2, 0.22, 1] as const, pewter: [0.46, 0.48, 0.48, 1] as const, silver: [0.8, 0.84, 0.86, 1] as const, cream: [0.86, 0.83, 0.77, 1] as const } },
     tones: {
       // opt-in Garland rock garden ground (Massing.pavements, read by eye from the walking video): paver bed as seen from afar, pine
