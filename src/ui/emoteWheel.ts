@@ -56,7 +56,7 @@ export class EmoteWheel implements System {
       }
       const arrow = DIRECTIONS.indexOf(event.code);
       const digit = WHEEL_EMOTES.findIndex((_, i) => event.code === `Digit${i + 1}`);
-      const choice = arrow >= 0 ? (arrow * WHEEL_EMOTES.length) / DIRECTIONS.length : digit;
+      const choice = arrow >= 0 ? Math.round((arrow * WHEEL_EMOTES.length) / DIRECTIONS.length) : digit;
       if (choice < 0) return;
       event.stopImmediatePropagation();
       event.preventDefault();

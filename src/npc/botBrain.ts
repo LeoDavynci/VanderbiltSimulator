@@ -72,7 +72,7 @@ export function veer(yaw: number, wall: { d: number; nx: number; nz: number } | 
 }
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
-const CHEERS: readonly Emote[] = ["wave", "cheer", "dance", "laugh", "sixSeven", "clap", "point"];
+const CHEERS: readonly Emote[] = ["wave", "cheer", "dance", "laugh", "sixSeven", "clap", "point", "scuba"];
 
 export class BotBrain {
   mode: BotMode = "look";

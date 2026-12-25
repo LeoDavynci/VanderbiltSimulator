@@ -39,7 +39,7 @@
 
 - Every drawn chair, sofa, toilet, patio chair, bench, lounger and bleacher is a seat. Outdoor ones come from the building data: patio tables seat themselves, and a slab becomes a bench by adding `sit` (which way the sitter faces).
 - The FirstBank Stadium bowl has no modeled chairs (painted stripes on tall concrete steps), so it has no seats.
-- The emote wheel is a ring of eight with a see-through middle. New emotes go on the end of `EMOTES`; network codes of older ones never move.
+- The emote wheel is a ring (nine since the scuba dance) with a see-through middle. New emotes go on the end of `EMOTES`; network codes of older ones never move.
 
 ## 2026-12-15 Hills pull vehicles
 - Asked for directly by the user: cars barely rolled downhill. Slopes now pull cars, bikes and scooters (src/vehicles/slope.ts), with gravity at 14 m/s2 so it feels quick (CONFIG.hills).
