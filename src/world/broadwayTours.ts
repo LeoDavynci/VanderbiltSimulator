@@ -99,13 +99,19 @@ export function buildTour(scene: Scene, kind: Tour) {
   glow.disableLighting = true;
   glow.emissiveColor = Color3.White();
   const g = new Geo(), lights = new Geo();
-  if (kind === "express") expressBody(g, lights);
+  // Scale the coachwork separately so the wheels stay round and riders keep their actual height.
+  const body = new TransformNode(kind + "Body", scene);
+  body.parent = root;
+  if (kind === "express") {
+    body.scaling.set(1, T.express.floor / 1.08, T.express.length / 11.6);
+    expressBody(g, lights);
+  }
   else buildSmallTour(g, lights, kind);
   for (const mesh of [g.toMesh(kind, scene, paint), lights.toMesh(kind + "LED", scene, glow)]) {
-    mesh.parent = root;
+    mesh.parent = body;
     mesh.isVisible = true;
   }
-  marquee(scene, root, kind);
+  marquee(scene, body, kind);
   const wheel = buildCarWheelMesh(scene, paint, spec.radius);
   wheel.parent = root;
   const wheels = [-1, 1].flatMap((side) => [-1, 1].map((end) => {

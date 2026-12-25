@@ -33,7 +33,7 @@ class TourVehicle {
     for (const local of this.spots.filter((s) => Math.abs(s.z + 0.5) < 0.8)) {
       this.free.push({ local, seat: { ...local, y: 0, height: T[kind].seat, kind: "bench", tour: { id: tours.indexOf(kind) * 4 + this.free.length, exit: { x: 0, y: 0, z: 0 } } } });
     }
-    for (let i = 0; i < (kind === "express" ? 8 : 5); i++) this.circles.push({ x: 0, z: 0, y0: 0, h: 2.8, r: 1.25 });
+    for (let i = 0; i < (kind === "express" ? 8 : 5); i++) this.circles.push({ x: 0, z: 0, y0: 0, h: kind === "express" ? T.express.height : 2.8, r: 1.25 });
   }
 
   private fill(): void {

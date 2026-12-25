@@ -953,7 +953,7 @@ export const CONFIG = {
     tours: {
       first: -158, spacing: 104, stopsPerSide: 4, lane: 7.85, dwell: 8, travel: 25, stagger: 88,
       reach: 5.8, heightTolerance: 1.5, draw: 185, actors: 65, crankRadius: 0.105, pedalTurns: 19,
-      express: { name: "Honky Tonk Party Express", length: 11.6, floor: 1.08, seat: 0.51, radius: 0.55 },
+      express: { name: "Honky Tonk Party Express", length: 12.3, floor: 1.23, seat: 0.51, radius: 0.615, height: 3.72 },
       bus: { name: "Neon Rodeo party bus", length: 7.6, floor: 0.79, seat: 0.51, radius: 0.43 },
       tavern: { name: "Pedal Tavern", length: 5.6, floor: 0.37, seat: 0.72, radius: 0.34 },
     },
@@ -3808,6 +3808,7 @@ export const CONFIG = {
       hot: [1, 0.24, 0.62] as const, amber: [1, 0.64, 0.2] as const, cyan: [0.3, 0.88, 1] as const, violet: [0.62, 0.36, 1] as const, bulb: [1, 0.86, 0.6] as const,
     },
   },
+  aldean: { buildingId: "way/464661784", elevation: 1040, lightColor: [1, 0.82, 0.68] as const },
   // The inside of Honky Tonk Central (src/world/honkyTonkInterior.ts), planned in shared/honkyTonkPlan.ts.
   honkyTonk: {
     elevation: 980, atlasSize: 4096, proud: 0.02, /* pictures this far in front of their boards: closer than a centimeter flickers this far from the map origin */ spawnStep: 1.1, lightColor: [1, 0.86, 0.7] as const,

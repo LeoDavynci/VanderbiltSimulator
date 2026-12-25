@@ -20,6 +20,8 @@ Read in December 2026. What was open and closed is as of 24 December 2026.
 | Inside Casa Rosa, with its roof deck and bar | `shared/casaRosaPlan.ts`, `src/world/casaRosaInterior.ts` (see `docs/casa-rosa.md`) |
 | Inside the Lucky Bastard Saloon: the club, its light show and its song | `shared/luckyClubPlan.ts`, `src/world/luckyClubInterior.ts`, `src/systems/luckyShow.ts` (see `docs/lucky-club.md`) |
 | Inside Honky Tonk Central, three floors and four balconies | `shared/honkyTonkPlan.ts`, `src/world/honkyTonkInterior.ts` (see `docs/honky-tonk-central.md`) |
+| Jason Aldean’s, four levels including a rooftop deck | `src/world/aldeanInterior.ts` |
+| Rideable party buses and pedal tavern | `src/props/broadwayTours.ts`, `src/world/broadwayTours.ts`, `src/systems/partyTours.ts` |
 | Shuttle | `src/systems/shuttle.ts` |
 | Streets, sidewalks, footprints, door levels | `npm run build:broadway`, then `npm run build:specs` |
 | Ground | `tools/python/broadway_terrain.py` |
@@ -119,3 +121,7 @@ Pedestrian Bridge as far as the barrier. The sidewalks are busiest from sundown 
 - The buildings from 6th to 8th, the Schermerhorn and the AT&T tower are plain. The bars are 1st to 5th.
 - Only some bars can be entered: Casa Rosa and Honky Tonk Central.
 - The retractable bollards by Rep. John Lewis Way are lowered: the street never closes to cars.
+
+### Jason Aldean’s Kitchen + Rooftop Bar
+
+The [opening announcement](https://jasonaldeansbar.com/nashville/nashville-opening-announcement/) describes four stories, the tractor and the outdoor patio. [The Infatuation](https://www.theinfatuation.com/nashville/reviews/jason-aldean-s-kitchen-rooftop-bar) describes the red booths, bottle display, Food Basket and bigger rooftop stage. The front door, street width and deck elevation follow the exterior lot. The stairs, floor assignments, playable depth, fittings and painted view are approximations. The rear service areas are omitted.

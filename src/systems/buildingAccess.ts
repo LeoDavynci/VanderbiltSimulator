@@ -21,6 +21,7 @@ import { buildAlumniInterior } from "../world/alumniInterior";
 import { buildEbiInterior } from "../world/ebiInterior";
 import { buildKirklandInterior } from "../world/kirklandInterior";
 import type { InteriorBuild, InteriorElevator, InteriorStorey, RoomDoor } from "../world/interiorParts";
+import { buildAldean } from "../world/aldeanInterior";
 import { buildHonkyTonkInterior, HONKY_TONK_DOORS } from "../world/honkyTonkInterior";
 import { buildCasaRosaInterior, CASA_ROSA_DOORS } from "../world/casaRosaInterior";
 import { buildLuckyClubInterior, LUCKY_DOOR, LUCKY_LOTS } from "../world/luckyClubInterior";
@@ -47,6 +48,7 @@ interface InteriorSource { networkRoom?: string; entranceNames?: readonly string
 
 /** Buildings with a fitted interior, keyed by building id. Every other door only says one is coming. */
 const INTERIORS: Record<string, InteriorSource> = {
+  [CONFIG.aldean.buildingId]: { name: "aldeanInterior", elevation: CONFIG.aldean.elevation, build: buildAldean, lightColor: CONFIG.aldean.lightColor },
   [I.buildingId]: { name: "ebiInterior", elevation: I.elevation, build: () => buildEbiInterior(), lightColor: [1.0, 0.92, 0.78] },
   [CONFIG.alumniInterior.buildingId]: {
     name: "alumniInterior", elevation: CONFIG.alumniInterior.elevation, build: () => buildAlumniInterior(), lightColor: CONFIG.alumniInterior.pointLightColor,

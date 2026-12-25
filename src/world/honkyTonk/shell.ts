@@ -86,7 +86,7 @@ function plates(kit: Kit): void {
   for (const x of BAYS) for (const f of BALCONY.floors) if (f < 3) { const s = kit.at(f, x, -BALCONY.out / 2, "front"); s.box(0, LEVEL[3] - LEVEL[2] - 0.15, 0, 2 * BALCONY.half, 0.02, BALCONY.out, T.dark); } // the balcony above is the lower one's roof
 }
 
-const at3 = (x: number, b: number, y: number): V => { const [wx, wz] = toWorld(x, b); return [wx, y, wz]; }, add = (p: V, up: number): V => [p[0], p[1] + up, p[2]];
+const add = (p: V, up: number): V => [p[0], p[1] + up, p[2]];
 /** A flat sloped piece to walk on. */
 function slope(m: MeshData, q: readonly [V, V, V, V]): void {
   const e = [0, 1, 2].map((i) => q[1][i]! - q[0][i]!), f = [0, 1, 2].map((i) => q[3][i]! - q[0][i]!), n: V = [e[1]! * f[2]! - e[2]! * f[1]!, e[2]! * f[0]! - e[0]! * f[2]!, e[0]! * f[1]! - e[1]! * f[0]!], k = (n[1] < 0 ? -1 : 1) / Math.hypot(...n), up: V = [n[0] * k, n[1] * k, n[2] * k], ids = q.map((p) => vert(m, p, up, [0, 0], [1, 1, 1, 1]));
@@ -94,8 +94,8 @@ function slope(m: MeshData, q: readonly [V, V, V, V]): void {
 }
 type Line = (t: number) => { x: number; b: number; y: number };
 /** A rail like a station platform's: steel posts, wire between them, an oak handrail, and an invisible wall to lean on. */
-function rail(kit: Kit, floor: FloorId, line: Line, length: number, pieces: number, tone: Rgb = T.iron): void {
-  const s = new Sculpt(kit.floors[floor].detail, [0, 0, 0]), wall = new Sculpt(kit.walk, [0, 0, 0]), n = Math.max(1, Math.round(length / 1.1)), H = R.rail, P = (t: number, up: number): V => { const p = line(t); return at3(p.x, p.b, p.y + up); };
+export function rail(kit: Kit, floor: FloorId, line: Line, length: number, pieces: number, tone: Rgb = T.iron): void {
+  const s = new Sculpt(kit.floors[floor].detail, [0, 0, 0]), wall = new Sculpt(kit.walk, [0, 0, 0]), n = Math.max(1, Math.round(length / 1.1)), H = R.rail, P = (t: number, up: number): V => { const p = line(t); return kit.point(p.x, p.b, p.y + up); };
   for (const i of range(n + 1)) { const p = P(i / n, 0); bar(s, p[0], p[1], p[2], 0.05, H, 0.05, tone); }
   for (const i of range(pieces)) {
     const a = i / pieces, b = (i + 1) / pieces, p = P(a, 0), q = P(b, 0), dx = q[0] - p[0], dz = q[2] - p[2], len = Math.hypot(dx, dz) || 1, nx = (-dz / len) * 0.05, nz = (dx / len) * 0.05;
@@ -105,7 +105,8 @@ function rail(kit: Kit, floor: FloorId, line: Line, length: number, pieces: numb
 }
 
 /** Straight steps over the slope the player really walks on: oak treads, steel nosing, a painted riser. Nobody gets in under them. */
-function stair(kit: Kit, f: (typeof FLIGHTS)[number]): void {
+export function stair(kit: Kit, f: { floor: FloorId; x: Span; foot: number; head: number; from: number; to: number; risers: number; open: readonly (0 | 1)[] }): void {
+  const at3 = kit.point.bind(kit);
   const detail = new Sculpt(kit.floors[f.floor].detail, [0, 0, 0]), solid = new Sculpt(kit.floors[f.floor].solid, [0, 0, 0]), rise = (f.to - f.from) / f.risers, run = (f.head - f.foot) / f.risers, tones = [T.red, T.cream] as const;
   for (const i of range(f.risers)) {
     const b0 = f.foot + i * run, b1 = b0 + run, y = f.from + rise * (i + 1), [x0, x1] = f.x, ring = (h: number): V[] => [at3(x0, b0, h), at3(x1, b0, h), at3(x1, b1, h), at3(x0, b1, h)];

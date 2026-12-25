@@ -138,7 +138,20 @@ export class MapData {
   }
 
   /** Name of the building at or near (x, z), or null out in the open. */
-  nameAt(x: number, z: number): string | null { return nearestNamed(this.names, x, z, U.placeNameM)?.name ?? null; }
+  nameAt(x: number, z: number): string | null {
+    // Deep, irregular Broadway lots can put the next bar's center closer than our own.
+    if (downtown(x)) {
+      let best: number = U.placeNameM, name: string | null = null;
+      for (const b of this.buildings) {
+        if (!b.name) continue;
+        const d = distToFootprint(x, z, b.footprint);
+        if (d === 0) return b.name;
+        if (d < best) { best = d; name = b.name; }
+      }
+      return name;
+    }
+    return nearestNamed(this.names, x, z, U.placeNameM)?.name ?? null;
+  }
 
   insideBuilding(x: number, z: number): boolean { return this.footprints.some((f) => distToFootprint(x, z, f) === 0); }
 
