@@ -11,6 +11,7 @@ on:
       - 'src/player/mountedStrike.ts'
       - 'src/world/weatherKinds.ts'
       - 'shared/centroid.ts'
+      - 'shared/k1Track.ts'
       - 'public/world/buildings.json' # the daily race route is worked out from it
       - 'shared/supabase.ts'
       - 'src/npc/bot*.ts' # the fake players and how they move

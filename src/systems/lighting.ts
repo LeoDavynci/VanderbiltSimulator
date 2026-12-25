@@ -28,7 +28,7 @@ export class Lighting implements System {
   private elapsed = 0;
   private wx: WeatherEffects = NEUTRAL_EFFECTS;
   private wxDirty = true;
-  private indoors = false;
+  private indoors = false; private windowless = false;
   private applyIn = 0;
   private lastHour = -1;
   private lastMatCount = -1;
@@ -166,8 +166,10 @@ export class Lighting implements System {
   }
 
   /** Toggle between outdoor sky/sun/fog and isolated interior fill lighting. */
-  setIndoors(on: boolean): void {
+  /** windowless: a hall under its own lamps, as bright at midnight as at noon. */
+  setIndoors(on: boolean, windowless = false): void {
     if (this.indoors === on) return;
+    this.windowless = windowless;
     this.indoors = on;
     this.sun.setEnabled(!on);
     if (on) {
@@ -187,7 +189,7 @@ export class Lighting implements System {
 
   /** Indoor fill follows the sky outside: the windows let daylight in and go dark at night. */
   private applyInterior(): void {
-    const i = CONFIG.ebiInterior, s = skyState(this.time.hour), f = interiorFill(s.elevationDeg, s.ambientColor, i.ambientIntensity, i.ambientColor);
+    const i = CONFIG.ebiInterior, s = skyState(this.windowless ? 12 : this.time.hour), f = interiorFill(s.elevationDeg, s.ambientColor, i.ambientIntensity, i.ambientColor);
     this.ambient.intensity = f.intensity * this.brightness;
     this.ambient.diffuse.set(f.color[0], f.color[1], f.color[2]);
     this.lastHour = this.time.hour;

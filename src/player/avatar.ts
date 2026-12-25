@@ -113,6 +113,7 @@ export class Avatar {
   private chest: TransformNode;
   private neck: TransformNode;
   private cup?: TransformNode;
+  private readonly stowed: TransformNode[] = []; // what a race helmet and a bucket seat leave no room for: hair, hat, headphones and bag
   private clavicles: [TransformNode, TransformNode];
   private wrists: [TransformNode, TransformNode];
   /** Only a skinned body has these (the crowd's posing rig has no fingers or toes). */
@@ -249,7 +250,6 @@ export class Avatar {
     if (this.player) {
       groups.push(skin(this.neck, female ? scaleGeo(PLAYER_NECK, A.player.female.neckScale, [0, 0, 0]) : PLAYER_NECK));
       groups.find((g) => g.joint === this.torso)!.bind = (part) => {
-        if (part.name.startsWith("torso.bag.")) return () => [[this.chest, 1]];
         // The waistband stays with the pelvis. Each side of the hem follows its own thigh.
         if (part.name === "torso.skirt") return (v) => {
           const w = clamp((HIP_Y - v.y) / A.player.skirtBlend, [0, 1]);
@@ -282,8 +282,11 @@ export class Avatar {
     if (this.cup) joints.push(this.cup);
     const headGroup = groups.find((g) => g.joint === this.head)!;
     const face = faceRig(scene, this.head, headGroup.parts);
-    headGroup.bind = face.bindFor;
-    joints.push(...face.joints);
+    const headwear = node("avatarHeadwear", this.head, [0, 0, 0]), bag = node("avatarBag", this.chest, [0, 0, 0]), torsoGroup = groups.find((g) => g.joint === this.torso)!, bindTorso = torsoGroup.bind;
+    this.stowed.push(headwear, bag);
+    headGroup.bind = (part) => (/^head\.(hair|hat|phones)/.test(part.name) ? () => [[headwear, 1]] : face.bindFor(part));
+    torsoGroup.bind = (part) => (part.name.startsWith("torso.bag.") ? () => [[bag, 1]] : bindTorso?.(part));
+    joints.push(...face.joints, ...this.stowed);
     if (face.mouth) groups.push({ joint: face.mouth, parts: [paint(geoMesh(scene, "mouth", MOUTH_GEO), MOUTH_COLOR), paint(geoMesh(scene, "tongue", TONGUE_GEO), TONGUE_COLOR)] });
     this.wearFace(face, skinBody(scene, "avatarBodyMesh", this.root, joints, groups, ramps, mat));
   }
@@ -376,6 +379,8 @@ export class Avatar {
   /** What moves a resting realistic body onto these joints (realAvatar.ts). Only in the Hyper style. */
   palette(out: Float32Array, at: number): void { this.real?.palette(out, at); }
   setGlider(on: boolean): void { this.glider.setEnabled(on); }
+  /** In a race helmet and seat: hair, hat and bag are put away. */
+  stow(on: boolean): void { for (const n of this.stowed) n.scaling.setAll(on ? 0 : 1); }
 
   dispose(): void { this.root.dispose(false, true); }
 
