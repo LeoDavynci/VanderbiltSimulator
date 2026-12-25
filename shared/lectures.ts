@@ -42,7 +42,7 @@ const PIZZA: readonly LessonStep[] = [
   { chalk: [{ k: "text", x: 0.04, y: 0.57, size: 0.075, text: "T0 = 85 C, Troom = 22 C, k = 0.04 / min", color: YELLOW }], say: ["Eighty five degrees out of the oven. I used my own thumb.", "We want forty. Forty is when you can chew and still pretend it is fresh."] },
   { chalk: [{ k: "text", x: 0.04, y: 0.7, size: 0.085, text: "t = (1/k) ln((85 - 22) / (40 - 22))" }], say: ["Twenty five minutes, times the log of three and a half.", "Someone is reaching for a calculator. I admire that."] },
   {
-    chalk: [{ k: "text", x: 0.06, y: 0.86, size: 0.115, text: "t = 31 min", color: YELLOW }, { k: "line", pts: [[0.045, 0.785], [0.27, 0.785], [0.27, 0.935], [0.045, 0.935], [0.045, 0.785]], color: YELLOW }],
+    chalk: [{ k: "text", x: 0.06, y: 0.86, size: 0.115, text: "t = 31 min", color: YELLOW }, { k: "line", pts: [[0.045, 0.785], [0.295, 0.785], [0.295, 0.935], [0.045, 0.935], [0.045, 0.785]], color: YELLOW }],
     say: ["Thirty one minutes. Nobody has ever waited thirty one minutes.", "So the theory is correct, and the experiment is always early."],
   },
   { chalk: [{ k: "text", x: 0.42, y: 0.9, size: 0.065, text: "HW: 1 to 40, odd, even and imaginary", color: BLUE }], say: ["Homework is on the board. The board is not on the internet.", "That is all. Please take your crusts with you."] },

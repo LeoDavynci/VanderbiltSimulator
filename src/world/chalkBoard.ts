@@ -8,14 +8,22 @@ import { chalkAt } from "../props/liveClass";
 import { wallPanel } from "./wallPanel";
 
 const C = CONFIG.liveClass, B = C.board;
+const rnd = (n: number): number => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+
+/** A line in chalk: every letter a little off its line and out of true, the same way each time. most: no wider than this. Draws the first `letters` of it. */
+function write(c: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, most = Infinity, letters = text.length): void {
+  c.font = `${px}px ${B.font}`; c.textAlign = "left"; c.textBaseline = "middle";
+  const squeeze = Math.min(1, most / Math.max(1, c.measureText(text).width));
+  for (let i = 0; i < letters; i++) {
+    c.save(); c.translate(x + c.measureText(text.slice(0, i)).width * squeeze, y + (rnd(i + text.length) - 0.5) * B.wobble * px); c.rotate((rnd(i * 3 + 1) - 0.5) * B.wobble); c.scale(squeeze, 1);
+    c.fillText(text[i]!, 0, 0); c.globalAlpha *= 0.35; c.fillText(text[i]!, 0.8, 0.8); c.restore();
+  }
+}
 
 function stroke(c: CanvasRenderingContext2D, item: Chalk, part: number, w: number, h: number, wide: number, tall: number): void {
   c.fillStyle = c.strokeStyle = item.color ?? B.chalk;
   if (item.k === "text") {
-    const text = item.text.slice(0, Math.ceil(item.text.length * part));
-    c.font = `${item.size * h}px ${B.font}`; c.textAlign = "left"; c.textBaseline = "middle";
-    const full = c.measureText(item.text).width, room = Math.min(1, (item.text.length * item.size * h * C.letter) / Math.max(1, full)); // no wider than the hand travels
-    c.save(); c.translate(item.x * w, item.y * h); c.scale(room, 1); c.fillText(text, 0, 0); c.globalAlpha = 0.35; c.fillText(text, 0.8, 0.8); c.restore();
+    write(c, item.text, item.x * w, item.y * h, item.size * h, item.text.length * item.size * h * C.letter, Math.ceil(item.text.length * part)); // no wider than the hand travels
     return;
   }
   const end = chalkAt(item, part, wide, tall), whole = part >= 1;
@@ -30,8 +38,8 @@ function stroke(c: CanvasRenderingContext2D, item: Chalk, part: number, w: numbe
 export function paintBoard(c: CanvasRenderingContext2D, w: number, h: number, lecture: LiveLecture, plan: Timetable, now: Pick<Moment, "done" | "part" | "wiped">): void {
   const tall = lecture.board.h, f = B.frame * h;
   c.globalAlpha = 1; c.fillStyle = B.green; c.fillRect(0, 0, w, h);
-  for (let i = 0; i < B.smears; i++) { const q = Math.sin(i * 91.7) * 43758.5453, r = q - Math.floor(q); c.fillStyle = "rgba(225,235,225,0.035)"; c.beginPath(); c.ellipse(r * w, ((i * 0.37) % 1) * h, w * 0.12, h * 0.06, r * 3, 0, Math.PI * 2); c.fill(); } // yesterday's class
-  c.fillStyle = B.chalk; c.font = `${0.085 * h}px ${B.font}`; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(lecture.heading, 0.04 * w, 0.13 * h); c.fillRect(0.04 * w, 0.19 * h, 0.92 * w, 0.006 * h);
+  for (let i = 0; i < B.smears; i++) { c.fillStyle = "rgba(225,235,225,0.028)"; c.beginPath(); c.ellipse(rnd(i + 1) * w, rnd(i + 40) * h, w * (0.08 + 0.1 * rnd(i + 80)), h * 0.07, (rnd(i + 120) - 0.5) * 0.7, 0, Math.PI * 2); c.fill(); } // yesterday's class
+  c.fillStyle = B.chalk; write(c, lecture.heading, 0.04 * w, 0.13 * h, 0.08 * h); c.fillRect(0.04 * w, 0.19 * h, 0.92 * w, 0.006 * h);
   c.save();
   if (now.wiped > 0) { c.beginPath(); c.rect(now.wiped * w, 0.2 * h, w, h); c.clip(); } // the heading stays for the next class
   plan.chalk.slice(0, now.done).forEach((item) => stroke(c, item, 1, w, h, plan.wide, tall));

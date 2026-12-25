@@ -2813,7 +2813,7 @@ export const CONFIG = {
     breath: 0.9, wipeSec: 7, wipeStrokes: 5, restSec: 6, nearM: 22, leaveM: 26, labelLift: 0.32, catchSec: 0.8, voice: 4117,
     shoulder: 1.42, elbow: 0.55, armMost: 2.7, stroke: { hz: 1.9, up: 0.06, elbow: 0.09, out: 0.07 },
     look: { female: true, hair: 7, hairStyle: 4, skin: 4, heritage: 4, height: 2, build: 1, top: 2, cloth: 8, bottom: 0, bottomColor: 3, shoes: 0, shoeColor: 1, bag: 0, glasses: 1, hat: 0, scarf: 1, scarfColor: 6 },
-    board: { px: 1536, gap: 0.04, steps: 40, smears: 14, frame: 0.02, line: 0.011, font: '"Comic Neue", "Chalkboard SE", "Segoe Print", "Bradley Hand", cursive', green: "#23423a", chalk: "#eef2ea", wood: "#7a5232" },
+    board: { px: 1536, gap: 0.04, steps: 40, smears: 14, frame: 0.02, line: 0.011, font: '"Comic Neue", "Chalkboard SE", "Segoe Print", "Bradley Hand", Barlow, sans-serif', wobble: 0.09, green: "#23423a", chalk: "#eef2ea", wood: "#7a5232" },
   },
   // Accounts (Supabase).
   // Students sitting in the chairs and benches of the room the player is in: each seat has someone in it with chance fill (always the same seats), but only the nearest max within rangeM of the player (and floorM up or down) are drawn, none within clearM.

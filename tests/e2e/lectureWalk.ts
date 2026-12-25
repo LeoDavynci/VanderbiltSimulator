@@ -39,9 +39,10 @@ try {
   const HALL = [[531, 655, 4], [540, 667, 5], [522, 643, 3], [548, 680, 6], [512, 655, 4], [560, 667, 5], [500, 667, 5], [575, 680, 6], [490, 655, 4]] as const, ROOM = [[664, 698, 0], [690, 698, 0], [656, 712, 0], [698, 712, 0], [648, 698, 0], [664, 726, 0], [640, 712, 0], [706, 726, 0]] as const;
   const sit = async (spots: readonly (readonly [number, number, number])[] = HALL): Promise<void> => { // whichever free chair is near: students take some
     for (const [px, py, row] of spots) {
-      await place(px, py, row * 0.155);
+      await place(px, py, row * 0.155); await page.waitForTimeout(700); // the prompt of the last spot has to go first
       if (!(await page.waitForFunction(() => document.body.innerText.includes("Sit on chair"), undefined, { timeout: 6000 }).then(() => true, () => false))) continue;
-      await page.keyboard.press("e"); await page.waitForFunction(() => !!(window as unknown as Hooks).walker.sitting); return;
+      await page.keyboard.press("e");
+      if (await page.waitForFunction(() => !!(window as unknown as Hooks).walker.sitting, undefined, { timeout: 6000 }).then(() => true, () => false)) return;
     }
     throw new Error("no free chair");
   };
