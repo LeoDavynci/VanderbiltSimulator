@@ -8,35 +8,35 @@ Excluded after demolition: Community Partnership House, University Club of Nashv
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 574 |
+| Existing landmark massing | 590 |
 | Individually reviewed LiDAR drafts | 46 |
-| Automatic LiDAR fit | 478 |
-| OSM footprint fallback | 304 |
+| Automatic LiDAR fit | 465 |
+| OSM footprint fallback | 301 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
 | Family | Count |
 |---|---|
 | F1 | 25 |
-| F10 | 67 |
+| F10 | 65 |
 | F11 | 10 |
 | F2 | 35 |
 | F3 | 79 |
 | F4 | 5 |
 | F5 | 3 |
 | F6 | 34 |
-| F7 | 595 |
+| F7 | 583 |
 | F8 | 13 |
-| F9 | 536 |
+| F9 | 550 |
 
 | Decided by | Count |
 |---|---|
-| landmark | 610 |
-| name | 151 |
-| type | 65 |
-| zone | 576 |
+| landmark | 626 |
+| name | 149 |
+| type | 63 |
+| zone | 564 |
 
-Landmark recipes: 610. Buildings flagged needsPhoto: 249.
+Landmark recipes: 626. Buildings flagged needsPhoto: 245.
 
 ## Largest named footprint fallbacks
 
@@ -53,7 +53,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Pinnacle Building | way/130910796 | 2304 |
 | Commerce Center | way/267485081 | 2158 |
 | Cambria Hotel Nashville Downtown | way/592167612 | 2120 |
-| University Square Condos | way/592153812 | 1942 |
 | Renaissance Nashville Hotel | way/465454856 | 1901 |
 | Hampton | way/544658959 | 1743 |
 | The Palm | way/1343832627 | 1567 |
@@ -64,6 +63,7 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Heron Hall | way/543948939 | 876 |
 | The Johnny Cash Museum & Cafe | way/464661771 | 814 |
 | Potter Hall | way/543960019 | 798 |
+| Freeman Hall | way/543948937 | 761 |
 
 ## Named buildings that still need a reference photo before detailed modeling
 
