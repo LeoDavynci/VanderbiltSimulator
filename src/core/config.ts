@@ -85,6 +85,20 @@ export const CONFIG = {
     linkEave: 6.87, sash: [0.31,0.15,0.12,1],
   } as const,
   exteriorLamps: { glow: [1.25, 0.83, 0.34] as const, fadeDegrees: 4 },
+  // Sports floodlights (shared/floodlights.ts has the towers and fields). Meters.
+  floodlights: {
+    color: [0.97, 1, 1] as const, intensity: 1.15, paleMul: 0.5, hyper: { tint: [1.2, 1.12, 0.84] as const, paleMul: 0.6 }, glow: [1.6, 1.68, 1.75] as const, // cool white, as on the Hawkins Field night photo
+    // The baked map: meters per texel, the brightest spot over a field's level, how much the towers shade it (0 dead even, 1 bare lamps),
+    // how far in from the edge the heads aim (share of the field), and the cosine off the aim where a beam starts and is full.
+    // falloff: how fast the light dies outside a field. paleMul: white lines and roofs take this much of it, or the night bloom turns them to neon.
+    texel: 1, peak: 1.25, evenness: 0.4, aimCore: 0.45, beam: [0.2, 0.9] as const, falloff: 1.5, maxFacing: 1.3,
+    far: 900,
+    mast: { r: 0.17, tallR: 0.26, tallFrom: 20, sink: 0.6 },
+    // One LED fixture: gap between lamps and rows, size, spread of the bank in radians per meter, and where it hangs on its cross arm.
+    lamp: { gap: 0.95, rowGap: 1.0, size: [0.74, 0.62, 0.3] as const, fan: 0.12, out: 0.42, lift: 0.02, arm: 0.12 },
+    halo: { size: 13, ahead: 0.5, stops: [[0, 0.75], [0.1, 0.42], [0.3, 0.13], [0.65, 0.03], [1, 0]] as const },
+    steel: [0.62, 0.64, 0.66] as const, housing: [0.34, 0.36, 0.38] as const, lens: [0.86, 0.9, 0.93] as const,
+  },
   alumniFairyLights: {
     // Tree beds along the lawn paths, from the Alumni Hall end to the Rand patio approach.
     perimeter: [[-166, -59], [-129, -19], [-100, -16], [-78, -48], [-64, -67], [-48, -99],
@@ -423,17 +437,14 @@ export const CONFIG = {
       concourseFrac: 0.58, concourseTop: 10.5, strutRadius: 0.2, braceRadius: 0.1,
       pierSpacing: 7.5, pierSize: 0.9, pierH: 3.2, wallH: 1.1, fenceH: 2.0, picketSpacing: 0.55,
       gateGap: [-561, -549] as const, towerZones: [[-579.5, -568.5], [-523.5, -512.5]] as const,
-      poleRadius: 0.26, poleBankW: 4.0, poleBankH: 2.0, poleBankD: 0.65,
       concrete: [0.74, 0.72, 0.68, 1] as const, soffit: [0.65, 0.63, 0.60, 1] as const,
       treadStripe: [0.46, 0.46, 0.48, 1] as const, stair: [0.85, 0.83, 0.79, 1] as const,
       portalDark: [0.12, 0.13, 0.15, 1] as const, steel: [0.85, 0.85, 0.83, 1] as const,
       eastSeatStripe: [0.27, 0.28, 0.31, 1] as const,
       brick: [0.58, 0.28, 0.21, 1] as const, cap: [0.82, 0.79, 0.72, 1] as const,
-      iron: [0.14, 0.14, 0.15, 1] as const, lampHead: [0.92, 0.93, 0.95, 1] as const,
+      iron: [0.14, 0.14, 0.15, 1] as const,
       southTop: 12.8, southTiers: 10,
-      eastTop: 22.6, westTop: 21.5, eastPoleTop: 39.7, westPoleTop: 39.8,
-      eastPoles: [-594, -580, -563, -531, -515, -499] as const,
-      westPoles: [-592, -574, -518, -499] as const,
+      eastTop: 22.6, westTop: 21.5,
     },
   },
   // Photo-fit massing (src/world/buildingMassing.ts): colors sampled by eye from reference photos. Pitched roofs and the tower shaft.

@@ -89,16 +89,6 @@ export function soccerGoals(f: Frame, l: number, depth = 1.5): Slab[] {
   return out;
 }
 
-/** A light tower: steel mast, a dark frame and a lamp face turned to the field. */
-export function lightTower(u: number, w: number, h: number): Slab[] {
-  const half = h > 20 ? 0.35 : 0.22, head = h > 20 ? 1.6 : 1.1;
-  return [
-    { u: [u - half, u + half], w: [w - half, w + half], h, tone: "recPole", onGround: true },
-    { u: [u - head, u + head], w: [w - head, w + head], h: h > 20 ? 1.4 : 0.9, tone: "recPole", onGround: true, rise: h - 0.2 },
-    { u: [u - head + 0.15, u + head - 0.15], w: [w - head + 0.15, w + head - 0.15], h: 0.12, tone: "recLamp", onGround: true, rise: h - 0.32 },
-  ];
-}
-
 /** Posts every spacing meters along a polyline, with a top rail of the given height between them (segments follow the terrain). */
 export function postFence(line: Pt[], spacing: number, h: number, tone: SlabTone, rail: boolean): Slab[] {
   const out: Slab[] = [];
@@ -240,7 +230,7 @@ const trackSite: Slab[] = [
   ...[-955, -941.8, -928.6, -915.4, -902.2].flatMap((u) => bleacher({ u: 0, w: 0, axis: "u" }, [u, u + 12.6], -502.8, 1)),
 ];
 
-// North soccer field (natural grass), dark windscreen on the south side, chain-link fence east and north, four corner towers.
+// North soccer field (natural grass), dark windscreen on the south side, chain-link fence east and north.
 const SOC: Frame = { u: -791.45, w: -405.1, axis: "u" };
 const socPaint = [
   ...soccerLines(SOC, 105, 68),
@@ -248,7 +238,6 @@ const socPaint = [
 ];
 const socSite: Slab[] = [
   ...soccerGoals(SOC, 105),
-  ...[[-847.4, -441.1], [-847.4, -369.1], [-735.5, -441.1], [-735.5, -369.1]].flatMap(([u, w]) => lightTower(u!, w!, 25)),
   ...windscreen([-850.5, -441.9], [-850.5, -366.3], 2.4),
   ...postFence([[-850.5, -366.3], [-733.4, -366.3], [-733.4, -441.9]], 3, 2.4, "recPole", true),
 ];
@@ -303,14 +292,12 @@ const turfPaint: GroundPaint[] = [
   ...paintText(GRID_FRAME, TF_U - 10 * YARD5 - 2.7, TF_W, "VANDERBILT", 3.9, "-a", "hawkGold", 2, 0.72, 0.3),
 ];
 
-// Recreation fields south across the street (natural grass): soccer markings with goals on the w ends, corner light poles, a black
+// Recreation fields south across the street (natural grass): soccer markings with goals on the w ends, a black
 // post and rail fence along the street side, a pair of small bleachers on the south-west field. Sizes are estimates.
 const SW: Frame = { u: -1077.35, w: -512.1, axis: "w" }, SE: Frame = { u: -1084.6, w: -363.4, axis: "w" };
 const southPaint = [...soccerLines(SW, 100, 50), ...soccerLines(SE, 94, 56)];
 const southSite: Slab[] = [
   ...soccerGoals(SW, 100), ...soccerGoals(SE, 94),
-  ...[[-1103.8, -566], [-1103.8, -458.2], [-1050.9, -566], [-1050.9, -458.2]].flatMap(([u, w]) => lightTower(u!, w!, 18)),
-  ...[[-1114.6, -413], [-1114.6, -313.8], [-1054.6, -413], [-1054.6, -313.8]].flatMap(([u, w]) => lightTower(u!, w!, 18)),
   ...postFence([[-1046, -567], [-1046, -457.2]], 2.5, 1.2, "recIron", true),
   ...postFence([[-1046, -414], [-1046, -312.8]], 2.5, 1.2, "recIron", true),
   ...[-526, -506].flatMap((w) => bleacher({ u: 0, w: 0, axis: "w" }, [w, w + 8], -1049.4, 1)),

@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-13",
+  "date": "2026-12-24",
   "places": [
     {
       "name": "Recreation and Wellness Center and fields",
@@ -8,7 +8,8 @@
       ],
       "score": null,
       "pushes": [
-        "Dec 13: fit/recreation-wellness-center, one pass, not validated"
+        "Dec 13: fit/recreation-wellness-center, one pass, not validated",
+        "Dec 24: feat/sports-floodlights, floodlights, not validated"
       ]
     }
   ]
