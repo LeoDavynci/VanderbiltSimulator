@@ -127,6 +127,11 @@ The new flight keeps the bridge and statue, restores the open space under the up
 The final steps are out of frame. The landing is inferred from the path in the second clip at 00:05 and the requested half turn.
 The eight yellow chairs sit in a recessed reading bay behind the north glass. Their spacing and the depth of the bay are estimates.
 
+| Library court | Before | After |
+| --- | --- | --- |
+| From the underpass | ![Solid stair wall](../images/stevenson-stair-before.png) | ![Open stair facing the path](../images/stevenson-stair-after.png) |
+| Along the north windows | ![Seats projecting into the court](../images/stevenson-glass-before.png) | ![Seats behind glass](../images/stevenson-glass-after.png) |
+
 Run `STAGES=spiral node --import tsx tests/e2e/stevensonWalk.ts` to walk from the bridge to the underpass and back.
 The previous score is unchanged.
 
