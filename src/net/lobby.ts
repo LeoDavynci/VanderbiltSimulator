@@ -2,7 +2,7 @@
 import { parseStatus, type Status } from "./protocol";
 
 /** Every room there is. The relay refuses any other name, so nobody can open rooms of their own on it. A test checks each interior's networkRoom is here. */
-export const ROOMS: readonly string[] = ["lobby", "featheringill-hall"];
+export const ROOMS: readonly string[] = ["lobby", "featheringill-hall", "k1-speed"];
 
 /** http(s) address of the status endpoint that sits next to the relay's ws(s) address. */
 export const statusUrl = (wsUrl: string, room: string): string => `${wsUrl.replace(/^ws/, "http").replace(/\/ws$/, "/status")}?room=${encodeURIComponent(room)}`;

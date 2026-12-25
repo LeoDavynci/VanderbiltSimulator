@@ -43,7 +43,7 @@ export const KART_JUMP_M = 0.6; // farther than this out of the box at lights ou
 export const KART_MIN_LAP_SEC = 15; // the real record is about 25 s
 export const KART_LAPS = K1_LAPS;
 
-/** Finishing order, best first. Trial: by best lap. Grid: more laps first, then less time with penalties. Those who are out come last. */
+/** Finishing order, best first. Trial: by best lap, which stands even if they retired later. Grid: more laps first, then less time with penalties, and those who are out last. */
 export function classify(racers: readonly KartRacer[], mode: KartMode): KartRacer[] {
   const time = (r: KartRacer): number => r.total + r.penalty;
   return [...racers].sort((a, b) => mode === "trial"

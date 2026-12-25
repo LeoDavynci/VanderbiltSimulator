@@ -7,11 +7,11 @@ const SP = CONFIG.speedo, CP = CONFIG.carPhysics;
 export interface SpeedoReadout { mph: number; gear: string; rpm: number; red: boolean; needle: number }
 
 /** Pure: what the speedometer shows for a car state. Speed is over the ground, sideways slide included. rpm and needle are 0..1 of their scales. */
-export function speedoReadout(s: Pick<CarState, "vLong" | "vLat" | "gear" | "rpm">): SpeedoReadout {
+export function speedoReadout(s: Pick<CarState, "vLong" | "vLat" | "gear" | "rpm">, maxMph: number = SP.maxMph): SpeedoReadout {
   const mph = Math.hypot(s.vLong, s.vLat) * SP.mph;
   return {
     mph: Math.round(mph), gear: s.gear === 0 ? "R" : String(s.gear),
-    rpm: Math.min(1, Math.max(0, s.rpm / SP.maxRpm)), red: s.rpm >= CP.shiftUpRpm, needle: Math.min(1, mph / SP.maxMph),
+    rpm: Math.min(1, Math.max(0, s.rpm / SP.maxRpm)), red: s.rpm >= CP.shiftUpRpm, needle: Math.min(1, mph / maxMph),
   };
 }
 
@@ -31,7 +31,7 @@ export function arcPath(r: number, from: number, to: number): string {
 }
 
 /** Pure: the dial face as SVG markup: the rpm ring with its red zone, speed ticks every minorMph, numbers every labelMph. */
-export function dialSvg(): string {
+export function dialSvg(maxMph: number = SP.maxMph, labelMph: number = SP.labelMph): string {
   const parts: string[] = [];
   const red = CP.shiftUpRpm / SP.maxRpm;
   parts.push(`<path class="rpm-track" d="${arcPath(SP.ringR, 0, 1)}"/>`);
@@ -41,8 +41,8 @@ export function dialSvg(): string {
     const [x0, y0] = at(SP.ringR + 5, dialDeg((k * 1000) / SP.maxRpm)), [x1, y1] = at(SP.ringR + 9, dialDeg((k * 1000) / SP.maxRpm));
     parts.push(`<line class="rpm-tick" x1="${f(x0)}" y1="${f(y0)}" x2="${f(x1)}" y2="${f(y1)}"/>`);
   }
-  for (let v = 0; v <= SP.maxMph; v += SP.minorMph) {
-    const major = v % SP.labelMph === 0, deg = dialDeg(v / SP.maxMph);
+  for (let v = 0; v <= maxMph; v += SP.minorMph) {
+    const major = v % labelMph === 0, deg = dialDeg(v / maxMph);
     const [x0, y0] = at(SP.tickR, deg), [x1, y1] = at(SP.tickR - (major ? 10 : 5), deg);
     parts.push(`<line class="${major ? "tick major" : "tick"}" x1="${f(x0)}" y1="${f(y0)}" x2="${f(x1)}" y2="${f(y1)}"/>`);
     if (major) { const [lx, ly] = at(SP.tickR - 21, deg); parts.push(`<text class="num" x="${f(lx)}" y="${f(ly)}">${v}</text>`); }
@@ -59,23 +59,32 @@ export function dialSvg(): string {
  * speed in the middle, and an outer ring for the revs that fills toward the red zone and drops back at each upshift. */
 export class Speedometer {
   private readonly root: HTMLElement;
-  private readonly needle: SVGGElement;
-  private readonly fill: SVGPathElement;
-  private readonly gear: SVGTextElement;
-  private readonly mph: SVGTextElement;
+  private needle!: SVGGElement;
+  private fill!: SVGPathElement;
+  private gear!: SVGTextElement;
+  private mph!: SVGTextElement;
+  private inKart = false;
   private last = "";
   private shown = false;
 
-  constructor(private readonly car: () => Readonly<CarState> | null) {
+  constructor(private readonly car: () => Readonly<CarState> | null, private readonly kart: () => boolean = () => false) {
     this.root = document.createElement("div");
     this.root.className = "u-speedo";
     this.root.hidden = true;
-    this.root.innerHTML = dialSvg();
     uiRoot().appendChild(this.root);
+    this.face(false);
+  }
+
+  /** A kart has its own, slower dial and no gears. */
+  private face(kart: boolean): void {
+    this.inKart = kart;
+    this.last = "";
+    this.root.innerHTML = kart ? dialSvg(CONFIG.kartRace.dial.maxMph, CONFIG.kartRace.dial.labelMph) : dialSvg();
     this.needle = this.root.querySelector(".needle")!;
     this.fill = this.root.querySelector(".rpm-fill")!;
     this.gear = this.root.querySelector(".gear")!;
     this.mph = this.root.querySelector(".mph")!;
+    this.gear.style.display = kart ? "none" : "";
   }
 
   update(): void {
@@ -83,7 +92,8 @@ export class Speedometer {
     this.root.hidden = s === null;
     if ((s !== null) !== this.shown) document.body.classList.toggle("has-speedo", (this.shown = s !== null)); // the hotbar parts around the dial while it is up
     if (!s) return;
-    const r = speedoReadout(s);
+    if (this.kart() !== this.inKart) this.face(!this.inKart);
+    const r = speedoReadout(s, this.inKart ? CONFIG.kartRace.dial.maxMph : SP.maxMph);
     const key = `${r.mph}|${r.gear}|${r.rpm.toFixed(3)}|${r.needle.toFixed(3)}|${r.red}`;
     if (key === this.last) return; // only touch the DOM when something shows a change
     this.last = key;
