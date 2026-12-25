@@ -3837,6 +3837,25 @@ export const CONFIG = {
       bulb: [1, 0.84, 0.52] as const, amber: [1, 0.55, 0.16] as const, hot: [1, 0.24, 0.18] as const, ice: [0.36, 0.8, 1] as const, violet: [0.68, 0.36, 1] as const, lamplit: [0.95, 0.92, 0.88] as const, // lights, and things drawn without light
     },
   },
+  // Assembly Food Hall (src/world/foodHall). Lights: floor, plan x, plan b, height over the hall floor, warm or cool, range, strength.
+  foodHall: {
+    elevation: 900, atlasSize: 4096, spawnStep: 1.4, lightColor: [1, 0.88, 0.74] as const, rail: 1.07,
+    repeat: { concrete: 5, wood: 3, brick: 2.6, subway: 1.2, checks: 1.6, green: 2.4 }, // meters one picture covers
+    screen: { size: [1024, 512] as const, fps: 6, slideSec: 7 }, board: { size: [2048, 128] as const, scroll: 0.02 }, fork: { sizes: [512, 256] as const, scroll: 0.04, radius: 0.95 },
+    lights: [
+      [1, 10, 27.5, 4.1, "warm", 17, 0.62], [1, 26, 27.5, 4.1, "warm", 17, 0.62], [1, 42, 28.5, 4.1, "warm", 17, 0.62], [1, 10, 57.5, 4.1, "warm", 17, 0.62], [1, 26, 57.5, 4.1, "warm", 17, 0.62], [1, 42, 57.5, 4.1, "warm", 17, 0.62], [1, 22, 42, 7.5, "warm", 20, 0.62], [1, 34, 42, 7.0, "cool", 20, 0.6], [1, 45.2, 67, 2.8, "white", 10, 0.7],
+      [2, 10, 27.5, 9.6, "warm", 19, 0.6], [2, 26, 27.5, 9.6, "warm", 19, 0.6], [2, 42, 28, 9.6, "warm", 19, 0.6], [2, 10, 57.5, 9.6, "warm", 19, 0.6], [2, 26, 57.5, 9.6, "warm", 19, 0.6], [2, 42, 57.5, 9.6, "warm", 19, 0.6], [2, 5, 42, 9.2, "warm", 16, 0.55], [2, 24, 42, 11.4, "cool", 20, 0.55], [2, 42, 42, 11.2, "blue", 18, 0.6],
+      [3, 57, 30.8, 3.8, "warm", 13, 0.7], [3, 66, 30.8, 3.8, "warm", 13, 0.7], [3, 74, 30.8, 3.6, "warm", 12, 0.7],
+    ] as readonly (readonly [1 | 2 | 3, number, number, number, "warm" | "cool" | "white" | "blue", number, number])[],
+    lightTones: { warm: [1, 0.84, 0.66] as const, cool: [0.82, 0.88, 1] as const, white: [1, 0.98, 0.94] as const, blue: [0.5, 0.68, 1] as const },
+    tones: {
+      bronze: [0.23, 0.19, 0.17] as const, iron: [0.12, 0.12, 0.13] as const, steel: [0.6, 0.62, 0.65] as const, concrete: [0.72, 0.71, 0.69] as const, roof: [0.36, 0.36, 0.39] as const, soffit: [0.62, 0.59, 0.55] as const, plaster: [0.9, 0.88, 0.83] as const, night: [0.12, 0.14, 0.2] as const,
+      oak: [0.72, 0.5, 0.31] as const, walnut: [0.42, 0.26, 0.17] as const, tread: [0.62, 0.43, 0.27] as const, marble: [0.93, 0.92, 0.89] as const, white: [0.96, 0.96, 0.94] as const, cream: [0.96, 0.9, 0.78] as const, yellow: [0.98, 0.8, 0.13] as const, red: [0.8, 0.17, 0.13] as const, teal: [0.1, 0.5, 0.52] as const, navy: [0.12, 0.2, 0.42] as const,
+      mustard: [0.86, 0.62, 0.16] as const, pink: [0.95, 0.56, 0.66] as const, green: [0.2, 0.45, 0.28] as const, mint: [0.6, 0.82, 0.72] as const, orange: [0.93, 0.48, 0.15] as const, violet: [0.45, 0.32, 0.62] as const, leaf: [0.24, 0.48, 0.22] as const, leafPale: [0.46, 0.62, 0.28] as const, soil: [0.2, 0.14, 0.1] as const, glass: [0.8, 0.88, 0.9] as const,
+      crust: [0.8, 0.54, 0.26] as const, toast: [0.63, 0.38, 0.17] as const, cheese: [1, 0.78, 0.25] as const, meat: [0.42, 0.2, 0.13] as const, chili: [0.76, 0.2, 0.08] as const, milk: [0.98, 0.95, 0.88] as const, cocoa: [0.32, 0.19, 0.12] as const, lettuce: [0.42, 0.68, 0.25] as const, tomato: [0.85, 0.2, 0.13] as const, shrimp: [0.98, 0.6, 0.45] as const, tray: [0.55, 0.57, 0.6] as const, paper: [0.94, 0.9, 0.82] as const,
+      bulb: [1, 0.87, 0.6] as const, tube: [1, 0.96, 0.9] as const, neonBlue: [0.35, 0.62, 1] as const, neonRed: [1, 0.32, 0.22] as const, hot: [1, 0.62, 0.25] as const,
+    },
+  },
   casaRosa: {
     elevation: 900, atlasSize: 4096, spawnStep: 1.1, lightColor: [1, 0.84, 0.74] as const,
     dado: 1.02, rail: 1.05, arch: 0.8, // tile wainscot, stair and balcony rails, height of the curve over an arch
