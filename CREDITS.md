@@ -249,3 +249,7 @@ public/assets/people/people.bin and *.webp are made from [MakeHuman](https://sta
 ## Alumni cafe menu food and drinks
 
 Original low poly models in src/props/cafeModels.ts, and public/cafe/*.png rendered from them by tools/cafe/render.mjs. Photos on Wikimedia Commons were looked at for shapes only; none of their pixels are used or shipped. Project source.
+
+## Cook Out on West End
+
+Original procedural geometry, signs and materials for shared/fitCookOut.ts and shared/interiors/cookOut.ts, under the project license. Outline, drives and roof units were read from the 2026 Metro Nashville aerial, roof height from the USGS 3DEP lidar (TN Davidson County 2022, public domain). Photos on [swmichigandining.com](https://swmichigandining.com/2026/04/23/cook-out-west-end/) and [restaurantguru.com](https://restaurantguru.com/Cook-Out-Nashville) were looked at for shapes, colors and layout only; none of their pixels are used or shipped. The Cook Out name belongs to its owner.

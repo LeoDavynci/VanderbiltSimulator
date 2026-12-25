@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-25",
+  "places": [
+    {
+      "name": "Cook Out",
+      "buildings": [
+        "road/way/575898140"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 25: t3/cookout, outside fit and walkable inside, not scored yet"
+      ]
+    }
+  ]
+}

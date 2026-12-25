@@ -165,16 +165,6 @@
       ]
     },
     {
-      "name": "Cook Out",
-      "buildings": [
-        "road/way/575898140"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: road to Lower Broadway"
-      ]
-    },
-    {
       "name": "1801 West End",
       "buildings": [
         "road/way/575904273"

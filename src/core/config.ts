@@ -329,6 +329,7 @@ export const CONFIG = {
       breeze_branscomb: { base: [0.95, 0.94, 0.91], line: [0.3, 0.3, 0.3] },
       louver_branscomb: { base: [0.7, 0.62, 0.5], line: [0.45, 0.4, 0.33] },
       brick_uclub_plain: { base: [0.62, 0.5, 0.425], line: [0.56, 0.47, 0.41] }, // opt-in University Club of Nashville tan and rose brown blend (Street View 2021, 2025)
+      brick_cook_out: { base: [0.72, 0.54, 0.4], line: [0.8, 0.75, 0.66] }, // opt-in Cook Out: tan and brown brick with pale mortar (web photo 2026-04)
       brick_schulman_plain: { base: [0.63, 0.45, 0.36], line: [0.62, 0.56, 0.5] }, // opt-in Ben Schulman Center medium tan-brown brick (Street View W, N, 2021 web photo)
       metal_schulman: { base: [0.57, 0.53, 0.49], line: [0.4, 0.37, 0.34] }, // opt-in Ben Schulman Center warm taupe standing-seam cladding
       // opt-in Medical Center North: 1920s red brick (Street View 2025) and the tower's pale curtain wall frame
