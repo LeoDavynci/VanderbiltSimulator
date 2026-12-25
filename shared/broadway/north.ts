@@ -120,26 +120,39 @@ const jacks: Lot = {
   note: "Jack's Bar-B-Que closed here August 2025, bought by Robert's",
 };
 
-const stageWin = row(0.5, 11.9, 6, 5.5, 1.1, 1.9, { cols: 1, panes: "sash", frame: "white" });
+// The Stage, after a photo: red brick upstairs with iron rails on the sills, a tall band of brown planks, and two rows of glass in cream frames
+// between brick piers.
+const stageWin = row(0.5, 11.9, 6, 5.75, 1.1, 1.95, { cols: 1, panes: "sash", frame: "limestone" });
+const glassRows = (xs: readonly number[], w: number, low = 0.62, frame: Win["frame"] = "limestone"): Win[] => xs.flatMap((x): Win[] => [{ x, y: low, w, h: 2.32 - low, cols: 1, panes: "pane", frame, trim: 0.14 }, { x, y: 2.72, w, h: 0.72, cols: 1, panes: "pane", frame, trim: 0.14 }]);
+const stageGlass = [...glassRows([1.05, 2.98, 9.42, 11.35], 1.55), { x: 6.2, y: 2.86, w: 1.8, h: 0.58, cols: 2, panes: "pane" as const, frame: "limestone" as const, trim: 0.12 }];
+const planks = (x0: number, x1: number, y: number, h: number, out: number): Op[] => [box((x0 + x1) / 2, y, x1 - x0, h, out, "brown"), ...Array.from({ length: Math.round((x1 - x0) / 0.42) - 1 }, (_, i): Op => box(x0 + (i + 1) * 0.42, y, 0.035, h, out + 0.012, "ink"))];
+const rails = (l: readonly Win[]): Op[] => l.flatMap((w) => [box(w.x, w.y + 0.34, w.w + 0.1, 0.05, 0.24, "ink", -0.2), ...[-0.5, -0.25, 0, 0.25, 0.5].map((d) => box(w.x + d * w.w, w.y - 0.02, 0.035, 0.38, 0.24, "ink", -0.2))]);
 const stageDoors = [{ x: 6.2, w: 1.8, h: 2.5, name: "The Stage on Broadway" }];
 const stage: Lot = {
-  id: "way/464661803", name: "The Stage on Broadway", side: "N", u: [-62.8, -50.4], depth: 39, frontDepth: 9, height: 10.8, wall: "orange",
+  id: "way/464661803", name: "The Stage on Broadway", side: "N", u: [-62.8, -50.4], depth: 39, frontDepth: 9, height: 10.8, wall: "red",
   blocks: [{ x: [0, 12.4], back: [9, 39], top: 15.7, wall: "white" }],
-  ...join(shopfront(12.4, 3.6, "gold", 5, stageDoors, { base: 0.75, frame: "iron" }), { windows: [...stageWin, ...row(0.8, 11.6, 3, 12, 2.6, 2.2, { cols: 2, panes: "pane", deep: -9.0 })],
-    ops: [...sills(stageWin, "trimWhite"), ...hoods(stageWin, "trimWhite", 0.16, 0.1), box(6.2, 3.6, 12.4, 1.05, 0.2, "brown"), box(6.2, 4.65, 12.5, 0.14, 0.3, "gold"), cornice(10.0, "orange", 0.8, 0.35, 16),
-      { k: "deck", x0: 0.3, x1: 12.1, from: 0.7, to: 8.8, y: 10.8, tone: "copperRed", rail: "ink", tables: 6 }, plant(3, 15.7, 18, 2.6), plant(8, 15.7, 24, 2.4)] }),
+  ...join({ windows: [...stageWin, ...stageGlass, ...row(0.8, 11.6, 3, 12, 2.6, 2.2, { cols: 2, panes: "pane", deep: -9.0 })],
+    ops: [...sills(stageWin, "trimCream"), ...rails(stageWin),
+      ...planks(0, 12.4, 3.68, 1.5, 0.2), box(6.2, 3.56, 12.5, 0.14, 0.3, "trimCream"), box(6.2, 5.18, 12.5, 0.12, 0.3, "trimCream"),
+      ...([[0, 4.0], [8.4, 12.4]] as const).flatMap(([a, b]): Op[] => [box((a + b) / 2, 2.44, b - a, 0.18, 0.1, "brown"), box((a + b) / 2, 0, b - a, 0.46, 0.16, "brown"), box((a + b) / 2, 0.42, b - a, 0.07, 0.2, "trimCream")]),
+      ...[4.3, 8.1].map((x) => box(x, 0, 0.6, 3.56, 0.18, "orange")), ...[4.95, 7.45].map((x) => box(x, 0, 0.62, 3.5, 0.12, "brown")), box(6.2, 2.58, 1.9, 0.14, 0.12, "trimCream"),
+      cornice(10.0, "red", 0.8, 0.35, 16), { k: "deck", x0: 0.3, x1: 12.1, from: 0.7, to: 8.8, y: 10.8, tone: "copperRed", rail: "ink", tables: 6 }, plant(3, 15.7, 18, 2.6), plant(8, 15.7, 24, 2.4)] }),
   doors: stageDoors,
   signs: [
-    { x: 3.1, y: 3.8, w: 4.4, h: 0.62, lines: ["FOUR FLOORS OF BOOT SCOOTING"], font: "west", bg: "#4b3a2c", ink: "#f0d596", out: 0.24, neon: 0.6 },
+    { x: 2.0, y: 4.1, w: 3.2, h: 0.56, lines: ["LIVE MUSIC, LOUD FEET"], font: "west", bg: "#2b1d14", ink: "#f0d596", out: 0.24, neon: 0.6 },
+    { x: 1.05, y: 2.84, w: 1.0, h: 0.46, lines: ["COLD BEER"], font: "script", bg: "#10151a", ink: "#7fd0ff", tube: "#4aa3ff", out: 0.06, neon: 1.3 }, { x: 2.98, y: 2.84, w: 1.0, h: 0.46, lines: ["OPEN"], font: "slab", bg: "#160d0d", ink: "#ff6a5a", tube: "#ff3a2e", out: 0.06, neon: 1.3 }, { x: 11.35, y: 2.84, w: 1.1, h: 0.46, lines: ["ROOF THIS WAY"], font: "tall", bg: "#141410", ink: "#ffd35a", tube: "#ffb347", out: 0.06, neon: 1.2 },
+    { x: 9.42, y: 0.85, w: 0.95, h: 1.15, lines: ["ROOF", "TOP", "BAR"], font: "slab", bg: "#a8351f", ink: "#fff1d0", out: 0.06, neon: 0.4 },
     { x: 6.4, y: 3.9, w: 3.2, h: 4.8, lines: ["THE STAGE", "ON BROADWAY"], art: "stage", blade: 0.35, body: [0.12, 0.88, 0.06, 0.5], bg: "#1f1712", ink: "#f7e6b4", tube: "#ffb347", neon: 1.2 },
   ],
 };
 
 const bigWin = row(0.5, 5.8, 3, 5.6, 1.1, 1.9, { cols: 1, panes: "sash", frame: "limestone" });
-const bigDoors = [{ x: 3.1, w: 1.4, h: 2.4, name: "Big Time Boots" }];
+const bigDoors = [{ x: 3.15, w: 1.4, h: 2.4, name: "Big Time Boots" }], bigGlass = glassRows([1.25, 5.05], 1.75, 0.6, "commonsRed");
 const bigTime: Lot = {
   id: "way/464661778", name: "Big Time Boots", side: "N", u: [-50.4, -44.1], depth: 39, height: 10.9, wall: "orange",
-  ...join(shopfront(6.3, 3.7, "awningRed", 3, bigDoors, { base: 0.6 }), { windows: bigWin, ops: [...sills(bigWin, "trimCream"), ...hoods(bigWin, "trimCream", 0.18, 0.1), box(3.15, 3.7, 6.3, 0.9, 0.22, "awningRed"), box(3.15, 4.6, 6.4, 0.12, 0.3, "trimCream"), cornice(10.1, "orange", 0.8, 0.32, 8), plant(3, 10.6, 13)] }),
+  ...join({ windows: [...bigWin, ...bigGlass, { x: 3.15, y: 2.8, w: 1.5, h: 0.64, cols: 1, panes: "pane", frame: "commonsRed", trim: 0.12 }], ops: [...sills(bigWin, "trimCream"), ...hoods(bigWin, "trimCream", 0.18, 0.1),
+    ...[0.12, 2.3, 4.0, 6.18].map((x) => box(x, 0, 0.24, 3.6, 0.24, "awningRed")), ...[1.25, 5.05].flatMap((x): Op[] => [box(x, 2.44, 2.0, 0.18, 0.12, "awningRed"), box(x, 0, 2.0, 0.44, 0.16, "maroon")]), box(3.15, 2.56, 1.5, 0.14, 0.12, "awningRed"),
+    box(3.15, 3.6, 6.3, 1.0, 0.24, "awningRed"), box(3.15, 4.6, 6.4, 0.12, 0.32, "trimCream"), box(3.15, 3.54, 6.4, 0.08, 0.3, "trimCream"), cornice(10.1, "orange", 0.8, 0.32, 8), plant(3, 10.6, 13)] }),
   doors: bigDoors,
   signs: [
     { x: 3.15, y: 3.75, w: 5.4, h: 0.78, lines: ["BOOTS * HATS"], font: "west", bg: "#7d1a16", ink: "#ff6a4c", tube: "#ff5b3d", out: 0.26, neon: 1.1 },
