@@ -112,7 +112,7 @@ for (const female of [false, true]) {
 // Keep the same visitors on both sides of the shuttle ride.
 for (const name of ["campus", "night", "close"]) {
   ROWS["broadway-" + name] = { dist: 4.3, spots: eight.map((i) => {
-    const seed = [15, 7, 6, 20, 2, 25, 13, 10][i]!, base = randomLook(mulberry32(seed));
+    const seed = [15, 7, 24, 40, 6, 25, 51, 11][i]!, base = randomLook(mulberry32(seed));
     return { seed, state: stand, x: (i - 3.5) * 0.79, level: name === "close" ? undefined : 1,
       look: name === "campus" ? base : broadwayLook(base, seed + 500) };
   }) };

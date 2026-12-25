@@ -3,7 +3,7 @@ import { mulberry32 } from "../props/ambientMath";
 import type { Look } from "./character";
 
 // Only NPCs carry this trim. Keep the player editor, network and save indexes unchanged.
-export type CrowdLook = Look & { western?: boolean; chapter?: "delta" | "pike"; sleeveless?: boolean; tallBoots?: boolean };
+export type CrowdLook = Look & { nightOut?: "crop" | "mini"; western?: boolean; chapter?: "delta" | "pike"; sleeveless?: boolean; tallBoots?: boolean };
 
 const red = 0, cream = 1, black = 2, navy = 4, green = 5, gold = 6, purple = 8, sky = 9, pink = 10, brown = 11;
 const denim = 0, faded = 1, dark = 2, khaki = 4, white = 6;
@@ -37,6 +37,13 @@ export function broadwayLook(base: Look, seed: number): CrowdLook {
     look.top = pick(0, 1, 1, 2);
     look.cloth = pick(black, cream, green, navy, red, sky, gold);
     if (!look.western) { look.hat = pick(0, 0, 1); look.hatColor = pick(black, navy, cream); }
+  }
+  if (base.female && rng() < odds.nightOut) {
+    look.nightOut = rng() < 0.5 ? "crop" : "mini";
+    look.sleeveless = true;
+    look.cloth = pick(red, black, pink, cream, purple);
+    look.bottom = look.nightOut === "mini" ? skirt : shorts;
+    look.bottomColor = look.nightOut === "mini" ? dark : pick(faded, denim, dark);
   }
   if (look.western || rng() < odds.boots) {
     look.shoes = 2;

@@ -75,9 +75,13 @@ export function lodPieces(l: CrowdLook, level: Level): LodPiece[] {
     add("head", "head.western", "hat");
     if (near) add("head", "head.band", "frame");
   } else if (hat !== "none") add("head", near ? `head.hat.${hat}` : "lod.hair2", "hat", near ? [1.04, 1.04, 1.04] : [1.1, 1.1, 1.1], [0, -0.008, 0]);
-  add("torso", near ? (l.female ? "lod.torsoF" : "lod.torso") : "lod.torso2", "top", wide);
-  trunk("torso", "bottom", [0.178 * (l.female ? 1.1 : 1), 0.19, 0.1], 0.04);
-  if (bottom === "skirt") {
+  if (l.nightOut && near) {
+    add("torso", "torso.bare", "skin", wide);
+    add("torso", "torso." + l.nightOut, "top", wide);
+  } else add("torso", near ? (l.female ? "lod.torsoF" : "lod.torso") : "lod.torso2", "top", wide);
+  trunk("torso", l.nightOut === "mini" ? "top" : "bottom", [0.178 * (l.female ? 1.1 : 1), 0.19, 0.1], 0.04);
+  if (!near && l.nightOut === "mini") trunk("torso", "top", [0.22, 0.29, 0.15], 0.06);
+  if (bottom === "skirt" && !l.nightOut) {
     if (near) add("torso", "torso.skirt", "bottom", wide);
     else trunk("torso", "bottom", [0.2, 0.4, 0.16], 0.06);
   }
@@ -114,7 +118,8 @@ export function lodPieces(l: CrowdLook, level: Level): LodPiece[] {
   if (bottom === "pants") tube("thigh", "bottom", 0.09, 0.05, 0.52);
   else {
     tube("thigh", "skin", 0.07, 0, 0.47);
-    if (bottom === "shorts") tube("thigh", "bottom", 0.092, 0.04, 0.35);
+    if (l.nightOut) tube("thigh", l.nightOut === "mini" ? "top" : "bottom", 0.092, 0.04, 0.215);
+    else if (bottom === "shorts") tube("thigh", "bottom", 0.092, 0.04, 0.35);
   }
   tube("shin", bottom === "pants" ? "bottom" : "skin", bottom === "pants" ? 0.074 : 0.048, 0.04, 0.4);
   if (near) {

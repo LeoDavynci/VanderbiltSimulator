@@ -299,6 +299,16 @@ const GEO: Record<string, () => Geo> = {
     move(loft([{ y: 0.246, rx: 0.216, rz: 0.205 }, { y: 0.258, rx: 0.216, rz: 0.205 }], 16), ([x, y, z]) => [x, y + 1.35 * x * x - 0.35 * z * z, z]),
     loft([{ y: 0.25, rx: 0.11, rz: 0.131 }, { y: 0.365, rx: 0.09, rz: 0.111 }, { y: 0.388, rx: 0.079, rz: 0.092 }, { y: 0.368, rx: 0.05, rz: 0.07 }], 12)),
   "head.band": () => loft([{ y: 0.276, rx: 0.11, rz: 0.131 }, { y: 0.298, rx: 0.106, rz: 0.127 }], 12, false, false),
+  // A fitted shell sits just outside the body. Leave shoulders bare on both cuts.
+  "torso.bare": () => loft([{ y: 0, rx: 0.14, rz: 0.078 }, ...TORSO_F.slice(1)], 10),
+  "torso.crop": () => loft([
+    { y: 0.185, rx: 0.181, rz: 0.111 }, ...scaleRings(TORSO_F.slice(2, 4), 1.07),
+    { y: 0.415, rx: 0.228, rz: 0.12, z: 0.011 },
+  ], 10),
+  "torso.mini": () => loft([
+    { y: -0.235, rx: 0.225, rz: 0.16 }, { y: -0.055, rx: 0.216, rz: 0.135 },
+    ...scaleRings(TORSO_F.slice(0, 4), 1.07), { y: 0.415, rx: 0.228, rz: 0.12, z: 0.011 },
+  ], 10),
   "torso.delta": () => letters(false),
   "torso.pike": () => letters(true),
   "shin.boot": () => loft([{ y: -0.397, rx: 0.057, rz: 0.063 }, { y: -0.32, rx: 0.062, rz: 0.066 }, { y: -0.145, rx: 0.085, rz: 0.091 }], 8),
@@ -663,11 +673,14 @@ export function lookPieces(l: CrowdLook, phone = false, player = false): Piece[]
   }
   if (l.scarf) add("torso", "scarf", "scarf", [tx, 1, tz]);
   const loose = player && top.id === "hoodie" ? fit.hoodieWidth : 1;
-  add("torso", l.female ? "female" : "male", "top", [tx * loose, 1, tz]);
-  add("torso", "pelvis", "bottom", hips);
+  if (l.nightOut) {
+    add("torso", "bare", "skin", [tx, 1, tz]);
+    add("torso", l.nightOut, "top", [tx, 1, tz]);
+  } else add("torso", l.female ? "female" : "male", "top", [tx * loose, 1, tz]);
+  add("torso", "pelvis", l.nightOut === "mini" ? "top" : "bottom", hips);
   if (top.id === "hoodie") add("torso", "hood", "top", [tx, 1, tz]);
   else if (top.collar) add("torso", "collar", "top", [tx, 1, tz]);
-  if (bottom === "skirt") add("torso", "skirt", "bottom", hips);
+  if (bottom === "skirt" && !l.nightOut) add("torso", "skirt", "bottom", hips);
   const bag = BAGS[l.bag]!.id;
   if (bag !== "none") add("torso", `bag.${bag}`, "bag", [tx, 1, tz]);
   const thick: V3 = [limb, 1, limb];
@@ -684,7 +697,8 @@ export function lookPieces(l: CrowdLook, phone = false, player = false): Piece[]
   if (l.cup) add("forearm", "cup", "cup", ONE, ORIGIN, 0);
   if (phone) { add("forearm", "phone", "phone", ONE, ORIGIN, 1); add("forearm", "umbrella", "umbrella", ONE, ORIGIN, 1); }
   if (bottom !== "pants") add("thigh", "skin", "skin", thick);
-  if (player && bottom === "skirt") add("thigh", "lining", "bottom", thick);
+  if (l.nightOut) add("thigh", "shorts", l.nightOut === "mini" ? "top" : "bottom", [limb, 0.56, limb]);
+  else if (player && bottom === "skirt") add("thigh", "lining", "bottom", thick);
   else if (bottom !== "skirt") add("thigh", bottom === "shorts" ? "shorts" : "cloth", "bottom", thick);
   add("shin", bottom === "pants" ? "cloth" : "skin", bottom === "pants" ? "bottom" : "skin", thick);
   const foot = female ? fit.female.shoeScale : ONE;
