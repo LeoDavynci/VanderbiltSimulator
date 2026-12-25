@@ -23,7 +23,7 @@ it("solo: check in, vote, race twelve laps, back to the lobby", () => {
   const walker = new Walker(scene, input, { x: 0, y: 0, z: 0 });
   let inside = true, prompt = "";
   events.on("activityPrompt", (p) => { prompt = p.text; });
-  const race = new KartRace(scene, events, input, walker, { online: false, id: 0, name: "Me", playerOf: () => undefined, sendKart: () => {}, onKart: () => {} }, { inside: () => inside, playing: () => true });
+  const race = new KartRace(scene, events, input, walker, { online: false, id: 0, name: "Me", playerOf: () => undefined, sendKart: () => {}, onKartTop: () => {}, onKart: () => {} }, { inside: () => inside, playing: () => true });
   const step = (ms = 50) => { vi.advanceTimersByTime(ms); race.update(ms / 1000); };
   const run = (sec: number) => { for (let i = 0; i < sec * 20; i++) step(); };
   const go = (x: number, z: number) => { const w = k1World({ x, z }); walker.placeAt(w.x, K1_HALL.y, w.z, 0); };

@@ -16,7 +16,7 @@ import { acceptInvite, canInvite, leaveTag, passIt, TAG_IMMUNE_SEC, TAG_INVITE_S
 import buildings from "../../public/world/buildings.json";
 import { ROOMS } from "../../src/net/lobby";
 import { KartSession } from "../../src/net/kartSession";
-import type { KartMsg, KartOut, KartState } from "../../src/net/kart";
+import { KART_TOP_SIZE, type KartMsg, type KartOut, type KartState, type KartTopMsg } from "../../src/net/kart";
 import { accountOf, isAdmin, logChat, logRace, logScore } from "./chatLog";
 import { ADMIN_TRIES, expired, newBudget, REFUSED_MS, spend, SPORT_BURST, SPORT_RATE, SWEEP_MS, type Budget } from "./limits";
 import { DASHES, dashCounts, nearStart, noRecords, type Dash, type DashRecords } from "../../src/net/dashBoard";
@@ -181,7 +181,7 @@ export class Room implements DurableObject {
     server.send(JSON.stringify(this.sky));
     if (this.tag) server.send(JSON.stringify(this.tagState()));
     const kart = this.karting();
-    if (kart) server.send(JSON.stringify({ t: "kart", state: kart.state } satisfies KartMsg));
+    if (kart) { server.send(JSON.stringify({ t: "kart", state: kart.state } satisfies KartMsg)); void this.kartTop(server); }
     for (const other of this.players.values()) if (other.hi && other.seat) server.send(JSON.stringify({ t: "seat", id: other.id, on: other.seat } satisfies Seat));
     for (const other of this.players.values()) if (other.hi && other.sport) server.send(sportMsg(other.id, other.sport));
     server.addEventListener("message", (e) => this.onMessage(server, player, e.data));
@@ -332,7 +332,29 @@ export class Room implements DurableObject {
   /** The races, in the karting room only. ANY_ROOM: each test has a room of its own. */
   private karting(): KartSession | null {
     if (this.room !== "k1-speed" && !(this.env?.ANY_ROOM && this.room.startsWith("k1"))) return null;
-    return (this.kart ??= new KartSession((state: KartState) => this.tell({ t: "kart", state })));
+    if (!this.kart) {
+      this.kart = new KartSession((state: KartState) => this.tell({ t: "kart", state }));
+      this.kart.onLap = (id, name, sec) => void this.onKartLap(id, name, sec);
+    }
+    return this.kart;
+  }
+
+  /** The fastest laps of all time, kept in the room's storage, for someone who just came in. */
+  private async kartTop(to: WebSocket): Promise<void> {
+    const board = (await this.state.storage.get<RaceTime[]>("karttop")) ?? [];
+    try { to.send(JSON.stringify({ t: "ktop", board } satisfies KartTopMsg)); } catch { /* closing */ }
+  }
+
+  /** A lap that counts: onto the all time board if it is quick enough, and everyone sees the new board. */
+  private async onKartLap(id: number, name: string, sec: number): Promise<void> {
+    const old = (await this.state.storage.get<RaceTime[]>("karttop")) ?? []; // two laps at once are safe: no message is delivered while storage is awaited
+    const board = addTime(old, name, sec).slice(0, KART_TOP_SIZE);
+    if (!board.some((e) => e.name === name && e.sec === sec) || old.some((e) => e.name === name && e.sec <= sec)) return;
+    await this.state.storage.put("karttop", board);
+    const record = sec < (old[0]?.sec ?? Infinity);
+    this.tell({ t: "ktop", board, ...(record ? { record } : {}) } satisfies KartTopMsg);
+    const me = [...this.players.values()].find((p) => p.id === id);
+    if (record && me) this.note(me, "", `${name} set the fastest go-kart lap of all time: ${sec.toFixed(2)} s`);
   }
 
   private driving(id: number): boolean {
@@ -614,7 +636,7 @@ export class Room implements DurableObject {
     this.wreckTimers[h] = state.phase === "wreck" ? setTimeout(() => { this.wreckTimers[h] = null; this.setHeli(h, respawn(this.helis[h]!), 0); }, HELI_RESPAWN_SEC * 1000) : null;
   }
 
-  private tell(msg: Seat | Heli | Fsae | Sky | TagState | KartMsg): void {
+  private tell(msg: Seat | Heli | Fsae | Sky | TagState | KartMsg | KartTopMsg): void {
     const text = JSON.stringify(msg);
     for (const s of this.players.keys()) { try { s.send(text); } catch { /* closing */ } }
   }

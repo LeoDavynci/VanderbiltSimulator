@@ -322,8 +322,11 @@ function addWarnings(labels: MeshData): void {
   }
 }
 
-export function buildK1Hall(board: LiveScreen["paint"]): PlanInteriorBuild {
-  const m: LobbyMeshes = { solid: emptyMesh(), detail: emptyMesh(), labels: emptyMesh(), walk: emptyMesh(), high: emptyMesh(), board: emptyMesh() };
+/** What the lit screens show: the race that is on, and the fastest laps of all time. */
+export interface K1Boards { live: LiveScreen["paint"]; top: LiveScreen["paint"] }
+
+export function buildK1Hall(boards: K1Boards): PlanInteriorBuild {
+  const m: LobbyMeshes = { solid: emptyMesh(), detail: emptyMesh(), labels: emptyMesh(), walk: emptyMesh(), high: emptyMesh(), board: emptyMesh(), top: emptyMesh() };
   addFloorAndDeck(m.solid); addWalls(m); addRoof(m); addGantry(m); addProps(m);
   addBarriers(m.detail); addSprings(m.detail); addKerbs(m.detail); addWarnings(m.labels);
   addBarrierColliders(m.high);
@@ -338,7 +341,10 @@ export function buildK1Hall(board: LiveScreen["paint"]): PlanInteriorBuild {
     lights: L.x.flatMap((x) => L.z.map((z) => ({ ...k1World({ x, z }), y: K1_HALL.y + L.y, range: L.range, intensity: L.intensity }))),
     seats: seats.map((s) => ({ ...s, ...k1World(s) })),
     decals: { surfaceFinish: true, mesh: m.labels, size: K.sheet.size, paint: (g) => { paintPrints(g); paintFloor(g); } },
-    screens: [{ id: "Timing", mesh: m.board, width: K.screens.width, height: K.screens.height, fps: K.screens.fps, paint: board }],
+    screens: [
+      { id: "Timing", mesh: m.board, width: K.screens.width, height: K.screens.height, fps: K.screens.fps, paint: boards.live },
+      { id: "AllTime", mesh: m.top, width: K.screens.width, height: K.screens.height, fps: 1, paint: boards.top },
+    ],
     exits: [exit],
     spawn: () => ({ ...k1World(spawn), y: K1_HALL.y, yaw: (spawn.yaw * Math.PI) / 180 }),
   };

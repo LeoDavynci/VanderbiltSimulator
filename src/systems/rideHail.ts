@@ -85,7 +85,7 @@ export class RideHail implements System {
     }
     this.drive(dt);
     const board = this.state === "waiting" && free && (inRing || (!!this.car && this.far(this.car.position) <= R.boardM));
-    this.say(this.state === "idle" && inRing ? "Call a ride to K1 Speed" : board ? "Get in" : "");
+    this.say(this.state === "idle" && inRing ? "Go karts: call a ride to K1 Speed" : board ? "Get in" : "");
     if (!this.prompt || !this.input.pressed("KeyE")) return;
     if (this.state === "idle") this.call();
     else { this.say(""); this.host.travel(); }

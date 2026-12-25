@@ -25,7 +25,7 @@ const FILES = {
   honk: takes("honk", 3), punch: takes("punch", 4), slap: takes("slap", 4), volley: takes("volley", 3),
 } as const;
 const FLOOR_FILES = { brick: takes("brick", 6), gravel: takes("gravel", 6), wood: takes("wood", 6), tile: takes("tile", 6), carpet: takes("carpet", 6), metal: takes("metal", 6), leaves: takes("leaves", 6), snow: takes("snow", 6), wet: takes("wet", 6) } as const; // fetched once play has sound; until then these floors sound like pavement
-const CAR_FILES = { idle: ["engine-idle.ogg"], rev: ["engine-rev.ogg"], tires: ["tires.ogg"], crash: takes("crash", 3), scrape: takes("scrape", 4) } as const; // fetched the first time you drive
+const CAR_FILES = { idle: ["engine-idle.ogg"], rev: ["engine-rev.ogg"], tires: ["tires.ogg"] } as const; // fetched the first time you drive
 const RIDE_FILES = { bike: ["ride-bike.ogg"], scooter: ["ride-scooter.ogg"], onewheel: ["ride-onewheel.ogg"] } as const; // fetched the first time you ride one, silent without
 const METEOR_FILES = { rumble: ["rumble.ogg"], boom: ["boom.ogg"] } as const; // fetched when one is first on its way
 type Bank = keyof typeof FILES | keyof typeof FLOOR_FILES | keyof typeof CAR_FILES | RideKind | keyof typeof METEOR_FILES;
@@ -102,7 +102,7 @@ export class PlayerAudio implements System {
   private tire: Tone | null = null;
   private meteorWind: { src: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode } | null = null;
   private engine: { idle: Tone; rev: Tone | null } | null = null;
-  private scrapeCool = 0;
+  private thumpCool = 0; private thumpVol = 0; // seconds until a touch counts as a new knock, and how loud the last one was
   private volume: number;
   private paused = false;
   private focused = isTabAudioActive();
@@ -132,8 +132,8 @@ export class PlayerAudio implements System {
       if (near > 0) this.bop("volley", near * (0.4 + 0.6 * hard));
     });
     events.on("honk", (at) => this.honk(at));
-    events.on("crash", ({ force }) => this.crash(force));
-    events.on("scrape", ({ force }) => this.scrape(force));
+    events.on("crash", ({ force }) => this.thump(0.4 + 0.6 * force));
+    events.on("scrape", ({ force }) => this.thump(K.crash.brush * Math.min(1, Math.max(0.25, force))));
     const start = () => {
       window.removeEventListener("pointerdown", start); window.removeEventListener("keydown", start);
       void this.build();
@@ -298,46 +298,28 @@ export class PlayerAudio implements System {
     for (const hz of H.hz) { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz * detune; o.connect(g); o.start(t); o.stop(t + H.sec); }
   }
 
-  /** A hit in a car, louder the harder it is. Without the recording: a dull noise burst, a falling thump and a metal clang. */
-  private crash(force: number): void {
+  /** A knock in a car or kart, a hard landing: a dull noise burst over a falling thump. Leaning on a wall is one knock, not one a frame, unless it gets a good deal harder. */
+  private thump(vol: number): void {
     const ctx = this.ctx, C = K.crash;
-    if (!ctx || this.paused || !this.focused) return;
-    const t = ctx.currentTime, vol = 0.4 + 0.6 * force;
-    this.carLoad ??= this.loadCar(ctx); // a hard landing on a bike gets here without a car
-    if (this.play("crash", K.recorded.crash * vol)) return;
-    const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * C.sec), ctx.sampleRate), data = buf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 2;
+    const again = this.thumpCool > 0 && vol < this.thumpVol * C.harder;
+    this.thumpCool = C.gapSec;
+    if (!ctx || this.paused || !this.focused || again) return;
+    this.thumpVol = vol;
+    const t = ctx.currentTime, buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * C.sec), ctx.sampleRate), data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3;
     const noise = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), ng = ctx.createGain();
     noise.buffer = buf; lp.type = "lowpass"; lp.frequency.value = C.cutoff; ng.gain.value = C.gain * vol;
     noise.connect(lp).connect(ng).connect(this.bus.impacts!); noise.start(t);
-    const clang = ctx.createBufferSource(), band = ctx.createBiquadFilter(), cg = ctx.createGain();
-    clang.buffer = buf; band.type = "bandpass"; band.frequency.value = C.clangHz; band.Q.value = 6; cg.gain.value = C.clangGain * vol;
-    clang.connect(band).connect(cg).connect(this.bus.impacts!); clang.start(t);
     const tone = ctx.createOscillator(), tg = ctx.createGain();
     tone.frequency.setValueAtTime(C.thumpFrom, t); tone.frequency.exponentialRampToValueAtTime(C.thumpTo, t + C.sec);
     tg.gain.setValueAtTime(C.gain * vol, t); tg.gain.exponentialRampToValueAtTime(0.001, t + C.sec);
     tone.connect(tg).connect(this.bus.impacts!); tone.start(t); tone.stop(t + C.sec);
   }
 
-  /** Glancing scrape along a wall in a car: a short grind of metal (or a bandpass noise burst), rate-limited so sliding along a curb rattles naturally. */
-  private scrape(force: number): void {
-    const ctx = this.ctx, S = K.scrape;
-    if (!ctx || this.paused || !this.focused || this.scrapeCool > 0) return;
-    this.scrapeCool = S.cooldownSec;
-    const vol = Math.min(1, Math.max(0.25, force));
-    if (this.play("scrape", K.recorded.scrape * vol)) return;
-    const t = ctx.currentTime, buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * S.sec), ctx.sampleRate), data = buf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
-    const noise = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
-    noise.buffer = buf; bp.type = "bandpass"; bp.frequency.value = S.hz * (0.85 + Math.random() * 0.3); bp.Q.value = S.q;
-    g.gain.value = S.gain * vol;
-    noise.connect(bp).connect(g).connect(this.bus.impacts!); noise.start(t);
-  }
-
   update(dt: number): void {
     const ctx = this.ctx;
     if (!ctx || this.paused || !this.focused) return;
-    this.scrapeCool = Math.max(0, this.scrapeCool - dt);
+    this.thumpCool = Math.max(0, this.thumpCool - dt);
     const m = this.motion(), t = ctx.currentTime;
     // Footsteps alternate feet; running is faster, louder and a little higher pitched.
     const running = m.hs >= K.step.runSpeed, every = m.grounded && !m.riding ? stepInterval(m.hs, running, K.step.walkLen, K.step.runLen) : Infinity;
