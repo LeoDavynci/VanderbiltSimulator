@@ -1,6 +1,6 @@
 import type { Fence, Massing, Override, Slab, SlabTone } from "../buildingSpecs";
 import { bankSteps, body, brackets, clippedGable, column, deckRoof, dormer, entry, fitted, foot, gableRoof, hipRoof, houseChimney, houseDoor, latticePost, levelRail, onWall, panes, outBox, pier, porch, sash, shedDormer, slab, steps, taperedPost, unit, wallBox, type Face, type HouseWall, type Span } from "../houseKit";
-import { downpipe, paved } from "../scarrittKit";
+import { boardFence, downpipe, paved } from "../scarrittKit";
 
 // Keyed by OSM id. Type imports only from buildingSpecs, a value import would be a cycle.
 // Five old houses at 18th Avenue South and Grand Avenue. Plans from the 2026 aerial, heights from the lidar, porches and windows measured
@@ -18,7 +18,7 @@ const triple = (face: Face, at: number, centers: readonly number[], y: number, h
 
 // ---------------------------------------------------------------- Two yellow brick foursquares, north one with round columns
 const BUFF: HouseWall = "brick_house_buff", FLOOR = 1.5, EAVE = 7.7;
-interface Foursquare { u: Span; bump: Span; porchU: Span; east: number; door: number; roof: "wesleyRoof" | "scarrittSlate"; deck: "slate"; dormerAt: number }
+interface Foursquare { u: Span; bump: Span; porchU: Span; east: number; door: number; roof: "houseShingleGrey" | "houseShingleSlate"; deck: "slate"; dormerAt: number }
 /** What the two share: body, hip with a flat deck, centre dormer, porch shell and the rows of windows. */
 function foursquare({ u, bump, porchU, east, door, roof, deck, dormerAt }: Foursquare): Partial<Massing>[] {
   const w: Span = [675.5, east], mid = (u[0] + u[1]) / 2, far = u[0] + 1.35, near = u[1] - 1.35;
@@ -36,7 +36,7 @@ function foursquare({ u, bump, porchU, east, door, roof, deck, dormerAt }: Fours
 }
 const N_EAST = 688, N_DOOR = -46.1, COLUMNS = [-51.25, -47.9, -44.3, -40.15];
 const campbell: Massing = fitted(GRID,
-  ...foursquare({ u: [-52.8, -39.6], bump: [-45.4, -40.3], porchU: [-51.6, -39.8], east: N_EAST, door: N_DOOR, roof: "wesleyRoof", deck: "slate", dormerAt: -46.1 }),
+  ...foursquare({ u: [-52.8, -39.6], bump: [-45.4, -40.3], porchU: [-51.6, -39.8], east: N_EAST, door: N_DOOR, roof: "houseShingleGrey", deck: "slate", dormerAt: -46.1 }),
   ...COLUMNS.map((u) => column(u, N_EAST + 2.42, FLOOR, 4.08, 0.2)), ...[COLUMNS[0]!, COLUMNS[3]!].map((u) => column(u, N_EAST + 0.24, FLOOR, 4.08, 0.17)),
   entry("E", N_EAST, N_DOOR, FLOOR, { width: 1.15, side: 0.42, height: 2.1, head: 0.6, leaf: "white" }), { hoods: [{ ...onWall("E", N_EAST + 0.05, N_DOOR), y: FLOOR + 2.12, width: 2, height: 0.62, rise: 0.6, frame: 0.12, panel: "garlandPane", frameTone: "white" }] },
   steps({ face: "E", at: N_EAST + 2.7, c: -46.3, width: 2.3, top: FLOOR, foot: 0.62, risers: 5, tone: "commonsWalk", rails: "iron" }), steps({ face: "E", at: N_EAST + 4.6, c: -46.35, width: 1.7, top: 0.75, foot: 0.3, risers: 3, tone: "commonsWalk", rails: "iron" }),
@@ -58,25 +58,28 @@ const campbell: Massing = fitted(GRID,
 
 const S_EAST = 687.8, S_DOOR = -64.1, PIERS = [-69.4, -66.1, -62.1, -58.75];
 const secondHouse: Massing = fitted(GRID,
-  ...foursquare({ u: [-70.7, -57.5], bump: [-63.3, -58.1], porchU: [-69.9, -58.3], east: S_EAST, door: S_DOOR, roof: "scarrittSlate", deck: "slate", dormerAt: -64.2 }),
+  ...foursquare({ u: [-70.7, -57.5], bump: [-63.3, -58.1], porchU: [-69.9, -58.3], east: S_EAST, door: S_DOOR, roof: "houseShingleSlate", deck: "slate", dormerAt: -64.2 }),
   { slabs: [
     ...foot([-70.7, -57.5], [675.5, S_EAST], 1.35), wallBox("E", S_EAST, [-69.95, -58.25], [0, 2.66], -0.6, 1.94, "stone_house_pale"), ...PIERS.flatMap((u) => pier(u, S_EAST + 2.36, FLOOR, 4.08, 0.6, BUFF, FRAME)), ...[PIERS[0]!, PIERS[3]!].flatMap((u) => pier(u, S_EAST + 0.22, FLOOR, 4.08, 0.42, BUFF, FRAME)),
     ...houseChimney(-69.8, 683.7, 6.5, 11.4, 0.7, 1.1, BUFF), ...houseChimney(-58.6, 679.6, 7, 10.8, 0.7, 0.9, "brick_house_orange"),
     slab([-65.6, -62.6], [S_EAST + 3.6, S_EAST + 4.5], -0.2, 0.92, FRAME), ...bankSteps([-64, 701.9], [-64, 698.7], [-1.12, -0.42], 1.5, 4, "commonsWalk"),
+    // Low wall between the gravel yard and the concrete behind the house
+    slab([-63, -58.2], [666.9, 667.3], 0.2, 1.4, "commonsWalk"),
     ...cooler(-56.8, 680.2, 0.4), ...cooler(-56.8, 681.8, 0.4), unit(-71.4, 686, 0.3, 0.5, 0.5, 0.75, "recPole"), unit(-60.4, S_EAST + 0.9, FLOOR + 0.35, 1.5, 0.5, 0.1, "white"), unit(-60.4, S_EAST + 0.65, FLOOR + 0.45, 1.5, 0.08, 0.5, "white"),
   ] },
   { doors: [houseDoor("E", S_EAST + 0.02, S_DOOR, FLOOR, 1.75, 2.45, { arch: 0.65, paint: "green" }), houseDoor("N", -57.45, 676.3, 0.8, 0.95, 2.05)] },
   steps({ face: "E", at: S_EAST + 2.7, c: -64.1, width: 3, top: FLOOR, foot: 0.72, risers: 4, tone: FRAME, rails: "iron" }), steps({ face: "E", at: S_EAST + 4.48, c: -64.1, width: 2, top: 0.72, foot: 0.4, risers: 3, tone: FRAME, rails: "iron" }),
   { fences: [levelRail([[-69.1, S_EAST + 2.36], [-66.4, S_EAST + 2.36]], FLOOR), levelRail([[-61.8, S_EAST + 2.36], [-59, S_EAST + 2.36]], FLOOR), ...[PIERS[0]!, PIERS[3]!].map((u) => levelRail([[u, S_EAST + 0.4], [u, S_EAST + 2.1]], FLOOR))] },
-  { walks: [{ points: [[-64.1, 692.9], [-64, 698.8]], width: 1.5 }, { points: [[-64.6, 694], [-68.6, 693.4], [-71, 690], [-71.6, 684]], width: 1.1 }],
-    pavements: [...strips([-72.4], [672, 701.8]), paved([-73.4, -70.9], [668, 673], "commonsWalk"), paved([-70, -66], [690.6, 692.2], "mulch"), paved([-62.3, -58.3], [690.6, 692.2], "mulch")] },
+  { walks: [{ points: [[-64.1, 692.9], [-64, 698.8]], width: 1.5 }, { points: [[-64.6, 693.3], [-70.9, 693.3]], width: 1.1 }],
+    pavements: [paved([-72.9, -70.8], [672.4, 701.8], "commonsWalk"), paved([-72.9, -57.5], [668.6, 672.4], "commonsWalk"), paved([-70, -66], [690.6, 692.2], "mulch"), paved([-62.3, -58.3], [690.6, 692.2], "mulch")] },
+  { groundPaint: [{ tone: "stvAggregate", layer: 0, paved: true, points: [[-53.9, 664.9], [-64.7, 667.2], [-64.9, 669.6], [-68.1, 672.3], [-71.7, 669.6], [-68.3, 660.2], [-64.5, 655.2], [-58.9, 658.5], [-53.9, 663]] }] },
   planted([[-69.4, 691.4, 1, 0.8, "orange"], [-68, 691.5, 0.9, 0.75, "orange"], [-66.7, 691.4, 0.7, 0.6], [-61.8, 691.4, 0.75, 0.65], [-60.5, 691.5, 0.8, 0.7], [-59.2, 691.4, 0.85, 0.7], [-71.8, 687.8, 1.9, 1.1]]),
 );
 
 // ---------------------------------------------------------------- Brown stone bungalow with two hip dormers and a side carriage porch
 const B_EAST = 687.6, B_FLOOR = 1.5, B_U: Span = [-88.4, -74], B_W: Span = [674.5, B_EAST], RUBBLE: HouseWall = "stone_house_brown", SHINGLE = "houseShingle" as const, DARK = { trim: "stadiumCharcoal", over: 0.8 } as const, B_DOOR = -81.05;
 const bungalow: Massing = fitted(GRID,
-  { volumes: [body(B_U, B_W, 4.2, RUBBLE), hipRoof(B_U, B_W, 4.3, 4, SHINGLE, DARK), ...clippedGable([-84.6, -77.5], [684.5, 690.4], 4.25, 2.25, "w", 2.9, SHINGLE, { rakeTone: "stadiumCharcoal", facade: "siding_house_white", solidWall: undefined, eaveOver: 0.55 }), hipRoof([-92.3, -88.4], [682.1, 687.3], 4.25, 1.1, SHINGLE, { trim: "stadiumCharcoal", over: 0.5 })] },
+  { volumes: [body(B_U, B_W, 4.2, RUBBLE), hipRoof(B_U, B_W, 4.3, 4, SHINGLE, DARK), ...clippedGable([-84.25, -77.85], [684.5, 690.4], 4.25, 2.1, "w", 2.6, SHINGLE, { rakeTone: "stadiumCharcoal", facade: "siding_house_white", solidWall: undefined, eaveOver: 0.35 }), hipRoof([-92.3, -88.4], [682.1, 687.3], 4.25, 1.1, SHINGLE, { trim: "stadiumCharcoal", over: 0.5 })] },
   ...[-75.8, -84.1].map((c) => dormer({ face: "E", at: 686.1, c, y: 5.2, width: 2.6, height: 1.5, depth: 3.6, rise: 0.95, hip: true, roof: SHINGLE, glass: { y: 0.4, height: 1, width: 1.7 } })),
   shedDormer("W", 675.8, [-86.4, -78.8], 5, 1.6, 681.3, 1.5, SHINGLE, [-84.9, -82.6, -80.3]),
   triple("E", B_EAST, [-86, -76.2], 1.75, 1.75, 2.9), ...([["N", B_U[1]], ["S", B_U[0]]] as const).map(([f, at]) => sash(f, at, [676.8, 680.4], 1.9, 1.5, 1.4, 2)), sash("N", B_U[1], [684.6], 1.9, 1.5, 1.4, 2), sash("W", B_W[0], [-86.4, -83.4, -77, -75.2], 1.9, 1.45, 1, 1),
@@ -118,7 +121,7 @@ const tanHouse: Massing = fitted(GRID,
   ] },
   { doors: [houseDoor("S", T_U[0] - 0.02, 682.6, 1.05, 0.95, 2.05)] },
   entry("E", T_EAST, -101.3, T_FLOOR, { width: 1.05, side: 0, height: 2.15, head: 0.08, leaf: "white", glass: true }),
-  steps({ face: "E", at: T_EAST + 2.9, c: -101.2, width: 3, top: T_FLOOR, foot: 0.45, risers: 5, tone: FRAME, rails: "stripDeck", pitch: 1.1 }), steps({ face: "S", at: T_U[0], c: 682.6, width: 1.3, top: 1.05, foot: 0.55, risers: 3, tone: "commonsWalk", rails: "stripDeck", pitch: 0.4 }),
+  steps({ face: "E", at: T_EAST + 2.9, c: -101.2, width: 3, top: T_FLOOR, foot: 0.45, risers: 5, tone: FRAME, rails: "stripDeck", pitch: 0.18 }), steps({ face: "S", at: T_U[0], c: 682.6, width: 1.3, top: 1.05, foot: 0.55, risers: 3, tone: "commonsWalk", rails: "stripDeck", pitch: 0.4 }),
   { walks: [{ points: [[-100.95, 693], [-100.9, 698.1]], width: 1.25 }], pavements: strips([-93.4, -94.9], [676, 701.8]) },
   planted([[-105.6, 688.7, 1.5, 0.85], [-104.4, 688.7, 1.2, 0.7], [-94.9, 688.9, 0.6, 0.5]]),
 );
@@ -128,7 +131,7 @@ const G_N = -48.9, G_FLOOR = 1.05, G_U: Span = [-62.3, G_N], G_W: Span = [638.2,
 const creamed = { solidWall: "mcnCream", rakeTone: CREAM } as const;
 const grand: Massing = fitted(GRID,
   { volumes: [body(G_U, G_W, 3.9, BROWN), hipRoof(G_U, G_W, 4, 3.15, SHINGLE, { over: 0.75, trim: "mcnCream" }), ...clippedGable([-51.5, -45.1], G_PORCH, 4, 1.95, "u", 2.4, SHINGLE, { ...shingled, rakeTone: CREAM, eaveOver: 0.6, gableTrim: 0.28 }), ...clippedGable([-53, -49.6], [646.1, 649.1], 5.5, 0.85, "u", 1.5, SHINGLE, { ...creamed, eaveOver: 0.4 }), { u: [-53, -49.65], w: [646.2, 649], y0: 4.1, eave: 5.5, roof: "flat", solidWall: "mcnCream", bands: [] }] },
-  { slabs: panes("N", -49.65, [646.55, 648.65], 4.6, 0.75, 3, CREAM, { rail: 0 }) }, sash("N", G_N, [647.4], 1.25, 1.8, 2.1, 2, { trim: CREAM, sill: CREAM }), sash("N", G_N, [640.6], 1.4, 1.65, 1, 1, { trim: CREAM, sill: CREAM }), entry("N", G_N, 643.35, G_FLOOR, { width: 1.05, side: 0.42, height: 2.1, head: 0.12, trim: CREAM, leaf: CREAM, glass: true }),
+  { slabs: panes("N", -49.65, [646.55, 648.65], 4.6, 0.75, 3, "white", { rail: 0, glass: "towerGlass" }) }, sash("N", G_N, [647.4], 1.25, 1.8, 2.1, 2, { trim: CREAM, sill: CREAM }), sash("N", G_N, [640.6], 1.4, 1.65, 1, 1, { trim: CREAM, sill: CREAM }), entry("N", G_N, 643.35, G_FLOOR, { width: 1.05, side: 0.42, height: 2.1, head: 0.12, trim: CREAM, leaf: CREAM, glass: true }),
   sash("E", G_W[1], [-51.4, -55.4, -59.6], 1.4, 1.6, 1.1, 1, { trim: CREAM, sill: CREAM }), sash("W", G_W[0], [-51.6, -55.6, -59.8], 1.4, 1.6, 1.1, 1, { trim: CREAM, sill: CREAM }), sash("S", G_U[0], [640.4, 647.4], 1.5, 1.5, 1.3, 2, { trim: CREAM, sill: CREAM }),
   porch({ face: "N", at: G_N, span: G_PORCH, depth: 3.6, floor: G_FLOOR, beam: [3.25, 3.85], trim: CREAM, deckTone: "commonsWalk", ground: -0.7 }),
   { slabs: [
@@ -136,14 +139,18 @@ const grand: Massing = fitted(GRID,
     ...[639.5, 644.6].flatMap((w) => taperedPost(-45.75, w, -0.7, 2.05, 3.25, 0.82, "brick_house_orange", CREAM)), ...brackets("N", -45.15, [639.1, 645], 3.95, 0.3, CREAM),
     ...houseChimney(-50.1, 639.4, 4, 8, 0.75, 0.9, "brick_house_orange"), ...bankSteps([-37.45, 643.05], [-41.3, 643.05], [-1.5, -0.2], 1.4, 7, "stvAggregate"),
     ...cooler(-46.4, 650.6, -0.15, 0.85), ...cooler(-47.6, 650.6, -0.1, 0.85),
-    ...Array.from({ length: 14 }, (_, i): Slab => ({ u: [-37.15, -36.9], w: [636 + i * 1.15, 637.15 + i * 1.15], onGround: true, h: 0.22, tone: "commonsWalk" })),
+// Close boarded fence on the lot side of the yard
+    ...boardFence([[-64.5, 635], [-68.6, 635], [-72.7, 635], [-76.9, 635], [-76.9, 639], [-76.9, 643], [-76.9, 647], [-76.9, 651]], 1.7), ...([[-82.8, 620.9], [-79, 621.5], [-78, 624.8], [-80.2, 627.1], [-83.3, 625.8]] as const).map(([u, w], i): Slab => ({ u: [u - 1.7, u + 1.7], w: [w - 0.08, w + 0.08], turn: [70, 28, 90, 0, 64][i]!, onGround: true, h: 0.3, tone: "commonsWalk" })),
   ] },
   steps({ face: "N", at: G_N + 3.6, c: 642.7, width: 2.4, top: G_FLOOR, foot: 0.05, risers: 6, tone: "recPole", rails: "iron" }),
-  { fences: [levelRail([[-45.7, 645.2], [-45.7, 649.45], [G_N, 649.45]], G_FLOOR, "iron", 1), levelRail([[-45.6, 640], [-45.6, 641.4]], G_FLOOR), levelRail([[-45.8, 639.1], [G_N, 639.1]], G_FLOOR), { points: [[-64.5, 635], [-76.9, 635.1], [-76.9, 649.5]], height: 1.25, pitch: 0.16, tone: "stripDeck" }, { points: [[-47.4, 638.6], [-47.4, 636.6]], y: [1, 0.35], height: 0.9, pitch: 0.14, tone: "iron" }] },
+  { fences: [levelRail([[-45.7, 645.2], [-45.7, 649.45], [G_N, 649.45]], G_FLOOR, "iron", 1), levelRail([[-45.6, 640], [-45.6, 641.4]], G_FLOOR), levelRail([[-45.8, 639.1], [G_N, 639.1]], G_FLOOR), { points: [[-47.4, 638.6], [-47.4, 636.6]], y: [1, 0.35], height: 0.9, pitch: 0.14, tone: "iron" }] },
   steps({ face: "W", at: 638.95, c: -47.8, width: 0.9, top: G_FLOOR, foot: 0.3, risers: 4, tone: "commonsWalk" }),
   { signs: [{ ...onWall("N", -45.22, 641.9), y0: 3.34, width: 1.3, height: 0.42, text: "1807", bg: "transparent", fg: "#2c2a28", fontScale: 1.7 }], patioTables: [{ u: -47.3, w: 647.3, y: G_FLOOR, tone: "iron", cafe: true }],
     // Closed green umbrella over the terrace table
     tubes: [{ from: [-47.3, 647.3, G_FLOOR], to: [-47.3, 647.3, 3.7], radius: 0.03, tone: "stripDeck" }, { from: [-47.3, 647.3, 2.35], to: [-47.3, 647.3, 3.65], radius: 0.5, endRadius: 0.05, tone: "umbrellaGreen" }] },
+  // Kerb wall along Grand Avenue, sloped with the walk; the grass island in the lot
+  { beams: [[635.4, -1.15, 642, -1.45], [642, -1.45, 651.6, -1.8]].map(([a, ya, b, yb]) => ({ from: [-37.05, a!, ya! - 0.05], to: [-37.05, b!, yb! - 0.05], width: 0.28, depth: 0.55, tone: "commonsWalk" as const })),
+    groundPaint: [{ tone: "houseLawn", layer: 2, points: [[-77.7, 622.8], [-80.5, 620.1], [-83, 621.4], [-83.9, 625.3], [-82.4, 627.4], [-77.7, 626.8]] }] },
   { walks: [{ points: [[-41.2, 643.05], [-43.8, 642.8]], width: 1.3 }], pavements: [paved([-44.6, -43], [637.6, 641.6], "mulch"), paved([-45.2, -42.4], [644, 651.5], "mulch"), paved([-86.4, -80.5], [650.3, 655.8], "commonsWalk"), paved([-60, -37.6], [636.3, 636.95], "commonsWalk"), paved([-60, -37.6], [634.6, 635.25], "commonsWalk")] },
   planted([[-44, 646.6, 1.4, 1], [-43, 644.4, 0.35, 0.4, "grass"], [-43, 646, 0.35, 0.4, "grass"], [-43.2, 648, 0.35, 0.4, "grass"], [-43.2, 650, 0.35, 0.4, "grass"], [-43.5, 641, 0.35, 0.4, "grass"], [-43.9, 639, 0.35, 0.4, "grass"]]),
 );

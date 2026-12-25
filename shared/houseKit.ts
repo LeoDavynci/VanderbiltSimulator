@@ -8,7 +8,7 @@ import { onFace, onWall, slab, unit, type Face, type Span } from "./scarrittKit"
 
 export { onFace, onWall, slab, unit, type Face, type Span };
 /** Plain walls made for these houses (CONFIG.facade.palette). Give a slab one as `facade` and it takes the same brick or stone. */
-export type HouseWall = "brick_house_orange" | "brick_house_salmon" | "brick_house_buff" | "brick_house_tan" | "brick_house_grey" | "brick_house_brown" | "stone_house_brown" | "stone_house_pale" | "siding_house_white" | "siding_house_blue" | "siding_house_shingle";
+export type HouseWall = "brick_house_cream" | "brick_house_red" | "brick_house_crimson" | "brick_house_orange" | "brick_house_salmon" | "brick_house_buff" | "brick_house_tan" | "siding_house_grey" | "brick_house_brown" | "stone_house_brown" | "stone_house_pale" | "siding_house_white" | "siding_house_blue" | "siding_house_shingle";
 type Part = Partial<Massing>;
 /** Massing of one building from its parts: no plinth, real windows, closed eaves. */
 export const fitted = (grid: number, ...parts: Part[]): Massing => {
@@ -62,10 +62,10 @@ export function sash(face: Face, at: number, centers: readonly number[], y: numb
 }
 
 /** Painted window built from slabs: for dormers and door cases, where the roof or the door would crowd out a real one. cols and rows cut each upper sash. */
-export function panes(face: Face, at: number, [a, b]: Span, y: number, height: number, lights: number, trim: SlabTone = "white", { cols = 0, rail = 0.5 }: { cols?: number; rail?: number } = {}): Slab[] {
+export function panes(face: Face, at: number, [a, b]: Span, y: number, height: number, lights: number, trim: SlabTone = "white", { cols = 0, rail = 0.5, glass = "garlandPane" }: { cols?: number; rail?: number; glass?: SlabTone } = {}): Slab[] {
   const bar = 0.09, wide = (b - a - bar) / lights, box = (c0: number, c1: number, y0: number, h: number, front: number, tone: SlabTone): Slab => outBox(face, at, [c0, c1], [0, front], y0, h, tone);
   return [
-    box(a, b, y, height, 0.05, "garlandPane"), box(a - 0.04, b + 0.04, y - 0.06, bar, 0.13, trim), box(a, b, y + height - bar, bar, 0.1, trim), box(a, b, y + height * rail - 0.03, 0.06, 0.08, trim),
+    box(a, b, y, height, 0.05, glass), box(a - 0.04, b + 0.04, y - 0.06, bar, 0.13, trim), box(a, b, y + height - bar, bar, 0.1, trim), box(a, b, y + height * rail - 0.03, 0.06, 0.08, trim),
     ...Array.from({ length: lights + 1 }, (_, i) => box(a + i * wide, a + i * wide + bar, y, height, 0.1, trim)),
     ...Array.from({ length: lights * cols }, (_, i) => { const c = a + bar / 2 + Math.floor(i / cols) * wide + ((i % cols + 1) * wide) / (cols + 1); return box(c - 0.015, c + 0.015, y + height * rail, height * (1 - rail), 0.07, trim); }),
   ];

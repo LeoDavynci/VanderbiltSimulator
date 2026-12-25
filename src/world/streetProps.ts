@@ -6,6 +6,10 @@ import { SCARRITT } from "../../shared/fitScarritt";
 import { SCARRITT_CAMPUS } from "../../shared/offcampus/scarritt";
 import { ROTC_BLOCK } from "../../shared/offcampus/rotc-block";
 import { SCARRITT_HOUSES } from "../../shared/offcampus/scarritt-houses";
+import { UNIVERSAL_MUSIC } from "../../shared/offcampus/universal-music";
+import { NINETEENTH_AVE } from "../../shared/offcampus/nineteenth-ave";
+import { ADELICIA } from "../../shared/fitAdelicia";
+import { onPhotoLawn } from "../../shared/offcampus/photoLawns";
 import { ATO } from "../../shared/offcampus/alpha-tau-omega";
 import { SIGMA_NU } from "../../shared/offcampus/sigma-nu";
 import { PI_BETA_PHI } from "../../shared/offcampus/pi-beta-phi";
@@ -238,12 +242,12 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     return u > -541 && u < -480 && w > 303 && w < 318;
   };
   const r = { ...raw, hedges: keep(raw.hedges).filter((p) => ambient(p) && !vaAnnexLawn(p)), flowers: keep(raw.flowers).filter(ambient), bins: keep(raw.bins).filter(({ x, z }) => {
-    if (vaAnnexLawn({ x, z })) return false;
+    if (vaAnnexLawn({ x, z }) || onPhotoLawn(x, z)) return false;
     const [entryU, entryW] = toGrid(LEADERSHIP_SERVICE.massing!.grid, x, z);
     if (Math.abs(entryU + 334.05) < 2.1 && entryW > 126 && entryW < 132.3) return false;
     const [u, w] = toGrid(NPHC.massing!.grid, x, z);
     return u < -360 || u > -351 || w < 20 || w > 44;
-  }), bollards: keep(raw.bollards).filter(({ x, z }) => !lawns.some((ring) => pointInRing(x, z, ring))), racks: keep(raw.racks).filter(({ x, z }) => !inKissamFront(x, z)) };
+  }), bollards: keep(raw.bollards).filter(({ x, z }) => !lawns.some((ring) => pointInRing(x, z, ring))), racks: keep(raw.racks).filter(({ x, z }) => !inKissamFront(x, z) && !onPhotoLawn(x, z)) };
   const CC = CONFIG.colliders;
   for (const [list, rad, h] of [[[...r.bins, ...realBins], CC.binR, S.binSize[1]], [r.bollards, CC.bollardR, S.bollardSize[1]], [r.racks, CC.rackR, S.rackSize[1]]] as const)
     for (const q of list) colliders?.add({ x: q.x, z: q.z, r: rad, y0: heightAt(q.x, q.z), h });
@@ -356,7 +360,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     planting.push(item);
     if (flower) asters.push({ ...item, color: flower });
   }
-  for (const [id, fit] of [["relation/10268615", VETERANS_ADMINISTRATION], ["way/544597160", UNIVERSITY_CLUB_OF_NASHVILLE], ["way/778186583", B_24TH_ANNEX], ["way/558056302", SCARRITT], ...Object.entries({ ...SCARRITT_CAMPUS, ...ROTC_BLOCK, ...SCARRITT_HOUSES }).map(([id, spec]) => [id, spec.massing!] as const)] as const) {
+  for (const [id, fit] of [["relation/10268615", VETERANS_ADMINISTRATION], ["way/544597160", UNIVERSITY_CLUB_OF_NASHVILLE], ["way/778186583", B_24TH_ANNEX], ["way/558056302", SCARRITT], ...Object.entries({ ...SCARRITT_CAMPUS, ...ROTC_BLOCK, ...SCARRITT_HOUSES, ...UNIVERSAL_MUSIC, ...NINETEENTH_AVE, "relation/9110352": { massing: ADELICIA } }).map(([id, spec]) => [id, spec.massing!] as const)] as const) {
     const building = buildings.find((b) => b.id === id);
     if (building) for (const { x, y, z, yaw, size, color } of gardenBushes(fit, buildingBase(building.footprint, heightAt).baseY, heightAt))
       planting.push({ p: { x, z, t: 0, yaw }, y, size, color });

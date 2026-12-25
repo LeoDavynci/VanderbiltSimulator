@@ -186,7 +186,7 @@ function drawWall(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, r: 
     const uclub = k.wall === "brick_uclub_plain" ? F.uclubMasonry : undefined;
     const { courses, bricksPerBay, mortarSize } = uclub ?? F.ebiMasonry;
     const h = cell / courses, w = cell / bricksPerBay, joint = Math.max(1, h * mortarSize);
-    const shades = Array.from({length: 9}, (_, i) => css(pal.base, uclub ? F.uclubShades[0]! + F.uclubShades[1]! * i : 0.91 + 0.019 * i));
+    const shades = Array.from({length: 9}, (_, i) => css(pal.base, uclub ? F.uclubShades[0]! + F.uclubShades[1]! * i : k.wall === "brick_house_cream" ? 1 + 0.019 * (i - 4) * F.paintedVariation : 0.91 + 0.019 * i));
     ctx.fillStyle = css(pal.line);
     ctx.fillRect(0, 0, size, size);
     for (let row = 0; row < courses * F.tileBays; row++) {
@@ -244,7 +244,7 @@ function drawMasonry(ctx: CanvasRenderingContext2D, wall: WallKind): void {
   for (let row = 0; row < m.courses; row++) for (let col = 0; col < m.columns; col++) {
     const x = (col - row % 2 * 0.5) * width, y = row * height;
     const brick = random() < m.clinkerFraction ? clinker : pal.base;
-    ctx.fillStyle = css(brick, 1 + (random() - 0.5) * m.variation);
+    ctx.fillStyle = css(brick, 1 + (random() - 0.5) * m.variation * (wall === "brick_house_cream" ? F.paintedVariation : 1));
     ctx.fillRect(x, y, width - m.joint, height - m.joint);
     if (x < 0) ctx.fillRect(x + m.size, y, width - m.joint, height - m.joint);
   }
@@ -522,27 +522,6 @@ function drawCustomCell(ctx: CanvasRenderingContext2D, k: FacadeKey, ox: number,
     ctx.fillRect(x, y + r.wh * 0.36 - fr * 0.4, r.ww, fr * 0.8);
     return;
   }
-  if (k.style === "adeliciaWin") {
-    ctx.fillStyle = "rgb(46,48,50)";
-    ctx.fillRect(x - fr, y - fr, r.ww + 2 * fr, r.wh + 2 * fr);
-    ctx.fillStyle = "rgb(78,108,110)";
-    ctx.fillRect(x, y, r.ww, r.wh);
-    ctx.fillStyle = "rgb(206,198,184)";
-    ctx.fillRect(x - fr * 1.4, y + r.wh, r.ww + fr * 2.8, fr * 1.6);
-    ctx.fillStyle = "rgb(46,48,50)";
-    ctx.fillRect(x + r.ww / 2 - fr * 0.4, y, fr * 0.8, r.wh);
-    return;
-  }
-  // adeliciaGlass: seafoam blue-green reflective floor-to-ceiling curtain glass framed by dark bronze piers.
-  ctx.fillStyle = "rgb(104,152,154)";
-  ctx.fillRect(ox, oy, cell, cell);
-  ctx.fillStyle = "rgba(232,250,248,0.22)";
-  ctx.fillRect(ox, oy, cell, cell * 0.34);
-  ctx.fillStyle = "rgba(26,40,42,0.24)";
-  ctx.fillRect(ox, oy + cell * 0.74, cell, cell * 0.26);
-  ctx.fillStyle = "rgb(44,48,50)";
-  for (let i = 0; i < 3; i++) ctx.fillRect(ox + (cell * i) / 3 - fr * 0.6, oy, fr * 1.2, cell);
-  ctx.fillRect(ox, oy, cell, fr * 1.9);
 }
 
 /** Draw one tile: tileBays by tileBays cells, each one window bay on one floor (bayWidth by floorHeight meters). */
@@ -571,7 +550,7 @@ function draw(ctx: CanvasRenderingContext2D, k: FacadeKey, size: number, styles:
     const ox = (i % n) * cell, oy = Math.floor(i / n) * cell;
     if (k.style === "sacPair" || k.style === "sacLow" || k.style === "sacBand" || k.style === "sacTall" || k.style === "sacOpen") { drawSacBay(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
     if (k.style === "recGroup" || k.style === "recRibbon" || k.style === "recBay" || k.style === "recGrid") { drawRecCell(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
-    if (k.style === "bakerWin" || k.style === "bakerSlot" || k.style === "bakerTop" || k.style === "catRibbon" || k.style === "catGlass" || k.style === "catPodium" || k.style === "aertsonShop" || k.style === "aertsonWin" || k.style === "aertsonMansard" || k.style === "kimptonWin" || k.style === "kimptonGlass" || k.style === "we2525Win" || k.style === "we2525Shop" || k.style === "homewoodWin" || k.style === "homewoodBay" || k.style === "adeliciaWin" || k.style === "adeliciaGlass") { drawCustomCell(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
+    if (k.style === "bakerWin" || k.style === "bakerSlot" || k.style === "bakerTop" || k.style === "catRibbon" || k.style === "catGlass" || k.style === "catPodium" || k.style === "aertsonShop" || k.style === "aertsonWin" || k.style === "aertsonMansard" || k.style === "kimptonWin" || k.style === "kimptonGlass" || k.style === "we2525Win" || k.style === "we2525Shop" || k.style === "homewoodWin" || k.style === "homewoodBay") { drawCustomCell(ctx, k, ox, oy, cell, { wx, wy, ww, wh }); return; }
     const arched = k.style === "gothic" || k.style === "arch" || k.style === "bigArch" || k.style === "kirkPair" || k.style === "kirkTop" || k.style === "bensonArch" || k.style === "bensonLow";
     if (k.style === "frame" || k.style === "frameTall" || k.style === "frameTop") { // exposed concrete frame: half columns on both cell edges and half floor bands top and bottom, so walls cut at whole bays keep the grid
       const c = cell * FS.frame.column / 2, b = cell * FS.frame.band / 2;
@@ -775,7 +754,7 @@ export class FacadeMaterials {
     const vScale = masonry ? (uniform ? masonry.height / (F.floorHeight * F.tileBays) : 1) : 1 / F.tileBays;
     const plainUniform = uniform && (!!masonry || k.style === "none");
     const styles = masonry || k.style === "none" ? [] : bayStyles(baySeed(id));
-    if (k.wall === "stadium_glass" || k.wall === "stadium_charcoal" || k.wall === "cat_glass" || k.wall === "cat_tower" || k.wall === "kimpton_glass" || k.wall === "we2525_stone" || k.wall === "adelicia_glass") for (const s of styles) { s.blind = 0; s.curtain = false; s.dark = false; }
+    if (k.wall === "stadium_glass" || k.wall === "stadium_charcoal" || k.wall === "cat_glass" || k.wall === "cat_tower" || k.wall === "kimpton_glass" || k.wall === "we2525_stone") for (const s of styles) { s.blind = 0; s.curtain = false; s.dark = false; }
     const scaleKey = `${uScale}:${vScale}`;
     const painted = isHyper(this.scene) && !plainUniform && !masonry && k.wall !== "brick_warren"; // has windows and trim to tell apart from the bare wall
     let tex = plainUniform ? this.uniformTexCache.get(scaleKey) : undefined;

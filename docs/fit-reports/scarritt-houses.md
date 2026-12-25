@@ -35,6 +35,11 @@
 11. Move the bike rack off the 943 lawn and the bench off the 987 lawn.
 
 ## Still open
+Checked against the pictures and applied: all eleven ranked fixes, with these differences.
+- Fix 2: the drive is 2.1 m wide, as measured on the aerial, not 3 m.
+- Fix 6: the handrails were there but had two pickets a side; they now have close pickets.
+- Fix 7: the aerial reads #9a9482 on the lit side and #54524e on the shaded side of 986, so the roof is #78756b, not #66655f.
+- The sheets were rendered before the island curb was raised from 0.14 to 0.3 m, so the curb is not visible on them.
 
 ## Unusable angles
 The ge obliques are mostly tree canopy (u1 also has mesh smears), so rear and side faces were barely judged. Street View covers the front faces only. The ne render has an unloaded strip of ground (known, not deducted).

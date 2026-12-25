@@ -67,6 +67,10 @@
 11. Move the two black bins off the Edgehill frontage (about w 630, u -408).
 
 ## Still open
+Checked against the pictures and applied: ranked fixes 1 to 6 and 8 to 11. The three childcare gables were already modeled; their slopes and valleys now differ in tone so they show from above.
+- Fix 7, banded shading on the grey house south gable: unfinished. The bands remain with smooth paint and with a plain roof, so the wall and roof finish are not the cause. They look like shadow map steps under the short gable overhang, which is shared engine code (not confirmed).
+- Fix 2, no stock on the big anchor: the photo shows a stockless anchor, so it has the shank, shackle and two curved palms only.
+- Fix 3: the aerial measures #8a7d69 on these roofs, so they are #857866, not #7d6a52.
 
 ## Unusable angles
 The ge u and w views are too distant and tree covered for facades. No ground photo of the ROTC north and east faces or the Childcare north and east faces.

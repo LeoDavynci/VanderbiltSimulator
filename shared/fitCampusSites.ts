@@ -76,6 +76,6 @@ export const CAMPUS_SITES: Record<string, Override> = {
   // stand-alone fit (recipe 2525-west-end, wall we2525_stone): import WEST_END_2525 from there to go back to it.
   "way/1053160441": { recipe: "west-end-2525", family: "F2", wall: "concrete", levels: 13, massing: WEST_END_2525, confidence: "medium", needsPhoto: false, parts: [] },
   "way/662260823": { recipe: "homewood-suites", family: "F9", wall: "homewood_brick", levels: 7, floorHeight: 3.6, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: HOMEWOOD_SUITES },
-  "relation/9110352": { recipe: "adelicia", family: "F9", wall: "adelicia_glass", levels: 16, floorHeight: 4.0, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: ADELICIA },
+  "relation/9110352": { recipe: "adelicia", family: "F9", wall: "adelicia_plain", levels: 16, floorHeight: 4.0, roof: "flat", parapet: true, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: ADELICIA },
   "way/544658961": { recipe: "centennial-sportsplex", family: "F8", wall: "sportsplex_brick", levels: 2, floorHeight: 6.5, roof: "gable", parapet: false, parts: ["P30", "P31"], confidence: "medium", needsPhoto: false, massing: CENTENNIAL_SPORTSPLEX },
 };

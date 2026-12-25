@@ -15,6 +15,8 @@ import { GREEK_EAST } from "./greek-east";
 import { SCARRITT_CAMPUS } from "./scarritt";
 import { ROTC_BLOCK } from "./rotc-block";
 import { SCARRITT_HOUSES } from "./scarritt-houses";
+import { UNIVERSAL_MUSIC } from "./universal-music";
+import { NINETEENTH_AVE } from "./nineteenth-ave";
 import { OFFCAMPUS_GARAGES } from "./garages";
 
-export const OFFCAMPUS: Record<string, Override> = { ...GREEK_WEST, ...GREEK_MID, ...GREEK_VANDY, ...GREEK_NORTH, ...GREEK_EAST, ...TOWERS_WESTEND, ...TOWERS_ELLISTON, ...TOWERS_LOEWS, ...TOWERS_MIDTOWN, ...HILLSBORO_ROW, ...PANCAKE_BELCOURT, ...MIDTOWN_STRIP, ...WESTEND_STRIP, ...SCARRITT_CAMPUS, ...ROTC_BLOCK, ...SCARRITT_HOUSES, ...OFFCAMPUS_GARAGES };
+export const OFFCAMPUS: Record<string, Override> = { ...GREEK_WEST, ...GREEK_MID, ...GREEK_VANDY, ...GREEK_NORTH, ...GREEK_EAST, ...TOWERS_WESTEND, ...TOWERS_ELLISTON, ...TOWERS_LOEWS, ...TOWERS_MIDTOWN, ...HILLSBORO_ROW, ...PANCAKE_BELCOURT, ...MIDTOWN_STRIP, ...WESTEND_STRIP, ...SCARRITT_CAMPUS, ...ROTC_BLOCK, ...SCARRITT_HOUSES, ...UNIVERSAL_MUSIC, ...NINETEENTH_AVE, ...OFFCAMPUS_GARAGES };

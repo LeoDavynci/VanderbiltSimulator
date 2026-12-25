@@ -61,10 +61,14 @@ const railUp = (u: number): Massing["fences"] => FLIGHTS.map(([a, b, low, high])
 const tube = (from: Tube["from"], to: Tube["to"], radius: number, tone: SlabTone, more: Partial<Tube> = {}): Tube => ({ from, to, radius, tone, ...more });
 /** Big stockless ship's anchor standing on its crown: shank, two broad palms and the shackle. y is its foot. */
 const ANCHOR = [-382.3, 535.55] as const, DISC = 1;
-const palm = (s: 1 | -1): Slab[] => ([[0.35, 0.75, 1, 0.4], [0.75, 0.95, 1.05, 0.5], [1.2, 0.98, 1.2, 0.8], [2, 0.8, 1.3, 0.45], [2.45, 0.5, 1.33, 0.3]] as const).map(([y, wide, off, h]) => unit(ANCHOR[0] + s * off, ANCHOR[1], DISC + y, wide, 0.24, h, "medSilver"));
+const arm = (s: 1 | -1): Tube[] => ([[0.3, 0.45, 0.3], [0.95, 0.5, 0.32], [1.35, 1, 0.42], [1.45, 1.7, 0.46], [1.35, 2.35, 0.34], [1.12, 2.95, 0.07]] as const).flatMap(([d, y, radius], i, path) => {
+  const next = path[i + 1];
+  return next ? [tube([ANCHOR[0] + s * d, ANCHOR[1], DISC + y], [ANCHOR[0] + s * next[0], ANCHOR[1], DISC + next[1]], radius, "recBench", { endRadius: next[2] })] : [];
+});
 const bigAnchor: { slabs: Slab[]; tubes: Tube[] } = {
-  slabs: [...palm(1), ...palm(-1), unit(ANCHOR[0], ANCHOR[1], DISC + 0.1, 1.9, 0.6, 0.6, "medSilver"), unit(ANCHOR[0], ANCHOR[1], DISC + 0.5, 0.4, 0.34, 3.7, "medSilver"), ...[-1.35, 1.35].map((d) => unit(ANCHOR[0] + d, ANCHOR[1], DISC, 1.1, 1, 0.38, "stvPrecast"))],
-  tubes: [tube([...ANCHOR, -0.4], [...ANCHOR, DISC], 2.7, "stvPrecast", { mouth: "stvPrecast" }), ...Array.from({ length: 8 }, (_, i): Tube => { const at = (t: number): [number, number, number] => [ANCHOR[0] + 0.24 * Math.sin(t * Math.PI / 4), ANCHOR[1], DISC + 4.35 + 0.3 * Math.cos(t * Math.PI / 4)]; return tube(at(i), at(i + 1), 0.07, "medSilver"); })],
+  slabs: [unit(ANCHOR[0], ANCHOR[1], DISC + 0.1, 1.5, 0.8, 0.75, "recBench"), ...[-1.35, 1.35].map((d) => unit(ANCHOR[0] + d, ANCHOR[1], DISC, 1.1, 1, 0.38, "stvPrecast"))],
+  tubes: [tube([...ANCHOR, -0.4], [...ANCHOR, DISC], 2.7, "stvPrecast", { mouth: "stvPrecast" }), ...arm(1), ...arm(-1), tube([...ANCHOR, DISC + 0.5], [...ANCHOR, DISC + 4.1], 0.27, "recBench", { endRadius: 0.17 }), tube([ANCHOR[0] - 0.3, ANCHOR[1], DISC + 4.1], [ANCHOR[0] + 0.3, ANCHOR[1], DISC + 4.1], 0.1, "recBench"),
+    ...Array.from({ length: 8 }, (_, i): Tube => { const at = (t: number): [number, number, number] => [ANCHOR[0] + 0.28 * Math.sin(t * Math.PI / 4), ANCHOR[1], DISC + 4.42 + 0.34 * Math.cos(t * Math.PI / 4)]; return tube(at(i), at(i + 1), 0.08, "recBench"); })],
 };
 // Small old anchor leaning on a post in the lawn.
 const smallAnchor: Tube[] = [tube([-365.4, 538, 0.35], [-367.1, 538, 1.55], 0.1, "medSilver"), tube([-365.4, 537.5, 0.7], [-365.4, 538.5, 0.7], 0.07, "medSilver"), ...([1, -1] as const).flatMap((d) => [tube([-365.4, 538, 0.35], [-365.75, 538 + d * 0.35, 0.3], 0.1, "medSilver"), tube([-365.75, 538 + d * 0.35, 0.3], [-366.1, 538 + d * 0.42, 0.55], 0.12, "medSilver", { endRadius: 0.03 })]), tube([-367.2, 538, -0.1], [-367.2, 538, 1.85], 0.07, "iron")];
@@ -100,15 +104,15 @@ const lotLines: GroundPaint[] = [
 ];
 
 const rotcVolumes: Volume[] = [
-  { u: [-374.5, -353.8], w: [545, 558.8], eave: 9.7, roof: "flat", roofColor: "uclubGravel", coping: true, bands: [], floors: 2 },
-  { u: [-397.4, -374.4], w: [543.8, 558.7], eave: 9.7, roof: "flat", roofColor: "uclubGravel", coping: true, bands: [], floors: 2 },
+  { u: [-374.5, -353.8], w: [545, 558.8], eave: 9.7, roof: "flat", roofColor: "wesleyRoof", coping: true, bands: [], floors: 2 },
+  { u: [-397.4, -374.4], w: [543.8, 558.7], eave: 9.7, roof: "flat", roofColor: "wesleyRoof", coping: true, bands: [], floors: 2 },
   // Stair tower: the south half is a room, the north half an open pit round the cooling plant.
   { u: [-382.9, -374.4], w: [FRONT, 553.8], eave: 10, roof: "flat", roofColor: "slate", solidWall: "towerConcrete", bands: [] },
-  { u: [-382.9, -379], w: [FRONT, 553.8], y0: 9.9, eave: 12.05, roof: "flat", roofColor: "uclubGravel", solidWall: "towerConcrete", bands: [] },
-  { u: [-382.9, -374.4], w: [553.7, 556], eave: 13.1, roof: "flat", roofColor: "uclubGravel", solidWall: "towerConcrete", coping: true, bands: [] },
+  { u: [-382.9, -379], w: [FRONT, 553.8], y0: 9.9, eave: 12.05, roof: "flat", roofColor: "wesleyRoof", solidWall: "towerConcrete", bands: [] },
+  { u: [-382.9, -374.4], w: [553.7, 556], eave: 13.1, roof: "flat", roofColor: "wesleyRoof", solidWall: "towerConcrete", coping: true, bands: [] },
   { u: [-393.9, -375.1], w: [558.8, 588.2], eave: 5.5, roof: "flat", bands: [], floors: 1 },
-  { u: [-394.6, -374.5], w: [558.8, 588.3], y0: 5.45, eave: 6, roof: "flat", roofColor: "uclubGravel", solidWall: "stadiumCharcoal", bands: [] },
-  { u: [-393.9, -372], w: [588.2, 598.1], eave: 7.7, roof: "flat", roofColor: "uclubGravel", coping: true, bands: [], floors: 1 },
+  { u: [-394.6, -374.5], w: [558.8, 588.3], y0: 5.45, eave: 6, roof: "flat", roofColor: "wesleyRoof", solidWall: "stadiumCharcoal", bands: [] },
+  { u: [-393.9, -372], w: [588.2, 598.1], eave: 7.7, roof: "flat", roofColor: "wesleyRoof", coping: true, bands: [], floors: 1 },
   // Brown roofed hut over the stairs behind the north wing.
   { u: [-374.8, -371.5], w: [558.9, 561.1], eave: 4.5, roof: "flat", slopeU: 0, slopeW: 0.9, roofColor: "recBrown", bands: [], floors: 1 },
 ];
@@ -169,18 +173,18 @@ const petals = Array.from({ length: 5 }, (_, i) => {
   return [at(0.15, 0, 4.7), at(2.1, 0.5, 4.1), at(3.35, 0, 3.4), at(2.1, -0.5, 4.1)];
 });
 const swirl: [number, number][] = [...Array.from({ length: 13 }, (_, i): [number, number] => [-294.2 - 1.6 * Math.sin(i / 2), 577 + i * 1.75]), ...Array.from({ length: 13 }, (_, i): [number, number] => [-296.4 - 1.6 * Math.sin((12 - i) / 2), 577 + (12 - i) * 1.75])];
-const nameBoard = board(-289.15, 532.25, 180, -0.45, { text: "VANDERBILT", bg: "#17181a", fg: "#e6d9a8", width: 1.4, height: 0.38, low: 1.12 });
+const nameBoard = board(-288.75, 533, 180, -0.4, { text: "VANDERBILT", bg: "#17181a", fg: "#e6d9a8", width: 1, height: 0.27, low: 0.86 });
 const bluePanel = { trimTone: "white", trim: 0.1 } as const;
 const childcare: Massing = fitted(GRID,
   { volumes: [
-    ...GABLES.map(([a, b], i): Volume => ({ ...gableRoof([a, b], [CW, 575.4], CEAVE, 0.65, "w", "recBrown", { y0: undefined, solidWall: undefined, facade: ORANGE, gableTrim: 0.3, eaveOver: 0, rakeTone: "stvPrecast", floors: 1, plainRoof: true, ...(i < 2 ? { gableTone: "white" as const } : {}) }) })),
+    ...GABLES.map(([a, b], i): Volume => ({ ...gableRoof([a, b], [CW, 575.4], CEAVE, 0.65, "w", "wesleyRoof", { y0: undefined, solidWall: undefined, facade: ORANGE, gableTrim: 0.3, eaveOver: 0, rakeTone: "stvPrecast", floors: 1, plainRoof: true, ...(i < 2 ? { gableTone: "white" as const } : {}) }) })),
     // Concrete fin beside the doors, cut down toward the wall
     { u: [-304.6, -300], w: [545.5, 550.8], outline: [[-300.9, 548.6], [-301.5, 545.6], [-303.1, 545.5], [-304.6, 550.8], [-300, 550.2]], eave: 6.2, slopeW: -1.3, roof: "flat", roofColor: "stadiumCharcoal", solidWall: "stvPrecast", bands: [] },
     { ...body([-306.9, -299], [572.8, 586.1], 5.2, "siding_house_blue"), roofColor: "slate", coping: true },
     { ...body([-298.9, -296.2], [575.3, 590.6], 4.2, "siding_house_blue"), eave: 3.4, slopeU: 0.01, roofColor: "slate" }, { ...body([-308.4, -298.9], [586.1, 590.6], 4.2, "siding_house_blue"), slopeW: -0.8, roofColor: "slate" },
   ] },
   { featureWindows: [
-    ...row("W", CW - 0.04, bays, PATIO, 2.3, 2, 2, { trimTone: "white", trim: 0.1, transomFraction: 0.3 }), ...row("W", CW - 0.04, [-297.55], PATIO, 2.3, 2.05, 2, { trimTone: "white", trim: 0.1, transomFraction: 0.3 }),
+    ...row("W", CW - 0.04, bays.concat(-297.5), PATIO, 2.32, 2.2, 1, { trimTone: "white", trim: 0.05, transomFraction: 0.28, glazing: "pane" }),
     ...row("E", 590.6, [-303.1], 2.1, 1.2, 1.9, 3, { trimTone: "white", trim: 0.1 }), ...row("N", -282.5, [554, 560, 566, 572], 1.4, 1.5, 1.3, 1, { trimTone: "garlandBronze", trim: 0.09 }), ...row("S", -307.3, [555, 561, 567], 1.7, 1.4, 1.3, 1, { trimTone: "garlandBronze", trim: 0.09 }), ...row("S", -306.9, [576.4, 582.4], 1.7, 1.4, 1.7, 3, bluePanel), ...row("E", 586.1, [-300.5], 4.3, 0.5, 1, 1, bluePanel),
   ] },
   { slabs: [
@@ -202,10 +206,13 @@ const childcare: Massing = fitted(GRID,
   climber(-289.6, 597, 0.55, "courtGreen", "recYellow"), climber(-300.6, 598.6, 0.8, "stripAwning", "cupRed"),
   { sails: [...petals.map((points) => ({ points, foot: 3.35, tone: "white" as const })), { points: [[-286.4, 581], [-286.4, 585], [-290, 585], [-290, 581]].map(([u, w]): [number, number, number] => [u!, w!, 3.1]), foot: 0.6, tone: "umbrellaGreen" }] },
   { tubes: [tube([...PETAL, 0.5], [...PETAL, 4.75], 0.11, "white"), ...petals.flatMap((p) => p.map((a, i) => tube(a, p[(i + 1) % 4]!, 0.045, "cupRed")))] },
+  // The north slopes and the valleys lie darker, so the three shallow gables read from above.
+  { beams: [[-287.05, -282.4], [-295.5, -291.6], [-303.35, -299.4]].map(([ridge, eave]): FittedBeam => ({ from: [ridge!, 562.7, CEAVE + 0.66], to: [eave!, 562.7, CEAVE + 0.01], width: 25.5, depth: 0.05, tone: "medPlant" })),
+    slabs: [-291.6, -299.4].map((u) => slab([u - 0.18, u + 0.18], [CW, 575.4], CEAVE - 0.1, 0.17, "scarrittBronze")) },
   { beams: Array.from({ length: 10 }, (_, i): FittedBeam => { const c = -295.95 + i * 0.22, a = inFront("W", CW, 0.05, c), b = inFront("W", CW, 1.35, c); return { from: [a[0], a[1], 3.4], to: [b[0], b[1], 2.85], width: 0.22, depth: 0.05, tone: i % 2 ? "wesleyCream" : "stvSage" }; }) },
   { doors: [houseDoor("W", CW - 0.16, -294.95, PATIO, 1.8, 2.05, { visual: false })], ramps: [{ u: [-290.2, -282.9], w: [542.35, 543.35], y: [PATIO, 0], axis: "u", rails: true, tone: "commonsWalk" }] },
   { fences: [levelRail([[-299.1, 543.75], [-295.8, 543.75]], PATIO), { points: [[-284.5, 575.6], [-284.5, 600], [-303.8, 602.6], [-308.3, 602], [-308.3, 591]], height: 1.3, pitch: 0.16, tone: "iron" }] },
-  { signs: [...nameBoard.signs, { u: -289.15, w: 532.25, y0: 0.05, width: 1.4, height: 0.62, turn: 180, twoSided: true, text: "Vanderbilt Child", subtitle: "& Family Center  19th Avenue", bg: "#a32a2e", fg: "#f4f1e8", border: "#1c1c1c" }] },
+  { signs: [...nameBoard.signs, { u: -288.75, w: 533, y0: 0, width: 1, height: 0.44, turn: 180, twoSided: true, text: "Vanderbilt Child", subtitle: "& Family Center  19th Avenue", bg: "#a32a2e", fg: "#f4f1e8", border: "#1c1c1c" }] },
   { groundPaint: [{ tone: "recSand", layer: 0, paved: true, points: [[-284.6, 575.6], [-284.6, 600], [-296, 600], [-296, 590.8], [-295.9, 575.6]] }, { tone: "hawkTurf", layer: 1, points: swirl }], walks: [{ points: [[-294.8, 531.1], [-294.8, 542.8]], width: 2.7 }, { points: [[-282.4, 542.9], [-280.6, 542.9]], width: 1.2 }] },
   { pavements: [paved([-307.6, -299.4], [543.1, 549.8], "mulch"), paved([-292.8, -283], [540.4, 542.2], "mulch")] },
   evergreen([[-306.4, 545, 0.8, 0.6], [-306.2, 547.4, 0.9, 0.7], [-300, 544.4, 0.7, 0.5], [-291.6, 541.2, 0.7, 0.6], [-289.4, 541.2, 0.7, 0.6], [-287.2, 541.2, 0.7, 0.6], [-285, 541.2, 0.7, 0.6]]),
@@ -215,7 +222,7 @@ const childcare: Massing = fitted(GRID,
 const BU: Span = [-397.7, -384.5], BW: Span = [611.3, 624.5];
 const BLACK = { trimTone: "stadiumCharcoal", trim: 0.09, transomFraction: 0.5 } as const;
 const store: Massing = fitted(GRID,
-  { volumes: [{ ...body(BU, BW, 4.2, ORANGE), roofColor: "recBrown", coping: true }, { ...body([-395.8, -386], [609.7, 611.4], 3.4, ORANGE), slopeW: 0.45, roofColor: "recBrown" }] },
+  { volumes: [{ ...body(BU, BW, 4.2, ORANGE), roofColor: "houseTar", coping: true }, { ...body([-395.8, -386], [609.7, 611.4], 3.4, ORANGE), slopeW: 0.45, roofColor: "houseTar" }] },
   { featureWindows: [...row("S", BU[0], [613.5, 615.9, 618.3, 620.7], 2, 1.05, 1.25, 1, BLACK), ...row("N", BU[1], [614, 617.6], 0.7, 2, 2, 2, { ...BLACK, transomFraction: 0.75 }), ...row("E", BW[1], [-387, -390.4], 1.7, 1.2, 1.2, 1, BLACK)] },
   { slabs: [
     ...course(BU, BW, 3.95, 0.25, 0.08, "NSEW", "recBrown"), ...[611.55, 614.7, 617.1, 619.5, 621.9, 624.25].map((c) => wallBox("S", BU[0], [c - 0.2, c + 0.2], [-0.05, 0.12], 0, 3.95, ORANGE)), onFace("N", BU[1], [619.4, 620], 1.4, 0.8, 0.04, "white"),
@@ -227,12 +234,12 @@ const store: Massing = fitted(GRID,
   ] },
   { tubes: [[-406.6, 618.4, -405.2, 620.8], [-402.6, 616.4, -403.6, 618.2], [-407.4, 613.2, -405.9, 612.4]].map(([a, b, c, d]) => tube([a!, b!, 0.85], [c!, d!, 0.85], 0.2, "stripDeck")).concat([[-402.4, 622.8], [-403.2, 622], [-404, 622.9]].map(([u, w]) => tube([u!, w!, 0.4], [u!, w!, 1], 0.22, "stripDeck", { mouth: "stadiumTan" }))) },
   { beams: [613.5, 615.9, 618.3, 620.7].map((w): FittedBeam => ({ from: [BU[0] - 0.05, w, 3.3], to: [BU[0] - 0.85, w, 2.85], width: 1.6, depth: 0.07, tone: "iron" })) },
-  { doors: [houseDoor("E", BW[1], -396, 0.75, 0.95, 2.1, { buttrick: "metal" })], signs: [{ ...onWall("S", BU[0] - 0.14, 623.1), y0: 3.2, width: 1.05, height: 0.45, text: "1810", bg: "transparent", fg: "#f2efe6" }] },
+  { doors: [houseDoor("E", BW[1], -396, 0.75, 0.95, 2.1, { buttrick: "metal" })], signs: [{ ...onWall("S", BU[0] - 0.2, 623.05), y0: 3.1, width: 1.5, height: 0.6, fontScale: 1.7, text: "1810", bg: "transparent", fg: "#f2efe6" }] },
   { pavements: [paved([-409.7, -397.8], [611.6, 624.5], "mulch")], walks: [{ points: [[-410.2, 610.7], [-398, 610.6]], width: 1.6 }] },
 );
 
 // ---------------------------------------------------------------- Grey painted brick house (way/837311163)
-const HU: Span = [-401.5, -378.8], HW: Span = [633, 643.7], NOOK: Span = [-395.5, -391.6], GREY = "brick_house_grey" as const;
+const HU: Span = [-401.5, -378.8], HW: Span = [633, 643.7], NOOK: Span = [-395.5, -391.6], GREY = "siding_house_grey" as const;
 const LOW = 1.4, HIGH = 4.5;
 const both = (face: Face, at: number, centers: readonly number[], lights = 1, width = 1.05): Partial<Massing>[] => [LOW, HIGH].map((y) => sash(face, at, centers, y, 1.45, width, lights, { glazing: "sash" }));
 const houseRoof = gableRoof(HU, HW, 6.4, 1.9, "u", "wesleyRoof", { y0: 6.2, facade: GREY, solidWall: undefined, eaveOver: 0.35 });
