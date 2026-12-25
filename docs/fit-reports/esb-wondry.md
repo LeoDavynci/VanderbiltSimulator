@@ -1,13 +1,28 @@
 # Fit report: Science and Engineering Building with The Wond'ry (way/461630342)
 
-Score: **79 / 100** (rubric only, fresh round 1 scale). Below the 90 pass bar.
+Last score **79 / 100** from the December 10 review. The December 24 changes have not been re-scored.
+
+## December 24, 2026
+
+Matched the opening and closing views of IMG_5375 from Garland and 25th. The bowed brick face now has eleven stacks of recessed windows with three short rows and one double-height row. The brick header wraps over the glass corner above a recessed lobby and round columns. The Wond'ry pavilion has a thin fascia, two levels of glass with closely spaced transoms, and a paneled concrete stair wall at its west end.
+
+Kept the 18.6 m lidar roof height. The footage shows glazing much closer to the roof than the old fit. The street wall and temporary fencing hide most of the base, so the entrance and lower podium still follow the earlier fit. The video informed the frame spacing and materials. Rain streaks and the foreground construction are excluded.
+
+Both camera views were checked in clear weather and rain. All 2,434 tests passed, and the production build succeeded.
+
+## Still open
+
+- A closer unobstructed view would help verify the entrance, the underside of the pavilion and the lobby setback. The west stair return and the screened roof equipment are estimates.
+- The south wing windows, loading dock, west terrace planting and rooftop equipment detail remain as described in the original review below.
+
+## December 10, 2026 review
 
 - tools/fit/score.ts does not exist: score is rubric-only, no silhouette or edge numbers.
 - npm test and npm run build: NOT run here (another validator is running them for Olin at the same time). Pass bar is unverified until they are.
 - Renders: all `fit-esb-wondry-*-clean.png` are 13:06 on Dec 10, newer than the last edits to shared/campusFitsAcademic.ts, src/core/config.ts, src/world/facade.ts (10:30 to 10:34). Not stale.
 - No structure/ folder exists (Google Earth web has no untextured layer). Heights and footprint were judged from textured photos only.
 
-## Items
+### Items
 
 | Item | Pts | Result | Fix |
 |---|---|---|---|
@@ -19,7 +34,7 @@ Score: **79 / 100** (rubric only, fresh round 1 scale). Below the 90 pass bar.
 | Colors and materials | 8/10 | CLOSE | Brick red is a bit saturated versus the muted tan-brown brick in ge-obl-h180 and sv-south-h000 (shift toward #8a5a45 from the current red). Glass is dark teal where Earth shows pale blue-grey on the pavilion and west fins. Concrete fins and cream top match. |
 | No regressions | 5/5 | MATCH | Fresh round 1, no earlier matched view to regress. Not independently verifiable. |
 
-## Ranked fixes (points recovered)
+### Ranked fixes at the original review
 
 1. South wing window tile: paired tall windows, 0.9 x 2.4 m, 3 m bays (about 3 pts).
 2. North brick face: 2 short rows then tall rows (about 2 pts).
@@ -29,7 +44,7 @@ Score: **79 / 100** (rubric only, fresh round 1 scale). Below the 90 pass bar.
 6. Wond'ry transom band and 0.8 m lower roof (about 1 pt).
 7. Podium ribbon windows 2.5 m wide (about 1 pt).
 
-## Could not judge
+### Could not judge
 
 - **ge-obl-h270 versus earth-h270**: the render camera sits inside the Olin roof geometry, so the view shows only roof slabs. Earth shows the east face from Olin's side. Not scored. Unblock by moving the h270 camera about 40 m north and 25 m higher.
 - **earth-h000 (south)**: the view is blocked by the 25th Ave garage deck in the render (Earth shows the garage too but with the brick wing clearly visible). South wing window judgement came from south-podium and sv-south-h060 instead.

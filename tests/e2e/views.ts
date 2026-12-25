@@ -413,6 +413,9 @@ function esbViews(): View[] {
     ...earthViews("fit-esb-wondry", grid, cu, cw, [0, 90, 135, 180, 270], 85),
     // ge-wondry-pavilion-low-h180: tilt 72, close on the band from the north.
     ...earthViews("fit-esb-wondry-pavilion", grid, -590, -186, [180], 40, 18),
+    // IMG_5375, looking across Garland at the pavilion and the glass corner above the columns.
+    { name: "fit-esb-wondry-garland-start", pos: at(-543.2, -256.5, 1.8), target: at(-591, -210.8, 16.3), hfov: 60, hour: 13 },
+    { name: "fit-esb-wondry-garland-end", pos: at(-547.1, -260.1, 1.8), target: at(-579.4, -215.6, 14.6), hfov: 57.6, hour: 13 },
   ];
 }
 
