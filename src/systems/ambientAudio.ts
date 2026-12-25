@@ -4,7 +4,8 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import { mixLevel } from "../core/mixer";
 import { loadBanks, loopTake, pick, takes, vary, type Banks } from "../core/recordings";
-import { ambientAudible, ambientGains, isAmbientDay, owlCallNotes, stepFade } from "./ambientAudioMath";
+import { renderBroadway } from "./broadwayMusic";
+import { background, ambientGains, isAmbientDay, owlCallNotes, stepFade } from "./ambientAudioMath";
 
 const K = CONFIG.audio;
 const LAYERS = [
@@ -13,7 +14,7 @@ const LAYERS = [
 ] as const;
 const NIGHT_FILES = { night: ["night.ogg"], owl: takes("owl", 3) } as const; // fetched on the first night outdoors
 
-/** Looping outdoor nature bed: wind and birds by day, a breeze and owls by night; silenced indoors or when the tab loses focus. */
+/** Campus nature and the Broadway band share an audio context and the ambience slider. */
 export class AmbientAudio implements System {
   readonly runWhenPaused = true;
   private readonly els = LAYERS.map((l) => Object.assign(new Audio(l.src), { loop: true, preload: "none" }));
@@ -21,7 +22,9 @@ export class AmbientAudio implements System {
   private started = false;
   private focused = isTabAudioActive();
   private indoors = false;
-  private onCampus: boolean;
+  private area: ReturnType<typeof background>;
+  private band?: { gain: GainNode; filter: BiquadFilterNode };
+  private paused = false;
   private day: boolean;
   private dayMix: number;
   private ctx: AudioContext | null = null;
@@ -33,36 +36,36 @@ export class AmbientAudio implements System {
   private owlT = 1.5;
   private readonly unwatch: () => void;
 
-  constructor(events: EventBus, volume: number, private hour: () => number = () => 12, private campus = () => true) {
-    this.onCampus = this.campus();
+  constructor(events: EventBus, volume: number, private hour: () => number = () => 12, private campus = () => true, private bar = () => false) {
+    this.area = background(this.campus(), false, false);
     this.volume = volume;
     this.day = isAmbientDay(this.hour());
     this.dayMix = this.day ? 1 : 0;
     this.apply();
     events.on("settingsChanged", (s) => { this.volume = s.volume * mixLevel(s.mix, "ambience"); this.syncFocus(); });
+    events.on("pauseChanged", ({ paused }) => { this.paused = paused; this.syncFocus(); });
     events.on("indoorsChanged", ({ indoors }) => { this.indoors = indoors; this.syncFocus(); });
     this.unwatch = watchTabAudio((on) => { this.focused = on; this.syncFocus(); });
     const start = () => {
       if (this.started) return;
       this.started = true;
       window.removeEventListener("pointerdown", start); window.removeEventListener("keydown", start);
-      this.buildNightSynth();
-      this.syncDayLayers();
+      this.buildContext();
       this.syncFocus();
     };
     window.addEventListener("pointerdown", start); window.addEventListener("keydown", start);
   }
 
-  private get audible(): boolean { return this.onCampus && ambientAudible(this.focused, this.indoors); }
+  private get natureAudible(): boolean { return this.area === "nature" && this.focused && !this.paused; }
 
-  private buildNightSynth(): void {
+  private buildContext(): void {
     if (this.ctx) return;
     const ctx = new AudioContext();
     const master = ctx.createGain();
-    master.gain.value = this.audible ? this.volume : 0;
+    master.gain.value = this.natureAudible ? this.volume : 0;
     master.connect(ctx.destination);
     const owlBus = ctx.createGain();
-    const g = ambientGains(this.audible, this.day, this.dayMix);
+    const g = ambientGains(this.natureAudible, this.day, this.dayMix);
     owlBus.gain.value = g.night;
     owlBus.connect(master);
     const bg = ctx.createGain();
@@ -86,27 +89,47 @@ export class AmbientAudio implements System {
   }
 
   private syncFocus(): void {
+    this.area = background(this.campus(), this.indoors, this.bar());
     this.apply();
     this.syncDayLayers();
     if (!this.ctx) return;
-    const needed = this.audible && this.started && this.volume > 0 && !this.day;
+    const needed = this.natureAudible && this.started && this.volume > 0 && !this.day;
     if (needed && this.breezeGain) this.nightLoad ??= this.loadNight(this.ctx, this.breezeGain);
-    if (needed) { if (this.ctx.state === "suspended") void this.ctx.resume(); }
+    const music = this.focused && !this.paused && this.volume > 0 && (this.area === "street" || this.area === "bar");
+    if (music && !this.band) {
+      const ctx = this.ctx, samples = renderBroadway(), buffer = ctx.createBuffer(1, samples.length, K.broadway.sampleRate);
+      buffer.getChannelData(0).set(samples);
+      const filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+      gain.gain.value = 0;
+      filter.connect(gain).connect(ctx.destination);
+      loopTake(filter, buffer, 0);
+      this.band = { filter, gain };
+    }
+    if (this.band) {
+      const m = K.broadway, inside = this.area === "bar", t = this.ctx.currentTime;
+      this.band.filter.frequency.setTargetAtTime(inside ? m.barHz : m.streetHz, t, m.easeSec);
+      const gain = this.band.gain.gain;
+      gain.cancelScheduledValues(t);
+      if (music) gain.setTargetAtTime(this.volume * (inside ? m.barGain : m.streetGain), t, m.easeSec);
+      else gain.setValueAtTime(0, t);
+    }
+    if (needed || music) { if (this.ctx.state === "suspended") void this.ctx.resume(); }
     else if (this.ctx.state === "running") void this.ctx.suspend();
   }
 
   private syncDayLayers(): void {
     if (!this.started) return;
-    const active = ambientGains(this.audible, this.day, this.dayMix).day > 0.001;
+    const active = ambientGains(this.natureAudible, this.day, this.dayMix).day > 0.001;
     for (const a of this.els) {
-      if (active) { if (a.paused) void a.play().catch(() => { this.started = false; }); }
-      else if (!a.paused) a.pause();
+      // A quick trip can interrupt a pending play without invalidating the audio context.
+      if (active && a.paused) void a.play().catch(() => {});
+      else if (!active && !a.paused) a.pause();
     }
   }
 
   private apply(): void {
-    const base = this.audible ? this.volume : 0;
-    const g = ambientGains(this.audible, this.day, this.dayMix);
+    const base = this.natureAudible ? this.volume : 0;
+    const g = ambientGains(this.natureAudible, this.day, this.dayMix);
     this.els.forEach((a, i) => { a.volume = Math.min(1, Math.max(0, base * LAYERS[i]!.gain * g.day)); });
     if (this.master) this.master.gain.value = base;
     if (this.breezeGain) this.breezeGain.gain.value = g.night;
@@ -115,7 +138,7 @@ export class AmbientAudio implements System {
 
   private playOwl(): void {
     const ctx = this.ctx, owlBus = this.owlBus;
-    if (!ctx || !owlBus || !this.audible || this.day || this.volume <= 0) return;
+    if (!ctx || !owlBus || !this.natureAudible || this.day || this.volume <= 0) return;
     const O = K.owl, t0 = ctx.currentTime + 0.03, call = pick(this.banks.owl ?? []);
     let out: AudioNode = owlBus;
     if (typeof ctx.createStereoPanner === "function") {
@@ -151,14 +174,13 @@ export class AmbientAudio implements System {
 
   update(dt: number): void {
     const day = isAmbientDay(this.hour()), next = stepFade(this.dayMix, day ? 1 : 0, K.nightWind.fadeSec, dt);
-    const onCampus = this.campus();
-    if (onCampus !== this.onCampus || day !== this.day || next !== this.dayMix) {
-      this.onCampus = onCampus;
+    const area = background(this.campus(), this.indoors, this.bar());
+    if (area !== this.area || day !== this.day || next !== this.dayMix) {
       this.day = day;
       this.dayMix = next;
       this.syncFocus();
     }
-    if (!this.started || !this.audible || day || this.dayMix > 0.001) {
+    if (!this.started || !this.natureAudible || this.volume <= 0 || day || this.dayMix > 0.001) {
       if (day) this.owlT = 1.5;
       return;
     }

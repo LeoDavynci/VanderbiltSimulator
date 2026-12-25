@@ -250,6 +250,12 @@ export class BuildingAccess implements System {
   /** The building id the player is currently inside, or null outdoors. */
   get currentBuilding(): string | null { return this.room?.outside.building ?? null; }
 
+  /** Lucky has its own live show. Only the other honky-tonks use the street band's indoor mix. */
+  get broadwayBar(): boolean {
+    const id = this.currentBuilding;
+    return !!id && (id === CONFIG.aldean.buildingId || id in CASA_ROSA_DOORS || id in HONKY_TONK_DOORS);
+  }
+
   /** Whether the room's cafe hatch is open, or null when the room has none. */
   get hatchOpen(): boolean | null { return this.room?.shutter?.open ?? null; }
 
