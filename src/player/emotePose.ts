@@ -41,7 +41,7 @@ const POSES: Readonly<Record<Emote, (p: AvatarPose, t: number) => AvatarPose>> =
   // A sidelong grin, then a lean in with the mouth wide open, eyes rolled up and the tongue whipping side to side.
   tongue: (p, t) => {
     const q = E.tongue, out = span(t, q.outAt, E.duration.tongue, q.outSec), s = Math.sin((t - q.outAt) * q.rate) * out;
-    return { ...p, lean: p.lean + q.lean * out, neckX: p.neckX + q.neck * out, neckY: p.neckY + q.bob * s, shrugL: q.shrug * out, shrugR: q.shrug * out,
+    return { ...p, lean: p.lean + q.lean * out, neckX: p.neckX + q.neck * out, neckY: p.neckY + q.shake * Math.sin((t - q.outAt) * q.shakeRate) * out, shrugL: q.shrug * out, shrugR: q.shrug * out,
       smile: 1, mouthOpen: q.mouth * out, mouthWide: q.wide * out, gazeX: q.glance * (1 - out), gazeY: smooth((t - q.rollAt) / q.rollSec), eyeClose: q.eyes * out,
       browL: q.brows[0] * out, browR: q.brows[1] * out, browInner: q.scowl * out, tongueOut: out, tongueSide: s };
   },

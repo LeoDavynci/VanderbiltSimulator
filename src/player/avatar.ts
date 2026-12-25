@@ -328,7 +328,7 @@ export class Avatar {
     }
     if (!this.tongue) return;
     this.tongue.setEnabled(out);
-    const mouth = this.faceRig!.mouth, size = (mouth?.scaling.x ?? 1) * f.tongueOut; // a mascot's bigger mouth gets a bigger tongue
+    const mouth = this.faceRig!.mouth, size = (mouth?.scaling.x ?? 1) * f.tongueOut * A.face.tongueSize; // a mascot's bigger mouth gets a bigger tongue
     this.tongue.position.copyFrom(mouth?.position ?? this.real!.get("lipUp").position);
     this.tongue.scaling.setAll(size);
     this.tongue.rotation.z = f.tongueSide * A.face.tongueSwing;

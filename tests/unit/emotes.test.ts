@@ -78,16 +78,19 @@ describe.each([true, "player"] as const)("emotes on the body (%s)", (model) => {
   };
 
   it("whips the tongue to both sides at full speed, eased or not, then puts it away", () => {
-    const tongue = () => a.root.getChildMeshes().find((m) => m.name === "avatarTongue"), angles: number[] = [];
+    const tongue = () => a.root.getChildMeshes().find((m) => m.name === "avatarTongue"), angles: number[] = [], turns: number[] = [];
+    const neck = a.root.getChildTransformNodes().find((n) => n.name === "avatarNeck")!;
     for (let t = 0, dt = 1 / 60; t < CONFIG.emotes.duration.tongue; t += dt) {
       a.apply(avatarPose({ ...standing, player: a.player, emote: { kind: "tongue", elapsed: t } }), dt);
       a.updateFace(dt);
       if (t < CONFIG.emotes.tongue.outAt) expect(tongue()?.isEnabled() ?? false).toBe(false);
-      else angles.push(tongue()?.rotation.z ?? 0);
+      else { angles.push(tongue()?.rotation.z ?? 0); turns.push(neck.rotation.y); }
     }
     const swing = CONFIG.avatar.face.tongueSwing;
     expect(Math.max(...angles)).toBeGreaterThan(swing * 0.9);
     expect(Math.min(...angles)).toBeLessThan(-swing * 0.9);
+    expect(Math.max(...turns)).toBeGreaterThan(0.2); // the head shakes too
+    expect(Math.min(...turns)).toBeLessThan(-0.2);
     a.apply(avatarPose(standing));
     a.updateFace(1 / 60);
     expect(tongue()!.isEnabled()).toBe(false);
