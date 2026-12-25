@@ -1,25 +1,22 @@
 import type { EventBus } from "../core/events";
-import { el, uiRoot } from "./dom";
+import { el } from "./dom";
+import { createSportBar, setSportText, sportButton } from "./sportBar";
 
-/** The running clock at the top of the screen, with restart and cancel (tappable on a phone, keys on a laptop). */
-export function addRaceHud(events: EventBus): void {
-  const root = el("div", "u-panel u-race", "", uiRoot());
-  const time = el("div", "u-race-time", "", root), text = el("div", "u-race-text", "", root), row = el("div", "u-race-row", "", root);
-  for (const [code, key, label] of [["KeyK", "K", "Restart"], ["KeyL", "L", "Cancel"]] as const) {
-    const b = el("button", "u-btn", "", row);
-    el("kbd", "", key, b);
-    b.append(label);
-    b.onpointerdown = (e) => e.stopPropagation();
-    b.onclick = () => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { code }));
-      window.dispatchEvent(new KeyboardEvent("keyup", { code }));
-      b.blur();
-    };
-  }
-  root.hidden = true;
+/** The track dash and daily speed run bar above the hotbar: cancel and restart, distance or status, and the running clock. */
+export function addRaceHud(events: EventBus, dock: HTMLElement): void {
+  const bar = createSportBar(dock, "u-race-bar");
+  const hint = el("div", "u-disc-text", "", bar.mid);
+  sportButton(bar.left, "KeyL", "L", "Cancel");
+  sportButton(bar.left, "KeyK", "K", "Restart");
+  setSportText(bar.meta, "Time");
   events.on("raceTimer", (t) => {
-    root.hidden = !t.time;
-    if (time.textContent !== t.time) time.textContent = t.time;
-    if (text.textContent !== t.text) text.textContent = t.text;
+    bar.root.hidden = !t.time;
+    if (!t.time) return;
+    const [title = "", sub = ""] = t.text.split(/\s+·\s+/);
+    setSportText(bar.title, title);
+    setSportText(hint, sub);
+    hint.hidden = !sub;
+    setSportText(bar.score, t.time);
+    setSportText(bar.meta, t.time.includes("s") || t.time.includes(":") ? "Time" : "Start");
   });
 }
