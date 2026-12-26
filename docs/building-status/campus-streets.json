@@ -2042,26 +2042,6 @@
       ]
     },
     {
-      "name": "Sportsplex indoor tennis",
-      "buildings": [
-        "way/347331064"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Sportsplex tennis halls"
-      ]
-    },
-    {
-      "name": "Sportsplex tennis center",
-      "buildings": [
-        "way/347331063"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Sportsplex tennis halls"
-      ]
-    },
-    {
       "name": "Park Plaza conference hall",
       "buildings": [
         "way/340808725"
