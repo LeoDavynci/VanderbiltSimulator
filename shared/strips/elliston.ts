@@ -143,7 +143,9 @@ const martins: Lot = {
   id: "way/347331057", name: "Martin's Bar-B-Que Joint", side: "N", u: [-242.4, -214], front: -21.1, depth: 22.1, height: 5.8, wall: "red", outline: [[-248.2, -21.1], [-214, -21.1], [-214, -23.6], [-209.6, -23.6], [-209.6, -34.7], [-214, -34.7], [-214, -43.2], [-242.4, -43.2], [-242.4, -35.2], [-248.2, -35.2]],
   blocks: [{ x: [-5.8, 0], back: [0, 14.1], top: 4.2, wall: "wood" }, { x: [28.4, 32.8], back: [2.5, 13.6], top: 4.1, wall: "red" }],
   windows: maWin, doors: maDoors,
-  ops: [box(14.2, 0, 28.4, 0.8, 0.12, "red"), box(14.2, 3.5, 28.4, 1.0, 0.2, "ink"), cornice(5.4, "steel", 0.4, 0.3), ...sills(maWin, "stone"), box(16.2, 0, 5.2, 6.4, 0.5, "slate"), bar(16.2, 3.0, 5.6, 0.3, 3.4, "ink", 3.4), ...[13.7, 18.7].map((x) => bar(x, 0, 0.25, 3.0, 3.3, "ink", 0.25)), ...[[7, 4.6], [22.5, 4.6]].map(([x, d]) => bar(x!, 0, 7.6, 0.35, d!, "copperRed", 3.4)), ...[4.5, 7, 9.5, 20.4, 22.7, 25].map((x) => bar(x, 0.3, 1.1, 0.7, 3.9, "green", 1.1)),
+  ops: [noRoofKit, unit(14.2, 5.8, 11, 28, 0.1, 21.6, "trimWhite"), ...tree(30, 18, -0.2, 9), ...tree(-7, 16, -0.2, 7.6), ...tree(-9, 4, -0.2, 6), ...tree(52, -3, -0.2, 4.6),
+    // the patio at the side: tables, a green glass pavilion at its end
+    unit(38, -0.4, 6, 9, 0.5, 11, "deckWood"), ...[35, 38, 41].flatMap((x) => [3, 6.4, 9.6].map((b) => unit(x, 0.1, b, 1.8, 0.72, 0.9, "plank"))), unit(46, -0.3, 5, 5, 3, 5, "glass"), { k: "gable", x: 46, y: 2.7, w: 5.8, h: 1.5, depth: 5.8, back: 2.1, tone: "verdigris" }, box(14.2, 0, 28.4, 0.8, 0.12, "red"), box(14.2, 3.5, 28.4, 1.0, 0.2, "ink"), cornice(5.4, "steel", 0.4, 0.3), ...sills(maWin, "stone"), box(16.2, 0, 5.2, 6.4, 0.5, "slate"), bar(16.2, 3.0, 5.6, 0.3, 3.4, "ink", 3.4), ...[13.7, 18.7].map((x) => bar(x, 0, 0.25, 3.0, 3.3, "ink", 0.25)), ...[[7, 4.6], [22.5, 4.6]].map(([x, d]) => bar(x!, 0, 7.6, 0.35, d!, "copperRed", 3.4)), ...[4.5, 7, 9.5, 20.4, 22.7, 25].map((x) => bar(x, 0.3, 1.1, 0.7, 3.9, "green", 1.1)),
     unit(6, 5.85, 8, 2.6, 1.4, 2.2), unit(10, 5.85, 13, 1.4, 1, 1.4), unit(16, 5.85, 12, 1.2, 0.9, 1.2), unit(22, 5.85, 7, 3, 1.6, 2.4), { k: "tank", x: 25.5, y: 5.8, back: 16, r: 0.35, h: 2.4, tone: "steel" }, { k: "tank", x: 24, y: 5.8, back: 17, r: 0.35, h: 2.4, tone: "steel" }],
   signs: [{ x: 16.2, y: 4.3, w: 4.4, h: 1.7, lines: ["MARTIN'S", "BAR-B-QUE JOINT"], bg: "#7c1f1b", ink: "#fbf3df", tube: "#ffd27a", out: 0.6, neon: 1 }, { x: 7, y: 3.65, w: 6.4, h: 0.65, lines: ["WHOLE HOG, ALL DAY"], shape: "letters", bg: "transparent", ink: "#f3e8cf", out: 0.28, neon: 0.5 }],
   flank: { at: "right", windows: [{ x: 18, y: 1.0, w: 2.0, h: 2.0, cols: 2, panes: "grid", frame: "iron", trim: 0.1 }], ops: [box(11, 5.4, 22.1, 0.4, 0.2, "steel")] },
@@ -253,16 +255,22 @@ const BLOCKS: Strip = { id: "EllistonBlocks", name: "Elliston Place, 58.5 grid",
 
 // 2325: small condominiums of 1985. A long dark roof with four slopes over four floors of deep balconies, parking in the open ground floor.
 const coY = [2.9, 5.3, 7.7, 10.1], coBay = [3.9, 11.7, 19.5, 27.2, 35.0, 42.8], coDoors: Door[] = [{ x: 45.6, w: 1.1, h: 2.2, name: "2325 Elliston Place" }];
+// the back and the uphill end: balconies on every floor between posts, white walls either side of an open stair under a teal awning
+const coK = shell("S", [-21.6, 25.2], 16);
+{
+  const b = coK.back(19.4), r = coK.right(46.8); for (const y of coY) { for (const x of coBay) b.win(x, y, 3.4, 2, { ...dark, cols: 3 }); b.op(23.4, y - 0.5, 46.4, 0.22, 1.5, "trimCream"); b.op(23.4, y + 0.6, 46.4, 0.08, 1.5, "steel", 1.42); b.op(23.4, y + 0.15, 46.4, 0.05, 1.5, "steel", 1.44); }
+  for (const p of [0.2, 7.8, 15.6, 23.4, 31.1, 38.9, 46.6]) b.op(p, 0, 0.35, 12.3, 1.5, "cream"); r.op(9.6, 0, 4.4, 11.6, 0.1, "ink"); for (const y of coY) { r.op(9.6, y - 0.5, 4.4, 0.25, 0.5, "trimCream"); r.op(9.6, y + 0.5, 4.4, 0.08, 0.5, "steel"); } r.op(9.6, 10.4, 5, 0.3, 1.8, "teal");
+}
 const condo: Lot = {
   id: "way/766335462", name: "2325 Elliston Place", side: "S", u: [-21.6, 25.2], front: 16.0, depth: 18, height: 12.5, wall: "cream", outline: [[-21.6, 16], [25.2, 16], [25.2, 35.4], [-21.6, 35.4]],
   windows: coY.flatMap((y) => coBay.flatMap((x): Win[] => [{ x: x - 1.7, y, w: 2.4, h: 2.0, cols: 2, panes: "pane", frame: "iron", trim: 0.08 }, { x: x + 1.7, y: y + 0.6, w: 1.5, h: 1.3, cols: 2, panes: "sash", frame: "iron", trim: 0.08 }])), doors: coDoors,
-  ops: [box(22.2, 0, 44.4, 2.4, 0.06, "ink"), ...balconies(23.4, 46.6, coY.map((y) => y - 0.25), 1.5, "trimCream", "steel"), ...[0.2, 7.8, 15.6, 23.4, 31.1, 38.9, 46.6].map((x) => bar(x, 0, 0.35, 12.3, 1.5, "cream", 0.35)), ...[3.9, 11.7, 19.5, 27.2, 35.0].map((x) => bar(x, 0, 0.5, 2.5, 1.3, "cream", 0.5)), bar(23.4, 0, 40, 0.8, 1.6, "concrete", 0.2),
+  ops: [noRoofKit, ...coK.ops, ...tree(-8, -3, -0.3, 11), ...tree(50, 16, -0.4, 6), ...tree(53, 4, -0.2, 5), unit(23.4, -1.2, 21.6, 44, 1.2, 1, "moss"), unit(51, -0.6, 8, 5, 0.75, 12, "turf"),
+    box(22.2, 0, 44.4, 2.4, 0.06, "ink"), ...balconies(23.4, 46.6, coY.map((y) => y - 0.25), 1.5, "trimCream", "steel"), ...[0.2, 7.8, 15.6, 23.4, 31.1, 38.9, 46.6].map((x) => bar(x, 0, 0.35, 12.3, 1.5, "cream", 0.35)), ...[3.9, 11.7, 19.5, 27.2, 35.0].map((x) => bar(x, 0, 0.5, 2.5, 1.3, "cream", 0.5)), bar(23.4, 0, 40, 0.8, 1.6, "concrete", 0.2),
     ...hipRoof(-0.7, 47.5, 12.4, 3.6, -2.2, 20, "steel"), bar(23.4, 12.25, 48.2, 0.22, 2.25, "trimWhite", 0.2),
     // the stair and lift tower on the uphill end
     unit(-1.7, 0, 8.6, 3.4, 13.6, 3.6, "cream"), { k: "gable", x: -1.7, y: 13.6, w: 4.2, h: 1.5, depth: 4.2, back: 6.7, tone: "steel" }, unit(-1.2, 10.4, 5.2, 2.2, 0.25, 2.8, "teal"), unit(48.0, 9.6, 5.2, 2.2, 0.25, 2.8, "teal")],
   signs: [{ x: 23.4, y: 1.1, w: 4.4, h: 0.6, lines: ["2325 ELLISTON PLACE"], bg: "#2c3a3d", ink: "#efe9da", out: 1.75, neon: 0.3 }],
-  flank: { at: "left", windows: sash([15], [0.8], 1.2, 1.2), ops: [] },
-  extra: { windows: coY.flatMap((y) => coBay.map((x): Win & { u: number; at: number; face: "S" } => ({ u: 25.2 - x, at: 34, face: "S", x: 0, y, w: 3.0, h: 2.0, cols: 2, panes: "pane", frame: "iron" }))) },
+  flank: { at: "right", windows: [], ops: coK.side }, extra: { windows: coK.windows },
 };
 const CONDO: Strip = { id: "Elliston2325", name: "2325 Elliston Place", frame: { grid: 46, x: -359, z: 76, curb: () => 7 }, lots: [condo], replaces: [], ground: [{ id: "back-parking", kind: "road", ring: [[-21, 36], [25, 36], [25, 42], [-21, 42]] }], cars: [{ from: [-18, 39], to: [22, 39], every: 2.8, turn: 90, skip: [1, 4, 5, 9, 10, 12] }] };
 
@@ -271,7 +279,7 @@ const f4Doors: Door[] = [{ x: 4.6, w: 1.8, h: 2.4, name: "Jimmy John's" }, { x: 
 const f45: Lot = {
   id: "way/766335464", name: "F45 Training and shops", side: "S", u: [-19, 21.4], front: 33.4, depth: 22, height: 4.6, wall: "gray", follow: true, outline: [[-19, 33.4], [21.4, 33.4], [18, 58.4], [-21.8, 52.8]],
   ...join(shopfront(40.4, 3.1, "ink", 2, f4Doors, { x0: 1.6, x1: 7.8, base: 0.4 }), shopfront(40.4, 3.1, "ink", 4, f4Doors, { x0: 9.6, x1: 22.4, base: 0.4 }), shopfront(40.4, 3.1, "ink", 4, f4Doors, { x0: 24.4, x1: 38.8, base: 0.4 }), {
-    ops: [box(20.2, 3.1, 40.4, 1.4, 0.2, "gray"), box(20.2, 4.45, 40.8, 0.2, 0.35, "steel"), { k: "ridge", x0: -0.2, x1: 40.6, y: 4.6, from: -0.3, to: 22.2, h: 0.5, tone: "roofTin" }, ...row(0, 40.4, 20, 0, 1, 1).map((w) => unit(w.x, 4.62, 11, 0.1, 0.55, 21.6, "trimWhite")), unit(33.5, 4.9, 6, 2.0, 1.1, 1.6), unit(36, 4.9, 12, 1.6, 1.0, 1.4), unit(5, 4.9, 15, 2.6, 0.8, 1.4),
+    ops: [...tree(6, -15, -0.2, 5), ...tree(22, -15, -0.2, 5), ...tree(38, -4, -0.2, 5.6), ...tree(41, 14, -0.4, 5), box(20.2, 3.1, 40.4, 1.4, 0.2, "gray"), box(20.2, 4.45, 40.8, 0.2, 0.35, "steel"), { k: "ridge", x0: -0.2, x1: 40.6, y: 4.6, from: -0.3, to: 22.2, h: 0.5, tone: "roofTin" }, ...row(0, 40.4, 20, 0, 1, 1).map((w) => unit(w.x, 4.62, 11, 0.1, 0.55, 21.6, "trimWhite")), unit(33.5, 4.9, 6, 2.0, 1.1, 1.6), unit(36, 4.9, 12, 1.6, 1.0, 1.4), unit(5, 4.9, 15, 2.6, 0.8, 1.4),
       // the pole sign at the entrance
       bar(29, 0, 0.35, 7.6, 18.2, "steel", 0.35)] }),
   doors: f4Doors,
@@ -380,19 +388,34 @@ const town: Lot = {
 };
 // A seven-storey brick apartment block of the twenties with two wings coming forward, white windows and a pale stone base and crown.
 const apY = [1.3, 4.2, 7.05, 9.9, 12.75, 15.6, 18.0], apX = [2.6, 5.6, 22.8, 26.4, 30.6, 33.4, 39.6, 43.2, 46.4, 63.6, 67.4], apOut = [11.4, 14.5, 17.6, 52.4, 55.5, 58.6], apDoors: Door[] = [{ x: 35.2, w: 1.8, h: 2.5, name: "Hayes Street apartments" }];
+// the back of the apartments: dull brick, small white windows and pairs in turn, white downpipes, gray panels beside the stairs, a pale foot
+const apK = shell("N", [86.7, 157.1], -18.7);
+{
+  const b = apK.back(12.6), r = apK.right(70.4), sashes = { cols: 2, panes: "sash", frame: "white", trim: 0.12 } as const; b.op(35.2, 0, 70.4, 1.6, 0.14, "stone"); b.op(35.2, 19.9, 70.4, 0.7, 0.3, "trimCream");
+  for (const y of apY) { for (const p of steps(2.4, 12, 6)) { b.win(p, y, 0.9, 1.6, { ...sashes, cols: 1 }); b.win(p + 2.4, y, 1.9, 1.7, sashes); } for (const p of [3.2, 6.4, 9.6]) r.win(p, y, 1.1, 1.6, { ...sashes, cols: 1 }); }
+  for (const p of steps(7.2, 9, 7)) b.op(p, 0.4, 0.16, 19.4, 0.2, "trimWhite"); for (const p of [13.4, 31.6, 38.8, 57]) for (const y of apY) b.op(p, y + 1.9, 1.7, 1, 0.08, "slate");
+}
 const apartments: Lot = {
   id: "way/662618644", name: "Hayes Street apartments", side: "N", u: [86.7, 157.1], front: -18.7, depth: 12.6, height: 20.6, wall: "red", outline: [[86.7, -18.7], [96.3, -18.7], [96.3, -11.7], [106.1, -11.7], [106.1, -18.7], [137.3, -18.7], [137.3, -11.4], [147.3, -11.4], [147.3, -18.7], [157.1, -18.7], [157.1, -31.3], [86.7, -31.3]],
   windows: [...sash(apX, apY.slice(1), 1.3, 1.6), ...sash(apX.filter((x) => Math.abs(x - 35.2) > 3), [1.3], 1.3, 1.6)], doors: apDoors,
-  ops: [box(35.2, 0, 70.4, 3.4, 0.12, "stone"), box(35.2, 3.4, 70.4, 0.3, 0.24, "trimCream"), box(35.2, 17.1, 70.4, 0.35, 0.22, "trimCream"), cornice(20.0, "trimCream", 0.6, 0.45), { k: "arch", x: 35.2, y: 2.6, w: 2.6, band: 0.4, out: 0.3, tone: "trimCream", flat: 2.6 }, { k: "poly", pts: [[31.6, 20.6], [38.8, 20.6], [38.8, 21.4], [35.2, 22.8], [31.6, 21.4]], out: 0.3, thick: 0.6, tone: "trimCream" },
+  ops: [noRoofKit, ...apK.ops, unit(35.2, 20.6, 6.3, 70, 0.1, 12.2, "gray"), ...[14.5, 55.5].flatMap((x) => [unit(x, 20.8, -3.4, 9.8, 0.08, 7, "gray")]),
+    // two white roof houses with pointed caps, a brick chimney, vents
+    ...[17.5, 52.6].flatMap((x): Op[] => [unit(x, 20.6, 5, 4, 2.2, 4, "trimWhite"), { k: "gable", x, y: 22.8, w: 4.4, h: 1.2, depth: 4.4, back: 2.8, tone: "steel" }]), unit(33.4, 20.6, 10.6, 1.4, 3.6, 1.2, "red"), ...[4, 10, 24, 29, 38, 44, 61, 66].map((x, q) => unit(x, 20.6, 3 + (q % 3) * 3, 0.8, 0.9, 0.8, "trimWhite")),
+    // cream bays in the corners beside both wings, cream strips and crests
+    ...[8.6, 20.4, 49.6, 61.4].flatMap((x): Op[] => [{ k: "ramp", pts: [[x - 1.5, 0], [x + 1.5, 0], [x + 0.8, 1.6], [x - 0.8, 1.6]], tops: [20.6, 20.6, 20.6, 20.6], deep: 22, tone: "trimCream" }, ...apY.map((y) => unit(x, y, -1.6, 1.1, 1.6, 0.1, "ink"))]), ...[14.5, 55.5].flatMap((x) => [-4.3, 4.3].map((d) => unit(x + d, 3.4, -7.35, 1, 17, 0.2, "trimCream"))), ...[3, 28, 42, 67].map((x) => box(x, 18.3, 4.6, 2.4, 0.16, "trimCream")),
+    // lawn, hedges and trees along the walk, a path to the door
+    unit(35, -0.9, -8.4, 28, 1, 1.2, "moss"), unit(26, -0.6, -4, 12, 0.7, 5, "turf"), unit(44.4, -0.6, -4, 12, 0.7, 5, "turf"), unit(35.2, -0.6, -4.4, 2.4, 0.75, 8.4, "stone"), ...[4, 25, 45, 66].map((x) => unit(x, -1.2, -1.4, 5, 2, 1.4, "moss")), ...tree(-3.6, -7, -0.8, 13), ...tree(27, -3, 0, 5.4), ...tree(43.6, -3, -0.2, 6), ...tree(8, -10, 0.2, 5), ...tree(63, -8, -1.2, 5),
+    box(35.2, 0, 70.4, 3.4, 0.12, "stone"), box(35.2, 3.4, 70.4, 0.3, 0.24, "trimCream"), box(35.2, 17.1, 70.4, 0.35, 0.22, "trimCream"), cornice(20.0, "trimCream", 0.6, 0.45), { k: "arch", x: 35.2, y: 2.6, w: 2.6, band: 0.4, out: 0.3, tone: "trimCream", flat: 2.6 }, { k: "poly", pts: [[31.6, 20.6], [38.8, 20.6], [38.8, 21.4], [35.2, 22.8], [31.6, 21.4]], out: 0.3, thick: 0.6, tone: "trimCream" },
     // the two wings
     ...[14.5, 55.5].flatMap((x): Op[] => [unit(x, 0, -3.6, 9.8, 20.5, 7.2, "red"), unit(x, 0, -3.7, 10.0, 3.4, 7.3, "stone"), unit(x, 3.4, -3.7, 10.2, 0.3, 7.4, "trimCream"), unit(x, 17.1, -3.7, 10.1, 0.35, 7.4, "trimCream"), unit(x, 20.2, -3.7, 10.4, 0.6, 7.6, "trimCream"), roofBack(x - 2.6, x + 2.6, 20.8, 1.4, -7.4, -6.8, "trimCream")]),
-    ...apOut.flatMap((x) => apY.flatMap((y): Op[] => [bar(x, y - 0.12, 1.6, 1.9, 7.42, "trimWhite", 0.1), bar(x, y, 1.3, 1.6, 7.46, "glass", 0.1), bar(x, y + 0.77, 1.3, 0.08, 7.5, "trimWhite", 0.1)])), unit(35, 20.6, 7, 5, 2.4, 4, "red"), unit(20, 20.6, 8, 1, 2.0, 1, "red")],
+    ...apOut.flatMap((x) => apY.flatMap((y): Op[] => [bar(x, y - 0.12, 1.6, 1.9, 7.42, "trimWhite", 0.1), bar(x, y, 1.3, 1.6, 7.46, "glass", 0.1), bar(x, y + 0.77, 1.3, 0.08, 7.5, "trimWhite", 0.1)]))],
   signs: [{ x: 35.2, y: 3.75, w: 5.6, h: 0.5, lines: ["HAYES STREET APARTMENTS"], bg: "#d9cfb8", ink: "#4a2018", out: 0.28, neon: 0.3 }],
   flank: { at: "left", windows: sash([3.2, 6.4, 9.6], apY, 1.2, 1.6), ops: [box(6.3, 0, 12.6, 3.4, 0.1, "stone")] },
-  extra: { windows: apX.concat([10.5, 14.5, 18.5, 51.5, 55.5, 59.5]).flatMap((x) => apY.map((y): Win & { u: number; at: number; face: "N" } => ({ u: 86.7 + x, at: -31.3, face: "N", x: 0, y, w: 1.2, h: 1.6, cols: 2, panes: "sash", frame: "white" }))) },
+  extra: { windows: apK.windows },
   note: "Its real name was not found. The back is in the photos, on the street side only the wings and the pale crown can be made out",
 };
 const HAYES: Strip = { id: "Hayes", name: "Hayes Street", frame: { grid: 58.5, x: -120, z: 244, curb: () => 4.4, paved: false }, lots: [town, apartments], replaces: [],
-  ground: [{ id: "town-walk", kind: "plaza", ring: [[52, -4.6], [83.2, -4.6], [83.2, -8.8], [52, -8.8]] }, { id: "apartment-walk", kind: "plaza", ring: [[120.4, -5], [123.4, -5], [123.4, -18.6], [120.4, -18.6]] }] };
+  ground: [{ id: "town-walk", kind: "plaza", ring: [[52, -4.6], [83.2, -4.6], [83.2, -8.8], [52, -8.8]] }, { id: "apartment-walk", kind: "plaza", ring: [[120.4, -5], [123.4, -5], [123.4, -18.6], [120.4, -18.6]] }, { id: "apartment-lot", kind: "road", ring: [[80, -32.4], [172, -32.4], [172, -52], [80, -46]] }],
+  cars: [{ from: [90, -36], to: [152, -36], every: 2.9, turn: 75, skip: [2, 3, 7, 8, 12, 15, 16, 20] }, { from: [94, -45.6], to: [166, -48.6], every: 2.9, turn: 105, skip: [1, 4, 5, 9, 13, 14, 18, 22] }] };
 
 export const ELLISTON: readonly Strip[] = [ELLISTON_PLACE, BLOCKS, CONDO, SHOPS, AVENUE, LOUISE, HAYES];
