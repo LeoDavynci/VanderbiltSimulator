@@ -44,7 +44,11 @@ function panel(a: Pt, b: Pt, s: number, t: number, y0: number, y1: number, out: 
 }
 const centers = BAYS.map((b) => inset(b.ring, 1)[0]!), nearest = (a: Pt, b: Pt): Pt => { const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; return centers.reduce((best, c) => (Math.hypot(c[0] - m[0], c[1] - m[1]) < Math.hypot(best[0] - m[0], best[1] - m[1]) ? c : best)); };
 /** A stack of balconies: a dark opening the height of the wall, a white slab and a pale rail on every floor. */
-const loggia = ([a, b, y0, y1, sun]: (typeof LOGGIAS)[number]): Op[] => { const c = nearest(a, b), n = Math.floor((y1 - y0 - 0.4) / FLOOR), from = y1 - n * FLOOR; return [panel(a, b, 0.14, 0.86, from, y1 - 0.3, 0.1, c, sun ? "wood" : "plank"), ...steps(from, FLOOR, n).flatMap((y) => [panel(a, b, 0.13, 0.87, y - 0.3, y + 0.25, 0.3, c, "chalk"), panel(a, b, 0.14, 0.86, y + 0.25, y + 1.1, 0.2, c, "stone")])]; };
+const loggia = ([a, b, y0, y1, sun]: (typeof LOGGIAS)[number]): Op[] => {
+  const c = nearest(a, b), n = Math.floor((y1 - y0 - 0.4) / FLOOR), from = y1 - n * FLOOR, court = a[1] < 5.5 && a[0] > -6 && !sun; // toward the court it is glass, no balconies
+  if (court) return [panel(a, b, 0.14, 0.86, from, y1 - 0.3, 0.1, c, "indigo"), ...steps(from, FLOOR, n).map((y) => panel(a, b, 0.13, 0.87, y - 0.1, y + 0.16, 0.18, c, "chalk")), panel(a, b, 0.49, 0.51, from, y1 - 0.3, 0.18, c, "chalk")];
+  return [panel(a, b, 0.14, 0.86, from, y1 - 0.3, 0.1, c, sun ? "wood" : "plank"), ...steps(from, FLOOR, n).flatMap((y) => [panel(a, b, 0.13, 0.87, y - 0.3, y + 0.25, 0.3, c, "chalk"), panel(a, b, 0.14, 0.86, y + 0.25, y + 1.1, 0.2, c, "stone")])];
+};
 /** Glass from top to bottom in two panes a floor, on a slanting wall. */
 const glazed = (a: Pt, b: Pt, s: number, t: number, y0: number, y1: number, c: Pt): Op[] => { const n = Math.floor((y1 - y0) / FLOOR), m = (s + t) / 2; return [panel(a, b, s, t, y0, y1, 0.16, c, "indigo"), ...steps(y0, FLOOR, n + 1).map((y) => panel(a, b, s, t, y - 0.12, y + 0.22, 0.24, c, "chalk")), panel(a, b, m - 0.02, m + 0.02, y0, y1, 0.24, c, "chalk")]; };
 
@@ -56,7 +60,8 @@ export function universitySquare(): Lot {
   // stair towers: a tall double strip of glass outward, a narrow one toward the arm's end
   for (const [i, [top, x0, x1, b0, b1]] of TOWERS.entries()) {
     const south = i < 2, m = (x0 + x1) / 2, c = (b0 + b1) / 2, w = south ? (i ? k.back(b1) : k.front(b0)) : i === 2 ? k.left(x0) : k.right(x1), e = south ? k.right(x1) : k.front(b0);
-    for (let h = top - FLOOR - 0.6; h > 8; h -= FLOOR) { w.win(south ? m : c, y(h), 2.3, 2.7, { ...dark, trim: 0.08 }); e.win(south ? c + (i ? 1.2 : -1.2) : m + (i === 2 ? -1.2 : 1.2), y(h), 1.1, 2.4, { ...dark, cols: 1 }); }
+    // one dark sheet of glass a side with a pale line at every floor
+    const p = south ? m : c, q = south ? c + (i ? 1.2 : -1.2) : m + (i === 2 ? -1.2 : 1.2); w.op(p, y(7.6), 2.4, top - 9, 0.12, "indigo"); w.op(p, y(7.6), 0.12, top - 9, 0.2, "chalk"); e.op(q, y(7.6), 1.2, top - 9, 0.12, "indigo"); for (let h = top - FLOOR - 0.8; h > 8; h -= FLOOR) { w.op(p, y(h), 2.5, 0.22, 0.2, "chalk"); e.op(q, y(h), 1.3, 0.22, 0.2, "chalk"); }
   }
   // the two long car decks at the foot, white with rows of slots
   const south = k.back(D), north = k.left(-20), nose = k.front(E), inner = k.front(0), court = k.right(0), end = k.right(W);
@@ -82,12 +87,11 @@ export function universitySquare(): Lot {
       // the gardens on top: turf and red tile at the south end, decks with planters, white sheds
       prism([[39.76, 1.4], [35.8, 5], [35.8, 8.6], [43.7, 8.6], [43.7, 5.6]], 15.6, 16.12, "turf"), ...[[36, 6.4], [36, 12.6]].map(([x, b]) => unit(x!, y(16), b!, 1.8, 2.2, 3.2, "chalk")), unit(39.6, y(16), 12, 2, 0.8, 1.4, "trimWhite"), ...[[-36.4, -13.4], [-36.4, -8]].map(([b, x]) => unit(x!, y(16.1), b! - 0.9, 3.4, 2.1, 1.8, "chalk")), ...[6.6, 11.4].flatMap((b) => [28, 30.2].map((x) => unit(x, y(26.9), b, 1.3, 1, 2, "steel"))), ...[-31, -33.4].map((b) => unit(-10, y(26.9), b, 3.4, 0.9, 1.4, "steel")),
       ...[[18, 3], [23.6, 5.4], [24, 11.4], [20, 14.6]].flatMap(([x, b]) => [unit(x!, y(35.1), b!, 1.6, 0.9, 1.2, "moss")]), ...[[-13.6, -22], [-7, -17], [-8, -21], [-12.4, -26]].flatMap(([x, b]) => [unit(x!, y(35.1), b!, 1.4, 0.8, 1.4, "plank")]), ...[[9, 1.6], [9, 16], [-17, -9], [-3.4, -10], [-2, 7]].map(([x, b]) => unit(x!, y(38.2), b!, 1.2, 1, 1.2, "trimWhite")),
-      // the pool in its bend with tan paving behind a dark slat fence
-      { k: "ramp", pts: [[45.3, -5], [55.4, -5], [58.4, -15.8], [45.3, -20.4]], tops: [-0.04, -0.04, -0.04, -0.04], deep: 1.2, tone: "tan" }, { k: "ramp", pts: [[37.4, -20.4], [54.4, -20.4], [46.4, -30.4], [37.4, -30.4]], tops: [-0.04, -0.04, -0.04, -0.04], deep: 1.6, tone: "tan" }, { k: "ramp", pts: [[45.3, -15], [58.4, -15.7], [54, -21], [45.3, -20.5]], tops: [-0.03, -0.03, -0.03, -0.03], deep: 1.2, tone: "tan" },
-      ...(["trimWhite", "water"] as const).flatMap((tone, i) => ([[[41, 22], [41, 27.6], [44.4, 28], [49.4, 23.6], [46.6, 21]], [[46.6, 21], [49.4, 23.6], [55, 17.4], [53, 14.6], [47.4, 15.6]]] as const).map((r) => prism(i ? inset(r, 0.07) : r, BASE - 0.4, BASE + 0.03 + i * 0.05, tone))), ...[[50, 9], [53, 9.6], [38.8, 23], [38.8, 25.6], [47.4, 11]].map(([x, b]) => unit(x!, 0, b!, 0.8, 0.4, 1.9, "trimWhite")),
+      // the furniture and the dark slat fence round the pool: its water and paving lie on the ground (campusEast.ts)
+      ...[[50, 9], [53, 9.6], [38.8, 23], [38.8, 25.6], [47.4, 11]].map(([x, b]) => unit(x!, 0, b!, 0.8, 0.4, 1.9, "trimWhite")),
       ...([[[37.3, 20.6], [37.3, 30.5]], [[37.3, 30.5], [46.6, 30.5]], [[46.6, 30.5], [58.6, 15.8]], [[58.6, 15.8], [55.5, 4.9]], [[55.5, 4.9], [45.4, 4.9]]] as const).flatMap(([a, b]) => [panel(a, b, 0, 1, BASE - 0.6, BASE + 1.3, 0.08, [48, 20], "slate")]),
       // planted edges, the walled bend of the drive, trees on the court
-      unit(-10, -5, -48, 14, 1, 2.2, "moss"), unit(3.4, -3, -30, 1.6, 2, 9, "moss"), unit(26, -1, -2.6, 24, 1.3, 1.4, "moss"), { k: "ramp", pts: [[-23.4, 44.4], [-36.6, 44.4], [-36.6, 44], [-23.4, 44]], tops: [-3.3, -3.4, -3.4, -3.3], deep: 1.6, tone: "chalk" }, unit(-23.2, -5.2, -47.4, 0.4, 1.9, 6.4, "chalk"), // the walled drive down at the far corner
-      unit(13.5, -2.4, -17.5, 3.2, 1.1, 3.2, "stone"), unit(13.5, -1.3, -17.5, 2.8, 0.6, 2.8, "moss"), unit(12.4, -1.6, -7, 1.8, 1.2, 9, "moss"), ...[[36.4, 21.8], [30, 21.6], [20, 21.4], [12, 21.2]].map(([x, b]) => unit(x!, -2.2, b!, 4.6, 1.5 + x! * 0.02, 1.6, "moss")), ...steps(31.4, 1, 5).map((x): Op => ({ k: "ramp", pts: [[x, -18.6], [x + 0.16, -18.6], [x + 2.4, -28], [x + 2.24, -28]], tops: [-0.85, -0.85, -0.95, -0.95], deep: 0.3, tone: "trimWhite" })), ...tree(14, -22, -1.6, 10), ...tree(20, -26, -1, 6), ...tree(-24, -44, -4.8, 6), ...tree(50, 4, -0.6, 6)],
+      unit(-10, -5, -48, 14, 1, 2.2, "moss"), unit(3.4, -3, -30, 1.6, 2, 9, "moss"), unit(26, -1, -2.6, 24, 1.3, 1.4, "moss"), ...([[-23.2, -45.2, -27, -45], [-27, -45, -31.5, -43.5], [-31.5, -43.5, -37, -41.6]] as const).map(([a, b, c, d]): Op => panel([a, b], [c, d], 0, 1, BASE - 5.2, BASE - 3.4, 0.35, [-30, -60], "chalk")), // the walled drive down at the far corner
+      unit(13.5, -2.4, -17.5, 3.2, 1.1, 3.2, "stone"), unit(13.5, -1.3, -17.5, 2.8, 0.6, 2.8, "moss"), unit(12.4, -1.6, -7, 1.8, 1.2, 9, "moss"), ...[34, 27, 20, 13].map((x) => unit(x, -2.6, 20.5, 4.8, 1.9 + x * 0.03, 0.8, "moss")), ...steps(31.4, 1, 5).map((x): Op => ({ k: "ramp", pts: [[x, -18.6], [x + 0.16, -18.6], [x + 2.4, -28], [x + 2.24, -28]], tops: [-0.85, -0.85, -0.95, -0.95], deep: 0.3, tone: "trimWhite" })), ...tree(14, -22, -1.6, 10), ...tree(20, -26, -1, 6), ...tree(-24, -44, -4.8, 6), ...tree(50, 4, -0.6, 6)],
     signs: [{ x: 4.6, y: 3.16, w: 6.4, h: 0.36, lines: ["UNIVERSITY SQUARE"], font: "tall", bg: "#e9e7e0", ink: "#2b2f33", out: 16.1, neon: 0.5 }], ...walls(k), note: "Its corner entry is hidden by a tree in every view" };
 }

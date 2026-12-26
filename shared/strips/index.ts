@@ -28,7 +28,7 @@ import { WEST_END } from "./westEnd";
 import { WEST_END_WEST } from "./westEndWest";
 
 /** A stretch of ground beside the street, corners as [u, w]. */
-export interface Ground { id: string; kind: "road" | "plaza" | "lawn" | "gravel" | /* pale concrete that lies over a car park, where a plaza would lose to it */ "slab"; ring: readonly (readonly [number, number])[] }
+export interface Ground { id: string; kind: "road" | "plaza" | "lawn" | "gravel" | /* pale concrete that lies over a car park, where a plaza would lose to it */ "slab" | "pool"; ring: readonly (readonly [number, number])[] }
 /** Rows of cars in a lot. from and to are [u, w] of the first and last place, every is the spacing, turn 0 parks along the street and 90 across it, skip leaves places empty. */
 export interface CarRow { from: readonly [number, number]; to: readonly [number, number]; every?: number; turn: number; skip?: readonly number[] }
 /** replaces: mapped outlines that several lots stand on, or that are gone. */

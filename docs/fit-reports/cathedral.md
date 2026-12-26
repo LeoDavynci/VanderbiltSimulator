@@ -149,3 +149,33 @@ Fixes 1 to 4 give about 90.7. The margin is narrow and within the judgment error
 Spare, if one of these falls short: a row of round shrubs along u 441, w -97 to -81 (+0.5), and two openings in place of three in the tower's lowest arched story (+0.3).
 
 Not scored (cars): in the car park's middle row some parked cars pass through one another, and they stand straight across the new angled stall lines.
+
+## Fourth look
+
+Scored on the fourth set of sheets and renders. The tables above are kept as the earlier record. This total is the current recorded score.
+
+History of totals: first look 72, second look 84.5, third look 87.5, fourth look 90.
+
+| Item | Points | First | Second | Third | Fourth | Note on fourth |
+|---|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 17.5 | 19 | 19 | 19 | CLOSE. Unchanged. |
+| Heights within 10 percent | 15 | 12 | 14.5 | 14.5 | 14.5 | MATCH. Unchanged. |
+| Roof shapes and colors | 10 | 7 | 9 | 9 | 9.5 | CLOSE. Ridge and hip lines now read like the photo. The flat roof by the tower is still blue grey. |
+| Facade | 15 | 10 | 11.5 | 12.5 | 12.5 | CLOSE. Unchanged. The tower's lowest arched story has three openings, and the church front is only partly visible. |
+| Site parts | 25 | 15 | 19.5 | 20.5 | 21.5 | CLOSE. Car park 3.6, rectory court 3.9, garden court 3.8, front yards 3.4, street edges 3.4, alley and gap 3.4 (each of 4.2). The court grid and posts are right, and the shrubs along u 441 read. |
+| Colors and materials | 10 | 7 | 7.5 | 8.5 | 9 | CLOSE. The buff is much nearer. Shaded walls are still a little darker than the photo and the court is browner. |
+| No visible defects | 5 | 3.5 | 3.5 | 3.5 | 4 | CLOSE. Court triangles and the stepped loggia roof are fixed. A dotted line remains on the south aisle roof edge, and the car park's straight and angled stall lines cross. |
+| **Total** | **100** | **72** | **84.5** | **87.5** | **90** | Pass bar 90. Passed, with no margin. |
+
+The score sits exactly on the bar. That is well inside the judgment error of a single checker, and another checker could fairly put it a point or two lower.
+
+### Still open (not needed to reach the bar)
+
+1. Dotted line on the south aisle roof edge (about +0.3).
+2. Car park paint at u 422 to 442, w -75 to -28: one set of angled lines only, plus accessible squares and arrows (about +0.4).
+3. Flat roof at u 405 to 414, w -93 to -84.5 white rather than blue grey (about +0.3).
+4. Two openings in place of three in the tower's lowest arched story (about +0.3).
+5. Condensers along the alley wall, w -80, u 330 to 372 (about +0.4).
+6. The church front still needs a view from near u 396, w -150 facing +w. It has not been checked properly in any round.
+
+Not scored (cars): some cars in the car park's middle row pass through one another.

@@ -3427,7 +3427,7 @@ export const CONFIG = {
     defaultPathWidth: 1.5,
     laneWidth: 3.2, // used when OSM gives lanes but no width
     // Adjacent paving shares one height. Only raised details need extra clearance.
-    heights: { lawn: 0, plaza: 0.02, slab: 0.02, court: 0.02, courtBlue: 0.02, courtSky: 0.02, courtDark: 0.02, water: 0.01, road: 0.02, sidewalk: 0.02, steps: 0.035, curb: 0.06 }, // nearly flush with the graded ground so feet and lamp bases do not sink; the polygon offset below keeps the layers apart
+    heights: { lawn: 0, plaza: 0.02, slab: 0.02, pool: 0.02, court: 0.02, courtBlue: 0.02, courtSky: 0.02, courtDark: 0.02, water: 0.01, road: 0.02, sidewalk: 0.02, steps: 0.035, curb: 0.06 }, // nearly flush with the graded ground so feet and lamp bases do not sink; the polygon offset below keeps the layers apart
     zOffsetUnits: 12, // polygon offset that keeps the thin pavement layers over the terrain
     surfaceTile: 8,
     bevel: 0.18,
@@ -3451,7 +3451,7 @@ export const CONFIG = {
     colors: {
       concrete: [0.80, 0.75, 0.67], joint: [0.57, 0.53, 0.47],
       pavers: [0.82, 0.8, 0.77], edging: [0.73, 0.70, 0.65],
-      lawn: [0.49, 0.66, 0.29], court: [0.38, 0.57, 0.44], courtBlue: [0.24, 0.42, 0.7], courtSky: [0.37, 0.64, 0.81], courtDark: [0.25, 0.36, 0.52], plaza: [0.8, 0.7, 0.52], slab: [0.84, 0.79, 0.68], water: [0.36, 0.32, 0.21], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72], rail: [0.57, 0.53, 0.47] } as Record<string, readonly [number, number, number]>,
+      lawn: [0.49, 0.66, 0.29], court: [0.38, 0.57, 0.44], courtBlue: [0.24, 0.42, 0.7], courtSky: [0.37, 0.64, 0.81], courtDark: [0.25, 0.36, 0.52], plaza: [0.8, 0.7, 0.52], slab: [0.84, 0.79, 0.68], pool: [0.45, 0.87, 0.95], water: [0.36, 0.32, 0.21], road: [0.26, 0.27, 0.3], sidewalk: [0.86, 0.77, 0.6], steps: [0.7, 0.62, 0.48], curb: [0.9, 0.84, 0.72], rail: [0.57, 0.53, 0.47] } as Record<string, readonly [number, number, number]>,
   },
   terrain: {
     // Terraforming: ground is levelled across every path so grass meets the paving. Meters.
