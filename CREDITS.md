@@ -161,7 +161,7 @@ Original procedural geometry and glass shader for the project. Campus map and he
 
 ## NEW THIS WEEK popup photos
 
-public/news/*.jpg are screenshots of this game, taken in the project's own build. The scenes use the project's original geometry. Field goals, basketball, volleyball, disc golf, spikeball, frisbee catch, track dash, K1 Speed go-karting, Warren and Moore interiors and Memorial Gymnasium, December 2026. No outside imagery.
+public/news/*.jpg are screenshots of this game, taken in the project's own build. The scenes use the project's original geometry. Field goals, basketball, volleyball, disc golf, spikeball, beer pong, frisbee catch, track dash, K1 Speed go-karting, Warren and Moore interiors and Memorial Gymnasium, December 2026. No outside imagery.
 
 ## Stevenson Center library court and Chemistry fronts
 
@@ -186,6 +186,10 @@ Original procedural geometry, figures and materials under the project license. G
 ## Lower Broadway
 
 Original procedural geometry, signs and materials under the project license. Ground from the USGS 3DEP 1 m elevation model and building heights from USGS 3DEP lidar (TN Davidson County 2022, public domain). Streets, sidewalks and footprints © OpenStreetMap contributors, ODbL. Google Maps photos, satellite view and Google Earth served as visual reference and are not shipped. Business names are used as plain text to identify real places; no logos. Sources by place: docs/broadway.md.
+
+## The road from campus to Lower Broadway
+
+Original procedural geometry, signs and materials under the project license. Streets, sidewalks, the interstate, railroad tracks, parking lots, traffic lights and footprints © OpenStreetMap contributors, ODbL. Ground, bridge decks and roof heights from USGS 3DEP elevation and lidar (TN Davidson County 2022, public domain; the lidar is read from the USGS Entwine copy on AWS Open Data). The Metro Nashville 2026 aerial and Google Street View served as visual reference and are not shipped. Business names are used as plain text to identify real places; no logos. Sources and guesses: docs/broadway-road.md.
 
 ## Streets round campus
 
@@ -247,3 +251,7 @@ public/assets/people/people.bin and *.webp are made from [MakeHuman](https://sta
 ## Alumni cafe menu food and drinks
 
 Original low poly models in src/props/cafeModels.ts, and public/cafe/*.png rendered from them by tools/cafe/render.mjs. Photos on Wikimedia Commons were looked at for shapes only; none of their pixels are used or shipped. Project source.
+
+## Cook Out on West End
+
+Original procedural geometry, signs and materials for shared/fitCookOut.ts and shared/interiors/cookOut.ts, under the project license. Outline, drives and roof units were read from the 2026 Metro Nashville aerial, roof height from the USGS 3DEP lidar (TN Davidson County 2022, public domain). Photos on [swmichigandining.com](https://swmichigandining.com/2026/04/23/cook-out-west-end/) and [restaurantguru.com](https://restaurantguru.com/Cook-Out-Nashville) were looked at for shapes, colors and layout only; none of their pixels are used or shipped. The Cook Out name belongs to its owner.

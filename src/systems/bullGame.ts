@@ -8,7 +8,7 @@ import type { FurnitureSeat } from "../props/furnitureSeats";
 import { smoothstep01 } from "../player/avatarAnim";
 import { buckPose, fallFrame, winFrame } from "../player/bullPose";
 import { BullMeter } from "../ui/bullMeter";
-import { partyStamp } from "../ui/partyStamp";
+import { celebrate } from "../ui/kickHud";
 import { kevinMesh } from "../world/honkyTonk/showpieces";
 import { mount, rideOn, verdict, type BullRide } from "../world/luckyClub/bull";
 import { bullMesh } from "../world/luckyClub/moving";
@@ -60,7 +60,7 @@ export class BullGame implements System {
         this.meter?.remove();
         this.meter = undefined;
         this.won = { time: 0, from: this.saddle(bull), yaw: seat.yaw };
-        partyStamp(`${B.win} SECONDS!`, calm);
+        celebrate(calm, `${B.win} SECONDS!`);
         this.events.emit("bullWin", { bull: name });
       }
     } else if (this.ride && this.walker.sitting !== seat) this.finish(name);

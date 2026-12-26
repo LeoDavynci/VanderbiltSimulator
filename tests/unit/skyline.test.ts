@@ -33,13 +33,20 @@ describe("skylineGeometry", () => {
   it("treats a second terrain area as the game's own, and never doubles a modelled building", () => {
     const far = skylineGeometry({
       ...input,
-      chunks: [{ cx: 0, cz: 0 }, { cx: 10, cz: 10 }],
-      buildings: [{ footprint: [[1300, 1300], [1330, 1300], [1330, 1330], [1300, 1330]], height: 12 }],
-      skyline: { towers: [{ p: [1305, 1305, 1325, 1305, 1325, 1325, 1305, 1325], h: 150 }] },
+      chunks: [{ cx: 0, cz: 0 }, { cx: 15, cz: 10 }],
+      buildings: [{ footprint: [[1940, 1300], [1970, 1300], [1970, 1330], [1940, 1330]], height: 12 }],
+      skyline: { towers: [{ p: [1945, 1305, 1965, 1305, 1965, 1325, 1945, 1325], h: 150 }] },
     });
-    expect(at(far.solid).some((p) => p.x === 1300 && p.y === 17)).toBe(true);
-    expect(at(far.solid).some((p) => p.x === 1305 && p.z === 1305 && p.y > 100)).toBe(false);
-    expect(at(far.solid, new Set(["10,10"])).some((p) => p.x === 1300)).toBe(false);
+    expect(at(far.solid).some((p) => p.x === 1940 && p.y === 17)).toBe(true);
+    expect(at(far.solid).some((p) => p.x === 1945 && p.z === 1305 && p.y > 100)).toBe(false);
+    expect(at(far.solid, new Set(["15,10"])).some((p) => p.x === 1940)).toBe(false);
+  });
+
+  it("cuts a road at the edge of the game's ground, so no long piece lies across the real one", () => {
+    const far = skylineGeometry({ ...input, context: { ...input.context, roads: [{ p: [100, 64, 400, 64], k: 1 }] } });
+    const road = at(far.solid, new Set(["0,0"])).filter((p) => Math.abs(p.z - 64) < 9);
+    expect(road.some((p) => p.x === 400)).toBe(true);
+    expect(Math.min(...road.map((p) => p.x))).toBeGreaterThan(110);
   });
 
   it("leaves campus trees to the game", () => {

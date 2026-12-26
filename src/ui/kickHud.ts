@@ -2,13 +2,12 @@ import { CONFIG } from "../core/config";
 import type { EventBus } from "../core/events";
 import { formatPoints } from "../net/kickBoard";
 import { el, uiRoot } from "./dom";
-import { partyStamp } from "./partyStamp";
 import { createSportBar, setSportText, sportButton } from "./sportBar";
 
 const NS = "http://www.w3.org/2000/svg", R = 150, HALF = 45; // the sector: a quarter circle standing on its point, radius in drawing units, half angle in degrees
 const at = (deg: number, r: number): string => { const a = (deg * Math.PI) / 180; return `${(Math.sin(a) * r).toFixed(2)} ${(-Math.cos(a) * r).toFixed(2)}`; };
 const slice = (from: number, to: number): string => `M 0 0 L ${at(from, R)} A ${R} ${R} 0 0 1 ${at(to, R)} Z`;
-const F = CONFIG.fieldGoal, RINGS = ["red", "orange", "yellow", "green"] as const;
+const F = CONFIG.fieldGoal, RINGS = ["red", "orange", "yellow", "green"] as const, PARTY = 36; // pieces of confetti
 
 /** The field goal meter, a needle sweeping a quarter circle with the colored zone in the middle, and under it the standard sport bar: keys, distance or call, and score. */
 export function addKickHud(events: EventBus, dock: HTMLElement, calm: () => boolean): void {
@@ -56,5 +55,20 @@ export function addKickHud(events: EventBus, dock: HTMLElement, calm: () => bool
     setSportText(bar.meta, v.best ? `Best ${formatPoints(v.best)}` : "Score");
     setSportText(bar.text, v.text);
   });
-  events.on("fieldGoal", ({ what }) => { if (what === "perfect") partyStamp("PERFECT!", calm()); });
+  events.on("fieldGoal", ({ what }) => { if (what === "perfect") celebrate(calm()); });
+}
+
+/** Dead center, or a game won: a big stamp (words, "" for none) and, unless motion is reduced, confetti. */
+export function celebrate(calm: boolean, words = "PERFECT!"): void {
+  const party = el("div", calm ? "u-kick-party calm" : "u-kick-party", "", uiRoot());
+  party.setAttribute("aria-hidden", "true"); // the call is read out from the title
+  if (words) el("b", "", words, party);
+  if (!calm) for (let i = 0; i < PARTY; i++) {
+    const a = Math.random() * Math.PI * 2, r = 12 + Math.random() * 30, s = el("i", "", "", party).style;
+    s.setProperty("--x", `${(Math.cos(a) * r).toFixed(1)}vw`);
+    s.setProperty("--y", `${(Math.sin(a) * r * 0.6 - 8).toFixed(1)}vh`);
+    s.setProperty("--spin", `${Math.round(Math.random() * 900 - 450)}deg`);
+    s.setProperty("--hue", String(Math.floor(Math.random() * 6) * 55));
+  }
+  setTimeout(() => party.remove(), 2200);
 }

@@ -18,9 +18,9 @@ const S = CONFIG.pathStyle;
 export interface Item extends RoadRef { kind: string; street?: true }
 
 /** stops and unpainted: stop bars, and crossings without paint, in this chunk. */
-export interface PathJob { stops?: StopMark[]; unpainted?: [number, number][]; /** Parking lots in this chunk, and the lines between their stalls. */ lots?: [number, number][][]; stalls?: [number, number, number, number][]; items: Item[]; ground: GroundArea[]; cx: number; cz: number }
+export interface PathJob { stops?: StopMark[]; unpainted?: [number, number][]; /** Parking lots in this chunk, and the lines between their stalls. */ parking?: [number, number][][]; stalls?: [number, number, number, number][]; items: Item[]; ground: GroundArea[]; cx: number; cz: number }
 type Sampler = (x: number, z: number) => number;
-export function pathGeometry({ items, ground, cx, cz, stops = [], unpainted = [], lots = [], stalls = [] }: PathJob, onRoad: ReturnType<typeof roadTest>, terrain?: { heightAt: Sampler; meshHeightAt: Sampler }) {
+export function pathGeometry({ items, ground, cx, cz, stops = [], unpainted = [], parking = [], stalls = [] }: PathJob, onRoad: ReturnType<typeof roadTest>, terrain?: { heightAt: Sampler; meshHeightAt: Sampler }) {
   // Tiers (ground cover, road, footway, steps/curbs, markings) are merged into one draw call per chunk with tiny vertical lifts so they stack cleanly.
   const d: MeshData[] = TIERS.map(() => ({ positions: [], indices: [] }));
   const pavers: MeshData = { positions: [], indices: [] };
@@ -88,9 +88,10 @@ export function pathGeometry({ items, ground, cx, cz, stops = [], unpainted = []
   const roads = items.filter(p => p.kind === "road");
   const plazas = ground.filter(a => a.kind === LAID || a.kind.startsWith(FITTED));
   // The curbs and paint of a drive stop at a fitted plaza, those of a street only where a building lays brick over it.
+  const lots = ground.filter(a => a.lot);
   const onFitted = (x: number, z: number, { street }: Item): boolean => plazas.some(a => (!street || a.kind === LAID) && inArea(x, z, a));
   /** The drives of a parking lot are part of its asphalt: no curb and no paint of their own. */
-  const inLot = (x: number, z: number, { street }: Item): boolean => !street && lots.some((ring) => pointInPolygon(x, z, ring));
+  const inLot = (x: number, z: number, { street }: Item): boolean => !street && parking.some((ring) => pointInPolygon(x, z, ring));
   const foot = items.filter(p => p.kind === "sidewalk").map(p => p.points);
   const cross = findCrossings(foot, roads, S.cross);
   const atCrossing = (x: number, z: number) => cross.some(c =>
@@ -99,7 +100,7 @@ export function pathGeometry({ items, ground, cx, cz, stops = [], unpainted = []
   for (const p of items) {
     tier = TIER_OF[p.kind] ?? 0;
     const y = C.heights[p.kind as keyof typeof C.heights] ?? 0;
-    if (p.kind === "sidewalk") continue;
+    if (p.kind === "sidewalk" || p.kind === "rail" || p.freeway) continue; // no curbs on the last two
     const r = bufferPolyline(p.points, widthOf(p), C.maxMitre);
     if (!r) continue;
     if (p.kind === "steps") {
@@ -109,7 +110,7 @@ export function pathGeometry({ items, ground, cx, cz, stops = [], unpainted = []
       continue;
     }
     for (const edge of [r.left, r.right]) {
-      for (const run of offRoad(edge, (x, z) => onRoad(x, z, -0.3) || atCrossing(x, z) || onFitted(x, z, p) || inLot(x, z, p))) { // no curb across a junction or crosswalk
+      for (const run of offRoad(edge, (x, z) => onRoad(x, z, -0.3) || atCrossing(x, z) || onFitted(x, z, p) || lots.some(a => inArea(x, z, a)) || inLot(x, z, p))) { // no curb across a junction or crosswalk
         const c = bufferPolyline(run, C.curbWidth, C.maxMitre);
         if (c) { tier = TIER_OF.curb!; add("curb", ribbonMesh(c, C.heights.curb, heightAt)); tier = TIER_OF.road!; }
       }

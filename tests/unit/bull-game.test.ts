@@ -11,7 +11,7 @@ import { Furniture } from "../../src/systems/furniture";
 import { buildHonkyTonk } from "../../src/world/honkyTonkInterior";
 import { buildLuckyClub } from "../../src/world/luckyClubInterior";
 
-vi.mock("../../src/ui/partyStamp", () => ({ partyStamp: () => {} }));
+vi.mock("../../src/ui/kickHud", () => ({ celebrate: () => {} }));
 vi.mock("../../src/ui/bullMeter", () => ({ BullMeter: class { update() {} remove() {} } }));
 
 it.each([["Kevin", buildHonkyTonk], ["Sir Loin", buildLuckyClub]] as const)("rides %s from the ring, falls, retries and bails", (name, build) => {
