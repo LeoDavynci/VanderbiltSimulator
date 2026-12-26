@@ -68,6 +68,8 @@ export class Walker implements System {
   private yaw = 0; // where the camera looks
   private heading = 0; // where the ride points
   private carS: CarState | null = null; // the car's physics state while driving it
+  /** A closed-course drive supplies the car pose each fixed step. Normal driving resumes on release. */
+  circuitDrive: { step(dt: number): { x: number; y: number; z: number; car: CarState }; surface(x: number, z: number): number } | null = null;
   private carScrape = 0;
   private kartNo: number | null = null; // the plate of the go-kart we are in: the car ride with the kart's numbers
   private kartView: KartView | null = null;
@@ -517,7 +519,11 @@ export class Walker implements System {
     if (this.ride && !this.firstPerson && !this.seatFollow && !this.fixedView) {
       const targetYaw = this.carS ? carChaseYaw(this.heading, this.carS.vLong, this.carS.vLat, this.carS.yawRate, this.tuning) : this.heading;
       const K = CONFIG.kart;
-      if (this.kartNo === null) this.yaw = recenterYaw(this.yaw, targetYaw, Math.abs(this.rideV), this.mouseIdleT, dt);
+      if (this.circuitDrive) {
+        const g = CONFIG.grandPrix, k = 1 - Math.exp(-g.camRate * dt);
+        this.yaw = lerpAngle(this.yaw, this.drawnHeading + (this.carS?.yawRate ?? 0) * g.camLeadSec, k);
+        this.pitch += (g.camPitchDeg * DEG - this.pitch) * k;
+      } else if (this.kartNo === null) this.yaw = recenterYaw(this.yaw, targetYaw, Math.abs(this.rideV), this.mouseIdleT, dt);
       else if (this.mouseIdleT >= K.camRestSec) this.yaw = lerpAngle(this.yaw, targetYaw, 1 - Math.exp(-K.camRate * dt)); // racing is all keys: the camera stays on the tail, at any speed
     }
     this.updateAvatar(dt);
@@ -791,7 +797,7 @@ export class Walker implements System {
     } else if (this.ride) { // a kart's floor is flat: nothing to pitch to
       const car = this.ride === CONFIG.car, rm = CONFIG.rideModel[this.rideModel];
       const want = movingPitch(this.air.vy, this.rideV, this.air.airborne)
-        ?? hillPitch(this.body.position.x, this.body.position.z, this.avatarYaw, car ? CONFIG.traffic.axle : rm.frontZ, car ? -CONFIG.traffic.axle : rm.rearZ, this.rideHeightAt) + (this.ride.tip ?? 0) * (+this.input.held("KeyW") - +this.input.held("KeyS"));
+        ?? hillPitch(this.body.position.x, this.body.position.z, this.avatarYaw, car ? CONFIG.traffic.axle : rm.frontZ, car ? -CONFIG.traffic.axle : rm.rearZ, this.circuitDrive?.surface ?? this.rideHeightAt) + (this.ride.tip ?? 0) * (+this.input.held("KeyW") - +this.input.held("KeyS"));
       this.ridePitch += (want - this.ridePitch) * (1 - Math.exp(-CONFIG.airtime.pitchRate * dt));
     }
     this.avatar.root.rotation.x = this.ride && (!this.ride.seated || this.carRider) ? this.pitchOfRide : 0;
@@ -1636,6 +1642,7 @@ export class Walker implements System {
   dismount(): void {
     this.mountedAction = undefined;
     this.leaveKart();
+    this.circuitDrive = null;
     this.carRider = null;
     const car = this.carS;
     this.ride = null;
@@ -1757,6 +1764,20 @@ export class Walker implements System {
 
   /** The car or go-kart: tire model step, then move with collisions, and a wall takes away only the motion into it. */
   private updateCar(dt: number): void {
+    if (this.circuitDrive) {
+      const { x, y, z, car } = this.circuitDrive.step(dt);
+      this.body.position.set(x, y + S.height / 2, z);
+      if (this.firstPerson) this.yaw += car.heading - this.heading;
+      this.carS = car;
+      this.heading = car.heading;
+      this.rideV = car.vLong;
+      this.steer = car.steer / this.tuning.maxSteer;
+      this.vx = Math.sin(car.heading) * car.vLong;
+      this.vz = Math.cos(car.heading) * car.vLong;
+      this.vy = this.lean = 0;
+      this.grounded = true;
+      return;
+    }
     const i = this.input, steerIn = +i.held("KeyD") - +i.held("KeyA"), kart = this.kartNo !== null, T = this.tuning;
     if (!this.carS) this.carS = carAt(this.heading, this.rideV, T);
     const before = this.carS.heading, p = this.body.position;
@@ -1957,7 +1978,7 @@ export class Walker implements System {
   /** The bottom of the wheels, for drawing and for other players. */
   private rideFeetY(): number {
     const p = this.body.position;
-    if (this.air.airborne || this.kartNo !== null) return this.feetY();
+    if (this.circuitDrive || this.air.airborne || this.kartNo !== null) return this.feetY();
     return wheelY(this.rideHeightAt, p.x, p.z, this.feetY(), this.body.ellipsoid.x, this.body.ellipsoid.y) - this.ford * CONFIG.centennialPark.lake.ford.sink[this.ride === CONFIG.car ? "car" : "bike"];
   }
 

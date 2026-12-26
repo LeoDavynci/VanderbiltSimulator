@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { guideSteps, newsSteps, newsView, NEWS_ID, splitKeys, stepAfter, type GuideKeys } from "../../src/ui/howToPlayData";
+import { CONFIG } from "../../src/core/config";
+import { fsaeParkSpot } from "../../src/props/fsaePark";
 import { SLOTS } from "../../src/ui/hotbarMath";
 
 const keys: GuideKeys = { swing: "R", glider: "Z", dive: "Q", map: "M" };
@@ -87,9 +89,15 @@ describe("newsSteps on a phone", () => {
 
 describe("newsSteps games", () => {
   const steps = newsSteps({ swing: "R", glider: "", dive: "", map: "M" });
+  it("lands PLAY in range of the FSAE car with the same controls as the circuit", () => {
+    const gp = steps.find((s) => s.id === "grandPrix")!, car = fsaeParkSpot();
+    expect(Math.hypot(gp.play!.x - car.x, gp.play!.z - car.z)).toBeLessThan(CONFIG.grandPrix.startM);
+    expect(gp.color).toBe(CONFIG.ui.sportColors.grandPrix);
+    expect(gp.body.join(" ")).toMatch(/\[R\].+\[W\].+\[A\].+\[D\].+\[S\].+\[R\].+\[Q\]/);
+  });
   it("gives each game a PLAY spot and names its ring in the map color", () => {
     const games = steps.filter((s) => s.play);
-      expect(games.map((s) => s.id)).toEqual(["kick", "basketball", "volleyball", "disc", "spikeball", "frisbee", "beerPong", "kart"]);
+      expect(games.map((s) => s.id)).toEqual(["kick", "basketball", "volleyball", "disc", "spikeball", "frisbee", "beerPong", "grandPrix", "kart"]);
     for (const s of games) {
       expect(Number.isFinite(s.play!.x + s.play!.z + s.play!.yaw)).toBe(true);
       expect(s.color).toBeDefined();

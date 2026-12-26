@@ -26,6 +26,7 @@ const FAR = -1000; // parked leaves sit far below the world with zero scale
 
 // Squirrels, birds and falling leaves around the player. Thin-instance meshes: one per squirrel build (posed in the vertex shader), plus birds and leaves.
 export class AmbientLife implements System {
+  closedRoad?: (x: number, z: number) => boolean;
   private rng = mulberry32(A.seed);
   private squirrels: Squirrel[] = Array.from({ length: A.squirrelCount }, () => newSquirrel(this.rng));
   private leaves: (Leaf | null)[] = new Array<Leaf | null>(A.leafCount).fill(null);
@@ -144,7 +145,7 @@ export class AmbientLife implements System {
     const params = { ...A, speed: A.rabbitSpeed, fleeSpeed: A.rabbitFlee, boltDist: A.rabbitBolt };
     this.rabbits.forEach((old, i) => {
       const r = this.rabbits[i] = stepSquirrel(old, dt, ctx, params);
-      if (r.state === "gone") { writeMatrix(this.rabbitBuffer, i, 0, FAR, 0, 0, 0, 0, 0); return; }
+      if (r.state === "gone" || this.closedRoad?.(r.x, r.z)) { writeMatrix(this.rabbitBuffer, i, 0, FAR, 0, 0, 0, 0, 0); return; }
       const moving = r.x !== old.x || r.z !== old.z;
       const bounce = moving ? Math.abs(Math.sin((this.t + i) * Math.PI * A.rabbitHopHz)) : 0;
       const hop = bounce * A.rabbitHopHeight * (r.state === "flee" ? 1.5 : 1);
@@ -189,7 +190,7 @@ export class AmbientLife implements System {
       } else s = stepSquirrel(s0, dt, danger, alarm ? { ...A, boltDist: A.huntAlarm } : A);
       this.squirrels[i] = s;
       const { matrices, parts, joints, scale } = this.builds[i % n]!, slot = Math.floor(i / n), anim = this.anims[i]!;
-      if (s.state === "gone") { writeMatrix(matrices, slot, 0, FAR, 0, 0, 0, 0, 0); return; }
+      if (s.state === "gone" || this.closedRoad?.(s.x, s.z)) { writeMatrix(matrices, slot, 0, FAR, 0, 0, 0, 0, 0); return; }
       const moved = Math.hypot(s.x - s0.x, s.z - s0.z), jumped = moved > 1; // respawned
       if (jumped) anim.yaw = s.heading;
       const speed = dt > 0 && !jumped ? (s0.state === "climb" ? Math.hypot(s.climbY - s0.climbY, moved) : moved) / dt : 0;

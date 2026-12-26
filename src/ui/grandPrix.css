@@ -1,0 +1,53 @@
+/* Keep the campus visible down the centre of the screen. The ordinary HUD returns on exit. */
+body.in-gp :is(.u-top, .u-hotbar-root, .u-br, .u-prompt, .u-cross, .u-wp, .u-discover, .u-pill-note, .u-ring) { display: none; }
+body.gp-done :is(.u-speedo, .u-mini-box) { display: none; }
+body.is-title .u-gp { display: none; }
+.u-gp { position: absolute; inset: 0; z-index: 3; font-variant-numeric: tabular-nums; }
+.u-gp .u-panel { backdrop-filter: none; -webkit-backdrop-filter: none; position: absolute; background: rgba(17, 16, 19, .88); border: 1px solid var(--border); border-radius: 14px; }
+.u-gp .u-btn { pointer-events: auto; display: flex; gap: 8px; align-items: center; width: auto; margin: 0; padding: 7px 12px; font-size: 13px; font-weight: 600; border-radius: 9px; }
+.u-gp kbd { font: inherit; font-weight: 700; color: var(--gp-gold); }
+.u-gp :is(.gp-offer, .gp-timing, .gp-cue) { left: 50%; transform: translateX(-50%); }
+.u-gp .gp-offer { top: max(168px, 22%); width: 316px; padding: 14px 16px 10px; font-size: 12px; color: var(--fg-2); }
+.gp-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.gp-header b { font-size: 17px; color: var(--fg); }
+.gp-options { display: flex; gap: 3px; background: #0005; border-radius: 10px; padding: 3px; }
+.gp-switch { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; color: var(--fg); margin-bottom: 7px; }
+.gp-switch kbd { min-width: 20px; text-align: center; border-radius: 4px; border: 1px solid var(--border); background: #ffffff12; line-height: 20px; }
+.u-gp .gp-options .u-btn { padding: 0; min-width: 30px; justify-content: center; border: none; font-size: 22px; line-height: 1; }
+.gp-level { flex: 1; cursor: pointer; pointer-events: auto; font: inherit; font-weight: 600; font-size: 14px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--fg-2); padding: 5px; }
+.gp-level:hover { color: var(--fg); background: var(--surface); }
+.gp-level[aria-pressed=true] { color: var(--gp-gold); background: #ffbd3920; border-color: #ffbd3970; }
+.gp-help { text-align: center; font-size: 12px; color: var(--fg-2); margin-top: 6px; white-space: pre; }
+.gp-results .gp-picker { margin-bottom: 14px; }
+.u-gp :is(.gp-header .u-btn, .gp-actions .u-btn:first-child) { color: #151312; background: var(--gp-gold); }
+.u-gp :is(.gp-header .u-btn, .gp-actions .u-btn:first-child):hover { background: var(--accent); }
+.u-gp :is(.gp-header .u-btn, .gp-actions .u-btn:first-child) kbd { color: var(--fg); background: #151312; border-radius: 4px; padding: 1px 6px; }
+.u-gp .gp-timing { top: 18px; display: flex; align-items: center; gap: 16px; padding: 9px 18px 9px 10px; border-top: 3px solid var(--gp-gold); }
+.gp-map { width: 88px; height: 56px; }
+.gp-clock, .gp-next { display: grid; gap: 3px; }
+.gp-clock { width: 124px; line-height: 1.1; }
+.gp-clock b { font-size: 26px; font-weight: 700; }
+.gp-clock span { font-size: 12px; color: var(--fg-2); }
+.gp-next { border-left: 1px solid var(--border); padding-left: 16px; width: 160px; }
+.gp-next span, .gp-flag, .gp-ranks { text-transform: uppercase; font-size: 11px; color: var(--gp-gold); font-weight: 700; letter-spacing: .1em; }
+.gp-next b { line-height: 1.2; font-size: 15px; }
+.u-gp .gp-cue { top: 104px; padding: 5px 16px; font-size: 19px; white-space: pre; font-weight: 700; color: var(--gp-gold); }
+.u-gp .gp-cue.lights { top: 29%; font-size: 18px; padding: 12px 20px; }
+.u-gp .gp-controls { display: flex; align-items: center; right: 18px; bottom: 22px; padding: 6px; gap: 6px; }
+.gp-drive { font-weight: 600; white-space: pre; color: var(--fg-2); font-size: 12px; margin: 0 8px; }
+.u-gp .gp-results { top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(348px, 94vw); padding: 0 22px 20px; text-align: center; overflow: hidden; }
+.gp-flag { margin: 0 -22px; padding: 14px 0 8px; }
+.gp-flag::before { content: ""; display: block; height: 12px; margin: -14px 0 18px; background: conic-gradient(#161519 25%, #fff 0 50%, #161519 0 75%, #fff 0) 0 0 / 12px 12px; }
+.gp-finish { display: block; font-size: 44px; line-height: 1.15; }
+.gp-personal { color: var(--gp-gold); margin-top: 4px; }
+.gp-rows { border-block: 1px solid var(--border); margin: 18px 0; padding: 14px 0; text-align: left; }
+.gp-ranks { color: var(--fg-2); margin-bottom: 8px; }
+.gp-rows .u-race-rank { font-size: 15px; color: var(--fg); }
+.gp-rows .mine { color: var(--gp-gold); font-weight: 700; }
+.gp-actions { display: flex; gap: 10px; justify-content: center; }
+@media (max-width: 960px) {
+  .u-gp .gp-controls { flex-wrap: wrap; width: 204px; justify-content: center; }
+  .u-gp .gp-timing { gap: 8px; padding-inline: 8px; }
+  .gp-next { width: 126px; padding-left: 10px; }
+  .gp-map { width: 64px; height: auto; }
+}

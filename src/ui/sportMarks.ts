@@ -3,12 +3,14 @@ import { PONG_TABLES, pongPlace } from "../../shared/pongTables";
 import { TRACK_WIDTH, trackWorld } from "../../shared/track";
 import { CONFIG } from "../core/config";
 import { ENDS, toWorld } from "../modes/kick";
+import { fsaeParkSpot } from "../props/fsaePark";
 import { VOLLEY_RINGS } from "../props/lawnVenues";
 import { ringOf } from "../sim/frisbeeCatch";
 
 /** Where the sports are, for the maps: one ring per spot to walk to. The hoops of one place share a ring. */
-export const SPORT_MARKS: readonly { name: "Field goals" | "Disc golf" | "Basketball" | "Track dash" | "Volleyball" | "Frisbee catch" | "Spikeball" | "Beer pong" | "Go karts"; x: number; z: number; color: string }[] = [
+export const SPORT_MARKS: readonly { name: "Field goals" | "Disc golf" | "Basketball" | "Track dash" | "Volleyball" | "Frisbee catch" | "Spikeball" | "Beer pong" | "Campus Grand Prix" | "Go karts"; x: number; z: number; color: string }[] = [
   { name: "Go karts" as const, x: CONFIG.rideHail.spot.x, z: CONFIG.rideHail.spot.z, color: CONFIG.ui.sportColors.karts }, // the ride there. First, so its name wins over the frisbee ring beside it
+  { name: "Campus Grand Prix", ...fsaeParkSpot(), color: CONFIG.ui.sportColors.grandPrix },
   ...ENDS.map((end) => ({ name: "Field goals" as const, ...toWorld(end, { x: 0, z: -CONFIG.fieldGoal.haloM }), color: CONFIG.ui.sportColors.fieldGoal })),
   { name: "Track dash" as const, ...trackWorld(0, TRACK_WIDTH / 2), color: CONFIG.ui.sportColors.dash },
   ...CONFIG.discGolf.venues.map(({ x, z }) => ({ name: "Disc golf" as const, x, z, color: CONFIG.ui.sportColors.discGolf })),

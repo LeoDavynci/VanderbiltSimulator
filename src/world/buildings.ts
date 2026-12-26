@@ -89,6 +89,7 @@ export interface RisingBuildings {
 }
 export interface DestructibleBuildings extends ChunkLayer {
   visibility: System;
+  deferSigns: boolean;
   destroy(x: number, z: number, radius: number): BlastedBuilding[];
   beginRestore(animate: boolean): RisingBuildings | null;
   openGround(x: number, z: number): boolean;
@@ -147,6 +148,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   towerAccentMat.metadata = { glow: CONFIG.westEndTower.glow };
   const meshes = new Map<string, Mesh[]>();
   const visibility = new Map<string, BuildingVisibility>();
+  const pendingSigns = new Map<string, { batches: Generator<void>; out: Mesh[]; detail: Mesh[] }>();
   let revision = 0;
   function replaceAffected(hit: BuildingJson[]): void {
     revision++;
@@ -185,13 +187,36 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
     return restored.length > 0;
   }
 
+  let deferSigns = false;
   return {
     name: "buildings",
+    get deferSigns() { return deferSigns; },
+    set deferSigns(value) { deferSigns = value; },
     visibility: { update: () => {
       const camera = scene.activeCamera;
       if (!camera) return;
       const fogEnd = scene.fogEnabled && scene.fogMode === Scene.FOGMODE_LINEAR ? scene.fogEnd : Infinity;
-      for (const chunk of visibility.values()) chunk.update(camera.globalPosition, fogEnd);
+      // After a race, paint at most one atlas per frame, only for a building close enough to read.
+      let canPaint = !deferSigns && pendingSigns.size > 0;
+      for (const [key, chunk] of visibility) {
+        const detailed = chunk.update(camera.globalPosition, fogEnd);
+        if (!canPaint || !detailed) continue;
+        const pending = pendingSigns.get(key);
+        if (!pending) continue;
+        canPaint = false;
+        try {
+          if (pending.batches.next().done) pendingSigns.delete(key);
+        } catch (error) {
+          pendingSigns.delete(key);
+          console.warn(`Could not finish signs for chunk ${key}`, error);
+        }
+        for (const mesh of pending.out) {
+          mesh.freezeWorldMatrix();
+          meshes.get(key)!.push(mesh);
+          pending.detail.push(mesh);
+        }
+        pending.out.length = 0;
+      }
     } },
     openGround: (x, z) => !allShells(x, z, heightAt(x, z) + CONFIG.student.height / 2),
     destroy: (x, z, radius) => {
@@ -283,6 +308,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       meshes.get(k)?.forEach((m) => m.dispose()); // geometry only, shared materials stay
       meshes.delete(k);
       visibility.delete(k);
+      pendingSigns.delete(k);
       onEntrances?.(k, []);
     },
   };
@@ -310,7 +336,9 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       const made: Mesh[] = [];
       const main: Mesh[] = [], detail: Mesh[] = [], tiles: SiteTile[] = [];
       let glass: Mesh | undefined, shell: Mesh | undefined, solid: Mesh | undefined;
-      let complete = false;
+      const signMeshes: Mesh[] = [];
+      const signs = buildChunkSignsSteps(scene, `buildings_${cx}_${cz}_signs`, built.signs, signMeshes);
+      let complete = false, signsDone = false;
       try {
         for (const w of built.walls) {
           const m = toMesh(`buildings_${cx}_${cz}_${w.id}`, w.mesh, scene);
@@ -394,13 +422,11 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
           main.push(accent);
         }
         if (!replace) yield;
-        const signMeshes: Mesh[] = [];
-        for (const _ of buildChunkSignsSteps(scene, `buildings_${cx}_${cz}_signs`, built.signs, signMeshes)) {
+        while (!deferSigns && !signsDone) {
+          signsDone = !!signs.next().done;
           made.push(...signMeshes); detail.push(...signMeshes); signMeshes.length = 0;
           if (!replace) yield;
         }
-        made.push(...signMeshes); detail.push(...signMeshes);
-        if (!replace) yield;
         if (built.casters) {
           const proxy = new Mesh(`buildingShadow_${cx}_${cz}`, scene);
           Object.assign(new VertexData(), built.casters).applyToMesh(proxy);
@@ -427,6 +453,8 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       for (const m of made) m.freezeWorldMatrix(); // static: skip the per-frame transform update
       meshes.get(k)?.forEach((m) => m.dispose());
       meshes.set(k, made);
+      if (!signsDone && built.signs.length) pendingSigns.set(k, { batches: signs, out: signMeshes, detail });
+      else pendingSigns.delete(k);
       visibility.set(k, buildingVisibility(main, detail, shell, glass, glassMat, midGlass, tiles, solid, lite ? CONFIG.lite.buildingLod : 1));
       onEntrances?.(k, built.entrances);
   }

@@ -63,28 +63,28 @@ export class Speedometer {
   private fill!: SVGPathElement;
   private gear!: SVGTextElement;
   private mph!: SVGTextElement;
-  private inKart = false;
+  private dial: number = SP.maxMph;
   private last = "";
   private shown = false;
 
-  constructor(private readonly car: () => Readonly<CarState> | null, private readonly kart: () => boolean = () => false) {
+  constructor(private readonly car: () => Readonly<CarState> | null, private readonly kart: () => boolean = () => false, private readonly grandPrix: () => boolean = () => false) {
     this.root = document.createElement("div");
     this.root.className = "u-speedo";
     this.root.hidden = true;
     uiRoot().appendChild(this.root);
-    this.face(false);
+    this.face(SP);
   }
 
-  /** A kart has its own, slower dial and no gears. */
-  private face(kart: boolean): void {
-    this.inKart = kart;
+  /** The circuit has a longer scale. A kart has a shorter one and no gears. */
+  private face(dial: { maxMph: number; labelMph: number }): void {
+    this.dial = dial.maxMph;
     this.last = "";
-    this.root.innerHTML = kart ? dialSvg(CONFIG.kartRace.dial.maxMph, CONFIG.kartRace.dial.labelMph) : dialSvg();
+    this.root.innerHTML = dialSvg(dial.maxMph, dial.labelMph);
     this.needle = this.root.querySelector(".needle")!;
     this.fill = this.root.querySelector(".rpm-fill")!;
     this.gear = this.root.querySelector(".gear")!;
     this.mph = this.root.querySelector(".mph")!;
-    this.gear.style.display = kart ? "none" : "";
+    this.gear.style.display = dial === CONFIG.kartRace.dial ? "none" : "";
   }
 
   update(): void {
@@ -92,8 +92,9 @@ export class Speedometer {
     this.root.hidden = s === null;
     if ((s !== null) !== this.shown) document.body.classList.toggle("has-speedo", (this.shown = s !== null)); // the hotbar parts around the dial while it is up
     if (!s) return;
-    if (this.kart() !== this.inKart) this.face(!this.inKart);
-    const r = speedoReadout(s, this.inKart ? CONFIG.kartRace.dial.maxMph : SP.maxMph);
+    const dial = this.grandPrix() ? CONFIG.grandPrix.dial : this.kart() ? CONFIG.kartRace.dial : SP;
+    if (dial.maxMph !== this.dial) this.face(dial);
+    const r = speedoReadout(s, dial.maxMph);
     const key = `${r.mph}|${r.gear}|${r.rpm.toFixed(3)}|${r.needle.toFixed(3)}|${r.red}`;
     if (key === this.last) return; // only touch the DOM when something shows a change
     this.last = key;

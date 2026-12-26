@@ -43,6 +43,8 @@ interface CarVis {
 // Car i is body type T.kinds[i] in a paint from T.colors: one draw call per body and paint in use, plus one wheel mesh per body type.
 // park() adds a pinned special (the FSAE car) that waits where it was left.
 export class Traffic implements System {
+  /** Local road closure for a time trial. Other players still see normal traffic. */
+  closedRoad?: (x: number, z: number) => boolean;
   private sim: TrafficSim;
   private vis = new Map<SimCar, CarVis>();
   readonly cars: Car[];
@@ -228,7 +230,7 @@ export class Traffic implements System {
     this.clock += dt;
     const me = this.player(), H = T.honk, temper = this.temper();
     for (const car of this.cars) {
-      if (!car.active || car.driven || car.stopped < H.afterSec * temper || this.clock < (this.nextHonk.get(car) ?? 0) || Math.hypot(car.x - me.x, car.z - me.z) > H.range) continue;
+      if (!car.active || car.driven || this.closedRoad?.(car.x, car.z) || car.stopped < H.afterSec * temper || this.clock < (this.nextHonk.get(car) ?? 0) || Math.hypot(car.x - me.x, car.z - me.z) > H.range) continue;
       this.nextHonk.set(car, this.clock + H.gapSec * temper * (1 + Math.random()));
       this.onHonk(car.x, car.y, car.z);
     }
@@ -236,8 +238,9 @@ export class Traffic implements System {
 
   private place(c: Car): void {
     const v = this.vis.get(c)!;
-    if (v.root.isEnabled() !== c.active) v.root.setEnabled(c.active);
-    if (!c.active) return;
+    const visible = c.active && (c.driven || !this.closedRoad?.(c.x, c.z));
+    if (v.root.isEnabled() !== visible) v.root.setEnabled(visible);
+    if (!visible) return;
     const me = this.player(), rolling = Math.hypot(c.x - me.x, c.z - me.z) < T.wheelsFar, at = v.root.position;
     if (rolling !== v.rolling) { v.rolling = rolling; for (const w of v.wheels) w.hub.setEnabled(rolling); }
     else if (c.spot && at.x === c.x && at.y === c.y && at.z === c.z && Math.abs(v.root.rotation.y - c.yaw) < 1e-4) return; // stuck in traffic: nothing to redo
