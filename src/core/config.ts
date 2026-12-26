@@ -3128,7 +3128,7 @@ export const CONFIG = {
   net: { botClockCreepMs: 1, hitGapMs: 300, url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 5, minSendHz: 3, playersPerRateStep: 10, delayMs: 250, lobby: "lobby", dayMinutes: 96, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2,
     // A dropped connection: retry at once if it had lasted steadySec, keep the others on screen for holdSec, and say so after warnSec. Silent for pingSec: ask the relay for a sign of life, warn at weakSec, give up at deadSec.
     steadySec: 5, holdSec: 10, warnSec: 1, pingSec: 2, weakSec: 4, deadSec: 10, stallMs: 1000,
-    tagHeight: 0.35, squirrelTagLift: 1.6, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, teleportM: 30 },
+    tagHeight: 0.35, squirrelTagLift: 1.6, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, markColors: { real: "#7dffa0", bot: "#ffb35c" }, teleportM: 30 },
   // tools/build/roads.ts. Meters and radians. signalMerge: signal nodes this close are one light; cityMatch: how far the city's point may be from
   // the map's; signalReach: junction nodes a light controls; merge: street nodes this close are one junction; armLook: how far out an arm's heading is
   // read; armMin: shorter is a stub; legAngle: roads leaving within this are one leg; minHalf and setback: the stop line is setback behind the crossing road's edge,
@@ -3206,7 +3206,7 @@ export const CONFIG = {
     blast: { radius: 3.8, power: 4600, along: 0.55, lift: 0.4, maxSpeed: 17, core: 2.4, cracks: 1.7, hurt: 0.45 }, // core: pieces this close come apart, and rubble there burns up. cracks: what stands this many times
     // further than the blast reaches is weaker after it, by hurt at the most
     tip: 0.42, // radians a second a part that goes over starts with
-    step: 1 / 90, maxSteps: 3, creak: [0.12, 0.55] as const, perStorey: 0.09, sag: 0.09, sagEase: 3, chunks: 800, // creak: seconds a piece hangs on before it lets go
+    effort: { chunks: 800, step: 1 / 90, maxSteps: 3, budgetMs: 7 }, creak: [0.12, 0.55] as const, perStorey: 0.09, sag: 0.09, sagEase: 3, // creak: seconds a piece hangs on before it lets go
     solver: { gravity: 9.8, bounce: 0.12, friction: 0.62, spinDrag: 0.5, sleepSpeed: 0.42, sleepSec: 0.35, wake: 1.1, calm: 1.2, settle: 5, tired: 5, air: 0.1, cell: 1.6, maxSpeed: 30, push: 0.35, slop: 0.012 },
     // density in kg per cubic meter, cracks: a landing this fast (m/s) breaks it in four, and so does the middle of a blast; tough: how hard a knock breaks it loose (rubble.ts), slack: extra meters of strain it takes, strong: times its everyday load it can carry (supportGraph.ts), reach: its share of the blast's radius
     matter: {
@@ -3218,6 +3218,8 @@ export const CONFIG = {
     },
     slab: { rise: 0.14, margin: 0.9, skirt: 1.2, tone: [0.4, 0.4, 0.39] as const }, dust: { most: 90, thick: 0.62, sec: 2.6, size: 1.5, minSpeed: 3.2, dust: [0.74, 0.68, 0.6] as const, smoke: [0.13, 0.115, 0.105] as const, fire: [1, 0.42, 0.08] as const },
     burst: { size: 4.4, count: 7, flashSec: 0.28, fireSec: 0.55, smokeSec: 2.8, climb: 3.2, thick: 0.75 },
+    solidSec: 0.25, // how often the mesh players walk into may be made anew
+    lite: { effort: { chunks: 160, step: 1 / 50, maxSteps: 2, budgetMs: 5 }, clouds: 26, burst: 4, texture: 256, solidSec: 0.7 }, // on phones: fewer bits, clouds and steps
     solidFrom: 0.16, rebuildSec: 1.3, far: 330, soot: 0.8, creakSec: 0.22, tileM: 2, texture: 512, thudGapSec: 0.13, thudRange: 70, // solidFrom: half size of the smallest rubble that stops a player
   },
   meteor: {

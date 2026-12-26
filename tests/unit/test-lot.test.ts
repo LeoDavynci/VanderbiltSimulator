@@ -109,6 +109,14 @@ describe("the three buildings", () => {
     expect(s.standing(1)).toBeLessThan(0.1); expect(s.standing(0)).toBeGreaterThan(0.9);
     const upper = PIECES.flatMap((p, i) => (p.building === 1 && p.y > 5 ? [i] : [])); expect(upper.filter((i) => s.boxes[i]!.phase === "stands")).toEqual([]);
   });
+  it("fall the same way with the few bits a phone gets", () => {
+    const s = new BreakSite(PIECES, () => 0, () => 0, () => undefined, { ...CONFIG.testLot.lite.effort, budgetMs: 1e9 }); s.hit([4, 1.5, 0], [-1, 0, 0]); run(s, 14); expect(s.standing(1)).toBeLessThan(0.92); expect(s.standing(1)).toBeGreaterThan(0.4);
+    for (const at of [[4, 1.5, 5.75], [0, 1.5, 0]] as const) { s.hit(at, [-1, 0, 0]); run(s, 14); }
+    expect(s.standing(1)).toBeLessThan(0.1); expect(s.boxes.length - PIECES.length).toBeLessThanOrEqual(CONFIG.testLot.lite.effort.chunks);
+  });
+  it("leaves the rest for the next frame when time runs out, but never stands still", () => {
+    const s = new BreakSite(PIECES, () => 0, () => 0, () => undefined, { ...CONFIG.testLot.effort, budgetMs: 0 }); s.hit([4, 1.5, 0], [-1, 0, 0]); for (let k = 0; k < 5; k++) expect(s.update(1 / 30)).toBe(1);
+  });
   it("burn up what already lies in the fire", () => {
     const s = site(); s.hit([4, 1.2, -24], [-1, 0, 0]); run(s, 9); const bits = (): number => s.boxes.filter((b, i) => i >= PIECES.length && b.phase !== "gone" && Math.hypot(b.p[0] - 4, b.p[2] + 24) < 2).length, before = bits();
     expect(before).toBeGreaterThan(0); s.hit([4, 0.3, -24], [0, -1, 0]); expect(bits()).toBeLessThan(before);
