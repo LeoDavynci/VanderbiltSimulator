@@ -3,12 +3,13 @@
 // full tree build (trees.ts) runs this last. On its own it patches public/world/trees.json, for checkouts without the survey files.
 import { readFileSync, writeFileSync } from "node:fs";
 import { CONFIG } from "../../src/core/config";
-import { groundUse } from "../../src/props/placement";
-import { plantedTrees } from "../../src/props/treeClearings";
+import { benchPoints, groundUse } from "../../src/props/placement";
+import { plantedBenches, plantedTrees } from "../../src/props/treeClearings";
 import { fittedTerracePaths, type PathJson } from "../../src/world/paths";
+import { along, rackHoops } from "../../src/world/siteProps";
 import { outlines, type Walks } from "../../src/world/walkShapes";
 import { drawnBenches, treeTest, type TreesJson } from "../../src/world/trees";
-import type { SiteProps } from "../../src/world/sitePropsData";
+import type { SiteProp, SiteProps } from "../../src/world/sitePropsData";
 import { moveOntoLawn } from "./lawn";
 
 const read = <T>(file: string): T => JSON.parse(readFileSync(`public/world/${file}`, "utf8")) as T;
@@ -18,9 +19,21 @@ export const worldSite = () => {
 };
 export type Site = ReturnType<typeof worldSite>;
 
-/** Moves what is misplaced. Things surveyed on wide paving stay (tree wells, plaza benches); lidar peaks there go, as in trees.ts. */
+const RACK_EDGE = 0.35; // m: clearance around every bike rack hoop
+const PROP_EDGE = 0.35; // m: clearance around street furniture
+const BENCH_EDGE = 0.35; // m: clearance around bench center and seat ends
+const BENCH_GAP = 0.45; // m: clearance when relocating a bench
+const FENCE_STEP = 0.5; // m: sample step when cutting fences out of roads/buildings
+
+const trunkRadius = (crownRadius: number): number => {
+  const CC = CONFIG.colliders;
+  return Math.min(CC.trunkMax, Math.max(CC.trunkMin, crownRadius * CONFIG.trees.sizeMul * CC.trunkFrac));
+};
+
+/** Moves what is misplaced off roads, sidewalks, paving, buildings, walls and water onto nearby grass (or drops it). Hand-planted items stay. */
 export function settle({ trees, benches }: TreesJson, { buildings, paths, use }: Site): TreesJson & { moved: number; dropped: number } {
-  const { edge, gap, maxMove, wellMove, step, apart } = CONFIG.trees.settle, drawn = treeTest(buildings, paths);
+  const { edge, gap, maxMove, step, apart } = CONFIG.trees.settle, drawn = treeTest(buildings, paths);
+  const hand = new Set([...plantedTrees(), ...plantedBenches()].map((p) => `${p.x},${p.z}`));
   const cell = (x: number, z: number): string => `${Math.floor(x / apart)},${Math.floor(z / apart)}`, taken = new Map<string, { x: number; z: number }[]>();
   const add = (t: { x: number; z: number }): void => { const k = cell(t.x, t.z); (taken.get(k) ?? taken.set(k, []).get(k)!).push(t); };
   /** No other trunk or bench within `apart`: a pushed one must not land in its neighbor. */
@@ -28,38 +41,63 @@ export function settle({ trees, benches }: TreesJson, { buildings, paths, use }:
     !taken.get(cell(x + i * apart, z + j * apart))?.some((o) => o !== self && Math.hypot(o.x - x, o.z - z) < apart)));
   [...trees.filter(drawn), ...plantedTrees(), ...drawnBenches(benches, paths)].forEach(add);
   let moved = 0, dropped = 0;
-  const place = <T extends { x: number; z: number }>(t: T, stays: (x: number, z: number) => boolean, surveyed: boolean): T[] => {
-    const now = use(t.x, t.z, edge), well = now === "paving" && surveyed;
-    if (now === null) return [t];
+  const place = <T extends { x: number; z: number }>(t: T, r: number, openAt: (x: number, z: number, pad: number) => boolean, stays: (x: number, z: number) => boolean): T[] => {
+    if (openAt(t.x, t.z, r)) return [t];
     const to = moveOntoLawn([t], (px, pz) => { // tested as rounded for the file
       const x = +px.toFixed(2), z = +pz.toFixed(2);
-      return use(x, z, gap) === null && roomy(t, x, z) && stays(x, z);
-    }, 0, well ? wellMove : maxMove, step)[0]!;
-    if (to !== t) { moved++; add(to); }
-    else if (!well) { dropped++; return []; }
-    return [to];
+      return openAt(x, z, r) && openAt(x, z, gap) && roomy(t, x, z) && stays(x, z);
+    }, 0, maxMove, step)[0]!;
+    if (to !== t) { moved++; add(to); return [to]; }
+    dropped++;
+    return [];
   };
+  const treeOpen = (x: number, z: number, pad: number): boolean => use(x, z) === null && use(x, z, pad) === null;
+  const benchOpen = (yaw: number) => (x: number, z: number, pad: number): boolean =>
+    benchPoints({ x, z, yaw }).every(([px, pz]) => use(px, pz) === null && use(px, pz, pad) === null);
   const out = {
-    trees: trees.flatMap((t) => drawn(t) ? place(t, (x, z) => drawn({ ...t, x, z }), !!t.genus) : [t]), // the rest are never drawn
-    benches: benches.flatMap((b) => drawnBenches([b], paths).includes(b) && use(b.x, b.z) !== "paving" ? place(b, () => true, true) : [b]),
+    trees: trees.flatMap((t) => drawn(t) && !hand.has(`${t.x},${t.z}`) ? place(t, Math.max(edge, trunkRadius(t.crownRadius)), treeOpen, (x, z) => drawn({ ...t, x, z })) : [t]),
+    benches: benches.flatMap((b) => drawnBenches([b], paths).includes(b) && !hand.has(`${b.x},${b.z}`) ? place(b, BENCH_EDGE, benchOpen(b.yaw), (x, z) => benchOpen(b.yaw)(x, z, BENCH_GAP)) : [b]),
   };
   return { ...out, moved, dropped };
 }
 
-/** Street furniture and fences placed before a block was rebuilt: what now stands in a building or road moves beside it or goes, and fences open there. */
+/** Street furniture and fences: keeps props on grass (off roads, sidewalks, paving, buildings, walls and water) and cuts fences out of roads/buildings. */
 export function settleProps({ props, fences }: SiteProps, { use }: Pick<Site, "use">): SiteProps & { moved: number; dropped: number } {
-  const { maxMove, step } = CONFIG.trees.settle, blocked = (x: number, z: number): boolean => ["building", "road", "water", "wall"].includes(use(x, z) ?? "");
+  const { maxMove, step } = CONFIG.trees.settle;
+  const pointOpen = (x: number, z: number, r: number): boolean => use(x, z) === null && use(x, z, r) === null;
+  const rackOpen = (p: SiteProp, r: number): boolean => rackHoops(p).every((h) => pointOpen(h.x, h.z, r));
   let moved = 0, dropped = 0;
   const placed = props.flatMap((p) => {
-    if (!blocked(p.x, p.z)) return [p];
-    const to = moveOntoLawn([p], (x, z) => use(+x.toFixed(2), +z.toFixed(2), 0.4) === null, 0, maxMove, step)[0]!;
+    if (p.kind === "rack") {
+      if (rackOpen(p, RACK_EDGE)) return [p];
+      for (let d = step; d <= maxMove; d += step) {
+        for (let i = 0; i < 16; i++) {
+          const x = +(p.x + Math.cos((i * Math.PI) / 8) * d).toFixed(2), z = +(p.z + Math.sin((i * Math.PI) / 8) * d).toFixed(2);
+          for (const yaw of [p.yaw, +(p.yaw + Math.PI / 2).toFixed(3)]) {
+            const cand = { ...p, x, z, yaw };
+            if (rackOpen(cand, RACK_EDGE)) { moved++; return [cand]; }
+          }
+        }
+      }
+      dropped++;
+      return [];
+    }
+    if (pointOpen(p.x, p.z, PROP_EDGE)) return [p];
+    const to = moveOntoLawn([p], (x, z) => pointOpen(+x.toFixed(2), +z.toFixed(2), 0.4), 0, maxMove, step)[0]!;
     if (to === p) { dropped++; return []; }
-    moved++; return [{ ...p, x: +to.x.toFixed(2), z: +to.z.toFixed(2) }];
+    moved++;
+    return [{ ...p, x: +to.x.toFixed(2), z: +to.z.toFixed(2) }];
   });
   const open = fences.flatMap((f) => {
+    const blockedKind = (x: number, z: number): boolean => ["building", "wall", "water", "road"].includes(use(x, z) ?? "");
+    const sampled = along(f.points, FENCE_STEP);
+    if (!sampled.some((q) => blockedKind(q.x, q.z))) return [f];
     const parts: (typeof f.points[number])[][] = [[]];
-    for (const q of f.points) if (["building", "wall"].includes(use(q[0], q[1]) ?? "")) parts.push([]); else parts.at(-1)!.push(q);
-    return parts.length === 1 ? [f] : parts.filter((q) => q.length > 1).map((points) => ({ ...f, points }));
+    for (const q of sampled) {
+      if (blockedKind(q.x, q.z)) parts.push([]);
+      else parts.at(-1)!.push([+q.x.toFixed(2), +q.z.toFixed(2)]);
+    }
+    return parts.filter((q) => q.length * FENCE_STEP > 1).map((points) => ({ ...f, points }));
   });
   return { props: placed, fences: open, moved, dropped };
 }

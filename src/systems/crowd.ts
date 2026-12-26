@@ -226,7 +226,7 @@ export class Crowd implements System {
     private doors: () => readonly BuildingEntrance[] = () => [],
     lawnPolys: readonly (readonly Pt2[])[] = [],
     private rideBan: { steps: readonly (readonly Pt2[])[]; plazas: readonly (readonly Pt2[])[] } = { steps: [], plazas: [] }, // where bikes and scooters may not go
-    blocksBench: (x: number, z: number) => boolean = () => false,
+    blocksBench: (x: number, z: number, yaw?: number) => boolean = () => false,
     poolCount: number = K.count,
   ) {
     const cap = Math.max(1, Math.round(poolCount));
@@ -246,10 +246,10 @@ export class Crowd implements System {
     this.rides = new RidePool(scene, K.ride.pool);
     this.seats = walks
       ? seatsAlong(walks.lines, K.seats.spacing, K.seats.offset, K.seats.odds, (n) => rand01(K.seed, n))
-          .filter(({ x, z }) => {
+          .filter(({ x, z, yaw }) => {
             // Keep generated benches clear of the ZTA stair rails and front walk.
             const [u, w] = toGrid(59.5, x, z);
-            return !inWarrenCourt(x, z) && !blocksBench(x, z) && !onCommonsPaving(x, z) && !onShopLot(x, z) && !onKsigSteps(x, z) && !onPhotoLawn(x, z) && !(Math.abs(u + 389.2) < 2.2 && w > 10 && w < 21);
+            return !inWarrenCourt(x, z) && !blocksBench(x, z, yaw) && !onCommonsPaving(x, z) && !onShopLot(x, z) && !onKsigSteps(x, z) && !onPhotoLawn(x, z) && !(Math.abs(u + 389.2) < 2.2 && w > 10 && w < 21);
           })
       : [];
     this.seatOk = new Array<boolean | undefined>(this.seats.length).fill(undefined);
