@@ -2,18 +2,18 @@
 // the tunnel. The bull is a game of its own (bullGame.ts). The numbers come from src/world/luckyClub/show.ts; "Reduce camera motion" slows all of it down.
 import { Color3, Quaternion, Vector3, type Scene, type StandardMaterial, type TransformNode } from "@babylonjs/core";
 import type { Light } from "@babylonjs/core/Lights/light";
-import { PIT, SCREEN, STAGE, toWorld, TUNNEL } from "../../shared/luckyClubPlan";
+import { ANNEX, PIT, SALOON, SCREEN, STAGE, toWorld, TUNNEL } from "../../shared/luckyClubPlan";
 import { CONFIG } from "../core/config";
 import { emptyMesh, type V } from "../world/buildingGeometry";
 import { YAW } from "../world/casaRosa/kit";
 import { picture } from "../world/luckyClub/kit";
 import { ballHat, ballMesh, beamMesh, cardMesh, hoopMesh, laserMesh, ringBody, ringLamps } from "../world/luckyClub/moving";
 import { beamAt, colorsAt, dancers, energyAt, laserAt, paintFloor, paintTunnel, paintWall, pulse, ringAt, type Hue } from "../world/luckyClub/show";
-import { LUCKY_LOTS } from "../world/luckyClubInterior";
 import { BANJO } from "./clubMusic";
 import { ClubRoom, type Dancer, type Host, type Swarm, type Venue } from "./clubRoom";
 
 const C = CONFIG.luckyClub, S = C.show, TAU = Math.PI * 2, Y = C.elevation;
+const LUCKY_LOTS = [SALOON, ANNEX] as const;
 export const LUCKY_VENUE: Venue = { lots: LUCKY_LOTS, song: BANJO, middle: toWorld(PIT.x, PIT.b), build: (scene, host) => new LuckyRoom(scene, host) };
 
 class LuckyRoom extends ClubRoom {

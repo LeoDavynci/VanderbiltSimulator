@@ -40,8 +40,16 @@ export function buildingVisibility(main: Mesh[], detail: Mesh[], shell: Mesh | u
   const sites = tiles.map((tile) => ({ ...tile, ...boundsOf(meshesOf(tile)), close: true }));
   for (const { far } of sites) if (far) far.isVisible = false;
   let previous: BuildingLod = "full";
+  let lastEyeX = Number.NaN, lastEyeY = Number.NaN, lastEyeZ = Number.NaN, lastFog = Number.NaN;
   return {
     update(eye, fogEnd) {
+      if (
+        fogEnd === lastFog &&
+        Math.abs(eye.x - lastEyeX) < 0.5 &&
+        Math.abs(eye.y - lastEyeY) < 0.5 &&
+        Math.abs(eye.z - lastEyeZ) < 0.5
+      ) return;
+      lastEyeX = eye.x; lastEyeY = eye.y; lastEyeZ = eye.z; lastFog = fogEnd;
       const next = buildingLod(distanceToBuildingBounds(eye, min, max), fogEnd, previous, lodMul);
       if (sites.length) {
         const drawn = next === "full", { nearM, hysteresisM } = CONFIG.siteLod;

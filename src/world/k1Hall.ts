@@ -6,7 +6,7 @@ import type { BuildingEntrance } from "./buildingEntrances";
 import { emptyMesh, tri, vert, type MeshData, type V } from "./buildingGeometry";
 import { addBox, addCylinder, addDome, seeded } from "./buildingParts";
 import { addWorldBeam } from "./interiorParts";
-import { addBarrierColliders, addBarriers, addKerbs, addSprings, clearOfTrack, frustum, K1_EDGE, tube, type Side } from "./k1Barriers";
+import { addBarrierColliders, addBarriers, addKerbs, addSprings, frustum, K1_EDGE, tube, type Side } from "./k1Barriers";
 import { addLobby, buildGateDoor, paintPrints, PRINT_AT, screenPanel, sign, type LobbyMeshes, type PrintName } from "./k1Lobby";
 import type { LiveScreen } from "./liveScreen";
 import type { PlanInteriorBuild } from "./planInterior";
@@ -19,19 +19,11 @@ const N = 0, E = Math.PI / 2, S = Math.PI, W = -Math.PI / 2, WHITE: Rgba = [1, 1
 /** A point beside the track, with the direction of the lap there. */
 const beside = (s: number, side: number): { x: number; z: number; yaw: number } => k1At(s, side);
 
-export const K1_COLUMNS: readonly P2[] = Array.from({ length: K.columns.nx * K.columns.nz }, (_, i): P2 => [K.columns.x0 + (i % K.columns.nx) * K.columns.stepX, K.columns.z0 + Math.floor(i / K.columns.nx) * K.columns.stepZ])
-  .filter(([x, z]) => clearOfTrack(x, z) > K.columns.clear);
+import { K1_COLUMNS, K1_LAMPS, K1_PIT as PIT, K1_PIT_BAYS } from "./k1Layout";
+
+export { K1_COLUMNS, K1_LAMPS, K1_PIT_BAYS };
+
 const LAMPS: readonly P2[] = Array.from({ length: K.lamps.nx * K.lamps.nz }, (_, i): P2 => [-HX + ((i % K.lamps.nx) + 0.5) * (2 * HX / K.lamps.nx), -HZ + (Math.floor(i / K.lamps.nx) + 0.5) * (2 * HZ / K.lamps.nz)]);
-
-/** The five start lamps, left to right as the grid sees them: the middle of each lens, world x/z and height. */
-export const K1_LAMPS: readonly { x: number; y: number; z: number }[] = Array.from({ length: 5 }, (_, i) => {
-  const p = k1World(k1At(K.gantry.s, (i - 2) * K.gantry.lampGap));
-  return { x: p.x, y: K1_HALL.y + K.gantry.lampY, z: p.z };
-});
-
-const PIT = { from: 264.4, to: 283 }; // meters round the lap, in the corner outside the grid
-/** Where karts not in the race stand: two rows with the chargers between them, less the bay a column stands in. World x/z. */
-export const K1_PIT_BAYS: readonly { x: number; z: number; yaw: number }[] = [5.75, 8.65].flatMap((side) => Array.from({ length: 8 }, (_, i) => { const p = beside(PIT.from + 1.9 + i * 2.25, side); return p; })).filter((p) => K1_COLUMNS.every(([x, z]) => Math.hypot(p.x - x, p.z - z) > 1.1)).map((p) => ({ ...k1World(p), yaw: p.yaw }));
 
 // Floor paint --------------------------------------------------------------------------------------------------------------------------------
 

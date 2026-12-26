@@ -15,6 +15,7 @@ type Hooks = {
   game: { scene: Scene };
   net: { join(room: string): void; room: string | null };
   buildingAccess: {
+    preload(id: string): Promise<boolean>;
     visit(id: string): void;
     room: { hinged: { door: RoomDoor; angle: number }[] };
     prompt: string;
@@ -26,9 +27,10 @@ const { page, close, errors } = await openGame();
 try {
   page.setDefaultTimeout(8000);
   await page.routeWebSocket("**/ws?room=featheringill-hall*", (socket) => socket.onMessage(() => {}));
-  const measured = await page.evaluate(({ id, lobby }) => {
+  const measured = await page.evaluate(async ({ id, lobby }) => {
     const { walker, net, buildingAccess } = window as unknown as Hooks;
     net.join(lobby);
+    await buildingAccess.preload(id);
     buildingAccess.visit(id);
     const radii = walker.body.ellipsoid;
     return { room: net.room, width: 2 * radii.x, height: 2 * radii.y };

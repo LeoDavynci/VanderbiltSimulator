@@ -560,16 +560,20 @@ export function drawnBenches(benches: TreesJson["benches"], roads: TreeRoads): T
   return benches.filter((b) => inPlayZone(b.x, b.z) && !inParkClearing(b.x, b.z) && !inCornerClearing(b.x, b.z) && !onShopLot(b.x, b.z) && !onRoad(b.x, b.z, R)).concat(plantedBenches()).filter((b) => !onWalk(b.x, b.z, R) && !onCommonsPaving(b.x, b.z));
 }
 
-/** Pure: trees by the mesh that draws them: one per kind for surveyed trees and one per crown shape for the rest, whose green the instances tint. Hyper has one per shape and autumn color. A tree's place in its list picks its turn, tilt and tint. */
+/** Pure: trees by the mesh that draws them: one per kind for surveyed trees and one per crown shape for the rest, whose green the instances tint. Hyper groups by shape and puts autumn color in each instance. A tree's place in its list picks its turn, tilt and tint. */
 export function treeGroups<T extends TreeRecord>(trees: readonly T[], hyper = false): { list: T[]; variant: Variant; shape: number; tag: string; kind?: TreeKind; green?: Rgb }[] {
   const kindOf = (t: T): string | undefined => (hyper ? undefined : treeKind(t));
   const kinds = Object.entries(CONFIG.trees.kinds).map(([tag, kind]) => ({ list: trees.filter((t) => kindOf(t) === tag), variant: "green" as const, shape: kind.shape, tag, kind }));
   const broad = trees.filter((t) => !kindOf(t) && treeSpecies(t) === "broad");
   if (!hyper) return [...kinds, ...CONFIG.trees.shapes.map((_, shape) => (
     { list: broad.filter((t) => treeShape(t) === shape), variant: "green" as const, shape, tag: "g" + shape, green: plainGreen(treeSeed("g" + shape, shape)) }))].filter((g) => g.list.length > 0);
-  return (["green", "yellow", "gold", "orange", "red"] as const).flatMap((variant) => CONFIG.trees.shapes.map((_, shape) => (
-    { list: broad.filter((t) => treeVariant(t) === variant && treeShape(t, hyper) === shape), variant, shape, tag: variant === "green" ? "g" + shape : variant + "_" + shape })))
-    .filter((g) => g.list.length > 0);
+  // Hyper geometry depends only on shape; autumn color travels per instance, avoiding 5x duplicate buffers and draw calls.
+  return CONFIG.trees.shapes.map((_, shape) => ({
+    list: broad.filter((t) => treeShape(t, true) === shape),
+    variant: "green" as const,
+    shape,
+    tag: "h" + shape,
+  })).filter((g) => g.list.length > 0);
 }
 
 /** Pure: the bark of every tree of a drawnTrees list as its detailed mesh draws it, for things that climb. */
@@ -638,7 +642,7 @@ export async function loadTrees(scene: Scene, heightAt?: HeightAt, lodMul = 1, c
       const trunk = [modelTrunk(real[1], shape)], F = CONFIG.alumniFairyLights.realBunch;
       const bunches = model.leaves[2]!.map(({ at: [x, y, z] }) => [x * wide, y * high, -z * wide, F, F] as const); // about one bulb each, the same number as on a drawn crown
       list.forEach(({ x, z }, index) => { if (pointInPolygon(x, z, CONFIG.alumniFairyLights.perimeter)) litTrees.push({ matrices, index, boughs: trunk, lobes: bunches }); });
-      sets.push(new InstanceSet(scene, shapes.map((g, k) => treeMesh(scene, `treeL${k}_${tag}_${uid++}`, mat, g)), matrices, leafColors(list, variant, treeLeafiness),
+      sets.push(new InstanceSet(scene, shapes.map((g, k) => treeMesh(scene, `treeL${k}_${tag}_${uid++}`, mat, g)), matrices, leafColors(list, (t) => treeVariant(t), treeLeafiness),
         { ...opts, farDist: treeFar.slice(0, shapes.length), breakup: { level: 2, span: CONFIG.meteor.treeBreakSpan, material: benchMat } },
         shadowsOn ? shapes.slice(0, 2).map((g, k) => treeCaster(scene, `treeShadow_treeL${k}_${tag}_${uid++}`, casterMat, g)) : []));
       continue;

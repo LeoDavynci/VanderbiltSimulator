@@ -46,6 +46,7 @@ export class TrafficSim {
   readonly cars: SimCar[] = [];
   private time = 0;
   private last: Pt | null = null; // where the first player was
+  private readonly obstacleScratch: Pt[] = [];
 
   constructor(
     roads: readonly Road[], private heightAt: HeightAt, private loaded: (x: number, z: number) => boolean = () => true,
@@ -201,7 +202,10 @@ export class TrafficSim {
     const { x, z } = players[0]!;
     if (this.last && Math.hypot(x - this.last.x, z - this.last.z) > T.range) this.time = 0; // a jump across the map starts a new opening fill
     this.last = { x, z };
-    const obstacles = [...players, ...people];
+    const obstacles = this.obstacleScratch;
+    obstacles.length = 0;
+    for (let i = 0; i < players.length; i++) obstacles.push(players[i]!);
+    for (let i = 0; i < people.length; i++) obstacles.push(people[i]!);
     let looks = this.time < T.warmSec ? Infinity : T.looks;
     for (const [i, car] of this.cars.entries()) {
       if (car.pinned && !car.driven) car.y = this.heightAt(car.x, car.z, car.y); // the ground under it may stream in after it was parked

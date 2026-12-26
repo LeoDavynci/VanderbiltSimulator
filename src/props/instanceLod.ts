@@ -27,14 +27,16 @@ export function writeMatrix(out: Float32Array, i: number, x: number, y: number, 
 
 /** Static X/Z index. Meteor effects change only Y, so the same buckets survive a blast. */
 export function indexInstances(matrices: Float32Array): (eye: Vec3, radius: number) => Iterable<number[]> {
-  const cells = new Map<string, number[]>();
+  const cells = new Map<number, number[]>();
   const cell = (v: number) => Math.floor(v / CHUNK_SIZE);
+  const keyOf = (cx: number, cz: number): number => (cx + 32768) * 65536 + (cz + 32768);
   for (let i = 0; i < matrices.length / 16; i++) {
     const x = matrices[i * 16 + 12]!, z = matrices[i * 16 + 14]!;
     if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
-    const key = `${cell(x)},${cell(z)}`;
-    if (!cells.has(key)) cells.set(key, []);
-    cells.get(key)!.push(i);
+    const key = keyOf(cell(x), cell(z));
+    let bucket = cells.get(key);
+    if (!bucket) { bucket = []; cells.set(key, bucket); }
+    bucket.push(i);
   }
   return function* (eye, radius) {
     if (radius === Infinity) {
@@ -44,7 +46,7 @@ export function indexInstances(matrices: Float32Array): (eye: Vec3, radius: numb
     if (!Number.isFinite(radius + eye.x + eye.z)) return;
     for (let z = cell(eye.z - radius), lastZ = cell(eye.z + radius); z <= lastZ; z++) {
       for (let x = cell(eye.x - radius), lastX = cell(eye.x + radius); x <= lastX; x++) {
-        const indices = cells.get(`${x},${z}`);
+        const indices = cells.get(keyOf(x, z));
         if (indices) yield indices;
       }
     }
@@ -62,7 +64,11 @@ export function bucketInstances(
   farDist: readonly number[], nearRadius: number, cosHalf: number, out: Buckets, nearby: Iterable<number[] | undefined> = [undefined],
 ): number[] {
   const n = matrices.length / 16, levels = farDist.length;
-  const far2 = farDist.map((d) => d * d), near2 = nearRadius * nearRadius, maxFar2 = far2[levels - 1] ?? 0;
+  const far2 = new Array<number>(levels);
+  for (let k = 0; k < levels; k++) far2[k] = farDist[k]! * farDist[k]!;
+  const near2 = nearRadius * nearRadius, maxFar2 = far2[levels - 1] ?? 0;
+  const cos2 = cosHalf * cosHalf;
+  const fx = forward.x, fy = forward.y, fz = forward.z;
   out.counts.fill(0);
   for (const indices of nearby) {
     const count = indices?.length ?? n;
@@ -72,12 +78,23 @@ export function bucketInstances(
       const dx = matrices[m + 12]! - cam.x, dy = matrices[m + 13]! - cam.y, dz = matrices[m + 14]! - cam.z;
       const d2 = dx * dx + dy * dy + dz * dz;
       if (!Number.isFinite(d2) || d2 > maxFar2) continue;
-      if (d2 > near2 && dx * forward.x + dy * forward.y + dz * forward.z < cosHalf * Math.sqrt(d2)) continue;
+      if (d2 > near2) {
+        const dot = dx * fx + dy * fy + dz * fz;
+        const outside = cosHalf >= 0
+          ? dot < 0 || dot * dot < cos2 * d2
+          : dot < 0 && dot * dot > cos2 * d2;
+        if (outside) continue;
+      }
       let k = 0;
       while (far2[k]! < d2) k++; // terminates: d2 <= maxFar2
       const c = out.counts[k]!++;
-      out.matrices[k]!.set(matrices.subarray(m, m + 16), c * 16);
-      out.colors[k]!.set(colors.subarray(source * 4, source * 4 + 4), c * 4);
+      const dstM = out.matrices[k]!, dOff = c * 16;
+      for (let q = 0; q < 16; q++) dstM[dOff + q] = matrices[m + q]!;
+      const dstC = out.colors[k]!, cOff = c * 4, sOff = source * 4;
+      dstC[cOff] = colors[sOff]!;
+      dstC[cOff + 1] = colors[sOff + 1]!;
+      dstC[cOff + 2] = colors[sOff + 2]!;
+      dstC[cOff + 3] = colors[sOff + 3]!;
     }
   }
   return out.counts;

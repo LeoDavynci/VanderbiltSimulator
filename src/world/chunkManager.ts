@@ -35,6 +35,10 @@ export class ChunkManager implements System {
   private loaded = new Set<string>();
   private preparing = new Map<string, Set<ChunkLayer>>(); // layers still working on a chunk that is not built yet
   private settled = false;
+  private lastCx = Number.NaN;
+  private lastCz = Number.NaN;
+  private lastRadius = -1;
+  private lastRevision = -1;
   private job: { key: string; steps: Generator<void | "wait">; ms: number } | null = null; // chunk load in progress
   revision = 0; // bumped whenever a chunk finishes loading or unloads
   /** Longest single chunk load or unload so far, in ms. The perf check reads this. */
@@ -85,8 +89,12 @@ export class ChunkManager implements System {
 
   private stream(): void {
     const s = CONFIG.streaming, loading = this.loading();
-    if (!loading && !this.settled) { this.settled = true; for (const l of this.layers) l.settle?.(); }
-    const plan = planStreaming(chunkOf(this.position()), this.loaded, this.available, {
+    const justSettled = !loading && !this.settled;
+    if (justSettled) { this.settled = true; for (const l of this.layers) l.settle?.(); }
+    const cell = chunkOf(this.position());
+    if (!loading && !justSettled && !this.job && cell.cx === this.lastCx && cell.cz === this.lastCz && this.loadRadius === this.lastRadius && this.revision === this.lastRevision) return;
+    if (!loading) { this.lastCx = cell.cx; this.lastCz = cell.cz; this.lastRadius = this.loadRadius; this.lastRevision = this.revision; }
+    const plan = planStreaming(cell, this.loaded, this.available, {
       loadRadius: this.loadRadius, unloadRadius: this.loadRadius + s.unloadRadiusChunks - s.loadRadiusChunks, maxLoads: loading ? Infinity : s.maxLoadsPerFrame,
     });
     if (loading) for (const c of plan.load) this.prepare(c.cx, c.cz); // hand the workers everything now, they run beside the rest of the setup

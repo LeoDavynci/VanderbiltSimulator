@@ -424,7 +424,11 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
         if (!complete) for (const m of made) m.dispose();
       }
       if (!complete) { yield* steps(cx, cz, replace); return; }
-      for (const m of made) m.freezeWorldMatrix(); // static: skip the per-frame transform update
+      for (const m of made) {
+        m.freezeWorldMatrix(); // static: skip the per-frame transform update
+        m.cullingStrategy = Mesh.CULLINGSTRATEGY_BOUNDINGSPHERE_ONLY;
+        m.doNotSyncBoundingInfo = true;
+      }
       meshes.get(k)?.forEach((m) => m.dispose());
       meshes.set(k, made);
       visibility.set(k, buildingVisibility(main, detail, shell, glass, glassMat, midGlass, tiles, solid, lite ? CONFIG.lite.buildingLod : 1));
