@@ -22,7 +22,7 @@ checkNames(names);
 const batch = viewsArg ? basename(viewsArg, ".json") : only ?? "all";
 if (clean) beginBatch(batch, names);
 // Clean shots are twice the size: the game's pixel look halves the detail, and at 1280 wide a window bar is under one pixel.
-const { page, errors, close } = await openGame(undefined, args.includes("--clean") ? { width: 2560, height: 1440, args: [] } : undefined);
+const { page, errors, close } = await openGame(undefined, args.includes("--clean") ? { width: 2560, height: 1440, capture: batch } : undefined);
 let failed = false;
 try {
   const suffix = clean ? "-clean" : "";

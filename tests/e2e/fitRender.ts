@@ -1,6 +1,6 @@
 // One launch for the entire selection, including matched facade views at day and night.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { comparison, dropBatch, OUT, selectViews } from "./renderBatch";
 import { VIEWS, type View } from "./views";
@@ -24,6 +24,7 @@ if (stage === "after") {
   for (const view of selected) if (JSON.stringify(view) !== JSON.stringify(before.find(v => v.name === view.name)))
     throw new Error(`Missing or changed baseline camera ${view.name}. Capture before editing.`);
 }
+mkdirSync(OUT, { recursive: true });
 writeFileSync(file, JSON.stringify(selected));
 const run = (script: string, ...args: string[]): void => {
   execFileSync(process.execPath, ["--import", "tsx", `tests/e2e/${script}.ts`, ...args], { stdio: "inherit" });

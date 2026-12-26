@@ -1,7 +1,7 @@
 // Screenshots the inside of a building, floor by floor, and packs them into contact sheets (tests/e2e/out/sheet-int-*).
 // Run: npx tsx tests/e2e/interiorShots.ts <slug | plan file.ts>     for a plan interior
 //      npx tsx tests/e2e/interiorShots.ts <buildingId> [name]       for a hand written one
-// Each floor gets a cutaway from straight above, then eye level views: rooms and stairs for plans, doors otherwise.
+// Each floor gets a cutaway from straight above, then eye level views: rooms, elevators and stairs for plans, doors otherwise.
 // --empty leaves out the people, who otherwise sit on and stand in front of what a photo shows.
 // Plans can also list photos in data/reference/<slug>/interior/photos.json, each shot from the same spot and shown beside it.
 import { execFileSync } from "node:child_process";
@@ -39,7 +39,7 @@ const baseline = `${OUT}/int-${slug}-baseline.json`;
 const view = (s: Shot): string => `int-${slug}-${s.name}`;
 beginBatch(`int-${slug}`);
 
-const { page, errors, close } = await openGame();
+const { page, errors, close } = await openGame(undefined, { capture: `int-${slug}` });
 let shots: Shot[] = [];
 let failed = false;
 try {
@@ -114,6 +114,8 @@ try {
         const [x, z] = door && far(door) > 0.5 ? pick(at(door, 0)) : [centre[0], centre[1] + 5];
         shots.push(look(`${floor.id}-room${i + 1}-a`, here, x, z), look(`${floor.id}-room${i + 1}-b`, here, here[0] * 2 - x, here[2] * 2 - z));
       });
+      for (const [i, e] of layout.elevators.entries())
+        if (e.floors.includes(n)) shots.push(look(`${floor.id}-lift${i + 1}`, at([e.at[0] + e.out[0] * 1.8, e.at[1] + e.out[1] * 1.8], floor.y), ...pick(at(e.at, 0))));
       for (const [i, s] of layout.stairs.entries()) {
         const rise = layout.floors[s.to]!.y - layout.floors[s.from]!.y;
         if (s.from === n) shots.push(look(`${floor.id}-stair${i + 1}-up`, at(s.path[0]!, floor.y), ...pick(at(s.path[2]!, 0)), rise / 4));

@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { View } from "./views";
 
@@ -14,7 +14,7 @@ const written = (name: string): number | undefined => statSync(imagePath(name), 
 function read(key: string): Batch | undefined {
   try { return JSON.parse(readFileSync(manifest(key), "utf8")) as Batch; } catch { return undefined; }
 }
-const keys = (): string[] => readdirSync(OUT).flatMap(file => /^batch-(.+)\.json$/.exec(file)?.[1] ?? []);
+const keys = (): string[] => (existsSync(OUT) ? readdirSync(OUT) : []).flatMap(file => /^batch-(.+)\.json$/.exec(file)?.[1] ?? []);
 
 // Other runs read the folder at any moment, so a manifest appears whole or not at all.
 function save(key: string, batch: Batch): void {
