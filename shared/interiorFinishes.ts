@@ -38,7 +38,7 @@ export interface RoomFinish {
   base?: { color: Color; height?: number } | false;
   bands?: readonly WallBand[];
 }
-/** Part of a floor that differs from it. What it leaves out stays as on the floor, and `false` takes it away. The last area over a spot counts. */
+/** Part of a floor that differs from it. What it leaves out stays as it was, and `false` takes it away. Where areas overlap, the last one that names a part counts for that part. */
 export interface FinishArea extends RoomFinish { rect: PlanRect }
 
 export interface PlanColumn {
@@ -56,19 +56,9 @@ export interface PlanColumn {
 
 type Finished = Pick<PlanFloor, "finish" | "areas">;
 
-/** Which area of a floor a plan point is in, or -1 for the rest of it. */
-export function areaAt({ areas = [] }: Finished, [x, y]: PlanPoint): number {
-  for (let i = areas.length - 1; i >= 0; i--) {
-    const [x0, x1, y0, y1] = areas[i]!.rect;
-    if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return i;
-  }
-  return -1;
-}
-/** What an area looks like, with the floor's own finish where it says nothing. */
-export const finishOf = (floor: Finished, area: number): RoomFinish => ({ ...floor.finish, ...floor.areas?.[area] });
-
-/** The ceiling over a plan point, if a finish puts one there. */
-export const ceilingAt = (floor: Finished, at: PlanPoint): CeilingFinish | undefined => finishOf(floor, areaAt(floor, at)).ceiling || undefined;
+/** What a plan point looks like: the floor's own finish, changed by every area over it in turn. */
+export const finishAt = ({ finish, areas = [] }: Finished, [x, y]: PlanPoint): RoomFinish =>
+  areas.reduce((all, { rect: [x0, x1, y0, y1], ...area }) => (x >= x0 && x <= x1 && y >= y0 && y <= y1 ? { ...all, ...area } : all), finish ?? {});
 
 const COLUMN = { sides: 20, base: 0.12, baseOut: 0.02 } as const;
 

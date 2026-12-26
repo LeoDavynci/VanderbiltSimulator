@@ -25,7 +25,7 @@ export interface FurnitureStyle {
   color?: Color;
   /** Legs, frame or shell. */
   trim?: Color;
-  /** Places to sit on a sofa, chairs round a table (split between the long sides of a square one), drawers in a chest, shelves in a case. */
+  /** Places to sit on a sofa, chairs round a table (split between the long sides of a square one), drawers in a chest, shelves in a case, basins in a counter, stalls in a row. */
   count?: number;
 }
 
@@ -235,6 +235,84 @@ export function fridge(width: number, depth: number, handles: "left" | "right", 
   ];
 }
 
+const PORCELAIN: Color = [0.93, 0.93, 0.92, 1], BASIN: Color = [0.72, 0.76, 0.78, 1], CHROME: Color = [0.74, 0.76, 0.78, 1], PARTITION: Color = [0.55, 0.57, 0.6, 1];
+const oval = (x: number, y: number, rx: number, ry: number, z: number, h: number, color: Color, extra: Pick<FurniturePart, "solid"> = {}): FurniturePart =>
+  ({ ...disc(0, 0, 1, z, h, color, extra), points: disc(0, 0, 1, 0, 0, color).points.map(([a, b]): PlanPoint => [x + a * rx, y + b * ry]) });
+
+/** Its back to the wall. With a flush valve on the wall, or a tank as high as `tank`. */
+function toilet(width: number, depth: number, tank: number | undefined, color: Color): FurniturePart[] {
+  const y = depth / 2, long = depth - (tank ? 0.2 : 0.16), middle = y - long / 2, r = width / 2;
+  return [
+    box([-0.1, 0.1], [0.08 - y, y - 0.2], 0, 0.28, color, solid), oval(0, middle, r, long / 2, 0.26, 0.13, color, solid), box([-0.14, 0.14], [0.02 - y, middle], 0.26, 0.13, color),
+    oval(0, middle, r, long / 2, 0.395, 0.022, darker(color, 0.88)), oval(0, middle + 0.01, r * 0.62, long * 0.33, 0.417, 0.003, BASIN),
+    ...(tank ? [box([-r, r], [-y, 0.19 - y], 0.39, tank - 0.42, color), box([-r - 0.01, r + 0.01], [-y, 0.2 - y], tank - 0.03, 0.03, color)]
+      : [box([-0.02, 0.02], [0.05 - y, 0.09 - y], 0.39, 0.3, CHROME), box([-0.035, 0.035], [-y, 0.1 - y], 0.62, 0.08, CHROME), box([0.035, 0.1], [0.06 - y, 0.08 - y], 0.65, 0.02, CHROME)]),
+  ];
+}
+
+/** Hung on the wall, its lip 0.5 m above the floor. */
+function urinal(width: number, depth: number, height: number, color: Color): FurniturePart[] {
+  const x = width / 2, y = depth / 2, lip = 0.5, top = lip + height - 0.12;
+  return [
+    box([-x, x], [-y, 0.07 - y], lip - 0.1, height, color, solid), oval(0, 0, x, y, lip - 0.12, 0.12, color, solid), oval(0, 0.02, x * 0.72, y * 0.66, lip, 0.003, BASIN),
+    ...[-x, x - 0.045].map((a) => box([a, a + 0.045], [0.07 - y, 0.18 - y], lip - 0.02, height - 0.16, color)),
+    box([-0.015, 0.015], [0.01 - y, 0.04 - y], top, 0.24, CHROME), box([-0.035, 0.035], [-y, 0.09 - y], top + 0.17, 0.08, CHROME),
+  ];
+}
+
+const faucet = (x: number, back: number, z: number): FurniturePart[] => [box([x - 0.02, x + 0.02], [back, back + 0.04], z, 0.13, CHROME), box([x - 0.015, x + 0.015], [back, back + 0.15], z + 0.12, 0.025, CHROME)];
+
+/** Basin on the wall, with its drain showing under it. */
+function sink(width: number, depth: number, height: number, color: Color): FurniturePart[] {
+  const x = width / 2, y = depth / 2;
+  return [
+    box([-x, x], [-y, y], height - 0.14, 0.14, color, solid), oval(0, 0.05, x * 0.74, y * 0.66, height, 0.003, BASIN), ...faucet(0, 0.04 - y, height),
+    box([-0.02, 0.02], [0.02, 0.06], height - 0.34, 0.2, CHROME), box([-0.02, 0.02], [-y, 0.06], height - 0.36, 0.04, CHROME),
+  ];
+}
+
+/** One counter with `count` basins in a row. */
+function sinkCounter(width: number, depth: number, height: number, count: number, top: Color, base: Color): FurniturePart[] {
+  const x = width / 2, y = depth / 2, pitch = width / count;
+  return [
+    box([-x, x], [-y, y], height - 0.04, 0.04, top, solid), box([-x, x], [y - 0.05, y - 0.02], height - 0.2, 0.16, base, solid), box([-x, x], [-y, 0.02 - y], height, 0.1, top),
+    ...[-x, x - 0.03].map((a) => box([a, a + 0.03], [-y, y - 0.02], 0, height - 0.04, base, solid)),
+    ...times(count, (i) => { const at = (i + 0.5) * pitch - x; return [oval(at, 0.03, Math.min(0.22, pitch * 0.4), Math.min(0.17, depth * 0.33), height, 0.003, PORCELAIN), oval(at, 0.03, Math.min(0.19, pitch * 0.35), Math.min(0.14, depth * 0.27), height + 0.003, 0.002, BASIN), ...faucet(at, 0.05 - y, height)]; }).flat(),
+  ];
+}
+
+/** `count` toilet stalls side by side, open to the wall behind, with their doors ajar. The panels stop short of the floor. */
+function stalls(width: number, depth: number, height: number, count: number, color: Color, metal: Color): FurniturePart[] {
+  const x = width / 2, y = depth / 2, pitch = width / count, t = 0.025, low = 0.3, post = Math.max(0.1, (pitch - 0.62) / 2), door = pitch - 2 * post;
+  return [
+    ...times(count + 1, (i) => { const at = Math.min(x - t, Math.max(-x, i * pitch - x - t / 2)); return box([at, at + t], [-y, y], low, height - low, color, solid); }),
+    ...times(count, (i) => {
+      const from = i * pitch - x;
+      return [
+        ...[from, from + pitch - post].flatMap((a) => [box([a, a + post], [y - t, y], low, height - low, color, solid), box([a + post / 2 - 0.02, a + post / 2 + 0.02], [y - t, y], 0, low, metal)]),
+        ...placed([box([0.01, door - 0.01], [-t, 0], low, height - low - 0.05, darker(color, 0.93)), box([door - 0.09, door - 0.05], [-t - 0.02, 0.02], 1, 0.08, metal)], from + post, y, 22),
+      ];
+    }).flat(),
+    box([-x, x], [y - t - 0.005, y + 0.005], height, 0.03, metal),
+  ];
+}
+
+function mirror(width: number, depth: number, height: number, frame: Color): FurniturePart[] {
+  const x = width / 2, y = depth / 2, low = 1;
+  return [box([-x, x], [-y, y], low, height, frame), box([0.015 - x, x - 0.015], [y, y + 0.004], low + 0.015, height - 0.03, [0.76, 0.84, 0.88, 1])];
+}
+
+function handDryer(width: number, depth: number, height: number, color: Color): FurniturePart[] {
+  const x = width / 2, y = depth / 2, low = 1.05;
+  return [box([-x, x], [-y, y - 0.03], low, height, color), box([0.03 - x, x - 0.03], [y - 0.03, y], low + 0.04, height - 0.08, color), box([-0.06, 0.06], [-0.05, 0.05], low - 0.04, 0.04, IRON)];
+}
+
+/** Paper towels over a waste bin, in one steel cabinet on the wall. */
+function towels(width: number, depth: number, height: number, color: Color): FurniturePart[] {
+  const x = width / 2, y = depth / 2, low = 0.35;
+  return [box([-x, x], [-y, y], low, height, color), box([0.05 - x, x - 0.05], [y, y + 0.004], low + height * 0.62, 0.05, BLACK), box([-0.08, 0.08], [y - 0.02, y + 0.01], low + height * 0.56, 0.07, WHITE), box([0.03 - x, x - 0.03], [y, y + 0.004], low + height * 0.36, 0.13, BLACK)];
+}
+
 /** Every piece by name, with the sizes used where a plan gives none: common catalog sizes, in meters. */
 const KIT = {
   sofa: ({ size: [w = 1.95, d = 0.85] = [], color = CLOTH, trim = darker(color, 0.7), count = Math.max(1, Math.round((w - 0.3) / 0.6)) }) => sofa(w, d, count, color, trim),
@@ -256,6 +334,15 @@ const KIT = {
   bed: ({ size: [w = 0.95, d = 2.06, h = 0.45] = [], color = [0.07, 0.09, 0.2, 1], trim = IRON }) => bed(w, d, h, Math.max(0.8, h + 0.35), undefined, color, trim),
   bin: ({ size: [w = 0.3, d = 0.3] = [], color = IRON }) => bin(w, d, color),
   fridge: ({ size: [w = 0.76, d = 0.75] = [], color = WHITE, trim = [0.93, 0.93, 0.9, 1] }) => fridge(w, d, "left", color, trim),
+  // Restrooms. All stand or hang with their back to a wall. The middle is that of the piece, not of the wall.
+  toilet: ({ size, color = PORCELAIN }) => toilet(size?.[0] ?? 0.38, size?.[1] ?? 0.72, size?.[2], color), // a height asks for a tank
+  urinal: ({ size: [w = 0.36, d = 0.36, h = 0.72] = [], color = PORCELAIN }) => urinal(w, d, h, color),
+  sink: ({ size: [w = 0.5, d = 0.45, h = 0.85] = [], color = PORCELAIN }) => sink(w, d, h, color),
+  sinkCounter: ({ count = 2, size: [w = count * 0.75, d = 0.56, h = 0.86] = [], color = [0.42, 0.4, 0.38, 1], trim = darker(color, 0.8) }) => sinkCounter(w, d, h, count, color, trim),
+  stalls: ({ count = 2, size: [w = count * 0.92, d = 1.5, h = 1.8] = [], color = PARTITION, trim = STEEL }) => stalls(w, d, h, count, color, trim),
+  mirror: ({ size: [w = 0.6, d = 0.02, h = 0.9] = [], trim = STEEL }) => mirror(w, d, h, trim),
+  handDryer: ({ size: [w = 0.28, d = 0.2, h = 0.32] = [], color = STEEL }) => handDryer(w, d, h, color),
+  towels: ({ size: [w = 0.36, d = 0.12, h = 1.1] = [], color = STEEL }) => towels(w, d, h, color),
 } satisfies Record<string, (style: FurnitureStyle) => FurniturePart[]>;
 
 export type FurnitureKind = keyof typeof KIT;

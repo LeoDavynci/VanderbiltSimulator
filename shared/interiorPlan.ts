@@ -2,7 +2,7 @@
 // A plan is written in pixels of the floor plan screenshot; layoutInterior turns it into (u, w) grid meters.
 // Guide: .claude/skills/interior-fit/format.md
 import type { ArenaSpec } from "./arena";
-import { ceilingAt, columnPrisms, type FinishArea, type PlanColumn, type RoomFinish } from "./interiorFinishes";
+import { columnPrisms, finishAt, type FinishArea, type PlanColumn, type RoomFinish } from "./interiorFinishes";
 import { furnitureOnPlan, type FurniturePart, type PlanFurniture } from "./interiorFurniture";
 import { snapWalls, type WallLine } from "./snapWalls";
 
@@ -819,7 +819,7 @@ export function layoutInterior(plan: InteriorPlan, dims: InteriorDims): Interior
     const right = dirOf(frame, "right"), down = dirOf(frame, "bottom"), height = sorted[i + 1] ? sorted[i + 1]!.y - f.y : plan.storey;
     // A lamp hangs from the ceiling that is drawn over it, or it would light the room from above that ceiling.
     const lamp = (x: number, y: number, h?: number): LayoutFloor["lights"][number] => {
-      const ceiling = ceilingAt(f, [x, y]);
+      const ceiling = finishAt(f, [x, y]).ceiling || undefined;
       return { at: toUw(frame, [x, y]), height: h ?? ceiling?.height, unseen: ceiling?.lights !== undefined };
     };
     const rooms = (f.rooms ?? []).map((r) => ({ name: r.name, at: toUw(frame, r.at) }));

@@ -40,7 +40,7 @@ export interface ReadyPlan {
   /** axis "x" runs along x with at = y, "y" the other way, "d" diagonal. */
   windows: { axis: string; at?: number; a?: number; b?: number }[];
   /** From tools/ready/furniture.py: sheet meters, and degrees clockwise from the top of the sheet. */
-  furniture?: { kind: FurnitureKind; at: PlanPoint; turn: number; size: number[]; room: string }[];
+  furniture?: { kind: FurnitureKind; at: PlanPoint; turn: number; size: number[]; count?: number; room: string }[];
   /** From tools/ready/stairs.py: the first and last step line drawn, in sheet meters. */
   flights?: { room: string; start: [PlanPoint, PlanPoint]; end: [PlanPoint, PlanPoint]; lines: number; tread: number }[];
   rooms: ReadyRoom[];
@@ -167,8 +167,8 @@ function searchRoom(
 /** The pieces the drawing shows. A chair keeps its usual size: its outline on paper includes arms and wheels. */
 export function readyFurniture(plan: ReadyPlan): PlanFurniture[] {
   const height = (plan.sheetHeight ?? LEGACY_SHEET_HEIGHT) * plan.metersPerSheetUnit;
-  return (plan.furniture ?? []).map(({ kind, at: [x, y], turn, size }): PlanFurniture => ({
-    kind, at: [Math.round(x * PX_PER_M), Math.round((height - y) * PX_PER_M)], turn: Math.round(turn), ...(kind === "chair" ? {} : { size: [size[0], size[1]] }),
+  return (plan.furniture ?? []).map(({ kind, at: [x, y], turn, size, count }): PlanFurniture => ({
+    kind, at: [Math.round(x * PX_PER_M), Math.round((height - y) * PX_PER_M)], turn: Math.round(turn), ...(kind === "chair" ? {} : { size: [size[0], size[1]] }), ...(count === undefined ? {} : { count }),
   }));
 }
 

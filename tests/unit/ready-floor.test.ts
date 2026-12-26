@@ -75,6 +75,7 @@ describe("floor plan data to plan walls", () => {
     expect(readyFurniture({ ...PLAN, furniture })).toEqual([{ kind: "table", at: [40, 240], turn: 180, size: [1.5, 0.7] }, { kind: "chair", at: [40, 250], turn: 0 }]);
     const room = { ...PLAN.rooms[2]!, bbox: [0.1, 2.1, 4.9, 5.9] as const };
     const plan: ReadyPlan = { ...PLAN, rooms: [room], boundaries: [[0, 2, 5, 2], [5, 2, 5, 6], [5, 6, 0, 6], [0, 6, 0, 2]] };
+    expect(readyFurniture({ ...PLAN, furniture: [{ kind: "stalls", at: [2.5, 4], turn: 0, size: [2.8, 1.5], count: 3, room: "102L" }] })[0]).toMatchObject({ kind: "stalls", size: [2.8, 1.5], count: 3 });
     const table = readyFurniture({ ...PLAN, furniture: [{ kind: "table", at: [2.5, 4], turn: 0, size: [1.5, 0.7], room: "102" }] });
     expect(readyFloor(plan).rooms[0]!.at).toEqual([50, 260]);
     expect(Math.abs(readyFloor(plan, false, undefined, table).rooms[0]!.at[1] - 260)).toBeGreaterThan(14); // stepped clear of the table

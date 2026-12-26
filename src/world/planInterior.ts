@@ -1,12 +1,14 @@
 // Draws any interior written as a plan (shared/interiorPlan.ts). A building needs data only, no code here.
 import { addBox } from "./buildingParts";
 import { gridPoint, toGrid } from "../../shared/grid";
+import { columnPrisms } from "../../shared/interiorFinishes";
 import { toUw, dirOf, layoutInterior, rectUw, type GuardFinish, type InteriorDims, type InteriorPlan, type Piece, type PlanPoint3, type SlantPiece, type Uw, type UwRect } from "../../shared/interiorPlan";
 import { CONFIG } from "../core/config";
 import { rectMinus, ramp } from "./alumniFloors";
 import { buildArena } from "./arenaPart";
 import { appendMesh, emptyMesh, type MeshData } from "./buildingGeometry";
 import type { BuildingEntrance } from "./buildingEntrances";
+import { drawFinishes, planFinishSheet } from "./finishPart";
 import { gridSeat, tableSeat, type FurnitureSeat } from "../props/furnitureSeats";
 import { addElevator } from "./elevatorPart";
 import { addBar } from "./buildingSculpture";
@@ -57,7 +59,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
   const layout = layoutInterior(plan, PLAN_DIMS);
   if (layout.problems.length) console.warn(`${plan.slug} interior: ${layout.problems.join("; ")}`);
   const colors = { ...P.colors, ...plan.finish };
-  const { grid, elevation } = plan;
+  const { grid, elevation } = plan, finishes = planFinishSheet(plan);
   const walk = emptyMesh(), guardExtensions = emptyMesh(), tintedWindows = emptyMesh(), exteriorWindows = emptyMesh();
   const box: Box = (m, r, y, h, c) => uwBox(m, grid, r.u[0], r.u[1], r.w[0], r.w[1], y, h, c);
   const world = (at: Uw): { x: number; z: number } => {
@@ -97,7 +99,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
   const floors = layout.floors.map((floor, n) => {
     const m = { solid: emptyMesh(), detail: emptyMesh(), glow: emptyMesh(), glass: emptyMesh() };
     const spec = plan.floors.find((f) => f.id === floor.id)!;
-    for (const p of spec.prisms ?? []) {
+    for (const p of [...(spec.prisms ?? []), ...columnPrisms(spec.columns, floor.frame.pxPerM, floor.height)]) {
       const poly = p.points.map((point) => toUw(floor.frame, point));
       const target = p.glass ? tintedWindows : p.solid ? m.solid : m.detail;
       if (p.h === 0) addPolygon(target, grid, poly.map(([u,w]) => [u,w,floor.y+p.y]), p.color);
@@ -227,9 +229,10 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
       const color = p.kind === "door" ? colors.door : pane ? colors.glass : colors.wall;
       whole(target, floor.y + p.y, p.h, "color" in p && p.color ? p.color : color);
     }
-    const lights = floor.lights.map(({ at, height = floor.height - P.slab }) => {
+    drawFinishes(m, spec, floor, grid, finishes, holes, layout.stairs.filter((s) => s.from === n).map((s) => s.well));
+    const lights = floor.lights.map(({ at, height = floor.height - P.slab, unseen }) => {
       const half = P.lampSize / 2;
-      if (!spec.hideLamps) box(m.glow, { u: [at[0] - half, at[0] + half], w: [at[1] - half, at[1] + half] }, floor.y + height - 0.04, 0.03, colors.lamp);
+      if (!spec.hideLamps && !unseen) box(m.glow, { u: [at[0] - half, at[0] + half], w: [at[1] - half, at[1] + half] }, floor.y + height - 0.04, 0.03, colors.lamp);
       return { ...world(at), y: elevation + floor.y + height + P.slab - P.lightDrop, range: plan.lightRange ?? P.lightRange, intensity: P.lightIntensity };
     });
     return { ...m, seats, lights, id: floor.id, y: floor.y };
@@ -312,6 +315,7 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
     })),
     isolateLights: arena !== undefined || layout.floors.some((f) => f.openAbove.length > 0),
     decals: arena?.decals,
+    finishes,
     screens: arena?.screens,
     walk,
     guardExtensions: guardExtensions.positions.length ? guardExtensions : undefined,
