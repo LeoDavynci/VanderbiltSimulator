@@ -270,7 +270,7 @@ export class Helicopter implements System {
   }
 
   update(dt: number): void {
-    const o = this.walker.sitting || (this.walker.onFootOnly && this.role === "none") ? { text: "", u: null } : this.offer(), aboard = this.role !== "none";
+    const o = this.walker.sitting || (this.walker.inGame() && this.role === "none") ? { text: "", u: null } : this.offer(), aboard = this.role !== "none";
     if (o.text !== this.prompted) { this.prompted = o.text; this.events.emit(aboard ? "aboardTip" : "ridePrompt", { text: o.text }); if (aboard) this.events.emit("ridePrompt", { text: "" }); else this.events.emit("aboardTip", { text: "" }); } // boarding offers sit mid screen, the way out is a corner tip
     if (o.text && o.u && this.input.pressed("KeyE")) { if (this.role === "none") this.requestBoard(o.u); else this.getOut(o.u); }
     if (this.role !== "none") this.look(dt);

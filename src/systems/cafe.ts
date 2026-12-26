@@ -69,7 +69,7 @@ export class Cafe implements System {
       this.arrow.rotation.y = this.time * 2;
     }
     if (this.order.phase === "menu" && gap > C.leaveM) this.act({ kind: "cancel" });
-    const open = this.rooms.hatchOpen !== false, free = this.input.active && !this.walker.sitting && !this.walker.talkingTo;
+    const open = this.rooms.hatchOpen !== false, free = this.input.active && !this.walker.sitting && !this.walker.talkingTo && !this.walker.inGame();
     const offer = !atSpot || !free ? "" :this.order.phase === "ready" ? `Grab the ${DRINKS[this.order.drink]!.name}`
       : this.order.phase === "idle" ? (open ? "Order food or a drink" : "") : "";
     this.prompt(offer);

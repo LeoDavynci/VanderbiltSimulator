@@ -121,7 +121,7 @@ export class LawnGames implements System {
   update(dt: number): void {
     this.time += dt;
     const playing = this.world.playing();
-    if (playing && this.onCampus && this.input.pressed(G.key)) this.toggle();
+    if (playing && this.onCampus && this.input.pressed(G.key) && (this.me >= 0 || !this.walker.inGame())) this.toggle();
     if (playing) this.ring();
     if (!this.now) {
       if (playing && this.onCampus && (this.wait -= dt) <= 0) this.startByItself();
@@ -256,7 +256,7 @@ export class LawnGames implements System {
   /** Free to walk on and play: on foot, outdoors, and not busy with something else. */
   private get free(): boolean {
     const w = this.walker;
-    return w.enabled && !w.onFootOnly && !w.riding && !w.seated && !w.squirrel && !w.flying && !w.indoors && !w.down && !w.sitting && !w.talkingTo && !w.swimming;
+    return w.enabled && !w.inGame() && !w.riding && !w.seated && !w.squirrel && !w.flying && !w.indoors && !w.down && !w.sitting && !w.talkingTo && !w.swimming;
   }
 
   private offer(s: Session, at: { u: number; v: number }): void {

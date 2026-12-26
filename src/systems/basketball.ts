@@ -143,7 +143,7 @@ export class Basketball implements System {
         if (this.state === "hold") this.shoot();
         else if (this.state === "catch") this.next = true;
       }
-    } else if (!this.busy.size && w.canPlayBall && !w.onFootOnly && !w.emoteKind && w.motion.grounded
+    } else if (!this.busy.size && w.canPlayBall && !w.inGame() && !w.emoteKind && w.motion.grounded
       && this.court.starts.some((s) => flat(s, p) < B.halo.radius && Math.abs(s.y - p.y) < B.promptUp)) {
       text = "Play basketball";
       if (i.pressed("KeyE")) { this.start(); text = ""; }

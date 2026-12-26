@@ -340,7 +340,7 @@ helicopter.attach(net);
 let cafe: Cafe | undefined;
 const hintCtx = (): HintCtx => ({ inHand: cafe?.inHand,
   broadwaySeat: walker.sitting && downtown(walker.body.position.x) ? (walker.sitting.ride ? "bull" : walker.sitting.tour ? "tour" : "chair") : undefined,
-  snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, kart: walker.kart !== null, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, ball: basketball?.ballAt, disc: discGolf?.playing || frisbeeOn(), lawn: lawnGames?.state, spike: spikeball?.playing, pong: beerPong?.playing, fun: funSettings(save), swingMode: walker.swingMode,
+  snowballs: net.online ? (snowballs?.holdingSnowball ? "held" : snowOnGround() ? "pickup" : undefined) : undefined, squirrel: !!walker.squirrel, kart: walker.kart !== null, indoors: walker.indoors, ride: walker.netState.ride, seated: walker.seated, heli: helicopter?.seat ?? "none", drone: drone?.active ?? false, flying: walker.flying, ball: basketball?.ballAt, disc: discGolf?.playing || frisbeeOn(), lawn: lawnGames?.state === "playing" || !walker.inGame() ? lawnGames?.state : undefined, spike: spikeball?.playing, pong: beerPong?.playing, fun: funSettings(save), swingMode: walker.swingMode,
 });
 const hud = game.add(new Hud(game.events, { settings: save.settings, pose: () => mapPose.pose, weather: () => weather.kind, online: () => (net.online ? net.others.length + 1 : null), notice: () => net.notice, zoom: () => walker.spy, hintCtx }));
 hud.minimap.others = withSpecials;
@@ -561,14 +561,14 @@ if (import.meta.env.DEV) Object.assign(window, { kartRace });
 // The daily race: its own green path along the walkways, separate from the player's waypoint, and a ring at the start then the finish.
 const raceBus = new EventBus();
 const raceRoute = game.add(new Route(raceBus, () => walker.body.position, () => !walker.indoors));
-const race = game.add(new DailyRace(game.events, input, {
+const race: DailyRace = game.add(new DailyRace(game.events, input, {
   buildings: () => raceSpots(allBuildings),
   spot: (x, z) => openGround(x, z),
   pos: () => walker.body.position,
   allowed: () => walker.enabled && (!walker.riding || walker.ridingTwoWheeler) && !walker.squirrel && !walker.flying && !walker.seated && !walker.netState.glide && !walker.netState.web && (helicopter?.seat ?? "none") === "none",
   online: () => net.online,
   me: () => net.name,
-  tagging: () => walker.onFootOnly,
+  tagging: () => walker.onFootOnly || (!race.running && inGame()),
   talking: () => walker.talkingTo !== null,
   guide: (goal) => raceBus.emit("waypointChanged", { waypoint: goal }),
   warp: (to) => { buildingAccess?.leave(); unstick?.land(to.x, to.z, walker.pose.yaw); },
@@ -624,8 +624,12 @@ for (const part of ["ring", "beam"] as const) game.add(new WaypointBeacon(scene,
 /** Whether each of the newer sports is being played: each adds its own below. */
 const sportGames: (() => boolean)[] = [];
 const sportPlaying = (): boolean => sportGames.some((on) => on());
-/** A game with its own goal is on, so the quest keeps quiet. */
-const inGame = (): boolean => race.running || walker.kart !== null || dash.running || walker.onFootOnly || fieldGoal.playing || (discGolf?.playing ?? false) || (basketball?.playing ?? false) || sportPlaying();
+const solo: { modes?: SoloModes; snow?: SnowFight } = {};
+const speedRun = (): boolean => race.running || (solo.modes?.racing ?? false);
+/** Any game is on, so the rest of the world offers nothing until it ends. A new game must be in here. onFootOnly is tag, volleyball, spikeball and beer pong; a seat with a ride is a bull. */
+const inGame = (): boolean => speedRun() || walker.kart !== null || dash.running || walker.onFootOnly || fieldGoal.playing || (discGolf?.playing ?? false) || (basketball?.playing ?? false) || sportPlaying() || (solo.snow?.playing ?? false) || !!walker.sitting?.ride;
+walker.inGame = inGame;
+shuttle.allowed = wagon.allowed = () => !inGame() && helicopter.seat === "none";
 const fieldGoal = game.add(new FieldGoal(scene, game.events, input, walker, {
   allowed: freeToPlay,
   talking: () => walker.talkingTo !== null,
@@ -781,7 +785,7 @@ account.onNpc = syncNpc;
 game.events.on("accountChanged", () => { void account.loadNpc(); void account.loadSpot(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) void Promise.all([stats.flush(), resume.flush()]); });
 window.addEventListener("pagehide", () => { resume.note(); writeSave(save); });
-if (!mobile && CONFIG.features.soloModes) game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
+if (!mobile && CONFIG.features.soloModes) solo.modes = game.add(new SoloModes(game.events, input, discovery, save, () => walker.body.position));
 const time = game.add(new TimeOfDay(game.events));
 game.add(new AmbientAudio(game.events, save.settings.volume * mixLevel(save.settings.mix, "ambience"), () => time.hour, () => !downtown(walker.body.position.x), () => buildingAccess.broadwayBar, () => walker.body.position));
 if (import.meta.env.DEV) Object.assign(window, { net, time, account, syncNpc, npcDebug: () => myNpc }); // screenshot scripts stand in for a signed in player
@@ -1005,7 +1009,7 @@ async function prepareWorld(): Promise<void> {
     if (import.meta.env.DEV) Object.assign(window, { basketball, discGolf, frisbees, fieldGoal, remoteSports, dash }); // screenshot scripts play with them
   }
   const rideHail = game.add(new RideHail(scene, game.events, input, () => walker.pose, { // before Talk and Rides, which read E too
-    allowed: freeToPlay,
+    allowed: () => freeToPlay() && !inGame(),
     talking: () => walker.talkingTo !== null,
     floorAt: (x, z) => net.floorAt(x, z),
     travel: () => buildingAccess.travelTo(CONFIG.kartRace.buildingId),
@@ -1013,7 +1017,7 @@ async function prepareWorld(): Promise<void> {
   colliders.addDynamic(rideHail.solid, true);
   if (import.meta.env.DEV) Object.assign(window, { rideHail });
   game.add(new Tag(scene, game.events, input, walker, net, driveSurface));
-  if (!mobile && CONFIG.features.soloModes) game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
+  if (!mobile && CONFIG.features.soloModes) solo.snow = game.add(new SnowFight(scene, game.events, input, walker, save, groundAt));
   snowballs = game.add(new Snowballs(scene, input, game.events, walker, groundAt, {
     connected: () => net.online,
     canThrow: () => input.active && walker.enabled && !walker.onFootOnly && !walker.down && !walker.indoors && !walker.riding
@@ -1043,7 +1047,6 @@ async function prepareWorld(): Promise<void> {
   game.add(new RoadSigns(scene, signPlan, groundSurface, colliders));
   shuttle.stops = campusStops(siteProps?.stops ?? [], signPlan.faces).filter(p => onMap(p.x, p.z));
   districts.find(d => !d.far)?.data.addBusStops(shuttle.stops);
-  shuttle.allowed = () => !inGame() && helicopter.seat === "none";
   const onPromenade = greekWalkTest(ways);
   const npcGround = holeAwareHeight(configuredHoles(), groundSurface), footing = new Footing(npcGround); // nobody stands on the air over a sunken stairwell
   game.add(new FootingFeed(scene, footing, () => walker.body.position, () => !startupComplete));
@@ -1081,12 +1084,12 @@ async function prepareWorld(): Promise<void> {
   colliders.addDynamic(lawnGames.netSource, true);
   specials.push({ name: "Chancellor", npc: chancellor }, { name: "Mr. C", npc: mrC });
   if (import.meta.env.DEV) Object.assign(window, { lawnGames });
-  spikeball = game.add(new Spikeball(scene, game.events, input, walker, { heightAt: groundSurface, allowed: () => freeToPlay() && !sportPlaying() && walker.talkingTo === null && !walker.swimming })); // reads E before Talk too
+  spikeball = game.add(new Spikeball(scene, game.events, input, walker, { heightAt: groundSurface, allowed: () => freeToPlay() && !inGame() &&walker.talkingTo === null && !walker.swimming })); // reads E before Talk too
   colliders.addDynamic(spikeball.netSource, true);
   if (import.meta.env.DEV) Object.assign(window, { spikeball });
   beerPong = game.add(new BeerPong(scene, game.events, input, walker, { // reads E before Talk too
     baseOf: (id) => { const b = allBuildings.find((x) => x.id === id); return b ? buildingBase(b.footprint, groundAt).baseY : null; },
-    allowed: () => freeToPlay() && !sportPlaying() && walker.talkingTo === null && !walker.swimming,
+    allowed: () => freeToPlay() && !inGame() && walker.talkingTo === null && !walker.swimming,
     tipsy, cookOut: goToCookOut,
   }));
   colliders.addDynamic(beerPong.peopleSource);
@@ -1229,7 +1232,7 @@ async function prepareWorld(): Promise<void> {
   quests = game.add(new QuestSystem(scene, game.events, input, walker, MOVE_IN, { // before Talk and Rides, which read E too
     playing: () => menus.playing,
     handsFree: () => onFoot() && !inGame() && !drone?.active && walker.funState === "none" && !walker.swimming && !walker.emoteKind,
-    busy: () => inGame() || lawnGames?.state === "playing",
+    busy: inGame,
     floorAt: (x, z) => net.floorAt(x, z),
     guide: (goal) => questBus.emit("waypointChanged", { waypoint: goal && { ...goal, name: null } }),
   }, save));
@@ -1240,7 +1243,7 @@ async function prepareWorld(): Promise<void> {
   if (talking) game.add(new talking[0].Talk({ // before Furniture, Rides and ModeSwitch, which read E and the numbers too: talking wins over a free seat and yields to rides
     input, events: game.events, people: quests.people(talking[1].talkPeople(crowd, professors, () => walker.indoors)), instant: mobile, caption: new Caption(document.getElementById("ui")!), weather: () => weather.kind, hour: () => time.hour, digest: () => fetchDigest(netUrl),
     face: (at) => { walker.talkingTo = at; }, portrait,
-    player: () => (!walker.enabled || walker.sport || document.querySelector<HTMLElement>(".u-screen")?.hidden === false ? null : {
+    player: () => (!walker.enabled || inGame() ||document.querySelector<HTMLElement>(".u-screen")?.hidden === false ? null : {
       ...walker.pose, dancing: walker.netState.emote === "dance", flying: walker.flying, riding: walker.riding, swimming: walker.swimming, disguised: walker.disguised, squirrel: !!walker.squirrel, seated: !!walker.sitting,
     }),
   }));
@@ -1262,6 +1265,7 @@ async function prepareWorld(): Promise<void> {
     const q = colliders.resolve(x, z, CONFIG.rides.clearR, y, false);
     return q.x === x && q.z === z;
   }, game.events));
+  rides.speedRun = speedRun;
   shuttle.releaseRide = () => !!rides.release();
   spawnTargets = { traffic, rides, helicopter };
   if (lighting.cascaded) game.add({ update: () => lighting.setCasters(walker.avatarView.meshes, rides.shadowRoot) });
@@ -1279,7 +1283,7 @@ async function prepareWorld(): Promise<void> {
   crowd.carSpeed = () => walker.motion.hs;
   crowd.pullOut = (x, z) => rides.pullOut(x, z);
   game.add(new WheelTrails(scene, walker, { snowCover: () => weather.groundSnowCover, rain: () => weather.rainAmount, rideKind: () => rides.rideKind, fsae: () => rides.drivingFsae, heightAt: driveSurface })); // snow tracks and rain spray behind the wheels
-  const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene, meteor, () => race.running)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing. Holding 2 or 5 picks the type
+  const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene, meteor, speedRun)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing. Holding 2 or 5 picks the type
   walkOnFoot = () => modeSwitch.select("walk");
   addKickHud(game.events, modeSwitch.dock, () => walker.reduceMotion);
   addDiscHud(game.events, modeSwitch.dock);

@@ -99,7 +99,7 @@ export class Laptops implements System {
     this.place();
     const at = this.walker.sitting;
     if (this.seat && (at !== this.seat || !this.walker.enabled)) this.end(); // knocked off the chair, moved by a rescue or a door
-    const offer = !this.seat && !!at?.laptop && this.input.active && !this.walker.talkingTo;
+    const offer = !this.seat && !!at?.laptop && this.input.active && !this.walker.talkingTo && !this.walker.inGame();
     this.prompt.classList.toggle("out", !offer);
     if (offer && this.input.pressed(L.key)) this.open();
     if (!this.seat || !this.spot) return;
