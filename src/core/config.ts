@@ -3787,6 +3787,7 @@ export const CONFIG = {
   elevator: {
     doorHeight: 2.4, jamb: 0.12, carMargin: 0.15, depth: 1.7, slideSec: 0.5, floorSec: 0.85,
     doorHalfDepth: 0.03, floorHeight: 0.015,
+    framed: [-0.09, 0.07] as const, uneven: 0.005, proud: 0.03, // front to back of the frame round the doors; when floors' walls differ by `uneven`, each frame stands `proud` of its own wall
     frame: [0.55, 0.38, 0.2, 1] as const, leaf: [0.66, 0.68, 0.7, 1] as const, seam: [0.3, 0.31, 0.33, 1] as const,
     carWall: [0.5, 0.34, 0.2, 1] as const, carFloor: [0.3, 0.3, 0.32, 1] as const, lamp: [1, 0.95, 0.8, 1] as const,
   },
@@ -3849,21 +3850,49 @@ export const CONFIG = {
   planInterior: {
     windowTint: [0.56, 0.79, 1] as const, windowAlpha: 0.17,
     swingSeconds: 0.38, leafDepth: 0.05,
+    // Doors that open by themselves (src/systems/swingDoors.ts), meters and seconds. They start for someone on the doorstep, or heading through at more than leastSpeed and
+    // less than nearM + leadSec of walking away, up to reachM, aimed within asideM of the gap. They shut holdM later, past the camera. stops: shut doors nearby that block it.
+    swingDoor: { doorstepM: 0.55, nearM: 0.9, leadSec: 0.6, reachM: 4, asideM: 0.25, leastSpeed: 0.3, holdM: 3.2, othersM: 0.8, gapM: 0.012, stops: 6, stopM: 6, parkedY: -5000 },
+    // Room number plaques (src/world/roomSigns.ts), meters: size, height of the middle, space to the door frame, what must be free in front, and how far off the wall (past the wall finishes, finish.paint).
+    // cell: pixels of one on the shared sheet, whose side doubles up to sheet until all fit.
+    sign: { width: 0.24, height: 0.12, y: 1.5, gap: 0.05, clear: 0.1, offset: 0.02, cell: [128, 64] as const, sheet: [512, 2048] as const, font: 40, back: "#2b2b2e", edge: "#b9a36b", ink: "#f6f3ea" },
     glazedPanelWidth: 0.9, casing: 0.09, doubleDoor: 1.55, handle: 1, transom: 0.72,
     balusterPitch: 0.18, balusterWidth: 0.025, handrailDepth: 0.075,
     snapPx: 6, slab: 0.15, doorHeight: 2.3, windowSill: 0.9, windowHead: 2.4, halfWall: 1.1, rail: 1.05, railThickness: 0.08,
-    landing: 1.5, riser: 0.18, elevatorWidth: 1.1,
+    landing: 1.5, riser: 0.18, tread: 0.28, elevatorWidth: 1.1,
+    // Stair details, in meters: the strip that marks each step edge and how far it hangs over, the boards along the sides, and handrails on walls.
+    stair: { strip: 0.05, stripHeight: 0.035, overhang: 0.015, board: 0.045, boardAbove: 0.04, grip: 0.05, gripHeight: 0.92, gripGap: 0.08, bracketPitch: 1.2, markDark: 0.52, markLight: 0.3 },
     spawnStep: 1.2, // how far inside a door you appear
     shellMargin: 1.5, // how far outside the walls the black box round an arena stands
     groundMargin: 40, groundDrop: 0.5, // an unseen floor under everything, so a fall lands on something
     lightDrop: 0.8, lightRange: 14, lightIntensity: 0.55, lampSize: 0.5,
+    limits: { triangles: 300_000, meshes: 150, lamps: 128 }, // of one interior, all floors together: well below budgets, which also cover people and what they carry
+    evenLight: 2, // most lamp light under a lamp on a floor that shares its lamps, on the scale of roomLight
+    surfaceLamps: 8, // lamps one surface takes one by one, the sky uses two more. Floors with more share one clustered light
     lightColor: [1.0, 0.93, 0.8] as const,
     colors: {
       floor: [0.55, 0.46, 0.36, 1] as const, ceiling: [0.93, 0.92, 0.89, 1] as const, wall: [0.86, 0.83, 0.76, 1] as const,
       door: [0.34, 0.22, 0.14, 1] as const, stair: [0.62, 0.6, 0.56, 1] as const, rail: [0.25, 0.18, 0.12, 1] as const,
       glass: [0.7, 0.8, 0.86, 1] as const, lamp: [1, 0.95, 0.82, 1] as const,
     },
-    check: { cell: 0.1, stepHeight: 0.3, maxSlopeDeg: 40, minStorey: 2.6, maxDoorGap: 12 },
+    // Shared floors, ceilings and wall finishes (shared/interiorFinishes.ts), in meters. cell and gutter: pixels of one painted pattern and of the margin round it.
+    finish: {
+      cell: 448, gutter: 32, ceilingTile: 0.61, tile: 0.3,
+      layer: 0.008, // how far a floor or ceiling finish lies off the slab
+      skin: 0.01, paint: 0.018, base: 0.026, rail: 0.034, // how far wall finish, painted band, baseboard and chair rail stand off the wall
+      baseHeight: 0.1, railHeight: 0.3, // bands up to railHeight tall are rails, taller ones paint
+      edge: 0.68, // the upright edge of a lowered ceiling gets this much of its color: lamps shine straight at it, and only skim the ceiling
+      reach: 0.05, // how far in front of a wall to look for the area it belongs to
+      light: { can: 0.09, rim: 0.02, sides: 12, frame: 0.03, clear: 0.25 }, // recessed lights: radius, trim, corners, frame of a panel, and distance kept from walls
+      colors: {
+        ceiling: [1.22, 1.23, 1.26, 1] as const, rim: [0.8, 0.79, 0.77, 1] as const, lamp: [1, 0.97, 0.88, 1] as const,
+        carpet: [0.33, 0.34, 0.36, 1] as const, carpetTile: [0.3, 0.3, 0.32, 1] as const, tile: [0.72, 0.69, 0.63, 1] as const, wood: [0.62, 0.42, 0.25, 1] as const,
+        concrete: [0.62, 0.61, 0.59, 1] as const, terrazzo: [0.74, 0.71, 0.66, 1] as const,
+        paintWall: [0.88, 0.86, 0.8, 1] as const, brickWall: [0.529, 0.354, 0.286, 1] as const, blockWall: [0.88, 0.87, 0.83, 1] as const, tileWall: [0.86, 0.87, 0.86, 1] as const,
+      },
+    },
+    // roomLight: least light in a room, where 1 is right under a lamp and 0 is out of its range
+    check: { cell: 0.1, stepHeight: 0.3, maxSlopeDeg: 40, minStorey: 2.6, maxDoorGap: 12, roomLight: 0.25 },
   },
   // Raked stands round an indoor court (shared/arena.ts), drawn by src/world/arenaPart.ts and arenaFittings.ts. Sizes in meters.
   arena: {

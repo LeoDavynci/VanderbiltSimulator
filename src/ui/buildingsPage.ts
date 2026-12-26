@@ -171,7 +171,11 @@ async function main(): Promise<void> {
     const sw = html("span", "", nameCell);
     sw.className = `sw ${place.done ? "green" : "wip"}`;
     nameCell.append(place.name);
-    for (const cell of [place.pushes.join("; "), scoreText(place)]) html("td", cell, row);
+    const record = html("td", place.pushes.join("; "), row);
+    if (place.evidenceCoverage) html("div", "Evidence: " + place.evidenceCoverage, record);
+    if (place.playability) html("div", "Playability: " + place.playability, record);
+    if (place.interiorScore !== undefined) html("div", `Interior: ${place.interiorScore}/100`, record);
+    html("td", scoreText(place), row);
     clickable(row, place.buildings);
   });
 

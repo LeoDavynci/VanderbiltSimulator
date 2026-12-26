@@ -1,6 +1,7 @@
 import { uploadOnce } from "../core/gpuMemory";
 import type { FurnitureSeat } from "../props/furnitureSeats";
-import { Color3, DynamicTexture, Mesh, PointLight, type Scene, StandardMaterial, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
+import { ClusteredLightContainer, Color3, DynamicTexture, Mesh, PointLight, type Scene, StandardMaterial, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
+import type { Light } from "@babylonjs/core/Lights/light";
 import { FloorIndex } from "../props/floorIndex";
 import { indoorLookup, SURFACE_NAMES, type SurfaceName } from "../world/surfaces";
 import { skyState } from "../world/sky";
@@ -16,6 +17,7 @@ import { gridPoint } from "../../shared/grid";
 import { KISSAM_GRID } from "../../shared/kissamFrontFit";
 import type { RoomLayout } from "./roomStrollers";
 import { DoorTransition } from "./doorTransition";
+import { SwingDoors } from "./swingDoors";
 import { walkingDoor, type BuildingEntrance } from "../world/buildingEntrances";
 import type { MeshData } from "../world/buildingGeometry";
 import type { InteriorBuild, InteriorElevator, InteriorStorey, RoomDoor } from "../world/interiorParts";
@@ -33,6 +35,7 @@ import { runLiveScreen } from "../world/liveScreen";
 import type { K1Boards } from "../world/k1Hall";
 import { K1_HALL } from "../../shared/k1Track";
 import { buildPlanInterior, type PlanInteriorBuild } from "../world/planInterior";
+import { applyFinishes, litLike } from "../world/finishMaterial";
 import { tagSurface } from "../world/hyperMaterial";
 import { INTERIOR_PLANS } from "../../shared/interiors";
 import type { InteriorPlan } from "../../shared/interiorPlan";
@@ -240,18 +243,19 @@ interface Lobby {
   seats: FurnitureSeat[];
   meshes: Mesh[];
   shutter?: { target: BuildingEntrance; panel: Mesh; lift: number; seconds: number; open: boolean; progress: number };
-  lights: PointLight[];
+  lights: Light[];
   outside: BuildingEntrance;
   returnTo: Position;
   /** Where the player appeared on entering: the inside of the door they came through. */
   arrival: { x: number; y: number; z: number; yaw: number };
   exits: BuildingEntrance[];
   elevators: InteriorElevator[];
-  floorLights: Array<{ y: number; lights: PointLight[]; group?: string; meshes?: Mesh[] }>;
+  floorLights: Array<{ y: number; lights: Light[]; group?: string; meshes?: Mesh[] }>;
   lit?: number;
   /** The building's outside doors, noted while its chunk was loaded. */
   outsideDoors?: BuildingEntrance[];
   outsideFor?: InteriorBuild["outsideFor"];
+  swinging?: SwingDoors;
   hinged: Array<{
     door: RoomDoor;
     panels: Mesh[];
@@ -335,7 +339,7 @@ export class BuildingAccess implements System {
     this.material.diffuseColor = Color3.White();
     this.material.emissiveColor = new Color3(0.16, 0.14, 0.12);
     this.material.specularColor = new Color3(0.06, 0.05, 0.04);
-    this.material.maxSimultaneousLights = 10;
+    this.material.maxSimultaneousLights = CONFIG.planInterior.surfaceLamps + 2;
     this.material.fogEnabled = false;
 
     this.glassMaterial = new StandardMaterial("interiorGlass", scene);
@@ -438,6 +442,7 @@ export class BuildingAccess implements System {
       if (this.room.trackGuard) this.room.trackGuard.checkCollisions = this.walker.kart !== null;
       this.lightFloor(this.room, pose.y);
       this.slideDoors(this.room, dt);
+      this.room.swinging?.update(pose, this.passersby(), dt);
       const shutter = this.room.shutter;
       if (shutter && shutter.progress !== Number(shutter.open)) {
         const step = dt / shutter.seconds;
@@ -503,6 +508,12 @@ export class BuildingAccess implements System {
       // Keep collision and the open stair intact while skipping hundreds of hidden bedroom doors.
       if (f.group && f.meshes) for (const m of f.meshes) m.isVisible = !group || group === f.group;
     }
+  }
+
+  /** Puts more lamps than one surface takes into one clustered light, which gives every pixel the lamps in reach of it. */
+  private shareLights(name: string, cluster: boolean, lamps: PointLight[]): Light[] {
+    if (!cluster || lamps.length <= CONFIG.planInterior.surfaceLamps || !ClusteredLightContainer.IsLightSupported(lamps[0]!)) return lamps;
+    return [new ClusteredLightContainer(name, lamps, this.scene)];
   }
 
   private slideDoors(room: Lobby, dt: number): void {
@@ -681,6 +692,25 @@ export class BuildingAccess implements System {
     return !!source.build;
   }
 
+  /** People walking about on the player's floor, who open doors too: main hands over the ones from roomStrollers. */
+  passersby: () => readonly { x: number; z: number; walking: boolean }[] = () => [];
+
+  /** Printed details on one painted sheet, freed together. */
+  private printed(room: string, what: string, { mesh, size, paint }: NonNullable<InteriorBuild["signs"]>, y: number): { texture: DynamicTexture; labels: Mesh } {
+    const name = `${room}${what}Print`, texture = new DynamicTexture(name, size, this.scene, true);
+    paint(texture.getContext() as unknown as CanvasRenderingContext2D);
+    texture.hasAlpha = true;
+    uploadOnce(texture);
+    const print = new StandardMaterial(name, this.scene);
+    print.diffuseTexture = texture;
+    print.disableLighting = true;
+    print.emissiveColor = Color3.White();
+    print.fogEnabled = false;
+    const labels = buildMesh(`${room}${what}Labels`, mesh, print, this.scene, y, false)!;
+    labels.onDisposeObservable.addOnce(() => print.dispose(false, true));
+    return { texture, labels };
+  }
+
   /** Told on the way in, while the campus still shows, with the doors that lead inside. */
   onGoingIn: (doors: readonly BuildingEntrance[]) => void = () => {};
 
@@ -708,31 +738,22 @@ export class BuildingAccess implements System {
     // One static sheet for small printed details. Its lifetime matches the fitted room.
     let doorMaterial=this.material;
     if (built.decals) {
-      const { mesh, size, paint } = built.decals;
-      const texture = new DynamicTexture(source.name + "Print", size, this.scene, true);
-      paint(texture.getContext() as unknown as CanvasRenderingContext2D);
-      texture.hasAlpha = true;
-      uploadOnce(texture);
-      const print = new StandardMaterial(source.name + "Print", this.scene);
-      print.diffuseTexture = texture;
-      print.disableLighting = true;
-      print.emissiveColor = Color3.White();
-      print.fogEnabled = false;
-      const labels = buildMesh(source.name + "Labels", mesh, print, this.scene, y, false)!;
+      const { texture, labels } = this.printed(source.name, "", built.decals, y);
       if(built.decals.surfaceFinish) {
         // Reuse the residence sheet for lit plaster and maple. Unprinted
         // solid faces have UV (0,0), in the white margin of the sheet.
         texture.wrapU=texture.wrapV=0;
-        const finish=this.material.clone(source.name+"Finish");
+        const finish=litLike(this.material,source.name+"Finish");
         finish.diffuseTexture=texture;
         doorMaterial=finish;
         const lit=built.decals.surfaceFinish==="all"?/(Solid|Detail)$/:/Solid$/;
         for(const group of partMeshes)for(const m of group)if(lit.test(m.name))m.material=finish;
         labels.onDisposeObservable.addOnce(()=>finish.dispose());
       }
-      labels.onDisposeObservable.addOnce(() => print.dispose(false, true));
       meshes.push(labels);
     }
+    if (built.finishes) applyFinishes(this.scene, this.material, source.name, built.finishes, partMeshes.flat().filter((m) => /(Solid|Detail)$/.test(m.name)));
+    if (built.signs) meshes.push(this.printed(source.name, "Sign", built.signs, y).labels);
     for (const screen of built.screens ?? []) {
       const mesh = buildMesh(source.name + screen.id, screen.mesh, this.glowMaterial, this.scene, y, false)!;
       runLiveScreen(this.scene, mesh, screen);
@@ -784,22 +805,31 @@ export class BuildingAccess implements System {
         return mesh;
       }),
     }));
+    const swinging = (built.storeys ? [built, ...built.storeys] : [built]).flatMap((part, n) => {
+      if (!part.swingDoors?.length) return [];
+      const floorY = y + ((part as Partial<InteriorStorey>).y ?? 0);
+      const mesh = buildMesh(`${source.name}${parts[n]!.id}Leaves`, built.swingLeaf!, this.material, this.scene, floorY, false)!;
+      partMeshes[n]!.push(mesh);
+      return [{ mesh, y: floorY, doors: part.swingDoors }];
+    });
+    const stops = swinging.length ? Array.from({ length: CONFIG.planInterior.swingDoor.stops }, (_, i) => buildMesh(`${source.name}DoorStop${i}`, built.swingLeaf!, this.material, this.scene, 0, true)!) : [];
+    meshes.push(...swinging.map((f) => f.mesh), ...stops);
     const isolate = built.isolateLights === true;
     const perPart = parts.map((part, floor) => ({
       group: part.renderGroup, meshes: partMeshes[floor],
       // Level 1 is the base part; storeys sit at their own level. Isolated storeys all stay lit, so they share one level.
       y: y + ((part as Partial<InteriorStorey>).y ?? (floor && !isolate ? CONFIG.alumniInterior.levels[part.id as keyof typeof CONFIG.alumniInterior.levels] : 0)),
-      lights: part.lights.map((l, idx) => {
+      lights: this.shareLights(`${source.name}${part.id}Lights`, built.clusterLights === true, part.lights.map((l, idx) => {
         const pl = new PointLight(`${source.name}${part.id}Light_${idx}`, new Vector3(l.x, l.y, l.z), this.scene);
         pl.diffuse = new Color3(...(l.color ?? source.lightColor));
         pl.specular = new Color3(0.25, 0.2, 0.15);
         pl.intensity = l.intensity;
         pl.range = l.range;
-        // Each light reaches only its own storey, so every storey gets the full light budget.
-        if (isolate) pl.includedOnlyMeshes = partMeshes[floor]!;
         return pl;
-      }),
+      })),
     }));
+    // Each light reaches only its own storey, so every storey gets the full light budget.
+    if (isolate) for (const { lights, meshes } of perPart) for (const l of lights) l.includedOnlyMeshes = meshes!;
     const floorLights = isolate ? [{ y, lights: perPart.flatMap((f) => f.lights) }] : perPart;
     const lights = floorLights.flatMap((f) => f.lights);
 
@@ -832,8 +862,8 @@ export class BuildingAccess implements System {
     const arrival = built.spawn(door);
     const outsideDoors = this.doorsTo(door.building);
     const seats = parts.flatMap((part) => (part.seats ?? []).map((seat) => ({ ...seat, y: seat.y + y })));
-    const leaves = new Set(hinged.flatMap((h) => h.panels));
-    this.room = { layout: { meshes: meshes.filter((m) => !leaves.has(m)), hinged: hinged.map((h) => h.door), exits: built.exits }, hinged, shutter, seats, meshes, lights, doors, trackGuard, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
+    const leaves = new Set([...hinged.flatMap((h) => h.panels), ...swinging.map((f) => f.mesh), ...stops]);
+    this.room = { layout: { meshes: meshes.filter((m) => !leaves.has(m)), hinged: hinged.map((h) => h.door), exits: built.exits }, hinged, swinging: swinging.length ? new SwingDoors(swinging, stops) : undefined, shutter, seats, meshes, lights, doors, trackGuard, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
     this.walker.setIndoors(true);
     this.events.emit("indoorsChanged", { indoors: true, room: source.networkRoom });
     this.walker.placeAt(arrival.x, arrival.y, arrival.z, arrival.yaw);
@@ -921,7 +951,7 @@ export class BuildingAccess implements System {
     this.walker.setIndoors(false);
     this.events.emit("indoorsChanged", { indoors: false });
     for (const m of room.meshes) m.dispose();
-    for (const l of room.lights) l.dispose();
+    for (const l of room.lights) l.dispose(false, true); // a clustered light owns a material and textures
     this.walker.placeAt(x, y, z, Math.atan2(out.nx, out.nz));
   }
 

@@ -1,0 +1,15 @@
+# Check a Ready floor visually
+
+Run `python3 -I tools/ready/review.py data/ready/<slug>-geom.json data/ready/<slug>-plan.json data/ready/<slug>-review.html` after conversion. Open the private HTML locally. Keep this file in ignored storage with the drawings.
+
+The review uses the raw CAD lines, the sheet bbox and the converter's `metersPerSheetUnit`, `walls`, `paths`, `doorLinks`, `doorLines`, `rooms`, `windows` and `unmatchedRooms`. It expects the existing sheet meter coordinates with y increasing upward. The review runs independently of registration.
+
+- Toggle original lines and door-sized arcs against extracted walls, inferred partitions, door cuts and windows. The source drawing can include text strokes. It stays local.
+- Search for a room number or building. The circle marks the proposed point and the dashed rectangle shows the bounding box, which can include adjacent spaces. Toggle labels to compare the original CAD lettering. `number-and-area` means the printed number and the listed area agree. Area-only and older unclassified matches are provisional even when the area difference rounds to zero. Inspect each alternative under Room conflicts. Only after confirming a unique code on the drawing, copy its interior point in sheet meters into the private `<slug>-labels.json` mapping and reconvert. The review never writes corrections.
+- Filter the list by feature or export ID. Select an item to inspect a 12 m square with the numbers hidden. Full floor restores the overview. Confirm each proposed door, exit (`exteriorDoors`, drawn but not cut), cased opening, stair or lift location and diagonal window against the original. Unplaced rooms have no trustworthy point and appear in the list only. Numbers identify checks, not proven errors.
+- Click an exterior corner to zoom, then click the exact point for sheet meters, registration pixels (ready-raster) and generated plan pixels (20 px/m, top left). Copy only the ready-raster values for export anchors and declare `"pixelSpace":"ready-raster"`. For a confirmed inferred door use its export ID with `--approve-doors`, never the numbered issue label. Use widely spaced points for registration and hold out an independently identified entrance or corner. Repeat on each floor. The converter can still swap rooms with similar areas.
+- A missing or unreliable scale invalidates all distances. This overlay checks conversion before the plan format drops unsupported geometry. Always compare the final plan preview as well. In particular, check outdoor stairs and planters. Enclosed outlines there can look like rooms and trigger spurious partitions or proposed doors.
+
+Run `python3 -I tools/ready/review.py --selftest` to check sheet orientation, numbering and text escaping.
+
+For the final registered floor, run `npx tsx tests/e2e/planPreview.ts <slug> --ready=2:data/ready/<file>-plan.json`. Repeat the option for other floors. This uses the full-resolution PNG next to the converter JSON and scales it into generated floor pixels before drawing the game geometry. The PNG is a conversion diagnostic. Check the original vectors separately in the interactive review.

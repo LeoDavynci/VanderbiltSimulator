@@ -1,7 +1,8 @@
 // Screenshots the inside of a building, floor by floor, and packs them into contact sheets (tests/e2e/out/sheet-int-*).
 // Run: npx tsx tests/e2e/interiorShots.ts <slug | plan file.ts>     for a plan interior
 //      npx tsx tests/e2e/interiorShots.ts <buildingId> [name]       for a hand written one
-// Each floor gets a cutaway from straight above, then eye level views: rooms and stairs for plans, doors otherwise.
+// Each floor gets a cutaway from straight above, then eye level views: rooms, elevators and stairs for plans, doors otherwise.
+// --empty leaves out the people, who otherwise sit on and stand in front of what a photo shows.
 // Plans can also list photos in data/reference/<slug>/interior/photos.json, each shot from the same spot and shown beside it.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -11,6 +12,7 @@ import { layoutInterior, toUw, type InteriorPlan, type PlanPoint, type Uw } from
 import { CONFIG } from "../../src/core/config";
 import { PLAN_DIMS } from "../../src/world/planInterior";
 import { findPlan } from "./findPlan";
+import { beginBatch, checkNames, comparison, finishBatch } from "./renderBatch";
 import { openGame } from "./openGame";
 
 const EYE = CONFIG.student.eyeHeight;
@@ -28,13 +30,20 @@ if (!arg) throw new Error("usage: interiorShots.ts <slug | plan file.ts | buildi
 const found = arg.includes("/") && !arg.endsWith(".ts") ? undefined : await findPlan(arg);
 const plan: InteriorPlan | undefined = found?.plan;
 const buildingId = plan?.buildingId ?? arg;
-const slug = plan?.slug ?? process.argv[3] ?? arg.replaceAll("/", "-");
+const args = process.argv.slice(3);
+const slug = plan?.slug ?? args.find(a => !a.startsWith("--")) ?? arg.replaceAll("/", "-");
+if (!/^[\w.-]+$/.test(slug)) throw new Error("Invalid interior slug");
+const stage = args.includes("--before") ? "before" : args.includes("--after") ? "after" : undefined;
+const selection = args.find(a => a.startsWith("--shots="))?.slice(8).split(",");
+const baseline = `${OUT}/int-${slug}-baseline.json`;
+const view = (s: Shot): string => `int-${slug}-${s.name}`;
+beginBatch(`int-${slug}`);
 
-const { page, errors, close } = await openGame();
-const shots: Shot[] = [];
+const { page, errors, close } = await openGame(undefined, { capture: `int-${slug}` });
+let shots: Shot[] = [];
 let failed = false;
 try {
-  await page.evaluate(() => {
+  await page.evaluate((empty) => {
     const ui = document.getElementById("ui");
     if (ui) ui.style.display = "none";
     (window as unknown as { snapWeather?: (k: "clear") => void }).snapWeather?.("clear");
@@ -42,7 +51,10 @@ try {
     const { avatar } = (window as unknown as { walker: { avatar: { setVisible(v: boolean): void } } }).walker;
     avatar.setVisible(false);
     avatar.setVisible = () => {};
-  });
+    if (!empty) return;
+    const { strollers, roomPeople, professors } = window as unknown as Record<string, { update(dt: number): void } | undefined>;
+    for (const people of [strollers, roomPeople, professors]) if (people) people.update = () => {};
+  }, args.includes("--empty"));
   // A plan that is not registered yet (or the test one) is loaded in the page through Vite.
   const url = found?.file ? `/${relative(process.cwd(), found.file)}` : undefined;
   const room = await page.evaluate(async ({ id, url }) => {
@@ -103,6 +115,8 @@ try {
         const [x, z] = door && far(door) > 0.5 ? pick(at(door, 0)) : [centre[0], centre[1] + 5];
         shots.push(look(`${floor.id}-room${i + 1}-a`, here, x, z), look(`${floor.id}-room${i + 1}-b`, here, here[0] * 2 - x, here[2] * 2 - z));
       });
+      for (const [i, e] of layout.elevators.entries())
+        if (e.floors.includes(n)) shots.push(look(`${floor.id}-lift${i + 1}`, at([e.at[0] + e.out[0] * 1.8, e.at[1] + e.out[1] * 1.8], floor.y), ...pick(at(e.at, 0))));
       for (const [i, s] of layout.stairs.entries()) {
         const rise = layout.floors[s.to]!.y - layout.floors[s.from]!.y;
         if (s.from === n) shots.push(look(`${floor.id}-stair${i + 1}-up`, at(s.path[0]!, floor.y), ...pick(at(s.path[2]!, 0)), rise / 4));
@@ -122,6 +136,14 @@ try {
     }
   }
 
+  // Replay saved cameras even when a room or its nearest door has moved.
+  if (stage === "after") shots = JSON.parse(readFileSync(baseline, "utf8")) as Shot[];
+  if (selection) {
+    for (const prefix of selection) if (!prefix || !shots.some(s => s.name.startsWith(prefix)))
+      throw new Error("Unknown interior shot prefix: " + prefix);
+    shots = shots.filter(s => selection.some(prefix => s.name.startsWith(prefix)));
+  }
+  checkNames(shots.map(view));
   await page.evaluate(() => {
     // The game sets its lens and near plane every frame, so a shot's own have to go on last.
     const w = window as unknown as { shotFov?: number; shotNear?: number; game: { scene: { activeCamera: { fov: number; minZ: number }; onBeforeRenderObservable: { add(f: () => void): void } } } };
@@ -153,16 +175,20 @@ try {
   await close();
 }
 
-const pairs = `${OUT}/int-${slug}-pairs.json`;
+if (failed) process.exit(1);
+finishBatch(`int-${slug}`, shots.map(view));
+const group = `int-${slug}`;
+const sheets = stage ? group + "-" + stage : group;
+const pairs = `${OUT}/${sheets}-pairs.json`;
+const matched = comparison(group, shots.map(view), stage);
+if (stage === "before") writeFileSync(baseline, JSON.stringify(shots));
 // Shots with a photo or real plan sit beside it; everything else goes two shots to a row.
-const view = (s: Shot): string => `int-${slug}-${s.name}`;
 const plain = shots.filter((s) => !s.ref);
-writeFileSync(pairs, JSON.stringify([
+writeFileSync(pairs, JSON.stringify(stage === "after" ? matched : [
   ...shots.filter((s) => s.ref).map((s) => ({ ref: s.ref, view: view(s), note: s.name })),
   ...plain.filter((_, i) => i % 2 === 0).map((s, i) => ({ view2: view(s), view: plain[i * 2 + 1] && view(plain[i * 2 + 1]!) })),
 ]));
-execFileSync("npx", ["tsx", "tests/e2e/sheet.ts", `int-${slug}`, pairs], { stdio: "inherit" });
-process.exit(failed ? 1 : 0);
+execFileSync("npx", ["tsx", "tests/e2e/sheet.ts", sheets, pairs, ...(stage === "after" ? ["--diff"] : [])], { stdio: "inherit" });
 
 /** The ground position of a point, for aiming a camera. */
 function pick(p: Point): [number, number] {

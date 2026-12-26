@@ -33,8 +33,17 @@ Add the file in the same branch as the work, only once the work is done.
 - `pushes`: one short line per push, with the date and branch or PR.
 - `done`: optional boolean (defaults to `true`). Set `false` for initial/unfinished
   passes so the map shows them in amber instead of green.
+- `evidenceCoverage`: optional short text describing what the reviewed evidence
+  covers and where it has gaps. Record only coverage supported by the fit report.
+- `playability`: optional short text describing verified in-game access or
+  interactions and their limits. Omit it if playability has no recorded findings.
+- The latest entry for a place supplies both optional fields. Carry them into a
+  newer entry only if they still apply.
 - One file can list several places. Use an empty list for a report that is not
   about a building.
+- `interiorScore`: optional visual score out of 100 from
+  `docs/fit-reports/<slug>-interior.md`. It is tracked separately from `score`
+  and carried forward until a later review supplies a value.
 
 To rework a building, edit its file: update `date` and `score` and add a push.
 

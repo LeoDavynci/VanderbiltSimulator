@@ -4,6 +4,7 @@ import type { BuildingEntrance } from "./buildingEntrances";
 import { tri, vert, type MeshData, type V } from "./buildingGeometry";
 import { addBox } from "./buildingParts";
 import type { ElevatorCabin } from "./elevatorPart";
+import type { FinishSheet } from "./finishSheet";
 import type { LiveScreen } from "./liveScreen";
 
 const RAD = Math.PI / 180;
@@ -20,6 +21,7 @@ export interface InteriorLayer {
   glow: MeshData;
   lights: InteriorLight[];
   seats?: FurnitureSeat[];
+  swingDoors?: SwingDoor[];
 }
 
 /** Meshes, lights and doors of one generated interior, in world x/z at floor height 0. */
@@ -31,8 +33,13 @@ export interface RoomDoor {
   leaves: { data: MeshData; side: number }[];
 }
 
+/** A door that opens by itself. x and z are the middle of the doorway, t runs along its wall, n is the way the leaves swing. */
+export interface SwingDoor { x: number; z: number; tx: number; tz: number; nx: number; nz: number; /** The end along t the leaf hangs from, 0 for a pair. */ hang: -1 | 0 | 1; width: number; height: number }
+
 export interface InteriorBuild extends InteriorLayer {
   roomDoors?: RoomDoor[];
+  /** The leaf of the swing doors, one meter wide and high from its hinge. */
+  swingLeaf?: MeshData;
   exits: BuildingEntrance[];
   /** Which of the building's outside doors an inside exit comes out of. Without it you return the way you came. */
   outsideFor?: (exit: BuildingEntrance, doors: readonly BuildingEntrance[]) => BuildingEntrance | undefined;
@@ -45,12 +52,16 @@ export interface InteriorBuild extends InteriorLayer {
    * walker's current storey is lit.
    */
   isolateLights?: boolean;
+  /** A storey with more lamps than one surface takes (CONFIG.planInterior.surfaceLamps) lights every spot with all lamps in reach, not just the first few. */
+  clusterLights?: boolean;
   walk?: MeshData;
   exteriorWindows?: MeshData;
   tintedWindows?: MeshData;
   clear?: MeshData; // see-through glass
   elevators?: InteriorElevator[];
   decals?: { /** Light the walls and floors with the sheet too; "all" does the furniture as well. */ surfaceFinish?: boolean | "all"; mesh: MeshData; size: number; paint: (ctx: CanvasRenderingContext2D) => void };
+  finishes?: FinishSheet; // patterns of the shared floors, ceilings and walls, lit on the solid and detail meshes
+  signs?: { mesh: MeshData; size: number; paint: (ctx: CanvasRenderingContext2D) => void }; // room number plaques, on a sheet of their own
   screens?: LiveScreen[]; // lit boards that move
   shutter?: { initiallyOpen?: boolean; target: BuildingEntrance; mesh: MeshData; lift: number; seconds: number };
 }
@@ -94,6 +105,17 @@ export function addPolygon(m: MeshData, grid: number, pts: readonly GridPoint3[]
     const ids = w.map((p) => vert(m, p, side, [0, 0], color));
     for (let i = 1; i < ids.length - 1; i++) tri(m, ids[0]!, ids[i]!, ids[i + 1]!, side);
   }
+}
+
+/** A quad that collides from the side it faces only. With both sides in one place, someone can be pushed through. */
+export function addSurface(m: MeshData, grid: number, quad: readonly GridPoint3[], facing: readonly [number, number, number]): void {
+  const n: [number, number, number] = [...facing];
+  const ids = quad.map(([u, w, y]) => {
+    const [x, z] = gridPoint(grid, u, w);
+    return vert(m, [x, y, z], n, [0, 0], [1, 1, 1, 1]);
+  });
+  tri(m, ids[0]!, ids[1]!, ids[2]!, n);
+  tri(m, ids[0]!, ids[2]!, ids[3]!, n);
 }
 
 /** Upright prism over a convex grid polygon from y0 to y1 (tier steps, curved counters). */

@@ -3,15 +3,7 @@ import { campusName } from "./campusNames";
 // and docs/building-plan-coverage.md (counts, plus the buildings that still need photos).
 // Run: npm run build:specs
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { CAMPUS_FITS_ACADEMIC } from "../../shared/campusFitsAcademic";
-import { CAMPUS_FITS_ATHLETICS } from "../../shared/campusFitsAthletics";
-import { CAMPUS_FITS_COMMONS } from "../../shared/campusFitsCommons";
-import { CAMPUS_FITS_CORE } from "../../shared/campusFitsCore";
-import { CAMPUS_FITS_MEDICAL } from "../../shared/campusFitsMedical";
-import { CAMPUS_FITS_SOUTH } from "../../shared/campusFitsSouth";
-import { CAMPUS_FITS_WEST } from "../../shared/campusFitsWest";
-import { WYATT_CENTER } from "../../shared/wyattCenterFit";
-import { COMMONS_CENTER } from "../../shared/commonsCenterFit";
+import { REVIEWED_FITS } from "../../shared/reviewedFits";
 import { roofFor, varietyFor } from "../../shared/facadeVariety";
 import { broadwayBuildings } from "./broadway";
 import type { BuildingOut } from "./buildings";
@@ -25,7 +17,7 @@ import { withAdditions } from "./additions";
 import { DEMOLISHED } from "./demolished";
 import { trusted, type LidarEntry } from "./lidarMassing";
 import { restOnPaving } from "./restOnPaving";
-import { coverage, specFor, type BuildingInput, type BuildingSpec, type Massing } from "../../shared/buildingSpecs";
+import { coverage, specFor, type BuildingInput, type BuildingSpec } from "../../shared/buildingSpecs";
 
 interface Pt { lat: number; lon: number }
 interface OsmWay { type: string; id: number; tags?: Record<string, string>; geometry?: Pt[]; members?: { role?: string; geometry?: Pt[] }[] }
@@ -128,19 +120,9 @@ if (process.argv[1]?.endsWith("specs.ts")) {
   const lidarFile = "public/world/lidar-massing.json";
   const useLidar = !process.argv.includes("--no-lidar");
   const lidar = useLidar && existsSync(lidarFile) ? JSON.parse(readFileSync(lidarFile, "utf8")) as Record<string, LidarEntry> : {};
-  const reviewed: Readonly<Partial<Record<string, Massing>>> = {
-    ...CAMPUS_FITS_ACADEMIC,
-    ...CAMPUS_FITS_ATHLETICS,
-    ...CAMPUS_FITS_CORE,
-    ...CAMPUS_FITS_COMMONS,
-    ...COMMONS_CENTER,
-    ...CAMPUS_FITS_MEDICAL,
-    ...CAMPUS_FITS_SOUTH, ...WYATT_CENTER,
-    ...CAMPUS_FITS_WEST,
-  };
   for (const spec of specs) {
     if (spec.massing) continue;
-    const draft = useLidar ? reviewed[spec.id] : undefined;
+    const draft = useLidar ? REVIEWED_FITS[spec.id] : undefined;
     const fit = lidar[spec.id];
     const massing = draft ?? (fit && trusted(fit) ? fit.massing : undefined);
     if (!massing) {
@@ -157,7 +139,7 @@ if (process.argv[1]?.endsWith("specs.ts")) {
   }
   specs.forEach((spec, i) => {
     const v = varietyFor(spec, inputs[i]!.area);
-    if (!v || reviewed[spec.id]) return; // reviewed campus fits keep their look
+    if (!v || REVIEWED_FITS[spec.id]) return; // reviewed campus fits keep their look
     const tone = roofFor(spec.id, spec.massing ? spec.massing.volumes.some((q) => q.roof !== "flat") : spec.roof !== "flat");
     Object.assign(spec, v, tone && !spec.massing ? { roofTone: tone } : {});
     if (spec.massing) spec.massing = { ...spec.massing, bayWidth: v.bayWidth, baseH: 0, // no campus stone base, it hides the street storey

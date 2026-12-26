@@ -21,7 +21,7 @@ import { VIEWS, type View } from "./views";
 const EARTH = ["ne", "se", "sw", "nw", "u1", "w1", "u0", "w0"];
 const DEG = 180 / Math.PI;
 interface Box { x: number; z: number; wide: number; tall: number }
-interface Pair { ref?: string; view?: string; view2?: string; note?: string }
+interface Pair { camera?: View; ref?: string; view?: string; view2?: string; note?: string }
 interface Chm { x0: number; z0: number; w: number; h: number; dm: number[] }
 
 /** Google Earth address for a render camera. ground: meters above sea level under the target. */
@@ -114,7 +114,14 @@ async function main(): Promise<void> {
   const top = view("top"), spot = top?.fit;
   if (!slug || !top || !spot) throw new Error(`usage: capture.ts <slug>, for a building whose views use fitViews (run scaffold.ts first)${slug ? `. None found for "${slug}"` : ""}`);
   const out = resolve(`data/reference/${slug}`), year = process.env.AERIAL_YEAR ?? "2026", only = process.env.SHOTS?.split(",");
-  const wanted = (name: string): boolean => !only || only.includes(name);
+  const missing = process.argv.includes("--missing");
+  const wanted = (name: string): boolean => {
+    if (only && !only.includes(name)) return false;
+    if (!missing) return true;
+    const files = name === "plan" || name === "heights" ? [name + ".png"] : [`ge-${name}.jpg`, `ge-${name}.png`];
+    return !files.some(f => existsSync(`${out}/${f}`));
+  };
+  const captured = new Set<string>();
   mkdirSync(out, { recursive: true });
   const save = (file: string, data: Buffer, what: string): void => {
     for (const old of new Set([file, file.replace(/\.\w+$/, ".png")])) if (existsSync(`${out}/${old}`)) {
@@ -129,7 +136,7 @@ async function main(): Promise<void> {
   const failed: string[] = [];
   const attempt = async (name: string, job: () => Promise<void>): Promise<void> => {
     if (!wanted(name)) return;
-    await job().catch((e: unknown) => { failed.push(name); console.error(`${name}: ${e instanceof Error ? e.message : String(e)}`); });
+    await job().then(() => captured.add(name)).catch((e: unknown) => { failed.push(name); console.error(`${name}: ${e instanceof Error ? e.message : String(e)}`); });
   };
   const origin = (JSON.parse(readFileSync("public/world/terrain.json", "utf8")) as { originElevation: number }).originElevation;
   const ground = origin + gameTerrain().heightAt(top.target[0], top.target[2]);
@@ -184,8 +191,13 @@ async function main(): Promise<void> {
     await browser.close();
   }
   const pairs = `${out}/pairs.json`;
-  const standard = [...EARTH, "top"].filter((name) => existsSync(`${out}/ge-${name}.jpg`)).map((name): Pair => ({ ref: `ge-${name}.jpg`, view: `fit-${slug}-${name}` }));
-  writeFileSync(pairs, JSON.stringify(mergePairs(existsSync(pairs) ? (JSON.parse(readFileSync(pairs, "utf8")) as Pair[]) : [], standard), null, 2) + "\n");
+  const old: Pair[] = existsSync(pairs) ? JSON.parse(readFileSync(pairs, "utf8")) : [];
+  const standard = [...EARTH, "top"].flatMap((name): Pair[] => {
+    const ref = [`ge-${name}.jpg`, `ge-${name}.png`].find(f => existsSync(`${out}/${f}`));
+    if (!ref || (!captured.has(name) && old.some(p => p.ref === ref))) return [];
+    return [{ ref, view: `fit-${slug}-${name}`, camera: captured.has(name) ? view(name) : undefined }];
+  });
+  writeFileSync(pairs, JSON.stringify(mergePairs(old, standard), null, 2) + "\n");
   if (failed.length) { console.error(`retake with SHOTS=${failed.join(",")}`); process.exitCode = 1; }
 }
 

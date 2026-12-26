@@ -53,11 +53,12 @@ const lifts = [
   x(789, 336, 365),
   y(336, 762, 789),
 ];
-const jacobsStair = [815, 864, 266, 296] as const;
+// Wells run from wall to wall. The Jacobs landing stops short of the west exit. The drawing has a wall between the flights of the Jacobs and west stairs, and none in the others.
+const jacobsStair = [815, 864, 266, 298] as const;
 const mainStair = [667, 729, 772, 806] as const;
-const westStair = [332, 361, 553, 603] as const;
-const northStair = [920, 951, 57, 110] as const;
-const serviceStair = [201, 251, 581, 609] as const;
+const westStair = [328, 364, 548, 603] as const;
+const northStair = [920, 957, 55, 110] as const;
+const serviceStair = [201, 251, 576, 615] as const;
 
 // Colours from the atrium, auditorium and classroom references.
 type Tint = PlanFixture["color"];
@@ -219,6 +220,7 @@ function architecture(level: number) {
             h,
             color,
             solid,
+            tier: solid,
           });
         };
         if (row) {
@@ -234,6 +236,7 @@ function architecture(level: number) {
               h: base,
               color: carpet,
               solid: true,
+              tier: true,
             });
           } else strip(-1, 11.3, 0, base, carpet, true);
           strip(-1.1, -0.9, 0, base, oak);
@@ -624,7 +627,8 @@ function fittings(level: number): PlanFixture[] {
     block([669, 724, b, b + 1], 0.94, 0.06, silver);
     for (const a of [669, 687, 705, 723]) block([a, a + 0.45, b, b + 0.45], 0.38, 0.56, silver);
   }
-  for (const a of [684, 690, 696]) {
+  // Bins under the main stair, where it is high enough.
+  for (const a of [676, 682, 688]) {
     block([a, a + 5, 799, 805], 0, 0.87, teal, "solid");
     block([a, a + 5, 799, 805], 0.87, 0.09, zinc);
     block([a + 1, a + 4, 800, 804], 0.96, 0.01, metal);
@@ -1110,13 +1114,13 @@ export const FEATHERINGILL_INTERIOR: InteriorPlan = {
     { car: "E3", at: [365, 775], faces: "right", floors: ["1", "2", "3", "4"] },
   ],
   stairs: [
-    { from: "B", to: "1", rect: serviceStair, up: "left", shape: "switchback" },
+    { from: "B", to: "1", rect: serviceStair, up: "left", shape: "switchback", core: "rail" },
     ...["1", "2"].flatMap((from) => {
       const flight = { from, to: String(Number(from) + 1), shape: "switchback" } as const;
       return [
         { ...flight, rect: mainStair, openSteel: stairFinish, up: "left" as const },
         { ...flight, rect: jacobsStair, up: "left" as const },
-        { ...flight, rect: northStair, up: "top" as const },
+        { ...flight, rect: northStair, up: "top" as const, core: "rail" as const },
         { ...flight, rect: westStair, up: "top" as const },
       ];
     }),

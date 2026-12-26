@@ -235,7 +235,7 @@ export function addOpenLantern(mesh: MeshData, ring: Pt[], base: number, top: nu
   }
 }
 
-export function addGableDormers(mesh: MeshData, p: GablePlan, eave: number, rise: number, count: number, color: readonly number[], run?: readonly [number, number], profile?: RothschildWindowProfile, ridgeFlat = 0, root?: MeshData, rooms?: Pick<WindowFace, "shades" | "allLit">): void {
+export function addGableDormers(mesh: MeshData, p: GablePlan, eave: number, rise: number, count: number, color: readonly number[], run?: readonly [number, number], profile?: RothschildWindowProfile, ridgeFlat = 0, root?: MeshData, rooms?: Pick<WindowFace, "shades" | "allLit">, observeWindow?: (window: WindowFace) => void): void {
   const k = C.dormer, across = p.halfAcross * k.across;
   const lo = run ? (2 * run[0] - 1) * p.half : Math.min(0, k.margin - p.half);
   const hi = run ? (2 * run[1] - 1) * p.half : Math.max(0, p.half - k.margin);
@@ -251,5 +251,6 @@ export function addGableDormers(mesh: MeshData, p: GablePlan, eave: number, rise
     const window = { x: x + nx * k.depth / 2, z: z + nz * k.depth / 2, nx, nz, y: base + k.height / 9,
       width: k.width * 0.59, height: k.height * 0.83, columns: 1, profile, ...rooms };
     if (root) addModeledWindow(mesh, window, root); else addFeatureWindow(mesh, window);
+    observeWindow?.(window);
   }
 }

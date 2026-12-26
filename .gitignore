@@ -41,5 +41,6 @@ tools/python/.venv
 .claude/worktrees/
 .orchestration/
 graphify-out/
+__pycache__/
 
 promo-out/

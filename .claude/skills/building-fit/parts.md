@@ -6,13 +6,17 @@ or function (`grep -n "interface Stair" -A4 shared/buildingSpecs.ts`) and read o
 If this guide is wrong or missing something you had to dig for, fix it in your change.
 
 ## Wiring a building
-`npx tsx tests/e2e/scaffold.ts <slug> "<Name>"` does steps 1, 2 and the standard views for a new fit, so check what
-already exists before writing any of it. The steps, if you need them by hand:
+`npx tsx tests/e2e/scaffold.ts <slug> "<Name>" [osmId]` writes a new fit from a LiDAR draft, a landmark entry and standard views. Use [preflight](../../building-common/preflight.md) to find existing work.
+
+### Manual registration
+
 1. Put the massing in its own file, `shared/fit<Name>.ts`, exporting one `Massing`.
 2. Point the `LANDMARKS` entry in `shared/buildingSpecs.ts` at it (`grep -n '"Kirkland Hall"'`), with `massing: NAME`
    and `needsPhoto: false`. A name with no entry needs one:
    `"Name": { family: "F3", recipe: "slug", levels: 4, confidence: "medium", needsPhoto: false, massing: NAME }`.
 3. `npm run build:specs` regenerates the spec JSON.
+
+For an existing reviewed LiDAR fit, follow the OSM id through `shared/reviewedFits.ts` and edit the existing source.
 
 A building removed from the map is listed in `tools/build/demolished.ts`. Leftover ground areas (gravel, dirt)
 can be hidden with a box in `CONFIG.ground.cover.removed`.
@@ -90,8 +94,7 @@ Write one kit file (see `shared/branscombKit.ts`: brick blocks, eave slabs, roof
 canopy, covered walk) and keep each building's massing short.
 
 ## Traps that have cost a round
-- A feature window that overlaps a door frame or another window is silently dropped (the larger one wins),
-  as is one reaching past its wall or into a corner. Check glazed walls actually render.
+- A feature window can be dropped at doors, overlaps, wall ends or corners. Check the rejection counts in `npm run windows -- "<Building>"` and inspect the affected glazing.
 - `onGround` slabs ignore `y0`; use `rise` to float them.
 - Separate walkway or roof runs that overshoot their end points stack into visible double roofs.
 - Long rails or fences can cross drives and paths: check against `public/world/paths.json`.
@@ -101,7 +104,7 @@ canopy, covered walk) and keep each building's massing short.
 
 ## Views
 `tests/e2e/fitViews.ts`: `...fitViews(slug, { grid, u, w, reach, height })` gives nine cameras: four corners (`ne`, `se`, `sw`, `nw`),
-four walls straight on (`u1`, `w1`, `u0`, `w0`) and `top`. `capture.ts <slug>` photographs the real building from the same nine, so
-after changing the spot, capture again. Add two eye-level matches with `streetView(slug, 1 to 4, address)`, which reads the camera from
+four walls straight on (`u1`, `w1`, `u0`, `w0`) and `top`. If a camera change invalidates a pair, recapture that reference with `SHOTS`.
+Add eye-level matches with `streetView(slug, 1 to 4, address)`, which reads the camera from
 the Street View address, or `photoView(slug, 1 | 2, lat, lon, heading, aimHeight)` for any other photo. Spread them into `VIEWS` (or a
 small `tests/e2e/views<Name>.ts` that `views.ts` spreads). `--clean` renders draw full detail at any distance, without fog.

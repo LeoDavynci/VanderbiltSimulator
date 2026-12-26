@@ -4,10 +4,11 @@ Convert a Ready floor dump (see tools/ready/dump.js) into a metric floor plan.
 
     python3 -I tools/python/ready_floor_to_plan.py data/ready/ebi-f2-geom.json data/ready/ebi-f2-plan.json
 
-Input is in the viewer's normalised 11 x 8.5 sheet. Output is meters in the sheet's own frame
+Input is in the viewer's sheet coordinates. Output is meters in the sheet's own frame
 (x east, y north, no world registration) and an overlay PNG next to it. Steps:
 1. Rasterize wall layers, label the closed regions, scan scale until region areas match room areas.
-2. Match regions to rooms by area, so every matched room gets a name, use code and polygon.
+2. Identify regions from manual pins, printed room numbers whose area agrees (when tools/ready/image_labels.py has been
+   run), Ready objects, label positions or unambiguous areas.
 3. Merge doubled wall faces into centrelines, find door swings (arcs) and window gaps.
 
 Pure functions where possible so they can be tested. Only numpy is required.
@@ -17,6 +18,7 @@ from __future__ import annotations
 import collections
 import json
 import re
+import runpy
 import os
 import math
 import struct
@@ -27,12 +29,15 @@ from pathlib import Path
 import numpy as np
 
 SHEET_W, SHEET_H = 11.0, 8.5
-WALL_LAYERS = (1, 2)  # interior, exterior
+WALL_LAYERS = (1, 2)  # hatch outlines and interior space boundaries
 VOID_LAYER = 11
+TEXT_CAD_LAYERS = ("A-SPAC-RMNO", "A-SPAC-LEAD", "A-ANNO-NPLT")
+BOUNDARY_CAD_LAYERS = {"A-ANNO-PATT": 1, "A-SPAC-INTR": 2, "A-SPAC-OTBW": VOID_LAYER}
 PX_PER_UNIT = 200
 SF_TO_M2 = 0.09290304
 CAL_TOL = 0.008  # calibration counts a region only when its area is within 0.8 percent of a room
 MATCH_TOL = 0.02  # final region to room match, 2 percent
+AREA_MIN_BOX_FILL = 0.4  # sparse non-corridor outlines can be stair or fixture fragments
 MIN_REGION_PX = 40
 DOOR_REACH_M = 1.2  # a door this close to a room's boundary counts as that room's door
 DOOR_WIDTH_M = 0.9
@@ -47,6 +52,8 @@ CASEWORK_CLUSTER = (5.0, 16.0)  # a cluster of unpaired faces within this extent
 CRACK_MAX_M = 0.25  # a wall end this close to another wall along its own axis is a crack, not a door (doors are 0.6 m and up)
 FILL_NEAR_M = 0.45  # a boundary stretch with no wall within this is a missing wall
 FILL_MIN_M = 1.0  # shorter stretches are noise (jambs, line ends); measured after growing both ends to the walls they meet
+PAINT_MIN_M = 0.25  # the same when the edges come from the screenshot's paint: shorter ones are column corners
+SCRAP_M2 = 0.5  # the smallest closets are a little larger
 FILL_CORE_M = 0.35  # a stretch needs this much length that is itself beyond FILL_NEAR_M of any wall
 FILL_OPENING_M = 2.5  # a gap this short between two collinear walls is a doorway, not a missing wall
 FILL_THICK_M = 0.09  # inferred walls are thin partitions
@@ -62,13 +69,27 @@ RECT_CARVE_MAX_M2 = 150.0  # a pinned rectangle may cut a toilet out of a region
 PIN_CLOSE_M = (1.2, 1.6, 2.0, 2.4)  # extra wall growth tried for a pinned room whose pocket did not close
 PIN_MAX_RATIO = 3.0  # a pinned region more than this many times the room area is background, not the room
 LABEL_SEEK_PX = 12  # pixels around a label point searched for its region (12 px is 0.66 m)
+LABEL_AREA_RATIO = (0.5, 2.0)
+OBJECT_REGION_IOU = 0.85
 EXTRA_ROOM_M2 = (1.5, 150.0)  # an unmatched region this size, not touching the sheet edge, still gets walls (stairs, shafts, baths)
 DOOR_CUT_M = (0.9, 0.35)  # door opening: width along the wall, then reach to either side across it
+SAME_HINGE_M = 0.05
+PLACE_M, SAME_WALL_M = (0.45, 0.6), 0.1  # as in planFloor.ts: how far across and along a door looks for its wall, and pieces joined as one
+LEAF_NEAR_M = 0.15  # an inferred wall this close to an open door leaf, and no longer, is the leaf
+LEAF_M = (0.5, 1.4)  # door leaf length
+LEAF_TURN, LEAF_TURN_MAX = 0.5, 1.8  # how far its swing is drawn turning (radians): some are drawn half open
 DOOR_FIND_M = 0.6  # a door must lie this close to a room wall to be cut
 OPENING_GAP_M = (0.9, 4.5)  # a gap this wide between two collinear drawn wall ends is a cased opening (jamb notch to jamb notch)
 OPENING_LANE_M = 0.12  # the two wall ends must lie on the same line within this
 OPENING_CORNER_M = 0.3  # an opening end this close to a cross wall counts as at a corner
 OPENING_STUB_M = 0.9  # and is pulled back by this much so the frame keeps a stub of wall
+SAMPLE_CLEAR_M = 0.6  # a room's point keeps this far from its walls when the room is wide enough
+SLANT_PX = 4  # a straight stretch of a room's edge this close to a slanted wall at both ends is a step of its staircase
+PARTITION_PX = 2  # a partition shows up in the paint within this many raster pixels of a room's edge
+CURVED_WALL_UNITS = 0.25  # boundary arcs with a larger radius (sheet units) are walls, smaller ones are door swings
+SHAPED_JOIN_M = 0.25  # the same when room shapes come from the screenshot, which already draws the junctions
+FURNITURE_M = 1.2  # strokes and scraps this far across with the same room on both sides are furniture
+LABEL_AGREE_UNITS = 0.05  # the stroke and screenshot readers must put a number within this of each other
 CORRIDOR_JOIN_M = 3.0  # gaps up to this between two corridor regions are one hallway (a junction, a hairline gap), not a wall
 OPENING_MIN_WALL = 0.5  # an opening needs at least this share of its length to be wall in the mask, else there is nothing to open
 STRAY_WALL_MIN_M = 0.4  # a drawn wall this long, far from every room wall, is a wall of a room the outlines missed
@@ -92,27 +113,36 @@ WALL_REACH_M = 0.35  # reach across a wall: thick walls are drawn as a double li
 MIN_SHARED_M = 1.0  # shared wall must fit a door plus a little jamb
 MAX_NEIGHBOUR_M2 = 400.0  # larger regions are courtyards or the outside, never a door target
 SKIP_USES = ("W02",)  # elevators are entered from their lobby, not through a bedroom style door
-CORRIDOR_USES = ("940",)
+CORRIDOR_USES = ("940", "W06")
 COMMON_USES = ("9004P", "938", "650", "930")  # suite common rooms, living rooms, lounges
 
 
-def rasterize(lines, layers, px=PX_PER_UNIT, thick=1):
+def rasterize(lines, layers, px=PX_PER_UNIT, thick=1, bounds=None):
     """Binary wall grid, True where a wall line passes. y is flipped so row 0 is the top."""
-    w, h = int(SHEET_W * px) + 1, int(SHEET_H * px) + 1
+    x0, y0, x1, y1 = bounds or (0, 0, int(SHEET_W * px) + 1, int(SHEET_H * px) + 1)
+    w, h = x1 - x0, y1 - y0
     g = np.zeros((h, w), dtype=bool)
-    for x1, y1, x2, y2, layer, *_ in lines:
+    for ax, ay, bx, by, layer, *_ in lines:
         if layer not in layers:
             continue
-        n = int(max(abs(x2 - x1), abs(y2 - y1)) * px) + 1
+        n = int(max(abs(bx - ax), abs(by - ay)) * px) + 1
         t = np.linspace(0, 1, n + 1)
-        xs = np.rint((x1 + (x2 - x1) * t) * px).astype(int)
-        ys = np.rint((SHEET_H - (y1 + (y2 - y1) * t)) * px).astype(int)
+        xs = np.rint((ax + (bx - ax) * t) * px).astype(int) - x0
+        ys = np.rint((SHEET_H - (ay + (by - ay) * t)) * px).astype(int) - y0
         ok = (xs >= 0) & (xs < w) & (ys >= 0) & (ys < h)
         g[ys[ok], xs[ok]] = True
     if thick:
         for _ in range(thick):  # close hairline gaps between segments
             g = g | np.roll(g, 1, 0) | np.roll(g, -1, 0) | np.roll(g, 1, 1) | np.roll(g, -1, 1)
     return g
+
+
+def boundary_lines(lines, cad):
+    """Return boundary geometry tagged by role, independently of the viewer's layer numbering."""
+    if not cad:
+        return [line for line in lines if line[4] in (*WALL_LAYERS, VOID_LAYER)]
+    return [(*line[:4], role, *line[5:]) for line in lines
+            if (role := BOUNDARY_CAD_LAYERS.get(cad.get(str(line[6])))) is not None]
 
 
 def label_regions(walls):
@@ -157,8 +187,11 @@ def region_stats(labels):
 
 def _hits(px_counts, areas, mpu, tol, px=PX_PER_UNIT):
     m2 = px_counts * (mpu / px) ** 2
-    i = np.clip(np.searchsorted(areas, m2), 1, len(areas) - 1)
-    near = np.minimum(np.abs(areas[i] - m2), np.abs(areas[i - 1] - m2))
+    if not len(areas):
+        return 0
+    i = np.searchsorted(areas, m2)
+    near = np.minimum(np.abs(areas[np.minimum(i, len(areas) - 1)] - m2),
+                      np.abs(areas[np.maximum(i - 1, 0)] - m2))
     return int(np.sum(near / np.maximum(m2, 1e-9) < tol))
 
 
@@ -176,8 +209,8 @@ def calibrate(region_px, room_sf, px=PX_PER_UNIT):
 
 
 def match_rooms(region_px, rooms, mpu, px=PX_PER_UNIT, skip_regions=(), skip_rooms=()):
-    """One to one: each region takes the nearest unused room area within MATCH_TOL. Pinned regions and rooms are skipped."""
-    pairs = []
+    """Area alone identifies a room only when both candidates are unique within the tolerance."""
+    by_room, by_region = collections.defaultdict(list), collections.defaultdict(list)
     for rid, c in region_px.items():
         if c < MIN_REGION_PX or rid in skip_regions:
             continue
@@ -187,16 +220,112 @@ def match_rooms(region_px, rooms, mpu, px=PX_PER_UNIT, skip_regions=(), skip_roo
             if sf and ri not in skip_rooms:
                 err = abs(sf * SF_TO_M2 - m2) / m2
                 if err < MATCH_TOL:
-                    pairs.append((err, rid, ri))
-    pairs.sort()
-    used_r, used_g, out = set(), set(), {}
-    for err, rid, ri in pairs:
-        if rid in used_g or ri in used_r:
-            continue
-        used_g.add(rid)
-        used_r.add(ri)
-        out[rid] = (ri, err)
-    return out
+                    by_room[ri].append(rid)
+                    by_region[rid].append((ri, err))
+    out, ambiguous = {}, {}
+    for ri, rids in by_room.items():
+        rid = rids[0]
+        if len(rids) == len(by_region[rid]) == 1:
+            out[rid] = by_region[rid][0]
+        else:
+            ambiguous[ri] = rids
+    return out, ambiguous
+
+
+def handle_key(value):
+    if isinstance(value, str) and re.fullmatch(r"[0-9a-fA-F]+", value.strip()):
+        return value.strip().upper().lstrip("0") or None
+    return None
+
+
+def valid_point(point):
+    return (isinstance(point, (list, tuple)) and len(point) == 2
+            and all(isinstance(v, (int, float)) and math.isfinite(v) for v in point))
+
+
+def point_region(labels, point):
+    if not valid_point(point):
+        return 0
+    x, y = round(point[0] * PX_PER_UNIT), round((SHEET_H - point[1]) * PX_PER_UNIT)
+    return int(labels[y, x]) if 0 <= y < labels.shape[0] and 0 <= x < labels.shape[1] else 0
+
+
+def region_sample(labels, rid, mpu):
+    """A point well inside the region, near its middle, and its bounding box. Both in sheet meters."""
+    ys, xs = np.nonzero(labels == rid)
+    core = np.pad(labels[ys.min():ys.max() + 1, xs.min():xs.max() + 1] == rid, 1)
+    for _ in range(round(SAMPLE_CLEAR_M / mpu * PX_PER_UNIT)):  # an L shaped room has its middle on a wall
+        smaller = ~_grow(~core, 1)
+        if not smaller.any():
+            break
+        core = smaller
+    cy, cx = (v + low - 1 for v, low in zip(np.nonzero(core), (ys.min(), xs.min())))
+    k = np.argmin((cy - ys.mean()) ** 2 + (cx - xs.mean()) ** 2)
+    inside = [round(cx[k] / PX_PER_UNIT * mpu, 3), round((SHEET_H - cy[k] / PX_PER_UNIT) * mpu, 3)]
+    bbox = [xs.min() / PX_PER_UNIT, SHEET_H - ys.max() / PX_PER_UNIT,
+            xs.max() / PX_PER_UNIT, SHEET_H - ys.min() / PX_PER_UNIT]
+    return inside, [round(v * mpu, 3) for v in bbox]
+
+
+def outline_regions(lines, labels, stats):
+    """An object boundary must enclose the same region in its own geometry and the floor."""
+    xs = [line[i] for line in lines for i in (0, 2)]
+    ys = [line[i] for line in lines for i in (1, 3)]
+    x0, x1 = math.floor(min(xs) * PX_PER_UNIT) - 1, math.ceil(max(xs) * PX_PER_UNIT) + 2
+    y0 = math.floor((SHEET_H - max(ys)) * PX_PER_UNIT) - 1
+    y1 = math.ceil((SHEET_H - min(ys)) * PX_PER_UNIT) + 2
+    local = label_regions(rasterize(lines, WALL_LAYERS, thick=0, bounds=(x0, y0, x1, y1)))
+    outside = local[0, 0]
+    # Use the same pixel frame even when an object's outline reaches the sheet edge.
+    y, x = np.nonzero((local != 0) & (local != outside))
+    if not len(x):
+        return set()
+    y, x = y + y0, x + x0
+    inside = (y >= 0) & (x >= 0) & (y < labels.shape[0]) & (x < labels.shape[1])
+    ids, counts = np.unique(labels[y[inside], x[inside]], return_counts=True)
+    return {int(rid) for rid, n in zip(ids, counts) if rid in stats
+            and n / (stats[rid] + len(x) - n) >= OBJECT_REGION_IOU}
+
+
+def ready_object_regions(dump, rooms, boundaries, labels, stats, mpu):
+    """Resolve CAD handles only through the viewer's external ID map."""
+    external = collections.defaultdict(set)
+    for ext, db in dump.get("externalIds", {}).items():
+        if (key := handle_key(ext)) and isinstance(db, int) and db > 0:
+            external[key].add(db)
+    if not external:
+        return {}
+    fields = ("objectHandle", "hatchObjectHandle", "roomTextHandle")
+    owners = collections.defaultdict(set)
+    for ri, room in enumerate(rooms):
+        for field in fields:
+            key = handle_key(room.get(field))
+            if len(external.get(key, ())) == 1:
+                owners[next(iter(external[key]))].add(ri)
+    outlines, strokes = collections.defaultdict(list), collections.defaultdict(list)
+    for line in boundaries:
+        if line[6] in owners and line[4] in WALL_LAYERS:
+            outlines[line[6]].append(line)
+    for line in dump["lines"]:
+        if line[6] in owners:
+            strokes[line[6]].append(line)
+    candidates = collections.defaultdict(set)
+    for ri, room in enumerate(rooms):
+        for field in fields:
+            dbs = external.get(handle_key(room.get(field)), ())
+            if len(dbs) != 1:
+                continue
+            db = next(iter(dbs))
+            if field == "roomTextHandle" and db in strokes:
+                xs = [line[i] for line in strokes[db] for i in (0, 2)]
+                ys = [line[i] for line in strokes[db] for i in (1, 3)]
+                rid = point_region(labels, [(min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2])
+                area = (room.get("polySqft") or 0) * SF_TO_M2
+                if rid in stats and (not area or LABEL_AREA_RATIO[0] <= stats[rid] * (mpu / PX_PER_UNIT) ** 2 / area <= LABEL_AREA_RATIO[1]):
+                    candidates[ri].add(rid)
+            elif db in outlines:
+                candidates[ri].update(outline_regions(outlines[db], labels, stats))
+    return candidates
 
 
 def merge_collinear(segs, tol=0.02):
@@ -230,17 +359,65 @@ def merge_collinear(segs, tol=0.02):
     return keep
 
 
-def find_doors(arcs, mpu, lo=0.65, hi=1.25):
+def find_doors(arcs, mpu, lo=0.65, hi=1.25, turn=(1.4, 1.75)):
     """Door swings are quarter circles of door width radius (layer 4 on EBI, shared with text, but text
     arcs are far smaller). Returns hinge, radius, span in meters."""
     out = []
     for cx, cy, a0, a1, rad, layer, *_ in arcs:
         r = rad * mpu
-        span = abs(a1 - a0)
-        if lo <= r <= hi and 1.4 <= span <= 1.75:
+        span = (a1 - a0) % (2 * math.pi)  # a swing can cross the zero angle
+        if lo <= r <= hi and turn[0] <= span <= turn[1]:
             out.append({"hinge": [round(cx * mpu, 3), round(cy * mpu, 3)], "radius": round(r, 3),
                         "from": round(a0, 4), "to": round(a1, 4), "layer": layer})
     return out
+
+
+def drop_curved_seats(doors):
+    """Three or more quarter arcs around one point are curved seating or a stair, not a door leaf."""
+    return [d for d in doors if len({o["radius"] for o in doors if math.dist(o["hinge"], d["hinge"]) < SAME_HINGE_M}) < 3]
+
+
+def cut_inferred(walls, gaps):
+    """Take measured doorless gaps, (axis, at, a, b), out of inferred walls. Drawn walls already stop there."""
+    out = []
+    for w in walls:
+        axis = "h" if w[1] == w[3] else "v"
+        pieces = [(w[0], w[2]) if axis == "h" else (w[1], w[3])] if w[5] == 2 else []
+        for ax, at, a, b, *_ in gaps if pieces else ():
+            if ax == axis and abs(at - (w[1] if axis == "h" else w[0])) <= FILL_NEAR_M:
+                pieces = [q for lo, hi in pieces for q in ((lo, min(hi, a)), (max(lo, b), hi)) if q[1] - q[0] > 0.01]
+        out += [[lo, w[1], hi, w[1], *w[4:]] if axis == "h" else [w[0], lo, w[0], hi, *w[4:]] for lo, hi in pieces] if w[5] == 2 else [w]
+    return out
+
+
+def open_far_faces(walls, doors):
+    """Open the other face of a thick wall behind each door, (axis, at, a, b). The nearest wall line is left whole: the
+    door itself is placed in that one."""
+    for axis, at, a, b in doors:
+        side = 1 if axis == "h" else 0
+        near = [w[side] for w in walls if w[side] == w[side + 2] and abs(w[side] - at) <= PLACE_M[0]
+                and min(w[1 - side], w[3 - side]) <= b + PLACE_M[1] and max(w[1 - side], w[3 - side]) >= a - PLACE_M[1]]
+        line = min(near, key=lambda v: abs(v - at), default=at)
+        far = [w for w in walls if w[5] == 2 and w[side] == w[side + 2] and SAME_WALL_M < abs(w[side] - line) and abs(w[side] - at) <= DOOR_FIND_M]
+        walls = [w for w in walls if w not in far] + [w for f in far for w in cut_inferred([f], [(axis, f[side], a, b)])]
+    return walls
+
+
+def drop_open_leaves(walls, leaves, doors):
+    """Remove inferred walls that are only a door leaf drawn standing open. leaves: hinge x, y, length, and the angles its
+    swing starts and ends at. doors: (axis, at, a, b). A real wall beside an open door is longer than the leaf."""
+    spans = []
+    for x, y, length, *turns in leaves:
+        for turn in turns:
+            dx, dy = length * math.cos(turn), length * math.sin(turn)
+            axis = "h" if abs(dx) > abs(dy) else "v"
+            at, along, end = (y, x, x + dx) if axis == "h" else (x, y, y + dy)
+            shut = any(ax == axis and abs(at - d) <= DOOR_FIND_M and a <= (along + end) / 2 <= b for ax, d, a, b in doors)
+            if min(abs(dx), abs(dy)) < LEAF_NEAR_M and not shut:
+                spans.append((axis, at, min(along, end) - LEAF_NEAR_M, max(along, end) + LEAF_NEAR_M))
+    return [w for w in walls if w[5] != 2 or not any(
+        (abs(w[1] - w[3]) < 1e-6 and abs(w[1] - at) <= LEAF_NEAR_M and lo <= min(w[0], w[2]) and max(w[0], w[2]) <= hi) if axis == "h" else
+        (abs(w[0] - w[2]) < 1e-6 and abs(w[0] - at) <= LEAF_NEAR_M and lo <= min(w[1], w[3]) and max(w[1], w[3]) <= hi) for axis, at, lo, hi in spans)]
 
 
 def find_windows(lines, mpu, wall_layers=(1, 2, 4), glaze_layers=(7,), lo=0.5, hi=3.5, reach=0.8):
@@ -610,10 +787,14 @@ def close_cracks(walls, max_gap=CRACK_MAX_M, embed=0.01):
     return out, n
 
 
-def fill_boundary_gaps(walls, boundaries, layers=WALL_LAYERS):
+def fill_boundary_gaps(walls, boundaries, layers=WALL_LAYERS, painted=False):
     """Add a thin wall (paired = 2, inferred) along axis aligned room boundary stretches on `layers` that have
     no wall within FILL_NEAR_M. Two rooms draw the same wall as two boundary lines; they become one wall.
-    Returns (walls + inferred, number added). Boundaries are [x1, y1, x2, y2, layer] in meters."""
+    Returns (walls + inferred, number added). Boundaries are [x1, y1, x2, y2, layer] in meters.
+    painted: the boundaries are painted room edges and doorways are measured separately, so a short piece beside a door is a
+    wall, a gap between two walls is not taken for a doorway, and a cross wall does not stand in for one along the edge.
+    They run with their room on the right, so two of them are one wall only when the rooms face each other across it."""
+    least, core = (PAINT_MIN_M, PAINT_MIN_M) if painted else (FILL_MIN_M, FILL_CORE_M)
     foot = []
     for w in walls:
         t = w[4] / 2 + FILL_NEAR_M
@@ -624,13 +805,15 @@ def fill_boundary_gaps(walls, boundaries, layers=WALL_LAYERS):
             for gy in range(int(f[1] // 1), int(f[3] // 1) + 1):
                 grid.setdefault((gx, gy), []).append(i)
 
-    def near_wall(x, y):
+    def near_wall(x, y, ax):
         for i in grid.get((int(x // 1), int(y // 1)), []):
             f = foot[i]
             if not (f[0] <= x <= f[2] and f[1] <= y <= f[3]):
                 continue
             w = f[4]
             if abs(w[0] - w[2]) < 1e-6 or abs(w[1] - w[3]) < 1e-6:
+                if painted and (ax == "h") != (abs(w[1] - w[3]) < 1e-6):
+                    continue
                 return True
             vx, vy = w[2] - w[0], w[3] - w[1]  # diagonal: the box is loose, so test distance to the segment
             u = max(0.0, min(1.0, ((x - w[0]) * vx + (y - w[1]) * vy) / (vx * vx + vy * vy)))
@@ -638,7 +821,7 @@ def fill_boundary_gaps(walls, boundaries, layers=WALL_LAYERS):
                 return True
         return False
 
-    runs = []  # (axis, at, a, b)
+    runs = []  # (axis, at, a, b, which way along the other axis the room's outside is)
     for b in boundaries:
         if b[4] not in layers:
             continue
@@ -647,21 +830,22 @@ def fill_boundary_gaps(walls, boundaries, layers=WALL_LAYERS):
             continue
         at = (b[1] + b[3]) / 2 if horiz else (b[0] + b[2]) / 2
         lo, hi = sorted((b[0], b[2]) if horiz else (b[1], b[3]))
+        out = (1 if b[2] > b[0] else -1) if horiz else (-1 if b[3] > b[1] else 1)
         n = max(int((hi - lo) / 0.1), 1)
         start = None
         for i in range(n + 1):
             c = lo + (hi - lo) * min(i, n - 0.5) / n if i < n else None
-            gap = c is not None and not near_wall(*((c, at) if horiz else (at, c)))
+            gap = c is not None and not near_wall(*((c, at) if horiz else (at, c)), "h" if horiz else "v")
             if gap and start is None:
                 start = c
             if (not gap) and start is not None:
                 end = c if c is not None else hi
-                if end - start >= FILL_CORE_M:
-                    runs.append(("h" if horiz else "v", at, start, end))
+                if end - start >= core:
+                    runs.append(("h" if horiz else "v", at, start, end, out))
                 start = None
             elif gap and i == n - 1 and start is not None:
-                if hi - start >= FILL_CORE_M:
-                    runs.append(("h" if horiz else "v", at, start, hi))
+                if hi - start >= core:
+                    runs.append(("h" if horiz else "v", at, start, hi, out))
                 start = None
     def collinear_at(ax, at, x):  # a wall in the same lane with an end within reach of x
         for w in walls:
@@ -674,27 +858,92 @@ def fill_boundary_gaps(walls, boundaries, layers=WALL_LAYERS):
         return False
 
     grown = []
-    for ax, at, a, b in runs:
-        pt = lambda c: (c, at) if ax == "h" else (at, c)
+    for ax, at, a, b, out in runs:
+        pt = lambda c: (c, at, ax) if ax == "h" else (at, c, ax)
         if near_wall(*pt(a - 0.1)):
             a -= FILL_NEAR_M  # the stretch stopped because a wall came within reach: close the corner
         if near_wall(*pt(b + 0.1)):
             b += FILL_NEAR_M
-        if b - a < FILL_MIN_M:
+        if b - a < least:
             continue
-        if b - a <= FILL_OPENING_M and collinear_at(ax, at, a) and collinear_at(ax, at, b):
+        if not painted and b - a <= FILL_OPENING_M and collinear_at(ax, at, a) and collinear_at(ax, at, b):
             continue
-        grown.append((ax, at, a, b))
+        grown.append((ax, at, a, b, out))
     runs = sorted(grown, key=lambda r: r[3] - r[2], reverse=True)
     kept: list[tuple] = []
-    for ax, at, a, b in runs:  # longest first; cut the parts a neighbour parallel line already covers
+    for ax, at, a, b, out in runs:  # longest first; cut the parts a neighbour parallel line already covers
         segs = [(a, b)]
-        for ax2, at2, a2, b2 in kept:
-            if ax2 == ax and abs(at2 - at) <= FILL_MERGE_M:
+        for ax2, at2, a2, b2, out2 in kept:
+            if ax2 == ax and abs(at2 - at) <= FILL_MERGE_M and (not painted or abs(at2 - at) <= FILL_THICK_M or out == -out2 == np.sign(at2 - at)):
                 segs = [q for lo, hi in segs for q in ((lo, min(hi, a2)), (max(lo, b2), hi)) if q[1] - q[0] > 0.01]
-        kept += [(ax, at, lo, hi) for lo, hi in segs if hi - lo >= FILL_MIN_M]
-    add = [[lo, at, hi, at, FILL_THICK_M, 2] if ax == "h" else [at, lo, at, hi, FILL_THICK_M, 2] for ax, at, lo, hi in kept]
+        kept += [(ax, at, lo, hi, out) for lo, hi in segs if hi - lo >= least]
+    add = [[lo, at, hi, at, FILL_THICK_M, 2] if ax == "h" else [at, lo, at, hi, FILL_THICK_M, 2] for ax, at, lo, hi, _ in kept]
     return list(walls) + [[round(v, 3) for v in w] for w in add], len(add)
+
+
+def straight_runs(ring, slack=1):
+    """Horizontal and vertical stretches of a pixel ring as (x0, y0, x1, y1) in its direction of travel. A stretch may
+    wander `slack` pixels sideways, so the notch at each doorway of a wall starts a new one instead of moving the wall."""
+    ring = np.array(ring + ring[:1])
+    step = np.sign(np.diff(ring, axis=0))
+    cut = np.flatnonzero(np.any(np.diff(step, axis=0), axis=1)) + 1
+    corners = ring[np.concatenate(([0], cut, [len(ring) - 1]))]
+    out = []
+    for axis in (0, 1):
+        run = None  # direction, side coordinate, start, end, longest piece, its side coordinate
+        for a, b in [*zip(corners, corners[1:]), (None, None)]:
+            if a is not None and a[axis] != b[axis]:
+                way, side, size = np.sign(b[axis] - a[axis]), a[1 - axis], abs(b[axis] - a[axis])
+                if run and run[0] == way and abs(side - run[1]) <= slack:
+                    run[3] = b[axis]
+                    if size > run[4]:
+                        run[4:] = size, side
+                    continue
+                following = [way, side, a[axis], b[axis], size, side]
+            elif a is not None and abs(b[1 - axis] - a[1 - axis]) <= slack:
+                continue
+            else:
+                following = None
+            if run:
+                out.append((run[2], run[5], run[3], run[5]) if axis == 0 else (run[5], run[2], run[5], run[3]))
+            run = following
+    return [tuple(int(v) for v in r) for r in out]
+
+
+def shape_edges(labels, regions, bare, mpu, px=PX_PER_UNIT, slanted=None):
+    """Axis aligned edges of the given regions that have a wall behind them, as boundary segments in meters.
+    `bare` marks plain room paint: two rooms with nothing but paint across their edge are open to each other.
+    slanted: (functions of slanted.py, the faces of diagonal and curved walls in pixels), which are left out."""
+    out = []
+    for rid in regions:
+        ys, xs = np.nonzero(labels == rid)
+        x0, y0 = xs.min(), ys.min()
+        shape = labels[y0:ys.max() + 1, x0:xs.max() + 1] == rid
+        rings, leaning = trace_rings(shape), []
+        if slanted:
+            box = np.array([(x0, y0), (xs.max(), ys.max())]) + ((-SLANT_PX,) * 2, (SLANT_PX,) * 2)
+            leaning = [line for line in slanted[1] if (line.max(0) >= box[0]).all() and (line.min(0) <= box[1]).all()]
+        outer = max((abs(ring_area(ring)) for ring in rings), default=0)
+        for ring in rings:
+            # A hole in a room is a column or furniture (another room has edges of its own), and so is a scrap of floor.
+            least = PAINT_MIN_M if abs(ring_area(ring)) == outer and len(ys) * (mpu / px) ** 2 >= SCRAP_M2 else FILL_MIN_M
+            for ax, ay, bx, by in straight_runs(ring):
+                length = max(abs(bx - ax), abs(by - ay))
+                if length < least / mpu * px or any(slanted[0]["nearest"](line, [(x0 + ax, y0 + ay), (x0 + bx, y0 + by)])[0].max() <= SLANT_PX for line in leaning):
+                    continue
+                t = (np.arange(length) + 0.5) / length
+                nx, ny = np.sign(by - ay), -np.sign(bx - ax)  # the room is on the right of travel, so this points out of it
+                walled = np.zeros(len(t), dtype=bool)
+                for reach in np.arange(0.5 - PARTITION_PX, PARTITION_PX):
+                    y, x = (np.clip(np.floor(v).astype(int), 0, n - 1) for v, n in (
+                        (y0 + ay + (by - ay) * t + ny * reach, labels.shape[0]), (x0 + ax + (bx - ax) * t + nx * reach, labels.shape[1])))
+                    walled |= ~bare[y, x]
+                ends = np.flatnonzero(np.diff(np.concatenate(([0], walled.astype(np.int8), [0]))))
+                for a, b in zip(ends[::2], ends[1::2]):
+                    x = [(x0 + ax + (bx - ax) * k / length) / px * mpu for k in (a, b)]
+                    y = [(SHEET_H - (y0 + ay + (by - ay) * k / length) / px) * mpu for k in (a, b)]
+                    out.append((x[0], y[0], x[1], y[1], WALL_LAYERS[1]))
+    return out
 
 
 def _grow(mask, n):
@@ -1032,103 +1281,350 @@ def write_png(path, w, h, px):
     Path(path).write_bytes(png)
 
 
+def match_evidence(labels, stats, rooms, mpu, pins, objects, recognized, label_key, edge_ids,
+                   skip_area=(), label_bounds=None, shaped=None):
+    matched, sources, issues = {}, {}, []
+    claimed_rooms, claimed_regions, area_conflicts = set(), set(edge_ids), set()
+    viable = {rid for rid, count in stats.items() if count >= MIN_REGION_PX and rid not in edge_ids}
+    pixel_area = (mpu / PX_PER_UNIT) ** 2
+
+    def apply(source, candidates):
+        assigned = {ri: rid for rid, (ri, _) in matched.items()}
+        competition = collections.Counter(rid for ri, rids in candidates.items() if ri not in claimed_rooms for rid in rids)
+        for ri, rids in candidates.items():
+            if ri in claimed_rooms:
+                if rids and rids != {assigned.get(ri)}:
+                    issues.append((ri, source, "conflicting-evidence", rids))
+                    area_conflicts.update(rids)
+                continue
+            if len(rids) == 1:
+                rid = next(iter(rids))
+                if rid not in claimed_regions and competition[rid] == 1:
+                    area = (rooms[ri].get("polySqft") or 0) * SF_TO_M2
+                    matched[rid] = (ri, abs(area / (stats[rid] * pixel_area) - 1) if area else None)
+                    sources[rid] = source
+                    continue
+            issues.append((ri, source, "conflicting-evidence" if rids else "no-credible-region", rids))
+        claimed_rooms.update(candidates)
+        claimed_regions.update(competition)
+
+    manual, missing_pin_regions = {}, set()
+    for ri, point in pins.items():
+        if ri in (shaped or {}):  # its shape was already grown from this pin
+            manual[ri] = {shaped[ri]}
+            continue
+        x, y = (v / mpu for v in point)
+        rid = point_region(labels, [x, y])
+        if not rid:
+            ix, iy = round(x * PX_PER_UNIT), round((SHEET_H - y) * PX_PER_UNIT)
+            win = labels[max(iy - LABEL_SEEK_PX, 0):max(iy + LABEL_SEEK_PX + 1, 0),
+                         max(ix - LABEL_SEEK_PX, 0):max(ix + LABEL_SEEK_PX + 1, 0)]
+            ids, counts = np.unique(win, return_counts=True)
+            nearby = sorted((int(count), int(i)) for i, count in zip(ids, counts) if i in viable)
+            if nearby and (len(nearby) == 1 or nearby[-1][0] > nearby[-2][0]):
+                rid = nearby[-1][1]
+        area = (rooms[ri].get("polySqft") or 1) * SF_TO_M2
+        manual[ri] = {rid} if rid in viable and stats[rid] * pixel_area <= PIN_MAX_RATIO * area else set()
+        if rid in viable and not manual[ri]:
+            missing_pin_regions.add(rid)
+    apply("manual-pin", manual)
+    apply("number-and-area", {ri: {rid} for ri, rid in (shaped or {}).items()})
+    apply("ready-object", objects)
+
+    # Two buildings on one sheet can share a room number: the building asked for owns it.
+    own = {str(r.get(label_key)) for ri, r in enumerate(rooms) if ri not in skip_area}
+    skip_label = {ri for ri in skip_area if str(rooms[ri].get(label_key)) in own}
+    ids = collections.Counter(str(r.get(label_key)) for ri, r in enumerate(rooms) if ri not in skip_label)
+    labels_by_room = {}
+    unresolved_label_regions = set()
+    for ri, room in enumerate(rooms):
+        key = str(room.get(label_key))
+        if key not in recognized or ri in skip_label:
+            continue
+        rid = point_region(labels, recognized[key])
+        if ids[key] != 1:
+            issues.append((ri, "recognized-label", "ambiguous-label-key", {rid} & viable))
+            claimed_rooms.add(ri)
+            unresolved_label_regions.update({rid} & viable)
+            continue
+        area = (room.get("polySqft") or 0) * SF_TO_M2
+        if rid in viable and (not area or LABEL_AREA_RATIO[0] <= stats[rid] * pixel_area / area <= LABEL_AREA_RATIO[1]):
+            labels_by_room[ri] = {rid}
+            continue
+        nearby = {rid} & viable
+        if area and label_bounds and key in label_bounds:
+            left, bottom, right, top = label_bounds[key]
+            x0, x1 = math.floor(left * PX_PER_UNIT), math.ceil(right * PX_PER_UNIT)
+            y0, y1 = math.floor((SHEET_H - top) * PX_PER_UNIT), math.ceil((SHEET_H - bottom) * PX_PER_UNIT)
+            footprint = labels[max(0, y0):max(0, y1 + 1), max(0, x0):max(0, x1 + 1)]
+            nearby.update(viable.intersection(np.unique(footprint)))
+        labels_by_room[ri] = {i for i in nearby if abs(area / (stats[i] * pixel_area) - 1) < MATCH_TOL}
+        if not labels_by_room[ri]:
+            unresolved_label_regions.update(nearby)
+    apply("recognized-label", labels_by_room)
+
+    area_matches, ambiguous = match_rooms(
+        stats, rooms, mpu, skip_rooms=claimed_rooms.union(skip_area),
+        skip_regions=claimed_regions | area_conflicts | missing_pin_regions | unresolved_label_regions,
+    )
+    for rid, (ri, error) in area_matches.items():
+        room = rooms[ri]
+        description = str(room.get("locDescription", "")).upper()
+        if str(room.get("locType")) not in CORRIDOR_USES and "CORRIDOR" not in description and "CIRCULATION" not in description:
+            y, x = np.nonzero(labels == rid)
+            if len(x) < AREA_MIN_BOX_FILL * (np.ptp(x) + 1) * (np.ptp(y) + 1):
+                issues.append((ri, "area", "sparse-area-region", {rid}))
+                continue
+        matched[rid] = (ri, error)
+        sources[rid] = "area"
+    issues.extend((ri, "area", "ambiguous-area", rids) for ri, rids in ambiguous.items())
+    return matched, sources, issues
+
+
+def arc_strokes(arcs, least=0.0):
+    """Arcs of at least this radius as short straight strokes: [x, y, u, v, 1]."""
+    out = []
+    for cx, cy, start, end, radius, *_ in arcs:
+        if radius >= least:
+            t = np.linspace(start, end if end > start else end + 2 * math.pi, 49)
+            x, y = cx + radius * np.cos(t), cy + radius * np.sin(t)
+            out += [[*p, 1] for p in zip(x, y, x[1:], y[1:])]
+    return out
+
+
+def shape_rooms(src, drawing, boundaries, cad, rooms, scope, pins, mpu):
+    """Room shapes from the screenshot's printed numbers and paint, or None when image_labels.py has not been run.
+    Returns (label image, room index to region, outside region, meters per unit, room index to why it was left out,
+    room code to a clear number's sheet point, where the paint is plain room color, doorways and open edges between
+    rooms, door leaves in raster pixels)."""
+    base = src.with_name(src.stem.removesuffix("-geom"))
+    numbers, paint = base.with_name(base.name + "-image-labels.json"), base.with_name(base.name + "-fill.npz")
+    if not numbers.exists() or not paint.exists():
+        return None
+    if pins and not mpu:
+        raise ValueError("Pins are in meters: pass the --mpu they were measured at")
+    ready = Path(__file__).resolve().parents[1] / "ready"
+    regions = runpy.run_path(str(ready / "regions.py"))
+    index = {rooms[i]["locationCode"]: i for i in scope}
+    labels = {code: {**v, "at": v["at"]} for code, v in json.loads(numbers.read_text()).items() if code in index}
+    for code, pin in pins.items():
+        labels.pop(code, None)
+        if len(pin) == 2 and code in index:
+            labels[code] = {"at": [v / mpu for v in pin], "score": 1.0}
+    clear = {code: v["at"] for code, v in labels.items() if v["score"] >= regions["SURE"]}
+    for v in labels.values():
+        v["at"] = (v["at"][0] * PX_PER_UNIT, (SHEET_H - v["at"][1]) * PX_PER_UNIT)
+    curves = [a for a in drawing["arcs"] if cad.get(str(a[7])) in BOUNDARY_CAD_LAYERS]
+    drawn = lambda strokes: [k for k in strokes if cad.get(str(k[-1])) not in TEXT_CAD_LAYERS]
+    outlines = rasterize([b[:5] for b in boundaries] + arc_strokes(curves, CURVED_WALL_UNITS), (*WALL_LAYERS, VOID_LAYER), thick=0)
+    strokes = rasterize([[*line[:4], 1] for line in drawn(drawing["lines"])] + arc_strokes(drawn(drawing["arcs"])), (1,), thick=0)
+    paint = np.load(paint)
+    fill = paint["fill"]
+    if fill.shape != outlines.shape or "ink" not in paint:
+        raise ValueError("The screenshot labels belong to another capture: run image_labels.py again")
+    square_m = {code: (rooms[i].get("polySqft") or 0) * SF_TO_M2 for code, i in index.items()}
+    fragments, shapes, scale, why = regions["identify"](outlines, strokes, fill, labels, square_m, PX_PER_UNIT, label_regions, mpu)
+    image, region, outside = regions["floor_raster"](fragments, shapes, fill, round(FURNITURE_M / scale * PX_PER_UNIT))
+    unsure = {code for code, reason in why.items() if reason.startswith("number could")}
+    swings = drop_curved_seats([{"hinge": (a[0] * scale, a[1] * scale), "radius": a[4] * scale, "arc": a} for a in drawing["arcs"]
+                                if LEAF_M[0] <= a[4] * scale <= LEAF_M[1] and LEAF_TURN <= (a[3] - a[2]) % (2 * math.pi) <= LEAF_TURN_MAX])
+    leaves = [(a[0] * PX_PER_UNIT, (SHEET_H - a[1]) * PX_PER_UNIT, a[4] * PX_PER_UNIT, a[2], a[3]) for a in (s["arc"] for s in swings)]
+    cabs = {region[code] for code in region if rooms[index[code]]["locType"] in SKIP_USES}
+    gaps = regions["doorways"](image, paint["ink"], fill == regions["ROOM"], outside, PX_PER_UNIT / scale, leaves, cabs)
+    gaps += regions["leaf_doors"](image, outside, PX_PER_UNIT / scale, leaves, gaps)
+    return (image, {index[c]: rid for c, rid in region.items()}, outside, scale, {index[c]: v for c, v in why.items()},
+            {c: p for c, p in clear.items() if c not in unsure}, fill == regions["ROOM"], gaps, leaves)
+
+
 def main(argv):
     src, dst = Path(argv[1]), Path(argv[2])
+    global SHEET_W, SHEET_H
     d = json.loads(src.read_text())
+    label_script = Path(__file__).resolve().parents[1] / "ready" / "labels.py"
+    recognized, label_key = {}, "locationCode"
+    label_bounds = {}
+    if label_script.is_file():
+        recognizers = runpy.run_path(str(label_script))
+        if "recognize_label_bounds" in recognizers:
+            label_bounds = recognizers["recognize_label_bounds"](d)
+            recognized = {code: [(left + right) / 2, (bottom + top) / 2]
+                          for code, (left, bottom, right, top) in label_bounds.items()}
+        elif "recognize_label_codes" in recognizers:
+            recognized = recognizers["recognize_label_codes"](d)
+        else:
+            recognized, label_key = recognizers["recognize_labels"](d), "locId"
+    bbox = d.get("bbox")
+    if bbox is not None:
+        SHEET_W, SHEET_H = (bbox["max"][axis] for axis in ("x", "y"))
+        if any(bbox["min"][axis] != 0 for axis in ("x", "y")) or not all(
+            math.isfinite(size) and size > 0 for size in (SHEET_W, SHEET_H)
+        ):
+            raise ValueError("Expected a positive, zero-origin Ready sheet")
     off = {int(n) for a in argv[3:] if a.startswith("--off=") for n in a[6:].split(",")}  # viewer layers to hide, e.g. --off=1
-    if off:
-        d["lines"] = [ln for ln in d["lines"] if ln[4] not in off]
-        d["arcs"] = [ar for ar in d["arcs"] if ar[5] not in off]
+    drawing = d
+    d = {**drawing, "lines": [ln for ln in drawing["lines"] if ln[4] not in off and ln[4] != 0],
+         "arcs": [ar for ar in drawing["arcs"] if ar[5] not in off]}
     n_lines_raw = len(d["lines"])
+    true_lines = d["lines"]
     d["lines"] = snap_lines(d["lines"])  # only 0, 45 and 90 degree lines from here on
     rooms = [r for g in d["locs"] for r in g["locations"]]
-    cadp = src.with_name(src.name.replace("-geom", "-cadlayers"))
+    location_query = drawing.get("locationQuery", {})
+    building = next((a[11:] for a in argv[3:] if a.startswith("--building=")), location_query.get("bldg"))
+    buildings = {str(r["bldg"]) for r in rooms if r.get("bldg") is not None}
+    scope = {i for i, r in enumerate(rooms) if building is None or str(r.get("bldg")) == str(building)}
+    if building is not None and not scope:
+        raise ValueError(f"No Ready locations for building {building}")
+    skip_area = set(range(len(rooms))) - scope
+    if building is None and len(buildings) > 1:
+        skip_area = set(range(len(rooms)))
+        print("Mixed Ready inventory: supply --building=<Ready ID> to enable area matching")
+    cadp = src.with_name(src.stem.removesuffix("-geom") + "-cadlayers.json")
     cad = d.get("cad") or (json.loads(cadp.read_text()) if cadp.exists() else {})
-    walls = rasterize(d["lines"], WALL_LAYERS + (VOID_LAYER,), thick=0)
-    labels = label_regions(walls)
-    stats = region_stats(labels)
-    mpu, hits, chance = calibrate(stats, [r["polySqft"] for r in rooms if r.get("polySqft")])
-    fixed = [a[6:] for a in argv[3:] if a.startswith("--mpu=")]
-    if fixed:
-        mpu = float(fixed[0])  # known scale of this drawing, for when hiding a layer breaks the area calibration
-    labp = src.with_name(src.name.replace("-geom", "-labels"))
+    boundaries = boundary_lines(d["lines"], cad)
+    walls = rasterize(boundaries, WALL_LAYERS + (VOID_LAYER,), thick=0)
+    fixed = [float(a[6:]) for a in argv[3:] if a.startswith("--mpu=")]
+    if fixed and not (math.isfinite(fixed[0]) and fixed[0] > 0):
+        raise ValueError("--mpu must be positive and finite")
+    labp = src.with_name(src.stem.removesuffix("-geom") + "-labels.json")
     pins_ = json.loads(labp.read_text()) if labp.exists() else {}
+    for code, pin in pins_.items():
+        if not isinstance(pin, list) or len(pin) not in (2, 4) or not all(
+            isinstance(v, (int, float)) and math.isfinite(v) for v in pin
+        ):
+            raise ValueError(f"Invalid Ready pin for {code}")
+    codes = collections.Counter(rooms[i]["locationCode"] for i in scope)
+    by_code = {rooms[i]["locationCode"]: i for i in scope if codes[rooms[i]["locationCode"]] == 1}
+    shaped = None
+    if len(by_code) == len(scope):
+        shaped = shape_rooms(src, drawing, boundaries, cad, rooms, scope, pins_, fixed[0] if fixed else None)
+    if shaped:
+        labels, region_of, outside, *_ = shaped
+        for code, at in shaped[5].items():  # numbers read from the screenshot fill in for ones the strokes did not give
+            key = str(rooms[by_code[code]].get(label_key))
+            if key in recognized and math.dist(recognized[key], at) > LABEL_AGREE_UNITS:
+                del recognized[key]
+            else:
+                recognized.setdefault(key, at)
+    else:
+        labels, region_of = label_regions(walls), {}
+    stats = region_stats(labels)
+    edge_ids = set(np.unique(np.concatenate((labels[0], labels[-1], labels[:, 0], labels[:, -1]))))
+    closed_stats = {rid: count for rid, count in stats.items() if rid not in edge_ids}
+    room_areas = [rooms[i]["polySqft"] for i in scope if rooms[i].get("polySqft")]
+    if shaped:
+        edge_ids = (edge_ids - set(region_of.values())) | {outside}  # a named room may run to the edge of the sheet
+        fixed = fixed or [shaped[3]]
+        closed_stats.pop(outside, None)
+    mpu, hits, chance = calibrate(closed_stats, room_areas)
+    if fixed:
+        mpu = fixed[0]
+        hits = _hits(np.array([n for n in closed_stats.values() if n >= MIN_REGION_PX]),
+                     np.sort(room_areas) * SF_TO_M2, mpu, CAL_TOL)
     # A value of four numbers is a rectangle [x0, y0, x1, y1] in meters for a room the outline layer never closed (elevator cabs):
     # it becomes a region of its own, painted only over open background.
     bg_ = np.bincount(labels.ravel()).argmax()
     for code_, v_ in pins_.items():
-        if len(v_) != 4:
+        if code_ not in by_code or len(v_) != 4:
             continue
         x0_, x1_ = sorted((int(v_[0] / mpu * PX_PER_UNIT), int(v_[2] / mpu * PX_PER_UNIT)))
         y0_, y1_ = sorted((int((SHEET_H - v_[3] / mpu) * PX_PER_UNIT), int((SHEET_H - v_[1] / mpu) * PX_PER_UNIT)))
-        box_ = labels[y0_:y1_ + 1, x0_:x1_ + 1]
+        box_ = labels[max(0, y0_):max(0, y1_ + 1), max(0, x0_):max(0, x1_ + 1)]
         # open background, or a region 2x the rectangle up to a suite sized one (a toilet inside a suite): never hallways or other small rooms
         ids_b_ = np.unique(box_)
-        carve_ = np.isin(box_, [i_ for i_ in ids_b_ if i_ == bg_ or 2 * box_.size <= stats.get(i_, 0) <= RECT_CARVE_MAX_M2 / (mpu / PX_PER_UNIT) ** 2])
+        carve_ = np.isin(box_, [i_ for i_ in ids_b_ if i_ > 0 and
+                               (i_ == bg_ or 2 * box_.size <= stats.get(i_, 0) <= RECT_CARVE_MAX_M2 / (mpu / PX_PER_UNIT) ** 2)])
         box_[carve_] = labels.max() + 1
         pins_[code_] = [(v_[0] + v_[2]) / 2, (v_[1] + v_[3]) / 2]
     stats = region_stats(labels)
-    matched = {}  # pinned rooms first, then area matching fills in the rest without touching them
-    # Area matching can swap equal sized rooms. A sidecar <name>-labels.json (room code -> [x, y] meters, read off the stroke
-    # text labels on the drawing) pins those rooms to the region under their label instead.
-    by_code = {r_["locationCode"]: i_ for i_, r_ in enumerate(rooms)}
-    if pins_:
-        for code_, (lx_, ly_) in pins_.items():
-            if code_ not in by_code:
-                continue
-            ix_, iy_ = int(lx_ / mpu * PX_PER_UNIT), int((SHEET_H - ly_ / mpu) * PX_PER_UNIT)
-            win_ = labels[max(iy_ - LABEL_SEEK_PX, 0):iy_ + LABEL_SEEK_PX + 1, max(ix_ - LABEL_SEEK_PX, 0):ix_ + LABEL_SEEK_PX + 1]
-            ids_, cnt_ = np.unique(win_[win_ > 0], return_counts=True)
-            ids_ = [(c_, i_) for i_, c_ in zip(ids_, cnt_) if stats.get(i_, 0) >= MIN_REGION_PX]
-            if not ids_:
-                print(f"label {code_}: no region under ({lx_}, {ly_})")
-                continue
-            rid_ = max(ids_)[1]
-            ri_ = by_code[code_]
-            if stats[rid_] * (mpu / PX_PER_UNIT) ** 2 > PIN_MAX_RATIO * max(rooms[ri_].get("polySqft") or 0, 1) * SF_TO_M2:
-                continue  # the label sits on open background: the room has no closed outline, the pocket pass may find it
-            if rid_ in matched or any(r2_ == ri_ for r2_, _ in matched.values()):
-                continue  # two labels on one region, or a room pinned twice: first one wins
-            sf_ = rooms[ri_].get("polySqft") or 0
-            m2_ = stats[rid_] * (mpu / PX_PER_UNIT) ** 2
-            matched[rid_] = (ri_, abs(sf_ * SF_TO_M2 - m2_) / m2_)
-            print(f"label {code_}: region {rid_} {m2_:.1f} m2 vs room {sf_ * SF_TO_M2:.1f} m2")
-    for rid_, (ri_, err_) in match_rooms(stats, rooms, mpu, skip_regions=set(matched), skip_rooms={r2_ for r2_, _ in matched.values()}).items():
-        matched[rid_] = (ri_, err_)
+    objects = ready_object_regions(drawing, rooms, boundaries, labels,
+                                   {rid: n for rid, n in stats.items() if rid not in edge_ids and n >= MIN_REGION_PX}, mpu)
+    matched, match_sources, issues = match_evidence(
+        labels, stats, rooms, mpu, {by_code[code]: pin for code, pin in pins_.items() if code in by_code},
+        objects, recognized, label_key, edge_ids, skip_area, label_bounds, region_of,
+    )
+    if shaped:
+        found = {ri for ri, _ in matched.values()} | {issue[0] for issue in issues}
+        issues.extend((ri, "printed-number", reason, set()) for ri, reason in shaped[4].items() if ri not in found)
+    issues.extend((i, "manual-pin", "ambiguous-room-code", set()) for i, room in enumerate(rooms)
+                  if i in scope and codes[room["locationCode"]] > 1 and room["locationCode"] in pins_)
+    pocket_pins = {rooms[ri]["locationCode"]: pins_[rooms[ri]["locationCode"]]
+                   for ri, source, reason, _ in issues if source == "manual-pin" and reason == "no-credible-region"}
+    candidate_points = {rid: region_sample(labels, rid, mpu)[0] for rid in {r for _, _, _, ids in issues for r in ids}}
     print(f"regions {len(stats)}  rooms {len(rooms)}  m/unit {mpu:.3f}  calibration hits {hits} (chance {chance:.0f})")
     print(f"matched rooms {len(matched)} of {len(rooms)}")
-    if hits < 2 * chance:
-        print("WARNING: calibration peak is weak, do not trust the scale")
+    if not fixed and (not hits or hits < 2 * chance):
+        print("WARNING: calibration peak is weak, verify the scale against exterior anchors")
+    if fixed:
+        print("Using supplied scale; area hits measure agreement at that scale.")
 
-    ys, xs = np.indices(labels.shape)
     out_rooms = []
     taken = set()
-    for rid, (ri, err) in matched.items():
-        m = labels == rid
-        cy, cx = ys[m].mean(), xs[m].mean()
-        k = np.argmin((ys[m] - cy) ** 2 + (xs[m] - cx) ** 2)  # a point inside, nearest the centroid
-        iy, ix = ys[m][k], xs[m][k]
-        r = rooms[ri]
-        taken.add(ri)
-        out_rooms.append({
-            "id": r["locationCode"], "use": r["locType"], "desc": r["locDescription"],
-            "type": r.get("spaceType"), "sf": r["polySqft"], "areaErr": round(err, 4),
-            "inside": [round(ix / PX_PER_UNIT * mpu, 3), round((SHEET_H - iy / PX_PER_UNIT) * mpu, 3)],
-            "bbox": [round(xs[m].min() / PX_PER_UNIT * mpu, 3), round((SHEET_H - ys[m].max() / PX_PER_UNIT) * mpu, 3),
-                     round(xs[m].max() / PX_PER_UNIT * mpu, 3), round((SHEET_H - ys[m].min() / PX_PER_UNIT) * mpu, 3)],
-        })
-    unmatched = sorted(r["locationCode"] for i, r in enumerate(rooms) if i not in taken)
 
-    segs = [(x1 * mpu, y1 * mpu, x2 * mpu, y2 * mpu, l) for x1, y1, x2, y2, l, *_ in d["lines"] if l in WALL_LAYERS + (VOID_LAYER,)]
+    def label_point(ri):
+        point = recognized.get(str(rooms[ri].get(label_key)))
+        return {"labelPoint": [round(v * mpu, 3) for v in point]} if valid_point(point) else {}
+
+    def add_room(rid, ri, err, source):
+        r = rooms[ri]
+        inside, bbox = region_sample(labels, rid, mpu)
+        taken.add(ri)
+        room = {
+            "id": r["locationCode"], "use": r["locType"], "desc": r["locDescription"],
+            "type": r.get("spaceType"), "sf": r.get("polySqft"), "matchSource": source,
+            "locId": r.get("locId"), "building": r.get("bldg"), "inside": inside, "bbox": bbox,
+        }
+        if err is not None:
+            room["areaErr"] = round(err, 4)
+        if source == "recognized-label":
+            room.update(label_point(ri))
+        out_rooms.append(room)
+
+    for rid, (ri, err) in matched.items():
+        add_room(rid, ri, err, match_sources[rid])
+
+    segs = [(x1 * mpu, y1 * mpu, x2 * mpu, y2 * mpu, l) for x1, y1, x2, y2, l, *_ in boundaries]
     merged = merge_collinear(segs)
-    walls_out, casework = drop_casework(collapse_walls(d["lines"], cad, mpu), walls, mpu)
+    walls_out, casework = drop_casework(collapse_walls(true_lines if shaped else d["lines"], cad, mpu), walls, mpu)
     n_before = len(walls_out)
     walls_out = resolve_overlaps(walls_out)
     walls_out, n_closed = close_cracks(walls_out)
     walls_out = resolve_overlaps(walls_out)  # extending ends can create small overlaps; merging never moves an end
-    walls_out, n_filled = fill_boundary_gaps(walls_out, [s_[:5] for s_ in merged])
-    doors = find_doors(d["arcs"], mpu)
-    windows = find_windows(d["lines"], mpu)
+    # Boundary strokes also run through rooms (stair treads, hatch splits) and around planters. The paint shows real edges.
+    painted = [rid for rid, n in stats.items() if rid != outside and n >= MIN_REGION_PX] if shaped else []
+    slanted_kit = runpy.run_path(str(Path(__file__).resolve().parents[1] / "ready" / "slanted.py"))
+    faces, slant_doors = [], []
+    px_m_ = PX_PER_UNIT / mpu
+    if shaped:
+        flip_ = lambda x_, y_: (x_ * PX_PER_UNIT, (SHEET_H - y_) * PX_PER_UNIT)
+        edges_ = [[flip_(*l_[:2]), flip_(*l_[2:4])] for l_ in true_lines if cad.get(str(l_[6])) in BOUNDARY_CAD_LAYERS]
+        edges_ = [e_ for e_ in edges_ if slanted_kit["is_slanted"](e_) or 0 < math.dist(*e_) < slanted_kit["CHORD_M"] * px_m_]
+        edges_ += [slanted_kit["arc_line"](*flip_(*a_[:2]), a_[4] * PX_PER_UNIT, a_[2], a_[3], px_m_) for a_ in d["arcs"]
+                   if cad.get(str(a_[7])) in BOUNDARY_CAD_LAYERS and a_[4] >= CURVED_WALL_UNITS / 2]
+        shown_ = np.where(np.isin(labels, painted), labels, 0)
+        faces = slanted_kit["room_faces"](edges_, shown_, outside, shaped[6], px_m_)
+        slant_doors = [g_["line"] for g_ in shaped[7] if g_["slanted"] and g_["kind"] == "door" and not g_.get("exterior")]
+    walls_out, n_filled = fill_boundary_gaps(walls_out, shape_edges(labels, painted, shaped[6], mpu, slanted=(slanted_kit, faces)) if shaped else [s_[:5] for s_ in merged], painted=bool(shaped))
+    gaps = [g_ for g_ in shaped[7] if not g_.get("exterior")] if shaped else []
+    y_m = lambda y_: SHEET_H * mpu - y_ * mpu / PX_PER_UNIT
+    gap_line = lambda g_: (("v", round(g_["at"] * mpu / PX_PER_UNIT, 3), round(y_m(g_["hi"]), 3), round(y_m(g_["lo"]), 3)) if g_["axis"] == "v" else
+                           ("h", round(y_m(g_["at"]), 3), round(g_["lo"] * mpu / PX_PER_UNIT, 3), round(g_["hi"] * mpu / PX_PER_UNIT, 3)))
+    doorless = [(*gap_line(g_), 0.0) for g_ in gaps if g_["kind"] != "door" and not g_["slanted"]]
+    walls_out = cut_inferred(walls_out, doorless)
+    if shaped:
+        k_ = mpu / PX_PER_UNIT
+        walls_out = drop_open_leaves(walls_out, [(x_ * k_, y_m(y_), r_ * k_, *turns_) for x_, y_, r_, *turns_ in shaped[8]],
+                                     [gap_line(g_) for g_ in shaped[7] if g_["kind"] == "door"])
+        walls_out = open_far_faces(walls_out, [gap_line(g_) for g_ in shaped[7] if g_["kind"] == "door" and not g_["slanted"]])
+    doors = drop_curved_seats(find_doors(d["arcs"], mpu))
+    if cad:
+        window_layers = {
+            "A-SPAC-INTR": 2, "A-WALL-INTR": 4, "A-WALL-EXTR": 4, "A-FLOR-EQPM": 7,
+        }
+        window_lines = [(*line[:4], window_layers[name]) for line in d["lines"]
+                        if (name := cad.get(str(line[6]))) in window_layers]
+        windows = find_windows(window_lines, mpu)
+    else:
+        windows = find_windows(d["lines"], mpu)
     door_symbols = find_door_symbols(d["lines"], d["arcs"], cad, mpu) if cad else []
     dl_wins, dl_frames = door_layer_windows(find_door_symbols(d["lines"], d["arcs"], cad, mpu, lo=DLW_SMALL_M[0], hi=DLW_SMALL_M[1]), door_symbols) if cad else ([], [])
     windows = windows + dl_wins
@@ -1152,7 +1648,7 @@ def main(argv):
     corr_ids = [rid for rid, rm_ in region_room.items() if str(rm_.get("locType")) == "940" or "CORRIDOR" in str(rm_.get("locDescription", ""))]
     if corr_ids:  # hallways are one space: close the hairline gaps between corridor pieces so no wall is built across them
         corr = np.isin(labels, corr_ids)
-        rj = max(1, int(round(CORRIDOR_JOIN_M / (mpu / PX_PER_UNIT) / 2)))
+        rj = max(1, int(round((SHAPED_JOIN_M if shaped else CORRIDOR_JOIN_M) / (mpu / PX_PER_UNIT) / 2)))
         closed = ~_grow(~_grow(corr, rj), rj)
         gap_px = closed & ~corr & ~np.isin(labels, [k_ for k_ in keep if k_ not in corr_ids])
         labels = labels.copy()
@@ -1170,11 +1666,14 @@ def main(argv):
     n_pocket_ = 0
     new_id_ = int(labels.max()) + 1
     labels = labels.copy()
-    for rid_, n_ in zip(reg_ids_.tolist(), reg_n_.tolist()):
+    # The screenshot's paint already shows every room: what is left over is the inside of walls and bays outside them.
+    for rid_, n_ in [] if shaped else zip(reg_ids_.tolist(), reg_n_.tolist()):
         if rid_ in edge_ids_ or n_ * (mpu / PX_PER_UNIT) ** 2 < POCKET_CORE_M2:
             continue
-        pk_ = _grow(reg_ == rid_, rr_ + 4) & ~keepmask_ & ~np.isin(labels, list(keep)) & ~_grow(wr_, 1)
+        pk_ = _grow(reg_ == rid_, rr_ + 4) & ~np.isin(labels, list(keep)) & ~_grow(wr_, 1)
         ys_, xs_ = np.nonzero(pk_)  # fixtures and notches drawn inside the room leave islands: fill them
+        if not ys_.size:
+            continue
         box_ = (slice(max(ys_.min() - 2, 0), ys_.max() + 3), slice(max(xs_.min() - 2, 0), xs_.max() + 3))
         sub_ = pk_[box_]
         holes_ = ~outside_mask(sub_) & ~sub_ & ~keepmask_[box_]
@@ -1196,11 +1695,11 @@ def main(argv):
         print("DBG point region", rid_, "edge", rid_ in edge_ids_, "px", int((reg_ == rid_).sum()), "label", int(labels[cy_, cx_]), "kept", int(labels[cy_, cx_]) in keep, "barrier", bool(barrier_[cy_, cx_]))
     print(f"rooms found by the drawn walls where the outline was open: {n_pocket_}")
     # pinned rooms the pocket pass missed: grow the drawn walls a little more each time until the label's pocket closes at the room's size
-    for code_, (lx_, ly_) in pins_.items():
-        ri_ = by_code.get(code_)
-        if ri_ is None or ri_ in taken:
-            continue
+    for code_, (lx_, ly_) in pocket_pins.items():
+        ri_ = by_code[code_]
         ix_, iy_ = int(lx_ / mpu * PX_PER_UNIT), int((SHEET_H - ly_ / mpu) * PX_PER_UNIT)
+        if not (0 <= ix_ < labels.shape[1] and 0 <= iy_ < labels.shape[0]):
+            continue
         want_ = (rooms[ri_].get("polySqft") or 0) * SF_TO_M2
         done_ = False
         for close_m_ in PIN_CLOSE_M:
@@ -1215,6 +1714,8 @@ def main(argv):
                     continue
                 pk_ = _grow(core_, rr2_ + 4) & ~kmask_ & ~_grow(wr_, 1)
                 ys_, xs_ = np.nonzero(pk_)
+                if not ys_.size:
+                    continue
                 box_ = (slice(max(ys_.min() - 2, 0), ys_.max() + 3), slice(max(xs_.min() - 2, 0), xs_.max() + 3))
                 sub_ = pk_[box_]
                 sub_ |= ~outside_mask(sub_) & ~sub_ & ~kmask_[box_]
@@ -1235,34 +1736,37 @@ def main(argv):
                 break
     # pinned rooms still without a space: take the pocket region under the label when its area agrees with the room
     n_pin2_ = 0
-    for code_, (lx_, ly_) in pins_.items():
-        ri_ = by_code.get(code_) if pins_ else None
-        if ri_ is None or ri_ in taken:
+    pocket_candidates = {}
+    for code_, (lx_, ly_) in pocket_pins.items():
+        ri_ = by_code[code_]
+        if ri_ in taken:
             continue
         ix_, iy_ = int(lx_ / mpu * PX_PER_UNIT), int((SHEET_H - ly_ / mpu) * PX_PER_UNIT)
+        if not (0 <= ix_ < labels.shape[1] and 0 <= iy_ < labels.shape[0]):
+            continue
         win_ = labels[max(iy_ - LABEL_SEEK_PX, 0):iy_ + LABEL_SEEK_PX + 1, max(ix_ - LABEL_SEEK_PX, 0):ix_ + LABEL_SEEK_PX + 1]
         sf_ = rooms[ri_].get("polySqft") or 0
         cand_ = [(int((win_ == e_).sum()), e_) for e_ in extra if (win_ == e_).any()
                  and 0.5 < stats[e_] * (mpu / PX_PER_UNIT) ** 2 / max(sf_ * SF_TO_M2, 1e-9) < 2.0]
-        if not cand_:
-            print(f"pin {code_}: no pocket region under the label")
+        if cand_:
+            pocket_candidates[ri_] = [rid for count, rid in cand_ if count == max(c for c, _ in cand_)]
+    pocket_claims = collections.Counter(rid for rids in pocket_candidates.values() for rid in rids)
+    for ri_, rids in pocket_candidates.items():
+        rid_ = rids[0]
+        if len(rids) != 1 or pocket_claims[rid_] != 1:
+            issues.append((ri_, "manual-pin", "conflicting-evidence", rids))
+            for candidate in rids:
+                candidate_points[candidate] = region_sample(labels, candidate, mpu)[0]
             continue
-        rid_ = max(cand_)[1]
-        m_ = labels == rid_
-        ys_, xs_ = np.nonzero(m_)
-        k_ = np.argmin((ys_ - ys_.mean()) ** 2 + (xs_ - xs_.mean()) ** 2)
         r_ = rooms[ri_]
-        matched[rid_] = (ri_, 0.0)
+        m2_ = stats[rid_] * (mpu / PX_PER_UNIT) ** 2
+        err_ = abs((r_.get("polySqft") or 0) * SF_TO_M2 / m2_ - 1)
+        matched[rid_] = (ri_, err_)
         region_room[rid_] = r_
         extra.remove(rid_)
-        taken.add(ri_)
-        out_rooms.append({"id": r_["locationCode"], "use": r_["locType"], "desc": r_["locDescription"], "type": r_.get("spaceType"),
-                          "sf": r_["polySqft"], "areaErr": 0.0,
-                          "inside": [round(xs_[k_] / PX_PER_UNIT * mpu, 3), round((SHEET_H - ys_[k_] / PX_PER_UNIT) * mpu, 3)],
-                          "bbox": [round(xs_.min() / PX_PER_UNIT * mpu, 3), round((SHEET_H - ys_.max() / PX_PER_UNIT) * mpu, 3),
-                                   round(xs_.max() / PX_PER_UNIT * mpu, 3), round((SHEET_H - ys_.min() / PX_PER_UNIT) * mpu, 3)]})
+        add_room(rid_, ri_, err_, "manual-pin")
         n_pin2_ += 1
-    unmatched = sorted(r_["locationCode"] for i_, r_ in enumerate(rooms) if i_ not in taken)
+    unmatched = sorted(rooms[i]["locationCode"] for i in scope - taken)
     print(f"pinned rooms taken from pocket regions: {n_pin2_}")
     # stage 1 picture: spaces only (hallways blue, matched rooms green, extra regions yellow), from the room outline layer
     sp_ = np.full(labels.shape + (3,), 255, np.uint8)
@@ -1286,7 +1790,7 @@ def main(argv):
     ov_ = ov_[::2, ::2]
     write_png(dst.with_name(dst.stem + "-stage1-overlay.png"), ov_.shape[1], ov_.shape[0], ov_.tobytes())
     print(f"left-out regions over 0.3 m2 shown in red: {len(lost_)}")
-    print("unmatched rooms:", [(r_["locationCode"], r_.get("locDescription"), r_.get("polySqft") or r_.get("sqft")) for i_, r_ in enumerate(rooms) if i_ not in taken][:40])
+    print("unmatched rooms:", [(r_["locationCode"], r_.get("locDescription"), r_.get("polySqft") or r_.get("sqft")) for i_, r_ in enumerate(rooms) if i_ in scope - taken][:40])
     n_unkept_ = sum(1 for r_, c_ in stats.items() if r_ not in keep and c_ * (mpu / PX_PER_UNIT) ** 2 >= 1.5)
     print(f"stage 1 spaces: {len(corr_ids)} hallway pieces, {len(matched) - len(corr_ids)} matched rooms, {len(extra)} extra regions, {n_unkept_} left-out regions over 1.5 m2")
     rwall, leak = room_walls(labels, keep, mpu)
@@ -1301,11 +1805,17 @@ def main(argv):
     def on_window(c_):  # bay windows are drawn on the door layer too; a symbol sitting on a found window is not a door
         return any((w_["a"] - 0.5 <= (c_[0] if w_["axis"] == "x" else c_[1]) <= w_["b"] + 0.5) and abs((c_[1] if w_["axis"] == "x" else c_[0]) - w_["at"]) <= 0.8 for w_ in windows)
 
-    centres = [to_px(*s_["centre"]) for s_ in door_like if not on_window(s_["centre"])] + [to_px(*a_["at"]) for a_ in added_doors]
+    centres = [to_px(*s_["centre"]) for s_ in door_like if not on_window(s_["centre"])]
     for dr_ in doors:  # a swing door lies along the wall: take the leaf direction whose middle is nearer a wall
         c0 = [to_px(dr_["hinge"][0] + dr_["radius"] / 2 * math.cos(a_), dr_["hinge"][1] + dr_["radius"] / 2 * math.sin(a_)) for a_ in (dr_["from"], dr_["to"])]
         centres.append(min(c0, key=lambda c_: wall_dist(*c_)))
     centres = [c_ for c_ in centres if 0 <= c_[0] < labels.shape[1] and 0 <= c_[1] < labels.shape[0]]
+    if shaped:
+        # Only a doorway in a diagonal wall still has to be cut like a swing, at its middle: it has no line in the plan's terms.
+        centres = [tuple(int(v_) for v_ in np.mean(g_["sides"], 0)[::-1]) for g_ in gaps if g_["slanted"] and g_["kind"] == "door"]
+        added_doors = []  # measured doorways show which rooms really lack a door: the reachability step below adds those
+    inferred_centres = [to_px(*a_["at"]) for a_ in added_doors]
+    inferred_centres = [c_ for c_ in inferred_centres if 0 <= c_[0] < labels.shape[1] and 0 <= c_[1] < labels.shape[0]]
     door_pts = [d_["hinge"] for d_ in doors] + [s_["centre"] for s_ in door_like] + [a_["at"] for a_ in added_doors]
     n_open_raw = len(find_openings(walls_out))
     openings = [o_ for o_ in find_openings(walls_out)  # a gap holding a drawn door is that door, not a wide opening
@@ -1341,6 +1851,8 @@ def main(argv):
     openings = [o_ for o_ in openings if not to_outdoors(o_)]
     print(f"openings dropped for leading outdoors: {n_before_out_ - len(openings)}")
     print(f"openings dropped for having no wall there: {n_open_raw2 - len(openings)}")
+    if shaped:
+        openings = doorless
     # drawn walls of rooms whose outline was not closed: add long drawn walls that sit far from every room wall
     band_only = rwall.copy()
     near_ = _grow(rwall, max(1, int(round(STRAY_WALL_FAR_M * ppm))))
@@ -1408,7 +1920,23 @@ def main(argv):
     write_png(dst.with_name(dst.stem + "-stage3-doors.png"), st3_.shape[1], st3_.shape[0], st3_.tobytes())
     print(f"stage 3 doors: {len(doors)} swing arcs, {n3_} cut, matched rooms with no swing door beside them {len(none3_)} (pink): {none3_[:30]}")
     orig = rwall.copy()
-    for ax_, at_, a_, b_, th_ in openings:
+    door_log, measured_ = [], {}
+    for g_ in gaps:
+        if not g_["slanted"]:
+            (y0_, x0_), (y1_, x1_) = g_["sides"]
+            a_, b_ = max(int(g_["lo"]), 0), int(g_["hi"]) + 1
+            rwall[(slice(a_, b_), slice(x0_, x1_ + 1)) if g_["axis"] == "v" else (slice(y0_, y1_ + 1), slice(a_, b_))] = False
+            if g_["kind"] == "door":
+                mid_, at_ = round((g_["lo"] + g_["hi"]) / 2), round(g_["at"])
+                door_log.append((False, at_, mid_) if g_["axis"] == "v" else (True, mid_, at_))
+                measured_[door_log[-1]] = g_
+
+    def door_sides(h_, wx_, wy_, off_):  # a point in the space on either side of a door, as (y, x)
+        if (h_, wx_, wy_) in measured_:
+            return measured_[h_, wx_, wy_]["sides"]
+        return ((wy_ - off_, wx_), (wy_ + off_, wx_)) if h_ else ((wy_, wx_ - off_), (wy_, wx_ + off_))
+
+    for ax_, at_, a_, b_, th_ in ([] if shaped else openings):
         (xa_, ya_), (xb_, yb_) = (to_px(a_, at_), to_px(b_, at_)) if ax_ == "h" else (to_px(at_, a_), to_px(at_, b_))
         r_ = int(OPENING_REACH_M * ppm)
         if ax_ == "h":
@@ -1430,10 +1958,10 @@ def main(argv):
                     rwall[y_, c0:lane + 1] = orig[y_, c0:lane + 1]
                 if c1 < rwall.shape[1] and orig[y_, c1]:
                     rwall[y_, lane:c1] = orig[y_, lane:c1]
-    door_log = []
     out_mask = outside_mask(rwall) & ~np.isin(labels, list(keep))  # reachable from the sheet edge and not a room or hallway
-    n_cut = cut_doors(rwall, centres, mpu, log=door_log, outside=out_mask, spaces=np.isin(labels, list(keep)))
-    n_drawn_ = len(door_log)  # doors from the drawing's swing arcs; any logged after this one were added to reach a room
+    n_cut = len(door_log) + cut_doors(rwall, centres, mpu, log=door_log, outside=out_mask, spaces=np.isin(labels, list(keep)))
+    n_drawn_ = len(door_log)
+    n_cut += cut_doors(rwall, inferred_centres, mpu, log=door_log, outside=out_mask, spaces=np.isin(labels, list(keep)))
     # every room must be reachable from a hallway through doors and openings: build the room graph, add doors where it is not
     if corr_ids:
         corr_set_, corr0_ = set(corr_ids), corr_ids[0]
@@ -1443,6 +1971,8 @@ def main(argv):
             if not (0 <= py_ < labels.shape[0] and 0 <= px_ < labels.shape[1]):
                 return None
             v_ = int(labels[py_, px_])
+            if shaped and v_ not in (0, outside) and v_ not in keep:
+                return v_  # a small space with no number still leads from one room to the next
             return corr0_ if v_ in corr_set_ else (v_ if v_ in keep else None)
         adj_ = collections.defaultdict(set)
 
@@ -1451,24 +1981,31 @@ def main(argv):
             if u_ is not None and v_ is not None and u_ != v_:
                 adj_[u_].add(v_)
                 adj_[v_].add(u_)
-        for h_, wx_, wy_ in door_log:
-            link_((wy_ - off_, wx_), (wy_ + off_, wx_)) if h_ else link_((wy_, wx_ - off_), (wy_, wx_ + off_))
-        for ax_, at_, a_, b_, _t in openings:
+        for entry_ in door_log:
+            link_(*door_sides(*entry_, off_))
+        for g_ in gaps:
+            link_(*g_["sides"])
+        for ax_, at_, a_, b_, _t in ([] if shaped else openings):
             mx_, my_ = to_px((a_ + b_) / 2, at_) if ax_ == "h" else to_px(at_, (a_ + b_) / 2)
             link_((my_ - off_, mx_), (my_ + off_, mx_)) if ax_ == "h" else link_((my_, mx_ - off_), (my_, mx_ + off_))
 
-        def reach_():
-            seen_, todo_ = {corr0_}, [corr0_]
+        def reach_(from_=(corr0_,)):
+            seen_, todo_ = set(from_), list(from_)
             while todo_:
                 for n_ in adj_[todo_.pop()]:
                     if n_ not in seen_:
                         seen_.add(n_)
                         todo_.append(n_)
             return seen_
-        rooms_ = [r_ for r_ in keep if r_ not in corr_set_]
+        # A room whose only drawn door is to the outdoors, such as a plant room or an outside stair, gets no invented one.
+        entered_ = {node_(*p_) for g_ in (shaped[7] if shaped else []) if g_.get("exterior") for p_ in g_["sides"]} - {None}
+        outdoors_ = reach_(entered_) - reach_()
+        rooms_ = [r_ for r_ in keep if r_ not in corr_set_ and r_ not in outdoors_]
         name_ = lambda r_: region_room[r_].get("locationCode") if r_ in region_room else f"extra{r_}"
         reach0_ = reach_()
         blocked0_ = [r_ for r_ in rooms_ if r_ not in reach0_]
+        print(f"entered only from outdoors: {[name_(r_) for r_ in outdoors_ if r_ in keep]}")
+        print(f"no drawn way in: {[name_(r_) for r_ in blocked0_]}")
         added_links_ = 0
         for _pass in range(6):
             reach1_ = reach_()
@@ -1498,7 +2035,12 @@ def main(argv):
                     for frac_ in (0.5, 0.25, 0.75, 0.1, 0.9, 0.4, 0.6, 0.0, 1.0):
                         k_ = min(int(len(py_) * frac_), len(py_) - 1)
                         cy_, cx_ = int(py_[order_[k_]]) + y0_, int(px_[order_[k_]]) + x0_
+                        back_ = rwall.copy()
                         if cut_doors(rwall, [(cx_, cy_)], mpu, log=door_log):
+                            if shaped and {node_(*p_) for p_ in door_sides(*door_log[-1], off_)} != {r_, qn_}:
+                                rwall[:] = back_  # it opened some other wall
+                                door_log.pop()
+                                continue
                             done_ = True
                             break
                     if done_:
@@ -1530,13 +2072,13 @@ def main(argv):
     # hallway only interiors: every room that is not a suite bedroom or bath needs its own door or opening onto a hallway
     fixed_ = []
     gap_door_ = {}  # door index -> room code, for doors cut in a hallway wall that open into a gap strip in front of the room
+    o_h_ = int(0.6 * ppm)
+    corr_px_ = set(corr_ids)
+
+    def hall_side_(py_, px_):
+        return 0 <= py_ < labels.shape[0] and 0 <= px_ < labels.shape[1] and int(labels[py_, px_]) in corr_px_
+
     if corr_ids:
-        o_h_ = int(0.6 * ppm)
-        corr_px_ = set(corr_ids)
-
-        def hall_side_(py_, px_):
-            return 0 <= py_ < labels.shape[0] and 0 <= px_ < labels.shape[1] and int(labels[py_, px_]) in corr_px_
-
         def room_side_(py_, px_):
             return int(labels[py_, px_]) if 0 <= py_ < labels.shape[0] and 0 <= px_ < labels.shape[1] and int(labels[py_, px_]) in region_room and int(labels[py_, px_]) not in corr_px_ else None
 
@@ -1548,14 +2090,14 @@ def main(argv):
                 for t_ in (0.2, 0.5, 0.8):  # a wide opening can serve more than one room
                     marks_.append((ax_ == "h", int(xa_ + (xb_ - xa_) * t_), int(ya_ + (yb_ - ya_) * t_)))
             for h_, wx_, wy_ in marks_:
-                p1_, p2_ = ((wy_ - o_h_, wx_), (wy_ + o_h_, wx_)) if h_ else ((wy_, wx_ - o_h_), (wy_, wx_ + o_h_))
+                p1_, p2_ = door_sides(h_, wx_, wy_, o_h_)
                 for q_, r_ in ((p1_, p2_), (p2_, p1_)):
                     if hall_side_(*q_) and room_side_(*r_) is not None:
                         got_.add(room_side_(*r_))
             return got_
         have_ = hall_rooms_()
         fixed_, none_ = [], []
-        for rid_, rm_ in region_room.items():
+        for rid_, rm_ in ({} if shaped else region_room).items():  # with measured doorways, a room off another room is a fact
             code_ = rm_.get("locationCode") or ""
             if rid_ in corr_px_ or rid_ in have_ or re.fullmatch(r"\d+[A-Z]", code_):
                 continue
@@ -1590,12 +2132,24 @@ def main(argv):
         if v_ in corr_ids:
             return "HALL"
         return region_room[v_].get("locationCode") if v_ in region_room else (f"extra{v_}" if v_ in keep else None)
+    flat_ = lambda w_: min(abs(w_[0] - w_[2]), abs(w_[1] - w_[3])) < 0.01
+    slant_px = lambda w_: [w_[0] * px_m_, SHEET_H * PX_PER_UNIT - w_[1] * px_m_, w_[2] * px_m_, SHEET_H * PX_PER_UNIT - w_[3] * px_m_]
+    slants, placed_ = slanted_kit["slanted_walls"](faces, [slant_px(w_) for w_ in walls_out if not flat_(w_)], slant_doors,
+                                                   [slant_px(w_["line"]) for w_ in windows if w_["axis"] == "d"],
+                                                   shaped[6] if shaped else ~out_mask, px_m_)
+    paths = [{"points": [[round(x_ / px_m_, 3), round(SHEET_H * mpu - y_ / px_m_, 3)] for x_, y_ in p_["line"]], "t": round(p_["t"] / px_m_, 3),
+              "openings": [{**o_, "a": round(o_["a"] / px_m_, 3), "b": round(o_["b"] / px_m_, 3)} for o_ in p_["openings"]]} for p_ in slants]
+    on_path_ = [((x0_ + x1_) / 2, (y0_ + y1_) / 2) for (x0_, y0_, x1_, y1_), ok_ in zip(slant_doors, placed_) if ok_]
+    print(f"slanted and curved walls: {len(paths)}, {sum(len(p_['points']) > 2 for p_ in paths)} of them bent, {sum(len(p_['openings']) for p_ in paths)} openings, doorways placed {sum(placed_)} of {len(placed_)}")
     door_links = []
     hall_doors = []
     for i_, (h_, wx_, wy_) in enumerate(door_log):
         o_ = int(0.6 * ppm)
-        a_, b_ = (side_name_(wy_ - o_, wx_), side_name_(wy_ + o_, wx_)) if h_ else (side_name_(wy_, wx_ - o_), side_name_(wy_, wx_ + o_))
-        door_links.append({"i": i_, "a": a_, "b": b_, "added": i_ >= n_drawn_})
+        a_, b_ = (side_name_(*p_) for p_ in door_sides(h_, wx_, wy_, o_))
+        link = {"i": i_, "a": a_, "b": b_, "added": i_ >= n_drawn_}
+        if i_ >= len(measured_) and any(math.hypot(wx_ - x_, wy_ - y_) <= ppm for x_, y_ in on_path_):
+            link["slanted"] = True  # its opening is in `paths`; the line here only approximates it
+        door_links.append(link)
         if i_ in gap_door_:
             hall_b_ = hall_side_(wy_ + o_, wx_) if h_ else hall_side_(wy_, wx_ + o_)
             a_, b_ = (gap_door_[i_], "HALL") if hall_b_ else ("HALL", gap_door_[i_])
@@ -1606,8 +2160,11 @@ def main(argv):
             rm_ = next((r_ for r_ in region_room.values() if r_.get("locationCode") == code_), {})
             kind_ = "stair" if "STAIR" in str(rm_.get("locDescription", "")) else "elevator" if "ELEVATOR" in str(rm_.get("locDescription", "")) else "room"
             hall_doors.append({"code": code_, "kind": kind_, "at": [round(wx_ / ppm, 3), round(SHEET_H * mpu - wy_ / ppm, 3)], "into": [nx_, ny_], "added": i_ >= n_drawn_})
-    door_lines = [("h", round(SHEET_H * mpu - wy_ / ppm, 3), round(wx_ / ppm - half_, 3), round(wx_ / ppm + half_, 3)) if h_ else
-                  ("v", round(wx_ / ppm, 3), round(SHEET_H * mpu - wy_ / ppm - half_, 3), round(SHEET_H * mpu - wy_ / ppm + half_, 3)) for h_, wx_, wy_ in door_log]
+    door_lines = [gap_line(measured_[h_, wx_, wy_]) if (h_, wx_, wy_) in measured_ else
+                  ("h", round(y_m(wy_), 3), round(wx_ / ppm - half_, 3), round(wx_ / ppm + half_, 3)) if h_ else
+                  ("v", round(wx_ / ppm, 3), round(y_m(wy_) - half_, 3), round(y_m(wy_) + half_, 3)) for h_, wx_, wy_ in door_log]
+    if shaped:
+        print(f"doorways measured {len(measured_)}, open edges {len(doorless)}, other drawn doors {n_drawn_ - len(measured_)}, guessed {len(door_log) - n_drawn_}")
     # stage 4: windows only where a wall is (a window with no wall within WINDOW_WALL_M floats in the air), openings already limited to real walls
     ring_edges_ = []
     for r_ in (octilinear_ring(r) for r in trace_rings(rwall)):
@@ -1776,22 +2333,33 @@ def main(argv):
     community_windows = [w_ for w_ in windows if near_c_[min(max(to_px(*win_mid_(w_))[1], 0), labels.shape[0] - 1), min(max(to_px(*win_mid_(w_))[0], 0), labels.shape[1] - 1)]]
     print(f"community rooms {len(community_rooms)}: {[c_['code'] for c_ in community_rooms]}, windows on them {len(community_windows)} of {len(windows)}")
     print(f"phase 2 hallway walls: {len(hall_wall_polys)} rings, {sum(len(r_) for r_ in hall_wall_polys)} vertices")
+    match_issues = [
+        {"id": rooms[ri]["locationCode"], "locId": rooms[ri].get("locId"), "building": rooms[ri].get("bldg"),
+         "source": source, "reason": reason, "candidatePoints": [candidate_points[rid] for rid in sorted(rids)],
+         **(label_point(ri) if source == "recognized-label" else {})}
+        for ri, source, reason, rids in issues if not (source == "manual-pin" and reason == "no-credible-region" and ri in taken)
+    ]
     plan = {
         "hallWallPolys": hall_wall_polys,
         "hallPolys": hall_polys, "communityRooms": community_rooms, "communityWallPolys": community_wall_polys, "communityWindows": community_windows,
         "source": str(src.name), "frame": "sheet meters, x east, y north, not registered to the world",
-        "metersPerSheetUnit": round(mpu, 4), "calibration": {"hits": hits, "chance": chance},
-        "rooms": out_rooms, "unmatchedRooms": unmatched,
+        "sheetWidth": SHEET_W, "sheetHeight": SHEET_H, "rasterPixelsPerSheetUnit": PX_PER_UNIT,
+        "metersPerSheetUnit": round(mpu, 4),
+        "calibration": {"hits": hits, "chance": chance, "method": "fixed" if fixed else "area-scan"},
+        "rooms": out_rooms, "unmatchedRooms": unmatched, "roomMatchIssues": match_issues, "roomAreaBuilding": building,
         "casework": casework,  # unpaired faces that stand free in a room or form small fixtures, same layout as walls
         "walls": walls_out,  # x1, y1, x2, y2, thickness, paired (1 = two faces collapsed)
+        "paths": paths,  # diagonal and curved walls: middle line, thickness, openings as meters along it from the first point
         "openings": [list(o_) for o_ in openings],  # cased openings found between collinear wall ends: axis, line, from, to, thickness
         "roomWallPolys": room_wall_polys,  # outlines of all wall, meters, every edge at 0, 45 or 90 degrees; outer rings counter clockwise, holes clockwise; doors and openings cut out; rooms closed by construction
         "boundaries": [[round(v, 3) for v in s[:4]] + [s[4]] for s in merged],  # room boundary lines, viewer layers 1, 2, 11
-        "doorSwings": doors,
+        "doorSwings": drop_curved_seats(find_doors(d["arcs"], mpu, *LEAF_M, turn=(LEAF_TURN, LEAF_TURN_MAX))),  # every leaf, also those drawn half open
         "windows": windows,
         "doorSymbols": door_like,
         "doorLines": door_lines,
         "doorLinks": door_links,
+        "exteriorDoors": [{"room": side_name_(*next(p_ for p_ in g_["sides"] if side_name_(*p_))), "line": list(gap_line(g_))} for g_ in (shaped[7] if shaped else [])
+                          if g_.get("exterior") and any(side_name_(*p_) for p_ in g_["sides"])],
         "hallDoors": hall_doors,  # one per door between a hallway and a room: code, kind (room, stair, elevator), meters, unit step into the room, added = not from a drawn swing
         "addedDoors": added_doors,
     }
@@ -1802,7 +2370,7 @@ def main(argv):
     w, h = walls.shape[1], walls.shape[0]
     px = bytearray([255]) * (w * h * 3)
     pal = {1: (224, 0, 0), 2: (0, 64, 255), 11: (255, 0, 255)}
-    g = [rasterize(d["lines"], (n,), thick=0) for n in (1, 2, 11)]
+    g = [rasterize(boundaries, (n,), thick=0) for n in (*WALL_LAYERS, VOID_LAYER)]
     for layer, grid in zip((1, 2, 11), g):
         yy, xx = np.nonzero(grid)
         for y, x in zip(yy, xx):
@@ -1852,12 +2420,62 @@ def argv_is_test(argv):
 def selftest():
     """Two boxes of known size: regions are found, match their room areas, and collinear walls merge."""
     mpu = 10.0
+    mislabeled = [[0, 0, 1, 0, 11, 0, 42], [0, 1, 1, 1, 15, 0, 43]]
+    assert boundary_lines(mislabeled, {"42": "A-FLOR-EQPM", "43": "A-SPAC-INTR"}) == [(0, 1, 1, 1, 2, 0, 43)]
+    assert _hits(np.array([100]), np.array([1.0]), 20, CAL_TOL) == 1
     box = lambda x0, y0, x1, y1: [[x0, y0, x1, y0, 1], [x1, y0, x1, y1, 1], [x1, y1, x0, y1, 1], [x0, y1, x0, y0, 1]]
     lines = box(1.0, 1.0, 1.8, 2.0) + box(3.0, 1.0, 3.6, 1.7)  # 8 x 10 m and 6 x 7 m, so the wall pixel costs under 2 percent
     st = region_stats(label_regions(rasterize(lines, (1,), thick=0)))
     rooms = [{"polySqft": 80 / SF_TO_M2}, {"polySqft": 42 / SF_TO_M2}]
-    got = match_rooms({k: v for k, v in st.items() if v >= MIN_REGION_PX and v < 50000}, rooms, mpu)
-    assert len(got) == 2, got
+    got, ambiguous = match_rooms({k: v for k, v in st.items() if v >= MIN_REGION_PX and v < 50000}, rooms, mpu)
+    assert len(got) == 2 and not ambiguous, (got, ambiguous)
+    got, ambiguous = match_rooms({1: 4000, 2: 4000}, [{"polySqft": 10 / SF_TO_M2}] * 2, mpu)
+    assert not got and ambiguous == {0: [1, 2], 1: [1, 2]}, (got, ambiguous)
+
+    # The DB IDs are unrelated to the hex handles. Prove all three links on the actual raster.
+    tagged = [(*line, 0, 101) for line in lines[:4]] + [(*line, 0, 202) for line in lines[4:]]
+    text_stroke = [3.2, 1.3, 3.3, 1.4, 0, 0, 303]
+    room_labels = label_regions(rasterize(tagged, (1,), thick=0))
+    a, b = [1.4, 1.5], [3.25, 1.35]
+    aid, bid = (point_region(room_labels, point) for point in (a, b))
+    closed = {rid: st[rid] for rid in (aid, bid)}
+    rooms = [{"locationCode": "A", "polySqft": 80 / SF_TO_M2, "objectHandle": "000af"},
+             {"locationCode": "B", "polySqft": 42 / SF_TO_M2, "hatchObjectHandle": "BE", "roomTextHandle": "C1"}]
+    capture = {"lines": tagged + [text_stroke], "externalIds": {"AF": 101, "be": 202, "C1": 303}}
+    assert ready_object_regions(capture, rooms, tagged, room_labels, closed, mpu) == {0: {aid}, 1: {bid}}
+    capture["externalIds"] = {"C1": 303}
+    assert ready_object_regions(capture, rooms, tagged, room_labels, closed, mpu) == {1: {bid}}
+    capture["externalIds"] = {"AF": 101, "00af": 202}
+    assert not ready_object_regions(capture, rooms, tagged, room_labels, closed, mpu)
+
+    no_edges = set()
+    matched, sources, issues = match_evidence(
+        room_labels, closed, rooms, mpu, {0: [v * mpu for v in a]}, {0: {bid}}, {"B": b},
+        "locationCode", no_edges,
+    )
+    assert matched[aid][0] == 0 and sources == {aid: "manual-pin", bid: "recognized-label"} and len(issues) == 1
+    matched, sources, issues = match_evidence(
+        room_labels, closed, rooms, mpu, {}, {}, {"A": b, "B": b}, "locationCode", no_edges,
+    )
+    assert not matched and not sources and len(issues) == 2
+    matched, sources, issues = match_evidence(
+        room_labels, closed, rooms, mpu, {}, {0: {aid}}, {"B": b}, "locationCode", no_edges,
+    )
+    assert sources == {aid: "ready-object", bid: "recognized-label"} and not issues
+    matched, sources, issues = match_evidence(
+        room_labels, closed, rooms, mpu, {}, {}, {"A": [1.8, 1.5]}, "locationCode", no_edges,
+        skip_area={1}, label_bounds={"A": [1.77, 1.48, 1.83, 1.52]},
+    )
+    assert sources == {aid: "recognized-label"} and not issues
+    sparse = np.zeros((100, 100), dtype=np.int32)
+    sparse[10:70, 10:12] = 5
+    sparse[68:70, 10:80] = 5
+    sparse_stats = region_stats(sparse)
+    room = {"locationCode": "A", "polySqft": sparse_stats[5] * (mpu / PX_PER_UNIT) ** 2 / SF_TO_M2}
+    matched, _, issues = match_evidence(sparse, sparse_stats, [room], mpu, {}, {}, {}, "locationCode", no_edges)
+    assert not matched and issues == [(0, "area", "sparse-area-region", {5})]
+    matched, sources, issues = match_evidence(sparse, sparse_stats, [room], mpu, {}, {0: {5}}, {}, "locationCode", no_edges)
+    assert sources == {5: "ready-object"} and not issues
     merged = merge_collinear([(0, 0, 1, 0, 1), (1, 0, 2, 0, 1), (5, 0, 6, 0, 1)])
     assert len(merged) == 2, merged
     wl = [[0, 0, 5 / mpu, 0, 2], [0, 0.1 / mpu, 2 / mpu, 0.1 / mpu, 7], [0.2 / mpu, 0.2 / mpu, 2 / mpu, 0.2 / mpu, 7],
@@ -1909,6 +2527,33 @@ def selftest():
     assert [(a["room"], a["to"]) for a in got] == [("B", "C")], got
     got2, _ = plan_missing_doors(lab, {1: {"locType": "940"}, 2: {"locType": "910"}}, [(50, 81)], 10.0, px=200)
     assert got2 == [], got2
+    # Two rooms with a wall between them and a third open to the second across one stroke: only the wall is an edge.
+    lab = np.full((60, 160), 9, dtype=np.int32)
+    lab[10:50, 10:50], lab[10:50, 56:100], lab[10:50, 101:150] = 1, 2, 3
+    lab[10:50, 100] = 0
+    at_x = sorted(round((e[0] / mpu) * PX_PER_UNIT) for e in shape_edges(lab, {1, 2, 3}, lab != 9, mpu) if abs(e[0] - e[2]) < 1e-6)
+    assert at_x == [10, 50, 56, 150], at_x
+    # A doorway notch deeper than a pixel splits a wall's edge in three and leaves its two sides where they were.
+    room = np.zeros((30, 60), dtype=bool)
+    room[5:20, 5:55] = True
+    room[20:23, 20:35] = True
+    assert {(35, 20, 55, 20), (20, 23, 35, 23), (5, 20, 20, 20)} == {(min(a, c), b, max(a, c), d) for a, b, c, d in straight_runs(trace_rings(room)[0]) if b == d and b >= 20}
+    # Paint edges: the short piece beside a doorway is kept, a measured opening is cut out, and an open leaf is not a wall.
+    edge = [[0, 2, 0.5, 2, 2], [1.4, 2, 4, 2, 2]]
+    assert fill_boundary_gaps([], edge)[1] == 1 and fill_boundary_gaps([], edge, painted=True)[1] == 2
+    assert cut_inferred([[0, 2, 4, 2, 0.09, 2], [0, 2, 4, 2, 0.2, 1]], [("h", 2.1, 1, 3, 0)]) == [[0, 2, 1, 2, 0.09, 2], [3, 2, 4, 2, 0.09, 2], [0, 2, 4, 2, 0.2, 1]]
+    faces = [[0, 2, 4, 2, 0.09, 2], [0, 2.3, 4, 2.3, 0.09, 2]]
+    assert open_far_faces(faces, [("h", 2.1, 1, 2)]) == [faces[0], [0, 2.3, 1, 2.3, 0.09, 2], [2, 2.3, 4, 2.3, 0.09, 2]]
+    # A hall 0.4 m deep keeps both its walls (outsides away from each other); the two faces of a 0.4 m wall are one.
+    assert fill_boundary_gaps([], [[0, 1, 4, 1, 2], [4, 0.6, 0, 0.6, 2]], painted=True)[1] == 2
+    assert fill_boundary_gaps([], [[4, 1, 0, 1, 2], [0, 0.6, 4, 0.6, 2]], painted=True)[1] == 1
+    leaf, beside = [0.5, 2, 0.5, 2.9, 0.09, 2], [0.4, 2, 0.4, 5, 0.09, 2]
+    assert drop_open_leaves([leaf, beside], [(0.5, 2, 0.9, 0, math.pi / 2)], [("h", 2, 0.5, 1.4)]) == [beside]
+    swing = lambda r, start=0.0: [1, 1, start, (start + math.pi / 2) % (2 * math.pi), r, 0]
+    assert len(find_doors([swing(0.9, 6.0)], 1)) == 1, "a swing across the zero angle"
+    half = [(0, 0, 1, 1.8, 0.9, 4)]
+    assert not find_doors(half, 1) and len(find_doors(half, 1, *LEAF_M, turn=(LEAF_TURN, LEAF_TURN_MAX))) == 1, "a leaf drawn half open"
+    assert len(drop_curved_seats(find_doors([swing(0.7), swing(0.8), swing(0.9)], 1))) == 0
     print("selftest ok")
 
 

@@ -69,7 +69,7 @@ export interface SaveData {
   swingTipSeen?: boolean; // the first-time web swing tip has been shown
   sportGuidesSeen?: string[]; // ids of sports whose first-time popup has been shown
   look?: Look; // character screen choice, normalized on load
-  settings: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; quality?: Tier; style?: Style; resolution?: number; fpsCap?: number; renderDistance?: number; fun?: FunSettings }; // quality unset means pick from hardware
+  settings: { sensitivity: number; volume: number; mix?: Mix; fov?: number; speedFov?: boolean; reduceMotion?: boolean; firstPerson: boolean; quality?: Tier; style?: Style; adminStyle?: boolean; resolution?: number; fpsCap?: number; renderDistance?: number; fun?: FunSettings }; // quality unset means pick from hardware, adminStyle: an admin chose the style
 }
 
 export const defaultSave = (): SaveData => ({

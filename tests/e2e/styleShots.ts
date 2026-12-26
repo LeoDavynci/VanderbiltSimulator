@@ -17,7 +17,7 @@ const SHOTS: { name: string; pos: P3; target: P3; hour: number; weather?: string
   { name: "aerial", pos: [120, 70, 160], target: [-40, 5, -40], hour: 13 },
 ];
 mkdirSync(out, { recursive: true });
-const { page, errors, close } = await openGame(undefined, { port: Number(process.env.FIT_PORT ?? 5199), width: 1280, height: 720, args: [], query: `q=high&style=${style}` });
+const { page, errors, close } = await openGame(undefined, { width: 1280, height: 720, args: [], query: `q=high&style=${style}` });
 try {
   await page.evaluate(() => { document.getElementById("ui")!.style.display = "none"; });
   for (const shot of SHOTS) {

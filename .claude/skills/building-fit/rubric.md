@@ -1,6 +1,6 @@
 # Building fit rubric
 
-Score one building out of 100 from the contact sheets (`tests/e2e/out/sheet-<slug>-*.png`: reference left, clean render right), `plan.png` and `heights.png` in `data/reference/<slug>/`, and `plans.md` if there is one. The `ge-` pairs share one camera, so compare positions and sizes directly: something 5 percent wider in the render is 5 percent too wide in the model. Before scoring, list the site parts and facade zones you see in the references. Open a full-size image when a sheet leaves real doubt. If a tree or a neighbor hides something in every picture, mark "could not judge" instead of guessing, and exclude that from the denominator.
+Score one building out of 100 from the reference sheets (`tests/e2e/out/sheet-<slug>-review-*.png`), `plan.png`, `heights.png` and any `plans.md` in `data/reference/<slug>/`. Check camera alignment before comparing positions and sizes. List the site parts and facade zones you see in the references. Open a full-size image when a sheet leaves real doubt. Mark occluded or missing evidence as "could not judge" and exclude those points from the denominator.
 
 | Item | Points | Judge |
 |---|---|---|
@@ -17,12 +17,14 @@ MATCH (full points), CLOSE (half or more), OFF (under half) plus one concrete nu
 
 Give positions in the building's u and w meters, read from `plan.png`, so the builder can apply the fix without measuring again.
 
-## Second look
+## Independent re-score
 After the fixes you get new sheets and a list of what changed. Judge the changed items again, look for anything that got worse, keep the other scores, and write the final total next to the first. The final total is the building's recorded score.
 
 ## Also report
-- Total out of 100, and the denominator if items were unjudgeable.
+
+Use the [issue checklist](../../building-common/reporting.md). Keep visual fidelity, reference coverage, and playability separate.
+- Normalize earned visual points to 100 using the judged points available. Report earned points, judged points available and reference coverage beside the normalized score. If nothing can be judged, record the score as unavailable.
 - Which reference angles were unusable and what capture would unblock them.
 - State that the score is rubric-only.
 
-Pass bar: 90 or more. Never edit code or run renders, tests or the build. Write the report to `docs/fit-reports/<slug>.md`.
+Pass bar: 90 or more on the visual rubric. Use the [shared validation guide](../../building-common/validation.md) for the optional third pass. Never edit code or run renders, tests or the build. Write the report to `docs/fit-reports/<slug>.md`.

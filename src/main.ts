@@ -74,6 +74,7 @@ import { PostProcess } from "./systems/postProcess";
 import { nightAmount } from "./world/nightMath";
 import { skyState } from "./world/sky";
 import { graphicsStyle, Quality, resolveTier, tierSettings } from "./systems/quality";
+import { forgetStyle } from "./systems/realismMath";
 import { QualityGovernorSystem } from "./systems/qualityGovernor";
 import { defaultRenderDistance } from "./systems/qualityMath";
 import { AuraFarm } from "./systems/auraFarm";
@@ -237,6 +238,7 @@ import { loadPersonTextures } from "./world/personLook";
 const canvas = document.getElementById("game") as HTMLCanvasElement;
 const mobile = isTouchDevice();
 const save = loadSave();
+forgetStyle(save.settings);
 const hyper = graphicsStyle(resolveTier(save.settings.quality), save.settings.style) === "hyper";
 const game = new Game(canvas, mobile, hyper);
 const { scene } = game;
@@ -384,6 +386,7 @@ if (import.meta.env.DEV) Object.assign(window, { setDisguise: setAdminDisguise }
 game.events.on("accountChanged", ({ name }) => {
   net.setName(name ?? guestName);
   walker.admin = account.admin;
+  if (forgetStyle(save.settings, account.admin)) writeSave(save); // seen from the next visit on
   if (!walker.canFly) walker.flying = false;
   if (!account.admin && adminDisguise) setAdminDisguise(null);
 });
@@ -1252,6 +1255,7 @@ async function prepareWorld(): Promise<void> {
     swing: (name, open) => buildingAccess.swingDoor(name, open),
     door: (exit) => exitDoor(exit, buildingAccess.layout?.meshes ?? []),
   }, Math.min(1, tierCfg.crowdMul)));
+  buildingAccess.passersby = () => strollers.where;
   const streetPictures = new StreetPictures(scene, (way) => buildingAccess.outsideOf(way), (mesh) => walker.isMe(mesh));
   buildingAccess.onGoingIn = (doors) => { streetPictures.take(doors).catch((e: unknown) => console.warn("No pictures of the street", e)); };
   game.add(new Doorways(scene, () => strollers.doorways, () => nightAmount(skyState(time.skyHour).elevationDeg), { cut: (door) => roomDoor(door, buildingAccess.layout?.meshes ?? []), material: "buildingLobby", day: CONFIG.roomPeople.stroll.day, night: () => CONFIG.roomPeople.stroll.night, layer: CONFIG.render.interiorLayerMask, doors: () => strollers.ways, pictures: streetPictures }, () => walker.body.position));
