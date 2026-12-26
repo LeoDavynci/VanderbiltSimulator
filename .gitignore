@@ -26,6 +26,7 @@ data/*
 !/public/world/map-context.json
 !/public/world/skyline.json
 !/public/world/roads.json
+!/public/world/parking.json
 !/public/world/terrain.json
 !/public/world/trees.json
 !/public/world/chunk_[0-9-]*_[0-9-]*.terrain.bin
