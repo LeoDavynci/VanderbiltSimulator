@@ -13,7 +13,8 @@ import { mulberry32 } from "../props/ambientMath";
 import { tours, tourAt, tourExit, tourPoint, tourSeats, type Tour, type TourPose, type TourSeat } from "../props/broadwayTours";
 import type { Circle } from "../props/colliders";
 import type { FurnitureSeat } from "../props/furnitureSeats";
-import { buildTour } from "../world/broadwayTours";
+import { buildTour, TOUR_LAMPS } from "../world/broadwayTours";
+import type { LightCar } from "../world/carLightMath";
 
 const T = CONFIG.broadway.tours;
 type Floor = (x: number, z: number) => number;
@@ -24,6 +25,7 @@ class TourVehicle {
   readonly free: { local: TourSeat; seat: FurnitureSeat }[] = [];
   private guests: Passenger[] = [];
   readonly circles: Circle[] = [];
+  stopped = false;
   private spots: TourSeat[];
 
   constructor(private scene: Scene, readonly kind: Tour) {
@@ -56,6 +58,7 @@ class TourVehicle {
   move(p: TourPose, floor: Floor, seconds: number, distance: number): void {
     const { root, wheels, glow, pedals } = this.model, spec = T[this.kind];
     root.setEnabled(true);
+    this.stopped = p.stopped;
     const axle = spec.length / 2 - 0.8;
     const front = floor(...tourPoint(p, 0, axle)), rear = floor(...tourPoint(p, 0, -axle));
     const y = (front + rear) / 2, pitch = Math.atan2(rear - front, axle * 2);
@@ -111,6 +114,10 @@ export class PartyTours implements System {
 
   colliders = (visit: (circle: Circle) => void): void => {
     for (const v of this.fleet.values()) if (v.model.root.isEnabled()) for (const c of v.circles) visit(c);
+  };
+
+  lights = (light: LightCar): void => {
+    for (const { kind, stopped, model: { root } } of this.fleet.values()) if (root.isEnabled()) light(TOUR_LAMPS[kind], root.position.x, root.position.y, root.position.z, root.rotation.y, root.rotation.x, stopped);
   };
 
   update(): void {

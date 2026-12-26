@@ -24,6 +24,7 @@ import type { SportEvent } from "../net/sports";
 import type { RaceTime } from "../net/race";
 import { Wanderer } from "../npc/wanderMath";
 import type { Graph } from "../props/sidewalkGraph";
+import type { LightCar } from "../world/carLightMath";
 import { RemoteKit, RemotePlayer } from "./remotePlayer";
 
 const N = CONFIG.net;
@@ -182,6 +183,9 @@ export class Net implements System {
       return p && p.ride === 3 && !r.hidden ? [{ id, x: p.x, y: p.y, z: p.z, yaw: p.yaw, speed: p.speed, front: +!!p.skid?.front, rear: +!!p.skid?.rear }] : [];
     });
   }
+
+  /** The lamps of the cars other players drive. */
+  carLights = (light: LightCar): void => { for (const r of this.remotes.values()) r.lights(light); };
 
   get others(): string[] { return [...this.remotes.values()].map((r) => r.name); }
 

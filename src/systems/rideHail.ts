@@ -4,7 +4,8 @@ import type { EventBus } from "../core/events";
 import type { System } from "../core/game";
 import type { Input } from "../core/input";
 import type { Circle } from "../props/colliders";
-import { buildCarMesh } from "../world/vehicleMeshes";
+import type { LightCar } from "../world/carLightMath";
+import { buildCarMesh, CAR_LAMPS } from "../world/vehicleMeshes";
 import { WaypointBeacon } from "./waypointBeacon";
 
 const R = CONFIG.rideHail;
@@ -135,6 +136,8 @@ export class RideHail implements System {
     if (!car || this.state !== "waiting") return;
     for (const k of [-1.3, 1.3]) visit({ x: car.position.x + Math.sin(car.rotation.y) * k, z: car.position.z + Math.cos(car.rotation.y) * k, r: R.solidR, y0: car.position.y, h: 1.5 });
   };
+
+  readonly lights = (light: LightCar): void => { const c = this.car; if (c) light(CAR_LAMPS.sedan, c.position.x, c.position.y, c.position.z, c.rotation.y, 0, this.state === "waiting"); };
 
   private build(): Mesh {
     const car = buildCarMesh(this.scene, R.color);

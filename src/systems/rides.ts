@@ -349,7 +349,7 @@ export class Rides implements System {
       this.carSpeed = speed;
       const cs = w.carState;
       const ang = cs ? carBodyAngles(cs.ax, cs.ay) : { pitch: 0, roll: 0 };
-      this.traffic!.drive(this.car, { ...p, ...bodyMiddle(p.x, p.z, p.yaw) }, cs ? { steer: cs.steer, pitch: ang.pitch, roll: ang.roll, vLong: cs.vLong, dt, slope: w.pitchOfRide, squat: w.squat } : undefined); // the model's wheels on the physics axles
+      this.traffic!.drive(this.car, { ...p, ...bodyMiddle(p.x, p.z, p.yaw) }, cs ? { steer: cs.steer, pitch: ang.pitch, roll: ang.roll, vLong: cs.vLong, dt, slope: w.pitchOfRide, squat: w.squat, braking: Math.abs(cs.vLong) < CONFIG.carLights.stopped || cs.ax * Math.sign(cs.vLong) < -CONFIG.carLights.brakeAcc } : undefined); // the model's wheels on the physics axles
     } else this.carSpeed = 0;
     if (this.current) {
       const p = w.pose, c = this.current;
