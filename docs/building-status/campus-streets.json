@@ -222,16 +222,6 @@
       ]
     },
     {
-      "name": "2010 West End",
-      "buildings": [
-        "way/1390779602"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: West End Avenue"
-      ]
-    },
-    {
       "name": "Chabad at Vanderbilt University",
       "buildings": [
         "way/1390777181"
@@ -802,16 +792,6 @@
       ]
     },
     {
-      "name": "Elliston 23",
-      "buildings": [
-        "relation/10691763"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Elliston Place"
-      ]
-    },
-    {
       "name": "Elliston Point",
       "buildings": [
         "way/662264297"
@@ -972,16 +952,6 @@
       ]
     },
     {
-      "name": "Embassy Suites by Hilton Nashville at Vanderbilt",
-      "buildings": [
-        "way/592153795"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Lyle Avenue and 19th"
-      ]
-    },
-    {
       "name": "Happy Does",
       "buildings": [
         "way/683962461"
@@ -1055,16 +1025,6 @@
       "name": "Americana Apartments",
       "buildings": [
         "way/450607577"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 19th Avenue South"
-      ]
-    },
-    {
-      "name": "The Morris Apartments",
-      "buildings": [
-        "way/575904277"
       ],
       "score": null,
       "pushes": [
@@ -2642,16 +2602,6 @@
       ]
     },
     {
-      "name": "Artison on 18th",
-      "buildings": [
-        "way/592153809"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: 18th Avenue South at Chet Atkins Place"
-      ]
-    },
-    {
       "name": "University Square Condos",
       "buildings": [
         "way/592153812"
@@ -2999,16 +2949,6 @@
       "score": null,
       "pushes": [
         "Dec 25: Terrace Place, north side"
-      ]
-    },
-    {
-      "name": "Little Rey",
-      "buildings": [
-        "way/544053310"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: 21st Avenue at West End"
       ]
     },
     {

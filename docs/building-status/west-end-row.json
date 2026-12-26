@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-26",
+  "places": [
+    {
+      "name": "Shops at 2014 to 2034 West End, Little Rey",
+      "buildings": [
+        "strip/2014-west-end",
+        "strip/2022-west-end",
+        "strip/2028-west-end",
+        "strip/dgx",
+        "way/544053310"
+      ],
+      "score": 68.5,
+      "done": false,
+      "pushes": [
+        "Dec 24 to 25: built with the streets round campus",
+        "Dec 26: rebuilt from the aerial, the laser scan and Google Earth, first check 68.5, now 68.5, fixes under way"
+      ]
+    }
+  ]
+}
