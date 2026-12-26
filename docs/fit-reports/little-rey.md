@@ -11,6 +11,7 @@ Independent check, 2026-12-26. Rubric-only score. Pass bar 90. References and sh
 | Third | 81 |
 | Fourth | 84.5 |
 | Fifth (scored from scratch) | 79.5 |
+| Sixth | 86.5 |
 
 The fifth total is lower than the fourth although the listed fixes mostly landed. A fresh count found a street side wall and grass strips that earlier looks missed, and the new renders show grass and mulch beside the building.
 
@@ -43,5 +44,31 @@ All five give about 91. The first four alone give about 90, with no margin.
 
 - ge-ne, ge-se, ge-u0, ge-u1 and ge-w1 hide Little Rey behind trees or other buildings. It was judged on ge-sw, ge-nw, ge-w0 and the aerial plan.
 - Door and window detail is smeared in Google Earth. Straight on street photos would settle it.
+
+No code was edited and no renders, tests or builds were run.
+
+## Sixth look
+
+The five fixes above were judged on the sixth set of sheets.
+
+| Item | Points | Fifth | Sixth | Note on sixth |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 17.5 | 17.5 | CLOSE. Unchanged. |
+| Heights within 10 percent | 15 | 13.5 | 13.5 | CLOSE. Unchanged. |
+| Roof shapes and colors | 10 | 9 | 9 | CLOSE. Unchanged. |
+| Facade | 15 | 13 | 13 | CLOSE. The parapet wave is still shallower than the photo. |
+| Site parts | 25 | 15 | 22 | CLOSE. Six equal shares: lot 3.6 (all stall rows and north stalls, hatched bays not visible), patio 3, sidewalks 4, cross street wall 4, dumpster enclosure 4, three rear tables 3.4. |
+| Colors and materials | 10 | 9 | 8.5 | CLOSE. Patio is mostly dark from several angles. |
+| No visible defects | 5 | 2.5 | 3 | CLOSE. Grass wedges and green line are gone. The patio paving has dropped out under the asphalt again in the north west, west and straight down views, with a jagged bite in the south east view. It showed from every angle in the fifth look. |
+| **Total** | **100** | **79.5** | **86.5** | Pass bar 90. Not passed. |
+
+### Shortest list of fixes to pass
+
+1. Patio paving, u 271 to 291, w -119 to -105 (+3). Keep it above the lot surface so it shows from every angle, near and far.
+2. Front parapet of the main block, behind the canopy (+1). A deeper wave: raised center with a dip on each side, about 0.8 m.
+
+Both give about 90.5, a margin of only half a point. Also worth doing: hatched bays at u 262 to 272, w -111 to -107 and u 272 to 276, w -100 to -92, which do not show in any render (+0.5).
+
+A gap in the cross street sidewalk and wall near the east end is not clearly in any photo. It was not deducted.
 
 No code was edited and no renders, tests or builds were run.

@@ -1,5 +1,5 @@
 import { awning, box, type Lot, type Op, type Win } from "../broadway/kit";
-import { dark, floors, letters, pitched, stand, steps, tree, unit } from "./kitParts";
+import { dark, floors, letters, pitched, steps, tree, unit } from "./kitParts";
 import type { Strip } from "./index";
 import { hipped } from "./campusRoofs";
 import { noRoofKit, shell, type Wallside } from "./commonsEdge";
@@ -9,24 +9,56 @@ import { noRoofKit, shell, type Wallside } from "./commonsEdge";
 // Earth's October 2025 scan (the lidar grid stops south of here). Names from the scan's own labels and the lettering on the walls.
 
 // ------------------------------------------------------------------- the Sportsplex tennis halls, seen from the park: x runs north to south
-const tennis: Lot = {
-  id: "way/347331064", name: "Sportsplex indoor tennis", side: "S", u: [121.9, 161.6], front: 31.1, depth: 76.2, height: 6.3, wall: "sky",
-  windows: [], doors: [{ x: 30.4, w: 1.9, h: 2.4, name: "Sportsplex indoor tennis" }],
-  ops: [...pitched(0, 39.7, 6.3, 3.3, 0, 76.2, "trimWhite", "sky"), ...steps(1.6, 3.04, 13).map((x) => box(x, 0.4, 0.07, 6, 0.07, "slate")), box(19.85, 0, 39.7, 0.5, 0.1, "concrete"), awning(30.4, 2.6, 3, "slate", 1.2, 0.5), ...[8, 31.7].map((x) => box(x, 5.4, 0.6, 0.3, 0.7, "trimCream"))],
-  signs: [letters(19.8, 6.7, 11, 1.3, "INDOOR TENNIS", "#f4f1e8", 0.6, 0.8)],
-  flank: { at: "right", windows: floors(steps(5.9, 5.85, 12), [4.4], 2.2, 0.7, { cols: 3 }), ops: [box(38, 0, 76.2, 0.5, 0.08, "concrete"), ...steps(3, 5.85, 13).map((x) => box(x, 0.4, 0.07, 5.6, 0.07, "slate")), box(60, 0, 2.4, 2.5, 0.1, "trimWhite")] },
+const TE = { eave: 7.2, rise: 4.2 } as const, CL = { eave: 8.6, rise: 3.5 } as const;
+/** A fence round a group of courts: corner points as x, back and the ground there. A dark windscreen below, rails and posts to three meters. */
+const pen = (ring: readonly (readonly [number, number, number])[]): Op[] => ring.flatMap(([x0, b0, y0], i): Op[] => {
+  const [x1, b1, y1] = ring[(i + 1) % ring.length]!, along = Math.abs(x1 - x0) > Math.abs(b1 - b0), dx = along ? 0 : 0.07, db = along ? 0.07 : 0, len = Math.hypot(x1 - x0, b1 - b0), n = Math.max(1, Math.round(len / 7));
+  const bar = (top: number, deep: number, tone: "moss" | "slate"): Op => ({ k: "ramp", pts: [[x0 - dx, -(b0 - db)], [x1 - dx, -(b1 - db)], [x1 + dx, -(b1 + db)], [x0 + dx, -(b0 + db)]], tops: [y0 + top, y1 + top, y1 + top, y0 + top], deep, tone });
+  return [bar(1.7, 1.75, "moss"), bar(3, 0.08, "slate"), bar(2.4, 0.05, "slate"), ...Array.from({ length: n }, (_, q) => unit(x0 + ((x1 - x0) * q) / n, y0 + ((y1 - y0) * q) / n - 0.3, b0 + ((b1 - b0) * q) / n, 0.12, 3.35, 0.12, "slate"))];
+});
+/** A net across a court whose long side runs along x. */
+const net = (x: number, back: number, wide: number, y: number): Op[] => [unit(x, y - 0.1, back, 0.05, 0.95, wide, "ink"), unit(x, y + 0.85, back, 0.09, 0.1, wide, "trimWhite"), ...[-1, 1].map((e) => unit(x, y - 0.1, back + (e * wide) / 2, 0.12, 1.15, 0.12, "steel"))];
+const mast = (x: number, back: number, y: number): Op[] => [unit(x, y - 0.4, back, 0.2, 10.4, 0.2, "steel"), unit(x, y + 9.9, back, 1.5, 0.3, 0.5, "trimWhite")];
+/** Stands of pale aluminum on an open steel frame. low: the side toward the court. */
+const bleacher = (x: number, back: number, w: number, d: number, rows: number, low: "left" | "right" | "front" | "back", y: number): Op[] => {
+  const side = low === "left" || low === "right", first = low === "left" || low === "front", run = side ? w : d, len = side ? d : w, at = (q: number, a: number, h: number, up: number, t: number, l: number, tone: "silver" | "steel"): Op => (side ? unit(x + a, y + up, back + q, t, h, l, tone) : unit(x + q, y + up, back + a, l, h, t, tone));
+  return [...Array.from({ length: rows }, (_, i): Op[] => { const r = first ? i : rows - 1 - i, a = ((i + 0.5) / rows - 0.5) * run; return [at(0, a, 0.1, 0.5 + r * 0.55, run / rows - 0.1, len, "silver"), at(0, a + (first ? 0.12 : -0.12), 0.08, 0.86 + r * 0.55, 0.3, len, "silver")]; }).flat(),
+    ...Array.from({ length: Math.max(2, Math.round(len / 5)) + 1 }, (_, i): Op[] => { const q = -len / 2 + (len * i) / Math.max(2, Math.round(len / 5)); return [0.1, 0.5, 0.95].map((s) => at(q, (first ? s - 0.5 : 0.5 - s) * run, 0.5 + s * rows * 0.5 + 0.5, -0.5, 0.12, 0.12, "steel")); }).flat(), at(0, (first ? 0.49 : -0.49) * run, 0.08, rows * 0.55 + 1, 0.08, len, "steel")];
 };
+const tennis: Lot = {
+  id: "way/347331064", name: "Sportsplex indoor tennis", side: "S", u: [121.9, 161.6], front: 31.1, depth: 76.2, height: TE.eave, wall: "frost",
+  windows: [], doors: [{ x: 30.4, w: 1.9, h: 2.4, name: "Sportsplex indoor tennis" }],
+  ops: [noRoofKit, ...pitched(0, 39.7, TE.eave, TE.rise, 0, 76.2, "trimWhite", "frost"), ...steps(1.6, 3.04, 13).map((x) => box(x, 0.4, 0.07, 6.7, 0.05, "sky")), box(19.85, 0, 39.7, 0.5, 0.1, "concrete"), awning(30.4, 2.6, 3, "slate", 1.2, 0.5), ...[8, 31.7].map((x) => box(x, 6.2, 0.6, 0.3, 0.7, "trimCream")),
+    // fences, nets and light masts of every outdoor court
+    ...pen([[46.1, -36.5, 1.45], [82.3, -36.5, 2.32], [82.5, -1.9, 0.98], [46.8, -1.9, 0.24]]), ...pen([[4.5, -37, 1.57], [40.3, -37, 1.76], [40.9, -2.4, 0.09], [5, -2.4, 0.41]]), ...pen([[46.1, 3, 0.19], [82.8, 3, 1], [82.7, 35.8, 0.6], [46, 35.8, -0.22]]), ...pen([[45.7, 43.6, -0.31], [81.6, 43.1, 0.29], [82.1, 77.8, 0.17], [46.5, 78, -0.22]]),
+    ...pen([[4, 127.8, 0.51], [39.7, 127.8, 0.56], [39.7, 189, 1.44], [4, 189, 1.25]]), ...pen([[-36.5, 127.7, -1.54], [0.1, 127.7, 0.49], [0.1, 160.3, 0.69], [-36.5, 160.3, -0.86]]),
+    ...([[64.2, -28, 1.7], [64.6, -10.9, 1], [22.4, -28.4, 1.4], [22.8, -11.2, 0.8], [64.4, 11.2, 0.5], [64.4, 27.6, 0.3], [63.7, 51.9, 0], [64, 69, 0], [21.8, 136, 0.7], [21.8, 151.3, 0.9], [21.8, 166.2, 1.1], [21.8, 181.5, 1.3]] as const).flatMap(([x, b, y]) => net(x, b, 11.6, y)), ...([[-8.5, 0.2], [-28, -0.9]] as const).flatMap(([x, y]) => [132, 140.6, 148.6, 156.4].flatMap((b) => net(x, b, 6.6, y))),
+    ...([[-31, 122.5, -0.9], [-11, 122.5, 0], [11, 122.5, 0.4], [34, 122.5, 0.5], [-27, 83, -0.4], [-11, 83, -0.3], [52, 80, -0.2], [64, 80, 0], [76, 80, 0.1], [52, 39.6, -0.2], [64, 39.6, 0], [76, 39.6, 0.3], [10, -0.6, 0.3], [23, -0.6, 0.2], [36, -0.6, 0.1], [52, 0.4, 0.2], [65, 0.4, 0.5], [76, 0.4, 0.8]] as const).flatMap(([x, b, y]) => mast(x, b, y)),
+    // columnar evergreens along the hall, a dense row by the stadium, clipped shrubs, machines on their pads
+    ...[68, 61, 50, 21].map((b): Op => ({ k: "tank", x: 42.6, y: -0.6, back: b, r: 1.35, h: 6.4, tone: "moss" })), ...steps(110, 2.6, 5).flatMap((b, i) => [20.6, 23.6].map((x): Op => ({ k: "tank", x: x + (i % 2) * 0.7, y: -0.2, back: b, r: 1.45, h: 5 + (i % 3) * 0.4, tone: "moss" }))), ...[108, 99].flatMap((b) => [unit(69, -0.4, b, 8, 0.75, 3, "brown"), ...steps(66, 2, 4).map((x): Op => ({ k: "tank", x, y: 0.1, back: b, r: 0.75, h: 1.1, tone: "moss" }))]), ...[53, 45, 23].flatMap((b) => [unit(-2.4, -0.5, b, 2.6, 0.7, 2.6, "concrete"), unit(-2.4, 0.2, b, 1.7, 1.6, 1.7, "steel")])],
+  signs: [],
+  flank: { at: "right", windows: [], ops: [box(38, 0, 76.2, 0.5, 0.08, "concrete"), ...steps(3, 5.85, 13).map((x) => box(x, 0.4, 0.07, 6, 0.05, "sky")), box(38, 6.25, 76.2, 0.9, 0.1, "blush"), box(60, 0, 2.4, 2.5, 0.1, "trimWhite")] },
+};
+const clK = shell("S", [99.3, 138.7], 112.6);
+{ // the side to the south: a steel stair up to a door, slanted strips of windows beside it, two framed bays of glass; a ribbon of windows high on the gable
+  const b = clK.back(26.8), l = clK.left(), pane = { ...dark, deep: 0.12 } as const; for (const p of [5.4, 10.6]) for (const y of [1.4, 5]) { b.win(p, y, 3.4, 1.8, { ...pane, cols: 3 }); b.op(p, y - 0.25, 4, 0.2, 0.3, "trimWhite"); b.op(p, y + 1.9, 4, 0.2, 0.3, "trimWhite"); }
+  for (const p of [15, 18.4, 21.8]) b.win(p, 4.6, 2.6, 0.9, { ...pane, cols: 2 }); b.op(26.6, 4.5, 1.1, 2.2, 0.1, "slate"); for (const p of [8, 11.6, 15.2, 18.8, 22.4]) l.win(p, 5.6, 3.2, 1, { ...pane, cols: 3 });
+}
 const club: Lot = {
-  id: "way/347331063", name: "Sportsplex tennis center", side: "S", u: [99.3, 138.7], front: 112.6, depth: 26.8, height: 7.4, wall: "sky", windows: [], doors: [],
-  ops: [...steps(2, 2.95, 13).map((x) => box(x, 0.4, 0.07, 6.8, 0.07, "slate")),
-    // the stands round the pickleball courts to the north, open steel benches
-    ...stand(-35.9, 3.0, 17, 4.3, 5, "back"), ...stand(-16.6, 3.1, 17, 4.4, 5, "back"), ...stand(-52.9, 12.8, 5.2, 14, 5, "right"), ...stand(-53, 28.4, 5.4, 14, 5, "right"), ...stand(-26.4, 37.2, 37, 6.6, 7, "front")],
+  id: "way/347331063", name: "Sportsplex tennis center", side: "S", u: [99.3, 138.7], front: 112.6, depth: 26.8, height: CL.eave, wall: "frost", windows: [], doors: [],
+  ops: [noRoofKit, ...clK.ops, ...steps(2, 2.95, 13).map((x) => box(x, 0.4, 0.07, 8, 0.05, "sky")),
+    // the stands round the pickleball courts to the north: a long one behind, two blocks across from it, one at each half of the far end
+    ...bleacher(-25.9, 37, 38, 7, 8, "front", 0.4), ...bleacher(-35.4, 4.6, 17, 6.6, 8, "back", -0.1), ...bleacher(-16.4, 4.6, 17, 6.6, 8, "back", 0.1), ...bleacher(-52.2, 29.5, 7, 15.6, 8, "right", -0.5), ...bleacher(-52.2, 13, 7, 14.6, 8, "right", -0.3), ...[[-37.4, 27], [-15.4, 27], [-37.4, 14.5], [-15.4, 14.5]].flatMap(([x, b]) => net(x!, b!, 6.6, 0.1)), ...pen([[-26.4, 9, 0], [-26.3, 33, 0.4]]).slice(0, 8), ...bleacher(8, 42.5, 8, 2.4, 3, "front", 0.7),
+    // the stair, the fenced yard with its bent corner, machines along the wall
+    ...[0, 1].flatMap((i): Op[] => { const a = i ? 28.4 : 37.4, e = i ? 33 : 32.8, b = 28 + i * 1.3, y = 0.5 + i * 2; return [{ k: "ramp", pts: [[a, -b], [e, -b], [e, -(b + 1.1)], [a, -(b + 1.1)]], tops: i ? [y + 2, y, y, y + 2] : [y, y + 2, y + 2, y], deep: 0.25, tone: "steel" }, { k: "ramp", pts: [[a, -(b + 1.05)], [e, -(b + 1.05)], [e, -(b + 1.12)], [a, -(b + 1.12)]], tops: i ? [y + 3, y + 1, y + 1, y + 3] : [y + 1, y + 3, y + 3, y + 1], deep: 0.1, tone: "steel" }]; }), unit(27, 4.3, 28.4, 3.2, 0.2, 3, "steel"), unit(33.4, 2.3, 28.8, 1.6, 0.2, 2.6, "steel"), ...[[26, 29.8], [28.2, 29.8], [33.8, 30]].map(([x, b]) => unit(x!, -0.3, b!, 0.16, 4.6, 0.16, "steel")),
+    ...([[21, 28.6, 21, 40.4], [21, 40.4, 29, 40.4], [29, 40.4, 31, 37], [31, 37, 35.4, 37], [35.4, 37, 35.4, 31]] as const).map(([a, b, c, d]): Op => { const n = Math.hypot(c - a, d - b), ox = (-(d - b) / n) * 0.06, ob = ((c - a) / n) * 0.06; return { k: "ramp", pts: [[a - ox, -(b - ob)], [c - ox, -(d - ob)], [c + ox, -(d + ob)], [a + ox, -(b + ob)]], tops: [2.7, 2.7, 2.7, 2.7], deep: 2.6, tone: "slate" }; }), unit(27, 0.2, 34.4, 11, 0.6, 9, "brown"), ...[3, 5.4, 7.8, 10.2, 12.6].map((x) => unit(x, 0.2, 28.4, 1.4, 1.4, 1.4, "steel"))],
   signs: [],
   flank: { at: "right", doors: [{ x: 21, w: 2.2, h: 2.4, name: "Sportsplex tennis center" }],
-    windows: [{ x: 3.9, y: 0.8, w: 5.6, h: 1.7, cols: 5, ...dark }, { x: 9.9, y: 0.8, w: 5.6, h: 1.7, cols: 5, ...dark }, { x: 15.6, y: 0.8, w: 4.4, h: 1.7, cols: 4, ...dark }, { x: 6.9, y: 4.3, w: 11.6, h: 0.95, cols: 10, ...dark }, { x: 19.6, y: 4.3, w: 11.6, h: 0.95, cols: 10, ...dark }],
-    ops: [...pitched(0, 26.8, 7.4, 2.7, 0, 39.4, "trimWhite", "sky"), box(13.4, 2.75, 26.8, 0.3, 0.2, "trimWhite"), box(13.4, 3.9, 26.8, 0.25, 0.14, "trimWhite"), box(13.4, 5.4, 26.8, 0.25, 0.14, "trimWhite"), box(21, 2.75, 5.6, 0.35, 3.4, "trimWhite"), ...[18.5, 23.5].map((x): Op => ({ k: "tank", x, y: 0, back: -3.1, r: 0.12, h: 2.75, tone: "trimWhite" }))],
-    signs: [letters(13.4, 6.0, 12, 1.0, "TENNIS CENTER", "#f4f1e8", 0.14, 0.8)] },
-  note: "The stands north of it are drawn as open benches; the map has them as five buildings",
+    windows: [{ x: 3.9, y: 0.8, w: 5.6, h: 1.7, cols: 5, ...dark }, { x: 9.9, y: 0.8, w: 5.6, h: 1.7, cols: 5, ...dark }, { x: 15.6, y: 0.8, w: 4.4, h: 1.7, cols: 4, ...dark }, { x: 6.9, y: 5, w: 11.6, h: 1.1, cols: 10, ...dark }, { x: 19.6, y: 5, w: 11.6, h: 1.1, cols: 10, ...dark }],
+    ops: [...clK.side, ...pitched(0, 26.8, CL.eave, CL.rise, 0, 39.4, "trimWhite", "frost"), box(13.4, 2.75, 26.8, 0.3, 0.2, "trimWhite"), box(13.4, 4.5, 26.8, 0.25, 0.14, "trimWhite"), box(13.4, 6.3, 26.8, 0.25, 0.14, "trimWhite"), box(21, 2.75, 5.6, 0.35, 3.4, "trimWhite"), ...[18.5, 23.5].map((x): Op => ({ k: "tank", x, y: 0, back: -3.1, r: 0.12, h: 2.75, tone: "trimWhite" }))],
+    signs: [letters(13.4, 7, 12, 1.0, "TENNIS CENTER", "#f4f1e8", 0.14, 0.8)] },
+  extra: { windows: clK.windows },
+  note: "The stands north of it are drawn as open benches; the map has them as five buildings. No lettering can be read in the pictures: its name is ours",
 };
 export const SPORTSPLEX: Strip = { id: "SportsplexTennis", name: "Sportsplex tennis halls", frame: { grid: 347, x: -678.97, z: 171, curb: () => 0, paved: false }, lots: [tennis, club], replaces: ["way/347331058", "way/347331059", "way/347331060", "way/347331061", "way/347331062"] };
 

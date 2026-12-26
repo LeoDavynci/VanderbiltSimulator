@@ -134,7 +134,7 @@ The limits listed under the first look still apply. No code was edited and no re
 
 ## Fourth look
 
-Judged on the fifth set of sheets (folder E) and the full size renders, scored again from scratch. This total is the recorded score.
+Judged on the fifth set of sheets (folder E) and the full size renders, scored again from scratch.
 
 | Item | Points | First | Second | Third | Fourth | Note on fourth |
 |---|---|---|---|---|---|---|
@@ -158,3 +158,33 @@ Points are estimates. Positions are in plan.png meters.
 These three give about 90.8. That margin is inside one checker's judgment error, so these would widen it: a real diagonal walk about 2.5 m wide from about w 2, u 462 to w 18, u 500 in place of the white fragment (+0.5), glazing on the court's north ground floor at w -2 to 20, u 519 (+0.4) and a tenth window row on the west building's north face (+0.4).
 
 The limits listed under the first look still apply. No code was edited and no renders, tests or builds were run.
+
+## Fifth look (final)
+
+Judged on the sixth set of sheets (folder F) and the full size renders, after the three items of the shortest list. This total is the recorded score.
+
+| Item | Points | First | Second | Third | Fourth | Final | Note on final |
+|---|---|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 16.5 | 17.5 | 17.5 | 18 | 18 | CLOSE. The Broadway building's ends and face jogs are still simplified. |
+| Heights within 10 percent | 15 | 8 | 12.5 | 15 | 15 | 15 | MATCH. |
+| Roof shapes and colors | 10 | 8 | 8.5 | 9 | 8.5 | 9 | CLOSE. The corner caps are filled dark wedges again and read well. They sit proud of the corners where the photo cuts into them, and the brick boxes stand on the solar fields. |
+| Facade | 15 | 8 | 11 | 12 | 13 | 13 | CLOSE. Unchanged: window grid more even than the photo, 9 rows against about 10 on the north face, blank brick at the court's north ground floor. |
+| Site parts | 25 | 9 | 19.5 | 21 | 21.5 | 22 | CLOSE. Court paving and lawn 3.5, planters and furniture 3.7, forecourt and entry 3.7, terrace 3.7, sidewalks 4.0 (curb strips now paved), west drive and ramp 3.6 (sum 22.2, recorded 22). |
+| Colors and materials | 10 | 7 | 7.5 | 8.5 | 9 | 9.5 | CLOSE. Brick is visibly lighter. Sunlit walls still measure about 12 to 20 percent darker than the Google Earth pictures, which are themselves hazy. |
+| No visible defects | 5 | 2.5 | 3.5 | 4 | 3.5 | 4 | CLOSE. V strips and the white fragment are gone. The loose black portal frame and the framed window standing proud of its wall remain. |
+| **Total** | **100** | **59** | **80** | **87** | **88.5** | **90.5** | Pass bar 90. Passed, by a narrow margin. |
+
+The margin is half a point, which is within the judgment error of a single checker.
+
+## Still open
+
+None of these is needed to reach the pass bar.
+
+1. Court north ground floor: glazing at w -2 to 20, u 519 (about +0.4).
+2. A tenth window row on the west building's north face, w -38 to -2 (about +0.4).
+3. A diagonal walk about 2.5 m wide from about w 2, u 462 to w 18, u 500 (about +0.4).
+4. Stepped ends and face jogs on the Broadway building, about w 40 to 66, u 462 to 540 (about +1).
+5. Brick a little lighter again in sunlight (about +0.3).
+6. Attach the black portal frame to the tower, w -2 to 6, u 466 to 474, and set the framed window flush (about +0.5).
+
+The limits listed under the first look still apply. Nothing was removed from the denominator. This score is rubric-only. No code was edited and no renders, tests or builds were run.

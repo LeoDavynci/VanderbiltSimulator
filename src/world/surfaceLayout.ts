@@ -40,7 +40,7 @@ function panelJoints(walk: RoadRef, walks: RoadRef[]) {
   return joints;
 }
 
-const priority = ["road", "steps", "pavers", "brick", "aggregate", "concrete", "walk", "sidewalk", "courtBlue", "court", "plaza", "rail", "water", "rock", "gravel", "sand", "mulch", "ivy", "dirt", "turf"];
+const priority = ["slab", "road", "steps", "pavers", "brick", "aggregate", "concrete", "walk", "sidewalk", "courtDark", "courtBlue", "courtSky", "court", "plaza", "rail", "water", "rock", "gravel", "sand", "mulch", "ivy", "dirt", "turf"];
 
 export function indexSurfaces(paths: readonly { id?: string; kind: string; points: Pt[]; holes?: Pt[][]; width: number; tapers?: readonly Taper[]; area?: boolean; brick?: boolean; pavers?: boolean; aggregate?: boolean }[], ground: GroundArea[], padding = layoutPad) {
   const pad = Math.max(padding, layoutPad);

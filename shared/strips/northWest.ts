@@ -86,7 +86,7 @@ function garage(): Lot {
 }
 export const NORTH_WEST: readonly Strip[] = [
   { id: "TwentyFourthNorth", name: "24th Avenue North", frame: lane(328.5, -425.5, 122), lots: [{ ...tall, blocks: tall.blocks!.map((b) => ({ ...b, wall: "white" as const })) }, low, pavilion()], replaces: [] },
-  { id: "TwentyThirdBrandau", name: "23rd Avenue North, behind Elliston", frame: lane(328.5, -262, 228), lots: [stucco(), annex, pump], replaces: [] },
+  { id: "TwentyThirdBrandau", name: "23rd Avenue North, behind Elliston", frame: lane(328.5, -262, 228), lots: [stucco(), annex, pump], replaces: [], ground: [{ id: "stucco-pad", kind: "slab", ring: [[72.6, 39.8], [89.6, 39.8], [89.6, 50.2], [72.6, 50.2]] }, { id: "stucco-walk", kind: "slab", ring: [[70.8, 23.4], [72.6, 23.4], [72.6, 39.8], [70.8, 39.8]] }] },
   { id: "Brandau", name: "Brandau Place", frame: lane(58.5, -330, 270), lots: [clapboard()], replaces: [],
     ground: [{ id: "brandau-lot", kind: "road", ring: [[-22, -11.4], [24, -11.4], [24, -26.6], [-22, -26.6]] }, { id: "brandau-walk", kind: "plaza", ring: [[-17, -26.8], [28.7, -26.8], [28.7, -29], [-17, -29]] }, { id: "brandau-back-lot", kind: "road", ring: [[-22, -42], [-3, -42], [-3, -62], [-22, -62]] }, { id: "brandau-side-lot", kind: "road", ring: [[-22, -29], [-17.4, -29], [-17.4, -42], [-22, -42]] }],
     cars: [{ from: [2.4, -21.4], to: [18.2, -21.4], every: 2.6, turn: 90, skip: [1, 4] }, { from: [-15, -14], to: [22, -14], every: 2.6, turn: 90, skip: [1, 2, 5, 7, 9, 11, 13] }, { from: [-14, -46], to: [-14, -60], every: 2.7, turn: 0, skip: [1, 3] }],

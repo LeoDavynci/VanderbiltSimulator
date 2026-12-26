@@ -2,6 +2,8 @@
 type P = [number, number];
 /** The pitches of the map that are courts, all of them four cornered. */
 export const COURT_PITCHES: ReadonlySet<string> = new Set([17, 19, 22, 27, 29, 31, 33, 35, 36, 38, 39, 41, 43, 44, 45, 46, 47, 48, 49, 50, 51].map((n) => `way/3473310${n}`));
+/** The stadium court between the stands: light blue, with four pickleball courts. */
+export const STADIUM = "way/347331027";
 /** Length and width of the court, how far the service line lies from the net, and the width of the alleys beside the singles court, in meters. */
 const TENNIS = { long: 23.77, wide: 10.97, service: 6.4, alley: 1.37 }, PICKLE = { long: 13.41, wide: 6.1, service: 2.13, alley: 0 };
 
@@ -18,4 +20,10 @@ export function courtsOn(ring: readonly (readonly [number, number])[]): Court[] 
       lines: [line(-l, -w, l, -w), line(-l, w, l, w), line(-l, -w, -l, w), line(l, -w, l, w), line(0, -w, 0, w), ...(K.alley ? [line(-l, -n, l, -n), line(-l, n, l, n)] : []), ...[-1, 1].flatMap((d) => [line(d * K.service, -n, d * K.service, n), line(d * (over ? K.service : 0), 0, d * (over || K.service), 0)])],
     };
   });
+}
+/** The four pickleball courts of the stadium, two by two along its long side. */
+export function stadiumCourts(ring: readonly (readonly [number, number])[]): Court[] {
+  const [a, b, c, d] = ring as [P, P, P, P], at = (s: number, t: number): P => [a[0] + (b[0] - a[0]) * s + (d[0] - a[0]) * t, a[1] + (b[1] - a[1]) * s + (d[1] - a[1]) * t]; void c;
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1]), wide = Math.hypot(d[0] - a[0], d[1] - a[1]), turned = long < wide, L = Math.max(long, wide), w = Math.min(long, wide), g = PICKLE.long / 2 + 1.6, h = PICKLE.wide / 2 + 1.6;
+  return [0.26, 0.74].flatMap((s) => [0.25, 0.75].map((t): Court => { const q = (x: number, y: number): P => (turned ? at(t + y / w, s + x / L) : at(s + x / L, t + y / w)); return courtsOn([q(-g, -h), q(g, -h), q(g, h), q(-g, h)])[0]!; }));
 }
