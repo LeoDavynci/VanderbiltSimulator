@@ -27,6 +27,8 @@ export interface RoomHost {
   /** 0..1: how packed the place is, from an ordinary day to Broadway at midnight. */
   busy: () => number;
   swing: (door: string, open: boolean) => void;
+  /** The door that is drawn at a way out, or null when there is none: nobody walks in out of thin air. */
+  door: (exit: BuildingEntrance) => BuildingEntrance | null;
 }
 interface Stroller {
   live: boolean; x: number; z: number; yaw: number; phase: number; speed: number; pace: number; path: Pt[]; wait: number; still: number; held: number; phone: boolean;
@@ -109,7 +111,7 @@ export class RoomStrollers implements System {
     this.grid = grid;
     const busy = this.host.busy(), mix = (r: readonly [number, number]): number => r[0] + (r[1] - r[0]) * busy;
     this.want = area < R.leastM2 ? 0 : Math.round(Math.min(mix(R.max) * this.share, area / mix(R.m2)));
-    this.exits = room.exits.filter((e) => Math.abs(e.y - p.y) < R.otherFloorM).flatMap((exit) => { const at = { x: exit.x + exit.nx * D.step, z: exit.z + exit.nz * D.step }; return grid.open(at.x, at.z) ? [{ exit, at }] : []; });
+    this.exits = room.exits.filter((e) => Math.abs(e.y - p.y) < R.otherFloorM).flatMap((e) => { const exit = this.host.door(e); if (!exit) return []; const at = { x: exit.x + exit.nx * D.step, z: exit.z + exit.nz * D.step }; return grid.open(at.x, at.z) ? [{ exit, at }] : []; });
     let left = 0;
     this.all.forEach((s) => { if (s.live && !s.door && !grid.open(s.x, s.z)) s.live = false; if (s.live) { s.path = []; left++; } });
     for (let tries = 0; tries < this.want * 8 && left < this.want && cells.length; tries++) {
@@ -135,7 +137,7 @@ export class RoomStrollers implements System {
 
   private useDoor(s: Stroller, exit: BuildingEntrance, out: boolean): void {
     const key = `${exit.x.toFixed(1)},${exit.z.toFixed(1)}`, from = Math.max(this.time + D.swing, this.doorways.get(key)?.free ?? 0);
-    this.doorways.set(key, { door: { x: exit.x, z: exit.z, nx: exit.nx, nz: exit.nz, building: exit.building, name: "", kinds: [], at: exit, width: exit.width, height: exit.height }, until: from + D.open, free: from + D.every });
+    this.doorways.set(key, { door: { x: exit.x, z: exit.z, nx: exit.nx, nz: exit.nz, building: exit.building, name: "", kinds: [], at: exit, width: exit.width, entrance: exit }, until: from + D.open, free: from + D.every });
     s.door = { exit, out, wait: from - this.time };
   }
 

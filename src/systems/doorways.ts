@@ -1,90 +1,138 @@
 // Doors of the buildings standing open while people walk through them. The real ones are baked into the walls, so an open doorway (a dark or lamplit
-// panel) covers the leaves and new ones swing out in front of it. Whoever goes in passes behind the panel, which is what hides them.
-import { Color3, Mesh, MeshBuilder, StandardMaterial, VertexBuffer, type Scene } from "@babylonjs/core";
-import { downtown } from "../../shared/broadway/frame";
+// panel) covers the leaves, and copies cut from the very same door swing out in front of it (src/world/doorLeaves.ts). Whoever goes in passes behind the
+// panel, which is what hides them. However many doors are open it is two draw calls: the leaves, and what shows through.
+import { Color3, Mesh, StandardMaterial, VertexBuffer, VertexData, type Material, type Scene } from "@babylonjs/core";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
-import type { Door, Doorway } from "./crowd";
+import type { BuildingEntrance } from "../world/buildingEntrances";
+import type { DoorCut, Soup } from "../world/doorLeaves";
+import type { Doorway } from "./crowd";
 
 const D = CONFIG.crowd.social.door, L = D.look;
 
-/** Pure: thin instance matrices for one door, open 0..1: the doorway and its one or two leaves. */
-export function doorMatrices(d: Pick<Door, "at" | "nx" | "nz" | "width" | "height">, open: number): { way: number[]; leaves: number[][] } {
-  const w = Math.min(d.width - L.frame * 2, L.width), h = Math.min(d.height - L.frame, L.height), rx = d.nz, rz = -d.nx; // r: right, seen from outside looking the way the door faces
-  const x = d.at.x + d.nx * L.proud, z = d.at.z + d.nz * L.proud, two = w > L.pair, long = two ? w / 2 : w, a = L.turn * open;
-  const box = (ox: number, oz: number, dx: number, dz: number, len: number, thick: number): number[] => [dx * len, 0, dz * len, 0, 0, h, 0, 0, -dz * thick, 0, dx * thick, 0, ox, d.at.y, oz, 1];
-  return {
-    way: box(x - rx * (w / 2), z - rz * (w / 2), rx, rz, w, 1),
-    leaves: (two ? [1, -1] : [1]).map((side) => {
-      const hx = x + rx * side * (w / 2), hz = z + rz * side * (w / 2);
-      return box(hx, hz, -rx * side * Math.cos(a) + d.nx * Math.sin(a), -rz * side * Math.cos(a) + d.nz * Math.sin(a), long, L.thick);
-    }),
-  };
+/** Triangles written afresh each frame into one mesh that only grows. */
+export class LooseMesh {
+  positions = new Float32Array(0);
+  normals = new Float32Array(0);
+  colors = new Float32Array(0);
+  n = 0;
+  private readonly mesh: Mesh;
+  constructor(scene: Scene, name: string, material: Material, layer?: number) {
+    this.mesh = new Mesh(name, scene);
+    Object.assign(this.mesh, { material, isPickable: false, alwaysSelectAsActiveMesh: true, receiveShadows: true });
+    if (layer !== undefined) this.mesh.layerMask = layer;
+    this.mesh.setEnabled(false);
+  }
+
+  /** Adds loose triangles, each corner moved by put(), which turns one point or direction (along, up, out) into the world. */
+  add(s: Soup, put: (into: Float32Array, at: number, a: number, y: number, d: number, direction: boolean) => void, color?: (k: number) => number): void {
+    const count = s.positions.length / 3;
+    if ((this.n + count) * 3 > this.positions.length) this.grow(this.n + count);
+    for (let i = 0; i < count; i++) {
+      const k = i * 3, to = (this.n + i) * 3, c = (this.n + i) * 4;
+      put(this.positions, to, s.positions[k]!, s.positions[k + 1]!, s.positions[k + 2]!, false);
+      put(this.normals, to, s.normals[k]!, s.normals[k + 1]!, s.normals[k + 2]!, true);
+      for (let q = 0; q < 3; q++) this.colors[c + q] = color ? color(q) * s.colors[i * 4 + q]! : s.colors[i * 4 + q]!;
+      this.colors[c + 3] = 1;
+    }
+    this.n += count;
+  }
+
+  private grow(need: number): void {
+    const room = Math.max(need, this.positions.length / 1.5, 3000), bigger = (old: Float32Array, size: number): Float32Array<ArrayBuffer> => { const a = new Float32Array(Math.ceil(room) * size); a.set(old); return a; };
+    this.positions = bigger(this.positions, 3); this.normals = bigger(this.normals, 3); this.colors = bigger(this.colors, 4);
+    const data = new VertexData(), n = this.positions.length / 3;
+    data.positions = this.positions; data.normals = this.normals; data.colors = this.colors; data.uvs = new Float32Array(n * 2); data.indices = Uint32Array.from({ length: n }, (_, i) => i);
+    data.applyToMesh(this.mesh, true);
+  }
+
+  /** Once a frame, after the last add(). */
+  flush(): void {
+    this.mesh.setEnabled(this.n > 0);
+    if (this.n) {
+      for (const [kind, a, size] of [[VertexBuffer.PositionKind, this.positions, 3], [VertexBuffer.NormalKind, this.normals, 3], [VertexBuffer.ColorKind, this.colors, 4]] as const) this.mesh.getVertexBuffer(kind)!.updateDirectly(a.subarray(0, this.n * size), 0);
+      this.mesh.subMeshes[0]!.indexCount = this.n;
+    }
+    this.n = 0;
+  }
+
+  dispose(): void { this.mesh.dispose(); }
 }
 
-export class Doorways implements System {
-  private readonly way: Mesh;
-  private readonly leaf: Mesh;
-  private readonly wayM = new Float32Array(L.max * 16);
-  private readonly wayC = new Float32Array(L.max * 4).fill(1);
-  private readonly leafM = new Float32Array(L.max * 32);
-  private readonly swing = new Map<string, { door: Door; open: number }>();
+/** How one side of the doors looks: the street, or the rooms inside. */
+export interface DoorSide {
+  cut: (door: BuildingEntrance) => DoorCut;
+  /** What the walls round the doors are made of, by name, so a leaf is lit as the door it was cut from. */
+  material: string;
+  /** What shows through, by day and at night. */
+  day: readonly number[];
+  night: (x: number) => readonly number[];
+  layer?: number;
+}
 
-  constructor(scene: Scene, private readonly used: () => ReadonlyMap<string, Doorway>, private readonly night: () => number,
-    /** What shows through, by day and at night, and which cameras see it: by default the inside of a building seen from the street. */
-    private readonly beyond: { day: readonly number[]; night: (x: number) => readonly number[]; layer?: number } = { day: L.day, night: (x) => (downtown(x) ? L.bar : L.night) }) {
-    const lit = new StandardMaterial("doorwayDark", scene);
-    lit.disableLighting = true; lit.emissiveColor = Color3.White(); lit.specularColor = Color3.Black(); lit.backFaceCulling = false;
-    this.way = MeshBuilder.CreatePlane("doorway", { size: 1 }, scene);
-    this.way.position.set(0.5, 0.5, 0); this.way.bakeCurrentTransformIntoVertices();
-    const at = this.way.getVerticesData(VertexBuffer.PositionKind)!;
-    this.way.setVerticesData(VertexBuffer.ColorKind, Array.from({ length: at.length / 3 }, (_, i) => { const k = at[i * 3 + 1]! > 0.5 ? 0.45 : 1; return [k, k, k, 1]; }).flat()); // the floor inside catches the light
-    // One leaf: a pane in a dark frame, a meter by a meter by a meter, hinged along x = 0.
-    const part = (x0: number, x1: number, y0: number, y1: number, thick: number, c: readonly number[]): Mesh => {
-      const m = MeshBuilder.CreateBox("doorLeaf", { width: x1 - x0, height: y1 - y0, depth: thick }, scene);
-      m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); m.bakeCurrentTransformIntoVertices();
-      m.setVerticesData(VertexBuffer.ColorKind, Array.from({ length: m.getTotalVertices() }, () => [c[0]!, c[1]!, c[2]!, 1]).flat());
-      return m;
-    }, s = L.stile, t = s / 2, metal = CONFIG.entrances.storefront.metal;
-    this.leaf = Mesh.MergeMeshes([part(0, s, 0, 1, 1, metal), part(1 - s, 1, 0, 1, 1, metal), part(s, 1 - s, 0, t * 2, 1, metal), part(s, 1 - s, 1 - t, 1, 1, metal), part(s, 1 - s, 0.42, 0.42 + t, 1.3, metal), part(s, 1 - s, t * 2, 1 - t, 0.3, L.glass)], true)!;
-    this.leaf.name = "doorLeaf";
-    const solid = new StandardMaterial("doorLeaf", scene);
-    solid.specularColor = Color3.Black(); solid.backFaceCulling = false;
-    for (const [mesh, mat, m] of [[this.way, lit, this.wayM], [this.leaf, solid, this.leafM]] as const) {
-      mesh.material = mat; mesh.isPickable = false; mesh.alwaysSelectAsActiveMesh = true;
-      if (beyond.layer !== undefined) mesh.layerMask = beyond.layer;
-      mesh.thinInstanceSetBuffer("matrix", m, 16, false);
-      mesh.setEnabled(false);
-    }
-    this.way.thinInstanceSetBuffer("color", this.wayC, 4, false);
+const keyOf = (e: BuildingEntrance): string => `${e.building}:${e.x.toFixed(2)},${e.y.toFixed(1)},${e.z.toFixed(2)}`;
+
+export class Doorways implements System {
+  private readonly plain: StandardMaterial;
+  private readonly glow: StandardMaterial;
+  private leaves: LooseMesh | null = null;
+  private readonly beyond: LooseMesh;
+  private readonly cuts = new Map<string, { cut: DoorCut; way: Soup }>();
+  private readonly swing = new Map<string, { door: BuildingEntrance; open: number }>();
+
+  constructor(private readonly scene: Scene, private readonly used: () => ReadonlyMap<string, Doorway>, private readonly night: () => number, private readonly side: DoorSide) {
+    this.plain = new StandardMaterial("doorLeaf", scene);
+    this.plain.specularColor = Color3.Black();
+    this.glow = new StandardMaterial("doorway", scene);
+    this.glow.disableLighting = true; this.glow.emissiveColor = Color3.White(); this.glow.specularColor = Color3.Black();
+    this.beyond = new LooseMesh(scene, "doorway", this.glow, side.layer);
   }
 
   update(dt: number): void {
     const want = new Set<string>();
     for (const { door } of this.used().values()) {
-      const key = `${door.at.x.toFixed(1)},${door.at.z.toFixed(1)}`;
+      const e = door.entrance, key = keyOf(e);
       want.add(key);
-      if (!this.swing.has(key) && this.swing.size < L.max) this.swing.set(key, { door, open: 0 });
+      if (!this.swing.has(key) && this.swing.size < L.max) this.swing.set(key, { door: e, open: 0 });
     }
-    let n = 0, leaves = 0;
-    const dark = this.night();
+    if (!this.swing.size) return;
+    this.leaves ??= new LooseMesh(this.scene, "doorLeaves", this.scene.getMaterialByName(this.side.material) ?? this.plain, this.side.layer);
+    const dark = this.night(), { day } = this.side;
     for (const [key, s] of this.swing) {
       s.open = Math.min(1, s.open + (want.has(key) ? dt : -dt) / D.swing);
       if (s.open <= 0) { this.swing.delete(key); continue; }
-      const m = doorMatrices(s.door, s.open * s.open * (3 - 2 * s.open)), inside = this.beyond.night(s.door.at.x), day = this.beyond.day;
-      this.wayM.set(m.way, n * 16);
-      this.wayC.set([0, 1, 2].map((c) => day[c]! + (inside[c]! - day[c]!) * dark), n * 4);
-      for (const q of m.leaves) this.leafM.set(q, leaves++ * 16);
-      n++;
+      const { cut, way } = this.made(s.door), { x, y, z, nx, nz } = s.door, inside = this.side.night(x), turn = L.turn * s.open * s.open * (3 - 2 * s.open), tone = (c: number): number => day[c]! + (inside[c]! - day[c]!) * dark;
+      const still = (into: Float32Array, at: number, a: number, h: number, d: number, direction: boolean): void => {
+        into[at] = (direction ? 0 : x) - nz * a + nx * d; into[at + 1] = (direction ? 0 : y) + h; into[at + 2] = (direction ? 0 : z) + nx * a + nz * d;
+      };
+      this.leaves.add(cut.frame, still);
+      this.beyond.add(way, still, tone);
+      for (const leaf of cut.leaves) {
+        const c = Math.cos(turn), q = Math.sin(turn) * -leaf.hinge;
+        const hung = (into: Float32Array, at: number, a: number, h: number, d: number, direction: boolean): void => {
+          const a2 = a * c - d * q, d2 = a * q + d * c;
+          still(into, at, direction ? a2 : leaf.x + a2, h, direction ? d2 : cut.front + d2, direction);
+        };
+        this.leaves.add(leaf, hung);
+        if (leaf.panes.positions.length) this.beyond.add(leaf.panes, hung, tone);
+      }
     }
-    for (const [mesh, count] of [[this.way, n], [this.leaf, leaves]] as const) {
-      mesh.setEnabled(count > 0);
-      if (!count) continue;
-      mesh.thinInstanceCount = count;
-      mesh.thinInstanceBufferUpdated("matrix");
-    }
-    if (n) this.way.thinInstanceBufferUpdated("color");
+    this.leaves.flush(); this.beyond.flush();
   }
 
-  dispose(): void { this.way.dispose(false, true); this.leaf.dispose(false, true); }
+  private made(door: BuildingEntrance): { cut: DoorCut; way: Soup } {
+    const key = keyOf(door), old = this.cuts.get(key);
+    if (old) return old;
+    const cut = this.side.cut(door), way: Soup = { positions: [], normals: [], colors: [] }, high = Math.max(...cut.outline.map(([, h]) => h));
+    const p = cut.outline;
+    for (let i = 1; i < p.length - 1; i++) for (const [a, h] of [p[0]!, p[i]!, p[i + 1]!]) { // darker toward the top: the floor inside catches the light
+      const k = 1 - 0.55 * (h / high);
+      way.positions.push(a, h, cut.front); way.normals.push(0, 0, 1); way.colors.push(k, k, k, 1);
+    }
+    const made = { cut, way };
+    this.cuts.set(key, made);
+    return made;
+  }
+
+  dispose(): void { this.leaves?.dispose(); this.beyond.dispose(); this.plain.dispose(); this.glow.dispose(); }
 }

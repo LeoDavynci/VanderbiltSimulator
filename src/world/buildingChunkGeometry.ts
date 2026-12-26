@@ -11,6 +11,7 @@ import { addEntranceCanopy, addLoadingDock, addSitedEntranceDoor, addSteeple, do
 import type { Massing, RoofTone } from "../../shared/buildingSpecs";
 import { addSculpture, addTube } from "./buildingSculpture";
 import { addHipRoof, massingSteps, volumePlan, volumeRing, volumeWallSlope } from "./buildingMassing";
+import { noteDrawn } from "./doorLeaves";
 import { entranceApproach, entranceWallContains, planBuildingEntrances, type BuildingEntrance, type EntranceWall } from "./buildingEntrances";
 import { addSitedWalls, facadeGround } from "./buildingFacadeGrade";
 import { doorOpening, type FacadeOpening } from "./buildingFacadeOpenings";
@@ -134,7 +135,14 @@ export function appendBuildingGeometry(...args: Parameters<typeof buildingSteps>
   }
 }
 
-function* buildingSteps(walls: MeshData, roofs: MeshData, b: BuildingJson, spec: SpecJson | undefined, heightAt: HeightAt, neighborAt?: NeighborAt, wallsFor?: (key: FacadeKey) => MeshData): Generator<void, BuildingEntrance[]> {
+function* buildingSteps(...args: Parameters<typeof shellSteps>): Generator<void, BuildingEntrance[]> {
+  const roofs = args[1], layers = (): (MeshData | undefined)[] => [roofs, roofs.detail, roofs.accent], starts = layers().map((m) => m?.indices.length ?? 0);
+  const entrances = yield* shellSteps(...args);
+  noteDrawn(entrances, layers().map((m) => ({ ...(m ?? emptyMesh()), y: 0 })), starts);
+  return entrances;
+}
+
+function* shellSteps(walls: MeshData, roofs: MeshData, b: BuildingJson, spec: SpecJson | undefined, heightAt: HeightAt, neighborAt?: NeighborAt, wallsFor?: (key: FacadeKey) => MeshData): Generator<void, BuildingEntrance[]> {
   const baseY = buildingBase(b.footprint, heightAt).baseY;
   const mass = spec?.massing;
   const shellHeight = mass?.shellHeight;
@@ -153,7 +161,7 @@ function* buildingSteps(walls: MeshData, roofs: MeshData, b: BuildingJson, spec:
     ? entranceApproach(obb, baseY + (porch ? K2.porch.deckH : stairProfile(spec?.parts?.includes("P05") ? K.plinthH : 0.8, false).top)) : undefined;
   const entrances = planBuildingEntrances({ id: b.id, name: b.name, family: spec?.family, massing: mass }, baseY, faces, groundAt, preferred,
     neighborAt && ((x, z, y) => neighborAt(x, z, y, b.id)));
-  for (const door of entrances) addSitedEntranceDoor(roofs, door, spec?.family);
+  for (const door of entrances) { door.family = spec?.family; addSitedEntranceDoor(roofs, door, spec?.family); }
   const key = facadeKey(spec?.wall ?? "brick_red", spec?.trim ?? "limestone", spec?.family);
   const solidColumn = spec?.wall.startsWith("var_") ? (o: FacadeOpening) => blankColumn(o.x, o.z) : undefined;
   // Blank panels need the same wall tile without a window. Share it by

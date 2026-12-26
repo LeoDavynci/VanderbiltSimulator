@@ -43,6 +43,7 @@ import { buildCrowdProps, RidePool, type Prop } from "./crowdProps";
 import { rand01 } from "../props/streetProps";
 import { buildGraph, nearestNode, nodesWithin, shortestPath, type Graph } from "../props/sidewalkGraph";
 import type { BuildingEntrance } from "../world/buildingEntrances";
+import { openingOf } from "../world/doorLeaves";
 import { isHyper } from "../world/hyperMaterial";
 import { configuredHoles, nearHoleBox } from "../world/terrainHoles";
 
@@ -81,8 +82,8 @@ interface LawnRT { poly: readonly Pt2[]; cx: number; cz: number; games: readonly
 
 const ALONE = { crew: null, file: 0, probe: 0, pull: 0, gap: K.chat.gap, met: false, salute: null, byes: 0, away: 0, oops: 0, gest: null, gestT: 0, gossip: false, skySeen: 0, sky: 0, holdTill: 0, hurry: 0, dog: false, way: null };
 
-/** A door students come out of and go into, with the spot just outside it (x, z). at: the middle of its sill in the wall. */
-export interface Door { x: number; z: number; nx: number; nz: number; building: string; name: string; kinds: { kind: PlaceKind; weight: number }[]; at: { x: number; y: number; z: number }; width: number; height: number }
+/** A door students come out of and go into, with the spot just outside it (x, z). at: the middle of the part that opens, on its sill in the wall, width across. */
+export interface Door { x: number; z: number; nx: number; nz: number; building: string; name: string; kinds: { kind: PlaceKind; weight: number }[]; at: { x: number; y: number; z: number }; width: number; entrance: BuildingEntrance }
 /** Someone on their way through a door, out of it or into it: seconds until they start, and how far to their right of the middle they keep. */
 interface Way { door: Door; out: boolean; wait: number; lane: number }
 /** A door in use: open until `until`, and when the next person may start through it. */
@@ -688,9 +689,10 @@ export class Crowd implements System {
       if (d.visual === false || Math.hypot(d.x - p.x, d.z - p.z) > R) continue;
       const kinds = downtown(d.x) ? stripKinds(d.name) : placeKinds(d.name);
       if (!kinds.length) continue;
+      const { x0, x1 } = openingOf(d), mid = (x0 + x1) / 2, ax = d.x - d.nz * mid, az = d.z + d.nx * mid;
       for (const sign of [1, -1]) {
-        const x = d.x + d.nx * SO.door.step * sign, z = d.z + d.nz * SO.door.step * sign;
-        if (this.walkable(x, z, this.floorAt(x, z))) { out.push({ x, z, nx: d.nx * sign, nz: d.nz * sign, building: d.building, name: d.name ?? "", kinds, at: { x: d.x, y: d.y, z: d.z }, width: d.width, height: d.height }); break; }
+        const x = ax + d.nx * SO.door.step * sign, z = az + d.nz * SO.door.step * sign;
+        if (this.walkable(x, z, this.floorAt(x, z))) { out.push({ x, z, nx: d.nx * sign, nz: d.nz * sign, building: d.building, name: d.name ?? "", kinds, at: { x: ax, y: d.y, z: az }, width: x1 - x0, entrance: d }); break; }
       }
     }
     this.doorList = out;

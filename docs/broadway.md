@@ -26,7 +26,7 @@ Read in December 2026. What was open and closed is as of 24 December 2026.
 | Rideable party buses and pedal tavern | `src/props/broadwayTours.ts`, `src/world/broadwayTours.ts`, `src/systems/partyTours.ts` |
 | Shuttle | `src/systems/shuttle.ts` |
 | The night crowd: lines at the bars, extra walkers and cars | `CONFIG.broadway.night`, `src/props/barLines.ts`, `src/systems/barLines.ts` |
-| Going in and out of doors, on campus too; people walking about indoors | `enterWay` and `crossDoor` in `src/systems/crowd.ts`, `src/systems/doorways.ts`; `src/systems/roomStrollers.ts`, `src/props/roomGrid.ts`, `CONFIG.roomPeople` |
+| Going in and out of doors, on campus too; people walking about indoors | `enterWay` and `crossDoor` in `src/systems/crowd.ts`, `src/systems/doorways.ts`, `src/world/doorLeaves.ts` (cuts the leaves out of each door as it is drawn, so a new type of door needs its opening added to `openingOf`); `src/systems/roomStrollers.ts`, `src/props/roomGrid.ts`, `CONFIG.roomPeople` |
 | Streets, sidewalks, footprints, door levels | `npm run build:broadway`, then `npm run build:specs` |
 | Ground | `tools/python/broadway_terrain.py` |
 

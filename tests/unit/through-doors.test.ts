@@ -6,8 +6,11 @@ import { mulberry32 } from "../../src/props/ambientMath";
 import { buildRoadNet } from "../../src/props/roadMath";
 import { RoomGrid, type RoomShape } from "../../src/props/roomGrid";
 import { Crowd } from "../../src/systems/crowd";
-import { doorMatrices } from "../../src/systems/doorways";
 import { RoomStrollers } from "../../src/systems/roomStrollers";
+import { emptyMesh } from "../../src/world/buildingGeometry";
+import { addBox } from "../../src/world/buildingParts";
+import { addSitedEntranceDoor } from "../../src/world/buildingParts3";
+import { exitAsDrawn, noteDrawn, streetDoor } from "../../src/world/doorLeaves";
 import type { BuildingEntrance } from "../../src/world/buildingEntrances";
 
 /** An upright or level quad as a mesh would have it. */
@@ -36,12 +39,41 @@ describe("people going in and out of buildings", () => {
     } finally { engine.dispose(); }
   }, 30_000);
 
-  it("swings the leaves from across the doorway to out in front of it", () => {
-    const door = { at: { x: 0, y: 0, z: 0 }, nx: 0, nz: 1, width: 2, height: 2.4 }, tip = (m: readonly number[]): [number, number] => [m[12]! + m[0]!, m[14]! + m[2]!];
-    const shut = doorMatrices(door, 0).leaves.map(tip), open = doorMatrices(door, 1).leaves.map(tip);
-    expect(shut).toHaveLength(2);
-    for (const [x, z] of shut) { expect(x).toBeCloseTo(0); expect(z).toBeLessThan(0.2); } // they meet in the middle
-    for (const [x, z] of open) { expect(Math.abs(x)).toBeGreaterThan(0.6); expect(z).toBeGreaterThan(0.8); }
+  it("opens each type of door as it was drawn", () => {
+    const door = (d: Partial<BuildingEntrance>): BuildingEntrance => ({ building: "b", x: 5, y: 1, z: 2, nx: 0, nz: 1, width: 2, height: 3, ...d }), high = (d: Partial<BuildingEntrance>): number[] => streetDoor(door(d)).leaves.map((l) => Math.max(...l.positions.filter((_, i) => i % 3 === 1)));
+    const every: Partial<BuildingEntrance>[] = [{}, { family: "F1" }, { family: "F3" }, { painted: true }, { arch: 0.9 }, { arch: 0.9, pointed: true, iron: true }, { arch: 0.9, fanlight: true }, { arch: 0.9, glazed: true },
+      ...(["ivory", "silver", "double", "slim", true] as const).map((storefront) => ({ storefront })), ...(["entrance", "court", "side", "service", "metal", "pair"] as const).map((buttrick) => ({ buttrick, arch: buttrick === "entrance" || buttrick === "court" ? 0.9 : undefined }))];
+    for (const d of every) {
+      const { leaves, front } = streetDoor(door(d)), name = JSON.stringify(d);
+      expect(front, name).toBeLessThan(0.3);
+      for (const l of leaves) for (let i = 0; i < l.positions.length; i += 3) { // each hangs from its hinge, no thicker than a door with a pull on it
+        expect(l.positions[i]! * -l.hinge, name).toBeGreaterThan(-1e-6);
+        expect(Math.abs(l.positions[i + 2]!), name).toBeLessThan(0.15);
+      }
+    }
+    expect(streetDoor(door({ painted: true })).leaves).toHaveLength(1);
+    expect(high({ storefront: true })).toEqual([2.4, 2.4].map((h) => expect.closeTo(h, 1))); // the transom stays
+    expect(high({ arch: 0.9 })).toEqual([3, 3].map((h) => expect.closeTo(h, 1))); // an arched leaf goes to the crown
+    expect(high({ arch: 0.9, fanlight: true })[0]).toBeLessThan(2.1);
+  });
+
+  it("finds the door behind the spot that lets you out, and none in a gap", () => {
+    const exit: BuildingEntrance = { building: "b", x: 0, y: 0, z: 0, nx: 0, nz: 1, width: 2, height: 2.6 }, walls = emptyMesh();
+    expect(exitAsDrawn(exit, [{ ...walls, y: 0 }])).toBeNull();
+    addBox(walls, 0, 0, -1.2, 4, 3, 0.1, 0, [1, 1, 1, 1]);
+    expect(exitAsDrawn(exit, [{ ...walls, y: 0 }])!.z).toBeCloseTo(-1.15);
+  });
+
+  it("takes along what was fitted over a door, but not the wall or the doorstep", () => {
+    const d: BuildingEntrance = { building: "b", x: 0, y: 0, z: 0, nx: 0, nz: 1, width: 2, height: 3, family: "F1" }, walls = emptyMesh();
+    addSitedEntranceDoor(walls, d, "F1");
+    const red = [1, 0, 0, 1], blue = [0, 0, 1, 1], green = [0, 1, 0, 1];
+    addBox(walls, 0.5, 1.5, 0.12, 0.3, 0.4, 0.04, 0, red); // a window
+    addBox(walls, 0, 2.6, 0.2, 6, 0.6, 0.2, 0, blue); // a wall over the top
+    addBox(walls, 0, 0, 0.2, 1.9, 0.1, 0.3, 0, green); // a step
+    noteDrawn([d], [{ ...walls, y: 0 }], [0]);
+    const has = (c: readonly number[]): boolean => streetDoor(d).leaves.some((l) => l.colors.some((_, i) => i % 4 === 0 && l.colors[i] === c[0] && l.colors[i + 1] === c[1] && l.colors[i + 2] === c[2]));
+    expect([red, blue, green].map(has)).toEqual([true, false, false]);
   });
 
   it("sends nobody to the places on Broadway that are shut", () => {
@@ -79,7 +111,7 @@ describe("walking about indoors", () => {
       box.bakeTransformIntoVertices(box.computeWorldMatrix(true)); box.position.y = 1;
       const exit: BuildingEntrance = { building: "b", x: 0, y: 0, z: -7, nx: 0, nz: 1, width: 1.6, height: 2.4 }, room = { meshes: [ground, box], hinged: [], exits: [exit] };
       let inside: typeof room | null = room;
-      const s = new RoomStrollers(scene, { room: () => inside, player: () => ({ x: 5, y: 0, z: 5 }), off: () => () => false, busy: () => 0, swing: () => {} });
+      const s = new RoomStrollers(scene, { room: () => inside, player: () => ({ x: 5, y: 0, z: 5 }), off: () => () => false, busy: () => 0, swing: () => {}, door: (e) => e });
       s.update(0.05);
       const before = s.where, n = before.length;
       expect(n).toBeGreaterThan(5);
