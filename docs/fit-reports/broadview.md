@@ -131,3 +131,30 @@ Points are estimates. Positions are in plan.png meters.
 Fixes 1 to 4 bring about 91.5. A margin above 90 of this size is within one checker's judgment error.
 
 The limits listed under the first look still apply. No code was edited and no renders, tests or builds were run.
+
+## Fourth look
+
+Judged on the fifth set of sheets (folder E) and the full size renders, scored again from scratch. This total is the recorded score.
+
+| Item | Points | First | Second | Third | Fourth | Note on fourth |
+|---|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 16.5 | 17.5 | 17.5 | 18 | CLOSE. Some stepped corners on the west building. The Broadway building's ends and face jogs are still simplified. |
+| Heights within 10 percent | 15 | 8 | 12.5 | 15 | 15 | MATCH. |
+| Roof shapes and colors | 10 | 8 | 8.5 | 9 | 8.5 | CLOSE. Duller roof boxes. The corner caps now read as thin dark V strips, not the filled sloped chamfers in the photos. |
+| Facade | 15 | 8 | 11 | 12 | 13 | CLOSE. Pale frames, lighter glass, glazed corner boxes, two column charcoal tower and the framed window at the west end all read. Window grid is still more even than the photo, the north face has 9 rows against about 10, and the court's north ground floor still reads as blank brick. |
+| Site parts | 25 | 9 | 19.5 | 21 | 21.5 | CLOSE. Court paving and lawn 3.5, planters and furniture 3.7, forecourt and entry 3.7, terrace 3.7, sidewalks 3.3 (grass strips at the curbs), west drive and ramp 3.6 (walled ramp now reads). |
+| Colors and materials | 10 | 7 | 7.5 | 8.5 | 9 | CLOSE. Glass and tower are near. Brick is still darker and browner than the sunlit photos. |
+| No visible defects | 5 | 2.5 | 3.5 | 4 | 3.5 | CLOSE, slightly worse. New: the dark V strips cross windows at the west building's corners. A small white fragment lies on the court paving west of the lawn. The framed window stands proud past its corner. |
+| **Total** | **100** | **59** | **80** | **87** | **88.5** | Pass bar 90. Not passed. |
+
+## Shortest list to reach 90
+
+Points are estimates. Positions are in plan.png meters.
+
+1. **Corner caps (+1.2).** Replace every V strip on the west building (w -38 to -2, u 462 to 540) with a filled dark sloped triangle lying flush on the corner, about 5 m wide and 6 m down from the parapet, or remove the strips that cross windows.
+2. **Curb strips (+0.6).** Pave the green strips between sidewalk and road on Broadway and on the south street (u 456 to 459) and along Broadway from u 460 to 540.
+3. **Brick (+0.5).** Lighten the brick toward the sunlit salmon red, about one fifth brighter and a little pinker.
+
+These three give about 90.8. That margin is inside one checker's judgment error, so these would widen it: a real diagonal walk about 2.5 m wide from about w 2, u 462 to w 18, u 500 in place of the white fragment (+0.5), glazing on the court's north ground floor at w -2 to 20, u 519 (+0.4) and a tenth window row on the west building's north face (+0.4).
+
+The limits listed under the first look still apply. No code was edited and no renders, tests or builds were run.

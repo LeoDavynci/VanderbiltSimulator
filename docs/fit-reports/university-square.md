@@ -1,8 +1,13 @@
 # University Square Condos (university-square, way/592153812) fit report
 
-Independent check, 2026-12-26. Rubric-only score. This is the first look at the rebuilt model.
+Independent check, 2026-12-26. Rubric-only score.
 
-**Total: 53 out of 100. Pass bar 90. Not passed.** Nothing was removed from the denominator.
+**Current total: 77 out of 100 (second look, after the rebuild). Pass bar 90. Not passed.** Nothing was removed from the denominator.
+
+| Look | Total |
+|---|---|
+| First (first look at the rebuilt model) | 53 |
+| Second (rebuilt again after the first list, scored from scratch) | 77 |
 
 Positions are u and w meters from `plan.png`; heights are meters above the building's base as in `heights.png`. Positions taken off the aerial are good to about 2 m. The building's source in `shared/strips/campusEast.ts` was read only to confirm the corner block's size and height.
 
@@ -23,7 +28,54 @@ Site parts (25 points split across six, 4.17 each):
 5. Curved walled ramp or drive at the north west corner (w 337 to 346, u 537 to 550).
 6. Perimeter walks, grass strips and planting beds.
 
-## Scores
+## Second look (77)
+
+| Item | Points | First | Second | Verdict and note on second |
+|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 12 | 18 | CLOSE. Saw teeth on both arms, stepped ends, low entry wing and stair towers all read. The Chet Atkins face is a smoother fan of facets than the photo. |
+| Heights within 10 percent | 15 | 10.5 | 14 | CLOSE. Main roof, both end steps, podium and towers are in proportion on the matched pairs. Inner corner wing is now low. Heights compared by proportion, so approximate. |
+| Roof shapes and colors | 10 | 4.5 | 8.5 | CLOSE. Brown main roofs, capped towers, gray lower roofs, turf and terracotta terrace match. The turf slab hangs over the roof edge and the decks are plainer than the photo. |
+| Facade | 15 | 5.5 | 12 | CLOSE. See the zones below. |
+| Site parts | 25 | 10.5 | 14 | CLOSE. See the parts below. |
+| Colors and materials | 10 | 6.5 | 8 | CLOSE. White walls and brown loggia bands read. Loggias and podium slots are pure black where the photo is blue black with warm, lighter recesses. Pool is a dull gray blue. |
+| No visible defects | 5 | 3.5 | 2.5 | CLOSE. Cars parked inside the pool fence and over the pool. Car park asphalt cuts into the pool. The curved white wall runs through parked cars. Turf overhangs the roof. Flat blue squares remain on the court lawn (may belong to another system). |
+| **Total** | **100** | **53** | **77** | |
+
+### Facade by zone (3 points each)
+
+| Zone | Score | Note |
+|---|---|---|
+| Blank walls and narrow strips | 2.7 | CLOSE. Slim strips on broad white walls, as in the photo. |
+| Stair shafts and glazed bays | 2.4 | CLOSE. Paired stacks read well. Glass is mid gray with heavy frames. |
+| Saw tooth loggias | 2.2 | CLOSE. Stacked openings on the angled faces. Black voids, no light railing line, no vent grille at the top of the south arm bay. |
+| Parking podium | 2.1 | CLOSE. White base with slot openings. Openings are heavy black boxes, one row on some faces, and the Chet Atkins garage mouths read as tall narrow doors. |
+| End blocks, canopy, small fixtures | 2.6 | CLOSE. Punched windows, canopy and low entry read. |
+
+### Site by part (4.17 points each)
+
+| Part | Score | Note |
+|---|---|---|
+| North west car park | 3.4 | CLOSE. Proper stalls in two rows. No curbs or grass ends. |
+| South east car park | 3.0 | CLOSE. Proper stalls. No hatched apron or grass border, and the pool fence cuts into it. |
+| Pool | 1.6 | OFF. Angled shape and fence now present, but buried by asphalt, cars inside the fence, little tan deck. |
+| Entry court | 2.8 | CLOSE. Drives, canopy, trees and hedges. No square planter, beds are thin. |
+| North west curved ramp | 1.2 | OFF. A curved white wall only, with no drive, crossing the parking. |
+| Perimeter walks and beds | 2.0 | OFF. Mostly plain grass. No walk along u 537 to 539 and no concrete apron on the Chet Atkins side. |
+
+## Ranked fixes to reach 90 (13 points needed)
+
+1. **Pool (+3.8).** Pale cyan basin at w 399 to 411, u 464 to 476, drawn above all paving. Tan deck filling the fence at w 393 to 415, u 458 to 478. End the south east lot asphalt and stalls north of u 479, and move the two cars out.
+2. **North west ramp (+3.2).** Concrete drive 5 to 6 m wide curving through w 337 to 346, u 537 to 550, with its wall on the east edge and about 1.2 m tall. Start the lot and its cars east of w 347 so nothing crosses the wall.
+3. **Loggias (+2.5).** On every angled face, court faces included, warm tan brown recesses in place of black, a light 1.1 m railing band at each 3 m floor, and a vent grille about 4 by 2 m at the top of the south arm bay (near w 402, u 495, height 34 to 36 m).
+4. **Walks and aprons (+1.8).** 2 m walk along u 537.5 to 539.5 (w 345 to 375), tan concrete apron along the Chet Atkins face from (w 376, u 539) to (w 405, u 516), planting strips beside them.
+5. **Turf and stray squares (+1.5).** Trim the turf to inside the parapet (w 384 to 392, u 472 to 481, 16 m), and remove or explain the blue squares on the court lawn.
+6. **Glass color (+1.5).** Blue black or dark slate blue for stair shaft, loggia and slot glass, with thinner frames on the shafts.
+7. **South east lot edges (+1.2).** Hatched apron at w 405 to 417, u 479 to 483, and a 2 to 3 m grass border along its south east side (w 423 to 426, u 480 to 508).
+8. **Podium openings (+1).** Two rows of ribbons about 1 m tall on every podium face, and two garage mouths about 5 m wide by 3 m tall on the Chet Atkins face near (w 384, u 530) and (w 396, u 521).
+9. **North west lot edges (+0.8).** Curbs, and grass ends at w 345 to 347 and w 375 to 378, u 539 to 558.
+10. **Entry court (+0.8).** Square planter about 3 by 3 m near (w 370, u 500) and wider beds along u 503 to 507.
+
+## First look (53), kept as record
 
 | Item | Points | Score | Verdict and note |
 |---|---|---|---|
@@ -36,7 +88,7 @@ Site parts (25 points split across six, 4.17 each):
 | No visible defects | 5 | 3.5 | CLOSE. A hedge box floats off the outer corner (about w 385 to 387, u 520 to 534; seen in the w1 view). Stall lines cross each other and the alley in both car parks. Flat light blue squares lie on the court lawn (source not confirmed, may belong to another system). |
 | **Total** | **100** | **53** | |
 
-### Facade by zone (3 points each)
+### First look: facade by zone (3 points each)
 
 | Zone | Score | Note |
 |---|---|---|
@@ -46,7 +98,7 @@ Site parts (25 points split across six, 4.17 each):
 | Parking podium | 0 | OFF. Missing. Windows run down to the grass. |
 | End blocks, canopy, small fixtures | 2.4 | CLOSE. Stepped ends and entry canopy read. No vent grille. |
 
-### Site by part (4.17 points each)
+### First look: site by part (4.17 points each)
 
 | Part | Score | Note |
 |---|---|---|
@@ -57,30 +109,11 @@ Site parts (25 points split across six, 4.17 each):
 | North west curved ramp | 0 | OFF. Missing. |
 | Perimeter walks and beds | 1.4 | OFF. A few hedge boxes only. |
 
-## Ranked fixes
-
-Points are estimates of what each would recover.
-
-1. **Saw teeth on both arms (+8).** 45 degree teeth about 5 m deep and 9 to 10 m apart. South west arm, outer face w 398 to 403: tips near u 477, 487, 497, 508; the same rhythm on the court face at w 383 to 388. North west arm, faces at u 537 and 516.5: tips near w 342, 351, 362, 370. Chamfer the roofs to follow.
-2. **Car parks and north west ramp (+7).** Add the curved walled drive at w 337 to 346, u 537 to 550. Replace the crossing lines with stalls 2.7 by 5 m, add curbs and grass ends to the lot at w 347 to 375, u 539 to 558, and the hatched apron and grass border at w 403 to 425, u 479 to 508.
-3. **Glazed bays and loggias (+5).** Continuous blue black strips 3 to 4 m wide from 7.4 to 36 m on the court faces and shafts; on the angled faces, loggia bands about 4 m wide at 3 m floor spacing with warm brown and gray recesses.
-4. **Inner corner wing (+5).** Lower the block at w 371.6 to 383, u 505.5 to 515 from 39.8 to 9.5 m with a light gray flat roof, expose the court walls behind it, and stand a slim tower at w 381 to 385, u 516 to 520, top 43 m.
-5. **Podium (+4).** White base 7.4 m tall along the south east arm (w 398 to 403, u 472 to 510), up the Chet Atkins stepped face and along u 537, with two rows of slot openings about 1 m tall and a garage mouth on the Chet Atkins side.
-6. **Roof colors and terraces (+4).** End terrace u 472 to 481: green turf at w 384 to 392, terracotta deck at w 392 to 401, at 16 m. Light gray roof at u 481 to 490 (26.4 m). Wood deck at u 491 to 503. North west end: dark gray at w 337 to 346 (16 m), blue gray at w 346 to 355 (27 m). Deck with planters at w 355 to 365, u 520 to 535.
-7. **Stair towers (+3).** About 4 by 4 m white shafts with brown caps and white vents at (w 357, u 520), (w 357, u 534), (w 385, u 492) and (w 399, u 492), tops 39.5 to 40 m.
-8. **Pool (+3).** Pale cyan angled L basin filling w 399 to 411, u 464 to 476, tan deck and black slat fence out to w 393 to 415, u 458 to 478.
-
-Smaller items:
-- Entry court parking lane and beds: dark drive near u 512 (w 340 to 372) and along w 379 (u 480 to 505), square planter near w 370, u 500 (+1.5).
-- Perimeter walks and planting on the Chet Atkins and 19th Avenue sides (+1.5).
-- Put the floating hedge at w 385 to 387, u 520 to 534 on the ground, and check the blue squares on the court lawn (+1).
-- Thin the window columns on the south east face to one or two slim strips (+1).
-
 ## Could not judge and unusable angles
 
-- The ne and w0 renders are blank (the camera sits inside or against a neighbor). The ge-ne and ge-w0 photos do not show this building either. Every face is visible in some other pair, so nothing was excluded. A closer camera on those two bearings would unblock them.
-- The court floor is under shade in the aerial and behind a large tree in Google Earth, so drive and bed positions there are approximate. A ground level photo from 19th Avenue South would settle it, and would show the entry and any sign.
-- The Artison and 18th deck Google Earth sets add only distant views of this building.
-- The top render shows patchy roof triangles at the south west end. They do not show in the corner views, so nothing was deducted for them.
+- The ne and w0 renders are still blank (the camera sits inside or against a neighbor). The ge-ne and ge-w0 photos do not show this building either. Every face is visible in some other pair, so nothing was excluded.
+- The court floor is under shade in the aerial and behind a large tree in Google Earth, so drive and bed positions there are approximate. A ground level photo from 19th Avenue South would settle it.
+- The fix positions are read off the aerial and the matched views and are good to about 2 to 3 m.
+- The top render shows small white slivers on the south arm deck roof. They do not show in the corner views, so nothing was deducted.
 
 This score is rubric-only. No code was edited and no renders, tests or builds were run.

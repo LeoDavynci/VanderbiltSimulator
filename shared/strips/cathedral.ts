@@ -133,13 +133,16 @@ function hampton(): Lot {
 
 // --------------------------------------------------------------------------- behind the garage: the students' house and the shed that came with it
 function studentHouse(): Lot {
-  const u: P2 = [20.4, 32], front = -6.5, W = 11.6, D = 11.6, E = 7.6, k = shell("N", u, front), F = [1.2, 4.7], f = k.front(), rear: P2 = [-2.5, 7.4], soft = { ...light, cols: 1 };
-  for (const x of [2.2, 5.8, 9.4]) f.win(x, 4.7, 1.1, 1.9, soft); for (const x of [2.2, 9.4]) f.win(x, 1.2, 1.1, 1.9, soft);
+  const u: P2 = [20.4, 32], front = -6.5, W = 11.6, D = 11.6, E = 8.4, k = shell("N", u, front), F = [1.3, 5.2], f = k.front(), rear: P2 = [-2.5, 7.4], soft = { ...light, cols: 1 }, YARD = 0.1;
+  for (const x of [2.2, 5.8, 9.4]) f.win(x, 5.2, 1.1, 1.9, soft); for (const x of [2.2, 9.4]) f.win(x, 1.3, 1.1, 1.9, soft);
   grid(k.right(W), [2.4, 5.8, 9.2], F, 1.0, 1.9, soft); grid(k.left(), [2.6], F, 1.0, 1.9, soft); grid(k.left(rear[0]), [8, 12, 16], F, 1.0, 1.9, soft); grid(k.right(rear[1]), [14, 17], F, 1.0, 1.9, soft); grid(k.back(18.9), [5.6], F, 1.0, 1.9, soft); grid(k.back(21.4), [-0.8, 2.6], F, 1.0, 1.7, soft); k.back(21.4).door(0.9, 1.0, 2.1, "University Catholic, kitchen door");
   return {
     id: "way/543962488", name: "University Catholic", side: "N", u, front, depth: D, height: E, wall: "red", outline: ring("N", u, front, [[0, 0], [W, 0], [W, D], [rear[1], D], [rear[1], 18.9], [4.3, 18.9], [4.3, 21.4], [rear[0], 21.4], [rear[0], 5.5], [0, 5.5]]),
     blocks: [{ x: rear, back: [5.5, 18.9], top: E, wall: "red" }, { x: [rear[0], 4.3], back: [18.9, 21.4], top: E - 0.6, wall: "red" }], windows: [], doors: [{ x: 5.8, w: 1.3, h: 2.3, name: "University Catholic" }],
-    ops: [noRoofKit, ...k.ops, ...hipped(0, W, 0, D, E, 3.4, "sage", "trimWhite", 0.6), ...hipped(rear[0], rear[1], 5.5, 18.9, E, 2.9, "sage", "trimWhite", 0.6), unit(0.9, E - 0.6, 20.3, 7.2, 0.3, 2.8, "sage"), box(W / 2, 0, W, 0.6, 0.08, "stone"), ...([[1.6, 6.4], [10.4, 7.6], [-1.4, 12], [6.4, 15.4]] as const).map(([x, b]) => unit(x, E, b, 0.8, 3.8, 0.7, "brown")),
+    ops: [noRoofKit, ...k.ops, ...hipped(0, W, 0, D, E, 3.4, "sage", "trimWhite", 0.6), ...hipped(rear[0], rear[1], 5.5, 18.9, E, 2.9, "sage", "trimWhite", 0.6), unit(0.9, E - 0.6, 20.3, 7.2, 0.3, 2.8, "sage"), box(W / 2, 0, W, 0.6, 0.08, "stone"), ...([[1.6, 6.4], [10.4, 7.6], [-1.4, 12], [6.4, 15.4], [-1.2, 19.6]] as const).flatMap(([x, b]) => [unit(x, E - 0.6, b, 1.3, 3.8, 0.9, "red"), unit(x, E + 3.2, b, 1.5, 0.25, 1.1, "stone")]),
+      // the back gable toward the car park, the yard with its wall, a big tree and chairs round a fire
+      { k: "ramp", pts: [[rear[1] - 0.1, -9.4], [rear[1] + 0.7, -9.4], [rear[1] + 0.7, -15], [rear[1] - 0.1, -15]], tops: [E + 0.9, E + 0.1, E + 0.1, E + 0.9], deep: 0.3, tone: "sage" }, ...[[3, 3], [8, 10], [2, 14]].map(([x, b]) => unit(x!, E + 1.4, b!, 0.5, 1, 0.5, "steel")),
+      unit(13.2, YARD - 0.6, 20.4, 0.4, 1.7, 17.4, "stone"), unit(10.3, YARD - 0.6, 29, 6, 1.7, 0.4, "stone"), unit(3.4, YARD - 0.5, 25, 8.4, 0.62, 6.4, "brown"), { k: "tank", x: 3.4, y: YARD + 0.1, back: 25, r: 0.6, h: 0.5, tone: "stone" }, ...[[1.6, 25], [5.2, 25], [3.4, 23.2], [3.4, 26.8], [6.6, 23]].map(([x, b]) => unit(x!, YARD + 0.1, b!, 0.8, 0.75, 0.8, "maroon")), unit(7, YARD, 27.4, 2.4, 0.8, 1, "trimWhite"), ...tree(10.2, 20, YARD, 10), ...tree(-5.4, 7, 0, 9),
       { k: "awning", x: 5.8, y: 2.7, w: 5.4, h: 0.6, out: 2.0, tone: "sage" }, box(5.8, 2.5, 5.2, 0.24, 1.8, "trimWhite", -1.6), post(3.5, -1.7, 0, 2.6), post(8.1, -1.7, 0, 2.6)],
     signs: [plate(5.8, 3.4, ["UNIVERSITY CATHOLIC"], 3.4, 0.5)], ...walls(k),
   };
