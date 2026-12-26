@@ -251,6 +251,7 @@ export class TrafficSim {
     const before = car.spot!, after = advance(this.net, before, car.speed * dt, this.rng, car.next);
     if (after.s === before.s && car.speed > 1) { car.active = false; return; } // the end of a one-way road: drives off the map
     const q = lanePose(this.net, after);
+    if (!this.loaded(q.x, q.z)) { car.active = false; return; } // past the baked ground there is no height to drive on
     const turned = after.road !== before.road || after.dir !== before.dir, from = turned ? q : lanePose(this.net, before);
     if (turned) car.next = this.choose(after);
     if (turned || Math.hypot(q.x - from.x, q.z - from.z) > 2 * car.speed * dt + 0.1) { car.offX = car.x - q.x; car.offZ = car.z - q.z; } // ease across a junction, or a sharp bend in a wide road, instead of jumping
