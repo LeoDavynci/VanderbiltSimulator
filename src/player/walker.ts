@@ -52,6 +52,7 @@ const S = CONFIG.student;
 const M = CONFIG.moves;
 const C = CONFIG.camera;
 const A = CONFIG.avatar;
+const TIPSY = CONFIG.beerPong.tipsy;
 const FM = CONFIG.funMode;
 const AU = FM.swing.auto;
 const AU_SLOTS = 32; // remembered anchor hits
@@ -117,6 +118,8 @@ export class Walker implements System {
   readonly landing = { n: 0, x: 0, y: 0, z: 0, speed: 0 };
   /** Settings: no camera dip, roll or kick. */
   reduceMotion = false;
+  /** 0..1, set by systems/tipsy.ts: the camera rolls and our own walk sways. */
+  tipsy = 0;
   meteorRumble = 0;
   get meteorRig() { return { head: this.avatar.bones.head[0]!, hand: this.avatar.rightHand, skin: this.avatar.skinTone }; }
   private regrab = 0;
@@ -767,6 +770,7 @@ export class Walker implements System {
     // Ease only across a change of state; no easing on a ride (the feet would trail the pedals) or while walking (they would skate).
     const pose = this.heldUp ? this.held!.pose(avatarPose(state)) : avatarPose(state);
     if (this.furniture?.bullPose) Object.assign(pose, this.furniture.bullPose);
+    if (this.tipsy && kind === "ground" && !this.ballAct) pose.bank += this.tipsy * TIPSY.body * Math.sin(this.time * TIPSY.rate * 1.7);
     this.avatar.apply(this.ko >= 0 ? ragdollPose(this.koMove, this.ko, this.koRest) : this.ballAct ? this.ballAct.pose(pose) : this.load ? this.load.pose(pose) : pose, this.ride || g.blendT <= 0 || this.ko >= 0 ? 0 : dt, state.cup);
     this.avatar.setGlider(this.gliding && !this.swinging);
     this.avatar.setRiding(!!this.ride);
@@ -2174,6 +2178,8 @@ export class Walker implements System {
     const right = new Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     let side = this.camRig.shoulder(this.ride?.seated ? 0 : shoulderAt(dist, this.spy > 0.5, this.camera.getEngine().getAspectRatio(this.camera)) * exact * this.shoulderSign, this.camDt);
     const pivot = new Vector3(f.x + this.lookAhead.x, f.y - dip + this.lookAhead.y, f.z + this.lookAhead.z);
+    const tipsy = this.reduceMotion ? 0 : this.tipsy;
+    pivot.y += tipsy * TIPSY.bob * Math.sin(this.time * TIPSY.rate * 1.4);
     if (this.carS && !this.reduceMotion) {
       const cs = Math.hypot(this.carS.vLong, this.carS.vLat), CP = CONFIG.carPhysics;
       if (cs > CP.chaseShakeFrom) {
@@ -2221,8 +2227,9 @@ export class Walker implements System {
       this.avatar.root.position.z = p.z - Math.cos(this.avatarYaw) * back;
     }
     this.squirrel?.setVisible(dist > Q.radius + 0.3);
-    if (Math.abs(this.camRoll) > 1e-4) {
-      this.camera.upVector.set(right.x * Math.sin(this.camRoll), Math.cos(this.camRoll), right.z * Math.sin(this.camRoll));
+    const roll = this.camRoll + tipsy * TIPSY.roll * (Math.sin(this.time * TIPSY.rate) + 0.5 * Math.sin(this.time * TIPSY.rate * 2.3));
+    if (Math.abs(roll) > 1e-4) {
+      this.camera.upVector.set(right.x * Math.sin(roll), Math.cos(roll), right.z * Math.sin(roll));
     } else {
       this.camera.upVector.set(0, 1, 0);
     }
