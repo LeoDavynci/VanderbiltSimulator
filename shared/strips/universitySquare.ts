@@ -86,8 +86,6 @@ export function universitySquare(): Lot {
       { k: "ramp", pts: [[44.6, -14], [53, -10], [58, -15.6], [46, -30], [40, -30], [40, -20.4]], tops: [-0.1, -0.1, -0.1, -0.1, -0.1, -0.1], deep: 1.2, tone: "tan" }, prism([[41.4, 21.6], [41, 26.4], [43.6, 27], [47.4, 22.6]], BASE - 0.3, BASE + 0.02, "sky"), prism([[43.4, 21.4], [46.2, 25], [52.8, 18.8], [52, 16], [47, 16.6]], BASE - 0.3, BASE + 0.02, "sky"),
       ...([[[38.6, 21.4], [38.6, 30.6]], [[38.6, 30.6], [46.6, 30.6]], [[46.6, 30.6], [58.6, 16]], [[58.6, 16], [54, 9.6]], [[54, 9.6], [46, 13]]] as const).flatMap(([a, b]) => [panel(a, b, 0, 1, BASE - 0.6, BASE + 1.3, 0.08, [48, 20], "slate")]),
       // planted edges, the walled bend of the drive, trees on the court
-      unit(-10, -5, -48, 14, 1, 2.2, "moss"), unit(3.4, -3, -30, 1.6, 2, 9, "moss"), unit(26, -1, -2.6, 24, 1.3, 1.4, "moss"), ...arc(-29, -36, 9, 0.4, Math.PI * 0.55, Math.PI * 1.4, -4, 1.3, "chalk", 12), ...tree(14, -22, -1.6, 10), ...tree(20, -26, -1, 6), ...tree(-24, -44, -4.8, 6), ...tree(50, 4, -0.6, 6),
-      // stall lines in both car parks
-      ...steps(4, 2.8, 12).flatMap((x) => [unit(x, -0.75, 25.4, 0.14, 0.5, 5, "trimWhite"), unit(x, -0.75, 37, 0.14, 0.5, 5, "trimWhite")])],
+      unit(-10, -5, -48, 14, 1, 2.2, "moss"), unit(3.4, -3, -30, 1.6, 2, 9, "moss"), unit(26, -1, -2.6, 24, 1.3, 1.4, "moss"), ...arc(-29, -36, 9, 0.4, Math.PI * 0.55, Math.PI * 1.4, -4, 1.3, "chalk", 12), ...tree(14, -22, -1.6, 10), ...tree(20, -26, -1, 6), ...tree(-24, -44, -4.8, 6), ...tree(50, 4, -0.6, 6)],
     signs: [{ x: 4.6, y: 3.16, w: 6.4, h: 0.36, lines: ["UNIVERSITY SQUARE"], font: "tall", bg: "#e9e7e0", ink: "#2b2f33", out: 16.1, neon: 0.5 }], ...walls(k), note: "Its corner entry is hidden by a tree in every view" };
 }

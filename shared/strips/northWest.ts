@@ -8,9 +8,9 @@ import { pitched, tree } from "./kitParts";
 import type { Strip } from "./index";
 
 // ------------------------------------------------------------------------------------------ 24th Avenue North: u runs north north west, w toward 24th
-const tall = house({ id: "way/662269001", name: "24th Avenue brick house", plate: "NO SOLICITING, NO FINALS", side: "N", u: [-21.5, -7.8], w: [19.2, 30.8], eave: 6.6, rise: 3.6, roof: "side", wall: "red", tone: "slate", porch: "slate", door: 0.4, chimney: 0.88, rear: { x: [0, 4.6], depth: 2.1, top: 5.8 },
+const tall = house({ id: "way/662269001", name: "24th Avenue brick house", plate: "NO SOLICITING, NO FINALS", side: "N", u: [-21.5, -7.8], w: [19.2, 30.8], eave: 6.6, rise: 3.6, roof: "side", wall: "red", tone: "tar", porch: "slate", door: 0.4, chimney: 0.88, rear: { x: [0, 4.6], depth: 2.1, top: 5.8 },
   more: [unit(0.9, 6.2, 4.6, 0.9, 4.6, 0.8, "orange"), unit(0.9, 10.8, 4.6, 1.1, 0.16, 1.0, "concrete")], note: "Its street front is behind trees in the scan; the plate is ours" });
-const low = house({ id: "way/662268971", name: "24th Avenue cottage", plate: "THE QUIET ONE", side: "N", u: [-3.9, 7.9], w: [15.6, 32.4], eave: 3.3, rise: 3.0, roof: "hip", wall: "red", tone: "slate", porch: "slate", door: 0.35, chimney: 0.1,
+const low = house({ id: "way/662268971", name: "24th Avenue cottage", plate: "THE QUIET ONE", side: "N", u: [-3.9, 7.9], w: [15.6, 32.4], eave: 3.3, rise: 3.0, roof: "hip", wall: "red", tone: "tar", porch: "slate", door: 0.35, chimney: 0.1,
   more: [unit(-1.4, -0.4, 13.5, 0.12, 2.3, 7.4, "deckWood"), unit(-1.4, 2.5, 6.6, 2.6, 0.08, 4.6, "trimCream"), ...[4.6, 8.6].map((b) => unit(-2.5, 0, b, 0.1, 2.5, 0.1, "steel"))], note: "The shade cloth and the fence between the two houses are in the scan; the plate is ours" });
 // The barbecue's pavilion by Elliston: a green and white umbrella over a little counter.
 function pavilion(): Lot {

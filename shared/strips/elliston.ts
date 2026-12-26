@@ -184,7 +184,6 @@ const hampton: Lot = {
     unit(15.3, -0.9, -0.4, 8, 1.05, 4, "stone"), ...([[15.3, -2.5, 8.3, 0.3], [11.2, -0.6, 0.3, 4], [19.4, -0.6, 0.3, 4]] as const).map(([x, b, w, d]) => unit(x, -0.9, b, w, 2.1, d, "red")), ...[13.4, 17].flatMap((x): Op[] => [{ k: "tank", x, y: 0.15, back: -0.6, r: 0.6, h: 0.75, tone: "slate" }]), ...[[-3, -12], [3, -14], [10, -14], [17, -15], [24, -16], [28, -12.6]].map(([x, b], q) => unit(x!, -1.4, b!, 4 + (q % 3), 2, 2.2, q % 2 ? "moss" : "sedum")), unit(-5.7, -0.6, -17.9, 4.4, 1.7, 0.7, "red"), unit(-5.7, 0.2, -18.3, 3.8, 0.7, 0.1, "trimWhite"),
     // a brick gate and fence to the west, the pen for the bins, a pergola by the pool, stall lines
     ...[[-20, 17], [-20, 25], [-27, 17], [-27, 25]].map(([x, b]) => unit(x!, -1.4, b!, 0.8, 2.9, 0.8, "red")), ...[16.6, 25.4].map((b) => unit(-23.5, -1.3, b, 6.4, 2, 0.12, "ink")), ...([[28.5, 83.8, 5.4, 0.3], [28.5, 89.2, 5.4, 0.3], [25.8, 86.5, 0.3, 5.4], [31.2, 86.5, 0.3, 5.4]] as const).map(([x, b, w, d]) => unit(x, -1.2, b, w, 2.5, d, "red")), ...[18.4, 21.8].flatMap((x) => [72.6, 76.8, 81].map((b) => unit(x, -0.5, b, 0.25, 3.2, 0.25, "plank"))), ...steps(72.4, 10, 1).map((b) => unit(20.1, 2.7, b, 4.4, 0.16, 0.2, "plank")),
-    ...([[43.8, -0.74], [29.8, -0.51], [-8.2, -0.3], [-21.2, -0.98]] as const).flatMap(([x, y]) => steps(14, 21, 2.7).map((b) => unit(x, y - 0.3, b, 5, 0.4, 0.14, "trimWhite"))),
     unit(10.2, HT - 0.6, 36, 14, 0.12, 61.2, "brown"), unit(2, HT + 0.6, 67.8, 4.4, 0.14, 7.4, "brown"), ...steps(10, 14, 4).flatMap((b, i) => [unit(7 + (i % 3) * 2.4, HT - 0.5, b, 1.5, 1, 1.3, i % 4 ? "roofTin" : "trimWhite"), unit(13.4 - (i % 2) * 1.6, HT - 0.5, b + 1.6, 1.1, 0.8, 1.1, "steel")]), ...steps(12, 6, 9).map((b) => unit(10.2, HT - 0.5, b, 9, 0.35, 0.5, "steel")),
     // the pool behind, in its brick wall; hedges and beds along both parking lots
     unit(10, -0.2, 82, 20, 0.4, 19.6, "trimWhite"), unit(11.6, 0.2, 83, 7.6, 0.06, 13.6, "sky"), unit(6.6, 0.2, 79, 4, 0.06, 5, "sky"), unit(10, -0.2, 91.8, 20.6, 1.7, 0.5, "red"), ...[-0.2, 20.2].map((x) => unit(x, -0.2, 82, 0.5, 1.7, 19.6, "red")), ...steps(75, 6, 2.6).map((b) => unit(17.6, 0.2, b, 1.9, 0.4, 0.7, "slate")), ...[3, 17].map((x) => unit(x, 0.2, 74, 1.6, 0.8, 1.6, "plank")),
@@ -258,6 +257,7 @@ const BLOCKS: Strip = { id: "EllistonBlocks", name: "Elliston Place, 58.5 grid",
     { id: "2222-lawn", kind: "lawn", ring: [[8, -84], [58, -99.6], [58, -102], [43, -102], [43, -97.8], [8, -97.8]] }, { id: "2222-walk", kind: "plaza", ring: [[22, -88.3], [27, -89.8], [26, -97.9], [22, -97.9]] },
     { id: "2214-forecourt", kind: "plaza", ring: [[88.5, -108.8], [110.5, -115.6], [88.5, -115.6]] }, { id: "2222-back-lot", kind: "road", ring: [[10, -140], [82, -140], [82, -158], [10, -158]] }, { id: "2222-far-lot", kind: "road", ring: [[30, -158], [62, -158], [62, -186], [30, -186]] }, { id: "2222-corner-walk", kind: "plaza", ring: [[10, -92.6], [22, -92.6], [22, -98], [10, -98]] }, { id: "2214-walk", kind: "plaza", ring: [[117.2, -114], [122, -114], [122, -150], [117.2, -150]] },
   ],
+  stalls: [{ from: [-120.5, -70], to: [-120.5, -126], turn: 0, every: 2.7 }],
   cars: [{ from: [-172.4, -74], to: [-172.4, -126], every: 2.8, turn: 0, skip: [2, 3, 7, 11, 15] }, { from: [-133.6, -76], to: [-133.6, -126], every: 2.8, turn: 0, skip: [0, 4, 5, 9, 13] }, { from: [-185, -70], to: [-185, -126], every: 2.8, turn: 0, skip: [1, 2, 5, 8, 9, 12, 16, 18] }, { from: [-336, 4], to: [-296, -4], every: 2.9, turn: 90, skip: [1, 4, 5, 8, 11] }, { from: [-332, -5], to: [-300, -5], every: 2.9, turn: 90, skip: [0, 2, 3, 6, 9] }, { from: [20, -142.6], to: [55, -142.6], every: 2.9, turn: 90, skip: [2, 7] }, { from: [34, -162], to: [58, -162], every: 2.9, turn: 90, skip: [1, 5] }, { from: [34, -176], to: [58, -176], every: 2.9, turn: 90, skip: [0, 4, 6] }] };
 
 // ------------------------------------------------------------------------------------------------------------------ 2325 and 2317, each on its own line
@@ -279,7 +279,7 @@ const condo: Lot = {
     // the stair and lift tower on the uphill end
     unit(-1.7, 0, 8.6, 3.4, 13.6, 3.6, "cream"), { k: "gable", x: -1.7, y: 13.6, w: 4.2, h: 1.5, depth: 4.2, back: 6.7, tone: "steel" }, unit(-1.2, 10.4, 5.2, 2.2, 0.25, 2.8, "teal"), unit(48.0, 9.6, 5.2, 2.2, 0.25, 2.8, "teal")],
   signs: [{ x: 23.4, y: 1.1, w: 4.4, h: 0.6, lines: ["2325 ELLISTON PLACE"], bg: "#2c3a3d", ink: "#efe9da", out: 1.75, neon: 0.3 }],
-  flank: { at: "right", windows: [], ops: coK.side }, extra: { windows: coK.windows },
+  flank: { at: "left", windows: [], ops: coK.side }, extra: { windows: coK.windows },
 };
 const CONDO: Strip = { id: "Elliston2325", name: "2325 Elliston Place", frame: { grid: 46, x: -359, z: 76, curb: () => 7 }, lots: [condo], replaces: [], ground: [{ id: "back-parking", kind: "road", ring: [[-21, 36], [25, 36], [25, 42], [-21, 42]] }], cars: [{ from: [-18, 39], to: [22, 39], every: 2.8, turn: 90, skip: [1, 4, 5, 9, 10, 12] }] };
 
@@ -378,7 +378,7 @@ const hotelWing: Lot = {
     unit(37, -1.1, 14, 4.4, 0.9, 30, "moss"), unit(17, -1.2, -4.4, 30, 0.9, 1.4, "turf"), ...[[25, 43, 5, 0.3], [25, 47, 5, 0.3], [22.6, 45, 0.3, 4.2]].map(([x, b, w, d]) => unit(x!, -0.4, b!, w!, 2.2, d!, "trimWhite")), ...tree(38, 30, -0.4, 4.6), ...tree(1, 47, 0.2, 5),
     box(17, 7.3, 34, 0.35, 0.2, "steel"), { k: "deck", x0: 0.4, x1: 33.6, from: 0.4, to: 3.2, y: 7.65, tone: "turf", turf: true }, ...[0.6, 9.9, 19.1, 28.3].map((x) => box(x, 7.8, 0.9, 18.6, -3.15, "dark", 3.4)), box(14.5, 23.3, 10.1, 0.8, -3.15, "dark", 3.4), awning(24, 3.0, 3, "steel", 1.4, 0.3), unit(10, 27, 10, 2, 1, 2), unit(22, 27, 12, 2.4, 1.2, 2)],
   signs: [],
-  flank: { at: "right", windows: [], ops: hwK.side }, extra: { windows: hwK.windows },
+  flank: { at: "left", windows: [], ops: hwK.side }, extra: { windows: hwK.windows },
 };
 const LOUISE: Strip = { id: "Louise", name: "Louise Avenue", frame: { grid: 328.5, x: -126, z: 240, curb: () => 4.6 }, lots: [hotelWing], replaces: [],
   ground: [{ id: "hotel-court", kind: "plaza", ring: [[11, 35], [32, 35], [32, 58], [11, 58]] }, { id: "hotel-walk", kind: "plaza", ring: [[4, 5.6], [48, 5.6], [48, 11], [4, 11]] }, { id: "hotel-end-walk", kind: "plaza", ring: [[2, 5.6], [5, 5.6], [5, 56], [2, 56]] }],

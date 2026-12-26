@@ -1632,16 +1632,6 @@
       ]
     },
     {
-      "name": "18th Avenue parking deck",
-      "buildings": [
-        "way/592153801"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 18th Avenue South on Music Row"
-      ]
-    },
-    {
       "name": "917 18th Avenue South",
       "buildings": [
         "way/619186838"
@@ -2422,26 +2412,6 @@
       ]
     },
     {
-      "name": "Hospitality House",
-      "buildings": [
-        "way/662268998"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 25th Avenue North"
-      ]
-    },
-    {
-      "name": "Brandau Place office",
-      "buildings": [
-        "way/662268991"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 25th Avenue North"
-      ]
-    },
-    {
       "name": "Police Building",
       "buildings": [
         "way/773568511"
@@ -2869,26 +2839,6 @@
       "score": null,
       "pushes": [
         "Dec 25: Terrace Place, north side"
-      ]
-    },
-    {
-      "name": "24th Avenue brick house",
-      "buildings": [
-        "way/662269001"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: 24th Avenue North"
-      ]
-    },
-    {
-      "name": "24th Avenue cottage",
-      "buildings": [
-        "way/662268971"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: 24th Avenue North"
       ]
     },
     {

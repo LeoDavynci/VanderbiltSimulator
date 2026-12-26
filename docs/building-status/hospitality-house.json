@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-26",
+  "places": [
+    {
+      "name": "Hospitality House and Brandau Place",
+      "buildings": [
+        "way/662268998",
+        "way/662268991",
+        "way/662268971",
+        "way/662269001"
+      ],
+      "score": 63.5,
+      "done": false,
+      "pushes": [
+        "Dec 24 to 25: built with the streets round campus",
+        "Dec 26: rebuilt from the aerial, the laser scan and Google Earth, first check 63.5, now 63.5, fixes under way"
+      ]
+    }
+  ]
+}

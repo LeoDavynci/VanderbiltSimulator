@@ -33,7 +33,7 @@ export const SPORTSPLEX: Strip = { id: "SportsplexTennis", name: "Sportsplex ten
 // --------------------------------------------------------------------------- 25th Avenue at Brandau Place, seen from the park: x runs north to south
 // Hospitality House, from the 2026 aerial, the scan and Google Earth: three floors of brick and white panels at the parking end, and a long low wing with
 // tan hip roofs round a small court. Its name is on the end wall.
-const hoK = shell("S", [55.9, 125.8], 109.4), HF = [1.2, 4.9, 8.5], HO = { x: 43.9, w: 69.9, d: 20.8, top: 12.3, up: 15.3, eave: 4.6 } as const;
+const hoK = shell("S", [55.9, 125.8], 109.4), HF = [1.2, 4.9, 8.5], HO = { x: 43.9, w: 69.9, d: 20.8, top: 12.3, up: 15.3, eave: 5.4 } as const;
 {
   const f = hoK.front(), r = hoK.right(HO.w), b = hoK.back(HO.d), pane = { cols: 2, panes: "pane", frame: "white", trim: 0.1, glass: "stripGlassTeal" } as const;
   const panel = (w: Wallside, a: number, e: number, brick: boolean, ps: readonly number[]): void => {
@@ -46,17 +46,17 @@ const hoK = shell("S", [55.9, 125.8], 109.4), HF = [1.2, 4.9, 8.5], HO = { x: 43
   for (const p of [3, 7.6, 13, 18, 23, 28.6, 34, 39.6]) f.win(p, 1, 1.6, 1.5, { ...pane, deep: 0.1 }); const c = hoK.back(13.1), l = hoK.left(); for (const p of [13, 17, 21, 24.6]) c.win(p, 0.9, 1.8, 2, { ...pane, deep: 0.1 }); for (const p of [3.4, 8, 13, 17.6]) l.win(p, 1, 1.6, 1.5, { ...pane, deep: 0.1 });
 }
 const hospitality: Lot = {
-  id: "way/662268998", name: "Hospitality House", side: "S", u: [55.9, 125.8], front: 109.4, depth: 13.1, height: HO.eave, tall: HO.up, wall: "tan", cover: 0, outline: [[55.9, 109.4], [125.8, 109.4], [125.8, 129.8], [115.4, 129.8], [115.4, 122.6], [99.9, 122.6], [99.9, 127.6], [85, 127.6], [85, 130.2], [55.9, 130.2]],
-  blocks: [{ x: [0, 10.4], back: [13.1, 20.4], top: HO.eave, wall: "tan" }, { x: [26, HO.x], back: [13.1, 18], top: HO.eave, wall: "tan" }, { x: [HO.x, HO.w], back: [0, HO.d], top: HO.top, wall: "chalk" }, { x: [40.8, 58.8], back: [10.4, HO.d], top: HO.up, wall: "chalk" }],
+  id: "way/662268998", name: "Hospitality House", side: "S", u: [55.9, 125.8], front: 109.4, depth: 13.1, height: HO.eave, tall: HO.up, wall: "cream", cover: 0, outline: [[55.9, 109.4], [125.8, 109.4], [125.8, 129.8], [115.4, 129.8], [115.4, 122.6], [99.9, 122.6], [99.9, 127.6], [85, 127.6], [85, 130.2], [55.9, 130.2]],
+  blocks: [{ x: [0, 10.4], back: [13.1, 20.4], top: HO.eave, wall: "cream" }, { x: [26, HO.x], back: [13.1, 18], top: HO.eave, wall: "cream" }, { x: [HO.x, HO.w], back: [0, HO.d], top: HO.top, wall: "chalk" }, { x: [40.8, 58.8], back: [10.4, HO.d], top: HO.up, wall: "chalk" }],
   windows: [], doors: [{ x: 45.4, w: 1.6, h: 2.3, name: "Hospitality House" }],
   ops: [noRoofKit, ...hoK.ops,
-    ...hipped(0, HO.x, 0, 13.1, HO.eave, 2.6, "tan", "brown", 0.7), ...hipped(0, 10.4, 0, 20.4, HO.eave, 2.3, "tan", "brown", 0.7), ...hipped(26, 41.4, 0, 18, HO.eave, 4.2, "tan", "brown", 0.7), unit(18.2, -0.4, 19.4, 15.4, 1.9, 0.2, "slate"), ...[13, 17.6, 22].flatMap((x) => tree(x, 16.4, 1.2, 2.6)),
+    ...hipped(0, HO.x, 0, 13.1, HO.eave, 2.9, "wood", "trimWhite", 0.7), ...hipped(0, 10.4, 0, 20.4, HO.eave, 2.3, "wood", "trimWhite", 0.7), ...hipped(26, 41.4, 0, 18, HO.eave, 4.8, "wood", "trimWhite", 0.7), unit(18.2, -0.4, 19.4, 15.4, 1.9, 0.2, "slate"), ...[13, 17.6, 22].flatMap((x) => tree(x, 16.4, 1.2, 2.6)),
     // white roofs with a rim, a few vents; a white canopy at the back door and a small one on the street
     unit(56.9, HO.top, 10.4, 25.8, 0.1, 20.6, "trimWhite"), unit(49.8, HO.up, 15.6, 17.8, 0.1, 10.2, "trimWhite"), ...([[56.9, 0.1, 26.2, 0.3], [69.8, 10.4, 0.3, 21], [64.4, 20.7, 11.2, 0.3], [44, 5.2, 0.3, 10.4]] as const).map(([x, b, w, d]) => unit(x, HO.top - 0.4, b, w, 1.3, d, "chalk")), ...([[49.8, 10.5, 18.2, 0.3], [49.8, 20.7, 18.2, 0.3], [40.9, 15.6, 0.3, 10.4], [58.7, 15.6, 0.3, 10.4]] as const).map(([x, b, w, d]) => unit(x, HO.up - 0.4, b, w, 1.1, d, "chalk")),
     ...([[65, 8], [66.6, 6], [61, 15], [55, 6], [48, 5]] as const).map(([x, b]) => unit(x, HO.top + 0.1, b, 1.1, 0.7, 1, "steel")), unit(45, HO.up + 0.1, 17.8, 2.4, 1, 2, "steel"), ...[60, 62.4].map((x) => unit(x, HO.top + 0.1, 11.4, 0.7, 1.6, 0.6, "red")), unit(46, 5.2, 22.4, 9, 0.35, 3.2, "trimWhite"), ...[42, 50].map((x) => unit(x, 1.2, 23.6, 0.2, 4, 0.2, "trimWhite")), unit(45.4, 2.7, -1.6, 4.2, 0.2, 3.2, "trimWhite"), ...[43.6, 47.2].map((x) => unit(x, -0.6, -3, 0.14, 3.3, 0.14, "trimWhite")),
     // the hedge along the street, the white wall by the parking, the pen for the bins, garden trees
     ...steps(2, 4.6, 9).flatMap((x, i) => tree(x, -3.4 - (i % 2) * 0.6, -1.2 + x * 0.02, 4.4 + (i % 3) * 0.7)), unit(21, -1.4, -2, 40, 1.6, 1.3, "moss"), unit(71.4, -0.2, 9, 0.3, 1.9, 20, "trimWhite"), ...([[74.4, 21.6, 5, 0.25], [74.4, 28.8, 5, 0.25], [72, 25.2, 0.25, 7.2], [76.8, 25.2, 0.25, 7.2]] as const).map(([x, b, w, d]) => unit(x, 0.8, b, w, 2.2, d, "slate")), unit(74.4, 1, 25, 3, 1.4, 4, "steel"), ...tree(71.4, 21, 1.6, 6), ...tree(-3.6, 14, 0.2, 6.4), ...tree(-3, 6, -0.4, 5.6)],
-  signs: [], flank: { at: "right", windows: [], ops: hoK.side, signs: [{ x: 3.6, y: 8.95, w: 4.6, h: 1.6, lines: ["HOSPITALITY", "HOUSE"], bg: "#f6f4ee", ink: "#7a2430", out: 0.5, neon: 0.3 }] }, extra: { windows: hoK.windows, doors: hoK.doors },
+  signs: [], flank: { at: "left", windows: [], ops: hoK.side }, extra: { windows: hoK.windows, doors: hoK.doors },
 };
 // The black house behind it: two dark floors under a steep black roof that is flat and white on top, dormers behind, and one plain white end wall.
 const shK = shell("S", [111.2, 132], 145.2), SH = { w: 20.8, d: 17.8, eave: 7.4, top: 12.2, x: 4.2, b0: 5, b1: 14.6 } as const;
@@ -66,15 +66,16 @@ const shingled: Lot = {
   windows: [], doors: [{ x: 10.4, w: 1.4, h: 2.3, name: "Brandau Place office" }], signs: [],
   ops: [noRoofKit, ...shK.ops,
     ...([[[0, 0], [SH.w, 0], [SH.w, -SH.b0], [SH.x, -SH.b0]], [[SH.w, -SH.d], [0, -SH.d], [SH.x, -SH.b1], [SH.w, -SH.b1]], [[0, -SH.d], [0, 0], [SH.x, -SH.b0], [SH.x, -SH.b1]]] as [number, number][][]).map((pts): Op => ({ k: "ramp", pts, tops: [SH.eave, SH.eave, SH.top, SH.top], deep: 0.4, tone: "tar" })),
-    unit(12.5, SH.top, 9.8, 16.8, 0.14, 9.8, "trimWhite"), ...([[8, 8], [11, 11], [15, 8], [17, 12]] as const).map(([x, b]) => unit(x, SH.top + 0.1, b, 0.7, 0.6, 0.7, "steel")), unit(12.6, SH.eave, 16.2, 8, 2.5, 2.8, "tar"), ...[10.4, 14.8].map((x) => unit(x, SH.eave + 0.7, 17.7, 1.3, 1.3, 0.1, "trimWhite")), unit(10.4, SH.eave - 0.3, -0.1, 21, 0.3, 0.4, "trimWhite"), unit(-0.1, SH.eave - 0.3, 8.9, 0.4, 0.3, 18, "trimWhite"),
+    unit(12.5, SH.top, 9.8, 16.8, 0.14, 9.8, "trimWhite"), ...([[8, 8], [11, 11], [15, 8], [17, 12]] as const).map(([x, b]) => unit(x, SH.top + 0.1, b, 0.7, 0.6, 0.7, "steel")), ...[8, 15.4].flatMap((x): Op[] => [unit(x, SH.eave, 16, 3.6, 2, 3.2, "tar"), { k: "gable", x, y: SH.eave + 2, w: 4.2, h: 1.7, depth: 5, back: 12.8, tone: "slate" }, unit(x, SH.eave + 0.6, 17.7, 1.2, 1.3, 0.12, "trimWhite")]), unit(10.4, 2.9, 18.4, 20.6, 0.25, 1.1, "trimWhite"), unit(10.4, SH.eave - 0.3, -0.1, 21, 0.3, 0.4, "trimWhite"), unit(-0.1, SH.eave - 0.3, 8.9, 0.4, 0.3, 18, "trimWhite"),
     // the white end wall follows the roof
     { k: "ramp", pts: [[20.7, 0.1], [21, 0.1], [21, -SH.b0], [20.7, -SH.b0]], tops: [SH.eave + 0.2, SH.eave + 0.2, SH.top + 0.4, SH.top + 0.4], deep: 13, tone: "chalk" }, unit(20.85, -0.6, 9.8, 0.3, SH.top + 1, 9.6, "chalk"), { k: "ramp", pts: [[20.7, -SH.b1], [21, -SH.b1], [21, -SH.d - 0.1], [20.7, -SH.d - 0.1]], tops: [SH.top + 0.4, SH.top + 0.4, SH.eave + 0.2, SH.eave + 0.2], deep: 13, tone: "chalk" },
     unit(3, -0.4, -2, 5, 0.9, 1.4, "moss"), ...tree(-3, -4, -0.2, 6), ...tree(-2.6, 20, 1.6, 5)],
   flank: { at: "left", windows: [], ops: shK.side }, extra: { windows: shK.windows, doors: shK.doors },
 };
 export const TWENTY_FIFTH: Strip = { id: "TwentyFifthNorth", name: "25th Avenue North", frame: { grid: 329, x: -550, z: -25, curb: () => 6, paved: false }, lots: [hospitality, shingled], replaces: [],
+  stalls: [{ from: [74, 158], to: [106, 158], every: 2.8, turn: 90 }, { from: [74, 163.4], to: [106, 163.4], every: 2.8, turn: 90 }, { from: [114, 169.6], to: [129, 169.6], every: 2.8, turn: 90 }],
   ground: [{ id: "hospitality-parking", kind: "road", ring: [[54.6, 109.4], [36, 109.4], [36, 160], [54.6, 160]] }, { id: "hospitality-alley", kind: "road", ring: [[126, 131.6], [54.6, 131.6], [54.6, 140], [126, 140]] }, { id: "hospitality-back-lot", kind: "road", ring: [[110.6, 141.4], [70, 141.4], [70, 174], [110.6, 174]] }, { id: "hospitality-small-lot", kind: "road", ring: [[131, 164], [111, 164], [111, 174], [131, 174]] }, { id: "hospitality-walk", kind: "plaza", ring: [[126, 103.2], [55, 103.2], [55, 105.2], [126, 105.2]] }],
-  cars: [{ from: [46, 112], to: [46, 128], every: 2.8, turn: 90, skip: [2] }, { from: [34, 112], to: [34, 128], every: 2.8, turn: 90, skip: [0, 4] }] };
+  cars: [{ from: [50, 112], to: [50, 128], every: 2.8, turn: 0, skip: [2] }, { from: [39, 112], to: [39, 136], every: 2.8, turn: 0, skip: [0, 4, 6] }, { from: [84, 133.6], to: [116, 133.6], every: 2.8, turn: 90, skip: [2, 3, 7, 9] }, { from: [74, 146], to: [106, 146], every: 2.8, turn: 90, skip: [0, 1, 4, 5, 6, 8, 10, 11] }] };
 
 // ----------------------------------------------------------------------- TriStar Centennial's garage, seen from 23rd Avenue: x runs south to north
 // The map has only a stepped part of it. This outline is the roof on the city aerial of 2026: 140 m along the street, 109 m deep on its north

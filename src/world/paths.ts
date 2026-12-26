@@ -1,3 +1,4 @@
+import { STRIPS, stripStalls } from "../../shared/strips";
 import { closeJoints, taperRoads } from "../props/roadTaper";
 import { loadParking } from "./parkingData";
 import { isHyper, tagSurface } from "./hyperMaterial";
@@ -268,6 +269,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
       for (const k of chunksUnder(lot.ring)) lotRings.set(k, [...lotRings.get(k) ?? [], lot.ring]);
       for (const l of lot.lines) put(stalls, (l[0] + l[2]) / 2, (l[1] + l[3]) / 2, l);
     }
+    for (const l of STRIPS.flatMap((s) => stripStalls(s, CONFIG.parkingLots.stall.length))) put(stalls, (l[0] + l[2]) / 2, (l[1] + l[3]) / 2, l);
     for (const u of info?.unpainted ?? []) put(unpainted, u[0], u[1], u);
     // The bridges supply their own elevated decks and do not create a street-level crosswalk.
     const wet = isHyper(scene); // water.ts draws real water there, over the bare banks
