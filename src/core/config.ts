@@ -3741,6 +3741,7 @@ export const CONFIG = {
   elevator: {
     doorHeight: 2.4, jamb: 0.12, carMargin: 0.15, depth: 1.7, slideSec: 0.5, floorSec: 0.85,
     doorHalfDepth: 0.03, floorHeight: 0.015,
+    framed: [-0.09, 0.07] as const, uneven: 0.005, proud: 0.03, // front to back of the frame round the doors; when floors' walls differ by `uneven`, each frame stands `proud` of its own wall
     frame: [0.55, 0.38, 0.2, 1] as const, leaf: [0.66, 0.68, 0.7, 1] as const, seam: [0.3, 0.31, 0.33, 1] as const,
     carWall: [0.5, 0.34, 0.2, 1] as const, carFloor: [0.3, 0.3, 0.32, 1] as const, lamp: [1, 0.95, 0.8, 1] as const,
   },
@@ -3803,6 +3804,12 @@ export const CONFIG = {
   planInterior: {
     windowTint: [0.56, 0.79, 1] as const, windowAlpha: 0.17,
     swingSeconds: 0.38, leafDepth: 0.05,
+    // Doors that open by themselves (src/systems/swingDoors.ts), meters and seconds. They start for someone on the doorstep, or heading through at more than leastSpeed and
+    // less than nearM + leadSec of walking away, up to reachM, aimed within asideM of the gap. They shut holdM later, past the camera. stops: shut doors nearby that block it.
+    swingDoor: { doorstepM: 0.55, nearM: 0.9, leadSec: 0.6, reachM: 4, asideM: 0.25, leastSpeed: 0.3, holdM: 3.2, othersM: 0.8, gapM: 0.012, stops: 6, stopM: 6, parkedY: -5000 },
+    // Room number plaques (src/world/roomSigns.ts), meters: size, height of the middle, space to the door frame, what must be free in front, and how far off the wall (past the wall finishes, finish.paint).
+    // cell: pixels of one on the shared sheet, whose side doubles up to sheet until all fit.
+    sign: { width: 0.24, height: 0.12, y: 1.5, gap: 0.05, clear: 0.1, offset: 0.02, cell: [128, 64] as const, sheet: [512, 2048] as const, font: 40, back: "#2b2b2e", edge: "#b9a36b", ink: "#f6f3ea" },
     glazedPanelWidth: 0.9, casing: 0.09, doubleDoor: 1.55, handle: 1, transom: 0.72,
     balusterPitch: 0.18, balusterWidth: 0.025, handrailDepth: 0.075,
     snapPx: 6, slab: 0.15, doorHeight: 2.3, windowSill: 0.9, windowHead: 2.4, halfWall: 1.1, rail: 1.05, railThickness: 0.08,

@@ -7,7 +7,7 @@ description: Build or refine a walkable, scaled interior for a campus building f
 
 Build a simplified, walkable interior in `shared/interiors/<slug>.ts` using [format.md](format.md). Register it in `shared/interiors/index.ts` and import generated Ready floor files when used. The shared renderer builds registered plans. Helpers are described in [helpers.md](../helpers.md).
 
-**Dorms and residential colleges are hallway-only (standing rule).** Players walk the hallways. Every other room is a shut door (`kind: "shut"`); only community rooms (lounges, study spaces, kitchens, living rooms) are built in full. Room codes on the doors are not supported yet.
+**Dorms and residential colleges are hallway-only (standing rule).** Players walk the hallways. Every other room is a shut door (`kind: "shut"`); only community rooms (lounges, study spaces, kitchens, living rooms) are built in full. Doors from Ready carry their room number; add `sign` to the others.
 
 For an existing interior, follow the plan registry or the custom builder in `src/systems/buildingAccess.ts` and go to [Refine](#refine). Keep its current implementation unless the user requests conversion.
 
@@ -43,7 +43,7 @@ Build and register the entrance floor first. Run the targeted checks in step 6. 
 For unattended work, keep the one-floor gate. Check frame scale and orientation against the exterior, exits against facade doors, and representative door widths, headroom and walking routes before tracing additional floors.
 
 ## 4. Walls
-Use [Ready](ready.md) to generate floor data. Inspect inferred walls and doors, confirm openings against the drawing and add the verified exits, slab outline, stairs and elevators in the plan. Override generated fields where the plan imports them. Diagonal and curved walls arrive as `paths`: compare them with the drawing too, and check the converter skips.
+Use [Ready](ready.md) to generate floor data. Inspect inferred walls and doors, confirm openings against the drawing and add the verified exits, slab outline, stairs and [elevators](ready.md#elevators) in the plan. Override generated fields where the plan imports them. Diagonal and curved walls arrive as `paths`: compare them with the drawing too, and check the converter skips.
 
 For manual tracing:
 - Set the frame first (format.md) and run the preview after the outline, before the inside walls.

@@ -21,7 +21,7 @@ Needs `numpy` in `tools/python/.venv` (see `docs/campus-data.md`); run the conve
    - Proposed reachability repairs are counted in `inferredDoors` and omitted from the playable floor by default. Review the locations in the overlay and allow individual zero-based `doorLines` indices with `--approve-doors=2,9`. These indices change when the converter is rerun.
    - Exits: `exteriorDoors` lists the drawn outside doors of a floor read with its screenshot. Without one the data does not say which doors lead outside. Change those openings to `exit` in a copy of the wall list in the plan file.
    - Stairs: `tools/ready/stairs.py` measures the flights drawn ([stairs.md](stairs.md)). Choose the shape and direction by hand.
-   - Elevators, header and divider heights: add by hand (format.md).
+   - Elevators: `tools/ready/elevators.py`, then `matchElevators.ts` ([below](#elevators)). Header and divider heights: add by hand (format.md).
    - Furniture: `--furniture` adds the pieces found by `tools/ready/furniture.py` ([furniture.md](furniture.md)).
 5. The command lists what was left out (openings with no wall near). Tell the user.
 
@@ -78,13 +78,29 @@ It lines the picture up with the strokes, looks for the number and area of every
 - lists doors that lead outdoors in `exteriorDoors` (room and line). They are not cut. Use them to choose the plan's `exit` openings. A room entered only from outdoors gets no invented inside door.
 - still proposes a door (`added`, left out of the export unless approved) for a space with no drawn way in. The run prints them after `no drawn way in`. Most are shafts, scraps with no number, or a number printed across its own doorway.
 
-Rand and Sarratt, six floors: 386 of 437 listed rooms placed by number and area with no help. Of 261 of those labels read by eye against the drawing, 260 were right, and the wrong one is now held back. "VPEN" is a shaft marker with no label. Proposed doors fell from 417 to 24, and 92 percent of the wall drawn along halls, lobbies and stairs is in the plan (85 before). Diagonal and curved walls came after that count: 89 on the six floors, with all 10 doorways measured in them placed. Elevators behind them need `turn` in the plan.
+Rand and Sarratt, six floors: 386 of 437 listed rooms placed by number and area with no help. Of 261 of those labels read by eye against the drawing, 260 were right, and the wrong one is now held back. "VPEN" is a shaft marker with no label. Proposed doors fell from 417 to 24, and 92 percent of the wall drawn along halls, lobbies and stairs is in the plan (85 before). Diagonal and curved walls came after that count: 89 on the six floors, with all 10 doorways measured in them placed.
+
+## Door leaves and room numbers
+`toPlanFloor.ts` hangs a leaf in every doorway with a drawn swing (`hinge`, `into`) and leaves the others open. It puts the number of the deeper room on the side people come from (`sign`); corridors, lobbies and elevators get none. Look at both in the game or the preview, and override in the plan file.
+
+Checked by eye on Rand and Sarratt, six floors, 402 doorways: 346 leaves hung, 343 right. About 8 inside doorways with a drawn leaf stayed open, mostly slanted ones and arcs drawn as many short lines. 350 numbers hung, 347 right. 14 doorways have a stray wall stub or a doubled wall across them: the interior tests report a room that this closes off, but look for a leaf that opens into a wall too.
+
+## Elevators
+```bash
+python3 tools/ready/elevators.py data/ready/<file>-geom.json data/ready/<file>-plan.json   # each floor, needs numpy
+npx tsx tools/ready/toPlanFloor.ts ... --anchors=...                                       # adds ELEVATORS to the floor file
+npx tsx tools/ready/matchElevators.ts <slug>                                               # prints the plan's `elevators`
+```
+The last step joins doorways that are in the same place on different floors, whatever their numbers (Rand's 158B, 200E4 and 300E3 are one car), so every floor needs its anchors. Paste what it prints into the plan and check it against the drawings. It lists what it left out: a doorway found on one floor only, and the second side of a car that opens on two, as an entry has one side. On Rand and Sarratt it read all 14 elevator rooms and joined them into the right 5 cars.
+
+The generated walls are closed at these doorways, because the elevator entry cuts its own.
 
 After pulling a newer version, run `image_labels.py` again if the converter says the labels belong to another capture.
 
 `uv run --with numpy,scipy,pillow python -B tools/ready/rooms_selftest.py` checks both steps.
 
 ## Convert
+- **Every sheet has its own scale.** Never reuse another floor's `--mpu`: Rand's floors differ by up to 45 percent. With the wrong one, rooms, doors and numbers go missing without an error. Stair steps show it ([stairs.md](stairs.md)).
 - Run `python3 -I tools/python/ready_floor_to_plan.py data/ready/<f>-geom.json data/ready/<f>-plan.json --mpu=<registered-meters-per-unit>` (and `--selftest`). It writes meters in the sheet's own frame (x east, y north) plus an overlay PNG: matched room points blue, door hinges green. Look at the overlay. Do not hand edit generated plans.
 - Room identification uses manual pins first, then printed numbers whose area agrees (section above), then verified `objectHandle`, `hatchObjectHandle` or `roomTextHandle` geometry, then credible label positions from `tools/ready/labels.py` when present. Label centers must lie in a plausible region. If the center misses, the label bounds must overlap a unique candidate within 2 percent of the listed area.
 - The area fallback requires a unique pairing within 2 percent and withholds sparse non-corridor regions. Every area-only match is provisional. For older dumps whose room lists include several buildings, add `--building=<Ready ID>` to scope area matching. New captures use the building in `locationQuery`. Other buildings' rooms can still match from direct evidence.
