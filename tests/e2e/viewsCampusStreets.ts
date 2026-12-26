@@ -3,6 +3,8 @@ import { toGrid } from "../../shared/grid";
 import { fitViews, type FitSpot } from "./fitViews";
 import type { View } from "./views";
 
+const FRAMED: Readonly<Record<string, number>> = { "moore-building": 70 }; // height the reference pictures were framed for, where the model has another now
+
 // The larger buildings of the streets round campus (shared/strips), scored with the building-fit rubric. Their cameras come from the map outline.
 const BUILDINGS: Readonly<Record<string, string>> = {
   "moore-building": "way/1115328363", "tristar-garage": "way/770792262", "parthenon-towers": "way/633674380", "park-plaza-east": "way/770808683",
@@ -20,4 +22,4 @@ export function spotOf(ring: readonly (readonly [number, number])[], height: num
   return { grid, u: mid(us), w: mid(ws), reach: Math.max(30, span(us), span(ws), height * 1.1), height };
 }
 const map = new Map((JSON.parse(readFileSync("public/world/buildings.json", "utf8")) as { id: string; footprint: [number, number][]; height: number }[]).map((b) => [b.id, b]));
-export const CAMPUS_STREETS_VIEWS: View[] = Object.entries(BUILDINGS).flatMap(([slug, id]) => { const b = map.get(id); return b ? fitViews(slug, spotOf(b.footprint, b.height)) : []; });
+export const CAMPUS_STREETS_VIEWS: View[] = Object.entries(BUILDINGS).flatMap(([slug, id]) => { const b = map.get(id); return b ? fitViews(slug, spotOf(b.footprint, FRAMED[slug] ?? b.height)) : []; });

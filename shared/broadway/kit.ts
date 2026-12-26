@@ -48,7 +48,7 @@ export interface Lot {
   /** Which covering of CONFIG.broadway.roofs its flat roofs have, when the photos show it. */
   cover?: number;
   id: string; name: string; side: Side; u: readonly [number, number]; /** Front wall, meters from the middle of the street. */ front?: number; depth: number;
-  height: number; wall: Wall; floor?: number;
+  height: number; /** Its highest roof, when a block stands taller than the front one. */ tall?: number; wall: Wall; floor?: number;
   /** Extra blocks behind the front one: x range, how far back they start and end, and their top. */
   blocks?: readonly { x: readonly [number, number]; back: readonly [number, number]; y0?: number; top: number; wall: Wall; roof?: "flat" | "gable" | "shed"; }[];
   /** A piece cut out of the front of the ground floor, under the floors above: from where to where, how far back, how high. */

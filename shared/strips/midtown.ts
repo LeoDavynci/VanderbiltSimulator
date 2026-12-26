@@ -237,16 +237,46 @@ const redDoor: Lot = {
 };
 
 // ---------------------------------------------------------------- 19th Avenue South
-// The Moore Building: sixteen storeys of blue glass with a steel band at every floor, a plain dark base with a yoga studio on the lot side.
-const moY = steps(10.2, 15, 3.95);
-const moDoors = [{ x: 12, w: 2.4, h: 2.8, name: "The Moore Building" }, { x: 44, w: 2.0, h: 2.7, name: "The Moore Building shops" }];
+// The Moore Building. A dark parking base behind loose white blades, a slate wing whose windows step sideways on every floor, and a taller glass
+// block set back behind a planted edge, round a corner terrace. Plan and roofs from the city aerial of 2026, the base from the 2022 scan (which
+// caught the building at that height), floors and tops from Google Earth of October 2025. x runs north from the corner, back runs west.
+const MO = { w: 56.6, deep: 46.6, base: 23.5, wing: 66.5, glass: 71.5, south: 9.7, north: 53.5, step: 12.5, inner: 27, set: 2 } as const;
+const moRows = steps(6.1, 14, 4.25), moLook = { cols: 5, panes: "pane", frame: "iron", trim: 0.1 } as const;
+/** One wall of stepped windows from a to b: every other floor starts half a window later. put turns a place along the wall into a window. */
+const stepped = <T>(a: number, b: number, put: (at: number, y: number, w: number) => T, from = 0): T[] => moRows.flatMap((y, i) => {
+  if (y < from) return [];
+  const out: T[] = [], lo = a + 0.8, hi = b - 0.8; for (let p = lo - (i % 2 ? 4.3 : 0); p < hi; p += 8.6) { const l = Math.max(lo, p), r = Math.min(hi, p + 7.4); if (r - l > 1) out.push(put(+((l + r) / 2).toFixed(2), y, +(r - l).toFixed(2))); } return out;
+});
+/** The glass block: one long window on every floor, all round. */
+const moBands = steps(MO.base + 1.4, 11, 4.25), moGlass = (w: number): Partial<Win> & { w: number; h: number } => ({ w, h: 3.2, cols: Math.round(w / 1.5), panes: "slim", frame: "iron", trim: 0.06 });
+/** Loose rows of blades: where each starts and how long it is wanders from row to row. */
+const blades = (a: number, b: number, y0: number, y1: number, put: (at: number, y: number, len: number) => Op): Op[] => steps(y0, Math.floor((y1 - y0) / 1.5) + 1, 1.5).flatMap((y, i) => {
+  const out: Op[] = []; for (let p = a + ((i * 3.7) % 6), k = 0; p < b - 1; k++) { const len = 4.5 + ((i * 2.3 + k * 4.1) % 6.5), r = Math.min(b, p + len); if (r - p > 0.8) out.push(put(+((p + r) / 2).toFixed(2), y, +(r - p).toFixed(2))); p = r + 1.8 + ((i * 1.7 + k * 2.9) % 4.6); } return out;
+});
+const moDoors = [{ x: 14, w: 2.4, h: 2.8, name: "The Moore Building" }, { x: 44, w: 2.0, h: 2.7, name: "The Moore Building shops" }];
+const moAt = (back: number): number => -9.1 - back, moU = (x: number): number => -28.7 + x;
 const moore: Lot = {
-  id: "way/1115328363", name: "The Moore Building", side: "N", u: [-28.7, 27.9], front: -9.1, depth: 46.6, height: 70, wall: "glass",
-  ...join(shopfront(56.6, 6.4, "ink", 9, moDoors, { x0: 1.5, x1: 55, base: 0.3, beam: 0.8, transom: 0.4 }), { windows: [], ops: [box(28.3, 6.6, 56.6, 0.5, 0.3, "steel"), ...moY.map((y) => box(28.3, y - 0.45, 56.8, 0.3, 0.16, "steel")), awning(12, 4.0, 9, "steel", 2.4, 0.4), box(28.3, 69.5, 56.8, 0.6, 0.2, "ink"), unit(28.3, 70, 23.3, 55, 0.12, 45, "trimWhite"), unit(28, 70, 26, 26, 4.2, 16, "slate"), unit(14, 70, 12, 6, 2, 4), unit(43, 70, 12, 6, 2, 4)] }),
-  doors: moDoors, signs: [{ x: 12, y: 5.68, w: 6.6, h: 0.64, lines: ["THE MOORE BUILDING"], bg: "#15171b", ink: "#ffffff", tube: "#ffffff", out: 0.26, neon: 0.7 }],
-  flank: { at: "right", windows: [], doors: [{ x: 19, w: 1.8, h: 2.5, name: "Highland Yoga" }], ops: [box(23.3, 8.4, 46.6, 0.3, 0.14, "steel"), ...moY.map((y) => box(23.3, y - 0.45, 46.8, 0.3, 0.16, "steel"))], signs: [{ x: 19, y: 3.6, w: 8.0, h: 0.95, lines: ["HIGHLAND YOGA"], shape: "letters", bg: "transparent", ink: "#ffffff", tube: "#ffffff", out: 0.12, neon: 0.7 }] },
-  extra: { windows: [...wall("W", -28.7, -54, -11, 5, [0.8], 7.2, 4.8, { cols: 6, panes: "pane", frame: "iron", bar: 0.4 })] },
-  note: "Taller than the scan, which caught it under construction: sixteen storeys from its owner's pages, 70 m read from the photos",
+  id: "way/1115328363", name: "The Moore Building", side: "N", u: [-28.7, 27.9], front: -9.1, depth: MO.deep, frontDepth: MO.step, height: MO.base, tall: MO.glass, wall: "black", cover: 0,
+  blocks: [{ x: [MO.south, MO.north], back: [MO.step, MO.inner], top: MO.base, wall: "black" }, { x: [MO.north, MO.w], back: [MO.step, 40.6], top: 21.5, wall: "black" }, { x: [MO.north - 0.4, MO.w + 0.1], back: [1.2, 14.5], top: 29, wall: "slate" },
+    { x: [0, MO.north], back: [MO.inner, MO.deep], top: MO.wing, wall: "slate" }, { x: [0, MO.south], back: [MO.step, MO.inner], top: MO.wing, wall: "slate" }, { x: [MO.south, MO.north], back: [MO.set, MO.inner], y0: MO.base, top: MO.glass, wall: "slate" }],
+  ...join(shopfront(MO.w, 4.6, "trimWhite", 9, moDoors, { x0: 1.5, x1: 52, base: 0.3, beam: 0.7, transom: 0.4 }), {
+    windows: stepped(0, MO.south, (x, y, w): Win => ({ x, y, w, h: 2.6, deep: -MO.step, ...moLook }), MO.base + 1).concat(moBands.map((y): Win => ({ x: 31.6, y, ...moGlass(43), deep: -MO.set }))),
+    ops: [...blades(0.6, 52.6, 5.6, 22.6, (x, y, w) => box(x, y, w, 0.14, 0.45, "trimWhite")), ...blades(0.4, MO.step - 0.2, 5.6, 22.6, (b, y, d) => unit(-0.2, y, b, 0.45, 0.14, d, "trimWhite")), ...blades(15, 40.2, 5.6, 20.6, (b, y, d) => unit(MO.w + 0.2, y, b, 0.45, 0.14, d, "trimWhite")),
+      // the terrace: pale paving, a round bed with a tree, seats along the edge, a low white wall
+      unit(4.9, MO.base, 6.2, 9.4, 0.12, 12, "trimWhite"), unit(4.6, MO.base + 0.12, 7.4, 4.4, 0.55, 3.4, "steel"), unit(4.6, MO.base + 0.67, 7.4, 4, 0.35, 3, "green"), { k: "umbrella", x: 4.4, y: MO.base + 0.6, back: 7.4, r: 1.7, tone: "green" },
+      ...steps(1.6, 5, 1.7).map((x) => unit(x, MO.base + 0.12, 1.2, 0.8, 0.5, 0.8, "steel")), box(4.9, MO.base, 9.8, 1.0, 0.1, "trimWhite"), unit(0.05, MO.base, 6.2, 0.2, 1.0, 12.5, "trimWhite"),
+      // the planted edge under the glass, floor lines on the glass, the yard for the fans and the lower strip on the roof
+      unit(31.6, MO.base, 1, 43.6, 0.7, 1.7, "green"), box(31.6, MO.base, 43.8, 0.9, 0.12, "trimWhite"), ...moBands.map((y) => unit(31.6, y - 0.55, 14.5, 44.2, 0.16, 25.4, "steel")),
+      unit(47, MO.glass, 20.6, 12.4, 0.12, 12.4, "slate"), unit(47, MO.glass + 0.1, 16.6, 6.5, 1.1, 3, "steel"), { k: "tank", x: 45.6, y: MO.glass + 1.2, back: 16.6, r: 1.2, h: 0.3, tone: "roofTin" }, { k: "tank", x: 48.4, y: MO.glass + 1.2, back: 16.6, r: 1.2, h: 0.3, tone: "roofTin" }, unit(12.8, MO.glass, 20.8, 5.8, 0.1, 12, "slate"),
+      // the pale ground floor on the side street and the lot, with the way into the garage
+      unit(-0.06, 0, 29.6, 0.3, 5, 34, "trimWhite"), ...([[18, 5], [27, 7], [38, 4]] as const).map(([b, d]) => unit(-0.16, 0.2, b, 0.3, 3.6, d, "ink")), unit(26.7, 0, MO.deep + 0.06, 53.4, 4.2, 0.3, "trimWhite"), ...steps(6, 5, 10).map((x) => unit(x, 0.3, MO.deep + 0.16, 5, 3, 0.3, "ink"))] }),
+  doors: moDoors, signs: [{ x: 14, y: 4.75, w: 6.6, h: 0.64, lines: ["THE MOORE BUILDING"], bg: "#15171b", ink: "#ffffff", tube: "#ffffff", out: 0.5, neon: 0.7 }],
+  flank: { at: "right", windows: [], doors: [{ x: 19, w: 1.8, h: 2.5, name: "Highland Yoga" }], ops: [], signs: [{ x: 26, y: 3.4, w: 8.0, h: 0.95, lines: ["HIGHLAND YOGA"], shape: "letters", bg: "transparent", ink: "#ffffff", tube: "#ffffff", out: 0.12, neon: 0.7 }] },
+  extra: { windows: [
+    ...stepped(MO.step, MO.deep, (b, y, w): FaceWin => ({ x: 0, y, w, h: 2.6, ...moLook, u: moU(0), at: moAt(b), face: "W" })), ...stepped(0, MO.north, (x, y, w): FaceWin => ({ x: 0, y, w, h: 2.6, ...moLook, u: moU(x), at: moAt(MO.deep), face: "N" })),
+    ...stepped(MO.inner, MO.deep, (b, y, w): FaceWin => ({ x: 0, y, w, h: 2.6, ...moLook, u: moU(MO.north), at: moAt(b), face: "E" }), 22),
+    ...moBands.flatMap((y): FaceWin[] => [{ x: 0, y, ...moGlass(24.2), u: moU(MO.north), at: moAt(14.5), face: "E" }, { x: 0, y, ...moGlass(10), u: moU(MO.south), at: moAt(7.3), face: "W" }])] },
+  note: "Shape and floors from the 2026 aerial, the 2022 scan and Google Earth. The street floor is half hidden by trees in every view",
 };
 // Americana Apartments: a white eight-storey slab, small windows in pairs, a roof deck with a blue pool.
 const AM = { cols: 2, panes: "pane", frame: "iron", trim: 0.07 } as const, amY = steps(1.2, 8, 2.8), amDoors = [{ x: 20, w: 1.8, h: 2.4, name: "Americana Apartments" }];

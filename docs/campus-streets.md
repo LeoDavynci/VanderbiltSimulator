@@ -239,7 +239,7 @@ Still plain, and wanted later: `docs/plans/campus-streets-backlog.md`.
 | Place | Size | Note |
 |---|---|---|
 | 19th Avenue offices | 43 m wide, 11 m high | Seen from above only: wall color and windows are a guess, tenant unknown |
-| The Moore Building | 57 m wide, 70 m high | Taller than the scan, which caught it under construction: sixteen storeys from its owner's pages, 70 m read from the photos |
+| The Moore Building | 57 m wide, 71 m high | Parking base 23.5 m, stepped-window wing 66.5 m, glass block 71.5 m. Its street floor is half hidden by trees in every view |
 | Americana Apartments | 40 m wide, 23 m high |  |
 | The Morris Apartments | 91 m wide, 66 m high |  |
 | 19th and Division | 82 m wide, 70 m high | Name and shops could not be confirmed, so it is called after its corner |

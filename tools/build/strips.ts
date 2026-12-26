@@ -20,7 +20,7 @@ export function lotRing(l: Lot): P[] {
   const ring = l.outline ? l.outline.map(([u, v]): P => [u, v]) : [lotPoint(l, 0), lotPoint(l, w), lotPoint(l, w, D), lotPoint(l, 0, D)];
   return ccw(ring.map(([u, v]) => onFrame(l.frame, u, v).map((q) => +q.toFixed(2)) as P));
 }
-export const stripBuildings = (): BuildingOut[] => STRIPS.flatMap((s) => s.lots.map((l): BuildingOut => ({ id: l.id, name: l.name, footprint: lotRing(l), height: l.height })));
+export const stripBuildings = (): BuildingOut[] => STRIPS.flatMap((s) => s.lots.map((l): BuildingOut => ({ id: l.id, name: l.name, footprint: lotRing(l), height: l.tall ?? l.height })));
 export const stripReplaced = new Set(STRIPS.flatMap((s) => [...s.replaces, ...s.lots.map((l) => l.id)]));
 
 if (process.argv[1]?.endsWith("build/strips.ts")) {
