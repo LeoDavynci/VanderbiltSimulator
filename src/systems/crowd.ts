@@ -433,6 +433,7 @@ export class Crowd implements System {
   playerDown: () => boolean = () => false;
   /** While the player is stepping into a punch, people in reach stand still instead of dodging out of it. */
   playerPunching: () => boolean = () => false;
+  closedRoad?: (x: number, z: number) => boolean;
   /** A chaser who reaches the player's car drags them out of it. */
   playerInCar: () => boolean = () => false;
   /** True while the player is on a bike or scooter, so people dive out of their way. */
@@ -1321,7 +1322,9 @@ export class Crowd implements System {
       }
       const x = s.x + s.offX, z = s.z + s.offZ, d = Math.hypot(x - eye.x, z - eye.z);
       let held = this.promoted.has(i);
-      const seen = held || this.view.sees(x, this.circles[i]!.y0, z);
+      const closed = this.closedRoad?.(x, z);
+      if (held && closed) { this.release(i); held = false; }
+      const seen = !closed && (held || this.view.sees(x, this.circles[i]!.y0, z));
       if (this.hyper && d < NEAR.near + (held ? NEAR.band : 0) && (held || (seen && !made && this.promoted.size < NEAR.bodies - NEAR.spare))) { made ||= !held; held = !!this.promote(i, NEAR.holdSec); } // a full body, one new one a frame
       const was = this.people.level(i), level = levelAt(d, was, this.lodNear);
       const every = held || d < K.lod.fullRate ? 1 : s.act?.role === "queue" && !s.moving ? 3 : seen && level === 1 ? (packed ? 2 : 1) : seen && d < K.lod.near ? 2 : packed ? (seen ? 4 : 6) : 3; // someone standing in line hardly moves
@@ -1581,7 +1584,7 @@ export class Crowd implements System {
     this.seats.forEach((q, k) => {
       if (Math.hypot(q.x - p.x, q.z - p.z) > K.seats.range) return;
       if (this.seatOk[k] === undefined && this.terrainAt(q.x, q.z)) this.seatOk[k] = !nearHoleBox(HOLES, q.x, q.z, CONFIG.terrain.holeBenchClear) && (q.own ? this.open(q.x, q.z, q.y ?? 0) : this.level(q.x, q.z, q.yaw));
-      if (this.seatOk[k] && !q.own) benches.push({ x: q.x, y: this.floorAt(q.x, q.z), z: q.z, yaw: q.yaw });
+      if (this.seatOk[k] && !q.own && !this.closedRoad?.(q.x, q.z)) benches.push({ x: q.x, y: this.floorAt(q.x, q.z), z: q.z, yaw: q.yaw });
     });
     this.props.benches.set(benches);
     this.seatResidents(p);
@@ -1596,7 +1599,7 @@ export class Crowd implements System {
         const spread = lawn.groups[gi]!.spread, there = spread > 0.03;
         const b = g.kind === "ground" ? sc.blankets[bi++] : undefined, c = g.kind === "chair" ? sc.chairs[ci++] : undefined, n = g.kind === "volley" ? sc.nets[ni++] : undefined;
         const item = b ?? c ?? n;
-        if (!item || (!c && !there)) return;
+        if (!item || (!c && !there) || this.closedRoad?.(item.x, item.z)) return;
         const out = { x: item.x, y: this.floorAt(item.x, item.z), z: item.z, yaw: item.yaw };
         if (b) (snowing ? snowmen : blankets).push({ ...out, y: out.y + 0.02, scale: spread, tint: b.color }); // a picnic spot builds a snowman instead
         else if (c) chairs.push(out);

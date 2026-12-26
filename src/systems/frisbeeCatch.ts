@@ -194,7 +194,7 @@ export class FrisbeeCatch implements System {
 
   update(dt: number): void {
     const w = this.walker, far = flat(w.pose, this.mid), free = this.host.allowed() && w.canPlayBall && !w.meteorAiming();
-    if (!this.playing && (far > C.drawM * (this.count ? 1.2 : 1) || w.indoors)) { this.clear(); return; }
+    if (!this.playing && (far > C.drawM * (this.count ? 1.2 : 1) || w.indoors || w.circuitDrive)) { this.clear(); return; }
     if (!this.gather()) return;
     if (!this.playing) {
       const here = free && !w.inGame() && !w.emoteKind && w.motion.grounded && !this.host.talking() && flat(w.pose, this.ring) <= RING_R;

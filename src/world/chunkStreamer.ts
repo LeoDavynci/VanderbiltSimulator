@@ -1,7 +1,7 @@
 // Pure planning for chunk streaming. No Babylon, so it is unit tested. Distances are in chunks (Chebyshev), which
 // matches the square 128 m grid: load within loadRadius, unload only beyond unloadRadius (the gap is the hysteresis).
 export interface ChunkId { cx: number; cz: number }
-export interface StreamOptions { loadRadius: number; unloadRadius: number; maxLoads: number }
+export interface StreamOptions { loadRadius: number; unloadRadius: number; maxLoads: number; ahead?: ReadonlyMap<string, ChunkId> }
 export interface StreamPlan { load: ChunkId[]; unload: ChunkId[] }
 
 export const chunkKey = (cx: number, cz: number): string => `${cx},${cz}`;
@@ -18,16 +18,25 @@ export function planStreaming(center: ChunkId, loaded: ReadonlySet<string>, avai
   const unload: ChunkId[] = [];
   for (const k of loaded) {
     const c = parseChunkKey(k);
-    if (cheb(center, c.cx, c.cz) > o.unloadRadius) unload.push(c);
+    if (cheb(center, c.cx, c.cz) > o.unloadRadius && !o.ahead?.has(k)) unload.push(c);
   }
   const want: { id: ChunkId; d: number }[] = [];
   for (let dz = -o.loadRadius; dz <= o.loadRadius; dz++) {
     for (let dx = -o.loadRadius; dx <= o.loadRadius; dx++) {
       const cx = center.cx + dx, cz = center.cz + dz, k = chunkKey(cx, cz);
-      if (loaded.has(k) || (available && !available.has(k))) continue;
+      if (loaded.has(k) || o.ahead?.has(k) || (available && !available.has(k))) continue;
       want.push({ id: { cx, cz }, d: dx * dx + dz * dz });
     }
   }
   want.sort((a, b) => a.d - b.d);
-  return { load: want.slice(0, Math.max(0, o.maxLoads)).map((w) => w.id), unload };
+  const load: ChunkId[] = [];
+  if (o.ahead) for (const [k, c] of o.ahead) {
+    if (load.length >= o.maxLoads) break;
+    if (!loaded.has(k) && (!available || available.has(k))) load.push(c);
+  }
+  for (const w of want) {
+    if (load.length >= o.maxLoads) break;
+    load.push(w.id);
+  }
+  return { load, unload };
 }

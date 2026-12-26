@@ -1,6 +1,8 @@
 import type { Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CONFIG } from "../../src/core/config";
+import { decodePose } from "../../src/net/protocol";
+import { bodyMiddle } from "../../src/vehicles/carPhysics";
 import { sample } from "../../src/net/interp";
 import type { Walker } from "../../src/player/walker";
 import { Net } from "../../src/systems/net";
@@ -85,6 +87,24 @@ it("a player whose updates stop stands still instead of running on the spot", ()
   const pose = { x: 0, y: 0, z: 0, yaw: 0, speed: 5, vy: 0, grounded: true, slide: false, glide: false, squirrel: false, ride: 0 as const, down: false, punch: false };
   expect(sample([{ t: 0, pose }], 500, 30, 1000)?.speed).toBe(5);
   expect(sample([{ t: 0, pose }], 1500, 30, 1000)?.speed).toBe(0);
+});
+
+it("parks the shared Grand Prix car before the driver gets out, only while we have the wheel", () => {
+  let mine = false;
+  net.fsae = { mine: () => mine, yield() {}, follow() {}, rest() {} };
+  const socket = last(), n = socket.sent.length;
+  net.parkGrandPrix(11, 2, 9, 0.6);
+  expect(socket.sent).toHaveLength(n);
+  mine = true;
+  net.parkGrandPrix(11, 2, 9, 0.6);
+  const pose = decodePose(socket.sent.at(-1) as ArrayBuffer)!;
+  expect(pose).toMatchObject({ ride: 3, fsae: true, speed: 0, y: 2 });
+  const center = bodyMiddle(pose.x, pose.z, pose.yaw);
+  expect(center.x).toBeCloseTo(11);
+  expect(center.z).toBeCloseTo(9);
+  mine = false;
+  net.update(0.01);
+  expect(decodePose(socket.sent.at(-1) as ArrayBuffer)?.ride).toBe(0);
 });
 
 it("announces a real player who joins, and stays silent for relay bots", () => {

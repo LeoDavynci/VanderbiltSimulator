@@ -68,6 +68,7 @@ export interface MenuHost {
   /** Admins only: pose as the Chancellor or Mr. C (null: your own look). */
   disguise?: { current(): Disguise; set(d: Disguise): void };
   race: NonNullable<Parameters<typeof buildWorldMap>[0]["race"]>;
+  grandPrix?: Parameters<typeof buildWorldMap>[0]["grandPrix"];
   quest?: Parameters<typeof buildWorldMap>[0]["quest"];
   kicks: NonNullable<Parameters<typeof buildWorldMap>[0]["kicks"]>;
   discs: NonNullable<Parameters<typeof buildWorldMap>[0]["discs"]>;
@@ -712,7 +713,7 @@ export class Menus implements System {
     const travel = info.hasShuttle && !this.inTitle ? this.host.travel : undefined;
     const view = buildWorldMap({
       rideShuttle: travel && ((to) => { travel(to); this.resume(); }),
-      data: info.data, available: info.available, open: info.open, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, race: this.host.race, quest: this.host.quest, kicks: this.host.kicks, discs: this.host.discs, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
+      data: info.data, available: info.available, open: info.open, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, race: this.host.race, grandPrix: this.host.grandPrix, quest: this.host.quest, kicks: this.host.kicks, discs: this.host.discs, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
     const you = this.host.me();
     if (you) { // who is online sits beside the map (below the legend on desktop, left of it on mobile), kept current while it is open
       const roster = buildRoster(you, this.host.others(), this.host.meId());

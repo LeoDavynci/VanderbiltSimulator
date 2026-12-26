@@ -12,6 +12,8 @@ import { strokeRoute } from "./routeDraw";
 import { isShuttleMark, mapShuttle } from "./shuttleMarks";
 import { SPORT_MARKS } from "./sportMarks";
 import type { RaceView } from "../systems/dailyRace";
+import type { GrandPrixBoard } from "../systems/grandPrixBoard";
+import { formatLap } from "../modes/kartRules";
 import { topScores, type HoopScore } from "../net/hoops";
 import { raceName, standings } from "../net/race";
 import type { DiscScore } from "../net/discBoard";
@@ -62,6 +64,7 @@ export interface WorldMapHost {
   rideShuttle?: (to: { x: number; z: number; yaw: number }) => void;
   teleport?: (x: number, z: number) => void;
   waypoint: WaypointAccess;
+  grandPrix?: () => GrandPrixBoard;
   /** Field goals, under the races: the week's best. */
   kicks?: { board(): readonly KickScore[]; top(): KickScore | null; refresh(): void; me(): string };
   /** Disc golf, under those: today's best rounds. */
@@ -118,7 +121,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     if (cls === "interior") { icon.style.background = NIGHT.interior; icon.style.border = `2px solid ${NIGHT.interiorEdge}`; }
     it.append(label);
   }
-  for (const [color, label] of [[CONFIG.race.color, "Speed run"], [CONFIG.quest.color, "Quest"], [U.shuttleColor, "Shuttle stop"], [U.sportColors.fieldGoal, "Field goals"], [U.sportColors.discGolf, "Disc golf"], [U.sportColors.basketball, "Basketball"], [U.sportColors.dash, "Track dash"], [U.sportColors.volleyball, "Volleyball"], [U.sportColors.frisbee, "Frisbee catch"], [U.sportColors.spikeball, "Spikeball"], [U.sportColors.karts, "Go karts"]] as const) {
+  for (const [color, label] of [[CONFIG.race.color, "Speed run"], [CONFIG.quest.color, "Quest"], [U.shuttleColor, "Shuttle stop"], [U.sportColors.fieldGoal, "Field goals"], [U.sportColors.discGolf, "Disc golf"], [U.sportColors.basketball, "Basketball"], [U.sportColors.dash, "Track dash"], [U.sportColors.volleyball, "Volleyball"], [U.sportColors.frisbee, "Frisbee catch"], [U.sportColors.spikeball, "Spikeball"], [U.sportColors.karts, "Go karts"], [U.sportColors.grandPrix, "Grand Prix"]] as const) {
     const it = el("span", "u-lg", "", legend); const dot = el("i", "u-lg-i ring", "", it); dot.style.borderColor = color; if (label === "Quest") dot.style.borderRadius = "0"; it.append(label);
   }
   const place = el("div", "u-map-place", "", wrap), placeName = el("div", "u-map-name", "", place), placeSub = el("div", "u-map-sub", "", place);
@@ -152,9 +155,11 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     const open = (on: boolean): void => { list.hidden = !on; panel.classList.toggle("shut", !on); head.setAttribute("aria-expanded", String(on)); };
     open(raceOpen ?? !isTouchDevice());
     head.onclick = (e) => { open((raceOpen = !!list.hidden)); if (e.detail) head.blur(); }; // so Enter stays the waypoint key
+    const gp = host.grandPrix?.();
     let shown = "";
     const fill = (): void => {
-      const r = host.race!.view(), hoops = host.race!.hoops().board, me = host.race!.me(), kicks = host.kicks?.board(), discs = host.discs?.board() ?? [], text = JSON.stringify([r, hoops, me, kicks, discs]);
+      const r = host.race!.view(), hoops = host.race!.hoops().board, me = host.race!.me(), kicks = host.kicks?.board(), discs = host.discs?.board() ?? [];
+      const laps = gp && standings(gp.board, gp.me), text = JSON.stringify([r, hoops, me, kicks, discs, laps, gp?.online]);
       if (text === shown) return;
       shown = text;
       list.replaceChildren();
@@ -177,6 +182,11 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
         for (const e of standings(race.board, me)) line(box, e.name === me, `${e.rank}. ${e.name}`, e.behind === undefined ? formatTime(e.sec) : `${formatTime(e.sec)} (+${e.behind.toFixed(1)} s)`);
         if (!race.board.length) el("div", "u-sub", "No times yet", box);
       });
+      if (gp && laps) {
+        const prix = section("car", U.sportColors.grandPrix, "Campus Grand Prix", gp.online ? "All time" : "My laps");
+        for (const e of laps) line(prix, e.name === gp.me, `${e.rank}. ${e.name}`, formatLap(e.sec));
+        if (!laps.length) el("div", "u-sub", "No laps yet", prix);
+      }
       const hoopBox = section("basketball", U.sportColors.basketball, "Basketball", "Best of the week");
       for (const e of topScores(hoops, me)) line(hoopBox, e.name === me, `${e.rank}. ${e.name}`, String(e.points));
       if (!hoops.length) el("div", "u-sub", "No scores yet", hoopBox);
@@ -190,6 +200,7 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
       if (!discs.length) el("div", "u-sub", "No rounds yet", golf);
     };
     host.race.refresh();
+    gp?.refresh();
     host.kicks?.refresh();
     host.discs?.refresh();
     fill();
@@ -559,7 +570,8 @@ export function buildWorldMap(host: WorldMapHost): HTMLElement {
     if (noteT > 0 && (noteT -= dt) <= 0) note.textContent = "";
     // overlay text
     const label = lock ? titleOf(lock) : "", p = host.pose();
-    const sub = host.plan ? "" : `${lock && data.interiors.has(lock.id) ? "Enterable · " : ""}${formatDistance(Math.hypot(tx - p.x, tz - p.z))} from you`;
+    const tip = label === "Campus Grand Prix" ? " · R at Featheringill or in the FSAE car" : "";
+    const sub = host.plan ? "" : `${lock && data.interiors.has(lock.id) ? "Enterable · " : ""}${formatDistance(Math.hypot(tx - p.x, tz - p.z))} from you${tip}`;
     if (label + sub !== prevText) { prevText = label + sub; placeName.textContent = label.toUpperCase(); placeSub.textContent = sub; place.classList.toggle("on", !!lock); }
     const pick = host.plan?.pick() ?? null;
     if (host.plan) foot.hidden = !pick; // nothing to show in the corner unless a building is being picked

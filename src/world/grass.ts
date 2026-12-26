@@ -79,7 +79,7 @@ function flowerMesh(scene: Scene): Mesh {
 }
 
 /** Instanced grass tufts on free ground near the camera, rebuilt a few cells at a time as the camera moves. */
-export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pavementClearance?: HeightAt, loading: () => boolean = () => false): Promise<(System & { readonly ready: boolean }) | null> {
+export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pavementClearance?: HeightAt, loading: () => boolean = () => false): Promise<(System & { readonly ready: boolean; setPaused(value: boolean): void }) | null> {
   G = isHyper(scene) ? { ...CONFIG.grass, ...CONFIG.hyper.grass } : CONFIG.grass;
   let paths: PathJson[], buildings: { footprint: [number, number][] }[];
   try {
@@ -150,6 +150,7 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pave
     L.mesh.thinInstanceCount = 0;
   }
   const cache = new Map<string, GrassPoint[]>(), cfg = { cell: G.cell, spacing: G.spacing, keep: G.keep, seed: G.seed, minGap: G.minGap };
+  let paused = false;
   let lastKey = "", ready = false, lastRebuild = 0;
 
   let total = 0;
@@ -250,7 +251,13 @@ export async function loadGrass(scene: Scene, heightAt: HeightAt = () => 0, pave
   return {
     runWhilePreparing: true,
     get ready() { return ready; },
+    setPaused(value) {
+      paused = value;
+      lastKey = "";
+      for (const layer of layers) layer.mesh.setEnabled(!paused);
+    },
     update() {
+      if (paused) return;
       const cam = scene.activeCamera;
       if (!cam) return;
       const cx = Math.floor(cam.globalPosition.x / G.cell), cz = Math.floor(cam.globalPosition.z / G.cell);

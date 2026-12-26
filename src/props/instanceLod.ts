@@ -26,12 +26,12 @@ export function writeMatrix(out: Float32Array, i: number, x: number, y: number, 
 }
 
 /** Static X/Z index. Meteor effects change only Y, so the same buckets survive a blast. */
-export function indexInstances(matrices: Float32Array): (eye: Vec3, radius: number) => Iterable<number[]> {
+export function indexInstances(matrices: Float32Array, covered?: (x: number, z: number) => boolean): (eye: Vec3, radius: number) => Iterable<number[]> {
   const cells = new Map<string, number[]>();
   const cell = (v: number) => Math.floor(v / CHUNK_SIZE);
   for (let i = 0; i < matrices.length / 16; i++) {
     const x = matrices[i * 16 + 12]!, z = matrices[i * 16 + 14]!;
-    if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
+    if (!Number.isFinite(x) || !Number.isFinite(z) || covered?.(x, z)) continue;
     const key = `${cell(x)},${cell(z)}`;
     if (!cells.has(key)) cells.set(key, []);
     cells.get(key)!.push(i);

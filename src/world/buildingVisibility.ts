@@ -5,7 +5,7 @@ import type { Vec3 } from "../props/instanceLod";
 export type BuildingLod = "full" | "medium" | "shell" | "hidden";
 /** One tile of a planted site: its close-up mesh and the light one that stands in for it. */
 export interface SiteTile { near?: Mesh; far?: Mesh }
-export interface BuildingVisibility { update(eye: Vec3, fogEnd: number): void }
+export interface BuildingVisibility { update(eye: Vec3, fogEnd: number): boolean }
 
 export function distanceToBuildingBounds(eye: Vec3, min: Vec3, max: Vec3): number {
   return Math.hypot(Math.max(0, min.x - eye.x, eye.x - max.x),
@@ -51,7 +51,7 @@ export function buildingVisibility(main: Mesh[], detail: Mesh[], shell: Mesh | u
           if (site.far) site.far.isVisible = drawn && !site.close;
         }
       }
-      if (next === previous) return;
+      if (next === previous) return next === "full";
       previous = next;
       const useShell = next === "shell" && !!shell;
       const detailed = next === "full";
@@ -60,6 +60,7 @@ export function buildingVisibility(main: Mesh[], detail: Mesh[], shell: Mesh | u
       if (solid) solid.isVisible = next === "medium";
       if (shell) shell.isVisible = useShell;
       if (glass) glass.material = detailed ? fullGlass : midGlass;
+      return detailed;
     },
   };
 }

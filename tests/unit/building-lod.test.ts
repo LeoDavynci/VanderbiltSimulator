@@ -23,8 +23,9 @@ it("switches visual meshes and glass without changing picking or collisions", ()
     const full = new StandardMaterial("full", scene), mid = new StandardMaterial("mid", scene);
     glass.material = full;
     shell.isVisible = false;
-    const lod = buildingVisibility([body, glass], [detail], shell, glass, full, mid);
-    lod.update({ x: 160, y: 0, z: 0 }, 420);
+    const details = [detail];
+    const lod = buildingVisibility([body, glass], details, shell, glass, full, mid);
+    expect(lod.update({ x: 160, y: 0, z: 0 }, 420)).toBe(false);
     expect([body.isVisible, detail.isVisible, shell.isVisible, glass.material]).toEqual([true, false, false, mid]);
     lod.update({ x: 300, y: 0, z: 0 }, 420);
     expect([body.isVisible, shell.isVisible]).toEqual([false, true]);
@@ -32,7 +33,15 @@ it("switches visual meshes and glass without changing picking or collisions", ()
     expect(shell.isVisible).toBe(false);
     lod.update({ x: 500, y: 0, z: 0 }, Infinity);
     expect(shell.isVisible).toBe(true);
-    lod.update({ x: 0, y: 0, z: 0 }, 420);
+    expect(lod.update({ x: 0, y: 0, z: 0 }, 420)).toBe(true);
     expect([body.isVisible, detail.isVisible, shell.isVisible, collision.checkCollisions]).toEqual([true, true, false, true]);
+    // A sign uploaded after a lap must follow the rest of the details on subsequent visits.
+    const sign = MeshBuilder.CreateBox("sign", {}, scene);
+    details.push(sign);
+    expect(lod.update({ x: 0, y: 0, z: 0 }, 420)).toBe(true);
+    lod.update({ x: 300, y: 0, z: 0 }, 420);
+    expect(sign.isVisible).toBe(false);
+    lod.update({ x: 0, y: 0, z: 0 }, 420);
+    expect(sign.isVisible).toBe(true);
   } finally { engine.dispose(); }
 });

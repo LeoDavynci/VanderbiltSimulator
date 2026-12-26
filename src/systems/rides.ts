@@ -241,6 +241,14 @@ export class Rides implements System {
     if (r && r !== this.current) { r.root.scaling.setAll(1); this.hide(r); }
   }
 
+  /** At the race sign the team can bring back an unattended car, even one parked elsewhere on campus. */
+  enterFsae(car: Car): boolean {
+    if (this.drivingFsae) return true;
+    if (car.driven || car.special !== "fsae" || this.driving || this.stagedRide || this.stagedCar) return false;
+    this.hijack(car);
+    return true;
+  }
+
   get drivingFsae(): boolean { return this.car?.special === "fsae"; }
 
   /** Take the bike or scooter from the nearest rider in reach: they fall off, and you ride it from where they were. */
@@ -344,7 +352,7 @@ export class Rides implements System {
     if (this.car) {
       const p = w.pose, speed = Math.abs(w.motion.hs), A = CONFIG.audio.crash, drop = this.carSpeed - speed, scrape = w.consumeCarScrape();
       if (this.input.pressed("KeyN")) this.events?.emit("honk", { x: p.x, y: p.y, z: p.z });
-      if (drop > A.minDrop && !landed) this.events?.emit("crash", { x: p.x, z: p.z, force: Math.min(1, drop / A.fullDrop) });
+      if (drop > A.minDrop && !landed && !w.circuitDrive) this.events?.emit("crash", { x: p.x, z: p.z, force: Math.min(1, drop / A.fullDrop) });
       else if (scrape > 0.08) this.events?.emit("scrape", { x: p.x, z: p.z, force: scrape });
       this.carSpeed = speed;
       const cs = w.carState;
@@ -362,7 +370,7 @@ export class Rides implements System {
       if (c.model !== "onewheel") c.wheels[0]!.rotation.y = w.steer * R.steerAngle; // front wheel
     }
     if (this.input.pressed("KeyB") && !this.locked && !w.squirrel && !w.indoors && !this.current && !this.car && !this.stagedRide && !this.stagedCar && w.enabled) this.callBike();
-    if (!this.input.pressed("KeyE") || this.locked || w.squirrel || w.indoors || w.flying || !w.enabled || w.airborne || this.stagedRide || this.stagedCar) return; // no stepping off mid jump, and no grabbing a ride the hotbar is bringing in
+    if (!this.input.pressed("KeyE") || w.circuitDrive || this.locked || w.squirrel || w.indoors || w.flying || !w.enabled || w.airborne || this.stagedRide || this.stagedCar) return; // no stepping off mid jump, and no grabbing a ride the hotbar is bringing in
     if (w.seated) { this.seats?.action(); return; }
     if (this.car) return this.exitCar(-1); // out of the driver's side
     if (this.current) {

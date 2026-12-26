@@ -2,7 +2,7 @@ import type { Scene } from "@babylonjs/core";
 import { chunkOf } from "../../shared/coords";
 import { CONFIG } from "../core/config";
 import type { System } from "../core/game";
-import { chunkKey, parseChunkKey, planStreaming, } from "./chunkStreamer";
+import { chunkKey, parseChunkKey, planStreaming, type ChunkId } from "./chunkStreamer";
 
 /** Enable collisions only on terrain/building chunks within `radius` chunks of `(cx, cz)`, saving ~5x collision checks. */
 export function updateChunkCollisions(scene: Scene, cx: number, cz: number, radius: number): void {
@@ -63,6 +63,8 @@ export class ChunkManager implements System {
 
   /** Chunks loaded around the player in each direction. Lower is faster on weak laptops; chunks past the new radius unload with the usual margin. */
   loadRadius: number = CONFIG.streaming.loadRadiusChunks;
+  budgetMs: number = CONFIG.streaming.opBudgetMs;
+  ahead?: ReadonlyMap<string, ChunkId>;
 
   /** Is the chunk holding (x, z) completely built? */
   built(x: number, z: number): boolean { const c = chunkOf({ x, z }), k = chunkKey(c.cx, c.cz); return this.loaded.has(k) && this.job?.key !== k; }
@@ -87,18 +89,28 @@ export class ChunkManager implements System {
     const s = CONFIG.streaming, loading = this.loading();
     if (!loading && !this.settled) { this.settled = true; for (const l of this.layers) l.settle?.(); }
     const plan = planStreaming(chunkOf(this.position()), this.loaded, this.available, {
-      loadRadius: this.loadRadius, unloadRadius: this.loadRadius + s.unloadRadiusChunks - s.loadRadiusChunks, maxLoads: loading ? Infinity : s.maxLoadsPerFrame,
+      loadRadius: this.loadRadius, unloadRadius: this.loadRadius + s.unloadRadiusChunks - s.loadRadiusChunks,
+      ahead: this.ahead, maxLoads: loading ? Infinity : this.ahead ? CONFIG.grandPrix.prepareChunks : s.maxLoadsPerFrame,
     });
-    if (loading) for (const c of plan.load) this.prepare(c.cx, c.cz); // hand the workers everything now, they run beside the rest of the setup
+    // Keep a small queue on the workers while driving. A turn or race exit can leave unused path buffers behind.
+    if (!loading && this.preparing.size) {
+      for (const key of this.preparing.keys()) {
+        if (plan.load.some(c => chunkKey(c.cx, c.cz) === key)) continue;
+        const { cx, cz } = parseChunkKey(key);
+        this.preparing.delete(key);
+        for (const layer of this.layersAt(cx, cz)) if (layer.prepare) layer.unload(cx, cz);
+      }
+    }
+    if (loading || this.ahead) for (const c of plan.load) this.prepare(c.cx, c.cz);
     // Time-sliced: the first step always runs, more only while this frame's budget lasts, so a border crossing spreads over frames.
-    const start = performance.now(), budget = loading ? s.loadingBudgetMs : s.opBudgetMs;
+    const start = performance.now(), budget = loading ? s.loadingBudgetMs : this.budgetMs;
     let ops = 0;
     const ok = (): boolean => ops++ === 0 || performance.now() - start < budget;
     for (const c of plan.unload.slice(0, s.maxLoadsPerFrame)) { if (!ok()) return; this.unloadChunk(c.cx, c.cz); }
     const queue = [...plan.load];
     while (ok()) {
       if (!this.job) {
-        const next = loading ? queue.findIndex((c) => !this.prepare(c.cx, c.cz).size) : 0; // nobody is watching yet: take whichever chunk is ready
+        const next = loading || this.ahead ? queue.findIndex((c) => !this.prepare(c.cx, c.cz).size) : 0;
         const c = queue[next];
         if (!c) return;
         queue.splice(next, 1);

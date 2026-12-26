@@ -192,7 +192,7 @@ const pick = <T>(a: readonly T[], t: number): T => a[Math.min(a.length - 1, Math
 
 /** Where a parked bike or scooter can stand. */
 export interface Rack { x: number; z: number; yaw: number; y?: number } // y: only where paving is raised above the terrain
-export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders, simpleFoliage = false): Promise<(System & { racks: Rack[]; sets: InstanceSet[]; bins: { x: number; y: number; z: number }[] }) | null> {
+export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0, colliders?: Colliders, simpleFoliage = false): Promise<(System & { racks: Rack[]; sets: InstanceSet[]; bins: { x: number; y: number; z: number }[]; cover(test?: (x: number, z: number) => boolean): void }) | null> {
   let paths: PathJson[], buildings: { id: string; footprint: [number, number][] }[];
   try {
     [paths, buildings] = await Promise.all([worldJson<PathJson[]>("paths.json"), worldJson<typeof buildings>("buildings.json")]);
@@ -387,8 +387,9 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
     makeSet(scene, rackLevels(scene), racks, heightAt, mat),
     makeSet(scene, kissamRackLevels(scene), kissamRacks, heightAt, mat),
   ].filter((s): s is InstanceSet => s !== null);
+  const cover = (test?: (x: number, z: number) => boolean) => sets.forEach((s) => s.cover(test));
   const rideRacks: Rack[] = [...r.racks, ...realRacks.map((p) => rackHoops(p).at(-1)!), // beside the end of the row
      ...kissamRacks.filter((_, i) => i % CONFIG.rides.kissamEvery === 0).map(({ p, y }) => ({ ...p, y }))];
   const bins = [...r.bins, ...realBins].map(({ x, z }) => ({ x, y: heightAt(x, z), z }));
-  return { bins, racks: rideRacks, sets, update: (dt) => { clock += dt; foliage.setTime(clock); sets.forEach((s) => s.update(dt)); }, dispose: () => { sets.forEach((s) => s.dispose()); mat.dispose(); foliage.mat.dispose(); } };
+  return { bins, racks: rideRacks, sets, cover, update: (dt) => { clock += dt; foliage.setTime(clock); sets.forEach((s) => s.update(dt)); }, dispose: () => { sets.forEach((s) => s.dispose()); mat.dispose(); foliage.mat.dispose(); } };
 }

@@ -35,6 +35,7 @@ Set in `src/limits.ts`, `wrangler.toml` and `ROOMS` in `src/net/lobby.ts`:
 - A mute follows the account, not the connection.
 - What a player's ball or disc does (`src/net/sports.ts`) is passed on up to 8 times a second, only from someone on foot and near where the throw starts. The last one is kept for whoever joins next. Scores never come from it.
 - A kart lap counts only from a racer whose poses went round the track, in a time that fits the relay's clock. The ten fastest ever, one a player, stay in the room's storage for the hall's all time screen.
+- A Campus Grand Prix lap counts when the relay sees the same FSAE driver visit all the gates in order and return to the line in a plausible time. The room keeps the fastest lap per name across visits.
 - A race time counts only on the day's route, from someone the relay saw on foot at the start and then the finish, in a time that fits its own clock.
 - A basketball streak counts only from someone the relay saw on foot near a hoop for long enough to score it.
 - A round of disc golf counts only from the ring on Alumni Lawn, and the relay times it from the first target and scores it from the throws the player reports. It does not see the disc fly.

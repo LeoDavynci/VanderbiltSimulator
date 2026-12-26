@@ -7,6 +7,7 @@ on:
     paths:
       - 'server/**'
       - 'src/net/**'
+      - 'src/modes/grandPrixCourse.ts'
       - 'src/player/emotes.ts'
       - 'src/player/mountedStrike.ts'
       - 'src/world/weatherKinds.ts'

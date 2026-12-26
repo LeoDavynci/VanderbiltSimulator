@@ -14,7 +14,7 @@ export const propFar = (scene: Scene, farDist: readonly number[]): readonly numb
 /** Owns one mesh per LOD level (levels[0] is the most detailed) and re-buckets all instances a few times a second. */
 export class InstanceSet implements System {
   private buckets: Buckets;
-  private readonly nearby: ReturnType<typeof indexInstances>;
+  private nearby: ReturnType<typeof indexInstances>;
   private timer: number;
   private readonly refillInterval: number;
   private readonly lastCamPos = new Vector3(Infinity, Infinity, Infinity);
@@ -50,6 +50,12 @@ export class InstanceSet implements System {
   update(dt: number): void {
     this.timer += dt;
     if (this.timer >= this.refillInterval) { this.timer = 0; this.refill(); }
+  }
+
+  /** Rebuild the draw index only when a temporary surface comes or goes. Keep every original transform. */
+  cover(test?: (x: number, z: number) => boolean): void {
+    this.nearby = indexInstances(this.matrices, test);
+    this.refill(true);
   }
 
   /** Hide hit instances immediately, then return a callback that raises them back to their original position. */

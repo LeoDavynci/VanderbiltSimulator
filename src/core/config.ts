@@ -3049,6 +3049,35 @@ export const CONFIG = {
     kinds: ["sedan", "suv", "hatch", "suv", "sedan", "pickup"] as const,
     colors: [[0.9, 0.9, 0.89], [0.12, 0.12, 0.14], [0.55, 0.57, 0.6], [0.8, 0.81, 0.83], [0.16, 0.24, 0.4], [0.5, 0.1, 0.1], [0.3, 0.32, 0.34]] as readonly (readonly [number, number, number])[],
   },
+  // Campus Grand Prix, a single flying tour from the Formula SAE car. All distances in meters, speeds in m/s.
+  grandPrix: {
+    startM: 9, pitM: 4, countdownSec: 3, dial: { maxMph: 160, labelMph: 20 },
+    // Temporary decks rise over the garden rail and the Divinity courtyard, then meet the ground again.
+    decks: [
+      { z: -231, halfM: 14, west: 122, east: 130, top: 5.85, climb: 0.13, descent: 0.17 },
+      { z: -233, halfM: 14, west: 188, east: 202, top: 2.18, climb: 0.11, descent: 0.19 },
+    ], deckEaseM: 3,
+    relay: { gates: 12, reachM: 45, slackSec: 4, maxAvgMps: 70 },
+    // The braking envelope looks ahead through each bend. An inside line preserves more speed.
+    maxSpeed: 68, minCorner: 26, accel: 22, coast: 7, brake: 34, autoBrake: 29, lateralG: 4.1,
+    bendM: 12, cueM: 24, minCueM: 14, cueRad: 0.18, cornerLoss: 0.24, edgeLoss: 0.10,
+    sideM: 1.5, steerRate: 6, centreRate: 2.88, understeer: 0.55, sweepSpeed: 16, recoverySpeed: 12,
+    // Medium and Hard steer across the lane. Hard holds the line the player picks on a straight.
+    manual: {
+      Medium: { steerRate: 8, lateralMps: 4.8, centreRate: 1.05, drift: 0.58, curbLoss: 0.11 },
+      Hard: { steerRate: 11, lateralMps: 6.1, centreRate: 0, drift: 0.82, curbLoss: 0.22 },
+    },
+    curbStart: 0.86, mapStepM: 5, mapHz: 30, streamBudgetMs: 2,
+    previewM: 320, previewStepM: 32, prepareChunks: 3,
+    camRate: 10, camLeadSec: 0.115, camPitchDeg: -12,
+    // Temporary paint on the existing paving. Clear the course locally for the time trial.
+    halfM: 2.65, edgeM: 0.14, kerbM: 0.42, kerbLengthM: 2, paintLift: 0.035, matLift: 0.15, matGrade: 0.035, matStrips: 5, reflectivity: 0.28, trafficM: 5, crowdM: 3.1,
+    stadiumApron: { x: -574, z: -355, radiusM: 6, lift: 0.21 }, // raised concrete at the FirstBank entrance
+    sectionM: 96, ahead: 3, behind: 1,
+    lineHalfM: 0.19, apexM: 0.72, lineSmoothingM: 6, lineColor: [0.06, 1, 0.83], lineLift: 0.045,
+    arrowEveryM: 9, arrowHalfM: 0.78, arrowDepthM: 1.05, arrowStrokeM: 0.56, gridRows: 3, gridCols: 14,
+    gold: [1, 0.66, 0.12], white: [1, 0.97, 0.87], black: [0.055, 0.055, 0.07],
+  },
   // A drivable Formula SAE car after the Vanderbilt Motorsports photos, parked on the lawn south of Featheringill (src/world/fsaeMesh.ts).
   // Wheelbase 1.55 m and track 1.24 m like a typical student car. park: building grid frame (grid bearing, u, w) and yawDeg off the +w
   // direction; colliderR covers each axle. Uses the normal car physics.
@@ -3370,7 +3399,7 @@ export const CONFIG = {
     discoverBanner: { inSec: 0.8, holdSec: 2.6, outSec: 1.2 }, // a newly found place's name fades in at the top center, holds, then fades out
     sensitivityRange: [0.2, 3], volumeRange: [0, 1], fovRange: [60, 110], resolutionRange: [0.25, 1], resolutionDefault: 0.8,
     minimapPx: 160, minimapRadiusM: 90, minimapMobileSec: 0.1, mapZoomMax: 14, mapLabelZoom: 3.6, mapNamesBarM: 50, // building names show once the scale bar reads this or less
-    sportColors: { fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73", volleyball: "#ffffff", frisbee: "#5b7aff", spikeball: "#ff4fd8", karts: "#f0303c", beerPong: "#2ee6c5" }, // sport rings on the maps; speed runs use race.color
+    sportColors: { grandPrix: "#ffbd39", fieldGoal: "#c77dff", discGolf: "#4fc3f7", basketball: "#ff8c2b", dash: "#ff5d73", volleyball: "#ffffff", frisbee: "#5b7aff", spikeball: "#ff4fd8", karts: "#f0303c", beerPong: "#2ee6c5" }, // sport rings on the maps; speed runs use race.color
     shuttleColor: "#ffd36b", // the shuttle stops on the maps: the gold of their signs
      mapPxPerM: 1.6, placeNameM: 60, // HUD minimap size and view radius, mobile redraw interval, full map resolution, how close counts as "at" a place
     // HUD minimap: size multiplier (the view grows with it, so meters per pixel do not change), corner radius as a share of the half size (1 is a circle, 0 a square), zoom limits and the factor per key press (1 shows the base radius)

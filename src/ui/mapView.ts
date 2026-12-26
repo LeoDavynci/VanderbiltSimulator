@@ -257,6 +257,8 @@ export class Minimap implements System {
   private zoomLevel = loadZoom();
   private readonly dpr = Math.min(2, window.devicePixelRatio || 1);
   private readonly touch = isTouchDevice();
+  /** Closed circuit in meters (x, -z). Temporary overlay, leaving the active waypoint and map zoom intact. */
+  circuit: Path2D | null = null;
   /** Today's race, in green: its path while running, and the rings to head for. */
   race: () => { view: RaceView | null; route: RouteView | null } = () => ({ view: null, route: null });
   /** Where the quest you are on goes next, and the way there. */
@@ -301,13 +303,15 @@ export class Minimap implements System {
     const d = this.data;
     if (!d) return;
     const now = performance.now();
+    if (this.circuit && now - this.lastDrawAt < 1000 / CONFIG.grandPrix.mapHz) return;
     if (this.touch && now - this.lastDrawAt < U.minimapMobileSec * 1000) return;
     const p = this.pose();
-    const wp = this.waypoint(), rt = this.route(), others = this.others(), race = this.race(), quest = this.quest();
+    const wp = this.circuit ? null : this.waypoint(), rt = this.circuit ? null : this.route(), others = this.circuit ? [] : this.others();
+    const race = this.circuit ? { view: null, route: null } : this.race(), quest = this.circuit ? { target: null, route: null } : this.quest();
     const goals = race.view ? (race.view.active ? [race.view.active.to] : race.view.races.filter((r) => !r.done).map((r) => r.from)) : [];
     let otherKey = "";
     for (const o of others) otherKey += `${o.id}:${Math.round(o.x)},${Math.round(o.z)}${o.tag ? "!" : ""};`;
-    const key = `${Math.round(p.x * 2)},${Math.round(p.z * 2)},${Math.round(p.yaw * 50)},${Math.round(p.camYaw * 50)},${this.zoomLevel},${wp ? `${Math.round(wp.x)},${Math.round(wp.z)}` : ""},${rt ? rt.pts.length : 0},${goals.map((m) => Math.round(m.x)).join()},${race.route ? race.route.pts.length : 0},${quest.target ? `${Math.round(quest.target.x)},${Math.round(quest.target.z)}` : ""},${quest.route ? quest.route.pts.length : 0},${otherKey}`;
+    const key = `${!!this.circuit},${Math.round(p.x * 2)},${Math.round(p.z * 2)},${Math.round(p.yaw * 50)},${Math.round(p.camYaw * 50)},${this.zoomLevel},${wp ? `${Math.round(wp.x)},${Math.round(wp.z)}` : ""},${rt ? rt.pts.length : 0},${goals.map((m) => Math.round(m.x)).join()},${race.route ? race.route.pts.length : 0},${quest.target ? `${Math.round(quest.target.x)},${Math.round(quest.target.z)}` : ""},${quest.route ? quest.route.pts.length : 0},${otherKey}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
     this.lastDrawAt = now;
@@ -328,6 +332,18 @@ export class Minimap implements System {
       g.restore();
     }
     g.drawImage(d.canvas, -mx, -my);
+    if (this.circuit) {
+      // Heading up, exactly like the base map. Draw from a cached path, so a lap does not re-project thousands of points per frame.
+      g.scale(d.pxPerM, d.pxPerM);
+      g.translate(-p.x, p.z);
+      g.lineJoin = "round";
+      g.lineWidth = (U.route.miniPx + 2 * U.route.outlinePx) * this.dpr / z;
+      g.strokeStyle = U.route.outline;
+      g.stroke(this.circuit);
+      g.lineWidth = U.route.miniPx * this.dpr / z;
+      g.strokeStyle = U.sportColors.grandPrix;
+      g.stroke(this.circuit);
+    }
     if (rt) strokeRoute(g, rt.pts, (x, zz) => { const [a, b] = worldToMap(d.bounds, d.pxPerM, x, zz); return [a - mx, b - my]; }, (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, U.route.color, U.route.outline);
     if (quest.route) strokeRoute(g, quest.route.pts, (x, zz) => { const [a, b] = worldToMap(d.bounds, d.pxPerM, x, zz); return [a - mx, b - my]; }, (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, CONFIG.quest.color, U.route.outline);
     if (race.route) strokeRoute(g, race.route.pts, (x, zz) => { const [a, b] = worldToMap(d.bounds, d.pxPerM, x, zz); return [a - mx, b - my]; }, (U.route.miniPx * this.dpr) / k, (U.route.outlinePx * this.dpr) / k, CONFIG.race.color, U.route.outline);
@@ -352,9 +368,11 @@ export class Minimap implements System {
       if (edge) { g.lineWidth = W * 0.028; g.strokeStyle = "#111"; g.stroke(); } // a dark edge, for a color close to the land's
       g.lineWidth = W * 0.014; g.strokeStyle = color; g.stroke();
     }, 0.035);
-    for (const m of d.busStops) if (Math.hypot(m.x - p.x, m.z - p.z) < radiusM) ring(m.x, m.z, U.shuttleColor, true);
-    for (const m of d.shuttles) if (Math.hypot(m.x - p.x, m.z - p.z) < radiusM) ring(m.x, m.z, U.shuttleColor, true);
-    for (const m of SPORT_MARKS) if (Math.hypot(m.x - p.x, m.z - p.z) < radiusM) ring(m.x, m.z, m.color); // only nearby ones: none are pinned to the edge
+    if (!this.circuit) {
+      for (const m of d.busStops) if (Math.hypot(m.x - p.x, m.z - p.z) < radiusM) ring(m.x, m.z, U.shuttleColor, true);
+      for (const m of d.shuttles) if (Math.hypot(m.x - p.x, m.z - p.z) < radiusM) ring(m.x, m.z, U.shuttleColor, true);
+      for (const m of SPORT_MARKS) if (Math.hypot(m.x - p.x, m.z - p.z) < radiusM) ring(m.x, m.z, m.color); // only nearby ones: none are pinned to the edge
+    }
     for (const goal of goals) ring(goal.x, goal.z, CONFIG.race.color);
     if (quest.target) mark(quest.target.x - p.x, quest.target.z - p.z, (r) => { g.lineWidth = W * 0.014; g.strokeStyle = CONFIG.quest.color; g.strokeRect(-r, -r, r * 2, r * 2); }, 0.035); // a square, apart from the race and sport rings
     // Player arrow: always at the center, pointing up in heading-up mode.
