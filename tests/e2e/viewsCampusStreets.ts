@@ -13,7 +13,7 @@ const FRAMED: Readonly<Record<string, FitSpot>> = {
   "elliston-23": { grid: 41.902, u: -57.52, w: -384.03, reach: 129.21, height: 20.7 },
   "artison": { grid: 8.199, u: 207.19, w: 679.16, reach: 83.30, height: 21.8 },
   "embassy-suites": { grid: 59.009, u: 703.98, w: 53.26, reach: 70.00, height: 36.4 },
-  "university-square": { grid: 53.204, u: 500.88, w: 374.55, reach: 65.80, height: 15.85 },
+  "university-square": { grid: 53.204, u: 500.88, w: 374.55, reach: 136, height: 15.85 },
   "broadview": { grid: 58.999, u: 515.05, w: 23.20, reach: 112.44, height: 26.4 },
   "eighteenth-deck": { grid: 8.202, u: 104.64, w: 739.16, reach: 78.50, height: 8.4 },
   "2010-west-end": { grid: 58.903, u: 368.59, w: -186, reach: 125, height: 84 },
