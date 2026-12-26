@@ -1,6 +1,6 @@
 # 18th & Chet Offices (way/771221833) fit report
 
-Independent check, 2026-12-26. Rubric-only score. Two looks at the rebuilt model: the first, and a second after fixes. The second is the final one so far.
+Independent check, 2026-12-26. Rubric-only score. Three looks at the rebuilt model: the first, and two more after fixes. The third is the final one so far.
 
 Positions are u and w meters read from plan.png (about 1 to 2 m accuracy). Heights are meters above the building base.
 
@@ -49,7 +49,7 @@ Site parts: (1) east concrete apron and walk, (2) east grass strip, (3) dumpster
 | South sidewalk and strip | 2.2 | Present and roughly placed. |
 | North east drive apron | 0.3 | No light concrete apron. |
 
-## Second look (final so far)
+## Second look
 
 Judged on the second set of sheets. Changed items were judged again and checked for anything worse.
 
@@ -70,17 +70,38 @@ Site parts, first then second: east apron and walk 0 to 2.5, grass strip 2.5 to 
 
 Nothing was seen to get worse.
 
+## Third look (final so far)
+
+Judged on the third set of sheets.
+
+| Item | Points | First | Second | Third (final so far) | Note on third look |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 18 | 19 | 19 | CLOSE. Unchanged. |
+| Heights within 10 percent | 15 | 14 | 15 | 15 | MATCH. Unchanged. The east ground wall now tops out about where the photo has it. |
+| Roof shapes and colors | 10 | 8 | 9 | 9 | CLOSE. Unchanged. |
+| Facade | 15 | 9 | 12.5 | 13.5 | CLOSE. South west wing now has dark panels over a storefront. |
+| Site parts | 25 | 7 | 19.5 | 20 | CLOSE. The white equipment box now reads. |
+| Colors and materials | 10 | 6.5 | 7 | 7 | CLOSE. South face white is good. The shaded east face still samples about (141, 148, 143) against (224, 220, 217). The garage bands are not lighter in the render (about 104, 108, 96) and now read olive, and the south band reads yellow. |
+| No visible defects | 5 | 3.5 | 4 | 4 | CLOSE. Ramp slabs still read as faint stair lines. |
+| **Total** | **100** | **66** | **86** | **87.5** | Pass bar 90. Not passed. |
+
+Facade zones, second then third: east upper 1.8 to 1.8, south upper 1.7 to 1.7, north 1.8 to 1.8, west north grid 1.7 to 1.85 (WeWork sign readable), south west wing and podium 1.2 to 1.7, central bay 1.6 to 1.6, east garage 1.3 to 1.5, south podium 1.4 to 1.6. Sum about 13.5.
+
+To check, not scored: in the north east view of this set the east alley, the walk along the east face and the neighboring lot surface are not drawn, grass shows through, and a neighbor to the north has dark patches. The south east and east views of the same set show the paving, so this may be a capture problem. Re-render that view. If it happens in the game it would cost points under site parts and visible defects.
+
 ## Still open
 
-1. Shaded faces (+2): east, north and west panels near white (at least about 200 where they now sample about 137); garage concrete light beige (about 150); podium window glass dark blue.
-2. East and north east paving (+1.2): light grey concrete instead of tan, apron filling w 756 to 762, u 164 to 205, and the drive apron w 756 to 762, u 238 to 245.
-3. Equipment box (+1): white, about 2 x 5.5 x 1.5 m at w 757.5 to 759.5, u 217.5 to 223. It now reads as a low grey slab.
-4. South west corner wing (+0.8): solid dark panels in place of glass from height 4.5 to 13.4 m on the south and west sides (w 723 to 735, u 162 to 170), storefront 0 to 4.5 m; EY sign white, near u 166, height about 10 m.
-5. East garage (+0.6): ground wall up to about 4.5 to 5 m (now about 3 m) over u 172 to 194; ramp slabs as solid sloped bands about 0.5 m thick.
-6. South storefront (+0.5): tan stone surround about 0.8 m wide around the glazing, w 735 to 757, height 0 to 5 m.
-7. Signs and penthouse (+0.4): WeWork sign in white, about 6 x 1 m, height about 31 m near u 243; penthouse walls a little lighter.
+1. East garage concrete (+0.75): neutral light warm gray with red, green and blue nearly equal, not olive; south storefront band the same, not yellow.
+2. Ramp slabs (+0.9): solid sloped bands about 0.5 m thick that contrast with the dark openings, u 171 to 247, height 4.5 to 13.4 m, in place of the thin stair lines.
+3. Podium window glass (+0.5): dark blue instead of brown gray, south and east podium.
+4. Penthouse walls (+0.5): lighter silver, about w 731 to 749, u 181 to 210.
+5. Shaded east face (+0.75): white already, so it needs a brightness lift on this material if the game allows one.
+6. Drive apron and east apron (+0.6): fill w 756 to 762, u 238 to 245 and u 164 to 205.
+7. Signs and storefront (+0.4): larger white EY sign near u 166, height about 10 m; stone surround about 0.8 m wide, visible all round the south storefront.
 
-Fixes 1 to 3 alone are worth about 4 points and would reach about 90, with no margin. All seven are about 6.5 points, to about 92.5.
+Known limit: the game paves in one light sandy tone, so the apron color stays (about 0.6 points not recoverable here).
+
+Fixes 1 to 4 are worth about 2.65 points and would reach about 90, with almost no margin. All seven are about 4.4 points, to about 92.
 
 ## Could not judge and unusable angles
 
