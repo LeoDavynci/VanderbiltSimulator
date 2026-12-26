@@ -1,13 +1,29 @@
 # Cook Out (1809 West End Ave) fit report
 
-**Exterior: 85 / 100** (pass bar 90). Rubric-only, one look. No lidar heights file or floor plans; heights are judged from the proportions in web photos.
+**Exterior: 85 / 100 first look, 92 / 100 final** (second look at commit 924a90c5; pass bar 90). Rubric-only. No lidar heights file or floor plans; heights are judged from the proportions in web photos.
+
+## Second look (after 924a90c5)
+| Item | First | Final | Note |
+|---|---|---|---|
+| Plan and silhouette | 19 | 19 / 20 | Unchanged |
+| Heights | 12 | 14 / 15 | Window and awning now match the front photo |
+| Roof | 9 | 9 / 10 | Ducting added; it reads a bit like a black ladder |
+| Facade | 11 | 13 / 15 | Bright outlined lettering, placards, OPEN LATE |
+| Site parts | 23 | 24 / 25 | STOP matches the aerial |
+| Colors and materials | 7 | 8 / 10 | Brick good; stone still greyer than the photo; glass is a flat opaque blue grey |
+| Visible defects | 4 | 5 / 5 | Curb sawtooth gone |
+| **Total** | **85** | **92 / 100** | |
+
+Interior: both white strips and the corridor door slivers are gone. Script neon, drop ceiling, signs, stanchions, table legs, booth backs, lamps and props are in; nothing got clearly worse. Still open (small): front glass outside could be darker with warm light behind (exterior); corridor signs sit above the drop ceiling edge, not hanging below it; a few grout lines poke past the tile end over door frames (room4-b, room3-b); a new black stanchion belt crosses the front of the counter in photo1, where the reference shows none; belts are barely visible.
+
+The fix lists and interior notes below are from the first look.
 
 ## Parts seen in the references
 - Shell: one storey, stepped footprint, flat white roof, red metal parapet band, rooftop units and ducting.
 - Facade zones: street front (window, sign board, awning, stone, corner piers), +u side (ramp side), -u side (steps side), drive-through side, back.
 - Site: turf island and curb, back island mulch, steps and rails, ramp with landing and black fence, bin, pole sign with letter board, order board, drive-through window and awning, yellow wedge and bollard, lanes and arrows, STOP lettering, yellow lane line, stalls, wheel stops, accessible bays, bollard row, street and side planting beds, low wall, back service equipment.
 
-## Scores
+## First look scores
 | Item | Score | Result |
 |---|---|---|
 | Plan and silhouette | 19 / 20 | MATCH. Outline, islands and drives follow plan.png |
