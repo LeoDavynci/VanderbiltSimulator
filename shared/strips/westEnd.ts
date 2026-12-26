@@ -1,5 +1,5 @@
 import { noRoofKit, shell, type Wallside } from "./commonsEdge";
-import { tree } from "./kitParts";
+import { dark, tree } from "./kitParts";
 import type { Strip } from "./index";
 import { awning, box, cornice, row, shopfront, sills, type Lot, type Op, type Tone, type Win } from "../broadway/kit";
 
@@ -54,15 +54,13 @@ const house2316: Lot = {
   ...join(shopfront(11.7, 3.4, "trimWhite", 3, h16Doors, { base: 0.6, frame: "white", x0: 0.3, x1: 9.4 }), {
     windows: [...h16Up, { x: 5.5, y: 8.95, w: 2.3, h: 1.4, cols: 2, panes: "sash", frame: "white", trim: 0.12, deep: -8.65 }],
     ops: [...sills(h16Up, "trimWhite"), box(5.85, 3.4, 11.7, 0.9, 0.16, "trimWhite"), awning(4.85, 2.65, 8.8, "green", 1.2, 0.85), awning(10.4, 2.6, 1.7, "green", 1.0, 0.6), cornice(7.35, "trimWhite", 0.4, 0.3),
-      hip(5.5, 8.45, 14.9, 4.2, 8.3, 14.7), unit(5.5, 8.5, 10.6, 3.4, 2.1, 3.8, "white"), hip(5.5, 10.55, 4.1, 1.6, 8.5, 5.0), ...[-0.5, 11.5].flatMap((x): Op[] => [unit(x, 8.4, 15.6, 1.8, 2.2, 3.4, "white"), hip(x, 10.55, 2.4, 1.1, 13.7, 4.0)]), unit(0.9, 9, 12.6, 0.8, 3.0, 0.9, "white"),
-      // the double billboard behind, over the driveway
-      unit(16.4, 0, 33.5, 2.6, 1.2, 13.5, "concrete"), ...[15.5, 17.3].flatMap((x): Op[] => [unit(x, 3.0, 33.5, 0.35, 5.2, 14, "slate"), ...[28.5, 38.5].map((b) => unit(x, 0.8, b, 0.3, 2.4, 0.3, "steel"))])] }),
+      hip(5.5, 8.45, 14.9, 4.2, 8.3, 14.7), unit(5.5, 8.5, 10.6, 3.4, 2.1, 3.8, "white"), hip(5.5, 10.55, 4.1, 1.6, 8.5, 5.0), ...[-0.5, 11.5].flatMap((x): Op[] => [unit(x, 8.4, 15.6, 1.8, 2.2, 3.4, "white"), hip(x, 10.55, 2.4, 1.1, 13.7, 4.0)]), unit(0.9, 9, 12.6, 0.8, 3.0, 0.9, "white")] }),
   doors: h16Doors,
   signs: [{ x: 4.85, y: 3.52, w: 6.2, h: 0.66, lines: ["SPACE FOR LEASE"], bg: "#1f6b4c", ink: "#ffffff", out: 0.22, neon: 0.4 }, { x: 1.0, y: 4.2, w: 1.7, h: 2.4, lines: ["2316", "WEST END"], blade: 0.3, bg: "#e9efe9", ink: "#1f6b4c", neon: 0.5 }],
 };
 
 // 2304 to 2312: the strip mall. One long white wall with a deep blank fascia over bays of dark glass, a pale ribbed metal roof, parking in front.
-const mallRoof = (W: number): Op[] => [{ k: "ridge", x0: 0, x1: W, y: 5.1, from: 0, to: 26.5, h: 0.32, tone: "roofTin" }, ...Array.from({ length: Math.round(W / 1.9) }, (_, i): Op => unit(0.95 + i * 1.9, 5.12, 13.2, 0.1, 0.4, 26, "trimWhite")), box(W / 2, 4.95, W, 0.2, 0.42, "slate")];
+const mallRoof = (W: number): Op[] => [{ k: "ridge", x0: 0, x1: W, y: 5.1, from: 0, to: 26.5, h: 0.32, tone: "silver" }, ...Array.from({ length: Math.round(W / 1.9) }, (_, i): Op => unit(0.95 + i * 1.9, 5.12, 13.2, 0.07, 0.37, 26, "trimWhite")), box(W / 2, 4.95, W, 0.2, 0.42, "slate")];
 /** Bays of glass between white piers: posts, glass band with a low rail, wall lamps on the fascia. */
 function mall(W: number, piers: readonly number[], doors: readonly { x: number; w: number; h: number }[]): { windows: Win[]; ops: Op[] } {
   const windows: Win[] = [], ops: Op[] = [box(W / 2, 2.95, W, 2.0, 0.34, "trimWhite"), ...piers.map((x) => box(x, 0, 0.9, 2.95, 0.3, "trimWhite")), ...piers.slice(1, -1).map((x) => box(x, 4.35, 0.26, 0.24, 0.6, "ink")), ...mallRoof(W)];
@@ -79,7 +77,12 @@ const withOps = <T extends { ops: Op[] }>(m: T, more: readonly Op[]): T => ({ ..
 /** Round the store: the black billboard at its corner in a V, the red sign on a pole, the canopy and doors behind, trees in the car park. */
 const odYard: readonly Op[] = [
   { k: "ramp", pts: [[-3.4, 12], [-3, 12], [-2.2, -3], [-2.6, -3]], tops: [9.4, 9.4, 9.4, 9.4], deep: 5, tone: "ink" }, { k: "ramp", pts: [[-3.4, 12], [-3, 12], [-6.6, -2.4], [-7, -2.4]], tops: [9.4, 9.4, 9.4, 9.4], deep: 5, tone: "ink" }, { k: "ramp", pts: [[-2.95, 11.4], [-2.9, 11.4], [-2.15, -2.4], [-2.2, -2.4]], tops: [9, 9, 9, 9], deep: 4.2, tone: "trimWhite" }, ...[[-2.9, -9], [-2.6, -3], [-4.4, -4], [-6, 1]].map(([x, b]) => unit(x!, -1, b!, 0.4, 9.6, 0.4, "slate")),
-  unit(11, -0.4, -14.6, 0.3, 4, 0.3, "steel"), unit(11, 3.4, -14.6, 0.5, 2.6, 3.4, "awningRed"), unit(49, 0.4, 28.2, 9, 0.3, 3.2, "trimWhite"), ...[6, 17, 28, 39, 52].flatMap((x) => [unit(x, -3.2, 26.6, 3, 3, 0.2, "steel"), unit(x + 4, -3.2, 26.7, 0.4, 7.4, 0.3, "trimWhite")]), unit(33, -3.2, 28, 7, 1.4, 2.6, "concrete"), ...tree(1.6, -12.4, -0.5, 4.4), ...tree(-1.4, 27, -3, 5)];
+  unit(11, -0.6, -14.6, 0.35, 5, 0.35, "steel"), unit(11, 4, -14.6, 0.55, 3.4, 4.4, "awningRed"), unit(11, 5.2, -14.6, 0.6, 0.9, 3.6, "trimWhite"), { k: "ramp", pts: [[-3.5, 12.1], [-2.9, 12.1], [-6.5, -2.5], [-7.1, -2.5]], tops: [4.9, 4.9, 4.9, 4.9], deep: 0.5, tone: "rust" },
+  // the planter with steps at the south corner, curbed islands in the front car park
+  unit(-3, -1.7, -1.4, 3.8, 1.6, 5.4, "stone"), unit(-3, -0.1, -1.4, 3.2, 0.4, 4.8, "moss"), ...[0, 1, 2].map((i) => unit(-0.6, -1.7, -3.4 + i * 0.4, 1.4, 0.7 + i * 0.25, 0.4, "concrete")), ...[[5, -0.7], [30, -0.4], [45, -0.3], [77, -0.2]].flatMap(([x, y]): Op[] => [unit(x!, y! - 0.4, -10.6, 2.4, 0.6, 4.6, "stone"), unit(x!, y! + 0.2, -10.6, 2, 0.15, 4.2, "turf"), ...tree(x!, -10.6, y! + 0.3, 3.4)]),
+  // behind: service doors, ducts, machines, poles in the alley, the garbage bins, the low wall down the middle lot
+  ...[3, 14, 24, 36, 45, 58, 69, 83].flatMap((x) => [unit(x, -3.2, 26.55, 1.3, 2.3, 0.2, "slate"), unit(x + 1.6, -1, 26.8, 1, 0.8, 0.6, "steel")]), ...[20, 50, 76].flatMap((x) => [unit(x, -3.2, 26.8, 0.55, 8.9, 0.6, "roofTin"), unit(x, 5.5, 25.8, 0.55, 0.5, 2.6, "roofTin")]), ...[22, 62].flatMap((x) => [unit(x, -3.6, 33.4, 0.3, 11, 0.3, "plank"), unit(x, 6.4, 33.4, 2.2, 0.15, 0.15, "plank")]),
+  unit(78, -4, 57, 2.5, 1.7, 1.8, "green"), ...[76.2, 79.8].map((x) => unit(x, -4, 57, 0.2, 2, 3, "plank")), unit(78, -4, 58.6, 3.8, 2, 0.2, "plank"), unit(36, -3.1, 39.4, 2.5, 1.7, 1.8, "green"), unit(55, -3.9, 54, 40, 0.95, 0.4, "stone"), ...steps(38, 2.9, 12).flatMap((x) => [52.6, 55.4].map((b) => unit(x, -3.9, b, 1.8, 0.62, 0.2, "trimWhite"))), ...steps(20, 2.9, 6).map((x) => unit(x, -3.7, 88, 1.8, 0.4, 0.2, "trimWhite")), unit(49, 0.4, 28.2, 9, 0.3, 3.2, "trimWhite"), ...[6, 17, 28, 39, 52].flatMap((x) => [unit(x, -3.2, 26.6, 3, 3, 0.2, "steel"), unit(x + 4, -3.2, 26.7, 0.4, 7.4, 0.3, "trimWhite")]), unit(33, -3.2, 28, 7, 1.4, 2.6, "concrete"), ...tree(1.6, -12.4, -0.5, 4.4), ...tree(-1.4, 27, -3, 5)];
 const officeDepot: Lot = {
   id: "strip/office-depot", name: "Office Depot", side: "N", u: [-471.7, -416], front: -31.7, depth: 26.5, height: 5.1, wall: "white", follow: true,
   ...withOps(mall(55.7, [0.45, 7.7, 15.7, 23.7, 31.7, 39.7, 47.7, 55.25], [{ x: 19.8, w: 4.9, h: 2.45 }]), odYard), doors: odDoors,
@@ -104,9 +107,12 @@ const vacant: Lot = {
 const piDoors = [{ x: 9.6, w: 2.0, h: 2.6, name: "Pinnacle Financial Partners" }], piWin = [...row(0.6, 7.8, 3, 0.7, 1.9, 3.0, { cols: 2, panes: "pane", frame: "iron", bar: 0.24 }), { x: 12.1, y: 0.7, w: 1.6, h: 3.0, cols: 1, panes: "pane", frame: "iron", bar: 0.24 } as Win];
 const pinnacle: Lot = {
   id: "way/837516258", name: "Pinnacle Financial Partners", side: "N", u: [-376.5, -363.1], front: -15.1, depth: 39.6, frontDepth: 5.5, height: 5.9, wall: "tan",
-  blocks: [{ x: [0, 10.8], back: [5.5, 39.6], top: 4.3, wall: "tan" }],
+  blocks: [{ x: [0, 10.8], back: [5.5, 39.6], top: 4.9, wall: "tan" }],
   windows: piWin, doors: piDoors,
-  ops: [unit(5.4, 4.3, 22.6, 10.6, 0.1, 33.8, "trimWhite"), unit(6.7, 5.9, 2.75, 13.2, 0.1, 5.3, "trimWhite"), ...[12, 20, 29].map((b) => unit(5 + (b % 3), 4.4, b, 2, 1.1, 1.8, "steel")), { k: "ramp", pts: [[7.8, 1.4], [13.6, 1.4], [13.6, -5], [7.8, -5]], tops: [5.2, 5.2, 6.6, 6.6], deep: 0.3, tone: "sky" }, ...tree(-2.4, 3, 0, 6.6), ...tree(12.6, 44, -1.4, 7), unit(14.6, -0.4, 20, 1, 1, 26, "moss"), box(3.9, 0, 7.8, 0.6, 0.14, "stone"), box(6.7, 4.0, 13.4, 1.5, 0.2, "stone"), cornice(5.5, "stone", 0.4, 0.4), ...[0.3, 8.1, 11.1, 13.1].map((x) => box(x, 0, 0.6, 4.0, 0.3, "stone")), awning(9.6, 3.0, 2.8, "navy", 1.4, 0.7)],
+  ops: [
+    // islands in the car park behind, the street bed with its brick wall
+    ...([[7.3, 73, 3, 1.6, -3.85], [-6.4, 73, 7, 1.6, -3.9], [-7.2, 67, 1.6, 8, -3.75]] as const).flatMap(([x, b, w, d, y]) => [unit(x, y - 0.4, b, w, 0.62, d, "stone"), unit(x, y + 0.2, b, w - 0.4, 0.2, d - 0.4, "turf")]), { k: "ramp", pts: [[11.6, -51], [11.9, -51], [11.9, -74], [11.6, -74]], tops: [-2.4, -2.4, -3, -3], deep: 1.6, tone: "red" }, { k: "ramp", pts: [[10.2, -51], [11.6, -51], [11.6, -74], [10.2, -74]], tops: [-2.8, -2.8, -3.4, -3.4], deep: 1, tone: "moss" },
+    unit(5.4, 4.9, 22.6, 10.6, 0.1, 33.8, "trimWhite"), unit(6.7, 5.9, 2.75, 13.2, 0.1, 5.3, "trimWhite"), ...[12, 20, 29].map((b) => unit(5 + (b % 3), 5, b, 2, 1.1, 1.8, "steel")), { k: "ramp", pts: [[7.8, 1.4], [13.6, 1.4], [13.6, -5], [7.8, -5]], tops: [5.2, 5.2, 6.6, 6.6], deep: 0.3, tone: "sky" }, ...tree(-2.4, 3, 0, 6.6), ...tree(12.6, 44, -1.4, 7), unit(14.6, -0.4, 20, 1, 1, 26, "moss"), box(3.9, 0, 7.8, 0.6, 0.14, "stone"), box(6.7, 4.0, 13.4, 1.5, 0.2, "stone"), cornice(5.5, "stone", 0.4, 0.4), ...[0.3, 8.1, 11.1, 13.1].map((x) => box(x, 0, 0.6, 4.0, 0.3, "stone")), awning(9.6, 3.0, 2.8, "navy", 1.4, 0.7)],
   signs: [{ x: 6.7, y: 4.25, w: 9.4, h: 0.95, lines: ["PINNACLE FINANCIAL PARTNERS"], bg: "#17324f", ink: "#ffffff", out: 0.26, neon: 0.7 }],
   flank: { at: "right", windows: row(0.7, 5.1, 2, 0.7, 1.6, 3.0, { cols: 2, panes: "pane", frame: "iron", bar: 0.24 }), ops: [box(2.75, 4.0, 5.5, 1.5, 0.16, "stone")] },
   extra: { windows: [24, 29, 34, 39, 44, 49].map((w): Win & { u: number; at: number; face: "E" } => ({ u: -365.7, at: -w, face: "E", x: 0, y: 0.8, w: 2.2, h: 2.2, cols: 2, panes: "pane", frame: "iron" })) },
@@ -274,10 +280,13 @@ const tower: Lot = {
 
 // Behind the strip mall on 23rd Avenue: the white center with a stair bay in the middle, newer than the lidar scan.
 const caDoors = [{ x: 12.0, w: 1.4, h: 2.4, name: "Chabad at Vanderbilt University" }];
+const caK = shell("N", [-390.1, -363.1], -94.9);
+{ const b = caK.back(16), l = caK.left(); for (const y of [2.6, 5.8, 9.4]) for (const x of y > 9 ? [4, 8.4, 18, 23] : [6, 13.4, 21]) b.win(x, y, 0.85, 0.85, { ...dark, cols: 1, deep: 0.1 }); for (const y of [2.6, 5.8, 9.4]) for (const p of [4.5, 11]) l.win(p, y, 0.85, 0.85, { ...dark, cols: 1, deep: 0.1 }); for (const x of [1, 9.8, 16, 26]) b.op(x, 0, 0.16, 12.8, 0.14, "steel"); }
 const chabad: Lot = {
   id: "way/1390777181", name: "Chabad at Vanderbilt University", side: "N", u: [-390.1, -363.1], front: -94.9, depth: 16, height: 13, wall: "chalk",
   windows: [5.6, 9.2].map((y): Win => ({ x: 13.4, y, w: 3.6, h: 1.0, cols: 4, panes: "pane", frame: "iron" })).concat(row(16.6, 24.4, 3, 0.8, 2.0, 1.3, { cols: 3, panes: "pane", frame: "iron" })), doors: caDoors,
-  ops: [box(12.4, 0, 6.9, 13.3, 0.4, "chalk"), box(12.4, 13.2, 7.1, 0.2, 0.5, "ink"), box(13.5, 12.8, 27, 0.2, 0.12, "ink"), box(26.2, 0, 1.6, 13.3, 0.4, "chalk"), awning(12.0, 2.6, 2.2, "ink", 1.6, 0.4)],
+  extra: { windows: caK.windows },
+  ops: [noRoofKit, ...caK.ops, unit(13.5, 13, 8, 26.8, 0.1, 15.8, "trimWhite"), ...([[13.5, 0.15, 27.1, 0.3], [13.5, 15.85, 27.1, 0.3], [0.1, 8, 0.3, 16], [26.9, 8, 0.3, 16]] as const).map(([x, b, w, d]) => unit(x, 12.8, b, w, 0.7, d, "chalk")), unit(19.6, 13.4, 0.2, 14.4, 0.7, 0.4, "chalk"), unit(26.8, 13.4, 8, 0.4, 0.7, 15.6, "chalk"), ...[[4, 5], [7, 10], [10.6, 5.4], [14, 11], [17.4, 6], [20.6, 10.6], [23.4, 5]].map(([x, b]) => unit(x!, 13.1, b!, 1.3, 1.1, 1.3, "steel")), { k: "tank", x: -28, y: -0.6, back: 17, r: 2.3, h: 0.95, tone: "stone" }, { k: "tank", x: -28, y: -0.5, back: 17, r: 2, h: 0.95, tone: "turf" }, ...[-29, -28, -27].map((x, i): Op => ({ k: "tank", x, y: 0.4, back: 17 + (i % 2) * 0.9, r: 0.55, h: 1.1, tone: "moss" })), box(12.4, 0, 6.9, 13.3, 0.4, "chalk"), box(12.4, 13.2, 7.1, 0.2, 0.5, "ink"), box(13.5, 12.8, 27, 0.2, 0.12, "ink"), box(26.2, 0, 1.6, 13.3, 0.4, "chalk"), awning(12.0, 2.6, 2.2, "ink", 1.6, 0.4)],
   signs: [],
   flank: { at: "right", windows: [1.0, 4.6, 8.2].flatMap((y) => row(1, 9.4, 2, y, 2.6, 2.4, { cols: 2, panes: "pane", frame: "iron" })), ops: [...[3.4, 7].flatMap((y) => [box(5.2, y, 8.6, 0.3, 1.5, "chalk"), box(5.2, y + 0.3, 8.6, 1, 1.5, "copperRed")]), box(5.2, 10.8, 9, 0.3, 1.7, "deckWood"), ...[1, 9.4].map((x) => box(x, 0, 0.35, 11, 1.5, "plank")), box(5.2, 0.2, 8.6, 0.8, 1.6, "deckWood"),
     // the white slab beside the balconies with three tall slots, a dark opening at its foot
@@ -293,15 +302,15 @@ export const WEST_END: Strip = {
     { id: "little-rey-lot", kind: "road", /* round the restaurant and its patio */ ring: [[8.6, 16.6], [60.6, 16.6], [60.6, 64.6], [8.6, 64.6], [8.6, 39], [17.2, 38.9], [25, 46], [36.7, 50.8], [46.5, 40.1], [40.6, 29.1], [32.8, 21.8], [17.2, 38.7], [8.6, 38.8]] },
     { id: "west-end-2010-walk", kind: "plaza", ring: [[83.2, -16.4], [145.9, -16.4], [145.9, -8.6], [83.2, -8.6]] },
     { id: "umc-lot", kind: "road", ring: [[-306, -86.4], [-262, -86.4], [-262, -97], [-306, -97]] }, { id: "umc-drive", kind: "road", ring: [[-332, -56], [-306, -56], [-306, -97], [-332, -97]] }, { id: "umc-side-walk", kind: "plaza", ring: [[-342, -47.6], [-319.8, -47.6], [-319.8, -50.2], [-342, -50.2]] }, { id: "umc-forecourt", kind: "plaza", ring: [[-331, -16.4], [-316.4, -16.4], [-316.4, -29], [-331, -29]] },
-    { id: "umc-front-walk", kind: "plaza", ring: [[-318, -9.4], [-262, -9.4], [-262, -11], [-318, -11]] }, { id: "bank-lot", kind: "road", ring: [[-359, -60], [-393, -60], [-393, -92], [-359, -92]] }, { id: "chabad-yard", kind: "road", ring: [[-393, -70.6], [-436, -70.6], [-436, -104], [-393, -118]] }, { id: "chabad-lawn", kind: "lawn", ring: [[-397, -119], [-426, -105], [-428, -122], [-400, -130]] }, { id: "chabad-walk", kind: "plaza", ring: [[-362, -94], [-357, -94], [-357, -113], [-362, -113]] },
+    { id: "umc-front-walk", kind: "plaza", ring: [[-318, -9.4], [-262, -9.4], [-262, -11], [-318, -11]] }, { id: "bank-lot", kind: "road", ring: [[-359, -60], [-393, -60], [-393, -92], [-359, -92]] }, { id: "chabad-round", kind: "plaza", ring: [[-421, -108.4], [-414, -108.4], [-413, -112], [-414, -115.8], [-421, -115.8], [-422, -112]] }, { id: "chabad-lawn-walk", kind: "plaza", ring: [[-419, -115.6], [-416.6, -115.6], [-416.6, -128], [-419, -128]] }, { id: "chabad-yard", kind: "gravel", ring: [[-393, -70.6], [-436, -70.6], [-436, -104], [-393, -118]] }, { id: "chabad-lawn", kind: "lawn", ring: [[-397, -119], [-426, -105], [-428, -122], [-400, -130]] }, { id: "chabad-walk", kind: "plaza", ring: [[-362, -94], [-357, -94], [-357, -113], [-362, -113]] },
     { id: "strip-mall-parking", kind: "road", ring: [[-471.6, -14.2], [-377, -14.2], [-377, -28.8], [-471.6, -28.8]] },
     { id: "strip-mall-walk", kind: "plaza", ring: [[-471.6, -28.8], [-377, -28.8], [-377, -31.6], [-471.6, -31.6]] },
     { id: "strip-mall-verge", kind: "lawn", ring: [[-470, -13.3], [-378, -13.3], [-378, -14.2], [-470, -14.2]] },
-    { id: "strip-mall-drive", kind: "road", ring: [[-482, -10.2], [-471.6, -10.2], [-471.6, -58.6], [-477.6, -58.6], [-477.6, -30], [-482, -22]] },
-    { id: "strip-mall-alley", kind: "road", ring: [[-484, -62], [-362, -62], [-362, -70.5], [-484, -70.5]] },
+    { id: "strip-mall-drive", kind: "road", ring: [[-482, -10.2], [-471.6, -10.2], [-471.6, -58.6], [-481.4, -58.6], [-481.4, -30], [-482, -22]] },
+    { id: "strip-mall-alley", kind: "road", ring: [[-484, -58.3], [-377, -58.3], [-377, -62], [-362, -62], [-362, -70.5], [-484, -70.5]] },
     { id: "chilis-back-lot", kind: "road", ring: [[-542, -54], [-484, -54], [-484, -69], [-542, -69]] },
     { id: "chabad-drive", kind: "road", ring: [[-381, -72], [-362, -72], [-362, -92], [-381, -92]] },
-    { id: "chabad-lot", kind: "road", ring: [[-412, -76], [-391, -76], [-391, -108], [-412, -108]] },
+    { id: "chabad-lot", kind: "gravel", ring: [[-412, -76], [-391, -76], [-391, -108], [-412, -108]] },
     { id: "church-lawn-west", kind: "lawn", ring: [[-297.6, -14], [-290.6, -14], [-290.6, -17.2], [-297.6, -17.2]] },
     { id: "church-lawn-east", kind: "lawn", ring: [[-287.4, -14], [-280.4, -14], [-280.4, -17.2], [-287.4, -17.2]] },
     { id: "church-walk", kind: "plaza", ring: [[-341, -14], [-262, -14], [-262, -9], [-341, -9]] },
@@ -310,7 +319,7 @@ export const WEST_END: Strip = {
     { id: "church-lot", kind: "road", ring: [[-318, -92], [-268, -92], [-268, -124], [-318, -124]] },
   ],
   stalls: [{ from: [13, 20.2], to: [33, 20.2], turn: 90 }, { from: [14, 60.6], to: [27, 60.6], turn: 90 }],
-  cars: [{ from: [-364, -66], to: [-380, -66], every: 2.9, turn: 90, skip: [1, 3] }, { from: [-398, -101], to: [-412, -101], every: 2.9, turn: 90, skip: [2] }, { from: [-405, -74], to: [-428, -74], every: 2.9, turn: 90, skip: [0, 2, 3, 5, 6] }, { from: [16, -66.4], to: [80, -66.4], every: 2.9, turn: 90, skip: [2, 5, 6, 10, 14, 15, 19] }, { from: [14, 22], to: [14, 46], every: 2.9, turn: 0, skip: [1, 4, 6] }, { from: [40, 60.6], to: [58, 60.6], every: 2.9, turn: 90, skip: [2, 4] }, 
+  cars: [{ from: [-478.7, -36.8], to: [-478.7, -53.6], every: 2.8, turn: 0, skip: [2, 5] }, { from: [-364, -66], to: [-380, -66], every: 2.9, turn: 90, skip: [1, 3] }, { from: [-398, -101], to: [-412, -101], every: 2.9, turn: 90, skip: [2] }, { from: [-405, -74], to: [-428, -74], every: 2.9, turn: 90, skip: [0, 2, 3, 5, 6] }, { from: [16, -66.4], to: [80, -66.4], every: 2.9, turn: 90, skip: [2, 5, 6, 10, 14, 15, 19] }, { from: [14, 22], to: [14, 46], every: 2.9, turn: 0, skip: [1, 4, 6] }, { from: [40, 60.6], to: [58, 60.6], every: 2.9, turn: 90, skip: [2, 4] }, 
     { from: [-461, -25.8], to: [-380, -25.8], every: 2.8, turn: 90, skip: [0, 1, 2, 4, 5, 6, 8, 9, 10, 11, 13, 14, 16, 17, 18, 20, 21, 23, 24, 26, 27] },
     { from: [-468, -17.2], to: [-380, -17.2], every: 2.8, turn: 90, skip: [1, 2, 3, 5, 7, 8, 9, 10, 12, 13, 15, 16, 17, 19, 20, 22, 23, 25, 27, 28, 30] },
     { from: [-393.5, -80], to: [-393.5, -100], every: 3.2, turn: 0, skip: [2, 5] },

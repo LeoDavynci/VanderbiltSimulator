@@ -212,26 +212,6 @@
       ]
     },
     {
-      "name": "Pinnacle Financial Partners",
-      "buildings": [
-        "way/837516258"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: West End Avenue"
-      ]
-    },
-    {
-      "name": "Chabad at Vanderbilt University",
-      "buildings": [
-        "way/1390777181"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: West End Avenue"
-      ]
-    },
-    {
       "name": "1400 18th Avenue South",
       "buildings": [
         "way/544662596"
@@ -829,16 +809,6 @@
       "score": null,
       "pushes": [
         "Dec 24: 2317 Elliston Place"
-      ]
-    },
-    {
-      "name": "2305 Elliston Place",
-      "buildings": [
-        "way/770804611"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 23rd Avenue North"
       ]
     },
     {
@@ -2842,36 +2812,6 @@
       ]
     },
     {
-      "name": "23rd Avenue stucco house",
-      "buildings": [
-        "way/770791896"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: 23rd Avenue North, behind Elliston"
-      ]
-    },
-    {
-      "name": "23rd Avenue annex",
-      "buildings": [
-        "way/770804613"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: 23rd Avenue North, behind Elliston"
-      ]
-    },
-    {
-      "name": "Brandau Place offices",
-      "buildings": [
-        "way/770791890"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: Brandau Place"
-      ]
-    },
-    {
       "name": "2525 West End Garage",
       "buildings": [
         "way/544597247"
@@ -2959,16 +2899,6 @@
       "score": null,
       "pushes": [
         "Dec 25: Peabody green"
-      ]
-    },
-    {
-      "name": "Drive-through canopy, 107 23rd Avenue North",
-      "buildings": [
-        "way/770804610"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24 to 25: built with the streets round campus"
       ]
     }
   ]
