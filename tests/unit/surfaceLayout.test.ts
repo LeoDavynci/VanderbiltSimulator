@@ -100,3 +100,12 @@ it("ramps sidewalk fillet radius from 1.5m (acute) to 3m (right and obtuse) acro
   expect(clearance(126.9, 6.2)).toBe(0); // inside rounded corner flare
   expect(clearance(50, 7.0)).toBeGreaterThan(0.5); // straight edge still allows grass nearby
 });
+
+it("draws no curbs for a drive across a painted car park, and keeps those of a street", () => {
+  const lot = { id: "strip/test-lot", kind: "road", width: 0, area: true as const, points: [[10, 10], [60, 10], [60, 60], [10, 60]] as Pt[] };
+  const ground = indexSurfaces([lot], []).get("0,0")!, tall = (street: boolean, areas: typeof ground): number =>
+    pathGeometry({ ground: areas, items: [{ points: [[20, 35], [50, 35]], kind: "road", width: 3.5, ...(street && { street: true as const }) }] as never, cx: 0, cz: 0 }, () => false).t.positions.length;
+  expect(tall(false, ground)).toBeLessThan(tall(true, ground));
+  const plain = ground.map(({ lot: _, ...a }) => a);
+  expect(tall(false, plain)).toBeGreaterThan(tall(false, ground));
+});

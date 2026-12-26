@@ -88,10 +88,10 @@ export function pathGeometry({ items, ground, cx, cz, stops = [], unpainted = []
   const roads = items.filter(p => p.kind === "road");
   const plazas = ground.filter(a => a.kind === LAID || a.kind.startsWith(FITTED));
   // The curbs and paint of a drive stop at a fitted plaza, those of a street only where a building lays brick over it.
-  const lots = ground.filter(a => a.lot);
+  const lots = ground.filter(a => a.lot === true), carParks = ground.filter(a => a.lot === "drives");
   const onFitted = (x: number, z: number, { street }: Item): boolean => plazas.some(a => (!street || a.kind === LAID) && inArea(x, z, a));
   /** The drives of a parking lot are part of its asphalt: no curb and no paint of their own. */
-  const inLot = (x: number, z: number, { street }: Item): boolean => !street && parking.some((ring) => pointInPolygon(x, z, ring));
+  const inLot = (x: number, z: number, { street }: Item): boolean => !street && (parking.some((ring) => pointInPolygon(x, z, ring)) || carParks.some(a => inArea(x, z, a)));
   const foot = items.filter(p => p.kind === "sidewalk").map(p => p.points);
   const cross = findCrossings(foot, roads, S.cross);
   const atCrossing = (x: number, z: number) => cross.some(c =>
