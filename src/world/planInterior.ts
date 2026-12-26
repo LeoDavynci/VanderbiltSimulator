@@ -269,8 +269,8 @@ export function buildPlanInterior(plan: InteriorPlan): PlanInteriorBuild {
     const liftGrid = (Math.atan2(-ox, -oz) * 180) / Math.PI;
     const middle = world(e.at);
     for (const [i, n] of e.floors.entries()) {
-      // Where the frame would be inside this floor's wall or stand clear of it, the stop moves to the wall.
-      const face = e.faces[i]!, off = face > E.proud - E.framed[0] || face < -E.framed[1] ? face + E.framed[0] + E.proud : 0;
+      // Walls that do not line up between floors would hide the frame, so each stop stands on its own floor's wall.
+      const off = Math.max(...e.faces) - Math.min(...e.faces) > E.uneven ? e.faces[i]! + E.framed[0] + E.proud : 0;
       const x = middle.x + ox * off, z = middle.z + oz * off;
       const [u, w] = toGrid(liftGrid, x, z);
       const floor = floors[n]!;

@@ -512,15 +512,15 @@ describe("plan frames and checks", () => {
     expect(cut).toEqual([]);
   });
 
-  it("sets each elevator stop on its own floor's wall, and leaves one that fits where it is", () => {
+  it("sets each elevator stop on its own floor's wall, and leaves them alone when the walls line up", () => {
     const [low, high] = [0, 1].map((i) => ({ id: `${i + 1}`, y: i * 4, slabs: TEST_PLAN.floors.find((f) => f.y === 0)!.slabs }));
     const plan = (shift: number): InteriorPlan => ({ ...TEST_PLAN, elevation: 0, stairs: [], elevators: [{ car: "K", at: [100, 55], faces: "bottom", floors: ["1", "2"] }],
       floors: [{ ...low!, walls: [{ dir: "x", at: 55, from: 0, to: 200, t: 1 }] }, { ...high!, walls: [{ dir: "x", at: 55 + shift, from: 0, to: 200, t: 1 }] }] });
     const stops = (shift: number) => buildPlanInterior(plan(shift)).elevators!;
-    const half = 0.5 / TEST_PLAN.frame.pxPerM, { framed, proud } = CONFIG.elevator;
+    expect(stops(0)[0]!.cabin).toMatchObject({ x: expect.closeTo(gridPoint(TEST_PLAN.grid, ...toUw(TEST_PLAN.frame, [100, 55]))[0]) });
     for (const px of [-4, 0, 4]) {
       const [first, second] = stops(px), moved = (second!.x - first!.x) * first!.nx + (second!.z - first!.z) * first!.nz;
-      expect(moved).toBeCloseTo(px && px / TEST_PLAN.frame.pxPerM + half + framed[0] + proud);
+      expect(moved).toBeCloseTo(px / TEST_PLAN.frame.pxPerM);
       expect(second!.cabin.x - first!.cabin.x).toBeCloseTo(second!.x - first!.x);
     }
   });

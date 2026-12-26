@@ -3741,7 +3741,7 @@ export const CONFIG = {
   elevator: {
     doorHeight: 2.4, jamb: 0.12, carMargin: 0.15, depth: 1.7, slideSec: 0.5, floorSec: 0.85,
     doorHalfDepth: 0.03, floorHeight: 0.015,
-    framed: [-0.09, 0.07] as const, proud: 0.02, // from the front to the back of the frame round the doors, and how far one moved to its wall stands out from it (a frame no deeper than this inside a wall stays)
+    framed: [-0.09, 0.07] as const, uneven: 0.005, proud: 0.03, // front to back of the frame round the doors; when floors' walls differ by `uneven`, each frame stands `proud` of its own wall
     frame: [0.55, 0.38, 0.2, 1] as const, leaf: [0.66, 0.68, 0.7, 1] as const, seam: [0.3, 0.31, 0.33, 1] as const,
     carWall: [0.5, 0.34, 0.2, 1] as const, carFloor: [0.3, 0.3, 0.32, 1] as const, lamp: [1, 0.95, 0.8, 1] as const,
   },
