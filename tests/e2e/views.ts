@@ -942,6 +942,11 @@ export const VIEWS: View[] = [
   { name: "fit-highland-chaffin-court", pos: [-294.16, 2.5, -836.56], target: [-277, 4, -801] },
   { name: "fit-highland-chaffin-east", pos: [-215.32, 2.5, -801.94], target: [-249, 3, -806] },
   { name: "fit-highland-chaffin-north-court", pos: [-279, 2.1, -813], target: [-278, 3, -795] },
+  // All six Chaffin blocks in one frame. Each block has its own bearing in shared/chaffinFit.ts; this is their average.
+  ...fitViews("chaffin-place", { grid: 6.8, u: -828, w: -186, reach: 60, height: 9 }),
+  // One March 2026 Street View spot in the court, looking at B, C, D and E.
+  ...([[1, "75y,335h,92t"], [2, "90y,75h,95t"], [3, "90y,245h,93t"], [4, "90y,155h,93t"]] as const)
+    .map(([n, look]) => streetView("chaffin-place", n, `@36.1410276,-86.8058447,3a,${look}`)),
   { name: "fit-highland-mayfield-overhead", pos: [-288, 135, -905], target: [-288, 0, -904] },
   { name: "fit-highland-mayfield-oblique-w", pos: [-391, 57, -920], target: [-292, 3, -904] },
   { name: "fit-highland-mayfield-oblique-e", pos: [-195, 55, -970], target: [-285, 5, -905] },
