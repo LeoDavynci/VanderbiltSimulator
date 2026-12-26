@@ -60,6 +60,8 @@ export abstract class ClubRoom {
     for (const s of this.panels) if ((s.left -= dt) <= 0) { s.left = s.every; s.paint(s.texture.getContext() as unknown as CanvasRenderingContext2D, beat, calm); s.texture.update(); }
     if (this.frame % S.crowd.updateEvery === 0) this.pose(this.crowd(beat, calm), beat, calm);
   }
+  /** Where its own crowd stands. */
+  get standing(): readonly Dancer[] { return this.crowd(0, true); }
   get count(): number { return this.meshes.length + this.people.drawCalls; }
 
   // ------------------------------------------------------------ building

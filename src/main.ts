@@ -219,7 +219,10 @@ import { ResumePoint } from "./systems/resumePoint";
 import { ClubShow } from "./systems/clubRoom";
 import { LUCKY_VENUE } from "./systems/luckyShow";
 import { BullGame } from "./systems/bullGame";
+import { Doorways } from "./systems/doorways";
 import { RoomPeople } from "./systems/roomPeople";
+import { courtFloor, HOOP_SITES } from "../shared/basketballHoops";
+import { RoomStrollers } from "./systems/roomStrollers";
 import { StandCrowd } from "./systems/standCrowd";
 import { TimeOfDay } from "./systems/timeOfDay";
 import { loadRealPeople } from "./player/realBody";
@@ -1219,6 +1222,15 @@ async function prepareWorld(): Promise<void> {
   const roomPeople = game.add(new RoomPeople(scene,
     () => walker.indoors ? buildingAccess.furnitureSeats : buildingAccess.rooftopSeats,
     () => walker.indoors || buildingAccess.rooftopSeats.length > 0, () => walker.body.position));
+  const court = HOOP_SITES.find((h) => h.indoor)?.indoor;
+  const strollers = game.add(new RoomStrollers(scene, {
+    room: () => (kartHall() || buildingAccess.moving && !walker.indoors ? null : buildingAccess.layout), // the kart hall is a race track
+    player: () => walker.pose,
+    off: () => { const cast = clubShow.current?.standing ?? [], y = walker.pose.y; return (x, z) => cast.some((d) => Math.hypot(d.x - x, d.z - z) < 0.6) || (!!court && Math.abs(court.y + court.pit - y) < 2 && courtFloor(court, x, z) === court.y); },
+    busy: () => (downtown(walker.pose.x) ? Math.max(0.4, barRush(time.hour)) : 0),
+    swing: (name, open) => buildingAccess.swingDoor(name, open),
+  }, Math.min(1, tierCfg.crowdMul)));
+  game.add(new Doorways(scene, () => strollers.doorways, () => nightAmount(skyState(time.skyHour).elevationDeg), { day: CONFIG.roomPeople.stroll.day, night: () => CONFIG.roomPeople.stroll.night, layer: CONFIG.render.interiorLayerMask }));
   cafe = game.add(new Cafe(scene, game.events, input, walker, buildingAccess, () => net.name || null, wallet,
     { release: () => { if (document.pointerLockElement) document.exitPointerLock(); }, capture: () => { if (!document.pointerLockElement) safeRequestPointerLock(canvas); } }, (item) => foodEffects.consume(item)));
   let lastBuildingSeats: readonly FurnitureSeat[] | undefined;
@@ -1245,7 +1257,7 @@ async function prepareWorld(): Promise<void> {
   ));
   professors.aside = aside;
   if (tier === "mobile") professors.maxVisible = CONFIG.professors.phoneMaxVisible;
-  if (import.meta.env.DEV) Object.assign(window, { roomPeople, standCrowd, professors }); // screenshot scripts count the sitters and professors
+  if (import.meta.env.DEV) Object.assign(window, { strollers, roomPeople, standCrowd, professors }); // screenshot scripts count the sitters and professors
   quests = game.add(new QuestSystem(scene, game.events, input, walker, MOVE_IN, { // before Talk and Rides, which read E too
     playing: () => menus.playing,
     handsFree: () => onFoot() && !inGame() && !drone?.active && walker.funState === "none" && !walker.swimming && !walker.emoteKind,
@@ -1301,6 +1313,7 @@ async function prepareWorld(): Promise<void> {
   crowd.pullOut = (x, z) => rides.pullOut(x, z);
   game.add(new WheelTrails(scene, walker, { snowCover: () => weather.groundSnowCover, rain: () => weather.rainAmount, rideKind: () => rides.rideKind, fsae: () => rides.drivingFsae, heightAt: driveSurface })); // snow tracks and rain spray behind the wheels
   game.add(new CarLights(scene, [traffic.lights, tours.lights, rideHail.lights, net.carLights], roadLevel, () => nightAmount(skyState(time.skyHour).elevationDeg), tierCfg.lampLights, carBeams)); // after everything that drives
+  game.add(new Doorways(scene, () => crowd.doorways, () => nightAmount(skyState(time.skyHour).elevationDeg)));
   const modeSwitch = game.add(new ModeSwitch(game.events, input, walker, rides, () => drone, scene, meteor, speedRun)); // keys 1 to 7: on foot, bike, squirrel, car, scooter, drone, web swing. Holding 2 or 5 picks the type
   walkOnFoot = () => modeSwitch.select("walk");
   addKickHud(game.events, modeSwitch.dock, () => walker.reduceMotion);

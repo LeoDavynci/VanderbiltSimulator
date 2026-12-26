@@ -1040,10 +1040,10 @@ export const CONFIG = {
     crowd: [[0, 0.8], [2, 0.6], [3.5, 0.06], [8, 0.08], [11, 0.4], [14, 0.45], [17, 0.6], [20, 0.85], [24, 0.8]] as readonly (readonly [number, number])[], // hour, share of the crowd pool out on Lower Broadway
     // From nine until the bars close the strip is packed (src/props/barLines.ts), however many players are in the room. rise and fade: hours it fills up and empties. pool: people kept
     // for it, walkers: how many of them stroll near the player (the rest stand in line), both times the graphics tier's crowdMul. spawnEvery: seconds between arrivals (at most tries looks for a spot a frame), which may be as near as spawnMin meters where the camera is not looking, and in sight for the first arriveSec after the player turns up. aside: share of the places to arrive that are kept on the side streets, so most are on Broadway.
-    // So the sidewalks keep moving: chat, the share of
+    // goers: share of the walkers on their way into some bar or shop, mostly within about goM meters. So the sidewalks keep moving: chat, the share of
     // the usual chance that two people stop to talk, and circles, the most people standing around in groups. gap: meters between arrivals. temper: how long a stuck driver waits to honk, as a share of the usual. crawl: how fast traffic moves, as a share of its usual speed. cars: how many cruise there, times trafficMul.
     night: {
-      rise: [20.95, 21.15] as const, fade: [2, 3] as const, pool: 860, walkers: 540, spawnEvery: 0.006, spawnMin: 7, arriveSec: 6, chat: 0.15, circles: 50, gap: 1, tries: 6, cars: 160, crawl: 0.2, temper: 0.8, aside: 0.25,
+      rise: [20.95, 21.15] as const, fade: [2, 3] as const, pool: 860, walkers: 540, spawnEvery: 0.006, spawnMin: 7, arriveSec: 6, chat: 0.15, circles: 50, gap: 1, tries: 6, cars: 160, crawl: 0.2, temper: 0.8, aside: 0.25, goers: 0.35, goM: 15,
       // Lines outside the bars, busiest first, since the first to claim a stretch of wall keeps it: how many people each door draws. Meters: spacing along the wall, off the wall, jitter, clear of the door,
       // of cross streets and of the next line, how near the player a line forms, and how far off a passer by joins one. admit: seconds between two people let in.
       line: { spacing: 0.8, off: 0.75, jitter: 0.12, door: 0.6, corner: 2.5, apart: 1.6, range: 75, joinM: 12, admit: [5, 14] as const },
@@ -2359,7 +2359,12 @@ export const CONFIG = {
       notice: { phone: 0.25, alone: 0.51, music: 0.61, group: 0.71 }, // share who noticed a clown on a unicycle
       // A player who stands still looking up (pitch, rad) for after seconds draws a crowd: share of passers by who look and who stop when 1 person is staring, and when full are.
       sky: { pitch: 0.35, after: 2, range: 14, full: 15, look: [0.42, 0.86] as const, stop: [0.04, 0.4] as const, sec: [5, 11] as const, maxSec: 60, bark: 0.3 },
-      door: { near: 3, far: 14, least: 0.12, perExtra: 0.1, sec: 1.2, secPerExtra: 0.8, maxSec: 7, jogSpeed: 2.8, hurry: 1.7 }, // holding a door: meters to a follower, chance at the far end, seconds
+      door: { near: 3, far: 14, least: 0.12, perExtra: 0.1, sec: 1.2, secPerExtra: 0.8, maxSec: 7, jogSpeed: 2.8, hurry: 1.7, // holding a door: meters to a follower, chance at the far end, seconds
+        // Going through one (src/systems/doorways.ts draws it open). Meters: step, the spot outside from the wall; square, where they line up with it; deep, how far behind the wall they come and go unseen;
+        // lane, right of the middle in a door at least wide across, where both ways go at once. pace: m/s at most. Seconds: swing, to open; open, kept open after someone starts through; every, between two people; queue, the longest wait for a turn.
+        step: 1.3, square: 0.6, deep: 0.6, lane: 0.32, wide: 1.7, pace: 1.5, swing: 0.35, open: 2.4, every: 0.8, queue: 2.5,
+        // The look: most of a door that opens (the rest stays as a transom), meters it stands proud of the wall, how far its leaves turn (rad), how thick they are, and the doorway behind them by day, on campus at night, and downtown at night.
+        look: { max: 24, width: 1.9, height: 2.25, frame: 0.1, proud: 0.14, turn: 1.45, thick: 0.045, pair: 1.25, stile: 0.09, glass: [0.32, 0.36, 0.4] as const, day: [0.09, 0.075, 0.065] as const, night: [0.62, 0.5, 0.33] as const, bar: [0.85, 0.42, 0.2] as const } },
       gossip: { range: 4.5, odds: 0.8 }, // people who stopped for the same thing turn to each other after
       overheard: { range: 13, lineSec: 2.4, gap: [2, 6] as const, recent: 8, laugh: 0.3 }, // meters to hear friends talk, seconds a line, pause between exchanges, and how often one ends in a laugh
     },
@@ -3159,7 +3164,16 @@ export const CONFIG = {
   },
   // Dogs out for a walk: how many, how far the leash lets them, the pull of a squirrel (m), and the odds a tick that a passer by within petM stops to say hello.
   dogs: { count: 4, leash: 2.3, heel: 0.8, speed: 5, ease: 4, squirrelM: 7, petM: 4, petOdds: 0.3, barkSec: [1.2, 5] as const, far: 95, stride: 0.55 },
-  roomPeople: { fill: 0.5, max: 24, rangeM: 25, floorM: 3.5, everySec: 0.5 },
+  roomPeople: {
+    fill: 0.5, max: 24, rangeM: 25, floorM: 3.5, everySec: 0.5,
+    // Where people can walk on a floor (src/props/roomGrid.ts), meters: squares of cell out to reach from the player; floor within level of the feet; anything between over and head above it blocks, a body's half width around; snap: how far from open floor somebody may stand.
+    grid: { cell: 0.2, reach: 32, level: 0.12, over: 0.3, head: 1.7, body: 0.26, snap: 1.2 },
+    // Those on their feet (src/systems/roomStrollers.ts). Pairs that run from an ordinary room to a Broadway bar at night: max people, times the graphics tier's crowdMul, and floor each has (m2), none on less than leastM2.
+    // Meters: clearM and apartM, from the player and from each other when put about the room; roomM, somebody this near ahead is walked round (round: forward and sideways) for patience seconds; gapM, between two who talk, talkM, how near a neighbor to talk to; farM, how far they go.
+    // Shares: moving when the player comes in, leave by a door next, join somebody, look at a phone. wait, arrive: seconds standing, and between two who come in. The floor is looked over again recentreM away, or otherFloorM up or down after settleSec.
+    stroll: { seed: 9090, max: [22, 44] as const, m2: [16, 5] as const, leastM2: 14, clearM: 2, apartM: 1, roomM: 0.75, round: [0.5, 0.85] as const, patience: 2.5, gapM: 0.95, talkM: 1.5, farM: [3, 26] as const, pace: [0.75, 1.25] as const,
+      moving: 0.6, leave: 0.18, join: 0.35, phone: 0.4, wait: [3, 11] as const, arrive: [1.5, 6] as const, recentreM: 18, otherFloorM: 0.6, settleSec: 0.5, doorM: 1.1, doorSec: 1.5, nearM: 9, day: [0.82, 0.88, 0.95] as const, night: [0.06, 0.07, 0.12] as const },
+  },
   suggestion: { emailMax: 254, buildingMax: 80, messageMax: 1000 },
   myNpc: { calendar: { hourPx: 42 }, homeLeadMin: 2, homeStayMin: 5, walkMpm: 80, leadMin: 3, lingerMin: 3, walkMin: 15, showRange: 250, nodeMax: 60, runCap: 6, snapM: 8, tagLift: 0.35 }, // a player's own NPC (game minutes unless noted): shows up leadMin before a class and leaves lingerMin after the last, walks between buildings at walkMpm meters a minute (walkMin when a building has no walk), and from home at the start and back at the end (shows homeLeadMin before leaving, stays homeStayMin after arriving), is drawn within showRange meters, stands at the sidewalk node within nodeMax of the building, gaits no faster than runCap m/s, and jumps rather than glides when moved more than snapM in a frame
   startSpots: { jitter: 4, anchors: [[-75.5, -43.6], [-90, -58], [-103, -73], [-85, -72]] as readonly (readonly [number, number])[] }, // fresh players appear near a random anchor on Alumni Lawn (meters), then jitter by +/- this many m. Anchors are estimates, check them in game.

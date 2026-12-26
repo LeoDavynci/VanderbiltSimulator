@@ -14,6 +14,7 @@ import { courtDoors } from "./courtDoors";
 import { ELLISTON_ENTRY } from "../../shared/warrenCourtFit";
 import { gridPoint } from "../../shared/grid";
 import { KISSAM_GRID } from "../../shared/kissamFrontFit";
+import type { RoomLayout } from "./roomStrollers";
 import { DoorTransition } from "./doorTransition";
 import { walkingDoor, type BuildingEntrance } from "../world/buildingEntrances";
 import type { MeshData } from "../world/buildingGeometry";
@@ -124,6 +125,8 @@ interface LiftSession {
 
 interface Lobby {
   floor?: FloorIndex; // built on the first step inside
+  /** The same room for the people who walk about in it. */
+  layout: RoomLayout;
   seats: FurnitureSeat[];
   meshes: Mesh[];
   shutter?: { target: BuildingEntrance; panel: Mesh; lift: number; seconds: number; open: boolean; progress: number };
@@ -258,6 +261,9 @@ export class BuildingAccess implements System {
   get furnitureSeats(): readonly FurnitureSeat[] { return this.room?.seats ?? NO_SEATS; }
 
   get doors(): readonly BuildingEntrance[] { return this.entrances; }
+
+  /** The room the player is in, for the people who walk about in it, or null outdoors. */
+  get layout(): RoomLayout | null { return this.room?.layout ?? null; }
 
   /** The spot outside the door the player came in by, while they are indoors. A saved visit starts here rather than in the room. */
   get doorstep(): Position | null { return this.room?.returnTo ?? null; }
@@ -672,7 +678,8 @@ export class BuildingAccess implements System {
     const arrival = built.spawn(door);
     const outsideDoors = this.doorsTo(door.building);
     const seats = parts.flatMap((part) => (part.seats ?? []).map((seat) => ({ ...seat, y: seat.y + y })));
-    this.room = { hinged, shutter, seats, meshes, lights, doors, trackGuard, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
+    const leaves = new Set(hinged.flatMap((h) => h.panels));
+    this.room = { layout: { meshes: meshes.filter((m) => !leaves.has(m)), hinged: hinged.map((h) => h.door), exits: built.exits }, hinged, shutter, seats, meshes, lights, doors, trackGuard, outsideDoors, outsideFor: built.outsideFor, exits: built.exits, elevators: built.elevators ?? [], floorLights, outside: door, returnTo: approach, arrival };
     this.walker.setIndoors(true);
     this.events.emit("indoorsChanged", { indoors: true, room: source.networkRoom });
     this.walker.placeAt(arrival.x, arrival.y, arrival.z, arrival.yaw);
