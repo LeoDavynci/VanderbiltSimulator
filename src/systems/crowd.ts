@@ -1267,7 +1267,7 @@ export class Crowd implements System {
       const seen = held || this.view.sees(x, this.circles[i]!.y0, z);
       if (this.hyper && d < NEAR.near + (held ? NEAR.band : 0) && (held || (seen && !made && this.promoted.size < NEAR.bodies - NEAR.spare))) { made ||= !held; held = !!this.promote(i, NEAR.holdSec); } // a full body, one new one a frame
       const was = this.people.level(i), level = levelAt(d, was, this.lodNear);
-      const every = held || d < K.lod.fullRate ? 1 : s.act?.role === "queue" && !s.moving ? 3 : seen && level === 1 ? (packed ? 2 : 1) : seen && d < K.lod.near ? 2 : 3; // someone standing in line hardly moves
+      const every = held || d < K.lod.fullRate ? 1 : s.act?.role === "queue" && !s.moving ? 3 : seen && level === 1 ? (packed ? 2 : 1) : seen && d < K.lod.near ? 2 : packed ? (seen ? 4 : 6) : 3; // someone standing in line hardly moves
       this.owed[i]! += dt;
       if (!seen && !this.cleared[i]) { this.people.hide(i); if (s.rideIdx >= 0) this.rides.unseen(s.rideIdx); this.cleared[i] = 1; }
       if ((i + this.writeTick) % every !== 0 && !(seen && this.cleared[i])) return; // not their turn, unless they just came into view

@@ -202,12 +202,13 @@ export class TrafficSim {
     if (this.last && Math.hypot(x - this.last.x, z - this.last.z) > T.range) this.time = 0; // a jump across the map starts a new opening fill
     this.last = { x, z };
     const obstacles = [...players, ...people];
+    let looks = this.time < T.warmSec ? Infinity : T.looks;
     for (const [i, car] of this.cars.entries()) {
       if (car.pinned && !car.driven) car.y = this.heightAt(car.x, car.z, car.y); // the ground under it may stream in after it was parked
       if (car.driven || car.pinned) continue;
       const far = car.active ? this.distToNearest(car, players) : Infinity;
       if (i >= this.fleet && far > (car.spot ? T.spawnMin : T.recycleRange)) car.active = false;
-      else if (far > T.recycleRange) this.spawn(car, players);
+      else if (far > T.recycleRange) { if (looks-- > 0) this.spawn(car, players); else car.active = false; }
       else if (car.spot) this.cruise(car, players, obstacles, dt);
     }
   }
@@ -266,10 +267,10 @@ export class TrafficSim {
   private cruise(car: SimCar, players: readonly Pt[], obstacles: readonly Pt[], dt: number): void {
     const brake = (car.speed * car.speed) / (2 * T.brake), reach = T.brakeReach + brake;
     const far = reach + T.laneHalf, close = (o: Pt): boolean => Math.abs(o.x - car.x) < far && Math.abs(o.z - car.z) < far; // a quick look first: on a packed street nearly everyone is out of reach
-    // a player can flag a car down just by standing next to it
-    const person = players.some((you) => sameLevel(you, car) && Math.hypot(you.x - car.x, you.z - car.z) < T.enterRange + 0.5) || obstacles.some((o) => close(o) && sameLevel(o, car) && inPath(car, o.x, o.z, reach, T.laneHalf));
     // Two cars can block each other at a junction, so after a while a car noses through.
     const queued = car.stopped < T.patienceSec && this.cars.some((o) => o !== car && o.active && close(o) && sameLevel(o, car) && inPath(car, o.x, o.z, reach, T.laneHalf));
+    // a player can flag a car down just by standing next to it. In a queue there is no need to look for people.
+    const person = !queued && (players.some((you) => sameLevel(you, car) && Math.hypot(you.x - car.x, you.z - car.z) < T.enterRange + 0.5) || obstacles.some((o) => close(o) && sameLevel(o, car) && inPath(car, o.x, o.z, reach, T.laneHalf)));
     const target = this.atStop(car, dt) || person || queued || this.mustStop(car, brake, dt) ? 0 : this.limit(car.spot!) * this.speedMul;
     car.braking = target < car.speed || car.speed < 0.1;
     car.speed += Math.max(-T.brake * dt, Math.min(T.accel * dt, target - car.speed));
