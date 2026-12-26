@@ -224,7 +224,7 @@ body.is-touch .u-map-left { width: 180px; } body.is-touch .u-map-race { padding:
 .u-lg-i.pin { background: #ffc933; border: 2px solid #111; border-radius: 50% 50% 50% 0; transform: rotate(-45deg) scale(.8); }
 .u-lg-i.unknown::before { content: "?"; display: block; text-align: center; font-weight: 700; line-height: 14px; }
 .u-lg-i.diamond { background: #ffd75a; border: 1.5px solid #111; transform: rotate(45deg) scale(.7); }
-.u-lg-i.reticle { border: 2px solid #ffd75a; border-width: 2px 0 0 2px; width: 12px; height: 12px; margin: 0 1px; box-shadow: 8px 8px 0 -2px #ffd75a; }
+.u-lg-i.reticle { border: 2px solid #ffd75a; background: rgba(255, 215, 90, .2); }
 .u-lg-i.route { height: 3px; top: 5px; background: #ffc933; border-radius: 2px; box-shadow: 0 0 0 1.5px #5a3d00; }
 .u-lg-i.ring { border: 2px solid; border-radius: 50%; width: 12px; height: 12px; margin: 0 1px; }
 .u-lg-i.park { background: #2d3b2c; border: 1px solid #6a7d68; }
@@ -798,7 +798,6 @@ body.is-touch .u-meteor-notice { top: calc(56px + env(safe-area-inset-top)); bot
   .u-lg { gap: 4px; white-space: nowrap; }
   .u-lg-i { width: 11px; height: 11px; }
   .u-lg-i.unknown::before { line-height: 11px; font-size: 10px; }
-  .u-lg-i.reticle { width: 8px; height: 8px; margin: 0 2px 2px 0; box-shadow: 5px 5px 0 -2px #ffd75a; }
   .u-lg-i.route { height: 2.5px; top: 4px; }
   .u-lg-i.road { height: 3px; top: 4px; }
   .u-lg-i.play { top: 4.5px; border-top-width: 2px; }
