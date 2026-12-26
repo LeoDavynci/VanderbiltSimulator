@@ -57,6 +57,7 @@ export interface MenuHost {
   syncState(): SyncState; // whether progress is reaching the account
   map(): { data: MapData; available: ReadonlySet<string>; open: ReadonlySet<string>; hasShuttle?: boolean } | null; // null until the world has loaded
   admin?: boolean;
+  markBots?: boolean; // development only: the player lists say who is real and who is a fake player
   /** Admins only: spawn a vehicle in front of you. */
   spawn?: (id: SpawnId) => void;
   pose(): MapPose;
@@ -715,15 +716,15 @@ export class Menus implements System {
       data: info.data, available: info.available, open: info.open, pose: () => this.host.pose(), others: () => this.host.others(), waypoint: this.host.waypoint, race: this.host.race, quest: this.host.quest, kicks: this.host.kicks, discs: this.host.discs, teleport: this.inTitle ? undefined : this.host.teleport, close: () => (this.back === "none" && !this.inTitle ? this.resume() : this.show(this.back)) });
     const you = this.host.me();
     if (you) { // who is online sits beside the map (below the legend on desktop, left of it on mobile), kept current while it is open
-      const roster = buildRoster(you, this.host.others(), this.host.meId());
+      const roster = buildRoster(you, this.host.others(), this.host.meId(), this.host.markBots);
       const panels = view.querySelector(".u-map-panels") ?? view.querySelector(".u-map-side") ?? view;
       panels.append(roster);
-      const bots = this.host.admin ? el("div", "u-online u-admin-players", "", view.querySelector<HTMLElement>(".u-map-left") ?? view) : null; // admins only, under the leaderboards: which names are real people
+      const bots = this.host.admin || this.host.markBots ? el("div", "u-online u-admin-players", "", view.querySelector<HTMLElement>(".u-map-left") ?? view) : null; // admins and development only, under the leaderboards: which names are real people
       if (bots) fillRealOrBot(bots, this.host.others());
       const live = setInterval(() => {
         const me = this.host.me();
         if (!roster.isConnected || !me) return clearInterval(live);
-        fillRoster(roster, me, this.host.others(), this.host.meId());
+        fillRoster(roster, me, this.host.others(), this.host.meId(), this.host.markBots);
         if (bots) fillRealOrBot(bots, this.host.others());
       }, 1000);
     }

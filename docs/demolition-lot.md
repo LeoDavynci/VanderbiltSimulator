@@ -42,3 +42,9 @@ enough for rubble.
 - Boxes touch at corners and not edge to edge, so two long pieces can cross a little before they part.
 - Rubble in the air passes the player by. Once it lies still you walk around or over it.
 - The breaking is not shared: other players see their own lot.
+
+## Cost
+
+`CONFIG.testLot.effort` limits the bits, the steps a frame and the milliseconds a frame may spend. When time runs out the rest falls a little later, in
+slow motion, and the picture keeps up. Phones (`isLite`) use `CONFIG.testLot.lite`: 160 bits in place of 800, fewer clouds and coarser steps. Measured
+in Node over two hits at the foot of the tower: 1.0 ms a frame and 12 ms at worst, on the phone setting 0.4 ms and 3 ms.

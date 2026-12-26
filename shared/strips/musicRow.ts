@@ -1,7 +1,7 @@
 import type { StreetFrame } from "../broadway/frame";
 import { box, type Lot, type Op } from "../broadway/kit";
 import { balcony, dark, g, grid, hipRoof, letters, light, parts, ring, skin, unit, walls } from "./belcourtEast";
-import { flatRoof, house, noRoofKit, shell, walk, type House, type Wallside } from "./commonsEdge";
+import { house, noRoofKit, shell, walk, type House, type Wallside } from "./commonsEdge";
 import type { Strip } from "./index";
 
 // Music Row round Grand Avenue: 18th Avenue South from Division Street down to the old church school, and 17th at Grand. Sources: the mapped outlines
@@ -67,15 +67,29 @@ function trio(id: string, name: string, u: P2, front: number, D: number): Lot {
     ops: [...k.ops, ...Array.from({ length: n }, (_, i): Op[] => { const x = (i + 0.5) * w, o = i * 0.35; return [unit(x, H, D / 2, w - 0.1, 0.5 + o, D, "ink"), unit(x, H + 0.5 + o, D / 2, w - 0.4, 0.06, D - 0.4, "trimWhite"), unit(x, H + 0.5 + o, D * 0.6, 1.4, 0.9, 1.2, "steel")]; }).flat()], signs: [], ...walls(k) };
 }
 
-// The parking deck of the block between 18th and 17th at Chet Atkins: three levels of tan concrete, open sides, a stair tower at its south end.
+// The parking deck on 18th: weathered concrete, open levels between ribs. Half its roof climbs three meters to the top level at the
+// Chet Atkins end, with a stair tower at two corners, a satellite dish and a glazed bridge over the alley to the offices behind.
 function deck18(): Lot {
-  const u: P2 = [-298.4, -219.9], front = 11.8, W = 78.5, D = 38, H = 8.4, k = shell("S", u, front), f = k.front(), b = k.back(D), l = k.left(), r = k.right(W);
-  for (const w of [f, b]) for (const p of parts(9, 74, 11)) for (const y of [0.9, 3.6, 6.2]) w.op(p, y, 5.2, 1.5, 0.03, "ink"); for (const w of [l, r]) for (const p of parts(1, D - 1, 6)) for (const y of [0.9, 3.6, 6.2]) w.op(p, y, 5.2, 1.5, 0.03, "ink");
-  for (const w of [f, b]) for (const p of Array.from({ length: 12 }, (_, i) => 9 + i * 5.91)) w.op(p, 0, 0.5, H + 0.6, 0.24, "concrete"); f.op(4.4, 0, 8.2, H + 0.6, 0.3, "concrete"); f.op(4.4, 0.4, 5.2, 2.6, 0.34, "steel"); grid(f, [2, 4.4, 6.8], [4.2, 6.6], 1.2, 1.0); 
-  f.op(76, 0, 4.6, H + 3.4, 1.6, "concrete"); grid(r, [2.4], [2.6, 5.6], 1.0, 1.0); f.door(30, 1.4, 2.3, "18th Avenue parking");
-  return { id: "way/592153801", name: "18th Avenue parking deck", side: "S", u, front, depth: D, height: H, wall: "concrete", cover: 2, windows: [], doors: [],
-    ops: [...k.ops, ...flatRoof(0, W, 0, D, H, "concrete", "fblr", 1.0, "tan"), unit(5, H, 6, 9, 0.3, 11, "concrete"), { k: "tank", x: 3, y: H + 0.3, back: 4, r: 0.12, h: 1.2, tone: "steel" }, { k: "tank", x: 3, y: H + 1.4, back: 4, r: 0.5, h: 0.5, tone: "trimWhite", top: 1.5 }, unit(76, H, 2.4, 4.6, 3.4, 5, "concrete"), ...[12, 14].flatMap((z) => parts(14, 70, 18).map((x) => unit(x, H + 0.09, z === 12 ? 6 : 32, 0.1, 0.02, 4.6, "trimWhite"))), unit(40, H + 0.1, 19, 46, 0.9, 0.4, "concrete")],
-    signs: [{ x: 30, y: 2.7, w: 3.4, h: 0.6, lines: ["PARKING, IN TUNE"], bg: "#1f4a7a", ink: "#ffffff", out: 0.3, neon: 0.5 }], ...walls(k) };
+  const u: P2 = [-301.4, -221.5], front = 12.8, W = 79.9, D = 37.6, H = 9.4, T = 12.4, k = shell("S", u, front), f = k.front(), b = k.back(D), l = k.left(), r = k.right(W);
+  const open = (w: Wallside, from: number, to: number, n: number, low: number, out = 0.5): void => {
+    const s = (to - from) / n;
+    for (const y of [0.9, 4.1, 7.2].filter((y) => y > low)) { w.op((from + to) / 2, y, to - from, 1.9, 0.12, "ink"); w.op((from + to) / 2, y, to - from, 0.16, 0.3, "tan"); }
+    for (let i = 0; i <= n; i++) w.op(from + i * s, 0, 0.5, H + 0.3, out, "tan");
+  };
+  open(f, 20, 74, 9, 0); open(b, 16, 78, 10, 3.2); open(r, 6, D - 1, 5, 0, 0.8); open(l, 8, 30, 4, 0);
+  for (const x of [4, 8, 12, 16]) f.op(x, 0.3, 0.3, T - 0.6, 0.3, "tan"); f.op(10, 9.4, 19, 0.3, 0.3, "tan"); f.op(12, 0.2, 4.4, 2.8, 0.16, "ink"); l.op(18, 9.4, 34, 0.3, 0.3, "tan"); f.door(24, 1.4, 2.3, "18th Avenue parking"); for (const y of [2.4, 5.6, 8.8, 12.8]) { k.left(1).win(33.8, y, 1.4, 1.6, { ...dark, cols: 2, deep: 0.1 }); k.right(79.4).win(2.6, y - 1, 1.2, 1.4, { ...dark, cols: 2, deep: 0.1 }); }
+  const wall = (x: number, back: number, w: number, d: number, y: number): Op => unit(x, y, back, w, 1.0, d, "tan");
+  return { id: "way/592153801", name: "18th Avenue parking deck", side: "S", u, front, depth: D, height: H, wall: "concrete", cover: 0, windows: [], doors: [],
+    blocks: [{ x: [0, 20.2], back: [0, D], top: T, wall: "concrete" }, { x: [1, 8], back: [30.6, 37], y0: T, top: 16.6, wall: "tan" }, { x: [75.4, 79.4], back: [0, 5.4], y0: H, top: 13, wall: "tan" }],
+    ops: [noRoofKit, ...k.ops, unit(50, H, 18.8, 59.6, 0.1, 37.4, "tan"), unit(10.1, T, 18.8, 20, 0.1, 37.4, "tan"), { k: "ramp", pts: [[20.2, -18], [66, -18], [66, -37.4], [20.2, -37.4]], tops: [T + 0.05, H + 0.12, H + 0.12, T + 0.05], deep: 3.4, tone: "tan" },
+      wall(48, 0.2, 55, 0.3, H), wall(79.7, 21, 0.3, 32, H), wall(72.6, D - 0.2, 14, 0.3, H), wall(10, 0.2, 20, 0.3, T), wall(0.2, 15, 0.3, 30, T), wall(14, D - 0.2, 12, 0.3, T), wall(20.2, 9, 0.3, 18, T), { k: "ramp", pts: [[20.2, -17.6], [66, -17.6], [66, -18], [20.2, -18]], tops: [T + 1, H + 1, H + 1, T + 1], deep: 3.6, tone: "concrete" }, { k: "ramp", pts: [[20.2, -(D - 0.35)], [66, -(D - 0.35)], [66, -D], [20.2, -D]], tops: [T + 1, H + 1, H + 1, T + 1], deep: 3.6, tone: "concrete" }, wall(68, 21, 0.3, 10, H),
+      unit(4.5, 16.6, 33.8, 6, 0.12, 5.4, "ink"), unit(77.4, 13, 2.7, 3, 0.12, 4.4, "ink"),
+      // the dish, stalls, and the bridge to the offices
+      { k: "tank", x: 3.4, y: T, back: 4, r: 0.2, h: 1.6, tone: "steel" }, { k: "tank", x: 3.4, y: T + 1.6, back: 4, r: 0.4, h: 0.8, tone: "trimWhite", top: 1.7 },
+      ...Array.from({ length: 17 }, (_, i) => 24 + i * 2.8).flatMap((x) => [unit(x, H + 0.1, 3, 0.1, 0.03, 4.8, "trimWhite"), unit(x, H + 0.1, 14.8, 0.1, 0.03, 4.8, "trimWhite")]), ...Array.from({ length: 4 }, (_, i) => 70 + i * 2.6).map((x) => unit(x, H + 0.1, 34, 0.1, 0.03, 4.8, "trimWhite")), ...[[26, 18], [44, 18], [60, 18], [10, 19]].map(([x, z]) => unit(x!, x === 10 ? T : H, z!, 0.14, 6, 0.14, "steel")),
+      unit(26.6, 11, 43.6, 3, 3.4, 12, "slate"), unit(26.6, 11.9, 43.6, 3.1, 1.5, 11.6, "glass"), ...[39.4, 41.8, 44.2, 46.6, 49].map((z) => unit(26.6, 11.8, z, 3.2, 1.7, 0.2, "ink")),
+      ...[[12, 7, 12.5], [41, 24, 0]].map(([x, w]) => unit(x!, -0.4, -1.4, w!, 1, 1.4, "moss")), unit(66, -0.4, -1.4, 18, 1, 1.4, "moss")],
+    signs: [{ x: 24, y: 2.7, w: 3.4, h: 0.6, lines: ["PARKING, IN TUNE"], bg: "#1f4a7a", ink: "#ffffff", out: 0.3, neon: 0.5 }], flank: { at: "left", windows: [], ops: k.side }, extra: { windows: k.windows, doors: k.doors } };
 }
 // 917: a white two storey block with a black roof on the alley and a plain wing out to 18th.
 function whiteBlock(): Lot {
@@ -112,7 +126,7 @@ function grandOffice(): Lot {
 const east: readonly Lot[] = [deck18(), whiteBlock(), trio("way/1073611400", "1010 18th Avenue South", [-486.5, -475.4], 15.2, 17), trio("way/1073611402", "1012 18th Avenue South", [-515.9, -504.9], 15.2, 17), trio("strip/1010-18th-back", "1010 18th Avenue South, back row", [-486.5, -475.4], 35.6, 13), trio("strip/1012-18th-back", "1012 18th Avenue South, back row", [-515.9, -504.9], 35.6, 13), courtFlats()];
 export const MUSIC_ROW: readonly Strip[] = [
   { id: "MusicRow18", name: "18th Avenue South on Music Row", frame: EIGHTEENTH, lots: [...houses.map(house), ...east], replaces: ["way/1073611401"],
-    ground: [...houses.map(walk), g("trio-drive", "road", -504.6, -486.8, 7, 49.4), g("lot-grand", "road", -356.8, -337, 9, 50), g("lot-909", "road", -312, -297, -48, -9), g("lot-913", "road", -358.6, -338, -50, -9), g("lot-church", "road", -494, -474, -52, -9)],
+    ground: [...houses.map(walk), g("trio-drive", "road", -504.6, -486.8, 7, 49.4), g("lot-grand", "road", -356.8, -337, 9, 50), g("deck-alley", "road", -305, -218, 50.8, 62.6), g("deck-walk", "plaza", -301.4, -221.5, 8.6, 11.2), g("lot-909", "road", -312, -297, -48, -9), g("lot-913", "road", -358.6, -338, -50, -9), g("lot-church", "road", -494, -474, -52, -9)],
     cars: [{ from: [-352, 14], to: [-352, 46], turn: 0, every: 2.9, skip: [4] }, { from: [-342, 14], to: [-342, 46], turn: 0, every: 2.9, skip: [1, 7] }, { from: [-353, -14], to: [-353, -44], turn: 0, every: 2.9, skip: [2, 5] }, { from: [-490, -16], to: [-490, -46], turn: 0, every: 2.9, skip: [1, 3, 6, 7] }] },
   { id: "Grand", name: "Grand Avenue on Music Row", frame: GRAND, lots: [slotOffice(), ...onGrand.map(house)], replaces: [], ground: onGrand.map(walk) },
   { id: "MusicRow19", name: "19th Avenue South at Grand", frame: NINETEENTH, lots: on19.map(house), replaces: [], ground: [...on19.map(walk), g("lot-918", "road", -124, -108, 14, 48)] },

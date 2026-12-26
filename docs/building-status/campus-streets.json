@@ -222,16 +222,6 @@
       ]
     },
     {
-      "name": "2010 West End",
-      "buildings": [
-        "way/1390779602"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: West End Avenue"
-      ]
-    },
-    {
       "name": "Chabad at Vanderbilt University",
       "buildings": [
         "way/1390777181"
@@ -802,16 +792,6 @@
       ]
     },
     {
-      "name": "Elliston 23",
-      "buildings": [
-        "relation/10691763"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Elliston Place"
-      ]
-    },
-    {
       "name": "Elliston Point",
       "buildings": [
         "way/662264297"
@@ -825,26 +805,6 @@
       "name": "Martin's Bar-B-Que Joint",
       "buildings": [
         "way/347331057"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Elliston Place, 58.5 grid"
-      ]
-    },
-    {
-      "name": "Hampton Inn & Suites Nashville Vanderbilt Elliston Place",
-      "buildings": [
-        "way/770804615"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Elliston Place, 58.5 grid"
-      ]
-    },
-    {
-      "name": "2214 Elliston Place",
-      "buildings": [
-        "way/662615015"
       ],
       "score": null,
       "pushes": [
@@ -869,16 +829,6 @@
       "score": null,
       "pushes": [
         "Dec 24: 2317 Elliston Place"
-      ]
-    },
-    {
-      "name": "107 23rd Avenue North",
-      "buildings": [
-        "way/770804610"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 23rd Avenue North"
       ]
     },
     {
@@ -972,16 +922,6 @@
       ]
     },
     {
-      "name": "Embassy Suites by Hilton Nashville at Vanderbilt",
-      "buildings": [
-        "way/592153795"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Lyle Avenue and 19th"
-      ]
-    },
-    {
       "name": "Happy Does",
       "buildings": [
         "way/683962461"
@@ -1052,39 +992,9 @@
       ]
     },
     {
-      "name": "The Moore Building",
-      "buildings": [
-        "way/1115328363"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 19th Avenue South"
-      ]
-    },
-    {
       "name": "Americana Apartments",
       "buildings": [
         "way/450607577"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 19th Avenue South"
-      ]
-    },
-    {
-      "name": "The Morris Apartments",
-      "buildings": [
-        "way/575904277"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 19th Avenue South"
-      ]
-    },
-    {
-      "name": "19th and Division",
-      "buildings": [
-        "way/683936767"
       ],
       "score": null,
       "pushes": [
@@ -1705,16 +1615,6 @@
       "name": "1008 18th Avenue South",
       "buildings": [
         "way/1073611399"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 18th Avenue South on Music Row"
-      ]
-    },
-    {
-      "name": "18th Avenue parking deck",
-      "buildings": [
-        "way/592153801"
       ],
       "score": null,
       "pushes": [
@@ -2502,36 +2402,6 @@
       ]
     },
     {
-      "name": "Hospitality House",
-      "buildings": [
-        "way/662268998"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 25th Avenue North"
-      ]
-    },
-    {
-      "name": "Brandau Place office",
-      "buildings": [
-        "way/662268991"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 25th Avenue North"
-      ]
-    },
-    {
-      "name": "TriStar Centennial garage",
-      "buildings": [
-        "way/770792262"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Patterson Street"
-      ]
-    },
-    {
       "name": "Police Building",
       "buildings": [
         "way/773568511"
@@ -2669,36 +2539,6 @@
       "score": null,
       "pushes": [
         "Dec 25: The alley west of 18th"
-      ]
-    },
-    {
-      "name": "Artison on 18th",
-      "buildings": [
-        "way/592153809"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: 18th Avenue South at Chet Atkins Place"
-      ]
-    },
-    {
-      "name": "18th & Chet Offices",
-      "buildings": [
-        "way/771221833"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: 18th Avenue South at Chet Atkins Place"
-      ]
-    },
-    {
-      "name": "University Square Condos",
-      "buildings": [
-        "way/592153812"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: University Square"
       ]
     },
     {
@@ -2972,56 +2812,6 @@
       ]
     },
     {
-      "name": "Cathedral of the Incarnation",
-      "buildings": [
-        "way/543962489"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: West End Avenue at the cathedral"
-      ]
-    },
-    {
-      "name": "St. Albert's Hall",
-      "buildings": [
-        "way/544053311"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: West End Avenue at the cathedral"
-      ]
-    },
-    {
-      "name": "Rev. William J. Fleming Center",
-      "buildings": [
-        "way/544053312"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: West End Avenue at the cathedral"
-      ]
-    },
-    {
-      "name": "Cathedral rectory",
-      "buildings": [
-        "way/544053313"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: West End Avenue at the cathedral"
-      ]
-    },
-    {
-      "name": "Hampton",
-      "buildings": [
-        "way/544658959"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: West End Avenue at the cathedral"
-      ]
-    },
-    {
       "name": "University Catholic",
       "buildings": [
         "way/543962488"
@@ -3039,96 +2829,6 @@
       "score": null,
       "pushes": [
         "Dec 25: Terrace Place, north side"
-      ]
-    },
-    {
-      "name": "Qdoba",
-      "buildings": [
-        "way/544053310"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: 21st Avenue at West End"
-      ]
-    },
-    {
-      "name": "Vanderbilt University Psychological & Counseling Center",
-      "buildings": [
-        "way/544658967"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: Terrace Place, south side"
-      ]
-    },
-    {
-      "name": "Terrace Place house",
-      "buildings": [
-        "way/544658968"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: Terrace Place, south side"
-      ]
-    },
-    {
-      "name": "Barbizon Apartments",
-      "buildings": [
-        "way/544658974"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: Terrace Place, south side"
-      ]
-    },
-    {
-      "name": "American Economic Association",
-      "buildings": [
-        "way/544658975"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: Terrace Place, south side"
-      ]
-    },
-    {
-      "name": "Center Garage",
-      "buildings": [
-        "way/723536872"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: Terrace Place, south side"
-      ]
-    },
-    {
-      "name": "Solar parking roof",
-      "buildings": [
-        "way/771275339"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: Terrace Place, south side"
-      ]
-    },
-    {
-      "name": "24th Avenue brick house",
-      "buildings": [
-        "way/662269001"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: 24th Avenue North"
-      ]
-    },
-    {
-      "name": "24th Avenue cottage",
-      "buildings": [
-        "way/662268971"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: 24th Avenue North"
       ]
     },
     {
@@ -3155,16 +2855,6 @@
       "name": "23rd Avenue annex",
       "buildings": [
         "way/770804613"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: 23rd Avenue North, behind Elliston"
-      ]
-    },
-    {
-      "name": "Hotel pool house",
-      "buildings": [
-        "way/770804616"
       ],
       "score": null,
       "pushes": [
@@ -3269,6 +2959,16 @@
       "score": null,
       "pushes": [
         "Dec 25: Peabody green"
+      ]
+    },
+    {
+      "name": "Drive-through canopy, 107 23rd Avenue North",
+      "buildings": [
+        "way/770804610"
+      ],
+      "score": null,
+      "pushes": [
+        "Dec 24 to 25: built with the streets round campus"
       ]
     }
   ]

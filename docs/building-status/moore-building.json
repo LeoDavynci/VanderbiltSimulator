@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-25",
+  "places": [
+    {
+      "name": "The Moore Building",
+      "buildings": [
+        "way/1115328363"
+      ],
+      "score": 90.5,
+      "pushes": [
+        "Dec 24: 19th Avenue South (first look, 30.5)",
+        "Dec 25: rebuilt from the aerial and Google Earth, 90.5"
+      ]
+    }
+  ]
+}

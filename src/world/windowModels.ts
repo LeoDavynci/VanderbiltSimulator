@@ -117,7 +117,7 @@ export function addModeledWindow(mesh: MeshData, w: WindowFace, root: MeshData =
   const narrow = 2 * open / (cuts.length - 1) - bar, sash = iron || !w.profile || (w.profile !== "oriel" && narrow <= W.sashWidth);
   const tiers = arch || iron ? 1 : Math.max(1, Math.round((top - trim) / (sash || w.glazing ? W.sashTier : narrow * W.tier)));
   const glazing: Glazing = w.glazing ? w.glazing : iron || (sash && !arch) ? "sash" : narrow < W.slimBelow ? "slim" : "grid";
-  const look = windowLook(f.pt(0, 0, 0), w.allLit ? 1 : width * height > W.large ? W.litLarge : W.litFraction, w.shades);
+  const usual = windowLook(f.pt(0, 0, 0), w.allLit ? 1 : width * height > W.large ? W.litLarge : W.litFraction, w.shades), look: Look = w.pane ? { ...usual, tint: usual.tint.map((v, i) => (i < 3 ? v * w.pane![i]! : v)) as Rgba } : usual;
   for (let i = 1; i < cuts.length; i++) {
     const l = cuts[i - 1]! + (i > 1 ? bar / 2 : 0), r = cuts[i]! - (i < cuts.length - 1 ? bar / 2 : 0), mid = (l + r) / 2;
     if (w.lancets) addLancet(root, f, w, l, r, trim, crown(mid), arch, light, look);

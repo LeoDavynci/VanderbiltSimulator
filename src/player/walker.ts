@@ -2134,6 +2134,9 @@ export class Walker implements System {
   }
 
   /** Pin the camera to a fixed view (screenshot harness). Pass null to hand control back to the player. */
+  /** Whether the camera stands at a spot of its own instead of following the player. */
+  get viewFixed(): boolean { return !!this.fixedView; }
+
   setFixedView(view: { pos: [number, number, number]; target: [number, number, number] } | null): void {
     this.fixedView = view && { pos: new Vector3(...view.pos), target: new Vector3(...view.target) };
   }

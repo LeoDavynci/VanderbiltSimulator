@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { adminSpawn, SPAWN_ROWS, type SpawnTargets } from "../../src/systems/adminSpawn";
-import { realAndBots } from "../../src/ui/mapMath";
+import { markedName, realAndBots } from "../../src/ui/mapMath";
 
 it("sends every spawn button to one spawner, ahead of the player", () => {
   const spy = vi.fn(() => true);
@@ -14,4 +14,8 @@ it("sends every spawn button to one spawner, ahead of the player", () => {
 it("splits real people from fake players, leaving the walking NPCs out", () => {
   const at = { x: 0, z: 0 };
   expect(realAndBots([{ id: 1, name: "a", bot: false, ...at }, { id: 2, name: "b", bot: true, ...at }, { id: -1, name: "Mr. C", ...at }])).toEqual({ real: ["a"], bots: ["b"] });
+});
+
+it("marks who is real and who is a fake player in a development build", () => {
+  expect(markedName("Dana", false)).toBe("REAL · Dana"); expect(markedName("Sam", true)).toBe("BOT · Sam");
 });

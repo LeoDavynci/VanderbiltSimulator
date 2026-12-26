@@ -60,7 +60,7 @@ export function indexSurfaces(paths: readonly { id?: string; kind: string; point
   for (const p of paths) {
     if (p.kind === "lawn") continue; // The terrain already supplies the lawn.
     const kind = p.pavers ? "pavers" : p.brick ? "brick" : p.aggregate ? "aggregate" : isStreet(p) ? STREET : p.kind;
-    if (p.area) put({ ...(p.kind === "road" && p.id?.startsWith("road/") && { lot: true as const }), kind, rings: p.holes ? [p.points, ...p.holes] : [p.points] });
+    if (p.area) put({ ...(p.kind === "road" && p.id?.startsWith("road/") && { lot: true as const }), ...(p.kind === "road" && p.id?.startsWith("strip/") && { lot: "drives" as const }), kind, rings: p.holes ? [p.points, ...p.holes] : [p.points] });
     else {
       const r = bufferPolyline(p.points, widthOf(p), CONFIG.paths.maxMitre);
       if (r) put({ kind, joints: kind === "concrete" ? panelJoints(p, walks) : undefined, rings: [[...r.left, ...r.right.reverse()]] });

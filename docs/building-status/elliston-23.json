@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-26",
+  "places": [
+    {
+      "name": "Elliston 23",
+      "buildings": [
+        "relation/10691763",
+        "way/1390779603"
+      ],
+      "score": 92,
+      "pushes": [
+        "Dec 24 to 25: built with the streets round campus",
+        "Dec 26: rebuilt from the aerial, the laser scan and Google Earth, first check 71, now 92"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-26",
+  "places": [
+    {
+      "name": "2222 Elliston Place",
+      "buildings": [
+        "way/662615015"
+      ],
+      "score": 64,
+      "done": false,
+      "pushes": [
+        "Dec 24 to 25: built with the streets round campus",
+        "Dec 26: rebuilt from the aerial, the laser scan and Google Earth, first check 64, now 64, fixes under way"
+      ]
+    }
+  ]
+}

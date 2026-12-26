@@ -24,6 +24,7 @@ import { buildCarMesh, buildRide, CAR_LAMPS, turnPedals } from "../world/vehicle
 import { SquirrelRig } from "../world/squirrelMesh";
 import { npcName, standingPose } from "../net/leftBehind";
 import { disposeTag, makeNameTag, placeTag } from "./nameTag";
+import { markedName } from "../ui/mapMath";
 import { DroneKit, RemotePilot } from "./remoteDrone";
 import { KartView } from "./kartView";
 import { pilotFacing, pilotGaze, turnPilot } from "./remoteDroneMath";
@@ -69,7 +70,7 @@ export class RemotePlayer {
   private squirrel: { rig: SquirrelRig; build: number; y: number } | null = null; // their squirrel, while they play as one
   private webTrack = newWebTrack(); private ropeMode = 0; private ropeT = 0; // web poses and flips; rope mode and seconds in it
 
-  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null, private heightAt: (x: number, z: number, y?: number) => number = () => 0, private disguise: Disguise = null, readonly mobile = false, readonly bot = false) {
+  constructor(private scene: Scene, private kit: RemoteKit, readonly id: number, readonly name: string, look: object | null, private heightAt: (x: number, z: number, y?: number) => number = () => 0, private disguise: Disguise = null, readonly mobile = false, readonly bot = false, private marked = false) { // marked: the plate says whether they are real
     this.avatar = new Avatar(scene, (look ?? undefined) as Look | undefined, true, disguise);
     this.avatar.setVisible(false); // until the first snapshot says where
     this.tag = this.makeTag();
@@ -83,7 +84,8 @@ export class RemotePlayer {
 
   private makeTag(npc = false): Mesh {
     const shown = this.disguise ? disguiseName(this.disguise) : this.name;
-    return makeNameTag(this.scene, npc ? `${this.id}npc` : `${this.id}${this.disguise ?? ""}`, npc ? npcName(shown) : shown, npc || this.disguise ? undefined : this.mobile ? "phone" : "laptop"); // a disguise or an NPC shows no device
+    const who = this.marked && !npc && !this.disguise ? this.bot ? "bot" : "real" : null;
+    return makeNameTag(this.scene, npc ? `${this.id}npc` : `${this.id}${this.disguise ?? ""}`, npc ? npcName(shown) : who ? markedName(shown, this.bot) : shown, npc || this.disguise ? undefined : this.mobile ? "phone" : "laptop", who ? CONFIG.net.markColors[who] : undefined); // a disguise or an NPC shows no device
   }
 
   /** Mouths a chat line. */

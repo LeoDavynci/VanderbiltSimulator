@@ -13,9 +13,10 @@ const VIEWS: View[] = viewsArg ? (JSON.parse(readFileSync(resolve(viewsArg), "ut
 mkdirSync(OUT, { recursive: true });
 
 const args = process.argv.slice(2);
+const WIDE = Number(process.env.FIT_WIDE ?? 2560); // a computer without a graphics card draws 1600 in under half the time, still more than a contact sheet shows
 // Clean shots are twice the size: the game's pixel look halves the detail, and at 1280 wide a window bar is under one pixel.
-const { page, errors, close } = await openGame(undefined, args.includes("--clean") ? { port: PORT, width: 2560, height: 1440, args: [] } : undefined);
-let failed = false;
+const { page, errors, close } = await openGame(undefined, args.includes("--clean") ? { port: PORT, width: WIDE, height: (WIDE * 9) / 16, args: [] } : undefined);
+let failed = false, shot = 0;
 try {
   const only = args.find((a) => !a.startsWith("--")); // optional name prefix, e.g. fit-kirkland
   const clean = args.includes("--clean"); // hide trees, props, people, weather and the HUD so only buildings, ground and sky show
@@ -92,6 +93,7 @@ try {
     }
     // SETTLE_MS (optional): extra time for terrain and pavement chunks to stream in on slow software rendering.
     if (process.env.SETTLE_MS) await page.waitForTimeout(Number(process.env.SETTLE_MS));
+    if (!shot++) await page.waitForTimeout(Number(process.env.FIRST_MS ?? 9000)); // the first picture comes while the streets round it are still loading
     if (v.eye !== undefined) {
       // Stand v.eye meters above the top surface under the camera (a patio or deck, not just the terrain) and look level.
       const frame2 = await page.evaluate(({ x, z, tx, tz, eye }) => {
@@ -113,6 +115,6 @@ try {
   }
   if (errors.length) { console.error("page errors:\n" + errors.join("\n")); failed = true; }
 } finally {
-  await close();
+  await Promise.race([close(), new Promise((done) => setTimeout(done, 8000))]); // software rendered browsers now and then never finish closing
 }
 process.exit(failed ? 1 : 0);
