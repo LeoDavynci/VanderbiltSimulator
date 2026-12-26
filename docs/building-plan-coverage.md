@@ -8,10 +8,10 @@ Excluded after demolition: Community Partnership House, University Club of Nashv
 
 | Geometry source | Count |
 |---|---|
-| Existing landmark massing | 663 |
+| Existing landmark massing | 664 |
 | Individually reviewed LiDAR drafts | 46 |
 | Automatic LiDAR fit | 412 |
-| OSM footprint fallback | 371 |
+| OSM footprint fallback | 370 |
 
 Geometry coverage counts generated models. It does not certify reference-photo similarity.
 
@@ -31,12 +31,12 @@ Geometry coverage counts generated models. It does not certify reference-photo s
 
 | Decided by | Count |
 |---|---|
-| landmark | 698 |
-| name | 221 |
+| landmark | 699 |
+| name | 220 |
 | type | 57 |
 | zone | 516 |
 
-Landmark recipes: 698. Buildings flagged needsPhoto: 303.
+Landmark recipes: 699. Buildings flagged needsPhoto: 302.
 
 ## Largest named footprint fallbacks
 
@@ -91,7 +91,6 @@ These buildings have a playable outline but need stronger exterior evidence for 
 | Cole Hall | way/207111375 | F1 | cole-hall |
 | Commerce Center | way/267485081 | F9 | family default |
 | Commons Center | way/370608816 | F2 | commons-center |
-| Cook Out | road/way/575898140 | F9 | family default |
 | Crawford House | way/544597175 | F2 | peabody-dorm |
 | Curb Center/John Seigenthaler Center | way/544597169 | F2 | curb-center |
 | Dean's Residence | way/544597170 | F2 | commons-dean |

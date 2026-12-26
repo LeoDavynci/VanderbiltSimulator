@@ -24,7 +24,7 @@ const sign = (face: Face, at: number, off: number, y: number, w: number, h: numb
 const shop = (grid: number, wall: Wall, top: number, name?: string, ...signs: Sign[]): Look => ({ name, grid, wall, ground: SHOP, blocks: [{ top }], signs });
 const round = (a: number, b: number, r: number, from: number, to: number): Span[] => Array.from({ length: 7 }, (_, i): Span => { const t = ((from + ((to - from) * i) / 6) * Math.PI) / 180; return [a + r * Math.cos(t), b + r * Math.sin(t)]; });
 
-/** By OpenStreetMap id. A building that is not here is one block with a wall picked from its id, as elsewhere in the city. */
+/** By OpenStreetMap id. Cook Out has its own fit (shared/fitCookOut.ts). A building that is not here is one block with a wall picked from its id, as elsewhere in the city. */
 export const ROAD_LOOKS: Readonly<Record<string, Look>> = {
   // Midtown: West End Avenue and Broadway up to 16th.
   "way/592153796": { grid: 58.8, wall: BUFF, ground: SHOP, blocks: [{ a: [15.2, 45.5], b: [0.6, 48.4], top: 12, floors: 3 }, { a: [0, 15.2], b: [14.2, 23.2], top: 6.5, floors: 1 }, { a: [19, 41], b: [0.8, 48.2], from: 12, top: 50, floors: 11 }, plant([26, 36], [20, 42], 50, 54)],
@@ -33,7 +33,6 @@ export const ROAD_LOOKS: Readonly<Record<string, Look>> = {
   "way/592153815": { grid: 58.2, wall: BRICK, ground: SHOP, blocks: [{ a: [22, 51.8], b: [0, 105.8], top: 13.5, floors: 3 }, { a: [0, 22], b: [71, 105.8], top: 13.5, floors: 3 }, { a: [9, 22], b: [7, 30], top: 8.3, floors: 2 },
     { a: [22, 51.8], b: [0, 20], from: 13.5, top: 32, floors: 5 }, { a: [34, 51.8], b: [20, 84], from: 13.5, top: 32, floors: 5 }, { a: [0, 51.8], b: [84, 105.8], from: 13.5, top: 32, floors: 5 }] },
   "way/1115328360": { grid: 60, wall: GREIGE, ground: SHOP, blocks: [{ top: 88, floors: 26 }, plant([18, 40], [5, 15], 88, 91)] },
-  "way/575898140": shop(59.1, WHITE, 6.2, undefined, sign("b-", 6, 0, 4.2, 5, 1.4, "COOK OUT", "#b5121b", "#ffffff")),
   "way/575904273": { grid: 58, wall: RIBBON, ground: SHOP, blocks: [{ top: 64, floors: 16 }, { outline: [...round(11.5, 11.5, 10.8, 135, 315), ...round(31.5, 32, 10.8, -45, 135)], from: 64, top: 74, floors: 2, roof: "stadiumCharcoal" }] },
   "way/671417603": { grid: 58.1, wall: BRICK, ground: SHOP, blocks: [{ top: 21, floors: 6 }] },
   "way/575904274": { name: "Parking garage", grid: 58.7, wall: GARAGE, blocks: [{ top: 21, floors: 6 }] },

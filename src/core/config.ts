@@ -258,6 +258,7 @@ export const CONFIG = {
       brick_house_cream: { base: [0.93, 0.89, 0.83], line: [0.9, 0.86, 0.8] }, // painted brick, 1904 Adelicia Street
       stone_house_brown: { base: [0.63, 0.47, 0.36], line: [0.52, 0.44, 0.37] },
       stone_house_pale: { base: [0.78, 0.75, 0.68], line: [0.6, 0.57, 0.51] },
+      stone_house_cream: { base: [1, 0.88, 0.76], line: [0.82, 0.71, 0.6] }, // opt-in Cook Out: pale ledge stone (web photo 2026-04)
       siding_house_white: { base: [0.93, 0.92, 0.89], line: [0.8, 0.79, 0.76] },
       siding_house_blue: { base: [0.46, 0.6, 0.8], line: [0.4, 0.53, 0.72] }, siding_house_shingle: { base: [0.4, 0.27, 0.21], line: [0.3, 0.2, 0.16] },
       greek_west_stone: { base: [0.76, 0.74, 0.69], line: [0.62, 0.6, 0.56] }, // opt-in: Greek row west, pale grey rough-faced stone house
@@ -329,6 +330,7 @@ export const CONFIG = {
       breeze_branscomb: { base: [0.95, 0.94, 0.91], line: [0.3, 0.3, 0.3] },
       louver_branscomb: { base: [0.7, 0.62, 0.5], line: [0.45, 0.4, 0.33] },
       brick_uclub_plain: { base: [0.62, 0.5, 0.425], line: [0.56, 0.47, 0.41] }, // opt-in University Club of Nashville tan and rose brown blend (Street View 2021, 2025)
+      brick_cook_out: { base: [0.9, 0.68, 0.53], line: [0.92, 0.86, 0.76] }, // opt-in Cook Out: tan and brown brick with pale mortar (web photo 2026-04)
       brick_schulman_plain: { base: [0.63, 0.45, 0.36], line: [0.62, 0.56, 0.5] }, // opt-in Ben Schulman Center medium tan-brown brick (Street View W, N, 2021 web photo)
       metal_schulman: { base: [0.57, 0.53, 0.49], line: [0.4, 0.37, 0.34] }, // opt-in Ben Schulman Center warm taupe standing-seam cladding
       // opt-in Medical Center North: 1920s red brick (Street View 2025) and the tower's pale curtain wall frame
@@ -413,6 +415,7 @@ export const CONFIG = {
       stone_scarritt: { courses: 20, blocks: 4, joint: 1, variation: 0.13, tints: [[1, 1, 1], [1.03, 1.01, 0.97], [0.96, 0.94, 0.92], [1.05, 1.04, 1.02], [0.9, 0.91, 0.93], [1.01, 0.95, 0.88]] as const },
       stone_archives: { courses: 11, blocks: 4, joint: 1, variation: 0.09, tints: [[1, 1, 1], [1.03, 1.02, 1], [0.95, 0.95, 0.96]] as const },
       stone_house_brown: { courses: 14, blocks: 5, joint: 2, variation: 0.2, tints: [[1, 1, 1], [1.18, 1.16, 1.12], [0.78, 0.76, 0.76], [1.1, 0.98, 0.86], [0.92, 0.94, 0.98]] as const },
+      stone_house_cream: { courses: 24, blocks: 6, joint: 1, variation: 0.14, tints: [[1, 1, 1], [1.02, 1.01, 0.98], [0.93, 0.92, 0.9], [0.98, 0.94, 0.86]] as const },
       stone_house_pale: { courses: 14, blocks: 5, joint: 2, variation: 0.16, tints: [[1, 1, 1], [1.05, 1.04, 1.02], [0.9, 0.9, 0.9], [0.98, 0.95, 0.9]] as const },
     },
     lawStone: { courses: 16, blocks: 7, joint: 2, variation: 0.42 }, // Law School tower base: smaller, rougher bush hammered blocks (13-sv-north) // Kirkland ground storey stone, per window bay; joint in texture pixels
