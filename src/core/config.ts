@@ -52,7 +52,7 @@ export const CONFIG = {
     // They come and go. Every blockSec a place in the lobby is held by one player until somewhere in cutSec and then by another, each turning up
     // awaySec after the one before left, so nobody stays past blockSec; lingerSec: how much longer a fight, a game of tag or a passenger may keep them. hueChange: least degrees
     // between a newcomer's map color and that of the one it replaces. ids: theirs in the room, clear of the real players' low ones.
-    blockSec: 600, cutSec: [180, 420] as const, awaySec: [10, 60] as const, lingerSec: 60, hueChange: 80, ids: [17, 254] as const,
+    blockSec: 600, cutSec: [180, 420] as const, awaySec: [10, 60] as const, lingerSec: 60, hueChange: 80, ids: [51, 254] as const,
     // Not everyone plays the same way: each bot takes one of these over the numbers above.
     personas: [
       {}, // ordinary
@@ -3194,7 +3194,11 @@ export const CONFIG = {
   },
   mySchedule: { autosaveMs: 1200, minLoadMs: 600, maxClasses: 30, maxFileBytes: 5_000_000, maxPages: 6, lineTolerance: 2, maxPasteChars: 20_000 }, // limits for the class schedule import; lineTolerance is PDF units within which text counts as one line
   account: { ...SUPABASE, emailDomain: "vanderbilt.edu", codeLength: 6, passwordMin: 8, resendSec: 60 },
-  net: { botClockCreepMs: 1, hitGapMs: 300, url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 5, minSendHz: 3, playersPerRateStep: 10, delayMs: 250, lobby: "lobby", dayMinutes: 96, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2,
+  net: { botClockCreepMs: 1, hitGapMs: 300, url: "wss://vandy-multiplayer.do-relay-experiment.workers.dev/ws", sendHz: 8, minSendHz: 3, playersPerRateStep: 10, delayMs: 200,
+    // Distance tiers for client send rate and per-remote interpolation delay, plus idle heartbeat to save relay quota.
+    nearDistM: 40, midDistM: 120, midSendHz: 4, farSendHz: 1, midDelayMs: 300, farDelayMs: 1100, delayEaseRate: 4,
+    idlePosEpsM: 0.05, idleYawEpsRad: 0.05, idleSpeedEps: 0.05, idleHeartbeatSec: 2,
+    lobby: "lobby", dayMinutes: 96, statusPollSec: 15, npcBase: 0.3, npcStep: 0.03, npcMin: 0.1, retrySec: 2,
     // A dropped connection: retry at once if it had lasted steadySec, keep the others on screen for holdSec, and say so after warnSec. Silent for pingSec: ask the relay for a sign of life, warn at weakSec, give up at deadSec.
     steadySec: 5, holdSec: 10, warnSec: 1, pingSec: 2, weakSec: 4, deadSec: 10, stallMs: 1000,
     tagHeight: 0.35, squirrelTagLift: 1.6, tagFadeStart: 15, tagFadeEnd: 40, tagWidth: 1.6, tagFont: 96, teleportM: 30 },

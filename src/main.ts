@@ -1013,7 +1013,12 @@ async function prepareWorld(): Promise<void> {
     lit(() => (lawnGames?.state === "playing" || sportPlaying() ? null : golf.halo), G.halo, 0); // not in a volleyball match: its landing ring is gold too
     lit(() => golf.target, G.beam, G.beamUp);
     net.onDiscBoard = (board, top, record) => golf.receive(board, top, record);
-    for (const lawn of CONFIG.frisbeeCatch.lawns) frisbees.push(game.add(new FrisbeeCatch(lawn, scene, game.events, input, walker, { allowed: freeToPlay, talking: () => walker.talkingTo !== null, floorAt: (x, z) => net.floorAt(x, z), blocked })));
+    CONFIG.frisbeeCatch.lawns.forEach((lawn, i) => frisbees.push(game.add(new FrisbeeCatch(lawn, scene, game.events, input, walker, { allowed: freeToPlay, talking: () => walker.talkingTo !== null, floorAt: (x, z) => net.floorAt(x, z), blocked, net }, undefined, i))));
+    net.setMatchHandler("frisbee", {
+      onState: (s) => frisbees[s.spot]?.onMatchState(s),
+      onEvent: (spot, id, ev) => frisbees[spot]?.onMatchEvent(id, ev),
+      onFull: (spot) => frisbees[spot]?.onMatchFull(),
+    });
     for (const f of frisbees) colliders.addDynamic(f.peopleSource);
     const remoteSports = game.add(new RemoteSports({ scene, court: hoops, audio: sportAudio, walker, floorAt: net.floorAt, blocked: (p, r) => blocked(p, r, false), ownTarget: () => discGolf?.showing ?? null }, (id) => net.playerOf(id), () => net.delayMs));
     net.onSport = (id, event, ago) => remoteSports.receive(id, event, ago);
@@ -1096,19 +1101,19 @@ async function prepareWorld(): Promise<void> {
   myNpc.aside = chancellor.aside = mrC.aside = aside;
   lawnGames = game.add(new LawnGames(scene, game.events, input, walker, { // before Talk, Furniture and Rides, which read E too
     heightAt: groundSurface, allowed: freeToPlay, hour: () => time.hour, playing: () => menus.playing, busyLawn: () => (discGolf?.lawn ?? null),
-    sky: () => ({ kind: weather.kind, rain: weather.rainAmount, snow: weather.snowAmount, cover: weather.groundSnowCover }),
+    sky: () => ({ kind: weather.kind, rain: weather.rainAmount, snow: weather.snowAmount, cover: weather.groundSnowCover }), net,
   }));
   colliders.addDynamic(lawnGames.peopleSource);
   colliders.addDynamic(lawnGames.netSource, true);
   specials.push({ name: "Chancellor", npc: chancellor }, { name: "Mr. C", npc: mrC });
   if (import.meta.env.DEV) Object.assign(window, { lawnGames });
-  spikeball = game.add(new Spikeball(scene, game.events, input, walker, { heightAt: groundSurface, allowed: () => freeToPlay() && !inGame() &&walker.talkingTo === null && !walker.swimming })); // reads E before Talk too
+  spikeball = game.add(new Spikeball(scene, game.events, input, walker, { heightAt: groundSurface, allowed: () => freeToPlay() && !inGame() && walker.talkingTo === null && !walker.swimming, net })); // reads E before Talk too
   colliders.addDynamic(spikeball.netSource, true);
   if (import.meta.env.DEV) Object.assign(window, { spikeball });
   beerPong = game.add(new BeerPong(scene, game.events, input, walker, { // reads E before Talk too
     baseOf: (id) => { const b = allBuildings.find((x) => x.id === id); return b ? buildingBase(b.footprint, groundAt).baseY : null; },
     allowed: () => freeToPlay() && !inGame() && walker.talkingTo === null && !walker.swimming,
-    tipsy, cookOut: goToCookOut,
+    tipsy, cookOut: goToCookOut, net,
   }));
   colliders.addDynamic(beerPong.peopleSource);
   if (import.meta.env.DEV) Object.assign(window, { beerPong, tipsy, passOut, goToCookOut });
