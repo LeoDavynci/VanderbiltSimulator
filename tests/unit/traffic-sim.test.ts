@@ -85,3 +85,10 @@ describe("TrafficSim", () => {
     expect(sim.nearest(car.x, car.z, 3, car.y - 10)).toBeNull();
   });
 });
+
+it("never offers a shuttle waiting at its stop to a driver", () => {
+  const sim = make(0), bus = sim.park(0, 0, 0);
+  expect(sim.nearest(1, 0, 5)).toBe(bus);
+  bus.fixed = true;
+  expect(sim.nearest(1, 0, 5)).toBeNull();
+});

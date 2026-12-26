@@ -42,8 +42,8 @@ const WELL_KNOWN = new Map<string, string>([
 
 /** Colors of the vector map. The HUD minimap uses WARM; the full map uses NIGHT, a dark GTA style where the game shows through around the land. */
 export interface MapTheme { land: string; lawn: string; plaza: string; sidewalk: string; roadEdge: string; road: string; building: string; buildingEdge: string; interior: string; interiorEdge: string; text: string; halo: string }
-export const WARM: MapTheme = { land: "#d2ba82", lawn: "#9db463", plaza: "#e9dbb2", sidewalk: "#f1e7c8", roadEdge: "#a39f94", road: "#ece6d4", building: "#f2e5bf", buildingEdge: "#b09c66", interior: "#68cebf", interiorEdge: "#145e5a", text: "#3b3a36", halo: "rgba(255,248,225,0.9)" };
-export const NIGHT: MapTheme = { land: "#23262b", lawn: "#2d3b2c", plaza: "#2c2f35", sidewalk: "#33373d", roadEdge: "#55595f", road: "#a4a7ad", building: "#4a4e56", buildingEdge: "#80858e", interior: "#176763", interiorEdge: "#70eddb", text: "#f2f2ee", halo: "rgba(14,16,20,0.9)" };
+export const WARM: MapTheme = { land: "#d2ba82", lawn: "#9db463", plaza: "#e9dbb2", sidewalk: "#f1e7c8", roadEdge: "#a39f94", road: "#ece6d4", building: "#f2e5bf", buildingEdge: "#b09c66", interior: "#ffffff", interiorEdge: "#3b3a36", text: "#3b3a36", halo: "rgba(255,248,225,0.9)" };
+export const NIGHT: MapTheme = { land: "#23262b", lawn: "#2d3b2c", plaza: "#2c2f35", sidewalk: "#33373d", roadEdge: "#55595f", road: "#a4a7ad", building: "#4a4e56", buildingEdge: "#80858e", interior: "#ffffff", interiorEdge: "#c9ced6", text: "#f2f2ee", halo: "rgba(14,16,20,0.9)" };
 
 // Playing fields OSM maps as pitches (paved plaza in paths.json) that are really grass or turf: drawn green.
 const GREEN_PITCHES = new Set([
@@ -93,6 +93,8 @@ export class MapData {
   }
   /** Set when the player can walk past the detailed ground: the chunks that are detailed, so the maps know where to draw the city instead. */
   detailed: ReadonlySet<string> | null = null;
+  /** The other districts, which the full map draws too when the city joins them. */
+  others: readonly DistrictMap[] = [];
   /** Lower Broadway is detailed along the street only: its map lies over the city's with no land of its own. */
   get overCity(): boolean { return !!this.detailed && downtown(this.bounds.minX + 1); }
   /** Leave the picture clear wherever it has no detail, for the city to show through. */
@@ -204,13 +206,15 @@ export class MapData {
     try {
       if (available.size === 0) return null;
       const [b, p] = await Promise.all([worldJson<BuildingJson[]>("buildings.json"), worldJson<PathJson[]>("paths.json")]);
-      return [false, true].flatMap((far) => {
+      const maps = [false, true].flatMap((far): DistrictMap[] => {
         const chunks = new Set([...available].filter((k) => downtown((Number(k.split(",")[0]) + 0.5) * CHUNK_SIZE) === far));
         if (!chunks.size) return [];
         const data = new MapData(boundsOfChunks(chunks), b.filter((q) => downtown(q.footprint[0]![0]) === far), p.filter((q) => downtown(q.points[0]![0]) === far), interiors);
         if (open.size > available.size) data.cutOut(chunks);
         return [{ far, available: chunks, open, data }];
       });
+      if (open.size > available.size) for (const m of maps) m.data.others = maps.filter((o) => o !== m);
+      return maps;
     } catch { return null; }
   }
 }

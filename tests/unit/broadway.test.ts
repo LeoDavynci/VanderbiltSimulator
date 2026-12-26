@@ -135,9 +135,12 @@ describe("the shuttle", () => {
       expect(STOPS.find((q) => q.id === s.to)!.id).not.toBe(s.id);
       expect(downtown(s.at.x)).toBe(s.id === "broadway");
       expect(stopNear(s.at.x + 1, s.at.z)).toBe(s);
+      const { x, z, yaw } = s.bus!, door = [x + Math.cos(yaw) * 2 + Math.sin(yaw) * 2.2, z - Math.sin(yaw) * 2 + Math.cos(yaw) * 2.2] as const;
+      expect(stopNear(...door), "beside the waiting bus, at its door").toBe(s);
       expect(stopNear(s.arrive.x, s.arrive.z), "you step off clear of the prompt").toBeUndefined();
       expect(Math.hypot(s.arrive.x - s.at.x, s.arrive.z - s.at.z)).toBeLessThan(12);
     }
+    expect(Math.hypot(STOPS[0]!.at.x, STOPS[0]!.at.z), "on campus, by Kirkland Hall").toBeLessThan(100);
     const { x, z } = STOPS[1]!.arrive;
     expect(onGround([x, z])).toBe(true);
     expect(buildings.some((b) => pointInPolygon(x, z, b.footprint))).toBe(false);

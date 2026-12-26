@@ -20,11 +20,11 @@ const FILL_BATCH = 64;
 
 const ROAD_M = [7, 10, 14, 22] as const;
 
-/** Colors of the wider area: the same night map, a step dimmer than the campus so the play area reads as the focus. */
-export interface ContextTheme { park: string; water: string; building: string; road: string; roadEdge: string; rail: string }
+/** Colors of the wider area: the same as the campus map in mapView.ts, so no outline shows where one meets the other. */
+export interface ContextTheme { park: string; water: string; building: string; buildingEdge: string; road: string; roadEdge: string; rail: string }
 /** The same for the HUD minimap, in its warm palette. */
-export const CONTEXT_WARM: ContextTheme = { park: "#9db463", water: "#8fb6c4", building: "#e6d6a8", road: "#ece6d4", roadEdge: "#a39f94", rail: "#b7aa88" };
-export const CONTEXT_NIGHT: ContextTheme = { park: "#26332a", water: "#1d2c3d", building: "#3b3e45", road: "#6f7279", roadEdge: "#43464c", rail: "#4a4d54" };
+export const CONTEXT_WARM: ContextTheme = { park: "#9db463", water: "#8fb6c4", building: "#f2e5bf", buildingEdge: "#b09c66", road: "#ece6d4", roadEdge: "#a39f94", rail: "#b7aa88" };
+export const CONTEXT_NIGHT: ContextTheme = { park: "#2d3b2c", water: "#1d2c3d", building: "#4a4e56", buildingEdge: "#80858e", road: "#a4a7ad", roadEdge: "#55595f", rail: "#4a4d54" };
 
 /**
  * The wider area around campus (Centennial Park, Midtown, downtown): buildings, streets, parks and water from OSM, drawn faded
@@ -114,12 +114,12 @@ export class MapContext {
       g.strokeStyle = color;
       this.d.roads.forEach((r, i) => { if (seen(this.roadBoxes[i]!)) { g.lineWidth = Math.max(grow === 1.45 ? 1.4 : 0.8, ROAD_M[r.k]! * s * grow); g.beginPath(); trace(r.p, false); g.stroke(); } });
     }
-    g.fillStyle = t.building;
+    g.fillStyle = t.building; g.strokeStyle = t.buildingEdge; g.lineWidth = 0.8;
     const minSide = 1.2 / s; // below this a footprint is under a pixel: skip it
     let nb = 0; // one huge path is slow to fill (about 230 ms for 8000 footprints at full zoom out), so fill in small batches (about 8 ms)
     g.beginPath();
-    this.d.buildings.forEach((f, i) => { const bx = this.buildingBoxes[i]!; if (seen(bx) && (bx[1] - bx[0] > minSide || bx[3] - bx[2] > minSide)) { trace(f, true); if (++nb % FILL_BATCH === 0) { g.fill(); g.beginPath(); } } });
-    g.fill();
+    this.d.buildings.forEach((f, i) => { const bx = this.buildingBoxes[i]!; if (seen(bx) && (bx[1] - bx[0] > minSide || bx[3] - bx[2] > minSide)) { trace(f, true); if (++nb % FILL_BATCH === 0) { g.fill(); g.stroke(); g.beginPath(); } } });
+    g.fill(); g.stroke();
   }
 
   /** Multiply what is drawn so far by the soft outline, so the land fades out toward its edge. `at` maps meters to screen pixels. */
