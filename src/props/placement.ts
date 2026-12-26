@@ -1,4 +1,5 @@
 // Pure: what the ground under a tree trunk or a bench is used for. The tree build moves things off it (tools/build/settle.ts) and a unit test keeps it that way.
+import { GROUND_USE_HEAD_M } from "../../shared/specRegions";
 import type { Massing } from "../../shared/buildingSpecs";
 import { gridPoint } from "../../shared/grid";
 import { massingKeepOuts } from "./massingKeepOut";
@@ -9,7 +10,7 @@ export type GroundUse = "building" | "water" | "road" | "path" | "wall" | "pavin
 export interface Way extends PathLike { id?: string; holes?: readonly (readonly Pt[])[] }
 interface Site { buildings: readonly { id: string; footprint: readonly Pt[] }[]; fits: readonly { id: string; massing?: Massing }[]; ways: readonly Way[] }
 
-const HEAD = 6; // m: a trunk or crown stands in anything that starts lower than this over the ground
+const HEAD = GROUND_USE_HEAD_M; // m: a trunk or crown stands in anything that starts lower than this over the ground
 const STEP = 0.6; // m: a fitted slab taller than this is a wall or deck, a lower one is paving
 const SOFT = new Set(["lawn", "mulch", "groundcover", "leafLitter", "planterSoil", "sedgeLawn", "pineStraw", "ivy"]); // fitted ground that is planted
 const CELL = 16;

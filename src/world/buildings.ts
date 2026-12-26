@@ -27,6 +27,7 @@ import { BuildingChunkCache, fnv1a, type PackedMesh } from "./chunkCache";
 import { FacadeMaterials, facadeId, facadeKey, type FacadeKey } from "./facade";
 import { buildingVisibility, type BuildingVisibility, type SiteTile } from "./buildingVisibility";
 import { createBuildingWorkers } from "./buildingWorkerClient";
+import { fetchSpecSummary, loadSpecManifest, SpecRegionStore } from "./specRegionStore";
 import type { System } from "../core/game";
 
 export async function fetchSpecs(): Promise<Map<string, SpecJson>> {
@@ -35,6 +36,10 @@ export async function fetchSpecs(): Promise<Map<string, SpecJson>> {
   } catch {
     return new Map(); // no specs yet: every building falls back to red brick with a flat roof
   }
+}
+
+export async function fetchSpecSummaryMap(): Promise<Map<string, SpecJson>> {
+  return new Map((await fetchSpecSummary()).map((x) => [x.id, x]));
 }
 
 /** One window pane that repeats across the glass: a light border all round a dark middle, so a window reads as a grid of panes with no mullion geometry. The corner texel stays white because every other roof-mesh face has uv (0, 0). */
@@ -89,6 +94,8 @@ export interface RisingBuildings {
 }
 export interface DestructibleBuildings extends ChunkLayer {
   visibility: System;
+  /** Optional progressive background prefetcher for streamed building-spec regions. */
+  prefetch?: System;
   destroy(x: number, z: number, radius: number): BlastedBuilding[];
   beginRestore(animate: boolean): RisingBuildings | null;
   openGround(x: number, z: number): boolean;
@@ -96,7 +103,8 @@ export interface DestructibleBuildings extends ChunkLayer {
 
 export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onData?: (b: BuildingJson[]) => void,
   onEntrances?: (chunk: string, entrances: BuildingEntrance[]) => void,
-  onWalkability?: (blocked: NeighborAt, surfaces: HeightAt, seats: FurnitureSeat[]) => void, sharedSpecs?: Promise<Map<string, SpecJson>>, simpleGlass = false, grids?: Map<string, Float32Array>, loadingWorkers = 1, cacheChunks = 8, chunksPerWorker = Infinity): Promise<DestructibleBuildings | null> {
+  onWalkability?: (blocked: NeighborAt, surfaces: HeightAt, seats: FurnitureSeat[]) => void, sharedSpecs?: Promise<Map<string, SpecJson>>, simpleGlass = false, grids?: Map<string, Float32Array>, loadingWorkers = 1, cacheChunks = 8, chunksPerWorker = Infinity,
+  options?: { spawnAt?: { x: number; z: number }; playerPos?: () => { x: number; z: number }; spawnRadiusM?: number }): Promise<DestructibleBuildings | null> {
   let data: BuildingJson[];
   try {
     data = await worldJson("buildings.json");
@@ -106,14 +114,35 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   }
   onData?.(data);
   const groups = groupByChunk(data);
-  const specs = await (sharedSpecs ?? fetchSpecs());
   const lite = isLite(scene);
-  const dataText = JSON.stringify(data), specsText = JSON.stringify([...specs.values()]);
-  const ver = `${fnv1a(dataText)}-${fnv1a(specsText + JSON.stringify([WINDOW_TYPES, CONFIG.windowModels]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}${lite ? "-lite" : ""}-s30`;
+  const manifest = sharedSpecs ? null : await loadSpecManifest();
+  const specStore = manifest ? new SpecRegionStore(manifest) : null;
+  let specs: Map<string, SpecJson>;
+  let ver: string;
+  const dataText = JSON.stringify(data);
+  let workerData: { version: string; grids?: Map<string, Float32Array>; lite: boolean; stored: boolean; buildings: Blob; specs?: Blob; specRegions?: { key: string; blob: Blob }[] };
+  if (specStore && manifest) {
+    const spawn = options?.spawnAt ?? { x: 0, z: 0 };
+    await specStore.ensureRadius(spawn.x, spawn.z, options?.spawnRadiusM ?? CONFIG.streaming.specSpawnRadiusM);
+    specs = specStore.specs;
+    ver = `${manifest.globalHash}-${fnv1a(JSON.stringify([WINDOW_TYPES, CONFIG.windowModels]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}${lite ? "-lite" : ""}-s30`;
+    workerData = { version: ver, grids, lite, stored: true, buildings: new Blob([dataText]), specRegions: specStore.loadedBlobs() };
+  } else {
+    specs = await (sharedSpecs ?? fetchSpecs());
+    const specsText = JSON.stringify([...specs.values()]);
+    ver = `${fnv1a(dataText)}-${fnv1a(specsText + JSON.stringify([WINDOW_TYPES, CONFIG.windowModels]))}-${heightAt(0, 0).toFixed(2)}-${heightAt(-200, 200).toFixed(2)}-${CONFIG.facade.flat ? 1 : 0}${lite ? "-lite" : ""}-s30`;
+    workerData = { version: ver, grids, lite, stored: true, buildings: new Blob([dataText]), specs: new Blob([specsText]) };
+  }
   const chunkCache = new BuildingChunkCache(ver, Infinity); // the whole starting area is prepared at once, settle() sets the limit for play
-  const worker = grids && createBuildingWorkers(scene, { version: ver, grids, lite, stored: true, buildings: new Blob([dataText]), specs: new Blob([specsText]) }, loadingWorkers, chunksPerWorker);
+  const worker = grids && createBuildingWorkers(
+    scene,
+    { ...workerData, grids },
+    loadingWorkers,
+    chunksPerWorker,
+    specStore ? (key) => { const { cx, cz } = parseChunkKey(key); return specStore.ensureChunk(cx, cz); } : undefined,
+  );
   const destroyed = new Set<string>();
-  const allShells = entranceObstacles(data, specs, heightAt);
+  let allShells = entranceObstacles(data, specs, heightAt);
   let neighborAt = allShells;
   function refreshWalkability(): void {
     const remaining = destroyed.size ? data.filter((b) => !destroyed.has(b.id)) : data;
@@ -123,7 +152,47 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       return mass ? massingSeats(mass, buildingBase(b.footprint, heightAt).baseY, heightAt) : [];
     }));
   }
+  let walkabilityReady = false;
+  let walkabilityDirty = false;
+  let cancelWalkability: (() => void) | null = null;
+  function flushWalkability(): void {
+    if (!walkabilityDirty) return;
+    walkabilityDirty = false;
+    cancelWalkability?.();
+    cancelWalkability = null;
+    allShells = entranceObstacles(data, specs, heightAt);
+    refreshWalkability();
+  }
+  if (specStore) {
+    scene.onDisposeObservable.addOnce(() => {
+      cancelWalkability?.();
+      cancelWalkability = null;
+      specStore.dispose();
+    });
+    specStore.onLoaded((key, blob, loadedList) => {
+      worker?.addSpecRegion(key, blob);
+      if (!walkabilityReady || !loadedList.some((s) => s.massing)) return;
+      walkabilityDirty = true;
+      if (cancelWalkability) return;
+      const run = (): void => {
+        cancelWalkability = null;
+        flushWalkability();
+      };
+      const g = globalThis as {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        cancelIdleCallback?: (id: number) => void;
+      };
+      if (g.requestIdleCallback) {
+        const id = g.requestIdleCallback(run, { timeout: CONFIG.streaming.specIdleTimeoutMs });
+        cancelWalkability = () => { g.cancelIdleCallback?.(id); };
+      } else {
+        const id = setTimeout(run, CONFIG.streaming.specFallbackDelayMs);
+        cancelWalkability = () => { clearTimeout(id); };
+      }
+    });
+  }
   refreshWalkability();
+  walkabilityReady = true;
   const facades = new FacadeMaterials(scene);
   const glassMat = architecturalGlass(scene, simpleGlass);
   const windowMat = windowMaterial(scene);
@@ -150,6 +219,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
   let revision = 0;
   function replaceAffected(hit: BuildingJson[]): void {
     revision++;
+    flushWalkability();
     refreshWalkability();
     const keys = groupByChunk(hit).keys();
     for (const k of keys) {
@@ -193,7 +263,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       const fogEnd = scene.fogEnabled && scene.fogMode === Scene.FOGMODE_LINEAR ? scene.fogEnd : Infinity;
       for (const chunk of visibility.values()) chunk.update(camera.globalPosition, fogEnd);
     } },
-    openGround: (x, z) => !allShells(x, z, heightAt(x, z) + CONFIG.student.height / 2),
+    openGround: (x, z) => { flushWalkability(); return !allShells(x, z, heightAt(x, z) + CONFIG.student.height / 2); },
     destroy: (x, z, radius) => {
       const hit = data.filter((b) => !destroyed.has(b.id) && footprintNear(b.footprint, x, z, radius));
       const blasted = hit.map((b) => {
@@ -267,14 +337,26 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       };
     },
     settle: () => { worker?.settle(); chunkCache.resize(cacheChunks); },
+    prefetch: specStore && options?.playerPos
+      ? {
+          update() {
+            if (specStore.done) return;
+            const p = options.playerPos!();
+            specStore.prefetchStep(p.x, p.z, lite ? CONFIG.streaming.specLiteRing : Infinity);
+          },
+        }
+      : undefined,
     async prepare(cx, cz) {
       const key = chunkKey(cx, cz);
       if (!groups.has(key) || destroyed.size) return;
       const started = revision;
       if (chunkCache.get(key)) return;
+      if (specStore) await specStore.ensureChunk(cx, cz);
       const chunk = await worker?.generate(key);
-      if (!chunk) await chunkCache.prepare(key);
-      else if (started === revision) chunkCache.remember(key, chunk);
+      const hasSpecs = specStore ? specStore.hasChunk(cx, cz) : true;
+      if (!chunk) {
+        if (hasSpecs) await chunkCache.prepare(key);
+      } else if (started === revision && hasSpecs) chunkCache.remember(key, chunk);
     },
     load: (cx, cz) => { for (const _ of steps(cx, cz)); },
     loadSteps: (cx, cz) => steps(cx, cz),
@@ -296,6 +378,8 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
       const altered = destroyed.size > 0;
       let built = altered ? undefined : chunkCache.get(k);
       if (!built) {
+        flushWalkability();
+        const hasSpecs = specStore ? specStore.hasChunk(cx, cz) : true;
         const source = altered ? list.filter(b => !destroyed.has(b.id)) : list;
         const generation = generateBuildingChunk(source, specs, heightAt, neighborAt, lite);
         for (;;) {
@@ -304,7 +388,7 @@ export async function loadBuildingChunks(scene: Scene, heightAt: HeightAt, onDat
           if (!replace) yield;
           if (started !== revision) { yield* steps(cx, cz, replace); return; }
         }
-        if (!altered) void chunkCache.put(k, built);
+        if (!altered && hasSpecs) void chunkCache.put(k, built);
         if (!replace) yield;
       }
       const made: Mesh[] = [];

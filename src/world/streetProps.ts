@@ -1,7 +1,7 @@
 import { BOOKSTORE, WEST_END_2525 } from "../../shared/fitBookstore";
-import type { Massing } from "../../shared/buildingSpecs";
 import { COURT_BEDS } from "../../shared/warrenCourtFit";
 import { worldJson } from "../core/worldJson";
+import { fetchSpecSummary } from "./specRegionStore";
 import { ZETA_TAU_ALPHA } from "../../shared/offcampus/zta";
 import { SCARRITT } from "../../shared/fitScarritt";
 import { SCARRITT_CAMPUS } from "../../shared/offcampus/scarritt";
@@ -201,7 +201,7 @@ export async function loadStreetProps(scene: Scene, heightAt: HeightAt = () => 0
   }
   let ground: GroundArea[] = [];
   try { ground = await worldJson("ground.json"); } catch { /* optional, beds then stay bare */ }
-  const specs = await worldJson<{ id: string; massing?: Massing }[]>("building-specs.json").catch(() => []);
+  const specs = await fetchSpecSummary();
   const walks = await worldJson<Walks>("walks.json").catch(() => NO_WALKS), onOutline = walkTest(walks);
   const fittedPaths = paths.flatMap(fittedTerracePaths);
   const use = groundUse({ buildings, fits: specs, ways: [...fittedPaths, ...outlines(walks)] });
