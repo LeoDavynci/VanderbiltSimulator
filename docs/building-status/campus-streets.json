@@ -2872,66 +2872,6 @@
       ]
     },
     {
-      "name": "Vanderbilt University Psychological & Counseling Center",
-      "buildings": [
-        "way/544658967"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: Terrace Place, south side"
-      ]
-    },
-    {
-      "name": "Terrace Place house",
-      "buildings": [
-        "way/544658968"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: Terrace Place, south side"
-      ]
-    },
-    {
-      "name": "Barbizon Apartments",
-      "buildings": [
-        "way/544658974"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: Terrace Place, south side"
-      ]
-    },
-    {
-      "name": "American Economic Association",
-      "buildings": [
-        "way/544658975"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: Terrace Place, south side"
-      ]
-    },
-    {
-      "name": "Center Garage",
-      "buildings": [
-        "way/723536872"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: Terrace Place, south side"
-      ]
-    },
-    {
-      "name": "Solar parking roof",
-      "buildings": [
-        "way/771275339"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 25: Terrace Place, south side"
-      ]
-    },
-    {
       "name": "24th Avenue brick house",
       "buildings": [
         "way/662269001"
@@ -3086,8 +3026,9 @@
       "buildings": [
         "way/770804610"
       ],
+      "score": null,
       "pushes": [
-        "Dec 24: Hillsboro Village"
+        "Dec 24 to 25: built with the streets round campus"
       ]
     }
   ]
