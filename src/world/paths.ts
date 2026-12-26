@@ -1,4 +1,4 @@
-import { taperRoads } from "../props/roadTaper";
+import { closeJoints, taperRoads } from "../props/roadTaper";
 import { loadParking } from "./parkingData";
 import { isHyper, tagSurface } from "./hyperMaterial";
 import { normalOf } from "./proceduralNormals";
@@ -261,7 +261,7 @@ export async function loadPathChunks(scene: Scene, terrain?: Terrain, sharedSpec
   const stops = new Map<string, StopMark[]>(), unpainted = new Map<string, [number, number][]>();
   try {
     const [raw, info] = await Promise.all([worldJson<PathJson[]>("paths.json"), worldJson<RoadsJson>("roads.json").catch(() => null)]); // without it the width decides the lines
-    const paths = taperRoads(info ? raw.map((p) => p.kind === "road" && !p.area && /^(road\/)?way\//.test(p.id) ? { ...p, ...paintOf(info.ways[p.id]) } : p) : raw);
+    const paths = closeJoints(taperRoads(info ? raw.map((p) => p.kind === "road" && !p.area && /^(road\/)?way\//.test(p.id) ? { ...p, ...paintOf(info.ways[p.id]) } : p) : raw));
     const put = <T>(map: Map<string, T[]>, x: number, z: number, v: T): void => { const { cx, cz } = chunkOf({ x, z }), k = chunkKey(cx, cz); map.set(k, [...map.get(k) ?? [], v]); };
     for (const s of info ? stopBars(info.junctions) : []) put(stops, s.x, s.z, s);
     for (const lot of parking) {

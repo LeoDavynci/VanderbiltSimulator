@@ -2231,6 +2231,10 @@ export const CONFIG = {
     // sidewalks moved out to the curb (src/props/curbside.ts), m: gap from the road to the walk, the most one moves, how near a road is looked for, points this
     // close. along: how much the two run the same way (cosine). middle: nearer the middle than this share of the width it is a crossing, not a sidewalk.
     curbside: { gap: 0.15, most: 3.2, reach: 4, step: 4, along: 0.94, middle: 0.25 },
+    // paved street corners (src/props/cornerPads.ts), m: how far beside a street a corner reaches, how far past the curb a crosswalk's landing does, how much of each arm is looked at, the widest strip of
+    // grass that is filled, and the thinnest and smallest piece kept. pitM: side of the open square round a tree. Arms that turn less or more than this (rad) make no corner.
+    joint: { most: 0.6, lap: 0.15 }, // pieces of a street that meet at a bend up to this (rad) reach on to each other, with this much overlap (m)
+    corners: { zoneM: 6.5, landM: 4, pitM: 1.6, armM: 34, gapM: 6.5, sliverM: 0.2, lapM: 0.12, leastM2: 1.2, minTurn: 0.5, maxTurn: 2.7 },
     markY: 0.035, crosswalkY: 0.045, // lines sit 2 cm over the road; zebra bars clear the footway ribbons that end on the centerline
     marks: { edgeMinWidth: 5, centerMinWidth: 6, laneMinWidth: 12, edgeInset: 0.45, dash: 3, gap: 6, edgeLen: 3, clear: 0.5, zebraDepth: 3, doubleGap: 0.14 },
     stopBar: { depth: 0.5, clear: 2.4, arrowBack: 6, arrow: 2.6 }, // clear: from the middle of a crosswalk; arrowBack: turn arrow behind the bar; arrow: its length
