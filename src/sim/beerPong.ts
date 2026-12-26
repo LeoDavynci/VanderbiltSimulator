@@ -57,6 +57,9 @@ export class BeerPong {
   shot = 0; // throws taken in this turn
   winner: Side | null = null;
   sunk: { cup: Cup; side: Side } | null = null; // the cup being drunk, and whose it was
+  /** True when a real player controls side 1 instead of the computer. */
+  manualSide1 = false;
+  private remoteWind = 0;
   private hits = 0; // of this turn's throws
   private missed: [number, number] = [0, 0]; // in a row
   private think = 0;
@@ -78,19 +81,24 @@ export class BeerPong {
   get rimY(): number { return this.top + C.h; }
   /** Where a throw leaves the hand. */
   hand(side: Side): V3 { const [x, y, z] = W.from, s = ahead(side); return { x: x * s, y, z: z * s }; }
-  /** 0..1 of the computer drawing its arm back. */
-  get wind(): number { return this.turn === 1 && this.phase === "ready" ? smooth((this.t - this.think) / A.windSec) : 0; }
+  /** 0..1 of the computer (or remote player) drawing its arm back. */
+  get wind(): number {
+    if (this.turn !== 1 || this.phase !== "ready") return 0;
+    return this.manualSide1 ? this.remoteWind : smooth((this.t - this.think) / A.windSec);
+  }
+  setRemoteWind(w: number): void { this.remoteWind = clamp(w, 0, 1); }
 
-  /** The player lets go, aiming at a spot on their opponent's side with the meter at power. */
-  throwAt(mark: Spot, power: number): void {
-    if (this.phase !== "ready" || this.turn !== 0) return;
-    const from = this.hand(0), d = flat(from, mark) || 1, far = powerDist(power);
-    this.release(this.led({ x: from.x + ((mark.x - from.x) / d) * far, z: from.z + ((mark.z - from.z) / d) * far }));
+  /** A player lets go, aiming at a spot on their opponent's side with the meter at power. */
+  throwAt(mark: Spot, power: number, side: Side = 0): void {
+    if (this.phase !== "ready" || this.turn !== side) return;
+    const from = this.hand(side), d = flat(from, mark) || 1, far = powerDist(power);
+    this.remoteWind = 0;
+    this.release(this.led({ x: from.x + ((mark.x - from.x) / d) * far, z: from.z + ((mark.z - from.z) / d) * far }, (1 - side) as Side));
   }
 
   /** A ball that would come down close to a cup is helped a little of the way in. */
-  private led(p: Spot): Spot {
-    const near = this.standing(1).reduce<Cup | null>((a, c) => (a && flat(a, p) <= flat(c, p) ? a : c), null);
+  private led(p: Spot, target: Side): Spot {
+    const near = this.standing(target).reduce<Cup | null>((a, c) => (a && flat(a, p) <= flat(c, p) ? a : c), null);
     return near && flat(near, p) < W.pullM ? { x: p.x + (near.x - p.x) * W.pull, z: p.z + (near.z - p.z) * W.pull } : p;
   }
 
@@ -113,7 +121,7 @@ export class BeerPong {
     this.t += dt;
     for (const side of this.cups) for (const c of side) c.hitT += dt;
     if (this.phase === "flight" || this.phase === "settle") this.fly(dt);
-    if (this.phase === "ready") { if (this.turn === 1 && this.t >= this.think + A.windSec) this.computer(); }
+    if (this.phase === "ready") { if (this.turn === 1 && !this.manualSide1 && this.t >= this.think + A.windSec) this.computer(); }
     else if (this.phase === "release") {
       if (this.t < W.releaseSec) return;
       const from = this.hand(this.turn), v = lobTo(from, this.aim!);
