@@ -54,9 +54,12 @@ Everywhere else, sides are words about the screenshot: `"top"`, `"right"`, `"bot
 - `height`: meters, for a divider that stops short of the ceiling.
 - A wall that changes along its length (part full, part half) is two entries on the same line.
 - Openings, `a` to `b` in pixels along the wall:
-  - `{ kind: "door" }` gap with a lintel. Add `name` for a hinged door or `head: 3` for a taller header. Check usable width with the route tests
+  - `{ kind: "door" }` gap with a lintel, `head: 3` for a taller header. Check usable width with the route tests
+    - `hinge: "a"`, `"b"` or `"both"` (a pair) with `into: "top"` (the side it swings to) hangs a leaf that opens by itself. Never in anyone's way, and one draw call per floor.
+    - `name` instead hangs a door people open with E, one draw call each. It wins over `hinge`.
   - `{ kind: "open" }` gap up to the ceiling
   - `{ kind: "shut" }` a closed door to a room nobody enters; give that room no `rooms` entry
+    Any door, shut ones too, takes `sign: { text: "212", on: "bottom" }`: a room number at eye level on that side, beside the latch, or over the door where the wall is too short. Where nothing fits there is no sign.
   - `{ kind: "window" }` sill, glass, lintel
   - `{ kind: "exteriorWindow" }` sill, exterior glazing and lintel. Use `fullGlass` for a continuous glazed opening
   - `{ kind: "exit", name: "Front doors" }` a door that leaves the building. Add `out: "left"` (or another side) if there is floor on both sides.
@@ -101,7 +104,7 @@ For flights of different lengths, at an angle, or more than two. Examples: `TURN
 - `cheek` is how far stone steps show above the stringer, in meters. Use the same number as `drop` on the landing guards.
 
 ## Elevators
-`{ car: "K1", at: [120, 40], faces: "left", floors: ["1", "2"] }`
+`{ car: "K1", at: [120, 40], faces: "left", floors: ["1", "2"] }`. For Ready floors, [read them off the drawing](ready.md#elevators).
 - `at` is the middle of the doors, on a traced wall, in the first listed floor's pixels. `faces` is the side you call it from.
 - The doorway is cut for you. The car reaches 1.7 m behind the wall, so trace the shaft walls around it.
 - For doors in a diagonal wall add `turn`, in degrees clockwise from `faces`. It must be square to the wall within about 6 degrees.

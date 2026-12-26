@@ -6,6 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import label as components
 
+import elevators
 import furniture
 import image_labels
 import regions
@@ -231,6 +232,37 @@ class Stairs(unittest.TestCase):
         self.assertEqual([(f["room"], f["lines"], f["tread"], f["width"]) for f in got], [("S1", 9, 0.28, 1.2), ("S1", 5, 0.28, 1.2)])
         ends = sorted(tuple(np.mean(got[0][k], axis=0)) for k in ("start", "end"))
         np.testing.assert_allclose(ends, sorted(turn(x, 0.6) for x in (0, 2.24)), atol=0.01)
+
+
+class Elevators(unittest.TestCase):
+    """A 2.4 m shaft at 1 m per sheet unit. Its wall is 0.3 m thick, with a doorway of 1.1 m drawn as two strokes across it."""
+
+    def read(self, sides, turn=0, extra=()):
+        a = np.radians(turn)
+        lines = [(-1.2 + i * 2.4, -1.2, -1.2 + i * 2.4, 1.2) for i in (0, 1)] + [(-0.95, -0.95, 0.95, -0.95), (-0.95, 0.95, 0.95, 0.95)]
+        for way in (1, -1):
+            lines += [(-1.5, way * 1.2, 1.5, way * 1.2), (-1.5, way * 1.5, 1.5, way * 1.5)]
+            if way in sides:
+                lines += [(x, way * 1.2, x, way * 1.5) for x in (-0.5, 0.6)]
+        lines += extra
+        spin = lambda x, y: (5 + x * np.cos(a) + y * np.sin(a), 5 - x * np.sin(a) + y * np.cos(a))
+        plan = {"metersPerSheetUnit": 1, "rooms": [{"id": "E1", "use": "W02", "bbox": [4, 4, 6, 6]}, {"id": "9", "use": "310", "bbox": [4, 4, 6, 6]}], "unmatchedRooms": ["E2"]}
+        locs = [{"locations": [{"locationCode": "E2", "locType": "W02"}]}]
+        return elevators.elevators({"lines": [[*spin(x, y), *spin(u, v), 1, 0, 1] for x, y, u, v in lines], "locs": locs}, plan)
+
+    def test_finds_the_doorway_its_side_and_width(self):
+        got, lost = self.read([1])
+        self.assertEqual((got["room"], lost), ("E1", {"room": "E2", "doors": []}))
+        self.assertEqual(got["doors"], [{"at": [5.05, 6.35], "facing": 0.0, "width": 1.1}])
+
+    def test_reads_a_turned_car_that_opens_on_two_sides(self):
+        doors = self.read([1, -1], 30)[0]["doors"]
+        self.assertEqual(sorted((d["facing"], d["width"]) for d in doors), [(30.0, 1.1), (210.0, 1.1)])
+
+    def test_takes_the_doorway_and_not_the_strokes_round_it(self):
+        doors = self.read([1], extra=[(1.3, 1.2, 1.3, 1.5), (-0.5, 2.3, -0.5, 2.6), (0.6, 2.3, 0.6, 2.6)])[0]["doors"]
+        self.assertEqual([(d["facing"], d["width"]) for d in doors], [(0.0, 1.1)])
+        self.assertEqual(self.read([])[0]["doors"], [])
 
 
 if __name__ == "__main__":

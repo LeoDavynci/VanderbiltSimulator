@@ -136,7 +136,7 @@ function drawnLeaves(plan: ReadyPlan, doorways: readonly Doorway[]) {
   const swings = plan.doorSwings ?? [], nearest = new Map<Swing, { off: number; at: Doorway }>();
   for (const at of doorways) for (const { swing, off } of leavesAt(swings, at)) if (off < (nearest.get(swing)?.off ?? Infinity)) nearest.set(swing, { off, at });
   const leaf = ([a, b]: Doorway): Pick<PlanOpening, "hinge" | "into"> => {
-    const width = Math.hypot(b[0] - a[0], b[1] - a[1]), leaves = leavesAt(swings, [a, b]).filter((l) => l.off <= nearest.get(l.swing)!.off + SAME_JAMB);
+    const width = Math.hypot(b[0] - a[0], b[1] - a[1]), leaves = leavesAt(swings, [a, b]).filter((l) => l.off <= (nearest.get(l.swing)?.off ?? Infinity) + SAME_JAMB);
     const fits = [
       ...leaves.filter((l) => l.swing.radius > width - LEAF.short && l.swing.radius < width + LEAF.long)
         .map((l) => ({ hinge: l.hinge as "a" | "b" | "both", side: l.side, miss: l.off + Math.abs(l.swing.radius - width) })),
