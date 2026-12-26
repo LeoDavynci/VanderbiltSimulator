@@ -782,56 +782,6 @@
       ]
     },
     {
-      "name": "Martin's Bar-B-Que Joint",
-      "buildings": [
-        "way/347331057"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Elliston Place, 58.5 grid"
-      ]
-    },
-    {
-      "name": "2325 Elliston Place",
-      "buildings": [
-        "way/766335462"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 2325 Elliston Place"
-      ]
-    },
-    {
-      "name": "F45 Training and shops",
-      "buildings": [
-        "way/766335464"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: 2317 Elliston Place"
-      ]
-    },
-    {
-      "name": "Hayes Street townhouses",
-      "buildings": [
-        "way/662618641"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Hayes Street"
-      ]
-    },
-    {
-      "name": "Hayes Street apartments",
-      "buildings": [
-        "way/662618644"
-      ],
-      "score": null,
-      "pushes": [
-        "Dec 24: Hayes Street"
-      ]
-    },
-    {
       "name": "1900 Broadway (closed)",
       "buildings": [
         "way/683936788"

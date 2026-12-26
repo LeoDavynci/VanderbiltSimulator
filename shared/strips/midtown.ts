@@ -120,28 +120,47 @@ const driveIn: Lot = {
   flank: { at: "right", windows: row(2, 20, 4, 0.9, 2.6, 1.9, { cols: 3, panes: "pane", frame: "iron" }), ops: [awning(13.8, 3.3, 27.6, "trimWhite", 1.3, 0.9), box(13.8, 4.1, 27.6, 0.6, 0.3, "mint")] },
 };
 // The wedge where Broadway and Division part, white with murals: a garage-door bar, a painted two-storey block and a long low timber front. x runs from the east end.
-const WG = { cols: 3, panes: "pane", frame: "iron" } as const, w1Doors = [{ x: 9.2, w: 1.2, h: 2.4, name: "2003 Broadway" }];
+const WG = { cols: 3, panes: "pane", frame: "iron" } as const, w1Doors = [{ x: 9.4, w: 1.2, h: 2.4, name: "2003 Broadway" }];
+/** How far the slanted wall on Division lies behind Broadway, by the distance from the wide end. */
+const wgDeep = (x: number): number => 18.2 - 0.205 * x;
+/** The part of a lot between its own straight back and the slanted wall, o: where the lot starts from the wide end. */
+const wgFill = (o: number, a: number, b: number, from: number, top: number, tone: Tone = "trimWhite"): Op => ({ k: "ramp", pts: [[a, -from], [b, -from], [b, -wgDeep(o + b)], [a, -wgDeep(o + a)]], tops: [top, top, top, top], deep: top + 0.6, tone });
+/** A flat panel on the slanted wall: glass, a door, paint. */
+const wgPanel = (o: number, a: number, b: number, y: number, h: number, tone: Tone, out = 0.08): Op => ({ k: "ramp", pts: [[a, -(wgDeep(o + a) - 0.3)], [b, -(wgDeep(o + b) - 0.3)], [b, -(wgDeep(o + b) + out)], [a, -(wgDeep(o + a) + out)]], tops: [y + h, y + h, y + h, y + h], deep: h, tone });
+/** The low edge round a roof of this wedge. */
+const wgEdge = (o: number, a: number, b: number, y: number, h = 0.4): Op[] => [unit((a + b) / 2, y, 0.05, b - a + 0.2, h, 0.35, "trimWhite"), wgPanel(o, a, b, y, h, "trimWhite", 0.1), unit(a, y, wgDeep(o + a) / 2, 0.35, h, wgDeep(o + a), "trimWhite"), unit(b, y, wgDeep(o + b) / 2, 0.35, h, wgDeep(o + b), "trimWhite")];
 const wedgeBar: Lot = {
-  id: "strip/broadway-wedge-east", name: "Broadway at Division, corner bar", side: "S", u: [-144.6, -134], front: 10.1, depth: 11, height: 5.0, wall: "white",
-  windows: [{ x: 4.7, y: 0.25, w: 6.4, h: 3.2, cols: 5, panes: "grid", frame: "iron" }], doors: w1Doors, ops: [box(4.7, 3.6, 7.6, 0.45, 0.14, "slate"), box(5.3, 4.7, 10.8, 0.35, 0.25, "steel"), awning(9.2, 2.6, 1.8, "ink", 1, 0.4), box(0.5, 0, 0.8, 4.4, 0.2, "trimWhite"), unit(5, 5, 5, 2, 1.2, 2)],
+  id: "strip/broadway-wedge-east", name: "Broadway at Division, corner bar", side: "S", u: [-144.6, -134], front: 10.1, depth: 11, height: 5.2, wall: "white", cover: 0,
+  windows: [{ x: 4.6, y: 0.25, w: 6.8, h: 3.2, cols: 5, panes: "grid", frame: "iron" }], doors: w1Doors,
+  ops: [noRoofKit, wgFill(0, 0, 10.6, 10.9, 5.2), ...wgEdge(0, 0, 10.6, 5.2), box(4.7, 3.6, 7.6, 0.45, 0.14, "slate"), awning(9.4, 2.6, 1.6, "ink", 1, 0.4), box(0.5, 0, 0.8, 4.4, 0.2, "trimWhite"), wgPanel(0, 1.4, 5.6, 1.2, 2.4, "ink"), wgPanel(0, 6.6, 9.8, 1.2, 2.2, "slate"), ...[[3, 6], [7, 8.5], [3.6, 12]].map(([x, b]) => unit(x!, 5.2, b!, 1, 0.5, 0.8, "steel")),
+    // at the wide end: a patio under a ribbed tin roof, a lower room with fans, the walled corner for the bins
+    { k: "ramp", pts: [[-6.2, -0.8], [-0.1, -0.8], [-0.1, -10.6], [-6.2, -10.6]], tops: [3.3, 3.9, 3.9, 3.3], deep: 0.25, tone: "steel" }, ...steps(1.6, 7, 1.4).map((b): Op => ({ k: "ramp", pts: [[-6.2, -b], [-0.1, -b], [-0.1, -(b + 0.25)], [-6.2, -(b + 0.25)]], tops: [3.4, 4, 4, 3.4], deep: 0.12, tone: "slate" })), ...[1, 5.7, 10.4].map((b) => unit(-6, -0.4, b, 0.25, 3.7, 0.25, "ink")), unit(-6, 0, 5.7, 0.12, 1.1, 9.4, "slate"), unit(-2.4, -0.3, 13.2, 4.6, 5.2, 4.6, "trimWhite"), ...[-3.4, -1.4].map((x) => unit(x, 4.9, 13.2, 1.3, 0.6, 1.3, "steel")),
+    unit(-6.8, -0.2, 14.6, 0.35, 4.2, 6.4, "trimWhite"), unit(-3.4, -0.2, 17.8, 7.2, 4.6, 0.35, "trimWhite"), unit(-5.4, 0.2, 16.4, 1.8, 1.5, 1.8, "green")],
   signs: [{ x: 4.7, y: 4.1, w: 5.2, h: 0.55, lines: ["GARAGE DOOR BAR"], bg: "#24303a", ink: "#ffffff", tube: "#9fd8ff", out: 0.16, neon: 0.7 }],
-  flank: { at: "left", windows: row(1.6, 9.8, 2, 1, 2.4, 1.9, WG), ops: [awning(5.4, 3, 10, "steel", 1.6, 0.5)] }, extra: { windows: wall("S", 21.1, -143, -135.6, 2, [1.0], 2.4, 1.6, WG) }, note: "Tenant not confirmed: a generic sign",
+  flank: { at: "left", windows: row(1.6, 9.8, 2, 0.8, 2.4, 1.9, WG), ops: [] }, note: "Tenant not confirmed: a generic sign",
 };
 const w2Doors = [{ x: 8.9, w: 1.2, h: 2.4, name: "2005 Broadway" }];
 const wedgeMural: Lot = {
-  id: "strip/broadway-wedge-middle", name: "2005 Broadway", side: "S", u: [-155.6, -144.65], front: 10.1, depth: 12, height: 9.9, wall: "white",
-  windows: [{ x: 3.6, y: 0.8, w: 4.6, h: 2.5, cols: 4, panes: "grid", frame: "iron" }, { x: 3.6, y: 5.4, w: 4.6, h: 2.2, cols: 4, panes: "grid", frame: "iron" }], doors: w2Doors,
-  ops: [box(8.6, 2.9, 4.5, 2.7, 0.06, "awningRed"), { k: "poly", pts: [[8.6, 3.3], [9.6, 4.3], [8.6, 5.2], [7.6, 4.3]], out: 0.1, thick: 0.05, tone: "trimWhite" }, box(5.5, 9.6, 11.2, 0.4, 0.2, "trimWhite"), box(3.6, 3.7, 5.4, 0.4, 0.1, "blue"), unit(3, 9.9, 4, 2.2, 1.4, 2), unit(7, 9.9, 8, 2.2, 1.4, 2), unit(4.4, 0.6, 12.04, 5.6, 3.2, 0.12, "awningRed"), unit(1.4, 4.4, 12.04, 2.4, 3.4, 0.12, "teal")],
-  signs: [], flank: { at: "right", windows: [], signs: [{ x: 6, y: 6.1, w: 9.6, h: 3.1, lines: ["MIDTOWN", "park once, regret nothing"], bg: "#2f9ec4", ink: "#ffffff", out: 0.08, neon: 0.4 }] },
-  extra: { windows: wall("S", 22.1, -149.4, -146, 1, [6.0], 2.2, 1.5, WG) }, note: "The painted walls are real, their words cannot be read in the photo",
+  id: "strip/broadway-wedge-middle", name: "2005 Broadway", side: "S", u: [-155.6, -144.65], front: 10.1, depth: 12, height: 9.6, wall: "white", cover: 0,
+  windows: [{ x: 3.4, y: 0.6, w: 5, h: 2.9, cols: 4, panes: "grid", frame: "iron" }, { x: 3.4, y: 5.4, w: 5, h: 2.6, cols: 4, panes: "grid", frame: "iron" }], doors: w2Doors,
+  ops: [noRoofKit, wgFill(10.65, 0, 7, 11.9, 9.6), { k: "ramp", pts: [[7, -11.9], [10.9, -9], [10.9, -9.1], [7, -wgDeep(17.6)]], tops: [9.6, 9.6, 9.6, 9.6], deep: 10, tone: "trimWhite" }, wgFill(10.65, 7, 10.95, 11.9, 7.1), unit(5.5, 9.6, 0.05, 11.2, 0.6, 0.35, "trimWhite"), wgPanel(10.65, 0, 7, 9.6, 0.6, "trimWhite", 0.1), unit(0, 9.6, 8, 0.35, 0.6, 16, "trimWhite"), unit(10.8, 9.6, 4.6, 0.35, 1, 9, "trimWhite"), { k: "ramp", pts: [[10.6, -9], [10.95, -9.2], [7.2, -wgDeep(17.8)], [6.9, -wgDeep(17.5)]], tops: [10.6, 10.6, 10.6, 10.6], deep: 1, tone: "trimWhite" },
+    box(8.6, 2.9, 4.5, 2.7, 0.06, "awningRed"), { k: "poly", pts: [[8.6, 3.3], [9.6, 4.3], [8.6, 5.2], [7.6, 4.3]], out: 0.1, thick: 0.05, tone: "trimWhite" }, box(3.4, 3.7, 5.4, 0.8, 0.1, "blue"), box(1, 4.4, 1.6, 4.6, 0.05, "sky"),
+    // murals: a red wall with a pale star over the low roof, red doors and a blue patch on Division
+    unit(10.98, 6.2, 4.6, 0.1, 3.2, 7.6, "awningRed"), unit(11.04, 6.8, 4.6, 0.08, 1.9, 2.2, "trimWhite"), unit(10.98, 6.4, 8.7, 0.1, 3, 0.8, "teal"), wgPanel(10.65, 0.6, 6.4, 0.6, 3.4, "awningRed"), ...[1.4, 3.2, 5].map((x) => wgPanel(10.65, x, x + 0.9, 1.2, 1.9, "trimWhite", 0.12)), wgPanel(10.65, 0.8, 2.6, 4.4, 1.8, "sky"), wgPanel(10.65, 3, 4.6, 5.6, 1.4, "ink"), wgPanel(10.65, 6.8, 8.6, 5.2, 0.9, "awningRed"),
+    unit(3, 9.6, 4, 2.2, 1.6, 2), unit(6, 9.6, 5.6, 1.8, 1.4, 2.4), unit(4, 9.6, 9, 2.4, 1.3, 2, "trimWhite"), unit(7, 9.6, 9.6, 2, 1.6, 2, "trimWhite"), unit(3, 9.6, 12.4, 1.3, 1, 1.2)],
+  signs: [], flank: { at: "left", windows: [], signs: [{ x: 5, y: 6.1, w: 7.6, h: 2.8, lines: ["MIDTOWN", "park once, regret nothing"], shape: "letters", bg: "transparent", ink: "#2f9ec4", out: 0.1, neon: 0.4 }] },
+  note: "The painted walls are real, their words cannot be read in the photo",
 };
-const w3Doors = [{ x: 3.6, w: 1.5, h: 2.5, name: "2007 Broadway" }];
+const w3Doors = [{ x: 7.4, w: 1.7, h: 2.7, name: "2007 Broadway" }];
 const wedgeTavern: Lot = {
-  id: "strip/broadway-wedge-west", name: "2007 Broadway", side: "S", u: [-181.2, -155.65], front: 10.1, depth: 6.2, height: 5.4, wall: "white",
-  blocks: [{ x: [0, 15], back: [6.2, 9], top: 5.6, wall: "white" }], windows: row(6.4, 25, 6, 1.0, 2.4, 1.6, WG), doors: w3Doors,
-  ops: [box(12.8, 0, 25.5, 3.6, 0.08, "plank"), awning(15.6, 3.1, 19.6, "trimWhite", 1.8, 0.4), box(12.8, 5.1, 25.6, 0.4, 0.35, "trimWhite"), box(3.6, 3.0, 2.6, 1.8, 0.12, "plank"), ...steps(6.8, 5, 4.4).map((x) => box(x, 0, 0.2, 3.1, 1.6, "plank", -1.4)), unit(20.2, 3.0, 6.9, 10.6, 0.3, 1.6, "trimWhite")],
-  signs: [{ x: 14.5, y: 3.75, w: 7.4, h: 0.95, lines: ["THE NARROW END", "bar, getting thinner toward 21st"], bg: "#241d18", ink: "#ffcf7a", tube: "#ffb347", out: 0.18, neon: 0.8 }],
-  extra: { windows: [...wall("S", 19.1, -170.2, -156.4, 4, [0.9], 2.6, 1.8, WG), ...wall("S", 16.3, -180.4, -171.4, 2, [0.9], 2.8, 1.8, WG)] }, note: "Tenant not confirmed: a generic sign",
+  id: "strip/broadway-wedge-west", name: "2007 Broadway", side: "S", u: [-181.2, -155.65], front: 10.1, depth: 8.4, height: 6, wall: "white", cover: 0,
+  blocks: [{ x: [0, 11.5], back: [0, 11.3], top: 7.1, wall: "white" }], windows: [{ x: 3.1, y: 0.5, w: 4.6, h: 2.7, ...WG }, ...row(9.4, 25, 5, 0.9, 2.6, 1.9, WG)], doors: w3Doors,
+  ops: [noRoofKit, wgFill(21.6, 0, 11.5, 11.2, 7.1), wgFill(21.6, 11.5, 25.55, 8.3, 6), ...wgEdge(21.6, 0, 11.5, 7.1), ...wgEdge(21.6, 11.5, 25.5, 6), box(17, 0, 17, 3.1, 0.06, "slate"), box(7.4, 0, 2.6, 4.6, 0.1, "dark"),
+    // the white canopy that runs along Broadway and round the tip
+    unit(17.4, 3.4, -0.6, 17.6, 0.55, 1.5, "trimWhite"), unit(26.4, 3.4, 3.6, 1.6, 0.55, 9.6, "trimWhite"), unit(17.4, 3.55, -1.38, 17.6, 0.25, 0.1, "teal"), wgPanel(21.6, 5, 25.5, 3.4, 0.55, "trimWhite", 0.9),
+    ...[[0.8, 4.2, "ink"], [5.4, 7, "dark"], [8.4, 11, "awningRed"], [11.8, 14.6, "slate"], [15.4, 18.4, "ink"], [19.2, 22, "ink"], [22.8, 25, "slate"]].map(([a, b, tone]) => wgPanel(21.6, a as number, b as number, 0.9, 2.3, tone as Tone)), unit(12.8, 6, 6.4, 1.8, 1.5, 2.6, "steel"), unit(5, 7.1, 8, 0.6, 0.5, 0.6, "steel")],
+  signs: [{ x: 14.5, y: 4.35, w: 7.4, h: 0.95, lines: ["THE NARROW END", "bar, getting thinner toward 21st"], bg: "#241d18", ink: "#ffcf7a", tube: "#ffb347", out: 0.18, neon: 0.8 }],
+  flank: { at: "right", windows: row(1.2, 7.4, 2, 0.8, 2.2, 1.9, WG), ops: [] }, note: "Tenant not confirmed: a generic sign",
 };
 
 // ---------------------------------------------------------------- Lyle Avenue, 19th Avenue and the hotel (59 degrees)
@@ -505,8 +524,8 @@ export const MIDTOWN: readonly Strip[] = [
   {
     id: "MidtownBroadway", name: "Broadway", frame: { grid: 42, x: 500.4, z: 239, curb: () => 6.4 }, lots: [broadviewFront, broadviewCorner, driveIn, wedgeTavern, wedgeMural, wedgeBar, pizzaBar, victorian, cookhouse, canes],
     replaces: ["way/1153297093", "way/450607582", "way/683936784"],
-    ground: [rect("broadview-broadway-walk", "plaza", -97, -4, -9.4, -5.2), rect("broadview-corner-walk", "plaza", -97, -89, -24, -9.4), rect("broadway-1917-lot", "road", -100, -59.4, 9.8, 45), rect("broadway-1915-lot", "road", -43.2, -16, 9.8, 42), rect("broadway-1909-lawn", "lawn", 4, 17, 9.8, 15.7), rect("broadway-1909-drive", "road", 18.4, 26, 9.8, 34)],
-    cars: [cars([-84, 13], [-63, 13], 90, [2, 3, 5]), cars([-84, 26.5], [-63, 26.5], 90, [0, 4]), cars([-39.6, 14], [-39.6, 38], 0, [1, 3, 6]), cars([-84, 40], [-63, 40], 90, [1, 5])],
+    ground: [rect("broadview-broadway-walk", "plaza", -97, -4, -9.4, -5.2), rect("broadview-corner-walk", "plaza", -97, -89, -24, -9.4), { id: "wedge-walk", kind: "plaza", ring: [[-184.6, 6.2], [-134, 6.2], [-134, 31], [-184.6, 20]] }, rect("wedge-lot", "road", -133.6, -106, 8.4, 30), rect("broadway-1917-lot", "road", -100, -59.4, 9.8, 45), rect("broadway-1915-lot", "road", -43.2, -16, 9.8, 42), rect("broadway-1909-lawn", "lawn", 4, 17, 9.8, 15.7), rect("broadway-1909-drive", "road", 18.4, 26, 9.8, 34)],
+    cars: [cars([-124.6, 13], [-110, 13], 90, [1, 2]), cars([-124.6, 25.6], [-110, 25.6], 90, [0, 3]), cars([-84, 13], [-63, 13], 90, [2, 3, 5]), cars([-84, 26.5], [-63, 26.5], 90, [0, 4]), cars([-39.6, 14], [-39.6, 38], 0, [1, 3, 6]), cars([-84, 40], [-63, 40], 90, [1, 5])],
   },
   {
     id: "MidtownHotels", name: "Lyle Avenue and 19th", frame: { grid: 59, x: 640, z: 258, curb: () => 5, paved: false }, lots: [broadviewLyle, doubleHouse, lyleHouse, roka, rokaSide, embassy],

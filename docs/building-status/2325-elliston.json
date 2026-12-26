@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-26",
+  "places": [
+    {
+      "name": "2317 to 2400 Elliston Place",
+      "buildings": [
+        "way/766335462",
+        "way/766335464",
+        "way/347331057"
+      ],
+      "score": 64.5,
+      "done": false,
+      "pushes": [
+        "Dec 24 to 25: built with the streets round campus",
+        "Dec 26: rebuilt from the aerial, the laser scan and Google Earth, first check 64.5, now 64.5, fixes under way"
+      ]
+    }
+  ]
+}
