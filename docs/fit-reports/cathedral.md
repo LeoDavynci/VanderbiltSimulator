@@ -119,3 +119,33 @@ A correction to the first look: fix 2 asked for a fence along w -27 over u 414 t
 Fixes 1 to 5 are worth about 6, which gives about 90.5, a narrow margin. Fixes 1 to 8 give about 92.5.
 
 Still not judgeable: the church front (a neighbor blocks it in the ne and w0 renders). A render from near u 396, w -150 facing +w would settle it.
+
+## Third look
+
+Scored again from scratch on the third set of sheets and renders. The tables above are kept as the earlier record. This total is the current recorded score.
+
+History of totals: first look 72, second look 84.5, third look 87.5.
+
+| Item | Points | First | Second | Third | Note on third |
+|---|---|---|---|---|---|
+| Plan and silhouette from above | 20 | 17.5 | 19 | 19 | CLOSE. Unchanged. |
+| Heights within 10 percent | 15 | 12 | 14.5 | 14.5 | MATCH. Unchanged. |
+| Roof shapes and colors | 10 | 7 | 9 | 9 | CLOSE. Terracotta matches. The new ridge caps are short dark bars with no hip lines, so they read as sticks on a flat color. The roof by the tower is still blue grey. |
+| Facade | 15 | 10 | 11.5 | 12.5 | CLOSE. Arched top floor, buff chimneys and clerestory now match well. The tower's lowest arched story still has three openings. The church front is still only partly visible. |
+| Site parts | 25 | 15 | 19.5 | 20.5 | CLOSE. Car park 3.7, rectory court 3.2, garden court 3.8, front yards 3.4, street edges 3.0, alley and gap 3.4 (each of 4.2). |
+| Colors and materials | 10 | 7 | 7.5 | 8.5 | CLOSE. Church stone and tile are good. Rectory, school and Fleming are still a little darker and browner than the photo. |
+| No visible defects | 5 | 3.5 | 3.5 | 3.5 | CLOSE. The driveway wall and raised hatching are fixed. The court grid shows only in part, with dark triangles through it. The loggia roof is still stair stepped, and a dotted line remains on the south aisle roof edge. |
+| **Total** | **100** | **72** | **84.5** | **87.5** | Pass bar 90. Not passed. |
+
+### Shortest list to pass
+
+1. Rectory court, u 418 to 432, w -92 to -81: one flush surface with the full 3 m grid, no overlapping slabs (the dark triangles), posts visible at u 419. +1.5.
+2. Roofs: a darker line along each full ridge and down all four hips on the school, rectory, Fleming and tower, and a whiter flat roof at u 405 to 414, w -93 to -84.5. +0.7.
+3. Smooth the loggia roof between the rectory and its garage wing, and close the dotted line on the south aisle roof edge. +0.5.
+4. Rectory, school and Fleming walls a lighter warm buff, about RGB 215, 180, 135. +0.5.
+
+Fixes 1 to 4 give about 90.7. The margin is narrow and within the judgment error of one checker.
+
+Spare, if one of these falls short: a row of round shrubs along u 441, w -97 to -81 (+0.5), and two openings in place of three in the tower's lowest arched story (+0.3).
+
+Not scored (cars): in the car park's middle row some parked cars pass through one another, and they stand straight across the new angled stall lines.
